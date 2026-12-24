@@ -2,6 +2,8 @@
 	RobGlass: o vidro das cenas das vitrines (Shared/RobItems): a caixa em volta do item, o vidro da frente, a trinca que cresce, os cacos que
 	saem exatamente pelas linhas da trinca (com câmera lenta), o buraco redondo do corte, a estrela da pancada e os raios do troféu. Puro: só
 	CFrame e Vector3; o mesmo instante dá sempre o mesmo desenho. Quem desenha: o RobCase, no jogo, e as fotos de estudo (tools/preview/roubo).
+	O estouro abre do meio para fora: perto da pancada os cacos saem na hora e vêm para a câmera; os da beirada ficam mais um instante no lugar
+	(trincados), soltam e caem. Cada caco tem uma face clara e uma escura, alguns faíscam, e no chão eles quicam duas vezes antes de deitar.
 
 	O vidro da loja (uma malha só, que junta todas as vitrines) some enquanto a cena roda, e a cena desenha o dela. Uma cena diz:
 	  Case  = { meio lado, altura }     os outros três lados da caixa (o vidro fica em x e z = meio lado)
@@ -13,9 +15,12 @@
 	  • RobGlass.Sheet(largura, altura, furo?, liso?) -> { { tipo, x, y, largura, altura, giro } }   as peças de um vidro, do meio dele: Glass,
 	                                                        Shine e Edge (liso = sem os riscos de brilho)
 	  • RobGlass.Case(act) -> { { CFrame, largura, altura, liso } }                              os três lados fixos
-	  • RobGlass.Cracks(act, quanto) -> { { de, até, grossura } }                                a teia, no quadro do pedestal
+	  • RobGlass.Cracks(act, quanto, estouro?) -> { { de, até, grossura } }                      a teia, no quadro do pedestal; estouro = segundos
+	                                                        depois dele: só as linhas dos pedaços que ainda não saíram
 	  • RobGlass.Plate(de, até, grossura) -> (CFrame, tamanho)                                   a sombra de uma linha da teia: a chapinha por trás dela
-	  • RobGlass.Shards(act, idade, parte?) -> { { CFrame, tamanho, brilho } }                   os cacos (cunhas) tantos segundos depois do estouro
+	  • RobGlass.Shards(act, idade, parte?, sobra?) -> { { CFrame, tamanho, brilho, corpo } }     os cacos (cunhas) tantos segundos depois do estouro
+	                                                        (corpo = de 0, quase invisível, a 1; sobra = quanto falta para a cena acabar)
+	  • RobGlass.Glints(act, idade, parte?) -> { { Vector3, tamanho, giro } }                    as faíscas de luz em cima de alguns cacos
 	  • RobGlass.Star(semente, idade, força) -> { { CFrame, tamanho } }                          a estrela da pancada (no plano XY, no meio dela)
 	  • RobGlass.Rays(tempo, tamanho) -> { { CFrame, tamanho } }                                 os raios atrás do troféu (no plano XY)
 ]]
@@ -29,8 +34,11 @@ RobGlass.Clear = 0.97 -- a transparência do vidro: com luz perto, uma folha qua
 RobGlass.StarTime = 0.17
 RobGlass.Stay = 2.3 -- quanto os cacos ficam (s, no relógio deles)
 
-local SECTORS = 10
+local SECTORS = 9
 local FALL = 19
+local LOOSE = 0.05 -- a cada stud de distância da pancada, o caco demora isto para soltar (s, no relógio deles)
+local HOPS = { 0.36, 0.15 } -- os pulinhos no chão: a parte da velocidade da queda que sobra em cada um
+local GLINTS = 8
 
 local function hash(i: number, k: number): number -- de 0 a 1, sempre o mesmo para o mesmo par
 	local v = math.sin(i * 12.9898 + k * 78.233) * 43758.5453
@@ -190,20 +198,28 @@ local function weave(act: any): Web
 	end
 	for i, now in points do
 		local after = points[i % #points + 1]
-		line(O, now[1], 0.055)
-		line(now[1], now[2], 0.042)
-		line(now[2], now[3], 0.032)
-		line(now[1], after[1], 0.036, true)
-		line(now[2], after[2], 0.03, true)
+		-- os raios afinam para fora e nem todo pedaço do anel racha: inteira e igual, ela pareceria uma teia de aranha
+		line(O, now[1], 0.06)
+		line(now[1], now[2], 0.036)
+		line(now[2], now[3], 0.02)
+		if hash(i, 6) > 0.3 then
+			line(now[1], after[1], 0.034, true)
+		end
+		if hash(i, 7) > 0.45 then
+			line(now[2], after[2], 0.022, true)
+		end
+		-- o miolo moído: riscos curtos entre os raios
+		local half = (O + now[1]):Lerp(O + after[1], 0.5) - O
+		line(O, O:Lerp(half, 0.5 + 0.5 * hash(i, 8)), 0.05)
 		shard({ O, now[1], after[1] })
 		shard({ now[1], now[2], after[2], after[1] })
 		-- o pedaço de fora é grande: racha em dois, um para cada lado
 		if hash(i, 5) > 0.5 then
-			line(now[2], after[3], 0.026)
+			line(now[2], after[3], 0.016)
 			shard({ now[2], now[3], after[3] })
 			shard({ now[2], after[3], after[2] })
 		else
-			line(after[2], now[3], 0.026)
+			line(after[2], now[3], 0.016)
 			shard({ now[2], now[3], after[2] })
 			shard({ after[2], now[3], after[3] })
 		end
@@ -221,16 +237,17 @@ function RobGlass.Web(act: any): Web
 end
 
 -- a trinca anda do meio para fora: cada linha cresce quando a frente passa por ela
-function RobGlass.Cracks(act: any, amount: number): { { any } }
+function RobGlass.Cracks(act: any, amount: number, since: number?): { { any } }
 	local out = {}
 	if amount <= 0.01 or not act.Break then
 		return out
 	end
 	local web = RobGlass.Web(act)
 	local front = amount * web.reach
+	local gone = if since then RobGlass.Warp(act, since) / LOOSE else -1 -- até que distância os cacos já soltaram
 	for _, s in web.segs do
 		local u = math.clamp((front - s.from) / (s.to - s.from), 0, 1)
-		if u > 0.03 then
+		if u > 0.03 and s.from > gone then
 			table.insert(out, { s.a, s.a:Lerp(s.b, u), s.thick })
 		end
 	end
@@ -261,56 +278,106 @@ function RobGlass.Solid(age: number): number
 	return 1 - 0.55 * math.exp(-14 * math.max(0, age))
 end
 
-function RobGlass.Shards(act: any, age: number, share: number?): { { any } }
-	local out = {}
-	if not act.Break or age < 0 then
-		return out
-	end
-	local web = RobGlass.Web(act)
-	local clock = RobGlass.Warp(act, age)
-	if clock > RobGlass.Stay then
-		return out
-	end
+-- onde está o caco i (e como está virado) no relógio dele
+type Fly = { at: Vector3, turn: CFrame, free: number } -- free = há quanto tempo soltou (negativo = ainda no lugar)
+
+local function flight(act: any, i: number, s: Shard, clock: number): Fly
 	local hit = act.Break
 	local way, case = hit[3] or 1, act.Case or { 1.9, 5 }
 	local O = Vector3.new(hit[1], hit[2], act.Pane[3])
 	local floor = act.Floor or -4
-	for i, s in web.shards do
+	local free = clock - s.far * LOOSE * (0.8 + 0.4 * hash(i, 52)) -- a onda da pancada chega primeiro perto dela
+	if free <= 0 then
+		return { at = s.at, turn = CFrame.identity, free = free }
+	end
+	local side = (s.at - O) / math.max(0.2, s.far)
+	local near = math.exp(-0.5 * s.far)
+	local push = way * (2.4 + (14 + 8 * hash(i, 42)) * near + 3 * hash(i, 43))
+	local vx, vy = side.X * (1.6 + 4.2 * hash(i, 44)), side.Y * (1.2 + 3 * hash(i, 45)) + 1 + 2.6 * hash(i, 46)
+	local function where(t: number): Vector3
+		local glide = (1 - math.exp(-1.5 * t)) / 1.5 -- o ar segura
+		return Vector3.new(s.at.X + vx * glide, s.at.Y + vy * t - FALL * t * t, s.at.Z + push * glide)
+	end
+	local function landing(y: number): number -- quando ele chega nessa altura
+		return (vy + math.sqrt(math.max(0, vy * vy + 4 * FALL * (s.at.Y - y)))) / (2 * FALL)
+	end
+	-- dentro da caixa ele para no tampo; fora, no chão da loja
+	local rest = landing(0.05)
+	local spot = where(rest)
+	if math.abs(spot.X) > case[1] or math.abs(spot.Z) > case[1] then
+		rest = landing(floor + 0.05)
+	end
+	local axis = (Vector3.new(hash(i, 48) - 0.48, hash(i, 49) - 0.5, 0.6 * (hash(i, 50) - 0.5))).Unit
+	local spin = (3 + 9 * hash(i, 51)) * (0.4 + near)
+	if free < rest then
+		return { at = where(free), turn = CFrame.fromAxisAngle(axis, free * spin), free = free }
+	end
+	-- no chão: dois pulinhos, cada um menor, ainda rodando, e deita
+	local at, crash = where(rest), 2 * FALL * rest - vy
+	local drift = Vector3.new(vx, 0, push) * math.exp(-1.5 * rest) * 0.5
+	local flat = CFrame.Angles(0, 6.28 * hash(i, 47), 0) * CFrame.Angles(math.pi / 2, 0, 0)
+	local late = free - rest
+	local gone, turned = 0, CFrame.fromAxisAngle(axis, rest * spin)
+	for n, k in HOPS do
+		local up = crash * k * (0.7 + 0.6 * hash(i, 53))
+		local long = up / FALL
+		if late < gone + long then
+			local t = late - gone
+			local turn = turned * CFrame.fromAxisAngle(axis, t * spin * 1.6)
+			return { at = at + drift * (gone + t) + Vector3.new(0, up * t - FALL * t * t, 0), turn = if n == #HOPS then turn:Lerp(flat, t / long) else turn, free = free }
+		end
+		gone += long
+		turned *= CFrame.fromAxisAngle(axis, long * spin * 1.6)
+	end
+	return { at = at + drift * gone, turn = flat, free = free }
+end
+
+local GLARE = Vector3.new(0.35, 0.5, 0.79)
+
+function RobGlass.Shards(act: any, age: number, share: number?, left: number?): { { any } }
+	local out = {}
+	if not act.Break or age < 0 then
+		return out
+	end
+	local clock = RobGlass.Warp(act, age)
+	if clock > RobGlass.Stay then
+		return out
+	end
+	local k = math.clamp(math.min(RobGlass.Stay - clock, left or 9) / 0.25, 0, 1) -- no fim eles encolhem e somem
+	for i, s in RobGlass.Web(act).shards do
 		if hash(i, 41) > (share or 1) then
 			continue
 		end
-		local t = math.max(0, clock - s.far * 0.012) -- a onda da pancada chega primeiro perto dela
-		local side = (s.at - O) / math.max(0.2, s.far)
-		local near = math.exp(-0.5 * s.far)
-		local push = way * (2.4 + (13 + 7 * hash(i, 42)) * near + 3 * hash(i, 43))
-		local vx, vy = side.X * (1.6 + 3.4 * hash(i, 44)), side.Y * (1.2 + 2.6 * hash(i, 45)) + 1 + 2.6 * hash(i, 46)
-		local function where(t2: number): Vector3
-			local glide = (1 - math.exp(-1.5 * t2)) / 1.5 -- o ar segura
-			return Vector3.new(s.at.X + vx * glide, s.at.Y + vy * t2 - FALL * t2 * t2, s.at.Z + push * glide)
-		end
-		local function landing(y: number): number -- quando ele chega nessa altura
-			return (vy + math.sqrt(math.max(0, vy * vy + 4 * FALL * (s.at.Y - y)))) / (2 * FALL)
-		end
-		-- dentro da caixa ele para no tampo; fora, no chão da loja
-		local rest = landing(0.05)
-		local spot = where(rest)
-		if math.abs(spot.X) > case[1] or math.abs(spot.Z) > case[1] then
-			rest = landing(floor + 0.05)
-		end
-		local at = where(math.min(t, rest))
-		local turn: CFrame
-		if t >= rest then
-			turn = CFrame.Angles(0, 6.28 * hash(i, 47), 0) * CFrame.Angles(math.pi / 2, 0, 0) -- deitado
-		else
-			local axis = Vector3.new(hash(i, 48) - 0.5, hash(i, 49) - 0.5, 0.6 * (hash(i, 50) - 0.5))
-			turn = CFrame.fromAxisAngle((axis + Vector3.new(0.02, 0, 0)).Unit, t * (3 + 9 * hash(i, 51)) * (0.4 + near))
-		end
-		local k = math.clamp((RobGlass.Stay - clock) / 0.3, 0, 1)
-		local bright = math.abs(turn.LookVector:Dot(Vector3.new(0.35, 0.5, 0.79))) ^ 10 -- de vez em quando um deles pega a luz
-		for _, piece in s.wedges do
+		local fly = flight(act, i, s, clock)
+		local bright = math.abs(fly.turn.LookVector:Dot(GLARE)) ^ 10 -- de vez em quando um deles pega a luz
+		local body = math.clamp(0.25 + fly.free * 16, 0.25, 1) -- ainda no lugar, é um vidro: quase não se vê
+		for n, piece in s.wedges do
 			local cf: CFrame, size: Vector3 = piece[1], piece[2]
-			local spark = bright * math.min(1, 0.07 / (size.Y * size.Z)) -- os grandes brilham menos: inteiros, eles pareceriam papel
-			table.insert(out, { CFrame.new(at) * turn * CFrame.new(cf.Position * k) * cf.Rotation, Vector3.new(size.X, size.Y * k, size.Z * k), spark })
+			-- uma face clara e outra escura, como um cristal; os grandes brilham menos: inteiros, eles pareceriam papel
+			local spark = (if n % 2 == 1 then 0.34 else 0) + 0.66 * bright * math.min(1, 0.12 / (size.Y * size.Z))
+			table.insert(out, { CFrame.new(fly.at) * fly.turn * CFrame.new(cf.Position * k) * cf.Rotation, Vector3.new(size.X, size.Y * k, size.Z * k), spark, body })
+		end
+	end
+	return out
+end
+
+-- a luz que pisca em cima de alguns cacos enquanto eles voam: perto da pancada primeiro
+function RobGlass.Glints(act: any, age: number, share: number?): { { any } }
+	local out = {}
+	if not act.Break or age < 0.03 then
+		return out
+	end
+	local clock = RobGlass.Warp(act, age)
+	if clock > 1.1 then
+		return out
+	end
+	local shards = RobGlass.Web(act).shards
+	for n = 1, math.ceil(GLINTS * (share or 1)) do
+		local i = 1 + math.floor(hash(n, 71) * #shards)
+		local fly = flight(act, i, shards[i], clock)
+		local pulse = math.max(0, math.sin(age * (9 + 5 * hash(n, 72)) + 6.28 * hash(n, 73))) ^ 2
+		if fly.free > 0 and pulse > 0.05 then
+			table.insert(out, { fly.at, (0.5 + 0.7 * hash(n, 74)) * pulse, 0.5 * (hash(n, 75) - 0.5) + age * 1.2 })
 		end
 	end
 	return out

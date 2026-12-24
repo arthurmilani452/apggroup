@@ -52,7 +52,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # os itens dourados e arco-íris vistos da rua: o arco-íris e a base do boneco inflável no telhado, e o cavalete da calçada
            "Brilho",
            # o clima maluco: a vela do apagão e o saco rasgado da chuva de dinheiro
-           "Clima"]
+           "Clima",
+           # a casa por dentro (Shared/HomeLayout): os níveis 3 e 4, o pedestal dos troféus e as pilhas de dinheiro
+           "CasaDentroB"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")
