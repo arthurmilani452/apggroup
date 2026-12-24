@@ -33,6 +33,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
+           # a casa por dentro (Shared/HomeLayout): os níveis 1 e 2, o barraco do malandro e a casinha da vó
+           "CasaDentroA",
            # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro
            "Fantasias"]
 

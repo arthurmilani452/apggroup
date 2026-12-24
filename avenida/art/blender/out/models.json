@@ -33764,6 +33764,1546 @@
   "script": "Natal.py"
  },
  {
+  "name": "CasaDentro1",
+  "triangles": 18926,
+  "limit": 23000,
+  "parts": [
+   "Antena_C4CAD4_Metal",
+   "Balanca_Bondinho1_22202A",
+   "Balanca_Bondinho1_E23832",
+   "Balanca_Bondinho1_FFCE78_Neon",
+   "Balanca_Bondinho2_22202A",
+   "Balanca_Bondinho2_FFCC3A",
+   "Balanca_Bondinho2_FFCE78_Neon",
+   "Balanca_Fumaca_FAFAF6_Glass",
+   "Balanca_Lustre_C4CAD4_Metal",
+   "Balanca_Lustre_FFCE78_Neon",
+   "Balanca_Pato_FF8E32",
+   "Balanca_Pato_FFCC3A",
+   "Balanca_Pipa_2C70CE",
+   "Balanca_Pipa_E23832",
+   "Balanca_Pipa_FFCC3A",
+   "Balanca_Rede_22202A",
+   "Balanca_Rede_70462E",
+   "Balanca_Rede_E23832",
+   "Balanca_Rede_E2A058",
+   "Balanca_Rede_FAE8C4",
+   "Balanca_Rede_FFCC3A",
+   "Balanca_Roupa1_22202A",
+   "Balanca_Roupa1_E23832",
+   "Balanca_Roupa1_FAFAF6",
+   "Balanca_Roupa1_FF7096",
+   "Balanca_Roupa2_56B84E",
+   "Balanca_Roupa2_FFCC3A",
+   "Barrado_289692",
+   "Casinha_2C70CE",
+   "Casinha_2CB2AC",
+   "Casinha_56B84E",
+   "Ceu_261A46_Neon",
+   "Ceu_381C4E_Neon",
+   "Ceu_4C1E4E_Neon",
+   "Ceu_602248_Neon",
+   "Ceu_74283E_Neon",
+   "Ceu_863234_Neon",
+   "Ceu_A25024_Neon",
+   "Ceu_B26826_Neon",
+   "Ceu_D6923A_Neon",
+   "Ceu_FFDE8C_Neon",
+   "Cimento_5CA8A0",
+   "Folha_308A4E",
+   "Frente_Batente_70462E",
+   "Frente_Porta_E23832",
+   "Frente_Porta_FF8E32",
+   "Frente_Porta_FFCC3A_Metal",
+   "Garrafa_88D6C8",
+   "Garrafa_A0D6EC",
+   "Gira_Ventilador_E23832",
+   "Gira_Ventilador_FAFAF6",
+   "Gira_Ventilador_FFCC3A",
+   "GizOuro_FFCC3A",
+   "Giz_FAFAF6",
+   "Giz_FFECD6",
+   "Janela_343674",
+   "JuntaLaje_8E929C",
+   "Junta_428684",
+   "Laje_B6B0A8",
+   "Laje_BC6A40",
+   "Letreiro_4A1E68",
+   "Letreiro_FFF6E0",
+   "Linha_6092D6",
+   "Massa_CAB8A2",
+   "Morro_704E4A",
+   "Neon_2484AA_Neon",
+   "Neon_943E2A_Neon",
+   "Neon_ECAC46_Neon",
+   "Neon_FFCE78_Neon",
+   "Palete_E0B478",
+   "Papel_22202A",
+   "Papel_E23832",
+   "Papel_FF7096",
+   "Papel_FF8E32",
+   "Papelao_CE9C64",
+   "Pisca_Faisca_FFCE78_Neon",
+   "Pisca_Tela_1A6C34_Neon",
+   "Pisca_Zzz_FAFAF6_Neon",
+   "Pivot",
+   "Quepe_FFCC3A_Metal",
+   "Reboco_3ABAB0",
+   "Reboco_FAE8C4",
+   "Soleira_CEC8BE",
+   "Tijolo_B25236",
+   "Tijolo_D06840",
+   "Tijolo_E88858",
+   "Tora_70462E",
+   "Tora_AC7242",
+   "Zinco_4A84B8_Metal",
+   "Zinco_AAB4C0_Metal",
+   "Zinco_BC6A40_Metal"
+  ],
+  "part_centers": {
+   "Antena_C4CAD4_Metal": [
+    1.139,
+    6.125,
+    -21.957
+   ],
+   "Balanca_Bondinho1_22202A": [
+    -21.0,
+    26.239,
+    -68.0
+   ],
+   "Balanca_Bondinho1_E23832": [
+    -21.0,
+    22.594,
+    -68.0
+   ],
+   "Balanca_Bondinho1_FFCE78_Neon": [
+    -20.696,
+    23.067,
+    -65.834
+   ],
+   "Balanca_Bondinho2_22202A": [
+    13.5,
+    25.379,
+    -68.0
+   ],
+   "Balanca_Bondinho2_FFCC3A": [
+    13.5,
+    21.734,
+    -68.0
+   ],
+   "Balanca_Bondinho2_FFCE78_Neon": [
+    13.804,
+    22.207,
+    -65.834
+   ],
+   "Balanca_Fumaca_FAFAF6_Glass": [
+    22.572,
+    7.347,
+    -40.077
+   ],
+   "Balanca_Lustre_C4CAD4_Metal": [
+    22.2,
+    16.925,
+    -6.6
+   ],
+   "Balanca_Lustre_FFCE78_Neon": [
+    22.2,
+    15.58,
+    -6.6
+   ],
+   "Balanca_Pato_FF8E32": [
+    17.031,
+    2.475,
+    -38.362
+   ],
+   "Balanca_Pato_FFCC3A": [
+    16.164,
+    2.1,
+    -38.9
+   ],
+   "Balanca_Pipa_2C70CE": [
+    -6.161,
+    18.793,
+    -58.0
+   ],
+   "Balanca_Pipa_E23832": [
+    -6.2,
+    18.843,
+    -58.0
+   ],
+   "Balanca_Pipa_FFCC3A": [
+    -6.204,
+    19.208,
+    -58.0
+   ],
+   "Balanca_Rede_22202A": [
+    -21.465,
+    3.273,
+    -34.086
+   ],
+   "Balanca_Rede_70462E": [
+    -20.812,
+    3.592,
+    -34.507
+   ],
+   "Balanca_Rede_E23832": [
+    -19.0,
+    3.723,
+    -35.225
+   ],
+   "Balanca_Rede_E2A058": [
+    -19.175,
+    3.161,
+    -34.499
+   ],
+   "Balanca_Rede_FAE8C4": [
+    -19.003,
+    4.37,
+    -34.436
+   ],
+   "Balanca_Rede_FFCC3A": [
+    -19.0,
+    3.62,
+    -34.8
+   ],
+   "Balanca_Roupa1_22202A": [
+    10.868,
+    16.718,
+    -26.967
+   ],
+   "Balanca_Roupa1_E23832": [
+    18.695,
+    16.789,
+    -27.742
+   ],
+   "Balanca_Roupa1_FAFAF6": [
+    16.237,
+    16.843,
+    -27.51
+   ],
+   "Balanca_Roupa1_FF7096": [
+    16.309,
+    16.806,
+    -27.511
+   ],
+   "Balanca_Roupa2_56B84E": [
+    16.8,
+    16.128,
+    -27.534
+   ],
+   "Balanca_Roupa2_FFCC3A": [
+    16.169,
+    16.434,
+    -27.497
+   ],
+   "Barrado_289692": [
+    0.0,
+    1.2,
+    -13.04
+   ],
+   "Casinha_2C70CE": [
+    12.651,
+    27.292,
+    -46.688
+   ],
+   "Casinha_2CB2AC": [
+    3.687,
+    3.239,
+    -36.338
+   ],
+   "Casinha_56B84E": [
+    6.697,
+    21.18,
+    -46.962
+   ],
+   "Ceu_261A46_Neon": [
+    -0.126,
+    6.203,
+    4.506
+   ],
+   "Ceu_381C4E_Neon": [
+    -0.126,
+    6.203,
+    -70.365
+   ],
+   "Ceu_4C1E4E_Neon": [
+    0.801,
+    5.306,
+    -88.102
+   ],
+   "Ceu_602248_Neon": [
+    0.162,
+    5.111,
+    -100.513
+   ],
+   "Ceu_74283E_Neon": [
+    0.515,
+    7.637,
+    -96.336
+   ],
+   "Ceu_863234_Neon": [
+    0.0,
+    14.252,
+    -95.03
+   ],
+   "Ceu_A25024_Neon": [
+    -16.335,
+    16.801,
+    -118.173
+   ],
+   "Ceu_B26826_Neon": [
+    9.113,
+    15.321,
+    -86.038
+   ],
+   "Ceu_D6923A_Neon": [
+    2.106,
+    -0.826,
+    -109.473
+   ],
+   "Ceu_FFDE8C_Neon": [
+    2.114,
+    6.822,
+    -133.681
+   ],
+   "Cimento_5CA8A0": [
+    0.0,
+    0.0,
+    -13.55
+   ],
+   "Folha_308A4E": [
+    -0.029,
+    7.733,
+    -39.593
+   ],
+   "Frente_Batente_70462E": [
+    0.0,
+    4.425,
+    -0.1
+   ],
+   "Frente_Porta_E23832": [
+    0.0,
+    4.3,
+    0.17
+   ],
+   "Frente_Porta_FF8E32": [
+    0.0,
+    4.3,
+    -0.175
+   ],
+   "Frente_Porta_FFCC3A_Metal": [
+    -2.55,
+    4.1,
+    -0.35
+   ],
+   "Garrafa_88D6C8": [
+    -0.42,
+    6.345,
+    -27.241
+   ],
+   "Garrafa_A0D6EC": [
+    0.42,
+    8.145,
+    -23.594
+   ],
+   "Gira_Ventilador_E23832": [
+    17.4,
+    14.4,
+    -4.5
+   ],
+   "Gira_Ventilador_FAFAF6": [
+    17.4,
+    14.4,
+    -4.5
+   ],
+   "Gira_Ventilador_FFCC3A": [
+    17.4,
+    14.375,
+    -4.5
+   ],
+   "GizOuro_FFCC3A": [
+    -4.662,
+    28.269,
+    -46.015
+   ],
+   "Giz_FAFAF6": [
+    1.02,
+    24.879,
+    -42.558
+   ],
+   "Giz_FFECD6": [
+    4.004,
+    0.038,
+    -16.728
+   ],
+   "Janela_343674": [
+    2.55,
+    24.879,
+    -43.317
+   ],
+   "JuntaLaje_8E929C": [
+    0.0,
+    5.017,
+    -25.78
+   ],
+   "Junta_428684": [
+    0.0,
+    0.02,
+    -13.55
+   ],
+   "Laje_B6B0A8": [
+    2.795,
+    19.868,
+    -53.564
+   ],
+   "Laje_BC6A40": [
+    0.899,
+    27.878,
+    -52.051
+   ],
+   "Letreiro_4A1E68": [
+    0.0,
+    10.1,
+    -43.5
+   ],
+   "Letreiro_FFF6E0": [
+    0.051,
+    10.01,
+    -43.24
+   ],
+   "Linha_6092D6": [
+    25.441,
+    11.4,
+    -6.0
+   ],
+   "Massa_CAB8A2": [
+    0.0,
+    10.0,
+    -22.0
+   ],
+   "Morro_704E4A": [
+    0.0,
+    29.949,
+    -48.0
+   ],
+   "Neon_2484AA_Neon": [
+    15.2,
+    1.35,
+    -39.6
+   ],
+   "Neon_943E2A_Neon": [
+    9.495,
+    15.843,
+    -73.019
+   ],
+   "Neon_ECAC46_Neon": [
+    -4.62,
+    24.879,
+    -49.004
+   ],
+   "Neon_FFCE78_Neon": [
+    0.0,
+    9.05,
+    -22.915
+   ],
+   "Palete_E0B478": [
+    -0.226,
+    8.142,
+    -24.026
+   ],
+   "Papel_22202A": [
+    -3.776,
+    22.497,
+    -44.086
+   ],
+   "Papel_E23832": [
+    -0.285,
+    7.854,
+    -39.117
+   ],
+   "Papel_FF7096": [
+    -0.681,
+    16.534,
+    -46.037
+   ],
+   "Papel_FF8E32": [
+    8.651,
+    15.235,
+    -45.835
+   ],
+   "Papelao_CE9C64": [
+    18.475,
+    7.115,
+    -14.876
+   ],
+   "Pisca_Faisca_FFCE78_Neon": [
+    24.434,
+    3.294,
+    -14.0
+   ],
+   "Pisca_Tela_1A6C34_Neon": [
+    22.04,
+    5.82,
+    -6.55
+   ],
+   "Pisca_Zzz_FAFAF6_Neon": [
+    -22.438,
+    6.208,
+    -33.5
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Quepe_FFCC3A_Metal": [
+    -20.09,
+    5.21,
+    -4.615
+   ],
+   "Reboco_3ABAB0": [
+    -3.521,
+    16.343,
+    -45.699
+   ],
+   "Reboco_FAE8C4": [
+    -2.942,
+    3.034,
+    -39.454
+   ],
+   "Soleira_CEC8BE": [
+    -0.233,
+    19.676,
+    -52.056
+   ],
+   "Tijolo_B25236": [
+    0.0,
+    8.125,
+    -25.13
+   ],
+   "Tijolo_D06840": [
+    -0.321,
+    19.16,
+    -45.785
+   ],
+   "Tijolo_E88858": [
+    0.0,
+    8.75,
+    -23.38
+   ],
+   "Tora_70462E": [
+    5.968,
+    9.572,
+    -15.144
+   ],
+   "Tora_AC7242": [
+    -0.5,
+    9.905,
+    -36.07
+   ],
+   "Zinco_4A84B8_Metal": [
+    -5.2,
+    19.4,
+    -13.5
+   ],
+   "Zinco_AAB4C0_Metal": [
+    0.0,
+    19.421,
+    -13.95
+   ],
+   "Zinco_BC6A40_Metal": [
+    0.0,
+    19.45,
+    -13.5
+   ]
+  },
+  "min": [
+   -103.997,
+   -79.238,
+   -133.957
+  ],
+  "max": [
+   103.746,
+   91.645,
+   73.957
+  ],
+  "center": [
+   -0.126,
+   6.203,
+   -30.0
+  ],
+  "size": [
+   207.743,
+   170.883,
+   207.913
+  ],
+  "longest": 207.913,
+  "pivot": true,
+  "spin_axes": {
+   "Balanca_Bondinho1": {
+    "point": [
+     -21.0,
+     27.4941,
+     -68.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Bondinho2": {
+    "point": [
+     13.5,
+     26.634,
+     -68.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Fumaca": {
+    "point": [
+     22.4,
+     3.8,
+     -40.2
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Lustre": {
+    "point": [
+     22.2,
+     18.6,
+     -6.6
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Pato": {
+    "point": [
+     16.1,
+     1.4,
+     -38.9
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Pipa": {
+    "point": [
+     -7.5,
+     22.0,
+     -58.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Rede": {
+    "point": [
+     -19.0,
+     6.3,
+     -34.8
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Balanca_Roupa1": {
+    "point": [
+     16.3089,
+     17.6501,
+     -27.5109
+    ],
+    "axis": [
+     0.994345,
+     -0.037288,
+     -0.099435
+    ]
+   },
+   "Balanca_Roupa2": {
+    "point": [
+     16.3089,
+     17.6501,
+     -27.5109
+    ],
+    "axis": [
+     0.994345,
+     -0.037288,
+     -0.099435
+    ]
+   },
+   "Gira_Ventilador": {
+    "point": [
+     17.4,
+     14.4,
+     -4.5
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 20187,
+  "script": "CasaDentroA.py"
+ },
+ {
+  "name": "CasaDentro2",
+  "triangles": 19889,
+  "limit": 23000,
+  "parts": [
+   "Balanca_Balde_2C70CE",
+   "Balanca_Balde_C4CAD4",
+   "Balanca_Balde_FAE8C4",
+   "Balanca_Balde_FFCC3A_Metal",
+   "Balanca_Bandeira_22202A",
+   "Balanca_Bandeira_E23832",
+   "Balanca_Bandeira_FAFAF6",
+   "Balanca_Cadeira_22202A",
+   "Balanca_Cadeira_AC7242",
+   "Balanca_Cadeira_E0B478",
+   "Balanca_Cadeira_E23832",
+   "Balanca_Cadeira_FAFAF6",
+   "Balanca_Cadeira_FFCC3A",
+   "Balanca_Cortina1_2C70CE",
+   "Balanca_Cortina1_FAFAF6",
+   "Balanca_Cortina1_FF7096",
+   "Balanca_Cortina2_2C70CE",
+   "Balanca_Cortina2_FAFAF6",
+   "Balanca_Cortina2_FF7096",
+   "Balanca_Galinha_22202A",
+   "Balanca_Galinha_E23832",
+   "Balanca_Galinha_FAFAF6",
+   "Balanca_Galinha_FF8E32",
+   "Balanca_Lencol1_FAFAF6",
+   "Balanca_Lencol1_FF7096",
+   "Balanca_Lencol2_22202A",
+   "Balanca_Lencol2_2CB2AC",
+   "Balanca_Lencol2_E23832",
+   "Balanca_Lencol2_FAFAF6",
+   "Balanca_Lencol2_FF7096",
+   "Balanca_Lencol2_FFCC3A",
+   "Balanca_Lustre_A0D6EC",
+   "Balanca_Lustre_FAFAF6",
+   "Balanca_Lustre_FF7096",
+   "Balanca_Lustre_FFCC3A_Metal",
+   "Balanca_Lustre_FFCE78_Neon",
+   "Balanca_Pendulo_FFCC3A_Metal",
+   "Balanca_Pneu_22202A",
+   "Balanca_Pneu_FAE8C4",
+   "Balanca_Quadro_22202A",
+   "Balanca_Quadro_2CB2AC",
+   "Balanca_Quadro_70462E",
+   "Balanca_Quadro_AC7242",
+   "Balanca_Quadro_E23832",
+   "Balanca_Quadro_E2A058",
+   "Balanca_Quadro_FAE8C4",
+   "Balanca_Quadro_FAFAF6",
+   "Balanca_Quadro_FFCC3A",
+   "Balanca_Rabo_8E929C",
+   "Balanca_Vapor_FAFAF6_Glass",
+   "Bico_FF8E32",
+   "Caquinho_22202A",
+   "Caquinho_BC4232",
+   "Caquinho_D6583E",
+   "Caquinho_FFCC3A",
+   "Catavento_8E929C",
+   "Ceu_14428A_Neon",
+   "Ceu_1C569C_Neon",
+   "Ceu_2664A4_Neon",
+   "Ceu_266652_Neon",
+   "Ceu_32608C_Neon",
+   "Ceu_3472A8_Neon",
+   "Ceu_3C6840_Neon",
+   "Ceu_50829E_Neon",
+   "Ceu_6C8A9E_Neon",
+   "Ceu_76867C_Neon",
+   "Ceu_967A50_Neon",
+   "Ceu_96A0A6_Neon",
+   "Ceu_F0B446_Neon",
+   "Filtro_D87042",
+   "Folha_308A4E",
+   "Forro_A0D6EC",
+   "Frente_Batente_FAFAF6",
+   "Frente_Porta_2C70CE",
+   "Frente_Porta_A0D6EC",
+   "Frente_Porta_FFCC3A_Metal",
+   "Fresta_343674",
+   "Gira_Catavento_E23832",
+   "Gira_Catavento_FAFAF6",
+   "Gira_Disco_22202A",
+   "Gira_Disco_E23832",
+   "Gira_Disco_FAFAF6",
+   "Grama_56B84E",
+   "Grama_74C854",
+   "Neon_FFCE78_Neon",
+   "Ouro_FFCC3A_Metal",
+   "Palha_CE9C64",
+   "Papel_FAC862",
+   "Papel_FCDE96",
+   "Passadeira_2C70CE",
+   "Passadeira_2CB2AC",
+   "Passadeira_E23832",
+   "Passadeira_FAFAF6",
+   "Passadeira_FF7096",
+   "Pivot",
+   "Poleiro_E0B478",
+   "Rejunte_FAE8C4",
+   "Serrote_C4CAD4_Metal",
+   "Soleira_CEC8BE",
+   "Trilha_ECC482",
+   "Tronco_70462E",
+   "Viga_AC7242"
+  ],
+  "part_centers": {
+   "Balanca_Balde_2C70CE": [
+    -12.6,
+    5.85,
+    -34.6
+   ],
+   "Balanca_Balde_C4CAD4": [
+    -12.6,
+    6.775,
+    -34.6
+   ],
+   "Balanca_Balde_FAE8C4": [
+    -12.618,
+    10.3,
+    -34.6
+   ],
+   "Balanca_Balde_FFCC3A_Metal": [
+    -12.6,
+    6.4,
+    -34.6
+   ],
+   "Balanca_Bandeira_22202A": [
+    -10.15,
+    13.75,
+    -42.995
+   ],
+   "Balanca_Bandeira_E23832": [
+    -10.15,
+    13.335,
+    -42.73
+   ],
+   "Balanca_Bandeira_FAFAF6": [
+    -10.134,
+    13.95,
+    -42.73
+   ],
+   "Balanca_Cadeira_22202A": [
+    13.653,
+    3.88,
+    -35.965
+   ],
+   "Balanca_Cadeira_AC7242": [
+    13.77,
+    4.064,
+    -36.432
+   ],
+   "Balanca_Cadeira_E0B478": [
+    13.653,
+    4.552,
+    -36.391
+   ],
+   "Balanca_Cadeira_E23832": [
+    13.653,
+    3.773,
+    -36.212
+   ],
+   "Balanca_Cadeira_FAFAF6": [
+    13.533,
+    3.9,
+    -35.176
+   ],
+   "Balanca_Cadeira_FFCC3A": [
+    13.745,
+    4.72,
+    -36.601
+   ],
+   "Balanca_Cortina1_2C70CE": [
+    -15.05,
+    1.55,
+    -31.26
+   ],
+   "Balanca_Cortina1_FAFAF6": [
+    -13.1,
+    7.72,
+    -31.61
+   ],
+   "Balanca_Cortina1_FF7096": [
+    -15.633,
+    3.59,
+    -31.299
+   ],
+   "Balanca_Cortina2_2C70CE": [
+    15.05,
+    1.55,
+    -31.26
+   ],
+   "Balanca_Cortina2_FAFAF6": [
+    13.1,
+    7.72,
+    -31.61
+   ],
+   "Balanca_Cortina2_FF7096": [
+    15.633,
+    3.59,
+    -31.299
+   ],
+   "Balanca_Galinha_22202A": [
+    21.144,
+    5.732,
+    -34.642
+   ],
+   "Balanca_Galinha_E23832": [
+    21.176,
+    5.703,
+    -34.717
+   ],
+   "Balanca_Galinha_FAFAF6": [
+    21.768,
+    4.441,
+    -36.153
+   ],
+   "Balanca_Galinha_FF8E32": [
+    21.455,
+    4.235,
+    -35.076
+   ],
+   "Balanca_Lencol1_FAFAF6": [
+    12.9,
+    6.233,
+    -42.345
+   ],
+   "Balanca_Lencol1_FF7096": [
+    16.632,
+    6.321,
+    -41.266
+   ],
+   "Balanca_Lencol2_22202A": [
+    23.208,
+    7.567,
+    -40.017
+   ],
+   "Balanca_Lencol2_2CB2AC": [
+    16.604,
+    6.321,
+    -41.344
+   ],
+   "Balanca_Lencol2_E23832": [
+    16.602,
+    6.321,
+    -41.332
+   ],
+   "Balanca_Lencol2_FAFAF6": [
+    19.944,
+    6.444,
+    -40.723
+   ],
+   "Balanca_Lencol2_FF7096": [
+    17.529,
+    6.321,
+    -41.284
+   ],
+   "Balanca_Lencol2_FFCC3A": [
+    17.536,
+    6.321,
+    -41.232
+   ],
+   "Balanca_Lustre_A0D6EC": [
+    -1.127,
+    16.685,
+    -13.5
+   ],
+   "Balanca_Lustre_FAFAF6": [
+    0.079,
+    18.075,
+    -13.5
+   ],
+   "Balanca_Lustre_FF7096": [
+    1.127,
+    16.685,
+    -13.5
+   ],
+   "Balanca_Lustre_FFCC3A_Metal": [
+    0.0,
+    18.364,
+    -13.5
+   ],
+   "Balanca_Lustre_FFCE78_Neon": [
+    0.0,
+    16.15,
+    -13.5
+   ],
+   "Balanca_Pendulo_FFCC3A_Metal": [
+    -24.25,
+    5.073,
+    -28.858
+   ],
+   "Balanca_Pneu_22202A": [
+    -11.6,
+    2.6,
+    -36.4
+   ],
+   "Balanca_Pneu_FAE8C4": [
+    -11.6,
+    9.35,
+    -36.4
+   ],
+   "Balanca_Quadro_22202A": [
+    24.597,
+    9.508,
+    -11.944
+   ],
+   "Balanca_Quadro_2CB2AC": [
+    25.12,
+    10.5,
+    -12.53
+   ],
+   "Balanca_Quadro_70462E": [
+    25.014,
+    11.237,
+    -12.632
+   ],
+   "Balanca_Quadro_AC7242": [
+    25.226,
+    10.5,
+    -12.53
+   ],
+   "Balanca_Quadro_E23832": [
+    24.909,
+    9.522,
+    -12.268
+   ],
+   "Balanca_Quadro_E2A058": [
+    25.085,
+    11.138,
+    -12.701
+   ],
+   "Balanca_Quadro_FAE8C4": [
+    25.454,
+    14.189,
+    -13.432
+   ],
+   "Balanca_Quadro_FAFAF6": [
+    24.699,
+    9.061,
+    -11.785
+   ],
+   "Balanca_Quadro_FFCC3A": [
+    25.454,
+    10.719,
+    -12.53
+   ],
+   "Balanca_Rabo_8E929C": [
+    -14.738,
+    8.523,
+    -34.572
+   ],
+   "Balanca_Vapor_FAFAF6_Glass": [
+    17.401,
+    4.678,
+    -8.973
+   ],
+   "Bico_FF8E32": [
+    -0.697,
+    8.639,
+    -25.177
+   ],
+   "Caquinho_22202A": [
+    3.401,
+    8.541,
+    -34.647
+   ],
+   "Caquinho_BC4232": [
+    -0.034,
+    10.708,
+    -16.884
+   ],
+   "Caquinho_D6583E": [
+    11.71,
+    10.7,
+    -48.946
+   ],
+   "Caquinho_FFCC3A": [
+    0.023,
+    8.971,
+    -21.785
+   ],
+   "Catavento_8E929C": [
+    1.356,
+    11.914,
+    -57.907
+   ],
+   "Ceu_14428A_Neon": [
+    -1.195,
+    75.257,
+    -32.441
+   ],
+   "Ceu_1C569C_Neon": [
+    0.869,
+    48.771,
+    -31.434
+   ],
+   "Ceu_2664A4_Neon": [
+    0.323,
+    32.957,
+    -29.9
+   ],
+   "Ceu_266652_Neon": [
+    0.0,
+    2.409,
+    -20.0
+   ],
+   "Ceu_32608C_Neon": [
+    0.0,
+    7.61,
+    -20.0
+   ],
+   "Ceu_3472A8_Neon": [
+    -0.328,
+    21.321,
+    -30.12
+   ],
+   "Ceu_3C6840_Neon": [
+    0.0,
+    -44.814,
+    -30.143
+   ],
+   "Ceu_50829E_Neon": [
+    -0.045,
+    14.005,
+    -30.298
+   ],
+   "Ceu_6C8A9E_Neon": [
+    26.119,
+    32.185,
+    -100.626
+   ],
+   "Ceu_76867C_Neon": [
+    0.025,
+    9.166,
+    -30.022
+   ],
+   "Ceu_967A50_Neon": [
+    0.025,
+    -0.978,
+    -30.021
+   ],
+   "Ceu_96A0A6_Neon": [
+    -0.586,
+    31.873,
+    -65.686
+   ],
+   "Ceu_F0B446_Neon": [
+    -8.0,
+    21.0,
+    -113.0
+   ],
+   "Filtro_D87042": [
+    -24.3,
+    5.02,
+    -27.227
+   ],
+   "Folha_308A4E": [
+    -1.978,
+    15.092,
+    -39.247
+   ],
+   "Forro_A0D6EC": [
+    0.0,
+    10.052,
+    -20.61
+   ],
+   "Frente_Batente_FAFAF6": [
+    0.0,
+    4.425,
+    -0.1
+   ],
+   "Frente_Porta_2C70CE": [
+    0.0,
+    4.3,
+    0.17
+   ],
+   "Frente_Porta_A0D6EC": [
+    0.0,
+    4.3,
+    -0.175
+   ],
+   "Frente_Porta_FFCC3A_Metal": [
+    -2.55,
+    4.1,
+    -0.35
+   ],
+   "Fresta_343674": [
+    0.0,
+    2.3,
+    -15.6
+   ],
+   "Gira_Catavento_E23832": [
+    15.556,
+    18.426,
+    -79.064
+   ],
+   "Gira_Catavento_FAFAF6": [
+    15.444,
+    18.201,
+    -78.95
+   ],
+   "Gira_Disco_22202A": [
+    18.291,
+    3.79,
+    -4.079
+   ],
+   "Gira_Disco_E23832": [
+    18.291,
+    3.87,
+    -4.079
+   ],
+   "Gira_Disco_FAFAF6": [
+    18.02,
+    3.88,
+    -4.011
+   ],
+   "Grama_56B84E": [
+    0.0,
+    13.091,
+    -41.0
+   ],
+   "Grama_74C854": [
+    0.0,
+    13.286,
+    -63.0
+   ],
+   "Neon_FFCE78_Neon": [
+    23.9,
+    5.888,
+    -2.9
+   ],
+   "Ouro_FFCC3A_Metal": [
+    18.643,
+    5.787,
+    -19.243
+   ],
+   "Palha_CE9C64": [
+    0.354,
+    4.263,
+    -19.857
+   ],
+   "Papel_FAC862": [
+    0.0,
+    12.4,
+    -15.6
+   ],
+   "Papel_FCDE96": [
+    0.0,
+    12.4,
+    -15.6
+   ],
+   "Passadeira_2C70CE": [
+    9.39,
+    8.612,
+    -44.937
+   ],
+   "Passadeira_2CB2AC": [
+    -0.056,
+    7.129,
+    -22.073
+   ],
+   "Passadeira_E23832": [
+    0.0,
+    9.604,
+    -19.979
+   ],
+   "Passadeira_FAFAF6": [
+    11.451,
+    10.2,
+    -48.408
+   ],
+   "Passadeira_FF7096": [
+    1.132,
+    9.167,
+    -34.929
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Poleiro_E0B478": [
+    -1.647,
+    4.956,
+    -22.73
+   ],
+   "Rejunte_FAE8C4": [
+    0.0,
+    9.271,
+    -21.556
+   ],
+   "Serrote_C4CAD4_Metal": [
+    16.181,
+    4.513,
+    -9.685
+   ],
+   "Soleira_CEC8BE": [
+    0.956,
+    0.02,
+    -35.095
+   ],
+   "Trilha_ECC482": [
+    7.475,
+    5.451,
+    -70.5
+   ],
+   "Tronco_70462E": [
+    -1.529,
+    9.208,
+    -41.172
+   ],
+   "Viga_AC7242": [
+    0.0,
+    10.031,
+    -21.98
+   ]
+  },
+  "min": [
+   -110.0,
+   -83.422,
+   -133.99
+  ],
+  "max": [
+   110.0,
+   95.422,
+   90.0
+  ],
+  "center": [
+   0.0,
+   6.0,
+   -21.995
+  ],
+  "size": [
+   220.0,
+   178.844,
+   223.99
+  ],
+  "longest": 223.99,
+  "pivot": true,
+  "spin_axes": {
+   "Balanca_Balde": {
+    "point": [
+     -12.6,
+     13.6,
+     -34.6
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Balanca_Bandeira": {
+    "point": [
+     -11.7,
+     14.6,
+     -43.1
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Balanca_Cadeira": {
+    "point": [
+     13.7,
+     0.2,
+     -36.3
+    ],
+    "axis": [
+     0.882948,
+     0.0,
+     0.469472
+    ]
+   },
+   "Balanca_Cortina1": {
+    "point": [
+     -13.2,
+     13.0,
+     -31.62
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Balanca_Cortina2": {
+    "point": [
+     13.2,
+     13.0,
+     -31.62
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Balanca_Galinha": {
+    "point": [
+     21.7078,
+     3.1,
+     -35.806
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Lencol1": {
+    "point": [
+     12.9065,
+     9.0331,
+     -42.4163
+    ],
+    "axis": [
+     0.97394,
+     0.0,
+     0.226808
+    ]
+   },
+   "Balanca_Lencol2": {
+    "point": [
+     17.0816,
+     8.7212,
+     -41.444
+    ],
+    "axis": [
+     0.97394,
+     0.0,
+     0.226808
+    ]
+   },
+   "Balanca_Lustre": {
+    "point": [
+     0.0,
+     19.4,
+     -13.5
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Pendulo": {
+    "point": [
+     -24.25,
+     7.22,
+     -28.8575
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Pneu": {
+    "point": [
+     -11.6,
+     14.6,
+     -36.4
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Quadro": {
+    "point": [
+     25.472,
+     15.076,
+     -12.002
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Balanca_Rabo": {
+    "point": [
+     -14.45,
+     10.15,
+     -34.85
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Balanca_Vapor": {
+    "point": [
+     17.4,
+     3.55,
+     -9.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Gira_Catavento": {
+    "point": [
+     15.5,
+     18.3136,
+     -79.1
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Gira_Disco": {
+    "point": [
+     18.2912,
+     3.8,
+     -4.0787
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 20513,
+  "script": "CasaDentroA.py"
+ },
+ {
   "name": "CarameloCapuz",
   "triangles": 1496,
   "limit": 1600,
