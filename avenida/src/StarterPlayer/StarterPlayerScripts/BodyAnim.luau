@@ -8,6 +8,7 @@
 	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo (os braços do RobberyFX)
 	  • BodyAnim.Pose(character, joints?, weight?)      o corpo inteiro vem de fora (a cena do roubo, o RobStage), quadro a quadro: o Transform de cada
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
+	  • BodyAnim.Live[clip]                             uma função que dá a pose do clipe ao vivo, no lugar do desenho dele (o BagLife, no malote)
 	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
 	  • BodyAnim.Taken(character)                       alguém está com o corpo ou com os braços dele (Pose ou Reserve)
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
@@ -37,6 +38,11 @@ local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
 
 local BodyAnim = {}
+
+-- (boneco) -> os giros por junta (nomes do R15, em CFrame), o peso de cada um (sem ele, 1) e o que soma no que já tocava (o quadril que
+-- desce, os joelhos). Devolvendo nil, ou no boneco antigo (R6), vale o desenho do clipe
+type Pose = (Model) -> ({ [string]: CFrame }?, { [string]: number }?, { [string]: CFrame }?)
+BodyAnim.Live = {} :: { [string]: Pose }
 
 export type Options = {
 	speed: number?,
@@ -194,6 +200,32 @@ local function poseCFrame(body: Body, layer: Layer, name: string, v: { number })
 	return cf
 end
 
+-- a pose ao vivo de um clipe (BodyAnim.Live). false = não tem agora: vale o desenho
+local function live(body: Body, layer: Layer, weight: number): boolean
+	local give = BodyAnim.Live[layer.name]
+	if not give or body.r6 then
+		return false
+	end
+	local ok, turns, share, added = pcall(give, body.character)
+	if not ok or not turns then
+		return false
+	end
+	for name, cf in turns do
+		local joint = body.joints[name]
+		if joint and not body.reserved[name] then
+			local w = weight * (if share and share[name] then share[name] else 1)
+			wanted[name] = if w >= 1 then cf else (wanted[name] or baseOf(joint)):Lerp(cf, w)
+		end
+	end
+	for name, cf in added or {} do
+		local joint = body.joints[name]
+		if joint and not body.reserved[name] then
+			wanted[name] = (wanted[name] or baseOf(joint)) * (if weight >= 1 then cf else CFrame.identity:Lerp(cf, weight))
+		end
+	end
+	return true
+end
+
 local function stepBody(body: Body, now: number, eye: Vector3?, far: number): boolean
 	local character, humanoid = body.character, body.humanoid
 	if not character:IsDescendantOf(game) or not body.root.Parent or (humanoid and humanoid.Health <= 0) then
@@ -226,6 +258,9 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 			end
 			if layer.stopAt then
 				weight *= 1 - (now - layer.stopAt) / layer.stopTime
+			end
+			if live(body, layer, weight) then
+				continue
 			end
 			local pose = BodyClips.Sample(layer.clip, t, layer.pose)
 			if body.r6 then
