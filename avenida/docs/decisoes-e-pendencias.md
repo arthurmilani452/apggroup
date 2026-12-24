@@ -1112,7 +1112,7 @@ As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater e d
 | Taco de Alumínio | pesado | vem arrastado no chão | o pião (acerta em volta), a volta de baixo e a marretada com pulo | afunda no chão feito prego |
 | Pistola | herói de filme | gira no dedo | dois tiros com tranco e um de lado, girando no dedo; no fim sopra o cano | pisca o esqueletinho e cai chamuscado |
 
-- **Decisão W1: o servidor continua decidindo tudo.** Dano, alcance, intervalo, mira e quem foi acertado são os de antes. Ele só passou a dizer, no aviso que já mandava, quem bateu e em quem, para o desenho saber. O pedido sai no toque do botão, como antes; a conta do desenho leva menos de 1 ms.
+- **Decisão W1: o servidor continua decidindo tudo.** Dano, alcance, intervalo, mira e quem foi acertado são os de antes. Ele só passou a dizer, no aviso que já mandava, quem bateu e em quem, para o desenho saber. O pedido sai no toque do botão, como antes; a conta do desenho leva de 0,4 a 1,2 ms (medida no servidor do Roblox).
 - **Decisão W2: o desenho do acerto espera a arma chegar** (de 0,05 a 0,24 s; no chinelo e na pedrinha, o tempo do voo). O dano já entrou; só o som, a estrela e o corpo de quem apanhou esperam, para a pancada parecer pancada.
 - **Decisão W3: a paradinha (0,05 a 0,08 s) é só na tela de quem bateu.** Ninguém para de andar por causa dela, e "menos movimento" desliga.
 - **Decisão W4: bater corta o sacar na hora.** Quem troca de arma e clica no mesmo instante bate no mesmo instante.
@@ -1123,7 +1123,7 @@ As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater e d
 - **Decisão W9: a barra das armas é o cinto do ladrão.** Cada arma fica enfiada na alça dela, sem caixa; a escolhida pula do cinto e ganha a cor dela. Lugar, tamanho e toque são os mesmos.
 - O dono pode trocar qualquer um dos 57 movimentos por um dele (parte 4 do `animacoes-do-dono.md`) e o efeito de cada balanço, acerto e nocaute por um do VFX Studio (parte 3).
 - **Precisa enviar ao Roblox, depois do sim do dono, 11 modelos pequenos:** LuaSoco, LuaChinelo, LuaTaco, LuaPeDeCabra, LuaAluminio, EstrelaPancada, AnelChao, PoeiraRedonda, RaioChoque, PassarinhoTonto e SolaCarimbo. Até lá entra uma versão de reserva em peças simples, com as mesmas cores.
-- **Conferido:** @@CONFERIDO@@
+- **Conferido:** no código já junto com a casa, o malote e os pedestres: selene sem erro nem aviso; Lune inteiro, 93 ok; os testes em Python do guia, dos golpes, dos textos e dos modelos, 104 passaram. No servidor do Roblox, em lugar de teste e sem jogador de verdade: `armas_check.py` 136 ok (sacar, segurar, os 21 golpes, os 7 nocautes, o quepe que voa e volta, "menos movimento", gráficos baixos e dez pessoas batendo juntas: 1,5 ms por quadro), `anim_check.py` 21 ok, `screens_check.py` 161 ok (a barra) e `malote_check.py` 41 ok. Depois de juntar também o skate, a esteira e o portão, os dois primeiros de novo: 136 e 23 ok.
 - **Não conferido:** ninguém viu no Studio nem num celular de verdade, e ninguém ouviu os sons. No servidor de teste as armas e as peças do golpe são as de reserva; os modelos do Blender só foram vistos na prévia (`tools/preview/golpes.py`).
 
 
@@ -1165,13 +1165,13 @@ Os pedestres de antes eram oito corpos lisos do Roblox com a camisa pintada. Ago
 O dono, com a foto do portão de grade: "isso aqui também dava pra abrir e fechar". Agora as duas folhas giram quando ele (ou quem pode passar) chega, dos dois lados, e fecham sozinhas atrás dele. Para quem vem invadir, fica trancado, treme a cada pancada e só abre arrombado: as folhas escancaram, uma fica torta e o cadeado voa para a rua.
 
 - **Decisão PO1: o servidor não mudou de regra.** Vida do portão, tempo aberto, quem passa e a colisão continuam no `Invasion` e no `Plots`. Cada tela só desenha (`GateFX`, com as contas do `Shared/GateRules`): se a animação falhar, o portão vale do mesmo jeito.
-- **Decisão PO2: três modelos novos, com nome novo** (`Portao1`, `Portao2` e `Portao3`, de `art/blender/Portoes.py`): 955, 1.247 e 1.218 triângulos. As folhas desenhadas dentro do `Cerca1` a `Cerca3` somem no `PlotBuilder`; os três modelos antigos não mudam. Sem o modelo enviado (ID 0), as folhas saem em peças e se mexem igual.
+- **Decisão PO2: três modelos novos, com nome novo** (`Portao1`, `Portao2` e `Portao3`, de `art/blender/Portoes.py`): 1.003, 1.319 e 1.218 triângulos. As folhas desenhadas dentro do `Cerca1` a `Cerca3` somem no `PlotBuilder`; os três modelos antigos não mudam. Sem o modelo enviado (ID 0), as folhas saem em peças e se mexem igual.
 - **Decisão PO3: a folha nunca passa por dentro de quem anda.** Para quem corre, ela sai mais cedo e mais depressa; para quem já está perto do vão, abre para a rua. Aberta, não encosta no poste nem no pilar (`tests/test_portoes.py`).
 - **Decisão PO4: com um estranho por perto, o portão quase não espera.** Ele abre em cima da hora e fecha logo depois do dono, para não parecer que dá para entrar junto. Quem decide se o estranho passa é a colisão, como antes.
 - **Decisão PO5: nada fica transparente.** Saiu o `Config.Gate.OpenTransparency`: portão arrombado é folha escancarada, não portão sumindo.
-- **Decisão PO6: longe, só as folhas.** O miúdo (cadeado, chinelo, placa do cachorro, parafusos) some depois de `Config.FX.Near.Far`, como o das máquinas e das esteiras.
+- **Decisão PO6: longe, só as folhas.** O miúdo (cadeado, chinelo, placa do cachorro, parafusos, os pinos no poste) some depois de `Config.FX.Near.Far`, como o das máquinas e das esteiras.
 - **Conferido no servidor do Roblox:** `portao_check.py` (75 de 75: os três cercados, com modelo e em peças), `game_check.py` (245 de 245) e `porta_check.py` (27 de 27).
-- **Peso:** até 7.400 triângulos a mais nas sete bases e 3.400 na malha guardada. Os tetos que já estavam estourados antes (malha guardada e a vista do Natal) continuam estourados.
+- **Peso:** 3.948 triângulos a mais na pior vista (587.622, teto 600.000) e 3.540 na malha guardada (578.402, teto 540.000: já passava antes). Os tetos que já estavam estourados antes (malha guardada e a vista do Natal) continuam estourados.
 - **Cuidado para quem mexer na frente da base:** deixar livre o caminho de X −4 a 4 e Z 34 a 38,5 (no quadro da base). O cadeado cai ali, e às vezes a folha abre para esse lado.
 - **Não conferido:** nenhum jogador de verdade viu; nada foi visto no Studio nem num celular; ninguém ouviu os sons no jogo.
 

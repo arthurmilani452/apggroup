@@ -17658,8 +17658,8 @@
  },
  {
   "name": "Portao1",
-  "triangles": 955,
-  "limit": 1150,
+  "triangles": 1003,
+  "limit": 1200,
   "parts": [
    "FolhaD_2C2E38_Metal",
    "FolhaD_96663E",
@@ -17676,6 +17676,7 @@
    "PertoD_D69624_Metal",
    "PertoD_FFCE36",
    "PertoE_D69624_Metal",
+   "PertoGonzo_2C2E38_Metal",
    "Pivot"
   ],
   "part_centers": {
@@ -17754,6 +17755,11 @@
     1.347,
     0.18
    ],
+   "PertoGonzo_2C2E38_Metal": [
+    0.0,
+    1.04,
+    0.02
+   ],
    "Pivot": [
     0.0,
     0.0,
@@ -17761,12 +17767,12 @@
    ]
   },
   "min": [
-   -3.95,
+   -4.26,
    -0.05,
    -0.225
   ],
   "max": [
-   3.95,
+   4.26,
    2.98,
    0.569
   ],
@@ -17776,11 +17782,11 @@
    0.172
   ],
   "size": [
-   7.9,
+   8.52,
    3.03,
    0.794
   ],
-  "longest": 7.9,
+  "longest": 8.52,
   "pivot": true,
   "spin_axes": {
    "FolhaD": {
@@ -17808,14 +17814,14 @@
     ]
    }
   },
-  "drawn": 1124,
-  "near": 464,
+  "drawn": 1172,
+  "near": 512,
   "script": "Portoes.py"
  },
  {
   "name": "Portao2",
-  "triangles": 1247,
-  "limit": 1400,
+  "triangles": 1319,
+  "limit": 1500,
   "parts": [
    "FolhaD_2C2E38_Metal",
    "FolhaD_96A0AC_Metal",
@@ -17835,6 +17841,7 @@
    "PertoD_FFCE36",
    "PertoE_42AC56",
    "PertoE_D69624_Metal",
+   "PertoGonzo_2C2E38_Metal",
    "Pivot"
   ],
   "part_centers": {
@@ -17928,6 +17935,11 @@
     2.037,
     0.31
    ],
+   "PertoGonzo_2C2E38_Metal": [
+    0.0,
+    5.72,
+    0.02
+   ],
    "Pivot": [
     0.0,
     0.0,
@@ -17935,12 +17947,12 @@
    ]
   },
   "min": [
-   -3.991,
+   -4.28,
    -0.05,
    -0.493
   ],
   "max": [
-   3.991,
+   4.28,
    11.85,
    0.897
   ],
@@ -17950,7 +17962,7 @@
    0.202
   ],
   "size": [
-   7.981,
+   8.56,
    11.9,
    1.391
   ],
@@ -17982,8 +17994,8 @@
     ]
    }
   },
-  "drawn": 1376,
-  "near": 653,
+  "drawn": 1448,
+  "near": 725,
   "script": "Portoes.py"
  },
  {
@@ -49826,5 +49838,1205 @@
   "drawn": 8836,
   "near": 4971,
   "script": "EsteirasNovas2.py"
+ },
+ {
+  "name": "EsteiraNova7",
+  "triangles": 8288,
+  "limit": 9400,
+  "parts": [
+   "Arara_124EBE",
+   "Arara_207AF6",
+   "Arara_22242C",
+   "Arara_FAFAF8",
+   "Arara_FFD034",
+   "Bandeira_22242C",
+   "Bandeira_28263E",
+   "Bandeira_FAFAF8",
+   "Bigode_563022",
+   "Boca_461622",
+   "CanhaoD_22242C",
+   "CanhaoD_FFC83D_Metal",
+   "CanhaoE_22242C",
+   "CanhaoE_FFC83D_Metal",
+   "Casco_9C582C_Wood",
+   "Casco_B66C36_Wood",
+   "Casco_E02A32_Wood",
+   "Chapeu_28263E",
+   "Corpo_563022",
+   "Dente_FFC83D_Metal",
+   "Leme_563022",
+   "Leme_DE9E58",
+   "Leme_FFC83D_Metal",
+   "Lona_784E2E",
+   "Olho_FAFAF8",
+   "OndaA_46B8F6",
+   "OndaA_F0FAFF",
+   "OndaB_46B8F6",
+   "OndaB_F0FAFF",
+   "Perto_12121E",
+   "Perto_1A7ED6",
+   "Perto_22242C",
+   "Perto_281814",
+   "Perto_28263E",
+   "Perto_3CC8FF",
+   "Perto_563022",
+   "Perto_563022_Wood",
+   "Perto_5C3C32",
+   "Perto_9C582C_Wood",
+   "Perto_B66C36_Wood",
+   "Perto_DE9E58_Wood",
+   "Perto_E02A32",
+   "Perto_E02A32_Wood",
+   "Perto_E23A34",
+   "Perto_ECC884_Fabric",
+   "Perto_F0FAFF",
+   "Perto_F47A54",
+   "Perto_FAFAF8",
+   "Perto_FF325A",
+   "Perto_FFC4A0",
+   "Perto_FFC83D",
+   "Perto_FFC83D_Metal",
+   "Perto_FFE260_Metal",
+   "PiscaA_FFCE54_Neon",
+   "PiscaB_FFCE54_Neon",
+   "Pivot",
+   "Pluma_E02A32",
+   "Pluma_FF963C",
+   "Pupila_22242C",
+   "Tampa_9C582C_Wood",
+   "Tampa_FFC83D_Metal",
+   "Tentaculo_563022",
+   "Tentaculo_9448D6",
+   "Tentaculo_E2EAF6_Metal",
+   "Tentaculo_FF96C8",
+   "Tentaculo_FFC83D_Metal",
+   "Vela_E02A32_Fabric",
+   "Vela_FFF6E2_Fabric"
+  ],
+  "part_centers": {
+   "Arara_124EBE": [
+    -8.099,
+    7.6,
+    3.662
+   ],
+   "Arara_207AF6": [
+    -8.155,
+    7.076,
+    3.777
+   ],
+   "Arara_22242C": [
+    -9.015,
+    8.392,
+    3.954
+   ],
+   "Arara_FAFAF8": [
+    -8.776,
+    8.51,
+    3.905
+   ],
+   "Arara_FFD034": [
+    -8.538,
+    7.47,
+    3.827
+   ],
+   "Bandeira_22242C": [
+    -7.68,
+    13.08,
+    1.1
+   ],
+   "Bandeira_28263E": [
+    -7.519,
+    12.975,
+    1.408
+   ],
+   "Bandeira_FAFAF8": [
+    -7.42,
+    13.05,
+    1.118
+   ],
+   "Bigode_563022": [
+    -10.524,
+    2.121,
+    0.0
+   ],
+   "Boca_461622": [
+    -9.8,
+    0.925,
+    0.0
+   ],
+   "CanhaoD_22242C": [
+    0.25,
+    1.153,
+    4.05
+   ],
+   "CanhaoD_FFC83D_Metal": [
+    0.25,
+    1.156,
+    4.66
+   ],
+   "CanhaoE_22242C": [
+    0.25,
+    1.153,
+    -4.05
+   ],
+   "CanhaoE_FFC83D_Metal": [
+    0.25,
+    1.156,
+    -4.66
+   ],
+   "Casco_9C582C_Wood": [
+    -7.39,
+    2.0,
+    0.0
+   ],
+   "Casco_B66C36_Wood": [
+    -7.559,
+    2.38,
+    0.0
+   ],
+   "Casco_E02A32_Wood": [
+    -7.476,
+    3.52,
+    0.0
+   ],
+   "Chapeu_28263E": [
+    -7.965,
+    6.6,
+    0.0
+   ],
+   "Corpo_563022": [
+    0.15,
+    0.36,
+    0.0
+   ],
+   "Dente_FFC83D_Metal": [
+    -10.32,
+    1.06,
+    0.51
+   ],
+   "Leme_563022": [
+    -4.4,
+    3.2,
+    0.0
+   ],
+   "Leme_DE9E58": [
+    -4.4,
+    3.2,
+    0.0
+   ],
+   "Leme_FFC83D_Metal": [
+    -4.4,
+    3.2,
+    0.0
+   ],
+   "Lona_784E2E": [
+    0.15,
+    0.75,
+    0.0
+   ],
+   "Olho_FAFAF8": [
+    -9.95,
+    4.348,
+    -0.611
+   ],
+   "OndaA_46B8F6": [
+    -6.725,
+    0.435,
+    0.157
+   ],
+   "OndaA_F0FAFF": [
+    -6.807,
+    0.59,
+    0.313
+   ],
+   "OndaB_46B8F6": [
+    -2.996,
+    0.42,
+    0.16
+   ],
+   "OndaB_F0FAFF": [
+    -3.057,
+    0.568,
+    0.009
+   ],
+   "Perto_12121E": [
+    0.25,
+    1.14,
+    0.0
+   ],
+   "Perto_1A7ED6": [
+    -2.577,
+    0.035,
+    0.177
+   ],
+   "Perto_22242C": [
+    -2.634,
+    5.315,
+    0.008
+   ],
+   "Perto_281814": [
+    -4.9,
+    5.8,
+    0.0
+   ],
+   "Perto_28263E": [
+    -6.686,
+    6.383,
+    0.0
+   ],
+   "Perto_3CC8FF": [
+    -0.811,
+    1.797,
+    6.214
+   ],
+   "Perto_563022": [
+    -4.005,
+    6.326,
+    0.0
+   ],
+   "Perto_563022_Wood": [
+    -3.085,
+    7.95,
+    0.0
+   ],
+   "Perto_5C3C32": [
+    -9.99,
+    3.46,
+    1.42
+   ],
+   "Perto_9C582C_Wood": [
+    0.4,
+    1.12,
+    0.0
+   ],
+   "Perto_B66C36_Wood": [
+    0.4,
+    0.728,
+    1.777
+   ],
+   "Perto_DE9E58_Wood": [
+    -2.589,
+    4.0,
+    0.0
+   ],
+   "Perto_E02A32": [
+    -7.85,
+    5.36,
+    0.0
+   ],
+   "Perto_E02A32_Wood": [
+    0.4,
+    1.833,
+    0.0
+   ],
+   "Perto_E23A34": [
+    0.25,
+    1.35,
+    3.82
+   ],
+   "Perto_ECC884_Fabric": [
+    -1.649,
+    3.838,
+    0.0
+   ],
+   "Perto_F0FAFF": [
+    -2.9,
+    0.265,
+    0.185
+   ],
+   "Perto_F47A54": [
+    -10.62,
+    2.52,
+    0.0
+   ],
+   "Perto_FAFAF8": [
+    -4.859,
+    3.891,
+    1.225
+   ],
+   "Perto_FF325A": [
+    -1.665,
+    1.955,
+    5.889
+   ],
+   "Perto_FFC4A0": [
+    -11.2,
+    2.82,
+    -0.28
+   ],
+   "Perto_FFC83D": [
+    -1.197,
+    6.15,
+    0.0
+   ],
+   "Perto_FFC83D_Metal": [
+    -4.213,
+    7.08,
+    1.213
+   ],
+   "Perto_FFE260_Metal": [
+    -1.926,
+    1.173,
+    6.525
+   ],
+   "PiscaA_FFCE54_Neon": [
+    0.251,
+    5.3,
+    0.26
+   ],
+   "PiscaB_FFCE54_Neon": [
+    0.251,
+    5.3,
+    -0.26
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pluma_E02A32": [
+    -8.103,
+    7.834,
+    -4.622
+   ],
+   "Pluma_FF963C": [
+    -8.147,
+    8.08,
+    -4.521
+   ],
+   "Pupila_22242C": [
+    -9.95,
+    3.46,
+    0.447
+   ],
+   "Tampa_9C582C_Wood": [
+    -1.002,
+    2.399,
+    5.06
+   ],
+   "Tampa_FFC83D_Metal": [
+    -1.002,
+    2.429,
+    5.06
+   ],
+   "Tentaculo_563022": [
+    -4.318,
+    3.954,
+    -5.3
+   ],
+   "Tentaculo_9448D6": [
+    -2.494,
+    2.648,
+    -5.797
+   ],
+   "Tentaculo_E2EAF6_Metal": [
+    -5.223,
+    5.618,
+    -5.3
+   ],
+   "Tentaculo_FF96C8": [
+    -2.594,
+    2.944,
+    -5.804
+   ],
+   "Tentaculo_FFC83D_Metal": [
+    -4.521,
+    4.384,
+    -5.3
+   ],
+   "Vela_E02A32_Fabric": [
+    -8.625,
+    10.346,
+    0.0
+   ],
+   "Vela_FFF6E2_Fabric": [
+    -8.709,
+    10.384,
+    0.0
+   ]
+  },
+  "min": [
+   -11.406,
+   -0.426,
+   -7.172
+  ],
+  "max": [
+   5.9,
+   14.06,
+   7.856
+  ],
+  "center": [
+   -2.753,
+   6.817,
+   0.342
+  ],
+  "size": [
+   17.306,
+   14.486,
+   15.028
+  ],
+  "longest": 17.306,
+  "pivot": true,
+  "spin_axes": {
+   "Arara": {
+    "point": [
+     -8.3,
+     6.75,
+     3.75
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Bandeira": {
+    "point": [
+     -7.6,
+     13.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Bigode": {
+    "point": [
+     -10.6,
+     2.1,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "CanhaoD": {
+    "point": [
+     0.0,
+     1.3,
+     3.9
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "CanhaoE": {
+    "point": [
+     0.0,
+     1.3,
+     -3.9
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Leme": {
+    "point": [
+     -4.4,
+     3.2,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "OndaA": {
+    "point": [
+     0.0,
+     0.4,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "OndaB": {
+    "point": [
+     0.0,
+     0.4,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Pluma": {
+    "point": [
+     -8.7,
+     6.3,
+     -3.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     -0.7,
+     1.45,
+     5.15
+    ],
+    "axis": [
+     0.500011,
+     0.0,
+     0.866019
+    ]
+   },
+   "Tentaculo": {
+    "point": [
+     -1.6,
+     0.2,
+     -5.6
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Vela": {
+    "point": [
+     -7.6,
+     8.8,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 8818,
+  "near": 4999,
+  "script": "EsteirasNovas3.py"
+ },
+ {
+  "name": "EsteiraNova8",
+  "triangles": 8131,
+  "limit": 9400,
+  "parts": [
+   "BracoD_0E8482",
+   "BracoD_1ECCBA",
+   "BracoD_262E44",
+   "BracoD_B0BCD2_Metal",
+   "BracoD_FCF6E4",
+   "BracoD_FF8222",
+   "BracoE_0E8482",
+   "BracoE_1ECCBA",
+   "BracoE_262E44",
+   "BracoE_FCF6E4",
+   "BracoE_FF8222",
+   "Cabeca_FCF6E4",
+   "Chave_B0BCD2_Metal",
+   "Chave_FFC83D_Metal",
+   "Corpo_262E44",
+   "EngrenaA_E23A34",
+   "EngrenaA_FFDE42_Metal",
+   "EngrenaB_50C8FF_Metal",
+   "EngrenaB_E23A34",
+   "Lata_1ECCBA",
+   "Lente_FFDE42_Neon",
+   "Lente_FFEC82_Neon",
+   "Lona_283C4E",
+   "Olhar_262E44",
+   "Olhar_FAFAF8",
+   "Orelha_0E8482",
+   "Orelha_FF8222_Metal",
+   "Orelha_FFDE42",
+   "Perto_0E8482",
+   "Perto_10202C",
+   "Perto_1ECCBA",
+   "Perto_22242C",
+   "Perto_262E44",
+   "Perto_322C3C",
+   "Perto_4A586C",
+   "Perto_6EEC6E",
+   "Perto_8C98B2_Metal",
+   "Perto_B0BCD2",
+   "Perto_B0BCD2_Metal",
+   "Perto_DEE6F4_Metal",
+   "Perto_E23A34",
+   "Perto_E2E8F0",
+   "Perto_E2E8F0_Metal",
+   "Perto_FAFAF8",
+   "Perto_FCF6E4",
+   "Perto_FF8222",
+   "Perto_FFC83D_Metal",
+   "Perto_FFDE42",
+   "PiscaA_50C8FF_Neon",
+   "PiscaA_6EEC6E_Neon",
+   "PiscaA_E23A34_Neon",
+   "PiscaA_FF8222_Neon",
+   "PiscaA_FFDE42_Neon",
+   "PiscaB_6EEC6E_Neon",
+   "PiscaB_E23A34_Neon",
+   "PiscaB_FF8222_Neon",
+   "PiscaB_FFDE42_Neon",
+   "Pivot",
+   "Ponteiro_262E44",
+   "Ponteiro_E23A34",
+   "Queixo_1ECCBA",
+   "Raio_BEF4FF_Neon",
+   "RodaT_262E44",
+   "RodaT_E2E8F0",
+   "RodaT_FF8222",
+   "Roda_262E44",
+   "Roda_E2E8F0",
+   "Roda_FF8222",
+   "Torrada_C47A3A",
+   "Torrada_FFD68C"
+  ],
+  "part_centers": {
+   "BracoD_0E8482": [
+    -7.418,
+    4.312,
+    4.749
+   ],
+   "BracoD_1ECCBA": [
+    -7.279,
+    4.054,
+    4.996
+   ],
+   "BracoD_262E44": [
+    -7.61,
+    4.572,
+    4.524
+   ],
+   "BracoD_B0BCD2_Metal": [
+    -9.547,
+    3.925,
+    4.9
+   ],
+   "BracoD_FCF6E4": [
+    -8.26,
+    3.529,
+    4.928
+   ],
+   "BracoD_FF8222": [
+    -9.205,
+    3.558,
+    4.95
+   ],
+   "BracoE_0E8482": [
+    -7.711,
+    6.176,
+    -5.233
+   ],
+   "BracoE_1ECCBA": [
+    -7.785,
+    5.927,
+    -5.493
+   ],
+   "BracoE_262E44": [
+    -7.671,
+    6.607,
+    -4.863
+   ],
+   "BracoE_FCF6E4": [
+    -7.9,
+    7.8,
+    -5.772
+   ],
+   "BracoE_FF8222": [
+    -7.9,
+    8.784,
+    -5.75
+   ],
+   "Cabeca_FCF6E4": [
+    -7.55,
+    9.45,
+    0.0
+   ],
+   "Chave_B0BCD2_Metal": [
+    -5.2,
+    8.95,
+    -0.013
+   ],
+   "Chave_FFC83D_Metal": [
+    -4.6,
+    8.965,
+    -0.019
+   ],
+   "Corpo_262E44": [
+    -2.19,
+    5.363,
+    0.0
+   ],
+   "EngrenaA_E23A34": [
+    -10.2,
+    4.95,
+    -1.5
+   ],
+   "EngrenaA_FFDE42_Metal": [
+    -10.2,
+    4.95,
+    -1.493
+   ],
+   "EngrenaB_50C8FF_Metal": [
+    -10.2,
+    3.93,
+    -0.72
+   ],
+   "EngrenaB_E23A34": [
+    -10.2,
+    3.93,
+    -0.72
+   ],
+   "Lata_1ECCBA": [
+    -7.55,
+    4.625,
+    0.0
+   ],
+   "Lente_FFDE42_Neon": [
+    -9.71,
+    9.78,
+    -1.14
+   ],
+   "Lente_FFEC82_Neon": [
+    -9.71,
+    9.78,
+    0.9
+   ],
+   "Lona_283C4E": [
+    0.15,
+    0.75,
+    0.0
+   ],
+   "Olhar_262E44": [
+    -9.84,
+    9.74,
+    -0.168
+   ],
+   "Olhar_FAFAF8": [
+    -10.0,
+    9.937,
+    -0.249
+   ],
+   "Orelha_0E8482": [
+    -7.55,
+    9.4,
+    0.0
+   ],
+   "Orelha_FF8222_Metal": [
+    -7.55,
+    9.4,
+    0.0
+   ],
+   "Orelha_FFDE42": [
+    -7.55,
+    9.4,
+    0.015
+   ],
+   "Perto_0E8482": [
+    -5.3,
+    4.0,
+    0.0
+   ],
+   "Perto_10202C": [
+    -4.9,
+    5.8,
+    0.0
+   ],
+   "Perto_1ECCBA": [
+    -2.644,
+    5.571,
+    0.0
+   ],
+   "Perto_22242C": [
+    -2.239,
+    1.365,
+    6.367
+   ],
+   "Perto_262E44": [
+    -2.675,
+    5.583,
+    0.052
+   ],
+   "Perto_322C3C": [
+    -4.35,
+    1.75,
+    -5.72
+   ],
+   "Perto_4A586C": [
+    0.35,
+    -0.035,
+    0.0
+   ],
+   "Perto_6EEC6E": [
+    -10.22,
+    5.038,
+    0.718
+   ],
+   "Perto_8C98B2_Metal": [
+    -0.945,
+    0.24,
+    -0.033
+   ],
+   "Perto_B0BCD2": [
+    -7.575,
+    4.45,
+    0.0
+   ],
+   "Perto_B0BCD2_Metal": [
+    -1.231,
+    5.87,
+    -0.009
+   ],
+   "Perto_DEE6F4_Metal": [
+    -1.8,
+    1.45,
+    5.6
+   ],
+   "Perto_E23A34": [
+    -5.269,
+    6.225,
+    0.243
+   ],
+   "Perto_E2E8F0": [
+    0.3,
+    0.98,
+    0.0
+   ],
+   "Perto_E2E8F0_Metal": [
+    -4.061,
+    5.824,
+    -1.246
+   ],
+   "Perto_FAFAF8": [
+    -5.789,
+    3.495,
+    3.549
+   ],
+   "Perto_FCF6E4": [
+    -7.455,
+    5.04,
+    0.0
+   ],
+   "Perto_FF8222": [
+    -2.58,
+    5.733,
+    0.018
+   ],
+   "Perto_FFC83D_Metal": [
+    -8.381,
+    4.525,
+    0.013
+   ],
+   "Perto_FFDE42": [
+    -5.31,
+    3.592,
+    -2.565
+   ],
+   "PiscaA_50C8FF_Neon": [
+    -4.86,
+    3.85,
+    1.21
+   ],
+   "PiscaA_6EEC6E_Neon": [
+    -5.58,
+    4.475,
+    -2.135
+   ],
+   "PiscaA_E23A34_Neon": [
+    -2.66,
+    2.975,
+    2.1
+   ],
+   "PiscaA_FF8222_Neon": [
+    -9.42,
+    8.42,
+    -0.8
+   ],
+   "PiscaA_FFDE42_Neon": [
+    -7.114,
+    6.155,
+    0.176
+   ],
+   "PiscaB_6EEC6E_Neon": [
+    -7.114,
+    6.1,
+    0.0
+   ],
+   "PiscaB_E23A34_Neon": [
+    4.88,
+    2.35,
+    -3.35
+   ],
+   "PiscaB_FF8222_Neon": [
+    -7.114,
+    6.115,
+    -0.424
+   ],
+   "PiscaB_FFDE42_Neon": [
+    -9.825,
+    5.975,
+    0.505
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Ponteiro_262E44": [
+    -10.28,
+    5.182,
+    1.356
+   ],
+   "Ponteiro_E23A34": [
+    -10.28,
+    4.95,
+    1.3
+   ],
+   "Queixo_1ECCBA": [
+    -8.85,
+    7.72,
+    0.0
+   ],
+   "Raio_BEF4FF_Neon": [
+    -7.52,
+    12.101,
+    0.007
+   ],
+   "RodaT_262E44": [
+    3.327,
+    0.894,
+    0.0
+   ],
+   "RodaT_E2E8F0": [
+    3.3,
+    0.98,
+    0.0
+   ],
+   "RodaT_FF8222": [
+    3.3,
+    0.995,
+    0.0
+   ],
+   "Roda_262E44": [
+    -2.673,
+    0.894,
+    0.0
+   ],
+   "Roda_E2E8F0": [
+    -2.7,
+    0.98,
+    0.0
+   ],
+   "Roda_FF8222": [
+    -2.7,
+    0.995,
+    0.0
+   ],
+   "Torrada_C47A3A": [
+    -1.8,
+    2.62,
+    5.6
+   ],
+   "Torrada_FFD68C": [
+    -1.8,
+    2.628,
+    5.6
+   ]
+  },
+  "min": [
+   -10.6,
+   -0.16,
+   -6.786
+  ],
+  "max": [
+   5.9,
+   12.552,
+   6.746
+  ],
+  "center": [
+   -2.35,
+   6.196,
+   -0.02
+  ],
+  "size": [
+   16.5,
+   12.712,
+   13.531
+  ],
+  "longest": 16.5,
+  "pivot": true,
+  "spin_axes": {
+   "BracoD": {
+    "point": [
+     -7.4,
+     5.75,
+     3.9
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "BracoE": {
+    "point": [
+     -7.4,
+     5.75,
+     -3.9
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Chave": {
+    "point": [
+     -5.2,
+     8.95,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "EngrenaA": {
+    "point": [
+     -10.15,
+     4.95,
+     -1.5
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "EngrenaB": {
+    "point": [
+     -10.15,
+     3.93,
+     -0.72
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Olhar": {
+    "point": [
+     -9.5,
+     9.7,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Orelha": {
+    "point": [
+     -7.55,
+     9.4,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Ponteiro": {
+    "point": [
+     -10.25,
+     4.95,
+     1.3
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Queixo": {
+    "point": [
+     -9.2,
+     7.9,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Raio": {
+    "point": [
+     -7.55,
+     12.05,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Roda": {
+    "point": [
+     -2.7,
+     0.98,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "RodaT": {
+    "point": [
+     3.3,
+     0.98,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Torrada": {
+    "point": [
+     -1.8,
+     2.4,
+     5.6
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 8570,
+  "near": 4877,
+  "script": "EsteirasNovas3.py"
  }
 ]

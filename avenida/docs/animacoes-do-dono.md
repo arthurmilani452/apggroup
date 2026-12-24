@@ -204,6 +204,8 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Esteira_Tubarao` | Bolhas e água espirrando da poça. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Neon` | Notas de música saindo da caixa de som. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Viatura` | Luzinhas vermelhas e azuis saindo da sirene, fumaça de pneu. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Pirata` | Água espirrando na proa, fumaça nos canhões e brilho no baú. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Robo` | Faísca entre as antenas e fumacinha da torradeira. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Cofre` | Moedas voando da boca do cofre e brilho no ouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Vulcao` | Fumaça, faísca e bolas de lava saindo da cratera. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Dragao` | Fogo da boca do dragão e brilho no tesouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |

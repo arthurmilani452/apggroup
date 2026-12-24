@@ -4,6 +4,7 @@ Fotos e filme de estudo do portão da base abrindo, fechando e sendo arrombado: 
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/portao.py mapa.json <pasta> [--tamanho=960x640]                 fechado, abrindo, aberto e arrombado, nos três cercados
+        --so=2,3 --fotos=aberto,arrombado    só esses cercados e essas fotos
     python3 avenida/tools/preview/portao.py mapa.json <pasta> --filme [--fps=24] [--partes=3]     o filme (.mp4), com os sons do jogo
         --cenas=2,3    refaz só essas cenas (os quadros ficam em <pasta>/quadros/<cena>) e monta o filme de novo
 
@@ -26,7 +27,8 @@ import roubo  # noqa: E402
 mul, at, place, HIP, STAND = abertura.mul, cenas.at, abertura.place, abertura.HIP, abertura.STAND
 PLOTS = {1: "Plot2", 2: "Plot7", 3: "Plot4"}  # a base da prévia com cada cercado
 GROUPS = dict(FolhaE=("FolhaE", "PertoE"), FolhaD=("FolhaD", "PertoD"), PertoCadeado=("PertoCadeado",), PertoArgola=("PertoArgola",))
-LABELS = [label for group in GROUPS.values() for label in group]
+FIXED = "PertoGonzo"  # o pino no poste: não gira com a folha
+LABELS = [label for group in GROUPS.values() for label in group] + [FIXED]
 STRIDE = 8.4  # studs de uma volta das pernas
 BLOW = 0.27  # o instante da pancada no clipe Melee
 ENTERS, LEAVES = [[0, 0.8, 15], [1.7, 0, -12]], [[0, 2.3, -13], [1.65, 0.4, 13], [2.4, 3.2, 26]]  # segundo, x, z no frame do portão (+z = a rua)
@@ -39,7 +41,7 @@ HOURS = {1: 14, 2: 14, 3: 10}  # a hora em que o sol bate na frente de cada base
 def look(level, name):
     """A câmera da rua: de onde e para onde, no frame do portão, e a lente (arrombado: mais de frente, para ver a folha torta)."""
     if level > 1 and name == "arrombado":
-        return (2.4, 5.6, 17.4), (0, 5.3, 0), 46
+        return (2.2, 5.4, 19), (0, 4.5, 0), 48
     return {1: ((-5, 5.4, 14.5), (0.1, 2.3, 0), 40), 2: ((-6.5, 5.6, 19), (0, 5.4, 0), 44), 3: ((-6.5, 5.8, 19.5), (0, 5.6, 0), 44)}[level]
 
 
@@ -123,6 +125,7 @@ def frames_of(data, scene, sim, picks, folder, sizes):
     out, yaw = [], 0
     for row in rows:
         models = [dict(name="Portao%d" % scene["level"], at=mul(gate, row["parts"][key]), scale=1, moves={}, colors={}, alphas={v: 1 for v in LABELS if v not in own}) for key, own in GROUPS.items()]
+        models.append(dict(name="Portao%d" % scene["level"], at=gate, scale=1, moves={}, colors={}, alphas={v: 1 for v in LABELS if v != FIXED}))
         parts = []
         for x, z, vx, vz in row["people"]:
             yaw = math.degrees(math.atan2(-vx, -vz)) if math.hypot(vx, vz) > 2 else yaw
@@ -187,7 +190,7 @@ def shoot(data, level, frames, target, size, parts):
 def stills(data, out, fps, size, opts, folder, sizes):
     only = [int(v) for v in opts.get("so", "1,2,3").split(",")]
     scenes = [dict(level=n, seconds=4.6 if name == "arrombado" else 1.8, who="invasor" if name == "arrombado" else "dono", path=path, events=events, name=name, when=when)
-              for n in only for name, path, when, events in STILLS]
+              for n in only for name, path, when, events in STILLS if name in opts.get("fotos", name).split(",")]
     sims = simulate(data, scenes, fps, folder)
     for level in only:
         frames, names = [], []
@@ -212,27 +215,34 @@ def stills(data, out, fps, size, opts, folder, sizes):
 
 def movie(data, out, fps, size, opts, folder, sizes):
     chosen = [int(v) for v in opts.get("cenas", ",".join(str(i + 1) for i in range(len(FILM)))).split(",")]
-    sims, start, beats, shots = simulate(data, FILM, fps, folder), 0, [], os.path.join(folder, "q")
+    sims, shots = simulate(data, FILM, fps, folder), os.path.join(folder, "q")
+    picks = [list(range(round(scene.get("skip", 0) * fps), len(sim["rows"]) - 1)) for scene, sim in zip(FILM, sims)]
+    where = [os.path.join(out, "quadros", str(n + 1)) for n in range(len(FILM))]
+    for n in chosen:
+        scene, place_ = FILM[n - 1], where[n - 1]
+        made, gate = frames_of(data, scene, sims[n - 1], picks[n - 1], folder, sizes)
+        for k, f in enumerate(made):
+            u = k / max(1, len(made) - 1)
+            f["cam"] = aim(gate, mix(*scene["cams"], u * u * (3 - 2 * u)))
+            f["luz"] = made[0].get("luz") or dict(pos=f["cam"][:3], target=f["cam"][3:6], zone=0)  # uma luz por cena: não pisca
+        for old in os.listdir(place_) if os.path.isdir(place_) else []:
+            os.remove(os.path.join(place_, old))
+        shoot(data, scene["level"], made, place_, size, opts.get("partes", 3))
+    missing = [n + 1 for n, p in enumerate(where) if not os.path.isdir(p) or len(os.listdir(p)) < len(picks[n])]
+    if missing:
+        print("faltam as cenas", missing)
+        return
     os.makedirs(shots)
-    for n, (scene, sim) in enumerate(zip(FILM, sims), 1):
-        skip, place_ = scene.get("skip", 0), os.path.join(out, "quadros", str(n))
-        picks = list(range(round(skip * fps), len(sim["rows"]) - 1))
-        if n in chosen:
-            made, gate = frames_of(data, scene, sim, picks, folder, sizes)
-            for k, f in enumerate(made):
-                u = k / max(1, len(made) - 1)
-                f["cam"] = aim(gate, mix(*scene["cams"], u * u * (3 - 2 * u)))
-                f["luz"] = made[0].get("luz") or dict(pos=f["cam"][:3], target=f["cam"][3:6], zone=0)  # uma luz por cena: não pisca
-            for old in os.listdir(place_) if os.path.isdir(place_) else []:
-                os.remove(os.path.join(place_, old))
-            shoot(data, scene["level"], made, place_, size, opts.get("partes", 3))
-        for k in range(len(picks)):
+    start, beats = 0, []
+    for scene, sim, pick, place_ in zip(FILM, sims, picks, where):
+        skip = scene.get("skip", 0)
+        for k in range(len(pick)):
             file = os.path.join(shots, "q%04d.png" % (start + k))
             shutil.copyfile(os.path.join(place_, "q%04d.png" % k), file)
             draw_on(file, scene["text"], "ESTUDO. AINDA NÃO ESTÁ NO JOGO.")
         beats += [dict(t=s["t"] - skip + start / fps, sounds=[[s["name"], s["volume"], s["speed"]]]) for s in sim["sounds"] if s["t"] >= skip]
         beats += [dict(t=e["t"] + start / fps, sounds=[["Hit_PeDeCabra", 0.7, 1]]) for e in scene["events"] if scene["who"] == "invasor" and e.get("hp") is not None]
-        start += len(picks)
+        start += len(pick)
     roubo.FILES.update(SOUNDS)
     wav, target = os.path.join(folder, "som.wav"), os.path.join(out, "portao.mp4")
     roubo.soundtrack(sorted(beats, key=lambda b: b["t"]), start / fps, wav)

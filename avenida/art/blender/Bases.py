@@ -585,7 +585,7 @@ def palco():
         m.add("Cromo", CHROME, lp.shape_box, M @ lp.place((1.35, top + 0.06, 0)), "Metal", size=(2.0, 0.12, 0.34))
     m.add("Cromo", CHROME, shape_shell, None, "Metal", profile=[(0.72, top), (0.72, top + 0.2), (0, top + 0.28)], segments=10)
     # as duas pedras que levam do caminho do portão (do lado -X do terreno) para a subida, atrás
-    for x, z in ((-11.3, -4.4), (-9.2, -6.9)):
+    for x, z in S["stones"]:
         round_pad(m, "Piso", CREAM, x, z, 1.05, 0.14, thick=0.2, segments=8)
     m.pivot()
     return m

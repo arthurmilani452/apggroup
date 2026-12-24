@@ -323,6 +323,8 @@ Config.PlotLook = {
 			[4] = { { -11, -5, 7.2, 4 } }, -- tubarão
 			[5] = { { -8.8, -5, 8.2, 5.6 } }, -- neon
 			[6] = { { -8.2, -5, 7, 3.1 }, { -11, -8.2, 3.6, 3.2 } }, -- viatura
+			[7] = { { -9.9, -5, 8.2, 3.9 } }, -- pirata
+			[8] = { { -10.2, -5, 11, 3.4 } }, -- robô
 			[9] = { { -9.7, -5, 8.2, 4.1 } }, -- cofre
 			[13] = { { -10.6, -5, 8, 3.6 } }, -- vulcão
 			[15] = { { -10.4, -5, 6.5, 3.4 }, { -9, -5.6, 11, 1.5 } }, -- dragão: o peito, e o pescoço com a cabeça
@@ -1645,8 +1647,9 @@ Config.FX.Treadmill = {
 	Ring = { Size = 15, Time = 0.6 }, Burst = 26, NewBurst = 60, UpTime = 1.5, NewTime = 2.6, Punch = 6,
 	-- o passo, na conta do "+10/passo" da etiqueta: o que a barra enche em Every s, vezes Points (só para o número ser bonito)
 	Step = { Every = 0.4, Points = 25 },
-	-- a placa de melhorar o treino, ao lado da própria esteira (no frame dela): só o dono vê
-	Sign = { X = -1, Z = 6.8, Turn = 35, W = 5, H = 3.1, Up = 3.1, Far = 70 },
+	-- a placa de melhorar o treino, em cima do palco, do lado do caminho do portão e virada para quem sai dele (no frame da esteira, que olha
+	-- para o centro da praça): só o dono vê. Longe de todas as esteiras, dos holofotes e das pedras por onde se chega (tests/test_bases.py)
+	Sign = { X = 0.25, Z = -8, Turn = 160, W = 5, H = 3.1, Up = 3.1, Far = 70 },
 	Tag = { W = 260, H = 74, Up = 1.4, Far = 90 }, -- o nome e o "+10/passo" em cima de cada esteira
 	-- a barra de baixo, só para quem está em cima da esteira (fica no lugar das armas): a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
 	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2 },
@@ -1759,6 +1762,58 @@ Config.FX.Treadmill.New = {
 		Loose = {
 			{ N = 4, Calm = 1, At = { -6.7, 8.4, -2.15 }, Mix = { 0.4, 0.2, 0.4 }, Fly = { 0, 3.6, -1.6 }, Fall = 0, Life = 1.1, Size = 0.42, Color = { 255, 70, 74 }, Alpha = 0.1 },
 			{ N = 4, Calm = 1, At = { -6.7, 8.4, 2.15 }, Mix = { 0.4, 0.2, 0.4 }, Fly = { 0, 3.6, 1.6 }, Fall = 0, Life = 1.1, Size = 0.42, Color = { 70, 140, 255 }, Alpha = 0.1 },
+		},
+	},
+	-- pirata: o bigode mexe, a vela enche, a bandeira voa, a arara e a pluma balançam, o leme vira, o polvo sacode a espada, o baú abre a boca, os
+	-- canhões recuam e as marolas vão e voltam; água espirrando na proa, fumaça nos canhões e brilho no ouro
+	[7] = {
+		Effect = "Esteira_Pirata",
+		Movers = {
+			Bigode = { At = { -10.6, 2.1, 0 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 1.1, Calm = 0.4 },
+			Vela = { At = { -7.6, 8.8, 0 }, Axis = { 0, 1, 0 }, Swing = 6, Rate = 0.4, Calm = 0.6 },
+			Bandeira = { At = { -7.6, 13, 0 }, Axis = { 0, 1, 0 }, Swing = 20, Rate = 0.6, Calm = 0.5 },
+			Arara = { At = { -8.3, 6.75, 3.75 }, Axis = { 1, 0, 0 }, Swing = 11, Rate = 0.7, Calm = 0.5 },
+			Pluma = { At = { -8.7, 6.3, -3 }, Axis = { 1, 0, 0 }, Swing = 8, Rate = 0.7, Calm = 0.5 },
+			Leme = { At = { -4.4, 3.2, 0 }, Axis = { 1, 0, 0 }, Swing = 55, Rate = 0.3, Calm = 0.4 },
+			Tentaculo = { At = { -1.6, 0.2, -5.6 }, Axis = { 1, 0, 0 }, Swing = 11, Rate = 0.4, Calm = 0.6 },
+			Tampa = { At = { -0.7, 1.45, 5.15 }, Axis = { 0.500011, 0, 0.866019 }, Swing = 9, Rate = 0.6, Calm = 0.3 },
+			CanhaoE = { At = { 0, 1.3, -3.9 }, Axis = { 0, 0, 1 }, Slide = 0.26, Rate = 1.2, Calm = 0.1 },
+			CanhaoD = { At = { 0, 1.3, 3.9 }, Axis = { 0, 0, 1 }, Slide = 0.26, Rate = 1.2, Phase = 1.6, Calm = 0.1 },
+			OndaA = { At = { 0, 0.4, 0 }, Axis = { 1, 0, 0 }, Slide = 0.5, Rate = 0.35, Calm = 0.8 },
+			OndaB = { At = { 0, 0.4, 0 }, Axis = { 1, 0, 0 }, Slide = 0.5, Rate = 0.35, Phase = 3.14, Calm = 0.8 },
+		},
+		Puffs = {
+			{ "Fumaca", { -1.9, 1.2, 5 }, 0, 6 }, { "Fumaca", { 2.4, 1.2, 5 }, 0, 6 }, { "Fumaca", { -1.9, 1.2, -5 }, 0, 6 }, { "Fumaca", { 2.4, 1.2, -5 }, 0, 6 },
+			{ "Brilho", { -1.4, 2, 5.7 }, 1, 4 },
+		},
+		Loose = {
+			{ N = 8, Calm = 2, At = { -10.4, 0.5, 0 }, Mix = { 0.3, 0.1, 2.8 }, Fly = { -2, 7, 0 }, Fall = -22, Life = 0.75, Size = 0.38, Color = { 190, 232, 255 }, Alpha = 0.08 },
+		},
+	},
+	-- robô: dá tchau com a garra, sacode a chave de boca, as engrenagens do peito rodam uma para cada lado, o ponteiro da força sobe, o raio pisca entre
+	-- as antenas, os olhos procuram e o queixo fala; a borboleta da corda gira com quem corre, as rodas também, e a torrada pula na torradeira
+	[8] = {
+		Effect = "Esteira_Robo",
+		Movers = {
+			BracoE = { At = { -7.4, 5.75, -3.9 }, Axis = { 1, 0, 0 }, Swing = 11, Rate = 0.8, Calm = 0.75 },
+			BracoD = { At = { -7.4, 5.75, 3.9 }, Axis = { 0, 0, 1 }, Swing = 8, Rate = 0.6, Calm = 0.35 },
+			Chave = { At = { -5.2, 8.95, 0 }, Axis = { 1, 0, 0 }, Spin = 1.5 },
+			EngrenaA = { At = { -10.15, 4.95, -1.5 }, Axis = { 1, 0, 0 }, Spin = 1.2 },
+			EngrenaB = { At = { -10.15, 3.93, -0.72 }, Axis = { 1, 0, 0 }, Spin = -1.4 },
+			Ponteiro = { At = { -10.25, 4.95, 1.3 }, Axis = { 1, 0, 0 }, Swing = 42, Rate = 0.5, Calm = 0.4 },
+			Raio = { At = { -7.55, 12.05, 0 }, Axis = { 0, 1, 0 }, Swing = 6, Snap = 12, Flicker = 9, Calm = 1 },
+			Orelha = { At = { -7.55, 9.4, 0 }, Axis = { 0, 0, 1 }, Spin = 0.9 },
+			Olhar = { At = { -9.5, 9.7, 0 }, Axis = { 0, 0, 1 }, Slide = 0.2, Rate = 0.25, Calm = 0.9 },
+			Queixo = { At = { -9.2, 7.9, 0 }, Axis = { 0, 1, 0 }, Slide = 0.1, Rate = 1.4, Calm = 0.5 },
+			Roda = { At = { -2.7, 0.98, 0 }, Axis = { 0, 0, 1 }, Spin = 2.6 },
+			RodaT = { At = { 3.3, 0.98, 0 }, Axis = { 0, 0, 1 }, Spin = 2.6 },
+			Torrada = { At = { -1.8, 2.4, 5.6 }, Axis = { 0, 1, 0 }, Hop = 1.1, Rate = 0.5, Calm = 0.5 },
+		},
+		Puffs = {
+			{ "Faisca", { -7.55, 12.1, 0 }, 1.5, 12 }, { "Fumaca", { -1.8, 2.7, 5.6 }, 0.8, 4 }, { "Poeira", { 5.2, 0.3, 3.4 }, 0, 9 }, { "Poeira", { 5.2, 0.3, -3.4 }, 0, 9 },
+		},
+		Loose = {
+			{ N = 5, Calm = 1, At = { -7.55, 12.1, 0 }, Mix = { 0.2, 0.2, 0.9 }, Fly = { -2.4, 6, 0 }, Fall = -20, Life = 0.7, Size = 0.24, Color = { 190, 244, 255 }, Alpha = 0 },
 		},
 	},
 	-- cofre: os olhos são os mostradores do segredo e rodam, a roda da porta é o nariz, a língua de notas abana, a luva dá tchau, a moeda gira no topo e
@@ -2619,6 +2674,8 @@ Config.Models = {
 	EsteiraNova4 = 72954321842394,
 	EsteiraNova5 = 102055224339338,
 	EsteiraNova6 = 86293221075661,
+	EsteiraNova7 = 0,
+	EsteiraNova8 = 0,
 	EsteiraNova9 = 80584211192942,
 	Estilingue = 107668064787151,
 	EstrelaPancada = 132241778385293,

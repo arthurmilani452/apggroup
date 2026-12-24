@@ -224,6 +224,67 @@ def test_treadmill_anchor_in_every_base(tmp_path):
     assert (farm[0], farm[2]) == bases.MINT
 
 
+def test_training_sign_reads_from_the_gate():
+    """A placa de melhorar o treino (Config.FX.Treadmill.Sign, na tela do dono) fica em cima do palco e virada para quem sai do portão pelo
+    caminho: os dois pés no tampo, longe dos holofotes, das pedras por onde se chega e de quem corre."""
+    sign, S = _layout()["trainingSign"], bases.STAGE
+    yaw = math.radians(S["yaw"])
+
+    def at(x, z):  # do frame da esteira para o do terreno (u, w)
+        return (bases.TREADMILL[0] + x * math.cos(yaw) + z * math.sin(yaw), bases.TREADMILL[1] - x * math.sin(yaw) + z * math.cos(yaw))
+
+    turn = math.radians(sign["Turn"] + 180)  # o mesmo giro do TreadmillRun; a face da placa é o -Z
+    middle = at(sign["X"], sign["Z"])
+    face = at(sign["X"] - math.sin(turn), sign["Z"] - math.cos(turn))
+    face = (face[0] - middle[0], face[1] - middle[1])
+    for w in (38, 45, 50):  # do portão até a altura do palco, no meio do caminho
+        d = (-middle[0], w - middle[1])
+        assert (face[0] * d[0] + face[1] * d[1]) / math.hypot(*d) > 0.85, w
+    half = sign["W"] * 0.32  # onde ficam os dois pés (BaseSign)
+    feet = [at(sign["X"] + k * half * math.cos(turn), sign["Z"] - k * half * math.sin(turn)) for k in (-1, 1)]
+    front = 180 - S["yaw"]
+    spots = [(S["at"][0] + 9.35 * math.cos(math.radians(front + k * a)), S["at"][1] + 9.35 * math.sin(math.radians(front + k * a)))
+             for a in S["spots"] for k in (-1, 1)]
+    for foot in feet:
+        assert math.dist(foot, S["at"]) < S["inner"] - 0.1, foot
+        assert min(math.dist(foot, p) for p in spots) > 0.75, foot
+        assert min(math.dist(foot, (S["at"][0] + x, S["at"][1] + z)) for x, z in S["stones"]) > 2, foot
+    assert abs(sign["Z"]) > 6  # longe da lona e de quem corre
+
+
+def test_training_sign_touches_no_treadmill():
+    """Nenhuma das esteiras (as 15 e as refeitas) encosta na placa de treino nem nos pés dela: os vértices de cada desenho contra a placa."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    import importlib
+
+    sign = _layout()["trainingSign"]
+    turn = math.radians(sign["Turn"] + 180)
+    right, back = (math.cos(turn), -math.sin(turn)), (math.sin(turn), math.cos(turn))
+    half, low, high = sign["W"] * 0.32, sign["Up"] - 0.2, sign["Up"] + sign["H"] + 0.2  # como o BaseSign monta: a moldura passa 0,2 da placa
+    scripts = sorted({row["script"] for name, row in _rows().items() if name.startswith("Esteira")})
+    seen = 0
+    for script in scripts:
+        for m in importlib.import_module(script[:-3]).build():
+            if not m.name.startswith("Esteira"):
+                continue
+            seen += 1
+            for g in m.groups.values():
+                if g["label"] == "Pivot":
+                    continue
+                for v in g["bm"].verts:
+                    dx, dz = v.co.x - sign["X"], v.co.z - sign["Z"]
+                    side, depth = dx * right[0] + dz * right[1], dx * back[0] + dz * back[1]
+                    if low <= v.co.y <= high:
+                        gap = math.hypot(max(0, abs(side) - sign["W"] / 2 - 0.2), max(0, abs(depth) - 0.25))
+                    elif v.co.y < low:
+                        gap = min(math.hypot(side - k * half, depth - 0.12) for k in (-1, 1)) - 0.21
+                    else:
+                        continue
+                    assert gap > 0.3, (m.name, g["label"], [round(c, 2) for c in v.co], round(gap, 2))
+    assert seen >= 24, (seen, scripts)
+
+
 def _origin(i):
     """o meio do terreno i no mundo (x, z)"""
     a = math.radians(common.MAP["PlotAngles"][i - 1])
