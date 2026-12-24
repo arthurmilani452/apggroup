@@ -45,7 +45,7 @@ def anchors(tmp_path_factory):
 
 def test_floor_and_scale_tables_match_the_map(anchors):
     """O modelo tratado como "sempre no chão" tem todas as âncoras no chão (até 0,35; para baixo pode, entra na terra) e nenhum fica
-    maior no mapa do que o hidden.py pensa: senão sairia uma face que alguém vê."""
+    maior no mapa do que o hidden.py pensa: senão sairia uma face que alguém vê (os de BIGGER_NOW foram conferidos à parte)."""
     pytest.importorskip("bpy")
     import hidden
 
@@ -56,7 +56,7 @@ def test_floor_and_scale_tables_match_the_map(anchors):
         scale = attrs.get("Model3DScale")
         if scale is not None:
             top = max(float(v) for v in re.findall(r"\d+(?:\.\d+)?", str(scale)))
-            if top > hidden.scale_of(name) + 1e-6:
+            if top > max(hidden.scale_of(name), hidden.BIGGER_NOW.get(name, 0)) + 1e-6:
                 big[name] = max(top, big.get(name, 0))
     assert high == {}, f"ficam no alto: ponha em hidden.FLOATS: {high}"
     assert big == {}, f"maiores no mapa que no hidden.SCALE: {big}"

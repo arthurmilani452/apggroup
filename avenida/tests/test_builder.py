@@ -19,6 +19,7 @@ import bases  # noqa: E402
 import boats  # noqa: E402
 import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
+import ruas  # noqa: E402
 import small_shops  # noqa: E402
 import trampolines  # noqa: E402
 
@@ -1658,9 +1659,12 @@ def test_trees_clear_of_running_paths(tmp_path):
     trees = [p for _, p in _tree_anchors(tmp_path) if _inside_walls(p[0], p[2])]
     barrier = 45 + 5 * 200
     r0, r1 = common.MAP["PlazaRadius"], common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2
+    # as poucas árvores da rua de cada zona ficam do lado da calçada de propósito (a distância delas: test_ruas.py)
+    street = {(x, side * z) for _, _, spots in ruas.TREES.values() for side, x, z in spots}
+    assert street <= {(x, z) for x, _, z in trees}
     bad = []
     for x, _, z in trees:
-        if x >= 45 and _dist_to_rect(x, z, (45 + 1700) / 2, 0, (1700 - 45) / 2, 24) < 6:
+        if (x, z) not in street and x >= 45 and _dist_to_rect(x, z, (45 + 1700) / 2, 0, (1700 - 45) / 2, 24) < 6:
             bad.append(("avenida", x, z))
         if math.hypot(x, z) < common.MAP["PlazaRadius"] + 6:
             bad.append(("praça", x, z))
@@ -1846,7 +1850,7 @@ def test_street_models_fit_hitbox(tmp_path):
         for side, (g, h, sign) in enumerate(zip(got, hit, (-1, 1, -1, 1))):
             assert (g - h) * sign <= 0.5 + 1e-6, (name, "uuww"[side], round(g, 3), round(h, 3))
         checked[name] = checked.get(name, 0) + 1
-    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "Lixeira", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
+    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
 
 
 VIEW_RADIUS = 300  # R-A16: o que um jogador vê de uma vez (a avenida é comprida e tem névoa)

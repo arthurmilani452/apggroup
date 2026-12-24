@@ -66,7 +66,7 @@ TREES = {  # (modelo, escala)
 }
 TRUNK = {"ArvoreRedonda": 1.3, "Coqueiro": 1.3, "Cacto": 1.4}  # o tronco que colide, na escala 1
 BEDS = ((1, 885.0), (1, 925.0), (-1, 875.0), (-1, 955.0))  # canteiro no pé da palmeira do Bairro Nobre (o meio é o do tronco)
-BED = dict(z=27.6, scale=1.0)
+BED = dict(z=27.6, scale=1.0, flowers={"Flor": (255, 111, 181), "Flor2": (255, 200, 61), "Flor3": (255, 255, 255)})
 
 SEED = 111  # a semente das lâmpadas dos varais (common.reseed; veja world.PART_SEEDS)
 # De poste a poste, por cima da pista (do poste do lado +Z em x ao do lado -Z em x - 10), sempre no alto (TOP acima da calçada)
@@ -284,7 +284,7 @@ def props_bed(parent, x, z, s):
     m = Inst("Model", "FlowerBed")
     decor.C(m, "BedStone", x, decor.FLOOR + 0.25, z, 0.5, 4.4, (214, 206, 192), exact=True, shadow=False)
     decor.C(m, "BedFlowers", x, decor.FLOOR + 0.75, z, 0.6, 3.8, (84, 176, 66), "LeafyGrass", exact=True, shadow=False)
-    anchor(m, "Canteiro", x, decor.FLOOR, z, scale=s)
+    anchor(m, "Canteiro", x, decor.FLOOR, z, scale=s, colors=BED["flowers"])
     parent.add(m)
 
 

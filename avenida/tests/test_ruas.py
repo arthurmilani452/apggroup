@@ -251,34 +251,45 @@ def _tops(p):
 
 
 def test_pools_of_light_do_not_flicker(lugar):
-    """A poça de luz embaixo de cada poste das quatro zonas: uma imagem deitada, apagada de dia, sem PointLight. A face dela fica longe
-    (POOL_LIFT) da face de cima de toda peça que está embaixo: faixa da rua, calçada, meio-fio, tapete de loja, base de placa, deque."""
-    pools = _named(lugar, "PocaLuz")
-    assert len(pools) == 40
+    """A poça de luz embaixo de cada poste das quatro zonas: uma imagem deitada, apagada de dia, sem PointLight; uma peça só para cada par
+    de postes (um de cada lado). A face dela fica longe (POOL_LIFT) da face de cima de toda peça que está embaixo: faixa da rua, calçada,
+    meio-fio, tapete de loja, base de placa, deque."""
+    parts = _named(lugar, "PocaLuz")
+    assert len(parts) == 20
     faces = [(p.name, *f) for p, _ in _walk(lugar) if p.cls in ("Part", "SpawnLocation") and p.name != "PocaLuz"
              and p.props.get("Transparency", 0) < 1 and abs(_pos(p)[2]) < 60 for f in _tops(p) if 0 < f[0] < 2]
-    under = set()
-    for pool in pools:
-        x, y, z = _pos(pool)
-        w, t, d = _size(pool)
+    under, pools = set(), []
+    for part in parts:
+        x, y, z = _pos(part)
+        w, t, d = _size(part)
         top = y + t / 2
-        assert _zone(x) in ZONES and pool.props["Transparency"] == 1 and pool.props.get("CanCollide") is False
-        assert pool.props.get("CanQuery") is False and pool.props.get("CanTouch") is False
-        (gui,) = pool.children
+        assert _zone(x) in ZONES and part.props["Transparency"] == 1 and part.props.get("CanCollide") is False
+        assert part.props.get("CanQuery") is False and part.props.get("CanTouch") is False
+        (gui,) = part.children
         assert gui.cls == "SurfaceGui" and gui.props["Enabled"] is False and gui.attributes["NightPool"] is True
-        assert gui.children[0].props["Image"].url == DRAFT["poca_luz"]
-        assert min(abs(x - lx) for lx in world.lamp_xs(1 if z > 0 else -1)) < 1e-6, "embaixo do poste"
+        assert len(gui.children) == 2
+        spots = []
+        for img in gui.children:
+            (ax, axo, ay, ayo), (sx, sxo, sy, syo) = img.props["Position"].v, img.props["Size"].v
+            assert img.props["Image"].url == DRAFT["poca_luz"] and (axo, ayo, sxo, syo) == (0, 0, 0, 0)
+            assert (sx * w, sy * d) == pytest.approx(ruas.POOL["size"])
+            spots.append((x + (ax + sx / 2 - 0.5) * w, z + (ay + sy / 2 - 0.5) * d))
+        for px, pz in spots:
+            assert min(abs(px - lx) for lx in world.lamp_xs(1 if pz > 0 else -1)) < 1e-6, "embaixo do poste"
+            assert abs(pz) == pytest.approx(ruas.POOL["z"])
+        # o par é igual virado de ponta-cabeça: a imagem cai embaixo dos mesmos postes para qualquer um dos dois lados da face
+        assert sum(s[0] for s in spots) / 2 == pytest.approx(x) and sum(s[1] for s in spots) / 2 == pytest.approx(z)
+        pools += spots
         for name, h, x0, x1, z0, z1 in faces:
             if x0 < x + w / 2 and x1 > x - w / 2 and z0 < z + d / 2 and z1 > z - d / 2:
                 assert abs(h - top) >= ruas.POOL_LIFT - 1e-6, (name, round(h, 3), round(top, 3), round(x))
                 if h < top:
                     under.add(name)
     assert {"LaneLine", "Sidewalk", "Curb", "Zebra"} <= under  # a conferência olhou a faixa da rua
-    for a in pools:  # nenhuma poça em cima da outra
-        for b in pools:
-            if a is not b:
-                (ax, _, az), (bx, _, bz) = _pos(a), _pos(b)
-                assert abs(ax - bx) >= ruas.POOL["size"][0] or abs(az - bz) >= ruas.POOL["size"][1]
+    assert len(pools) == 40
+    for i, (ax, az) in enumerate(pools):  # nenhuma poça em cima da outra
+        for bx, bz in pools[:i]:
+            assert abs(ax - bx) >= ruas.POOL["size"][0] or abs(az - bz) >= ruas.POOL["size"][1]
 
 
 def test_no_new_dynamic_light(ruas_do_mapa):

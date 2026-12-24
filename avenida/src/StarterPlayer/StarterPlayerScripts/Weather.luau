@@ -2,7 +2,8 @@
 	Weather (ModuleScript em StarterPlayer > StarterPlayerScripts): o clima de cada zona (Task 30, spec A.9 item 6), só na tela de cada
 	jogador: folhas (Bairro e Bairro Nobre), poeira (Deserto), neve (Montanha Nevada) e cinzas (Vulcão); nada na praça, na Praia, na
 	Cidade Neon e no Centro Financeiro. No Natal (o atributo Natal do Workspace, posto pelo servidor) neva em todas elas e na praça,
-	menos no Vulcão (Config.Natal.Weather). De noite, no Bairro, uns vagalumes no lugar das folhas (Config.Weather.Night). Puro enfeite: nada colide, entra em consulta ou dispara toque, e o servidor nem sabe.
+	menos no Vulcão (Config.Natal.Weather). De noite, no Bairro, uns vagalumes no lugar das folhas (Config.Weather.Night). Puro enfeite:
+	nada colide, entra em consulta ou dispara toque, e o servidor nem sabe.
 	  • Weather.Start()   liga o laço (o ClientMain chama, num pcall)
 	Como funciona:
 	  - uma peça fantasma (Anchored, sem colisão, sem toque, sem consulta, Transparency 1) fica numa pasta só desta tela (Workspace.

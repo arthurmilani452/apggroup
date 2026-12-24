@@ -63,8 +63,11 @@ SCALE = {
     "Pedra3": 4.0, "MontanhaPedra1": 4.0, "Pedra2": 4.0, "MontanhaPedra2": 3.5, "Pedra1": 3.5, "TufoFlores": 3.2, "Toco": 2.5,
     "Holofote": 2.4, "BolaMato": 2.4, "Coqueiro": 2.0, "Morro": 1.8, "PredioFinanceiro1": 1.8, "Cacto": 1.7, "Arbusto2": 1.7, "ArbustoEsconde": 1.7,
     "CercaViva": 1.6, "ArvoreAlta": 1.6, "PredioNeon1": 1.6, "Canteiro": 1.6, "ArvoreFlorida": 1.6, "Ossada": 1.6,
-    "TorreHorizonte": 1.6,
+    "TorreHorizonte": 1.6, "ChineloPerdido": 1.6,
 }
+# os que o mapa aumentou depois de enviados (props.BIN_SCALE e BIN_HIDE, carros.SCALE): o arquivo continua o mesmo, feito para USUAL_SCALE.
+# Refeitos para a escala nova sairiam quase iguais (de 0,3 a 7% de triângulos a mais, nas curvas): não vale enviar de novo
+BIGGER_NOW = {"LixeiraEsconde": 2.2, "Lixeira": 1.7, "CarroHatch": 1.45, "CarroSeda": 1.45, "CarroPicape": 1.45, "CarroVelho": 1.45}
 
 
 def on_floor(name):
