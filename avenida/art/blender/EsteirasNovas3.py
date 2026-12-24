@@ -457,7 +457,337 @@ def robo():
     return e.done()
 
 
-ALL = {7: pirata, 8: robo}
+# ------------------------------------------------------------------------------------------------------------------------------------------ 10
+
+
+def tuft(m, x, z, k=1.0, turn=0.0, color=c(74, 172, 62)):
+    """Uma moitinha de capim: três folhas gordas."""
+    for a, h in ((-26, 0.62), (4, 0.92), (30, 0.7)):
+        s = Sub(m, (x, 0.05, z), (0, turn, a))
+        s.lathe("Capim", color, [(0.17 * k, 0.0), (0.2 * k, 0.3 * h * k), (0.0, h * k)], segments=4)
+
+
+def ovni():
+    """O disco voador levando a vaca: o ET de três calombos acena da cabine aberta, a vaca sobe pelo raio verde com a cara de susto virada para a praça, e a
+    galinha astronauta espera a vez em cima do caixote. As luzes da beirada correm em volta do disco."""
+    hull, shade, deep, violet, green = c(206, 212, 240), c(150, 156, 204), c(62, 46, 118), c(126, 86, 220), c(132, 255, 112)
+    skin, skin2, pink, yellow, cyan = c(124, 220, 86), c(84, 178, 62), c(255, 92, 190), c(255, 222, 80), c(126, 232, 255)
+    y, cx, cy, tilt = 5.8, -7.0, 8.7, 11
+    e = Nova(10, deep, c(56, 44, 98), green, mat=c(66, 52, 116), keep=("Disco", "Cupula"), movers={
+        "Aro": ((cx, cy, 0), (-0.19, 0.98, 0)), "Et": ((-7.6, 10.4, 0), (1, 0, 0)), "Tchau": ((-7.3, 10.1, -1.0), (1, 0, 0)), "Vaca": ((-8.5, 3.4, 0), (0, 1, 0)),
+        "AnelA": ((-8.2, 1.9, 0), (0, 1, 0)), "AnelB": ((-8.2, 5.4, 0), (0, 1, 0)), "Alavanca": ((-4.5, 3.6, 1.4), (0, 0, 1))})
+    m = e.m
+
+    # o disco, inclinado para a praça: o casco, a barriga, a beirada com as luzes que correm e o olho do raio
+    d = Sub(m, (cx, cy, 0), (0, 0, tilt))
+    d.lathe("Disco", hull, [(4.42, -0.16), (4.52, 0.1), (4.3, 0.34), (3.0, 0.92), (2.35, 1.08), (2.2, 0.7), (0.0, 0.66)], segments=24, **METAL)
+    d.lathe("Barriga", violet, [(0.0, -1.5), (1.7, -1.42), (3.0, -0.86), (4.36, -0.2)], segments=24)
+    d.torus("Friso", yellow, 4.5, 0.17, pos=(0, 0.02, 0), segments=24, tube_segments=4)
+    d.torus("BordaCabine", deep, 2.3, 0.24, pos=(0, 1.08, 0), segments=18, tube_segments=5)
+    for k in range(9):
+        a = 2 * math.pi * (k + 0.5) / 9
+        d.cylinder("Aro", (yellow, pink, cyan)[k % 3], 0.3, 0.42, pos=(3.55 * math.cos(a), 0.78, 3.55 * math.sin(a)), radius2=0.27, segments=8, **NEON)
+    for k in range(6):  # os gomos da barriga
+        a = 2 * math.pi * (k + 0.5) / 6
+        d.dome("Gomo", shade, 0.55, 0.4, pos=(2.7 * math.cos(a), -0.86, 2.7 * math.sin(a)), rot=(180, 0, 0), segments=8, rings=1)
+    d.cylinder("Canhao", deep, 0.5, 1.35, pos=(0, -1.6, 0), radius2=1.6, segments=16)
+    d.dome("OlhoRaio", green, 1.1, 0.42, pos=(0, -1.82, 0), rot=(180, 0, 0), segments=14, rings=2, **NEON)
+
+    # a cúpula aberta para trás, com o forro de botões
+    lid = Sub(d, (0.95, 1.35, 0), (0, 0, -58))
+    lid.dome("Cupula", cyan, 2.32, 2.0, segments=18, rings=5)
+    lid.torus("BordaCabine", deep, 2.32, 0.2, segments=18, tube_segments=4)
+    lid.cylinder("Forro", deep, 0.12, 2.24, pos=(0, -0.04, 0), segments=18)
+
+    # o ET: o macacão, a cabeça de três calombos, os olhões e o sorriso
+    t = Sub(d, (-0.35, 0, 0), label="Et")
+    t.sphere("Et", violet, 1.12, pos=(0.0, 1.35, 0), scale=(0.85, 1, 1.12), segments=9, rings=5)
+    t.torus("Et", yellow, 0.62, 0.2, pos=(-0.1, 2.12, 0), segments=9, tube_segments=3)
+    t.sphere("Et", skin, 1.72, pos=(-0.3, 3.42, 0), scale=(0.94, 0.92, 1.22), segments=14, rings=8)
+    for v, w, r in ((-1.05, 4.66, 0.5), (0.0, 4.98, 0.58), (1.05, 4.66, 0.5)):
+        t.dome("Et", skin2, r, r * 1.05, pos=(-0.32, w - 0.05, v), rot=(v * 24, 0, 0), segments=10, rings=2)
+    for s in (-1, 1):
+        t.sphere("Et", INK, 0.74, pos=(-1.68, 3.52, s * 0.88), rot=(s * 24, 0, 10), scale=(0.42, 1.12, 0.86), segments=10, rings=6)
+        t.sphere("Et", WHITE, 0.24, pos=(-1.98, 3.94, s * 0.88 - 0.2), scale=(0.5, 1, 1), segments=6, rings=3)
+        t.sphere("Et", WHITE, 0.12, pos=(-1.99, 3.22, s * 0.88 + 0.16), scale=(0.5, 1, 1), segments=4, rings=2)
+        t.sphere("Et", c(255, 140, 150), 0.24, pos=(-1.55, 2.76, s * 1.32), scale=(0.4, 0.7, 1), segments=6, rings=2)
+    t.tube("Et", c(40, 92, 40), [(-1.74, 2.8, -0.5), (-1.88, 2.52, -0.24), (-1.88, 2.52, 0.24), (-1.74, 2.8, 0.5)], 0.1, segments=3, cap_rings=1)
+    # a mão que dá tchau e a mão no painel
+    h = Sub(d, (-0.7, 1.7, -1.0), label="Tchau")
+    h.tube("Tchau", violet, curve([(0, 0, 0), (-0.35, 0.1, -1.0), (-0.45, 0.9, -1.75)], None, 2), 0.32, segments=5, cap_rings=1)
+    h.sphere("Tchau", skin, 0.42, pos=(-0.45, 1.32, -1.95), segments=7, rings=4)
+    for q in (-1, 0, 1):
+        h.tube("Tchau", skin, [(-0.45, 1.45, -1.95 + 0.16 * q), (-0.48, 2.06 - 0.1 * abs(q), -1.95 + 0.52 * q)], [0.15, 0.13], segments=4, cap_rings=1)
+        h.sphere("Tchau", skin2, 0.26, pos=(-0.48, 2.18 - 0.1 * abs(q), -1.95 + 0.6 * q), segments=6, rings=4)
+    d.tube("Braco", violet, curve([(-0.9, 1.7, 1.0), (-1.5, 1.6, 1.7), (-2.1, 1.35, 1.5)], None, 2), 0.32, segments=6, cap_rings=1)
+    for q in (-1, 0, 1):
+        d.tube("MaoEt", skin, [(-2.1, 1.42, 1.5 + 0.3 * q), (-2.6, 1.14, 1.5 + 0.42 * q)], [0.2, 0.15], segments=4, cap_rings=1)
+        d.sphere("MaoEt", skin2, 0.25, pos=(-2.7, 1.1, 1.5 + 0.44 * q), segments=6, rings=4)
+    for s in (-1, 1):  # as antenas do disco
+        d.tube("Haste", shade, [(2.5, 0.9, s * 2.2), (3.0, 2.3, s * 2.5)], 0.1, segments=5, cap_rings=1, **METAL)
+        d.sphere("PiscaA" if s < 0 else "PiscaB", pink, 0.36, pos=(3.05, 2.5, s * 2.52), segments=7, rings=4, **NEON)
+
+    # o raio: os anéis de luz, a marca na plantação e o capim
+    m.cylinder("Pasto", c(104, 196, 78), 0.16, 3.0, pos=(-8.2, 0.08, 0), segments=20)
+    m.torus("Marca", green, 2.35, 0.12, pos=(-8.2, 0.18, 0), scale=(1, 0.7, 1), segments=20, tube_segments=3, **NEON)
+    m.cylinder("Marca", c(214, 255, 190), 0.1, 1.5, pos=(-8.2, 0.16, 0), segments=16, **NEON)
+    for lab, h2, r in (("AnelA", 1.55, 2.1), ("AnelB", 5.7, 1.62)):
+        m.torus(lab, green, r, 0.14, pos=(-8.2, h2, 0), segments=16, tube_segments=3, **NEON)
+    for x, z, k, a in ((-10.4, 1.7, 1.0, 10), (-10.1, -2.1, 1.1, 70), (-7.9, 2.9, 0.9, 40), (-8.7, -2.9, 0.8, 120)):
+        tuft(m, x, z, k, a)
+
+    # a vaca, com a cara de susto
+    v = Sub(m, (-8.35, 3.35, 0), (0, 0, -10), label="Vaca")
+    v.sphere("Vaca", WHITE, 1.2, pos=(0.35, 0, 0), scale=(1.3, 0.96, 1.02), segments=11, rings=6)
+    for u, w, q, r in ((0.7, 0.82, 0.5, 0.62), (0.3, 0.2, -1.06, 0.6), (1.2, -0.1, 0.95, 0.5)):
+        v.sphere("Vaca", INK, r, pos=(u, w, q), scale=(1, 0.8 if w > 0.5 else 1, 0.42 if abs(q) > 0.6 else 1), segments=7, rings=3)
+    v.sphere("Vaca", WHITE, 0.86, pos=(-1.35, 0.85, 0), scale=(0.9, 1, 0.98), segments=10, rings=5)
+    v.sphere("Vaca", INK, 0.46, pos=(-1.62, 1.22, 0.5), scale=(0.7, 1.1, 0.8), segments=6, rings=3)
+    v.sphere("Vaca", c(255, 160, 178), 0.66, pos=(-2.02, 0.5, 0), scale=(0.72, 0.72, 1.14), segments=8, rings=4)
+    v.sphere("Vaca", c(120, 30, 48), 0.26, pos=(-2.42, 0.22, 0), scale=(0.5, 0.9, 1.1), segments=6, rings=3)
+    for s in (-1, 1):
+        v.sphere("Vaca", c(176, 74, 98), 0.11, pos=(-2.44, 0.66, s * 0.28), segments=4, rings=2)
+        v.sphere("Vaca", WHITE, 0.36, pos=(-1.98, 1.36, s * 0.38), scale=(0.7, 1.15, 1), segments=8, rings=4)
+        v.sphere("Vaca", INK, 0.15, pos=(-2.21, 1.38, s * 0.36), segments=5, rings=2)
+        v.sphere("Vaca", c(255, 160, 178), 0.4, pos=(-1.1, 1.2, s * 1.05), rot=(s * 20, 0, 0), scale=(0.4, 0.55, 1.1), segments=5, rings=2)
+        v.tube("Vaca", c(250, 226, 160), [(-1.2, 1.55, s * 0.4), (-1.25, 2.0, s * 0.68), (-1.3, 2.32, s * 0.56)], [0.18, 0.14, 0.05], segments=4, cap_rings=1)
+        for x0, x1 in ((-0.4, -1.15), (1.2, 2.0)):
+            v.tube("Vaca", WHITE, [(x0, -0.6, s * 0.62), (x1, -1.35, s * 1.2)], [0.36, 0.28], segments=6, cap_rings=1)
+            v.sphere("Vaca", INK, 0.34, pos=(x1 + (x1 - x0) * 0.2, -1.52, s * 1.32), segments=6, rings=3)
+    v.sphere("Vaca", c(255, 160, 178), 0.46, pos=(0.95, -1.02, 0), scale=(1.1, 0.7, 1), segments=6, rings=3)
+    v.tube("Vaca", WHITE, [(1.8, 0.35, 0), (2.35, 0.9, 0.2), (2.3, 1.6, 0.4)], 0.1, segments=4, cap_rings=1)
+    v.sphere("Vaca", INK, 0.24, pos=(2.3, 1.8, 0.45), segments=5, rings=3)
+    v.sphere("Vaca", GOLD, 0.26, pos=(-1.2, -0.12, 0), segments=5, rings=3, **METAL)
+
+    # o painel de quem corre: a tela, as estrelas, o planeta e a alavanca do raio
+    soft(m, "Painel", violet, (0.9, 6.5, 5.9), (-5.35, 4.1, 0), 1.0, plane="ZY", bevel=0.22, segments=1)
+    soft(m, "Janela", c(30, 24, 64), (0.14, 4.9, 4.4), (-5.84, 3.9, 0), 0.8, plane="ZY", bevel=0.04, segments=1, steps=2)
+    for h2, z, r in ((5.4, -1.5, 0.34), (3.2, -1.7, 0.26), (4.9, 1.6, 0.4), (2.4, 1.5, 0.28)):
+        m.prism("Estrela", yellow, star(r, 0.45, 4), 0.12, pos=(-5.94, h2, z), plane="ZY")
+    for s in (-1, 1):
+        m.tube("Cano", shade, curve([(-5.3, 6.6, s * 2.3), (-5.5, 7.4, s * 2.7), (-5.9, 8.0, s * 2.2)], None, 2), 0.34, segments=7, cap_rings=1, **METAL)
+    e.tela(c(22, 18, 46), green, w=4.9, h=2.4)
+    soft(m, "Mesa", deep, (0.5, 1.3, 4.4), (-4.85, 3.4, 0), 0.4, plane="ZY", bevel=0.12, segments=1, steps=2)
+    for k in range(4):
+        m.cylinder("PiscaA" if k % 2 else "PiscaB", (green, pink, yellow, cyan)[k], 0.16, 0.27, pos=(-4.54, 3.4, -1.55 + 0.66 * k), rot=(0, 0, -90), radius2=0.18, segments=8, **NEON)
+    a = Sub(m, (-4.6, 3.3, 1.4), (0, 0, -24), label="Alavanca")
+    a.cylinder("Alavanca", CHROME, 1.0, 0.1, pos=(0, 0.5, 0), segments=6, **METAL)
+    a.sphere("Alavanca", RED, 0.3, pos=(0, 1.08, 0), segments=7, rings=4)
+    m.sphere("Planeta", c(255, 150, 70), 0.62, pos=(-4.86, 1.9, -1.5), scale=(0.4, 1, 1), segments=11, rings=6)
+    m.torus("Planeta", yellow, 0.9, 0.1, pos=(-4.8, 1.9, -1.5), rot=(24, 0, 90), scale=(1, 1, 0.42), segments=14, tube_segments=3)
+    for h2, z, r in ((2.3, 0.2, 0.3), (1.5, 0.9, 0.2), (2.1, 1.9, 0.24)):
+        m.prism("Estrela", yellow, star(r, 0.45, 4), 0.14, pos=(-4.86, h2, z), plane="ZY")
+
+    # os lados: as cápsulas roxas com as luzes em fila, o corrimão e o jato azul atrás
+    for s in (-1, 1):
+        z = s * 3.3
+        soft(m, "Trilho", violet, (9.6, 1.7, 1.4), (0.2, 0.9, z), 0.8, bevel=0.24, segments=1)
+        soft(m, "Tampo", hull, (8.6, 0.3, 1.1), (0.2, 1.8, z), 0.4, plane="XZ", bevel=0.1, segments=1, steps=2, material="Metal")
+        for k in range(5):
+            disc(m, "AroLuz", deep, 0.44, (-3.4 + 1.8 * k, 0.95, s * 4.02), "Z" if s > 0 else "-Z", 10)
+            m.cylinder("PiscaA" if k % 2 else "PiscaB", (green, cyan)[k % 2], 0.16, 0.32, pos=(-3.4 + 1.8 * k, 0.95, s * 4.08), rot=(s * 90, 0, 0), radius2=0.2, segments=8, **NEON)
+        m.tube("Corrimao", shade, curve([(-4.9, 4.7, s * 2.9), (-2.8, 4.5, s * 3.1), (-0.6, 3.9, s * 3.15), (0.5, 1.9, s * 3.2)], None, 2), 0.2, segments=6, cap_rings=1, **METAL)
+        m.sphere("Punho", green, 0.42, pos=(-0.55, 3.88, s * 3.15), segments=8, rings=5)
+        m.lathe("Bocal", shade, [(0.72, 0.0), (0.86, 0.3), (0.62, 0.34), (0.5, 0.16)], pos=(5.0, 0.9, z), rot=(0, 0, -90), segments=11, **METAL)
+        m.cylinder("Jato", cyan, 0.1, 0.56, pos=(5.16, 0.9, z), axis="X", segments=11, **NEON)
+
+    # a roça: a cerca, o fardo de feno com o garfo e o latão de leite
+    straw, wood = c(246, 200, 88), c(182, 116, 62)
+    for x, z, a2 in ((-4.9, 6.35, -12), (-2.4, 6.9, -12)):
+        rbox(m, "Mourao", wood, (0.4, 1.7, 0.4), (x, 0.8, z), rot=(4, a2, 3), bevel=0.06, material="Wood")
+    for h2 in (0.65, 1.2):
+        rbox(m, "Ripa", c(206, 142, 84), (3.3, 0.28, 0.16), (-3.6, h2, 6.86), rot=(0, -12.4, 5 if h2 > 1 else -3), bevel=0.04, material="Wood")
+    f = Sub(m, (0.1, 1.12, 5.6), (0, 24, 0))
+    f.cylinder("Feno", straw, 1.8, 1.12, axis="Z", segments=14, bevel=0.12, material="Fabric")
+    for q in (-0.45, 0.45):
+        f.torus("Barbante", c(196, 88, 60), 1.13, 0.06, pos=(0, 0, q), rot=(90, 0, 0), segments=14, tube_segments=3)
+    f.torus("Rolo2", c(222, 170, 62), 0.62, 0.09, pos=(0, 0, 0.9), rot=(90, 0, 0), segments=11, tube_segments=3)
+    f.torus("Rolo2", c(222, 170, 62), 0.28, 0.08, pos=(0, 0, 0.9), rot=(90, 0, 0), segments=8, tube_segments=3)
+    f.tube("Garfo", wood, [(0.3, 0.9, 0.1), (0.9, 2.9, 0.5)], 0.09, segments=5, cap_rings=1, material="Wood")
+    m.lathe("Latao", hull, [(0.6, 0.0), (0.64, 0.95), (0.34, 1.3), (0.34, 1.55), (0.46, 1.62), (0.4, 1.8), (0.0, 1.86)], pos=(2.5, 0.02, 5.4), segments=12, **METAL)
+    m.torus("Latao", shade, 0.66, 0.06, pos=(2.5, 0.8, 5.4), segments=12, tube_segments=3, **METAL)
+
+    # a galinha astronauta no caixote
+    rbox(m, "Caixote", wood, (1.9, 1.05, 1.9), (-1.4, 0.54, -5.5), rot=(0, 14, 0), bevel=0.06, material="Wood")
+    for h2 in (0.28, 0.8):
+        rbox(m, "Caixote", c(222, 158, 92), (2.0, 0.3, 2.0), (-1.4, h2, -5.5), rot=(0, 14, 0), bevel=0.04, material="Wood")
+    g = Sub(m, (-1.4, 1.1, -5.5), (0, 28, 0), label="Galinha")
+    g.sphere("Galinha", WHITE, 0.86, pos=(0.1, 0.95, 0), scale=(1.12, 0.92, 0.95), segments=10, rings=5)
+    g.sphere("Galinha", WHITE, 0.5, pos=(-0.55, 1.85, 0), scale=(0.95, 1.1, 0.95), segments=8, rings=4)
+    g.torus("Galinha", hull, 0.62, 0.16, pos=(-0.5, 1.42, 0), rot=(0, 0, 14), segments=11, tube_segments=3, **METAL)
+    g.torus("Galinha", c(214, 246, 255), 0.84, 0.05, pos=(-0.48, 2.05, 0), rot=(90, 0, 0), segments=14, tube_segments=3)
+    g.sphere("Galinha", RED, 0.2, pos=(-0.6, 2.42, 0), scale=(1.3, 0.8, 0.5), segments=6, rings=3)
+    g.lathe("Galinha", c(255, 150, 40), [(0.18, 0.0), (0.0, 0.36)], pos=(-0.98, 1.84, 0), rot=(0, 0, 90), segments=5)
+    for s in (-1, 1):
+        g.sphere("Galinha", INK, 0.1, pos=(-0.94, 2.04, s * 0.22), segments=5, rings=3)
+        g.sphere("Galinha", c(236, 236, 248), 0.5, pos=(0.25, 1.0, s * 0.74), rot=(0, 0, 16), scale=(1.1, 0.72, 0.36), segments=7, rings=4)
+        g.cylinder("Galinha", c(255, 150, 40), 0.34, 0.08, pos=(0.05, 0.12, s * 0.28), segments=4)
+        g.cylinder("Galinha", RED, 0.8, 0.2, pos=(0.95, 1.35, s * 0.22), segments=6)
+    return e.done()
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------ 11
+
+
+def coin(m, label, color, r, pos, rot=(0, 0, 0), w=0.26, segments=10, faces=(-1, 1)):
+    """A moeda grossa com a estrela em relevo."""
+    s = Sub(m, pos, rot, label=label)
+    s.cylinder(label, color, w, r, axis="X", segments=segments, **METAL)
+    for k in faces:
+        s.prism(label, c(255, 232, 140), star(r * 0.62, 0.5), 0.08, pos=(k * (w / 2 + 0.02), 0, 0), plane="ZY")
+
+
+def ouro():
+    """O rei sapo: gordo, de ouro maciço, com a coroa torta, a capa de veludo e a moeda na boca, sentado no trono. Quem corre vai no tapete vermelho, entre
+    os postes de corda; do lado, a gansa dos ovos de ouro na almofada e a pilha de barras."""
+    gold, pale, deep = c(255, 194, 38), c(255, 226, 122), c(208, 132, 22)
+    velvet, wine, royal, ivory = c(208, 30, 60), c(140, 18, 48), c(98, 46, 168), c(255, 248, 234)
+    ruby, emerald, sapphire = c(255, 58, 96), c(54, 224, 130), c(80, 170, 255)
+    y, bx = 5.8, -7.55
+    e = Nova(11, deep, c(186, 28, 56), gold, mat=c(128, 22, 54), keep=("Sapo", "Coroa"), movers={
+        "Coroa": ((-7.3, 8.3, 0), (0, 1, 0)), "Olhar": ((-9.4, 8.1, 0), (0, 0, 1)), "Papo": ((-9.0, 4.9, 0), (1, 0, 0)), "Moeda": ((-10.6, 5.5, 0), (1, 0, 0)),
+        "Cetro": ((-9.8, 0.4, -4.5), (1, 0, 0)), "Ovo": ((0.7, 0.75, -5.5), (0, 1, 0))})
+    m = e.m
+
+    # os degraus e a almofada do trono
+    soft(m, "Degrau", ivory, (6.4, 0.6, 9.4), (-7.6, 0.3, 0), 1.6, plane="XZ", bevel=0.12, segments=1)
+    soft(m, "Friso", gold, (5.9, 0.36, 8.7), (-7.5, 0.72, 0), 1.5, plane="XZ", bevel=0.1, segments=1, steps=2, **METAL)
+    soft(m, "Almofada", velvet, (5.3, 0.95, 8.0), (-7.4, 1.25, 0), 1.4, plane="XZ", bevel=0.34, segments=1, material="Fabric")
+    for s in (-1, 1):
+        m.sphere("Borla", gold, 0.3, pos=(-9.8, 1.25, s * 3.5), segments=7, rings=4, **METAL)
+        m.lathe("Borla", pale, [(0.1, 0.0), (0.3, -0.75), (0.0, -0.75)], pos=(-9.86, 1.1, s * 3.55), segments=6)
+
+    # o sapo: a barriga, o papo, a cabeça larga, o sorriso e as verrugas
+    m.sphere("Sapo", gold, 1.0, pos=(-7.2, 3.85, 0), scale=(2.55, 2.5, 3.5), segments=16, rings=9, **METAL)
+    m.sphere("Barriga", pale, 1.0, pos=(-8.6, 3.35, 0), scale=(1.5, 1.85, 2.55), segments=12, rings=6)
+    m.sphere("Papo", pale, 1.0, pos=(-9.0, 4.95, 0), scale=(1.45, 0.95, 2.3), segments=11, rings=5)
+    m.sphere("Sapo", gold, 1.0, pos=(-8.05, 6.35, 0), scale=(2.45, 1.6, 3.4), segments=17, rings=9, **METAL)
+    line = []
+    for k in range(9):
+        a = math.radians(-76 + 19 * k)
+        line.append((-8.05 - 2.44 * math.cos(a), 5.95 + 0.62 * (abs(a) / 1.33) ** 2, 3.36 * math.sin(a)))
+    m.tube("Labio", deep, line, 0.15, segments=5, cap_rings=1)
+    for s in (-1, 1):
+        m.sphere("Labio", deep, 0.26, pos=line[0] if s < 0 else line[-1], segments=6, rings=4)
+        m.sphere("Narina", c(120, 70, 14), 0.13, pos=(-10.24, 7.02, s * 0.4), scale=(0.6, 1, 1), segments=5, rings=3)
+        # os olhos saltados, com a pálpebra de quem é rico
+        m.sphere("Sapo", gold, 1.22, pos=(-8.15, 7.75, s * 2.0), scale=(1, 1, 0.95), segments=12, rings=7, **METAL)
+        m.sphere("Olho", WHITE, 1.02, pos=(-8.62, 7.92, s * 2.06), scale=(0.86, 1, 0.95), segments=12, rings=7)
+        m.sphere("Olhar", INK, 0.5, pos=(-9.34, 7.84, s * 1.98), scale=(0.4, 1.1, 1), segments=9, rings=5)
+        m.sphere("Olhar", WHITE, 0.17, pos=(-9.52, 8.1, s * 1.98 - 0.18), scale=(0.5, 1, 1), segments=5, rings=3)
+        m.dome("Palpebra", c(238, 166, 28), 1.14, 1.02, pos=(-8.62, 8.0, s * 2.06), rot=(s * 9, 0, -10), scale=(0.94, 1, 1), segments=12, rings=3, **METAL)
+    for x, h, z, r in ((-6.6, 7.5, 1.0, 0.32), (-6.9, 7.62, -0.9, 0.26), (-9.5, 7.42, 1.1, 0.2), (-9.35, 7.5, -0.95, 0.24), (-7.6, 6.9, 3.15, 0.3), (-7.4, 6.7, -3.2, 0.26), (-8.6, 6.95, 2.95, 0.2)):
+        m.sphere("Verruga", pale, r, pos=(x, h, z), segments=6, rings=3)
+
+    # as pernas: as da frente seguram a almofada, as de trás dobradas dos lados
+    for s in (-1, 1):
+        arm = [(-8.4, 4.4, s * 2.9), (-8.7, 3.0, s * 4.0), (-9.6, 2.0, s * 3.3)] if s > 0 else [(-8.4, 4.4, -2.9), (-8.55, 3.1, -4.05), (-9.35, 3.0, -4.3)]
+        m.tube("Braco", gold, curve(arm, None, 3), 0.56, segments=8, cap_rings=2, **METAL)
+        for q in (-1, 0, 1):
+            tip = (-10.35 + 0.16 * abs(q), 1.72, 3.2 + 0.62 * q) if s > 0 else (-9.95, 3.0 + 0.5 * q, -4.65)
+            m.tube("Dedo", gold, [arm[-1], tip], [0.36, 0.24], segments=6, cap_rings=1, **METAL)
+            m.sphere("Dedo", pale, 0.34, pos=tip, segments=6, rings=3)
+        m.sphere("Coxa", gold, 1.0, pos=(-6.7, 2.7, s * 3.55), rot=(s * 14, 0, 12), scale=(1.9, 1.5, 1.05), segments=11, rings=6, **METAL)
+        for q in (-1, 0, 1):
+            m.tube("Dedo", gold, [(-7.4, 1.85, s * 4.0), (-8.5 + 0.2 * abs(q), 1.75, s * (4.35 + 0.5 * q))], [0.42, 0.28], segments=6, cap_rings=1, **METAL)
+
+    # a coroa torta, com o veludo por dentro e as pedras
+    k = Sub(m, (-7.3, 8.1, 0), (0, 0, 9), label="Coroa")
+    k.lathe("Coroa", gold, [(1.22, 0.0), (1.34, 0.12), (1.34, 0.6), (1.16, 0.62), (1.12, 0.1)], segments=14, **METAL)
+    k.dome("Coroa", velvet, 1.14, 0.86, pos=(0, 0.5, 0), segments=11, rings=2, material="Fabric")
+    for q in range(6):
+        a = 2 * math.pi * (q + 0.5) / 6
+        x, z = 1.26 * math.cos(a), 1.26 * math.sin(a)
+        k.lathe("Coroa", gold, [(0.46, 0.0), (0.0, 1.25)], pos=(x, 0.5, z), rot=(math.degrees(0.16 * math.sin(a)), 0, -math.degrees(0.16 * math.cos(a))), scale=(1, 1, 1), segments=5, **METAL)
+        k.lathe("Coroa", (ruby, emerald, sapphire)[q % 3], [(0.0, -0.26), (0.26, 0.02), (0.0, 0.3)], pos=(1.2 * x, 1.86, 1.2 * z), segments=6)
+    k.sphere("Coroa", ruby, 0.34, pos=(-1.36, 0.38, 0), scale=(0.5, 1, 1), segments=7, rings=4)
+
+    # a moeda na boca e o cetro com a pedra
+    coin(m, "Moeda", gold, 1.05, (-10.62, 5.42, 0), (0, 0, 8), segments=16)
+    t = Sub(m, (-9.8, 0.35, -4.5), (0, 0, 0), label="Cetro")
+    t.cylinder("Cetro", gold, 6.6, 0.17, pos=(0, 3.3, 0), segments=7, **METAL)
+    t.sphere("Cetro", deep, 0.3, pos=(0, 0.05, 0), segments=7, rings=4, **METAL)
+    t.lathe("Cetro", gold, [(0.2, 6.3), (0.55, 6.7), (0.5, 6.95), (0.0, 6.9)], segments=8, **METAL)
+    t.lathe("Cetro", ruby, [(0.0, 6.75), (0.72, 7.5), (0.5, 8.05), (0.0, 8.15)], segments=7)
+    for q in range(3):
+        a = 2 * math.pi * q / 3 + 0.5
+        t.tube("Cetro", pale, [(0.5 * math.cos(a), 6.8, 0.5 * math.sin(a)), (0.86 * math.cos(a), 7.5, 0.86 * math.sin(a)), (0.3 * math.cos(a), 8.3, 0.3 * math.sin(a))], 0.09, segments=4, cap_rings=1, **METAL)
+
+    # a capa de veludo com a gola de arminho, que cai dos dois lados do trono
+    rows = []
+    for h, r in ((5.35, 0.0), (4.0, 0.3), (2.6, 0.55), (1.15, 0.7)):
+        row = []
+        for q in range(-5, 6):
+            z = q / 5 * (3.75 + r)
+            row.append((-5.62 - 0.55 * r - 1.35 * (abs(q) / 5) ** 2.2 + 0.16 * (-1) ** q * (0.4 + r), h, z))
+        rows.append(row)
+    m.add("Capa", royal, shape_cloth, None, "Fabric", front=rows, thick=0.3)
+    collar = curve([(-9.1, 5.0, 3.15), (-7.7, 5.35, 3.9), (-6.2, 5.6, 3.1), (-5.6, 5.7, 0), (-6.2, 5.6, -3.1), (-7.7, 5.35, -3.9), (-9.1, 5.0, -3.15)], None, 2)
+    m.tube("Arminho", ivory, collar, 0.52, segments=7, cap_rings=1, material="Fabric")
+    for k2 in range(1, len(collar) - 1, 2):
+        x, h, z = collar[k2]
+        n = math.hypot(x + 7.4, z) or 1
+        m.sphere("Pinta", INK, 0.13, pos=(x + 0.46 * (x + 7.4) / n, h + 0.2, z + 0.46 * z / n), scale=(1, 1.5, 1), segments=4, rings=3)
+
+    # o trono visto por quem corre: o encosto com capitonê, a tela, as pedras e os pináculos
+    soft(m, "Trono", gold, (0.8, 7.2, 6.4), (-5.25, 4.1, 0), 1.3, plane="ZY", bevel=0.2, segments=1, **METAL)
+    soft(m, "Encosto", velvet, (0.3, 2.9, 5.0), (-4.86, 2.55, 0), 0.6, plane="ZY", bevel=0.1, segments=1, steps=2, material="Fabric")
+    for h in (1.9, 3.1):
+        for q in range(4):
+            m.dome("Botao", gold, 0.18, 0.12, pos=(-4.71, h, -1.65 + 1.1 * q + (0.25 if h > 2 else -0.25)), rot=(0, 0, -90), segments=5, rings=1, **METAL)
+    e.tela(wine, pale, w=4.9, h=2.4)
+    for s in (-1, 1):
+        m.lathe("Pinaculo", gold, [(0.5, 0.0), (0.56, 0.3), (0.26, 0.55), (0.46, 0.95), (0.3, 1.35), (0.0, 1.75)], pos=(-5.25, 7.1, s * 2.75), segments=8, **METAL)
+        for q, col in enumerate((emerald, sapphire)):
+            m.sphere("PiscaA" if (q + s) % 2 else "PiscaB", col, 0.3, pos=(-4.72, 4.32 - 1.05 * q, s * 2.82), scale=(0.6, 1, 1), segments=8, rings=4, **NEON)
+    m.sphere("PiscaA", ruby, 0.42, pos=(-4.66, 7.42, 0), scale=(0.6, 1, 1), segments=8, rings=4, **NEON)
+
+    # os lados: o rodapé de mármore, os postes e a corda de veludo
+    for s in (-1, 1):
+        z = s * 3.2
+        soft(m, "Marmore", ivory, (9.8, 0.95, 1.4), (0.35, 0.5, z), 0.3, plane="XZ", bevel=0.14, segments=1, steps=2)
+        rbox(m, "Filete", gold, (9.9, 0.18, 1.46), (0.35, 0.62, z), bevel=0.04, **METAL)
+        posts = (-2.9, 0.75, 4.4)
+        for x in posts:
+            m.lathe("Poste", gold, [(0.5, 0.95), (0.16, 1.25), (0.15, 3.1), (0.34, 3.25), (0.3, 3.42)], pos=(x, 0, z), segments=7, **METAL)
+            m.sphere("Poste", pale, 0.42, pos=(x, 3.7, z), segments=8, rings=5, **METAL)
+        for a, b in (((-4.9, 4.3), (-2.9, 3.3)), ((-2.9, 3.3), (0.75, 3.3)), ((0.75, 3.3), (4.4, 3.3))):
+            mid = ((a[0] + b[0]) / 2, min(a[1], b[1]) - (0.75 if a[1] == b[1] else 0.2), z)
+            m.tube("Cordao", velvet, curve([(a[0], a[1], z), mid, (b[0], b[1], z)], None, 3), 0.21, segments=5, cap_rings=1, material="Fabric")
+        for q in range(4):
+            gem(m, "Joia", (ruby, emerald, sapphire)[q % 3], 0.3, (-3.4 + 2.5 * q, 0.62, s * 4.0), 6, rot=(s * 90, 0, 0), **NEON)
+
+    # a gansa dos ovos de ouro, na almofada roxa
+    soft(m, "Almofada2", royal, (4.2, 0.8, 2.5), (-0.8, 0.45, -5.6), 0.7, plane="XZ", bevel=0.3, segments=1, material="Fabric")
+    for x in (-2.8, 1.2):
+        for z in (-6.7, -4.5):
+            m.sphere("Borla", gold, 0.22, pos=(x, 0.42, z), segments=6, rings=3, **METAL)
+    g = Sub(m, (-1.6, 0.8, -5.6), (0, 24, 0))
+    g.sphere("Gansa", WHITE, 1.0, pos=(0.1, 0.72, 0), scale=(1.25, 0.82, 0.92), segments=10, rings=6)
+    g.tube("Gansa", WHITE, curve([(-0.75, 0.95, 0), (-1.15, 1.6, 0), (-0.95, 2.35, 0), (-1.1, 2.75, 0)], None, 2), [0.44, 0.38, 0.31, 0.29, 0.28, 0.3, 0.36], segments=6, cap_rings=1)
+    g.sphere("Gansa", WHITE, 0.44, pos=(-1.2, 2.85, 0), scale=(1.1, 0.95, 0.95), segments=9, rings=5)
+    g.lathe("Gansa", c(255, 146, 40), [(0.24, 0.0), (0.2, 0.3), (0.0, 0.62)], pos=(-1.55, 2.78, 0), rot=(0, 0, 96), scale=(0.75, 1, 1), segments=6)
+    g.lathe("Gansa", gold, [(0.26, 0.0), (0.32, 0.3), (0.14, 0.2), (0.0, 0.2)], pos=(-1.12, 3.2, 0), rot=(0, 0, -8), segments=6, **METAL)
+    g.lathe("Gansa", c(236, 238, 250), [(0.42, 0.0), (0.3, 0.6), (0.0, 0.95)], pos=(1.05, 0.95, 0), rot=(0, 0, -58), scale=(0.6, 1, 1), segments=6)
+    for s in (-1, 1):
+        g.sphere("Gansa", INK, 0.09, pos=(-1.5, 3.0, s * 0.3), segments=5, rings=3)
+        g.sphere("Gansa", c(236, 238, 250), 0.66, pos=(0.3, 0.9, s * 0.8), rot=(0, 0, -12), scale=(1.2, 0.68, 0.34), segments=8, rings=4)
+    m.sphere("Ovo", gold, 0.56, pos=(0.7, 1.38, -5.4), scale=(0.84, 1.12, 0.84), segments=9, rings=6, **METAL)
+    m.sphere("OvoPar", gold, 0.5, pos=(0.35, 1.15, -6.3), rot=(70, 20, 0), scale=(0.84, 1.12, 0.84), segments=9, rings=5, **METAL)
+
+    # a pilha de barras com as moedas e as pedras espalhadas, do outro lado
+    for row, count in ((0, 3), (1, 2), (2, 1)):
+        for q in range(count):
+            u = Sub(m, (-1.2 + 0.5 * row + 1.02 * q - 1.0, 0.03 + 0.62 * row, 5.75), (0, 90 + 5 * (-1) ** (q + row), 0))
+            u.prism("Barra", (gold, c(255, 176, 34))[(q + row) % 2], [(-1.0, 0.0), (1.0, 0.0), (0.8, 0.6), (-0.8, 0.6)], 0.92, plane="XY", bevel=0.05, **METAL)
+    for x, z, a, w in ((1.75, 5.35, 90, 0.14), (2.35, 6.0, 90, 0.14), (1.95, 5.75, 74, 0.38), (-3.6, 6.2, 90, 0.14), (3.0, 5.2, 90, 0.14)):
+        coin(m, "MoedaChao", gold, 0.62, (x, w, z), (0, 30 * x, a), w=0.22, segments=9, faces=(-1,))
+    for x, z, col, a in ((0.8, 5.0, ruby, 20), (2.6, 6.7, emerald, -14), (-4.3, 5.6, sapphire, 8)):
+        gem(m, "Pedra", col, 0.42, (x, 0.42, z), 6, rot=(12, 0, a))
+    return e.done()
+
+
+ALL = {7: pirata, 8: robo, 10: ovni, 11: ouro}
 
 
 def build():
