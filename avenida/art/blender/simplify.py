@@ -21,8 +21,9 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "Coroa": None,
             # o Natal (Natal.py): o jogador encosta neles, e as listras de duas cores dividem a mesma beirada
             "BengalaDoce": None, "BonecoNeve": None, "GorroNatal": None, "LadraoNoel": None, "VaralNatal": None,
-            # as entradas das zonas (Entradas.py): em cima da rua, vistas a mais de 40 studs
-            "ArcoBairro": 60, "ArcoPraia": 60, "ArcoDeserto": 60, "ArcoNeon": 60, "ArcoNobre": 60, "ArcoObra": 60,
+            # as entradas das zonas (Entradas.py): em cima da rua, vistas a mais de 40 studs. As duas primeiras aparecem juntas no pior lugar
+            # da avenida para o celular: o alívio é mais forte nelas, menos no nome (Model.crisp)
+            "ArcoBairro": 140, "ArcoPraia": 140, "ArcoDeserto": 60, "ArcoNeon": 60, "ArcoNobre": 60, "ArcoObra": 60,
             "Helicoptero": None,  # a cena de abertura chega bem perto, e é uma cópia só
             # por dentro e de pertinho: lojas, museu, bases
             "Interior": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,

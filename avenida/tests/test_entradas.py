@@ -26,6 +26,7 @@ AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
 SHARED = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared")
 MODELS = [a["model"] for a in placas.ARCHES.values()] + [placas.SOON["model"]]
 SEEN_TRIS = 7700  # o que uma pessoa vê de cada um, no máximo (são o marco da zona: de um lugar se veem um ou dois de perto)
+PAIR_TRIS = 7190  # as entradas 1 e 2 somadas: do pior lugar da avenida (x = 135) se veem as duas, e com a festa de Natal só sobra isto no celular
 PARTS_MAX = 54  # as MeshParts de cada um (as cores somadas por rótulo)
 ROAD, FREE = 18.0, 11.5  # em cima da pista (|z| até 18) nada fica a menos disto do chão
 X = {1: 47.0, 2: 245.0, 3: 445.0, 4: 645.0, 5: 845.0}  # o lugar de sempre
@@ -83,6 +84,7 @@ def test_models_stats():
         assert name in ids, name
         assert all(len(p.split("_")) in (2, 3) for p in row["parts"] if p != "Pivot"), name
         assert row["spin_axes"], f"{name}: nada se mexe"
+    assert seen(stats["ArcoBairro"]) + seen(stats["ArcoPraia"]) <= PAIR_TRIS, (seen(stats["ArcoBairro"]), seen(stats["ArcoPraia"]))
     assert not [n for n in stats if n.startswith("ArcoZona") or n == "ArcoEmBreve"], "os arcos antigos saíram"
 
 

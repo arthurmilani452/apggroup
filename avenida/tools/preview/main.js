@@ -211,7 +211,7 @@ function terrainMeshes(T) {
 // os quadros (Frame) da tela da esteira (parte D: plots.luau) vêm com bg (a cor de fundo), radius (o canto, em studs), stroke e
 // strokeW (o contorno), textStroke (o contorno do texto) e layer (os de dentro por cima); sem bg, só o texto, como antes
 // o que é escrito à mão no jogo (Font do TextLabel) é escrito à mão aqui também: a letra em art/blender/fontes (o resto, DejaVu)
-const FACES = { 38: 'PermanentMarker-Regular' };
+const FACES = { 32: 'LuckiestGuy-Regular', 38: 'PermanentMarker-Regular' };
 async function loadFaces(texts) {
 	for (const n of new Set(texts.map((t) => t.font))) {
 		if (FACES[n]) document.fonts.add(await new FontFace(FACES[n], `url("/fontes/${FACES[n]}.ttf")`).load());
