@@ -51,6 +51,8 @@ def client_source(name):
     text = roubo_check.client_source(name)
     if name == "HackGame":
         text = screens_check.swap(text, 'ReplicatedStorage:WaitForChild("Remotes")', "(_G.Tela.Remotes :: any)", name)
+    if name == "HackScreen":  # no servidor a tela não tem tamanho de verdade: vale o da conferência
+        text = screens_check.swap(text, "if gui.AbsoluteSize.X > 0 then gui.AbsoluteSize else UI.viewport()", "UI.viewport()", name)
     return text
 
 
@@ -356,9 +358,22 @@ local ok, err = xpcall(function()
 	task.wait(S.Out + 0.3)
 	r.left = folderCount("Rob")
 
-	-- 6) as telas, nos seis tamanhos: o que o HackScreen desenha, com rodadas de verdade
+	-- 6) em pé o aparelho sobe, para não cobrir o direcional nem o pulo; deitado, fica embaixo
+	local HackScreen = require(Client.HackScreen)
+	r.sits = {}
+	for _, z in { { "celular", 750, 381 }, { "empe", 390, 844 }, { "tablet_empe", 1032, 1375 }, { "pc", 1280, 720 } } do
+		size = Vector2.new(z[2], z[3])
+		local holder = Instance.new("ScreenGui")
+		holder.Parent = playerGui
+		local root = HackScreen.Build(holder, function() end, function() end).Root
+		local scale = root:FindFirstChildOfClass("UIScale")
+		r.sits[z[1]] = { -root.Position.Y.Offset, root.Size.X.Offset * scale.Scale, root.Size.Y.Offset * scale.Scale }
+		holder:Destroy()
+	end
+
+	-- 7) as telas, nos seis tamanhos: o que o HackScreen desenha, com rodadas de verdade
 	if DUMP then
-		local HackScreen, Rng, AssetIds, TextService = require(Client.HackScreen), require(Shared.Rng), require(Shared.AssetIds), game:GetService("TextService")
+		local Rng, AssetIds, TextService = require(Shared.Rng), require(Shared.AssetIds), game:GetService("TextService")
 --@DUMPER
 		out.shots = {}
 		local function build(at, lang, name, kind, lock, count, popped, fn)
@@ -447,6 +462,12 @@ def check(result):
     joia = get("joia") or [-1, [], 0, False]
     row(joia[0] > 0 and joia[1] == [[1, "Joalheria", "Lendario", 480000]] and joia[2] == 1 and joia[3] is True, f"Joalheria: quatro travas sem errar em {joia[0]:.1f} s, um alarme só, na hora de abrir ({joia[1]})")
     row(get("left") == 0, f"nada sobra no mapa ({get('left')})")
+    sits, clear = get("sits") or {}, {}
+    for name, (width, height) in {"celular": (750, 381), "empe": (390, 844), "tablet_empe": (1032, 1375)}.items():
+        up, wide, _ = sits.get(name) or (0, 9999, 0)
+        jump, top = (70, 90) if min(width, height) <= 500 else (120, 210)  # o botão de pular do Roblox: tamanho e altura do topo dele
+        clear[name] = wide <= width and ((width + wide) / 2 <= width - jump * 1.5 + 10 or up >= top)
+    row(len(clear) == 3 and all(clear.values()) and sits["pc"][0] == sits["celular"][0], f"o aparelho cabe na tela e não cobre o pulo, deitado e em pé ({sits})")
     noise = [m["text"][:220] for m in result.get("logs", []) if m["kind"] == "MessageError" or re.search(r"VaultLock|Hack|Rob|Loot|ClientCheck|\[FX\]", m["text"])]
     row(not noise, f"nenhum erro nem aviso dos nossos módulos {noise[:4] if noise else ''}")
     return lines, bad
