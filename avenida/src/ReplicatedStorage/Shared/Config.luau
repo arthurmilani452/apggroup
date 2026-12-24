@@ -1569,7 +1569,20 @@ Config.FX.Escape = {
 		Lid = { Hinge = { 0, 1.15, 0.6 }, Open = 74, Up = 0.13, Pop = 0.28, Down = 0.14, Bounce = 0.12 } },
 	SewerBurst = { Lid = 2.8, Thick = 0.22, Up = 30, Life = 1.3, Drops = 12, Water = { 92, 190, 236 }, Rim = { 160, 162, 170 }, Bar = { 128, 132, 144 }, Hole = { 24, 24, 30 } },
 	SkateTrail = {}, -- o rastro vem do estilo do skate (Config.Store.Skates)
-	Skate = { Lean = 0.34, LeanRate = 0.12, Ease = 7 }, -- tomba até Lean rad; LeanRate = rad de tombo por rad/s de curva; Ease = pressa
+	-- andar de skate (Shared/SkateRules faz as contas, SkateFX desenha; só na tela). Tomba até Lean rad; LeanRate = rad de tombo por rad/s de curva;
+	-- Ease = pressa. Anda acima de Go studs/s e para abaixo de Move; a Pace studs/s a remada tem a cadência normal, e ela acompanha a velocidade de
+	-- Rate[1] a Rate[2] vezes; sai do lugar com Kicks remadas seguidas e, em cruzeiro, dá uma a cada Rest s de deslize; parando de repente de mais de
+	-- BrakeFrom studs/s, freia; subindo a mais de Jump studs/s é pulo, com uma volta da manobra a cada TrickTime s no ar.
+	-- Até Near studs da câmera se anima todo quadro; até Mid, um a cada MidEvery; daí até o Config.BodyAnim.Far (FarLow), a cada FarTime s; depois, nada
+	Skate = { Lean = 0.34, LeanRate = 0.12, Ease = 7, Move = 1.2, Go = 2.5, Pace = 24, Rate = { 0.85, 1.35 }, Kicks = 3, Rest = 1.45, BrakeFrom = 12,
+		Jump = 14, TrickTime = 0.45, Near = 45, Mid = 90, MidEvery = 3, FarTime = 0.25,
+		-- a poeirinha de cada remada, a do pouso e a faísca do rabo riscando o chão na freada (FX.Puff)
+		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 5, Life = 0.45, Speed = 7, Spread = 24, Size = { 0.5, 1.5 }, Alpha = 0.55,
+			Color = { 222, 214, 200 }, Glow = 0, Rise = 1.5, Drag = 4 },
+		Slam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.55, Speed = 11, Spread = 88, Size = { 0.7, 2.1 }, Alpha = 0.5,
+			Color = { 222, 214, 200 }, Glow = 0, Rise = 1, Drag = 5 },
+		Scrape = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 7, Life = 0.35, Speed = 16, Spread = 28, Size = { 0.35, 0.05 }, Alpha = 0,
+			Color = { 255, 200, 90 }, Glow = 1, Rise = -30, Drag = 1 } },
 	Bomb = { Release = 0.22, Roll = 0.2, Ahead = 2.6 }, -- a bomba sai da mão, rola e estoura (s, s, studs)
 	-- o pulo para dentro: começa a From studs do esconderijo e sobe Arc studs no meio; na lixeira, que é da altura do peito, passa por cima da
 	-- borda e desce mais Sink studs, para a pessoa sumir lá dentro
@@ -3343,34 +3356,34 @@ Config.Store = {
 	CheckWait = 5,
 	Vip = { Gold = "#FFC21F", Light = "#FFF1A8", PoseEvery = 8 }, -- as duas cores do nome dourado; o respiro entre duas poses (s)
 	-- os estilos do skate. Colors: a cor de cada peça do modelo do Blender (Prancha, Raio, Roda, Lixa, Miolo, Eixo; sem a cor, fica a do
-	-- modelo). Trail: o rastro, do pé para trás (Width em studs, Life em s; os com Clear
-	-- são os da loja: a transparência do começo, e a fita sempre de frente para a câmera) e, em alguns, faíscas soltas (Spark; somem com gráficos baixos)
+	-- modelo). Trail: o rastro deitado no chão, atrás da prancha (Width em studs, Life em s; Clear = a transparência onde ele é mais forte: colado na
+	-- prancha ele é invisível) e, em alguns, faíscas soltas (Spark; somem com gráficos baixos)
 	Skates = {
 		Order = { "Classico", "Neon", "Fogo", "Gelo", "Ouro", "ArcoIris" },
 		Styles = {
-			Classico = { Colors = {}, Trail = { Colors = { "#FF5AA0", "#FFCE3D" }, Width = 0.9, Life = 0.45 } },
+			Classico = { Colors = {}, Trail = { Colors = { "#FF5AA0", "#FFCE3D" }, Width = 0.9, Life = 0.45, Clear = 0.35 } },
 			Neon = {
 				Colors = { Prancha = "#6A2BFF", Raio = "#2BFFE0", Roda = "#FF3DE0", Lixa = "#1B1238", Miolo = "#2BFFE0" },
-				Trail = { Colors = { "#2BFFE0", "#8A4BFF", "#FF3DE0" }, Width = 1.7, Life = 0.8, Clear = 0.05 },
+				Trail = { Colors = { "#2BFFE0", "#8A4BFF", "#FF3DE0" }, Width = 1.7, Life = 0.8, Clear = 0.2 },
 			},
 			Fogo = {
 				Colors = { Prancha = "#2B2230", Raio = "#FFE45C", Roda = "#FF3B1A", Lixa = "#E0451A", Miolo = "#FFD23D" },
-				Trail = { Colors = { "#FFE45C", "#FF8A1A", "#E0261A" }, Width = 1.9, Life = 0.7, Clear = 0.05 },
+				Trail = { Colors = { "#FFE45C", "#FF8A1A", "#E0261A" }, Width = 1.9, Life = 0.7, Clear = 0.2 },
 				Spark = { Color = "#FFB02E", Size = 0.8, Rate = 26, Life = 0.6, Rise = 7 },
 			},
 			Gelo = {
 				Colors = { Prancha = "#F4FBFF", Raio = "#2F6BFF", Roda = "#5FB8FF", Lixa = "#BDEBFF", Miolo = "#FFFFFF" },
-				Trail = { Colors = { "#FFFFFF", "#9BE4FF", "#3E9BFF" }, Width = 1.7, Life = 0.8, Clear = 0.05 },
+				Trail = { Colors = { "#FFFFFF", "#9BE4FF", "#3E9BFF" }, Width = 1.7, Life = 0.8, Clear = 0.2 },
 				Spark = { Color = "#E8FAFF", Size = 0.6, Rate = 20, Life = 0.9, Rise = 1.5 },
 			},
 			Ouro = {
 				Colors = { Prancha = "#C98A12", Raio = "#FFF6D0", Roda = "#2B2230", Lixa = "#FFC21F", Miolo = "#FFC21F" },
-				Trail = { Colors = { "#FFF1A8", "#FFC21F", "#C98A12" }, Width = 1.7, Life = 0.75, Clear = 0.05 },
+				Trail = { Colors = { "#FFF1A8", "#FFC21F", "#C98A12" }, Width = 1.7, Life = 0.75, Clear = 0.2 },
 				Spark = { Color = "#FFF1A8", Size = 0.6, Rate = 24, Life = 0.7, Rise = 3 },
 			},
 			ArcoIris = {
 				Colors = { Prancha = "#35D07F", Raio = "#FFE45C", Roda = "#3E9BFF", Lixa = "#FF5AA0", Miolo = "#FFFFFF" },
-				Trail = { Colors = { "#FF3B4E", "#FF9A2E", "#FFE45C", "#35D07F", "#3E9BFF", "#A06BE8" }, Width = 2.3, Life = 0.95, Clear = 0.05 },
+				Trail = { Colors = { "#FF3B4E", "#FF9A2E", "#FFE45C", "#35D07F", "#3E9BFF", "#A06BE8" }, Width = 2.3, Life = 0.95, Clear = 0.2 },
 			},
 		} :: { [string]: any },
 	},

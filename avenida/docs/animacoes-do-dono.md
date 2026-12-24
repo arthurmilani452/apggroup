@@ -56,7 +56,7 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 | `Slip` | O policial escorrega na casca: pés para cima, cai de costas, levanta. O jogo estica para 2 s | 1,9 s |
 | `SkateOn` | Dá o impulso e sobe no skate | 0,6 s |
 | `SkateRide` | Em cima do skate, de joelhos dobrados. **Repete** | 1,4 s |
-| `SkateFall` | Cai do skate e levanta | 1,5 s |
+| `SkateFall` | Voa de braços para a frente, cai de barriga, escorrega e levanta sacudindo a cabeça | 1,5 s |
 | `HideJump` | Pula para dentro da lixeira ou do arbusto. Só o corpo: o jogo é que leva o boneco até lá | 0,55 s |
 | `HideOut` | Sai da lixeira ou do arbusto | 0,75 s |
 | `SewerDown` | Desce no bueiro. No fim, o corpo tem de estar 7,5 studs para baixo | 0,7 s |
@@ -131,7 +131,7 @@ Quanto mais vale a entrega, maior a festa.
 
 Em `SewerDown` e `SewerUp`, para descer ou subir o corpo inteiro, mova a peça **LowerTorso**.
 
-Com a sua animação no `SkateRide`, o corpo não se inclina sozinho nas curvas. Isso só existe na nossa versão.
+Com a sua animação no `SkateRide`, ela toca sempre igual e a prancha fica parada embaixo do pé. A remada que acompanha a velocidade, o corpo e a prancha tombando na curva, a manobra no pulo e a freada só existem na nossa versão.
 
 ---
 
@@ -218,7 +218,7 @@ Os `Hack_` são do hacker da vitrine do Lendário. Os `Caixa_`, os `Item_` e os 
 O seu efeito entra **no lugar** do nosso. Então o `Slip` precisa ter a casca, o `HideShake` não balança mais a lixeira e o `SewerBurst` precisa ter a tampa, se você quiser que apareçam.
 
 Para o `Smoke`, deixe os emissores **ligados** (Enabled) além do EmitCount: a nuvem continua saindo e o jogo desliga a tempo de tudo sumir em 6 s.
-O seu `SkateTrail` vale para o skate de sempre. Quem comprou um estilo na loja de Robux continua vendo o rastro que comprou.
+O seu `SkateTrail` vale para o skate de sempre. Quem comprou um estilo na loja de Robux continua vendo o rastro que comprou. Comece o risco transparente e longe da prancha: colado nela, visto por trás, ele vira uma bola de luz e esconde o skate.
 A nuvem é só desenho. Quem decide quem some da polícia é o jogo.
 
 ### Para o celular não travar

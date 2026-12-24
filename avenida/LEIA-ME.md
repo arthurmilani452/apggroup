@@ -524,6 +524,7 @@ As fotos são as folhas 56 a 58 (`avenida/art/fase3`).
 **82. As ferramentas**
 - Faça: no Ferro-Velho, abra a aba FUGA e compre uma fumaça ($2.500), três cascas ($800 cada) e o skate ($60.000). Chame a polícia roubando uma loja e use cada uma (F, G e B no teclado; os botões da barrinha no celular).
 - Deve: a fumaça faz os policiais perderem você por uns 10 segundos; a casca derruba o primeiro policial que pisa nela; o skate deixa você mais rápido até levar um golpe (aí ele cai e volta em 3 segundos). A barrinha mostra quanto sobra de cada uma e não cobre o botão de pular nem o ATACAR. A quarta fumaça não é vendida.
+- No skate, fique um pouco parado, ande reto, vire, pule e pare de uma vez. Deve: parado, um pé fica no chão empurrando a prancha; ao sair, três remadas fortes com poeira, e depois uma de vez em quando; na curva, o corpo e a prancha tombam juntos; no pulo, a manobra do seu skate; na parada, o corpo vai para trás e o rabo da prancha solta faísca. O pé nunca entra na prancha.
 - Se falhar: diga a ferramenta, o bairro e o que o aviso da tela escreveu.
 
 **83. Os esconderijos**
