@@ -33765,7 +33765,7 @@
  },
  {
   "name": "CasaDentro1",
-  "triangles": 18926,
+  "triangles": 19313,
   "limit": 23000,
   "parts": [
    "Antena_C4CAD4_Metal",
@@ -33835,6 +33835,7 @@
    "Morro_704E4A",
    "Neon_2484AA_Neon",
    "Neon_943E2A_Neon",
+   "Neon_D6541E_Neon",
    "Neon_ECAC46_Neon",
    "Neon_FFCE78_Neon",
    "Palete_E0B478",
@@ -34196,6 +34197,11 @@
     15.843,
     -73.019
    ],
+   "Neon_D6541E_Neon": [
+    -0.221,
+    19.856,
+    -21.292
+   ],
    "Neon_ECAC46_Neon": [
     -4.62,
     24.879,
@@ -34207,7 +34213,7 @@
     -22.915
    ],
    "Palete_E0B478": [
-    -0.226,
+    -0.227,
     8.142,
     -24.026
    ],
@@ -34461,12 +34467,12 @@
     ]
    }
   },
-  "drawn": 20187,
+  "drawn": 20443,
   "script": "CasaDentroA.py"
  },
  {
   "name": "CasaDentro2",
-  "triangles": 19889,
+  "triangles": 19890,
   "limit": 23000,
   "parts": [
    "Balanca_Balde_2C70CE",

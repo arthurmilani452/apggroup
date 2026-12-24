@@ -269,14 +269,15 @@ def flags(k, points, step, colors, w=0.95, h=1.25):
         q.faces("Bandeirinha", colors[i % len(colors)], a + [t[::-1] for t in a])
 
 
-def wavy(k, label, color, w, l, waves=6, amp=0.2, mat=METAL, both=False):
-    """Folha ondulada (zinco): w de largura (x), l de comprimento (z), a frente para baixo (-Y); both: dos dois lados."""
+def wavy(k, label, color, w, l, waves=6, amp=0.2, mat=METAL, valley=None):
+    """Folha de telha (zinco): w de largura (x), l de comprimento (z), a frente para baixo (-Y). Crista e vale chatos: a rampa no meio guarda o
+    sombreado das ondas quando o simplify.py junta o que é reto. valley: a cor da crista, para a folha acesa, que não tem sombra."""
     n = waves * 4
-    xs = [(-w / 2 + w * i / n, amp * math.sin(2 * math.pi * i / 4)) for i in range(n + 1)]
+    xs = [(-w / 2 + w * i / n, amp * (1 if i % 4 in (1, 2) else -1)) for i in range(n + 1)]
     loops = [[(a[0], a[1], l / 2), (a[0], a[1], -l / 2), (b[0], b[1], -l / 2), (b[0], b[1], l / 2)] for a, b in zip(xs, xs[1:])]
-    k.faces(label, color, loops, mat)
-    if both:
-        k.faces(label, color, [q[::-1] for q in loops], mat)
+    k.faces(label, color, [q for i, q in enumerate(loops) if valley is None or i % 4 != 1], mat)
+    if valley is not None:
+        k.faces(label, valley, loops[1::4], mat)
 
 
 WALLS = {"right": ((X1, 0, 0), (0, -90, 0)), "left": ((X0, 0, 0), (0, 90, 0)), "front": ((0, 0, Z1), (0, 180, 0)), "back": ((0, 0, Z0), (0, 0, 0))}
@@ -659,9 +660,9 @@ def shell(k):
             y = 18.75 + 1.25 * (-mid / 27.0) - row * 0.05 + 0.1 * (i % 2)
             q = k.at((-20.8 + 10.4 * i, y, mid), (2.7, 0, 0))
             if c == "luz":
-                wavy(q, "Neon", GLOW[4], 10.6, size, waves=6, amp=0.2, mat=NEON)
+                wavy(q, "Neon", GLOW[4], 10.6, size, waves=6, amp=0.17, mat=NEON, valley=rgb(214, 84, 30))
             else:
-                wavy(q, "Zinco", c, 10.6, size, waves=6, amp=0.2)
+                wavy(q, "Zinco", c, 10.6, size, waves=6, amp=0.17)
     for i, z in enumerate((-2.2, -10.2, -18.2, -26.2)):
         log(k, (-26.2, 18.0 - z * 0.044, z), (26.2, 18.1 - z * 0.044, z), 0.42, seed=i)
     for i, x in enumerate((-13, 13)):
@@ -1149,7 +1150,7 @@ def deck(k):
     tones = [LWOOD, WOOD, LWOOD, CARD, LWOOD, WOOD, CARD, LWOOD]
     for i, c in enumerate(tones):
         z = -17.45 - 1.72 * i
-        k.box("Estrado", c, (13.8 - 0.5 * (i % 3 == 1), 0.14, 1.56), pos=(18.2 + (0.0, 0.15, -0.1)[i % 3], 0.12, z), rot=(0, (0.5, -0.7, 0.2, -0.3)[i % 4], 0))
+        k.box("Estrado", c, (13.8 - 0.5 * (i % 3 == 1), 0.14, 1.56), pos=(18.2 + (0.0, 0.15, -0.1)[i % 3], 0.12, z), rot=(0, (0.5, -0.7, 0.2, -0.3)[i % 4], 0), r=0.06)
     for x in (12.2, 24.2):
         k.box("Estrado", DWOOD, (0.7, 0.1, 13.6), pos=(x, 0.05, -23.5))
     letters(k, "Giz", RED, "FRÁGIL", 1.6, pos=(14.2, 0.2, -17.4), rot=(-90, 0.5, 0), tol=0.02)
