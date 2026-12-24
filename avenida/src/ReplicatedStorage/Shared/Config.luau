@@ -562,14 +562,14 @@ Config.Loot.Shine = {
 		Big = { 15, 10 }, Fill = 1.15, Empty = 1.5, Sway = 2.6, Near = 450, Gone = 9, Turn = 42, Floor = 0.2, Stand = { 0.86, 1 },
 		Arch = { Size = 1.3, Behind = 5.6 },
 		Light = { Range = 28, Brightness = 2.4 }, -- cada um dos dois refletores no pé dele: de noite é o que se vê de longe
-		-- Roof = o ponto livre do telhado (X, Y, Z) e Board = o da calçada (X, Z), do lado de quem chega da base. O tests/test_dourados.py confere
+		-- Roof = o ponto livre do telhado (X, Y, Z), atrás do letreiro, e Board = o da calçada (X, Z), do lado de quem chega da base. O tests/test_dourados.py confere
 		-- no mapa pronto que não há nada neles
 		Spots = {
-			Pastelaria = { Roof = { 156.5, 20.25, 31 }, Board = { 170, 22.2 } },
-			Quiosque = { Roof = { 358.5, 21.8, -31 }, Board = { 383, -22.2 } },
-			Posto = { Roof = { 556.5, 20.25, 31 }, Board = { 581.6, 22.2 } },
-			Eletronicos = { Roof = { 756.5, 20.25, -31 }, Board = { 783, -22.2 } },
-			Joalheria = { Roof = { 956.5, 20.25, 31 }, Board = { 970, 22.2 } },
+			Pastelaria = { Roof = { 156.5, 20.25, 45 }, Board = { 170, 22.2 } },
+			Quiosque = { Roof = { 358.5, 21.8, -41.5 }, Board = { 383, -22.2 } },
+			Posto = { Roof = { 556.5, 20.25, 44.5 }, Board = { 581.6, 22.2 } },
+			Eletronicos = { Roof = { 756.5, 20.25, -40 }, Board = { 783, -22.2 } },
+			Joalheria = { Roof = { 956.5, 20.25, 40.5 }, Board = { 970, 22.2 } },
 			Padaria = { Roof = { 101.1, 13.2, -38.5 }, Board = { 103.5, -25 } },
 			Sorveteria = { Roof = { 256.1, 13.2, -38.5 }, Board = { 259, -25 } },
 			Brinquedos = { Roof = { 488.1, 13.2, -38.5 }, Board = { 489, -25 } },
