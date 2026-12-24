@@ -952,19 +952,19 @@ Clips.CoinFlip = {
 	},
 }
 
--- olha para um lado; para o outro, com a mão na testa, procurando a polícia
+-- olha para um lado; para o outro, com a mão esquerda na testa, procurando a polícia (a direita fica livre: pode estar com o taco)
 Clips.LookAround = {
 	Length = 2.8,
 	Priority = IDLE,
 	In = 0.25,
 	Out = 0.3,
 	Keys = {
-		{ T = 0, Pose = { Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, RightShoulder = { 6, 0, 2 }, RightElbow = { 10, 0, 0 } } },
-		{ T = 0.4, Ease = "InOut", Pose = { Waist = { -4, 20, 0 }, Neck = { 2, 50, 4 }, RightShoulder = { 8, 0, 4 }, RightElbow = { 16, 0, 0 } } },
-		{ T = 0.95, Ease = "Linear", Pose = { Waist = { -4, 22, 0 }, Neck = { 0, 56, 4 }, RightShoulder = { 8, 0, 4 }, RightElbow = { 16, 0, 0 } } },
-		{ T = 1.4, Ease = "InOut", Pose = { Waist = { -8, -20, 0 }, Neck = { 2, -44, -4 }, RightShoulder = { 122, 0, 26 }, RightElbow = { 128, 0, 0 } } },
-		{ T = 2.2, Ease = "Linear", Pose = { Waist = { -8, -26, 0 }, Neck = { 4, -54, -4 }, RightShoulder = { 124, 0, 26 }, RightElbow = { 130, 0, 0 } } },
-		{ T = 2.8, Ease = "InOut", Pose = { Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, RightShoulder = { 6, 0, 2 }, RightElbow = { 10, 0, 0 } } },
+		{ T = 0, Pose = { Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, LeftShoulder = { 6, 0, -2 }, LeftElbow = { 10, 0, 0 } } },
+		{ T = 0.4, Ease = "InOut", Pose = { Waist = { -4, -20, 0 }, Neck = { 2, -50, -4 }, LeftShoulder = { 8, 0, -4 }, LeftElbow = { 16, 0, 0 } } },
+		{ T = 0.95, Ease = "Linear", Pose = { Waist = { -4, -22, 0 }, Neck = { 0, -56, -4 }, LeftShoulder = { 8, 0, -4 }, LeftElbow = { 16, 0, 0 } } },
+		{ T = 1.4, Ease = "InOut", Pose = { Waist = { -8, 20, 0 }, Neck = { 2, 44, 4 }, LeftShoulder = { 122, 0, -26 }, LeftElbow = { 128, 0, 0 } } },
+		{ T = 2.2, Ease = "Linear", Pose = { Waist = { -8, 26, 0 }, Neck = { 4, 54, 4 }, LeftShoulder = { 124, 0, -26 }, LeftElbow = { 130, 0, 0 } } },
+		{ T = 2.8, Ease = "InOut", Pose = { Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, LeftShoulder = { 6, 0, -2 }, LeftElbow = { 10, 0, 0 } } },
 	},
 }
 
@@ -1033,7 +1033,7 @@ Clips.Winded = {
 -- caiu de muito alto: encolhe, dá uma cambalhota para a frente e sai de pé
 Clips.RollLand = {
 	Length = 0.74,
-	Priority = ACTION,
+	Priority = IDLE, -- um golpe no meio dela manda mais
 	In = 0.04,
 	Out = 0.14,
 	Keys = {
