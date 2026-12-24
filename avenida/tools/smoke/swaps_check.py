@@ -373,6 +373,9 @@ do
 	end
 	local before = { A = has(A), F = has(F), H = has(H), K = has(K) }
 	r.ready = before.A ~= nil and before.F ~= nil and before.H ~= nil and before.K ~= nil
+	local details = require(ReplicatedStorage.Shared.Config).Details
+	local tiny = details.Size
+	details.Size = 0 -- primeiro, a regra de sempre: nada é miúdo (todos os modelos de teste são pequenos)
 	local okStart, errStart = pcall(function()
 		fakePlayer:SetAttribute("LowGfx", true)
 		require(holder.ModelCull).Start()
@@ -402,6 +405,13 @@ do
 	task.wait(0.3)
 	r.off = { A = has(A) == before.A, H = has(H) == before.H, K = has(K) == before.K, L = has(Lt) ~= nil, F = has(F) == before.F }
 	r.shellLtmOff = wall and wall.LocalTransparencyModifier or -1
+	-- o miúdo some de longe com gráficos normais, e volta quando a câmera chega
+	details.Size = tiny
+	task.wait(1)
+	r.tinyFar = { A = has(A) == nil, H = has(H) == nil, K = has(K) == before.K, F = has(F) == before.F }
+	_G.CullTestCamera = { CFrame = CFrame.new(10, 5, 20) }
+	task.wait(0.3)
+	r.tinyBack = { A = has(A) == before.A, H = has(H) == before.H, K = has(K) == nil, F = has(F) == before.F }
 	_G.CullTestPlayer = nil
 	_G.CullTestCamera = nil
 	holder:Destroy()
@@ -522,6 +532,10 @@ def check(out):
     row(all(off.get(k) for k in ("A", "H", "K", "L", "F")) and cull.get("shellLtmOff") == 0,
         f"gráficos baixos desligado: tudo volta, com o mesmo clone, e a casca de H aparece de novo ({off}, "
         f"LocalTransparencyModifier {cull.get('shellLtmOff')})")
+
+    far, back = cull.get("tinyFar") or {}, cull.get("tinyBack") or {}
+    row(all(far.get(k) for k in "AHKF") and all(back.get(k) for k in "AHKF"),
+        f"gráficos normais: o miúdo some de longe ({far}) e volta, o mesmo clone, quando a câmera chega ({back})")
 
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures
