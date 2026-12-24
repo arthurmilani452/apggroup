@@ -49,6 +49,9 @@ local buyRemote: RemoteFunction? = nil
 local pending = false -- uma compra no ar por vez (sem compra dupla por clique duplo)
 local current: { Close: () -> () }? = nil
 
+-- quem quer saber que uma compra vai ser pedida (BaseUp): recebe (tipo, id, state) e devolve uma função que ouve se deu certo
+PanelKit.OnBuy = nil :: ((string, string?, any) -> ((boolean) -> ())?)?
+
 function PanelKit.Init(playerGui: Instance, toast: (string, string?) -> ())
 	toastFn = toast
 	buyRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Buy") :: RemoteFunction
@@ -368,10 +371,18 @@ function PanelKit.Buy(btn: TextButton, kind: string, id: string?, snapshot: any)
 	btn.Active = false
 	UI.fade(btn, 0.45)
 	local remote = buyRemote :: RemoteFunction
+	local listen = PanelKit.OnBuy
+	local heard, after = false, nil
+	if listen then
+		heard, after = pcall(listen, kind, id, snapshot)
+	end
 	local called, ok, reasonKey = pcall(function()
 		return remote:InvokeServer(kind, id)
 	end)
 	pending = false
+	if heard and type(after) == "function" then
+		pcall(after, called and ok == true)
+	end
 	lastBuy = os.clock()
 	if caption and caption.Parent then
 		caption.Text = btn:GetAttribute("ActionText")

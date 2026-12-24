@@ -163,6 +163,16 @@ local function calm(): boolean
 	return (tonumber(character:GetAttribute("Carrying")) or 0) <= 0
 end
 
+-- dá para começar uma cena agora? (as cenas curtas do SceneKit perguntam antes de tirar a câmera ou pôr algo na tela)
+function Cutscenes.Calm(): boolean
+	return not (titleActive or cinemaActive) and calm()
+end
+
+-- o título ou outra cena está na tela?
+function Cutscenes.Busy(): boolean
+	return titleActive or cinemaActive
+end
+
 -- faixas pretas em cima e embaixo (entram deslizando)
 local function buildBars(gui: Instance): (Frame, Frame)
 	local info = TweenInfo.new(CC.BarTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)

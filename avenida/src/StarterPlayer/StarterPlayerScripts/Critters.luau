@@ -76,7 +76,7 @@ local FALLBACK = {
 type Body = { model: Model, real: boolean, hat: boolean, parts: { BasePart }, offsets: { CFrame }, wing: { number } }
 type Holder = { kind: string, body: Body?, shown: boolean }
 -- o bicho de um pedestre: onde está agora (corre atrás do lugar dele) e se o pedestre ainda existe (seen)
-type Pet = { kind: string, body: Body?, shown: boolean, x: number, y: number, z: number, seen: boolean }
+type Pet = { kind: string, body: Body?, shown: boolean, x: number, y: number, z: number, seen: boolean, jump: number? }
 
 local folder: Folder? = nil
 local conn: RBXScriptConnection? = nil
@@ -371,7 +371,7 @@ local function stepPets(pedestrians: any, now: number, dt: number)
 			p.y = ty
 			local walking = (w.Wait <= 0) or d > 0.3
 			local hop = if walking then PET.Hop * math.abs(math.sin(math.pi * PET.StepRate * now + id)) else 0
-			place(p, CFrame.new(p.x, p.y + hop, p.z) * CFrame.Angles(0, yaw, 0), 0)
+			place(p, CFrame.new(p.x, p.y + hop + (p.jump or 0), p.z) * CFrame.Angles(0, yaw, 0), 0)
 		end)
 	end
 	for id, pet in pets do
@@ -471,6 +471,14 @@ local function stop()
 	if folder then
 		folder:Destroy()
 		folder = nil
+	end
+end
+
+-- os bichos dos pedestres de agora: fn(pet), com kind, x, y e z só para ler. jump é a altura (studs) de um pulo por cima do passo dele: o
+-- Crowd usa isto para o cachorro pular latindo quando o alarme toca (quem põe também zera)
+function Critters.Pets(fn: (Pet) -> ())
+	for _, pet in pets do
+		fn(pet)
 	end
 end
 

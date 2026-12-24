@@ -839,3 +839,29 @@ O dono pediu a rua de cada zona e a noite mais viva, sem encher o mapa, e avisou
 - **Decisão U6: as bandeirinhas e o varal de luz ficam em poucos trechos,** no alto, para a avenida e os letreiros continuarem à vista.
 - **Falta enviar ao Roblox** 10 modelos (`PosteBairro`, `PostePraia`, `PosteDeserto`, `PosteNobre`, `Bandeirinhas`, `Orelhao`, `VaralRoupa`, `ChineloPerdido`, `CactoChapeu`, `CarameloOuro`) e 6 imagens (`calcada_caquinho`, `calcadao_ondas`, `calcada_nobre`, `areia_beira`, `poca_luz`, `lua`). Sem os modelos aparecem as peças em blocos; sem as imagens, a calçada lisa na cor da zona, a lua do Roblox e nenhuma poça de luz. A lixeira e os carros usam os modelos que já estão lá.
 - **Não conferido:** como a lua, a luz no chão e os vagalumes aparecem na tela do jogo; o pulo na lixeira com um jogador de verdade; um celular de verdade; o Studio.
+
+## Cenas curtas (24/12/2026, no ramo `cenas`, ainda não publicadas)
+
+Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo, imagem nem som novo para enviar. Preço, prêmio, tempo, polícia e save são os de antes. Os números ficam em `Config` (de `BaseUp` a `ZoneTitle`), as contas em módulos puros do `Shared` (testados no Lune) e o desenho em `StarterPlayerScripts`.
+
+| Cena | Quando | Quanto dura | Tira a câmera? |
+|---|---|---|---|
+| Melhorou a base (`BaseUp`) | compra de casa, cerca, máquina ou esteira | 2,1 s (com a câmera, uns 2,9 s) | só na primeira de cada uma e nos níveis grandes, com PULAR |
+| Foto da delegacia (`MugShot`) | derrubado com o malote pela polícia ou pelo segurança | 2,1 s, dentro do tempo no chão | não; um toque tira |
+| Câmera de segurança (`VaultCam`) | alguém abriu o cofre da pessoa e ela está longe | 3,2 s, no canto | não |
+| O cofre abre (`VaultCam`) | para quem rouba o cofre de outra base | 1,7 s | não |
+| O povo reage (`Crowd`) | alarme de loja a até 110 studs | 5 a 9 s | não |
+| Boneco vivo (`LiveBody`) | parado, na loja antes do alarme, sem fôlego ou caindo do alto | o clipe | não |
+| Entrega (`Cheer`) | dinheiro na mão, conforme o valor e a raridade | 1 a 2,6 s | não |
+| Nome da zona (`ZoneTitle`) | primeira vez em cada zona, por sessão | 2 s | não |
+
+- **Decisão K1: a cena não sabe de dinheiro.** O servidor só avisa quem foi derrubado com o malote (`Combat`, `Guards`) e quem teve o cofre aberto (`Invasion`). Se a cena falhar, a compra, o roubo e a entrega valem do mesmo jeito.
+- **Decisão K2: ninguém perde o controle em perigo.** Com alguém atrás (`Chased`), nada disto começa e o que está na tela sai. Com "Menos movimento", a peça nova só aparece no lugar, a foto e a TV ficam paradas e o boneco vivo não roda.
+- **Decisão K3: a foto sai no máximo uma vez a cada 4 minutos** (`MugShot.Every`) e nunca aumenta o tempo no chão. São 54 crimes escritos: um por item, mais os das lojas, o do cofre e o de quem não levava nada.
+- **Decisão K4: na Pastelaria não entra atendente novo.** A cena do caixa que o dono aprovou ficou igual; o pasteleiro de sempre é quem corre, depois dela.
+- **Decisão K5: um jeito só de tocar um clipe:** `BodyAnim.Play(boneco, "Nome", { looped, speed, seconds })`, que devolve a função que para. A receita de um clipe novo está no alto do `BodyAnim.luau`; as dancinhas pagas entram por ali.
+- **Decisão K6: o dono troca o que quiser.** Animação do corpo em `Config.Animations` e efeito em `ReplicatedStorage/VFX` (`MelhoriaBase`, `CofreAberto`, `Comemoracao`): `docs/animacoes-do-dono.md`. Sem eles, vale o nosso.
+- **Decisão K7: com a casa por dentro** (`Config.Home`), a cena do cofre abre o cofre grande do salão, sem precisar de aviso nenhum; o dono que está na sala com o ladrão não recebe a TV; e a câmera da melhoria não sai de dentro da casa para mostrar o quintal: a peça nova só aparece no lugar.
+- **Conferido no servidor do Roblox:** o `tools/smoke/cenas_check.py` roda as sete partes com bonecos R15 e R6, em duas línguas e seis telas; e as conferências que já existiam e usam os arquivos mexidos.
+- **Fotos e filmes de estudo:** `tools/preview/cenas.py` desenha as cenas no mapa de verdade, com as contas do jogo.
+- **Não conferido:** nenhum jogador de verdade viu as cenas; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido. As animações de corpo são as nossas, feitas em código.

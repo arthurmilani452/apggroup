@@ -13,10 +13,13 @@ return function(t)
 		"SkateFall", "HideJump", "HideOut", "SewerDown", "SewerUp", "Escaped", "VipPose", "Leap", "SewerPeek",
 		"Hack",
 		"DiveReady", "Dive", "DiveDown", "Brace", "Pant", "Stumble", -- a perseguição da polícia
+		"HandsUp", "Panic", "CountCash", "CoinFlip", "LookAround", "TipToe", "Winded", "RollLand", "CheerPunch", "CheerRain", "KneeSlide", "ChineloDance",
 	}
-	local LOOPS = { Carry = true, Dizzy = true, SkateRide = true, Hack = true, Brace = true, Pant = true }
+	local LOOPS = {
+		Carry = true, Dizzy = true, SkateRide = true, Hack = true, Brace = true, Pant = true, HandsUp = true, Panic = true, CountCash = true, TipToe = true, Winded = true,
+	}
 
-	-- os 28 clipes do contrato, só eles, cada um com o lugar do ID do dono em Config.Animations
+	-- os 40 clipes do contrato, só eles, cada um com o lugar do ID do dono em Config.Animations
 	local count = 0
 	for name in B.Clips do
 		count += 1
@@ -71,7 +74,7 @@ return function(t)
 	end
 
 	-- os golpes só pegam braços e tronco: as pernas seguem com a animação de andar
-	for _, name in { "Punch", "Melee", "Throw", "Shoot", "Carry", "GrabCash", "ThrowSmoke", "DropBanana", "Escaped" } do
+	for _, name in { "Punch", "Melee", "Throw", "Shoot", "Carry", "GrabCash", "ThrowSmoke", "DropBanana", "Escaped", "Panic", "CountCash", "CoinFlip", "LookAround" } do
 		for joint in B.Sample(B.Get(name), 0) do
 			t.check(joint ~= "Root" and not string.find(joint, "Hip") and not string.find(joint, "Knee") and not string.find(joint, "Ankle"), name .. " mexe nas pernas: " .. joint)
 		end
@@ -88,11 +91,11 @@ return function(t)
 	t.eq(B.ForWeapon("TacoMadeira", "Melee"), "Melee")
 
 	-- todo clipe que mexe o corpo inteiro termina de pé, no lugar
-	for _, name in { "Slip", "SkateFall", "HideOut", "SewerUp", "DiveDown", "Stumble" } do
+	for _, name in { "Slip", "SkateFall", "HideOut", "SewerUp", "DiveDown", "Stumble", "RollLand", "CheerPunch", "CheerRain", "KneeSlide", "ChineloDance" } do
 		local clip = B.Get(name)
 		local root = B.Sample(clip, clip.Length).Root
-		for k = 1, 6 do
-			t.eq(root[k], 0, name .. ": acaba fora do lugar")
+		for k = 1, 6 do -- uma volta inteira (a cambalhota, o giro) é o mesmo lugar
+			t.check(if k > 3 then root[k] == 0 else math.abs(math.sin(root[k])) < 1e-9 and math.cos(root[k]) > 0, name .. ": acaba fora do lugar")
 		end
 	end
 

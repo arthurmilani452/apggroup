@@ -495,6 +495,11 @@ As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um
 | **Abertura:** a fuga da polícia em seis quadros (joalheria, avenida, casca de banana, helicóptero, bueiro e a base do jogador); termina na câmera do jogo, com o tutorial começando | primeira vez que entra (depois, só o voo curto atrás do título) | 15 s |
 | **Primeiro malote entregue:** a câmera gira em volta da casa enquanto o dinheiro cai | só no tutorial | 2 s |
 | **Estabelecimento novo destravado:** a câmera mostra o lugar na avenida | ao comprar a arma que destrava, no Ferro-Velho (praça segura) | 2 s |
+| **Melhorou a base:** a peça antiga treme e some num puf, a nova cai do alto com um pulo de borracha, notas e luz | a câmera vai na primeira compra de cada coisa e nos níveis grandes; nas outras, o efeito acontece sem tirar o controle | 2,1 s |
+| **Foto da delegacia:** clarão e a ficha da pessoa com o crime e o prejuízo escritos à mão | derrubado com o malote pela polícia ou pelo segurança, no máximo uma a cada 4 minutos | 2,1 s |
+| **Câmera de segurança:** uma TV velha no canto mostra o ladrão enchendo os braços e dando tchauzinho | alguém abriu o cofre da pessoa | 3,2 s |
+
+Fora da câmera, o jogo também reage: o povo corre do alarme, o boneco parado conta notas ou joga moeda, a entrega tem quatro comemorações conforme o valor, e cada zona se apresenta na primeira visita. Tudo aparece e some, sem peça nova no mapa.
 
 **Nenhuma cutscene tira o controle no meio de uma briga.** Porta abrindo e alarme usam só um "soco" de FOV e tremida **(decisão minha)**.
 

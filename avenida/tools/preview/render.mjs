@@ -259,7 +259,7 @@ async function shootFilm(page) {
 	let done = 0;
 	for (let i = part; i < count; i += of) {
 		await page.evaluate((n) => window.frame(n), i);
-		await page.locator('#wrap').screenshot({ path: path.join(outDir, `q${String(i).padStart(4, '0')}.png`) });
+		await page.locator('#wrap').screenshot({ path: path.join(outDir, `q${String(i).padStart(4, '0')}.png`), timeout: 180000 }); // o primeiro quadro monta tudo: com a máquina cheia, demora
 		done++;
 	}
 	console.log(`${done} quadros em ${((Date.now() - t0) / 1000).toFixed(1)} s`);
