@@ -877,7 +877,8 @@ O dono: "como se fosse um novo mundo bem feito". Por fora é uma casinha; por de
 - **Decisão CA2: até 20 mil triângulos por casa, com o lado de fora incluído.** `CasaDentro1` tem 19.633 (92 peças) e `CasaDentro2`, 19.962 (102 peças). Só quem está dentro desenha, e um salão por vez.
 - **Decisão CA3: o que é de cada cenário fica em três tabelas do `HomeLayout`.** `Solids` (os móveis que seguram o corpo, no servidor), `Lights` e `Moves` (as luzes e o que se mexe, na tela), para as quatro casas. Foram medidas nos modelos: mudou o modelo, mude a tabela. O `tests/test_casa_dentro_a.py` compara as duas coisas.
 - **Decisão CA4: todo canto tem caminho.** De quem entra se anda até o cofre, em volta dele e até os troféus, e nenhum pedaço de chão fica isolado, nas quatro casas. Na casa 4, a estátua de ouro fica entre o palco e os troféus: dá-se a volta nela. O `casa_check.py` anda por esse caminho.
-- **Falta:** enviar os modelos ao Roblox. Até lá aparece o salão em peças simples do `HomeRooms`, já com a colisão e as luzes daqui.
+- **Decisão CA5: sem o cenário, sem o corpo dos móveis.** Se o `CasaDentro<n>` não carregou, a tela mostra o salão simples do `HomeRooms`, que não tem esses móveis: a pessoa bateria em coisa invisível. O servidor só põe os corpos com o modelo em `Models3D`; se ele chegar atrasado, os corpos entram na próxima montagem da base.
+- **Falta:** enviar os modelos ao Roblox. Até lá aparece o salão simples.
 - **Não conferido:** nada disto foi visto no Studio nem num celular. A luz, as sombras e o brilho das fotos são da prévia, e o desempenho num aparelho não foi medido.
 
 ## Gente da rua sem texto (24/12/2026, no código, ainda não publicada)
