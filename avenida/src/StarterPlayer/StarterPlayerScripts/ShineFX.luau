@@ -28,7 +28,7 @@ local ShineFX = {}
 
 local L = Config.Loot.Shine.Look
 local TAG = "Shine"
-local SKIP = { Anchor = true, ItemLight = true, Pivot = true, Hitbox = true } -- as peças fantasmas do item
+local SKIP = { Anchor = true, ItemLight = true, Pivot = true, Hitbox = true, Corda = true } -- as peças fantasmas do item e a corda que o prende nas costas (BagLife)
 local SWEEP = { Every = 2.6, Time = 0.7, Wide = 0.45, Power = 0.75 } -- o brilho que sobe pelo ouro
 
 local player = Players.LocalPlayer

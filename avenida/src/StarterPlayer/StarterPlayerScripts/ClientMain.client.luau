@@ -229,6 +229,14 @@ if not mintLoaded then
 	MintFX = { Start = function() end, Update = function() end }
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
+-- o malote nas costas vivo: o saco balança, o corpo sente o peso e a mão segura a corda. Sem ele o malote fica parado no lugar
+local bagLoaded, BagLife = pcall(function()
+	return require(script.Parent:WaitForChild("BagLife"))
+end)
+if not bagLoaded then
+	warn("[ClientMain] BagLife falhou ao carregar:", BagLife)
+	BagLife = { Start = function() end }
+end
 -- os itens dourados e arco-íris: a roupa deles (ShineFX) e o que a rua vê (ShineStreet). Puro enfeite: sem eles o item vale o mesmo
 local shineLoaded, ShineFX = pcall(function()
 	return require(script.Parent:WaitForChild("ShineFX"))
@@ -910,6 +918,7 @@ for name, start in
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
 		BodyAnim = BodyAnim.Start,
+		BagLife = BagLife.Start,
 		EscapeFX = EscapeFX.Start,
 		PoliceFX = PoliceFX.Start,
 		ChaseScreen = ChaseScreen.Start,

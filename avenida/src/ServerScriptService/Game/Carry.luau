@@ -17,6 +17,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local BagRules = require(ReplicatedStorage.Shared.BagRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local CarryRules = require(ReplicatedStorage.Shared.CarryRules)
 local Drops = require(ReplicatedStorage.Shared.Drops)
@@ -116,7 +117,8 @@ local function makeItemModel(m: any): (Model?, BasePart?)
 	return model, body
 end
 
-local function makeBag(anchored: boolean, m: any?): (Model, BasePart)
+-- O saco cresce com o valor (BagRules.Scale); torso = o tamanho do corpo de quem leva.
+local function makeBag(anchored: boolean, m: any?, torso: Vector3?): (Model, BasePart)
 	local model: Model
 	local body: BasePart?
 	local itemModel, itemBody = makeItemModel(m)
@@ -128,6 +130,7 @@ local function makeBag(anchored: boolean, m: any?): (Model, BasePart)
 		if template and template:IsA("Model") then
 			model = template:Clone()
 			body = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+			model:ScaleTo(model:GetScale() * BagRules.Scale(BagRules.Weight(type(m) == "table" and m.Amount), torso))
 		end
 	end
 	if not model or not body then
@@ -163,6 +166,7 @@ local function makeBag(anchored: boolean, m: any?): (Model, BasePart)
 		end
 	end
 	model.Name = if anchored then "MaloteDrop" else "MaloteBack"
+	model:SetAttribute("Load", if itemModel then "Item" else "Sack")
 	local shine = if type(m) == "table" then ShineRules.Of(m.Shine) else nil
 	if shine then -- item dourado ou arco-íris: a tela veste este aqui também (ShineFX)
 		model:SetAttribute("Shine", shine)
@@ -175,26 +179,72 @@ end
 -- Malote nas costas
 ---------------------------------------------------------------------
 
+-- a caixa do modelo vista do lugar dele: o meio e o tamanho
+local function boxOf(model: Model): (Vector3, Vector3)
+	local at = model:GetPivot()
+	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local cf, half = at:ToObjectSpace(d.CFrame), d.Size / 2
+			local x, y, z = cf.XVector * half.X, cf.YVector * half.Y, cf.ZVector * half.Z
+			local reach = Vector3.new(math.abs(x.X) + math.abs(y.X) + math.abs(z.X), math.abs(x.Y) + math.abs(y.Y) + math.abs(z.Y), math.abs(x.Z) + math.abs(y.Z) + math.abs(z.Z))
+			low, high = low:Min(cf.Position - reach), high:Max(cf.Position + reach)
+		end
+	end
+	return (low + high) / 2, high - low
+end
+
+-- uma junta entre a e b que gira em volta de `at` (no mundo). Fica parada no servidor: quem mexe no Transform é cada tela (BagLife)
+local function hinge(name: string, a: BasePart, b: BasePart, at: CFrame): Motor6D
+	local joint = Instance.new("Motor6D")
+	joint.Name = name
+	joint.C0 = a.CFrame:ToObjectSpace(at)
+	joint.C1 = b.CFrame:ToObjectSpace(at)
+	joint.Part0, joint.Part1 = a, b
+	joint.Parent = b
+	return joint
+end
+
+-- O saco pende do ombro direito e o item vai no meio das costas, no lugar de descanso do BagRules. Uma junta só (BagJoint) prende tudo no
+-- tronco, e as notas da boca do saco têm a delas (BagNotes): são as duas que o BagLife balança.
 local function attachBack(character: Model, m: any?): Instance?
 	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
 	if not (torso and torso:IsA("BasePart")) then
 		return nil
 	end
-	local model, body = makeBag(false, m)
-	-- as costas do tronco ficam no +Z local (a frente é -Z)
-	model:PivotTo(torso.CFrame * CFrame.new(0, 0, Config.Carry.BagBackOffset))
+	local model, body = makeBag(false, m, torso.Size)
+	local weight = BagRules.Weight(type(m) == "table" and m.Amount)
+	local seat: any
+	if model:GetAttribute("Load") == "Item" then
+		local mid, size = boxOf(model)
+		seat = BagRules.Item(torso.Size, size, weight, mid)
+	else
+		seat = BagRules.Sack(torso.Size, weight)
+	end
+	model:SetAttribute("Weight", weight)
+	model:SetAttribute("Reach", seat.Reach)
+	local corner = torso.CFrame * seat.C0
+	model:PivotTo(corner * seat.Model)
+	local notes: BasePart? = nil
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d ~= body then
+			local base = body
+			if seat.Kind == "Sack" and string.sub(d.Name, 1, #BagRules.Parts.Notes) == BagRules.Parts.Notes then
+				if notes then
+					base = notes
+				else
+					notes = d
+					hinge("BagNotes", body, d, corner * seat.Model * CFrame.new(0, BagRules.Mouth * seat.Size, 0))
+					continue
+				end
+			end
 			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = body
+			weld.Part0 = base
 			weld.Part1 = d
 			weld.Parent = d
 		end
 	end
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = torso
-	weld.Part1 = body
-	weld.Parent = body
+	hinge("BagJoint", torso, body, corner)
 	model.Parent = character
 	return model
 end
@@ -332,7 +382,9 @@ local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
 	end
 	local model, body = makeBag(true, m)
 	model.Name = "MaloteDrop"
-	model:PivotTo(CFrame.new(groundPosition(at)))
+	-- o DropLift é do saco do tamanho 1: o maior sobe na mesma medida, para não entrar no chão
+	local lift = if model:GetAttribute("Load") == "Sack" then Config.Carry.DropLift * (BagRules.Scale(BagRules.Weight(m.Amount)) - 1) else 0
+	model:PivotTo(CFrame.new(groundPosition(at) + Vector3.new(0, lift, 0)))
 	model:SetAttribute("Amount", m.Amount)
 	model:SetAttribute("Kind", m.Kind)
 	if m.Kind == "loot" then
