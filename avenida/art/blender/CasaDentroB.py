@@ -584,7 +584,7 @@ def escadaria(m, side, luz):
     """Metade da escada dupla: sai do lado do palco, faz a curva para fora e chega ao patamar com a porta dourada."""
     n = 12
     rise = 10.5 / n
-    cx, cz, a, b, half = 21.6, -33.0, 10.0, 8.0, 2.1
+    cx, cz, a, b, half = 21.6, -33.0, 9.55, 8.0, 2.1
     fine = [(cx - a * math.cos(q), cz - b * math.sin(q)) for q in (math.pi / 2 * k / 160 for k in range(161))]
     run = [0.0]
     for p, q in zip(fine, fine[1:]):
@@ -631,7 +631,7 @@ def escadaria(m, side, luz):
             m.fita("Friso", GOLD, [(x, y - 0.5, z) for (x, z), y in zip(line, top)], [(x, y - 0.24, z) for (x, z), y in zip(line, top)], outward)
             rail = [at(k / m2, s * (half + 0.08)) for k in range(m2 + 1)]
             m.sweep("Corrimao", GOLD, [(x, y + 2.05, z) for (x, z), y in zip(rail, top)], 0.23, segments=4)
-            count = 11 if s > 0 else 3
+            count = (11 if side < 0 else 7) if s > 0 else 3  # a da direita fica atrás da máquina
             for k in range(1, count + 1):
                 q = k / (count + 1)
                 x, z = at(q, s * (half + 0.08))
@@ -644,6 +644,8 @@ def escadaria(m, side, luz):
             m.lathe("Pilar", WHITE, [(0.78, 0), (0.78, 0.5), (0.52, 0.8), (0.52, 3.0), (0.8, 3.4)], pos=(x, 0, z + 0.25), segments=7)
             m.cylinder("Capitel", GOLD, 0.26, 0.86, pos=(x, 3.45, z + 0.25), segments=7)
             m.sphere(luz if s < 0 else "Globo", CHAMA, 0.66, pos=(x, 4.15, z + 0.25), segments=8, rings=5, **NEON)
+        if side > 0:  # a corda de veludo fecha a subida (na da esquerda, quem fecha é o caramelo de ouro)
+            m.sweep("Corda", NOITE, [(10.4, 2.9, -32.75), (11.2, 2.2, -32.65), (12.05, 1.95, -32.6), (12.9, 2.2, -32.65), (13.7, 2.9, -32.75)], 0.2, segments=4)
         # o patamar, a coluna de baixo e a porta dourada do quarto do patrão
         m.box("Patamar", WHITE, (4.8, 0.95, 5.0), pos=(23.8, 10.03, -41.1))
         m.box("Friso", GOLD, (4.9, 0.2, 5.1), pos=(23.8, 9.8, -41.1))
@@ -700,9 +702,9 @@ def lustre(m, pos, y0, luz):
 MASCARA = ((-0.5, 0.12), (-0.24, 0.2), (0.0, 0.1), (0.24, 0.2), (0.5, 0.12), (0.4, -0.16), (0.14, -0.14), (0.0, -0.02), (-0.14, -0.14), (-0.4, -0.16))
 
 
-def caramelo_rei(m, pos, turn):
+def caramelo_rei(m, pos, turn, tam=1.0):
     """A estátua do vira-lata caramelo, toda de ouro, sentada no pedestal: a coroa torta, a corrente e a medalha com a nossa máscara."""
-    with m.em(pos, (0, turn, 0)):
+    with m.em(pos, (0, turn, 0), tam):
         m.lathe("Pedestal", WHITE, [(3.1, 0), (3.1, 0.5), (2.5, 0.95), (2.45, 2.2), (2.8, 2.5), (2.8, 2.9)], segments=14)
         for y, r in ((0.6, 3.02), (2.34, 2.66)):
             m.anel("Friso", GOLD, (0, 0, 0), r - 0.4, r, 16, y=y + 0.13)
@@ -715,16 +717,16 @@ def caramelo_rei(m, pos, turn):
                     m.cylinder("Osso", GOLD, 0.12, 0.21, pos=(x, y, 0), axis="Z", segments=6)
         with m.em((0, 2.9, -0.2)):
             for s in (-1, 1):
-                m.sphere("Estatua", GOLD, 1.35, pos=(s * 0.95, 1.25, -0.55), scale=(0.84, 0.98, 1.15), segments=9, rings=6)
+                m.sphere("Estatua", GOLD, 1.35, pos=(s * 0.95, 1.25, -0.55), scale=(0.84, 0.98, 1.15), segments=8, rings=5)
                 m.capsule("Estatua", GOLD, 1.7, 0.46, pos=(s * 1.4, 0.42, 0.75), rot=(90, s * 14, 0), segments=7, rings=2)
                 m.cylinder("Estatua", GOLD, 2.8, 0.42, radius2=0.52, pos=(s * 0.62, 1.7, 1.0), rot=(-10, 0, 0), segments=8)
                 m.sphere("Estatua", GOLD, 0.56, pos=(s * 0.62, 0.36, 1.55), scale=(1, 0.68, 1.3), segments=8, rings=4)
-                m.sphere("EstatuaOrelha", GOLD_DARK, 0.86, pos=(s * 1.24, 5.05, 0.35), rot=(6, 0, s * 20), scale=(0.3, 1.1, 0.68), segments=7, rings=5)
+                m.sphere("EstatuaOrelha", GOLD_DARK, 0.86, pos=(s * 1.24, 5.05, 0.35), rot=(6, 0, s * 20), scale=(0.3, 1.1, 0.68), segments=6, rings=4)
                 m.sphere("Olho", INK, 0.2, pos=(s * 0.46, 5.32, 1.72), scale=(0.9, 1.25, 0.5), segments=6, rings=4)
                 m.sphere("Brilho", WHITE, 0.08, pos=(s * 0.46 + 0.07, 5.42, 1.82), segments=4, rings=2)
-            m.capsule("Estatua", GOLD, 4.1, 1.5, radius2=1.05, pos=(0, 2.25, 0.02), rot=(13, 0, 0), segments=11, rings=2)
-            m.sphere("EstatuaPeito", GOLD_LIGHT, 0.95, pos=(0, 2.75, 0.82), scale=(0.8, 1.25, 0.6), segments=8, rings=5)
-            m.sphere("Estatua", GOLD, 1.32, pos=(0, 5.1, 0.65), scale=(1.0, 0.95, 0.98), segments=13, rings=8)
+            m.capsule("Estatua", GOLD, 4.1, 1.5, radius2=1.05, pos=(0, 2.25, 0.02), rot=(13, 0, 0), segments=9, rings=2)
+            m.sphere("EstatuaPeito", GOLD_LIGHT, 0.95, pos=(0, 2.75, 0.82), scale=(0.8, 1.25, 0.6), segments=7, rings=4)
+            m.sphere("Estatua", GOLD, 1.32, pos=(0, 5.1, 0.65), scale=(1.0, 0.95, 0.98), segments=11, rings=7)
             m.sphere("EstatuaPeito", GOLD_LIGHT, 0.68, pos=(0, 4.72, 1.75), scale=(1.12, 0.8, 1.05), segments=9, rings=5)
             m.sphere("Olho", INK, 0.25, pos=(0, 5.05, 2.36), scale=(1.3, 0.85, 0.8), segments=6, rings=4)
             m.sphere("Lingua", RED, 0.3, pos=(0.16, 4.2, 2.15), rot=(24, 0, 0), scale=(0.85, 1.3, 0.4), segments=6, rings=4)
@@ -819,9 +821,9 @@ def chafariz(m, pos):
     x, y, z = pos
     m.spin("Gira_Agua", (x, 0, z), (0, 1, 0))
     with m.em(pos):
-        m.lathe("Bacia", WHITE, [(5.0, 0.0), (5.1, 1.0), (5.5, 1.35), (5.5, 1.75), (4.8, 1.75), (4.7, 1.0)], segments=16)
-        m.disco("Lago", agua, (0, 1.45, 0), 4.85, 16, **NEON)
-        m.lathe("Bacia", WHITE, [(1.4, 1.0), (0.66, 2.4), (0.62, 3.9), (3.1, 5.4), (3.2, 5.85), (2.8, 5.85)], segments=11)
+        m.lathe("Bacia", WHITE, [(5.0, 0.0), (5.1, 1.0), (5.5, 1.75), (4.8, 1.75), (4.7, 1.0)], segments=14)
+        m.disco("Lago", agua, (0, 1.45, 0), 4.85, 14, **NEON)
+        m.lathe("Bacia", WHITE, [(1.4, 1.0), (0.66, 2.4), (0.62, 3.9), (3.2, 5.85), (2.8, 5.85)], segments=11)
         m.disco("Lago", agua, (0, 5.88, 0), 2.85, 11, **NEON)
         m.lathe("Bacia", WHITE, [(0.6, 5.6), (0.44, 7.0), (1.7, 8.2), (1.75, 8.55), (0.5, 8.5), (0.3, 9.3)], segments=9)
         m.sphere("Bacia", GOLD, 0.62, pos=(0, 9.7, 0), segments=7, rings=5)
@@ -883,12 +885,48 @@ def jardim(m):
                 m.box("Pilarete", WHITE, (0.95, 2.6, 0.95), pos=(s * x, 1.6, -53.0))
                 m.sphere("Globo", CHAMA, 0.55, pos=(s * x, 3.35, -53.0), segments=6, rings=3, **NEON)
             m.box("Mureta", WHITE, (x1 - x0, 0.36, 0.75), pos=(s * (x0 + x1) / 2, 2.55, -53.0))
-            for k in range(1, 6):
-                m.lathe("Balaustre", WHITE, [(0.2, 0.3), (0.44, 1.0), (0.18, 2.4)], pos=(s * (x0 + (x1 - x0) * k / 6), 0, -53.0), segments=4)
+            for k in range(1, 5):
+                m.lathe("Balaustre", WHITE, [(0.2, 0.3), (0.44, 1.0), (0.18, 2.4)], pos=(s * (x0 + (x1 - x0) * k / 5), 0, -53.0), segments=4)
         for x, z, r in ((8.2, -56.0, 1.3), (13.5, -57.5, 1.6), (21.5, -56.4, 1.8)):
             m.sphere("Arbusto", c(46, 138, 88), r, pos=(s * x, -1.0, z), scale=(1.25, 0.95, 1), segments=7, rings=3)
         for x, z, h, seed in ((10.4, -59.5, 17.5, 1), (17.8, -62.0, 19.5, 2), (24.5, -57.0, 16.5, 3)):
             palmeira(m, (s * x, -1.4, z), h, seed + 7 * (s > 0), c(232, 214, 200), c(96, 190, 104), [c(44, 150, 96), c(70, 184, 112)], folhas=7, r=5.6)
+
+
+def nicho_da_maquina(m):
+    """O lugar da máquina de dinheiro (X 10,5 a 26, Z -31 a -16): tudo rente na parede e no chão até 14 de altura; em cima, o brasão da família."""
+    uz, a, b, v = -23.5, 6.9, 4.3, 13.4  # o meio, a meia largura e o arco abatido
+    arcoz = lambda f: [(uz - a - f, 0)] + [(uz - (a + f) * math.cos(math.pi * k / 14), v + (b + f) * math.sin(math.pi * k / 14)) for k in range(15)] + [(uz + a + f, 0)]  # noqa: E731
+    m.cru("Lambri", MARMORE_3, [[(q0, 0, 0.02), (q1, 0, 0.02), (q1, 3.0, 0.02), (q0, 3.0, 0.02)] for q0, q1 in ((-31.05, uz - a), (uz + a, -15.95))], (0, 0, 1), weld=0)
+    for color, y, h, d in ((WHITE, 19.1, 0.9, 0.7), (WHITE, 19.75, 0.5, 1.2), (GOLD, 18.5, 0.22, 0.5)):
+        m.box("Cornija", color, (15.1, h, d), pos=(uz, y, d / 2 - 0.05))
+    m.cru("NichoMaquina", NOITE, [[(u, y, 0.03) for u, y in arcoz(0)]], (0, 0, 1), weld=0)
+    m.fita("NichoAro", GOLD, [(u, y, 0.05) for u, y in arcoz(0.0)], [(u, y, 0.05) for u, y in arcoz(0.42)], (0, 0, 1))
+    for u, y, t in ((-28.6, 13.3, 0.7), (-18.4, 13.3, 0.7), (-29.2, 9.4, 0.5), (-17.8, 9.4, 0.5), (-27.0, 15.4, 0.45), (-20.0, 15.4, 0.45)):  # as estrelas do papel de parede
+        m.cru("NichoAro", GOLD, [[(u + (t if k % 2 == 0 else t * 0.34) * math.cos(math.pi * k / 4), y + 1.25 * (t if k % 2 == 0 else t * 0.34) * math.sin(math.pi * k / 4), 0.05) for k in range(8)]], (0, 0, 1), weld=0)
+    with m.em((uz, 16.0, 0.3)):  # o brasão: o chinelo coroado
+        m.slab("Brasao", GOLD, [(-1.7, 1.5), (1.7, 1.5), (1.7, -0.1), (1.0, -1.3), (0, -1.9), (-1.0, -1.3), (-1.7, -0.1)], 0.5, plane="XY", bevel=0.14, segments=1)
+        m.prism("BrasaoFundo", VELUDO, [(-1.35, 1.2), (1.35, 1.2), (1.35, -0.05), (0.8, -1.05), (0, -1.5), (-0.8, -1.05), (-1.35, -0.05)], 0.2, pos=(0, 0, 0.26), plane="XY")
+        with m.em((0, -0.08, 0.42), (0, 0, -24)):
+            m.prism("Chinelo", c(44, 122, 232), lp.rounded_outline([(-0.42, -1.05), (0.42, -1.05), (0.5, 1.05), (-0.5, 1.05)], 0.42, 2), 0.2, plane="XY")
+            m.sweep("Tira", WHITE, [(-0.4, -0.1, 0.1), (-0.2, 0.34, 0.3), (0, 0.7, 0.16), (0.2, 0.34, 0.3), (0.4, -0.1, 0.1)], 0.09, segments=4)
+        m.prism("Coroa", GOLD, [(-1.2, 0), (1.2, 0), (1.45, 1.1), (0.68, 0.6), (0, 1.35), (-0.68, 0.6), (-1.45, 1.1)], 0.5, pos=(0, 1.5, 0.05), plane="XY")
+
+
+def medalhao(m, x, z):
+    """O chão da máquina: o medalhão azul com o aro e a estrela de ouro, tudo rente (até 0,14)."""
+    m.disco("Rosacea", NOITE, (x, 0.08, z), 7.2, 24)
+    for r0, r1, color in ((7.2, 6.86, GOLD), (6.3, 5.6, MARMORE)):
+        m.anel("Rosacea", color, (x, 0, z), r1, r0, 24, y=0.1)
+    for k in range(8):
+        q, half = 2 * math.pi * k / 8, math.pi / 8
+        for s, color in ((-1, GOLD), (1, GOLD_LIGHT)):
+            m.cru("Raio", color, [[(x, 0.13, z), (x + 5.0 * math.cos(q), 0.13, z + 5.0 * math.sin(q)), (x + 2.0 * math.cos(q + s * half), 0.13, z + 2.0 * math.sin(q + s * half))]], PISO, weld=0)
+    with m.em((12.2, 0, -14.6)):  # o lampião pendurado que ilumina a máquina
+        m.cylinder("Lampiao", GOLD, 4.0, 0.09, pos=(0, 18.0, 0), segments=5)
+        m.lathe("Lampiao", GOLD, [(0.12, 16.9), (0.5, 16.55), (1.0, 15.9), (0.86, 15.8)], segments=8)
+        m.sphere("Luz_Maquina", CHAMA, 0.74, pos=(0, 15.5, 0), segments=8, rings=5, **NEON)
+        m.sphere("Cristal", CRISTAL, 0.26, pos=(0, 14.5, 0), scale=(0.8, 1.7, 0.8), segments=4, rings=2)
 
 
 def mansao():
@@ -918,6 +956,7 @@ def mansao():
         z = -3.6 - 3.9 * k
         for r, color, y in ((1.0, GOLD, 0.24), (0.66, VELUDO_2, 0.26)):
             m.cru("TapeteFlor", color, [[(-r, y, z), (0, y, z - 1.25 * r), (r, y, z), (0, y, z + 1.25 * r)]], PISO, weld=0)
+    medalhao(m, 18.2, -23.5)
     # ---- o palco do cofre
     m.mole("Palco", WHITE, (19.4, 0.4, 12.4), pos=(0, 0.2, -37.9), r=1.4, bevel=0.1, plane="XZ", steps=2, seg=1)
     m.mole("Palco", WHITE, (18.0, 0.42, 11.4), pos=(0, 0.59, -38.2), r=1.2, bevel=0.1, plane="XZ", steps=2, seg=1)
@@ -960,17 +999,15 @@ def mansao():
         for u, luz in ((6.3, "Luz_Arandela1"), (33.0, "Luz_Arandela2")):
             with m.em((u, 9.0, 0)):
                 arandela(m, luz)
-    # ---- o outro lado: o patrão no quadro, a estátua e a banheira
+    # ---- o outro lado: o lugar da máquina de dinheiro, o patrão no quadro e a banheira
     m.cru("Parede", MARMORE, [[(X1, 0, 0), (X1, 0, Z0), (X1, H, Z0), (X1, H, 0)]], (-1, 0, 0), weld=0)
     with m.em((X1, 0, 0), (0, -90, 0)):
-        rodape(m, -44, 0)
-        for u in (-36.6, -29.4, -19.0, -6.4, -2.0):
+        rodape(m, -44, -31.05)
+        rodape(m, -15.95, 0)
+        for u in (-36.6, -32.08, -14.92, -3.6):
             pilastra(m, u)
-        with m.em((-24.2, 9.0, 0)):
-            arandela(m, "Luz_Arandela3")
-        almofada(m, -27.6, -20.8, 4.4, 16.6, None)
-        almofada(m, -35.0, -31.0, 4.4, 16.6, None)
-        with m.em((-12.7, 11.4, 0.3)):  # o retrato: o patrão de máscara, coroa e bigode
+        nicho_da_maquina(m)
+        with m.em((-9.2, 11.4, 0.3)):  # o retrato: o patrão de máscara, coroa e bigode
             def chapa(label, color, w, h, r, z, y=0.0, steps=2):
                 m.prism(label, color, lp.rounded_outline([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], r, steps), 0.5, pos=(0, y, z), plane="XY")
             m.mole("Moldura4", GOLD, (8.6, 10.4, 0.7), r=1.0, bevel=0.2, steps=1, seg=1)
@@ -984,8 +1021,8 @@ def mansao():
                 m.box("Pupila", INK, (0.26, 0.34, 0.1), pos=(x + 0.1, 1.02, 0.95))
                 m.prism("Bigode", c(74, 44, 34), [(0, 0.2), (0, -0.3), (x * 1.0, -0.42), (x * 1.75, 0.2), (x * 0.9, 0.12)], 0.2, pos=(0, -0.35, 0.85), plane="XY")
             m.prism("Coroa", GOLD, [(-1.5, 0), (1.5, 0), (1.8, 1.5), (0.85, 0.85), (0, 1.9), (-0.85, 0.85), (-1.8, 1.5)], 0.5, pos=(0.1, 2.3, 0.6), rot=(0, 0, -6), plane="XY")
-    caramelo_rei(m, (14.6, 0, -24.4), -24)
-    banheira(m, (19.4, 0, -16.4), -34, 0.82)
+    caramelo_rei(m, (-11.6, 0, -30.4), 16, 0.68)
+    banheira(m, (18.7, 0, -9.7), -56, 0.82)
     orelhao(m, (-18.4, 0, -36.0), 24)
     banquete(m, (18.2, 0, -35.4), -22)
     # ---- o teto: a cúpula pintada e os caixotões azuis com as vigas douradas
@@ -1076,8 +1113,831 @@ def mansao():
     return m
 
 
+# ---------------------------------------------------------------------------
+# 3: o SOBRADO DO CHEFE
+# ---------------------------------------------------------------------------
+
+ROSA, CIANO, ROXO, LIMA, AMBAR = c(238, 50, 140), c(44, 182, 236), c(124, 66, 236), c(136, 220, 70), c(255, 180, 66)
+GRAFITE, CROMO, CREME = c(46, 42, 72), c(204, 212, 232), c(255, 238, 206)
+PETROLEO = c(26, 76, 98)
+TABUAS = (c(160, 94, 60), c(140, 80, 54), c(178, 108, 70))
+TIJOLO, TIJOLO_2, TIJOLO_3 = c(150, 66, 58), c(124, 50, 52), c(178, 88, 70)
+CHAPA, CHAPA_2 = c(40, 38, 78), c(56, 50, 102)
+PELE, LARANJA, AZUL, AMARELO = c(238, 178, 128), c(255, 132, 48), c(44, 122, 232), c(255, 206, 80)
+AREIA, CEREJA, VIOLETA, MADEIRA = c(246, 214, 150), c(206, 44, 84), c(66, 44, 118), c(112, 62, 50)
+FOLHA, FOLHA_2, FRITO = c(40, 164, 116), c(64, 196, 126), c(234, 154, 66)
+# as cores de neon que se repetem (uma peça só para cada uma): a água, a luz quente e as faixas do céu, que também pintam os morros e as torres
+AGUAS = (c(10, 56, 124), c(14, 92, 160), c(30, 138, 196))
+BULBO, LUZ_FUNDA = c(255, 214, 130), c(170, 84, 30)
+NOITES = (c(15, 16, 59), c(18, 20, 69), c(24, 26, 84), c(30, 31, 99), c(40, 37, 115), c(55, 41, 127))
+CIDADE = dict(alto=12.0, pe=-5.0)  # o chão da cidade: sobe pouco
+# as letras de tubo de neon: a largura e os traços, numa caixa de altura 1
+TUBOS = {
+    "L": (0.5, [[(0, 1), (0, 0), (0.5, 0)]]),
+    "A": (0.68, [[(0, 0), (0.34, 1), (0.68, 0)], [(0.14, 0.34), (0.54, 0.34)]]),
+    "R": (0.6, [[(0, 0), (0, 1), (0.4, 1), (0.58, 0.85), (0.58, 0.65), (0.4, 0.5), (0, 0.5)], [(0.32, 0.5), (0.6, 0)]]),
+    "D": (0.62, [[(0, 0), (0, 1), (0.36, 1), (0.62, 0.74), (0.62, 0.26), (0.36, 0), (-0.02, 0)]]),
+    "O": (0.66, [[(0.33, 0), (0.12, 0.08), (0, 0.3), (0, 0.7), (0.12, 0.92), (0.33, 1), (0.54, 0.92), (0.66, 0.7), (0.66, 0.3), (0.54, 0.08), (0.31, 0)]]),
+    "C": (0.6, [[(0.6, 0.8), (0.42, 1), (0.2, 1), (0, 0.76), (0, 0.24), (0.2, 0), (0.42, 0), (0.6, 0.2)]]),
+    "E": (0.52, [[(0.52, 1), (0, 1), (0, 0), (0.52, 0)], [(0, 0.52), (0.42, 0.52)]]),
+    "G": (0.64, [[(0.6, 0.82), (0.42, 1), (0.2, 1), (0, 0.76), (0, 0.24), (0.2, 0), (0.44, 0), (0.64, 0.2), (0.64, 0.46), (0.38, 0.46)]]),
+    "P": (0.6, [[(0, 0), (0, 1), (0.4, 1), (0.6, 0.84), (0.6, 0.62), (0.4, 0.46), (0, 0.46)]]),
+    "S": (0.6, [[(0.58, 0.82), (0.42, 1), (0.18, 1), (0, 0.84), (0, 0.66), (0.14, 0.53), (0.46, 0.47), (0.6, 0.34), (0.6, 0.16), (0.42, 0), (0.18, 0), (0.02, 0.18)]]),
+    "U": (0.62, [[(0, 1), (0, 0.24), (0.18, 0), (0.44, 0), (0.62, 0.24), (0.62, 1)]]),
+}
+
+
+def neon_texto(m, label, color, text, pos, h, r=0.14, gap=0.3):
+    """O texto de cano de neon (traços de 4 lados). pos: o meio da linha de baixo."""
+    x = -(sum(TUBOS[ch][0] if ch != " " else 0.34 for ch in text) + gap * (len(text) - 1)) / 2
+    for ch in text:
+        wide, lines = TUBOS[ch] if ch != " " else (0.34, [])
+        for line in lines:
+            m.sweep(label, color, [(pos[0] + (x + u) * h, pos[1] + v * h, pos[2]) for u, v in line], r, segments=4, **NEON)
+        x += wide + gap
+
+
+def casco(n=14, folga=0.0):
+    """O corte do teto de galpão (uma superelipse): da parede esquerda, em y = 11, ao alto, em y = 20, e à parede direita."""
+    out = []
+    for k in range(n + 1):
+        x, y = math.cos(math.pi * k / n), math.sin(math.pi * k / n)
+        out.append((-(26 - folga) * math.copysign(abs(x) ** (2 / 3), x), 11 + (9 - folga) * abs(y) ** (2 / 3)))
+    return out
+
+
+def costela(m, z, color, n=12, rente=False):
+    """A costela do galpão: a viga de aço que sobe pelas paredes, com a fita de neon dos dois lados. De frente, viram um túnel de luz até o cofre.
+    rente: do lado direito ela para num apoio acima de 14 (embaixo é o lugar da máquina de dinheiro)."""
+    def linha(f, w):
+        pts = [(-26 + f, 0.0)] + casco(n, f) + [(26 - f, 0.0)]
+        return [(x, y, w) for x, y in (pts[:-2] if rente else pts)]
+    if rente:
+        m.box("Costela", GRAFITE, (1.5, 0.5, 1.4), pos=(25.0, 14.46, z), rot=(0, 0, 22))
+    for s in (-1, 1):
+        m.fita("Costela", GRAFITE, linha(0, z + s * 0.5), linha(0.85, z + s * 0.5), (0, 0, s))
+        m.fita("Led", color, linha(0.26, z + s * 0.54), linha(0.56, z + s * 0.54), (0, 0, s), **NEON)
+    m.fita("Costela", GRAFITE, linha(0.85, z - 0.5), linha(0.85, z + 0.5), lambda q: Vector((0, min(q.y, 11), z)) - q)
+
+
+def chapa(m, label, color, w, h, r, z, x=0.0, y=0.0, steps=2, d=0.4, **mat):
+    """A chapa de cantos redondos em pé, olhando para +Z."""
+    m.prism(label, color, lp.rounded_outline([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], r, steps), d, pos=(x, y, z), plane="XY", **mat)
+
+
+def contorno(m, label, color, w, h, r, t, z, x=0.0, y=0.0, steps=2, **mat):
+    """O filete em volta de uma chapa de cantos redondos (só a frente)."""
+    out, ins = (lp.rounded_outline([(-a, -b), (a, -b), (a, b), (-a, b)], q, steps) for a, b, q in ((w / 2, h / 2, r), (w / 2 - t, h / 2 - t, max(0.1, r - t))))
+    line = [[(x + u, y + v, z) for u, v in ring + ring[:1]] for ring in (out, ins)]
+    m.fita(label, color, line[0], line[1], (0, 0, 1), **mat)
+
+
+def peixe(m, label, cor, cor2, size, pos, yaw):
+    """O peixinho ladrão: gordo, de máscara, nadando para +X."""
+    with m.em(pos, (0, yaw, 0), size):
+        m.sphere(label, cor, 0.6, scale=(1.25, 0.95, 0.6), segments=8, rings=5)
+        m.prism(label, cor2, [(-0.62, 0), (-1.4, 0.6), (-1.15, 0), (-1.4, -0.6)], 0.14, plane="XY")
+        m.prism(label, cor2, [(0.3, 0.45), (-0.5, 0.4), (-0.42, 0.95)], 0.12, plane="XY")
+        m.box(label, INK, (0.36, 0.27, 0.74), pos=(0.4, 0.12, 0))
+        for s in (-1, 1):
+            m.box(label, WHITE, (0.16, 0.16, 0.05), pos=(0.44, 0.13, s * 0.37))
+
+
+def escafandrista(m, pos, yaw):
+    """O escafandrista de brinquedo: capacete de cobre, botas de chumbo e o saquinho do dinheiro que ele achou."""
+    traje, cobre = AREIA, c(226, 122, 66)
+    with m.em(pos, (0, yaw, 0)):
+        for s in (-1, 1):
+            m.barra("Bota", GRAFITE, (0.52, 0.4, 0.86), pos=(s * 0.38, 0.2, 0.12), r=0.12)
+            m.cylinder("Traje", traje, 1.0, 0.3, radius2=0.34, pos=(s * 0.36, 0.86, 0), segments=7)
+            m.tube("Traje", traje, [(s * 0.5, 2.3, 0), (s * 1.02, 1.9, 0.18), (s * 1.12, 1.42, 0.6)], 0.22, segments=6, cap_rings=1)
+            m.sphere("Bota", GRAFITE, 0.26, pos=(s * 1.12, 1.34, 0.72), segments=6, rings=4)
+            m.cylinder("Cobre", cobre, 1.86, 0.2, pos=(0, 3.2, 0), axis="X", segments=6) if s > 0 else None
+        m.capsule("Traje", traje, 1.8, 0.66, radius2=0.56, pos=(0, 1.86, 0), segments=9, rings=2)
+        m.cylinder("Bota", GRAFITE, 0.22, 0.68, pos=(0, 1.34, 0), segments=9)
+        m.cylinder("Cobre", cobre, 0.3, 0.78, pos=(0, 2.5, 0), segments=10)
+        m.sphere("Cobre", cobre, 0.86, pos=(0, 3.2, 0), segments=11, rings=8)
+        m.cylinder("AroVisor", CROMO, 0.3, 0.56, pos=(0, 3.22, 0.72), axis="Z", segments=11)
+        m.cylinder("Visor", INK, 0.32, 0.44, pos=(0, 3.22, 0.74), axis="Z", segments=9)
+        for s in (-1, 1):
+            m.sphere("Olho", WHITE, 0.14, pos=(s * 0.17, 3.26, 0.9), scale=(0.9, 1.2, 0.4), segments=6, rings=3)
+        m.sweep("Mangueira", cobre, [(0, 3.95, -0.2), (0.5, 4.9, -0.5), (-0.3, 6.3, -0.3), (0.2, 7.7, -0.2), (0, 9.4, 0)], 0.1, segments=4)
+        m.sphere("Saquinho", ROXO, 0.44, pos=(1.2, 0.98, 0.8), scale=(1, 1.1, 0.9), segments=7, rings=5)
+        m.cylinder("Saquinho", ROXO, 0.26, 0.12, radius2=0.26, pos=(1.2, 1.5, 0.8), segments=6)
+
+
+def aquario(m, pos, yaw):
+    """A coluna de aquário: a água acesa por trás, os corais, o baú, o escafandrista e os peixes em roda."""
+    x, y, z = pos
+    m.spin("Gira_Peixe", (x, 0, z), (0, 1, 0))
+    r = 3.5
+    with m.em(pos, (0, yaw, 0)):
+        m.lathe("AquaBase", GRAFITE, [(4.1, 0), (4.1, 0.5), (3.7, 0.9), (3.7, 1.75), (3.3, 1.75)], segments=14)
+        m.lathe("AquaBase", GRAFITE, [(3.3, 10.3), (3.75, 10.3), (3.75, 11.1), (3.2, 11.9), (1.0, 12.3), (0.9, 18.6)], segments=14)
+        for h in (1.6, 10.42):
+            m.cylinder("AquaLed", CIANO, 0.2, 3.84, pos=(0, h, 0), segments=14, **NEON)
+        back = [math.pi * (1 + k / 10) for k in range(-1, 12)]
+        ring = [[(q * math.cos(a), h, q * math.sin(a)) for a in back] for q, h in ((r - 0.1, 1.7), (r - 0.1, 4.4), (r - 0.1, 7.4), (r - 0.1, 10.35))]
+        for lo, hi, tone in zip(ring, ring[1:], AGUAS):
+            m.fita("Agua", tone, lo, hi, lambda q: Vector((0, q.y, 0)) - q, **NEON)
+        full = [2 * math.pi * k / 16 for k in range(17)]
+        m.fita("Vidro_Aqua", c(150, 220, 255), *[[(r * math.cos(a), h, r * math.sin(a)) for a in full] for h in (1.7, 10.35)], lambda q: Vector((q.x, 0, q.z)), **GLASS)
+        m.dome("Areia", AREIA, r - 0.12, 0.8, pos=(0, 1.72, 0), segments=14, rings=2)
+        for a, q, s in ((200, 2.3, 1.0), (262, 2.7, 0.8), (330, 2.4, 0.9)):
+            with m.em((q * math.cos(math.radians(a)), 1.9, q * math.sin(math.radians(a))), (0, a, 0), s):
+                m.tube("Coral", ROSA, [(0, 0, 0), (0.1, 1.2, 0), (-0.25, 2.3, 0.1)], [0.32, 0.24, 0.2], segments=5, cap_rings=1)
+                m.tube("Coral", ROSA, [(0.05, 0.9, 0), (0.6, 1.5, 0.1), (0.7, 2.2, 0)], [0.22, 0.2, 0.17], segments=5, cap_rings=1)
+                m.tube("Coral", ROSA, [(-0.05, 1.2, 0), (-0.6, 1.7, -0.1), (-0.8, 2.1, 0)], [0.2, 0.18, 0.15], segments=5, cap_rings=1)
+        for a, q, h in ((230, 2.6, 4.4), (246, 2.2, 3.2), (300, 2.7, 4.9), (314, 2.5, 3.6), (170, 2.6, 3.4)):  # as algas
+            ox, oz = q * math.cos(math.radians(a)), q * math.sin(math.radians(a))
+            spine = [(ox + 0.28 * math.sin(k * 1.4 + a), 2.0 + h * k / 5, oz) for k in range(6)]
+            wide = [0.26, 0.34, 0.3, 0.26, 0.18, 0.03]
+            m.fita("Alga", FOLHA_2, [(p[0] - w, p[1], p[2]) for p, w in zip(spine, wide)], [(p[0] + w, p[1], p[2]) for p, w in zip(spine, wide)], (0, 0, 1))
+        with m.em((-1.5, 2.3, 1.7), (0, 28, 6)):  # o baú aberto
+            m.box("Bau", TABUAS[1], (1.4, 0.7, 0.9), pos=(0, 0.3, 0))
+            m.box("BauFerro", GRAFITE, (0.2, 0.76, 0.96), pos=(0, 0.3, 0))
+            m.dome("BauOuro", AMBAR, 0.62, 0.42, pos=(0, 0.62, 0), segments=8, rings=2)
+            m.barra("Bau", TABUAS[1], (1.4, 0.4, 0.92), pos=(0, 1.1, -0.52), r=0.18, rot=(-62, 0, 0), axis="X")
+        escafandrista(m, (0.5, 2.4, 0.3), 4)
+        for bx, by, bz, q in ((0.7, 7.2, 1.2, 0.2), (0.35, 8.3, 1.0, 0.28), (0.8, 9.3, 0.9, 0.22), (-1.9, 6.0, 0.6, 0.18), (-1.6, 7.0, 0.8, 0.24)):
+            m.sphere("Pisca_Bolha", c(206, 246, 255), q, pos=(bx, by, bz), segments=6, rings=3)
+        m.sphere("Luz_Aquario", CIANO, 0.7, pos=(0, 10.3, 0), scale=(1, 0.5, 1), segments=8, rings=4, **NEON)
+    for cor, cor2, size, h, q, ang in ((LARANJA, WHITE, 1.0, 5.6, 2.5, 74), (ROXO, LARANJA, 1.2, 7.5, 2.2, 122), (LARANJA, WHITE, 0.8, 9.0, 2.3, 100)):
+        for k in range(2):
+            a = ang + 180 * k
+            peixe(m, "Gira_Peixe", cor, cor2, size, (x + q * math.cos(math.radians(a)), h, z + q * math.sin(math.radians(a))), 90 - a)
+
+
+def jukebox(m, pos, yaw):
+    """A jukebox: a caixa de arco com os canos de neon e o disco girando na frente (yaw 0 ou 180: o disco roda em Z)."""
+    x, y, z = pos
+    m.spin("Giraz_Disco", (x, y + 4.55, z), (0, 0, 1))
+    with m.em(pos, (0, yaw, 0)):
+        m.barra("JukeBase", GRAFITE, (5.2, 0.6, 2.9), pos=(0, 0.3, 0), r=0.2)
+        out = arco(0, 2.4, 0.5, 4.4, 10)
+        m.prism("Juke", CEREJA, out, 2.3, plane="XY")
+        with m.em((0, 0, 1.15)):
+            guarnicao(m, "Pisca_JukeA", ROSA, 0, 2.4, 0.5, 4.4, -0.42, -0.08, 0.3, n=10, **NEON)
+            guarnicao(m, "Pisca_Pastel", AMBAR, 0, 2.4, 0.5, 4.4, -0.88, -0.56, 0.22, n=10, **NEON)
+            m.cru("JukeFundo", INK, [[(u, v, 0.05) for u, v in arco(0, 1.5, 2.7, 4.4, 10)]], (0, 0, 1), weld=0)
+            m.barra("JukePainel", CROMO, (3.0, 0.5, 0.5), pos=(0, 2.5, 0.2), r=0.12, axis="X")
+            for k, tone in enumerate((LIMA, AMBAR, CIANO, ROSA, LIMA)):
+                m.box("JukeBotao", tone, (0.36, 0.24, 0.2), pos=(-1.0 + 0.5 * k, 2.55, 0.5), **NEON)
+            m.box("JukeGrade", INK, (3.0, 1.5, 0.1), pos=(0, 1.42, 0.05))
+            for k in range(5):
+                m.box("JukePainel", CROMO, (0.18, 1.4, 0.2), pos=(-1.16 + 0.58 * k, 1.42, 0.12))
+        with m.em((0, 4.55, 1.32)):  # o disco
+            m.cylinder("Giraz_Disco", INK, 0.12, 1.36, axis="Z", segments=18)
+            m.cylinder("Giraz_Disco", ROSA, 0.16, 0.5, axis="Z", segments=10)
+            for s in (0, 180):  # o brilho do vinil: é o que mostra que ele roda
+                with m.em(rot=(0, 0, s)):
+                    m.cru("Giraz_Disco", ROSA, [[(0.56 * math.cos(a), 0.56 * math.sin(a), 0.07), (1.26 * math.cos(a), 1.26 * math.sin(a), 0.07),
+                                                            (1.26 * math.cos(a + 0.5), 1.26 * math.sin(a + 0.5), 0.07), (0.56 * math.cos(a + 0.5), 0.56 * math.sin(a + 0.5), 0.07)]
+                                                           for a in (0.3,)], (0, 0, 1), weld=0)
+        for s, h, q in ((-1, 8.0, 0), (1, 8.9, 14)):  # as notas musicais
+            with m.em((s * 1.5 + 0.3, h, 0.4), (0, 0, q)):
+                m.sphere("Pisca_Nota", CIANO, 0.36, pos=(-0.22, 0, 0), scale=(1.2, 0.85, 0.7), segments=6, rings=3, **NEON)
+                m.box("Pisca_Nota", CIANO, (0.12, 1.3, 0.14), pos=(0.1, 0.66, 0), **NEON)
+                m.box("Pisca_Nota", CIANO, (0.55, 0.2, 0.14), pos=(0.34, 1.2, 0), rot=(0, 0, -28), **NEON)
+
+
+def sinuca(m, pos, yaw, tam=1.0):
+    """A mesa de sinuca, com a luminária de três cúpulas em cima e um chinelo esquecido no pano."""
+    x, y, z = pos
+    a, b = 2.9, 5.1
+    pano, madeira = FOLHA, TIJOLO
+    m.spin("Balanca_Sinuca", (x, 19.4 * tam, z), (0, 0, 1))
+    with m.em(pos, (0, yaw, 0), tam):
+        def borda(q, h, r):
+            pts = lp.rounded_outline([(-a + q, -b + q), (a - q, -b + q), (a - q, b - q), (-a + q, b - q)], r, 3)
+            return [(u, h, v) for u, v in pts + pts[:1]]
+        sai = lambda q: Vector((q.x / a, 0, q.z / b))  # noqa: E731
+        m.fita("Mesa", madeira, borda(0.0, 2.3, 0.9), borda(0.0, 3.3, 0.9), sai)
+        m.fita("Mesa", madeira, borda(0.5, 1.8, 0.8), borda(0.0, 2.3, 0.9), sai)
+        m.cru("Mesa", madeira, [borda(0.5, 1.8, 0.8)[:-1]], TETO, weld=0)
+        m.fita("Mesa", madeira, borda(0.0, 3.3, 0.9), borda(0.56, 3.36, 0.7), PISO)
+        m.fita("Pano", pano, borda(0.56, 3.36, 0.7), borda(0.86, 3.06, 0.6), PISO)
+        m.cru("Pano", pano, [borda(0.86, 3.06, 0.6)[:-1]], PISO, weld=0)
+        for u in (-a + 0.62, a - 0.62):
+            for v in (-b + 0.62, 0, b - 0.62):
+                m.disco("Cacapa", CROMO, (u, 3.39, v), 0.52, 10)
+                m.disco("Cacapa", INK, (u, 3.41, v), 0.38, 8)
+        for u in (-1.9, 1.9):
+            for v in (-3.9, 3.9):
+                m.lathe("Mesa", madeira, [(0.5, 0), (0.3, 0.7), (0.58, 1.3), (0.58, 2.0)], pos=(u, 0, v), segments=7)
+        tons = [RED, AMBAR, CIANO, ROSA, INK, LIMA, ROXO, LARANJA, WHITE, RED]
+        spots = [(q * 0.27 - k * 0.27 + 0.0, 1.2 + 0.47 * k) for k in range(4) for q in range(0, 2 * k + 1, 2)]
+        for (u, v), tone in zip(spots, tons):
+            m.sphere("Bola", tone, 0.27, pos=(u, 3.32, v), segments=6, rings=4)
+        for u, v, tone in ((-0.3, -2.9, WHITE), (1.3, -1.0, LIMA), (-1.4, 0.2, ROSA)):
+            m.sphere("Bola", tone, 0.27, pos=(u, 3.32, v), segments=6, rings=4)
+        m.cylinder("Taco", CREME, 6.4, 0.06, radius2=0.12, pos=(0.6, 3.62, 3.2), rot=(-86, 14, 0), segments=5)
+        with m.em((1.0, 3.16, -3.0), (0, 40, 0)):
+            m.prism("Chinelo", AZUL, lp.rounded_outline([(-0.4, -1.0), (0.4, -1.0), (0.48, 1.0), (-0.48, 1.0)], 0.4, 2), 0.2, plane="XZ")
+            m.sweep("ChineloTira", WHITE, [(-0.4, 0.1, -0.1), (-0.2, 0.36, 0.4), (0, 0.12, 0.75), (0.2, 0.36, 0.4), (0.4, 0.1, -0.1)], 0.08, segments=4)
+        # a luminária
+        m.barra("Balanca_Sinuca", GRAFITE, (0.4, 0.4, 7.2), pos=(0, 9.7, 0), r=0.12)
+        for v in (-3.2, 3.2):
+            m.box("Balanca_Sinuca", GRAFITE, (0.1, 9.7, 0.1), pos=(0, 14.65, v))
+        for v in (-2.5, 0, 2.5):
+            m.lathe("Balanca_Sinuca", ROSA, [(0.2, 9.6), (0.42, 9.3), (1.15, 8.45), (1.2, 8.2)], pos=(0, 0, v), segments=10)
+            m.cru("Balanca_Sinuca", BULBO, [[(1.12 * math.cos(-math.pi * k / 5), 8.26, v + 1.12 * math.sin(-math.pi * k / 5)) for k in range(10)]], TETO, weld=0, **NEON)
+        m.sphere("Luz_Sinuca", BULBO, 0.34, pos=(0, 8.1, 0), segments=7, rings=4, **NEON)
+
+
+def bonequinho(m, pos, yaw, roupa, pele=PELE, tam=1.0, policia=False):
+    """O bonequinho do golpe na maquete: o corpo de pino, a cabeça e a máscara (ou o quepe)."""
+    with m.em(pos, (0, yaw, 0), tam):
+        m.lathe("Boneco", roupa, [(0.3, 0), (0.3, 0.1), (0.2, 0.2), (0.26, 0.62), (0.12, 0.86)], segments=7)
+        m.sphere("BonecoRosto", pele, 0.25, pos=(0, 1.02, 0), segments=8, rings=4)
+        if policia:
+            m.cylinder("BonecoQuepe", AZUL, 0.14, 0.24, radius2=0.33, pos=(0, 1.22, 0), segments=7)
+        else:
+            m.cylinder("BonecoMascara", INK, 0.13, 0.262, pos=(0, 1.06, 0), segments=8)
+            for s in (-1, 1):
+                m.box("BonecoOlho", WHITE, (0.09, 0.08, 0.04), pos=(s * 0.1, 1.06, 0.25))
+
+
+def maquete(m, pos, yaw):
+    """A mesa do plano: a avenida em miniatura, os bonequinhos do golpe, a viatura e a seta da fuga."""
+    with m.em(pos, (0, yaw, 0)):
+        m.lathe("MesaPlano", MADEIRA, [(1.9, 0), (1.9, 0.3), (0.6, 0.7), (0.5, 1.7), (3.0, 2.5), (3.12, 2.66), (3.1, 2.88), (2.95, 2.95)], segments=16)
+        y = 2.96
+        m.disco("Maquete", FOLHA_2, (0, y, 0), 2.95, 18)
+        corte = [(2.95 * math.cos(q), y + 0.02, 2.95 * math.sin(q)) for q in [math.radians(-38 + 76 * k / 6) for k in range(7)]]
+        m.cru("MaqueteMar", CIANO, [corte], PISO, weld=0)
+        m.cru("MaqueteAreia", AREIA, [[(2.02, y + 0.03, -1.85), (2.32, y + 0.03, -1.8), (2.32, y + 0.03, 1.8), (2.02, y + 0.03, 1.85)]], PISO, weld=0)
+        m.cru("MaqueteRua", GRAFITE, [[(-2.86, y + 0.03, -0.55), (2.02, y + 0.03, -0.55), (2.02, y + 0.03, 0.55), (-2.86, y + 0.03, 0.55)]], PISO, weld=0)
+        m.cru("MaqueteFaixa", AMARELO, [[(u, y + 0.05, -0.05), (u + 0.4, y + 0.05, -0.05), (u + 0.4, y + 0.05, 0.05), (u, y + 0.05, 0.05)] for u in (-2.6, -1.8, -1.0, -0.2, 0.6, 1.4)], PISO, weld=0)
+        m.cylinder("MaqueteVulcao", TIJOLO, 1.0, 0.8, radius2=0.3, pos=(-1.95, y + 0.5, -1.35), segments=8)
+        m.disco("MaqueteLava", AMBAR, (-1.95, y + 1.02, -1.35), 0.29, 7, **NEON)
+        for u, v, w, h, tone, toldo in ((-0.95, -1.25, 0.8, 0.75, AMARELO, RED), (0.1, -1.3, 0.9, 1.05, ROSA, WHITE), (1.25, -1.2, 0.8, 0.7, CIANO, ROXO),
+                                        (-1.6, 1.25, 0.8, 0.42, ROXO, LIMA), (-0.5, 1.35, 0.9, 0.5, LARANJA, WHITE), (0.75, 1.3, 0.85, 0.4, LIMA, ROSA)):
+            s = 1 if v < 0 else -1
+            m.box("Lojinha", tone, (w, h, 0.7), pos=(u, y + h / 2, v))
+            m.prism("LojinhaToldo", toldo, [(0, 0.24), (0.42, 0), (0, 0)], w + 0.08, pos=(u, y + h * 0.52, v + s * 0.35), rot=(0, 0 if s > 0 else 180, 0), plane="ZY")
+            m.cru("LojinhaPorta", INK, [[(u - 0.14, y + 0.02, v + s * 0.36), (u + 0.14, y + 0.02, v + s * 0.36), (u + 0.14, y + h * 0.46, v + s * 0.36), (u - 0.14, y + h * 0.46, v + s * 0.36)]], (0, 0, s), weld=0)
+        with m.em((1.1, y + 0.05, -0.27), (0, 0, 0)):  # a viatura
+            m.barra("MiniViatura", WHITE, (0.95, 0.26, 0.42), pos=(0, 0.2, 0), r=0.08, axis="X")
+            m.box("MiniViatura2", AZUL, (0.44, 0.2, 0.36), pos=(-0.04, 0.42, 0))
+            m.box("Pisca_Sirene", RED, (0.12, 0.1, 0.3), pos=(-0.04, 0.57, 0), **NEON)
+        with m.em((-2.05, y + 0.05, 0.27), (0, 0, 0)):  # a kombi da fuga
+            m.barra("MiniKombi", AMARELO, (0.95, 0.5, 0.44), pos=(0, 0.33, 0), r=0.12, axis="X")
+            m.box("MiniVidro", INK, (0.7, 0.16, 0.46), pos=(0.05, 0.44, 0))
+        seta = [(0.25, 0.0), (-0.35, 0.28), (-1.2, 0.18)]
+        m.fita("Seta", RED, [(u, y + 0.08, v - 0.07) for u, v in seta], [(u, y + 0.08, v + 0.07) for u, v in seta], PISO)
+        m.cru("Seta", RED, [[(-1.15, y + 0.08, -0.06), (-1.55, y + 0.08, 0.2), (-1.15, y + 0.08, 0.42)]], PISO, weld=0)
+        for u, v, q, tone, tam in ((0.3, -0.7, 20, GRAFITE, 1.15), (0.72, -0.35, -40, LARANJA, 1.0), (-0.12, -0.32, 70, ROXO, 1.05)):
+            bonequinho(m, (u, y + 0.04, v), q, tone, tam=tam)
+        bonequinho(m, (1.75, y + 0.04, 0.3), -90, AZUL, tam=1.0, policia=True)
+
+
+def papagaio(m, pos):
+    """O papagaio de tapa-olho no balanço."""
+    x, y, z = pos
+    m.spin("Balanca_Papagaio", (x, y + 3.4, z), (0, 0, 1))
+    lab, verde = "Balanca_Papagaio", c(70, 208, 92)
+    with m.em(pos):
+        m.sweep(lab, c(255, 222, 70), [(0, 3.4, 0), (0, 2.4, 0)], 0.05, segments=4)
+        m.torus(lab, c(255, 222, 70), 1.25, 0.08, pos=(0, 1.15, 0), rot=(90, 0, 0), segments=16, tube_segments=4)
+        with m.em((0, -0.05, 0), (0, 24, 0)):
+            m.capsule(lab, verde, 1.45, 0.42, radius2=0.36, pos=(0, 0.75, 0), rot=(-10, 0, 0), segments=9, rings=2)
+            m.sphere(lab, verde, 0.42, pos=(0, 1.5, 0.12), segments=9, rings=6)
+            m.sphere(lab, c(255, 222, 70), 0.3, pos=(0, 1.42, 0.3), scale=(1.1, 0.95, 0.8), segments=7, rings=4)
+            m.cylinder(lab, INK, 0.42, 0.18, radius2=0.03, pos=(0, 1.36, 0.6), rot=(125, 0, 0), segments=6)
+            m.sphere(lab, WHITE, 0.12, pos=(0.17, 1.6, 0.45), scale=(1, 1.1, 0.5), segments=6, rings=3)
+            m.cylinder(lab, INK, 0.08, 0.15, pos=(-0.19, 1.6, 0.44), rot=(90, 0, 0), segments=7)
+            m.box(lab, INK, (0.9, 0.06, 0.9), pos=(0, 1.68, 0.1), rot=(0, 0, -12))
+            for s, tone in ((-1, RED), (1, RED)):
+                m.sphere(lab, tone, 0.44, pos=(s * 0.38, 0.72, -0.1), rot=(-12, 0, s * 6), scale=(0.28, 1.2, 0.72), segments=6, rings=4)
+            for u, tone in ((-0.12, RED), (0.12, c(255, 222, 70))):
+                m.box(lab, tone, (0.2, 1.3, 0.1), pos=(u, -0.35, -0.32), rot=(14, 0, 0))
+
+
+def bar(m):
+    """O balcão do suco, embaixo do mezanino: as banquetas redondas, a prateleira acesa, a estufa do salgado e o papagaio."""
+    x, za, zb = 20.6, -42.6, -33.2
+    zm, comp = (za + zb) / 2, zb - za
+    def pista(q, h):
+        pts = lp.rounded_outline([(-1.2 - q, -comp / 2 - q), (1.2 + q, -comp / 2 - q), (1.2 + q, comp / 2 + q), (-1.2 - q, comp / 2 + q)], 1.15 + q, 4)
+        return [(x + u, h, zm + v) for u, v in pts + pts[:1]]
+    sai = lambda q: Vector(((q.x - x), 0, (q.z - zm) * 0.12))  # noqa: E731
+    m.fita("Balcao", CEREJA, pista(0, 0.4), pista(0, 3.4), sai)
+    m.fita("Balcao2", GRAFITE, pista(-0.16, 0), pista(-0.16, 0.4), sai)
+    m.fita("Tampo", CREME, pista(0.24, 3.4), pista(0.3, 3.62), sai)
+    m.fita("Tampo", CREME, pista(0.3, 3.62), pista(0.16, 3.8), lambda q: sai(q) + Vector((0, 1, 0)))
+    m.cru("Tampo", CREME, [pista(0.16, 3.8)[:-1]], PISO, weld=0)
+    m.fita("Led", CIANO, pista(0.04, 3.02), pista(0.04, 3.3), sai, **NEON)
+    m.fita("Led", CIANO, pista(0.04, 0.44), pista(0.04, 0.62), sai, **NEON)
+    for k in range(6):  # os gomos do balcão
+        m.cru("Balcao3", CREME, [[(x - 1.24, 0.9, zm - 3.5 + 1.4 * k - 0.32), (x - 1.24, 0.9, zm - 3.5 + 1.4 * k + 0.32), (x - 1.24, 2.75, zm - 3.5 + 1.4 * k + 0.32), (x - 1.24, 2.75, zm - 3.5 + 1.4 * k - 0.32)]], (-1, 0, 0), weld=0)
+    for k in range(3):
+        p = (17.6, 0, -40.7 + 2.9 * k)
+        m.lathe("Banqueta", CROMO, [(1.0, 0), (0.22, 0.34), (0.18, 2.3), (0.98, 2.62), (0.98, 2.8)], pos=p, segments=9)
+        m.lathe("BanquetaAssento", ROSA if k % 2 else AMARELO, [(0.94, 2.78), (1.02, 3.0), (0.72, 3.22)], pos=p, segments=9)
+    # a prateleira acesa
+    with m.em((X1, 0, 0), (0, -90, 0)):
+        m.cru("PrateleiraLuz", LUZ_FUNDA, [[(-42.2, 3.9, 0.12), (-33.4, 3.9, 0.12), (-33.4, 9.3, 0.12), (-42.2, 9.3, 0.12)]], (0, 0, 1), weld=0, **NEON)
+        contorno(m, "Prateleira", GRAFITE, 9.8, 6.4, 0.5, 0.55, 0.2, -37.8, 6.6)
+        for h in (3.9, 6.5):
+            m.barra("Prateleira", MADEIRA, (9.0, 0.3, 1.3), pos=(-37.8, h, 0.7), r=0.08, axis="X")
+        rng = random.Random(8)
+        tons = [RED, LIMA, AMBAR, ROXO, CIANO, ROSA]
+        for h in (4.05, 6.65):
+            for k in range(5):
+                u, q, t = -41.6 + 1.9 * k + rng.uniform(-0.15, 0.15), rng.uniform(0.3, 0.42), rng.uniform(0.9, 1.35)
+                m.lathe("Suco", tons[(k + int(h)) % 6], [(q, 0), (q, t), (0.14, t + 0.36), (0.14, t + 0.66)], pos=(u, h, 0.75), segments=6)
+    # a estufa do salgado: as coxinhas douradas na luz quente
+    with m.em((x, 3.8, -35.0)):
+        m.barra("Estufa", CROMO, (1.9, 0.3, 2.7), pos=(0, 0.15, 0), r=0.1)
+        m.barra("Estufa", CROMO, (1.9, 0.24, 2.7), pos=(0, 1.9, 0), r=0.1)
+        m.box("Vidro_Estufa", c(150, 220, 255), (1.7, 1.5, 2.5), pos=(0, 1.05, 0), **GLASS)
+        m.box("EstufaLuz", BULBO, (1.2, 0.08, 2.0), pos=(0, 1.74, 0), **NEON)
+        for u, v in ((-0.42, -0.7), (-0.42, 0.1), (-0.42, 0.85), (0.35, -0.3)):
+            m.lathe("Coxinha", FRITO, [(0.3, 0), (0.36, 0.25), (0.05, 0.78)], pos=(u, 0.3, v), segments=7)
+    with m.em((x, 3.8, -38.8)):  # a suqueira
+        m.barra("Estufa", CROMO, (1.5, 0.7, 2.4), pos=(0, 0.35, 0), r=0.14)
+        for v, tone in ((-0.6, LARANJA), (0.6, ROXO)):
+            m.cylinder("Suqueira", tone, 1.2, 0.5, pos=(0, 1.3, v), segments=9)
+            m.dome("Estufa", CROMO, 0.54, 0.3, pos=(0, 1.9, v), segments=9, rings=2)
+    for k, z in enumerate((-40.6, -37.6, -34.6)):
+        m.box("Fio", GRAFITE, (0.08, 1.6, 0.08), pos=(19.6, 9.2, z))
+        m.lathe("Pendente", (ROSA, AMBAR, ROSA)[k], [(0.16, 8.5), (0.3, 8.3), (0.85, 7.5)], pos=(19.6, 0, z), segments=9)
+        m.sphere("Luz_Bar" if k == 1 else "Bulbo", BULBO, 0.34, pos=(19.6, 7.5, z), segments=7, rings=4, **NEON)
+    papagaio(m, (19.0, 6.6, -32.6))
+
+
+def fliper(m, pos, yaw, cor, tela, topo):
+    """O fliperama: o gabinete de perfil recortado, a tela acesa e o letreiro."""
+    with m.em(pos, (0, yaw, 0)):
+        perfil = [(-1.1, 0), (1.0, 0), (1.0, 2.0), (1.35, 2.3), (1.3, 2.6), (0.55, 2.9), (0.25, 4.4), (0.75, 4.7), (0.75, 5.4), (-1.1, 5.4)]
+        m.prism("Fliper", cor, perfil, 2.3, plane="ZY")
+        m.cru("FliperTela", tela, [[(-0.95, 2.98, 0.57), (0.95, 2.98, 0.57), (0.95, 4.3, 0.31), (-0.95, 4.3, 0.31)]], (0, 0.2, 1), weld=0, **NEON)
+        m.box("FliperTopo", topo, (2.1, 0.56, 0.1), pos=(0, 5.05, 0.78), **NEON)
+        m.box("FliperPainel", INK, (2.2, 0.1, 0.8), pos=(0, 2.52, 0.95), rot=(20, 0, 0))
+        m.cylinder("FliperPainel", INK, 0.4, 0.06, pos=(-0.6, 2.75, 1.0), segments=5)
+        m.sphere("FliperBola", RED, 0.16, pos=(-0.6, 3.0, 1.0), segments=6, rings=4)
+        for u in (0.2, 0.55, 0.9):
+            m.cylinder("FliperBola", RED, 0.12, 0.13, pos=(u - 0.05, 2.62, 0.95), rot=(20, 0, 0), segments=6)
+        for k, (u, v) in enumerate(((-0.45, 3.8), (0.0, 3.95), (0.45, 3.8), (0.0, 3.3))):  # o joguinho na tela: três viaturas e o ladrão
+            m.cru("FliperJogo", CIANO if k == 3 else topo, [[(u - 0.14, v - 0.12, 0.64 - (v - 3) * 0.17), (u + 0.14, v - 0.12, 0.64 - (v - 3) * 0.17), (u + 0.14, v + 0.12, 0.6 - (v - 3) * 0.17), (u - 0.14, v + 0.12, 0.6 - (v - 3) * 0.17)]], (0, 0.2, 1), weld=0, **NEON)
+
+
+def mezanino(m):
+    """O mezanino em cima do bar: os fliperamas, o pufe e a luneta apontada para a avenida; a escada de marinheiro acesa para subir e o cano de bombeiro para fugir."""
+    xa, za, zb, h = 18.4, -43.4, -31.2, 10.7
+    m.cru("Deck", TABUAS[0], [[(xa, h, za), (X1, h, za), (X1, h, zb), (xa, h, zb)]], PISO, weld=0)
+    m.cru("DeckBaixo", MADEIRA, [[(xa, h - 0.7, za), (X1, h - 0.7, za), (X1, h - 0.7, zb), (xa, h - 0.7, zb)]], TETO, weld=0)
+    for color, y0, y1, d, mat in ((GRAFITE, h - 0.7, h, 0.0, {}), (ROSA, h - 0.5, h - 0.22, 0.03, NEON)):
+        m.cru("DeckTesta", color, [[(xa - d, y0, za), (xa - d, y0, zb), (xa - d, y1, zb), (xa - d, y1, za)]], (-1, 0, 0), weld=0, **mat)
+        m.cru("DeckTesta", color, [[(xa, y0, zb + d), (X1, y0, zb + d), (X1, y1, zb + d), (xa, y1, zb + d)]], (0, 0, 1), weld=0, **mat)
+    for z in (-34.2, -37.6, -41.0):
+        viga(m, "DeckViga", GRAFITE, (X1 - xa, 0.4, 0.4), ((X1 + xa) / 2, h - 0.86, z))
+    m.cylinder("Pilar", GRAFITE, h - 0.7, 0.26, pos=(xa + 0.35, (h - 0.7) / 2, zb - 0.45), segments=8)
+    # a guarda: aberta na escada (perto da vidraça) e no cano (na quina da frente)
+    z0, z1 = -41.2, -33.8
+    for z in (z0, (z0 + z1) / 2, z1):
+        m.box("Guarda", GRAFITE, (0.16, 2.9, 0.16), pos=(xa + 0.15, h + 1.45, z))
+    for x in (20.2, 23.0, 25.6):
+        m.box("Guarda", GRAFITE, (0.16, 2.9, 0.16), pos=(x, h + 1.45, zb - 0.2))
+    m.barra("Corrimao", CROMO, (0.26, 0.22, z1 - z0), pos=(xa + 0.15, h + 2.95, (z0 + z1) / 2), r=0.07)
+    m.barra("Corrimao", CROMO, (5.6, 0.22, 0.26), pos=(22.9, h + 2.95, zb - 0.2), r=0.07, axis="X")
+    for y in (0.95, 1.9):
+        m.box("Guarda", CROMO, (0.07, 0.07, z1 - z0), pos=(xa + 0.15, h + y, (z0 + z1) / 2))
+        m.box("Guarda", CROMO, (5.4, 0.07, 0.07), pos=(22.9, h + y, zb - 0.2))
+    for z in (-43.2, -41.7):  # a escada de marinheiro
+        m.box("Escada", CROMO, (0.18, 13.4, 0.18), pos=(xa - 0.35, 6.7, z))
+    for k in range(9):
+        m.box("Degrau", CIANO, (0.16, 0.16, 1.5), pos=(xa - 0.35, 1.2 + 1.18 * k, -42.45), **NEON)
+    m.cylinder("Cano", CROMO, 17.4, 0.19, pos=(17.0, 8.7, -32.3), segments=7)  # o cano de bombeiro
+    m.torus("Cano2", AMBAR, 1.05, 0.13, pos=(17.0, 0.16, -32.3), segments=12, tube_segments=3, **NEON)
+    fliper(m, (23.0, h, -34.2), -66, ROXO, AGUAS[0], AMBAR)
+    fliper(m, (23.0, h, -37.4), -80, CEREJA, AGUAS[0], LIMA)
+    m.sphere("Pufe", LIMA, 1.35, pos=(21.4, h + 0.75, -40.6), scale=(1.1, 0.72, 1.0), segments=10, rings=6)
+    with m.em((19.9, h, -42.2), (0, 190, 0)):  # a luneta
+        for q in (30, 150, 270):
+            m.sweep("Luneta", GRAFITE, [(0, 2.9, 0), (0.95 * math.cos(math.radians(q)), 0, 0.95 * math.sin(math.radians(q)))], 0.08, segments=4)
+        m.cylinder("Luneta2", CROMO, 2.6, 0.24, radius2=0.34, pos=(0, 3.25, 0.2), rot=(78, 0, 0), segments=9)
+
+
+def rede(m, pos, yaw):
+    """O canto do cochilo: a rede listrada com o vira-lata caramelo roncando."""
+    x, y, z = pos
+    lab = "Balanca_Rede"
+    m.spin(lab, (x, y + 6.2, z), (1, 0, 0))
+    pelo, pelo2 = c(232, 160, 84), CREME
+    with m.em(pos, (0, yaw, 0)):
+        m.cylinder("Mastro", MADEIRA, 7.0, 0.3, radius2=0.22, pos=(6.0, 3.5, 0), segments=8)
+        m.lathe("Mastro", MADEIRA, [(1.2, 0), (1.1, 0.3), (0.3, 0.5)], pos=(6.0, 0, 0), segments=10)
+        m.cylinder("Mastro", MADEIRA, 0.5, 0.5, pos=(-6.0, 6.2, 0), axis="X", segments=8)
+        for s in (-1, 1):
+            for v in (-0.9, 0, 0.9):
+                m.sweep(lab, CREME, [(s * 5.9, 6.2, 0), (s * 4.1, 4.65 + 0.25 * abs(v), v)], 0.06, segments=3)
+        n, cols = 10, [ROSA, CREME, ROSA, CREME, ROSA]
+        def p(i, j):
+            t, w = -1 + 2 * i / n, -1 + 2 * j / len(cols)
+            return (4.1 * t, 2.0 + 2.7 * t * t + (0.85 - 0.6 * t * t) * w * w, 1.5 * w * (0.62 + 0.38 * (1 - t * t)))
+        for j, tone in enumerate(cols):
+            for way in (1, -1):
+                m.fita(lab, tone, [p(i, j) for i in range(n + 1)], [p(i, j + 1) for i in range(n + 1)], (0, way, 0))
+        with m.em((-0.2, 2.75, 0.05), (0, 90, 0)):  # o caramelo dormindo de lado
+            m.sphere(lab, pelo, 1.0, pos=(0, 0.2, -0.2), scale=(0.9, 0.78, 1.65), segments=10, rings=6)
+            m.sphere(lab, pelo, 0.74, pos=(0.05, 0.62, 1.75), segments=10, rings=6)
+            m.sphere(lab, pelo2, 0.42, pos=(0.05, 0.46, 2.36), scale=(1, 0.8, 1), segments=8, rings=5)
+            m.sphere(lab, INK, 0.15, pos=(0.05, 0.68, 2.74), segments=6, rings=3)
+            for s in (-1, 1):
+                m.sphere(lab, c(176, 106, 52), 0.46, pos=(0.05 + s * 0.66, 0.66, 1.62), rot=(0, 0, s * 24), scale=(0.3, 1.1, 0.72), segments=7, rings=4)
+                m.box(lab, INK, (0.26, 0.06, 0.06), pos=(0.05 + s * 0.28, 0.86, 2.36), rot=(24, 0, s * 8))
+                m.capsule(lab, pelo, 1.3, 0.22, pos=(s * 0.4, 0.1, 1.25), rot=(80, s * 10, 0), segments=6, rings=1)
+            m.tube(lab, pelo, [(0, 0.3, -1.7), (0.5, 0.7, -2.1), (0.9, 0.5, -1.9)], [0.2, 0.17, 0.12], segments=6, cap_rings=1)
+        for k, (u, h, q) in enumerate(((2.6, 5.3, 0.5), (3.2, 6.3, 0.7), (4.0, 7.6, 0.95))):  # o ronco
+            m.sweep("Pisca_Nota", CIANO, [(u, h + q, 0), (u + q * 0.8, h + q, 0), (u, h, 0), (u + q * 0.8, h, 0)], 0.08, segments=4, **NEON)
+
+
+def arranha_ceus(m, seed):
+    """A cidade neon: a silhueta de longe, os prédios de perto com as janelas em faixa e o contorno aceso, o pastel e o chinelo gigantes nos telhados."""
+    rng = random.Random(seed)
+    meio = lambda q: Vector((LA[0], q.y, LA[1])) - q  # noqa: E731
+    far, dots, az = [], [], -86.0
+    while az < 86:
+        w, h = rng.uniform(3.0, 5.4), rng.uniform(9, 19) * (0.72 if abs(az) < 7 else 1)
+        a, b = fora(az, 61.5), fora(az + w, 61.5)
+        far.append([(a[0], -4, a[2]), (b[0], -4, b[2]), (b[0], h, b[2]), (a[0], h, a[2])])
+        for _ in range(2):
+            t, v = rng.uniform(0.15, 0.7), rng.uniform(5.5, h - 1.5)
+            p, q = (Vector(fora(az + w * u, 61.2)) for u in (t, t + 0.16))
+            dots.append([(p.x, v, p.z), (q.x, v, q.z), (q.x, v + 0.55, q.z), (p.x, v + 0.55, p.z)])
+        az += w + rng.uniform(-0.5, 0.7)
+    m.cru("Longe", NOITES[4], far, meio, weld=0, **NEON)
+    m.cru("Janela", c(222, 164, 84), dots, meio, weld=0, **NEON)
+    walls, lit, edge = {}, {}, {}
+    # (azimute, distância, meia largura, altura, parede, janela, contorno)
+    azul, roxo, vinho, petroleo = NOITES[2], NOITES[5], NOITES[4], AGUAS[0]
+    quente, fria = c(222, 164, 84), c(74, 158, 206)
+    torres = [(-62, 50, 2.6, 19, roxo, fria, ROSA), (-52, 53, 2.2, 25, azul, quente, None), (-44, 47, 2.4, 17, petroleo, quente, CIANO), (-36, 54, 2.3, 27, vinho, quente, None),
+              (-28, 50, 2.3, 15, azul, fria, ROXO), (-21, 55, 2.0, 18, roxo, quente, None), (-15.5, 50, 1.8, 14, petroleo, fria, CIANO), (-9.5, 56, 1.7, 11, azul, quente, None),
+              (9, 56, 1.7, 12, vinho, quente, None), (15, 51, 1.9, 13, roxo, quente, ROSA), (22.5, 56, 2.2, 12, azul, fria, None), (30, 49, 2.2, 16, petroleo, quente, AMBAR),
+              (36, 54, 2.4, 20, vinho, fria, None), (43, 48, 2.3, 28, azul, quente, ROXO), (52, 53, 2.5, 17, roxo, fria, None), (62, 49, 2.6, 23, petroleo, quente, ROSA)]
+    for az, r, w, h, wall, win, line in torres:
+        with m.em(fora(az, r, relevo(az, r, **CIDADE) - 1), (0, -az, 0)):
+            put = lambda pts: [tuple(m.base @ Vector(p)) for p in pts]  # noqa: E731
+            f = [(-w, 0, w), (w, 0, w), (w, h, w), (-w, h, w)]
+            b = [(u, v, -w) for u, v, _ in f]
+            walls.setdefault(wall, []).extend(put(q) for q in (f, [f[1], b[1], b[2], f[2]], [b[0], f[0], f[3], b[3]], [f[3], f[2], b[2], b[3]]))
+            rows = int((h - 5) / 2.1)
+            for j in range(rows):
+                v = 5.2 + 2.1 * j
+                u = -w + 0.35
+                while u < w - 0.8:
+                    q = min(rng.choice((0.7, 1.1, 1.9)), w - 0.3 - u)
+                    if rng.random() < 0.72:
+                        lit.setdefault(win, []).append(put([(u, v, w + 0.05), (u + q, v, w + 0.05), (u + q, v + 0.85, w + 0.05), (u, v + 0.85, w + 0.05)]))
+                    u += q + 0.35
+            if line:
+                for u in (-w, w - 0.24):
+                    edge.setdefault(line, []).append(put([(u, 3, w + 0.08), (u + 0.24, 3, w + 0.08), (u + 0.24, h + 0.3, w + 0.08), (u, h + 0.3, w + 0.08)]))
+                edge.setdefault(line, []).append(put([(-w, h, w + 0.08), (w, h, w + 0.08), (w, h + 0.34, w + 0.08), (-w, h + 0.34, w + 0.08)]))
+    for tone, polys in walls.items():
+        m.cru("Torre", tone, polys, lambda q: q - _dentro(polys, q), weld=0, **NEON)
+    for tone, polys in list(lit.items()) + list(edge.items()):
+        m.cru("Janela", tone, polys, meio, weld=0, **NEON)
+    # o pastel gigante, que pisca, e o chinelo gigante, que roda
+    with m.em(fora(-28, 50, relevo(-28, 50, **CIDADE) + 14.7), (0, 28, 0)):
+        aro = [(3.3 * math.cos(math.pi * k / 10), 0.4 + 3.1 * math.sin(math.pi * k / 10), 0.4) for k in range(11)]
+        m.cru("PastelFundo", LUZ_FUNDA, [aro], (0, 0, 1), weld=0, **NEON)
+        m.sweep("Pisca_Pastel", AMBAR, aro + aro[:1], 0.2, segments=4, **NEON)
+        for k in range(1, 10, 2):
+            q = math.pi * k / 10
+            m.sweep("Pisca_Pastel", AMBAR, [(3.7 * math.cos(q), 0.4 + 3.5 * math.sin(q), 0.4), (4.2 * math.cos(q), 0.4 + 4.0 * math.sin(q), 0.4)], 0.17, segments=3, **NEON)
+    x, y, z = fora(30, 49, relevo(30, 49, **CIDADE) + 18.6)
+    m.spin("Gira_Chinelo", (x, 0, z), (0, 1, 0))
+    with m.em((x, y + 1.0, z), (0, -30, 0), 1.35):
+        m.prism("Gira_Chinelo", c(150, 144, 132), lp.rounded_outline([(-1.1, -2.9), (1.1, -2.9), (1.4, 2.9), (-1.4, 2.9)], 1.1, 3), 0.7, plane="XY", **NEON)
+        for w in (0.42, -0.42):
+            m.sweep("Gira_Chinelo", c(20, 92, 220), [(-1.15, -0.4, w), (0, 1.8, w * 2.2), (1.15, -0.4, w)], 0.3, segments=4, **NEON)
+        m.box("ChineloHaste", GRAFITE, (0.4, 1.4, 0.4), pos=(0, -3.4, 0))
+
+
+def capivara(m, pos):
+    """A capivara de óculos escuros, boiando na piscina com a mexerica na cabeça."""
+    x, y, z = pos
+    lab = "Gira_Boia"
+    m.spin(lab, (x, 0, z), (0, 1, 0))
+    pelo, pelo2 = c(232, 160, 100), c(190, 122, 78)
+    with m.em(pos, (0, -14, 0), 1.9):
+        for k in range(8):
+            a = [2 * math.pi * (k + t) / 8 for t in (0, 0.5, 1)]
+            m.sweep(lab, ROSA if k % 2 else WHITE, [(1.75 * math.cos(q), 0.2, 1.75 * math.sin(q)) for q in a], 0.62, segments=6, caps=False)
+        m.sphere(lab, pelo, 1.25, pos=(0, 0.75, -0.25), scale=(0.95, 0.85, 1.25), segments=10, rings=6)
+        with m.em((0, 1.95, 0.75), (-6, 0, 0)):
+            m.rb(lab, pelo, (1.15, 1.1, 1.75), r=0.34, seg=2)
+            m.rb(lab, pelo2, (0.96, 0.78, 0.5), pos=(0, -0.08, 0.82), r=0.2)
+            for s in (-1, 1):
+                m.sphere(lab, pelo2, 0.24, pos=(s * 0.46, 0.6, -0.6), segments=6, rings=4)
+                m.barra(lab, INK, (0.5, 0.36, 0.14), pos=(s * 0.34, 0.26, 0.92), r=0.1)
+                m.box(lab, INK, (0.08, 0.1, 1.1), pos=(s * 0.61, 0.3, 0.4))
+                m.sphere(lab, pelo2, 0.36, pos=(s * 0.8, -0.95, 0.95), scale=(0.8, 0.7, 1.2), segments=7, rings=4)
+            m.box(lab, INK, (0.3, 0.1, 0.1), pos=(0, 0.3, 0.94))
+            m.sphere(lab, LARANJA, 0.36, pos=(0, 0.9, -0.05), scale=(1, 0.86, 1), segments=9, rings=6)
+            m.box(lab, INK, (0.09, 0.2, 0.09), pos=(0, 1.26, -0.05))
+
+
+def terraco(m):
+    """O mundo do sobrado: o terraço com a piscina de borda de vidro acesa e a cidade neon na noite azul."""
+    p = ceu(m, [(0, c(150, 52, 140)), (7, c(92, 44, 140)), (16, c(46, 40, 124)), (30, c(28, 30, 96)), (50, c(18, 20, 70)), (90, c(12, 12, 48))], [-5, 3, 7, 11.5, 17, 24, 33, 46, 64])
+    estrelas(m, p, 12, 30, "Estrela", c(160, 170, 214), lo=20)
+    estrelas(m, p, 3, 14, "Pisca_Estrela", c(255, 255, 255), lo=20, size=(0.35, 0.6))
+    o = Vector(p(20.5, 18.5))  # a lua minguante, do lado do letreiro
+    back = (Vector((LA[0], 2, LA[1])) - o).normalized()
+    u = back.cross(Vector((0, 1, 0))).normalized()
+    v = u.cross(back)
+    lune = [(3.6 * math.cos(a), 3.6 * math.sin(a)) for a in (math.radians(62 + 236 * k / 12) for k in range(13))]
+    lune += [(1.7 + 3.2 * math.cos(a) - 0.02, 3.18 * math.sin(a)) for a in (math.radians(276 - 192 * k / 8) for k in range(1, 8))]
+    outer, inner = lune[:13], [lune[0]] + lune[13:][::-1] + [lune[12]]
+    at = lambda q: tuple(o + back * 1.4 + u * q[0] + v * q[1])  # noqa: E731
+    pick = [inner[min(len(inner) - 1, round(k * (len(inner) - 1) / 12))] for k in range(13)]
+    m.fita("Lua", c(160, 170, 214), [at(q) for q in outer], [at(q) for q in pick], back, weld=1e-3, **NEON)
+    morro(m, list(NOITES[:4]), n=12, **CIDADE)
+    rota = [(-22, 26), (-12, 33), (6, 40), (3, 46), (-5, 51), (-1, 56), (3, 60), (1, 63)]
+    avenida(m, rota, CHAPA, [("Farol", BULBO, -0.66, -0.26), ("Pisca_Farol", c(255, 60, 100), 0.26, 0.66)], larg=(3.2, 1.5), **CIDADE)
+    arranha_ceus(m, 4)
+    # o deque, a piscina e a mureta acesa
+    m.cru("Deque", TABUAS[1], [[(-30, 0.3, -44.9), (30, 0.3, -44.9), (30, 0.3, -60), (-30, 0.3, -60)]], PISO, weld=0)
+    x0, x1, za, zb, top = -19.5, 19.5, -47.6, -57.4, 3.2
+    for y0, y1, tone in ((0.5, 1.4, AGUAS[0]), (1.4, 2.2, AGUAS[1]), (2.2, 3.1, AGUAS[2])):
+        m.cru("Agua", tone, [[(x0, y0, za), (x1, y0, za), (x1, y1, za), (x0, y1, za)]], (0, 0, 1), weld=0, **NEON)
+        for q in (x0, x1):
+            m.cru("Agua", tone, [[(q, y0, za), (q, y0, zb), (q, y1, zb), (q, y1, za)]], (q, 0, 0), weld=0, **NEON)
+    m.cru("Agua", AGUAS[1], [[(x0, 3.05, za), (x1, 3.05, za), (x1, 3.05, zb), (x0, 3.05, zb)]], PISO, weld=0, **NEON)
+    rng = random.Random(6)
+    ondas = []
+    for _ in range(16):  # o brilho da água, na borda de vidro e em cima
+        u, h, w = rng.uniform(x0 + 1, x1 - 3), rng.uniform(1.0, 2.7), rng.uniform(1.2, 2.6)
+        ondas.append([(u, h, za + 0.04), (u + w * 0.5, h - 0.12, za + 0.04), (u + w, h + 0.06, za + 0.04), (u + w * 0.5, h + 0.1, za + 0.04)])
+    m.cru("Onda", CIANO, ondas, (0, 0, 1), weld=0, **NEON)
+    ondas = []
+    for _ in range(12):
+        u, d, w = rng.uniform(x0 + 1, x1 - 4), rng.uniform(zb + 1, za - 1), rng.uniform(1.4, 3.2)
+        ondas.append([(u, 3.08, d), (u + w * 0.5, 3.08, d - 0.16), (u + w, 3.08, d + 0.08), (u + w * 0.5, 3.08, d + 0.16)])
+    m.cru("Onda", CIANO, ondas, PISO, weld=0, **NEON)
+    borda = WHITE
+    m.barra("Borda", borda, (x1 - x0 + 1.5, 0.34, 0.8), pos=(0, top, za - 0.1), r=0.1, axis="X")
+    m.barra("Borda", borda, (x1 - x0 + 1.5, 0.34, 0.8), pos=(0, top, zb), r=0.1, axis="X")
+    for q in (x0, x1):
+        m.barra("Borda", borda, (0.8, 0.34, za - zb + 0.8), pos=(q, top, (za + zb) / 2), r=0.1)
+        m.box("Borda", borda, (0.7, 3.0, 0.7), pos=(q, 1.6, za))
+    m.box("Borda", borda, (x1 - x0 + 1.2, 0.5, 0.6), pos=(0, 0.45, za + 0.05))
+    capivara(m, (13.6, 3.1, -51.9))
+    m.barra("Guarda", GRAFITE, (60, 0.3, 0.4), pos=(0, 4.0, -59.4), r=0.1, axis="X")
+    m.cru("Led", ROSA, [[(-30, 3.6, -59.1), (30, 3.6, -59.1), (30, 3.82, -59.1), (-30, 3.82, -59.1)]], (0, 0, 1), weld=0, **NEON)
+    for s, seed in ((-1, 3), (1, 5)):
+        m.lathe("Vaso", ROSA if s < 0 else CIANO, [(0.9, 0.3), (1.25, 1.5), (1.4, 1.7), (1.2, 1.7)], pos=(s * 22.3, 0, -48.2), segments=8)
+        palmeira(m, (s * 22.3, 1.5, -48.2), 9.4, seed, TABUAS[2], FOLHA_2, [FOLHA, FOLHA_2], folhas=8, r=4.6)
+    # a boia de rosquinha do outro lado e o guarda-sol
+    with m.em((-14.2, 3.5, -52.4), (16, 0, -10), 1.5):
+        m.torus("Rosca", FRITO, 1.6, 0.62, segments=13, tube_segments=5)
+        m.torus("RoscaCreme", ROSA, 1.6, 0.5, pos=(0, 0.22, 0), segments=13, tube_segments=4)
+    # o helicóptero procurando o ladrão no lugar errado
+    x, y, z = fora(-42, 35, 15.0)
+    with m.em((x, y, z), (0, 62, -6)):
+        m.sphere("Heli", AZUL, 1.15, scale=(1, 0.95, 1.4), segments=9, rings=6)
+        m.sphere("HeliVidro", CIANO, 0.95, pos=(0, 0.12, 0.72), scale=(0.9, 0.85, 1.0), segments=8, rings=5)
+        m.tube("Heli", AZUL, [(0, 0.2, -1.2), (0, 0.4, -2.6), (0, 0.7, -3.8)], [0.42, 0.24, 0.16], segments=6, cap_rings=1)
+        m.box("Heli", AZUL, (0.12, 1.1, 0.6), pos=(0, 1.0, -3.8))
+        m.box("HeliRotor", GRAFITE, (0.14, 0.5, 0.14), pos=(0, 1.25, 0))
+        m.sphere("Pisca_Sirene", RED, 0.24, pos=(0, -1.1, 0.2), segments=6, rings=4, **NEON)
+        for s in (-1, 1):
+            m.box("HeliRotor", GRAFITE, (0.12, 0.12, 2.4), pos=(s * 0.75, -1.3, 0.1))
+    m.spin("Gira_Rotor", (x, 0, z), (0, 1, 0))
+    with m.em((x, y + 1.6, z), (0, 20, 0)):
+        for q in (0, 90):
+            m.box("Gira_Rotor", CROMO, (6.6, 0.1, 0.42), rot=(0, q, 0))
+    foco = [Vector((x + 0.2, y - 1.1, z)), Vector((x + 1.5, 2.0, z - 2)), Vector((x + 6.5, 2.0, z - 2))]
+    m.cru("Vidro_Facho", c(255, 246, 200), [[tuple(q) for q in foco]], (0, 0, 1), weld=0, **GLASS)
+
+
+def cartaz(m, w, h, fundo, pre=""):
+    """O cartaz de PROCURADO: o papel velho, a cara mascarada e o risco do prêmio (no frame da parede)."""
+    chapa(m, pre + "Cartaz", GRAFITE, w + 0.7, h + 0.7, 0.3, 0.1, steps=1)
+    chapa(m, pre + "Cartaz2", fundo, w, h, 0.2, 0.18, steps=1)
+    m.box(pre + "Cartaz3", INK, (w * 0.72, h * 0.09, 0.1), pos=(0, h * 0.36, 0.4))
+    m.cylinder(pre + "CartazRosto", PELE, 0.2, w * 0.25, pos=(0, h * 0.04, 0.42), axis="Z", segments=12)
+    m.box(pre + "Cartaz3", INK, (w * 0.54, h * 0.1, 0.12), pos=(0, h * 0.075, 0.5))
+    for s in (-1, 1):
+        m.cylinder(pre + "CartazOlho", WHITE, 0.1, w * 0.055, pos=(s * w * 0.1, h * 0.075, 0.56), axis="Z", segments=7)
+    m.cylinder(pre + "CartazGorro", RED, 0.24, w * 0.26, pos=(0, h * 0.16, 0.44), axis="Z", segments=12)
+    m.box(pre + "CartazRosto", PELE, (w * 0.5, h * 0.12, 0.1), pos=(0, h * 0.08, 0.38))
+    m.box(pre + "Cartaz4", RED, (w * 0.6, h * 0.08, 0.1), pos=(0, -h * 0.32, 0.4))
+
+
+def sobrado():
+    m = Cena("CasaDentro3", SALAO_TRIS, (0.15, 0.5, 1))
+    zp = -20.4  # o meio da pista de luz e do globo
+    # ---- o piso de tábua, o tapete e a pista de luz embaixo do globo
+    polys = {}
+    larg = 52 / 22
+    for i in range(22):
+        cuts = [Z0, Z0 + 9 + 4.7 * (i * 3 % 5), Z0 + 27 + 3.1 * (i * 2 % 5), 0.0]
+        for j, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            polys.setdefault(TABUAS[(i + 2 * j) % 3], []).append([(X0 + larg * i, 0, a), (X0 + larg * (i + 1), 0, a), (X0 + larg * (i + 1), 0, b), (X0 + larg * i, 0, b)])
+    for tone, quads in polys.items():
+        m.cru("Piso", tone, quads, PISO, weld=0)
+    m.cru("Piso", MADEIRA, [[(X0 + larg * i - 0.05, 0.02, Z0), (X0 + larg * i + 0.05, 0.02, Z0), (X0 + larg * i + 0.05, 0.02, 0), (X0 + larg * i - 0.05, 0.02, 0)] for i in range(1, 22)], PISO, weld=0)
+    m.cru("Entrada", GRAFITE, [[(X0, -0.02, 0), (X1, -0.02, 0), (X1, -0.02, 14), (X0, -0.02, 14)]], PISO, weld=0)
+    m.cru("Passadeira", VIOLETA, [[(-3.5, 0.04, -0.6), (3.5, 0.04, -0.6), (3.5, 0.04, -31.8), (-3.5, 0.04, -31.8)]], PISO, weld=0)
+    m.cru("Seta2", c(168, 40, 126), [[(s * 3.3 - 0.09, 0.07, -0.6), (s * 3.3 + 0.09, 0.07, -0.6), (s * 3.3 + 0.09, 0.07, -31.8), (s * 3.3 - 0.09, 0.07, -31.8)] for s in (-1, 1)], PISO, weld=0, **NEON)
+    setas = []
+    for z in (-3.6, -6.2, -8.8, -11.4, -29.0, -30.9):  # as setas que levam ao cofre
+        for s in (-1, 1):
+            setas.append([(0, 0.07, z - 1.0), (s * 1.7, 0.07, z + 0.35), (s * 1.7, 0.07, z + 0.95), (0, 0.07, z - 0.4)])
+    m.cru("Seta2", c(168, 40, 126), setas, PISO, weld=0, **NEON)
+    m.disco("TapeteRedondo", VIOLETA, (0, 0.08, zp), 9.3, 28)
+    m.anel("TapeteRedondo", ROSA, (0, 0, zp), 8.6, 9.0, 28, y=0.11)
+    m.prism("PistaBase", INK, lp.rounded_outline([(-6.25, -6.25), (6.25, -6.25), (6.25, 6.25), (-6.25, 6.25)], 0.8, 2), 0.2, pos=(0, 0.02, zp), plane="XZ")
+    tiles = {}
+    for i in range(4):
+        for j in range(4):
+            lab = "Pisca_PistaA" if (i + j) % 2 else "Pisca_PistaB"
+            tone = ((c(150, 22, 92), c(74, 34, 156)) if (i + j) % 2 else (c(14, 96, 146),) * 2)[(i // 2 + j // 2) % 2]
+            u, v = -4.65 + 3.1 * i, zp - 4.65 + 3.1 * j
+            tiles.setdefault((lab, tone), []).append([(u - 1.42, 0.16, v - 1.42), (u + 1.42, 0.16, v - 1.42), (u + 1.42, 0.16, v + 1.42), (u - 1.42, 0.16, v + 1.42)])
+    for (lab, tone), quads in tiles.items():
+        m.cru(lab, tone, quads, PISO, weld=0, **NEON)
+    # ---- o palco do cofre, com o aro de luz atrás e o letreiro em cima
+    for w, d, y, q, tone in ((19.4, 12.4, 0.2, 1.6, GRAFITE), (18.0, 11.4, 0.6, 1.4, VIOLETA)):
+        m.mole("Palco", tone, (w, 0.4, d), pos=(0, y, -38.2 + 0.3 * (w > 19)), r=q, bevel=0.1, plane="XZ", steps=3, seg=1)
+    m.prism("Led", CIANO, lp.rounded_outline([(-9.75, -6.25), (9.75, -6.25), (9.75, 6.25), (-9.75, 6.25)], 1.7, 3), 0.12, pos=(0, 0.3, -37.9), plane="XZ", **NEON)
+    m.prism("Led", ROSA, lp.rounded_outline([(-9.05, -5.75), (9.05, -5.75), (9.05, 5.75), (-9.05, 5.75)], 1.45, 3), 0.12, pos=(0, 0.66, -38.2), plane="XZ", **NEON)
+    m.torus("Aro", ROSA, 4.5, 0.2, pos=(0, 4.7, -42.9), rot=(90, 0, 0), segments=24, tube_segments=4, **NEON)
+    m.fita("Aro", CIANO, *[[(q * math.cos(math.pi * k / 14), 4.7 + q * math.sin(math.pi * k / 14), -43.1) for k in range(29)] for q in (5.0, 5.24)], (0, 0, 1), **NEON)
+    for s in (-1, 1):  # os refletores de teatro, que acendem a frente do cofre
+        with m.em((s * 10.4, 0, -32.2), (0, -s * 125, 0)):
+            m.box("Refletor", INK, (0.9, 0.14, 0.9), pos=(0, 0.07, 0))
+            m.box("Refletor", INK, (0.16, 0.9, 0.16), pos=(0, 0.5, 0))
+            m.cylinder("Refletor", INK, 1.0, 0.36, radius2=0.52, pos=(0, 1.1, 0), rot=(72, 0, 0), segments=9)
+            m.sphere(f"Luz_Palco{1 if s < 0 else 2}", c(255, 236, 200), 0.42, pos=(0, 1.26, 0.5), segments=8, rings=4, **NEON)
+    with m.em((0, 14.1, -41.6)):
+        m.mole("Painel", INK, (15.4, 7.5, 0.5), r=1.7, bevel=0.14, steps=3, seg=1)
+        contorno(m, "Led", ROXO, 14.8, 6.9, 1.5, 0.2, 0.28, steps=3, **NEON)
+        neon_texto(m, "Letreiro", CIANO, "LAR DOCE", (0, 0.95, 0.52), 1.8, 0.13)
+        neon_texto(m, "Pisca_Golpe", c(236, 34, 112), "GOLPE", (0, -2.75, 0.55), 2.9, 0.21)
+        for s in (-1, 1):
+            m.box("Fio", GRAFITE, (0.12, 3.0, 0.12), pos=(s * 5.6, 5.0, 0))
+    # ---- a vidraça de galpão, de parede a parede
+    vao = [(-24.6, 0.8)] + casco(14, 1.4) + [(24.6, 0.8)]
+    parede(m, "Parede", GRAFITE, X0, X1, 0, H, [vao], *FUNDO, thick=0.9, reveal=CHAPA_2)
+    beira = lambda f: [(x, y, Z0 + 0.14) for x, y in [(-26 + f, 0.6)] + casco(14, f) + [(26 - f, 0.6)]]  # noqa: E731
+    m.fita("Led", CIANO, beira(1.36), beira(0.98), (0, 0, 1), **NEON)
+    for x in (-18.4, -12.3, -6.2, 6.2, 12.3, 18.4):
+        top = 11 + 7.6 * (1 - abs(x / 24.6) ** 3) ** (1 / 3)
+        m.box("Caixilho", GRAFITE, (0.26, top - 0.8, 0.26), pos=(x, (top + 0.8) / 2, Z0 - 0.4))
+    for y in (5.0, 12.6):
+        m.box("Caixilho", GRAFITE, (49, 0.24, 0.24), pos=(0, y, Z0 - 0.4))
+    # ---- o teto de galpão e as costelas de neon
+    for (za, zb), tone in zip(((0, -3.2), (-3.2, -14.4), (-14.4, -25.6), (-25.6, -36.8), (-36.8, Z0)), (CHAPA_2, CHAPA, CHAPA_2, CHAPA, CHAPA_2)):
+        m.fita("Teto", tone, [(x, y, za) for x, y in casco()], [(x, y, zb) for x, y in casco()], lambda q: Vector((0, 10, q.z)) - q)
+    for z, tone in ((-3.2, ROSA), (-14.4, ROXO), (-25.6, c(70, 100, 240)), (-36.8, CIANO)):
+        costela(m, z, tone, rente=z == -25.6)
+    for z in (-8.8, -20.0, -31.2):  # as terças
+        m.fita("Terca", GRAFITE, [(x, y, z - 0.2) for x, y in casco(14, 0.35)], [(x, y, z + 0.2) for x, y in casco(14, 0.35)], lambda q: Vector((0, 10, q.z)) - q)
+    # o globo de espelhos
+    m.spin("Gira_Globo", (0, 16.2, -23.4), (0, 1, 0))
+    m.box("Fio", GRAFITE, (0.12, 3.0, 0.12), pos=(0, 18.6, -23.4))
+    m.sphere("Gira_Globo", CROMO, 1.6, pos=(0, 16.2, -23.4), segments=14, rings=10)
+    for tone, k0 in ((ROSA, 0), (CIANO, 1)):
+        quads = []
+        for k in range(12):
+            if k % 2 != k0:
+                continue
+            a0, e0 = 2 * math.pi * k / 12 + 0.1, math.radians((-36, 0, 36)[(k * 7 // 3) % 3])
+            quads.append([(1.62 * math.cos(e) * math.cos(a), 16.2 + 1.62 * math.sin(e), -23.4 + 1.62 * math.cos(e) * math.sin(a)) for a, e in
+                          ((a0, e0 - 0.14), (a0 + 0.36, e0 - 0.14), (a0 + 0.36, e0 + 0.16), (a0, e0 + 0.16))])
+        m.cru("Gira_Globo", tone, quads, lambda q: q - Vector((0, 16.2, -23.4)), weld=0, **NEON)
+    # ---- a parede de tijolo dos troféus, com a máscara de neon em cima da estante
+    m.cru("Parede2", TIJOLO, [[(X0, 0, 0), (X0, 0, Z0), (X0, 11, Z0), (X0, 11, 0)]], (1, 0, 0), weld=0)
+    rng = random.Random(17)
+    with m.em((X0, 0, 0), (0, 90, 0)):
+        for tone in (TIJOLO_2, TIJOLO_3):
+            bricks = []
+            for _ in range(32):
+                row = rng.randrange(1, 11)
+                u, v = 1.0 + 2.2 * rng.randrange(0, 19) + 1.1 * (row % 2), row * 0.98
+                bricks.append([(u, v, 0.05), (u + 2.05, v, 0.05), (u + 2.05, v + 0.86, 0.05), (u, v + 0.86, 0.05)])
+            m.cru("Tijolo", tone, bricks, (0, 0, 1), weld=0)
+        m.cru("Rodape", GRAFITE, [[(0, 0, 0.1), (44, 0, 0.1), (44, 0.8, 0.1), (0, 0.8, 0.1)]], (0, 0, 1), weld=0)
+        m.cru("Led", ROXO, [[(0, 0.86, 0.12), (44, 0.86, 0.12), (44, 1.02, 0.12), (0, 1.02, 0.12)]], (0, 0, 1), weld=0, **NEON)
+        chapa(m, "Nicho", VIOLETA, 11.0, 13.0, 1.6, 0.0, 20, 6.4, steps=3)
+        contorno(m, "Led", ROSA, 11.0, 13.0, 1.6, 0.26, 0.24, 20, 6.4, steps=3, **NEON)
+        with m.em((20, 14.6, 1.3), (12, 0, 0)):  # a máscara de neon
+            pts = [(q[0] * 7.4, q[1] * 7.4, 0) for q in MASCARA]
+            m.sweep("Pisca_Mascara", CIANO, pts + pts[:2], 0.17, segments=4, **NEON)
+            for s in (-1, 1):
+                m.disco("Pisca_Mascara", CIANO, (s * 1.75, 0.35, 0), 0.62, 10, v=(0, 1, 0), toward=(0, 0, 1), **NEON)
+        for u, tone, q in ((6.8, CREME, 4), (33.6, CREME, -5)):
+            with m.em((u, 7.0, 0.1), (0, 0, q)):
+                cartaz(m, 4.0, 5.4, tone)
+        with m.em((29.6, 9.2, 0.5)):
+            m.barra("Fio", GRAFITE, (0.5, 0.5, 0.9), pos=(0, 0.6, 0), r=0.12)
+            m.sphere("Luz_Tijolo", c(255, 190, 120), 0.5, pos=(0, 0, 0.4), segments=8, rings=5, **NEON)
+    # ---- a parede da direita
+    m.cru("Parede3", PETROLEO, [[(X1, 0, 0), (X1, 0, Z0), (X1, 11, Z0), (X1, 11, 0)]], (-1, 0, 0), weld=0)
+    with m.em((X1, 0, 0), (0, -90, 0)):
+        # atrás da máquina, tudo pintado na parede: o sol listrado e a moldura de neon
+        quadro = lambda f, q: [(-23.5 + u, 5.75 + v, 0.09) for u, v in lp.rounded_outline([(-7.5 + f, -4.6 + f), (7.5 - f, -4.6 + f), (7.5 - f, 4.9 - f), (-7.5 + f, 4.9 - f)], q, 4)]  # noqa: E731
+        m.cru("Mural", VIOLETA, [[(u, v, 0.03) for u, v, _ in quadro(0.1, 1.5)]], (0, 0, 1), weld=0)
+        for k, tone in enumerate((ROSA, LARANJA, AMARELO)):
+            q0, q1 = 6.9 - 1.5 * k, 6.0 - 1.5 * k
+            arco_ = lambda q: [(-23.5 + q * math.cos(math.pi * i / 14), 1.5 + q * 1.16 * math.sin(math.pi * i / 14), 0.05) for i in range(15)]  # noqa: E731
+            m.fita("Mural", tone, arco_(q0), arco_(q1), (0, 0, 1))
+        m.fita("Led", AMBAR, *[quadro(f, 1.6 - f) + quadro(f, 1.6 - f)[:1] for f in (0.0, 0.26)], (0, 0, 1), **NEON)
+        m.cru("Rodape", GRAFITE, [[(-44, 0, 0.1), (0, 0, 0.1), (0, 0.8, 0.1), (-44, 0.8, 0.1)]], (0, 0, 1), weld=0)
+        m.cru("Led", ROXO, [[(-44, 0.86, 0.12), (0, 0.86, 0.12), (0, 1.02, 0.12), (-44, 1.02, 0.12)]], (0, 0, 1), weld=0, **NEON)
+        with m.em((-9.7, 8.0, 0.0)):  # o alvo, com o chinelo na mosca
+            m.cylinder("Alvo", INK, 0.4, 2.6, pos=(0, 0, 0.2), axis="Z", segments=16)
+            for q, w, tone in ((2.2, 0.42, CREME), (1.45, 0.44, RED), (0.75, 0.46, CREME)):
+                m.disco("Alvo", tone, (0, 0, w), q, 14, v=(0, 1, 0), toward=(0, 0, 1))
+            with m.em((0.25, 0.1, 1.35), (0, 62, 24)):
+                m.prism("AlvoChinelo", c(44, 122, 232), lp.rounded_outline([(-0.42, -1.0), (0.42, -1.0), (0.5, 1.0), (-0.5, 1.0)], 0.4, 2), 0.2, plane="XZ")
+                m.sweep("AlvoTira", WHITE, [(-0.42, 0.1, -0.1), (0, 0.34, 0.6), (0.42, 0.1, -0.1)], 0.09, segments=4)
+        with m.em((-9.7, 14.0, 1.5), (16, 0, 0)):  # o saco de dinheiro de neon, par da máscara
+            saco_ = [(-0.7, 1.5), (-1.9, 0.2), (-2.3, -1.2), (-1.6, -2.4), (0, -2.7), (1.6, -2.4), (2.3, -1.2), (1.9, 0.2), (0.7, 1.5)]
+            m.sweep("Pisca_Saco", LIMA, [(u, v, 0) for u, v in saco_], 0.17, segments=4, **NEON)
+            m.sweep("Pisca_Saco", LIMA, [(-0.7, 1.5, 0), (-1.2, 2.7, 0), (0, 2.3, 0), (1.2, 2.7, 0), (0.7, 1.5, 0), (-0.7, 1.5, 0)], 0.17, segments=4, **NEON)
+            m.sweep("Pisca_Saco", LIMA, [(0.7, 0.1, 0), (-0.3, 0.35, 0), (-0.75, -0.2, 0), (0.7, -0.95, 0), (0.3, -1.6, 0), (-0.7, -1.4, 0)], 0.15, segments=4, **NEON)
+            m.box("Pisca_Saco", LIMA, (0.24, 2.7, 0.24), pos=(0, -0.62, 0), **NEON)
+    aquario(m, (-18.4, 0, -37.4), 39)
+    bar(m)
+    mezanino(m)
+    # ---- o lugar da máquina de dinheiro (X 10,5 a 26, Z -31 a -16): a chapa de oficina com a faixa de cuidado e o holofote
+    mx, mz = 18.2, -23.5
+    placa = lp.rounded_outline([(-7.4, -7.1), (7.4, -7.1), (7.4, 7.1), (-7.4, 7.1)], 1.2, 3)
+    aro = lp.rounded_outline([(-6.9, -6.6), (6.9, -6.6), (6.9, 6.6), (-6.9, 6.6)], 0.9, 3)
+    aro2 = lp.rounded_outline([(-6.62, -6.32), (6.62, -6.32), (6.62, 6.32), (-6.62, 6.32)], 0.7, 3)
+    m.cru("Oficina", GRAFITE, [[(mx + u, 0.05, mz + v) for u, v in placa]], PISO, weld=0)
+    m.fita("Oficina2", AMBAR, *[[(mx + u, 0.09, mz + v) for u, v in q + q[:1]] for q in (aro, aro2)], PISO, **NEON)
+    faixa = [[(mx + 0.86 * k - 6.0 + u, 0.09, mz + 6.15 - v) for u, v in ((0, 0), (0.43, 0), (0.93, 1.0), (0.5, 1.0))] for k in range(13)]
+    faixa += [[(mx - 6.45 + v, 0.09, mz + 0.86 * k - 5.6 + u) for u, v in ((0, 0), (0.43, 0), (0.93, 1.0), (0.5, 1.0))] for k in range(12)]
+    m.cru("Oficina3", AMARELO, faixa, PISO, weld=0)
+    with m.em((11.8, 18.7, -13.4), (0, 148, 0)):
+        m.box("Refletor", INK, (0.2, 1.2, 0.2), pos=(0, 0.6, 0))
+        m.cylinder("Refletor", INK, 1.7, 0.5, radius2=0.78, pos=(0, -0.2, 0.2), rot=(128, 0, 0), segments=10)
+        m.sphere("Luz_Maquina", c(255, 236, 200), 0.62, pos=(0, -0.72, 0.86), segments=8, rings=4, **NEON)
+    jukebox(m, (23.0, 0, -2.1), 180)
+    sinuca(m, (21.2, 0, -9.7), 0, 0.92)
+    maquete(m, (13.9, 0, -7.2), -24)
+    rede(m, (-20.2, 0, -4.3), -22)
+    terraco(m)
+    # ---- a parede da porta (some quando a câmera recua)
+    parede(m, "Frente_Parede", PETROLEO, X0, X1, 0, H, [reto(0, 3.0, 0, 8.5)], *FRENTE, thick=1.0, reveal=GRAFITE)
+    with m.em((0, 0, 0), (0, 180, 0)):
+        for a, b in ((-26, -3.6), (3.6, 26)):
+            m.cru("Frente_Parede", GRAFITE, [[(a, 0, 0.1), (b, 0, 0.1), (b, 0.8, 0.1), (a, 0.8, 0.1)]], (0, 0, 1), weld=0)
+            m.cru("Frente_Parede", ROXO, [[(a, 0.86, 0.12), (b, 0.86, 0.12), (b, 1.02, 0.12), (a, 1.02, 0.12)]], (0, 0, 1), weld=0, **NEON)
+        for x, y, w, h in ((-3.5, 4.6, 0.8, 9.2), (3.5, 4.6, 0.8, 9.2), (0, 9.0, 7.8, 0.8)):
+            m.barra("Frente_Parede", GRAFITE, (w, h, 0.8), pos=(x, y, 0.3), r=0.14, axis="X" if w > h else "Y")
+        contorno(m, "Frente_Parede", LIMA, 7.0, 9.6, 0.3, 0.16, 0.74, 0, 4.4, steps=1, **NEON)
+        m.box("Frente_Porta", c(70, 176, 116), (6.0, 8.5, 0.4), pos=(0, 4.25, -0.75))
+        for y in (1.6, 4.3, 7.0):
+            m.barra("Frente_Parede", c(52, 140, 96), (5.4, 1.9, 0.2), pos=(0, y, -0.5), r=0.08, axis="X")
+        m.cylinder("Frente_Parede", WHITE, 0.2, 0.75, pos=(1.7, 4.3, -0.3), axis="Z", segments=12)
+        m.cylinder("Frente_Parede", c(52, 140, 96), 0.24, 0.5, pos=(1.7, 4.3, -0.3), axis="Z", segments=10)
+        # o mural do plano: as fotos, o barbante vermelho e a seta
+        with m.em((-14.6, 9.6, 0.1)):
+            chapa(m, "Frente_Parede", GRAFITE, 12.6, 8.6, 0.7, 0.0)
+            chapa(m, "Frente_Parede", FRITO, 11.6, 7.6, 0.4, 0.12)
+            fotos = [(-4.2, 1.9, -6, LARANJA), (0.2, 2.2, 4, c(52, 140, 96)), (4.1, 1.7, 8, PETROLEO), (-3.6, -1.8, 5, RED), (0.8, -1.4, -5, LARANJA), (4.2, -2.0, -3, c(52, 140, 96))]
+            for u, v, q, tone in fotos:
+                with m.em((u, v, 0.4), (0, 0, q)):
+                    m.box("Frente_Parede", WHITE, (2.3, 2.5, 0.1))
+                    m.box("Frente_Parede", tone, (1.9, 1.7, 0.06), pos=(0, 0.2, 0.06))
+                    m.box("Frente_Parede", INK, (0.9, 0.8, 0.06), pos=(0, 0.05, 0.1))
+            nos = [(-4.2, 1.9), (0.2, 2.2), (0.8, -1.4), (-3.6, -1.8), (4.2, -2.0), (4.1, 1.7)]
+            for (a, b), (d, e) in zip(nos, nos[1:]):
+                m.box("Frente_Parede", RED, (math.hypot(d - a, e - b), 0.1, 0.08), pos=((a + d) / 2, (b + e) / 2 + 0.9, 0.56), rot=(0, 0, math.degrees(math.atan2(e - b, d - a))))
+        # a placa PARE que alguém trouxe da rua, o cone e o semáforo
+        with m.em((13.4, 9.4, 0.2)):
+            oct_ = lambda r: [(r * math.cos(math.pi * (k + 0.5) / 4), r * math.sin(math.pi * (k + 0.5) / 4)) for k in range(8)]  # noqa: E731
+            m.prism("Frente_Parede", WHITE, oct_(3.7), 0.3, plane="XY")
+            m.prism("Frente_Parede", RED, oct_(3.35), 0.3, pos=(0, 0, 0.1), plane="XY")
+            x = -2.55
+            for ch in "PARE":
+                w, lines = TUBOS[ch]
+                for line in lines:
+                    for (a, b), (d, e) in zip(line, line[1:]):
+                        u, v = 0.16 * (d - a) / math.hypot(d - a, e - b), 0.16 * (e - b) / math.hypot(d - a, e - b)
+                        a0, b0, a1, b1 = x + 1.72 * a - u * 0.8, 1.72 * b - 0.86 - v * 0.8, x + 1.72 * d + u * 0.8, 1.72 * e - 0.86 + v * 0.8
+                        m.cru("Frente_Parede", WHITE, [[(a0 - v, b0 + u, 0.27), (a1 - v, b1 + u, 0.27), (a1 + v, b1 - u, 0.27), (a0 + v, b0 - u, 0.27)]], (0, 0, 1), weld=0)
+                x += 1.72 * (w + 0.18)
+        with m.em((-6.2, 8.6, 0.5)):
+            m.barra("Frente_Parede", GRAFITE, (1.9, 5.0, 1.0), r=0.3)
+            for v, tone in ((1.5, RED), (0, LARANJA), (-1.5, LIMA)):
+                m.cylinder("Frente_Parede", tone, 0.2, 0.62, pos=(0, v, 0.5), axis="Z", segments=9, **NEON)
+    m.pivot()
+    return m
+
+
 def build():
-    return [pedestal(), pilha1(), pilha2(), pilha3(), mansao()]
+    return [pedestal(), pilha1(), pilha2(), pilha3(), sobrado(), mansao()]
 
 
 if __name__ == "__main__":
