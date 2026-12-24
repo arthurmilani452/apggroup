@@ -132,6 +132,7 @@ local ok, err = xpcall(function()
 	local b = ask(locked)
 	r.locked = { a, b, hold > 0 and locked.profile.Data.Night.Money == hold, locked.profile.Data.Wallet }
 	-- 5) o passe de dinheiro 2x, que o Roblox só confirma depois da entrada: a noite inteira vale em dobro
+	saved, logs = {}, {}
 	local double = arrive({ Farm = 3, House = 2, LastSeen = ago(9) })
 	local plain, before = sent[double].Night.Money, double.profile.Data.Wallet
 	Registry.Bonus.Add("Passes", function(p, kind) return if p == double and kind == "Farm" then 2 else 1 end)
