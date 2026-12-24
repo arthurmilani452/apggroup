@@ -9,10 +9,16 @@
 	  TrophyRules.Encode(itens) / Decode(texto) - um algarismo por troféu, na ordem da lista: 0 falta, 1 normal, 2 ouro, 3 arco-íris
 	  TrophyRules.Count(itens, zona?)           - quantos tem (na zona, ou em tudo)
 	  TrophyRules.Done(itens, zona?)            - a prateleira (ou a estante) está completa?
+	  TrophyRules.Worth(troféu, acabamento?)    - quanto ele vale na entrega (o dourado e o arco-íris valem mais: Config.Loot.Shine)
+	  TrophyRules.Top(texto ou itens, n)        - os n que mais valem de uma pessoa, do mais caro para o mais barato: { Trophy, Finish, Worth }
+	  TrophyRules.At()                          - onde a estante fica no terreno: x, y, z (studs) e o giro (graus). Com Config.Home.On, no salão da
+	                                              casa por dentro (Shared/HomeLayout); desligado, na rua, à direita da porta (Config.Trophies.At)
 	O save guarda pelo NOME do item: loja nova ou ordem nova não estraga a estante de ninguém.
 ]]
 
 local Config = require(script.Parent.Config)
+local HomeLayout = require(script.Parent.HomeLayout)
+local LootRules = require(script.Parent.LootRules)
 local LootSpots = require(script.Parent.LootSpots)
 local ShopBook = require(script.Parent.ShopBook)
 local SmallLootSpots = require(script.Parent.SmallLootSpots)
@@ -21,9 +27,11 @@ local TrophyRules = {}
 
 export type Trophy = { Index: number, Zone: number, Place: number, ShopId: string, Item: string, Rarity: string, Model: string }
 export type Items = { [string]: number }
+export type Best = { Trophy: Trophy, Finish: number, Worth: number }
 
 TrophyRules.Finish = { Ouro = 2, ArcoIris = 3 } -- o acabamento que o item pode trazer (o resto é o normal, 1)
 TrophyRules.Best = 3
+local SHINE = (Config.Loot :: any).Shine or { Cap = 36, Ouro = { Times = 2.5 }, ArcoIris = { Times = 6 } } -- sem os itens dourados no Config, os mesmos números
 
 local RANK = { Lendario = 1, Epico = 2, Raro = 3, Comum = 4 }
 -- os lugares da prateleira, do mais raro para o mais comum: a fila de trás fica no degrau, entre os da frente; o nono vai no meio da frente
@@ -141,6 +149,45 @@ end
 function TrophyRules.Done(items: any, zone: number?): boolean
 	local all = #(if zone then TrophyRules.Zone(zone) else list)
 	return all > 0 and TrophyRules.Count(items, zone) == all
+end
+
+function TrophyRules.Worth(trophy: Trophy, finish: number?): number
+	local shop = ShopBook.Find(trophy.ShopId)
+	local value = LootRules.Value(shop.Money, trophy.Rarity)
+	for name, level in TrophyRules.Finish do
+		if finish == level then
+			return math.floor(math.min(value * SHINE[name].Times, shop.Money * SHINE.Cap))
+		end
+	end
+	return value
+end
+
+function TrophyRules.Top(from: any, n: number): { Best }
+	local items = if type(from) == "string" then TrophyRules.Decode(from) else from
+	local best: { Best } = {}
+	for _, trophy in list do
+		local finish = held(items, trophy.Item)
+		if finish > 0 then
+			table.insert(best, { Trophy = trophy, Finish = finish, Worth = TrophyRules.Worth(trophy, finish) })
+		end
+	end
+	table.sort(best, function(a, b)
+		if a.Worth ~= b.Worth then
+			return a.Worth > b.Worth
+		elseif a.Finish ~= b.Finish then
+			return a.Finish > b.Finish
+		end
+		return a.Trophy.Index > b.Trophy.Index -- empate: o da zona mais longe
+	end)
+	return table.move(best, 1, math.min(n, #best), 1, {})
+end
+
+function TrophyRules.At(): (number, number, number, number)
+	if Config.Home.On then
+		local spot = HomeLayout.Shelf
+		return spot.X, HomeLayout.Up, HomeLayout.DoorZ + spot.Z, spot.Yaw
+	end
+	return Config.Trophies.At[1], 0, Config.Trophies.At[2], 0
 end
 
 return TrophyRules

@@ -1,9 +1,11 @@
 --[[
 	TrophyShelf (ModuleScript em StarterPlayer > StarterPlayerScripts): as miniaturas da estante de troféus de cada base (Built.Shelf), os mesmos
 	modelos que a pessoa carregou. Puro enfeite: quem sabe o que cada um tem é o servidor (atributo Trophies do terreno, TrophyRules.Encode).
-	  • só nas estantes perto da câmera, e no máximo Max de uma vez; com gráficos leves, só na própria base (números no Config.Trophies);
+	  • com a casa por dentro (Config.Home), só na estante do salão em que se está; sem ela, nas da rua perto da câmera, no máximo Max de uma vez
+	    e, com gráficos leves, só na própria (números no Config.Trophies);
 	  • na própria estante, de perto, o que falta aparece em sombra; o de ouro e o de arco-íris ganham a cor deles;
-	  • o troféu novo voa do dono até o lugar dele, gira, encolhe e quica no tampo; nas estantes dos outros ele só pula para fora;
+	  • o troféu novo voa do dono até o lugar dele, gira, encolhe e quica no tampo (os que ele entregou lá fora, quando entra em casa, um atrás
+	    do outro); nas estantes dos outros ele só pula para fora;
 	  • a placa de tábua: de quem é e quantos já tem, na letra de quem pintou.
 	Em "menos movimento" nada voa, quica nem muda de cor: aparece no lugar.
 	  TrophyShelf.Start()
@@ -16,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local HomeLayout = require(Shared:WaitForChild("HomeLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local TrophyRules = require(Shared:WaitForChild("TrophyRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -140,12 +143,11 @@ local function sparkle(view: View, at: CFrame, big: boolean)
 	FX.Puff(CFrame.lookAlong(at.Position + Vector3.new(0, 0.6, 0), view.frame.LookVector * -1 + Vector3.new(0, 0.5, 0)), S.Burst, if big then 1 else 0.45)
 end
 
-local function arrive(view: View, trophy: TrophyRules.Trophy, mini: Mini, done: boolean)
+local function arrive(view: View, trophy: TrophyRules.Trophy, mini: Mini, done: boolean, order: number)
 	mini.busy = true
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local start = if view.mine and root and root:IsA("BasePart") then root.Position + Vector3.new(0, 3.5, 0) else nil
-	if not start then
+	if not (view.mine and root and root:IsA("BasePart")) then
 		pose(mini, mini.at, 0.2)
 		sparkle(view, mini.at, false)
 		land(view, trophy, mini)
@@ -158,9 +160,11 @@ local function arrive(view: View, trophy: TrophyRules.Trophy, mini: Mini, done: 
 	while os.clock() < until_ and gui and gui:FindFirstChild("AvenidaCinema") do
 		task.wait(0.1)
 	end
-	if views[view.plot] ~= view or view.minis[trophy.Index] ~= mini then
+	task.wait((order - 1) * S.Next)
+	if views[view.plot] ~= view or view.minis[trophy.Index] ~= mini or not root.Parent then
 		return
 	end
+	local start = root.Position + Vector3.new(0, 3.5, 0)
 	mini.model.Parent = view.folder
 	local goal = mini.at.Position
 	local high = math.clamp((goal - start).Magnitude * 0.3, S.FlyHigh, S.FlyHigh * 3)
@@ -244,7 +248,7 @@ local function fill(view: View, distance: number)
 	seen[view.plot] = { owner = owner, items = items }
 	local shades = view.mine and not lowGfx() and distance <= S.ShadeFar
 	local still = UI.lessMotion()
-	local made = 0
+	local made, new = 0, 0
 	for _, trophy in TrophyRules.List do
 		local finish = items[trophy.Item]
 		local mini = view.minis[trophy.Index]
@@ -255,7 +259,8 @@ local function fill(view: View, distance: number)
 			mini = put(view, trophy, want)
 			made += 1
 			if mini and finish and finish > (before.items[trophy.Item] or 0) and not still then
-				task.spawn(arrive, view, trophy, mini, TrophyRules.Done(items, trophy.Zone))
+				new += 1
+				task.spawn(arrive, view, trophy, mini, TrophyRules.Done(items, trophy.Zone), new)
 			end
 			if made % S.PerFrame == 0 then
 				task.wait()
@@ -267,6 +272,23 @@ local function fill(view: View, distance: number)
 	end
 end
 
+-- com a casa por dentro, a estante fica no salão, lá em cima do terreno: só existe para quem está nele (a câmera ou o corpo)
+local function inHall(plot: Instance, points: { Vector3 }): boolean
+	local anchors = plot:FindFirstChild("Anchors")
+	if not (anchors and anchors:IsA("BasePart")) then
+		return false
+	end
+	local R, M = HomeLayout.Room, S.Wall
+	local hall = anchors.CFrame * CFrame.new(0, HomeLayout.Up, HomeLayout.DoorZ)
+	for _, point in points do
+		local p = hall:PointToObjectSpace(point)
+		if p.X > R.X0 - M and p.X < R.X1 + M and p.Z > R.Z0 - M and p.Z < R.Z1 + M and p.Y > -M and p.Y < R.H + M then
+			return true
+		end
+	end
+	return false
+end
+
 function TrophyShelf.Scan(eye: Vector3?)
 	local plots = workspace:FindFirstChild("Plots")
 	local camera = workspace.CurrentCamera
@@ -275,6 +297,12 @@ function TrophyShelf.Scan(eye: Vector3?)
 		return
 	end
 	local low = lowGfx()
+	local inside = Config.Home.On
+	local points = { from }
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if eye == nil and root and root:IsA("BasePart") then
+		table.insert(points, root.Position)
+	end
 	local near: { { plot: Instance, shelf: Instance, anchor: BasePart, mine: boolean, distance: number } } = {}
 	for _, plot in plots:GetChildren() do
 		local owner = tonumber(plot:GetAttribute("Owner")) or 0
@@ -283,10 +311,19 @@ function TrophyShelf.Scan(eye: Vector3?)
 		local anchor = shelf and shelf:FindFirstChild("Anchor")
 		if owner > 0 and shelf and anchor and anchor:IsA("BasePart") and shelf:FindFirstChild("Board") then
 			local mine = owner == player.UserId
-			local distance = (anchor.Position - from).Magnitude
-			local limit = (if low then (if mine then S.LowFar else 0) elseif mine then S.MineFar else S.Far) + (if views[plot] then S.Keep else 0)
-			if limit > S.Keep and distance <= limit then
-				table.insert(near, { plot = plot, shelf = shelf, anchor = anchor, mine = mine, distance = distance })
+			if inside then
+				if inHall(plot, points) then
+					table.insert(near, { plot = plot, shelf = shelf, anchor = anchor, mine = mine, distance = 0 })
+				elseif mine and plot:GetAttribute("Trophies") and (seen[plot] == nil or seen[plot].owner ~= owner) then
+					-- o que já tinha: o que entregar daqui em diante chega voando quando ela entrar em casa
+					seen[plot] = { owner = owner, items = TrophyRules.Decode(plot:GetAttribute("Trophies")) }
+				end
+			else
+				local distance = (anchor.Position - from).Magnitude
+				local limit = (if low then (if mine then S.LowFar else 0) elseif mine then S.MineFar else S.Far) + (if views[plot] then S.Keep else 0)
+				if limit > S.Keep and distance <= limit then
+					table.insert(near, { plot = plot, shelf = shelf, anchor = anchor, mine = mine, distance = distance })
+				end
 			end
 		end
 	end

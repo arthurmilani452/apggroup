@@ -880,7 +880,7 @@ Config.NightVault = {
 -- Cada item de vitrine entregue pela primeira vez fica em miniatura na estante da base, uma prateleira por zona. A prateleira completa vira
 -- chique, ganha o enfeite dela e paga Prize uma vez na vida: o caixa da loja grande da zona, fora do bônus. Tudo completo: a estante de ouro
 Config.Trophies = {
-	At = { 9.7, -0.15 }, -- no terreno (de lado, para a rua): à direita da porta, encostada na casa, antes do tapete da esteira
+	At = { 9.7, -0.15 }, -- com a casa por dentro desligada (Config.Home.On): no terreno (de lado, para a rua), à direita da porta. Ligada, no salão
 	Tops = { 0.62, 2.22, 3.82, 5.42, 7.02 }, Step = 0.36, -- o tampo de cada prateleira e o degrau da fila de trás (art/blender/Estante.py)
 	Front = 0.5, Back = -0.48, Mini = { 1.16, 1.06, 0.9 }, -- as duas filas (z) e o tamanho máximo da miniatura
 	Body = { -3.45, 3.45, -1.1, 0.95, 8.6 }, -- a caixa que não deixa atravessar: { X0, X1, Z0, Z1, Top }
@@ -891,7 +891,9 @@ Config.Trophies = {
 	-- a tela (TrophyShelf): as miniaturas só nas estantes perto da câmera (as Max mais próximas), PerFrame por quadro; com gráficos leves só na própria
 	-- base e sem as sombras. MineFar: a própria, que se vê do portão na hora da entrega; ShadeFar: as sombras do que falta
 	Far = 46, MineFar = 74, LowFar = 40, ShadeFar = 30, Keep = 8, Max = 3, Scan = 0.35, PerFrame = 5, Hue = 0.16,
-	Fly = 1.05, FlyHigh = 5, Land = 0.42, Wait = 25, -- s: o troféu novo voa do dono até a estante e quica no tampo; Wait: espera a volta de câmera da primeira entrega
+	Fly = 1.05, FlyHigh = 5, Land = 0.42, Wait = 25, Next = 0.22, -- s: o troféu novo voa do dono até a estante e quica no tampo; Wait: espera a volta de câmera da primeira
+	-- entrega; Next: entre um e outro, quando chegam vários
+	Wall = 3, -- studs: quem está até tanto para fora da parede do salão (a câmera) ainda vê a estante dele
 	Light = { Color = { 255, 208, 140 }, Range = 11, Brightness = 0.9 },
 	Burst = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 40, Life = 0.8, Speed = 13, Spread = 70, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 214, 90 }, Glow = 1, Rise = -14, Drag = 2 },
 }

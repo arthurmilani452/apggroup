@@ -69,7 +69,7 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 
 **5c. Estante de relíquias**
 - Faça: roube um item de vitrine que você nunca entregou e leve para a base; depois abra BASE e toque em COLEÇÃO, na casa.
-- Deve: o cartão da entrega mostra a tábua "FOI PRA ESTANTE!" com quantos você tem; o item voa até a estante, à direita da porta da casa, e fica lá em miniatura; o que falta aparece em sombra. Entregar o mesmo item de novo não conta. Completar as duas lojas de um lugar troca a fileira pela versão chique, põe o enfeite e paga o prêmio uma vez só. Os outros jogadores veem a sua estante; os troféus continuam lá quando você volta.
+- Deve: o cartão da entrega mostra a tábua "FOI PRA ESTANTE!" com quantos você tem; quando você entra em casa, o item voa até a estante, na parede da esquerda do salão, e fica lá em miniatura; o que falta aparece em sombra. Entregar o mesmo item de novo não conta. Completar as duas lojas de um lugar troca a fileira pela versão chique, põe o enfeite e paga o prêmio uma vez só. Quem entra na sua casa vê a sua estante; os troféus continuam lá quando você volta.
 - Se falhar: diga qual item, de qual loja, e se ele aparece na COLEÇÃO.
 
 **6. Painel da Base** (celular deitado)

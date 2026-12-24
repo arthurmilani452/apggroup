@@ -135,7 +135,7 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 - **Cofre da noite** (`Config.NightVault`): depois que o cofre enche, a máquina continua a 5% do ritmo, por até 8 horas, num cofre à parte que invasor não rouba. Uma noite inteira = 24 minutos da máquina. Na volta, um cartão mostra quanto juntou e a pessoa pega uma vez.
 
 **Estante de relíquias** (`Config.Trophies`)
-- Cada um dos 41 itens de vitrine entregue **pela primeira vez** vira uma miniatura na estante da base, que todos veem. O que falta aparece em sombra só para o dono.
+- Cada um dos 41 itens de vitrine entregue **pela primeira vez** vira uma miniatura na estante do salão da casa, que qualquer um vê quando entra. O que falta aparece em sombra só para o dono.
 - São cinco fileiras, uma por zona. A fileira completa é reformada, ganha um enfeite e paga uma vez na vida: $60, $300, $1.500, $8.000 e $40.000 (o valor do caixa da loja grande da zona). Completar tudo deixa os pés dourados e põe o Caramelo de ouro em cima.
 - Um troféu repetido só muda o acabamento, se vier dourado ou arco-íris. Quem já jogava começa com a estante vazia: o save antigo não tem essa lista.
 

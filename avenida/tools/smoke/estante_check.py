@@ -134,11 +134,14 @@ local ok, err = xpcall(function()
 	local built, first = plot.Built, shelfOf(p)
 	r.empty = { labels(first), solids(first), first.Estante:GetAttribute("Stage"), plot:GetAttribute("Trophies") == string.rep("0", #Rules.List) }
 	local base = plot.Anchors.CFrame
-	r.at = (base:PointToObjectSpace(first.Anchor.Position) - Vector3.new(T.At[1], 0, T.At[2])).Magnitude < 0.01
-	-- a caixa que segura quem anda não pega a porta, a esteira nem o caminho do portão
-	local body = first.Body
-	local where = base:ToObjectSpace(body.CFrame).Position
-	r.body = { where.X - body.Size.X / 2, where.X + body.Size.X / 2, where.Z - body.Size.Z / 2, where.Z + body.Size.Z / 2 }
+	-- no salão da casa por dentro: encostada na parede da esquerda, de frente para a sala; a caixa que segura quem anda não sai do lugar dela
+	local Layout = require(Shared.HomeLayout)
+	local hall = base * CFrame.new(0, Layout.Up, Layout.DoorZ)
+	local function extents(shelf, frame) local body = shelf.Body local cf = frame:ToObjectSpace(body.CFrame) local p, a, b = cf.Position, cf:VectorToWorldSpace(Vector3.xAxis) * body.Size.X / 2, cf:VectorToWorldSpace(Vector3.zAxis) * body.Size.Z / 2
+		local w, d = math.abs(a.X) + math.abs(b.X), math.abs(a.Z) + math.abs(b.Z) return { p.X - w, p.X + w, p.Z - d, p.Z + d } end
+	r.at = { (hall:PointToObjectSpace(first.Anchor.Position) - Vector3.new(Layout.Shelf.X, 0, Layout.Shelf.Z)).Magnitude, (hall:VectorToObjectSpace(-first.Anchor.CFrame.LookVector) - Vector3.xAxis).Magnitude }
+	r.body = extents(first, hall)
+	r.room, r.clear = { Layout.Room.X0, Layout.Room.X1, Layout.Room.Z0, Layout.Room.Z1 }, Layout.Clear
 
 	-- 2) a primeira zona, item por item: a base não é refeita; a prateleira só troca quando fecha, e paga uma vez
 	local wallet = p.profile.Data.Wallet
@@ -184,10 +187,17 @@ local ok, err = xpcall(function()
 	local n = {}
 	for _, c in shelfOf(w):GetChildren() do n[c.Name] = (n[c.Name] or 0) + 1 end
 	r.plain = { n.Post, n.Plank, n.Riser, n.Panel, n.Sign, solids(shelfOf(w)) }
+	-- a casa por dentro desligada: ao lado da porta, na rua; não pega a porta, a esteira nem o caminho do portão
+	Config.Home.On = false
+	local z = person()
+	Registry.Plots.Assign(z)
+	local street = Registry.Plots.Of(z).Anchors.CFrame
+	r.street = { (street:PointToObjectSpace(shelfOf(z).Anchor.Position) - Vector3.new(T.At[1], 0, T.At[2])).Magnitude, extents(shelfOf(z), street) }
+	Config.Home.On = true
 	-- 7) quem sai leva a estante junto
 	Registry.Plots.Release(p)
 	r.gone = plot:GetAttribute("Trophies") == nil and plot:FindFirstChild("Built") == nil
-	for _, one in { q, w } do Registry.Plots.Release(one) end
+	for _, one in { q, w, z } do Registry.Plots.Release(one) end
 	store:Destroy()
 end, function(e) return debug.traceback(tostring(e), 2) end)
 r.err = if ok then nil else tostring(err)
@@ -233,6 +243,7 @@ local ok, err = xpcall(function()
 		built.Parent = where
 		return m
 	end
+	Config.Home.On = false -- primeiro na rua, ao lado da porta; o salão vem no fim
 	local frame = CFrame.new(40, 0, -20) * CFrame.Angles(0, math.rad(35), 0)
 	local eye = (frame * CFrame.new(0, 5, 14)).Position
 	local half = items(function(one) return if one.Zone <= 2 and one.Index % 2 == 0 then 1 elseif one.Zone == 3 then (one.Index % 3) + 1 else nil end)
@@ -369,6 +380,44 @@ local ok, err = xpcall(function()
 	Fx.Scan(eye + Vector3.new(500, 0, 0))
 	r.left = folder(mine) == nil and mine.Board:FindFirstChildOfClass("PointLight") == nil
 	r.all = All
+	-- 9) a casa por dentro: a estante no salão, lá em cima. Da rua nada se monta; o que ela entregou lá fora chega voando quando entra, um de cada vez
+	Config.Home.On = true
+	local Layout = require(Shared.HomeLayout)
+	for _, m in others do m.Parent.Parent:Destroy() end
+	local base = CFrame.new(-60, 2, 90) * CFrame.Angles(0, math.rad(20), 0)
+	local home, near = Instance.new("Folder"), Instance.new("Folder")
+	home.Name, near.Name = "Plot11", "Plot12"
+	home.Parent, near.Parent = plots, plots
+	plot:SetAttribute("Owner", 0)
+	local function hallOf(where, cf, owner, name, text)
+		local anchors = Instance.new("Part")
+		anchors.Name, anchors.Anchored, anchors.Transparency, anchors.CFrame, anchors.Parent = "Anchors", true, 1, cf, where
+		local x, y, z, yaw = Rules.At()
+		return shelf(where, cf * CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw), 0), owner, name, text)
+	end
+	local first = items(function(one) return if one.Zone == 1 and one.Index <= 3 then 1 else nil end)
+	local inside = hallOf(home, base, 1, "Bia", first)
+	local next_ = hallOf(near, base * CFrame.new(70, 0, 0), 9, "Zé", first)
+	local hall = base * CFrame.new(0, Layout.Up, Layout.DoorZ)
+	local door, stand = (hall * CFrame.new(0, 6, -4)).Position, hall * CFrame.new(-10, 3, -20)
+	Fx.Scan((base * CFrame.new(8, 6, 12)).Position)
+	r.street = folder(inside) == nil and folder(next_) == nil
+	local got = Rules.Zone(1)[5]
+	local second = Rules.Zone(1)[6]
+	home:SetAttribute("Trophies", items(function(one) return if one.Zone == 1 and (one.Index <= 3 or one.Index == got.Index or one.Index == second.Index) then 1 else nil end))
+	Fx.Scan((base * CFrame.new(8, 6, 12)).Position)
+	table.clear(sounds)
+	root.CFrame = stand
+	Fx.Scan(door)
+	task.wait(T.Next * 0.5)
+	local flying = {}
+	for _, one in { got, second } do local m = folder(inside):FindFirstChild(one.Item) table.insert(flying, m and (m:GetPivot().Position - root.Position).Magnitude or -1) end
+	r.hall = { folder(inside) ~= nil, folder(next_) == nil, flying }
+	task.wait(T.Next + T.Fly + T.Land + 0.8)
+	local count, dark = minis(inside)
+	r.hallEnd = { count, dark, table.concat(sounds, " "), (function() local cf, size = folder(inside)[got.Item]:GetBoundingBox() return size.Y < 2 and (cf.Position - inside.Anchor.Position).Magnitude < 12 end)() }
+	Fx.Scan((base * CFrame.new(8, 6, 12)).Position)
+	r.hallLeft = folder(inside) == nil
 end, function(e) return debug.traceback(tostring(e), 2) end)
 r.err = if ok then nil else tostring(err)
 task.wait(0.2)
@@ -504,8 +553,12 @@ def check_server(result):
     get = r.get
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
     row(get("empty") == ["Base Luz Pobre1 Pobre2 Pobre3 Pobre4 Pobre5 Poste", True, 0, True], f"quem começa: a estante de gambiarra, vazia; só a caixa invisível segura quem anda ({get('empty')})")
-    b = get("body") or [0, 0, 0, 9]
-    row(get("at") is True and b[0] > 5.5 and b[1] < 14 and b[3] < 1, f"encostada na casa, do lado da porta, sem pegar a porta, a esteira nem o caminho ({[round(x, 2) for x in b]})")
+    at, b, room = get("at") or [9, 9], get("body") or [-99, 99, -99, 99], get("room") or [0, 0, 0, 0]
+    free = all(b[1] <= c["X0"] or b[0] >= c["X1"] or b[3] <= c["Z0"] or b[2] >= c["Z1"] for c in get("clear") or [])
+    row(max(at) < 0.01 and room[0] - 0.7 <= b[0] and b[1] <= room[1] and room[2] <= b[2] and b[3] <= room[3] and free,
+        f"no salão da casa por dentro, encostada na parede e de frente para a sala, sem entrar nos caminhos ({[round(x, 2) for x in b]})")
+    off, s = get("street") or [9, [0, 0, 0, 9]]
+    row(off < 0.01 and s[0] > 5.5 and s[1] < 14 and s[3] < 1, f"com a casa por dentro desligada, ao lado da porta, sem pegar a porta, a esteira nem o caminho ({[round(x, 2) for x in s]})")
     last = get("last") or {}
     row(get("kept") is True and last.get("done") is True and last.get("prize") == 60 and get("paid") == 60, f"item por item a estante só ganha miniatura; a prateleira cheia paga $60 ({last})")
     row(get("one") == 1 and get("swapped") == "Base Enfeite1 Luz Pobre2 Pobre3 Pobre4 Pobre5 Poste Rico1", f"a prateleira cheia fica chique e ganha o enfeite, sem refazer a base ({get('swapped')})")
@@ -543,6 +596,11 @@ def check_world(result):
     row(get("calm") is True, "menos movimento: aparece no lugar, sem voo nem som")
     row(get("late") is True, "modelo que ainda não chegou entra na volta seguinte")
     row(get("left") is True, "indo embora, tudo sai")
+    row(get("street") is True, "casa por dentro: da rua, nenhuma estante de salão é montada")
+    hall = get("hall") or [False, False, []]
+    row(hall[0] is True and hall[1] is True and hall[2] and all(d < 9 for d in hall[2] if d >= 0) and get("hallLeft") is True, f"dentro do salão, só a estante dele; saindo, ela some ({hall})")
+    end = get("hallEnd") or [0, 0, "", False]
+    row(end[0] == total and end[1] == total - 5 and end[2].count("Throw") == 2 and end[2].count("Grab_") == 2 and end[3] is True, f"o que entregou lá fora chega voando quando entra em casa, um de cada vez ({end})")
     row(not result["logs"], f"o Output fica sem erro nem aviso {result['logs'][:3]}")
     return lines, bad[0]
 

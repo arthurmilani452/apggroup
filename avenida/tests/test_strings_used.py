@@ -209,6 +209,9 @@ def prefix_rules():
         # como cada máquina de dinheiro abre (MintLook.Need): pelo nível dela ou pelas entregas
         "MINT_NEED_": ["Level", "Delivered"],
         "MINT_OPEN_": ["Level", "Delivered"],
+        # a estante de relíquias: uma prateleira (e um enfeite) por zona
+        "SHELF_TAB_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "SHELF_DECO_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STYLE_": skate_styles(),

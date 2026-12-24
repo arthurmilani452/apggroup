@@ -43,9 +43,10 @@
 	  painel é o lugar da placa da esteira: a placa ScreenBoard (invisível, sem colisão) com a tela (SurfaceGui
 	  TreadmillScreen da Console: o título e a barra, que a tela de cada jogador preenche; o servidor, Game/Treadmill, faz a
 	  lona rolar e publica o estado no modelo).
-	- Built.Shelf: a estante de troféus (Config.Trophies, o modelo Estante), encostada na casa do lado direito da porta: a peça fantasma Anchor
-	  no frame dela (no chão, a frente +Z), a placa fantasma Board (o texto é da tela), a caixa Body que não deixa atravessar e o clone, sem
-	  as peças que não valem agora (skinShelf). As miniaturas são da tela (TrophyShelf); SkinShelf troca só ela.
+	- Built.Shelf: a estante de troféus (Config.Trophies, o modelo Estante), no salão da casa por dentro ou, com ele desligado, encostada na casa
+	  do lado direito da porta (TrophyRules.At): a peça fantasma Anchor no frame dela (no chão, a frente +Z), a placa fantasma Board (o texto é
+	  da tela), a caixa Body que não deixa atravessar e o clone, sem as peças que não valem agora (skinShelf). As miniaturas são da tela
+	  (TrophyShelf); SkinShelf troca só ela.
 	As peças novas em blocos usam a cor exata (sem sorteio): o resto da base sorteia as mesmas cores de antes.
 	Modelo que ainda não chegou (LoadAsset lento): o Built leva o atributo WaitingModels com os nomes que tinham ID em
 	Config.Models e ficaram em blocos; PlotBuilder.Waits(built, nome) diz se esse nome falta, e o Plots refaz o terreno quando
@@ -1337,7 +1338,8 @@ local function buildShelf(ctx: Ctx, data: any)
 	local items = data.Trophies and data.Trophies.Items
 	local m = Instance.new("Model")
 	m.Name = "Shelf"
-	local cf = CFrame.new(T.At[1], 0, T.At[2])
+	local x, y, z, yaw = TrophyRules.At()
+	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw), 0)
 	local ghost: Opts = { alpha = 1, shadow = false, exact = true }
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", ghost)
 	local clone = swapModel("Estante", ctx.base * cf, m, false)
@@ -1363,8 +1365,8 @@ local function buildShelf(ctx: Ctx, data: any)
 			put(ctx, m, "Riser", Vector3.new(5.5, T.Step, 0.9), cf * CFrame.new(0, top + T.Step / 2, -0.5), if done then color else { 185, 123, 66 }, "SmoothPlastic", deco)
 		end
 		put(ctx, m, "Panel", Vector3.new(6.36, 7.9, 0.08), cf * CFrame.new(0, 4.5, -0.97), { 201, 154, 99 }, "SmoothPlastic", deco)
-		for i, y in { 9.42, 8.93 } do
-			put(ctx, m, "Sign", Vector3.new(4.5, 0.5, 0.14), cf * CFrame.new(0, y, 0.92) * CFrame.Angles(0, 0, if i == 1 then 0.02 else -0.014), if all then T.Gold else { 224, 167, 102 }, "SmoothPlastic", deco)
+		for i, high in { 9.42, 8.93 } do
+			put(ctx, m, "Sign", Vector3.new(4.5, 0.5, 0.14), cf * CFrame.new(0, high, 0.92) * CFrame.Angles(0, 0, if i == 1 then 0.02 else -0.014), if all then T.Gold else { 224, 167, 102 }, "SmoothPlastic", deco)
 		end
 	end
 	put(ctx, m, "Board", Vector3.new(T.Board[4], T.Board[5], 0.05), cf * CFrame.new(T.Board[1], T.Board[2], T.Board[3]), { 255, 255, 255 }, "SmoothPlastic", ghost)

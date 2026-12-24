@@ -94,6 +94,47 @@ return function(t)
 	t.eq(R.Done(full), false, "a estante, não")
 	t.eq(R.Done(full, 77), false, "zona que não existe nunca fecha")
 
+	-- os que mais valem: os três dos pedestais do salão
+	local Loot = t.require("ReplicatedStorage/Shared/LootRules")
+	local function top(items, n)
+		local out = {}
+		for i, best in R.Top(items, n) do
+			out[i] = best.Trophy.Item .. best.Finish
+		end
+		return table.concat(out, " ")
+	end
+	t.eq(R.Worth(R.Of("Coxinha")), Loot.Value(Config.Shops.Pastelaria.Money, R.Of("Coxinha").Rarity), "vale o que pagou na entrega")
+	t.eq(R.Worth(R.Of("Coxinha"), 2), math.floor(R.Worth(R.Of("Coxinha")) * 2.5), "dourada: 2,5 vezes")
+	t.eq(R.Worth(R.Of("Coxinha"), 3), R.Worth(R.Of("Coxinha")) * 6, "arco-íris: 6 vezes")
+	for _, trophy in R.List do
+		t.check(R.Worth(trophy, 3) >= R.Worth(trophy, 2) and R.Worth(trophy, 2) > R.Worth(trophy, 1), trophy.Item .. ": arco-íris acima do ouro, ouro acima do normal")
+		t.check(R.Worth(trophy, 3) <= 36 * Config[if Config.Shops[trophy.ShopId] then "Shops" else "SmallShops"][trophy.ShopId].Money, trophy.Item .. ": com o mesmo teto dos dourados")
+	end
+	t.eq(top(R.Encode({}), 3), "", "estante vazia: nenhum")
+	t.eq(top(nil, 3), "", "sem texto: nenhum")
+	t.eq(top({ Coxinha = 1 }, 3), "Coxinha1", "tem um só: um")
+	local all = {}
+	for _, trophy in R.List do
+		all[trophy.Item] = 1
+	end
+	local three = R.Top(R.Encode(all), 3)
+	t.eq(#three, 3, "três")
+	t.check(three[1].Worth >= three[2].Worth and three[2].Worth >= three[3].Worth, "do mais caro para o mais barato")
+	for _, trophy in R.List do
+		t.check(R.Worth(trophy) <= three[1].Worth, "nenhum vale mais que o primeiro")
+	end
+	t.eq(three[1].Trophy.Rarity, "Lendario", "o do meio é o Lendário da última zona")
+	t.eq(top(all, 3), top(R.Encode(all), 3), "o texto e a tabela dão o mesmo")
+	local cheap = R.Zone(1)[1].Item
+	t.eq(top({ [cheap] = 3, [R.Zone(1)[2].Item] = 1 }, 1), cheap .. "3", "a mesma loja: o arco-íris passa na frente")
+
+	-- onde ela fica
+	local Layout = t.require("ReplicatedStorage/Shared/HomeLayout")
+	t.eq(table.concat({ R.At() }, " "), table.concat({ Layout.Shelf.X, Layout.Up, Layout.DoorZ + Layout.Shelf.Z, Layout.Shelf.Yaw }, " "), "na casa por dentro: a parede do salão")
+	Config.Home.On = false
+	t.eq(table.concat({ R.At() }, " "), table.concat({ C.At[1], 0, C.At[2], 0 }, " "), "com ela desligada: ao lado da porta")
+	Config.Home.On = true
+
 	-- quanto paga: até uma viagem da zona -------------------------------------------------------------------------------
 	t.eq(#C.Prize, R.Zones, "um prêmio por zona")
 	for _, shop in Config.Shops do
@@ -166,6 +207,7 @@ return function(t)
 	profiles.b = new()
 	fail = true
 	t.eq(system.OnDelivered("b", "Coco").total, 1, "com o depois quebrado, o troféu fica")
+	t.eq(warned, 1, "e o servidor avisa")
 	fail = false
 	-- quem não salva
 	profiles.c = new({ CanSave = false })
