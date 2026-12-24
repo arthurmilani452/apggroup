@@ -1994,7 +1994,7 @@ def build_stage(L, ry, flag):
                    AutoLocalize=False, Enabled=False, MaxDistance=ruas.POOL["distance"], attributes={"NightPool": True}, children=[image]))
         m.add(p)
     for size, top in ((S["radius"], S["step"]), (S["inner"], S["top"])):
-        hitbox(m, x, TOP + top / 2, z, 2 * size, top, 2 * size, round_=True)
+        hitbox(m, x, TOP + top / 2, z, 2 * size, top, 2 * size, ry=ry, round_=True)
     return m
 
 
