@@ -992,6 +992,7 @@ part("zona", function(o)
 	for _, name in { "Carrying", "Knocked", "Skate", "Hidden" } do me:SetAttribute(name, nil) end
 	attributes:SetAttribute("Chased", nil)
 	_G.Tela.Zone = 0
+	camera.CameraType = Enum.CameraType.Custom -- a do jogo: sozinha, esta parte começava com a do servidor (Fixed)
 	task.spawn(ZoneTitle.Start)
 	local function watch(zone, seconds)
 		_G.Tela.Zone = zone
@@ -1001,6 +1002,7 @@ part("zona", function(o)
 			if gui then
 				row.from = row.from or t
 				row.to = t
+				if camera.CameraType ~= Enum.CameraType.Custom then row.cam = camera.CameraType.Name end
 				if #row.texts == 0 then for _, d in gui:GetDescendants() do if d:IsA("TextLabel") then table.insert(row.texts, d.Text) end if d:IsA("GuiObject") and d.Active then row.active = true end end end
 			end
 		end)
@@ -1168,7 +1170,7 @@ def check_zona(b, row):
     row(not b.get("err"), f"zona: monta sem erro {b.get('err') or ''}")
     f = b.get("first") or {}
     row((f.get("from") or 9) < 0.8 and 1.7 < (f.get("to") or 0) - (f.get("from") or 0) < 2.3, f"zona: aparece ao entrar e fica cerca de 2 s ({f.get('from')} a {f.get('to')})")
-    row((f.get("texts") or [""])[0] == "BAIRRO" and len(f.get("texts") or []) == 2 and not f.get("active") and f.get("cam") == "Custom", f"zona: nome e frase, sem pegar toque nem câmera ({f.get('texts')})")
+    row((f.get("texts") or [""])[0] == "BAIRRO" and len(f.get("texts") or []) == 2 and not f.get("active") and f.get("cam") == "Custom", f"zona: nome e frase, sem pegar toque nem câmera ({f.get('texts')}, {f.get('cam')})")
     row(not (b.get("again") or {"from": 1}).get("from") and not (b.get("unknown") or {"from": 1}).get("from"), "zona: uma vez por visita, e zona fechada não tem nome")
     a = b.get("after") or {}
     row(not (b.get("chased") or {"from": 1}).get("from") and (a.get("from") or 9) < 0.8 and len(a.get("texts", [])) == 3, f"zona: fugindo não aparece, e espera a pessoa ficar em paz ({a.get('texts')})")
