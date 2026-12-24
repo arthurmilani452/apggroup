@@ -242,12 +242,12 @@ def shape_patch(bm, outline, where, lift, rings=2, edge=-0.02):
 
 
 def shape_wrap(bm, loft, sides, heights, grow, cols=10, rows=4, tuck=-0.03, wave=None):
-    """Pano em volta de um Loft, com beirada virada para dentro: sides(v) -> (de, até) em graus a partir da frente e heights = (embaixo, em cima); v de 0
-    (embaixo) a 1. Para camisa aberta, colete, xale e avental."""
-    y0, y1 = heights
+    """Pano em volta de um Loft, com beirada virada para dentro: sides(v) -> (de, até) em graus a partir da frente e heights = (embaixo, em cima), ou todas
+    as alturas das linhas (as do corpo de baixo, para ele não furar o pano no ombro); v de 0 (embaixo) a 1. Para camisa aberta, colete, xale e avental."""
+    steps = [i / rows for i in range(rows + 1)] if len(heights) == 2 else [(y - heights[0]) / (heights[-1] - heights[0]) for y in heights]
+    y0, y1, rows = heights[0], heights[-1], len(steps) - 1
     grid = []
-    for j in range(rows + 1):
-        v = j / rows
+    for v in steps:
         a, b = sides(v)
         g = grow(v) if callable(grow) else grow
         grid.append([loft.point(a + (b - a) * i / cols, y0 + (y1 - y0) * v, g + (wave(i / cols, v) if wave else 0)) for i in range(cols + 1)])
@@ -258,7 +258,7 @@ def shape_wrap(bm, loft, sides, heights, grow, cols=10, rows=4, tuck=-0.03, wave
     loop = [(j, i) for j, i in [(0, i) for i in range(cols)] + [(j, cols) for j in range(rows)] + [(rows, i) for i in range(cols, 0, -1)] + [(j, 0) for j in range(rows, 0, -1)]]
     inner = []
     for j, i in loop:
-        v = j / rows
+        v = steps[j]
         a, b = sides(v)
         inner.append(bm.verts.new(loft.point(a + (b - a) * i / cols, y0 + (y1 - y0) * v, tuck)))
     n = len(loop)
@@ -369,6 +369,20 @@ def loft(m, label, color, shape, segments=12, material="", matrix=None):
     m.add(label, color, shape.shape, matrix, material, segments=segments)
 
 
+def fringe(m, label, color, line, top, cols, sides=(62, 298), grow=(-0.01, 0.07, -0.02)):
+    """O cabelo só em volta da cabeça (o que sobra embaixo do chapéu): de `top` graus até a linha `line`, morrendo na pele nas duas pontas."""
+    def shape(bm):
+        rows = []
+        for j, g in enumerate(grow):
+            turns = [sides[0] + (sides[1] - sides[0]) * i / cols for i in range(cols + 1)]
+            rows.append([bm.verts.new(skull(t, top + (around(line, t) - top) * j / (len(grow) - 1), g if 0 < i < cols else -0.02)) for i, t in enumerate(turns)])
+        for j, (a, b) in enumerate(zip(rows, rows[1:])):
+            faces = [bm.faces.new((a[i], a[i + 1], b[i + 1], b[i])) for i in range(cols)]
+            if j < len(rows) - 2:
+                clear(faces[1:-1])
+    add_open(m, label, color, shape, middle=(0, HEAD_Y, 0))
+
+
 def patch(m, label, color, outline, lift, where=face, rings=2, edge=-0.02, material="", middle=None):
     add_open(m, label, color, shape_patch, material, middle or ((0, HEAD_Y, 0) if where is face else None), outline=outline, where=where, lift=lift, rings=rings, edge=edge)
 
@@ -403,14 +417,16 @@ def brim(m, label, color, line, length, grow=0.1, turn=0, span=66, drop=0.1, col
 
 
 def band(m, label, color, body, heights, grow=0.02, cols=12, sides=(0, 360), rows=1, middle=None):
-    """Uma faixa lisa em volta do Loft (uma listra, a fita do chapéu): só a face de fora."""
+    """Uma faixa lisa em volta do Loft (uma listra, a fita do chapéu): só a face de fora. heights como no shape_wrap."""
+    levels = heights if len(heights) > 2 else [heights[0] + (heights[1] - heights[0]) * j / rows for j in range(rows + 1)]
+
     def shape(bm):
-        grid = [[bm.verts.new(body.point(sides[0] + (sides[1] - sides[0]) * i / cols, heights[0] + (heights[1] - heights[0]) * j / rows, grow)) for i in range(cols + 1)] for j in range(rows + 1)]
+        grid = [[bm.verts.new(body.point(sides[0] + (sides[1] - sides[0]) * i / cols, y, grow)) for i in range(cols + 1)] for y in levels]
         for a, b in zip(grid, grid[1:]):
             for i in range(cols):
                 bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
-    mid = body.at((heights[0] + heights[1]) / 2)
-    add_open(m, label, color, shape, middle=middle or (mid[3], (heights[0] + heights[1]) / 2, mid[4]))
+    mid = body.at((heights[0] + heights[-1]) / 2)
+    add_open(m, label, color, shape, middle=middle or (mid[3], (heights[0] + heights[-1]) / 2, mid[4]))
 
 
 def bun(m, label, color, length, radius, pos, rot=(0, 0, 0), segments=7, material="", soft=0.82):
@@ -630,7 +646,7 @@ def executivo():
     patch(m, "HeadCabelo", hair, [(-0.26, -0.29), (-0.16, -0.22), (0, -0.245), (0.16, -0.22), (0.26, -0.29), (0.12, -0.33), (0, -0.3), (-0.12, -0.33)], 0.07, rings=1)
     # o paletó aberto: as duas abas compridas e as lapelas
     coat = Loft([(1.62, 0.72, 0.52), (2.1, 0.68, 0.48), (2.6, 0.66, 0.48), (2.98, 0.74, 0.48), (3.22, 0.72, 0.44), (3.42, 0.52, 0.35), (3.52, 0.3, 0.27)], 2.5)
-    wrap(m, "TorsoPaleto", suit, coat, lambda v: (30 - 8 * v, 330 + 8 * v), (1.62, 3.48), 0.05, cols=12, rows=4)
+    wrap(m, "TorsoPaleto", suit, coat, lambda v: (30 - 8 * v, 330 + 8 * v), (1.62, 2.1, 2.98, 3.23, 3.42, 3.5), 0.05, cols=11)
     for side in (-1, 1):
         m.sweep("TorsoLapela", lp.rgb(38, 46, 82), [coat.point(side * 24, 2.44, 0.08), coat.point(side * 30, 2.9, 0.1), coat.point(side * 32, 3.24, 0.09), coat.point(side * 60, 3.47, 0.05)], [0.03, 0.09, 0.1, 0.06], segments=4)
     # a gravata: o nó, e a tira que voa por cima do ombro
@@ -674,8 +690,8 @@ def craque():
     brows(m, ink, 0.02, thick=0.045)
     # as listras da camisa na frente, o painel azul das costas com o 10
     for turn in (-60, 0, 60):
-        band(m, "TorsoListra", blue, TORSO, (2.12, 3.36), 0.03, 2, (turn - 15, turn + 15), 5, middle=(0, 2.8, 0))
-    band(m, "TorsoListra", blue, TORSO, (2.12, 3.36), 0.03, 5, (105, 255), 5, middle=(0, 2.8, 0))
+        band(m, "TorsoListra", blue, TORSO, (2.12, 2.26, 2.6, 2.98, 3.22, 3.36), 0.03, 2, (turn - 15, turn + 15), middle=(0, 2.8, 0))
+    band(m, "TorsoListra", blue, TORSO, (2.12, 2.26, 2.6, 2.98, 3.22, 3.36), 0.035, 5, (105, 255), middle=(0, 2.8, 0))
 
     def at(x, y):
         return TORSO.face(x, 2.8 + y, 0.06, 1)
@@ -750,7 +766,7 @@ def vendedor():
     brows(m, gray, -0.03, thick=0.055)
     beard = [(-0.6, -0.16), (-0.5, -0.24), (-0.36, -0.22), (-0.2, -0.24), (0, -0.21), (0.2, -0.24), (0.36, -0.22), (0.5, -0.24), (0.6, -0.16), (0.54, -0.46), (0.34, -0.66), (0, -0.73), (-0.34, -0.66), (-0.54, -0.46)]
 
-    patch(m, "HeadCabelo", gray, beard, 0.1, rings=3, edge=-0.03)
+    patch(m, "HeadCabelo", gray, beard, 0.1, rings=3, edge=0.016)
     patch(m, "HeadBoca", MOUTH, smile(0, -0.36, 0.2, 0.04, 0.16, 6), 0.125, rings=1, edge=0.06)
     # o isopor: a caixa, a tampa laranja aberta para trás, os picolés e a correia no pescoço
     y, z = 2.18, -1.06
@@ -898,18 +914,18 @@ def madame():
     scarf, dark, fur, dress, gold, bag, dog = lp.rgb(255, 84, 118), lp.rgb(28, 26, 36), lp.rgb(252, 246, 238), lp.rgb(18, 140, 110), lp.rgb(255, 206, 84), lp.rgb(240, 66, 74), lp.rgb(222, 150, 78)
     # o topete que aparece, o lenço amarrado no queixo e as pontas do nó
     lock(m, "HeadCabelo", lp.rgb(120, 58, 36), [skull(-52, 62, 0.04), skull(-24, 48, 0.12), skull(8, 44, 0.13), skull(44, 58, 0.05)], [0.05, 0.13, 0.14, 0.04], 6)
-    shell(m, "HeadLenco", scarf, (42, 60, 124, 138, 134), (0.12, 0.13, 0.17, 0.14, 0.15), segments=14, rows=2, top=0.04)
+    shell(m, "HeadLenco", scarf, (42, 60, 124, 138, 134), (0.12, 0.13, 0.17, 0.15, 0.17), segments=14, rows=3, top=0.05)
     for side in (-1, 1):
         m.sweep("HeadLenco", scarf, [skull(side * 78, 116, 0.06), skull(side * 58, 142, 0.05), Vector((side * 0.06, 3.38, -0.52))], [0.13, 0.11, 0.08], segments=4)
         lock(m, "HeadLenco", scarf, [Vector((0, 3.38, -0.52)), Vector((side * 0.18, 3.24, -0.68)), Vector((side * 0.27, 3.02, -0.68))], [0.07, 0.11, 0.03], 4)
     for turn, down in ((-60, 38), (-20, 18), (60, 40), (110, 62), (-110, 60), (180, 40), (150, 92), (-150, 90)):
         def dot(x, y, g, turn=turn, down=down):
             return skull(turn + math.degrees(x / 0.8) / max(0.3, math.sin(math.radians(down))), down - math.degrees(y / 0.8), g + 0.14)
-        patch(m, "HeadBolinha", WHITE, oval(0, 0, 0.09, 0.09, 6), 0.03, where=dot, rings=1, edge=-0.01, middle=(0, HEAD_Y, 0))
+        patch(m, "HeadBolinha", WHITE, oval(0, 0, 0.09, 0.09, 5), 0.035, where=dot, rings=1, edge=0.0, middle=(0, HEAD_Y, 0))
     # os óculos de gatinho, enormes, e o batom
     for side in (-1, 1):
-        patch(m, "HeadOculos", dark, [(side * x, y) for x, y in ((0.05, 0.12), (0.12, 0.26), (0.34, 0.33), (0.6, 0.38), (0.54, 0.1), (0.42, -0.12), (0.24, -0.16), (0.09, -0.06))], 0.13, rings=2, edge=0.05)
-    m.sweep("HeadOculos", dark, [face(-0.08, 0.14, 0.1), face(0.08, 0.14, 0.1)], 0.035, segments=4)
+        patch(m, "HeadOculos", dark, [(side * x, y) for x, y in ((0.05, 0.12), (0.12, 0.26), (0.34, 0.33), (0.6, 0.38), (0.54, 0.1), (0.42, -0.12), (0.24, -0.16), (0.09, -0.06))], 0.16, rings=2, edge=0.1)
+    m.sweep("HeadOculos", dark, [face(-0.08, 0.14, 0.13), face(0.08, 0.14, 0.13)], 0.035, segments=4)
     patch(m, "HeadBatom", lp.rgb(214, 30, 60), [(-0.15, -0.4), (-0.06, -0.33), (0, -0.355), (0.06, -0.33), (0.15, -0.4), (0.07, -0.48), (-0.07, -0.48)], 0.06, rings=1)
     # a gola de pelúcia, o vestido justo com barra e o colar
     m.torus("TorsoPele", fur, 0.52, 0.2, (0, 3.34, 0), (0, 0, 0), scale=(1.1, 1, 0.92), segments=10, tube_segments=5)
@@ -938,7 +954,7 @@ def jardineiro():
     """Seu Zé, o jardineiro: chapéu de pano, bigodão, macacão, galocha e a espada-de-são-jorge no braço; na outra mão, o regador."""
     m = model("PedJardineiro", PERSON_TRIS)
     gray, hat, denim, pot, leaf, edge, can = lp.rgb(150, 142, 140), lp.rgb(196, 214, 104), lp.rgb(54, 100, 176), lp.rgb(204, 96, 56), lp.rgb(46, 148, 78), lp.rgb(232, 222, 110), lp.rgb(255, 190, 40)
-    shell(m, "HeadCabelo", gray, (70, 72, 88, 110, 114), 0.05, segments=10, rows=1)
+    fringe(m, "HeadCabelo", gray, (90, 90, 96, 112, 114), 66, 7, grow=(0.05, 0.09, -0.02))
     brows(m, gray, -0.02, thick=0.06)
     # o bigodão
     for side in (-1, 1):
@@ -947,7 +963,7 @@ def jardineiro():
     loft(m, "HeadChapeu", hat, Loft([(4.6, 0.8, 0.76), (4.86, 0.77, 0.73), (5.1, 0.66, 0.62), (5.2, 0, 0)], 2.4), 11)
     hat_brim(m, "HeadChapeu", hat, 4.68, 0.72, 1.12, rise=-0.2, segments=11)
     # o macacão: o peito com o bolso, as alças e os botões
-    wrap(m, "TorsoMacacao", denim, BELLY, (-40, 40), (2.05, 3.02), 0.06, cols=6, rows=3)
+    wrap(m, "TorsoMacacao", denim, BELLY, (-40, 40), (2.05, 2.26, 2.58, 2.95, 3.04), 0.06, cols=5)
     band(m, "TorsoMacacao", denim, BELLY, (2.05, 2.5), 0.045, 9, (36, 324), 2, middle=(0, 2.3, 0))
     wrap(m, "TorsoBolso", lp.rgb(40, 78, 144), BELLY, (-19, 19), (2.42, 2.8), 0.095, cols=4, rows=1)
     for side in (-1, 1):

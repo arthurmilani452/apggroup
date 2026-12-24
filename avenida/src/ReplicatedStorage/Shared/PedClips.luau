@@ -130,12 +130,13 @@ end
 -- cada um do seu jeito
 ---------------------------------------------------------------------
 
-type Style = { Walk: any, Flee: any, Scare: { R: V, L: V }, Idle: { any }, Wave: string }
+type Style = { Walk: any, Flee: any, Scare: { R: V, L: V }, Idle: { any }, Wave: string, Skirt: boolean? } -- Skirt: no pulo, a coxa não passa do pano
 
 local STYLES: { [string]: Style } = {
 	-- passinho miúdo, curvada, a mão nas costas; para e dá bronca de dedo em pé; foge rodando a sacola no ar
 	Vo = {
 		Wave = "L",
+		Skirt = true,
 		Walk = { Stride = 15, Knee = 16, Lift = 22, Lean = -16, Head = 14, Sway = 5, Side = 0.07, Twist = 5, Slide = 0.75, Max = 2.5, R = { 6, 0, 9, 6, 6 }, HangR = 0, L = { -24, -112, -6, 78, 3 } },
 		Flee = { Stride = 32, Knee = 18, Lift = 46, Fly = 0.12, Lean = -12, Head = 10, Sway = 6, Side = 0.06, Twist = 8, Slide = 0.7, Max = 3.2, R = { 164, 0, 6, 10, 0, 24 }, L = { 30, 0, -34, 60, 26 } },
 		Scare = { R = { 150, 0, 26, 20 }, L = { 60, 60, 20, 100 } },
@@ -297,8 +298,9 @@ local STYLES: { [string]: Style } = {
 	-- desfila de salto, um pé na frente do outro; para e se abana; foge de passo miúdo com a bolsa no alto
 	Madame = {
 		Wave = "R",
-		Walk = { Stride = 25, Knee = 4, Lift = 30, Lean = 3, Head = 5, Sway = 8, Side = 0.05, Twist = 9, Cross = 6, Slide = 0.9, Max = 2.3, R = { 14, 0, 26, 62, 10 }, L = { 26, 0, -10, 62, 4 }, HangL = 0 },
-		Flee = { Stride = 30, Knee = 14, Lift = 60, Fly = 0.1, Lean = -8, Head = 12, Sway = 6, Twist = 8, Cross = 4, Slide = 0.65, Max = 3.4, R = { 150, 0, 34, 24, 0, 0, 12 }, L = { 70, 0, -16, 70, 0, 0, 5 }, HangL = 0 },
+		Skirt = true,
+		Walk = { Stride = 18, Knee = 4, Lift = 30, Lean = 3, Head = 5, Sway = 8, Side = 0.05, Twist = 9, Cross = 6, Slide = 0.9, Max = 2.9, R = { 14, 0, 26, 62, 10 }, L = { 26, 0, -10, 62, 4 }, HangL = 0 },
+		Flee = { Stride = 21, Knee = 14, Lift = 60, Fly = 0.1, Lean = -8, Head = 12, Sway = 6, Twist = 8, Cross = 4, Slide = 0.65, Max = 3.8, R = { 150, 0, 34, 24, 0, 0, 12 }, L = { 70, 0, -16, 70, 0, 0, 5 }, HangL = 0 },
 		Scare = { R = { 96, 40, 0, 104 }, L = { 60, 0, -20, 70 } },
 		Idle = { 1.2, function(u: number): Pose
 			local w, s = math.sin(4 * TAU * u), math.sin(TAU * u)
@@ -357,8 +359,12 @@ local function scare(style: Style): (number) -> Pose
 		local up = math.sin(math.pi * math.clamp((u - 0.08) / 0.8, 0, 1))
 		local pose: Pose = { Waist = { 9 * up, 0, 0 }, Neck = { 16 * up, 0, 0 } }
 		local down = legs(pose, 12 * (1 - up))
-		pose.RightHip, pose.RightKnee = { 12 + 26 * up, 0, 12 * up }, { -24 - 46 * up, 0, 0 }
-		pose.LeftHip, pose.LeftKnee = { 12 - 22 * up, 0, -14 * up }, { -24 - 34 * up, 0, 0 }
+		local a, b, c, d = 26, 46, 22, 34
+		if style.Skirt then
+			a, b, c, d = 5, 26, 9, 20
+		end
+		pose.RightHip, pose.RightKnee = { 12 + a * up, 0, 12 * up }, { -24 - b * up, 0, 0 }
+		pose.LeftHip, pose.LeftKnee = { 12 - c * up, 0, -14 * up }, { -24 - d * up, 0, 0 }
 		pose.Root = { 0, 0, 0, 0, down + 0.95 * up, 0 }
 		arm(pose, "Right", style.Scare.R)
 		arm(pose, "Left", style.Scare.L)
