@@ -9,9 +9,9 @@
 	blocos, as luzes da planta) e o JSON ganha swaps = [{ name, model, pos, yaw, scale, colors, alphas }] no frame da casa
 	(o mesmo formato das âncoras do export.py): a prévia põe o FBX ali. Task 27: o mesmo para os outros modelos que o
 	PlotBuilder troca na hora (Cerca1..3, Farm, Esteira1..15, Maquina1..15, Porta e as travas), cada um no frame em que o PlotBuilder o
-	pôs (o pivô do clone); a tela do alambrado o alpha da tela, a porta a cor da casa e
-	o portão de um terreno sendo invadido o alpha do portão aberto. As travas saem na ordem das vagas (slot), e as de um terreno sendo invadido com o
-	movimento de recolhidas e a porta de escancarada (moves, o que o DoorFX faz na tela).
+	pôs (o pivô do clone); a tela do alambrado o alpha da tela, a porta a cor da casa e o portão desenhado na cerca some (o Portao<n> fica no
+	lugar). As travas saem na ordem das vagas (slot), e as de um terreno sendo invadido com o movimento de recolhidas, a porta de escancarada e o
+	portão de arrombado (moves, o que o DoorFX e o GateFX fazem na tela).
 
 	Cada terreno ganha um nível diferente (LEVELS abaixo): do Barraco sem cerca (1) ao Sobrado com muro (4).
 	O terreno 6 aparece sendo invadido (Open: porta girada, travas recolhidas e portão quebrado, com as contas do
@@ -71,7 +71,7 @@ assert(sources.PlotBuilder, "o lugar não tem o PlotBuilder")
 local models = roblox.Instance.new("Folder")
 models.Name = "Models3D"
 local fbx = if sources.HouseLayout then args[3] else nil -- lugar antigo (sem a planta das casas): só os blocos
-local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Farm", "Esteira",
+local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Portao1", "Portao2", "Portao3", "Farm", "Esteira",
 	"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia", "Estante" }
 for n = 1, 15 do
 	table.insert(RUNTIME, "Esteira" .. n) -- a esteira de cada nível (Shared/TreadmillLook)
@@ -87,9 +87,9 @@ for _, name in RUNTIME do
 		local pivot = roblox.Instance.new("Part")
 		pivot.Name = "Pivot"
 		pivot.Parent = m
-		if string.sub(name, 1, 5) == "Cerca" then
-			-- uma folha do portão de mentira (invisível): o PlotBuilder põe na peça Gate e deixa a caixa do portão invisível,
-			-- como com o modelo de verdade (as folhas aparecem pelo FBX)
+		if string.sub(name, 1, 5) == "Cerca" and not sources.GateRules then
+			-- lugar antigo: uma folha do portão de mentira (invisível), para o PlotBuilder pôr na peça Gate e deixar a caixa do portão
+			-- invisível, como com o modelo de verdade (as folhas aparecem pelo FBX)
 			local leaf = roblox.Instance.new("Part")
 			leaf.Name = "Portao_000000"
 			leaf.Transparency = 1
@@ -102,6 +102,13 @@ end
 local builder, load = Shim.Load(sources, if #models:GetChildren() > 0 then models else nil)
 local Config = load("Config")
 local glass = sources.HouseLayout and load("HouseLayout").GlassAlpha
+local GateRules = sources.GateRules and load("GateRules")
+local centers = {} -- modelo → o meio de cada peça dele (models.json, junto dos FBX)
+if fbx and fs.isFile(fbx .. "/models.json") then
+	for _, row in serde.decode("json", fs.readFile(fbx .. "/models.json")) :: any do
+		centers[row.name] = row.part_centers
+	end
+end
 local plots = game:GetService("Workspace"):FindFirstChild("Plots")
 local parts, lights, info, swaps, texts = {}, {}, {}, {}, {}
 
@@ -119,7 +126,7 @@ end
 -- a estante de troféus: quem tem o quê, e onde cada miniatura fica (as contas do TrophyShelf)
 local trophyRules = sources.TrophyRules and load("TrophyRules")
 local boxes: { [string]: any } = {}
-if trophyRules and fbx then
+if trophyRules and fbx and fs.isFile(fbx .. "/models.json") then
 	for _, row in serde.decode("json", fs.readFile(fbx .. "/models.json")) do
 		boxes[row.name] = row
 	end
@@ -313,16 +320,37 @@ for _, plot in plots:GetChildren() do
 			local cerca = fence and fence:FindFirstChild("Cerca" .. data.Fence)
 			if cerca then
 				local alphas = {}
+				local look = Config.PlotLook.Fence[2]
+				local mesh = ("%02X%02X%02X"):format(look.Mesh[1], look.Mesh[2], look.Mesh[3])
 				if data.Fence == 2 then
-					-- a tela da cerca (Tela) e a do portão (a peça Portao na cor da tela) translúcidas, como o PlotBuilder deixa
-					local look = Config.PlotLook.Fence[2]
-					alphas.Tela = look.MeshAlpha
-					alphas[("Portao_%02X%02X%02X"):format(look.Mesh[1], look.Mesh[2], look.Mesh[3])] = look.MeshAlpha
+					alphas.Tela = look.MeshAlpha -- translúcida, como o PlotBuilder deixa
 				end
-				if data.Open then
+				if GateRules then
+					alphas.Portao = 1 -- o portão desenhado na cerca sai
+				elseif data.Open then
 					alphas.Portao = Config.Gate.OpenTransparency
+				elseif data.Fence == 2 then
+					alphas["Portao_" .. mesh] = look.MeshAlpha
 				end
 				swap(cerca.Name, cerca, "Fence/" .. cerca.Name, {}, alphas)
+				local gate = built:FindFirstChild("Gate")
+				local portao = gate and gate:FindFirstChild("Portao" .. data.Fence)
+				if portao then
+					local clear = if data.Fence == 2 then { ["FolhaE_" .. mesh] = look.MeshAlpha, ["FolhaD_" .. mesh] = look.MeshAlpha } else {}
+					swap(portao.Name, portao, "Gate/" .. portao.Name, {}, clear)
+					if data.Open then
+						local sum, n = { 0, 0, 0 }, 0
+						for name, at in centers[portao.Name] or { PertoCadeado_ = { 0, 1.5, 0.4 } } do
+							if string.find(name, "Cadeado_", 1, true) then
+								n += 1
+								for k = 1, 3 do
+									sum[k] += at[k]
+								end
+							end
+						end
+						swaps[#swaps].moves = Shim.GateMoves(Config, GateRules, data.Fence, { sum[1] / n, sum[2] / n, sum[3] / n })
+					end
+				end
 			end
 			for k = 1, 3 do
 				local machine = built:FindFirstChild("FarmMachine" .. k)
@@ -395,7 +423,7 @@ for _, plot in plots:GetChildren() do
 			end
 		end
 		if built and data.Open then
-			Shim.Open(built, Config)
+			Shim.Open(built, Config, GateRules)
 		end
 		if built then
 			for _, part in Shim.Parts(built) do

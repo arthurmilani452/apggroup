@@ -58,7 +58,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # a casa por dentro (Shared/HomeLayout): os níveis 3 e 4, o pedestal dos troféus e as pilhas de dinheiro
            "CasaDentroB",
            # o povo da rua: as peças do corpo, que todos dividem, e o modelo de cada pessoa (soldado no R15)
-           "Pedestres"]
+           "Pedestres",
+           # o portão das bases: as duas folhas que abrem e o cadeado mascarado
+           "Portoes"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")

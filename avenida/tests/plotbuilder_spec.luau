@@ -659,7 +659,7 @@ return function(t)
 		end
 		-- a invasão: a porta gira (as contas do Invasion) sem entrar em Hitbox de móvel
 		if door then
-			Shim.Open(built, Config)
+			Shim.Open(built, Config, t.require("ReplicatedStorage/Shared/GateRules"))
 			local hit = {}
 			for i = 0, 8 do
 				for j = 0, 6 do

@@ -1,7 +1,8 @@
 --[[
 	BaseNear (ModuleScript em StarterPlayer > StarterPlayerScripts): o miúdo das esteiras e das máquinas de dinheiro (as peças que começam com
 	Perto: moedas, parafusos, frisos; PertoGira_ é o miúdo que gira junto) só aparece nas bases perto da câmera. De longe ninguém distingue, e o celular desenha um terço.
-	O mesmo com o cofre e as travas da porta (Config.FX.Near.Whole), que somem inteiros.
+	O mesmo com o miúdo das folhas do portão (o modelo Portao<n>, na peça Gate) e com o cofre e as travas da porta (Config.FX.Near.Whole), que
+	somem inteiros.
 	As contas são do Shared/CullRules (Near), os números do Config.FX.Near. Só esta tela muda (LocalTransparencyModifier).
 	  BaseNear.Start()
 	  BaseNear.Scan(eye?)   uma volta agora, olhando de `eye` (o laço chama; as conferências também)
@@ -73,8 +74,9 @@ function BaseNear.Scan(eye: Vector3?)
 				look(group, true)
 				continue
 			end
-			for _, skin in if group:IsA("Model") then group:GetChildren() else {} do
-				if skin:IsA("Model") and skin:GetAttribute("Stage") ~= nil then
+			local gate = group.Name == "Gate"
+			for _, skin in if gate or group:IsA("Model") then group:GetChildren() else {} do
+				if skin:IsA("Model") and (gate or skin:GetAttribute("Stage") ~= nil) then
 					look(skin, false)
 				end
 			end

@@ -65,7 +65,6 @@ Config.Gate = {
 	RegenPercent = 0.05, -- 5% da vida por segundo
 	AlarmEvery = 20, -- no máximo um aviso a cada 20 s
 	AlarmFor = 20, -- depois de um golpe, o alarme da base fica ligado por mais 20 s
-	OpenTransparency = 0.7, -- portão aberto (vida zerada) fica quase transparente e sem colisão
 }
 
 Config.Farm = {
@@ -179,6 +178,9 @@ Config.PlotLook = {
 		},
 	},
 	GateWidth = 8,
+	-- as folhas do portão (o frame dele: no chão, no meio do vão, +Z = a rua): a dobradiça a Hinge studs do meio e até quantos graus cada
+	-- cercado abre sem encostar no poste (o pilar do muro é mais largo)
+	GateLeaf = { Hinge = 3.8, Stop = { 98, 98, 88 } },
 	Padlock = { 255, 196, 48 },
 	-- Pistões: travas grossas que atravessam a porta saindo de cilindros na parede (como no rascunho).
 	-- Size = a haste (diâmetro, comprimento, diâmetro); ao abrir, a haste entra no cilindro (Invasion: PistonSink).
@@ -1606,7 +1608,7 @@ Config.FX.Mint = {
 		Sign = { X = 5.4, Z = 6.6, Turn = 170, W = 4.2, H = 2.4, Up = 2, Far = 45 },
 	},
 }
--- O miúdo das esteiras e das máquinas (as peças Perto do modelo) some da tela nas bases a mais de Far studs da câmera (CullRules.Near).
+-- O miúdo das esteiras, das máquinas e do portão (as peças Perto do modelo) some da tela nas bases a mais de Far studs da câmera (CullRules.Near).
 -- Whole = os modelos da base que somem inteiros de longe, pelo começo do nome (o cofre e as travas, de 3 studs)
 Config.FX.Near = { Far = 130, LowFar = 70, Margin = 12, Scan = 0.3, Whole = { "Cofre", "Trava" } }
 -- A porta da casa e as travas (DoorFX); quando cada uma solta é o Invasion que diz (Config.Invasion.LocksLead)
@@ -1625,6 +1627,39 @@ Config.FX.Door = {
 	-- os sons são os que já existem: o dos pistões, a pancada de metal e a de madeira
 	Out = { Name = "Pistons", Volume = 0.75, Speed = 1.05 }, In = { Name = "Hit_PeDeCabra", Volume = 0.5, Speed = 1.15 },
 	Open = { Name = "Hit_TacoMadeira", Volume = 0.9, Speed = 0.7 }, Close = { Name = "Hit_TacoMadeira", Volume = 0.8, Speed = 0.85 },
+}
+-- O portão da base (GateFX; as contas no Shared/GateRules): as duas folhas giram na dobradiça, na tela de cada um. A vida, o Open e a
+-- colisão são do servidor (Config.Gate, Invasion). Studs e graus no frame do portão (Config.PlotLook.GateLeaf)
+Config.FX.Gate = {
+	Hinge = Config.PlotLook.GateLeaf.Hinge,
+	Far = 160, LowFar = 90, Scan = 0.3, Check = 0.05, -- s entre olhar quem está perto
+	-- quem tem passe: abre a Reach studs (ou Lead s de corrida, até ReachMax) de quem vem vindo (Coming studs/s) e fecha Slack mais longe
+	Reach = 9.5, Lead = 0.5, ReachMax = 17, Coming = 1, Slack = 1.5,
+	-- um estranho a Stranger studs, na rua: abre em cima da hora (Late, ou LateLead s), fecha Shut studs depois de a pessoa passar e, com ela
+	-- parada, só espera aberto se ela está no vão (a menos de Door studs)
+	Stranger = 14, Late = 6, LateLead = 0.3, Shut = 5.2, Door = 4,
+	Clear = 4.2, ClearTime = 0.15, -- quem vem de dentro mais perto que isso: abre para a rua, para não passar nele
+	-- a mola: Open/OpenMax = a pressa (rad/s) para quem anda (até Walk studs/s) e para quem corre, Close = a de fechar, Second = a outra folha
+	-- sai atrás (s); Bounce/CloseBounce = o tranquinho no batente
+	Walk = 16, Open = 8, OpenLead = 0.32, OpenMax = 17, Close = 5.4, Damp = 0.5, Push = 4, Second = 0.05,
+	Bounce = 0.5, CloseBounce = 0.35, Rest = 22, Sub = 1 / 240, MaxStep = 0.1, Loud = 120, -- Loud: batida (graus/s) que faz som
+	-- a pancada: Hit graus (fraca, forte; HitFull = a parte da vida da mais forte) e quanto o portão cede para dentro até arrombar
+	Hit = { 1.6, 5 }, HitFull = 0.2, RattleTime = 0.6, RattleFade = 5, RattleRate = 42, Sag = 5,
+	-- arrombado: as folhas saem a Burst graus/s; a E para em Crooked graus e tomba Tilt (um por cercado), apoiada no chão
+	Burst = 1100, BurstBounce = 0.38, BurstPull = 9, Crooked = 66, Tilt = { 13, 6.5, 6 }, FallFade = 5, FallRate = 13, Foot = 0.8, Mend = 0.3,
+	-- o cadeado: solta e voa para a rua (Speed), quica Hops vezes, fica deitado a Floor do chão e, na volta, pula para o lugar em Home s
+	Lock = { Speed = { 1.7, 15, 3.9 }, Gravity = 62, Bounce = 0.42, Keep = 0.62, Hops = 2, Floor = 0.3, Turns = 2, Yaw = 24, Home = 0.42, Arc = 2.2 },
+	Dangle = { Rate = 13, Damp = 0.24, Max = 48, Push = 0.055 }, Pop = 0.16, PopAt = 12, -- pendurado na folha; a argola destrava Pop studs
+	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 16, Life = 0.5, Speed = 20, Spread = 60, Size = { 0.4, 0 }, Alpha = 0, Color = { 255, 196, 84 }, Glow = 1, Rise = -30, Drag = 1 },
+	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.8, Speed = 8, Spread = 70, Size = { 0.8, 2.6 }, Alpha = 0.5, Color = { 222, 208, 184 }, Glow = 0, Rise = 1, Drag = 4 },
+	Click = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 6, Life = 0.35, Speed = 7, Spread = 80, Size = { 0.3, 0 }, Alpha = 0, Color = { 255, 226, 120 }, Glow = 1, Rise = 0, Drag = 2 },
+	-- os sons são os que já existem; um por cercado: madeira, cano e ferro
+	Sounds = {
+		Unlock = { Name = "UiEquip", Volume = 0.35, Speed = 1.25 }, Lock = { Name = "UiEquip", Volume = 0.45, Speed = 0.9 },
+		Burst = { Name = "Hit_PeDeCabra", Volume = 0.9, Speed = 0.7 }, Drop = { Name = "Hit_PeDeCabra", Volume = 0.35, Speed = 1.7 },
+		Stop = { { Name = "Hit_TacoMadeira", Volume = 0.3, Speed = 1.25 }, { Name = "Hit_TacoAluminio", Volume = 0.2, Speed = 1.2 }, { Name = "Hit_PeDeCabra", Volume = 0.25, Speed = 0.85 } },
+		Shut = { { Name = "Hit_TacoMadeira", Volume = 0.45, Speed = 1.05 }, { Name = "Hit_TacoAluminio", Volume = 0.3, Speed = 0.95 }, { Name = "Hit_PeDeCabra", Volume = 0.4, Speed = 0.7 } },
+	},
 }
 Config.FX.Shake.Smoke = 0.2
 Config.FX.Shake.Slip = 0
@@ -2419,6 +2454,9 @@ Config.Models = {
 	PontoOnibus = 122077278571383,
 	Porta = 100965809361962,
 	PortaLojaFolha = 99076207205089,
+	Portao1 = 0, -- as duas folhas do portão de cada cercado (Portoes.py): esperando o envio; até lá, as folhas em blocos, que também abrem
+	Portao2 = 0,
+	Portao3 = 0,
 	PortaoMansao = 91760554258666,
 	PosteJardim = 129378541762513,
 	PosteRua = 111104278027175,
