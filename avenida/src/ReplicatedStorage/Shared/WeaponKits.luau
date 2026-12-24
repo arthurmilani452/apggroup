@@ -13,9 +13,10 @@
 
 	No fim, a cara de cada uma no ar e no alvo (quem desenha é o WeaponFX):
 	  Trail  o rastro, só na hora do golpe (o movimento diz quando em Trail = { de, até }; sem isso, em volta do Hit). Color = { começo, fim };
-	         Alpha = transparência no começo; Life = quanto dura (s); Strips = { { de, até }, ... } as fitas, em studs da mão para a ponta
+	         Alpha = transparência no começo; Life = quanto dura (s); Strips = { { de, até }, ... } as fitas, em studs da mão para a ponta;
+	         Thin = a largura que sobra no fim da fita (1 = não afina)
 	  Mark   o adesivo de gibi que aparece no acerto, de frente para a câmera: Size (studs), Life (s), Show (o jeito de aparecer) e Shapes, de
-	         baixo para cima: { forma, x, y, largura, altura, giro, cor, fio } na fração do Size, contado do meio (y para baixo)
+	         baixo para cima: { forma, x, y, largura, altura, giro, cor } na fração do Size, contado do meio (y para baixo)
 	  Word   a cor da palavra do acerto (Strings, POW_<arma>), só para quem bateu e para quem apanhou
 	  Pause  a paradinha do acerto, só na tela de quem bateu (s)
 	  Air    o som de cortar o ar: { volume, velocidade } do Throw que já existe; Bits = as lascas: { quantas, tamanho, cores }
@@ -317,7 +318,7 @@ Moves.PeDeCabraRun = { -- andando: baixo, rente à perna, com o gancho para a fr
 	},
 }
 -- finca: de trás da cabeça até o chão, com o gancho para baixo, e puxa de volta
-Moves.PeDeCabraA = {
+Moves.PeDeCabraA = { -- o ferro para no ombro, afunda um palmo e fica preso
 	Weapon = "PeDeCabra", Length = 0.66, Hit = 0.17, Priority = ACTION, In = 0.05, Out = 0.12,
 	Keys = {
 		mix(THUG, { T = 0, Root = { 0, 0, 0 }, RF = STAND_R, LF = STAND_L }),
@@ -325,12 +326,12 @@ Moves.PeDeCabraA = {
 			Root = { 1, 0, 0, 0, -0.05, 0.06 }, RF = { 0.52, 0.15 }, LF = { -0.5, -0.15, 0.2, 6 } },
 		{ T = 0.1, Ease = "Linear", Waist = { 16, -18, -4 }, Neck = { -6, 14, 0 }, R = { 1.35, 2.2, 0.2 }, Re = { 1, -0.2, -0.6 }, Aim = { 0.05, 0.5, 0.86 }, Face = { 0, 0.86, -0.5 }, Spin = 0, L = { -0.7, 0.95, -1.45 }, Le = { -0.8, -1, 0 },
 			Root = { 5, 0, 0, 0, 0.06, 0.15 }, RF = { 0.55, 0.35 }, LF = { -0.5, -0.4, 0.4, 10 } },
-		{ T = 0.17, Ease = "In", Waist = { -20, 14, 0 }, Neck = { 12, -12, 0 }, R = { 0.6, 0.62, -1.9 }, Re = { 1, -0.6, 0.2 }, Aim = { -0.04, 0.12, -1 }, Face = { 0, -1, -0.1 }, Spin = 0, L = { -1.15, 0.15, -0.9 }, Le = { -1, -0.4, 0.6 },
+		{ T = 0.17, Ease = "In", Waist = { -20, 14, 0 }, Neck = { 12, -12, 0 }, R = { 0.58, 1.08, -1.72 }, Re = { 1, -0.6, 0.2 }, Aim = { -0.04, 0.3, -0.95 }, Face = { 0, -0.95, -0.3 }, Spin = 0, L = { -1.15, 0.15, -0.9 }, Le = { -1, -0.4, 0.6 },
 			Root = { -4, 0, 0, 0, -0.28, -0.35 }, RF = { 0.6, 0.45, 0.16, -30 }, LF = { -0.58, -0.8 } },
-		{ T = 0.25, Ease = "Out", Waist = { -36, 18, 0 }, Neck = { 22, -14, 0 }, R = { 0.42, -0.72, -1.72 }, Re = { 1, -0.2, 0.4 }, Aim = { -0.06, -0.54, -0.84 }, Face = { 0, -0.84, 0.54 }, Spin = 0, L = { -1.55, -0.2, -0.1 }, Le = { -1, 0, 0.8 },
-			Root = { -8, 0, 0, 0, -0.42, -0.42 }, RF = { 0.6, 0.45, 0.24, -38 }, LF = { -0.58, -0.8 } },
-		{ T = 0.35, Ease = "InOut", Waist = { -38, 16, 0 }, Neck = { 24, -12, 0 }, R = { 0.44, -0.78, -1.68 }, Re = { 1, -0.2, 0.4 }, Aim = { -0.06, -0.55, -0.83 }, Face = { 0, -0.83, 0.55 }, Spin = 0, L = { -1.45, -0.35, -0.4 }, Le = { -1, 0, 0.8 },
-			Root = { -8, 0, 0, 0, -0.42, -0.4 }, RF = { 0.6, 0.45, 0.24, -38 }, LF = { -0.58, -0.8 } }, -- ficou preso
+		{ T = 0.25, Ease = "Out", Waist = { -27, 18, 0 }, Neck = { 16, -14, 0 }, R = { 0.46, 0.84, -1.78 }, Re = { 1, -0.4, 0.3 }, Aim = { -0.06, 0.16, -0.98 }, Face = { 0, -0.98, -0.16 }, Spin = 0, L = { -1.55, -0.2, -0.1 }, Le = { -1, 0, 0.8 },
+			Root = { -6, 0, 0, 0, -0.36, -0.34 }, RF = { 0.6, 0.45, 0.22, -34 }, LF = { -0.58, -0.8 } },
+		{ T = 0.35, Ease = "InOut", Waist = { -28, 16, 0 }, Neck = { 17, -12, 0 }, R = { 0.48, 0.77, -1.74 }, Re = { 1, -0.4, 0.3 }, Aim = { -0.06, 0.13, -0.98 }, Face = { 0, -0.98, -0.13 }, Spin = 0, L = { -1.45, -0.35, -0.4 }, Le = { -1, 0, 0.8 },
+			Root = { -6, 0, 0, 0, -0.36, -0.32 }, RF = { 0.6, 0.45, 0.22, -34 }, LF = { -0.58, -0.8 } }, -- ficou preso
 		{ T = 0.48, Ease = "Out", Waist = { -6, -24, 0 }, Neck = { 6, 20, 0 }, R = { 1.35, 0.05, -0.75 }, Re = { 1, 0.1, 0.8 }, Aim = { -0.2, 0.3, -0.93 }, Face = { 0, -0.6, -0.4 }, Spin = 0, L = { -0.75, -0.2, -1.4 }, Le = { -1, -0.2, 0.3 },
 			Root = { 0, 0, 0, 0, -0.1, 0.05 }, RF = { 0.6, 0.3 }, LF = { -0.55, -0.4 } }, -- puxa
 		mix(THUG, { T = 0.66, Ease = "InOut", Root = { 0, 0, 0 }, RF = STAND_R, LF = STAND_L }),
@@ -356,10 +357,10 @@ Moves.PeDeCabraB = {
 Moves.PeDeCabraHurt = {
 	Length = 0.58, Priority = HURT, In = 0.03, Out = 0.18,
 	Keys = {
-		{ T = 0, Waist = { -20, 0, 0 }, Neck = { -20, 0, 0 }, R = { 1.3, 0.6, -1.0 }, L = { -1.3, 0.6, -1.0 }, Re = { 1, -0.4, 0.2 }, Le = { -1, -0.4, 0.2 } },
-		{ T = 0.1, Ease = "Out", Waist = { -40, 0, 0 }, Neck = { -24, 0, 0 }, R = { 0.75, 1.75, -1.35 }, L = { -0.75, 1.75, -1.35 }, Re = { 1, -0.4, 0.2 }, Le = { -1, -0.4, 0.2 } },
-		{ T = 0.36, Ease = "InOut", Waist = { -34, 4, 0 }, Neck = { -20, 6, 0 }, R = { 0.75, 1.8, -1.2 }, L = { -0.75, 1.8, -1.2 }, Re = { 1, -0.4, 0.2 }, Le = { -1, -0.4, 0.2 } },
-		{ T = 0.47, Ease = "In", Waist = { -16, 2, 0 }, Neck = { -8, 3, 0 }, R = { 1.35, 0.55, -1.15 }, L = { -1.35, 0.55, -1.15 }, Re = { 1, -0.4, 0.2 }, Le = { -1, -0.4, 0.2 } },
+		{ T = 0, Waist = { -12, 0, 0 }, Neck = { -26, 0, 0 }, R = { 1.3, 0.6, -1.0 }, L = { -1.3, 0.6, -1.0 }, Re = { 1, -0.4, 0.2 }, Le = { -1, -0.4, 0.2 } },
+		{ T = 0.1, Ease = "Out", Waist = { -18, 0, 0 }, Neck = { -36, 0, 0 }, R = { 0.72, 2.05, -1.0 }, L = { -0.72, 2.05, -1.0 }, Re = { 1, -0.4, 0.2 }, Le = { -1, -0.4, 0.2 } },
+		{ T = 0.36, Ease = "InOut", Waist = { -16, 4, 0 }, Neck = { -30, 6, 0 }, R = { 0.72, 2.1, -0.95 }, L = { -0.72, 2.1, -0.95 }, Re = { 1, -0.4, 0.2 }, Le = { -1, -0.4, 0.2 } },
+		{ T = 0.47, Ease = "In", Waist = { -9, 2, 0 }, Neck = { -10, 3, 0 }, R = { 1.35, 0.55, -1.15 }, L = { -1.35, 0.55, -1.15 }, Re = { 1, -0.4, 0.2 }, Le = { -1, -0.4, 0.2 } },
 		{ T = 0.58, Ease = "Out", Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, R = { 1.45, -0.6, -0.5 }, L = { -1.45, -0.6, -0.5 }, Re = { 1, -0.4, 0.2 }, Le = { -1, -0.4, 0.2 } },
 	},
 }
@@ -692,17 +693,18 @@ local SOLE = shapes(function(out)
 		line(out, side * 0.32, 0.34, side * 0.44, 0.44, 0.05, WHITE)
 	end
 end)
--- a onda da paulada e as lascas em volta
+-- a madeira estalando: oito lascas soltas, cada uma de um tamanho e meio torta, abrindo em volta da pancada
 local BONK = shapes(function(out)
-	table.insert(out, { "Ring", 0, 0, 0.62, 0.62, 0, INK, 0.13 })
-	table.insert(out, { "Ring", 0, 0, 0.62, 0.62, 0, { 255, 170, 74 }, 0.08 })
-	for i = 0, 6 do
-		local a = math.rad(i * 360 / 7 + 12)
-		local from, to = 0.38, if i % 2 == 0 then 0.5 else 0.45
-		line(out, math.cos(a) * from, math.sin(a) * from, math.cos(a) * to, math.sin(a) * to, 0.085, INK)
-		line(out, math.cos(a) * from, math.sin(a) * from, math.cos(a) * to, math.sin(a) * to, 0.05, if i % 2 == 0 then { 236, 176, 104 } else { 166, 104, 52 })
+	local WOOD = { { 238, 180, 108 }, { 204, 130, 62 }, { 150, 92, 46 } }
+	for i, chip in { { 8, 0.34, 0.28, 0.1, 9 }, { 50, 0.34, 0.17, 0.075, -14 }, { 97, 0.33, 0.27, 0.09, 7 }, { 141, 0.34, 0.15, 0.08, 16 },
+		{ 184, 0.33, 0.26, 0.1, -8 }, { 229, 0.33, 0.18, 0.07, 13 }, { 275, 0.33, 0.28, 0.085, -10 }, { 318, 0.34, 0.16, 0.08, -15 } } do
+		local a, long, thick, turn = math.rad(chip[1]), chip[3], chip[4], chip[1] + chip[5] -- para onde voa, o tamanho e para onde aponta
+		for _, layer in { { 0.05, INK }, { 0, WOOD[(i - 1) % 3 + 1] } } do
+			table.insert(out, { "Box", math.cos(a) * chip[2], math.sin(a) * chip[2], long + layer[1], thick + layer[1], turn, layer[2] })
+		end
 	end
-	star(out, { 0.24, 0.24 }, 0, 0, { 255, 244, 214 })
+	star(out, { 0.24, 0.22, 0.23 }, 0, 0.05, INK)
+	star(out, { 0.24, 0.22, 0.23 }, 0, 0, { 255, 244, 214 })
 end)
 -- três riscos de ferro
 local CLAW = shapes(function(out)
@@ -752,36 +754,36 @@ end)
 
 local Kits: { [string]: any } = {
 	Soco = { Axis = "Y", Draw = "SocoDraw", Guard = "SocoGuard", GuardTime = 1.6, Strikes = { "SocoA", "SocoB" }, Hurt = "SocoHurt",
-		Trail = { Color = { { 255, 255, 255 }, { 255, 226, 130 } }, Alpha = 0.35, Life = 0.12, Strips = { { 0.1, 0.24 }, { -0.24, -0.1 } } },
-		Mark = { Size = 3, Life = 0.26, Show = "Pop", Shapes = POW }, Word = { 255, 214, 74 }, Pause = 0.05, Air = { 0.3, 1.5 } },
+		Trail = { Color = { { 255, 255, 255 }, { 255, 226, 130 } }, Alpha = 0.35, Life = 0.12, Thin = 0.3, Strips = { { 0.1, 0.24 }, { -0.24, -0.1 } } },
+		Mark = { Size = 2.3, Life = 0.26, Show = "Pop", Shapes = POW }, Word = { 255, 214, 74 }, Pause = 0.05, Air = { 0.3, 1.5 } },
 	Chinelo = { Axis = "Z", Slip = { 0, 0, -0.55 }, Tip = 1.35, Base = -0.2, Body = { { 0, 1.35, 0.25 } },
 		Draw = "ChineloDraw", Hold = "ChineloHold", Run = "ChineloRun", Strikes = { "ChineloA", "ChineloB" }, Hurt = "ChineloHurt",
-		Trail = { Color = { { 120, 222, 80 }, { 255, 210, 62 } }, Alpha = 0.25, Life = 0.2, Strips = { { -0.42, 0.42 } } }, -- vai no chinelo que voa
+		Trail = { Color = { { 120, 222, 80 }, { 255, 210, 62 } }, Alpha = 0.25, Life = 0.2, Thin = 0.35, Strips = { { -0.42, 0.42 } } }, -- vai no chinelo que voa
 		Mark = { Size = 2.7, Life = 0.55, Show = "Stamp", Shapes = SOLE }, Word = { 140, 240, 120 }, Pause = 0.06 },
 	TacoMadeira = { Axis = "Y", Tip = 2.75, Base = 1.2, Body = { { 0.3, 1, 0.13 }, { 1, 2.7, 0.24 } },
 		Draw = "TacoMadeiraDraw", Hold = "TacoMadeiraHold", Run = "TacoMadeiraRun", Strikes = { "TacoMadeiraA", "TacoMadeiraB" }, Hurt = "TacoMadeiraHurt",
-		Trail = { Color = { { 255, 236, 196 }, { 226, 138, 62 } }, Alpha = 0.3, Life = 0.15, Strips = { { 1.3, 2.75 } } },
-		Mark = { Size = 3.3, Life = 0.3, Show = "Burst", Shapes = BONK }, Word = { 255, 190, 104 }, Pause = 0.07, Air = { 0.4, 0.95 },
+		Trail = { Color = { { 255, 236, 196 }, { 226, 138, 62 } }, Alpha = 0.2, Life = 0.14, Thin = 0.1, Strips = { { 2.05, 2.75 }, { 1.62, 1.74 } } }, -- o risco grosso da ponta e um fino por dentro
+		Mark = { Size = 2.9, Life = 0.3, Show = "Burst", Shapes = BONK }, Word = { 255, 190, 104 }, Pause = 0.07, Air = { 0.4, 0.95 },
 		Bits = { 5, { 0.1, 0.42, 0.14 }, { { 222, 160, 88 }, { 150, 92, 46 } } } },
 	PeDeCabra = { Axis = "Y", Slip = { 0, -0.3, 0 }, Tip = 2.5, Base = 1.9, Body = { { 0.3, 2.5, 0.14 } },
 		Draw = "PeDeCabraDraw", Hold = "PeDeCabraHold", Run = "PeDeCabraRun", Strikes = { "PeDeCabraA", "PeDeCabraB" }, Hurt = "PeDeCabraHurt",
-		Trail = { Color = { { 255, 92, 84 }, { 178, 184, 194 } }, Alpha = 0.1, Life = 0.2, Strips = { { 2.34, 2.5 }, { 1.85, 1.97 } } },
+		Trail = { Color = { { 255, 92, 84 }, { 178, 184, 194 } }, Alpha = 0.1, Life = 0.2, Thin = 0.2, Strips = { { 2.3, 2.5 }, { 1.85, 1.97 } } },
 		Mark = { Size = 3, Life = 0.32, Show = "Slash", Shapes = CLAW }, Word = { 255, 116, 104 }, Pause = 0.07, Air = { 0.35, 1.2 }, Sparks = true },
 	Estilingue = { Axis = "Y", Tip = 1.5, Base = 1.0, Body = { { 0.3, 0.6, 0.16 }, { 0.6, 1.5, 0.3 } },
 		Draw = "EstilingueDraw", Hold = "EstilingueHold", Run = "EstilingueRun", Strikes = { "EstilingueA", "EstilingueB" }, Hurt = "EstilingueHurt",
 		Fork = { { 0.5, 1.35, 0.05 }, { -0.5, 1.35, 0.05 } }, Band = { 255, 140, 40 }, -- a borracha até a mão esquerda
-		Trail = { Color = { { 255, 255, 255 }, { 70, 150, 255 } }, Alpha = 0.1, Life = 0.16, Strips = { { -0.09, 0.09 } } }, -- vai na pedrinha
+		Trail = { Color = { { 255, 255, 255 }, { 70, 150, 255 } }, Alpha = 0.1, Life = 0.16, Thin = 0.1, Strips = { { -0.09, 0.09 } } }, -- vai na pedrinha
 		Mark = { Size = 2.4, Life = 0.36, Show = "Aim", Shapes = BULL }, Word = { 120, 184, 255 }, Pause = 0.05 },
 	TacoAluminio = { Axis = "Y", Tip = 3.25, Base = 1.4, Body = { { 0.3, 1.1, 0.13 }, { 1.1, 3.2, 0.26 } },
 		Draw = "TacoAluminioDraw", Hold = "TacoAluminioHold", Run = "TacoAluminioRun", Strikes = { "TacoAluminioA", "TacoAluminioB" }, Hurt = "TacoAluminioHurt",
 		Calm = "TacoAluminioB", -- "menos movimento": sem o pião
-		Trail = { Color = { { 255, 255, 255 }, { 150, 186, 236 } }, Alpha = 0.3, Life = 0.26, Strips = { { 1.5, 3.3 } } },
-		Mark = { Size = 3.6, Life = 0.42, Show = "Shine", Shapes = CLANG }, Word = { 214, 230, 250 }, Pause = 0.08, Air = { 0.5, 0.7 },
+		Trail = { Color = { { 255, 255, 255 }, { 150, 186, 236 } }, Alpha = 0.25, Life = 0.24, Thin = 0.1, Strips = { { 2.7, 3.3 }, { 2.2, 2.42 }, { 1.8, 1.88 } } }, -- três riscos, do grosso para o fino
+		Mark = { Size = 2.9, Life = 0.42, Show = "Shine", Shapes = CLANG }, Word = { 214, 230, 250 }, Pause = 0.08, Air = { 0.5, 0.7 },
 		Wave = { 235, 242, 252 }, Drag = true }, -- a onda no chão e a faísca de quando ele vai arrastado
 	Pistola = { Axis = "Z", Pivot = { 0, 0.35, -0.2 }, Tip = 2.2, Base = 1.4, Body = { { -0.3, 1.6, 0.3, 0.78 } },
 		Draw = "PistolaDraw", Hold = "PistolaHold", Run = "PistolaRun", Guard = "PistolaGuard", GuardTime = 1.1, After = "PistolaBlow", Strikes = { "PistolaA", "PistolaB" }, Hurt = "PistolaHurt",
 		Ray = { 46, 230, 214 },
-		Mark = { Size = 2.7, Life = 0.3, Show = "Buzz", Shapes = BUZZ }, Word = { 92, 244, 228 }, Pause = 0.05 },
+		Mark = { Size = 2.5, Life = 0.3, Show = "Buzz", Shapes = BUZZ }, Word = { 92, 244, 228 }, Pause = 0.05 },
 }
 
 return { Kits = Kits, Moves = Moves }

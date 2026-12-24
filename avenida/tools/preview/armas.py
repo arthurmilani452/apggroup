@@ -6,7 +6,7 @@ e quem apanha, no mapa da prévia.
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/armas.py mapa.json <pasta> --fotos [Arma ...]                 cinco quadros de cada arma: saca, segura, anda, prepara, acerta
     python3 avenida/tools/preview/armas.py mapa.json <pasta> --filme [Arma ...] [--fps=30]      um .mp4 de cada arma, na velocidade do jogo, com os sons dele
-    python3 avenida/tools/preview/armas.py mapa.json <pasta> --instantes=0.3,0.5 <Arma>         esses segundos do filme, para olhar de perto
+    python3 avenida/tools/preview/armas.py mapa.json <pasta> --instantes=0.3,0.5 <Arma>         esses segundos do filme ("golpes": cinco de cada golpe), para olhar de perto
     opções: --tamanho=LxA, --lugar=x,z (onde ele fica; olha para +X), --cam=x,y,z:x,y,z:lente (no quadro do boneco)
 
 É ESTUDO: o boneco é de blocos (no jogo é o avatar de quem joga), a luz é a da prévia e a palavra do acerto é desenhada por cima. As contas são as
@@ -29,11 +29,16 @@ import roubo  # noqa: E402  near, turn e a pasta dos sons
 HERE, ROOT, mul, place, part = abertura.HERE, abertura.ROOT, abertura.mul, abertura.place, abertura.part
 ORDER = ["Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola"]
 WORDS = dict(Soco="POU!", Chinelo="PLAFT!", TacoMadeira="TÓC!", PeDeCabra="CRÁC!", Estilingue="NA MOSCA!", TacoAluminio="TÓIM!", Pistola="BZZT!")
-FAR = dict(Soco=3.3, Chinelo=8.5, TacoMadeira=4.5, PeDeCabra=4.2, Estilingue=9, TacoAluminio=4.7, Pistola=9)  # de um corpo ao outro
+FAR = dict(Soco=3.3, Chinelo=7.5, TacoMadeira=4.5, PeDeCabra=4.7, Estilingue=7.5, TacoAluminio=4.8, Pistola=7.5)  # de um corpo ao outro
 MUZZLE = dict(Chinelo=(0, 0, -0.9), Estilingue=(0, 1.4, 0), Pistola=(0, 0.78, -2.3))
+TITLES = dict(Soco="SOCO", Chinelo="CHINELO", TacoMadeira="TACO DE MADEIRA", PeDeCabra="PÉ DE CABRA", Estilingue="ESTILINGUE", TacoAluminio="TACO DE ALUMÍNIO", Pistola="PISTOLA DE BRINQUEDO")
+# o segundo de cada gesto que a foto mostra: sacando, segurando e quanto do golpe na hora de preparar
+DRAWN = dict(Soco=0.12, Chinelo=0.11, TacoMadeira=0.24, PeDeCabra=0.22, Estilingue=0.26, TacoAluminio=0.14, Pistola=0.2)
+HELD = dict(Chinelo=0.62, TacoMadeira=0.75, PeDeCabra=0.55, Estilingue=0.4, TacoAluminio=0.8, Pistola=0.65)
+WALK, STEP = 0.75, 7.5  # no filme ele anda até o alvo: segundos e studs
 SHOT = {"Chinelo": 60, "Estilingue": 190}  # studs/s (Config.FX.Throw.Speed e o PEBBLE do WeaponFX)
 SPOT = (352, -13.5)  # a calçada da zona 2
-FACE, CLOSE = 1.2, 0.09
+FACE, CLOSE = 2, 0.09  # os do WeaponFX
 FONT = next((p for p in (os.environ.get("LUCKIEST", ""), abertura.FONT) if p and os.path.exists(p)), abertura.FONT)
 
 
@@ -95,11 +100,11 @@ class Take:
         kit, moves = info["kits"][weapon], info["moves"]
         self.weapon, self.kit, self.moves = weapon, kit, moves
         self.draw = 0.3
-        self.plays = []
+        self.go = self.draw + moves[kit["Draw"]]["Length"] + 0.6
+        self.plays = [dict(move=kit["Draw"], start=self.draw)]
         if kit.get("Hold"):
-            self.plays.append(dict(move=kit["Hold"], start=self.draw))
-        self.plays.append(dict(move=kit["Draw"], start=self.draw))
-        t = self.draw + moves[kit["Draw"]]["Length"] + 0.45
+            self.plays[:0] = [dict(move=kit["Hold"], start=self.draw, stop=self.go), dict(move=kit["Run"], start=self.go, stop=self.go + WALK), dict(move=kit["Hold"], start=self.go + WALK)]
+        t = self.go + WALK + 0.3
         self.strikes = []
         gap = dict(Pistola=0.12, TacoAluminio=0.2).get(weapon, 0.14)
         for name in kit["Strikes"]:
@@ -127,6 +132,23 @@ class Take:
         if e <= stop:
             return e
         return max(stop, e - s["pause"])
+
+    def went(self, t):
+        """Quanto do caminho até o alvo ele já andou (0 a 1)."""
+        return max(0, min(1, (t - self.go) / WALK))
+
+    def body(self, t):
+        """O corpo por baixo da arma: respirando, ou a corrida enquanto anda (no jogo é o Animate do Roblox)."""
+        still = rest(t)
+        w = max(0, min(1, (t - self.go) / 0.1, (self.go + WALK - t) / 0.1))
+        if w <= 0:
+            return still
+        run = abertura.run_pose(self.went(t) * STEP * math.tau / 5.6)
+        out = {}
+        for n in set(still) | set(run):
+            a, b = [(list(d.get(n, [])) + [0] * 6)[:6] for d in (still, run)]
+            out[n] = [a[k] + (b[k] - a[k]) * w for k in range(6)]
+        return out
 
     def ask(self, t, base):
         plays = [dict(p) for p in self.plays]
@@ -175,21 +197,13 @@ def sticker(tris, kit, size, spin, shut, t, center, right, up):
         c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
         x, y = x * c - y * s, x * s + y * c
         return [center[i] + (right[i] * x - up[i] * y) * k for i in range(3)]
-    for i, (form, x, y, w, h, turn, rgb, *rest_) in enumerate(mark["Shapes"]):
+    for i, (form, x, y, w, h, turn, rgb) in enumerate(mark["Shapes"]):
         if mark["Show"] == "Slash":
             w *= max(0, min(1, (t - (i // 3) * 0.035) / 0.05))
             if w <= 0.01:
                 continue
         c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
         spots = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)] if form == "Box" else stadium(w, h)
-        if form == "Ring":
-            line = rest_[0]
-            outer = stadium(w + 2 * line, h + 2 * line)
-            for a in range(len(spots)):
-                b = (a + 1) % len(spots)
-                q = [world(x + p[0], y + p[1]) for p in (spots[a], outer[a], outer[b], spots[b])]
-                tris.quad(*q, *[(rgb, 1)] * 4)
-            continue
         tris.fan([world(x + p * c - q * s, y + p * s + q * c) for p, q in spots], rgb)
 
 
@@ -203,7 +217,8 @@ def strip(tris, rows, look, now):
     for (t0, a0, b0), (t1, a1, b1) in zip(rows, rows[1:]):
         if abs(t0 - t1) < 0.03:
             c0, c1 = paint(now - t0), paint(now - t1)
-            tris.quad(a0, b0, b1, a1, c0, c0, c1, c1)
+            k0, k1 = [(1 - (1 - look["Thin"]) * min(1, age / look["Life"])) / 2 for age in (now - t0, now - t1)]
+            tris.quad(lerp(a0, b0, 0.5 - k0), lerp(a0, b0, 0.5 + k0), lerp(a1, b1, 0.5 + k1), lerp(a1, b1, 0.5 - k1), c0, c0, c1, c1)
 
 
 def ribbon(tris, a, b, wa, wb, eye, color, alpha=(1, 1)):
@@ -234,12 +249,18 @@ class Scene:
         self.take = Take(weapon, self.info)
         self.kit = self.take.kit
         self.foe = mul(base, place(0, 0, -FAR[weapon], 0, 180))
-        self.track = {}
+        self.view = None  # "perto" (só ele, de frente), "alvo" (os dois), "lado"; None = a do filme
+        self.step = 0  # de quantos studs atrás ele vem andando
+        self.walking = False
         random.seed(weapon)
         self.dice = [[random.random() for _ in range(6)] for _ in range(24)]
 
     def lune(self, asks, shows=()):
         return abertura.lune("armas", dict(asks=asks, shows=list(shows)), self.folder)
+
+    def where(self, t):
+        """Onde ele está: só o filme anda."""
+        return mul(self.home, place(0, 0, self.step * (1 - self.take.went(t))))
 
     def cam(self, t):
         o = self.opts.get("cam")
@@ -247,10 +268,14 @@ class Scene:
             a, b, *f = o.split(":")
             return [*at(self.home, *map(float, a.split(","))), *at(self.home, *map(float, b.split(","))), float(f[0]) if f else 45, 0]
         far = FAR[self.weapon]
-        near = [(4.3, 0.7, -7.4), (0.15, -0.35, -0.3), 41]
-        side = [(9.2 + max(0, far - 4) * 0.9, 1.6, -far * 0.62 - 1.2), (0, -0.45, -far * 0.5), 41]
-        u = max(0, min(1, (t - (self.take.strikes[0]["start"] - 0.42)) / 0.4))
-        u = u * u * (3 - 2 * u)
+        near = [(5.4, 1.1, -8.6), (0.35, 0.15, 0), 43]
+        side = [(max(10.6, far * 1.55), 1.5, -far * 0.5 - 1.4), (0, -0.05, -far * 0.5), 43]
+        if self.weapon in MUZZLE and self.view != "lado":  # os de longe: por cima do ombro, a coisa voando para o fundo
+            side = [(6.4, 2.3, 6.2), (-0.35, -0.1, -far * 0.42), 45]
+        u = max(0, min(1, (t - self.take.go - 0.12) / (WALK - 0.02)))
+        u = {"perto": 0, "alvo": 1}.get(self.view, u * u * (3 - 2 * u))
+        back = self.step * (1 - self.take.went(t)) if self.view is None else 0
+        near = [(near[0][0], near[0][1], near[0][2] + back), (near[1][0], near[1][1], near[1][2] + back), near[2]]
         pos, look = lerp(near[0], side[0], u), lerp(near[1], side[1], u)
         shake = [0, 0]
         for s in self.take.strikes:
@@ -272,7 +297,7 @@ class Scene:
                        if any(k * step <= t <= k * step + life + 0.05 for t in times)}) if life else []
         launch = [s["start"] + s["hit"] for s in self.take.strikes]
         self.times = times
-        asks = [self.take.ask(t, rest(t)) for t in times] + [self.take.hurt(t, rest(t, 2)) for t in times] + [self.take.ask(t, rest(t)) for t in fine + launch]
+        asks = [self.take.ask(t, self.take.body(t) if self.step else rest(t)) for t in times] + [self.take.hurt(t, rest(t, 2)) for t in times] + [self.take.ask(t, rest(t)) for t in fine + launch]
         shows = [(self.weapon, max(0, t - s["land"])) for t in times for s in self.take.strikes]
         data = self.lune(asks, shows)
         n = len(times)
@@ -312,10 +337,11 @@ class Scene:
         me, him = self.me[i], self.him[i]
         cam = self.cam(t)
         f, right, up = axes(cam)
-        rows, _ = abertura.body(dict(who="Robber", bare=False), self.home, me["parts"], self.sizes)
+        here = self.where(t)
+        rows, _ = abertura.body(dict(who="Robber", bare=False), here, me["parts"], self.sizes)
         cop, _ = abertura.body(dict(who="Cop", bare=False), self.foe, him["parts"], self.sizes)
-        parts, models, puffs, lights, tris = rows + cop, [], [], [], Tris()
-        tool = mul(self.home, me["tool"])
+        parts, models, puffs, lights, tris = rows + (cop if self.view != "perto" else []), [], [], [], Tris()
+        tool = mul(here, me["tool"])
         words = []
         away = False
         # o que voa
@@ -347,7 +373,7 @@ class Scene:
                 on = me["pull"] > 0.5
                 moves = {n: hidden if on else [0, 0, 0] for n in ("Band", "Pouch", "Stone")}
                 if on:
-                    palm = at(mul(self.home, me["parts"]["LeftHand"]), 0, -0.05, -0.2)
+                    palm = at(mul(here, me["parts"]["LeftHand"]), 0, -0.05, -0.2)
                     for tip in kit["Fork"]:
                         ribbon(tris, at(tool, *tip), palm, 0.17, 0.12, cam[:3], kit["Band"])
                     parts.append(part(0, [*palm, 1, 0, 0, 0, 1, 0, 0, 0, 1], (0.36, 0.36, 0.36), "9A9CA8"))
@@ -411,7 +437,7 @@ class Scene:
                 u = min(1, e / 0.1) - 1
                 grow = (0.4 + 0.6 * (1 + 2.7 * u ** 3 + 1.7 * u * u)) * (1 - shut * shut)
                 tilt = math.sin(e * 70) * 7 if weapon in ("TacoAluminio", "Pistola") else -5 + (-u) * -14
-                words.append((plus(plus(center, up, kit["Mark"]["Size"] * 0.5 + 0.55), eye, 0.3), grow, tilt))
+                words.append((plus(plus(center, up, kit["Mark"]["Size"] * 0.5 + 0.45), eye, 0.3), grow, tilt))
             if 0 <= e < 0.6 and kit.get("Bits"):
                 n, size, colors = kit["Bits"]
                 for q, d in enumerate(self.dice[:n]):
@@ -425,6 +451,12 @@ class Scene:
                     v = plus(plus([0, 13, 0], unit(plus(goal, self.home[:3], -1)), 13), [math.cos(a) * 9, d[1] * 8, math.sin(a) * 9])
                     p = plus(goal, [v[0] * e, v[1] * e - 20 * e * e, v[2] * e])
                     puffs.append(dict(at=p, size=0.45 * (1 - e / 0.35), color="FFD678", alpha=1, glow=1))
+        if kit.get("Drag") and (self.walking or self.step and 0.08 < take.went(t) < 0.98):  # a faísca da ponta arrastada
+            tip = at(tool, 0, kit["Tip"], 0)
+            for q, d in enumerate(self.dice[:8]):
+                e = (t * 3 + d[0]) % 1 * 0.3
+                p = [tip[0] + (d[1] - 0.5) * 3 * e, foot + 0.12 + (5 * d[2] + 2) * e - 14 * e * e, tip[2] + (d[3] - 0.5) * 3 * e]
+                puffs.append(dict(at=p, size=0.34 * (1 - e / 0.3), color="FFD678", alpha=1, glow=1))
         after = getattr(take, "after", None)
         if after and 0 <= t - after - 0.46 < 0.7:
             e = t - after - 0.46
@@ -437,17 +469,17 @@ class Scene:
 
 
 def letters(path, frame, words, weapon, kit, w, h):
-    """A palavra do acerto por cima da foto, no tamanho do BillboardGui dela (4,4 x 1,5 studs)."""
+    """A palavra do acerto por cima da foto, no tamanho do BillboardGui dela (3,6 x 1,25 studs)."""
     if not words:
         return
     im = Image.open(path).convert("RGB")
     for spot, grow, tilt in words:
         x, y, k = project(frame["cam"], spot, w, h)
         text = WORDS[weapon]
-        size = 1.5 * k * 0.92
+        size = 1.25 * k * 0.92
         font = ImageFont.truetype(FONT, 100)
         wide = font.getlength(text)
-        size = min(size, 4.4 * k / wide * 100) * grow
+        size = min(size, 3.6 * k / wide * 100) * grow
         if size < 6:
             continue
         font = ImageFont.truetype(FONT, max(6, int(size)))
@@ -475,6 +507,12 @@ def render(base, spot, frames, out, size, procs=1):
                 if r.returncode or "erro" in text.lower():
                     print(text[-1500:])
     return [os.path.join(out, "q%04d.png" % i) for i in range(len(frames))]
+
+
+def hold(scene, i):
+    """O quadro i fica com a pose de segurar parado (a mão limpa não tem: mostra a guarda)."""
+    kit = scene.kit
+    scene.me[i] = scene.lune([dict(base=rest(0), move=kit.get("Hold") or kit["Guard"], t=HELD.get(scene.weapon, 0.2))])["frames"][0]
 
 
 def walk(scene, phase):
@@ -509,20 +547,28 @@ def main(args):
             home = place(spot[0], floor + abertura.HIP, spot[1], 0, -90)
             scene = Scene(weapon, home, sizes, tmp, opts)
             take = scene.take
+            scene.step = STEP if "filme" in opts or "instantes" in opts else 0
             if "filme" in opts:
                 scene.prepare([i / fps for i in range(int(take.end * fps))])
                 batch.append((weapon, scene, [scene.frame(i) for i in range(len(scene.times))]))
                 continue
             if "instantes" in opts:
-                scene.prepare([float(v) for v in opts["instantes"].split(",")])
+                ticks = [float(v) for v in opts["instantes"].split(",")] if opts["instantes"] != "golpes" else [
+                    v for s in take.strikes for v in (s["start"] + s["hit"] * 0.5, s["land"] + 0.02, s["land"] + s["pause"] + 0.07, s["land"] + s["pause"] + 0.17, s["land"] + s["pause"] + 0.32)]
+                scene.prepare(ticks)
                 batch.append((weapon, scene, [scene.frame(i) for i in range(len(scene.times))]))
                 continue
             a, b = take.strikes
             pick = float(opts.get("golpe", 0)) and b or a
-            scene.prepare([take.draw + float(opts.get("saca", 0.24)), take.strikes[0]["start"] - 0.44, pick["start"] + pick["hit"] * 0.55, pick["land"] + float(opts.get("acerta", 0.05))])
-            list4 = [scene.frame(i) for i in range(4)]
+            late = dict(TacoMadeira=0.12, PeDeCabra=0.09, Pistola=0.03).get(weapon, 0.055)
+            scene.prepare([take.draw + float(opts.get("saca", DRAWN[weapon])), take.go - 0.1, pick["start"] + pick["hit"] * 0.55, pick["land"] + float(opts.get("acerta", late))])
+            hold(scene, 1)
+            list4 = []
+            for i, view in enumerate(("perto", "perto", "perto" if weapon in ("Estilingue", "Pistola") else "alvo", "alvo")):
+                scene.view = view
+                list4.append(scene.frame(i))
             walk(scene, math.pi / 2)
-            scene.times = [take.strikes[0]["start"] - 0.44]
+            scene.times, scene.view, scene.walking = [take.go - 0.1], "perto", True
             scene.shows = [scene.shows[1]]
             moving = scene.frame(0)
             batch.append((weapon, scene, [list4[0], list4[1], moving, list4[2], list4[3]]))
@@ -543,13 +589,24 @@ def main(args):
         print(out, len(frames), "quadros")
 
 
+def label(im, title, color):
+    """O nome da arma embaixo e o aviso de estudo no canto."""
+    d = ImageDraw.Draw(im)
+    big, small = ImageFont.truetype(FONT, im.height // 13), ImageFont.truetype(FONT, im.height // 28)
+    d.text(((im.width - d.textlength(title, font=big)) / 2, im.height * 0.885), title, font=big, fill=color, stroke_width=max(3, im.height // 130), stroke_fill=(24, 18, 40))
+    d.text((im.width - d.textlength("ESTUDO", font=small) - 14, 12), "ESTUDO", font=small, fill=(255, 255, 255), stroke_width=3, stroke_fill=(24, 18, 40))
+
+
 def film(names, scene, target, fps, tmp):
     """O .mp4 da arma, com os sons do jogo na hora de cada um."""
     take, weapon = scene.take, scene.weapon
     folder = os.path.join(tmp, "f_" + weapon)
     os.makedirs(folder, exist_ok=True)
     for i, path in enumerate(names):
-        os.replace(path, os.path.join(folder, "q%04d.png" % i))
+        im = Image.open(path).convert("RGB")
+        label(im, TITLES[weapon], tuple(scene.kit["Word"]))
+        im.save(os.path.join(folder, "q%04d.png" % i))
+        os.remove(path)
     beats = []
     air = scene.kit.get("Air")
     for s in take.strikes:

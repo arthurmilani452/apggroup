@@ -109,7 +109,7 @@ return function(t)
 		t.check(kit.Pause >= 0.05 and kit.Pause <= 0.08, id .. ": a paradinha é de 0,05 a 0,08 s")
 		t.check(kit.Mark.Life <= 0.6 and #kit.Mark.Shapes <= 40, id .. ": o adesivo é curto e leve")
 		for _, shape in kit.Mark.Shapes do
-			t.check((shape[1] == "Box" or shape[1] == "Oval" or shape[1] == "Ring") and #shape[7] == 3 and math.abs(shape[2]) <= 0.55 and math.abs(shape[3]) <= 0.55, id .. ": forma do adesivo")
+			t.check((shape[1] == "Box" or shape[1] == "Oval") and #shape[7] == 3 and math.abs(shape[2]) <= 0.55 and math.abs(shape[3]) <= 0.55, id .. ": forma do adesivo")
 		end
 		for i = 0, 30 do -- o adesivo: já se vê no primeiro quadro, não some no meio e não vira gigante
 			local size, spin = W.Show(kit.Mark.Show, kit.Mark.Life * i / 30)
@@ -285,6 +285,40 @@ return function(t)
 			end
 		end
 	end
+
+	-------------------------------------------------------------------
+	-- o guia do dono (docs/animacoes-do-dono.md, parte 4) diz os números que o código tem
+	-------------------------------------------------------------------
+	local guide = string.split(t.readFile("avenida/docs/animacoes-do-dono.md"), "\n## 4. ")[2]
+	local function number(text: string): number
+		return tonumber((string.gsub(text, ",", "."))) :: number
+	end
+	local told = 0
+	for id, kit in W.Kits do
+		local row = string.match(guide, "\n| `" .. id .. "` |([^\n]*)")
+		t.check(row ~= nil, "o guia tem a linha de " .. id)
+		local cells = string.split(row or "", "|")
+		for i, name in { kit.Draw, kit.Hold or "", kit.Run or "", kit.Strikes[1], kit.Strikes[2], kit.Hurt } do
+			local long, hit = string.match(cells[i] or "", "([%d,]+) s"), string.match(cells[i] or "", "%(([%d,]+) s%)")
+			if name == "" then
+				t.eq(long, nil, "o guia não promete o que " .. id .. " não tem")
+			else
+				told += 1
+				t.check(long ~= nil and math.abs(number(long) - W.Moves[name].Length) < 0.006, "o guia diz a duração certa de " .. name)
+				t.eq(hit and number(hit), W.Moves[name].Hit, "e a hora da pancada de " .. name)
+			end
+		end
+	end
+	for _, name in { "SocoGuard", "PistolaGuard", "PistolaBlow" } do
+		local long = string.match(guide, "`" .. name .. "` %([^)]-([%d,]+) s")
+		t.check(long ~= nil and math.abs(number(long) - W.Moves[name].Length) < 0.006, "o guia diz a duração certa de " .. name)
+		told += 1
+	end
+	local all = 0
+	for _ in W.Moves do
+		all += 1
+	end
+	t.eq(told, all, "o guia fala de todos os movimentos das armas")
 
 	-------------------------------------------------------------------
 	-- os ganchos: quem decide o acerto continua no servidor

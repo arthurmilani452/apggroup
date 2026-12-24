@@ -74,7 +74,7 @@ type Rig = {
 
 local STILL, GO = 1.2, 2.5 -- velocidade no chão (studs/s) para a pose de parado e a de andando
 local LATE = 0.08 -- o aviso do servidor chegou até tanto depois da pancada: ainda dá a paradinha
-local FACE = 1.2 -- o adesivo fica tantos studs na frente do corpo, para o lado da câmera
+local FACE = 2 -- o adesivo fica tantos studs na frente do corpo, para o lado da câmera (os braços de quem apanha não tapam)
 local FAR = 90 -- mais longe que isto (studs) o golpe dos outros não tem adesivo nem rastro
 local CLOSE = 0.09 -- o adesivo fecha neste tempo (s)
 local PEBBLE = 190 -- a pedrinha (studs/s)
@@ -240,6 +240,7 @@ local function ribbon(parent: Instance, look: any, from: Vector3, to: Vector3): 
 	trail.Attachment0, trail.Attachment1 = a, b
 	trail.Color = ColorSequence.new(rgb(look.Color[1]), rgb(look.Color[2]))
 	trail.Transparency = NumberSequence.new(look.Alpha, 1)
+	trail.WidthScale = NumberSequence.new(1, look.Thin)
 	trail.Lifetime = look.Life
 	trail.LightEmission, trail.LightInfluence = 0.35, 0
 	trail.MinLength = 0.02
@@ -292,7 +293,7 @@ end
 -- O adesivo do acerto: as formas do WeaponKits, de frente para a câmera
 ---------------------------------------------------------------------
 
-type Sticker = { part: Part, gui: BillboardGui, hold: Frame, list: { GuiObject }, spec: any, rings: { { UIStroke | number } }, words: BillboardGui, text: TextLabel, free: boolean, id: number }
+type Sticker = { part: Part, gui: BillboardGui, hold: Frame, list: { GuiObject }, spec: any, words: BillboardGui, text: TextLabel, free: boolean, id: number }
 local stickers: { [string]: { Sticker } } = {}
 local MANY = 4 -- adesivos da mesma arma ao mesmo tempo
 
@@ -326,25 +327,16 @@ local function newSticker(weapon: string): Sticker
 		Skin = false,
 		Parent = gui,
 	})
-	local list, rings = {}, {}
+	local list = {}
 	for i, shape in spec.Shapes do
-		local ring = shape[1] == "Ring"
-		local children: { Instance } = {}
-		if shape[1] ~= "Box" then
-			table.insert(children, UI.create("UICorner", { CornerRadius = UDim.new(0.5, 0) }))
-		end
-		if ring then
-			local stroke = UI.create("UIStroke", { Color = rgb(shape[7]), Thickness = 4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
-			table.insert(children, stroke)
-			table.insert(rings, { stroke, shape[8] })
-		end
+		local children: { Instance } = if shape[1] == "Oval" then { UI.create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) } else {}
 		list[i] = UI.create("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5 + shape[2], 0.5 + shape[3]),
 			Size = UDim2.fromScale(shape[4], shape[5]),
 			Rotation = shape[6],
 			BackgroundColor3 = rgb(shape[7]),
-			BackgroundTransparency = if ring then 1 else 0,
+			BackgroundTransparency = 0,
 			BorderSizePixel = 0,
 			ZIndex = i,
 			Skin = false,
@@ -353,8 +345,8 @@ local function newSticker(weapon: string): Sticker
 	end
 	local words = UI.create("BillboardGui", {
 		Name = "Word",
-		Size = UDim2.fromScale(4.4, 1.5),
-		StudsOffset = Vector3.new(0, spec.Size * 0.5 + 0.55, FACE + 0.3),
+		Size = UDim2.fromScale(3.6, 1.25),
+		StudsOffset = Vector3.new(0, spec.Size * 0.5 + 0.45, FACE + 0.3),
 		LightInfluence = 0,
 		MaxDistance = FAR,
 		ClipsDescendants = false,
@@ -372,17 +364,7 @@ local function newSticker(weapon: string): Sticker
 		StrokeThickness = 3,
 		Parent = words,
 	})
-	return { part = part, gui = gui, hold = hold, list = list, spec = spec, rings = rings, words = words, text = text, free = true, id = 0 }
-end
-
--- a grossura de um fio (fração do tamanho) em pixels, na distância de agora
-local function pixels(studs: number, pos: Vector3): number
-	local camera = workspace.CurrentCamera
-	if not camera then
-		return 4
-	end
-	local far = math.max(2, (camera.CFrame.Position - pos).Magnitude)
-	return math.clamp(studs * camera.ViewportSize.Y / (2 * far * math.tan(math.rad(camera.FieldOfView) / 2)), 1, 40)
+	return { part = part, gui = gui, hold = hold, list = list, spec = spec, words = words, text = text, free = true, id = 0 }
 end
 
 local function stick(weapon: string, pos: Vector3, turn: number, talk: boolean)
@@ -410,9 +392,6 @@ local function stick(weapon: string, pos: Vector3, turn: number, talk: boolean)
 	local id, spec, still = s.id, s.spec, calm()
 	s.part.CFrame = CFrame.new(pos)
 	s.part.Parent = FX.Folder()
-	for _, ring in s.rings do
-		(ring[1] :: UIStroke).Thickness = pixels(spec.Size * (ring[2] :: number), pos)
-	end
 	s.gui.Enabled, s.words.Enabled = true, talk
 	local slash = spec.Show == "Slash" and not still
 	local function pose(t: number)

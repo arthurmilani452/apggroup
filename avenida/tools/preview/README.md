@@ -242,6 +242,19 @@ python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/empe 6:1.6 --tamanho=
 monta o mapa uma vez só e tira uma foto por quadro (o formato está no `main.js`, em "quadros de cena"). A prova no motor é o
 `avenida/tools/smoke/entrada_check.py --cena`.
 
+### As armas na mão
+
+`armas.py` tira as fotos e faz o filme de estudo das animações das armas: o `armas.luau` faz as contas com o `WeaponMoves` de verdade e mistura as
+camadas como o `BodyAnim`; o rastro, o voo, o adesivo e a paradinha seguem o `WeaponFX`; a arma é a do Blender (`art/blender/out`).
+
+```sh
+python3 avenida/tools/preview/armas.py /tmp/m.json /tmp/armas --fotos                    # cinco quadros de cada arma
+python3 avenida/tools/preview/armas.py /tmp/m.json /tmp/armas --filme Chinelo --fps=24   # um .mp4 com os sons do jogo
+python3 avenida/tools/preview/armas.py /tmp/m.json /tmp/armas --instantes=1.2,1.25 Soco  # segundos escolhidos do filme
+```
+
+É estudo: o boneco é de blocos e a palavra do acerto é desenhada por cima. A prova no motor é o `avenida/tools/smoke/armas_check.py`.
+
 ## Arquivos
 
 - `export.py`: lê o `.rbxlx` e escreve o JSON (peças visíveis, PointLights ligadas, textos de SurfaceGui,

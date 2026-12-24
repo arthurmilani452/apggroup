@@ -713,3 +713,28 @@ Três missões por dia numa segunda aba do celular do jogo, e um cartão de sete
 - **Conferido:** selene sem erro e Lune 66 ok; no servidor do Roblox, `missoes_check.py` (27 itens do servidor e 21 das telas): o caixa, a vitrine, a entrega, o museu, a esteira, a compra e a fuga contando pelo código de verdade; dois pedidos juntos; mochila cheia; perfil só leitura, saindo e no tutorial; save antigo; a meia-noite com o dedo no botão; os dois lados do 7 de janeiro; e as telas em seis tamanhos.
 - **Falta enviar ao Roblox, com o sim do dono:** quatro ícones (`vitrine`, `colchao`, `caramelo`, `coxinha`, em `art/icons`). Enquanto não têm ID, aparece o ícone antigo mais parecido.
 - **Não conferido:** nenhum jogador de verdade fez uma missão; nada foi visto no Studio nem num celular; ninguém ouviu os sons.
+
+## Animações das armas (24/12/2026, estudo: ainda não publicado)
+
+As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater (dois golpes que se revezam) e acertar. Os movimentos ficam em `Shared/WeaponMoves` (a conta) e `Shared/WeaponKits` (os quadros e a cara de cada uma); quem desenha é o `WeaponFX`, na tela de cada jogador.
+
+| Arma | Quem é | Sacar | Os dois golpes | No alvo |
+|---|---|---|---|---|
+| Soco | boxe de rua | soco na palma da mão | direto e gancho de baixo | estrela amarela, "POU!" |
+| Chinelo | mãe brava | tira do pé | por cima do ombro e de lado; ele volta para a mão | a sola carimbada, "PLAFT!" |
+| Taco de Madeira | malandro | gira no pulso e descansa no ombro | rebatida e volta | onda e lascas, "TÓC!" |
+| Pé de Cabra | capanga | sai do casaco e bate na palma | finca de cima e arromba de baixo | três arranhões, "CRÁC!" |
+| Estilingue | moleque | estica a borracha para testar | em pé e deitado | alvo, "NA MOSCA!" |
+| Taco de Alumínio | pesado | vem arrastado no chão | o pião (acerta em volta) e a marretada | brilho de metal e onda no chão, "TÓIM!" |
+| Pistola | herói de filme | gira no dedo | dois tiros com tranco; no fim sopra o cano | choque, "BZZT!" |
+
+- **Decisão W1: o servidor continua decidindo tudo.** Dano, alcance, intervalo, mira e quem foi acertado são os de antes. Ele só passou a dizer, no aviso que já mandava, quem bateu e em quem, para o desenho saber.
+- **Decisão W2: o desenho do acerto espera a arma chegar** (de 0,05 a 0,21 s; no chinelo e na pedrinha, o tempo do voo). O dano já entrou; só o som, o adesivo e o corpo de quem apanhou esperam, para a pancada parecer pancada.
+- **Decisão W3: a paradinha (0,05 a 0,08 s) é só na tela de quem bateu.** Ninguém para de andar por causa dela, e "menos movimento" desliga.
+- **Decisão W4: bater corta o sacar na hora.** Quem troca de arma e clica no mesmo instante bate no mesmo instante.
+- **Decisão W5: segurar fica por baixo de tudo.** Malote, cena, esconderijo, skate e tonto mandam mais; a arma some da mão quando uma cena usa os braços e volta depois.
+- **Decisão W6: gráficos baixos ficam sem rastro, lasca, faísca e onda;** corpo, som e adesivo continuam. Boneco antigo (R6) recebe a mesma pose, traduzida.
+- O dono pode trocar qualquer um dos 43 movimentos por um dele: parte 4 do `animacoes-do-dono.md`.
+- **Não precisa enviar nada ao Roblox:** sem modelo, imagem ou som novo.
+- **Conferido:** @@CONFERIDO@@
+- **Não conferido:** ninguém viu no Studio nem num celular de verdade, e ninguém ouviu os sons. No servidor de teste as armas são as de peças simples; o elástico e o chinelo com o modelo 3D só foram vistos na prévia (`tools/preview/armas.py`).

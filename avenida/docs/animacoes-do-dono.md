@@ -7,7 +7,7 @@ São três tipos de coisa:
 
 | O que é | Onde você faz | O que você me manda |
 |---|---|---|
-| 1. Movimento do boneco | Moon Animator ou o Animation Editor do Roblox | o número (ID) da animação |
+| 1. Movimento do boneco (e 4. o das armas) | Moon Animator ou o Animation Editor do Roblox | o número (ID) da animação |
 | 2. Câmera das duas cenas | Moon Animator | o arquivo da pasta |
 | 3. Efeito (fumaça, faísca, água) | VFX Studio | o arquivo do efeito |
 
@@ -156,6 +156,34 @@ Isto é conselho, o jogo não confere:
 - no `SkateTrail`, até 15, porque várias pessoas andam de skate juntas;
 - imagens pequenas (256 x 256 já basta);
 - sem luz (PointLight) dentro do efeito.
+
+---
+
+## 4. Cada arma do seu jeito
+
+Agora cada arma tem o seu conjunto: o gesto de sacar, a pose de segurar parado e andando, dois golpes que se revezam e o jeito de quem apanha.
+Vale o mesmo "Como fazer" da parte 1. Dá para mandar um só; o resto continua com a nossa versão.
+
+O nome é o da arma com o final do movimento. Exemplo: `ChineloDraw = 1234567890`.
+
+| Arma | Sacar `Draw` | Segurar `Hold` | Andar `Run` | Golpe `A` (bate em) | Golpe `B` (bate em) | Apanhar `Hurt` |
+|---|---|---|---|---|---|---|
+| `Soco` | 0,42 s | – | – | 0,46 s (0,14 s) | 0,46 s (0,15 s) | 0,42 s |
+| `Chinelo` | 0,44 s | 2,4 s | 0,6 s | 0,64 s (0,16 s) | 0,64 s (0,16 s) | 0,62 s |
+| `TacoMadeira` | 0,45 s | 3 s | 0,6 s | 0,66 s (0,17 s) | 0,66 s (0,18 s) | 0,5 s |
+| `PeDeCabra` | 0,42 s | 2,4 s | 0,6 s | 0,66 s (0,17 s) | 0,66 s (0,18 s) | 0,58 s |
+| `Estilingue` | 0,44 s | 2,2 s | 0,6 s | 0,62 s (0,17 s) | 0,62 s (0,17 s) | 0,56 s |
+| `TacoAluminio` | 0,45 s | 1,6 s | 0,6 s | 0,86 s (0,19 s) | 0,86 s (0,21 s) | 0,6 s |
+| `Pistola` | 0,42 s | 2,6 s | 0,6 s | 0,36 s (0,05 s) | 0,36 s (0,05 s) | 0,46 s |
+
+Mais três, que só uma ou outra tem: `SocoGuard` (a guarda depois do soco, 0,8 s, **repete**), `PistolaGuard` (mirando depois do tiro, 1,2 s, **repete**) e
+`PistolaBlow` (sopra o cano e gira a pistola, 0,95 s).
+
+- `Hold` e `Run` **repetem**: o fim tem de encaixar no começo. Anime só braços, tronco e cabeça; as pernas são do Roblox.
+- "Bate em" é a hora em que a arma chega. O som, o adesivo e o corpo de quem apanhou esperam por ela; na sua animação, deixe a pancada nessa hora.
+- Com a sua animação a arma fica reta na mão, como hoje. O nosso gira a arma na mão também.
+- Se você já mandou `Punch`, `Melee`, `Throw` ou `Shoot` e não mandar o golpe da arma, vale o que você mandou.
+- O dano, o alcance e o intervalo entre os golpes não mudam com a animação.
 
 ---
 
