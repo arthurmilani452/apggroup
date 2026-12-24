@@ -86,6 +86,13 @@ return function(t)
 	local reach = math.sqrt((center[2] - L.Stage.Top - 3) ^ 2 + (size[3] / 2 + 1.5) ^ 2)
 	t.check(reach < Config.Invasion.PromptDistance and reach < Config.Economy.PromptDistance, "de frente para o cofre os prompts aparecem")
 	-- a casinha da rua
+	-- os móveis grandes de cada nível viram corpo, e quem está no lugar de um deles é achado
+	local kept = (L :: any).Solids
+	;(L :: any).Solids = { [2] = { { 12, 18, 0, 3.5, -22, -15 } } }
+	t.eq(#R.Solids(2), #R.Solids(1) + 1, "um corpo a mais no nível 2")
+	t.check(R.InFurniture(2, 14, 3, -18) and R.InFurniture(2, 11.5, 3, -18), "no meio do sofá, ou com o ombro nele")
+	t.check(not R.InFurniture(1, 14, 3, -18) and not R.InFurniture(2, 0, 3, -18) and not R.InFurniture(2, 14, 6.6, -18), "outro nível, longe, ou em cima dele")
+	;(L :: any).Solids = kept
 	t.check(R.InHouse(1, 0, 3, -5) and not R.InHouse(1, 0, 3, 2) and not R.InHouse(1, 40, 3, -5) and not R.InHouse(1, 0, 40, -5), "dentro da casinha")
 	t.check(R.InHouse(4, 11, 3, -20) and not R.InHouse(1, 11, 3, -20), "a casa maior engole mais")
 
@@ -200,6 +207,22 @@ return function(t)
 	t.check(caio.homeIn == nil and caio.hall == nil, "quem estava entrando não entra")
 	t.eq(w.signals[#w.signals], "Caio out 1 invasor", "e a tela dele desfaz a porta")
 	t.check(not w.sys.Enter(caio, 1), "trancada de novo")
+
+	-- comprou a casa nova lá dentro e um móvel apareceu em cima da pessoa: volta para a entrada, sem sair
+	w = world()
+	ana = w.join("Ana", 1); w.owner[1] = ana
+	w.sys.Enter(ana, 1); w.run(2)
+	local solids = (L :: any).Solids
+	;(L :: any).Solids = { [2] = { { 12, 18, 0, 3.5, -22, -15 } } }
+	ana.at = { 0, 3, -20 }
+	w.sys.OnLevel(1)
+	t.eq(#w.placed, 1, "longe do móvel: fica onde está")
+	ana.at = { 14, 3, -18 }
+	w.sys.OnLevel(2)
+	t.eq(#w.placed, 1, "a casa do lado não mexe com ela")
+	w.sys.OnLevel(1)
+	t.check(ana.homeIn == 1 and w.placed[2] == "Ana dentro 1" and ana.at[3] == L.Enter[2], "no lugar do móvel: entrada")
+	;(L :: any).Solids = solids
 
 	-- o dono sai do jogo com gente dentro
 	w = world()

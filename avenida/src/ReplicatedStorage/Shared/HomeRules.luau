@@ -9,6 +9,7 @@
 	  HomeRules.Level(house)        nível da casa no save -> o cenário (1 a HomeLayout.Levels)
 	  HomeRules.Vault()             o cofre grande: { tamanho }, { centro }
 	  HomeRules.Solids(level)       as caixas que seguram o corpo: { Name, Size, At, Yaw?, Wedge? }
+	  HomeRules.InFurniture(level, x, y, z)  o meio do corpo está dentro de um móvel grande daquele nível?
 	  HomeRules.InHouse(level, x, y, z)  dentro da casinha da rua? (x, y, z no frame dela, Shared/HouseLayout: a porta em z = 0, a casa para -Z)
 ]]
 local Shared = script.Parent
@@ -73,6 +74,12 @@ function HomeRules.Vault(): ({ number }, { number })
 	return size, { HomeLayout.Vault.X, HomeLayout.Stage.Top + vault.Feet * scale + size[2] / 2, HomeLayout.Vault.Z }
 end
 
+-- os móveis grandes do cenário daquele nível (HomeLayout.Solids, se houver): { x0, x1, y0, y1, z0, z1 }
+local function furniture(level: number): { { number } }
+	local all: any = (HomeLayout :: any).Solids
+	return if all then all[level] or {} else {}
+end
+
 function HomeRules.Solids(level: number): { Box }
 	local list: { Box } = {}
 	local function box(name: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number)
@@ -102,12 +109,20 @@ function HomeRules.Solids(level: number): { Box }
 	for _, at in HomeLayout.Heroes.At do
 		box("Hero", at[1] - half, at[1] + half, 0, C.Hero[2], at[2] - half, at[2] + half)
 	end
-	-- os móveis grandes do cenário daquele nível: { x0, x1, y0, y1, z0, z1 }
-	local extra: any = (HomeLayout :: any).Solids
-	for _, b in if extra then extra[level] or {} else {} do
+	for _, b in furniture(level) do
 		box("Solid", b[1], b[2], b[3], b[4], b[5], b[6])
 	end
 	return list
+end
+
+function HomeRules.InFurniture(level: number, x: number, y: number, z: number): boolean
+	local wide, tall = C.Body[1], C.Body[2]
+	for _, b in furniture(level) do
+		if x > b[1] - wide and x < b[2] + wide and z > b[5] - wide and z < b[6] + wide and y - tall < b[4] and y + tall > b[3] then
+			return true
+		end
+	end
+	return false
 end
 
 function HomeRules.InHouse(level: number, x: number, y: number, z: number): boolean

@@ -2275,6 +2275,7 @@ Config.Home = {
 	Settle = 1, -- acabou de levar alguém: por este tempo a posição antiga que ainda chega da tela dele não conta (s)
 	Margin = { 3, 4 }, -- quem passou disto das paredes, ou do piso e do teto, já não está no salão (studs)
 	Side = 2.4, -- quem chega junto não nasce um em cima do outro: um no meio, um de cada lado (studs)
+	Body = { 1, 2.5 }, -- meio corpo: para o lado e para cima (studs)
 	Hero = { 2.6, 6.4 }, -- o corpo invisível de cada pedestal: o lado e a altura (com a redoma)
 	Shelf = { 9.7, 11.9, 3.1 }, -- o da estante: a largura, a altura e a fundura a partir da parede
 	Ramp = 1.6, -- a rampinha que sobe para o palco do cofre (studs)

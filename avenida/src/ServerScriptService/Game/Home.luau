@@ -249,6 +249,16 @@ function Home.Make(deps: Deps)
 		clear(index, true)
 	end
 
+	-- a casa mudou de nível em volta de quem está dentro: quem ficou no meio de um móvel novo volta para a entrada
+	function system.OnLevel(index: number)
+		for player, at in table.clone(inside) do
+			local body = if at == index then deps.Body(player, index) else nil
+			if body and HomeRules.InFurniture(deps.Level(index), body.X, body.Y, body.Z) then
+				place(player, index, true)
+			end
+		end
+	end
+
 	function system.Forget(player: any)
 		inside[player], walks[player], last[player], settle[player], walked[player] = nil, nil, nil, nil, nil
 	end
@@ -475,7 +485,11 @@ function Home.OnPlot(player: Player)
 	local room = if index then rooms[index] else nil
 	if index and room and profile then
 		setPrompt(streetDoor(index), "EnterPrompt", index, true)
+		local before = room.level
 		setLevel(room, HomeRules.Level(profile.Data.House))
+		if system and room.level ~= before then
+			system.OnLevel(index)
+		end
 	end
 end
 

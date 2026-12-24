@@ -284,6 +284,17 @@ ON = r"""
 	r.sideReach = sees(ana, vaultPrompt(a, "Prompt"))
 
 	-- 5) compra a casa nova lá dentro: ninguém sai do lugar, o cenário troca de nível, os botões voltam nas peças novas
+	-- (com um sofá de mentira no nível 2, em cima de quem está no canto de morar: a pessoa vai para a entrada)
+	local kept = (L :: any).Solids
+	L.Solids = { [2] = { { 12, 18, 0, 3.5, -22, -15 } } }
+	d.House = 1
+	Plots.Rebuild(ana)
+	pivot(ana, hallOf(a) * CFrame.new(14, standing(ana), -18))
+	d.House = 2
+	Plots.Rebuild(ana)
+	local sofa = Workspace.Homes["Home" .. a]:FindFirstChild("Solid")
+	r.sofa = { sofa ~= nil and sofa.CanCollide, at(ana, hallOf(a))[3], inside(ana, a) }
+	L.Solids = kept
 	r.levels = {}
 	for house = 1, 4 do
 		d.House = house
@@ -532,7 +543,7 @@ end
 """
 
 
-def build(on):
+def build_script(on=True):
     names = ", ".join(json.dumps(s) for s in systems())
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(shared_sources(on)),
@@ -590,6 +601,8 @@ def check(result, on):
         c = get("collect") or [0, 0, 9]
         row(get("collectPress") and c[0] >= 500 and c[1] >= c[0] and c[2] < 2, f"recolhe lá dentro ({c})")
         row(get("around") == ["livre"] * 5 and get("sideReach"), f"dá a volta no cofre e alcança do lado ({get('around')})")
+        z = get("sofa") or [False, 0, False]
+        row(z[0] and near(z[1], -5) and z[2], f"o móvel novo que aparece em cima da pessoa a manda para a entrada ({z})")
         lv = get("levels") or []
         row([x[0] for x in lv] == [1, 2, 3, 4] and all(x[1] for x in lv), f"comprar a casa nova lá dentro não tira ninguém do lugar e troca o nível ({[x[:2] for x in lv]})")
         row(all(x[2] == ["livre"] * 5 for x in lv), f"nos quatro níveis se anda da porta ao cofre e à parede dos troféus ({[x[2] for x in lv]})")
@@ -644,7 +657,7 @@ def check(result, on):
 
 def main():
     on = "--antes" not in sys.argv
-    script = build(on)
+    script = build_script(on)
     if "--script" in sys.argv:
         print(script)
         return 0
