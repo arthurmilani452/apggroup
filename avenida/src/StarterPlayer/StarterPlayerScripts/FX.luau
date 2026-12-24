@@ -1740,7 +1740,8 @@ handlers.SkateTrail = function(_, _, extra, _, at)
 	end
 	local humanoid = at:FindFirstChildOfClass("Humanoid")
 	local feet = root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
-	local behind = CFrame.new(0, -feet + 0.6, 1.9) -- meio stud acima do chão: a fita larga não entra nele
+	-- deitada no chão e um pouco atrás do rabo: alta, colada nele e de frente para a câmera, a fita vista por trás virava uma bola branca de luz
+	local behind = CFrame.new(0, -feet + 0.14, 2.9)
 	local vfx = ReplicatedStorage:FindFirstChild("VFX")
 	local tpl = vfx and vfx:FindFirstChild("SkateTrail")
 	-- o estilo do skate (a loja de Robux) manda nas cores, na largura e nas faíscas; o efeito do dono é só do skate de sempre: quem
@@ -1786,22 +1787,27 @@ handlers.SkateTrail = function(_, _, extra, _, at)
 	trail.Attachment0, trail.Attachment1 = a0, a1
 	trail.Lifetime = cfg.Life
 	trail.MinLength = 0.2
-	trail.LightEmission = 0.5
+	trail.LightEmission = 0.3
 	local keys = {}
 	for i, hex in cfg.Colors do
 		table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#cfg.Colors - 1), Color3.fromHex(hex)))
 	end
 	trail.Color = ColorSequence.new(keys)
-	trail.Transparency = fade(cfg.Clear or 0.25, 1)
-	trail.FaceCamera = cfg.Clear ~= nil
-	trail.WidthScale = if cfg.Clear
-		then NumberSequence.new({ -- a larga nasce fina embaixo da prancha, abre e termina em ponta
-			NumberSequenceKeypoint.new(0, 0.3),
-			NumberSequenceKeypoint.new(0.12, 0.85),
-			NumberSequenceKeypoint.new(0.25, 1),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-		else fade(1, 0.2)
+	trail.FaceCamera = false
+	-- nasce fina e invisível, abre e firma longe da prancha, e termina em ponta
+	trail.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.1, 0.6),
+		NumberSequenceKeypoint.new(0.28, cfg.Clear),
+		NumberSequenceKeypoint.new(0.6, 0.3 + cfg.Clear / 2),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	trail.WidthScale = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.12),
+		NumberSequenceKeypoint.new(0.12, 0.55),
+		NumberSequenceKeypoint.new(0.3, 1),
+		NumberSequenceKeypoint.new(1, 0.1),
+	})
 	a0.Parent, a1.Parent, trail.Parent = root, root, root
 	trails[at] = { trail, a0, a1 }
 	local spark = style.Spark

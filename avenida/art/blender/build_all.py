@@ -54,8 +54,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # as peças dos golpes: as luas, a estrela, o anel do chão, a poeira, o raio, o passarinho e a sola
            "GolpesPecas"]
 
-# os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau
-MOVES = ["Golpes"]
+# os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
+MOVES = ["Golpes", "Manobras"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")
