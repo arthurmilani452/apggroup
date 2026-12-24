@@ -632,6 +632,31 @@ Config.NoteRain = {
 	Gold = { Bill = { 255, 196, 40 }, Glow = { 255, 170, 30 }, Scale = 1.25 }, -- as douradas (prêmio a mais)
 	Sum = { Hold = 1.3, Fade = 0.3, W = 190, H = 48, Up = 4.4 }, -- o "+$" que soma em cima da cabeça
 }
+
+-- O carro-forte (Shared/ArmoredRules, Game/Armored, StarterPlayerScripts/ArmoredTruck): a cada Every segundos ele sai do portão das NOVAS ZONAS,
+-- desce a avenida, para na praça "pro pastel" e o servidor inteiro bate junto. Quem bateu ganha uma viagem de roubo da zona dele, em notas no
+-- chão que só ele vê (Game/NoteRain). Medidas em studs, tempos em segundos
+Config.Armored = {
+	Every = 600, Offset = 150, -- pelo relógio do servidor, longe da hora em que as lojas enchem (de 300 em 300)
+	Warn = 30, Counter = 60, -- o aviso curto, tanto antes de ele sair; o contador do canto, só no último minuto até ele parar
+	Size = { Long = 13.5, Wide = 6.6, High = 7.8 }, -- a caixa dele: é onde se bate
+	-- o caminho: sai pelo meio do portão, vem pela mão dele (Z = -Lane), encosta na baia da praça e volta pela outra mão, dando a volta com raio Turn
+	Path = { Gate = 1054, Clear = 1030, Merge = 990, Lane = 5, Mouth = 75, Bay = 50, BayZ = 8, Park = 35.5, Turn = 6.5 },
+	Speed = { Gate = 7, GateLong = 40, Road = 20, Turn = 10, Home = 32, Up = 10, Down = 14, Crawl = 2.5, Push = 8 },
+	-- gente na frente (até Long do para-choque, Half para cada lado): ele freia e buzina; depois de Patience, segue devagar e a tela de cada um
+	-- põe o próprio boneco de lado (Slide studs/s). Nunca derruba nem machuca
+	Ahead = { Long = 8, Half = 4.4, Patience = 3, Slide = 26 },
+	Stay = 70, Cash = 9, -- a pausa do pastel; e, estourado, quanto ainda fica antes de ir embora mancando
+	-- a vida: batendo sem parar, um sozinho leva Base segundos e cada pessoa a mais soma PerPlayer (com 7, 27; na prática, 30 a 45). Conta quem
+	-- bateu nos últimos Active. Na rua ela não passa de RoadFloor: quem quebra é sempre a turma da praça
+	Fight = { Base = 19, PerPlayer = 1.35, Active = 10, RoadFloor = 0.5 },
+	Stages = { 0.75, 0.5, 0.2 }, -- amassa quando a vida cai abaixo de cada um
+	-- o prêmio: Trips viagens de roubo (o caixa da loja grande da zona da pessoa, a da arma dela), nunca menos que Least; em Notes notas. Quem mais
+	-- bateu leva Top a mais, em TopNotes douradas, e a coroa por Crown segundos
+	Prize = { Trips = 1, Least = 120, Notes = 14, Top = 0.2, TopNotes = 3, Crown = 20 },
+	Rain = { X = 45.5, Z = -3.5, Inner = 2, Outer = 17, MinX = 26, MaxX = 66, MaxZ = 11.5, Off = 2.6 }, -- onde as notas caem: em volta das portas, fora da caixa dele
+	Event = "carro_forte", -- no Analytics: quantos bateram e se quebrou
+}
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
 -- Um modelo ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) ainda troca o corpo inteiro.
