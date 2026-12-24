@@ -267,6 +267,11 @@ function Plots.SkinMint(player: Player)
 	local built = plot and plot:FindFirstChild("Built")
 	if built and profile and not PlotBuilder.SkinMint(built, profile.Data) then
 		Plots.Rebuild(player) -- ainda com as máquinas em blocos: refaz tudo
+	elseif Registry.Home then -- no salão, quem estava no lugar dela não fica preso
+		local ok, err = pcall(Registry.Home.OnPlot, player)
+		if not ok then
+			warn("[Plots] Home.OnPlot falhou:", err)
+		end
 	end
 end
 

@@ -369,7 +369,9 @@ return function(t)
 	for n = 1, #STAGES do
 		fake("Maquina" .. n, { { "Pivot", CF.identity }, { "Corpo_3A3E4A", CF.new(0, 3, 1) }, { "Nota_4AC860", CF.new(p3(STAGES[n].Slot)) }, { "Perto_FFC43A", CF.new(1, 1, 1) } })
 	end
-	local big = Shim.Load(sources, models)
+	local big, module = Shim.Load(sources, models)
+	local HomeOf, Layout = module("Config").Home, module("HomeLayout")
+	-- com a casa por dentro (HomeOf.On) ela fica no salão, menor; sem, no quintal, como sempre foi
 	local function mint(index: number, over: any, stage: number, what: string): any
 		local plot = plotModel(index)
 		local data = { House = 2, Fence = 1, Farm = 1, Pistons = {} }
@@ -383,8 +385,15 @@ return function(t)
 		if not m then
 			return built
 		end
-		local at = local3(plot, "Farm")
-		local frame = plot:FindFirstChild("Anchors").CFrame * CF.new(at.X, 0, at.Z)
+		local at, k = local3(plot, "Farm"), 1
+		local base = plot:FindFirstChild("Anchors").CFrame
+		local hall = base * CF.new(0, Layout.Up, Layout.DoorZ)
+		local frame = base * CF.new(at.X, 0, at.Z)
+		if HomeOf.On then
+			local spot = Layout.Machine
+			frame, k = hall * CF.new(spot.X, 0, spot.Z) * CF.Angles(0, math.rad(spot.Yaw), 0), spot.Scale
+		end
+		t.check(math.abs(m:GetAttribute("Scale") - k) < EPS, label .. ": o tamanho para a tela")
 		t.eq(m:GetAttribute("Level"), math.clamp(data.Farm, 1, Config.Farm.MaxLevel), label .. ": o nível para a tela")
 		local anchor = m:FindFirstChild("Anchor")
 		t.check(anchor and near(frame:ToObjectSpace(anchor.CFrame).Position, V3.zero) and anchor.Transparency == 1 and not anchor.CanCollide, label .. ": a Anchor no frame dela")
@@ -401,14 +410,20 @@ return function(t)
 		local tiny = clones[1]:FindFirstChild("Perto_FFC43A", true)
 		t.check(tiny ~= nil and not tiny.CastShadow and clones[1]:FindFirstChild("Corpo_3A3E4A", true).CastShadow, label .. ": só o miúdo fica sem sombra")
 		local note = clones[1]:FindFirstChild("Nota_4AC860", true)
-		t.check(note and near(frame:ToObjectSpace(note.CFrame).Position, p3(STAGES[stage].Slot)), label .. ": a nota na boca")
+		t.check(note and near(frame:ToObjectSpace(note.CFrame).Position, p3(STAGES[stage].Slot) * k) and near(note.Size, V3.one * k), label .. ": a nota na boca, no tamanho")
 		-- as caixas que não se atravessam: as do modelo de agora, dentro do terreno e fora do caminho do portão
 		local bodies = 0
 		for _, part in m:GetChildren() do
 			if part.Name == "Body" then
 				bodies += 1
 				t.check(part.CanCollide and part.CanQuery and part.Anchored and math.abs(part.Transparency - hidden) < EPS, label .. ": o corpo colide, quase invisível")
-				local p = plot:FindFirstChild("Anchors").CFrame:ToObjectSpace(part.CFrame).Position
+				if HomeOf.On then -- na faixa dela, que os cenários do salão deixam livre
+					local p, free, half = hall:ToObjectSpace(part.CFrame).Position, Layout.Clear[4], part.Size / 2
+					t.check(p.X - half.X > free.X0 and p.X + half.X < free.X1 and p.Z - half.Z > free.Z0 and p.Z + half.Z < free.Z1, label .. ": o corpo na faixa dela")
+					t.check(math.abs(p.Y - half.Y) < EPS and p.Y + half.Y < Layout.Room.H, label .. ": no piso do salão, embaixo do teto")
+					continue
+				end
+				local p = base:ToObjectSpace(part.CFrame).Position
 				t.check(p.X - part.Size.X / 2 > -29.5 and p.X + part.Size.X / 2 < -4, label .. ": o corpo entre o cercado e o caminho")
 				t.check(p.Z - part.Size.Z / 2 > -2.5 and p.Z + part.Size.Z / 2 < 32, label .. ": o corpo na frente da casa, antes do portão")
 			end
@@ -416,8 +431,11 @@ return function(t)
 		t.eq(bodies, #STAGES[stage].Bodies, label .. ": as caixas do corpo")
 		return built
 	end
-	for level = 1, Config.Farm.MaxLevel do
-		mint(1 + level % 7, { Farm = level }, level, "nível " .. level):Destroy()
+	for _, on in { false, true } do
+		HomeOf.On = on
+		for level = 1, Config.Farm.MaxLevel do
+			mint(1 + level % 7, { Farm = level }, level, (if on then "no salão" else "no quintal") .. ", nível " .. level):Destroy()
+		end
 	end
 	mint(1, { Farm = 4, MintLook = 2 }, 2, "visual de um nível que já passou"):Destroy()
 	mint(2, { Farm = 4, MintLook = 7 }, 4, "visual de um nível que ainda não chegou"):Destroy()
@@ -432,6 +450,7 @@ return function(t)
 	t.eq(#built.Mint:GetChildren(), before - #STAGES[3].Bodies + #STAGES[1].Bodies, "nada sobra da outra")
 	t.check(house.Parent == built, "o resto da base fica")
 	t.eq(built.Mint:GetAttribute("Level"), 3, "a renda continua a do nível")
+	t.check(near(skin:FindFirstChild("Nota_4AC860", true).Size, V3.one * Layout.Machine.Scale), "e no tamanho do salão")
 	built:Destroy()
 
 	---------------------------------------------------------------- a porta e as travas (Porta, Trava<Id>, TravaVazia); quem anima é a tela (DoorFX)

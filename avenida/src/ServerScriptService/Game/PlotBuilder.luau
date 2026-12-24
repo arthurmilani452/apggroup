@@ -30,8 +30,9 @@
 	- Cerca<n>: as folhas do portão do modelo (peças Portao_...) viram filhas da peça Gate (o Invasion apaga e acende junto ao
 	  abrir); o Gate fica invisível e segurando quem não é dono; a tela do alambrado (as peças ..._DiamondPlate, a da cerca e
 	  a do portão) fica translúcida; o muro ganha a luz dos lampiões do portão.
-	- Built.Mint: a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base; SkinMint troca só ela. Sem o modelo dela,
-	  as pequenas de sempre:
+	- Built.Mint: a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base; SkinMint troca só ela. Com Config.Home.On ela
+	  fica no salão, em cima do terreno (HomeLayout.Machine), menor (o atributo Scale), e o canto dela no quintal vira um jardim (Built.Corner,
+	  Look.Corner). Sem o modelo dela, as pequenas de sempre, no quintal:
 	- Farm (Built.FarmMachine<k>): a máquina de dinheiro fica como uma âncora do mapa (Swaps): a peça fantasma Anchor no
 	  frame da máquina, o clone chamado Model3D, os atributos Pivot_<Rótulo>/Axis_<Rótulo> de cada peça que se mexe
 	  (Config.PlotLook.Machine.Moving: o Rolo e a Nota, cada um num Model filho do clone com o pivô no ponto e o UpVector no
@@ -978,8 +979,8 @@ local function modelMachine(ctx: Ctx, m: Model, cf: CFrame, clone: Instance)
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
 end
 
--- caixas que colidem, quase invisíveis, no lugar do corpo do modelo (os Body de antes saem): { X0, X1, Z0, Z1, Top } no frame dele
-local function solidBoxes(m: Instance, frame: CFrame, boxes: { { number } })
+-- caixas que colidem, quase invisíveis, no lugar do corpo do modelo (os Body de antes saem): { X0, X1, Z0, Z1, Top } no frame dele, vezes scale
+local function solidBoxes(m: Instance, frame: CFrame, boxes: { { number } }, scale: number)
 	for _, child in m:GetChildren() do
 		if child.Name == "Body" then
 			child:Destroy()
@@ -991,8 +992,8 @@ local function solidBoxes(m: Instance, frame: CFrame, boxes: { { number } })
 		p.Anchored = true
 		p.CastShadow = false
 		p.Transparency = Config.Combat.WallModelAlpha
-		p.Size = Vector3.new(b[2] - b[1], b[5], b[4] - b[3])
-		p.CFrame = frame * CFrame.new((b[1] + b[2]) / 2, b[5] / 2, (b[3] + b[4]) / 2)
+		p.Size = Vector3.new(b[2] - b[1], b[5], b[4] - b[3]) * scale
+		p.CFrame = frame * CFrame.new((b[1] + b[2]) / 2 * scale, b[5] / 2 * scale, (b[3] + b[4]) / 2 * scale)
 		p.Parent = m
 	end
 end
@@ -1005,12 +1006,16 @@ end
 
 -- Built.Mint, a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base: a peça fantasma Anchor no frame dela (no
 -- chão, a frente +X, o caminho do meio), as caixas Body que colidem e o clone com o atributo Stage. O atributo Level (o nível da farm) diz à
--- tela quanto ela rende; quem gira, pisca e faz as notas voarem é a tela de cada um (MintFX)
-local function skinMint(m: Model, frame: CFrame, stage: number): Instance?
+-- tela quanto ela rende e o Scale, o tamanho dela no salão; quem gira, pisca, faz as notas voarem e a esconde de quem está fora da casa é a tela
+-- de cada um (MintFX)
+local function skinMint(m: Model, frame: CFrame, stage: number, scale: number): Instance?
 	local clone = swapModel(MintLook.Model(stage), frame, m, false)
 	if clone then
+		if clone:IsA("Model") and scale ~= 1 then
+			clone:ScaleTo(scale) -- o pivô é o frame dela: cresce e encolhe a partir do chão
+		end
 		clone:SetAttribute("Stage", stage)
-		solidBoxes(m, frame, Look.Mint.Stages[stage].Bodies)
+		solidBoxes(m, frame, Look.Mint.Stages[stage].Bodies, scale)
 	end
 	return clone
 end
@@ -1018,11 +1023,17 @@ end
 local function buildMint(ctx: Ctx, farm: Vector3, data: any): boolean
 	local m = Instance.new("Model")
 	m.Name = "Mint"
-	local cf = CFrame.new(farm)
-	if not skinMint(m, ctx.base * cf, mintStage(data)) then
+	local cf, scale = CFrame.new(farm), 1
+	if Config.Home.On then
+		local room = HomeLayout.Machine
+		cf = CFrame.new(room.X, HomeLayout.Up, HomeLayout.DoorZ + room.Z) * CFrame.Angles(0, math.rad(room.Yaw), 0)
+		scale = room.Scale
+	end
+	if not skinMint(m, ctx.base * cf, mintStage(data), scale) then
 		m:Destroy()
 		return false
 	end
+	m:SetAttribute("Scale", scale)
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
 	m:SetAttribute("Level", math.clamp(math.floor(tonumber(data.Farm) or 1), 1, Config.Farm.MaxLevel))
 	m.Parent = ctx.built
@@ -1465,7 +1476,7 @@ function PlotBuilder.SkinMint(built: Instance, data: any): boolean
 	if old and old:GetAttribute("Stage") == stage then
 		return true
 	end
-	local clone = skinMint(m, anchor.CFrame, stage)
+	local clone = skinMint(m, anchor.CFrame, stage, tonumber(m:GetAttribute("Scale")) or 1)
 	if clone and old then
 		old:Destroy()
 	end

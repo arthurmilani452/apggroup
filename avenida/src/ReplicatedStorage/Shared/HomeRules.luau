@@ -10,6 +10,9 @@
 	  HomeRules.Vault()             o cofre grande: { tamanho }, { centro }
 	  HomeRules.Solids(level)       as caixas que seguram o corpo: { Name, Size, At, Yaw?, Wedge? }
 	  HomeRules.InFurniture(level, x, y, z)  o meio do corpo está dentro de um móvel grande daquele nível?
+	  HomeRules.Machine(bodies)     as caixas do corpo da máquina de dinheiro (Config.PlotLook.Mint) no salão: { x0, x1, y0, y1, z0, z1 }
+	  HomeRules.InMachine(bodies, x, y, z)  o meio do corpo está dentro da máquina?
+	  HomeRules.MachineFront(z)     { x, z } no caminho do meio, na frente dela: para onde vai quem estava no lugar dela
 	  HomeRules.InHouse(level, x, y, z)  dentro da casinha da rua? (x, y, z no frame dela, Shared/HouseLayout: a porta em z = 0, a casa para -Z)
 ]]
 local Shared = script.Parent
@@ -123,6 +126,37 @@ function HomeRules.InFurniture(level: number, x: number, y: number, z: number): 
 		end
 	end
 	return false
+end
+
+-- bodies = { X0, X1, Z0, Z1, Top } de cada caixa, no frame do modelo (o Bodies do visual dela)
+function HomeRules.Machine(bodies: { { number } }): { { number } }
+	local M = HomeLayout.Machine
+	local turn = math.rad(M.Yaw)
+	local cos, sin, k = math.cos(turn), math.sin(turn), M.Scale
+	local list = {}
+	for _, b in bodies do
+		local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+		for _, corner in { { b[1], b[3] }, { b[1], b[4] }, { b[2], b[3] }, { b[2], b[4] } } do
+			local x, z = M.X + (corner[1] * cos + corner[2] * sin) * k, M.Z + (corner[2] * cos - corner[1] * sin) * k
+			x0, x1, z0, z1 = math.min(x0, x), math.max(x1, x), math.min(z0, z), math.max(z1, z)
+		end
+		table.insert(list, { x0, x1, 0, b[5] * k, z0, z1 })
+	end
+	return list
+end
+
+function HomeRules.InMachine(bodies: { { number } }, x: number, y: number, z: number): boolean
+	local slack = 0.2 -- encostado nela não conta: de lado, a colisão mesma empurra para fora
+	for _, b in HomeRules.Machine(bodies) do
+		if x > b[1] + slack and x < b[2] - slack and z > b[5] + slack and z < b[6] - slack and y - C.Body[2] < b[4] - slack then
+			return true
+		end
+	end
+	return false
+end
+
+function HomeRules.MachineFront(z: number): { number }
+	return { 3, math.clamp(z, -30, -8) }
 end
 
 function HomeRules.InHouse(level: number, x: number, y: number, z: number): boolean

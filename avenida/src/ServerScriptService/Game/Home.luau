@@ -5,7 +5,8 @@
 	  de fora (RaidPrompt), só enquanto a invasão abriu a porta ou a casa não tem pistão: quem diz é o Invasion, pelo Home.OnDoor.
 	- Por dentro é um salão só dela, HomeLayout.Up studs em cima do terreno: Workspace.Homes.Home<n>. Ele é fixo (o Plots.Rebuild não mexe nele nem
 	  em quem está lá): a colisão invisível, o atributo Level (o nível da casa) e a peça Exit no vão da porta, com o prompt SAIR. O cenário é de cada
-	  tela. O cofre (Built.Vault) o PlotBuilder já põe no palco do salão: recolher, roubar, alarme e proteção são os de sempre.
+	  tela. O cofre (Built.Vault) o PlotBuilder já põe no palco do salão: recolher, roubar, alarme e proteção são os de sempre. A máquina de dinheiro
+	  (Built.Mint) também fica lá; quem estiver no lugar dela quando ela troca de tamanho vai para a frente dela.
 	- Quem manda é o servidor: pedido aceito -> o sinal "Home" para todas as telas (Remotes.Effect: name, character, { step, plot, raid, level, by,
 	  time }) -> `time` depois, o teleporte. Tela que não desenha nada não muda nada aqui. O atributo HomeIn do jogador é a base em que ele está por
 	  dentro (nil = na rua).
@@ -37,9 +38,10 @@ export type Deps = {
 	Indexes: () -> { number },
 	Owner: (index: number) -> any?,
 	Level: (index: number) -> number,
+	Machine: (index: number) -> { { number } }?, -- as caixas do corpo da máquina de dinheiro que está lá (o Bodies do visual dela)
 	Body: (player: any, index: number) -> Body?, -- nil = sem personagem
 	Stuck: (player: any) -> number?, -- a base em cuja casinha da rua ele está preso
-	Place: (player: any, index: number, inside: boolean, side: number) -> boolean, -- leva para o salão ou para a frente da porta
+	Place: (player: any, index: number, inside: boolean, side: number, at: { number }?) -> boolean, -- leva para o salão (no tapete, ou em at) ou para a rua
 	SetIn: (player: any, index: number?) -> (), -- o atributo HomeIn
 	Signal: (player: any, extra: { [string]: any }) -> (),
 	Notify: (player: any, key: string) -> (),
@@ -73,8 +75,8 @@ function Home.Make(deps: Deps)
 		end
 	end
 
-	local function place(player: any, index: number, into: boolean): boolean
-		if not deps.Place(player, index, into, side(index)) then
+	local function place(player: any, index: number, into: boolean, at: { number }?): boolean
+		if not deps.Place(player, index, into, if at then 0 else side(index), at) then
 			return false
 		end
 		settle[player] = deps.Now() + C.Settle
@@ -259,6 +261,17 @@ function Home.Make(deps: Deps)
 		end
 	end
 
+	-- a máquina de dinheiro trocou: quem ficou dentro do corpo novo dela sai para a frente
+	function system.OnMachine(index: number)
+		local bodies = deps.Machine(index)
+		for player, at in if bodies then table.clone(inside) else {} do
+			local body = if at == index then deps.Body(player, index) else nil
+			if bodies and body and HomeRules.InMachine(bodies, body.X, body.Y, body.Z) then
+				place(player, index, true, HomeRules.MachineFront(body.Z))
+			end
+		end
+	end
+
 	function system.Forget(player: any)
 		inside[player], walks[player], last[player], settle[player], walked[player] = nil, nil, nil, nil, nil
 	end
@@ -323,13 +336,14 @@ local function stuckIn(player: Player): number?
 	return nil
 end
 
-local function place(player: Player, index: number, inside: boolean, side: number): boolean
+local function place(player: Player, index: number, inside: boolean, side: number, at: { number }?): boolean
 	local room, root, character, humanoid = rooms[index], rootOf(player), player.Character, humanoidOf(player)
 	if not (room and root and character) then
 		return false
 	end
 	local up = (if humanoid then humanoid.HipHeight else 2) + root.Size.Y / 2 + 0.05
-	local to = if inside then room.frame * CFrame.new(HomeLayout.Enter[1] + side, up, HomeLayout.Enter[2]) else room.front * CFrame.new(side, up, 0)
+	local spot = at or HomeLayout.Enter
+	local to = if inside then room.frame * CFrame.new(spot[1] + side, up, spot[2]) else room.front * CFrame.new(side, up, 0)
 	local from = root.Position
 	character:PivotTo(to * root.CFrame:ToObjectSpace(character:GetPivot()))
 	root.AssemblyLinearVelocity = Vector3.zero
@@ -478,7 +492,21 @@ function Home.PlayerList(): { Player }
 	return game:GetService("Players"):GetPlayers()
 end
 
--- O Plots.Rebuild chama com o Built novo: o ENTRAR do dono na porta e o nível da casa
+-- o corpo da máquina de dinheiro que está no Built daquela base agora
+local function machineOf(index: number): { { number } }?
+	local plot = Registry.Plots and Registry.Plots.Models()[index]
+	local built = plot and plot:FindFirstChild("Built")
+	local mint = built and built:FindFirstChild("Mint")
+	for _, child in if mint then mint:GetChildren() else {} do
+		local look = Config.PlotLook.Mint.Stages[child:GetAttribute("Stage")]
+		if look then
+			return look.Bodies
+		end
+	end
+	return nil
+end
+
+-- O Plots chama com o Built novo e quando o visual da máquina troca: o ENTRAR do dono na porta, o nível da casa e quem está no lugar da máquina
 function Home.OnPlot(player: Player)
 	local index = Registry.Plots and Registry.Plots.IndexOf(player)
 	local profile = Registry.Data and Registry.Data.Get(player)
@@ -489,6 +517,9 @@ function Home.OnPlot(player: Player)
 		setLevel(room, HomeRules.Level(profile.Data.House))
 		if system and room.level ~= before then
 			system.OnLevel(index)
+		end
+		if system then
+			system.OnMachine(index)
 		end
 	end
 end
@@ -553,6 +584,7 @@ function Home.Init()
 		Level = function(index)
 			return if rooms[index] then rooms[index].level else 1
 		end,
+		Machine = machineOf,
 		Body = bodyOf,
 		Stuck = stuckIn,
 		Place = place,

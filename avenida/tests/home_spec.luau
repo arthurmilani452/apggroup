@@ -93,6 +93,26 @@ return function(t)
 	t.check(R.InFurniture(2, 14, 3, -18) and R.InFurniture(2, 11.5, 3, -18), "no meio do sofá, ou com o ombro nele")
 	t.check(not R.InFurniture(1, 14, 3, -18) and not R.InFurniture(2, 0, 3, -18) and not R.InFurniture(2, 14, 6.6, -18), "outro nível, longe, ou em cima dele")
 	;(L :: any).Solids = kept
+	-- a máquina de dinheiro: cada um dos visuais cabe na faixa dela, longe do teto; quem estava no lugar sai para o caminho do meio
+	local band = L.Clear[4]
+	t.check(band.Z0 > L.Room.Z0 and L.Living.Z0 >= band.Z1 and band.X0 > L.Stage.X1, "a faixa dela não pega o cofre nem o canto de morar")
+	for n, look in Config.PlotLook.Mint.Stages do
+		local boxes = R.Machine(look.Bodies)
+		t.eq(#boxes, #look.Bodies)
+		for _, b in boxes do
+			t.check(b[1] > band.X0 and b[2] < band.X1 and b[5] > band.Z0 and b[6] < band.Z1 and b[4] < L.Room.H - 4, "máquina " .. n .. " na faixa")
+			local x, z = (b[1] + b[2]) / 2, (b[5] + b[6]) / 2
+			t.check(R.InMachine(look.Bodies, x, 3, z), "máquina " .. n .. ": no meio dela")
+			t.check(not R.InMachine(look.Bodies, x, b[4] + C.Body[2], z), "em cima dela não está preso")
+			local front = R.MachineFront(z)
+			t.check(not R.InMachine(look.Bodies, front[1], 3, front[2]) and R.Where(front[1], 3, front[2]) == "in", "máquina " .. n .. ": na frente está livre")
+			for level = 1, L.Levels do
+				t.check(not R.InFurniture(level, front[1], 3, front[2]), "e sem móvel")
+			end
+		end
+	end
+	local first = R.Machine(Config.PlotLook.Mint.Stages[1].Bodies)
+	t.check(first[2][1] < first[1][1], "o monte de notas do lado do caminho do meio")
 	t.check(R.InHouse(1, 0, 3, -5) and not R.InHouse(1, 0, 3, 2) and not R.InHouse(1, 40, 3, -5) and not R.InHouse(1, 0, 40, -5), "dentro da casinha")
 	t.check(R.InHouse(4, 11, 3, -20) and not R.InHouse(1, 11, 3, -20), "a casa maior engole mais")
 
@@ -108,6 +128,7 @@ return function(t)
 			Indexes = function() return { 1, 2 } end,
 			Owner = function(i) return w.owner[i] end,
 			Level = function() return 2 end,
+			Machine = function() return w.machine end,
 			Body = function(p, i)
 				if not p.at then
 					return nil
@@ -119,12 +140,12 @@ return function(t)
 				}
 			end,
 			Stuck = function(p) return w.stuck[p] end,
-			Place = function(p, i, into, side)
+			Place = function(p, i, into, side, at)
 				if not p.at then
 					return false
 				end
 				p.hall, p.door = if into then i else nil, if into then nil else i
-				p.at = if into then { L.Enter[1] + side, 3, L.Enter[2] } else { side, HIGH + 3, -12 }
+				p.at = if at then { at[1] + side, 3, at[2] } elseif into then { L.Enter[1] + side, 3, L.Enter[2] } else { side, HIGH + 3, -12 }
 				w.stuck[p] = nil
 				table.insert(w.placed, p.name .. (if into then " dentro " else " fora ") .. i)
 				return true
@@ -223,6 +244,24 @@ return function(t)
 	w.sys.OnLevel(1)
 	t.check(ana.homeIn == 1 and w.placed[2] == "Ana dentro 1" and ana.at[3] == L.Enter[2], "no lugar do móvel: entrada")
 	;(L :: any).Solids = solids
+
+	-- a máquina de dinheiro trocou de tamanho com gente no lugar dela: só quem ficou dentro do corpo novo sai, para a frente dela
+	w = world()
+	ana = w.join("Ana", 1); w.owner[1] = ana
+	beto = w.join("Beto", 1)
+	w.sys.OnDoor(1, true)
+	w.sys.Enter(ana, 1); w.sys.Enter(beto, 1); w.run(2)
+	ana.at, beto.at = { L.Machine.X, 3, L.Machine.Z }, { 0, 3, -20 }
+	w.sys.OnMachine(1)
+	t.eq(#w.placed, 2, "base sem a máquina grande: nada")
+	w.machine = Config.PlotLook.Mint.Stages[10].Bodies
+	w.sys.OnMachine(2)
+	t.eq(#w.placed, 2, "a máquina do vizinho não mexe com ela")
+	w.sys.OnMachine(1)
+	t.eq(w.placed[3], "Ana dentro 1"); t.eq(#w.placed, 3, "quem estava no caminho fica onde está")
+	t.check(ana.homeIn == 1 and ana.at[3] == L.Machine.Z and not R.InMachine(w.machine, ana.at[1], ana.at[2], ana.at[3]), "na frente dela")
+	w.sys.OnMachine(1)
+	t.eq(#w.placed, 3, "de novo não mexe")
 
 	-- o dono sai do jogo com gente dentro
 	w = world()

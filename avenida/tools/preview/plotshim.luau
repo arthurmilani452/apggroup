@@ -21,6 +21,19 @@ local roblox = require("@lune/roblox")
 
 local Shim = {}
 
+-- o @lune/roblox não tem o Model:ScaleTo: o tamanho e o lugar de cada peça, em volta do WorldPivot (como o Roblox faz)
+roblox.implementMethod("Model", "ScaleTo", function(model: any, scale: number)
+	local pivot, k = model.WorldPivot, scale / (model:GetAttribute("ShimScale") or 1)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local rel = pivot:ToObjectSpace(d.CFrame)
+			d.Size *= k
+			d.CFrame = pivot * (rel - rel.Position + rel.Position * k)
+		end
+	end
+	model:SetAttribute("ShimScale", scale)
+end)
+
 local MARK = {} -- metatable dos marcadores de módulo
 
 local function marker(name: string): any
