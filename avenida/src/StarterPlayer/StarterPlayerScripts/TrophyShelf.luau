@@ -229,11 +229,15 @@ local function openView(shelf: Instance, plot: Instance, frame: CFrame, mine: bo
 	local gui, title, count = plaque(board)
 	gui.Parent = folder
 	if not lowGfx() then
-		local light = Instance.new("PointLight") -- a gambiarra de lâmpadas ilumina a estante de noite
+		local light = Instance.new("PointLight") -- a gambiarra de lâmpadas ilumina a estante de noite (da frente: colada na placa, só a fileira de cima aparecia)
 		light.Color, light.Range, light.Brightness, light.Shadows = rgb(S.Light.Color), S.Light.Range, S.Light.Brightness, false
-		light.Parent = board
+		local lamp = Instance.new("Attachment")
+		lamp.Name = "Lamp"
+		lamp.CFrame = board.CFrame:ToObjectSpace(frame * CFrame.new(S.Light.At[1], S.Light.At[2], S.Light.At[3]))
+		lamp.Parent = board
+		light.Parent = lamp
 		folder.Destroying:Once(function()
-			light:Destroy()
+			lamp:Destroy()
 		end)
 	end
 	folder.Parent = shelf

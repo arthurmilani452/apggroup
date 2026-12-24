@@ -1143,7 +1143,7 @@ Config.Trophies = {
 	Fly = 1.05, FlyHigh = 5, Land = 0.42, Wait = 25, Next = 0.22, -- s: o troféu novo voa do dono até a estante e quica no tampo; Wait: espera a volta de câmera da primeira
 	-- entrega; Next: entre um e outro, quando chegam vários
 	Wall = 3, -- studs: quem está até tanto para fora da parede do salão (a câmera) ainda vê a estante dele
-	Light = { Color = { 255, 208, 140 }, Range = 11, Brightness = 0.9 },
+	Light = { At = { 0, 6.2, 4.2 }, Color = { 255, 208, 140 }, Range = 16, Brightness = 1.4 }, -- uma só, na frente da estante: as cinco fileiras aparecem de noite
 	Burst = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 40, Life = 0.8, Speed = 13, Spread = 70, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 214, 90 }, Glow = 1, Rise = -14, Drag = 2 },
 }
 

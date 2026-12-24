@@ -259,7 +259,8 @@ local ok, err = xpcall(function()
 	r.have = Rules.Count(Rules.Decode(half))
 	local gui = folder(mine).TrophyPlaque
 	r.sign = { gui.Title.Text, gui.Count.Text, gui.Adornee == mine.Board, gui.Title.Font.Name }
-	r.light = mine.Board:FindFirstChildOfClass("PointLight") ~= nil
+	local lamp = mine.Board:FindFirstChildWhichIsA("PointLight", true)
+	r.light = lamp ~= nil and lamp.Parent:IsA("Attachment") and (mine.Anchor.CFrame:PointToObjectSpace(lamp.Parent.WorldPosition) - Vector3.new(table.unpack(T.Light.At))).Magnitude < 0.05
 	-- cada um no lugar: em pé no tampo (ou no degrau), dentro da tábua, sem encostar no vizinho
 	local boxes, bad = {}, {}
 	for _, one in Rules.List do
@@ -357,7 +358,7 @@ local ok, err = xpcall(function()
 	Fx.Scan(eye)
 	open_ = 0
 	for _, m in others do if folder(m) then open_ += 1 end end
-	r.low = { open_, folder(mine) ~= nil and minis(mine) or -1, Rules.Count(Rules.Decode(text)), mine.Board:FindFirstChildOfClass("PointLight") == nil }
+	r.low = { open_, folder(mine) ~= nil and minis(mine) or -1, Rules.Count(Rules.Decode(text)), mine.Board:FindFirstChildWhichIsA("PointLight", true) == nil }
 	player:SetAttribute("LowGfx", nil)
 	-- 6) menos movimento: aparece no lugar
 	player:SetAttribute("LessMotion", true)
@@ -378,7 +379,7 @@ local ok, err = xpcall(function()
 	r.late = held and folder(mine):FindFirstChild(Rules.Zone(5)[1].Item) ~= nil
 	-- 8) a base some: não sobra nada
 	Fx.Scan(eye + Vector3.new(500, 0, 0))
-	r.left = folder(mine) == nil and mine.Board:FindFirstChildOfClass("PointLight") == nil
+	r.left = folder(mine) == nil and mine.Board:FindFirstChildWhichIsA("PointLight", true) == nil
 	r.all = All
 	-- 9) a casa por dentro: a estante no salão, lá em cima. Da rua nada se monta; o que ela entregou lá fora chega voando quando entra, um de cada vez
 	Config.Home.On = true
@@ -581,7 +582,7 @@ def check_world(result):
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
     total = get("all") or 41
     row(get("far") is True and get("near") == [total, total - (get("have") or 0)], f"de longe nada; de perto as {get('have')} que tem e as {total - (get('have') or 0)} que faltam em sombra ({get('near')})")
-    row(get("sign") == ["MINHAS RELÍQUIAS", f"{get('have')}/{total} · NÃO MEXER!", True, "PermanentMarker"] and get("light") is True, f"a placa escrita à mão, com a luz ({get('sign')})")
+    row(get("sign") == ["MINHAS RELÍQUIAS", f"{get('have')}/{total} · NÃO MEXER!", True, "PermanentMarker"] and get("light") is True, f"a placa escrita à mão, com a luz na frente das fileiras ({get('sign')})")
     row(get("bad") == [], f"cada miniatura em pé no lugar dela, na tábua, sem encostar na vizinha ({(get('bad') if get('bad') is not None else ['?'])[:8]})")
     row(get("faces") is True, "todas de frente para a rua")
     row(get("gold") is True and get("rainbow") is True, "a de ouro tem o ouro das vitrines e a de arco-íris vai mudando de cor")
