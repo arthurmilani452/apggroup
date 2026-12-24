@@ -1,5 +1,5 @@
 """
-As esteiras refeitas (art/blender/EsteirasNovas.py e EsteirasNovas2.py: EsteiraNova<n>, a mesma ideia da Esteira<n> com outro acabamento): cabem no palco redondo da
+As esteiras refeitas (art/blender/EsteirasNovas.py, 2 e 3: EsteiraNova<n>, a mesma ideia da Esteira<n> com outro acabamento): cabem no palco redondo da
 frente da base, no limite de triângulos (também de longe), com a lona no mesmo lugar, o caminho de quem corre livre, a tela visível, e cada
 peça que mexe com o nome, o ponto e o eixo do Config.FX.Treadmill.New. Modelo sem número no Config.Models não entra no jogo: fica a de sempre.
 """
@@ -22,7 +22,7 @@ from test_esteiras import CONFIG, MOVES, _belt, _numbers, rows  # noqa: E402
 
 STAGE = (-2.5, 9.5)  # o palco: o meio em x e até onde o desenho vai, em volta dele
 FRONT = 11.7  # a cara (o lado -X, virado para o meio da praça): até onde ela vai, da origem
-SCRIPTS = {"EsteirasNovas.py", "EsteirasNovas2.py"}
+SCRIPTS = {"EsteirasNovas.py", "EsteirasNovas2.py", "EsteirasNovas3.py"}
 DONE = [int(n) for n in re.findall(r"^\tEsteiraNova(\d+) = \d+,", CONFIG, re.M)]
 NAMES = [f"EsteiraNova{n}" for n in DONE]
 
@@ -96,8 +96,9 @@ def drawn():
     sys.path.insert(0, BLENDER)
     import EsteirasNovas
     import EsteirasNovas2
+    import EsteirasNovas3
 
-    return {m.name: m for m in EsteirasNovas.build() + EsteirasNovas2.build()}
+    return {m.name: m for m in EsteirasNovas.build() + EsteirasNovas2.build() + EsteirasNovas3.build()}
 
 
 def test_fits_the_round_stage(drawn):

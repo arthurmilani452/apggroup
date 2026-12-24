@@ -422,7 +422,8 @@ def test_worldlife_handles_the_sea():
 def test_sea_triangle_budget(mapa):
     """R-A16d com os bichos do mar: a vista da Praia (as âncoras a até VIEW_RADIUS do meio da zona 2; as bases ficam mais
     longe) mais os clones da tela (de cada lado, o cardume inteiro e o golfinho) continua até 600.000, e a malha guardada
-    (os modelos diferentes, as casas e o resto das bases que o PlotBuilder põe, mais o Peixe e o Golfinho) até 500.000."""
+    (os modelos diferentes, as casas e o resto das bases que o PlotBuilder põe, mais o Peixe e o Golfinho) até 600.000: o mesmo teto do
+    test_builder.test_swap_triangle_budget desde o pacote de 24/12 (cada zona com a sua rua, os arcos e os letreiros são modelos novos)."""
     _, anchors, _ = mapa
     stats = rows()
     cx, cz = _zone_centres()[2]
@@ -438,7 +439,7 @@ def test_sea_triangle_budget(mapa):
         + [name for kind in ("Esteira", "Maquina")  # uma de cada por base (ModelNames.ServerOnly)
            for name in sorted((f"{kind}{n}" for n in range(1, 16)), key=lambda name: -stats[name]["triangles"])[:7]]
     unique = sum(stats[n]["triangles"] for n in used | set(runtime) if n in stats)
-    assert unique + stats["Peixe"]["triangles"] + stats["Golfinho"]["triangles"] <= 500000, unique
+    assert unique + stats["Peixe"]["triangles"] + stats["Golfinho"]["triangles"] <= 600000, unique
 
 
 # ---------------------------------------------------------------------------- a prévia
