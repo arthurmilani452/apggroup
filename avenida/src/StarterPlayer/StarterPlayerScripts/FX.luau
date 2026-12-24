@@ -1813,7 +1813,7 @@ handlers.SkateTrail = function(_, _, extra, _, at)
 	local spark = style.Spark
 	if spark then
 		local from = Instance.new("Attachment")
-		from.CFrame = behind
+		from.CFrame = behind * CFrame.new(0, 0.16, -0.3) -- rente ao rabo da prancha
 		local e = emitter(from, Color3.fromHex(spark.Color), spark.Size, spark.Life, 2, spark.Rate)
 		e.Acceleration = Vector3.new(0, spark.Rise, 0)
 		from.Parent = root

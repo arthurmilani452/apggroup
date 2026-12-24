@@ -56,7 +56,7 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 | `Slip` | O policial escorrega na casca: pés para cima, cai de costas, levanta. O jogo estica para 2 s | 1,9 s |
 | `SkateOn` | Dá o impulso e sobe no skate | 0,6 s |
 | `SkateRide` | Em cima do skate, de joelhos dobrados. **Repete** | 1,4 s |
-| `SkateFall` | Cai do skate e levanta | 1,5 s |
+| `SkateFall` | Voa de braços para a frente, cai de barriga, escorrega e levanta sacudindo a cabeça | 1,5 s |
 | `HideJump` | Pula para dentro da lixeira ou do arbusto. Só o corpo: o jogo é que leva o boneco até lá | 0,55 s |
 | `HideOut` | Sai da lixeira ou do arbusto | 0,75 s |
 | `SewerDown` | Desce no bueiro. No fim, o corpo tem de estar 7,5 studs para baixo | 0,7 s |
@@ -133,7 +133,7 @@ Quanto mais vale a entrega, maior a festa.
 
 Em `SewerDown` e `SewerUp`, para descer ou subir o corpo inteiro, mova a peça **LowerTorso**.
 
-Com a sua animação no `SkateRide`, o corpo não se inclina sozinho nas curvas. Isso só existe na nossa versão.
+Com a sua animação no `SkateRide`, ela toca sempre igual e a prancha fica parada embaixo do pé. A remada que acompanha a velocidade, o corpo e a prancha tombando na curva, a manobra no pulo e a freada só existem na nossa versão.
 
 ---
 
@@ -178,7 +178,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Slip` | O escorregão: estrelinhas, casca voando | no chão | até 1 s |
 | `HideShake` | Folhas ou poeira quando alguém entra ou sai da lixeira ou do arbusto (é o mesmo para os dois) | no meio da lixeira | até 1 s |
 | `SewerBurst` | Água e tampa do bueiro. Toca na entrada e na saída | no chão | até 1,3 s |
-| `SkateTrail` | O risco atrás do skate. **Fica ligado** enquanto ele anda | no chão, atrás do pé | sempre ligado |
+| `SkateTrail` | O risco atrás do skate. **Fica ligado** enquanto ele anda. Comece transparente: colado na prancha, ele vira uma bola de luz e esconde o skate | no chão, atrás da prancha | sempre ligado |
 | `Hit_Soco` | Batida do soco | onde acertou | até 0,5 s |
 | `Hit_Chinelo` | Batida do chinelo | onde acertou | até 0,5 s |
 | `Hit_TacoMadeira` | Batida do taco de madeira | onde acertou | até 0,5 s |

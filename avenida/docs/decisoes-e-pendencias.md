@@ -990,6 +990,32 @@ O dono apontou dois problemas nas placas das zonas: um cartão escuro que ficava
   pedestres ficou 0,15 stud mais comprida (e a viatura da zona 5 andou 0,07).
 - **Não conferido:** nada foi visto no Studio, num celular ou por um jogador de verdade; os modelos ainda não foram enviados, então o Roblox nunca abriu esses arquivos; o desempenho num aparelho não foi medido.
 
+## Skate vivo (24/12/2026, no ramo `skate`: ainda não publicado)
+
+O dono mandou uma foto do boneco dele em pé e reto em cima do skate, por trás, e disse que parecia estar parado. Agora ele rema, dobra o joelho, tomba na curva, faz manobra no pulo e freia, e a prancha se mexe junto.
+
+| Momento | O corpo | A prancha |
+|---|---|---|
+| Parado | o pé direito no chão, o esquerdo em cima; respira e olha em volta | vai e volta debaixo do pé |
+| Saindo | três empurrões fortes, com poeira no pé | nariz mexendo a cada empurrão |
+| Andando | base baixa, o peso troca de lado; um empurrão a cada 2,4 s mais ou menos, no ritmo da velocidade | balança com o peso |
+| Curva | a mão de dentro quase no chão, a de fora no alto | tomba com o corpo |
+| Pulo | agacha, bate o rabo, sobe os joelhos; no chão, amassa e solta poeira | vai no pé, e gira a manobra do estilo |
+| Freada | corpo para trás, braço no alto | nariz para cima, o rabo riscando faísca |
+
+As manobras: Clássico roda no eixo comprido, Neon gira deitada, Fogo faz as duas juntas, Gelo tem a mão agarrando a borda, Ouro gira o corpo inteiro e Arco-íris roda duas vezes.
+
+- **Os movimentos são do Blender:** `art/blender/Manobras.py` anima os controles (onde pisa cada pé, o quadril, a prancha) no mesmo esqueleto das armas e grava o `Shared/SkateMoves`. O `Shared/SkateRules` mistura os movimentos pela velocidade, pela curva e pelo pulo de verdade, e só no fim dobra as pernas. O `SkateFX` desenha.
+- **Decisão SK1: nada disso passa pelo servidor.** Velocidade, altura e tempo do pulo, preço e queda são os de antes. A prancha se mexe pela solda (C0) só na tela de cada um, e volta ao lugar quando a pessoa desce.
+- **Decisão SK2: o pé manda na perna.** A conta parte de onde o pé pisa, então ele não entra na prancha nem flutua, em boneco de qualquer tamanho. Quem não alcança o chão abaixa o quadril.
+- **Decisão SK3: com o malote, o braço direito é do malote** (o clipe `Carry` toca por baixo) e a manobra fica menor.
+- **Decisão SK4: o rastro nasce fino e transparente, deitado no chão, meio stud atrás da prancha.** Antes ele nascia colado e virado para a câmera, e por trás virava uma bola branca de luz.
+- **Decisão SK5: quem está longe gasta menos.** Até 45 studs, todo quadro; até 90, um quadro em três; mais longe, quatro vezes por segundo; depois de 130 (70 com gráficos baixos), nada. Gráficos baixos: metade das vezes, sem poeira e sem faísca. "Menos movimento": a pose de andar, parada.
+- O boneco antigo (R6) e quem puser um ID no `SkateRide` ficam com a pose de antes, que só tomba na curva.
+- **Não precisa enviar nada ao Roblox:** sem modelo, imagem ou som novo.
+- **Conferido:** @@CONFERIDO-SKATE@@
+- **Não conferido:** ninguém viu no Studio nem num celular de verdade, e o custo num aparelho não foi medido. O rastro só foi visto na nossa prévia, que imita o do Roblox.
+
 ## Animações das armas (24/12/2026, estudo: ainda não publicado)
 
 As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater (dois golpes que se revezam) e acertar. Os movimentos ficam em `Shared/WeaponMoves` (a conta) e `Shared/WeaponKits` (os quadros e a cara de cada uma); quem desenha é o `WeaponFX`, na tela de cada jogador.

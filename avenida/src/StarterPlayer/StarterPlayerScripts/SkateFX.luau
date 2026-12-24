@@ -82,9 +82,9 @@ function SkateFX.Ride(model: Model): Ride?
 	end
 	local yaw = facing()
 
-	-- o skate pode chegar um instante depois do atributo
+	-- o skate pode chegar um instante depois do atributo, e chega de novo quando a pessoa sai de vista e volta
 	local function ready(now: number): boolean
-		if rig then
+		if rig and pieces and pieces[1].weld.Parent then
 			return true
 		elseif now - looked < 0.2 then
 			return false

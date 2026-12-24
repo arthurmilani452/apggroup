@@ -7,7 +7,7 @@ vistos da câmera do jogo (por trás) e de lado. "Hoje" é a pose de antes (Skat
     python3 avenida/tools/preview/skate.py mapa.json <pasta> --poses=Idle:0,Push:0.4,Air:0.5     movimentos sozinhos, por trás, de lado e de frente
     python3 avenida/tools/preview/skate.py mapa.json <pasta> --folha                             skate.jpg: hoje e novo, por trás e de lado
     python3 avenida/tools/preview/skate.py mapa.json <pasta> --filme [--fps=30]                  skate.mp4: hoje e depois o novo
-    opções: --lugar=x,z (o começo; anda para +X), --estilo=Gelo, --partes=n (navegadores ao mesmo tempo)
+    opções: --lugar=x,z (o começo; anda para +X), --centro=x,z e --volta=studs (o pedaço do mapa que entra), --estilo=Gelo, --partes=n (navegadores)
 
 É ESTUDO: o boneco é de blocos (no jogo é o avatar de quem joga), a luz é a da prévia e o rastro é desenhado aqui com as contas do Trail. As poses são as
 do jogo: skate.luau roda o SkateRules de verdade em cima de um percurso de mentira. A prova é no Roblox.
@@ -291,21 +291,21 @@ def sheet(world, out, opts, sizes, spot, floor):
     def ride(*args, **more):
         return Ride(*args, **dict(dict(style=style, spot=spot), **more))
     names = dict(Classico="CLÁSSICO", Neon="NEON", Fogo="FOGO", Gelo="GELO", Ouro="OURO", ArcoIris="ARCO-ÍRIS")
-    rides = [ride(4, go(24, 1.6, 9)), ride(2, go(24, 0, 9), lambda t: 3.0 if 0.9 < t < 1.5 else 0, start=24), ride(2, go(24, 0, 9), jumps=[(0.8, JUMP)], start=24),
+    rides = [ride(4, go(24, 1.6, 9)), ride(3, go(24, 0, 9), lambda t: 3.2 if 2 < t < 2.4 else 0, start=24), ride(2, go(24, 0, 9), jumps=[(0.8, JUMP)], start=24),
              ride(2, go(24, 0, 0.7), start=24), ride(4, go(24, 0.2, 9), carry=True)]
     rides += [ride(1.7, go(24, 0, 9), jumps=[(0.6, JUMP)], style=name, start=24) for name in ORDER]
     with tempfile.TemporaryDirectory() as tmp:
         start, bend, hop, halt, bag, *tricks = takes(rides, floor, sizes, tmp)
         kick = start.when("Kick")
         moments = [("PARADO", start, int(0.9 / STEP)), ("REMADA 1", start, kick + int(0.62 / STEP)), ("REMADA 2", start, kick + int(0.7 / STEP)), ("REMADA 3", start, kick + int(0.86 / STEP)),
-                   ("CURVA", bend, int(1.45 / STEP)), ("PULO", hop, hop.when("Air", after=0.24)), ("FREADA", halt, halt.when("Brake", after=0.2)), ("COM O MALOTE", bag, int(2.9 / STEP))]
+                   ("CURVA", bend, int(2.38 / STEP)), ("PULO", hop, hop.when("Air", after=0.24)), ("FREADA", halt, halt.when("Brake", after=0.2)), ("COM O MALOTE", bag, int(2.9 / STEP))]
         w, h = map(int, opts.get("tamanho", "330x400").split("x"))
         frames = []
         for back in (True, False):
             for new in (False, True):
                 for _, take, i in moments:
                     root, high = flat(take.ride.at(i, floor), floor), take.ride.root[i][1]
-                    frames.append(take.frame(i, behind(root, floor, lens=38, up=-0.35 + high * 0.75) if back else side(root, floor, lens=38, up=-0.5 + high * 0.75), new))
+                    frames.append(take.frame(i, behind(root, floor, lens=38, up=-0.35 + high * 0.75) if back else side(root, floor, lens=39, up=-0.4 + high * 0.9), new))
         for take in tricks:
             i = take.when("Air", after=0.17 if take.ride.style != "Gelo" else 0.24)
             root, high = flat(take.ride.at(i, floor), floor), take.ride.root[i][1]
@@ -357,13 +357,13 @@ def film(world, out, opts, sizes, spot, floor):
 
     def turn(t):
         return next((v for a, b, v in bends if a <= t < b), 0)
-    run = Ride(8.2, go(24, 1.4, 6.35), turn, [(5.2, JUMP)], style=style, spot=spot)
+    run = Ride(7.8, go(24, 1.4, 6.2), turn, [(5.1, JUMP)], style=style, spot=spot)
     bag = Ride(2.6, go(24, 0, 9), lambda t: 2.7 if 1.7 < t < 2.05 else -2.7 if 2.05 < t < 2.4 else 0, style=style, spot=spot, carry=True, start=24)
     with tempfile.TemporaryDirectory() as tmp:
         run, bag = takes([run, bag], floor, sizes, tmp)
-        plan = [(run, i, False) for i in range(int(0.9 / STEP), int(5.9 / STEP), skip)] + [(run, i, True) for i in range(int(0.3 / STEP), int(8.0 / STEP), skip)]
+        plan = [(run, i, False) for i in range(int(1.0 / STEP), int(5.7 / STEP), skip)] + [(run, i, True) for i in range(int(0.5 / STEP), int(7.6 / STEP), skip)]
         plan += [(bag, i, True) for i in range(int(0.5 / STEP), int(2.5 / STEP), skip)]
-        w, h = map(int, opts.get("tamanho", "637x720").split("x"))
+        w, h = map(int, opts.get("tamanho", "480x540").split("x"))
         frames, eye = [], None
         for k, (take, i, new) in enumerate(plan):
             root, high = flat(take.ride.at(i, floor), floor), take.ride.root[i][1]
@@ -378,12 +378,12 @@ def film(world, out, opts, sizes, spot, floor):
             page = Image.new("RGB", (w * 2 + 6, h), (24, 20, 42))
             page.paste(Image.open(shots[k * 2]).convert("RGB"), (0, 0))
             page.paste(Image.open(shots[k * 2 + 1]).convert("RGB"), (w + 6, 0))
-            tag(page, "NOVO" if new else "HOJE", 30, 30, 46, back=(46, 176, 98) if new else (120, 120, 134))
-            tag(page, "ESTUDO. AINDA NÃO ESTÁ NO JOGO.", w * 2 - 18, 26, 24, anchor="rt")
+            tag(page, "NOVO" if new else "HOJE", 24, 24, 38, back=(46, 176, 98) if new else (120, 120, 134))
+            tag(page, "ESTUDO. AINDA NÃO ESTÁ NO JOGO.", w * 2 - 10, 16, 20, anchor="rt")
             if new:
                 state = take.frames[i]["state"]
                 word = "CURVA" if state in ("Glide", "Push") and abs(take.ride.input[i][1]) > 1 else WORDS[state]
-                tag(page, word + (" COM O MALOTE" if take is bag else ""), w + 3, h - 34, 40, anchor="mb")
+                tag(page, word + (" COM O MALOTE" if take is bag else ""), w + 3, h - 24, 34, anchor="mb")
             page.save(os.path.join(joined, "f%04d.png" % k))
         target = os.path.join(out, "skate.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(joined, "f%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "19",
@@ -400,7 +400,8 @@ def main(args):
     floor = float(opts.get("chao", 0.12))
     with open(os.path.join(HERE, "boneco_r15.json"), encoding="utf-8") as f:
         sizes = json.load(f)["parts"]
-    world = world_near(source, spot, float(opts.get("volta", 60)))
+    centre = tuple(float(v) for v in opts["centro"].split(",")) if "centro" in opts else spot
+    world = world_near(source, centre, float(opts.get("volta", 60)))
     if "poses" in opts:
         poses(world, out, opts, sizes, spot, floor)
     if "folha" in opts:
