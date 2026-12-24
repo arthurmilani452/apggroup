@@ -25,10 +25,8 @@
 	  • WeaponMoves.Behind[nome]     o nome do mesmo tranco para quem levou pelas costas
 	  • WeaponMoves.Grip(nome)       o clipe (junta "Grip") de como a arma fica na mão, ou nil: gira o RightGrip
 	  • WeaponMoves.At(nome, t)      a pose resolvida: { Joints, Tool?, PalmR, PalmL }, para os testes e as fotos
-	  • WeaponMoves.Path(nome, d, de, até, n)   por onde passa o ponto a d studs da mão: { { posição, velocidade } } (as fotos)
 	  • WeaponMoves.When(nome, x, z)  o segundo em que a arma acerta quem está naquela direção: o Hit; no pião (Sweep), a vez de cada um
 	  • WeaponMoves.Pull(nome, t)     1 = a borracha do estilingue está na mão esquerda
-	  • WeaponMoves.Show(jeito, t)    o tamanho e o giro do adesivo do acerto (Mark.Show do WeaponKits)
 ]]
 
 local ArmIK = require(script.Parent.ArmIK)
@@ -49,7 +47,6 @@ export type Move = {
 	Hit: number?, -- o segundo em que a arma chega no alvo (ou em que a coisa sai da mão)
 	Show: number?, -- o segundo em que ela aparece na mão de quem saca
 	Lead: string?, -- "L" = quem bate é a mão esquerda
-	Trail: { number }?, -- o rastro acende de um segundo ao outro (sem isso, em volta do Hit)
 	Sweep: { number }?, -- a arma dá a volta neste pedaço: cada um apanha quando ela passa por ele
 	Smoke: number?, -- o segundo em que sai a fumacinha do cano
 	Special: boolean?, -- o terceiro golpe seguido: maior
@@ -561,66 +558,7 @@ function WeaponMoves.Spot(name: string, d: number, t: number, legs: boolean?): V
 	return pose.Turn * at
 end
 
--- por onde passa o ponto da arma a `d` studs da mão, do segundo `from` ao `to`, em n pedaços (a posição e a velocidade, no quadro da raiz)
-function WeaponMoves.Path(name: string, d: number, from: number, to: number, n: number): { { Vector3 } }
-	local function spot(t: number): Vector3
-		return WeaponMoves.Spot(name, d, t)
-	end
-	local out = {}
-	local e = 0.004
-	for i = 0, n do
-		local t = from + (to - from) * i / n
-		out[i + 1] = { spot(t), (spot(t + e) - spot(t - e)) / (2 * e) }
-	end
-	return out
-end
-
----------------------------------------------------------------------
--- O adesivo do acerto: o tamanho (1 = o do WeaponKits) e o giro (graus) no segundo t; cada arma aparece de um jeito (Mark.Show)
----------------------------------------------------------------------
-
-local function back(u: number): number -- passa um pouco do lugar e volta
-	local v = u - 1
-	return 1 + 2.7 * v * v * v + 1.7 * v * v
-end
-WeaponMoves.Back = back
-
-local SHOWS: { [string]: (number) -> (number, number) } = {
-	Pop = function(t: number): (number, number) -- estoura
-		local u = math.min(1, t / 0.09)
-		return 0.35 + 0.65 * back(u), (1 - u) * -26
-	end,
-	Stamp = function(t: number): (number, number) -- carimba: vem de fora e bate
-		local u = math.min(1, t / 0.06)
-		local bump = if t > 0.06 and t < 0.16 then math.sin((t - 0.06) / 0.1 * math.pi) * 0.08 else 0
-		return 1.7 - 0.7 * u * u - bump, 0
-	end,
-	Burst = function(t: number): (number, number) -- a onda abre até o fim
-		local u = math.min(1, t / 0.2)
-		return 0.4 + 0.75 * (1 - (1 - u) * (1 - u)), u * 14
-	end,
-	Slash = function(_: number): (number, number) -- os riscos crescem um por um (o WeaponFX)
-		return 1, 0
-	end,
-	Aim = function(t: number): (number, number) -- a mira fecha no alvo
-		local u = math.min(1, t / 0.12)
-		return 1.8 - 0.8 * back(u), (1 - u) * 90
-	end,
-	Shine = function(t: number): (number, number) -- o brilho gira e pisca
-		local u = math.min(1, t / 0.12)
-		return 0.2 + 0.8 * back(u) + 0.07 * math.sin(t * 60), 45 * (1 - u) + t * 40
-	end,
-	Buzz = function(t: number): (number, number) -- o choque pula de lado
-		local beat = math.floor(t / 0.045)
-		return if beat % 2 == 0 then 1 else 0.86, ({ 0, 38, -22, 60, 12 })[beat % 5 + 1]
-	end,
-}
-
-function WeaponMoves.Show(kind: string, t: number): (number, number)
-	return SHOWS[kind](t)
-end
-
-local turns: { [string]: { { Vector3 } } } = {}
+local turns: { [string]: { Vector3 } } = {}
 
 function WeaponMoves.When(name: string, x: number, z: number): number
 	local move = Moves[name]
@@ -629,11 +567,14 @@ function WeaponMoves.When(name: string, x: number, z: number): number
 	if not sweep then
 		return best
 	end
-	local path = turns[name] or WeaponMoves.Path(name, 2.6, sweep[1], sweep[2], 20)
+	local path = turns[name] or {}
+	for i = #path, 20 do -- por onde a arma passa
+		path[i + 1] = WeaponMoves.Spot(name, 2.6, sweep[1] + (sweep[2] - sweep[1]) * i / 20)
+	end
 	turns[name] = path
 	local goal, least = math.atan2(x, -z), math.huge
 	for i, spot in path do -- a primeira passada: quem está na frente apanha no Hit, não no fim da volta
-		local gap = math.abs((math.atan2(spot[1].X, -spot[1].Z) - goal + math.pi) % (2 * math.pi) - math.pi)
+		local gap = math.abs((math.atan2(spot.X, -spot.Z) - goal + math.pi) % (2 * math.pi) - math.pi)
 		if gap < least then
 			best, least = sweep[1] + (sweep[2] - sweep[1]) * (i - 1) / (#path - 1), gap
 		elseif least < math.rad(30) then

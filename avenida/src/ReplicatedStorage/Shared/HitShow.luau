@@ -5,7 +5,6 @@
 	  • HitShow.Swing(golpe, relógio, parado?, leve?)   a lua que nasce na arma, o anel e a poeira do pé. No quadro da raiz de quem bate
 	  • HitShow.Hit(arma, especial, e, chão, leve?)     a estrela (ou os raios) do acerto e o risco de poeira. No quadro da pancada: -Z é para onde ela vai
 	  • HitShow.Knock(arma, t, leve?)                   o que acompanha o nocaute. No quadro de quem cai: -Z é quem bateu; On = "Head" é no quadro da cabeça
-	  • HitShow.Word(nocaute?, distância?)            onde fica a palavra (POU!, HOME RUN!), do ponto do acerto
 	  • HitShow.Look(arma, t)                           a cara do corpo no nocaute: { Flash, Dark, Bones } (clarão, chamuscado, esqueletinho)
 	  • HitShow.Stretch(golpe, relógio)                 quanto a arma estica no meio do golpe (1 = nada)
 	  • HitShow.Cap(t, tempo, altura)                   o boné no ar: { quanto do caminho, altura, giro } (0 e 1 = na cabeça)
@@ -263,12 +262,6 @@ function HitShow.Hit(weapon: string, special: boolean?, e: number, floor: number
 		dust(list, Vector3.new(0, floor, -0.5 - 0.9 * out2(e / 0.3)), e - 0.05, if special then 3 else 2, 0.5, 0.7, 0.34, rad(-70), rad(140))
 	end
 	return list
-end
-
--- onde fica a palavra, do ponto do acerto, no quadro da pancada (x para a direita de quem bate, y para cima, -Z para a frente): sempre do lado de fora.
--- No acerto, para lá de quem apanhou; no nocaute, do lado de quem bateu (a vítima precisa do lugar para voar). far = a distância entre os dois
-function HitShow.Word(knock: boolean?, far: number?): Vector3
-	return if knock then Vector3.new(1.4, 3.35, math.clamp((far or 3) - 0.6, 1.2, 4.2)) else Vector3.new(1.1, 2.3, -1.8)
 end
 
 ---------------------------------------------------------------------

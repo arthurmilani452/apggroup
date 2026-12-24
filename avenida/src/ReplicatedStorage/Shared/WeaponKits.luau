@@ -11,13 +11,9 @@
 	  TacoAluminio pesado: arrasta no chão, rebatedor; o pião (acerta em volta) e a marretada. Prega a pessoa no chão
 	  Pistola     herói de filme: gira no dedo, cano para cima; tiros com tranco, o da cintura e o sopro no cano. Choque de esqueletinho
 
-	No fim, a cara de cada uma no ar e no alvo (quem desenha é o WeaponFX):
-	  Trail  o rastro, só na hora do golpe (o movimento diz quando em Trail = { de, até }; sem isso, em volta do Hit). Color = { começo, fim };
-	         Alpha = transparência no começo; Life = quanto dura (s); Strips = { { de, até }, ... } as fitas, em studs da mão para a ponta;
-	         Thin = a largura que sobra no fim da fita (1 = não afina)
-	  Mark   o adesivo de gibi que aparece no acerto, de frente para a câmera: Size (studs), Life (s), Show (o jeito de aparecer) e Shapes, de
-	         baixo para cima: { forma, x, y, largura, altura, giro, cor } na fração do Size, contado do meio (y para baixo)
-	  Word   a cor da palavra do acerto (Strings, POW_<arma>), só para quem bateu e para quem apanhou
+	No fim, as medidas e o resto de cada uma (as peças do golpe, a estrela e o nocaute são do HitShow; quem desenha é o WeaponFX):
+	  Trail  a cauda do que voa (o chinelo e a pedrinha): Color = { começo, fim }; Alpha = transparência no começo; Life = quanto dura (s);
+	         Strips = { { de, até }, ... } as fitas, em studs; Thin = a largura que sobra no fim da fita (1 = não afina)
 	  Pause  a paradinha do acerto, só na tela de quem bateu (s)
 	  Air    o som de cortar o ar: { volume, velocidade } do Throw que já existe; Bits = as lascas: { quantas, tamanho, cores }
 ]]
@@ -262,152 +258,38 @@ Moves.PistolaBlow = {
 -- As armas: para que lado cada modelo fica na mão, e os nomes dos movimentos
 --   Axis      "Y" = a ponta é o +Y do modelo (tacos, pé de cabra, forquilha); "Z" = o -Z (cano, bico do chinelo)
 --   Slip      onde a mão pega (studs, no quadro da arma); Pivot = em volta de onde ela gira no dedo
---   Tip, Base a ponta e o começo do rastro (studs da mão, para o lado da ponta)
+--   Tip       a ponta (studs da mão): é ela que a lua do golpe segue
 --   Body      a grossura dela, para o teste que não deixa a arma entrar no corpo: pedaços { do, até, raio, altura? } em studs da mão
 ---------------------------------------------------------------------
 
----------------------------------------------------------------------
--- A cara de cada arma no ar e no alvo
----------------------------------------------------------------------
-
-type Shape = { any }
-local INK, WHITE = { 40, 28, 56 }, { 255, 255, 255 }
-
--- n quadrados girados = uma estrela de briga; os tamanhos diferentes deixam as pontas desiguais
-local function star(out: { Shape }, sizes: { number }, turn: number, grow: number, color: { number })
-	for i, size in sizes do
-		table.insert(out, { "Box", 0, 0, size + grow, size + grow, turn + (i - 1) * 90 / #sizes, color })
-	end
-end
-
--- uma linha de (x1, y1) a (x2, y2)
-local function line(out: { Shape }, x1: number, y1: number, x2: number, y2: number, thick: number, color: { number })
-	local long = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) + thick * 0.6
-	table.insert(out, { "Oval", (x1 + x2) / 2, (y1 + y2) / 2, long, thick, math.deg(math.atan2(y2 - y1, x2 - x1)), color })
-end
-
-local function shapes(draw: ({ Shape }) -> ()): { Shape }
-	local out: { Shape } = {}
-	draw(out)
-	return out
-end
-
--- a estrela de gibi, torta
-local POW = shapes(function(out)
-	star(out, { 0.72, 0.6, 0.68 }, 8, 0.1, INK)
-	star(out, { 0.72, 0.6, 0.68 }, 8, 0, { 255, 196, 40 })
-	star(out, { 0.42, 0.34, 0.4 }, 20, 0, WHITE)
-end)
--- a marca da sola: o chinelo inteiro carimbado, com a tira
-local SOLE = shapes(function(out)
-	for _, layer in { { 0.07, INK }, { 0, { 58, 186, 92 } } } do
-		local grow, color = layer[1], layer[2]
-		table.insert(out, { "Oval", 0, -0.2, 0.46 + grow, 0.56 + grow, 0, color })
-		table.insert(out, { "Oval", 0, 0.24, 0.37 + grow, 0.48 + grow, 0, color })
-		table.insert(out, { "Box", 0, 0.02, 0.33 + grow, 0.36, 0, color })
-	end
-	for i = -1, 2 do
-		table.insert(out, { "Oval", 0, 0.12 + i * 0.09, 0.25, 0.035, 0, { 140, 232, 150 } })
-	end
-	line(out, 0, -0.34, -0.2, -0.04, 0.085, { 255, 210, 62 })
-	line(out, 0, -0.34, 0.2, -0.04, 0.085, { 255, 210, 62 })
-	for _, side in { -1, 1 } do -- os risquinhos do estalo
-		line(out, side * 0.36, -0.3, side * 0.48, -0.4, 0.05, WHITE)
-		line(out, side * 0.36, 0.02, side * 0.5, 0.02, 0.05, WHITE)
-		line(out, side * 0.32, 0.34, side * 0.44, 0.44, 0.05, WHITE)
-	end
-end)
--- a madeira estalando: oito lascas soltas, cada uma de um tamanho e meio torta, abrindo em volta da pancada
-local BONK = shapes(function(out)
-	local WOOD = { { 238, 180, 108 }, { 204, 130, 62 }, { 150, 92, 46 } }
-	for i, chip in { { 8, 0.34, 0.28, 0.1, 9 }, { 50, 0.34, 0.17, 0.075, -14 }, { 97, 0.33, 0.27, 0.09, 7 }, { 141, 0.34, 0.15, 0.08, 16 },
-		{ 184, 0.33, 0.26, 0.1, -8 }, { 229, 0.33, 0.18, 0.07, 13 }, { 275, 0.33, 0.28, 0.085, -10 }, { 318, 0.34, 0.16, 0.08, -15 } } do
-		local a, long, thick, turn = math.rad(chip[1]), chip[3], chip[4], chip[1] + chip[5] -- para onde voa, o tamanho e para onde aponta
-		for _, layer in { { 0.05, INK }, { 0, WOOD[(i - 1) % 3 + 1] } } do
-			table.insert(out, { "Box", math.cos(a) * chip[2], math.sin(a) * chip[2], long + layer[1], thick + layer[1], turn, layer[2] })
-		end
-	end
-	star(out, { 0.24, 0.22, 0.23 }, 0, 0.05, INK)
-	star(out, { 0.24, 0.22, 0.23 }, 0, 0, { 255, 244, 214 })
-end)
--- três riscos de ferro
-local CLAW = shapes(function(out)
-	for i = -1, 1 do
-		local x = i * 0.24
-		local half = if i == 0 then 0.48 else 0.36
-		line(out, x + half * 0.42, -half, x - half * 0.42, half, 0.135, INK)
-		line(out, x + half * 0.42, -half, x - half * 0.42, half, 0.09, { 232, 48, 48 })
-		line(out, x + half * 0.36, -half * 0.86, x - half * 0.36, half * 0.86, 0.034, { 236, 240, 248 })
-	end
-end)
--- o alvo de tiro: na mosca
-local BULL = shapes(function(out)
-	for i, size in { 0.86, 0.78, 0.56, 0.34, 0.14 } do
-		table.insert(out, { "Oval", 0, 0, size, size, 0, ({ INK, { 70, 150, 255 }, WHITE, { 70, 150, 255 }, WHITE })[i] })
-	end
-	for i = 0, 3 do
-		local a = math.rad(i * 90 + 45)
-		line(out, math.cos(a) * 0.44, math.sin(a) * 0.44, math.cos(a) * 0.5, math.sin(a) * 0.5, 0.06, { 255, 140, 40 })
-	end
-end)
--- o brilho do metal: comprido e fino, com um menor cruzado
-local CLANG = shapes(function(out)
-	for _, layer in { { 0.05, INK }, { 0, { 206, 224, 246 } } } do
-		local grow, color = layer[1], layer[2]
-		table.insert(out, { "Oval", 0, 0, 0.15 + grow, 1 + grow, 0, color })
-		table.insert(out, { "Oval", 0, 0, 1 + grow, 0.15 + grow, 0, color })
-		table.insert(out, { "Oval", 0, 0, 0.11 + grow, 0.56 + grow, 45, color })
-		table.insert(out, { "Oval", 0, 0, 0.11 + grow, 0.56 + grow, -45, color })
-	end
-	table.insert(out, { "Oval", 0, 0, 0.24, 0.24, 0, WHITE })
-end)
--- três raios tortos
-local BUZZ = shapes(function(out)
-	for _, layer in { { 0.12, INK }, { 0.07, { 46, 230, 214 } }, { 0.028, WHITE } } do
-		for i = 0, 2 do
-			local a = math.rad(i * 120 - 90)
-			local c, s = math.cos(a), math.sin(a)
-			local last = { 0.03, 0 }
-			for _, p in { { 0.17, 0.09 }, { 0.27, -0.08 }, { 0.48, 0.05 } } do
-				line(out, last[1] * c - last[2] * s, last[1] * s + last[2] * c, p[1] * c - p[2] * s, p[1] * s + p[2] * c, layer[1], layer[2])
-				last = p
-			end
-		end
-	end
-end)
-
 local Kits: { [string]: any } = {
 	Soco = { Axis = "Y", Draw = "SocoDraw", Guard = "SocoGuard", GuardTime = 1.6, Strikes = { "SocoA", "SocoB", "SocoC" }, Hurt = "SocoHurt", KO = "SocoKO",
-		Trail = { Color = { { 255, 255, 255 }, { 255, 226, 130 } }, Alpha = 0.35, Life = 0.12, Thin = 0.3, Strips = { { 0.1, 0.24 }, { -0.24, -0.1 } } },
-		Mark = { Size = 2.3, Life = 0.26, Show = "Pop", Shapes = POW }, Word = { 255, 214, 74 }, Pause = 0.05, Air = { 0.3, 1.5 } },
-	Chinelo = { Axis = "Z", Slip = { 0, 0, -0.55 }, Tip = 1.35, Base = -0.2, Body = { { 0, 1.35, 0.25 } },
+		Pause = 0.05, Air = { 0.3, 1.5 } },
+	Chinelo = { Axis = "Z", Slip = { 0, 0, -0.55 }, Tip = 1.35, Body = { { 0, 1.35, 0.25 } },
 		Draw = "ChineloDraw", Hold = "ChineloHold", Run = "ChineloRun", Strikes = { "ChineloA", "ChineloB", "ChineloC" }, Hurt = "ChineloHurt", KO = "ChineloKO",
 		Trail = { Color = { { 120, 222, 80 }, { 255, 210, 62 } }, Alpha = 0.25, Life = 0.2, Thin = 0.35, Strips = { { -0.42, 0.42 } } }, -- vai no chinelo que voa
-		Mark = { Size = 2.7, Life = 0.55, Show = "Stamp", Shapes = SOLE }, Word = { 140, 240, 120 }, Pause = 0.06 },
-	TacoMadeira = { Axis = "Y", Tip = 2.75, Base = 1.2, Body = { { 0.3, 1, 0.13 }, { 1, 2.7, 0.24 } },
+		Pause = 0.06 },
+	TacoMadeira = { Axis = "Y", Tip = 2.75, Body = { { 0.3, 1, 0.13 }, { 1, 2.7, 0.24 } },
 		Draw = "TacoMadeiraDraw", Hold = "TacoMadeiraHold", Run = "TacoMadeiraRun", Strikes = { "TacoMadeiraA", "TacoMadeiraB", "TacoMadeiraC" }, Hurt = "TacoMadeiraHurt", KO = "TacoMadeiraKO",
-		Trail = { Color = { { 255, 236, 196 }, { 226, 138, 62 } }, Alpha = 0.2, Life = 0.14, Thin = 0.1, Strips = { { 2.05, 2.75 }, { 1.62, 1.74 } } }, -- o risco grosso da ponta e um fino por dentro
-		Mark = { Size = 2.9, Life = 0.3, Show = "Burst", Shapes = BONK }, Word = { 255, 190, 104 }, Pause = 0.07, Air = { 0.4, 0.95 },
+		Pause = 0.07, Air = { 0.4, 0.95 },
 		Bits = { 5, { 0.1, 0.42, 0.14 }, { { 222, 160, 88 }, { 150, 92, 46 } } } },
-	PeDeCabra = { Axis = "Y", Slip = { 0, -0.3, 0 }, Tip = 2.5, Base = 1.9, Body = { { 0.3, 2.5, 0.14 } },
+	PeDeCabra = { Axis = "Y", Slip = { 0, -0.3, 0 }, Tip = 2.5, Body = { { 0.3, 2.5, 0.14 } },
 		Draw = "PeDeCabraDraw", Hold = "PeDeCabraHold", Run = "PeDeCabraRun", Strikes = { "PeDeCabraA", "PeDeCabraB", "PeDeCabraC" }, Hurt = "PeDeCabraHurt", KO = "PeDeCabraKO",
-		Trail = { Color = { { 255, 92, 84 }, { 178, 184, 194 } }, Alpha = 0.1, Life = 0.2, Thin = 0.2, Strips = { { 2.3, 2.5 }, { 1.85, 1.97 } } },
-		Mark = { Size = 3, Life = 0.32, Show = "Slash", Shapes = CLAW }, Word = { 255, 116, 104 }, Pause = 0.07, Air = { 0.35, 1.2 }, Sparks = true },
-	Estilingue = { Axis = "Y", Tip = 1.5, Base = 1.0, Body = { { 0.3, 0.6, 0.16 }, { 0.6, 1.5, 0.3 } },
+		Pause = 0.07, Air = { 0.35, 1.2 }, Sparks = true },
+	Estilingue = { Axis = "Y", Tip = 1.5, Body = { { 0.3, 0.6, 0.16 }, { 0.6, 1.5, 0.3 } },
 		Draw = "EstilingueDraw", Hold = "EstilingueHold", Run = "EstilingueRun", Strikes = { "EstilingueA", "EstilingueB", "EstilingueC" }, Hurt = "EstilingueHurt", KO = "EstilingueKO",
 		Fork = { { 0.5, 1.35, 0.05 }, { -0.5, 1.35, 0.05 } }, Band = { 255, 140, 40 }, -- a borracha até a mão esquerda
 		Trail = { Color = { { 255, 255, 255 }, { 70, 150, 255 } }, Alpha = 0.1, Life = 0.16, Thin = 0.1, Strips = { { -0.09, 0.09 } } }, -- vai na pedrinha
-		Mark = { Size = 2.4, Life = 0.36, Show = "Aim", Shapes = BULL }, Word = { 120, 184, 255 }, Pause = 0.05 },
-	TacoAluminio = { Axis = "Y", Tip = 3.25, Base = 1.4, Body = { { 0.3, 1.1, 0.13 }, { 1.1, 3.2, 0.26 } },
+		Pause = 0.05 },
+	TacoAluminio = { Axis = "Y", Tip = 3.25, Body = { { 0.3, 1.1, 0.13 }, { 1.1, 3.2, 0.26 } },
 		Draw = "TacoAluminioDraw", Hold = "TacoAluminioHold", Run = "TacoAluminioRun", Strikes = { "TacoAluminioA", "TacoAluminioB", "TacoAluminioC" }, Hurt = "TacoAluminioHurt", KO = "TacoAluminioKO",
 		Calm = "TacoAluminioB", -- "menos movimento": sem o pião
-		Trail = { Color = { { 255, 255, 255 }, { 150, 186, 236 } }, Alpha = 0.25, Life = 0.24, Thin = 0.1, Strips = { { 2.7, 3.3 }, { 2.2, 2.42 }, { 1.8, 1.88 } } }, -- três riscos, do grosso para o fino
-		Mark = { Size = 2.9, Life = 0.42, Show = "Shine", Shapes = CLANG }, Word = { 214, 230, 250 }, Pause = 0.08, Air = { 0.5, 0.7 },
-		Wave = { 235, 242, 252 }, Drag = true }, -- a onda no chão e a faísca de quando ele vai arrastado
-	Pistola = { Axis = "Z", Pivot = { 0, 0.35, -0.2 }, Tip = 2.2, Base = 1.4, Body = { { -0.3, 1.6, 0.3, 0.78 } },
+		Pause = 0.08, Air = { 0.5, 0.7 },
+		Drag = true }, -- a faísca de quando ele vai arrastado
+	Pistola = { Axis = "Z", Pivot = { 0, 0.35, -0.2 }, Tip = 2.2, Body = { { -0.3, 1.6, 0.3, 0.78 } },
 		Draw = "PistolaDraw", Hold = "PistolaHold", Run = "PistolaRun", Guard = "PistolaGuard", GuardTime = 1.1, After = "PistolaBlow", Strikes = { "PistolaA", "PistolaB", "PistolaC" }, Hurt = "PistolaHurt", KO = "PistolaKO",
 		Ray = { 46, 230, 214 },
-		Mark = { Size = 2.5, Life = 0.3, Show = "Buzz", Shapes = BUZZ }, Word = { 92, 244, 228 }, Pause = 0.05 },
+		Pause = 0.05 },
 }
 
 return { Kits = Kits, Moves = Moves }

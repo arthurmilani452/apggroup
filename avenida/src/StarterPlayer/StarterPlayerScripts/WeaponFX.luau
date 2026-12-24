@@ -5,7 +5,7 @@
 	  bater    A, B e, no terceiro golpe seguido, o C, maior (mesmo intervalo e mesmo dano). O corpo inteiro vai junto, a arma espicha na pancada e o
 	           borrão é a lua de cada arma (HitShow e HitPieces)
 	  acertar  o servidor diz quem, onde e quando, como sempre (dano, alcance, intervalo e mira são do Combat). O desenho espera a arma chegar (o
-	           Hit do golpe, ou a coisa que voa) e aí vêm juntos o som, a estrela, a palavra, o tranco da câmera, a paradinha e o corpo de quem
+	           Hit do golpe, ou a coisa que voa) e aí vêm juntos o som, a estrela, o tranco da câmera, a paradinha e o corpo de quem
 	           apanhou: pisca, treme parado, escorrega, e o boné voa e volta
 	  derrubar o golpe que deixou a pessoa Knocked: o nocaute daquela arma (KnockFX)
 	Os movimentos são do Shared/WeaponMoves, a cara de cada arma é do Shared/WeaponKits e quem mexe nas juntas é o BodyAnim.
@@ -17,9 +17,9 @@
 	Animação do dono: um ID em Config.Animations com o nome do movimento ganha; sem ele, o ID antigo do golpe (Punch, Melee, Throw, Shoot); sem
 	nenhum, o movimento por código. Com ID a arma fica reta na mão e não há paradinha.
 	Efeito do dono (VFX): um modelo Swing_<arma>, Hit_<arma> ou KO_<arma> em ReplicatedStorage/VFX entra no lugar das nossas peças daquele momento.
-	"Menos movimento": as poses ficam paradas; sem pião, sem golpe C, sem paradinha, sem tranco de câmera, sem nocaute de desenho, e a palavra só
-	aparece e some. Gráficos baixos, ou muita gente batendo por perto: só a lua, a estrela, o corpo e o som. Uma palavra por vez na tela, e tudo do
-	golpe some em até 0,5 s. O laço de quadros só existe enquanto alguém tem arma na mão ou algo voa, e tudo que aparece é guardado e usado de novo.
+	Nenhum texto: o golpe se entende pelo corpo e pelas peças. "Menos movimento": as poses ficam paradas; sem pião, sem golpe C, sem paradinha, sem
+	tranco de câmera e sem nocaute de desenho. Gráficos baixos, ou muita gente batendo por perto: só a lua, a estrela, o corpo e o som. Tudo do golpe
+	some em até 0,5 s. O laço de quadros só existe enquanto alguém tem arma na mão ou algo voa, e tudo que aparece é guardado e usado de novo.
 ]]
 
 local Players = game:GetService("Players")
@@ -30,14 +30,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
 local HitShow = require(Shared:WaitForChild("HitShow"))
-local Locale = require(Shared:WaitForChild("Locale"))
 local WeaponMoves = require(Shared:WaitForChild("WeaponMoves"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local HitPieces = require(script.Parent:WaitForChild("HitPieces"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local KnockFX = require(script.Parent:WaitForChild("KnockFX"))
-local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local WeaponFX = {}
 
@@ -97,15 +95,12 @@ type Rig = {
 
 local STILL, GO = 1.2, 2.5 -- velocidade no chão (studs/s) para a pose de parado e a de andando
 local LATE = 0.08 -- o aviso do servidor chegou até tanto depois da pancada: ainda dá a paradinha
-local FACE = 2 -- o adesivo fica tantos studs na frente do corpo, para o lado da câmera (os braços de quem apanha não tapam)
-local FAR = 90 -- mais longe que isto (studs) o golpe dos outros não tem adesivo nem rastro
-local CLOSE = 0.09 -- o adesivo fecha neste tempo (s)
+local FAR = 90 -- mais longe que isto (studs) o golpe dos outros não tem peças
 local PEBBLE = 190 -- a pedrinha (studs/s)
 local AGAIN = 1 -- bateu de novo até tanto depois do intervalo da arma: é golpe seguido (s)
 local SHOCK = 0.045 -- quem apanha para no susto neste ponto do tranco (s)
 local SHOWN = 0.45 -- quanto as peças de um acerto ficam na tela (s)
 local CROWD, FULL = 5, 12 -- tantos acertos na tela ao mesmo tempo: os dos outros ficam leves; e, daí em diante, só o corpo e o som
-local WORD, WORDKO = 0.3, 0.41 -- quanto a palavra fica (s), fora o CLOSE
 local SPARKS = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 9, Life = 0.35, Speed = 20, Spread = 55, Size = { 0.42, 0 }, Alpha = 0, Color = { 255, 214, 120 }, Glow = 1, Rise = -40, Drag = 1 }
 local SMOKE = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 5, Life = 0.7, Speed = 2.4, Spread = 14, Size = { 0.16, 0.6 }, Alpha = 0.35, Color = { 236, 244, 250 }, Glow = 0.3, Rise = 2.2, Drag = 2 }
 
@@ -341,170 +336,10 @@ local function stretch(rig: Rig, long: number)
 			end
 		end
 	end
+	local way = if rig.kit and rig.kit.Axis == "Z" then Vector3.new(1, 1, long) else Vector3.new(1, long, 1) -- para o lado da ponta
 	for _, one in list :: { { part: BasePart, size: Vector3 } } do
-		one.part.Size = if long == 1 then one.size else Vector3.new(one.size.X, one.size.Y * long, one.size.Z)
+		one.part.Size = one.size * way
 	end
-end
-
----------------------------------------------------------------------
--- O adesivo do acerto: a palavra, pequena e do lado de fora. Enquanto a estrela do Blender não foi enviada, as formas do WeaponKits ficam no
--- lugar dela, no ponto da pancada
----------------------------------------------------------------------
-
-type Sticker = { part: Part, gui: BillboardGui, hold: Frame, list: { GuiObject }, spec: any, words: BillboardGui, text: TextLabel, free: boolean, id: number, word: number }
-local stickers: { [string]: { Sticker } } = {}
-local MANY = 4 -- adesivos da mesma arma ao mesmo tempo
-local SMALL = 0.62 -- as formas, do tamanho da estrela
-local spoken = 0 -- a palavra mais nova: a anterior sai
-
-local function anchor(name: string): Part
-	local part = FX.Block(FX.Folder(), Vector3.new(0.2, 0.2, 0.2), { 255, 255, 255 })
-	part.Name = name
-	part.Transparency = 1
-	return part
-end
-
-local function newSticker(weapon: string): Sticker
-	local kit = Kits[weapon]
-	local spec = kit.Mark
-	local part = anchor("WeaponMark")
-	local gui = UI.create("BillboardGui", {
-		Name = "Mark",
-		Size = UDim2.fromScale(spec.Size, spec.Size),
-		StudsOffset = Vector3.new(0, 0, FACE),
-		LightInfluence = 0,
-		MaxDistance = FAR,
-		ClipsDescendants = false,
-		Enabled = false,
-		Parent = part,
-	})
-	local hold = UI.create("Frame", {
-		Name = "Hold",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Skin = false,
-		Parent = gui,
-	})
-	local list = {}
-	for i, shape in spec.Shapes do
-		local children: { Instance } = if shape[1] == "Oval" then { UI.create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) } else {}
-		list[i] = UI.create("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5 + shape[2], 0.5 + shape[3]),
-			Size = UDim2.fromScale(shape[4], shape[5]),
-			Rotation = shape[6],
-			BackgroundColor3 = rgb(shape[7]),
-			BackgroundTransparency = 0,
-			BorderSizePixel = 0,
-			ZIndex = i,
-			Skin = false,
-			Parent = hold,
-		}, children)
-	end
-	local words = UI.create("BillboardGui", {
-		Name = "Word",
-		Size = UDim2.fromScale(3, 1),
-		StudsOffset = Vector3.new(0, 0, FACE + 0.3),
-		LightInfluence = 0,
-		MaxDistance = FAR,
-		ClipsDescendants = false,
-		Enabled = false,
-		Parent = part,
-	})
-	local text = UI.label({
-		Name = "Text",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		Font = UI.TitleFont,
-		Text = Locale.T("POW_" .. weapon),
-		TextColor3 = rgb(kit.Word),
-		StrokeThickness = 3,
-		Parent = words,
-	})
-	return { part = part, gui = gui, hold = hold, list = list, spec = spec, words = words, text = text, free = true, id = 0, word = 0 }
-end
-
--- side = o quadro da pancada (-Z é para onde ela vai); far = a distância entre os dois; down = foi o nocaute
-local function stick(weapon: string, pos: Vector3, turn: number, talk: boolean, side: CFrame, far: number, down: boolean)
-	local list = stickers[weapon] or {}
-	stickers[weapon] = list
-	local one: Sticker? = nil
-	for _, s in list do
-		if s.free then
-			one = s
-			break
-		end
-	end
-	if not one then
-		if #list >= MANY then
-			one = table.remove(list, 1) -- o mais velho vira o novo
-			table.insert(list, one)
-		else
-			one = newSticker(weapon)
-			table.insert(list, one)
-		end
-	end
-	local s = one :: Sticker
-	s.free = false
-	s.id += 1
-	local id, spec, still = s.id, s.spec, calm()
-	s.part.CFrame = CFrame.new(pos)
-	s.part.Parent = FX.Folder()
-	local shapes = not HitPieces.Has("EstrelaPancada")
-	local stay = if down then WORDKO else WORD
-	local life = if shapes then math.max(math.min(spec.Life, WORDKO), stay) else stay
-	s.gui.Enabled, s.words.Enabled = shapes, talk
-	if talk then
-		spoken += 1
-		s.word = spoken
-		s.text.Text = Locale.T((if down then "KO_" else "POW_") .. weapon)
-		s.words.Size = if down then UDim2.fromScale(5, 1.6) else UDim2.fromScale(3, 1)
-		s.words.StudsOffsetWorldSpace = side.Rotation * HitShow.Word(down, far)
-	end
-	local slash = spec.Show == "Slash" and not still
-	local function pose(t: number)
-		local size, spin = 1, 0
-		if not still then
-			size, spin = WeaponMoves.Show(spec.Show, t)
-		end
-		local shut = math.clamp((t - math.min(spec.Life, life)) / CLOSE, 0, 1)
-		size *= SMALL * (1 - shut * shut)
-		s.hold.Size = UDim2.fromScale(size, size)
-		s.hold.Rotation = turn + spin
-		if slash then
-			for i, frame in s.list do
-				local shape = spec.Shapes[i]
-				local u = math.clamp((t - math.floor((i - 1) / 3) * 0.035) / 0.05, 0, 1)
-				frame.Size = UDim2.fromScale(shape[4] * u, shape[5])
-			end
-		end
-		if talk and s.word ~= spoken then
-			talk = false -- já tem outra palavra: uma por vez
-			s.words.Enabled = false
-		elseif talk then
-			local u = if still then 1 else math.min(1, t / 0.1)
-			local bye = math.clamp((t - stay) / CLOSE, 0, 1)
-			local w = (0.4 + 0.6 * WeaponMoves.Back(u)) * (1 - bye * bye)
-			s.text.Size = UDim2.fromScale(w, w)
-			s.text.Rotation = if still then -5 elseif weapon == "TacoAluminio" or weapon == "Pistola" then math.sin(t * 70) * 7 else -5 + (1 - u) * -14
-		end
-	end
-	pose(0)
-	job(function(t: number): boolean
-		if s.id ~= id then
-			return false -- já é de outra pancada
-		end
-		if t >= life + CLOSE then
-			s.gui.Enabled, s.words.Enabled = false, false
-			s.free = true
-			return false
-		end
-		pose(t)
-		return true
-	end)
 end
 
 ---------------------------------------------------------------------
@@ -514,6 +349,13 @@ end
 local spare: { [string]: { any } } = { Slipper = {}, Pebble = {}, Ray = {} }
 
 -- uma cópia do chinelo da mão, solta e ancorada
+local function anchor(name: string): Part
+	local part = FX.Block(FX.Folder(), Vector3.new(0.2, 0.2, 0.2), { 255, 255, 255 })
+	part.Name = name
+	part.Transparency = 1
+	return part
+end
+
 local function newSlipper(rig: Rig): any?
 	local handle = handleOf(rig)
 	local from = rig.tool and rig.tool:FindFirstChild("Model3D") or handle
@@ -815,29 +657,15 @@ local function contact(hit: Hit, rig: Rig?, strike: Strike?)
 	local light = low()
 	FX.Sound(hit.name, hit.point, nil, (if special then 0.88 else 0.94) + math.random() * 0.12) -- nunca igualzinho ao de antes
 	if near(pos) and (mine or me or hitting() < FULL) and not FX.Template(hit.name, side) then
-		local turn = math.random(-10, 10)
-		if strike and strike.name == kit.Strikes[2] then
-			turn += if hit.weapon == "Chinelo" then 72 elseif hit.weapon == "PeDeCabra" then -66 else 0 -- de lado e de baixo para cima
-		end
-		stick(hit.weapon, pos, turn, mine or me, side, far, down)
 		local board = HitPieces.Board()
 		local floor = (if rig then ground(rig) else pos.Y - 3) - pos.Y
-		local model = HitPieces.Has("EstrelaPancada") or hit.weapon == "Pistola"
 		table.insert(blows, os.clock())
 		job(function(t: number): boolean
-			local list = HitShow.Hit(hit.weapon, special, t, floor, light)
-			if not model then -- sem o modelo, a estrela é o adesivo da arma
-				for i = #list, 1, -1 do
-					if list[i].Name == "EstrelaPancada" then
-						table.remove(list, i)
-					end
-				end
-			end
 			if t >= SHOWN then
 				board.Clear()
 				return false
 			end
-			board.Draw(side, list)
+			board.Draw(side, HitShow.Hit(hit.weapon, special, t, floor, light))
 			return true
 		end)
 		if not light then

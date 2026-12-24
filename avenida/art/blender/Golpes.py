@@ -29,12 +29,13 @@ DRAW, HURT, ACTION, FALL = 2.4, 2.6, 3, 6
 HEEL, TOE, MID, SOLE = (0, -2.19, 0.5), (0, -2.19, -0.5), (0, 0.6, 0), (0, -2.19, 0)
 KITS = {
     "Soco": {},
-    "Chinelo": dict(Axis="Z", Slip=(0, 0, -0.55)),
-    "TacoMadeira": dict(Axis="Y", Free=True, Second=-0.62, Tip=2.75),
-    "PeDeCabra": dict(Axis="Y", Slip=(0, -0.3, 0), Second=0.75, Tip=2.5),
-    "Estilingue": dict(Axis="Y", Tip=1.5),
-    "TacoAluminio": dict(Axis="Y", Free=True, Second=-0.7, Tip=3.25),
-    "Pistola": dict(Axis="Z", Pivot=(0, 0.35, -0.2), Second=0.0),
+    # Body = as grossuras da arma (as mesmas do WeaponKits): a mão desvia para ela não entrar na cabeça nem no chão
+    "Chinelo": dict(Axis="Z", Slip=(0, 0, -0.55), Body=[(0, 1.35, 0.25)]),
+    "TacoMadeira": dict(Axis="Y", Free=True, Second=-0.62, Tip=2.75, Body=[(0.3, 1, 0.13), (1, 2.7, 0.24)]),
+    "PeDeCabra": dict(Axis="Y", Slip=(0, -0.3, 0), Second=0.75, Tip=2.5, Body=[(0.3, 2.5, 0.14)]),
+    "Estilingue": dict(Axis="Y", Tip=1.5, Body=[(0.3, 0.6, 0.16), (0.6, 1.5, 0.3)]),
+    "TacoAluminio": dict(Axis="Y", Free=True, Second=-0.7, Tip=3.25, Body=[(0.3, 1.1, 0.13), (1.1, 3.2, 0.26)]),
+    "Pistola": dict(Axis="Z", Pivot=(0, 0.35, -0.2), Second=0.0, Body=[(-0.3, 1.6, 0.3, 0.78)]),
 }
 MOVES = {}
 
@@ -133,6 +134,7 @@ move("TacoMadeiraA", "TacoMadeira", 0.76, [
     k(0.2, "in4", W=(-8, 40, 6), N=(4, -48, 0), H=(-4, 10, 4), P=(-0.05, -0.55, -0.85), Rr=(0.2, 0.42, -1.72), Re=(1, -0.6, 0.2), A=(-4, 0, 0), L=(-0.4, 0.1, -1.4), Grab=1, RF=(0.6, 0.25, 0.3), LF=(-0.65, 0, -1.75), Rt=(-52, -30), Lt=(0, 0)),
     k(0.3, "out", W=(6, 78, 12), N=(-2, -78, 0), H=(4, 44, 8), P=(-0.15, -0.4, -1.05), R=(-0.5, 0.75, -1.0), Re=(0.6, 0.6, -0.6), A=(162, 24, 0), L=(-0.9, 0.7, -0.6), Grab=0.6, RF=(0.5, 0.95, -0.15), LF=(-0.65, 0, -1.75), Rt=(-85, -50), Lt=(0, 30)),
     k(0.42, "out2", W=(8, 84, 12), N=(-2, -80, 0), H=(4, 50, 8), P=(-0.12, -0.36, -1.0), R=(-0.55, 0.8, -0.95), A=(180, 32, 0), Grab=0.4, RF=(0.5, 0.7, -0.1), Rt=(-70, -40)),
+    k(0.56, "io", W=(4, 28, 4), N=(-2, -24, 2), Rr=(0.35, 0.7, -1.55), Re=(1, -0.6, 0), A=(185, 88, 0), Grab=0.1),  # o taco passa em pé pela frente do rosto
     k(0.76, "back", A=(188, 41, 0), **SWAG),
 ], hit=0.2)
 move("TacoMadeiraB", "TacoMadeira", 0.76, [
@@ -236,7 +238,7 @@ move("TacoAluminioA", "TacoAluminio", 0.92, [
     k(0.46, "lin", Turn=372, W=(-2, 40, 12), N=(0, -40, 0), H=(0, 0, 14), P=(0, -0.2, -0.2), Rr=(0.1, 0.45, -1.75), A=(10, 4, 0), RF=(0.95, 1.05, 0.5), LF=(-0.3, 0.1, -0.2), Rt=(-70, 0), Lt=(-30, 0)),
     k(0.6, "out", Turn=420, W=(8, 70, 12), N=(0, -80, 0), H=(6, 0, 4), P=(-0.1, -0.5, 0), R=(-0.4, 0.7, -1.1), A=(140, 34, 0), Grab=0.7, RF=(0.75, 0, -0.4), LF=(-0.6, 0, 0.3), Rt=(0, 0), Lt=(0, 0)),
     k(0.92, "back", Turn=360, A=(248, 64, 0), **BATTER),
-], hit=0.21, Sweep=(0.15, 0.48), Trail=(0.15, 0.5))
+], hit=0.21, Sweep=(0.15, 0.48))
 # a volta de baixo: o taco pesa, arrasta e sobe rasgando
 move("TacoAluminioB", "TacoAluminio", 0.92, [
     k(0, W=(-10, 30, 0), N=(8, -26, 0), H=(0, 10, 0), P=(0, -0.3, 0.05), R=(-0.2, 0.0, -1.2), Re=(1, 0, 0), A=(110, -10, 0), L=(-0.7, -0.1, -1.0), Le=(-0.8, -0.6, 0.4), Grab=1, RF=(0.55, 0, -0.25), LF=(-0.6, 0, 0.3), Rt=(0, 0), Lt=(0, 0)),
@@ -252,12 +254,12 @@ move("TacoAluminioC", "TacoAluminio", 0.96, [
     k(0, W=(-16, -14, 0), N=(12, 14, 0), H=(0, 0, 0), P=(0, -0.55, 0.05), R=(0.45, 0.1, -1.15), Re=(1, -0.3, 0.4), A=(-10, 60, 0), L=(0.0, -0.2, -1.2), Le=(-1, -0.3, 0.4), Grab=1, RF=(0.6, 0, 0.15), LF=(-0.6, 0, -0.15), Rt=(0, 0), Lt=(0, 0)),
     k(0.14, "out", W=(34, -12, 0), N=(-20, 10, 0), H=(20, 0, 0), P=(0, 1.75, 0.15), R=(0.45, 1.85, 0.35), Re=(1, 0.6, 0), A=(0, 218, 0), L=(-0.45, 1.8, 0.2), Le=(-1, 0.6, 0), RF=(0.65, 1.75, 0.85), LF=(-0.65, 1.95, 0.7), Rt=(-70, 0), Lt=(-70, 0)),
     k(0.175, "lin", W=(36, -12, 0), H=(22, 0, 0), P=(0, 1.9, 0.05), A=(0, 226, 0), RF=(0.65, 1.95, 0.85), LF=(-0.65, 2.1, 0.7)),
-    k(0.24, "in4", W=(-46, 4, 0), N=(40, -4, 0), H=(-20, 0, 0), P=(0, -1.0, -0.95), Rr=(0.25, -0.35, -1.6), Re=(1, 0, 0.3), A=(0, -20, 0), L=(-0.3, -0.2, -1.4), Le=(-1, 0, 0.3), RF=(1.0, 0, -0.1), LF=(-1.0, 0, -1.25), Rt=(-22, 0), Lt=(0, 0)),
-    k(0.3, "out", W=(-52, 4, 0), N=(46, -4, 0), H=(-24, 0, 0), P=(0, -1.18, -1.0), Rr=(0.25, -0.5, -1.52), A=(0, -26, 0)),
-    k(0.42, "el", W=(-44, 2, 0), N=(38, -2, 0), H=(-18, 0, 0), P=(0, -0.95, -0.9), Rr=(0.28, -0.35, -1.58), A=(0, -12, 0)),
+    k(0.24, "in4", W=(-46, 4, 0), N=(40, -4, 0), H=(-20, 0, 0), P=(0, -1.0, -0.95), Rr=(0.25, -0.25, -1.66), Re=(1, 0, 0.3), A=(0, -11, 0), L=(-0.3, -0.2, -1.4), Le=(-1, 0, 0.3), RF=(1.0, 0, -0.1), LF=(-1.0, 0, -1.25), Rt=(-22, 0), Lt=(0, 0)),
+    k(0.3, "out", W=(-52, 4, 0), N=(46, -4, 0), H=(-24, 0, 0), P=(0, -1.18, -1.0), Rr=(0.25, -0.34, -1.64), A=(0, -12, 0)),
+    k(0.42, "el", W=(-44, 2, 0), N=(38, -2, 0), H=(-18, 0, 0), P=(0, -0.95, -0.9), Rr=(0.28, -0.28, -1.62), A=(0, -5, 0)),
     k(0.62, "io", W=(-26, -14, 0), N=(22, 12, 0), H=(-6, 0, 0), P=(0, -0.6, -0.4), Rr=(0.6, 0.1, -1.3), A=(-40, 30, 0), RF=(0.7, 0.1, 0.1), LF=(-0.7, 0, -0.75), Rt=(-10, 0)),
     k(0.96, "back", A=(-112, 64, 0), **BATTER),
-], hit=0.24, Special=True, Slam=True, Period=0.1)
+], hit=0.24, Special=True, Slam=True, Period=0.1, Lag=0.3)
 
 # ---------------------------------------------------------------------------
 # PISTOLA DE BRINQUEDO: o herói de filme
@@ -284,8 +286,8 @@ move("PistolaB", "Pistola", 0.38, shot(12, -1), hit=0.05, fade=(0.03, 0.08), Bac
 move("PistolaC", "Pistola", 0.38, [
     k(0, W=(-6, -44, 6), N=(4, 62, 4), H=(0, -34, 0), P=(0, -0.55, 0), Rr=(0.85, 0.1, -1.65), Re=(1, -0.2, 0.6), A=(0, 0, 74), Spin=0, L=(-0.9, 0.9, -0.9), Le=(-1, 0.6, 0.2), Grab=0, RF=(0.75, 0, -0.55), LF=(-0.65, 0, 0.55), Rt=(0, -20), Lt=(0, 40)),
     k(0.05, "lin", W=(-6, -44, 6), N=(4, 62, 4), H=(0, -34, 0), P=(0, -0.58, 0), Rr=(0.85, 0.1, -1.68), A=(0, 0, 74), Spin=0, L=(-0.9, 0.9, -0.9), RF=(0.75, 0, -0.55), LF=(-0.65, 0, 0.55), Rt=(0, -20), Lt=(0, 40)),
-    k(0.12, "out4", W=(22, -26, 10), N=(-10, 44, 0), H=(16, -24, 4), P=(0, 0.75, 0.95), Rr=(1.15, 1.5, -1.15), A=(-10, 84, 40), Spin=-120, L=(-1.7, 1.1, -0.3), RF=(0.7, 1.35, -0.35), LF=(-0.55, 1.15, 0.7), Rt=(20, 0), Lt=(-40, 20)),
-    k(0.27, "in2", W=(-10, -14, 0), N=(6, 20, 0), H=(0, -10, 0), P=(0, -0.55, 0.55), Rr=(0.8, 1.0, -1.45), A=(0, 40, 10), Spin=-400, L=(-1.2, 0.3, -0.8), RF=(0.6, 0, 0.2), LF=(-0.6, 0, 0.9), Rt=(0, 0), Lt=(-20, 0)),
+    k(0.12, "out4", W=(22, -26, 10), N=(-10, 44, 0), H=(16, -24, 4), P=(0, 0.75, 0.95), Rr=(1.5, 1.5, -1.4), A=(14, 84, 40), Spin=-120, L=(-1.7, 1.1, -0.3), RF=(0.7, 1.35, -0.35), LF=(-0.55, 1.15, 0.7), Rt=(20, 0), Lt=(-40, 20)),
+    k(0.27, "in2", W=(-10, -14, 0), N=(6, 20, 0), H=(0, -10, 0), P=(0, -0.55, 0.55), Rr=(1.4, 0.95, -1.7), A=(26, 40, 10), Spin=-400, L=(-1.2, 0.3, -0.8), RF=(0.6, 0, 0.2), LF=(-0.6, 0, 0.9), Rt=(0, 0), Lt=(-20, 0)),
     k(0.38, "back", **dict(GUN, Spin=-360)),
 ], hit=0.05, fade=(0.03, 0.08), Special=True)
 
@@ -360,7 +362,7 @@ move("PistolaDraw", "Pistola", 0.43, [
 ], Show=0, **DRAWING)
 
 # ---------------------------------------------------------------------------
-# APANHAR (de pé): cada arma sacode de um jeito, com o corpo todo. Quem apanha está de frente; de costas, o jogo inverte (WeaponMoves.Flip)
+# APANHAR (de pé): cada arma sacode de um jeito, com o corpo todo. Quem apanha está de frente; de costas, o jogo inverte (WeaponMoves.Behind)
 # ---------------------------------------------------------------------------
 LOOSE = dict(H=(0, 0, 0), P=(0, 0, 0), W=(0, 0, 0), N=(0, 0, 0), R=(1.42, -1.1, -0.25), L=(-1.42, -1.1, -0.25), Re=(1, -0.6, 0.4), Le=(-1, -0.6, 0.4), **FEET)
 STAGGER = dict(kind=HURT, fade=(0.02, 0.18))
@@ -632,7 +634,7 @@ def cook(armature, name):
 HEAD = '''--[[
 	WeaponClips (ModuleScript em ReplicatedStorage.Shared): os golpes das armas animados no Blender, já assados nas juntas do R15 e com os quadros reduzidos.
 	NÃO MEXER À MÃO: quem escreve este arquivo é o avenida/art/blender/Golpes.py (rode python3 avenida/art/blender/Golpes.py). Quem lê é o WeaponMoves.
-	[movimento] = { Weapon, Length, Hit, Show, Lead, Trail, Sweep, Priority, In, Out, Special = é o terceiro golpe, Slam = bate no chão, Whole = corpo inteiro,
+	[movimento] = { Weapon, Length, Hit, Show, Lead, Sweep, Priority, In, Out, Special = é o terceiro golpe, Slam = bate no chão, Whole = corpo inteiro,
 	                Joints = { [junta] = "milésimos x y z [px py pz]|..." em graus e studs; "Grip" é a arma na mão }, Turn = o pião, Pull = a borracha }
 ]]
 
@@ -653,7 +655,7 @@ def write(done):
     lines = [HEAD + "return {"]
     for name in MOVES:
         data, made = MOVES[name], done[name]
-        head = ["%s = %s" % (f, value(data[f])) for f in ("Weapon", "Length", "Hit", "Show", "Lead", "Trail", "Sweep", "Priority", "In", "Out", "Special", "Slam", "Whole") if data.get(f) is not None]
+        head = ["%s = %s" % (f, value(data[f])) for f in ("Weapon", "Length", "Hit", "Show", "Lead", "Sweep", "Priority", "In", "Out", "Special", "Slam", "Whole") if data.get(f) is not None]
         lines.append("\t%s = { %s," % (name, ", ".join(head)))
         for field in ("turn", "pull"):
             if made.get(field):

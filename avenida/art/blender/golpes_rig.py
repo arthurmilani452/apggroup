@@ -224,6 +224,44 @@ def parts_of(joints):
     return out
 
 
+def aside(v, kit, way=None):
+    """O solve com a arma desviando da cabeça e do chão: a mão vai para fora o que faltar. kit["Body"] = as grossuras da arma, [(de, até, raio, altura)]
+    ao longo dela. Devolve (juntas, info, para onde desviou)."""
+    joints, info = solve(v, kit)
+    if not (kit and kit.get("Body") and "Tool" in info):
+        return joints, info, way
+    waist = chest(v.get("W") or (0, 0, 0)).to_3x3().inverted()
+    for _ in range(7):
+        head = parts_of({k: m for k, m in joints.items() if k in ("Waist", "Neck")})["Head"]
+        box, inv = [n / 2 for n in RIG["parts"]["Head"]], head.inverted()
+        full = Matrix.Translation((0, -1, 0)) @ joints.get("Root", Matrix.Identity(4)) @ Matrix.Translation((0, 1, 0))
+        deep, push, low = 0.02, None, 0.02
+        for a, b, r, *lift in kit["Body"]:
+            for i in range(13):
+                d = a + (b - a) * i / 12
+                spot = info["Tool"] @ (Vector((0, d, 0)) if kit["Axis"] == "Y" else Vector((0, lift[0] if lift else 0, -d)))
+                q = inv @ spot
+                far = [abs(q[n]) - box[n] for n in range(3)]
+                gap = Vector([max(n, 0) for n in far]).length + min(max(far), 0) - r - 0.08
+                if -gap > deep:
+                    out = head.to_3x3() @ Vector((q.x, 0.4 * q.y, q.z))
+                    way = out.normalized() if out.length > 0.3 or way is None else way
+                    deep, push = -gap, way
+                under = FLOOR - 0.02 - ((full @ spot).y - r)
+                if under > low:
+                    low = under
+        move = Vector((0, 0, 0))
+        if push is not None:
+            move += push * deep
+        if low > 0.02:
+            move += full.to_3x3().inverted() @ Vector((0, low, 0))
+        if move.length < 0.02:
+            break
+        v = dict(v, R=tuple(Vector(v["R"]) + waist @ move))
+        joints, info = solve(v, kit)
+    return joints, info, way
+
+
 def lowest(parts):
     low = math.inf
     for name, cf in parts.items():
@@ -352,12 +390,12 @@ def euler_of(m, last):
 def bake(rig, name, move, kit, step=1 / 120):
     """Lê as curvas e devolve os instantes: [{ t, joints: { junta: Matrix }, angles: { junta: [x, y, z(, px, py, pz)] }, info, controls }]."""
     action, slot, bag, curves = make_action(rig, name, move)
-    rows, last = [], {}
+    rows, last, way = [], {}, None
     n = max(1, round(move["Length"] / step))
     times = sorted({round(i * move["Length"] / n, 5) for i in range(n + 1)} | {round(t, 5) for t in [move.get("Hit")] if t})
     for t in times:
         v = read(curves, t)
-        joints, info = solve(v, kit)
+        joints, info, way = aside(v, kit, way)
         if move.get("Floor") and "Root" in joints:  # ninguém afunda no chão: o corpo sobe o que faltar
             up = FLOOR - lowest(parts_of(joints))
             if up > 0:
