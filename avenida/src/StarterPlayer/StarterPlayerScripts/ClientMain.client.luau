@@ -332,7 +332,7 @@ if not museumLoaded then
 	warn("[ClientMain] MuseumGame falhou ao carregar:", MuseumGame)
 	MuseumGame = { Start = function() end }
 end
--- As portas trancadas por pistões: o aparelho (HackGame) e o que se vê na porta (LockFX)
+-- A vitrine do Lendário: o desafio do hacker (HackGame) e a tranca que se vê nela (VaultLock)
 local hackLoaded, HackGame = pcall(function()
 	return require(script.Parent:WaitForChild("HackGame"))
 end)
@@ -340,12 +340,12 @@ if not hackLoaded then
 	warn("[ClientMain] HackGame falhou ao carregar:", HackGame)
 	HackGame = { Start = function() end }
 end
-local lockLoaded, LockFX = pcall(function()
-	return require(script.Parent:WaitForChild("LockFX"))
+local lockLoaded, VaultLock = pcall(function()
+	return require(script.Parent:WaitForChild("VaultLock"))
 end)
 if not lockLoaded then
-	warn("[ClientMain] LockFX falhou ao carregar:", LockFX)
-	LockFX = { Start = function() end }
+	warn("[ClientMain] VaultLock falhou ao carregar:", VaultLock)
+	VaultLock = { Start = function() end }
 end
 local comicLoaded, Comic = pcall(function()
 	return require(script.Parent:WaitForChild("Comic"))
@@ -965,7 +965,7 @@ for name, start in
 		end,
 		MuseumGame = MuseumGame.Start,
 		HackGame = HackGame.Start,
-		LockFX = LockFX.Start,
+		VaultLock = VaultLock.Start,
 		EscapeBar = function()
 			EscapeBar.Start(gui)
 		end,

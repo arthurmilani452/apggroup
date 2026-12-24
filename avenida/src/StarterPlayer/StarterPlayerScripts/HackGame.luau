@@ -1,15 +1,17 @@
 --[[
-	HackGame (ModuleScript em StarterPlayer > StarterPlayerScripts): o desafio das portas trancadas na tela deste jogador. O servidor (Game/Hacker)
-	sorteia, conta o tempo e decide; aqui se mostra o que ele manda e se devolve cada toque. A conta é a mesma dos dois lados (HackRules), então o
-	acerto aparece na hora do toque, sem esperar a rede:
-	  Event "HackRound" { id, shop, piston, pistons, first, percent, ... }  abre o aparelho (ou começa o próximo pistão); o resto é o HackRules.View
+	HackGame (ModuleScript em StarterPlayer > StarterPlayerScripts): o desafio das travas da vitrine do Lendário na tela deste jogador. O servidor
+	(Game/Hacker) sorteia, conta o tempo e decide; aqui se mostra o que ele manda e se devolve cada toque. A conta é a mesma dos dois lados
+	(HackRules), então o acerto aparece na hora do toque, sem esperar a rede:
+	  Event "HackRound" { id, shop, lock, locks, first, ... }   abre o aparelho (ou começa a próxima trava); o resto é o HackRules.View
 	  Event "HackNext"  { id, step }                 o servidor contou o acerto: o passo de agora
-	  Event "HackDown"  { id, piston, percent }      venceu a rodada: o pistão desceu
+	  Event "HackDown"  { id, lock, locks }          venceu a rodada: a trava estourou
 	  Event "HackFail"  { id, reason, retry }        errou ou demorou; retry = quando começa a próxima (relógio do servidor; 0 = acabou)
-	  Event "HackWait"  {}                           os outros pistões estão com os amigos
-	  Event "HackEnd"   { reason, percent, open }    fecha: "open" mostra o prêmio antes
+	  Event "HackEnd"   { reason }                   fecha: "open" comemora antes
 	  HackKey (id, step, a, b?)                      a resposta; (id, "stop") = fechou no X
-	Posto: E, espaço, clique ou A do controle. Eletrônicos: 1 a 4 ou X Y B A. Joalheria: 1 a 5 ou X Y B A R1. No celular, os botões da tela.
+	Bate no verde: E, espaço, clique ou A do controle. Pisca-pisca: 1 a 4 ou X Y B A. Fios: 1 a 5 ou X Y B A R1. No celular, os botões da tela.
+	O boneco, a vitrine e a câmera são de outros (RobStage, RobCase, VaultLock, RobberyScene): sem eles o desafio funciona igual.
+	Ninguém fica preso: andar de verdade (mais que Config.RobberyFX.Scene.Nudge s) ou pular larga o aparelho na hora, como o X, e as travas que já
+	soltaram esperam a volta. Com segurança chegando (RobberyScene.Danger) o aparelho avisa em vermelho; levou uma pancada, o servidor o tira da mão.
 	Enquanto o aparelho está aberto a barra das armas (atributo HandsBusy do jogador) e os botões de E do mapa somem; os dois voltam em qualquer fim, inclusive se o servidor sumir.
 	  • HackGame.Start()
 	  • HackGame.On(kind, data)   uma mensagem do servidor (as conferências também usam)
@@ -28,8 +30,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local HackRules = require(Shared:WaitForChild("HackRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local HackScreen = require(script.Parent:WaitForChild("HackScreen"))
+local RobberyScene = require(script.Parent:WaitForChild("RobberyScene"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 
@@ -50,9 +54,8 @@ type Open = {
 	gui: ScreenGui,
 	round: any, -- a rodada de agora, montada do que o servidor mandou (nil = entre duas rodadas)
 	id: number,
-	pistons: number,
-	piston: number,
-	down: string, -- um sinal por pistão, como no atributo Lock
+	locks: number, -- quantas travas
+	plugged: boolean, -- o fio já está na tomada: a primeira rodada começou
 	pad: number?, -- Lights: a luz acesa na demonstração
 	ready: boolean, -- os botões já valem
 	wire: number?, -- Wires: o fio da vez
@@ -61,6 +64,9 @@ type Open = {
 	doubt: number, -- achei que errou: até quando espero o servidor dizer
 	retry: number, -- quando começa a próxima (0 = não há)
 	alive: number, -- a última mensagem do servidor (os.clock)
+	still: boolean, -- a pessoa já parou uma vez com ele aberto (quem tocou correndo não larga por isso)
+	walk: number?, -- desde quando ela anda (os.clock)
+	looked: number, -- a última olhada em volta, atrás de segurança (os.clock)
 	ended: boolean,
 	prompts: boolean,
 	conns: { RBXScriptConnection },
@@ -114,8 +120,8 @@ local function inputKind(): string
 	return if last == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) then "touch" else "keyboard"
 end
 
-local function say(o: Open, key: string, tone: string?, args: { [string]: any }?, tail: string?)
-	o.screen.Say(Locale.T(key, args) .. (tail or ""), tone)
+local function say(o: Open, key: string, tone: string?, args: { [string]: any }?)
+	o.screen.Say(Locale.T(key, args), tone)
 end
 
 -- o próximo fio, da esquerda para a direita, que ainda não tem par
@@ -193,6 +199,12 @@ end
 -- O aparelho
 ---------------------------------------------------------------------
 
+-- o que a pessoa tem de fazer agora
+local function order(o: Open)
+	local kind = o.round.Kind
+	say(o, if kind == "Lights" then "HACK_LIGHTS_SHOW" else TITLES[kind])
+end
+
 -- a demonstração das luzes: qual está acesa em `now` (nil = nenhuma)
 local function demo(round: any, now: number): number?
 	local L = H.Lights
@@ -205,10 +217,43 @@ local function demo(round: any, now: number): number?
 	return if round.Order[i] and t - (i - 1) * beat < L.Flash then round.Order[i] else nil
 end
 
+local function stop()
+	local o = current
+	if o and remote then
+		remote:FireServer(o.id, "stop")
+		close(o, 0) -- não espera a resposta
+	end
+end
+
+-- a pessoa saiu andando ou pulou?
+local function leaving(o: Open): boolean
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return false
+	end
+	local moving = humanoid.MoveDirection.Magnitude > 0.1 or humanoid.Jump
+	o.walk = if moving then o.walk or os.clock() else nil
+	o.still = o.still or not moving
+	return o.still and (humanoid.Jump or RobberyRules.Walked(o.walk, os.clock(), Config.RobberyFX.Scene.Nudge))
+end
+
 local function step(o: Open)
+	if leaving(o) then
+		stop()
+		return
+	end
+	if os.clock() - o.looked >= M.Look then
+		o.looked = os.clock()
+		o.screen.Warn(RobberyScene.Danger())
+	end
 	local now = clock()
 	local round = o.round
 	if round then
+		if not o.plugged and now >= round.Start then
+			o.plugged = true
+			order(o)
+		end
 		o.screen.SetTime((round.Stop - math.max(now, HackRules.ShownAt(round))) / round.Seconds)
 		if round.Kind == "Dial" then
 			o.screen.SetPointer(HackRules.Pointer(round, now))
@@ -240,16 +285,8 @@ local function step(o: Open)
 	end
 	-- o servidor não avisou o fim: ninguém fica preso na tela
 	local limit = if round then round.Stop + H.Slack + M.Grace - now else 0
-	if (round and limit < 0) or (not round and os.clock() - o.alive > H.Open) then
+	if (round and limit < 0) or (not round and os.clock() - o.alive > H.Retry + M.Grace + 2) then
 		close(o, 0)
-	end
-end
-
-local function stop()
-	local o = current
-	if o and remote then
-		remote:FireServer(o.id, "stop")
-		close(o, 0) -- não espera a resposta
 	end
 end
 
@@ -259,8 +296,8 @@ local function open(): Open
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 	})
 	local o: Open = {
-		screen = HackScreen.Build(gui, HackGame.Key, stop), gui = gui, round = nil, id = 0, pistons = 0, piston = 0, down = "", pad = nil, ready = false,
-		wire = nil, key = 0, keyAt = 0, doubt = 0, retry = 0, alive = os.clock(), ended = false, prompts = ProximityPromptService.Enabled, conns = {},
+		screen = HackScreen.Build(gui, HackGame.Key, stop), gui = gui, round = nil, id = 0, locks = 0, plugged = false, pad = nil, ready = false,
+		wire = nil, key = 0, keyAt = 0, doubt = 0, retry = 0, alive = os.clock(), still = false, walk = nil, looked = 0, ended = false, prompts = ProximityPromptService.Enabled, conns = {},
 	}
 	current = o
 	Players.LocalPlayer:SetAttribute("HandsBusy", true) -- as teclas 1 a 5 são daqui
@@ -295,14 +332,6 @@ end
 -- O que o servidor manda
 ---------------------------------------------------------------------
 
--- como estão os pistões da loja agora (o atributo Lock, que todos veem)
-local function pistonsOf(shopId: any, count: number): string
-	local shops = Workspace:FindFirstChild("Shops")
-	local shop = shops and type(shopId) == "string" and shops:FindFirstChild(shopId)
-	local state = shop and shop:GetAttribute("Lock")
-	return if type(state) == "string" and #state == count then state else string.rep("0", count)
-end
-
 local function onRound(data: any)
 	local kind, level = data.kind, tonumber(data.level)
 	if not TITLES[kind] or not level or not tonumber(data.start) or not tonumber(data.stop) then
@@ -311,16 +340,19 @@ local function onRound(data: any)
 	UISound.Play("UiOpen")
 	local o: Open = current or open()
 	o.alive, o.retry, o.doubt, o.ready, o.pad = os.clock(), 0, 0, false, nil
-	o.id, o.piston, o.pistons = data.id, data.piston, data.pistons
-	o.down = pistonsOf(data.shop, data.pistons)
+	o.id, o.locks = data.id, data.locks
 	o.round = {
 		Kind = kind, Level = level, Start = data.start, Stop = data.stop, Seconds = data.seconds, Total = data.total, Step = 1, Done = false,
 		Bands = data.bands, Order = data.order, Top = data.top, Bottom = data.bottom, Linked = if kind == "Wires" then {} else nil,
 	}
 	o.wire = if kind == "Wires" then 1 else nil
 	o.screen.SetRound(data)
-	o.screen.SetPistons(o.pistons, o.piston, o.down)
-	say(o, if kind == "Lights" then "HACK_LIGHTS_SHOW" else TITLES[kind])
+	o.screen.SetLocks(o.locks, data.lock - 1)
+	if o.plugged then
+		order(o)
+	else
+		say(o, "HACK_PLUG") -- o tempo de o boneco plugar o fio
+	end
 	if kind == "Lights" then
 		o.screen.SetPads(false)
 	elseif kind == "Wires" then
@@ -346,13 +378,11 @@ function HackGame.On(kind: any, data: any)
 		o.round.Step = math.max(o.round.Step, tonumber(data.step) or 0)
 	elseif kind == "HackDown" and data.id == o.id then
 		o.round = nil
-		o.down = string.sub(o.down, 1, data.piston - 1) .. "2" .. string.sub(o.down, data.piston + 1)
-		local _, done = string.gsub(o.down, "2", "")
-		local left = o.pistons - done
+		local done, left = data.lock, data.locks - data.lock
 		o.screen.Rest(true)
-		o.screen.SetPistons(o.pistons, 0, o.down)
+		o.screen.SetLocks(o.locks, done)
 		if left > 0 then
-			say(o, if left == 1 then "HACK_DOWN_3" elseif done == 1 then "HACK_DOWN_1" else "HACK_DOWN_2", "good", nil, "  +" .. data.percent .. "%")
+			say(o, if left == 1 then "HACK_DOWN_3" elseif done == 1 then "HACK_DOWN_1" else "HACK_DOWN_2", "good")
 		end
 		FX.Sound("Grab_Raro", nil, 0.8, 0.9 + 0.1 * done)
 	elseif kind == "HackFail" and data.id == o.id then
@@ -367,23 +397,13 @@ function HackGame.On(kind: any, data: any)
 				o.retry = again -- primeiro o "Deu ruim!", depois a contagem
 			end
 		end)
-	elseif kind == "HackWait" then
-		o.round, o.retry = nil, 0
-		say(o, "HACK_WAIT")
 	elseif kind == "HackEnd" then
 		o.round, o.retry = nil, 0
 		if data.reason == "open" then
 			o.screen.Win()
 			say(o, "HACK_OPEN", "good")
 			FX.Sound("LevelUp", nil, 0.9)
-			if (tonumber(data.percent) or 0) > 0 then
-				task.delay(0.9, function()
-					if o.gui.Parent then
-						say(o, "HACK_PRIZE", "good", { n = data.percent })
-					end
-				end)
-			end
-			close(o, M.Win + 0.4)
+			close(o, M.Win) -- some logo: a vitrine está abrindo lá em cima
 		else
 			close(o, if data.reason == "idle" then 0.9 else 0)
 		end

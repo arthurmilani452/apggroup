@@ -27,7 +27,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "PromptFilter", "PromptUI", "Wayfinder",
-           "RobCase", "ShineFX", "RobStage", "RobberyScene", "RobberyFX")
+           "RobCase", "ShineFX", "RobStage", "RobberyScene", "RobberyFX", "VaultLock")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 
 
@@ -332,7 +332,7 @@ local ok, err = xpcall(function()
 			for _, inst in if list then list:GetChildren() else {} do
 				local anchor = inst:FindFirstChild("Anchor")
 				local prompt = Instance.new("ProximityPrompt")
-				prompt.HoldDuration = (require(Shared.Config) :: any).Loot.Hold[inst:GetAttribute("Rarity")]
+				prompt.HoldDuration = (require(Shared.Config) :: any).Loot.Hold[inst:GetAttribute("Rarity")] or 0
 				prompt:SetAttribute("For", "All")
 				prompt.Parent = anchor
 				inst:SetAttribute("HeldBy", 0)
@@ -365,13 +365,15 @@ local ok, err = xpcall(function()
 ITEMS = r"""
 	local RobItems, RobberyScene = require(Shared.RobItems), require(Client.RobberyScene)
 	r.styles = {}
-	for name in RobItems.Acts do table.insert(r.styles, name) end
+	for name, act in RobItems.Acts do if not act.Live then table.insert(r.styles, name) end end -- (o do hacker é ao vivo: hacker_check.py)
 	-- 1) a câmera em cada lugar, com a pessoa de cada lado do pedestal em que dá para ficar em pé
 	r.places, r.fits, r.tight, r.mirrored, r.turned, r.fitTime = 0, 0, {}, 0, 0, 0
-	local fit, flipped = {}, {}
+	r.used = 0 -- quantos jeitos algum lugar do mapa usa
+	local fit, flipped, used = {}, {}, {}
 	for _, spot in spots do
 		local act = RobItems.For(spot.shop, spot.rarity)
 		if not act then continue end
+		if not (act.Live or used[act.Style]) then used[act.Style] = true r.used += 1 end
 		for turn = 0, 270, 90 do
 			local side = CFrame.Angles(0, math.rad(turn), 0) * Vector3.new(0, 0, if spot.anchor.Position.Z > 0 then -1 else 1)
 			local far = if spot.rarity == "Lendario" then 5 else 4
@@ -405,7 +407,7 @@ ITEMS = r"""
 	local function pickOf(style)
 		for _, spot in spots do
 			local act = RobItems.For(spot.shop, spot.rarity)
-			if act and act.Style == style and fit[spot] and not spot.used then
+			if act and act.Style == style and not act.Live and fit[spot] and not spot.used then
 				spot.used = true
 				return spot
 			end
@@ -486,7 +488,7 @@ ITEMS = r"""
 	-- onde a parede fica do outro lado, a cena inteira vira de lado (o corpo também)
 	for _, twin in spots do
 		local act = RobItems.For(twin.shop, twin.rarity)
-		if act and act.Style ~= "Smash" and flipped[twin] and not twin.used then -- (o mesmo jeito só ganha a câmera de novo dali a uns roubos)
+		if act and act.Style ~= "Smash" and not act.Live and flipped[twin] and not twin.used then -- (o mesmo jeito só ganha a câmera de novo dali a uns roubos)
 			twin.used = true
 			fit[twin] = flipped[twin]
 			stand(me, twin)
@@ -869,9 +871,9 @@ def check_items(r, row):
     row(twin.get("turned") is True and twin.get("filmed") is True and twin.get("gap", 9) < 0.06, f"com a parede do outro lado a cena vira de lado e as mãos continuam no lugar ({twin})")
     for s in sorted(get("items") or [], key=lambda s: s["style"]):
         row(s["on"] and s["gap"] < 0.06 and s["copy"] > 20 and s["hidden"] == 1 and s["back"] == 0 and 0 <= s["bent"] < 0.5, f"{s['style']} ({s['shop']}:{s['slot']}): mãos no lugar (erro de {s['gap']:.3f}), item e peça em cena ({s['copy']}, {s['prop']} quadros), tudo de volta")
-    row(len(get("items") or []) == 7, f"os sete ao mesmo tempo ({get('itemsTogether')})")
+    row(len(get("items") or []) == get("used") and get("used") >= 6, f"os {get('used')} jeitos que algum lugar usa, ao mesmo tempo ({get('itemsTogether')})")
     cost = get("itemsCost") or [99, 99, 0]
-    row(cost[0] < 8, f"o que custa: {cost[0]:.2f} ms por quadro com as sete vitrines juntas (o pior quadro, {cost[1]:.1f} ms)")
+    row(cost[0] < 8, f"o que custa: {cost[0]:.2f} ms por quadro com todas juntas (o pior quadro, {cost[1]:.1f} ms)")
     row(get("itemsLeft") == 0, f"não sobra peça nenhuma das vitrines ({get('itemsLeft')})")
     for t in get("tight") or []:
         print("   sem câmera: %s:%s %s, lado %s: sobra %.2f na câmera %s (espelhada: %.2f na %s)" % tuple(t))

@@ -87,12 +87,6 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 |---|---|---|
 | `VipPose` | A pose do VIP: agacha, pula girando, cai num joelho com o braço para o céu e termina de braços cruzados | 3,4 s |
 
-**Portas trancadas**
-
-| Nome | O que mostra | Duração |
-|---|---|---|
-| `Hack` | Mexendo no aparelho: a mão esquerda segura na frente do peito e a direita aperta os botões. **Repete** | 1,2 s |
-
 **Entrando em casa**
 
 | Nome | O que mostra | Duração |
@@ -199,8 +193,13 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Item_Trofeu` | O item levantado para a câmera, no fim (do raro para cima: a cena do comum é curta e não tem) | no meio do item | até 1 s |
 | `Vidro_Trinca` | O primeiro soco no vidro (só nos itens comuns das lojas grandes) | onde o punho bate | até 0,5 s |
 | `Vidro_Estouro` | O vidro estourando em volta do punho | onde o punho passa | até 1 s |
+| `Hack_Plug` | Item Lendário: o fio entrando na tomada da vitrine | na tomada | até 0,5 s |
+| `Hack_Trava` | Item Lendário: uma trava estourando (o pregador que voa continua sendo o nosso) | na trava, no canto do pedestal | até 0,5 s |
+| `Hack_Abertura` | Item Lendário: a vitrine abrindo, com fumaça e luz dourada. O pedestal tem 5 studs de lado; se quiser fumaça nos quatro cantos, ponha os quatro no mesmo Model | na frente do vidro, embaixo | até 1,5 s |
+| `Hack_Choque` | Item Lendário: o choque de quem errou | na tomada | até 0,6 s |
+| `Hack_Trofeu` | Item Lendário: o item subindo e, depois, levantado para a câmera | no meio do item | até 1 s |
 
-Os nove últimos são das cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.
+Os `Hack_` são do hacker da vitrine do Lendário. Os `Caixa_`, os `Item_` e os `Vidro_` são das outras cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.
 
 O seu efeito entra **no lugar** do nosso. Então o `Slip` precisa ter a casca, o `HideShake` não balança mais a lixeira e o `SewerBurst` precisa ter a tampa, se você quiser que apareçam.
 

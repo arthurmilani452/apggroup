@@ -192,6 +192,17 @@ def puffs_of(row, place):
             for i in range(6):
                 a = i * 1.05
                 add((foot[0] + math.cos(a) * (0.6 + 2.2 * age), foot[1] + 0.2, foot[2] + math.sin(a) * (0.6 + 2.2 * age)), 0.5 + age, "F4EAD8", 0.6 * power * (1 - age / 0.4))
+        elif b["kind"] == "Shock" and age < 0.45:  # o choque: o clarão azul e as faíscas (Config.RobberyFX.Scene.Zap)
+            add((spot[0], spot[1], spot[2] - 0.3), 3.4 * (1 - age / 0.5), "BFE6FF", 0.55 * (1 - age / 0.45), True)
+            for i in range(26):
+                a, r = i * 2.4, (1 - math.exp(-5 * age)) * (1.1 + 0.6 * (i % 4))
+                add((spot[0] + math.cos(a) * r, spot[1] + math.sin(a) * r, spot[2] - 0.4 - 0.3 * (i % 3)), 0.42 * (1 - age / 0.5), "78C8FF", 0.95, True)
+        elif b["kind"] == "Open" and age < 0.9:  # a fumaça pelos quatro cantos do pedestal (Scene.Steam)
+            for x in (-1, 1):
+                for z in (-1, 1):
+                    for i in range(7):
+                        r = (1 - math.exp(-3 * age)) * (1.1 + 0.55 * i)
+                        add((x * (2.2 + 0.7 * r) + 0.25 * math.sin(i * 2.1), 0.15 + 0.25 * r + 2 * age * age + 0.2 * math.cos(i * 1.7), z * (2.2 + 0.7 * r)), 0.7 + 1.9 * age + 0.12 * i, "F4F6FC", 0.42 * (1 - age / 0.9))
         elif b["kind"] == "Drop" and age < 0.3:
             g = row["bagAt"]
             add((g[0], g[1] + 1.9 * row["bag"], g[2]), 2.4 * (1 - age / 0.3), "BFFFB0", 0.5, True)
@@ -216,6 +227,11 @@ def frame_of(row, place, sizes, scale, extra, item=None):
     world = {k: mul(place, v) for k, v in row["parts"].items()}
     row["mark"] = [row["parts"]["LowerTorso"][0], min(row["parts"]["LeftFoot"][1], row["parts"]["RightFoot"][1]) - 0.15, row["parts"]["LowerTorso"][2]]
     parts, _ = abertura.body(dict(who="Robber", bare=False), at(0, 0, 0), world, sizes)
+    if row.get("hair"):  # o susto do choque: a touca pula da cabeça (no jogo, o chapéu e o cabelo da pessoa)
+        up = [0.55 * row["hair"] * world["Head"][i] for i in (4, 7, 10)]
+        for p in parts:
+            if p[16] == 0x2B2F4A:
+                p[1:4] = [p[1 + i] + up[i] for i in range(3)]
     register = mul(place, row["register"])
     models = [] if item else [dict(name="Caixa", at=mul(register, at(0, 1.1 * scale, 0.045 * scale)), scale=scale, moves={"Gaveta": [0, 0, -row["drawer"] / scale]})]
     if item:
@@ -280,6 +296,8 @@ def frame_of(row, place, sizes, scale, extra, item=None):
             if b["kind"] == "Burst" and b["age"] < 0.35 and b.get("mouth") and not row.get("icy"):
                 flash[:3] = mul(place, at(*[b["mouth"][i] + 1.5 * b["out"][i] for i in range(3)]))[:3]
                 flash[5] = 5 * b["power"] * (1 - b["age"] / 0.35) ** 2
+            if b["kind"] == "Shock" and b["age"] < 0.35:
+                flash = [*mul(place, at(b["at"][0], b["at"][1] + 0.5, b["at"][2] - 1.4))[:3], 0x78C8FF, 18, 7 * b["power"] * (1 - b["age"] / 0.35) ** 2]
         lights.append(flash)
     return dict(cam=cam, parts=parts, models=models, puffs=puffs_of(row, place), lights=lights)
 

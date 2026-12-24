@@ -1,20 +1,21 @@
 --[[
-	HackScreen (ModuleScript em StarterPlayer > StarterPlayerScripts): só o desenho do aparelho de abrir porta trancada, a gambiarra do ladrão: uma
+	HackScreen (ModuleScript em StarterPlayer > StarterPlayerScripts): só o desenho do aparelho de abrir a vitrine do Lendário, a gambiarra do ladrão: uma
 	calculadora velha com fita isolante, etiqueta de fita crepe e uma antena com palha de aço na ponta. Quem decide quando abrir, o que mostrar e o
 	que mandar ao servidor é o HackGame.
 	  • HackScreen.Build(parent, onKey, onClose)  monta o aparelho; onKey(n) a cada toque num botão (Dial: 1; Lights: a luz; Wires: o encaixe).
 	    Devolve:
 	      Root                             a janela
-	      SetRound(view)                   uma rodada nova: o desafio, os pistões e a dica (view = o HackRules.View do servidor)
+	      SetRound(view)                   uma rodada nova: o desafio e a dica (view = o HackRules.View do servidor)
 	      Say(text, tone?)                 o visor: "" normal, "good" ou "bad"
-	      SetPistons(count, now, down)     as marcas dos pistões: quantos são, o da vez e quantos já desceram
+	      SetLocks(count, popped)          as lâmpadas das travas: quantas são e quantas já estouraram (verdes)
 	      SetTime(share)                   a pilha, de 1 a 0
 	      SetPointer(x), Hit(n)            Dial: o ponteiro (0 a 1); a faixa n foi acertada
 	      Flash(pad?), SetPads(on)         Lights: acende uma (nil = nenhuma); os botões valem ou não
 	      Pick(n?), Link(n, to)            Wires: o fio da vez; ligou o fio n no encaixe `to`
-	      Press(n), Fail(), Win()          o botão apertado; errou; a porta abriu
+	      Press(n), Fail(), Win()          o botão apertado; errou; a vitrine abriu
+	      Warn(on)                         segurança chegando: o bilhete e a beirada ficam vermelhos, e ele diz como largar tudo
 	      SetKeys(kind)                    "keyboard", "gamepad" ou "touch" (sem legenda)
-	Cada cor vem com um desenho: dá para jogar sem ver as cores. Tamanhos em Config.Hacker.UI, na referência de 1280 x 720.
+	Cada cor vem com um desenho: dá para jogar sem ver as cores. Com a tela em pé ele sobe, para cima do botão de pulo e do direcional. Tamanhos em Config.Hacker.UI, na referência de 1280 x 720.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -119,6 +120,15 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 	})
 	UI.autoScale(root)
 	handle.Root = root
+	-- em pé, o aparelho ocupa a largura toda: fica acima do botão de pulo e do direcional do Roblox (que crescem na tela grande)
+	local function sit()
+		local gui = parent :: ScreenGui
+		local size = if gui.AbsoluteSize.X > 0 then gui.AbsoluteSize else UI.viewport()
+		local lift = if size.Y <= size.X then M.Bottom elseif math.min(size.X, size.Y) <= 500 then M.Lift else M.LiftBig
+		root.Position = UDim2.new(0.5, 0, 1, -lift)
+	end
+	sit();
+	(parent :: ScreenGui):GetPropertyChangedSignal("AbsoluteSize"):Connect(sit)
 
 	-- a antena, por trás: a vareta e a bola de palha de aço (rabiscos cinza)
 	local mast = box(root, "Mast", M.W - 74, -44, 12, 130, WOOL, 6, 0, 13)
@@ -146,7 +156,7 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 		Name = "Say", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 1), Size = UDim2.fromOffset(306, 36), Text = "", Font = UI.TitleFont,
 		TextColor3 = LCD_INK, StrokeThickness = 0, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = lcd,
 	})
-	local pistons = UI.create("Frame", { Name = "Pistons", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -108, 0.5, 0), Size = UDim2.fromOffset(100, 46), BackgroundTransparency = 1, ZIndex = 3, Skin = false, Parent = lcd })
+	local locks = UI.create("Frame", { Name = "Locks", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -108, 0.5, 0), Size = UDim2.fromOffset(100, 46), BackgroundTransparency = 1, ZIndex = 3, Skin = false, Parent = lcd })
 	-- a pilha: o tempo
 	local cell = box(lcd, "Battery", 482, 31, 78, 34, LCD, 8, 3)
 	UI.border(LCD_INK, 4).Parent = cell
@@ -172,6 +182,7 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 	UI.border(C.Ink, 3).Parent = note
 	local tip = UI.label({ Name = "Tip", Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 1, -16), Text = "", TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 4, Parent = note })
 	note.Visible = false
+	local first, guarded = false, false -- o bilhete tem a dica; e o segurança está chegando
 
 	local area = UI.create("Frame", { Name = "Game", Position = UDim2.fromOffset(AREA.X, AREA.Y), Size = UDim2.fromOffset(AREA.W, AREA.H), BackgroundTransparency = 1, ZIndex = 2, Skin = false, Parent = root })
 
@@ -198,7 +209,7 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 
 	local build: { [string]: (any) -> () } = {}
 
-	-- o ponteiro de gasolina: os tracinhos num arco, os verdes são a faixa da vez
+	-- o ponteiro: os tracinhos num arco, os verdes são a faixa da vez
 	function build.Dial(view: any)
 		local cx, cy, radius = 176, 158, 138
 		local half = H.Dial.Band[view.level] / 2
@@ -211,11 +222,11 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 			local a = math.rad(-66 + 132 * x)
 			ticks[i + 1] = box(area, "Tick" .. i, cx + radius * math.sin(a), cy - radius * math.cos(a), 9, 24, C.Mute, 5, 3, math.deg(a))
 		end
-		-- a bombinha de gasolina no meio: um corpo vermelho com o visor e a mangueira
-		box(area, "PumpHose", cx + 21, cy - 44, 7, 34, C.Ink, 4, 3, 0)
-		local pump = box(area, "Pump", cx, cy - 46, 30, 42, RED, 7, 3)
-		UI.border(C.Ink, 3).Parent = pump
-		box(area, "PumpGlass", cx, cy - 56, 18, 12, rgb(255, 250, 236), 3, 4)
+		-- a lâmpada da gambiarra no meio: o bulbo amarelo e a rosca
+		box(area, "BulbCap", cx, cy - 28, 18, 16, C.Mute, 4, 3)
+		local bulb = box(area, "Bulb", cx, cy - 50, 36, 38, YELLOW, 99, 3)
+		UI.border(C.Ink, 3).Parent = bulb
+		box(area, "BulbShine", cx - 7, cy - 57, 9, 12, rgb(255, 246, 206), 99, 4, 20)
 		-- o ponteiro gira pelo meio: metade dele é vazia
 		local needle = UI.create("Frame", { Name = "Needle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx, cy), Size = UDim2.fromOffset(12, 2 * (radius - 8)), BackgroundTransparency = 1, Rotation = -66, ZIndex = 5, Skin = false, Parent = area })
 		local hand = box(needle, "Hand", 6, 42, 11, 84, C.Ink, 6, 5)
@@ -341,16 +352,16 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 		lcd.BackgroundColor3 = if tone == "bad" then rgb(246, 190, 176) elseif tone == "good" then rgb(188, 236, 176) else LCD
 	end
 
-	function handle.SetPistons(count: number, now: number, state: string)
-		pistons:ClearAllChildren()
+	-- uma lampadinha por trava, igual às da vitrine: vermelha fechada, verde estourada, a da vez maior
+	function handle.SetLocks(count: number, popped: number)
+		locks:ClearAllChildren()
 		for i = 1, count do
-			local down = string.sub(state, i, i) == "2"
-			local mine = i == now and not down
-			local x = 100 - (count - i) * 25 - 10
-			box(pistons, "Slot" .. i, x, 40, 20, 8, LCD_INK, 3, 3)
-			local rod = box(pistons, "Piston" .. i, x, if down then 33 else 20, 15, if down then 8 else 34, if down then rgb(18, 124, 52) elseif mine then YELLOW else LCD_INK, 5, 4)
-			if mine then
-				UI.border(LCD_INK, 3).Parent = rod
+			local x = 100 - (count - i) * 26 - 12
+			box(locks, "Cap" .. i, x, 37, 10, 10, LCD_INK, 3, 3)
+			local lamp = box(locks, "Lock" .. i, x, 21, if i == popped + 1 then 22 else 17, if i == popped + 1 then 28 else 22, if i <= popped then GREEN else RED, 99, 4)
+			UI.border(LCD_INK, 3).Parent = lamp
+			if i == popped and not calm then
+				UI.pulse(lamp, 0.35)
 			end
 		end
 	end
@@ -361,14 +372,33 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 		charge.BackgroundColor3 = if share > 0.35 then LCD_INK else rgb(190, 34, 28)
 	end
 
+	local function paper()
+		note.Visible = first or guarded
+		note.BackgroundColor3 = if guarded then RED else rgb(255, 250, 226)
+		tip.Text = if guarded then Locale.T("HACK_RUN") elseif kindNow then Locale.T("HACK_TIP_" .. kindNow) else ""
+		tip.TextColor3 = if guarded then C.White else C.Ink
+		shell.BackgroundColor3 = if guarded then RED else C.Ink
+	end
+
+	function handle.Warn(on: boolean)
+		if on == guarded then
+			return
+		end
+		guarded = on
+		paper()
+		if on and not calm then
+			UI.pulse(note, 0.12)
+		end
+	end
+
 	function handle.SetRound(view: any)
 		area:ClearAllChildren()
 		table.clear(keys)
 		handle.SetPointer, handle.Hit, handle.Flash, handle.SetPads, handle.Pick, handle.Link = nil, nil, nil, nil, nil, nil
 		kindNow = view.kind
 		build[view.kind](view)
-		note.Visible = view.first == true and view.piston == 1
-		tip.Text = Locale.T("HACK_TIP_" .. view.kind)
+		first = view.first == true
+		paper()
 		handle.SetKeys(inputKind)
 		handle.SetTime(1)
 	end
@@ -417,7 +447,7 @@ function HackScreen.Build(parent: Instance, onKey: (number) -> (), onClose: () -
 		handle.Rest(true)
 		shell.BackgroundColor3 = RED
 		task.delay(0.6, function()
-			shell.BackgroundColor3 = C.Ink
+			paper()
 		end)
 		if not calm then
 			UI.shake(root)

@@ -1,18 +1,16 @@
 --[[
-	HackRules (ModuleScript em ReplicatedStorage > Shared): as contas das portas trancadas (Config.Hacker). Puro: sem serviços do Roblox,
-	testado no Lune. O servidor (Game/Hacker) sorteia, guarda e confere cada rodada com isto; a tela (HackGame) usa as mesmas contas para
+	HackRules (ModuleScript em ReplicatedStorage > Shared): as contas do hacker da vitrine do Lendário (Config.Hacker). Puro: sem serviços do
+	Roblox, testado no Lune. O servidor (Game/Hacker) sorteia, guarda e confere cada rodada com isto; a tela (HackGame) usa as mesmas contas para
 	desenhar o ponteiro e as luzes no mesmo relógio (o workspace:GetServerTimeNow()).
-	  • HackRules.Of(shopId)                       a tranca desta loja (nil = porta comum)
-	  • HackRules.New(kind, level, rng, now, more) uma rodada: kind "Dial", "Lights" ou "Wires"; level = o pistão, do primeiro ao último
+	  • HackRules.Plan(locks, rng)                 o desafio de cada trava: os três embaralhados, sem repetir antes de passar por todos
+	  • HackRules.New(kind, level, rng, now, lead, more) uma rodada: kind "Dial", "Lights" ou "Wires"; level = a linha das listas do Config; lead =
+	                                               quanto falta para valer; more = segundos a mais (a primeira vez)
 	  • HackRules.Answer(round, step, a, b, now)   "next" (certo, falta mais), "won", "wrong", "late", "stale" (não é a da vez, ou cedo
 	                                               demais) ou "bad" (lixo). Depois de "won", "wrong" ou "late" a rodada acabou
 	  • HackRules.Late(round, now)                 o tempo acabou?
 	  • HackRules.View(round)                      o que a tela precisa para desenhar a rodada
 	  • HackRules.Pointer(round, at)               onde está o ponteiro (0 a 1) naquele instante
-	  • HackRules.Zone(u, y, w)                    "in", "door" ou "out": o lugar da pessoa a partir do meio do vão
-	  • HackRules.Pass(before, zone, open)         ela pode estar lá dentro? Porta aberta: sim. Trancada: quem já estava continua até sair
-	  • HackRules.Prize(shopId, amount, pistons)   o malote de quem baixou `pistons` pistões
-	  • HackRules.Percent(shopId, pistons)         o mesmo em % inteira (o que a tela mostra)
+	  • HackRules.ShownAt(round)                   a hora em que a pessoa já pode responder (depois das luzes piscarem)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,11 +42,7 @@ local function number_(x: any): number?
 	return if type(x) == "number" and x == x and math.abs(x) < math.huge then x else nil
 end
 
-function HackRules.Of(shopId: any): any
-	return if type(shopId) == "string" then H.Shops[shopId] else nil
-end
-
--- o valor da lista para este pistão (o último vale para os que passarem do fim)
+-- o valor da lista nesta linha (a última vale para as que passarem do fim)
 local function at(list: { number }, level: number): number
 	return list[math.clamp(level, 1, #list)]
 end
@@ -57,9 +51,24 @@ end
 -- As rodadas
 ---------------------------------------------------------------------
 
-function HackRules.New(kind: string, level: number, rng: any, now: number, more: number?): Round
+function HackRules.Plan(locks: number, rng: any): { string }
+	local plan, bag = {}, {}
+	for i = 1, locks do
+		if #bag == 0 then
+			bag = { "Dial", "Lights", "Wires" }
+			rng:Shuffle(bag)
+			if bag[#bag] == plan[i - 1] then -- a volta nova não começa com o desafio que acabou de sair
+				bag[1], bag[#bag] = bag[#bag], bag[1]
+			end
+		end
+		plan[i] = table.remove(bag) :: string
+	end
+	return plan
+end
+
+function HackRules.New(kind: string, level: number, rng: any, now: number, lead: number, more: number?): Round
 	local g = H[kind]
-	local round: Round = { Kind = kind, Level = level, Start = now + H.Lead, Stop = 0, Seconds = g.Seconds + (more or 0), Step = 1, Total = 1, Done = false }
+	local round: Round = { Kind = kind, Level = level, Start = now + lead, Stop = 0, Seconds = g.Seconds + (more or 0), Step = 1, Total = 1, Done = false }
 	local begin = round.Start
 	if kind == "Dial" then
 		round.Total = at(g.Hits, level)
@@ -198,40 +207,6 @@ function HackRules.View(round: Round): { [string]: any }
 		kind = round.Kind, level = round.Level, start = round.Start, stop = round.Stop, seconds = round.Seconds, total = round.Total,
 		bands = round.Bands, order = round.Order, top = round.Top, bottom = round.Bottom,
 	}
-end
-
----------------------------------------------------------------------
--- Quem está dentro
----------------------------------------------------------------------
-
-local function between(x: number, range: { number }): boolean
-	return x >= range[1] and x <= range[2]
-end
-
-function HackRules.Zone(u: number, y: number, w: number): string
-	if math.abs(u) <= H.Doorway.U and between(w, H.Doorway.W) then
-		return "door"
-	end
-	return if math.abs(u) <= H.Inside.U and between(w, H.Inside.W) and between(y, H.Inside.Y) then "in" else "out"
-end
-
-function HackRules.Pass(before: boolean, zone: string, open: boolean): boolean
-	return open or (before and zone ~= "out")
-end
-
----------------------------------------------------------------------
--- O prêmio
----------------------------------------------------------------------
-
-function HackRules.Prize(shopId: string, amount: number, pistons: number): number
-	local def = HackRules.Of(shopId)
-	local n = if def then math.clamp(pistons, 0, def.Pistons) else 0
-	return if n > 0 then math.floor(amount * (1 + def.Bonus * n) + 0.5) else amount
-end
-
-function HackRules.Percent(shopId: string, pistons: number): number
-	local def = HackRules.Of(shopId)
-	return if def then math.floor(def.Bonus * math.clamp(pistons, 0, def.Pistons) * 100 + 0.5) else 0
 end
 
 return HackRules
