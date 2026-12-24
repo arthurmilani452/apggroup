@@ -501,7 +501,10 @@ VAULT = r"""
 part("cofre", function(o)
 	local VaultCam = require(Client.VaultCam)
 	local V = Config.VaultCam
+	local indoors = Config.Home.On
+	Config.Home.On = false -- primeiro o cofre do terreno; o do salão vem no fim
 	local plot, anchors = newPlot({ House = 2, Fence = 1, Farm = 2, Pistons = { Madeira = 1 }, Treadmill = { Tier = 1, Level = 0, Bar = 0 } })
+	Config.Home.On = indoors
 	local plotIndex = 1
 	local function tv() return playerGui:FindFirstChild("SceneVaultCam") end
 	-- longe do cofre: a TV aparece com o boneco do ladrão, some sozinha
