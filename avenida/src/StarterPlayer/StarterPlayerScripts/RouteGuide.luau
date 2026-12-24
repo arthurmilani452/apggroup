@@ -90,7 +90,6 @@ function RouteGuide.StateOf(heist: HeistBook.Heist): (string, number?, number?)
 end
 
 local SOFT = Color3.fromHex("#6A6190") -- a letra pequena em cima do papel branco
-local METERS = 96
 
 ---------------------------------------------------------------------
 -- O cartão
@@ -116,10 +115,10 @@ local function build(screen: ScreenGui)
 		props.Size, props.ZIndex, props.TextXAlignment = UDim2.new(1, 0, 0, h), 3, Enum.TextXAlignment.Left
 		return UI.label(props)
 	end
-	local title = text("Title", 7, 28, { Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0 })
-	local caption = text("Caption", 34, 22, { Text = "", Font = UI.NumberFont, TextColor3 = SOFT, StrokeThickness = 0 })
+	local title = text("Title", 0, 28, { Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0 })
+	local caption = text("Caption", 29, 22, { Text = "", Font = UI.NumberFont, TextColor3 = SOFT, StrokeThickness = 0 })
 	local meters = UI.label({
-		Name = "Meters", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(METERS, 34), Text = "", Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = frame,
+		Name = "Meters", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(S.Meters, 32), Text = "", Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = frame,
 	})
 	local clear = UI.bare({
 		Name = "Clear", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(S.Clear, S.Clear), ZIndex = 5, Parent = frame,
@@ -135,8 +134,10 @@ local function place(withClear: boolean)
 	local right = if withClear then S.Clear / 2 + 16 else 8
 	card.clear.Visible = withClear
 	card.dish.Position = UDim2.new(1, -right - S.Needle / 2, 0.5, 0)
-	card.meters.Position = UDim2.new(1, -(right + S.Needle + 8), 0.5, 0)
-	local w = S.W - card.left - right - S.Needle - METERS - 14
+	card.meters.Position = UDim2.new(1, -(right + S.Needle + 6), 0.5, 0)
+	local w = S.W - card.left - right - S.Needle - S.Meters - 12
+	local two = card.caption.Text ~= ""
+	card.title.Position = UDim2.fromOffset(card.left, if two then 4 else (S.H - 28) / 2)
 	card.title.Size, card.caption.Size = UDim2.fromOffset(w, 28), UDim2.fromOffset(w, 22)
 end
 
@@ -170,7 +171,7 @@ local function paint(goal: string?)
 		elseif carrying then Locale.T("ROUTE_BAG", { amount = Format.Number(bag, 0, if Locale.Language() == "pt" then "." else ",") })
 		elseif arrivedAt then RouteGuide.Name(goal)
 		elseif lockedGoal then Locale.T("ROUTE_LOCKED", { n = Config.Hacker.Shops[goal].Pistons })
-		else Locale.T("ROUTE_FOLLOW")
+		else "" -- as setas no chão já dizem o resto
 	card.caption.TextColor3 = if chased then C.Danger else SOFT
 	place(not carrying and arrivedAt == nil)
 	if new then

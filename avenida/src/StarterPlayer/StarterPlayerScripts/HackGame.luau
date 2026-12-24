@@ -10,7 +10,7 @@
 	  Event "HackEnd"   { reason, percent, open }    fecha: "open" mostra o prêmio antes
 	  HackKey (id, step, a, b?)                      a resposta; (id, "stop") = fechou no X
 	Posto: E, espaço, clique ou A do controle. Eletrônicos: 1 a 4 ou X Y B A. Joalheria: 1 a 5 ou X Y B A R1. No celular, os botões da tela.
-	Enquanto o aparelho está aberto a mochila e os botões de E do mapa somem; os dois voltam em qualquer fim, inclusive se o servidor sumir.
+	Enquanto o aparelho está aberto a barra das armas (atributo HandsBusy do jogador) e os botões de E do mapa somem; os dois voltam em qualquer fim, inclusive se o servidor sumir.
 	  • HackGame.Start()
 	  • HackGame.On(kind, data)   uma mensagem do servidor (as conferências também usam)
 	  • HackGame.Key(n)           o toque no botão n
@@ -21,7 +21,6 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -63,7 +62,6 @@ type Open = {
 	retry: number, -- quando começa a próxima (0 = não há)
 	alive: number, -- a última mensagem do servidor (os.clock)
 	ended: boolean,
-	backpack: boolean,
 	prompts: boolean,
 	conns: { RBXScriptConnection },
 }
@@ -79,7 +77,7 @@ end
 -- Abrir e fechar
 ---------------------------------------------------------------------
 
--- devolve a mochila, os prompts e as teclas: roda uma vez só, em qualquer fim
+-- devolve a barra das armas, os prompts e as teclas: roda uma vez só, em qualquer fim
 local function release(o: Open)
 	if o.ended then
 		return
@@ -90,9 +88,7 @@ local function release(o: Open)
 	end
 	ContextActionService:UnbindAction(ACTION)
 	ProximityPromptService.Enabled = o.prompts
-	pcall(function()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, o.backpack)
-	end)
+	Players.LocalPlayer:SetAttribute("HandsBusy", nil)
 end
 
 local function close(o: Open, after: number)
@@ -262,18 +258,12 @@ local function open(): Open
 		Name = "AvenidaHacker", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = M.DisplayOrder, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 	})
-	local backpack = true
-	pcall(function()
-		backpack = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
-	end)
 	local o: Open = {
 		screen = HackScreen.Build(gui, HackGame.Key, stop), gui = gui, round = nil, id = 0, pistons = 0, piston = 0, down = "", pad = nil, ready = false,
-		wire = nil, key = 0, keyAt = 0, doubt = 0, retry = 0, alive = os.clock(), ended = false, backpack = backpack, prompts = ProximityPromptService.Enabled, conns = {},
+		wire = nil, key = 0, keyAt = 0, doubt = 0, retry = 0, alive = os.clock(), ended = false, prompts = ProximityPromptService.Enabled, conns = {},
 	}
 	current = o
-	pcall(function()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
-	end)
+	Players.LocalPlayer:SetAttribute("HandsBusy", true) -- as teclas 1 a 5 são daqui
 	ProximityPromptService.Enabled = false
 	local codes = {}
 	for _, list in { NUMBERS, HIT } do

@@ -1067,23 +1067,31 @@ Config.UI = {
 	Delivery = { W = 640, HeadH = 146, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
-	-- a tela do jogo, sem caixas: o malote e o dinheiro, o tubo do fôlego e os desenhos soltos com o nome embaixo. No computador os três
-	-- grandes ficam em pé, um embaixo do outro (Step); com toque, ou em tela baixa (TallView px de altura), ficam deitados (Col), longe do direcional
+	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: em cima ficam só os botões e um recado por vez;
+	-- embaixo, o dinheiro, a velocidade e as armas. O fôlego só aparece machucado; peças e decodificadores, quando mudam
 	Hud = {
-		Margin = 10, Gap = 6, W = 260,
-		Bag = 72, MoneyH = 44, IncomeH = 23, Shoe = 54, SpeedH = 36, TubeH = 46, Heart = 56, -- SpeedH: a linha do tênis com a velocidade de agora
-		TurboX = 54, TurboW = 110, -- "TURBO", depois do número da velocidade
-		Top = 164, Icon = 78, Name = 26, Step = 92, Col = 86, Small = 46, SmallStep = 54, Badge = 28,
-		Token = 60, CounterH = 46, TallView = 620,
+		Margin = 10, Gap = 6,
+		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, -- no computador: o dinheiro no canto de baixo e a velocidade em cima dele
+		RowW = 400, RowH = 46, RowShoe = 38, RowMoney = 42, RowSpeed = 34, RowTurbo = 26, RowGap = 16, -- no toque: os dois na mesma linha, no meio de baixo
+		AboveThumbs = 102, -- (px) com o celular em pé, a pilha de baixo passa por cima do direcional e do pulo do Roblox
+		TurboGap = 8, -- "TURBO", depois do número da velocidade
+		BreathW = 230, TubeH = 38, Heart = 46, BreathStay = 1.2, -- o fôlego: cheio de novo, some depois deste tempo (s)
+		Icon = 70, Name = 25, Step = 86, Col = 82, Small = 42, SmallStep = 50, Badge = 28, Lift = 12, Drop = 8,
+		Token = 60, CounterH = 46, TokensW = 258, TokenStay = 4, TallView = 620,
 	},
-	-- o relógio das lojas, sem placa, no canto de cima à direita (quanto falta para elas encherem e, dentro de uma zona, o que ainda tem na loja dela)
-	Stock = { W = 250, LineH = 28, CaptionH = 23, TimeW = 60, ShopH = 28, IconGap = 5, Dot = 13, DotGap = 7, ShutW = 84, Gap = 12, Margin = 10 },
-	Attack = { W = 140, H = 76, RightInset = 28, BottomInset = 200, ScaleMul = 1.7 }, -- botão ATACAR no celular (acima do pulo); ScaleMul compensa a escala mínima da tela (celular 844 x 390: 76 x 0,55 x 1,7 = 71 pt, mais que o pulo do Roblox)
-	Ammo = { W = 180, H = 40, Bottom = 84 }, -- contador de balas da Pistola: no meio de baixo, acima da barra de ferramentas
-	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. TouchSmall e TouchBig: recuo da direita e de baixo no celular (até
-	-- SmallScreen px no lado menor o pulo do Roblox é pequeno: a barra fica entre ele e o ATACAR; no tablet, à esquerda do pulo).
-	-- TouchMul compensa a escala mínima (72 x 0,55 x 1,3 = 51 pt)
-	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchBig = { 196, 60 }, CountW = 44, CountH = 28, KeySize = 26 },
+	-- a barra das armas (WeaponBar): só as que a pessoa tem. A escolhida sobe e ganha a cor dela. TouchPx: o menor tamanho no toque
+	Weapons = {
+		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0055, Rest = 0.5, Rise = 9, Grow = 1.12, Icon = 0.86, PickIcon = 1.06,
+		KeyH = 24, NameH = 28, NameStay = 1.1, Time = 0.16,
+	},
+	-- o recado do canto de cima à direita, sem placa: uma linha só (o evento que chega ou, dentro de uma zona, o que ainda tem nas lojas dela)
+	Stock = { W = 344, LineH = 34, TextH = 26, TimeW = 62, IconGap = 5, Dot = 14, DotGap = 6, ShutW = 84, Gap = 14, Margin = 10 },
+	-- o botão redondo de atacar do celular, com a arma da mão: em cima do pulo do Roblox, que é pequeno na tela de até Escape.SmallScreen px no lado
+	-- menor (Small) e grande no tablet (Big). Px, Right e Bottom em pixels da tela; Size é a medida do desenho dele
+	Attack = { Size = 92, Icon = 0.8, NameH = 24, Small = { Px = 86, Right = 28, Bottom = 200 }, Big = { Px = 116, Right = 52, Bottom = 224 } },
+	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. No toque, o recuo da direita e o de baixo, em pixels: TouchSmall entre o pulo
+	-- e o de atacar; TouchTall (celular em pé) em cima do de atacar, um em cima do outro; TouchBig (tablet) do lado esquerdo do de atacar
+	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchTall = { 28, 296 }, TouchBig = { 184, 236 }, CountW = 44, CountH = 28, KeySize = 26 },
 	-- o botão dos lugares (Assaltar, Pegar, Esconder...; PromptUI): redondo e solto, com o verbo e o nome do lugar do lado
 	Prompt = {
 		DisplayOrder = 4, DockOrder = 27, -- em cima da tela do jogo (0); preso embaixo, em cima das faixas da cena (25)
@@ -1150,7 +1158,7 @@ Config.UI = {
 	Dance = { Size = 620, W = 176, H = 150, Mid = 168, Radius = 228, Doll = 1.12 },
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer). Y: a altura do meio dele na tela
 	Offer = { W = 322, H = 236, TryH = 190, Y = 0.43, Margin = 14, Pic = 104, ButtonH = 54, Close = 84, Cross = 56 },
-	Settings = { W = 720, H = 500, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento)
+	Settings = { W = 720, H = 574, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento; embaixo, o botão da opinião)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
@@ -1284,8 +1292,8 @@ Config.FX.Treadmill = {
 	-- a placa de melhorar o treino, ao lado da própria esteira (no frame dela): só o dono vê
 	Sign = { X = -1, Z = 6.8, Turn = 35, W = 5, H = 3.1, Up = 3.1, Far = 70 },
 	Tag = { W = 260, H = 74, Up = 1.4, Far = 90 }, -- o nome e o "+10/passo" em cima de cada esteira
-	-- a barra de baixo, só para quem está em cima da esteira: a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
-	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2, Bottom = 100, TouchBottom = 20 },
+	-- a barra de baixo, só para quem está em cima da esteira (fica no lugar das armas): a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
+	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2 },
 }
 -- A máquina de dinheiro na tela (MintFX; contas no Shared/MintLook): uma nota a cada Every s (do nível 1 ao 10), que sai Push studs pela boca (na
 -- parte PushPart do voo), sobe Rise e cai no monte (PileTop de altura) em Fly s, descansa Rest e some em Fade
@@ -1342,9 +1350,9 @@ Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, R
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
-	OwnerMax = 300, DetailMax = 90, ZoneMax = 90, RegisterMax = 60, -- MaxDistance (studs)
-	Owner = { W = 300, H = 60 },
-	Detail = { W = 230, H = 92, Line = 26 },
+	DetailMax = 90, ZoneMax = 90, RegisterMax = 60, -- MaxDistance (studs)
+	-- o nome em cima da base, em studs (largura, altura): encolhe junto com ela. Far e Near: até onde se vê o nome e o cofre; Stroke: o contorno (px a 1 stud)
+	Plot = { Name = { 12, 2.2 }, Detail = { 10, 2.7 }, Far = 220, Near = 55, Stroke = 130 },
 	Zone = { W = 260, H = 104, Offset = -1.5 },
 	Register = { W = 190, H = 40, Height = 4, HeistHeight = 8.4 }, -- HeistHeight = no pedestal do golpe grande, acima da máscara
 	Radius = 12,
@@ -1417,7 +1425,7 @@ Config.Route = {
 	Chevron = { Count = 11, Spacing = 5, Speed = 7, Range = 54, Size = { 0.5, 0.3, 2.2 }, Arm = 1.6, FootDrop = 2.6, Lift = 0.3 },
 	Fly = 0.26, -- o desenho do golpe voa do celular até o cartão
 	-- o cartão do topo, em pixels da tela de referência
-	Card = { W = 470, H = 62, Icon = 88, Needle = 54, Clear = 46, Gap = 16 },
+	Card = { W = 420, H = 54, Icon = 76, Needle = 46, Clear = 40, Gap = 14, Meters = 80 },
 }
 
 -- Cutscenes (GDD 13.5): tudo em segundos, studs e graus. Pos/Look em coordenadas do mundo (a avenida corre no +X).

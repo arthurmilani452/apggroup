@@ -26,6 +26,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local PromptFilter = require(script.Parent:WaitForChild("PromptFilter"))
+local WeaponBar = require(script.Parent:WaitForChild("WeaponBar"))
 local AttackInput = require(script.Parent:WaitForChild("AttackInput"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local BasePanel = require(script.Parent:WaitForChild("BasePanel"))
@@ -476,7 +477,11 @@ if not promptOk then
 	pcall(PromptFilter.SetStyle, Enum.ProximityPromptStyle.Default)
 end
 
--- ataque (clique, ferramenta ou botão ATACAR no celular); se falhar, o resto da tela continua
+-- a barra das armas e o ataque (clique, ferramenta ou o botão do celular); se falharem, o resto da tela continua
+local barOk, barErr = pcall(WeaponBar.Start, gui)
+if not barOk then
+	warn("[ClientMain] WeaponBar falhou:", barErr)
+end
 local attackOk, attackErr = pcall(AttackInput.Start, gui)
 if not attackOk then
 	warn("[ClientMain] AttackInput falhou:", attackErr)
@@ -782,7 +787,7 @@ local panelsOk, panelsErr = pcall(function()
 	Hud.OnStore = StorePanel.Toggle
 	Hud.OnDance = DanceWheel.Toggle
 	Hud.OnSettings = SettingsPanel.Open
-	Hud.OnFeedback = FeedbackPanel.Open
+	SettingsPanel.OnFeedback = FeedbackPanel.Open
 	JunkShop.Start(function()
 		requestOpen("Shop")
 	end)
@@ -883,10 +888,7 @@ local function layoutTop()
 	pcall(RouteGuide.SetTop, base)
 	toastHost.Position = UDim2.new(0.5, 0, 0, base + math.max(tutorialShift, routeHeight * UI.currentScale()))
 end
-local camera = workspace.CurrentCamera
-if camera then
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutTop) -- virou o celular
-end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTop) -- virou o celular
 
 TutorialUI.Notes = StartTrail.Guiding -- enquanto as notas mostram o caminho, as setas do chão somem
 local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
