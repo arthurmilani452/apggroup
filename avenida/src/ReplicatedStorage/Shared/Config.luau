@@ -1052,6 +1052,7 @@ Config.UI = {
 		Colors = {
 			PROMPT_ROB = "Red", PROMPT_STEAL = "Red", PROMPT_MUSEUM = "Red", PROMPT_GRAB = "Orange", PROMPT_PICKUP = "Orange", PROMPT_COLLECT = "Green",
 			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
+			PROMPT_ENTER = "Green", PROMPT_RAID = "Red", PROMPT_LEAVE = "Teal",
 		},
 	},
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
@@ -2262,9 +2263,21 @@ Config.Natal = {
 -- com o cofre na casinha de fora e a porta aberta para o dono.
 ---------------------------------------------------------------------
 Config.Home = {
-	On = true,
+	On = true, -- false = a casa de antes: a porta abre girando e o cofre fica na casinha da rua
 	EnterEvery = 1, -- (s) entre uma entrada ou saída e outra da mesma pessoa
 	Prompt = 9, -- de quantos studs a porta da rua oferece ENTRAR
+	Slack = 4, -- folga de lag ao conferir a distância no servidor (studs)
+	Rate = 4, -- pedidos de entrar ou sair por segundo, por jogador
+	-- entre o servidor aceitar e levar a pessoa (s): a tela mostra a porta abrindo. Na primeira entrada de cada um na partida, mais devagar
+	WalkTime = 0.55, WalkFirst = 1.1,
+	LeavePrompt = 6, -- de quantos studs a porta de dentro oferece SAIR (andar para dentro do vão também sai)
+	Tick = 0.1, -- de quanto em quanto tempo o servidor confere quem está dentro (s)
+	Settle = 1, -- acabou de levar alguém: por este tempo a posição antiga que ainda chega da tela dele não conta (s)
+	Margin = { 3, 4 }, -- quem passou disto das paredes, ou do piso e do teto, já não está no salão (studs)
+	Side = 2.4, -- quem chega junto não nasce um em cima do outro: um no meio, um de cada lado (studs)
+	Hero = { 2.6, 6.4 }, -- o corpo invisível de cada pedestal: o lado e a altura (com a redoma)
+	Shelf = { 9.7, 11.9, 3.1 }, -- o da estante: a largura, a altura e a fundura a partir da parede
+	Ramp = 1.6, -- a rampinha que sobe para o palco do cofre (studs)
 }
 
 ---------------------------------------------------------------------

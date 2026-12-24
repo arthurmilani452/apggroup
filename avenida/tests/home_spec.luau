@@ -1,0 +1,291 @@
+--[[
+	A casa por dentro (Game/Home): as contas do Shared/HomeRules e quem está onde (Home.Make) com relógio, jogadores e teleporte falsos.
+	O salão, as portas e os prompts de verdade quem confere é o tools/smoke/casa_check.py, no servidor do Roblox.
+]]
+return function(t)
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local L = t.require("ReplicatedStorage/Shared/HomeLayout")
+	local R = t.require("ReplicatedStorage/Shared/HomeRules")
+	local Home = t.require("ServerScriptService/Game/Home")
+	local C = Config.Home
+
+	-------------------------------------------------------------------
+	-- as contas
+	-------------------------------------------------------------------
+	t.eq(R.Where(0, 3, -20), "in", "no meio da sala")
+	t.eq(R.Where(L.Enter[1], 3, L.Enter[2]), "in", "quem acabou de entrar não está no vão da porta")
+	for n = 1, 3 do
+		t.eq(R.Where(L.Enter[1] + R.Side(n), 3, L.Enter[2]), "in", "nem quem entrou junto (" .. n .. ")")
+	end
+	t.eq(R.Where(0, 3, -0.8), "door", "encostado na porta por dentro")
+	t.eq(R.Where(L.Door.W / 2 - 0.1, 3, -L.Leave), "door", "a beirada do vão")
+	t.eq(R.Where(L.Door.W / 2 + 0.5, 3, -0.8), "in", "encostado na parede ao lado da porta não sai")
+	t.eq(R.Where(0, 3, -L.Leave - 0.3), "in", "chegando perto ainda não")
+	t.eq(R.Where(0, L.Door.H + 1, -0.8), "in", "pulando por cima do vão não")
+	t.eq(R.Where(0, -257, 0), "out", "na rua, embaixo")
+	t.eq(R.Where(0, -8, -20), "out", "caiu do salão")
+	t.eq(R.Where(40, 3, -20), "out", "do lado de fora")
+	t.check(R.Side(1) == 0 and R.Side(2) == -R.Side(3) and R.Side(4) == 0, "um no meio, um de cada lado")
+	t.eq(R.WalkTime(true), C.WalkFirst); t.eq(R.WalkTime(false), C.WalkTime)
+	t.eq(R.Level(0), 1); t.eq(R.Level(3), 3); t.eq(R.Level(9), L.Levels); t.eq(R.Level(nil), 1)
+
+	local function ask(over)
+		local s = { Owner = true, Free = false, Ready = true, Busy = false, Since = 10, Far = 5 }
+		for k, v in over do
+			s[k] = v
+		end
+		return R.CanEnter(s)
+	end
+	t.check(ask({}), "o dono entra com a porta trancada")
+	local ok, why = ask({ Owner = false })
+	t.check(not ok and why == "DOOR_LOCKED", "os de fora, só destrancada")
+	t.check(ask({ Owner = false, Free = true }), "destrancada, entram")
+	for _, bad in { { Ready = false }, { Busy = true }, { Since = C.EnterEvery - 0.1 }, { Far = C.Prompt + C.Slack + 1 } } do
+		t.check(not ask(bad), "não entra")
+	end
+
+	-- o salão é fechado: cada parede, o piso e o teto cobrem a face inteira, e nada entra nas faixas livres nem em quem chega
+	for level = 1, L.Levels do
+		local solids = R.Solids(level)
+		local function hits(x, y, z)
+			for _, b in solids do
+				if not b.Wedge and math.abs(x - b.At[1]) < b.Size[1] / 2 and math.abs(y - b.At[2]) < b.Size[2] / 2 and math.abs(z - b.At[3]) < b.Size[3] / 2 then
+					return b.Name
+				end
+			end
+			return nil
+		end
+		local room = L.Room
+		for x = room.X0 + 0.5, room.X1 - 0.5, 3 do
+			for z = room.Z0 + 0.5, room.Z1 - 0.5, 3 do
+				t.eq(hits(x, -1, z), "Floor", "piso inteiro"); t.eq(hits(x, room.H + 1, z), "Ceiling", "teto inteiro")
+			end
+			for y = 0.5, room.H - 0.5, 3 do
+				t.eq(hits(x, y, room.Z0 - 1), "WallBack", "fundo"); t.eq(hits(x, y, room.Z1 + 1), "WallFront", "a parede da porta")
+			end
+		end
+		for z = room.Z0 + 0.5, room.Z1 - 0.5, 3 do
+			for y = 0.5, room.H - 0.5, 3 do
+				t.eq(hits(room.X0 - 1, y, z), "WallL", "esquerda"); t.eq(hits(room.X1 + 1, y, z), "WallR", "direita")
+			end
+		end
+		for _, c in L.Clear do
+			for x = c.X0 + 0.2, c.X1 - 0.2, 0.7 do
+				for z = c.Z0 + 0.2, c.Z1 - 0.2, 0.7 do
+					local name = hits(x, 3, z)
+					t.check(name == nil, ("nível %d: %s na faixa livre (%.1f, %.1f)"):format(level, tostring(name), x, z))
+				end
+			end
+		end
+		t.check(#solids <= 28, "poucas peças por salão")
+	end
+	-- o cofre grande: em cima do palco, com lugar dos lados e na frente; dá para alcançar dos dois prompts
+	local size, center = R.Vault()
+	t.check(center[2] - size[2] / 2 >= L.Stage.Top, "o cofre em cima do palco")
+	t.check(center[3] - size[3] / 2 > L.Stage.Z0 and center[3] + size[3] / 2 < L.Stage.Z1, "o cofre cabe no palco")
+	local reach = math.sqrt((center[2] - L.Stage.Top - 3) ^ 2 + (size[3] / 2 + 1.5) ^ 2)
+	t.check(reach < Config.Invasion.PromptDistance and reach < Config.Economy.PromptDistance, "de frente para o cofre os prompts aparecem")
+	-- a casinha da rua
+	t.check(R.InHouse(1, 0, 3, -5) and not R.InHouse(1, 0, 3, 2) and not R.InHouse(1, 40, 3, -5) and not R.InHouse(1, 0, 40, -5), "dentro da casinha")
+	t.check(R.InHouse(4, 11, 3, -20) and not R.InHouse(1, 11, 3, -20), "a casa maior engole mais")
+
+	-------------------------------------------------------------------
+	-- quem está onde
+	-------------------------------------------------------------------
+	local HIGH = -L.Up -- a altura da rua, no frame do salão
+	local function world()
+		local w = { now = 100, players = {}, owner = {}, signals = {}, placed = {}, notes = {}, swept = {}, later = {}, stuck = {} }
+		w.sys = Home.Make({
+			Now = function() return w.now end,
+			Players = function() return table.clone(w.players) end,
+			Indexes = function() return { 1, 2 } end,
+			Owner = function(i) return w.owner[i] end,
+			Level = function() return 2 end,
+			Body = function(p, i)
+				if not p.at then
+					return nil
+				end
+				local there = p.hall ~= nil and p.hall ~= i -- no salão da outra base, 500 studs para o lado
+				return {
+					Ready = p.ready ~= false, Far = if p.hall then 260 elseif p.door == i then 4 else 90,
+					X = p.at[1], Y = p.at[2], Z = p.at[3] + (if there then 500 else 0),
+				}
+			end,
+			Stuck = function(p) return w.stuck[p] end,
+			Place = function(p, i, into, side)
+				if not p.at then
+					return false
+				end
+				p.hall, p.door = if into then i else nil, if into then nil else i
+				p.at = if into then { L.Enter[1] + side, 3, L.Enter[2] } else { side, HIGH + 3, -12 }
+				w.stuck[p] = nil
+				table.insert(w.placed, p.name .. (if into then " dentro " else " fora ") .. i)
+				return true
+			end,
+			SetIn = function(p, i) p.homeIn = i end,
+			Signal = function(p, e) table.insert(w.signals, ("%s %s %d%s"):format(p.name, e.step, e.plot, if e.raid then " invasor" else "")); w.last = e end,
+			Notify = function(p, key) table.insert(w.notes, p.name .. " " .. key) end,
+			Sweep = function(i, all) table.insert(w.swept, i .. (if all then " tudo" else "")) end,
+			Later = function(s, fn) table.insert(w.later, { at = w.now + s, fn = fn }) end,
+		})
+		function w.join(name, door)
+			local p = { name = name, UserId = #w.players + 1, door = door, at = { 0, HIGH + 3, -12 } }
+			table.insert(w.players, p)
+			return p
+		end
+		-- o tempo passa em passos do laço
+		function w.run(seconds)
+			local stop = w.now + seconds
+			while w.now < stop - 1e-9 do
+				w.now = math.min(stop, w.now + C.Tick)
+				for k = #w.later, 1, -1 do
+					if w.later[k].at <= w.now + 1e-9 then
+						table.remove(w.later, k).fn()
+					end
+				end
+				w.sys.Step()
+			end
+		end
+		return w
+	end
+
+	-- o dono entra, colhe e sai andando para a porta
+	local w = world()
+	local ana = w.join("Ana", 1)
+	w.owner[1] = ana
+	t.check(w.sys.Enter(ana, 1), "o dono pode entrar")
+	t.eq(w.signals[1], "Ana enter 1"); t.eq(w.last.time, C.WalkFirst, "a primeira vez é mais devagar"); t.eq(w.last.by, 1); t.eq(w.last.level, 2)
+	t.check(not w.sys.Enter(ana, 1), "o segundo pedido não conta")
+	w.run(C.WalkFirst - 0.15)
+	t.check(ana.homeIn == nil and #w.placed == 0, "ainda na rua enquanto a porta abre")
+	w.run(0.2)
+	t.eq(ana.homeIn, 1, "dentro"); t.eq(w.placed[1], "Ana dentro 1"); t.eq(w.sys.InsideOf(ana), 1)
+	t.check(not w.sys.Leave(ana, 1), "não sai no mesmo instante")
+	w.run(3)
+	t.eq(#w.placed, 1, "parado na entrada não sai sozinho")
+	ana.at = { 0, 3, -35 }
+	w.run(2)
+	t.check(not w.sys.Leave(ana, 1), "lá do cofre o SAIR não vale")
+	ana.at = { 0.5, 3, -0.7 }
+	w.run(0.1)
+	t.eq(w.signals[2], "Ana leave 1", "encostou na porta: vai sair"); t.eq(w.last.time, C.WalkTime)
+	t.eq(ana.homeIn, 1, "ainda dentro enquanto a porta abre")
+	w.run(C.WalkTime + 0.1)
+	t.check(ana.homeIn == nil and w.placed[2] == "Ana fora 1" and #w.placed == 2, "na frente da porta")
+	w.run(3)
+	t.eq(#w.signals, 2, "sem sinal sobrando")
+	t.check(w.sys.Enter(ana, 1), "entra de novo"); t.eq(w.last.time, C.WalkTime, "da segunda vez é rápido")
+	w.run(2)
+	ana.at = { 0, 3, -4 }
+	t.check(w.sys.Leave(ana, 1), "pelo SAIR"); w.run(1)
+	t.check(ana.homeIn == nil and ana.door == 1, "na rua")
+
+	-- os de fora: só destrancada; a porta fecha e eles saem, o dono fica
+	w = world()
+	ana = w.join("Ana", 1); w.owner[1] = ana
+	local beto, caio = w.join("Beto", 1), w.join("Caio", 1)
+	t.check(not w.sys.Enter(beto, 1), "trancada"); t.eq(w.notes[1], "Beto DOOR_LOCKED")
+	w.sys.OnDoor(1, true)
+	t.check(w.sys.Enter(beto, 1) and w.sys.Enter(ana, 1), "destrancada: entram os dois"); t.eq(w.signals[1], "Beto enter 1 invasor")
+	w.run(1.3)
+	t.check(beto.homeIn == 1 and ana.homeIn == 1, "os dois lá dentro")
+	t.check(beto.at[1] ~= ana.at[1], "um do lado do outro")
+	w.sys.OnDoor(1, true) -- o Rebuild repete o sinal: ninguém sai
+	t.check(beto.homeIn == 1, "comprar com invasor dentro não expulsa ninguém")
+	t.check(w.sys.Enter(caio, 1)); w.run(0.3)
+	w.sys.OnDoor(1, false)
+	t.check(beto.homeIn == nil and beto.door == 1 and beto.hall == nil, "fechou: o invasor na frente da porta")
+	t.check(ana.homeIn == 1, "o dono fica"); t.eq(w.swept[1], "1", "os malotes do chão")
+	w.run(2)
+	t.check(caio.homeIn == nil and caio.hall == nil, "quem estava entrando não entra")
+	t.eq(w.signals[#w.signals], "Caio out 1 invasor", "e a tela dele desfaz a porta")
+	t.check(not w.sys.Enter(caio, 1), "trancada de novo")
+
+	-- o dono sai do jogo com gente dentro
+	w = world()
+	ana = w.join("Ana", 1); w.owner[1] = ana
+	beto, caio = w.join("Beto", 1), w.join("Caio", 1)
+	w.sys.OnDoor(1, true)
+	w.sys.Enter(beto, 1); w.sys.Enter(ana, 1); w.run(1.3); w.sys.Enter(caio, 1); w.run(0.2)
+	table.remove(w.players, 1); w.sys.Forget(ana); ana.at = nil; w.owner[1] = nil
+	w.sys.OnRelease(1)
+	t.check(beto.homeIn == nil and beto.door == 1, "o invasor vai para a rua"); t.eq(w.swept[1], "1 tudo")
+	w.run(2)
+	t.check(caio.homeIn == nil and caio.hall == nil, "e ninguém entra numa casa sem dono")
+	t.check(not w.sys.Enter(beto, 1), "sem dono não tem casa")
+	w.owner[1] = caio -- dono novo no mesmo terreno: trancada para os outros
+	t.check(not w.sys.Enter(beto, 1) and w.sys.Enter(caio, 1), "dono novo")
+
+	-- mudou de ideia no meio: foi embora, foi nocauteado, sumiu
+	for _, case in { "longe", "nocaute", "sumiu" } do
+		w = world()
+		ana = w.join("Ana", 1); w.owner[1] = ana
+		w.sys.Enter(ana, 1); w.run(0.3)
+		if case == "longe" then ana.door = nil elseif case == "nocaute" then ana.ready = false else ana.at = nil end
+		w.run(2)
+		t.check(ana.homeIn == nil and #w.placed == 0, case .. ": não entra"); t.eq(w.signals[#w.signals], "Ana out 1", case .. ": a tela desfaz")
+	end
+
+	-- dentro: renasceu (o corpo novo nasce no terreno), foi para casa de outro jeito, caiu do salão, o corpo sumiu
+	local function insideAna()
+		local x = world()
+		local p = x.join("Ana", 1); x.owner[1] = p
+		x.sys.Enter(p, 1); x.run(3)
+		return x, p
+	end
+	w, ana = insideAna()
+	ana.hall, ana.at = nil, { 0, HIGH + 3, 10 }
+	w.run(0.1)
+	t.check(ana.homeIn == nil and #w.placed == 1 and w.signals[2] == "Ana out 1", "renasceu no terreno: só limpa")
+	w, ana = insideAna()
+	ana.at = { 0, -9, -20 }
+	w.run(0.1)
+	t.check(ana.homeIn == nil and w.placed[2] == "Ana fora 1", "caiu do salão: frente da porta")
+	w, ana = insideAna()
+	ana.at = nil
+	w.run(0.1)
+	t.check(ana.homeIn == nil and #w.placed == 1, "o corpo sumiu: limpa")
+	w, ana = insideAna()
+	ana.ready = false; ana.at = { 0, 3, -0.7 }
+	w.run(3)
+	t.check(ana.homeIn == 1 and #w.placed == 1, "desmaiado na porta não sai")
+	ana.ready = true; w.run(1)
+	t.check(ana.homeIn == nil, "acordou: sai")
+	-- saindo e renascendo no meio: ninguém é puxado de volta para a porta do outro
+	w, ana = insideAna()
+	ana.at = { 0, 3, -0.7 }; w.run(0.1)
+	ana.hall, ana.at = nil, { 40, HIGH + 3, 60 }
+	w.run(2)
+	t.check(ana.homeIn == nil and #w.placed == 1, "renasceu saindo: fica onde nasceu")
+
+	-- a posição velha que ainda chega da tela não desfaz nem repete nada
+	w = world()
+	ana = w.join("Ana", 1); w.owner[1] = ana
+	w.sys.Enter(ana, 1); w.run(C.WalkFirst)
+	t.eq(ana.homeIn, 1)
+	local new = ana.at
+	ana.at, ana.hall = { 0, HIGH + 3, -12 }, nil
+	w.run(0.3)
+	t.eq(ana.homeIn, 1, "atraso da rede: continua dentro")
+	ana.at, ana.hall = new, 1
+	w.run(2)
+	t.check(ana.homeIn == 1 and #w.placed == 1, "e segue dentro")
+
+	-- apareceu no salão sem entrar (cliente modificado), e preso na casinha da rua
+	w = world()
+	ana = w.join("Ana", 1); w.owner[1] = ana
+	beto = w.join("Beto")
+	beto.hall, beto.at = 1, { 0, 3, -30 }
+	w.run(0.1)
+	t.check(beto.homeIn == nil and w.placed[1] == "Beto fora 1", "sem passar pela porta: rua")
+	w.run(2)
+	w.stuck[ana] = 1
+	w.run(0.1)
+	t.eq(w.placed[2], "Ana fora 1", "preso na casinha: frente da porta")
+	t.check(not w.sys.Leave(beto, 1), "SAIR de quem não está dentro")
+
+	-- saiu do jogo: nada sobra
+	w, ana = insideAna()
+	w.sys.Forget(ana)
+	t.eq(w.sys.InsideOf(ana), nil)
+end

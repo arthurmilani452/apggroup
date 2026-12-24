@@ -23,6 +23,11 @@ return {
 		COLLECTED = "Você recolheu ${amount}",
 		PROMPT_COLLECT = "Recolher",
 		PROMPT_VAULT = "Cofre",
+		PROMPT_ENTER = "Entrar", -- a porta da rua de cada base (a casa por dentro, Game/Home)
+		PROMPT_RAID = "Invadir",
+		PROMPT_HOUSE = "Casa",
+		PROMPT_LEAVE = "Sair",
+		PROMPT_STREET = "Rua",
 		PROMPT_SHOP = "Comprar",
 		PROMPT_JUNKSHOP = "Ferro-Velho",
 		PROMPT_PICKUP = "Pegar",
@@ -645,6 +650,11 @@ return {
 		COLLECTED = "You collected ${amount}",
 		PROMPT_COLLECT = "Collect",
 		PROMPT_VAULT = "Vault",
+		PROMPT_ENTER = "Go in", -- each base's street door (the house inside, Game/Home)
+		PROMPT_RAID = "Break in",
+		PROMPT_HOUSE = "House",
+		PROMPT_LEAVE = "Go out",
+		PROMPT_STREET = "Street",
 		PROMPT_SHOP = "Shop",
 		PROMPT_JUNKSHOP = "Junk Shop",
 		PROMPT_PICKUP = "Grab",
