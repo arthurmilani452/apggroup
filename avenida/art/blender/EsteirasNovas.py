@@ -5,6 +5,7 @@ antiga enquanto não foi.
 A esteira fica num palco virado para a praça: a frente enfeitada é o lado -X (a cara de cada uma), os dois lados também aparecem, e quem corre
 (olhando para -X) vê o painel, a lona e a parte de cima. A lona, a beirada dela (as luzes do nível) e a placa da tela ficam no lugar de sempre.
 Tudo cabe num círculo de 9,5 studs em volta de x = -2,5.
+Aqui ficam os níveis 1 a 5 e as formas que todas usam; do 6 para cima, no EsteirasNovas2.py.
 As peças que se mexem têm rótulo próprio, e o ponto e o eixo delas saem no models.json (spin_axes), os mesmos de Config.FX.Treadmill.Movers.
 
 Rodar: python3 avenida/builder/build.py e depois python3 avenida/art/blender/build_all.py EsteirasNovas"""
@@ -59,6 +60,19 @@ def _taper(m, label, color, a, b, r, r2, segments, rings, mat):
     n = math.sqrt(sum(v * v for v in d)) or 1.0
     yaw, pitch = math.degrees(math.atan2(d[0], d[2])), math.degrees(math.acos(max(-1, min(1, d[1] / n))))
     m.capsule(label, color, n, r, pos=tuple((p + q) / 2 for p, q in zip(a, b)), rot=(pitch, yaw, 0), radius2=r2, segments=segments, rings=rings, **mat)
+
+
+def curve(points, radii=None, n=3):
+    """A mesma linha, macia: a curva que passa por todos os pontos, com `n` pedaços entre um e outro (e os raios juntos)."""
+    out, rs = [], []
+    for i in range(len(points) - 1):
+        a, b, p, q = points[max(i - 1, 0)], points[i], points[i + 1], points[min(i + 2, len(points) - 1)]
+        for k in range(n):
+            t = k / n
+            out.append(tuple(0.5 * (2 * w + (x - v) * t + (2 * v - 5 * w + 4 * x - y) * t * t + (3 * w - v - 3 * x + y) * t ** 3) for v, w, x, y in zip(a, b, p, q)))
+            if radii:
+                rs.append(radii[i] + (radii[i + 1] - radii[i]) * t)
+    return (out + [tuple(points[-1])], rs + [radii[-1]]) if radii else out + [tuple(points[-1])]
 
 
 def shape_nail(bm, r, out):
@@ -658,8 +672,8 @@ def tubarao():
 
     # a poça de água, com as ondas e a espuma em volta
     rnd = lp.random.Random(4)
-    pool = [(-3.0 + (8.2 + 0.55 * math.sin(5 * a)) * math.cos(a), (6.6 + 0.5 * math.sin(4 * a + 1)) * math.sin(a)) for a in [2 * math.pi * k / 26 for k in range(26)]]
-    m.prism("Espuma", foam, [(-3.0 + (u + 3.0) * 1.045, v * 1.055) for u, v in pool], 0.08, pos=(0, 0.04, 0), plane="XZ")
+    pool = [(-3.0 + (7.95 + 0.5 * math.sin(5 * a)) * math.cos(a), (6.6 + 0.5 * math.sin(4 * a + 1)) * math.sin(a)) for a in [2 * math.pi * k / 26 for k in range(26)]]
+    m.prism("Espuma", foam, [(-3.0 + (u + 3.0) * 1.04, v * 1.055) for u, v in pool], 0.08, pos=(0, 0.04, 0), plane="XZ")
     m.prism("Poca", water, pool, 0.14, pos=(0, 0.07, 0), plane="XZ")
     for k in range(9):
         a = 2 * math.pi * (k + 0.3) / 9
@@ -667,7 +681,7 @@ def tubarao():
             continue
         rr = rnd.uniform(0.55, 0.85)
         for q, k2 in ((0.0, 1.0), (0.75, 0.66)):
-            m.dome("Espuma", foam, rr * k2, rr * k2 * 0.8, pos=(-3.0 + 8.0 * math.cos(a + 0.13 * q), 0.05, 6.5 * math.sin(a + 0.13 * q)), segments=9, rings=2)
+            m.dome("Espuma", foam, rr * k2, rr * k2 * 0.8, pos=(-3.0 + 7.75 * math.cos(a + 0.13 * q), 0.05, 6.5 * math.sin(a + 0.13 * q)), segments=9, rings=2)
 
     # a cabeça de cima: o focinho redondo, a gengiva, os dentes, os olhos
     h = Sub(m, (-7.95, 4.1, 0), (0, 0, -7))

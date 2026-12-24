@@ -1,5 +1,5 @@
 """
-As esteiras refeitas (art/blender/EsteirasNovas.py: EsteiraNova<n>, a mesma ideia da Esteira<n> com outro acabamento): cabem no palco redondo da
+As esteiras refeitas (art/blender/EsteirasNovas.py e EsteirasNovas2.py: EsteiraNova<n>, a mesma ideia da Esteira<n> com outro acabamento): cabem no palco redondo da
 frente da base, no limite de triângulos (também de longe), com a lona no mesmo lugar, o caminho de quem corre livre, a tela visível, e cada
 peça que mexe com o nome, o ponto e o eixo do Config.FX.Treadmill.New. Modelo sem número no Config.Models não entra no jogo: fica a de sempre.
 """
@@ -21,6 +21,8 @@ import bases  # noqa: E402
 from test_esteiras import CONFIG, MOVES, _belt, _numbers, rows  # noqa: E402
 
 STAGE = (-2.5, 9.5)  # o palco: o meio em x e até onde o desenho vai, em volta dele
+FRONT = 11.7  # a cara (o lado -X, virado para o meio da praça): até onde ela vai, da origem
+SCRIPTS = {"EsteirasNovas.py", "EsteirasNovas2.py"}
 DONE = [int(n) for n in re.findall(r"^\tEsteiraNova(\d+) = \d+,", CONFIG, re.M)]
 NAMES = [f"EsteiraNova{n}" for n in DONE]
 
@@ -47,7 +49,7 @@ def test_every_one_is_built_and_light():
     assert DONE and sorted(n for n in stats if n.startswith("EsteiraNova")) == sorted(NAMES)
     for name in NAMES:
         row = stats[name]
-        assert row["script"] == "EsteirasNovas.py" and row["pivot"] is True, name
+        assert row["script"] in SCRIPTS and row["pivot"] is True, name
         assert row["triangles"] <= bases.ESTEIRA_TRIS, (name, row["triangles"])
         assert row["triangles"] - row["near"] <= bases.LONGE_TRIS, (name, row["triangles"], row["near"])
         assert os.path.getsize(os.path.join(BLENDER, "out", name + ".fbx")) > 10000, name
@@ -93,8 +95,9 @@ def drawn():
     pytest.importorskip("bpy")
     sys.path.insert(0, BLENDER)
     import EsteirasNovas
+    import EsteirasNovas2
 
-    return {m.name: m for m in EsteirasNovas.build()}
+    return {m.name: m for m in EsteirasNovas.build() + EsteirasNovas2.build()}
 
 
 def test_fits_the_round_stage(drawn):
@@ -102,6 +105,8 @@ def test_fits_the_round_stage(drawn):
     for name, m in drawn.items():
         far = max((math.hypot(v.co.x - STAGE[0], v.co.z), g["label"]) for g in m.groups.values() if g["label"] != "Pivot" for v in g["bm"].verts)
         assert far[0] <= STAGE[1] + 0.05, (name, far)
+        front = max((math.hypot(v.co.x, v.co.z), g["label"]) for g in m.groups.values() if g["label"] != "Pivot" for v in g["bm"].verts if v.co.x < -5)
+        assert front[0] <= FRONT, (name, front)
 
 
 def test_room_to_run(drawn):

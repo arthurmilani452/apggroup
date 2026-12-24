@@ -2,7 +2,7 @@
 	TreadmillLook (ModuleScript em ReplicatedStorage > Shared)
 	Regras puras da cara da esteira e da corrida na tela. Sem serviços do Roblox: testadas no Lune (tests/treadmill_look_spec).
 	Config.Treadmill.Stages = as 15 esteiras do visual ({ Level = o nível em que aparece, Color, Belt }), uma nova a cada 5 ou 6 níveis; o modelo
-	da esteira n é o EsteiraNova<n> do Blender (art/blender/EsteirasNovas.py), se ele já foi enviado, e senão o Esteira<n> de sempre
+	da esteira n é o EsteiraNova<n> do Blender (art/blender/EsteirasNovas*.py), se ele já foi enviado, e senão o Esteira<n> de sempre
 	(Esteiras.py); o nome é o texto TREAD_NAME_<n>. Nada aqui muda a velocidade, a barra ou o preço (isso é do TreadmillRules).
 
 	  TreadmillLook.Stage(level): number          qual das esteiras o nível mostra (1 a #Stages)

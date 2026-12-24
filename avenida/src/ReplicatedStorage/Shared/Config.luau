@@ -292,6 +292,10 @@ Config.PlotLook = {
 			[3] = { { -8.8, -5, 7.5, 2.9 }, { -11, -8.8, 2.2, 3.8 } }, -- turbo
 			[4] = { { -11, -5, 7.2, 4 } }, -- tubarão
 			[5] = { { -8.8, -5, 8.2, 5.6 } }, -- neon
+			[6] = { { -8.2, -5, 7, 3.1 }, { -11, -8.2, 3.6, 3.2 } }, -- viatura
+			[9] = { { -9.7, -5, 8.2, 4.1 } }, -- cofre
+			[13] = { { -10.6, -5, 8, 3.6 } }, -- vulcão
+			[15] = { { -10.4, -5, 6.5, 3.4 }, { -9, -5.6, 11, 1.5 } }, -- dragão: o peito, e o pescoço com a cabeça
 		},
 		-- a tela do painel (parte D, Task 6): o SurfaceGui TreadmillScreen da Console, na placa ScreenBoard em cima do painel,
 		-- no SignPoint (o lugar que o Esteira do Blender deixou livre), virada para quem corre (+X): W de largura (z), H de
@@ -1513,7 +1517,7 @@ Config.FX.Treadmill = {
 	-- a barra de baixo, só para quem está em cima da esteira (fica no lugar das armas): a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
 	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2 },
 }
--- As esteiras refeitas (EsteiraNova<n>, art/blender/EsteirasNovas.py), cada uma viva do seu jeito (TreadmillFX; as contas são do TreadmillLook).
+-- As esteiras refeitas (EsteiraNova<n>, art/blender/EsteirasNovas*.py), cada uma viva do seu jeito (TreadmillFX; as contas são do TreadmillLook).
 -- Movers = as peças que mexem, pelo rótulo do Blender: At e Axis são os do models.json; o jeito: Spin (radianos por segundo), Swing (graus para
 -- cada lado), Slide (studs para cada lado, no Axis), Hop (pulinho, no Axis), Rate (vezes por segundo), Phase (radianos), Snap (treme aos trancos,
 -- tantos por segundo), Flicker (some e aparece), Calm (quanto do balanço sobra com ela parada). Correndo, o relógio delas anda Move.Fast vezes.
@@ -1601,6 +1605,85 @@ Config.FX.Treadmill.New = {
 		},
 		Puffs = { { "Brilho", { -7, 11.7, 0 }, 1.5, 6 } },
 		Loose = { { N = 6, Calm = 3, At = { -7, 8.6, 0 }, Mix = { 1.4, 0.3, 5 }, Fly = { 0, 2.4, 0 }, Fall = 0, Life = 2.4, Size = 0.5, Color = { 255, 255, 255 }, Alpha = 0, Piece = "Sobe", Scale = 0.42 } },
+	},
+	-- viatura: as luzes do teto e as rodas giram, os olhos procuram ladrão de um lado para o outro, o bigode mexe e a antena balança; luzinha vermelha e
+	-- azul saindo da sirene, fumaça de pneu e de escapamento
+	[6] = {
+		Effect = "Esteira_Viatura",
+		Movers = {
+			Roda = { At = { -8.5, 1.38, 0 }, Axis = { 0, 0, 1 }, Spin = 3.2 },
+			RodaT = { At = { 3.1, 1.38, 0 }, Axis = { 0, 0, 1 }, Spin = 3.2 },
+			GiraE = { At = { -6.7, 8, -2.15 }, Axis = { 0, 1, 0 }, Spin = 3.4 },
+			GiraD = { At = { -6.7, 8, 2.15 }, Axis = { 0, 1, 0 }, Spin = -3.4 },
+			Olhar = { At = { -8.7, 5.3, 0 }, Axis = { 0, 0, 1 }, Slide = 0.3, Rate = 0.22, Calm = 0.85 },
+			Bigode = { At = { -10.9, 3.1, 0 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 1.1, Calm = 0.35 },
+			Antena = { At = { -5.5, 6.7, -2.5 }, Axis = { 1, 0, 0 }, Swing = 9, Rate = 1.2, Calm = 0.3 },
+			Volante = { At = { -4.45, 3.35, 0 }, Axis = { 1, 0, 0 }, Swing = 28, Rate = 0.4, Calm = 0.3 },
+			Insignia = { At = { -9.2, 3.62, 0 }, Axis = { 0, 1, 0 }, Spin = 1.1 },
+		},
+		Puffs = { { "Fumaca", { 5.9, 0.4, 3.55 }, 1.5, 8 }, { "Poeira", { 4, 0.3, 4.4 }, 0, 14 }, { "Poeira", { 4, 0.3, -4.4 }, 0, 14 } },
+		Loose = {
+			{ N = 4, Calm = 1, At = { -6.7, 8.4, -2.15 }, Mix = { 0.4, 0.2, 0.4 }, Fly = { 0, 3.6, -1.6 }, Fall = 0, Life = 1.1, Size = 0.42, Color = { 255, 70, 74 }, Alpha = 0.1 },
+			{ N = 4, Calm = 1, At = { -6.7, 8.4, 2.15 }, Mix = { 0.4, 0.2, 0.4 }, Fly = { 0, 3.6, 1.6 }, Fall = 0, Life = 1.1, Size = 0.42, Color = { 70, 140, 255 }, Alpha = 0.1 },
+		},
+	},
+	-- cofre: os olhos são os mostradores do segredo e rodam, a roda da porta é o nariz, a língua de notas abana, a luva dá tchau, a moeda gira no topo e
+	-- o porquinho pula com a moeda na fenda; moedas voando da boca
+	[9] = {
+		Effect = "Esteira_Cofre",
+		Movers = {
+			Gira = { At = { -7.35, 10.6, 0 }, Axis = { 0, 1, 0 }, Spin = 1.6 },
+			Volante = { At = { -9.9, 4.55, 0 }, Axis = { 1, 0, 0 }, Swing = 70, Rate = 0.35, Calm = 0.6 },
+			MostraE = { At = { -9.8, 6.35, -2.05 }, Axis = { 1, 0, 0 }, Spin = 1.5 },
+			MostraD = { At = { -9.8, 6.35, 2.05 }, Axis = { 1, 0, 0 }, Spin = -1.5 },
+			Lingua = { At = { -9.7, 2.2, 0.5 }, Axis = { 0, 0, 1 }, Swing = 9, Rate = 0.9, Calm = 0.5 },
+			Luva = { At = { -7.65, 5.25, 5.45 }, Axis = { 1, 0, 0 }, Swing = 17, Rate = 0.8, Calm = 0.75 },
+			Porco = { At = { -0.4, 0, 5.5 }, Axis = { 0, 1, 0 }, Hop = 0.3, Swing = 9, Rate = 0.8, Calm = 0.35 },
+			Moeda = { At = { -0.4, 2.6, 5.5 }, Axis = { 0, 1, 0 }, Hop = 1.2, Rate = 0.8, Calm = 0.55 },
+		},
+		Puffs = { { "Brilho", { -7.35, 10.7, 0 }, 1.5, 6 }, { "Brilho", { 0.3, 2.2, 3.25 }, 0.8, 4 }, { "Brilho", { 0.3, 2.2, -3.25 }, 0.8, 4 } },
+		Loose = { { N = 8, Calm = 2, At = { -10.1, 2.7, 0 }, Mix = { 0.1, 0.2, 1.7 }, Fly = { -2.6, 7.5, 0 }, Fall = -24, Life = 0.85, Size = 0.5, Color = { 255, 214, 92 }, Alpha = 0, Piece = "Moeda", Scale = 0.75 } },
+	},
+	-- vulcão: resmunga com o queixo e as sobrancelhas, bate os braços de pedra um de cada vez, as labaredas sobem e descem na cratera, a lava anda
+	-- nas canaletas e a gotinha pula; fumaça e bolas de lava voando
+	[13] = {
+		Effect = "Esteira_Vulcao",
+		Movers = {
+			Queixo = { At = { -8.7, 2.3, 0 }, Axis = { 0, 0, 1 }, Swing = 6, Rate = 0.5, Calm = 0.55 },
+			Testa = { At = { -9.5, 6.6, 0 }, Axis = { 0, 1, 0 }, Slide = 0.16, Rate = 0.5, Calm = 0.7 },
+			BracoE = { At = { -7.2, 3.9, -4 }, Axis = { 0, 0, 1 }, Swing = 8, Rate = 0.6, Calm = 0.35 },
+			BracoD = { At = { -7.2, 3.9, 4 }, Axis = { 0, 0, 1 }, Swing = 8, Rate = 0.6, Phase = 3.14, Calm = 0.35 },
+			BolhaA = { At = { -7.75, 8, 0 }, Axis = { 0, 1, 0 }, Slide = 0.38, Swing = 7, Rate = 0.7, Calm = 0.65 },
+			BolhaB = { At = { -7.75, 8, 0 }, Axis = { 0, 1, 0 }, Slide = 0.38, Swing = 7, Rate = 0.7, Phase = 3.14, Calm = 0.65 },
+			OndaA = { At = { 0, 1.1, 0 }, Axis = { 1, 0, 0 }, Slide = 0.6, Rate = 0.35, Calm = 0.6 },
+			OndaB = { At = { 0, 1.1, 0 }, Axis = { 1, 0, 0 }, Slide = 0.6, Rate = 0.35, Phase = 1.57, Calm = 0.6 },
+			Filho = { At = { 0.6, 0.55, 5.5 }, Axis = { 0, 1, 0 }, Hop = 0.9, Swing = 12, Rate = 0.7, Calm = 0.4 },
+			Placa = { At = { 0, 0.1, 0 }, Axis = { 0, 1, 0 }, Slide = 0.05, Swing = 1.4, Rate = 0.3, Calm = 0.8 },
+		},
+		Puffs = { { "Fumaca", { -7.75, 10.2, 0 }, 2.5, 9 }, { "Faisca", { -7.75, 9, 0 }, 1, 14 } },
+		Loose = {
+			{ N = 4, Calm = 1, At = { -7.75, 8.8, 0 }, Mix = { 0.6, 0.2, 0.6 }, Fly = { -4.2, 11, 2.8 }, Fall = -24, Life = 1.15, Size = 0.55, Color = { 255, 122, 34 }, Alpha = 0 },
+			{ N = 4, Calm = 1, At = { -7.75, 8.8, 0 }, Mix = { 0.6, 0.2, 0.6 }, Fly = { -3, 12, -4.2 }, Fall = -24, Life = 1.05, Size = 0.46, Color = { 255, 186, 60 }, Alpha = 0 },
+			{ N = 3, Calm = 1, At = { -7.75, 8.8, 0 }, Mix = { 0.6, 0.2, 0.6 }, Fly = { 1, 10.5, 5.2 }, Fall = -24, Life = 1.1, Size = 0.5, Color = { 255, 122, 34 }, Alpha = 0 },
+		},
+	},
+	-- dragão: a boca abre e fecha, as asas batem juntas, o rabo abana, o ovo treme com o filhote e a pedra do tesouro gira; fumaça nas ventas e, com alguém
+	-- correndo, fogo
+	[15] = {
+		Effect = "Esteira_Dragao",
+		Movers = {
+			Queixo = { At = { -7.5, 9, 0 }, Axis = { 0, 0, 1 }, Swing = 7, Rate = 0.45, Calm = 0.5 },
+			AsaE = { At = { -6.4, 5.4, -2.7 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.6, Calm = 0.5 },
+			AsaD = { At = { -6.4, 5.4, 2.7 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.6, Phase = 3.14, Calm = 0.5 },
+			Cauda = { At = { 2.4, 0.9, -4.9 }, Axis = { 0, 1, 0 }, Swing = 7, Rate = 0.5, Calm = 0.6 },
+			Ovo = { At = { -0.9, 0.7, 5.6 }, Axis = { 1, 0, 0 }, Swing = 7, Rate = 1.1, Calm = 0.45 },
+			Gema = { At = { 1.5, 1.7, 5.3 }, Axis = { 0, 1, 0 }, Spin = 1.4, Slide = 0.12, Rate = 0.5 },
+		},
+		Puffs = {
+			{ "Fumaca", { -10.4, 10.4, 0.46 }, 1.2, 4 }, { "Fumaca", { -10.4, 10.4, -0.46 }, 1.2, 4 }, { "Faisca", { -10.6, 9, 0 }, 0, 14 },
+			{ "Brilho", { 0.2, 1.4, 5.6 }, 1, 4 },
+		},
+		Loose = { { N = 7, Calm = 0, At = { -10.2, 9, 0 }, Mix = { 0.2, 0.2, 0.4 }, Fly = { -4, 0.6, 0 }, Fall = -7, Life = 0.75, Size = 0.75, Color = { 255, 132, 40 }, Alpha = 0.05 } },
 	},
 }
 -- a festa de subir de nível em volta dela (além do anel e das faíscas): Kick = por quanto tempo a esteira inteira se agita; Star e Dust = o punhado
@@ -2291,11 +2374,15 @@ Config.Models = {
 	Esteira7 = 114744130878852,
 	Esteira8 = 95369022739742,
 	Esteira9 = 111834166809512,
-	EsteiraNova1 = 0, -- as esteiras refeitas (EsteirasNovas.py): esperando o envio; até lá, fica a Esteira<n> de sempre
+	EsteiraNova1 = 0, -- as esteiras refeitas (EsteirasNovas*.py): esperando o envio; até lá, fica a Esteira<n> de sempre
 	EsteiraNova2 = 0,
 	EsteiraNova3 = 0,
 	EsteiraNova4 = 0,
 	EsteiraNova5 = 0,
+	EsteiraNova6 = 0,
+	EsteiraNova9 = 0,
+	EsteiraNova13 = 0,
+	EsteiraNova15 = 0,
 	Estilingue = 107668064787151,
 	FachadaArcade = 92730288736636,
 	FachadaBrinquedos = 103552276959370,
