@@ -681,7 +681,7 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 
 ## Cofre da noite (24/12/2026, pronto no ramo `base-nova`, ainda não publicado)
 
-Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de cheio, a máquina continua a 5% do ritmo num cofre à parte, por até 8 horas. Os números ficam em `Config.NightVault`; as contas, em `Shared/NightRules`; o servidor, em `Game/NightVault`; o cartão, em `NightCard`; a fila dos cartões, em `CardTurn`.
+Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de cheio, a máquina continua a 5% do ritmo num cofre à parte, por até 8 horas. Os números ficam em `Config.NightVault`; as contas, em `Shared/NightRules`; o servidor, em `Game/NightVault`; o cartão, em `NightCard`; a fila dos cartões, em `ScreenTurn`.
 
 - **Decisão N1: uma noite inteira vale 24 minutos da máquina** (nível 1, $2.880; nível 10, $197.912). O freio é um número só, `Share`. Nos níveis baixos uma noite ainda paga vários níveis de máquina: ir do 1 ao 10 custa só $35,7K.
 - **Decisão N2: o relógio nunca tira nem multiplica dinheiro.** Hora que volta para trás ou salto estranho conta zero ou, no máximo, as 8 horas. Entrar de novo sem ter salvado refaz a mesma conta, não soma outra.
@@ -697,7 +697,7 @@ Os 41 itens de vitrine das dez lojas viram coleção. A lista sai sozinha do `Lo
 
 - **Decisão E1 (trocada no mesmo dia, a pedido do dono): o lugar é na parede do salão da casa por dentro** (`HomeLayout.Shelf`). Com `Config.Home.On = false` ela volta para a rua, à direita da porta (`Config.Trophies.At`). Só uma caixa invisível segura quem anda. O que a pessoa entregou lá fora chega voando quando ela entra em casa, um atrás do outro.
 - **Para os pedestais do salão:** `TrophyRules.Top(texto, n)` devolve os que mais valem, do mais caro para o mais barato, cada um como `{ Trophy, Finish, Worth }`. O valor é o da entrega (dourado 2,5 vezes, arco-íris 6, com o teto dos itens dourados).
-- **Decisão E2: a estante começa na gambiarra e vai ficando chique.** Cada fileira tem duas caras (tábua torta, prancha rachada e telha viram balcão, píer, borracharia, neon e joalheria) e um enfeite próprio: pipa, guarda-sol, cacto de óculos, robozinho e coroa. A placa é escrita à mão.
+- **Decisão E2: a estante começa na gambiarra e vai ficando chique.** Cada fileira tem duas caras (tábua torta, prancha rachada e telha viram balcão, píer, borracharia, neon e joalheria) e um enfeite próprio: pipa, guarda-sol, cacto de óculos, orelhão e coroa. A placa é escrita à mão.
 - **Decisão E3: o prêmio da fileira é um caixa de loja grande da zona, uma vez na vida.** Fica abaixo de uma viagem de roubo e fora do bônus de dinheiro.
 - **Decisão E4: quem já joga começa com ela vazia.** O save guarda quantas entregas a pessoa fez, não quais.
 - **Decisão E5: um troféu aceita acabamento** (`TrophyRules.Finish`: normal, Ouro, ArcoIris). A entrega traz `Shine`; só melhora, nunca piora.

@@ -616,7 +616,7 @@ def check_screen(result):
     row(first[0] == "Fechou a prateleira, levou: $300 e o guarda-sol" and first[3] == f"{zones[0]}/{zones[0]}" and c.get("have", 0) + c.get("miss", 0) == zones[1] and c.get("shops") == 2 and get("boards") == 2,
         f"abre na primeira prateleira que falta, com o prêmio dela ({first})")
     one = get("one") or ["", {}]
-    row(one[0] == "Prateleira fechada! Olha a pipa lá fora" and one[1].get("have") == zones[0] and one[1].get("star") == 2, f"a aba da zona fechada; o de ouro e o de arco-íris com estrela ({one})")
+    row(one[0] == "Prateleira fechada! Olha a pipa na estante" and one[1].get("have") == zones[0] and one[1].get("star") == 2, f"a aba da zona fechada; o de ouro e o de arco-íris com estrela ({one})")
     row(get("same") is True and get("fresh") == "Fechou TUDO! O Caramelo de ouro subiu na estante" and get("closed") is True, f"State igual não refaz; troféu novo refaz ({get('fresh')})")
     row(get("fromBase") is True, "o botão COLEÇÃO do cartão da casa abre a coleção")
     row(get("old") == "Fechou a prateleira, levou: $60 e a pipa", f"save antigo, sem o campo, abre com tudo em sombra ({get('old')})")
