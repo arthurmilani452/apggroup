@@ -1004,7 +1004,7 @@ O dono achou as placas "muito genéricas": eram cinco tábuas retangulares iguai
 - **Não conferido:** nenhum jogador de verdade viu os letreiros; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido. As fotos são da prévia, que imita a luz do Roblox sem ser igual a ela.
 - **Feito ao juntar:** os cinco modelos antigos `Placa<Loja>` e o `Placas.py` saíram do código (nada mais os usava).
 
-## Consertos do jogo no ar (24/12/2026: prontos e testados, esperam o sim do dono)
+## Consertos do jogo no ar (24/12/2026, publicados na versão 404 do lugar)
 
 O dono, testando a versão 403: "quando vai roubar do caixa nao esta fazendo as animacoes que ja fizemos" e "o muro ta transparente".
 
@@ -1012,7 +1012,8 @@ O dono, testando a versão 403: "quando vai roubar do caixa nao esta fazendo as 
 - **A câmera passa em todo roubo de caixa** (era no primeiro e depois a cada cinco). Nas vitrines, quanto mais raro, mais vezes: Comum 1 em 3, Raro 1 em 2, Épico e Lendário sempre (`Scene.Every`). Quem pulou não vê de novo naquela loja.
 - **O muro segura o dono também.** As peças do cercado estavam no grupo de colisão do portão, que o dono atravessa; a cabeça aparecia do outro lado. Agora só o vão do portão dá passagem, e as caixas do muro ficaram opacas dentro do modelo, para a câmera do Roblox não passar para trás dele.
 - **Conferido no servidor do Roblox:** `roubo_check.py --caixas` (41 pontos) e `--itens` (25) e `game_check.py` (253, com os cinco lados do cercado nas sete bases).
-- **Não conferido:** nenhum jogador de verdade viu ainda.
+- **Publicado com o sim do dono (24/12/2026, 17h36 de Brasília, versão 404 do lugar 72045209584971)**, só com estes dois consertos. O código no ar é igual ao do arquivo (161 de 161 scripts), a cena do caixa passou de novo no jogo no ar (41 pontos) e os servidores foram reiniciados às 17h39.
+- **Não conferido:** a cena e o muro na tela de um jogador de verdade.
 
 ## Entradas das zonas (24/12/2026, ainda não publicadas)
 
