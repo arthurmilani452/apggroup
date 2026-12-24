@@ -1360,10 +1360,17 @@ Config.UI = {
 		Icon = 70, Name = 25, Step = 86, Col = 82, Small = 42, SmallStep = 50, Badge = 28, Lift = 12, Drop = 8,
 		Token = 60, CounterH = 46, TokensW = 258, TokenStay = 4, TallView = 620,
 	},
-	-- a barra das armas (WeaponBar): só as que a pessoa tem. A escolhida sobe e ganha a cor dela. TouchPx: o menor tamanho no toque
+	-- a barra das armas (WeaponBar): o cinto do ladrão, só com as que a pessoa tem, cada uma enfiada na alça dela. A escolhida pula do cinto e ganha a
+	-- cor dela. TouchPx: o menor tamanho no toque. Belt: a tira, as alças e a costura, em medidas de um lugar de Slot (crescem com ele no toque).
+	-- Hang: { giro em graus, lugar X, lugar Y } do desenho da arma guardada, para o cabo dela entrar na alça
 	Weapons = {
-		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0055, Rest = 0.5, Rise = 9, Grow = 1.12, Icon = 0.86, PickIcon = 1.06,
+		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0055, Rise = 9, Grow = 1.12, Icon = 1, PickIcon = 1.06,
 		KeyH = 24, NameH = 28, NameStay = 1.1, Time = 0.16,
+		Belt = { H = 20, Foot = 2, Side = 8, Radius = 8, LoopW = 24, LoopH = 25, LoopRadius = 7, StitchW = 10, StitchH = 2.6, Line = 3, Color = "#8B4F2C", Loop = "#B46A38", Stitch = "#FFD98A" },
+		Hang = {
+			Soco = { -46, 0.5, 0.4 }, Chinelo = { -20, 0.47, 0.4 }, TacoMadeira = { -36, 0.5, 0.4 }, PeDeCabra = { -28, 0.53, 0.4 },
+			Estilingue = { -2, 0.54, 0.4 }, TacoAluminio = { -34, 0.5, 0.4 }, Pistola = { -10, 0.68, 0.36 },
+		} :: { [string]: { number } },
 	},
 	-- o recado do canto de cima à direita, sem placa: uma linha só (o evento que chega ou, dentro de uma zona, o que ainda tem nas lojas dela)
 	Stock = { W = 344, LineH = 34, TextH = 26, TimeW = 62, IconGap = 5, Dot = 14, DotGap = 6, ShutW = 84, Gap = 14, Margin = 10 },
@@ -2174,6 +2181,19 @@ Config.Animations = {
 	},
 }
 
+-- As armas (Shared/WeaponMoves): um lugar de ID para cada gesto. "" = o feito por código; um ID aqui ganha dele (docs/animacoes-do-dono.md)
+for name, id in {
+	SocoDraw = "", SocoGuard = "", SocoA = "", SocoB = "", SocoC = "", SocoHurt = "", SocoKO = "",
+	ChineloDraw = "", ChineloHold = "", ChineloRun = "", ChineloA = "", ChineloB = "", ChineloC = "", ChineloHurt = "", ChineloKO = "",
+	TacoMadeiraDraw = "", TacoMadeiraHold = "", TacoMadeiraRun = "", TacoMadeiraA = "", TacoMadeiraB = "", TacoMadeiraC = "", TacoMadeiraHurt = "", TacoMadeiraKO = "",
+	PeDeCabraDraw = "", PeDeCabraHold = "", PeDeCabraRun = "", PeDeCabraA = "", PeDeCabraB = "", PeDeCabraC = "", PeDeCabraHurt = "", PeDeCabraKO = "",
+	EstilingueDraw = "", EstilingueHold = "", EstilingueRun = "", EstilingueA = "", EstilingueB = "", EstilingueC = "", EstilingueHurt = "", EstilingueKO = "",
+	TacoAluminioDraw = "", TacoAluminioHold = "", TacoAluminioRun = "", TacoAluminioA = "", TacoAluminioB = "", TacoAluminioC = "", TacoAluminioHurt = "", TacoAluminioKO = "",
+	PistolaDraw = "", PistolaHold = "", PistolaRun = "", PistolaGuard = "", PistolaA = "", PistolaB = "", PistolaC = "", PistolaBlow = "", PistolaHurt = "", PistolaKO = "",
+} do
+	(Config.Animations :: any)[name] = id
+end
+
 -- O BodyAnim (animações do corpo): só mexe em boneco até Far studs da câmera (FarLow com gráficos baixos); PreloadTime = segundos
 -- que um ID do dono tem para carregar antes de a versão por código ficar no lugar dele
 Config.BodyAnim = { Far = 130, FarLow = 70, PreloadTime = 6 }
@@ -2184,6 +2204,7 @@ Config.BodyAnim = { Far = 130, FarLow = 70, PreloadTime = 6 }
 Config.Models = {
 	Andaime2 = 101984181022125,
 	Andaime3 = 134313944598019,
+	AnelChao = 0, -- as peças dos golpes (GolpesPecas.py: esta, a estrela, as cinco luas, a poeira, o raio, o passarinho e a sola): esperando o envio; até lá, peças simples (HitPieces)
 	Apito = 121317512967696,
 	ArCondicionado = 126564460922774,
 	Arbusto1 = 92839245603935,
@@ -2292,6 +2313,7 @@ Config.Models = {
 	Esteira8 = 95369022739742,
 	Esteira9 = 111834166809512,
 	Estilingue = 107668064787151,
+	EstrelaPancada = 0,
 	FachadaArcade = 92730288736636,
 	FachadaBrinquedos = 103552276959370,
 	FachadaEletronicos = 133830429905692,
@@ -2366,6 +2388,11 @@ Config.Models = {
 	LinhasBase = 98659707675263,
 	Lixeira = 91196379322679,
 	LixeiraEsconde = 83223598166733,
+	LuaAluminio = 0,
+	LuaChinelo = 0,
+	LuaPeDeCabra = 0,
+	LuaSoco = 0,
+	LuaTaco = 0,
 	Macarico = 116346323727201,
 	Malote = 106617581517663,
 	Mansao = 104052089547672,
@@ -2419,6 +2446,7 @@ Config.Models = {
 	PaoFrances = 71578783345851,
 	Parquinho = 133179554550299,
 	Passarela = 94394060856505,
+	PassarinhoTonto = 0,
 	PedCorpo = 0,
 	PedCraque = 0,
 	PedDJ = 0,
@@ -2449,6 +2477,7 @@ Config.Models = {
 	PlacaVelha = 139167619450365,
 	PlantaPraia = 93831900787256,
 	PocaLava = 81326099650329,
+	PoeiraRedonda = 0,
 	Pombo = 130665807344654,
 	Ponto = 138782712175206,
 	PontoOnibus = 122077278571383,
@@ -2472,6 +2501,7 @@ Config.Models = {
 	Quintal = 132622799209487,
 	QuiosquePraia = 103834246216121,
 	Radio = 76702728893221,
+	RaioChoque = 0,
 	RedeVolei = 78915168197018,
 	RelogioBolso = 70870713010149,
 	RelogioCuco = 99664764756786,
@@ -2481,6 +2511,7 @@ Config.Models = {
 	SacoAreia = 123652645904783,
 	Semaforo = 136669977910617,
 	Skate = 80115282675239,
+	SolaCarimbo = 0,
 	SonhoOuro = 126513022115787,
 	SorveteDiamante = 90131862104573,
 	TacoAluminio = 117483605779338,

@@ -23,7 +23,8 @@ const MATS = {
 	Glass: [0.05, 0], ForceField: [0.5, 0],
 };
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const ACTORS = new URLSearchParams(location.search).has('atores'); // render.mjs --atores: o filme só com os atores, em fundo transparente
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: ACTORS });
 renderer.setPixelRatio(1);
 renderer.setSize(W, H);
 document.getElementById('wrap').style.cssText += `;width:${W}px;height:${H}px`;
@@ -1543,6 +1544,11 @@ async function load() {
 }
 
 function renderFrame() {
+	if (ACTORS) { // sem o brilho em volta: o compositor não guarda a transparência
+		renderer.setRenderTarget(null);
+		renderer.render(scene, camera);
+		return;
+	}
 	const saved = [];
 	scene.traverse((o) => {
 		if (o.material && !o.material.userData.neon) {
@@ -1837,7 +1843,9 @@ window.quadro = async (f) => {
 // ---------------------------------------------------------------- o filme de uma cena (render.mjs --filme): o mapa é montado uma vez e, a cada
 // quadro, mudam só os atores, os modelos que se mexem, o dinheiro e a fumaça. /filme.json = { luz: { pos, target, zone }, frames: [ {
 //   cam: [x, y, z, olha x, y, z, lente, tombo em graus], parts: [as mesmas linhas das peças da cena],
-//   models: [ { name, at: [x, y, z, r00..r22], scale, moves: { rótulo: [x, y, z] no quadro do modelo }, colors, alphas (como nas âncoras; valem as do primeiro quadro) } ], puffs: [ { at, size, color, alpha, glow } ],
+//   models: [ { name, at: [x, y, z, r00..r22], scale: um número ou [x, y, z], alpha?: de 0 (some) a 1, flat?: cor chapada, moves: { rótulo: [x, y, z] ou os 12 números, no
+//   quadro do modelo }, colors, alphas (como nas âncoras; valem as do primeiro quadro) } ], puffs: [ { at, size, color, alpha, glow } ],
+//   tris: { v: [x, y, z, ...], c: [r, g, b, a, ...] } (de 0 a 1, um por vértice: o rastro e o adesivo das armas, sem luz),
 //   luz: a deste quadro, se não for a do filme } ] }
 const film = { frames: [], group: new THREE.Group(), models: new Map(), mats: new Map(), lit: false };
 const roundGeos = new Map(); // as peças do boneco são sempre as mesmas: uma geometria por tamanho
@@ -1854,6 +1862,18 @@ window.film = async () => {
 	const templates = new Map();
 	for (const f of film.frames) for (const m of f.models) if (!templates.has(m.name)) templates.set(m.name, await loadModel(m.name));
 	film.templates = templates;
+	if (ACTORS) { // o mapa some; fica só a sombra dos atores no chão (data.chao = a altura dele). O fundo é outra foto, colada por quem pediu
+		for (const o of scene.children) if (!o.isLight && o !== film.group) o.visible = false;
+		scene.background = null;
+		const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.ShadowMaterial({ color: 0x1c1638, opacity: 0.42 }));
+		floor.rotation.x = -Math.PI / 2;
+		floor.position.set(data.luz.target[0], data.chao, data.luz.target[2]);
+		floor.receiveShadow = true;
+		scene.add(floor);
+		document.body.style.background = document.getElementById('wrap').style.background = 'transparent';
+		document.documentElement.style.background = 'transparent';
+		document.getElementById('tint').style.display = 'none';
+	}
 	return film.frames.length;
 };
 function filmMaterial(mat, alpha, color) {
@@ -1916,9 +1936,39 @@ window.frame = (i) => {
 		if (!inst) continue;
 		inst.box.visible = true;
 		inst.box.matrixAutoUpdate = false;
-		inst.box.matrix.copy(matrixOf(m.at, m.scale, m.scale, m.scale));
+		const s = Array.isArray(m.scale) ? m.scale : [m.scale, m.scale, m.scale];
+		inst.box.matrix.copy(matrixOf(m.at, ...s));
 		inst.box.matrixWorldNeedsUpdate = true;
-		for (const [label, move] of Object.entries(m.moves || {})) inst.groups.get(label).position.set(...move);
+		for (const [label, move] of Object.entries(m.moves || {})) {
+			const g = inst.groups.get(label);
+			if (move.length === 12) {
+				g.matrixAutoUpdate = false;
+				g.matrix.copy(matrixOf(move, 1, 1, 1));
+			} else g.position.set(...move);
+		}
+		if (m.flat && !inst.flat) { // cor chapada de desenho (no jogo, Neon): sem luz nem sombra
+			inst.flat = true;
+			inst.box.traverse((o) => {
+				if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ color: o.material.color, map: o.material.map, vertexColors: o.material.vertexColors, side: o.material.side });
+			});
+		}
+		if (m.alpha !== undefined || inst.faded) { // a peça que some aos poucos: os materiais dela são só dela
+			if (!inst.faded) {
+				inst.faded = [];
+				inst.box.traverse((o) => {
+					if (!o.isMesh) return;
+					o.material = o.material.clone();
+					o.castShadow = o.receiveShadow = false;
+					inst.faded.push(o.material);
+				});
+			}
+			const alpha = m.alpha ?? 1;
+			for (const mat of inst.faded) {
+				if (mat.transparent !== alpha < 1) mat.needsUpdate = true;
+				mat.transparent = alpha < 1;
+				mat.opacity = alpha;
+			}
+		}
 	}
 	if (!film.puff) film.puff = puffTexture();
 	for (const p of f.puffs || []) {
@@ -1930,6 +1980,16 @@ window.frame = (i) => {
 		s.scale.setScalar(p.size);
 		s.renderOrder = 4;
 		film.group.add(s);
+	}
+	if (f.tris && f.tris.v.length) {
+		if (!film.flat) film.flat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+		const geo = new THREE.BufferGeometry();
+		geo.setAttribute('position', new THREE.Float32BufferAttribute(f.tris.v, 3));
+		geo.setAttribute('color', new THREE.Float32BufferAttribute(f.tris.c, 4));
+		const m = new THREE.Mesh(geo, film.flat);
+		m.frustumCulled = false;
+		m.renderOrder = 5;
+		film.group.add(m);
 	}
 	// as luzes da cena, quadro a quadro: [x, y, z, cor, alcance, brilho]; sempre a mesma quantidade (o three recompila tudo se ela muda)
 	if (!film.lamps) film.lamps = Array.from({ length: Math.max(0, ...film.frames.map((g) => (g.lights || []).length)) }, () => {

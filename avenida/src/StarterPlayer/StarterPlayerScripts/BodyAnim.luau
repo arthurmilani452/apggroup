@@ -10,6 +10,7 @@
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
 	  • BodyAnim.Live[clip]                             uma função que dá a pose do clipe ao vivo, no lugar do desenho dele (o BagLife, no malote)
 	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
+	  • BodyAnim.Taken(character)                       alguém está com o corpo ou com os braços dele (Pose ou Reserve)
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
 	  • BodyAnim.Busy(character)                        algo que manda mais que o boneco parado está tocando? (malote, golpe, queda, dança: a
 	                                                    Priority 1 para cima, ou a cena do roubo) O LiveBody pergunta antes de cada mania
@@ -549,6 +550,12 @@ function BodyAnim.Pose(character: Model, joints: { [string]: CFrame }?, weight: 
 	if joints then
 		stepBody(body, os.clock(), nil, 0)
 	end
+end
+
+-- outro módulo é dono deste corpo agora (a cena do roubo, os braços de quem segura E): o WeaponFX tira a arma da mão
+function BodyAnim.Taken(character: Model): boolean
+	local body = bodies[character]
+	return body ~= nil and (body.driven ~= nil or next(body.reserved) ~= nil)
 end
 
 function BodyAnim.Links(character: Model, names: { string }): { [string]: { C0: CFrame, C1: CFrame } }?

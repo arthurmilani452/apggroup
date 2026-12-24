@@ -3,8 +3,8 @@
 	Pede o ataque ao servidor e mostra o golpe. A tela só pede ("ataquei, mirei aqui"); o servidor decide.
 	  • PC: clique esquerdo (que a interface não usou). Com arma na mão, o Activated da ferramenta; sem ferramenta, Soco.
 	  • Celular: o botão redondo de atacar, em cima do de pulo, com o desenho da arma que está na mão; mira no centro da câmera.
-	  • O golpe (soco, taco, arremesso, tiro) é do BodyAnim: o ID do Config.Animations ou o clipe por código. Aqui toca na hora do
-	    clique; as outras telas recebem o efeito "Swing" do servidor, um por ataque aceito (FX).
+	  • O golpe é do WeaponFX (AttackInput.Strike, que o ClientMain põe aqui): o de cada arma, na hora do clique. Sem ele, o clipe
+	    simples do BodyAnim. As outras telas recebem o efeito "Swing" do servidor, um por ataque aceito (FX).
 	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem.
 	  • Evento "Launch": o trampolim (o servidor conferiu quem, onde e o intervalo) manda a velocidade para cima e a tela de
 	    quem pulou a põe na raiz (Formulas.LaunchSpeed confere a mensagem), do mesmo jeito: o cliente é dono do corpo.
@@ -33,6 +33,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local WeaponBar = require(script.Parent:WaitForChild("WeaponBar"))
 
 local AttackInput = {}
+AttackInput.Strike = nil :: ((Model, string) -> boolean)? -- o golpe da arma na tela (WeaponFX.Strike); false = não deu
 
 local AIM_REACH = 500 -- até onde a mira procura uma superfície (o servidor corta no alcance da arma)
 
@@ -113,7 +114,13 @@ local function attack(tool: Tool?)
 		return
 	end
 	lastSent[weaponId] = now
-	BodyAnim.Play(player.Character :: Model, BodyClips.ForWeapon(weaponId, def.Kind))
+	local ok, done = false, false
+	if AttackInput.Strike then
+		ok, done = pcall(AttackInput.Strike, player.Character :: Model, weaponId)
+	end
+	if not (ok and done) then
+		BodyAnim.Play(player.Character :: Model, BodyClips.ForWeapon(weaponId, def.Kind))
+	end
 	Remotes:WaitForChild("Attack"):FireServer(weaponId, aimPoint())
 	WeaponBar.Struck(weaponId)
 end

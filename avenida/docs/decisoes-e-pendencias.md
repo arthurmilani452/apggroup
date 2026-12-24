@@ -1071,6 +1071,34 @@ O dono apontou dois problemas nas placas das zonas: um cartão escuro que ficava
   pedestres ficou 0,15 stud mais comprida (e a viatura da zona 5 andou 0,07).
 - **Não conferido:** nada foi visto no Studio, num celular ou por um jogador de verdade; os modelos ainda não foram enviados, então o Roblox nunca abriu esses arquivos; o desempenho num aparelho não foi medido.
 
+## Animações das armas (24/12/2026, estudo: ainda não publicado)
+
+As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater e derrubar. O terceiro golpe seguido é outro, maior. Os golpes nasceram no Blender (`art/blender/Golpes.py`): um esqueleto do tamanho do boneco do jogo, pé e mão com IK, e a curva reduzida para poucos quadros no `Shared/WeaponClips`.
+
+| Arma | Quem é | Sacar | Golpes A, B e C | Como derruba |
+|---|---|---|---|---|
+| Soco | boxe de rua | soco na palma da mão | direto, gancho de esquerda e o gancho que sobe pulando | roda feito pião e cai sentado |
+| Chinelo | mãe brava | tira do pé | por cima, de lado e o corpo inteiro rodando; ele volta para a mão | cai duro feito tábua, com a sola na cara |
+| Taco de Madeira | malandro | gira no pulso e descansa no ombro | rebatida, volta e a que vem de baixo e termina no alto | sai voando e quica |
+| Pé de Cabra | capanga | sai do casaco e bate na palma | finca de cima, arromba de baixo e o moinho | vira de ponta-cabeça |
+| Estilingue | moleque | estica a borracha para testar | em pé, deitado e puxando até quase cair para trás | tomba devagar, com passarinho em volta |
+| Taco de Alumínio | pesado | vem arrastado no chão | o pião (acerta em volta), a volta de baixo e a marretada com pulo | afunda no chão feito prego |
+| Pistola | herói de filme | gira no dedo | dois tiros com tranco e um de lado, girando no dedo; no fim sopra o cano | pisca o esqueletinho e cai chamuscado |
+
+- **Decisão W1: o servidor continua decidindo tudo.** Dano, alcance, intervalo, mira e quem foi acertado são os de antes. Ele só passou a dizer, no aviso que já mandava, quem bateu e em quem, para o desenho saber. O pedido sai no toque do botão, como antes; a conta do desenho leva menos de 1 ms.
+- **Decisão W2: o desenho do acerto espera a arma chegar** (de 0,05 a 0,24 s; no chinelo e na pedrinha, o tempo do voo). O dano já entrou; só o som, a estrela e o corpo de quem apanhou esperam, para a pancada parecer pancada.
+- **Decisão W3: a paradinha (0,05 a 0,08 s) é só na tela de quem bateu.** Ninguém para de andar por causa dela, e "menos movimento" desliga.
+- **Decisão W4: bater corta o sacar na hora.** Quem troca de arma e clica no mesmo instante bate no mesmo instante.
+- **Decisão W5: segurar fica por baixo de tudo.** Malote, cena, esconderijo, skate e tonto mandam mais; a arma some da mão quando uma cena usa os braços e volta depois.
+- **Decisão W6: nenhum texto nos golpes.** O que aparece é peça em 3D com contorno: a lua da arma, a estrela, a poeira e, em quem cai, a sola, o raio ou o passarinho. Tudo do golpe some em até 0,5 s.
+- **Decisão W7: o nocaute é só desenho.** O corpo de verdade fica onde o servidor deixou, e no fim a pose casa com a do tonto. "Menos movimento" fica no tonto de sempre.
+- **Decisão W8: gráficos baixos ficam só com a lua e a estrela,** sem poeira nem partícula. No máximo quatro corpos brilham ao mesmo tempo. Boneco antigo (R6) recebe a mesma pose, traduzida.
+- **Decisão W9: a barra das armas é o cinto do ladrão.** Cada arma fica enfiada na alça dela, sem caixa; a escolhida pula do cinto e ganha a cor dela. Lugar, tamanho e toque são os mesmos.
+- O dono pode trocar qualquer um dos 57 movimentos por um dele (parte 4 do `animacoes-do-dono.md`) e o efeito de cada balanço, acerto e nocaute por um do VFX Studio (parte 3).
+- **Precisa enviar ao Roblox, depois do sim do dono, 11 modelos pequenos:** LuaSoco, LuaChinelo, LuaTaco, LuaPeDeCabra, LuaAluminio, EstrelaPancada, AnelChao, PoeiraRedonda, RaioChoque, PassarinhoTonto e SolaCarimbo. Até lá entra uma versão de reserva em peças simples, com as mesmas cores.
+- **Conferido:** @@CONFERIDO@@
+- **Não conferido:** ninguém viu no Studio nem num celular de verdade, e ninguém ouviu os sons. No servidor de teste as armas e as peças do golpe são as de reserva; os modelos do Blender só foram vistos na prévia (`tools/preview/golpes.py`).
+
 
 ## O povo da rua (24/12/2026, no ramo `pedestres`, ainda não publicado)
 

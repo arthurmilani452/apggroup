@@ -7,7 +7,7 @@ São três tipos de coisa:
 
 | O que é | Onde você faz | O que você me manda |
 |---|---|---|
-| 1. Movimento do boneco | Moon Animator ou o Animation Editor do Roblox | o número (ID) da animação |
+| 1. Movimento do boneco (e 4. o das armas) | Moon Animator ou o Animation Editor do Roblox | o número (ID) da animação |
 | 2. Câmera das duas cenas | Moon Animator | o arquivo da pasta |
 | 3. Efeito (fumaça, faísca, água) | VFX Studio | o arquivo do efeito |
 
@@ -177,13 +177,6 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `HideShake` | Folhas ou poeira quando alguém entra ou sai da lixeira ou do arbusto (é o mesmo para os dois) | no meio da lixeira | até 1 s |
 | `SewerBurst` | Água e tampa do bueiro. Toca na entrada e na saída | no chão | até 1,3 s |
 | `SkateTrail` | O risco atrás do skate. **Fica ligado** enquanto ele anda | no chão, atrás do pé | sempre ligado |
-| `Hit_Soco` | Batida do soco | onde acertou | até 0,5 s |
-| `Hit_Chinelo` | Batida do chinelo | onde acertou | até 0,5 s |
-| `Hit_TacoMadeira` | Batida do taco de madeira | onde acertou | até 0,5 s |
-| `Hit_PeDeCabra` | Batida do pé de cabra | onde acertou | até 0,5 s |
-| `Hit_Estilingue` | Pedrinha do estilingue | onde acertou | até 0,5 s |
-| `Hit_TacoAluminio` | Batida do taco de alumínio | onde acertou | até 0,5 s |
-| `Hit_Pistola` | Dardo de espuma | onde acertou | até 0,5 s |
 | `Hit_Guard` | Batida do segurança ou do policial | em quem apanhou | até 0,5 s |
 | `MelhoriaBase` | A peça nova da base batendo no chão: poeira, anel de luz e notas | na peça, no chão | até 3 s |
 | `CofreAberto` | O dinheiro pulando do cofre aberto (a porta e a luz são nossas) | na boca do cofre | até 1,7 s |
@@ -204,6 +197,22 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Hack_Choque` | Item Lendário: o choque de quem errou | na tomada | até 0,6 s |
 | `Hack_Trofeu` | Item Lendário: o item subindo e, depois, levantado para a câmera | no meio do item | até 1 s |
 
+As armas têm três momentos cada, e o nome é o do momento com o da arma:
+
+| Arma | O golpe passando | A batida | O nocaute (o golpe que derruba) |
+|---|---|---|---|
+| Soco | `Swing_Soco` | `Hit_Soco` | `KO_Soco`: roda feito pião |
+| Chinelo | `Swing_Chinelo` | `Hit_Chinelo` | `KO_Chinelo`: cai duro feito tábua, com a sola na cara |
+| Taco de madeira | `Swing_TacoMadeira` | `Hit_TacoMadeira` | `KO_TacoMadeira`: voa e quica |
+| Pé de cabra | `Swing_PeDeCabra` | `Hit_PeDeCabra` | `KO_PeDeCabra`: vira de ponta-cabeça |
+| Estilingue | `Swing_Estilingue` | `Hit_Estilingue` | `KO_Estilingue`: roda zonzo, com passarinhos |
+| Taco de alumínio | `Swing_TacoAluminio` | `Hit_TacoAluminio` | `KO_TacoAluminio`: afunda no chão feito prego |
+| Pistola de brinquedo | `Swing_Pistola` | `Hit_Pistola` | `KO_Pistola`: o esqueletinho do choque |
+
+- `Swing_` nasce no meio do corpo de quem bate, virado para onde ele olha. Dura até 0,35 s.
+- `Hit_` nasce onde acertou, virado para onde a pancada vai. Dura até 0,5 s.
+- `KO_` nasce em quem caiu, virado para quem bateu. Dura até 2,4 s. O corpo dele continua com a nossa animação (ou com a sua, da parte 4).
+
 Os `Hack_` são do hacker da vitrine do Lendário. Os `Caixa_`, os `Item_` e os `Vidro_` são das outras cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.
 
 O seu efeito entra **no lugar** do nosso. Então o `Slip` precisa ter a casca, o `HideShake` não balança mais a lixeira e o `SewerBurst` precisa ter a tampa, se você quiser que apareçam.
@@ -218,6 +227,36 @@ Isto é conselho, o jogo não confere:
 - no `SkateTrail`, até 15, porque várias pessoas andam de skate juntas;
 - imagens pequenas (256 x 256 já basta);
 - sem luz (PointLight) dentro do efeito.
+
+---
+
+## 4. Cada arma do seu jeito
+
+Cada arma tem o seu conjunto: o gesto de sacar, a pose de segurar parado e andando, três golpes, o jeito de quem apanha e o nocaute.
+O `A` e o `B` se revezam. O `C` é o terceiro golpe seguido, o maior, e o nocaute (`KO`) é de quem levou o golpe que derruba.
+Vale o mesmo "Como fazer" da parte 1. Dá para mandar um só; o resto continua com a nossa versão.
+
+O nome é o da arma com o final do movimento. Exemplo: `ChineloDraw = 1234567890`.
+
+| Arma | Sacar `Draw` | Segurar `Hold` | Andar `Run` | Golpe `A` (bate em) | Golpe `B` (bate em) | Golpe `C` (bate em) | Apanhar `Hurt` | Nocaute `KO` |
+|---|---|---|---|---|---|---|---|---|
+| `Soco` | 0,44 s | – | – | 0,48 s (0,16 s) | 0,48 s (0,16 s) | 0,5 s (0,18 s) | 0,5 s | 2,05 s |
+| `Chinelo` | 0,45 s | 2,4 s | 0,6 s | 0,68 s (0,18 s) | 0,68 s (0,18 s) | 0,7 s (0,21 s) | 0,66 s | 2,1 s |
+| `TacoMadeira` | 0,45 s | 3 s | 0,6 s | 0,76 s (0,2 s) | 0,76 s (0,2 s) | 0,78 s (0,23 s) | 0,58 s | 2,2 s |
+| `PeDeCabra` | 0,43 s | 2,4 s | 0,6 s | 0,76 s (0,2 s) | 0,76 s (0,2 s) | 0,78 s (0,23 s) | 0,64 s | 2,15 s |
+| `Estilingue` | 0,44 s | 2,2 s | 0,6 s | 0,74 s (0,18 s) | 0,74 s (0,18 s) | 0,8 s (0,2 s) | 0,6 s | 2,35 s |
+| `TacoAluminio` | 0,45 s | 1,6 s | 0,6 s | 0,92 s (0,21 s) | 0,92 s (0,23 s) | 0,96 s (0,24 s) | 0,62 s | 2,1 s |
+| `Pistola` | 0,43 s | 2,6 s | 0,6 s | 0,38 s (0,05 s) | 0,38 s (0,05 s) | 0,38 s (0,05 s) | 0,52 s | 2,2 s |
+
+Mais três, que só uma ou outra tem: `SocoGuard` (a guarda depois do soco, 0,8 s, **repete**), `PistolaGuard` (mirando depois do tiro, 1,2 s, **repete**) e
+`PistolaBlow` (sopra o cano e gira a pistola, 0,95 s).
+
+- `Hold` e `Run` **repetem**: o fim tem de encaixar no começo. Anime só braços, tronco e cabeça; as pernas são do Roblox.
+- "Bate em" é a hora em que a arma chega. O som, a estrela e o corpo de quem apanhou esperam por ela; na sua animação, deixe a pancada nessa hora.
+- O nocaute é o corpo inteiro: começa de pé, de frente para quem bateu, e termina de pé e tonto (a pose do `Dizzy`), no mesmo lugar.
+- Com a sua animação a arma fica reta na mão, como hoje. O nosso gira a arma na mão também.
+- Se você já mandou `Punch`, `Melee`, `Throw` ou `Shoot` e não mandar o golpe da arma, vale o que você mandou.
+- O dano, o alcance e o intervalo entre os golpes não mudam com a animação.
 
 ---
 

@@ -257,6 +257,24 @@ python3 avenida/tools/preview/portao.py /tmp/m.json /tmp/portao --filme --fps=20
 
 A prova no motor é o `avenida/tools/smoke/portao_check.py`.
 
+### As armas na mão
+
+`golpes.py` tira as fotos e faz o filme de estudo dos golpes: sacar, os golpes A, B e C e o nocaute de cada arma, num policial, na Praia. O
+`armas.luau` faz as contas com o `WeaponMoves` e o `HitShow` de verdade (as mesmas poses, luas, estrelas e poeiras que o jogo desenha) e mistura as
+camadas como o `BodyAnim`; a arma e as peças são as do Blender (`art/blender/out`).
+
+```sh
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --folha                      # armas.jpg: hoje x novo, uma linha por arma
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --filme                      # armas.mp4: de lado e na câmera de quem joga, com os sons do jogo
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --fotos Chinelo              # os quadros de uma arma
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --instantes=A-0.02,C+0.03T,K+0.4 Soco  # segundos em volta da pancada; T = por trás
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --pecas                      # as peças do golpe, uma por uma
+```
+
+`--fundo=<pasta>` guarda as fotos do mapa atrás de cada tomada: na segunda vez só os bonecos são desenhados (`render.mjs --atores`). Os movimentos
+nascem no Blender (`art/blender/Golpes.py` escreve o `Shared/WeaponClips.luau`). É estudo: o boneco é de blocos. A prova no motor é o
+`avenida/tools/smoke/armas_check.py`.
+
 ## Arquivos
 
 - `export.py`: lê o `.rbxlx` e escreve o JSON (peças visíveis, PointLights ligadas, textos de SurfaceGui,

@@ -456,6 +456,17 @@ if not scenesLoaded then
 	Scenes = { Start = function() end, On = function() end }
 end
 
+-- as armas na mão: sacar, segurar, bater e acertar, cada uma do jeito dela. Se falhar, ficam o golpe e o estouro simples
+local weaponFxLoaded, WeaponFX = pcall(function()
+	return require(script.Parent:WaitForChild("WeaponFX"))
+end)
+if weaponFxLoaded then
+	AttackInput.Strike, FX.Weapon = WeaponFX.Strike, WeaponFX.On
+else
+	warn("[ClientMain] WeaponFX falhou ao carregar:", WeaponFX)
+	WeaponFX = { Start = function() end }
+end
+
 local C = UI.Colors
 local T = Config.UI.Toast
 
@@ -956,6 +967,7 @@ for name, start in
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
 		BodyAnim = BodyAnim.Start,
+		WeaponFX = WeaponFX.Start,
 		BagLife = BagLife.Start,
 		EscapeFX = EscapeFX.Start,
 		PoliceFX = PoliceFX.Start,
