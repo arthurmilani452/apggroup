@@ -1,7 +1,7 @@
 --[[
-	PoliceMoves (ModuleScript em ReplicatedStorage > Shared): as contas da perseguição com emoção: o bote, o cerco, a viatura e as falas.
+	PoliceMoves (ModuleScript em ReplicatedStorage > Shared): as contas da perseguição com emoção: o bote, o cerco, a viatura e a turma.
 	Puro (sem serviços do Roblox; testado no Lune: tests/policemoves_spec e a simulação tests/policefuga_spec). Os números são os de
-	Config.Police (Dive, Cut, Car, Say, Crew). O servidor decide (Game/Police e Game/PoliceCar); a tela só desenha (PoliceFX).
+	Config.Police (Dive, Cut, Car, Crew). O servidor decide (Game/Police e Game/PoliceCar); a tela só desenha (PoliceFX).
 
 	O bote (Dive): o policial avisa por Warn s, ainda correndo, e se joga em linha reta para onde a pessoa ESTARIA se tivesse seguido em
 	frente desde o aviso (Aim). Quem vira ou pula depois do "!" escapa; quem segue reto é pego.
@@ -20,9 +20,8 @@
 	  PoliceMoves.CarSpots(park, t, zone)                  -> os lugares de atravessar, do melhor para o pior: { { X, Z, Yaw } }
 	  PoliceMoves.CarPlan(park, spot)                      -> a viagem inteira (plan)
 	  PoliceMoves.CarAt(plan, t)                           -> x, z, yaw, fase ("go" | "stay" | "back" | "home"), aceleração (-1 a 1)
-	As falas:
+	A turma:
 	  PoliceMoves.Crew(zone, n)                            -> o jeito do policial n da zona
-	  PoliceMoves.Line(who, moment, roll, has)             -> a chave da fala (nil = ele não tem essa)
 
 	aim = t = { X, Z, VX, VZ, At? } (a pessoa: lugar e velocidade no chão, e quando foi medido)
 ]]
@@ -277,24 +276,12 @@ function PoliceMoves.CarAt(plan: Plan, t: number): (number, number, number, stri
 end
 
 ---------------------------------------------------------------------
--- As falas
+-- A turma
 ---------------------------------------------------------------------
 
 function PoliceMoves.Crew(zone: number, n: number): string
 	local list = P.Crew[zone]
 	return if list then list[(n - 1) % #list + 1] else "Novato"
-end
-
--- uma das falas dele para o momento: POLICE_<jeito>_<momento>_<n>; `has(chave)` diz se o texto existe e `roll` (0 a 1) sorteia
-function PoliceMoves.Line(who: string, moment: string, roll: number, has: (string) -> boolean): string?
-	local list = {}
-	for n = 1, 6 do
-		local key = ("POLICE_%s_%s_%d"):format(who, moment, n)
-		if has(key) then
-			table.insert(list, key)
-		end
-	end
-	return list[math.min(#list, math.floor(roll * #list) + 1)]
 end
 
 return PoliceMoves

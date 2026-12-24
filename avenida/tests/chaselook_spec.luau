@@ -84,8 +84,6 @@ return function(t)
 			for what, r in homes do
 				t.check(x + half <= r.X or x - half >= r.X + r.W or y + half <= r.Y or y - half >= r.Y + r.H, ("fora de %s (%s: %d,%d)"):format(what, where, x, y))
 			end
-			local side = if x <= w / 2 then x + half + (A.Say[1] + 12) * scale else w - (x - half - (A.Say[1] + 12) * scale)
-			t.check(side <= w, "a fala cabe (" .. where .. ")")
 		end
 		local bx, by = L.Place(180, screen)
 		t.check(math.abs(bx - w / 2) < 4 and by > h * 0.58, "atrás = embaixo (" .. name .. ")")

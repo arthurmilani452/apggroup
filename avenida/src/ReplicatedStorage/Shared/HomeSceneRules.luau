@@ -18,6 +18,7 @@
 	  Rules.Pile(vault, cap, steps)     o tamanho das pilhas de dinheiro: 0 a #steps
 	  Rules.Heroes(lista, n)            os troféus na ordem dos pedestais: o que mais vale no do meio
 	  Rules.Hop(t, def)                 o pulinho da pilha: quanto sobe e o amassado (escala em Y)
+	  Rules.Dusk(r, g, b, ceu, def)     a cor (0 a 1) do céu pintado, ou do neon do cenário, de madrugada: na casa invadida
 	  Rules.Place(level, name, raid)    a chave do nome do lugar e o que entra nela
 ]]
 
@@ -204,6 +205,18 @@ function Rules.Hop(t: number, def: any): (number, number)
 	local k = t / def.Time
 	local up = math.sin(math.pi * k) * def.High
 	return up, 1 + def.Squash * math.sin(2 * math.pi * k) * (1 - k)
+end
+
+-- o céu pintado das casas não é a luz do Roblox que faz (é neon): de madrugada ele escurece aqui, e o sol, que é o mais claro, vira a lua
+function Rules.Dusk(r: number, g: number, b: number, sky: boolean, def: any): (number, number, number)
+	if not sky then
+		return r * def.Glow, g * def.Glow, b * def.Glow
+	end
+	local k = (0.3 * r + 0.59 * g + 0.11 * b) ^ def.Curve
+	local function one(c: number, i: number): number
+		return mix(mix(def.Low[i], def.High[i], k) / 255, c * 0.5, def.Keep)
+	end
+	return one(r, 1), one(g, 2), one(b, 3)
 end
 
 function Rules.Place(level: number, owner: string?, raid: boolean): (string, { [string]: any }?)

@@ -43,6 +43,10 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Letreiros",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
+           # a estante de troféus da base
+           "Estante",
+           # as peças de ouro da ficha limpa (o renascer), soldadas no R15 como as fardas, e o carimbo
+           "Ouros",
            # a casa por dentro (Shared/HomeLayout): os níveis 1 e 2, o barraco do malandro e a casinha da vó
            "CasaDentroA",
            # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro

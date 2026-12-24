@@ -581,6 +581,46 @@ def cofre():
     return m
 
 
+def vigia():
+    """O vigia do cofre da noite: o vira-lata caramelo (o Cachorro do Bichinhos.py, com as curvas lisas) dormindo em serviço, de quepe torto."""
+    pelo, orelha, sonho = lp.rgb(222, 150, 74), lp.rgb(138, 86, 48), lp.rgb(34, 24, 40)
+    farda, aba = lp.rgb(52, 74, 158), lp.rgb(28, 34, 78)
+    m = lp.Model("vigia", limit=10**9, view=(0.62, 0.5, -1.2), sharp=math.radians(60))
+    liso = {"segments": 32, "rings": 20}
+    # o corpo esparramado, de barriga no chão, com as quatro patas para a frente
+    m.sphere("Pelo", pelo, 1.0, (0, 0.82, 0.7), scale=(1.06, 0.8, 1.5), **liso)
+    m.sphere("Pelo", pelo, 0.85, (0, 0.78, 1.75), scale=(1.3, 0.92, 0.95), **liso)
+    for s in (-1, 1):
+        m.capsule("Pelo", pelo, 1.0, 0.33, (s * 1.12, 0.33, 1.15), rot=(90, 0, s * 8), segments=20, rings=8)
+        m.capsule("Pelo", pelo, 1.25, 0.32, (s * 0.62, 0.32, -1.25), rot=(90, 0, s * 6), segments=20, rings=8)
+        m.sphere("Focinho", WHITE, 0.36, (s * 0.68, 0.32, -2.05), scale=(1.0, 0.86, 1.05), **liso)
+    # a cabeça grande deitada em cima das patas; o focinho branco, a língua de lado
+    m.sphere("Pelo", pelo, 1.12, (0, 1.42, -1.25), rot=(0, 0, 7), scale=(1.04, 0.92, 0.94), **liso)
+    m.sphere("Focinho", WHITE, 0.62, (0.03, 1.02, -2.1), scale=(1.2, 0.78, 0.95), **liso)
+    m.sphere("Nariz", sonho, 0.23, (0.02, 1.4, -2.62), scale=(1.35, 0.95, 0.8), **liso)
+    m.sphere("Lingua", lp.rgb(255, 116, 146), 0.26, (0.42, 0.62, -2.5), rot=(24, 0, -14), scale=(0.9, 1.25, 0.4), **liso)
+    for s in (-1, 1):
+        # o olho fechado, sorrindo; a orelha caída
+        arco = []
+        for k in range(9):
+            a = math.radians(200 + 140 * k / 8)
+            x, y = s * 0.5 + 0.25 * math.cos(a) + 0.05, 1.72 + 0.2 * math.sin(a)
+            z = -1.25 - 1.05 * math.sqrt(max(0.05, 1 - (x / 1.17) ** 2 - ((y - 1.42) / 1.03) ** 2)) - 0.02
+            arco.append((x, y, z))
+        m.tube("Nariz", sonho, arco, 0.065, segments=12, cap_rings=3)
+        m.sphere("Orelha", orelha, 0.62, (s * 1.13, 1.32 + s * 0.12, -1.12), rot=(8, 0, s * 13 + 5), scale=(0.27, 1.12, 0.72), **liso)
+    # o rabo enrolado, a coleira e a plaquinha
+    rabo = [(0.2 + 1.62 * math.sin(math.radians(9 * k)), 0.85 - 0.02 * k, 1.45 + 1.15 * math.cos(math.radians(11 * k))) for k in range(17)]
+    m.tube("Pelo", pelo, rabo, [0.28 - 0.005 * k for k in range(17)], segments=18, cap_rings=6)
+    m.torus("Coleira", RED, 0.86, 0.14, (0, 1.08, -0.5), rot=(-68, 0, 0), segments=40, tube_segments=14)
+    # o quepe de vigia, torto, com a estrela
+    m.cylinder("Faixa", aba, 0.36, 0.9, (-0.16, 2.44, -1.2), rot=(-8, 0, 16), segments=40, bevel=0.05)
+    m.sphere("Quepe", farda, 1.12, (-0.24, 2.78, -1.12), rot=(-8, 0, 16), scale=(1.06, 0.36, 1.04), **liso)
+    m.sphere("Aba", aba, 0.86, (-0.12, 2.3, -1.98), rot=(16, 0, 16), scale=(1.0, 0.14, 0.62), **liso)
+    m.prism("Estrela", GOLD, estrela(0.34), 0.16, pos=(-0.12, 2.62, -2.2), rot=(-14, 0, 16), plane="XY", bevel=0.04, **METAL)
+    return m
+
+
 def escudo():
     """A segurança da base: o escudo com o cadeado."""
     m = lp.Model("escudo", limit=9999, view=(0.34, 0.2, -1.25), sharp=math.radians(42))
@@ -903,7 +943,7 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
          "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2)),
          "vitrine": vitrine, "colchao": colchao, "caramelo": item_da_fuga(Bichinhos.cachorro, (0.5, 0.22, -1.25)),
-         "coxinha": coxinha}
+         "coxinha": coxinha, "vigia": vigia}
 
 
 def render(model, path):
