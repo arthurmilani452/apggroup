@@ -627,6 +627,9 @@ local function deliver(player: Player, state: Carrier)
 	if not ok then
 		warn("[Carry] Analytics.Log falhou:", err)
 	end
+	if Registry.Missions then
+		Registry.Missions.Delivered(player, m, amount)
+	end
 	if Registry.Economy then
 		Registry.Economy.Push(player)
 	end

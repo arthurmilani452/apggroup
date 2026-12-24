@@ -2167,6 +2167,8 @@ Config.Analytics = {
 	TopNow = "top10_geral", -- ranking: entrou no Top 10 dos mais ricos
 	TopWeek = "top10_semana", -- ranking: entrou no Top 10 de quem mais ganhou na semana
 	NatalGift = "natal_presente", -- Natal: abriu o presente do dia (valor: o número do presente)
+	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
+	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
 }
 
 -- Ranking dos mais ricos (Game/Ranking, as contas no Shared/RankingRules, os painéis em StarterPlayerScripts/RankingBoards).
@@ -2244,8 +2246,8 @@ Config.Natal = {
 }
 
 ---------------------------------------------------------------------
--- MISSÕES DO DIA e cartão de 7 dias (ESTUDO, ainda não ligado a nada: as contas no Shared/MissionRules). O dinheiro é sempre em segundos da
--- renda da máquina de quem recebe, como o presente do Natal: cresce com a pessoa e nunca passa na frente do jogo.
+-- MISSÕES DO DIA e cartão de 7 carimbos (as contas no Shared/MissionRules, o servidor em Game/Missions, as telas em MissionBoard). O dinheiro é
+-- sempre em segundos da renda da máquina de quem recebe, como o presente do Natal: cresce com a pessoa e nunca passa na frente do jogo.
 ---------------------------------------------------------------------
 Config.Missions = {
 	UtcOffset = -3, -- o dia vira à meia-noite de Brasília
@@ -2255,6 +2257,9 @@ Config.Missions = {
 	Kit = { Smoke = 1, Banana = 1 }, -- quem faz as três
 	FullSeconds = 30, -- a ferramenta que não cabe na mochila vira isto da renda (não o preço da loja: ninguém junta para vender)
 	UpgradeSeconds = 600, -- "melhore algo na base" só sai se a melhoria mais barata cabe no que a pessoa tem mais isto de renda
+	Escape = { Chase = 3, Clear = 2 }, -- despistou a polícia: perseguido por este tempo (s) e livre dela por este outro, sem cair
+	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
+	Rate = 4, -- pedidos de prêmio por segundo
 	Order = { "Caixas", "Vitrine", "Dinheiro", "Fuga", "Esteira", "Melhorar" },
 	Kinds = { -- Heist: é de roubar; Zone: a partir de que zona sai; Shops: a meta é tantas vezes o caixa da loja da pessoa
 		Caixas = { Goal = 3, Heist = true, Icon = "pastelaria", Color = "#FF5A4E" },

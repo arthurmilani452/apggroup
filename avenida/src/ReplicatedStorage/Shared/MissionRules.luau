@@ -1,18 +1,30 @@
 --[[
-	MissionRules (ModuleScript em ReplicatedStorage > Shared)            ESTUDO: ainda não está ligado a nada no jogo
-	As missões do dia e o cartão de 7 dias: as contas, sem serviços do Roblox (o Lune testa: missions_spec). cfg = Config.Missions; now =
-	segundos Unix (os.time()); profile = a tabela do save.
+	MissionRules (ModuleScript em ReplicatedStorage > Shared)
+	As missões do dia e o cartão de 7 carimbos: as contas, sem serviços do Roblox (o Lune testa: missions_spec). Quem usa é o Game/Missions
+	(conta, paga e vira o dia) e as telas (MissionBoard). cfg = Config.Missions; now = segundos Unix (os.time()); profile = a tabela do save.
 	  MissionRules.Day(cfg, now) / NextAt(cfg, now)  -> o número do dia, e quando ele vira (meia-noite de Brasília, como o presente do Natal)
 	  MissionRules.Zone(weapons)                     -> a zona mais longe que a pessoa já encara: a da loja mais cara com a arma sugerida na mão
 	  MissionRules.Can(cfg, kind, profile, income)   -> dá para esta pessoa fazer? (a que não dá nunca é sorteada)
 	  MissionRules.Goal(cfg, kind, profile)          -> quanto precisa fazer
 	  MissionRules.Draw(cfg, day, profile, income)   -> as três do dia: { { Kind, Goal, Have = 0, Paid = false } ... }. A ordem dos tipos sai da
 	                                                    data (igual para todo mundo); quem ainda não pode fazer uma recebe a seguinte da fila
+	  MissionRules.Usable(cfg, state, day)           -> a lista do save serve? (nil, um tipo que saiu do jogo ou um número estranho: não)
+	  MissionRules.Next(cfg, day, profile, income)   -> { Day, List, Kit } de hoje. Se a de hoje estragou, o que já foi pago continua pago
+	  MissionRules.Open(list, kind)                  -> tem uma missão desse tipo ainda por fazer?
 	  MissionRules.Count(list, kind, amount)         -> soma o que o servidor viu; devolve os números das que acabaram de ficar prontas
+	  MissionRules.Kit(state)                        -> "wait" | "ready" (as três prontas) | "paid"
+	  MissionRules.Owed(cfg, state)                  -> o que ficou pronto e ninguém pegou, num prêmio só, ou nil (a virada do dia)
 	  MissionRules.Waiting(state)                    -> tem prêmio esperando? (State.Missions; o "!" do celular e a aba que abre primeiro)
 	  MissionRules.Money(seconds, income)            -> o prêmio em dinheiro: tantos segundos da renda da máquina da pessoa
+	  MissionRules.Give(cfg, tools, profile, prize, income) -> soma o prêmio { Seconds, Smoke, Banana, Parts, Decoder } no save de uma vez,
+	                                                    sem esperar nada no meio, e devolve o que entrou: { Money, Smoke, Banana, Parts,
+	                                                    Decoder }. A ferramenta que não cabe (tools = Config.Escape) vira um pouco de dinheiro
+	  MissionRules.Icon(kind, weapons)               -> o desenho do papel, quando depende da pessoa (a loja da zona dela), ou nil
 	  MissionRules.CanStamp(cfg, natal, state, now)  -> pode carimbar o cartão? Só depois do Natal, uma vez por dia (relógio que volta não vale)
+	  MissionRules.Stamps(state)                     -> quantos carimbos o cartão tem (0 a 6): depois do 7 ele recomeça vazio
 	  MissionRules.Stamp(state, day)                 -> o cartão depois do carimbo de hoje: { Day, Stamp }. Faltar não zera; depois do 7 vem o 1
+	Missão nova (de outra frente): um nome no Order, uma linha em Kinds (Config.Missions), o texto MISSION_<nome> e, no servidor, um
+	Registry.Missions.Count(player, "<nome>", quanto). O resto já funciona com qualquer nome da tabela.
 ]]
 
 local HeistBook = require(script.Parent.HeistBook)
@@ -23,10 +35,23 @@ local Rng = require(script.Parent.Rng)
 local MissionRules = {}
 
 export type Mission = { Kind: string, Goal: number, Have: number, Paid: boolean }
+export type List = { Day: number, List: { Mission }, Kit: boolean }
 export type Card = { Day: number, Stamp: number }
+export type Prize = { Seconds: number?, Smoke: number?, Banana: number?, Parts: number?, Decoder: string? }
+export type Gift = { Money: number, Smoke: number, Banana: number, Parts: number, Decoder: string? }
 
 local DAY = 86400
 local RICH = { Wallet = math.huge, Parts = math.huge } -- para perguntar só o preço ao PurchaseRules
+local TOOLS = { "Smoke", "Banana" }
+
+local function finite(n: any): boolean
+	return type(n) == "number" and n == n and math.abs(n) ~= math.huge
+end
+
+local function field(state: any, key: string): number
+	local value = type(state) == "table" and state[key]
+	return if finite(value) then value :: number else 0
+end
 
 function MissionRules.Day(cfg: any, now: number): number
 	return (now + cfg.UtcOffset * 3600) // DAY
@@ -46,15 +71,15 @@ function MissionRules.Zone(weapons: any): number
 	return best
 end
 
--- quanto paga o caixa da loja grande dessa zona
-local function shopMoney(zone: number): number
-	local money = 0
+-- a loja grande dessa zona (a do caixa mais cheio)
+local function shopOf(zone: number): any
+	local best: any = nil
 	for _, heist in HeistBook.List() do
-		if heist.Danger == zone and not heist.Big then
-			money = math.max(money, heist.Money)
+		if heist.Danger == zone and not heist.Big and (best == nil or heist.Money > best.Money) then
+			best = heist
 		end
 	end
-	return money
+	return best
 end
 
 -- o preço da melhoria mais barata que ainda falta na base, ou nil com tudo no máximo
@@ -88,7 +113,11 @@ end
 
 function MissionRules.Goal(cfg: any, kind: string, profile: any): number
 	local def = cfg.Kinds[kind]
-	return if def.Shops then def.Shops * shopMoney(MissionRules.Zone(profile.Weapons)) else def.Goal
+	return if def.Shops then def.Shops * shopOf(MissionRules.Zone(profile.Weapons)).Money else def.Goal
+end
+
+function MissionRules.Icon(kind: string, weapons: any): string?
+	return if kind == "Caixas" then shopOf(MissionRules.Zone(weapons)).Icon else nil
 end
 
 function MissionRules.Draw(cfg: any, day: number, profile: any, income: number): { Mission }
@@ -105,10 +134,48 @@ function MissionRules.Draw(cfg: any, day: number, profile: any, income: number):
 	return list
 end
 
+function MissionRules.Usable(cfg: any, state: any, day: number): boolean
+	if type(state) ~= "table" or not finite(state.Day) or state.Day > day + 1 or type(state.List) ~= "table" then
+		return false -- (o relógio de outro servidor pode estar um pouco adiantado: amanhã ainda vale)
+	end
+	local count = 0
+	for i, m in state.List do
+		count += 1
+		if i ~= count or type(m) ~= "table" or cfg.Kinds[m.Kind] == nil or type(m.Paid) ~= "boolean" then
+			return false
+		elseif not finite(m.Goal) or m.Goal <= 0 or not finite(m.Have) or m.Have < 0 then
+			return false
+		end
+	end
+	return count >= 1 and count <= cfg.PerDay
+end
+
+function MissionRules.Next(cfg: any, day: number, profile: any, income: number): List
+	local list = MissionRules.Draw(cfg, day, profile, income)
+	local old = profile.Missions
+	local again = type(old) == "table" and old.Day == day -- a de hoje estragou (um tipo que saiu do jogo): ninguém ganha duas vezes por isso
+	for i, m in list do
+		local was = if again and type(old.List) == "table" then old.List[i] else nil
+		if type(was) == "table" and was.Paid == true then
+			m.Have, m.Paid = m.Goal, true
+		end
+	end
+	return { Day = day, List = list, Kit = again and old.Kit == true }
+end
+
+function MissionRules.Open(list: { Mission }, kind: string): boolean
+	for _, m in list do
+		if m.Kind == kind and m.Have < m.Goal then
+			return true
+		end
+	end
+	return false
+end
+
 function MissionRules.Count(list: { Mission }, kind: string, amount: number): { number }
 	local done = {}
 	for i, m in list do
-		if m.Kind == kind and m.Have < m.Goal and amount > 0 then
+		if m.Kind == kind and m.Have < m.Goal and finite(amount) and amount > 0 then
 			m.Have = math.min(m.Goal, m.Have + amount)
 			if m.Have >= m.Goal then
 				table.insert(done, i)
@@ -116,6 +183,33 @@ function MissionRules.Count(list: { Mission }, kind: string, amount: number): { 
 		end
 	end
 	return done
+end
+
+function MissionRules.Kit(state: any): string
+	if state.Kit == true then
+		return "paid"
+	end
+	for _, m in state.List do
+		if m.Have < m.Goal then
+			return "wait"
+		end
+	end
+	return "ready"
+end
+
+function MissionRules.Owed(cfg: any, state: any): Prize?
+	local prize: Prize = { Seconds = 0 }
+	for _, m in state.List do
+		if m.Have >= m.Goal and not m.Paid then
+			prize.Seconds = (prize.Seconds :: number) + cfg.PaySeconds
+		end
+	end
+	if MissionRules.Kit(state) == "ready" then
+		prize.Smoke, prize.Banana = cfg.Kit.Smoke, cfg.Kit.Banana
+	elseif prize.Seconds == 0 then
+		return nil
+	end
+	return prize
 end
 
 function MissionRules.Waiting(state: any): boolean
@@ -134,21 +228,52 @@ function MissionRules.Money(seconds: number, income: number): number
 	return math.floor(seconds * income + 0.5)
 end
 
+function MissionRules.Give(cfg: any, tools: any, profile: any, prize: Prize, income: number): Gift
+	local gift: any = { Money = MissionRules.Money(prize.Seconds or 0, income), Smoke = 0, Banana = 0, Parts = prize.Parts or 0, Decoder = prize.Decoder }
+	-- primeiro as contas; o save só muda depois, de uma vez
+	local count = {}
+	for _, id in TOOLS do
+		local have, want = PurchaseRules.EscapeCount(profile, id), (prize :: any)[id] or 0
+		local fits = math.clamp(want, 0, math.max(0, tools[id].Max - have))
+		gift[id] = fits
+		-- não cabe: o preço da loja daria ao novato mais que as três missões juntas. Vira o que for menor
+		gift.Money += (want - fits) * math.min(tools[id].Price, MissionRules.Money(cfg.FullSeconds, income))
+		count[id] = have + fits
+	end
+	profile.Wallet = math.max(0, field(profile, "Wallet") + gift.Money)
+	profile.Parts = field(profile, "Parts") + gift.Parts
+	if type(profile.Escape) ~= "table" then
+		profile.Escape = { Smoke = 0, Banana = 0, Skate = false }
+	end
+	for id, n in count do
+		profile.Escape[id] = n
+	end
+	if gift.Decoder then
+		if type(profile.Decoders) ~= "table" then
+			profile.Decoders = {}
+		end
+		profile.Decoders[gift.Decoder] = field(profile.Decoders, gift.Decoder) + 1
+	end
+	return gift
+end
+
 ---------------------------------------------------------------------
--- O cartão de 7 dias
+-- O cartão de 7 carimbos
 ---------------------------------------------------------------------
 
 function MissionRules.CanStamp(cfg: any, natal: any, state: any, now: number): boolean
 	if NatalRules.Active(natal, now) then
 		return false -- no Natal o presente do dia é o do Ladrão Noel: nunca dois na tela
 	end
-	local last = if type(state) == "table" and type(state.Day) == "number" then state.Day else 0
-	return MissionRules.Day(cfg, now) > last
+	return MissionRules.Day(cfg, now) > field(state, "Day")
+end
+
+function MissionRules.Stamps(state: any): number
+	return math.clamp(math.floor(field(state, "Stamp")), 0, 7) % 7
 end
 
 function MissionRules.Stamp(state: any, day: number): Card
-	local stamp = if type(state) == "table" and type(state.Stamp) == "number" then state.Stamp else 0
-	return { Day = day, Stamp = if stamp >= 7 then 1 else stamp + 1 }
+	return { Day = day, Stamp = MissionRules.Stamps(state) + 1 }
 end
 
 return MissionRules

@@ -313,6 +313,9 @@ local function onTriggered(station: Station, player: Player)
 		if not okRobbed then
 			warn("[Shops] Robbed falhou:", errRobbed)
 		end
+		if Registry.Missions then
+			Registry.Missions.Count(player, "Caixas", 1)
+		end
 		if Registry.Economy then
 			Registry.Economy.Push(player)
 		end
