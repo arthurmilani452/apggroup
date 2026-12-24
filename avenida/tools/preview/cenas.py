@@ -125,16 +125,16 @@ def base_up(data, name, times, folder, sizes, aspect):
     gone = [s for s, _ in old]
     out = dict(data)
     out["swaps"] = [s for s in data["swaps"] if s not in gone]
-    if name == "casa":  # a máquina e o cofre vão morar dentro da casa: no estudo o quintal já aparece sem eles
-        out["swaps"] = [s for s in out["swaps"] if not s["model"].startswith(here + "/Built/Mint/")]
-        safe = mul(base, at(0, 0, -14))
-        # as peças do cofre descem para fora da vista (tirar da lista mudaria o número das outras, e as luzes apontam por número)
-        out["parts"] = [[*q[:2], -500, *q[3:]] if max(q[13], q[15]) < 8 and math.dist((q[1], q[3]), (safe[0], safe[2])) < 4 else q for q in data["parts"]]
     if "PlacaDono" in names:  # a placa do dono conta no tamanho, mas aqui não aparece: o nome é de quem joga, e vazia ela parece defeito
         sign = next(mul(base, rel) for s, rel in old if s["name"] == "PlacaDono")
         out["texts"] = [t for t in data["texts"] if math.dist((t["c"][0], t["c"][2]), (sign[0], sign[2])) > 7]
     (mid_old, _), (mid, size) = box_of(old), box_of(new)
     rig_old, rig = mul(base, mid_old), mul(base, mid)
+    if name == "casa":  # a máquina e o cofre vão morar dentro da casa: no estudo o quintal já aparece sem eles
+        out["swaps"] = [s for s in out["swaps"] if not s["model"].startswith(here + "/Built/Mint/")]
+        safe = mul(base, at(0, 0, -14))
+        # as peças do cofre descem para fora da vista (tirar da lista mudaria o número das outras, e as luzes apontam por número)
+        out["parts"] = [[*q[:2], -500, *q[3:]] if max(q[13], q[15]) < 8 and math.dist((q[1], q[3]), (safe[0], safe[2])) < 4 else q for q in data["parts"]]
     ask = abertura.lune("cenas.luau", dict(kind=kind, times=times, floor=-size[1] * 0.5), folder)
     B, row = ask["B"], ask["row"]
     note = dict(B["Note"])
