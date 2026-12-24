@@ -23,7 +23,6 @@ return function(t)
 	local ModelNames = t.require("ReplicatedStorage/Shared/ModelNames")
 	local PedClips = t.require("ReplicatedStorage/Shared/PedClips")
 	local PedRig = t.require("ReplicatedStorage/Shared/PedRig")
-	local Strings = t.require("ReplicatedStorage/Shared/Strings")
 	local P, LOOK = Config.Pedestrians, Config.PedestrianLook
 
 	---------------------------------------------------------------- a turma
@@ -34,10 +33,6 @@ return function(t)
 		t.check(not ids[id] and not models[person.Model], id .. " repetido")
 		ids[id], models[person.Model] = true, true
 		t.check(Config.Models[person.Model] ~= nil and ModelNames.ServerOnly(person.Model), person.Model .. " fora do Config.Models, ou indo para as telas")
-		for lang, list in { pt = Strings.pt, en = Strings.en } do
-			local text = list["CROWD_PED_" .. string.upper(id)]
-			t.check(type(text) == "string" and #text > 4 and utf8.len(text) :: number <= 34, id .. " sem fala (ou comprida demais) em " .. lang)
-		end
 		if not person.Zones then
 			everywhere += 1
 		end

@@ -576,7 +576,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 
 **90. O povo, o boneco parado e as entregas**
 - Faça: acione o alarme de uma loja e olhe em volta. Fique parado uns 10 segundos na rua; entre numa loja sem roubar; corra até acabar o fôlego; pule de um lugar alto. Entregue um malote pequeno e um grande. Entre numa zona pela primeira vez.
-- Deve: o atendente levanta as mãos atrás do balcão, quem está na calçada corre de braço para cima e o cachorro late (na Pastelaria, quem corre é o pasteleiro). Parado, o boneco conta notas, joga moeda ou olha para os lados; na loja anda na ponta dos pés; sem fôlego põe as mãos no joelho; na queda dá uma cambalhota. A festa da entrega cresce com o valor: soco no ar, chuva de notas, escorregão de joelho e dancinha do chinelo. O nome da zona aparece grande por 2 segundos.
+- Deve: o atendente levanta as mãos atrás do balcão, quem está na calçada corre de braço para cima e o cachorro late (na Pastelaria, quem corre é o pasteleiro). Ninguém fala com texto: em cima da cabeça aparece só um desenhinho (o susto, o grito, o celular filmando quando levam o Lendário ou o cachorro bravo), um de cada vez. Parado, o boneco conta notas, joga moeda ou olha para os lados; na loja anda na ponta dos pés; sem fôlego põe as mãos no joelho; na queda dá uma cambalhota. A festa da entrega cresce com o valor: soco no ar, chuva de notas, escorregão de joelho e dancinha do chinelo. O nome da zona aparece grande por 2 segundos.
 - Se falhar: diga o que você estava fazendo; bater, carregar malote, andar de skate ou treinar na esteira tem que parar a animação na hora.
 
 ### S. Os letreiros das lojas grandes

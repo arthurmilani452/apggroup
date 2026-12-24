@@ -14,7 +14,8 @@ from test_blender_models import BLENDER, rows  # noqa: E402
 
 sys.path.insert(0, BLENDER)
 
-CONFIG = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared", "Config.luau")
+AVENIDA = os.path.join(HERE, "..")
+CONFIG = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau")
 BODY = "PedCorpo"
 PEOPLE = ("PedVo", "PedEntregador", "PedExecutivo", "PedEstudante", "PedCraque", "PedSurfista", "PedVendedor", "PedTurista", "PedRoqueiro", "PedDJ", "PedMadame", "PedJardineiro")
 TOTAL = 12000  # a malha nova somada
@@ -119,3 +120,27 @@ def test_no_skin_through_the_hair(name):
                 if P.sunk(p, 0.0) > 0.004:
                     bad.append((g["label"], [round(v, 2) for v in p], round(P.sunk(p, 0.0), 3)))
     assert not bad, bad[:6]
+
+
+def test_moods_are_pictures_not_words():
+    """Nada de texto em cima de gente da rua: o susto, o grito, o celular, o cachorro bravo, o suor e a algema são desenhos (StarterPlayerScripts/Mood)."""
+    from PIL import Image
+    src = os.path.join(AVENIDA, "src")
+
+    def read(*path):
+        with open(os.path.join(src, *path), encoding="utf-8") as f:
+            return f.read()
+    ids = read("ReplicatedStorage", "Shared", "AssetIds.luau")
+    for kind in ("susto", "grito", "celular", "bravo", "suor", "algema"):
+        assert re.search(rf'^\tmood_{kind} = "(rbxassetid://\d+)?",$', ids, re.M), kind
+        with Image.open(os.path.join(AVENIDA, "art", "icons", f"mood_{kind}.png")) as im:
+            assert (im.size, im.mode) == ((512, 512), "RGBA"), kind
+            assert all(im.getpixel(at)[3] == 0 for at in ((0, 0), (511, 0), (0, 511), (511, 511))), kind
+            box = im.getchannel("A").getbbox()
+            assert max(box[2] - box[0], box[3] - box[1]) >= 400, (kind, box)  # enche o quadro: é visto a 40 pixels
+    assert "CROWD_" not in read("ReplicatedStorage", "Shared", "Strings.luau")
+    client = ("StarterPlayer", "StarterPlayerScripts")
+    crowd = read(*client, "Crowd.luau")
+    assert "Locale" not in crowd and set(re.findall(r'"(Susto|Grito|Celular|Bravo|Suor|Algema)"', crowd)) == {"Susto", "Grito", "Celular", "Bravo"}
+    for text in (crowd, read(*client, "Pedestrians.luau"), read(*client, "Critters.luau"), read("ServerScriptService", "Game", "PedestrianBodies.luau")):
+        assert "TextLabel" not in text and "BillboardGui" not in text

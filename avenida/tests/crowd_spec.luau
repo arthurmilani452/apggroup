@@ -1,8 +1,7 @@
--- O povo reagindo ao alarme (Shared/CrowdRules): onde o atendente aparece, os engradados, o pulo do cachorro e as falas.
+-- O povo reagindo ao alarme (Shared/CrowdRules): onde o atendente aparece, os engradados e o pulo do cachorro.
 return function(t)
 	local R = t.require("ReplicatedStorage/Shared/CrowdRules")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
-	local Strings = t.require("ReplicatedStorage/Shared/Strings")
 	local W = Config.Crowd
 	local C = W.Clerk
 
@@ -49,32 +48,4 @@ return function(t)
 		high = math.max(high, j)
 	end
 	t.check(high > 0.8 and high < 1.5 and R.Jump(0, W.Dog) == 0 and R.Jump(W.Dog.Time, W.Dog) == 0, "pulo do cachorro")
-
-	-- as falas: nunca a mesma duas vezes, todas nas duas línguas, e cabendo no balão
-	local seen, before = {}, nil
-	for i = 0, 99 do
-		local pick = R.Phrase(W.Clerks, (i * 0.37) % 1, before)
-		t.check(pick >= 1 and pick <= W.Clerks and pick ~= before, "fala repetida ou que não existe")
-		before, seen[pick] = pick, true
-	end
-	for i = 1, W.Clerks do
-		t.check(seen[i], "fala que nunca aparece: " .. i)
-	end
-	t.eq(R.Phrase(1, 0.9, 1), 1, "uma fala só")
-	for lang, texts in Strings do
-		if type(texts) ~= "table" or not texts.PEGA_LADRAO then
-			continue
-		end
-		local keys = { "CROWD_DOG" }
-		for i = 1, W.Clerks do
-			table.insert(keys, "CROWD_CLERK_" .. i)
-		end
-		for i = 1, W.Walkers do
-			table.insert(keys, "CROWD_WALK_" .. i)
-		end
-		for _, key in keys do
-			local text = texts[key]
-			t.check(type(text) == "string" and utf8.len(text) <= 34, lang .. " " .. key .. ": falta, ou não cabe no balão")
-		end
-	end
 end

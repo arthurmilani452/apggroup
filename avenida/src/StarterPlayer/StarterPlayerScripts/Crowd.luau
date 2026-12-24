@@ -1,101 +1,46 @@
 --[[
 	Crowd (ModuleScript em StarterPlayer > StarterPlayerScripts): o povo reage ao alarme de uma loja. O atendente pula atrás do balcão de mãos para o
-	alto, tremendo; quem passa na calçada foge gritando a fala dele; o cachorro de quem passeia pula latindo. Só nesta tela, com os bonecos que já
+	alto, tremendo; quem passa na calçada pula de susto e foge; o cachorro de quem passeia pula latindo. Só nesta tela, com os bonecos que já
 	existem (os do Pedestrians e do Critters), e tudo some sozinho. Os tamanhos e tempos são do Config.Crowd; as contas, do Shared/CrowdRules.
+	Ninguém fala com texto na tela (dono, 24/12): em cima da cabeça aparece só um desenhinho do módulo Mood, um de cada vez: o susto, o grito, o
+	celular de quem filma o item Lendário sendo roubado e o cachorro bravo. É o Mood que decide se dá para mostrar (distância, respiro, cena, fuga).
 	  Crowd.Start()        escuta o Remotes.Effect "Siren" (o Scenes chama)
 	  Crowd.Alarm(peça)    o alarme daquela loja tocou (a peça Alarm dela)
 	  Crowd.Clerk(loja)    só o atendente: true se ele achou lugar
-	  Crowd.Say(fala, onde)  um balão que segue onde() (nil = acabou): true se apareceu (só um de cada vez)
 	A cena de roubo da Pastelaria continua igual: lá não aparece atendente nenhum, e o pasteleiro só corre de braço para cima depois da cena.
 	Os movimentos são clipes do corpo (HandsUp e Panic): o ID do dono no Config.Animations entra no lugar.
 ]]
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local Locale = require(Shared:WaitForChild("Locale"))
 local Rules = require(Shared:WaitForChild("CrowdRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local Mood = require(script.Parent:WaitForChild("Mood"))
 local Pedestrians = require(script.Parent:WaitForChild("Pedestrians"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
-local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local Crowd = {}
 
 local W = Config.Crowd
-local localPlayer = Players.LocalPlayer
-local random = Random.new()
 local started = false
 local again: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- quando cada loja pode fazer tudo de novo
-local spoke: { [string]: number } = {} -- a última fala de cada um
-local quiet = 0 -- ninguém fala antes disto
-local clerkWaits = false -- o atendente está esperando a vez de falar (o cachorro deixa)
-local talking: BasePart? = nil
 
 local function eye(): Vector3
 	local camera = Workspace.CurrentCamera
 	return if camera then camera.CFrame.Position else Vector3.zero
 end
 
-local function chased(): boolean
-	return localPlayer:GetAttribute("Chased") == true
-end
-
----------------------------------------------------------------------
--- O balão
----------------------------------------------------------------------
-
-function Crowd.Say(text: string, where: () -> Vector3?): boolean
-	local S = W.Say
-	local at = where()
-	if not at or talking or os.clock() < quiet or chased() or SceneKit.Busy() or (at - eye()).Magnitude > S.MaxDistance then
-		return false
-	end
-	quiet = os.clock() + S.Time + S.Every
-	local spot = FX.Block(FX.Folder(), Vector3.one * 0.2, { 255, 255, 255 })
-	spot.Name, spot.Transparency, spot.CFrame = "CrowdSpot", 1, CFrame.new(at)
-	talking = spot
-	local k = math.max(0.8, UI.currentScale())
-	local gui = UI.create("BillboardGui", {
-		Name = "CrowdSay", Adornee = spot, Size = UDim2.fromOffset(S.W * k, (S.H + 34) * k), StudsOffsetWorldSpace = Vector3.new(0, S.Rise, 0), SizeOffset = Vector2.new(0, 0.5), LightInfluence = 0, AlwaysOnTop = true,
-		MaxDistance = S.MaxDistance, Parent = spot,
-	})
-	local group = UI.create("Frame", { Name = "Bubble", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(S.W, S.H + 34), Rotation = random:NextNumber(-4, 4), BackgroundTransparency = 1, Parent = gui })
-	local scale = UI.create("UIScale", { Scale = 0.2 * k, Parent = group })
-	-- o balão de fala do kit desenhado, com a ponta dele (o mesmo da tela de Opinião)
-	local paper = UI.create("Frame", { Name = "Paper", Size = UDim2.fromOffset(S.W, S.H), BackgroundColor3 = UI.Colors.Paper, BorderSizePixel = 0, Skin = false, ZIndex = 2, Parent = group }, { UI.corner(22), UI.border(UI.Colors.Ink, 4) })
-	UI.dress(paper, { Kind = "balao" })
-	UI.create("TextLabel", {
-		Name = "Text", Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 1, -12), BackgroundTransparency = 1, Font = UI.TitleFont, Text = text, TextSize = S.Text, TextWrapped = true, TextColor3 = UI.Colors.Ink, ZIndex = 4, Parent = paper,
-	})
-	TweenService:Create(scale, TweenInfo.new(if SceneKit.Still() then 0 else 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = k }):Play()
-	local t0 = os.clock()
-	local link: RBXScriptConnection
-	link = RunService.PreRender:Connect(function()
-		local now = where()
-		if not now or not spot.Parent or os.clock() - t0 > S.Time or chased() or SceneKit.Busy() then
-			link:Disconnect()
-			spot:Destroy()
-			talking = nil
-			return
-		end
-		spot.CFrame = CFrame.new(now)
-	end)
-	return true
-end
-
--- o número da fala da vez: a de agora não repete a última de quem fala
-local function line(who: string, count: number): number
-	local pick = Rules.Phrase(count, random:NextNumber(), spoke[who])
-	spoke[who] = pick
-	return pick
+-- o desenhinho em cima de quem está na frente da câmera (o resto quem decide é o Mood): true = apareceu
+local function draw(kind: string, where: BasePart | (() -> Vector3), high: number?): boolean
+	local camera = Workspace.CurrentCamera
+	local at = if type(where) == "function" then where() else where.Position
+	return camera ~= nil and camera.CFrame.LookVector:Dot((at - eye()).Unit) > W.Mood.Front and Mood.Pop(kind, where, high)
 end
 
 ---------------------------------------------------------------------
@@ -229,20 +174,11 @@ function Crowd.Clerk(shop: Instance): boolean
 		local up = if SceneKit.Still() then 1 else Rules.Up(t, W.Clerk)
 		root.CFrame = floor * CFrame.new(0, stand + lift - tall * (1 - up), 0)
 	end)
-	task.delay(W.Clerk.Rise + 0.15, function()
-		local text = Locale.T("CROWD_CLERK_" .. line("clerk", W.Clerks))
-		clerkWaits = true
-		-- o balão é um só: ele espera a vez enquanto está de pé
-		while model.Parent and os.clock() - t0 < W.Clerk.Time - 1.2 do
-			local said = Crowd.Say(text, function()
-				return if model.Parent then root.Position + Vector3.new(0, 3.6, 0) else nil
-			end)
-			if said then
-				break
-			end
-			task.wait(0.1)
+	task.delay(W.Clerk.Rise + 0.15, function() -- de pé: o grito dele espera a vez
+		local head = model:FindFirstChild("Head") :: BasePart
+		while model.Parent and os.clock() - t0 < W.Clerk.Time - 1.2 and not draw("Grito", head) do
+			task.wait(0.2)
 		end
-		clerkWaits = false
 	end)
 	return true
 end
@@ -251,13 +187,13 @@ end
 local function baker(shop: Instance): boolean
 	local guards, center = Workspace:FindFirstChild("Guards"), doorOf(shop)
 	for _, g in if guards then guards:GetChildren() else {} do
-		local root = g:FindFirstChild("HumanoidRootPart")
+		local root, head = g:FindFirstChild("HumanoidRootPart"), g:FindFirstChild("Head")
 		if g:IsA("Model") and g:GetAttribute("Kind") == "Pasteleiro" and root and root:IsA("BasePart") and center and (root.Position - center).Magnitude < 90 then
 			if g:GetAttribute("Knocked") ~= true then
 				BodyAnim.Play(g, "Panic", { seconds = W.Clerk.Time })
-				Crowd.Say(Locale.T("CROWD_CLERK_" .. line("clerk", W.Clerks)), function()
-					return if root.Parent then root.Position + Vector3.new(0, 3.8, 0) else nil
-				end)
+				if head and head:IsA("BasePart") then
+					draw("Grito", head)
+				end
 			end
 			return true
 		end
@@ -269,38 +205,49 @@ end
 -- Quem passa e o cachorro
 ---------------------------------------------------------------------
 
-local function street()
+-- alguém está com a mão no item mais raro desta loja?
+local function treasure(shop: Instance): boolean
+	local items = shop:FindFirstChild("LootItems")
+	for _, item in if items then items:GetChildren() else {} do
+		if item:GetAttribute("Rarity") == W.Mood.Rarity and (tonumber(item:GetAttribute("HeldBy")) or 0) ~= 0 then
+			return true
+		end
+	end
+	return false
+end
+
+local function street(shop: Instance)
 	local okPets, Critters = pcall(function()
 		return require(script.Parent:WaitForChild("Critters", 5))
 	end)
 	local waving: { [Model]: () -> () } = {}
 	local jumping: { [any]: boolean } = {}
-	local t0, still = os.clock(), SceneKit.Still()
-	local spoken, barked = false, false
+	local drawn: { [string]: boolean } = {} -- cada desenhinho, uma vez por alarme
+	local t0, still, film = os.clock(), SceneKit.Still(), false
 	local nextLook = 0
-	local function walkerNow(_: any, walker: any, _: any, awake: boolean, model: Model, acting: boolean?)
+	local function mood(kind: string, where: any, high: number?)
+		drawn[kind] = drawn[kind] or draw(kind, where, high)
+	end
+	local function walkerNow(_: any, walker: any, _: any, awake: boolean, model: Model, acting: boolean?, scared: boolean?)
 		local fleeing = awake and (walker.FleeLeft or 0) > 0
 		if fleeing then
 			-- quem já corre do jeito dele (Pedestrians, os clipes do PedClips) não precisa do Panic
 			waving[model] = waving[model] or (if acting then nil else BodyAnim.Play(model, "Panic", { seconds = W.Walker.Time })) or function() end
-			local root = model:FindFirstChild("HumanoidRootPart")
-			if not spoken and not clerkWaits and root then
-				-- a fala da própria pessoa quase sempre; às vezes, uma de qualquer um
-				local who = model:GetAttribute("Person")
-				local own = type(who) == "string" and random:NextNumber() < W.Walker.Own
-				spoken = Crowd.Say(if own then Locale.T("CROWD_PED_" .. string.upper(who)) else Locale.T("CROWD_WALK_" .. line("walk", W.Walkers)), function()
-					return if root.Parent then (root :: BasePart).Position + Vector3.new(0, 3.4, 0) else nil
-				end)
-			end
 		elseif waving[model] then
 			waving[model]()
 			waving[model] = nil
 		end
+		local head = model:FindFirstChild("Head")
+		if awake and head and (film or fleeing or scared) then
+			mood(if film then "Celular" elseif os.clock() - t0 < W.Mood.Scare then "Susto" else "Grito", head)
+		end
 	end
 	while os.clock() - t0 < W.Walker.Time do
 		local t = os.clock() - t0
-		if t >= nextLook then
+		local look = t >= nextLook
+		if look then
 			nextLook = t + W.Walker.Tick
+			film = film or treasure(shop)
 			Pedestrians.Each(walkerNow)
 		end
 		if okPets and Critters.Pets then
@@ -308,10 +255,10 @@ local function street()
 				if pet.kind == "Cachorro" and (jumping[pet] or (Vector3.new(pet.x, pet.y, pet.z) - eye()).Magnitude < W.Dog.Near) then
 					jumping[pet] = true
 					pet.jump = if still then 0 else Rules.Jump(t, W.Dog)
-					if not barked and not clerkWaits and t > 1 then
-						barked = Crowd.Say(Locale.T("CROWD_DOG"), function()
-							return Vector3.new(pet.x, pet.y + 2.2, pet.z)
-						end)
+					if look and t > 1 then
+						mood("Bravo", function()
+							return Vector3.new(pet.x, pet.y, pet.z)
+						end, W.Mood.Dog)
 					end
 				end
 			end)
@@ -343,7 +290,7 @@ function Crowd.Alarm(alarm: BasePart)
 	if not running then
 		running = true
 		task.spawn(function()
-			local ok, err = pcall(street)
+			local ok, err = pcall(street, shop)
 			running = false
 			if not ok then
 				warn("[Crowd]", err)

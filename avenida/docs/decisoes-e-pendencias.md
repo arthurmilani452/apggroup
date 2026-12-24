@@ -908,7 +908,7 @@ O dono pediu a rua de cada zona e a noite mais viva, sem encher o mapa, e avisou
 
 ## Cenas curtas (24/12/2026, no ramo `cenas`, ainda não publicadas)
 
-Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo, imagem nem som novo para enviar. Preço, prêmio, tempo, polícia e save são os de antes. Os números ficam em `Config` (de `BaseUp` a `ZoneTitle`), as contas em módulos puros do `Shared` (testados no Lune) e o desenho em `StarterPlayerScripts`.
+Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo nem som novo para enviar (as imagens são os seis desenhinhos de "O povo da rua"). Preço, prêmio, tempo, polícia e save são os de antes. Os números ficam em `Config` (de `BaseUp` a `ZoneTitle`), as contas em módulos puros do `Shared` (testados no Lune) e o desenho em `StarterPlayerScripts`.
 
 | Cena | Quando | Quanto dura | Tira a câmera? |
 |---|---|---|---|
@@ -1015,9 +1015,11 @@ Os pedestres de antes eram oito corpos lisos do Roblox com a camisa pintada. Ago
 - **Decisão PV3: ninguém é atropelado, machucado nem roubado.** Todos só levam susto e correm. O caminho nas calçadas (`WalkPlan`) é o de antes.
 - **Decisão PV4: o jeito próprio só toca perto** (90 studs; 45 com gráficos baixos). Mais longe, ou com "Menos movimento", vale o andar do Roblox, sem mania, pulo nem tchau.
 - **Decisão PV5: a parada na calçada passou de 1 a 3 s para 2,4 a 5 s**, para dar tempo de ver a mania.
-- **Decisão PV6: cada pessoa tem a sua frase no alarme** (`CROWD_PED_…`, em português e inglês), no balão que o `Crowd` já usava. O pulo vem antes: 0,45 s olhando para a porta da loja, de boca aberta.
+- **Decisão PV6: ninguém da rua fala com texto** (o dono: "vai ficar muita coisa poluída na tela; se for em PNG, aí dá pra querer"). As frases do atendente, de quem passa e do cachorro saíram do jogo. No lugar, um desenhinho de uns 40 pixels em cima da cabeça, sem caixa nem balão: o susto e depois o grito de quem corre, o celular filmando quando alguém está levando o Lendário, o cachorro bravo. O `Crowd` só diz quando; o módulo `Mood` (`Config.Mood`) garante um por vez na tela, com 6 s de respiro, só de perto e nunca durante uma cena ou com a polícia atrás.
+- **Decisão PV6b: sem a imagem não aparece nada** (nunca um texto no lugar). As seis imagens são `art/icons/mood_*.png`, desenhadas pelo `art/icones_base.py`; `mood_suor` e `mood_algema` são da polícia.
+- **O pulo vem antes da corrida:** 0,45 s olhando para a porta da loja, de boca aberta.
 - **Decisão PV7: sem os modelos, a reserva.** Com ID 0, ou se um modelo não carregar em 10 s, a pessoa é o corpo do Roblox com a mesma roupa pintada e as peças do `Extras`, com as mesmas animações.
-- **Para enviar ao grupo (com o sim do dono):** `PedCorpo`, `PedVo`, `PedEntregador`, `PedExecutivo`, `PedEstudante`, `PedCraque`, `PedSurfista`, `PedVendedor`, `PedTurista`, `PedRoqueiro`, `PedDJ`, `PedMadame` e `PedJardineiro`. Eles carregam no `ServerStorage.Models3D`: só o corpo pronto vai para a tela.
-- **Conferido no servidor do Roblox (24/12/2026, sem física):** o `tools/smoke/pedestrians_check.py`, com os 13 modelos trocados por dublês das mesmas medidas: 35 conferências, nenhuma falha.
+- **Para enviar ao grupo (com o sim do dono):** `PedCorpo`, `PedVo`, `PedEntregador`, `PedExecutivo`, `PedEstudante`, `PedCraque`, `PedSurfista`, `PedVendedor`, `PedTurista`, `PedRoqueiro`, `PedDJ`, `PedMadame` e `PedJardineiro`. Eles carregam no `ServerStorage.Models3D`: só o corpo pronto vai para a tela. E seis imagens: `mood_susto`, `mood_grito`, `mood_celular`, `mood_bravo`, `mood_suor` e `mood_algema`.
+- **Conferido no servidor do Roblox (24/12/2026, sem física):** o `tools/smoke/pedestrians_check.py`, com os 13 modelos trocados por dublês das mesmas medidas; e a parte do povo do `tools/smoke/cenas_check.py`, com imagens de mentira: um desenhinho por vez e nenhum texto em cima de ninguém.
 - **Fotos de estudo:** `tools/preview/pedestres.py` (a turma, no Blender) e `tools/preview/pedestres_rua.py` (na rua de cada zona e no alarme).
 - **Não conferido:** os modelos de verdade no Roblox (faltam os IDs); nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.

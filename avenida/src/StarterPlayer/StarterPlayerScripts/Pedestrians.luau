@@ -611,11 +611,11 @@ end
 
 -- Task 35 (os bichos dos pedestres, StarterPlayerScripts/Critters): cada pedestre de agora, só para ler. id é a vaga dele (fixa
 -- enquanto ele existe; ao mudar de zona, quem renasce em outra pista fica na mesma vaga), walker e lane são os do WalkPlan (não
--- mude), awake diz se ele anda na tela (perto da câmera), model é o boneco dele e acting diz se um clipe próprio está tocando (o Crowd só põe o
--- Panic por cima da corrida de quem não tem)
-function Pedestrians.Each(fn: (number, WalkPlan.Walker, WalkPlan.Lane, boolean, Model, boolean) -> ())
+-- mude), awake diz se ele anda na tela (perto da câmera), model é o boneco dele, acting diz se um clipe próprio está tocando (o Crowd só põe o
+-- Panic por cima da corrida de quem não tem) e scared, se ele levou o susto (pulando ou já correndo)
+function Pedestrians.Each(fn: (number, WalkPlan.Walker, WalkPlan.Lane, boolean, Model, boolean, boolean) -> ())
 	for k, ped in peds do
-		fn(k, ped.walker, lanes[ped.walker.Lane], ped.awake, ped.model, ped.kind ~= nil)
+		fn(k, ped.walker, lanes[ped.walker.Lane], ped.awake, ped.model, ped.kind ~= nil, ped.scared)
 	end
 end
 

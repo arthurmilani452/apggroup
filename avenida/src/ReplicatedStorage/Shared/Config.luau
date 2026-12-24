@@ -1802,20 +1802,20 @@ Config.VaultCam = {
 --           alto: ele sobe em engradados (Crate) até aparecer Show studs dele. Fica a Beside studs do caixa, Gap studs atrás do balcão. Espera a cena de
 --           quem está roubando acabar (no máximo Wait segundos). Na Pastelaria não aparece ninguém novo: o pasteleiro de sempre é que corre de braço
 --           para cima, depois da cena
---   Walker  o pedestre que foge corre de braço para cima (clipe Panic, por cima da corrida dele)
+--   Walker  o pedestre que foge corre do jeito dele (sem jeito próprio, de braço para cima: clipe Panic por cima da corrida)
 --   Dog     o cachorro de quem passeia pula latindo
---   Say     o balão de fala: um de cada vez, Every segundos entre dois. Quem está fugindo da polícia não vê nenhum
+--   Mood    ninguém fala com texto na tela (dono, 24/12): só um desenhinho em cima da cabeça, do módulo Mood (o tamanho e os limites são do
+--           Config.Mood). Até Scare segundos do alarme é o susto, depois o grito; se for o item da raridade Rarity que estão levando, quem passa filma
+--           com o celular. Dog = studs acima do chão, no cachorro; Front = só quem está na frente da câmera, para não gastar a vez fora da tela
 Config.Crowd = {
 	Near = 110,
 	Every = 9, -- a mesma loja não faz tudo de novo antes disto
 	Wait = 9,
 	Clerk = { Time = 5.2, Rise = 0.3, Drop = 0.28, Over = 0.16, Show = 3, Gap = 1.5, Beside = 1.6, Edge = 0.9, Box = { 2.2, 4.6, 1.8 } },
 	Crate = { H = 1.7, W = 2.6, D = 2.1, Colors = { { 214, 58, 48 }, { 250, 190, 50 } }, Bottle = { 92, 60, 40 } },
-	Walker = { Time = 9, Tick = 0.12, Own = 0.75 }, -- Own = a chance de gritar a fala da própria pessoa (CROWD_PED_<Id do PedestrianLook>)
+	Walker = { Time = 9, Tick = 0.12 },
 	Dog = { Time = 5, Near = 90, Jump = 1.1, Rate = 2.6 },
-	Say = { Time = 2.6, Every = 1.1, W = 250, H = 84, Text = 24, Rise = 1.1, MaxDistance = 100 },
-	Clerks = 6, -- quantas falas de cada um (Strings: CROWD_CLERK_1..6, CROWD_WALK_1..4, CROWD_DOG)
-	Walkers = 4,
+	Mood = { Scare = 1.2, Dog = 3.6, Front = 0.75, Rarity = "Lendario" },
 }
 
 -- O boneco vivo (StarterPlayerScripts/LiveBody; quem decide o que ele faz é o Shared/LiveRules): parado After segundos, conta notas, joga moeda ou olha para os

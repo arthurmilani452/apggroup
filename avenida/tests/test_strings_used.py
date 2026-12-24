@@ -250,13 +250,10 @@ def prefix_rules():
         "MINT_NEED_": ["Level", "Delivered"],
         "MINT_OPEN_": ["Level", "Delivered"],
         # as cenas curtas: o nome e a piada de cada zona (ZoneTitle), o crime da foto da delegacia (MugRules: um por item e por loja, o do museu, o
-        # do cofre alheio e o de quem caiu sem nada) e as falas de quem atende e de quem passa (Crowd)
+        # do cofre alheio e o de quem caiu sem nada)
         "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "ZONE_JOKE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "CRIME_": loot_items() + shops + ["MuseuSol", "COFRE", "NADA"],
-        "CROWD_CLERK_": [str(n) for n in range(1, config_number("Crowd", "Clerks") + 1)],
-        "CROWD_WALK_": [str(n) for n in range(1, config_number("Crowd", "Walkers") + 1)],
-        "CROWD_PED_": [p.upper() for p in re.findall(r'\bId = "(\w+)", Name = "[^"]+", Model = "Ped', _config_block("PedestrianLook"))],  # a de cada pessoa da rua
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STORE_PAGE_": re.findall(r'\{ Id = "(\w+)", Items = ', _config_block("Store")),

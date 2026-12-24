@@ -434,7 +434,20 @@ local function rows(a, b, dt, extra)
 	return outRows
 end
 
+-- nada escrito em cima de ninguém: nem letreiro, nem balão, em nenhuma peça do povo, andando, no susto ou na corrida
+out.words = 0
+local function words()
+	for _, home in { Workspace:FindFirstChild("Pedestrians"), ReplicatedStorage:FindFirstChild("PedestrianBodies") } do
+		for _, d in home:GetDescendants() do
+			if d:IsA("LayerCollector") or d:IsA("GuiObject") then
+				out.words += 1
+			end
+		end
+	end
+end
+
 task.wait(1.5)
+words()
 local s1, c1 = snap(), os.clock()
 task.wait(1.0)
 local s2, c2 = snap(), os.clock()
@@ -520,9 +533,11 @@ if door then
 			end
 		end
 	end
+	words()
 	s3 = snap()
 	local c3 = os.clock()
 	task.wait(0.6)
+	words()
 	local s4, c4 = snap(), os.clock()
 	out.flee = rows(s3, s4, c4 - c3, function(row, r, s)
 		row.from = from[r.model] or 999
@@ -683,6 +698,7 @@ def check(out):
     row(len(z4) >= 1 and all(z["near"] and z["laneD"] < 0.05 for z in z4),
         f"câmera na zona 4: os {len(z4)} de perto nas pistas de Near(4) (zonas {sorted({z['zone'] for z in z4})})")
     row(all(z["home"] for z in out["zone4"]), "e cada um na rua dele: " + ", ".join(f"{z['who']} zona {z['zone']}" for z in out["zone4"]))
+    row(out.get("words") == 0, f"nenhum texto nem balão em cima de gente da rua, andando, no susto e na corrida ({out.get('words')})")
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures
 
