@@ -2,7 +2,7 @@
 Ícones das telas: as cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego), o passo da esteira (tenis), os botões do canto (celular,
 ajustes e opiniao), o Museu do Sol na lista de golpes (museu) e os itens da fuga (fumaca, casca_banana e skate: os próprios
 modelos do mapa, do blender/Fuga.py, arredondados só na foto), as cinco lojinhas (a fachada e o marco do mapa, do
-blender/Lojinhas.py) e o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
+blender/Lojinhas.py), o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py) e o carro-forte (carro_forte). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
 fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo do mapa. Saída:
 avenida/art/icons/<nome>.png, 512 × 512.
 
@@ -19,7 +19,8 @@ sys.path.insert(0, os.path.join(HERE, "blender"))
 import bpy  # noqa: E402
 import bmesh  # noqa: E402  (depois do bpy)
 import lowpoly as lp  # noqa: E402
-import Fuga  # noqa: E402  (depois do bpy)
+import CarroForte  # noqa: E402  (depois do bpy)
+import Fuga  # noqa: E402
 import Lojinhas  # noqa: E402
 import Natal  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
@@ -621,6 +622,32 @@ def caminhao():
     return m
 
 
+def carro_forte():
+    """O reloginho do carro-forte: só a cara de buldogue dele (blender/CarroForte.py), que é o que se lê pequeno."""
+    m = CarroForte.build((0,))
+    for key in [k for k, g in m.groups.items() if g["labels"] <= {"Bandeira", "Roxo", "Curativo", "Galo", "Cao", "CaoCabeca", "Santo"}]:
+        del m.groups[key]
+    plain = m.realize
+
+    def front():
+        objects = plain()
+        for o in objects:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            behind = []
+            for f in bm.faces:
+                c = o.matrix_world @ f.calc_center_median()
+                y, z = c.z, -c.y  # como no jogo: y para cima, a frente no -Z
+                if z > -2.9 or y > 4.95 or (y > 3.8 and z > -4.95):
+                    behind.append(f)
+            bmesh.ops.delete(bm, geom=behind, context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
+        return [o for o in objects if o.data.polygons]
+    m.realize = front
+    return m
+
+
 def som():
     """Som de fundo: o alto-falante com as ondas."""
     m = lp.Model("som", limit=9999, view=(0.3, 0.2, -1.25), sharp=math.radians(42))
@@ -717,7 +744,7 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
          "padaria": lojinha("Padaria", lp.rgb(240, 150, 70), WOOD_DARK, 1.75), "sorveteria": lojinha("Sorveteria", lp.rgb(255, 170, 190), lp.rgb(20, 150, 150), 1.55), "brinquedos": lojinha("Brinquedos", lp.rgb(90, 160, 245), RED, 1.6),
          "arcade": lojinha("Arcade", lp.rgb(110, 70, 215), DARKER, 1.7), "relojoaria": lojinha("Relojoaria", lp.rgb(50, 110, 92), DARKER, 1.65, {"Ponteiro": 60, "PonteiroMin": -60}),
-         "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "som": som, "setas": setas, "imagem": imagem, "calma": calma,
+         "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "carro_forte": item_da_fuga(carro_forte, (0.2, 0.18, -1.25)), "som": som, "setas": setas, "imagem": imagem, "calma": calma,
          "cara_1": cara(1), "cara_2": cara(2), "cara_3": cara(3), "cara_4": cara(4),
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
          "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2))}
