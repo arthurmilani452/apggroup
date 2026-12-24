@@ -366,7 +366,7 @@ local ok, err = xpcall(function()
 	Fx.Scan(eye)
 	add(calm, "2")
 	Fx.Scan(eye)
-	r.calm = #sounds == 0 and folder(mine)[calm.Item].Corpo_E0A766.Material == Enum.Material.Metal
+	r.calm = #sounds == 0 and folder(mine)[calm.Item].Corpo_E0A766.Reflectance > 0.1
 	player:SetAttribute("LessMotion", nil)
 	-- 7) um modelo que ainda não chegou não derruba nada: entra na volta seguinte
 	missing = Rules.Zone(5)[1].Model
