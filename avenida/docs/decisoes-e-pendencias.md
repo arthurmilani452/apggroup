@@ -679,7 +679,7 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
 
-## Cofre da noite (24/12/2026, pronto no ramo `base-nova`, ainda não publicado)
+## Cofre da noite (24/12/2026, publicado na versão 406)
 
 Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de cheio, a máquina continua a 5% do ritmo num cofre à parte, por até 8 horas. Os números ficam em `Config.NightVault`; as contas, em `Shared/NightRules`; o servidor, em `Game/NightVault`; o cartão, em `NightCard`; a fila dos cartões, em `ScreenTurn`.
 
@@ -691,7 +691,7 @@ Com a pessoa fora, o cofre enche até o limite da casa, como sempre. Depois de c
 - **Conferido no servidor do Roblox** (`noite_check.py`, 32 linhas): as contas, os relógios estranhos, 20 pedidos pagando uma vez, o passe 2x confirmado depois da entrada, só-leitura e saída sem perder nada, o cartão nos seis tamanhos, a fila com o Natal e os textos em inglês.
 - **Não conferido:** ninguém ouviu os sons, nada foi visto no Studio nem num celular de verdade, e nenhum jogador passou uma noite fora.
 
-## Estante de relíquias (24/12/2026, pronta no ramo `base-nova`, ainda não publicada)
+## Estante de relíquias (24/12/2026, publicada na versão 406)
 
 Os 41 itens de vitrine das dez lojas viram coleção. A lista sai sozinha do `LootSpots` e do `SmallLootSpots` (`Shared/TrophyRules`); o servidor guarda e paga em `Game/Trophies`; as miniaturas são desenhadas no aparelho de cada um (`TrophyShelf`); a página é o `ShelfPanel`, aberta pelo botão COLEÇÃO da casa, no painel da BASE. Os números ficam em `Config.Trophies`.
 
@@ -804,7 +804,7 @@ O dono: "ta tendo que bater demais nos policias e os policiais tem que bater dem
 - **Decisão B2: o pasteleiro do Bairro continua sem bater**, e o tutorial continua sem polícia.
 - **Não conferido:** nenhuma briga foi vista com jogador de verdade.
 
-## Hacker na vitrine do Lendário (24/12/2026, estudo: ainda não publicado)
+## Hacker na vitrine do Lendário (24/12/2026, publicado na versão 406)
 
 O dono mudou o desenho: a tranca com pistões saiu das portas das lojas, e o hacker foi para dentro, só na vitrine do item Lendário das cinco lojas grandes (ele aparece em 20% das rodadas). As lojas ficam abertas, como sempre foram. Os números ficam em `Config.Hacker`; as contas, em `Shared/HackRules`; quem manda é o servidor, `Game/Hacker` (a sessão) e `Game/Loot` (o item e a entrega); a tela é `HackScreen`, `HackGame` e `VaultLock`; a cena é `Shared/RobItemsHack`.
 
@@ -821,7 +821,7 @@ O dono mudou o desenho: a tranca com pistões saiu das portas das lojas, e o hac
 
 **Não conferido:** ninguém jogou o desafio num celular de verdade, ninguém ouviu os sons, e nada foi visto no Studio. O tempo de cada loja é uma conta, não uma medida.
 
-## Missões do dia e cartão LADRÃO FIEL (24/12/2026, estudo: ainda não publicado)
+## Missões do dia e cartão LADRÃO FIEL (24/12/2026, publicado na versão 406)
 
 Três missões por dia numa segunda aba do celular do jogo, e um cartão de sete carimbos para quem volta. As contas ficam em `Shared/MissionRules`; os números, em `Config.Missions`; o servidor, em `Game/Missions`; as telas, em `MissionBoard` (desenho) e `Missions` (quando aparecem). O save ganhou dois campos, `Missions` e `Card`; os antigos abrem com eles vazios. Preço, renda, polícia, estoque e esteira não mudaram.
 
@@ -838,7 +838,7 @@ Três missões por dia numa segunda aba do celular do jogo, e um cartão de sete
 - **Falta enviar ao Roblox, com o sim do dono:** quatro ícones (`vitrine`, `colchao`, `caramelo`, `coxinha`, em `art/icons`). Enquanto não têm ID, aparece o ícone antigo mais parecido.
 - **Não conferido:** nenhum jogador de verdade fez uma missão; nada foi visto no Studio nem num celular; ninguém ouviu os sons.
 
-## A casa por dentro: regras e servidor (24/12/2026, estudo: ainda não publicado)
+## A casa por dentro: regras e servidor (24/12/2026, publicado na versão 406)
 
 O dono: a porta da casa tem que ficar fechada, e entrar tem que levar para dentro, "como se fosse um novo mundo", com o cofre e os troféus lá, também para quem está roubando. As medidas do salão ficam em `Shared/HomeLayout`; as contas, em `Shared/HomeRules`; o servidor, em `Game/Home`; os números, em `Config.Home`.
 
@@ -853,7 +853,7 @@ O dono: a porta da casa tem que ficar fechada, e entrar tem que levar para dentr
 - **Conferido:** selene sem erro e Lune 69 ok; no servidor do Roblox, `casa_check.py` com a casa ligada (55 itens) e desligada (`--antes`, 12 itens), e as conferências de porta, seguranças, polícia, começo e jogo.
 - **Não conferido:** jogador de verdade, atraso de rede, a animação da porta, a câmera, o cenário e o celular (é a parte da tela).
 
-## A casa por dentro: a entrada e o mundo de cada nível, na tela (24/12/2026, estudo: ainda não publicado)
+## A casa por dentro: a entrada e o mundo de cada nível, na tela (24/12/2026, publicado na versão 406)
 
 O dono: "uma animação de abrindo a porta e entrando na casa", "bem topzera", e "que a casa seja igual um mundo novo". A cena fica no `HomeScene`; o salão, no `HomeInside`; o cenário em peças simples, em `Shared/HomeRooms`; as contas, em `Shared/HomeSceneRules`; os números, em `Config.Home.Scene`, `.Inside` e `.Worlds`. Tudo é só da tela de cada um: nada daqui decide quem entra, quanto vale ou quanto tempo tem.
 
@@ -869,7 +869,7 @@ O dono: "uma animação de abrindo a porta e entrando na casa", "bem topzera", e
 - **Conferido:** selene sem erro, os specs do Lune e, no servidor do Roblox, `casa_cena_check.py`: a entrada, o salão, a saída, a invasão, as falhas, o vizinho entrando, o que gira nas quatro casas, o caminho da câmera e seis tamanhos de tela. Também numa cópia junta com a frente da base, com o `TrophyRules` de verdade.
 - **Não conferido:** ninguém jogou nem viu isto no Studio ou num celular de verdade, ninguém ouviu os sons, e o desempenho num aparelho não foi medido. As fotos e o filme são da prévia (`tools/preview/casa.py`), com boneco e luz de estudo.
 
-## A casa por dentro: os cenários das casas 1 e 2 e as tabelas do salão (24/12/2026, estudo: ainda não publicado)
+## A casa por dentro: os cenários das casas 1 e 2 e as tabelas do salão (24/12/2026, publicado na versão 406)
 
 O dono: "como se fosse um novo mundo bem feito". Por fora é uma casinha; por dentro, o esconderijo do ladrão, com um lugar inteiro do lado de fora. Os dois salões são do Blender (`art/blender/CasaDentroA.py`), nas medidas do `Shared/HomeLayout`; as casas 3 e 4 são do `CasaDentroB.py`.
 
@@ -881,7 +881,7 @@ O dono: "como se fosse um novo mundo bem feito". Por fora é uma casinha; por de
 - **Falta:** enviar os modelos ao Roblox. Até lá aparece o salão simples.
 - **Não conferido:** nada disto foi visto no Studio nem num celular. A luz, as sombras e o brilho das fotos são da prévia, e o desempenho num aparelho não foi medido.
 
-## Gente da rua sem texto (24/12/2026, no código, ainda não publicada)
+## Gente da rua sem texto (24/12/2026, publicada na versão 406)
 
 O dono: "esse negócio dos NPC tá falando os pedestres, eu acho que vai atrapalhar… Vai ficar muita coisa polida na tela. Se for em PNG, aí dá pra querer."
 
@@ -890,13 +890,13 @@ O dono: "esse negócio dos NPC tá falando os pedestres, eu acho que vai atrapal
 - **Seis desenhos:** Susto, Grito, Celular, Bravo, Suor e Algema (`mood_*`). **Falta enviar ao Roblox**, com o sim do dono; sem eles nada aparece.
 - **Não conferido:** nada foi visto no Studio nem num celular de verdade.
 
-## Mapa mais leve no celular (24/12/2026, no código, ainda não publicado)
+## Mapa mais leve no celular (24/12/2026, publicado na versão 406)
 
 - **Decisão M1: o miúdo some de longe, com qualquer gráfico.** Flor, arbusto, cone, pedra e banco (até 5 studs, `Config.Details`) saem da tela a 195 studs da câmera e voltam a 170 (`ModelCull`). Nessa distância um banco tem uns 7 pixels num celular. A vista mais cheia do mapa caiu de 581 mil para 552 mil triângulos, e com o Natal volta a caber nos 600 mil.
 - **Decisão M2: a malha guardada pode ir a 600 mil triângulos** (era 540 mil): é memória guardada uma vez, não é desenho a cada quadro.
 - **Não conferido:** o desempenho num celular de verdade.
 
-## A máquina de dinheiro dentro da casa (24/12/2026, estudo: ainda não publicado)
+## A máquina de dinheiro dentro da casa (24/12/2026, publicado na versão 406)
 
 O dono: "a máquina de dinheiro poderia ser dentro da base e mais difícil de upar e ganhar mais dinheiro". Aqui está o lugar; os preços e a renda são a decisão E4. O lugar fica em `HomeLayout.Machine`; o que muda nela no salão, em `Config.FX.Mint.Home`, `Config.BaseUp.Room` e `Config.PlotLook.Corner`.
 
@@ -910,7 +910,7 @@ O dono: "a máquina de dinheiro poderia ser dentro da base e mais difícil de up
 - **Conferido:** selene sem erro e os specs do Lune; no servidor do Roblox, `maquina_casa_check.py` (34 itens: a rua, o salão, as notas, a compra lá dentro, da rua, perseguido, a maior de todas, o vizinho e "menos movimento"), `casa_check.py` com a casa ligada (55) e desligada (12), `maquina_check.py` no quintal (26) e o jogo inteiro (246). A placa e o que gira nas 15 máquinas foram medidos no desenho, triângulo por triângulo.
 - **Não conferido:** jogador de verdade, o celular, o peso num aparelho e os sons. As fotos são de estudo, com a luz da prévia.
 
-## Polícia mais viva (24/12/2026, feita numa cópia separada, ainda não publicada)
+## Polícia mais viva (24/12/2026, publicada na versão 406)
 
 O dono pediu mais dinâmica quando os policiais vêm atrás. A polícia ganhou o bote, o cerco, a viatura que fecha a rua, um jeito para cada policial e uma tela mais tensa. Velocidade, dano, quantidade de policiais, tempo de desistir e ferramentas de fuga não mudaram. As contas ficam em `Shared/PoliceMoves` e `Shared/ChaseLook`; o servidor, em `Game/PoliceActs`, `Game/PoliceCar` e `Game/Pace`; a tela, em `PoliceFX` e `ChaseScreen`; os números, em `Config.Police`.
 
@@ -926,7 +926,7 @@ O dono pediu mais dinâmica quando os policiais vêm atrás. A polícia ganhou o
 - **Não conferido:** nenhum jogador de verdade levou um bote; a física não roda nas conferências, então o voo, a batida na viatura e a subida no capô só se veem jogando; ninguém ouviu os sons; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
 - **Ficou de fora:** o cão policial caramelo que larga tudo por um pastel.
 
-## Carro-forte (24/12/2026, pronto no ramo `carro-forte`, ainda não publicado)
+## Carro-forte (24/12/2026, publicado na versão 406)
 
 A cada 10 minutos um carro-forte com cara de buldogue, dirigido por um vira-lata caramelo, sai do portão das NOVAS ZONAS, desce a avenida em 56 s, para 70 s na praça para comer um pastel e vai embora. O servidor inteiro bate nele junto. Quebrou: as portas de trás voam e cada um que bateu pega as SUAS notas no chão por 20 s. Os números ficam em `Config.Armored`; as contas, em `Shared/ArmoredRules`; o servidor, em `Game/Armored`; a tela, em `ArmoredTruck`; o modelo, em `art/blender/CarroForte.py`.
 
@@ -941,7 +941,7 @@ A cada 10 minutos um carro-forte com cara de buldogue, dirigido por um vira-lata
 - **Conferido no servidor do Roblox:** `forte_check.py` roda a volta inteira com três jogadores de mentira (o aviso, o caminho livre, a freada, a pancadaria, os amassados, as notas pagas uma vez cada, a coroa, a volta para casa, o servidor vazio e o dinheiro em dobro); `screens_check.py --telas` confere o relógio do canto; e o `game_check.py`, o resto do jogo com ele junto.
 - **Não conferido:** nenhum jogador de verdade bateu nele; o tempo com o servidor cheio (30 a 45 s, com gente errando e correndo) é conta; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido. Ele não tem som próprio (nem motor nem buzina): usa os de portão, de vidro quebrando e de nota que já existem.
 
-## Itens dourados e arco-íris (24/12/2026, pronto na cópia, NÃO publicado)
+## Itens dourados e arco-íris (24/12/2026, publicado na versão 406)
 
 Quando as vitrines enchem de novo (a cada 5 minutos), o servidor sorteia cada item: 1 em 20 nasce dourado (2,5 vezes o preço) e 1 em 150 nasce arco-íris (6 vezes). Os números ficam em `Config.Loot.Shine`; as contas, em `Shared/ShineRules` e `Shared/LootRules`; o servidor, em `Game/Loot` e `Game/Carry`; a tela, em `ShineFX` (o item pintado, na vitrine, nas costas e na cena do roubo) e `ShineStreet` (o que se vê da rua).
 
@@ -955,7 +955,7 @@ Quando as vitrines enchem de novo (a cada 5 minutos), o servidor sorteia cada it
 - **Conferido no servidor do Roblox (`dourados_check.py`, 41 conferências):** item pintado e devolvido igual, o boneco enchendo, voando e murchando, o cartaz, o aviso, a volta pela polícia, 1,4 vez o tamanho nas costas, o escondido apagado, o cartão da entrega e o custo com tudo aceso de uma vez (0,5 ms por quadro no servidor do Roblox, que não é um celular).
 - **Não conferido:** nada foi visto no Studio nem num celular. Comida que já é dourada (coxinha, pastel, pão) muda menos de cor que as outras; nela contam o reflexo, o brilho passando e o boneco no telhado.
 
-## Clima maluco (24/12/2026, pronto na cópia, NÃO publicado)
+## Clima maluco (24/12/2026, publicado na versão 406)
 
 A cada 10 minutos, no meio do caminho entre dois carros-fortes, a rua muda por 2 minutos. São três, e nunca vem o mesmo duas vezes seguidas. Os números ficam em `Config.Clima`; as contas, em `Shared/ClimaRules`; o servidor, em `Game/Clima`; a tela, em `ClimaFX`. O servidor só diz qual é e quando começou (atributos `Clima`, `ClimaAt` e `ClimaNext` do Workspace); cada tela desenha a sua.
 
@@ -971,7 +971,7 @@ A cada 10 minutos, no meio do caminho entre dois carros-fortes, a rua muda por 2
 - **Conferido no servidor do Roblox (`clima_check.py`, 54 conferências):** o apagão de dia e de noite apaga 580 coisas em ondas e devolve o mapa inteiro igual, peça por peça; a vela e a lanterna; a câmera e o laser parados; a neblina e a polícia; as 6 vezes da chuva pagando exatamente o prêmio, uma vez; o helicóptero; quem entra no meio, com gráficos leves; quem está na lição. Custo: de 0,5 a 0,7 ms por quadro (no servidor do Roblox, que não é um celular).
 - **Não conferido:** nada foi visto no Studio nem num celular; ninguém ouviu os sons; a perseguição na neblina foi conferida pelos números, não por uma pessoa fugindo.
 
-## A rua de cada zona, a noite mais viva e o tamanho das lixeiras e dos carros (24/12/2026, ainda não publicado)
+## A rua de cada zona, a noite mais viva e o tamanho das lixeiras e dos carros (24/12/2026, publicado na versão 406)
 
 O dono pediu a rua de cada zona e a noite mais viva, sem encher o mapa, e avisou que a lixeira e os carros estavam muito pequenos. A tabela por zona está no GDD, 13.1. Largura da pista, colisão, portas, notas do começo, trânsito e caminhos dos pedestres não mudaram.
 
@@ -986,7 +986,7 @@ O dono pediu a rua de cada zona e a noite mais viva, sem encher o mapa, e avisou
 - **Conferido num servidor do Roblox:** `rua_check.py` 0 falhas, `escape_check.py` 25 de 25, `anim_check.py` 21 de 21, `trafego_check.py` 0 falhas. A primeira rodada do `rua_check.py` achou a luz no chão girada (na face de cima, a tela do Roblox vira 90 graus); o gerador já sai certo.
 - **Não conferido:** como a lua, a luz no chão e os vagalumes aparecem na tela do jogo; o pulo na lixeira com um jogador de verdade; um celular de verdade; o Studio.
 
-## Cenas curtas (24/12/2026, no ramo `cenas`, ainda não publicadas)
+## Cenas curtas (24/12/2026, publicadas na versão 406)
 
 Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo nem som novo para enviar (as imagens são os seis desenhinhos de "O povo da rua"). Preço, prêmio, tempo, polícia e save são os de antes. Os números ficam em `Config` (de `BaseUp` a `ZoneTitle`), as contas em módulos puros do `Shared` (testados no Lune) e o desenho em `StarterPlayerScripts`.
 
@@ -1012,7 +1012,7 @@ Sete coisas que aparecem e somem. Nenhuma peça fica no mapa, e não há modelo 
 - **Fotos e filmes de estudo:** `tools/preview/cenas.py` desenha as cenas no mapa de verdade, com as contas do jogo.
 - **Não conferido:** nenhum jogador de verdade viu as cenas; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido. As animações de corpo são as nossas, feitas em código.
 
-## Letreiros das cinco lojas grandes (24/12/2026, estudo: ainda não está no jogo)
+## Letreiros das cinco lojas grandes (24/12/2026, publicados na versão 406)
 
 O dono achou as placas "muito genéricas": eram cinco tábuas retangulares iguais, com texto e bolinhas de luz, e o telhado cobria metade do nome da Joalheria e do Quiosque para quem olha da rua. Agora cada loja se reconhece pela forma, sem ler, e em cada letreiro um bicho mascarado está roubando alguma coisa.
 
@@ -1039,7 +1039,7 @@ O dono, testando a versão 403: "quando vai roubar do caixa nao esta fazendo as 
 - **Publicado com o sim do dono (24/12/2026, 17h36 de Brasília, versão 404 do lugar 72045209584971)**, só com estes dois consertos. O código no ar é igual ao do arquivo (161 de 161 scripts), a cena do caixa passou de novo no jogo no ar (41 pontos) e os servidores foram reiniciados às 17h39. As 30 conferências rodaram depois disso no jogo no ar, todas sem falha.
 - **Não conferido:** a cena e o muro na tela de um jogador de verdade.
 
-## Entradas das zonas (24/12/2026, ainda não publicadas)
+## Entradas das zonas (24/12/2026, publicadas na versão 406)
 
 O dono apontou dois problemas nas placas das zonas: um cartão escuro que ficava sempre voando em cima de cada arco, e os cinco arcos com a mesma cara. O cartão saiu, e cada zona ganhou uma entrada só dela.
 
@@ -1071,7 +1071,7 @@ O dono apontou dois problemas nas placas das zonas: um cartão escuro que ficava
   pedestres ficou 0,15 stud mais comprida (e a viatura da zona 5 andou 0,07).
 - **Não conferido:** nada foi visto no Studio, num celular ou por um jogador de verdade; os modelos ainda não foram enviados, então o Roblox nunca abriu esses arquivos; o desempenho num aparelho não foi medido.
 
-## Skate vivo (24/12/2026, no ramo `skate`: ainda não publicado)
+## Skate vivo (24/12/2026, publicado na versão 406)
 
 O dono mandou uma foto do boneco dele em pé e reto em cima do skate, por trás, e disse que parecia estar parado. Agora ele rema, dobra o joelho, tomba na curva, faz manobra no pulo e freia, e a prancha se mexe junto.
 
@@ -1098,7 +1098,7 @@ As manobras: Clássico roda no eixo comprido, Neon gira deitada, Fogo faz as dua
 - **Conferido no servidor do Roblox** (`anim_check.py`, 23 pontos): com um skate soldado como o do jogo, a prancha rola parada, a remada varre o chão com poeira, a manobra gira, a freada empina e tudo volta ao encaixe. A conta de um quadro leva 26 microssegundos por pessoa nesse servidor; um celular é mais lento.
 - **Não conferido:** ninguém viu no Studio nem num celular de verdade, e o custo num aparelho não foi medido. O rastro só foi visto na nossa prévia, que imita o do Roblox.
 
-## Animações das armas (24/12/2026, estudo: ainda não publicado)
+## Animações das armas (24/12/2026, publicado na versão 406)
 
 As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater e derrubar. O terceiro golpe seguido é outro, maior. Os golpes nasceram no Blender (`art/blender/Golpes.py`): um esqueleto do tamanho do boneco do jogo, pé e mão com IK, e a curva reduzida para poucos quadros no `Shared/WeaponClips`.
 
@@ -1127,7 +1127,7 @@ As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater e d
 - **Não conferido:** ninguém viu no Studio nem num celular de verdade, e ninguém ouviu os sons. No servidor de teste as armas e as peças do golpe são as de reserva; os modelos do Blender só foram vistos na prévia (`tools/preview/golpes.py`).
 
 
-## O povo da rua (24/12/2026, no ramo `pedestres`, ainda não publicado)
+## O povo da rua (24/12/2026, publicado na versão 406)
 
 Os pedestres de antes eram oito corpos lisos do Roblox com a camisa pintada. Agora são 12 pessoas, cada uma com roupa, cabelo, tralha, andar e mania próprios. Os números e as cores ficam em `Config.PedestrianLook`; as contas do corpo, em `Shared/PedRig`; o jeito de se mexer, em `Shared/PedClips`; quem monta, em `Game/PedestrianBodies`; quem anda com eles, em `Pedestrians`.
 
@@ -1160,7 +1160,7 @@ Os pedestres de antes eram oito corpos lisos do Roblox com a camisa pintada. Ago
 - **Fotos de estudo:** `tools/preview/pedestres.py` (a turma, no Blender) e `tools/preview/pedestres_rua.py` (na rua de cada zona e no alarme).
 - **Não conferido:** os modelos de verdade no Roblox (faltam os IDs); nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
 
-## Portão da base que abre e fecha (24/12/2026, no ramo `portao`, ainda não publicado)
+## Portão da base que abre e fecha (24/12/2026, publicado na versão 406)
 
 O dono, com a foto do portão de grade: "isso aqui também dava pra abrir e fechar". Agora as duas folhas giram quando ele (ou quem pode passar) chega, dos dois lados, e fecham sozinhas atrás dele. Para quem vem invadir, fica trancado, treme a cada pancada e só abre arrombado: as folhas escancaram, uma fica torta e o cadeado voa para a rua.
 
@@ -1175,7 +1175,7 @@ O dono, com a foto do portão de grade: "isso aqui também dava pra abrir e fech
 - **Cuidado para quem mexer na frente da base:** deixar livre o caminho de X −4 a 4 e Z 34 a 38,5 (no quadro da base). O cadeado cai ali, e às vezes a folha abre para esse lado.
 - **Não conferido:** nenhum jogador de verdade viu; nada foi visto no Studio nem num celular; ninguém ouviu os sons no jogo.
 
-## Esteira que corre sozinha e os mini-jogos PULA! e PEGA! (24/12/2026, estudo: ainda não publicado)
+## Esteira que corre sozinha e os mini-jogos PULA! e PEGA! (24/12/2026, publicado na versão 406)
 
 Pedido do dono e dos jogadores: subiu na esteira, já corre; e mini-jogos em 3D em cima dela. As contas de correr ficam em `Shared/TreadmillLook` e as dos jogos em `Shared/TreadmillPlay`; os números, em `Config.TreadmillPlay` e `Config.FX.TreadmillPlay`; o juiz, em `Game/TreadmillReferee`; o desenho e os toques, em `TreadmillGames`, com as peças de `Shared/TreadmillToys` e os movimentos do corpo de `Shared/BeltClips`. Preço, tempo de cada nível, taxa das cinco esteiras, velocidade e save não mudaram.
 
@@ -1191,3 +1191,15 @@ Pedido do dono e dos jogadores: subiu na esteira, já corre; e mini-jogos em 3D 
 - **Para juntar com o palco de fora:** só o comentário do topo do `Game/Treadmill.luau` dá conflito com ele; ficam os dois parágrafos. Se o palco mudar a altura da luz (`NightSpot`, hoje 6,3 acima da âncora, no meio da esteira), confira a foto do PEGA! de noite.
 - **Conferido:** selene e as regras em Lune sem falha; no servidor do Roblox, o `esteira_check.py` (subir e já correr, sair pulando, andando para o lado e para trás, a barra, a placa) e o `esteira_jogos_check.py` (os dois jogos do começo ao fim com tecla, botão, dedo, mouse, arrasto e alavanca, o placar, a câmera com muro e em beco, o vizinho, menos movimento, gráficos leves, celular deitado e em pé, a esteira sumindo no meio, nenhum texto solto no ar e nenhum erro na Saída).
 - **Não conferido:** nenhum jogador de verdade jogou; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido (são no máximo uns 150 blocos de uma vez, só durante o jogo). As fotos são da prévia, que imita a luz do Roblox sem ser igual a ela. As animações de corpo são as nossas, feitas em código.
+
+## O pacote de 24 de dezembro (publicado na versão 406 do lugar)
+
+- **Autorização:** o dono pediu "depois que você terminar essas rodadas tudo, já pode postar daí, publicar esse jogo novo" (24/12/2026, perto das 18h23 de Brasília) e, sobre criar as vendas em Robux e guardar a cópia no GitHub, "pode criar sim" (18h26). Publicado às 19h43 de Brasília no lugar 72045209584971.
+- **O que entrou:** todas as seções deste arquivo com "na versão 406" no título, mais as 15 esteiras refeitas no Blender, a esteira do lado de fora virada para a árvore, os preços mais difíceis e as 14 vendas novas em Robux.
+- **Vendas criadas no Roblox (13 passes e 1 produto), com o preço do `Config.Store`:** lidas de volta uma a uma depois de criadas. Nenhuma compra de verdade foi feita.
+- **Desligado de propósito:** a Ficha Limpa (`Config.Rebirth.Enabled = false`) e o servidor privado (`Private.On = false`). Ligar qualquer um dos dois pede um sim do dono.
+- **Conferido:** a suíte inteira (1.098 testes em Python, 99 arquivos de regras no Lune, selene sem erro), as 54 conferências no servidor do Roblox antes de publicar e os 259 arquivos de código do ar iguais aos testados. Na versão publicada, as 17 conferências principais (roubo, começo, casa, portão, esteira, porta, telas, polícia, carro-forte, armas, seguranças, malote, loja, modelos) sem falha.
+- **Não conferido:** celular de verdade, Studio, sons no ouvido, duas pessoas reais se roubando ao mesmo tempo.
+- **A versão 405 durou oito minutos:** saiu às 19h35 com a caixa registradora do Quiosque e da Eletrônicos de costas para a rua. O letreiro 3D novo apaga a placa de blocos na troca (`Swaps`), e era dela que o `Shops.dressRegister` tirava o lado. A 406 corrige: a caixa olha para a pista (Z = 0). A falha só aparece no mapa publicado, então o `game_check` agora mede o lado da caixa lá.
+- **Voltar atrás:** a versão 404 é o commit `b9c74b8`. As três fachadas (Pastelaria, Posto e Joalheria) foram atualizadas no mesmo ID, sem o letreiro antigo: voltar de versão pede enviar de novo as FBX daquele commit com `tools/roblox_assets.py update`.
+- **Falta um sim do dono:** trocar o texto do VIP no Roblox (ainda diz "só visual", e agora ele rende 25% a mais) e tirar da venda os seis produtos antigos que este jogo não usa (três "Treino Turbo" e três "Malote").
