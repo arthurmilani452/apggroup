@@ -242,6 +242,7 @@ local ok, err = xpcall(function()
 		end
 		local card = shop.DoorLock.Card.Gui
 		row.card = card.Big.Text .. " / " .. card.Small.Text
+		row.hand = card.Big.Font == Enum.Font.PermanentMarker and card.Small.Font == Enum.Font.PermanentMarker
 		row.door = shop.FrontDoor.Center.DoorPrompt.ActionText
 		row.hidden = register[id][1].Enabled == false and register[id][2].Enabled == false
 		row.mine, row.wall = shop:GetAttribute("LockedForMe") == true, v.wall.CanCollide and not v.wall.CanQuery and v.wall.Transparency == 1
@@ -520,7 +521,7 @@ def check(result):
     start = get("start") or {}
     row({k: v["pistons"] for k, v in start.items()} == {"Posto": 2, "Eletronicos": 3, "Joalheria": 4}, f"2, 3 e 4 pistões ({ {k: v['pieces'] for k, v in start.items()} } peças)")
     row(start and all(v["lock"] == "0" * v["pistons"] and all(x == "ff3e38 Neon" for x in v["lights"]) and v["foot"] < 7 for v in start.values()), "todos em pé, com a luz vermelha acesa, dentro do vão")
-    row(start and all(v["card"].startswith("Trancado! / ") for v in start.values()) and len({v["card"] for v in start.values()}) == 3, f"cada placa com o seu recado ({[v['card'] for v in start.values()]})")
+    row(start and all(v["card"].startswith("Trancado! / ") for v in start.values()) and len({v["card"] for v in start.values()}) == 3 and all(v["hand"] for v in start.values()), f"cada placa com o seu recado, na letra de canetão ({[v['card'] for v in start.values()]})")
     row(start and all(v["door"] == "Fazer gambiarra" and v["hidden"] and v["mine"] for v in start.values()) and get("free") == "Abrir", f"o E da porta vira \"Fazer gambiarra\" e o caixa e as vitrines somem; a loja sem tranca continua \"{get('free')}\"")
     row(start and all(v["wall"] and v["through"] == 0 for v in start.values()), f"de fora ninguém passa entre os pistões ({[(v['rays'], v['through']) for v in start.values()]} raios, furos)")
     shell = get("shell") or {}

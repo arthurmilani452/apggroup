@@ -1,8 +1,8 @@
 """
 A tranca da porta da frente das lojas grandes do Deserto em diante (Config.Hacker): o Model DoorLock, direto na loja.
-  Look   a âncora Tranca<ShopId> (art/blender/Tranca.py), com a versão em peças redondas enquanto o modelo não tem ID: a moldura (dois lados e a
-         viga), o encaixe de cada pistão no chão, os pistões P<k>_... (a tela desce) e as luzes L<k>_... (a tela troca a cor). Só os dois lados
-         colidem (Hitbox), encostados na parede, fora do vão: a passagem fica com os mesmos 16 studs de antes.
+  Look   a âncora Tranca<ShopId> (art/blender/Tranca.py), com a versão em poucas peças redondas enquanto o modelo não tem ID: a moldura (dois
+         lados e a viga), os pistões P<k>_... (a tela desce) e as luzes L<k>_... (a tela troca a cor). Só os dois lados colidem (Hitbox),
+         encostados na parede, fora do vão: a passagem fica com os mesmos 16 studs de antes.
   Card   a placa de papelão pendurada na viga por dois barbantes (String); o texto escrito à mão é da tela (StarterPlayerScripts/LockFX), que
          troca as duas linhas (Big e Small) e esconde a placa quando a loja está FECHADA (a placa vermelha fica logo atrás).
 Pistão não colide: quem segura quem está na rua é a folha da porta fechada e a parede da tela dele (Game/Hacker confere no servidor), e quem está
@@ -15,11 +15,11 @@ from rbxlx import Color, Inst, Int, Token, UDim2
 OUT = 0.95  # o meio dos pistões e da moldura, para a rua
 HEAD = (12.05, 13.0)  # a viga, por cima do vão
 TRAVEL = 7.3  # quanto o pistão desce: a luz fica rente ao chão
-# x: o meio de cada pistão; r: a grossura; post: (o meio, a largura, a profundidade) de cada lado, da beirada do vão para fora
+# x: o meio de cada pistão, da esquerda para a direita de quem olha da rua (a ordem em que eles descem); r: a grossura; post: (o meio, a largura, a profundidade) de cada lado, da beirada do vão para fora
 LOCKS = {
-    "Posto": dict(x=(-3.1, 3.1), r=1.2, post=(9.45, 2.4, 1.9), body=(255, 200, 44), ring=(232, 52, 48), side=(246, 242, 232), beam=(255, 200, 44), socket=(246, 242, 232), material="SmoothPlastic"),
-    "Eletronicos": dict(x=(-4.75, 0.0, 4.75), r=1.3, post=(9.05, 1.5, 1.3), body=(255, 122, 46), ring=(255, 240, 206), side=(70, 62, 112), beam=(70, 62, 112), socket=(58, 60, 78), material="SmoothPlastic"),
-    "Joalheria": dict(x=(-5.52, -1.84, 1.84, 5.52), r=0.8, post=(8.78, 0.96, 1.35), body=(255, 200, 61), ring=(214, 150, 40), side=(250, 248, 244), beam=(250, 248, 244), socket=(250, 248, 244), material="Metal"),
+    "Posto": dict(x=(3.1, -3.1), r=1.2, post=(9.45, 2.4, 1.9), body=(255, 200, 44), ring=(232, 52, 48), side=(246, 242, 232), beam=(255, 200, 44), material="SmoothPlastic"),
+    "Eletronicos": dict(x=(4.75, 0.0, -4.75), r=1.3, post=(9.05, 1.5, 1.3), body=(255, 122, 46), ring=(255, 240, 206), side=(70, 62, 112), beam=(70, 62, 112), material="SmoothPlastic"),
+    "Joalheria": dict(x=(5.52, 1.84, -1.84, -5.52), r=0.8, post=(8.78, 0.96, 1.35), body=(255, 200, 61), ring=(214, 150, 40), side=(250, 248, 244), beam=(250, 248, 244), material="Metal"),
 }
 LIGHT = (255, 62, 56)
 CARD = dict(y=9.9, w=6.6, h=2.8, t=0.14, out=OUT + 1.0, color=(205, 160, 106), ink=(44, 34, 40), string=2.5)
@@ -51,12 +51,8 @@ def build(shop, shop_id, xc, floor, z0, face):
 
     r = look["r"]
     for k, x in enumerate(look["x"], 1):
-        up("Encaixe", x, 0.0, 0.3, r + 0.55, look["socket"])
-        up("Buraco", x, 0.0, 0.34, r + 0.12, (28, 29, 38))
-        up(f"P{k}_Corpo", x, 0.0, 6.9, r * 0.86, look["body"], look["material"])
-        for y in (0.9, 2.5, 4.1, 5.7):
-            up(f"P{k}_Anel", x, y, y + 0.55, r, look["ring"])
-        up(f"P{k}_Tampa", x, 6.7, 7.1, r * 0.95, look["body"], look["material"])
+        up(f"P{k}_Corpo", x, 0.0, 7.0, r * 0.88, look["body"], look["material"])
+        up(f"P{k}_Anel", x, 2.6, 4.4, r, look["ring"])
         px, py, pz = at(x, 7.3, OUT)
         light = common.part(f"L{k}_Luz", (1.3, 1.3, 1.3), common.CF(px, py, pz), LIGHT, "Neon", shape=common.BALL, **DECO)
         model.add(light)

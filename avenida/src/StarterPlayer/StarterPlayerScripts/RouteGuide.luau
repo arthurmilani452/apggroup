@@ -212,6 +212,7 @@ local function step()
 	if changed then
 		paint(goal)
 	end
+	card.frame.Visible = shown ~= nil and not (character and character:GetAttribute("Hacking")) -- na gambiarra, sai da frente dos pistões
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not goal or arrivedAt or not (gui and gui.Enabled) or not (root and root:IsA("BasePart")) then
 		hide()
