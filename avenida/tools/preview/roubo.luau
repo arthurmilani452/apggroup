@@ -378,4 +378,4 @@ local list = {}
 for _, b in beats do
 	table.insert(list, { t = b.t, kind = b.kind, power = b.power, sounds = (act.Sounds or {})[b.kind] or RobActs.Sounds[b.kind] or {} })
 end
-fs.writeFile(process.args[2], serde.encode("json", { rows = out, beats = list, hold = hold, length = RobPose.Length(act), bag = act.Bag, cut = act.Cut, light = act.Light, shots = act.Shots, report = if ask.check then check() else nil }))
+fs.writeFile(process.args[2], serde.encode("json", { rows = out, beats = list, hold = hold, length = RobPose.Length(act), bag = act.Bag, cut = act.Cut, light = act.Light, grade = act.Grade, shots = act.Shots, report = if ask.check then check() else nil }))

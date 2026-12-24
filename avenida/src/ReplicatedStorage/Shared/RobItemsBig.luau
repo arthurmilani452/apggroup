@@ -385,141 +385,152 @@ Acts.Swap = {
 }
 
 ---------------------------------------------------------------------
--- Lendário (6 s): a corda. De cabeça para baixo, ele espia pelo alçapão do teto, desce de uma vez e para a um palmo dos lasers. Uma gota de suor
--- incha na boina, cai... e ele mergulha e pega a gota em cima do laser. Ufa. Gira na corda, levanta o vidro, pega o tesouro com as duas mãos, é
--- puxado para cima com ele, posa pendurado no meio dos raios dourados e some pelo alçapão
+-- Lendário (6 s): a corda. Ele espia pelo alçapão do teto, de cabeça para baixo, desce de uma vez e para a um palmo dos lasers. Uma gota de suor
+-- incha na boina, cai... e ele mergulha e pega a gota pela ponta, em cima do laser. Ufa. Gira na corda, levanta o vidro, agarra o tesouro com as
+-- duas mãos, é puxado para cima com ele, posa pendurado no meio dos raios dourados e some pelo alçapão. (Sem Work: num segurar mais curto a
+-- história toda corre mais depressa, em vez de perder um pedaço)
 ---------------------------------------------------------------------
 
 Acts.Rope = {
 	Style = "Rope",
-	Carry = 2.6,
+	Carry = 3, -- os cinco tesouros têm quase a mesma altura: do corte em diante todos ficam com 3 studs, e as fotos servem para todos
 	Case = { 2.2, 5 },
 	Prop = "Gota",
 	Pane = { 0, 0.05, -2.2, 4.2, 4.9, 4.7 },
 	Floor = -4.4,
 	Kick = 1.6,
+	Grade = { Brightness = -0.15, Contrast = 0.24, Saturation = 0.16, Side = 0.6 }, -- a loja mais escura que nas outras: aqui quem brilha é o tesouro
 	Lines = {
 		{ From = { "H", 0, -2.2, 0 }, To = { "C", 0, 13.6, -3.7 }, Thick = 0.17, Color = { 238, 206, 132 } }, -- a corda
 		{ From = { "C", 0, 13.3, -3.7 }, To = { "C", 0, 13.5, -3.7 }, Thick = 4.3, Color = { 120, 128, 146 } }, -- o alçapão: o aro e o buraco
-		{ From = { "C", 0, 13.24, -3.7 }, To = { "C", 0, 13.34, -3.7 }, Thick = 3.6, Color = { 12, 14, 22 } },
-		{ From = { "C", 0, -4.4, -6.1 }, To = { "C", 0, 1.3, -6.1 }, Thick = 0.4, Color = { 44, 50, 66 } }, -- os postes do laser que passa embaixo dele
-		{ From = { "C", 0, 0, -2.42 }, To = { "C", 0, 1.25, -2.42 }, Thick = 0.22, Color = { 44, 50, 66 } },
+		{ From = { "C", 0, 13.24, -3.7 }, To = { "C", 0, 13.34, -3.7 }, Thick = 3.6, Color = { 26, 38, 78 } },
+		{ From = { "C", 0, -4.4, -6.3 }, To = { "C", 0, 0.8, -6.3 }, Thick = 0.36, Color = { 44, 50, 66 } }, -- de onde sai e onde bate o laser que passa embaixo dele
+		{ From = { "C", 0, 0, -2.42 }, To = { "C", 0, 0.75, -2.42 }, Thick = 0.2, Color = { 44, 50, 66 } },
 	},
 	Beams = {
-		{ { 0, 1, -6 }, { 0, 1, -2.45 } }, -- o que quase leva a gota
-		{ { 3.5, 0.1, -6.4 }, { 3.5, -2.8, 3.2 }, 0.1 },
-		{ { 3.5, -3, -6.4 }, { 3.5, -0.1, 3.2 }, 0.1 },
+		{ { 0, 0.55, -6.2 }, { 0, 0.55, -2.45 } }, -- o que quase leva a gota
+		{ { 3.5, -0.6, -6.4 }, { 3.5, -3.4, 3.2 }, 0.1 },
+		{ { 3.5, -3.4, -6.4 }, { 3.5, -0.9, 3.2 }, 0.1 },
 		{ { -3.4, 13.4, -7 }, { -3.8, -4.4, 2 } },
 		{ { -3.6, 13.4, 1.4 }, { -3.4, -4.4, -6.6 } },
 		{ { -3.5, 1.6, -6.6 }, { -3.5, 4.4, 3.4 }, 0.15 },
-		{ { -3.4, -0.6, -6.2 }, { 3.4, -2.6, -6.2 } },
+		{ { -3.4, -1.2, -6.2 }, { 3.4, -3, -6.2 } },
 		{ { -3.4, -1.2, 3.3 }, { 3.4, -1.2, 3.3 } },
 	},
 	Lights = {
-		{ 6.5, 1.5, -7, 14, 2.2, 255, 238, 212, false, "Last" }, -- o rosto, na descida e na gota
-		{ 0, 4.4, 1.2, 7, 2, 255, 214, 120, false, "Grab" }, -- o tesouro aceso dentro da caixa
-		{ 0, 12, -4.4, 12, 1.6, 190, 216, 255, false, false }, -- a luz fria do alçapão
-		{ 3.4, 4.2, 1.5, 12, 1.8, 255, 236, 204, "Last", "Grab" },
-		{ 5.5, 3, -7, 15, 2.4, 255, 240, 214, "Grab", false },
+		{ 5.4, 7.6, -5.6, 11, 2, 255, 238, 212, false, "Grab" }, -- o rosto, do lado da câmera (de cima, para não lavar a cor do tesouro)
+		{ 0, 4.3, 0.8, 6.5, 1.8, 255, 214, 120, false, "Grab" }, -- o tesouro aceso dentro da caixa
+		{ 3.4, 9.2, -5.2, 6, 1, 255, 238, 212, false, "Last" }, -- a cara dele no alçapão
+		{ -2.9, 4.7, -0.2, 12, 1.9, 255, 236, 204, "Last", "Grab" }, -- de trás da caixa
+		{ 5, 12, -5.6, 11, 1.9, 255, 240, 214, "Grab", false }, -- o troféu
 	},
 	Sounds = {
 		Hop = { { "Slip", 0.9, 0.7 }, { "Throw", 0.7, 0.6 } }, -- a corda correndo
-		Hit = { { "Pistons", 0.8, 1.3 }, { "Hit_TacoMadeira", 0.4, 0.6 } }, -- o tranco
-		Spark = { { "Slip", 0.6, 2.2 }, { "Tracer", 0.5, 1.7 } }, -- pegou a gota
-		Click = { { "Grab_Lendario", 1, 1 }, { "Throw", 0.7, 1.3 } },
+		Hit = { { "Pistons", 0.8, 1.3 }, { "Hit_TacoMadeira", 0.4, 0.6 } }, -- o tranco da corda
+		Spark = { { "Grab_Lendario", 1, 1 }, { "Throw", 0.7, 1.3 } }, -- agarrou o tesouro
+		Click = { { "Legendary", 0.9, 1 } }, -- o troféu
 	},
 	Enter = {
-		Length = 1.8,
+		Length = 2.9,
 		Keys = {
-			{ T = 0, Mark = { 0, 14.1, -3.7, 110 }, Root = { 180, 0, 0 }, Neck = { 0, 0, 0 }, R = { "B", -0.3, 0.05, -0.85 }, L = { "B", 0.32, 0.32, -0.9 }, RF = { "H", 0.3, -2.12, 0, 30 }, LF = { "H", -0.22, -1.62, -0.55, 20 }, Line = 1, Beam = 0, Item = { "C", 0, 0.3, 0, 0, 180, 0 }, Prop = false },
-			{ T = 0.14, Ease = "InOut", Neck = { 6, 38, 0 }, Beam = 1 },
-			{ T = 0.3, Ease = "InOut", Neck = { 6, -38, 0 } },
-			{ T = 0.42, Ease = "InOut", Mark = { 0, 14.5, -3.7, 110 }, Neck = { 0, 0, 0 } },
-			{ T = 0.86, Ease = "In", Mark = { 0, 3.2, -3.7, 110 }, Root = { 180, 0, 0 } },
-			{ T = 1, Ease = "Out", Mark = { 0, 4.3, -3.7, 110 }, Root = { 180, 0, 5 } },
-			{ T = 1.12, Ease = "InOut", Mark = { 0, 3.7, -3.7, 110 }, Root = { 180, 0, -4 } },
-			{ T = 1.12, Ease = "Hold", Fit = 0.8 },
-			{ T = 1.3, Ease = "InOut", Neck = { 10, 30, 0 }, Root = { 180, 0, 3 }, Mark = { 0, 3.85, -3.7, 110 } },
-			{ T = 1.52, Ease = "InOut", Neck = { 10, -30, 0 }, Root = { 180, 0, -2 } },
-			{ T = 1.52, Ease = "Hold", Prop = { "C", 0.1, 2.5, -4.5, 0, -70, 0, 0.2 } },
-			{ T = 1.8, Ease = "InOut", Mark = { 0, 3.81, -3.7, 110 }, Root = { 180, 0, 0 }, Neck = { 6, -20, 0 }, R = { "B", -0.3, 0.05, -0.85 }, L = { "B", 0.32, 0.32, -0.9 }, Prop = { "C", 0.1, 2.35, -4.5, 0, -70, 0, 0.7 } },
+			-- espia pelo buraco, olha para os lados, some no escuro (só os olhos)
+			{ T = 0, Mark = { 0, 16, -3.7, 100 }, Root = { 180, 0, 0 }, Neck = { 30, 0, 0 }, R = { "B", -0.3, 0.05, -0.85 }, L = { "B", 0.32, 0.32, -0.9 }, RF = { "H", 0.3, -2.12, 0, 30 }, LF = { "H", -0.22, -1.62, -0.55, 20 }, Line = 1, Beam = 0, Item = { "C", 0, 0.3, 0, 0, 180, 0 }, Prop = false },
+			{ T = 0.1, Ease = "Hold", Beam = 0.7 },
+			{ T = 0.14, Mark = { 0, 15, -3.7, 100 }, Ease = "Linear" },
+			{ T = 0.16, Ease = "Hold", Beam = 0.1 },
+			{ T = 0.24, Ease = "Out", Mark = { 0, 12.8, -3.7, 100 }, Neck = { 40, 0, 0 }, Beam = 0.7 },
+			{ T = 0.36, Ease = "InOut", Neck = { 40, 34, 0 } },
+			{ T = 0.5, Ease = "InOut", Neck = { 40, -34, 0 }, Mark = { 0, 12.8, -3.7, 100 } },
+			{ T = 0.6, Ease = "Out", Mark = { 0, 13.5, -3.7, 100 }, Neck = { 0, 0, 0 } },
+			-- desce de uma vez; no tranco os braços despencam
+			{ T = 0.96, Ease = "Linear", Mark = { 0, 3.1, -3.7, 96 }, Root = { 180, 0, 0 }, R = { "B", -0.3, 0.05, -0.85 }, L = { "B", 0.32, 0.32, -0.9 } },
+			{ T = 1.08, Ease = "Out", Mark = { 0, 4.4, -3.7, 90 }, Root = { 180, 0, 6 }, R = { "B", 1.15, 1.7, -0.5 }, L = { "B", -1.15, 1.6, -0.5 }, Neck = { 12, 0, 0 } },
+			{ T = 1.22, Ease = "InOut", Mark = { 0, 3.6, -3.7, 90 }, Root = { 180, 0, -5 }, R = { "B", 1.3, 0.6, -0.8 }, L = { "B", -1.3, 0.6, -0.8 } },
+			{ T = 1.22, Ease = "Hold", Fit = 1 },
+			{ T = 1.36, Ease = "InOut", Neck = { 10, 30, 0 }, Root = { 180, 0, 3 }, Mark = { 0, 3.9, -3.7, 90 }, R = { "B", -0.3, 0.05, -0.85 }, L = { "B", 0.32, 0.32, -0.9 } },
+			{ T = 1.54, Ease = "InOut", Neck = { 10, -30, 0 }, Root = { 180, 0, -2 } },
+			-- a gota incha na boina
+			{ T = 1.54, Ease = "Hold", Prop = { "C", 0.2, 2.5, -4.55, 0, -90, 0, 0.15 } },
+			{ T = 1.8, Ease = "InOut", Mark = { 0, 3.81, -3.7, 90 }, Root = { 180, 0, 0 }, Neck = { 8, -26, 0 }, R = { "B", -0.3, 0.05, -0.85 }, L = { "B", 0.32, 0.32, -0.9 } },
+			{ T = 2, Ease = "InOut", Prop = { "C", 0.2, 1.95, -4.6, 0, -90, 0, 1 }, Neck = { 8, -30, 0 } },
+			-- cai... e ele mergulha
+			{ T = 2.18, Ease = "Linear", Mark = { 0, 3.95, -3.7, 90 }, R = { "B", 0.9, 0.3, -0.9 }, L = { "B", 0.32, 0.32, -0.9 }, Prop = { "C", 0.2, 1.75, -4.6, 0, -90, 0, 1 } },
+			{ T = 2.42, Ease = "In", Prop = { "C", 0.2, 0.78, -4.7, 0, -90, 0, 1 } },
+			{ T = 2.44, Ease = "Slam", Mark = { 0, 3.05, -3.3, 90 }, R = { "C", 0.2, 1.75, -4.7 }, L = { "B", -1.6, 0.9, 0.2 }, Neck = { 20, -30, 0 } },
+			{ T = 2.44, Ease = "Hold", Prop = { "R", 0, -0.97, 0, 0, -90, 0, 1 } },
+			{ T = 2.9, Ease = "Linear", Mark = { 0, 3.05, -3.3, 90 }, Root = { 180, 0, 0 }, Neck = { 20, -26, 0 }, R = { "C", 0.2, 1.75, -4.7 }, L = { "B", -1.6, 0.9, 0.2 }, Prop = { "R", 0, -0.97, 0, 0, -90, 0, 1 } },
 		},
-		Beats = { { 0.44, "Hop", 1 }, { 0.86, "Hit", 0.5, { 0, 12.6, -3.7 } } },
+		Beats = { { 0.62, "Hop", 1 }, { 0.96, "Hit", 0.5, { 0, 12.6, -3.7 } }, { 1.86, "Heart", 0.6 }, { 2.12, "Heart", 0.6 }, { 2.44, "Hit", 0.3, { 0, 12.6, -3.7 } }, { 2.7, "Heart", 0.6 } },
 	},
-	Work = { -- a gota cai, e ele mergulha
-		Length = 1.1,
+	Last = { -- ufa: joga a gota fora, gira na corda, levanta o vidro, pega o item com as duas
+		Length = 3.1,
 		Keys = {
-			{ T = 0.25, Ease = "InOut", Prop = { "C", 0.1, 2.2, -4.5, 0, -70, 0, 1 }, Neck = { 6, -34, 0 } },
-			{ T = 0.5, Ease = "Linear", Mark = { 0, 3.95, -3.7, 110 }, R = { "B", 0.9, 0.4, -0.9 } },
-			{ T = 0.66, Ease = "In", Prop = { "C", 0.1, 1.5, -4.5, 0, -70, 0, 1 } },
-			{ T = 0.68, Ease = "Slam", Mark = { 0, 2.8, -3.7, 110 }, R = { "C", 0.1, 1.4, -4.6 }, L = { "B", -1.5, 0.9, 0.2 } },
-			{ T = 0.68, Ease = "Hold", Prop = { "R", 0, 0.12, 0, 0, -70, 0, 1 } },
-			{ T = 1.1, Ease = "InOut", Mark = { 0, 2.8, -3.7, 110 }, Root = { 180, 0, 0 }, Neck = { 6, -20, 0 }, R = { "C", 0.1, 1.4, -4.6 }, L = { "B", -1.5, 0.9, 0.2 }, Prop = { "R", 0, 0.12, 0, 0, -70, 0, 1 } },
-		},
-		Beats = { { 0.06, "Heart", 0.6 }, { 0.36, "Heart", 0.6 }, { 0.68, "Spark", 0.6, { 0.1, 1.35, -4.5 } }, { 0.92, "Heart", 0.6 } },
-	},
-	WorkB = { -- ufa. Joga a gota fora, gira na corda e levanta o vidro
-		Length = 1.1,
-		Keys = {
-			{ T = 0.22, Ease = "InOut", Mark = { 0, 3.8, -3.7, 110 }, Neck = { 6, 0, 10 }, R = { "B", 1.3, 1.3, -0.9 } },
-			{ T = 0.36, Ease = "Out", R = { "B", 1.7, 0.4, -0.3 }, Prop = { "C", 4.6, 2.2, -7, 0, -70, 60, 0.5 } },
-			{ T = 0.37, Ease = "Hold", Prop = false },
-			{ T = 0.4, Ease = "Linear", Mark = { 0, 3.8, -3.7, 110 }, R = { "B", 1.2, 0.6, -0.8 }, L = { "B", -1.2, 0.6, -0.8 } },
-			{ T = 0.62, Ease = "InOut", Mark = { 0, 3.8, -3.7, 0 }, Neck = { 0, 0, 0 }, R = { "C", 0.9, 3, -2.32 }, L = { "C", -0.9, 3, -2.32 }, Pane = 0 },
-			{ T = 0.86, Ease = "In", R = { "C", 0.9, 4.7, -2.32 }, L = { "C", -0.9, 4.7, -2.32 }, Pane = 0.36 },
+			{ T = 0.2, Ease = "InOut", Mark = { 0, 3.85, -3.7, 90 }, Neck = { 6, 0, 10 }, R = { "B", 1.3, 1.1, -0.9 } },
+			{ T = 0.34, Ease = "InOut", Neck = { 6, 0, -10 }, R = { "B", 1.1, 0.8, -1 } },
+			{ T = 0.46, Ease = "Out", R = { "B", 1.75, 0.6, -0.3 }, Prop = { "C", 3.4, 3, -7.4, 0, -90, 60, 0.4 } },
+			{ T = 0.47, Ease = "Hold", Prop = false },
+			{ T = 0.5, Ease = "Linear", Mark = { 0, 3.85, -3.7, 90 }, L = { "B", -1.6, 0.9, 0.2 } },
+			-- (corte) virado para a caixa: empurra o vidro para cima
+			{ T = 0.55, Ease = "Hold", Mark = { 0, 3.7, -3.2, 0 }, Neck = { 0, 0, 0 }, R = { "C", 1.25, 2.9, -2.32 }, L = { "C", -1.25, 2.9, -2.32 }, Pane = 0 },
+			{ T = 0.68, Ease = "InOut", Mark = { 0, 3.55, -3.2, 0 }, R = { "C", 1.25, 2.7, -2.32 }, L = { "C", -1.25, 2.7, -2.32 }, Pane = 0 },
+			{ T = 0.88, Ease = "In", Mark = { 0, 3.8, -3.2, 0 }, R = { "C", 1.25, 4.6, -2.32 }, L = { "C", -1.25, 4.6, -2.32 }, Pane = 0.38 },
 			{ T = 1, Ease = "Out", Pane = 1 },
-			{ T = 1.1, Ease = "InOut", Mark = { 0, 3.8, -3.7, 0 }, Root = { 180, 0, 0 }, Neck = { 0, 0, 0 }, R = { "C", 1.4, 3.5, -2.6 }, L = { "C", -1.4, 3.5, -2.6 } },
+			-- abre os braços em volta do tesouro... e agarra
+			{ T = 1.3, Ease = "InOut", Mark = { 0, 3.4, -3.05, 0 }, Root = { 145, 0, 0 }, Neck = { 14, 0, 0 }, R = { "C", 1.95, 3.2, -1.3 }, L = { "C", -1.95, 3.2, -1.3 }, Item = { "C", 0, 0.3, 0, 0, 180, 0 } },
+			{ T = 1.42, Ease = "Slam", Mark = { 0, 3.2, -2.97, 0 }, Root = { 140, 0, 0 }, R = { "I", -0.72, 0.72, 0.8 }, L = { "I", 0.72, 0.72, 0.8 }, Glory = 0 },
+			{ T = 1.52, Ease = "Out", Glory = 0.9 },
+			{ T = 1.7, Ease = "InOut", Mark = { 0, 3.25, -2.97, 0 }, Neck = { 20, 0, 12 }, Item = { "C", 0, 0.3, 0, 0, 180, 0 } },
+			{ T = 1.95, Ease = "In", Glory = 0 },
+			{ T = 2.12, Ease = "InOut", Mark = { 0, 4.1, -3.2, 0 }, Root = { 146, 0, 0 }, Neck = { 20, 0, -6 }, Item = { "C", 0, 1.1, -0.5, 0, 180, 0 }, R = { "I", -0.72, 0.72, 0.8 }, L = { "I", 0.72, 0.72, 0.8 } },
+			-- (corte) já do lado de fora, virado para nós: a ponta do tesouro passa rente ao laser
+			{ T = 2.12, Ease = "Hold", Mark = { 0, 4.95, -3.7, 94 }, Root = { 180, 0, 0 }, Neck = { 16, 0, 0 }, Item = { "B", 0, 5.15, -0.1, 0, 0, 180 }, R = { "I", -0.75, 0.93, 0 }, L = { "I", 0.75, 0.93, 0 } },
+			{ T = 2.8, Ease = "InOut", Mark = { 0, 6, -3.7, 94 }, Neck = { 6, 0, 12 } },
+			{ T = 3.1, Ease = "InOut", Mark = { 0, 5.75, -3.7, 94 }, Root = { 180, 0, 0 }, Neck = { 4, 0, 0 }, Item = { "B", 0, 5.15, -0.1, 0, 0, 180 }, R = { "I", -0.75, 0.93, 0 }, L = { "I", 0.75, 0.93, 0 }, Pane = 1 },
 		},
-		Beats = { { 0.3, "Hop", 0.4 }, { 0.84, "Hop", 0.6 } },
-	},
-	Last = {
-		Length = 2,
-		Keys = {
-			{ T = 0.3, Ease = "InOut", Mark = { 0, 3.1, -3.3, 0 }, Root = { 158, 0, 0 }, Neck = { -8, 0, 0 }, R = { "C", 1.8, 3.3, -1.4 }, L = { "C", -1.8, 3.3, -1.4 }, Item = { "C", 0, 0.3, 0, 0, 180, 0 }, Fit = 0.8 },
-			{ T = 0.42, Ease = "Slam", Mark = { 0, 3.01, -3.2, 0 }, Root = { 155, 0, 0 }, R = { "I", -0.62, 0.93, 0.6 }, L = { "I", 0.62, 0.93, 0.6 } },
-			{ T = 0.66, Ease = "InOut", Mark = { 0, 2.95, -3.2, 0 }, Root = { 155, 0, 0 }, Neck = { -8, 26, 0 }, Item = { "C", 0, 0.3, 0, 0, 180, 0 } },
-			{ T = 1.2, Ease = "InOut", Mark = { 0, 4.51, -3.5, 0 }, Root = { 162, 0, 0 }, Neck = { 0, 0, 0 }, Item = { "C", 0, 1.35, -0.7, 0, 180, 0 }, Fit = 1 },
-			{ T = 1.5, Ease = "InOut", Mark = { 0, 5.7, -3.9, 20 }, Root = { 172, 0, 0 }, Item = { "C", 0, 1.8, -2.4, 0, 190, 0 } },
-			{ T = 2, Ease = "InOut", Mark = { 0, 5.9, -3.7, 110 }, Root = { 180, 0, 0 }, Neck = { 4, 0, 0 }, Item = { "B", 0, 4.75, -0.1, 0, 0, 180 }, R = { "I", -0.7, 0.93, 0 }, L = { "I", 0.7, 0.93, 0 } },
-		},
-		Beats = { { 0.1, "Heart", 0.6 }, { 0.42, "Click", 1, { 0, 2.6, -1.4 } }, { 0.8, "Hop", 0.5 } },
+		Beats = { { 0.4, "Hop", 0.4 }, { 0.84, "Hop", 0.6 }, { 1.12, "Heart", 0.6 }, { 1.42, "Spark", 1.2, { 0, 2.9, -1 } }, { 2.3, "Heart", 0.6 }, { 2.62, "Heart", 0.6 } },
 	},
 	Grab = {
 		Length = 1.75,
 		Keys = {
-			{ T = 0.12, Ease = "InOut", Mark = { 0, 5.55, -3.7, 110 } },
-			{ T = 0.42, Ease = "In", Mark = { 0, 8.9, -3.7, 110 } },
-			{ T = 0.56, Ease = "Out", Mark = { 0, 8.1, -3.7, 118 }, Glory = 0, Neck = { 10, 0, 0 } },
-			{ T = 0.7, Ease = "Back", Mark = { 0, 8.4, -3.7, 118 }, Glory = 1, Neck = { 14, 0, 8 } },
-			{ T = 1.02, Ease = "InOut", Mark = { 0, 8.35, -3.7, 104 }, Neck = { 14, 16, -8 } },
-			{ T = 1.32, Ease = "InOut", Mark = { 0, 8.4, -3.7, 118 }, Neck = { 14, -16, 8 } },
-			{ T = 1.45, Ease = "InOut", Mark = { 0, 8, -3.7, 112 }, Neck = { 4, 0, 0 } },
-			{ T = 1.75, Ease = "In", Mark = { 0, 18, -3.7, 112 }, Glory = 1, Root = { 180, 0, 0 }, Item = { "B", 0, 4.75, -0.1, 0, 0, 180 }, R = { "I", -0.7, 0.93, 0 }, L = { "I", 0.7, 0.93, 0 } },
+			{ T = 0.32, Ease = "In", Mark = { 0, 8.9, -3.7, 96 } },
+			{ T = 0.46, Ease = "Out", Mark = { 0, 8, -3.7, 104 }, Glory = 0, Neck = { 14, 0, 0 } },
+			{ T = 0.62, Ease = "Back", Mark = { 0, 8.4, -3.7, 104 }, Glory = 1, Neck = { 18, 0, 8 } },
+			{ T = 0.96, Ease = "InOut", Mark = { 0, 8.35, -3.7, 92 }, Neck = { 18, 16, -8 } },
+			{ T = 1.28, Ease = "InOut", Mark = { 0, 8.4, -3.7, 104 }, Neck = { 18, -16, 8 } },
+			{ T = 1.44, Ease = "InOut", Mark = { 0, 7.95, -3.7, 98 }, Neck = { 4, 0, 0 } },
+			{ T = 1.75, Ease = "In", Mark = { 0, 18, -3.7, 98 }, Glory = 1, Root = { 180, 0, 0 }, Item = { "B", 0, 5.15, -0.1, 0, 0, 180 }, R = { "I", -0.75, 0.93, 0 }, L = { "I", 0.75, 0.93, 0 } },
 		},
-		Beats = { { 0.14, "Hop", 1 }, { 0.6, "Click", 0.6, { 0, 5, -3.7 } }, { 1.46, "Hop", 1 } },
+		Beats = { { 0.04, "Hop", 1 }, { 0.32, "Hit", 0.3, { 0, 12.6, -3.7 } }, { 0.5, "Click", 0.6, { 0, 5, -3.7 } }, { 1.46, "Hop", 1 } },
 	},
 	Leave = {
 		Length = 0.6,
 		Keys = {
-			{ T = 0.005, Ease = "Hold", Item = false, Prop = false, Line = 0, Beam = 0, Glory = 0, Pane = 0, Mark = { 0.7, 0.6, -4.3, 172 }, Root = { 4, 0, 0, 0, 0, 0 }, Neck = { 0, 0, 0 }, R = { "B", 1.6, 1.2, -0.2 }, L = { "B", -1.6, 1.2, -0.2 }, RF = { "M", 0.55, 0.2, -0.3, 15 }, LF = { "M", -0.55, 0, 0.2, -10 } },
-			{ T = 0.22, Ease = "In", Mark = "Home" },
-			{ T = 0.32, Ease = "Out", Root = { -10, 0, 0, 0, -1, 0 }, R = { "B", 1.5, -0.4, -0.7 }, L = { "B", -1.5, -0.4, -0.7 }, RF = { "M", 0.6, 0, 0 }, LF = { "M", -0.6, 0, 0 } },
+			{ T = 0.005, Ease = "Hold", Item = false, Prop = false, Line = 0, Beam = 0, Glory = 0, Pane = 0, Mark = { 0.7, -1.6, -4.3, 172 }, Root = { 4, 0, 0, 0, 0, 0 }, Neck = { 0, 0, 0 }, R = { "B", 1.6, 1.2, -0.2 }, L = { "B", -1.6, 1.2, -0.2 }, RF = { "M", 0.55, 0.2, -0.3, 15 }, LF = { "M", -0.55, 0, 0.2, -10 } },
+			{ T = 0.18, Ease = "In", Mark = "Home" },
+			{ T = 0.28, Ease = "Out", Root = { -10, 0, 0, 0, -1, 0 }, R = { "B", 1.5, -0.4, -0.7 }, L = { "B", -1.5, -0.4, -0.7 }, RF = { "M", 0.6, 0, 0 }, LF = { "M", -0.6, 0, 0 } },
 			{ T = 0.6, Ease = "InOut", Root = { 0, 0, 0 }, R = { "B", 1.5, -1, -0.3 }, L = { "B", -1.5, -1, -0.3 }, RF = { "M", 0.5, 0, 0 }, LF = { "M", -0.5, 0, 0 } },
 		},
-		Beats = { { 0.22, "Step", 1 } },
+		Beats = { { 0.18, "Step", 1 } },
 	},
 	Shots = {
-		-- aberta: o alçapão, a corda, os lasers e a vitrine
-		{ Phase = "Enter", From = 0, To = 0.622, A = { Pos = { 9.5, -3, -7 }, Look = { 0, 4.6, -2.6 }, Fov = 62, Roll = 3 }, B = { Pos = { 9.2, -2.8, -7 }, Look = { 0, 3.6, -2.4 }, Fov = 57, Roll = 0 }, Ease = "InOut" },
-		{ Phase = "Enter", From = 0.622, To = 1, A = { Pos = { 7, 0.9, -6 }, Look = { 0, 2.5, -2.5 }, Fov = 48, Roll = -2 }, B = { Pos = { 6.6, 1.1, -5.9 }, Look = { 0, 2.4, -2.6 }, Fov = 46, Roll = 0 }, Ease = "InOut" },
-		{ Phase = "Work", From = 0, To = 0.76, A = { Pos = { 6.6, 1.1, -5.9 }, Look = { 0, 2.4, -2.6 }, Fov = 46, Roll = 0 }, B = { Pos = { 6.2, 1.2, -5.8 }, Look = { 0, 2.2, -2.7 }, Fov = 45, Roll = 3 }, Ease = "InOut" },
-		{ Phase = "Work", From = 0.76, To = 1, A = { Pos = { 0.8, 4.7, 5.8 }, Look = { 0, 2.4, -1.8 }, Fov = 50, Roll = -2 }, B = { Pos = { 0.6, 4.7, 5.6 }, Look = { 0, 2.5, -1.8 }, Fov = 48, Roll = 0 }, Ease = "Out" },
-		{ Phase = "Last", From = 0, To = 0.6, A = { Pos = { 5, 4.3, 3 }, Look = { -0.2, 2.4, -1.2 }, Fov = 50, Roll = 3 }, B = { Pos = { 4.8, 4.2, 2.7 }, Look = { -0.1, 2.8, -1.4 }, Fov = 48, Roll = 0 }, Ease = "InOut" },
-		{ Phase = "Last", From = 0.6, To = 1, A = { Pos = { 6.4, 3, -6 }, Look = { 0, 3.6, -3 }, Fov = 48, Roll = -3 }, B = { Pos = { 5.8, 3.2, -6 }, Look = { 0, 4, -3.7 }, Fov = 44, Roll = 0 }, Ease = "Out" },
-		{ Phase = "Grab", From = 0, To = 0.2, A = { Pos = { 5.8, 3.2, -6 }, Look = { 0, 4, -3.7 }, Fov = 44, Roll = 0 }, B = { Pos = { 5.8, 3.2, -6 }, Look = { 0, 5, -3.7 }, Fov = 48, Roll = -4 }, Ease = "In" },
-		{ Phase = "Grab", From = 0.2, To = 0.8, A = { Pos = { 8, 1.5, -7 }, Look = { 0, 6.4, -3.7 }, Fov = 52, Roll = 4 }, B = { Pos = { 7.4, 2, -7 }, Look = { 0, 6.6, -3.7 }, Fov = 48, Roll = 0 }, Ease = "Out" },
-		{ Phase = "Grab", From = 0.8, To = 1, A = { Pos = { 7.4, 2, -7 }, Look = { 0, 6.6, -3.7 }, Fov = 48, Roll = 0 }, B = { Pos = { 7.4, 1.4, -7 }, Look = { 0, 11.5, -3.7 }, Fov = 56, Roll = -5 }, Ease = "In" },
-		{ Phase = "Leave", A = { Pos = { 6.6, 0.6, -7 }, Look = { 0.6, -1.6, -4 }, Fov = 56 }, B = { Pos = { 6.8, 1, -7 }, Look = { 0.6, -2, -4 }, Fov = 58 } },
+		-- do tesouro, por baixo, num pulo até a cara dele no alçapão
+		{ Phase = "Enter", From = 0, To = 0.0759, A = { Pos = { 8.4, -1.2, -2.7 }, Look = { 0, 1.9, -0.4 }, Fov = 48, Roll = 0 }, B = { Pos = { 9.2, -2.6, -4.6 }, Look = { 0, 11.7, -3.6 }, Fov = 30, Roll = 6 }, Ease = "InOut" },
+		{ Phase = "Enter", From = 0.0759, To = 0.2138, A = { Pos = { 9.2, -2.6, -4.6 }, Look = { 0, 11.7, -3.6 }, Fov = 30, Roll = 6 }, B = { Pos = { 9.2, -2.6, -4.6 }, Look = { 0, 11.9, -3.6 }, Fov = 25, Roll = 3 }, Ease = "Out" },
+		-- a descida inteira numa foto só: o alçapão, a corda, os lasers e a vitrine
+		{ Phase = "Enter", From = 0.2138, To = 0.4207, A = { Pos = { 9.2, -3, -5 }, Look = { 0, 5, -2.6 }, Fov = 60, Roll = -4 }, B = { Pos = { 9.2, -3, -5 }, Look = { 0, 4.4, -2.5 }, Fov = 58, Roll = 0 }, Ease = "InOut" },
+		-- de lado: o tesouro inteiro entre as duas colunas, ele do lado de fora, o laser embaixo
+		{ Phase = "Enter", From = 0.4207, To = 1, A = { Pos = { 7.2, 1, -2.7 }, Look = { 0, 2.2, -1.9 }, Fov = 50, Roll = -2 }, B = { Pos = { 6.8, 0.9, -2.7 }, Look = { 0, 2, -2 }, Fov = 48, Roll = 1 }, Ease = "InOut" },
+		{ Phase = "Last", From = 0, To = 0.1774, A = { Pos = { 6.8, 0.9, -2.7 }, Look = { 0, 2, -2 }, Fov = 48, Roll = 1 }, B = { Pos = { 6.8, 1.1, -2.8 }, Look = { 0, 2.2, -2 }, Fov = 48, Roll = 3 }, Ease = "InOut" },
+		-- de trás da caixa: o vidro sobe, a cara dele entre os braços, o tesouro inteiro embaixo
+		{ Phase = "Last", From = 0.1774, To = 0.5484, A = { Pos = { 0.8, 4.8, 6 }, Look = { 0, 1.9, -1.3 }, Fov = 54, Roll = -3 }, B = { Pos = { 0.3, 4.8, 5.8 }, Look = { 0, 1.85, -1.3 }, Fov = 53, Roll = 1 }, Ease = "InOut" },
+		{ Phase = "Last", From = 0.5484, To = 0.6839, A = { Pos = { 0.3, 4.8, 5.8 }, Look = { 0, 1.85, -1.3 }, Fov = 53, Roll = 1 }, B = { Pos = { 0.3, 4.8, 5.6 }, Look = { 0, 2.2, -1.3 }, Fov = 46, Roll = -2 }, Ease = "InOut" },
+		-- de perto: ele e o tesouro
+		{ Phase = "Last", From = 0.6839, To = 1, A = { Pos = { 6.6, 1.6, -4.6 }, Look = { 0, 2.9, -3.4 }, Fov = 54, Roll = -3 }, B = { Pos = { 6, 2.6, -4.6 }, Look = { 0, 3.75, -3.5 }, Fov = 55, Roll = 0 }, Ease = "Out" },
+		{ Phase = "Grab", From = 0, To = 0.2, A = { Pos = { 6, 2.6, -4.6 }, Look = { 0, 3.75, -3.5 }, Fov = 55, Roll = 0 }, B = { Pos = { 6.4, 2.2, -4.6 }, Look = { 0, 7.2, -3.6 }, Fov = 60, Roll = -4 }, Ease = "InOut" },
+		-- o troféu pendurado: de longe (a corda, o alçapão, a vitrine vazia) até bem perto
+		{ Phase = "Grab", From = 0.2, To = 0.8229, A = { Pos = { 8.4, 1, -5.4 }, Look = { 0, 6.4, -3.3 }, Fov = 58, Roll = 5 }, B = { Pos = { 7.2, 3, -5.4 }, Look = { 0, 6, -3.6 }, Fov = 46, Roll = 0 }, Ease = "Out" },
+		{ Phase = "Grab", From = 0.8229, To = 1, A = { Pos = { 7.2, 3, -5.4 }, Look = { 0, 6, -3.6 }, Fov = 46, Roll = 0 }, B = { Pos = { 7.4, 1.6, -5.4 }, Look = { 0, 11.6, -3.6 }, Fov = 58, Roll = -5 }, Ease = "In" },
+		{ Phase = "Leave", A = { Pos = { 7.8, -1.4, -2.2 }, Look = { 0.6, -1.5, -4.4 }, Fov = 56, Roll = 2 }, B = { Pos = { 7.4, -1.2, -2.2 }, Look = { 0.6, -1.6, -4.4 }, Fov = 54, Roll = 0 }, Ease = "Out" },
 	},
 }
 

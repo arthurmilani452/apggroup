@@ -150,9 +150,9 @@ function RobberyScene.Lost(stage: RobStage.Stage, prompt: ProximityPrompt)
 	end
 end
 
--- as vitrines: a loja escurece um pouco e os lados da tela também, para o olho ir no ladrão e no item. Devolve quem desfaz
-local function dim(): () -> ()
-	local G = S.Grade
+-- as vitrines: a loja escurece um pouco e os lados da tela também, para o olho ir no ladrão e no item (a cena pode ter o tom dela: Act.Grade).
+-- Devolve quem desfaz
+local function dim(G: any): () -> ()
 	local tone = Instance.new("ColorCorrectionEffect")
 	tone.Name, tone.Parent = "RobGrade", workspace.CurrentCamera
 	TweenService:Create(tone, TweenInfo.new(S.Blend), { Brightness = G.Brightness, Contrast = G.Contrast, Saturation = G.Saturation }):Play()
@@ -181,7 +181,7 @@ end
 
 local function film(ask: Ask)
 	local stage = ask.stage
-	local bright = if stage.item then dim() else nil
+	local bright = if stage.item then dim(stage.act.Grade or S.Grade) else nil
 	local humanoid = stage.character:FindFirstChildOfClass("Humanoid")
 	local health = if humanoid then humanoid.Health else 0
 	local params = if stage.item then sieve(stage.frame) else nil

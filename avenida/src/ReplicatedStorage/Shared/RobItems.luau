@@ -23,6 +23,7 @@
 	  Cut = { x, y, z, raio }, CutGlass = true, CutColor = { r, g, b }: o corte redondo no vidro; no 1º Burst a rodela sai grudada na outra peça (a
 	        base da ventosa) e fica o buraco
 	  Lights = { { x, y, z, alcance, brilho, r, g, b, acende?, apaga?, pisca? } }: as luzes de cinema (StarterPlayerScripts/RobCase)
+	  Grade  { Brightness, Contrast, Saturation, Side }: o tom de cinema desta cena, se não for o de todas (Config.RobberyFX.Scene.Grade)
 	  Kick   o quanto a mais a câmera sacode em cada pancada (e a lente dá um soco); Floor = a altura do chão da loja, para os cacos
 	  VFX    { Hit = nome, Burst = nome, Click = nome, Glory = nome }: o modelo do VFX Studio de cada momento, se não for o de sempre (RobStage)
 	  Tune (batida) = uma notinha de música: o assobio

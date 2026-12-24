@@ -1692,6 +1692,7 @@ Config.Models = {
 	Gato = 133641704114857,
 	Golfinho = 77034306272927,
 	GorroNatal = 137448512464907,
+	Gota = 0,
 	GuardaSol = 122546593138175,
 	Guindaste = 72759249670583,
 	Hidrante = 121998121678853,

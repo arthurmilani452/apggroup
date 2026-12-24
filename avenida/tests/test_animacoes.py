@@ -57,7 +57,11 @@ def test_guide_lists_every_scene_and_effect():
     effects = re.findall(r"^\| `(\w+)` ", _section(3), re.M)
     hits = {"Hit_" + n for n, on in re.findall(r"^\t(\w+) = \{ Index = \d+,.*Enabled = (true|false) \},$", config, re.M) if on == "true"}
     assert {e for e in effects if e.startswith("Hit_")} == hits | {"Hit_Guard"}
-    for name in [e for e in effects if not e.startswith("Hit_")]:
+    # os do roubo (caixas e vitrines) não têm função no FX: o RobStage pede o modelo pelo nome (FX.Template)
+    robbery = "".join([_read(SCREEN, "RobStage.luau"), _read(SHARED, "RobItemsBig.luau"), _read(SHARED, "RobItemsSmall.luau")])
+    asked = set(re.findall(r'"((?:Caixa|Item|Vidro)_\w+)"', robbery))
+    assert asked and {e for e in effects if re.match(r"(Caixa|Item|Vidro)_", e)} == asked
+    for name in [e for e in effects if not e.startswith("Hit_") and e not in asked]:
         assert f"handlers.{name} = function" in fx, name
     assert {"Smoke", "Slip", "HideShake", "SewerBurst", "SkateTrail"} <= set(effects)
     assert "EmitCount" in GUIDE and f"saem {re.search(r'VFXEmitCount = (\d+)', config).group(1)}" in GUIDE

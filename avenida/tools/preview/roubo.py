@@ -289,12 +289,12 @@ def soundtrack(beats, total, target):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *calls, "-filter_complex", mix, "-map", "[out]", "-ac", "2", target], check=True)
 
 
-def bars(path, k, grade=False):
-    """As faixas pretas do cinema (k de 0 a 1: entrando); grade = a cor de cinema das vitrines (Config.RobberyFX.Scene.Grade)."""
+def bars(path, k, grade=None):
+    """As faixas pretas do cinema (k de 0 a 1: entrando); grade = a cor de cinema das vitrines (Config.RobberyFX.Scene.Grade, ou a da cena)."""
     from PIL import Image, ImageDraw, ImageEnhance
     im = Image.open(path).convert("RGB")
     if grade and k > 0:
-        bright, contrast, color, side = (v * k for v in GRADE)
+        bright, contrast, color, side = (v * k for v in grade)
         im = ImageEnhance.Color(im).enhance(1 + color)
         im = im.point([max(0, min(255, round(((v / 255 - 0.5) * (1 + contrast) + 0.5 + bright) * 255))) for v in range(256)] * 3)
         w = round(im.width * 0.3)
@@ -526,8 +526,9 @@ def main(args):
         names = sorted(os.listdir(shots))
         assert len(names) == len(frames), (len(names), len(frames))
         if "tarja" in opts:
+            tone = [data["grade"][v] for v in ("Brightness", "Contrast", "Saturation", "Side")] if data.get("grade") else GRADE
             for n, r in zip(names, data["rows"]):
-                bars(os.path.join(shots, n), max(0, min(1, r["t"] / 0.35, (total - r["t"]) / 0.35)) if film else 1, bool(item))
+                bars(os.path.join(shots, n), max(0, min(1, r["t"] / 0.35, (total - r["t"]) / 0.35)) if film else 1, tone if item else None)
         if film:
             target, wav = os.path.join(out, shop + slot + ".mp4"), os.path.join(tmp, "som.wav")
             soundtrack(data["beats"], len(names) / fps, wav)

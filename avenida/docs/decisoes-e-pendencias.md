@@ -624,3 +624,28 @@ No lugar da cena de 11 s (Decisão E2), uma fuga de 15 s em seis quadros que ter
 - **Pendente (com o sim do dono):** enviar o modelo `Helicoptero`, pôr o ID no `Config.Models` e publicar. Sem ele, o quadro 4 tem só o farol.
 - **Conferido:** no servidor do Roblox, os quadros (deitado, em pé, gráficos leves, menos movimento, sem policial no mapa) e o título inteiro em 14 situações (`tools/smoke/entrada_check.py --cena`).
 - **Não conferido:** nenhum jogador de verdade entrou com ela; ninguém ouviu os sons; nada foi visto no Studio nem num celular; o desempenho não foi medido.
+
+
+## Interface nova, máquinas, porta e cenas de roubo (24/12/2026, esperando o sim do dono)
+
+**Interface (estilo de brinquedo):** moldura grossa, botão com volume e ícone 3D em todas as telas (`Toy.luau`, `Skin.luau`, 60 imagens `toy_*` em `art/kit`). Tudo ficou menor, a velocidade foi para perto do dinheiro e a barra da esteira só aparece em cima dela. O menor texto tem 22 px na tela de referência e o menor botão 45 px.
+
+**Máquinas de dinheiro:** 15 modelos (`art/blender/Maquinas.py`), um por nível (1 a 10) e cinco visuais extras que abrem com 10, 25, 50, 100 e 200 entregas. A máquina imprime notas de verdade (`MintFX`).
+
+- **Decisão M1: o visual não muda a renda.** A conta continua a do nível (`Config.Farm`, igual). Quem confere a escolha é o servidor (`PurchaseRules`, "MintLook"); o save ganhou só o campo `MintLook` (0 = o do nível).
+- **Decisão M2: melhorar sempre mostra a máquina nova**, e o visual escolhido volta para o do nível.
+
+**Porta da casa e travas:** modelos `Porta`, `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia`. O servidor diz quantas travas já soltaram (`LocksOut`), se há decodificador trabalhando (`LocksBusy`) e se a porta abriu (`DoorOpen`); a tela de cada um anima (`DoorFX`). Os tempos da invasão não mudaram.
+
+**Botão de segurar:** desenhado por nós (`PromptUI`), com o anel enchendo e a tecla ou o toque certo de cada aparelho. Durante a câmera de cinema fica num lugar fixo no celular, para o dedo não perder o botão.
+
+**Cenas de roubo:** uma por caixa (dez) e uma por raridade de item (sete). Nas lojas grandes, com vidro: Comum quebra no soco, Raro corta com maçarico e ventosa, Épico troca por um saco de areia, Lendário desce do teto pela corda. Nas lojinhas: Comum pega de costas, Raro some com o pano de mágico, Épico pesca com a vara.
+
+- O corpo, o caixa, o dinheiro e o vidro aparecem para todo mundo (`RobStage`); a câmera de cinema é só de quem rouba (`RobberyScene`), no primeiro roubo de cada jeito e depois a cada cinco, sempre com PULAR. Quem pula três vezes não vê mais nenhuma; com "Menos movimento", nunca.
+- **Decisão C1: o servidor não sabe da cena.** Tempo de segurar, prêmio, alarme e polícia são os de antes; se a cena falhar, o roubo vale do mesmo jeito.
+- **Decisão C2: a câmera nunca atravessa parede.** Se não há lugar de um lado, a cena entra espelhada; sem lugar nenhum, fica a câmera da pessoa.
+- **Decisão C3: os momentos fortes têm nome para o VFX Studio** (`docs/animacoes-do-dono.md`). Sem o efeito do dono, vale o nosso.
+- Quatro sons novos de vidro, feitos por conta (`art/sons/golpes.py`).
+- **Pendente (com o sim do dono):** enviar 43 modelos (`Esteira1` a `15`, `Maquina1` a `15`, porta, travas, quintal, helicóptero e as peças das cenas), 60 imagens `toy_*`, o ícone `tenis` e os 4 sons de vidro; pôr os números no `Config` e publicar. Sem eles, cada coisa usa o visual antigo ou fica muda, e nada quebra.
+- **Conferido:** no servidor do Roblox, as 28 conferências de `tools/smoke` (a dos modelos só acusa os 43 que faltam enviar); os 17 filmes de estudo vistos quadro a quadro.
+- **Não conferido:** nenhum jogador de verdade viu as cenas; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido. O VFX Studio não foi usado: ele só abre no computador do dono.

@@ -435,7 +435,7 @@ Acts.Relojoaria = {
 	Bag = { 2.05, 0, -0.95, 165 },
 	Mouth = { 0, 0.45, -0.85, 0, 0.7 },
 	Money = { Bills = 9, Coins = 0, Up = 0.34, Scale = 0.72 },
-	Light = { 6.5, 3.6, -5.6, 17, 1.3, 255, 236, 208 }, -- uma luz quente do lado da câmera: o rosto dele aparece na loja escura
+	Light = { 5.4, 2.0, -5.4, 18, 2.4, 255, 236, 208 }, -- uma luz quente do lado da câmera: o rosto dele aparece na loja escura
 	Sounds = {
 		Step = { { "Hit_Chinelo", 0.1, 0.7 } },
 		Key = { { "Decoder", 0.12, 0.75 } },

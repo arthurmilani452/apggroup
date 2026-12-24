@@ -1561,6 +1561,56 @@
   "script": "SacoAreia.py"
  },
  {
+  "name": "Gota",
+  "triangles": 364,
+  "limit": 400,
+  "parts": [
+   "Agua_46B2FF",
+   "Brilho_F4FCFF",
+   "Fundo_2480EC"
+  ],
+  "part_centers": {
+   "Agua_46B2FF": [
+    0.0,
+    0.47,
+    0.0
+   ],
+   "Brilho_F4FCFF": [
+    0.0,
+    0.288,
+    0.0
+   ],
+   "Fundo_2480EC": [
+    0.0,
+    0.06,
+    0.0
+   ]
+  },
+  "min": [
+   -0.275,
+   0.0,
+   -0.275
+  ],
+  "max": [
+   0.275,
+   0.82,
+   0.275
+  ],
+  "center": [
+   0.0,
+   0.41,
+   0.0
+  ],
+  "size": [
+   0.55,
+   0.82,
+   0.55
+  ],
+  "longest": 0.82,
+  "drawn": 364,
+  "script": "Gota.py"
+ },
+ {
   "name": "PanoMagico",
   "triangles": 390,
   "limit": 400,

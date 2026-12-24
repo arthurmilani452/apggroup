@@ -51,6 +51,7 @@ RobActs.Tools = {
 	Macarico = { Size = { 0.89, 3.183, 1.026 }, Center = { 0, 0.531, -0.114 }, Color = { 255, 122, 60 } },
 	Ventosa = { Size = { 1.36, 1.18, 1.326 }, Center = { 0, 0.59, 0 }, Color = { 255, 196, 46 } },
 	SacoAreia = { Size = { 1.411, 1.38, 1.446 }, Center = { 0.015, 0.69, 0 }, Color = { 240, 228, 200 } },
+	Gota = { Size = { 0.55, 0.82, 0.55 }, Center = { 0, 0.41, 0 }, Color = { 70, 178, 255 } },
 	PanoMagico = { Size = { 3.72, 3.12, 3.72 }, Center = { 0, 1.52, 0 }, Color = { 128, 58, 214 } },
 	VaraPesca = { Size = { 0.631, 5.01, 1.327 }, Center = { 0.135, 1.525, -0.508 }, Color = { 38, 140, 240 } },
 }
