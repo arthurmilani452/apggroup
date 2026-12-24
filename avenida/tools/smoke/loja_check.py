@@ -25,6 +25,13 @@ MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "
            "Hud", "PartyFX")
 
 
+def store_ids():
+    """Os números das vendas como estão no Config (na sessão, o screens_check põe números de mentira no VIP, no SKATE e na FESTA)."""
+    text = open(os.path.join(game_check.SHARED, "Config.luau"), encoding="utf-8").read()
+    block = text[text.index("\nConfig.Store = {"):]
+    return [int(n) for n in re.findall(r'Kind = "(?:Pass|Product)"[^\n]*?\bId = (\d+)', block[:block.index("\n}")])]
+
+
 def build_script():
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry")]
     return "\n".join([
@@ -120,14 +127,10 @@ local ok, err = pcall(function()
 	-- uma loja com só o VIP, o SKATE e a FESTA: o que não tem número do Roblox não aparece
 	---------------------------------------------------------------------
 	Store.Items.Private.On = false
-	local real, seen = {}, {} -- os números de verdade, de volta na loja cheia
-	r.ids = { 0, 0 } -- quantos existem e quantos faltam ou repetem
+	local real = {} -- os números, de volta na loja cheia
 	for key, item in Store.Items do
 		if item.Kind == "Pass" or item.Kind == "Product" then
 			real[key] = item.Id
-			r.ids[1] += 1
-			if item.Id < 1e9 or seen[item.Id] then r.ids[2] += 1 end
-			seen[item.Id] = true
 			if key ~= "Vip" and key ~= "Skate" and key ~= "Party" then item.Id = 0 end
 		end
 	end
@@ -454,7 +457,8 @@ def check(result):
     get = result["r"].get
     row(not get("err"), f"a tela monta sem erro {get('err') or ''}")
     # só três com número
-    row(get("ids") == [17, 0], f"as 17 vendas têm número do Roblox, nenhum repetido ({get('ids')})")
+    ids = store_ids()
+    row(len(ids) == 17 == len(set(ids)) and min(ids) > 1e9, f"as 17 vendas têm número do Roblox, nenhum repetido ({len(set(ids))})")
     row(get("today") == ["Vip", "Skate", "Party"] and get("todayTabs") is False, f"o que não tem número do Roblox não aparece, e três cabem numa página só ({get('today')})")
     row(get("todayPrices") == ["129", "99", "49"], f"o preço é o que o Roblox respondeu, e o do Config enquanto ele não responde ({get('todayPrices')})")
     row(get("todayTerm") == ["PARA SEMPRE", "POR 5 MIN"], f"cada cartela diz por quanto tempo ({get('todayTerm')})")
