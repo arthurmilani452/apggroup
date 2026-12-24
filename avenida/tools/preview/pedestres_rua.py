@@ -5,8 +5,9 @@ mapa da prévia pelo filme do render.mjs.
 
     python3 avenida/tools/preview/export.py <lugar.rbxlx> mapa.json
     python3 avenida/tools/preview/pedestres_rua.py mapa.json <pasta> [cena ...] [--tamanho=1280x720] [--antes]
-    cenas: praca, bairro, praia, deserto, neon, nobre, cheia (os 7 que andam no Bairro na mesma calçada), susto (tocou o alarme da Pastelaria: o pulo) e
-    fuga (a corrida). --antes = no mesmo lugar, os corpos de antes (o R15 liso do Roblox com a camisa pintada, commit f141f5b), para comparar
+    cenas: praca, bairro, praia, deserto, neon, nobre, cheia (os 7 que andam no Bairro na mesma calçada), susto (tocou o alarme da Pastelaria: o pulo),
+    jogo (o mesmo susto na câmera de quem joga) e fuga (a corrida). --antes = no mesmo lugar, os corpos de antes (o R15 liso do Roblox com a camisa
+    pintada, commit f141f5b), para comparar
 
 É ESTUDO: a luz é a da prévia e os corpos de antes são desenhados pelas medidas do R15. A prova é no Roblox.
 """
@@ -38,12 +39,15 @@ SCENES = dict(
               who=[("DJ", "Mania", 0.4, 709.6, 20.0, 30), ("Roqueiro", "Anda", 0.2, 713.8, 20.4, 60), ("Estudante", "Anda", 0.35, 718.2, 20.0, 60), ("Executivo", "Anda", 0.1, 722.6, 20.6, 70)]),
     nobre=dict(cam=(895, 5.4, -8.4, 905, 3.5, -21.4, 42), hour=14, zone=5,
                who=[("Madame", "Anda", 0.2, 900.2, -20.0, 120), ("Jardineiro", "Mania", 0.7, 904.6, -20.4, 145), ("Executivo", "Anda", 0.3, 909.0, -20.0, 110), ("Vo", "Anda", 0.1, 913.4, -20.6, 110)]),
-    cheia=dict(cam=(100.6, 6.6, -4.6, 113.2, 2.9, -20.6, 47), hour=14, zone=1,
-               who=[("Vo", "Anda", 0.2, 106.0, -18.7, 125), ("Craque", "Mania", 0.5, 108.6, -21.0, 150), ("Jardineiro", "Anda", 0.2, 111.4, -18.6, 118), ("Estudante", "Mania", 0.6, 113.8, -21.1, 145),
-                    ("Vendedor", "Mania", 0.5, 116.6, -18.7, 140), ("Entregador", "Anda", 0.1, 119.0, -21.0, 115), ("Executivo", "Mania", 0.9, 122.2, -18.9, 140)]),
+    cheia=dict(cam=(102, 5.8, -7.2, 112.4, 3.1, -19.6, 40), hour=14, zone=1,
+               who=[("Vo", "Anda", 0.2, 106.0, -18.7, 125), ("Craque", "Mania", 0.5, 110.0, -21.2, 150), ("Jardineiro", "Anda", 0.2, 111.4, -18.6, 118), ("Estudante", "Mania", 0.6, 116.4, -21.2, 140),
+                    ("Vendedor", "Mania", 0.5, 116.6, -18.7, 135), ("Entregador", "Anda", 0.1, 122.6, -21.0, 115), ("Executivo", "Mania", 0.9, 122.2, -18.6, 130)]),
     # o alarme da Pastelaria (porta em X 195, Z 24, do outro lado da rua): primeiro o pulo, olhando para a porta, e depois a corrida para longe dela
     susto=dict(cam=(193.4, 5.2, -4.4, 194.2, 4.3, -20, 40), hour=14, zone=1, extra=["--alarme=Pastelaria"],
                who=[("Vo", "Susto", 0.2, 200.6, -19.4, 173), ("Executivo", "Susto", 0.26, 196.4, -20.2, 179), ("Estudante", "Susto", 0.22, 192.2, -19.2, 184), ("Craque", "Susto", 0.17, 188.0, -20.0, 189)]),
+    # o mesmo susto visto como na tela do jogo: a câmera de quem joga (lente 70, uns 20 studs para trás)
+    jogo=dict(cam=(208, 8.6, -1.5, 207.4, 4.8, -19.8, 70), hour=14, zone=1, extra=["--alarme=Pastelaria"],
+              who=[("Vo", "Susto", 0.2, 216.4, -19.2, 163), ("Executivo", "Susto", 0.26, 211.3, -20.2, 172), ("Estudante", "Susto", 0.22, 207.1, -19.2, 180), ("Craque", "Susto", 0.17, 200.6, -20.0, 187)]),
     fuga=dict(cam=(220.4, 5.2, -7.6, 210.2, 3.8, -20.8, 42), hour=14, zone=1, extra=["--alarme=Pastelaria"],
               who=[("Vo", "Fuga", 0.45, 215.4, -20.2, -105), ("Vendedor", "Fuga", 0.3, 211.2, -19.6, -105), ("Entregador", "Fuga", 0.12, 206.8, -20.8, -102), ("Jardineiro", "Fuga", 0.3, 202.2, -19.8, -100), ("Craque", "Fuga", 0.3, 197.6, -20.6, -100)]),
 )

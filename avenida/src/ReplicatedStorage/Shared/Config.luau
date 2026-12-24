@@ -1887,7 +1887,7 @@ Config.VaultCam = {
 --   Dog     o cachorro de quem passeia pula latindo
 --   Mood    ninguém fala com texto na tela (dono, 24/12): só um desenhinho em cima da cabeça, do módulo Mood (o tamanho e os limites são do
 --           Config.Mood). Até Scare segundos do alarme é o susto, depois o grito; se for o item da raridade Rarity que estão levando, quem passa filma
---           com o celular. Dog = studs acima do chão, no cachorro; Front = só quem está na frente da câmera, para não gastar a vez fora da tela
+--           com o celular. Up = studs acima do meio da cabeça; Dog = acima do chão, no cachorro; Front = só quem está na frente da câmera, para não gastar a vez fora da tela
 Config.Crowd = {
 	Near = 110,
 	Every = 9, -- a mesma loja não faz tudo de novo antes disto
@@ -1896,7 +1896,7 @@ Config.Crowd = {
 	Crate = { H = 1.7, W = 2.6, D = 2.1, Colors = { { 214, 58, 48 }, { 250, 190, 50 } }, Bottle = { 92, 60, 40 } },
 	Walker = { Time = 9, Tick = 0.12 },
 	Dog = { Time = 5, Near = 90, Jump = 1.1, Rate = 2.6 },
-	Mood = { Scare = 1.2, Dog = 3.6, Front = 0.75, Rarity = "Lendario" },
+	Mood = { Scare = 1.2, Up = 2, Dog = 3.6, Front = 0.75, Rarity = "Lendario" },
 }
 
 -- O desenhinho em cima da cabeça de quem é da cidade (StarterPlayerScripts/Mood; as contas no Shared/MoodRules). Pedido do dono (24/12/2026): ninguém da

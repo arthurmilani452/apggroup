@@ -40,7 +40,7 @@ end
 local function draw(kind: string, where: BasePart | (() -> Vector3), high: number?): boolean
 	local camera = Workspace.CurrentCamera
 	local at = if type(where) == "function" then where() else where.Position
-	return camera ~= nil and camera.CFrame.LookVector:Dot((at - eye()).Unit) > W.Mood.Front and Mood.Pop(kind, where, high)
+	return camera ~= nil and camera.CFrame.LookVector:Dot((at - eye()).Unit) > W.Mood.Front and Mood.Pop(kind, where, high or W.Mood.Up)
 end
 
 ---------------------------------------------------------------------
