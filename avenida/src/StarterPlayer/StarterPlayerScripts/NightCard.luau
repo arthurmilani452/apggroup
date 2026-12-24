@@ -289,7 +289,7 @@ local function draw(snapshot: any)
 		asked = true
 		button:SetAttribute("Busy", true)
 		task.spawn(function()
-			local paid = claim()
+			local paid, got = claim()
 			if not alive() then
 				return
 			elseif not paid then
@@ -300,6 +300,7 @@ local function draw(snapshot: any)
 				return
 			end
 			UISound.Play("UiBuy")
+			amount.Text = "+" .. money(got or total) -- o que entrou de verdade (o passe de dinheiro pode ter valido com o cartão aberto)
 			UI.pulse(amount, 0.25)
 			Juice.Confetti(shell.Panel.Parent.Parent, K.Confetti, { BILL, GOLD, BILL_IN, C.White })
 			UI.popOut(button, 0.2)

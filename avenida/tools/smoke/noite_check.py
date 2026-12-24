@@ -22,7 +22,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-GAME = ("Economy", "NightVault")
+GAME = ("Economy", "NightVault", "Bonus")
 
 
 def game_sources():
@@ -60,6 +60,7 @@ local ok, err = xpcall(function()
 	Registry.RateLimit = require(GameFolder.RateLimit)
 	Registry.Analytics = { Log = function(_, name, value, fields) table.insert(logs, name .. "=" .. value .. " " .. fields.horas .. "h") end }
 	Registry.Ranking = { Earned = function(_, amount) earned += amount end, Changed = function() end }
+	Registry.Bonus = require(GameFolder.Bonus)
 	Registry.Economy = require(GameFolder.Economy)
 	Registry.NightVault = require(GameFolder.NightVault)
 	Registry.NightVault.Init()
@@ -130,7 +131,17 @@ local ok, err = xpcall(function()
 	task.wait(1.1)
 	local b = ask(locked)
 	r.locked = { a, b, hold > 0 and locked.profile.Data.Night.Money == hold, locked.profile.Data.Wallet }
-	-- 5) o cofre da base continua sendo o único que o invasor alcança
+	-- 5) o passe de dinheiro 2x, que o Roblox só confirma depois da entrada: a noite inteira vale em dobro
+	local double = arrive({ Farm = 3, House = 2, LastSeen = ago(9) })
+	local plain, before = sent[double].Night.Money, double.profile.Data.Wallet
+	Registry.Bonus.Add("Passes", function(p, kind) return if p == double and kind == "Farm" then 2 else 1 end)
+	task.wait(1.1)
+	Registry.Economy.Push(double)
+	task.wait(0.6)
+	local shown = sent[double].Night.Money
+	local _, got = ask(double)
+	r.pass = { plain, shown, got, double.profile.Data.Wallet - before, double.profile.Data.Night.Money }
+	-- 6) o cofre da base continua sendo o único que o invasor alcança
 	r.stealable = Formulas.StealAmount and math.floor(Formulas.StealAmount(locked.profile.Data.Vault, 1)) <= locked.profile.Data.Vault
 end, function(e) return debug.traceback(tostring(e), 2) end)
 r.err = if ok then nil else tostring(err)
@@ -347,6 +358,8 @@ def check_server(result):
     row(c.get("logs") == [f"cofre_da_noite={c.get('amount')} 8h"], f"a estatística anota uma vez ({c.get('logs')})")
     row((get("again") or [True])[0] is False, "pedir de novo não paga")
     row(get("locked") == [False, False, True, 0], f"save só de leitura ou saindo: não paga e não perde ({get('locked')})")
+    p = get("pass") or [0, 0, 0, 0, 1]
+    row(p[0] > 0 and p[1] == p[2] == p[3] == 2 * p[0] and p[4] == 0, f"o passe de dinheiro 2x confirmado depois da entrada vale para a noite inteira, uma vez ({p})")
     row(get("stealable") is True, "quem invade continua mexendo só no cofre da base")
     row(not result["logs"], f"o Output fica sem erro nem aviso {result['logs'][:3]}")
     return lines, bad[0]

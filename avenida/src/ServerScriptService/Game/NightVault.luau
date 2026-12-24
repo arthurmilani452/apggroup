@@ -8,11 +8,13 @@
 	                          só o primeiro acha dinheiro
 	  NightVault.Make(deps)    - as mesmas regras com o relógio, o perfil e os envios de fora (o spec do Lune usa um falso)
 	O dinheiro espera em Data.Night, fora do Data.Vault: quem invade a casa não o alcança. Quem não pegar acha na próxima entrada.
+	Espera SEM o bônus de dinheiro, que entra no State e na hora de pegar: o Roblox só confirma o passe de dinheiro 2x depois da entrada.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Rules = require(ReplicatedStorage.Shared.NightRules)
 local Registry = require(script.Parent.Registry)
 
@@ -23,6 +25,7 @@ local C = Config.NightVault
 export type Deps = {
 	Profile: (player: any) -> any?, -- o perfil carregado (Data.Get)
 	Allow: (player: any) -> boolean, -- a taxa de pedidos
+	Pay: (player: any, amount: number) -> number, -- com o bônus de dinheiro que ele tem agora (Game/Bonus, "Farm")
 	Done: (player: any, amount: number, away: number) -> (), -- já está no save: gravar, placar e State
 }
 
@@ -40,7 +43,7 @@ function NightVault.Make(deps: Deps)
 			return
 		end
 		local data = profile.Data
-		data.Night = Rules.Add(C, data.Night, Rules.Seconds(C, data.Vault, cap, income, lastSeen, now), income)
+		data.Night = Rules.Add(C, data.Night, Rules.Seconds(C, data.Vault, cap, income, lastSeen, now), Formulas.FarmIncome(data.Farm))
 	end
 
 	function system.State(player: any): Rules.Night?
@@ -50,7 +53,7 @@ function NightVault.Make(deps: Deps)
 		end
 		local night = (profile :: any).Data.Night
 		local amount = Rules.Take(night)
-		return if amount > 0 then { Money = amount, Away = Rules.Add(C, night, 0, 0).Away } else nil
+		return if amount > 0 then { Money = deps.Pay(player, amount), Away = Rules.Add(C, night, 0, 0).Away } else nil
 	end
 
 	function system.Claim(player: any): (boolean, number?)
@@ -66,6 +69,7 @@ function NightVault.Make(deps: Deps)
 		if amount <= 0 then
 			return false, nil
 		end
+		amount = deps.Pay(player, amount)
 		-- daqui até a carteira nada espera: um save no meio nunca grava um lado sem o outro
 		local away = Rules.Add(C, data.Night, 0, 0).Away
 		data.Night = { Money = 0, Away = 0 }
@@ -97,6 +101,9 @@ local system = NightVault.Make({
 	end,
 	Allow = function(player)
 		return Registry.RateLimit.Allow(player, "NightVault", C.Rate)
+	end,
+	Pay = function(player, amount)
+		return if Registry.Bonus then Registry.Bonus.Pay(player, "Farm", amount) else amount
 	end,
 	Done = function(player, amount, away)
 		task.spawn(Registry.Data.Save, player) -- espera a rede: numa thread à parte

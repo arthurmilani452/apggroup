@@ -97,7 +97,7 @@ return function(t)
 	})()
 
 	local function world(over)
-		local w: any = { done = {}, allow = true }
+		local w: any = { done = {}, allow = true, bonus = 1 }
 		w.data = { Wallet = 100, Vault = 0, LastSeen = T0, Farm = 1, House = 1, Night = { Money = 0, Away = 0 } }
 		w.profile = { Data = w.data, CanSave = true, Final = false }
 		for k, v in over or {} do
@@ -106,6 +106,7 @@ return function(t)
 		w.system = NightVault.Make({
 			Profile = function() return w.profile end,
 			Allow = function() return w.allow end,
+			Pay = function(_, amount) return amount * w.bonus end,
 			Done = function(_, amount, away)
 				table.insert(w.done, amount .. ":" .. away)
 				if w.broken then error("caiu") end
@@ -130,6 +131,20 @@ return function(t)
 	t.eq(w.claim(), "false:nil", "de novo: nada")
 	t.eq(w.data.Wallet, 2980, "e a carteira fica")
 	t.eq(w.system.State("p"), nil, "sem cartão")
+
+	-- dinheiro em dobro: o Roblox confirma o passe depois da entrada, e a noite inteira vale em dobro do mesmo jeito
+	w = world()
+	w.enter(T0 + 8 * HOUR + 300)
+	w.bonus = 2
+	t.eq(w.data.Night.Money, 2880, "espera sem o bônus")
+	t.eq(w.system.State("p").Money, 5760, "a tela já mostra em dobro")
+	t.eq(w.claim(), "true:5760", "e paga em dobro, uma vez")
+	t.eq(w.data.Wallet .. " " .. w.done[1] .. " " .. w.claim(), "5860 5760:28800 false:nil", "na carteira e no ranking o que entrou")
+	-- com a máquina já rendendo em dobro na entrada (a ficha limpa), o cofre da base enche no mesmo tempo e o bônus não entra duas vezes
+	w = world()
+	w.bonus = 2
+	w.system.OnLoaded("p", 4, 1200, T0, T0 + 8 * HOUR + 300)
+	t.eq(w.claim(), "true:5760", "em dobro uma vez só")
 
 	-- o "depois" que falha não desfaz nem repete
 	w = world({ Night = { Money = 500, Away = HOUR } })
