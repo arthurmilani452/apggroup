@@ -75,6 +75,7 @@ local InsertService = game:GetService("InsertService")
 local LogService = game:GetService("LogService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
 local WEAPONS = {{ {weapons} }}
 local out = {{ raw = {{}}, prepared = {{}}, weapons = {{}}, logs = {{}} }}
 
@@ -84,8 +85,9 @@ local logConn = LogService.MessageOut:Connect(function(message, kind)
 	end
 end)
 
-for _, old in {{ ReplicatedStorage:FindFirstChild("Shared"), ServerScriptService:FindFirstChild("Game"), ReplicatedStorage:FindFirstChild("Models3D") }} do
-	old:Destroy()
+for _, old in {{ {{ ReplicatedStorage, "Shared" }}, {{ ServerScriptService, "Game" }}, {{ ReplicatedStorage, "Models3D" }}, {{ ServerStorage, "Models3D" }} }} do
+	local there = old[1]:FindFirstChild(old[2])
+	if there then there:Destroy() end
 end
 local function makeFolder(parent, name, list)
 	local folder = Instance.new("Folder")
@@ -142,12 +144,14 @@ local Models = require(GameFolder.Models)
 local NatalRules = require(Shared.NatalRules)
 local okInit, errInit = pcall(Models.Init)
 out.init = {{ ok = okInit, err = if okInit then false else tostring(errInit) }}
-local folder = ReplicatedStorage:FindFirstChild("Models3D")
+local shared, server = ReplicatedStorage:FindFirstChild("Models3D"), ServerStorage:FindFirstChild("Models3D")
 local sizes = ModelNames.FitSizes(Config)
 for name, id in Config.Models do
 	if type(id) == "number" and id > 0 then
+		local hidden = ModelNames.ServerOnly(name) -- as esteiras e as máquinas ficam só no servidor
+		local folder = if hidden then server else shared
 		local model = folder and folder:FindFirstChild(name)
-		local row = {{ present = model ~= nil }}
+		local row = {{ present = model ~= nil, leaked = hidden and shared ~= nil and shared:FindFirstChild(name) ~= nil }}
 		if model then
 			row.class = model.ClassName
 			row.parts, row.wrong, row.scripts = 0, {{}}, 0
@@ -281,6 +285,8 @@ def check(out):
         p = out["prepared"][name]
         if not p["present"]:
             row(False, f"{name}: não chegou em Models3D")
+        elif p.get("leaked"):
+            row(False, f"{name}: devia ficar só no servidor e foi para a tela de todo mundo")
             continue
         row(p["scripts"] == 0, f"{name}: sem scripts ({p['scripts']})")
         row(not p["wrong"], f"{name}: {p['parts']} peças pintadas pelo nome" + ("" if not p["wrong"] else ": " + "; ".join(p["wrong"][:4])))
