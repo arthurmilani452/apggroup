@@ -176,11 +176,14 @@ function Combat.Knock(player: Player, by: string?)
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = true
 	effect("Dizzy", character, { seconds = Config.Combat.KnockTime })
+	local lost = nil -- o que ele levava: a tela dele faz a foto da delegacia (MugShot), só enfeite
 	if Registry.Carry then
+		local bag = Registry.Carry.Get and Registry.Carry.Get(player)
+		lost = if bag then { Kind = bag.Kind, ShopId = bag.ShopId, Item = bag.Item, Amount = bag.Amount } else nil
 		Registry.Carry.Drop(player, if by == "police" then "police" else "knocked")
 	end
 	if player.Parent and Registry.Remotes then
-		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime })
+		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime, by = by, bag = lost })
 	end
 	local serial = (knockSerial[player] or 0) + 1
 	knockSerial[player] = serial

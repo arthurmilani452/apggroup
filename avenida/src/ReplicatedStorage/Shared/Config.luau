@@ -1447,6 +1447,26 @@ Config.BaseUp = {
 	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 34, Life = 0.9, Speed = 30, Spread = 180, Size = { 1, 0 }, Alpha = 0, Color = { 255, 214, 84 }, Glow = 1, Rise = -18, Drag = 2 },
 }
 
+-- A foto da delegacia (StarterPlayerScripts/MugShot; a escolha do crime no Shared/MugRules): derrubado com o malote pela polícia ou pelo segurança, a
+-- pessoa vê a própria ficha enquanto está no chão (Combat.KnockTime): Wait s depois da queda o clarão, a foto cai na tela, o carimbo bate em
+-- Stamp e ela sai em Life (ou num toque, depois de Grace). Every = no máximo uma a cada tantos segundos. W e H são da foto inteira e Window o
+-- buraco dela (os dois na medida de 1280 x 720); Pose = os braços que seguram o papelão (as convenções do BodyClips, em graus).
+Config.MugShot = {
+	Every = 240, Wait = 0.4, Life = 2.1, Stamp = 0.62, Out = 0.2, Grace = 0.25, Flash = 0.34, DisplayOrder = 24,
+	W = 430, H = 468, Window = { 40, 40, 350, 245 }, Y = 0.48, Tilt = -4,
+	Pose = {
+		Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 3, 0, 3 }, Neck = { -7, 0, -9 },
+		RightShoulder = { 34, 0, -4 }, RightElbow = { 66, 0, 0 }, RightWrist = { 0, 0, 0 },
+		LeftShoulder = { 34, 0, 4 }, LeftElbow = { 66, 0, 0 }, LeftWrist = { 0, 0, 0 },
+	},
+	Plate = { Wide = 0.36, Tall = 0.54, Lean = 2.5, Grip = 0.4, In = 0.36 }, -- o papelão pendurado nas mãos: sobra dos lados (studs), a altura em partes da largura, torto
+	-- (graus), quanto abaixo delas fica o meio dele (em partes da altura) e quanto a mão passa na frente dele
+	Lens = 24, Top = 0.3, Foot = 0.14, -- a lente da foto; a folga acima da cabeça e embaixo do papelão (studs)
+	Coxinha = 0.5, -- a régua da parede é uma pilha de coxinhas: a altura de cada uma (studs)
+	Card = { 214, 164, 104 }, Tape = { 246, 238, 206 }, Ink = { 44, 34, 52 }, Loss = { 214, 40, 57 }, Pen = { 38, 74, 160 },
+	Wall = { { 176, 196, 206 }, { 128, 152, 170 } },
+}
+
 -- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): a fuga da polícia que passa uma vez, para quem entra
 -- pela primeira vez (Tutorial = 0). Rouba a joalheria, foge pela avenida, some no bueiro, sai na frente da própria base e a câmera desce até
 -- virar a do jogo, sem corte e sem JOGAR. Tudo só na tela dele, no mapa de verdade.

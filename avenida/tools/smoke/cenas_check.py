@@ -5,6 +5,7 @@ segurança, o povo reagindo, o boneco vivo, a comemoração da entrega e o nome 
 
     python3 avenida/tools/smoke/cenas_check.py                  # confere
     python3 avenida/tools/smoke/cenas_check.py --dump ui.json   # também grava a árvore das telas (o estudo de composição usa)
+    python3 avenida/tools/smoke/cenas_check.py --so foto,cofre  # só essas partes
 
 Os módulos são os de avenida/src, com bonecos R15 e R6 criados pelo Roblox e a base montada pelo PlotBuilder de verdade (em blocos: os modelos só
 existem depois do envio). O que só existe na tela de um jogador (o jogador, o quadro de desenho, a câmera) entra como dublê. Não exercitado: como
@@ -38,6 +39,10 @@ def client_source(name):
     return text
 
 
+def wanted(name):
+    return "--so" not in sys.argv or name in sys.argv[sys.argv.index("--so") + 1].split(",")
+
+
 def build():
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in GAME]
     names = [n for n in MODULES if os.path.exists(os.path.join(screens_check.CLIENT, n + ".luau"))]
@@ -47,7 +52,7 @@ def build():
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in names]),
-        museum_check.HEAD, WORLD, *(text for _, text in PARTS), "return HttpService:JSONEncode(out)",
+        museum_check.HEAD, WORLD, DUMP, *(text for name, text in PARTS if wanted(name)), "return HttpService:JSONEncode(out)",
     ])
 
 
@@ -173,6 +178,47 @@ local function during(seconds, fn)
 		if fn then fn(os.clock() - t0) end
 		task.wait()
 	end
+end
+"""
+
+# a árvore da tela em JSON: a do screens_check, com as cenas 3D inteiras (o boneco e o cenário)
+_TREE = screens_check.PRELUDE
+def _tree():
+    text = _TREE[_TREE.index("local images = {}"):_TREE.index("local panels = playerGui.AvenidaPanels")]
+    text = screens_check.swap(text, 'local model = o:FindFirstChildOfClass("Model")', 'local model = o:FindFirstChildOfClass("WorldModel") or o:FindFirstChildOfClass("Model")', "dump")
+    text = screens_check.swap(text, "ambient = hex(o.Ambient) }", "ambient = hex(o.Ambient), light = { o.LightDirection.X, o.LightDirection.Y, o.LightDirection.Z }, who = o:GetAttribute(\"Who\") }", "dump")
+    return screens_check.swap(text, "color = hex(d.Color) })", "color = hex(d.Color), neon = d.Material == Enum.Material.Neon or nil })", "dump")
+
+
+# um dublê de cada modelo do Blender que as cenas pedem: uma caixa do tamanho certo (a malha só existe depois do envio; o estudo põe o desenho nela)
+def props(*names):
+    with open(os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json"), encoding="utf-8") as f:
+        sizes = {m["name"]: m["size"] for m in json.load(f)}
+    return "local PROPS = {" + ", ".join("%s = { %g, %g, %g }" % (n, *sizes[n]) for n in names) + "}\n"
+
+
+DUMP = props("ItemCoxinha", "Cofre", "Cachorro", "NotaChao") + "local TextService = game:GetService(\"TextService\")\nlocal AssetIds = require(Shared.AssetIds)\n" + _tree() + r"""
+out.shots = {}
+local models3D = ReplicatedStorage:FindFirstChild("Models3D") or Instance.new("Folder")
+models3D.Name, models3D.Parent = "Models3D", ReplicatedStorage
+for name, size in PROPS do
+	local model, p = Instance.new("Model"), Instance.new("Part")
+	p.Name, p.Size, p.Anchored, p.Parent = "Modelo_" .. name, Vector3.new(size[1], size[2], size[3]), true, model
+	model.Name, model.PrimaryPart, model.Parent = name, p, models3D
+end
+local function shot(name, gui) out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = round(dump(gui)) } end
+local SIZES = { { "pc", 1920, 1080 }, { "janela", 1280, 720 }, { "tablet", 1024, 768 }, { "celular", 844, 390 }, { "celular_pequeno", 667, 375 }, { "celular_em_pe", 390, 844 } }
+-- cada texto visível: o tamanho da letra que cabe na caixa, em pixels de referência (o TextScaled do Roblox não dá para ler no servidor)
+local function letters(gui)
+	local list = {}
+	for _, d in gui:GetDescendants() do
+		if d:IsA("TextLabel") and d.Text ~= "" and d.TextTransparency < 1 then
+			local at, node = 1, d
+			while node and node ~= gui do local s = node:FindFirstChildOfClass("UIScale") if s and s.Name ~= "Hit" then at *= s.Scale end node = node.Parent end
+			table.insert(list, { d.Name, d.Text, at })
+		end
+	end
+	return list
 end
 """
 
@@ -312,18 +358,107 @@ part("base", function(o)
 end)
 """
 
-PARTS = [("base", BASEUP)]
+MUG = r"""
+part("foto", function(o)
+	local MugShot = require(Client.MugShot)
+	local M = Config.MugShot
+	local cap = Instance.new("Accessory") -- um chapéu colado na cabeça: tem de ir junto na pose
+	cap.Name = "Bone"
+	local handle = Instance.new("Part")
+	handle.Name, handle.Size, handle.CanCollide = "Handle", Vector3.new(1.3, 0.4, 1.5), false
+	handle.CFrame, handle.Parent = me.Head.CFrame * CFrame.new(0, 0.7, 0), cap
+	local weld = Instance.new("Weld")
+	weld.Part0, weld.Part1, weld.C0, weld.Parent = me.Head, handle, CFrame.new(0, 0.7, 0), handle
+	cap.Parent = me
+	local function photo() return playerGui:FindFirstChild("SceneMugShot") end
+	local function knock(by, bag, watch)
+		local row = { seen = 0 }
+		me:SetAttribute("Knocked", true)
+		table.clear(sounds)
+		Scenes.On("Knocked", { seconds = 3, by = by, bag = bag })
+		local t0 = os.clock()
+		while os.clock() - t0 < 3 do
+			local gui = photo()
+			if gui then
+				row.first = row.first or os.clock() - t0
+				row.last = os.clock() - t0
+				row.seen += 1
+				if watch then watch(gui, os.clock() - t0, row) end
+			end
+			task.wait()
+		end
+		me:SetAttribute("Knocked", nil)
+		row.sounds = table.concat(sounds, " ")
+		row.left = photo() ~= nil
+		return row
+	end
+	local bag = { Kind = "loot", ShopId = "Pastelaria", Item = "Coxinha", Amount = 1250 }
+	o.guard = knock("guard", bag, function(gui, t, row)
+		if t > 1.5 and not row.crime then
+			row.crime, row.loss, row.stamp, row.tall = gui:FindFirstChild("Crime", true).Text, gui:FindFirstChild("Loss", true).Text, gui:FindFirstChild("Stamp", true).Visible, gui:FindFirstChild("Tall", true).Text
+			row.flash = gui.Flash.BackgroundTransparency
+			-- cada peça da cópia ficou onde a pose mandou? (as juntas dela não podem puxar nada)
+			local statue = gui:FindFirstChild("Statue", true)
+			local head, hat, hand = statue.Head, statue.Bone.Handle, statue.RightHand
+			row.hat = (head.CFrame:ToObjectSpace(hat.CFrame).Position - me.Head.CFrame:ToObjectSpace(handle.CFrame).Position).Magnitude
+			row.hand = { hand.Position.X, hand.Position.Y, hand.Position.Z }
+			row.chest = { statue.UpperTorso.Position.X, statue.UpperTorso.Position.Y, statue.UpperTorso.Position.Z }
+			local plate = gui:FindFirstChild("Plate", true)
+			row.plate = { plate.Position.X.Scale, plate.Position.Y.Scale, plate.Size.X.Scale, plate.Size.Y.Scale }
+		end
+	end)
+	o.again = knock("guard", bag) -- cedo demais: sem foto
+	o.friend = knock(nil, bag) -- derrubado por outro jogador: sem foto
+	-- um toque tira
+	local real = os.clock
+	MugShot.Show({ Kind = "invasion", Amount = 90 })
+	task.wait(0.5)
+	o.crime2 = photo():FindFirstChild("Crime", true).Text
+	_G.Tela.UserInputService.InputBegan:Fire({ UserInputType = Enum.UserInputType.Touch, KeyCode = Enum.KeyCode.Unknown }, true)
+	task.wait(0.35)
+	o.tapped = photo() == nil
+	-- menos movimento: sem clarão, e some
+	attributes:SetAttribute("LessMotion", true)
+	MugShot.Show(bag)
+	task.wait(0.1)
+	o.still = { photo():FindFirstChild("Flash") == nil, photo():FindFirstChild("Stamp", true).Visible, photo().Photo.Rotation }
+	task.wait(M.Life)
+	o.stillGone = photo() == nil
+	attributes:SetAttribute("LessMotion", nil)
+	-- sem boneco nenhum a foto não quebra; no R6 também monta
+	player.Character = thief
+	MugShot.Show(bag)
+	task.wait(0.2)
+	o.r6 = photo():FindFirstChild("Statue", true) ~= nil and photo():FindFirstChild("Plate", true).BackgroundTransparency == 1
+	shot("foto_r6", photo())
+	MugShot.Close()
+	player.Character = me
+	task.wait(0.4)
+	-- as frases, nas duas línguas e nas seis telas
+	o.fit = {}
+	for _, lang in { "pt", "en" } do
+		Locale.Set(lang)
+		for _, size in SIZES do
+			view = Vector2.new(size[2], size[3])
+			local gui = Instance.new("ScreenGui")
+			gui.Name, gui.Parent = "SceneMugShot", playerGui
+			local item = if size[1] == "celular" then { Kind = "loot", Item = "BoiaFlamingo", Amount = 1850 } elseif size[1] == "pc" then { Kind = "shop", ShopId = "Eletronicos", Amount = 24300 } else bag
+			local frame, stamp = MugShot.Build(gui, item)
+			shot("foto_" .. lang .. "_" .. size[1], gui)
+			local k = frame.Fit.Scale
+			table.insert(o.fit, { size[1], lang, M.W * k / size[2], M.H * k / size[3], k })
+			gui:Destroy()
+		end
+	end
+	Locale.Set("pt")
+	view = Vector2.new(1280, 720)
+end)
+"""
+
+PARTS = [("base", BASEUP), ("foto", MUG)]
 
 
-def check(result):
-    lines, bad = [], 0
-
-    def row(ok, text):
-        nonlocal bad
-        bad += 0 if ok else 1
-        lines.append(("ok     " if ok else "FALHOU ") + text)
-
-    b = result["r"].get("base") or {}
+def check_base(b, row):
     row(not b.get("err") and b.get("hooked"), f"base: a festa roda sem erro {b.get('err') or ''}")
     for key, name, film in (("house", "casa 2", True), ("fence", "cerca 1", True), ("farm", "máquina 2", True), ("tread", "esteira 2", True), ("farm3", "máquina 3", False), ("fence2", "cerca 2", False)):
         x = b.get(key) or {}
@@ -342,6 +477,43 @@ def check(result):
     row((b.get("cut") or [1])[:2] == [0, 0], f"base: refeita no meio da festa, a de verdade aparece ({b.get('cut')})")
     row((b.get("slowest") or 1) < 0.02, f"base: o quadro mais pesado levou {1000 * (b.get('slowest') or 0):.1f} ms")
 
+
+def check_foto(b, row):
+    row(not b.get("err"), f"foto: monta sem erro {b.get('err') or ''}")
+    x = b.get("guard") or {}
+    row(x.get("seen", 0) > 20 and 0.3 < x.get("first", 9) < 0.7 and x.get("last", 9) < 2.95 and not x.get("left"), f"foto: aparece depois da queda e some antes de a pessoa levantar ({x.get('first')} a {x.get('last')} s)")
+    row(x.get("crime") == "furto de 1 coxinha ainda quente" and x.get("loss") == "PREJUÍZO: $1.250" and x.get("stamp") is True and "coxinhas" in (x.get("tall") or ""), f"foto: o crime, o prejuízo, o carimbo e a altura ({x.get('crime')} / {x.get('loss')} / {x.get('tall')})")
+    row((x.get("hat") or 9) < 0.01, f"foto: o chapéu vai junto com a cabeça ({x.get('hat')})")
+    hand, chest = x.get("hand") or [0, 0, 0], x.get("chest") or [0, 0, 0]
+    row(hand[2] < chest[2] - 0.6 and abs(hand[1] - chest[1]) < 1.2 and hand[0] > 0.5, f"foto: as mãos seguram o papelão na frente do peito ({hand} {chest})")
+    p = x.get("plate") or [0, 0, 0, 0]
+    row(0.4 < p[0] < 0.6 and p[1] + p[3] / 2 < 1 and p[2] > 0.5, f"foto: o papelão cabe na foto ({p})")
+    row((b.get("again") or {}).get("seen") == 0 and (b.get("friend") or {}).get("seen") == 0, "foto: não repete cedo demais, nem aparece quando foi outro jogador")
+    row(b.get("tapped") is True and b.get("crime2") == "foi pedir açúcar e levou o cofre", "foto: um toque tira na hora")
+    still = b.get("still") or [None, None, None]
+    row(still[0] is True and still[1] is True and b.get("stillGone") is True, f"foto: com menos movimento não tem clarão nem queda ({still})")
+    row(b.get("r6") is True, "foto: o boneco antigo (R6) também posa")
+    big = [f for f in b.get("fit") or [] if f[2] > 0.95 or f[3] > 0.8]
+    row(len(b.get("fit") or []) == 12 and not big, f"foto: cabe nas seis telas, nas duas línguas {big}")
+    row((b.get("slowest") or 1) < 0.02, f"foto: o quadro mais pesado levou {1000 * (b.get('slowest') or 0):.1f} ms")
+
+
+CHECKS = {"base": check_base, "foto": check_foto}
+
+
+def check(result):
+    lines, bad = [], 0
+
+    def row(ok, text):
+        nonlocal bad
+        bad += 0 if ok else 1
+        lines.append(("ok     " if ok else "FALHOU ") + text)
+
+    for name, _ in PARTS:
+        if wanted(name):
+            CHECKS[name](result["r"].get(name) or {}, row)
+    count, tight = screens_check.skin_fit(result.get("shots") or {})
+    row(not tight, f"nenhuma moldura do kit ficou espremida ({count} peças; {tight[:3]})")
     errors = [q["text"][:260] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Scenes|Cutscenes|BaseUp|MugShot|VaultCam|Crowd|LiveBody|Cheer|ZoneTitle|BodyAnim|MintFX)\]", q["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:4] if errors else ''}")
     return lines, bad

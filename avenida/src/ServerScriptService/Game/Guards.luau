@@ -546,7 +546,7 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 			if now >= guard.nextAttack and clearLine(root.Position, targetRoot.Position, nil, target.Character) then
 				guard.nextAttack = now + def.Cooldown
 				local combat = Registry.Combat
-				if combat and combat.DamagePlayer(target, def.Damage, nil) then
+				if combat and combat.DamagePlayer(target, def.Damage, nil, "guard") then
 					effect("Hit_Guard", targetRoot.Position)
 				end
 			end
@@ -709,7 +709,7 @@ local function laserStep(shop: Shop, state: { on: boolean, nextToggle: number })
 				then
 					laserHit[player] = true
 					if Registry.Combat then
-						Registry.Combat.DamagePlayer(player, Config.Lasers.Damage, nil)
+						Registry.Combat.DamagePlayer(player, Config.Lasers.Damage, nil, "guard")
 					end
 					if Registry.Shops then
 						Registry.Shops.StartAlarm(shop.id)
