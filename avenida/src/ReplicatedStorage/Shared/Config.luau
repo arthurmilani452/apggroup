@@ -621,14 +621,14 @@ Config.Loot.Shine = {
 		Big = { 15, 10 }, Fill = 1.15, Empty = 1.5, Sway = 2.6, Near = 450, Gone = 9, Turn = 42, Floor = 0.2, Stand = { 0.86, 1 },
 		Arch = { Size = 1.3, Behind = 5.6 },
 		Light = { Range = 28, Brightness = 2.4 }, -- cada um dos dois refletores no pé dele: de noite é o que se vê de longe
-		-- Roof = o ponto livre do telhado (X, Y, Z) e Board = o da calçada (X, Z), do lado de quem chega da base. O tests/test_dourados.py confere
+		-- Roof = o ponto livre do telhado (X, Y, Z), atrás do letreiro, e Board = o da calçada (X, Z), do lado de quem chega da base. O tests/test_dourados.py confere
 		-- no mapa pronto que não há nada neles
 		Spots = {
-			Pastelaria = { Roof = { 156.5, 20.25, 31 }, Board = { 170, 22.2 } },
-			Quiosque = { Roof = { 358.5, 21.8, -31 }, Board = { 383, -22.2 } },
-			Posto = { Roof = { 556.5, 20.25, 31 }, Board = { 581.6, 22.2 } },
-			Eletronicos = { Roof = { 756.5, 20.25, -31 }, Board = { 783, -22.2 } },
-			Joalheria = { Roof = { 956.5, 20.25, 31 }, Board = { 970, 22.2 } },
+			Pastelaria = { Roof = { 156.5, 20.25, 45 }, Board = { 170, 22.2 } },
+			Quiosque = { Roof = { 358.5, 21.8, -41.5 }, Board = { 383, -22.2 } },
+			Posto = { Roof = { 556.5, 20.25, 44.5 }, Board = { 581.6, 22.2 } },
+			Eletronicos = { Roof = { 756.5, 20.25, -40 }, Board = { 783, -22.2 } },
+			Joalheria = { Roof = { 956.5, 20.25, 40.5 }, Board = { 970, 22.2 } },
 			Padaria = { Roof = { 101.1, 13.2, -38.5 }, Board = { 103.5, -25 } },
 			Sorveteria = { Roof = { 256.1, 13.2, -38.5 }, Board = { 259, -25 } },
 			Brinquedos = { Roof = { 488.1, 13.2, -38.5 }, Board = { 489, -25 } },
@@ -646,17 +646,19 @@ Config.Loot.Shine = {
 -- do modelo, como o DrawerOut: no caixa, vezes a escala do clone; os itens vêm na escala 1).
 Config.RobberyFX = { Reach = 0.9, DrawerOut = 0.8, Bills = 8, RingRadius = 2.6 }
 -- A cena do roubo (cada loja tem a dela no Shared/RobActs; quem desenha é o StarterPlayerScripts/RobStage, a câmera é do RobberyScene). O que
--- está ali em cima vale para quem não tem cena: item sem ela, boneco R6, ou com segurança atrás. Tempos em s, distâncias em studs.
--- Wait: andando ou no ar, a cena espera isto para começar; Short: com menos segurar que isto pela frente, não começa. Slack: o caixa solto a
+-- está ali em cima vale para quem não tem cena: item sem ela, boneco R6, ou andando. Tempos em s, distâncias em studs.
+-- Wait: andando ou no ar, depois disto o jeito simples faz as vezes até a pessoa parar; Short: com menos segurar que isto pela frente, não
+-- começa. Nudge: andar menos que isto (um toque no direcional) não corta a cena. Danger: segurança ou polícia vindo atrás a menos disto, a
+-- câmera volta para a pessoa se defender (a cena no corpo continua). Slack: o caixa solto a
 -- menos disto do fim = roubo feito; Proof: até aqui o malote tem de estar com a pessoa, senão a cena acaba. Walk: andou isto, acaba também.
 -- In e Back: o corpo entrando na pose, e voltando para o lugar quando a cena é cortada. Loose: o malote a mais disto das costas ficou torto.
 -- LowShare e OtherShare: a parte do dinheiro que voa com gráficos baixos e na cena dos outros. Shake: a tremida sem a câmera da cena.
--- A câmera: no 1º roubo da loja nesta visita e a cada Every depois; pulou, não volta naquela loja (Skips pulos: em nenhuma). Blend e Out: a
+-- A câmera: 1 em cada Every roubos (Register = os caixas; as vitrines pela raridade); pulou, não volta naquela loja (Skips pulos: em nenhuma). Blend e Out: a
 -- câmera indo para a cena e voltando. Nas vitrines (Shared/RobItems): Float = o quanto o item flutua acima do tampo (o ITEM_FLOAT do
 -- builder/interiors.py); Lens = a folga em volta da câmera; Near = com menos desta parte da distância livre dos dois lados, a câmera não entra.
 Config.RobberyFX.Scene = {
-	Wait = 0.4, Short = 1, Slack = 0.35, Proof = 0.5, Walk = 1.5, In = 0.12, Back = 0.28, Loose = 2, LowShare = 0.35, OtherShare = 0.6, Shake = 0.35,
-	Every = 5, Skips = 3, Blend = 0.25, Out = 0.35, Float = 0.3, Lens = 0.35, Near = 0.55,
+	Wait = 0.4, Short = 1, Nudge = 0.3, Danger = 16, Slack = 0.35, Proof = 0.5, Walk = 1.5, In = 0.12, Back = 0.28, Loose = 2, LowShare = 0.35, OtherShare = 0.6, Shake = 0.35,
+	Every = { Register = 1, Comum = 3, Raro = 2, Epico = 1, Lendario = 1 }, Skips = 3, Blend = 0.25, Out = 0.35, Float = 0.3, Lens = 0.35, Near = 0.55,
 	Glass = "Vidro_B0E2F8", -- o começo do nome da malha que junta o vidro de todas as vitrines da loja: some na cena de um item, que desenha o dela
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 70, Size = { 0.6, 2.2 }, Alpha = 0.4, Color = { 255, 246, 228 }, Glow = 0.1, Rise = 2, Drag = 4 },
 	Shine = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 22, Life = 0.7, Speed = 20, Spread = 60, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 210, 74 }, Glow = 1, Rise = -14, Drag = 2 },
@@ -1519,12 +1521,12 @@ Config.FX.Mint = {
 	-- a placa de melhorar, na frente da máquina, do lado do caminho (no frame dela): só o dono vê
 	Sign = { X = 9.2, Z = 13.2, Turn = 35, W = 6, H = 3.4, Up = 3.1, Far = 80 },
 	-- com a casa por dentro ela fica no salão (HomeLayout.Machine), menor: o que muda lá. Studs = as placas do tamanho das coisas do mundo; a de
-	-- melhorar fica entre a máquina e a entrada, dentro da faixa dela, virada para quem chega
+	-- melhorar fica do lado do cofre, dentro da faixa dela, virada para quem chega: da porta e do caminho não tapa a cara da máquina
 	Home = {
 		Ring = { Size = 13, Time = 0.6 }, Burst = 36,
 		Pop = { Life = 0.8, Rise = 1.7, Studs = { 4.4, 1.15 }, Far = 45 },
 		Tag = { Studs = { 7.2, 1.7 }, Up = 0.7, Far = 60 },
-		Sign = { X = 5.9, Z = -5.7, Turn = 135, W = 4.2, H = 2.4, Up = 2, Far = 45 },
+		Sign = { X = 5.4, Z = 6.6, Turn = 170, W = 4.2, H = 2.4, Up = 2, Far = 45 },
 	},
 }
 -- O miúdo das esteiras e das máquinas (as peças Perto do modelo) some da tela nas bases a mais de Far studs da câmera (CullRules.Near).
@@ -1570,8 +1572,9 @@ Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, R
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
 	DetailMax = 90, RegisterMax = 60, -- MaxDistance (studs)
-	-- o nome em cima da base, em studs (largura, altura): encolhe junto com ela. Far e Near: até onde se vê o nome e o cofre; Stroke: o contorno (px a 1 stud)
-	Plot = { Name = { 12, 2.2 }, Detail = { 10, 2.7 }, Far = 220, Near = 55, Stroke = 130 },
+	-- o nome em cima da base, em studs (largura, altura): encolhe junto com ela, e Least (px de altura do nome, numa tela de 720) nunca deixa ele
+	-- sumir de longe. Far e Near: até onde se vê o nome e o cofre; Stroke: o contorno (px a 1 stud)
+	Plot = { Name = { 12, 2.2 }, Detail = { 10, 2.7 }, Least = 12, Far = 220, Near = 55, Stroke = 200 },
 	Register = { W = 190, H = 40, Height = 4, HeistHeight = 8.4 }, -- HeistHeight = no pedestal do golpe grande, acima da máscara
 	Radius = 12,
 }
@@ -2532,14 +2535,14 @@ Config.Clima = {
 	},
 	-- NEBLINA DE PASTEL: o óleo queimou e a fumaça da fritura cobre a rua. A polícia só vê quem está a até Sight studs (normal: Police.ChaseRadius) e
 	-- desiste Lost segundos antes. Smoke = os rolos de fumaça em volta da câmera (Rate por segundo; Low = a parte dele nos gráficos leves); Stove = de
-	-- onde ela sai, no telhado da Pastelaria; Burnt = o pastel queimado que o tacho cospe na rua, um a cada Gap s
+	-- onde ela sai, no telhado da Pastelaria, à esquerda do letreiro; Burnt = o pastel queimado que o tacho cospe na rua, um a cada Gap s
 	Pastel = {
 		Light = { Tint = { 255, 238, 204 }, Saturation = 0.02, Bloom = 0.5, SunRays = 0, Density = 0.56, Haze = 2.4, Air = { 238, 214, 168 }, Decay = { 206, 164, 104 } },
 		Sight = 20, Lost = 8,
 		Smoke = { Rate = 7, Low = 0.4, Box = { 96, 7, 96 }, Up = 4.5, Size = { 9, 17 }, Life = { 5, 8 }, Speed = { 0.4, 1.4 }, Alpha = 0.72, Color = { 250, 236, 206 } },
-		Stove = { At = { 171, 19.6, 36 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
+		Stove = { At = { 164, 19.6, 36 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
 		Burnt = {
-			Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, To = { X = { 146, 196 }, Z = { -9, 9 } }, Time = 1.5,
+			Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, To = { X = { 138, 166 }, Z = { -9, 9 } }, Time = 1.5,
 			Color = { 112, 60, 28 }, -- a massa torrada; Paint troca as cores do modelo: a borda de garfo virou carvão e a barquinha pegou fuligem
 			Paint = { E8A03C = { 112, 60, 28 }, FAC86E = { 34, 23, 20 }, E2342E = { 176, 40, 34 }, FAFAFA = { 150, 142, 138 } },
 			Smoke = { Rate = 14, Size = { 1.1, 3.4 }, Life = { 0.6, 1.1 }, Speed = { 0.2, 1 }, Alpha = 0.45, Color = { 74, 60, 50 } }, -- o rastro no ar

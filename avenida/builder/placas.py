@@ -15,14 +15,13 @@ import os
 
 import common
 from common import part
-from decor import FACE_BACK, FACE_FRONT, FLOOR, SIZING_PPS, D, sign
+from decor import FACE_BACK, FACE_FRONT, FLOOR, FONT_HAND, SIZING_PPS, D, sign
 from rbxlx import CF, Color, Inst, Token, UDim2
 from swap import anchor, hitbox
 
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender")
 with open(os.path.join(ART, "plaquinhas.json"), encoding="utf-8") as _f:
     PAINTED = json.load(_f)  # onde cada frase é pintada: (u, v, w) = (direita, cima, para fora) de quem chega, larg, alt, giro
-FONT_HAND = 38  # Enum.Font.PermanentMarker (tem todos os acentos do português)
 FRONT_LIFT = 0.03  # a letra fica este tanto na frente da tábua do modelo (não cintila)
 NOTE_THICK = 0.16  # a grossura da plaquinha do modelo
 CARD, INK = (236, 206, 156), (43, 35, 64)

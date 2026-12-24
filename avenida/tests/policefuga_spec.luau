@@ -1,6 +1,6 @@
 --[[
-	policefuga_spec: a prova de que a polícia nova (o bote e o cerco, Shared/PoliceMoves) deixa a fuga tão difícil quanto antes para quem
-	tem a velocidade da zona, e que quem desvia bem sofre menos. Uma simulação da rua, vista de cima, com as MESMAS regras que o
+	policefuga_spec: a prova de que a polícia nova (o bote e o cerco, Shared/PoliceMoves; o soco mais forte pedido pelo dono em 24/12) não
+	fecha o caminho de quem tem a velocidade da zona (escapa em pelo menos 9 de cada 10 fugas), e que quem desvia bem sofre menos. Uma simulação da rua, vista de cima, com as MESMAS regras que o
 	Game/Police usa (PoliceRules.Pick e GiveUp, PoliceMoves, os números do Config) e o mesmo laço de 0,2 s; a pessoa corre para casa com o
 	malote desviando de quem vem de frente. As sementes são fixas: o resultado é sempre o mesmo.
 	  antes   = todos os policiais correm atrás na mesma linha e só batem de perto
@@ -240,8 +240,8 @@ return function(t)
 						before.hits, straight.hits, half.hits, well.hits, well.dives, straight.caught, half.caught, well.caught, well.near))
 			end
 			if extra == 0 then
-				t.check(math.abs(half.free - before.free) <= 6, ("zona %d: quem tem a velocidade da zona escapa como antes (antes %.1f%%, agora %.1f%%)"):format(zone, before.free, half.free))
-				t.check(well.free >= before.free - 3, ("zona %d: quem desvia bem não escapa menos que antes (%.1f%% e %.1f%%)"):format(zone, before.free, well.free))
+				t.check(half.free >= 90, ("zona %d: quem tem a velocidade da zona escapa em 9 de cada 10 fugas (%.1f%%; só com o soco, %.1f%%)"):format(zone, half.free, before.free))
+				t.check(well.free >= math.max(92, straight.free), ("zona %d: quem desvia bem escapa mais (%.1f%%, e %.1f%% de quem nunca desvia)"):format(zone, well.free, straight.free))
 				t.check(well.left >= straight.left - 1, ("zona %d: quem desvia bem não termina com menos fôlego (%.1f) que quem não desvia (%.1f)"):format(zone, well.left, straight.left))
 				t.check(well.caught < straight.caught * 0.72, ("zona %d: quem desvia bem é pego bem menos (%.2f e %.2f)"):format(zone, well.caught, straight.caught))
 				t.check(well.dives >= 0.3, ("zona %d: o bote acontece numa fuga (%.2f)"):format(zone, well.dives))
