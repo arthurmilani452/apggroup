@@ -26,7 +26,7 @@ import screens_check  # noqa: E402
 # as cenas (na ordem do módulo Scenes): as que ainda não existem ficam de fora
 SCENES = ("BaseUp", "MugShot", "VaultCam", "Crowd", "LiveBody", "Cheer", "ZoneTitle")
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "PanelKit",
-           "JunkShop", "MintPanel", "BaseSign", "MintFX", "SceneKit", *SCENES, "Scenes")
+           "JunkShop", "MintPanel", "BaseSign", "MintFX", "ShopAlarmEdge", "SceneKit", *SCENES, "Scenes")
 GAME = ("Models", "Registry", "PlotBuilder")
 
 
@@ -178,6 +178,23 @@ local function during(seconds, fn)
 		if fn then fn(os.clock() - t0) end
 		task.wait()
 	end
+end
+-- onde as juntas põem cada peça do corpo agora, pelo nome (sem a física, o servidor não leva as peças: a conta é a da junta, a antiga e a nova)
+local function bodyNow(m)
+	local at, joints = { [m.HumanoidRootPart] = m.HumanoidRootPart.CFrame }, {}
+	for _, j in m:GetDescendants() do
+		if j:IsA("Motor6D") and j.Part0 and j.Part1 then
+			table.insert(joints, { j.Part0, j.Part1, j.C0, j.Transform, j.C1 })
+		elseif j:IsA("AnimationConstraint") and j.Attachment0 and j.Attachment1 then
+			table.insert(joints, { j.Attachment0.Parent, j.Attachment1.Parent, j.Attachment0.CFrame, j.Transform, j.Attachment1.CFrame })
+		end
+	end
+	for _ = 1, 6 do
+		for _, j in joints do
+			if at[j[1]] and not at[j[2]] then at[j[2]] = at[j[1]] * j[3] * j[4] * j[5]:Inverse() end
+		end
+	end
+	return setmetatable({}, { __index = function(_, name) return at[m:FindFirstChild(name)] end })
 end
 """
 
@@ -596,16 +613,16 @@ part("povo", function(o)
 	end
 	local before = {}
 	for _, shop in all do
-		local ok = Crowd.Clerk(shop)
-		local model
-		for _, m in clerks() do if not before[m] then model = m before[m] = true end end
-		table.insert(o.shops, { name = shop.Name, ok = ok, model = model, shop = shop })
-	end
-	during(1.1)
-	for _, s in o.shops do
-		local m, shop = s.model, s.shop
+		local door = shop.FrontDoor.Center.Position
+		look(CFrame.lookAt(door + (door - shop.Counter.Position).Unit * 30 + Vector3.new(0, 8, 0), door)) -- de longe da câmera o corpo não se mexe
+		local s = { name = shop.Name, ok = Crowd.Clerk(shop) }
+		local m
+		for _, c in clerks() do if not before[c] then m = c before[c] = true end end
+		during(0.46)
+		table.insert(o.shops, s)
 		if m then
-			local root, head, hand = m.HumanoidRootPart, m.Head, m.RightHand
+			local at = bodyNow(m)
+			local root, head, hand = m.HumanoidRootPart, at.Head, at.RightHand
 			local door, counter = shop.FrontDoor.Center.Position, shop.Counter
 			local toDoor = (door - root.Position) * Vector3.new(1, 0, 1)
 			s.over = head.Position.Y - (counter.Position.Y + counter.Size.Y / 2)
@@ -621,10 +638,9 @@ part("povo", function(o)
 			local floorY = counter.Position.Y - counter.Size.Y / 2
 			s.lift = low - floorY
 		end
-		s.model, s.shop = nil, nil
 	end
 	o.crates = count("Crate")
-	during(W.Clerk.Time - 0.6)
+	during(W.Clerk.Time + 0.2)
 	o.left = { count("CrowdClerk"), count("Crate"), count("CrowdSpot") }
 
 	-- o alarme de verdade: espera a cena de quem rouba (o corpo preso) acabar
@@ -637,6 +653,7 @@ part("povo", function(o)
 	_G.Tela.Pedestrians.Each = function(fn) fn(1, walker, {}, true, thief) end
 	_G.Tela.Critters.Pets = function(fn) fn(dog) fn(cat) end
 	me.HumanoidRootPart.Anchored = true
+	thief:PivotTo(CFrame.new(center + Vector3.new(14, 0, -8)))
 	local t0, texts = os.clock(), {}
 	local alarm = posto:FindFirstChild("Alarm")
 	task.spawn(Crowd.Alarm, alarm)
@@ -651,8 +668,10 @@ part("povo", function(o)
 		end
 		if not o.clerkAt and count("CrowdClerk") > 0 then o.clerkAt = t end
 		o.jump, o.catJump = math.max(o.jump, dog.jump or 0), math.max(o.catJump, cat.jump or 0)
-		if t < 4 then o.arms = math.max(o.arms, thief["Right Arm"].Position.Y - thief.Torso.Position.Y) elseif walker.FleeLeft > 0 then walker.FleeLeft = 0 end
-		if t > 5.5 then o.armsAfter = math.max(o.armsAfter or -99, thief["Right Arm"].Position.Y - thief.Torso.Position.Y) end
+		local flee = bodyNow(thief)
+		local arm = flee["Right Arm"].Position.Y - flee.Torso.Position.Y
+		if t < 4 then o.arms = math.max(o.arms, arm) elseif walker.FleeLeft > 0 then walker.FleeLeft = 0 end
+		if t > 5.5 then o.armsAfter = math.max(o.armsAfter or -99, arm) end
 		two = math.max(two, count("CrowdSpot"))
 		local gui = bubble()
 		if gui then
@@ -685,9 +704,9 @@ part("povo", function(o)
 	local joalheria = Workspace.Shops.Joalheria
 	o.farAway = quiet(1, function() task.spawn(Crowd.Alarm, joalheria.Alarm) end)
 	look(CFrame.lookAt(joalheria.FrontDoor.Center.Position + Vector3.new(0, 12, -40), joalheria.FrontDoor.Center.Position))
-	me:SetAttribute("Chased", true)
+	attributes:SetAttribute("Chased", true)
 	o.running = quiet(1.4, function() task.spawn(Crowd.Alarm, joalheria.Alarm) end)
-	me:SetAttribute("Chased", nil)
+	attributes:SetAttribute("Chased", nil)
 	o.repeated = quiet(1, function() task.spawn(Crowd.Alarm, joalheria.Alarm) end)
 	during(5)
 	attributes:SetAttribute("LowGfx", true)
@@ -708,21 +727,321 @@ part("povo", function(o)
 	cook.Parent = guards
 	during(5.5)
 	look(CFrame.lookAt(pastelaria.FrontDoor.Center.Position + Vector3.new(0, 12, -40), pastelaria.FrontDoor.Center.Position))
-	local hip = cook.LeftUpperLeg.CFrame
+	local hip = bodyNow(cook).LeftUpperLeg
 	task.spawn(Crowd.Alarm, pastelaria.Alarm)
 	during(1.4)
-	o.cook = { count("CrowdClerk"), cook.RightHand.Position.Y - cook.Head.Position.Y, (cook.LeftUpperLeg.CFrame.Position - hip.Position).Magnitude }
+	local baker = bodyNow(cook)
+	o.cook = { count("CrowdClerk"), baker.RightHand.Position.Y - baker.Head.Position.Y, (baker.LeftUpperLeg.Position - hip.Position).Magnitude }
 	guards:Destroy()
 	during(6)
 	o.end_ = { count("CrowdClerk"), count("Crate"), count("CrowdSpot") }
 	me.HumanoidRootPart.Anchored = true
+	thief:PivotTo(CFrame.new(HOME + Vector3.new(12, 3, 60)))
 	me:PivotTo(CFrame.new(HOME + Vector3.new(0, me.HumanoidRootPart.Size.Y / 2 + me.Humanoid.HipHeight, 60)))
 	_G.Tela.Pedestrians.Each = function() end
 	_G.Tela.Critters.Pets = function() end
 end)
 """
 
-PARTS = [("base", BASEUP), ("foto", MUG), ("cofre", VAULT), ("povo", CROWD)]
+LIVE = r"""
+part("vivo", function(o)
+	local LiveBody = require(Client.LiveBody)
+	local L = Config.LiveBody
+	local old = Workspace:FindFirstChild("Plots")
+	if old then old:Destroy() end
+	local after, gap = L.After, L.Gap
+	L.After, L.Gap = 0.8, { 0.3, 0.4 } -- o teste não espera o tempo de verdade
+	local root = me.HumanoidRootPart
+	local tall = root.Size.Y / 2 + me.Humanoid.HipHeight
+	local SPOT = HOME + Vector3.new(0, tall, 60)
+	root.Anchored = false
+	me:SetAttribute("MaxStamina", 100)
+	me:SetAttribute("Stamina", 100)
+	attributes:SetAttribute("LessMotion", nil)
+	look(CFrame.lookAt(SPOT + Vector3.new(0, 4, -14), SPOT))
+	local held = CFrame.new(SPOT)
+	local hold = RealRun.Heartbeat:Connect(function() me:PivotTo(held) root.AssemblyLinearVelocity = Vector3.zero end)
+	thief:PivotTo(CFrame.new(HOME + Vector3.new(0, 3, -400))) -- o outro jogador, longe: as coisas na mão são só desta pessoa
+	LiveBody.Start()
+	local function now() return LiveBody.Of(player) end
+	local function props() local n = {} for _, d in FX.Folder():GetChildren() do if d.Name == "LiveWad" or d.Name == "LiveCoin" then n[d.Name] = (n[d.Name] or 0) + 1 end end return n end
+	local function waitFor(seconds, test) local t0 = os.clock() while os.clock() - t0 < seconds do if test() then return os.clock() - t0 end task.wait() end return nil end
+	-- parado: as três manias, cada uma com o que tem na mão
+	o.acts, o.mixed, o.coin, o.wad = {}, 0, { 0, 99 }, 0
+	during(20, function()
+		local act, here = now(), props()
+		if act then o.acts[act] = (o.acts[act] or 0) + 1 end
+		if (act ~= "CountCash" and here.LiveWad) or (act ~= "CoinFlip" and here.LiveCoin) or (act == "CountCash" and here.LiveWad ~= 3) or (act == "CoinFlip" and here.LiveCoin ~= 1) then o.mixed += 1 end
+		local coin = FX.Folder():FindFirstChild("LiveCoin")
+		if coin and coin.Position.Y > 0 then
+			local high = coin.Position.Y - me.RightHand.Position.Y
+			o.coin = { math.max(o.coin[1], high), math.min(o.coin[2], high) }
+		end
+		if act == "CountCash" then
+			local wad = FX.Folder():FindFirstChild("LiveWad")
+			if wad and wad.Position.Y > 0 then o.wad = math.max(o.wad, (wad.Position - me.LeftHand.Position).Magnitude) end
+		end
+	end)
+	-- qualquer coisa que mande mais para a mania na hora
+	local function idle() held = CFrame.new(SPOT) return waitFor(6, function() return now() ~= nil and L.Acts[now()] ~= nil end) end
+	o.stops = {}
+	local function stops(name, on, off)
+		local began = idle()
+		on()
+		local took = waitFor(1, function() return now() == nil end)
+		local back = 0
+		during(1.6, function() if now() ~= nil then back += 1 end end)
+		off()
+		table.insert(o.stops, { name, began ~= nil, took or 9, back, next(props()) == nil })
+	end
+	stops("malote", function() me:SetAttribute("Carrying", 100) end, function() me:SetAttribute("Carrying", 0) end)
+	stops("nocaute", function() me:SetAttribute("Knocked", true) end, function() me:SetAttribute("Knocked", nil) end)
+	during(0.6)
+	stops("skate", function() me:SetAttribute("Skate", "Comum") end, function() me:SetAttribute("Skate", nil) end)
+	stops("escondido", function() me:SetAttribute("Hidden", true) end, function() me:SetAttribute("Hidden", nil) end)
+	stops("fugindo", function() attributes:SetAttribute("Chased", true) end, function() attributes:SetAttribute("Chased", nil) end)
+	stops("preso", function() root.Anchored = true end, function() root.Anchored = false end)
+	stops("menos movimento", function() attributes:SetAttribute("LessMotion", true) end, function() attributes:SetAttribute("LessMotion", nil) end)
+	idle()
+	BodyAnim.Play(me, "Punch")
+	o.punch = waitFor(1, function() return now() == nil end) or 9
+	idle()
+	local x = 0
+	local walk = RealRun.Heartbeat:Connect(function(dt) x += 14 * dt held = CFrame.new(SPOT + Vector3.new(x, 0, 0)) end)
+	o.walk = waitFor(1, function() return now() == nil end) or 9
+	during(1)
+	o.walking = now() or "nada"
+	walk:Disconnect()
+	-- com o taco na mão: só olha para os lados
+	local tool = Instance.new("Tool")
+	tool.RequiresHandle, tool.Parent = false, me
+	held = CFrame.new(SPOT)
+	o.armed = {}
+	during(8, function() if now() then o.armed[now()] = true end end)
+	tool:Destroy()
+	-- sem fôlego: mãos no joelho até voltar
+	me:SetAttribute("Stamina", 20)
+	o.winded = { waitFor(1, function() return now() == "Winded" end) or 9 }
+	during(0.7)
+	local bent = bodyNow(me)
+	o.winded[2] = (bent.RightHand.Position - bent.RightLowerLeg * Vector3.new(0, me.RightLowerLeg.Size.Y / 2, 0)).Magnitude
+	me:SetAttribute("Stamina", 45)
+	during(0.4)
+	o.winded[3] = now() or "nada"
+	me:SetAttribute("Stamina", 100)
+	during(0.4)
+	o.winded[4] = now() == "Winded"
+	-- a ponta dos pés dentro da loja, e o alarme acabando com ela
+	local shop = Workspace.Shops.Posto
+	local box = require(Client.ShopAlarmEdge).Box(shop)
+	local inside = Vector3.new(box.CFrame.X, box.CFrame.Y, box.CFrame.Z)
+	local t0 = os.clock()
+	local pace = RealRun.Heartbeat:Connect(function() local a = (os.clock() - t0) * 1.6 held = CFrame.new(inside + Vector3.new(6 * math.cos(a), 0, 6 * math.sin(a))) end)
+	o.tiptoe = { waitFor(1.5, function() return now() == "TipToe" end) or 9, 0, 0 }
+	during(3, function() if now() == "TipToe" then o.tiptoe[2] += 1 else o.tiptoe[3] += 1 end end)
+	local alarm = shop.Alarm
+	FX.Play("Siren", alarm, { duration = 2.5 })
+	o.alarmed = { #FX.AlarmedShops(), waitFor(1, function() return now() ~= "TipToe" end) or 9 }
+	pace:Disconnect()
+	held = CFrame.new(SPOT)
+	during(3.5)
+	-- a queda alta: rola uma vez, com a cabeça passando por baixo, sem entrar no chão
+	local function fall(high)
+		local y, v, landed, rolled, low, upside = high, 0, nil, 0, 9, 9
+		held = CFrame.new(SPOT + Vector3.new(0, high, 0))
+		during(0.4)
+		local seen, last = 0, nil
+		during(2.6, function()
+			local dt = 1 / 60
+			if y > 0 then v -= 196.2 * dt y = math.max(0, y + v * dt) held = CFrame.new(SPOT + Vector3.new(0, y, 0)) if y == 0 then landed = os.clock() end end
+			local act = now()
+			if act == "RollLand" then
+				if last ~= act then seen += 1 end
+				rolled = os.clock() - (landed or os.clock())
+				if rolled > 0.08 then
+					local at = bodyNow(me)
+					upside = math.min(upside, at.Head.Position.Y - at.LowerTorso.Position.Y)
+					for _, p in me:GetChildren() do
+						if p:IsA("BasePart") and p ~= root then
+							local s, r = p.Size / 2, at[p.Name]
+							low = math.min(low, r.Y - math.abs(r.RightVector.Y) * s.X - math.abs(r.UpVector.Y) * s.Y - math.abs(r.LookVector.Y) * s.Z - (SPOT.Y - tall))
+						end
+					end
+				end
+			end
+			last = act
+		end)
+		return { seen, rolled, low, upside }
+	end
+	o.high, o.low = fall(40), fall(9)
+	-- os outros jogadores perto também; longe, ou com gráficos baixos, não
+	thief.HumanoidRootPart.Anchored = true
+	thief:PivotTo(CFrame.new(HOME + Vector3.new(8, 3, 60)))
+	look(CFrame.lookAt(SPOT + Vector3.new(0, 4, -14), SPOT))
+	o.friend = waitFor(5, function() return LiveBody.Of(friend) ~= nil end) or 9
+	attributes:SetAttribute("LowGfx", true)
+	during(0.3)
+	o.friendLow = LiveBody.Of(friend) == nil
+	attributes:SetAttribute("LowGfx", nil)
+	look(CFrame.lookAt(SPOT + Vector3.new(0, 4, -200), SPOT))
+	during(0.3)
+	o.friendFar = 0
+	during(2, function() if LiveBody.Of(friend) then o.friendFar += 1 end end)
+	look(CFrame.lookAt(SPOT + Vector3.new(0, 4, -14), SPOT))
+	-- treinando na esteira: nada
+	local plot, anchors = newPlot({ House = 1, Fence = 0, Farm = 1, Pistons = { Madeira = 1 }, Treadmill = { Tier = 1, Level = 0, Bar = 0 } })
+	held = CFrame.new(anchors.Treadmill.WorldPosition + Vector3.new(0, tall + 1, 0))
+	o.training = 0
+	during(0.4)
+	during(2.4, function() if now() then o.training += 1 end end)
+	hold:Disconnect()
+	root.Anchored = true
+	me:PivotTo(CFrame.new(SPOT))
+	L.After, L.Gap = after, gap
+	during(0.5)
+	o.left = { now() == nil, next(props()) == nil }
+end)
+"""
+
+CHEER = r"""
+part("entrega", function(o)
+	local Cheer = require(Client.Cheer)
+	local K = Config.Cheer
+	local root = me.HumanoidRootPart
+	local tall = root.Size.Y / 2 + me.Humanoid.HipHeight
+	local SPOT = HOME + Vector3.new(0, tall, 60)
+	for _, name in { "Carrying", "Knocked", "Skate", "Hidden" } do me:SetAttribute(name, nil) end
+	attributes:SetAttribute("Chased", nil)
+	root.Anchored = true
+	me:PivotTo(CFrame.new(SPOT))
+	look(CFrame.lookAt(SPOT + Vector3.new(0, 4, -14), SPOT))
+	local soil = SPOT.Y - tall
+	local restHead = bodyNow(me).Head.Position.Y
+	local function party(data, seconds, fn)
+		table.clear(sounds)
+		local row = { head = { 99, -99 }, hand = -99, notes = 0, prop = 0, gap = 0, busy = 0, toss = 0 }
+		task.spawn(Cheer.On.Delivered, data)
+		local t0 = os.clock()
+		during(seconds, function(t)
+			if fn then fn(t) end
+			if BodyAnim.Busy(me) then row.busy = t end
+			local at = bodyNow(me)
+			row.head = { math.min(row.head[1], at.Head.Position.Y - restHead), math.max(row.head[2], at.Head.Position.Y - restHead) }
+			row.hand = math.max(row.hand, at.RightHand.Position.Y - at.Head.Position.Y)
+			row.notes = math.max(row.notes, fxCount("SceneNote"))
+			local thing = FX.Folder():FindFirstChild("CheerProp")
+			if thing then
+				row.prop += 1
+				local gap = (thing:GetPivot().Position - me.RightHand.Position).Magnitude
+				if t < 2.3 and t > 0.15 then row.gap = math.max(row.gap, gap) else row.toss = math.max(row.toss, gap) end
+			end
+		end)
+		row.sounds, row.left = table.clone(sounds), { fxCount("SceneNote"), fxCount("CheerProp"), fxCount("SceneRing") }
+		return row
+	end
+	o.tiers = { party({ amount = 35 }, 3.4), party({ amount = 300 }, 3.6), party({ amount = 5000 }, 3.4), party({ amount = 40000 }, 5) }
+	o.rare = party({ amount = 60, rarity = "Lendario" }, 5).prop
+	-- o malote ainda na mão quando o aviso chega: espera sair
+	me:SetAttribute("Carrying", 500)
+	local began
+	local row = party({ amount = 35 }, 2.6, function(t) if t > 0.5 and me:GetAttribute("Carrying") then me:SetAttribute("Carrying", nil) end if not began and BodyAnim.Busy(me) and not me:GetAttribute("Carrying") and fxCount("SceneNote") > 0 then began = t end end)
+	o.waited = began
+	during(1.6)
+	-- fugindo, derrubado, de skate ou com menos movimento: nada
+	o.never = {}
+	for name, set in { fugindo = function(v) attributes:SetAttribute("Chased", v) end, nocaute = function(v) me:SetAttribute("Knocked", v) end, skate = function(v) me:SetAttribute("Skate", v and "Comum") end, calmo = function(v) attributes:SetAttribute("LessMotion", v) end } do
+		set(true)
+		local r2 = party({ amount = 40000 }, 2.4)
+		set(nil)
+		table.insert(o.never, { name, r2.notes, r2.prop })
+		during(0.8)
+	end
+	-- apanhou no meio da dancinha: acaba na hora
+	local cutAt
+	party({ amount = 40000 }, 3, function(t) if t > 1 and not cutAt then cutAt = t me:SetAttribute("Knocked", true) end if cutAt and t > cutAt + 0.1 and FX.Folder():FindFirstChild("CheerProp") then o.lateProp = t - cutAt end end)
+	me:SetAttribute("Knocked", nil)
+	during(0.6)
+	-- os outros: quem está embaixo do dinheiro dá o soco no ar
+	thief.HumanoidRootPart.Anchored = true
+	thief:PivotTo(CFrame.new(HOME + Vector3.new(20, 3, 60)))
+	o.other = { Cheer.Other(HOME + Vector3.new(60, 3, 60)), Cheer.Other(HOME + Vector3.new(20, 3, 60)) }
+	local up = -99
+	during(1.2, function() local at = bodyNow(thief) up = math.max(up, at["Right Arm"].Position.Y - at.Torso.Position.Y) end)
+	o.other[3] = up
+	attributes:SetAttribute("LowGfx", true)
+	o.other[4] = Cheer.Other(HOME + Vector3.new(20, 3, 60))
+	attributes:SetAttribute("LowGfx", nil)
+	during(0.5)
+	o.left = { fxCount("SceneNote"), fxCount("CheerProp") }
+end)
+"""
+
+ZONE = r"""
+part("zona", function(o)
+	local ZoneTitle = require(Client.ZoneTitle)
+	local Z = Config.ZoneTitle
+	local root = me.HumanoidRootPart
+	root.Anchored = true
+	me:PivotTo(CFrame.new(HOME + Vector3.new(0, root.Size.Y / 2 + me.Humanoid.HipHeight, 60)))
+	for _, name in { "Carrying", "Knocked", "Skate", "Hidden" } do me:SetAttribute(name, nil) end
+	attributes:SetAttribute("Chased", nil)
+	_G.Tela.Zone = 0
+	task.spawn(ZoneTitle.Start)
+	local function watch(zone, seconds)
+		_G.Tela.Zone = zone
+		local row = { from = nil, to = nil, texts = {}, cam = camera.CameraType.Name }
+		during(seconds, function(t)
+			local gui = playerGui:FindFirstChild("AvenidaZoneTitle")
+			if gui then
+				row.from = row.from or t
+				row.to = t
+				if #row.texts == 0 then for _, d in gui:GetDescendants() do if d:IsA("TextLabel") then table.insert(row.texts, d.Text) end if d:IsA("GuiObject") and d.Active then row.active = true end end end
+			end
+		end)
+		return row
+	end
+	o.first = watch(1, 3.4)
+	watch(0, 0.8)
+	o.again = watch(1, 2)
+	attributes:SetAttribute("Chased", true)
+	o.chased = watch(2, 1.6)
+	attributes:SetAttribute("Chased", nil)
+	o.after = watch(2, 3.2)
+	o.unknown = watch(7, 1)
+	_G.Tela.Zone = 0
+	-- as cinco, nas duas línguas e nos seis tamanhos: cabe na tela, letra no tamanho mínimo
+	o.fit, o.small = {}, {}
+	for _, lang in { "pt", "en" } do
+		Locale.Set(lang)
+		for _, size in SIZES do
+			view = Vector2.new(size[2], size[3])
+			for zone = 1, 5 do
+				local gui = Instance.new("ScreenGui")
+				gui.Name, gui.Parent = "ZoneStudy", playerGui
+				local box = ZoneTitle.Build(gui, zone)
+				local k = box.Fit.Scale
+				local wide, high = box.Size.X.Offset * k, 210 * k
+				local y = box.Position.Y.Scale * size[3]
+				if wide > size[2] + 1 or y - high / 2 < 0 or y + high / 2 > size[3] * 0.72 then table.insert(o.fit, { lang, size[1], zone, wide, y, high }) end
+				for _, d in gui:GetDescendants() do
+					if d:IsA("TextLabel") then
+						local s = TextService:GetTextSize(d.Text, 22, d.Font, Vector2.new(4000, 100))
+						local room = if d.Name == "Joke" then box.Paper.Size.X.Offset - 32 else box.Size.X.Offset
+						if s.X > room then table.insert(o.small, { lang, zone, d.Name, s.X }) end
+					end
+				end
+				if lang == "pt" and (size[1] == "janela" or size[1] == "celular") then shot("zona_" .. size[1] .. "_" .. zone, gui) end
+				if lang == "en" and size[1] == "janela" then shot("zona_en_" .. zone, gui) end
+				gui:Destroy()
+			end
+		end
+	end
+	Locale.Set("pt")
+	view = Vector2.new(1280, 720)
+end)
+"""
+
+PARTS = [("base", BASEUP), ("foto", MUG), ("cofre", VAULT), ("povo", CROWD), ("vivo", LIVE), ("entrega", CHEER), ("zona", ZONE)]
 
 
 def check_base(b, row):
@@ -786,11 +1105,11 @@ def check_povo(b, row):
     shops = b.get("shops") or []
     bad = [s for s in shops if not s.get("ok") or not 1.4 < s.get("over", -9) < 4 or s.get("hands", -9) < 0.3 or s.get("faces", -1) < 0.9 or s.get("behind", -9) < 1.4 or s.get("inside")]
     row(len(shops) == 10 and not bad, f"povo: em cada uma das {len(shops)} lojas o atendente aparece atrás do balcão, de mãos para o alto, olhando para a porta {bad}")
-    row(b.get("crates") == 10 and b.get("left") == [0, 0, 0], f"povo: engradados só nas lojas grandes, e tudo some ({b.get('crates')}, {b.get('left')})")
+    row(b.get("crates") == 9 and b.get("left") == [0, 0, 0], f"povo: engradados só nas lojas grandes (um no Quiosque, dois nas outras), e tudo some ({b.get('crates')}, {b.get('left')})")
     row(b.get("early") == 0 and (b.get("clerkAt") or 0) > (b.get("freed") or 9), f"povo: espera a cena do roubo acabar ({b.get('freed')} -> {b.get('clerkAt')})")
-    row(b.get("arms", -9) > 0.8 and (b.get("armsAfter") or 9) < 0.5, f"povo: quem foge corre de braço para cima, e abaixa quando para ({b.get('arms')} / {b.get('armsAfter')})")
+    row(b.get("arms", -9) > 0.8 and b.get("armsAfter", 9) < 0.5, f"povo: quem foge corre de braço para cima, e abaixa quando para ({b.get('arms')} / {b.get('armsAfter')})")
     row(0.6 < b.get("jump", 0) < 1.4 and b.get("catJump") == 0, f"povo: o cachorro pula latindo, o gato não ({b.get('jump')} / {b.get('catJump')})")
-    row(b.get("two") == 1 and b.get("talks", 0) >= 2, f"povo: um balão de cada vez ({b.get('texts')})")
+    row(b.get("two") == 1 and b.get("talks", 0) == 3, f"povo: quem foge, o cachorro e o atendente falam, um balão de cada vez ({b.get('texts')})")
     row(b.get("after") == [0, 0, 0, 0], f"povo: tudo some ({b.get('after')})")
     row(b.get("farAway") == [0, 0] and b.get("running", [0, 1])[1] == 0 and b.get("repeated", [9])[0] <= 1, f"povo: longe nada acontece, e quem está fugindo não vê balão ({b.get('farAway')} {b.get('running')} {b.get('repeated')})")
     row(b.get("low") is False and (b.get("still") or 0) > 1.4, f"povo: gráficos baixos sem atendente; menos movimento, ele já aparece de pé ({b.get('still')})")
@@ -800,7 +1119,58 @@ def check_povo(b, row):
     row((b.get("slowest") or 1) < 0.02, f"povo: o quadro mais pesado levou {1000 * (b.get('slowest') or 0):.1f} ms")
 
 
-CHECKS = {"base": check_base, "foto": check_foto, "cofre": check_cofre, "povo": check_povo}
+def check_vivo(b, row):
+    row(not b.get("err"), f"vivo: monta sem erro {b.get('err') or ''}")
+    acts = b.get("acts") or {}
+    row(set(acts) == {"CountCash", "CoinFlip", "LookAround"}, f"vivo: parado, conta notas, joga moeda e olha para os lados ({acts})")
+    coin = b.get("coin") or [0, 99]
+    row(b.get("mixed", 99) <= 2 and coin[0] > 2.4 and coin[1] < 0.9 and 0 < b.get("wad", 9) < 0.8, f"vivo: a moeda sai e volta na mão, o maço fica na esquerda, nada sobra ({b.get('mixed')}, {coin}, {b.get('wad')})")
+    bad = [s for s in b.get("stops") or [[None]] if len(s) < 5 or not s[1] or s[2] > 0.3 or s[3] or not s[4]]
+    row(len(b.get("stops") or []) == 7 and not bad, f"vivo: malote, nocaute, skate, esconderijo, perseguição, corpo preso e menos movimento param na hora {bad}")
+    row(b.get("punch", 9) < 0.3 and b.get("walk", 9) < 0.4 and b.get("walking") == "nada", f"vivo: golpe e passo param na hora ({b.get('punch')}, {b.get('walk')}, {b.get('walking')})")
+    row(set(b.get("armed") or {}) == {"LookAround"}, f"vivo: com o taco na mão só olha para os lados ({b.get('armed')})")
+    w = b.get("winded") or [9, 9, "", True]
+    row(w[0] < 0.4 and w[1] < 1.1 and w[2] == "Winded" and w[3] is False, f"vivo: sem fôlego, mãos no joelho até ele voltar ({w})")
+    tip = b.get("tiptoe") or [9, 0, 9]
+    row(tip[0] < 1 and tip[1] > 20 * max(1, tip[2]) and (b.get("alarmed") or [0, 9])[0] == 1 and b["alarmed"][1] < 0.4, f"vivo: ponta dos pés dentro da loja, e o alarme acaba com ela ({tip}, {b.get('alarmed')})")
+    high, low = b.get("high") or [0, 0, -9, 9], b.get("low") or [9]
+    row(high[0] == 1 and 0.6 < high[1] < 1 and high[2] > -0.45 and high[3] < -0.4 and low[0] == 0, f"vivo: queda alta rola uma vez, de cabeça para baixo e sem entrar no chão; a baixa não ({high}, {low})")
+    row(b.get("friend", 9) < 5 and b.get("friendLow") is True and b.get("friendFar") == 0, f"vivo: os outros perto também; longe ou com gráficos baixos, não ({b.get('friend')}, {b.get('friendLow')}, {b.get('friendFar')})")
+    row(b.get("training") == 0 and b.get("left") == [True, True], f"vivo: treinando, nada; e nada sobra ({b.get('training')}, {b.get('left')})")
+    row((b.get("slowest") or 1) < 0.02, f"vivo: o quadro mais pesado levou {1000 * (b.get('slowest') or 0):.1f} ms")
+
+
+def check_entrega(b, row):
+    row(not b.get("err"), f"entrega: monta sem erro {b.get('err') or ''}")
+    t = b.get("tiers") or [{}] * 4
+    row(all(x.get("notes", 0) > 0 and 0.7 < x.get("busy", 0) < 4.4 and x.get("sounds") for x in t), f"entrega: cada valor tem a sua festa, com notas e som ({[(x.get('notes'), x.get('busy'), x.get('sounds')) for x in t]})")
+    row(t[0].get("head", [0, 0])[1] > 0.6 and t[0].get("hand", 0) > 0.5, f"entrega: pequena, o pulo com o soco no ar ({t[0].get('head')}, {t[0].get('hand')})")
+    row(t[1].get("hand", -9) > 0 and t[1].get("notes", 0) > t[0].get("notes", 0), f"entrega: boa, a chuva de notas de braços abertos ({t[1].get('hand')}, {t[1].get('notes')})")
+    row(t[2].get("head", [0, 0])[0] < -1.2, f"entrega: grande, o escorregão de joelho ({t[2].get('head')})")
+    row(t[3].get("prop", 0) > 20 and 0 < t[3].get("gap", 9) < 1.4 and t[3].get("toss", 0) > 3, f"entrega: de cinema, a dancinha com o chinelo na mão, e ele voa no fim ({t[3].get('prop')}, {t[3].get('gap')}, {t[3].get('toss')})")
+    row(all(x.get("left") == [0, 0, 0] for x in t) and b.get("left") == [0, 0], f"entrega: nada sobra ({[x.get('left') for x in t]}, {b.get('left')})")
+    row(b.get("rare", 0) > 20, f"entrega: item lendário barato também ganha a dancinha ({b.get('rare')})")
+    row(0.5 < (b.get("waited") or 0) < 1.2, f"entrega: espera o malote sair da mão ({b.get('waited')})")
+    row(len(b.get("never") or []) == 4 and all(n[1] == 0 and n[2] == 0 for n in b["never"]), f"entrega: fugindo, derrubado, de skate ou com menos movimento, nada ({b.get('never')})")
+    row(not b.get("lateProp"), f"entrega: apanhou no meio, acaba na hora ({b.get('lateProp')})")
+    other = b.get("other") or [True, False, -9, True]
+    row(other[0] is False and other[1] is True and other[2] > 0.85 and other[3] is False, f"entrega: a dos outros é o soco no ar, só de quem está embaixo do dinheiro ({other})")
+    row((b.get("slowest") or 1) < 0.02, f"entrega: o quadro mais pesado levou {1000 * (b.get('slowest') or 0):.1f} ms")
+
+
+def check_zona(b, row):
+    row(not b.get("err"), f"zona: monta sem erro {b.get('err') or ''}")
+    f = b.get("first") or {}
+    row((f.get("from") or 9) < 0.8 and 1.7 < (f.get("to") or 0) - (f.get("from") or 0) < 2.3, f"zona: aparece ao entrar e fica cerca de 2 s ({f.get('from')} a {f.get('to')})")
+    row((f.get("texts") or [""])[0] == "BAIRRO" and len(f.get("texts") or []) == 2 and not f.get("active") and f.get("cam") == "Custom", f"zona: nome e frase, sem pegar toque nem câmera ({f.get('texts')})")
+    row(not (b.get("again") or {"from": 1}).get("from") and not (b.get("unknown") or {"from": 1}).get("from"), "zona: uma vez por visita, e zona fechada não tem nome")
+    a = b.get("after") or {}
+    row(not (b.get("chased") or {"from": 1}).get("from") and (a.get("from") or 9) < 0.8 and len(a.get("texts", [])) == 3, f"zona: fugindo não aparece, e espera a pessoa ficar em paz ({a.get('texts')})")
+    row(b.get("fit") == [] or b.get("fit") == {}, f"zona: cabe nos seis tamanhos de tela ({b.get('fit')})")
+    row(b.get("small") == [] or b.get("small") == {}, f"zona: nenhuma letra fica menor que 22 ({b.get('small')})")
+
+
+CHECKS = {"base": check_base, "foto": check_foto, "cofre": check_cofre, "povo": check_povo, "vivo": check_vivo, "entrega": check_entrega, "zona": check_zona}
 
 
 def check(result):
@@ -829,10 +1199,10 @@ def main():
     result = game_check.run_one("das cenas curtas", script, "240s")
     if result is None:
         return 1
-    lines, bad = check(result)
     if "--dump" in sys.argv:
         with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
             json.dump({"shots": result.get("shots", {})}, f, ensure_ascii=False)
+    lines, bad = check(result)
     print("\n".join(lines))
     print(f"\n{len(lines) - bad} ok, {bad} falharam")
     return 1 if bad else 0

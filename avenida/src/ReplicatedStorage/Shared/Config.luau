@@ -1433,7 +1433,7 @@ Config.BaseUp = {
 	Tilt = 3.2, Jolt = 0.16, -- a antiga tremendo: graus e studs
 	Blend = 0.3, Out = 0.45, Fov = 58, Drift = 12, Push = 0.14, Quake = 0.55, -- a câmera: entra, volta, lente, gira (graus), chega perto (parte) e treme na batida
 	Kinds = {
-		House = { Names = { "House", "Casa", "Door", "Porta", "Locks", "NameSign" }, Film = { 2, 3, 4 }, Height = 52, Hop = 2.2, Spread = 0.45, Eye = { Far = 1.05, Add = 10, Up = 17 }, Notes = 26, Puffs = 7 },
+		House = { Names = { "House", "Casa", "Door", "Porta", "Locks", "Trava", "NameSign" }, Film = { 2, 3, 4 }, Height = 52, Hop = 2.2, Spread = 0.45, Eye = { Far = 1.05, Add = 10, Up = 17 }, Notes = 26, Puffs = 7 },
 		Fence = { Names = { "Fence", "Gate" }, Film = { 1, 3 }, Height = 30, Hop = 1.6, Spread = 0.03, Eye = { Far = 0.72, Add = 12, Up = 36 }, Notes = 24, Puffs = 8 },
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
 		Treadmill = { Names = { "Treadmill" }, Film = { 2, 5 }, Height = 30, Hop = 1.6, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 16, Puffs = 3 },
@@ -1535,28 +1535,28 @@ Config.Crowd = {
 -- o fôlego abaixo de Winded.Low (parte do total), mãos no joelho até passar de Winded.High. Caiu Roll.Fall studs ou mais: cambalhota. Para na hora
 -- com malote, golpe, skate, esteira, esconderijo ou nocaute, e nada disto roda com "menos movimento". Near = até onde vale para os outros
 -- jogadores (gráficos baixos: só o da própria pessoa); Move = acima desta velocidade (studs/s) ele está andando; Treadmill = perto assim da
--- esteira ele está treinando.
+-- esteira ele está treinando. Com arma na mão ele só olha para os lados.
 Config.LiveBody = {
 	Tick = 0.1, Near = 70, Move = 1.5, Treadmill = 8,
 	After = 7, ShopAfter = 1.8, Gap = { 6, 12 },
 	Acts = { CountCash = 4.5, CoinFlip = 1.8, LookAround = 2.8 },
 	TipToe = { Stride = 9, Slowest = 0.9, Fastest = 2.4, Step = 0.3 }, -- studs por volta do clipe; a velocidade dele anda de Step em Step
 	Winded = { Low = 0.3, High = 0.55 },
-	Roll = { Fall = 22, Falling = 12, Landed = 4, Time = 0.74 },
+	Roll = { Fall = 22, Falling = 12, Landed = 4, Warp = 260, Time = 0.74 }, -- Warp = mais rápido que isto não é queda, é o jogo levando a pessoa a outro lugar
 	Wad = { Size = { 0.95, 0.36, 0.5 }, Bill = { 0.95, 0.05, 0.5 }, Color = { 70, 201, 107 }, Band = { 250, 236, 190 } },
 	Coin = { Size = 0.62, Thick = 0.12, Color = { 255, 200, 61 }, Out = 0.34, Back = 1.14, High = 3.4, Spin = 5 },
 }
 
 -- A comemoração da entrega (StarterPlayerScripts/Cheer; a escolha no Shared/CheerRules): quanto mais dinheiro, maior a festa; item raro sobe junto (Rarity).
--- From = a partir de quanto dinheiro; Stand = só com a pessoa parada (espera Settle segundos; se ela não para, vai o soco no ar); Notes = notas voando.
+-- From = a partir de quanto dinheiro; Stand = só com a pessoa parada (espera Settle segundos; se ela não para, vai a festa número Else); Notes = notas voando.
 -- Quem anda corta a que é parada. Não tira a câmera nem o controle, e não toca com menos movimento, nocaute, skate ou alguém atrás.
 Config.Cheer = {
 	Settle = 1.4, Leave = 0.35,
 	Tiers = {
 		{ Clip = "CheerPunch", From = 0, Notes = 5, At = 0.2 },
-		{ Clip = "CheerRain", From = 250, Notes = 26, At = 0.18, Stand = true },
+		{ Clip = "CheerRain", From = 250, Notes = 26, At = 0.18, Stand = true, Else = 1 },
 		{ Clip = "KneeSlide", From = 2500, Notes = 16, At = 0.24 },
-		{ Clip = "ChineloDance", From = 20000, Notes = 30, At = 1.6, Stand = true, Prop = "Chinelo" },
+		{ Clip = "ChineloDance", From = 20000, Notes = 30, At = 1.6, Stand = true, Else = 3, Prop = "Chinelo" },
 	},
 	Rarity = { Raro = 2, Epico = 3, Lendario = 4 },
 	Sandal = { Size = { 0.5, 0.16, 1.2 }, Color = { 52, 120, 230 }, Strap = { 250, 250, 250 }, Speed = { 0, 30, 9 }, Spin = { 9, 3, 0 }, Life = 1.6 },
@@ -1566,7 +1566,7 @@ Config.Cheer = {
 -- O nome da zona na primeira vez que a pessoa entra nela (StarterPlayerScripts/ZoneTitle): In + Hold + Out segundos, sem travar nada. Só com a pessoa em paz
 -- (senão espera a próxima vez); Tip = a linha da planta que as lojas de lá dão.
 Config.ZoneTitle = {
-	Check = 0.4, In = 0.22, Hold = 1.5, Out = 0.3, Y = 0.27, W = 760, DisplayOrder = 21,
+	Check = 0.4, In = 0.22, Hold = 1.5, Out = 0.3, Y = 0.36, W = 760, DisplayOrder = 21,
 	Name = 92, Joke = 30, Tip = 24, Tilt = -3, Paper = { 246, 238, 206 }, Ink = { 44, 34, 52 },
 	Colors = { { 120, 214, 98 }, { 74, 208, 236 }, { 255, 176, 70 }, { 238, 96, 214 }, { 255, 214, 84 } },
 }

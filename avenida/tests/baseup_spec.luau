@@ -35,7 +35,7 @@ return function(t)
 	t.eq(R.Level("Treadmill", nil), 0)
 
 	-- os nomes do Built (PlotBuilder): cada peça é de uma compra só, e o cofre e as travas da casa não ficam para trás
-	for name, kind in { House = "House", Casa2 = "House", Door = "House", Locks = "House", Fence = "Fence", Gate = "Fence", Mint = "Farm", FarmMachine2 = "Farm", Treadmill = "Treadmill" } do
+	for name, kind in { House = "House", Casa2 = "House", Door = "House", Porta = "House", Locks = "House", TravaAco = "House", Fence = "Fence", Gate = "Fence", Mint = "Farm", FarmMachine2 = "Farm", Treadmill = "Treadmill" } do
 		for _, other in { "House", "Fence", "Farm", "Treadmill" } do
 			t.eq(R.Mine(other, name), other == kind, name .. " em " .. other)
 		end
