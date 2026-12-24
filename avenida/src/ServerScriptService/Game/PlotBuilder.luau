@@ -14,8 +14,8 @@
 	- Built.Gate: o portão (atributo GatePlot, grupo GatePlot<i>), uma caixa invisível que segura quem não é dono;
 	  as grades, tábuas e o cadeado são filhos dele (o Invasion apaga e acende os filhos junto ao abrir).
 	- Built.FarmMachine1..3: uma máquina de grana por faixa de nível.
-	- Cercado: as peças FenceL, FenceR, FenceBack, FenceFrontL e FenceFrontR (grupo GatePlot<i>) ficam na mesma
-	  linha de sempre (o Plots mede "dentro do cercado" por Config.PlotLook.Wall).
+	- Cercado: as peças FenceL, FenceR, FenceBack, FenceFrontL e FenceFrontR ficam na mesma linha de sempre (o Plots mede "dentro do
+	  cercado" por Config.PlotLook.Wall) e seguram todo mundo, o dono também: só o vão do portão dá passagem.
 	Enfeites não colidem, não são tocados e ficam fora das consultas; peça pequena não faz sombra. Cada peça varia
 	±6% no brilho com um sorteio fixo por terreno, e peças encostadas ficam afastadas 0,05 (sem cintilação).
 
@@ -1107,11 +1107,12 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	-- Na cerca de madeira (1) e no alambrado (2) a caixa é INVISÍVEL de propósito e os postes, ripas e tela são
 	-- enfeites: o Combat (CombatRules.SeeThrough) deixa golpe e tiro passarem por peça invisível, então dá para
 	-- atirar pelos vãos que se vê; o muro e o portão seguram. O plotbuilder_spec prende isso.
-	-- Com um modelo 3D (Cerca3) fazendo o visual, as caixas do muro ficam quase invisíveis (WallModelAlpha), mas
-	-- ainda abaixo do SeeThrough: o muro continua segurando golpe e tiro (R18).
+	-- Todas seguram o dono também (o grupo delas é o Default): quando ele atravessava o muro, a cabeça aparecia do outro lado, como se o muro
+	-- fosse transparente. Quem passa, passa pelo portão (grupo GatePlot<i>: o dono, e quem está dentro para sair).
+	-- Com um modelo 3D (Cerca3) fazendo o visual, as caixas do muro continuam opacas, escondidas 0,05 dentro dele: é por elas que a câmera do
+	-- Roblox chega para o lado da pessoa, em vez de ficar atrás do muro.
 	local wall = level == 3
-	local alpha: number? = if not wall then 1 elseif decor then Config.Combat.WallModelAlpha else nil
-	local pieceOpts: Opts = { solid = true, group = group, alpha = alpha, shadow = wall and not decor }
+	local pieceOpts: Opts = { solid = true, alpha = if wall then nil else 1, shadow = wall and not decor }
 	local function piece(name: string, sx: number, x: number, z: number, sz: number)
 		box(ctx, m, name, x, (H + SINK) / 2, z, sx, H - SINK, sz, look.Color, look.Material, pieceOpts)
 	end
