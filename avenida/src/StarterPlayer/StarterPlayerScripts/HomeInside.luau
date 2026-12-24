@@ -376,11 +376,11 @@ local function showPile(target: Room, pile: Pile, size: number)
 	pile.parts, pile.rel = gather(model, pile.at)
 end
 
--- quanto cabe no cofre dele: a máquina de dinheiro diz o nível dela; sem achar, a primeira
+-- quanto cabe no cofre dele: a máquina de dinheiro (Built.Mint) diz o nível dela; sem achar, o primeiro
 local function vaultCap(target: Room): number
 	local built = target.plot:FindFirstChild("Built")
-	local farm = built and built:FindFirstChild("Farm")
-	local level = tonumber(farm and farm:GetAttribute("Level")) or 1
+	local mint = built and built:FindFirstChild("Mint")
+	local level = tonumber(mint and mint:GetAttribute("Level")) or 1
 	local ok, cap = pcall(Formulas.VaultCap, target.level, level)
 	return if ok then cap else 1
 end

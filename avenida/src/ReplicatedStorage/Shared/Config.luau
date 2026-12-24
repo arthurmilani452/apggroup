@@ -1984,6 +1984,7 @@ Config.Animations = {
 	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
 	VipPose = "", -- a pose de quem tem o passe VIP
 	Hack = "", -- a gambiarra na porta trancada (laço)
+	HomeKey = "", HomeSneak = "", -- entrando em casa: a chave e o empurrão na porta; de quem invade, pé ante pé com a lanterna (laço)
 	-- a perseguição da polícia: o aviso do bote, o voo, a cara no chão, os braços abertos, o bufar de quem desiste e o tropeço de quem foge
 	DiveReady = "", Dive = "", DiveDown = "", Brace = "", Pant = "", Stumble = "",
 	-- as cenas curtas: o povo no alarme, o boneco parado (e na ponta dos pés, sem fôlego, caindo de alto) e as comemorações da entrega

@@ -351,9 +351,10 @@ run("salao", function()
 	r.salao.sons = sounds
 	local function piles() local n, tall = 0, 0 for _, m in home:GetChildren() do if m:IsA("Model") and (m:FindFirstChild("Maco", true) or string.sub(m.Name, 1, 10) == "PilhaGrana") then n += 1 tall += #m:GetDescendants() end end return { n, tall } end
 	r.pilhas = { piles() }
-	local cap = require(Shared.Formulas)
-	for _, part in { 0.0002, 0.3, 0.6, 0.9 } do
-		plots[1]:SetAttribute("Vault", part * 1e6)
+	plots[1].Built.Mint:SetAttribute("Level", 7) -- quanto cabe vem do nível da casa e do da máquina de dinheiro
+	local cap = require(Shared.Formulas).VaultCap(4, 7)
+	for _, part in { 0.004, 0.3, 0.6, 0.93 } do
+		plots[1]:SetAttribute("Vault", math.floor(part * cap))
 		task.wait(0.2)
 		table.insert(r.pilhas, piles())
 	end
@@ -374,7 +375,7 @@ run("salao", function()
 	task.wait(1.5)
 	watch = nil
 	r.nasce = { stop(), frames }
-	plots[1]:SetAttribute("Vault", 9.5e5) -- entrou dinheiro: as pilhas pulam
+	plots[1]:SetAttribute("Vault", math.floor(0.98 * cap)) -- entrou dinheiro: as pilhas pulam
 	local pile, up = nil, 0
 	for _, m in home:GetChildren() do if m:IsA("Model") and m:FindFirstChild("Maco", true) then pile = m:FindFirstChild("Maco", true) end end
 	local rest = pile and pile.Position.Y or 0
@@ -808,7 +809,7 @@ def judge(result):
     row(near(s.get("cofre"), -39.5, 0.1) and 5 < s.get("altura", 0) < 8, f"o cofre grande no palco ({s.get('altura', 0):.1f} studs de altura)")
     row(any(x[2] > 0.05 for x in s.get("sons") or []), f"o som de fundo da casa toca ({[(x[0], round(x[2], 2)) for x in s.get('sons') or []]})")
     p = r.get("pilhas") or [[0, 0]] * 5
-    row(len(p) == 5 and p[0][0] < p[1][0] < p[2][0] and p[2][1] <= p[3][1] <= p[4][1], f"as pilhas crescem com o cofre ({p})")
+    row(len(p) == 5 and p[0][1] < p[1][1] < p[2][1] < p[3][1] < p[4][1], f"as pilhas crescem em quatro tamanhos com o cofre, pelo que cabe na casa 4 com a máquina 7 ({p})")
     row((r.get("placas") or [0, 0])[1:] == [["DIAMANTE GIGANTE", "COROA", "?"]] and r["placas"][0] == ["?", "?", "?"], f"os pedestais: a sombra com ?, e depois o nome dos que mais valem ({r.get('placas')})")
     row(r.get("gira", 0) > 0.05, f"os troféus giram ({r.get('gira', 0):.2f})")
     n = r.get("nasce") or [{"x": 1}, 0]

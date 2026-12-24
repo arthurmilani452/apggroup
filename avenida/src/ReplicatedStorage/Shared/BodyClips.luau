@@ -997,25 +997,25 @@ Clips.HomeSneak = {
 	Out = 0.16,
 	Keys = {
 		{ T = 0, Pose = {
-			Root = { -8, 0, 0, 0, -0.72, 0 }, Waist = { -30, 6, 0 }, Neck = { 32, -8, 0 },
+			Root = { -8, 0, 0, 0, -0.36, 0 }, Waist = { -30, 6, 0 }, Neck = { 32, -8, 0 },
 			RightShoulder = { 74, 0, -6 }, RightElbow = { 44, 0, 0 }, RightWrist = { 0, 0, 0 }, LeftShoulder = { 34, 0, -40 }, LeftElbow = { 62, 0, 0 },
 			RightHip = { 78, 0, 4 }, RightKnee = { -82, 0, 0 }, RightAnkle = { 12, 0, 0 }, LeftHip = { 18, 0, -4 }, LeftKnee = { -72, 0, 0 }, LeftAnkle = { 32, 0, 0 },
 		} },
 		{ T = 0.18, Ease = "InOut", Pose = {
-			Root = { -8, 0, 0, 0, -0.6, 0 }, Waist = { -28, 0, 0 }, Neck = { 30, 10, 0 },
+			Root = { -8, 0, 0, 0, -0.34, 0 }, Waist = { -28, 0, 0 }, Neck = { 30, 10, 0 },
 			RightHip = { 52, 0, 4 }, RightKnee = { -74, 0, 0 }, RightAnkle = { 28, 0, 0 }, LeftHip = { 60, 0, -4 }, LeftKnee = { -104, 0, 0 }, LeftAnkle = { 18, 0, 0 },
 		} },
 		{ T = 0.36, Ease = "InOut", Pose = {
-			Root = { -8, 0, 0, 0, -0.72, 0 }, Waist = { -30, -6, 0 }, Neck = { 32, 8, 0 },
+			Root = { -8, 0, 0, 0, -0.36, 0 }, Waist = { -30, -6, 0 }, Neck = { 32, 8, 0 },
 			RightShoulder = { 78, 0, -2 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 26, 0, -44 }, LeftElbow = { 66, 0, 0 },
 			RightHip = { 18, 0, 4 }, RightKnee = { -72, 0, 0 }, RightAnkle = { 32, 0, 0 }, LeftHip = { 78, 0, -4 }, LeftKnee = { -82, 0, 0 }, LeftAnkle = { 12, 0, 0 },
 		} },
 		{ T = 0.54, Ease = "InOut", Pose = {
-			Root = { -8, 0, 0, 0, -0.6, 0 }, Waist = { -28, 0, 0 }, Neck = { 30, -10, 0 },
+			Root = { -8, 0, 0, 0, -0.34, 0 }, Waist = { -28, 0, 0 }, Neck = { 30, -10, 0 },
 			RightHip = { 60, 0, 4 }, RightKnee = { -104, 0, 0 }, RightAnkle = { 18, 0, 0 }, LeftHip = { 52, 0, -4 }, LeftKnee = { -74, 0, 0 }, LeftAnkle = { 28, 0, 0 },
 		} },
 		{ T = 0.72, Ease = "InOut", Pose = {
-			Root = { -8, 0, 0, 0, -0.72, 0 }, Waist = { -30, 6, 0 }, Neck = { 32, -8, 0 },
+			Root = { -8, 0, 0, 0, -0.36, 0 }, Waist = { -30, 6, 0 }, Neck = { 32, -8, 0 },
 			RightShoulder = { 74, 0, -6 }, RightElbow = { 44, 0, 0 }, LeftShoulder = { 34, 0, -40 }, LeftElbow = { 62, 0, 0 },
 			RightHip = { 78, 0, 4 }, RightKnee = { -82, 0, 0 }, RightAnkle = { 12, 0, 0 }, LeftHip = { 18, 0, -4 }, LeftKnee = { -72, 0, 0 }, LeftAnkle = { 32, 0, 0 },
 		} },
