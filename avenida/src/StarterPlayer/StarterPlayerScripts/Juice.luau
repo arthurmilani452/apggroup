@@ -2,6 +2,7 @@
 	Juice (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Efeitos que deixam o jogo "gostoso" (tudo só na tela do jogador, sem pesar o servidor):
 	  • Juice.Shake(força, duração)  - tremor de câmera
+	  • Juice.Kick(para onde, studs, tempo) - um tranco só da câmera, para um lado do mundo, e volta (a pancada das armas)
 	  • Juice.Punch(fov, tempo)      - soco de FOV: sobe `fov` graus em `tempo` s e volta ao valor de antes
 	  • Juice.Confetti(gui, quantidade) - chuva de confete na tela
 	  • Juice.MoneyPop(parte, texto, cor) - "+$120" subindo de cima do personagem
@@ -28,13 +29,13 @@ end
 local shakePower = Instance.new("NumberValue")
 shakePower.Value = 0
 local shakeBound = false
+local kick: { way: Vector3, at: number, time: number }? = nil
 
-function Juice.Shake(power: number?, duration: number?)
-	if reduced() or (Players.LocalPlayer and Players.LocalPlayer:GetAttribute("CameraShake") == false) then
-		return -- desligado em SETTINGS
-	end
-	shakePower.Value = math.max(shakePower.Value, power or 0.6)
-	TweenService:Create(shakePower, TweenInfo.new(duration or 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = 0 }):Play()
+local function off(): boolean -- desligado em SETTINGS
+	return reduced() or (Players.LocalPlayer ~= nil and Players.LocalPlayer:GetAttribute("CameraShake") == false)
+end
+
+local function bindShake()
 	if shakeBound then
 		return
 	end
@@ -45,7 +46,15 @@ function Juice.Shake(power: number?, duration: number?)
 		if not camera then
 			return
 		end
-		if reduced() or p <= 0.001 then
+		if kick then
+			local u = (os.clock() - kick.at) / kick.time
+			if u >= 1 or reduced() then
+				kick = nil
+			else
+				camera.CFrame += kick.way * math.min(1, u * 6) * (1 - u) * (1 - u) -- vai de uma vez e volta macio
+			end
+		end
+		if reduced() or (p <= 0.001 and not kick) then
 			RunService:UnbindFromRenderStep("JuiceShake")
 			shakeBound = false
 			return
@@ -54,6 +63,23 @@ function Juice.Shake(power: number?, duration: number?)
 		local offset = Vector3.new(math.noise(t, 0, 1), math.noise(0, t, 2), 0) * p
 		camera.CFrame = camera.CFrame * CFrame.new(offset) * CFrame.Angles(0, 0, math.noise(t, t, 3) * p * 0.03)
 	end)
+end
+
+function Juice.Shake(power: number?, duration: number?)
+	if off() then
+		return
+	end
+	shakePower.Value = math.max(shakePower.Value, power or 0.6)
+	TweenService:Create(shakePower, TweenInfo.new(duration or 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = 0 }):Play()
+	bindShake()
+end
+
+function Juice.Kick(way: Vector3, power: number, time: number)
+	if off() or way.Magnitude < 0.01 then
+		return
+	end
+	kick = { way = way.Unit * power, at = os.clock(), time = time }
+	bindShake()
 end
 
 ---------------------------------------------------------------------

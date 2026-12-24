@@ -253,10 +253,7 @@ function KnockFX.Start(opts: Opts): boolean
 			release(victim)
 		end
 	end
-	opts.Job(function(t: number): boolean
-		if ended then
-			return false
-		end
+	local function frame(t: number): boolean
 		local up = victim:GetAttribute("Knocked") ~= true and t > 0.5 -- levantou antes da hora
 		if live[victim] ~= me or not victim.Parent or not root.Parent or t >= length + opts.Pause or up then
 			stop()
@@ -295,6 +292,17 @@ function KnockFX.Start(opts: Opts): boolean
 			nextThump += 1
 		end
 		return true
+	end
+	opts.Job(function(t: number): boolean
+		if ended then
+			return false
+		end
+		local ok, on = pcall(frame, t)
+		if not ok then -- um erro nunca deixa ninguém preso numa pose
+			stop()
+			error(on, 0)
+		end
+		return on
 	end)
 	return true
 end

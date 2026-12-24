@@ -2053,13 +2053,13 @@ Config.Animations = {
 
 -- As armas (Shared/WeaponMoves): um lugar de ID para cada gesto. "" = o feito por código; um ID aqui ganha dele (docs/animacoes-do-dono.md)
 for name, id in {
-	SocoDraw = "", SocoGuard = "", SocoA = "", SocoB = "", SocoHurt = "",
-	ChineloDraw = "", ChineloHold = "", ChineloRun = "", ChineloA = "", ChineloB = "", ChineloHurt = "",
-	TacoMadeiraDraw = "", TacoMadeiraHold = "", TacoMadeiraRun = "", TacoMadeiraA = "", TacoMadeiraB = "", TacoMadeiraHurt = "",
-	PeDeCabraDraw = "", PeDeCabraHold = "", PeDeCabraRun = "", PeDeCabraA = "", PeDeCabraB = "", PeDeCabraHurt = "",
-	EstilingueDraw = "", EstilingueHold = "", EstilingueRun = "", EstilingueA = "", EstilingueB = "", EstilingueHurt = "",
-	TacoAluminioDraw = "", TacoAluminioHold = "", TacoAluminioRun = "", TacoAluminioA = "", TacoAluminioB = "", TacoAluminioHurt = "",
-	PistolaDraw = "", PistolaHold = "", PistolaRun = "", PistolaGuard = "", PistolaA = "", PistolaB = "", PistolaBlow = "", PistolaHurt = "",
+	SocoDraw = "", SocoGuard = "", SocoA = "", SocoB = "", SocoC = "", SocoHurt = "", SocoKO = "",
+	ChineloDraw = "", ChineloHold = "", ChineloRun = "", ChineloA = "", ChineloB = "", ChineloC = "", ChineloHurt = "", ChineloKO = "",
+	TacoMadeiraDraw = "", TacoMadeiraHold = "", TacoMadeiraRun = "", TacoMadeiraA = "", TacoMadeiraB = "", TacoMadeiraC = "", TacoMadeiraHurt = "", TacoMadeiraKO = "",
+	PeDeCabraDraw = "", PeDeCabraHold = "", PeDeCabraRun = "", PeDeCabraA = "", PeDeCabraB = "", PeDeCabraC = "", PeDeCabraHurt = "", PeDeCabraKO = "",
+	EstilingueDraw = "", EstilingueHold = "", EstilingueRun = "", EstilingueA = "", EstilingueB = "", EstilingueC = "", EstilingueHurt = "", EstilingueKO = "",
+	TacoAluminioDraw = "", TacoAluminioHold = "", TacoAluminioRun = "", TacoAluminioA = "", TacoAluminioB = "", TacoAluminioC = "", TacoAluminioHurt = "", TacoAluminioKO = "",
+	PistolaDraw = "", PistolaHold = "", PistolaRun = "", PistolaGuard = "", PistolaA = "", PistolaB = "", PistolaC = "", PistolaBlow = "", PistolaHurt = "", PistolaKO = "",
 } do
 	(Config.Animations :: any)[name] = id
 end
@@ -2074,6 +2074,7 @@ Config.BodyAnim = { Far = 130, FarLow = 70, PreloadTime = 6 }
 Config.Models = {
 	Andaime2 = 101984181022125,
 	Andaime3 = 134313944598019,
+	AnelChao = 0, -- as peças dos golpes (GolpesPecas.py: esta, a estrela, as cinco luas, a poeira, o raio, o passarinho e a sola): esperando o envio; até lá, peças simples (HitPieces)
 	Apito = 121317512967696,
 	ArCondicionado = 126564460922774,
 	Arbusto1 = 92839245603935,
@@ -2181,6 +2182,7 @@ Config.Models = {
 	Esteira8 = 95369022739742,
 	Esteira9 = 111834166809512,
 	Estilingue = 107668064787151,
+	EstrelaPancada = 0,
 	FachadaArcade = 92730288736636,
 	FachadaBrinquedos = 103552276959370,
 	FachadaEletronicos = 133830429905692,
@@ -2255,6 +2257,11 @@ Config.Models = {
 	LinhasBase = 98659707675263,
 	Lixeira = 91196379322679,
 	LixeiraEsconde = 83223598166733,
+	LuaAluminio = 0,
+	LuaChinelo = 0,
+	LuaPeDeCabra = 0,
+	LuaSoco = 0,
+	LuaTaco = 0,
 	Macarico = 116346323727201,
 	Malote = 106617581517663,
 	Mansao = 104052089547672,
@@ -2301,6 +2308,7 @@ Config.Models = {
 	PaoFrances = 71578783345851,
 	Parquinho = 133179554550299,
 	Passarela = 94394060856505,
+	PassarinhoTonto = 0,
 	PeDeCabra = 81268903754360,
 	Pedra1 = 126958012800352,
 	Pedra2 = 111283687150090,
@@ -2318,6 +2326,7 @@ Config.Models = {
 	PlacaVelha = 139167619450365,
 	PlantaPraia = 93831900787256,
 	PocaLava = 81326099650329,
+	PoeiraRedonda = 0,
 	Pombo = 130665807344654,
 	Ponto = 138782712175206,
 	PontoOnibus = 122077278571383,
@@ -2338,6 +2347,7 @@ Config.Models = {
 	Quintal = 132622799209487,
 	QuiosquePraia = 103834246216121,
 	Radio = 76702728893221,
+	RaioChoque = 0,
 	RedeVolei = 78915168197018,
 	RelogioBolso = 70870713010149,
 	RelogioCuco = 99664764756786,
@@ -2347,6 +2357,7 @@ Config.Models = {
 	SacoAreia = 123652645904783,
 	Semaforo = 136669977910617,
 	Skate = 80115282675239,
+	SolaCarimbo = 0,
 	SonhoOuro = 126513022115787,
 	SorveteDiamante = 90131862104573,
 	TacoAluminio = 117483605779338,

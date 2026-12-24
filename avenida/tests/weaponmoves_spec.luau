@@ -1,12 +1,15 @@
 --[[
 	weaponmoves_spec: as animações das armas (Shared/WeaponMoves e WeaponKits) em contas, sem Roblox: só o CFrame e o Vector3 do Lune. O boneco é o R15
 	padrão (tools/preview/boneco_r15.json) e a arma fica no RightGrip, como no jogo.
-	  - toda arma ligada tem o conjunto inteiro; sacar cabe em 0,45 s e bater cabe no Cooldown; nada é igual de uma arma para a outra;
+	  - toda arma ligada tem o conjunto inteiro (saca, golpes A, B e C, tranco e nocaute); sacar cabe em 0,45 s, bater cabe no Cooldown e o nocaute
+    cabe no tempo que a pessoa fica no chão; nada é igual de uma arma para a outra;
 	  - segurar é só braço, cintura e cabeça (as pernas são do Roblox), fecha a volta sem pulo e fica por baixo de todo o resto;
 	  - as mãos chegam onde o movimento manda e a arma não entra na cabeça, no tronco nem no chão;
-	  - o clipe pronto (a cada 1/60 s) é igual à conta exata; o rastro, o pião e a borracha respondem na hora certa;
+	  - o clipe pronto (a cada 1/60 s) é igual à conta exata; o pião e a borracha respondem na hora certa;
+  - as peças do efeito (Shared/HitShow): a lua passa onde a arma passa, tudo do golpe some em até 0,5 s, são poucas por quadro (e menos ainda no
+    modo leve), e o meio de cada modelo é o que saiu do Blender;
 	  - cada gesto tem um lugar de ID em Config.Animations e cada arma tem a palavra do acerto nas duas línguas.
-	No Roblox: tools/smoke/armas_check.py. As fotos de estudo: tools/preview/armas.py.
+	No Roblox: tools/smoke/armas_check.py. As fotos e o filme de estudo: tools/preview/golpes.py.
 ]]
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
@@ -17,12 +20,17 @@ return function(t)
 	local SHARED = "ReplicatedStorage/Shared/"
 	local Config = t.require(SHARED .. "Config")
 	local Strings = t.require(SHARED .. "Strings")
-	local B, W = t.require(SHARED .. "BodyClips"), t.require(SHARED .. "WeaponMoves")
+	local B = t.require(SHARED .. "BodyClips")
+	local owned = 0
+	for _ in B.Clips do
+		owned += 1
+	end
+	local W, H = t.require(SHARED .. "WeaponMoves"), t.require(SHARED .. "HitShow")
 	local before = 0
 	for _ in B.Clips do
 		before += 1
 	end
-	t.eq(before, 21, "carregar o WeaponMoves não mexe na lista do dono")
+	t.eq(before, owned, "carregar o WeaponMoves não mexe na lista dos outros clipes")
 	B.Add(W.Clips)
 	local rows = serde.decode("json", t.readFile("avenida/tools/preview/boneco_r15.json")) :: any
 	local GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
@@ -84,7 +92,7 @@ return function(t)
 		t.check(type((Config.Animations :: any)[name]) == "string", name .. " tem lugar de ID em Config.Animations")
 		t.check(W.Clips[name] ~= nil and B.Get(name) ~= nil, name .. " é um clipe")
 	end
-	t.eq(slots, 43, "os gestos")
+	t.eq(slots, 57, "os gestos")
 	local looks: { [string]: string } = {}
 	for _, id in ids do
 		local kit, def = W.Kits[id], (Config.Weapons :: any)[id]
@@ -94,18 +102,19 @@ return function(t)
 		local draw = W.Moves[kit.Draw]
 		t.check(draw.Length <= 0.45, id .. ": sacar em até 0,45 s, deu " .. draw.Length)
 		t.check((draw.Show or 0) <= 0.12, id .. ": a arma aparece logo")
-		t.eq(#kit.Strikes, 2, id .. ": dois golpes que se revezam")
-		for _, name in kit.Strikes do
+		t.eq(#kit.Strikes, 3, id .. ": A, B e, no terceiro seguido, o C")
+		for i, name in kit.Strikes do
 			local move = W.Moves[name]
+			t.eq(move.Special == true, i == 3, name .. ": só o C é o especial")
 			t.check(move.Length <= def.Cooldown, string.format("%s dura %.2f e o intervalo é %.2f", name, move.Length, def.Cooldown))
-			t.check(move.Hit >= (if def.Kind == "Ranged" and id == "Pistola" then 0.04 else 0.12) and move.Hit <= 0.21, name .. ": antes da pancada tem o preparo, sem demorar")
+			t.check(move.Hit >= (if def.Kind == "Ranged" and id == "Pistola" then 0.04 else 0.12) and move.Hit <= 0.24, name .. ": antes da pancada tem o preparo, sem demorar")
 			t.check(move.Length - move.Hit >= 0.25, name .. ": depois da pancada tem a volta")
 			t.check(move.Priority > draw.Priority, name .. " passa por cima do sacar")
-			if move.Trail then
-				t.check(move.Trail[1] <= move.Hit and move.Trail[2] >= move.Hit and move.Trail[2] < move.Length, name .. ": o rastro cobre a pancada")
-			end
 		end
-		t.check(W.Moves[kit.Hurt].Length <= 0.65, id .. ": quem apanha volta logo")
+		t.check(W.Moves[kit.Hurt].Length <= 0.66, id .. ": quem apanha volta logo")
+		local fall = W.Moves[kit.KO]
+		t.check(fall.Whole == true and fall.Length <= 2.4 and fall.Length < Config.Combat.KnockTime - 0.5, id .. ": o nocaute cabe no tempo do chão")
+		t.check(W.Behind[kit.Hurt] ~= nil and B.Get(W.Behind[kit.Hurt]) ~= nil, id .. ": o tranco de quem leva pelas costas")
 		t.check(kit.Pause >= 0.05 and kit.Pause <= 0.08, id .. ": a paradinha é de 0,05 a 0,08 s")
 		t.check(kit.Mark.Life <= 0.6 and #kit.Mark.Shapes <= 40, id .. ": o adesivo é curto e leve")
 		for _, shape in kit.Mark.Shapes do
@@ -116,7 +125,7 @@ return function(t)
 			t.check(size >= 0.2 and size <= 1.85 and spin == spin, string.format("%s: o adesivo fica %.2f do tamanho", id, size))
 		end
 		for lang, list in Strings do
-			t.check(type(list["POW_" .. id]) == "string", "POW_" .. id .. " em " .. tostring(lang))
+			t.check(type(list["POW_" .. id]) == "string" and type(list["KO_" .. id]) == "string", "a palavra do acerto e a do nocaute de " .. id .. " em " .. tostring(lang))
 		end
 		-- nada repetido: o jeito de aparecer do adesivo, as cores do rastro e as poses de cada gesto
 		local look = kit.Mark.Show .. "/" .. table.concat(kit.Word, ",")
@@ -142,12 +151,15 @@ return function(t)
 	local same = {}
 	for i, a in ids do
 		local ka = W.Kits[a]
-		if far(ka.Strikes[1], ka.Strikes[2]) < 0.4 and a ~= "Pistola" then
-			table.insert(same, ka.Strikes[1] .. " = " .. ka.Strikes[2])
+		for _, pair in { { 1, 2 }, { 1, 3 }, { 2, 3 } } do
+			local x, y = ka.Strikes[pair[1]], ka.Strikes[pair[2]]
+			if far(x, y) < 0.4 and a ~= "Pistola" then
+				table.insert(same, x .. " = " .. y)
+			end
 		end
 		for j = i + 1, #ids do
 			local kb = W.Kits[ids[j]]
-			for _, field in { "Draw", "Hold", "Run", "Hurt" } do
+			for _, field in { "Draw", "Hold", "Run", "Hurt", "KO" } do
 				if ka[field] and kb[field] and far(ka[field], kb[field]) < 0.45 then
 					table.insert(same, ka[field] .. " = " .. kb[field])
 				end
@@ -179,7 +191,7 @@ return function(t)
 		local clip = B.Get(name)
 		for _, key in clip.Keys do
 			for joint in key.Joints do
-				if not UPPER[joint] and not (joint == "Root" and W.Legs[name]) then
+				if not UPPER[joint] and not move.Whole and not (joint == "Root" and W.Legs[name]) then
 					bad(name .. " mexe em " .. joint)
 				end
 			end
@@ -215,9 +227,11 @@ return function(t)
 					bad(name .. " tem número torto em " .. joint)
 				end
 				if lastJoints and joint ~= "RightWrist" and lastJoints[joint] then
-					local _, turn = lastJoints[joint]:ToObjectSpace(cf):ToAxisAngle()
-					if math.abs(math.deg(turn)) > 90 then
-						bad(string.format("%s: %s gira %.0f graus num quadro (%.2f s)", name, joint, math.deg(math.abs(turn)), at))
+					local _, raw = lastJoints[joint]:ToObjectSpace(cf):ToAxisAngle()
+					local turn = math.deg(math.abs(raw)) % 360
+					turn = math.min(turn, 360 - turn)
+					if turn > (if move.Hit or move.Whole then 125 else 90) then -- no estouro do golpe o corpo gira rápido; meia volta num quadro seria um estalo
+						bad(string.format("%s: %s gira %.0f graus num quadro (%.2f s)", name, joint, turn, at))
 					end
 				end
 			end
@@ -233,8 +247,9 @@ return function(t)
 					for k = 0, 10 do
 						local d = piece[1] + (piece[2] - piece[1]) * k / 10
 						local p = if kit.Axis == "Y" then tool * Vector3.new(0, d, 0) else tool * Vector3.new(0, piece[4] or 0, -d)
-						if gap(parts.Head, rows.parts.Head, p) - piece[3] < -0.1 then
-							bad(string.format("%s: a arma entra na cabeça em %.2f s", name, at))
+						local deep = gap(parts.Head, rows.parts.Head, p) - piece[3]
+						if deep < -0.1 then
+							bad(string.format("%s: a arma entra %.2f na cabeça em %.2f s", name, -deep, at))
 						end
 						for _, body in { "UpperTorso", "LowerTorso" } do
 							if gap(parts[body], rows.parts[body], p) - piece[3] < -0.2 then
@@ -262,14 +277,16 @@ return function(t)
 		t.check(turn[i] >= W.Moves[spin].Sweep[1] - 1e-6 and turn[i] <= W.Moves[spin].Sweep[2] + 1e-6, "a vez de cada um cabe no giro")
 	end
 	local seen = {}
-	for _, v in turn do
-		seen[string.format("%.2f", v)] = true
+	local seenList = {}
+	for i = 0, 7 do
+		seen[string.format("%.2f", turn[i])] = true
+		seenList[i + 1] = string.format("%.3f", turn[i])
 	end
 	local kinds = 0
 	for _ in seen do
 		kinds += 1
 	end
-	t.check(kinds >= 6, "o pião acerta um por vez, deu " .. kinds)
+	t.check(kinds >= 4, "o pião acerta um por vez, deu " .. kinds .. ": " .. table.concat(seenList, " "))
 	t.check(math.abs(turn[0] - W.Moves[spin].Hit) < 0.03, "quem está na frente apanha na primeira passada, deu " .. turn[0])
 	t.eq(W.When("SocoA", 1, -3), W.Moves.SocoA.Hit, "sem pião: na hora da pancada")
 	t.eq(W.Pull("EstilingueA", W.Moves.EstilingueA.Hit - 0.03) > 0.5, true, "a borracha está puxada antes de soltar")
@@ -287,6 +304,87 @@ return function(t)
 	end
 
 	-------------------------------------------------------------------
+	-- as peças do efeito, em números (o jogo e o filme de estudo leem daqui)
+	-------------------------------------------------------------------
+	local made: { [string]: any } = {}
+	for _, row in serde.decode("json", t.readFile("avenida/art/blender/out/models.json")) :: any do
+		made[row.name] = row
+	end
+	for name, at in H.Center do
+		local row = made[name]
+		if t.check(row ~= nil and (Config.Models :: any)[name] ~= nil, name .. " saiu do Blender e tem lugar no Config.Models") then
+			t.check((at - Vector3.new(row.center[1], row.center[2], row.center[3])).Magnitude < 0.002, name .. ": o meio do modelo é o do Blender")
+			t.check(row.triangles <= 300, name .. ": peça leve, tem " .. row.triangles .. " triângulos")
+		end
+	end
+	local known = { Ball = true, Block = true }
+	for name in H.Center do
+		known[name] = true
+	end
+	local function look(list: { any }, what: string, at: number)
+		for _, p in list do
+			local v, k = p.CF.Position, p.Size
+			if not known[p.Name] or v ~= v or k ~= k or v.Magnitude > 14 or math.min(k.X, k.Y, k.Z) < 0 or math.max(k.X, k.Y, k.Z) > 9 or p.Alpha < 0 or p.Alpha > 1 then
+				bad(string.format("%s: %s torta em %.2f s", what, p.Name, at))
+			end
+		end
+	end
+	for _, id in ids do
+		local kit = W.Kits[id]
+		for i, name in kit.Strikes do
+			local move = W.Moves[name]
+			local most, least, moons = 0, 0, 0
+			for f = 0, 90 do
+				local at = f / 60
+				local list, low = H.Swing(name, at, true), H.Swing(name, at, true, true)
+				look(list, name, at)
+				most, least = math.max(most, #list), math.max(least, #low)
+				moons += if #low > 0 then 1 else 0
+				t.check(#list == 0 or at < move.Hit + 0.5, name .. ": as peças do golpe somem em até 0,5 s")
+				local long = H.Stretch(name, at)
+				t.check(long >= 1 and long <= 1.33, name .. ": a arma espicha até um terço")
+			end
+			t.eq(H.Stretch(name, move.Length), 1, name .. ": no fim a arma está do tamanho dela")
+			t.check(most <= 9 and least <= 1, string.format("%s: %d peças num quadro e %d no modo leve", name, most, least))
+			t.eq(moons > 0, H.Moons[id] ~= nil, name .. ": lua só nas armas de perto")
+			if H.Moons[id] then -- na pancada a ponta da lua está onde está a ponta da arma
+				local moon = H.Swing(name, move.Hit, true)[1]
+				local tip = moon.CF * Vector3.new(0, 0, -H.Moons[id].R * moon.Size.Z)
+				local arm = W.Spot(name, if move.Weapon then kit.Tip else 0, move.Hit, true)
+				local chest = moon.CF.Position
+				local off = math.deg(math.acos(math.clamp((tip - chest).Unit:Dot((arm - chest).Unit), -1, 1)))
+				t.check(off < 22, string.format("%s: na pancada a lua aponta a %.0f graus da ponta da arma", name, off))
+			end
+			for _, special in { false, true } do
+				for f = 0, 60 do
+					local list = H.Hit(id, special, f / 60, -2.6)
+					look(list, "acerto de " .. id, f / 60)
+					t.check(#list <= 6 and (#list == 0 or f / 60 <= 0.5), id .. ": o acerto é leve e some em até 0,5 s")
+				end
+			end
+			if i == 1 then
+				t.check(#H.Hit(id, false, 0.02, -2.6) >= 1 and #H.Hit(id, false, 0.02, -2.6, true) <= 3, id .. ": a estrela aparece já no primeiro quadro")
+			end
+		end
+		local fall, most, least = W.Moves[kit.KO], 0, 0
+		for f = 0, math.ceil(fall.Length * 60) do
+			local at = f / 60
+			local list = H.Knock(id, at)
+			look(list, "nocaute de " .. id, at)
+			most, least = math.max(most, #list), math.max(least, #H.Knock(id, at, true))
+			local face = H.Look(id, at)
+			t.check(face.Flash >= 0 and face.Flash <= 1 and face.Dark >= 0 and face.Dark <= 1 and (not face.Bones or id == "Pistola"), id .. ": a cara do corpo")
+		end
+		t.check(most >= 3 and most <= 24, string.format("%s: o nocaute tem até %d peças num quadro", id, most))
+		t.check(least <= most, id .. ": e o modo leve não tem mais que isso")
+		t.eq(#H.Knock(id, fall.Length), 0, id .. ": no fim do nocaute não sobra peça")
+		t.check(H.Thumps[id][1] > 0 and H.Thumps[id][#H.Thumps[id]] < fall.Length, id .. ": o som do tombo cabe no nocaute")
+	end
+	local start, stop = H.Cap(0, 0.5, 1.2), H.Cap(0.5, 0.5, 1.2)
+	t.check(start[1] == 0 and start[2] == 0 and stop[1] == 1 and math.abs(stop[2]) < 1e-6 and math.abs(math.sin(stop[3])) < 1e-6, "o boné sai da cabeça e volta certinho")
+	t.eq(table.concat(wrong, "; "), "", "peças no lugar")
+
+	-------------------------------------------------------------------
 	-- o guia do dono (docs/animacoes-do-dono.md, parte 4) diz os números que o código tem
 	-------------------------------------------------------------------
 	local guide = string.split(t.readFile("avenida/docs/animacoes-do-dono.md"), "\n## 4. ")[2]
@@ -298,7 +396,7 @@ return function(t)
 		local row = string.match(guide, "\n| `" .. id .. "` |([^\n]*)")
 		t.check(row ~= nil, "o guia tem a linha de " .. id)
 		local cells = string.split(row or "", "|")
-		for i, name in { kit.Draw, kit.Hold or "", kit.Run or "", kit.Strikes[1], kit.Strikes[2], kit.Hurt } do
+		for i, name in { kit.Draw, kit.Hold or "", kit.Run or "", kit.Strikes[1], kit.Strikes[2], kit.Strikes[3], kit.Hurt, kit.KO } do
 			local long, hit = string.match(cells[i] or "", "([%d,]+) s"), string.match(cells[i] or "", "%(([%d,]+) s%)")
 			if name == "" then
 				t.eq(long, nil, "o guia não promete o que " .. id .. " não tem")

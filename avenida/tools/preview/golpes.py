@@ -6,6 +6,7 @@ O filme e as fotos grandes dos golpes: cada arma saca, bate A, B e C, e o C derr
     python3 avenida/tools/preview/golpes.py mapa.json <pasta> --filme [Arma ...]      armas.mp4 (960x540, 24 quadros por segundo, com os sons do jogo)
     python3 avenida/tools/preview/golpes.py mapa.json <pasta> --fotos [Arma ...]      três fotos grandes de cada arma: carrega, acerta, nocaute
     python3 avenida/tools/preview/golpes.py mapa.json <pasta> --pecas             as peças do efeito, uma a uma (pecas.jpg)
+    --fundo=<pasta> guarda as fotos do mapa (as câmeras são sempre as mesmas) para a próxima vez
     python3 avenida/tools/preview/golpes.py mapa.json <pasta> --instantes=0.8,C+0.05,K+0.4 <Arma>    esses segundos (A, B, C = a pancada; K = o nocaute)
 
 É ESTUDO, e cada imagem diz isso: o boneco é de blocos (no jogo é o avatar de quem joga) e a luz é a da prévia. O movimento é o do Blender
@@ -338,11 +339,22 @@ def shoot(world, frames, out, size, actors):
             json.dump(world, f)
         with open(filme, "w", encoding="utf-8") as f:
             json.dump(dict(luz=dict(pos=[SPOT[0], 6, SPOT[1] - 24], target=[SPOT[0], 2, SPOT[1]], zone=2), chao=FLOOR + 0.02, frames=frames), f)
-        with roubo.turn():
+        with roubo.turn(3):
             run = subprocess.run(["nice", "node", os.path.join(HERE, "render.mjs"), cena, out, "--tamanho=%dx%d" % size, "--filme=" + filme, *(["--atores"] if actors else [])],
                                  cwd=os.path.join(ROOT, "avenida"), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         print(run.stdout.strip()[-400:])
     return [os.path.join(out, "q%04d.png" % i) for i in range(len(frames))]
+
+
+def backdrops(ground, plates, names, folder, size, tmp):
+    """As fotos do mapa atrás de cada tomada. Com --fundo=<pasta> elas ficam guardadas: só as que faltam são tiradas."""
+    os.makedirs(folder, exist_ok=True)
+    files = [os.path.join(folder, "%s_%d_%dx%d.png" % (w, k, *size)) for w, k in names]
+    lost = [i for i, path in enumerate(files) if not os.path.exists(path)]
+    if lost:
+        for i, path in zip(lost, shoot(ground, [plates[i] for i in lost], os.path.join(tmp, "fundo"), size, False)):
+            Image.open(path).convert("RGB").save(files[i])
+    return [Image.open(path).convert("RGB") for path in files]
 
 
 def compose(plate, path, frame, info, size, weapon, word):
@@ -504,7 +516,7 @@ def main(args):
                 frames.append(frame)
                 notes.append(note)
             notes[-1]["cena"] = (cena, len(times))
-        backs = [Image.open(p).convert("RGB") for p in shoot(ground, plates, os.path.join(tmp, "fundo"), full, False)]
+        backs = backdrops(ground, plates, [(w, k) for w in weapons for k in (0, 1)], opts.get("fundo") or os.path.join(tmp, "fundos"), full, tmp)
         names = shoot(empty, frames, os.path.join(tmp, "q"), full, True)
         folder = os.path.join(tmp, "f")
         os.makedirs(folder)

@@ -226,6 +226,7 @@ def prefix_rules():
     return {
         "WEAPON_": weapons,
         "POW_": weapons,
+        "KO_": weapons,
         "SHOP_SAY_": weapons + ["Smoke", "Banana", "Skate"],
         "ESCAPE_": ["Smoke", "Banana", "Skate"],
         "HIDE_": ["Lixeira", "Arbusto"],

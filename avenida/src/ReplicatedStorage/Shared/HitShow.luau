@@ -24,6 +24,7 @@ local rad = math.rad
 local INK, WHITE, SMOKE = { 40, 28, 56 }, { 255, 252, 240 }, { 92, 88, 104 }
 local FLOOR = -3.19 -- o chão, da raiz do boneco padrão
 local CHEST = Vector3.new(0, 0.45, 0) -- o golpe gira em volta do peito
+local LEAN = rad(28) -- o tombo do giro deitado
 local BEFORE, AFTER = 0.05, 0.17 -- a lua vive disto antes a isto depois da pancada (segundos)
 
 -- o meio da caixa de cada modelo (o models.json): o Roblox põe a origem do modelo aí, e as contas daqui usam a origem do desenho
@@ -145,6 +146,11 @@ local function arcOf(name: string, legs: boolean?): Arc
 	end
 	up = if up.Magnitude > 0.05 then up.Unit else Vector3.yAxis
 	way = (way - up * way:Dot(up)).Unit
+	-- giro deitado, visto de lado ou de trás, vira um risco: tomba a lua em volta da linha da pancada, com o lado direito (o da arma) mais baixo
+	local flat = math.acos(math.clamp(math.abs(up.Y), 0, 1))
+	if flat < LEAN then
+		up = CFrame.fromAxisAngle(way, LEAN - flat) * up
+	end
 	local from, to = hit - BEFORE, hit + AFTER
 	if move.Sweep then
 		from, to = move.Sweep[1], move.Sweep[2] + 0.1
