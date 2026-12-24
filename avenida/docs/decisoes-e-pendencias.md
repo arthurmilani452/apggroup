@@ -957,3 +957,35 @@ O dono, testando a versão 403: "quando vai roubar do caixa nao esta fazendo as 
 - **O muro segura o dono também.** As peças do cercado estavam no grupo de colisão do portão, que o dono atravessa; a cabeça aparecia do outro lado. Agora só o vão do portão dá passagem, e as caixas do muro ficaram opacas dentro do modelo, para a câmera do Roblox não passar para trás dele.
 - **Conferido no servidor do Roblox:** `roubo_check.py --caixas` (41 pontos) e `--itens` (25) e `game_check.py` (253, com os cinco lados do cercado nas sete bases).
 - **Não conferido:** nenhum jogador de verdade viu ainda.
+
+## Entradas das zonas (24/12/2026, ainda não publicadas)
+
+O dono apontou dois problemas nas placas das zonas: um cartão escuro que ficava sempre voando em cima de cada arco, e os cinco arcos com a mesma cara. O cartão saiu, e cada zona ganhou uma entrada só dela.
+
+- **O que voava era o cartão `ZoneInfoSign`** (nome, estrelas de perigo e arma), sempre virado para a câmera e com tamanho fixo na tela: no celular ele tapava um quarto da altura. O perigo e a arma já aparecem na lista de golpes do celular. Os **carros voadores** da Cidade Neon também passavam o tempo todo em cima das entradas 4 e 5: as duas rotas baixas agora ficam entre elas, a 35 studs ou mais de cada uma.
+- **Seis modelos novos** (`art/blender/Entradas.py`): `ArcoBairro` (postes de madeira com fio embolado, o nome do jogo, o caramelo mascarado com a linguiça, tênis no fio e pipa), `ArcoPraia` (duas pranchas, nome em boias penduradas, o 2 é um pato de boia, a gaivota mascarada levou o chinelo), `ArcoDeserto` (cactos de chapéu, nome em tábuas pregadas, o bode mascarado bebendo do galão), `ArcoNeon` (torres de caixa de som, letras de letreiros diferentes com fita, um O que falha, o mico mascarado abraçado numa lâmpada acesa, com a tomada pendurada no rabo), `ArcoNobre` (colunas com arbusto em cifrão, moldura dourada, a capivara mascarada de peruca de barão com os talheres) e `ArcoObra` (o tapume NOVAS ZONAS, com o tatu mascarado de cone).
+- **Decisão E1: o nome é uma malha 3D por idioma** (`Letras3D.py`, `SignRules`). O modelo traz `NomePt` e `NomeEn`; a tela de cada pessoa esconde a que não é a dela (`WorldSigns.localizeMesh`). Uma placa nova com nome em 3D usa o mesmo caminho: as peças com `Pt` ou `En` no fim do rótulo e a âncora com `Alpha_<Rótulo>En = 1`.
+- **Decisão E2: as frases são texto do jogo**, em letra de pincel (`PermanentMarker`), com `TextKey`: a plaquinha de cada entrada e as costas, que quem volta com o malote lê. O lugar de cada uma está em `art/blender/plaquinhas.json`, lido pelo Blender (a tábua) e pelo gerador (`builder/placas.py`).
+- **Decisão E3: nada flutua e nada gira sem parar.** O bicho balança poucos graus e a letra O falha de leve (`WorldLife`, contas em `WorldLifeRules`); com gráficos baixos ou menos movimento, tudo fica parado.
+- **De noite o nome acende na cor dele** (`NightGlow` + `NightSign` + `NightTone`, o mesmo jeito dos letreiros das lojas).
+- **A capivara não usa cartola nem gravata-borboleta**: num bicho marrom isso fica igual ao urso de um jogo de terror famoso. A primeira versão tinha, e virou peruca de barão com babado de renda. Ao mexer nos bichos, olhe a silhueta antes: máscara e roubo são nossos, o resto não pode lembrar personagem de ninguém.
+- **As duas placas mais sem graça da rua também mudaram**, sem modelo novo e sem triângulo a mais. A placa de rua (`PlacaRua`) era a mesma azul nas cinco zonas e agora
+  tem as cores e a letra da entrada da zona dela (`street.LOOKS`). Os quatro outdoors da Cidade Neon diziam "24H", "ZAP!", "NEON" e "★★★" e agora contam uma piada
+  cada um (`neon.OUTDOOR_JOKES`, em PT e EN). Ficaram para outra rodada: a placa FERRO-VELHO, o PONTO de ônibus e os seis letreiros verticais da Cidade Neon.
+- Os pilares que colidem continuam nos mesmos lugares e a rua continua livre (nada a menos de 11,5 studs do chão em cima da pista).
+- **Peso:** os seis modelos somam 39.009 triângulos diferentes, no lugar dos 6.220 dos seis antigos; 16.922 são as letras em duas línguas, e a tela
+  desenha uma só (de 2.800 a 7.600 por entrada). No mapa, só com esta frente (a soma com as outras é da junção): malha guardada 521.520 (antes 488.731), pior vista 570.944 (antes 565.894; teto 600.000), tudo ao mesmo
+  tempo 1.275.255 (teto 1.300.000), 9.887 peças no arquivo (antes 9.928). **A malha guardada passa do teto antigo de 500.000**: o teste foi a 540.000 nesta frente, e a
+  decisão final (aceitar ou cortar) fica para a junção, que soma todas as frentes. Onde cortar primeiro, se precisar: as letras em inglês (7.272) e os bichos.
+- **Com a festa de Natal ligada, a pior vista fica em 599.991 só com esta frente, quase no teto de 600.000** (`test_natal_orcamento`; antes dela eram 594.941).
+  **Na soma com as outras frentes o teste falha: 607.876.** Os modelos novos que mais pesam nesse lugar são os dez `PosteBairro` (6.870), o `LetreiroPastelaria` (5.758), os
+  dez `PostePraia` (5.180) e o `LetreiroQuiosque` (4.976); as duas entradas somam 7.183 (as antigas, 2.133). Falta decidir onde cortar. As entradas 1 e 2 aparecem
+  juntas desse lugar (x = 135) e por isso foram feitas mais leves que as outras: alívio mais forte (`simplify.DISTANCE`), menos no nome (`Model.crisp`), e um teste
+  que não deixa as duas somarem mais de 7.190. Qualquer peça nova perto da entrada da Praia precisa tirar outra de lá. O preço do corte é o contorno das letras da PRAIA, mais quadrado que na primeira versão: se sobrar
+  espaço, baixe os `tol` do nome em `arco_praia` (hoje 0,05 e 0,18; eram 0,013 e 0,07).
+- **Falta enviar os seis modelos ao grupo** (ID 0 em `Config.Models`). Enquanto isso, o jogo mostra a reserva: dois pilares, uma trave e a placa com o nome.
+- **Conferido:** os testes do que mudou, as regras em Lune e o selene sem falha; no servidor do Roblox, o `placas_check.py` com os seis modelos de mentira
+  (os nomes e os lugares das peças de verdade): a troca, o idioma em cada tela, as frases, nada voando, o que balança e para com menos movimento, o nome aceso de noite e de volta
+  de manhã, a rua livre em 1.128 raios. O mapa foi comparado peça por peça com o de antes: fora das entradas e das rotas dos carros voadores, só a última pista dos
+  pedestres ficou 0,15 stud mais comprida (e a viatura da zona 5 andou 0,07).
+- **Não conferido:** nada foi visto no Studio, num celular ou por um jogador de verdade; os modelos ainda não foram enviados, então o Roblox nunca abriu esses arquivos; o desempenho num aparelho não foi medido.

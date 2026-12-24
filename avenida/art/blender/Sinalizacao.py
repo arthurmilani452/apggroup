@@ -28,7 +28,7 @@ HOUSING = lp.rgb(34, 36, 44)
 BACKPLATE = lp.rgb(20, 20, 24)
 YELLOW = lp.rgb(255, 196, 40)
 LAMPS = {"Vermelho": lp.rgb(255, 56, 48), "Amarelo": lp.rgb(255, 186, 36), "Verde": lp.rgb(40, 232, 120)}
-BLUE = lp.rgb(30, 80, 160)  # props.SIGN_BLUE
+BLUE = lp.rgb(30, 80, 160)  # só no arquivo: no jogo cada zona pinta a placa e a moldura (street.LOOKS)
 NAVY = lp.rgb(20, 52, 118)
 WHITE = lp.rgb(250, 250, 250)
 
