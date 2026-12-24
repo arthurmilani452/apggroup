@@ -830,6 +830,20 @@ O dono: "uma animação de abrindo a porta e entrando na casa", "bem topzera", e
 - **Conferido:** selene sem erro, os specs do Lune e, no servidor do Roblox, `casa_cena_check.py`: a entrada, o salão, a saída, a invasão, as falhas, o vizinho entrando, o caminho da câmera nas quatro casas e seis tamanhos de tela.
 - **Não conferido:** ninguém jogou nem viu isto no Studio ou num celular de verdade, ninguém ouviu os sons, e o desempenho num aparelho não foi medido. As fotos e o filme são da prévia (`tools/preview/casa.py`), com boneco e luz de estudo.
 
+## A máquina de dinheiro dentro da casa (24/12/2026, estudo: ainda não publicado)
+
+O dono: "a máquina de dinheiro poderia ser dentro da base e mais difícil de upar e ganhar mais dinheiro". Aqui está o lugar; os preços e a renda são a decisão E4. O lugar fica em `HomeLayout.Machine`; o que muda nela no salão, em `Config.FX.Mint.Home`, `Config.BaseUp.Room` e `Config.PlotLook.Corner`.
+
+- **Decisão MC1: no salão, do lado direito, virada para o caminho do meio.** É o mesmo modelo com 76% do tamanho: as 15 cabem numa faixa de 15,5 x 15 studs, sem encostar na parede nem passar de 14 studs de altura (o teto está em 20). O servidor põe só a colisão dela e nenhum cálculo de renda ou de cofre mudou.
+- **Decisão MC2: só vê e só roda para quem está dentro daquela casa.** A tela tira o modelo do mundo enquanto a pessoa não está no salão: da rua não há máquina, nota nem nome no céu, e as máquinas dos vizinhos não custam nada no celular.
+- **Decisão MC3: a placa de melhorar fica do lado do cofre**, virada para quem entra, sem tapar a cara da máquina. O nome, a renda e o "+$" têm o tamanho das coisas do salão e somem de longe.
+- **Decisão MC4: a festa da compra acontece lá dentro.** A máquina nova nasce pequena embaixo do teto, cresce caindo e amassa no chão. Comprou da rua: a tela fecha como uma pálpebra, mostra o salão por dentro e volta para onde a pessoa estava, em uns 2,5 s, com PULAR. Se não dá para sair da rua agora (polícia atrás, malote na mão, casa de outro), aparece um aviso só, e a festa toca quando ela entrar em casa.
+- **Decisão MC5: ninguém fica preso.** Quem está no lugar quando a máquina troca de tamanho vai para a frente dela. O teste anda por cada canto livre em volta das 15.
+- **Decisão MC6: o lugar antigo do quintal virou um cantinho de cada casa**, com modelos que já estavam no jogo: boia de pato e cadeira de praia, vasos e flores, até o chafariz com topiárias da mansão. Tem no máximo 2 peças de colisão e fica fora do caminho e da esteira.
+- `Config.Home.On = false` devolve a máquina ao quintal, do tamanho de antes. Se o modelo de um nível não carregar, a máquina em blocos daquele nível também aparece no quintal.
+- **Conferido:** selene sem erro e os specs do Lune; no servidor do Roblox, `maquina_casa_check.py` (34 itens: a rua, o salão, as notas, a compra lá dentro, da rua, perseguido, a maior de todas, o vizinho e "menos movimento"), `casa_check.py` com a casa ligada (55) e desligada (12), `maquina_check.py` no quintal (26) e o jogo inteiro (246). A placa e o que gira nas 15 máquinas foram medidos no desenho, triângulo por triângulo.
+- **Não conferido:** jogador de verdade, o celular, o peso num aparelho e os sons. As fotos são de estudo, com a luz da prévia.
+
 ## Polícia mais viva (24/12/2026, feita numa cópia separada, ainda não publicada)
 
 O dono pediu mais dinâmica quando os policiais vêm atrás. A polícia ganhou o bote, o cerco, a viatura que fecha a rua, um jeito para cada policial e uma tela mais tensa. Velocidade, dano, quantidade de policiais, tempo de desistir e ferramentas de fuga não mudaram. As contas ficam em `Shared/PoliceMoves` e `Shared/ChaseLook`; o servidor, em `Game/PoliceActs`, `Game/PoliceCar` e `Game/Pace`; a tela, em `PoliceFX` e `ChaseScreen`; os números, em `Config.Police`.
