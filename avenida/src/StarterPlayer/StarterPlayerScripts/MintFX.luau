@@ -83,6 +83,12 @@ local function deco(parent: Instance, name: string, size: Vector3, tone: Color3)
 	return p
 end
 
+-- o que a máquina deste nível rende; na do dono desta tela, com o bônus dele (Game/Bonus, no State)
+local function income(level: number, mine: boolean): number
+	local b = if mine and type(snapshot) == "table" then snapshot.Bonus else nil
+	return Formulas.FarmIncome(level) * (if type(b) == "table" then tonumber(b.Farm) or 1 else 1)
+end
+
 local function vaultFull(): boolean
 	return type(snapshot) == "table" and (snapshot.VaultCap or 0) > 0 and (snapshot.Vault or 0) >= snapshot.VaultCap
 end
@@ -167,7 +173,7 @@ local function writeTag(view: View)
 		local full = view.mine and vaultFull()
 		name.Text = Locale.T("MINT_NAME_" .. view.stage)
 		name.TextColor3 = color(STAGES[view.stage].Color)
-		rate.Text = if full then Locale.T("MINT_FULL") else Locale.T("MINT_RATE", { n = PanelKit.Money(Formulas.FarmIncome(view.level)) })
+		rate.Text = if full then Locale.T("MINT_FULL") else Locale.T("MINT_RATE", { n = PanelKit.Money(income(view.level, view.mine)) })
 		rate.TextColor3 = if full then C.Danger else C.Gain
 	end
 end
@@ -389,7 +395,7 @@ local function build(model: Model, plot: Instance, anchor: BasePart, skin: Model
 		spot.CFrame = view.frame * CFrame.new(pile[1], S.PileTop, pile[2])
 		local pop = billboard("MintPop", S.Pop, spot)
 		pop.Enabled = false
-		UI.label({ Name = "Text", Size = UDim2.fromScale(1, 1), Text = "+" .. PanelKit.Money(Formulas.FarmIncome(view.level) * MintLook.Every(view.level)), TextColor3 = C.Gain, StrokeThickness = 3, Parent = pop })
+		UI.label({ Name = "Text", Size = UDim2.fromScale(1, 1), Text = "+" .. PanelKit.Money(income(view.level, true) * MintLook.Every(view.level)), TextColor3 = C.Gain, StrokeThickness = 3, Parent = pop })
 		view.pop = pop
 	end
 	writeTag(view)
@@ -460,10 +466,10 @@ local function paintSign()
 	local level = if type(snapshot) == "table" then tonumber(snapshot.Farm) or 1 else tonumber(sign.Model:GetAttribute("Level")) or 1
 	local up = MintLook.Next(level)
 	local price = if up then Formulas.UpgradeCost("Farm", up) else nil
-	local now = PanelKit.Money(Formulas.FarmIncome(level))
+	local now = PanelKit.Money(income(level, true))
 	sign.Paint(
 		if up then Locale.T("MINT_SIGN", { name = Locale.T("MINT_NAME_" .. up) }) else Locale.T("MINT_SIGN_MAX"),
-		if up then Locale.T("MINT_SIGN_GAIN", { now = now, next = PanelKit.Money(Formulas.FarmIncome(up)) }) else Locale.T("MINT_RATE", { n = now }),
+		if up then Locale.T("MINT_SIGN_GAIN", { now = now, next = PanelKit.Money(income(up, true)) }) else Locale.T("MINT_RATE", { n = now }),
 		if price then PanelKit.Money(price) else nil,
 		price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Farm", nil) == true
 	)
@@ -494,6 +500,10 @@ function MintFX.Update(data: any)
 	for _, view in views do
 		if view.mine then
 			writeTag(view)
+			local label = view.pop and view.pop:FindFirstChild("Text")
+			if label and label:IsA("TextLabel") then
+				label.Text = "+" .. PanelKit.Money(income(view.level, true) * MintLook.Every(view.level))
+			end
 		end
 	end
 end

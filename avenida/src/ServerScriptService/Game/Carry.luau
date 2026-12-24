@@ -559,11 +559,13 @@ local function deliver(player: Player, state: Carrier)
 	local drops = { Decoders = {}, Pistons = {}, Parts = 0, Blueprints = {} }
 	local origin = "invasion"
 
+	-- o que veio das lojas rende mais para quem tem bônus (Game/Bonus); o dinheiro do cofre de outro jogador, não
+	local paid = if Registry.Bonus and m.Kind ~= "invasion" then Registry.Bonus.Pay(player, "Rob", m.Amount) else m.Amount
 	if Registry.Economy then
-		Registry.Economy.AddWallet(player, m.Amount)
+		Registry.Economy.AddWallet(player, paid)
 	end
 	if Registry.Ranking then -- entrega é dinheiro ganho (a devolução ao dono, no returnToVictim, não é)
-		local ranked, why = pcall(Registry.Ranking.Earned, player, m.Amount)
+		local ranked, why = pcall(Registry.Ranking.Earned, player, paid)
 		if not ranked then
 			warn("[Carry] Ranking.Earned falhou:", why)
 		end
@@ -589,9 +591,9 @@ local function deliver(player: Player, state: Carrier)
 	stats[statKey] = (stats[statKey] or 0) + 1
 	stats.Delivered = (stats.Delivered or 0) + 1
 
-	local amount = math.floor(m.Amount)
+	local amount = math.floor(paid)
 	if Registry.Remotes then
-		local payload = { amount = amount, drops = drops, origin = origin }
+		local payload: { [string]: any } = { amount = amount, base = math.floor(m.Amount), drops = drops, origin = origin } -- base = sem o bônus
 		if m.Kind == "loot" then
 			payload.item, payload.rarity = m.Item, m.Rarity
 		end
