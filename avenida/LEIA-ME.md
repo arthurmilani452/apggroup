@@ -500,7 +500,7 @@ As fotos são as folhas 80 a 83 (`avenida/art/fase3`). O evento liga e desliga s
 
 **88. O nome de longe**
 - Faça: corra da praça até o fim da zona 5 e volte, de dia e de noite. Olhe o telhado das cinco lojas grandes: Pastel & Cia, Quiosque Maré, Posto Estrada, Eletro Zap e Joalheria Estrela. Troque o idioma nos Ajustes.
-- Deve: dá para saber a loja pela forma, sem ler: o pastel mordido com o pombo puxando o queijo; a prancha mordida com o tubarão levando o guarda-sol; a bomba antiga com o jegue bebendo da mangueira, atrás do cartaz "FIADO SÓ AMANHÃ"; o gato tomando choque no poste, com o benjamim cheio de tomadas; o anel gigante com o papagaio de colar. O nome aparece inteiro, sem telhado, árvore ou enfeite na frente. O bicho balança de leve, as luzinhas correm e a pedra do anel gira. De noite só o nome e as luzes acendem. Em inglês, o nome e o cartaz do jegue mudam de língua.
+- Deve: dá para saber a loja pela forma, sem ler: o pastel mordido com o pombo puxando o queijo; a prancha mordida com o tubarão levando o guarda-sol; a bomba antiga com o jegue bebendo da mangueira, atrás do cartaz "FIADO SÓ AMANHÃ"; o gato tomando choque no poste, com o benjamim cheio de tomadas; o anel gigante com o papagaio de colar. O nome aparece inteiro, sem telhado, árvore ou enfeite na frente. O bicho balança de leve, as luzinhas correm e a pedra do anel gira. De noite só o nome e as luzes acendem (no Eletro Zap, onde é sempre fim de tarde, ficam acesos o tempo todo). Em inglês, o nome e o cartaz do jegue mudam de língua.
 - Se falhar: diga a loja, de onde você estava olhando e a hora do jogo. Se apareceu uma tábua lisa com o nome escrito, o modelo 3D não carregou.
 
 **89. Com menos movimento**

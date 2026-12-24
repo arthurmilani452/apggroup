@@ -13,7 +13,7 @@ VERDADE, num ModuleScript, com o jogador local trocado por uma pasta falsa e a c
   2. o modelo chega depois: troca, o texto em blocos some, sobra só a âncora, o servidor já esconde o inglês, e o bicho (e a pedra do anel)
      vira um Model com o pivô no ponto e no eixo certos;
   3. idioma: quem joga em inglês vê só as letras do inglês; em português, só as do português (e as do resto do letreiro não mudam);
-  4. noite: as letras acendem no tom delas e voltam de dia; as do Eletro Zap, de neon, ficam acesas sempre;
+  4. noite: as letras acendem no tom delas e voltam de dia; o fio de neon das do Eletro Zap fica aceso sempre;
   5. movimento: o bicho balança até os graus dele em volta do eixo, a pedra gira, as lâmpadas correm (nunca todas apagadas);
   6. menos movimento: tudo parado no lugar e todas as lâmpadas acesas;
   7. nenhum erro nem aviso no LogService.
@@ -491,7 +491,7 @@ def check(out):
             ok = all(not d["neon"] for d in day.values()) and all(n["neon"] and all(abs(c - d * tone) <= 1.5 for c, d in zip(n["color"], day[k]["color"])) for k, n in night.items())
             row(ok and dawn == day, f"{shop}: as letras acendem à noite ({len(night)} peças, no tom {tone:g}) e apagam de dia")
         else:
-            row(all(p["neon"] for p in [*day.values(), *night.values()]) and dawn == day == night, f"{shop}: as letras de neon ficam acesas de dia e de noite")
+            row({p["neon"] for p in day.values()} == {True, False} and dawn == day == night, f"{shop}: o fio de neon das letras fica aceso de dia e de noite")
         limits = {}
         for key in ("sway", "spin"):
             if key in spec:

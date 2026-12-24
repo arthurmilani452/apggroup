@@ -27,7 +27,7 @@ LETREIROS = dict(
     Eletronicos=dict(parts={"Gato": ((30.1, 24.6, -1.6), (0.0, 0.0, -1.0))}, sway="Gato:5", blink="LampA,LampB,LampC", mode="corre",
                      names=("Nome", "Contorno")),
     Joalheria=dict(parts={"Louro": ((21.4, 22.0, -1.0), (0.0, 0.0, -1.0)), "Pedra": ((-25.6, 25.0, -0.6), (0.0, 1.0, 0.0))},
-                   sway="Louro:4", spin="Pedra:5", blink="LampA,LampB,LampC", mode="corre", tone=0.85, names=("Nome", "Contorno")),
+                   sway="Louro:4", spin="Pedra:5", blink="LampA,LampB,LampC", mode="corre", tone=0.6, names=("Nome", "Contorno")),
 )
 
 LANGUAGES = ("Pt", "En")
@@ -45,7 +45,7 @@ def anchor_sign(placa, shop_id, x, y0, z, face):
     placa.attributes.update(Sway=spec["sway"], Blink=spec["blink"], BlinkMode=spec["mode"])
     if "spin" in spec:
         placa.attributes["Spin"] = spec["spin"]
-    if "tone" in spec:  # (sem tone, o nome já é de neon: acende de dia e de noite)
+    if "tone" in spec:  # (sem tone, o nome já traz o fio de neon dele: na Cidade Neon é sempre fim de tarde)
         placa.attributes.update(NightGlow=",".join(f"Nome{lang}" for lang in LANGUAGES), NightSign=True, NightTone=spec["tone"])
     for board in placa.children:
         for gui in board.children:
