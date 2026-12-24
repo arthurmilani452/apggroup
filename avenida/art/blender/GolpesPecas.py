@@ -1,5 +1,5 @@
-"""As peças dos golpes (WeaponFX e KnockFX em src/StarterPlayer/StarterPlayerScripts): o desenho animado que a arma deixa no ar e no chão, com
-contorno de tinta e duas cores. Nascem na pancada, crescem, giram e somem em 0,15 a 0,35 s.
+"""As peças dos golpes (a conta é do Shared/HitShow; quem põe na tela é o HitPieces, para o WeaponFX e o KnockFX): o desenho animado que a arma
+deixa no ar e no chão, com contorno de tinta e duas cores. Nascem na pancada, crescem, giram e somem em 0,15 a 0,35 s.
   LuaSoco      o gancho: gorda, cabeça redonda feito o punho
   LuaChinelo   a chicotada: fina, ondulada, com um fio de vento por dentro
   LuaTaco      a volta quase inteira do rebatedor

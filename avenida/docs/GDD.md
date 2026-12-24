@@ -501,7 +501,7 @@ A paleta muda para a do Avenida: painel azul-marinho escuro, dinheiro dourado, a
   - Um marcador de animação "hit" sincroniza o som e o efeito com o quadro do golpe.
   - **Atenção:** animação só toca se for publicada pela mesma conta ou grupo dono do jogo. É tarefa do dono, e os IDs vão para o `Config`.
   - Sem os IDs, o código usa as animações padrão do Roblox mais um balanço da arma feito por tween.
-  - **24/12 (estudo):** cada arma tem o seu jeito de sacar, segurar, bater e acertar, feito por código (`WeaponMoves`, `WeaponKits` e `WeaponFX`). Um ID do dono continua ganhando (`docs/animacoes-do-dono.md`, parte 4).
+  - **24/12 (estudo):** cada arma tem o seu jeito de sacar, segurar, bater (três golpes) e derrubar. Os golpes vêm do Blender (`WeaponClips`) e o jogo toca com o `WeaponFX` e o `KnockFX`. Um ID do dono continua ganhando (`docs/animacoes-do-dono.md`, parte 4).
 
 ### 13.5 Cutscenes
 As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um caminho de pontos animado com TweenService, faixas pretas em cima e embaixo e um botão Pular. Ficam no código, sem vídeo. Reaproveita a câmera de suspense do ovo chocando do Steal a Critter.

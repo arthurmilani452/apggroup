@@ -110,6 +110,11 @@ local ok, err = xpcall(function()
 	BodyAnim.Start()
 	WeaponFX.Start()
 	WeaponFX.Watch(cop)
+	-- o quepe da farda, preso na cabeça como o GuardLook prende
+	local cap, capWeld, capUp = Instance.new("Part"), Instance.new("WeldConstraint"), nil
+	cap.Name, cap.Size, cap.CanCollide, cap.Massless, cap.CFrame, cap.Parent = "Quepe", Vector3.new(1.3, 0.35, 1.3), false, true, cop.Head.CFrame * CFrame.new(0, 0.7, 0), cop
+	capWeld.Name, capWeld.Part0, capWeld.Part1, capWeld.Parent = "UniformWeld", cop.Head, cap, cap
+	r.capTop, r.capLow, r.capUp, r.capFlights = 0, 9, 1, 0
 	task.wait(0.3)
 	r.rigs = WeaponFX.Count()
 	r.rest = bent(me)
@@ -177,6 +182,13 @@ local ok, err = xpcall(function()
 				for _, name in { "FlyingSlipper", "Pebble", "WeaponRay" } do if find(name) then hit[name] = true end end
 				local band = tool and tool.Handle:FindFirstChild("Band")
 				if band and band.Enabled then hit.band = (hit.band or 0) + 1 end
+				local flyer = find("Quepe")
+				if flyer then
+					local over = flyer.Position.Y - cop.Head.Position.Y
+					r.capTop, r.capLow, capUp = math.max(r.capTop, over), math.min(r.capLow, over), flyer.CFrame.UpVector.Y
+				elseif capUp then
+					r.capUp, r.capFlights, r.capBack, capUp = math.min(r.capUp, capUp), r.capFlights + 1, cap.LocalTransparencyModifier == 0, nil
+				end
 			end
 			hit.left = HitPieces.Count()
 			hit.longBack = if long > 0 then longest(tool) / long else 1
@@ -475,6 +487,8 @@ def check(result):
     row(0 <= num("calmHold", 99) < 1 and 0 <= num("calmSpin", 999) < 60, f"menos movimento: pose parada ({num('calmHold'):.2f}) e sem pião ({num('calmSpin'):.0f} graus)")
     row(get("calmKnock") == 0, "menos movimento: quem cai fica no tonto de sempre, sem o nocaute de desenho")
     row(num("lowMoon") >= 3 and num("lowMark") >= 3 and get("lowParticles") == 0 and 1 <= num("lowMost") <= 5, f"gráficos baixos: só a lua e a estrela (no máximo {num('lowMost'):.0f} peças), sem poeira nem partícula")
+    row(num("capFlights") >= 20 and num("capTop") > 1.2 and num("capLow", -9) > 0.3 and num("capUp", -1) > 0.85 and r.get("capBack"),
+        f"o quepe do policial voa em cada pancada ({num('capFlights'):.0f} vezes, até {num('capTop'):.1f} studs), nunca passa pela cabeça ({num('capLow', -9):.2f}) e pousa de pé ({num('capUp', -1):.2f})")
     row(0 <= num("costHold", 99) < 2.5 and 0 <= num("costStrike", 99) < 4, f"dez bonecos com arma: {num('costHold'):.2f} ms por quadro segurando, {num('costStrike'):.2f} ms com todos batendo ({num('crowdPieces'):.0f} peças)")
     row(num("fallen") == 5 and 0 <= num("costKnock", 99) < 5, f"cinco caindo ao mesmo tempo: {num('costKnock'):.2f} ms por quadro")
     row(get("jobs") == 0 and get("loop") is False and get("connectionsEnd") == 0 and get("piecesEnd") == 0 and get("knocksEnd") == 0 and not get("glowOn") and get("leftFlying") == 0 and num("left", 99) == 0 and num("pool", 99) <= 4 and 0 <= num("finalBent") < 1,

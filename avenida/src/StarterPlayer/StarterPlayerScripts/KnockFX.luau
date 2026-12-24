@@ -145,7 +145,7 @@ function KnockFX.Cap(victim: Model, job: Job, time: number, tall: number)
 	end
 	flying[victim] = true
 	local copies = {}
-	local from = head.CFrame
+	local from, middle = head.CFrame, Vector3.zero
 	for _, part in list do
 		local copy = part:Clone()
 		for _, d in copy:GetDescendants() do
@@ -155,14 +155,18 @@ function KnockFX.Cap(victim: Model, job: Job, time: number, tall: number)
 		end
 		copy.Anchored, copy.CanCollide, copy.CanTouch, copy.CanQuery, copy.CastShadow = true, false, false, false, false
 		copy.Parent = FX.Folder()
-		table.insert(copies, { part = copy, at = from:ToObjectSpace(part.CFrame) })
+		local at = from:ToObjectSpace(part.CFrame)
+		middle += at.Position / #list
+		table.insert(copies, { part = copy, at = at })
 		part.LocalTransparencyModifier = 1
 	end
 	job(function(t: number): boolean
 		local on = t < time and victim.Parent ~= nil and head.Parent ~= nil
 		if on then
 			local fly = HitShow.Cap(t, time, tall)
-			local at = CFrame.new(from.Position:Lerp(head.Position, fly[1]) + Vector3.new(0, fly[2], 0)) * (if fly[1] > 0.85 then head.CFrame.Rotation else from.Rotation) * CFrame.Angles(fly[3], 0, fly[3] / 2)
+			-- a cambalhota é em volta do meio do boné, e acaba de pé na cabeça
+			local at = from:Lerp(head.CFrame, fly[1]) + Vector3.new(0, fly[2], 0)
+			at *= CFrame.new(middle) * CFrame.Angles(fly[3], 0, math.sin(fly[3]) * 0.5) * CFrame.new(-middle)
 			for _, c in copies do
 				c.part.CFrame = at * c.at
 			end

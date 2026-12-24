@@ -247,16 +247,21 @@ monta o mapa uma vez só e tira uma foto por quadro (o formato está no `main.js
 
 ### As armas na mão
 
-`armas.py` tira as fotos e faz o filme de estudo das animações das armas: o `armas.luau` faz as contas com o `WeaponMoves` de verdade e mistura as
-camadas como o `BodyAnim`; o rastro, o voo, o adesivo e a paradinha seguem o `WeaponFX`; a arma é a do Blender (`art/blender/out`).
+`golpes.py` tira as fotos e faz o filme de estudo dos golpes: sacar, os golpes A, B e C e o nocaute de cada arma, num policial, na Praia. O
+`armas.luau` faz as contas com o `WeaponMoves` e o `HitShow` de verdade (as mesmas poses, luas, estrelas e poeiras que o jogo desenha) e mistura as
+camadas como o `BodyAnim`; a arma e as peças são as do Blender (`art/blender/out`).
 
 ```sh
-python3 avenida/tools/preview/armas.py /tmp/m.json /tmp/armas --fotos                    # cinco quadros de cada arma
-python3 avenida/tools/preview/armas.py /tmp/m.json /tmp/armas --filme Chinelo --fps=24   # um .mp4 com os sons do jogo
-python3 avenida/tools/preview/armas.py /tmp/m.json /tmp/armas --instantes=1.2,1.25 Soco  # segundos escolhidos do filme
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --folha                      # armas.jpg: hoje x novo, uma linha por arma
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --filme                      # armas.mp4: de lado e na câmera de quem joga, com os sons do jogo
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --fotos Chinelo              # os quadros de uma arma
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --instantes=A-0.02,C+0.03T,K+0.4 Soco  # segundos em volta da pancada; T = por trás
+python3 avenida/tools/preview/golpes.py /tmp/m.json /tmp/armas --pecas                      # as peças do golpe, uma por uma
 ```
 
-É estudo: o boneco é de blocos e a palavra do acerto é desenhada por cima. A prova no motor é o `avenida/tools/smoke/armas_check.py`.
+`--fundo=<pasta>` guarda as fotos do mapa atrás de cada tomada: na segunda vez só os bonecos são desenhados (`render.mjs --atores`). Os movimentos
+nascem no Blender (`art/blender/Golpes.py` escreve o `Shared/WeaponClips.luau`). É estudo: o boneco é de blocos. A prova no motor é o
+`avenida/tools/smoke/armas_check.py`.
 
 ## Arquivos
 

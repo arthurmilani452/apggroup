@@ -1,12 +1,11 @@
 --[[
-	Os movimentos das armas (Shared/WeaponMoves) em números, para o armas.py montar as fotos e o filme de estudo fora do Roblox. As contas são as do
+	Os movimentos das armas (Shared/WeaponMoves) em números, para o golpes.py montar as fotos e o filme de estudo fora do Roblox. As contas são as do
 	jogo: o clipe passa pelo BodyClips (como no BodyAnim) e a arma fica no RightGrip girado pelo WeaponMoves.Grip (como no WeaponFX).
 	  lune run avenida/tools/preview/armas entrada.json saida.json     (rode da pasta do repositório)
 	entrada: { asks = { { move?, t?, base? = { junta = { graus } }, legs? = as pernas do movimento também, under? = { move, t } (por baixo),
 	                      plays? = { { move, start, stop?, at?, legs? } }, now? = o segundo do filme: as camadas com o peso que têm no jogo } },
-	           shows? = { { arma, t } } = o adesivo dela no segundo t, paths? = { { move, d, from, to, n } },
-	           fx? = { { swing?|hit?|knock?|look?|stretch?|cap?|word? = os argumentos dessa função do HitShow } } = as peças dos golpes, a mesma lista que o jogo desenha }
-	saída:   { frames = { { parts = { peça = 12 números }, tool, pull } }, shows = { { tamanho, giro } }, paths = { { { x, y, z, vx, vy, vz } } }, kits, moves,
+	           fx? = { { swing?|hit?|knock?|look?|stretch?|cap? = os argumentos dessa função do HitShow } } = as peças dos golpes, a mesma lista que o jogo desenha }
+	saída:   { frames = { { parts = { peça = 12 números }, tool, pull } }, kits, moves,
 	           fx = { a resposta de cada pedido; peça = { name, at = 12 números, size = { x, y, z }, alpha, face, on, color, flap } }, bones }
 ]]
 local fs = require("@lune/fs")
@@ -132,30 +131,17 @@ local function pose(ask: any): any
 end
 
 local ask = serde.decode("json", fs.readFile(process.args[1])) :: any
-local frames, paths, moves = {}, {}, {}
+local frames, moves = {}, {}
 for i, a in ask.asks or {} do
 	frames[i] = pose(a)
 end
-for i, p in ask.paths or {} do
-	local list = {}
-	for k, v in WeaponMoves.Path(p.move, p.d, p.from, p.to, p.n) do
-		list[k] = { v[1].X, v[1].Y, v[1].Z, v[2].X, v[2].Y, v[2].Z }
-	end
-	paths[i] = list
-end
 for name, m in WeaponMoves.Moves do
-	moves[name] = { Length = m.Length, Hit = m.Hit, Weapon = m.Weapon, Looped = m.Looped == true, Legs = WeaponMoves.Legs[name] ~= nil, Show = m.Show, Trail = m.Trail, Lead = m.Lead }
-end
-local shows = {}
-for i, s in ask.shows or {} do
-	local kit = WeaponMoves.Kits[s[1]]
-	local size, spin = WeaponMoves.Show(kit.Mark.Show, s[2])
-	shows[i] = { size, spin }
+	moves[name] = { Length = m.Length, Hit = m.Hit, Weapon = m.Weapon, Looped = m.Looped == true, Legs = WeaponMoves.Legs[name] ~= nil, Lead = m.Lead }
 end
 local fx = {}
 for i, f in ask.fx or {} do
 	local kind, args = next(f)
-	local call = ({ swing = "Swing", hit = "Hit", knock = "Knock", look = "Look", stretch = "Stretch", cap = "Cap", word = "Word" } :: { [string]: string })[kind]
+	local call = ({ swing = "Swing", hit = "Hit", knock = "Knock", look = "Look", stretch = "Stretch", cap = "Cap" } :: { [string]: string })[kind]
 	local out = (HitShow :: any)[call](table.unpack(args))
 	if kind == "swing" or kind == "hit" or kind == "knock" then
 		for k, p in out do
@@ -164,4 +150,4 @@ for i, f in ask.fx or {} do
 	end
 	fx[i] = if typeof(out) == "Vector3" then { out.X, out.Y, out.Z } else out
 end
-fs.writeFile(process.args[2], serde.encode("json", { frames = frames, paths = paths, moves = moves, shows = shows, kits = WeaponMoves.Kits, fx = fx, bones = HitShow.Bones }))
+fs.writeFile(process.args[2], serde.encode("json", { frames = frames, moves = moves, kits = WeaponMoves.Kits, fx = fx, bones = HitShow.Bones }))

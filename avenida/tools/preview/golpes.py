@@ -50,7 +50,7 @@ TODAY = dict(Soco=("Punch", 0.2, (255, 255, 255), 0.6, 8, 14), Chinelo=("Throw",
              PeDeCabra=("Melee", 0.29, (190, 200, 215), 0.9, 16, 20), Estilingue=("Shoot", 0.07, (90, 170, 255), 0.8, 12, 22), TacoAluminio=("Melee", 0.29, (235, 240, 250), 1.3, 24, 26),
              Pistola=("Shoot", 0.07, (255, 220, 90), 0.9, 18, 30))
 # a tomada aberta (o golpe C e o nocaute) de cada arma, no quadro de quem bate: o meio dela (z, y), a que distância e a lente
-WIDE = dict(Soco=(-2.2, 0.35, 11.6, 40), Chinelo=(-4.8, 0.35, 12.2, 41), TacoMadeira=(-5.2, 2.0, 15.4, 42), PeDeCabra=(-3.2, 2.5, 15.2, 43), Estilingue=(-3.9, 0.4, 12.2, 42),
+WIDE = dict(Soco=(-2.2, 0.35, 11.6, 40), Chinelo=(-4.9, 0.0, 14.4, 41), TacoMadeira=(-5.2, 2.0, 15.4, 42), PeDeCabra=(-3.2, 1.95, 15.4, 43), Estilingue=(-4.7, 0.0, 14.2, 42),
             TacoAluminio=(-3.1, 0.7, 12.0, 43), Pistola=(-3.8, 0.4, 12.0, 41))
 
 
@@ -67,6 +67,17 @@ def plus(a, b, k=1):
 
 def lerp(a, b, u):
     return [a[i] + (b[i] - a[i]) * u for i in range(3)]
+
+
+def blend(a, b, u):
+    """O giro no meio do caminho entre dois quadros (as três colunas, acertadas de novo em ângulo reto)."""
+    x, y = [[a[3 + r * 3 + c] * (1 - u) + b[3 + r * 3 + c] * u for r in range(3)] for c in (0, 1)]
+    if sum(k * k for k in x) < 0.05 or sum(k * k for k in y) < 0.05:
+        return b[3:12] if u > 0.5 else a[3:12]
+    y = unit(y)
+    x = unit([x[i] - y[i] * sum(x[k] * y[k] for k in range(3)) for i in range(3)])
+    z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
+    return [v for r in range(3) for v in (x[r], y[r], z[r])]
 
 
 def unit(v):
@@ -300,7 +311,9 @@ class Set:
             j = cena.strikes.index(s)
             was = mul(self.foe, data["lands"][j]["parts"]["Head"])
             spot = plus(lerp(was[:3], head[:3], k[0]), [0, k[1], 0])
-            fly = mul([*spot, *head[3:]] if k[0] > 0.9 else [*spot, *self.foe[3:]], place(0, 0, 0, math.degrees(k[2]), 0, math.degrees(k[2]) * 0.5))
+            turn = blend(was, head, k[0])
+            mid = [sum(on[a] for _, on in cap) / max(1, len(cap)) for a in range(3)]
+            fly = mul(mul([*spot, *turn], place(*mid, math.degrees(k[2]), 0, math.degrees(math.sin(k[2]) * 0.5))), place(*[-v for v in mid]))
             cop = [r for r, _ in body] + [[r[0], *mul(fly, on), *r[13:]] for r, on in cap]
         if look["Bones"]:
             cop = [tinted(r, (34, 26, 48), 0.94) for r, _ in body if True]
@@ -588,7 +601,7 @@ def folha(rows, target):
 
 
 # os segundos da folha: a pancada, o nocaute de lado e a foto por trás
-BEST = dict(Soco=("C+0.03", "K+0.42", "C+0.03"), Chinelo=("C+0.03", "K+0.62", "C+0.03"), TacoMadeira=("C+0.03", "K+0.36", "K+0.3"), PeDeCabra=("C+0.03", "K+0.4", "K+0.36"),
+BEST = dict(Soco=("C+0.03", "K+1.3", "C+0.03"), Chinelo=("C+0.03", "K+0.62", "C+0.03"), TacoMadeira=("C+0.03", "K+0.36", "K+0.3"), PeDeCabra=("C+0.03", "K+0.4", "K+0.36"),
             Estilingue=("C+0.03", "K+0.95", "C+0.03"), TacoAluminio=("C+0.03", "K+0.32", "K+0.2"), Pistola=("C+0.03", "K+0.2", "K+0.2"))
 
 

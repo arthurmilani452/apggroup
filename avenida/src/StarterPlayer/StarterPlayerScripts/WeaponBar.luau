@@ -36,6 +36,7 @@ local WeaponBar = {}
 local C = UI.Colors
 local W = Config.UI.Weapons
 local BELT = W.Belt
+local PICKED, STORED = { -7, 0.5, 0.5 }, { 0, 0.5, 0.4 } -- o desenho da arma: { giro, X, Y } da escolhida e de uma guardada sem lugar no Hang
 local FIST = "Soco"
 local ORDER = ShopView.Weapons() -- na ordem da loja, o punho na frente
 local COLORS = Config.UI.Panel.Shop.CardColors
@@ -145,7 +146,7 @@ local function build(id: string, order: number, size: number): Slot
 	local shade = curtain(tile, "Shade", C.Ink, 0.4, 5)
 	local fill = curtain(tile, "Reload", C.Orange, 0.35, 3)
 	local icon = UI.icon({
-		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, W.IconY), Size = UDim2.fromScale(W.Icon, W.Icon), StrokeThickness = 1.5, ZIndex = 4, Parent = tile,
+		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(W.Icon, W.Icon), StrokeThickness = 1.5, ZIndex = 4, Parent = tile,
 	}, AssetIds[ShopView.WeaponIcons[id]], string.sub(Locale.T("WEAPON_" .. id), 1, 2))
 	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
 		UI.label({ Name = "Key", Position = UDim2.fromOffset(-2, -5), Size = UDim2.fromOffset(W.KeyH, W.KeyH), Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3.5, Text = tostring(order), ZIndex = 6, Parent = tile })
@@ -173,8 +174,8 @@ local function dress(id: string, slot: Slot, now: boolean)
 	slot.Button.ZIndex = if on then 3 else 1
 	local info = TweenInfo.new(if now or UI.lessMotion() then 0 else W.Time, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	TweenService:Create(slot.Tile, info, { Position = UDim2.new(0.5, 0, 1, if on then -W.Rise else 0), Size = UDim2.fromScale(if on then W.Grow else 1, if on then W.Grow else 1) }):Play()
-	local size = if on then W.PickIcon else W.Icon
-	TweenService:Create(slot.Icon, info, { Position = UDim2.fromScale(0.5, if on then 0.5 else W.IconY), Size = UDim2.fromScale(size, size), Rotation = if on then -7 else 0 }):Play()
+	local size, hang = if on then W.PickIcon else W.Icon, if on then PICKED else W.Hang[id] or STORED
+	TweenService:Create(slot.Icon, info, { Rotation = hang[1], Position = UDim2.fromScale(hang[2], hang[3]), Size = UDim2.fromScale(size, size) }):Play()
 end
 
 local function refreshAmmo()
