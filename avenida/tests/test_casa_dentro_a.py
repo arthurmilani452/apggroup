@@ -325,3 +325,42 @@ def test_the_tables_of_the_other_houses(rows, layout, level):
         assert room["X0"] <= x0 < x1 <= room["X1"] and 0 <= y0 < y1 <= room["H"] and room["Z0"] <= z0 < z1 <= room["Z1"], (x0, x1, z0, z1)
         for c in layout["Clear"]:
             assert not (x0 < c["X1"] - 0.01 and c["X0"] + 0.01 < x1 and z0 < c["Z1"] - 0.01 and c["Z0"] + 0.01 < z1), (x0, x1, z0, z1, c)
+
+
+@pytest.mark.parametrize("level", (1, 2, 3, 4))
+def test_everything_is_a_walk_away(layout, level):
+    """De quem entra se anda até o cofre, em volta dele e até os troféus, e nenhum pedaço de chão fica sem caminho: com os móveis da casa, os
+    pedestais, o cofre, a estante e o lugar inteiro da máquina de dinheiro. O corpo é um quadrado de 1,8; o que tem até 1,2 de altura se sobe."""
+    half, step = 0.9, 0.25
+    room, vault, shelf = layout["Room"], layout["Vault"], layout["Shelf"]
+    k = vault["Scale"]
+    boxes = [(b[0], b[1], b[4], b[5]) for b in layout["Solids"][level - 1] if b[2] < 3.6 and b[3] > 1.2]
+    boxes += [(x - 1.5, x + 1.5, z - 1.5, z + 1.5) for x, z in layout["Heroes"]["At"]]
+    boxes += [(vault["X"] - 1.6 * k, vault["X"] + 1.6 * k, vault["Z"] - 1.2 * k, vault["Z"] + 1.2 * k),
+              (room["X0"], shelf["X"] + 1.2, shelf["Z"] - 4.9, shelf["Z"] + 4.9), (11, 25.2, -30.5, -16.5)]
+    wide, deep = round((room["X1"] - room["X0"]) / step), round((room["Z1"] - room["Z0"]) / step)
+
+    def cell(x, z):
+        return round((x - room["X0"]) / step), round((z - room["Z0"]) / step)
+
+    free = set()
+    for i in range(wide + 1):
+        for j in range(deep + 1):
+            x, z = room["X0"] + i * step, room["Z0"] + j * step
+            if room["X0"] + half <= x <= room["X1"] - half and room["Z0"] + half <= z <= room["Z1"] - half \
+                    and not any(x + half > a and x - half < b and z + half > c and z - half < d for a, b, c, d in boxes):
+                free.add((i, j))
+    start = cell(*layout["Enter"])
+    assert start in free
+    seen, queue = {start}, [start]
+    while queue:
+        i, j = queue.pop()
+        for near in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+            if near in free and near not in seen:
+                seen.add(near)
+                queue.append(near)
+    for name, x, z in (("a frente do cofre", 0, -35.5), ("o lado do cofre", -6.5, -39.5), ("o outro lado", 6.5, -39.5),
+                       ("os troféus", -20, -30), ("a estante", -20, -20), ("o último pedestal", -20, -9)):
+        assert cell(x, z) in seen, name
+    lost = free - seen
+    assert not lost, (len(lost), [(room["X0"] + i * step, room["Z0"] + j * step) for i, j in sorted(lost)[:4]])

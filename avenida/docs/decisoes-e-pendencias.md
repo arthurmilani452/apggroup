@@ -830,6 +830,17 @@ O dono: "uma animação de abrindo a porta e entrando na casa", "bem topzera", e
 - **Conferido:** selene sem erro, os specs do Lune e, no servidor do Roblox, `casa_cena_check.py`: a entrada, o salão, a saída, a invasão, as falhas, o vizinho entrando, o caminho da câmera nas quatro casas e seis tamanhos de tela.
 - **Não conferido:** ninguém jogou nem viu isto no Studio ou num celular de verdade, ninguém ouviu os sons, e o desempenho num aparelho não foi medido. As fotos e o filme são da prévia (`tools/preview/casa.py`), com boneco e luz de estudo.
 
+## A casa por dentro: os cenários das casas 1 e 2 e as tabelas do salão (24/12/2026, estudo: ainda não publicado)
+
+O dono: "como se fosse um novo mundo bem feito". Por fora é uma casinha; por dentro, o esconderijo do ladrão, com um lugar inteiro do lado de fora. Os dois salões são do Blender (`art/blender/CasaDentroA.py`), nas medidas do `Shared/HomeLayout`; as casas 3 e 4 são do `CasaDentroB.py`.
+
+- **Decisão CA1: cada casa é um lugar, não uma versão melhor da outra.** Barraco Malandro: a laje no fim de tarde, com a comunidade acesa em volta. Casinha da Vó: manhã no sítio, com o plano do golpe atrás do quadro torto.
+- **Decisão CA2: até 20 mil triângulos por casa, com o lado de fora incluído.** `CasaDentro1` tem 19.633 (92 peças) e `CasaDentro2`, 19.962 (102 peças). Só quem está dentro desenha, e um salão por vez.
+- **Decisão CA3: o que é de cada cenário fica em três tabelas do `HomeLayout`.** `Solids` (os móveis que seguram o corpo, no servidor), `Lights` e `Moves` (as luzes e o que se mexe, na tela), para as quatro casas. Foram medidas nos modelos: mudou o modelo, mude a tabela. O `tests/test_casa_dentro_a.py` compara as duas coisas.
+- **Decisão CA4: todo canto tem caminho.** De quem entra se anda até o cofre, em volta dele e até os troféus, e nenhum pedaço de chão fica isolado, nas quatro casas. Na casa 4, a estátua de ouro fica entre o palco e os troféus: dá-se a volta nela. O `casa_check.py` anda por esse caminho.
+- **Falta:** enviar os modelos ao Roblox. Até lá aparece o salão em peças simples do `HomeRooms`, já com a colisão e as luzes daqui.
+- **Não conferido:** nada disto foi visto no Studio nem num celular. A luz, as sombras e o brilho das fotos são da prévia, e o desempenho num aparelho não foi medido.
+
 ## Polícia mais viva (24/12/2026, feita numa cópia separada, ainda não publicada)
 
 O dono pediu mais dinâmica quando os policiais vêm atrás. A polícia ganhou o bote, o cerco, a viatura que fecha a rua, um jeito para cada policial e uma tela mais tensa. Velocidade, dano, quantidade de policiais, tempo de desistir e ferramentas de fuga não mudaram. As contas ficam em `Shared/PoliceMoves` e `Shared/ChaseLook`; o servidor, em `Game/PoliceActs`, `Game/PoliceCar` e `Game/Pace`; a tela, em `PoliceFX` e `ChaseScreen`; os números, em `Config.Police`.
