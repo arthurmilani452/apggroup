@@ -38,6 +38,7 @@ local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local RobCase = require(script.Parent:WaitForChild("RobCase"))
+local ShineFX = require(script.Parent:WaitForChild("ShineFX"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local RobStage = {}
@@ -110,6 +111,11 @@ local KINDS: { [string]: any } = {
 	Cut = { Size = Vector3.one * 0.17, Color = { 255, 196, 107 }, Material = Enum.Material.Neon },
 	Flame = { Size = Vector3.one * 0.5, Color = { 170, 220, 255 }, Shape = Enum.PartType.Ball, Material = Enum.Material.Neon },
 	Shard = { Size = Vector3.new(0.05, 0.5, 0.4), Color = { 120, 205, 246 }, Shape = Enum.PartType.Wedge, Alpha = 0.7 }, -- (o material Glass esconderia o que é transparente atrás)
+	Crumb = { Size = Vector3.new(0.05, 0.2, 0.16), Color = { 226, 246, 255 }, Shape = Enum.PartType.Wedge, Alpha = 0.12 }, -- o farelo do vidro
+	Glint = { Size = Vector3.new(0.6, 0.06, 0.03), Color = { 255, 255, 255 }, Material = Enum.Material.Neon }, -- a luz que pisca num caco
+	Drop = { Size = Vector3.one * 0.24, Color = { 150, 222, 255 }, Shape = Enum.PartType.Ball }, -- o suor
+	Bang = { Size = Vector3.new(0.24, 0.66, 0.24), Color = { 255, 206, 40 }, Material = Enum.Material.Neon }, -- o "!" do susto: o risco e o ponto
+	Dot = { Size = Vector3.one * 0.27, Color = { 255, 206, 40 }, Shape = Enum.PartType.Ball, Material = Enum.Material.Neon },
 	Crack = { Size = Vector3.one * 0.06, Color = { 240, 251, 255 }, Shape = Enum.PartType.Cylinder },
 	Seam = { Size = Vector3.one * 0.1, Color = { 62, 104, 146 }, Alpha = 0.35 }, -- o contorno escuro da trinca
 	Score = { Size = Vector3.one * 0.1, Color = { 255, 196, 107 }, Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon }, -- o risco do corte no vidro
@@ -310,6 +316,9 @@ function RobStage.Play(spec: Spec): Stage?
 	if spec.item then
 		item, itemAt, itemSize = itemOf(spec.item)
 		rig.Item = itemSize
+		if item then
+			ShineFX.Dress(item, spec.item:GetAttribute("Shine")) -- dourado ou arco-íris: a cópia da cena também
+		end
 		for _, d in spec.item:GetDescendants() do
 			if d:IsA("BasePart") and d.Name ~= "Anchor" then
 				table.insert(ghosts, d)
@@ -775,7 +784,15 @@ local function drawMoney(stage: Stage, state: any, now: number)
 		put("Bit", 1, frame * bit[1]).Color = rgb(RobMoney.Colors[bit[2]])
 	end
 	for _, shard in fly.Glass do
-		put("Shard", 1, frame * shard[1]).Size = Vector3.new(0.05, shard[2], shard[2] * 0.8)
+		put("Crumb", 1, frame * shard[1]).Size = Vector3.new(0.05, shard[2], shard[2] * 0.8)
+	end
+	for _, bead in fly.Drops do
+		put("Drop", 1, CFrame.new(frame * bead[1])).Size = Vector3.one * math.max(0.03, bead[2])
+	end
+	for _, bang in fly.Bangs do
+		local at, k = frame * bang[1], math.max(0.05, bang[2])
+		put("Dot", 1, at * CFrame.new(0, 0.14 * k, 0)).Size = KINDS.Dot.Size * k
+		put("Bang", 1, at * CFrame.new(0, 0.72 * k, 0)).Size = KINDS.Bang.Size * k
 	end
 	for _, tune in fly.Tunes do -- a cabeça, a haste e, na dupla, a outra
 		local at, k = frame * tune[1], 1.6 * math.min(1, tune[2] * 8) * (1 - smooth(tune[2] * 2 - 1))
@@ -826,11 +843,11 @@ local function drawCut(stage: Stage, state: any, C: CFrame, phase: string, at: n
 		end
 	end
 	if act.CutGlass then
-		if done >= 1 and state.Prop then
+		if after and done >= 1 and state.Prop then -- antes do estalo ela ainda é o vidro (e o rosto aparece limpo dentro do círculo)
 			local disc = stage.disc or FX.Block(FX.Folder(), Vector3.new(0.08, 2 * cut[4], 2 * cut[4]), { 205, 240, 255 }, Enum.PartType.Cylinder)
 			stage.disc = disc
-			disc.Material, disc.Transparency = Enum.Material.SmoothPlastic, 0.55
-			disc.CFrame = frame * state.Prop * CFrame.Angles(0, 0, math.pi / 2)
+			disc.Material, disc.Transparency = Enum.Material.SmoothPlastic, 0.68
+			disc.CFrame = frame * state.Prop * CFrame.new(0, 0, act.DiscAt or 0) * CFrame.Angles(0, 0, math.pi / 2)
 		elseif stage.disc then
 			stage.disc.CFrame = AWAY
 		end

@@ -21,7 +21,16 @@ return function(t)
 	t.check(P.PerZone[1] == nil, "nenhum policial na zona 1 (tutorial)")
 	t.eq(P.Max, 8, "Max")
 	t.eq(P.Speed[2], 13, "Speed 2"); t.eq(P.Speed[3], 15, "Speed 3"); t.eq(P.Speed[4], 17, "Speed 4"); t.eq(P.Speed[5], 19, "Speed 5")
-	t.eq(P.Health, 100, "Health"); t.eq(P.Damage, 12, "Damage"); t.eq(P.Cooldown, 1.2, "Cooldown")
+	t.eq(P.Cooldown, 1.2, "Cooldown")
+	-- a briga: com a arma da zona, o policial cai com poucas pancadas; e ele deixa a pessoa (fôlego sem melhoria) tonta com poucas também
+	local breath = Config.Upgrades.Stamina.Base
+	for zone, want in { [2] = { "Chinelo", 4, 5 }, [3] = { "TacoMadeira", 3, 4 }, [4] = { "PeDeCabra", 3, 4 }, [5] = { "Estilingue", 5, 3 } } do
+		t.eq(math.ceil(R.Health(zone) / Config.Weapons[want[1]].Damage), want[2], ("zona %d: pancadas de %s para derrubar o policial"):format(zone, want[1]))
+		t.eq(math.ceil(breath / R.Damage(zone)), want[3], ("zona %d: cassetadas para deixar a pessoa tonta"):format(zone))
+		t.check(R.Health(zone) > (P.Health[zone - 1] or 0) and R.Damage(zone) >= (P.Damage[zone - 1] or 0), ("zona %d: a briga não fica mais fácil que na anterior"):format(zone))
+		t.check(math.ceil(R.Health(zone) / Config.Weapons.Soco.Damage) <= 16, ("zona %d: nem no soco vira novela"):format(zone))
+	end
+	t.eq(P.Health[1], nil, "zona 1 não tem policial")
 	t.eq(P.ChaseRadius, 50, "ChaseRadius"); t.eq(P.Near, 8, "Near"); t.eq(P.GiveUpAfter, 15, "GiveUpAfter")
 	t.eq(P.DownTime, 20, "DownTime"); t.eq(P.Reinforce, 1, "Reinforce"); t.eq(P.WakeCheck, 2, "WakeCheck")
 	t.eq(R.Speed(4), 17, "Speed(4)")

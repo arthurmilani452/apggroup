@@ -12,6 +12,9 @@
 	- Segurar E liga o alarme da loja (Shops.StartAlarm) e o servidor confere de novo no Triggered, com a rodada daquele instante.
 	  Quem pega leva o item como malote (Carry.Give, Kind = "loot"; valor = LootRules.Value(o Money da loja, raridade)).
 	  O registro leva Slot e Round: a polícia que nocauteia quem leva o item o devolve (Loot.Restore), só na rodada dele.
+	- Dourado e arco-íris (Config.Loot.Shine): na virada, cada item pode nascer com acabamento especial. O LootItem ganha o atributo Shine
+	  ("Ouro" ou "ArcoIris") e a etiqueta Shine, que a tela veste (ShineFX) e mostra na rua (ShineStreet); vale mais, o malote leva o Shine
+	  junto (até a entrega) e o arco-íris avisa o servidor inteiro. Devolvido pela polícia, ele volta como era.
 	Atributos (o servidor escreve, a tela lê): em cada LootItem, Taken e Absent (a tela esconde o prompt: PromptFilter) e HeldBy
 	(Task 8: o UserId de quem segura E, 0 = ninguém, como o do Register no Shops; a tela anima quem segura: RobberyFX). O HeldBy
 	entra no começo do segurar e sai ao soltar o botão, no Triggered, ao sair do jogo ou, se o soltar se perder, Hold +
@@ -19,12 +22,14 @@
 	segura.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local LootRules = require(ReplicatedStorage.Shared.LootRules)
 local LootSpots = require(ReplicatedStorage.Shared.LootSpots)
+local ShineRules = require(ReplicatedStorage.Shared.ShineRules)
 local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
 local SmallLootSpots = require(ReplicatedStorage.Shared.SmallLootSpots)
 local StockRules = require(ReplicatedStorage.Shared.StockRules)
@@ -32,6 +37,7 @@ local Registry = require(script.Parent.Registry)
 
 local Loot = {}
 
+local SEED = Random.new():NextInteger(1, 2 ^ 31 - 1) -- o sorteio dos dourados muda de servidor para servidor: não dá para saber antes
 local SPOTS = table.clone(LootSpots) -- os lugares das lojas e das lojinhas, juntos
 table.move(SmallLootSpots, 1, #SmallLootSpots, #SPOTS + 1, SPOTS)
 
@@ -108,8 +114,19 @@ local function setHidden(item: Item, hide: boolean)
 	end
 end
 
+-- o acabamento especial: o atributo diz qual e a etiqueta acorda a tela (só os poucos que brilham, não os 40 itens do mapa)
+local function dress(model: Model, shine: string?)
+	model:SetAttribute("Shine", shine)
+	if shine then
+		CollectionService:AddTag(model, "Shine")
+	else
+		CollectionService:RemoveTag(model, "Shine")
+	end
+end
+
 local function apply(item: Item, s: LootRules.State)
 	local live = LootRules.IsLive(s, item.shopId, item.slot)
+	dress(item.model, LootRules.Shine(s, item.shopId, item.slot))
 	item.model:SetAttribute("Taken", s.Taken[item.shopId .. ":" .. item.slot] == true)
 	item.model:SetAttribute("Absent", item.rarity == "Lendario" and s.Legendary[item.shopId] ~= true)
 	setHidden(item, not live)
@@ -135,7 +152,7 @@ local function setRound(index: number, announce: boolean)
 	if state and state.Index == index then
 		return
 	end
-	local s = LootRules.New(index, SPOTS)
+	local s = LootRules.New(index, SPOTS, SEED)
 	state = s
 	for _, item in items do
 		apply(item, s)
@@ -150,6 +167,11 @@ local function setRound(index: number, announce: boolean)
 		table.sort(shops)
 		for _, shopId in shops do
 			Registry.Remotes.NotifyAll("LOOT_LEGENDARY", { shop = shopId }, "good")
+		end
+		for _, item in items do
+			if LootRules.Shine(s, item.shopId, item.slot) == "ArcoIris" then
+				Registry.Remotes.NotifyAll("LOOT_RAINBOW", { shop = item.shopId }, "good")
+			end
 		end
 	end
 end
@@ -230,8 +252,9 @@ local function deliver(item: Item, player: Player): boolean
 	end
 	-- Give e Take no mesmo thread, sem yield: dois jogadores no mesmo item, só o primeiro leva. O item só sai da vitrine se o
 	-- malote saiu.
-	local value = LootRules.Value(ShopBook.Find(item.shopId).Money, item.rarity)
-	local ok, key = Registry.Carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity, Slot = item.slot, Round = s.Index })
+	local shine = LootRules.Shine(s, item.shopId, item.slot)
+	local value = LootRules.Value(ShopBook.Find(item.shopId).Money, item.rarity, shine)
+	local ok, key = Registry.Carry.Give(player, { Kind = "loot", Amount = value, ShopId = item.shopId, Item = item.name, Rarity = item.rarity, Shine = shine, Slot = item.slot, Round = s.Index })
 	if not ok then
 		if key then
 			notify(player, key, nil, "bad")
@@ -474,6 +497,19 @@ function Loot.Take(shopId: string, slot: number): number?
 		end
 	end
 	return s.Index
+end
+
+-- Põe (ou tira, com nil) o acabamento especial num item da rodada de agora, sem sorteio: a conferência ao vivo usa. Devolve se deu.
+function Loot.Shine(shopId: string, slot: number, shine: string?): boolean
+	local s = current()
+	for _, item in items do
+		if item.shopId == shopId and item.slot == slot and LootRules.IsLive(s, shopId, slot) then
+			s.Shine[shopId .. ":" .. slot] = ShineRules.Of(shine) :: any
+			apply(item, s)
+			return true
+		end
+	end
+	return false
 end
 
 -- solta o item que o jogador estiver segurando (a fuga, F-4; o alarme continua). Devolve se soltou algum

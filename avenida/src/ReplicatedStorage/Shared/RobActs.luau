@@ -15,7 +15,8 @@
 	  Bag, BagAt     o tamanho do saco (0 some) e onde ele está: "Bag" = no lugar dele (Act.Bag), { "R" ou "L", x, y, z, giros } = pendurado na
 	        mão, ou outro quadro (C, M)
 	Beats = { segundo, tipo, força, onde? }: Step (pisou), Hop (pulou), Hit (pancada: o caixa treme), Burst (a gaveta estoura), Pour (sai um
-	  punhado de dinheiro), Pull (a mão sai da gaveta), Drop (cai no saco), Spark (faísca), Key (tecla), Click (destrancou)
+	  punhado de dinheiro), Pull (a mão sai da gaveta), Drop (cai no saco), Spark (faísca), Key (tecla), Click (destrancou),
+	  Sweat (suor saltando da cabeça), Bang (o "!" do susto)
 	Do ato inteiro: Side = de que lado do caixa ele está (1 = +X; sem ele, na frente), Slide = o quanto a gaveta sai, Bag = { x, y, z, giro } do
 	  saco, Mouth e Money (Shared/RobMoney), Crack = o quanto a gaveta já cedeu no fim da Work, Cash = { x, y, z, fica? } de onde as mãos tiram o
 	  dinheiro quando não é da gaveta, Cut = { x, y, z, raio } o corte do maçarico, Light = { x, y, z, alcance, brilho, r, g, b } a luz de
@@ -39,6 +40,8 @@ RobActs.Sounds = {
 	Key = { { "Decoder", 0.3, 1.6 } },
 	Click = { { "Decoder", 0.8, 0.8 } },
 	Tune = { { "Tracer", 0.25, 1.9 } },
+	Sweat = {}, -- o suor e o susto (Shared/RobMoney) são só desenho
+	Bang = {},
 	Heart = { { "Hit_Soco", 0.3, 0.5 } }, -- só o som (o coração batendo no suspense): não desenha nada
 	-- a vitrine do Lendário (Shared/RobItemsHack): plugou, uma trava estourou (o som e a trava são do VaultLock), a vitrine abriu, levou choque
 	Plug = { { "Decoder", 0.8, 1.3 }, { "Hit_Chinelo", 0.5, 1.6 } },

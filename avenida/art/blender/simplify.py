@@ -21,10 +21,16 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "Coroa": None,
             # o Natal (Natal.py): o jogador encosta neles, e as listras de duas cores dividem a mesma beirada
             "BengalaDoce": None, "BonecoNeve": None, "GorroNatal": None, "LadraoNoel": None, "VaralNatal": None,
+            # as entradas das zonas (Entradas.py): em cima da rua, vistas a mais de 40 studs. As duas primeiras aparecem juntas no pior lugar
+            # da avenida para o celular: o alívio é mais forte nelas, menos no nome (Model.crisp)
+            "ArcoBairro": 140, "ArcoPraia": 140, "ArcoDeserto": 60, "ArcoNeon": 60, "ArcoNobre": 60, "ArcoObra": 60,
             "Helicoptero": None,  # a cena de abertura chega bem perto, e é uma cópia só
+            "CarroForte": 25,  # a turma bate nele de perto; também é uma cópia só
+            # os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, a mais de 35 studs de quem passa na rua
+            "LetreiroPastelaria": 45, "LetreiroQuiosque": 45, "LetreiroPosto": 45, "LetreiroEletronicos": 45, "LetreiroJoalheria": 45,
             # por dentro e de pertinho: lojas, museu, bases
             "Interior": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,
-            "Casa3": 15, "Casa4": 15, "Cofre": 15, "Farm": 15, "Esteira": 15, "PlacaDono": 15,
+            "Casa3": 15, "Casa4": 15, "CasaDentro": 15, "Cofre": 15, "Farm": 15, "Esteira": 15,
             # as lojinhas novas: os itens do pedestal e os móveis (a MesaSorvete antes da Mesa, que é a montanha)
             "PaoFrances": None, "BoloMorango": None, "SonhoOuro": None, "Picole": None, "MilkShake": None, "SorveteDiamante": None,
             "Piao": None, "RoboCorda": None, "UrsoGigante": None, "FichasArcade": None, "CartuchoRaro": None, "PeluciaGarra": None,

@@ -2,6 +2,8 @@
 	WorldLifeRules: as contas puras da Vida no mapa (StarterPlayerScripts/WorldLife, Task 21), sem Roblox (o Lune testa).
 	  • List(text)                         -> { string }  "tela_1,tela_3" (o atributo Screens) vira a lista, sem espaços
 	  • LabelValue(text)                   -> rótulo?, número?  "Holo:0.6" (os atributos Hover e Spin)
+	  • LabelValues(text)                  -> { { label, value } }  "Rabo:14,Tenis:6" (o atributo Sway: várias peças da mesma âncora); o
+	                                          que não tem número (ou tem zero) fica de fora
 	  • ScreenIndex(t, count, every, off)  -> a imagem da vez (1 a count; 0 sem imagem): troca a cada `every` s
 	  • Hover(t, amp, period, phase)       -> quanto o holograma está acima do meio (studs, de -amp a amp)
 	  • SpinAngle(t, rpm)                  -> o giro (radianos) depois de t s no rpm
@@ -21,8 +23,9 @@
 	  • Bob(t, phase, B)                   -> dy (studs), roll e pitch (radianos) do barco (Config.WorldLife.Bob)
 	  • Sway(t, ampDeg, period, phase)     -> o giro (radianos) da bandeirinha ou do varal: vai e volta até ampDeg
 	  • WindPhase(x, z, wave)              -> a fase do balanço no ponto: a onda do vento passando pelo mapa
-	  • BlinkPlan(h1, h2, h3, K)           -> { mode = "pisca" | "falha" | "corre", period, duty, phase, every }, sorteado pelos
-	                                          números h1..h3 (de Hash) e o Config.WorldLife.Blink (every: a falha tem every períodos)
+	  • BlinkPlan(h1, h2, h3, K, mode?)    -> { mode = "pisca" | "falha" | "corre", period, duty, phase, every }, sorteado pelos
+	                                          números h1..h3 (de Hash) e o Config.WorldLife.Blink (every: a falha tem every períodos);
+	                                          mode (o atributo BlinkMode) escolhe o jeito em vez do sorteio
 	  • BlinkLit(t, plan, k, n)            -> se a peça k (de n) do letreiro está acesa
 	  • Jet(reach, rise, drop, g)          -> vh, vy, T: o arco de água que anda reach no chão, sobe rise acima da boca e acaba
 	                                          drop abaixo dela, na gravidade g: as velocidades na boca e o tempo; nil se não dá
@@ -85,6 +88,17 @@ function WorldLifeRules.LabelValue(text: any): (string?, number?)
 	end
 	label = string.match(text, "^([%w_]+)$")
 	return label, nil
+end
+
+function WorldLifeRules.LabelValues(text: any): { { label: string, value: number } }
+	local out = {}
+	for _, item in WorldLifeRules.List(text) do
+		local label, value = WorldLifeRules.LabelValue(item)
+		if label and value and value > 0 then
+			table.insert(out, { label = label, value = value })
+		end
+	end
+	return out
 end
 
 function WorldLifeRules.ScreenIndex(t: number, count: number, every: number, offset: number): number
@@ -225,8 +239,11 @@ local function lerp(range: { number }, u: number): number
 	return range[1] + (range[2] - range[1]) * u
 end
 
-function WorldLifeRules.BlinkPlan(h1: number, h2: number, h3: number, K: any): any
+function WorldLifeRules.BlinkPlan(h1: number, h2: number, h3: number, K: any, chosen: any): any
 	local mode = if h1 < K.Chase then "corre" elseif h1 < K.Chase + K.Flicker then "falha" else "pisca"
+	if chosen == "corre" or chosen == "falha" or chosen == "pisca" then
+		mode = chosen
+	end
 	local period = lerp(K.Period, h2)
 	local cycle = if mode == "falha" then period * K.FlickerEvery else period
 	return { mode = mode, period = period, duty = lerp(K.Duty, h3), phase = ((h2 + h3) % 1) * cycle, every = K.FlickerEvery }

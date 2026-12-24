@@ -27,7 +27,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "PromptFilter", "PromptUI", "Wayfinder",
-           "RobCase", "RobStage", "RobberyScene", "RobberyFX", "VaultLock")
+           "RobCase", "ShineFX", "RobStage", "RobberyScene", "RobberyFX", "VaultLock")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 
 
@@ -460,7 +460,8 @@ ITEMS = r"""
 	until_(0.3, function() watch(mine) return false end)
 	local glass = table.clone(mine.case.veil)
 	r.itemMid = { veil = veil(glass), tone = tone(), panes = folderCount("RobCase") + folderCount("RobPane"), filmed = mine.filmed, hidden = shown(spot), copy = mine.item ~= nil and mine.item:IsDescendantOf(Workspace), size = { mine.itemSize.X, mine.itemSize.Y, mine.itemSize.Z }, still = (me.HumanoidRootPart.Position - home.Position).Magnitude, camera = camera.CameraType.Name }
-	r.itemPlace = mine.last and mine.last.Item and ((mine.frame * mine.last.Item).Position - (spot.anchor.Position)).Magnitude
+	local moved = mine.last and mine.last.Item and ((mine.frame * mine.last.Item).Position - (spot.anchor.Position))
+	r.itemPlace = moved and { Vector2.new(moved.X, moved.Z).Magnitude, moved.Y }
 	until_(3, function() watch(mine) return os.clock() - t0 >= spot.prompt.HoldDuration end)
 	me:SetAttribute("Carrying", 100)
 	r.itemHandled = RobberyFX.Robbed(spot.shop, title)
@@ -539,6 +540,7 @@ ITEMS = r"""
 			end
 		end
 		most = math.max(most, live)
+		r.itemsRays = math.max(r.itemsRays or 0, folderCount("RobRay"))
 		for m, c in cast do
 			if not c.done then
 				waiting = true
@@ -855,10 +857,11 @@ def check_items(r, row):
     row(get("itemStarted") is True and mid.get("hidden") == 1 and mid.get("copy") is True and mid.get("still", 9) < 0.01, f"o meu roubo da vitrine: o item do mapa some, a cópia entra no lugar e eu não saio do meu ({mid})")
     row(mid.get("filmed") is True and mid.get("camera") == "Scriptable" and scene.get("eyes", 0) > 40, f"com a câmera da cena ({scene.get('eyes')} quadros)")
     row((mid.get("veil") or [0])[0] >= 1 and mid["veil"][1] == 1 and mid.get("panes", 0) >= 2 and mid.get("tone") == [True, True], f"o vidro da loja some, a cena põe o dela, e a tela ganha a cor de cinema ({mid.get('veil')}, {mid.get('panes')} folhas, {mid.get('tone')})")
-    row(isinstance(get("itemPlace"), (int, float)) and get("itemPlace") < 0.6, f"a cópia começa onde o item estava ({get('itemPlace')})")
+    side, up = get("itemPlace") or (9, 9)
+    row(side < 0.3 and -0.1 < up < 1.9, f"a cópia sobe do lugar do item até a altura dos olhos ({side:.2f} para o lado, {up:.2f} para cima)")
     row(get("itemHandled") is True and isinstance(get("itemCarry"), (int, float)) and get("itemCarry") < 5 and 0 < (get("itemScale") or 0) <= 1, f"o item sai da vitrine na mão dele ({get('itemCarry')} studs do peito, tamanho {get('itemScale')})")
     most = scene.get("most") or {}
-    row(scene.get("gap", 9) < 0.06 and most.get("Shard", 0) > 25 and most.get("Crack", 0) > 20 and most.get("Star", 0) > 5 and most.get("Ray", 0) > 6, f"mãos no lugar (erro de {scene.get('gap', 9):.3f}); a teia, o estouro, os cacos e os raios aparecem ({most})")
+    row(scene.get("gap", 9) < 0.06 and most.get("Shard", 0) > 25 and most.get("Crack", 0) > 20 and most.get("Star", 0) > 5 and most.get("Ray", 9) == 0 and get("itemsRays", 0) > 6, f"mãos no lugar (erro de {scene.get('gap', 9):.3f}); a teia, o estouro e os cacos aparecem ({most}); os raios do troféu são só do raro para cima ({get('itemsRays')})")
     row((after.get("veil") or [0, 1])[1] == 0 and after.get("tone") == [False, False], f"o vidro da loja volta e a cor de cinema sai ({after.get('veil')}, {after.get('tone')})")
     row(after.get("hidden") == 0 and after.get("left") == 0 and after.get("camera") == "Custom" and after.get("eye", 9) < 0.1 and after.get("anchored") is False and after.get("titles") == 1 and after.get("straight") is True,
         f"no fim o item do mapa volta a ser do servidor, a câmera e a pessoa também, sem sobrar peça ({after})")

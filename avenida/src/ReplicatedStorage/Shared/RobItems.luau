@@ -13,22 +13,25 @@
 	  Pane   o vidro da frente: 0 no lugar, 1 levantado (Act.Pane = { x, y da base, z, largura, altura, quanto sobe })
 	  Line   1 = as cordas e linhas aparecem (Act.Lines = { { From = { quadro, x, y, z }, To = { ... }, Thick, Color } })
 	  Beam   os lasers, de 0 a 1 (Act.Beams = { { { x, y, z }, { x, y, z }, balanço } })
-	  quadros a mais: I = o item (x e z em MEIOS LADOS dele, y em ALTURAS: { "I", 1, 0.5, 0 } é o meio do lado direito, seja qual for o item);
-	        P = a outra peça; H = o quadril (os pés de quem está pendurado); R e L = a palma, em pé, virada para onde ele olha (só para Item, Prop
+	  quadros a mais: S = na altura dos olhos: { "S", x, 0, z } põe o MEIO do item sempre na mesma altura (Act.Eye), baixinho ou comprido, para
+	        ele aparecer igual na câmera; I = o item (x e z em MEIOS LADOS dele, y em ALTURAS: { "I", 1, 0.5, 0 } é o meio do lado direito, seja qual for o item);
+	        U = pendurado nas mãos de quem está de cabeça para baixo (a altura é a do TOPO do item); P = a outra peça; H = o quadril (os pés de quem está pendurado); R e L = a palma, em pé, virada para onde ele olha (só para Item, Prop
 	        e Lines); X = a ponta da ferramenta
 	  Web    a trinca do vidro da frente, de 0 a 1 (Act.Break: onde a pancada pega); no 1º Burst ele estoura pelas linhas dela
 	  Glory  os raios atrás do item na hora do troféu, de 0 a 1 (na cor da raridade)
 	  Case = { meio lado, altura }: os outros três lados do vidro (o da loja some na cena); Pane, Break, Cut e Slow (a câmera lenta dos cacos): no
 	        Shared/RobGlass. Money.Glass = quantos farelos de vidro voam junto
 	  Cut = { x, y, z, raio }, CutGlass = true, CutColor = { r, g, b }: o corte redondo no vidro; no 1º Burst a rodela sai grudada na outra peça (a
-	        base da ventosa) e fica o buraco
+	        base da ventosa) e fica o buraco. DiscAt = o quanto o meio da rodela fica longe da ventosa, para ela não tapar o rosto
+	  Eye    a altura do quadro S (sem ela, 1,7)
 	  Lights = { { x, y, z, alcance, brilho, r, g, b, acende?, apaga?, pisca? } }: as luzes de cinema (StarterPlayerScripts/RobCase)
 	  Grade  { Brightness, Contrast, Saturation, Side }: o tom de cinema desta cena, se não for o de todas (Config.RobberyFX.Scene.Grade)
 	  Kick   o quanto a mais a câmera sacode em cada pancada (e a lente dá um soco); Floor = a altura do chão da loja, para os cacos
 	  VFX    { Hit = nome, Burst = nome, Click = nome, Glory = nome }: o modelo do VFX Studio de cada momento, se não for o de sempre (RobStage)
-	  Tune (batida) = uma notinha de música: o assobio
+	  Tune (batida) = uma notinha de música: o assobio; Sweat = gotas de suor; Bang = o "!" do susto em cima da cabeça
 	A câmera pode ser espelhada (x trocado) quando de um lado tem parede: a cena tem de ficar boa dos dois lados. E uma câmera com parede na frente
-	gira em volta do ponto que ela olha até achar lugar (até 100 graus; Turn = 15 num Shot segura isso, para uma câmera que só serve dali).
+	gira em volta do ponto que ela olha até achar lugar (até 100 graus; Turn = 15 num Shot segura isso, para uma câmera que só serve dali). Um Shot
+	pode ter Else = { A, B }: a câmera que entra no lugar dela quando ela não cabe (um balcão colado na vitrine).
 	  • RobItems.For(loja, raridade) -> cena?
 ]]
 
@@ -44,11 +47,13 @@ for _, group in { "RobItemsBig", "RobItemsSmall", "RobItemsHack" } do
 end
 
 local BIG = { Comum = "Smash", Raro = "Cut", Epico = "Swap", Lendario = "Vault" }
+local FAR = { Eletronicos = { Epico = "Rope" }, Joalheria = { Epico = "Rope" } } :: { [string]: any } -- as lojas de longe: o épico desce do teto pela corda
 local SMALL = { Comum = "Sneak", Raro = "Magic", Epico = "Fishing" }
 
 function RobItems.For(shopId: any, rarity: any): any
 	local list = if Config.SmallShops[shopId] then SMALL elseif Config.Shops[shopId] then BIG else nil
-	local name = list and list[rarity]
+	local far = FAR[shopId]
+	local name = (far and far[rarity]) or (list and list[rarity])
 	return if name then RobItems.Acts[name] else nil
 end
 

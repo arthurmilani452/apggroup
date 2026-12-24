@@ -119,6 +119,16 @@ function RobberyScene.Fits(act: any, frame: CFrame): (boolean?, { Side })
 					break
 				end
 			end
+			if shot.Else and (best < 0.95 or math.abs(bestTurn) > 45) then -- a de sempre não cabe (ou só de lado, com o braço na cara): a outra
+				local left = 1
+				for _, v in { shot.Else.A, shot.Else.B or shot.Else.A } do
+					local look, eye = Vector3.new(v.Look[1] * k, v.Look[2], v.Look[3]), Vector3.new(v.Pos[1] * k, v.Pos[2], v.Pos[3])
+					left = math.min(left, room(frame * look, frame * eye, params) / (eye - look).Magnitude)
+				end
+				if left - 0.1 > bestScore then
+					best, bestTurn, bestScore = left, RobPose.ELSE, left - 0.1
+				end
+			end
 			if bestTurn ~= 0 then
 				side.turns[n] = bestTurn
 			end

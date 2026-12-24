@@ -36,7 +36,7 @@ local function watchItem(item: Instance)
 	end
 	item:GetAttributeChangedSignal("Taken"):Connect(function()
 		if item:GetAttribute("Taken") == true and anchor.Parent then
-			local name = SoundRules.Grab(item:GetAttribute("Rarity"))
+			local name = SoundRules.Grab(if item:GetAttribute("Shine") then "Lendario" else item:GetAttribute("Rarity")) -- dourado e arco-íris: o som melhor
 			if name then
 				FX.Sound(name, anchor.Position)
 			end

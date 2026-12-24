@@ -126,18 +126,21 @@ def shop_window(row, place, item, parts, models, eye):
     if row.get("prop") and row.get("propModel"):
         models.append(dict(name=row["propModel"], at=mul(place, row["prop"]), scale=row["propScale"], moves={}))
     for cf, size in row["glass"]:
-        parts.append([3, *mul(place, cf), 0.05, size, size * 0.8, 0xCDF0FF, "SmoothPlastic", 0.3, 0])
+        parts.append([3, *mul(place, cf), 0.05, size, size * 0.8, 0xCDF0FF, "SmoothPlastic", 0.12, 0])
+    for cf, size in row["glints"]:  # a luz que pisca num caco
+        for i in range(2):
+            parts.append([1, *mul(mul(place, cf), at(0, 0, 0, 0) if i == 0 else [0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 1]), size * (1.3 - 0.4 * i), 0.07 * size + 0.015, 0.03, 0xFFFFFF, "Neon", 0, 0])
     for kind, cf, w, h in row["sheets"]:  # as cores e as transparências do StarterPlayerScripts/RobCase
         color, alpha, thick = SHEET[kind]
         parts.append([1, *mul(place, cf), w, h, thick, color, "SmoothPlastic", alpha, 0])
     for a, b, thick, cf, size in row["cracks"]:
         parts.append(stick(place, a, b, thick, 0xF0FBFF, "SmoothPlastic"))
         parts.append([1, *mul(place, cf), *size, 0x3E6892, "SmoothPlastic", 0.35, 0])
-    for cf, size, bright in row["shards"]:
+    for cf, size, bright, body in row["shards"]:
         color = sum(round(a + (255 - a) * bright) << s for a, s in ((120, 16), (205, 8), (246, 0)))
         cf = mul(place, cf)
         gap = math.dist(cf[:3], eye)  # o que passa rente à câmera fica transparente
-        parts.append([3, *cf, *size, color, "SmoothPlastic", 1 - (0.3 + 0.55 * bright) * row["solid"] * max(0, min(1, (gap - 0.6) / 1.2)), 0])
+        parts.append([3, *cf, *size, color, "SmoothPlastic", 1 - (0.3 + 0.55 * bright) * body * row["solid"] * max(0, min(1, (gap - 0.6) / 1.2)), 0])
     for cf, size, hit in row["stars"]:
         parts.append([3, *mul(place, cf), *size, 0xFFF4C4 if hit else 0xE0F8FF, "Neon", 0, 0])
     for cf, size in row["rays"]:
@@ -148,7 +151,7 @@ def shop_window(row, place, item, parts, models, eye):
         parts.append(stick(place, a, b, thick, 0xFF3040, "Neon"))
     if row.get("glassDisc"):
         d = row["glassDisc"]
-        parts.append([2, *mul(place, d[:12]), 0.08, 2 * d[12], 2 * d[12], 0xCDF0FF, "SmoothPlastic", 0.55, 0])
+        parts.append([2, *mul(place, d[:12]), 0.08, 2 * d[12], 2 * d[12], 0xCDF0FF, "SmoothPlastic", 0.68, 0])
     for cf, u, double in row["tunes"]:
         k = 1.6 * min(1, u * 8) * (1 - max(0, min(1, u * 2 - 1)))
         w = mul(place, cf)
@@ -256,6 +259,12 @@ def frame_of(row, place, sizes, scale, extra, item=None):
     for cf in row["coins"]:
         w = mul(place, cf)
         parts.append([2, *w, 0.08, 0.42 * z, 0.42 * z, 0xFFC83D, "Metal", 0, 1])
+    for p, size in row["drops"]:  # o suor
+        parts.append(ball(*mul(place, at(*p))[:3], size, "96DEFF"))
+    for cf, k in row["bangs"]:  # o "!" do susto
+        w = mul(place, cf)
+        parts.append(ball(*mul(w, at(0, 0.14 * k, 0))[:3], 0.27 * k, "FFCE28", "Neon"))
+        parts.append([1, *mul(w, at(0, 0.72 * k, 0)), 0.24 * k, 0.66 * k, 0.24 * k, 0xFFCE28, "Neon", 0, 0])
     for cf, c in row["bits"]:
         parts.append([1, *mul(place, cf), 0.3, 0.04, 0.2, int(c[0]) << 16 | int(c[1]) << 8 | int(c[2]), "SmoothPlastic", 0, 0])
     for cf in row["cut"]:
@@ -401,6 +410,13 @@ def fits(shots, boxes, place):
                 best = max(best, (left - abs(turn) * 0.003, turn, left))
                 if left > 0.95:
                     break
+            other = shot.get("Else")
+            if other and (best[2] < 0.95 or abs(best[1]) > 45):
+                left = 1
+                for v in (other["A"], other.get("B", other["A"])):
+                    look, eye = [v["Look"][0] * k, *v["Look"][1:]], [v["Pos"][0] * k, *v["Pos"][1:]]
+                    left = min(left, space(boxes, mul(place, at(*look))[:3], mul(place, at(*eye))[:3]))
+                best = max(best, (left - 0.1, 360, left))
             turns.append(best[1])
             score, worst = min(score, best[0]), min(worst, best[2])
         sides.append((score, k < 0, turns, worst))

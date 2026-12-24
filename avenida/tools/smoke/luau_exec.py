@@ -8,7 +8,9 @@ A chave da API não aparece aqui: o proxy de rede da sessão põe o cabeçalho. 
 A sessão roda a versão PUBLICADA do lugar e não roda os scripts dele (só o script enviado); a física não roda,
 então use raycast/ReadVoxels como verdade de colisão.
 """
+import base64
 import json
+import re
 import sys
 import time
 
@@ -17,12 +19,40 @@ import requests
 UNIVERSE = 10768216418
 PLACE = 72045209584971
 BASE = "https://apis.roblox.com/cloud/v2"
+PACK_FROM = 250_000  # bytes: script maior que isto vai com os textos longos compactados (o Open Cloud aceita até 1 MiB)
+
+# comentário em bloco, comentário de linha, texto em colchetes longos e texto entre aspas ou crases (nessa ordem: ganha o que começa antes)
+TOKENS = re.compile(r"--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[(.*?)\]\2\]|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`", re.S)
+UNPACK = ('local Z_ = (function() local E_ = game:GetService("EncodingService") return game:GetService("HttpService"):JSONDecode(buffer.tostring('
+          'E_:DecompressBuffer(E_:Base64Decode(buffer.fromstring("%s")), Enum.CompressionAlgorithm.Zstd))) end)() ')
+
+
+def pack(script):
+    """O mesmo script com os textos longos ([==[ ... ]==], onde vão os fontes do jogo) numa lista só, compactada em zstd: cada um vira
+    Z_[n]. As quebras de linha ficam, então o número da linha num erro é o de antes. Script pequeno, ou sem o zstandard: vai como está."""
+    if len(script.encode("utf-8")) < PACK_FROM:
+        return script
+    try:
+        import zstandard
+    except ImportError:
+        return script
+    texts, out, at = [], [], 0
+    for m in TOKENS.finditer(script):
+        if m.group(3) is None:
+            continue
+        text = m.group(3)
+        texts.append(text[1:] if text.startswith("\n") else text)  # o Luau come a primeira quebra de linha
+        out += [script[at:m.start()], f"Z_[{len(texts)}]", "\n" * text.count("\n")]
+        at = m.end()
+    out.append(script[at:])
+    data = zstandard.ZstdCompressor(level=19).compress(json.dumps(texts, ensure_ascii=False).encode("utf-8"))
+    return UNPACK % base64.b64encode(data).decode("ascii") + "".join(out)
 
 
 def run(script, timeout="120s", wait=180):
     """Cria a tarefa, espera terminar e devolve (estado, resultados, erro, logs)."""
     url = f"{BASE}/universes/{UNIVERSE}/places/{PLACE}/luau-execution-session-tasks"
-    r = requests.post(url, json={"script": script, "timeout": timeout}, timeout=60)
+    r = requests.post(url, json={"script": pack(script), "timeout": timeout}, timeout=60)
     if r.status_code >= 300:
         raise RuntimeError(f"criar tarefa: HTTP {r.status_code}: {r.text[:500]}")
     path = r.json()["path"]

@@ -10,7 +10,8 @@
 	- Built.Piston1..N: uma trava por vaga ocupada, os melhores pistões primeiro (atributo PistonId). Cada uma é
 	  uma raiz invisível deitada (o eixo Y local corre ao longo da haste); a haste e a ponta são soldadas nela.
 	  O Invasion "desce" a peça pelo Y local (PistonSink): a haste entra de volta no cilindro e libera a porta.
-	- Built.Vault: o corpo do cofre (os prompts vão nele).
+	- Built.Vault: o corpo do cofre (os prompts vão nele). Com Config.Home.On ele fica no palco do salão, em cima do terreno (Shared/HomeLayout), no
+	  tamanho grande e invisível: o desenho é da tela de quem está lá dentro (HomeInside).
 	- Built.Gate: o portão (atributo GatePlot, grupo GatePlot<i>), uma caixa invisível que segura quem não é dono;
 	  as grades, tábuas e o cadeado são filhos dele (o Invasion apaga e acende os filhos junto ao abrir).
 	- Built.FarmMachine1..3: uma máquina de grana por faixa de nível.
@@ -29,15 +30,13 @@
 	- Cerca<n>: as folhas do portão do modelo (peças Portao_...) viram filhas da peça Gate (o Invasion apaga e acende junto ao
 	  abrir); o Gate fica invisível e segurando quem não é dono; a tela do alambrado (as peças ..._DiamondPlate, a da cerca e
 	  a do portão) fica translúcida; o muro ganha a luz dos lampiões do portão.
-	- Built.Mint: a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base; SkinMint troca só ela. Sem o modelo dela,
-	  as pequenas de sempre:
+	- Built.Mint: a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base; SkinMint troca só ela. Com Config.Home.On ela
+	  fica no salão, em cima do terreno (HomeLayout.Machine), menor (o atributo Scale), e o canto dela no quintal vira um jardim (Built.Corner,
+	  Look.Corner). Sem o modelo dela, as pequenas de sempre, no quintal:
 	- Farm (Built.FarmMachine<k>): a máquina de dinheiro fica como uma âncora do mapa (Swaps): a peça fantasma Anchor no
 	  frame da máquina, o clone chamado Model3D, os atributos Pivot_<Rótulo>/Axis_<Rótulo> de cada peça que se mexe
 	  (Config.PlotLook.Machine.Moving: o Rolo e a Nota, cada um num Model filho do clone com o pivô no ponto e o UpVector no
 	  eixo), Spin e Print. Quem mexe é a Vida no mapa (Task 24).
-	- Built.NameSign: a placa do dono (PlacaDono): a moldura de neon na cor do terreno (Config.PlotLook.Colors) flutuando
-	  em volta do ponto Sign, atrás dele (a placa com o nome é da tela, WorldSigns, por cima); sem postes e sem nada que
-	  colida ou entre em consulta (não segura ninguém nem tiro).
 	- Built.Treadmill: a esteira de velocidade (Esteira1 a Esteira15 pelo nível, SkinTreadmill troca só ela; a parte D faz funcionar) na âncora Treadmill (o lugar antigo sem
 	  ela: Config.PlotLook.Treadmill.At): a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
 	  painel é o lugar da placa da esteira: a placa ScreenBoard (invisível, sem colisão) com a tela (SurfaceGui
@@ -54,6 +53,8 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local HouseLayout = require(ReplicatedStorage.Shared.HouseLayout)
+local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
+local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
 local Rng = require(ReplicatedStorage.Shared.Rng)
 local MintLook = require(ReplicatedStorage.Shared.MintLook)
 local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
@@ -856,6 +857,14 @@ end
 -- dobradiças, pés, tapete, barras de ouro em cima e maços de notas do lado
 local function buildVault(ctx: Ctx, vault: Vector3)
 	local v = Look.Vault
+	if Config.Home.On then
+		local big, at = HomeRules.Vault()
+		local cf = CFrame.new(at[1], HomeLayout.Up + at[2], HomeLayout.DoorZ + at[3])
+		local body = put(ctx, ctx.built, "Vault", Vector3.new(big[1], big[2], big[3]), cf, v.Color, v.Material, { solid = true, shadow = false })
+		body.Transparency = 1
+		body:SetAttribute("PlotIndex", ctx.index)
+		return
+	end
 	local size = Vector3.new(v.Size[1], v.Size[2], v.Size[3])
 	local x, z = vault.X, vault.Z
 	local rug = 0.06
@@ -970,8 +979,8 @@ local function modelMachine(ctx: Ctx, m: Model, cf: CFrame, clone: Instance)
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
 end
 
--- caixas que colidem, quase invisíveis, no lugar do corpo do modelo (os Body de antes saem): { X0, X1, Z0, Z1, Top } no frame dele
-local function solidBoxes(m: Instance, frame: CFrame, boxes: { { number } })
+-- caixas que colidem, quase invisíveis, no lugar do corpo do modelo (os Body de antes saem): { X0, X1, Z0, Z1, Top } no frame dele, vezes scale
+local function solidBoxes(m: Instance, frame: CFrame, boxes: { { number } }, scale: number)
 	for _, child in m:GetChildren() do
 		if child.Name == "Body" then
 			child:Destroy()
@@ -983,8 +992,8 @@ local function solidBoxes(m: Instance, frame: CFrame, boxes: { { number } })
 		p.Anchored = true
 		p.CastShadow = false
 		p.Transparency = Config.Combat.WallModelAlpha
-		p.Size = Vector3.new(b[2] - b[1], b[5], b[4] - b[3])
-		p.CFrame = frame * CFrame.new((b[1] + b[2]) / 2, b[5] / 2, (b[3] + b[4]) / 2)
+		p.Size = Vector3.new(b[2] - b[1], b[5], b[4] - b[3]) * scale
+		p.CFrame = frame * CFrame.new((b[1] + b[2]) / 2 * scale, b[5] / 2 * scale, (b[3] + b[4]) / 2 * scale)
 		p.Parent = m
 	end
 end
@@ -997,12 +1006,16 @@ end
 
 -- Built.Mint, a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base: a peça fantasma Anchor no frame dela (no
 -- chão, a frente +X, o caminho do meio), as caixas Body que colidem e o clone com o atributo Stage. O atributo Level (o nível da farm) diz à
--- tela quanto ela rende; quem gira, pisca e faz as notas voarem é a tela de cada um (MintFX)
-local function skinMint(m: Model, frame: CFrame, stage: number): Instance?
+-- tela quanto ela rende e o Scale, o tamanho dela no salão; quem gira, pisca, faz as notas voarem e a esconde de quem está fora da casa é a tela
+-- de cada um (MintFX)
+local function skinMint(m: Model, frame: CFrame, stage: number, scale: number): Instance?
 	local clone = swapModel(MintLook.Model(stage), frame, m, false)
 	if clone then
+		if clone:IsA("Model") and scale ~= 1 then
+			clone:ScaleTo(scale) -- o pivô é o frame dela: cresce e encolhe a partir do chão
+		end
 		clone:SetAttribute("Stage", stage)
-		solidBoxes(m, frame, Look.Mint.Stages[stage].Bodies)
+		solidBoxes(m, frame, Look.Mint.Stages[stage].Bodies, scale)
 	end
 	return clone
 end
@@ -1010,15 +1023,45 @@ end
 local function buildMint(ctx: Ctx, farm: Vector3, data: any): boolean
 	local m = Instance.new("Model")
 	m.Name = "Mint"
-	local cf = CFrame.new(farm)
-	if not skinMint(m, ctx.base * cf, mintStage(data)) then
+	local cf, scale = CFrame.new(farm), 1
+	if Config.Home.On then
+		local room = HomeLayout.Machine
+		cf = CFrame.new(room.X, HomeLayout.Up, HomeLayout.DoorZ + room.Z) * CFrame.Angles(0, math.rad(room.Yaw), 0)
+		scale = room.Scale
+	end
+	if not skinMint(m, ctx.base * cf, mintStage(data), scale) then
 		m:Destroy()
 		return false
 	end
+	m:SetAttribute("Scale", scale)
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
 	m:SetAttribute("Level", math.clamp(math.floor(tonumber(data.Farm) or 1), 1, Config.Farm.MaxLevel))
 	m.Parent = ctx.built
 	return true
+end
+
+-- Built.Corner: o canto que a máquina deixou no quintal quando foi para dentro de casa (Look.Corner), com o jardim daquela casa
+local function buildCorner(ctx: Ctx, farm: Vector3, level: number)
+	local look = Look.Corner.Houses[level]
+	local m, frame = Instance.new("Model"), ctx.base * CFrame.new(farm)
+	m.Name = "Corner"
+	for _, item in look.Items do
+		local clone = swapModel(item[1], frame * CFrame.new(item[2], 0, item[3]) * CFrame.Angles(0, math.rad(item[4]), 0), m, false)
+		if clone and clone:IsA("Model") and item[5] ~= 1 then
+			clone:ScaleTo(item[5])
+		end
+		for label, alpha in if clone then Look.Corner.Clear else {} do
+			for _, part in labeled(clone :: Instance, label) do
+				part.Transparency = alpha
+			end
+		end
+	end
+	if #m:GetChildren() == 0 then
+		m:Destroy() -- os modelos ainda não chegaram
+		return
+	end
+	solidBoxes(m, frame, look.Bodies, 1)
+	m.Parent = ctx.built
 end
 
 -- sem o modelo da máquina grande no grupo: as máquinas pequenas de sempre
@@ -1285,36 +1328,8 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 end
 
 ---------------------------------------------------------------------
--- Placa do dono e esteira (Task 27)
+-- Esteira (Task 27)
 ---------------------------------------------------------------------
-
--- A placa do dono (Built.NameSign): a moldura de neon na cor do terreno flutuando em volta do ponto Sign, Back atrás dele (a
--- placa com o nome é da tela, WorldSigns, e fica por cima). Sem postes: nada aqui colide nem entra em consulta (não segura
--- ninguém nem tiro). Com o PlacaDono do Blender: o modelo faz o visual, o neon dele (Neon_...) na cor do terreno, e as
--- barras em blocos saem. Frame do modelo: no chão, embaixo do ponto Sign, Back para trás.
-local function buildOwnerSign(ctx: Ctx, sign: Vector3)
-	local S = Look.OwnerSign
-	local color = Look.Colors[ctx.index] or Look.Colors[1]
-	local m = model(ctx.built, "NameSign")
-	local x, z = sign.X, sign.Z - S.Back
-	-- a moldura: as barras de cima e de baixo de um lado ao outro, os lados por dentro, entre elas
-	local half, b = S.Half, S.Bar
-	local neon: Opts = { exact = true, shadow = false }
-	for _, y in { S.Bottom, S.Top } do
-		box(ctx, m, "SignFrame", x, y, z, 2 * half, b, b, color, "Neon", neon)
-	end
-	for _, s in { -1, 1 } do
-		span(ctx, m, "SignFrame", x + s * (half - b), x + s * half, S.Bottom + b / 2 + Gap, S.Top - b / 2 - Gap, z - b / 2, z + b / 2, color, "Neon", neon)
-	end
-	local clone = swapModel("PlacaDono", ctx.base * CFrame.new(x, 0, z), m, false)
-	if clone then
-		keepStructure(m, clone)
-		local c = Color3.fromRGB(color[1], color[2], color[3])
-		for _, part in labeled(clone, "Neon") do
-			part.Color = c
-		end
-	end
-end
 
 -- A tela do painel da esteira (parte D, Task 6): a placa ScreenBoard em cima do painel, no SignPoint, virada para quem corre
 -- (+X; invisível, sem colisão, toque nem consulta) e o SurfaceGui TreadmillScreen na Console, com Adornee na placa (face
@@ -1486,7 +1501,7 @@ function PlotBuilder.SkinMint(built: Instance, data: any): boolean
 	if old and old:GetAttribute("Stage") == stage then
 		return true
 	end
-	local clone = skinMint(m, anchor.CFrame, stage)
+	local clone = skinMint(m, anchor.CFrame, stage, tonumber(m:GetAttribute("Scale")) or 1)
 	if clone and old then
 		old:Destroy()
 	end
@@ -1513,7 +1528,6 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	local vaultPos = anchorLocal(anchors, "Vault")
 	local farmPos = anchorLocal(anchors, "Farm")
 	local gatePos = anchorLocal(anchors, "Gate")
-	local signPos = anchorLocal(anchors, "Sign")
 	-- a esteira (Task 27): o lugar antigo, sem a âncora Treadmill, usa a do Config
 	local treadPos = anchorLocal(anchors, "Treadmill") or Vector3.new(Look.Treadmill.At[1], 0, Look.Treadmill.At[2])
 	if not (doorPos and housePos and vaultPos and farmPos and gatePos) then
@@ -1539,11 +1553,10 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	buildVault(ctx, vaultPos)
 	if not buildMint(ctx, farmPos, data) then
 		buildFarm(ctx, farmPos, math.floor(tonumber(data.Farm) or 1))
+	elseif Config.Home.On then
+		buildCorner(ctx, farmPos, lv)
 	end
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
-	if signPos then
-		buildOwnerSign(ctx, signPos)
-	end
 	buildTreadmill(ctx, treadPos, TreadmillRules.LevelOf(data))
 	local names = {}
 	for name in waiting do

@@ -36,6 +36,7 @@ NOT_KEYS = {
     "FF2828",  # WorldLifeRules.SirenSide: o sufixo de cor do nome do giroflex do Blender (Giroflex_FF2828)
     "AVENIDA",  # Cutscenes: primeira linha do logo do título (desenhado, não traduzido)
     "FBI",  # Config.GuardLook: a roupa (Outfit) do agente da Joalheria; as letras do colete são a chave GUARD_VEST_FBI
+    "GR4N4",  # Config.Armored.Look.Plate: a placa do carro-forte (igual nas duas línguas)
     "NEON",  # world.py: nome de material
     "OPEN", "OWNER", "PROTECTED", "SHIELD",  # InvasionRules: motivos internos (Invasion troca pelo REASON_KEY)
     "VFX",  # pasta ReplicatedStorage/VFX
@@ -204,9 +205,17 @@ def mission_kinds():
     return re.findall(r'"(\w+)"', order)
 
 
+def climates():
+    """Os climas malucos da fila (Config.Clima.Order)."""
+    m = re.search(r"Config\.Clima = \{.*?Order = \{([^}]*)\}", open(CONFIG, encoding="utf-8").read(), re.S)
+    assert m, "Config.Clima.Order não achado"
+    return sorted(set(re.findall(r'"(\w+)"', m.group(1))))
+
+
 def prefix_rules():
     weapons = config_ids("Weapons", True)
     shops = config_ids("Shops", True) + config_ids("SmallShops", True)
+    clima = climates()
     return {
         "WEAPON_": weapons,
         "SHOP_SAY_": weapons + ["Smoke", "Banana", "Skate"],
@@ -216,19 +225,31 @@ def prefix_rules():
         "SHOP_": shops,
         "SIGN_": shops,
         "ITEM_": loot_items(),
+        "SHINE_NAME_": ["Ouro", "Macico", "ArcoIris"],  # o nome do item dourado, do que já era de ouro e do arco-íris (ShineRules.Name)
+        "SHINE_JOKE_": ["1", "2", "3"],  # a gracinha de baixo do cartaz (ShineStreet)
+        "CLIMA_SOON_": clima,  # o aviso antes de cada clima maluco
+        "CLIMA_ON_": clima,
         "HUD_DEC_": config_ids("Decoders", True),
         "HUD_PIS_": config_ids("Pistons", True),
         "HUD_ICON_": hud_counters(),
         "TUT_": [str(n) for n in range(1, config_number("Tutorial", "Steps") + 1)],
-        "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "BASE_ROW_": base_panel_kinds(),
         "BASE_ICON_": base_panel_kinds(),
         "BASE_NEXT_": base_panel_gains(),
         "TREAD_NAME_": [str(n) for n in range(1, treadmill_stages() + 1)],
+        "HOME_NAME_": [str(n) for n in range(1, 5)],  # o nome do lugar, um por nível da casa (HomeScene)
+        "HOME_JOKE_": [str(n) for n in range(1, 5)] + ["RAID"],  # a gracinha de baixo: a de cada nível e a de quem invade
         "MINT_NAME_": [str(n) for n in range(1, len(re.findall(r'MINT_NAME_\d+ = ', open(STRINGS, encoding="utf-8").read())) // 2 + 1)],
         # como cada máquina de dinheiro abre (MintLook.Need): pelo nível dela ou pelas entregas
         "MINT_NEED_": ["Level", "Delivered"],
         "MINT_OPEN_": ["Level", "Delivered"],
+        # as cenas curtas: o nome e a piada de cada zona (ZoneTitle), o crime da foto da delegacia (MugRules: um por item e por loja, o do museu, o
+        # do cofre alheio e o de quem caiu sem nada) e as falas de quem atende e de quem passa (Crowd)
+        "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "ZONE_JOKE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "CRIME_": loot_items() + shops + ["MuseuSol", "COFRE", "NADA"],
+        "CROWD_CLERK_": [str(n) for n in range(1, config_number("Crowd", "Clerks") + 1)],
+        "CROWD_WALK_": [str(n) for n in range(1, config_number("Crowd", "Walkers") + 1)],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
         "STORE_PAGE_": re.findall(r'\{ Id = "(\w+)", Items = ', _config_block("Store")),
@@ -237,6 +258,7 @@ def prefix_rules():
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
         "MISSION_": mission_kinds(),
         "MISSION_NAME_": mission_kinds(),
+        "ARMORED_SAY_": [str(n) for n in range(1, 4)],  # o cachorro do carro-forte, um a cada amassado (Config.Armored.Stages)
     }
 
 
@@ -357,7 +379,7 @@ def test_collector_finds_the_usual_places():
                 "NO_MONEY", "GO_HOME", "BASE_SHIELD", "TAB_WEAPONS", "SHOP_POINTS", "HUD_PARTS", "SOON", "SIGN_JUNKSHOP",
                 "GAME_NAME", "ZONE_1"):
         assert key in keys, "o coletor não achou " + key
-    for prefix in ("WEAPON_", "SHOP_", "HUD_DEC_", "BASE_NEXT_", "TREAD_NAME_", "TUT_", "SIGN_", "ZONE_"):
+    for prefix in ("WEAPON_", "SHOP_", "HUD_DEC_", "BASE_NEXT_", "TREAD_NAME_", "TUT_", "SIGN_"):
         assert prefix in prefixes, "o coletor não achou o prefixo " + prefix
 
 

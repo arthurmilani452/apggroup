@@ -73,7 +73,7 @@ local function plate(parent: Instance, slot: Slot, at: Vector2, w: number, h: nu
 			Toy.Slice(button, "Art", "cartela", { ZIndex = 3 }, 0.46, color)
 		end
 	end)
-	name.AnchorPoint, name.Position, name.Size, name.ZIndex = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -18, 0, 27), 8
+	name.AnchorPoint, name.Position, name.Size, name.ZIndex = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -6, 0, 28), 8
 	-- o boneco passa um pouco da beirada de cima
 	local area = UI.create("Frame", { Name = "Area", Position = UDim2.fromOffset(4, -14), Size = UDim2.new(1, -8, 1, -18), BackgroundTransparency = 1, ZIndex = 4, Parent = button })
 	local doll = Doll.New(area, { Clip = slot.Clip, Costume = StorePanel.Own().Outfit, Fill = L.Doll, ZIndex = 5 })
