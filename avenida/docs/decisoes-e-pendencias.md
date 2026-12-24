@@ -678,3 +678,14 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Publicado com o sim do dono (24/12/2026, 13h39 de Brasília, versão 403 do lugar 72045209584971).** O código no ar é igual ao do arquivo (161 de 161 scripts) e as 30 conferências ao vivo de `tools/smoke` passaram.
 - **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
+
+## Consertos do jogo no ar (24/12/2026, publicados na versão 404 do lugar)
+
+O dono, testando a versão 403: "quando vai roubar do caixa nao esta fazendo as animacoes que ja fizemos" e "o muro ta transparente".
+
+- **A cena do roubo era cortada pelo próprio alarme.** Nas zonas 2 a 5, segurar E chama o segurança e a polícia no mesmo instante; o atributo `Chased` ligava e o `RobberyFX` não começava, ou parava, a cena. Agora ela passa inteira; com alguém a menos de 16 studs (`Scene.Danger`) só a câmera volta para a pessoa. Um toque no direcional (menos de 0,3 s) não corta, e quem aperta correndo vê a cena assim que para.
+- **A câmera passa em todo roubo de caixa** (era no primeiro e depois a cada cinco). Nas vitrines, quanto mais raro, mais vezes: Comum 1 em 3, Raro 1 em 2, Épico e Lendário sempre (`Scene.Every`). Quem pulou não vê de novo naquela loja.
+- **O muro segura o dono também.** As peças do cercado estavam no grupo de colisão do portão, que o dono atravessa; a cabeça aparecia do outro lado. Agora só o vão do portão dá passagem, e as caixas do muro ficaram opacas dentro do modelo, para a câmera do Roblox não passar para trás dele.
+- **Conferido no servidor do Roblox:** `roubo_check.py --caixas` (41 pontos) e `--itens` (25) e `game_check.py` (253, com os cinco lados do cercado nas sete bases).
+- **Publicado com o sim do dono (24/12/2026, 17h36 de Brasília, versão 404 do lugar 72045209584971)**, só com estes dois consertos. O código no ar é igual ao do arquivo (161 de 161 scripts), a cena do caixa passou de novo no jogo no ar (41 pontos) e os servidores foram reiniciados às 17h39.
+- **Não conferido:** a cena e o muro na tela de um jogador de verdade.
