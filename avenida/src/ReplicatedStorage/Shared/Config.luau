@@ -1883,7 +1883,8 @@ Config.VaultCam = {
 --   Dog     o cachorro de quem passeia pula latindo
 --   Mood    ninguém fala com texto na tela (dono, 24/12): só um desenhinho em cima da cabeça, do módulo Mood (o tamanho e os limites são do
 --           Config.Mood). Até Scare segundos do alarme é o susto, depois o grito; se for o item da raridade Rarity que estão levando, quem passa filma
---           com o celular. Up = studs acima do meio da cabeça; Dog = acima do chão, no cachorro; Front = só quem está na frente da câmera, para não gastar a vez fora da tela
+--           com o celular. Up = studs acima do meio da cabeça; Dog = acima do chão, no cachorro; Front = só quem está na frente da câmera, para não
+--           gastar a vez fora da tela
 Config.Crowd = {
 	Near = 110,
 	Every = 9, -- a mesma loja não faz tudo de novo antes disto
