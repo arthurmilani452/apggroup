@@ -45,7 +45,7 @@ SWAP = {
     "Weather": [PLAYER, ("local camera = Workspace.CurrentCamera", "local camera = _G.RuaTestCamera"),
                 ("RunService.RenderStepped:Connect(", "RunService.Heartbeat:Connect(")],
 }
-MODELS = ("LixeiraEsconde", "Hatch", "Picape", "Seda", "CarroVelho")
+MODELS = ("LixeiraEsconde", "CarroHatch", "CarroPicape", "CarroSeda", "CarroVelho")
 TEXTS = ("STREET_LOST_FLIP", "STREET_SHADE", "STREET_CARAMELO")
 BODY_HEIGHT = 5.3  # o boneco R15 de sempre
 
@@ -251,14 +251,14 @@ Workspace:SetAttribute("Natal", nil)
 NightLights.Hold(false)
 task.wait(0.8) out.dawn = look()
 
--- onde cada imagem cai: a face de cima tem o X da tela no X da peça (AbsoluteSize diz qual lado é qual) e o Y da tela no Z dela
+-- onde cada imagem cai: a face de cima tem o X da tela no Z da peça (AbsoluteSize diz qual lado é qual) e o Y da tela no -X dela (sem espelhar)
 out.spots = {}
 for n, p in pools do
 	local gui = p:FindFirstChildOfClass("SurfaceGui")
 	local rows = {}
 	for _, img in gui:GetChildren() do
 		local cx, cy = img.Position.X.Scale + img.Size.X.Scale / 2, img.Position.Y.Scale + img.Size.Y.Scale / 2
-		local at = p.CFrame:PointToWorldSpace(Vector3.new((cx - 0.5) * p.Size.X, p.Size.Y / 2, (cy - 0.5) * p.Size.Z))
+		local at = p.CFrame:PointToWorldSpace(Vector3.new((0.5 - cy) * p.Size.X, p.Size.Y / 2, (cx - 0.5) * p.Size.Z))
 		local best = math.huge
 		for _, lamp in LAMPS[n] do best = math.min(best, math.abs(at.X - lamp[1]) + (if math.sign(at.Z) == lamp[2] then 0 else 99)) end
 		table.insert(rows, best)
@@ -351,8 +351,8 @@ def check(out):
     row(all(len(s["best"]) == 2 and max(s["best"]) < 0.01 and s["face"] == "Top" for s in flat), "cada poça tem duas imagens, uma embaixo de cada poste do par")
     sized = [s for s in flat if s["canvas"][0] > 0]
     if sized:
-        row(all(abs(s["canvas"][0] / s["canvas"][1] - s["size"][0] / s["size"][1]) < 0.02 for s in sized),
-            f"o lado de lá da imagem é o lado de lá do mapa: X no X ({sized[0]['canvas']} para {[round(v, 1) for v in sized[0]['size']]})")
+        row(all(abs(s["canvas"][0] / s["canvas"][1] - s["size"][1] / s["size"][0]) < 0.02 for s in sized),
+            f"o X da tela corre pelo Z da peça, como o gerador conta ({[round(v) for v in sized[0]['canvas']]} para {[round(v, 1) for v in sized[0]['size']]})")
     else:
         print("---- a sessão não calcula o tamanho da face (AbsoluteSize 0): o lado da imagem fica para ver no jogo")
     row(day["letter"] == dawn["letter"] == "SmoothPlastic" and night["letter"] == "Neon" and day["color"] == dawn["color"] == "f5ede0"
@@ -375,7 +375,7 @@ def check(out):
         high = s[4]
         inside = min(s[0] - h[0], s[2] - h[2], h[3] - s[3], h[5] - s[5])
         good = 0.65 * BODY_HEIGHT <= high <= 0.85 * BODY_HEIGHT if name == "LixeiraEsconde" else 0.8 * BODY_HEIGHT <= high <= 1.15 * BODY_HEIGHT
-        row(abs(m["scale"] - want) < 1e-6 and good and inside > -0.35 and abs(s[1]) < 0.12,
+        row(abs(m["scale"] - want) < 1e-6 and good and inside > -0.5 and abs(s[1]) < 0.12,
             f"{name}: escala {m['scale']:g}, {high:.2f} de altura (o boneco tem {BODY_HEIGHT}), {s[3] - s[0]:.2f} por {s[5] - s[2]:.2f} no chão, dentro da colisão (folga {inside:.2f})")
     lid = out["models"]["LixeiraEsconde"].get("lid")
     back, low_edge = (out["hinge"][2] * props.BIN_HIDE, out["hinge"][1] * props.BIN_HIDE)

@@ -14,12 +14,14 @@ import world
 
 SCALE = 1.45
 CLEAR = 0.3  # a folga (studs) entre o carro e o que está em volta
-STEP = 0.5  # de quanto em quanto se procura o lugar
+KERB = 0.9  # a folga até a calçada e a pista (a Hitbox, um pouco menor que o modelo, fica a 1)
+STEP = 0.25  # de quanto em quanto se procura o lugar
 TURNS = ((0.0, 6.0), (90.0, 2.0))  # (giro a mais, até quantos studs do lugar de hoje): como estava; e atravessado
 HEIGHT = 3.75  # a altura do carro mais alto, na escala 1 (models.json)
 SEED = 112  # a semente dos tons das peças em blocos (common.reseed; veja common.PART_SEEDS)
 # o chão que não é lugar de carro parado: a pista e a pintura dela, a calçada, o meio-fio e as ruazinhas das casinhas
-GROUND = {"Avenue", "Apron", "Sidewalk", "Curb", "CurbRound", "Ruazinha", "Zebra", "Manhole", "Lane"}
+STREET = {"Avenue", "Apron", "Sidewalk", "Curb", "CurbRound", "Zebra", "Lane"}
+GROUND = STREET | {"Ruazinha", "Manhole"}
 
 
 def _corners(x, z, w, d, ry):
@@ -78,13 +80,15 @@ def _shapes(roots, skip):
 def free(shapes, x, z, ry, y0, s=SCALE):
     """Um carro na escala s cabe em (x, z), girado ry, sem tocar nada (com CLEAR de folga)?"""
     w, d = (c * s + 2 * CLEAR for c in props.CAR_DRAWN)
-    far = math.hypot(w, d) / 2
+    more = 2 * (KERB - CLEAR)
+    far = math.hypot(w + more, d + more) / 2
     for name, shape, cover in shapes:
         (cx, cz) = shape[1]
         if (cx - x) ** 2 + (cz - z) ** 2 > (far + cover) ** 2:
             continue
         if name in GROUND:  # conta em qualquer altura
-            if touches((*shape[:-2], y0 - 1.0, y0 + 1.0), x, z, w, d, ry, y0, y0 + 1.0):
+            m = more if name in STREET else 0.0
+            if touches((*shape[:-2], y0 - 1.0, y0 + 1.0), x, z, w + m, d + m, ry, y0, y0 + 1.0):
                 return False
         elif shape[-1] > y0 + world.WALK["step"] and touches(shape, x, z, w, d, ry, y0 + world.WALK["step"], y0 + HEIGHT * s + 0.1):
             return False
@@ -101,14 +105,15 @@ def _steps(reach):
 def grow(roots):
     """Leva cada carro parado de `roots` à escala SCALE. Devolve [(modelo, (x, z, giro) de antes, (x, z, giro) de agora ou None se saiu)]."""
     done, tries = [], [(turn, dx, dz) for turn, reach in TURNS for dx, dz in _steps(reach)]
+    around = max(reach for _, reach in TURNS) + math.hypot(*props.CAR_DRAWN) * SCALE / 2 + KERB * 2  # até onde uma peça pode atrapalhar
     state = common.RNG.getstate()
     common.reseed(SEED)
     try:
         for root in roots:
             for parent, old in _parked(root):
                 spec = old.spec
-                shapes = _shapes(roots, old)
                 x, z, ry, y0 = spec["x"], spec["z"], spec["ry"], spec["y0"]
+                shapes = [s for s in _shapes(roots, old) if math.dist(s[1][1], (x, z)) <= around + s[2]]
                 place = next(((x + dx, z + dz, ry + turn) for turn, dx, dz in tries if free(shapes, x + dx, z + dz, ry + turn, y0)), None)
                 at = parent.children.index(old)
                 small_shops._forget(old)

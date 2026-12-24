@@ -272,8 +272,9 @@ def test_pools_of_light_do_not_flicker(lugar):
         for img in gui.children:
             (ax, axo, ay, ayo), (sx, sxo, sy, syo) = img.props["Position"].v, img.props["Size"].v
             assert img.props["Image"].url == DRAFT["poca_luz"] and (axo, ayo, sxo, syo) == (0, 0, 0, 0)
-            assert (sx * w, sy * d) == pytest.approx(ruas.POOL["size"])
-            spots.append((x + (ax + sx / 2 - 0.5) * w, z + (ay + sy / 2 - 0.5) * d))
+            # a face de cima do Roblox: o X da tela no Z da peça, o Y da tela no -X dela (o rua_check.py mede no servidor)
+            assert (sy * w, sx * d) == pytest.approx(ruas.POOL["size"])
+            spots.append((x + (0.5 - ay - sy / 2) * w, z + (ax + sx / 2 - 0.5) * d))
         for px, pz in spots:
             assert min(abs(px - lx) for lx in world.lamp_xs(1 if pz > 0 else -1)) < 1e-6, "embaixo do poste"
             assert abs(pz) == pytest.approx(ruas.POOL["z"])

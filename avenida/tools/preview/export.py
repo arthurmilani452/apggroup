@@ -257,9 +257,11 @@ class Exporter:
             u = (0, 0, -1) if face == 0 else (0, 0, 1)
             v = (0, 1, 0)
             w, h, d = size[2], size[1], size[0]
+        elif face == 1:  # a de cima: o X da tela corre pelo Z da peça (medido num servidor do Roblox: AbsoluteSize, tools/smoke/rua_check.py)
+            u, v = (0, 0, 1), (1, 0, 0)
+            w, h, d = size[2], size[0], size[1]
         else:
-            u = (1, 0, 0)
-            v = (0, 0, -1) if face == 1 else (0, 0, 1)
+            u, v = (1, 0, 0), (0, 0, 1)
             w, h, d = size[0], size[2], size[1]
         center = local_to_world(p, r, [n[i] * (d / 2 + 0.03) for i in range(3)])
         for lab in gui.iter("Item"):

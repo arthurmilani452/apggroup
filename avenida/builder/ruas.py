@@ -267,8 +267,9 @@ def _build(ids):
                 x, wide, deep = (right + left) / 2, w + abs(right - left), d + 2 * POOL["z"]
                 p = box("PocaLuz", x, POOL["y"], 0, wide, POOL["thick"], deep, (255, 255, 255), transparency=1, collide=False,
                         CanTouch=False, CanQuery=False, CastShadow=False)
-                images = [Inst("ImageLabel", "Luz", Position=UDim2(0.5 + (lx - x - w / 2) / wide, 0, 0.5 + (side * POOL["z"] - d / 2) / deep, 0),
-                               Size=UDim2(w / wide, 0, d / deep, 0), BackgroundTransparency=1.0, Image=Content(url),
+                # na face de cima, o Roblox põe o X da tela no Z da peça e o Y da tela no -X dela (medido no servidor: rua_check.py)
+                images = [Inst("ImageLabel", "Luz", Position=UDim2(0.5 + (side * POOL["z"] - d / 2) / deep, 0, 0.5 - (lx - x + w / 2) / wide, 0),
+                               Size=UDim2(d / deep, 0, w / wide, 0), BackgroundTransparency=1.0, Image=Content(url),
                                ImageColor3=Color.rgb(*POOL["color"]), ImageTransparency=1 - POOL["alpha"]) for side, lx in ((1, right), (-1, left))]
                 p.add(Inst("SurfaceGui", "Gui", Face=Token(1), SizingMode=Token(1), PixelsPerStud=POOL["pps"], LightInfluence=0.0,
                            AutoLocalize=False, Enabled=False, MaxDistance=POOL["distance"], attributes={"NightPool": True}, children=images))
