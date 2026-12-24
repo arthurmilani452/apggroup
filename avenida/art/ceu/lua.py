@@ -3,7 +3,8 @@
 A lua do jogo (24/12, a noite mais viva): uma lua cheia creme com as manchas dela desenhando a cara do vira-lata caramelo (quem olha
 bem, vê). 512 x 512, transparente em volta, com um halo curto: vai para o Sky.MoonTextureId (AssetIds lua; sem o ID fica a lua do
 Roblox). O disco ocupa DISC da largura da imagem, então o tamanho no céu é DISC vezes o Sky.MoonAngularSize (builder/ruas.SKY).
-Fora do disco a cor é a mesma, só com menos alfa: serve tanto se o Roblox somar a lua ao céu quanto se misturar pelo alfa.
+A lua padrão do Roblox é um .jpg de fundo preto (a imagem é SOMADA ao céu), então o halo escurece junto com o alfa: some em volta tanto
+se o Roblox olhar só a cor quanto se olhar o alfa.
 
     python3 avenida/art/ceu/lua.py            # grava lua.png aqui
 """
@@ -53,8 +54,8 @@ def moon(size=SIZE):
     rgb = np.array((255, 247, 220), np.float32) * light[..., None]
     rgb = rgb + (np.array((214, 182, 126), np.float32) - rgb) * (np.clip(spot, 0, 1.5) * 0.66)[..., None]
     disc = 1 - smooth(r, 0.985, 1.005)
-    halo = 0.34 * (1 - smooth(r, 0.94, 1 / DISC * 0.99)) ** 1.6
-    rgb = np.where(disc[..., None] > 0.02, rgb, np.array((255, 238, 196), np.float32))
+    halo = 0.62 * (1 - smooth(r, 0.94, 1 / DISC * 0.99)) ** 0.9
+    rgb = np.where(disc[..., None] > halo[..., None], rgb * np.maximum(disc, halo)[..., None], np.array((255, 238, 196), np.float32) * halo[..., None])
     out = np.dstack([np.clip(rgb, 0, 255), np.clip(np.maximum(disc, halo), 0, 1) * 255])
     return Image.fromarray(out.astype(np.uint8), "RGBA").resize((size, size), Image.LANCZOS)
 

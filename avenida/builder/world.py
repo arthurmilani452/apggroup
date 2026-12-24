@@ -1815,6 +1815,7 @@ def build_street(pl):
     (crossing_corners); a placa da entrada de cada zona é a mesma placa de rua (o nome do jogo por cima, o da rua embaixo). No
     Bairro, os móveis pequenos e a banca ficam fora da boca de cada ruazinha das casinhas (bairro_slots); o ponto de ônibus,
     que não cabe entre duas, tapa uma. Cada móvel fica marcado no Placer (pl.sidewalk): a ruazinha não sai atrás dele."""
+    import hideouts  # as zonas com esconderijo: lá a lixeira é a de se esconder, maior (hideouts importa world)
     m = Inst("Model", "StreetLife")
     zc = WALK1 - 0.8  # |z| dos móveis da calçada
     for n in range(1, 6):
@@ -1879,10 +1880,12 @@ def build_street(pl):
                 x = put(4.4, pref)
                 if x is not None:
                     props.street_bench(m, x, side * (WALK1 - 0.75), 180 if side > 0 else 0, **paint)
+            # a lixeira inteira na calçada, encostada na beira de fora (o lugar ao longo dela é o de antes de ela crescer)
+            bs = props.BIN_HIDE if n in hideouts.ZONES else props.BIN_SCALE
             for pref in (x0 + 33 + shift, x0 + 118 + shift):
                 x = put(1.3, pref)
                 if x is not None:
-                    piece("bin", props.bin_)(m, x, side * zc, color=th["bin"])
+                    piece("bin", props.bin_)(m, x, side * (WALK1 - 0.05 - props.BIN_R * bs), color=th["bin"], s=bs)
             if n != 5:
                 for pref in (x0 + 84 + shift, x0 + 176 - shift):
                     x = put(3.2, pref)
@@ -2799,4 +2802,6 @@ def build_world(asset_ids=None):
     import hideouts  # a fuga: esconderijos e bueiros, por cima de tudo o que já está montado (não sorteia); importa world
     hideouts.build_hideouts(m, [shop_folder, heists, small], walkways, posts)
     m.add(ruas.build(asset_ids or {}))  # a rua de cada zona e a noite: por último, no que sobrou livre (não sorteia)
+    import carros  # os carros parados no tamanho do boneco, com o mapa inteiro montado (não sorteia); importa world
+    carros.grow([m, plots, shop_folder, heists, small, posts])
     return [m, plots, zones, shop_folder, heists, small, posts]

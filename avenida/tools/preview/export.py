@@ -268,8 +268,12 @@ class Exporter:
                 url = image.find("url").text if image is not None and image.find("url") is not None else None
                 if url in self.images and pool:  # a poça de luz do poste (NightPool): só nas fotos de noite, por cima do asfalto
                     look = props_of(lab)
-                    self.pools.append(dict(c=[round(x, 3) for x in center], u=[round(x, 5) for x in rot(r, u)], v=[round(x, 5) for x in rot(r, v)],
-                                           w=round(w, 3), h=round(h, 3), image=self.images[url], color=color3(look.get("ImageColor3")),
+                    pps = num(props.get("PixelsPerStud"), 50.0)
+                    (px, py), (sx, sy) = udim2(look.get("Position"), (0, 0, 0, 0), w, h, pps), udim2(look.get("Size"), (1, 0, 1, 0), w, h, pps)
+                    ru, rv = rot(r, u), rot(r, v)
+                    at = [center[i] + (px + sx / 2 - w / 2) * ru[i] + (h / 2 - (py + sy / 2)) * rv[i] for i in range(3)]
+                    self.pools.append(dict(c=[round(x, 3) for x in at], u=[round(x, 5) for x in ru], v=[round(x, 5) for x in rv],
+                                           w=round(sx, 3), h=round(sy, 3), image=self.images[url], color=color3(look.get("ImageColor3")),
                                            alpha=round(1 - num(look.get("ImageTransparency"), 0), 3)))
                 elif url in self.images:
                     self.pictures.append(dict(c=[round(x, 3) for x in center], u=[round(x, 5) for x in rot(r, u)],

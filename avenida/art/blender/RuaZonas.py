@@ -56,7 +56,7 @@ def model(name, view=VIEW):
 
 def poste_bairro():
     m = model("PosteBairro", LAMP_VIEW)
-    concrete, wood, steel = lp.rgb(208, 202, 192), lp.rgb(150, 104, 64), lp.rgb(150, 158, 172)
+    concrete, wood = lp.rgb(208, 202, 192), lp.rgb(150, 104, 64)  # poucas cores: cada uma é uma peça a mais em cada poste
     m.lathe("Poste", concrete, [(0.4, 2.5), (0.27, 12.9), (0.2, 13.06), (0.0, 13.1)], segments=10)
     # o pé pintado da Copa: verde embaixo, amarelo em cima
     m.lathe("Verde", lp.rgb(34, 150, 78), [(0.52, 0.0), (0.52, 0.18), (0.45, 0.3), (0.435, 1.55)], segments=10)
@@ -64,11 +64,11 @@ def poste_bairro():
     # a cruzeta de madeira e as duas roldanas de louça
     m.box("Cruzeta", wood, (3.0, 0.28, 0.26), pos=(0, 12.05, 0.16), bevel=0.05)
     for sx in (-1, 1):
-        m.lathe("Louca", WHITE, [(0.0, 12.18), (0.12, 12.18), (0.17, 12.36), (0.1, 12.5), (0.0, 12.52)], pos=(sx * 1.25, 0, 0.16), segments=6)
-    # o braço de aço e a luminária de rua (a pétala), com a luz embaixo
+        m.lathe("Poste", concrete, [(0.0, 12.18), (0.12, 12.18), (0.17, 12.36), (0.1, 12.5), (0.0, 12.52)], pos=(sx * 1.25, 0, 0.16), segments=6)
+    # o braço e a luminária de rua (a pétala), com a luz embaixo
     arm = smooth([(0, 11.0, -0.2), (0, 11.95, -0.95), (0, 12.42, -2.0), (0, 12.48, -2.9)], 2)
-    m.sweep("Aco", steel, arm, taper(0.13, 0.1, len(arm)), segments=6)
-    m.sphere("Aco", steel, 0.62, pos=(0, 12.38, -3.3), scale=(0.95, 0.46, 1.45), segments=10, rings=5)
+    m.sweep("Poste", concrete, arm, taper(0.13, 0.1, len(arm)), segments=6)
+    m.sphere("Poste", concrete, 0.62, pos=(0, 12.38, -3.3), scale=(0.95, 0.46, 1.45), segments=10, rings=5)
     m.lathe("Bulb", GLOW, [(0.0, 11.9), (0.36, 11.98), (0.5, 12.2), (0.5, 12.3), (0.0, 12.3)], pos=(0, 0, -3.35), scale=(1.0, 1.0, 1.35),
             segments=10)
     # a gambiarra: o rolo de fio pendurado e os fios que descem da cruzeta
@@ -82,11 +82,11 @@ def poste_bairro():
 
 def poste_praia():
     m = model("PostePraia", LAMP_VIEW)
-    bamboo, joint, rope, straw = lp.rgb(222, 194, 116), lp.rgb(170, 134, 70), lp.rgb(244, 232, 202), lp.rgb(196, 140, 74)
+    bamboo, rope, straw = lp.rgb(222, 194, 116), lp.rgb(244, 232, 202), lp.rgb(196, 140, 74)
     m.lathe("Bambu", bamboo, [(0.38, 0.0), (0.34, 6.0), (0.27, 12.5), (0.0, 12.55)], segments=9)
     for y in (2.6, 5.4, 8.0):
         r = 0.38 - 0.0088 * y
-        m.lathe("Junta", joint, [(r, y - 0.1), (r + 0.09, y), (r, y + 0.1)], segments=9)
+        m.lathe("Palha", straw, [(r, y - 0.1), (r + 0.09, y), (r, y + 0.1)], segments=9)
     # a corda dá voltas onde o braço encosta
     wrap = [(0.28, 10.75)] + [(0.40 if k % 2 else 0.35, 10.8 + 0.14 * k) for k in range(1, 6)] + [(0.28, 11.6)]
     m.lathe("Corda", rope, wrap, segments=8)
@@ -102,15 +102,15 @@ def poste_praia():
 
 def poste_deserto():
     m = model("PosteDeserto", LAMP_VIEW)
-    wood, light, rope, iron = lp.rgb(134, 88, 56), lp.rgb(172, 120, 76), lp.rgb(232, 208, 160), lp.rgb(64, 54, 56)
+    wood, light, iron = lp.rgb(134, 88, 56), lp.rgb(212, 164, 112), lp.rgb(64, 54, 56)
     m.sweep("Tronco", wood, [(0, 0, 0), (0.1, 3.2, 0.06), (-0.08, 6.6, 0.0), (0.07, 10.0, -0.05), (0, 13.0, 0)], [0.46, 0.4, 0.36, 0.33, 0.28], segments=8)
     for k, (a, r) in enumerate(((20, 0.46), (140, 0.52), (255, 0.42))):  # as pedras do pé
-        m.blob("Pedra", lp.rgb(214, 158, 112), r, pos=(0.55 * math.cos(math.radians(a)), 0.12, -0.55 * math.sin(math.radians(a))),
+        m.blob("Trave", light, r, pos=(0.55 * math.cos(math.radians(a)), 0.12, -0.55 * math.sin(math.radians(a))),
                scale=(1.1, 0.75, 1.0), subdivisions=1, lumps=0.08, seed=k)
     # a trave, a mão-francesa e a corda da amarração
     m.sweep("Trave", light, [(0, 12.35, 0.75), (0, 12.42, -1.4), (0, 12.38, -3.7)], [0.2, 0.19, 0.16], segments=6)
     m.sweep("Trave", light, [(0, 10.5, -0.2), (0, 12.3, -1.7)], 0.12, segments=5)
-    m.lathe("Corda", rope, [(0.29, 11.86)] + [(0.40 if k % 2 else 0.35, 11.9 + 0.13 * k) for k in range(1, 6)] + [(0.29, 12.68)], segments=8)
+    m.lathe("Trave", light, [(0.29, 11.86)] + [(0.40 if k % 2 else 0.35, 11.9 + 0.13 * k) for k in range(1, 6)] + [(0.29, 12.68)], segments=8)
     # o lampião pendurado
     z = -3.2
     m.sweep("Ferro", iron, [(0, 12.3, z), (0, 11.95, z)], 0.05, segments=4)

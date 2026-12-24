@@ -326,7 +326,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 48, 24), skyMat);
 sky.frustumCulled = false;
 scene.add(sky);
 
-// A lua e as estrelas (de noite, como no Roblox): a lua do lado oposto do sol, com o Sky.MoonAngularSize do lugar em graus (11 sem ele)
+// A lua e as estrelas (de noite, como no Roblox): a lua no caminho dela (moonDirection), com o Sky.MoonAngularSize do lugar em graus (11 sem ele)
 // e a imagem do MoonTextureId (art/ceu/lua.png; sem ela, um disco claro no lugar da lua do Roblox); StarCount estrelas (3000 sem ele)
 // espalhadas pelo céu. As duas somam ao céu, atrás de tudo do mapa.
 const nightSky = new THREE.Group();
@@ -335,7 +335,8 @@ scene.add(nightSky);
 const moon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false,
 	blending: THREE.AdditiveBlending, toneMapped: false }));
 moon.renderOrder = -1;
-nightSky.add(moon);
+const stars = new THREE.Group();
+nightSky.add(moon, stars);
 async function loadNightSky() {
 	const S = DATA.lighting.Sky || {};
 	const count = Math.round(S.StarCount ?? 3000), pos = [], col = [];
@@ -349,10 +350,10 @@ async function loadNightSky() {
 	const geo = new THREE.BufferGeometry();
 	geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
 	geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-	const stars = new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false,
+	const points = new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false,
 		fog: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-	stars.renderOrder = -2;
-	nightSky.add(stars);
+	points.renderOrder = -2;
+	stars.add(points);
 	if (S.MoonImage) {
 		moon.material.map = await new THREE.TextureLoader().loadAsync(`/ceu/${S.MoonImage}.png`);
 		moon.material.map.colorSpace = THREE.SRGBColorSpace;
@@ -371,10 +372,22 @@ async function loadNightSky() {
 	const size = 2 * 7400 * Math.tan(((S.MoonAngularSize ?? 11) / 2) * (Math.PI / 180));
 	moon.scale.set(size, size, 1);
 }
+// O caminho da lua é o do Roblox (Lighting:GetMoonDirection, medido num servidor em 24/12/2026): nasce às 18 h no fim da avenida (+X),
+// um pouco para o lado +Z, passa alta à meia-noite (72 graus) e se põe às 6 h do lado das bases. Não é o oposto do sol.
+const MOON_TILT = LATITUDE - THREE.MathUtils.degToRad(23.5);
+function moonDirection(clock) {
+	const h = THREE.MathUtils.degToRad(clock * 15);
+	return new THREE.Vector3(-Math.cos(MOON_TILT) * Math.sin(h), Math.cos(MOON_TILT) * Math.cos(h), Math.sin(MOON_TILT));
+}
+// as estrelas só no céu da noite; a lua sempre que aparece por cima do horizonte (também no fim de tarde, como na Cidade Neon)
 function placeNightSky(clock) {
-	nightSky.visible = skyPhase(clock) === 'noite' && (DATA.lighting.Sky || {}).CelestialBodiesShown !== false;
+	const shown = (DATA.lighting.Sky || {}).CelestialBodiesShown !== false;
+	const dir = moonDirection(clock);
+	stars.visible = shown && skyPhase(clock) === 'noite';
+	moon.visible = shown && dir.y > -Math.sin(THREE.MathUtils.degToRad(((DATA.lighting.Sky || {}).MoonAngularSize ?? 11) / 2));
+	nightSky.visible = stars.visible || moon.visible;
 	nightSky.position.copy(camera.position);
-	moon.position.copy(sunDirection(clock)).multiplyScalar(-7400);
+	moon.position.copy(dir).multiplyScalar(7400);
 	moon.lookAt(camera.position);
 }
 
@@ -414,6 +427,8 @@ function sunDirection(clock) {
 // ?clock=<hora> (a opção --clock do render.mjs): a hora de todas as fotos; sem ela, cada zona usa a hora dela
 const CLOCK = new URLSearchParams(location.search).has('clock') ? Number(new URLSearchParams(location.search).get('clock')) : null;
 const SUNRISE = 6.5, SUNSET = 18.5; // Config.DayCycle
+// ?leve (a opção --leve do render.mjs): os "gráficos baixos" do jogo (atributo LowGfx): sem o brilho (Bloom) e com as luzes dos postes apagadas
+const LOW = new URLSearchParams(location.search).has('leve');
 const NIGHT = CLOCK !== null && (CLOCK >= SUNSET || CLOCK < SUNRISE);
 // as mesmas contas do NightLights.luau: uma janela em cada cinco fica apagada, e as acesas têm um de três tons quentes
 const WARM_HEX = ['FFD078', 'FFC460', 'FFE2A0'];
@@ -1667,7 +1682,7 @@ function setLighting(v) {
 	}
 	const alarmTint = A && A.siren ? rgb3(A.siren.Tint) : null;
 	extraLights.push(...sirenLights, ...(v.lights || []));
-	const near = [...extraLights, ...DATA.lights].filter((l) => !l[6] || NIGHT)
+	const near = [...extraLights, ...DATA.lights].filter((l) => !l[6] || (NIGHT && !LOW))
 		.map((l) => [l, look.distanceTo(new THREE.Vector3(l[0], l[1], l[2])) - (tinted.has(l) || extraLights.includes(l) ? 1e4 : 0)])
 		.filter((a) => a[1] < 260).sort((a, b) => a[1] - b[1]).slice(0, NIGHT ? 28 : 12);
 	for (const [l] of near) {
@@ -1694,7 +1709,7 @@ function setLighting(v) {
 	// pós: bloom e ColorCorrection (contraste, saturação, brilho e tom) pelo CSS do canvas
 	const cc = L.ColorCorrectionEffect || {};
 	const bl = L.BloomEffect || {};
-	bloom.strength = 0.6 * (zone?.Bloom ?? bl.Intensity ?? 0.8) / 0.8;
+	bloom.strength = LOW ? 0 : 0.6 * (zone?.Bloom ?? bl.Intensity ?? 0.8) / 0.8;
 	const sat = zone?.Saturation ?? cc.Saturation ?? 0.25;
 	renderer.domElement.style.filter = `contrast(${1 + (cc.Contrast ?? 0.2) * 0.6}) saturate(${1 + sat * 0.8}) brightness(${1 + (cc.Brightness ?? 0.02)})`;
 	const tint = zone?.Tint ? rgb3(zone.Tint) : rgb(cc.TintColor ?? 0xf8f4ff);

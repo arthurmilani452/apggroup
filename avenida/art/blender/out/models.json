@@ -28761,25 +28761,18 @@
  },
  {
   "name": "PosteBairro",
-  "triangles": 707,
+  "triangles": 687,
   "limit": 900,
   "parts": [
-   "Aco_969EAC",
    "Amarelo_FFD030",
    "Bulb_FFDCA0",
    "Cruzeta_966840",
    "Fio_282832",
-   "Louca_FAF8F2",
    "Pivot",
    "Poste_D0CAC0",
    "Verde_22964E"
   ],
   "part_centers": {
-   "Aco_969EAC": [
-    0.0,
-    11.8,
-    -2.132
-   ],
    "Amarelo_FFD030": [
     0.0,
     2.075,
@@ -28800,11 +28793,6 @@
     10.357,
     -0.27
    ],
-   "Louca_FAF8F2": [
-    0.0,
-    12.35,
-    0.16
-   ],
    "Pivot": [
     0.0,
     0.0,
@@ -28813,7 +28801,7 @@
    "Poste_D0CAC0": [
     0.0,
     7.8,
-    0.0
+    -1.887
    ],
    "Verde_22964E": [
     0.0,
@@ -28848,15 +28836,13 @@
  },
  {
   "name": "PosteDeserto",
-  "triangles": 504,
+  "triangles": 505,
   "limit": 700,
   "parts": [
    "Bulb_FFDCA0",
-   "Corda_E8D0A0",
    "Ferro_403638",
-   "Pedra_D69E70",
    "Pivot",
-   "Trave_AC784C",
+   "Trave_D4A470",
    "Tronco_865838"
   ],
   "part_centers": {
@@ -28865,30 +28851,20 @@
     11.32,
     -3.2
    ],
-   "Corda_E8D0A0": [
-    0.0,
-    12.27,
-    0.0
-   ],
    "Ferro_403638": [
     0.018,
     11.52,
     -3.2
-   ],
-   "Pedra_D69E70": [
-    0.043,
-    0.129,
-    0.047
    ],
    "Pivot": [
     0.0,
     0.0,
     0.0
    ],
-   "Trave_AC784C": [
-    0.0,
-    11.518,
-    -1.473
+   "Trave_D4A470": [
+    0.043,
+    6.216,
+    -1.398
    ],
    "Tronco_865838": [
     0.02,
@@ -28980,13 +28956,12 @@
  },
  {
   "name": "PostePraia",
-  "triangles": 526,
+  "triangles": 518,
   "limit": 700,
   "parts": [
    "Bambu_DEC274",
    "Bulb_FFDCA0",
    "Corda_F4E8CA",
-   "Junta_AA8646",
    "Palha_C48C4A",
    "Pivot"
   ],
@@ -29006,15 +28981,10 @@
     11.875,
     -1.429
    ],
-   "Junta_AA8646": [
-    0.013,
-    5.3,
-    0.0
-   ],
    "Palha_C48C4A": [
     0.02,
-    12.35,
-    -3.2
+    7.63,
+    -1.865
    ],
    "Pivot": [
     0.0,

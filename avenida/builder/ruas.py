@@ -68,6 +68,7 @@ TRUNK = {"ArvoreRedonda": 1.3, "Coqueiro": 1.3, "Cacto": 1.4}  # o tronco que co
 BEDS = ((1, 885.0), (1, 925.0), (-1, 875.0), (-1, 955.0))  # canteiro no pé da palmeira do Bairro Nobre (o meio é o do tronco)
 BED = dict(z=27.6, scale=1.0)
 
+SEED = 111  # a semente das lâmpadas dos varais (common.reseed; veja world.PART_SEEDS)
 # De poste a poste, por cima da pista (do poste do lado +Z em x ao do lado -Z em x - 10), sempre no alto (TOP acima da calçada)
 TOP = 12.9
 STRING = dict(length=44.0, sag=2.2, flags=18)  # o desenho da Bandeirinhas: a corda, quanto cai e quantas bandeirinhas
@@ -110,8 +111,11 @@ SIGN_PPS, SIGN_FAR = 60.0, 140.0  # a nitidez do texto (de perto) e até onde el
 SHOP_BOARD = "Board"  # a tábua do letreiro das lojas grandes (Placa<Loja>): acende inteira, na cor dela
 WINDOW = ("JanelaLateral", "Vidro")  # a janela do lado das lojas
 # A poça de luz: uma peça invisível com a imagem redonda (SurfaceGui sem luz do ambiente), apagada de dia, bem embaixo da lâmpada: pega a
-# calçada, o meio-fio e a pista (por isso fica logo acima do meio-fio, a parte mais alta). A imagem é redonda: não tem lado certo.
-POOL = dict(image="poca_luz", size=(21.0, 17.0), z=16.4, y=0.48, thick=0.02, color=(255, 206, 128), alpha=0.42, distance=220.0, pps=8.0)
+# calçada, o meio-fio e a pista (por isso fica acima do meio-fio, dos tapetes das lojas, da base das placas e do deque, as partes mais altas:
+# pelo menos POOL_LIFT longe da face de cima de qualquer peça, para nada cintilar). Cada peça tem as duas poças de um par de postes, um de
+# cada lado da avenida (metade das peças); a imagem é redonda e o par é igual virado de ponta-cabeça: não tem lado certo.
+POOL_LIFT = 0.05  # a mesma folga do common.check_overlaps
+POOL = dict(image="poca_luz", size=(21.0, 17.0), z=16.4, y=0.65, thick=0.02, color=(255, 206, 128), alpha=0.42, distance=220.0, pps=8.0)
 # O céu: a lua do jogo (art/ceu/lua.py: as manchas são a cara do vira-lata caramelo; o disco é 0,76 da imagem) e mais estrelas. No Roblox
 # o padrão é MoonAngularSize 11 e StarCount 3000
 SKY = dict(image="lua", moon=23.0, stars=5000)
@@ -220,12 +224,22 @@ def _flags(parent, xa, top, lamp_z):
 
 
 def build(asset_ids=None):
-    """Model StreetZones: as árvores, os varais, as peças únicas e as poças de luz, no fim do mapa. Não sorteia nada."""
+    """Model StreetZones: as árvores, os varais, as peças únicas e as poças de luz, no fim do mapa. O sorteio do mapa sai como entrou (os
+    varais sorteiam a cor das lâmpadas em blocos: da semente deles, à parte)."""
+    from common import RNG, reseed
+    state = RNG.getstate()
+    reseed(SEED)
+    try:
+        return _build(asset_ids or {})
+    finally:
+        RNG.setstate(state)
+
+
+def _build(ids):
     import decor
     import props
     from common import MAP, box
     from rbxlx import Color, Content, Inst, Token, UDim2
-    ids = asset_ids or {}
     zl, start = MAP["ZoneLength"], MAP["AvenueStartX"]
     lamp_z = (MAP["AvenueWidth"] // 2 + 0.9 + 23.95) / 2
     out = Inst("Model", "StreetZones")
@@ -248,15 +262,17 @@ def build(asset_ids=None):
     if url:
         w, d = POOL["size"]
         for n in GROUND:
-            for side in (1, -1):
-                for x in lamp_x(side, n, start + zl * (n - 1)):
-                    p = box("PocaLuz", x, POOL["y"], side * POOL["z"], w, POOL["thick"], d, (255, 255, 255), transparency=1, collide=False,
-                            CanTouch=False, CanQuery=False, CastShadow=False)
-                    img = Inst("ImageLabel", "Luz", Size=UDim2(1, 0, 1, 0), BackgroundTransparency=1.0, Image=Content(url),
-                               ImageColor3=Color.rgb(*POOL["color"]), ImageTransparency=1 - POOL["alpha"])
-                    p.add(Inst("SurfaceGui", "Gui", Face=Token(1), SizingMode=Token(1), PixelsPerStud=POOL["pps"], LightInfluence=0.0,
-                               AutoLocalize=False, Enabled=False, MaxDistance=POOL["distance"], attributes={"NightPool": True}, children=[img]))
-                    out.add(p)
+            x0 = start + zl * (n - 1)
+            for right, left in zip(lamp_x(1, n, x0), lamp_x(-1, n, x0)):
+                x, wide, deep = (right + left) / 2, w + abs(right - left), d + 2 * POOL["z"]
+                p = box("PocaLuz", x, POOL["y"], 0, wide, POOL["thick"], deep, (255, 255, 255), transparency=1, collide=False,
+                        CanTouch=False, CanQuery=False, CastShadow=False)
+                images = [Inst("ImageLabel", "Luz", Position=UDim2(0.5 + (lx - x - w / 2) / wide, 0, 0.5 + (side * POOL["z"] - d / 2) / deep, 0),
+                               Size=UDim2(w / wide, 0, d / deep, 0), BackgroundTransparency=1.0, Image=Content(url),
+                               ImageColor3=Color.rgb(*POOL["color"]), ImageTransparency=1 - POOL["alpha"]) for side, lx in ((1, right), (-1, left))]
+                p.add(Inst("SurfaceGui", "Gui", Face=Token(1), SizingMode=Token(1), PixelsPerStud=POOL["pps"], LightInfluence=0.0,
+                           AutoLocalize=False, Enabled=False, MaxDistance=POOL["distance"], attributes={"NightPool": True}, children=images))
+                out.add(p)
     return out
 
 

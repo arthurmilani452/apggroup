@@ -1,7 +1,7 @@
 // Tira os screenshots da prévia do mapa (1280 x 720), uma imagem por câmera.
 //
 //   node avenida/tools/preview/render.mjs <cena.json> <pasta> [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>]
-//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--semaforo=<s>] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]]
+//        [--pedestres[=<zona>]] [--bichos[=<zona>]] [--clima] [--leve] [--semaforo=<s>] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]]
 //        [--giro=<graus>] [--sirene=<1|2>] [--policia=<zona>[:c][,...]] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [--tamanho=<LxA>] [câmera ...]
 //
 // --debug: o nome da câmera (ou o "cam:...") escrito no canto de baixo de cada foto, para achar a câmera depois. Sem a opção
@@ -42,6 +42,7 @@
 // só o anel em volta do item daquele lugar (LootSpots), na cor da raridade. Sem as opções, nada muda.
 // --quadros=<arquivo.json>: em vez das câmeras, os quadros de uma cena ([{ name, pos, look, fov, roll, parts, swaps, ... }], o que o
 // main.js conta em "quadros de cena"), todos em cima do mesmo mapa: uma foto <name>.png de cada (quem monta o arquivo é o abertura.py).
+// --leve: os "gráficos baixos" dos Ajustes (atributo LowGfx), para conferir a noite no celular fraco: sem o brilho e sem a luz dos postes
 // --clima: o clima da zona de cada câmera (Task 30): as partículas (folhas, poeira, neve, cinzas) como pontos em volta da câmera, com
 // os números do Config.Weather (pelo export.py); zona sem clima (Praia, praça...) fica como está. Sem a opção, nada muda.
 //
@@ -65,6 +66,7 @@ const skip = new Set(doorsAt >= 0 ? [doorsAt, doorsAt + 1] : []);
 const pedArg = args.find((a) => a === '--pedestres' || a.startsWith('--pedestres='));
 const pedZone = pedArg ? (pedArg.split('=')[1] || '1') : null;
 const weatherArg = args.includes('--clima');
+const lowArg = args.includes('--leve');
 const debugArg = args.includes('--debug');
 // --tamanho=390x844: a foto em outro formato (o celular em pé)
 const sizeArg = args.find((a) => /^--tamanho=\d+x\d+$/.test(a));
@@ -107,7 +109,7 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 	process.exit(1);
 }
 const [sceneArg, outArg, ...only] = args.filter(
-	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug' && a !== sizeArg
+	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== '--leve' && a !== trafficArg && a !== closedArg && a !== '--debug' && a !== sizeArg
 		&& a !== alarmArg && a !== sirenArg && a !== policeArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg && a !== framesArg && a !== filmArg,
 );
 if (!sceneArg || !outArg) {
@@ -170,6 +172,7 @@ try {
 	if (doors) query.push(`portas=${encodeURIComponent(doors)}`);
 	if (clock !== null) query.push(`clock=${clock}`);
 	if (weatherArg) query.push('clima=1');
+	if (lowArg) query.push('leve=1');
 	if (pedZone !== null) query.push(`pedestres=${encodeURIComponent(pedZone)}`);
 	if (traffic !== null) query.push(`semaforo=${traffic}`);
 	if (critterZone !== null) query.push(`bichos=${encodeURIComponent(critterZone)}`);

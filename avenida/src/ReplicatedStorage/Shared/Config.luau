@@ -1196,7 +1196,9 @@ Config.FX = {
 -- Smoke: a nuvem de bolas grandes e fofas, de Radius studs (só o desenho; quem some e até onde é o Config.Escape); Balls com
 --   gráficos bons, LowBalls com baixos; cada bola nasce em Pop s, uma a cada Stagger s, e a nuvem some nos últimos Fade s; Alpha =
 --   a transparência vista de fora e Inside a de quem está dentro dela (dá para enxergar a rua); Colors = de baixo para cima
--- Slip: as estrelinhas e a casca voando; HideShake: a lixeira ou o arbusto treme Time s até Angle graus, com folhas ou poeira
+-- Slip: as estrelinhas e a casca voando; HideShake: a lixeira ou o arbusto treme Time s até Angle graus, com folhas ou poeira; Lid = a
+--   tampa da lixeira, que gira na dobradiça de trás (Hinge no frame do modelo, na escala 1: a do art/blender/Fuga.py): abre Open graus em
+--   Up s, espera (Pop s, ou o pulo inteiro de quem entra) e bate em Down s com um pulinho de Bounce
 -- SewerBurst: a tampa de Lid studs salta (Up studs/s) ou, com extra.slide, desliza para o lado; Drops respingos
 -- SkateTrail: o risco colorido atrás do skate; Far: longe disso (studs) a fuga dos outros não é desenhada
 Config.FX.Escape = {
@@ -1204,12 +1206,15 @@ Config.FX.Escape = {
 	Smoke = { Radius = 11, Balls = 16, LowBalls = 7, Pop = 0.35, Stagger = 0.025, Fade = 1, Alpha = 0.04, Inside = 0.62,
 		Colors = { { 196, 190, 222 }, { 232, 230, 246 }, { 255, 255, 255 } } },
 	Slip = { Stars = 12, Color = { 255, 214, 61 }, Up = 26, Life = 1.1 },
-	HideShake = { Time = 0.55, Angle = 7, Leaves = 12, Leaf = { { 84, 176, 66 }, { 120, 204, 84 } }, Dust = { 206, 198, 186 }, Reach = 3 },
+	HideShake = { Time = 0.55, Angle = 7, Leaves = 12, Leaf = { { 84, 176, 66 }, { 120, 204, 84 } }, Dust = { 206, 198, 186 }, Reach = 3,
+		Lid = { Hinge = { 0, 1.15, 0.6 }, Open = 74, Up = 0.13, Pop = 0.28, Down = 0.14, Bounce = 0.12 } },
 	SewerBurst = { Lid = 2.8, Thick = 0.22, Up = 30, Life = 1.3, Drops = 12, Water = { 92, 190, 236 }, Rim = { 160, 162, 170 }, Bar = { 128, 132, 144 }, Hole = { 24, 24, 30 } },
 	SkateTrail = {}, -- o rastro vem do estilo do skate (Config.Store.Skates)
 	Skate = { Lean = 0.34, LeanRate = 0.12, Ease = 7 }, -- tomba até Lean rad; LeanRate = rad de tombo por rad/s de curva; Ease = pressa
 	Bomb = { Release = 0.22, Roll = 0.2, Ahead = 2.6 }, -- a bomba sai da mão, rola e estoura (s, s, studs)
-	Hide = { From = 3.4, Arc = 2.6 }, -- o pulo para dentro: começa a From studs da lixeira e sobe Arc studs no meio
+	-- o pulo para dentro: começa a From studs do esconderijo e sobe Arc studs no meio; na lixeira, que é da altura do peito, passa por cima da
+	-- borda e desce mais Sink studs, para a pessoa sumir lá dentro
+	Hide = { From = 3.4, Arc = 2.6, Lixeira = { From = 4.4, Arc = 3.6, Sink = 2.4 } },
 }
 -- A esteira na tela (TreadmillFX e TreadmillRun; contas no Shared/TreadmillLook): as luzes dos trilhos (Lamps de cada lado, a LampEdge
 -- da ponta e LampUp acima da lona), as setas que rolam (somem a ArrowFade studs da ponta), a corrida (Toward = o cosseno do ângulo
