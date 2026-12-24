@@ -112,7 +112,11 @@ O jogo toca estas sozinho, e para na hora em que a pessoa anda, bate, sobe no sk
 | Nome | O que mostra | Duração |
 |---|---|---|
 | `HandsUp` | O atendente atrás do balcão: mãos para o alto, tremendo inteiro. **Repete** | 0,44 s |
-| `Panic` | O pedestre fugindo: braços para cima, balançando. Só da cintura para cima, porque as pernas continuam correndo. **Repete** | 0,5 s |
+| `Panic` | Quem foge sem ter corrida própria (o atendente das lojas): braços para cima, balançando. Só da cintura para cima, porque as pernas continuam correndo. **Repete** | 0,5 s |
+
+**O povo da rua**
+
+As 12 pessoas da calçada têm animações só delas, feitas em código: cada uma anda, para com uma mania, pula de susto no alarme e foge do seu jeito. Elas ainda não têm lugar para ID nesta lista. Se você quiser trocar uma, me diga qual, que eu abro o lugar.
 
 **A comemoração da entrega**
 

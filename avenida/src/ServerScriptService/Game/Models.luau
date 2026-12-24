@@ -1,7 +1,7 @@
 --[[
 	Models: os modelos 3D do Blender (avenida/art/blender) dentro do jogo.
 	- Init carrega cada Config.Models[nome] que tiver ID (InsertService:LoadAsset, em pcall) para
-	  ReplicatedStorage > Models3D com esse nome (os de ModelNames.ServerOnly, as esteiras dos níveis, para ServerStorage >
+	  ReplicatedStorage > Models3D com esse nome (os de ModelNames.ServerOnly, as esteiras dos níveis e o povo da rua, para ServerStorage >
 	  Models3D: a tela de cada jogador só recebe as que estão no mapa). Se já existir um modelo com o mesmo nome (importado à mão
 	  no Studio), ele vale e o ID é ignorado. Os pedidos saem todos juntos (um por thread) e o Init espera no
 	  máximo Config.ModelsLoad.Wait segundos: um asset lento não segura a partida (o que chegar depois do prazo

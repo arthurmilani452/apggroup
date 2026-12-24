@@ -515,6 +515,8 @@ As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um
 | **Foto da delegacia:** clarão e a ficha da pessoa com o crime e o prejuízo escritos à mão | derrubado com o malote pela polícia ou pelo segurança, no máximo uma a cada 4 minutos | 2,1 s |
 | **Câmera de segurança:** uma TV velha no canto mostra o ladrão enchendo os braços e dando tchauzinho | alguém abriu o cofre da pessoa | 3,2 s |
 
+A rua tem 12 pessoas com roupa, cabelo, andar e mania próprios, cada uma nas ruas dela: a vó de bobes que dá bronca, o entregador que não acha o número, o craque da embaixadinha, o vendedor de picolé, a madame com o vira-lata na bolsa. Elas só se assustam e correm, cada uma do seu jeito: ninguém é atropelado, machucado ou roubado.
+
 Fora da câmera, o jogo também reage: o povo corre do alarme, o boneco parado conta notas ou joga moeda, a entrega tem quatro comemorações conforme o valor, e cada zona se apresenta na primeira visita. Tudo aparece e some, sem peça nova no mapa.
 
 **Nenhuma cutscene tira o controle no meio de uma briga.** Porta abrindo e alarme usam só um "soco" de FOV e tremida **(decisão minha)**.
