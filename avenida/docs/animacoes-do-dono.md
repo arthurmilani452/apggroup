@@ -76,6 +76,12 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 |---|---|---|
 | `VipPose` | A pose do VIP: agacha, pula girando, cai num joelho com o braço para o céu e termina de braços cruzados | 3,4 s |
 
+**Portas trancadas**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `Hack` | Mexendo no aparelho: a mão esquerda segura na frente do peito e a direita aperta os botões. **Repete** | 1,2 s |
+
 Em `SewerDown` e `SewerUp`, para descer ou subir o corpo inteiro, mova a peça **LowerTorso**.
 
 Com a sua animação no `SkateRide`, o corpo não se inclina sozinho nas curvas. Isso só existe na nossa versão.
