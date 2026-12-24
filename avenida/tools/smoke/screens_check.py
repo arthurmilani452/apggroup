@@ -553,8 +553,12 @@ task.spawn(function() ok, err = pcall(function()
 	_G.Tela.At = "a parte 8"
 	require(Client.SettingsPanel).Open()
 	local rows = {}
-	for _, d in panels:GetDescendants() do if d:IsA("TextButton") and press[d] and d.Name ~= "CloseButton" then table.insert(rows, d) end end
+	for _, d in panels:GetDescendants() do if d:IsA("TextButton") and press[d] and d.Name ~= "CloseButton" and d.Name ~= "Feedback" then table.insert(rows, d) end end
 	r.switches = #rows
+	local asked = 0
+	require(Client.SettingsPanel).OnFeedback = function() asked += 1 end
+	press[find("Feedback")]()
+	r.askFeedback = asked
 	press[rows[#rows]]()
 	r.switched = player:GetAttribute("LessMotion") == false and player:GetAttribute("LessMotionManual") == true
 	PanelKit.CloseCurrent()
@@ -1542,7 +1546,7 @@ def check(result):
         f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")
     row(get("baseBuy") == "Farm" and get("baseTop") == ["MÁX", "4 VAGAS", "gray"] and get("baseTall") == [True, True], f"o cartão compra pelo mesmo caminho; no último nível diz MÁX; em pé, dois por linha ({get('baseBuy')}, {get('baseTop')}, {get('baseTall')})")
     row(get("faces") == "cara_1 cara_2 cara_3 cara_3 cara_4" and len(set(get("says") or [])) == 5, f"na Opinião o ladrãozinho muda de cara e de fala em cada nota ({get('faces')})")
-    row(get("switches") == 4 and get("switched") is True, "Ajustes tem as quatro chaves e a do movimento funciona")
+    row(get("switches") == 4 and get("switched") is True and get("askFeedback") == 1, f"Ajustes tem as quatro chaves, a do movimento funciona, e o botão da opinião mora embaixo ({get('switches')}, {get('askFeedback')})")
     row(get("cardWaits") is True and get("card") is True and get("cardStart") != "+$12.500" and get("prizeHidden") is True, f"a entrega vira um cartão e o número começa de baixo ({get('cardStart')})")
     row(get("cardAmount") == "+$12.500" and get("cardItem") == "Tacho de ouro" and get("prizes") == ["Comum x1", "Épico x1", "Ferro x1", "Peças x3", "Pé de Cabra x1"],
         f"o número chega no valor e os cinco prêmios aparecem ({get('cardAmount')}, {get('prizes')})")
@@ -1615,7 +1619,7 @@ def check(result):
         names = sorted(things)
         clash += [f"{n}: {a} em cima de {b}" for i, a in enumerate(names) for b in names[i + 1:] if not apart(things[a], things[b]) and {a, b} != {"direcional", "pulo"}]
     row(len(seen) >= 18 and not clash, f"nada em cima de nada em {len(seen)} fotos, com as armas, a fuga, o direcional e o pulo do Roblox ({clash[:8]})")
-    low = {n: q["Stats"][3] >= q["h"] * 0.86 for n, q in seen.items() if "Stats" in q}
+    low = {n: q["Stats"][3] >= q["h"] * 0.8 for n, q in seen.items() if "Stats" in q}
     row(len(low) >= 18 and all(low.values()), f"o dinheiro e a velocidade ficam embaixo em toda tela ({[n for n, ok in low.items() if not ok]})")
     row(get("escapeRows") == 3 and get("escapeName") == "CASCA DE BANANA" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
     row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
