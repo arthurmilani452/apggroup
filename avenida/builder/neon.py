@@ -52,6 +52,10 @@ VARAL = dict(length=22.0, sag=0.6, bulbs=4, drop=0.45, ball=0.65, cable=0.12)
 # Outdoor: o painel (largura, altura, grossura, centro em y), a moldura em blocos (atrás), o poste, o neon e as luminárias
 OUTDOOR = dict(panel=(15.0, 6.0, 0.4, 17.0), frame=(16.0, 7.0, 0.4, 0.4), post=(1.0, 14.0, 1.0, 0.9), neon=(16.2, 0.3, 0.5, 13.35, -0.05),
                lamps=(-5.0, 0.0, 5.0), lamp=(0.8, 0.8, 0.8, 20.9, -1.4))
+# o que os outdoors dizem: (o texto em PT, a chave do Strings), em três linhas curtas; o sorteio é o de sempre (dois por lado)
+OUTDOOR_JOKES = [("ABERTO 24H\n(FECHA PRO\nALMOÇO)", "OUTDOOR_24H"), ("VOCÊ LEU?\nAGORA É\nCÚMPLICE!", "OUTDOOR_READ"),
+                 ("DINHEIRO NÃO\nDÁ EM ÁRVORE.\nJÁ OLHEI!", "OUTDOOR_TREE"), ("SORRIA,\nLADRÃO! VOCÊ\nESTÁ NA TV", "OUTDOOR_TV"),
+                 ("HOTEL\n3 ESTRELAS\n(2 QUEIMADAS)", "OUTDOOR_HOTEL")]
 # Holofote: a base (raio, altura), a altura do eixo do canhão, o comprimento e o raio dele e o giro para cima (graus do chão)
 SPOT = dict(base=(1.6, 0.6), pivot=2.0, barrel=(2.4, 0.9), tilt=70.0)  # 20 graus da vertical: o Config.WorldLife.Sky.Tilt
 # Carro voador: o tamanho (largura, altura, comprimento)
