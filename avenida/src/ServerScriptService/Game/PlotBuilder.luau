@@ -1370,7 +1370,9 @@ local function buildShelf(ctx: Ctx, data: any)
 		end
 	end
 	put(ctx, m, "Board", Vector3.new(T.Board[4], T.Board[5], 0.05), cf * CFrame.new(T.Board[1], T.Board[2], T.Board[3]), { 255, 255, 255 }, "SmoothPlastic", ghost)
-	solidBoxes(m, ctx.base * cf, { T.Body })
+	-- a única peça que segura quem anda (e golpe e tiro): quase invisível, do tamanho do corpo do modelo
+	local b = T.Body
+	put(ctx, m, "Body", Vector3.new(b[2] - b[1], b[5], b[4] - b[3]), cf * CFrame.new((b[1] + b[2]) / 2, b[5] / 2, (b[3] + b[4]) / 2), { 255, 255, 255 }, "SmoothPlastic", { alpha = Config.Combat.WallModelAlpha, shadow = false, solid = true, exact = true })
 	m.Parent = ctx.built
 end
 
