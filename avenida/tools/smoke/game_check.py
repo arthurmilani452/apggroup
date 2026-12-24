@@ -1019,6 +1019,23 @@ for index, plot in plotModels do
 				end
 				t27.tread = c
 			end
+			local machines = game:GetService("ServerStorage"):FindFirstChild("Models3D")
+			if machines and machines:FindFirstChild("Maquina1") then
+				local mint = built:FindFirstChild("Mint")
+				local machine = nil -- a do nível, ou a do visual escolhido (o Stage fica no modelo)
+				for _, child in mint and mint:GetChildren() or {{}} do
+					if child:GetAttribute("Stage") ~= nil then machine = child end
+				end
+				local c = {{ present = machine ~= nil, name = machine and machine.Name, old = built:FindFirstChild("FarmMachine1") ~= nil }}
+				if machine then
+					c.parts, c.solid = modelParts(machine)
+					c.structure, c.decor = structure(mint, {{ Body = true }})
+					c.bodiesWant = #Config.PlotLook.Mint.Stages[machine:GetAttribute("Stage")].Bodies
+					c.anchor = mint:FindFirstChild("Anchor") ~= nil and mint.Anchor.Transparency >= 1
+					c.level = mint:GetAttribute("Level") == math.clamp(math.floor(tonumber(level.data.Farm) or 1), 1, Config.Farm.MaxLevel)
+				end
+				t27.mint = c
+			end
 			r.t27 = t27
 			built:Destroy()
 		end
@@ -2737,6 +2754,14 @@ def check(result):
                 f"{where}: Farm {k} como âncora (Model3D, Anchor), {m.get('parts')} peças sem colisão ({m.get('solid')} colidem), "
                 f"base e corpo quase invisíveis {m.get('structure')}/2 ({m.get('decor')} enfeites), Rolo e Nota no pivô "
                 f"{m.get('movers')}/2, Spin {m.get('spin')}, Print {m.get('print')}")
+        m = t.get("mint")
+        if m:
+            seen27.add("Farm")
+            row(m.get("present") and not m.get("old") and m.get("parts", 0) > 5 and m.get("solid") == 0 and m.get("decor") == 0
+                and m.get("structure") == m.get("bodiesWant") and m.get("bodiesWant", 0) > 0 and m.get("anchor") and m.get("level"),
+                f"{where}: {m.get('name')} sem colisão ({m.get('parts')} peças, {m.get('solid')} colidem), o corpo que não se atravessa "
+                f"{m.get('structure')}/{m.get('bodiesWant')} ({m.get('decor')} enfeites), âncora invisível {m.get('anchor')}, o nível certo "
+                f"para a tela {m.get('level')}, máquina antiga {m.get('old')}")
         g = t.get("sign")
         if g:
             seen27.add("PlacaDono")

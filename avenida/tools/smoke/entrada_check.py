@@ -678,8 +678,11 @@ def check_quadros(result):
         bad += tell(lines, not dusk, f"na base a hora já é a do jogo{label}")
         if one.get("turn"):
             angles, tail = ([round(a[k] % 360) for a in one["turn"]] for k in (0, 1))
-            good = len(set(angles)) > 4 and len(set(tail)) > 4 and all(a[2] < 0.02 and a[3] < 0.02 for a in one["turn"]) and True in one["lit"] and False in one["lit"]
-            bad += tell(lines, good, f"as hélices giram no eixo delas e o giroflex pisca {angles} {tail}")
+            if mode == "parado":
+                bad += tell(lines, len(set(angles)) == len(set(tail)) == len(set(one["lit"])) == 1, f"as hélices ficam paradas e o giroflex não pisca{label} {angles} {tail}")
+            else:
+                good = len(set(angles)) > 4 and len(set(tail)) > 4 and all(a[2] < 0.02 and a[3] < 0.02 for a in one["turn"]) and True in one["lit"] and False in one["lit"]
+                bad += tell(lines, good, f"as hélices giram no eixo delas e o giroflex pisca{label} {angles} {tail}")
         elif mode == "normal":
             bad += tell(lines, False, "o helicóptero apareceu")
         a = one["after"]
