@@ -25,7 +25,7 @@ import roubo  # noqa: E402
 
 ROOT = abertura.ROOT
 mul, place, part = abertura.mul, abertura.place, abertura.part
-SPOT = (250.0, 0.0, 0.0)  # no meio da avenida, na Praia
+SPOT = (268.0, 0.0, 0.0)  # no meio da avenida, na Praia, ao sol
 MODELS = os.path.join(ROOT, "avenida", "art", "blender", "out", "models.json")
 AMOUNTS = dict(leve=60, medio=1500, pesado=40000)
 SAY = dict(leve="R$ 60", medio="R$ 1.500", pesado="R$ 40 mil")
@@ -69,7 +69,7 @@ def frame(row, sizes, cam, model=None, scale=None):
     yaw = row["yaw"]
     a = math.radians(yaw + around)
     at = [SPOT[0] + row["root"][0], SPOT[1], SPOT[2] + row["root"][2]]
-    lift = (row["root"][1] - row["stand"]) * 0.5
+    lift = (row["root"][1] - row["stand"]) * 0.8
     pos = [at[0] - far * math.sin(a), at[1] + high + lift, at[2] - far * math.cos(a)]
     return dict(cam=[*pos, at[0], at[1] + look + lift, at[2], fov, 0], parts=parts, models=models, puffs=[], lights=[])
 
@@ -90,7 +90,7 @@ def near(source, tmp, reach):
 def render(source, frames, shots, size, parts, tmp, reach):
     """Todos os quadros num mapa só (o jeito do filme do render.mjs). Devolve os arquivos, em ordem."""
     cena, filme = near(source, tmp, reach), os.path.join(tmp, "filme.json")
-    light = dict(pos=[SPOT[0] - 14, 14, SPOT[2] - 26], target=[SPOT[0], 3, SPOT[2]], zone=2)
+    light = dict(pos=[SPOT[0] - 14, 40, SPOT[2] - 20], target=[SPOT[0], 3, SPOT[2]], zone=2)
     with open(filme, "w", encoding="utf-8") as f:
         json.dump(dict(luz=light, frames=frames), f)
     parts = max(1, min(parts, len(frames)))
@@ -106,15 +106,16 @@ def render(source, frames, shots, size, parts, tmp, reach):
     return names
 
 
-SIDE, BACK, FRONT, QUARTER = (90, 10.5, 4.2, 2.9, 36), (180, 11, 5.4, 2.9, 36), (22, 10.5, 3.8, 2.9, 36), (138, 11, 5.6, 2.9, 36)
+# do lado do saco, que é o direito: ele corre para -X (giro 90) e a câmera fica do lado iluminado da rua
+SIDE, BACK, FRONT, QUARTER = (-92, 10.5, 4.2, 2.9, 36), (180, 11, 5.4, 2.9, 36), (-28, 10.5, 3.8, 2.9, 36), (-138, 11, 5.6, 2.9, 36)
 
 
 def stand():
-    return [[-3, 0, 0, 0, -90, 0], [9, 0, 0, 0, -90, 0]]
+    return [[-3, 0, 0, 0, 90, 0], [9, 0, 0, 0, 90, 0]]
 
 
-def line(speed, stop=99.0, begin=-4.0, at=0.0, yaw=-90, end=99.0):
-    """Correndo reto (o giro -90 é para +X) desde begin; para em stop. Passa pelo meio em `at`."""
+def line(speed, stop=99.0, begin=-4.0, at=0.0, yaw=90, end=99.0):
+    """Correndo reto (o giro 90 é para -X) desde begin; para em stop. Passa pelo meio em `at`."""
     a = math.radians(yaw)
     dx, dz = -math.sin(a), -math.cos(a)
 
@@ -127,9 +128,10 @@ def line(speed, stop=99.0, begin=-4.0, at=0.0, yaw=-90, end=99.0):
     return rows
 
 
-def bend(speed, begin, start, seconds, turn, end, yaw0=-90):
-    """Correndo reto e, em start, uma curva de `turn` graus em `seconds`."""
-    x, z, yaw, t, rows, dt = 0.0, 0.0, yaw0, begin, [], 1 / 60
+def bend(speed, begin, start, seconds, turn, end, yaw0=90, ahead=0.0):
+    """Correndo reto e, em start, uma curva de `turn` graus em `seconds` e outra de volta. Em t = 0 ele está a `ahead` studs do meio."""
+    a = math.radians(yaw0)
+    x, z, yaw, t, rows, dt = math.sin(a) * (ahead - speed * begin), math.cos(a) * (ahead - speed * begin), yaw0, begin, [], 1 / 60
     while t <= end:
         rows.append([t, x, 0, z, yaw, 1])
         if start <= t < start + seconds:
@@ -151,31 +153,36 @@ def photos():
         rows.append(("frente_" + who, SAY[who] + ", a mão na corda", FRONT, dict(amount=amount, times=[1.0], path=stand()), None))
         rows.append(("corre_" + who, SAY[who] + ", correndo", SIDE, dict(amount=amount, times=[0.0], path=line(16), notes=True), None))
         rows.append(("fuga_" + who, SAY[who] + ", fugindo", QUARTER, dict(amount=amount, times=[0.0], path=line(16), notes=True), None))
-    rows.append(("curva", "R$ 1.500, na curva", BACK, dict(amount=1500, times=[0.42], path=bend(18, -2, 0, 0.5, 95, 1)), None))
+    rows.append(("curva", "R$ 1.500, na curva", BACK, dict(amount=1500, times=[0.42], path=bend(18, -2, 0, 0.5, 95, 1, ahead=8)), None))
     rows.append(("para", "R$ 40 mil, parou de repente", SIDE, dict(amount=40000, times=[0.3], path=line(18, stop=0)), None))
-    rows.append(("pulo", "R$ 1.500, no pulo", (90, 13, 5.2, 4.4, 40), dict(amount=1500, times=[0.45], path=line(16, at=0.45), air=[0, 0.75, 6]), None))
+    rows.append(("pulo", "R$ 1.500, no pulo", (-92, 13, 5.2, 4.4, 40), dict(amount=1500, times=[0.45], path=line(16, at=0.45), air=[0, 0.75, 6]), None))
     for name in ("ItemBoiaFlamingo", "ItemPrancha"):
         rows.append(("item_" + name[4:].lower(), "item de vitrine, fugindo", QUARTER, dict(amount=7200, times=[0.0], path=line(16)), name))
     return rows
 
 
 def takes():
-    """O filme: (nome, legenda, câmera, segundos, pedido, item)."""
+    """O filme: (nome, legenda, câmera, segundos, pedido, item). O primeiro põe o antes e o depois lado a lado."""
+    run = dict(amount=1500, path=line(16, stop=2.1, at=1.4, end=9))
     return [
-        ("antes", "ANTES: colado nas costas", (128, 11, 5.0, 2.9, 38), 2.2, dict(amount=1500, old=True, path=line(16, at=1.1)), None),
-        ("leve", "AGORA: roubo pequeno, saquinho leve", (108, 10.5, 4.4, 2.9, 38), 2.8, dict(amount=60, path=line(17, stop=1.7, at=1.2, end=9)), None),
-        ("curva", "o saco abre na curva", (180, 11.5, 5.8, 2.9, 40), 2.8, dict(amount=1500, path=bend(17, -3, 0.5, 0.6, 80, 4)), None),
-        ("pesado", "Joalheria: enorme, puxa a pessoa e solta notas", (116, 12, 4.8, 3.0, 40), 5.0, dict(amount=40000, path=line(16, stop=2.4, at=1.6, end=9), notes=True, hitch=[3.8]), None),
-        ("pulo", "flutua no pulo e pesa na chegada", (96, 12.5, 4.6, 3.3, 40), 1.9, dict(amount=8000, path=line(16, at=1), air=[0.35, 1.1, 6.5]), None),
-        ("item", "o item da vitrine vai de corda nos ombros", (150, 11, 5.4, 2.9, 38), 2.4, dict(amount=7200, path=line(16, stop=1.6, at=1, end=9)), "ItemBoiaFlamingo"),
+        ("compara", "ANTES|AGORA", (-122, 10.6, 4.6, 2.9, 38), 3.4, run, None),
+        ("leve", "roubo pequeno: saquinho leve", (-112, 10, 4.2, 2.9, 38), 2.6, dict(amount=60, path=line(17, stop=1.7, at=1.2, end=9)), None),
+        ("curva", "o saco abre na curva", (180, 11.5, 5.8, 2.9, 40), 2.8, dict(amount=1500, path=bend(17, -3, 0.5, 0.6, 80, 4, ahead=34)), None),
+        ("pesado", "Joalheria: enorme, dobra a pessoa e solta notas", (-118, 12, 4.8, 3.0, 40), 5.0, dict(amount=40000, path=line(16, stop=2.4, at=1.6, end=9), notes=True, hitch=[3.8]), None),
+        ("pulo", "flutua no pulo e pesa na chegada", (-104, 13, 4.8, 3.2, 40), 2.0, dict(amount=8000, path=line(16, at=1), air=[0.35, 1.1, 5.5]), None),
+        ("item", "item da vitrine: uma corda em cada ombro", (-150, 11, 5.4, 2.9, 38), 2.4, dict(amount=7200, path=line(16, stop=1.6, at=1, end=9)), "ItemBoiaFlamingo"),
     ]
 
 
-def label(path, text, size):
-    from PIL import Image, ImageDraw, ImageFont
-    im = Image.open(path).convert("RGB")
-    ImageDraw.Draw(im).text((12, 8), text, fill="white", stroke_width=3, stroke_fill="black", font=ImageFont.truetype("DejaVuSans-Bold.ttf", size))
+def caption(im, text, size, x=12):
+    from PIL import ImageDraw, ImageFont
+    ImageDraw.Draw(im).text((x, 8), text, fill="white", stroke_width=3, stroke_fill="black", font=ImageFont.truetype("DejaVuSans-Bold.ttf", size))
     return im
+
+
+def label(path, text, size):
+    from PIL import Image
+    return caption(Image.open(path).convert("RGB"), text, size)
 
 
 def main(args):
@@ -192,6 +199,10 @@ def main(args):
     plans = [(n, say, cam, dict(ask, times=[i / fps for i in range(int(seconds * fps))]), thing) for n, say, cam, seconds, ask, thing in takes()] if film else photos()
     if "so" in opts:
         plans = [p for p in plans if p[0].startswith(tuple(opts["so"].split(",")))]
+    pair = 0
+    if plans[0][0] == "compara":  # os mesmos quadros duas vezes: o jeito de antes e o de agora
+        name, _, cam, ask, thing = plans[0]
+        plans, pair = [(name, "ANTES", cam, dict(ask, old=True), thing), (name, "AGORA", cam, ask, thing)] + plans[1:], len(ask["times"])
     asks, scales = [], []
     for _, _, _, ask, thing in plans:
         k = None
@@ -212,12 +223,25 @@ def main(args):
                 print("%-16s mão a %.2f da corda, balanço %s" % (name, rows[0].get("grip") or 0, [round(v, 2) for v in rows[0].get("swung") or []]))
         names = render(source, frames, os.path.join(tmp, "q"), size, int(opts.get("partes", 3)), tmp, 85 if film else 40)
         if film:
-            for n, say in zip(names, says):
-                label(n, say, max(16, high // 18)).save(n)
+            pictures = [label(n, say, max(16, high // 18)) for n, say in zip(names, says)]
+            if pair:  # cada um na sua metade da tela
+                from PIL import Image
+                wide = pictures[0].width // 2
+                for i in range(pair):
+                    both = Image.new("RGB", pictures[i].size, "white")
+                    for k, side in enumerate((i, pair + i)):
+                        half = Image.open(names[side]).convert("RGB").crop((wide // 2, 0, wide // 2 + wide - 2 * (k == 0), high))
+                        both.paste(half, (k * wide, 0))
+                    pictures[pair + i] = caption(caption(both, "ANTES", max(16, high // 18), 12), "AGORA", max(16, high // 18), wide + 12)
+                pictures = pictures[pair:]
+            for old in names:
+                os.remove(old)
+            for i, picture in enumerate(pictures):
+                picture.save(os.path.join(tmp, "q", "q%04d.png" % i))
             target = os.path.join(out, "malote.mp4")
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(tmp, "q", "q%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "19",
                             "-movflags", "+faststart", target], check=True)
-            print(target, len(frames), "quadros")
+            print(target, len(pictures), "quadros")
             return
         from PIL import Image
         ims = [label(n, say, max(14, high // 18)) for n, say in zip(names, says)]

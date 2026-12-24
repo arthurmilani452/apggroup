@@ -117,7 +117,7 @@ local function cords(torso: any, seat: any, bag: any): any
 	for _, side in if seat.Kind == "Item" then { 1, -1 } else { 1 } do
 		local p = BagRules.Cord(seat, side)
 		local way = (p[2] - p[1]).Unit
-		add(torso, p[1] - way * 0.5, p[2])
+		add(torso, p[1] - way * BagRules.Tail, p[2])
 		add(torso, p[2], p[3])
 		if seat.Kind == "Item" then
 			local top, tie = BagRules.Tie(seat, side)
