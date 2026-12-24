@@ -629,8 +629,8 @@ local function deliver(player: Player, state: Carrier)
 	if not ok then
 		warn("[Carry] Analytics.Log falhou:", err)
 	end
-	if Registry.Missions then
-		Registry.Missions.Delivered(player, m, amount)
+	if Registry.Missions then -- sem o bônus: a missão pede o mesmo tanto de viagens a todo mundo
+		Registry.Missions.Delivered(player, m, math.floor(m.Amount))
 	end
 	if Registry.Economy then
 		Registry.Economy.Push(player)

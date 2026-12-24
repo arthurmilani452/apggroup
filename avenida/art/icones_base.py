@@ -2,7 +2,8 @@
 Ícones das telas: as cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego), o passo da esteira (tenis), os botões do canto (celular,
 ajustes e opiniao), o Museu do Sol na lista de golpes (museu) e os itens da fuga (fumaca, casca_banana e skate: os próprios
 modelos do mapa, do blender/Fuga.py, arredondados só na foto), as cinco lojinhas (a fachada e o marco do mapa, do
-blender/Lojinhas.py) e o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
+blender/Lojinhas.py), o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py) e as missões do dia (vitrine, colchao, caramelo e
+coxinha: o pastel gigante e o vira-lata são os do mapa). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
 fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo do mapa. Saída:
 avenida/art/icons/<nome>.png, 512 × 512.
 
@@ -19,7 +20,9 @@ sys.path.insert(0, os.path.join(HERE, "blender"))
 import bpy  # noqa: E402
 import bmesh  # noqa: E402  (depois do bpy)
 import lowpoly as lp  # noqa: E402
-import Fuga  # noqa: E402  (depois do bpy)
+import Bichinhos  # noqa: E402  (depois do bpy)
+import Fuga  # noqa: E402
+import Itens  # noqa: E402
 import Lojinhas  # noqa: E402
 import Natal  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
@@ -329,6 +332,29 @@ def item_da_fuga(build, view):
     return make
 
 
+def junta(m, part, base, hands=None):
+    """Põe outro modelo (sem a Pivot) dentro deste, na matriz `base`."""
+    for key, group in part.groups.items():
+        if key[0] == lp.PIVOT:
+            continue
+        matrix = base
+        if hands and group["label"] in hands:  # os ponteiros do relógio, girados em volta do eixo deles
+            axis = part.spin_axes[group["label"]]
+            at = Vector(axis["point"])
+            turn = Matrix.Rotation(math.radians(hands[group["label"]]), 4, Vector(axis["axis"]))
+            matrix = base @ Matrix.Translation(at) @ turn @ Matrix.Translation(-at)
+        bm = group["bm"].copy()
+        bmesh.ops.transform(bm, matrix=matrix, verts=bm.verts)
+        mesh = bpy.data.meshes.new("parte")
+        bm.to_mesh(mesh)
+        bm.free()
+        k = (part.name + str(key[0]), key[1])
+        if k not in m.groups:
+            m.groups[k] = {"label": group["label"], "labels": set(), "color": group["color"], "material": group["material"], "bm": bmesh.new()}
+        m.groups[k]["bm"].from_mesh(mesh)
+        bpy.data.meshes.remove(mesh)
+
+
 def lojinha(shop, wall, door, roof_scale, hands=None):
     """A lojinha do mapa em miniatura: a fachada mais estreita, uma porta e o marco do telhado maior que no mapa, para se ler pequeno."""
     narrow = 0.66
@@ -343,25 +369,7 @@ def lojinha(shop, wall, door, roof_scale, hands=None):
         m.box("Porta", GLOW, (3.4, 5.4, 0.5), (0, 5.1, 0.35), bevel=0.1, **NEON)
         for part, base in ((parts["Fachada" + shop], Matrix.Diagonal((narrow, 1, 1, 1))),
                            (roof, lp.place((0, 13.6, 7)) @ Matrix.Scale(roof_scale, 4))):
-            for key, group in part.groups.items():
-                if key[0] == lp.PIVOT:
-                    continue
-                matrix = base
-                if hands and group["label"] in hands:  # os ponteiros do relógio, girados em volta do eixo deles
-                    axis = part.spin_axes[group["label"]]
-                    at = Vector(axis["point"])
-                    turn = Matrix.Rotation(math.radians(hands[group["label"]]), 4, Vector(axis["axis"]))
-                    matrix = base @ Matrix.Translation(at) @ turn @ Matrix.Translation(-at)
-                bm = group["bm"].copy()
-                bmesh.ops.transform(bm, matrix=matrix, verts=bm.verts)
-                mesh = bpy.data.meshes.new("parte")
-                bm.to_mesh(mesh)
-                bm.free()
-                k = (part.name + str(key[0]), key[1])
-                if k not in m.groups:
-                    m.groups[k] = {"label": group["label"], "labels": set(), "color": group["color"], "material": group["material"], "bm": bmesh.new()}
-                m.groups[k]["bm"].from_mesh(mesh)
-                bpy.data.meshes.remove(mesh)
+            junta(m, part, base, hands)
         return m
     return make
 
@@ -712,6 +720,95 @@ def cara(humor):
     return build
 
 
+def vitrine():
+    """Missão "Pastel pra viagem": o pastel gigante guardado feito joia, na caixa de vidro das lojas. O vidro é o veludo escuro do fundo, as
+    quinas claras e a faísca: um vidro de verdade sumiria no ícone pequeno."""
+    m = lp.Model("vitrine", limit=10**9, view=(0.42, 0.3, -1.25), sharp=lp.ORGANIC_ANGLE)
+    veludo, lado = lp.rgb(74, 44, 168), lp.rgb(104, 66, 214)
+    m.box("Pe", GOLD, (6.2, 0.7, 4.8), (0, 0.35, 0), bevel=0.28, segments=5)
+    m.box("Corpo", BLUE, (5.2, 1.0, 3.9), (0, 1.1, 0), bevel=0.2, segments=4)
+    m.box("Tampo", GOLD, (6.0, 0.7, 4.6), (0, 1.85, 0), bevel=0.28, segments=5)
+    m.box("Fundo", veludo, (5.0, 4.9, 0.16), (0, 4.5, 1.75), bevel=0.05)
+    m.box("Lado", lado, (0.16, 4.9, 3.5), (-2.5, 4.5, 0), bevel=0.05)
+    m.box("Fundo", veludo, (5.0, 0.2, 3.6), (0, 2.2, 0), bevel=0.05)
+    for x in (-2.55, 2.55):
+        for z in (-1.8, 1.8):
+            m.tube("Quina", WHITE, [(x, 2.0, z), (x, 7.0, z)], 0.24, segments=16)
+    m.box("Tampa", GOLD, (6.0, 0.7, 4.6), (0, 7.2, 0), bevel=0.28, segments=5)
+    junta(m, Itens.pastel_gigante(), lp.place((0, 2.35 - 1.32 * Itens.F, -0.1)) @ Matrix.Scale(1.32, 4))
+    m.prism("Faisca", WHITE, estrela(0.95, dentro=0.3, pontas=4), 0.14, pos=(1.6, 6.0, -1.95), plane="XY", bevel=0.03, **NEON)
+    return m
+
+
+def colchao():
+    """Missão "Embaixo do colchão": a cama com o colchão listrado estufado de tanto dinheiro escondido."""
+    m = lp.Model("colchao", limit=10**9, view=(0.55, 0.42, -1.25), sharp=lp.ORGANIC_ANGLE)
+    for x in (-2.9, 2.9):
+        for z in (-1.8, 1.8):
+            m.cylinder("Pe", WOOD_DARK, 1.0, 0.34, (x, 0.3, z), segments=20)
+    m.box("Cama", WOOD, (7.0, 0.9, 4.7), (0, 0.95, 0), bevel=0.26, segments=5)
+    m.box("Cabeceira", WOOD_LIGHT, (0.7, 4.4, 4.9), (-3.4, 2.4, 0), bevel=0.3, segments=6)
+    # os maços saindo pela frente e pelo pé da cama
+    for x, z, turn, y in ((-1.9, -2.25, 6, 1.62), (-0.1, -2.35, -5, 1.62), (1.75, -2.2, 9, 1.62), (-1.0, -2.3, -9, 2.02), (0.95, -2.3, 7, 2.02), (3.1, -0.6, 82, 1.62), (3.15, 1.0, 97, 1.62)):
+        m.box("Maco", BILL, (1.65, 0.4, 1.1), (x, y, z), rot=(0, turn, 0), bevel=0.1, segments=3)
+        m.box("Cinta", WHITE, (0.4, 0.44, 1.14), (x, y, z), rot=(0, turn, 0), bevel=0.08, segments=3)
+    # o colchão, levantado na frente pelo dinheiro
+    tilt = (-9, 0, 0)
+    base = lp.place((0.15, 2.75, 0.1), tilt)
+    def on(x, y, z):
+        return tuple(base @ Vector((x, y, z)))
+    m.box("Colchao", WHITE, (6.3, 1.5, 4.4), on(0, 0, 0), rot=tilt, bevel=0.55, segments=8)
+    corte = lp.rounded_outline([(-2.27, -0.84), (2.27, -0.84), (2.27, 0.84), (-2.27, 0.84)], 0.58, 8)
+    for x in (-0.95, 0.2, 1.35, 2.35):
+        m.slab("Listra", BLUE, corte, 0.5, on(x, 0, 0), rot=tilt, plane="ZY")
+    m.box("Travesseiro", ROSA, (1.7, 0.95, 3.5), on(-2.15, 1.0, 0), rot=tilt, bevel=0.45, segments=8)
+    return m
+
+
+def coxinha():
+    """Missão "Queima a coxinha": a coxinha de faixa na testa e tênis, correndo na esteira da base."""
+    m = lp.Model("coxinha", limit=10**9, view=(-0.12, 0.34, -1.25), sharp=lp.ORGANIC_ANGLE)
+    junta(m, esteira(), Matrix.Identity(4))
+    massa, clara, escura = lp.rgb(230, 146, 48), lp.rgb(255, 212, 128), lp.rgb(190, 98, 26)
+    perfil = [(0.0, 0.0), (0.85, 0.06), (1.28, 0.42), (1.4, 0.95), (1.24, 1.6), (0.86, 2.3), (0.44, 2.95), (0.14, 3.35), (0.0, 3.42)]
+    at, lean = (-1.05, 2.05, 0), (0, 0, -9)  # inclinada para a frente (o painel, no +X)
+    base = lp.place(at, lean)
+    def raio(y):
+        for (r0, y0), (r1, y1) in zip(perfil, perfil[1:]):
+            if y0 <= y <= y1:
+                return r0 + (r1 - r0) * (y - y0) / (y1 - y0)
+        return 0.0
+    def pele(graus, y, fora=0.0):  # um ponto na pele: 0 = o +X (para onde corre), 90 = a câmera
+        a, r = math.radians(graus), raio(y) + fora
+        return tuple(base @ Vector((r * math.cos(a), y, -r * math.sin(a))))
+    m.lathe("Massa", massa, perfil, at, rot=lean, segments=48)
+    for k in range(60):  # os farelos da casquinha
+        graus, y = k * 137.5 % 360, 0.25 + 1.45 * ((k * 0.7548) % 1)
+        if not (50 < graus < 130 and y > 0.5):
+            m.sphere("Farelo", clara if k % 3 else escura, 0.1 + 0.03 * (k % 3), pele(graus, y, -0.02), scale=(1, 0.8, 1), segments=10, rings=6)
+    for graus in (72, 112):
+        m.sphere("Olho", WHITE, 0.36, pele(graus, 1.42, -0.1), scale=(1, 1.2, 1), segments=24, rings=14)
+        m.sphere("Pupila", DARKER, 0.2, pele(graus - 3, 1.42, 0.13), scale=(1, 1.2, 1), segments=18, rings=10)
+        m.sphere("Brilho", WHITE, 0.07, pele(graus - 1, 1.55, 0.31), segments=10, rings=6, **NEON)
+        m.tube("Sobrancelha", WOOD_DARK, [pele(graus - 14, 1.95 if graus > 90 else 1.86, 0.1), pele(graus + 12, 1.86 if graus > 90 else 1.98, 0.1)], 0.09, segments=10)
+    m.sphere("Boca", lp.rgb(110, 18, 34), 0.4, pele(92, 0.74, -0.02), scale=(1.15, 0.72, 0.3), segments=24, rings=14)
+    m.sphere("Lingua", ROSA, 0.24, pele(92, 0.6, 0.05), scale=(1.15, 0.6, 0.3), segments=20, rings=12)
+    m.torus("Faixa", RED, 0.96, 0.17, tuple(base @ Vector((0, 2.3, 0))), rot=lean, segments=40, tube_segments=12)
+    for y, z in ((2.7, 0.35), (2.05, -0.15)):  # as pontas da faixa, voando para trás
+        m.tube("Faixa", RED, [tuple(base @ Vector(q)) for q in ((-0.92, 2.3, 0), (-1.5, (y + 2.3) / 2 + 0.1, z / 2), (-2.05, y, z))], 0.13, segments=12)
+    # braços e pernas de quem corre
+    m.tube("Massa", massa, [pele(140, 0.95, -0.1), tuple(base @ Vector((-1.35, 0.35, -1.6))), tuple(base @ Vector((-0.75, 0.05, -2.0)))], 0.2, segments=14)
+    for quadril, joelho, pe, giro in (((0.35, 0.3, -0.45), (1.1, -0.1, -0.5), (0.95, -0.72, -0.5), 0), ((-0.35, 0.3, 0.45), (-0.75, -0.25, 0.5), (-1.55, -0.2, 0.5), -58)):
+        ponta = Vector(at) + Vector(pe)
+        m.tube("Massa", massa, [tuple(Vector(at) + Vector(quadril)), tuple(Vector(at) + Vector(joelho)), tuple(ponta)], 0.2, segments=14)
+        frente = lp.place(tuple(ponta), (0, 0, giro))
+        m.box("Sola", WHITE, (1.15, 0.24, 0.66), tuple(frente @ Vector((0.18, -0.16, 0))), rot=(0, 0, giro), bevel=0.11, segments=4)
+        m.sphere("Tenis", ROSA, 0.42, tuple(frente @ Vector((0.16, 0.06, 0))), rot=(0, 0, giro), scale=(1.25, 0.75, 0.78), segments=24, rings=12)
+    for x, y, r in ((-2.5, 5.0, 0.2), (-3.0, 4.2, 0.26), (-2.75, 3.3, 0.18)):  # o suor
+        m.lathe("Suor", SCREEN, [(0.0, -r), (r * 0.8, -r * 0.55), (r, 0.0), (r * 0.6, r * 0.8), (0.0, r * 1.9)], (x, y, -0.6), rot=(0, 0, 62), segments=20, **NEON)
+    return m
+
+
 ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "tenis": tenis, "folego": folego, "celular": celular, "ajustes": ajustes,
          "opiniao": opiniao, "museu": museu, "fumaca": item_da_fuga(Fuga.bomba_fumaca, (0.55, 0.35, -1.2)),
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
@@ -720,7 +817,9 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "som": som, "setas": setas, "imagem": imagem, "calma": calma,
          "cara_1": cara(1), "cara_2": cara(2), "cara_3": cara(3), "cara_4": cara(4),
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
-         "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2))}
+         "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2)),
+         "vitrine": vitrine, "colchao": colchao, "caramelo": item_da_fuga(Bichinhos.cachorro, (0.5, 0.22, -1.25)),
+         "coxinha": coxinha}
 
 
 def render(model, path):

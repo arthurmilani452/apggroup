@@ -19,7 +19,6 @@
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TextService = game:GetService("TextService")
@@ -32,9 +31,10 @@ local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string 
 local Config = require(Shared:WaitForChild("Config")) :: any
 local Locale = require(Shared:WaitForChild("Locale"))
 local Rules = require(Shared:WaitForChild("NatalScreenRules"))
-local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
+local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
@@ -69,7 +69,6 @@ local GIVER = { 0, 1.3, 8.2 } -- o pé do Ladrão Noel, se o Config.Natal não d
 local MUSIC = { Volume = 0.3, From = 12, Out = 6 } -- volume da caixinha; inteiro até From studs; Out = quanto além do alcance ela para
 local NEAR, FAR = 0.2, 1 -- s entre as voltas do laço
 local WAIT = 0.25 -- s entre as espiadas de quem espera a vez
-local HOLD = 20 -- s: nenhum prompt segura mais que isto (o que some da mão sem avisar não prende o cartão)
 local DIM = 0.7 -- a lâmpada apagada: quanto da cor dela vai para o escuro
 local RED, GREEN, WHITE = C.Danger, UI.deep(C.Buy), C.White
 local BULB = { C.Danger, C.Action, C.Gain, C.Blue }
@@ -77,7 +76,6 @@ local BULB = { C.Danger, C.Action, C.Gain, C.Blue }
 local started, running = false, false
 local natal: any = nil -- o Natal do último State
 local called = false
-local heldAt: number? = nil -- quando o jogador começou a segurar o botão de um prompt
 local serial = 0
 local folder: Folder? = nil
 local links: { RBXScriptConnection } = {}
@@ -314,79 +312,8 @@ local function stepMusic(distance: number)
 end
 
 ---------------------------------------------------------------------
--- A vez: o cartão e o aviso não entram por cima de nada
----------------------------------------------------------------------
-local function screens(): Instance
-	return player:WaitForChild("PlayerGui")
-end
-
-local function busy(): { [string]: boolean }
-	local gui = screens()
-	local character = player.Character
-	local function flag(name: string): any
-		return character and character:GetAttribute(name)
-	end
-	local step = tonumber(player:GetAttribute("Tutorial"))
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return {
-		Title = gui:FindFirstChild("AvenidaTitle") ~= nil,
-		Cinema = gui:FindFirstChild("AvenidaCinema") ~= nil,
-		Comic = gui:FindFirstChild("AvenidaComic") ~= nil,
-		Museum = gui:FindFirstChild("AvenidaMuseum") ~= nil,
-		Tutorial = step ~= nil and step <= Config.Tutorial.Steps,
-		Chased = player:GetAttribute("Chased") == true,
-		Knocked = flag("Knocked") == true,
-		Alarm = Alarm.IsActive(),
-		Carrying = (tonumber(flag("Carrying")) or 0) > 0,
-		Hidden = flag("Hidden") == true,
-		Holding = heldAt ~= nil and os.clock() - heldAt < HOLD,
-		Dead = character == nil or (humanoid ~= nil and humanoid.Health <= 0),
-	}
-end
-
--- um painel do PanelKit na tela (o fundo escuro dele é o único botão solto ali)
-local function panelOpen(): boolean
-	local gui = screens():FindFirstChild("AvenidaPanels")
-	return gui ~= nil and gui:FindFirstChildWhichIsA("TextButton") ~= nil
-end
-
----------------------------------------------------------------------
 -- O cartão do presente
 ---------------------------------------------------------------------
-local function money(n: number): string
-	return if n < 1e6 then "$" .. PanelKit.Full(n) else PanelKit.Money(n)
-end
-
-local function itemName(item: Rules.Item): string
-	if item.Kind == "Decoder" then
-		return Locale.T("SHOP_DECODER", { name = Locale.T("HUD_DEC_" .. tostring(item.Id)) })
-	elseif item.Kind == "Parts" then
-		return Locale.T("HUD_PARTS")
-	elseif item.Kind == "Smoke" then
-		return Locale.T("ESCAPE_Smoke")
-	end
-	return Locale.T("ESCAPE_Banana")
-end
-
-local function amountOf(item: Rules.Item): string
-	return if item.Kind == "Money" then money(item.Amount) elseif item.Kind == "Parts" then "+" .. item.Amount else "x" .. item.Amount
-end
-
--- uma linha só: "$3.000 + 10 Peças + Bomba de fumaça x2"
-local function sentence(items: { Rules.Item }): string
-	local words = {}
-	for _, item in items do
-		if item.Kind == "Money" then
-			table.insert(words, money(item.Amount))
-		elseif item.Kind == "Parts" then
-			table.insert(words, item.Amount .. " " .. itemName(item))
-		else
-			table.insert(words, itemName(item) .. (if item.Amount > 1 then " x" .. item.Amount else ""))
-		end
-	end
-	return table.concat(words, " + ")
-end
-
 local function playGift()
 	local id = AssetIds.som_natal_presente
 	if not id then
@@ -420,13 +347,13 @@ local function tile(parent: Instance, item: Rules.Item, x: number, width: number
 	if cash then
 		return card, function()
 			UI.countTo(amount, 0, item.Amount, K.Count, function(n)
-				amount.Text = "+" .. money(n)
+				amount.Text = "+" .. PrizeWords.Money(n)
 			end)
 		end
 	end
-	amount.Text = amountOf(item)
+	amount.Text = PrizeWords.Amount(item)
 	local name = text({
-		Name = "Item", Position = UDim2.fromOffset(8, T.Top + T.Icon + 52), Size = UDim2.new(1, -16, 0, 62), Text = itemName(item), TextColor3 = C.Ink, ZIndex = 5, Parent = card,
+		Name = "Item", Position = UDim2.fromOffset(8, T.Top + T.Icon + 52), Size = UDim2.new(1, -16, 0, 62), Text = PrizeWords.Name(item), TextColor3 = C.Ink, ZIndex = 5, Parent = card,
 	})
 	UI.create("UITextSizeConstraint", { MaxTextSize = 28, Parent = name })
 	return card, function() end
@@ -483,7 +410,7 @@ local function nextRow(parent: Instance, items: { Rules.Item })
 	for _, item in items do
 		UI.icon({ Name = item.Kind, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, x + 14, 0.5, 0), Size = UDim2.fromOffset(K.Small, K.Small), ZIndex = 4, Parent = row }, AssetIds[item.Icon], "+")
 		x += 14 + K.Small + 6
-		word("Amount", amountOf(item), if item.Kind == "Money" then DEEP_GREEN else DEEP_ORANGE)
+		word("Amount", PrizeWords.Amount(item), if item.Kind == "Money" then DEEP_GREEN else DEEP_ORANGE)
 	end
 	row.Size = UDim2.new(0, x + 18, 1, 0)
 end
@@ -605,13 +532,13 @@ function Natal.Gift(data: any)
 	end
 	serial += 1
 	local ticket = serial
-	while ticket == serial and (not Rules.Free(busy()) or panelOpen()) do
+	while ticket == serial and not ScreenTurn.Free() do
 		task.wait(WAIT)
 	end
 	if ticket ~= serial then
 		return -- chegou outro presente enquanto este esperava
 	end
-	local words = sentence(Rules.Items(data.items))
+	local words = PrizeWords.Line(Rules.Items(data.items))
 	untold = if words ~= "" then words else nil
 	local ok, err = pcall(draw, data)
 	if not ok then
@@ -701,15 +628,6 @@ local function open(map: Instance)
 	for _, child in map:GetChildren() do
 		scene(child)
 	end
-	-- segurando o botão de um prompt (o assalto a um caixa, por exemplo), o cartão espera
-	keep(ProximityPromptService.PromptButtonHoldBegan:Connect(function(_, who)
-		heldAt = if who == player then os.clock() else heldAt
-	end))
-	local function release(_: ProximityPrompt, who: Player)
-		heldAt = if who == player then nil else heldAt
-	end
-	keep(ProximityPromptService.PromptButtonHoldEnded:Connect(release))
-	keep(ProximityPromptService.PromptTriggered:Connect(release))
 end
 
 local function close()
@@ -726,7 +644,7 @@ local function close()
 	if folder then
 		folder:Destroy()
 	end
-	folder, sign, music, musicTween, musicOn, heldAt = nil, nil, nil, nil, false, nil
+	folder, sign, music, musicTween, musicOn = nil, nil, nil, nil, false
 end
 
 local function step(host: GuiObject?, order: (() -> number)?): number
@@ -735,12 +653,9 @@ local function step(host: GuiObject?, order: (() -> number)?): number
 	light(if near then Rules.Lit(os.clock(), UI.lessMotion()) else 0)
 	stepSign(away)
 	stepMusic(away)
-	if host and not called then
-		local ready = Rules.Sign(natal, Workspace:GetServerTimeNow(), over()) == "ready"
-		if ready and Rules.Call(called, Rules.Free(busy()), ready, panelOpen()) then
-			called = true
-			Natal.Notice(host, if order then order() else 0)
-		end
+	if host and not called and Rules.Sign(natal, Workspace:GetServerTimeNow(), over()) == "ready" and ScreenTurn.Free(host) then
+		called = true
+		Natal.Notice(host, if order then order() else 0)
 	end
 	return if near then NEAR else FAR
 end
@@ -750,6 +665,7 @@ function Natal.Start(options: { Host: GuiObject?, Order: (() -> number)? }?)
 		return
 	end
 	started = true
+	ScreenTurn.Start()
 	local opts = options or {}
 	local function run()
 		if running or not on() then

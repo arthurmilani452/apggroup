@@ -132,6 +132,15 @@ if not natalLoaded then
 	warn("[ClientMain] Natal falhou ao carregar:", Natal)
 	Natal = { Start = function() end, SetSnapshot = function() end, Gift = function() end }
 end
+-- Missões do dia e o cartão de 7 carimbos: os avisos, os pedidos de prêmio e a hora do cartão. Se o módulo falhar ao carregar, a tela
+-- segue sem elas (quem conta e guarda o prêmio é o servidor)
+local missionsLoaded, Missions = pcall(function()
+	return require(script.Parent:WaitForChild("Missions"))
+end)
+if not missionsLoaded then
+	warn("[ClientMain] Missions falhou ao carregar:", Missions)
+	Missions = { Start = function() end, SetSnapshot = function() end, On = function() end, Take = function() end }
+end
 -- Gráficos baixos tirando os modelos 3D longe da câmera (revisão final, I3): se o módulo falhar ao carregar, a tela segue com o
 -- mapa inteiro
 local cullLoaded, ModelCull = pcall(function()
@@ -268,7 +277,7 @@ local phoneLoaded, PhonePanel = pcall(function()
 end)
 if not phoneLoaded then
 	warn("[ClientMain] PhonePanel falhou ao carregar:", PhonePanel)
-	PhonePanel = { Toggle = function() end, Update = function() end }
+	PhonePanel = { Toggle = function() end, Show = function() end, Update = function() end }
 end
 -- a loja de Robux e o que ela mostra na tela de todos (a festa e a pose do VIP)
 local storeLoaded, StorePanel = pcall(function()
@@ -351,6 +360,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	end
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
+	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
 	local tutorialOk, tutorialErr = pcall(TutorialUI.Update, snapshot)
@@ -625,6 +635,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		pcall(TutorialUI.SetStep, data.step)
 	elseif kind == "NatalGift" then
 		Natal.Gift(data) -- espera a vez dele e nunca derruba nada (o desenho é num pcall)
+	elseif kind == "MissionDone" or kind == "MissionLate" then
+		Missions.On(kind, data) -- também espera a vez
 	elseif kind == "Party" or kind == "VipPose" then
 		local ok, err
 		if kind == "Party" then
@@ -726,6 +738,7 @@ local panelsOk, panelsErr = pcall(function()
 		requestOpen("Base")
 	end
 	Hud.OnPhone = PhonePanel.Toggle
+	PhonePanel.OnTake = Missions.Take
 	Hud.OnStore = StorePanel.Toggle
 	Hud.OnPose = StorePanel.Pose
 	Hud.OnSettings = SettingsPanel.Open
@@ -746,7 +759,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 end)
 
 ---------------------------------------------------------------------
--- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, Natal, som de fundo, o corte dos
+-- Mundo na tela: placas, contornos, luz por zona, efeitos, Vida no mapa, pedestres, bichinhos, clima, Natal, missões, som de fundo, o corte dos
 -- modelos longe com gráficos baixos, a borda vermelha do alarme da loja, o segurar E com cara de filme e alarme (cada um sozinho:
 -- um que falha não derruba os outros)
 ---------------------------------------------------------------------
@@ -768,6 +781,18 @@ for name, start in
 				toastCount += 1
 				return toastCount
 			end })
+		end,
+		Missions = function()
+			Missions.Start({
+				Host = toastHost,
+				Order = function()
+					toastCount += 1
+					return toastCount
+				end,
+				Open = function()
+					PhonePanel.Show("Missions")
+				end,
+			})
 		end,
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,

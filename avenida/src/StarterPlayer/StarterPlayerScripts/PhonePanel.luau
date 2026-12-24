@@ -6,6 +6,7 @@
 	Tocar numa foto traça a rota (RouteGuide) e fecha o mural; tocar na que já está marcada para a rota. Só mostra e guia: quem decide se um
 	roubo vale é o servidor.
 	  PhonePanel.Toggle(aba?)       - abre ou fecha. Com State.Missions o mural tem duas abas: GOLPES e MISSÕES (MissionBoard)
+	  PhonePanel.Show(aba)          - abre nela, ou passa para ela se já estiver aberto
 	  PhonePanel.Update(snapshot)   - recebe o State (Weapons, Missions); com a aba MISSÕES aberta, refaz os papéis quando algo neles muda
 	  PhonePanel.OnTake             - função chamada ao tocar em PEGAR: recebe o número da missão ou "Kit" (só pede; quem paga é o servidor)
 ]]
@@ -36,6 +37,7 @@ local weapons: any = nil
 local missions: any = nil -- State.Missions; sem ele (tutorial, servidor antigo) o celular é só os golpes, sem abas
 local shell: PanelKit.PanelShell? = nil
 local redraw: (() -> ())? = nil -- só com a aba MISSÕES aberta
+local turn: ((string) -> ())? = nil -- troca a aba do mural aberto
 
 type Tile = { Goal: string, Heist: HeistBook.Heist?, Button: TextButton, Act: TextLabel, Shade: Frame, Ring: ImageLabel, Tag: Frame, Shot: ImageLabel, Weapon: Frame? }
 
@@ -166,7 +168,10 @@ function PhonePanel.Update(snapshot: any)
 		weapons = snapshot.Weapons
 		local before = missions
 		missions = if type(snapshot.Missions) == "table" then snapshot.Missions else nil
-		if redraw and before and missions and mark(before) ~= mark(missions) then
+		if missions then
+			missions.At = os.clock() -- o relógio das novas anda daqui
+		end
+		if redraw and missions and (before == nil or mark(before) ~= mark(missions)) then
 			redraw()
 		end
 	end
@@ -236,7 +241,7 @@ function PhonePanel.Toggle(tab: string?)
 	local open = PanelKit.Shell({
 		Name = "Phone", Width = S.W, Height = S.H, TallHeight = S.TallH, Theme = "mural", Title = Locale.T("PHONE_TITLE"),
 		OnClose = function()
-			shell, redraw = nil, nil
+			shell, redraw, turn = nil, nil, nil
 		end,
 	})
 	shell = open
@@ -258,7 +263,16 @@ function PhonePanel.Toggle(tab: string?)
 			heists(open)
 		end
 	end
+	turn = show
 	show(if not missions then "Heists" elseif tab then tab elseif MissionRules.Waiting(missions) then "Missions" else "Heists")
+end
+
+function PhonePanel.Show(tab: string)
+	if not shell then
+		PhonePanel.Toggle(tab)
+	elseif turn and missions then
+		turn(tab)
+	end
 end
 
 return PhonePanel

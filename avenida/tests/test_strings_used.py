@@ -221,6 +221,7 @@ def prefix_rules():
         "STYLE_": skate_styles(),
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
         "MISSION_": mission_kinds(),
+        "MISSION_NAME_": mission_kinds(),
     }
 
 

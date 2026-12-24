@@ -2264,13 +2264,14 @@ Config.Missions = {
 	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
 	Rate = 4, -- pedidos de prêmio por segundo
 	Order = { "Caixas", "Vitrine", "Dinheiro", "Fuga", "Esteira", "Melhorar" },
-	Kinds = { -- Heist: é de roubar; Zone: a partir de que zona sai; Shops: a meta é tantas vezes o caixa da loja da pessoa
+	Kinds = { -- Heist: é de roubar; Zone: a partir de que zona sai; Shops: a meta é tantas vezes o caixa da loja da pessoa; Art: o desenho dela
+		-- (art/icones_base.py); enquanto ele não tem ID, aparece o Icon
 		Caixas = { Goal = 3, Heist = true, Icon = "pastelaria", Color = "#FF5A4E" },
-		Vitrine = { Goal = 2, Heist = true, Icon = "joalheria", Color = "#B05CFF" },
-		Dinheiro = { Shops = 4, Heist = true, Icon = "malote", Color = "#2FC46B" },
-		Fuga = { Goal = 1, Zone = 2, Icon = "sirene", Color = "#2F8DF0" },
-		Esteira = { Goal = 60, Icon = "esteira", Color = "#FF9A2E" }, -- segundos correndo
-		Melhorar = { Goal = 1, Icon = "casa", Color = "#19C7B0" },
+		Vitrine = { Goal = 2, Heist = true, Icon = "joalheria", Art = "vitrine", Color = "#B05CFF" },
+		Dinheiro = { Shops = 4, Heist = true, Icon = "malote", Art = "colchao", Color = "#2FC46B" },
+		Fuga = { Goal = 1, Zone = 2, Icon = "sirene", Art = "caramelo", Color = "#2F8DF0" },
+		Esteira = { Goal = 60, Icon = "esteira", Art = "coxinha", Color = "#19C7B0" }, -- segundos correndo
+		Melhorar = { Goal = 1, Icon = "casa", Color = "#FF9A2E" },
 	} :: { [string]: any },
 	-- o prêmio por voltar: um carimbo por dia em que a pessoa entra; começa quando o Natal acaba (Config.Natal.Until). Seconds = da renda
 	Card = {
@@ -2288,7 +2289,7 @@ Config.UI.Missions = {
 	Tab = 86, TabOff = 66, TabGap = 6, -- as placas das abas: a aberta e a outra
 	Top = 18, TopTall = 30, Gap = 13, GapTall = 22, Strip = 76, StripTall = 126, StripReady = 186, RowMax = 290, Take = 74,
 	Notice = { W = 424, H = 86, Pad = 9, Life = 7 },
-	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260 },
+	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)
 }
 
 ---------------------------------------------------------------------
