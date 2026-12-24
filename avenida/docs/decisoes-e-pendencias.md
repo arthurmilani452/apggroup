@@ -678,3 +678,20 @@ Para quem é novo: velocidade 30 até a primeira entrega e 20 notas no chão, da
 - **Publicado com o sim do dono (24/12/2026, 13h39 de Brasília, versão 403 do lugar 72045209584971).** O código no ar é igual ao do arquivo, script por script.
 - **Conferido no servidor do Roblox:** o turbo ligando e desligando, as notas pagas uma vez só, o pulo de lugar, a porta, a abertura, as telas (pílula e TURBO sem encostar em nada) e os 140 lugares das notas no mapa, nas sete bases. O `comeco_check.py` roda o começo inteiro, com o servidor e a tela ligados um no outro.
 - **Não conferido:** nenhum jogador de verdade correu a trilha; ninguém ouviu o som das notas; nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
+
+## Missões do dia e cartão LADRÃO FIEL (24/12/2026, estudo: ainda não publicado)
+
+Três missões por dia numa segunda aba do celular do jogo, e um cartão de sete carimbos para quem volta. As contas ficam em `Shared/MissionRules`; os números, em `Config.Missions`; o servidor, em `Game/Missions`; as telas, em `MissionBoard` (desenho) e `Missions` (quando aparecem). O save ganhou dois campos, `Missions` e `Card`; os antigos abrem com eles vazios. Preço, renda, polícia, estoque e esteira não mudaram.
+
+- **Decisão N1: cada missão paga 2 minutos da máquina de dinheiro da pessoa** (`PaySeconds = 120`): de $384 na máquina 2 a $16.493 na 10. As três valem de 2 a 5 minutos de jogo. O bônus de dinheiro (`Game/Bonus`) não entra nelas, nem no cartão, nem na conta de "Embaixo do colchão".
+- **Decisão N2: só sai missão que a pessoa consegue fazer.** Nada depende de outro jogador, de zona fechada ou de Robux; das três, no máximo duas são de roubar. A da polícia só sai para quem encara a Praia ou mais longe (não há polícia no Bairro), e a de melhorar a base só se a melhoria mais barata cabe no bolso mais 10 minutos de renda.
+- **Decisão N3: dinheiro tirado da base de outro jogador não conta**, para dois amigos não se roubarem só para fechar a missão.
+- **Decisão N4: despistou quem a polícia perseguiu por 3 s e perdeu por 2 s, de pé.** Vale a lista que a própria polícia manda a cada passo: correr até a praça ou a base serve, com ou sem fumaça. Cair não conta.
+- **Decisão N5: a ferramenta que não cabe na mochila vira no máximo 30 s da renda**, e não o preço da loja (a fumaça de $2.500 valeria mais que as três missões de quem está começando).
+- **Decisão N6: a marca de pago e o prêmio mudam juntos no mesmo save**, sem esperar nada no meio. Dois pedidos juntos pagam uma vez; se o servidor cair antes de gravar, os dois voltam atrás juntos. Não há um salvamento extra depois de pagar: vale o de sempre (a cada minuto e ao sair).
+- **Decisão N7: o cartão espera o Natal acabar** (`Config.Natal.Until`, 7 de janeiro à meia-noite). Faltar não zera; depois do sétimo carimbo vem outro cartão. O X também pega o prêmio.
+- **Decisão N8: os avisos esperam a vez.** O cartão, o bilhete verde de missão pronta e o da vó não abrem por cima de cena, fuga, alarme, tutorial, presente do Natal ou outra tela aberta.
+- Para outra parte do jogo ganhar uma missão: um nome em `Order`, uma linha em `Kinds`, os dois textos e um `Registry.Missions.Count(player, "<nome>", quanto)` no servidor.
+- **Conferido:** selene sem erro e Lune 66 ok; no servidor do Roblox, `missoes_check.py` (27 itens do servidor e 21 das telas): o caixa, a vitrine, a entrega, o museu, a esteira, a compra e a fuga contando pelo código de verdade; dois pedidos juntos; mochila cheia; perfil só leitura, saindo e no tutorial; save antigo; a meia-noite com o dedo no botão; os dois lados do 7 de janeiro; e as telas em seis tamanhos.
+- **Falta enviar ao Roblox, com o sim do dono:** quatro ícones (`vitrine`, `colchao`, `caramelo`, `coxinha`, em `art/icons`). Enquanto não têm ID, aparece o ícone antigo mais parecido.
+- **Não conferido:** nenhum jogador de verdade fez uma missão; nada foi visto no Studio nem num celular; ninguém ouviu os sons.

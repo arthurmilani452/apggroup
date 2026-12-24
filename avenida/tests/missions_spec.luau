@@ -1,4 +1,4 @@
--- Missões do dia e cartão de 7 dias (ESTUDO): o sorteio, as metas, o tamanho dos prêmios e a virada do dia
+-- Missões do dia e cartão de 7 carimbos: o sorteio, as metas, o tamanho dos prêmios e a virada do dia
 return function(t)
 	local Config = t.require("ReplicatedStorage/Shared/Config")
 	local Formulas = t.require("ReplicatedStorage/Shared/Formulas")

@@ -1589,7 +1589,7 @@ def check(result):
 
 
 def output_errors(result):
-    found = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|StorePanel|PartyFX|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel|EscapeBar|Natal)", q["text"])]
+    found = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkShop|StorePanel|PartyFX|Models|ClientMain|PanelKit|Hud|RouteGuide|TutorialUI|PhonePanel|EscapeBar|Natal|Missions|MissionBoard)", q["text"])]
     return [q["text"][:200] for q in found[:4]]
 
 

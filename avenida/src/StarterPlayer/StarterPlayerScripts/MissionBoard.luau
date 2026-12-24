@@ -253,8 +253,8 @@ local function strip(open: any, parent: Instance, state: any, box: Box, flat: bo
 	local high = if flat then box.H else 78 -- a primeira linha
 	local top = if flat then 0 else 6
 	local icon = 64
-	words(bar, "Text", Locale.T(if state.Kit == "paid" then "MISSIONS_KIT_PAID" else "MISSIONS_KIT"), 29, { X = 26, Y = top, W = 250, H = high }, { TextXAlignment = LEFT, ZIndex = 3 })
-	local x = 282
+	words(bar, "Text", Locale.T(if state.Kit == "paid" then "MISSIONS_KIT_PAID" else "MISSIONS_KIT"), 29, { X = 26, Y = top, W = if flat then 194 else 250, H = high }, { TextXAlignment = LEFT, ZIndex = 3 })
+	local x = if flat then 228 else 282 -- deitada, o que sobra é do relógio, na mesma linha
 	for _, prize in { { "fumaca", M.Kit.Smoke }, { "casca_banana", M.Kit.Banana } } do
 		PanelKit.Sticker(bar, prize[1], prize[1], UDim2.fromOffset(x + icon / 2, top + high / 2), icon, 4)
 		UI.label({ Name = prize[1] .. "N", Position = UDim2.fromOffset(x + icon + 2, top + high / 2 - 17), Size = UDim2.fromOffset(44, 34), Text = "x" .. prize[2], Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3, TextXAlignment = LEFT, ZIndex = 5, Parent = bar })

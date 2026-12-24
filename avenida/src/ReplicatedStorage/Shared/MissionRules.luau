@@ -23,8 +23,9 @@
 	  MissionRules.CanStamp(cfg, natal, state, now)  -> pode carimbar o cartão? Só depois do Natal, uma vez por dia (relógio que volta não vale)
 	  MissionRules.Stamps(state)                     -> quantos carimbos o cartão tem (0 a 6): depois do 7 ele recomeça vazio
 	  MissionRules.Stamp(state, day)                 -> o cartão depois do carimbo de hoje: { Day, Stamp }. Faltar não zera; depois do 7 vem o 1
-	Missão nova (de outra frente): um nome no Order, uma linha em Kinds (Config.Missions), o texto MISSION_<nome> e, no servidor, um
-	Registry.Missions.Count(player, "<nome>", quanto). O resto já funciona com qualquer nome da tabela.
+	Missão nova (de outra frente): um nome no Order e uma linha em Kinds (Config.Missions, com o desenho em Art), os textos
+	MISSION_NAME_<nome> (o apelido) e MISSION_<nome> (o que fazer) e, no servidor, um Registry.Missions.Count(player, "<nome>", quanto).
+	O resto já funciona com qualquer nome da tabela.
 ]]
 
 local HeistBook = require(script.Parent.HeistBook)
