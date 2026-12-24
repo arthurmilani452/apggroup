@@ -1154,7 +1154,7 @@ Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = 
 Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
-	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
+	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
 		Tchaching = 0, Gaveta = 0, Notas = 0, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
 		Swing = 0 }, -- o golpe de cada ataque (só a animação do corpo)
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
@@ -2265,6 +2265,115 @@ Config.Home = {
 	On = true,
 	EnterEvery = 1, -- (s) entre uma entrada ou saída e outra da mesma pessoa
 	Prompt = 9, -- de quantos studs a porta da rua oferece ENTRAR
+}
+-- A CENA DE ENTRAR E SAIR (StarterPlayerScripts/HomeScene; as contas no Shared/HomeSceneRules, que explica os quadros da porta e do salão).
+-- Os pares { começa, acaba } são partes do tempo de andar que o servidor manda (1 = o teleporte).
+Config.Home.Scene = {
+	Order = 27, -- a camada da passagem: acima das faixas de cinema e dos avisos
+	Far = 130, LowFar = 60, -- de até quantos studs a porta dos outros abre na tela
+	Wait = 1.6, -- o teleporte não veio até tanto depois da hora: a passagem abre onde a pessoa está (s)
+	Shut = 0.22, -- depois que a pessoa passou, a porta bate (s)
+	Open = { First = 0.42, Short = 0.35, Raid = 0.62, Leave = 0.32, Still = 0.3 }, -- quanto a passagem leva para abrir do outro lado (s)
+	Own = { -- o dono: a chave, os pistões, a porta e a luz
+		Key = { 0, 0.24 }, Locks = { 0.1, 0.52 }, LockFor = 0.6, Door = { 0.36, 0.88 }, Glow = { 0.36, 0.74 }, Walk = { 0.42, 1 }, Plate = { 0.8, 1 },
+		Open = 1, Step = { -0.6, 3 }, Past = { 0, -2.6 }, Lead = 0.32, -- Lead: a câmera do jogador vira a da cena nesta parte do tempo
+		-- de lado e baixa, para ver a chave, as travas e a luz saindo; depois vai atrás dele e atravessa a porta
+		Eye = {
+			{ 0, { 4.6, 5, 12.4 }, { 0.3, 3.4, 1.4 }, 62 }, { 0.42, { 3.5, 2.7, 8.4 }, { 0, 3.4, 0 }, 56 },
+			{ 0.76, { 1.7, 2.9, 6 }, { 0, 3.5, -1.5 }, 54 }, { 1, { 0.1, 3.5, 1.6 }, { 0, 3.6, -6 }, 62 },
+		},
+		Color = { 255, 196, 96 }, Core = { 255, 250, 230 }, Rim = { 255, 244, 206 }, Dust = { 255, 252, 232 },
+	},
+	Raid = { -- quem invade: a porta range até a metade, ele passa agachado, com a lanterna, e o alarme pisca
+		Glow = { 0.1, 0.5 }, Door = { 0.06, 0.92 }, Creak = 3, Walk = { 0.3, 1 }, Plate = { 0.78, 1 },
+		Open = 0.6, Step = { -0.3, 2.8 }, Past = { 0.5, -2.4 }, Lead = 0.3,
+		Eye = {
+			{ 0, { 5.2, 4.2, 12 }, { 0.4, 3, 1.4 }, 62, 0 }, { 0.4, { 3.9, 1.3, 8 }, { 0.1, 2.9, 0 }, 56, -5 },
+			{ 0.76, { 2, 1.8, 5.6 }, { 0.3, 2.8, -2 }, 52, -7 }, { 1, { 0.6, 2.9, 1.8 }, { 0.4, 2.9, -6 }, 58, -3 },
+		},
+		Color = { 9, 11, 24 }, Core = { 128, 20, 34 }, Rim = { 255, 52, 48 }, Dust = { 150, 164, 220 },
+	},
+	Leave = { -- a volta para a rua, no quadro da porta do salão (o do HomeLayout virado: +Z para dentro dele)
+		Locks = { 0, 0.5 }, LockFor = 0.7, Door = { 0.4, 1 }, Open = 1, -- a porta da rua, por dentro
+		Walk = { 0.3, 1 }, Plate = { 0.45, 1 }, Step = { 0, 2.4 }, Past = { 0, 0.9 }, Lead = 0.5,
+		Eye = { { 0, { 1.4, 6, 11.5 }, { 0, 3.8, 0 }, 66 }, { 1, { 0.2, 4, 4 }, { 0, 3.8, -5 }, 60 } },
+		Day = { 150, 206, 255 }, Night = { 34, 40, 92 }, Core = { 240, 250, 255 }, NightCore = { 132, 146, 226 }, Rim = { 255, 255, 255 }, Dust = { 255, 255, 255 },
+	},
+	Flash = { 255, 238, 204 }, -- "menos movimento": um clarão só
+	Dust = 14, LowDust = 5, -- as poeirinhas da passagem
+	-- o corredor de portas dentro da passagem: quantas, de que tamanho saem do fundo e quantas voltas por segundo; Steps = as três portas em volta da
+	-- que se abre (tamanho e a mistura do miolo para a cor cheia)
+	Ring = { Count = 5, From = 0.07, Speed = 0.9 }, Steps = { { 1, 0.22 }, { 1.34, 0.6 }, { 1.8, 1 } },
+	-- a luz que sai pela porta e a poeira dela, no lugar de verdade
+	Light = { Color = { 255, 196, 112 }, Range = 26, Brightness = 5, Alpha = 0.05, At = { 0, 4.2, -3.4 }, Glow = { 255, 206, 122 }, Plane = { -1, 4, -4.8, 15, 8.2 } },
+	Motes = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 20, Life = 1.1, Speed = 5, Spread = 40, Size = { 0.3, 0 }, Alpha = 0, Color = { 255, 236, 176 }, Glow = 1, Rise = 1.5, Drag = 1.5 },
+	-- os sons: { quando (parte do tempo de andar), o som, volume, velocidade }. As travas e a porta pesada tocam pelo DoorFX; o rangido é daqui
+	Beats = {
+		Own = { { 0.06, "Hit_PeDeCabra", 0.22, 1.8 }, { 0.8, "Throw", 0.35, 0.75 } },
+		Raid = { { 0.05, "Hit_PeDeCabra", 0.35, 0.45 }, { 0.36, "Hit_PeDeCabra", 0.3, 0.55 }, { 0.66, "Hit_TacoMadeira", 0.3, 0.5 }, { 0.8, "Throw", 0.3, 0.6 } },
+		Leave = { { 0.45, "Throw", 0.35, 0.85 } },
+	},
+	Red = { Color = { 255, 44, 40 }, Range = 30, Brightness = 5, Every = 0.42 }, -- o alarme: aceso, apagado, a cada tanto (s)
+	Torch = { Color = { 255, 244, 214 }, Range = 60, Brightness = 7, Angle = 42, At = { 0.5, 0.4, -0.9 } }, -- a lanterna, no tronco
+	-- a primeira visita da sessão, no quadro do salão: sai do cofre no palco, passa pelos troféus e para atrás da pessoa. A última chave é a
+	-- câmera de sempre
+	Fly = {
+		{ 0, { 5.6, 4.6, -27.6 }, { -0.8, 4.2, -39.5 }, 52 },
+		{ 0.85, { 1.6, 5.6, -24.6 }, { -4.6, 3.7, -36.4 }, 58 },
+		{ 1.65, { -2, 5.7, -17.4 }, { -14.4, 4.8, -20.6 }, 56 },
+		{ 2.75 },
+	},
+	Behind = { Min = 9, Max = 15, Tilt = 13, Lens = 70 }, -- a câmera de sempre, na distância que a pessoa já usava
+	-- o nome do lugar, na primeira vez da sessão: dois segundos ao todo. No voo ele fica embaixo (FlyY), para não tapar os troféus
+	Name = { Y = 0.27, FlyY = 0.8, W = 780, Size = 88, Joke = 30, Tilt = -2, In = 0.25, Hold = 1.5, Out = 0.25 },
+	NameColors = { { 255, 176, 70 }, { 150, 224, 120 }, { 238, 104, 222 }, { 255, 214, 84 } }, RaidColor = { 255, 92, 78 },
+}
+-- O SALÃO NA TELA (StarterPlayerScripts/HomeInside): o que se mexe lá dentro, o cofre e as pilhas, os troféus, a luz da invasão
+Config.Home.Inside = {
+	Tick = 0.1, -- de quanto em quanto tempo confere o cofre, a câmera atrás da parede e as pilhas (s)
+	Turn = 40, -- graus por segundo do que gira (Gira_)
+	Swing = { 6, 0.35 }, -- o que balança (Balanca_): graus e voltas por segundo
+	Blink = { 0.9, 0.28 }, -- o que pisca (Pisca_): de quanto em quanto tempo e quanto fica apagado (s)
+	Lamps = 8, LowLamps = 3, -- no máximo tantas luzes acesas ao mesmo tempo
+	Piles = { Steps = { 0.0001, 0.25, 0.55, 0.85 }, Sets = { { 1, 1, 0, 0 }, { 2, 2, 1, 1 }, { 3, 3, 2, 2 }, { 3, 3, 3, 3 } }, Hop = { Time = 0.42, High = 0.7, Squash = 0.22 } },
+	Hero = { Turn = 24, Fit = { 2.5, 2.7, 2.5 }, Middle = 1.18, Lift = 0.35, Bob = 0.12, Plate = 30, Far = 34, Glass = 0.82 }, -- o troféu na redoma: graus por segundo, a caixa em que cabe
+	Shade = { 38, 44, 74 }, -- a sombra do pedestal vazio
+	-- invadindo é sempre de madrugada, em qualquer casa: as luzes caem para tanto (Dim) e sobram a lanterna, a lua e o vermelho do alarme
+	Raid = { Clock = 1.2, Dim = 0.25, Brightness = 0.8, Ambient = { 50, 54, 98 }, Outdoor = { 62, 68, 124 }, Shift = { 96, 112, 210 }, Tint = { 220, 226, 255 },
+		Air = { Density = 0.3, Haze = 1, Glare = 0, Offset = 0, Color = { 60, 68, 128 }, Decay = { 24, 26, 60 } } },
+	Zoom = 26, -- lá dentro a câmera não passa de tantos studs
+	Roof = 6, -- a laje que faz sombra, tantos studs acima do teto (a cúpula da mansão sobe 5)
+	Hop = 1.2, Chime = 0.25, -- entrou dinheiro: as pilhas pulam no máximo a cada tantos segundos, e o volume das notas
+	Wall = 1.2, -- a peça a até tanto da parede some quando a câmera passa para trás dela
+	Edge = { 46, 38, 58 }, -- a moldura do corte: com a câmera atrás da porta, o que cerca o salão (senão aparecia a rua lá embaixo)
+}
+-- O MUNDO DE CADA CASA: a hora parada, a luz, o ar, a cor e o som só de quem está dentro (na saída volta tudo). Um por nível da casa.
+-- Air = Atmosphere; Grade = ColorCorrection; Sound = o nome no AssetIds, Muffle = os agudos e os médios que a parede come (dB)
+Config.Home.Worlds = {
+	{ -- BARRACO MALANDRO: fim de tarde laranja no alto do morro
+		Clock = 17.6, Brightness = 2.6, Ambient = { 146, 104, 92 }, Outdoor = { 206, 142, 112 }, Shift = { 255, 158, 84 },
+		Air = { Density = 0.3, Haze = 1.7, Glare = 0.5, Offset = 0.1, Color = { 255, 190, 138 }, Decay = { 206, 110, 88 } },
+		Grade = { Tint = { 255, 238, 218 }, Saturation = 0.3, Contrast = 0.16, Brightness = 0.02 }, Bloom = 0.9,
+		Lamp = { 255, 196, 118 }, Sound = "som_bairro", Volume = 0.55, Speed = 0.92, Muffle = { -16, -5 },
+	},
+	{ -- CASINHA DA VÓ: manhã clara de quintal
+		Clock = 8.7, Brightness = 3, Ambient = { 150, 156, 142 }, Outdoor = { 192, 206, 190 }, Shift = { 255, 242, 208 },
+		Air = { Density = 0.24, Haze = 0.6, Glare = 0.25, Offset = 0, Color = { 210, 234, 255 }, Decay = { 154, 200, 232 } },
+		Grade = { Tint = { 254, 255, 244 }, Saturation = 0.3, Contrast = 0.12, Brightness = 0.03 }, Bloom = 0.75,
+		Lamp = { 255, 226, 170 }, Sound = "som_nobre", Volume = 0.8, Speed = 1, Muffle = { -6, -2 },
+	},
+	{ -- SOBRADO DO CHEFE: noite azul e rosa de neon
+		Clock = 21.6, Brightness = 1.5, Ambient = { 92, 76, 150 }, Outdoor = { 76, 66, 138 }, Shift = { 170, 104, 255 },
+		Air = { Density = 0.34, Haze = 1.5, Glare = 0, Offset = 0, Color = { 122, 92, 208 }, Decay = { 62, 32, 118 } },
+		Grade = { Tint = { 240, 230, 255 }, Saturation = 0.36, Contrast = 0.2, Brightness = 0.02 }, Bloom = 1.2,
+		Lamp = { 255, 116, 220 }, Sound = "som_neon", Volume = 0.6, Speed = 1, Muffle = { -14, -4 },
+	},
+	{ -- MANSÃO DO PATRÃO: noite dourada, com a avenida acesa lá embaixo
+		Clock = 22.8, Brightness = 1.7, Ambient = { 156, 126, 92 }, Outdoor = { 112, 98, 104 }, Shift = { 255, 204, 124 },
+		Air = { Density = 0.26, Haze = 1, Glare = 0, Offset = 0.05, Color = { 78, 80, 132 }, Decay = { 38, 34, 72 } },
+		Grade = { Tint = { 255, 247, 228 }, Saturation = 0.28, Contrast = 0.18, Brightness = 0.02 }, Bloom = 1,
+		Lamp = { 255, 214, 140 }, Sound = "som_praca", Volume = 0.55, Speed = 0.95, Muffle = { -10, -3 },
+	},
 }
 
 ---------------------------------------------------------------------

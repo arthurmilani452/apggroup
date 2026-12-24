@@ -4,6 +4,7 @@
 	Cidade Neon e no Centro Financeiro. No Natal (o atributo Natal do Workspace, posto pelo servidor) neva em todas elas e na praça,
 	menos no Vulcão (Config.Natal.Weather). Puro enfeite: nada colide, entra em consulta ou dispara toque, e o servidor nem sabe.
 	  • Weather.Start()   liga o laço (o ClientMain chama, num pcall)
+	  • Weather.Hush(sim) dentro de casa não chove, nem neva, nem cai folha: tudo para e limpa; Hush(false) devolve o clima da zona
 	Como funciona:
 	  - uma peça fantasma (Anchored, sem colisão, sem toque, sem consulta, Transparency 1) fica numa pasta só desta tela (Workspace.
 	    WeatherClient: o que um LocalScript cria nunca vai para o servidor) e segue a câmera a cada quadro, Drop studs acima dela; os
@@ -35,6 +36,8 @@ local CHECK_EVERY = Config.Lighting.ZoneCheck -- de quanto em quanto tempo olha 
 local MAX_FAILS = 60 -- erros seguidos até desistir (a 60 quadros por segundo, 1 s)
 
 local started = false
+local hushed = false -- dentro de casa (HomeInside)
+local current = -1 -- a zona do último apply
 local folder: Folder? = nil
 local follower: Part? = nil
 local emitters: { [any]: ParticleEmitter } = {} -- pelo efeito, não pelo tipo: a neve do Natal e a da Montanha têm números diferentes
@@ -93,6 +96,14 @@ end
 
 -- liga o clima da zona (e desliga o resto), com a taxa dos gráficos de agora
 local function apply(zone: number)
+	current = zone
+	if hushed then
+		for _, e in emitters do
+			e.Enabled = false
+			e:Clear()
+		end
+		return
+	end
 	local fx = WeatherRules.For(Config, zone, WeatherRules.Event(Config, Workspace:GetAttribute("Natal") == true))
 	for effect, e in emitters do
 		if effect ~= fx then
@@ -139,6 +150,15 @@ local function ensureFollower(): (Part, boolean)
 	part.Parent = dir
 	follower = part
 	return part, true
+end
+
+function Weather.Hush(on: boolean)
+	if hushed ~= on then
+		hushed = on
+		if current >= 0 then
+			apply(current)
+		end
+	end
 end
 
 function Weather.Start()

@@ -12,6 +12,7 @@
 	  • ZoneLight.Start()
 	  • ZoneLight.Current() -> número da zona onde o jogador está agora (0 = praça)
 	  • ZoneLight.Hold(hora?) - a cena de abertura é sempre no mesmo fim de tarde: segura a ClockTime nessa hora; nil devolve ao ciclo
+	  • ZoneLight.Rest(true)  - dentro de casa quem manda na luz é o HomeInside: a da zona para onde está; Rest(false) volta para a da zona
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -36,6 +37,7 @@ local blend = 0 -- 0 = a hora do ciclo, 1 = a hora fixa da zona (anda em ZoneFad
 local fixedHold = L.ClockTime -- a última hora fixa (a volta da zona ainda mistura com ela)
 local held: number? = nil -- a hora da cena de abertura (nil: a do ciclo)
 local SKY_FACES = { ft = "SkyboxFt", bk = "SkyboxBk", lf = "SkyboxLf", rt = "SkyboxRt", up = "SkyboxUp", dn = "SkyboxDn" }
+local resting = false -- a casa por dentro tem a luz dela (HomeInside)
 local skyPhase: string? = nil -- a fase do céu que está no Sky agora (nil: ainda a do arquivo do lugar, a do dia)
 
 -- a hora do ciclo agora (o relógio do servidor)
@@ -81,6 +83,9 @@ local function apply(zone: number)
 	local t = target(zone)
 	local info = TweenInfo.new(L.ZoneFade, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	fixedClock = t.Fixed
+	if resting then
+		return
+	end
 	play(Lighting:FindFirstChildWhichIsA("ColorCorrectionEffect"), { TintColor = t.Tint, Saturation = t.Saturation }, info)
 	play(Lighting:FindFirstChildWhichIsA("BloomEffect"), { Intensity = t.Bloom }, info)
 	play(Lighting:FindFirstChildWhichIsA("SunRaysEffect"), { Intensity = t.SunRays }, info)
@@ -168,6 +173,13 @@ end
 function ZoneLight.Hold(clock: number?)
 	held = clock
 	stepClock(0)
+end
+
+function ZoneLight.Rest(on: boolean)
+	if resting ~= on then
+		resting = on
+		apply(ZoneLight.Current())
+	end
 end
 
 function ZoneLight.Start()

@@ -255,6 +255,9 @@ local function skips(): { [string]: boolean }
 end
 
 local function atHome(root: BasePart?): boolean
+	if root ~= nil and plotIndex ~= nil and player:GetAttribute("HomeIn") == plotIndex then
+		return true -- dentro da casa dele (o salão fica fora da caixa do terreno)
+	end
 	local plots = Workspace:FindFirstChild("Plots")
 	local plot = plotIndex and plots and plots:FindFirstChild("Plot" .. plotIndex)
 	local box = plot and plot:FindFirstChild("Bounds")

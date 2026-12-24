@@ -726,6 +726,70 @@ Clips.SewerPeek = {
 }
 
 ---------------------------------------------------------------------
+-- A casa (HomeScene, tocados na duração do Config.Home.Scene): a chave e o empurrão do dono, e o passo agachado de quem invade, com a lanterna
+---------------------------------------------------------------------
+
+-- enfia a chave, gira o pulso, e empurra a porta pesada com a mão aberta, com o corpo indo junto
+Clips.HomeKey = {
+	Length = 1,
+	Priority = ACTION,
+	In = 0.06,
+	Out = 0.14,
+	Keys = {
+		{ T = 0, Pose = {
+			Waist = { -4, 8, 0 }, Neck = { -4, -6, 0 },
+			RightShoulder = { 58, 0, 4 }, RightElbow = { 52, 0, 0 }, RightWrist = { 0, 0, 0 }, LeftShoulder = { 6, 0, -8 }, LeftElbow = { 24, 0, 0 },
+		} },
+		{ T = 0.1, Ease = "Out", Pose = { Waist = { -8, 12, 0 }, Neck = { -8, -10, 0 }, RightShoulder = { 72, 0, -2 }, RightElbow = { 34, 0, 0 }, RightWrist = { 0, 0, -52 } } },
+		{ T = 0.24, Ease = "InOut", Pose = { Waist = { -8, 6, 0 }, RightShoulder = { 72, 0, 4 }, RightElbow = { 34, 0, 0 }, RightWrist = { 0, 0, 58 } } },
+		{ T = 0.36, Ease = "In", Pose = { Waist = { 2, -6, 0 }, Neck = { 0, 4, 0 }, RightShoulder = { 60, 0, 6 }, RightElbow = { 74, 0, 0 }, RightWrist = { 30, 0, 0 } } },
+		{ T = 0.52, Ease = "Out", Pose = {
+			Waist = { -18, 14, 0 }, Neck = { 10, -8, 0 }, RightShoulder = { 94, 0, -4 }, RightElbow = { 6, 0, 0 }, RightWrist = { 62, 0, 0 }, LeftShoulder = { -18, 0, -14 }, LeftElbow = { 40, 0, 0 },
+		} },
+		{ T = 0.78, Ease = "InOut", Pose = {
+			Waist = { -12, 8, 0 }, Neck = { 6, -4, 0 }, RightShoulder = { 86, 0, 8 }, RightElbow = { 14, 0, 0 }, RightWrist = { 46, 0, 0 }, LeftShoulder = { -4, 0, -10 }, LeftElbow = { 34, 0, 0 },
+		} },
+		{ T = 1, Ease = "InOut", Pose = {
+			Waist = { -4, 0, 0 }, Neck = { 2, 0, 0 }, RightShoulder = { 20, 0, 8 }, RightElbow = { 30, 0, 0 }, RightWrist = { 0, 0, 0 }, LeftShoulder = { 8, 0, -8 }, LeftElbow = { 28, 0, 0 },
+		} },
+	},
+}
+
+-- pé ante pé, dobrado, com a lanterna na mão direita e a esquerda aberta para se equilibrar (o corpo todo: a corrida do Roblox não aparece)
+Clips.HomeSneak = {
+	Length = 0.72,
+	Looped = true,
+	Priority = DIZZY,
+	In = 0.1,
+	Out = 0.16,
+	Keys = {
+		{ T = 0, Pose = {
+			Root = { -8, 0, 0, 0, -0.72, 0 }, Waist = { -30, 6, 0 }, Neck = { 32, -8, 0 },
+			RightShoulder = { 74, 0, -6 }, RightElbow = { 44, 0, 0 }, RightWrist = { 0, 0, 0 }, LeftShoulder = { 34, 0, -40 }, LeftElbow = { 62, 0, 0 },
+			RightHip = { 78, 0, 4 }, RightKnee = { -82, 0, 0 }, RightAnkle = { 12, 0, 0 }, LeftHip = { 18, 0, -4 }, LeftKnee = { -72, 0, 0 }, LeftAnkle = { 32, 0, 0 },
+		} },
+		{ T = 0.18, Ease = "InOut", Pose = {
+			Root = { -8, 0, 0, 0, -0.6, 0 }, Waist = { -28, 0, 0 }, Neck = { 30, 10, 0 },
+			RightHip = { 52, 0, 4 }, RightKnee = { -74, 0, 0 }, RightAnkle = { 28, 0, 0 }, LeftHip = { 60, 0, -4 }, LeftKnee = { -104, 0, 0 }, LeftAnkle = { 18, 0, 0 },
+		} },
+		{ T = 0.36, Ease = "InOut", Pose = {
+			Root = { -8, 0, 0, 0, -0.72, 0 }, Waist = { -30, -6, 0 }, Neck = { 32, 8, 0 },
+			RightShoulder = { 78, 0, -2 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 26, 0, -44 }, LeftElbow = { 66, 0, 0 },
+			RightHip = { 18, 0, 4 }, RightKnee = { -72, 0, 0 }, RightAnkle = { 32, 0, 0 }, LeftHip = { 78, 0, -4 }, LeftKnee = { -82, 0, 0 }, LeftAnkle = { 12, 0, 0 },
+		} },
+		{ T = 0.54, Ease = "InOut", Pose = {
+			Root = { -8, 0, 0, 0, -0.6, 0 }, Waist = { -28, 0, 0 }, Neck = { 30, -10, 0 },
+			RightHip = { 60, 0, 4 }, RightKnee = { -104, 0, 0 }, RightAnkle = { 18, 0, 0 }, LeftHip = { 52, 0, -4 }, LeftKnee = { -74, 0, 0 }, LeftAnkle = { 28, 0, 0 },
+		} },
+		{ T = 0.72, Ease = "InOut", Pose = {
+			Root = { -8, 0, 0, 0, -0.72, 0 }, Waist = { -30, 6, 0 }, Neck = { 32, -8, 0 },
+			RightShoulder = { 74, 0, -6 }, RightElbow = { 44, 0, 0 }, LeftShoulder = { 34, 0, -40 }, LeftElbow = { 62, 0, 0 },
+			RightHip = { 78, 0, 4 }, RightKnee = { -82, 0, 0 }, RightAnkle = { 12, 0, 0 }, LeftHip = { 18, 0, -4 }, LeftKnee = { -72, 0, 0 }, LeftAnkle = { 32, 0, 0 },
+		} },
+	},
+}
+
+---------------------------------------------------------------------
 -- ESCAPOU!: dois socos no ar (só braços e tronco: quem escapou costuma continuar correndo)
 ---------------------------------------------------------------------
 
