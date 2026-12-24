@@ -63,6 +63,7 @@ local function defaultData()
 		ProtectedUntil = 0, -- proteção pós-roubo (segundos Unix do servidor)
 		ShieldUntil = 0, -- fim do escudo de novato visto pela placa (0 = sem escudo)
 		Tutorial = 0,
+		Trail = 0, -- o começo: as notas do caminho que ele já pegou, um bit por nota (Shared/StartRules)
 		Stats = { Robberies = 0, Invasions = 0, Loot = 0, Delivered = 0, InvasionTries = 0, FirstHeistLogged = false, FirstInvasionLogged = false, ShopsRobbed = {} },
 		SaveSeq = 0,
 		Week = { Key = "", Earned = 0 }, -- ranking: o que ganhou na semana Key (RankingRules.AddEarned zera na semana nova)

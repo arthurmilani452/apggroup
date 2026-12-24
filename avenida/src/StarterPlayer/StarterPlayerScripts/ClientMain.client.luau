@@ -206,6 +206,16 @@ if not mintLoaded then
 	MintFX = { Start = function() end, Update = function() end }
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
+-- o começo de quem é novo (as notas no caminho e a fita do turbo): se falhar ao carregar, o tutorial segue com as setas
+local startLoaded, StartTrail = pcall(function()
+	return require(script.Parent:WaitForChild("StartTrail"))
+end)
+if not startLoaded then
+	warn("[ClientMain] StartTrail falhou ao carregar:", StartTrail)
+	StartTrail = { Start = function() end, Guiding = function()
+		return false
+	end }
+end
 local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
@@ -778,6 +788,7 @@ for name, start in
 			EscapeBar.Start(gui)
 		end,
 		RankingBoards = RankingBoards.Start,
+		StartTrail = StartTrail.Start,
 	}
 do
 	task.spawn(function()
@@ -813,6 +824,7 @@ Hud.OnStockHeight = function(height: number)
 end
 stockShift = Hud.StockHeight() -- o chip já pode ter aparecido antes (o Hud.Mount roda antes deste trecho)
 
+TutorialUI.Notes = StartTrail.Guiding -- enquanto as notas mostram o caminho, as setas do chão somem
 local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
 	tutorialShift = if visible then height * UI.currentScale() else 0
 	layoutTop()

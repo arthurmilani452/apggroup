@@ -112,15 +112,30 @@ return function(t)
 		end
 	end
 
-	-- o fim é a câmera do jogo: a do Roblox atrás de quem nasceu no Spawn do terreno, olhando a casa
+	-- o fim é a câmera do jogo: a do Roblox atrás de quem nasceu no Spawn do terreno, olhando a rua (o Plots.TeleportHome vira quem é novo)
 	local base = O.Shots[#O.Shots]
 	local rise, back = O.Eye.Back * math.sin(math.rad(O.Eye.Tilt)), O.Eye.Back * math.cos(math.rad(O.Eye.Tilt))
 	local pos, look, fov = R.Camera(base, base.Time)
 	local head = 3.1 + O.Eye.Up -- o meio do boneco padrão fica a 3,1 do chão
 	near(pos[2], head + rise, 0.3, "altura")
-	near(pos[3], 24 + back, 0.3, "distância")
+	near(pos[3], 24 - back, 0.3, "distância")
 	t.check(pos[1] == 0 and look[1] == 0 and fov == 70, "atrás dele, com a lente do jogo")
-	near((pos[2] - look[2]) / (pos[3] - look[3]), math.tan(math.rad(O.Eye.Tilt)), 0.02, "a mesma inclinação")
+	near((pos[2] - look[2]) / (look[3] - pos[3]), math.tan(math.rad(O.Eye.Tilt)), 0.02, "a mesma inclinação")
+	-- e ela chega lá dando a volta em volta dele, sem passar por cima da cabeça nem entrar no chão, e sem dar um tranco
+	local star, yaw = { 0, 24 }, nil
+	for i = 0, 150 do
+		local at = 2 + i / 100
+		local p, l = R.Camera(base, at)
+		t.check(math.sqrt((p[1] - star[1]) ^ 2 + (p[3] - star[2]) ^ 2) > 9 and p[2] > 6, "perto demais dele em " .. at)
+		local now = math.deg(math.atan2(l[1] - p[1], l[3] - p[3]))
+		if yaw then
+			t.check(math.abs((now - yaw + 180) % 360 - 180) < 3.6, "a câmera gira rápido demais em " .. at)
+		end
+		yaw = now
+	end
+	-- ele se vira para a rua antes da troca: o boneco de verdade já nasce virado para lá
+	local _, turned = R.Place(base, "Robber", base.Swap)
+	near(turned % 360, 180, 1, "virado para a rua")
 	t.eq(R.Land(base.Time, base.Time, base.Land), 1, "no fim, é toda do jogo")
 	t.eq(R.Land(base.Time - base.Land, base.Time, base.Land), 0)
 	t.eq(R.Land(0, base.Time, base.Land), 0)

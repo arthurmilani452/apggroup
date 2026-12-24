@@ -1023,6 +1023,7 @@ Config.UI = {
 	Hud = {
 		Margin = 10, Gap = 6, W = 260,
 		Bag = 72, MoneyH = 44, IncomeH = 23, Shoe = 54, SpeedH = 36, TubeH = 46, Heart = 56, -- SpeedH: a linha do tênis com a velocidade de agora
+		TurboX = 54, TurboW = 110, -- "TURBO", depois do número da velocidade
 		Top = 164, Icon = 78, Name = 26, Step = 92, Col = 86, Small = 46, SmallStep = 54, Badge = 28,
 		Token = 60, CounterH = 46, TallView = 620,
 	},
@@ -1308,6 +1309,33 @@ Config.Tutorial = {
 	UiArrow = { W = 44, H = 34, Bar = { 9, 26 }, Gap = 10, Bounce = 9, BounceTime = 0.4 },
 }
 
+-- O começo de quem é novo (Shared/StartRules; no servidor, o Game/Newcomer; na tela, o StarterPlayerScripts/StartTrail). Até a primeira entrega ele
+-- corre mais, e as notas que caíram do saco na fuga marcam o caminho até a loja do tutorial: ele já nasce virado para elas. O servidor decide a
+-- velocidade e paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
+Config.Start = {
+	Speed = 28, -- a velocidade até a primeira entrega (a da esteira no nível 60); com o malote, menos 25% como sempre
+	Steps = 3, -- até este passo do tutorial (o 3 acaba na primeira entrega)
+	NoteSteps = 2, -- as notas ficam no chão até este passo: do 3 em diante ele volta para casa
+	Notes = 20, Value = 2, -- quantas, e quanto vale cada uma: 40 no total, menos que o primeiro roubo (60)
+	First = 16, Last = 13, -- pelo caminho: a primeira a tanto de onde ele nasce, a última a tanto do caixa
+	Reach = 5.5, Slack = 3.5, -- a tela pega a nota a até tanto do corpo; o servidor aceita mais Slack (a rede atrasa)
+	Check = 0.15, Jump = 40, -- o servidor confere a cada tanto; de uma conferência à outra, mais longe que Jump é pulo de lugar e não varre o caminho
+	Wait = 1.5, -- a nota que a tela pegou e o servidor não confirmou volta para o chão
+	Lost = 45, -- mais longe que isto da nota mais perto, as setas do tutorial aparecem de novo
+	EndDelay = 5.5, -- o aviso de que o turbo acabou espera o cartão da primeira entrega e a volta de câmera
+	-- a nota: Lift = a altura do meio dela; Bob, BobTime = sobe e desce; Spin = graus por segundo; Tilt = deitada para trás; nascem em onda, uma a
+	-- cada Wave, crescendo em Pop; ao pegar, voam para o corpo em Fly; Near = mais longe que isto da câmera ficam paradas (gráficos leves: a
+	-- metade); Above = o chão é procurado de tanto acima dele (abaixo do teto da loja); Glow = a luz no chão. Bill, Pale e Gold são as cores da
+	-- nota de peças, enquanto a do Blender (NotaChao) não foi enviada
+	Look = { Lift = 2.3, Bob = 0.3, BobTime = 1.7, Spin = 130, Tilt = 16, Pop = 0.3, Wave = 0.05, Fly = 0.2, Near = 130, Above = 8,
+		Glow = { Size = 2.9, Alpha = 0.5, Color = { 255, 214, 96 } }, Bill = { 74, 200, 96 }, Pale = { 206, 248, 190 }, Gold = { 255, 206, 50 } },
+	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 7, Life = 0.4, Speed = 11, Spread = 70, Size = { 0.6, 0 }, Alpha = 0, Color = { 255, 226, 120 }, Glow = 1, Rise = 0, Drag = 3 },
+	Pitch = { From = 0.9, To = 1.6 }, Volume = 0.55, -- o som de cada nota, mais alto (no tom) que o da nota de antes
+	-- o "+$12" em cima da cabeça, que soma as notas; e a fita dourada nos pés de quem está com o turbo
+	Sum = { Hold = 1.1, Fade = 0.3, W = 150, H = 44, Up = 4.2 },
+	Streak = { Color = { 255, 214, 84 }, Tip = { 255, 146, 40 }, Life = 0.22, Wide = 0.5, Alpha = 0.35, Least = 6 },
+}
+
 -- A rota até o golpe e até a base (Shared/RouteRules, StarterPlayerScripts/Wayfinder e RouteGuide): as setas seguem a calçada, contornam
 -- o chafariz e entram na base pela frente, em vez de atravessar os prédios. Medidas em studs, tempos em segundos
 Config.Route = {
@@ -1510,16 +1538,18 @@ Config.Opening = {
 			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 0, 0.1, 0, 0, 0, 0 }, { 0.2, 0, 1.5, 0, 0, 0, 5 }, { 0.5, 0, 1.5, 0, 0, 0, -6 }, { 0.82, 0, 1.5, 0, 0, 0, 5 }, { 1.02, 0, 0, 0, 0, 0, 0 },
 				{ 1.38, 0, 0, 0, 0, 0, 0 }, { 1.75, 3.4, 6, 2, 170, 0, 120 }, { 2.2, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
-		{ -- a base: ele corre para dentro, a câmera sobe, o logo entra, e ela desce até as costas dele: já é o jogo
-			Id = "base", Time = 3.5, Still = 1.9, Base = true, Join = true, Land = 1.2, Swap = 2.45, Logo = { 1.05, 2.6 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 1.05, "LevelUp" }, { 2.45, "Smoke" } },
+		{ -- a base: ele corre para dentro, a câmera sobe, o logo entra, ele se vira para a rua, e ela dá a volta nele e desce até as costas:
+		  -- já é o jogo, com o caminho das notas na frente
+			Id = "base", Time = 3.5, Still = 1.9, Base = true, Join = true, Land = 0.55, Swap = 2.45, Logo = { 0.85, 2.3 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 0.85, "LevelUp" }, { 2.45, "Smoke" } },
 			Camera = {
 				{ 0, { 2, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
 				{ 0.75, { 1, 14, 65 }, { 0, 12, 20 }, 53, 0 },
 				{ 1.4, { 0, 25, 70 }, { 0, 17.9, 0 }, 56, 0 },
-				{ 2.2, { 0, 26, 68 }, { 0, 17.6, 0 }, 56, 0 },
-				{ 3.5, { 0, 7.9, 36.1 }, { 0, 4.7, 24 }, 70, 0 },
+				{ 1.95, { 1, 25.6, 68.5 }, { 0, 17.4, 0 }, 56, 0 },
+				{ 2.75, { 31, 17, 33 }, { 0, 7.6, 21 }, 62, 0 },
+				{ 3.5, { 0, 7.9, 11.9 }, { 0, 4.7, 24 }, 70, 0 },
 			},
-			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 40.5 }, { 0.95, 0, 0.1, 24 } }, Clips = { { Name = "Escaped", T = 0.98, Seconds = 1.4 } } } },
+			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 40.5, 360 }, { 0.95, 0, 0.1, 24, 360 }, { 1.95, 0, 0.1, 24, 360 }, { 2.35, 0, 0.1, 24, 180 } }, Clips = { { Name = "Escaped", T = 0.98, Seconds = 1.4 } } } },
 			Smoke = { { Who = "Robber", From = 2.45, To = 2.6, Every = 0.03, Life = 0.7, At = { { -0.9, 0.6, 0 }, { 0.9, 1.6, 0.4 }, { 0, 2.8, 0.6 }, { 0, 4.2, 0 } }, Size = { 1.4, 3 }, Wide = 2, Rise = 0.8 } },
 			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},

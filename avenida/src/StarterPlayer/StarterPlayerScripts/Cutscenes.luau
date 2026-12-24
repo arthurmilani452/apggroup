@@ -836,6 +836,7 @@ local function backstage(): Double
 	local function show()
 		if not shown then
 			shown = true
+			player:SetAttribute("Landed", true) -- ele apareceu: as notas do caminho acendem (o StartTrail)
 			beat:Disconnect()
 			veil(0)
 			for part in shades do

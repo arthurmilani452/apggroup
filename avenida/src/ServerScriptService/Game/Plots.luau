@@ -300,7 +300,9 @@ function Plots.TeleportHome(player: Player): boolean
 	if not (character and root and spawn and spawn:IsA("Attachment")) then
 		return false
 	end
-	character:PivotTo(spawn.WorldCFrame * CFrame.new(0, Config.Plots.SpawnLift, 0))
+	-- olhando a própria casa; quem é novo, a rua: é para lá que ele vai (o Newcomer)
+	local turn = if Registry.Newcomer and Registry.Newcomer.FacesStreet(player) then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+	character:PivotTo(spawn.WorldCFrame * CFrame.new(0, Config.Plots.SpawnLift, 0) * turn)
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
 	return true

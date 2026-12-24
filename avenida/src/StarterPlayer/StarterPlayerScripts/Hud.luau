@@ -46,6 +46,7 @@ local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
+local player = Players.LocalPlayer
 local Hud = {}
 Hud.OnBase = nil :: (() -> ())?
 Hud.OnPhone = nil :: (() -> ())?
@@ -72,6 +73,8 @@ local staminaHeart: GuiObject? = nil
 local staminaLow = false
 local speedLabel: TextLabel? = nil
 local lastSpeed: number? = nil
+local turboTag: TextLabel? = nil -- "TURBO", do lado do número, até a primeira entrega de quem é novo
+local SPEED = Color3.fromHex("#5FE1FF")
 local counterLabels: { [string]: TextLabel } = {}
 local counterColumn: Frame? = nil
 local leftColumn: Frame? = nil
@@ -160,6 +163,22 @@ local function refreshSpeed(speed: number?)
 		UI.pulse(label, 0.25)
 	end
 	lastSpeed = speed
+end
+
+-- o turbo do começo (o atributo Turbo, do servidor): o número fica dourado, com a palavra do lado
+local function refreshTurbo()
+	local label, tag = speedLabel, turboTag
+	if not (label and tag) then
+		return
+	end
+	local on = player:GetAttribute("Turbo") == true
+	label.TextColor3 = if on then C.Gold else SPEED
+	if on and not tag.Visible then
+		tag.Visible = true
+		UI.popIn(tag)
+	elseif not on then
+		tag.Visible = false
+	end
 end
 
 local function bindCharacter(character: Model)
@@ -252,8 +271,14 @@ local function buildLeft(root: Instance)
 	local speed = UI.create("Frame", { Name = "Speed", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(L.W, L.SpeedH), BackgroundTransparency = 1, Parent = column })
 	UI.icon({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, L.Bag / 2, 0.5, 0), Size = UDim2.fromOffset(L.Shoe, L.Shoe), Rotation = -6, ZIndex = 3, Parent = speed }, AssetIds.tenis or AssetIds.esteira, "")
 	speedLabel = UI.label({
-		Name = "Value", Size = UDim2.new(1, -x, 1, 0), Position = UDim2.fromOffset(x, 0), Font = UI.TitleFont, StrokeThickness = 3.5, Text = "", TextColor3 = Color3.fromHex("#5FE1FF"), TextXAlignment = Enum.TextXAlignment.Left, Parent = speed,
+		Name = "Value", Size = UDim2.new(1, -x, 1, 0), Position = UDim2.fromOffset(x, 0), Font = UI.TitleFont, StrokeThickness = 3.5, Text = "", TextColor3 = SPEED, TextXAlignment = Enum.TextXAlignment.Left, Parent = speed,
 	})
+	turboTag = UI.label({
+		Name = "Turbo", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(L.TurboW, L.SpeedH - 8), Position = UDim2.new(0, x + L.TurboX, 0.5, 0), Rotation = -5, Font = UI.TitleFont, StrokeThickness = 3,
+		Text = Locale.T("HUD_TURBO"), TextColor3 = C.Orange, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 2, Parent = speed,
+	})
+	player:GetAttributeChangedSignal("Turbo"):Connect(refreshTurbo)
+	refreshTurbo()
 
 	-- o fôlego: a barra de geleia com o coração na ponta
 	local tube, fill = Toy.Bar(column, { Name = "Stamina", Position = UDim2.fromOffset(16, y + L.SpeedH + 4), Size = UDim2.fromOffset(L.W - 26, L.TubeH) }, C.Action, Color3.fromHex("#FF4F7B"))
@@ -556,7 +581,6 @@ function Hud.Mount(screenGui: ScreenGui)
 	Hud.SetStockTop(stockTop)
 	startStock()
 
-	local player = Players.LocalPlayer
 	if player.Character then
 		bindCharacter(player.Character)
 	end
