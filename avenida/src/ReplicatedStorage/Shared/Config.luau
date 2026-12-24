@@ -1278,7 +1278,8 @@ Config.FX.Escape = {
 }
 -- A esteira na tela (TreadmillFX e TreadmillRun; contas no Shared/TreadmillLook): as luzes dos trilhos (Lamps de cada lado, a LampEdge
 -- da ponta e LampUp acima da lona), as setas que rolam (somem a ArrowFade studs da ponta), a corrida (Toward = o cosseno do ângulo
--- até o painel que ainda conta como correr; Pull traz para o meio), a barra da tela e a festa de cada nível
+-- até o painel que ainda conta como correr; Pull traz para o meio), a barra da tela e a festa de cada nível. LeaveTip = nas Times
+-- primeiras corridas a barra diz, nos primeiros Time segundos, que pular sai dela
 Config.FX.Treadmill = {
 	Far = 110, LowFar = 50, Scan = 0.2, Lamps = 6, LampEdge = 0.75, LampUp = 0.05, LampIn = 0.24, LampSize = { 0.8, 0.14, 0.3 }, LampOff = { 58, 62, 78 },
 	Arrows = 5, ArrowEdge = 0.35, ArrowFade = 1.2, ArrowAlpha = 0.1, ArrowSize = { 2.2, 0.05, 0.46 }, ArrowAngle = 32,
@@ -1286,6 +1287,9 @@ Config.FX.Treadmill = {
 	-- mesmo spin_axes do models.json), Bob = quanto sobe; Glint = brilhos por segundo a mais em cada esteira
 	Move = { Spin = 1.1, Fast = 2.6, Bob = 0.45, BobRate = 2.4, Blink = 2, BlinkAlpha = 0.35, Flame = 22, Axis = { [5] = -5.95, [9] = -7.1, [10] = -6.8, [11] = -5.8, [12] = -5.7, [14] = -7.9 }, Glint = 0.45 },
 	Toward = 0.35, Pull = 2.5, PullMax = 5, Refresh = 1, SparkRate = { 4, 30 },
+	-- subiu, já corre: Rest = até quanto de direcional conta como solto; Feet = a que altura da lona (studs) ainda é "com o pé nela"; Turn = vira
+	-- sozinho para o painel (Rate por segundo, até Dead graus); Hop = pular fora: a velocidade para o lado, por quanto tempo, e o que é "no meio"
+	Rest = 0.2, Feet = 0.7, Turn = { Rate = 12, Dead = 1.5 }, Hop = { Speed = 13, Time = 0.45, Middle = 0.35 }, LeaveTip = { Time = 6, Times = 3 },
 	Ring = { Size = 15, Time = 0.6 }, Burst = 26, NewBurst = 60, UpTime = 1.5, NewTime = 2.6, Punch = 6,
 	-- o "+10" com o tênis: um a cada Every s correndo; vale o que a barra encheu nesse tempo, vezes Points (só para o número ser bonito)
 	Step = { Every = 0.4, Points = 25, Life = 0.9, Rise = 2.6, Spread = 2.6, High = { 0.6, 3.2 }, W = 150, H = 46, Far = 60 },

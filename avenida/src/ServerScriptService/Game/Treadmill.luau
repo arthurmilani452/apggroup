@@ -5,7 +5,7 @@
 	  TreadmillScreen). O Plots.Rebuild refaz o Built e chama Treadmill.OnPlot(dono): a esteira nova é ligada (a lona guardada
 	  com o dono, parada, e o estado publicado no modelo).
 	- A cada Config.Treadmill.CheckEvery, Step(jogador, dt) para cada jogador com esteira: um raio para baixo da raiz (só nas
-	  lonas) diz em cima de qual lona ele está. Andando (Humanoid.MoveDirection de pelo menos MinMove) em cima da PRÓPRIA lona
+	  lonas) diz em cima de qual lona ele está. Correndo (a tela dele avisa; subiu, já corre sozinho) em cima da PRÓPRIA lona
 	  (TreadmillRules.Running), a barra enche TreadmillRules.Fill(tier, dt); cada nível novo vai para o save
 	  (data.Treadmill; o Main salva a cada 60 s e na saída), a velocidade para o personagem (Economy.applyMovement) e o Event
 	  "TreadmillLevel" { level, speed } para a tela dele (o aviso "Velocidade +0,2!"). Os outros podem subir na lona de
