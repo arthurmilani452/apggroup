@@ -2422,6 +2422,7 @@ HOME_LAMPS = 8  # as peças Luz_ viram lâmpadas de verdade na tela
 # o lugar da máquina de dinheiro (Maquina1 a Maquina15, em X 18,2 e Z -23,5, escala 0,76): livre do piso até 14 de altura. A maior vai até
 # X 25,2; daí até a parede, só o relevo dela
 HOME_MACHINE = (10.5, 25.1, 0.3, 13.9, -31.0, -16.0)
+HOME_WALL = 25.85  # a parede do salão fica em 26: os últimos 0,15 são o papel, o rodapé e o mural dela
 
 
 def _home_layout():
@@ -2513,6 +2514,7 @@ def test_home_rooms_leave_the_way_free(home_rooms):
     layout = _home_layout()
     boxes = {}
     for k, (x0, x1, z0, z1) in enumerate(layout["clear"]):
+        x0, x1 = max(x0, -HOME_WALL), min(x1, HOME_WALL)  # a faixa da máquina encosta na parede: o acabamento dela não é móvel
         # do palco para trás, a faixa começa no tampo dele; o último palmo antes da porta é o batente dela
         for a, b, low in ((max(z0, -31.6), min(z1, -1.2), 0.3), (z0, min(z1, -31.6), 1.0)):
             if a < b:

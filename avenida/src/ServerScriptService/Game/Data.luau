@@ -71,10 +71,16 @@ local function defaultData()
 		-- escolhidos e o dia em que pediu para não ver mais ofertas (StoreRules)
 		Store = { Style = "Classico", Owed = 0, Receipts = {}, Turbo = 0, Kit = false, Outfit = "", Trail = "", Quiet = 0 },
 		Natal = { Day = 0, Count = 0 }, -- Natal: o dia do último presente (NatalRules.Day) e quantos já pegou
+		Trophies = { Items = {}, Paid = {} }, -- estante: cada item já entregue e o acabamento dele, e as zonas ("1" a "5") que já pagaram o prêmio
+		Night = { Money = 0, Away = 0 }, -- cofre da noite: o que espera o botão do cartão e os segundos que contaram (NightRules)
+		Rebirth = { Count = 0, Left = 0 }, -- ficha limpa (RebirthRules): quantas vezes e o dinheiro que ficou para trás (o ranking continua contando)
 		Missions = { Day = 0, List = {}, Kit = false }, -- as missões do dia: List = { { Kind, Goal, Have, Paid } } (Shared/MissionRules)
 		Card = { Day = 0, Stamp = 0 }, -- o cartão de 7 carimbos: o dia do último e quantos já tem
 	}
 end
+
+-- o save de quem entra pela primeira vez (a ficha limpa volta a ele); sempre uma tabela nova
+Data.Default = defaultData
 
 -- Completa o que faltar (inclusive dentro das subtabelas) sem mexer no que já existe
 local function fill(data: any, defaults: any)

@@ -51,7 +51,7 @@ type Beat = { t: number, name: string, volume: number, speed: number }
 type Scene = {
 	into: boolean, raid: boolean, still: boolean, def: any, plot: Instance, index: number, level: number, time: number, t0: number, from: Vector2, door: CFrame, wide: number, tall: number,
 	character: Model, root: BasePart, humanoid: Humanoid, phase: string, full: number, openAt: number, openFor: number, lens: number, zoom: number, eye: boolean, undo: { () -> () }, beats: { Beat },
-	look: Look, key: Model?, grip: CFrame, rel: { CFrame },
+	look: Look, key: Model?, grip: CFrame, rel: { CFrame }, crouch: (() -> ())?, torch: HomeInside.Lantern?,
 }
 -- as cores da passagem: a cor cheia, o miolo do corredor, o brilho de fora e a poeirinha (quem invade não tem: no escuro ela parece estrela)
 type Look = { color: Color3, core: Color3, rim: Color3, dust: Color3? }
@@ -436,6 +436,10 @@ end
 
 local function quit(s: Scene)
 	undo(s)
+	if s.crouch then
+		pcall(s.crouch)
+		s.crouch = nil
+	end
 	if scene == s then
 		scene = nil
 		pcall(RunService.UnbindFromRenderStep, RunService, CAMERA)
@@ -600,6 +604,9 @@ local function cameraFrame()
 		Gate.blink(p, s.look.color)
 	else
 		keyFrame(s, u)
+		if s.torch then
+			s.torch.move()
+		end
 		if s.eye and not over and alive(s) then
 			local x, y, z, tx, ty, tz, lens, roll = Rules.Eye(s.def, math.min(u, 1))
 			local lead = smooth(u / s.def.Lead)
@@ -673,7 +680,7 @@ local function begin(e: Signal, into: boolean)
 			color = rgb(if into then def.Color elseif dark then def.Night else def.Day), core = rgb(if not into and dark then def.NightCore else def.Core), rim = rgb(def.Rim),
 			dust = if def.Dust then rgb(def.Dust) else nil,
 		},
-		key = nil, grip = door * CFrame.new(1.5, 3.3, 0), rel = {},
+		key = nil, grip = door * CFrame.new(1.5, 3.3, 0), rel = {}, crouch = nil, torch = nil,
 	}
 	if still then
 		s.look.color = if into and raid then rgb(S.Raid.Color) else rgb(S.Flash)
@@ -692,9 +699,18 @@ local function begin(e: Signal, into: boolean)
 		end)
 	end
 	if not still then
-		local stop = BodyAnim.Play(character, if into and not raid then "HomeKey" elseif raid then "HomeSneak" else "HomeKey", { seconds = seconds })
-		if stop then
-			table.insert(s.undo, stop)
+		if raid and into then -- agachado também do outro lado, até a passagem acabar de abrir (o quit solta)
+			s.crouch = BodyAnim.Play(character, "HomeSneak", { seconds = seconds + S.Wait + S.Open.Raid })
+			local torch = HomeInside.Lantern(character, FX.Folder())
+			if torch then
+				s.torch = torch
+				table.insert(s.undo, torch.drop)
+			end
+		else
+			local stop = BodyAnim.Play(character, if raid then "HomeSneak" else "HomeKey", { seconds = seconds })
+			if stop then
+				table.insert(s.undo, stop)
+			end
 		end
 		table.insert(s.undo, function()
 			local eye = Workspace.CurrentCamera

@@ -132,6 +132,22 @@ return function(t)
 			end
 		end
 	end
+	-- a casa invadida é de madrugada: o céu pintado de cada uma escurece e fica azul, e o sol continua o mais claro (vira a lua)
+	local N = I.Raid.Night
+	local function lum(r: number, g: number, b: number): number
+		return 0.3 * r + 0.59 * g + 0.11 * b
+	end
+	local moon, top = lum(Rules.Dusk(1, 0.87, 0.55, true, N)), 0
+	for _, c in { { 0.08, 0.26, 0.54 }, { 0.2, 0.45, 0.66 }, { 0.59, 0.63, 0.65 }, { 0.7, 0.41, 0.15 }, { 0.42, 0.18, 0.55 } } do
+		local r, g, b = Rules.Dusk(c[1], c[2], c[3], true, N)
+		t.check(b > r and b > g and lum(r, g, b) < 0.45, "céu de madrugada escuro e azul")
+		t.check(lum(r, g, b) < lum(c[1], c[2], c[3]) + 0.02, "o céu de madrugada não acende o que já era escuro")
+		top = math.max(top, lum(r, g, b))
+	end
+	t.check(moon > top + 0.05, "o sol vira a lua: continua mais claro que o céu")
+	local r, g, b = Rules.Dusk(1, 0.5, 0, false, N)
+	t.check(math.abs(r - N.Glow) < 1e-6 and math.abs(g - N.Glow / 2) < 1e-6 and b == 0, "o neon da casa invadida cai por igual")
+
 	local key, args = Rules.Place(3, "Bia", true)
 	t.check(key == "HOME_OF" and args and args.name == "Bia", "quem invade vê CASA DE <nome>")
 	t.eq((Rules.Place(9, nil, false)), "HOME_NAME_4", "nível fora da conta fica no último nome")

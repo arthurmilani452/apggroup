@@ -98,7 +98,7 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 | Nome | O que mostra | Duração |
 |---|---|---|
 | `HomeKey` | Na porta de casa: estica o braço direito, vira a chave e empurra a porta. Só da cintura para cima, porque as pernas continuam andando. O jogo ajusta para o tempo da porta | 1 s |
-| `HomeSneak` | Quem invade: anda agachado, pé ante pé, com a lanterna na mão direita. **Repete** | 0,72 s |
+| `HomeSneak` | Quem invade: anda agachado, pé ante pé, com a lanterna na mão direita, da porta da rua até a imagem abrir lá dentro. **Repete** | 0,72 s |
 
 **O boneco vivo**
 
@@ -109,7 +109,7 @@ O jogo toca estas sozinho, e para na hora em que a pessoa anda, bate, sobe no sk
 | `CountCash` | Parado: conta o maço de notas que está na mão esquerda. **Repete** | 0,9 s |
 | `CoinFlip` | Parado: joga a moeda para cima com a mão direita e pega. A moeda sai da mão em 0,34 s e volta em 1,14 s | 1,8 s |
 | `LookAround` | Parado: olha para um lado e depois para o outro, com a mão na testa, procurando a polícia | 2,8 s |
-| `TipToe` | Dentro da loja, antes do alarme: anda na ponta dos pés, curvado. **Repete**; vai mais rápido se a pessoa anda mais rápido | 1 s |
+| `TipToe` | Dentro da loja, antes do alarme, e na casa dos outros: anda na ponta dos pés, curvado. **Repete**; vai mais rápido se a pessoa anda mais rápido | 1 s |
 | `Winded` | Acabou o fôlego: mãos no joelho, o corpo subindo e descendo. **Repete** | 1 s |
 | `RollLand` | Caiu de muito alto: dá uma cambalhota para a frente e sai de pé | 0,74 s |
 

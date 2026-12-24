@@ -31,9 +31,10 @@ def linear(h):
     return [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))]
 
 
-def shot(n, path, px=512):
+def shot(name, path, px=512, turn=TURN, high=HIGH, cell=CELL, pad=PAD):
+    """A foto de um modelo (o FBX `name`), de lado `turn` graus e de cima `high`."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=os.path.join(FBX, f"Maquina{n}.fbx"))
+    bpy.ops.import_scene.fbx(filepath=os.path.join(FBX, f"{name}.fbx"))
     sc = bpy.context.scene
     points = []
     for o in sc.objects:
@@ -57,17 +58,17 @@ def shot(n, path, px=512):
         o.data.materials.clear()
         o.data.materials.append(m)
         points += [o.matrix_world @ v.co for v in o.data.vertices]
-    a = math.radians(TURN)
-    d = Vector((math.cos(a), math.sin(a), HIGH)).normalized()
-    turn = (-d).to_track_quat("-Z", "Y")
-    right, up = turn @ Vector((1, 0, 0)), turn @ Vector((0, 1, 0))
+    a = math.radians(turn)
+    d = Vector((math.cos(a), math.sin(a), high)).normalized()
+    look = (-d).to_track_quat("-Z", "Y")
+    right, up = look @ Vector((1, 0, 0)), look @ Vector((0, 1, 0))
     xs, ys = [p.dot(right) for p in points], [p.dot(up) for p in points]
     cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
     cam.data.type = "ORTHO"
-    cam.data.ortho_scale = max(max(xs) - min(xs), max(ys) - min(ys)) * CELL / (CELL - 2 * PAD)
+    cam.data.ortho_scale = max(max(xs) - min(xs), max(ys) - min(ys)) * cell / (cell - 2 * pad)
     cam.data.clip_end = 500
     cam.location = right * (max(xs) + min(xs)) / 2 + up * (max(ys) + min(ys)) / 2 + d * 120
-    cam.rotation_euler = turn.to_euler()
+    cam.rotation_euler = look.to_euler()
     sc.collection.objects.link(cam)
     sc.camera = cam
     for energy, side, wide in ((3.2, 50, 0.15), (0.9, -70, 1.0)):
@@ -89,14 +90,14 @@ def shot(n, path, px=512):
     bpy.ops.render.render(write_still=True)
 
 
-def sticker(path):
+def sticker(path, cell=CELL):
     """O contorno escuro em volta, e a figurinha no tamanho da célula."""
     im = Image.open(path).convert("RGBA")
     alpha = im.getchannel("A")
     wide = alpha.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(1.2)).point(lambda v: min(255, int(v * 1.6)))
     back = Image.new("RGBA", im.size, (*INK, 0))
     back.putalpha(wide)
-    out = Image.alpha_composite(back, im).resize((CELL, CELL), Image.LANCZOS)
+    out = Image.alpha_composite(back, im).resize((cell, cell), Image.LANCZOS)
     # a cor embaixo do transparente é a do contorno: a beirada não clareia quando o jogo encolhe
     px = np.array(out)
     px[px[..., 3] == 0, :3] = INK
@@ -106,7 +107,7 @@ def sticker(path):
 def main(argv):
     if argv[:1] == ["--foto"]:  # um processo por foto (o Blender não divide a cena)
         addon_utils.enable("cycles", default_set=True)
-        shot(int(argv[1]), argv[2])
+        shot("Maquina" + argv[1], argv[2])
         return
     wanted = [int(a) for a in argv] or list(range(1, COUNT + 1))
     if os.path.exists(OUT):

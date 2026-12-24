@@ -1,23 +1,24 @@
 --[[
-	ModelCull (ModuleScript em StarterPlayer > StarterPlayerScripts): "gráficos baixos" também tira geometria (revisão final da
-	parte A, I3). O jogo não usa streaming: todo celular guarda e desenha o mapa inteiro. Com o atributo LowGfx do jogador
-	ligado, a tela tira do mapa, só para si, os modelos 3D longe da câmera e os põe de volta quando ela chega perto.
-	  • o que some: o clone Model3D (o modelo do Blender que o Swaps põe na âncora) de cada âncora que o Shared/CullRules
-	    aceita (Cullable: as com peça que se mexe, Pivot_<Rótulo>, ficam sempre), mais longe da câmera, no chão, que
-	    CullRules.Range (Config.LowGfx: 300 studs, ou SizeFactor vezes o tamanho do modelo), com a folga CullMargin para não
-	    piscar na borda. O clone vai para Parent = nil e volta para a mesma âncora (a mesma peça, com o que o servidor mudar nela
-	    enquanto isso);
-	  • a casca quase invisível das lojas e das portas (CullRules.Shell: as peças em blocos que colidem a WallModelAlpha, 0,98,
-	    e seguram tiro no servidor) fica com LocalTransparencyModifier 1 enquanto o LowGfx está ligado, perto ou longe: some
-	    da passada transparente do celular (é ali, de perto, que ela cobre a tela) e não muda nada no servidor;
+	ModelCull (ModuleScript em StarterPlayer > StarterPlayerScripts): tira geometria de longe, só da tela de cada um. O jogo não usa
+	streaming: todo celular guarda e desenha o mapa inteiro. Os modelos 3D longe da câmera saem do mapa, só nesta tela, e voltam
+	quando ela chega perto.
+	  • sempre: o miúdo (flor, arbusto, cone, pedra: até Config.Details.Size studs) a mais de Config.Details.ModelCullRange;
+	  • com "gráficos baixos" (o atributo LowGfx do jogador), qualquer modelo mais longe que CullRules.Range (Config.LowGfx: 300 studs,
+	    ou SizeFactor vezes o tamanho dele; revisão final da parte A, I3), e a casca quase invisível das lojas e das portas
+	    (CullRules.Shell: as peças em blocos que colidem a WallModelAlpha, 0,98, e seguram tiro no servidor) fica com
+	    LocalTransparencyModifier 1, perto ou longe: some da passada transparente do celular (é ali, de perto, que ela cobre a tela)
+	    e não muda nada no servidor;
+	  • o que some é o clone Model3D (o modelo do Blender que o Swaps põe na âncora) de cada âncora que o Shared/CullRules aceita
+	    (Cullable: as com peça que se mexe, Pivot_<Rótulo>, ficam sempre), com a folga CullMargin para não piscar na borda. O clone vai
+	    para Parent = nil e volta para a mesma âncora (a mesma peça, com o que o servidor mudar nela enquanto isso);
 	  • a colisão nunca muda: a Hitbox e as peças em blocos ficam onde estão, nada é escrito no servidor e nada sai da tela de
 	    outro jogador;
-	  • LowGfx desligado: tudo volta na hora e o laço para.
+	  • LowGfx desligado: o que ele escondia volta na hora.
 	Como fica leve:
-	  - nada roda enquanto o LowGfx nunca foi ligado; na primeira vez, uma varredura do Workspace monta a lista das âncoras (as
-	    que chegam depois entram pelo DescendantAdded; a que sai do mapa sai da lista, com o clone de volta nela);
+	  - a primeira varredura do Workspace monta a lista das âncoras aos poucos (Config.Details.Scan peças por quadro; as que chegam
+	    depois entram pelo DescendantAdded; a que sai do mapa sai da lista, com o clone de volta nela);
 	  - a cada quadro olha só Config.LowGfx.CullPerFrame âncoras, em roda (uma volta no mapa em menos de 1 s); se a câmera
-	    andou mais que CullMargin desde o começo da volta (nasceu, voltou para a base, a cena de uma loja, a tirolesa), olha
+	    andou mais que a folga do miúdo desde o começo da volta (nasceu, voltou para a base, a cena de uma loja, a tirolesa), olha
 	    todas de uma vez;
 	  - o tamanho do modelo é medido uma vez, quando ele aparece; o modelo que chega atrasado (LoadAsset lento) numa âncora já
 	    escondida sai do mapa na próxima volta.
@@ -37,6 +38,7 @@ local CullRules = require(Shared:WaitForChild("CullRules"))
 local ModelCull = {}
 
 local L = Config.LowGfx
+local D = Config.Details
 local player = Players.LocalPlayer
 
 type Entry = {
@@ -53,7 +55,6 @@ type Entry = {
 local entries: { Entry } = {}
 local known: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local started = false
-local scanned = false
 local broken = false
 local low = false
 local cursor = 1
@@ -153,8 +154,9 @@ local function visit(e: Entry, eye: Vector3)
 			e.size = math.max(s.X, s.Y, s.Z)
 		end
 	end
-	setShells(e, true)
-	if CullRules.Hidden(e.x - eye.X, e.z - eye.Z, e.size, e.hidden, L) then
+	setShells(e, low)
+	local rule = CullRules.Rule(e.size, low)
+	if rule and CullRules.Hidden(e.x - eye.X, e.z - eye.Z, e.size, e.hidden, rule) then
 		-- escondendo agora, ou o modelo chegou atrasado numa âncora já escondida
 		if not e.hidden or (e.clone == nil and anchor:FindFirstChild("Model3D") ~= nil) then
 			hide(e)
@@ -177,7 +179,7 @@ local function step()
 	end
 	local todo = math.min(L.CullPerFrame, #entries)
 	local last = cycleEye
-	if last == nil or (eye - last).Magnitude > L.CullMargin then
+	if last == nil or (eye - last).Magnitude > D.CullMargin then
 		todo = #entries -- a câmera pulou ou andou demais nesta volta: olha todas agora
 		cycleEye = eye
 	end
@@ -219,26 +221,8 @@ local function stopLoop()
 	end
 end
 
--- liga ou desliga o corte conforme o atributo LowGfx
-local function apply()
-	local on = player:GetAttribute("LowGfx") == true and not broken
-	if on == low then
-		return
-	end
-	low = on
-	if not on then
-		stopLoop()
-		restoreAll()
-		return
-	end
-	if not scanned then
-		scanned = true
-		for _, d in Workspace:GetDescendants() do
-			consider(d)
-		end
-		Workspace.DescendantAdded:Connect(consider)
-	end
-	-- a primeira volta vai aos poucos (sem travar o quadro do clique nos Ajustes)
+-- liga o laço (uma vez): a primeira volta vai aos poucos
+local function run()
 	cycleEye = eyeNow()
 	conn = RunService.Heartbeat:Connect(function()
 		local ok, err = pcall(step)
@@ -250,6 +234,34 @@ local function apply()
 			pcall(restoreAll)
 		end
 	end)
+	Workspace.DescendantAdded:Connect(consider)
+	for i, d in Workspace:GetDescendants() do
+		consider(d)
+		if i % D.Scan == 0 then
+			RunService.Heartbeat:Wait()
+		end
+	end
+end
+
+-- os gráficos baixos ligados ou desligados: o que muda de regra é olhado de novo (desligou: tudo na hora; ligou: na próxima volta, sem travar
+-- o quadro do clique nos Ajustes)
+local function apply()
+	local on = player:GetAttribute("LowGfx") == true and not broken
+	if on == low then
+		return
+	end
+	low = on
+	if not on then
+		local eye = eyeNow()
+		for _, e in entries do
+			if eye then
+				visit(e, eye)
+			else
+				show(e)
+				setShells(e, false)
+			end
+		end
+	end
 end
 
 function ModelCull.Start()
@@ -264,6 +276,7 @@ function ModelCull.Start()
 		end
 	end)
 	apply()
+	task.spawn(run)
 end
 
 return ModelCull

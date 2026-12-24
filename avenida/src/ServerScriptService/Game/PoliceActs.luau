@@ -1,5 +1,5 @@
 --[[
-	PoliceActs (ModuleScript em ServerScriptService > Game): o que dá vida à perseguição da Police: o bote, o cerco, as falas e o bufar de
+	PoliceActs (ModuleScript em ServerScriptService > Game): o que dá vida à perseguição da Police: o bote, o cerco, a cara e o bufar de
 	quem desiste. A Police continua dona dos policiais, da escolha do alvo, do cassetete, do nocaute e do Chased, e chama este módulo em
 	poucos pontos. As contas são do Shared/PoliceMoves e os números, do Config.Police. Nada aqui tira fôlego nem malote.
 	- O bote (Dive): só depois de Start s de perseguição, de longe (fora do alcance do cassetete), com o caminho livre, um por vez em cada
@@ -8,7 +8,7 @@
 	- O cerco (Cut): com dois atrás da mesma pessoa, o mais perto persegue e o outro corta o caminho; perto dela, para de braços abertos
 	  (Act "Brace"). No alarme de uma loja sem ninguém à vista, um vai à porta e o outro espera na rua, do lado da praça.
 	- Desistiu (Quit): mãos no joelho, bufando (Act "Pant"), até alguém aparecer.
-	- As falas: Event "PoliceMove" { Move = "Say", Model, Key }: a tela põe o balão no idioma de cada um.
+	- A cara dele: Event "PoliceMove" { Move = "Mood", Model, Kind }: a tela põe um desenhinho em cima da cabeça (Mood). Ninguém da rua fala com texto.
 	A tela lê os atributos do policial (StarterPlayerScripts/PoliceFX e ChaseScreen): Target (UserId de quem ele persegue), Act, ActFor
 	(UserId), ActTime (s) e ActAt (relógio do servidor, escrito por último: é a mudança dele que a tela ouve). Quem levou o bote ou escapou recebe Event "PoliceMove" { Move = "Trip" | "Almost" }.
 	  PoliceActs.Init(kit)                  as peças da Police: Clear, Stand, Slip, ToServer
@@ -26,7 +26,6 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local PoliceMoves = require(ReplicatedStorage.Shared.PoliceMoves)
 local PoliceRules = require(ReplicatedStorage.Shared.PoliceRules)
-local Strings = require(ReplicatedStorage.Shared.Strings)
 local Pace = require(script.Parent.Pace)
 local Registry = require(script.Parent.Registry)
 
@@ -65,19 +64,16 @@ local function act(o: any, name: string?, id: number?, seconds: number?)
 	model:SetAttribute("ActAt", Workspace:GetServerTimeNow())
 end
 
-local function hasLine(key: string): boolean
-	return Strings.pt[key] ~= nil
-end
-
+-- o desenhinho em cima da cabeça dele (Mood, na tela de cada um): nada de texto na rua
 function PoliceActs.Say(o: any, moment: string)
 	local now = os.clock()
 	if now < (o.nextSay or 0) then
 		return
 	end
-	local key = PoliceMoves.Line(o.who or "Novato", moment, rng:NextNumber(), hasLine)
-	if key and Registry.Remotes then
-		o.nextSay = now + P.Say.Gap
-		Registry.Remotes.Event:FireAllClients("PoliceMove", { Move = "Say", Model = o.model, Key = key })
+	local kind = P.Moods[moment]
+	if kind and Registry.Remotes then
+		o.nextSay = now + P.MoodGap
+		Registry.Remotes.Event:FireAllClients("PoliceMove", { Move = "Mood", Model = o.model, Kind = kind })
 	end
 end
 
