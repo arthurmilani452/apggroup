@@ -34634,5 +34634,317 @@
   },
   "drawn": 1090,
   "script": "Fantasias.py"
+ },
+ {
+  "name": "PedestalTrofeu",
+  "triangles": 594,
+  "limit": 700,
+  "parts": [
+   "Almofada_7C28AA_Fabric",
+   "Coluna_FAF8F2_Marble",
+   "Friso_FFC83E",
+   "Neon_FFD660_Neon",
+   "Pivot",
+   "Placa_24202E",
+   "Vidro_C4ECFF_Glass"
+  ],
+  "part_centers": {
+   "Almofada_7C28AA_Fabric": [
+    0.0,
+    3.14,
+    0.0
+   ],
+   "Coluna_FAF8F2_Marble": [
+    0.0,
+    1.57,
+    0.0
+   ],
+   "Friso_FFC83E": [
+    0.0,
+    3.57,
+    0.0
+   ],
+   "Neon_FFD660_Neon": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_24202E": [
+    0.0,
+    1.62,
+    1.12
+   ],
+   "Vidro_C4ECFF_Glass": [
+    0.0,
+    4.83,
+    0.0
+   ]
+  },
+  "min": [
+   -1.72,
+   -0.05,
+   -1.72
+  ],
+  "max": [
+   1.72,
+   6.72,
+   1.72
+  ],
+  "center": [
+   0.0,
+   3.335,
+   0.0
+  ],
+  "size": [
+   3.44,
+   6.77,
+   3.44
+  ],
+  "longest": 6.77,
+  "pivot": true,
+  "drawn": 698,
+  "script": "CasaDentroB.py"
+ },
+ {
+  "name": "PilhaGrana1",
+  "triangles": 465,
+  "limit": 500,
+  "parts": [
+   "Borda_CEF8BE",
+   "Cinta_FFECAA",
+   "Listra_EE4A40",
+   "Maco_4AC860",
+   "Moeda_FFC83E",
+   "Pivot",
+   "Sacola_FFFCF6"
+  ],
+  "part_centers": {
+   "Borda_CEF8BE": [
+    -0.076,
+    1.5,
+    -0.437
+   ],
+   "Cinta_FFECAA": [
+    0.185,
+    0.42,
+    0.274
+   ],
+   "Listra_EE4A40": [
+    -0.1,
+    0.62,
+    -0.5
+   ],
+   "Maco_4AC860": [
+    -0.017,
+    0.941,
+    0.046
+   ],
+   "Moeda_FFC83E": [
+    0.748,
+    0.123,
+    1.412
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sacola_FFFCF6": [
+    -0.1,
+    0.882,
+    -0.5
+   ]
+  },
+  "min": [
+   -1.774,
+   -0.09,
+   -1.421
+  ],
+  "max": [
+   1.741,
+   1.882,
+   1.819
+  ],
+  "center": [
+   -0.017,
+   0.896,
+   0.199
+  ],
+  "size": [
+   3.516,
+   1.972,
+   3.24
+  ],
+  "longest": 3.516,
+  "pivot": true,
+  "drawn": 496,
+  "script": "CasaDentroB.py"
+ },
+ {
+  "name": "PilhaGrana2",
+  "triangles": 447,
+  "limit": 500,
+  "parts": [
+   "Barra_FFC83E",
+   "Cinta_FFECAA",
+   "Laco_E23038",
+   "Maco_4AC860",
+   "Mascara_24202E",
+   "Olho_FAF8F2",
+   "Pivot",
+   "Saco_E8B068"
+  ],
+  "part_centers": {
+   "Barra_FFC83E": [
+    0.157,
+    0.4,
+    1.281
+   ],
+   "Cinta_FFECAA": [
+    0.086,
+    0.63,
+    0.352
+   ],
+   "Laco_E23038": [
+    -0.35,
+    1.81,
+    -0.55
+   ],
+   "Maco_4AC860": [
+    -0.161,
+    0.63,
+    0.123
+   ],
+   "Mascara_24202E": [
+    -0.178,
+    0.928,
+    0.435
+   ],
+   "Olho_FAF8F2": [
+    -0.16,
+    0.952,
+    0.528
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Saco_E8B068": [
+    -0.35,
+    1.148,
+    -0.55
+   ]
+  },
+  "min": [
+   -1.867,
+   -0.05,
+   -1.59
+  ],
+  "max": [
+   1.623,
+   2.297,
+   1.925
+  ],
+  "center": [
+   -0.122,
+   1.123,
+   0.167
+  ],
+  "size": [
+   3.49,
+   2.347,
+   3.515
+  ],
+  "longest": 3.515,
+  "pivot": true,
+  "drawn": 484,
+  "script": "CasaDentroB.py"
+ },
+ {
+  "name": "PilhaGrana3",
+  "triangles": 448,
+  "limit": 500,
+  "parts": [
+   "Bacia_CED6E2_Metal",
+   "Borda_CEF8BE",
+   "Laco_FFC83E",
+   "Maco_4AC860",
+   "Mascara_24202E",
+   "Olho_FAF8F2",
+   "Pivot",
+   "Saco_704ABE"
+  ],
+  "part_centers": {
+   "Bacia_CED6E2_Metal": [
+    -0.717,
+    0.32,
+    0.8
+   ],
+   "Borda_CEF8BE": [
+    -0.79,
+    0.968,
+    0.911
+   ],
+   "Laco_FFC83E": [
+    0.715,
+    1.23,
+    0.38
+   ],
+   "Maco_4AC860": [
+    -0.74,
+    0.949,
+    0.8
+   ],
+   "Mascara_24202E": [
+    0.502,
+    1.2,
+    0.516
+   ],
+   "Olho_FAF8F2": [
+    0.54,
+    1.231,
+    0.64
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Saco_704ABE": [
+    0.15,
+    1.485,
+    -0.72
+   ]
+  },
+  "min": [
+   -1.834,
+   -0.05,
+   -2.082
+  ],
+  "max": [
+   1.77,
+   2.97,
+   1.97
+  ],
+  "center": [
+   -0.032,
+   1.46,
+   -0.056
+  ],
+  "size": [
+   3.604,
+   3.02,
+   4.052
+  ],
+  "longest": 4.052,
+  "pivot": true,
+  "drawn": 498,
+  "script": "CasaDentroB.py"
  }
 ]
