@@ -98,15 +98,7 @@ O jogo toca estas sozinho, e para na hora em que a pessoa anda, bate, sobe no sk
 
 **O povo da rua**
 
-Cada pessoa tem quatro animações só dela, feitas em código (`Shared/PedClips`). No lugar de `Nome` vai o código da pessoa: `Vo`, `Entregador`, `Executivo`, `Estudante`, `Craque`, `Surfista`, `Vendedor`, `Turista`, `Roqueiro`, `DJ`, `Madame` ou `Jardineiro`.
-
-| Nome | O que mostra | Duração |
-|---|---|---|
-| `PedNomeAnda` | O andar dela, um passo de cada pé. O jogo acerta a velocidade para o pé não patinar. **Repete** | 1 s |
-| `PedNomeMania` | O que ela faz parada (a bronca da vó, a embaixadinha, a foto do turista). **Repete** | 0,9 a 2,4 s |
-| `PedNomeSusto` | O pulo quando o alarme toca | 0,5 s |
-| `PedNomeFuga` | A corrida dela. **Repete** | 1 s |
-| `PedAcenoR` e `PedAcenoL` | O tchau, com a mão direita ou a esquerda (a que está livre) | 1,4 s |
+As 12 pessoas da calçada têm animações só delas, feitas em código: cada uma anda, para com uma mania, pula de susto no alarme e foge do seu jeito. Elas ainda não têm lugar para ID nesta lista. Se você quiser trocar uma, me diga qual, que eu abro o lugar.
 
 **A comemoração da entrega**
 
