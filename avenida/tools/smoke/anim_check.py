@@ -19,7 +19,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "Alarm", "EscapeFX", "ZoneLight", "NightLights", "Opening", "Cutscenes")
+MODULES = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "Alarm", "SkateFX", "EscapeFX", "ZoneLight", "NightLights", "Opening", "Cutscenes")
 
 
 def clip_count():
@@ -132,6 +132,20 @@ local function bent(m)
 	end
 	return sum
 end
+-- o retrato das juntas, e o quanto dois retratos diferem (graus somados)
+local function shot(m)
+	local list = {}
+	for _, j in joints(m) do list[j.Name] = j.Transform end
+	return list
+end
+local function apart(a, b)
+	local sum = 0
+	for name, t in a do
+		local _, angle = (t:Inverse() * (b[name] or t)):ToAxisAngle()
+		sum += math.deg(math.abs(angle))
+	end
+	return sum
+end
 local function fxCount(name)
 	local f = Workspace:FindFirstChild(Config.FX.Folder)
 	local n = 0
@@ -186,14 +200,12 @@ local ok, err = xpcall(function()
 	me:SetAttribute("Carrying", 500)
 	task.wait(0.4)
 	r.carry = bent(me)
-	local held = {}
-	for name, joint in joints(me) do held[name] = joint.Transform end
+	local carrying = shot(me)
 	BodyAnim.Play(me, "Punch")
 	task.wait(0.15)
-	r.punchOver = 0 -- junta por junta: a soma dos giros de duas poses diferentes pode dar o mesmo número
-	for name, joint in joints(me) do r.punchOver += math.deg((select(2, held[name]:ToObjectSpace(joint.Transform):ToAxisAngle()))) end
+	r.punchOver = apart(carrying, shot(me))
 	task.wait(0.6)
-	r.carryBack = math.abs(bent(me) - r.carry)
+	r.carryBack = apart(carrying, shot(me))
 	me:SetAttribute("Knocked", true)
 	task.wait(0.4)
 	r.dizzy = bent(me)
@@ -259,16 +271,105 @@ local ok, err = xpcall(function()
 	task.wait(1.2)
 	r.slipBack = bent(cop)
 
+	-- o skate embaixo dele, soldado como o servidor faz (Game/Escape.mount), com as medidas do modelo do Blender
+	local SkateRules = require(Shared.SkateRules)
+	local hrp = me.HumanoidRootPart
+	me.Humanoid.HipHeight += 1
+	me:PivotTo(me:GetPivot() + Vector3.yAxis)
+	local skate = Instance.new("Model")
+	skate.Name = "Skate"
+	local function piece(name, size, at)
+		local p, w = Instance.new("Part"), Instance.new("Weld")
+		p.Name, p.Size, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = name, size, false, false, false, true
+		p.CFrame = CFrame.new(HOME + at)
+		w.Part0, w.Part1, w.C0, w.Parent = hrp, p, hrp.CFrame:ToObjectSpace(p.CFrame), p
+		p.Parent = skate
+		return w
+	end
+	local plank = piece("Prancha_F4FBFF", Vector3.new(1.32, 0.5, 4.6), Vector3.new(0, 0.9, 0))
+	local wheel = piece("Roda_5FB8FF", Vector3.new(0.44, 0.44, 0.44), Vector3.new(0.45, 0.22, 1.35))
+	piece("Roda_5FB8FF", Vector3.new(0.44, 0.44, 0.44), Vector3.new(-0.45, 0.22, -1.35))
+	skate.Parent = me
+	local plankAt, wheelAt = plank.C0, wheel.C0
+	local links, board = BodyAnim.Links(me, SkateRules.Joints), SkateRules.Board(Vector3.new(0, HOME.Y - hrp.Position.Y, 0), plank.Part1.Size, 0)
+	-- onde está a sola (vista da raiz), pelo encaixe e pelo Transform das juntas, e o quanto ela passa da lixa (+) ou entra nela (-)
+	local function sole(side)
+		local list, cf = joints(me), CFrame.identity
+		for _, n in { "Root", side .. "Hip", side .. "Knee", side .. "Ankle" } do cf *= links[n].C0 * list[n].Transform * links[n].C1:Inverse() end
+		return cf * CFrame.new(0, -me[side .. "Foot"].Size.Y / 2, 0)
+	end
+	local function gap(side)
+		local at = (plank.C0 * plankAt:Inverse() * CFrame.new(board.At)):Inverse() * sole(side)
+		return at.Y - SkateRules.Top(board, at.Z)
+	end
+	local function turned(weld, base)
+		local _, angle = (weld.C0 * base:Inverse()):ToAxisAngle()
+		return math.deg(math.abs(angle))
+	end
+	-- anda de mentira: a raiz fica no lugar e só a velocidade muda
+	local function go(seconds, speed, each)
+		local t1 = os.clock()
+		while os.clock() - t1 < seconds do
+			hrp.AssemblyLinearVelocity = hrp.CFrame.LookVector * speed
+			task.wait()
+			each()
+		end
+	end
+	r.skRoll, r.skGap, r.skStep, r.skFloor, r.skPuffs, r.skFlip, r.skBrake = { 9, -9 }, 0, { 9, -9 }, 9, 0, 0, 0
+	do -- quanto custa a conta de um quadro de uma pessoa (neste servidor; um celular é bem mais lento)
+		local rider = SkateRules.New()
+		local rolling = { Speed = 24, Turn = 0.5, Rise = 0, Ground = true, Height = 0, Gravity = 196.2, Carry = false, Still = false }
+		local rigged = SkateRules.Rig(links, board, links.RightAnkle.C1.Position.Y + me.RightFoot.Size.Y / 2)
+		local t1 = os.clock()
+		for _ = 1, 600 do
+			SkateRules.Step(rider, rolling, 1 / 60, "Classico", Config.FX.Escape.Skate)
+			SkateRules.Solve(rigged, rider)
+		end
+		r.skCost = (os.clock() - t1) / 600 * 1e6
+	end
+
 	me:SetAttribute("Skate", true)
 	send("SkateOn")
 	task.wait(1.1)
 	r.ride = bent(me)
+	go(1.4, 0, function() -- parado: a prancha rola e o pé direito fica no chão
+		local z = plank.C0.Z - plankAt.Z
+		r.skRoll = { math.min(r.skRoll[1], z), math.max(r.skRoll[2], z) }
+		r.skGap = math.max(r.skGap, math.abs(gap("Left")))
+		r.skFloor = math.min(r.skFloor, sole("Right").Y - board.At.Y)
+	end)
+	r.skStand = sole("Right").Y - board.At.Y
+	go(3.4, 24, function() -- a arrancada e a remada: o pé direito varre o chão e o esquerdo não sai da prancha
+		local z = sole("Right").Z
+		r.skStep = { math.min(r.skStep[1], z), math.max(r.skStep[2], z) }
+		r.skGap = math.max(r.skGap, math.abs(gap("Left")))
+		r.skFloor = math.min(r.skFloor, sole("Right").Y - board.At.Y)
+		r.skPuffs = math.max(r.skPuffs, fxCount("FxPuff"))
+	end)
 	local trail = me.HumanoidRootPart:FindFirstChildOfClass("Trail")
 	r.trail = trail ~= nil
 	local before = joints(me).Root or joints(me).LowerTorso
 	local straight = before and before.Transform
-	for _ = 1, 20 do me.HumanoidRootPart.CFrame *= CFrame.Angles(0, 0.09, 0) task.wait() end
+	for _ = 1, 20 do hrp.CFrame *= CFrame.Angles(0, 0.09, 0) hrp.AssemblyLinearVelocity = hrp.CFrame.LookVector * 24 task.wait() end
 	r.lean = before and math.deg(select(2, (straight:Inverse() * before.Transform):ToAxisAngle()))
+	go(0.4, 24, function() end)
+	-- um pulo comum: a manobra do skate de sempre (a prancha roda), e depois a freada (o nariz sobe) e a prancha de volta ao lugar
+	local base, y, v = hrp.CFrame, 0, 50
+	local ribbon = hrp:FindFirstChildWhichIsA("Trail")
+	r.skInk = { ribbon ~= nil and ribbon.Enabled }
+	while v > -50 do
+		local dt = task.wait()
+		v -= Workspace.Gravity * dt
+		y = math.max(0, y + v * dt)
+		hrp.CFrame = base + Vector3.new(0, y, 0)
+		hrp.AssemblyLinearVelocity = base.LookVector * 24 + Vector3.new(0, v, 0)
+		r.skFlip = math.max(r.skFlip, turned(wheel, wheelAt))
+		if y > 3 then r.skInk[2] = ribbon ~= nil and ribbon.Enabled end
+	end
+	hrp.CFrame = base
+	go(1, 24, function() end)
+	r.skInk[3] = ribbon ~= nil and ribbon.Enabled
+	go(0.35, 0, function() r.skBrake = math.max(r.skBrake, turned(plank, plankAt)) end)
 	-- o estilo da loja de Robux: o rastro novo no lugar do velho, com as cores e as faíscas dele; e o de sempre de volta
 	local function trails()
 		local n, last = 0, nil
@@ -286,6 +387,10 @@ local ok, err = xpcall(function()
 	r.oddStyle = trails()
 	me:SetAttribute("SkateStyle", "Fogo") task.wait(0.1)
 	send("SkateFall", { Seconds = 3 }) me:SetAttribute("Skate", nil)
+	r.skBack = math.max((plank.C0.Position - plankAt.Position).Magnitude, (wheel.C0.Position - wheelAt.Position).Magnitude)
+	skate:Destroy()
+	me.Humanoid.HipHeight -= 1
+	me:PivotTo(me:GetPivot() - Vector3.yAxis)
 	task.wait(0.4)
 	r.fall = bent(me)
 	r.trailOff = me.HumanoidRootPart:FindFirstChildOfClass("Trail") == nil and trails()[4] == 0
@@ -484,7 +589,7 @@ def check(result):
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
     row(get("clips") == clip_count() and not get("still") and not get("stuck"), f"os {get('clips')} clipes mexem no R15 e no R6 e devolvem as juntas (parados: {get('still')}, tortos no fim: {get('stuck')})")
     row(get("connections") == 0 and get("connectionsEnd") == 0, f"boneco que some no meio não deixa nada ligado ({get('connections')}, {get('connectionsEnd')})")
-    row(num("carry") > 25 and num("punchOver") > 25 and 0 <= num("carryBack") < 12, f"o soco toca por cima do malote e a pose do malote volta ({num('carry'):.0f}, {num('punchOver'):.0f}, {num('carryBack'):.1f})")
+    row(num("carry") > 25 and num("punchOver") > 25 and 0 <= num("carryBack") < 25, f"o soco toca por cima do malote e a pose do malote volta ({num('carry'):.0f}, {num('punchOver'):.0f}, {num('carryBack'):.1f})")
     row(num("dizzy") > 25 and get("noPunch") is True and 0 <= num("calm") < 1, f"nocaute: tontura, sem soco, e volta ao normal ({num('dizzy'):.0f}, {num('calm'):.2f})")
     cloud = get("cloud") or [0, 0, 0, 0]
     row(num("smokeArm") > 25 and get("balls") == 16 and get("round") is True and 18 <= cloud[0] <= 27 and 8 <= cloud[1] <= 17 and get("smokeGone") is True,
@@ -492,6 +597,12 @@ def check(result):
     row(num("banana") > 25 and num("slip") > 60 and num("slipLow") > -0.2 and 0 <= num("slipBack") < 1, f"casca: larga; o policial cai de costas sem afundar no chão e levanta ({num('slip'):.0f}, {num('slipLow'):.2f}, {num('slipBack'):.2f})")
     row(num("ride") > 25 and get("trail") is True and num("lean") > 3 and get("trailOff") is True and num("fall") > 40 and 0 <= num("fallBack") < 1,
         f"skate: anda com o risco atrás, tomba na curva ({num('lean'):.0f} graus), cai no golpe e levanta")
+    roll, step = get("skRoll") or [0, 0], get("skStep") or [0, 0]
+    row(roll[1] - roll[0] > 0.3 and step[1] - step[0] > 2 and num("skPuffs") >= 1 and num("skFlip") > 90 and num("skBrake") > 5 and 0 <= num("skBack") < 1e-4
+        and get("skInk") == [True, False, True],
+        f"skate vivo: parado a prancha rola {roll[1] - roll[0]:.1f} studs, a remada varre {step[1] - step[0]:.1f} com poeira, a manobra roda {num('skFlip'):.0f} graus sem riscar o ar, a freada empina {num('skBrake'):.0f} e a prancha volta ao lugar")
+    row(0 <= num("skGap") < 0.05 and -0.08 < num("skFloor", -9) and abs(num("skStand", 9)) < 0.1 and 0 < num("skCost") < 1000,
+        f"o pé não fura nem flutua: na lixa até {num('skGap'):.3f} stud, no chão {num('skStand', 9):.3f} e nunca abaixo de {num('skFloor', -9):.3f}; a conta leva {num('skCost'):.0f} microssegundos por quadro")
     row(get("plainTrail") == [1, 2, "#FF5AA0", 0] and get("rainbow") == [1, 6, "#FF3B4E", 0] and get("fire") == [1, 3, "#FFE45C", 1] and get("oddStyle") == [1, 2, "#FF5AA0", 0],
         f"o rastro segue o estilo do skate, um por vez; estilo inventado vira o de sempre ({get('plainTrail')}, {get('rainbow')}, {get('fire')}, {get('oddStyle')})")
     row((get("partyParts") or 0) >= 4 and (get("partyClean") or 0) <= 0, f"o foguete da festa e o brilho da pose aparecem e somem ({get('partyParts')} peças, sobraram {get('partyClean')})")

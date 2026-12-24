@@ -114,14 +114,21 @@ local function cords(torso: any, seat: any, bag: any): any
 		local p, q = frame * a, frame * b
 		table.insert(list, { p.X, p.Y, p.Z, q.X, q.Y, q.Z })
 	end
+	-- um nó: o 7º número é o tamanho dele, em grossuras da corda
+	local function knot(frame: any, at: any, size: number)
+		local p = frame * at
+		table.insert(list, { p.X, p.Y, p.Z, p.X, p.Y, p.Z, size })
+	end
 	for _, side in if seat.Kind == "Item" then { 1, -1 } else { 1 } do
 		local p = BagRules.Cord(seat, side)
 		local way = (p[2] - p[1]).Unit
-		add(torso, p[1] - way * 0.5, p[2])
+		add(torso, p[1] - way * BagRules.Tail, p[2])
 		add(torso, p[2], p[3])
+		knot(torso, p[1] - way * BagRules.Tail, 1.6)
 		if seat.Kind == "Item" then
 			local top, tie = BagRules.Tie(seat, side)
 			add(torso * bag, top, tie)
+			knot(torso * bag, tie, 1.7)
 		else
 			add(torso * bag, Vector3.zero, Vector3.new(0, -0.3 * seat.Size, 0))
 		end

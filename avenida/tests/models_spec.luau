@@ -64,11 +64,12 @@ return function(t)
 	-- as esteiras dos níveis ficam só no servidor: cada tela recebe as das bases, e não as 15
 	for i in t.require("ReplicatedStorage/Shared/Config").Treadmill.Stages do
 		t.eq(MN.ServerOnly("Esteira" .. i), true, "Esteira" .. i)
+		t.eq(MN.ServerOnly("EsteiraNova" .. i), true, "EsteiraNova" .. i)
 	end
 	for i in t.require("ReplicatedStorage/Shared/Config").PlotLook.Mint.Stages do
 		t.eq(MN.ServerOnly("Maquina" .. i), true, "Maquina" .. i)
 	end
-	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x", "Maquina", "MaquinaGarra", "Farm" } do
+	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x", "EsteiraNova", "EsteiraNova1x", "Maquina", "MaquinaGarra", "Farm" } do
 		t.eq(MN.ServerOnly(name), false, name)
 	end
 	t.check(src:find("ModelNames.ServerOnly(name)", 1, true) ~= nil, "o Models separa pelo ModelNames.ServerOnly")

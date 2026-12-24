@@ -12,8 +12,10 @@
 	  O Invasion "desce" a peça pelo Y local (PistonSink): a haste entra de volta no cilindro e libera a porta.
 	- Built.Vault: o corpo do cofre (os prompts vão nele). Com Config.Home.On ele fica no palco do salão, em cima do terreno (Shared/HomeLayout), no
 	  tamanho grande e invisível: o desenho é da tela de quem está lá dentro (HomeInside).
-	- Built.Gate: o portão (atributo GatePlot, grupo GatePlot<i>), uma caixa invisível que segura quem não é dono;
-	  as grades, tábuas e o cadeado são filhos dele (o Invasion apaga e acende os filhos junto ao abrir).
+	- Built.Gate: o portão (atributos GatePlot e Level, o cercado; grupo GatePlot<i>), uma caixa invisível que segura quem não é dono;
+	  as duas folhas e o cadeado são filhos dele e só enfeite: quem gira, treme e arromba é a tela de cada um (GateFX). Cada peça
+	  que se mexe diz de quem é pelo atributo Leaf (em blocos) ou pelo começo do nome (no modelo Portao<n>): FolhaE, FolhaD, Cadeado
+	  ou Argola (com Perto na frente, o miúdo do modelo); todas nascem fechadas.
 	- Built.FarmMachine1..3: uma máquina de grana por faixa de nível.
 	- Cercado: as peças FenceL, FenceR, FenceBack, FenceFrontL e FenceFrontR ficam na mesma linha de sempre (o Plots mede "dentro do
 	  cercado" por Config.PlotLook.Wall) e seguram todo mundo, o dono também: só o vão do portão dá passagem.
@@ -27,9 +29,10 @@
 
 	Task 27 (bases em 3D por completo), do mesmo jeito: o modelo entra sem colisão e o que colide em blocos fica, quase
 	invisível (Config.Combat.WallModelAlpha); os enfeites em blocos saem (keepStructure).
-	- Cerca<n>: as folhas do portão do modelo (peças Portao_...) viram filhas da peça Gate (o Invasion apaga e acende junto ao
-	  abrir); o Gate fica invisível e segurando quem não é dono; a tela do alambrado (as peças ..._DiamondPlate, a da cerca e
-	  a do portão) fica translúcida; o muro ganha a luz dos lampiões do portão.
+	- Cerca<n>: a tela do alambrado (as peças ..._DiamondPlate) fica translúcida e o muro ganha a luz dos lampiões do portão. O portão
+	  desenhado nela (peças Portao_..., as duas folhas numa malha só, que não abre) sai.
+	- Portao<n>: as duas folhas, as dobradiças e o cadeado do portão, no frame dele (no chão, no meio do vão, +Z = a rua), dentro da
+	  peça Gate. Sem ele, as folhas em blocos, que abrem do mesmo jeito.
 	- Built.Mint: a máquina de dinheiro grande (Maquina1 a Maquina15, Shared/MintLook), uma por base; SkinMint troca só ela. Com Config.Home.On ela
 	  fica no salão, em cima do terreno (HomeLayout.Machine), menor (o atributo Scale), e o canto dela no quintal vira um jardim (Built.Corner,
 	  Look.Corner). Sem o modelo dela, as pequenas de sempre, no quintal:
@@ -37,8 +40,10 @@
 	  frame da máquina, o clone chamado Model3D, os atributos Pivot_<Rótulo>/Axis_<Rótulo> de cada peça que se mexe
 	  (Config.PlotLook.Machine.Moving: o Rolo e a Nota, cada um num Model filho do clone com o pivô no ponto e o UpVector no
 	  eixo), Spin e Print. Quem mexe é a Vida no mapa (Task 24).
-	- Built.Treadmill: a esteira de velocidade (Esteira1 a Esteira15 pelo nível, SkinTreadmill troca só ela; a parte D faz funcionar) na âncora Treadmill (o lugar antigo sem
-	  ela: Config.PlotLook.Treadmill.At): a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
+	- Built.Treadmill: a esteira de velocidade (Esteira1 a Esteira15 pelo nível, SkinTreadmill troca só ela; a parte D faz funcionar) na âncora
+	  Treadmill, com o giro e a altura dela (sem a âncora: At, Yaw e Up do Config.PlotLook.Treadmill). Ela fica do lado de fora do muro, em cima
+	  do palco do gerador (PalcoEsteira), com o -X, o lado enfeitado, virado para a praça. Tudo dela (blocos, modelo, caixas Body, tela) é
+	  montado no frame da âncora: a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
 	  painel é o lugar da placa da esteira: a placa ScreenBoard (invisível, sem colisão) com a tela (SurfaceGui
 	  TreadmillScreen da Console: o título e a barra, que a tela de cada jogador preenche; o servidor, Game/Treadmill, faz a
 	  lona rolar e publica o estado no modelo).
@@ -348,6 +353,16 @@ local function anchorLocal(anchors: Instance, name: string): Vector3?
 		return nil
 	end
 	return (att :: Attachment).CFrame.Position
+end
+
+-- o lugar da esteira no espaço do terreno, com o giro e a altura do palco; num mapa sem a âncora Treadmill, os do Config
+local function treadmillFrame(anchors: Instance): CFrame
+	local att = anchors:FindFirstChild("Treadmill")
+	if att and att:IsA("Attachment") then
+		return att.CFrame
+	end
+	local T = Look.Treadmill
+	return CFrame.new(T.At[1], T.Up, T.At[2]) * CFrame.Angles(0, math.rad(T.Yaw), 0)
 end
 
 ---------------------------------------------------------------------
@@ -1136,6 +1151,60 @@ local function padlock(ctx: Ctx, gate: BasePart, x: number, y: number, z: number
 	span(ctx, gate, "Keyhole", x - 0.05, x + 0.05, y - 0.32, y - 0.14, z + 0.33, z + 0.36, Look.Piston.Dark, "SmoothPlastic", EXACT)
 end
 
+-- as duas folhas do portão e o cadeado em blocos (sem o modelo Portao<n>), filhos da peça Gate, fechados. Cada peça diz de que
+-- folha é (Leaf): o GateFX gira a folha inteira na dobradiça dela
+local LOCK = { Hasp = "FolhaE", Padlock = "Cadeado", Keyhole = "Cadeado", Shackle = "Argola" }
+
+local function blockLeaves(ctx: Ctx, g: BasePart, gate: Vector3, level: number)
+	local look = Look.Fence[level]
+	local H, gw = Config.Fence[level].Height, Look.GateWidth
+	local gx, gz = gate.X, gate.Z
+	local gc = look.Gate
+	for _, s in { -1, 1 } do
+		local outer, inner = gx + s * (gw / 2 - 0.25), gx + s * 0.3
+		local lo, hi = math.min(gx + s * 0.55, gx + s * (gw / 2 - 0.5)), math.max(gx + s * 0.55, gx + s * (gw / 2 - 0.5))
+		if level == 1 then
+			for _, x in { outer, inner } do
+				span(ctx, g, "Stile", x - 0.2, x + 0.2, 0.2, H - 0.1, gz - 0.15, gz + 0.15, gc, look.Material)
+			end
+			for _, y in { 0.6, H - 0.55 } do
+				span(ctx, g, "GateRail", lo, hi, y - 0.17, y + 0.17, gz - 0.12, gz + 0.12, darker(gc, 0.9), look.Material)
+			end
+			for k = 1, 3 do
+				local x = lo + (hi - lo) * k / 4
+				span(ctx, g, "Picket", x - 0.22, x + 0.22, 0.3, H - 0.2, gz + 0.13, gz + 0.25, gc, look.Material)
+			end
+		elseif level == 2 then
+			for _, x in { outer, inner } do
+				cyl(ctx, g, "Stile", CFrame.new(x, H / 2 + 0.05, gz) * UP, H - 0.3, 0.3, gc, "Metal")
+			end
+			for _, y in { H - 0.35, H / 2, 0.4 } do
+				cyl(ctx, g, "GateRail", CFrame.new((lo + hi) / 2, y, gz), hi - lo + 0.3, 0.24, gc, "Metal")
+			end
+			span(ctx, g, "GateMesh", lo, hi, 0.55, H - 0.55, gz - 0.03, gz + 0.03, look.Mesh, look.MeshMaterial, { alpha = look.MeshAlpha, shadow = false })
+		else
+			for _, x in { outer, inner } do
+				span(ctx, g, "Stile", x - 0.2, x + 0.2, 0.15, H - 0.15, gz - 0.2, gz + 0.2, gc, "Metal")
+			end
+			for _, y in { 0.55, H * 0.45, H - 0.6 } do
+				span(ctx, g, "GateRail", lo - 0.1, hi + 0.1, y - 0.16, y + 0.16, gz - 0.14, gz + 0.14, gc, "Metal")
+			end
+			for k = 1, 3 do
+				local x = lo + (hi - lo) * k / 4
+				span(ctx, g, "Bar", x - 0.1, x + 0.1, 0.6, H - 0.25, gz - 0.1, gz + 0.1, gc, "Metal")
+				ball(ctx, g, "Spear", x, H - 0.15, gz, 0.38, look.Gold, "Metal", EXACT)
+			end
+		end
+	end
+	padlock(ctx, g, gx, H * (if level == 1 then 0.62 else 0.45), gz + (if level == 1 then 0.25 else 0.2))
+	for _, part in g:GetChildren() do
+		if part:IsA("BasePart") then
+			local x = ctx.base:ToObjectSpace(part.CFrame).X
+			part:SetAttribute("Leaf", LOCK[part.Name] or (if x < gx then "FolhaE" else "FolhaD"))
+		end
+	end
+end
+
 local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	local row = Config.Fence[level]
 	local look = Look.Fence[level]
@@ -1149,8 +1218,10 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	local group = groupName("Gate", index)
 	local m = model(ctx.built, "Fence")
 	local decor = swapModel("Cerca" .. level, ctx.base, m, false)
-	-- as folhas do portão do modelo (Task 27): viram filhas da peça Gate, como as grades e tábuas em blocos
-	local leaves = if decor then labeled(decor, "Portao") else {}
+	-- o portão desenhado na cerca é uma malha só, que não abre: sai (as folhas de verdade são o Portao<n>, ou as em blocos)
+	for _, old in if decor then labeled(decor, "Portao") else {} do
+		old:Destroy()
+	end
 	-- Caixas de colisão do cercado (sempre na mesma linha). O muro de tijolo (3) é a própria caixa, visível.
 	-- Na cerca de madeira (1) e no alambrado (2) a caixa é INVISÍVEL de propósito e os postes, ripas e tela são
 	-- enfeites: o Combat (CombatRules.SeeThrough) deixa golpe e tiro passarem por peça invisível, então dá para
@@ -1170,25 +1241,27 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 	local seg = pw / 2 - t - gw / 2
 	piece("FenceFrontL", seg, -(gw / 2 + seg / 2), gate.Z, t)
 	piece("FenceFrontR", seg, gw / 2 + seg / 2, gate.Z, t)
-	local g = box(ctx, ctx.built, "Gate", gate.X, H / 2, gate.Z, gw, H, t, look.Gate, look.Material, { solid = true, group = group, alpha = if decor and #leaves == 0 then nil else 1, shadow = false })
+	local g = box(ctx, ctx.built, "Gate", gate.X, H / 2, gate.Z, gw, H, t, look.Gate, look.Material, { solid = true, group = group, alpha = 1, shadow = false })
 	g:SetAttribute("GatePlot", index)
-	local postW = if level == 3 then 2.2 else 1.0 -- pilar/poste do portão
-	local ge = gate.X + gw / 2 + postW / 2 + 2 * Gap -- centro do pilar do portão
-	local lampY = H + 2.05 -- o lampião em cima de cada pilar do portão (muro)
-	if decor then
-		-- o modelo do Blender faz o visual (Task 27): a tela do alambrado (as peças de material DiamondPlate, a da cerca e a
-		-- do portão) fica translúcida como a de blocos, as folhas do portão vão para a peça Gate (o Invasion apaga e acende
-		-- junto ao abrir) e o muro ganha a luz dos lampiões
-		if look.MeshAlpha then
-			for _, part in decor:GetDescendants() do
+	g:SetAttribute("Level", level)
+	local skin = swapModel("Portao" .. level, ctx.base * CFrame.new(gate.X, 0, gate.Z), g, false)
+	if look.MeshAlpha then -- a tela do alambrado, translúcida como a de blocos (a do portão também)
+		for _, from in { decor, skin } do
+			for _, part in from:GetDescendants() do
 				if part:IsA("BasePart") and string.match(part.Name, "_DiamondPlate$") then
 					part.Transparency = look.MeshAlpha
 				end
 			end
 		end
-		for _, leaf in leaves do
-			leaf.Parent = g
-		end
+	end
+	if not skin then
+		blockLeaves(ctx, g, gate, level)
+	end
+	local postW = if level == 3 then 2.2 else 1.0 -- pilar/poste do portão
+	local ge = gate.X + gw / 2 + postW / 2 + 2 * Gap -- centro do pilar do portão
+	local lampY = H + 2.05 -- o lampião em cima de cada pilar do portão (muro)
+	if decor then
+		-- o modelo do Blender faz o visual (Task 27) e o muro ganha a luz dos lampiões
 		if level == 3 then
 			for _, s in { -1, 1 } do
 				local at = CFrame.new(gate.X + s * (ge - gate.X), lampY, gate.Z)
@@ -1289,47 +1362,6 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 			span(ctx, m, "GatePost", px - postW / 2 + 0.1, px + postW / 2 - 0.1, SINK + Gap, H + 0.7, fz - 0.4, fz + 0.4, darker(post, 0.85), look.Material)
 		end
 	end
-
-	-- o portão: duas folhas (filhas da peça Gate, somem junto quando ela abre)
-	local gx, gz = gate.X, gate.Z
-	local gc = look.Gate
-	for _, s in { -1, 1 } do
-		local outer, inner = gx + s * (gw / 2 - 0.25), gx + s * 0.3
-		local lo, hi = math.min(gx + s * 0.55, gx + s * (gw / 2 - 0.5)), math.max(gx + s * 0.55, gx + s * (gw / 2 - 0.5))
-		if level == 1 then
-			for _, x in { outer, inner } do
-				span(ctx, g, "Stile", x - 0.2, x + 0.2, 0.2, H - 0.1, gz - 0.15, gz + 0.15, gc, look.Material)
-			end
-			for _, y in { 0.6, H - 0.55 } do
-				span(ctx, g, "GateRail", lo, hi, y - 0.17, y + 0.17, gz - 0.12, gz + 0.12, darker(gc, 0.9), look.Material)
-			end
-			for k = 1, 3 do
-				local x = lo + (hi - lo) * k / 4
-				span(ctx, g, "Picket", x - 0.22, x + 0.22, 0.3, H - 0.2, gz + 0.13, gz + 0.25, gc, look.Material)
-			end
-		elseif level == 2 then
-			for _, x in { outer, inner } do
-				cyl(ctx, g, "Stile", CFrame.new(x, H / 2 + 0.05, gz) * UP, H - 0.3, 0.3, gc, "Metal")
-			end
-			for _, y in { H - 0.35, H / 2, 0.4 } do
-				cyl(ctx, g, "GateRail", CFrame.new((lo + hi) / 2, y, gz), hi - lo + 0.3, 0.24, gc, "Metal")
-			end
-			span(ctx, g, "GateMesh", lo, hi, 0.55, H - 0.55, gz - 0.03, gz + 0.03, look.Mesh, look.MeshMaterial, { alpha = look.MeshAlpha, shadow = false })
-		else
-			for _, x in { outer, inner } do
-				span(ctx, g, "Stile", x - 0.2, x + 0.2, 0.15, H - 0.15, gz - 0.2, gz + 0.2, gc, "Metal")
-			end
-			for _, y in { 0.55, H * 0.45, H - 0.6 } do
-				span(ctx, g, "GateRail", lo - 0.1, hi + 0.1, y - 0.16, y + 0.16, gz - 0.14, gz + 0.14, gc, "Metal")
-			end
-			for k = 1, 3 do
-				local x = lo + (hi - lo) * k / 4
-				span(ctx, g, "Bar", x - 0.1, x + 0.1, 0.6, H - 0.25, gz - 0.1, gz + 0.1, gc, "Metal")
-				ball(ctx, g, "Spear", x, H - 0.15, gz, 0.38, look.Gold, "Metal", EXACT)
-			end
-		end
-	end
-	padlock(ctx, g, gx, H * (if level == 1 then 0.62 else 0.45), gz + (if level == 1 then 0.25 else 0.2))
 end
 
 ---------------------------------------------------------------------
@@ -1392,16 +1424,17 @@ local function buildShelf(ctx: Ctx, data: any)
 	m.Parent = ctx.built
 end
 
+-- (o ctx das duas funções de baixo já é o da esteira: a base dele é a âncora Treadmill, com o giro)
 -- A tela do painel da esteira (parte D, Task 6): a placa ScreenBoard em cima do painel, no SignPoint, virada para quem corre
 -- (+X; invisível, sem colisão, toque nem consulta) e o SurfaceGui TreadmillScreen na Console, com Adornee na placa (face
 -- +X): o quadro Panel com o título Title (tier e nível) em cima e a barra Bar (o Fill enche) com a velocidade Speed dentro.
 -- Os textos e o Fill são da tela de cada jogador (WorldSigns, pelos atributos Tier, Level e Bar que o Treadmill do servidor
 -- publica no modelo, no idioma dele): aqui ficam vazios. Montada depois da troca pelo Esteira do Blender (o keepStructure
 -- apagaria a placa, que não colide).
-local function buildScreen(ctx: Ctx, m: Model, console: BasePart, at: Vector3)
+local function buildScreen(ctx: Ctx, m: Model, console: BasePart)
 	local T = Look.Treadmill
 	local S = T.Screen
-	local board = box(ctx, m, "ScreenBoard", at.X + T.SignPoint[1], T.SignPoint[2], at.Z, S.Thick, S.H, S.W, T.Colors.Frame, "SmoothPlastic",
+	local board = box(ctx, m, "ScreenBoard", T.SignPoint[1], T.SignPoint[2], 0, S.Thick, S.H, S.W, T.Colors.Frame, "SmoothPlastic",
 		{ exact = true, shadow = false, alpha = 1 })
 	local function rgb(c: { number }): Color3
 		return Color3.fromRGB(c[1], c[2], c[3])
@@ -1468,16 +1501,24 @@ end
 -- Esteira do Blender: o modelo faz o visual e a lona e o painel em blocos ficam colidindo, quase invisíveis.
 -- a esteira do nível (Shared/TreadmillLook) no lugar dos blocos, com o atributo Stage no modelo; sem ela no grupo, a Esteira de sempre
 local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
-	local clone = swapModel(TreadmillLook.Model(stage), frame, m, false) or swapModel("Esteira", frame, m, false)
+	-- a refeita, se já foi enviada; senão a de sempre (se a nova ainda está carregando, a base é refeita quando ela chega)
+	local clone: Instance?, used = nil, ""
+	for _, name in TreadmillLook.Models(stage) do
+		clone, used = swapModel(name, frame, m, false), name
+		if clone then
+			break
+		end
+	end
 	if clone then
 		clone:SetAttribute("Stage", stage)
+		clone:SetAttribute("Model3D", used) -- a tela mexe cada peça do jeito do modelo que entrou (TreadmillFX)
 		-- o corpo da frente que não deixa atravessar: caixas quase invisíveis, as desta esteira
 		for _, child in m:GetChildren() do
 			if child.Name == "Body" then
 				child:Destroy()
 			end
 		end
-		for _, b in Look.Treadmill.Bodies[stage] do
+		for _, b in TreadmillLook.Bodies(used, stage) do
 			local p = Instance.new("Part")
 			p.Name = "Body"
 			p.Anchored = true
@@ -1491,32 +1532,32 @@ local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
 	return clone
 end
 
-local function buildTreadmill(ctx: Ctx, at: Vector3, level: number)
+local function buildTreadmill(plot: Ctx, at: CFrame, level: number)
 	local T = Look.Treadmill
 	local C = T.Colors
+	local ctx: Ctx = { base = plot.base * at, rng = plot.rng, built = plot.built, index = plot.index }
 	local m = model(ctx.built, "Treadmill")
-	local x0, z0 = at.X, at.Z
 	local bt, half = T.Belt, T.Belt.Half
 	local solid: Opts = { solid = true, exact = true, shadow = true }
 	local deco: Opts = { exact = true, shadow = false }
-	span(ctx, m, "Belt", x0 + bt.X0, x0 + bt.X1, SINK, bt.Top, z0 - half, z0 + half, C.Belt, "SmoothPlastic", solid)
-	local console = span(ctx, m, "Console", x0 + T.Console.X0, x0 + bt.X0, SINK, T.Console.Top, z0 - half, z0 + half, C.Frame, "Metal", solid)
+	span(ctx, m, "Belt", bt.X0, bt.X1, SINK, bt.Top, -half, half, C.Belt, "SmoothPlastic", solid)
+	local console = span(ctx, m, "Console", T.Console.X0, bt.X0, SINK, T.Console.Top, -half, half, C.Frame, "Metal", solid)
 	local point = Instance.new("Attachment")
 	point.Name = "SignPoint"
 	point.CFrame = CFrame.new(T.SignPoint[1] - (T.Console.X0 + bt.X0) / 2, T.SignPoint[2] - (SINK + T.Console.Top) / 2, 0)
 	point.Parent = console
 	-- a tela do painel (para quem corre), as faixas de neon dos lados da lona e as duas alças
-	local front = x0 + bt.X0
-	span(ctx, m, "Screen", front + Gap, front + Gap + 0.1, T.Console.Top - 1.0, T.Console.Top - 0.3, z0 - 1.2, z0 + 1.2, C.Screen, "Neon", deco)
+	local front = bt.X0
+	span(ctx, m, "Screen", front + Gap, front + Gap + 0.1, T.Console.Top - 1.0, T.Console.Top - 0.3, -1.2, 1.2, C.Screen, "Neon", deco)
 	for _, s in { -1, 1 } do
-		span(ctx, m, "Stripe", x0 + bt.X0 + 0.1, x0 + bt.X1 - 0.1, bt.Top - 0.45, bt.Top - 0.2, z0 + s * (half + Gap), z0 + s * (half + Gap + 0.1), C.Screen, "Neon", deco)
-		cyl(ctx, m, "Handle", CFrame.new(front + 1.15, bt.Top + 2.2, z0 + s * (half - 0.2)), 2.2, 0.22, C.Frame, "Metal", deco)
+		span(ctx, m, "Stripe", bt.X0 + 0.1, bt.X1 - 0.1, bt.Top - 0.45, bt.Top - 0.2, s * (half + Gap), s * (half + Gap + 0.1), C.Screen, "Neon", deco)
+		cyl(ctx, m, "Handle", CFrame.new(front + 1.15, bt.Top + 2.2, s * (half - 0.2)), 2.2, 0.22, C.Frame, "Metal", deco)
 	end
-	local clone = skinTreadmill(m, ctx.base * CFrame.new(x0, 0, z0), TreadmillLook.Stage(level))
+	local clone = skinTreadmill(m, ctx.base, TreadmillLook.Stage(level))
 	if clone then
 		keepStructure(m, clone)
 	end
-	buildScreen(ctx, m, console, at)
+	buildScreen(ctx, m, console)
 end
 
 -- O nível subiu: troca só o modelo da esteira que já está na base (a lona e o painel que colidem e a tela ficam, então quem corre
@@ -1603,8 +1644,6 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	local vaultPos = anchorLocal(anchors, "Vault")
 	local farmPos = anchorLocal(anchors, "Farm")
 	local gatePos = anchorLocal(anchors, "Gate")
-	-- a esteira (Task 27): o lugar antigo, sem a âncora Treadmill, usa a do Config
-	local treadPos = anchorLocal(anchors, "Treadmill") or Vector3.new(Look.Treadmill.At[1], 0, Look.Treadmill.At[2])
 	if not (doorPos and housePos and vaultPos and farmPos and gatePos) then
 		warn("[PlotBuilder] terreno " .. index .. " sem todas as âncoras")
 		return nil
@@ -1632,7 +1671,7 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 		buildCorner(ctx, farmPos, lv)
 	end
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
-	buildTreadmill(ctx, treadPos, TreadmillRules.LevelOf(data))
+	buildTreadmill(ctx, treadmillFrame(anchors), TreadmillRules.LevelOf(data))
 	buildShelf(ctx, data)
 	local names = {}
 	for name in waiting do

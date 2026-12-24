@@ -120,8 +120,8 @@ local function moveAssembly(root: any, target: any)
 end
 
 -- Base sendo invadida, com as mesmas contas do Invasion: a porta gira DoorSwing graus para dentro, as travas
--- descem PistonSink da altura no Y local delas e o portão (com a vida zerada) fica OpenTransparency.
-function Shim.Open(built: any, Config: any)
+-- descem PistonSink da altura no Y local delas e as folhas do portão em blocos escancaram na dobradiça (o GateFX, já parado).
+function Shim.Open(built: any, Config: any, GateRules: any?)
 	local inv = Config.Invasion
 	local door = built:FindFirstChild("Door")
 	if door then
@@ -135,11 +135,51 @@ function Shim.Open(built: any, Config: any)
 		end
 	end
 	local gate = built:FindFirstChild("Gate")
-	if gate then
+	if gate and not GateRules then -- lugar antigo: o portão quebrado sumia em transparência
 		for _, part in Shim.Parts(gate) do
 			part.Transparency = math.max(part.Transparency, Config.Gate.OpenTransparency)
 		end
+	elseif gate then
+		local frame = gate.CFrame * roblox.CFrame.new(0, -gate.Size.Y / 2, 0)
+		local heart = roblox.Vector3.zero
+		for _, part in gate:GetChildren() do
+			if part.Name == "Padlock" then
+				heart = frame:PointToObjectSpace(part.CFrame.Position)
+			end
+		end
+		local moves = Shim.GateMoves(Config, GateRules, gate:GetAttribute("Level"), { heart.X, heart.Y, heart.Z })
+		for _, part in gate:GetChildren() do
+			for _, move in if part:IsA("BasePart") then moves else {} do
+				if move.label == part:GetAttribute("Leaf") then
+					local p, o = move.pivot, move.offset or { 0, 0, 0 }
+					local a = math.rad(move.deg)
+					local turn = roblox.CFrame.Angles(if move.axis == "x" then a else 0, if move.axis == "y" then a else 0, if move.axis == "z" then a else 0)
+					local step = roblox.CFrame.new(p[1] + o[1], p[2] + o[2], p[3] + o[3]) * turn * roblox.CFrame.new(-p[1], -p[2], -p[3])
+					part.CFrame = frame * step * frame:Inverse() * part.CFrame
+				end
+			end
+		end
 	end
+end
+
+-- o portão arrombado e já parado, como o GateFX deixa na tela: os giros de cada rótulo, um depois do outro, no frame do portão (o formato dos
+-- moves do main.js); heart = o meio do cadeado no desenho
+function Shim.GateMoves(Config: any, GateRules: any, level: number, heart: { number }): { any }
+	local S = Config.FX.Gate
+	local tilt = S.Tilt[level]
+	local lift = math.max(0, 3.6 * math.sin(math.rad(tilt)) - 0.12)
+	local x, y, z = GateRules.Flight(9, heart[2], S)
+	local moves = {}
+	for _, small in { "Folha", "Perto" } do
+		table.insert(moves, { label = small .. "E", pivot = { -S.Hinge, S.Foot, 0 }, offset = { 0, lift, 0 }, axis = "z", deg = -tilt })
+		table.insert(moves, { label = small .. "E", pivot = { -S.Hinge, 0, 0 }, axis = "y", deg = math.deg(GateRules.Turn(-1, S.Crooked)) })
+		table.insert(moves, { label = small .. "D", pivot = { S.Hinge, 0, 0 }, axis = "y", deg = math.deg(GateRules.Turn(1, Config.PlotLook.GateLeaf.Stop[level])) })
+	end
+	for _, label in { "Cadeado", "Argola", "PertoCadeado", "PertoArgola" } do
+		table.insert(moves, { label = label, pivot = heart, axis = "x", deg = -90 })
+		table.insert(moves, { label = label, pivot = heart, offset = { x, y - heart[2], z }, axis = "y", deg = S.Lock.Yaw })
+	end
+	return moves
 end
 
 -- Proxy de uma instância: as chaves vão para a instância (métodos com o self certo); extra[chave] vem antes

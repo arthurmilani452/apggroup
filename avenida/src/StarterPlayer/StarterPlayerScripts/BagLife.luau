@@ -122,14 +122,14 @@ local function rope(c: Carrier, torso: BasePart, body: BasePart, low: boolean)
 	for _, side in if item then { 1, -1 } else { 1 } do
 		local p = BagRules.Cord(seat, side)
 		local way = (p[2] - p[1]).Unit
-		local tail = p[1] - way * 0.5 * seat.Tall -- a ponta que sobra embaixo da mão
+		local tail = p[1] - way * BagRules.Tail * seat.Tall -- a ponta que sobra embaixo da mão
 		strand(c, torso, tail, p[2], thick)
 		strand(c, torso, p[2], p[3], thick)
 		if item then
 			-- da quina de trás até o meio do item, entre ele e as costas, onde ela está amarrada: serve para item de qualquer formato
 			local top, tie = BagRules.Tie(seat, side)
 			strand(c, body, toBody * top, toBody * tie, thick)
-			knot(c, body, toBody * Vector3.new(top.X, -0.12, 0), thick * 1.7)
+			knot(c, body, toBody * tie, thick * 1.7)
 		else
 			strand(c, body, toBody.Position, toBody * Vector3.new(0, -0.3 * seat.Size, 0), thick)
 		end

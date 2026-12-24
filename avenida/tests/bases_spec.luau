@@ -3,14 +3,16 @@
 	sem e com modelos 3D falsos em Models3D (Cerca1..3, Farm, Esteira1, Maquina1..15), confere:
 	- em cima da base não há peça nenhuma: o nome do dono é da tela (WorldSigns) e encolhe de longe;
 	- sem modelo (versão em blocos, nada some): a esteira (Treadmill: a lona Belt e o painel Console colidem, a placa da parte D
-	  no Attachment SignPoint do painel) em todo terreno, na âncora Treadmill (o lugar antigo sem a âncora usa o Config);
+	  no Attachment SignPoint do painel) em todo terreno, na âncora Treadmill, com o giro e a altura do palco dela, do lado de fora do
+	  muro, com o painel (-X) para a praça e tudo em cima do palco (sem a âncora: At, Yaw e Up do Config);
 	- com a Farm do Blender: o FarmMachine<k> fica como uma âncora do mapa (a peça fantasma Anchor no frame da máquina, o
 	  clone Model3D sem a Pivot, os atributos Pivot_/Axis_ de cada peça que se mexe, Spin e Print do Config) e o Rolo e a
 	  Nota viram Models filhos do clone com o pivô no ponto e o UpVector no eixo; a base e o corpo em blocos ficam colidindo,
 	  quase invisíveis (segura golpe e tiro, como a casa), e os enfeites em blocos saem;
-	- com a Cerca<n>: as folhas do portão do modelo (Portao_...) viram filhas da peça Gate (o Invasion apaga e acende junto),
-	  o Gate fica invisível e sólido, a tela do alambrado (Tela_...) fica translúcida como a tela em blocos e o muro ganha a
-	  luz dos lampiões do portão;
+	- com a Cerca<n>: o portão desenhado nela (Portao_..., uma malha só) sai, a tela do alambrado (Tela_...) fica translúcida como a tela
+	  em blocos e o muro ganha a luz dos lampiões do portão;
+	- com o Portao<n>: ele entra na peça Gate, no frame do portão (no chão, no meio do vão), sem colisão e com a tela translúcida; o Gate
+	  fica invisível e sólido. Sem ele (terreno 5), as folhas em blocos, cada peça dizendo de que folha é (Leaf);
 	- com a Esteira: o modelo no frame certo (pela peça Pivot), sem colisão; a lona e o painel em blocos colidindo, quase
 	  invisíveis; o SignPoint continua no painel.
 	- a tela da esteira (parte D, Task 6), com e sem o modelo: a placa ScreenBoard no SignPoint, em cima do painel (invisível,
@@ -76,6 +78,7 @@ return function(t)
 		return plot:FindFirstChild("Anchors"):FindFirstChild(name).CFrame.Position
 	end
 	local T, M = Look.Treadmill, Look.Machine
+	local SPOT = CF.new(T.At[1], T.Up, T.At[2]) * CF.Angles(0, math.rad(T.Yaw), 0) -- o lugar da esteira, no frame do terreno
 
 	-- a tela da esteira (parte D, Task 6): a placa ScreenBoard no SignPoint (em cima do painel, invisível, sem colisão, toque
 	-- nem consulta, W × H virada para a lona) e o SurfaceGui TreadmillScreen na Console com Adornee na placa, na face +X, com o
@@ -126,9 +129,11 @@ return function(t)
 		-- a esteira
 		local tread = built:FindFirstChild("Treadmill")
 		t.check(tread ~= nil, label .. ": Treadmill")
-		local at = local3(plot, "Treadmill")
-		t.check(math.abs(at.X - T.At[1]) < EPS and math.abs(at.Z - T.At[2]) < EPS, label .. ": âncora no lugar do Config")
-		local frame = base * CF.new(at.X, 0, at.Z)
+		local spot = plot:FindFirstChild("Anchors"):FindFirstChild("Treadmill").CFrame
+		t.check(near(spot.Position, SPOT.Position) and near(spot.RightVector, SPOT.RightVector) and near(spot.UpVector, V3.yAxis),
+			label .. ": âncora no lugar, no giro e na altura do Config")
+		t.check(spot.Position.Z > Config.Map.PlotDepth / 2 and -spot.RightVector.Z > 0.8, label .. ": do lado de fora do muro, o painel para a praça")
+		local frame = base * spot
 		local belt = tread and tread:FindFirstChild("Belt")
 		local console = tread and tread:FindFirstChild("Console")
 		t.check(belt and belt.CanCollide and belt.CanQuery and belt.Transparency == 0, label .. ": lona sólida")
@@ -146,6 +151,15 @@ return function(t)
 				t.check(near(p, V3.new(T.SignPoint[1], T.SignPoint[2], 0)), label .. ": SignPoint no lugar " .. tostring(p))
 			end
 			checkScreen(tread, frame, label)
+		end
+		-- a esteira inteira em cima do palco (Under.Pads diz onde ele fica), e nada enterrado nele nem no ar
+		local pad = Config.Terrain.Under.Pads[#Config.Terrain.Under.Pads]
+		local stage = V3.new(pad.U, 0, pad.W)
+		for _, part in Shim.Parts(tread) do
+			local rel = base:ToObjectSpace(part.CFrame).Position
+			local reach = V3.new(part.Size.X, 0, part.Size.Z).Magnitude / 2
+			t.check((V3.new(rel.X, 0, rel.Z) - stage).Magnitude + reach <= pad.SizeU / 2, label .. ": " .. part.Name .. " em cima do palco")
+			t.check(rel.Y + part.Size.Magnitude / 2 > T.Up, label .. ": " .. part.Name .. " acima do tampo do palco")
 		end
 		for _, part in Shim.Parts(tread) do
 			if part.Name ~= "Belt" and part.Name ~= "Console" then
@@ -166,9 +180,10 @@ return function(t)
 		local built = Shim.Build(plain, plot, 3, { House = 2, Fence = 1, Farm = 1, Pistons = {} })
 		local belt = built:FindFirstChild("Treadmill") and built.Treadmill:FindFirstChild("Belt")
 		local base = plot:FindFirstChild("Anchors").CFrame
-		local rel = belt and base:ToObjectSpace(belt.CFrame).Position
-		t.check(rel ~= nil and math.abs(rel.Z - T.At[2]) < EPS and math.abs(rel.X - (T.At[1] + (T.Belt.X0 + T.Belt.X1) / 2)) < EPS,
-			"sem a âncora Treadmill: a esteira no Config.PlotLook.Treadmill.At")
+		local rel = belt and (base * SPOT):ToObjectSpace(belt.CFrame)
+		t.check(rel ~= nil and math.abs(rel.Position.Z) < EPS and math.abs(rel.Position.X - (T.Belt.X0 + T.Belt.X1) / 2) < EPS
+			and math.abs(rel.Position.Y + belt.Size.Y / 2 - T.Belt.Top) < EPS and near(rel.RightVector, V3.xAxis),
+			"sem a âncora Treadmill: a esteira no At, no Yaw e no Up do Config.PlotLook.Treadmill")
 		att.Parent = plot:FindFirstChild("Anchors")
 		built:Destroy()
 	end
@@ -204,6 +219,7 @@ return function(t)
 		{ "Nota_60AA56", CF.new(notaAt + p3(M.Moving.Nota.Axis) * 0.3) },
 	})
 	local POST_AT, LEAF_AT = CF.new(-29.5, 1.5, 0), CF.new(-2, 1.5, 34)
+	local LEAF_E = CF.new(-2, 0, 0) -- a folha da esquerda, no frame do portão
 	for n = 1, 3 do
 		local parts = {
 			{ "Pivot", CF.identity },
@@ -216,6 +232,10 @@ return function(t)
 			table.insert(parts, { "Portao_A0A8B2_DiamondPlate", CF.new(2, 6, 34) }) -- a tela do portão
 		end
 		fake("Cerca" .. n, parts)
+		if n ~= 2 then -- o alambrado fica sem o Portao2: as folhas em blocos no lugar
+			fake("Portao" .. n, { { "Pivot", CF.identity }, { "FolhaE_BC8654", LEAF_E }, { "FolhaD_BC8654", LEAF_E:Inverse() }, { "FolhaD_A0A8B2_DiamondPlate", CF.new(2, 1, 0) },
+				{ "PertoCadeado_FFC83D_Metal", CF.new(0, 1.5, 0.4) }, { "PertoArgola_CED4E0_Metal", CF.new(0, 2, 0.4) } })
+		end
 	end
 	local LONA_AT = CF.new(0.4, T.Belt.Top - 0.05, 0)
 	fake("Esteira1", { { "Pivot", CF.identity }, { "Lona_282A34", LONA_AT }, { "Tela_3CBEFF_Neon", CF.new(T.Belt.X0 - 0.3, 3.8, 0) } })
@@ -296,24 +316,35 @@ return function(t)
 		t.check(gate and gate.CanCollide and gate.CanQuery and gate.Transparency >= 1 and gate:GetAttribute("GatePlot") == index,
 			label .. ": o Gate invisível, sólido, com GatePlot")
 		t.check(gate and not seeThrough(gate), label .. ": o portão segura golpe e tiro")
-		local leaves = 0
-		for _, child in gate and gate:GetChildren() or {} do
-			if child:IsA("BasePart") then
-				t.check(string.sub(child.Name, 1, 7) == "Portao_", label .. ": só as folhas do modelo no Gate: " .. child.Name)
+		t.eq(gate and gate:GetAttribute("Level"), levels.Fence, label .. ": o cercado no Gate (a tela escolhe a batida e o som por ele)")
+		t.check(decor == nil or decor:FindFirstChild("Portao_966640", true) == nil, label .. ": o portão desenhado na cerca saiu")
+		local skin = gate and gate:FindFirstChild("Portao" .. levels.Fence)
+		local sides = {}
+		if levels.Fence == 2 then
+			t.check(skin == nil, label .. ": sem o Portao2, as folhas em blocos")
+			for _, child in gate:GetChildren() do
 				t.check(not child.CanCollide and not child.CanQuery and not child.CanTouch and child.Anchored, label .. ": folha sem colisão")
-				leaves += 1
+				local leaf = child:GetAttribute("Leaf")
+				sides[leaf or "sem"] = (sides[leaf or "sem"] or 0) + 1
+				local x = base:ToObjectSpace(child.CFrame).X
+				t.check((leaf ~= "FolhaE" or x < 0.7) and (leaf ~= "FolhaD" or x > 0), label .. ": " .. child.Name .. " na folha certa")
 			end
+			t.check(sides.sem == nil and sides.FolhaE == sides.FolhaD + 1 and sides.Cadeado == 2 and sides.Argola == 1, label .. ": toda peça sabe de que folha é (a trava vai com a da esquerda)")
+		else
+			t.check(skin ~= nil and #gate:GetChildren() == 1, label .. ": só o modelo das folhas no Gate")
+			modelParts(skin, label)
+			local leaf = skin and skin:FindFirstChild("FolhaE_BC8654", true)
+			t.check(leaf and near(gate.CFrame:ToObjectSpace(leaf.CFrame).Position, V3.new(LEAF_E.X, -gate.Size.Y / 2, 0)), label .. ": o modelo no frame do portão")
+			local clear = skin and skin:FindFirstChild("FolhaD_A0A8B2_DiamondPlate", true)
+			t.check(clear and near(V3.new(clear.Transparency, 0, 0), V3.new(Look.Fence[levels.Fence].MeshAlpha or 0, 0, 0)), label .. ": a tela do portão como a da cerca")
 		end
-		t.eq(leaves, if levels.Fence == 2 then 3 else 2, label .. ": as folhas do portão do modelo são filhas do Gate")
-		local leaf = gate and gate:FindFirstChild("Portao_966640")
-		t.check(leaf and near(base:ToObjectSpace(leaf.CFrame).Position, LEAF_AT.Position), label .. ": a folha no lugar do desenho")
-		t.check(decor == nil or decor:FindFirstChild("Portao_966640", true) == nil, label .. ": a folha saiu do modelo da cerca")
 		modelParts(decor, label)
 		if levels.Fence == 2 then
 			local tela = decor and decor:FindFirstChild("Tela_A0A8B2_DiamondPlate", true)
 			t.check(tela and math.abs(tela.Transparency - Look.Fence[2].MeshAlpha) < EPS, label .. ": a tela translúcida")
-			local gateMesh = gate and gate:FindFirstChild("Portao_A0A8B2_DiamondPlate")
-			t.check(gateMesh and math.abs(gateMesh.Transparency - Look.Fence[2].MeshAlpha) < EPS, label .. ": a tela do portão translúcida")
+			for _, child in gate:GetChildren() do
+				t.check(child.Name ~= "GateMesh" or math.abs(child.Transparency - Look.Fence[2].MeshAlpha) < EPS, label .. ": a tela do portão translúcida")
+			end
 		end
 		local lights = 0
 		for _, d in fence:GetDescendants() do
@@ -325,8 +356,7 @@ return function(t)
 		t.eq(lights, if levels.Fence == 3 then 2 else 0, label .. ": as luzes dos lampiões do portão")
 		-- a esteira
 		local tread = built:FindFirstChild("Treadmill")
-		local at = local3(plot, "Treadmill")
-		local frame = base * CF.new(at.X, 0, at.Z)
+		local frame = base * plot:FindFirstChild("Anchors"):FindFirstChild("Treadmill").CFrame
 		local esteira = tread and tread:FindFirstChild("Esteira1")
 		t.check(esteira ~= nil, label .. ": a Esteira1 (nível 0) entrou")
 		t.eq(esteira and esteira:GetAttribute("Stage"), 1, label .. ": o Stage no modelo")
@@ -352,13 +382,6 @@ return function(t)
 		t.check(tread and tread:FindFirstChild("Console") and tread.Console:FindFirstChild("SignPoint") ~= nil, label .. ": o SignPoint ficou")
 		if tread then
 			checkScreen(tread, frame, label .. " (com a Esteira1)")
-		end
-		-- o portão aberto (Invasion): as folhas do modelo somem junto
-		Shim.Open(built, Config)
-		for _, child in gate:GetChildren() do
-			if child:IsA("BasePart") then
-				t.check(child.Transparency >= Config.Gate.OpenTransparency - EPS, label .. ": folha do modelo some com o portão aberto")
-			end
 		end
 		t.check(built:FindFirstChild("Mint") == nil, label .. ": sem a Maquina<n> no grupo, ficam as máquinas pequenas")
 		built:Destroy()

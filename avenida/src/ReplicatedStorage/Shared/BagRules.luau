@@ -74,6 +74,7 @@ local JUMP = 14 -- mudou de lugar mais que isto num quadro só: foi teleporte, a
 
 BagRules.Parts = { Notes = "Bill" } -- as peças que tremem na boca do saco (o começo do nome)
 BagRules.Mouth = 0.6 -- do pivô até a boca do saco, de onde saem as notas
+BagRules.Tail = 0.85 -- a ponta da corda que sobra embaixo da mão, a contar do meio dela
 
 local function mix(a: number, b: number, w: number): number
 	return a + (b - a) * w
@@ -112,10 +113,15 @@ local function hang(dir: Vector3): CFrame
 	return CFrame.fromMatrix(Vector3.zero, y:Cross(z), y, z)
 end
 
+-- a corda do saco passa mais para fora quanto maior ele é: a boca dele não encosta na cabeça
+local function shoulder(weight: number): number
+	return 0.4 + 0.07 * weight
+end
+
 function BagRules.Sack(torso: Vector3, weight: number): Seat
 	local w = math.clamp(weight, 0, 1)
 	local size = BagRules.Scale(w, torso)
-	local edge = Vector3.new(0.4 * torso.X, 0.545 * torso.Y, 0.5 * torso.Z)
+	local edge = Vector3.new(shoulder(w) * torso.X, 0.545 * torso.Y, 0.5 * torso.Z)
 	local reach = CORD + BELLY * size
 	-- encostado: a barriga toca as costas, com o pano amassado um tantinho
 	local open = math.asin(math.clamp((THICK * size - 0.07) / reach, 0, 0.9))
@@ -218,6 +224,7 @@ function BagRules.Step(s: Swing, seat: Seat, body: CFrame, dt: number, m: Motion
 	local omega = 2 * math.pi * (if item then 3.1 else mix(2.5, 1.45, w)) -- o saco grande balança mais devagar
 	local damp = 2 * (if item then 0.3 else mix(0.27, 0.22, w)) * omega
 	local limit = LIMITS[seat.Kind] or LIMITS.Sack
+	local high = if item then limit[3] else mix(limit[3], 0.5, w) -- no pulo, o pesado flutua menos
 	-- correndo, o vento e o embalo abrem o saco das costas; no ar ele fica sem peso e sobe
 	local lift = math.min(1, s.pace / 16) * (if item then 0.05 else 0.2) * reach
 	local goal = turn * Vector3.new(0, lift * 0.35 + s.air * reach * (if item then 0.12 else 0.34), lift + s.air * reach * (if item then 0.06 else 0.2))
@@ -229,7 +236,7 @@ function BagRules.Step(s: Swing, seat: Seat, body: CFrame, dt: number, m: Motion
 		u += (v - anchor) * h
 		-- as costas de um lado só: ele encosta, não atravessa; e nos outros lados o pano segura
 		local l, lv = turn:VectorToObjectSpace(u), turn:VectorToObjectSpace(v - anchor)
-		local x, y, z = math.clamp(l.X, -limit[1] * reach, limit[1] * reach), math.clamp(l.Y, -limit[2] * reach, limit[3] * reach), math.clamp(l.Z, -limit[4] * reach, limit[5] * reach)
+		local x, y, z = math.clamp(l.X, -limit[1] * reach, limit[1] * reach), math.clamp(l.Y, -limit[2] * reach, high * reach), math.clamp(l.Z, -limit[4] * reach, limit[5] * reach)
 		if x ~= l.X or y ~= l.Y or z ~= l.Z then
 			local hit = 0
 			local function bounce(was: number, now: number, speed: number): number
@@ -327,7 +334,7 @@ end
 -- a corda por cima do ombro, no tronco: a mão que puxa, a quina da frente e a quina de trás (de onde o saco pende)
 function BagRules.Cord(seat: Seat, side: number): { Vector3 }
 	local t = seat.Torso
-	local x = if seat.Kind == "Item" then side * 0.3 * t.X else 0.4 * t.X
+	local x = if seat.Kind == "Item" then side * 0.3 * t.X else shoulder(seat.Weight) * t.X
 	local up = 0.545 * t.Y
 	return {
 		Vector3.new(if seat.Kind == "Item" then side * 0.29 * t.X else 0.33 * t.X, 0.16 * t.Y, -(0.5 * t.Z + 0.3 * seat.Tall)),

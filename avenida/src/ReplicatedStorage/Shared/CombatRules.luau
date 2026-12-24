@@ -4,9 +4,14 @@ local Formulas = require(script.Parent.Formulas)
 
 local CombatRules = {}
 
--- a, v = { Id, Knocked, ProtectedUntil, InPlaza, Carrying }
+-- a, v = { Id, Knocked, ProtectedUntil, InPlaza, Carrying, Training, Chased }
+-- Training: correndo na PRÓPRIA esteira (Treadmill.Training), que fica do lado de fora do muro. Quem treina não bate, e ninguém bate em
+-- quem treina, menos em quem está com o malote nas costas ou foi visto roubando (Chased): a esteira não é esconderijo.
 function CombatRules.CanHit(a, v, now: number): boolean
-	if a.Id == v.Id or a.Knocked or a.Carrying then
+	if a.Id == v.Id or a.Knocked or a.Carrying or a.Training then
+		return false
+	end
+	if v.Training and not v.Carrying and not v.Chased then
 		return false
 	end
 	if v.Knocked or now < (v.ProtectedUntil or 0) then

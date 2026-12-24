@@ -1071,6 +1071,33 @@ O dono apontou dois problemas nas placas das zonas: um cartão escuro que ficava
   pedestres ficou 0,15 stud mais comprida (e a viatura da zona 5 andou 0,07).
 - **Não conferido:** nada foi visto no Studio, num celular ou por um jogador de verdade; os modelos ainda não foram enviados, então o Roblox nunca abriu esses arquivos; o desempenho num aparelho não foi medido.
 
+## Skate vivo (24/12/2026, no ramo `skate`: ainda não publicado)
+
+O dono mandou uma foto do boneco dele em pé e reto em cima do skate, por trás, e disse que parecia estar parado. Agora ele rema, dobra o joelho, tomba na curva, faz manobra no pulo e freia, e a prancha se mexe junto.
+
+| Momento | O corpo | A prancha |
+|---|---|---|
+| Parado | o pé direito no chão, o esquerdo em cima; respira e olha em volta | vai e volta debaixo do pé |
+| Saindo | três empurrões fortes, com poeira no pé | nariz mexendo a cada empurrão |
+| Andando | base baixa, o peso troca de lado; um empurrão a cada 2,4 s mais ou menos, no ritmo da velocidade | balança com o peso |
+| Curva | a mão de dentro quase no chão, a de fora no alto | tomba com o corpo |
+| Pulo | agacha, bate o rabo, sobe os joelhos; no chão, amassa e solta poeira | vai no pé, e gira a manobra do estilo |
+| Freada | corpo para trás, braço no alto | nariz para cima, o rabo riscando faísca |
+
+As manobras: Clássico roda no eixo comprido, Neon gira deitada, Fogo faz as duas juntas, Gelo tem a mão agarrando a borda, Ouro gira o corpo inteiro e Arco-íris roda duas vezes.
+
+- **Os movimentos são do Blender:** `art/blender/Manobras.py` anima os controles (onde pisa cada pé, o quadril, a prancha) no mesmo esqueleto das armas e grava o `Shared/SkateMoves`. O `Shared/SkateRules` mistura os movimentos pela velocidade, pela curva e pelo pulo de verdade, e só no fim dobra as pernas. O `SkateFX` desenha.
+- **Decisão SK1: nada disso passa pelo servidor.** Velocidade, altura e tempo do pulo, preço e queda são os de antes. A prancha se mexe pela solda (C0) só na tela de cada um, e volta ao lugar quando a pessoa desce.
+- **Decisão SK2: o pé manda na perna.** A conta parte de onde o pé pisa, então ele não entra na prancha nem flutua, em boneco de qualquer tamanho. Quem não alcança o chão abaixa o quadril.
+- **Decisão SK3: com o malote, o braço direito é do malote** (o clipe `Carry` toca por baixo) e a manobra fica menor.
+- **Decisão SK4: o rastro nasce fino e transparente, deitado no chão, meio stud atrás da prancha, e não nasce no ar.** Antes ele nascia colado e virado para a câmera, e por trás virava uma bola branca de luz; no pulo, a fita em pé virava um paredão na frente da câmera.
+- **Decisão SK5: quem está longe gasta menos.** Até 45 studs, todo quadro; até 90, um quadro em três; mais longe, quatro vezes por segundo; depois de 130 (70 com gráficos baixos), nada. Gráficos baixos: metade das vezes, sem poeira e sem faísca. "Menos movimento": a pose de andar, parada.
+- O boneco antigo (R6) e quem puser um ID no `SkateRide` ficam com a pose de antes, que só tomba na curva.
+- **Não precisa enviar nada ao Roblox:** sem modelo, imagem ou som novo.
+- **Conferido com números** (`tests/skate_spec.luau`, quatro tamanhos de boneco): o pé plantado fica a menos de 0,01 stud da lixa e do chão, e nenhum pé pula mais que 0,44 stud de um quadro para o outro. O `tests/test_skate.py` confere que a prancha das contas é a do modelo e que o `SkateMoves` é o que o Blender grava.
+- **Conferido no servidor do Roblox** (`anim_check.py`, 23 pontos): com um skate soldado como o do jogo, a prancha rola parada, a remada varre o chão com poeira, a manobra gira, a freada empina e tudo volta ao encaixe. A conta de um quadro leva 26 microssegundos por pessoa nesse servidor; um celular é mais lento.
+- **Não conferido:** ninguém viu no Studio nem num celular de verdade, e o custo num aparelho não foi medido. O rastro só foi visto na nossa prévia, que imita o do Roblox.
+
 ## Animações das armas (24/12/2026, estudo: ainda não publicado)
 
 As sete armas ligadas ganharam cada uma o seu jeito de sacar, segurar, bater e derrubar. O terceiro golpe seguido é outro, maior. Os golpes nasceram no Blender (`art/blender/Golpes.py`): um esqueleto do tamanho do boneco do jogo, pé e mão com IK, e a curva reduzida para poucos quadros no `Shared/WeaponClips`.
@@ -1132,3 +1159,35 @@ Os pedestres de antes eram oito corpos lisos do Roblox com a camisa pintada. Ago
 - **Conferido no servidor do Roblox (24/12/2026, sem física):** o `tools/smoke/pedestrians_check.py`, com os 13 modelos trocados por dublês das mesmas medidas; e a parte do povo do `tools/smoke/cenas_check.py`, com imagens de mentira: um desenhinho por vez e nenhum texto em cima de ninguém.
 - **Fotos de estudo:** `tools/preview/pedestres.py` (a turma, no Blender) e `tools/preview/pedestres_rua.py` (na rua de cada zona e no alarme).
 - **Não conferido:** os modelos de verdade no Roblox (faltam os IDs); nada foi visto no Studio nem num celular; o desempenho num aparelho não foi medido.
+
+## Portão da base que abre e fecha (24/12/2026, no ramo `portao`, ainda não publicado)
+
+O dono, com a foto do portão de grade: "isso aqui também dava pra abrir e fechar". Agora as duas folhas giram quando ele (ou quem pode passar) chega, dos dois lados, e fecham sozinhas atrás dele. Para quem vem invadir, fica trancado, treme a cada pancada e só abre arrombado: as folhas escancaram, uma fica torta e o cadeado voa para a rua.
+
+- **Decisão PO1: o servidor não mudou de regra.** Vida do portão, tempo aberto, quem passa e a colisão continuam no `Invasion` e no `Plots`. Cada tela só desenha (`GateFX`, com as contas do `Shared/GateRules`): se a animação falhar, o portão vale do mesmo jeito.
+- **Decisão PO2: três modelos novos, com nome novo** (`Portao1`, `Portao2` e `Portao3`, de `art/blender/Portoes.py`): 955, 1.247 e 1.218 triângulos. As folhas desenhadas dentro do `Cerca1` a `Cerca3` somem no `PlotBuilder`; os três modelos antigos não mudam. Sem o modelo enviado (ID 0), as folhas saem em peças e se mexem igual.
+- **Decisão PO3: a folha nunca passa por dentro de quem anda.** Para quem corre, ela sai mais cedo e mais depressa; para quem já está perto do vão, abre para a rua. Aberta, não encosta no poste nem no pilar (`tests/test_portoes.py`).
+- **Decisão PO4: com um estranho por perto, o portão quase não espera.** Ele abre em cima da hora e fecha logo depois do dono, para não parecer que dá para entrar junto. Quem decide se o estranho passa é a colisão, como antes.
+- **Decisão PO5: nada fica transparente.** Saiu o `Config.Gate.OpenTransparency`: portão arrombado é folha escancarada, não portão sumindo.
+- **Decisão PO6: longe, só as folhas.** O miúdo (cadeado, chinelo, placa do cachorro, parafusos) some depois de `Config.FX.Near.Far`, como o das máquinas e das esteiras.
+- **Conferido no servidor do Roblox:** `portao_check.py` (75 de 75: os três cercados, com modelo e em peças), `game_check.py` (245 de 245) e `porta_check.py` (27 de 27).
+- **Peso:** até 7.400 triângulos a mais nas sete bases e 3.400 na malha guardada. Os tetos que já estavam estourados antes (malha guardada e a vista do Natal) continuam estourados.
+- **Cuidado para quem mexer na frente da base:** deixar livre o caminho de X −4 a 4 e Z 34 a 38,5 (no quadro da base). O cadeado cai ali, e às vezes a folha abre para esse lado.
+- **Não conferido:** nenhum jogador de verdade viu; nada foi visto no Studio nem num celular; ninguém ouviu os sons no jogo.
+
+## Esteira que corre sozinha e os mini-jogos PULA! e PEGA! (24/12/2026, estudo: ainda não publicado)
+
+Pedido do dono e dos jogadores: subiu na esteira, já corre; e mini-jogos em 3D em cima dela. As contas de correr ficam em `Shared/TreadmillLook` e as dos jogos em `Shared/TreadmillPlay`; os números, em `Config.TreadmillPlay` e `Config.FX.TreadmillPlay`; o juiz, em `Game/TreadmillReferee`; o desenho e os toques, em `TreadmillGames`, com as peças de `Shared/TreadmillToys` e os movimentos do corpo de `Shared/BeltClips`. Preço, tempo de cada nível, taxa das cinco esteiras, velocidade e save não mudaram.
+
+- **Decisão EJ1: em cima da própria lona corre sempre, sem segurar nada.** Sai quem pula ou aponta para o lado ou para trás. Quem pulou só volta a correr quando desce e sobe, ou empurra para a frente; quem só atravessa a lona andando não fica preso. O servidor continua conferindo o lugar e o tempo dele: na esteira dos outros ninguém corre nem joga.
+- **Decisão EJ2: dá para treinar parado.** Quem larga o celular em cima da lona treina no ritmo de sempre até o Roblox desligar a conexão (uns 20 minutos sem tocar em nada). Se incomodar, o conserto é uma linha no `TreadmillRules`.
+- **Decisão EJ3: o jogo vem sozinho,** uns 12 s depois de subir e depois um a cada 35 a 40 s, revezando PULA! e PEGA!. Não tem botão, menu, Robux nem castigo: quem não joga tropeça e continua correndo.
+- **Decisão EJ4: acertar tudo vale 3,5 s de corrida.** Pelas contas do jogo, jogar tudo enche uns 9% a mais por hora e acertar metade, uns 5%. Os 80 níveis passam de 53 h para 48 h 30 na esteira 1 e de 13 h 15 para 12 h na esteira 5. O PASSE TREINO 2x dobra isso junto com o resto.
+- **Decisão EJ5: o servidor sorteia e confere.** A tela só manda a hora de cada toque; hora velha, do futuro, de outro jogo ou de outra pessoa não vale nada, e tocar sem parar não paga mais que jogar.
+- **Decisão EJ6: nada conta com o que tem em volta da esteira,** porque ela vai para fora da base. Tudo é medido no frame dela; o chão em que as coisas caem é o que está embaixo de verdade; se tem muro ou casa no caminho, a câmera vai para o outro lado, chega mais perto ou fica com a pessoa. Quem passa na rua não entra no jogo nem mexe na câmera: parado na frente dela, fica quase transparente só na tela de quem está jogando.
+- **Decisão EJ7: nenhum modelo, ícone ou som novo.** O cone, a casca, o caramelo, a nota e a coxinha são os do jogo; o chinelo gigante, as moedas, o boleto, as letras e o placar são de peças arredondadas.
+- **Decisão EJ8: em volta de quem corre, só o placar escreve.** O dono pediu menos coisa na tela. Sumiram o "+10" de cada passo (era de antes), os "+15", as piadas de tropeço e o "z z Z" do caramelo. Quando vem um jogo, um placar de lâmpadas sobe num poste da própria esteira, vira para quem joga, mostra a palavra com o 3, 2, 1, depois a conta (3/6) e o PERFEITO!, e desce. Enquanto a pessoa corre, a etiqueta da própria esteira e o "!" da placa ficam escondidos, só na tela dela; os vizinhos continuam vendo a etiqueta. Ficaram na tela a barra da esteira, embaixo, e o "NÍVEL N!" de quando sobe de nível.
+- **Decisão EJ9: a luz do palco fica atrás da placa.** O palco de fora tem uma luz de noite bem em cima da esteira. Colada na frente do placar, ela fazia uma mancha no meio dele no PEGA!; por isso a placa mora na frente dela, e a luz do jogo vai para cima de quem corre. O teste confere os dois.
+- **Para juntar com o palco de fora:** só o comentário do topo do `Game/Treadmill.luau` dá conflito com ele; ficam os dois parágrafos. Se o palco mudar a altura da luz (`NightSpot`, hoje 6,3 acima da âncora, no meio da esteira), confira a foto do PEGA! de noite.
+- **Conferido:** selene e as regras em Lune sem falha; no servidor do Roblox, o `esteira_check.py` (subir e já correr, sair pulando, andando para o lado e para trás, a barra, a placa) e o `esteira_jogos_check.py` (os dois jogos do começo ao fim com tecla, botão, dedo, mouse, arrasto e alavanca, o placar, a câmera com muro e em beco, o vizinho, menos movimento, gráficos leves, celular deitado e em pé, a esteira sumindo no meio, nenhum texto solto no ar e nenhum erro na Saída).
+- **Não conferido:** nenhum jogador de verdade jogou; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido (são no máximo uns 150 blocos de uma vez, só durante o jogo). As fotos são da prévia, que imita a luz do Roblox sem ser igual a ela. As animações de corpo são as nossas, feitas em código.

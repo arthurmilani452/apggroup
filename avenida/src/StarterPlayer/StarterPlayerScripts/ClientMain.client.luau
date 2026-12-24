@@ -228,6 +228,13 @@ if not treadRunLoaded then
 		FX.Sound("LevelUp")
 	end }
 end
+local treadGamesLoaded, TreadmillGames = pcall(function() -- os mini-jogos em cima dela (sem eles a TreadmillRun também não carrega)
+	return require(script.Parent:WaitForChild("TreadmillGames"))
+end)
+if not treadGamesLoaded then
+	warn("[ClientMain] TreadmillGames falhou ao carregar:", TreadmillGames)
+	TreadmillGames = { Start = function() end }
+end
 -- A máquina de dinheiro viva (as notas voando, a placa) e o miúdo das bases de longe: puro enfeite, a renda é do servidor
 local mintLoaded, MintFX = pcall(function()
 	return require(script.Parent:WaitForChild("MintFX"))
@@ -324,6 +331,7 @@ if not homeLoaded then
 	warn("[ClientMain] a casa por dentro falhou ao carregar:", Home)
 	Home = { Inside = function() end, Scene = function() end }
 end
+local GateFX = require(script.Parent:WaitForChild("GateFX"))
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
 local ambienceLoaded, Ambience = pcall(function()
 	return require(script.Parent:WaitForChild("Ambience"))
@@ -981,8 +989,12 @@ for name, start in
 		DoorFX = DoorFX.Start,
 		HomeInside = Home.Inside,
 		HomeScene = Home.Scene,
+		GateFX = GateFX.Start,
 		TreadmillRun = function()
 			TreadmillRun.Start(gui)
+		end,
+		TreadmillGames = function()
+			TreadmillGames.Start(gui)
 		end,
 		MuseumGame = MuseumGame.Start,
 		HackGame = HackGame.Start,

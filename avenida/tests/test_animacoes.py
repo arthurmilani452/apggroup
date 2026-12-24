@@ -68,7 +68,10 @@ def test_guide_lists_every_scene_and_effect():
     scenes = "".join(_read(SCREEN, name) for name in sorted(os.listdir(SCREEN)) if name.endswith(".luau") and name != "FX.luau")
     short = set(re.findall(r'FX\.Template\("(\w+)"[,)]', scenes))
     assert short and short <= set(effects)
-    for name in [e for e in effects if not e.startswith("Hit_") and e not in asked | short]:
+    # os das esteiras refeitas (Config.FX.Treadmill.New): o TreadmillFX pega cada um pelo nome do Config
+    belts = set(re.findall(r'Effect = "(Esteira_\w+)"', config))
+    assert belts and {e for e in effects if e.startswith("Esteira_")} == belts
+    for name in [e for e in effects if not e.startswith("Hit_") and e not in asked | short | belts]:
         assert f"handlers.{name} = function" in fx, name
     assert {"Smoke", "Slip", "HideShake", "SewerBurst", "SkateTrail"} <= set(effects)
     assert "EmitCount" in GUIDE and f"saem {re.search(r'VFXEmitCount = (\d+)', config).group(1)}" in GUIDE

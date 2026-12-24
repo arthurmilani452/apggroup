@@ -305,7 +305,11 @@ return function(t)
 			for _, part in parts do
 				local R, pos, aligned = localFrame(base, part.CFrame)
 				local h = halfExtents(R, part.Size)
-				if math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS or math.abs(pos.Z) + h[3] > Config.Map.PlotDepth / 2 + EPS then
+				-- a esteira fica do lado de fora do muro, no palco dela (o bases_spec confere que cabe nele); o resto, dentro do terreno
+				local out = if string.sub(fullName(part), 1, 10) == "Treadmill."
+					then pos.Z - h[3] < Config.Map.PlotDepth / 2 or math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS
+					else math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS or math.abs(pos.Z) + h[3] > Config.Map.PlotDepth / 2 + EPS
+				if out then
 					table.insert(outside, fullName(part))
 				end
 				if part.CanCollide and not STRUCTURE[part.Name] then
@@ -659,7 +663,7 @@ return function(t)
 		end
 		-- a invasão: a porta gira (as contas do Invasion) sem entrar em Hitbox de móvel
 		if door then
-			Shim.Open(built, Config)
+			Shim.Open(built, Config, t.require("ReplicatedStorage/Shared/GateRules"))
 			local hit = {}
 			for i = 0, 8 do
 				for j = 0, 6 do

@@ -34,7 +34,8 @@ os scripts dele; não há jogadores nem física. Então o script enviado:
      pelo Treadmill.MoveOf trocado) ganha 2 × FillPerSecond × a taxa da esteira 3 (± 1 passo), o modelo avisa que rola
      (Running), o aviso da tela dele (Treadmill.OnRun) vale e vence, a esteira do nível troca sozinha,
      parado nada enche, na lona de um 2º dono falso nada enche, e o nível novo vai para o save, o personagem e o Event
-     "TreadmillLevel" (gravador no lugar do Registry.Remotes); os módulos do Shared e do Game que os specs leem com
+     "TreadmillLevel" (gravador no lugar do Registry.Remotes), só quem corre na própria está treinando (Treadmill.Training: não
+     leva nem dá golpe) e quem sobe na de outra pessoa lê um aviso só (TREAD_OTHER); os módulos do Shared e do Game que os specs leem com
      t.readFile não são embutidos duas vezes (o script tem limite de 1 MiB);
   5. jogo sem jogadores: um segurança nocauteado pelo Combat.DamageGuard (Guards.OnHit: Knocked, ancorado) e de pé
      de novo depois do tempo caído (DownTime encurtado na sessão); o alarme de uma loja (Shops.StartAlarm: AlarmOn e
@@ -812,6 +813,15 @@ local plotModels = Registry.Plots and Registry.Plots.Models() or {{}}
 local plotCount = 0
 for _ in plotModels do plotCount += 1 end
 out.plotCount = plotCount
+-- a esteira do lado de fora do muro: o lugar publicado pode ainda ter a âncora Treadmill dentro dele, sem giro; nesta sessão (que não é
+-- salva) ela vai para o lugar do mapa novo, o do Config.PlotLook.Treadmill (o gerador usa o mesmo: tests/test_bases.py)
+for _, plot in plotModels do
+	local anchors, T = plot:FindFirstChild("Anchors"), Config.PlotLook.Treadmill
+	local spot = anchors and anchors:FindFirstChild("Treadmill")
+	if spot and spot:IsA("Attachment") then
+		spot.CFrame = CFrame.new(T.At[1], T.Up, T.At[2]) * CFrame.Angles(0, math.rad(T.Yaw), 0)
+	end
+end
 for index, plot in plotModels do
 	for _, level in LEVELS do
 		local r = {{ index = index, level = level.name }}
@@ -900,8 +910,8 @@ for index, plot in plotModels do
 			-- Task 27: as bases em 3D. Com o Cerca<n>, a Farm e a Esteira do Blender (Models.Init carregou do
 			-- Config.Models): o modelo entra sem colisão, o que colide em blocos fica quase invisível, as folhas do portão do
 			-- modelo viram filhas da peça Gate, a máquina fica como uma âncora do mapa (Anchor, Model3D, Rolo e Nota com o
-			-- pivô no ponto do Config, Spin e Print) e a esteira tem a lona, o painel e o SignPoint (o lugar publicado não tem a
-			-- âncora Treadmill: a esteira vai para o Config.PlotLook.Treadmill.At)
+			-- pivô no ponto do Config, Spin e Print) e a esteira tem a lona, o painel e o SignPoint, no palco do lado de fora do
+			-- muro, com o painel para a praça (a âncora Treadmill posta acima no lugar do Config.PlotLook.Treadmill)
 			local t27 = {{}}
 			local hidden = Config.Combat.WallModelAlpha
 			local function modelParts(root)
@@ -933,13 +943,18 @@ for index, plot in plotModels do
 				local fenceModel = built:FindFirstChild("Fence")
 				local cerca = fenceModel and fenceModel:FindFirstChild("Cerca" .. fenceLv)
 				local gate = built:FindFirstChild("Gate")
-				local c = {{ level = fenceLv, present = cerca ~= nil, leaves = 0, lights = 0 }}
+				local c = {{ level = fenceLv, present = cerca ~= nil, leaves = 0, old = 0, lights = 0 }}
 				if cerca then c.parts, c.solid = modelParts(cerca) end
-				for _, d in gate and gate:GetChildren() or {{}} do
-					if d:IsA("BasePart") and string.sub(d.Name, 1, 7) == "Portao_" and not d.CanCollide and not d.CanQuery then
+				-- as folhas que a tela gira (o Portao<n>, ou as em blocos): cada peça diz de que folha é; o portão desenhado na cerca saiu
+				for _, d in gate and gate:GetDescendants() or {{}} do
+					if d:IsA("BasePart") and string.match(d:GetAttribute("Leaf") or d.Name, "^Folha[ED]") and not d.CanCollide and not d.CanQuery then
 						c.leaves += 1
 					end
 				end
+				for _, d in cerca and cerca:GetDescendants() or {{}} do
+					if string.sub(d.Name, 1, 7) == "Portao_" then c.old += 1 end
+				end
+				c.model = gate ~= nil and gate:FindFirstChild("Portao" .. fenceLv) ~= nil
 				c.gateOk = gate ~= nil and gate.Transparency >= 1 and gate.CanCollide and gate.CanQuery
 				-- o cercado segura o dono e quem está dentro também; só o vão do portão dá passagem para eles
 				local PhysicsService = game:GetService("PhysicsService")
@@ -1002,6 +1017,27 @@ for index, plot in plotModels do
 					end
 					c.bodiesWant = #Config.PlotLook.Treadmill.Bodies[1]
 					c.signPoint = tread:FindFirstChild("Console") ~= nil and tread.Console:FindFirstChild("SignPoint") ~= nil
+					-- do lado de fora do muro, de frente para a praça, e o que colide inteiro em cima do palco (o último dos Under.Pads)
+					local base = plot.Anchors.CFrame
+					local pad = Config.Terrain.Under.Pads[#Config.Terrain.Under.Pads]
+					local belt = tread:FindFirstChild("Belt")
+					local rel = belt and base:ToObjectSpace(belt.CFrame)
+					c.front, c.wall = rel and rel.Position.Z, Config.Map.PlotDepth / 2
+					c.faces = belt and (-belt.CFrame.RightVector):Dot((Vector3.new(0, belt.Position.Y, 0) - belt.Position).Unit) -- para o meio da praça
+					c.edge = 0
+					for _, d in tread:GetChildren() do
+						if d:IsA("BasePart") and d.CanCollide then
+							local half = d.Size / 2
+							for _, x in {{ -half.X, half.X }} do
+								for _, z in {{ -half.Z, half.Z }} do
+									local corner = base:PointToObjectSpace((d.CFrame * CFrame.new(x, -half.Y, z)).Position)
+									c.edge = math.max(c.edge, (Vector3.new(corner.X, 0, corner.Z) - Vector3.new(pad.U, 0, pad.W)).Magnitude)
+									c.low = math.min(c.low or corner.Y, corner.Y)
+								end
+							end
+						end
+					end
+					c.radius, c.up = pad.SizeU / 2, Config.PlotLook.Treadmill.Up
 				end
 				t27.tread = c
 			end
@@ -1200,6 +1236,7 @@ do
 			r.level = profile.Data.Treadmill.Level
 			-- a lona não anda no servidor (quem segura o corredor é a tela dele): o modelo avisa que rola (Running)
 			r.runAttr = tread:GetAttribute("Running")
+			r.training = TM.Training(FAKE)
 			r.beltSpeed = belt.AssemblyLinearVelocity.Magnitude
 			r.attrLevel, r.attrTier, r.attrBar = tread:GetAttribute("Level"), tread:GetAttribute("Tier"), tread:GetAttribute("Bar")
 			-- parado em cima da lona: nada enche e a lona para
@@ -1208,6 +1245,7 @@ do
 			TM.Step(FAKE, 1)
 			r.stillGain = profile.Data.Treadmill.Bar - before
 			r.stillAttr = tread:GetAttribute("Running")
+			r.stillTraining = TM.Training(FAKE)
 			-- o aviso da tela (Treadmill.OnRun): o MoveDirection parado no servidor e a tela dizendo que corre: enche; avisou que
 			-- parou, ou o aviso venceu (RunFresh): não enche mais
 			if type(TM.OnRun) == "function" then
@@ -1251,8 +1289,17 @@ do
 					standOn(belt2)
 					move = -belt2.CFrame.RightVector
 					before = profile.Data.Treadmill.Bar
+					-- o aviso de quem é a esteira (TREAD_OTHER): um só, para quem subiu, com o nome do dono
+					local told = {{}}
+					Registry.Remotes = setmetatable({{ NotifyPlayer = function(to, key, args, kind)
+						table.insert(told, {{ to = to, key = key, args = args, kind = kind }})
+					end }}, {{ __index = realRemotes }})
+					TM.Step(FAKE, 1)
 					TM.Step(FAKE, 1)
 					TM.Step(OTHER, 1)
+					Registry.Remotes = realRemotes
+					r.guest = #told == 1 and told[1].to == FAKE and told[1].key == "TREAD_OTHER" and told[1].args.name == OTHER.DisplayName
+					r.guests, r.otherTraining = #told, TM.Training(FAKE) or TM.Training(OTHER)
 					r.otherGain = profile.Data.Treadmill.Bar - before
 					r.otherSave = profile2.Data.Treadmill.Bar
 					r.otherBelts = tread:GetAttribute("Running") == true or belt2.Parent:GetAttribute("Running") == true
@@ -2826,10 +2873,10 @@ def check(result):
         c = t.get("cerca")
         if c:
             seen27.add("Cerca")
-            row(c.get("present") and c.get("parts", 0) > 3 and c.get("solid") == 0 and c.get("leaves", 0) > 0 and c.get("gateOk")
+            row(c.get("present") and c.get("parts", 0) > 3 and c.get("solid") == 0 and c.get("leaves", 0) > 3 and c.get("old") == 0 and c.get("gateOk")
                 and c.get("lights") == (2 if c.get("level") == 3 else 0),
                 f"{where}: Cerca{c.get('level')} sem colisão ({c.get('parts')} peças, {c.get('solid')} colidem), {c.get('leaves')} "
-                f"folhas do portão na peça Gate (invisível e sólida: {c.get('gateOk')}), {c.get('lights')} luzes")
+                f"peças de folha do portão na peça Gate ({'o modelo' if c.get('model') else 'em blocos'}; invisível e sólida: {c.get('gateOk')}), {c.get('lights')} luzes")
             row(c.get("holds") == 5 and c.get("passes") and c.get("opaque") == (5 if c.get("level") == 3 else 0),
                 f"{where}: o cercado segura o dono também ({c.get('holds')}/5 lados) e só o portão dá passagem ({c.get('passes')}); "
                 f"{c.get('opaque')} lados opacos por dentro do modelo")
@@ -2856,6 +2903,12 @@ def check(result):
                 and e.get("bodies") == e.get("bodiesWant"),
                 f"{where}: {e.get('name')} sem colisão ({e.get('solid')} colidem), lona, painel e corpo quase invisíveis {e.get('structure')} "
                 f"({e.get('decor')} enfeites), o corpo que não se atravessa {e.get('bodies')}/{e.get('bodiesWant')}, SignPoint {e.get('signPoint')}")
+            front, wall, faces = e.get("front") or 0, e.get("wall") or 0, e.get("faces") or 0
+            off, low, up = math.degrees(math.acos(min(1, faces))), e.get("low") or 0, e.get("up") or 0
+            row(front > wall > 0 and off < 1 and up > 0 and low > -0.01 and 0 < (e.get("edge") or 0) <= (e.get("radius") or 0),
+                f"{where}: a esteira do lado de fora do muro (a lona a {front:.1f} do meio do terreno, o muro a {wall:.1f}), quem corre olha reto "
+                f"para o centro da praça ({off:.2f} grau de erro) e o que colide cabe no palco de {up:.1f} de altura ({e.get('edge') or 0:.1f} de "
+                f"{e.get('radius') or 0:.1f}; a parte mais baixa em {low:.2f})")
     for name in ("Cerca", "Farm", "Esteira"):
         if name not in seen27:
             info(f"Models3D sem {name} no servidor: a troca da Task 27 não foi conferida")
@@ -2912,6 +2965,11 @@ def check(result):
         and not tr.get("otherErr"),
         f"esteira: correndo na lona de outro dono (2º dono falso) não enche ({tr.get('otherGain')}; a dele {tr.get('otherSave')}) "
         f"e nenhuma lona rola ({tr.get('otherBelts')})" + (f": {tr.get('otherErr')}" if tr.get("otherErr") else ""))
+    row(tr.get("training") is True and tr.get("stillTraining") is False and tr.get("otherTraining") is False,
+        f"esteira: treinando (não leva nem dá golpe) só quem corre na própria ({tr.get('training')}); parado em cima dela "
+        f"({tr.get('stillTraining')}) ou na de outra pessoa ({tr.get('otherTraining')}), não")
+    row(tr.get("guest") is True,
+        f"esteira: quem sobe na de outra pessoa lê de quem ela é, um aviso só (TREAD_OTHER, {tr.get('guests')} em 2 passos)")
     up_bar = tr.get("upBar")
     row(tr.get("upLevel") == 1 and isinstance(up_bar, (int, float)) and 0 < up_bar < 1 and tr.get("upBase") == 16.2
         and abs((tr.get("upWalk") or 0) - 16.2) < 1e-3 and tr.get("upAttr") == 1 and tr.get("events") == 1 and tr.get("eventTo") is True

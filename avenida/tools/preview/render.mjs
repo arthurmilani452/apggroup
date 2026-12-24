@@ -192,7 +192,7 @@ try {
 	if (actors) query.push('atores=1');
 	if (sizeArg) query.push(`tamanho=${photoW}x${photoH}`);
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
-	await page.waitForFunction(() => window.ready !== undefined, null);
+	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: Number(process.env.AVENIDA_ESPERA || 60) * 1000 }); // (AVENIDA_ESPERA: segundos, para uma máquina cheia)
 	await page.evaluate(() => window.ready);
 	if (checkModels) process.exitCode = await checkBoxes(page);
 	else if (filmPath) await shootFilm(page);

@@ -56,11 +56,12 @@ for _, p in game:GetService("Workspace"):FindFirstChild("Plots"):GetChildren() d
 end
 assert(plot, "o lugar não tem o terreno 1")
 local base = plot:FindFirstChild("Anchors").CFrame
-local anchors = {}
+local anchors, frames = {}, {}
 for _, att in plot:FindFirstChild("Anchors"):GetChildren() do
 	if att:IsA("Attachment") then
 		local p = att.CFrame.Position
 		anchors[att.Name] = { round(p.X), round(p.Y), round(p.Z) }
+		frames[att.Name] = att.CFrame
 	end
 end
 
@@ -117,14 +118,16 @@ end
 
 local built = Shim.Build(builder, plot, 1, { House = 1, Fence = 0, Farm = 1, Pistons = {} })
 local farm = anchors.Farm
-local tread = anchors.Treadmill or { Look.Treadmill.At[1], 0, Look.Treadmill.At[2] }
 local machineAt = { farm[1], 0, farm[3] }
-local treadAt = { tread[1], 0, tread[3] }
+-- a esteira fica girada, em cima do palco: as peças dela saem no frame da âncora inteiro (o lugar, a altura e o giro)
+local T = Look.Treadmill
+local treadFrame = frames.Treadmill or roblox.CFrame.new(T.At[1], T.Up, T.At[2]) * roblox.CFrame.Angles(0, math.rad(T.Yaw), 0)
+local treadAt = { round(treadFrame.Position.X), round(treadFrame.Position.Y), round(treadFrame.Position.Z) }
 local function frameOf(at: { number }): any
 	return roblox.CFrame.new(at[1], at[2], at[3])
 end
 local console = built:FindFirstChild("Treadmill"):FindFirstChild("Console")
-local point = (base:ToObjectSpace(console.CFrame * console:FindFirstChild("SignPoint").CFrame)).Position - frameOf(treadAt).Position
+local point = treadFrame:ToObjectSpace(base:ToObjectSpace(console.CFrame * console:FindFirstChild("SignPoint").CFrame)).Position
 
 local out = {
 	plot = { width = Config.Map.PlotWidth, depth = Config.Map.PlotDepth },
@@ -134,6 +137,7 @@ local out = {
 		Sink = Look.Sink,
 		FloorTop = Look.FloorTop,
 		GateWidth = Look.GateWidth,
+		GateLeaf = Look.GateLeaf,
 		FenceHeight = heights,
 		Fence = Look.Fence,
 		Machine = Look.Machine,
@@ -149,7 +153,7 @@ local out = {
 	machine = { frame = machineAt, blocks = rows(built:FindFirstChild("FarmMachine1"), frameOf(machineAt)) },
 	treadmill = {
 		frame = treadAt,
-		blocks = rows(built:FindFirstChild("Treadmill"), frameOf(treadAt)),
+		blocks = rows(built:FindFirstChild("Treadmill"), treadFrame),
 		signPoint = { round(point.X), round(point.Y), round(point.Z) },
 	},
 }

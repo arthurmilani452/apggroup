@@ -18,6 +18,16 @@ return function(t)
 	t.check(not CB.CanHit(p({ Id = 1, Carrying = true }), v, 10), "carregando não ataca")
 	t.check(not CB.CanHit(a, p({ Id = 2, ProtectedUntil = 12 }), 10), "protegido")
 	t.check(CB.CanHit(a, p({ Id = 2, ProtectedUntil = 12 }), 12), "proteção acabou")
+	-- a esteira fica do lado de fora do muro: quem corre na própria não leva e não bate; ela não é esconderijo de ladrão
+	t.check(not CB.CanHit(a, p({ Id = 2, Training = true }), 10), "treinando não leva")
+	t.check(not CB.CanHit(p({ Id = 1, Training = true }), v, 10), "treinando não bate")
+	t.check(not CB.CanHit(p({ Id = 1, Training = true }), p({ Id = 2, Training = true }), 10), "dois treinando: nada")
+	t.check(CB.CanHit(a, p({ Id = 2, Training = true, Carrying = true }), 10), "com o malote nas costas a esteira não protege")
+	t.check(CB.CanHit(a, p({ Id = 2, Training = true, Chased = true }), 10), "visto roubando a esteira não protege")
+	t.check(CB.CanHit(a, p({ Id = 2, Chased = true }), 10) and CB.CanHit(p({ Id = 1, Chased = true }), v, 10), "Chased sozinho não muda nada")
+	local combat = t.readFile("avenida/src/ServerScriptService/Game/Combat.luau")
+	t.check(string.find(combat, "Training = Registry.Treadmill ~= nil and Registry.Treadmill.Training(player)", 1, true) ~= nil
+		and string.find(combat, 'Chased = player:GetAttribute("Chased") == true', 1, true) ~= nil, "o servidor diz quem treina e quem foi visto")
 
 	t.eq(CB.Damage("PeDeCabra", 1, false, "gate"), 66)
 	t.eq(CB.Damage("PeDeCabra", 1, false, "player"), 22)

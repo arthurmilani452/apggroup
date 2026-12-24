@@ -22,9 +22,16 @@ builder/bases.py):
   LinhasBase a faixa pintada em volta da base, de cantos redondos, aberta no caminho do portão, no frame da âncora (o chão
              das camadas finas em y = 0), plana no lado de cima das faixas em blocos: o miolo (Linha, a âncora repinta na
              cor da base) e as duas bordas brancas (Borda);
-  Quintal    o chão arrumado de cada base (frame do terreno, medidas no bases.YARD): o piso claro da máquina de dinheiro e o tapete da
-             esteira, com a beirada na cor da base (Cor, a âncora repinta), as pedras até o caminho, os canteiros da frente, as
-             lampadinhas e o cantinho dos caixotes e dos sacos de dinheiro.
+  Quintal2   o chão arrumado de cada base (frame do terreno, medidas no bases.YARD): o piso claro da máquina de dinheiro e o tapete
+             redondo da mesa do plano, com a beirada na cor da base (Cor, a âncora repinta), as pedras até o caminho, os canteiros da
+             frente, as lampadinhas, o cantinho dos caixotes e dos sacos de dinheiro e a mesa: um carretel de cabo com o mapa do golpe,
+             a lanterna e o maço de notas em cima, e três caixotes para sentar. (O Quintal de antes tinha o tapete da esteira e os halteres:
+             ela foi para o lado de fora. Ele segue no grupo enquanto o jogo no ar usa.)
+  PalcoEsteira  o palco redondo da esteira, do lado de fora do muro (bases.STAGE; frame do terreno, a origem no meio dele, no chão): a
+             porta de um cofre deitada na grama. O anel de fora é da cor da base (Cor), com os pinos de aço da porta para fora e uma
+             lâmpada entre um e outro; o degrau de cima tem uma fita de luz em volta (Lampada, acende de noite), e o tampo escuro leva as
+             marcas de um velocímetro, que ficam vermelhas do lado da frente da esteira; no meio, o volante do cofre, que só aparece quando
+             o terreno está sem dono.
 Tudo enxuto (bases.TRIS): as bases contam 7 vezes nas vistas (R-A16c).
 
 Rodar: python3 avenida/builder/build.py e depois python3 avenida/art/blender/build_all.py Bases"""
@@ -492,11 +499,139 @@ def pad(m, label, color, u, w, su, sw, radius, top, thick=0.24, steps=3):
     m.prism(label, color, lp.rounded_outline(box, radius, steps=steps), thick, pos=(0, top - thick / 2, 0), plane="XZ")
 
 
+def shape_shell(bm, profile, segments=40):
+    """Torno sem as tampas: o perfil [(raio, y), ...] vai do chão, por fora, subindo e entrando; raio 0 no fim fecha o meio."""
+    rings = []
+    for r, y in profile:
+        if r <= 1e-6:
+            rings.append([bm.verts.new((0.0, y, 0.0))])
+        else:
+            rings.append([bm.verts.new((r * math.cos(2 * math.pi * k / segments), y, -r * math.sin(2 * math.pi * k / segments))) for k in range(segments)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(segments):
+            j = (k + 1) % segments
+            bm.faces.new((a[k], a[j], b[0]) if len(b) == 1 else (a[k], a[j], b[j], b[k]))
+
+
+def shape_ticks(bm, rows, y):
+    """Riscos pintados num tampo: [(graus, raio de dentro, raio de fora, meia largura)], só a face de cima, na altura y."""
+    for deg, r0, r1, half in rows:
+        c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        corners = ((r0, half), (r0, -half), (r1, -half), (r1, half))
+        face = bm.faces.new([bm.verts.new((r * c - t * s, y, r * s + t * c)) for r, t in corners])
+        if face.normal.y < 0 or face.calc_center_median() is None:
+            face.normal_flip()
+
+
+def round_pad(m, label, color, u, w, radius, top, thick=0.24, segments=18):
+    ring = [(u + radius * math.cos(2 * math.pi * k / segments), w + radius * math.sin(2 * math.pi * k / segments)) for k in range(segments)]
+    m.prism(label, color, ring, thick, pos=(0, top - thick / 2, 0), plane="XZ")
+
+
+STEEL, STEEL_LIGHT = lp.rgb(58, 62, 80), lp.rgb(96, 102, 126)
+GLOW = lp.rgb(255, 214, 120)
+LENS = lp.rgb(255, 247, 222)  # a lente do holofote: vidro claro de dia, acesa de noite (swap.NIGHT_BOARDS)
+PAPER = lp.rgb(250, 238, 206)
+
+
+def spot(m, deg, r, y, look):
+    """Um holofote do palco, em pé no aro, na direção `deg`: o pezinho e o garfo de ferro, a caixa escura, o aro dourado e a lente, que olha
+    para `look` e um pouco para cima (da praça ela aparece quase de frente, e a luz cai na grama em volta)."""
+    M = lp.place((r * math.cos(math.radians(deg)), y, r * math.sin(math.radians(deg))), (0, -look, 0))
+    m.add("Ferro", STEEL_LIGHT, lp.shape_box, M @ lp.place((0, 0.06, 0)), size=(0.56, 0.12, 1.3))
+    for side in (-1, 1):
+        m.add("Ferro", STEEL_LIGHT, lp.shape_box, M @ lp.place((0, 0.44, 0.59 * side)), size=(0.26, 0.76, 0.1))
+    front = M @ lp.place((0, 0.74, 0), (0, 0, -62))  # o +Y daqui é o eixo da luz: 28 graus acima do chão
+    back = M @ lp.place((0, 0.74, 0), (0, 0, 118))
+    m.add("Caixa", INK, shape_shell, back, profile=[(0.5, -0.2), (0.36, 0.56), (0, 0.56)], segments=8)
+    m.add("Ouro", GOLD, shape_shell, front, "Metal", profile=[(0.5, 0.14), (0.66, 0.22), (0.66, 0.5), (0.53, 0.5)], segments=8)
+    m.add("Lampada", LENS, shape_shell, front, profile=[(0.53, 0.45), (0, 0.6)], segments=8)
+
+
+def palco():
+    """O palco da esteira (bases.STAGE): a porta de cofre deitada, com o velocímetro no tampo e os holofotes em volta."""
+    S = bases.STAGE
+    out, inner, step, top = S["radius"], S["inner"], S["step"], S["top"]
+    m = lp.Model("PalcoEsteira", limit=bases.TRIS["PalcoEsteira"], view=(-0.35, 0.75, 1.1))
+    m.separate("Cor")
+    m.separate("Lampada")
+    # o anel de fora na cor da base, a fita de luz no degrau e o tampo escuro
+    # (a beirada branca separa a cor da base da grama, como na faixa pintada do chão)
+    m.add("Marca", WHITE, shape_shell, None, profile=[(out, -0.05), (out, step - 0.08), (out - 0.1, step), (out - 0.34, step)], segments=36)
+    m.add("Cor", WHITE, shape_shell, None, profile=[(out - 0.34, step), (inner, step)], segments=36)
+    m.add("Fita", GLOW, shape_shell, None, "Neon", profile=[(inner, step), (inner, top - 0.1)], segments=36)
+    m.add("Aco", STEEL, shape_shell, None, profile=[(inner, top - 0.1), (inner - 0.12, top), (0, top)], segments=36)
+    m.add("Friso", STEEL_LIGHT, shape_shell, None, profile=[(inner - 0.55, top + 0.04), (inner - 0.85, top + 0.04)], segments=36)
+    # as marcas do velocímetro: em volta da frente da esteira (o -X dela, girado S["yaw"]) elas passam do branco para o amarelo e o vermelho
+    front = 180 - S["yaw"]
+    ticks = {"white": [], "gold": [], "red": []}
+    for k in range(36):
+        deg = 10 * k
+        off = abs((deg - front + 180) % 360 - 180)
+        tone = "red" if off <= 40 else "gold" if off <= 75 else "white"
+        long = k % 3 == 0
+        ticks[tone].append((deg, inner - (2.35 if long else 1.85), inner - 1.15, 0.13 if long else 0.08))
+    m.add("Marca", WHITE, shape_ticks, None, rows=ticks["white"], y=top + 0.04)
+    m.add("MarcaAmarela", GOLD, shape_ticks, None, rows=ticks["gold"], y=top + 0.04)
+    m.add("MarcaVermelha", RED, shape_ticks, None, rows=ticks["red"], y=top + 0.04)
+    # os holofotes: dos dois lados, meio virados para a praça; a frente (o bico da esteira) e a subida, atrás, ficam livres
+    for side in (-1, 1):
+        for deg in S["spots"]:
+            spot(m, front + side * deg, (out + inner) / 2 - 0.05, step, front + side * (deg - 30))
+    # o volante do cofre, no meio (a esteira fica em cima dele)
+    m.add("Cromo", CHROME, shape_shell, None, "Metal", profile=[(2.75, top), (2.75, top + 0.14), (2.25, top + 0.14), (2.25, top)], segments=16)
+    for k in range(5):
+        M = lp.place((0, 0, 0), (0, 72 * k, 0))
+        m.add("Cromo", CHROME, lp.shape_box, M @ lp.place((1.35, top + 0.06, 0)), "Metal", size=(2.0, 0.12, 0.34))
+    m.add("Cromo", CHROME, shape_shell, None, "Metal", profile=[(0.72, top), (0.72, top + 0.2), (0, top + 0.28)], segments=10)
+    # as duas pedras que levam do caminho do portão (do lado -X do terreno) para a subida, atrás
+    for x, z in ((-11.3, -4.4), (-9.2, -6.9)):
+        round_pad(m, "Piso", CREAM, x, z, 1.05, 0.14, thick=0.2, segments=8)
+    m.pivot()
+    return m
+
+
+def table(m):
+    """A mesa do plano: o carretel de cabo em pé, com o mapa do golpe em cima, e os caixotes de sentar."""
+    u, w, rug = bases.YARD["table"]
+    round_pad(m, "Cor", WHITE, u, w, rug, 0.17)
+    round_pad(m, "Piso", CREAM, u, w, rug - 0.55, 0.21)
+    for x, r in ((5.9, 0.95), (8.3, 0.8), (10.6, 0.9)):  # as pedras até o caminho
+        round_pad(m, "Piso", CREAM, x, w - 0.5 + (0.5 if x == 8.3 else 0), r, 0.14, thick=0.2, segments=8)
+    m.cylinder("Caixote", WOOD, 0.3, 2.0, pos=(u, 0.36, w), segments=14)
+    m.cylinder("Caixote", WOOD, 1.9, 1.15, pos=(u, 1.4, w), segments=8)
+    m.cylinder("Ripa", PLANK, 0.34, 2.45, pos=(u, 2.5, w), segments=16)
+    # o mapa: o papel, a rua, dois prédios de brinquedo, o tracejado e o X vermelho
+    M = lp.place((u, 2.67, w), (0, -14, 0))
+    m.add("Papel", PAPER, lp.shape_box, M @ lp.place((0, 0.03, 0)), size=(3.5, 0.06, 2.4))
+    m.add("Faixa", NAVY_LIGHT, lp.shape_box, M @ lp.place((0.1, 0.07, 0.35)), size=(3.1, 0.04, 0.42))
+    m.add("Flor2", lp.rgb(255, 206, 60), lp.shape_box, M @ lp.place((-1.1, 0.26, -0.55)), size=(0.62, 0.42, 0.55))
+    m.add("Flor", lp.rgb(255, 120, 176), lp.shape_box, M @ lp.place((-0.25, 0.36, -0.62)), size=(0.5, 0.62, 0.5))
+    for k in range(3):
+        m.add("Marca", RED, lp.shape_box, M @ lp.place((-0.75 + 0.55 * k, 0.1, 0.35 - 0.12 * k), (0, 12, 0)), size=(0.32, 0.04, 0.13))
+    for turn in (45, -45):
+        m.add("Marca", RED, lp.shape_box, M @ lp.place((1.1, 0.1, -0.35), (0, turn, 0)), size=(0.95, 0.05, 0.2))
+    # a lanterna acesa e o maço de notas segurando as pontas do papel
+    L = lp.place((u + 1.55, 2.86, w + 1.05), (0, 128, 0))
+    m.add("Poste", INK, lp.shape_cylinder, L @ lp.place((0, 0, 0), (0, 0, 90)), length=1.0, radius=0.15, segments=6)
+    m.add("Marca", RED, lp.shape_cylinder, L @ lp.place((0.62, 0, 0), (0, 0, 90)), length=0.36, radius=0.26, segments=6)
+    m.add("Lampada", BULB, lp.shape_cylinder, L @ lp.place((0.83, 0, 0), (0, 0, 90)), "Neon", length=0.08, radius=0.21, segments=6)
+    N = lp.place((u - 1.65, 2.83, w + 0.75), (0, 32, 0))
+    m.add("Nota", BILL, lp.shape_box, N, size=(1.0, 0.32, 0.55))
+    m.add("Papel", PAPER, lp.shape_box, N, size=(0.26, 0.35, 0.58))
+    # os três caixotes de sentar
+    for turn, s in ((205, 1.55), (330, 1.45), (88, 1.6)):
+        x, z = u + 3.45 * math.cos(math.radians(turn)), w + 3.45 * math.sin(math.radians(turn))
+        M = lp.place((x, 0.2 + s / 2, z), (0, -turn + 9, 0))
+        m.add("Caixote", WOOD, lp.shape_box, M, size=(s * 0.94, s * 0.94, s * 0.94))
+        m.add("Ripa", PLANK, lp.shape_box, M @ lp.place((0, s * 0.4, 0)), size=(s, s * 0.2, s))
+
+
 def quintal():
     from Natureza import flower, puff
 
     Y = bases.YARD
-    m = lp.Model("Quintal", limit=bases.TRIS["Quintal"], view=(-0.35, 1.0, 1.1))
+    m = lp.Model("Quintal2", limit=bases.TRIS["Quintal2"], view=(0.35, 1.0, 1.1))
     m.separate("Cor")
     # o piso da máquina: a beirada na cor da base, o miolo claro e as emendas das lajotas
     u, w, su, sw = Y["pads"]["FarmPad"]
@@ -505,14 +640,9 @@ def quintal():
     for k in range(1, 4):
         m.box("Emenda", CREAM_DARK, (0.16, 0.05, sw - 1.3), pos=(u - su / 2 + su * k / 4, 0.215, w))
         m.box("Emenda", CREAM_DARK, (su - 1.3, 0.05, 0.16), pos=(u, 0.215, w - sw / 2 + sw * k / 4))
-    # o tapete da esteira: emborrachado, com duas faixas
-    u, w, su, sw = Y["pads"]["TreadPad"]
-    pad(m, "Cor", WHITE, u, w, su, sw, 2.2, 0.17)
-    pad(m, "Tapete", NAVY, u, w, su - 1.1, sw - 1.1, 1.7, 0.21)
-    for k in (-1, 1):
-        m.box("Faixa", NAVY_LIGHT, (su - 3.4, 0.05, 0.5), pos=(u, 0.215, w + k * (sw / 2 - 1.5)))
     for u, w, su, sw in Y["links"]:
         pad(m, "Piso", CREAM, u, w, su, sw, 0.6, 0.14, thick=0.2, steps=2)
+    table(m)
     # os canteiros da frente: a beirada redonda, a terra, os arbustos e as flores
     tones = (("Flor", lp.rgb(255, 120, 176)), ("Flor2", lp.rgb(255, 206, 60)), ("Flor3", WHITE))
     for side, (u, w, su, sw) in enumerate(Y["beds"]):
@@ -535,7 +665,7 @@ def quintal():
     for u, w in Y["lamps"]:
         m.cylinder("Poste", INK, 2.6, 0.16, pos=(u, 1.3, w), segments=6)
         m.cylinder("Ouro", GOLD, 0.2, 0.42, pos=(u, 2.62, w), segments=6, **METAL)
-        m.sphere("Lampada", BULB, 0.55, pos=(u, 3.1, w), segments=8, rings=5, **NEON)
+        m.sphere("Lampada", BULB, 0.55, pos=(u, 3.1, w), segments=8, rings=4, **NEON)
     # o cantinho do lucro: caixotes e sacos de dinheiro, na frente da máquina
     for x, y, z, s, turn in ((-23.6, 0, 24.8, 2.6, 8), (-23.3, 2.6, 24.9, 1.9, -16)):
         M = lp.place((x, y + s / 2, z), (0, turn, 0))
@@ -545,20 +675,13 @@ def quintal():
     for x, z, r in ((-20.6, 25.0, 1.15), (-19.0, 24.2, 0.9)):
         m.lathe("Saco", SACK, [(r * 0.8, 0.0), (r, r * 0.55), (r * 0.86, r * 1.15), (r * 0.34, r * 1.62), (r * 0.5, r * 2.0), (0.01, r * 1.95)], pos=(x, 0.02, z), segments=8)
         m.torus("Corda", GOLD_DARK, r * 0.36, r * 0.1, pos=(x, r * 1.64, z), segments=8, tube_segments=3)
-    # e o da academia: o halter e a garrafa, na beira do tapete
-    for z in (24.2, 25.7):
-        m.cylinder("Barra", CHROME, 2.6, 0.13, pos=(21.0, 0.62, z), axis="X", segments=6, **METAL)
-        for x in (-1, 1):
-            m.cylinder("Peso", RED if z < 25 else lp.rgb(60, 130, 255), 0.5, 0.6, pos=(21.0 + x * 1.15, 0.62, z), axis="X", segments=8)
-    m.lathe("Garrafa", lp.rgb(90, 214, 255), [(0.42, 0), (0.42, 1.0), (0.2, 1.3)], pos=(24.0, 0.02, 24.6), segments=7)
-    m.cylinder("Tampa", WHITE, 0.3, 0.24, pos=(24.0, 1.42, 24.6), segments=6)
     m.pivot()
     return m
 
 
 def build():
     fences = {f["level"]: f for f in layout()["fences"]}
-    return [cerca1(fences[1]), cerca2(fences[2]), cerca3(fences[3]), farm(), esteira(), linhas(), quintal()]
+    return [cerca1(fences[1]), cerca2(fences[2]), cerca3(fences[3]), farm(), esteira(), linhas(), quintal(), palco()]
 
 
 if __name__ == "__main__":

@@ -184,8 +184,8 @@ def test_album_picture_has_every_machine():
 # ---------------------------------------------------------------- o quintal da base
 
 def test_yard_keeps_the_way_clear():
-    """O Quintal (o piso da máquina, o tapete da esteira, os canteiros, as lampadinhas) fica dentro das linhas pintadas e fora do caminho."""
-    row = rows()["Quintal"]
+    """O Quintal2 (o piso da máquina, a mesa do plano, os canteiros, as lampadinhas) fica dentro das linhas pintadas e fora do caminho."""
+    row = rows()["Quintal2"]
     inner = 30 - bases.LINES["inset"] - bases.LINES["width"]
     assert -inner <= row["min"][0] and row["max"][0] <= inner, (row["min"], row["max"])
     assert row["max"][2] <= bases.LINES["front"] - bases.LINES["width"] and row["min"][1] >= -0.15, row
@@ -194,10 +194,11 @@ def test_yard_keeps_the_way_clear():
         assert abs(u) - su / 2 >= 4, (u, w, su, sw)
     for u, w in Y["lamps"]:
         assert abs(u) > 5 and w < 32
-    # o piso debaixo de cada coisa: a máquina inteira e a esteira (da âncora) em cima do dela
-    farm, tread = Y["pads"]["FarmPad"], Y["pads"]["TreadPad"]
+    # o piso debaixo da máquina, inteira, e a mesa do plano do outro lado do caminho, com lugar para andar em volta
+    farm = Y["pads"]["FarmPad"]
     assert abs(farm[0] - bases.MINT[0]) < 1 and farm[1] == bases.MINT[1]
-    assert abs(tread[0] - bases.TREADMILL[0]) < 3 and tread[1] == bases.TREADMILL[1]
+    u, w, rug = Y["table"]
+    assert u - rug >= 4 + 5 and u + rug <= inner - 4 and w + rug <= bases.LINES["front"] - 10 and w - rug >= 2, Y["table"]
 
 
 def _corners():

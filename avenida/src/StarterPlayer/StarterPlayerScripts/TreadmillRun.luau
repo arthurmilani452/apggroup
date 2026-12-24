@@ -1,15 +1,17 @@
 --[[
 	TreadmillRun (ModuleScript em StarterPlayer > StarterPlayerScripts): correr na própria esteira.
 	Quem mexe o personagem de um jogador é a tela dele, então é aqui que a esteira o segura no lugar:
-	  • a cada quadro, em cima da própria lona e andando para o painel (TreadmillLook.Faces: o direcional do celular pode estar torto), a
-	    lona ganha, só nesta tela, a velocidade contrária à dele (AssemblyLinearVelocity, a esteira rolante do Roblox) e um puxão para o
-	    meio: ele corre parado. Para trás ou para o lado a lona para e ele desce andando;
+	  • subiu na própria lona, já corre sozinho, sem segurar nada (TreadmillLook.Grip): o boneco vira para o painel, vai para o meio e fica
+	    correndo parado. Quem empurra para a frente corre igual: a lona ganha, só nesta tela, a velocidade contrária à dele
+	    (AssemblyLinearVelocity, a esteira rolante do Roblox). Para o lado ou para trás a lona solta e ele desce andando;
+	  • pular (tecla, botão do celular ou controle) sai da esteira com um pulo para o lado livre; ela só pega de novo se ele voltar;
+	  • num mini-jogo (TreadmillGames) o pulo e o lado são dele: a lona não solta e leva o corredor para a faixa que o jogo diz;
 	  • avisa o servidor (remoto TreadmillRun): true na hora e a cada Refresh segundos, false quando para. Quem enche a barra e sobe o
 	    nível é o servidor, que confere que ele está mesmo em cima da lona dele;
-	  • se a animação de correr do personagem não tocar (parado no mundo, o Roblox pode achar que ele está parado), toca a dele mesmo;
+	  • a animação de correr do personagem (parado no mundo, o Roblox acha que ele está parado): toca a dele mesmo;
 	  • a barra embaixo da tela enquanto ele está na esteira: a velocidade de agora, bem grande, e a do próximo nível; o nome da esteira, o
 	    nível, quanto falta e qual é a próxima esteira a liberar;
-	  • a cada passo (Step.Every) sobe um "+10" com o tênis: é o que a barra encheu nesse tempo, em pontos (TreadmillLook.StepPoints);
+	  • em volta de quem corre não tem texto nenhum (pedido do dono, 24/12): o ganho é a barra enchendo;
 	  • a placa de melhorar o treino ao lado da própria esteira (só o dono vê): quanto treina agora e depois, o preço e o botão, que faz a
 	    mesma compra do painel da base; com dinheiro para comprar, um "!" pula em cima dela;
 	  • a festa de cada nível (Level): o letreiro com a velocidade nova; quando chega uma esteira nova, maior e com confete.
@@ -21,7 +23,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -31,6 +33,7 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local TreadmillLook = require(Shared:WaitForChild("TreadmillLook"))
+local TreadmillPlay = require(Shared:WaitForChild("TreadmillPlay"))
 local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local BaseSign = require(script.Parent:WaitForChild("BaseSign"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -38,6 +41,7 @@ local Hud = require(script.Parent:WaitForChild("Hud"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local TreadmillFX = require(script.Parent:WaitForChild("TreadmillFX"))
+local TreadmillGames = require(script.Parent:WaitForChild("TreadmillGames"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -46,6 +50,7 @@ local TreadmillRun = {}
 local C = UI.Colors
 local S = Config.FX.Treadmill
 local B = S.Bar
+local MIDDLE = (Config.PlotLook.Treadmill.Belt.X0 + Config.PlotLook.Treadmill.Belt.X1) / 2 -- o meio da lona, no frame da esteira
 local player = Players.LocalPlayer
 
 type Card = { frame: Frame, title: TextLabel, level: TextLabel, speed: TextLabel, after: TextLabel, goal: TextLabel, fill: Frame, points: TextLabel }
@@ -56,13 +61,17 @@ local remote: RemoteEvent? = nil
 local belt: BasePart? = nil -- a lona da própria base
 local model: Model? = nil
 local running = false
+local away = false -- pulou fora: a lona não pega de novo sozinha
+local jumped = false -- pediu o pulo desde o quadro passado
+local jumpAt = 0 -- a última vez que o botão de pular estava apertado
+local hop: { side: Vector3, till: number }? = nil
+local turned: Humanoid? = nil -- quem está com o AutoRotate desligado por nós
+local runs, runSince = 0, 0 -- quantas vezes já correu nesta visita e desde quando corre agora
 local toldAt = 0
 local track: AnimationTrack? = nil
 local trackOf: Animator? = nil
-local steppedAt = 0
 local snapshot: any = nil
 local sign: any = nil -- a BaseSign da própria esteira, com o Model dela
-local random = Random.new()
 
 local function speedText(speed: number): string
 	return Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", if Locale.Language() == "pt" then "," else ".")
@@ -97,6 +106,60 @@ local function spot(b: BasePart, root: BasePart): Vector3?
 		return at
 	end
 	return nil
+end
+
+-- com o pé na lona? (a raiz fica a HipHeight e meia raiz do chão; no R6, 2 studs de perna)
+local function feetOn(b: BasePart, root: BasePart, humanoid: Humanoid, at: Vector3): boolean
+	local legs = if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight
+	return at.Y - b.Size.Y / 2 <= legs + root.Size.Y / 2 + S.Feet
+end
+
+-- a câmera manda no giro do boneco (trava de mira, primeira pessoa): aí ninguém mexe nele
+local function cameraTurns(): boolean
+	local ok, kind = pcall(function()
+		return UserSettings():GetService("UserGameSettings").RotationType
+	end)
+	return ok and kind == Enum.RotationType.CameraRelative
+end
+
+local function letTurn()
+	if turned then
+		turned.AutoRotate = true
+		turned = nil
+	end
+end
+
+-- de frente para o painel, girando macio; o AutoRotate volta quando a lona solta
+local function face(humanoid: Humanoid, root: BasePart, axis: Vector3, dt: number)
+	if cameraTurns() then
+		letTurn()
+		return
+	end
+	if turned ~= humanoid then
+		letTurn()
+		humanoid.AutoRotate = false
+		turned = humanoid
+	end
+	local ahead = Vector3.new(-axis.X, 0, -axis.Z).Unit
+	local look = root.CFrame.LookVector
+	local share = TreadmillLook.Turn(math.atan2(look:Cross(ahead).Magnitude, look:Dot(ahead)), dt)
+	if share > 0 then
+		root.CFrame = root.CFrame:Lerp(CFrame.lookAt(root.Position, root.Position + ahead), share)
+	end
+end
+
+-- pular fora: cai ao lado da lona, do lado que o direcional pede ou do que estiver livre
+local function hopOff(b: BasePart, root: BasePart, at: Vector3, move: Vector3)
+	local toward = -b.CFrame.LookVector -- o +Z da lona
+	local side = TreadmillLook.HopSide(at.Z, move:Dot(toward))
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { root.Parent :: Instance }
+	params.RespectCanCollide = true
+	local far = S.Hop.Speed * S.Hop.Time + 1
+	if workspace:Raycast(root.Position, toward * side * far, params) and not workspace:Raycast(root.Position, toward * -side * far, params) then
+		side = -side
+	end
+	hop = { side = toward * side * S.Hop.Speed, till = os.clock() + S.Hop.Time }
 end
 
 -- a animação de correr do próprio personagem (a do Animate), quando a do Roblox não toca sozinha
@@ -148,47 +211,12 @@ local function tell(on: boolean)
 		remote:FireServer(on)
 	end
 	if on ~= running then
+		if on then
+			runs, runSince = runs + 1, now
+		end
 		player:SetAttribute("Treading", if on then true else nil) -- só nesta tela: a oferta do TREINO 2x espera uns minutos de esteira (StoreOffer)
 	end
 	running = on
-end
-
--- um "+10" com o tênis, que pula perto do corredor e sobe
-local function pop(root: BasePart, tier: number, tone: Color3)
-	local P = S.Step
-	local side = root.CFrame.RightVector * random:NextNumber(-P.Spread, P.Spread)
-	local from = side + Vector3.new(0, random:NextNumber(P.High[1], P.High[2]), 0)
-	local tag = Instance.new("BillboardGui")
-	tag.Name = "StepPop"
-	tag.Size = UDim2.fromOffset(P.W, P.H)
-	tag.StudsOffsetWorldSpace = from
-	tag.LightInfluence = 0
-	tag.AlwaysOnTop = true
-	tag.MaxDistance = P.Far
-	tag.Adornee = root
-	local icon = Instance.new("ImageLabel")
-	icon.BackgroundTransparency = 1
-	icon.Size = UDim2.new(0, P.H, 1, 0)
-	icon.Image = AssetIds.tenis or AssetIds.esteira
-	icon.ScaleType = Enum.ScaleType.Fit
-	icon.Parent = tag
-	local label = UI.label({
-		Name = "Text", Position = UDim2.fromOffset(P.H + 4, 0), Size = UDim2.new(1, -P.H - 4, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = tone, StrokeThickness = 3,
-		Text = "+" .. TreadmillLook.StepPoints(TreadmillRules.Rate(tier)), Parent = tag,
-	})
-	tag.Parent = root
-	local out = TweenInfo.new(P.Life * 0.4, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, P.Life * 0.6)
-	local stroke = label:FindFirstChildOfClass("UIStroke")
-	TweenService:Create(label, out, { TextTransparency = 1 }):Play()
-	TweenService:Create(icon, out, { ImageTransparency = 1 }):Play()
-	if stroke then
-		TweenService:Create(stroke, out, { Transparency = 1 }):Play()
-	end
-	if not UI.lessMotion() then
-		UI.popIn(label)
-		TweenService:Create(tag, TweenInfo.new(P.Life, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = from + Vector3.new(0, P.Rise, 0) }):Play()
-	end
-	task.delay(P.Life + 0.05, tag.Destroy, tag)
 end
 
 local function dropSign()
@@ -206,12 +234,14 @@ local function paintSign()
 	local tier = if type(snapshot) == "table" then TreadmillRules.TierOf(snapshot) else tonumber(s.Model:GetAttribute("Tier")) or 1
 	local price = TreadmillRules.TierPrice(tier + 1)
 	local now = TreadmillLook.StepPoints(TreadmillRules.Rate(tier))
+	local can = price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Treadmill", nil) == true
 	s.Paint(
 		Locale.T(if price then "TREAD_SIGN" else "TREAD_SIGN_MAX"),
 		if price then Locale.T("TREAD_SIGN_GAIN", { now = now, next = TreadmillLook.StepPoints(TreadmillRules.Rate(tier + 1)) }) else Locale.T("TREAD_STEP", { n = now }),
 		if price then PanelKit.Money(price) else nil,
-		price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Treadmill", nil) == true
+		can
 	)
+	s.Alert.Enabled = can and not running -- correndo, nada escrito no ar em volta dele: o botão verde já chama
 end
 
 -- a placa ao lado da própria esteira; some e volta com a base
@@ -271,6 +301,7 @@ local function show(standing: boolean)
 	c.points.Text = if need then Format.Short(TreadmillLook.Points(tonumber(m:GetAttribute("Bar")) or 0)) .. " / " .. Format.Short(TreadmillLook.Points(need)) else ""
 	c.goal.Text = if not running
 		then Locale.T("TREAD_HINT")
+		elseif runs <= S.LeaveTip.Times and os.clock() - runSince < S.LeaveTip.Time then Locale.T("TREAD_LEAVE")
 		elseif stage then Locale.T("TREAD_GOAL", { name = nameOf(stage), level = at })
 		else Locale.T("TREAD_MAX")
 	c.goal.Text, c.after.Text = UI.upper(c.goal.Text), UI.upper(c.after.Text)
@@ -351,28 +382,59 @@ function TreadmillRun.Level(data: any)
 	end)
 end
 
-local function step()
+local function step(dt: number)
 	local b, m = belt, model
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
+	-- o pulo vem do JumpRequest e, por garantia, do próprio Humanoid (todo controle escreve nele); segurar conta uma vez
+	local pressing = jumped or (humanoid ~= nil and humanoid.Jump)
+	local jump = pressing and os.clock() - jumpAt > 0.12
+	jumped = false
+	if pressing then
+		jumpAt = os.clock()
+	end
 	if not (b and m and b.Parent and character and humanoid and root and root:IsA("BasePart")) then
 		if running then
 			tell(false)
 		end
+		away, hop = false, nil
+		letTurn()
 		return
 	end
 	local at = if humanoid.Health > 0 then spot(b, root) else nil
 	local move = humanoid.MoveDirection
 	local axis, side = b.CFrame.RightVector, b.CFrame.LookVector
-	local on = at ~= nil and TreadmillLook.Faces(move.Magnitude, -move:Dot(axis))
+	local playing, toX, toZ = TreadmillGames.Hold(m)
+	local wish = if playing and toX then "Rest" else TreadmillLook.Wish(move.Magnitude, -move:Dot(axis))
+	local on, left = TreadmillLook.Grip(running, away, at ~= nil, at ~= nil and feetOn(b, root, humanoid, at), wish, jump and not playing)
+	if left and not away and at then
+		hopOff(b, root, at, move)
+	end
+	away = left
 	local push = Vector3.zero
 	if on and at then
-		push = -move * humanoid.WalkSpeed + axis * TreadmillLook.Center(at.X) - side * TreadmillLook.Center(at.Z)
+		push = -move * humanoid.WalkSpeed
+		if toX and toZ then
+			push += axis * TreadmillPlay.Pull(at.X + MIDDLE - toX) - side * TreadmillPlay.Pull(at.Z - toZ)
+		else
+			push += axis * TreadmillLook.Center(at.X) - side * TreadmillLook.Center(at.Z)
+		end
 		push = Vector3.new(push.X, 0, push.Z)
+		face(humanoid, root, axis, dt)
+	else
+		letTurn()
 	end
 	if (b.AssemblyLinearVelocity - push).Magnitude > 1e-3 then
 		b.AssemblyLinearVelocity = push
+	end
+	local leap = hop
+	if leap then
+		if on or os.clock() >= leap.till then
+			hop = nil
+		else -- no ar o Humanoid freia quem não anda: a velocidade para o lado é dada a cada quadro
+			root.AssemblyLinearVelocity = Vector3.new(leap.side.X, root.AssemblyLinearVelocity.Y, leap.side.Z)
+		end
 	end
 	if on ~= running then
 		TreadmillFX.Rolling(m, if on then humanoid.WalkSpeed else nil)
@@ -385,22 +447,23 @@ local function step()
 		local tile = arrows.TileSize.X.Offset
 		arrows.Position = UDim2.fromOffset(-tile + (os.clock() * humanoid.WalkSpeed * B.Belt) % tile, 0)
 	end
+	local changed = on ~= running
 	tell(on)
-	animate(character, humanoid, on)
-	if on and os.clock() - steppedAt >= S.Step.Every then
-		steppedAt = os.clock()
-		if TreadmillRules.Need(tonumber(m:GetAttribute("Level")) or 0) then -- no último nível a barra não enche mais
-			pop(root, tonumber(m:GetAttribute("Tier")) or 1, C.Action)
-		end
+	if changed then
+		paintSign()
 	end
+	animate(character, humanoid, on)
 end
 
 function TreadmillRun.Start(screen: ScreenGui)
 	gui = screen
 	build(screen)
 	remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TreadmillRun", 20) :: any
-	RunService.PreSimulation:Connect(function()
-		local ok, err = pcall(step)
+	UserInputService.JumpRequest:Connect(function()
+		jumped = true
+	end)
+	RunService.PreSimulation:Connect(function(dt: number)
+		local ok, err = pcall(step, dt)
 		if not ok then
 			warn("[TreadmillRun]", err)
 			belt = nil -- procura de novo na próxima volta, sem repetir o erro a cada quadro
