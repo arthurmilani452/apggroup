@@ -256,21 +256,22 @@ local ok, err = pcall(function()
 		for kind in S.New[stage].Movers do table.insert(kinds, kind) end
 		local model = skin(stage, kinds, true)
 		local parts = model:GetChildren()
-		local home = {}
-		for i, p in parts do home[i] = p.CFrame end
 		task.wait(S.Scan + 0.1)
 		local extra
 		for _, view in fxFolder:GetChildren() do extra = extra or view:FindFirstChild("Extra") end
-		-- quanto cada peça sai do lugar em `n` quadros
+		-- quanto cada peça anda e gira em `n` quadros: a soma dos passos (medir a distância da saída engana com a que gira, que volta para perto dela)
 		local function moved(n)
-			local most = {}
+			local walked, last = {}, {}
+			for i, p in parts do walked[i], last[i] = 0, p.CFrame end
 			for _ = 1, n do
 				frames(1)
 				for i, p in parts do
-					most[i] = math.max(most[i] or 0, (p.Position - home[i].Position).Magnitude + p.CFrame.LookVector:Angle(home[i].LookVector) + p.CFrame.UpVector:Angle(home[i].UpVector))
+					local was, now = last[i], p.CFrame
+					walked[i] += (now.Position - was.Position).Magnitude + (now.LookVector - was.LookVector).Magnitude + (now.UpVector - was.UpVector).Magnitude
+					last[i] = now
 				end
 			end
-			return most
+			return walked
 		end
 		return parts, extra, moved
 	end
@@ -289,8 +290,8 @@ local ok, err = pcall(function()
 		task.wait(S.Scan + 0.1)
 		local run, runRate = moved(70), rates(extra)
 		for i, p in parts do
-			if calm[i] < 0.004 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " parada") end
-			if run[i] < calm[i] * 0.8 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " menos viva correndo") end
+			if calm[i] < 0.02 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " parada") end
+			if run[i] < calm[i] * 1.2 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " menos viva correndo") end
 			r.remade += 1
 		end
 		if not (runRate > calmRate) then table.insert(r.remadeBad, stage .. " partículas " .. calmRate .. " > " .. runRate) end

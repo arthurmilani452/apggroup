@@ -1980,7 +1980,9 @@ def build_stage(L, ry, flag):
     C(m, "StageRim", x, TOP + S["step"] / 2, z, S["step"], 2 * S["radius"], flag, exact=True, shadow=False)
     C(m, "StageGlow", x, TOP + (S["top"] - 0.1) / 2, z, S["top"] - 0.1, 2 * S["inner"] + 0.1, (255, 214, 120), "Neon", exact=True, shadow=False)
     C(m, "StageTop", x, TOP + S["top"] / 2, z, S["top"], 2 * S["inner"], (58, 62, 78), "Metal", exact=True, shadow=False)
-    ghost_ = anchor(m, "PalcoEsteira", x, TOP, z, ry=ry, colors={"Cor": flag})
+    # o palco desenhado fica um tapete (0,07) mais baixo que as Hitbox: o tapete e a água das esteiras têm o alto no mesmo plano do tampo, e dois
+    # planos iguais piscam na tela; assim eles pousam no palco
+    ghost_ = anchor(m, "PalcoEsteira", x, TOP - S["sink"], z, ry=ry, colors={"Cor": flag})
     lamp, pool = S["light"], S["pool"]
     ghost_.add(decor.light(Inst("Attachment", "NightSpot", CFrame=CF(0, lamp["y"], 0)), lamp["color"], lamp["range"], lamp["brightness"], night=True))
     url = ASSET_IDS.get(ruas.POOL["image"])
