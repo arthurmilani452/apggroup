@@ -1284,10 +1284,12 @@ Config.UI = {
 		Icon = 70, Name = 25, Step = 86, Col = 82, Small = 42, SmallStep = 50, Badge = 28, Lift = 12, Drop = 8,
 		Token = 60, CounterH = 46, TokensW = 258, TokenStay = 4, TallView = 620,
 	},
-	-- a barra das armas (WeaponBar): só as que a pessoa tem. A escolhida sobe e ganha a cor dela. TouchPx: o menor tamanho no toque
+	-- a barra das armas (WeaponBar): o cinto do ladrão, só com as que a pessoa tem, cada uma enfiada na alça dela. A escolhida pula do cinto e ganha a
+	-- cor dela. TouchPx: o menor tamanho no toque. Belt: a tira, as alças e a costura, em medidas de um lugar de Slot (crescem com ele no toque)
 	Weapons = {
-		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0055, Rest = 0.5, Rise = 9, Grow = 1.12, Icon = 0.86, PickIcon = 1.06,
+		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0055, Rise = 9, Grow = 1.12, Icon = 1, IconY = 0.42, PickIcon = 1.06,
 		KeyH = 24, NameH = 28, NameStay = 1.1, Time = 0.16,
+		Belt = { H = 20, Foot = 2, Side = 8, Radius = 8, LoopW = 24, LoopH = 25, LoopRadius = 7, StitchW = 10, StitchH = 2.6, Line = 3, Color = "#8B4F2C", Loop = "#B46A38", Stitch = "#FFD98A" },
 	},
 	-- o recado do canto de cima à direita, sem placa: uma linha só (o evento que chega ou, dentro de uma zona, o que ainda tem nas lojas dela)
 	Stock = { W = 344, LineH = 34, TextH = 26, TimeW = 62, IconGap = 5, Dot = 14, DotGap = 6, ShutW = 84, Gap = 14, Margin = 10 },

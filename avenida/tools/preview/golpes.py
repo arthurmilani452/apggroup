@@ -34,7 +34,7 @@ import roubo  # noqa: E402
 HERE, ROOT, mul, place, part = abertura.HERE, abertura.ROOT, abertura.mul, abertura.place, abertura.part
 ORDER = ["Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola"]
 COOL = dict(Soco=0.5, Chinelo=0.7, TacoMadeira=0.8, PeDeCabra=0.8, Estilingue=0.9, TacoAluminio=1.0, Pistola=0.4)  # o Cooldown de cada uma no Config
-FAR = dict(Soco=2.7, Chinelo=5.6, TacoMadeira=3.9, PeDeCabra=4.1, Estilingue=5.8, TacoAluminio=4.4, Pistola=6.6)
+FAR = dict(Soco=3.5, Chinelo=5.6, TacoMadeira=5.1, PeDeCabra=5.0, Estilingue=5.8, TacoAluminio=5.3, Pistola=6.6)  # de um corpo ao outro
 SPOT, YAW, FLOOR = (287.0, 71.0), 90, 0.0  # a areia aberta, com o mar atrás; ele olha para a direita da tela
 TINT = (255, 246, 235)  # Config.Zones[2].Light.Tint
 FPS, MARGIN = 24, 14  # quadros por segundo; a sobra em volta para o tranco da câmera
@@ -44,14 +44,14 @@ FONT = next((p for p in (os.environ.get("LUCKIEST", ""), abertura.FONT) if p and
 TITLES = dict(Soco="SOCO", Chinelo="CHINELO", TacoMadeira="TACO DE MADEIRA", PeDeCabra="PÉ DE CABRA", Estilingue="ESTILINGUE", TacoAluminio="TACO DE ALUMÍNIO", Pistola="PISTOLA DE BRINQUEDO")
 INKS = dict(Soco=(255, 214, 74), Chinelo=(140, 240, 120), TacoMadeira=(255, 190, 104), PeDeCabra=(255, 116, 104), Estilingue=(120, 184, 255), TacoAluminio=(214, 230, 250), Pistola=(92, 244, 228))
 MUZZLE = dict(Chinelo=(0, 0, -0.9), Estilingue=(0, 1.4, 0), Pistola=(0, 0.78, -2.3))  # de onde a coisa sai, no quadro da arma
-GAME = (12.5, 18, 20, 70)  # a câmera de quem joga: a que distância, quanto de cima e de lado (graus) e a lente, como o Roblox deixa
+GAME = (12.5, 18, 30, 70)  # a câmera de quem joga: a que distância, quanto de cima e de lado (graus) e a lente, como o Roblox deixa
 # hoje, no jogo no ar (c6d94dc): o clipe de cada arma, o segundo mais forte dele, e as faíscas (cor, tamanho, quantas, velocidade) do Config.FX.Hit
 TODAY = dict(Soco=("Punch", 0.2, (255, 255, 255), 0.6, 8, 14), Chinelo=("Throw", 0.25, (255, 170, 70), 0.7, 10, 14), TacoMadeira=("Melee", 0.29, (190, 140, 80), 0.9, 14, 18),
              PeDeCabra=("Melee", 0.29, (190, 200, 215), 0.9, 16, 20), Estilingue=("Shoot", 0.07, (90, 170, 255), 0.8, 12, 22), TacoAluminio=("Melee", 0.29, (235, 240, 250), 1.3, 24, 26),
              Pistola=("Shoot", 0.07, (255, 220, 90), 0.9, 18, 30))
 # a tomada aberta (o golpe C e o nocaute) de cada arma, no quadro de quem bate: o meio dela (z, y), a que distância e a lente
-WIDE = dict(Soco=(-1.9, 0.35, 11.6, 40), Chinelo=(-5.1, 0.35, 12.2, 41), TacoMadeira=(-4.6, 2.1, 15.2, 42), PeDeCabra=(-2.9, 1.7, 13.4, 43), Estilingue=(-3.9, 0.4, 12.2, 42),
-            TacoAluminio=(-2.8, 0.7, 12.0, 43), Pistola=(-3.8, 0.4, 12.0, 41))
+WIDE = dict(Soco=(-2.2, 0.35, 11.6, 40), Chinelo=(-4.8, 0.35, 12.2, 41), TacoMadeira=(-5.2, 2.0, 15.4, 42), PeDeCabra=(-3.2, 2.5, 15.2, 43), Estilingue=(-3.9, 0.4, 12.2, 42),
+            TacoAluminio=(-3.1, 0.7, 12.0, 43), Pistola=(-3.8, 0.4, 12.0, 41))
 
 
 
@@ -366,7 +366,7 @@ class Set:
                 for wide, color in ((0.62, (40, 28, 56)), (0.42, kit["Ray"]), (0.16, (255, 255, 255))):
                     tris.ribbon(start, goal, wide * u * 0.7, wide * u, cam[:3], color)
                 if e < 0.06:
-                    lights.append([*start, 0x2EE6D6, 9, 2.5])
+                    lights.append([*start, 0x2EE6D6, 9, 1.2])
         # as peças
         anchors = dict(Muzzle=[*at(tool, *MUZZLE.get(weapon, (0, 0, 0))), 1, 0, 0, 0, 1, 0, 0, 0, 1], Head=head, Halo=[*head[:3], 1, 0, 0, 0, 1, 0, 0, 0, 1])
         for key, base in (("swing", self.home), ("knock", self.foe)):
@@ -579,9 +579,10 @@ def folha(rows, target):
     for j, (weapon, pictures) in enumerate(rows):
         y = top + j * (CELL[1] + GAP)
         for k, im in enumerate(pictures):
-            wide = round(im.height * CELL[0] / CELL[1])
-            x = (im.width - wide) // 2
-            sheet.paste(im.crop((x, 0, x + wide, im.height)).resize(CELL, Image.LANCZOS), (spots[k], y))
+            tall = im.height if k < 4 else round(im.height * 0.62)  # por trás, só o meio da tela
+            wide = round(tall * CELL[0] / CELL[1])
+            x, top_y = (im.width - wide) // 2, (im.height - tall) // 2
+            sheet.paste(im.crop((x, top_y, x + wide, top_y + tall)).resize(CELL, Image.LANCZOS), (spots[k], y))
         banner(d, spots[0] + 12, y + CELL[1] - 46, TITLES[weapon], 32, INKS[weapon])
     sheet.save(target, quality=91)
 

@@ -483,7 +483,7 @@ local function fireRay(from: Vector3, to: Vector3): number
 			beams[i] = beam
 		end
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness = rgb(Kits.Pistola.Ray), 9, 2.5
+		light.Color, light.Range, light.Brightness = rgb(Kits.Pistola.Ray), 9, 1.5
 		light.Parent = a
 		s = { part = part, a = a, b = b, beams = beams, light = light }
 	end

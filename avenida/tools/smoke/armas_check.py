@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Confere as animações das armas (WeaponFX, WeaponMoves, WeaponKits) num servidor do Roblox de verdade.
+Confere as animações das armas (WeaponFX, KnockFX, HitPieces, HitShow, WeaponMoves) num servidor do Roblox de verdade.
 
     python3 avenida/tools/smoke/armas_check.py                # confere
     python3 avenida/tools/smoke/armas_check.py --dump r.json  # também grava os números medidos
@@ -23,7 +23,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "WeaponFX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "EscapeFX")
+MODULES = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "FX", "HitPieces", "KnockFX", "WeaponFX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "EscapeFX")
 WEAPONS = ("Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
 
@@ -43,6 +43,8 @@ BODY = r"""
 local WeaponBuilder = require(Shared.WeaponBuilder)
 local WeaponMoves = require(Shared.WeaponMoves)
 local WeaponFX = require(Client.WeaponFX)
+local HitPieces = require(Client.HitPieces)
+local KnockFX = require(Client.KnockFX)
 FX.Weapon = WeaponFX.On -- como no ClientMain
 
 local function build(id)
@@ -80,19 +82,23 @@ local function find(name)
 	local f = Workspace:FindFirstChild(Config.FX.Folder)
 	return if f then f:FindFirstChild(name) else nil
 end
-local function marks()
-	local f, n, words = Workspace:FindFirstChild(Config.FX.Folder), 0, 0
-	for _, d in if f then f:GetChildren() else {} do
-		if d.Name == "WeaponMark" then
-			if d.Mark.Enabled then n += 1 end
-			if d.Word.Enabled then words += 1 end
-		end
+-- a peça está na tela? Os modelos do Blender têm o nome puro; as versões de reserva, "Hit" na frente
+local function piece(name) return find("Hit" .. name) or find(name) end
+local function star() return piece("EstrelaPancada") or piece("RaioChoque") end
+local MOONS = { Soco = "LuaSoco", Chinelo = "LuaChinelo", TacoMadeira = "LuaTaco", PeDeCabra = "LuaPeDeCabra", TacoAluminio = "LuaAluminio" }
+-- nenhum texto nosso flutuando no golpe
+local function texts()
+	local f, n = Workspace:FindFirstChild(Config.FX.Folder), 0
+	for _, d in if f then f:GetDescendants() else {} do
+		if d:IsA("TextLabel") or d:IsA("BillboardGui") then n += 1 end
 	end
-	return n, words
+	return n
 end
-local function trailOn(m)
-	for _, d in m:GetDescendants() do if d:IsA("Trail") and d.Enabled then return true end end
-	return false
+local function longest(tool)
+	local m = tool and tool:FindFirstChild("Model3D")
+	local best = 0
+	for _, d in if m then m:GetDescendants() else {} do if d:IsA("MeshPart") then best = math.max(best, d.Size.X, d.Size.Y, d.Size.Z) end end
+	return best
 end
 local function turned(a, b) return math.deg(select(2, a:ToObjectSpace(b):ToAxisAngle())) end
 local function shape(m) local out = {} for n, j in joints(m) do out[n] = j.Transform end return out end
@@ -137,44 +143,81 @@ local ok, err = xpcall(function()
 			row.base = base
 		end
 		row.strikes = {}
-		for turn = 1, 2 do
+		local long = longest(tool)
+		for turn = 1, 3 do
 			local hit = {}
 			row.strikes[turn] = hit
 			local before = shape(me)
 			local t0 = os.clock()
 			hit.ran = WeaponFX.Strike(me, id)
+			hit.ms = (os.clock() - t0) * 1000
 			local target = cop.HumanoidRootPart.Position
 			if def.Kind == "Ranged" then
 				FX.Play(if id == "Chinelo" then "Throw" else "Tracer", me.Head.Position, { to = target, weapon = id, by = me })
 			end
 			FX.Play("Hit_" .. id, target, { by = me, on = cop })
-			hit.early = marks()
-			hit.top, hit.hurt, hit.legs = 0, 0, 0
+			hit.early = star() ~= nil
+			hit.top, hit.hurt, hit.legs, hit.most, hit.texts, hit.long = 0, 0, 0, 0, 0, 1
 			while os.clock() - t0 < 1.25 do
 				task.wait()
 				local now = os.clock() - t0
 				hit.top = math.max(hit.top, apart(before, shape(me)))
-				local n, words = marks()
-				if n > 0 and not hit.mark then hit.mark, hit.words = now, words end
+				if star() and not hit.mark then hit.mark = now end
+				if hit.mark and star() then hit.gone = now end
+				hit.most = math.max(hit.most, HitPieces.Count())
+				hit.texts = math.max(hit.texts, texts())
+				if long > 0 then hit.long = math.max(hit.long, longest(tool) / long) end
 				local hurt = bent(cop)
 				if hurt > 15 and not hit.hurtAt then hit.hurtAt = now end
 				hit.hurt = math.max(hit.hurt, hurt)
-				if trailOn(me) then hit.trail = (hit.trail or 0) + 1 end
+				if MOONS[id] and piece(MOONS[id]) then hit.trail = (hit.trail or 0) + 1 end
 				local hip = joints(me).LeftHip
 				hit.legs = math.max(hit.legs, turned(CFrame.identity, hip.Transform))
 				if tool and not seen(tool) then hit.away = (hit.away or 0) + 1 end
-				for _, name in { "FlyingSlipper", "Pebble", "WeaponRay", "WeaponWave" } do if find(name) then hit[name] = true end end
+				for _, name in { "FlyingSlipper", "Pebble", "WeaponRay" } do if find(name) then hit[name] = true end end
 				local band = tool and tool.Handle:FindFirstChild("Band")
 				if band and band.Enabled then hit.band = (hit.band or 0) + 1 end
 			end
-			hit.marksLeft = marks()
+			hit.left = HitPieces.Count()
+			hit.longBack = if long > 0 then longest(tool) / long else 1
 			hit.hurtBack = bent(cop)
 			hit.back = seen(tool or me)
+		end
+		-- o golpe que derruba: o servidor já marcou Knocked antes de avisar
+		local function fall()
+			local ko = { most = 0, count = 0, bent = 0, low = 99, moved = 0, texts = 0, left = -1 }
+			row.ko = ko
+			local root = cop.HumanoidRootPart
+			local was, stands = root.CFrame, cop.Head.Position.Y
+			root.Anchored = true
+			WeaponFX.Strike(me, id)
+			cop:SetAttribute("Knocked", true)
+			if def.Kind == "Ranged" then
+				FX.Play(if id == "Chinelo" then "Throw" else "Tracer", me.Head.Position, { to = root.Position, weapon = id, by = me })
+			end
+			FX.Play("Hit_" .. id, root.Position, { by = me, on = cop })
+			local t0 = os.clock()
+			while os.clock() - t0 < WeaponMoves.Moves[kit.KO].Length + 0.8 do
+				task.wait()
+				ko.count = math.max(ko.count, KnockFX.Count())
+				if KnockFX.Count() > 0 then ko.time = os.clock() - t0 end
+				ko.bent = math.max(ko.bent, bent(cop))
+				ko.most = math.max(ko.most, HitPieces.Count())
+				ko.moved = math.max(ko.moved, (root.Position - was.Position).Magnitude)
+				ko.low = math.min(ko.low, cop.Head.Position.Y - stands)
+				ko.texts = math.max(ko.texts, texts())
+			end
+			ko.after, ko.running, ko.left = bent(cop), KnockFX.Count(), HitPieces.Count()
+			cop:SetAttribute("Knocked", nil)
+			root.Anchored = false
+			root.CFrame = was
+			task.wait(0.2)
 		end
 		if id == "Soco" then
 			row.hold = bent(me) -- a guarda fica um pouco
 			task.wait(2)
 			row.guardGone = bent(me)
+			fall()
 		else
 			if id == "Pistola" then
 				local blow = 0
@@ -182,6 +225,7 @@ local ok, err = xpcall(function()
 				while os.clock() - t0 < 1.6 do blow = math.max(blow, turned(row.base, weld.C0)) task.wait() end
 				row.blow = blow
 			end
+			fall()
 			local kept = weld.C0
 			tool.Parent = nil
 			row.weldBack = turned(row.base, weld.C0)
@@ -212,8 +256,7 @@ local ok, err = xpcall(function()
 		WeaponFX.Strike(me, "PeDeCabra")
 		FX.Play("Hit_PeDeCabra", cop.HumanoidRootPart.Position, { by = me, on = cop })
 		me:SetAttribute("Knocked", true)
-		task.wait(0.15)
-		r.knockMark = marks()
+		for _ = 1, 9 do task.wait() if star() then r.knockMark = true end end
 		r.knockStrike = WeaponFX.Strike(me, "PeDeCabra") == false
 		me:SetAttribute("Knocked", nil)
 		task.wait(1)
@@ -238,7 +281,7 @@ local ok, err = xpcall(function()
 		r.r6 = top
 		task.wait(1)
 		FX.Play("Hit_Chinelo", HOME + Vector3.new(0, 3, -9), { by = other, on = tool }) -- sem golpe na tela: aparece já
-		r.lateMark = marks()
+		for _ = 1, 3 do task.wait() if star() then r.lateMark = true end end
 		task.wait(0.8)
 		r.ownSwing = WeaponFX.On("Swing", me, { weapon = "Soco" }) == false
 		r.guardHit = WeaponFX.On("Hit_Guard", HOME, nil) == false and WeaponFX.On("Hit_Soco", HOME, nil) == false and WeaponFX.On("Hit_Nada", HOME, { by = me }) == false and WeaponFX.On("Dizzy", me, {}) == false
@@ -265,20 +308,26 @@ local ok, err = xpcall(function()
 			end
 		end
 		r.calmSpin = spins
+		cop:SetAttribute("Knocked", true) -- sem o nocaute de desenho: fica o tonto de sempre
+		WeaponFX.Strike(me, "TacoAluminio")
+		FX.Play("Hit_TacoAluminio", cop.HumanoidRootPart.Position, { by = me, on = cop })
+		r.calmKnock = 0
+		for _ = 1, 60 do task.wait() r.calmKnock = math.max(r.calmKnock, KnockFX.Count()) end
+		cop:SetAttribute("Knocked", nil)
 		attributes:SetAttribute("LessMotion", nil)
 		attributes:SetAttribute("LowGfx", true)
 		task.wait(1)
-		local lit, dust = 0, 0
+		local lit, most = 0, 0
 		WeaponFX.Strike(me, "TacoAluminio")
 		FX.Play("Hit_TacoAluminio", cop.HumanoidRootPart.Position, { by = me, on = cop })
 		local got = 0
 		for _ = 1, 50 do
 			task.wait()
-			if trailOn(me) then lit += 1 end
-			if find("WeaponWave") then dust += 1 end
-			got = math.max(got, (marks()))
+			if piece("LuaAluminio") then lit += 1 end
+			most = math.max(most, HitPieces.Count())
+			if star() then got += 1 end
 		end
-		r.lowTrail, r.lowWave, r.lowMark, r.lowParticles = lit, dust, got, particles()
+		r.lowMoon, r.lowMost, r.lowMark, r.lowParticles = lit, most, got, particles()
 		attributes:SetAttribute("LowGfx", nil)
 		tool:Destroy()
 		task.wait(1.2)
@@ -307,6 +356,18 @@ local ok, err = xpcall(function()
 		r.costHold = cost(30)
 		for i, m in crowd do WeaponFX.Strike(m, WEAPONS[i % 6 + 2]) FX.Play("Hit_" .. WEAPONS[i % 6 + 2], m.Head.Position, { by = m, on = m }) end
 		r.costStrike = cost(30)
+		r.crowdPieces = HitPieces.Count()
+		task.wait(1)
+		for i, m in crowd do -- e agora cinco caindo ao mesmo tempo
+			if i <= 5 then
+				m:SetAttribute("Knocked", true)
+				FX.Play("Hit_" .. WEAPONS[i], m.HumanoidRootPart.Position, { by = crowd[i + 5], on = m })
+			end
+		end
+		task.wait(0.2)
+		r.fallen = KnockFX.Count()
+		r.costKnock = cost(30)
+		task.wait(2.5)
 		for _, m in crowd do m:Destroy() end
 		task.wait(1.5)
 	end
@@ -321,9 +382,10 @@ local ok, err = xpcall(function()
 	end
 	task.wait(9) -- a peça invisível de cada som fica 8 s (FX.Sound)
 	r.rigsEnd, r.jobs, r.loop = WeaponFX.Count()
-	r.marksEnd = marks()
-	r.pool = fxCount("WeaponMark")
-	r.leftFlying = fxCount("FlyingSlipper") + fxCount("Pebble") + fxCount("WeaponRay") + fxCount("WeaponWave")
+	r.piecesEnd, r.knocksEnd = HitPieces.Count(), KnockFX.Count()
+	r.pool = fxCount("HitGlow") -- os brilhos guardados, desligados
+	for _, d in Workspace:FindFirstChild(Config.FX.Folder):GetChildren() do if d.Name == "HitGlow" and d.Enabled then r.glowOn = true end end
+	r.leftFlying = fxCount("FlyingSlipper") + fxCount("Pebble") + fxCount("WeaponRay")
 	r.left = fxCount() - r.pool
 	r.finalBent = bent(me) + bent(other) + bent(cop)
 	r.connectionsEnd = pre:Count()
@@ -337,16 +399,12 @@ return HttpService:JSONEncode(out)
 
 
 def moves():
-    """O Hit e a duração de cada golpe, lidos do WeaponKits."""
-    text = game_check.read(os.path.join(game_check.SHARED, "WeaponKits.luau"))
+    """O Hit e a duração de cada golpe, lidos do WeaponClips (o que o Blender assou)."""
+    text = game_check.read(os.path.join(game_check.SHARED, "WeaponClips.luau"))
     found = {}
-    for name, body in re.findall(r"^Moves\.(\w+) = \{(.*?)^\}", text, re.S | re.M):
-        head = body.split("Keys", 1)[0]
-        hit, length = re.search(r"\bHit = ([\d.]+)", head), re.search(r"\bLength = ([\d.]+)", head)
-        if hit and length:
-            found[name] = (float(hit.group(1)), float(length.group(1)))
-    found.setdefault("PistolaA", (0.05, 0.36))
-    found.setdefault("PistolaB", (0.05, 0.36))
+    for name in [w + k for w in WEAPONS for k in "ABC"]:
+        head = re.search(r"\b%s = \{(.*?)Joints" % name, text, re.S).group(1)
+        found[name] = tuple(float(re.search(r"\b%s = ([\d.]+)" % k, head).group(1)) for k in ("Hit", "Length"))
     return found
 
 
@@ -366,6 +424,7 @@ def check(result):
         return v if isinstance(v, (int, float)) and not isinstance(v, bool) else default
 
     hits = moves()
+    kos = {n: float(v) for n, v in re.findall(r"\b(\w+KO) = \{[^\n]*?Length = ([\d.]+)", game_check.read(os.path.join(game_check.SHARED, "WeaponClips.luau")))}
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
     lines.append(f"       (o encaixe da mão veio do Roblox em {get('madeWeld')} vezes; onde não veio, entrou o dublê)")
     for weapon in WEAPONS:
@@ -378,45 +437,55 @@ def check(result):
             row(0 <= num("weldBack", 9, w) < 0.1 and 0 <= num("after", 99, w) < 3, f"{weapon}: guardou, a mão e o corpo voltam ({num('weldBack', of=w):.2f}, {num('after', of=w):.2f})")
         else:
             row(num("hold", of=w) > 15 and 0 <= num("guardGone", 99, w) < 3, f"Soco: a guarda fica um pouco e some ({num('hold', of=w):.0f}, {num('guardGone', of=w):.2f})")
-        for i, one in enumerate(w.get("strikes") or [{}, {}]):
-            name = weapon + "AB"[i]
+        for i, one in enumerate(w.get("strikes") or [{}, {}, {}]):
+            name = weapon + "ABC"[i]
             hit = hits.get(name, (0, 0))[0]
             mark = num("mark", 9, one)
             fly = {"Chinelo": 0.35, "Estilingue": 0.2}.get(weapon, 0.05)
-            late = fly
-            row(one.get("ran") is True and num("top", of=one) > 45 and one.get("early") == 0 and hit - 0.02 <= mark <= hit + late + 0.1 and num("words", of=one) >= 1,
-                f"{name}: bate ({num('top', of=one):.0f}) e o acerto só aparece quando chega ({mark:.2f} s; a pancada é em {hit:.2f})")
-            row(num("hurt", of=one) > 25 and mark - 0.02 <= num("hurtAt", 9, one) <= mark + 0.12 and 0 <= num("hurtBack", 99, one) < 3 and one.get("marksLeft") == 0,
-                f"{name}: quem apanhou reage junto ({num('hurt', of=one):.0f}) e volta; o adesivo some")
-            if weapon in ("Soco", "TacoMadeira", "PeDeCabra", "TacoAluminio"):
-                row(3 <= num("trail", 0, one) <= 32 and num("legs", of=one) > 3, f"{name}: rastro em {num('trail', 0, one):.0f} quadros e as pernas ajudam parado")
+            row(one.get("ran") is True and num("top", of=one) > 45 and one.get("early") is False and hit - 0.02 <= mark <= hit + fly + 0.1 and 0 <= num("ms", 99, one) < 12,
+                f"{name}: começa na hora do toque ({num('ms', of=one):.1f} ms de conta), o corpo inteiro vai ({num('top', of=one):.0f} graus) e o acerto só aparece quando a arma chega ({mark:.2f} s; a pancada é em {hit:.2f})")
+            row(num("hurt", of=one) > 25 and mark - 0.02 <= num("hurtAt", 9, one) <= mark + 0.12 and 0 <= num("hurtBack", 99, one) < 3,
+                f"{name}: quem apanhou reage junto ({num('hurt', of=one):.0f} graus) e volta")
+            row(one.get("texts") == 0 and 1 <= num("most", 0, one) <= 16 and one.get("left") == 0 and 0 <= num("gone", 9, one) - mark < 0.5,
+                f"{name}: nenhum texto na tela, no máximo {num('most', 0, one):.0f} peças, e a estrela some em {num('gone', 9, one) - mark:.2f} s")
+            if weapon in ("Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "TacoAluminio"):
+                row(3 <= num("trail", 0, one) <= 32 and num("legs", of=one) > 3, f"{name}: a lua fica {num('trail', 0, one):.0f} quadros e as pernas ajudam parado")
+            if w.get("model3D"):
+                row((num("long", of=one) > 1.1 or weapon in ("Chinelo", "Estilingue", "Pistola")) and num("long", 9, one) < 1.5 and abs(num("longBack", 9, one) - 1) < 0.01,
+                    f"{name}: a arma espicha ({num('long', of=one):.2f}) e volta ao tamanho dela")
             if weapon == "Chinelo":
                 row(one.get("FlyingSlipper") is True and num("away", 0, one) > 3 and one.get("back") is True, f"{name}: o chinelo voa ({num('away', 0, one):.0f} quadros fora da mão) e volta")
             if weapon == "Estilingue":
                 row(one.get("Pebble") is True and num("band", 0, one) > 3, f"{name}: a borracha estica ({num('band', 0, one):.0f} quadros) e a pedrinha sai")
             if weapon == "Pistola":
                 row(one.get("WeaponRay") is True, f"{name}: o raio sai do cano")
-            if weapon == "TacoAluminio":
-                row(one.get("WeaponWave") is True, f"{name}: a onda no chão")
+        ko = w.get("ko") or {}
+        length = kos.get(weapon + "KO", 0)
+        row(num("count", 0, ko) == 1 and num("bent", of=ko) > 60 and length - 0.2 <= num("time", of=ko) <= length + 0.5 and num("moved", 9, ko) < 0.01,
+            f"{weapon}: o nocaute dela toca inteiro ({num('time', of=ko):.2f} s; {num('bent', of=ko):.0f} graus de corpo) e o corpo de verdade não sai do lugar ({num('moved', of=ko):.3f})")
+        row(ko.get("running") == 0 and ko.get("left") == 0 and ko.get("texts") == 0 and 0 <= num("after", 99, ko) < 3 and 1 <= num("most", 0, ko) <= 40,
+            f"{weapon}: depois do nocaute tudo some (até {num('most', 0, ko):.0f} peças; juntas {num('after', of=ko):.2f})")
     row(num("blow", of=(get("weapons") or {}).get("Pistola") or {}) > 60, "Pistola: depois do tiroteio sopra o cano e gira no dedo")
     row(get("cutRan") is True and get("cutSeen") is True, "bater no meio do sacar corta o gesto na hora, com a arma na mão")
     row(get("takenHidden") is True and get("takenBack") is True, "uma cena que usa os braços guarda a arma e devolve")
-    row(num("knockMark") >= 1 and get("knockStrike") is True and get("knockBack") is True, "nocaute no meio: o acerto não se perde, não bate caído, e a pose volta")
+    row(get("knockMark") is True and get("knockStrike") is True and get("knockBack") is True, "nocaute no meio: o acerto não se perde, não bate caído, e a pose volta")
     row(num("carryOnly") > 25, "com o malote, guardar a arma deixa só a pose do malote")
     row(num("r6") > 20 and 0 <= num("r6Back", 99) < 3, f"R6: o golpe dos outros também ({num('r6'):.0f}) e volta")
-    row(num("lateMark") >= 1 and get("ownSwing") is True and get("guardHit") is True, "aviso sem golpe na tela aparece na hora; o meu Swing, a pancada do segurança e o resto ficam com o FX")
+    row(get("lateMark") is True and get("ownSwing") is True and get("guardHit") is True, "aviso sem golpe na tela aparece na hora; o meu Swing, a pancada do segurança e o resto ficam com o FX")
     row(0 <= num("calmHold", 99) < 1 and 0 <= num("calmSpin", 999) < 60, f"menos movimento: pose parada ({num('calmHold'):.2f}) e sem pião ({num('calmSpin'):.0f} graus)")
-    row(get("lowTrail") == 0 and get("lowWave") == 0 and get("lowParticles") == 0 and num("lowMark") >= 1, "gráficos baixos: sem rastro, onda nem partícula; o adesivo fica")
-    row(0 <= num("costHold", 99) < 2.5 and 0 <= num("costStrike", 99) < 4, f"dez bonecos com arma: {num('costHold'):.2f} ms por quadro segurando, {num('costStrike'):.2f} ms com todos batendo")
-    row(get("jobs") == 0 and get("loop") is False and get("connectionsEnd") == 0 and get("marksEnd") == 0 and get("leftFlying") == 0 and num("left", 99) == 0 and num("pool", 99) <= 28 and 0 <= num("finalBent") < 1,
-        f"no fim nada fica no ar nem ligado ({get('jobs')}, {get('loop')}, {get('left')}; {get('pool')} adesivos guardados; juntas {num('finalBent'):.2f})")
+    row(get("calmKnock") == 0, "menos movimento: quem cai fica no tonto de sempre, sem o nocaute de desenho")
+    row(num("lowMoon") >= 3 and num("lowMark") >= 3 and get("lowParticles") == 0 and 1 <= num("lowMost") <= 5, f"gráficos baixos: só a lua e a estrela (no máximo {num('lowMost'):.0f} peças), sem poeira nem partícula")
+    row(0 <= num("costHold", 99) < 2.5 and 0 <= num("costStrike", 99) < 4, f"dez bonecos com arma: {num('costHold'):.2f} ms por quadro segurando, {num('costStrike'):.2f} ms com todos batendo ({num('crowdPieces'):.0f} peças)")
+    row(num("fallen") == 5 and 0 <= num("costKnock", 99) < 5, f"cinco caindo ao mesmo tempo: {num('costKnock'):.2f} ms por quadro")
+    row(get("jobs") == 0 and get("loop") is False and get("connectionsEnd") == 0 and get("piecesEnd") == 0 and get("knocksEnd") == 0 and not get("glowOn") and get("leftFlying") == 0 and num("left", 99) == 0 and num("pool", 99) <= 4 and 0 <= num("finalBent") < 1,
+        f"no fim nada fica no ar nem ligado ({get('jobs')}, {get('loop')}, {get('left')}; {get('pool')} brilhos guardados; juntas {num('finalBent'):.2f})")
     noise = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(FX|WeaponFX|BodyAnim|ClientMain)", q["text"])]
     row(not noise, f"o Output fica sem erro nem aviso {[q['text'][:300] for q in noise[:4]]}")
     return lines, bad
 
 
 def run(dump=None):
-    result = game_check.run_one("das armas", build_script(), "180s")
+    result = game_check.run_one("das armas", build_script(), "240s")
     if result is None:
         return ["FALHOU armas: a corrida não completou"], 1
     if dump:

@@ -1,9 +1,10 @@
 --[[
 	WeaponBar (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	A barra das armas no nosso estilo, no lugar da barra cinza do Roblox: um quadradinho por arma que a pessoa tem, com o punho na frente. Os que
-	estão guardados são discretos; o escolhido sobe, cresce, ganha a cor da arma e diz o nome dela. Quem só tem o punho não vê barra nenhuma.
+	A barra das armas no nosso estilo, no lugar da barra cinza do Roblox: o cinto do ladrão, com uma alça por arma que a pessoa tem e o punho na
+	frente. As guardadas ficam enfiadas no cinto, sem caixa nenhuma; a escolhida pula para fora, cresce, ganha a cor da arma e diz o nome dela, e a
+	alça dela fica vazia. Quem só tem o punho não vê barra nenhuma.
 	  • toque ou clique, teclas 1 a 7 e, no controle, LB e RB; escolher de novo a que está na mão volta para o punho
-	  • depois de cada golpe uma sombra desce do quadradinho até dar para bater de novo; na pistola, as balas no canto e, sem bala, ele enche de novo
+	  • depois de cada golpe uma sombra desce da escolhida até dar para bater de novo; na pistola, as balas no canto e, sem bala, ele enche de novo
 	  • some com o malote nas costas, no esconderijo, na gambiarra, no museu e em cima da esteira; nas cenas, some com a tela inteira
 	  WeaponBar.Start(screenGui)
 	  WeaponBar.Struck(arma)        o golpe saiu (AttackInput)
@@ -34,6 +35,7 @@ local WeaponBar = {}
 
 local C = UI.Colors
 local W = Config.UI.Weapons
+local BELT = W.Belt
 local FIST = "Soco"
 local ORDER = ShopView.Weapons() -- na ordem da loja, o punho na frente
 local COLORS = Config.UI.Panel.Shop.CardColors
@@ -42,10 +44,11 @@ local KEYS: { [Enum.KeyCode]: number } = {
 }
 local PADS: { [Enum.KeyCode]: number } = { [Enum.KeyCode.ButtonL1] = -1, [Enum.KeyCode.ButtonR1] = 1 }
 
-type Slot = { Button: TextButton, Tile: Frame, Lit: Frame, Icon: GuiObject, Shade: UIGradient, Fill: UIGradient, Ammo: TextLabel? }
+type Slot = { Button: TextButton, Tile: Frame, Lit: Frame, Icon: GuiObject, Loop: Frame, Shade: UIGradient, Fill: UIGradient, Ammo: TextLabel? }
 
 local player = Players.LocalPlayer
 local bar: Frame? = nil
+local belt: Frame? = nil
 local name: TextLabel? = nil
 local slots: { [string]: Slot } = {}
 local list: { string } = {} -- as armas da barra, em ordem
@@ -82,18 +85,45 @@ end
 
 -- uma cortina que cobre de baixo até um corte reto; Offset.Y: 0.5 = nada, -0.5 = tudo
 local CURTAIN = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.499, 0), NumberSequenceKeypoint.new(0.501, 1), NumberSequenceKeypoint.new(1, 1),
+	NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.499, 1), NumberSequenceKeypoint.new(0.501, 0), NumberSequenceKeypoint.new(1, 0),
 })
 local OPEN, SHUT = 0.5, -0.5
 
 local function curtain(host: Frame, label: string, color: Color3, alpha: number, z: number): UIGradient
 	local cover = UI.create("Frame", { Name = label, Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BackgroundTransparency = alpha, Skin = false, ZIndex = z, Parent = host }, { UI.corner(W.Radius) })
-	return UI.create("UIGradient", { Transparency = CURTAIN, Rotation = -90, Offset = Vector2.new(0, OPEN), Parent = cover })
+	return UI.create("UIGradient", { Transparency = CURTAIN, Rotation = 90, Offset = Vector2.new(0, OPEN), Parent = cover })
 end
 
 local function run(shade: UIGradient, from: number, to: number, seconds: number)
 	shade.Offset = Vector2.new(0, from)
 	TweenService:Create(shade, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Offset = Vector2.new(0, to) }):Play()
+end
+
+-- o couro: tudo em quadros simples, com o contorno e a beirada das outras peças da tela
+local function leather(props: { [string]: any }, color: string, radius: number): Frame
+	props.BackgroundColor3, props.Skin = Color3.fromHex(color), false
+	return UI.create("Frame", props, { UI.corner(radius), UI.border(C.Ink, BELT.Line), UI.lid() })
+end
+
+local function stitch(host: Instance, at: UDim2, k: number)
+	UI.create("Frame", {
+		Name = "Stitch", AnchorPoint = Vector2.new(0.5, 0), Position = at, Size = UDim2.fromOffset(BELT.StitchW * k, BELT.StitchH * k), BackgroundColor3 = Color3.fromHex(BELT.Stitch), Skin = false, Parent = host,
+	}, { UI.corner(BELT.StitchH * k) })
+end
+
+-- a tira que passa por trás de todas, com um ponto de costura entre uma alça e outra
+local function strap(count: number, size: number)
+	local k = size / W.Slot
+	if belt then
+		belt:Destroy()
+	end
+	local host = leather({
+		Name = "Belt", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -BELT.Side, 1, -BELT.Foot * k), Size = UDim2.new(1, BELT.Side * 2, 0, BELT.H * k), ZIndex = 0, Parent = bar,
+	}, BELT.Color, BELT.Radius * k)
+	for i = 1, count - 1 do
+		stitch(host, UDim2.fromOffset(BELT.Side + i * (size + W.Gap) - W.Gap / 2, (BELT.H * 0.5 - BELT.StitchH) * k), k)
+	end
+	belt = host
 end
 
 local function build(id: string, order: number, size: number): Slot
@@ -103,9 +133,10 @@ local function build(id: string, order: number, size: number): Slot
 	end)
 	text.Visible = false
 	button:SetAttribute("PressSound", "")
-	local tile = UI.create("Frame", {
-		Name = "Tile", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Ink, BackgroundTransparency = W.Rest, Skin = false, ZIndex = 1, Parent = button,
-	}, { UI.corner(W.Radius), UI.create("UIStroke", { Name = "Rim", Color = C.White, Thickness = 2.5, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	local tile = UI.create("Frame", { Name = "Tile", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Skin = false, ZIndex = 1, Parent = button })
+	local k = size / W.Slot
+	local loop = leather({ Name = "Loop", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(BELT.LoopW * k, BELT.LoopH * k), Parent = button }, BELT.Loop, BELT.LoopRadius * k)
+	stitch(loop, UDim2.new(0.5, 0, 0, BELT.StitchH * 2 * k), k)
 	-- a escolhida: a peça grossa de brinquedo com o miolo da cor da arma
 	local lit = UI.create("Frame", { Name = "Lit", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 1, Parent = tile })
 	Toy.Shadow(lit, 0.55, size * 0.1)
@@ -114,7 +145,7 @@ local function build(id: string, order: number, size: number): Slot
 	local shade = curtain(tile, "Shade", C.Ink, 0.4, 5)
 	local fill = curtain(tile, "Reload", C.Orange, 0.35, 3)
 	local icon = UI.icon({
-		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(W.Icon, W.Icon), StrokeThickness = 1.5, ZIndex = 4, Parent = tile,
+		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, W.IconY), Size = UDim2.fromScale(W.Icon, W.Icon), StrokeThickness = 1.5, ZIndex = 4, Parent = tile,
 	}, AssetIds[ShopView.WeaponIcons[id]], string.sub(Locale.T("WEAPON_" .. id), 1, 2))
 	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
 		UI.label({ Name = "Key", Position = UDim2.fromOffset(-2, -5), Size = UDim2.fromOffset(W.KeyH, W.KeyH), Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3.5, Text = tostring(order), ZIndex = 6, Parent = tile })
@@ -125,20 +156,25 @@ local function build(id: string, order: number, size: number): Slot
 			Name = "Ammo", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 3, 1, 5), Size = UDim2.fromOffset(size * 0.6, W.KeyH + 4), Font = UI.TitleFont, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 6, Parent = tile,
 		})
 	end
-	return { Button = button, Tile = tile, Lit = lit, Icon = icon, Shade = shade, Fill = fill, Ammo = ammo }
+	return { Button = button, Tile = tile, Lit = lit, Icon = icon, Loop = loop, Shade = shade, Fill = fill, Ammo = ammo }
 end
 
--- guardada: discreta. Na mão: sobe, cresce e acende
+-- guardada: enfiada na alça. Na mão: pula do cinto, cresce e acende, e a alça fica vazia atrás dela
 local function dress(id: string, slot: Slot, now: boolean)
 	local on = id == chosen
+	if on and not now and not slot.Lit.Visible then
+		UI.pulse(slot.Loop, 0.2)
+	end
 	slot.Lit.Visible = on
-	slot.Tile.BackgroundTransparency = if on then 1 else W.Rest;
-	(slot.Tile :: any).Rim.Enabled = not on
+	for _, cover in { slot.Shade, slot.Fill } do
+		(cover.Parent :: Frame).Visible = on
+	end
+	slot.Loop.ZIndex = if on then 0 else 2
 	slot.Button.ZIndex = if on then 3 else 1
 	local info = TweenInfo.new(if now or UI.lessMotion() then 0 else W.Time, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	TweenService:Create(slot.Tile, info, { Position = UDim2.new(0.5, 0, 1, if on then -W.Rise else 0), Size = UDim2.fromScale(if on then W.Grow else 1, if on then W.Grow else 1) }):Play()
 	local size = if on then W.PickIcon else W.Icon
-	TweenService:Create(slot.Icon, info, { Size = UDim2.fromScale(size, size), Rotation = if on then -7 else 0 }):Play()
+	TweenService:Create(slot.Icon, info, { Position = UDim2.fromScale(0.5, if on then 0.5 else W.IconY), Size = UDim2.fromScale(size, size), Rotation = if on then -7 else 0 }):Play()
 end
 
 local function refreshAmmo()
@@ -240,6 +276,7 @@ local function refresh()
 		list = now
 		local touch, scale = UserInputService.TouchEnabled, UI.currentScale()
 		local size = HudLayout.Slot(touch, scale)
+		strap(#list, size)
 		for i, id in list do
 			local slot = build(id, i, size)
 			slot.Button.Position = UDim2.new(0, (i - 1) * (size + W.Gap), 1, 0)
