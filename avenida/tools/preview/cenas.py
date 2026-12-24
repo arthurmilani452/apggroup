@@ -238,7 +238,7 @@ STAGES = dict(  # câmera (de onde, para onde, lente), hora, luzes e quem está 
     # as quatro comemorações, da menor para a maior, cada uma na casa do nível dela
     entrega1=dict(cam=("Plot1", 4.6, 3.4, 24.5, -0.5, 4, 14, 50), hour=14, lights=[], who=[dict(at=yard(1, -0.6, 14.5, 204), look="rosa", clip="CheerPunch", t=0.4, base=STAND, notes=(5, 0.5))]),
     entrega2=dict(cam=("Plot2", -3.6, 3, 24.5, 0.6, 4.2, 14, 50), hour=14, lights=[], who=[dict(at=yard(2, 0.6, 14.5, 172), look="thief", clip="CheerRain", t=0.95, base=STAND, notes=(26, 0.62))]),
-    entrega3=dict(cam=("Plot3", -4.2, 2.7, 23.6, 0.2, 2.7, 14, 50), hour=14, lights=[], who=[dict(at=yard(3, 0.2, 14, 192), look="azul", clip="KneeSlide", t=0.96, base=STAND, notes=(16, 0.34))]),
+    entrega3=dict(cam=("Plot3", -3.4, 8.2, 26.5, 0.3, 4.2, 15.6, 50), hour=14, lights=[], who=[dict(at=yard(3, 0.2, 14, 192), look="azul", clip="KneeSlide", t=0.96, base=STAND, notes=(16, 0.72))]),
     entrega4=dict(cam=("Plot4", 3.2, 3, 23.4, 0, 3.6, 14, 50), hour=14, lights=[], who=[dict(at=yard(4, 0, 14.5, 192), look="amarelo", clip="ChineloDance", t=1.15, base=STAND, prop="chinelo")]),
     queda=dict(cam=(180.6, 4.8, 5, 188.8, 3.4, 13, 46), hour=21, lights=[(183.5, 7.5, 8.5, 0xFFF0D0, 26, 1.7), (185.6, 6, 17, 0x3F7BFF, 22, 2.2), (190.5, 6, 14.5, 0xFF3A3A, 20, 2)],
                who=[dict(at=(187.6, 0.1, 11.8, 40), look="masked", clip="Dizzy", t=0, base=STAND, stars=True), dict(at=(187.9, 0.1, 15.3, 24), look="cop", clip="Melee", t=0, base=STAND, prop="cassetete")],
