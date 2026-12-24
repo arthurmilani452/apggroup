@@ -57,6 +57,7 @@ type View = {
 
 local views: { [Model]: View } = {}
 local seen: { [Instance]: { owner: any, level: number, stage: number } } = {} -- o que cada base mostrava da última vez: o nível subiu?
+local held: { [Instance]: string } = {} -- a base onde o BaseUp faz a festa: "wait" = nada desta máquina agora; "land" = ela já chegou caindo, não cresce
 local snapshot: any = nil
 local sign: any = nil -- a BaseSign da própria máquina, com o Model dela
 local started = false
@@ -440,7 +441,9 @@ local function arrive(view: View)
 	if not before or before.owner ~= owner then
 		return
 	end
-	if before.stage ~= view.stage and not UI.lessMotion() then
+	local landed = held[view.plot] == "land"
+	held[view.plot] = nil
+	if before.stage ~= view.stage and not landed and not UI.lessMotion() then
 		view.grown = os.clock()
 	end
 	if view.level > before.level then
@@ -531,7 +534,7 @@ local function scan()
 				buildSign(model, anchor)
 			end
 		end
-		if (anchor.Position - eye).Magnitude > far then
+		if (anchor.Position - eye).Magnitude > far or held[plot] == "wait" then
 			continue
 		end
 		local skin: Model? = nil
@@ -563,6 +566,22 @@ local function scan()
 	end
 	if not own then
 		dropSign()
+	end
+end
+
+-- o BaseUp vai derrubar a máquina nova do céu: até o Free, nada dela voa nem brilha nesta base
+function MintFX.Hold(plot: Instance)
+	held[plot] = "wait"
+	for model, view in views do
+		if view.plot == plot then
+			drop(model)
+		end
+	end
+end
+
+function MintFX.Free(plot: Instance)
+	if held[plot] == "wait" then
+		held[plot] = "land"
 	end
 end
 

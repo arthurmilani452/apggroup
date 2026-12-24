@@ -25,7 +25,7 @@ import obras  # noqa: E402
 import world  # noqa: E402
 from decor import FLOOR, SIDEWALK, D  # noqa: E402
 from test_blender_models import BLENDER, _edge_points, _in_hitbox, _islands, rows  # noqa: E402
-from test_builder import CONFIG, PART_CLASSES, _attrs, _box, _corners, _flag, _kids, _name, _parts, _pos, _prop, _size, _workspace  # noqa: E402
+from test_builder import CONFIG, PART_CLASSES, _attrs, _box, _corners, _flag, _kids, _name, _parts, _pos, _prop, _size, _walk, _workspace  # noqa: E402
 from test_construcoes import _anchor_box, _color, _geom, _isolated, _parts_of  # noqa: E402
 
 ART_DIR = os.path.join(HERE, "..", "art", "obras")
@@ -282,9 +282,9 @@ def test_barrier_shows_the_coming_zones(mapa):
     (o Model BarrierArt), as artes das zonas fechadas (obras.ART: 6, 7 e 8, as mesmas imagens) ficam lado a lado, na ordem
     em que as zonas vêm, da esquerda para a direita de quem olha da pista (para +X, a direita é +Z): a frente da chapa (o
     SurfaceGui na Front) olha a zona 5 (-X) e a direita da imagem é +Z (não fica espelhada). Visíveis, sem colisão, do
-    tamanho de obras.BARRIER_ART na proporção da arte, na frente da barreira, das faixas e dos postes (0,1 deles), entre os
-    postes (dentro da barreira e longe das pistas da calçada), acima da pista e embaixo da placa EM BREVE sem cobrir nada
-    dela. A barreira continua do mesmo tamanho e colidindo."""
+    tamanho de obras.BARRIER_ART na proporção da arte, na frente da barreira e das faixas, dentro da pista (longe das pistas
+    da calçada), acima do chão e embaixo do tapume NOVAS ZONAS (placas.hoarding): nada dele, nem dos blocos nem do modelo, cobre
+    as artes. A barreira continua do mesmo tamanho e colidindo."""
     mp, _ = mapa
     kids = _kids(mp)
     ids = build.read_asset_ids()
@@ -292,11 +292,11 @@ def test_barrier_shows_the_coming_zones(mapa):
     barrier = kids["Barrier"]
     assert _size(barrier) == pytest.approx((2, 14, 2 * world.EDGE)) and _pos(barrier) == pytest.approx((bx, 7, 0))
     assert _flag(barrier, "CanCollide")
-    sign_lo, sign_hi = _aabb(kids["BarrierSign"])
-    posts = [_aabb(p) for p in mp.findall("Item") if _name(p) == "BarrierPost"]
     stripes = [_aabb(p) for p in mp.findall("Item") if _name(p) == "BarrierStripe"]
-    front = min(lo[0] for lo, _ in posts + stripes + [(sign_lo, sign_hi)])
-    inner = (max(hi[2] for lo, hi in posts if hi[2] < 0), min(lo[2] for lo, hi in posts if lo[2] > 0))
+    front = min(lo[0] for lo, _ in stripes)
+    planks = [_aabb(p) for p in _walk(kids["SoonPortal"]) if p.get("class") in PART_CLASSES and _name(p) in ("Planks", "Sign", "Note", "Board")]
+    assert len(planks) == 4
+    low = min(lo[1] for lo, _ in planks)
     arts = sorted(kids["BarrierArt"].findall("Item"), key=lambda p: _pos(p)[2])
     assert [_name(p) for p in arts] == ["TapumeArte"] * len(obras.ART), [_name(p) for p in arts]
     urls = [_prop(p.find("Item[@class='SurfaceGui']/Item[@class='ImageLabel']"), "Image").find("url").text for p in arts]
@@ -313,10 +313,9 @@ def test_barrier_shows_the_coming_zones(mapa):
         sx, sy, sz = _size(p)
         assert (sx, sy) == pytest.approx((w, w / obras.art_ratio()))
         lo, hi = _aabb(p)
-        assert front - 0.15 <= hi[0] <= front - 0.05, (hi[0], front)
-        assert inner[0] <= lo[2] and hi[2] <= inner[1], (lo[2], hi[2], inner)
-        assert -world.EDGE <= lo[2] and hi[2] <= world.EDGE
-        assert world.ROAD + 1.0 <= lo[1] and hi[1] < sign_lo[1], (lo[1], hi[1], sign_lo[1])
+        assert front - 0.5 <= hi[0] <= front - 0.05, (hi[0], front)
+        assert -18 <= lo[2] and hi[2] <= 18, (lo[2], hi[2])
+        assert world.ROAD + 1.0 <= lo[1] and hi[1] < low, (lo[1], hi[1], low)
     for a, b in zip(arts, arts[1:]):
         assert _aabb(a)[1][2] < _aabb(b)[0][2], "as artes se cobrem"
 

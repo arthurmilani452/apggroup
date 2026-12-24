@@ -29,7 +29,7 @@ barreira do fim da zona 5; o canteiro de cada uma (world.construction) e os cone
                com EARTH_LAYER da mesma cor), as pedras cinza, a pá fincada e o carrinho de mão com terra
 
 Revisão da Task 33: a barreira do fim da zona 5 também é tapume. Na face dela do lado da zona 5 (a que o jogador vê da pista),
-as artes das 3 zonas fechadas ficam lado a lado embaixo da placa EM BREVE, entre os postes (BARRIER_ART, barrier_art).
+as artes das 3 zonas fechadas ficam lado a lado embaixo do tapume NOVAS ZONAS (BARRIER_ART, barrier_art).
 
 MODELS[nome]:
   box     a caixa (min, max) da versão em blocos na escala 1, no frame da âncora (o modelo fica nela)
@@ -74,10 +74,9 @@ SKELETON = dict(w=20.0, floor=8.0, heights=(24.0, 32.0, 40.0))
 # a arte do tapume de cada zona fechada (art/obras/make.py; o ID no Shared/AssetIds)
 ART = {6: "tapume_financeiro", 7: "tapume_montanha", 8: "tapume_vulcao"}
 # as artes na face da barreira do lado da zona 5 (world.build_edges): a largura de cada chapa (a altura é a da proporção da
-# arte, 2,5 por 1), o vão entre elas, o alto delas (embaixo da placa EM BREVE, que começa em 6,4), quanto a face da frente
-# delas fica na frente da face da barreira (bx - 1; os postes da placa vão até bx - 1,5: a chapa fica 0,1 na frente deles) e a
-# grossura. As 3 cabem entre os postes (z de -17,5 a 17,5): longe das pistas dos pedestres das calçadas (|z| 19,51, com 1,05
-# de folga)
+# arte, 2,5 por 1), o vão entre elas, o alto delas (embaixo da tábua EM BREVE do tapume, que começa em 6,8: placas.hoarding), quanto a
+# face da frente delas fica na frente da face da barreira (bx - 1) e a grossura. As 3 cabem dentro da pista (z de -17,5 a 17,5): longe das
+# pistas dos pedestres das calçadas (|z| 19,51, com 1,05 de folga)
 BARRIER_ART = dict(w=11.4, gap=0.3, top=6.2, front=0.8, depth=0.2)
 
 # a terra do monte de terra (world.dirt: a cor dos blocos, que vira Color_Terra) e quanto mais escura é a camada de baixo

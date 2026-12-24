@@ -69,7 +69,9 @@ Tudo é plano, num terreno de grama. A praça fica no centro, as bases em volta 
 | **Bases** | 7 terrenos de 60 × 70 studs, em meia-lua a 140 studs do centro da praça, no lado oposto à avenida (ângulos de 90° a 270°, de 30° em 30°). Cada um tem um caminho até a praça e a frente virada para ela. |
 | **Avenida** | Começa na borda da praça e vai pelo eixo +X por 1.600 studs. A pista tem 36 studs de largura. Cada uma das 8 zonas ocupa 200 studs de comprimento por 240 de largura, com o bioma dos dois lados da pista e o estabelecimento ao lado dela. |
 
-No teste, só as zonas 1 a 5 têm estabelecimento funcionando. As zonas 6 a 8 aparecem como canteiro de obras com a placa "Em breve" e uma barreira no fim da zona 5 **(decisão minha)**.
+No teste, só as zonas 1 a 5 têm estabelecimento funcionando. As zonas 6 a 8 aparecem como canteiro de obras, com o tapume NOVAS ZONAS ("em breve, se o pedreiro vier") e uma barreira no fim da zona 5 **(decisão minha)**.
+
+Cada zona tem uma **entrada só dela** em cima da avenida, reconhecida de longe sem ler o nome: postes de madeira com fio embolado e o caramelo (Bairro, embaixo do nome do jogo), duas pranchas e a gaivota ladra (Praia), cactos com tábuas pregadas e o bode (Deserto), torres de caixa de som com letras roubadas e o mico (Cidade Neon), colunas com arbusto em cifrão e a capivara de cartola (Bairro Nobre). O nome é em letras 3D, no idioma de cada pessoa, o número é uma peça do cenário, e quem volta com o malote lê uma piada nas costas. De noite o nome acende. Nada flutua em cima delas.
 
 **Biomas** (só visuais): 1 Bairro (grama, casinhas), 2 Praia (areia, água, coqueiros), 3 Deserto (areia laranja, cactos, rochas), 4 Cidade Neon (asfalto escuro, prédios com neon), 5 Bairro Nobre (jardins, cercas vivas, mansões), 6 Centro Financeiro, 7 Montanha Nevada e 8 Vulcão.
 
@@ -86,10 +88,10 @@ A casa dá as **vagas de pistão** e o **tamanho do cofre**. O tamanho do cofre 
 |---|---|---|---|---|
 | 1 | Barraco | 1 | 5 min | grátis |
 | 2 | Casa de Madeira | 2 | 10 min | $2K |
-| 3 | Casa de Tijolo | 3 | 15 min | $25K |
-| 4 | Sobrado | 4 | 20 min | $250K |
-| 5 | Mansão (depois) | 5 | 30 min | $2,5M |
-| 6 | Bunker de Luxo (depois) | 6 | 45 min | $25M |
+| 3 | Casa de Tijolo | 3 | 15 min | $60K |
+| 4 | Sobrado | 4 | 20 min | $2M |
+| 5 | Mansão (depois) | 5 | 30 min | $20M |
+| 6 | Bunker de Luxo (depois) | 6 | 45 min | $200M |
 
 A casa tem **uma porta**, que é por onde se entra. O **cofre** fica lá dentro. O visual muda a cada nível: maior, outro material, segundo andar no 4.
 
@@ -100,10 +102,10 @@ O cercado rodeia o terreno e tem **um portão** na frente.
 |---|---|---|---|
 | 0 | Sem cerca | — | — |
 | 1 | Cerca de Madeira (3 studs de altura: dá para pular) | 100 | $1K |
-| 2 | Alambrado (12 studs: não dá para pular) | 250 | $15K |
-| 3 | Muro de Tijolo | 600 | $150K |
-| 4 | Muro com Arame (depois) | 1.500 | $1,5M |
-| 5 | Muro Elétrico (depois): empurra quem encosta | 4.000 | $15M |
+| 2 | Alambrado (12 studs: não dá para pular) | 250 | $40K |
+| 3 | Muro de Tijolo | 600 | $1,2M |
+| 4 | Muro com Arame (depois) | 1.500 | $12M |
+| 5 | Muro Elétrico (depois): empurra quem encosta | 4.000 | $100M |
 
 - O dono passa pelo portão nos dois sentidos. Para os outros, o portão é sólido para **entrar**, mas quem já está dentro do terreno **sai** por ele a qualquer momento. O portão nunca prende ninguém **(decisão minha)**.
 - O portão perde vida com golpes de arma. O Pé de Cabra causa 3x de dano em portão.
@@ -115,17 +117,17 @@ O cercado rodeia o terreno e tem **um portão** na frente.
 Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lotar. Cofre cheio = a farm para.
 
 - **Renda** do nível N = `2 × 1,6^(N−1)` por segundo.
-- **Custo** para chegar ao nível N = `100 × 1,9^(N−2)`.
+- **Custo** para chegar em cada nível: a tabela `Config.Farm.Costs` (umas 3 vezes o anterior). Os três primeiros saem nos primeiros 10 minutos; o nível 10 leva umas 4 horas (conta minha, em `decisoes-e-pendencias.md`).
 - No teste a farm vai até o nível 10. No jogo completo vai até o 20.
 - Visual: 1 máquina no nível 1, 2 no 5, 3 no 10, 4 no 15 e 5 mais a Impressora Dourada no 20.
 
 | Nível | Renda | Custo para chegar |
 |---|---|---|
 | 1 | $2/s | grátis |
-| 5 | $13/s | $686 |
-| 10 | $137/s | $17K |
-| 15 | $1,4K/s | $420K |
-| 20 | $15K/s | $10,4M |
+| 5 | $13/s | $3K |
+| 10 | $137/s | $850K |
+| 15 | $1,4K/s | depois |
+| 20 | $15K/s | depois |
 
 **Cofre e carteira**
 - O dinheiro do **cofre** pode ser roubado. O dinheiro da **carteira** não.
@@ -155,8 +157,8 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 |---|---|---|---|
 | Ferro | 1 | Ferro-Velho, $3K | sim |
 | Aço | 2 | Ferro-Velho, $40K, ou cai nos Eletrônicos | sim |
-| Blindado | 3 | Ferro-Velho, $500K (no jogo completo também cai no Banco) | sim |
-| Titânio | 4 | Ferro-Velho, $5M | depois |
+| Blindado | 3 | Ferro-Velho, $1,5M (no jogo completo também cai no Banco) | sim |
+| Titânio | 4 | Ferro-Velho, $15M | depois |
 | Quântico | 6 | Só cai no Cofre do Vulcão | depois |
 
 ---
@@ -226,6 +228,19 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 | 4 Cidade Neon | Arcade | 4,8 s | Pé de Cabra | $4,4K | Comum 15%, 2 Peças 60% | 90 s |
 | 5 Bairro Nobre | Relojoaria | 6 s | Estilingue | $22K | Comum 20% | 2 min |
 
+**Portas trancadas (estudo, ainda não publicado).** As lojas grandes das zonas 3 a 5 têm pistões na porta da frente. De fora, só se entra depois de baixar todos, com um desafio rápido por pistão; de dentro, sempre se sai. Os números ficam em `Config.Hacker`.
+
+| Loja | Pistões | Desafio | Aumento por pistão, no próximo malote de quem derrubou |
+|---|---|---|---|
+| Posto | 2 | Parar o ponteiro na faixa verde | 10% |
+| Eletrônicos | 3 | Repetir a ordem das luzes | 8% |
+| Joalheria | 4 | Ligar os fios de mesmo desenho | 7% |
+
+Errar toca o alarme e custa 4 s; o pistão que desceu fica no chão. Aberta, a loja fica 75 s aberta para todo mundo.
+**Itens dourados e arco-íris.** A cada rodada das vitrines (5 min) o servidor sorteia cada item: 1 em 20 nasce **dourado** (2,5 vezes o preço) e 1 em 150 nasce **arco-íris** (6 vezes, com aviso para o servidor inteiro). Nenhum passa de 36 vezes o caixa da loja. Um boneco inflável gigante do item no telhado e um cavalete na calçada mostram onde ele está; quando alguém leva, o boneco se solta e sai voando. O ganho médio das vitrines sobe menos de 15%. Não existe sorteio pago.
+
+**Clima maluco.** A cada 10 minutos, no meio do caminho entre dois carros-fortes, a rua muda por 2 minutos, com aviso 12 segundos antes. São três, sem repetir o anterior: **apagão** (rua escura, câmera e laser das lojas desligados, vela na garrafa e lanterna do celular), **neblina de pastel** (a polícia enxerga a 20 studs em vez de 50 e desiste antes) e **chuva de dinheiro** (o helicóptero com o saco rasgado; cada um vê e pega as suas notas, que juntas valem um caixa da zona dele). No fim tudo volta ao que era.
+
 ### 7.2 Como é um assalto
 1. Cada estabelecimento tem um **caixa** (ou cofre) com um ProximityPrompt. Segurar E leva **3, 4, 6, 8 e 10 s** nas zonas 1 a 5 e **12 s** nas próximas.
 2. Quando alguém **começa** a segurar, o **alarme** dispara por 30 s: luz vermelha, som e seguranças em alerta.
@@ -251,6 +266,25 @@ São personagens do jogo controlados pelo servidor, não jogadores.
 | Segurança da Joalheria | 260 | 22 | 1,0 s | 17 |
 
 Na velocidade inicial (16), o jogador sem malote empata com os mais rápidos e perde para eles com malote. Por isso as armas e a velocidade importam.
+
+### 7.4 Polícia
+Patrulha as zonas 2 a 5 (1, 2, 2 e 2 policiais). Nunca entra na zona 1, na praça nem nas bases, e não persegue quem está no tutorial. Persegue quem carrega malote, item ou dinheiro de invasão. Velocidade 13, 15, 17 e 19; cassetete de 12 de fôlego a cada 1,2 s; desiste depois de 15 s sem chegar perto. Os números ficam em `Config.Police`.
+
+- **O bote.** Ele apita, mostra um "!" e agacha por 0,45 s; então se joga em linha reta para onde a pessoa iria seguindo em frente. Quem muda de direção ou pula desvia, e ele fica 2 s de cara no chão. Se pegar, a pessoa tropeça por 0,9 s, sem perder fôlego nem malote. Um bote por vez em cada pessoa.
+- **QUASE!** Quem escapa por pouco ganha um instante de câmera lenta e corre 25% mais por 1 s.
+- **O cerco.** Com dois atrás da mesma pessoa, um persegue e o outro corta o caminho para sair na frente.
+- **A viatura.** Depois de 12 s de perseguição (5 s com item Épico, Lendário ou golpe grande), a viatura do posto atravessa a rua lá na frente por 10 s e volta para a vaga. Dá para passar pela calçada ou por cima do capô. O teto dela fica na altura da cabeça do boneco (13,5 studs de comprimento).
+- **A turma.** Soldado Novato, Sargento Coxinha, Cabo Magrela, Cabo Lurdinha e Tenente Bigode, cada um com o seu corpo e as suas falas. Quem desiste para com as mãos no joelho, bufando.
+- **A tela.** Quanto mais perto ele está, mais a beirada bate em azul e vermelho. Uma sirene pequena com seta mostra de que lado ele vem quando está fora da tela.
+
+### 7.5 Carro-forte
+A cada **10 minutos**, pelo relógio do servidor, um carro-forte sai do portão das NOVAS ZONAS, desce a avenida em 56 s e para **70 s** na praça ("pausa pro pastel"). O servidor inteiro bate nele junto, com qualquer arma; andando também conta, mas na rua a vida dele não passa da metade.
+
+- **Aviso:** uma frase 30 s antes e, no último minuto, a contagem no canto, no lugar do relógio das lojas. Quem está na lição do começo não é chamado.
+- **Vida:** tempo de pancada, igual para toda arma. Um sozinho leva 19 s; com 7, de 25 a 27 s sem parar de bater. Ele amassa em três partes, e o motorista, um vira-lata caramelo, reclama a cada uma.
+- **Quebrou:** as portas de trás voam e cada um que bateu vê e pega as suas notas no chão, por 20 s. Se ninguém quebrar, ele vai embora.
+- **Prêmio:** uma viagem de roubo da zona da pessoa ($120, $300, $1.500, $8.000 ou $40.000). Quem mais bateu ganha 20% a mais e uma coroa por 20 s. Quem não bateu não ganha.
+- Ele freia para quem está na frente, buzina e nunca derruba nem machuca.
 
 ---
 
@@ -283,11 +317,11 @@ Na velocidade inicial (16), o jogador sem malote empata com os mais rápidos e p
 | 3 | Taco de Madeira | corpo a corpo | 15 | 6 | 0,8 s | empurrão de 10 studs | $5K | sim |
 | 4 | Pé de Cabra | corpo a corpo | 22 | 6 | 0,8 s | 3x dano em portão | $25K + Planta (Posto) | sim |
 | 5 | Estilingue | distância | 18 | 60 | 0,9 s | — | $80K | sim |
-| 6 | Taco de Alumínio | corpo a corpo | 40 | 7 | 1,0 s | acerta todos num raio de 7 em volta | $250K | sim |
-| 7 | Pistola | distância | 35 | 100 | 0,4 s, 8 tiros, recarga 1,5 s | — | $700K + Planta (Joalheria) | sim |
-| 8 | Lançador de Rede | distância | 10 | 50 | 2,0 s | prende 2,5 s | $3M | depois |
-| 9 | Escopeta de Espuma | cone curto | 70 | 20 | 1,2 s | empurra longe | $10M | depois |
-| 10 | Bazuca de Grana | área (raio 12) | 140 | 120 | 3,0 s | nocauteia em área | $40M + Planta (Museu) | depois |
+| 6 | Taco de Alumínio | corpo a corpo | 40 | 7 | 1,0 s | acerta todos num raio de 7 em volta | $1,2M | sim |
+| 7 | Pistola | distância | 35 | 100 | 0,4 s, 8 tiros, recarga 1,5 s | — | $4M + Planta (Joalheria) | sim |
+| 8 | Lançador de Rede | distância | 10 | 50 | 2,0 s | prende 2,5 s | $15M | depois |
+| 9 | Escopeta de Espuma | cone curto | 70 | 20 | 1,2 s | empurra longe | $60M | depois |
+| 10 | Bazuca de Grana | área (raio 12) | 140 | 120 | 3,0 s | nocauteia em área | $250M + Planta (Museu) | depois |
 
 - Compra no **Ferro-Velho** da praça. A Planta é consumida na compra.
 - Todas as armas compradas ficam com o jogador para sempre e aparecem na barra de ferramentas.
@@ -340,6 +374,8 @@ No teste essas melhorias são **compradas** no painel da base. A esteira de trei
 - **Painel da Base:** Casa, Cercado, Farm, Velocidade e Fôlego, cada um com nível atual, o que o próximo nível dá, o preço e o botão Melhorar. Mostra também o cofre, a renda por segundo e a segurança.
 - **Ferro-Velho** (prompt no balcão da praça): abas **Armas** (comprar e subir estrela), **Pistões** e **Decodificadores** (só o Comum se compra).
 - **Alarme:** faixa vermelha no topo com "Fulano está invadindo sua casa!" e uma seta no mundo apontando para a base.
+- **Placas no mundo:** em cada base (dono, cofre, segurança e proteção), na entrada de cada zona (só o nome e o número: o perigo e a arma recomendada ficam na lista do celular) e em cada caixa (tempo para reabrir, só para você).
+- **Letreiros das lojas grandes:** um por loja, em cima do telhado, reconhecido pela forma antes da leitura, com o nome em letras 3D no idioma da pessoa e um bicho mascarado roubando alguma coisa: o pombo no pastel, o tubarão com o guarda-sol, o jegue na bomba, o gato de luz no poste e o papagaio na joalheria.
 - **Placas no mundo:** em cada base (dono, cofre, segurança e proteção), em cada zona (nome, perigo de 1 a 5 estrelas e arma recomendada) e em cada caixa (tempo para reabrir, só para você).
 - **Avisos curtos** no meio da tela: "+$1.500", "Decodificador Raro!", "Malote perdido!", "Estabelecimento fechado: 0:42".
 - **Tutorial** em 5 passos, cada um com no máximo 4 palavras e uma seta 3D até o alvo (13.3), salvo para não repetir:
@@ -351,6 +387,8 @@ No teste essas melhorias são **compradas** no painel da base. A esteira de trei
   - O último passo era "compre um Pistão de Ferro" ($3K). Mudou para o Chinelo ($500), que abre a próxima zona: na pesquisa, os jogadores saíam logo depois do tutorial quando não tinham dinheiro para a próxima compra **(decisão minha)**.
   - Um minuto antes do escudo de novato acabar, um aviso sugere comprar um pistão.
   - **Começo mais rápido (24/12/2026):** até a primeira entrega, quem é novo corre a 30 (a palavra TURBO aparece do lado da velocidade; com o malote, 22,5) e segue 20 notas no chão até a Pastelaria, de $2 cada ($40, uma vez por save). O primeiro roubo cai de uns 41 s para uns 30 s depois de entrar. Depois da entrega, a velocidade volta à da esteira e nada mais muda.
+- **Missões do dia (24/12/2026, ideia aprovada pelo dono, ainda não publicadas):** três por dia, numa segunda aba do celular do jogo (GOLPES e MISSÕES; nenhum botão novo na tela). São papéis presos no quadro com fita, cada um com o apelido, o desenho, a barra e o prêmio: Passa o troco! (caixa 3 vezes), Pastel pra viagem (2 itens da vitrine), Embaixo do colchão (levar dinheiro para a base), Foi o caramelo! (despistar a polícia), Queima a coxinha (60 s de esteira) e Faz um puxadinho (melhorar a base). Cada uma paga 2 minutos da máquina de dinheiro da pessoa; as três juntas dão também o Kit malandro (1 fumaça e 1 banana). Trocam à meia-noite de Brasília; o prêmio pronto que ninguém pegou entra sozinho na próxima visita (A VÓ GUARDOU!). Só começam depois do tutorial.
+- **Cartão LADRÃO FIEL:** um carimbo por dia em que a pessoa entra, sete por cartão, e no 7º um decodificador Raro. Faltar não zera. Só começa em 7 de janeiro, quando o presente do Ladrão Noel acaba: os dois nunca saem juntos.
 - **Celular:** botões grandes para atacar e para o prompt. Os painéis cabem em tela de celular deitado.
 - **Idiomas:** português e inglês, escolhidos pelo idioma do jogador, como no Zona Zero. O servidor manda chaves de texto, não frases.
 - **Visual da interface:** regras e reaproveitamento na seção 13.3. As telas desenhadas ficam no Figma (13.7).
@@ -376,6 +414,17 @@ Esta seção vem de uma pesquisa no vidIQ feita em 15/12/2026. Foram vídeos que
 | 4 Cidade Neon | asfalto quase preto, roxo, ciano, rosa | anoitecer, brilho forte no neon |
 | 5 Bairro Nobre | verde-escuro, branco, dourado | fim de tarde dourado, com raios de sol |
 
+- **A rua de cada zona** (chão, cor e um poste próprio; poucas peças, grandes e com espaço entre elas):
+
+| Zona | Calçada e pista | Poste | O detalhe nosso |
+|---|---|---|---|
+| 1 Bairro | caquinho de cerâmica vermelha | de concreto, com gambiarra de fios | orelhão, varal com roupa, bandeirinhas de festa junina num trecho |
+| 2 Praia | calçadão de ondas preto e branco | bambu amarrado com corda | um chinelo perdido e a placa "Procura-se o outro pé" |
+| 3 Deserto | pista queimada, areia entrando pelas beiras | tronco | um cacto de chapéu e a placa "Aluga-se sombra" |
+| 4 Cidade Neon | a de sempre | o de sempre | a de sempre |
+| 5 Bairro Nobre | pedra clara com losangos | dourado | o vira-lata caramelo em estátua de ouro |
+
+- **Tamanho pelo boneco** (ele tem 5,3 studs): a lixeira de se esconder chega ao peito (3,9) e o teto dos carros, à cabeça.
 - **Variação:** o gerador varia o tom de cada peça em até ±6% de brilho, com uma semente fixa. Assim a grama, as paredes e o chão não ficam com cor de chapa.
 - **Sem cintilação (z-fighting):** nenhuma face pode coincidir com outra. O gerador afasta 0,05 stud as peças encostadas, e um teste confere isso.
 - **Materiais:** SmoothPlastic na maior parte, Neon só onde é para brilhar, e Grass, Sand e Concrete no chão de cada zona.
@@ -393,6 +442,7 @@ Valores de partida. O dono ajusta no Studio, e o número final vai para o gerado
 | `ColorCorrectionEffect` | Contrast 0,2, Saturation 0,25, Brightness 0,02, TintColor (248, 244, 255) | Segundo os vídeos, é o ajuste que mais muda o visual. O contraste deixa a imagem "limpa", e o tom fica levemente lilás. Os vídeos usam até 0,5, mas para um público infantil começamos mais leve. |
 
 - **Luz por zona:** quando o jogador muda de zona, a tela dele faz uma transição de 1,5 s no tom, na hora do dia e no bloom (tabela da 13.1). É o mesmo esquema do `applyWorldSky` do Steal a Critter. Fica só na tela do jogador.
+- **Noite:** letreiros e janelas acesos, uma poça de luz (imagem) embaixo de cada poste, lua grande com a cara do caramelo, mais estrelas e uns vagalumes no Bairro. Nenhuma luz dinâmica nova; com gráficos baixos, as luzes dos postes apagam e as poças ficam.
 - **Contorno (Highlight)** nos personagens, com contorno preto e preenchimento transparente, escondido atrás de paredes (DepthMode Occluded). É o visual "de desenho" dos vídeos e serve também para o jogo:
   - quem carrega malote fica com contorno **dourado**, e todo mundo vê quem está levando dinheiro;
   - segurança perseguindo fica com contorno **vermelho**.
@@ -460,6 +510,11 @@ As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um
 | **Abertura:** a fuga da polícia em seis quadros (joalheria, avenida, casca de banana, helicóptero, bueiro e a base do jogador); termina na câmera do jogo, com o tutorial começando | primeira vez que entra (depois, só o voo curto atrás do título) | 15 s |
 | **Primeiro malote entregue:** a câmera gira em volta da casa enquanto o dinheiro cai | só no tutorial | 2 s |
 | **Estabelecimento novo destravado:** a câmera mostra o lugar na avenida | ao comprar a arma que destrava, no Ferro-Velho (praça segura) | 2 s |
+| **Melhorou a base:** a peça antiga treme e some num puf, a nova cai do alto com um pulo de borracha, notas e luz | a câmera vai na primeira compra de cada coisa e nos níveis grandes; nas outras, o efeito acontece sem tirar o controle | 2,1 s |
+| **Foto da delegacia:** clarão e a ficha da pessoa com o crime e o prejuízo escritos à mão | derrubado com o malote pela polícia ou pelo segurança, no máximo uma a cada 4 minutos | 2,1 s |
+| **Câmera de segurança:** uma TV velha no canto mostra o ladrão enchendo os braços e dando tchauzinho | alguém abriu o cofre da pessoa | 3,2 s |
+
+Fora da câmera, o jogo também reage: o povo corre do alarme, o boneco parado conta notas ou joga moeda, a entrega tem quatro comemorações conforme o valor, e cada zona se apresenta na primeira visita. Tudo aparece e some, sem peça nova no mapa.
 
 **Nenhuma cutscene tira o controle no meio de uma briga.** Porta abrindo e alarme usam só um "soco" de FOV e tremida **(decisão minha)**.
 
@@ -472,7 +527,7 @@ As cutscenes são feitas com a câmera do Roblox: câmera em modo Scriptable, um
   2. malote, os 3 decodificadores, os 3 pistões (visíveis na porta), o cofre e a caixa registradora;
   3. as fachadas dos 5 estabelecimentos e as casas dos níveis 1 a 4.
 - **Limites:**
-  - até 1.500 triângulos por arma, 3.000 por objeto e 8.000 por fachada;
+  - até 1.500 triângulos por arma, 3.000 por objeto, 8.000 por fachada e 9.000 por letreiro de loja grande (com os dois idiomas; cada pessoa desenha só o dela, até 7.000);
   - sem textura: cada cor vira uma MeshPart com `Color`, que combina com o estilo de desenho;
   - origem e escala em studs iguais às peças que o modelo substitui.
 - **Como entram no jogo:**
@@ -600,7 +655,7 @@ O dono aprovou a abordagem A junto com o rascunho, na seção "Como vamos produz
 - Zonas 6 a 8, armas 8 a 10, Titânio, Quântico e Lendário. Casa 5 e 6, cercado 4 e 5, farm até 20.
 - Objetos de valor expostos na casa (opção B).
 - Veículos na avenida, defesas extras (câmera, cão de guarda, cola), vingança e polícia em eventos.
-- Robux: passes e produtos (por exemplo "Trancar Tudo" por 10 min), a decidir com os números do teste.
+- Robux: dinheiro e treino em dobro, turbo, kit, fantasias, danças e rastros, com oferta na hora certa. A lista, os preços propostos e as regras ficam em decisoes-e-pendencias.md, "Loja de Robux nova". Nunca à venda: arma, escudo de base e caixa surpresa.
 - Placar semanal, eventos de fim de semana, Luva de Ouro e rebirth.
 - Modelos das casas 5 e 6 e das zonas 6 a 8, efeitos novos e o trailer no Higgsfield.
 - **Zonas 6 a 8** (anotado em 17/12; bloco próprio depois do mapa, da interface e da polícia, já no padrão 3D novo e com a

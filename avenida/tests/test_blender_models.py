@@ -47,6 +47,13 @@ def rows():
 PENDING_MODELS = frozenset(small_shops.max_triangles()) - set(rows())
 
 
+def seen(row):
+    """Os triângulos do modelo que uma pessoa vê. O nome em letras 3D tem uma malha por idioma ("languages" no models.json, do lowpoly) e a tela
+    de cada um mostra só a do dela (WorldSigns.localizeMesh): conta a língua mais pesada."""
+    by = (row.get("languages") or {}).values()
+    return row["triangles"] - sum(by) + max(by, default=0)
+
+
 def test_map_models_stats():
     stats = rows()
     for name, (height, limit) in MAP_MODELS.items():
@@ -182,12 +189,10 @@ def test_mountain_strips_face_out(monkeypatch):
 #   carros: props.car(s = 1), frente +Z: carroceria 4,4 x 8,6, rodas 0,2 para fora de cada lado, faróis 0,1 à frente
 #   PosteRua: decor.street_lamp(side = +1), braço para -Z (side = -1 é o mesmo modelo girado 180)
 #   PosteJardim: decor.garden_lamp(h = 7); Banco: decor.bench (o props.street_bench é ele na escala 0,88)
-#   ArcoZona1: world.build_main_arch (o arco grande com o nome do jogo); ArcoZona2 a 5: decor.zone_arch(half = 26)
 #   Placa<Loja>: a placa do nome e as duas pernas (shops.build_shop) da loja da Task 6, origem no topo do telhado embaixo
 #   do centro da placa, girada para olhar a pista (frente -Z); na loja da Task 16c tudo vezes S2 (Model3DScale da âncora)
 CAR = ((-2.4, 0.0, -4.4), (2.4, 3.6, 4.4))
 SIGN = ((-19.5, 0.078, -0.45), (19.5, 8.633, 0.45))
-ARCH = ((-2.0, 0.0, -28.0), (2.0, 23.0, 28.0))
 STREET_MODELS = {
     "CarroHatch": (CAR, 2500),
     "CarroSeda": (CAR, 2500),
@@ -200,11 +205,6 @@ STREET_MODELS = {
     "Hidrante": (((-0.4, -0.05, -0.45), (0.4, 1.7, 0.45)), 1500),
     "PontoOnibus": (((-5.325, 0.0, -1.7), (4.325, 7.275, 2.1)), 1500),
     "Banca": (((-2.8, 0.0, -2.0), (2.8, 4.1, 2.2)), 1500),
-    "ArcoZona1": (((-2.8, -0.05, -28.8), (2.8, 30.7, 28.8)), 1500),
-    "ArcoZona2": (ARCH, 1500),
-    "ArcoZona3": (ARCH, 1500),
-    "ArcoZona4": (ARCH, 1500),
-    "ArcoZona5": (ARCH, 1500),
     "PlacaPastelaria": (SIGN, 1500),
     "PlacaQuiosque": (SIGN, 1500),
     "PlacaPosto": (SIGN, 1500),
@@ -216,7 +216,7 @@ STREET_SLACK = 0.15  # o tamanho e cada lado da caixa do modelo a até 15% do ta
 
 def test_street_models_stats():
     stats = rows()
-    assert len(STREET_MODELS) == 21
+    assert len(STREET_MODELS) == 16  # (os arcos das zonas têm o teste deles: test_entradas)
     for name, ((lo, hi), limit) in STREET_MODELS.items():
         row = stats.get(name)
         assert row is not None, f"{name} não está no models.json (rode o build_all.py Carros Rua Placas)"
@@ -288,10 +288,6 @@ def test_street_block_boxes_are_todays_builders():
         "Hidrante": lambda m: props.hydrant(m, 0, 0, y0=0),
         "PontoOnibus": lambda m: props.bus_stop(m, 0, 0, 0, y0=0),
         "Banca": lambda m: props.newsstand(m, 0, 0, 0, y0=0),
-        "ArcoZona2": lambda m: decor.zone_arch(m, 2, 0, "2", "ZONE_2", (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), y0=0,
-                                               half=26.0),
-        "ArcoZona4": lambda m: decor.zone_arch(m, 4, 0, "4", "ZONE_4", (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1),
-                                               neon=(1, 1, 1), y0=0, half=26.0),
     }
     state, boxes, anchors = common.RNG.getstate(), len(common.BOXES), len(common.ANCHORS)
     try:
@@ -300,10 +296,6 @@ def test_street_block_boxes_are_todays_builders():
             build(parent)
             lo, hi = _visible_box(list(_walk_inst(parent)))
             assert _flat((lo, hi)) == pytest.approx(_flat(STREET_MODELS[name][0]), abs=0.002), name
-        arch = Inst("Model", "Test")
-        world.build_main_arch(arch)
-        lo, hi = _visible_box(list(_walk_inst(arch)), origin=(world.X0 + 2, decor.FLOOR, 0))
-        assert _flat((lo, hi)) == pytest.approx(_flat(STREET_MODELS["ArcoZona1"][0]), abs=0.002)
         roof_top = shops.FLOOR_TOP + (shops.H0 + 1) * shops.SY
         for shop_id, side in shops.SIDE.items():
             shop = shops.build_shop(shop_id)
@@ -328,12 +320,6 @@ def test_street_block_boxes_are_todays_builders():
 TEXT_FACES = {
     **{f"Placa{shop}": [("z", -0.45, 1, (-19.5, 19.5), (0.856, 8.633), 0.1)]
        for shop in ("Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria")},
-    # o nome da zona, dos dois lados da placa (26 x 5,2 x 0,8, olhando -X e +X)
-    **{f"ArcoZona{n}": [("x", -0.4, 1, (-13, 13), (17.8, 23.0), 0.1), ("x", 0.4, -1, (-13, 13), (17.8, 23.0), 0.1)]
-       for n in range(2, 6)},
-    # o nome do jogo (56 x 8 x 1,6) e a placa da zona 1 pendurada embaixo (22 x 4,4 x 0,8), dos dois lados
-    "ArcoZona1": [("x", -0.8, 1, (-28, 28), (22.4, 30.4), 0.1), ("x", 0.8, -1, (-28, 28), (22.4, 30.4), 0.1),
-                  ("x", -0.4, 1, (-11, 11), (13.4, 17.8), 0.1), ("x", 0.4, -1, (-11, 11), (13.4, 17.8), 0.1)],
     # BANCA na frente da banca (4,6 x 0,8 x 0,12)
     "Banca": [("z", -1.36, 1, (-2.3, 2.3), (2.95, 3.75), 0.1)],
     # PONTO dos dois lados (1,7 x 1,2 x 0,12, olhando -X e +X): a placa em blocos é fina demais para 0,1 dos dois lados;

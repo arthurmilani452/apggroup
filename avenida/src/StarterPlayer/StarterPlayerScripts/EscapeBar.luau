@@ -1,7 +1,7 @@
 --[[
 	EscapeBar (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	Os botões da fuga (Game/Escape no servidor): bomba de fumaça, casca de banana e skate, no canto de baixo à direita (no celular,
-	entre o ATACAR e o pulo). Só aparece o que o jogador tem; o que acabou fica apagado com o 0. Escondido, os três dão lugar a um
+	Os botões da fuga (Game/Escape no servidor): bomba de fumaça, casca de banana e skate, no canto de baixo à direita (no celular, perto
+	do de atacar; HudLayout.Escape diz onde). Só aparece o que o jogador tem; o que acabou fica apagado com o 0. Escondido, os três dão lugar a um
 	botão SAIR com os segundos que faltam. Teclas do Config.Escape.Keys e, no controle, Config.Escape.Pad.
 	  EscapeBar.Start(screenGui)
 	  EscapeBar.Update(snapshot)   recebe o State do servidor (Escape = { Smoke, Banana, Skate })
@@ -17,7 +17,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local EscapeRules = require(Shared:WaitForChild("EscapeRules"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -113,23 +115,25 @@ local function press(kind: string)
 	end
 end
 
-local function place(object: GuiObject)
-	if not UserInputService.TouchEnabled then
-		object.Position = UDim2.new(1, -L.Right, 1, -L.Bottom)
+local LONG = L.Size * #E.Order + L.Gap * (#E.Order - 1)
+
+local function place()
+	local bar, out = row, leave
+	if not bar or not out then
 		return
 	end
-	-- o botão de pulo do Roblox: pequeno nas telas de até 500 px (a barra cabe em cima dele), grande nas maiores (fica à esquerda)
-	local view = UI.viewport()
-	local at = if math.min(view.X, view.Y) <= L.SmallScreen then L.TouchSmall else L.TouchBig
-	object.Position = UDim2.new(1, -at[1], 1, -at[2])
+	local right, bottom, tall = HudLayout.Escape(Hud.Screen())
+	bar.Position = UDim2.new(1, -right, 1, -bottom)
+	out.Position = bar.Position
+	bar.Size = if tall then UDim2.fromOffset(L.Size, LONG) else UDim2.fromOffset(LONG, L.Size)
+	local list = bar:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+	list.FillDirection = if tall then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal
 end
 
 local function build(gui: ScreenGui)
-	local n = #E.Order
 	local bar: Frame = UI.create("Frame", {
 		Name = "EscapeBar",
 		AnchorPoint = Vector2.new(1, 1),
-		Size = UDim2.fromOffset(L.Size * n + L.Gap * (n - 1), L.Size),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = gui,
@@ -137,6 +141,7 @@ local function build(gui: ScreenGui)
 		UI.create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, L.Gap),
 		}),
@@ -179,7 +184,7 @@ local function build(gui: ScreenGui)
 	local out, label = UI.button({
 		Name = "EscapeLeave",
 		AnchorPoint = Vector2.new(1, 1),
-		Size = UDim2.fromOffset(L.Size * n + L.Gap * (n - 1), L.Size),
+		Size = UDim2.fromOffset(LONG, L.Size),
 		BackgroundColor3 = C.Red,
 		Visible = false,
 		Parent = gui,
@@ -192,8 +197,8 @@ local function build(gui: ScreenGui)
 	leave, leaveText = out, label
 	for _, object in { bar :: GuiObject, out :: GuiObject } do
 		UI.autoScale(object, if UserInputService.TouchEnabled then L.TouchMul else 1)
-		place(object)
 	end
+	place()
 end
 
 -- os segundos que faltam dentro do esconderijo (o servidor tira sozinho no fim; aqui é só o número)
@@ -253,16 +258,7 @@ function EscapeBar.Start(gui: ScreenGui)
 			end
 		end
 	end)
-	local camera = workspace.CurrentCamera
-	if camera and UserInputService.TouchEnabled then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-			for _, object in { row :: GuiObject?, leave :: GuiObject? } do
-				if object then
-					place(object)
-				end
-			end
-		end)
-	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	refresh()
 end
 

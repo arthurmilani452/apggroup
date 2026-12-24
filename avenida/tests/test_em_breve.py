@@ -1,7 +1,7 @@
 """Parte E, Task 5: as zonas 6 a 8 ("Em breve") bonitas sem abrir.
 
 A barreira do fim da zona 5 continua sólida de um muro ao outro (os policiais a usam de borda, e a PoliceRules.ZoneAt trata o que passa
-da zona 5 como zona 0); na frente dela vem o portal (arco, letreiro NOVAS ZONAS com TextKey e lâmpadas), e as praças das zonas 6, 7 e 8
+da zona 5 como zona 0); na frente dela vem o tapume NOVAS ZONAS (placas.hoarding, conferido no test_entradas), e as praças das zonas 6, 7 e 8
 ganham canteiros, árvores, tufos, tocos, pedras, poças de lava e a cerca de obra, tudo com os modelos que o mapa já tem (builder/em_breve.py).
 Nada para roubar lá: nenhuma loja, item, prompt nem polícia.
 
@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 import common  # noqa: E402
 import em_breve  # noqa: E402
 import lawn  # noqa: E402
-from test_blender_models import BLENDER, rows  # noqa: E402
+from test_blender_models import rows, seen  # noqa: E402
 from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs, _flag, _kids, _name, _pos, _prop, _size,  # noqa: E402
                           _walk, _workspace, _zone_centres)
 
@@ -40,10 +40,9 @@ BEFORE_PARTS = 9538
 EMPTY_MAX = 0.30  # o chão sem nada (num raio de 20 studs) de cada praça, no máximo
 SEE = 20.0
 WALKWAY = 19.51  # o |z| das pistas dos pedestres das calçadas
-HOLDERS = ("EmBreve", "EmBreveCerca", "SoonPortal")  # os Models que esta tarefa põe (praça, cerca de obra e portal)
-MODELS = ("ArvoreAlta", "ArvoreFlorida", "TufoFlores", "Toco", "Canteiro", "Pedra1", "Pedra2", "Pedra3", "PocaLava", "Cavalete", "Cone",
-          "ArcoEmBreve")
-MODEL_TRIS = 600
+HOLDERS = ("EmBreve", "EmBreveCerca", "SoonPortal")  # os Models que esta tarefa põe (praça, cerca de obra e o tapume)
+HOARDING = "ArcoObra"  # o tapume NOVAS ZONAS (#91): o modelo espera o envio (ID 0) e tem o teste dele (test_entradas)
+MODELS = ("ArvoreAlta", "ArvoreFlorida", "TufoFlores", "Toco", "Canteiro", "Pedra1", "Pedra2", "Pedra3", "PocaLava", "Cavalete", "Cone", HOARDING)
 TREES = ("ArvoreAlta", "ArvoreFlorida")
 
 
@@ -95,7 +94,7 @@ def soon_delta(ws):
     for _, name, (x, z) in models:
         for n, (cx, cz) in _zone_centres().items():
             if math.hypot(x - cx, z - cz) <= VIEW_RADIUS:
-                tris[n] += stats[name]["triangles"]
+                tris[n] += seen(stats[name])
     parts = sum(1 for n in nodes.values() if n.get("class") in PART_CLASSES)
     return tris, parts
 
@@ -130,7 +129,7 @@ def test_barrier_still_blocks_zone_6(mapa):
 
 def test_nothing_new_blocks_the_avenue_or_the_lanes(mapa):
     """Nada novo atrapalha: das peças desta tarefa só a Hitbox do tronco das árvores colide (redonda, até 1,6 x a escala de diâmetro, sem
-    toque); o portal não tem peça sólida e fica fora das pistas dos pedestres (os pilares a mais de 4 studs delas); e toda peça da praça
+    toque); o tapume não tem peça sólida e fica fora das pistas dos pedestres (os pilares a mais de 4 studs delas); e toda peça da praça
     fica a mais de 24 da avenida."""
     ws, _, _ = mapa
     models, nodes = soon_models(ws)
@@ -145,94 +144,17 @@ def test_nothing_new_blocks_the_avenue_or_the_lanes(mapa):
             assert kids.count("Hitbox") == 1, (name, kids)
         else:
             assert "Hitbox" not in kids, (name, kids)
-        if name != "ArcoEmBreve":  # (o arco do portal: a âncora fica em z = 0 e os pilares, em 25)
+        if name != HOARDING:  # (a âncora do tapume fica em z = 0 e os pilares, em 25)
             assert abs(z) >= 24.0, (name, x, z)
     portal = next(m for m in _walk(_map(ws)) if m.get("class") == "Model" and _name(m) == "SoonPortal")
     for p in _walk(portal):
         if p.get("class") in PART_CLASSES:
             assert not _flag(p, "CanCollide"), _name(p)
-            if _name(p) == "PortalPillar":
+            if _name(p) == "Pillar":
                 assert abs(abs(_pos(p)[2]) - WALKWAY) > 4.0, _pos(p)
 
 
-# ---------------------------------------------------------------------------------------------------- o portal
-
-def test_portal_model_stats():
-    """models.json: o ArcoEmBreve (PortalEmBreve.py, o único modelo novo desta tarefa), com a Pivot no pé, até 600 triângulos, peças
-    <Rótulo>_<RRGGBB>[_<Material>] (o arco, os pilares, os pés e as lâmpadas de neon de quatro cores), o pé no chão, os pilares em z = -25 e 25
-    (o arco vai de um ao outro, como os ArcoZona) e a ID no Config.Models."""
-    row = rows().get("ArcoEmBreve")
-    assert row is not None, "ArcoEmBreve não está no models.json (rode o build_all.py PortalEmBreve)"
-    assert row.get("script") == "PortalEmBreve.py"
-    assert row.get("pivot") is True and "Pivot" in row["parts"]
-    assert row["limit"] == MODEL_TRIS and row["triangles"] <= MODEL_TRIS, (row["limit"], row["triangles"])
-    painted = [p for p in row["parts"] if p != "Pivot"]
-    assert all(len(p.split("_")) in (2, 3) for p in painted), painted
-    assert len([p for p in painted if p.startswith("Luz") and p.endswith("_Neon")]) == 4, painted
-    assert abs(row["min"][1]) <= 0.1 + 1e-9 and abs(row["min"][2] + 27.0) < 0.5 and abs(row["max"][2] - 27.0) < 0.5, (row["min"], row["max"])
-    assert row["max"][1] > 28, row["max"]  # sobe acima da barreira (14) e do letreiro
-    assert int(_config_models().get("ArcoEmBreve", 0)) > 0, "envie o modelo (roblox_assets.py --kind model) e ponha a ID no Config.Models"
-
-
-def test_portal_model_is_rounded():
-    """No estilo dos bichinhos: sombra lisa até lp.ORGANIC_ANGLE e nenhuma aresta entre duas faces que vire mais que isso (nada de quina
-    viva), e até 600 triângulos."""
-    pytest.importorskip("bpy")
-    sys.path.insert(0, BLENDER)
-    import PortalEmBreve
-    import lowpoly as lp
-
-    built = {m.name: m for m in PortalEmBreve.build()}
-    assert set(built) == {"ArcoEmBreve"}
-    m = built["ArcoEmBreve"]
-    assert m.sharp == lp.ORGANIC_ANGLE and m.stats()["triangles"] <= MODEL_TRIS
-    sharp = []
-    for g in m.groups.values():
-        if g.get("exact"):
-            continue
-        bm = g["bm"].copy()
-        bm.normal_update()
-        n = sum(1 for e in bm.edges if e.is_manifold and e.calc_face_angle(0) > lp.ORGANIC_ANGLE + 1e-3)
-        bm.free()
-        if n:
-            sharp.append((g["label"], n))
-    assert sharp == [], f"quinas vivas: {sharp}"
-
-
-def test_portal_arch_sign_and_lights(mapa):
-    """O portal: um Model SoonPortal na frente da barreira (do lado da zona 5, a até 6 dela, sem encostar na face), com o arco (a âncora
-    do ArcoEmBreve: pilares altos nas calçadas e o arco, com as lâmpadas de Neon de mais de uma cor na versão em blocos) e o letreiro
-    NOVAS ZONAS entre os pilares, virado para a zona 5, com o texto do jogo (TextKey SOON_PORTAL). A placa EM BREVE da barreira (TextKey
-    SOON) fica onde estava."""
-    ws, _, _ = mapa
-    portal = [m for m in _walk(_map(ws)) if m.get("class") == "Model" and _name(m) == "SoonPortal"]
-    assert len(portal) == 1
-    arch = [m for m in portal[0].findall("Item") if _attrs(m).get("Model3D") == "ArcoEmBreve"]
-    assert len(arch) == 1
-    parts = [p for p in _walk(portal[0]) if p.get("class") in PART_CLASSES]
-    by = {}
-    for p in parts:
-        by.setdefault(_name(p), []).append(p)
-    ax, ay, az = _pos(_kids(arch[0])["Anchor"])
-    assert BARRIER_X - 6 <= ax < BARRIER_X - 1.5 and az == 0, (ax, az)
-    assert len(by["PortalPillar"]) == 2 and len(by["PortalFoot"]) == 2
-    assert len(by["PortalArc"]) >= 5 and len(by["PortalBulb"]) >= 6
-    colors = {_prop(b, "Color3uint8").text for b in by["PortalBulb"]}
-    assert len(colors) >= 3, colors
-    for p in by["PortalPillar"]:
-        x, y, z = _pos(p)
-        sx, sy, sz = _size(p)
-        assert max(sx, sy, sz) >= 20 and x < BARRIER_X - 1.5 and BARRIER_X - x <= 6 and abs(abs(z) - 25.0) < 0.01, (x, y, z)
-    sign = by["PortalSign"][0]
-    sx, sy, sz = _pos(sign)
-    assert sx < BARRIER_X - 1.5 and abs(sz) < 1 and sign in portal[0].findall("Item")  # fora da âncora: o texto não some com o Swaps
-    labels = [i for i in _walk(sign) if i.get("class") == "TextLabel"]
-    assert len(labels) == 1 and _attrs(labels[0]).get("TextKey") == "SOON_PORTAL"
-    assert _prop(labels[0], "Text").text == "NOVAS ZONAS"
-    old = [i for i in _walk(_map(ws)) if i.get("class") == "TextLabel" and _attrs(i).get("TextKey") == "SOON"]
-    assert len(old) >= 3 and all(_prop(i, "Text").text == "EM BREVE" for i in old)
-    assert len(parts) == em_breve.PORTAL_PARTS, len(parts)
-
+# ---------------------------------------------------------------------------------------------------- o tapume NOVAS ZONAS
 
 def test_portal_sign_key_exists_in_pt_and_en():
     """A chave do letreiro existe em PT e em EN no Shared/Strings.luau (o WorldSigns troca o texto pelo idioma do jogador)."""
@@ -300,14 +222,14 @@ def test_pieces_vary(mapa):
 
 def test_blocks_stay_under_every_model(mapa):
     """Sem o modelo nada some: cada peça (Model com Model3D) leva as peças em blocos por baixo (além da Anchor e da Hitbox, pelo menos uma
-    visível), e o modelo dela existe no Config.Models (nenhum modelo novo nesta tarefa: só os que o mapa já tinha)."""
+    visível), e o modelo dela existe no Config.Models."""
     ws, _, _ = mapa
     ids, stats = _config_models(), rows()
     models, _ = soon_models(ws)
     assert len(models) >= 80, len(models)
     for m, name, _ in models:
         assert name in MODELS, name
-        assert int(ids.get(name, 0)) > 0 and name in stats, name
+        assert name in ids and (int(ids[name]) > 0 or name == HOARDING) and name in stats, name
         visible = [k for k in m.findall("Item") if k.get("class") in PART_CLASSES and _name(k) not in ("Anchor", "Hitbox")]
         assert visible, (name, [_name(k) for k in m.findall("Item")])
 

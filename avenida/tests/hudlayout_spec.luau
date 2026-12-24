@@ -1,0 +1,78 @@
+-- Shared/HudLayout: em cada tela, com e sem coisa no meio de baixo, nada fica em cima de nada, nada sai da tela e o meio fica livre
+return function(t)
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local HudLayout = t.require("ReplicatedStorage/Shared/HudLayout")
+	local UI = Config.UI
+	local L, S, W, E = UI.Hud, UI.Scale, UI.Weapons, UI.Escape
+
+	local SCREENS = {
+		{ "celular", 750, 381, true }, { "celular pequeno", 667, 375, true }, { "iphone", 832, 440, true }, { "celular em pé", 390, 844, true }, { "celular estreito", 360, 640, true },
+		{ "tablet", 1180, 820, true }, { "tablet grande", 1375, 1032, true }, { "tablet em pé", 820, 1180, true },
+		{ "pc", 1280, 720, false }, { "notebook", 1366, 657, false }, { "janela pequena", 800, 450, false }, { "tv", 1920, 1080, false }, { "tela larga", 2560, 1080, false },
+	}
+
+	local function hit(a, b): boolean
+		return a.X < b.X + b.W - 0.5 and b.X < a.X + a.W - 0.5 and a.Y < b.Y + b.H - 0.5 and b.Y < a.Y + a.H - 0.5
+	end
+
+	for _, view in SCREENS do
+		local name, w, h, touch = view[1], view[2], view[3], view[4]
+		local k = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max)
+		local slot = HudLayout.Slot(touch, k)
+		if touch then
+			t.check(slot * k >= W.TouchPx, name .. ": o dedo acerta a arma")
+		end
+		local docks = { { "nada", 0, 0 }, { "armas", HudLayout.DockWidth(7, touch, k), slot + W.Rise }, { "esteira", Config.FX.Treadmill.Bar.W, Config.FX.Treadmill.Bar.H } }
+		for _, dock in docks do
+			local where = name .. " com " .. dock[1]
+			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 2, Dock = dock[3], DockW = dock[2] }
+			local at = HudLayout.Of(screen)
+			local rects = { Menu = at.Menu, Stats = at.Stats, Breath = at.Breath, Tokens = at.Tokens }
+			if dock[3] > 0 then
+				rects.Dock = at.Dock
+			end
+			rects.Escape = HudLayout.EscapeRect(screen, 3)
+			t.check(not touch or math.min(rects.Escape.W, rects.Escape.H) >= 44, name .. ": o dedo acerta os botões da fuga")
+			if touch then
+				-- os do Roblox: o direcional parado e o pulo (o TouchJump e o DynamicThumbstick do PlayerModule)
+				local small = math.min(w, h) <= E.SmallScreen
+				rects.Stick = if small then { X = 29, Y = h - 93, W = 74, H = 74 } else { X = 58, Y = h - 186, W = 148, H = 148 }
+				rects.Jump = if small then { X = w - 95, Y = h - 90, W = 70, H = 70 } else { X = w - 170, Y = h - 210, W = 120, H = 120 }
+				rects.Attack = HudLayout.Attack(screen)
+			end
+			local names = {}
+			for id, r in rects do
+				table.insert(names, id)
+				t.check(r.X >= 0 and r.Y >= 0 and r.X + r.W <= w + 0.5 and r.Y + r.H <= h + 0.5, ("%s: %s dentro da tela (%d,%d %dx%d)"):format(where, id, r.X, r.Y, r.W, r.H))
+			end
+			table.sort(names)
+			for i, a in names do
+				for j = i + 1, #names do
+					t.check(not hit(rects[a], rects[names[j]]), ("%s: %s em cima de %s"):format(where, a, names[j]))
+				end
+			end
+			-- o meio é do jogo: o boneco e o que está logo na frente dele
+			local half = math.max(w * 0.1, h * 0.07)
+			local middle = { X = w / 2 - half, Y = h * 0.36, W = half * 2, H = h * 0.3 }
+			for _, id in names do
+				t.check(not hit(rects[id], middle), where .. ": " .. id .. " no meio da tela")
+			end
+			if touch then
+				t.check(rects.Menu.Y >= UI.TopInset, where .. ": os botões embaixo da barra do Roblox")
+				t.check(L.Col * k >= 45, where .. ": 45 px de um botão ao outro")
+			end
+			if h > w then
+				t.check(at.CenterTop >= at.Menu.Y + at.Menu.H, where .. ": o recado do meio embaixo dos botões")
+			end
+		end
+	end
+
+	local pc = { W = 1280, H = 720, Touch = false, Scale = 1, Inset = 58, Menu = 3, Small = 2, Dock = 0, DockW = 0 }
+	local at = HudLayout.Of(pc)
+	t.eq(at.Stacked, true, "no computador os botões ficam em pé")
+	t.check(at.Stats.X <= 12 and at.Stats.Y + at.Stats.H >= 700, "no computador o dinheiro fica no canto de baixo")
+	t.check(at.Menu.Y > 58 + 200, "o canto de cima fica para o bate-papo")
+	local phone = HudLayout.Of({ W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 58, Menu = 3, Small = 2, Dock = 0, DockW = 0 })
+	t.check(phone.Stats.Y > 381 * 0.8, "no celular o dinheiro fica embaixo")
+	t.eq(HudLayout.DockWidth(0, false, 1), 0, "sem arma não tem barra")
+end
