@@ -267,6 +267,9 @@ local ok, err = pcall(function()
 	if card() then
 		r.offerWords = { offers.Offer.Say.Text, offers.Offer.What.Text, offers.Offer.Term.Text, number(face(offers.Offer.Buy)) }
 		press[offers.Offer.Buy]() task.wait()
+		r.offerEarly = orders[1] or "nada" -- o cartão acabou de chegar: quem já tocava ali não compra
+		task.wait(0.8)
+		press[offers.Offer.Buy]() task.wait()
 		r.offerBuy = orders[1] table.clear(orders)
 		press[offers.Offer.Close]() task.wait(0.4)
 	end
@@ -385,14 +388,18 @@ local ok, err = pcall(function()
 	Workspace:SetAttribute("PartyUntil", Workspace:GetServerTimeNow() + 272)
 	task.wait(0.5)
 	r.hudParty = { tag("Party").Visible, tag("Party").Text }
+	local screenOf = Hud.Screen
 	for _, d in hudGui.Stats:GetDescendants() do if d:IsA("TextLabel") and string.find(d.Text, "9:41", 1, true) then r.hudTurbo = d.Text r.turboColor = d.TextColor3:ToHex() me:SetAttribute("Carrying", 900) r.turboPaused = d.TextColor3:ToHex() me:SetAttribute("Carrying", 0) end end
 	for _, s in SIZES do
 		view = Vector2.new(s[2], s[3])
 		_G.Tela.UserInputService.TouchEnabled = s[1] ~= "pc" and s[1] ~= "tv"
 		for _, o in hudGui:GetDescendants() do if o:IsA("UIScale") and o:GetAttribute("Base") then UIKit.autoScale(o.Parent, o:GetAttribute("Mul")) end end
+		-- aqui o ScreenGui mede 800 x 600 sempre: a foto usa o tamanho da vez, com a mesma conta do jogo
+		Hud.Screen = function() return { W = view.X, H = view.Y, Touch = _G.Tela.UserInputService.TouchEnabled, Scale = UIKit.currentScale(), Inset = UIKit.TOP_INSET, Menu = 3, Small = 2, Dock = 0, DockW = 0 } end
 		Hud.Place()
 		grab(s[1] .. "_canto", hudGui)
 	end
+	Hud.Screen = screenOf
 	player:SetAttribute("TurboLeft", nil)
 	Workspace:SetAttribute("PartyUntil", nil)
 	task.wait(0.5)
@@ -474,7 +481,8 @@ def check(result):
     home, nxt = get("offerHome") or [False, 0], get("offerNext") or [False, 0]
     row(home[0] == "KIT DO LADRÃO" and get("offerClosed") is False, f"parado na base: um cartão, que fecha no X ({home}, {get('offerClosed')})")
     words = get("offerWords") or ["", "", "", ""]
-    row("Robux" in words[2] and words[3] == "79" and get("offerBuy") == "Buy Kit", f"o cartão diz o que dá, por quanto tempo e que é Robux ({words})")
+    row("Robux" in words[2] and words[3] == "79" and get("offerBuy") == "Buy Kit", f"o cartão diz o que dá, por quanto tempo e que é Robux ({words}, {get('offerBuy')})")
+    row(get("offerEarly") == "nada", f"o botão do preço não pega o dedo que já estava ali quando o cartão chegou ({get('offerEarly')})")
     row(nxt[0] not in (False, "KIT DO LADRÃO") and nxt[1] >= 1.5, f"a próxima só depois do respiro, e é outra coisa ({nxt})")
     row(get("offerChased") is False and get("offerCarry") is False, f"começou a perseguição ou pegou o malote: o cartão sai na hora ({get('offerChased')}, {get('offerCarry')})")
     soon, late = get("offerSoon") or [True, 0], get("offerDelivery") or [False, 0]

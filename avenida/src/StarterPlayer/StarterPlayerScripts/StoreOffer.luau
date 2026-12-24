@@ -159,7 +159,8 @@ local function build(key: string, trying: string?): Card?
 	else
 		text("Say", Locale.T("OFFER_" .. key), 16, 12, 27, { Font = UI.TitleFont, TextColor3 = C.Action, Right = 42 })
 		text("Item", Locale.T("STORE_" .. key), left, 42, 33, { Font = UI.TitleFont })
-		local tells = text("What", Locale.T(if key == "Kit" then "OFFER_Kit_WHAT" else "STORE_" .. key .. "_WHAT"), left, 76, 76, { TextColor3 = C.Paper, TextWrapped = true })
+		local gives = if key == "Kit" then "OFFER_Kit_WHAT" else "STORE_" .. key .. "_WHAT" -- o kit, com o nome de cada coisa, não cabe aqui
+		local tells = text("What", Locale.T(gives), left, 76, 76, { TextColor3 = C.Paper, TextWrapped = true })
 		UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(24 * math.max(1, UI.currentScale())), Parent = tells })
 		text("Term", Locale.T("OFFER_TERM", { term = if S.Groups[key] then Locale.T("STORE_ONCE") else StorePanel.Term(key) }), 16, 154, 26, { TextColor3 = C.White, TextXAlignment = Enum.TextXAlignment.Center, Right = 16 })
 	end
