@@ -215,6 +215,18 @@ local function machines()
 		end
 	end
 end
+-- o cenário de cada nível: aqui só o nome (o desenho é da tela). Sem ele em Models3D o servidor não põe o corpo dos móveis
+local function scenes()
+	local shelf = ReplicatedStorage:FindFirstChild("Models3D") or Instance.new("Folder")
+	shelf.Name, shelf.Parent = "Models3D", ReplicatedStorage
+	for n = 1, L.Levels do
+		if not shelf:FindFirstChild("CasaDentro" .. n) then
+			local m = Instance.new("Model")
+			m.Name, m.Parent = "CasaDentro" .. n, shelf
+		end
+	end
+end
+local function furniture(i) local n = 0 for _, d in Workspace.Homes["Home" .. i]:GetChildren() do if d.Name == "Solid" then n += 1 end end return n end
 local function mintOf(i) return builtOf(i) and builtOf(i):FindFirstChild("Mint") end
 local function mintBodies(i) local list = {} for _, d in mintOf(i):GetChildren() do if d.Name == "Body" and d:IsA("BasePart") then table.insert(list, d) end end return list end
 local function mintStage(i) for _, d in mintOf(i):GetChildren() do if d:GetAttribute("Stage") then return d:GetAttribute("Stage"), d end end return nil end
@@ -304,6 +316,17 @@ ON = r"""
 
 	-- 5) compra a casa nova lá dentro: ninguém sai do lugar, o cenário troca de nível, os botões voltam nas peças novas
 	-- (com um sofá de mentira no nível 2, em cima de quem está no canto de morar: a pessoa vai para a entrada)
+	r.furniture = {}
+	local models = ReplicatedStorage:FindFirstChild("Models3D")
+	if not (models and models:FindFirstChild("CasaDentro1")) then -- sem o cenário (o salão simples na tela): nenhum corpo invisível
+		table.insert(r.furniture, { furniture(a), 0 })
+	end
+	scenes()
+	for house = 1, 4 do
+		d.House = house
+		Plots.Rebuild(ana)
+		table.insert(r.furniture, { furniture(a), #(L :: any).Solids[house] })
+	end
 	local kept = (L :: any).Solids
 	L.Solids = { [2] = { { 12, 18, 0, 3.5, -22, -15 } } }
 	d.House = 1
@@ -322,8 +345,11 @@ ON = r"""
 		local model = Workspace.Homes["Home" .. a]
 		-- a sala inteira do mesmo jeito em cada nível: da porta ao cofre, à estante e aos pedestais
 		pivot(ana, hallOf(a) * CFrame.new(0, standing(ana), -5))
-		local way = { walk(ana, hallOf(a), { 0, -31 }) or "livre", walk(ana, hallOf(a), { -20, -30 }) or "livre", walk(ana, hallOf(a), { -20, -9 }) or "livre",
-			walk(ana, hallOf(a), { 0, -9 }) or "livre", walk(ana, hallOf(a), { 0, -36 }) or "livre" }
+		-- (do palco até os troféus se passa entre os dois primeiros pedestais: na casa 4, a estátua do caramelo fica na linha reta)
+		local way = {}
+		for _, to in { { 0, -31 }, { -8, -24 }, { -20, -24 }, { -20, -30 }, { -20, -9 }, { 0, -9 }, { 0, -36 } } do
+			table.insert(way, walk(ana, hallOf(a), to) or "livre")
+		end
 		task.wait(0.3)
 		table.insert(r.levels, { model:GetAttribute("Level"), (rootOf(ana).Position - before).Magnitude < 60 and inside(ana, a), way,
 			vaultPrompt(a, "Prompt") ~= nil and vaultPrompt(a, "StealPrompt") ~= nil and doorPrompt(a, "EnterPrompt") ~= nil and doorPrompt(a, "DecoderPrompt") ~= nil })
@@ -672,11 +698,13 @@ def check(result, on):
         c = get("collect") or [0, 0, 9]
         row(get("collectPress") and c[0] >= 500 and c[1] >= c[0] and c[2] < 2, f"recolhe lá dentro ({c})")
         row(get("around") == ["livre"] * 5 and get("sideReach"), f"dá a volta no cofre e alcança do lado ({get('around')})")
+        z = get("furniture") or []
+        row(len(z) >= 4 and all(n == want for n, want in z) and z[-1][1] > 0, f"os corpos são os dos móveis de cada nível, e sem o cenário não há nenhum ({z})")
         z = get("sofa") or [False, 0, False]
         row(z[0] and near(z[1], -5) and z[2], f"o móvel novo que aparece em cima da pessoa a manda para a entrada ({z})")
         lv = get("levels") or []
         row([x[0] for x in lv] == [1, 2, 3, 4] and all(x[1] for x in lv), f"comprar a casa nova lá dentro não tira ninguém do lugar e troca o nível ({[x[:2] for x in lv]})")
-        row(all(x[2] == ["livre"] * 5 for x in lv), f"nos quatro níveis se anda da porta ao cofre e à parede dos troféus ({[x[2] for x in lv]})")
+        row(all(x[2] == ["livre"] * 7 for x in lv), f"nos quatro níveis se anda da porta ao cofre e à parede dos troféus ({[x[2] for x in lv]})")
         row(all(x[3] for x in lv), "e os botões voltam nas peças novas")
         m = get("mint") or []
         row(len(m) == 15 and all(x[0] and x[2] for x in m) and all(get("mintAt") or [False]), f"a máquina de dinheiro no lugar dela do salão, no tamanho de lá, com o corpo sólido, nos 15 visuais ({[i + 1 for i, x in enumerate(m) if not (x[0] and x[2])] or 'todos'})")

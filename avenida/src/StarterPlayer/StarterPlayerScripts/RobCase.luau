@@ -18,7 +18,7 @@ local FX = require(script.Parent.FX)
 
 local RobCase = {}
 
-local PHASES = { Enter = 1, Work = 2, WorkB = 2, Last = 3, Grab = 4, Leave = 5 }
+local PHASES = { Enter = 1, Work = 2, WorkB = 2, Pop = 2, Shock = 2, Last = 3, Grab = 4, Leave = 5 }
 
 type Lamp = { light: PointLight, def: any, on: number }
 export type Pen = { put: (kind: string, scale: number, at: CFrame) -> BasePart, bar: (kind: string, from: Vector3, to: Vector3, thick: number, color: { number }?) -> (), low: boolean, share: number }
@@ -181,6 +181,9 @@ local function drawLamps(case: Case, phase: string, clock: number, left: number)
 		end
 		local order = PHASES[phase]
 		local lit = order >= PHASES[def[9] or "Enter"] and order < (if def[10] then PHASES[def[10]] else 9) and left > 0.18
+		if def[12] then -- (o clarão do choque: só nessa parte)
+			lit = phase == def[9]
+		end
 		lamp.on += math.clamp((if lit then 1 else 0) - lamp.on, -step, step)
 		local pulse = if def[11] then 0.25 + 0.75 * math.max(0, math.sin(clock * 2 * math.pi * def[11])) else 1
 		lamp.light.Brightness = def[5] * lamp.on * pulse

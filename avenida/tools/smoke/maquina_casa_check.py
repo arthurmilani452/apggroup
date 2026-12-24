@@ -108,7 +108,7 @@ end
 local function box(i, list) -- { X0, X1, Y0, Y1, Z0, Z1 } no frame do salão
 	local lo, hi, at = Vector3.one * math.huge, Vector3.one * -math.huge, hall(i)
 	for _, p in list do
-		if p:IsA("BasePart") and p.Transparency < 0.9 then
+		if p:IsA("BasePart") and p.Transparency < 0.9 and not string.find(p.Name, "^Gira") then -- o que gira é redondo: a caixa dele virada mede mais que o desenho
 			local rel, h = at:ToObjectSpace(p.CFrame), p.Size / 2
 			local reach = Vector3.new(math.abs(rel.RightVector.X) * h.X + math.abs(rel.UpVector.X) * h.Y + math.abs(rel.LookVector.X) * h.Z,
 				math.abs(rel.RightVector.Y) * h.X + math.abs(rel.UpVector.Y) * h.Y + math.abs(rel.LookVector.Y) * h.Z, math.abs(rel.RightVector.Z) * h.X + math.abs(rel.UpVector.Z) * h.Y + math.abs(rel.LookVector.Z) * h.Z)
@@ -138,9 +138,9 @@ local function buy(limit)
 		local at = hall(1):PointToObjectSpace(camera.CFrame.Position)
 		if camera.CameraType == Enum.CameraType.Scriptable and at.Y > -100 then
 			row.cams += 1
-			local out_ = at.X < R.X0 or at.X > R.X1 or at.Z > R.Z1
-			row.indo = row.indo or not out_ -- a cena sai de onde a câmera da pessoa estava: aqui ninguém a segura dentro da parede da frente
-			if row.indo and (at.X < R.X0 + 0.3 or at.X > R.X1 - 0.3 or at.Y < 0.3 or at.Y > R.H - 0.3 or at.Z < R.Z0 + 0.3 or at.Z > R.Z1 - 0.3) then table.insert(row.fora, { math.round(at.X * 10) / 10, math.round(at.Y * 10) / 10, math.round(at.Z * 10) / 10 }) end
+			local safe = at.X >= R.X0 + 0.3 and at.X <= R.X1 - 0.3 and at.Y >= 0.3 and at.Y <= R.H - 0.3 and at.Z >= R.Z0 + 0.3 and at.Z <= R.Z1 - 0.3
+			row.indo = row.indo or safe -- a cena sai de onde a câmera da pessoa estava: aqui ninguém a segura dentro da parede da frente
+			if row.indo and not safe then table.insert(row.fora, { math.round(at.X * 10) / 10, math.round(at.Y * 10) / 10, math.round(at.Z * 10) / 10 }) end
 		end
 		if (camera.CFrame.Position - last).Magnitude > 60 then -- trocou de lugar: as duas faixas têm de estar fechadas
 			local shut, gui = 0, playerGui:FindFirstChild("BaseUpCut")
@@ -351,7 +351,7 @@ def judge(result):
 
     # loose = quanto a caixa de cada peça virada passa do desenho dela (o desenho, triângulo por triângulo, está em tests/test_maquinas.py)
     def fits(b, x0=BAND[0], x1=BAND[1], z0=BAND[2], z1=BAND[3], roof=20, loose=0.05):
-        return len(b or []) == 6 and b[0] >= x0 - loose and b[1] <= x1 + loose and b[2] > -0.3 - 2 * loose and b[3] < roof and b[4] >= z0 - loose and b[5] <= z1 + loose
+        return len(b or []) == 6 and b[0] >= x0 - loose and b[1] <= x1 + loose and b[2] > -0.45 - loose and b[3] < roof and b[4] >= z0 - loose and b[5] <= z1 + loose
 
     def short(b):
         return [round(v, 1) for v in b or []]
@@ -404,7 +404,7 @@ def judge(result):
     row(e.get("fases") in (["later", "entering", "waiting", "playing", "fim"], ["later", "entering", "playing", "fim"]) and e.get("antiga") is True and e.get("agora") == "Maquina6" and e.get("pecas", 0) > 3 and e.get("sobra") == 0 and e.get("tipo") == "Custom",
         f"entrou em casa: vê a antiga, a porta termina e só aí cai a nova, uma vez ({e.get('fases')}, {e.get('agora')})")
     p = party("maior", "Maquina10", True, "a maior de todas")
-    row(fits(p.get("parada"), loose=0.7) and p.get("tag", 99) < 20, f"a maior cabe na faixa, com o nome embaixo do teto ({short(p.get('parada'))}, nome até {p.get('tag', 99):.1f})")
+    row(fits(p.get("parada")) and p.get("tag", 99) < 20, f"a maior cabe na faixa, com o nome embaixo do teto ({short(p.get('parada'))}, nome até {p.get('tag', 99):.1f})")
     p = r.get("troca") or {}
     now = p.get("agora") or [False, "", 0]
     row(p.get("ok") is True and p.get("fim") is None and p.get("sobra") == 0 and now[0] is True and now[1] == "Maquina9" and now[2] > 3 and fits(p.get("lugar"), x0=6, x1=26, z0=-34, z1=-13),

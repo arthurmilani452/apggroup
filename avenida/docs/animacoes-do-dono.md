@@ -87,18 +87,12 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 |---|---|---|
 | `VipPose` | A pose do VIP: agacha, pula girando, cai num joelho com o braço para o céu e termina de braços cruzados | 3,4 s |
 
-**Portas trancadas**
-
-| Nome | O que mostra | Duração |
-|---|---|---|
-| `Hack` | Mexendo no aparelho: a mão esquerda segura na frente do peito e a direita aperta os botões. **Repete** | 1,2 s |
-
 **Entrando em casa**
 
 | Nome | O que mostra | Duração |
 |---|---|---|
 | `HomeKey` | Na porta de casa: estica o braço direito, vira a chave e empurra a porta. Só da cintura para cima, porque as pernas continuam andando. O jogo ajusta para o tempo da porta | 1 s |
-| `HomeSneak` | Quem invade: anda agachado, pé ante pé, com a lanterna na mão direita. **Repete** | 0,72 s |
+| `HomeSneak` | Quem invade: anda agachado, pé ante pé, com a lanterna na mão direita, da porta da rua até a imagem abrir lá dentro. **Repete** | 0,72 s |
 
 **O boneco vivo**
 
@@ -109,7 +103,7 @@ O jogo toca estas sozinho, e para na hora em que a pessoa anda, bate, sobe no sk
 | `CountCash` | Parado: conta o maço de notas que está na mão esquerda. **Repete** | 0,9 s |
 | `CoinFlip` | Parado: joga a moeda para cima com a mão direita e pega. A moeda sai da mão em 0,34 s e volta em 1,14 s | 1,8 s |
 | `LookAround` | Parado: olha para um lado e depois para o outro, com a mão na testa, procurando a polícia | 2,8 s |
-| `TipToe` | Dentro da loja, antes do alarme: anda na ponta dos pés, curvado. **Repete**; vai mais rápido se a pessoa anda mais rápido | 1 s |
+| `TipToe` | Dentro da loja, antes do alarme, e na casa dos outros: anda na ponta dos pés, curvado. **Repete**; vai mais rápido se a pessoa anda mais rápido | 1 s |
 | `Winded` | Acabou o fôlego: mãos no joelho, o corpo subindo e descendo. **Repete** | 1 s |
 | `RollLand` | Caiu de muito alto: dá uma cambalhota para a frente e sai de pé | 0,74 s |
 
@@ -199,8 +193,13 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Item_Trofeu` | O item levantado para a câmera, no fim (do raro para cima: a cena do comum é curta e não tem) | no meio do item | até 1 s |
 | `Vidro_Trinca` | O primeiro soco no vidro (só nos itens comuns das lojas grandes) | onde o punho bate | até 0,5 s |
 | `Vidro_Estouro` | O vidro estourando em volta do punho | onde o punho passa | até 1 s |
+| `Hack_Plug` | Item Lendário: o fio entrando na tomada da vitrine | na tomada | até 0,5 s |
+| `Hack_Trava` | Item Lendário: uma trava estourando (o pregador que voa continua sendo o nosso) | na trava, no canto do pedestal | até 0,5 s |
+| `Hack_Abertura` | Item Lendário: a vitrine abrindo, com fumaça e luz dourada. O pedestal tem 5 studs de lado; se quiser fumaça nos quatro cantos, ponha os quatro no mesmo Model | na frente do vidro, embaixo | até 1,5 s |
+| `Hack_Choque` | Item Lendário: o choque de quem errou | na tomada | até 0,6 s |
+| `Hack_Trofeu` | Item Lendário: o item subindo e, depois, levantado para a câmera | no meio do item | até 1 s |
 
-Os nove últimos são das cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.
+Os `Hack_` são do hacker da vitrine do Lendário. Os `Caixa_`, os `Item_` e os `Vidro_` são das outras cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.
 
 O seu efeito entra **no lugar** do nosso. Então o `Slip` precisa ter a casca, o `HideShake` não balança mais a lixeira e o `SewerBurst` precisa ter a tampa, se você quiser que apareçam.
 

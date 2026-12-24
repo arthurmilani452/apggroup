@@ -7,6 +7,9 @@
 	                                       o pivô parado delas.
 	  • Range(size, cfg)                -> até onde a âncora aparece: cfg.ModelCullRange, ou cfg.SizeFactor vezes o tamanho do
 	                                       modelo (o maior lado, em studs; nil se o modelo ainda não chegou), o que for maior.
+	  • Rule(size, low)                 -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
+	                                       Config.Details; o resto, os do Config.LowGfx com gráficos baixos, e nil (nunca some)
+	                                       com os normais. O modelo que ainda não chegou (size nil) não é miúdo.
 	  • Hidden(dx, dz, size, was, cfg)  -> a âncora fica escondida agora? (dx, dz) vai da câmera até a âncora, no chão; was =
 	                                       escondida antes. Com histerese: aparece a até Range, some só passando de
 	                                       Range + cfg.CullMargin; entre os dois fica como estava (não pisca na borda).
@@ -49,6 +52,13 @@ end
 function CullRules.Range(size: number?, cfg: any): number
 	local s = if type(size) == "number" and size == size and size > 0 then size else 0
 	return math.max(cfg.ModelCullRange, s * cfg.SizeFactor)
+end
+
+function CullRules.Rule(size: number?, low: boolean): any?
+	if type(size) == "number" and size > 0 and size <= Config.Details.Size then
+		return Config.Details
+	end
+	return if low then Config.LowGfx else nil
 end
 
 function CullRules.Hidden(dx: number, dz: number, size: number?, was: boolean, cfg: any): boolean

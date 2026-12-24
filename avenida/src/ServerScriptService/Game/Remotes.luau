@@ -22,12 +22,14 @@ Remotes.Notify = make("RemoteEvent", "Notify") -- servidor -> jogador(es): (chav
 Remotes.Alarm = make("RemoteEvent", "Alarm") -- servidor -> dono: (active, invaderName?, plotIndex?)
 Remotes.TitleDone = make("RemoteEvent", "TitleDone") -- jogador -> servidor: () saiu da tela de título
 Remotes.HeistKey = make("RemoteEvent", "HeistKey") -- jogador -> servidor: (step, key) o símbolo apertado no Museu do Sol
-Remotes.HackKey = make("RemoteEvent", "HackKey") -- jogador -> servidor: (id, step, a, b?) o aparelho da porta trancada; step "stop" = fechou a tela
+Remotes.HackKey = make("RemoteEvent", "HackKey") -- jogador -> servidor: (id, step, a, b?) o aparelho que abre a vitrine do Lendário; step "stop" = fechou
 Remotes.SendFeedback = make("RemoteFunction", "SendFeedback") -- jogador -> servidor: (stars, text) -> (ok, reasonKey?) botão de opinião
 
 Remotes.Store = make("RemoteFunction", "Store") -- jogador -> servidor: ("Buy" | "Style" | "Pose", id?) -> (ok, reasonKey?) a loja de Robux
 Remotes.TreadmillRun = make("RemoteEvent", "TreadmillRun") -- jogador -> servidor: (running) está correndo na esteira (o servidor confere onde ele está)
 Remotes.TreadmillPlay = make("RemoteEvent", "TreadmillPlay") -- jogador -> servidor: (número do jogo, hora do toque, valor) um toque no mini-jogo da esteira (o TreadmillReferee confere)
+Remotes.Rebirth = make("RemoteFunction", "Rebirth") -- jogador -> servidor: ("Start" | "Stamp") -> (ok, reasonKey?, quantas?) a ficha limpa
+Remotes.NightVault = make("RemoteFunction", "NightVault") -- jogador -> servidor: () -> (ok, quanto?) pegar o cofre da noite
 Remotes.Escape = make("RemoteFunction", "Escape") -- jogador -> servidor: ("Smoke" | "Banana" | "Skate" | "Leave") -> (ok, reasonKey?) a fuga
 Remotes.Missions = make("RemoteFunction", "Missions") -- jogador -> servidor: (1 a 3 | "Kit" | "Card") -> (ok, { items, stamp? }?) o prêmio das missões
 

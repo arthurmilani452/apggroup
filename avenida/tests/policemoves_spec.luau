@@ -205,8 +205,7 @@ return function(t)
 		near(math.abs((eyaw - park.Yaw + 180) % 360 - 180), 0, 0.5, "e virada para o lado certo")
 	end
 
-	-- as falas: cada um da turma tem fala nos momentos principais, nos dois idiomas, curtas
-	local moments = { "Start", "Chase", "Cut", "Miss", "Caught", "Quit" }
+	-- a turma: cada zona com a sua, todos com corpo, e cada momento com o seu desenhinho (ninguém fala com texto)
 	local crew = {}
 	for zone = 2, 5 do
 		for n = 1, P.PerZone[zone] do
@@ -220,25 +219,14 @@ return function(t)
 	for who in crew do
 		people += 1
 		t.check(Config.GuardLook.Kinds[who] ~= nil, who .. ": tem corpo")
-		for _, moment in moments do
-			local key = M.Line(who, moment, 0, function(k)
-				return Strings.pt[k] ~= nil
-			end)
-			t.check(key ~= nil, ("%s tem fala em %s"):format(who, moment))
-			if key then
-				t.check(Strings.en[key] ~= nil, key .. " existe em inglês")
-			end
-		end
 	end
 	t.check(people >= 5, ("são pelo menos 5 jeitos (%d)"):format(people))
+	for _, moment in { "Start", "Chase", "Cut", "Miss", "Caught", "Quit" } do
+		t.check(Config.Mood.Icons[P.Moods[moment] or ""] ~= nil, moment .. ": tem desenhinho")
+	end
 	for _, lang in { "pt", "en" } do
-		for key, text in Strings[lang] do
-			if string.match(key, "^POLICE_%u%l+_%u%l+_%d$") then
-				t.check(utf8.len(text) <= 34, ("%s (%s) cabe no balão: %d letras"):format(key, lang, utf8.len(text)))
-			end
+		for key in Strings[lang] do
+			t.check(string.match(key, "^POLICE_%u%l+_%u%l+_%d$") == nil, key .. ": policial não fala com texto")
 		end
 	end
-	t.eq(M.Line("Ninguem", "Start", 0.5, function()
-		return false
-	end), nil, "sem texto: sem fala")
 end

@@ -6,10 +6,9 @@
 	      Ready   apita, "!" em cima da cabeça, braços para cima e abaixa o corpo     Fly    voa de barriga
 	      Down    cai de cara, levanta poeira e vê estrelas (se caiu em cima de alguém, só levanta)
 	      Brace   fecha a rua de braços abertos                                       Pant   mãos no joelho, bufando
-	  • PoliceFX.On(data)  Remotes.Event "PoliceMove": Say (o balão, no idioma de cada um), Trip (tropeçou) e Almost ("QUASE!", um
+	  • PoliceFX.On(data)  Remotes.Event "PoliceMove": Mood (o desenhinho em cima da cabeça dele), Trip (tropeçou) e Almost ("QUASE!", um
 	    instante de câmera lenta: as animações dele e as suas quase param, a cor some e a câmera fecha um pouco)
 	  • O atributo Pace do personagem de qualquer jogador (Game/Pace): abaixo de 1 = tropeça; acima = sai disparado, com poeira no pé
-	  • PoliceFX.Heard = function(model, text)   quem quiser ouvir as falas (o ChaseScreen, para quem está fora da tela)
 	  • A viatura que fecha a rua (PoliceCar): o atributo RideAt do Model Viatura_<zona> diz que ela saiu; a tela leva as peças dela pelo
 	    PoliceMoves.CarAt (o focinho afunda na freada, fumaça nos pneus, a sirene no ar) e devolve cada uma no lugar. A Hitbox é do servidor
 	"Menos movimento": sem câmera lenta nem tremida; os laços viram pose parada (BodyAnim). "Gráficos leves": sem estrelas, menos poeira.
@@ -28,19 +27,18 @@ local PoliceMoves = require(Shared:WaitForChild("PoliceMoves"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local Mood = require(script.Parent:WaitForChild("Mood"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local PoliceFX = {}
 
-PoliceFX.Heard = nil :: ((Model, string) -> ())?
-
 local P = Config.Police
-local S = P.Say
+local S = P.Mark
 local X = P.FX
 local C = UI.Colors
 local player = Players.LocalPlayer
 
-type Seen = { act: string?, turn: number, stop: (() -> ())?, bubble: BillboardGui?, bang: BillboardGui?, conns: { RBXScriptConnection } }
+type Seen = { act: string?, turn: number, stop: (() -> ())?, bang: BillboardGui?, conns: { RBXScriptConnection } }
 
 local officers: { [Model]: Seen } = {}
 local gui: ScreenGui? = nil
@@ -74,7 +72,7 @@ end
 local UP = CFrame.Angles(math.pi / 2, 0, 0) -- a frente (-Z) para cima
 
 ---------------------------------------------------------------------
--- O balão e o "!"
+-- O "!" do bote
 ---------------------------------------------------------------------
 
 local function board(name: string, part: BasePart, w: number, h: number, up: number, scale: number): BillboardGui
@@ -82,30 +80,6 @@ local function board(name: string, part: BasePart, w: number, h: number, up: num
 		Name = name, Adornee = part, Size = UDim2.fromOffset(math.ceil(w * scale), math.ceil(h * scale)), StudsOffsetWorldSpace = Vector3.new(0, up, 0),
 		LightInfluence = 0, AlwaysOnTop = false, MaxDistance = S.Far, Parent = part,
 	})
-end
-
--- o mesmo balão branco do segurança, no tamanho da tela de cada um
-local function say(model: Model, text: string)
-	local seen = officers[model]
-	local head = partOf(model, "Head")
-	if not (seen and head and near(head, S.Far)) then
-		return
-	end
-	if seen.bubble then
-		seen.bubble:Destroy()
-	end
-	local k = math.clamp(UI.currentScale() * X.Bubble, 0.7, 1.1)
-	local bubble = board("PoliceBubble", head, S.W, S.H, S.Up, k)
-	seen.bubble = bubble
-	local card = UI.create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.White, Skin = false, Parent = bubble }, {
-		UI.corner(math.ceil(16 * k)),
-		UI.border(C.Dark, 3),
-		UI.label({
-			Size = UDim2.new(1, -16 * k, 1, -10 * k), Position = UDim2.fromOffset(8 * k, 5 * k), Text = text, Font = UI.TitleFont, TextColor3 = C.Red, StrokeThickness = 0,
-		}),
-	})
-	UI.popIn(card)
-	Debris:AddItem(bubble, S.Time)
 end
 
 local function bang(seen: Seen, model: Model, seconds: number)
@@ -206,7 +180,7 @@ local function watch(model: Instance)
 	if not model:IsA("Model") or model:GetAttribute("IsPolice") ~= true or officers[model] then
 		return
 	end
-	local seen: Seen = { act = nil, turn = 0, stop = nil, bubble = nil, bang = nil, conns = {} }
+	local seen: Seen = { act = nil, turn = 0, stop = nil, bang = nil, conns = {} }
 	officers[model] = seen
 	table.insert(seen.conns, model:GetAttributeChangedSignal("ActAt"):Connect(function()
 		refresh(model)
@@ -419,11 +393,10 @@ function PoliceFX.On(data: any)
 		return
 	end
 	local model = if typeof(data.Model) == "Instance" and data.Model:IsA("Model") then data.Model else nil
-	if data.Move == "Say" and model and type(data.Key) == "string" then
-		local text = Locale.T(data.Key)
-		say(model, text)
-		if PoliceFX.Heard then
-			PoliceFX.Heard(model, text)
+	if data.Move == "Mood" and model and type(data.Kind) == "string" then
+		local head = partOf(model, "Head")
+		if head then
+			Mood.Pop(data.Kind, head, S.Up, true)
 		end
 	elseif data.Move == "Trip" then
 		word(Locale.T("POLICE_TRIP"), X.TripSize)

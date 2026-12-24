@@ -26,11 +26,13 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- TerrainBuilder monta o chão (grama, areia, mar) antes de qualquer jogador nascer.
 -- ShopStock (o estoque da rodada) liga antes do Shops, que confere e gasta o estoque em cada roubo.
 -- Loot (os itens das vitrines) depois do ShopStock, de quem recebe a virada da rodada; o alarme e o malote ele pega no Registry na hora.
+-- Hacker (as travas da vitrine do Lendário) depois do Loot, de quem recebe as vitrines, e do Shops, de quem usa o alarme.
 -- Museum (o golpe do Museu do Sol) depois do Shops, de quem usa o alarme, a espera e o aviso do roubo.
 -- Escape (a fuga: fumaça, casca, skate, esconderijos) depois da Police e do Guards, que perguntam a ele quem está sumido.
 -- Treadmill (a esteira de cada base) depois do Plots e do Economy: o Plots.Rebuild a religa e ela usa o Economy.applyMovement.
 -- Bonus (quantas vezes mais rende o dinheiro de cada um) antes do Economy e do Carry, que perguntam a ele na hora de pagar.
 -- Ranking (a lista do canto e o Top 10) logo depois do Economy, de quem recebe cada mudança do dinheiro.
+-- NightVault (o cofre da noite) depois do Economy, que o chama ao carregar o save e no State.
 -- Missions (as missões do dia e o cartão de 7 carimbos) depois do Tutorial: só entra quem já terminou.
 -- Newcomer (o começo de quem é novo: o turbo e as notas do caminho) depois do Tutorial, do Plots e do Economy, com quem fala.
 -- Home (a casa por dentro de cada base) depois do Invasion: na saída do dono a invasão paga quem está na base antes de a casa pôr todos na rua.
@@ -38,7 +40,7 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Armored (o carro-forte de cada 10 minutos) depois do NoteRain, que solta o prêmio; quem bate nele é o Combat, que pergunta onde ele está.
 -- Clima (o clima maluco de cada 10 minutos) depois do NoteRain, que solta as notas da chuva de dinheiro; os Guards e a Police perguntam a ele.
 -- Store (a loja de Robux) depois do Escape, de quem pinta o skate, e do Economy, que manda o que o jogador tem.
-local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
+local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "NightVault", "Trophies", "Rebirth", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -142,6 +144,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if Registry.Economy then
 		step("Economy.OnLoaded", Registry.Economy.OnLoaded, player) -- farm offline (antes de qualquer save mexer no LastSeen)
+	end
+	if Registry.Rebirth then
+		step("Rebirth.OnLoaded", Registry.Rebirth.OnLoaded, player) -- quem já limpou a ficha aparece de ouro
 	end
 	if Registry.Tutorial then
 		-- passo salvo vira o atributo Tutorial (a tela escolhe o voo do título por ele) antes de avisar que carregou

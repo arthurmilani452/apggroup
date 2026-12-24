@@ -56,6 +56,12 @@ local function moneyOf(data: any): number
 	return math.floor((tonumber(data.Wallet) or 0) + (tonumber(data.Vault) or 0))
 end
 
+-- o valor do painel: mais o que ficou para trás na ficha limpa (Game/Rebirth), que não derruba ninguém dos mais ricos
+local function richOf(data: any): number
+	local left = type(data.Rebirth) == "table" and tonumber(data.Rebirth.Left)
+	return moneyOf(data) + (left or 0)
+end
+
 function Ranking.Make(deps: Deps)
 	local system = {}
 	local cents: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any -- jogador -> fração ainda não somada
@@ -108,7 +114,7 @@ function Ranking.Make(deps: Deps)
 
 	-- os dois valores de um jogador (o do momento de cada gravação)
 	local function saveBoth(id: number, data: any): boolean
-		if not save("Now", "", id, moneyOf(data)) then
+		if not save("Now", "", id, richOf(data)) then
 			return false
 		end
 		local key = weekKey()

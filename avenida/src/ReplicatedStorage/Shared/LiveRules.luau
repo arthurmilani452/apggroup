@@ -3,7 +3,7 @@
 	LiveRules (ModuleScript em ReplicatedStorage.Shared): o que o boneco vivo faz (StarterPlayerScripts/LiveBody). Lógica pura (sem Roblox), testada no Lune.
 	  LiveRules.New(now)                       a memória de um boneco
 	  LiveRules.Decide(one, see, now, L, roll) o nome do clipe que ele deve tocar agora, ou nil. see = { free, moving, air, fell, shop, armed, breath }:
-	      free = nada mais importante acontece com ele; fell = acabou de cair de alto; shop = dentro de uma loja sem alarme; armed = arma na mão; breath = fôlego (0 a 1);
+	      free = nada mais importante acontece com ele; fell = acabou de cair de alto; shop = dentro de uma loja sem alarme, ou na casa dos outros; armed = arma na mão; breath = fôlego (0 a 1);
 	      roll = um sorteio de 0 a 1. L = Config.LiveBody
 	  LiveRules.Fall(one, y, dt, L)            conta a queda (a altura da raiz a cada quadro): true quando ele para no chão (dois quadros seguidos: o
 	                                           trampolim devolve no segundo) depois de cair L.Roll.Fall studs ou mais

@@ -25,8 +25,8 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "JunkShop", "ShineFX", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "BasePanel",
-           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "WeaponBar", "AttackInput", "MuseumScreen", "Natal", "Weather")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "JunkShop", "ShineFX", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "BasePanel",
+           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "WeaponBar", "AttackInput", "MuseumScreen", "NightCard", "Natal", "NightLights", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService", "StarterGui")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
@@ -68,6 +68,10 @@ def client_source(name):
         text = swap(text, 'require(script.Parent:WaitForChild("Alarm"))', "_G.Tela.Alarm", name)
     if name == "Missions":
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Missions", 20) :: any', "_G.Tela.Missions :: any", name)
+    if name == "RebirthPanel":  # quem carimba é o servidor: aqui, o do teste
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Rebirth", 20) :: any', "_G.Tela.Rebirth :: any", name)
+    if name == "NightCard":  # quem paga é o servidor: aqui, o do teste
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("NightVault", 20) :: any', "_G.Tela.NightVault :: any", name)
     if name == "Natal":  # a câmera é da tela do jogador; Eye conta quantas vezes o laço olhou
         text = swap(text, "Workspace.CurrentCamera", "_G.Tela.Eye()", name)
     if name == "Weather":  # a zona é a que o teste disser, e a câmera é parada
@@ -519,6 +523,10 @@ task.spawn(function() ok, err = pcall(function()
 		local c = find("Row" .. k)
 		local value = c.Upgrade:FindFirstChildOfClass("TextLabel")
 		r.baseCards[k] = { c.Badge.Level.Text, c.Next.Text, value.Text, c.Upgrade:GetAttribute("State") or "green" }
+	end
+	do -- o que a janela da máquina tem de dizer sai do Config.Farm, que muda de preço
+		local F, up = require(Shared.Formulas), rich.Farm + 1
+		r.farmWant = { tostring(rich.Farm), "+" .. PanelKit.Money(F.FarmIncome(up)) .. "/S", PanelKit.Money(F.FarmCost(up)), if rich.Wallet >= F.FarmCost(up) then "green" else "gray" }
 	end
 	r.baseVault = math.floor(find("Track").Room.Fill.Size.X.Scale * 1000 + 0.5)
 	do -- a compra passa pelo mesmo caminho das outras; no último nível não há o que comprar; sem dinheiro, o botão diz quanto falta
@@ -1495,6 +1503,8 @@ def skin_fit(shots):
     def walk(node, name):
         nonlocal count
         for child in node.get("children") or []:
+            if child.get("visible") is False:  # escondido (a barra vazia): ninguém vê
+                continue
             if child.get("slice"):
                 count += 1
                 left, top, right, bottom, scale = child["slice"]
@@ -1552,7 +1562,7 @@ def check(result):
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
     row(get("base") is True and get("narrowRow") == 204, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
     cards = get("baseCards") or {}
-    row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == ["3", "+$8/S", "$1K", "green"] and get("baseVault") == 63,
+    row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == get("farmWant") and get("baseVault") == 63,
         f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")
     row(get("baseBuy") == "Farm" and get("baseTop") == ["MÁX", "4 VAGAS", "gray"] and get("baseTall") == [True, True], f"o cartão compra pelo mesmo caminho; no último nível diz MÁX; em pé, dois por linha ({get('baseBuy')}, {get('baseTop')}, {get('baseTall')})")
     row(get("faces") == "cara_1 cara_2 cara_3 cara_3 cara_4" and len(set(get("says") or [])) == 5, f"na Opinião o ladrãozinho muda de cara e de fala em cada nota ({get('faces')})")

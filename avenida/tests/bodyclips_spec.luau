@@ -11,16 +11,15 @@ return function(t)
 	local NAMES = {
 		"Punch", "Melee", "Throw", "Shoot", "Carry", "GrabCash", "Dizzy", "ThrowSmoke", "DropBanana", "Slip", "SkateOn", "SkateRide",
 		"SkateFall", "HideJump", "HideOut", "SewerDown", "SewerUp", "Escaped", "VipPose", "Leap", "SewerPeek",
-		"Hack",
 		"HomeKey", "HomeSneak", -- entrando em casa
 		"DiveReady", "Dive", "DiveDown", "Brace", "Pant", "Stumble", -- a perseguição da polícia
 		"HandsUp", "Panic", "CountCash", "CoinFlip", "LookAround", "TipToe", "Winded", "RollLand", "CheerPunch", "CheerRain", "KneeSlide", "ChineloDance",
 	}
 	local LOOPS = {
-		Carry = true, Dizzy = true, SkateRide = true, Hack = true, HomeSneak = true, Brace = true, Pant = true, HandsUp = true, Panic = true, CountCash = true, TipToe = true, Winded = true,
+		Carry = true, Dizzy = true, SkateRide = true, HomeSneak = true, Brace = true, Pant = true, HandsUp = true, Panic = true, CountCash = true, TipToe = true, Winded = true,
 	}
 
-	-- os 42 clipes do contrato, só eles, cada um com o lugar do ID do dono em Config.Animations
+	-- os 41 clipes do contrato, só eles, cada um com o lugar do ID do dono em Config.Animations
 	local count = 0
 	for name in B.Clips do
 		count += 1
