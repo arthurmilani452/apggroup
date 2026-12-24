@@ -259,6 +259,8 @@ local ok, err = pcall(function()
 		task.wait(S.Scan + 0.1)
 		local extra
 		for _, view in fxFolder:GetChildren() do extra = extra or view:FindFirstChild("Extra") end
+		-- passa a festa de subir de nível (ela inteira se agita) e o pulo de cada peça nova até o lugar da vez: só daí em diante ela está parada mesmo
+		for _ = 1, 60 do _G.Tela.RunService.PreRender:Fire(0.1) end
 		-- quanto cada peça anda e gira em `n` quadros: a soma dos passos (medir a distância da saída engana com a que gira, que volta para perto dela)
 		local function moved(n)
 			local walked, last = {}, {}
@@ -291,7 +293,9 @@ local ok, err = pcall(function()
 		local run, runRate = moved(70), rates(extra)
 		for i, p in parts do
 			if calm[i] < 0.02 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " parada") end
-			if run[i] < calm[i] * 1.2 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " menos viva correndo") end
+			local times = run[i] / math.max(calm[i], 1e-6)
+			r.least = math.min(r.least or times, times)
+			if times < 1.2 then table.insert(r.remadeBad, string.format("%d %s menos viva correndo (%.2f vezes)", stage, p.Name, times)) end
 			r.remade += 1
 		end
 		if not (runRate > calmRate) then table.insert(r.remadeBad, stage .. " partículas " .. calmRate .. " > " .. runRate) end
@@ -463,7 +467,7 @@ def check(result):
     row(get("sounds") == "LevelUp,Legendary", f"os sons pedidos ({get('sounds')})")
     row(get("spins") and get("bobs") and get("burns"), f"as peças se mexem: gira no eixo {get('spins')}, sobe {get('bobs')}, fogo {get('burns')}")
     row(get("asked") == "EsteiraNivel,EsteiraTroca" and (get("bursts") or 0) >= 6, f"subir de nível: primeiro o efeito do dono, se existir, e senão o nosso ({get('asked')}, {get('bursts')} punhados)")
-    row((get("remade") or 0) >= 15 and not get("remadeBad"), f"nas esteiras refeitas cada peça mexe parada, e mais correndo ({get('remade')} peças) {get('remadeBad') or ''}")
+    row((get("remade") or 0) >= 15 and not get("remadeBad"), f"nas esteiras refeitas cada peça mexe parada, e mais correndo ({get('remade')} peças; a que menos muda, {get('least') or 0:.1f} vezes) {get('remadeBad') or ''}")
     row(get("ownIdle") and get("ownRuns"), "o efeito do dono entra no lugar do nosso, no meio da esteira, e só liga com alguém correndo")
     row(get("stops") and get("back") and get("fireOff"), "andando para o lado ou para trás a lona solta, o fogo apaga e o servidor é avisado")
     row(get("again") and get("hint") == "SOLTE O CONTROLE E CORRA!", f"soltou ainda em cima, corre de novo ({get('hint')})")

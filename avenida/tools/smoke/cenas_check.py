@@ -39,8 +39,13 @@ def client_source(name):
     return text
 
 
+# todas juntas passam do tempo de uma sessão do Roblox: vão em três, uma depois da outra
+TURNS = ("base,foto", "cofre,povo", "vivo,entrega,zona")
+only = sys.argv[sys.argv.index("--so") + 1] if "--so" in sys.argv else None
+
+
 def wanted(name):
-    return "--so" not in sys.argv or name in sys.argv[sys.argv.index("--so") + 1].split(",")
+    return only is None or name in only.split(",")
 
 
 def build():
@@ -1285,17 +1290,22 @@ def check(result):
 
 
 def main():
-    script = build()
+    global only
     if "--script" in sys.argv:
-        print(script)
+        print(build())
         return 0
-    result = game_check.run_one("das cenas curtas", script, "240s")
-    if result is None:
-        return 1
+    shots, lines, bad = {}, [], 0
+    for turn in ([only] if only else TURNS):
+        only = turn
+        result = game_check.run_one(f"das cenas curtas ({turn})", build(), "240s")
+        if result is None:
+            return 1
+        shots.update(result.get("shots") or {})
+        rows, wrong = check(result)
+        lines, bad = lines + rows, bad + wrong
     if "--dump" in sys.argv:
         with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
-            json.dump({"shots": result.get("shots", {})}, f, ensure_ascii=False)
-    lines, bad = check(result)
+            json.dump({"shots": shots}, f, ensure_ascii=False)
     print("\n".join(lines))
     print(f"\n{len(lines) - bad} ok, {bad} falharam")
     return 1 if bad else 0
