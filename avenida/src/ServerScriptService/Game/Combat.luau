@@ -433,10 +433,12 @@ local function combatantOf(player: Player, character: Model, root: BasePart): an
 		ProtectedUntil = num(character, "ProtectedUntil", 0),
 		InPlaza = inPlaza(root),
 		Carrying = num(character, "Carrying", 0) > 0,
+		Training = Registry.Treadmill ~= nil and Registry.Treadmill.Training(player),
+		Chased = player:GetAttribute("Chased") == true,
 	}
 end
 
--- o golpe pode acertar este jogador? (nocauteado, protegido e a praça sem malote não levam)
+-- o golpe pode acertar este jogador? (nocauteado, protegido, a praça sem malote e quem corre na própria esteira não levam)
 local function canHitPlayer(attacker: Player, attackerCharacter: Model, attackerRoot: BasePart, victim: Player): boolean
 	local character = victim.Character
 	local root = rootOf(character)
@@ -668,6 +670,9 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 	end
 	if Registry.Escape and (Registry.Escape.IsHidden(player) or Registry.Escape.OnSkate(player)) then
 		return -- escondido ou em cima do skate não se bate
+	end
+	if Registry.Treadmill and Registry.Treadmill.Training(player) then
+		return -- correndo na própria esteira não se bate (e ninguém bate nele: CombatRules.CanHit)
 	end
 
 	-- a ferramenta certa tem que estar na mão; o Soco só vale sem nenhuma ferramenta

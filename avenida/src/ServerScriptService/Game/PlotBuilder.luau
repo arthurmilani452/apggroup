@@ -40,8 +40,10 @@
 	  frame da máquina, o clone chamado Model3D, os atributos Pivot_<Rótulo>/Axis_<Rótulo> de cada peça que se mexe
 	  (Config.PlotLook.Machine.Moving: o Rolo e a Nota, cada um num Model filho do clone com o pivô no ponto e o UpVector no
 	  eixo), Spin e Print. Quem mexe é a Vida no mapa (Task 24).
-	- Built.Treadmill: a esteira de velocidade (Esteira1 a Esteira15 pelo nível, SkinTreadmill troca só ela; a parte D faz funcionar) na âncora Treadmill (o lugar antigo sem
-	  ela: Config.PlotLook.Treadmill.At): a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
+	- Built.Treadmill: a esteira de velocidade (Esteira1 a Esteira15 pelo nível, SkinTreadmill troca só ela; a parte D faz funcionar) na âncora
+	  Treadmill, com o giro e a altura dela (sem a âncora: At, Yaw e Up do Config.PlotLook.Treadmill). Ela fica do lado de fora do muro, em cima
+	  do palco do gerador (PalcoEsteira), com o -X, o lado enfeitado, virado para a praça. Tudo dela (blocos, modelo, caixas Body, tela) é
+	  montado no frame da âncora: a lona Belt (onde se pisa) e o painel Console colidem, e o Attachment SignPoint do
 	  painel é o lugar da placa da esteira: a placa ScreenBoard (invisível, sem colisão) com a tela (SurfaceGui
 	  TreadmillScreen da Console: o título e a barra, que a tela de cada jogador preenche; o servidor, Game/Treadmill, faz a
 	  lona rolar e publica o estado no modelo).
@@ -351,6 +353,16 @@ local function anchorLocal(anchors: Instance, name: string): Vector3?
 		return nil
 	end
 	return (att :: Attachment).CFrame.Position
+end
+
+-- o lugar da esteira no espaço do terreno, com o giro e a altura do palco; num mapa sem a âncora Treadmill, os do Config
+local function treadmillFrame(anchors: Instance): CFrame
+	local att = anchors:FindFirstChild("Treadmill")
+	if att and att:IsA("Attachment") then
+		return att.CFrame
+	end
+	local T = Look.Treadmill
+	return CFrame.new(T.At[1], T.Up, T.At[2]) * CFrame.Angles(0, math.rad(T.Yaw), 0)
 end
 
 ---------------------------------------------------------------------
@@ -1412,16 +1424,17 @@ local function buildShelf(ctx: Ctx, data: any)
 	m.Parent = ctx.built
 end
 
+-- (o ctx das duas funções de baixo já é o da esteira: a base dele é a âncora Treadmill, com o giro)
 -- A tela do painel da esteira (parte D, Task 6): a placa ScreenBoard em cima do painel, no SignPoint, virada para quem corre
 -- (+X; invisível, sem colisão, toque nem consulta) e o SurfaceGui TreadmillScreen na Console, com Adornee na placa (face
 -- +X): o quadro Panel com o título Title (tier e nível) em cima e a barra Bar (o Fill enche) com a velocidade Speed dentro.
 -- Os textos e o Fill são da tela de cada jogador (WorldSigns, pelos atributos Tier, Level e Bar que o Treadmill do servidor
 -- publica no modelo, no idioma dele): aqui ficam vazios. Montada depois da troca pelo Esteira do Blender (o keepStructure
 -- apagaria a placa, que não colide).
-local function buildScreen(ctx: Ctx, m: Model, console: BasePart, at: Vector3)
+local function buildScreen(ctx: Ctx, m: Model, console: BasePart)
 	local T = Look.Treadmill
 	local S = T.Screen
-	local board = box(ctx, m, "ScreenBoard", at.X + T.SignPoint[1], T.SignPoint[2], at.Z, S.Thick, S.H, S.W, T.Colors.Frame, "SmoothPlastic",
+	local board = box(ctx, m, "ScreenBoard", T.SignPoint[1], T.SignPoint[2], 0, S.Thick, S.H, S.W, T.Colors.Frame, "SmoothPlastic",
 		{ exact = true, shadow = false, alpha = 1 })
 	local function rgb(c: { number }): Color3
 		return Color3.fromRGB(c[1], c[2], c[3])
@@ -1511,32 +1524,32 @@ local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
 	return clone
 end
 
-local function buildTreadmill(ctx: Ctx, at: Vector3, level: number)
+local function buildTreadmill(plot: Ctx, at: CFrame, level: number)
 	local T = Look.Treadmill
 	local C = T.Colors
+	local ctx: Ctx = { base = plot.base * at, rng = plot.rng, built = plot.built, index = plot.index }
 	local m = model(ctx.built, "Treadmill")
-	local x0, z0 = at.X, at.Z
 	local bt, half = T.Belt, T.Belt.Half
 	local solid: Opts = { solid = true, exact = true, shadow = true }
 	local deco: Opts = { exact = true, shadow = false }
-	span(ctx, m, "Belt", x0 + bt.X0, x0 + bt.X1, SINK, bt.Top, z0 - half, z0 + half, C.Belt, "SmoothPlastic", solid)
-	local console = span(ctx, m, "Console", x0 + T.Console.X0, x0 + bt.X0, SINK, T.Console.Top, z0 - half, z0 + half, C.Frame, "Metal", solid)
+	span(ctx, m, "Belt", bt.X0, bt.X1, SINK, bt.Top, -half, half, C.Belt, "SmoothPlastic", solid)
+	local console = span(ctx, m, "Console", T.Console.X0, bt.X0, SINK, T.Console.Top, -half, half, C.Frame, "Metal", solid)
 	local point = Instance.new("Attachment")
 	point.Name = "SignPoint"
 	point.CFrame = CFrame.new(T.SignPoint[1] - (T.Console.X0 + bt.X0) / 2, T.SignPoint[2] - (SINK + T.Console.Top) / 2, 0)
 	point.Parent = console
 	-- a tela do painel (para quem corre), as faixas de neon dos lados da lona e as duas alças
-	local front = x0 + bt.X0
-	span(ctx, m, "Screen", front + Gap, front + Gap + 0.1, T.Console.Top - 1.0, T.Console.Top - 0.3, z0 - 1.2, z0 + 1.2, C.Screen, "Neon", deco)
+	local front = bt.X0
+	span(ctx, m, "Screen", front + Gap, front + Gap + 0.1, T.Console.Top - 1.0, T.Console.Top - 0.3, -1.2, 1.2, C.Screen, "Neon", deco)
 	for _, s in { -1, 1 } do
-		span(ctx, m, "Stripe", x0 + bt.X0 + 0.1, x0 + bt.X1 - 0.1, bt.Top - 0.45, bt.Top - 0.2, z0 + s * (half + Gap), z0 + s * (half + Gap + 0.1), C.Screen, "Neon", deco)
-		cyl(ctx, m, "Handle", CFrame.new(front + 1.15, bt.Top + 2.2, z0 + s * (half - 0.2)), 2.2, 0.22, C.Frame, "Metal", deco)
+		span(ctx, m, "Stripe", bt.X0 + 0.1, bt.X1 - 0.1, bt.Top - 0.45, bt.Top - 0.2, s * (half + Gap), s * (half + Gap + 0.1), C.Screen, "Neon", deco)
+		cyl(ctx, m, "Handle", CFrame.new(front + 1.15, bt.Top + 2.2, s * (half - 0.2)), 2.2, 0.22, C.Frame, "Metal", deco)
 	end
-	local clone = skinTreadmill(m, ctx.base * CFrame.new(x0, 0, z0), TreadmillLook.Stage(level))
+	local clone = skinTreadmill(m, ctx.base, TreadmillLook.Stage(level))
 	if clone then
 		keepStructure(m, clone)
 	end
-	buildScreen(ctx, m, console, at)
+	buildScreen(ctx, m, console)
 end
 
 -- O nível subiu: troca só o modelo da esteira que já está na base (a lona e o painel que colidem e a tela ficam, então quem corre
@@ -1623,8 +1636,6 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	local vaultPos = anchorLocal(anchors, "Vault")
 	local farmPos = anchorLocal(anchors, "Farm")
 	local gatePos = anchorLocal(anchors, "Gate")
-	-- a esteira (Task 27): o lugar antigo, sem a âncora Treadmill, usa a do Config
-	local treadPos = anchorLocal(anchors, "Treadmill") or Vector3.new(Look.Treadmill.At[1], 0, Look.Treadmill.At[2])
 	if not (doorPos and housePos and vaultPos and farmPos and gatePos) then
 		warn("[PlotBuilder] terreno " .. index .. " sem todas as âncoras")
 		return nil
@@ -1652,7 +1663,7 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 		buildCorner(ctx, farmPos, lv)
 	end
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
-	buildTreadmill(ctx, treadPos, TreadmillRules.LevelOf(data))
+	buildTreadmill(ctx, treadmillFrame(anchors), TreadmillRules.LevelOf(data))
 	buildShelf(ctx, data)
 	local names = {}
 	for name in waiting do

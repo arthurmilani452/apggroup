@@ -239,10 +239,11 @@ def test_zone8_hill_is_mountain_anchor(mapa):
 
 def test_bases_decor_full_again(mapa):
     """R-A16: o orçamento por vista deixa as bases com a decoração toda de volta (a Task 19b tinha tirado um tufo de flores em
-    cada 2 e um arbusto de fora em cada 2): 100 tufos de flores e 58 arbustos no mapa, como antes da 19b."""
+    cada 2 e um arbusto de fora em cada 2): 100 tufos de flores e 58 arbustos no mapa, como antes da 19b, menos os 10 tufos que o
+    sorteio pôs onde hoje fica o palco da esteira de cada base (world.clear_stages)."""
     _, anchors = mapa
     names = [a[0] for a in anchors]
-    assert names.count("Flores") == 100, names.count("Flores")
+    assert names.count("Flores") == 100 - 10, names.count("Flores")
     assert sum(1 for n in names if n in ("Arbusto1", "Arbusto2", "Arbusto3")) == 58  # sem os da fuga (ArbustoEsconde)
 
 

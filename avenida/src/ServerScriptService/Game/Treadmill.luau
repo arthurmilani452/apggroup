@@ -15,6 +15,9 @@
 	  servidor confere que ele está em cima da PRÓPRIA lona, e o tempo é o do servidor. Tela que nunca avisou: vale o MoveDirection.
 	- Esteira rolante: quem segura o corredor no lugar é a tela dele (TreadmillRun: a lona só empurra o personagem que a própria
 	  tela mexe). O servidor publica o atributo Running no modelo: todos veem as setas rolando e ouvem o laço.
+	- A esteira fica do lado de fora do muro, à vista de todos. Quem corre na própria não leva golpe, tiro nem empurrão de outro jogador, e
+	  também não bate (Training; a regra é do CombatRules.CanHit: quem carrega o malote ou foi visto roubando não ganha isso). Quem sobe na
+	  de outra pessoa lê um aviso curto: de quem ela é e onde fica a dele (remind).
 	- O nível muda a cara (Shared/TreadmillLook): passou para a próxima das 15, PlotBuilder.SkinTreadmill troca só o modelo.
 	- A tela do painel é da tela de cada jogador (WorldSigns, no idioma dele): o servidor publica no modelo Treadmill os
 	  atributos Tier, Level e Bar (a barra do nível de agora, em centésimos) e os acerta a cada passo (a esteira comprada no
@@ -23,6 +26,7 @@
 	  • Treadmill.OnPlot(player)           liga a esteira do Built novo (o Plots.Rebuild chama)
 	  • Treadmill.Step(player, dt)         um passo de um jogador (o laço chama; o game_check chama com um dono falso)
 	  • Treadmill.OnRun(player, running)   o aviso da tela dele
+	  • Treadmill.Training(player)         está correndo na própria esteira agora? (o Combat pergunta)
 	  • Treadmill.MoveOf(humanoid)         para onde o personagem anda (o MoveDirection; o game_check troca: sem controle lá)
 	  • Treadmill.OnPlayerRemoving(player)
 ]]
@@ -48,6 +52,8 @@ type Hook = { model: Model, belt: BasePart }
 local hooks: { [any]: Hook } = {} -- dono -> a esteira dele
 local ownerOf: { [BasePart]: any } = {} -- lona -> dono
 local told: { [any]: number } = {} -- quando a tela dele avisou por último que corre (0 = avisou que parou; nil = nunca avisou)
+-- quem está em cima da esteira de outra pessoa: o dono dela e a hora do último aviso (sai sozinho com o jogador)
+local guests: { [any]: { Owner: any, At: number } } = setmetatable({}, { __mode = "k" }) :: any
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Include
 params.FilterDescendantsInstances = {}
@@ -134,6 +140,31 @@ function Treadmill.MoveOf(humanoid: Humanoid): Vector3
 	return humanoid.MoveDirection
 end
 
+function Treadmill.Training(player: any): boolean
+	local hook = hooks[player]
+	return hook ~= nil and hook.belt.Parent ~= nil and hook.model:GetAttribute("Running") == true
+end
+
+-- subiu na esteira de outra pessoa: um aviso curto, um por subida e nunca dois colados (Config.Treadmill.GuestGap)
+local function remind(player: any, owner: any)
+	local guest = guests[player]
+	if owner == nil or owner == player then
+		if guest then
+			guest.Owner = nil
+		end
+		return
+	end
+	local now = os.clock()
+	if guest and (guest.Owner == owner or now - guest.At < Config.Treadmill.GuestGap) then
+		return
+	end
+	guests[player] = { Owner = owner, At = now }
+	local remotes = Registry.Remotes
+	if remotes and remotes.NotifyPlayer then
+		pcall(remotes.NotifyPlayer, player, "TREAD_OTHER", { name = owner.DisplayName }, "info")
+	end
+end
+
 function Treadmill.OnRun(player: any, running: any)
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "TreadmillRun", Config.Treadmill.RunRate) then
 		return
@@ -192,6 +223,7 @@ function Treadmill.Step(player: any, dt: number)
 		local legs = if humanoid.RigType == Enum.HumanoidRigType.R6 then R6_LEGS else humanoid.HipHeight
 		local hit = Workspace:Raycast(root.Position, Vector3.new(0, -(legs + root.Size.Y / 2 + REACH), 0), params)
 		local owner = if hit then ownerOf[hit.Instance :: BasePart] else nil
+		remind(player, owner)
 		running = TreadmillRules.Running(moveSize(player, humanoid), owner ~= nil, owner ~= nil and owner == player)
 	end
 	setAttr(hook.model, "Running", running)

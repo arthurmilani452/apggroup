@@ -77,10 +77,10 @@ import skyline
 import street as street_spec  # as medidas da Task 32 (o nome `street` é usado nas zonas para outras coisas)
 import trampolines
 import zipline
-from common import ANCHORS, GAP, MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
+from common import ANCHORS, BOXES, GAP, MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Color, Content, Inst, Int, Token, UDim2
-from swap import anchor, hitboxes
+from swap import anchor, hitbox, hitboxes
 
 TOP = 0.10  # topo da praça (borda) e dos terrenos
 ROAD = 0.12  # topo da pista
@@ -1915,13 +1915,13 @@ def build_plot(i, ang):
     # o chão da base é terreno (grama); a peça Ground fica só como referência do retângulo (invisível, sem colisão)
     ghost(plot, "Ground", x, TOP - 0.5, z, pw, 1, pd, ry=ry)
     ghost(plot, "Bounds", x, TOP + 20, z, pw, 40, pd, ry=ry)
-    # caminho do portão até a casa, pátio da casa, piso da máquina de dinheiro e tapete da esteira (o Quintal desenha por cima)
+    # caminho do portão até a casa, pátio da casa e piso da máquina de dinheiro (o Quintal2 desenha por cima)
     Bx(plot, "Walk", 0, TOP + 0.05, 17, 8, 0.1, 36, (205, 198, 186), "Concrete", solid=True, shadow=False)
     Bx(plot, "HousePad", 0, TOP + 0.05, -14, 30, 0.1, 24, (168, 162, 154), "Concrete", solid=True, shadow=False)
-    for name, color in (("FarmPad", (224, 208, 180)), ("TreadPad", (52, 58, 96))):
-        u, w, su, sw = bases.YARD["pads"][name]
-        cut = bases.YARD["corner"] * 2  # o piso em blocos tem canto reto: recua para não sobrar fora do desenho redondo
-        Bx(plot, name, u, TOP + 0.05, w, su - cut, 0.1, sw - cut, color, "Concrete", solid=True, shadow=False)
+    u, w, su, sw = bases.YARD["pads"]["FarmPad"]
+    cut = bases.YARD["corner"] * 2  # o piso em blocos tem canto reto: recua para não sobrar fora do desenho redondo
+    Bx(plot, "FarmPad", u, TOP + 0.05, w, su - cut, 0.1, sw - cut, (224, 208, 180), "Concrete", solid=True, shadow=False)
+    decor.vary((52, 58, 96), RNG)  # (o tapete da esteira saiu daqui: a cor dele continua sorteada, e as de depois não mudam)
     # estacas coloridas nos cantos (cada terreno tem a sua cor)
     flag = bases.COLORS[i - 1]
     for su in (-1, 1):
@@ -1936,8 +1936,10 @@ def build_plot(i, ang):
         Bx(lines, "Line", (u0 + u1) / 2, OVERLAY + thick / 2, (w0 + w1) / 2, u1 - u0, thick, w1 - w0, flag, exact=True, shadow=False)
     plot.add(lines)
     yard = Inst("Model", "Yard")
-    anchor(yard, "Quintal", x, TOP, z, ry=ry, colors={"Cor": flag})
+    anchor(yard, "Quintal2", x, TOP, z, ry=ry, colors={"Cor": flag})
+    build_table(yard, L, ry)
     plot.add(yard)
+    plot.add(build_stage(L, ry, flag))
     # caminho de pedra da praça até a frente do terreno, com bordas
     mid = (MAP["PlazaRadius"] + R - pd / 2) / 2
     plen = R - pd / 2 - MAP["PlazaRadius"]
@@ -1950,11 +1952,88 @@ def build_plot(i, ang):
     # âncoras: Part invisível no centro do terreno, orientada como o terreno (frente = +Z local)
     # a placa (Sign) fica na frente da fachada, em cima da varanda: o telhado do Sobrado não esconde o cartão
     anchors = ghost(plot, "Anchors", x, TOP, z, 1, 0.2, 1, ry=ry)
-    # Treadmill (Task 27): a esteira de velocidade, do outro lado do caminho em frente à farm (bases.TREADMILL)
-    for name, (u, y, w) in dict(House=(0, 0, -14), Door=(0, 0, -2), Vault=(0, 1, -14), Farm=(bases.MINT[0], 0, bases.MINT[1]), Gate=(0, 0, 34), Sign=(0, 24, 2), Spawn=(0, 0, 24),
-                                Treadmill=(bases.TREADMILL[0], 0, bases.TREADMILL[1])).items():
+    for name, (u, y, w) in dict(House=(0, 0, -14), Door=(0, 0, -2), Vault=(0, 1, -14), Farm=(bases.MINT[0], 0, bases.MINT[1]), Gate=(0, 0, 34), Sign=(0, 24, 2), Spawn=(0, 0, 24)).items():
         anchors.add(Inst("Attachment", name, CFrame=CF(u, y, w)))
+    # a esteira de velocidade fica do lado de fora, em cima do palco; quem corre (o -X dela) olha reto para o centro da praça (bases.STAGE)
+    S = bases.STAGE
+    anchors.add(Inst("Attachment", "Treadmill", CFrame=CF.angles(bases.TREADMILL[0], S["top"], bases.TREADMILL[1], 0, math.radians(S["yaw"]), 0)))
     return plot
+
+
+def build_table(yard, L, ry):
+    """A mesa do plano, em peças, até o Quintal2 chegar: o carretel com o mapa em cima. A Hitbox do carretel fica (dá para contornar)."""
+    u, w, _ = bases.YARD["table"]
+    x, z = L(u, w)
+    C(yard, "TableFoot", x, TOP + 1.2, z, 2.4, 2.2, (150, 98, 54), "Wood", exact=True, shadow=False)
+    C(yard, "TableTop", x, TOP + 2.55, z, 0.3, 4.8, (196, 138, 82), "Wood", exact=True, shadow=False)
+    D(yard, "TableMap", x, TOP + 2.73, z, 3.0, 0.06, 2.1, (240, 226, 190), ry=ry, exact=True, shadow=False)
+    hitbox(yard, x, TOP + 1.35, z, 4.6, 2.7, 4.6, round_=True)
+
+
+def build_stage(L, ry, flag):
+    """O palco da esteira (bases.STAGE), do lado de fora do muro, virado para a praça: o disco baixinho de dois degraus que se pisa (as
+    duas Hitbox redondas), o aro na cor da base e a fita de luz no degrau. Fica no terreno mesmo sem dono: o PlotBuilder só põe a esteira em
+    cima. De noite a luz (na própria Anchor, que fica depois da troca) e a poça na grama acendem o chão em volta."""
+    S = bases.STAGE
+    x, z = L(*S["at"])
+    m = Inst("Model", "Stage")
+    C(m, "StageRim", x, TOP + S["step"] / 2, z, S["step"], 2 * S["radius"], flag, exact=True, shadow=False)
+    C(m, "StageGlow", x, TOP + (S["top"] - 0.1) / 2, z, S["top"] - 0.1, 2 * S["inner"] + 0.1, (255, 214, 120), "Neon", exact=True, shadow=False)
+    C(m, "StageTop", x, TOP + S["top"] / 2, z, S["top"], 2 * S["inner"], (58, 62, 78), "Metal", exact=True, shadow=False)
+    ghost_ = anchor(m, "PalcoEsteira", x, TOP, z, ry=ry, colors={"Cor": flag})
+    lamp, pool = S["light"], S["pool"]
+    ghost_.add(decor.light(Inst("Attachment", "NightSpot", CFrame=CF(0, lamp["y"], 0)), lamp["color"], lamp["range"], lamp["brightness"], night=True))
+    url = ASSET_IDS.get(ruas.POOL["image"])
+    if url:
+        size = pool["size"]
+        p = box("StagePool", x, TOP + pool["y"], z, size, 0.02, size, (255, 255, 255), ry=ry, transparency=1, collide=False,
+                CanTouch=False, CanQuery=False, CastShadow=False)
+        image = Inst("ImageLabel", "Luz", Size=UDim2(1, 0, 1, 0), BackgroundTransparency=1.0, Image=Content(url),
+                     ImageColor3=Color.rgb(*lamp["color"]), ImageTransparency=1 - pool["alpha"])
+        p.add(Inst("SurfaceGui", "Gui", Face=Token(1), SizingMode=Token(1), PixelsPerStud=ruas.POOL["pps"], LightInfluence=0.0,
+                   AutoLocalize=False, Enabled=False, MaxDistance=ruas.POOL["distance"], attributes={"NightPool": True}, children=[image]))
+        m.add(p)
+    for size, top in ((S["radius"], S["step"]), (S["inner"], S["top"])):
+        hitbox(m, x, TOP + top / 2, z, 2 * size, top, 2 * size, ry=ry, round_=True)
+    return m
+
+
+def clear_stages(deco):
+    """Tira do gramado das bases o que o sorteio pôs embaixo dos palcos da esteira (bases.STAGE): flores, tufos, arbustos; e o que é alto
+    na linha de cada um até a praça (quem corre vê a fonte e a árvore). O sorteio já aconteceu, então o resto do mapa fica onde estava; as
+    contas do build (BOXES, ANCHORS e os pedaços do gramado) acompanham."""
+    S = bases.STAGE
+    spots = []
+    for ang in MAP["PlotAngles"]:
+        th = math.radians(ang)
+        ry = math.degrees(math.atan2(-math.cos(th), -math.sin(th)))
+        spots.append(frame(MAP["PlotRadius"] * math.cos(th), MAP["PlotRadius"] * math.sin(th), ry)(*S["at"]))
+
+    def forget(inst):
+        at = inst.props.get("CFrame")
+        if at is not None:
+            k = next(k for k, b in enumerate(BOXES) if b[0] == inst.name and all(abs(p - q) < 1e-6 for p, q in zip(b[1], at.p)))
+            del BOXES[k]
+            lawn.PIECES[:] = [(a - (a > k), b - (b > k)) for a, b in lawn.PIECES]
+            if inst.name == "Anchor":
+                ANCHORS.remove(next(a for a in ANCHORS if all(abs(p - q) < 1e-6 for p, q in zip(a[1], at.p))))
+        for child in inst.children:
+            forget(child)
+
+    def in_sight(x, z, sx, sz):
+        """a distância de (x, z) até a linha reta do palco à beira da praça"""
+        d = math.hypot(sx, sz)
+        k = min(max(1 - (x * sx + z * sz) / d ** 2, 0), 1 - MAP["PlazaRadius"] / d)
+        return math.hypot(x - sx * (1 - k), z - sz * (1 - k))
+
+    tall = {"Bush": 1.6, "LawnTuft": 2.5, "LawnStump": 1.9, "Rock": 1.5}  # o raio de cada um
+    for prop in [p for p in deco.children if p.cls == "Model" and p.name in ("Flowers", *tall)]:
+        x, z = small_shops._spot_of(prop)
+        if any(math.hypot(x - sx, z - sz) < S["radius"] + S["clear"]
+               or prop.name in tall and in_sight(x, z, sx, sz) < S["sight"] + tall[prop.name] for sx, sz in spots):
+            forget(prop)
+            deco.children.remove(prop)
+    lawn.PIECES[:] = [(a, b) for a, b in lawn.PIECES if b > a]
 
 
 # ------------------------------------------------------------------ em volta das bases (lado oeste)
@@ -2073,6 +2152,7 @@ def build_bases_decor(m):
     # o gramado com mais vida (parte E, Task 2; lawn.py): árvores altas e floridas, tufos de flores e tocos nos vãos, com a semente
     # própria dele (os sorteios de cima não mudam)
     lawn.scatter(deco, "bases", lawn.SITE_BOUNDS["bases"], ko.free, ko.circle)
+    clear_stages(deco)  # o lugar dos palcos da esteira, depois de todo sorteio
     m.add(deco)
 
 
