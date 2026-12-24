@@ -192,7 +192,7 @@ try {
 	if (actors) query.push('atores=1');
 	if (sizeArg) query.push(`tamanho=${photoW}x${photoH}`);
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
-	await page.waitForFunction(() => window.ready !== undefined, null);
+	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: Number(process.env.AVENIDA_ESPERA || 60) * 1000 }); // (AVENIDA_ESPERA: segundos, para uma máquina cheia)
 	await page.evaluate(() => window.ready);
 	if (checkModels) process.exitCode = await checkBoxes(page);
 	else if (filmPath) await shootFilm(page);
@@ -238,7 +238,7 @@ async function shoot(page) {
 		for (const frame of JSON.parse(fs.readFileSync(framesArg.slice('--quadros='.length), 'utf-8'))) {
 			const t0 = Date.now();
 			await page.evaluate((f) => window.quadro(f), frame);
-			await page.locator('#wrap').screenshot({ path: path.join(outDir, `${frame.name}.png`) });
+			await page.locator('#wrap').screenshot({ path: path.join(outDir, `${frame.name}.png`), timeout: Number(process.env.AVENIDA_ESPERA || 30) * 1000 });
 			console.log(`${frame.name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 		}
 		return;

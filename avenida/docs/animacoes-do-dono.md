@@ -196,6 +196,19 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Hack_Abertura` | Item Lendário: a vitrine abrindo, com fumaça e luz dourada. O pedestal tem 5 studs de lado; se quiser fumaça nos quatro cantos, ponha os quatro no mesmo Model | na frente do vidro, embaixo | até 1,5 s |
 | `Hack_Choque` | Item Lendário: o choque de quem errou | na tomada | até 0,6 s |
 | `Hack_Trofeu` | Item Lendário: o item subindo e, depois, levantado para a câmera | no meio do item | até 1 s |
+| `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
+| `EsteiraTroca` | Chegou uma esteira nova: a festa grande | no meio da lona | até 2,5 s |
+| `Esteira_Velha` | Faísca na tomada, fumaça no motor, porca pulando fora. **Fica ligado** enquanto alguém corre | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Academia` | Suor voando e vapor na testa do halterofilista. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Turbo` | Fumaça de pneu e de escapamento, faísca embaixo. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Tubarao` | Bolhas e água espirrando da poça. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Neon` | Notas de música saindo da caixa de som. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Viatura` | Luzinhas vermelhas e azuis saindo da sirene, fumaça de pneu. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Cofre` | Moedas voando da boca do cofre e brilho no ouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Vulcao` | Fumaça, faísca e bolas de lava saindo da cratera. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_Dragao` | Fogo da boca do dragão e brilho no tesouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+
+Os que começam com `Caixa_`, `Item_` e `Vidro_` são das cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.
 
 As armas têm três momentos cada, e o nome é o do momento com o da arma:
 
@@ -220,6 +233,10 @@ O seu efeito entra **no lugar** do nosso. Então o `Slip` precisa ter a casca, o
 Para o `Smoke`, deixe os emissores **ligados** (Enabled) além do EmitCount: a nuvem continua saindo e o jogo desliga a tempo de tudo sumir em 6 s.
 O seu `SkateTrail` vale para o skate de sempre. Quem comprou um estilo na loja de Robux continua vendo o rastro que comprou. Comece o risco transparente e longe da prancha: colado nela, visto por trás, ele vira uma bola de luz e esconde o skate.
 A nuvem é só desenho. Quem decide quem some da polícia é o jogo.
+
+Os que começam com `Esteira_` são das esteiras refeitas, uma para cada. São os únicos em que a frente importa: eles entram virados como a esteira.
+O lado **-X** do seu Model é o da cara do bicho (a TV, o tubarão) e o **+X** é por onde a pessoa sobe. A lona vai de X = -4 a X = 5, a 0,8 do chão.
+Assim você põe cada emissor no lugar certo: a fumaça no motor, a bolha na poça. Deixe até 15 partículas ao mesmo tempo em cada um.
 
 ### Para o celular não travar
 Isto é conselho, o jogo não confere:

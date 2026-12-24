@@ -7,7 +7,7 @@
 	  ModelNames.Parse(nome)                -> (hex "RRGGBB" ou nil, nome do material ou nil)
 	  ModelNames.FitScale(maior, alvo)      -> fator para o maior lado do modelo virar o alvo (1 se não der)
 	  ModelNames.FitSizes(config)           -> { [nome do modelo] = maior lado em studs } das peças que cada um troca
-	  ModelNames.ServerOnly(nome)           -> fica só no servidor (ServerStorage > Models3D)? As esteiras (Esteira1 a Esteira15) e as
+	  ModelNames.ServerOnly(nome)           -> fica só no servidor (ServerStorage > Models3D)? As esteiras (Esteira<n> e EsteiraNova<n>), as
 	                                           máquinas de dinheiro (Maquina1 a Maquina15) dos níveis: cada tela recebe só as que estão nas bases; e o
 	                                           povo da rua (PedCorpo, PedVo...): a tela recebe os corpos já montados (PedestrianBodies)
 	  ModelNames.Retry(try, cfg, sleep)     -> (ok, resultado): chama try() até dar certo, no máximo 1 + cfg.Retries vezes,
@@ -27,7 +27,8 @@ function ModelNames.Parse(name: string): (string?, string?)
 end
 
 function ModelNames.ServerOnly(name: string): boolean
-	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil or string.match(name, "^Ped%u") ~= nil
+	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
+		or string.match(name, "^Ped%u") ~= nil
 end
 
 function ModelNames.FitScale(longest: number, target: number): number
