@@ -2,16 +2,13 @@
 As zonas 6 a 8 bonitas sem abrir (parte E, Task 5). Elas continuam fechadas ("Em breve"): a barreira do fim da zona 5 segue sólida,
 de um muro ao outro, e atrás dela não há loja, item, prompt nem polícia. O que muda é o que se vê:
 
-  o portal     um arco amarelo na frente da barreira (portal): o modelo ArcoEmBreve (art/blender/PortalEmBreve.py, o único modelo novo
-               desta tarefa: dois pilares nas calçadas, fora das pistas dos pedestres, o arco de tubo e as lâmpadas coloridas) e o
-               letreiro "NOVAS ZONAS" (TextKey SOON_PORTAL, em PT e EN; o "EM BREVE" da placa da barreira, SOON, fica onde estava,
-               embaixo). Nada dele colide: a barreira de trás é que fecha a avenida
+  o tapume     na frente da barreira, com NOVAS ZONAS e o tatu pedreiro: é uma das entradas das zonas (placas.hoarding)
   as praças    cada praça (o chão de cada zona fechada) leva canteiros, árvores, tufos, tocos, pedras e, no Vulcão, as poças de
                lava, espalhados até o chão vazio acabar (fill); e as obras que já existiam (o prédio em obra de cada zona) ganham a
                cerca de obra colorida (cavaletes e cones) na frente, como um canteiro de obra de verdade (fence_sites)
 
 Tudo é âncora de troca (swap.anchor) de um modelo que o mapa já tem (ArvoreAlta, ArvoreFlorida, TufoFlores e Toco da Task 2, Canteiro,
-Pedra, PocaLava da Task 3, Cavalete e Cone das obras; o arco do portal é o único modelo novo), cada um com uma versão em blocos enxuta por baixo (poucas peças: o teto de
+Pedra, PocaLava da Task 3, Cavalete e Cone das obras), cada um com uma versão em blocos enxuta por baixo (poucas peças: o teto de
 peças do celular sobrou pouco), então sem o modelo nada some. Só o tronco das árvores colide (a Hitbox redonda, como no gramado).
 
 Nada aqui sorteia do RNG do mapa: o lugar sai do maior buraco vazio da praça, e o tipo, o giro, o tamanho e as cores saem de uma conta
@@ -23,7 +20,7 @@ import lawn
 import nature
 import obras
 from common import ANCHORS, BOXES, MAP
-from decor import B, C, D, FLOOR, rod, sign
+from decor import B, C, D, FLOOR
 from enfeites import between, lava_look, lava_pool, mix
 from rbxlx import Inst
 from swap import anchor, hitboxes
@@ -77,7 +74,7 @@ SALT = {"kind": 200, "ry": 210, "scale": 220, "color": 230, "color2": 240}
 # a cerca de obra: o cavalete (o meio da tábua vermelha e branca fica no meio do modelo) e o cone
 FENCE = dict(step=7.0, back=15.0, cones=11.5)
 SHARE = {6: 0.44, 7: 0.24, 8: 0.32}  # quanto das peças de cada zona (a 6 tem mais chão aberto e peças maiores; a 7 já tinha os pinheiros)
-PORTAL_PARTS = 17  # as peças do portal (o test_em_breve confere)
+PORTAL_PARTS = 17  # o que o primeiro portal gastava das duas cotas: as praças foram montadas com esta conta, e ela fica para nada mudar de lugar
 TRIS_CAP = 34000  # e os triângulos que a praça e o portal podem gastar juntos (o mapa dentro dos muros tem até 1.200.000 e sobrou pouco)
 PORTAL_TRIS = 588
 # os triângulos de cada modelo com que as praças foram montadas (o models.json de quando a Task 5 rodou; a Pedra é a mais pesada das três):
@@ -86,45 +83,6 @@ PORTAL_TRIS = 588
 TRIS = {"ArvoreAlta": 752, "ArvoreFlorida": 812, "Tufo": 272, "Toco": 340, "Canteiro": 872, "Pedra": 192, "Poca": 304, "Cavalete": 356,
         "Cone": 252}
 PARTS = {"ArvoreAlta": 4, "ArvoreFlorida": 4, "Tufo": 3, "Toco": 2, "Canteiro": 3, "Pedra": 2, "Poca": 2}
-
-
-# ---------------------------------------------------------------------------------------------------- o portal
-
-BULBS = [(255, 232, 120), (255, 120, 180), (120, 232, 255), (255, 160, 60)]  # as 4 cores das lâmpadas (LuzAmarela, LuzRosa, LuzAzul, LuzLaranja)
-PORTAL = dict(x=2.8, z=25.0, h=24.0, rise=6.0, tube=1.6, pillar=2.2, sign=(46.0, 4.8, 0.5), sign_y=19.4, segments=5)
-YELLOW, DARK = (255, 200, 61), (40, 40, 48)
-
-
-def portal(parent, bx):
-    """O portal "Em breve" na frente da barreira (a face dela do lado da zona 5, em x = bx - 1): o arco amarelo, âncora do modelo
-    ArcoEmBreve (art/blender/PortalEmBreve.py: os 2 pilares de topo redondo nos pés de concreto, o arco de tubo e as 11 lâmpadas de
-    neon), com a versão em blocos por baixo (os pilares, o arco em 5 tubos e 6 lâmpadas); e o letreiro NOVAS ZONAS (TextKey
-    SOON_PORTAL) entre os pilares, fora da âncora (uma tábua em blocos com o texto do jogo: o Swaps esconde os blocos de dentro dela).
-    Os pilares ficam nas calçadas, a PORTAL["z"] da avenida, fora das pistas dos pedestres (que andam a 19,5). Nada colide. O Model
-    SoonPortal fica no `parent` (o Map)."""
-    P = PORTAL
-    m = Inst("Model", "SoonPortal")
-    arch = Inst("Model", "SoonArch")
-    x = bx - P["x"]
-    for k in (-1, 1):
-        z = k * P["z"]
-        D(arch, "PortalFoot", x, FLOOR + 0.5, z, 3.6, 1.04, 3.6, (175, 175, 180), "Concrete", exact=True, shadow=False)
-        C(arch, "PortalPillar", x, FLOOR + 1.0 + (P["h"] - 1.0) / 2, z, P["h"] - 1.0, P["pillar"], YELLOW, "Metal", exact=True)
-    top = FLOOR + P["h"]
-    pts = []
-    for i in range(P["segments"] + 1):
-        u = -1 + 2 * i / P["segments"]
-        pts.append((x, top + P["rise"] * (1 - u * u), u * P["z"]))
-    for a, b in zip(pts, pts[1:]):
-        rod(arch, "PortalArc", a, b, P["tube"], YELLOW, "Metal", exact=True)
-    for i, (px, py, pz) in enumerate(pts):  # as lâmpadas do arco (acesas: Neon), cada uma de uma cor
-        B(arch, "PortalBulb", px - 1.0, py, pz, 1.2, BULBS[i % len(BULBS)], "Neon", exact=True, shadow=False)
-    anchor(arch, "ArcoEmBreve", x, FLOOR, 0.0)
-    m.add(arch)
-    sw, sh, sd = P["sign"]
-    sign(m, "PortalSign", x - 0.2, FLOOR + P["sign_y"], 0, sw, sh, sd, DARK, "NOVAS ZONAS", YELLOW, ry=90, key="SOON_PORTAL", shadow=False)
-    parent.add(m)
-    return m
 
 
 # ---------------------------------------------------------------------------------------------------- as peças

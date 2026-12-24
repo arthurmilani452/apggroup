@@ -36,14 +36,14 @@ GOLD = (255, 200, 61)
 
 # o Model em blocos de cada construção -> o modelo da âncora dele, e quantas âncoras o mapa tem pelo menos (o portão e as
 # topiarias de bola vêm com cada mansão, conferidos no test_structures_are_anchors; quantas mansões cabem depende da semente
-# da zona 5)
+# da zona 5; a Balaustrada saiu da calçada do Bairro Nobre, ruas.OUT)
 HOLDERS = {"Lighthouse": {"Farol"}, "WaterTank": {"CaixaDagua"}, "AdobeHouse": {"CasaVila1", "CasaVila2"},
            "DesertWall": {"MuroDeserto"}, "Carousel": {"Carrossel"}, "Fountain": {"FonteNobre"}, "Gate": {"PortaoMansao"},
            "RoyalPalm": {"PalmeiraImperial"}, "Balustrade": {"Balaustrada"}, "Topiary": {"TopiariaBola", "TopiariaTorre"},
            "GasCanopy": {"CoberturaPosto"}, "PicketFence": {"CercaBranca"}, "Playground": {"Parquinho"},
            "Boardwalk": {"Passarela"}}
 AT_LEAST = {"Farol": 1, "CaixaDagua": 2, "CasaVila1": 2, "CasaVila2": 2, "MuroDeserto": 2, "Carrossel": 2, "FonteNobre": 2,
-            "PortaoMansao": 1, "PalmeiraImperial": 7, "Balaustrada": 10, "TopiariaBola": 2, "TopiariaTorre": 2,
+            "PortaoMansao": 1, "PalmeiraImperial": 7, "TopiariaBola": 2, "TopiariaTorre": 2,
             "CoberturaPosto": 1, "CercaBranca": 10, "Parquinho": 1, "Passarela": 2}
 
 
@@ -64,7 +64,7 @@ MAX_PARTS = 3  # um enfeite de até 3 peças visíveis (a caixa de correio, o co
 # outra tarefa do plano já troca, com o número dela. Um grupo de peças só passa se TODOS os nomes estão aqui; uma linha que
 # não acha mais nada tem de sair (a tarefa dela já fez a troca).
 LEFTOVERS = [
-    (("Map",), ("Barrier", "BarrierPost", "BarrierSign", "BarrierStripe"),
+    (("Map",), ("Barrier", "BarrierStripe"),
      "jogo: a barreira sólida que fecha o mapa no fim da zona 5 (as obras atrás dela e os cones da frente são âncoras, Task 33)"),
 ]
 

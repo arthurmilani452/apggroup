@@ -53,6 +53,7 @@ local shown: string? = nil -- o alvo do cartão que está na tela
 local arrivedAt: number? = nil
 local carrying = false
 local chased = false
+local lockedGoal = false -- a loja da rota está trancada por pistões
 local target: Attachment? = nil
 local targetGoal: string? = nil
 local ticked = -1e9
@@ -89,7 +90,6 @@ function RouteGuide.StateOf(heist: HeistBook.Heist): (string, number?, number?)
 end
 
 local SOFT = Color3.fromHex("#6A6190") -- a letra pequena em cima do papel branco
-local METERS = 96
 
 ---------------------------------------------------------------------
 -- O cartão
@@ -115,10 +115,10 @@ local function build(screen: ScreenGui)
 		props.Size, props.ZIndex, props.TextXAlignment = UDim2.new(1, 0, 0, h), 3, Enum.TextXAlignment.Left
 		return UI.label(props)
 	end
-	local title = text("Title", 7, 28, { Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0 })
-	local caption = text("Caption", 34, 22, { Text = "", Font = UI.NumberFont, TextColor3 = SOFT, StrokeThickness = 0 })
+	local title = text("Title", 0, 28, { Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0 })
+	local caption = text("Caption", 29, 22, { Text = "", Font = UI.NumberFont, TextColor3 = SOFT, StrokeThickness = 0 })
 	local meters = UI.label({
-		Name = "Meters", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(METERS, 34), Text = "", Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = frame,
+		Name = "Meters", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(S.Meters, 32), Text = "", Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = frame,
 	})
 	local clear = UI.bare({
 		Name = "Clear", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(S.Clear, S.Clear), ZIndex = 5, Parent = frame,
@@ -134,9 +134,18 @@ local function place(withClear: boolean)
 	local right = if withClear then S.Clear / 2 + 16 else 8
 	card.clear.Visible = withClear
 	card.dish.Position = UDim2.new(1, -right - S.Needle / 2, 0.5, 0)
-	card.meters.Position = UDim2.new(1, -(right + S.Needle + 8), 0.5, 0)
-	local w = S.W - card.left - right - S.Needle - METERS - 14
+	card.meters.Position = UDim2.new(1, -(right + S.Needle + 6), 0.5, 0)
+	local w = S.W - card.left - right - S.Needle - S.Meters - 12
+	local two = card.caption.Text ~= ""
+	card.title.Position = UDim2.fromOffset(card.left, if two then 4 else (S.H - 28) / 2)
 	card.title.Size, card.caption.Size = UDim2.fromOffset(w, 28), UDim2.fromOffset(w, 22)
+end
+
+-- a loja da rota está trancada por pistões para este jogador (o LockFX escreve o atributo)
+local function shopLocked(goal: string): boolean
+	local shops = Workspace:FindFirstChild("Shops")
+	local shop = shops and shops:FindFirstChild(goal)
+	return shop ~= nil and shop:GetAttribute("LockedForMe") == true
 end
 
 local function paint(goal: string?)
@@ -161,7 +170,8 @@ local function paint(goal: string?)
 		then Locale.T("ROUTE_CHASED")
 		elseif carrying then Locale.T("ROUTE_BAG", { amount = Format.Number(bag, 0, if Locale.Language() == "pt" then "." else ",") })
 		elseif arrivedAt then RouteGuide.Name(goal)
-		else Locale.T("ROUTE_FOLLOW")
+		elseif lockedGoal then Locale.T("ROUTE_LOCKED", { n = Config.Hacker.Shops[goal].Pistons })
+		else "" -- as setas no chão já dizem o resto
 	card.caption.TextColor3 = if chased then C.Danger else SOFT
 	place(not carrying and arrivedAt == nil)
 	if new then
@@ -182,7 +192,9 @@ local function step()
 	local bag = tonumber(character and character:GetAttribute("Carrying")) or 0
 	local goal = RouteRules.Goal({ Tutorial = tutorial, Carrying = bag, Mark = mark })
 	local nowCarrying, nowChased = goal ~= nil and bag > 0, player:GetAttribute("Chased") == true
-	local changed = goal ~= shown or nowCarrying ~= carrying or nowChased ~= chased
+	local nowLocked = goal ~= nil and Config.Hacker.Shops[goal] ~= nil and shopLocked(goal)
+	local changed = goal ~= shown or nowCarrying ~= carrying or nowChased ~= chased or nowLocked ~= lockedGoal
+	lockedGoal = nowLocked
 	if nowCarrying ~= carrying then
 		carrying = nowCarrying
 		arrivedAt = nil
@@ -201,6 +213,7 @@ local function step()
 	if changed then
 		paint(goal)
 	end
+	card.frame.Visible = shown ~= nil and not (character and character:GetAttribute("Hacking")) -- na gambiarra, sai da frente dos pistões
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not goal or arrivedAt or not (gui and gui.Enabled) or not (root and root:IsA("BasePart")) then
 		hide()

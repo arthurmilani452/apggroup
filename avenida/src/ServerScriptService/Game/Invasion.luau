@@ -912,6 +912,10 @@ local function tryVaultSteal(index: number, player: Player): boolean
 	local shown = math.floor(amount)
 	notify(st.owner, "VAULT_ROBBED", { name = player.DisplayName, amount = shown }, "bad")
 	notify(player, "YOU_STOLE", { amount = shown }, "good")
+	if Registry.Remotes then -- só para as cenas (StarterPlayerScripts/VaultCam): a câmera de segurança do dono e a luz do cofre no rosto de quem abriu
+		Registry.Remotes.Event:FireClient(st.owner, "VaultRobbed", { thief = player.UserId, plot = index })
+		Registry.Remotes.Event:FireClient(player, "VaultOpened", { plot = index })
+	end
 	if Registry.Plots then
 		Registry.Plots.SetSignAttributes(st.owner)
 	end

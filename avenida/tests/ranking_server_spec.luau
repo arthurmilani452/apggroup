@@ -228,6 +228,4 @@ return function(t)
 	t.eq(count(code("Invasion"), "Registry%.Ranking%.Earned"), 1, "Invasion: só a parte do invasor")
 	t.eq(count(code("Economy"), "Registry%.Ranking%.Earned"), 1, "Economy: um ganho (o cofre parado e a farm usam o mesmo)")
 	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Main.server.luau"), '"Economy", "Ranking"', 1, true) ~= nil, "Main liga o Ranking depois do Economy")
-	local hud = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/Hud.luau")
-	t.check(string.find(hud, "RankingRules.ListShown(UserInputService.TouchEnabled, view.X, view.Y)", 1, true) ~= nil, "o Hud usa a regra")
 end

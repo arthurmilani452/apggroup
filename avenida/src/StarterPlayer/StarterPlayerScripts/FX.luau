@@ -1433,6 +1433,18 @@ function FX.Prop(name: string): Model?
 	return model
 end
 
+-- o mesmo, com o pivô de volta na origem do desenho (a peça Pivot): o que chega ao jogo tem o pivô no meio da caixa (Game/Models)
+function FX.Made(name: string): Model?
+	local model = FX.Prop(name)
+	local pivot = model and model:FindFirstChild("Pivot", true)
+	if model and pivot and pivot:IsA("BasePart") then
+		model.PrimaryPart = nil
+		model.WorldPivot = pivot.CFrame
+		pivot:Destroy()
+	end
+	return model
+end
+
 -- atira um enfeite para o ar: cai no chão (`floor`), dá um pulinho e some no fim de `life`
 function FX.Toss(thing: Model | BasePart, from: CFrame, velocity: Vector3, spin: Vector3, life: number, floor: number)
 	local pv = thing :: PVInstance
@@ -1564,6 +1576,59 @@ local function hideoutModel(pos: Vector3, place: BasePart?, kind: string?): Mode
 end
 
 local shaking: { [Instance]: boolean } = setmetatable({}, weak) :: any
+-- a lixeira ou o arbusto treme a partir de `wait` s; na lixeira, a tampa (as peças Lid_ do modelo) abre já e bate em `hold` s, junto com o
+-- tremor. Com menos movimento, só a tampa abre e fecha
+local function rattle(model: Model, wait: number, hold: number)
+	if shaking[model] then
+		return
+	end
+	shaking[model] = true
+	local cfg = X.HideShake
+	local rest = model:GetPivot()
+	local box, size = model:GetBoundingBox()
+	local foot = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0))
+	local from = foot:ToObjectSpace(rest)
+	local angle = if calm() then 0 else math.rad(cfg.Angle)
+	local hinge = CFrame.new(Vector3.new(table.unpack(cfg.Lid.Hinge)) * model:GetScale())
+	local lid: { [BasePart]: CFrame } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, 4) == "Lid_" then
+			lid[d] = (rest * hinge):ToObjectSpace(d.CFrame)
+		end
+	end
+	local function put(pivot: CFrame, open: number)
+		model:PivotTo(pivot)
+		for part, offset in lid do
+			part.CFrame = pivot * hinge * CFrame.Angles(math.rad(open), 0, 0) * offset
+		end
+	end
+	local last = math.max(wait + cfg.Time, if next(lid) then hold + 2 * cfg.Lid.Down else 0)
+	animate(function(t: number): boolean
+		if t >= last or not model.Parent then
+			return false
+		end
+		local s = t - wait
+		local a = if s > 0 then angle * math.max(0, 1 - s / cfg.Time) * math.sin(s * 34) else 0
+		put(foot * CFrame.Angles(a, 0, a * 0.6) * from, EscapeFxRules.Lid(t, hold, cfg.Lid))
+		return true
+	end, function()
+		if model.Parent then
+			put(rest, 0)
+		end
+		shaking[model] = nil
+	end)
+end
+
+-- alguém está pulando na lixeira: a tampa fica aberta `seconds` s, até a pessoa cair lá dentro, e só então bate e a lixeira treme (o
+-- HideShake da chegada solta a poeira). `at` = a peça do esconderijo
+function FX.OpenLid(at: any, kind: string?, seconds: number)
+	local pos, part = resolve(at)
+	local model = if pos then hideoutModel(pos, part, kind) else nil
+	if model then
+		rattle(model, seconds, seconds)
+	end
+end
+
 -- alguém entrou ou saiu: a lixeira (ou o arbusto) treme e solta folhas ou poeira. `at` = a peça do esconderijo; extra.kind
 handlers.HideShake = function(pos, part, extra, fancy)
 	if not fancy and not lowGfx() then
@@ -1572,27 +1637,9 @@ handlers.HideShake = function(pos, part, extra, fancy)
 	local cfg = X.HideShake
 	local kind = extra and extra.kind
 	kind = if type(kind) == "string" then kind else (part and part:GetAttribute("Kind"))
-	local model = if calm() then nil else hideoutModel(pos, part, if type(kind) == "string" then kind else nil)
-	if model and not shaking[model] then
-		shaking[model] = true
-		local rest = model:GetPivot()
-		local box, size = model:GetBoundingBox()
-		local foot = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0))
-		local from = foot:ToObjectSpace(rest)
-		animate(function(t: number): boolean
-			local k = 1 - t / cfg.Time
-			if k <= 0 or not model.Parent then
-				return false
-			end
-			local a = math.rad(cfg.Angle) * k * math.sin(t * 34)
-			model:PivotTo(foot * CFrame.Angles(a, 0, a * 0.6) * from)
-			return true
-		end, function()
-			if model.Parent then
-				model:PivotTo(rest)
-			end
-			shaking[model] = nil
-		end)
+	local model = if calm() and kind ~= "Lixeira" then nil else hideoutModel(pos, part, if type(kind) == "string" then kind else nil)
+	if model then
+		rattle(model, 0, cfg.Lid.Pop)
 	end
 	if not fancy then
 		return
@@ -1605,7 +1652,7 @@ handlers.HideShake = function(pos, part, extra, fancy)
 			FX.Toss(leaf, CFrame.new(pos + Vector3.new(math.cos(a), 0.6, math.sin(a))), Vector3.new(math.cos(a) * out, 14 + math.random() * 8, math.sin(a) * out), Vector3.new(6, 8, 3), 0.9, pos.Y - 1.4)
 		end
 	else
-		local dust = burst(pos + Vector3.new(0, 0.6, 0), rgb(cfg.Dust), 1.6, cfg.Leaves, 7, 0.9)
+		local dust = burst(pos + Vector3.new(0, 1.2, 0), rgb(cfg.Dust), 2.2, cfg.Leaves, 7, 0.9) -- na boca da lixeira
 		dust.LightEmission = 0
 	end
 end
@@ -1828,7 +1875,9 @@ function FX.Play(name: string, at: any, extra: any)
 		if name ~= "Siren" then -- a sirene é um laço do alarme (handlers.Siren), não um toque por pedido
 			FX.Sound(name, pos)
 		end
-		nearShake(name, pos)
+		if not (type(extra) == "table" and extra.By and extra.By ~= player.UserId) then -- By: só a tela de quem bateu treme (o carro-forte)
+			nearShake(name, pos)
+		end
 		local lasts = if name == "Smoke" and type(extra) == "table" then tonumber(extra.seconds) else nil
 		template = not NO_TEMPLATE[name] and playTemplate(name, pos, lasts)
 	end

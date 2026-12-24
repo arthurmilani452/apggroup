@@ -20,21 +20,35 @@ import lowpoly as lp  # noqa: E402
 SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola",
            "Malote", "Decodificador", "Travas", "Cofre", "Caixa", "Macarico", "Ventosa", "SacoAreia", "Gota", "PanoMagico", "VaraPesca", "NotaChao",
            # modelos do mapa (fase 3): peça Pivot na origem, no chão
-           "Vulcao", "Arvores", "Carros", "Rua", "Placas", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "PortalEmBreve", "Museu",
+           "Vulcao", "Arvores", "Carros", "Rua", "Placas", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "Museu",
+           # as entradas das zonas e o tapume do fim da avenida (letras 3D por idioma: Letras3D.py)
+           "Entradas",
+           # a rua de cada zona: os postes, o que cruza a avenida no alto e a peça única de cada uma
+           "RuaZonas",
            # peças da farda dos seguranças (parte C, Task 7): a Pivot no ponto onde cada uma encosta no membro do R15
            "Fardas",
            # as peças da fuga: bomba de fumaça, casca de banana, skate e os dois esconderijos
            "Fuga",
            # o helicóptero da polícia (a cena de abertura)
            "Helicoptero",
+           # o carro-forte de cada 10 minutos
+           "CarroForte",
            # o painel do ranking e a coroa do primeiro lugar
            "Ranking",
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
+           # as trancas de pistão das portas das lojas grandes
+           "Tranca",
+           # os letreiros gigantes das cinco lojas grandes, em cima do telhado
+           "Letreiros",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
            # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro
-           "Fantasias"]
+           "Fantasias",
+           # os itens dourados e arco-íris vistos da rua: o arco-íris e a base do boneco inflável no telhado, e o cavalete da calçada
+           "Brilho",
+           # o clima maluco: a vela do apagão e o saco rasgado da chuva de dinheiro
+           "Clima"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")

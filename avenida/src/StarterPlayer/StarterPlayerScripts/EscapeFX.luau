@@ -317,10 +317,14 @@ function kinds.HideIn(data)
 	local root = rootOf(data.Model)
 	local ghost, body = ghostOf(data.Model, length + 0.5)
 	if ghost and body and root then
-		-- o servidor já o pôs no meio da lixeira: o pulo vem de trás, para onde ele olhava
+		-- o servidor já o pôs no meio da lixeira: o pulo vem de trás, para onde ele olhava, com a tampa aberta até ele cair lá dentro
+		local hop = if kind == "Lixeira" then X.Hide.Lixeira else X.Hide
 		local look = flatLook(root)
 		local to = Vector3.new(data.At.X, root.Position.Y, data.At.Z)
-		local from = to - look * X.Hide.From
+		local from = to - look * hop.From
+		if kind == "Lixeira" then
+			FX.OpenLid(place, kind, length)
+		end
 		local facing = CFrame.lookAlong(Vector3.zero, look).Rotation
 		body.CFrame = CFrame.new(from) * facing
 		BodyAnim.Play(ghost, "HideJump")
@@ -329,7 +333,7 @@ function kinds.HideIn(data)
 				return false
 			end
 			local u = math.clamp((t - length * 0.3) / (length * 0.7), 0, 1)
-			body.CFrame = CFrame.new(from:Lerp(to, u) + Vector3.new(0, EscapeFxRules.Arc(u) * X.Hide.Arc, 0)) * facing
+			body.CFrame = CFrame.new(from:Lerp(to, u) + Vector3.new(0, EscapeFxRules.Hop(u, hop), 0)) * facing
 			if u < 1 then
 				return true
 			end

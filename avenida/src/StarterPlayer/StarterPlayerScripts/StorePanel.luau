@@ -39,7 +39,7 @@ local STYLES = S.Skates
 local ROBUX = utf8.char(0xE002) -- o símbolo do Robux nas letras do Roblox
 local ICONS = { Vip = "vip", Skate = "estilo", Party = "festa", Private = "amigos", Money = "malote", Train = "esteira", Turbo = "tenis", Kit = "presente", Outfits = "cara_2", Dances = "festa", Trails = "tenis" }
 
-type Card = { Key: string, Frame: Frame, Button: TextButton, Text: TextLabel, Term: TextLabel, Picture: Frame, Place: (number, number) -> () }
+type Card = { Key: string, Frame: Frame, Button: TextButton, Text: TextLabel, Term: TextLabel, Picture: Frame, Big: boolean, Place: (number, number) -> () }
 
 local latest: any = nil
 local shell: PanelKit.PanelShell? = nil
@@ -259,7 +259,7 @@ local PICKS = { Skate = true, Outfits = true, Dances = true, Trails = true }
 -- o aviso fica na base cor-de-rosa da vitrine, embaixo do balcão
 local function baseNote(open: PanelKit.PanelShell)
 	UI.label({
-		Name = "Note", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, L.NoteY), Size = UDim2.new(1, 0, 0, 25), Text = UI.upper(Locale.T("STORE_NOTE")), Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3, ZIndex = 6, Parent = open.Body,
+		Name = "Note", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, L.NoteY), Size = UDim2.new(1, 50, 0, 26), Text = UI.upper(Locale.T("STORE_NOTE")), Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3, ZIndex = 6, Parent = open.Body,
 	})
 end
 
@@ -277,7 +277,7 @@ local function press(card: Card, open: PanelKit.PanelShell)
 		PanelKit.Toast("STORE_SOON", "info")
 	elseif key == "Private" then
 		PanelKit.Toast("STORE_WHERE", "info")
-	elseif S.Groups[key] or key == "Skate" and done(key) then
+	elseif S.Groups[key] or key == "Skate" and (done(key) or not card.Big) then
 		openPick(open, key)
 	elseif key == "Kit" and done(key) then
 		openPick(open, "Outfits")
@@ -298,6 +298,8 @@ local function refreshCard(card: Card)
 		text, look = Locale.T("STORE_SOON"), "gray"
 	elseif S.Groups[key] then
 		text, under = Locale.T("STORE_LOOK"), Locale.T("STORE_EACH", { price = priceText(S.Groups[key][1]) })
+	elseif key == "Skate" and not card.Big and not done(key) then
+		text, under = Locale.T("STORE_LOOK"), priceText(key)
 	elseif key == "Private" then -- o Roblox só vende na página do jogo: o preço fica escrito e o botão ensina o caminho
 		text, under = Locale.T("STORE_HOW"), priceText(key) .. " " .. under
 	elseif done(key) then
@@ -330,7 +332,7 @@ local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell,
 		end
 	end)
 	local pic = UI.create("Frame", { Name = "Picture", BackgroundColor3 = C.White, BackgroundTransparency = if big then 0.62 else 1, ZIndex = 5, Parent = frame }, { UI.corner(16) })
-	if big then
+	if big and key ~= "Kit" then
 		UI.create("Frame", { Name = "Hole", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 9), Size = UDim2.fromOffset(44, 13), BackgroundColor3 = Color3.fromHex("#6B2A55"), Skin = false, ZIndex = 5, Parent = frame }, { UI.corner(7), UI.border(C.Ink, 3) })
 	end
 	picture(pic, key, open, big)
@@ -338,17 +340,19 @@ local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell,
 		gold(UI.label({
 			Name = "MyName", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -8, 0, 32), Text = Players.LocalPlayer.DisplayName or "VIP", StrokeThickness = 3, ZIndex = 9, Parent = pic,
 		}))
-	elseif key == "Kit" and big then -- quanto daria comprando um por um: o número é a soma de verdade
-		local tag = UI.create("Frame", { Name = "Apart", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -10), Size = UDim2.fromOffset(168, 36), BackgroundColor3 = C.Action, Skin = false, Rotation = 5, ZIndex = 9, Parent = pic }, { UI.corner(12), UI.border(C.Ink, 3) })
-		UI.label({ Name = "Text", Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 1, -8), Text = UI.upper(Locale.T("STORE_APART", { n = robux(StoreRules.Apart(S, key)) })), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 10, Parent = tag })
+	elseif key == "Kit" and big then -- quanto daria comprando um por um: o número é a soma de verdade. Do lado do boneco, sem tapar
+		local tag = UI.create("Frame", { Name = "Apart", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 12, 0, -8), Size = UDim2.fromOffset(116, 62), BackgroundColor3 = C.Action, Skin = false, Rotation = 5, ZIndex = 9, Parent = pic }, { UI.corner(12), UI.border(C.Ink, 3) })
+		for i, words in { UI.upper(Locale.T("STORE_APART")), robux(StoreRules.Apart(S, key)) } do
+			UI.label({ Name = if i == 1 then "Say" else "Text", Position = UDim2.fromOffset(5, 5 + (i - 1) * 26), Size = UDim2.new(1, -10, 0, 26), Text = words, Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 10, Parent = tag })
+		end
 	end
-	local card: any = { Key = key, Frame = frame, Picture = pic }
-	if key == "Skate" and not done(key) or not big and S.Groups[key] then -- tocar no desenho também abre a escolha
+	local card: any = { Key = key, Frame = frame, Picture = pic, Big = big }
+	if key == "Skate" and not done(key) or not big and PICKS[key] then -- tocar no desenho também abre a escolha
 		local look = UI.create("TextButton", { Name = "Look", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Selectable = false, ZIndex = 9, Parent = pic })
 		look.Activated:Connect(function()
 			openPick(open, key)
 		end)
-		if key == "Skate" then
+		if big then
 			local pill = UI.button({
 				Name = "LookPill", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(0.8, 0, 0, 38), BackgroundColor3 = C.Purple, ZIndex = 9, Parent = pic,
 			}, Locale.T("STORE_LOOK"), function()
@@ -363,8 +367,8 @@ local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell,
 	end
 	local left = if big then nil else Enum.TextXAlignment.Left
 	local title = label("Title", Locale.T("STORE_" .. key), { TextXAlignment = left })
-	local tells = label("What", what(key), { Font = UI.Font, TextColor3 = C.Paper, TextWrapped = true, TextXAlignment = left, TextYAlignment = if big then Enum.TextYAlignment.Center else Enum.TextYAlignment.Top })
-	UI.create("UITextSizeConstraint", { MaxTextSize = 24, Parent = tells })
+	local tells = label("What", what(key), { Font = UI.Font, TextColor3 = C.Paper, TextWrapped = true, TextXAlignment = left })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(24 * math.max(1, UI.currentScale())), Parent = tells })
 	card.Term = label("Term", "", { TextColor3 = C.Action, TextXAlignment = left })
 	card.Button, card.Text = UI.button({ Name = if tilt == 0 then "Primary" else "Action", AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = C.Buy, ZIndex = 8, Parent = frame }, "", function()
 		press(card, open)
@@ -375,19 +379,19 @@ local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell,
 			local foot = L.ButtonH + 6
 			card.Button.Position, card.Button.Size = UDim2.new(1, -8, 1, 0), UDim2.new(1, -16, 0, L.ButtonH)
 			card.Term.Position, card.Term.Size = UDim2.new(0, 8, 1, -foot - 25), UDim2.new(1, -16, 0, 25)
-			local lines = if w > 280 then 52 else 70
+			local lines = if w > 280 then 58 else 70
 			tells.Position, tells.Size = UDim2.new(0, 14, 1, -foot - 28 - lines), UDim2.new(1, -28, 0, lines)
 			title.Position, title.Size = UDim2.new(0, 8, 1, -foot - 28 - lines - 35), UDim2.new(1, -16, 0, 35)
 			pic.Position, pic.Size = UDim2.fromOffset(14, L.PicY), UDim2.new(1, -28, 1, -L.PicY - foot - 28 - lines - 38)
 		else
-			-- o desenho do lado direito, passando um pouco da beirada; embaixo, por quanto tempo e o botão
+			-- o nome e o que dá na largura toda; embaixo, o desenho na quina e, do lado dele, por quanto tempo e o botão
 			local side = math.floor(w * L.SmallPic)
-			local foot = L.SmallButtonH
-			card.Button.Position, card.Button.Size = UDim2.new(1, -8, 1, 0), UDim2.new(0.52, -8, 0, L.SmallButtonH)
-			card.Term.Position, card.Term.Size = UDim2.new(0, 13, 1, -foot + 3), UDim2.new(0.48, -20, 0, 27)
-			title.Position, title.Size = UDim2.fromOffset(13, 9), UDim2.new(1, -26 - side * 0.55, 0, 30)
-			tells.Position, tells.Size = UDim2.fromOffset(14, 42), UDim2.new(1, -side - 14, 1, -42 - foot - 3)
-			pic.Position, pic.Size = UDim2.new(1, -side, 0, -10), UDim2.new(0, side + 4, 1, -foot + 6)
+			local words = math.min(L.SmallWords, h - 42 - L.SmallButtonH - 28)
+			title.Position, title.Size = UDim2.fromOffset(13, 8), UDim2.new(1, -26, 0, 32)
+			tells.Position, tells.Size = UDim2.fromOffset(13, 41), UDim2.new(1, -26, 0, words)
+			card.Term.Position, card.Term.Size = UDim2.new(0, side, 1, -L.SmallButtonH - 28), UDim2.new(1, -side - 10, 0, 27)
+			card.Button.Position, card.Button.Size = UDim2.new(1, -8, 1, 0), UDim2.new(1, -side - 8, 0, L.SmallButtonH)
+			pic.Position, pic.Size = UDim2.fromOffset(-8, 41 + words - 4), UDim2.fromOffset(side + 6, h - 41 - words + 6)
 		end
 	end
 	return card
@@ -550,7 +554,7 @@ function openPick(open: PanelKit.PanelShell, key: string)
 	local title = UI.label({ Name = "PickName", Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -24, 0, 38), Text = "", Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 8, Parent = left })
 	-- embaixo: o que é; no skate, o rastro do estilo com as cores na ordem em que saem do pé
 	local tells = UI.label({ Name = "What", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -28, 0, 72), Text = "", TextWrapped = true, StrokeThickness = 3, Visible = not skate, ZIndex = 8, Parent = left })
-	UI.create("UITextSizeConstraint", { MaxTextSize = 24, Parent = tells })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(24 * math.max(1, UI.currentScale())), Parent = tells })
 	local trailShine = UI.create("UIGradient", {})
 	if skate then
 		UI.create("Frame", { Name = "Trail", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.new(1, -40, 0, 18), BackgroundColor3 = C.White, ZIndex = 8, Parent = left }, { UI.corner(9), UI.border(C.Ink, 3), trailShine })
@@ -655,9 +659,10 @@ function openPick(open: PanelKit.PanelShell, key: string)
 			UI.create("Frame", { Name = "Trail", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.new(1, -36, 0, 13), BackgroundColor3 = C.White, ZIndex = 7, Parent = button },
 				{ UI.corner(7), UI.border(C.Ink, 2), UI.create("UIGradient", { Color = trailColors(entry.Id) }) })
 		else
-			name.Position, name.Size, name.TextXAlignment = UDim2.new(0, 14, 0.14, 0), UDim2.new(1, -30, 0.56, 0), Enum.TextXAlignment.Left
+			name.TextXAlignment = Enum.TextXAlignment.Left
 		end
-		tile.Tag = UI.create("Frame", { Name = "Tag", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 5, 0, -9), Size = UDim2.fromOffset(88, 30), BackgroundColor3 = C.Gain, Rotation = if i % 2 == 0 then -3 else 4, Skin = false, ZIndex = 8, Parent = button },
+		tile.Name = name
+		tile.Tag = UI.create("Frame", { Name = "Tag", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 5, 0, -9), Size = UDim2.fromOffset(L.TagW, L.TagH), BackgroundColor3 = C.Gain, Rotation = if i % 2 == 0 then -3 else 4, Skin = false, ZIndex = 8, Parent = button },
 			{ UI.corner(10), UI.border(C.Ink, 2.5) })
 		tile.TagText = UI.label({ Name = "Text", Position = UDim2.fromOffset(5, 3), Size = UDim2.new(1, -10, 1, -6), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 9, Parent = tile.Tag })
 		table.insert(tiles, tile)
@@ -685,6 +690,12 @@ function openPick(open: PanelKit.PanelShell, key: string)
 			local w = if cols == 1 or alone then wide - 6 else (wide - 6 - L.Gap) // 2
 			tile.Button.Position = UDim2.fromOffset(((i - 1) % cols) * (w + L.Gap), top + (i - 1) // cols * (h + L.Gap + 2))
 			tile.Button.Size = UDim2.fromOffset(w, h)
+			if not skate then
+				local one = cols == 1 or alone
+				tile.Name.Position, tile.Name.Size = if one then UDim2.new(0, 16, 0.2, 0) else UDim2.new(0, 14, 0.1, 0), if one then UDim2.new(1, -L.TagW - 44, 0.5, 0) else UDim2.new(1, -26, 0, math.min(36, h * 0.44))
+				tile.Tag.AnchorPoint = Vector2.new(1, if one then 0.5 else 1)
+				tile.Tag.Position = if one then UDim2.new(1, -14, 0.44, 0) else UDim2.new(1, -8, 1, -5)
+			end
 		end
 		local third = if try then 0.27 else 0.36
 		back.AnchorPoint, back.Position, back.Size = Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.new(third, -8, 0, L.ButtonH)
