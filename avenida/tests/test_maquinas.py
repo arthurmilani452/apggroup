@@ -4,6 +4,7 @@ Cada uma com o corpo só dela, no limite de triângulos, com o miúdo separado (
 eixo do que gira iguais aos do Config, o corpo que colide dentro do desenho, o nome nas duas línguas e a figurinha na imagem do álbum.
 """
 import json
+import math
 import os
 import re
 import sys
@@ -181,3 +182,38 @@ def test_yard_keeps_the_way_clear():
     farm, tread = Y["pads"]["FarmPad"], Y["pads"]["TreadPad"]
     assert abs(farm[0] - bases.MINT[0]) < 1 and farm[1] == bases.MINT[1]
     assert abs(tread[0] - bases.TREADMILL[0]) < 3 and tread[1] == bases.TREADMILL[1]
+
+
+def _corners():
+    """O Config.PlotLook.Corner: por casa, os modelos (nome, x, z, giro, tamanho) e as caixas que colidem, no frame da âncora Farm."""
+    block = CONFIG[CONFIG.index("\n\tCorner = {\n"):]
+    block = re.sub(r"--.*", "", block[:block.index("\n\t},")])
+    out = []
+    for piece in block.split("Items = {")[1:]:
+        items, bodies = piece.split("Bodies = {")
+        out.append(([(name, *_numbers(rest)) for name, rest in re.findall(r'\{ "(\w+)", ([^{}]*)\}', items)],
+                    [_numbers(b) for b in re.findall(r"\{([^{}]*)\}", bodies)]))
+    return out
+
+
+def test_the_old_corner_of_the_yard_is_a_little_garden():
+    """Com a máquina dentro de casa, o piso dela no quintal ganha um cantinho por casa: só modelos que o jogo já tem, leve, inteiro em cima do piso,
+    com a entrada (as pedras que vêm do caminho) livre."""
+    stats, corners = rows(), _corners()
+    ids = CONFIG[CONFIG.index("Config.Models = {"):]
+    pad_u, pad_w, size_u, size_w = bases.YARD["pads"]["FarmPad"]
+    x0, x1 = pad_u - size_u / 2 - bases.MINT[0], pad_u + size_u / 2 - bases.MINT[0]
+    z0, z1 = pad_w - size_w / 2 - bases.MINT[1], pad_w + size_w / 2 - bases.MINT[1]
+    assert len(corners) == 4 and len({tuple(i[0] for i in items) for items, _ in corners}) == 4  # um para cada casa
+    for level, (items, bodies) in enumerate(corners, 1):
+        assert sum(stats[i[0]]["triangles"] for i in items) <= 4200, level
+        for name, x, z, yaw, scale in items:
+            assert re.search(rf"\b{name} = \d{{6,}}", ids), (name, "sem modelo no grupo")
+            lo, hi, a = stats[name]["min"], stats[name]["max"], math.radians(yaw)
+            spots = [(x + scale * (px * math.cos(a) + pz * math.sin(a)), z + scale * (pz * math.cos(a) - px * math.sin(a)))
+                     for px in (lo[0], hi[0]) for pz in (lo[2], hi[2])]
+            for px, pz in spots:
+                assert x0 <= px <= x1 and z0 <= pz <= z1, (level, name, "fora do piso", round(px, 2), round(pz, 2))
+            assert not (max(px for px, _ in spots) > 6.2 and min(pz for _, pz in spots) < 2.4 and max(pz for _, pz in spots) > -2.4), (level, name, "na entrada")
+        for bx0, bx1, bz0, bz1, top in bodies:
+            assert x0 <= bx0 < bx1 <= 6.2 and z0 <= bz0 < bz1 <= z1 and 0 < top < 8, (level, bx0, bx1)

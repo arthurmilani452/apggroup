@@ -5,29 +5,39 @@
 	verdade está lá, com a colisão e os botões dela: só não aparece (LocalTransparencyModifier), e quem se mexe são cópias desta tela.
 	A câmera só vai até lá na primeira vez de cada coisa e nos níveis grandes (Config.BaseUp.Kinds.Film), com o PULAR do Cutscenes e só com a pessoa
 	em paz (Cutscenes.Calm); nos outros níveis a festa acontece sem tirar o controle, e espera o painel fechar. "Menos movimento": só a luz e o som.
+	A máquina de dinheiro fica no salão da casa (Config.Home): ela nasce logo embaixo do teto e cai pouco. Comprada da rua, a tela pisca, mostra o
+	salão por dentro (HomeInside.Show) em qualquer nível, e volta para onde a pessoa estava. Se não dá para sair da rua agora (alguém atrás, malote
+	na mão, na casa de outro), um aviso curto, e a festa espera: toca quando ela entrar em casa.
 	O efeito do dono: um modelo ReplicatedStorage/VFX/MelhoriaBase toca no lugar da batida (docs/animacoes-do-dono.md).
 	  BaseUp.Before(tipo, id, state) -> função(ok)?   o PanelKit.Buy avisa que vai pedir a compra: guarda a cópia da peça de agora
 	  BaseUp.Bought(dados)                            o servidor confirmou (Event "Bought")
 	  BaseUp.Play(tipo, nível, filma?)                a festa agora, na própria base (as conferências)
 ]]
 
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BaseUpRules = require(Shared:WaitForChild("BaseUpRules"))
 local Config = require(Shared:WaitForChild("Config"))
+local HomeLayout = require(Shared:WaitForChild("HomeLayout"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local HomeInside = require(script.Parent:WaitForChild("HomeInside"))
+local HomeScene = require(script.Parent:WaitForChild("HomeScene"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local MintFX = require(script.Parent:WaitForChild("MintFX"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
+local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local BaseUp = {}
 
 local B = Config.BaseUp
+local R = B.Room
 local KEEP = { AvenidaCinema = true }
 local TURNS = { 24, -24, 0, 46, -46, 70, -70, 96, -96, 130, -130, 180 } -- por onde a câmera tenta olhar (graus a partir da frente da base)
 local MESHES = { SpecialMesh = true, BlockMesh = true, SurfaceAppearance = true, Decal = true, Texture = true }
@@ -40,11 +50,13 @@ type Piece = { part: BasePart, at: Vector3, turn: CFrame, size: Vector3, x: Vect
 type Rig = { folder: Folder, pieces: { Piece }, parts: { BasePart }, frames: { CFrame }, frame: CFrame, size: Vector3, tall: number, wide: number }
 type Show = {
 	kind: string, level: number, plot: Instance, row: any, stage: string, film: boolean,
+	home: number?, -- a peça fica no salão desta base (a máquina de dinheiro, com a casa por dentro)
 	old: Rig?, new: Rig?, t0: number, puffed: boolean, hit: boolean, inside: boolean,
 	hidden: { [BasePart]: number }, off: { Instance }, links: { RBXScriptConnection },
 }
 
 local current: Show? = nil
+local later: Show? = nil -- a máquina comprada da rua sem dar para mostrar: a festa espera a pessoa entrar em casa
 
 ---------------------------------------------------------------------
 -- As cópias
@@ -69,15 +81,34 @@ local function sources(plot: Instance, kind: string): { Instance }
 			table.insert(list, child)
 		end
 	end
+	local skin = if kind == "Farm" then MintFX.Skin(plot) else nil
+	if skin and not skin:IsDescendantOf(plot) then -- a tela não mostra o salão: o MintFX guardou o modelo
+		table.insert(list, skin)
+	end
 	return list
 end
 
-local function rigOf(plot: Instance, from: { Instance }): Rig?
+-- a base em que a máquina está dentro de casa (nil: no quintal, ou ainda as pequenas em blocos)
+local function homeOf(plot: Instance, kind: string): number?
+	local built = plot:FindFirstChild("Built")
+	return if Config.Home.On and kind == "Farm" and built and built:FindFirstChild("Mint") then tonumber(plot:GetAttribute("Index")) else nil
+end
+
+-- o frame em que a peça é medida: o chão dela, com a frente em +Z
+local function frameOf(plot: Instance, kind: string): CFrame?
+	if homeOf(plot, kind) then
+		local anchor = ((plot :: any).Built.Mint :: Instance):FindFirstChild("Anchor")
+		return if anchor and anchor:IsA("BasePart") then anchor.CFrame * CFrame.Angles(0, math.pi / 2, 0) else nil -- a frente da máquina é o +X
+	end
 	local anchors = plot:FindFirstChild("Anchors")
-	if not (anchors and anchors:IsA("BasePart")) then
+	return if anchors and anchors:IsA("BasePart") then anchors.CFrame else nil
+end
+
+local function rigOf(plot: Instance, kind: string): Rig?
+	local base, from = frameOf(plot, kind), sources(plot, kind)
+	if not base then
 		return nil
 	end
-	local base = anchors.CFrame
 	local folder = Instance.new("Folder")
 	folder.Name = "BaseUpRig"
 	local found: { { part: BasePart, rel: CFrame } } = {}
@@ -157,8 +188,8 @@ local function hide(show: Show, d: Instance)
 	if d:IsA("BasePart") then
 		if show.hidden[d] == nil then
 			show.hidden[d] = d.LocalTransparencyModifier
-			d.LocalTransparencyModifier = 1
 		end
+		d.LocalTransparencyModifier = 1
 	elseif (d:IsA("LayerCollector") or d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail")) and (d :: any).Enabled then
 		(d :: any).Enabled = false
 		table.insert(show.off, d)
@@ -187,6 +218,14 @@ local function cover(show: Show)
 	end
 end
 
+-- a cópia da antiga aparece no lugar dela, se a tela mostra esse lugar agora
+local function stand(show: Show)
+	local seen = not show.home or player:GetAttribute("HomeIn") == show.home or HomeInside.Shown(show.home :: number)
+	if show.old then
+		show.old.folder.Parent = if seen then FX.Folder() else nil
+	end
+end
+
 -- acabou (ou foi cortada no meio): a peça de verdade aparece, inteira, onde sempre esteve
 local function finish(show: Show)
 	if show.stage == "done" then
@@ -195,6 +234,9 @@ local function finish(show: Show)
 	show.stage = "done"
 	if current == show then
 		current = nil
+	end
+	if later == show then
+		later = nil
 	end
 	for _, link in show.links do
 		link:Disconnect()
@@ -253,10 +295,15 @@ local function impact(show: Show, rig: Rig)
 		FX.Puff(rig.frame * CFrame.lookAt(side * edge * 0.94 + Vector3.yAxis * 0.4, side * edge * 2 + Vector3.yAxis * (edge * 0.35)), B.Dust)
 	end
 	FX.Puff(rig.frame * CFrame.new(0, size.Y * 0.55, 0), B.Spark)
-	if show.kind ~= "Fence" then
-		SceneKit.Ring(at + Vector3.yAxis * 0.25, math.max(size.X, size.Z) * 1.1, B.Ring)
+	local note, part = B.Note, 1
+	if show.home then -- no salão as paredes estão perto
+		note, part = table.clone(B.Note), R.Part
+		note.Out, note.Up = R.Out, R.Up
 	end
-	SceneKit.Notes(at + Vector3.yAxis * size.Y * 0.5, at.Y, row.Notes, B.Note)
+	if show.kind ~= "Fence" then
+		SceneKit.Ring(at + Vector3.yAxis * 0.25, math.max(size.X, size.Z) * 1.1 * part, B.Ring)
+	end
+	SceneKit.Notes(at + Vector3.yAxis * size.Y * 0.5, at.Y, math.ceil(row.Notes * part), note)
 end
 
 ---------------------------------------------------------------------
@@ -287,7 +334,8 @@ local function step(show: Show, t: number)
 		end
 	end
 	if new and t >= BaseUpRules.Drop() then
-		local n = BaseUpRules.New(t, if show.inside then 0 else row.Height, row.Hop, row.Spread)
+		local high = if show.inside then 0 else BaseUpRules.Height(row, new.size.Y, if show.home then HomeLayout.Room.H else nil)
+		local n = BaseUpRules.New(t, high, row.Hop, row.Spread, show.home ~= nil)
 		place(new, CFrame.new(0, n.lift, 0), n.tall, n.wide)
 		if n.landed and not show.hit then
 			show.hit = true
@@ -349,7 +397,7 @@ local function run(show: Show, lead: number)
 	new.folder.Parent = FX.Folder()
 	local root = PanelKit.RootPart()
 	local rel = if root then new.frame:PointToObjectSpace(root.Position) else Vector3.one * 1e4
-	show.inside = not show.film and math.abs(rel.X) < new.size.X / 2 and math.abs(rel.Z) < new.size.Z / 2 and show.kind ~= "Fence"
+	show.inside = not show.film and math.abs(rel.X) < new.size.X / 2 and math.abs(rel.Z) < new.size.Z / 2 and math.abs(rel.Y) < 60 and show.kind ~= "Fence"
 	show.t0 = os.clock() + lead - early(show)
 	table.insert(show.links, RunService.PreRender:Connect(function()
 		local ok, err = pcall(step, show, os.clock() - show.t0)
@@ -360,19 +408,134 @@ local function run(show: Show, lead: number)
 	end))
 end
 
+-- a batida treme a câmera da cena (o Juice só mexe na do jogador); hit = há quanto tempo ela bateu
+local function quake(cf: CFrame, t: number, hit: number): CFrame
+	if hit <= 0 or hit >= 0.4 then
+		return cf
+	end
+	local k = B.Quake * (1 - hit / 0.4) ^ 2
+	return cf * CFrame.new(math.noise(t * 40, 1) * k, math.noise(t * 40, 9) * k, 0) * CFrame.Angles(0, 0, math.noise(t * 40, 5) * k * 0.03)
+end
+
+-- a passagem da rua para o salão e de volta: a tela pisca. As duas faixas da cena fecham como uma pálpebra, a câmera troca de lugar no escuro e
+-- elas abrem. lids("shut" | "open" | "last"): last = já fechada, abre e some
+local function eyelids(): (string) -> ()
+	local gui = UI.create("ScreenGui", { Name = "BaseUpCut", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = Config.Cutscenes.DisplayOrder + 1, Parent = player:WaitForChild("PlayerGui") })
+	local lids = {}
+	for _, y in { 0, 1 } do
+		table.insert(lids, UI.create("Frame", { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(), BorderSizePixel = 0, Parent = gui }))
+	end
+	local info = TweenInfo.new(R.Cut, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	return function(what: string)
+		for _, lid in lids do
+			if what == "last" then
+				lid.Size = UDim2.fromScale(1, 0.51)
+			end
+			TweenService:Create(lid, info, { Size = UDim2.fromScale(1, if what == "shut" then 0.51 else 0) }):Play()
+		end
+		if what == "last" then
+			Debris:AddItem(gui, R.Cut + 0.1)
+		end
+	end
+end
+
+-- a pessoa está na rua e a máquina, no salão: a câmera vai lá e volta. false = agora não dá
+local function visit(show: Show): boolean
+	local home, camera = show.home :: number, workspace.CurrentCamera
+	if not (camera and SceneKit.Calm() and HomeInside.Frame(home)) then
+		return false
+	end
+	local street = camera.CFrame
+	local lids: ((string) -> ())? = nil
+	local eye, lead = shotOf(show.new :: Rig, show.row), R.Cut + R.Look
+	local stop = lead + BaseUpRules.Total() - early(show)
+	local t0, there, back = os.clock(), false, false
+	local filmed = Cutscenes.Film(function(): (CFrame?, number?)
+		local t = os.clock() - t0
+		if t < R.Cut then
+			return street, nil
+		end
+		if not there then
+			there = true
+			if not HomeInside.Show(home) then
+				return nil, nil
+			end
+			stand(show)
+			if lids then
+				lids("open")
+			end
+		end
+		if t > stop - R.Cut and not back then
+			back = true
+			if lids then
+				lids("shut")
+			end
+		end
+		if t > stop then
+			return nil, nil
+		end
+		return quake(eye((t - R.Cut) / (stop - R.Cut)), t, t - lead - BaseUpRules.Land() + early(show)), B.Fov
+	end, {
+		blend = 0, out = 0.01, keep = KEEP,
+		setup = function()
+			lids = eyelids()
+			;(lids :: any)("shut")
+		end,
+		skip = function()
+			finish(show)
+		end,
+		done = function()
+			HomeInside.Hide()
+			if lids then
+				lids("last")
+			end
+			finish(show) -- já acabou, a não ser que o salão não tenha aparecido
+		end,
+	})
+	if filmed then
+		show.film = true
+		run(show, lead)
+	end
+	return filmed
+end
+
+-- agora não dá para mostrar: um aviso, e a festa espera a pessoa entrar em casa
+local function wait_(show: Show)
+	drop(show.new)
+	show.new = nil
+	if later and later ~= show then
+		finish(later :: Show)
+	end
+	show.stage = "later"
+	later = show
+	if current == show then
+		current = nil
+	end
+	PanelKit.Toast("MINT_HOME", "good")
+end
+
 local function begin(show: Show)
 	local still = SceneKit.Still()
-	show.new = if still then nil else rigOf(show.plot, sources(show.plot, show.kind))
+	local away = show.home ~= nil and player:GetAttribute("HomeIn") ~= show.home
+	show.new = if still then nil else rigOf(show.plot, show.kind)
 	if not show.new then -- "menos movimento" (ou a base sem modelo): a peça já trocou; só a luz e o som
-		local rig = rigOf(show.plot, sources(show.plot, show.kind))
+		local rig = rigOf(show.plot, show.kind)
 		finish(show)
-		if rig then
+		if away then
+			PanelKit.Toast("MINT_HOME", "good")
+		elseif rig then
 			impact(show, rig)
-			drop(rig)
+		end
+		drop(rig)
+		return
+	end
+	if away then
+		if not visit(show) then
+			wait_(show)
 		end
 		return
 	end
-	if not (show.film and SceneKit.Calm()) then
+	if not (show.film and (SceneKit.Calm() or show.home and Cutscenes.Calm())) then
 		show.film = false
 		run(show, 0)
 		return
@@ -383,13 +546,7 @@ local function begin(show: Show)
 		if t > total then
 			return nil, nil
 		end
-		local cf = eye(t / total)
-		local hit = t - B.Blend - BaseUpRules.Land() + early(show)
-		if hit > 0 and hit < 0.4 then -- a batida treme a câmera da cena (o Juice só mexe na do jogador)
-			local k = B.Quake * (1 - hit / 0.4) ^ 2
-			cf *= CFrame.new(math.noise(t * 40, 1) * k, math.noise(t * 40, 9) * k, 0) * CFrame.Angles(0, 0, math.noise(t * 40, 5) * k * 0.03)
-		end
-		return cf, B.Fov
+		return quake(eye(t / total), t, t - B.Blend - BaseUpRules.Land() + early(show)), B.Fov
 	end, {
 		blend = B.Blend, out = B.Out, keep = KEEP,
 		skip = function()
@@ -403,13 +560,14 @@ end
 -- a compra foi confirmada: com um painel aberto a festa espera (ou, nas filmadas, fecha o painel)
 local function launch(show: Show)
 	show.film = show.film or BaseUpRules.Film(show.kind, show.level)
+	local away = show.home ~= nil and player:GetAttribute("HomeIn") ~= show.home -- da rua a câmera vai ao salão em qualquer nível
 	if show.stage == "waiting" then
 		return -- comprou de novo com o painel aberto: a mesma festa, com a peça mais nova
 	end
 	show.stage = "waiting"
 	local limit = os.clock() + B.Panel
 	while PanelKit.IsOpen() and os.clock() < limit and show.stage == "waiting" do
-		if show.film and SceneKit.Calm() then
+		if (show.film or away) and (SceneKit.Calm() or show.home and not away and Cutscenes.Calm()) then
 			PanelKit.CloseCurrent()
 			task.wait(Config.UI.Motion.CloseTime)
 			break
@@ -427,7 +585,7 @@ end
 
 local function open(kind: string, plot: Instance): Show
 	local show: Show = {
-		kind = kind, level = 0, plot = plot, row = BaseUpRules.Kind(kind), stage = "asked", film = false, old = nil, new = nil, t0 = 0, puffed = false,
+		kind = kind, level = 0, plot = plot, row = BaseUpRules.Kind(kind), stage = "asked", film = false, home = homeOf(plot, kind), old = nil, new = nil, t0 = 0, puffed = false,
 		hit = false, inside = false, hidden = {}, off = {}, links = {},
 	}
 	current = show
@@ -442,9 +600,7 @@ local function open(kind: string, plot: Instance): Show
 		table.clear(show.hidden)
 		table.clear(show.off)
 		cover(show)
-		if show.old then
-			show.old.folder.Parent = FX.Folder()
-		end
+		stand(show)
 	end))
 	return show
 end
@@ -462,19 +618,32 @@ function BaseUp.Before(kind: string, _: string?, state: any): ((boolean) -> ())?
 		finish(show)
 		show = nil
 	end
+	local kept = later
+	if not show and kept and kept.kind == kind and kept.plot == plot then -- outra máquina antes de ver a primeira: uma festa só
+		show, current, later = kept, kept, nil
+		kept.stage = "asked"
+	else
+		kept = nil
+	end
 	if not show then
 		show = open(kind, plot)
 		if not SceneKit.Still() then
-			(show :: Show).old = rigOf(plot, sources(plot, kind))
+			(show :: Show).old = rigOf(plot, kind)
 		end
 		if kind == "Farm" then
 			MintFX.Hold(plot)
 		end
 	end
+	local home = (show :: Show).home
+	if home and player:GetAttribute("HomeIn") == nil then
+		HomeInside.Prepare(home) -- o salão já fica montado para a câmera ir lá
+	end
 	local mine = show :: Show
 	mine.level = BaseUpRules.Level(kind, state) + 1
 	return function(ok: boolean)
-		if not ok and mine.stage == "asked" then
+		if not ok and mine.stage == "asked" and kept then
+			mine.stage, later, current = "later", mine, nil -- não deu para comprar a outra: a de antes continua esperando
+		elseif not ok and mine.stage == "asked" then
 			finish(mine)
 		elseif ok then
 			task.delay(B.Wait, function() -- comprou, mas o aviso do servidor não veio: nada fica escondido
@@ -497,10 +666,36 @@ function BaseUp.Bought(data: any)
 	end
 	if show.stage == "asked" and next(show.hidden) == nil then -- a esteira: a base não foi refeita, a peça é a mesma
 		cover(show)
-		if show.old then
-			show.old.folder.Parent = FX.Folder()
-		end
+		stand(show)
 	end
+	launch(show)
+end
+
+-- entrou em casa (ou saiu): a festa que ficou esperando. Primeiro a cena da porta termina e a pessoa vê a máquina antiga no lugar
+local function arrived()
+	local show = later
+	if not show then
+		return
+	end
+	stand(show)
+	if player:GetAttribute("HomeIn") ~= show.home or show.stage ~= "later" then
+		return
+	end
+	show.stage = "entering"
+	repeat
+		task.wait(R.Wait)
+	until later ~= show or not (Cutscenes.Busy() or HomeScene.Busy())
+	if later ~= show then
+		return
+	end
+	if player:GetAttribute("HomeIn") ~= show.home then
+		show.stage = "later"
+		return
+	end
+	if current then
+		finish(current)
+	end
+	later, current = nil, show
 	launch(show)
 end
 
@@ -515,26 +710,26 @@ function BaseUp.Play(kind: string, level: number, film: boolean?): boolean
 	local show = open(kind, plot)
 	show.level, show.film = level, film == true
 	if not SceneKit.Still() then
-		show.old = rigOf(plot, sources(plot, kind))
+		show.old = rigOf(plot, kind)
 	end
 	if kind == "Farm" then
 		MintFX.Hold(plot)
 	end
 	cover(show)
-	if show.old then
-		show.old.folder.Parent = FX.Folder()
-	end
+	stand(show)
 	task.spawn(launch, show)
 	return true
 end
 
--- a festa de agora (as conferências): "asked", "waiting", "playing" ou nil
+-- a festa de agora (as conferências): "asked", "waiting", "playing", "later" (espera a pessoa entrar em casa) ou nil
 function BaseUp.Stage(): string?
-	return if current then current.stage else nil
+	local show = current or later
+	return if show then show.stage else nil
 end
 
 function BaseUp.Start()
 	PanelKit.OnBuy = BaseUp.Before
+	player:GetAttributeChangedSignal("HomeIn"):Connect(arrived)
 end
 
 BaseUp.On = { Bought = BaseUp.Bought }

@@ -250,6 +250,30 @@ Config.PlotLook = {
 				Bodies = { { -6.2, 5, -5.1, 5.1, 12 }, { 5, 7.3, -2, 2, 1.1 } } }, -- carrossel
 		},
 	},
+	-- O canto do quintal em que a máquina ficava, agora que ela mora dentro de casa (Config.Home): um jardinzinho com modelos que o mapa já usa, em
+	-- cima do mesmo piso, um para cada casa. No frame da âncora Farm (o +X é o caminho do meio, o +Z é a rua): Items = { modelo, x, z, giro em
+	-- graus, tamanho }; Bodies = o que não deixa passar, em caixas { X0, X1, Z0, Z1, Top }; o lado do caminho fica livre para entrar
+	Corner = {
+		Clear = { Agua = 0.3, Jato = 0.35 }, -- a transparência das peças de água (como nas fontes do mapa)
+		Houses = {
+			{ -- barraco: a boia de pato gigante que ele chama de piscina, e a cadeira de praia
+				Items = { { "BoiaPato", -2.6, -3.4, 45, 1.15 }, { "CadeiraPraia", 1.4, 4.4, 235, 1.1 }, { "Vaso", 5.4, -7.8, 0, 1 }, { "TufoFlores", -6.6, 7.2, 20, 1.1 }, { "TufoFlores", 6.8, 7.4, 80, 0.9 } },
+				Bodies = {},
+			},
+			{ -- a casinha: guarda-sol e duas espreguiçadeiras olhando a rua
+				Items = { { "GuardaSol", -0.6, -2.2, 0, 1 }, { "CadeiraPraia", -3.7, 0.4, 188, 1.1 }, { "CadeiraPraia", 2.5, 0.4, 172, 1.1 }, { "Vaso", -6.2, -7.8, 0, 1 }, { "Vaso", 5.4, -7.8, 0, 1 }, { "TufoFlores", -6.6, 7.2, 40, 1.1 } },
+				Bodies = {},
+			},
+			{ -- o sobrado: a árvore florida com o banco embaixo
+				Items = { { "ArvoreFlorida", -3.2, -3.6, 0, 1 }, { "Banco", -2.6, 1.8, 0, 1 }, { "Flores", -6.6, 3, 0, 1.15 }, { "Flores", 1.6, 2.6, 70, 1.15 }, { "Vaso", 5.4, -7.8, 0, 1 }, { "TufoFlores", -6.6, 7.4, 20, 1.1 }, { "TufoFlores", 6.8, 7.4, 100, 1.1 } },
+				Bodies = { { -3.9, -2.5, -4.3, -2.9, 5 }, { -5.1, -0.1, 0.9, 2.6, 1.6 } },
+			},
+			{ -- a mansão: a fonte, com as topiarias nos cantos
+				Items = { { "FonteNobre", 0, 0, 0, 1 }, { "TopiariaBola", -7, -7.6, 0, 1 }, { "TopiariaBola", -7, 7.6, 0, 1 }, { "TopiariaBola", 7.6, -7.6, 0, 1 }, { "TopiariaBola", 7.6, 7.6, 0, 1 } },
+				Bodies = { { -6, 6, -6, 6, 1.4 }, { -0.8, 0.8, -0.8, 0.8, 6.8 } },
+			},
+		},
+	},
 	Bush = { 74, 150, 66 },
 	Flowers = { { 255, 111, 181 }, { 255, 200, 61 }, { 255, 90, 80 }, { 170, 120, 255 } },
 	-- Task 27: a cor de cada terreno, na ordem dos terrenos (as estacas dos cantos e as linhas pintadas do gerador, que tem a
@@ -1490,6 +1514,14 @@ Config.FX.Mint = {
 	Tag = { W = 300, H = 74, Up = 1.6, Far = 90 },
 	-- a placa de melhorar, na frente da máquina, do lado do caminho (no frame dela): só o dono vê
 	Sign = { X = 9.2, Z = 13.2, Turn = 35, W = 6, H = 3.4, Up = 3.1, Far = 80 },
+	-- com a casa por dentro ela fica no salão (HomeLayout.Machine), menor: o que muda lá. Studs = as placas do tamanho das coisas do mundo; a de
+	-- melhorar fica entre a máquina e a entrada, dentro da faixa dela, virada para quem chega
+	Home = {
+		Ring = { Size = 13, Time = 0.6 }, Burst = 36,
+		Pop = { Life = 0.8, Rise = 1.7, Studs = { 4.4, 1.15 }, Far = 45 },
+		Tag = { Studs = { 7.2, 1.7 }, Up = 0.7, Far = 60 },
+		Sign = { X = 5.9, Z = -5.7, Turn = 135, W = 4.2, H = 2.4, Up = 2, Far = 45 },
+	},
 }
 -- O miúdo das esteiras e das máquinas (as peças Perto do modelo) some da tela nas bases a mais de Far studs da câmera (CullRules.Near).
 -- Whole = os modelos da base que somem inteiros de longe, pelo começo do nome (o cofre e as travas, de 3 studs)
@@ -1683,6 +1715,10 @@ Config.BaseUp = {
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
 		Treadmill = { Names = { "Treadmill" }, Film = { 2, 5 }, Height = 30, Hop = 1.6, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 16, Puffs = 3 },
 	},
+	-- a máquina de dinheiro dentro de casa: a tela pisca em Cut s (na ida e na volta), a câmera olha a antiga Look s antes do tremor; quem entra em
+	-- casa com uma festa esperando a vê Wait s depois de a cena da porta acabar. A nova brota com Small do tamanho e termina de crescer em Sprout
+	-- da queda. Part = quanto do anel e das notas; Out e Up = as notas, sem passar da parede nem do teto
+	Room = { Cut = 0.16, Look = 0.22, Wait = 0.6, Small = 0.25, Sprout = 0.55, Part = 0.7, Out = { 4, 9 }, Up = { 16, 25 } },
 	LowNotes = 0.4, -- a parte das notas com gráficos baixos
 	Note = { Size = { 1.5, 0.06, 0.76 }, Color = { 70, 201, 107 }, Face = { 216, 247, 200 }, Life = 1.7, Up = { 20, 34 }, Out = { 6, 17 }, Fall = 40, Drag = 1.4 },
 	Light = { Color = { 255, 226, 140 }, Brightness = 5, Time = 0.55 },
