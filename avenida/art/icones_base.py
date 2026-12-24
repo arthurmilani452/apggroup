@@ -738,6 +738,32 @@ def calma():
     return m
 
 
+def clima():
+    """O clima maluco: a nuvem doida, com um olho maior que o outro, a língua de fora e o raio saindo por baixo."""
+    m = lp.Model("clima", limit=9999, view=(0.18, 0.1, -1.25), sharp=math.radians(50))
+    nuvem, sombra, boca = lp.rgb(236, 243, 255), lp.rgb(150, 176, 236), lp.rgb(112, 30, 66)
+    for x, y, r in ((-2.15, 0.0, 1.35), (-0.95, 1.05, 1.62), (0.95, 1.3, 1.75), (2.35, 0.2, 1.4), (0.1, -0.15, 1.75)):
+        m.sphere("Nuvem", nuvem, r, (x, y, 0), scale=(1, 1, 0.82), segments=44, rings=28)
+    for x, r in ((-2.0, 1.12), (-0.5, 1.2), (1.05, 1.24), (2.3, 1.1)):  # a barriga, mais escura
+        m.sphere("Sombra", sombra, r, (x, -0.62, 0.12), scale=(1, 0.8, 0.86), segments=36, rings=22)
+    for x, y, r, dx, dy in ((-0.85, 0.72, 0.98, 0.2, 0.16), (1.2, 0.98, 0.68, -0.14, -0.14)):  # cada olho para um lado
+        m.sphere("Aro", DARK, r + 0.13, (x, y, -1.42), scale=(1, 1.06, 0.34), segments=40, rings=22)
+        m.sphere("Olho", WHITE, r, (x, y, -1.52), scale=(1, 1.06, 0.46), segments=36, rings=22)
+        m.sphere("Pupila", DARKER, r * 0.44, (x + dx, y + dy, -1.52 - r * 0.38), scale=(1, 1.05, 0.5), segments=26, rings=16)
+        m.sphere("Brilho", WHITE, r * 0.15, (x + dx - r * 0.16, y + dy + r * 0.18, -1.54 - r * 0.58), segments=14, rings=8)
+    # o sorriso torto e a língua
+    borda = [(1.05 * math.cos(t), -0.78 * abs(math.sin(t))) for t in (math.pi * k / 20 for k in range(21))]
+    m.prism("Boca", boca, borda, 0.5, pos=(0.35, -0.5, -1.4), rot=(0, 0, 9), plane="XY", bevel=0.08)
+    m.capsule("Lingua", ROSA, 0.62, 0.42, (0.6, -1.36, -1.62), rot=(-8, 0, 12))
+    # o raio
+    raio = [(0.35, 0.0), (1.5, 0.0), (0.75, -1.25), (1.6, -1.25), (-0.55, -3.7), (0.02, -1.95), (-0.95, -1.95)]
+    m.prism("Raio", lp.rgb(255, 212, 40), [(1.25 * x, 1.05 * y) for x, y in raio][::-1], 0.8, pos=(-1.35, -1.15, -0.35), plane="XY", bevel=0.13)
+    # uma nota caindo do outro lado
+    m.box("Nota", BILL, (1.75, 0.95, 0.16), (2.15, -2.35, -0.5), rot=(0, -14, -24), bevel=0.06, segments=2)
+    m.cylinder("Nota", lp.rgb(214, 255, 214), 0.22, 0.3, (2.15, -2.35, -0.55), rot=(0, -14, -24), axis="Z", segments=20)
+    return m
+
+
 def cara(humor):
     """O ladrãozinho da Opinião, com o gorro e a máscara: 1 triste, 2 sem graça, 3 feliz, 4 apaixonado pelo jogo."""
     def build():
@@ -872,7 +898,7 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
          "padaria": lojinha("Padaria", lp.rgb(240, 150, 70), WOOD_DARK, 1.75), "sorveteria": lojinha("Sorveteria", lp.rgb(255, 170, 190), lp.rgb(20, 150, 150), 1.55), "brinquedos": lojinha("Brinquedos", lp.rgb(90, 160, 245), RED, 1.6),
          "arcade": lojinha("Arcade", lp.rgb(110, 70, 215), DARKER, 1.7), "relojoaria": lojinha("Relojoaria", lp.rgb(50, 110, 92), DARKER, 1.65, {"Ponteiro": 60, "PonteiroMin": -60}),
-         "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "carro_forte": item_da_fuga(carro_forte, (0.2, 0.18, -1.25)), "som": som, "danca": danca, "setas": setas, "imagem": imagem, "calma": calma,
+         "cofre": cofre, "escudo": escudo, "sirene": sirene, "caminhao": caminhao, "carro_forte": item_da_fuga(carro_forte, (0.2, 0.18, -1.25)), "som": som, "danca": danca, "clima": clima, "setas": setas, "imagem": imagem, "calma": calma,
          "cara_1": cara(1), "cara_2": cara(2), "cara_3": cara(3), "cara_4": cara(4),
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
          "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2)),

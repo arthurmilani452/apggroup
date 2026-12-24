@@ -40,6 +40,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
+local ShineRules = require(Shared:WaitForChild("ShineRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -573,6 +574,12 @@ local function add(inst: Instance, shop: Model, at: BasePart, register: boolean,
 		show = nil, plain = false,
 	}
 	table.insert(targets, target)
+	local function tint() -- item dourado ou arco-íris: o anel vai na cor dele
+		local shine = ShineRules.Of(inst:GetAttribute("Shine"))
+		target.color = if shine then rgb(Config.Loot.Shine[shine].Glow) else color
+	end
+	tint()
+	inst:GetAttributeChangedSignal("Shine"):Connect(tint)
 	inst:GetAttributeChangedSignal("HeldBy"):Connect(function()
 		onHeld(target)
 	end)

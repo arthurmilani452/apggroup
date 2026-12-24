@@ -43,7 +43,7 @@ FLOATS = {
 }
 FLOATS |= {"ArbustoEsconde", "BombaFumaca", "CascaBanana", "Coroa", "Skate"}  # na mão, no ar, na cabeça ou no lugar do Arbusto2
 FLOATS |= {"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia"}  # o frame da porta e das travas é no meio delas
-FLOATS |= {"Helicoptero"}  # voa: a cena de abertura passa por baixo dele
+FLOATS |= {"Helicoptero", "SacoRasgado"}  # voam: a cena de abertura e a chuva de dinheiro passam por baixo deles
 FLOATS |= {"GorroNatal", "VaralNatal"}  # o Natal (Natal.py): na cabeça dos bichinhos e no alto da praça
 FLOATS_PREFIX = ("Item", "Placa")
 # modelos em ladeira ou na beira da água (medido no mapa: o chão desce de 0,4 a 7 studs em volta): também se veem por baixo

@@ -765,7 +765,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		if (targetRoot.Position - o.root.Position).Magnitude <= P.Near then
 			o.lastNear = now
 		end
-		if PoliceRules.GiveUp(o.lastNear, now) then
+		if PoliceRules.GiveUp(o.lastNear, now + (if Registry.Clima then Registry.Clima.Lost() else 0)) then -- na neblina desiste antes
 			o.ignored[picked] = now + P.GiveUpAfter -- desistiu: não escolhe de novo por um tempo
 			if o.attackerId == picked then
 				o.attackerId = nil
@@ -914,7 +914,7 @@ local function aiStep()
 				Tutorial = inTutorial(player),
 				Knocked = character:GetAttribute("Knocked") == true,
 				Vanished = vanished,
-				PickRadius = radius,
+				PickRadius = if Registry.Clima then Registry.Clima.Sight(radius) else radius, -- na neblina enxerga menos
 			})
 			byId[player.UserId] = player
 		end

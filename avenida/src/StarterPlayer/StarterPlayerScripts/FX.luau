@@ -1433,6 +1433,18 @@ function FX.Prop(name: string): Model?
 	return model
 end
 
+-- o mesmo, com o pivô de volta na origem do desenho (a peça Pivot): o que chega ao jogo tem o pivô no meio da caixa (Game/Models)
+function FX.Made(name: string): Model?
+	local model = FX.Prop(name)
+	local pivot = model and model:FindFirstChild("Pivot", true)
+	if model and pivot and pivot:IsA("BasePart") then
+		model.PrimaryPart = nil
+		model.WorldPivot = pivot.CFrame
+		pivot:Destroy()
+	end
+	return model
+end
+
 -- atira um enfeite para o ar: cai no chão (`floor`), dá um pulinho e some no fim de `life`
 function FX.Toss(thing: Model | BasePart, from: CFrame, velocity: Vector3, spin: Vector3, life: number, floor: number)
 	local pv = thing :: PVInstance

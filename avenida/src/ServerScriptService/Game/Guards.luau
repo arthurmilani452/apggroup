@@ -626,7 +626,7 @@ end
 
 local function stepCameras(now: number, alarms: { [string]: boolean })
 	for _, shop in shops do
-		local alarm = alarms[shop.id] == true
+		local alarm = alarms[shop.id] == true and not (Registry.Clima and Registry.Clima.Dark()) -- no apagão a câmera não funciona
 		for _, cam in shop.cameras do
 			if not alarm then
 				if next(cam.seen) ~= nil then
@@ -684,7 +684,8 @@ end
 -- um passo do laço dos lasers; state = { on, nextToggle }
 local function laserStep(shop: Shop, state: { on: boolean, nextToggle: number })
 	local now = os.clock()
-	if now >= state.nextToggle then
+	local dark = Registry.Clima ~= nil and Registry.Clima.Dark() -- no apagão o laser fica desligado
+	if (dark and state.on) or (not dark and now >= state.nextToggle) then
 		state.nextToggle = now + Config.Lasers.Period
 		state.on = not state.on
 		table.clear(laserHit) -- cada ativação queima cada jogador uma vez só

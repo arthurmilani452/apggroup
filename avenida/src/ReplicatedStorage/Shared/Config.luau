@@ -569,6 +569,51 @@ Config.Loot = {
 	Glow = { Comum = { 80, 220, 100 }, Raro = { 70, 140, 255 }, Epico = { 175, 90, 255 }, Lendario = { 255, 200, 50 } },
 }
 
+-- Itens dourados e arco-íris (Shared/ShineRules sorteia, Game/Loot põe na vitrine, StarterPlayerScripts/ShineFX e ShineStreet desenham). Na virada
+-- do estoque cada item de vitrine tem Chance de nascer com acabamento especial: vale Times vezes mais, e nunca mais que Cap vezes o caixa da loja
+-- dele (só segura o Lendário arco-íris). Na média as vitrines rendem uns 10% a mais e quem só pega o melhor da zona, até uns 14%: o
+-- tests/dourados_spec barra acima de 15%. Nada de sorteio pago: nasce igual para todo mundo e leva quem chegar primeiro.
+Config.Loot.Shine = {
+	Cap = 36,
+	Ouro = { Chance = 1 / 20, Times = 2.5, Glow = { 255, 196, 48 } },
+	ArcoIris = { Chance = 1 / 150, Times = 6, Glow = { 255, 110, 214 } },
+	Solid = { TachoOuro = true, CocoDourado = true, GalaoDourado = true, RoboOuro = true, RelogioOuro = true, SonhoOuro = true }, -- já são de ouro no nome: viram "maciço"
+	Names = { AnelPrata = "SHINE_ITEM_Anel" }, -- o nome que não combina com ouro ("Anel de prata de ouro") troca por este
+	Back = 1.4, -- nas costas ele vai maior que os outros
+	-- a cara. Ramp = as cores do ouro, do escuro ao claro da peça; Mirror = o quanto espelha o céu; Turn = voltas de cor por segundo; Bands = quantas
+	-- voltas de cor cabem na altura do item; Sat = a força da cor; Fps = quantas vezes por segundo ela anda; Near = até onde da câmera (studs)
+	Look = {
+		Ramp = { { 140, 60, 4 }, { 238, 132, 12 }, { 255, 184, 30 }, { 255, 224, 104 } }, Mirror = { Ouro = 0.2, ArcoIris = 0.06 },
+		Turn = 0.16, Bands = 0.7, Sat = 0.78, Fps = 15, Near = 130, Calm = 0.03, -- Calm = o Turn de quem pediu menos movimento
+		Light = { Range = 15, Brightness = 3.2, Own = 1.8 }, Glints = 7, -- Light: a da vitrine muda para isto; Own = a que ele leva nas costas
+	},
+	-- na rua (StarterPlayerScripts/ShineStreet): no telhado enche um boneco inflável gigante do próprio item e na calçada aparece um cavalete com
+	-- o cartaz "HOJE TEM!"; quando alguém leva, o boneco sai voando feito bexiga solta e o cartaz ganha o carimbo "JÁ ERA!". Um de cada por loja (o
+	-- melhor item dela). Big = o lado maior do boneco nas lojas grandes e nas lojinhas; Fill e Empty = quanto demora para encher e para murchar;
+	-- Sway = o balanço (graus); Near = até onde da câmera ele mexe; Gone = quanto o "JÁ ERA!" fica; Turn = virado para quem chega (graus); Floor =
+	-- a altura da calçada; Stand = o tamanho do cavalete nas lojas grandes (a calçada delas é mais estreita) e nas lojinhas; Arch = o
+	-- tamanho do arco-íris e quanto ele fica atrás do boneco (studs)
+	Street = {
+		Big = { 15, 10 }, Fill = 1.15, Empty = 1.5, Sway = 2.6, Near = 450, Gone = 9, Turn = 42, Floor = 0.2, Stand = { 0.86, 1 },
+		Arch = { Size = 1.3, Behind = 5.6 },
+		Light = { Range = 28, Brightness = 2.4 }, -- cada um dos dois refletores no pé dele: de noite é o que se vê de longe
+		-- Roof = o ponto livre do telhado (X, Y, Z) e Board = o da calçada (X, Z), do lado de quem chega da base. O tests/test_dourados.py confere
+		-- no mapa pronto que não há nada neles
+		Spots = {
+			Pastelaria = { Roof = { 156.5, 20.25, 31 }, Board = { 170, 22.2 } },
+			Quiosque = { Roof = { 358.5, 21.8, -31 }, Board = { 383, -22.2 } },
+			Posto = { Roof = { 556.5, 20.25, 31 }, Board = { 581.6, 22.2 } },
+			Eletronicos = { Roof = { 756.5, 20.25, -31 }, Board = { 783, -22.2 } },
+			Joalheria = { Roof = { 956.5, 20.25, 31 }, Board = { 970, 22.2 } },
+			Padaria = { Roof = { 101.1, 13.2, -38.5 }, Board = { 103.5, -25 } },
+			Sorveteria = { Roof = { 256.1, 13.2, -38.5 }, Board = { 259, -25 } },
+			Brinquedos = { Roof = { 488.1, 13.2, -38.5 }, Board = { 489, -25 } },
+			Arcade = { Roof = { 702.4, 13.2, 34 }, Board = { 701.8, 25 } },
+			Relojoaria = { Roof = { 892.6, 13.2, -38.5 }, Board = { 893, -25 } },
+		},
+	},
+}
+
 -- Segurando E com cara de filme (parte D, Task 8): o que a tela de quem está perto mostra enquanto alguém segura E num caixa ou
 -- num item (StarterPlayerScripts/RobberyFX; as contas no Shared/RobberyRules). Reach: o ângulo dos ombros no fundo da pegada
 -- (rad; os braços vão e voltam, uma pegada por quarto do segurar). DrawerOut: quanto a gaveta do caixa sai (studs do modelo do
@@ -769,6 +814,7 @@ Config.Armored.Look = {
 	Gate = { X = 1043, W = 11.6, H = 9.6, Post = 0.55, Time = 1.1, Shut = 1030, Back = 975, Cones = 6, ConeStep = 4.2, Hop = 2.4, Far = 340, Dark = { 16, 16, 26 }, Frame = { 255, 200, 61 }, Band = { 40, 40, 48 } },
 	Crown = { Size = 1.9, Up = 1.35, TagW = 200, TagH = 50, TagUp = 2.2 },
 }
+
 -- Visual dos seguranças (Task 23): personagem R15 do Roblox (Players:CreateHumanoidModelFromDescription) com as
 -- cores do corpo do HumanoidDescription e peças de uniforme soldadas (sem colisão, sem massa). Cores em { R, G, B }.
 -- Um modelo ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) ainda troca o corpo inteiro.
@@ -2250,6 +2296,57 @@ Config.Weather = {
 		Deserto = { Kind = "Poeira", Rate = 36, Color = { 232, 190, 130 }, Size = { 0.6, 1.4 }, Life = { 3, 5 }, Speed = { 0, 0.6 }, Wind = 9, Drop = 14, Spin = 0 },
 		["Montanha Nevada"] = { Kind = "Neve", Rate = 60, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
 		Vulcao = { Kind = "Cinzas", Rate = 36, Color = { 110, 100, 100 }, Size = { 0.3, 0.7 }, Life = { 5, 8 }, Speed = { 1.5, 3 }, Wind = 1.5, Drop = 30, Spin = 60 },
+	},
+}
+
+-- Clima maluco (as contas no Shared/ClimaRules; Game/Clima manda; StarterPlayerScripts/ClimaFX desenha): a cada Every segundos, no meio do caminho
+-- entre dois carros-fortes (os dele são em 150 + 600n) e antes de as lojas encherem, o mapa muda por Long segundos. Order = a fila, sempre a mesma
+-- em todos os servidores (trocar de servidor não adianta) e nunca com dois iguais seguidos, nem na emenda. Warn = o aviso engraçado, tanto antes;
+-- Counter = o contador junto do relógio das lojas, só no último minuto; Fade = a luz entra e sai devagar. Quem ainda está na lição não vê nada disto.
+Config.Clima = {
+	Every = 600, Offset = 450, Long = 120, Warn = 12, Counter = 60, Fade = 4,
+	Order = { "Apagao", "Dinheiro", "Pastel", "Apagao", "Pastel", "Dinheiro" },
+	-- APAGÃO: "não pagaram a conta de luz". Escurece como noite sem lua, a rua apaga quarteirão por quarteirão, de longe para perto (Wave s, em Steps
+	-- vezes), e a câmera e o laser das lojas não funcionam. Light = o alvo do ZoneLight (Clock = a hora; Ambient e Outdoor = o claro da sombra; Moon =
+	-- o Brightness). Candles = onde fica cada vela na calçada ({ X, Z }, junto da porta das lojas); Torch = a lanterna do celular na mão de cada um
+	-- (as People pessoas mais perto; gráficos leves: só a sua)
+	Apagao = {
+		Light = { Clock = 23.5, Tint = { 214, 222, 255 }, Saturation = 0.12, Bloom = 0.9, Ambient = { 52, 60, 98 }, Outdoor = { 70, 80, 130 }, Moon = 1.4 },
+		Wave = 1.7, Steps = 7, Dead = 0.62, -- Dead = quanto o neon apagado escurece
+		Folders = { "Map", "Shops", "SmallShops" }, -- o Museu tem gerador: fica aceso no meio do escuro
+		Keep = { Lasers = true, LootItems = true, CashRegister = true, Doors = true, Alarm = true, FechadoSign = true }, -- quem mexe nestes é outro módulo
+		Candle = { Model = "VelaGarrafa", Near = 170, Flame = 3.62, Range = 20, Brightness = 2.1, Color = { 255, 164, 70 }, Pop = 0.45, Floor = 0.2 },
+		Candles = {
+			{ 215.2, 21.4 }, { 405.5, -21.6 }, { 605.5, 21.6 }, { 805.5, -21.6 }, { 974.3, 21.4 },
+			{ 108.6, -25 }, { 264.1, -25 }, { 494.1, -25 }, { 696.7, 25.2 }, { 896.8, -25.2 },
+		},
+		Torch = { Model = "ItemCelular", Scale = 0.36, People = 6, Near = 130, Range = 50, Angle = 66, Brightness = 3.4, Color = { 255, 244, 214 }, Own = 11, Shaft = { Long = 16, Wide = 9, Alpha = 0.84 } },
+	},
+	-- NEBLINA DE PASTEL: o óleo queimou e a fumaça da fritura cobre a rua. A polícia só vê quem está a até Sight studs (normal: Police.ChaseRadius) e
+	-- desiste Lost segundos antes. Smoke = os rolos de fumaça em volta da câmera (Rate por segundo; Low = a parte dele nos gráficos leves); Stove = de
+	-- onde ela sai, no telhado da Pastelaria; Burnt = o pastel queimado que o tacho cospe na rua, um a cada Gap s
+	Pastel = {
+		Light = { Tint = { 255, 238, 204 }, Saturation = 0.02, Bloom = 0.5, SunRays = 0, Density = 0.56, Haze = 2.4, Air = { 238, 214, 168 }, Decay = { 206, 164, 104 } },
+		Sight = 20, Lost = 8,
+		Smoke = { Rate = 7, Low = 0.4, Box = { 96, 7, 96 }, Up = 4.5, Size = { 9, 17 }, Life = { 5, 8 }, Speed = { 0.4, 1.4 }, Alpha = 0.72, Color = { 250, 236, 206 } },
+		Stove = { At = { 171, 19.6, 36 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
+		Burnt = {
+			Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, To = { X = { 146, 196 }, Z = { -9, 9 } }, Time = 1.5,
+			Color = { 112, 60, 28 }, -- a massa torrada; Paint troca as cores do modelo: a borda de garfo virou carvão e a barquinha pegou fuligem
+			Paint = { E8A03C = { 112, 60, 28 }, FAC86E = { 34, 23, 20 }, E2342E = { 176, 40, 34 }, FAFAFA = { 150, 142, 138 } },
+			Smoke = { Rate = 14, Size = { 1.1, 3.4 }, Life = { 0.6, 1.1 }, Speed = { 0.2, 1 }, Alpha = 0.45, Color = { 74, 60, 50 } }, -- o rastro no ar
+		},
+	},
+	-- CHUVA DE DINHEIRO: o helicóptero da polícia ia devolver o dinheiro e o saco rasgou. Cada um vê e pega as suas notas (Game/NoteRain): Waves vezes,
+	-- uma a cada Gap s, caem Notes na avenida, perto de onde a pessoa está, e ficam Stay s. Todas juntas valem Trips viagem de roubo da zona dela (o
+	-- caixa da loja grande que a arma dela já encara), nunca menos que Least. Street = até onde podem cair
+	Dinheiro = {
+		Light = { Tint = { 247, 255, 234 }, Saturation = 0.34 },
+		Trips = 1, Least = 60, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
+		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1036, Half = 9.5 },
+		Chopper = { Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Rotor = 900 },
+		-- as notas de enfeite que caem do saco (Low = quantas nos gráficos leves): somem antes de encostar no chão, para ninguém confundir com as de pegar
+		Fall = { Bills = 26, Low = 9, Time = 3.4, Wide = 15, Size = { 1.5, 0.07, 0.72 }, Color = { 84, 206, 104 }, Pale = { 206, 255, 210 }, Stop = 3.2 },
 	},
 }
 

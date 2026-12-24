@@ -38,7 +38,11 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
            # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro
-           "Fantasias"]
+           "Fantasias",
+           # os itens dourados e arco-íris vistos da rua: o arco-íris e a base do boneco inflável no telhado, e o cavalete da calçada
+           "Brilho",
+           # o clima maluco: a vela do apagão e o saco rasgado da chuva de dinheiro
+           "Clima"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")

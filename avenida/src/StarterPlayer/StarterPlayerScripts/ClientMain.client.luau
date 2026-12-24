@@ -229,6 +229,21 @@ if not mintLoaded then
 	MintFX = { Start = function() end, Update = function() end }
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
+-- os itens dourados e arco-íris: a roupa deles (ShineFX) e o que a rua vê (ShineStreet). Puro enfeite: sem eles o item vale o mesmo
+local shineLoaded, ShineFX = pcall(function()
+	return require(script.Parent:WaitForChild("ShineFX"))
+end)
+if not shineLoaded then
+	warn("[ClientMain] ShineFX falhou ao carregar:", ShineFX)
+	ShineFX = { Start = function() end }
+end
+local streetLoaded, ShineStreet = pcall(function()
+	return require(script.Parent:WaitForChild("ShineStreet"))
+end)
+if not streetLoaded then
+	warn("[ClientMain] ShineStreet falhou ao carregar:", ShineStreet)
+	ShineStreet = { Start = function() end }
+end
 -- o começo de quem é novo (as notas no caminho e a fita do turbo): se falhar ao carregar, o tutorial segue com as setas
 local startLoaded, StartTrail = pcall(function()
 	return require(script.Parent:WaitForChild("StartTrail"))
@@ -256,6 +271,14 @@ if not armoredLoaded then
 	ArmoredTruck = { Start = function() end, Eta = function()
 		return nil
 	end }
+end
+-- o clima maluco (apagão, neblina de pastel, chuva de dinheiro): sem ele o servidor avisa e paga do mesmo jeito, só não muda a rua
+local climaLoaded, ClimaFX = pcall(function()
+	return require(script.Parent:WaitForChild("ClimaFX"))
+end)
+if not climaLoaded then
+	warn("[ClientMain] ClimaFX falhou ao carregar:", ClimaFX)
+	ClimaFX = { Start = function() end }
 end
 local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
@@ -632,7 +655,7 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
 	end
 	toast(Locale.T(key, fields), if type(kind) == "string" then kind else "info")
-	if key == "LOOT_LEGENDARY" and os.clock() - lastLegendary >= Config.Sounds.LegendaryGap then
+	if (key == "LOOT_LEGENDARY" or key == "LOOT_RAINBOW") and os.clock() - lastLegendary >= Config.Sounds.LegendaryGap then
 		lastLegendary = os.clock() -- vários avisos juntos (uma loja cada) tocam o som uma vez só
 		FX.Sound("Legendary") -- o Lendário apareceu: todos ouvem, sem posição
 	end
@@ -905,6 +928,12 @@ for name, start in
 		StoreOffer = StoreOffer.Start,
 		NoteRain = NoteRain.Start,
 		ArmoredTruck = ArmoredTruck.Start,
+		ShineFX = ShineFX.Start,
+		ShineStreet = ShineStreet.Start,
+		ClimaFX = function()
+			Hud.Clima = ClimaFX.Eta
+			ClimaFX.Start()
+		end,
 	}
 do
 	task.spawn(function()

@@ -45,6 +45,7 @@ local seen: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local night = false
 local started = false
 local held: boolean? = nil -- a noite da cena de abertura (nil: a do relógio)
+local dark = false -- o apagão do clima maluco: nenhum poste, janela ou letreiro acende
 
 function NightLights.IsNight(): boolean
 	return night
@@ -53,6 +54,8 @@ end
 local function nightNow(): boolean
 	if held ~= nil then
 		return held
+	elseif dark then
+		return false
 	end
 	return DayCycle.IsNight(DayCycle.ClockAt(Workspace:GetServerTimeNow(), CFG), CFG)
 end
@@ -170,6 +173,19 @@ function NightLights.Hold(on: boolean?)
 	if started and CFG.NightLights then
 		check()
 	end
+end
+
+-- o apagão (ClimaFX); a cena de abertura ganha dele
+function NightLights.Dark(on: boolean)
+	dark = on
+	if started and CFG.NightLights then
+		check()
+	end
+end
+
+-- a luz ou a janela é deste módulo? (quem apaga o resto da rua não mexe nela)
+function NightLights.Owns(inst: Instance): boolean
+	return seen[inst] == true
 end
 
 function NightLights.Start()

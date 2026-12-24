@@ -12,6 +12,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local RobGlass = require(Shared.RobGlass)
+local ShineRules = require(Shared.ShineRules)
 
 local FX = require(script.Parent.FX)
 
@@ -22,7 +23,7 @@ local PHASES = { Enter = 1, Work = 2, WorkB = 2, Last = 3, Grab = 4, Leave = 5 }
 type Lamp = { light: PointLight, def: any, on: number }
 export type Pen = { put: (kind: string, scale: number, at: CFrame) -> BasePart, bar: (kind: string, from: Vector3, to: Vector3, thick: number, color: { number }?) -> (), low: boolean, share: number }
 export type Case = {
-	act: any, frame: CFrame, veil: { BasePart }, sides: Model?, front: Model?, rim: Model?, holed: boolean, lift: number, glow: Color3, lamps: { Lamp }, last: number,
+	act: any, frame: CFrame, veil: { BasePart }, sides: Model?, front: Model?, rim: Model?, holed: boolean, lift: number, glow: Color3, rainbow: boolean, lamps: { Lamp }, last: number,
 }
 
 local function rgb(c: { number }): Color3
@@ -86,10 +87,11 @@ local RIM = { Edge = true }
 
 function RobCase.Open(act: any, frame: CFrame, inst: Instance, at: Vector3): Case
 	local rarity = inst:GetAttribute("Rarity")
-	local glow = Config.Loot.Glow[rarity] or { 255, 214, 120 }
+	local shine = ShineRules.Of(inst:GetAttribute("Shine"))
+	local glow = if shine then Config.Loot.Shine[shine].Glow else Config.Loot.Glow[rarity] or { 255, 214, 120 }
 	local case: Case = {
 		act = act, frame = frame, veil = if act.Case or act.Pane then glassAround(inst, at) else {}, sides = nil, front = nil, rim = nil, holed = false, lift = -1,
-		glow = rgb(glow):Lerp(Color3.new(1, 1, 0.92), 0.12), lamps = {}, last = 0,
+		glow = rgb(glow):Lerp(Color3.new(1, 1, 0.92), 0.12), rainbow = shine == "ArcoIris", lamps = {}, last = 0,
 	}
 	for _, part in case.veil do
 		veiled[part] = (veiled[part] or 0) + 1
@@ -241,9 +243,9 @@ function RobCase.Draw(case: Case, state: any, beats: { any }, now: number, phase
 		local tall = act.Carry or 2.6
 		local middle = (frame * state.Item * CFrame.new(0, tall * 0.42, 0)).Position
 		local back = CFrame.lookAt(middle, camera.CFrame.Position) * CFrame.new(0, 0, 1.1)
-		for _, ray in RobGlass.Rays(clock, 3.4 * state.Glory) do
+		for i, ray in RobGlass.Rays(clock, 3.4 * state.Glory) do
 			local part = pen.put("Ray", 1, back * ray[1])
-			part.Size, part.Color = ray[2], case.glow
+			part.Size, part.Color = ray[2], if case.rainbow then Color3.fromHSV(i / 12, 0.7, 1) else case.glow
 		end
 	end
 	if act.Lights and not pen.low then
