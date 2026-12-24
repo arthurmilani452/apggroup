@@ -88,6 +88,7 @@ const ringArg = args.find((a) => a.startsWith('--anel='));
 const progressArg = args.find((a) => a.startsWith('--progresso='));
 // --filme=<filme.json>[:<i>/<n>]: os quadros de uma cena (roubo.py), gravados como q0000.png...; :i/n = só a parte i (de 0) de n, para rodar em paralelo
 const filmArg = args.find((a) => a.startsWith('--filme='));
+const actors = args.includes('--atores'); // o filme só com os atores e a sombra deles, em PNG transparente (o fundo é uma foto à parte: golpes.py)
 const [filmPath, filmPart] = filmArg ? filmArg.slice('--filme='.length).split(':') : [];
 const progress = progressArg ? Number(progressArg.slice('--progresso='.length)) : null;
 if (progressArg && !(progress >= 0 && progress <= 1)) {
@@ -108,7 +109,7 @@ if (clockArg && !(clock >= 0 && clock < 24)) {
 }
 const [sceneArg, outArg, ...only] = args.filter(
 	(a, i) => a !== '--check-models' && !skip.has(i) && !a.startsWith('--clock=') && a !== pedArg && a !== critterArg && a !== '--clima' && a !== trafficArg && a !== closedArg && a !== '--debug' && a !== sizeArg
-		&& a !== alarmArg && a !== sirenArg && a !== policeArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg && a !== framesArg && a !== filmArg,
+		&& a !== alarmArg && a !== sirenArg && a !== policeArg && a !== turnArg && a !== robArg && a !== ringArg && a !== progressArg && a !== framesArg && a !== filmArg && a !== '--atores',
 );
 if (!sceneArg || !outArg) {
 	console.error('uso: node render.mjs <cena.json> <pasta> [--quadros=<arquivo.json>] [--check-models] [--portas <Id>=<estado>,...] [--clock=<hora>] [--pedestres[=<zona>]] [--bichos[=<zona>]] [--semaforo=<s>] [--clima] [--fechada=<Id>,...] [--alarme=<Id>[,<Id>]] [--giro=<graus>] [--sirene=<1|2>] [--policia=<zona>[:c][,...]] [--caixa=<Id>[,<Id>]] [--anel=<Id>:<lugar>[,...]] [--progresso=<0 a 1>] [--debug] [--tamanho=<LxA>] [câmera ...]');
@@ -180,6 +181,7 @@ try {
 	if (ringArg) query.push(`anel=${encodeURIComponent(ringArg.slice('--anel='.length))}`);
 	if (progress !== null) query.push(`progresso=${progress}`);
 	if (debugArg) query.push('debug=1');
+	if (actors) query.push('atores=1');
 	if (sizeArg) query.push(`tamanho=${photoW}x${photoH}`);
 	await page.goto(`http://127.0.0.1:${port}/` + (query.length ? `?${query.join('&')}` : ''));
 	await page.waitForFunction(() => window.ready !== undefined, null, { timeout: 60000 });
@@ -250,7 +252,7 @@ async function shootFilm(page) {
 	let done = 0;
 	for (let i = part; i < count; i += of) {
 		await page.evaluate((n) => window.frame(n), i);
-		await page.locator('#wrap').screenshot({ path: path.join(outDir, `q${String(i).padStart(4, '0')}.png`) });
+		await page.locator('#wrap').screenshot({ path: path.join(outDir, `q${String(i).padStart(4, '0')}.png`), omitBackground: actors });
 		done++;
 	}
 	console.log(`${done} quadros em ${((Date.now() - t0) / 1000).toFixed(1)} s`);

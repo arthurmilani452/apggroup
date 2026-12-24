@@ -32,7 +32,12 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
-           "Natal"]
+           "Natal",
+           # as peças dos golpes: as luas, a estrela, o anel do chão, a poeira, o raio, o passarinho e a sola
+           "GolpesPecas"]
+
+# os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau
+MOVES = ["Golpes"]
 
 STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")
@@ -66,6 +71,11 @@ def main(argv):
     if os.path.exists(STATS):
         with open(STATS, encoding="utf-8") as f:
             old = {row["name"]: row for row in json.load(f)}
+    for script in MOVES:
+        if not argv or any(a.lower() == script.lower() for a in argv):
+            importlib.import_module(script).main()
+    if argv and not wanted:
+        return
     for script in wanted:
         module = importlib.import_module(script)
         for row in lp.run(module.build):

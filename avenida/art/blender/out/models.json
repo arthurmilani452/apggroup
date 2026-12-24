@@ -33762,5 +33762,579 @@
   "pivot": true,
   "drawn": 426,
   "script": "Natal.py"
+ },
+ {
+  "name": "AnelChao",
+  "triangles": 244,
+  "limit": 300,
+  "parts": [
+   "Anel_F4E8D0",
+   "Contorno_281C38",
+   "Lasca_D6C2A4"
+  ],
+  "part_centers": {
+   "Anel_F4E8D0": [
+    0.0,
+    0.145,
+    0.0
+   ],
+   "Contorno_281C38": [
+    0.0,
+    0.03,
+    0.0
+   ],
+   "Lasca_D6C2A4": [
+    0.112,
+    0.434,
+    -0.117
+   ]
+  },
+  "min": [
+   -1.501,
+   0.0,
+   -1.699
+  ],
+  "max": [
+   1.725,
+   0.698,
+   1.465
+  ],
+  "center": [
+   0.112,
+   0.349,
+   -0.117
+  ],
+  "size": [
+   3.227,
+   0.698,
+   3.164
+  ],
+  "longest": 3.227,
+  "drawn": 244,
+  "script": "GolpesPecas.py"
+ },
+ {
+  "name": "EstrelaPancada",
+  "triangles": 208,
+  "limit": 300,
+  "parts": [
+   "Contorno_281C38",
+   "Estrela_FFC42C",
+   "Miolo_FFFCF0"
+  ],
+  "part_centers": {
+   "Contorno_281C38": [
+    0.07,
+    0.075,
+    0.0
+   ],
+   "Estrela_FFC42C": [
+    0.06,
+    0.064,
+    0.0
+   ],
+   "Miolo_FFFCF0": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.203,
+   -1.165,
+   -0.13
+  ],
+  "max": [
+   1.343,
+   1.314,
+   0.13
+  ],
+  "center": [
+   0.07,
+   0.075,
+   0.0
+  ],
+  "size": [
+   2.546,
+   2.48,
+   0.26
+  ],
+  "longest": 2.546,
+  "drawn": 208,
+  "script": "GolpesPecas.py"
+ },
+ {
+  "name": "LuaAluminio",
+  "triangles": 244,
+  "limit": 300,
+  "parts": [
+   "Brilho_F6FCFF",
+   "Contorno_281C38",
+   "Lua_78B0E2",
+   "Vento_FFFCF0"
+  ],
+  "part_centers": {
+   "Brilho_F6FCFF": [
+    1.804,
+    0.0,
+    -0.208
+   ],
+   "Contorno_281C38": [
+    1.915,
+    0.0,
+    -0.514
+   ],
+   "Lua_78B0E2": [
+    1.896,
+    0.0,
+    -0.488
+   ],
+   "Vento_FFFCF0": [
+    1.562,
+    0.0,
+    2.271
+   ]
+  },
+  "min": [
+   0.0,
+   -0.501,
+   -3.865
+  ],
+  "max": [
+   3.831,
+   0.501,
+   3.547
+  ],
+  "center": [
+   1.915,
+   0.0,
+   -0.159
+  ],
+  "size": [
+   3.831,
+   1.002,
+   7.412
+  ],
+  "longest": 7.412,
+  "drawn": 244,
+  "script": "GolpesPecas.py"
+ },
+ {
+  "name": "LuaChinelo",
+  "triangles": 226,
+  "limit": 300,
+  "parts": [
+   "Brilho_E8FFBE",
+   "Contorno_281C38",
+   "Lua_60D654",
+   "Vento_FFFCF0"
+  ],
+  "part_centers": {
+   "Brilho_E8FFBE": [
+    1.2,
+    -0.033,
+    -0.054
+   ],
+   "Contorno_281C38": [
+    1.362,
+    -0.048,
+    -0.056
+   ],
+   "Lua_60D654": [
+    1.325,
+    -0.033,
+    -0.054
+   ],
+   "Vento_FFFCF0": [
+    1.0,
+    0.0,
+    -0.901
+   ]
+  },
+  "min": [
+   0.0,
+   -0.413,
+   -2.722
+  ],
+  "max": [
+   2.723,
+   0.316,
+   2.61
+  ],
+  "center": [
+   1.362,
+   -0.048,
+   -0.056
+  ],
+  "size": [
+   2.723,
+   0.729,
+   5.332
+  ],
+  "longest": 5.332,
+  "drawn": 226,
+  "script": "GolpesPecas.py"
+ },
+ {
+  "name": "LuaPeDeCabra",
+  "triangles": 210,
+  "limit": 300,
+  "parts": [
+   "Brilho_FFD6B2",
+   "Contorno_281C38",
+   "Lua_F0423C"
+  ],
+  "part_centers": {
+   "Brilho_FFD6B2": [
+    1.4,
+    0.0,
+    -0.136
+   ],
+   "Contorno_281C38": [
+    1.634,
+    0.0,
+    -0.37
+   ],
+   "Lua_F0423C": [
+    1.591,
+    0.0,
+    -0.338
+   ]
+  },
+  "min": [
+   0.0,
+   -0.383,
+   -2.894
+  ],
+  "max": [
+   3.267,
+   0.383,
+   2.154
+  ],
+  "center": [
+   1.634,
+   0.0,
+   -0.37
+  ],
+  "size": [
+   3.267,
+   0.766,
+   5.048
+  ],
+  "longest": 5.048,
+  "drawn": 210,
+  "script": "GolpesPecas.py"
+ },
+ {
+  "name": "LuaSoco",
+  "triangles": 200,
+  "limit": 300,
+  "parts": [
+   "Brilho_FFF6C4",
+   "Contorno_281C38",
+   "Lua_FFC42C"
+  ],
+  "part_centers": {
+   "Brilho_FFF6C4": [
+    1.267,
+    0.0,
+    -0.263
+   ],
+   "Contorno_281C38": [
+    1.372,
+    0.0,
+    -0.551
+   ],
+   "Lua_FFC42C": [
+    1.35,
+    0.0,
+    -0.519
+   ]
+  },
+  "min": [
+   0.0,
+   -0.45,
+   -2.777
+  ],
+  "max": [
+   2.744,
+   0.45,
+   1.674
+  ],
+  "center": [
+   1.372,
+   0.0,
+   -0.551
+  ],
+  "size": [
+   2.744,
+   0.899,
+   4.45
+  ],
+  "longest": 4.45,
+  "drawn": 200,
+  "script": "GolpesPecas.py"
+ },
+ {
+  "name": "LuaTaco",
+  "triangles": 270,
+  "limit": 300,
+  "parts": [
+   "Brilho_FFEEB0",
+   "Contorno_281C38",
+   "Lua_FF9634"
+  ],
+  "part_centers": {
+   "Brilho_FFEEB0": [
+    -0.33,
+    0.0,
+    -0.102
+   ],
+   "Contorno_281C38": [
+    0.021,
+    0.0,
+    -0.004
+   ],
+   "Lua_FF9634": [
+    -0.011,
+    0.0,
+    -0.016
+   ]
+  },
+  "min": [
+   -3.519,
+   -0.395,
+   -3.519
+  ],
+  "max": [
+   3.561,
+   0.395,
+   3.51
+  ],
+  "center": [
+   0.021,
+   0.0,
+   -0.004
+  ],
+  "size": [
+   7.08,
+   0.79,
+   7.029
+  ],
+  "longest": 7.08,
+  "drawn": 270,
+  "script": "GolpesPecas.py"
+ },
+ {
+  "name": "PassarinhoTonto",
+  "triangles": 298,
+  "limit": 300,
+  "parts": [
+   "Asa_96623A",
+   "Bico_FF9630",
+   "Cabeca_2C2228",
+   "Olho_FFFCF0",
+   "Peito_FFD63C",
+   "Rabo_96623A"
+  ],
+  "part_centers": {
+   "Asa_96623A": [
+    0.0,
+    0.14,
+    0.04
+   ],
+   "Bico_FF9630": [
+    0.0,
+    0.212,
+    -0.5
+   ],
+   "Cabeca_2C2228": [
+    0.0,
+    0.25,
+    -0.193
+   ],
+   "Olho_FFFCF0": [
+    -0.0,
+    0.3,
+    -0.33
+   ],
+   "Peito_FFD63C": [
+    0.0,
+    0.0,
+    0.031
+   ],
+   "Rabo_96623A": [
+    0.0,
+    0.036,
+    0.47
+   ]
+  },
+  "min": [
+   -0.731,
+   -0.285,
+   -0.6
+  ],
+  "max": [
+   0.731,
+   0.485,
+   0.651
+  ],
+  "center": [
+   0.0,
+   0.1,
+   0.026
+  ],
+  "size": [
+   1.462,
+   0.77,
+   1.251
+  ],
+  "longest": 1.462,
+  "drawn": 298,
+  "script": "GolpesPecas.py"
+ },
+ {
+  "name": "PoeiraRedonda",
+  "triangles": 294,
+  "limit": 300,
+  "parts": [
+   "Contorno_281C38",
+   "Poeira_F4E8D0",
+   "Sombra_D6C2A4"
+  ],
+  "part_centers": {
+   "Contorno_281C38": [
+    0.009,
+    0.463,
+    0.0
+   ],
+   "Poeira_F4E8D0": [
+    0.0,
+    0.48,
+    0.0
+   ],
+   "Sombra_D6C2A4": [
+    0.009,
+    0.28,
+    0.13
+   ]
+  },
+  "min": [
+   -0.839,
+   -0.163,
+   -0.585
+  ],
+  "max": [
+   0.858,
+   1.09,
+   0.585
+  ],
+  "center": [
+   0.009,
+   0.463,
+   0.0
+  ],
+  "size": [
+   1.696,
+   1.252,
+   1.17
+  ],
+  "longest": 1.696,
+  "drawn": 294,
+  "script": "GolpesPecas.py"
+ },
+ {
+  "name": "RaioChoque",
+  "triangles": 120,
+  "limit": 300,
+  "parts": [
+   "Contorno_281C38",
+   "Miolo_FFFCF0",
+   "Raio_40E0FF"
+  ],
+  "part_centers": {
+   "Contorno_281C38": [
+    0.061,
+    -0.025,
+    0.0
+   ],
+   "Miolo_FFFCF0": [
+    0.06,
+    -0.031,
+    0.0
+   ],
+   "Raio_40E0FF": [
+    0.06,
+    -0.03,
+    0.0
+   ]
+  },
+  "min": [
+   -0.68,
+   -1.46,
+   -0.13
+  ],
+  "max": [
+   0.802,
+   1.41,
+   0.13
+  ],
+  "center": [
+   0.061,
+   -0.025,
+   0.0
+  ],
+  "size": [
+   1.482,
+   2.87,
+   0.26
+  ],
+  "longest": 2.87,
+  "drawn": 120,
+  "script": "GolpesPecas.py"
+ },
+ {
+  "name": "SolaCarimbo",
+  "triangles": 180,
+  "limit": 300,
+  "parts": [
+   "Beirada_B02230",
+   "Sola_EE544E"
+  ],
+  "part_centers": {
+   "Beirada_B02230": [
+    0.006,
+    0.005,
+    0.0
+   ],
+   "Sola_EE544E": [
+    0.005,
+    0.005,
+    0.0
+   ]
+  },
+  "min": [
+   -0.371,
+   -0.832,
+   -0.055
+  ],
+  "max": [
+   0.383,
+   0.842,
+   0.055
+  ],
+  "center": [
+   0.006,
+   0.005,
+   0.0
+  ],
+  "size": [
+   0.754,
+   1.674,
+   0.11
+  ],
+  "longest": 1.674,
+  "drawn": 180,
+  "script": "GolpesPecas.py"
  }
 ]

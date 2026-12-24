@@ -542,21 +542,29 @@ function WeaponMoves.Grip(name: string): any?
 	return grips[name] or nil
 end
 
+-- o ponto da arma a `d` studs da mão (ou a mão que bate) no segundo t, no quadro da raiz. legs = parado: o corpo também anda e gira nas pernas
+function WeaponMoves.Spot(name: string, d: number, t: number, legs: boolean?): Vector3
+	local kit = WeaponMoves.Kits[Moves[name].Weapon or ""]
+	local pose = WeaponMoves.At(name, t)
+	local tool = pose.Tool
+	local at: Vector3
+	if tool then
+		at = if kit.Axis == "Y" then tool * Vector3.new(0, d, 0) else tool * Vector3.new(0, 0, -d)
+	elseif Moves[name].Lead == "L" then
+		at = pose.PalmL :: Vector3
+	else
+		at = (pose.PalmR or pose.PalmL) :: Vector3
+	end
+	if legs and pose.Joints.Root then
+		return CFrame.new(0, -1, 0) * pose.Joints.Root * CFrame.new(0, 1, 0) * at
+	end
+	return pose.Turn * at
+end
+
 -- por onde passa o ponto da arma a `d` studs da mão, do segundo `from` ao `to`, em n pedaços (a posição e a velocidade, no quadro da raiz)
 function WeaponMoves.Path(name: string, d: number, from: number, to: number, n: number): { { Vector3 } }
-	local kit = WeaponMoves.Kits[Moves[name].Weapon or ""]
 	local function spot(t: number): Vector3
-		local pose = WeaponMoves.At(name, t)
-		local tool = pose.Tool
-		local at: Vector3
-		if tool then
-			at = if kit.Axis == "Y" then tool * Vector3.new(0, d, 0) else tool * Vector3.new(0, 0, -d)
-		elseif Moves[name].Lead == "L" then
-			at = pose.PalmL :: Vector3
-		else
-			at = (pose.PalmR or pose.PalmL) :: Vector3
-		end
-		return pose.Turn * at
+		return WeaponMoves.Spot(name, d, t)
 	end
 	local out = {}
 	local e = 0.004
@@ -681,11 +689,11 @@ for name, move in Moves do
 		WeaponMoves.Legs[name] = name .. "Legs"
 	end
 	if move.Joints and not move.Weapon and not move.Whole then
-		local back = clip("Upper")
-		back.Make = function(): { Key }
+		local turned = clip("Upper")
+		turned.Make = function(): { Key }
 			return behind(name)
 		end
-		WeaponMoves.Clips[name .. "Behind"] = back
+		WeaponMoves.Clips[name .. "Behind"] = turned
 		WeaponMoves.Behind[name] = name .. "Behind"
 	end
 end

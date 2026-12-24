@@ -4,8 +4,10 @@
 	  lune run avenida/tools/preview/armas entrada.json saida.json     (rode da pasta do repositório)
 	entrada: { asks = { { move?, t?, base? = { junta = { graus } }, legs? = as pernas do movimento também, under? = { move, t } (por baixo),
 	                      plays? = { { move, start, stop?, at?, legs? } }, now? = o segundo do filme: as camadas com o peso que têm no jogo } },
-	           shows? = { { arma, t } } = o adesivo dela no segundo t, paths? = { { move, d, from, to, n } } }
-	saída:   { frames = { { parts = { peça = 12 números }, tool, pull } }, shows = { { tamanho, giro } }, paths = { { { x, y, z, vx, vy, vz } } }, kits, moves }
+	           shows? = { { arma, t } } = o adesivo dela no segundo t, paths? = { { move, d, from, to, n } },
+	           fx? = { { swing?|hit?|knock?|look?|stretch?|cap?|word? = os argumentos dessa função do HitShow } } = as peças dos golpes, a mesma lista que o jogo desenha }
+	saída:   { frames = { { parts = { peça = 12 números }, tool, pull } }, shows = { { tamanho, giro } }, paths = { { { x, y, z, vx, vy, vz } } }, kits, moves,
+	           fx = { a resposta de cada pedido; peça = { name, at = 12 números, size = { x, y, z }, alpha, face, on, color, flap } }, bones }
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -29,7 +31,7 @@ local function load(name: string): any
 end
 
 local CFrame = roblox.CFrame
-local BodyClips, WeaponMoves = load("BodyClips"), load("WeaponMoves")
+local BodyClips, WeaponMoves, HitShow = load("BodyClips"), load("WeaponMoves"), load("HitShow")
 BodyClips.Add(WeaponMoves.Clips)
 local rig = serde.decode("json", fs.readFile("avenida/tools/preview/boneco_r15.json")) :: any
 local GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
@@ -150,4 +152,16 @@ for i, s in ask.shows or {} do
 	local size, spin = WeaponMoves.Show(kit.Mark.Show, s[2])
 	shows[i] = { size, spin }
 end
-fs.writeFile(process.args[2], serde.encode("json", { frames = frames, paths = paths, moves = moves, shows = shows, kits = WeaponMoves.Kits }))
+local fx = {}
+for i, f in ask.fx or {} do
+	local kind, args = next(f)
+	local call = ({ swing = "Swing", hit = "Hit", knock = "Knock", look = "Look", stretch = "Stretch", cap = "Cap", word = "Word" } :: { [string]: string })[kind]
+	local out = (HitShow :: any)[call](table.unpack(args))
+	if kind == "swing" or kind == "hit" or kind == "knock" then
+		for k, p in out do
+			out[k] = { name = p.Name, at = nums(p.CF), size = { p.Size.X, p.Size.Y, p.Size.Z }, alpha = p.Alpha, face = p.Face, on = p.On, color = p.Color, flap = p.Flap }
+		end
+	end
+	fx[i] = if typeof(out) == "Vector3" then { out.X, out.Y, out.Z } else out
+end
+fs.writeFile(process.args[2], serde.encode("json", { frames = frames, paths = paths, moves = moves, shows = shows, kits = WeaponMoves.Kits, fx = fx, bones = HitShow.Bones }))
