@@ -126,6 +126,7 @@ if (!fs.existsSync(THREE_DIR)) {
 const CHECKER_DIR = path.join(HERE, '..', '..', 'art', 'checker');
 const CEU_DIR = path.join(HERE, '..', '..', 'art', 'ceu');
 const MODELS_DIR = process.env.AVENIDA_MODELS_DIR || path.join(HERE, '..', '..', 'art', 'blender', 'out'); // (AVENIDA_MODELS_DIR: uma pasta de FBX de outro commit, para a foto do antes)
+const FONTES_DIR = path.join(HERE, '..', '..', 'art', 'blender', 'fontes');
 const TELAS_DIR = path.join(HERE, '..', '..', 'art', 'neon', 'telas');
 // Task 33: as artes dos tapumes das obras (art/obras/make.py) também são imagens de ImageLabel, pedidas como /telas/<nome>.png
 const OBRAS_DIR = path.join(HERE, '..', '..', 'art', 'obras');
@@ -140,6 +141,7 @@ const server = http.createServer((req, res) => {
 	else if (url === '/filme.json' && filmPath) file = path.resolve(filmPath);
 	else if (url.startsWith('/checker/')) file = path.join(CHECKER_DIR, path.basename(url));
 	else if (url.startsWith('/ceu/')) file = path.join(CEU_DIR, path.basename(url));
+	else if (url.startsWith('/fontes/')) file = path.join(FONTES_DIR, path.basename(url));
 	else if (url.startsWith('/models/')) file = path.join(MODELS_DIR, path.basename(url));
 	else if (url.startsWith('/telas/')) {
 		file = path.join(TELAS_DIR, path.basename(url));

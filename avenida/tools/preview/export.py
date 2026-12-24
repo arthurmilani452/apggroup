@@ -110,6 +110,7 @@ MATERIAL_NAMES = {
     1536: "Ice", 1552: "Glacier", 1568: "Glass", 1584: "ForceField",
 }
 # Enum.NormalId: Right, Top, Back, Left, Bottom, Front
+HAND = (38,)  # Enum.Font.PermanentMarker: o que é pintado à mão nas entradas das zonas (main.js FACES)
 FACES = {0: (1, 0, 0), 1: (0, 1, 0), 2: (0, 0, 1), 3: (-1, 0, 0), 4: (0, -1, 0), 5: (0, 0, -1)}
 
 
@@ -281,6 +282,8 @@ class Exporter:
             self.texts.append(dict(c=[round(x, 3) for x in c], u=[round(x, 5) for x in ru], v=[round(x, 5) for x in rv],
                                    w=round(sx, 3), h=round(sy, 3), text=text, color=color3(lp.get("TextColor3")),
                                    key=attributes(lp).get("TextKey")))
+            if "Font" in lp and int(lp["Font"].text) in HAND:
+                self.texts[-1]["font"] = int(lp["Font"].text)
 
     def closed_sign(self, item, props, here):
         """A placa FECHADA de uma loja (Workspace/Shops/<Id>/FechadoSign): vai para closed[<Id>] como o servidor a acende (a

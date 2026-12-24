@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "builder"))
 
 import build  # noqa: E402
@@ -19,8 +20,10 @@ import bases  # noqa: E402
 import boats  # noqa: E402
 import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
+import placas  # noqa: E402
 import small_shops  # noqa: E402
 import trampolines  # noqa: E402
+from test_blender_models import seen as seen_triangles  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
@@ -833,7 +836,6 @@ def test_zone_entrance_arches(tmp_path):
         x0 = 45 + 200 * (n - 1)
         labels = [i for i in _walk(arch) if i.get("class") == "TextLabel"]
         assert any(_prop(i, "Text").text.startswith(f"{n} ·") for i in labels), n
-        assert any(i.get("class") == "Attachment" and _name(i) == "SignPoint" for i in _walk(arch)), n
         parts = _parts(arch)
         over = [p for p in parts if min(q[2] for q in _corners(p)) < -10 and max(q[2] for q in _corners(p)) > 10]
         assert over, n  # alguma peça atravessa a pista por cima
@@ -1896,7 +1898,7 @@ def _budget_numbers(ws):
     for name, (x, _, z), _, _ in common.ANCHORS:
         assert name in stats, name
         used.add(name)
-        tris = stats[name]["triangles"]
+        tris = seen_triangles(stats[name])
         if _inside_walls(x, z):
             inside += tris
         else:
@@ -1995,10 +1997,12 @@ def test_swap_triangle_budget(tmp_path):
         se veem da praça e da zona 1, então a vista conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com
         as fachadas das lojas a zona 1 passou de 450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir;
         R-A16d: com os itens das vitrines (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000);
-    (b) o mapa todo dentro dos muros, até 1.200.000 (R-A16d; era 1.000.000);
+    (b) o mapa todo dentro dos muros, até 1.300.000 (R-A16d dizia 1.200.000; as entradas das zonas, #91, são os marcos da avenida: 34.000 a mais
+        no mapa todo e 10.000 na pior vista, que vê uma ou duas de cada vez);
     (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
         até 500.000 (R-A16d dizia 400.000; as 7 máquinas de dinheiro e as 7 esteiras mais pesadas ao mesmo tempo somam 145.000, e só
-        se as 7 bases tiverem as mais caras: a tela recebe só os modelos das bases que existem, ModelNames.ServerOnly);
+        se as 7 bases tiverem as mais caras: a tela recebe só os modelos das bases que existem, ModelNames.ServerOnly); #91 leva a 540.000: as seis
+        entradas guardam o nome em duas línguas (21.000 de letras) e a tela desenha uma só (seen_triangles);
     (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
     R-A16d (os tetos de agora): a malha guardada custa memória uma vez, não a cada quadro, e o Roblox simplifica sozinho as
     MeshParts de longe (LOD automático); o teste no celular do dono na próxima publicação decide, e os gráficos baixos
@@ -2015,8 +2019,8 @@ def test_swap_triangle_budget(tmp_path):
     numbers = _budget_numbers(ws)
     worst, inside, unique, outside = numbers["pior por zona"], numbers["dentro"], numbers["malha"], numbers["horizonte"]
     assert all(v[0] <= VIEW_CAP for v in worst.values()), numbers  # R-A16d, do pior ponto de cada vista
-    assert inside <= 1250000, numbers  # R-A16d (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a))
-    assert unique <= 500000, numbers  # R-A16d
+    assert inside <= 1300000, numbers  # R-A16d e #91 (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a))
+    assert unique <= 540000, numbers  # R-A16d e #91
     assert outside <= 250000, numbers
 
 
@@ -2049,7 +2053,7 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
         size = max(row["max"][i] - row["min"][i] for i in range(3)) * scale
         keep = any(k.startswith("Pivot_") for k in attrs)
         x, _, z = _pos(_kids(m)["Anchor"])
-        rows.append((x, z, row["triangles"], max(low["ModelCullRange"], low["SizeFactor"] * size), keep))
+        rows.append((x, z, seen_triangles(row), max(low["ModelCullRange"], low["SizeFactor"] * size), keep))
     total = sum(r[2] for r in rows)
     drawn = {n: sum(t for x, z, t, reach, keep in rows if keep or math.hypot(x - cx, z - cz) <= reach)
              for n, (cx, cz) in centres.items()}
@@ -2087,23 +2091,24 @@ def test_shop_sign_text_kept(tmp_path):
 
 def test_shop_signs_clear_of_neighbours_and_arches(tmp_path):
     """As placas dos modelos (44,6 de largura vezes a escala da âncora, S2: 59,5; a de blocos tem 52) não encostam na da
-    loja do lado nem nos arcos."""
+    loja do lado nem nos arcos das zonas."""
     ws = _workspace(tmp_path)
     stats = _models_json()
+    arches = {a["model"] for a in placas.ARCHES.values()}
     signs = []
     for m in _anchored(ws):
         name = _attrs(m)["Model3D"]
-        if name[5:] in common.SHOPS and name.startswith("Placa") or name.startswith("ArcoZona"):  # (a PlacaRua é da calçada)
+        if name[5:] in common.SHOPS and name.startswith("Placa") or name in arches:  # (a PlacaRua é da calçada)
             ghost = next(p for p in _parts(m) if _name(p) == "Anchor")
             x, _, z = _pos(ghost)
             k = _attrs(m).get("Model3DScale", 1)  # a placa da loja entra S2 vezes maior (Task 16c)
             half_x = k * max(abs(stats[name]["min"][0]), abs(stats[name]["max"][0]))
             half_z = k * max(abs(stats[name]["min"][2]), abs(stats[name]["max"][2]))
             signs.append((name, x, z, half_x, half_z))  # a placa girada 180 ocupa o mesmo retângulo
-    assert sum(1 for s in signs if s[0].startswith("Placa")) == 5 and sum(1 for s in signs if s[0].startswith("ArcoZona")) == 5
+    assert sum(1 for s in signs if s[0].startswith("Placa")) == 5 and sum(1 for s in signs if s[0] in arches) == 5
     for i, a in enumerate(signs):
         for b in signs[i + 1:]:
-            if a[0].startswith("ArcoZona") and b[0].startswith("ArcoZona"):
+            if a[0] in arches and b[0] in arches:
                 continue
             gap_x = abs(a[1] - b[1]) - a[3] - b[3]
             gap_z = abs(a[2] - b[2]) - a[4] - b[4]

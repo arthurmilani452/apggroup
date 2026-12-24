@@ -20,7 +20,9 @@ sys.path.insert(0, BLENDER)
 import test_builder as tb  # noqa: E402
 
 LOW = 0.35  # a loja fica na calçada e a grama do lado é mais baixa: até isto abaixo do pé do modelo ainda aparece
-PARTS_IN_GAME_CAP = 12000  # peças do mapa com tudo trocado: os blocos que ficam mais as dos modelos (eram 17.588 na versão 13)
+# peças do mapa com tudo trocado: os blocos que ficam mais as dos modelos (eram 17.588 na versão 13). #91: as entradas das zonas somam 163 (uma por
+# cor, e as letras em duas línguas; a tela desenha só uma) e o teto vai de 12.000 a 12.200
+PARTS_IN_GAME_CAP = 12200
 
 
 def _rows():
@@ -63,12 +65,16 @@ def test_floor_and_scale_tables_match_the_map(anchors):
 
 
 def test_see_through_labels_never_hide_anything(anchors):
-    """Todo rótulo que uma âncora deixa translúcido (Alpha_<Rótulo>) está na lista do hidden.py: atrás dele se vê."""
+    """Todo rótulo que uma âncora deixa translúcido (Alpha_<Rótulo>) está na lista do hidden.py: atrás dele se vê. Os nomes por idioma (NomeEn,
+    PiscaEn: a tela mostra só um) não precisam: são peças que se separam (Model.separate), e o hidden.py já não deixa uma delas esconder o resto."""
     pytest.importorskip("bpy")
     import hidden
 
     labels = {k[6:] for _, attrs, _, _ in anchors[1] for k in attrs if k.startswith("Alpha_")}
-    assert labels and labels <= hidden.SEE_THROUGH, labels - hidden.SEE_THROUGH
+    spoken = {k for k in labels if k.endswith(("Pt", "En"))}
+    assert labels - spoken and labels - spoken <= hidden.SEE_THROUGH, labels - spoken - hidden.SEE_THROUGH
+    movers = {k for row in _rows().values() for k in row.get("spin_axes", {})}
+    assert spoken and not spoken & hidden.SEE_THROUGH and not spoken & movers, spoken
 
 
 # ---------------------------------------------------------------- as regras, em formas simples
@@ -197,7 +203,7 @@ def _triangles(obj):
     return [tuple(vs[i].co.copy() for i in p.vertices) for p in obj.data.polygons]
 
 
-PROOF = {"ArcoZona3": "Placas", "PosteJardim": "Rua", "Banco": "Rua", "Chafariz": "Praca", "CasinhaBairro1": "Casas", "BarracaLanche": "Neon", "Lancha": "Barcos"}
+PROOF = {"PlacaPosto": "Placas", "PosteJardim": "Rua", "Banco": "Rua", "Chafariz": "Praca", "CasinhaBairro1": "Casas", "BarracaLanche": "Neon", "Lancha": "Barcos"}
 
 
 @pytest.mark.parametrize("name", sorted(PROOF))

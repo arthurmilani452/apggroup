@@ -210,6 +210,13 @@ function terrainMeshes(T) {
 
 // os quadros (Frame) da tela da esteira (parte D: plots.luau) vêm com bg (a cor de fundo), radius (o canto, em studs), stroke e
 // strokeW (o contorno), textStroke (o contorno do texto) e layer (os de dentro por cima); sem bg, só o texto, como antes
+// o que é escrito à mão no jogo (Font do TextLabel) é escrito à mão aqui também: a letra em art/blender/fontes (o resto, DejaVu)
+const FACES = { 38: 'PermanentMarker-Regular' };
+async function loadFaces(texts) {
+	for (const n of new Set(texts.map((t) => t.font))) {
+		if (FACES[n]) document.fonts.add(await new FontFace(FACES[n], `url("/fontes/${FACES[n]}.ttf")`).load());
+	}
+}
 function textMesh(t) {
 	const ppu = Math.min(t.bg !== undefined ? 160 : 48, 2048 / Math.max(t.w, t.h));
 	const cw = Math.max(32, Math.round(t.w * ppu)), ch = Math.max(16, Math.round(t.h * ppu));
@@ -234,20 +241,24 @@ function textMesh(t) {
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
 	const color = hex(t.color);
-	let size = ch * 0.86;
-	const font = (s) => `900 ${s}px "DejaVu Sans", "Liberation Sans", sans-serif`;
+	const lines = (t.text || '').split('\n');
+	let size = (ch * 0.86) / lines.length;
+	const font = (s) => (FACES[t.font] ? `${s}px "${FACES[t.font]}"` : `900 ${s}px "DejaVu Sans", "Liberation Sans", sans-serif`);
 	ctx.font = font(size);
-	const width = ctx.measureText(t.text || '').width;
+	const width = Math.max(...lines.map((l) => ctx.measureText(l).width));
 	if (width > cw * 0.96) size *= (cw * 0.96) / width;
 	ctx.font = font(size);
 	ctx.fillStyle = color;
-	if (t.text && t.textStroke !== undefined) {
-		ctx.lineWidth = size * 0.14;
-		ctx.lineJoin = 'round';
-		ctx.strokeStyle = hex(t.textStroke);
-		ctx.strokeText(t.text, cw / 2, ch / 2 + size * 0.04);
-	}
-	if (t.text) ctx.fillText(t.text, cw / 2, ch / 2 + size * 0.04);
+	lines.forEach((line, i) => {
+		const y = ch / 2 + size * 0.04 + (i - (lines.length - 1) / 2) * size * 1.08;
+		if (line && t.textStroke !== undefined) {
+			ctx.lineWidth = size * 0.14;
+			ctx.lineJoin = 'round';
+			ctx.strokeStyle = hex(t.textStroke);
+			ctx.strokeText(line, cw / 2, y);
+		}
+		if (line) ctx.fillText(line, cw / 2, y);
+	});
 	const tex = new THREE.CanvasTexture(canvas);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	tex.anisotropy = 4;
@@ -1383,6 +1394,7 @@ async function load() {
 		if (Number(t) > 0) im.renderOrder = 1;
 		scene.add(im);
 	}
+	await loadFaces(DATA.texts);
 	for (const t of DATA.texts) if (t.text || t.bg !== undefined) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 	await loadSkyTextures();

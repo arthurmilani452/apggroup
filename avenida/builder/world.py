@@ -66,6 +66,7 @@ import lawn
 import museum
 import neon as neon_spec  # as medidas da Task 21 (o nome `neon` é a paleta da zona nas funções daqui)
 import obras
+import placas
 import plaza as plaza_spec  # as medidas da Task 26 (o nome `plaza` é a peça da zona segura em build_plaza)
 import props
 import ranking
@@ -78,7 +79,7 @@ import zipline
 from common import ANCHORS, GAP, MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Color, Content, Inst, Int, Token, UDim2
-from swap import anchor, hitbox, hitboxes
+from swap import anchor, hitboxes
 
 TOP = 0.10  # topo da praça (borda) e dos terrenos
 ROAD = 0.12  # topo da pista
@@ -96,8 +97,6 @@ BARRIER_X = X0 + 5 * ZL
 # de quina redonda
 PAVING, PAVING_TILE = "ladrilho_calcada", 5.0  # a imagem e de quantos em quantos studs ela repete (2 x 2 ladrilhos)
 CURB_ROUND, CURB_ROUND_OUT = 0.5, 0.08  # diâmetro do cilindro na quina do meio-fio e quanto ele passa das faces do bloco
-ZONE_SIGNS = {1: ("1 · BAIRRO", "ZONE_1"), 2: ("2 · PRAIA", "ZONE_2"), 3: ("3 · DESERTO", "ZONE_3"),
-              4: ("4 · CIDADE NEON", "ZONE_4"), 5: ("5 · BAIRRO NOBRE", "ZONE_5")}
 ASSET_IDS = {}  # as imagens enviadas (Shared/AssetIds) do build_world em andamento: os telões da Cidade Neon (Task 21)
 
 
@@ -1543,29 +1542,9 @@ def build_junkshop(m):
 
 
 def build_main_arch(m):
-    """Arco grande na boca da avenida: o nome do jogo (olhando a praça e de volta) e a placa da zona 1."""
-    ax = X0 + 2
-    navy, gold, cream = (22, 33, 62), (255, 200, 61), (238, 234, 226)
-    arch = Inst("Model", "ZoneArch1", attributes={"Zone": 1})
-    half, h = 26.0, 22.0
-    for k in (-1, 1):
-        D(arch, "ArchPillar", ax, FLOOR + 0.05 + h / 2, k * half, 4.2, h, 4.2, cream, "Concrete")
-        D(arch, "ArchFoot", ax, FLOOR + 0.95, k * half, 5.4, 2, 5.4, navy, "Concrete")
-        D(arch, "ArchBand", ax, FLOOR + 6, k * half, 4.6, 1.2, 4.6, gold, "Metal", exact=True)
-        D(arch, "ArchCap", ax, FLOOR + h + 0.6, k * half, 5.6, 1.2, 5.6, gold, "Metal", exact=True)
-        B(arch, "ArchBall", ax, FLOOR + h + 2.6, k * half, 2.6, gold, "Metal", exact=True)
-    D(arch, "ArchBeam", ax, FLOOR + h - 1.4, 0, 3.2, 2.4, 2 * half - 4.3, navy, "Concrete")
-    sign(arch, "ArchTitle", ax, FLOOR + h + 4.4, 0, 56, 8, 1.6, navy, "AVENIDA DO ASSALTO", gold, ry=90, key="GAME_NAME", back=True, shadow=True)
-    D(arch, "ArchTitleNeon", ax, FLOOR + h + 0.25, 0, 1.0, 0.3, 56.6, gold, "Neon", exact=True)
-    D(arch, "ArchTitleNeon", ax, FLOOR + h + 8.55, 0, 1.0, 0.3, 56.6, gold, "Neon", exact=True)
-    s = sign(arch, "Sign", ax, FLOOR + h - 6.4, 0, 22, 4.4, 0.8, (200, 60, 50), ZONE_SIGNS[1][0], (255, 255, 255), ry=90, key=ZONE_SIGNS[1][1], back=True)
-    s.add(Inst("Attachment", "SignPoint", CFrame=CF(0, 3.5, 0)))
-    for k in (-1, 1):
-        D(arch, "SignChain", ax, FLOOR + h - 3.3, k * 9, 0.3, 1.8, 0.3, (60, 60, 70), "Metal")
-    anchor(arch, "ArcoZona1", ax, FLOOR, 0)  # R-A8: o arco grande da praça é o modelo ArcoZona1
-    for k in (-1, 1):
-        hitbox(arch, ax, FLOOR + (h + 0.05) / 2, k * half, 4.6, h + 0.05, 4.6)
-    m.add(arch)
+    """A entrada da praça (a zona 1, na boca da avenida): placas.py e o modelo ArcoBairro."""
+    placas.skip_colors(7)
+    placas.zone_entrance(m, 1, X0 + 2)
 
 
 # ------------------------------------------------------------------ avenida
@@ -1666,16 +1645,10 @@ def build_avenue(m, asset_ids=None):
             x += 40
             k += 1
     m.add(ave)
-    # arcos das zonas 2 a 5
-    styles = {
-        2: dict(pillar=(250, 250, 250), beam=(46, 214, 200), board=(46, 214, 200), text=(255, 255, 255)),
-        3: dict(pillar=(205, 120, 80), beam=(170, 90, 65), board=(240, 220, 160), text=(150, 70, 45)),
-        4: dict(pillar=(34, 34, 48), beam=(26, 26, 38), board=(22, 22, 32), text=(46, 230, 214), neon=(163, 91, 255)),
-        5: dict(pillar=(250, 250, 250), beam=(255, 200, 61), board=(40, 90, 50), text=(255, 200, 61)),
-    }
-    for n, st in styles.items():
-        text, key = ZONE_SIGNS[n]
-        decor.zone_arch(m, n, zone_x0(n), text, key, st["pillar"], st["beam"], st["board"], st["text"], neon=st.get("neon"), y0=FLOOR, half=26.0)
+    # as entradas das zonas 2 a 5 (placas.py)
+    for n in range(2, 6):
+        placas.skip_colors(9)
+        placas.zone_entrance(m, n, zone_x0(n))
     wet_puddles(ave)
 
 
@@ -2088,19 +2061,13 @@ def build_edges(m):
     for k in range(30):
         c = (230, 60, 50) if k % 2 == 0 else (250, 250, 250)
         D(m, "BarrierStripe", bx - 1.2, 3.2, -58.5 + k * 4, 0.3, 2.4, 4, c, exact=True, shadow=False)
-    # placa encostada na face da barreira (bx - 1) com o afastamento padrão de 0,05 (sem cintilação); os postes
-    # um afastamento a mais, para a face de trás não coincidir com a das faixas (que também encostam na barreira)
-    face = bx - 1 - 0.05
-    for k in (-1, 1):
-        D(m, "BarrierPost", face - 0.05 - 0.2, 7, k * 18, 0.4, 14, 1.0, (255, 200, 61), "Metal", exact=True, shadow=False)
-    sign(m, "BarrierSign", face - 0.2, 9.4, 0, 30, 6, 0.4, (255, 200, 61), "EM BREVE", (40, 40, 48), ry=90, key="SOON", shadow=False)
     # Task 33 (revisão): a barreira é o tapume que o jogador vê da pista: as artes das zonas fechadas (6, 7 e 8, da esquerda
-    # para a direita de quem olha da zona 5) lado a lado embaixo da placa, entre os postes, viradas para a zona 5 (ry 90)
+    # para a direita de quem olha da zona 5) lado a lado embaixo do tapume, viradas para a zona 5 (ry 90)
     arts = Inst("Model", "BarrierArt")
     for x, y, z, w, h, zone in obras.barrier_art(bx):
         art_board(arts, x, y, z, w, h, obras.BARRIER_ART["depth"], 90, zone)
     m.add(arts)
-    em_breve.portal(m, bx)  # o arco com o letreiro NOVAS ZONAS e as lâmpadas, na frente da barreira (parte E, Task 5)
+    placas.hoarding(m, bx)  # o tapume NOVAS ZONAS, na frente da barreira (#91)
     # cones na frente da barreira (enfeite: não colidem)
     obra = Inst("Model", "BarrierCones")
     for k in range(-4, 5):
