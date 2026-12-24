@@ -66,11 +66,15 @@ def test_floor_and_scale_tables_match_the_map(anchors):
 
 def test_see_through_labels_never_hide_anything(anchors):
     """Todo rótulo que uma âncora deixa translúcido (Alpha_<Rótulo>) está na lista do hidden.py: atrás dele se vê. Os nomes por idioma (NomeEn,
-    PiscaEn: a tela mostra só um) não precisam: são peças que se separam (Model.separate), e o hidden.py já não deixa uma delas esconder o resto."""
+    PiscaEn: a tela mostra só um) não precisam: são peças que se separam (Model.separate), e o hidden.py já não deixa uma delas esconder o resto.
+    As travas que a loja não usa (TravaLendario) também se separam."""
     pytest.importorskip("bpy")
     import hidden
+    import TravaLendario
 
-    labels = {k[6:] for _, attrs, _, _ in anchors[1] for k in attrs if k.startswith("Alpha_")}
+    locks = {k[6:] for name, attrs, _, _ in anchors[1] if name == "TravaLendario" for k in attrs if k.startswith("Alpha_")}
+    assert locks and locks <= set(TravaLendario.build().own), locks
+    labels = {k[6:] for name, attrs, _, _ in anchors[1] if name != "TravaLendario" for k in attrs if k.startswith("Alpha_")}
     spoken = {k for k in labels if k.endswith(("Pt", "En"))}
     assert labels - spoken and labels - spoken <= hidden.SEE_THROUGH, labels - spoken - hidden.SEE_THROUGH
     movers = {k for row in _rows().values() for k in row.get("spin_axes", {})}
