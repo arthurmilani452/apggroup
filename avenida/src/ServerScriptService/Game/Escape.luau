@@ -38,7 +38,7 @@ local Escape = {}
 
 local E = Config.Escape
 local TICK = 0.1
-local RING = 3.5 -- a que distância do esconderijo o jogador pode sair (studs)
+local RING = 3.8 -- a que distância do meio do esconderijo o jogador pode sair (studs): a lixeira tem 1,45 de raio
 local COP_NEAR = 40 -- só foge do lado de um policial a até isto (studs)
 local CHASE_GRACE = 1 -- (s) o Chased leva um passo da IA para apagar: até lá não conta como "voltou a perseguir"
 

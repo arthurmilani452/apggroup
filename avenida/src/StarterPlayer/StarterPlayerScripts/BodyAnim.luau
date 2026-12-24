@@ -10,7 +10,11 @@
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
 	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
-	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote) e Knocked
+	  • BodyAnim.Busy(character)                        algo que manda mais que o boneco parado está tocando? (malote, golpe, queda, dança: a
+	                                                    Priority 1 para cima, ou a cena do roubo) O LiveBody pergunta antes de cada mania
+	Um clipe novo (uma dancinha, por exemplo) é só isto: a tabela dele no Shared/BodyClips, o nome no Config.Animations (vazio, o lugar do ID) e
+	BodyAnim.Play(boneco, "NomeDoClipe"). A função devolvida para antes da hora; sem chamar, ele acaba sozinho (o que repete, só parando).
+	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote), Knocked e Hacking (a gambiarra)
 	Qual toca (contrato B):
 	  1) o ID em Config.Animations[<clip>], feito no Moon Animator ou no editor do Roblox, pelo Animator. O do boneco de um jogador é
 	     tocado na tela DELE e o Roblox leva para as outras (aqui, num boneco alheio, nada toca: seria a mesma animação duas vezes);
@@ -380,6 +384,28 @@ local function playId(character: Model, name: string, id: string, clip: any, opt
 	return stop
 end
 
+-- quando começou, em cada boneco, o último clipe que manda mais que o boneco parado (o ID do dono não passa pelas camadas daqui)
+local touched: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local TOUCH = 0.8
+
+function BodyAnim.Busy(character: Model): boolean
+	if os.clock() - (touched[character] or -TOUCH) < TOUCH then
+		return true
+	end
+	local body = bodies[character]
+	if not body then
+		return false
+	elseif body.driven then
+		return true
+	end
+	for _, layer in body.layers do
+		if layer.clip.Priority >= 1 and not layer.stopAt then
+			return true
+		end
+	end
+	return false
+end
+
 function BodyAnim.Play(character: Model, name: string, opts: Options?): (() -> ())?
 	local clip = BodyClips.Get(name)
 	if not clip or typeof(character) ~= "Instance" or not character:IsA("Model") or not character:IsDescendantOf(game) then
@@ -391,6 +417,9 @@ function BodyAnim.Play(character: Model, name: string, opts: Options?): (() -> (
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid and humanoid.Health <= 0 then
 		return nil
+	end
+	if clip.Priority >= 1 then
+		touched[character] = os.clock()
 	end
 	local options: Options = opts or {}
 	local id = idOf(name, character)
@@ -529,9 +558,11 @@ local function watchCharacter(character: Model): () -> ()
 		local knocked = character:GetAttribute("Knocked") == true
 		set("Dizzy", knocked)
 		set("Carry", not knocked and (tonumber(character:GetAttribute("Carrying")) or 0) > 0)
+		set("Hack", not knocked and character:GetAttribute("Hacking") ~= nil)
 	end
 	table.insert(connections, character:GetAttributeChangedSignal("Knocked"):Connect(refresh))
 	table.insert(connections, character:GetAttributeChangedSignal("Carrying"):Connect(refresh))
+	table.insert(connections, character:GetAttributeChangedSignal("Hacking"):Connect(refresh))
 	task.spawn(function()
 		character:WaitForChild("Humanoid", 10)
 		task.wait() -- as juntas chegam com o boneco

@@ -182,6 +182,12 @@ return function(t)
 	end
 	t.check(most <= math.rad(8) + 1e-9 and most > math.rad(8) * 0.6, "até 8 graus")
 	t.check(near(R.Sway(3, 0, S.Period, 1), 0), "sem amplitude, parado")
+	-- várias peças da mesma âncora (as entradas das zonas): "Rabo:14,Tenis:6"
+	local pieces = R.LabelValues("Rabo:14, Tenis:6,Solto,Parado:0")
+	t.eq(#pieces, 2, "só o que tem graus")
+	t.eq(pieces[1].label .. pieces[1].value .. pieces[2].label .. pieces[2].value, "Rabo14Tenis6", "na ordem")
+	t.eq(#R.LabelValues("Flag:10"), 1, "uma peça só continua valendo")
+	t.eq(#R.LabelValues(6) + #R.LabelValues(nil), 0, "o número sozinho é o clone inteiro")
 	local p1, p2 = R.WindPhase(100, 40, S.Wave), R.WindPhase(104, 40, S.Wave)
 	t.check(math.abs(p1 - p2) < 0.3, "vizinhos balançam quase juntos")
 	t.check(not near(R.WindPhase(0, 0, S.Wave), R.WindPhase(300, 0, S.Wave)), "longe, outro tempo")
@@ -191,6 +197,8 @@ return function(t)
 	t.check(K.Period[1] > 0.2 and K.Period[2] > K.Period[1], "período sorteado")
 	t.check(K.Duty[1] > 0.3 and K.Duty[2] < 1, "aceso mais da metade do tempo")
 	t.check(K.Dim > 0 and K.Dim < 0.6, "apagado fica escuro")
+	t.eq(R.BlinkPlan(0, 0.5, 0.5, K, "falha").mode, "falha", "o BlinkMode escolhe o jeito")
+	t.eq(R.BlinkPlan(0, 0.5, 0.5, K, "xis").mode, R.BlinkPlan(0, 0.5, 0.5, K).mode, "jeito que não existe: vale o sorteio")
 	local modes = {}
 	for i = 0, 300 do
 		local plan = R.BlinkPlan(R.Hash(i, 0, 0, 1), R.Hash(i, 0, 0, 2), R.Hash(i, 0, 0, 3), K)

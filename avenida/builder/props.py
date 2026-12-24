@@ -43,7 +43,8 @@ from swap import anchor, hitbox, hitboxes
 
 CAR_MODELS = ("CarroHatch", "CarroSeda", "CarroPicape")
 # a caixa no chão (largura, comprimento; studs, escala 1) dos modelos de CAR_MODELS, a maior dos três (models.json; o
-# test_rua_detalhe confere): o modelo passa um pouco da carroceria em blocos (a Hitbox). E a escala de sempre do carro parado
+# test_rua_detalhe confere): o modelo passa um pouco da carroceria em blocos (a Hitbox). E a escala com que o mapa sorteia e reserva o
+# lugar de cada carro parado (a do jogo é a carros.SCALE)
 CAR_DRAWN = (4.54, 9.22)
 CAR_SCALE = 1.15
 CAR_COLORS = [(220, 55, 50), (40, 120, 220), (255, 200, 61), (250, 250, 250), (46, 190, 180), (255, 140, 50),
@@ -88,14 +89,16 @@ def structure_anchor(m, parent, name, x, y0, z, ry=0.0, scale=1.0, colors=None, 
 
 # ------------------------------------------------------------------ carros e barcos
 
-def car(parent, x, z, ry, color=None, y0=FLOOR, s=CAR_SCALE, rusty=False, neon=False):
+def car(parent, x, z, ry, color=None, y0=FLOOR, s=CAR_SCALE, rusty=False, neon=False, model=None):
     """Carro parado de brinquedo (frente para +Z local): carroceria, cabine, faixa de vidro em volta da cabine, 4 rodas,
     farol e lanterna. rusty=True: carcaça enferrujada sem vidro (o Deserto).
     Âncora do modelo CarroVelho (rusty) ou CarroHatch, CarroSeda ou CarroPicape (sorteio do RNG), desenhados em s = 1 (a escala
-    da âncora é o s); Color_Body repinta a carroceria na cor do carro. Só a Hitbox (a caixa da carroceria) colide."""
+    da âncora é o s); Color_Body repinta a carroceria na cor do carro. Só a Hitbox (a caixa da carroceria) colide. No fim do mapa o
+    carros.grow refaz cada um no tamanho do boneco, com o `spec` guardado aqui (e o modelo já sorteado)."""
     color = color or RNG.choice(CAR_COLORS)
-    model = "CarroVelho" if rusty else RNG.choice(CAR_MODELS)
+    model = model or ("CarroVelho" if rusty else RNG.choice(CAR_MODELS))
     m = Inst("Model", "ParkedCar")
+    m.spec = dict(x=x, z=z, ry=ry, color=color, y0=y0, rusty=rusty, neon=neon, model=model)
     L = frame(x, z, ry)
     body = (150, 85, 55) if rusty else color
     mat = "CorrodedMetal" if rusty else "SmoothPlastic"
@@ -225,13 +228,18 @@ def pier(parent, x, z, ry, y0=FLOOR):
 
 # ------------------------------------------------------------------ calçada
 
-def bin_(parent, x, z, y0=SIDEWALK, color=(60, 140, 90)):
-    """Lixeira redonda com tampa: âncora do modelo Lixeira (Color_Bin = a cor da zona); só a Hitbox (cilindro) colide."""
+# A lixeira no tamanho do boneco (5,3 de altura; o dono: "a lixeira ... está muito pequena"): a comum fica com 3 studs de altura e a de se
+# esconder com 3,9 por 2,9 de largura, para dar para acreditar que cabe alguém. BIN_R = o raio do modelo na escala 1 (models.json)
+BIN_SCALE, BIN_HIDE, BIN_R = 1.7, 2.2, 0.66
+
+
+def bin_(parent, x, z, y0=SIDEWALK, color=(60, 140, 90), s=BIN_SCALE):
+    """Lixeira redonda com tampa, na escala s: âncora do modelo Lixeira (Color_Bin = a cor da zona); só a Hitbox (cilindro) colide."""
     m = Inst("Model", "Bin")
-    C(m, "Bin", x, y0 + 0.7, z, 1.5, 1.1, color, "Metal", shadow=False)
-    C(m, "BinLid", x, y0 + 1.55, z, 0.2, 1.3, (60, 62, 70), "Metal", shadow=False)
-    anchor(m, "Lixeira", x, y0, z, colors={"Bin": color})
-    hitbox(m, x, y0 + 0.85, z, 1.3, 1.7, 1.3, round_=True)
+    C(m, "Bin", x, y0 + 0.7 * s, z, 1.5 * s, 1.1 * s, color, "Metal", shadow=False)
+    C(m, "BinLid", x, y0 + 1.55 * s, z, 0.2 * s, 1.3 * s, (60, 62, 70), "Metal", shadow=False)
+    anchor(m, "Lixeira", x, y0, z, scale=s, colors={"Bin": color})
+    hitbox(m, x, y0 + 0.85 * s, z, 1.3 * s, 1.7 * s, 1.3 * s, round_=True)
     parent.add(m)
     return m
 
@@ -270,14 +278,16 @@ def planter(parent, x, z, ry, y0=SIDEWALK, box=(190, 184, 176), leaf=None, flowe
 
 def street_bench(parent, x, z, ry, y0=SIDEWALK, wood=(165, 112, 66), metal=(55, 58, 68)):
     """Banco de praça (assento, encosto e dois pés) com o encosto para trás (-Z local): âncora do modelo Banco a 0,88
-    (o banco desenhado tem 5 de largura); só a Hitbox (a caixa do assento) colide."""
+    (o banco desenhado tem 5 de largura), com a madeira e o ferro repintados quando a zona tem as cores dela (ruas.BENCH); só a
+    Hitbox (a caixa do assento) colide."""
     m = Inst("Model", "Bench")
     L = frame(x, z, ry)
     DL(m, "BenchSeat", L, 0, 0, y0 + 1.25, 4.4, 0.3, 1.4, wood, "WoodPlanks", ry)
     DL(m, "BenchBack", L, 0, -0.65, y0 + 2.1, 4.4, 1.2, 0.25, wood, "WoodPlanks", ry)
     for k in (-1, 1):
         DL(m, "BenchLeg", L, k * 1.8, -0.1, y0 + 0.55, 0.35, 1.1, 1.3, metal, "Metal", ry)
-    anchor(m, "Banco", x, y0, z, ry=ry, scale=0.88)
+    plain = (tuple(wood), tuple(metal)) == ((165, 112, 66), (55, 58, 68))
+    anchor(m, "Banco", x, y0, z, ry=ry, scale=0.88, colors=None if plain else {"Wood": wood, "Iron": metal})
     hitbox(m, x, y0 + 0.7, z, 4.4, 1.4, 1.4, ry=ry)
     parent.add(m)
     return m

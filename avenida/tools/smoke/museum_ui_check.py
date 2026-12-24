@@ -5,8 +5,8 @@ Confere as telas do Museu do Sol (o desafio dos símbolos e a cena em quadrinhos
     python3 avenida/tools/smoke/museum_ui_check.py                 # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/museum_ui_check.py --dump <a.json> # também grava a árvore das telas, para desenhar o estudo de composição
 
-Os módulos são os de avenida/src. No MuseumGame e no Comic.Play, os serviços que só existem na tela de um jogador (teclas, mochila, o
-jogador, a PlayerGui, remotes) entram como dublês: a conta deles (uma resposta por símbolo, toque duplo, abrir e devolver a mochila, fechar
+Os módulos são os de avenida/src. No MuseumGame e no Comic.Play, os serviços que só existem na tela de um jogador (teclas, barra das armas, o
+jogador, a PlayerGui, remotes) entram como dublês: a conta deles (uma resposta por símbolo, toque duplo, abrir e devolver a barra das armas, fechar
 sozinho, tocar, pular, parar com a polícia) é a de verdade. Não exercitado: o dedo num botão, o tamanho numa tela de verdade, a animação de
 corrida se mexendo (aqui só se vê que ela foi carregada e está tocando) e o som.
 """
@@ -22,7 +22,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-FAKES = ("ContextActionService", "ProximityPromptService", "StarterGui", "UserInputService", "Players", "Workspace", "ReplicatedStorage")
+FAKES = ("ContextActionService", "ProximityPromptService", "UserInputService", "Players", "Workspace", "ReplicatedStorage")
 
 
 def with_fakes(module, names, table):
@@ -210,7 +210,10 @@ local ok, err = pcall(function()
 	rig:Destroy()
 
 	-- 3) o MuseumGame com dublês
-	local sent, binds, core, eventFn, stateFn = {}, {}, true, nil, nil
+	local sent, binds, eventFn, stateFn = {}, {}, nil, nil
+	-- as mãos ocupadas: o atributo que tira a barra das armas (WeaponBar) enquanto a tela do golpe usa as teclas de 1 a 4
+	local marks = Instance.new("Folder")
+	local function busy() return marks:GetAttribute("HandsBusy") == true end
 	local playerGui = Instance.new("Folder")
 	playerGui.Name, playerGui.Parent = "FakePlayerGui", ReplicatedStorage
 	local relic = Instance.new("Model")
@@ -230,9 +233,8 @@ local ok, err = pcall(function()
 			UnbindAction = function(_, name) binds[name] = nil end,
 		},
 		ProximityPromptService = prompts,
-		StarterGui = { GetCoreGuiEnabled = function() return core end, SetCoreGuiEnabled = function(_, _, on) core = on end },
 		UserInputService = { GetLastInputType = function() return Enum.UserInputType.Keyboard end, TouchEnabled = false, KeyboardEnabled = true, LastInputTypeChanged = none },
-		Players = { LocalPlayer = { WaitForChild = function() return playerGui end } },
+		Players = { LocalPlayer = { WaitForChild = function() return playerGui end, SetAttribute = function(_, k, v) marks:SetAttribute(k, v) end, GetAttribute = function(_, k) return marks:GetAttribute(k) end } },
 		Workspace = { WaitForChild = function() return { WaitForChild = function() return { WaitForChild = function() return relic end } end } end,
 			GetServerTimeNow = function() return workspace:GetServerTimeNow() end },
 		ReplicatedStorage = { WaitForChild = function(_, name) return if name == "Remotes" then fakeRemotes else nil end },
@@ -242,7 +244,7 @@ local ok, err = pcall(function()
 	local function press(code) local fn = binds.AvenidaMuseumKeys if fn then fn("", Enum.UserInputState.Begin, { KeyCode = code }) end end
 	local function windows() return #playerGui:GetChildren() end
 	step(1, 2)
-	r.opened = windows() == 1 and core == false and prompts.Enabled == false and binds.AvenidaMuseumKeys ~= nil
+	r.opened = windows() == 1 and busy() and prompts.Enabled == false and binds.AvenidaMuseumKeys ~= nil
 	press(Enum.KeyCode.Two)
 	r.tooSoon = #sent == 0
 	task.wait(M.Accept + 0.05)
@@ -256,32 +258,29 @@ local ok, err = pcall(function()
 	press(Enum.KeyCode.ButtonA)
 	r.pad = #sent == 2 and sent[2][1] == 2 and sent[2][2] == 4
 	eventFn("MuseumEnd", { reason = "won" })
-	r.released = core == true and prompts.Enabled == true and binds.AvenidaMuseumKeys == nil
+	r.released = not busy() and prompts.Enabled == true and binds.AvenidaMuseumKeys == nil
 	task.wait(0.4)
 	r.closed = windows() == 0
 	-- lixo e fim sem tela não abrem nem quebram nada
 	eventFn("MuseumEnd", { reason = "wrong" }) eventFn("MuseumStep", { step = 1 }) eventFn("MuseumStep", "x") eventFn("Outro", nil)
 	step(1, 9)
-	r.junk = windows() == 0 and core == true
-	-- errar; outro golpe logo depois; a mochila que já estava escondida continua escondida
+	r.junk = windows() == 0 and not busy()
+	-- errar; outro golpe logo depois
 	step(1, 1) eventFn("MuseumEnd", { reason = "wrong" })
-	r.wrongReleased = core == true and binds.AvenidaMuseumKeys == nil
+	r.wrongReleased = not busy() and binds.AvenidaMuseumKeys == nil
 	step(1, 3)
-	r.again = core == false and binds.AvenidaMuseumKeys ~= nil
+	r.again = busy() and binds.AvenidaMuseumKeys ~= nil
 	task.wait(M.Close + 0.3)
-	r.againStays = windows() == 1 and core == false
+	r.againStays = windows() == 1 and busy()
 	step(1, 4) -- golpe novo sem o fim do outro
 	task.wait(0.1)
-	r.restarted = windows() == 1 and core == false and binds.AvenidaMuseumKeys ~= nil
+	r.restarted = windows() == 1 and busy() and binds.AvenidaMuseumKeys ~= nil
 	eventFn("MuseumEnd", { reason = "knocked" })
 	task.wait(0.1)
-	core = false step(1, 1) eventFn("MuseumEnd", { reason = "left" })
-	r.keptHidden = core == false
-	core = true
 	-- o servidor some: a tela fecha sozinha
 	step(1, 1, 0.2)
 	task.wait(0.2 + M.Grace + 0.5)
-	r.alone = windows() == 0 and core == true and prompts.Enabled == true
+	r.alone = windows() == 0 and not busy() and prompts.Enabled == true
 	-- a máscara do pedestal: some só para quem a levou
 	local now = workspace:GetServerTimeNow()
 	stateFn({ Cooldowns = { MuseuSol = now + 6 } })
@@ -407,19 +406,18 @@ def check(result):
         ("policeStops", "policial perto fecha a cena no meio e não deixa outra abrir"),
         ("chased", "perseguido não vê a cena"),
         ("shopNo", "loja comum não abre a cena"),
-        ("opened", "o primeiro símbolo abre a tela, esconde a mochila e os botões de E e liga as teclas"),
+        ("opened", "o primeiro símbolo abre a tela, esconde a barra das armas e os botões de E e liga as teclas"),
         ("tooSoon", "um símbolo que acabou de aparecer ainda não aceita resposta"),
         ("once", "uma resposta por símbolo, mesmo apertando duas vezes"),
         ("doubleTap", "o segundo toque de um toque duplo não responde o símbolo seguinte"),
         ("pad", "o controle responde (A = estrela)"),
-        ("released", "vencer devolve a mochila, os botões de E e as teclas na hora"),
+        ("released", "vencer devolve a barra das armas, os botões de E e as teclas na hora"),
         ("closed", "e a tela fecha"),
         ("junk", "aviso inválido não abre nem quebra nada"),
         ("wrongReleased", "errar devolve tudo na hora"),
         ("again", "um golpe novo logo depois de errar abre normal"),
-        ("againStays", "e a tela antiga, ao fechar, não fecha a nova nem devolve a mochila"),
+        ("againStays", "e a tela antiga, ao fechar, não fecha a nova nem devolve a barra das armas"),
         ("restarted", "golpe novo sem o fim do anterior: uma tela só"),
-        ("keptHidden", "mochila que já estava escondida continua escondida"),
         ("alone", "sem notícia do servidor, a tela fecha sozinha e devolve tudo"),
         ("failKeeps", "quem falhou continua vendo a máscara no pedestal"),
         ("taken", "quem levou a máscara não a vê no pedestal"),

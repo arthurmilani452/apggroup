@@ -1,9 +1,8 @@
 --[[
 	Bases em 3D por completo (Task 27): o PlotBuilder de verdade no Lune (pelo shim da prévia), nos terrenos do lugar gerado,
-	sem e com modelos 3D falsos em Models3D (Cerca1..3, Farm, PlacaDono, Esteira1, Maquina1..15), confere:
-	- sem modelo (versão em blocos, nada some): a placa do dono (NameSign: só a moldura de neon na cor do terreno,
-	  Config.PlotLook.Colors, flutuando atrás do ponto Sign, sem postes e sem nada que colida, toque ou entre em consulta:
-	  não segura ninguém nem tiro) e a esteira (Treadmill: a lona Belt e o painel Console colidem, a placa da parte D
+	sem e com modelos 3D falsos em Models3D (Cerca1..3, Farm, Esteira1, Maquina1..15), confere:
+	- em cima da base não há peça nenhuma: o nome do dono é da tela (WorldSigns) e encolhe de longe;
+	- sem modelo (versão em blocos, nada some): a esteira (Treadmill: a lona Belt e o painel Console colidem, a placa da parte D
 	  no Attachment SignPoint do painel) em todo terreno, na âncora Treadmill (o lugar antigo sem a âncora usa o Config);
 	- com a Farm do Blender: o FarmMachine<k> fica como uma âncora do mapa (a peça fantasma Anchor no frame da máquina, o
 	  clone Model3D sem a Pivot, os atributos Pivot_/Axis_ de cada peça que se mexe, Spin e Print do Config) e o Rolo e a
@@ -12,9 +11,8 @@
 	- com a Cerca<n>: as folhas do portão do modelo (Portao_...) viram filhas da peça Gate (o Invasion apaga e acende junto),
 	  o Gate fica invisível e sólido, a tela do alambrado (Tela_...) fica translúcida como a tela em blocos e o muro ganha a
 	  luz dos lampiões do portão;
-	- com a PlacaDono e a Esteira: o modelo no frame certo (pela peça Pivot), sem colisão; a moldura em blocos sai (a placa
-	  continua sem nada que colida); a lona e o painel em blocos colidindo, quase invisíveis; o neon da moldura na cor do
-	  terreno; o SignPoint continua no painel.
+	- com a Esteira: o modelo no frame certo (pela peça Pivot), sem colisão; a lona e o painel em blocos colidindo, quase
+	  invisíveis; o SignPoint continua no painel.
 	- a tela da esteira (parte D, Task 6), com e sem o modelo: a placa ScreenBoard no SignPoint, em cima do painel (invisível,
 	  sem colisão, do tamanho do Config.PlotLook.Treadmill.Screen, virada para a lona), e o SurfaceGui TreadmillScreen na
 	  Console com Adornee nela, o título, a velocidade e a barra vazios (a tela de cada jogador escreve).
@@ -77,7 +75,7 @@ return function(t)
 	local function local3(plot: any, name: string): any
 		return plot:FindFirstChild("Anchors"):FindFirstChild(name).CFrame.Position
 	end
-	local S, T, M = Look.OwnerSign, Look.Treadmill, Look.Machine
+	local T, M = Look.Treadmill, Look.Machine
 
 	-- a tela da esteira (parte D, Task 6): a placa ScreenBoard no SignPoint (em cima do painel, invisível, sem colisão, toque
 	-- nem consulta, W × H virada para a lona) e o SurfaceGui TreadmillScreen na Console com Adornee na placa, na face +X, com o
@@ -124,25 +122,7 @@ return function(t)
 		t.check(plot:FindFirstChild("Anchors"):FindFirstChild("Treadmill") ~= nil, label .. ": âncora Treadmill no lugar")
 		local built = Shim.Build(plain, plot, index, { House = 1 + index % 4, Fence = index % 4, Farm = 1, Pistons = {} })
 		local base = plot:FindFirstChild("Anchors").CFrame
-		-- a placa do dono
-		local sign = built:FindFirstChild("NameSign")
-		t.check(sign ~= nil, label .. ": NameSign")
-		local signAt = local3(plot, "Sign")
-		local signFrame = base * CF.new(signAt.X, 0, signAt.Z - S.Back)
-		local bars = 0
-		for _, part in Shim.Parts(sign) do
-			bars += 1
-			-- a placa flutua: nada dela colide, toca ou entra em consulta (não segura ninguém nem tiro)
-			t.check(not part.CanCollide and not part.CanQuery and not part.CanTouch, label .. ": peça da placa " .. part.Name .. " sem colisão")
-			t.check(part.Name == "SignFrame", label .. ": só a moldura na placa (sem postes): " .. part.Name)
-			t.check(part.Material == roblox.Enum.Material.Neon and sameColor(part.Color, color(Look.Colors[index])),
-				label .. ": moldura de neon na cor do terreno")
-			local rel = signFrame:ToObjectSpace(part.CFrame).Position
-			-- no frame da placa o ponto Sign fica em z = Back; a moldura em volta dele, longe do chão
-			t.check(rel.Z + part.Size.Z / 2 < S.Back and rel.Y > S.Bottom - 1 and rel.Y < S.Top + 1, label .. ": moldura atrás do ponto Sign " .. tostring(rel))
-			t.check(rel.Y - part.Size.Y / 2 > S.Bottom - 1 and math.abs(rel.X) + part.Size.X / 2 <= S.Half + EPS, label .. ": moldura flutuando, sem nada até o chão")
-		end
-		t.eq(bars, 4, label .. ": as 4 barras da moldura")
+		t.check(built:FindFirstChild("NameSign") == nil, label .. ": nenhuma peça em cima da base (o nome do dono é da tela)")
 		-- a esteira
 		local tread = built:FindFirstChild("Treadmill")
 		t.check(tread ~= nil, label .. ": Treadmill")
@@ -237,8 +217,6 @@ return function(t)
 		end
 		fake("Cerca" .. n, parts)
 	end
-	local NEON_AT = CF.new(0, S.Top, 0)
-	fake("PlacaDono", { { "Pivot", CF.identity }, { "Neon_FFFFFF_Neon", NEON_AT } })
 	local LONA_AT = CF.new(0.4, T.Belt.Top - 0.05, 0)
 	fake("Esteira1", { { "Pivot", CF.identity }, { "Lona_282A34", LONA_AT }, { "Tela_3CBEFF_Neon", CF.new(T.Belt.X0 - 0.3, 3.8, 0) } })
 	local withModels = Shim.Load(sources, models)
@@ -345,23 +323,6 @@ return function(t)
 			end
 		end
 		t.eq(lights, if levels.Fence == 3 then 2 else 0, label .. ": as luzes dos lampiões do portão")
-		-- a placa do dono
-		local sign = built:FindFirstChild("NameSign")
-		local signAt = local3(plot, "Sign")
-		local signFrame = base * CF.new(signAt.X, 0, signAt.Z - S.Back)
-		local placa = sign and sign:FindFirstChild("PlacaDono")
-		t.check(placa ~= nil, label .. ": a PlacaDono entrou")
-		if placa then
-			modelParts(placa, label)
-			local neon = placa:FindFirstChild("Neon_FFFFFF_Neon", true)
-			t.check(neon and near(signFrame:ToObjectSpace(neon.CFrame).Position, NEON_AT.Position), label .. ": a moldura no frame da placa")
-			t.check(neon and sameColor(neon.Color, color(Look.Colors[index])), label .. ": o neon na cor do terreno")
-		end
-		-- a moldura em blocos sai e nada da placa colide, toca ou entra em consulta
-		for _, part in sign and Shim.Parts(sign) or {} do
-			t.check(part:IsDescendantOf(placa), label .. ": peça em blocos da placa que ficou: " .. part.Name)
-			t.check(not part.CanCollide and not part.CanQuery and not part.CanTouch, label .. ": peça da placa " .. part.Name .. " colide")
-		end
 		-- a esteira
 		local tread = built:FindFirstChild("Treadmill")
 		local at = local3(plot, "Treadmill")

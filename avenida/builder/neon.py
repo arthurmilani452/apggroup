@@ -98,10 +98,11 @@ SCREEN = dict(width=0.58, max=14.0, ratio=9 / 16, border=0.6, depth=0.5, face=0.
 SCREENS = ("tela_1", "tela_2", "tela_3", "tela_4", "tela_5", "tela_6")  # as imagens dos telões (art/neon/telas, Shared/AssetIds)
 PUDDLES = dict(count=10, d=(3.0, 6.0), z=(1.5, 14.3), thick=0.02, lift=0.005, color=(40, 44, 70), reflect=0.5, alpha=0.25)
 WET = dict(reflect=0.25, color=(78, 78, 92))  # a pista da Cidade Neon molhada
-# as rotas do céu dos carros voadores: (altura, velocidade, cor, pontos (x a partir do começo da zona, z)); o laço fecha
+# as rotas do céu dos carros voadores: (altura, velocidade, cor, pontos (x a partir do começo da zona, z)); o laço fecha. As duas
+# baixas ficam a 35 studs ou mais das entradas da zona 4 (0) e da 5 (200): em cima do nome de uma zona nada voa
 SKY_ROUTES = [
-    (36.0, 34.0, (255, 111, 181), [(-30, -6), (60, -10), (140, -6), (230, -8), (230, 8), (140, 6), (60, 10), (-30, 8)]),
-    (44.0, 28.0, (46, 230, 214), [(230, 4), (150, 0), (70, 4), (-30, 0), (-30, -14), (70, -18), (150, -14), (230, -18)]),
+    (36.0, 34.0, (255, 111, 181), [(35, -6), (80, -10), (120, -6), (165, -8), (165, 8), (120, 6), (80, 10), (35, 8)]),
+    (44.0, 28.0, (46, 230, 214), [(165, 4), (125, 0), (75, 4), (35, 0), (35, -14), (75, -18), (125, -14), (165, -18)]),
     (90.0, 40.0, (255, 214, 60), [(20, -150), (100, -60), (180, 40), (200, 150), (120, 100), (60, -20)]),
     (100.0, 36.0, (163, 91, 255), [(180, -170), (110, -40), (30, 60), (10, 170), (90, 110), (150, 0)]),
 ]

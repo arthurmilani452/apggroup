@@ -2,7 +2,7 @@
 
 O que o gerador põe em cada terreno (as linhas pintadas em volta, na cor da base, com o modelo LinhasBase de cantos
 redondos; a âncora Treadmill da esteira) e o que o Blender desenha para o PlotBuilder trocar na hora (Cerca1 a Cerca3, a
-máquina de dinheiro Farm, a moldura de neon PlacaDono e a esteira Esteira; art/blender/Bases.py). As medidas do
+máquina de dinheiro Farm e a esteira Esteira; art/blender/Bases.py). As medidas do
 PlotBuilder chegam aqui pelo Lune (art/blender/baselayout.luau: o PlotBuilder de verdade montando as peças em blocos de
 cada coisa, no frame dela). Também o corredor da praça até cada base (a pilha de carros do Ferro-Velho saiu do caminho).
 """
@@ -31,7 +31,7 @@ import plaza  # noqa: E402
 from decor import OVERLAY  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _corners, _kids, _name, _pos, _prop, _size, _walk  # noqa: E402
 
-RUNTIME = ("Cerca1", "Cerca2", "Cerca3", "Farm", "PlacaDono") + tuple(f"{kind}{n}" for kind in ("Esteira", "Maquina") for n in range(1, 16))  # o PlotBuilder troca na hora
+RUNTIME = ("Cerca1", "Cerca2", "Cerca3", "Farm") + tuple(f"{kind}{n}" for kind in ("Esteira", "Maquina") for n in range(1, 16))  # o PlotBuilder troca na hora
 EPS = 1e-3
 
 
@@ -204,13 +204,13 @@ def test_treadmill_anchor_in_every_base(tmp_path):
     assert (farm[0], farm[2]) == bases.MINT and at[0] > 4 > -4 > farm[0] and at[1] == farm[2]
 
 
-def test_treadmill_and_owner_sign_fit_the_base():
-    """As peças em blocos da esteira e da placa do dono ficam dentro das linhas pintadas e fora do caminho do portão, da
+def test_treadmill_fits_the_base():
+    """As peças em blocos da esteira ficam dentro das linhas pintadas e fora do caminho do portão, da
     farm e da casa; a lona da esteira tem lugar para correr e a placa da esteira (parte D) fica em cima do painel."""
     data = _layout()
     strips = bases.line_strips()
     inner_u = min(abs(u) for r in strips for u in r[:2] if abs(u) > 20)
-    for key in ("treadmill", "sign"):
+    for key in ("treadmill",):
         fx, _, fz = data[key]["frame"]
         for b in data[key]["blocks"]:
             hx, hz = _half_xz(b)
@@ -325,11 +325,10 @@ def test_junk_pile_and_its_cars_moved_together():
 # ---------------------------------------------------------------- os modelos do Blender (art/blender/Bases.py)
 
 def test_bases_models_stats():
-    """models.json: Cerca1..3, Farm, PlacaDono, Esteira e LinhasBase do Bases.py, com a Pivot, no limite enxuto de cada um
+    """models.json: Cerca1..3, Farm, Esteira e LinhasBase do Bases.py, com a Pivot, no limite enxuto de cada um
     (bases.TRIS: as bases contam 7 vezes no orçamento por vista), peças <Rótulo>_<RRGGBB>[_<Material>] e os rótulos que o
     PlotBuilder procura: Portao (as folhas do portão viram filhas da peça Gate), Tela (o alambrado, translúcida), Rolo e
-    Nota (as peças que se mexem da Farm, no ponto e no eixo do Config), Neon (a moldura, na cor da base), Linha (repintada
-    pela âncora)."""
+    Nota (as peças que se mexem da Farm, no ponto e no eixo do Config) e Linha (repintada pela âncora)."""
     stats = _rows()
     moving = _layout()["look"]["Machine"]["Moving"]
     for name, limit in bases.TRIS.items():
@@ -351,18 +350,17 @@ def test_bases_models_stats():
         assert axes[label]["point"] == pytest.approx(mv["Point"], abs=1e-3), label
         n = math.sqrt(sum(a * a for a in mv["Axis"]))
         assert axes[label]["axis"] == pytest.approx([a / n for a in mv["Axis"]], abs=1e-4), label
-    assert any(p.startswith("Neon_") and p.endswith("_Neon") for p in stats["PlacaDono"]["parts"])
     assert labels["LinhasBase"] == {"Linha", "Borda", "Pivot"}
     assert any(p.endswith("_Neon") for p in stats["Esteira"]["parts"])
 
 
 def test_bases_budget_per_base_is_lean():
-    """O que cada base acrescenta no pior caso (a cerca mais pesada, 3 máquinas, a placa, a esteira e as linhas) fica
+    """O que cada base acrescenta no pior caso (a cerca mais pesada, 3 máquinas, a esteira e as linhas) fica
     enxuto: até 3.150 triângulos (a folga que a vista da zona 1 tinha antes da R-A16d, 500.000 com 6 bases à vista; o teto
     da vista é o test_swap_triangle_budget, e os modelos continuam enxutos)."""
     stats = _rows()
     per_base = max(stats[f"Cerca{n}"]["triangles"] for n in (1, 2, 3)) + bases.FARM_MACHINES_MAX * stats["Farm"]["triangles"] \
-        + stats["PlacaDono"]["triangles"] + stats["Esteira"]["triangles"] + stats["LinhasBase"]["triangles"]
+        + stats["Esteira"]["triangles"] + stats["LinhasBase"]["triangles"]
     assert per_base <= 3150, per_base
     assert bases.FARM_MACHINES_MAX == max(row["Count"] for row in _layout()["look"]["FarmMachines"])
 
@@ -479,37 +477,6 @@ def test_farm_model_moving_parts_and_size():
     assert nota["Point"][0] >= bhi[0] - 0.1 and nota["Axis"][0] > 0 and nota["Axis"][1] < 0  # sai da frente, para baixo
 
 
-def test_owner_sign_model_frames_the_name():
-    """A PlacaDono no frame da placa (no chão, embaixo do ponto Sign, Back atrás dele): só a moldura de neon (Neon) e a
-    estrela, flutuando em volta do ponto Sign (fix da Task 27: sem postes, que enfeiavam a base na frente das janelas), toda
-    atrás dele (a placa com o nome, da tela, fica por cima e não é cortada pela moldura de frente), no lugar da moldura em
-    blocos."""
-    data = _layout()
-    m = _models()["PlacaDono"]
-    S = data["look"]["OwnerSign"]
-    sign = data["anchors"]["Sign"]
-    fx, _, fz = data["sign"]["frame"]
-    point = (sign[0] - fx, sign[1], sign[2] - fz)
-    neon = _verts(m, {"Neon"})
-    lo, hi = _box(neon)
-    assert lo[0] <= point[0] - 4 and hi[0] >= point[0] + 4 and lo[1] < point[1] - 2 and hi[1] > point[1] + 2, (lo, hi)
-    assert hi[2] <= point[2] - 0.2, (hi[2], point)
-    blo, bhi = _block_box(data["sign"]["blocks"])
-    for i in range(3):
-        assert abs(lo[i] - blo[i]) <= 0.15 and abs(hi[i] - bhi[i]) <= 0.15, ("xyz"[i], lo, hi, blo, bhi)
-    labels = {g["label"] for g in m.groups.values()}
-    assert labels == {"Neon", "Estrela", "Pivot"}, labels  # sem postes
-    alo, ahi = _box(_verts(m))
-    assert alo[1] >= S["Bottom"] - 0.5 and ahi[1] <= S["Top"] + 2.5, (alo, ahi)  # flutua: nada até o chão
-
-
-def test_owner_sign_has_no_colliding_part():
-    """A placa do dono flutua e não segura ninguém nem tiro: nenhuma peça em blocos dela colide (nem postes, que saíram)."""
-    rows = _layout()["sign"]["blocks"]
-    assert rows and not [b for b in rows if b["solid"]], [b["name"] for b in rows if b["solid"]]
-    assert {b["name"] for b in rows} == {"SignFrame"}
-
-
 def test_treadmill_model_room_to_run():
     """A Esteira: a lona (Lona) cobre a lona em blocos (onde se pisa, colidindo quase invisível) por cima, sem nada em cima
     dela no meio (lugar para o jogador correr: só as alças, perto do painel); o painel fica na frente (-X) e o lugar da
@@ -593,8 +560,7 @@ def test_bases_models_closed_and_facing_out():
 
 def test_preview_bases_carry_the_runtime_models(tmp_path):
     """O plots.luau (pelo export.py) monta as bases com os modelos do PlotBuilder quando o FBX existe (Cerca<n>, Farm,
-    PlacaDono, Esteira1..15): cada um vira uma troca no frame onde o PlotBuilder o pôs (o mesmo formato das âncoras); a Farm leva
-    a cor de nada (as cores são do desenho), a PlacaDono leva Color_Neon = a cor da base."""
+    Esteira1..15): cada um vira uma troca no frame onde o PlotBuilder o pôs (o mesmo formato das âncoras)."""
     place = os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
     script = os.path.join(AVENIDA, "tools", "preview", "plots.luau")
     fbx = tmp_path / "fbx"
@@ -612,9 +578,6 @@ def test_preview_bases_carry_the_runtime_models(tmp_path):
     assert sorted(int(s["name"][5:]) for n in ("Cerca1", "Cerca2", "Cerca3") for s in by.get(n, [])) == fences
     # a máquina de dinheiro: uma por base, a do nível dela (as pequenas só entram sem o modelo grande)
     assert "Farm" not in by and sorted(int(s["name"][7:]) for s in data["swaps"] if s["name"].startswith("Maquina")) == sorted(p["farm"] for p in plots.values())
-    assert len(by.get("PlacaDono", [])) == len(plots) and sum(len(by.get(f"Esteira{n}", [])) for n in range(1, 16)) == len(plots)
+    assert sum(len(by.get(f"Esteira{n}", [])) for n in range(1, 16)) == len(plots)
     # cada terreno com a esteira do nível dele (LEVELS do plots.luau: 0, 5, 9, 12, 80, 40 e 3)
     assert {s["name"] for s in data["swaps"] if s["name"].startswith("Esteira")} == {"Esteira1", "Esteira2", "Esteira3", "Esteira8", "Esteira15"}
-    for s in by["PlacaDono"]:
-        i = int(s["model"].split("/")[0][4:])
-        assert s["colors"] == {"Neon": "%02X%02X%02X" % bases.COLORS[i - 1]}, s
