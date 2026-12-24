@@ -2258,6 +2258,16 @@ Config.Natal = {
 }
 
 ---------------------------------------------------------------------
+-- A CASA POR DENTRO (Shared/HomeLayout tem as medidas; Game/Home é o servidor; HomeInside e HomeScene, a tela). On = false: tudo como era,
+-- com o cofre na casinha de fora e a porta aberta para o dono.
+---------------------------------------------------------------------
+Config.Home = {
+	On = true,
+	EnterEvery = 1, -- (s) entre uma entrada ou saída e outra da mesma pessoa
+	Prompt = 9, -- de quantos studs a porta da rua oferece ENTRAR
+}
+
+---------------------------------------------------------------------
 -- MISSÕES DO DIA e cartão de 7 carimbos (as contas no Shared/MissionRules, o servidor em Game/Missions, as telas em MissionBoard). O dinheiro é
 -- sempre em segundos da renda da máquina de quem recebe, como o presente do Natal: cresce com a pessoa e nunca passa na frente do jogo.
 ---------------------------------------------------------------------
