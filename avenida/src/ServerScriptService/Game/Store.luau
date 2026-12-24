@@ -522,14 +522,21 @@ local function granted(player: Player, key: string, bought: boolean)
 end
 
 -- a roupa e o rastro escolhidos, no boneco de agora (o rastro quem desenha é a tela de cada um: StoreFX)
-local function dress(player: Player)
+local dress: (Player) -> ()
+function dress(player: Player)
 	local character, profile = player.Character, Registry.Data.Get(player)
 	if not system or not character or not profile then
 		return
 	end
 	local state = system.State(player)
-	Costume.Wear(character, state.Outfit)
 	character:SetAttribute("RunTrail", state.Trail)
+	if character:GetAttribute("Hidden") == true then -- escondido, a roupa entregaria o lugar: espera sair
+		character:GetAttributeChangedSignal("Hidden"):Once(function()
+			dress(player)
+		end)
+		return
+	end
+	Costume.Wear(character, state.Outfit)
 end
 
 local function carrying(character: Model): boolean

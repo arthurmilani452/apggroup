@@ -4,7 +4,8 @@
 	CARAMELO. Cada peça vai soldada num membro do R15 e cresce com ele. As costas ficam livres: ali vai o malote.
 	A peça é o modelo do Blender (Models3D.<nome>, avenida/art/blender/Fantasias.py: a Pivot no centro do membro); enquanto o modelo não existe,
 	são as formas simples do SHAPES, nas mesmas medidas e cores.
-	  Costume.Wear(character, id?) -> veste (e tira a que estava); nil = só tira. O servidor veste para todos; a tela, para quem está provando
+	  Costume.Wear(character, id?, trying?) -> veste (e tira a que estava); nil = só tira. O servidor veste para todos; com `trying`, é a prova
+	                                 numa tela só: entra por cima da de verdade, que some enquanto isso e volta sozinha
 	  Costume.Of(character)        -> a fantasia que ele está usando, ou nil
 	Quem usa fantasia fica sem o chapéu e o cabelo do boneco, que voltam quando ela sai. Nenhuma peça colide, pesa ou entra em consulta.
 ]]
@@ -13,7 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Costume = {}
 
-local FOLDER = "Fantasia"
+local FOLDER, TRYING = "Fantasia", "FantasiaProva"
 local HID = "FantasiaEscondeu" -- a transparência de antes, no que a fantasia escondeu
 
 -- o tamanho de cada membro em que as peças foram desenhadas (o "attach" do models.json)
@@ -235,21 +236,30 @@ function Costume.Of(character: Model): string?
 	return if folder then folder:GetAttribute("Id") else nil
 end
 
-function Costume.Wear(character: Model, id: string?)
-	local old = character:FindFirstChild(FOLDER)
+function Costume.Wear(character: Model, id: string?, trying: boolean?)
+	local name = if trying then TRYING else FOLDER
+	local old = character:FindFirstChild(name)
 	if old then
 		old:Destroy()
 	end
 	local pieces = if id then Costume.Pieces[id] else nil
-	hair(character, pieces ~= nil)
+	local real = if trying then character:FindFirstChild(FOLDER) else nil
+	if real then
+		for _, part in real:GetChildren() do
+			if part:IsA("BasePart") then
+				part.LocalTransparencyModifier = if pieces then 1 else 0
+			end
+		end
+	end
+	hair(character, pieces ~= nil or real ~= nil)
 	if not pieces then
 		return
 	end
 	local folder = Instance.new("Folder")
-	folder.Name = FOLDER
+	folder.Name = name
 	folder:SetAttribute("Id", id)
 	local models = ReplicatedStorage:FindFirstChild("Models3D")
-	for member, name in pieces do
+	for member, piece in pieces do
 		local ref = REF[member] or REF.Limb
 		local limb = character:FindFirstChild(member)
 		local base = CFrame.identity
@@ -262,10 +272,12 @@ function Costume.Wear(character: Model, id: string?)
 			local k = limb.Size / ref
 			if ref == REF.Limb then
 				k = Vector3.one * k.X -- mão e pé: a peça inteira do tamanho deles, sem achatar
+			elseif member == "Head" and limb.Size.X > limb.Size.Y * 1.5 then
+				k = Vector3.one -- a cabeça do boneco antigo é uma peça de 2 x 1 com a malha redonda por cima
 			end
-			local template = models and models:FindFirstChild(name)
+			local template = models and models:FindFirstChild(piece)
 			if not (template and fromModel(folder, limb, template, base, k)) then
-				fromShapes(folder, limb, name, base, k)
+				fromShapes(folder, limb, piece, base, k)
 			end
 		end
 	end
