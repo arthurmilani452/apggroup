@@ -9104,11 +9104,12 @@ Config.Store = {
 	-- a roda de danças (DanceWheel): a ordem em volta; no meio, a do VIP. Every: o respiro entre duas (s)
 	Wheel = { Order = { "Ventilador", "Britadeira", "Sanfona", "Varal", "Pombo", "Posto" }, Vip = "Dono", Every = 1.2, Button = "H" },
 	Try = 12, -- experimentar uma roupa, uma dança ou um rastro: tantos segundos, só na tela de quem experimenta
-	-- a oferta na hora certa (Shared/OfferRules, StoreOffer): um cartão pequeno do lado. First: nunca antes de tantos s de jogo; Every: o respiro entre
+	-- a oferta na hora certa (Shared/OfferRules, StoreOffer): um cartão pequeno do lado. First: nunca antes de tantos s de jogo (o tutorial, que segurava
+	-- a oferta até quase o minuto 5, agora acaba aos 2 e meio: a primeira continua vindo na mesma hora); Every: o respiro entre
 	-- duas; Stay: some sozinha; PerItem: no máximo tantas do mesmo item por entrada; Rich: a entrega "boa" (vezes a média das outras dele);
 	-- Tread: tantos s correndo na esteira; Home: tantos s parado na base. Moments: o que oferecer em cada hora, o primeiro que servir
 	Offer = {
-		First = 240, Every = 300, Stay = 14, PerItem = 2, Rich = 1.2, Deliveries = 3, Tread = 150, Home = 12,
+		First = 330, Every = 300, Stay = 14, PerItem = 2, Rich = 1.2, Deliveries = 3, Tread = 150, Home = 12,
 		Moments = {
 			Delivery = { "Money", "Vip" },
 			Tread = { "Train" },
