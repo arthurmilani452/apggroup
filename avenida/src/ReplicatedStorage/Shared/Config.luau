@@ -4862,6 +4862,9 @@ Config.Robo.Look = {
 		CoxaE = { Of = "Quadril", At = { -2.7, 7.9, 0.2 } }, CanelaE = { Of = "CoxaE", At = { -3.1, 5.6, 0 } }, PeE = { Of = "CanelaE", At = { -3.4, 3.1, 0.3 } },
 		CoxaD = { Of = "Quadril", At = { 2.7, 7.9, 0.2 } }, CanelaD = { Of = "CoxaD", At = { 3.1, 5.6, 0 } }, PeD = { Of = "CanelaD", At = { 3.4, 3.1, 0.3 } },
 	},
+	-- de onde saem a fumaça e a rosquinha no desenho do Blender (ESCAPE e BOCA do Robo.py; os da versão em blocos estão no RoboBody.Spots)
+	Spots = { Pipes = { { -4.08, 18.24, 4.76 }, { 4.6, 18.12, 4.73 } }, Mouth = { -9.17, 5.7, -1.95 } },
+	Siren = { Bright = 2.4, Range = 40 }, -- a luz que a sirene joga em volta: uma só, sem sombra, da cor da lâmpada acesa (com os gráficos leves não acende)
 	-- e o braço dele na continência, em graus (POSES do Robo.py): o cotovelo e o poste nasceram noutra direção
 	Salute = { OmbroD = { 9.3, 36.8, 88.3 }, AntebracoD = { 65.5, 4.4, 29.1 }, Cassetete = { -50, -30, -128.1 } },
 	Road = 0.12, Mark = 0.21, High = 0.6, Curb = 23.1, -- o alto da pista; os avisos ficam em Mark, e em High quando passam da guia (|z| > Curb)

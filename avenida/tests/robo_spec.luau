@@ -511,6 +511,14 @@ return function(t)
 	local salute = Pose.Solve(Pose.Mini(H.Salute * 0.6, 0, 0, H.Salute, C.Look.MiniPoses), C.Look.MiniJoints)
 	local palm = salute.AntebracoD * V3.new(0.7, 0.45, 0) -- a mão dele, no fim do antebraço direito
 	t.check(palm.Y > 1.3, `a mão do mini sobe até a testa: {palm}`)
+	-- a fumaça sai dos canos e a rosquinha da boca do lançador, nos dois desenhos: os canos nas costas, a boca na ponta do braço esquerdo
+	for name, spots in { blocos = Body.Spots, Blender = C.Look.Spots } do
+		t.check(#spots.Pipes >= 1 and #spots.Mouth == 3, name .. ": os canos e a boca")
+		for _, at in spots.Pipes do
+			t.check(at[2] > 17 and at[3] > 2, name .. ": o cano sai em cima, nas costas")
+		end
+		t.check(spots.Mouth[1] < -5 and spots.Mouth[2] < 7.5, name .. ": a boca fica na ponta do braço esquerdo")
+	end
 	-- os modelos de evento ficam no servidor até a hora; o mini e as peças, que moram nas casas, vão para todos
 	local Names = t.require("ReplicatedStorage/Shared/ModelNames")
 	for _, name in C.Lend do

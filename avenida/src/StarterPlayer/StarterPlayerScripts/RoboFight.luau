@@ -57,7 +57,7 @@ export type Live = {
 	Model: Model, Body: RoboModel.Body, Home: Folder,
 	Start: number, Phase: string, Since: number, Life: number, Mad: number, X: number, Z: number, Yaw: number, ActText: any, Act: RoboRules.Act?, Lying: { any }, LyingText: any,
 	Base: CFrame, Look: number, Hop: number, Tilt: Vector3, TiltV: Vector3, -- a mola das pancadas (graus): x = tomba de lado, z = para a frente
-	Mark: Mark?, Hole: Mark?, Donuts: { RoboModel.Set }, Shots: { [number]: number }, Heard: { [string]: boolean }, Smoked: number, Slept: number, Scared: number, Hidden: { BasePart }, Exit: { number }?, Landed: boolean,
+	Mark: Mark?, Hole: Mark?, Donuts: { RoboModel.Set }, Shots: { [number]: number }, Heard: { [string]: boolean }, Smoked: number, Puffs: number, Slept: number, Scared: number, Hidden: { BasePart }, Exit: { number }?, Landed: boolean,
 }
 
 RoboFight.After = {} :: { [string]: (any) -> () }
@@ -384,14 +384,14 @@ local function donuts(t: Live, now: number)
 			if since < 0 then -- no ar: sai da mão dele, sobe e cai no círculo
 				if not t.Shots[i] then
 					t.Shots[i] = now
-					local mouth = RoboModel.Spot(t.Body, "Rosquinheira", -5.62, 5.4, 0)
+					local mouth = RoboModel.Mouth(t.Body)
 					say("Shot", mouth)
 					if near(mouth) then
 						FX.Puff(CFrame.new(mouth) * CFrame.Angles(math.pi / 2, 0, 0), L.Smoke[1], 3)
 					end
 				end
 				local k = 1 + since / RoboPose.Fly
-				local from = RoboModel.Spot(t.Body, "Rosquinheira", -5.62, 5.4, 0)
+				local from = RoboModel.Mouth(t.Body)
 				local to = Vector3.new(spot.X, floorOf(spot.Z) + RADIUS, spot.Z)
 				local at = from:Lerp(to, k) + Vector3.new(0, L.Throw.Up * 4 * k * (1 - k) * (1 - k * 0.3), 0)
 				table.insert(list, CFrame.new(at) * CFrame.fromAxisAngle(Vector3.new(spot.DX, 0, spot.DZ), math.pi / 2) * CFrame.Angles(0, k * L.Throw.Spin, 0))
@@ -894,7 +894,8 @@ local function smoke(t: Live, now: number)
 		return
 	end
 	t.Smoked = now
-	local pipe = RoboModel.Spot(t.Body, "Tronco", 2.95, 18.7, 2.85)
+	t.Puffs += 1
+	local pipe = RoboModel.Pipe(t.Body, t.Puffs)
 	if near(pipe) then
 		FX.Puff(CFrame.new(pipe) * CFrame.Angles(math.pi / 2, 0, 0), K)
 	end
@@ -909,7 +910,7 @@ local function begin(model: Model): Live
 		Model = model, Body = RoboModel.Build(home), Home = home,
 		Start = tonumber(model:GetAttribute("Start")) or RoboFight.Now(), Phase = "", Since = 0, Life = 1, Mad = 0, X = C.At[1], Z = C.At[2], Yaw = math.pi / 2, ActText = nil, Act = nil, Lying = {}, LyingText = nil,
 		Base = CFrame.new(CENTER), Look = 0, Hop = -math.huge, Tilt = Vector3.zero, TiltV = Vector3.zero,
-		Mark = nil, Hole = nil, Donuts = {}, Shots = {}, Heard = {}, Smoked = 0, Slept = 0, Scared = 0, Hidden = {}, Exit = nil, Landed = false,
+		Mark = nil, Hole = nil, Donuts = {}, Shots = {}, Heard = {}, Smoked = 0, Puffs = 0, Slept = 0, Scared = 0, Hidden = {}, Exit = nil, Landed = false,
 	}
 	live = t
 	read(t, true)

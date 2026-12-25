@@ -5,6 +5,7 @@
 	  RoboModel.Build(parent, scale?, mini?) -> Body       mini = sem as peças que ficariam pequenas demais, e com a sirene apagada
 	  RoboModel.Place(body, base, pose, extra, clock)      põe tudo no lugar, de uma vez. base = o chão entre os pés, a frente para -Z
 	  RoboModel.Spot(body, joint, x, y, z) -> Vector3      um ponto do desenho, onde ele está agora
+	  RoboModel.Mouth(body) / Pipe(body, n) -> Vector3     a boca do lançador de rosquinhas; e a do cano da vez (n = 1, 2, 3...: um cano de cada vez)
 	  RoboModel.Loose(body, joint) -> Model?               a peça se solta: some do corpo e vem numa cópia
 	  RoboModel.Donut(parent) -> Set / RoboModel.Move(set, at)   a rosquinha gigante
 	  RoboModel.Piece(parent, index, wide?) -> Set         a peça do MINI DELEGADO (1 a 5), com o meio em 0
@@ -23,6 +24,7 @@ local Locale = require(Shared:WaitForChild("Locale"))
 local RoboBody = require(Shared:WaitForChild("RoboBody"))
 local RoboPose = require(Shared:WaitForChild("RoboPose"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local RoboModel = {}
@@ -34,7 +36,7 @@ local SMALL = 0.13 -- no mini: peça mais fina que isto não aparece
 export type Piece = { Part: BasePart, Rel: CFrame, Joint: string, Tag: string?, Color: Color3 }
 export type Body = {
 	Home: Folder, Pieces: { Piece }, Parts: { BasePart }, Frames: { CFrame }, Joints: any, Made: boolean, Own: boolean, Scale: number, -- Own = o desenho próprio do mini
-	Gone: { [string]: boolean }, At: { [string]: CFrame }, Lit: string, Light: PointLight?,
+	Gone: { [string]: boolean }, At: { [string]: CFrame }, Lit: string, Light: PointLight?, Spots: { Pipes: { { number } }, Mouth: { number } },
 }
 export type Set = { Parts: { BasePart }, Rels: { CFrame }, Frames: { CFrame }, Home: Instance }
 
@@ -91,7 +93,7 @@ function RoboModel.Build(parent: Instance, scale: number?, mini: boolean?): Body
 	local k = scale or 1
 	local home = Instance.new("Folder")
 	home.Name = "DelegadoRobo"
-	local body: Body = { Home = home, Pieces = {}, Parts = {}, Frames = {}, Joints = RoboBody.Joints, Made = false, Own = false, Scale = k, Gone = {}, At = {}, Lit = "", Light = nil }
+	local body: Body = { Home = home, Pieces = {}, Parts = {}, Frames = {}, Joints = RoboBody.Joints, Made = false, Own = false, Scale = k, Gone = {}, At = {}, Lit = "", Light = nil, Spots = RoboBody.Spots }
 	local small = if mini then FX.Made(L.Mini) else nil -- o MINI DELEGADO tem desenho próprio, mais leve; sem ele, é o grande encolhido
 	local made = small or FX.Made(L.Model)
 	if made then
@@ -101,7 +103,7 @@ function RoboModel.Build(parent: Instance, scale: number?, mini: boolean?): Body
 			k *= Config.Robo.Height / L.Home.Drawn
 			body.Scale = k
 		elseif next(L.Joints) then
-			body.Joints = L.Joints
+			body.Joints, body.Spots = L.Joints, L.Spots
 		end
 		made:ScaleTo(made:GetScale() * k)
 		local origin = made:GetPivot()
@@ -136,12 +138,16 @@ function RoboModel.Build(parent: Instance, scale: number?, mini: boolean?): Body
 			end
 		end
 	end
+	local bulb: BasePart? = nil -- onde nasce a luz da sirene: a bola do meio dos blocos, ou uma das duas lâmpadas do Blender. O lamps troca a cor dela
 	for i, piece in body.Pieces do
 		body.Parts[i], body.Frames[i] = piece.Part, AWAY
 		piece.Part.CFrame = AWAY
-		if piece.Tag == "White" and piece.Joint == "Sirene" and not mini and not body.Light then
-			body.Light = UI.create("PointLight", { Range = 40, Brightness = 0, Shadows = false, Parent = piece.Part }) :: PointLight
+		if piece.Joint == "Sirene" and piece.Tag and (not bulb or piece.Tag == "White") then
+			bulb = piece.Part
 		end
+	end
+	if bulb and not mini then
+		body.Light = UI.create("PointLight", { Range = L.Siren.Range, Brightness = 0, Shadows = false, Parent = bulb }) :: PointLight
 	end
 	home.Parent = parent
 	return body
@@ -168,7 +174,7 @@ local function lamps(body: Body, extra: RoboPose.Extra, clock: number)
 	end
 	local light = body.Light
 	if light then
-		light.Brightness = if side == "off" then 0 else 2.4
+		light.Brightness = if side == "off" or SceneKit.Low() then 0 else L.Siren.Bright
 		light.Color = GLOW[side] or light.Color
 	end
 end
@@ -200,6 +206,17 @@ end
 function RoboModel.Spot(body: Body, joint: string, x: number, y: number, z: number): Vector3
 	local cf = body.At[joint]
 	return if cf then cf * (Vector3.new(x, y, z) * body.Scale) else Vector3.zero
+end
+
+function RoboModel.Mouth(body: Body): Vector3
+	local at = body.Spots.Mouth
+	return RoboModel.Spot(body, "Rosquinheira", at[1], at[2], at[3])
+end
+
+function RoboModel.Pipe(body: Body, n: number): Vector3
+	local pipes = body.Spots.Pipes
+	local at = pipes[(n - 1) % #pipes + 1]
+	return RoboModel.Spot(body, "Tronco", at[1], at[2], at[3])
 end
 
 function RoboModel.Loose(body: Body, joint: string): Model?

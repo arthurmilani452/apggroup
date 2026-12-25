@@ -56,7 +56,11 @@ def art_labels(path):
         return "nil"
     with open(path, encoding="utf-8") as f:
         rows = {r["name"]: r for r in json.load(f)}
-    return "{ " + ", ".join("%s = { %s }" % (n, ", ".join('"%s"' % v for v in sorted({p.split("_")[0] for p in rows[n]["parts"]} - {"Pivot"}))) for n in ART if n in rows) + " }"
+    def one(r):  # o tamanho e o meio de verdade, para o jogo medir o modelo certo; as peças acesas (_Neon) vão com o nome inteiro
+        glow = [p for p in r["parts"] if p.endswith("_Neon")]
+        labels = sorted({p.split("_")[0] for p in r["parts"]} - {"Pivot"} - {p.split("_")[0] for p in glow}) + glow
+        return "%s = { Size = Vector3.new(%s), Mid = Vector3.new(%s), %s }" % (r["name"], ", ".join(map(str, r["size"])), ", ".join(map(str, r["center"])), ", ".join('"%s"' % v for v in labels))
+    return "{ " + ", ".join(one(rows[n]) for n in ART if n in rows) + " }"
 
 
 def build_script(real=False, art=None, view=(844, 390)):
@@ -188,9 +192,15 @@ local ok, err = xpcall(function()
 		m.Name = name
 		for _, label in { "Pivot", table.unpack(labels) } do
 			local cube = Instance.new("Part")
-			cube.Name, cube.Size, cube.Anchored, cube.CFrame = if label == "Pivot" then label else label .. "_FFFFFF", Vector3.one * 0.05, true, CFrame.identity
+			local hex = string.match(label, "_(%x%x%x%x%x%x)_Neon$")
+			cube.Name, cube.Size, cube.Anchored, cube.CFrame = if label == "Pivot" or hex then label else label .. "_FFFFFF", Vector3.one * 0.05, true, CFrame.identity
+			if hex then cube.Material, cube.Color = Enum.Material.Neon, Color3.fromHex(hex) end
 			cube:SetAttribute("Arte", name)
 			cube.Parent = m
+		end
+		if labels.Size then
+			local whole = Instance.new("Part")
+			whole.Name, whole.Size, whole.CFrame, whole.Transparency, whole.Anchored, whole.Parent = string.match(labels[1], "^[^_]+") .. "_000000", labels.Size, CFrame.new(labels.Mid), 1, true, m
 		end
 		return m
 	end
@@ -435,8 +445,17 @@ local ok, err = xpcall(function()
 		return counted, good
 	end
 	local swings, closeUntil = 0, 0
+	local lamp = { Full = {}, Low = 0 } -- a luz da sirene: as cores dela; e quantas vezes ela acendeu com os gráficos leves
+	local function lit()
+		local live = Fight.Live()
+		local light = live and live.Body.Light
+		if light and light.Brightness > 0 then
+			if me:GetAttribute("LowGfx") then lamp.Low += 1 else lamp.Full[if light.Color.R > light.Color.B then "vermelha" else "azul"] = true end
+		end
+	end
 	local function brain()
 		if phase() ~= "fight" then return end
+		lit()
 		local t = Fight.Live()
 		local act = t and t.Act
 		local x, z, yaw = robo():GetAttribute("X"), robo():GetAttribute("Z"), robo():GetAttribute("Yaw")
@@ -631,10 +650,15 @@ local ok, err = xpcall(function()
 		if Scene.On() then filmed = true end
 		local x, z = robo():GetAttribute("X"), robo():GetAttribute("Z")
 		put(friend, 60, 20)
+		lit()
 		if clock - robo():GetAttribute("Start") < 24 then put(me, x - 5.5, z, x, z) hitFrom(me, "Soco") else put(me, 84, 30) end
 	end
 	r.left = until_(C.Long + 8, function() return phase() == "leave" end)
 	local _, half = got(me, "Prize")
+	local body, hot = still.Body, {}
+	for color in lamp.Full do table.insert(hot, color) end
+	table.sort(hot)
+	r.lamp = { hot, lamp.Low, body.Light ~= nil and body.Light.Shadows == false }
 	r.half = { half.Won, half.Money, half.Part == nil, half.Left, filmed, (puffs - puffsWas) / (clock - puffsAt) }
 	watch = nil
 	local gonePhase = until_(C.Leave + 3, function() return robo() == nil end)
@@ -799,6 +823,7 @@ def check(result):
     row(get("skip") == [True, True], f"o PULAR funciona e devolve tudo ({get('skip')})")
     second = get("second") or [0, False, 0, 0]
     row(second[1] and second[3] == 1 and second[0] == second[2] and abs(second[0] - (mine.get("Money") or 0) / 2) <= 1, f"de novo no mesmo sábado: metade do dinheiro e nenhuma peça ({second})")
+    row(get("lamp") == [["azul", "vermelha"], 0, True], f"a sirene ilumina em volta, trocando de cor, com uma luz só e sem sombra; com os gráficos leves ela não acende ({get('lamp')})")
     still = get("still") or [True, False, 0]
     row(still[0] is False and still[1] is True, f"menos movimento: nenhuma câmera presa, só o nome ({still})")
     half = get("half") or [True, 0, False, 0, True, 9]
