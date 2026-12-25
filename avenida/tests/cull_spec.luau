@@ -137,6 +137,8 @@ return function(t)
 	t.check(Rules.Cullable({ Model3D = "Banco" }), "âncora comum")
 	t.check(Rules.Cullable({ Model3D = "CarroSeda", Color_Body = true }), "âncora com cor própria")
 	t.check(not Rules.Cullable({ Model3D = "TorreRelogio", Pivot_Ponteiro = 1, Clock = true }), "peça que se mexe fica")
+	t.check(Rules.Cullable({ Model3D = "BaraoToucinho", Pivot_Cartola = 1, CullMoves = true }), "a que se mexe e avisa (CullMoves) some de longe")
+	t.check(not Rules.Cullable({ Pivot_Cartola = 1, CullMoves = true }), "CullMoves sem Model3D")
 	t.check(not Rules.Cullable({}), "sem Model3D")
 	t.check(not Rules.Cullable({ Model3D = 5 }), "Model3D que não é nome")
 

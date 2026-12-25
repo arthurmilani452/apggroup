@@ -2155,7 +2155,7 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
         scale = attrs.get("Model3DScale", 1)
         scale = max(scale) if isinstance(scale, tuple) else scale
         size = max(row["max"][i] - row["min"][i] for i in range(3)) * scale
-        keep = any(k.startswith("Pivot_") for k in attrs)
+        keep = any(k.startswith("Pivot_") for k in attrs) and not attrs.get("CullMoves")  # CullMoves: quem anima guarda as peças (o porco)
         x, _, z = _pos(_kids(m)["Anchor"])
         if "CullAt" in attrs:
             reach = attrs["CullAt"]

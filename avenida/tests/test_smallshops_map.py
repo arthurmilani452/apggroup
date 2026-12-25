@@ -142,16 +142,18 @@ def _inside(sid):
 
 def test_lots_are_empty(mapa):
     """Nada do mapa entra no terreno: nem âncora de modelo (com 1 stud de folga), nem peça que se vê ou que colide (fora o chão). Só o beco da
-    Neon (builder/neon_chao.py) encosta, por fora, no Arcade: nasce no pé da parede dos fundos e não passa da parede para dentro da sala."""
+    Neon (builder/neon_chao.py) encosta, por fora, no Arcade: nasce no pé da parede dos fundos e não passa da parede para dentro da sala. E a
+    plaquinha do cartão do ladrão (builder/cartao.py) fica na parede da frente, do lado da porta: quem confere o lugar dela é o test_cartao."""
     ws, folder, _, anchors = mapa
     mine = {id(i) for i in _walk(folder)}
-    names = set(small.max_triangles()) | {kind for side in small.SIDES.values() for kind, _, _ in side}  # e os detalhes das paredes dela
+    names = set(small.max_triangles()) | {kind for side in small.SIDES.values() for kind, _, _ in side} | {"PlacaCartao"}  # e os detalhes das paredes dela
     for sid in IDS:
         cx, cz, w, d = small.footprint(sid)
         near = [(n, p) for n, p, _, _ in anchors if n not in names and _hits(p, p, (cx, cz, w + 2, d + 1))]
         back = (cx, 0.0, small.SHOPS[sid]["side"] * (small.EDGE + small.DEPTH))
         assert near == ([("BecoArcade", pytest.approx(back))] if sid == "Arcade" else []), sid
     grounds = [i for i in ws.findall("Item") if _name(i) in ("Map", "Plots", "Shops", "BigHeists", "Police")]
+    mine |= {id(p) for root in grounds for f in _walk(root) if _name(f) == "CardSpots" for p in _walk(f)}  # os pontos das plaquinhas, invisíveis
     alley = {id(p) for root in grounds for m in _walk(root) if _name(m) == "BecoParede" for p in _walk(m)}
     assert alley, "o beco da Neon sumiu: tire a exceção dele daqui"
     hits, looked = [], 0

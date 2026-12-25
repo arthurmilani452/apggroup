@@ -325,11 +325,20 @@ function CodePig.Start()
 	build(foot)
 	anchor = foot
 	gather(foot)
-	-- o modelo do Blender entra depois, no lugar das peças (Game/Swaps)
-	model:GetAttributeChangedSignal("Swapped"):Connect(function()
+	-- o modelo do Blender entra depois, no lugar das peças (Game/Swaps). De longe o ModelCull o tira da tela e devolve (CullMoves): as peças são as
+	-- mesmas e continuam valendo; só se ele estava fora quando foram contadas é que se conta de novo na volta
+	local counted = model:FindFirstChild("Model3D")
+	local function again()
 		stop()
 		task.wait(0.2)
+		counted = model:FindFirstChild("Model3D")
 		gather(foot)
+	end
+	model:GetAttributeChangedSignal("Swapped"):Connect(again)
+	model.ChildAdded:Connect(function(child)
+		if child.Name == "Model3D" and child ~= counted then
+			again()
+		end
 	end)
 	CodePig.SetState(latest)
 	rest(latest)

@@ -4,7 +4,8 @@
 	  • Cullable(attrs)                 -> a âncora pode sumir da tela? Tem o atributo Model3D (o nome do modelo) e nenhuma peça
 	                                       que se mexe (Pivot_<Rótulo>: a roda-gigante, o relógio, o semáforo, a lona do
 	                                       trampolim, os itens das vitrines...). Essas ficam sempre: a Vida no mapa e o FX guardam
-	                                       o pivô parado delas.
+	                                       o pivô parado delas. Só com o atributo CullMoves a que se mexe também some: quem a anima
+	                                       guarda as peças, e acha de novo as que voltarem (o Barão Toucinho, CodePig).
 	  • Range(size, cfg)                -> até onde a âncora aparece: cfg.ModelCullRange, ou cfg.SizeFactor vezes o tamanho do
 	                                       modelo (o maior lado, em studs; nil se o modelo ainda não chegou), o que for maior.
 	  • Rule(size, low, at)             -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
@@ -42,6 +43,9 @@ local SHAPES = { SpecialMesh = true, BlockMesh = true, CylinderMesh = true }
 function CullRules.Cullable(attrs: { [string]: any }): boolean
 	if type(attrs.Model3D) ~= "string" then
 		return false
+	end
+	if attrs.CullMoves == true then
+		return true
 	end
 	for key in attrs do
 		if string.sub(key, 1, 6) == "Pivot_" then

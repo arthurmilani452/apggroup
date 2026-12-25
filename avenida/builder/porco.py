@@ -179,5 +179,6 @@ def build():
     for d, x, y, z in ((0.34, 0, 2.5, 2.3), (0.28, 0.16, 2.68, 2.44), (0.24, 0.02, 2.86, 2.5), (0.2, -0.12, 2.74, 2.58)):
         p.egg("Rabo", (d, d, d), x, y, z, PINK)
     anchor(m, "BaraoToucinho", AT[0], FLOOR, AT[1], ry=TURN, parts=_spins("BaraoToucinho") or SPINS)
+    m.attributes["CullMoves"] = True  # de longe ele some como qualquer enfeite, mesmo com peça que se mexe: o CodePig guarda as peças (CullRules)
     hitbox(m, AT[0], FLOOR + 3.1, AT[1], WIDE - 0.1, 6.2, WIDE - 0.1, round_=True)
     return m
