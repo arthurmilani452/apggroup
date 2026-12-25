@@ -22,7 +22,6 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Rules = require(Shared:WaitForChild("RevengeRules"))
@@ -52,22 +51,6 @@ local live: { Rules.Live } = {}
 local waiting: any = nil -- o cartaz que espera a tela ficar livre
 local current: ((boolean?) -> ())? = nil
 local started = false
-
--- estala os dedos: as mãos se encontram na frente do peito, os braços empurram para fora (o estalo), a cabeça vai para um lado e para o outro
-BodyClips.Add({
-	Estalo = {
-		Length = 1.2, Priority = 3, In = 0.12, Out = 0.2,
-		Keys = {
-			{ T = 0, Pose = { Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, RightShoulder = { 58, 40, 0 }, RightElbow = { 84, 0, 0 }, LeftShoulder = { 58, -40, 0 }, LeftElbow = { 84, 0, 0 } } },
-			{ T = 0.28, Ease = "Out", Pose = { Waist = { 5, 0, 0 }, Neck = { -9, 0, 0 }, RightShoulder = { 66, 48, 0 }, RightElbow = { 78, 0, 0 }, LeftShoulder = { 66, -48, 0 }, LeftElbow = { 78, 0, 0 } } },
-			{ T = 0.36, Ease = "In", Pose = { Waist = { -7, 0, 0 }, Neck = { -4, 0, 17 }, RightShoulder = { 84, 30, 0 }, RightElbow = { 14, 0, 0 }, RightWrist = { 46, 0, 0 }, LeftShoulder = { 84, -30, 0 }, LeftElbow = { 14, 0, 0 }, LeftWrist = { 46, 0, 0 } } },
-			{ T = 0.54, Ease = "InOut", Pose = { Neck = { -4, 0, 17 } } },
-			{ T = 0.62, Ease = "In", Pose = { Waist = { -4, 0, 0 }, Neck = { -4, 0, -19 }, RightShoulder = { 80, 30, 0 }, LeftShoulder = { 80, -30, 0 } } },
-			{ T = 0.86, Ease = "InOut", Pose = { Waist = { -10, 0, 0 }, Neck = { 7, 0, 0 }, RightShoulder = { 20, 0, 14 }, RightElbow = { 58, 0, 0 }, RightWrist = { 0, 0, 0 }, LeftShoulder = { 20, 0, -14 }, LeftElbow = { 58, 0, 0 }, LeftWrist = { 0, 0, 0 } } },
-			{ T = 1.2, Ease = "Out", Pose = { Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, RightShoulder = { 0, 0, 4 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 0, 0, -4 }, LeftElbow = { 20, 0, 0 } } },
-		},
-	},
-})
 
 ---------------------------------------------------------------------
 -- Quem é o marcado

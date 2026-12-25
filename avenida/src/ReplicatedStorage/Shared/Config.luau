@@ -2641,6 +2641,7 @@ Config.Animations = {
 	HandsUp = "", Panic = "", CountCash = "", CoinFlip = "", LookAround = "", TipToe = "", Winded = "", RollLand = "",
 	CheerPunch = "", CheerRain = "", KneeSlide = "", ChineloDance = "",
 	WheelSit = "", ParasolFly = "", -- a Roda das Frutas: sentado na cabine e pendurado no guarda-sol (laços)
+	Estalo = "", -- a vingança: estalando os dedos na casa de quem roubou ele
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.
@@ -4645,7 +4646,6 @@ Config.RevengeLook = {
 	-- entrou na casa do marcado: estala os dedos (o clipe Estalo), com a pancada da música
 	Enter = { Wait = 5, Cracks = { 0.36, 0.62 }, Hit = 0.86, Lens = 4, LensTime = 0.3 },
 }
-Config.Animations.Estalo = "" -- estalando os dedos na casa de quem roubou ele (sem ID, toca o clipe do RevengeFX)
 Config.Sounds.Juros = Config.Sounds.Hit_TacoMadeira -- a batida do carimbo no malote
 Config.FX.Shake.Juros = 0.3
 Config.UI.Delivery.RevengeH = 92 -- a tábua "VINGANÇA +$X" no pé do cartão da entrega

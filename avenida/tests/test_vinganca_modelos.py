@@ -1,9 +1,12 @@
 """As três peças da vingança (art/blender/Vinganca.py): os rótulos que a tela pinta, a face lisa da foto no lugar do retrato, a origem de cada uma, os
-tetos de triângulos, as mesmas medidas da versão em blocos (Shared/MalaLook) e o lugar no models.json."""
+tetos de triângulos, as mesmas medidas da versão em blocos (Shared/MalaLook) e o lugar no models.json. E o estalo dos dedos, no boneco padrão."""
 import importlib
+import json
 import math
 import os
 import re
+import shutil
+import subprocess
 import sys
 
 import pytest
@@ -16,6 +19,8 @@ from test_blender_models import BLENDER, rows  # noqa: E402
 sys.path.insert(0, BLENDER)
 
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
+ROOT = os.path.dirname(os.path.dirname(HERE))
+LUNE = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
 # nome: (teto de triângulos, os rótulos)
 MODELS = {
     "CartazProcurado": (700, {"Madeira", "Papel", "Foto", "Prego"}),
@@ -118,3 +123,35 @@ def test_same_size_as_the_block_version():
         assert f"built.{name} = function(put)" in text
         row = rows()[name]
         assert abs(row["size"][0] - want[0]) <= 0.12 and abs(row["size"][1] - want[1]) <= 0.12, (name, row["size"])
+
+
+def test_knuckles_hands_meet(tmp_path):
+    """O estalo dos dedos no boneco padrão: do começo aos dois estalos (Config.Revenge.Enter.Cracks) as mãos estão juntas, na frente do peito; no
+    fim (Enter.Hit, a pancada da música) os braços já abriram."""
+    if not os.path.exists(LUNE):
+        pytest.skip("sem lune")
+    enter = re.search(r"Enter = \{ Wait = [\d.]+, Cracks = \{ ([\d.]+), ([\d.]+) \}, Hit = ([\d.]+)", _read("Config"))
+    first, second, hit = (float(v) for v in enter.groups())
+    ask, got = tmp_path / "ask.json", tmp_path / "got.json"
+    ask.write_text(json.dumps([{"clip": "Estalo", "t": t} for t in (0, 0.28, first, (first + second) / 2, second, hit)]))
+    subprocess.run([LUNE, "run", "avenida/tools/preview/poses", str(ask), str(got)], cwd=ROOT, check=True, capture_output=True)
+    poses = json.loads(got.read_text())
+    for pose in poses[:-1]:
+        right, left = pose["parts"]["RightHand"][:3], pose["parts"]["LeftHand"][:3]
+        chest = pose["parts"]["UpperTorso"]
+        assert math.dist(right, left) < 1.05, (pose["t"], "as mãos não se encontram", right, left)
+        assert max(right[2], left[2]) < chest[2] - 0.8 and abs(right[1] - chest[1]) < 0.6, (pose["t"], "na frente do peito", right, chest[:3])
+    push = [p["parts"]["RightHand"][2] for p in poses]
+    assert push[2] < push[1] - 0.4, "o estalo é o empurrão para a frente"
+    assert math.dist(poses[-1]["parts"]["RightHand"][:3], poses[-1]["parts"]["LeftHand"][:3]) > 2.5, "no fim os braços abrem"
+
+
+def test_owner_guide_has_the_revenge_effect():
+    """O dono troca o efeito do carimbo pelo nome: o guia dele diz qual é, e é o nome que o jogo pede."""
+    with open(os.path.join(HERE, "..", "docs", "animacoes-do-dono.md"), encoding="utf-8") as f:
+        assert re.search(r"^\| `Juros` \| .+ \| .+ \| .+ \|$", f.read(), re.M)
+    screen = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
+    with open(os.path.join(screen, "RevengeWorld.luau"), encoding="utf-8") as f:
+        assert 'FX.Play("Juros"' in f.read()
+    with open(os.path.join(screen, "FX.luau"), encoding="utf-8") as f:
+        assert re.search(r"^handlers\.Juros = function", f.read(), re.M)
