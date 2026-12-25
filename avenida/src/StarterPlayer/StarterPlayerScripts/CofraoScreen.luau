@@ -268,6 +268,7 @@ function CofraoScreen.Build(parent: Instance, onCool: () -> ()): any
 		dial.Rotation = if boil then math.sin(now * 46) * 3 elseif zone == "Red" then math.sin(now * 38) * 1.4 else 0
 	end
 
+	local order: { number } = {} -- as pilhas já pegas, na ordem em que a tela as viu
 	function handle.Clock(left: number, total: number, mask: number, barred: string?)
 		local n = math.max(math.ceil(left), 0)
 		local all = NoteRules.Left(mask, #CofraoRules.Points) == 0
@@ -301,8 +302,24 @@ function CofraoScreen.Build(parent: Instance, onCool: () -> ()): any
 			sum.Text = "$" .. Format.Short(got)
 			sum.TextColor3 = if got > 0 then C.Gain else C.Off
 			title.Text = UI.upper(Locale.T(if all then "COFRAO_FULL" else "COFRAO_CLOSING"))
-			for i, dot in dots do
-				dot.BackgroundColor3 = if NoteRules.Has(mask, i) then PILES[Config.Cofrao.Piles[i][1]] else C.Off
+			-- as pastilhas enchem da esquerda para a direita, cada uma na cor da pilha que a pessoa acabou de pegar
+			for k = #order, 1, -1 do
+				if not NoteRules.Has(mask, order[k]) then
+					table.remove(order, k)
+				end
+			end
+			local had = #order
+			for i in CofraoRules.Points do
+				if NoteRules.Has(mask, i) and not table.find(order, i) then
+					table.insert(order, i)
+				end
+			end
+			for k, dot in dots do
+				local i = order[k]
+				dot.BackgroundColor3 = if i then PILES[Config.Cofrao.Piles[i][1]] else C.Off
+				if k > had and i and not UI.lessMotion() then
+					UI.pulse(dot, 0.6)
+				end
 			end
 			if got > 0 and not UI.lessMotion() then
 				UI.pulse(sum, 0.18)

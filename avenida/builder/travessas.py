@@ -535,7 +535,7 @@ def _dust(m, n, x, side, end, ids):
         m.add(fence)
     _tree(m, "Cacto", 2.1, 1.4, x - 2.0 * turn, side * (end + 5.0), FLOOR)
     if side < 0:
-        acabamento.place(m, "Ossada", x + 7.4, side * (end - 12.0), 34.0, 1.25, {"Osso": acabamento.BONE_TONES[0]})
+        acabamento.place(m, "Ossada", x + 12.4, side * (end - 12.0), 34.0, 1.25, {"Osso": acabamento.BONE_TONES[0]})
 
 
 def _square(m, n, x, z, heart=None, floor=None, ring=None):
