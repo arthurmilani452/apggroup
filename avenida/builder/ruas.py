@@ -25,23 +25,24 @@ import math
 
 STREET_TRIS = 1500  # a regra dos objetos de rua
 
-# O chão de cada zona. asphalt/line/dash/curb: a pista, a faixa da borda, o tracejado do meio e o meio-fio. walk: a imagem da calçada
-# (Shared/AssetIds, desenhada em art/checker/calcadas.py), de quantos em quantos studs ela repete (X, Z) e os dois tons das placas quando a
-# imagem não está lá (com o ladrilho de sempre por cima).
-WALK_W = 5.05  # a largura da calçada (world.WALK1 - world.WALK0)
+# O chão de cada zona (o asfalto, o meio-fio e a faixa de serviço estão no travessas.ZONES). line/dash: a faixa da borda e o tracejado do meio.
+# walk: a imagem da faixa de andar da calçada (Shared/AssetIds, desenhada em art/checker/calcadas.py), de quantos em quantos studs ela repete
+# (ao longo da avenida, para os lados) e a cor da placa quando a imagem não está lá (com o ladrilho de sempre por cima).
+WALK_W = 7.05  # a largura da faixa de andar da calçada (travessas.WALK1 - travessas.SPLIT)
+PLAIN_TILE = (5.0, 5.0)  # o ladrilho liso (ladrilho_calcada), tingido na cor da placa
 GROUND = {
-    1: dict(asphalt=(112, 108, 112), line=(246, 244, 238), dash=(255, 215, 80), curb=(250, 248, 242),
-            walk=dict(image="calcada_caquinho", tile=(8.0, 8.0), plain=((214, 128, 104), (200, 112, 92)))),
-    2: dict(asphalt=(134, 130, 126), line=(252, 250, 244), dash=(255, 215, 80), curb=(252, 252, 248),
-            walk=dict(image="calcadao_ondas", tile=(10.0, WALK_W), plain=((238, 236, 228), (206, 204, 200)))),
-    3: dict(asphalt=(126, 108, 98), line=(232, 214, 184), dash=(236, 190, 104), curb=(226, 180, 130),
-            walk=dict(image=None, tile=(5.0, 5.0), plain=((232, 190, 140), (216, 172, 124)))),
-    5: dict(asphalt=(76, 78, 94), line=(255, 252, 242), dash=(255, 208, 92), curb=(252, 248, 238),
-            walk=dict(image="calcada_nobre", tile=(5.0, WALK_W), plain=((250, 244, 230), (238, 230, 212)))),
+    1: dict(line=(246, 244, 238), dash=(255, 215, 80),
+            walk=dict(image="calcada_caquinho", tile=(8.0, 8.0), plain=(214, 128, 104))),
+    2: dict(line=(252, 250, 244), dash=(255, 215, 80),
+            walk=dict(image="calcadao_ondas", tile=(14.0, WALK_W), plain=(230, 228, 220))),
+    3: dict(line=(232, 214, 184), dash=(236, 190, 104),
+            walk=dict(image=None, tile=(4.7, 4.7), plain=(230, 186, 136))),
+    5: dict(line=(255, 252, 242), dash=(255, 208, 92),
+            walk=dict(image="calcada_nobre", tile=(7.0, WALK_W), plain=(248, 240, 224))),
 }
-# A areia que entra no asfalto do Deserto: uma faixa invisível com a imagem (areia no meio, línguas dos dois lados), centrada na face
-# do meio-fio: a metade de fora fica dentro dele, e a de dentro é a areia que se vê. Só entra com a imagem enviada.
-SAND = dict(zone=3, image="areia_beira", z=18.05, width=6.4, tile=16.0, lift=0.075, thick=0.02)
+# A areia que entra no asfalto do Deserto: uma faixa invisível com a imagem (areia no meio, línguas dos dois lados), centrada na sarjeta (que
+# ela tapa): a metade de fora fica dentro do meio-fio, e a de dentro é a areia que se vê. Só entra com a imagem enviada.
+SAND = dict(zone=3, image="areia_beira", z=23.55, width=7.4, tile=16.0, lift=0.075, thick=0.02)
 
 # Os postes: a cor dos blocos (a reserva sem modelo) e o modelo. O braço, a luz e a coluna que colide são os de sempre.
 LAMPS = {
@@ -58,33 +59,34 @@ BENCH = {  # as cores do banco (madeira, ferro)
 # O que sai da calçada (desenhado de mentira, para gastar os mesmos sorteios): {zona: tipos}
 OUT = {1: ("bin", "planter", "hydrant"), 2: ("planter", "hydrant"), 3: ("planter", "hydrant"), 5: ("hydrant", "balustrade")}
 
-# O que entra. Cada linha: o lado da avenida (+1 é o +Z), x e a distância até o meio da pista
+# O que entra. Cada linha: o lado da avenida (+1 é o +Z), x e a distância até o meio da pista (as árvores ficam logo depois da calçada)
 TREES = {  # (modelo, escala)
-    1: ("ArvoreRedonda", 1.0, ((1, 87.5, 25.7), (1, 126.5, 25.7), (-1, 152.5, 25.7), (-1, 219.5, 25.7))),
-    2: ("Coqueiro", 1.12, ((1, 325.0, 26.8), (1, 371.0, 26.8), (-1, 312.0, 26.8))),
-    3: ("Cacto", 1.45, ((1, 472.0, 27.0), (-1, 466.0, 27.0), (-1, 625.0, 27.0))),
+    1: ("ArvoreRedonda", 1.0, ((1, 87.5, 36.7), (1, 126.5, 36.7), (-1, 152.5, 36.7), (-1, 219.5, 36.7))),
+    2: ("Coqueiro", 1.12, ((1, 365.0, 37.8), (1, 451.0, 37.8), (-1, 352.0, 37.8))),
+    3: ("Cacto", 1.45, ((1, 592.0, 38.0), (-1, 586.0, 38.0), (-1, 745.0, 38.0))),
 }
 TRUNK = {"ArvoreRedonda": 1.3, "Coqueiro": 1.3, "Cacto": 1.4}  # o tronco que colide, na escala 1
-BEDS = ((1, 885.0), (1, 925.0), (-1, 875.0), (-1, 955.0))  # canteiro no pé da palmeira do Bairro Nobre (o meio é o do tronco)
-BED = dict(z=27.6, scale=1.0, flowers={"Flor": (255, 111, 181), "Flor2": (255, 200, 61), "Flor3": (255, 255, 255)})
+BEDS = ((1, 1085.0), (1, 1125.0), (-1, 1075.0), (-1, 1155.0))  # canteiro no pé da palmeira do Bairro Nobre (o meio é o do tronco)
+BED = dict(z=38.6, scale=1.0, flowers={"Flor": (255, 111, 181), "Flor2": (255, 200, 61), "Flor3": (255, 255, 255)})
 
 SEED = 111  # a semente das lâmpadas dos varais (common.reseed; veja world.PART_SEEDS)
-# De poste a poste, por cima da pista (do poste do lado +Z em x ao do lado -Z em x - 10), sempre no alto (TOP acima da calçada)
+# De poste a poste, por cima da pista (do poste do lado +Z em x ao mais perto dele do lado -Z, uns 10 antes), sempre no alto (TOP acima da
+# calçada)
 TOP = 12.9
 STRING = dict(length=44.0, sag=2.2, flags=18)  # o desenho da Bandeirinhas: a corda, quanto cai e quantas bandeirinhas
 FLAGS = (145.0,)  # um varal só, entre a Padaria e a Pastelaria: não passa na frente do letreiro de nenhuma
-LIGHTS = {345.0: ((255, 214, 150), (255, 196, 96)), 945.0: ((255, 226, 170), (255, 208, 120))}
+LIGHTS = {425.0: ((255, 214, 150), (255, 196, 96)), 1145.0: ((255, 226, 170), (255, 208, 120))}
 SWAY = dict(Bandeirinhas=3.0, VaralRoupa="Roupa:9")  # graus (a Vida no mapa balança)
 
 LAUNDRY = dict(half=4.0, top=4.7)  # o varal de roupa: meia distância entre os paus e a altura da corda
 # As peças únicas: (modelo, zona, lado, x, z, giro a mais em graus, escala). A frente (-Z do modelo) olha a pista.
-PHONE_Z = 23.0
+PHONE_Z = 26.4  # a faixa de serviço da calçada (travessas.SERVICE)
 ONES = (
     ("Orelhao", 1, 1, 101.0, PHONE_Z, 0.0, 1.0),
-    ("VaralRoupa", 1, -1, 178.5, 29.0, 0.0, 1.1),
-    ("ChineloPerdido", 2, 1, 285.0, 31.0, 14.0, 1.6),
-    ("CactoChapeu", 3, 1, 499.6, 27.6, 12.0, 1.2),
-    ("CarameloOuro", 5, 1, 901.5, 26.8, 0.0, 1.15),
+    ("VaralRoupa", 1, -1, 178.5, 40.0, 0.0, 1.1),
+    ("ChineloPerdido", 2, 1, 325.0, 42.0, 14.0, 1.6),
+    ("CactoChapeu", 3, 1, 619.6, 38.6, 12.0, 1.2),
+    ("CarameloOuro", 5, 1, 1101.5, 37.8, 0.0, 1.15),
 )
 # As caixas que colidem, no frame do modelo: (cx, cy, cz, sx, sy, sz, redondo)
 SOLIDS = {
@@ -115,7 +117,7 @@ WINDOW = ("JanelaLateral", "Vidro")  # a janela do lado das lojas
 # pelo menos POOL_LIFT longe da face de cima de qualquer peça, para nada cintilar). Cada peça tem as duas poças de um par de postes, um de
 # cada lado da avenida (metade das peças); a imagem é redonda e o par é igual virado de ponta-cabeça: não tem lado certo.
 POOL_LIFT = 0.05  # a mesma folga do common.check_overlaps
-POOL = dict(image="poca_luz", size=(21.0, 17.0), z=16.4, y=0.65, thick=0.02, color=(255, 206, 128), alpha=0.42, distance=220.0, pps=8.0)
+POOL = dict(image="poca_luz", size=(21.0, 17.0), z=21.4, y=0.65, thick=0.02, color=(255, 206, 128), alpha=0.42, distance=220.0, pps=8.0)
 # O céu: a lua do jogo (art/ceu/lua.py: as manchas são a cara do vira-lata caramelo; o disco é 0,76 da imagem) e mais estrelas. No Roblox
 # o padrão é MoonAngularSize 11 e StarCount 3000
 SKY = dict(image="lua", moon=23.0, stars=5000)
@@ -128,9 +130,15 @@ MODELS = {  # triângulos (desenhados) no máximo
 
 
 def lamp_x(side, n, x0):
-    """Os x dos postes da zona n do lado `side` (world.lamp_xs), para as poças de luz."""
-    first = x0 + (20 if side > 0 else 10)
-    return [first + 40 * k for k in range(5)]
+    """Os x dos postes da zona n (que começa em x0) do lado `side` (world.LAMP_X), para as poças de luz: tantos de um lado quanto do outro."""
+    import world
+    return [x for x in world.lamp_xs(side) if x0 < x < x0 + world.ZL]
+
+
+def across(xa):
+    """O poste do lado -Z em que acaba a corda que sai do poste do lado +Z em xa: o mais perto de uns 10 studs antes."""
+    import world
+    return min(world.lamp_xs(-1), key=lambda x: abs(x - (xa - 10.0)))
 
 
 # ------------------------------------------------------------------ no mapa (o world.build_world chama no fim, sem sortear)
@@ -201,11 +209,11 @@ def _one(parent, name, x, y0, z, ry, s):
 
 
 def _flags(parent, xa, top, lamp_z):
-    """As bandeirinhas do poste do lado +Z em xa ao do lado -Z em xa - 10: uma âncora no meio da corda, com o X do modelo ao longo dela."""
+    """As bandeirinhas do poste do lado +Z em xa ao do outro lado (across): uma âncora no meio da corda, com o X do modelo ao longo dela."""
     import decor
     from rbxlx import Inst
     from swap import anchor
-    a, b = (xa, top, lamp_z), (xa - 10.0, top, -lamp_z)
+    a, b = (xa, top, lamp_z), (across(xa), top, -lamp_z)
     chord = math.hypot(b[0] - a[0], b[2] - a[2])
     ry = math.degrees(math.atan2(-(b[2] - a[2]), b[0] - a[0]))
     m = Inst("Model", "Bandeirinhas")
@@ -218,7 +226,7 @@ def _flags(parent, xa, top, lamp_z):
         y = top - STRING["sag"] * 4 * t * (1 - t)
         decor.D(m, "StreetFlag", a[0] + (b[0] - a[0]) * t, y - 0.9, a[2] + (b[2] - a[2]) * t, 1.3, 1.6, 0.08, cols[k % 5], ry=ry, exact=True, shadow=False)
     s = chord / STRING["length"]
-    anchor(m, "Bandeirinhas", (a[0] + b[0]) / 2, top, (a[2] + b[2]) / 2, ry=ry, scale=1.0 if abs(s - 1) < 0.01 else (s, 1.0, 1.0))
+    anchor(m, "Bandeirinhas", (a[0] + b[0]) / 2, top, (a[2] + b[2]) / 2, ry=ry, scale=1.0 if abs(s - 1) < 0.01 else (round(s, 4), 1.0, 1.0))
     m.attributes["Sway"] = SWAY["Bandeirinhas"]
     parent.add(m)
 
@@ -238,10 +246,11 @@ def build(asset_ids=None):
 def _build(ids):
     import decor
     import props
+    import travessas
     from common import MAP, box
     from rbxlx import Color, Content, Inst, Token, UDim2
     zl, start = MAP["ZoneLength"], MAP["AvenueStartX"]
-    lamp_z = (MAP["AvenueWidth"] // 2 + 0.9 + 23.95) / 2
+    lamp_z = travessas.SERVICE
     out = Inst("Model", "StreetZones")
     for n, (model, s, spots) in TREES.items():
         for side, x, z in spots:
@@ -251,7 +260,7 @@ def _build(ids):
     for xa in FLAGS:
         _flags(out, xa, top, lamp_z)
     for xa, cols in LIGHTS.items():
-        props.string_lights(out, (xa, top, lamp_z), (xa - 10.0, top, -lamp_z), list(cols))
+        props.string_lights(out, (xa, top, lamp_z), (across(xa), top, -lamp_z), list(cols))
     for side, x in BEDS:
         props_bed(out, x, side * BED["z"], BED["scale"])
     for name, n, side, x, z, turn, s in ONES:

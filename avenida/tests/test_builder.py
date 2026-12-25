@@ -24,6 +24,7 @@ import ground as ground_mod  # noqa: E402
 import ruas  # noqa: E402
 import placas  # noqa: E402
 import letreiros  # noqa: E402
+import interiors  # noqa: E402
 import small_shops  # noqa: E402
 import trampolines  # noqa: E402
 from test_blender_models import seen as seen_triangles  # noqa: E402
@@ -578,7 +579,7 @@ def test_shop_shell_anchor(tmp_path):
         assert attrs.get("Alpha_Vidro") == pytest.approx(0.55), sid
         s, xc = shops_mod.SIDE[sid], shops_mod.center_x(sid)
         assert anchors[f"Fachada{sid}"] == [((xc, shops_mod.FLOOR_TOP, s * shops_mod.EDGE), 0 if s > 0 else 180, 1.0)], sid
-        here, interior = _box(_shell(shop)["Anchor"]), _box(_kids(kids[f"Interior{sid}"])["Anchor"])
+        here, interior = _box(_shell(shop)["Anchor"]), _box(_kids(kids[f"Dentro{sid}"])["Anchor"])
         assert here[0] == pytest.approx(interior[0]) and here[1] == pytest.approx(interior[1]), sid  # o frame do interior
         names = {_name(p) for p in _walk(shell)}
         assert {"Floor", "BackWall", "WallL", "WallR", "FrontL", "FrontR", "Lintel", "Roof", "Window0", "Window1",
@@ -1610,7 +1611,7 @@ def test_open_front_doors_leave_the_shop_free(tmp_path):
     para fora) deixam a passagem da porta com pelo menos 14 studs, não tapam a linha da câmera da revelação até o caixa e,
     mesmo se colidissem, os seguranças ainda chegam ao caixa, às vitrines, aos fundos e ao ponto do reforço."""
     assert _door_config() == {"Swing": 0.4, "Angle": 95, "AutoClose": 20, "AutoCloseRadius": 10, "PushDelay": 0.8,
-                              "TutorialReach": 20}  # a do tutorial abre de longe para quem chega correndo (o começo)
+                              "TutorialReach": 24}  # a do tutorial abre de longe para quem chega correndo (o começo, a 36 studs/s)
     ws = _workspace(tmp_path)
     for sid, shop in _kids(_kids(ws)["Shops"]).items():
         u0, u1, _, d0, d1 = _door_gap(shop)
@@ -1726,9 +1727,10 @@ def _models_json():
         return {row["name"]: row for row in json.load(f)}
 
 
-# o mesmo do test_blender_models: os modelos das lojinhas que ainda não estão no models.json (esvazia sozinho quando eles chegam). A
-# conta de triângulos não os pula: usa o máximo do contrato de cada um
-PENDING_MODELS = frozenset(small_shops.max_triangles()) - set(_models_json())
+# o mesmo do test_blender_models: os modelos das lojinhas e das lojas grandes por dentro que ainda não estão no models.json (esvazia
+# sozinho quando eles chegam). A conta de triângulos não os pula: usa o máximo do contrato de cada um
+MODEL_LIMITS = {**small_shops.max_triangles(), **interiors.max_triangles()}
+PENDING_MODELS = frozenset(MODEL_LIMITS) - set(_models_json())
 
 
 def _anchored(ws, names=None):
@@ -1897,7 +1899,7 @@ def _budget_numbers(ws):
     (triângulos, x, z)), "pior" (o pior ponto de todos), "por zona" (o centro de cada zona, para comparar), "bases por zona" (o que as
     bases somam no centro de cada zona), "dentro", "horizonte", "malha", "bichinhos"}."""
     stats = _models_json()
-    stats.update({name: {"triangles": tris} for name, tris in small_shops.max_triangles().items() if name in PENDING_MODELS})
+    stats.update({name: {"triangles": tris} for name, tris in MODEL_LIMITS.items() if name in PENDING_MODELS})
     inside = outside = 0
     used = set()
     # o miúdo (até Config.Details.Size studs, sem peça que se mexe) some da tela de longe, com qualquer gráfico (ModelCull)
@@ -2371,7 +2373,7 @@ def test_neon_blade_signs_stay_blocks(tmp_path):
     mp = _kids(ws)["Map"]
     towers = [h for h in _anchored(mp, {"NeonTower"})]
     blades = [(p, holder) for p, holder in _anchor_of(mp) if _name(p) == "BladeSign"]
-    assert len(blades) >= 4, len(blades)
+    assert len(blades) == 2, len(blades)  # eram 6: desde 25/12, no máximo um letreiro forte por fachada (builder/neon_chao.py)
     for p, holder in blades:
         assert holder is not None and _attrs(holder)["Model3D"] == "LetreiroNeon", _pos(p)
         assert p.find("Item[@class='SurfaceGui']") is not None

@@ -492,7 +492,7 @@ def main(args):
             if p[17] == "Neon" and p[16] == 0xFF283C and p[13] > 40:
                 p[17], p[18] = "SmoothPlastic", 0.85
         for s in base["swaps"]:  # o vidro da loja (uma malha para todas as vitrines) some: a cena desenha o dela (Config.RobberyFX.Scene.Glass)
-            if s["name"] == "Interior" + shop:
+            if s["name"] == "Dentro" + shop:
                 s["alphas"] = {"Vidro_FFECAA": 0.55, "Vidro_B0E2F8": 1}
         place = at(*pos, item["yaw"] + float(opts.get("lado", 0)))
     scale = max(reg[0], reg[2]) / 4

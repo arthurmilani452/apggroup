@@ -219,6 +219,14 @@ def climates():
     return sorted(set(re.findall(r'"(\w+)"', m.group(1))))
 
 
+def malas_finds():
+    """Os oito achados das malas (Config.Malas.Finds)."""
+    text = open(CONFIG, encoding="utf-8").read()
+    ids = re.findall(r'\{ Id = "(\w+)", Kind = ', text[text.index("Config.Malas = {"):])
+    assert len(ids) == 8, "os achados do Config.Malas não achados"
+    return ids
+
+
 def prefix_rules():
     weapons = config_ids("Weapons", True)
     shops = config_ids("Shops", True) + config_ids("SmallShops", True)
@@ -270,6 +278,10 @@ def prefix_rules():
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
         "MISSION_": mission_kinds(),
         "MISSION_NAME_": mission_kinds(),
+        # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
+        "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria"],
+        "ACHADO_": malas_finds(),
+        "ACHADO_SAY_": malas_finds(),
     }
 
 

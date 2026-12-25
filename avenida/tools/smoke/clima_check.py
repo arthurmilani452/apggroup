@@ -39,6 +39,15 @@ def models():
     return "local MODELS: any = { " + ",\n".join(rows) + " }"
 
 
+def arch_top():
+    """A altura do arco de zona mais alto: o modelo do Blender do tamanho que o gerador o põe na rua (placas.GROW)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(game_check.SRC), "builder"))
+    import placas
+    names = {a["model"] for a in placas.ARCHES.values()}
+    with open(MODELS, encoding="utf-8") as f:
+        return max(m["max"][1] for m in json.load(f) if m["name"] in names) * placas.GROW
+
+
 def server_source(name, text):
     return text.replace('game:GetService("Players")', "(_G.Tela.Players :: any)") if name in ("NoteRain", "Clima", "Guards") else text
 
@@ -408,7 +417,7 @@ local ok, err = xpcall(function()
 	end
 	local n = 0
 	for _ in burnt do n += 1 end
-	r.burnt = { n, dark, lowest, onRoad }
+	r.burnt = { n, dark, lowest, onRoad, Config.Map.AvenueWidth / 2 }
 	r.fogEnds = until_(8, function() return Screen.Now().Kind == nil end)
 	r.fogRulesAfter = { Clima.Sight(50), Clima.Lost() }
 	task.wait(1.6)
@@ -427,7 +436,8 @@ local ok, err = xpcall(function()
 	r.rainStarts = until_(5, function() return Screen.Now().Kind == "Dinheiro" end) and has(told[1], "CLIMA_SOON_Dinheiro") and has(told[1], "CLIMA_ON_Dinheiro")
 	meter()
 	-- eu passo por cima das minhas, uma de cada vez; o amigo fica parado no beco dele
-	friend.Character:PivotTo(CFrame.new(700, 60, 0))
+	local function zoneX(zone, d) return Config.Map.AvenueStartX + Config.Map.ZoneLength * (zone - 1) + d end -- d studs depois do começo da zona
+	friend.Character:PivotTo(CFrame.new(zoneX(4, 55), 60, 0))
 	local visited, high, flights, bags, close, spinning = {}, math.huge, 0, 0, 0, {}
 	local billsUp, billLow, walked, overArch = 0, 99, false, 99
 	while Screen.Now().Kind == "Dinheiro" do
@@ -443,7 +453,7 @@ local ok, err = xpcall(function()
 		end
 		if not walked and #drops[1] >= 3 then -- no meio da chuva eu passo para a Praia: ele tem de pular o arco
 			walked = true
-			me.Character:PivotTo(CFrame.new(262, 3.2, 6))
+			me.Character:PivotTo(CFrame.new(zoneX(2, 17), 3.2, 6))
 		end
 		local f = Screen.Now().Flight
 		if f then
@@ -462,7 +472,7 @@ local ok, err = xpcall(function()
 	end
 	r.rainCost = read()
 	r.drops = { #drops[1], #drops[2], #drops[3], #drops[1][1].Points }
-	local spots, sum = { 0, 99, 0 }, { 0, 0 }
+	local spots, sum = { 0, M.Street.Half, 0 }, { 0, 0 }
 	for who = 1, 2 do for _, d in drops[who] do for _, v in d.Values do sum[who] += v end end end
 	for _, d in drops[1] do for _, p in d.Points do spots[1] = math.max(spots[1], math.abs(p.Z)) end if d.From ~= nil then spots[3] += 1 end end
 	r.values = { sum, spots, math.floor(#drops[1][1].Points) }
@@ -579,8 +589,8 @@ def check(result):
     row(near(sky.get("Density"), 0.56, 0.001) and near(sky.get("Haze"), 2.4, 0.001) and sky.get("Air") == "eed6a8", f"  o ar fica grosso e dourado ({sky.get('Density')}, {sky.get('Haze')}, {sky.get('Air')})")
     fog = sorted(get("fog") or [], key=lambda f: -f[0])
     row(len(fog) == 2 and fog[0][0] == 96 and abs(fog[0][3]) < 0.1 and abs(fog[0][5]) < 0.1 and 3 < fog[0][4] < 7 and all(f[2] and not f[6] for f in fog), f"  a fumaça anda com a câmera e sai do telhado da Pastelaria ({fog})")
-    burnt = get("burnt") or [0, 0, 99, 99]
-    row(burnt[0] >= 3 and burnt[0] == burnt[1] and burnt[2] < 1.2 and burnt[3] < 18, f"  o tacho cospe {burnt[0]} pastéis queimados na avenida, soltando fumaça ({burnt})")
+    burnt = get("burnt") or [0, 0, 99, 99, 0]
+    row(burnt[0] >= 3 and burnt[0] == burnt[1] and burnt[2] < 1.2 and burnt[3] < burnt[4], f"  o tacho cospe {burnt[0]} pastéis queimados na avenida, soltando fumaça ({burnt})")
     row(get("fogEnds") and get("fogGone") and get("fogSky2") in ([], {}) and (get("fogSame") or [9])[0] == 0, f"  no fim tudo volta ao que era ({get('fogSky2')}, {get('fogSame')})")
     cost = get("fogCost") or [99, 99, 0]
     row(cost[0] < 1.5, f"  custo: {cost[0]:.2f} ms por quadro em média, o pior {cost[1]:.1f} ms")
@@ -588,12 +598,13 @@ def check(result):
     row(get("rainStarts") and get("rainTold") == [2, 0], f"CHUVA DE DINHEIRO: o aviso antes e o começo ({get('rainTold')})")
     row(get("drops") == [6, 6, 0, 5], f"  seis vezes, cinco notas para cada um; quem está na lição, nenhuma ({get('drops')})")
     values = get("values") or [[0, 0], [99, 0, 9]]
-    row(values[0] == get("prize") and values[0][0] > values[0][1] > 0 and values[1][0] <= 9.5 and values[1][2] == 0, f"  juntas valem uma viagem da zona de cada um, e caem do céu na avenida ({values}, {get('prize')})")
+    row(values[0] == get("prize") and values[0][0] > values[0][1] > 0 and values[1][0] <= values[1][1] + 0.5 and values[1][2] == 0, f"  juntas valem uma viagem da zona de cada um, e caem do céu na avenida ({values}, {get('prize')})")
     paid = get("paid") or [0, 0, 0]
     row(paid[0] == values[0][0] and paid[1] == 0 and paid[2] == 0, f"  quem pega todas recebe exatamente isso, uma vez; quem está longe não recebe ({paid})")
     heli = get("heli") or [False, 0, 999, 0, 0, 0, 0]
     row(heli[0] and heli[1] > 12 and heli[2] < 100 and heli[3] > 3, f"  o helicóptero acompanha a pessoa, com a hélice girando e o saco bem acima da cabeça ({[v if isinstance(v, bool) else round(v, 1) for v in heli]})")
-    row(38.9 < heli[6] < 99, f"  ele pula o arco da zona: o saco passa a {heli[6]:.1f} do chão (o arco mais alto tem 38,4)")
+    top = arch_top()
+    row(top + 0.5 < heli[6] < 99, f"  ele pula o arco da zona: o saco passa a {heli[6]:.1f} do chão (o arco mais alto tem {top:.1f})")
     row(heli[4] >= 15 and heli[5] > 3, f"  as notas de enfeite somem antes do chão ({heli[4]} no ar, a mais baixa em {heli[5]:.1f})")
     row(get("leaves") == [True, True, 0], f"  acabou: ele vai embora e não sobra nada ({get('leaves')})")
     row(get("rainSky") in ([], {}), f"  e a luz volta ({get('rainSky')})")

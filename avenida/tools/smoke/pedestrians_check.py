@@ -209,7 +209,8 @@ character.Name = "Character"
 local myRoot = Instance.new("Part")
 myRoot.Name, myRoot.Anchored, myRoot.Position, myRoot.Parent = "HumanoidRootPart", true, Vector3.new(0, 500, 0), character
 character.Parent = fakePlayer
-local camera = { CFrame = CFrame.new(150, 6, 0) }
+local function middle(zone) return Config.Map.AvenueStartX + Config.Map.ZoneLength * (zone - 0.5) end -- o X do meio de uma zona
+local camera = { CFrame = CFrame.new(middle(1), 6, 0) }
 _G.PedestriansTestPlayer = fakePlayer
 _G.PedestriansTestCamera = camera
 out.range = LOOK.Range
@@ -596,7 +597,7 @@ end
 fakePlayer:SetAttribute("LowGfx", true)
 task.wait(1.2)
 out.lowCount = #Workspace.Pedestrians:GetChildren()
-camera.CFrame = CFrame.new(745, 6, 0)
+camera.CFrame = CFrame.new(middle(4), 6, 0)
 task.wait(1.5)
 local s5 = snap()
 out.zone4 = {}

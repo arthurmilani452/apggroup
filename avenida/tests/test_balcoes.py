@@ -1,0 +1,367 @@
+"""O balcão, o piso, as paredes e o teto das cinco lojas grandes (interiors.ROOM, o pedido do dono de deixar as lojas "bem mais feitas"): as
+âncoras Dentro, Balcao, Piso, Salao e Vivo<ShopId>, a versão em blocos, o que colide e os modelos do Blender (SalaoPosto.py, SalaoPastelaria.py...).
+
+O frame é o das âncoras do interior: x = s·u, y acima do piso, z = d (a calçada em −z). O que não pode mudar: o caixa, a colisão do balcão, o lugar
+do ladrão na cena do caixa (RobActsBig) e o do atendente que aparece atrás do balcão quando o alarme toca (Crowd)."""
+import json
+import math
+import os
+import re
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
+BLENDER = os.path.join(AVENIDA, "art", "blender")
+SHARED = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared")
+sys.path.insert(0, HERE)
+sys.path.insert(0, BLENDER)
+sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+
+import common  # noqa: E402
+import interiors  # noqa: E402
+import shops  # noqa: E402
+from test_interiors import CEILING, _kid, _shop_box, _walk, built  # noqa: E402, F401  (built é a fixture das lojas montadas)
+
+STILL = ("Dentro", "Balcao", "Piso", "Salao")  # as âncoras que somem de longe (CullAt); a Vivo, com a peça que se mexe, não pode
+# o lado do balcão em que o ladrão sobe, de frente para a loja (RobActsBig: Side), já no x do modelo, e até onde ele e as câmeras da cena chegam
+THIEF = dict(Pastelaria=1, Quiosque=1, Posto=-1, Eletronicos=-1, Joalheria=1)
+THIEF_REACH = 10.5
+REACH_EPS = 1e-3
+
+
+def _rows():
+    with open(os.path.join(BLENDER, "out", "models.json"), encoding="utf-8") as f:
+        return {row["name"]: row for row in json.load(f)}
+
+
+ROWS = _rows()
+DRAWN = sorted(n for n in interiors.max_triangles() if n in ROWS)  # os modelos que já existem (os outros mostram a versão em blocos)
+
+
+def _of(name):
+    """(tipo, loja) de um modelo: "BalcaoPosto" -> ("Balcao", "Posto")."""
+    kind = next(k for k in (*STILL, "Vivo") if name.startswith(k))
+    return kind, name[len(kind):]
+
+
+def _parts(holder):
+    return [p for p in _walk(holder) if "CFrame" in p.props and p.name != "Anchor"]
+
+
+def _cross(a, b, by=1e-6):
+    """Duas caixas (u0, u1, y0, y1, d0, d1) se cruzam em mais de `by`."""
+    return all(min(a[k + 1], b[k + 1]) - max(a[k], b[k]) > by for k in (0, 2, 4))
+
+
+# ---------------------------------------------------------------- as âncoras
+
+def test_every_shop_has_its_room_anchors(built):
+    """Cada loja: Dentro, Balcao, Piso e Salao com CullAt (nada que se mexe dentro delas) e a Vivo, só onde há peça viva (LIVE), sem CullAt;
+    todas no ponto e no giro da âncora do interior. O Interior<ShopId> velho, com o balcão de caixote, saiu."""
+    models, anchors = built
+    for sid, shop in models.items():
+        s, at = shops.SIDE[sid], (shops.center_x(sid), shops.FLOOR_TOP, shops.SIDE[sid] * shops.EDGE)
+        kids = [c.name for c in shop.children]
+        assert f"Interior{sid}" not in kids
+        kinds = [*STILL, *(["Vivo"] if sid in interiors.LIVE else [])]
+        assert [n for n in kids if n.endswith(sid) and n != f"Placa{sid}"] == [k + sid for k in kinds], sid
+        for kind in kinds:
+            holder = _kid(shop, kind + sid)
+            a = holder.attributes
+            assert a["Model3D"] == kind + sid and "Model3DScale" not in a
+            assert (kind + sid, at, 0 if s > 0 else 180, 1.0) in [(n, tuple(p), r, k) for n, p, r, k in anchors], (sid, kind)
+            moving = [k for k in a if k.startswith("Pivot_")]
+            if kind == "Vivo":
+                assert "CullAt" not in a and moving and (a.get("Spin") or a.get("Sway")), sid
+            else:
+                assert a["CullAt"] == interiors.CULL_AT and not moving and not (a.get("Spin") or a.get("Sway")), (sid, kind)
+
+
+def test_live_pieces_are_few_and_slow():
+    """No máximo uma peça viva por loja, devagar: giro até 10 rpm e balanço até 15 graus."""
+    for sid, live in interiors.LIVE.items():
+        assert len(live["parts"]) == 1, sid
+        (label, (point, axis)), = live["parts"].items()
+        assert len(point) == 3 and any(axis), sid
+        for key, value in live["moves"].items():
+            name, number = value.split(":")
+            assert key in ("Spin", "Sway") and name == label and 0 < float(number) <= (10 if key == "Spin" else 15), (sid, value)
+
+
+# ---------------------------------------------------------------- o balcão que colide
+
+def test_counter_still_collides_but_the_model_is_what_shows(built):
+    """O Counter continua no lugar, do mesmo tamanho e colidindo (os guardas, o ladrão e o atendente usam a caixa dele), mas invisível: sem o
+    modelo, quem aparece é a cópia dele na âncora do balcão, da mesma cor."""
+    models, _ = built
+    for sid, shop in models.items():
+        counter, c = _kid(shop, "Counter"), interiors.counter(sid)
+        assert _shop_box(sid, counter) == pytest.approx((-c["u"], c["u"], 0, c["top"], c["d0"], c["d1"]), abs=2e-3), sid
+        assert _shop_box(sid, _kid(shop, "Register"))[2] == pytest.approx(c["register"], abs=2e-3), sid
+        assert counter.props["Transparency"] == 1
+        assert counter.props.get("CanCollide", True) is True and counter.props.get("CanQuery", True) is True, sid
+        copy = _kid(_kid(shop, f"Balcao{sid}"), "Balcao")
+        assert _shop_box(sid, copy) == pytest.approx(_shop_box(sid, counter)) and copy.props.get("Transparency", 0) == 0
+        assert vars(copy.props["Color"]) == vars(counter.props["Color"]) and copy.props["CanCollide"] is False, sid
+
+
+def test_only_the_sides_and_the_back_of_the_counter_collide_more(built):
+    """As Hitbox a mais ficam dos lados e atrás do balcão (até COUNTER_AROUND) e nunca na frente, que é o lugar do boneco. No piso, nas paredes, no teto
+    e na peça viva nada colide."""
+    models, _ = built
+    for sid, shop in models.items():
+        c, around = interiors.counter(sid), interiors.COUNTER_AROUND
+        for p in _parts(_kid(shop, f"Balcao{sid}")):
+            if p.name != "Hitbox":
+                continue
+            assert p.props.get("CanCollide", True) is True and p.props["CanTouch"] is False and p.props["Transparency"] == 1
+            u0, u1, y0, y1, d0, d1 = b = _shop_box(sid, p)
+            assert max(-u0, u1) <= c["u"] + around + REACH_EPS and c["d0"] - REACH_EPS <= d0 and d1 <= c["d1"] + around + REACH_EPS, (sid, b)
+            assert u1 <= -c["u"] + REACH_EPS or u0 >= c["u"] - REACH_EPS or d0 >= c["d1"] - REACH_EPS, (sid, b, "por cima do balcão")
+            assert y0 >= -REACH_EPS and y1 <= CEILING, (sid, b)
+        for kind in ("Piso", "Salao", "Vivo"):
+            holder = next((k for k in shop.children if k.name == kind + sid), None)
+            assert not holder or not [p for p in _parts(holder) if p.name == "Hitbox" or p.props.get("CanCollide") is not False], (sid, kind)
+
+
+def test_block_version_is_light_and_only_decorates(built):
+    """Sem os modelos (ID 0), poucos blocos fazem a mesma figura: até 14 por loja, sem colisão, toque nem consulta, dentro dos limites."""
+    models, _ = built
+    for sid, shop in models.items():
+        inner = shops.size(sid)[0] / 2 - shops.scale(sid)
+        blocks = 0
+        for kind in ("Balcao", "Piso", "Salao", "Vivo"):
+            holder = next((k for k in shop.children if k.name == kind + sid), None)
+            for p in _parts(holder) if holder else []:
+                if p.name == "Hitbox":
+                    continue
+                blocks += 1
+                assert all(p.props.get(k) is False for k in ("CanCollide", "CanTouch", "CanQuery")), (sid, p.name)
+                u0, u1, y0, y1, d0, d1 = b = _shop_box(sid, p)
+                assert -inner - REACH_EPS <= u0 and u1 <= inner + REACH_EPS and y0 >= -REACH_EPS and y1 <= CEILING + REACH_EPS, (sid, p.name, b)
+                assert d0 >= shops.scale(sid) - REACH_EPS, (sid, p.name, b)
+                if kind == "Balcao":
+                    assert d0 >= interiors.counter(sid)["d0"] - interiors.COUNTER_FRONT - REACH_EPS, (sid, p.name, b)
+                if kind == "Piso":
+                    assert y1 <= interiors.FLOOR_RELIEF + REACH_EPS, (sid, p.name, b)
+        assert 4 <= blocks <= 14, (sid, blocks)
+
+
+# ---------------------------------------------------------------- quem usa o balcão: o atendente e o ladrão
+
+def _crowd():
+    with open(os.path.join(SHARED, "Config.luau"), encoding="utf-8") as f:
+        row = re.search(r"\tClerk = \{ Time = .*", f.read()).group(0)
+    num = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)[,\s]", row)}
+    return num, tuple(float(v) for v in re.search(r"Box = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}", row).groups())
+
+
+def clerk_spots(sid):
+    """As caixas (u0, u1, y0, y1, d0, d1) em que o atendente pode aparecer (CrowdRules.Spots e Crowd.spotOf)."""
+    num, (w, h, deep) = _crowd()
+    c = interiors.counter(sid)
+    half = c["u"] * 2 / 7  # meia largura do caixa: 4 num balcão de 28, 3 num de 21
+    lift = max(0.0, c["top"] - num["Show"])
+    d = c["d1"] + num["Gap"]
+    out = []
+    for step in (0, 2.6, 5.2):
+        for side in (1, -1):
+            u = side * (half + num["Beside"] + step)
+            if abs(u) <= c["u"] - num["Edge"]:
+                out.append((u - w / 2, u + w / 2, 0.3, 0.3 + lift + h, d - deep / 2, d + deep / 2))
+    return out
+
+
+def test_clerk_still_has_a_place_behind_the_counter(built):
+    """Atrás do balcão sobram pelo menos dois lugares vazios para o atendente (menos na Pastelaria, que já tem o pasteleiro e a bancada ali)."""
+    models, _ = built
+    for sid, shop in models.items():
+        if sid == "Pastelaria":
+            continue
+        solid = [_shop_box(sid, p) for p in _walk(shop) if "CFrame" in p.props and p.props.get("CanQuery", True) is not False]
+        free = [b for b in clerk_spots(sid) if not any(_cross(b, q) for q in solid)]
+        assert len(free) >= 2, (sid, free)
+
+
+def test_thief_side_matches_the_robbery_scenes():
+    """O lado do ladrão desta tabela é o das cenas (RobActsBig: Side)."""
+    with open(os.path.join(SHARED, "RobActsBig.luau"), encoding="utf-8") as f:
+        text = f.read()
+    for sid, side in THIEF.items():
+        block = text[text.index(f"\nActs.{sid} = {{"):]
+        assert int(re.search(r"\tSide = (-?1),", block).group(1)) == side, sid
+
+
+# ---------------------------------------------------------------- os modelos
+
+def test_room_models_are_registered_and_the_old_ones_are_gone():
+    """Todo modelo da tabela tem lugar no Config.Models (ID 0 até o envio) e o Interior<ShopId> saiu de lá e do models.json."""
+    with open(os.path.join(SHARED, "Config.luau"), encoding="utf-8") as f:
+        ids = dict(re.findall(r"^\t(\w+) = (\d+),$", f.read().split("Config.Models = {")[1].split("\n}")[0], re.M))
+    want = {f"{k}{sid}" for sid in shops.SIDE for k in STILL} | {f"Vivo{sid}" for sid in interiors.LIVE}
+    assert want == set(interiors.max_triangles()) and want <= set(ids), want - set(ids)
+    old = {f"Interior{sid}" for sid in shops.SIDE}
+    assert not old & set(ids) and not old & set(ROWS)
+
+
+@pytest.mark.parametrize("name", DRAWN)
+def test_room_model_fits_its_place(name):
+    """Cada modelo desenhado: a cota de triângulos, poucas cores (cada uma é uma peça a mais no celular) e a caixa do lugar dele."""
+    row, (kind, sid) = ROWS[name], _of(name)
+    (w, _), wall = shops.size(sid), shops.scale(sid)
+    lo, hi, c = row["min"], row["max"], interiors.counter(sid)
+    assert row.get("pivot") is True and row["triangles"] <= interiors.max_triangles()[name], row["triangles"]
+    if kind == "Dentro":
+        return  # as contas dele estão no test_interiors.py
+    assert len(row["parts"]) - 1 <= {"Balcao": 18, "Piso": 6, "Salao": 18, "Vivo": 8}[kind], row["parts"]
+    inner, end = w / 2 - wall, shops.PARTITION_D[sid] - shops.PARTITION_T / 2
+    # a Pivot (0,1) fica na origem, na frente do chão: a caixa do desenho começa depois dela
+    assert max(-lo[0], hi[0]) <= inner + REACH_EPS and hi[1] <= CEILING + REACH_EPS and lo[1] >= -0.05 - REACH_EPS, (lo, hi)
+    if kind == "Balcao":
+        assert max(-lo[0], hi[0]) <= c["u"] + interiors.COUNTER_AROUND + REACH_EPS and hi[2] <= c["d1"] + interiors.COUNTER_AROUND + REACH_EPS, (lo, hi)
+    else:
+        assert hi[2] <= end + REACH_EPS, (hi, end)
+    if kind == "Piso":
+        assert hi[1] <= interiors.FLOOR_RELIEF + REACH_EPS, hi
+        assert hi[0] - lo[0] >= 2 * inner - 1 and hi[2] >= c["d1"] + 1.5, (lo, hi)  # o salão inteiro, de parede a parede
+    if kind == "Vivo":
+        live = interiors.LIVE[sid]
+        assert set(row["spin_axes"]) == set(live["parts"])
+        for label, (point, axis) in live["parts"].items():
+            n = math.sqrt(sum(a * a for a in axis))
+            assert row["spin_axes"][label]["point"] == pytest.approx(point, abs=2e-3), name
+            assert row["spin_axes"][label]["axis"] == pytest.approx([a / n for a in axis], abs=2e-3), name
+
+
+@pytest.fixture(scope="module")
+def ceiling_lights():
+    """{loja: [caixas (x0, x1, y0, y1, z0, z1)]} das luminárias que a Fachada<ShopId> põe no forro."""
+    pytest.importorskip("bpy")
+    import Fachadas
+
+    out, orig = {}, Fachadas.Facade.rbox
+
+    def spy(self, label, color, size, pos, *a, **kw):
+        if label == "Luminaria":
+            out.setdefault(self.sid, []).append(tuple(v for k in range(3) for v in (pos[k] - size[k] / 2, pos[k] + size[k] / 2)))
+        return orig(self, label, color, size, pos, *a, **kw)
+
+    Fachadas.Facade.rbox = spy
+    try:
+        Fachadas.build()
+    finally:
+        Fachadas.Facade.rbox = orig
+    return out
+
+
+def _faces(name):
+    """[(rótulo, [pontos])] de cada triângulo do desenho, no frame da âncora."""
+    pytest.importorskip("bpy")
+    import importlib
+
+    module = os.path.splitext(ROWS[name]["script"])[0]
+    built_ = importlib.import_module(module).build()
+    m = next(x for x in (built_ if isinstance(built_, list) else [built_]) if x.name == name)
+    out = []
+    for g in m.groups.values():
+        if g["label"] == "Pivot":
+            continue
+        for f in g["bm"].faces:
+            p = [tuple(v.co) for v in f.verts]
+            out += [(g["label"], (p[0], p[i], p[i + 1])) for i in range(1, len(p) - 1)]
+    return out
+
+
+def _touches(tri, b):
+    """A caixa do triângulo cruza a caixa (x0, x1, y0, y1, z0, z1)."""
+    return all(min(max(p[k] for p in tri), b[2 * k + 1]) - max(min(p[k] for p in tri), b[2 * k]) > 0.02 for k in range(3))
+
+
+@pytest.mark.parametrize("name", [n for n in DRAWN if _of(n)[0] in ("Balcao", "Vivo")])
+def test_counter_model_leaves_the_register_and_the_thief_alone(name):
+    """O tampo é liso e livre no lado em que o ladrão sobe, do caixa até THIEF_REACH; o caixa (que o jogo desenha) fica inteiro à vista; e na
+    frente nada passa de COUNTER_FRONT."""
+    kind, sid = _of(name)
+    c, side = interiors.counter(sid), THIEF[sid]
+    k = c["u"] / 14  # o Quiosque é 3/4 das outras
+    reg = c["u"] * 2 / 7
+    front = c["d0"] - interiors.COUNTER_FRONT
+    x0, x1 = sorted((side * reg, side * THIEF_REACH * k))
+    keep = [("o lugar do ladrão", (x0, x1, c["register"], c["register"] + 7.0 * k, front - 20, c["d1"])),
+            ("o caixa", (-reg, reg, c["register"], c["register"] + 7.3 * k, front - 20, c["d1"] - 0.4 * k)),
+            ("a frente do balcão", (-99, 99, -1, 99, front - 20, front - REACH_EPS))]
+    bad = {(label, what) for label, tri in _faces(name) for what, b in keep if _touches(tri, b)}
+    assert not bad, bad
+
+
+@pytest.mark.parametrize("name", [n for n in DRAWN if _of(n)[0] == "Balcao"])
+def test_counter_model_has_a_top_where_things_stand(name):
+    """O tampo do modelo fica logo abaixo do caixa e do pé do ladrão: um raio de cima para baixo acha o tampo entre o topo do Counter e a base do caixa."""
+    _, sid = _of(name)
+    c, side = interiors.counter(sid), THIEF[sid]
+    k = c["u"] / 14
+    tris = [t for _, t in _faces(name)]
+    for x, z in [(0, 28), (-3.5, 26), (3.5, 30), *[(side * u, z) for u in (5.2, 6.5, 8.0, 9.5) for z in (26, 27.3, 29)]]:
+        px, pz = x * k, z if sid != "Quiosque" else c["d0"] + (z - 25) * k
+        best = -99.0
+        for a, b, d in tris:
+            det = (b[0] - a[0]) * (d[2] - a[2]) - (d[0] - a[0]) * (b[2] - a[2])
+            if abs(det) < 1e-9:
+                continue
+            u = ((px - a[0]) * (d[2] - a[2]) - (d[0] - a[0]) * (pz - a[2])) / det
+            v = ((b[0] - a[0]) * (pz - a[2]) - (px - a[0]) * (b[2] - a[2])) / det
+            if u >= -1e-9 and v >= -1e-9 and u + v <= 1 + 1e-9:
+                y = a[1] + u * (b[1] - a[1]) + v * (d[1] - a[1])
+                if y <= c["register"] + 0.02:
+                    best = max(best, y)
+        assert c["top"] - 0.05 <= best <= c["register"] + 0.02, (name, round(px, 2), round(pz, 2), round(best, 3))
+
+
+@pytest.mark.parametrize("name", [n for n in DRAWN if _of(n)[0] == "Salao"])
+def test_room_model_stays_on_the_walls_and_the_ceiling(name, built, ceiling_lights):  # noqa: F811
+    """O que veste a sala não atravessa o caminho (abaixo de WALK só sai WALL_REACH da parede), os móveis, as folhas da porta, as câmeras, os lasers,
+    a luz do caixa nem as luminárias do forro da fachada."""
+    _, sid = _of(name)
+    shop = built[0][sid]
+    (w, _), wall = shops.size(sid), shops.scale(sid)
+    inner, end = w / 2 - wall, shops.PARTITION_D[sid] - shops.PARTITION_T / 2
+    swing = (-shops.DOOR, shops.DOOR, 0, shops.DOOR_TOP, wall, wall + shops.DOOR + 0.5)
+    keep = [("as folhas da porta", swing)]
+    for folder in ("Cameras", "Lasers"):
+        keep += [(folder, _shop_box(sid, p)) for f in shop.children if f.name == folder for p in f.children]
+    keep += [(n, _shop_box(sid, _kid(shop, n))) for n in ("Pendant", "PendantShade")]
+    s = shops.SIDE[sid]
+    boxes = [(what, (min(s * b[0], s * b[1]), max(s * b[0], s * b[1]), *b[2:])) for what, b in keep]
+    boxes += [("luminária do forro", b) for b in ceiling_lights[sid]]
+    for it in interiors.LAYOUT[sid]:
+        b = interiors.box(it)
+        boxes.append((it["name"], (min(s * b[0], s * b[1]) + 0.1, max(s * b[0], s * b[1]) - 0.1, b[2], b[3] - 0.1, b[4] + 0.1, b[5] - 0.1)))
+    bad = set()
+    for label, tri in _faces(name):
+        bad |= {(label, what) for what, b in boxes if _touches(tri, b)}
+        for x, y, z in tri:
+            if y < interiors.WALK and min(inner - abs(x), z - wall, abs(end - z)) > interiors.WALL_REACH:
+                bad.add((label, "no caminho", round(x, 1), round(y, 1), round(z, 1)))
+    assert not bad, sorted(bad, key=str)[:12]
+
+
+# ---------------------------------------------------------------- o para-choque do Posto
+
+def test_bumper_phrase_is_in_both_languages(built):
+    """A frase do para-choque é um texto do jogo (TextKey, em português e em inglês) numa tábua colada no para-choque: com o modelo, a tábua fica
+    transparente e só a frase aparece."""
+    holder = _kid(built[0]["Posto"], "BalcaoPosto")
+    boards = [p for p in _parts(holder) if any(g.cls == "SurfaceGui" for g in p.children)]
+    assert len(boards) == 1
+    board, = boards
+    gui, = (g for g in board.children if g.cls == "SurfaceGui")
+    assert not gui.attributes.get("BlockOnly")
+    label, = (t for t in gui.children if t.cls == "TextLabel")
+    key = label.attributes["TextKey"]
+    with open(os.path.join(SHARED, "Strings.luau"), encoding="utf-8") as f:
+        texts = re.findall(rf'^\t+{key} = "(.*?)",', f.read(), re.M)
+    assert texts == ["SE ESTOU DEVAGAR, É O MALOTE", "IF I'M SLOW, BLAME THE LOOT"] and label.props["Text"] == texts[0]
+    _, _, y0, y1, d0, _ = _shop_box("Posto", board)
+    assert d0 >= interiors.counter("Posto")["d0"] - interiors.COUNTER_FRONT - REACH_EPS and 0.3 <= y0 < y1 <= 3, (y0, y1, d0)

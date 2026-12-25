@@ -1,6 +1,7 @@
-"""Interior das 5 lojas (fase 3, Tasks 9 e 18): InteriorPastelaria, InteriorQuiosque, InteriorPosto, InteriorEletronicos
-e InteriorJoalheria, um modelo por loja com tudo o que fica dentro dela, lido do leiaute avenida/builder/interiors.py (a
-mesma fonte do gerador, que põe a versão em blocos, as Hitboxes e os lugares dos itens das vitrines).
+"""Interior das 5 lojas (fase 3, Tasks 9 e 18): DentroPastelaria, DentroQuiosque, DentroPosto, DentroEletronicos e
+DentroJoalheria, um modelo por loja com os móveis, as vitrines e os pedestais dela, lido do leiaute avenida/builder/interiors.py
+(a mesma fonte do gerador, que põe a versão em blocos, as Hitboxes e os lugares dos itens das vitrines). O balcão, o piso, as
+paredes e o teto são outros modelos, no mesmo frame: Salao<ShopId>.py.
 
 Frame da âncora (shops._interior): origem no chão da frente da loja, no meio, em (xc, FLOOR_TOP, s·EDGE), giro 0 do lado
 s = +1 e 180 do lado s = −1 (shops.SIDE), sem escala: o modelo vem no tamanho da loja da Task 16c. Cada item vai em
@@ -232,34 +233,9 @@ def window_base(t, color, trim):
     t.box("Trim", trim, (t.W, 0.3, t.D), pos=(0, SILL - 0.15, 0))
 
 
-def counter_shell(t, body, top, kick=None, top_mat="", body_mat=""):
-    """O enfeite do balcão: o corpo embrulha o Counter de blocos (no desenho: u ±10,5, d ±2,25, até 4,667) com 0,1 de
-    folga e o tampo cobre tudo (os últimos 0,35 da altura, logo abaixo do caixa); sobra 0,3 na frente do corpo para o
-    enfeite da frente. Devolve a coordenada z da frente do corpo."""
-    W, H, D = t.W, t.H, t.D
-    t.box("Counter", body, (W - 0.6, H - 0.35, D - 0.6), pos=(0, (H - 0.35) / 2, 0), r=0.2, material=body_mat)
-    t.box("Top", top, (W, 0.35, D), pos=(0, H - 0.175, 0), r=0.12, material=top_mat)
-    front = -(D - 0.6) / 2
-    if kick is not None:
-        t.box("Kick", kick, (W - 1.0, 0.45, 0.1), pos=(0, 0.3, front - 0.05))
-    return front
-
-
 # ---------------------------------------------------------------------------
 # Pastelaria
 # ---------------------------------------------------------------------------
-
-def balcao(t, k):
-    """Balcão vermelho com azulejo xadrez branco na frente, tampo creme e um pastel dourado no meio."""
-    front = counter_shell(t, RED, CREAM, kick=DRED)
-    z = front - 0.05
-    for row, y in enumerate((2.85, 3.75)):
-        for i in range(10):
-            x = -9.45 + 2.1 * i + (1.05 if row else 0.0)
-            if abs(x) <= 10.0:
-                t.box("Tile", WHITE, (1.0, 0.9, 0.1), pos=(x, y, z))
-    t.slab("Pastel", GOLDEN, half_moon(1.2, n=6), 0.12, pos=(0, 1.6, z - 0.01), rot=(-90, 0, 0), plane="XZ", bevel=0.04)
-
 
 def estufa(t, frame_color, fill, glow=WARM):
     """Estufa de salgados em cima da base: fundo aceso de luz quente (os salgados aparecem contra ele, de fora), 2
@@ -447,23 +423,6 @@ def luminaria(t, k):
 # Quiosque
 # ---------------------------------------------------------------------------
 
-def balcao_palha(t, k):
-    """Balcão de bambu com tampo de madeira e saia de palha franjada, estrela-do-mar e coco na frente."""
-    front = counter_shell(t, LWOOD, WOOD)
-    z = front - 0.12
-    for i in range(8):
-        x = -9.7 + 19.4 * i / 7
-        t.cyl("Bamboo", lp.rgb(200, 186, 96), 3.0, 0.14, pos=(x, 1.5, z + 0.04), seg=6)
-    zig = [(-10.6, 4.32), (10.6, 4.32)]
-    n = 24
-    for i in range(n, -1, -1):
-        zig.append((-10.6 + 21.2 * i / n, 3.0 if i % 2 else 3.4))
-    t.prism("Straw", STRAW, zig, 0.12, pos=(0, 0, z - 0.1), plane="XY")
-    t.slab("Star", ORANGE, star_outline(0, 0, 0.9, 0.4), 0.1, pos=(-5.0, 1.5, z - 0.1), rot=(0, 0, 10), plane="XY",
-           bevel=0.04)
-    t.cyl("Coco", GREEN, 0.1, 0.75, pos=(5.0, 1.5, z - 0.1), axis="Z", seg=10)
-
-
 def vitrine_cocos(t, k):
     """Banca de cocos verdes no gelo, com canudos e guarda-chuvinhas, e um coqueiro de neon atrás."""
     W, D = t.W, t.D
@@ -637,18 +596,6 @@ POSTO_GREEN = lp.rgb(70, 160, 84)
 SNACKS = [(RED, YELLOW), (YELLOW, RED), (BLUE, WHITE), (ORANGE, GREEN), (PURPLE, YELLOW), (GREEN, WHITE)]
 
 
-def balcao_caixa(t, k):
-    """Balcão verde de loja de conveniência com faixa amarela e a prateleira de doces na frente."""
-    front = counter_shell(t, POSTO_GREEN, WHITE, kick=INK)
-    z = front
-    t.box("Stripe", YELLOW, (t.W - 1.0, 0.35, 0.1), pos=(0, 4.0, z - 0.05))
-    colors = [RED, YELLOW, BLUE, PINK, ORANGE, PURPLE, CYAN, GREEN]
-    for row, y in enumerate((1.4, 2.6)):
-        t.box("Rack", WHITE, (12.0, 0.1, 0.28), pos=(0, y - 0.05, z - 0.14))
-        for i in range(8):
-            t.box("Candy", colors[(i + row * 3) % 8], (1.1, 0.8, 0.22), pos=(-5.25 + 1.5 * i, y + 0.4, z - 0.14))
-
-
 def step_stand(t, color, steps=3, w=None, d=None, h=0.7):
     """Degraus de expositor em cima da base (cada um mais alto e mais para o fundo); devolve [(y, z), ...] do topo."""
     w = (t.W - 0.8) if w is None else w
@@ -792,22 +739,6 @@ def barril(t, k):
 # Eletrônicos
 # ---------------------------------------------------------------------------
 
-def balcao_vidro(t, k):
-    """Balcão escuro com frente de vidro iluminada (celulares acesos atrás do vidro) e filete de neon no tampo."""
-    z = counter_shell(t, lp.rgb(36, 36, 52), INK)
-    t.box("Neon", CYAN, (t.W - 0.4, 0.1, 0.1), pos=(0, 4.42, -t.D / 2 + 0.05), **NEON)
-    t.box("Neon", PINK, (t.W - 1.0, 0.12, 0.1), pos=(0, 0.6, z - 0.05), **NEON)
-    colors = [CYAN, PINK, PURPLE, YELLOW, CYAN]
-    for i in range(5):
-        x = -8.0 + 4.0 * i
-        t.box("Light", INK, (3.2, 2.0, 0.06), pos=(x, 2.4, z - 0.03))
-        for j in range(3):
-            t.box("Phone", lp.rgb(60, 60, 76), (0.7, 1.3, 0.04), pos=(x - 0.9 + 0.9 * j, 2.4, z - 0.08))
-            t.box("PhoneScreen", colors[(i + j) % len(colors)], (0.55, 1.1, 0.02), pos=(x - 0.9 + 0.9 * j, 2.4, z - 0.11),
-                  **NEON)
-    t.box("Glass", GLASS, (t.W - 1.0, 2.5, 0.06), pos=(0, 2.4, z - 0.2), material="Glass")
-
-
 def vitrine_tvs(t, k):
     """Três TVs ligadas em degraus (a do meio, grande, com o botão de play)."""
     W, D = t.W, t.D
@@ -939,16 +870,6 @@ def neon_parede(t, k):
 # ---------------------------------------------------------------------------
 
 STONES = [CYAN, PINK, lp.rgb(255, 60, 80), PURPLE, YELLOW, lp.rgb(90, 255, 140)]
-
-
-def balcao_marmore(t, k):
-    """Balcão de mármore branco com frisos dourados e três painéis de veludo verde de moldura dourada."""
-    z = counter_shell(t, MARBLE, MARBLE, body_mat="Marble", top_mat="Marble")
-    for y in (0.35, 4.1):
-        t.box("Gold", GOLD, (t.W - 1.0, 0.18, 0.1), pos=(0, y, z - 0.05), **METAL)
-    for x in (-7.0, 0.0, 7.0):
-        t.box("Panel", DGREEN, (5.6, 2.6, 0.06), pos=(x, 2.2, z - 0.03))
-        frame_loop(t, "Gold", GOLD, x, 2.2, z - 0.08, 2.9, 1.4, 0.4, tube=0.07, material="Metal")
 
 
 def velvet_base(t):
@@ -1733,18 +1654,18 @@ def botijao(t, k):
 # ---------------------------------------------------------------------------
 
 DRAW = dict(
-    Balcao=balcao, VitrinePasteis=vitrine_pasteis, VitrineSalgados=vitrine_salgados, Fritadeira=fritadeira,
+    VitrinePasteis=vitrine_pasteis, VitrineSalgados=vitrine_salgados, Fritadeira=fritadeira,
     Bancada=bancada, Cardapio=cardapio, GeladeiraRefri=geladeira_refri, SacosFarinha=sacos_farinha, Mesa=mesa,
     Banquinho=banquinho, Luminaria=luminaria,
-    BalcaoPalha=balcao_palha, VitrineCocos=vitrine_cocos, VitrinePranchas=vitrine_pranchas,
+    VitrineCocos=vitrine_cocos, VitrinePranchas=vitrine_pranchas,
     CadeiraSalvaVidas=cadeira_salva_vidas, Cocos=cocos, Prancha=prancha, Boia=boia, Isopor=isopor,
     PrateleiraChinelos=prateleira_chinelos, Espreguicadeira=espreguicadeira,
-    BalcaoCaixa=balcao_caixa, VitrineBebidas=vitrine_bebidas, VitrineSalgadinhos=vitrine_salgadinhos, Geladeira=geladeira,
+    VitrineBebidas=vitrine_bebidas, VitrineSalgadinhos=vitrine_salgadinhos, Geladeira=geladeira,
     PrateleiraSalgadinho=prateleira_salgadinho, FreezerSorvete=freezer_sorvete, PilhaPneus=pilha_pneus, Barril=barril,
-    BalcaoVidro=balcao_vidro, VitrineTVs=vitrine_tvs, VitrineGames=vitrine_games, PrateleiraTV=prateleira_tv,
+    VitrineTVs=vitrine_tvs, VitrineGames=vitrine_games, PrateleiraTV=prateleira_tv,
     ExpositorCelulares=expositor_celulares, ExpositorVideogame=expositor_videogame, CadeiraGamer=cadeira_gamer,
     CaixaSom=caixa_som, NeonParede=neon_parede,
-    BalcaoMarmore=balcao_marmore, VitrineColares=vitrine_colares, VitrineAneis=vitrine_aneis, Coluna=coluna,
+    VitrineColares=vitrine_colares, VitrineAneis=vitrine_aneis, Coluna=coluna,
     TapeteVermelho=tapete_vermelho, VitrineJoias=vitrine_joias, CofreGrande=cofre_grande, Lustre=lustre, Pufe=pufe,
 )
 # os da Task 9 foram desenhados na loja da Task 6: na loja da Task 16c ficam S2 vezes maiores (a estante de TVs, 1,2 vez,
@@ -1778,7 +1699,7 @@ def draw_scale(shop_id, name):
 
 def interior(shop_id):
     s = shops.SIDE[shop_id]
-    m = lp.Model(f"Interior{shop_id}", limit=lp.INTERIOR_TRIS, view=VIEW, sharp=lp.ORGANIC_ANGLE)
+    m = lp.Model(f"Dentro{shop_id}", limit=lp.INTERIOR_TRIS, view=VIEW, sharp=lp.ORGANIC_ANGLE)
     m.items = []
     seen = {}
     for it in interiors.LAYOUT[shop_id]:
