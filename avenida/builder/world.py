@@ -50,6 +50,9 @@ o da rua da zona) de cada lado (build_street, sem sorteio); e as casinhas do Bai
 cada uma com a ruazinha de pedra até a porta (bairro_houses), com os marcos do Bairro atrás delas.
 Task 35 (fase 3, bichinhos): os lugares dos pombos na praça e dos caranguejos na areia da Praia (build_critters, peças fantasmas
 na pasta Map.Critters, do mapa já montado, sem sorteio); a tela de cada jogador põe os bichos (StarterPlayerScripts/Critters).
+A rua larga (25/12; estica.py e travessas.py): a pista com 48, a calçada com 10, cada zona com 240 e uma travessa por zona. As zonas, as
+árvores da calçada e os lugares dos móveis continuam sorteados na planta de antes (os números soltos dos biomas, 26, 28, 240..., são dela) e
+o estica.abrir leva tudo para a planta de agora; o que tem lugar por conta é desenhado direto nela (build_world).
 """
 import math
 
@@ -58,9 +61,11 @@ import bases
 import beach
 import boats
 import buildings
+import cofrao
 import decor
 import em_breve
 import enfeites
+import estica
 import ground
 import lawn
 import museum
@@ -76,6 +81,7 @@ import small_shops
 import skyline
 import street as street_spec  # as medidas da Task 32 (o nome `street` é usado nas zonas para outras coisas)
 import trampolines
+import travessas
 import zipline
 from common import ANCHORS, BOXES, GAP, MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
@@ -90,14 +96,16 @@ ZW = MAP["ZoneWidth"]
 X0 = MAP["AvenueStartX"]
 HALF = ZW // 2
 ROAD_HALF = MAP["AvenueWidth"] // 2
-EDGE = 260  # limite do mundo (muros invisíveis)
-WALK0, WALK1 = ROAD_HALF + 0.9, 23.95  # calçada: |z| de 18,9 a 23,95 (as lojas começam em 24)
-LAMP_Z = (WALK0 + WALK1) / 2
-BARRIER_X = X0 + 5 * ZL
-# Task 20 (fase 3): a calçada de ladrilho (a imagem do art/checker/ladrilho.py, com o ID no Shared/AssetIds) e o meio-fio
-# de quina redonda
-PAVING, PAVING_TILE = "ladrilho_calcada", 5.0  # a imagem e de quantos em quantos studs ela repete (2 x 2 ladrilhos)
-CURB_ROUND, CURB_ROUND_OUT = 0.5, 0.08  # diâmetro do cilindro na quina do meio-fio e quanto ele passa das faces do bloco
+EDGE = 271  # limite do mundo dos lados (muros invisíveis); o muro do oeste fica em ground.WEST
+WALK0, WALK1 = travessas.WALK0, travessas.WALK1  # calçada: |z| de 24,9 a 34,95 (as lojas começam em 35)
+LAMP_Z = travessas.SERVICE  # os postes, no meio da faixa de serviço da calçada (travessas.py)
+BARRIER_X = X0 + MAP["ActiveZones"] * ZL
+PAVING = "ladrilho_calcada"  # a imagem do ladrilho liso (art/checker/ladrilho.py), tingida na cor de cada placa (travessas.sidewalk)
+# x dos postes de cada lado: os de antes (um a cada 40, desencontrados) na planta de agora e mais um em cada boca de travessa. Na zona 6, do lado
+# -Z, por conta: a boca da praça do Banco fica livre (travessas.BANK)
+LAMP_X = {1: sorted([estica.X(X0 + 20 + 40.0 * k) for k in range(30)] + [278.5, 380.0, 534.0, 860.0, 1063.5, 1307.5]),
+          -1: sorted([estica.X(X0 + 10 + 40.0 * k) for k in range(25)] + [244.5, 414.0, 534.0, 894.0, 1063.5]
+                     + [1255.0, 1310.0, 1336.0, 1362.0, 1422.0, 1462.0])}
 ASSET_IDS = {}  # as imagens enviadas (Shared/AssetIds) do build_world em andamento: os telões da Cidade Neon (Task 21)
 
 
@@ -950,8 +958,6 @@ def biome_praia(m, pl, x0):
         net = net or volley_spot(pl, x0, side, 30, shore - 6)
         if net:
             props.volley_net(m, *net)
-    gull_spots(m, x0, shore)
-    sea_life(m, x0, shore)
 
 
 def gull_spots(m, x0, shore):
@@ -1239,7 +1245,6 @@ def neon_extras(m, pl, x0, towers):
     for k, t in enumerate(spots[:neon_spec.SPOT_COUNT]):
         props.searchlight(m, *roof_spot(t, "spot"), phase=(-35.0, 35.0, -12.0, 12.0)[k], scale=neon_spec.SPOT_SCALE * t["s"])
     neon_stalls(m, pl, x0)
-    sky_routes(m, x0)
 
 
 def biome_nobre(m, pl, x0):
@@ -1311,7 +1316,6 @@ def biome_financeiro(m, pl, x0):
     pal = ZONE_COLORS[6]
     site = construction(m, pl, 6, x0, pal)
     construction_crew(m, pl, 6, site)
-    em_breve.dress(m, pl, 6, x0)  # a cerca de obra e a praça cheia (parte E, Task 5), sem sorteio, depois de tudo que a zona sorteia
 
 
 def snow_hill(m, x, z, pal):
@@ -1343,7 +1347,6 @@ def biome_montanha(m, pl, x0):
             if s:
                 snow_hill(m, *s, pal)
     construction_crew(m, pl, 7, site)  # o operário do lado de cada tapume, depois de tudo o que a zona sorteia
-    em_breve.dress(m, pl, 7, x0)
 
 
 def biome_vulcao(m, pl, x0):
@@ -1365,7 +1368,6 @@ def biome_vulcao(m, pl, x0):
     if s:
         lava_hill(m, *s, pal)
     construction_crew(m, pl, 8, site)  # o operário do lado de cada tapume, depois de tudo o que a zona sorteia
-    em_breve.dress(m, pl, 8, x0)
 
 
 def lava_hill(m, x, z, pal):
@@ -1385,6 +1387,19 @@ def lava_hill(m, x, z, pal):
 
 
 BIOMES = {1: biome_bairro, 2: biome_praia, 3: biome_deserto, 4: biome_neon, 5: biome_nobre, 6: biome_financeiro, 7: biome_montanha, 8: biome_vulcao}
+
+
+def finish_zone(m, pl, n):
+    """O que a zona n tem com lugar por conta, sem sorteio, já na planta de agora, depois de tudo o que ela sorteou: as gaivotas, a espuma e os
+    saltos do mar da Praia, as rotas dos carros voadores da Cidade Neon e a cerca e a praça das obras das zonas fechadas (parte E, Task 5)."""
+    x0 = zone_x0(n)
+    if n == 2:
+        gull_spots(m, x0, TERRAIN["Shore"])
+        sea_life(m, x0, TERRAIN["Shore"])
+    elif n == 4:
+        sky_routes(m, x0)
+    elif n >= 6:
+        em_breve.dress(m, pl, n, x0)
 
 
 # ------------------------------------------------------------------ praça
@@ -1550,123 +1565,151 @@ def build_main_arch(m):
 
 # ------------------------------------------------------------------ avenida
 
-def curb_round(parent, curb, side):
-    """Quina arredondada do meio-fio do lado da pista (Task 20): um cilindro deitado no X, do comprimento e da cor do bloco,
-    com o centro dentro do bloco e passando CURB_ROUND_OUT das faces de cima e do lado (o canto fica dentro dele). Só
-    visual: o bloco do meio-fio continua sendo o que colide."""
-    (x, y, z), size, c = curb.props["CFrame"].p, curb.props["Size"], curb.props["Color"]
-    inset = CURB_ROUND / 2 - CURB_ROUND_OUT
-    edge = abs(z) - size.z / 2
-    C(parent, "CurbRound", x, y + size.y / 2 - inset, side * (edge + inset), size.x, CURB_ROUND, (c.r, c.g, c.b), "Concrete",
-      axis="x", exact=True, shadow=False)
+def zone_of(x):
+    """A zona (1 a 8) de um x da avenida."""
+    return min(MAP["ZoneCount"], int((x - X0) // ZL) + 1)
 
 
-def pave(walk, url, art=None):
-    """Ladrilho na face de cima de uma placa da calçada (Task 20): a Texture repete a imagem a cada PAVING_TILE studs,
-    tingida na cor da placa (a imagem é quase branca). Sem a imagem enviada (url vazio), a placa fica lisa.
-    art = (url, (U, V)): a calçada desenhada da zona (ruas.GROUND), já com as cores dela, no lugar do ladrilho. Na face de cima, o U
-    da Texture é o X da peça (ao longo da avenida) e o topo da imagem olha para -Z, como na espuma da Praia (sea_life); só a tela (SurfaceGui)
-    gira 90 graus ali (devforum 258357; medido em rua_check.py, veja as poças de luz em ruas.py)."""
-    if art and art[0]:
-        walk.add(Inst("Texture", "Ladrilho", Face=Token(1), StudsPerTileU=art[1][0], StudsPerTileV=art[1][1],
-                      Texture=Content(art[0]), Color3=Color.rgb(255, 255, 255)))
-    elif url:
-        c = walk.props["Color"]
-        walk.add(Inst("Texture", "Ladrilho", Face=Token(1), StudsPerTileU=PAVING_TILE, StudsPerTileV=PAVING_TILE,
-                      Texture=Content(url), Color3=Color.rgb(c.r, c.g, c.b)))
+def plaza_mouth(m, ids):
+    """Os dois cantos entre a praça redonda e a calçada larga da avenida: o piso do Bairro, rente ao chão, um pouco mais baixo que a praça."""
+    color, image, tile, tint = travessas.paving(1, ids)
+    for k in (-1, 1):
+        travessas.plate(m, "PlazaMouth", 28.0, X0, k * travessas.ASPHALT, k * WALK1, 0.05, 0.2, color, image=image, tile=tile, tint=tint)
 
 
-def build_avenue(m, asset_ids=None):
-    L = MAP["AvenueLength"]
-    W = MAP["AvenueWidth"]
-    asphalt = (92, 92, 102)
-    # a pista em peças (a mesma faixa de antes), uma por zona com o asfalto dela (ruas.GROUND) e uma só do Em breve; a da Cidade
-    # Neon molhada, refletindo o neon (Task 21)
-    for n in range(1, 7):
-        a, b = zone_x0(n), zone_x0(n + 1) if n < 6 else X0 + L
-        wet = dict(Reflectance=neon_spec.WET["reflect"]) if n == 4 else {}
-        color = neon_spec.WET["color"] if wet else ruas.GROUND[n]["asphalt"] if n in ruas.GROUND else asphalt
-        m.add(box("Avenue", (a + b) / 2, ROAD - 0.5, 0, b - a, 1, W, color, "Asphalt", **wet))
-    m.add(box("Apron", X0 - 3.5, ROAD - 0.5, 0, 7, 1, W, ruas.GROUND[1]["asphalt"], "Asphalt"))
-    ave = Inst("Model", "AvenueDecor")
-    # meio-fio (com a quina redonda) e calçada em placas de dois tons de ladrilho, dos dois lados
-    # na Cidade Neon a rua brilha: as faixas da borda são de neon ciano, os tracejados de neon rosa (as duas com um halo
-    # translúcido em volta, por baixo delas) e a beira de fora da calçada tem um friso de neon roxo
-    paving = (asset_ids or {}).get(PAVING)
-    neon_x0, neon_x1 = zone_x0(4), zone_x0(5)
-    for n in range(1, MAP["ZoneCount"] + 1):
-        x0 = zone_x0(n)
-        G = ruas.GROUND.get(n)  # o chão da zona (a Cidade Neon e o Em breve ficam como eram)
-        for k in (-1, 1):
-            curb = D(ave, "Curb", x0 + ZL / 2, 0.25, k * (ROAD_HALF + 0.45), ZL, 0.4, 0.8, G["curb"] if G else (214, 214, 218), "Concrete",
-                     solid=True, shadow=False)
-            curb_round(ave, curb, k)
-            if n == 4:
-                D(ave, "LaneLine", x0 + ZL / 2, ROAD + 0.025, k * 15.8, ZL, 0.05, 0.5, (46, 230, 214), "Neon", exact=True, shadow=False)
-                D(ave, "LaneGlow", x0 + ZL / 2, ROAD + 0.02, k * 15.8, ZL - 0.1, 0.02, 2.0, (46, 230, 214), "Neon", exact=True,
-                  shadow=False, transparency=0.7)
-                cuts = [(shops.center_x(sid) - shops.size(sid)[0] / 2 - 1, shops.center_x(sid) + shops.size(sid)[0] / 2 + 1)
-                        for sid in SHOPS if shops.SIDE[sid] == k and x0 < shops.center_x(sid) < x0 + ZL]
-                a = x0
-                for c0, c1 in sorted(cuts) + [(x0 + ZL, x0 + ZL)]:  # o friso para na frente da loja
-                    if c0 - a > 1:
-                        D(ave, "WalkNeon", (a + c0) / 2, SIDEWALK - 0.15, k * (WALK1 + 0.15), c0 - a, 0.5, 0.3, (163, 91, 255), "Neon",
-                          exact=True, shadow=False)
-                    a = c1
-            else:
-                D(ave, "LaneLine", x0 + ZL / 2, ROAD + 0.025, k * 15.8, ZL, 0.05, 0.5, G["line"] if G else (240, 240, 235), exact=True, shadow=False)
-    tile = 20
-    for i in range(int((BARRIER_X - X0) // tile)):
-        G = ruas.GROUND.get(int(tile * i // ZL) + 1)
-        art = ((asset_ids or {}).get(G["walk"]["image"]), G["walk"]["tile"]) if G else None
-        for k in (-1, 1):
-            c = G["walk"]["plain"][i % 2] if G else (214, 205, 190) if i % 2 else (190, 180, 168)
-            pave(D(ave, "Sidewalk", X0 + tile * (i + 0.5), (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, tile, SIDEWALK - FLOOR, WALK1 - WALK0, c, "Concrete", solid=True, shadow=False), paving, art)
-    for n in range(6, MAP["ZoneCount"] + 1):
-        for k in (-1, 1):
-            pave(D(ave, "Sidewalk", zone_x0(n) + ZL / 2, (SIDEWALK + FLOOR) / 2, k * (WALK0 + WALK1) / 2, ZL, SIDEWALK - FLOOR, WALK1 - WALK0, (200, 192, 180), "Concrete", solid=True, shadow=False), paving)
-    for i in range(64):
+def curbs(ave, n, a, b, closed):
+    """O meio-fio de um trecho da avenida (de x = a até b, na zona n), dos dois lados: a colisão, as pedras do modelo e, no meio delas, as rampas
+    da faixa de pedestre e a boca de lobo (travessas.ROADSIDE). Nas zonas fechadas, só os blocos, que colidem."""
+    T = travessas
+    for k in (-1, 1):
+        z = k * T.CURB
+        if closed:
+            T.curb_blocks(ave, (a, z), (b, z), (0, -k), T.H(T.ZONES[6]["curb"]["Pedra"]), solid=True)
+            continue
+        T.curb_wall(ave, a, b, k * (T.CURB - 0.4), k * WALK0)
+        kinds = {"ramp": (6.0, T.ramp), "drain": (5.0, T.drain)}
+        specials = [("ramp", shops.center_x(sid)) for sid in SHOPS] + [("drain", x) for x, side in T.ROADSIDE["drains"] if side == k]
+        T.curb_run(ave, n, (a, z), (b, z), (0, -k),
+                   [(x - a, kinds[kind][0], lambda px, pz, ry, make=kinds[kind][1]: make(ave, n, px, pz, ry)) for kind, x in specials if a < x < b])
+
+
+def road_lines(ave, n, a, b):
+    """A linha da borda (a da zona, ruas.GROUND) num trecho da avenida, rente à sarjeta. Na Cidade Neon ela é de neon ciano, com um halo
+    translúcido por baixo."""
+    G = ruas.GROUND.get(n)
+    for k in (-1, 1):
+        neon = n == 4
+        D(ave, "LaneLine", (a + b) / 2, ROAD + 0.025, k * travessas.LINE, b - a, 0.05, 0.5, (46, 230, 214) if neon else G["line"] if G else (240, 240, 235),
+          "Neon" if neon else "SmoothPlastic", exact=True, shadow=False)
+        if neon:
+            D(ave, "LaneGlow", (a + b) / 2, ROAD + 0.02, k * (travessas.LINE - 0.45), b - a - 0.1, 0.02, 1.3, (46, 230, 214), "Neon", exact=True,
+              shadow=False, transparency=0.7)
+
+
+def walk_neon(ave, a, b):
+    """O friso de neon roxo na beira de fora da calçada da Cidade Neon (de x = a até b): para na frente da loja."""
+    for k in (-1, 1):
+        cuts = [(shops.center_x(sid) - shops.size(sid)[0] / 2 - 1, shops.center_x(sid) + shops.size(sid)[0] / 2 + 1)
+                for sid in SHOPS if shops.SIDE[sid] == k and a < shops.center_x(sid) < b]
+        x = a
+        for c0, c1 in sorted(cuts) + [(b, b)]:
+            if c0 - x > 1:
+                D(ave, "WalkNeon", (x + c0) / 2, SIDEWALK - 0.15, k * (WALK1 + 0.15), c0 - x, 0.5, 0.3, (163, 91, 255), "Neon", exact=True, shadow=False)
+            x = c1
+
+
+def dashes(ave, crossings):
+    """O tracejado do meio, um a cada 25 studs, fora das faixas de pedestre, das bocas das travessas e das lombadas; nas zonas fechadas, uma
+    linha só. Na Cidade Neon, de neon rosa com halo."""
+    busy = [(x - decor.CROSSWALK_HALF - 0.5, x + decor.CROSSWALK_HALF + 0.5) for x in crossings]
+    busy += [(x - travessas.MOUTH, x + travessas.MOUTH) for x, _ in travessas.mouths()]
+    busy += [(x - 2.5, x + 2.5) for x in travessas.ROADSIDE["bumps"]]
+    for i in range(round((BARRIER_X - X0) / 25)):
         x = X0 + 12 + i * 25
-        if neon_x0 < x < neon_x1:
+        if any(x + 4 > c0 and x - 4 < c1 for c0, c1 in busy):
+            continue
+        n = zone_of(x)
+        if n == 4:
             D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, (255, 111, 181), "Neon", exact=True, shadow=False)
             D(ave, "DashGlow", x, ROAD + 0.02, 0, 9, 0.02, 1.6, (255, 111, 181), "Neon", exact=True, shadow=False, transparency=0.7)
         else:
-            G = ruas.GROUND.get(int((x - X0) // ZL) + 1)
-            D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, G["dash"] if G else (255, 215, 80), exact=True, shadow=False)
-    # faixa de pedestre na porta de cada estabelecimento e bueiros (fora das faixas: o aro inteiro com meio stud de folga)
-    crossings = [shops.center_x(sid) for sid in SHOPS]
-    for cx in crossings:
-        decor.crosswalk(ave, cx)
-    clear = decor.CROSSWALK_HALF + decor.MANHOLE_D / 2 + 0.5
-    for n in range(1, MAP["ZoneCount"] + 1):
-        x, z = zone_x0(n) + RNG.uniform(60, 120), RNG.choice((-1, 1)) * 9
-        for cx in crossings:
-            if abs(x - cx) < clear:
-                x = cx + clear if x >= cx else cx - clear
-        rim = decor.manhole(ave, x, z)
-        if n == 4:
+            D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, ruas.GROUND[n]["dash"] if n in ruas.GROUND else (255, 215, 80), exact=True, shadow=False)
+    end = X0 + MAP["AvenueLength"]
+    D(ave, "Dash", (BARRIER_X + end) / 2, ROAD + 0.025, 0, end - BARRIER_X - 4, 0.05, 0.6, (255, 215, 80), exact=True, shadow=False)
+
+
+def road_life(ave):
+    """O que a pista tem de perto (travessas.ROADSIDE): os bueiros, as lombadas com o DEVAGAR de cada lado, as setas, os tachões, os remendos, as
+    trincas e o fio de água da sarjeta. Nada colide."""
+    R, T = travessas.ROADSIDE, travessas
+    for x, z in [q for q in R["manholes"] if q[0] < BARRIER_X]:
+        rim = T.manhole(ave, zone_of(x), x, z)
+        if zone_of(x) == 4:
             rim.attributes["Steam"] = True  # o vapor iluminado da Cidade Neon (a Vida no mapa, Task 21)
-    sand(ave, (asset_ids or {}).get(ruas.SAND["image"]))
-    # postes: um a cada 40 studs de cada lado (desencontrados), até a barreira; na Cidade Neon, de neon; nas outras, o poste da zona
-    # (ruas.LAMPS: o mesmo lugar, a mesma coluna que colide e a mesma luz)
+    for x in [q for q in R["bumps"] if q < BARRIER_X]:
+        T.bump(ave, x)
+        for k in (-1, 1):  # o trânsito anda pela direita: do lado +Z para +X
+            T.slow(ave, x - k * 13.0, k * 11.0, T.facing(k, 0))
+            T.stud(ave, x - k * 5.0, 0.0)
+    for sid in SHOPS:
+        for k in (-1, 1):
+            T.arrow(ave, shops.center_x(sid) - k * 16.0, k * 11.0, T.facing(k, 0))
+    for name, x, z, ry in [q for q in R["patches"] if q[1] < BARRIER_X]:
+        T.patch(ave, zone_of(x), name, x, z, ry)
+    for x, side in R["water"]:
+        T.water(ave, x, side * T.CURB, 0.0 if side > 0 else 180.0)
+
+
+def build_avenue(m, asset_ids=None):
+    """A avenida (travessas.py tem as medidas do corte e as peças): o asfalto de cada zona, o chão invisível na altura da pista por baixo da
+    sarjeta, o meio-fio, a calçada em duas faixas, a pintura, os postes e as entradas das zonas."""
+    ids, T, shut = asset_ids or {}, travessas, MAP["ActiveZones"] + 1  # shut: as zonas fechadas (Em breve), desta em diante, numa peça só
+    end = X0 + MAP["AvenueLength"]
+    stretches = [(n, min(n, 6), zone_x0(n), end if n == shut else zone_x0(n + 1)) for n in range(1, shut + 1)]  # (zona, a cara dela, x de a até b)
+    # o asfalto em peças, uma por zona aberta e uma só do Em breve; o da Cidade Neon molhado, refletindo o neon (Task 21)
+    for n, look, a, b in stretches:
+        wet = dict(Reflectance=neon_spec.WET["reflect"]) if n == 4 else {}
+        m.add(asphalt_plate("Avenue", look, a, b, ids, **wet))
+    m.add(asphalt_plate("Apron", 1, X0 - 7, X0, ids))
+    plaza_mouth(m, ids)
+    ave = Inst("Model", "AvenueDecor")
+    T.base(ave, "AvenueFloor", X0 - 7, end, -T.BASE, T.BASE)
+    for n, look, x0, x1 in stretches:
+        for a, b in T.runs(x0, x1):
+            curbs(ave, look, a, b, n == shut)
+            road_lines(ave, look, a, b)
+            for k in (-1, 1):
+                T.sidewalk(ave, look, a, b, k, ids)
+            if n == 4:
+                walk_neon(ave, max(a, zone_x0(4) + 3), min(b, zone_x0(5) - 3))  # longe dos pilares das entradas
+    crossings = [shops.center_x(sid) for sid in SHOPS]
+    dashes(ave, crossings)
+    for cx in crossings:  # a faixa de pedestre na porta de cada loja
+        T.crosswalk(ave, zone_of(cx), cx, 0.0, 0.0)
+    road_life(ave)
+    sand(ave, ids.get(ruas.SAND["image"]))
+    # os postes (LAMP_X), até a barreira; na Cidade Neon, de neon; nas outras, o poste da zona (ruas.LAMPS)
     neon = ZONE_COLORS[4][1:]
-    for side, first in ((1, X0 + 20), (-1, X0 + 10)):
-        x = first
-        k = 0
-        while x < BARRIER_X:
-            zone = int((x - X0) // ZL) + 1
+    for side in (1, -1):
+        for k, x in enumerate(q for q in lamp_xs(side) if q < BARRIER_X):
+            zone = zone_of(x)
             glow = neon[k % len(neon)] if zone == 4 else None
             own = ruas.LAMPS.get(zone, {})
             decor.street_lamp(ave, x, side * LAMP_Z, side, neon=glow, glow=(255, 226, 170) if zone == 5 else decor.WARM,
                               pole=own.get("pole", (64, 66, 78)), model=own.get("model"))
-            x += 40
-            k += 1
     m.add(ave)
-    # as entradas das zonas 2 a 5 (placas.py)
-    for n in range(2, 6):
-        placas.skip_colors(9)
+    for street in T.build(ids):  # as travessas, uma por zona (a da zona fechada, só o chão)
+        m.add(street)
+    # as entradas das zonas abertas, da 2 em diante (placas.py)
+    for n in range(2, shut):
         placas.zone_entrance(m, n, zone_x0(n))
     wet_puddles(ave)
+
+
+def asphalt_plate(name, n, a, b, ids, **kw):
+    """O asfalto da avenida na zona n, de x = a até b, de sarjeta a sarjeta."""
+    hold = Inst("Model", "Hold")
+    return travessas.asphalt(hold, name, n, a, b, -travessas.ASPHALT, travessas.ASPHALT, ids, **kw)
 
 
 def sand(ave, url):
@@ -1674,11 +1717,12 @@ def sand(ave, url):
     S = ruas.SAND
     if not url:
         return
-    for k in (-1, 1):
-        strip = box("AreiaBeira", zone_x0(S["zone"]) + ZL / 2, ROAD + S["lift"], k * S["z"], ZL, S["thick"], S["width"], (236, 198, 134),
-                    transparency=1, collide=False, CanTouch=False, CanQuery=False, CastShadow=False)
-        strip.add(Inst("Texture", "Areia", Face=Token(1), StudsPerTileU=S["tile"], StudsPerTileV=S["width"], Texture=Content(url)))
-        ave.add(strip)
+    for a, b in travessas.runs(zone_x0(S["zone"]), zone_x0(S["zone"] + 1)):
+        for k in (-1, 1):
+            strip = box("AreiaBeira", (a + b) / 2, ROAD + S["lift"], k * S["z"], b - a, S["thick"], S["width"], (236, 198, 134),
+                        transparency=1, collide=False, CanTouch=False, CanQuery=False, CastShadow=False)
+            strip.add(Inst("Texture", "Areia", Face=Token(1), StudsPerTileU=S["tile"], StudsPerTileV=S["width"], Texture=Content(url)))
+            ave.add(strip)
 
 
 def wet_puddles(ave):
@@ -1689,7 +1733,9 @@ def wet_puddles(ave):
     P = neon_spec.PUDDLES
     x0, x1 = zone_x0(4), zone_x0(5)
     crossings = [shops.center_x(sid) for sid in SHOPS if x0 < shops.center_x(sid) < x1]
-    rims = [p.props["CFrame"].p for p in ave.children if p.name == "Manhole" and x0 < p.props["CFrame"].p[0] < x1]
+    # o que a pista tem: os bueiros e a pintura (cada um pelo círculo em volta dele) e a boca da travessa
+    flat = {"RoadManhole": decor.MANHOLE_D / 2, "SlowPaint": 5.6, "RoadArrow": 4.3, "RoadPatch": 3.8, "RoadStud": 0.5, "SpeedBump": 2.0}
+    marks = [(c.props["CFrame"].p, flat[p.name]) for p in ave.children if p.name in flat for c in p.children if c.name == "Anchor"]
     placed = []
     for _ in range(400):
         if len(placed) == P["count"]:
@@ -1700,7 +1746,9 @@ def wet_puddles(ave):
         z = RNG.choice((-1, 1)) * RNG.uniform(P["z"][0] + r, P["z"][1] - r)
         if any(abs(x - cx) < decor.CROSSWALK_HALF + r + 0.5 for cx in crossings):
             continue
-        if any(math.hypot(x - q[0], z - q[2]) < decor.MANHOLE_D / 2 + r + 0.5 for q in rims):
+        if any(math.hypot(x - q[0], z - q[2]) < near + r + 0.5 for q, near in marks) or any(abs(x - q) < 2.0 + r for q in travessas.ROADSIDE["bumps"]):
+            continue
+        if any(abs(x - q) < travessas.MOUTH + r for q, _ in travessas.mouths()):
             continue
         if any(math.hypot(x - px, z - pz) < r + pr + 1.0 for px, pz, pr in placed):
             continue
@@ -1743,12 +1791,8 @@ STREET = {  # cor de cada zona: lixeira, teto do ponto de ônibus, propaganda do
 
 
 def lamp_xs(side):
-    """x de cada poste da avenida do lado `side` (o mesmo passo do build_avenue)."""
-    x, out = (X0 + 20 if side > 0 else X0 + 10), []
-    while x < BARRIER_X:
-        out.append(x)
-        x += 40
-    return out
+    """x de cada poste da avenida do lado `side` (LAMP_X)."""
+    return LAMP_X[side]
 
 
 def crossing_corners():
@@ -1781,21 +1825,17 @@ def bairro_slots(x0):
     return out
 
 
-def build_street(pl):
-    """Vida na calçada (Task 25), zonas 1 a 5: bancos, lixeiras, floreiras e hidrante na beira de fora da calçada (o meio
-    fica livre para andar); ponto de ônibus e banca de jornal logo depois dela; a placa de rua com o nome da rua da zona; na
-    Cidade Neon, varais de lâmpadas de neon de poste a poste por cima da pista; no Bairro Nobre, balaustrada de mármore
-    na beira da calçada. Nada na frente das lojas, das faixas de pedestre e dos arcos.
-    Task 32: nas esquinas de cada faixa, o semáforo (props.traffic_light) e a placa de rua (props.street_sign) de cada lado
-    (crossing_corners); a placa da entrada de cada zona é a mesma placa de rua (o nome do jogo por cima, o da rua embaixo). No
-    Bairro, os móveis pequenos e a banca ficam fora da boca de cada ruazinha das casinhas (bairro_slots); o ponto de ônibus,
-    que não cabe entre duas, tapa uma. Cada móvel fica marcado no Placer (pl.sidewalk): a ruazinha não sai atrás dele."""
-    import hideouts  # as zonas com esconderijo: lá a lixeira é a de se esconder, maior (hideouts importa world)
-    m = Inst("Model", "StreetLife")
-    zc = WALK1 - 0.8  # |z| dos móveis da calçada
+def street_plan(pl):
+    """Onde fica cada coisa da calçada (Task 25), zonas 1 a 5, na planta de antes (não sorteia nem desenha): bancos, lixeiras, floreiras e
+    hidrante, ponto de ônibus e banca de jornal, a placa de rua com o nome da rua da zona e, no Bairro Nobre, a balaustrada. Nada na frente das
+    lojas, das faixas de pedestre e dos arcos.
+    Task 32: nas esquinas de cada faixa, o semáforo e a placa de rua de cada lado (crossing_corners). No Bairro, os móveis pequenos e a banca
+    ficam fora da boca de cada ruazinha das casinhas (bairro_slots); o ponto de ônibus, que não cabe entre duas, tapa uma. Cada móvel fica
+    marcado no Placer (pl.sidewalk): a ruazinha não sai atrás dele.
+    Devolve [(peça, zona, lado, x, extra)] na ordem em que o build_street desenha."""
+    out = []
     for n in range(1, 6):
         x0 = zone_x0(n)
-        th = STREET[n]
         bus_side = 1 if n % 2 else -1
         for side in (-1, 1):
             busy = [(x - 2.0, x + 2.0) for x in lamp_xs(side) if x0 - 5 < x < x0 + ZL + 5]
@@ -1838,63 +1878,83 @@ def build_street(pl):
                 x = put(11, x0 + 60 + shift, (side * 26.1, 11, 4.4), mouths_ok=True)
                 if x is not None:
                     pl.reserve(x, side * 26.1, 11, 4.4)
-                    props.bus_stop(m, x, side * 25.9, 0 if side > 0 else 180, FLOOR, th["roof"], th["ad"], th.get("neon", False))
+                    out.append(("bus_stop", n, side, x, None))
             elif n in (1, 4):
                 x = put(6.4, x0 + 130 + shift, (side * 26.4, 6.4, 5))
                 if x is not None:
                     pl.reserve(x, side * 26.4, 6.4, 5)
-                    props.newsstand(m, x, side * 26.3, 0 if side > 0 else 180, FLOOR, color=(46, 120, 90) if n == 1 else (60, 50, 110))
-            # o que a rua da zona trocou (ruas.OUT) sorteia o mesmo e não aparece: o resto do mapa fica no lugar
-            gone = ruas.OUT.get(n, ())
-
-            def piece(kind, helper):
-                return decor.skipped(helper) if kind in gone else helper
-
-            paint = dict(zip(("wood", "metal"), ruas.BENCH[n])) if n in ruas.BENCH else {}
-            for pref in (x0 + 48 + shift, x0 + 152 + shift):
-                x = put(4.4, pref)
+                    out.append(("newsstand", n, side, x, None))
+            wanted = [("bench", 4.4, x0 + 48 + shift), ("bench", 4.4, x0 + 152 + shift), ("bin", 1.3, x0 + 33 + shift), ("bin", 1.3, x0 + 118 + shift)]
+            wanted += [("planter", 3.2, x0 + 84 + shift), ("planter", 3.2, x0 + 176 - shift)] if n != 5 else []
+            wanted += [("hydrant", 0.9, x0 + 100 + shift)]
+            wanted += [("sign", street_spec.SIGN["board"][0], x0 + 14)] if side > 0 else []  # a placa da entrada da zona
+            for kind, w, pref in wanted:
+                x = put(w, pref)
                 if x is not None:
-                    props.street_bench(m, x, side * (WALK1 - 0.75), 180 if side > 0 else 0, **paint)
-            # a lixeira inteira na calçada, encostada na beira de fora (o lugar ao longo dela é o de antes de ela crescer)
-            bs = props.BIN_HIDE if n in hideouts.ZONES else props.BIN_SCALE
-            for pref in (x0 + 33 + shift, x0 + 118 + shift):
-                x = put(1.3, pref)
-                if x is not None:
-                    piece("bin", props.bin_)(m, x, side * (WALK1 - 0.05 - props.BIN_R * bs), color=th["bin"], s=bs)
-            if n != 5:
-                for pref in (x0 + 84 + shift, x0 + 176 - shift):
-                    x = put(3.2, pref)
-                    if x is not None:
-                        flw = [(255, 111, 181), (255, 200, 61)] if n == 3 else None
-                        piece("planter", props.planter)(m, x, side * zc, 0, box=th["box"], leaf=(90, 150, 80) if n == 3 else None, flowers_=flw)
-            x = put(0.9, x0 + 100 + shift)
-            if x is not None:
-                piece("hydrant", props.hydrant)(m, x, side * zc)
-            if side > 0:  # a placa da entrada da zona (Task 32: a placa de rua com o nome da rua da zona)
-                x = put(street_spec.SIGN["board"][0], x0 + 14)
-                if x is not None:
-                    props.street_sign(m, x, side * street_spec.SIGN_Z, street_spec.STREETS[n])
-            for kind, x, _, phase in corners:  # Task 32: as esquinas das faixas
-                if kind == "light":
-                    props.traffic_light(m, x, side * LAMP_Z, side, phase)
-                else:
-                    props.street_sign(m, x, side * street_spec.SIGN_Z, street_spec.STREETS[n], ry=0 if side > 0 else 180)
+                    out.append((kind, n, side, x, None))
+            out += [("light" if kind == "light" else "corner", n, side, x, phase) for kind, x, _, phase in corners]
             if n == 5:  # balaustrada logo depois da calçada, em trechos (com passagens), fora da frente da loja
                 a = x0 + 9
                 while a < x0 + ZL - 12:
                     b = min(a + 22, x0 + ZL - 9)
                     clear = all(b + 0.5 <= c0 or a - 0.5 >= c1 for c0, c1 in busy if c1 - c0 > 8)
                     if clear and b - a > 6:
-                        piece("balustrade", props.balustrade)(m, a, b, side * (WALK1 + 0.45), FLOOR)
+                        out.append(("balustrade", n, side, a, b))
                     a = b + 6
-        if n == 4:  # varais de neon cruzando a pista em zigue-zague, de poste a poste
-            cols = ZONE_COLORS[4][1:] + [(255, 200, 61)]
-            top = SIDEWALK + 12.9
-            for xa in lamp_xs(1):
-                if x0 < xa - 10 and xa < x0 + ZL:
-                    props.string_lights(m, (xa, top, LAMP_Z), (xa - 10, top, -LAMP_Z), cols)
-                if x0 < xa and xa + 30 < x0 + ZL:
-                    props.string_lights(m, (xa, top, LAMP_Z), (xa + 30, top, -LAMP_Z), cols[::-1], sag=2.6, bulbs=9)
+        if n == 4:
+            out.append(("strings", n, 0, x0, None))
+    return out
+
+
+def neon_strings(m, n):
+    """Os varais de neon da Cidade Neon cruzando a pista em zigue-zague, de poste a poste: cada poste do lado +Z ao vizinho de antes e ao de
+    depois do lado -Z."""
+    x0, cols, top = zone_x0(n), ZONE_COLORS[4][1:] + [(255, 200, 61)], SIDEWALK + 12.9
+    right, left = ([x for x in lamp_xs(side) if x0 < x < x0 + ZL] for side in (1, -1))
+    for xa in right:
+        before, after = [x for x in left if x < xa], [x for x in left if x > xa]
+        if before:
+            props.string_lights(m, (xa, top, LAMP_Z), (before[-1], top, -LAMP_Z), cols)
+        if after:
+            props.string_lights(m, (xa, top, LAMP_Z), (after[0], top, -LAMP_Z), cols[::-1], sag=2.6, bulbs=9)
+
+
+def build_street(plan):
+    """Vida na calçada (Task 25), do street_plan, na planta de agora: os móveis ficam na faixa de serviço, junto do meio-fio (os bancos de costas
+    para a pista, a lixeira encostada na beira), e a faixa de andar fica livre; o ponto de ônibus e a banca, logo depois da calçada. Na Cidade
+    Neon, os varais de neon por cima da pista (neon_strings). O que a rua da zona trocou (ruas.OUT) sorteia o mesmo e não aparece."""
+    import hideouts  # as zonas com esconderijo: lá a lixeira é a de se esconder, maior (hideouts importa world)
+    m = Inst("Model", "StreetLife")
+    for kind, n, side, x, extra in plan:
+        th, back = STREET[n], 0 if side > 0 else 180
+        x = estica.X(x)
+
+        def piece(helper):
+            return decor.skipped(helper) if kind in ruas.OUT.get(n, ()) else helper
+
+        if kind == "bus_stop":
+            props.bus_stop(m, x, side * (WALK1 + 1.95), back, FLOOR, th["roof"], th["ad"], th.get("neon", False))
+        elif kind == "newsstand":
+            props.newsstand(m, x, side * (WALK1 + 2.35), back, FLOOR, color=(46, 120, 90) if n == 1 else (60, 50, 110))
+        elif kind == "bench":
+            paint = dict(zip(("wood", "metal"), ruas.BENCH[n])) if n in ruas.BENCH else {}
+            props.street_bench(m, x, side * (WALK0 + 1.2), back, **paint)
+        elif kind == "bin":
+            bs = props.BIN_HIDE if n in hideouts.ZONES else props.BIN_SCALE
+            piece(props.bin_)(m, x, side * (WALK0 + 0.1 + props.BIN_R * bs), color=th["bin"], s=bs)
+        elif kind == "planter":
+            flw = [(255, 111, 181), (255, 200, 61)] if n == 3 else None
+            piece(props.planter)(m, x, side * LAMP_Z, 0, box=th["box"], leaf=(90, 150, 80) if n == 3 else None, flowers_=flw)
+        elif kind == "hydrant":
+            piece(props.hydrant)(m, x, side * (WALK0 + 1.1))
+        elif kind == "light":
+            props.traffic_light(m, x, side * LAMP_Z, side, extra)
+        elif kind in ("sign", "corner"):
+            props.street_sign(m, x, side * street_spec.SIGN_Z, street_spec.STREETS[n], ry=back if kind == "corner" else 0)
+        elif kind == "balustrade":
+            piece(props.balustrade)(m, x, estica.X(extra), side * (WALK1 + 0.45), FLOOR)
+        else:
+            neon_strings(m, n)
     return m
 
 
@@ -2170,18 +2230,21 @@ def build_zone_parts(zones):
 
 def build_edges(m):
     """Muros invisíveis no limite do mundo e a barreira sólida no fim da zona 5 (os enfeites dela não colidem)."""
+    west, east = ground.WEST, X0 + MAP["AvenueLength"] + 55
+    mid, long = (west + east) / 2, east - west + 2
     walls = [
-        ("EdgeN", (720, 40, -EDGE), (1962, 80, 2)), ("EdgeS", (720, 40, EDGE), (1962, 80, 2)),
-        ("EdgeW", (-EDGE, 40, 0), (2, 80, 2 * EDGE)), ("EdgeE", (X0 + MAP["AvenueLength"] + 55, 40, 0), (2, 80, 2 * EDGE)),
+        ("EdgeN", (mid, 40, -EDGE), (long, 80, 2)), ("EdgeS", (mid, 40, EDGE), (long, 80, 2)),
+        ("EdgeW", (west, 40, 0), (2, 80, 2 * EDGE)), ("EdgeE", (east, 40, 0), (2, 80, 2 * EDGE)),
     ]
     for name, (cx, cy, cz), (sx, sy, sz) in walls:
         wall(m, name, cx, cy, cz, sx, sy, sz)
     # barreira: vai de um muro ao outro, 14 de altura
     bx = BARRIER_X
     m.add(box("Barrier", bx, 7, 0, 2, 14, 2 * EDGE, (150, 150, 158), "Concrete"))
-    for k in range(30):
-        c = (230, 60, 50) if k % 2 == 0 else (250, 250, 250)
-        D(m, "BarrierStripe", bx - 1.2, 3.2, -58.5 + k * 4, 0.3, 2.4, 4, c, exact=True, shadow=False)
+    # a tábua branca de um lado ao outro, com as listras vermelhas um fio à frente
+    D(m, "BarrierStripe", bx - 1.2, 3.2, 0, 0.3, 2.4, 144, (250, 250, 250), exact=True, shadow=False)
+    for k in range(18):
+        D(m, "BarrierStripe", bx - 1.25, 3.2, -68 + k * 8, 0.3, 2.3, 4, (230, 60, 50), exact=True, shadow=False)
     # Task 33 (revisão): a barreira é o tapume que o jogador vê da pista: as artes das zonas fechadas (6, 7 e 8, da esquerda
     # para a direita de quem olha da zona 5) lado a lado embaixo do tapume, viradas para a zona 5 (ry 90)
     arts = Inst("Model", "BarrierArt")
@@ -2192,9 +2255,9 @@ def build_edges(m):
     # cones na frente da barreira (enfeite: não colidem)
     obra = Inst("Model", "BarrierCones")
     for k in range(-4, 5):
-        cone(obra, bx - 5, k * 4.2, ROAD - 0.03)  # o pé entra um pouco na pista (as faixas pintadas ficam dentro dele)
+        cone(obra, bx - 5, k * 5.6, ROAD - 0.03)  # o pé entra um pouco na pista (as faixas pintadas ficam dentro dele)
     for k in (-1, 1):
-        barrier_board(obra, bx - 8, k * 21.4, SIDEWALK)
+        barrier_board(obra, bx - 8, k * (travessas.SPLIT + WALK1) / 2, SIDEWALK)
     m.add(obra)
 
 
@@ -2415,9 +2478,9 @@ def _ladder(zone, kind, name, s, x, z, ry, inner, edge):
 #   height  altura da peça Lane (a pista fica no fundo dela)
 WALK = dict(body=1.0, foot=0.5, step=0.5, head=5.5, slack=0.05, min=10.0, square=13.5, ring=(31.0, 6, 30.0), height=1.0)
 LAMP_FOOT = 0.8  # meia largura da base do poste da calçada (decor.street_lamp, a peça Base de 1,6)
-# |z| da linha das calçadas: entre o pé inteiro na calçada (WALK0 + foot) e o corpo encostando na base dos postes (LAMP_Z -
-# LAMP_FOOT - body); do lado da pista, porque os móveis ficam na beira de fora (build_street) e os postes no meio
-LANE_Z = ((WALK0 + WALK["foot"]) + (LAMP_Z - LAMP_FOOT - WALK["body"])) / 2
+# |z| da linha das calçadas: na faixa de andar, com o corpo rente à faixa de serviço (os postes e os móveis ficam lá), longe das folhas das
+# portas das lojas, que abrem para fora
+LANE_Z = travessas.SPLIT + WALK["body"] + 0.1
 
 
 def _walk_shape(p):
@@ -2545,8 +2608,9 @@ def build_walkways(m, shop_folder):
     hexa = [(r * math.cos(math.radians(a0 + 360 * k / n)), r * math.sin(math.radians(a0 + 360 * k / n))) for k in range(n)]
     candidates += [(hexa[k], hexa[(k + 1) % n], 0) for k in range(n)]
     for zone in range(1, round((BARRIER_X - X0) / ZL) + 1):  # as zonas abertas (a barreira fecha a 5)
-        for side in (1, -1):
-            candidates.append(((zone_x0(zone), side * LANE_Z), (zone_x0(zone) + ZL, side * LANE_Z), zone))
+        for a, b in travessas.runs(zone_x0(zone), zone_x0(zone + 1)):  # a boca da travessa corta a calçada
+            for side in (1, -1):
+                candidates.append(((a + WALK["foot"], side * LANE_Z), (b - WALK["foot"], side * LANE_Z), zone))
     for a, b, zone in candidates:
         lo, hi = (min(a[0], b[0]) - margin, min(a[1], b[1]) - margin), (max(a[0], b[0]) + margin, max(a[1], b[1]) + margin)
         under = [q for q in floors if lo[0] - q[2] <= q[1][1][0] <= hi[0] + q[2] and lo[1] - q[2] <= q[1][1][1] <= hi[1] + q[2]]
@@ -2790,6 +2854,40 @@ def _lane_end(lane, k):
     return x + k * ux * h, z + k * uz * h
 
 
+# para onde vai cada peça da obra da zona 6 que cairia no canto do Banco (open_map), em studs
+BANK_SITE = {"TapumeArte": (-28.6, 0.0), "Hoarding": (-28.6, 0.0), "Worker": (-28.6, 0.0), "DirtPile": (-36.0, 0.0), "Crane": (0.0, -56.0)}
+
+
+def open_map(m, boulevard, decos, pl):
+    """Leva as árvores da calçada e as zonas para a planta de agora (estica.abrir) e acerta o que não anda rígido: a passarela da Praia, que vai
+    da calçada à areia, e os enfeites da praça que ficaram na boca larga da avenida ou embaixo dos painéis do ranking."""
+    contas = estica.abrir([boulevard, *decos.values()], pl)
+    beach_deco, walks = decos[2], []
+    for piece in [c for c in beach_deco.children if c.name == "Boardwalk"]:
+        x, z = estica.lugar(piece)
+        walks.append((x, 1 if z > 0 else -1))
+        contas.esquecer(piece)
+        beach_deco.children.remove(piece)
+    bases_deco = next(c for c in m.children if c.name == "BasesDecor")
+    for piece in list(bases_deco.children):
+        x, z = estica.lugar(piece)
+        near = min(math.hypot(x - bx, z - bz) for *_, bx, bz in ranking.BOARDS)
+        if x > 26 and abs(z) < WALK1 + 5 or near < 8:
+            contas.esquecer(piece)
+            bases_deco.children.remove(piece)
+    # o canto do Banco Cofrão, no fim da zona 6, fica livre (travessas.BANK): a obra que cairia nele vai para antes ou para trás dele
+    bank = travessas.BANK
+    for piece in decos[bank["zone"]].children:
+        x, z = estica.lugar(piece)
+        if z * bank["side"] > 0 and x > bank["lot"][0] - 6:
+            contas.mover(piece, *(BANK_SITE[piece.name] if x < bank["lot"][1] - 5 else (5.0, 0.0)))
+    (x0, x1), (z0, z1), side = bank["lot"], bank["deep"], bank["side"]
+    pl.reserve((x0 + x1) / 2, side * (z0 + z1) / 2, x1 - x0, z1 - z0)
+    contas.feche()
+    for x, side in walks:
+        props.boardwalk(beach_deco, x, side * (WALK1 + 0.25), side * (TERRAIN["Shore"] - ground.BEACH_DRY - 0.05))
+
+
 def build_world(asset_ids=None):
     m = Inst("Model", "Map")  # o chão é terreno (TerrainBuilder): aqui só as peças
     lawn.reset()
@@ -2804,28 +2902,37 @@ def build_world(asset_ids=None):
     # cada parte que sorteia começa da sua semente (common.reseed): mudar uma não embaralha as outras
     reseed(PART_SEEDS["plaza"])
     build_plaza(m)
+
+    # as bases, a calçada, as zonas e o gramado, na planta de antes (estica.py)
+    pl, decos = Placer(), {}
+    with estica.planta_velha():
+        reseed(PART_SEEDS["bases_decor"])
+        build_bases_decor(m)
+        for sid in SHOPS:
+            pl.reserve(*shops.footprint(sid))
+        for n in range(1, MAP["ZoneCount"] + 1):
+            pl.reserve(zone_x0(n), 26, 8, 8)  # pilares dos arcos
+            pl.reserve(zone_x0(n), -26, 8, 8)
+        reseed(PART_SEEDS["boulevard"])
+        boulevard = build_boulevard(pl)
+        plan = street_plan(pl)
+        for n in range(1, MAP["ZoneCount"] + 1):
+            decos[n] = Inst("Model", f"Zone{n}Decor")
+            reseed(n)
+            BIOMES[n](decos[n], pl, zone_x0(n))
+    open_map(m, boulevard, decos, pl)
+
+    # daqui em diante, a planta de agora
     m.add(ranking.build())  # os dois painéis do ranking, perto do disco de nascer (não sorteia)
     reseed(PART_SEEDS["main_arch"])
     build_main_arch(m)
     reseed(PART_SEEDS["avenue"])
     build_avenue(m, asset_ids or {})
-    reseed(PART_SEEDS["bases_decor"])
-    build_bases_decor(m)
-
-    pl = Placer()
-    for sid in SHOPS:
-        pl.reserve(*shops.footprint(sid))
-    for n in range(1, MAP["ZoneCount"] + 1):
-        pl.reserve(zone_x0(n), 26, 8, 8)  # pilares dos arcos
-        pl.reserve(zone_x0(n), -26, 8, 8)
-    reseed(PART_SEEDS["boulevard"])
-    m.add(build_boulevard(pl))
     reseed(PART_SEEDS["street"])
-    m.add(build_street(pl))
-    for n in range(1, MAP["ZoneCount"] + 1):
-        deco = Inst("Model", f"Zone{n}Decor")
-        reseed(n)
-        BIOMES[n](deco, pl, zone_x0(n))
+    m.add(build_street(plan))
+    m.add(boulevard)
+    for n, deco in decos.items():
+        finish_zone(deco, pl, n)
         m.add(deco)
     # Task 28: a tirolesa do morro do Bairro até a areia da Praia e as escadas em 4 telhados (sem sorteio, depois das zonas)
     build_zipline(m, pl)
@@ -2844,6 +2951,7 @@ def build_world(asset_ids=None):
     build_zone_parts(zones)
     shop_folder = shops.build_shops()
     heists = museum.build()  # o Museu do Sol, no terreno vazio do Deserto (não sorteia)
+    cofrao.grow(heists)  # o Banco Cofrão, no fim da zona 6: só entra quando ela abrir (Config.Map.ActiveZones; não sorteia)
     small = small_shops.build(m)  # as cinco lojinhas: tira só o enfeite do terreno delas (não sorteia)
     walkways = build_walkways(m, shop_folder)  # Task 34: as pistas dos pedestres, do mapa já montado (não sorteia)
     m.add(walkways)
@@ -2853,6 +2961,9 @@ def build_world(asset_ids=None):
     import hideouts  # a fuga: esconderijos e bueiros, por cima de tudo o que já está montado (não sorteia); importa world
     hideouts.build_hideouts(m, [shop_folder, heists, small], walkways, posts)
     m.add(ruas.build(asset_ids or {}))  # a rua de cada zona e a noite: por último, no que sobrou livre (não sorteia)
+    import neon_chao  # o chão molhado da Cidade Neon, os letreiros por quarteirão e o beco: com a zona toda montada (não sorteia)
+    if neon_chao.ON_NEW_STREET:  # na junção: os lugares dele ainda são da rua de antes (a frente do chão molhado acerta e liga)
+        neon_chao.build(m, asset_ids or {})
     import carros  # os carros parados no tamanho do boneco, com o mapa inteiro montado (não sorteia); importa world
     carros.grow([m, plots, shop_folder, heists, small, posts])
     return [m, plots, zones, shop_folder, heists, small, posts]

@@ -74,10 +74,10 @@ SKELETON = dict(w=20.0, floor=8.0, heights=(24.0, 32.0, 40.0))
 # a arte do tapume de cada zona fechada (art/obras/make.py; o ID no Shared/AssetIds)
 ART = {6: "tapume_financeiro", 7: "tapume_montanha", 8: "tapume_vulcao"}
 # as artes na face da barreira do lado da zona 5 (world.build_edges): a largura de cada chapa (a altura é a da proporção da
-# arte, 2,5 por 1), o vão entre elas, o alto delas (embaixo da tábua EM BREVE do tapume, que começa em 6,8: placas.hoarding), quanto a
-# face da frente delas fica na frente da face da barreira (bx - 1) e a grossura. As 3 cabem dentro da pista (z de -17,5 a 17,5): longe das
-# pistas dos pedestres das calçadas (|z| 19,51, com 1,05 de folga)
-BARRIER_ART = dict(w=11.4, gap=0.3, top=6.2, front=0.8, depth=0.2)
+# arte, 2,5 por 1), o vão entre elas, o alto delas (embaixo da tábua EM BREVE do tapume, que começa em 10,3: placas.hoarding), quanto a
+# face da frente delas fica na frente da face da barreira (bx - 1) e a grossura. As 3 cabem dentro da pista (z de -23,7 a 23,7): longe das
+# pistas dos pedestres das calçadas (|z| 29, com 1,05 de folga)
+BARRIER_ART = dict(w=15.6, gap=0.3, top=8.6, front=0.8, depth=0.2)
 
 # a terra do monte de terra (world.dirt: a cor dos blocos, que vira Color_Terra) e quanto mais escura é a camada de baixo
 EARTH = (160, 110, 60)

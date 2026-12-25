@@ -209,7 +209,8 @@ def rod(parent, name, p0, p1, d, color, mat="SmoothPlastic", solid=False, shadow
 # ------------------------------------------------------------------ árvores: poucas, longe de onde se corre, só o tronco colide
 TREE_MODELS = ("ArvoreRedonda", "Pinheiro", "Coqueiro", "Cacto")
 TREE_MAX = 80  # dentro dos muros (Config.Terrain.Edge)
-TREE_WALLS = (-260, 1700, 260)  # oeste, leste, lado
+TREE_WALLS = (-260, 2020, 271)  # oeste, leste, lado
+TREE_STREET = 35  # |z| de onde a rua acaba (a pista e as calçadas; as lojas começam aqui)
 TREE_CLEAR = 6  # folga até a pista, a praça, os caminhos das bases, as lojas e os lagos
 TREE_QUOTA = 8  # por zona da avenida (o fundo das bases tem 16): o corte espalha em vez de esvaziar uma ponta
 
@@ -238,7 +239,7 @@ def tree_spot_ok(x, z):
     region = _tree_region(x)
     if sum(1 for p in placed if _tree_region(p[0]) == region) >= (16 if region < 0 else TREE_QUOTA):
         return False
-    if x >= MAP["AvenueStartX"] and _rect_dist(x, z, (45 + east) / 2, 0, (east - 45) / 2, 24) < TREE_CLEAR:
+    if x >= MAP["AvenueStartX"] and _rect_dist(x, z, (45 + east) / 2, 0, (east - 45) / 2, TREE_STREET) < TREE_CLEAR:
         return False
     if math.hypot(x, z) < MAP["PlazaRadius"] + TREE_CLEAR:
         return False

@@ -39,6 +39,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
            # os letreiros gigantes das cinco lojas grandes, em cima do telhado
            "Letreiros",
+           # três das lojinhas por dentro: a sala, o balcão e o que se mexe (o pincel das três é o SalasPincel.py)
+           "SalaSorveteria",
            # o Natal: a árvore da praça, o varal, a bengala, o boneco de neve, o Ladrão Noel e o gorro dos bichinhos
            "Natal",
            # o hacker da vitrine do Lendário: a tranca de gambiarra do pedestal e o aparelho na mão
@@ -63,6 +65,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Pedestres",
            # o portão das bases: as duas folhas que abrem e o cadeado mascarado
            "Portoes",
+           # as lojas grandes por dentro: o balcão, o piso e o que veste as paredes e o teto de cada uma
+           "SalaoEletronicos",
            # o jardim da Madame, no Bairro Nobre: a cerca viva do labirinto, os bichos podados, a estátua e o caminho
            "Labirinto"]
 

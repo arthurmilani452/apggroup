@@ -11,6 +11,7 @@
 	  StoreRules.Apart(cfg, key)               -> quanto custaria comprar separado o que vem no item (Gives e Turbos)
 	  Ter
 	  StoreRules.Owns(cfg, owned, key)         -> tem? (de graça, comprado, ou vindo dentro de outro)
+	  StoreRules.Prizes(cfg, data)             -> as chaves dos prêmios (Kind "Prize") que o save diz que são dele (data.Plaza.Own)
 	  StoreRules.Useless(cfg, owned, key)      -> não vale a pena vender: já tem o item, ou já tem tudo o que vem nele
 	  StoreRules.Dances(cfg, owned)            -> as da roda, na ordem: { { Id, Mine } } (a que ele não tem só entra se estiver à venda)
 	  StoreRules.Times(cfg, owned, what)       -> quantas vezes ("Rob" | "Farm" | "Train") os passes dele valem
@@ -143,6 +144,19 @@ function StoreRules.Owns(cfg: any, owned: { [string]: boolean }, key: any): bool
 		end
 	end
 	return false
+end
+
+function StoreRules.Prizes(cfg: any, data: any): { string }
+	local list = {}
+	local own = if type(data.Plaza) == "table" then data.Plaza.Own else nil
+	for key, mine in if type(own) == "table" then own else {} do
+		local it = item(cfg, key)
+		if mine == true and it and it.Kind == "Prize" then -- só prêmio: um save estragado nunca vira um passe
+			table.insert(list, key)
+		end
+	end
+	table.sort(list)
+	return list
 end
 
 function StoreRules.Useless(cfg: any, owned: { [string]: boolean }, key: any): boolean

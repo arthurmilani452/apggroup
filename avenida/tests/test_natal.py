@@ -117,7 +117,7 @@ def test_the_giver_stands_on_the_tree_base():
 
 def test_the_scene_follows_the_plan():
     """As contas: 8 varais no meio da árvore, nos ângulos dos postes; 14 bengalas em par (raio 46,5 no eixo de cada caminho das bases, a
-    5,2 dele), o gancho (-X do modelo) para dentro; 2 bonecos no raio 52, a 45 e 315 graus, de frente para a árvore."""
+    5,2 dele), o gancho (-X do modelo) para dentro; 2 bonecos no raio 52, a 62 e 298 graus, de frente para a árvore."""
     scene = _scene()
     assert {k: len(v) for k, v in scene.items()} == {"VaralNatal": 8, "BengalaDoce": 14, "BonecoNeve": 2}
     # o +X do modelo girado de t graus aponta para o ângulo -t da praça (x = r cos a, z = r sen a)
@@ -251,7 +251,7 @@ def test_config_and_wiring():
     ids = dict(re.findall(r"^\t(\w+) = (\d+),", config.split("Config.Models = {")[1].split("\n}")[0], re.M))
     assert set(MODELS) <= set(ids), sorted(set(MODELS) - set(ids))
     systems = re.findall(r'"(\w+)"', re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", _read("ServerScriptService", "Main.server.luau")).group(1))
-    assert systems[:3] == ["Models", "Natal", "Swaps"] and systems.index("TerrainBuilder") > 2, systems
+    assert systems[:4] == ["Models", "Natal", "PlazaMonth", "Swaps"] and systems.index("TerrainBuilder") > 3, systems
     data = _read("ServerScriptService", "Game", "Data.luau")
     assert "Natal = { Day = 0, Count = 0 }" in re.search(r"local function defaultData\(\)(.*?)\nend\n", data, re.S).group(1)
     colors = re.search(r"^Config\.Terrain = \{(.*?)\n\}", config, re.S | re.M).group(1)

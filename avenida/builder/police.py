@@ -13,6 +13,7 @@ import math
 
 import common
 import props
+import travessas
 import world
 from decor import D, DL, frame
 from rbxlx import Inst
@@ -22,8 +23,8 @@ ZONES = (2, 3, 4, 5)
 CAR_S = 1.45  # a escala da viatura: o teto na altura da cabeça do boneco (a mesma do Config.Police.Post.Scale e da cena de abertura)
 BODY_W, BODY_L = 4.54 * CAR_S, 9.3 * CAR_S  # a carroceria (largura, comprimento): a do modelo do Blender, 6,6 por 13,5 studs
 BODY_H = 4.2 * CAR_S  # do chão ao alto do giroflex: 6,1 studs
-CURB = world.ROAD_HALF  # a beira da pista; a viatura fica encostada nela
-GAP = 0.6  # folga entre a viatura e o meio-fio (studs)
+CURB = travessas.ASPHALT  # a beira do asfalto; a viatura fica encostada nela
+GAP = 0.6  # folga entre a viatura e a sarjeta (studs)
 LANE_MIN = 14.0  # só pistas com pelo menos isso de comprimento hospedam o posto (a viatura fica ao lado, com folga)
 STEP = 4.0  # de quanto em quanto se tenta um lugar ao longo da pista
 WIDTH = 0.5  # a folga extra (studs) de cada lado ao conferir a viatura com o mapa
@@ -98,9 +99,9 @@ def build_police(m, shop_folder, walkways):
     parts = world._walk_parts([m, shop_folder])
     y0 = world.ROAD
     # o que o carro bate: o que passa de step e fica abaixo do giroflex, e a pintura da pista que não pode ficar embaixo dele
-    # (a faixa de pedestre, que tem 0,05 de altura, e o bueiro)
+    # (a faixa de pedestre, que tem 0,05 de altura, o bueiro, a seta, o DEVAGAR e a lombada)
     obstacles = [shape for p, shape, _ in parts
-                 if (shape[-1] > y0 + world.WALK["step"] and shape[-2] < y0 + BODY_H) or p.name in ("Zebra", "Manhole")]
+                 if (shape[-1] > y0 + world.WALK["step"] and shape[-2] < y0 + BODY_H) or p.name in ("Zebra", "Manhole", "ArrowShaft", "SlowText", "Bump")]
     for zone in ZONES:
         center = world.zone_x0(zone) + world.ZL / 2
         # as pistas de cada lado, as mais perto do meio da zona primeiro; em cada uma, os lugares do meio para as pontas
