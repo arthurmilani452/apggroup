@@ -203,3 +203,33 @@ def test_the_tape_goes_from_leg_to_leg():
     for name, side in (("FitaE", -1), ("FitaD", 1)):
         assert row["spin_axes"][name]["point"] == pytest.approx((side * half, post, 0), abs=0.01), name
     assert row["max"][0] == pytest.approx(half, abs=0.05) and rows()["PorticoChegada"]["max"][0] > half > ARCH["Inside"]
+
+
+def test_the_podium_fits_on_the_sidewalk(ws):
+    """O pódio (Config.FX.Race.Podium) enche num pedaço livre da calçada da praça, sem pedestre atravessando; a capivara, o pombo e a câmera também cabem,
+    e nada tapa a vista. Os degraus são os do desenho."""
+    spot = LOOK[LOOK.index("Podium = {"):]
+    x, _, z = _list(spot, "At")
+    seen = _seen(ws)
+
+    def free(cx, cz, hx, hz, top, low=0.9):
+        return sorted({_name(p) for p, pts in seen if min(q[1] for q in pts) < top and max(q[1] for q in pts) > low and _hits_rect(p, pts, (cx, cz), FLAT, (hx, hz))})
+
+    pod = rows()["Podio"]
+    low, high = pod["min"], pod["max"]
+    assert free(x, z, (high[0] - low[0]) / 2 + 0.6, (high[2] - low[2]) / 2 + 0.6, 12) == []
+    judge, pigeon = _table(spot, "Judge"), _list(re.search(r"Pigeon = \{.*", spot).group(0), "Side")
+    side = _list(re.search(r"Judge = \{.*", spot).group(0), "Side")
+    assert free(x, z - judge["Behind"], 6.4, 1.6, 12) == []  # atrás dos degraus, onde ela pula (o quadro do desenho está de costas para o mapa)
+    assert free(x - side[0], z - side[1], 1.6, 1.6, 7) == [] and free(x - pigeon[0], z - pigeon[1], 1, 1, 4) == []
+    keys = [[float(v) for v in row.split(",")] for row in re.findall(r"\{ ([-\d., ]+) \},", spot[spot.index("Eye = {"):spot.index("Bits = {")])]
+    assert len(keys) >= 4
+    for key in keys:
+        assert free(x + key[1], z + key[3], 0.8, 0.8, key[2] + 1, key[2] - 1) == [], key  # a câmera não fica dentro de nada
+    assert free(x, z + 9, 5, 6, 10) == []  # e, entre ela e o pódio, nada
+    steps = [[float(v) for v in row.split(",")] for row in re.search(r"Steps = \{ \{ (.*?) \} \}", spot).group(1).split(" }, { ")]
+    tops = ast.literal_eval(re.sub(r"(\d) \* GOMO|GOMO", lambda m: str(int(m.group(1) or 1) * 1.28), re.search(r"\nPODIO = (.*?\})", _read("art", "blender", "Corrida.py")).group(1)))
+    assert steps == [pytest.approx([tops[n][0], tops[n][1]]) for n in (1, 2, 3)]
+    for item in _walk(_kids(ws)["Map"]):
+        if _name(item) == "Lane" and item.get("class") == "Part" and abs(_pos(item)[0] - x) < _size(item)[0] / 2 + 8:
+            assert abs(_pos(item)[2] - z) > high[2] - low[2], "pedestre por dentro do pódio"

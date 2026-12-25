@@ -102,4 +102,89 @@ return function(t)
 		t.check(left > B.Count * 0.3 and right > B.Count * 0.3, "para os dois lados")
 		t.check(B.Count <= 40 and B.Low <= 15, "poucas peças")
 	end)
+
+	part("o pódio: enche, põe as três medalhas, do 3º para o 1º, e a cena acaba antes de ele murchar", function()
+		local P = F.Podium
+		t.check(P.Time < R.Podium.Time and P.Late < P.Medal[1], "a cena cabe no tempo do servidor")
+		t.check(P.Medal[3] < P.Medal[2] and P.Medal[2] < P.Medal[1] and P.Medal[3] > P.Up, "a do 1º é a última, com o pódio já cheio")
+		t.check(P.Medal[1] + 1.5 < P.Time, "sobra tempo de ver o 1º dançar")
+		t.check(P.Medal[2] - P.Medal[3] >= P.Judge.Hop * 2 and P.Medal[1] - P.Medal[2] >= P.Judge.Hop * 2, "a capivara cai antes de pular de novo")
+		t.check(Cut.Pop(0, P) < 0.1 and math.abs(Cut.Pop(P.Up, P) - 1) < 1e-6 and math.abs(Cut.Pop(4, P) - 1) < 1e-6, "vazio, cheio e parado")
+		local top = 0
+		for i = 0, 60 do
+			top = math.max(top, Cut.Pop(i / 100, P))
+		end
+		t.check(top > 1.03 and top < 1.2, "passa um pouco do ponto, como balão")
+		for place = 1, 3 do
+			local at = P.Medal[place]
+			t.check(Cut.Drop(at - P.Drop - 0.01, place, P) == nil, "a medalha não aparece antes")
+			near(Cut.Drop(at, place, P) :: number, 0, 1e-6, "na hora dela está no peito")
+			near(Cut.Drop(at + 2, place, P) :: number, 0, 1e-6, "e fica")
+			local before = 2
+			for i = 0, 10 do
+				local left = Cut.Drop(at - P.Drop * (1 - i / 10) + 1e-6, place, P) :: number
+				t.check(left <= before and left <= 1.001, "só desce")
+				before = left
+			end
+		end
+	end)
+
+	part("a capivara do pódio: atrás de quem recebe na hora da medalha, sem atravessar ninguém, e depois do lado", function()
+		local P = F.Podium
+		for _, who in { { 1, 2, 3 }, { 1 }, { 2 }, { 1, 3 }, {} } do
+			local places = {}
+			for _, place in who do
+				places[place] = true
+			end
+			local last
+			for i = 0, 480 do
+				local now = i / 100
+				local x, y, z, pose, there = Cut.Judge(now, places, P)
+				t.check(x == x and y >= 0 and (pose == "Wait" or pose == "Cheer"), "um lugar de verdade")
+				if last then
+					t.check(math.abs(x - last[1]) < 0.35 and math.abs(y - last[2]) < 0.65 and math.abs(z - last[3]) < 0.25, string.format("um tranco em %.2f com %d no pódio", now, #who))
+				end
+				-- em cima do degrau de alguém, ela está sempre atrás dele
+				if math.abs(x) < 8.4 then
+					t.check(z > 3, "passou por dentro do pódio")
+				end
+				last = { x, y, z }
+				if now > 3.6 then
+					t.check(there and math.abs(x - P.Judge.Side[1]) < 1e-6 and y < 1e-6, "no fim está no lugar dela")
+				end
+			end
+			for _, place in who do
+				local x, y, z = Cut.Judge(P.Medal[place], places, P)
+				near(x, P.Steps[place][1], 0.05, "atrás do lugar " .. place)
+				near(y, P.Steps[place][2] + P.Judge.Above, 0.05, "no alto do pulo")
+				near(z, P.Judge.Behind, 0.05, "do lado de trás")
+			end
+		end
+		local x, y, _, pose = Cut.Judge(math.huge, { true }, P)
+		t.check(x == P.Judge.Side[1] and y < 1e-6 and pose == "Cheer", "com menos movimento ela já está no lugar dela")
+	end)
+
+	part("a câmera do pódio: anda macio, fora dos postes, e os três cabem com o nome", function()
+		local P = F.Podium
+		local last
+		for i = 0, P.Time * 100 do
+			local now = i / 100
+			local x, y, z, lx, ly, lz, lens = Cut.Eye(P.Eye, now)
+			t.check(y > 1.5 and z > 13 and z < 21 and math.abs(x) < 7.5, "na beirada da calçada, entre os dois postes")
+			if last then
+				t.check(math.sqrt((x - last[1]) ^ 2 + (y - last[2]) ^ 2 + (z - last[3]) ^ 2) < 0.2, "um tranco em " .. now)
+			end
+			last = { x, y, z }
+			if now >= P.Medal[3] then
+				-- a faixa preta come 11% de cada lado: o alto do nome do 1º e os pés do 3º ficam entre elas
+				local flat = math.sqrt((lx - x) ^ 2 + (lz - z) ^ 2)
+				local tilt, half = math.atan2(ly - y, flat), math.tan(math.rad(lens / 2)) * (1 - 2 * Config.Cutscenes.BarFrac)
+				local far = math.sqrt(x ^ 2 + z ^ 2)
+				local up = math.tan(math.atan2(P.Steps[1][2] + 5.1 - y, far) - tilt)
+				local down = math.tan(math.atan2(0 - y, math.sqrt((x - 4.68) ^ 2 + z ^ 2)) - tilt)
+				t.check(up < half, string.format("a cabeça do 1º saiu por cima em %.2f: %.2f de %.2f", now, up, half))
+				t.check(-down < half, string.format("os pés do pódio saíram por baixo em %.2f: %.2f de %.2f", now, -down, half))
+			end
+		end
+	end)
 end

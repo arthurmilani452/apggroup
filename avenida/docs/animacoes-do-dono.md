@@ -236,6 +236,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `RodaPulo` | A roda-gigante da Praia: o pulo da cabine, o guarda-sol abrindo | no meio do corpo de quem pula | até 1,5 s |
 | `RodaPouso` | O fim do voo de guarda-sol: a areia (ou a água) espirrando | no chão, onde a pessoa pousa | até 2 s |
 | `CorridaFita` | A chegada da corrida: a fita arrebentando no peito de quem cruza. O seu entra no lugar do confete; a cena passa em câmera lenta | no rasgo da fita, na altura do peito, com a frente para onde a pessoa corre | até 0,9 s |
+| `CorridaPodio` | O pódio da corrida: a medalha de ouro acabou de chegar no peito de quem ganhou. O seu entra no lugar do confete | em cima da cabeça do 1º lugar, com a frente para a rua | até 2,5 s |
 | `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
 | `EsteiraTroca` | Chegou uma esteira nova: a festa grande | no meio da lona | até 2,5 s |
 | `Esteira_Velha` | Faísca na tomada, fumaça no motor, porca pulando fora. **Fica ligado** enquanto alguém corre | no meio da esteira, no chão | sempre ligado |
