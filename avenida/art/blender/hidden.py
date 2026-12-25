@@ -76,6 +76,7 @@ FLOATS |= {"CofraoSaguao", "CofraoSala", "CofraoMontanha", "CofraoParede", "Cofr
            "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro"}
 # ---- fim do Banco Cofrão por dentro
 FLOATS |= {"GatoBandido"}  # o beco (Beco.py): em cima do ar-condicionado, visto da calçada
+FLOATS |= {"GambaSucata", "GambaSucataPerto"}  # o Ferro-Velho (FerroVelho.py): o vendedor em cima do caixote, atrás do balcão
 FLOATS |= {"PodaPombo", "PodaGato", "PodaCapivara", "QuepePerdido"}  # o labirinto do Bairro Nobre (Labirinto.py): em cima dos pilares da cerca viva
 # ---- a senha, o cartão e a quadrilha (Toucinho.py e Desenhos.py): a miniatura fica na estante, a placa no prego e a bandeira no pilar. O Barão fica no chão
 FLOATS |= {"Porquinho", "PlacaCartao", "BandeiraQuadrilha"}

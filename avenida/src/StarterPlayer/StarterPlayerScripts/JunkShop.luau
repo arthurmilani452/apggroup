@@ -10,6 +10,9 @@
 	  JunkShop.Close()
 	Os textos e a comparação vêm do Shared/ShopView (testado no Lune); a compra só passa pelo PanelKit.Buy.
 	A lógica da porta, do arrasto e do fechamento veio do lote do Codex, testada por ele no Studio.
+	A cena de entrar e o gambá (JunkScene) se ligam por dois ganchos, e sem eles a loja é a de sempre:
+	  JunkShop.Entrance(abrir)   - apertaram E no balcão: passa a cena e chama abrir()
+	  JunkShop.Watch(o quê, s, id?) - "Open" (devolve true quando a cena já fez a vez da porta de aço), "Pick", "Bought", "Short" e "Closed"
 ]]
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -37,6 +40,20 @@ local T = Locale.T
 local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 
 local JunkShop = {}
+JunkShop.Entrance = nil :: ((open: () -> ()) -> ())?
+JunkShop.Watch = nil :: ((what: string, s: any, id: string?) -> boolean?)?
+
+local function tell(what: string, s: any, id: string?): boolean
+	local watch = JunkShop.Watch
+	if not watch then
+		return false
+	end
+	local ok, done = pcall(watch, what, s, id)
+	if not ok then
+		warn("[JunkShop] a cena falhou:", done)
+	end
+	return ok and done == true
+end
 
 local function sortedIds(defs: { [string]: any }): { string }
 	local ids = {}
@@ -335,6 +352,7 @@ local function choose(s: any, id: string)
 	s.Buy.NextSelectionLeft = s.Entries[id].Button
 	showItem(s)
 	refresh(true)
+	tell("Pick", s, id)
 end
 
 ---------------------------------------------------------------------
@@ -461,8 +479,12 @@ local function buildCard(s: any, host: Instance)
 		local id, tab = s.Id, TABS[s.Tab]
 		local view = ShopView.Button(latest, tab.Kind, id)
 		local star = if tab.Kind == "Weapon" then (latest.Weapons[id] or 0) + 1 else 1
-		if PanelKit.Buy(buy, view.Kind, id, latest) and state == s and s.Id == id then
+		local bought = PanelKit.Buy(buy, view.Kind, id, latest)
+		if bought and state == s and s.Id == id then
 			stamp(s, star)
+		end
+		if bought or not view.Ok then
+			tell(if bought then "Bought" else "Short", s, id)
 		end
 	end)
 	s.Buy, s.BuyText = buy, buyText
@@ -588,10 +610,12 @@ function JunkShop.Open(snapshot: any)
 			if state == s then
 				state = nil
 			end
+			tell("Closed", s)
 		end,
 	})
 	s.Shell = shell
 	state = s
+	s.Intro = not tell("Open", s)
 
 	-- a parede de peças: tudo cabe, sem rolagem
 	s.List = clear(shell.Body, "Items", UDim2.new(), UDim2.new(), 4)
@@ -613,7 +637,11 @@ function JunkShop.Open(snapshot: any)
 	shell.Fitted.Event:Connect(function()
 		layout(s)
 	end)
-	shutter(s)
+	if s.Intro then
+		shutter(s)
+	else
+		firstTime = false -- a cena já entrou na loja
+	end
 
 	-- longe do balcão o painel fecha sozinho
 	task.spawn(function()
@@ -638,10 +666,13 @@ function JunkShop.Start(onTriggered: (() -> ())?)
 		if parent and parent:IsA("Attachment") then
 			cachedPoint = parent
 		end
-		if onTriggered then
-			onTriggered()
-		else
+		local open = onTriggered or function()
 			JunkShop.Open(latest)
+		end
+		if JunkShop.Entrance then
+			JunkShop.Entrance(open)
+		else
+			open()
 		end
 	end)
 end

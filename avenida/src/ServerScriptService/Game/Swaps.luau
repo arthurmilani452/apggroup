@@ -162,6 +162,18 @@ local function leftover(d: BasePart): boolean
 	})
 end
 
+-- `d` é de outra âncora, posta dentro desta (o vendedor dentro do Ferro-Velho)? Ela troca por conta própria, na hora dela
+local function inner(anchor: Instance, d: Instance): boolean
+	local up = d.Parent
+	while up and up ~= anchor do
+		if up:GetAttribute("Model3D") ~= nil then
+			return true
+		end
+		up = up.Parent
+	end
+	return false
+end
+
 function Swaps.Apply(anchor: Model, template: Instance): Model?
 	local ghost = anchor:FindFirstChild("Anchor")
 	if not ghost or not ghost:IsA("BasePart") then
@@ -200,12 +212,12 @@ function Swaps.Apply(anchor: Model, template: Instance): Model?
 	-- que colide (a casca das lojas: paredes, piso, telhado) é a estrutura, que continua colidindo: fica quase invisível
 	-- (WallModelAlpha, abaixo do SeeThrough), então golpe e tiro não passam por ela, como antes da troca
 	for _, d in anchor:GetDescendants() do
-		if d:IsA("SurfaceGui") and d:GetAttribute("BlockOnly") == true then
+		if d:IsA("SurfaceGui") and d:GetAttribute("BlockOnly") == true and not inner(anchor, d) then
 			d:Destroy()
 		end
 	end
 	for _, d in anchor:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "Hitbox" and d.Name ~= "Anchor" then
+		if d:IsA("BasePart") and d.Name ~= "Hitbox" and d.Name ~= "Anchor" and not inner(anchor, d) then
 			if leftover(d) then
 				d:Destroy() -- o jogo não usa streaming: cada peça escondida ficaria na memória de todo celular
 			else

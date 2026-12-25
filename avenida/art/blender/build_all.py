@@ -108,7 +108,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o túnel da casa (Shared/TunnelLook): o alçapão, o Doutor Tatu, o carrinho de mina, o trecho e a tábua do mapa
            "Tunel",
            # a praça nova: o piso inteiro (o meio-fio, o calçadão de ondas, a rosa dos ventos e o mármore), o banco em arco e o caminho das bases
-           "PracaNova"]
+           "PracaNova",
+           # o Ferro-Velho: o ônibus velho que virou loja na praça
+           "FerroVelho"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

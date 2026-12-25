@@ -3293,6 +3293,12 @@ Config.Models = {
 	PecaBateria = 0,
 	PecaPezinho = 0,
 	-- fim do Delegado Robô
+	-- ---- o Ferro-Velho (FerroVelho.py): o ônibus que virou loja
+	OnibusSucata = 0,
+	GambaSucata = 0, -- o vendedor no mapa
+	GambaSucataPerto = 0, -- o mesmo com mais lados: a cena da loja e o canto do painel
+	LojaSucata = 0, -- o ônibus por dentro: só na cena da loja
+	-- ---- fim do Ferro-Velho
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -5142,5 +5148,27 @@ Config.UI.Gang = {
 	Top = 18, TopTall = 34, Row = 78, RowTall = 104, Left = 292, Flag = 204, FlagTall = 330, Seat = 106, SeatTall = 136, Foot = 78, FootTall = 96,
 	Card = { W = 440, H = 176, Button = 66, Life = 30 }, -- o cartãozinho de convite (Life: quanto fica na tela, em s)
 }
+
+-- Entrar no Ferro-Velho (StarterPlayerScripts/JunkScene; as contas no Shared/JunkSceneRules) e o gambá que vende lá. É só enfeite, na tela de quem apertou:
+-- quem decide a compra continua sendo o servidor. Os tempos da cena e os sons estão no JunkSceneRules (Times e Beats).
+Config.JunkShop = {
+	Near = 36, Far = 70, -- (studs do balcão) perto, a loja por dentro já fica montada, fora do mundo; longe, desmonta
+	Up = 380, -- ela é montada bem acima do próprio ônibus: a câmera vai e volta sem tirar nem pôr nada do mapa
+	Walk = 6, -- saiu andando mais que isto (studs) durante a cena: ela acaba na hora
+	-- no mapa: até Range studs ele olha e respira; a até Hello do balcão, acena. Os limites do pescoço, em graus, e a pressa
+	Vendor = { Range = 30, Hello = 11, Turn = 62, Up = 26, Down = 22, Rate = 5 },
+	-- no canto do painel, em pixels de referência: Free = o vão que precisa ter do lado; Lap = quanto encosta na borda; Share = da altura do painel;
+	-- Ratio = largura / altura; Foot = o pé dele, acima do pé do painel; MinPx = menor que isto na tela não vale a pena
+	Corner = { Free = 96, Lap = 12, Share = 0.56, Ratio = 0.8, Foot = 4, MinPx = 110, LowFps = 12 },
+	-- a luz lá dentro: o escuro e o aceso das lâmpadas, o ar e as duas lâmpadas de verdade (com gráficos leves, nenhuma)
+	Light = { Dark = 0x2B2333, Warm = 0x9C8878, Air = 0x2A1E1C, Tint = 0xFFF4E6, Lamp = 0xFFD9A0, Power = 1.5, Range = 21, Glare = 0xFFE9C4 },
+	-- a fumacinha da porta e a poeira de quando ele pula (FX.Puff)
+	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 6, Life = 0.55, Speed = 6, Spread = 26, Size = { 0.4, 1.5 }, Alpha = 0.5, Color = { 244, 236, 222 }, Glow = 0.1, Rise = 1, Drag = 4 },
+	Gate = { -4.4, 1.5 }, -- o eixo da catraca na loja por dentro (x, z)
+	-- os pontos de giro do desenho (os do GAMBA do builder/plaza.py; o Down = quantos graus os óculos descem da testa até os olhos); nil = medidos nas caixas
+	Joints = { Neck = { 0, 2.84, -0.02 }, Temple = { 0, 3.79, -0.04 }, Rabo = { -0.12, 1.05, 0.52 }, BracoE = { 0.68, 2.46, 0.02 }, BracoD = { -0.68, 2.46, 0.02 }, Down = 55 } :: any,
+	Hinges = { PortaA = { -6.85, 0.95, 0.42 }, PortaB = { -4.25, 0.95, 0.42 } } :: any, -- as dobradiças da porta, no quadro do ônibus (as do DOOR); nil = a borda de fora de cada folha
+}
+Config.FX.Shake.LojaEntrar = 0 -- a cena tem a câmera dela: o efeito não treme a de quem está jogando
 
 return Config

@@ -567,10 +567,10 @@ def test_plaza_to_base_corridors_clear(tmp_path):
 
 
 def test_junk_pile_and_its_cars_moved_together():
-    """A pilha de carros amassados (a Hitbox, plaza.PILE) foi 1,5 stud para -x, e os carros do FerroVelho (Carros_...)
-    foram junto: o centro de cada MeshPart Carros_ fica na Hitbox."""
+    """A pilha de carros amassados (a Hitbox, plaza.PILE) foi 1,5 stud para -x, e os carros do Ferro-Velho (Carros_... do OnibusSucata)
+    ficam nela: o centro de cada MeshPart Carros_ fica na Hitbox."""
     assert plaza.PILE["center"] == (7.35, -2.1)
-    row = _rows()["FerroVelho"]
+    row = _rows()["OnibusSucata"]
     (cx, cz), (sx, _, sz) = plaza.PILE["center"], plaza.PILE["size"]
     cars = {k: v for k, v in row["part_centers"].items() if k.startswith("Carros_")}
     assert cars
