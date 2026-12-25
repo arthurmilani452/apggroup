@@ -72,6 +72,13 @@ end
 
 local function refill(pool: Pool)
 	local level = levelOf(pool.part)
+	if #pool.looks == 0 then -- as imagens são lidas no primeiro tombo, ainda inteiras
+		for _, d in pool.part:GetDescendants() do
+			if d:IsA("ImageLabel") then
+				table.insert(pool.looks, { label = d, size = d.Size, at = d.Position, alpha = d.ImageTransparency })
+			end
+		end
+	end
 	for _, look in pool.looks do
 		local label = look.label
 		if level < 0.02 then -- espirrou agora: esvazia quando ele bate no chão
@@ -98,11 +105,6 @@ local function addPool(part: BasePart)
 	end
 	local right = part.CFrame.RightVector
 	local pool: Pool = { part = part, water = PuddleRules.Water(part.Position.X, part.Position.Z, right.X, right.Z, half.X, half.Z), looks = {} }
-	for _, d in part:GetDescendants() do
-		if d:IsA("ImageLabel") then
-			table.insert(pool.looks, { label = d, size = d.Size, at = d.Position, alpha = d.ImageTransparency })
-		end
-	end
 	table.insert(pools, pool)
 	part:GetAttributeChangedSignal("Dry"):Connect(function()
 		refill(pool)
@@ -207,14 +209,18 @@ function PuddleFX.Start()
 		end
 	end)
 	local map = Workspace:WaitForChild("Map", 30)
-	local home = map and map:FindFirstChild("NeonChao")
-	for _, part in if home then home:GetChildren() else {} do
+	local home = map and map:WaitForChild("NeonChao", 30)
+	if not home then
+		return
+	end
+	local function look(part: Instance)
 		if part.Name == "PocaNeon" and part:IsA("BasePart") then
 			addPool(part)
 		end
 	end
-	if #pools == 0 then
-		return
+	home.ChildAdded:Connect(look) -- num celular lento o mapa ainda está chegando
+	for _, part in home:GetChildren() do
+		look(part)
 	end
 	local warned = false
 	while true do
