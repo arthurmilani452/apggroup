@@ -4420,7 +4420,7 @@ Config.CofraoLook = {
 		Rate = { Smoke = 7, Spark = 25 }, -- por segundo, soltando
 	},
 	-- a luz dourada que sai do cofre e as moedas que rolam (sem elas nos gráficos leves e no menos movimento)
-	Gold = { Color = { 255, 212, 120 }, At = { 0, 8, 37 }, Range = 44, Bright = 2.6, Rest = 0.7 },
+	Gold = { Color = { 255, 212, 120 }, At = { 0, 8, 37 }, Range = 44, Bright = 3, Rest = 1.3 },
 	Coins = { Count = 12, Size = { 0.24, 1.7 }, Color = { 255, 200, 61 }, From = 34, Wide = 4.5, Speed = { 13, 24 }, Slow = 1.25, Spread = { -30, 14 }, Fall = 0.35 },
 
 	-- a cena da porta, só para quem está nela. Cada tomada: At -> To = a câmera; Look -> Then = para onde olha; Lens = a lente (graus)
