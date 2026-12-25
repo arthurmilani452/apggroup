@@ -472,7 +472,7 @@ built.CartazProcurado = function(put)
 		put.Box(0xF6E6C0, { -0.83 + i * 0.332, -1.2 - 0.03 * (i % 2), -0.23 }, { 0.235, 0.235, 0.038 }, { 0, 0, 45 })
 	end
 	put.On("Foto")
-	put.Box(0xCFA672, { 0, 0.29, -0.254 }, { 1.12, 1.12, 0.02 })
+	put.Box(0xCFA672, { 0, 0.26, -0.254 }, { 1.12, 1.12, 0.02 })
 	put.On("Prego")
 	for _, s in { -1, 1 } do
 		put.Rod(0x6E7688, { s * 0.84, 1.16, -0.27 }, "Z", 0.08, 0.2, METAL)

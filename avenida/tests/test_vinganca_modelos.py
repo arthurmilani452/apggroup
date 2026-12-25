@@ -1,0 +1,120 @@
+"""As três peças da vingança (art/blender/Vinganca.py): os rótulos que a tela pinta, a face lisa da foto no lugar do retrato, a origem de cada uma, os
+tetos de triângulos, as mesmas medidas da versão em blocos (Shared/MalaLook) e o lugar no models.json."""
+import importlib
+import math
+import os
+import re
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from test_blender_models import BLENDER, rows  # noqa: E402
+
+sys.path.insert(0, BLENDER)
+
+SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
+# nome: (teto de triângulos, os rótulos)
+MODELS = {
+    "CartazProcurado": (700, {"Madeira", "Papel", "Foto", "Prego"}),
+    "CarimboGigante": (900, {"Sola", "Base", "Virola", "Cabo", "Enfeite"}),
+    "MarcaCarimbo": (300, {"Papel", "Tinta", "Prego"}),
+}
+
+
+def _read(name):
+    with open(os.path.join(SHARED, name + ".luau"), encoding="utf-8") as f:
+        return f.read()
+
+
+def _built():
+    pytest.importorskip("bpy")
+    return {m.name: m for m in importlib.import_module("Vinganca").build()}
+
+
+def _points(m, *labels):
+    return [v.co.copy() for g in m.groups.values() if g["label"] != "Pivot" and (not labels or g["label"] in labels) for v in g["bm"].verts]
+
+
+def _box(points):
+    return [min(p[k] for p in points) for k in range(3)], [max(p[k] for p in points) for k in range(3)]
+
+
+@pytest.mark.parametrize("name", sorted(MODELS))
+def test_stats(name):
+    limit, labels = MODELS[name]
+    row = rows().get(name)
+    assert row is not None, f"{name} não está no models.json (rode o build_all.py Vinganca)"
+    assert row["script"] == "Vinganca.py" and row["pivot"] is True and row["part_centers"]["Pivot"] == [0, 0, 0]
+    assert row["limit"] == limit and row["triangles"] <= row["drawn"] <= limit, (row["limit"], row["drawn"], row["triangles"])
+    parts = [p for p in row["parts"] if p != "Pivot"]
+    assert {p.split("_")[0] for p in parts} == labels and len(parts) <= 14, parts
+
+
+def test_script_builds_what_models_json_says():
+    built = _built()
+    import build_all
+
+    assert "Vinganca" in build_all.SCRIPTS and set(built) == set(MODELS)
+    for name, m in built.items():
+        now, row = m.stats(), rows()[name]
+        assert now["triangles"] == row["drawn"], name
+        for key in ("parts", "part_centers", "min", "max"):
+            assert now.get(key) == row.get(key), (name, key)
+        assert os.path.getsize(os.path.join(BLENDER, "out", name + ".fbx")) > 1000
+
+
+def test_painted_by_the_game():
+    """O que muda de cor com o carimbo da pessoa é uma peça só e fosca: a Base do carimbo e a Tinta da marca."""
+    for name, label in (("CarimboGigante", "Base"), ("MarcaCarimbo", "Tinta")):
+        mine = [p for p in rows()[name]["parts"] if p.split("_")[0] == label]
+        assert len(mine) == 1 and not mine[0].endswith(("_Metal", "_Neon")), mine
+
+
+def test_poster_photo_and_origin():
+    """A origem no meio das costas; a Foto lisa, no lugar do retrato da folha do jogo, com os pregos no papel e nada na frente dela."""
+    m = _built()["CartazProcurado"]
+    lo, hi = _box(_points(m))
+    assert abs(hi[2]) < 0.001 and lo[2] >= -0.4 and 2.9 <= hi[1] - lo[1] <= 3.1 and 2.2 <= hi[0] - lo[0] <= 2.5, (lo, hi)
+    assert abs(hi[0] + lo[0]) < 0.12 and abs(hi[1] + lo[1]) < 0.12, "no meio"
+    photo = _points(m, "Foto")
+    a, b = _box(photo)
+    face = [p for p in photo if abs(p.z - a[2]) < 1e-5]
+    assert len(face) == 4 and abs((a[0] + b[0]) / 2) < 0.01 and abs((a[1] + b[1]) / 2 - 0.26) < 0.01 and abs(b[0] - a[0] - 1.14) < 0.03, (a, b)
+    front = [p for p in _points(m, "Papel", "Prego", "Madeira") if a[0] + 0.02 < p.x < b[0] - 0.02 and a[1] + 0.02 < p.y < b[1] - 0.02 and p.z < a[2]]
+    assert not front, "nada tapa o retrato"
+    pane = re.search(r"Pane = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}", _read("Config"))
+    w, h, depth = (float(v) for v in pane.groups())
+    flat = [p for p in _points(m, "Papel") if p.z < -depth]
+    assert min(p.z for p in _points(m, "Foto")) > -depth, "a folha do jogo (o retrato e as letras) fica na frente da face lisa"
+    assert all(p.y < -h / 2 + 0.75 for p in flat), "só o canto enrolado passa na frente dela"
+
+
+def test_stamp_origin_is_the_rubber():
+    """O meio da borracha é a origem: é ela que encosta no malote; o cabo sobe, redondo, no meio."""
+    m = _built()["CarimboGigante"]
+    lo, hi = _box(_points(m))
+    assert abs(lo[1]) < 0.001 and 2.5 <= hi[1] <= 2.75 and abs(hi[0] + lo[0]) < 0.01 and abs(hi[2] + lo[2]) < 0.02, (lo, hi)
+    handle = [p for p in _points(m, "Cabo")]
+    assert max(math.hypot(p.x, p.z) for p in handle) <= 0.52 and min(p.y for p in handle) > 0.9
+    assert _box(_points(m, "Sola"))[1][1] <= 0.2
+
+
+def test_mark_is_flat():
+    """A marca é um papel fino: 2,3 de largura, e a tinta não passa da folha do jogo, onde ficam as letras."""
+    m = _built()["MarcaCarimbo"]
+    lo, hi = _box(_points(m))
+    assert abs(hi[2]) < 0.001 and 2.2 <= hi[0] - lo[0] <= 2.4 and 2.2 <= hi[1] - lo[1] <= 2.4, (lo, hi)
+    depth = float(re.search(r"SealPane = \{ [\d.]+, [\d.]+, ([\d.]+) \}", _read("Config")).group(1))
+    assert min(p.z for p in _points(m, "Papel", "Tinta")) > -depth
+
+
+def test_same_size_as_the_block_version():
+    """Sem o modelo o jogo monta a versão em blocos: ninguém muda de tamanho nem de lugar quando o modelo chegar."""
+    text = _read("MalaLook")
+    for name, want in (("CartazProcurado", (2.34, 3.02)), ("CarimboGigante", (2.3, 2.6)), ("MarcaCarimbo", (2.3, 2.3))):
+        assert f"built.{name} = function(put)" in text
+        row = rows()[name]
+        assert abs(row["size"][0] - want[0]) <= 0.12 and abs(row["size"][1] - want[1]) <= 0.12, (name, row["size"])

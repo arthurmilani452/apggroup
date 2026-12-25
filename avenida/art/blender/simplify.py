@@ -64,6 +64,7 @@ DISTANCE |= {part + shop: 15 for shop in ("Eletronicos", "Joalheria", "Quiosque"
 DISTANCE |= {"CofraoPorta": None, "CofraoFuradeira": None, "CofraoPilha": None, "CofraoSaguao": 15, "CofraoSala": 15, "CofraoMontanha": 15,
              "CofraoParede": 15, "CofraoTubo": 15, "CofraoRelogio": 15}
 # ---- fim do Banco Cofrão por dentro
+DISTANCE |= {"CartazProcurado": None, "CarimboGigante": None, "MarcaCarimbo": None}  # a vingança (Vinganca.py): no portão se chega de pertinho
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 
