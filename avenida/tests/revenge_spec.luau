@@ -447,8 +447,8 @@ return function(t)
 	for _, field in t.require("ReplicatedStorage/Shared/RebirthRules").Reset do
 		t.check(field ~= "Revenge", "a ficha limpa não apaga os carimbos")
 	end
-	-- o lugar das duas peças no portão: fora do alcance das folhas abertas (o quanto elas chegam do meio, por nível da cerca), sem entrar no chão, e
-	-- o título do cartaz entre os dois pregos
+	-- o lugar das duas peças no portão: fora do alcance das folhas abertas (o quanto elas chegam do meio, por nível da cerca) e sem entrar no chão; e o
+	-- recado que cabe no malote
 	do
 		local Gate = Config.RevengeLook.Gate
 		local HALF, TALL = 1.2, 1.55 -- a meia largura (torto) e a meia altura da maior das duas
