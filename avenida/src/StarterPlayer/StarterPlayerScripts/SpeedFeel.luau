@@ -136,6 +136,9 @@ local function survey()
 	local key = ("%d %d %.2f %s %d"):format(s.W, s.H, s.Scale, tostring(s.Touch), s.Dock)
 	if key ~= waysFor then
 		waysFor, ways = key, SpeedLook.Ways(s.W, s.H, SpeedLook.Keep(s))
+		for _, one in streaks do
+			one.life = 0 -- virou o celular no meio da corrida: os riscos do lugar antigo podiam cair em cima de um botão
+		end
 	end
 	if painted ~= level then
 		painted = level
@@ -301,6 +304,7 @@ function SpeedFeel.Start()
 	build()
 	while true do
 		if not loop and wanted() then
+			feet.Slow, feet.Fast = os.clock(), nil -- até agora ele estava parado: a arrancada conta daqui
 			loop = RunService.RenderStepped:Connect(function(dt: number)
 				local ok, err = pcall(SpeedFeel.Step, dt)
 				if not ok then
