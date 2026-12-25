@@ -1155,5 +1155,12 @@ task.spawn(function()
 	end)
 	if not ok then
 		warn("[ClientMain] RaceFX falhou:", err)
+-- a Roda das Frutas: o giro, quem está nela, a cena do alto, o PULA! e o voo de guarda-sol (sem ela, a roda-gigante fica parada)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("WheelRide")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] WheelRide falhou:", err)
 	end
 end)

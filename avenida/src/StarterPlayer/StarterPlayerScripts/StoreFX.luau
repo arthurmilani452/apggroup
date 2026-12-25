@@ -189,7 +189,7 @@ end
 local dancing: { [Model]: () -> () } = {} -- boneco -> quem para
 
 -- o que tira a pessoa da dança na hora
-local STOPS = { "Knocked", "Carrying", "Hidden", "Skate", "Zipline" }
+local STOPS = { "Knocked", "Carrying", "Hidden", "Skate", "Zipline", "Wheel", "Parasol" }
 
 function StoreFX.Dance(data: any): boolean
 	local model, id = type(data) == "table" and data.Model, type(data) == "table" and data.Id
