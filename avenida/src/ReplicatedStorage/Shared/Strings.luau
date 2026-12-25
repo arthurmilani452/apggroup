@@ -1055,6 +1055,9 @@ return {
 		ROBO_RETRY = "ele volta em 30 minutos",
 		ROBO_NEXT_WEEK = "sábado que vem tem mais",
 		ROBO_MINI = "MINI DELEGADO",
+		ROBO_CHEST = "DELEGADO",
+		ROBO_FINE = "MULTA",
+		ROBO_DOOR = "NÃO\nABRA",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -2104,5 +2107,8 @@ return {
 		ROBO_RETRY = "he's back in 30 minutes",
 		ROBO_NEXT_WEEK = "more next Saturday",
 		ROBO_MINI = "MINI SHERIFF",
+		ROBO_CHEST = "SHERIFF",
+		ROBO_FINE = "FINE",
+		ROBO_DOOR = "DO NOT\nOPEN",
 	},
 }
