@@ -462,7 +462,7 @@ local ok, err = pcall(function()
 			task.wait(0.1)
 			local away = 0
 			for d, cf in doors do if (d.CFrame.Position - cf.Position).Magnitude > 0.01 then away += 1 end end
-			one.after = { folder = Workspace:FindFirstChild("OpeningScene") ~= nil, gui = playerGui:FindFirstChild("EntradaCena") ~= nil, doors = away, siren = sirens(), fov = math.abs(camera.FieldOfView - before) < 0.01,
+			one.after = { folder = Workspace:FindFirstChild("OpeningScene") ~= nil or Workspace:FindFirstChild("LuzDoLetreiro") ~= nil, gui = playerGui:FindFirstChild("EntradaCena") ~= nil, doors = away, siren = sirens(), fov = math.abs(camera.FieldOfView - before) < 0.01,
 				clock = math.abs(Lighting.ClockTime - ZoneLight.CycleClock()) < 0.05, night = NightLights.IsNight() == night, signs = (if signs.DetailSign:GetAttribute("Escondida") == nil then 0 else 1) + (if signs.Depois:GetAttribute("Escondida") == nil then 0 else 1) }
 			signs.Depois:Destroy()
 		end
@@ -492,11 +492,15 @@ r.titles = {}
 -- arrive = quanto depois do aviso ao servidor o boneco nasce
 local quick = table.clone(Shots[5])
 -- a câmera está na foto da tela de carregamento (o primeiro quadro da abertura)? devolve a que distância e a quantos graus
+local function floods() -- os refletores do letreiro
+	local folder = Workspace:FindFirstChild("LuzDoLetreiro")
+	return if folder then folder:QueryDescendants("PointLight") else {}
+end
 local function photo()
 	local from, to, wide = Rules.Camera(O.Shots[1], 0, attributes:GetAttribute("LessMotion") == true)
 	local want = CFrame.lookAt(Vector3.new(table.unpack(from)), Vector3.new(table.unpack(to)))
 	return { (camera.CFrame.Position - want.Position).Magnitude, math.deg(math.acos(math.clamp(camera.CFrame.LookVector:Dot(want.LookVector), -1, 1))),
-		math.abs(camera.FieldOfView - Rules.Fov(wide, view.X / view.Y)), math.abs(Lighting.ClockTime - O.Clock) }
+		math.abs(camera.FieldOfView - Rules.Fov(wide, view.X / view.Y)), math.abs(Lighting.ClockTime - O.Clock), #floods() - #O.Flood.At }
 end
 quick.Time = 0.3
 local function title(name, opts)
@@ -613,7 +617,7 @@ local function title(name, opts)
 	one.endAt = os.clock() - began
 	Opening.Prepare = Prepare
 	task.wait(0.3)
-	one.left = (if gui.Parent then 1 else 0) + (if playerGui:FindFirstChild("EntradaCena") then 1 else 0) + (if Workspace:FindFirstChild("OpeningScene") then 1 else 0)
+	one.left = (if gui.Parent then 1 else 0) + (if playerGui:FindFirstChild("EntradaCena") then 1 else 0) + (if Workspace:FindFirstChild("OpeningScene") then 1 else 0) + #floods()
 	for _ in binds do one.left += 1 end
 	one.free = _G.Andar and _G.Tela.GuiService.TouchControlsEnabled and _G.Tela.ProximityPromptService.Enabled
 	one.camera, one.siren, one.screen, one.body = camera.CameraType.Name, sirens(), hud.Enabled, me.Head.LocalTransparencyModifier + (if me.UpperTorso.CastShadow then 0 else 1)
@@ -732,8 +736,8 @@ def during(windows, f):
 
 
 def in_photo(got):
-    """A câmera na foto da tela de carregamento: a menos de 0,1 stud e meio grau, com a mesma lente e a mesma hora."""
-    return bool(got) and got[0] < 0.1 and got[1] < 0.5 and got[2] < 0.1 and got[3] < 0.01
+    """A câmera na foto da tela de carregamento: a menos de 0,1 stud e meio grau, com a mesma lente, a mesma hora e os refletores do letreiro acesos."""
+    return bool(got) and got[0] < 0.1 and got[1] < 0.5 and got[2] < 0.1 and got[3] < 0.01 and got[4] == 0
 
 
 def check_quadros(result):

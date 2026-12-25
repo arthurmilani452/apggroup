@@ -180,6 +180,9 @@ def frame_of(f, posed, sizes, home):
     if f.get("fill"):  # a luz que anda com ele, do lado da câmera
         fill = FIX["fill"]
         lights.append([*spot(f["fill"]), int("%02X%02X%02X" % tuple(fill["Color"]), 16), fill["Range"], fill["Brightness"]])
+    if f.get("flood"):  # os refletores do letreiro
+        flood = FIX["flood"]
+        lights += [[*p, int("%02X%02X%02X" % tuple(flood["Color"]), 16), flood["Range"], flood["Brightness"]] for p in flood["At"]]
     first = f["first"]
     where = {}
     for p in f["props"]:

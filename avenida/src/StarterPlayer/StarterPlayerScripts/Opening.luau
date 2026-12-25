@@ -418,9 +418,32 @@ local TURN: { [string]: (number) -> CFrame } = {
 	end,
 }
 
+-- os refletores do letreiro, só neste aparelho e só enquanto dura o fim de tarde da entrada: o sol se põe atrás dele, e sem eles a frente das
+-- tábuas e da placa ficaria na sombra (na foto do carregamento ela está iluminada)
+local floods: Folder? = nil
+
+local function flood(on: boolean)
+	if floods and not on then
+		floods:Destroy()
+		floods = nil
+	elseif on and not floods then
+		local F = O.Flood
+		local folder = Instance.new("Folder")
+		folder.Name = "LuzDoLetreiro"
+		for _, at in F.At do
+			local lamp = piece(folder, "Luz", Vector3.one * 0.2, rgb(F.Color))
+			lamp.Transparency, lamp.CFrame = 1, CFrame.new(v3(at))
+			UI.create("PointLight", { Color = rgb(F.Color), Range = F.Range, Brightness = F.Brightness, Parent = lamp })
+		end
+		folder.Parent = Workspace
+		floods = folder
+	end
+end
+
 function Opening.Dusk(on: boolean, seconds: number?)
 	pcall(ZoneLight.Hold, if on then O.Clock else nil, seconds)
 	pcall(NightLights.Hold, if on then true else nil, if on then nil else (seconds or 0) / 2)
+	pcall(flood, on)
 end
 
 function Opening.Prepare(budget: number, lens: number?): any?

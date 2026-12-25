@@ -28,6 +28,14 @@ return function(t)
 	t.check(total >= 14 and total <= 17 + 1e-6, "a cena dura " .. total)
 	t.check(TC.LoadWait + O.Prepare + total + O.TitleStay <= 33 + 1e-6, "do começo do título até o jogo, sem tocar em nada")
 	t.check(O.TitleStay >= 6, "dá tempo de ver o JOGAR")
+
+	-- os refletores do letreiro (X 47): do lado da praça, mais baixos que as letras e um para cada metade, com o alcance que o Roblox aceita
+	local F = O.Flood
+	t.check(#F.At == 2 and F.At[1][3] == -F.At[2][3] and F.Range <= 60, "dois refletores iguais")
+	for _, at in F.At do
+		t.check(at[1] < 40 and at[1] > O.Shots[1].Camera[1][2][1] and at[2] > 8 and at[2] < 20, "na frente do letreiro e fora da vista")
+		t.check((47 - at[1]) ^ 2 + (20 - at[2]) ^ 2 + at[3] ^ 2 < F.Range ^ 2, "a luz chega até o meio do nome")
+	end
 	-- o aviso de criar o boneco sai no primeiro quadro na base, antes do prazo em que o servidor cria sozinho (2 = a tela de carregamento saindo)
 	local spawn = R.Start(O.Shots, "bueiro")
 	t.check(TC.LoadWait + O.Prepare + 2 + spawn < Config.Plots.TitleTimeout, "o boneco só nasce na base")

@@ -2492,6 +2492,7 @@ Config.ZoneTitle = {
 Config.Opening = {
 	Prepare = 4, TitleStay = 6, Late = 5, Clock = 19.4, Ease = 2.5, DisplayOrder = 29, Bar = 0.06, Caption = { Size = 30, Fade = 0.25 },
 	Siren = 0.3, Glow = { Range = 24, Brightness = 3 }, Fill = { Color = { 255, 233, 207 }, Range = 28, Brightness = 1.2 },
+	Flood = { Color = { 255, 222, 190 }, Range = 38, Brightness = 2.2, At = { { 29, 15, -12 }, { 29, 15, 12 } } }, -- os refletores do letreiro: o sol se põe atrás dele
 	Cops = 3, Bag = { Scale = 1.45, At = { 0, -1.18, 1.45 } }, Cover = 0.07, Eye = { Back = 12.5, Up = 1.5, Tilt = 15 },
 	Scale = { Viatura = 1.45 }, -- quantas vezes o modelo do Blender (a viatura, no tamanho do mapa: Police.Post.Scale); o resto fica como veio
 	Pool = { Puffs = 66, Sparks = 22, Cash = 32 }, -- quantas nuvens, faíscas e notas a cena tem guardadas ("gráficos leves": metade)

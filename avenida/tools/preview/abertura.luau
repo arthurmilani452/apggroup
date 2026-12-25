@@ -58,7 +58,8 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 	if star and not shot.Base then
 		row.fill = Rules.Fill(star, pos)
 	end
+	row.flood = shot == O.Shots[1]
 	table.insert(out, row)
 end
-local fixed = { clock = O.Clock, bar = O.Bar, bag = O.Bag, note = O.Note, fill = O.Fill, glow = O.Glow, caption = O.Caption, scale = Config.UI.Scale }
+local fixed = { clock = O.Clock, bar = O.Bar, bag = O.Bag, note = O.Note, fill = O.Fill, flood = O.Flood, glow = O.Glow, caption = O.Caption, scale = Config.UI.Scale }
 fs.writeFile(process.args[2], serde.encode("json", { fixos = fixed, quadros = out }))
