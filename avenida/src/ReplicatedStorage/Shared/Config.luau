@@ -4583,4 +4583,32 @@ Config.MazeLook = {
 	},
 }
 
+-- O TÚNEL DA CASA (Shared/TunnelRules, Game/Tunnel, StarterPlayerScripts/TunnelHole, TunnelMap e TunnelRide)
+---------------------------------------------------------------------
+-- O Doutor Tatu, um tatu-bola empreiteiro, cava debaixo da casa de tijolo: do alçapão do salão até um bueiro de cada zona, uma parada por vez e
+-- nesta ordem. É obra cara de fim de jogo, só com dinheiro do jogo, e SÓ DE IDA: para casa volta-se a pé, com o malote nas costas.
+-- House = o nível da casa que ela pede. Stops: Price = quanto custa cavar até lá; Time = quanto a obra leva (s), com a pessoa no jogo ou fora dele.
+-- Rest = a espera entre duas viagens (s); Safe = quanto tempo ninguém bate em quem acabou de sair do bueiro (s).
+-- A CONTA (25/12, simulador de horas, não medida com gente): o caminho até o fim do jogo muda menos de 3%. Mudou um preço ou um tempo? Refaça
+Config.Tunnel = {
+	House = 3,
+	Stops = {
+		{ Zone = 1, Price = 150000, Time = 300 }, -- Bairro: 5 min
+		{ Zone = 2, Price = 600000, Time = 1200 }, -- Praia: 20 min
+		{ Zone = 3, Price = 2000000, Time = 3600 }, -- Deserto: 1 h
+		{ Zone = 4, Price = 5000000, Time = 10800 }, -- Cidade Neon: 3 h
+		{ Zone = 5, Price = 12000000, Time = 21600 }, -- Bairro Nobre: 6 h
+		{ Zone = 6, Price = 25000000, Time = 36000 }, -- Centro Financeiro: 10 h
+	},
+	Rest = 20, Safe = 3,
+	Ride = 2.6, -- (s) a viagem: some no alçapão, aparece no bueiro
+	Jump = 1.3, -- (s) a hora da viagem em que o corpo muda de lugar; nesse instante o servidor confere tudo outra vez
+	Mouth = { 45, 0 }, -- onde a rua das casas encontra a avenida: a conta do "CHEGA X s ANTES" vai a pé por ali
+	Reach = 11, -- até tantos studs do alçapão o servidor deixa cavar e viajar (a tela oferece a menos: Prompt)
+	Prompt = 7.5,
+	PromptAt = { 2.6, 0 }, -- o ponto do botão no quadro do alçapão: a altura e o quanto na frente
+	Rate = 3, -- pedidos por segundo por jogador
+	Event = "tunel_obra", EventRide = "tunel_viagem", -- Analytics (campo: parada)
+}
+
 return Config

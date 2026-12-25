@@ -27,6 +27,9 @@ local HomeLayout = {
 	-- a oficina do Zé Gazua (as malas trancadas; o modelo MalaBancada), à esquerda de quem entra: a origem no piso, no meio da frente dela, que olha para
 	-- o meio do salão, um pouco virada para a porta. Size = { largura, altura, fundo } do que segura o corpo
 	Malas = { X = -9.6, Z = -5.6, Yaw = -94, Size = { 8.1, 11.7, 3.5 } }, -- medido nos modelos: livra as quatro casas por 0,4 (na 3 fica o mastro da rede)
+	-- o alçapão do túnel (Config.Tunnel; o modelo Alcapao), à direita de quem entra, só da casa de tijolo em diante: a origem no piso, no meio dele. A
+	-- dobradiça e a placa em pé ficam atrás, em -Z; a frente, +Z, olha para o meio do salão. Size = o lado do quadro. É baixinho: passa-se por cima
+	Tunnel = { X = 7.6, Z = -6.4, Yaw = -90, Size = 5 },
 	-- a máquina de dinheiro (Built.Mint), do lado direito: o frame dela no piso; Yaw em graus (a frente dela, +X, olha para o caminho do meio) e
 	-- Scale = vezes o tamanho do modelo
 	Machine = { X = 18.2, Z = -23.5, Yaw = 180, Scale = 0.76 },

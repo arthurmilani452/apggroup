@@ -272,6 +272,13 @@ function Home.Make(deps: Deps)
 		end
 	end
 
+	-- foi embora por outro caminho (o túnel): já está longe, e a tela não precisa do clarão de quem foi posto para fora
+	function system.Gone(player: any)
+		walks[player] = nil
+		last[player], settle[player] = deps.Now(), deps.Now() + C.Settle
+		setIn(player, nil)
+	end
+
 	function system.Forget(player: any)
 		inside[player], walks[player], last[player], settle[player], walked[player] = nil, nil, nil, nil, nil
 	end
@@ -553,6 +560,13 @@ end
 
 function Home.Leave(player: Player, index: number): boolean
 	return system ~= nil and system.Leave(player, index)
+end
+
+-- o Tunnel chama na hora em que o corpo troca o salão pelo bueiro da zona
+function Home.Gone(player: Player)
+	if system then
+		system.Gone(player)
+	end
 end
 
 -- a base em que ele está por dentro (nil = na rua)

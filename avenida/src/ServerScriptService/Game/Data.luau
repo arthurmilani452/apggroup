@@ -81,6 +81,7 @@ local function defaultData()
 		-- malas trancadas (MalaRules): List = { { Slot, Kind, Ready } } na bancada (Ready = o segundo Unix em que abre), as entregas seguidas sem
 		-- mala, quantas das duas do começo já ganhou e os achados
 		Malas = { List = {}, Dry = 0, Given = 0, Found = {} },
+		Tunnel = { Level = 0, Digging = 0 }, -- o túnel da casa (TunnelRules): as paradas inauguradas e o segundo Unix em que fica pronta a próxima (0 = parado)
 		Race = { Day = 0, Runs = 0, Best = 0 }, -- a corrida da avenida (RaceRules): quantas ele já correu no dia Day e o melhor tempo dele (0 = nenhum)
 	}
 end

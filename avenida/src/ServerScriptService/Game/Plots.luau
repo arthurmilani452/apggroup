@@ -17,6 +17,7 @@ local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local MalaRules = require(ReplicatedStorage.Shared.MalaRules)
 local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
+local TunnelRules = require(ReplicatedStorage.Shared.TunnelRules)
 local Registry = require(script.Parent.Registry)
 local PlotBuilder = require(script.Parent.PlotBuilder)
 
@@ -24,6 +25,7 @@ local Plots = {}
 
 local SIGN_ATTRIBUTES = { "Owner", "OwnerName", "Vault", "Security", "ProtectedUntil", "ShieldUntil", "Alarm", "Trophies" }
 table.insert(SIGN_ATTRIBUTES, "Malas") -- as malas trancadas e os achados na bancada do Zé Gazua
+table.insert(SIGN_ATTRIBUTES, "Tunnel") -- as paradas do túnel e a obra, no alçapão do Doutor Tatu
 
 local models: { [number]: Model } = {}
 local bounds: { [number]: BasePart } = {}
@@ -228,6 +230,7 @@ function Plots.SetSignAttributes(player: Player)
 	plot:SetAttribute("ShieldUntil", tonumber(data.ShieldUntil) or 0)
 	plot:SetAttribute("Trophies", TrophyRules.Encode(data.Trophies and data.Trophies.Items)) -- a tela de cada um desenha as miniaturas
 	plot:SetAttribute("Malas", MalaRules.Encode(data.Malas))
+	plot:SetAttribute("Tunnel", TunnelRules.Encode(data.Tunnel))
 	if plot:GetAttribute("Alarm") == nil then
 		plot:SetAttribute("Alarm", false)
 	end

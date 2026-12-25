@@ -23,6 +23,7 @@
 	  Escape.StateOf(player)              (sumido, raio de escolha ou nil)
 	  Escape.IsHidden(player), Escape.OnSkate(player), Escape.SpeedBonus(player)
 	  Escape.Reveal(player)               acaba com o sumiço e o rastro frio
+	  Escape.Ride(player, part, ride)     o túnel da casa (Game/Tunnel): some por uns segundos e aparece em cima da tampa `part`, só de ida
 	  Escape.Settle(player)               a corrida vai levar a pessoa: sai do esconderijo e do skate, larga o que segurava, ninguém mais a procura
 	  Escape.OnHit(player)                o Combat avisa: tomou um golpe
 ]]
@@ -49,6 +50,10 @@ type Place = {
 	pair: Place?, wait: number?, check: ((any, BasePart) -> (boolean, string?))?, -- só nos bueiros de dois em dois (AddPair)
 }
 
+-- a viagem de um lado só: Seconds = quanto dura; At = a hora em que o corpo muda de lugar (Moved avisa); May = ainda pode? (perguntado nessa hora);
+-- Look = para onde ele olha na chegada; Safe = por quanto tempo ninguém bate nele depois; Out(chegou) = o fim
+export type Ride = { Seconds: number, At: number, Safe: number, Look: CFrame, May: () -> boolean, Moved: (() -> ())?, Out: ((arrived: boolean) -> ())? }
+
 type Hidden = {
 	place: Place,
 	character: Model,
@@ -58,6 +63,7 @@ type Hidden = {
 	untilAt: number,
 	exit: Place?, -- bueiro: por onde sai
 	moveAt: number?, -- bueiro: a hora em que passa para a saída
+	ride: Ride?, -- a viagem do túnel da casa (Escape.Ride)
 	restore: { () -> () }, -- devolve a aparência
 	conns: { RBXScriptConnection },
 }
@@ -762,7 +768,13 @@ function Escape.Leave(player: any, reason: string?)
 	if s.usedAt then
 		s.usedAt = now -- os segundos sem ninguém atrás contam da saída
 	end
-	if h.place.pair then
+	local ride = h.ride
+	if ride then
+		if h.moveAt then
+			h.exit = nil -- a viagem acabou antes de o corpo mudar de lugar: fica onde estava
+		end
+		extend(s, now + ride.Safe, now + ride.Safe + E.Cold.Time)
+	elseif h.place.pair then
 		s.pairWait = now + (h.place.wait or 0)
 	elseif h.place.kind == "sewer" then
 		s.sewerWait = now + E.Sewer.Cooldown
@@ -778,17 +790,26 @@ function Escape.Leave(player: any, reason: string?)
 		local ok, cf = pcall(function()
 			if h.exit then
 				local part = h.exit.part
-				return CFrame.new(part.Position.X, part.Position.Y + standing(h) + 0.1, part.Position.Z) * h.entry.Rotation
+				return CFrame.new(part.Position.X, part.Position.Y + standing(h) + 0.1, part.Position.Z) * (if ride then ride.Look else h.entry.Rotation)
 			end
-			return exitSpot(h)
+			return if ride then h.entry else exitSpot(h)
 		end)
 		carryTo(player, h, if ok then cf else h.entry)
 	end
 	if not knocked(h.character) then
 		h.root.Anchored = false -- o nocaute é dono da âncora dele
 	end
-	anim(player, if h.exit then "SewerOut" else "HideOut", h.root.Position, { Place = (h.exit or h.place).part })
-	if not h.exit then
+	if ride then
+		h.character:SetAttribute("ProtectedUntil", Workspace:GetServerTimeNow() + ride.Safe)
+	end
+	if h.exit or not ride then
+		anim(player, if h.exit then "SewerOut" else "HideOut", h.root.Position, { Place = (h.exit or h.place).part })
+	end
+	if ride then
+		if ride.Out then
+			ride.Out(h.exit ~= nil)
+		end
+	elseif not h.exit then
 		notify(player, "HIDE_OUT")
 	end
 end
@@ -913,6 +934,40 @@ function Escape.Enter(player: any, part: BasePart): (boolean, string?)
 	return true, nil
 end
 
+-- o túnel da casa (Game/Tunnel): some daqui e aparece em cima de `part`. Só de ida: quem confere se pode é quem chama. false = não pôde sair
+function Escape.Ride(player: any, part: BasePart, ride: Ride): boolean
+	local root, character = rootOf(player)
+	local s = stateOf(player)
+	if not root or not character or s.hidden or racing(player) or knocked(character) or root.Anchored then
+		return false
+	end
+	skateOff(player, s, true)
+	slipAway(player)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:UnequipTools()
+	end
+	local now = os.clock()
+	local place: Place = { part = part, kind = "ride", zone = tonumber(part:GetAttribute("Zone")) or 0 }
+	local h: Hidden = {
+		place = place, character = character, root = root, humanoid = humanoid, entry = root.CFrame,
+		untilAt = now + ride.Seconds, exit = place, moveAt = now + ride.At, ride = ride, restore = {}, conns = {},
+	}
+	s.hidden = h
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.Anchored = true
+	character:SetAttribute("Hidden", true)
+	hideLook(h)
+	if isPlayer(player) then
+		task.spawn(function()
+			pcall(function()
+				player:RequestStreamAroundAsync(part.Position, ride.Seconds)
+			end)
+		end)
+	end
+	return true
+end
+
 local function stepHidden(player: any, s: State, now: number)
 	local h = s.hidden
 	if not h then
@@ -924,8 +979,16 @@ local function stepHidden(player: any, s: State, now: number)
 		Escape.Leave(player, "time")
 	elseif h.exit and h.moveAt and now >= h.moveAt then
 		h.moveAt = nil
+		if h.ride and not h.ride.May() then
+			h.exit = nil -- mudou alguma coisa no caminho (um malote nas costas): volta para onde estava
+			Escape.Leave(player, "back")
+			return
+		end
 		local part = h.exit.part
 		carryTo(player, h, CFrame.new(part.Position.X, part.Position.Y + standing(h) + 0.1, part.Position.Z) * h.entry.Rotation)
+		if h.ride and h.ride.Moved then
+			h.ride.Moved()
+		end
 	end
 end
 
