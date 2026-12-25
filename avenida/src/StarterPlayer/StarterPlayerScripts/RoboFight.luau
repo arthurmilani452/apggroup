@@ -882,7 +882,7 @@ local function pose(t: Live, now: number, dt: number)
 	end
 	local joints, extra = RoboPose.At({
 		Phase = t.Phase, T = math.max(0, now - t.Since), Act = if t.Phase == "fight" then a else nil, Now = now, Mad = t.Mad, Look = t.Look, Hop = os.clock() - t.Hop, Clock = if still then 0 else now % 1000, Exit = t.Exit,
-		Post = if t.Body.Made then L.Post else nil,
+		Salute = if t.Body.Made then L.Salute else nil,
 	})
 	local tilt = CFrame.Angles(math.rad(t.Tilt.Z), 0, math.rad(-t.Tilt.X))
 	RoboModel.Place(t.Body, base * tilt, joints, extra, if still then 0 else now)

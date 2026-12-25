@@ -4648,7 +4648,8 @@ Config.Robo.Look = {
 		CoxaE = { Of = "Quadril", At = { -2.7, 7.9, 0.2 } }, CanelaE = { Of = "CoxaE", At = { -3.1, 5.6, 0 } }, PeE = { Of = "CanelaE", At = { -3.4, 3.1, 0.3 } },
 		CoxaD = { Of = "Quadril", At = { 2.7, 7.9, 0.2 } }, CanelaD = { Of = "CoxaD", At = { 3.1, 5.6, 0 } }, PeD = { Of = "CanelaD", At = { 3.4, 3.1, 0.3 } },
 	},
-	Post = { 40, 20, 100 }, -- e o giro do poste dele na continência (o desenho do poste nasce em pé, meio de lado)
+	-- e o braço dele na continência, em graus (POSES do Robo.py): o cotovelo e o poste nasceram noutra direção
+	Salute = { OmbroD = { 9.3, 36.8, 88.3 }, AntebracoD = { 65.5, 4.4, 29.1 }, Cassetete = { -50, -30, -128.1 } },
 	Road = 0.12, Mark = 0.21, High = 0.6, Curb = 23.1, -- o alto da pista; os avisos ficam em Mark, e em High quando passam da guia (|z| > Curb)
 	Bump = { Name = "SpeedBump", X = 119.5, Reach = 12 }, -- a lombada do meio da arena: ele cai em cima e amassa (some enquanto ele está ali, só na tela)
 	Manhole = { 144.3, -9 }, -- o bueiro por onde a cabeça vai embora
@@ -4693,7 +4694,7 @@ Config.Robo.Look = {
 			{ 0, -30, 7, 15, 0, 12, 0, 60 }, { 0.8, -25, 9, 15, 0, 15, 0, 54 }, { 1.6, -20, 11, 18, 2, 15, 0, 54 }, { 2.75, -14, 9, 25, 10, 5, 0, 60 }, { 3.3, -9, 9, 25, 14, 5, -1, 58 },
 		},
 		-- depois do corte (em Cut): a cabeça vem andando de frente para a câmera; a mira é a própria cabeça, HeadUp acima
-		Head = { { 3.3, 38.5, 4.2, -12.5, 0, 0, 0, 50 }, { 5.4, 36.5, 3.4, -14.5, 0, 0, 0, 46 } },
+		Head = { { 3.3, 47, 4.6, -15.5, 0, 0, 0, 48 }, { 5.4, 45.5, 4, -17, 0, 0, 0, 44 } },
 		Cut = 3.3, HeadUp = 1.4, Chase = 0.72, -- Chase: na entrada, quanto da subida até ele a câmera olha (1 = bem no meio dele)
 		EnterTime = 4.5, DownTime = 5.4, Late = 1.4, -- quem chega mais que Late depois do começo vê da rua mesmo
 		Title = { From = 2.5, To = 4.35 }, Reach = 120, -- só para quem está a até Reach dele

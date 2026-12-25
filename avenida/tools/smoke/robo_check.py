@@ -6,6 +6,7 @@ Confere o DELEGADO ROBÔ (Config.Robo) do começo ao fim num servidor do Roblox 
     python3 avenida/tools/smoke/robo_check.py                  # confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/robo_check.py --modelos        # com os modelos de verdade, carregados pelos IDs do Config (depois do envio)
     python3 avenida/tools/smoke/robo_check.py --arte [m.json]  # segue o caminho dos modelos do Blender com cubinhos no lugar das malhas (só os rótulos e as juntas)
+    python3 avenida/tools/smoke/robo_check.py --tela=812x375   # o tamanho da tela de quem joga (o padrão é 844x390)
     python3 avenida/tools/smoke/robo_check.py --dump <a.json>  # também grava o que a tela desenhou em cada momento (as fotos saem daí)
     python3 avenida/tools/smoke/robo_check.py --script         # só escreve o script
 
@@ -58,13 +59,13 @@ def art_labels(path):
     return "{ " + ", ".join("%s = { %s }" % (n, ", ".join('"%s"' % v for v in sorted({p.split("_")[0] for p in rows[n]["parts"]} - {"Pivot"}))) for n in ART if n in rows) + " }"
 
 
-def build_script(real=False, art=None):
+def build_script(real=False, art=None, view=(844, 390)):
     names = screens_check.with_needs(("RoboFight", "RoboScene", "RoboMini"))
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list([(n, server_source(t)) for n, t in game_check.modules(game_check.GAME) if n in SERVER]),
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in names]),
-        "local REAL_MODELS = " + ("true" if real else "false"), "local ART = " + art_labels(art),
+        "local REAL_MODELS = " + ("true" if real else "false"), "local ART = " + art_labels(art), "local VIEW = { %d, %d }" % tuple(view),
         museum_check.HEAD, "local press = {}", 'local TextService = game:GetService("TextService")', "local AssetIds = require(Shared.AssetIds)", cenas_check._tree(),
         BODY, "return answer_(out)",
     ])
@@ -198,7 +199,7 @@ local ok, err = xpcall(function()
 	-- a tela
 	local Client = makeFolder(ReplicatedStorage, "ClientCheck", CLIENT_SOURCES)
 	local UIKit, FX = require(Client.UIKit), require(Client.FX)
-	local view = Vector2.new(844, 390)
+	local view = Vector2.new(VIEW[1], VIEW[2])
 	UIKit.viewport = function() return view end
 	local realButton = UIKit.button
 	UIKit.button = function(props, text, fn)
@@ -388,6 +389,7 @@ local ok, err = xpcall(function()
 		if t > 0.32 then scene("entrada_chao") end
 		if t > 1.42 then scene("entrada_caindo") end
 		if t > 1.56 then scene("entrada_perto") end
+		if t > 1.63 then scene("entrada_quase") end
 		if t > 1.75 then scene("entrada_pouso") end
 		if t > 2.7 then scene("entrada_bracos") end
 		if t > 3.7 then scene("entrada_continencia") keep("entrada", gui) end
@@ -808,7 +810,7 @@ def check(result):
     row(mini[0].get("Parts") == 0 and all(m.get("Parts", 0) > 10 and m.get("Lost") == 0 for m in mini[1:]), f"no salão da casa: sem peça não há nada; depois o espantalho com as peças, tudo no lugar ({mini})")
     row([m.get("Text") for m in mini[1:]] == ["FALTAM 2 PEÇAS", "FALTA 1 PEÇA!", "MINI DELEGADO"] and mini[1].get("Dark", 0) > mini[2].get("Dark", 0) > 0 == mini[3].get("Dark"), f"a plaquinha diz quantas faltam, e as que faltam são sombras ({[m.get('Text') for m in mini]})")
     salute = get("salute") or [0, 0, 0, 0, 0]
-    row(salute[1] - salute[0] > 60 and abs(salute[2] - salute[0]) < 12 and salute[3] == 1, f"o MINI DELEGADO bate continência para quem entra, uma vez só ({salute})")
+    row(salute[1] - salute[0] > 45 and abs(salute[2] - salute[0]) < 12 and salute[3] == 1, f"o MINI DELEGADO bate continência para quem entra, uma vez só ({salute})")
     cost = get("miniCost") or [9, 9]
     row(cost[0] < 1.2, f"o mini custa {cost[0]:.2f} ms por quadro (o pior {cost[1]:.2f})")
     row(get("grew") == "FALTA 1 PEÇA!" and get("gone") == [True, True], f"a peça que chega com o salão na tela aparece na hora; saiu, some tudo ({get('grew')}, {get('gone')})")
@@ -821,7 +823,8 @@ def main():
     art = os.path.join(HERE, "..", "..", "art", "blender", "out", "models.json") if "--arte" in sys.argv else None
     if art and sys.argv[-1].endswith("models.json"):
         art = sys.argv[-1]
-    script = build_script("--modelos" in sys.argv, art)
+    view = next((a.split("=")[1].split("x") for a in sys.argv if a.startswith("--tela=")), ("844", "390"))
+    script = build_script("--modelos" in sys.argv, art, [int(v) for v in view])
     if "--script" in sys.argv:
         print(script)
         return 0

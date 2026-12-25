@@ -8,8 +8,8 @@
 	  • PeE e PeD: onde o pé está, contado do lugar dele em pé. Coxa e canela não aparecem: saem da conta do joelho (o pé fica onde a pose manda)
 	  • Solta: a cabeça fora do corpo (o pescoço dela em px, py, pz)
 	  RoboPose.At(state) -> pose, extra    a pose do instante. state = { Phase, T (segundos na fase), Act, Now, Mad, Look (graus), Hop (segundos desde a
-	                                       última pancada na portinha), Clock, Exit (na queda: onde está o bueiro, { x, z } no quadro dele), Post (o giro
-	                                       do poste na continência, quando o desenho dele nasce noutra direção) }. extra = { Door (graus da portinha), Lit (0 a 1, a sirene acesa), Loose }
+	                                       última pancada na portinha), Clock, Exit (na queda: onde está o bueiro, { x, z } no quadro dele), Salute (o braço
+	                                       da continência, junta por junta, quando o desenho dele é outro: Config.Robo.Look.Salute) }. extra = { Door (graus da portinha), Lit (0 a 1, a sirene acesa), Loose }
 	  RoboPose.Solve(pose, joints) -> { [junta] = CFrame }   leva cada peça de onde ela foi desenhada (em pé) para onde ela está
 	  RoboPose.Mix(a, b, k)                do jeito da pose `a` ao da `b`
 	  RoboPose.Mini(t, clock, look, hold)  o MINI DELEGADO de guarda: t = segundos desde que a pessoa chegou (ele dá um pulinho e bate continência por
@@ -26,7 +26,7 @@ local C = Config.Robo
 local S, D = C.Stomp, C.Donut
 
 export type Pose = { [string]: { number } }
-export type State = { Phase: string, T: number, Act: any?, Now: number?, Mad: number?, Look: number?, Hop: number?, Clock: number?, Exit: { number }?, Post: { number }? }
+export type State = { Phase: string, T: number, Act: any?, Now: number?, Mad: number?, Look: number?, Hop: number?, Clock: number?, Exit: { number }?, Salute: Pose? }
 export type Extra = { Door: number, Lit: number, Loose: boolean }
 
 ---------------------------------------------------------------------
@@ -180,10 +180,9 @@ local OPEN = pose({
 	OmbroE = { 62, 0, -78 }, AntebracoE = { 12, 0, 0 }, OmbroD = { 62, 0, 78 }, AntebracoD = { 12, 0, 0 },
 }, STAND)
 -- continência com o poste na mão: ele mesmo se acerta na testa
-local POST = { 125, 62, 18 } -- o poste do RoboBody atravessado na testa
 local SALUTE = pose({
 	Quadril = { 0, 0, 3, -0.4, 0, 0 }, Tronco = { 5, 4, 5 }, Cabeca = { 0, -6, -12 }, PeE = { 0, 14, 0, 0.5, 0, 0 }, PeD = { 0, -14, 0, -0.5, 0, 0 },
-	OmbroE = { 0, 0, -8 }, AntebracoE = { 8, 0, 0 }, OmbroD = { 104, 0, 34 }, AntebracoD = { 112, 0, 26 }, Cassetete = POST,
+	OmbroE = { 0, 0, -8 }, AntebracoE = { 8, 0, 0 }, OmbroD = { 104, 0, 34 }, AntebracoD = { 112, 0, 26 }, Cassetete = { 125, 62, 18 },
 }, STAND)
 local ZAP = pose({
 	Root = { 0, 0, 0, 0, 0.9, 0 }, Quadril = { 0, 0, 0, 0, 0.2, 0 }, Tronco = { 8, 0, 0 }, Cabeca = { 14, 0, 0 },
@@ -283,8 +282,15 @@ local function crooked(out: Pose, turn: number)
 	add(out, "Bigode", 0, 0, turn, -HANG * (1 - math.cos(a)), HANG * math.sin(a), 0)
 end
 
-local function enter(t: number, post: { number }?): (Pose, Extra)
-	local out = play({ { E.Land - 0.12, BALL }, { E.Land, CROUCH, "In" }, { E.Land + 0.16, pose({ Quadril = { -4, 0, 0, 0, -5.1, 0.6 } }, CROUCH), "Out" }, { E.Rise, CROUCH }, { E.Rise + 0.5, OPEN, "Back" }, { E.Salute - 0.25, OPEN }, { E.Salute + 0.1, SALUTE, "Back" }, { C.Enter - 0.45, SALUTE }, { C.Enter, STAND } }, t)
+local function enter(t: number, own: Pose?): (Pose, Extra)
+	local salute = SALUTE
+	if own then
+		salute = table.clone(SALUTE)
+		for joint, turn in own do
+			salute[joint] = { turn[1], turn[2], turn[3], 0, 0, 0 }
+		end
+	end
+	local out = play({ { E.Land - 0.12, BALL }, { E.Land, CROUCH, "In" }, { E.Land + 0.16, pose({ Quadril = { -4, 0, 0, 0, -5.1, 0.6 } }, CROUCH), "Out" }, { E.Rise, CROUCH }, { E.Rise + 0.5, OPEN, "Back" }, { E.Salute - 0.25, OPEN }, { E.Salute + 0.1, salute, "Back" }, { C.Enter - 0.45, salute }, { C.Enter, STAND } }, t)
 	out = table.clone(out)
 	local k = math.clamp((t - E.Drop) / (E.Land - E.Drop), 0, 1)
 	add(out, "Root", 0, 0, 0, 0, E.High * (1 - k * k), 0)
@@ -293,11 +299,6 @@ local function enter(t: number, post: { number }?): (Pose, Extra)
 		local wobble = math.exp(-since * 5) * math.cos(since * 24)
 		add(out, "Cabeca", 0, 0, 9 * wobble)
 		crooked(out, -30 * smooth(since / 0.16) - 8 * wobble * smooth(since / 0.1))
-	end
-	local held = out.Cassetete
-	if held and post then
-		local much = held[1] / POST[1]
-		out.Cassetete = { post[1] * much, post[2] * much, post[3] * much }
 	end
 	return out, { Door = 0, Lit = if t < E.Lit then 0 else 0.6 + 0.4 * math.cos((t - E.Lit) * 12), Loose = false }
 end
@@ -374,7 +375,7 @@ end
 function RoboPose.At(state: State): (Pose, Extra)
 	local t = state.T
 	if state.Phase == "enter" then
-		return enter(t, state.Post)
+		return enter(t, state.Salute)
 	elseif state.Phase == "down" then
 		return down(t, state.Exit)
 	end

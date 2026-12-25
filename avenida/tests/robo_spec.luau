@@ -497,6 +497,10 @@ return function(t)
 			t.check(frames.PeE.Position.Y > -0.05 and frames.PeD.Position.Y > -0.05, "os pés do mini não furam o chão")
 		end
 	end
+	-- a continência do grande no desenho do Blender: a mão dele, no fim do antebraço direito, chega na altura da testa
+	local made = Pose.Solve(Pose.At({ Phase = "enter", T = (Pose.Enter.Salute + C.Enter) / 2, Salute = C.Look.Salute }), C.Look.Joints)
+	local hand = made.AntebracoD * V3.new(8.8, 7.6, -1.4)
+	t.check(hand.Y > 15.5 and hand.X > 1, `a mão do robô do Blender sobe até a cabeça: {hand}`)
 	-- o desenho próprio dele, do Blender: outras juntas, sem pernas, e as poses que vieram com ele
 	for second = -0.2, H.Salute + 0.4, 0.05 do
 		local frames = Pose.Solve(Pose.Mini(second, second, 20, H.Salute, C.Look.MiniPoses), C.Look.MiniJoints)
