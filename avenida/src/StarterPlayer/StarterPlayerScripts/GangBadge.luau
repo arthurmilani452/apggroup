@@ -70,8 +70,12 @@ local MARKS: { [string]: { { number } } } = {
 		{ 57, 79, 3, 12, 0, 1 }, { 50, 25, 9, 9, 45, 3, 0.3 },
 	},
 }
--- a coroa da campeã da semana passada, torta na ponta do emblema
-local CROWN = { { 28, 48, 28, 28, 45, 4, 0.12 }, { 50, 40, 34, 34, 45, 4, 0.12 }, { 72, 48, 28, 28, 45, 4, 0.12 }, { 50, 64, 60, 26, 0, 4, 0.14 }, { 50, 62, 12, 12, 0, 0 } }
+-- a coroa da campeã da semana passada, torta na ponta do emblema: de ouro, com o contorno escuro para aparecer em cima de qualquer cor
+local CROWN = { { 27, 52, 26, 26, 45, 4, 0.12 }, { 50, 46, 32, 32, 45, 4, 0.12 }, { 73, 52, 26, 26, 45, 4, 0.12 }, { 50, 66, 60, 26, 0, 4, 0.14 }, { 21, 33, 13, 13, 0, 4 }, { 50, 22, 15, 15, 0, 4 }, { 79, 33, 13, 13, 0, 4 }, { 50, 62, 13, 13, 45, 3, 0.2 } }
+local CROWN_RIM = {}
+for i, m in CROWN do
+	CROWN_RIM[i] = { m[1], m[2], m[3] + 13, m[4] + 13, m[5], 2, m[7] or 0.5 }
+end
 
 -- as três formas do fundo; cada emblema usa uma, sempre a mesma
 local function shapeOf(emblem: string): number
@@ -131,8 +135,9 @@ function GangBadge.Draw(parent: Instance, look: any, props: { [string]: any }, c
 		marks(art, MARKS[look.Emblem] or MARKS.Mascara, color, z)
 	end
 	if crown then
-		local top = UI.create("Frame", { Name = "Crown", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.84, 0.1), Size = UDim2.fromScale(0.44, 0.44), Rotation = 18, BackgroundTransparency = 1, ZIndex = z + 1, Parent = badge })
-		marks(top, CROWN, color, z + 1)
+		local top = UI.create("Frame", { Name = "Crown", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.84, 0.1), Size = UDim2.fromScale(0.5, 0.5), Rotation = 18, BackgroundTransparency = 1, ZIndex = z + 1, Parent = badge })
+		marks(top, CROWN_RIM, color, z + 1)
+		marks(top, CROWN, color, z + 2)
 	end
 	return badge
 end

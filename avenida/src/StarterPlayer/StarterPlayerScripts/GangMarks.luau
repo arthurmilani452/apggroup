@@ -100,7 +100,7 @@ end
 ---------------------------------------------------------------------
 -- o saco desenhado (art/blender/Malote.py) no tamanho dele: 1,4 de largura, a parte mais gorda da barriga a 0,37 embaixo do meio da peça e, ali,
 -- uma elipse de 0,7 por 0,45. O remendo fica ao lado do "$", virado para quem vem atrás
-local BAG = { Wide = 1.4, Drop = -0.37, A = 0.7, B = 0.45, Turn = math.rad(52), Patch = 0.62, Thick = 0.16 }
+local BAG = { Wide = 1.4, Drop = -0.37, A = 0.7, B = 0.45, Turn = math.rad(42), Patch = 0.62, Thick = 0.16 }
 local TAG = { Wide = 0.66, Thick = 0.14, Cord = 0.24 } -- pendurado num item
 
 local function stick(part: BasePart, body: BasePart, at: CFrame)
@@ -121,20 +121,20 @@ local function bodyOf(bag: Instance): (BasePart?, BasePart?)
 	return nil, nil
 end
 
--- a caixa do item vista do tronco: quanto ele ocupa para baixo, e onde está o meio
-local function hangOf(bag: Instance, torso: BasePart): (Vector3, number)
-	local lowest, sum, back, count = math.huge, Vector3.zero, -math.huge, 0
+-- onde pendurar num item, visto do tronco: embaixo de tudo, no prumo da maior peça dele
+local function hangOf(bag: Instance, torso: BasePart): Vector3?
+	local lowest, biggest, middle = math.huge, 0, nil :: Vector3?
 	for _, d in bag:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "GangPatch" and d.Name ~= "GangCord" then
+		if d:IsA("BasePart") and d.Name ~= "Pivot" and d.Transparency < 1 then
 			local cf, half = torso.CFrame:ToObjectSpace(d.CFrame), d.Size / 2
-			local reach = math.abs(cf.XVector.Y) * half.X + math.abs(cf.YVector.Y) * half.Y + math.abs(cf.ZVector.Y) * half.Z
-			lowest = math.min(lowest, cf.Y - reach)
-			back = math.max(back, cf.Z)
-			sum += cf.Position
-			count += 1
+			lowest = math.min(lowest, cf.Y - math.abs(cf.XVector.Y) * half.X - math.abs(cf.YVector.Y) * half.Y - math.abs(cf.ZVector.Y) * half.Z)
+			local bulk = d.Size.X * d.Size.Y * d.Size.Z
+			if bulk > biggest then
+				biggest, middle = bulk, cf.Position
+			end
 		end
 	end
-	return if count > 0 then Vector3.new(sum.X / count, lowest, back) else Vector3.zero, count
+	return middle and Vector3.new(middle.X, lowest, middle.Z)
 end
 
 function GangMarks.Dress(bag: Instance, look: any?, crown: boolean?)
@@ -149,8 +149,8 @@ function GangMarks.Dress(bag: Instance, look: any?, crown: boolean?)
 		return
 	end
 	if bag:GetAttribute("Load") == "Item" then
-		local at, count = hangOf(bag, torso)
-		if count == 0 then
+		local at = hangOf(bag, torso)
+		if not at then
 			return
 		end
 		local rest = body.CFrame:ToObjectSpace(torso.CFrame) -- do tronco para a peça: o que balança o item leva o remendo junto

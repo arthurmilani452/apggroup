@@ -4621,7 +4621,7 @@ Config.Gang = {
 	Flip = 12, -- s de cada página do painel da semana, na praça (RankingBoards)
 	-- a bandeira no pilar do portão da base (GangMarks), em studs: Gate = o vão do portão; Top = o alto do pano; Wave = { altura, aperto, pressa } da
 	-- onda; Move = até onde o pano se mexe; Far e PatchFar = até onde se vê o emblema dela e o do malote
-	Flag = { Gate = 8, Pole = 10, Top = 9.6, Cloth = { 3.7, 2.5 }, Strips = 9, Badge = 1.95, Wave = { 0.17, 1.5, 3 }, Move = 120, Far = 260, PatchFar = 110 },
+	Flag = { Gate = 8, Pole = 10.4, Top = 10, Cloth = { 4.6, 3.1 }, Strips = 10, Badge = 2.5, Wave = { 0.2, 1.25, 3 }, Move = 120, Far = 260, PatchFar = 110 },
 	Rate = 4, -- pedidos por segundo por jogador
 	Event = { New = "quadrilha_criada", Join = "quadrilha_entrou", Chest = "quadrilha_bau" }, -- Analytics (o valor do baú é o nível)
 }
