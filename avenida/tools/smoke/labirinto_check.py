@@ -581,7 +581,7 @@ def check(result):
 
     z = r.get("lost") or {}
     row(z.get("sees") is True and z.get("hits") is True and z.get("chased") is True, f"na linha reta ele vê ({z.get('sees')}), corre atrás ({z.get('chased')}) e bate ({z.get('hits')})")
-    row((z.get("reached") or 99) <= 4 and (z.get("askAt") or 99) <= 3 and z.get("sure") is True and z.get("text") is False,
+    row(z.get("reached", 99) <= 4 and z.get("askAt", 99) <= 3 and z.get("sure") is True and z.get("text") is False,
         f"perdeu de vista: vai até onde a viu (parou a {n(z.get('reached'))} studs dali) e em {n(z.get('askAt'))} s sai o desenho do '?' (com preferência: {z.get('sure')}, com texto: {z.get('text')})")
     row((z.get("asks") or 0) >= 2 and (z.get("slow") or 0) >= 2, f"anda em voltas, mais devagar ({n(z.get('slow'))} s), com {z.get('asks')} '?'")
     row(6.5 <= (z.get("quitAt") or 0) <= 9 and z.get("unhurt") is True and z.get("pant") is True,

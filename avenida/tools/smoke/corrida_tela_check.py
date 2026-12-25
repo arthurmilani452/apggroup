@@ -475,7 +475,7 @@ LAPS = r"""
 	run(go - C.Count - 0.1)
 	r.line = { phone.now.Number == nil, quick.now.Number == nil, phone.now.Start, quick.now.Start, phone.now.Finish, phone.now.FinishSmall, phone.binds.CorridaArrancada == nil }
 	run(go - C.Count + 0.1)
-	r.three = { phone.now.Number, pc.now.Number, phone.now.Start, pc.now.Start, phone.now.Line, pc.now.Line, phone.now.Dash, pc.now.Dash, pc.binds.CorridaArrancada ~= nil, quick.now.Number == "17" and quick.now.Start == "17" and quick.now.Above == "VOCÊ SAI EM" }
+	r.three = { phone.now.Number, pc.now.Number, phone.now.Start, pc.now.Start, phone.now.Line, pc.now.Line, phone.now.Dash, pc.now.Dash, pc.binds.CorridaArrancada ~= nil, quick.now.Number == "13" and quick.now.Start == "13" and quick.now.Above == "VOCÊ SAI EM" }
 	hold(0.16)
 	shot("cel_3", phone)
 	shot("pc_3", pc)
@@ -515,10 +515,14 @@ LAPS = r"""
 	-- a garrafinha: some só na tela de quem pega
 	local function rings(c) local n = 0 for _, d in c.fx.Corrida:GetChildren() do if d.Name == "Rodela" then n += 1 end end return n end
 	r.rings = { rings(phone) }
-	local target = nil
-	for _, b in RR.Bottles(start) do if b.X < at(bia).X - 30 and (not target or b.X > target.X) then target = b end end
+	local function ahead() local near = nil for _, b in RR.Bottles(start) do if b.X < at(bia).X and (not near or b.X > near.X) then near = b end end return near end
+	local target = ahead()
+	if at(bia).X - target.X < 30 then -- perto demais para virar: passa por esta fileira na linha do meio, sem pegar, e mira na seguinte
+		run(clock + (at(bia).X - target.X) / 30 + 0.1)
+		target = ahead()
+	end
 	bia.aim = target.Z
-	run(clock + (at(bia).X - target.X) / 20 + 1)
+	run(clock + (at(bia).X - target.X) / 30 + 0.67)
 	bia.aim = nil
 	r.rings[2], r.rings[3], r.rings[4] = rings(phone), rings(pc), heard_(phone, "Glass_Pop")
 	-- o cronômetro de cada um é o tempo dele; correndo, a tela só tem ele
@@ -1128,12 +1132,12 @@ def check(result):
         "o 3 estoura no meio e no painel, com a dica da arrancada de cada aparelho (o botão no toque, a tecla no computador); quem sai depois já vê a conta dele", x)
     row(r["early"][0].endswith("Dash") and r["early"][0].count("Dash") == 1 and r["early"][1] == "CEDO DEMAIS!" and r["early"][2], "arrancada antes da hora: uma chance só, e diz que foi cedo", r["early"])
     row(r["go"] == ["JÁ!", "JÁ!", "JÁ!", True, True], "o JÁ! aparece igual nas duas telas e no painel, na hora em que as pernas soltam", r["go"])
-    row(r["dash"][0].count("Dash") == 1 and r["dash"][1] == "ARRANCADA!" and abs(r["dash"][2] - 25) < 0.01 and r["dash"][3] == "JÁ!", "arrancada no JÁ!: o servidor aceita, a tela diz, e 20 vira 25", r["dash"])
+    row(r["dash"][0].count("Dash") == 1 and r["dash"][1] == "ARRANCADA!" and abs(r["dash"][2] - 37.5) < 0.01 and r["dash"][3] == "JÁ!", "arrancada no JÁ!: o servidor aceita, a tela diz, e 30 vira 37,5", r["dash"])
     row(r["after"] == [False, True], "depois da janela o botão some e o Espaço volta a ser o pulo", r["after"])
     row(bool(r["sameNumber"]) and bool(r["sameStart"]), f"o 3, 2, 1, JÁ! muda nos mesmos instantes nas duas telas e nos painéis: {r['sameNumber']}", [r["sameNumber"], r["sameStart"]])
     c = r["center"]
     row(c[0] and c[1] == c[2] == "0:01,6" and c[3] == "RECORDE DE HOJE 0:31,2" and c[4], "depois do JÁ! o meio fica limpo: só o cronômetro no alto e, pequeno, o tempo a bater", c)
-    row(10 < r["wait"] <= 14 and r["out"] == ["8", "VOCÊ SAI EM", f"VOCÊ É RÁPIDO: DÁ {round(r['wait'])} s DE VANTAGEM", "8", "VOCÊ SAI EM"], "quem é rápido vê a conta dele (VOCÊ SAI EM 8), no meio e no painel", [r["wait"], r["out"]])
+    row(6.7 < r["wait"] <= 9.31 and r["out"] == ["8", "VOCÊ SAI EM", f"VOCÊ É RÁPIDO: DÁ {round(r['wait'])} s DE VANTAGEM", "8", "VOCÊ SAI EM"], "quem é rápido vê a conta dele (VOCÊ SAI EM 8), no meio e no painel", [r["wait"], r["out"]])
     row(r["own"] == ["3", "", "3", "JÁ!", True], "e depois o 3, 2, 1, JÁ! dele, com as pernas soltando na hora", r["own"])
     row(r["rings"] == [45, 44, 45, 1], "45 garrafinhas na rua; a que uma pessoa pega some só na tela dela", r["rings"])
     w = r["watch"]
