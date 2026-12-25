@@ -699,6 +699,7 @@ def _interior(shop, shop_id, xc, pal):
     name = f"Interior{shop_id}"
     model = Inst("Model", name)
     anchor(model, name, xc, FLOOR_TOP, s * EDGE, ry=0 if s > 0 else 180, alphas=interiors.GLASS_ALPHA)
+    model.attributes["CullAt"] = interiors.CULL_AT  # da rua, de longe, ninguém vê lá dentro (ModelCull)
     for it in interiors.LAYOUT[shop_id]:
         su, sy, sd = it["size"]
         cx, cy, cz = xc + it["u"], FLOOR_TOP + it["y"] + sy / 2, s * (EDGE + it["d"])

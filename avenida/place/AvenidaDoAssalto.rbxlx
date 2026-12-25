@@ -8969,9 +8969,11 @@ return CrowdRules
 	                                       o pivô parado delas.
 	  • Range(size, cfg)                -> até onde a âncora aparece: cfg.ModelCullRange, ou cfg.SizeFactor vezes o tamanho do
 	                                       modelo (o maior lado, em studs; nil se o modelo ainda não chegou), o que for maior.
-	  • Rule(size, low)                 -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
+	  • Rule(size, low, at)             -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
 	                                       Config.Details; o resto, os do Config.LowGfx com gráficos baixos, e nil (nunca some)
-	                                       com os normais. O modelo que ainda não chegou (size nil) não é miúdo.
+	                                       com os normais. O modelo que ainda não chegou (size nil) não é miúdo. `at` = o atributo
+	                                       CullAt da âncora, do que fica DENTRO de uma loja ou de um vagão: aparece só a até `at`
+	                                       studs da câmera, com qualquer gráfico e qualquer tamanho.
 	  • Hidden(dx, dz, size, was, cfg)  -> a âncora fica escondida agora? (dx, dz) vai da câmera até a âncora, no chão; was =
 	                                       escondida antes. Com histerese: aparece a até Range, some só passando de
 	                                       Range + cfg.CullMargin; entre os dois fica como estava (não pisca na borda).
@@ -9016,7 +9018,18 @@ function CullRules.Range(size: number?, cfg: any): number
 	return math.max(cfg.ModelCullRange, s * cfg.SizeFactor)
 end
 
-function CullRules.Rule(size: number?, low: boolean): any?
+-- a regra de cada distância de CullAt, guardada: o laço do ModelCull pergunta por ela o tempo todo
+local rooms: { [number]: any } = {}
+
+function CullRules.Rule(size: number?, low: boolean, at: number?): any?
+	if type(at) == "number" and at > 0 then -- (NaN não é maior que zero)
+		local room = rooms[at]
+		if room == nil then
+			room = { ModelCullRange = at, SizeFactor = 0, CullMargin = Config.Details.CullMargin }
+			rooms[at] = room
+		end
+		return room
+	end
 	if type(size) == "number" and size > 0 and size <= Config.Details.Size then
 		return Config.Details
 	end
@@ -69357,7 +69370,8 @@ return Missions
 	ModelCull (ModuleScript em StarterPlayer > StarterPlayerScripts): tira geometria de longe, só da tela de cada um. O jogo não usa
 	streaming: todo celular guarda e desenha o mapa inteiro. Os modelos 3D longe da câmera saem do mapa, só nesta tela, e voltam
 	quando ela chega perto.
-	  • sempre: o miúdo (flor, arbusto, cone, pedra: até Config.Details.Size studs) a mais de Config.Details.ModelCullRange;
+	  • sempre: o miúdo (flor, arbusto, cone, pedra: até Config.Details.Size studs) a mais de Config.Details.ModelCullRange, e o que fica
+	    dentro de uma loja ou de um vagão (o atributo CullAt da âncora: a quantos studs ele aparece), que da rua ninguém vê de longe;
 	  • com "gráficos baixos" (o atributo LowGfx do jogador), qualquer modelo mais longe que CullRules.Range (Config.LowGfx: 300 studs,
 	    ou SizeFactor vezes o tamanho dele; revisão final da parte A, I3), e a casca quase invisível das lojas e das portas
 	    (CullRules.Shell: as peças em blocos que colidem a WallModelAlpha, 0,98, e seguram tiro no servidor) fica com
@@ -69401,6 +69415,7 @@ type Entry = {
 	x: number,
 	z: number,
 	size: number?, -- o maior lado do modelo (studs); nil até o modelo aparecer
+	at: number?, -- o CullAt da âncora: o que é de dentro só aparece a até aqui
 	hidden: boolean,
 	clone: Instance?, -- o clone fora do mapa (Parent = nil) enquanto escondida
 	shells: { BasePart }?, -- a casca quase invisível (achada uma vez, depois da troca)
@@ -69443,6 +69458,7 @@ local function consider(inst: Instance)
 		x = p.X,
 		z = p.Z,
 		size = nil,
+		at = inst:GetAttribute("CullAt") :: any,
 		hidden = false,
 		clone = nil,
 		shells = nil,
@@ -69510,7 +69526,7 @@ local function visit(e: Entry, eye: Vector3)
 		end
 	end
 	setShells(e, low)
-	local rule = CullRules.Rule(e.size, low)
+	local rule = CullRules.Rule(e.size, low, e.at)
 	if rule and CullRules.Hidden(e.x - eye.X, e.z - eye.Z, e.size, e.hidden, rule) then
 		-- escondendo agora, ou o modelo chegou atrasado numa âncora já escondida
 		if not e.hidden or (e.clone == nil and anchor:FindFirstChild("Model3D") ~= nil) then
@@ -244869,7 +244885,7 @@ DONO DA RUA</string>
         <Item class="Model" referent="10967">
           <Properties>
             <string name="Name">InteriorPastelaria</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAhIAAABJbnRlcmlvclBhc3RlbGFyaWELAAAAQWxwaGFfVmlkcm8GmpmZmZmZ4T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhIAAABJbnRlcmlvclBhc3RlbGFyaWELAAAAQWxwaGFfVmlkcm8GmpmZmZmZ4T8GAAAAQ3VsbEF0BgAAAAAAwGJA</BinaryString>
           </Properties>
           <Item class="Part" referent="10968">
             <Properties>
@@ -249248,7 +249264,7 @@ DONO DA RUA</string>
         <Item class="Model" referent="11287">
           <Properties>
             <string name="Name">InteriorQuiosque</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAhAAAABJbnRlcmlvclF1aW9zcXVlCwAAAEFscGhhX1ZpZHJvBpqZmZmZmeE/</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABJbnRlcmlvclF1aW9zcXVlCwAAAEFscGhhX1ZpZHJvBpqZmZmZmeE/BgAAAEN1bGxBdAYAAAAAAMBiQA==</BinaryString>
           </Properties>
           <Item class="Part" referent="11288">
             <Properties>
@@ -253207,7 +253223,7 @@ DONO DA RUA</string>
         <Item class="Model" referent="11579">
           <Properties>
             <string name="Name">InteriorPosto</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABJbnRlcmlvclBvc3RvCwAAAEFscGhhX1ZpZHJvBpqZmZmZmeE/</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg0AAABJbnRlcmlvclBvc3RvCwAAAEFscGhhX1ZpZHJvBpqZmZmZmeE/BgAAAEN1bGxBdAYAAAAAAMBiQA==</BinaryString>
           </Properties>
           <Item class="Part" referent="11580">
             <Properties>
@@ -256772,7 +256788,7 @@ DONO DA RUA</string>
         <Item class="Model" referent="11844">
           <Properties>
             <string name="Name">InteriorEletronicos</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAhMAAABJbnRlcmlvckVsZXRyb25pY29zCwAAAEFscGhhX1ZpZHJvBpqZmZmZmeE/</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhMAAABJbnRlcmlvckVsZXRyb25pY29zCwAAAEFscGhhX1ZpZHJvBpqZmZmZmeE/BgAAAEN1bGxBdAYAAAAAAMBiQA==</BinaryString>
           </Properties>
           <Item class="Part" referent="11845">
             <Properties>
@@ -260774,7 +260790,7 @@ DONO DA RUA</string>
         <Item class="Model" referent="12138">
           <Properties>
             <string name="Name">InteriorJoalheria</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAhEAAABJbnRlcmlvckpvYWxoZXJpYQsAAABBbHBoYV9WaWRybwaamZmZmZnhPw==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABJbnRlcmlvckpvYWxoZXJpYQsAAABBbHBoYV9WaWRybwaamZmZmZnhPwYAAABDdWxsQXQGAAAAAADAYkA=</BinaryString>
           </Properties>
           <Item class="Part" referent="12139">
             <Properties>
