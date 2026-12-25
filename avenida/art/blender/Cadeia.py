@@ -679,7 +679,7 @@ def sargento():
     q.aberta("Corpo", BRANCO, shape_aneis, aneis=[volta(0.9, 1.1, 0.9, 0.94), volta(0.82, 1.15, 0.92, 0.99), volta(0.68, 1.15, 0.93, 1.0), volta(0.62, 1.11, 0.94, 0.97)])
     q.aberta("Corpo", FARDA, shape_aneis, aneis=[volta(0.64, 1.1, 0.94, 0.97), volta(0.2, 1.13, 0.99, 1.02), volta(-0.3, 1.08, 1.04, 1.02), volta(-0.62, 0.94, 1.1, 0.9), volta(-0.86, 0.74, 1.14, 0.72)])
     # a coleira vermelha
-    q.aberta("Corpo", VERMELHO, shape_aneis, aneis=[volta(-0.7, 0.86, 1.13, 0.83, 14), volta(-0.74, 0.96, 1.14, 0.92, 14), volta(-0.92, 0.93, 1.14, 0.89, 14), volta(-0.96, 0.78, 1.14, 0.76, 14)])
+    q.aberta("Corpo", VERMELHO, shape_aneis, aneis=[volta(-0.7, 0.86, 1.06, 0.76, 14), volta(-0.74, 0.96, 1.07, 0.85, 14), volta(-0.92, 0.93, 1.07, 0.82, 14), volta(-0.96, 0.78, 1.07, 0.69, 14)])  # o alto dela fica por dentro da cabeça
     for s in (-1, 1):
         # a coxa gorda e o pé de trás, com os dedos
         q.sphere("Corpo", PELAGEM, 1.0, pos=(s * 0.84, 0.56, 1.16), rot=(0, s * 8, 0), scale=(0.36, 0.56, 0.68), segments=10, rings=7)
@@ -687,7 +687,7 @@ def sargento():
         # a manga curta da farda, a pata da frente esticada e os dedos
         om, oh = (s * 0.86, 0.7, -0.42), (0.33, 0.5, 0.5)
         q.sphere("Corpo", FARDA, 1.0, pos=om, scale=oh, segments=10, rings=7)
-        q.limb("Corpo", PELAGEM, (s * 0.88, 0.3, -0.6), (s * 0.8, 0.24, -1.6), 0.25, 0.22, segments=9, rings=1)
+        q.limb("Corpo", PELAGEM, (s * 0.8, 0.45, -0.42), (s * 0.79, 0.24, -1.6), 0.22, 0.22, segments=9, rings=1)
         for d, z in ((-0.17, -1.72), (0.0, -1.8), (0.17, -1.72)):
             q.dome("Corpo", PELAGEM3, 1.0, 1.0, pos=(s * 0.78 + d, 0.02, z), scale=(0.135, 0.28, 0.3), segments=8, rings=3)
         q.aberta("Corpo", PELAGEM3, shape_plano, pontos=[[(s * 0.78 + x, 0.022, z) for x, z in ((-0.3, -1.72), (-0.1, -2.08), (0.1, -2.08), (0.3, -1.72), (0.17, -1.43), (-0.17, -1.43))]], para=(0, -1, 0))  # a sola: ele pula
@@ -716,9 +716,9 @@ def sargento():
     for s in (-1, 1):
         h.limb("Cabeca", BRANCO, (s * 0.25, 0.46, -1.98), (s * 0.27, 0.72, -2.06), 0.095, 0.035, segments=6, rings=1)
     # a língua que escapou de um lado: larga, mole, com o risco no meio
-    g = Q(h, (0.52, 0.5, -1.99), (9, 0, 9))
-    g.sphere("Cabeca", C("FF7F92"), 1.0, pos=(0, -0.05, 0), scale=(0.155, 0.27, 0.1), segments=9, rings=6)
-    g.dome("Cabeca", C("E0566F"), 0.03, 0.02, pos=(0, -0.05, -0.092), rot=(-90, 0, 0), scale=(1, 1, 5.2), segments=6, rings=1)
+    g = Q(h, (0.5, 0.52, -2.05), (4, 0, 9))
+    g.sphere("Cabeca", C("FF7F92"), 1.0, pos=(0, -0.03, 0), scale=(0.155, 0.235, 0.1), segments=9, rings=6)
+    g.dome("Cabeca", C("E0566F"), 0.03, 0.02, pos=(0, -0.03, -0.092), rot=(-90, 0, 0), scale=(1, 1, 4.4), segments=6, rings=1)
     # a ruga gorda em cima do nariz e o nariz
     h.tube("Cabeca", PELAGEM2, [(-0.42, 1.3, -1.6), (-0.2, 1.36, -1.8), (0.0, 1.35, -1.85), (0.2, 1.36, -1.8), (0.42, 1.3, -1.6)], [0.07, 0.12, 0.13, 0.12, 0.07], segments=7, cap_rings=1)
     h.sphere("Cabeca", TINTA, 1.0, pos=(0, 1.14, -1.92), rot=(-8, 0, 0), scale=(0.29, 0.19, 0.18), segments=11, rings=7)
@@ -980,9 +980,8 @@ def tampa_flor():
     m = Peca("TampaFlor", 400, view=(0.4, 0.6, 1.4))
     q = Q(m)
     ladrilho(q, "Corpo", x=False)
-    q.dome("Corpo", TERRA, 0.4, 0.2, pos=(0.02, 0.05, 0.03), scale=(1.1, 1, 0.95), segments=7, rings=2)
-    pts, rs = curve([(0, 0.15, 0.02), (0.07, 0.5, 0.0), (0.0, 0.84, 0.0), (0.0, FLOR - 0.02, 0.0)], [0.062, 0.055, 0.05, 0.05], 2)
-    q.tube("Corpo", C("3FAE5A"), pts, rs, segments=4, cap_rings=1)
+    q.dome("Corpo", TERRA, 0.4, 0.2, pos=(0.02, 0.05, 0.03), scale=(1.1, 1, 0.95), segments=10, rings=2)
+    q.tube("Corpo", C("3FAE5A"), [(0, 0.15, 0.02), (0.07, 0.5, 0.0), (0.02, 0.84, 0.0), (0.0, FLOR - 0.02, 0.0)], [0.062, 0.055, 0.05, 0.05], segments=6, cap_rings=1)
     for s, y, g in ((-1, 0.42, 62), (1, 0.54, -52)):
         q.add("Corpo", C("5CCB6E"), shape_petala, lp.place((0.05, y, 0.0), (0, s * 14, g)), comp=0.52, larg=0.16, alto=0.05)
     g = Q(q, (0, FLOR, 0), (-8, 180, 0))  # a cara olha para +Z, um pouco para cima
