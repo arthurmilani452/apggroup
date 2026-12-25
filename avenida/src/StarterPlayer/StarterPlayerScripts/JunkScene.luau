@@ -54,7 +54,7 @@ type Stage = { Folder: Folder, Frame: CFrame, Loose: Rig, Seller: Rig, Joints: R
 type Door = { Rig: Rig, Hinge: { [string]: Vector3 }, X: number, Z: number, Step: number, Tall: number, Wide: number }
 type Run = {
 	Kind: string, Phase: string, T0: number, Stage: Stage, Bus: CFrame, Door: Door?, Where: Rules.Where, Statue: SceneKit.Statue, Character: Model, Root: BasePart, Humanoid: Humanoid, From: Vector3,
-	Before: CFrame, undo: { () -> () }, street: { () -> () }, Skip: boolean, Free: boolean, Push: number?, Dead: boolean, Beat: number, Puffs: number, Theirs: boolean, Lit: boolean, Shade: Frame?, Shop: any, Weapon: string?,
+	Before: CFrame, undo: { () -> () }, street: { () -> () }, Skip: boolean, Free: boolean, Push: number?, Dead: boolean, Beat: number, Puffs: number, Theirs: boolean, Lit: boolean, Screen: ScreenGui?, Shade: Frame?, Shop: any, Weapon: string?,
 }
 
 local stage: Stage? = nil
@@ -175,8 +175,8 @@ local function prepare(): Stage?
 	MalaModel.Put(room, home)
 	MalaModel.Flush()
 	local spins: { [string]: Vector3 }, arms: { Vector3 }, moving = {}, {}, { Catraca = true, PegaMao = true }
-	local size, gate = MalaModel.Area(room, "Catraca")
-	spins.Catraca = gate or Vector3.new(-4.4, 3, 1.5)
+	local gate = Vector3.new(C.Gate[1], 0, C.Gate[2]) -- o eixo é o do desenho: a caixa de três braços não fica em volta dele
+	spins.Catraca = gate
 	local strapSize, strap = MalaModel.Area(room, "PegaMao")
 	spins.PegaMao = if strapSize and strap then strap + Vector3.new(0, strapSize.Y / 2, 0) else Vector3.new(0, 8, 0)
 	for i = 1, 6 do
@@ -199,7 +199,7 @@ local function prepare(): Stage?
 	local fresh: Stage = {
 		Folder = folder, Frame = home, Loose = pick(room, moving), Seller = seller, Joints = Rules.Joints(function(label: string)
 			return MalaModel.Area(seller, label)
-		end, C.Joints), Draw = MalaModel.Drawer(folder, home, false), Lamps = lamps, Spins = spins, Arms = arms, Gate = if size and gate then gate else Vector3.new(-4.4, 0, 1.5),
+		end, C.Joints), Draw = MalaModel.Drawer(folder, home, false), Lamps = lamps, Spins = spins, Arms = arms, Gate = gate,
 	}
 	stage = fresh
 	task.spawn(function()
@@ -427,7 +427,21 @@ local function hold(r: Run, shot: CFrame, lens: number)
 		local eye = Workspace.CurrentCamera
 		if eye and not Cutscenes.Busy() then
 			eye.CFrame, eye.FieldOfView = own, before
+			return
 		end
+		-- outra cena tomou a câmera, e guardou a nossa lente como se fosse a do jogo: quando ela acabar, a de sempre volta
+		task.spawn(function()
+			local since = os.clock()
+			while os.clock() - since < 1.5 do
+				RunService.RenderStepped:Wait()
+				local now = Workspace.CurrentCamera
+				if Cutscenes.Busy() then
+					since = os.clock()
+				elseif now and not run and math.abs(now.FieldOfView - lens) < 0.01 then
+					now.FieldOfView = before
+				end
+			end
+		end)
 	end)
 	RunService:BindToRenderStep(HOLD .. "1", Enum.RenderPriority.Camera.Value - 1, function()
 		local eye = Workspace.CurrentCamera
@@ -449,6 +463,13 @@ local function hold(r: Run, shot: CFrame, lens: number)
 		eye.CFrame, eye.FieldOfView = shot, lens
 	end)
 	camera.CFrame, camera.FieldOfView = shot, lens
+	local prompts = player:WaitForChild("PlayerGui"):FindFirstChild("AvenidaPrompts")
+	if prompts and prompts:IsA("ScreenGui") and prompts.Enabled then
+		prompts.Enabled = false -- com a câmera longe do balcão, o botão de apertar E iria parar na beira da tela
+		table.insert(r.undo, function()
+			prompts.Enabled = true
+		end)
+	end
 end
 
 ---------------------------------------------------------------------
@@ -475,8 +496,25 @@ local function troubled(r: Run): boolean
 	return r.Dead or player:GetAttribute("Chased") == true or r.Character:GetAttribute("Knocked") == true or Alarm.IsActive()
 end
 
+-- a tela da cena ainda fica um instante (as tarjas saindo): o PULAR e o toque já não podem ficar por cima do painel, e o clarão apaga devagar
+local function clearScreen(r: Run)
+	for _, d in if r.Screen then r.Screen:GetChildren() else {} do
+		if d:IsA("GuiButton") then
+			d.Visible = false
+		end
+	end
+	local shade = r.Shade
+	if shade then
+		if r.Skip and r.Kind ~= "Still" then
+			shade.BackgroundTransparency = math.min(shade.BackgroundTransparency, 0.35) -- pulou: o corte passa atrás de um clarão
+		end
+		TweenService:Create(shade, TweenInfo.new(0.22, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+	end
+end
+
 -- a câmera voltou para a pessoa: segura o cenário e abre a loja por cima
 local function arrive(r: Run, go: () -> ())
+	clearScreen(r)
 	if run ~= r then
 		return
 	end
@@ -517,13 +555,13 @@ local function film(kind: string, go: () -> ()): boolean
 	end
 	local door = if kind == "First" then findDoor() else nil
 	local here = bus:PointToObjectSpace(root.Position)
-	local view = camera.ViewportSize
+	local view = UI.viewport()
 	local r: Run = {
 		Kind = kind, Phase = "Film", T0 = os.clock(), Stage = s, Bus = bus, Door = door, Statue = statue, Character = character, Root = root, Humanoid = humanoid, From = root.Position, Before = camera.CFrame,
 		Where = {
 			Aspect = if view.Y > 0 then view.X / view.Y else 16 / 9, From = Vector3.new(here.X, 0, here.Z), Door = if door then { X = door.X, Z = door.Z, Step = door.Step } else nil, Gate = { X = s.Gate.X, Z = s.Gate.Z },
 		},
-		undo = {}, street = {}, Skip = false, Free = false, Push = nil, Dead = false, Beat = 0, Puffs = 0, Theirs = false, Lit = false, Shade = nil, Shop = nil, Weapon = nil,
+		undo = {}, street = {}, Skip = false, Free = false, Push = nil, Dead = false, Beat = 0, Puffs = 0, Theirs = false, Lit = false, Screen = nil, Shade = nil, Shop = nil, Weapon = nil,
 	}
 	run = r
 	seen = seen or kind == "First"
@@ -585,6 +623,7 @@ local function film(kind: string, go: () -> ()): boolean
 	end, {
 		blend = if door then 0.28 else 0, keep = KEEP,
 		setup = function(screen: ScreenGui)
+			r.Screen = screen
 			r.Shade = UI.create("Frame", { Name = "Glare", Size = UDim2.fromScale(1, 1), BackgroundColor3 = GLARE, BackgroundTransparency = 1, BorderSizePixel = 0, Skin = false, ZIndex = 0, Parent = screen })
 			-- tocar em qualquer lugar também pula
 			local tap = UI.create("TextButton", { Name = "Tap", Text = "", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, AutoButtonColor = false, Selectable = false, Skin = false, ZIndex = 2, Parent = screen })
@@ -804,8 +843,11 @@ local function wakeVendor(shop_: Instance)
 		return
 	end
 	local rig = adopt(model, spot.CFrame)
-	local _, face = if rig then MalaModel.Area(rig, "Cabeca") else nil, nil
-	if not (rig and face) then
+	if not rig then
+		return
+	end
+	local _, face = MalaModel.Area(rig, "Cabeca")
+	if not face then
 		return
 	end
 	local v: Vendor = {
