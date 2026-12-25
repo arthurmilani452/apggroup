@@ -53,7 +53,7 @@ local STARS = { { 0.5, 0.1, 5 }, { 0.63, 0.17, 4 }, { 0.93, 0.62, 5 }, { 0.8, 0.
 local function text(parent: Instance, name: string, words: string, x: number, y: number, w: number, h: number, props: { [string]: any }?): TextLabel
 	local all: { [string]: any } = props or {}
 	all.Name, all.Text, all.Parent = name, words, parent
-	all.Position, all.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
+	all.Position, all.Size = UDim2.fromOffset(x, y), all.Size or UDim2.fromOffset(w, h)
 	all.Font, all.TextColor3 = all.Font or UI.TitleFont, all.TextColor3 or C.White
 	all.StrokeThickness, all.TextXAlignment, all.ZIndex = all.StrokeThickness or 3, all.TextXAlignment or LEFT, all.ZIndex or 6
 	return UI.label(all)
@@ -316,7 +316,7 @@ function TomorrowCard.Strip(panel: GuiObject, lines: { Rules.Line }, tall: boole
 	local w, h = panel.Size.X.Offset - 2 * S.Side, if tall then S.HTall else S.H
 	local bar = UI.create("Frame", { Name = "Tomorrow", Position = UDim2.new(0, S.Side, 1, -S.Over), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, ZIndex = 9, Parent = panel })
 	paper(bar, 0)
-	local head = if tall then w * 0.36 else S.Head
+	local head = if tall then w * 0.42 else S.Head
 	moon(bar, false, if tall then head / 2 else 44, if tall then h * 0.36 else h / 2 - 3, if tall then 92 else 74, -8)
 	text(bar, "Title", UI.upper(Locale.T("TOMORROW_TITLE")), if tall then 14 else 86, if tall then h - 48 else (h - 38) / 2, if tall then head - 22 else head - 92, 38, {
 		TextColor3 = GOLD, StrokeThickness = 4, TextXAlignment = if tall then CENTER else LEFT,

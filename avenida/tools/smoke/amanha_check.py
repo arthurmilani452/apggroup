@@ -360,6 +360,12 @@ local ok, err = xpcall(function()
 			local b = place(o)
 			if a[1] < b[3] - 0.5 and b[1] < a[3] - 0.5 and a[2] < b[4] - 0.5 and b[2] < a[4] - 0.5 then table.insert(hits, who) end
 		end
+		for _, d in card():GetDescendants() do -- um texto sem lugar encolhe até sumir
+			if d:IsA("TextLabel") and d.Text ~= "" and d.Name ~= "X" then
+				local b, scale = place(d)
+				if b[3] - b[1] < math.min(4, utf8.len(d.Text) or 4) * 12 * scale or b[1] < a[1] - 1 or b[3] > a[3] + 1 then table.insert(hits, "texto " .. d.Text) end
+			end
+		end
 		table.insert(r.room, { name, a[1] >= 0 and a[2] >= 0 and a[3] <= view.X and a[4] <= view.Y, hits, math.floor(a[4] - a[2]), math.floor((a[3] - a[1])) })
 	end
 	local function malas(list) plot:SetAttribute("Malas", MR.Encode(MR.Clean({ List = list, Given = 3 }))) end
@@ -629,7 +635,7 @@ def check_screen(result):
     row(get("stripPc") == ["AMANHÃ", "$1.440", get("stripPc")[2], "até $11.520"] and re.fullmatch(r"(HOJE, )?\d+:\d\d", get("stripPc")[2]) if len(get("stripPc") or []) == 4 else False, f"e diz tudo em três números ({get('stripPc')})")
     row(len(get("stripPc") or []) == 4 and get("stripGone") is True, f"no computador também, e a outra aba a leva embora ({get('stripPc')}, {get('stripGone')})")
     places = get("room") or []
-    row(len(places) >= 19 and all(p[1] and not p[2] for p in places), f"os cartões cabem inteiros e não cobrem botão, dinheiro nem velocidade ({[p for p in places if not p[1] or p[2]] or len(places)})")
+    row(len(places) >= 19 and all(p[1] and not p[2] for p in places), f"os cartões cabem inteiros, com os textos, e não cobrem botão, dinheiro nem velocidade ({[p for p in places if not p[1] or p[2]] or len(places)})")
     saw = get("saw") or []
     order = [s[0] for s in saw if s[0] != "Aviso"]
     row(order[:2] == ["Night", "Stamp"] and order[2:] == ["Noel"], f"com tudo ligado: a noite, o carimbo e o Noel, nessa ordem ({saw})")

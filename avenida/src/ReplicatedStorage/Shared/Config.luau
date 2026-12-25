@@ -5178,7 +5178,7 @@ Config.UI.Tomorrow = {
 	Case = { W = 456, H = 218, Left = 184, Picture = 196, Eye = 74, Bar = 46 },
 	Hello = { W = 456, H = 104, Line = 54, Moon = 118, Leaf = 78 },
 	Day = { X = 30, Y = 22, Size = 92 },
-	Strip = { H = 64, HTall = 132, Side = 34, Over = 16, Head = 236 },
+	Strip = { H = 64, HTall = 132, Side = 34, Over = 16, Head = 252 },
 }
 
 return Config
