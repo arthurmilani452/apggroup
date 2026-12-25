@@ -3032,7 +3032,6 @@ Config.Models = {
 	RelogioCuco = 99664764756786,
 	RelogioPendulo = 110937647290185,
 	RoboCorda = 109796312351853,
-	RodaGigante = 128605075184123,
 	SacoAreia = 123652645904783,
 	SacoRasgado = 88045745315889,
 	SalaoEletronicos = 0,
@@ -3106,6 +3105,18 @@ Config.Models = {
 	VivoRelojoaria = 0,
 	VivoRelojoaria2 = 0,
 	ZeGazua = 0,
+	-- a Roda das Frutas (art/blender/RodaFrutas.py, builder/fruit_wheel.py): a roda, o deck, o siri, as seis cabines e o guarda-sol de quem pula.
+	-- 0 = ainda não enviado: ficam os blocos
+	RodaFrutas = 0,
+	RodaBase = 0,
+	SiriRoda = 0,
+	CabineAbacaxi = 0,
+	CabineCaju = 0,
+	CabineCoco = 0,
+	CabineLimao = 0,
+	CabineManga = 0,
+	CabineMelancia = 0,
+	GuardaSolVoo = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que

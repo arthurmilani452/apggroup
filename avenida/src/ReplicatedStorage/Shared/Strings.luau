@@ -965,6 +965,11 @@ return {
 		PLAZA_CARNAVAL_GIVER = "Capivara do Surdo",
 		STORE_Penas = "MÁSCARA DE PENAS",
 		STORE_Penas_WHAT = "Máscara de ladrão com penas de Carnaval: só para quem veio três dias",
+		-- a Roda das Frutas (Game/Wheel; na tela, o WheelRide)
+		WHEEL_SIGN = "RODA DAS FRUTAS",
+		WHEEL_RULER = "SÓ SOBE QUEM\nFOR MAIOR\nQUE O SIRI",
+		PROMPT_WHEEL = "Subir",
+		PROMPT_WHEEL_NAME = "Roda das Frutas",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -1924,5 +1929,10 @@ return {
 		PLAZA_CARNAVAL_GIVER = "Drummer Capybara",
 		STORE_Penas = "FEATHER MASK",
 		STORE_Penas_WHAT = "A robber mask with Carnival feathers: only for those who came three days",
+		-- the Fruit Wheel (Game/Wheel; on screen, WheelRide)
+		WHEEL_SIGN = "FRUIT WHEEL",
+		WHEEL_RULER = "RIDERS MUST BE\nTALLER THAN\nTHE CRAB",
+		PROMPT_WHEEL = "Ride",
+		PROMPT_WHEEL_NAME = "Fruit Wheel",
 	},
 }
