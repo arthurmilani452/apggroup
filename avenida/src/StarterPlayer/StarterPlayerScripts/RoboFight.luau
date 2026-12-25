@@ -36,6 +36,7 @@ local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local ModelCull = require(script.Parent:WaitForChild("ModelCull"))
 local RoboModel = require(script.Parent:WaitForChild("RoboModel"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -913,6 +914,7 @@ local function begin(model: Model): Live
 		Mark = nil, Hole = nil, Donuts = {}, Shots = {}, Heard = {}, Smoked = 0, Puffs = 0, Slept = 0, Scared = 0, Hidden = {}, Exit = nil, Landed = false,
 	}
 	live = t
+	ModelCull.Crowd("Robo", true) -- ele é grande: enquanto está aí, o miúdo de longe some mais perto
 	read(t, true)
 	flatten(t) -- (antes da sombra: ela aparece no asfalto liso)
 	if t.Phase ~= "enter" then -- chegou no meio: a rachadura já está lá
@@ -928,6 +930,7 @@ local function finish()
 		return
 	end
 	live = nil
+	ModelCull.Crowd("Robo", false)
 	closeBar()
 	wipe(t.Mark)
 	wipe(t.Hole)

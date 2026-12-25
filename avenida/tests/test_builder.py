@@ -1959,10 +1959,11 @@ def _view_points():
     return out
 
 
-def _budget_numbers(ws):
+def _budget_numbers(ws, crowd=False):
     """A conta do test_swap_triangle_budget (abaixo tem a explicação) do Workspace `ws`: {"pior por zona" (de cada vista, o pior ponto:
     (triângulos, x, z)), "pior" (o pior ponto de todos), "por zona" (o centro de cada zona, para comparar), "bases por zona" (o que as
-    bases somam no centro de cada zona), "dentro", "horizonte", "malha", "bichinhos"}."""
+    bases somam no centro de cada zona), "dentro", "horizonte", "malha", "bichinhos"}. crowd = com um grandão na rua (ModelCull.Crowd): o
+    miúdo aparece só até Config.Details.Crowd."""
     stats = _models_json()
     stats.update({name: {"triangles": tris} for name, tris in MODEL_LIMITS.items() if name in PENDING_MODELS})
     inside = outside = 0
@@ -1990,7 +1991,7 @@ def _budget_numbers(ws):
         else:
             outside += tris
         spot = (name, round(x, 2), round(z, 2))
-        far = rooms.get(spot) or (tiny["ModelCullRange"] + tiny["CullMargin"] if spot in details else VIEW_RADIUS)
+        far = rooms.get(spot) or (tiny["Crowd" if crowd else "ModelCullRange"] + tiny["CullMargin"] if spot in details else VIEW_RADIUS)
         seen.append((x, z, tris, min(far, VIEW_RADIUS)))
     houses = [f"Casa{n}" for n in range(1, 5) if f"Casa{n}" in stats]
     locks = [name for name in stats if name.startswith("Trava") and stats[name]["script"] == "Travas.py"]

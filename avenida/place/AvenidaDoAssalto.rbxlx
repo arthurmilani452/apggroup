@@ -9797,7 +9797,8 @@ Config.LowGfx = { ModelCullRange = 300, SizeFactor = 6, CullMargin = 40, CullPer
 -- O miúdo de longe (o mesmo ModelCull, com qualquer gráfico): flor, arbusto, cone, pedra e banco, com o maior lado de até Size studs, somem da
 -- tela a ModelCullRange studs da câmera (com a folga CullMargin). A essa distância um banco tem uns 7 pixels num celular: ninguém sente falta, e
 -- a vista mais cheia do mapa perde uns 30.000 triângulos. Scan = quantas peças do mapa a primeira varredura olha por quadro (não trava a entrada).
-Config.Details = { Size = 5, ModelCullRange = 170, SizeFactor = 0, CullMargin = 25, Scan = 1500 }
+-- Crowd = a distância enquanto um grandão está na rua (o carro-forte, o Delegado Robô): o miúdo de longe dá o lugar dele no peso da vista.
+Config.Details = { Size = 5, ModelCullRange = 170, SizeFactor = 0, CullMargin = 25, Scan = 1500, Crowd = 110 }
 
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {
@@ -11884,11 +11885,12 @@ return CrowdRules
 	                                       guarda as peças, e acha de novo as que voltarem (o Barão Toucinho, CodePig).
 	  • Range(size, cfg)                -> até onde a âncora aparece: cfg.ModelCullRange, ou cfg.SizeFactor vezes o tamanho do
 	                                       modelo (o maior lado, em studs; nil se o modelo ainda não chegou), o que for maior.
-	  • Rule(size, low, at)             -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
+	  • Rule(size, low, at, crowd)      -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
 	                                       Config.Details; o resto, os do Config.LowGfx com gráficos baixos, e nil (nunca some)
 	                                       com os normais. O modelo que ainda não chegou (size nil) não é miúdo. `at` = o atributo
 	                                       CullAt da âncora, do que fica DENTRO de uma loja ou de um vagão: aparece só a até `at`
-	                                       studs da câmera, com qualquer gráfico e qualquer tamanho.
+	                                       studs da câmera, com qualquer gráfico e qualquer tamanho. `crowd` = um grandão está na
+	                                       rua (ModelCull.Crowd): o miúdo some mais perto, a Config.Details.Crowd.
 	  • Hidden(dx, dz, size, was, cfg)  -> a âncora fica escondida agora? (dx, dz) vai da câmera até a âncora, no chão; was =
 	                                       escondida antes. Com histerese: aparece a até Range, some só passando de
 	                                       Range + cfg.CullMargin; entre os dois fica como estava (não pisca na borda).
@@ -11938,8 +11940,10 @@ end
 
 -- a regra de cada distância de CullAt, guardada: o laço do ModelCull pergunta por ela o tempo todo
 local rooms: { [number]: any } = {}
+-- o miúdo enquanto um grandão está na rua
+local CROWD = { ModelCullRange = Config.Details.Crowd, SizeFactor = Config.Details.SizeFactor, CullMargin = Config.Details.CullMargin }
 
-function CullRules.Rule(size: number?, low: boolean, at: number?): any?
+function CullRules.Rule(size: number?, low: boolean, at: number?, crowd: boolean?): any?
 	if type(at) == "number" and at > 0 then -- (NaN não é maior que zero)
 		local room = rooms[at]
 		if room == nil then
@@ -11949,7 +11953,7 @@ function CullRules.Rule(size: number?, low: boolean, at: number?): any?
 		return room
 	end
 	if type(size) == "number" and size > 0 and size <= Config.Details.Size then
-		return Config.Details
+		return if crowd then CROWD else Config.Details
 	end
 	return if low then Config.LowGfx else nil
 end
@@ -71006,6 +71010,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local ModelCull = require(script.Parent:WaitForChild("ModelCull"))
 local Mood = require(script.Parent:WaitForChild("Mood"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -71677,6 +71682,7 @@ local function begin(model: Model)
 		end
 	end
 	truck = t
+	ModelCull.Crowd("CarroForte", true) -- enquanto ele está na rua, o miúdo de longe some mais perto
 	look(t, true)
 end
 
@@ -71686,6 +71692,7 @@ local function finish()
 		return
 	end
 	truck = nil
+	ModelCull.Crowd("CarroForte", false)
 	for _, piece in t.Pieces do
 		piece.Part:Destroy()
 	end
@@ -102521,8 +102528,9 @@ return Missions
 	ModelCull (ModuleScript em StarterPlayer > StarterPlayerScripts): tira geometria de longe, só da tela de cada um. O jogo não usa
 	streaming: todo celular guarda e desenha o mapa inteiro. Os modelos 3D longe da câmera saem do mapa, só nesta tela, e voltam
 	quando ela chega perto.
-	  • sempre: o miúdo (flor, arbusto, cone, pedra: até Config.Details.Size studs) a mais de Config.Details.ModelCullRange, e o que fica
-	    dentro de uma loja ou de um vagão (o atributo CullAt da âncora: a quantos studs ele aparece), que da rua ninguém vê de longe;
+	  • sempre: o miúdo (flor, arbusto, cone, pedra: até Config.Details.Size studs) a mais de Config.Details.ModelCullRange (Crowd,
+	    enquanto um grandão está na rua: o carro-forte, o Delegado Robô), e o que fica dentro de uma loja ou de um vagão (o atributo
+	    CullAt da âncora: a quantos studs ele aparece), que da rua ninguém vê de longe;
 	  • com "gráficos baixos" (o atributo LowGfx do jogador), qualquer modelo mais longe que CullRules.Range (Config.LowGfx: 300 studs,
 	    ou SizeFactor vezes o tamanho dele; revisão final da parte A, I3), e a casca quase invisível das lojas e das portas
 	    (CullRules.Shell: as peças em blocos que colidem a WallModelAlpha, 0,98, e seguram tiro no servidor) fica com
@@ -102544,6 +102552,7 @@ return Missions
 	    escondida sai do mapa na próxima volta.
 	Um erro no laço avisa uma vez, põe tudo de volta e desliga o corte (nada some para sempre).
 	  • ModelCull.Start()
+	  • ModelCull.Crowd(who, on)   - um grandão entrou na rua ou saiu dela (who = o nome dele): vale na próxima volta, sem travar o quadro
 ]]
 
 local Players = game:GetService("Players")
@@ -102578,6 +102587,7 @@ local known: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local started = false
 local broken = false
 local low = false
+local crowd: { [string]: boolean } = {} -- os grandões que estão na rua agora
 local cursor = 1
 local cycleEye: Vector3? = nil
 local conn: RBXScriptConnection? = nil
@@ -102677,7 +102687,7 @@ local function visit(e: Entry, eye: Vector3)
 		end
 	end
 	setShells(e, low)
-	local rule = CullRules.Rule(e.size, low, e.at)
+	local rule = CullRules.Rule(e.size, low, e.at, next(crowd) ~= nil)
 	if rule and CullRules.Hidden(e.x - eye.X, e.z - eye.Z, e.size, e.hidden, rule) then
 		-- escondendo agora, ou o modelo chegou atrasado numa âncora já escondida
 		if not e.hidden or (e.clone == nil and anchor:FindFirstChild("Model3D") ~= nil) then
@@ -102784,6 +102794,10 @@ local function apply()
 			end
 		end
 	end
+end
+
+function ModelCull.Crowd(who: string, on: boolean)
+	crowd[who] = if on then true else nil
 end
 
 function ModelCull.Start()
@@ -116934,6 +116948,7 @@ local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local ModelCull = require(script.Parent:WaitForChild("ModelCull"))
 local RoboModel = require(script.Parent:WaitForChild("RoboModel"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -117811,6 +117826,7 @@ local function begin(model: Model): Live
 		Mark = nil, Hole = nil, Donuts = {}, Shots = {}, Heard = {}, Smoked = 0, Puffs = 0, Slept = 0, Scared = 0, Hidden = {}, Exit = nil, Landed = false,
 	}
 	live = t
+	ModelCull.Crowd("Robo", true) -- ele é grande: enquanto está aí, o miúdo de longe some mais perto
 	read(t, true)
 	flatten(t) -- (antes da sombra: ela aparece no asfalto liso)
 	if t.Phase ~= "enter" then -- chegou no meio: a rachadura já está lá
@@ -117826,6 +117842,7 @@ local function finish()
 		return
 	end
 	live = nil
+	ModelCull.Crowd("Robo", false)
 	closeBar()
 	wipe(t.Mark)
 	wipe(t.Hole)

@@ -24,6 +24,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local ModelCull = require(script.Parent:WaitForChild("ModelCull"))
 local Mood = require(script.Parent:WaitForChild("Mood"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -695,6 +696,7 @@ local function begin(model: Model)
 		end
 	end
 	truck = t
+	ModelCull.Crowd("CarroForte", true) -- enquanto ele está na rua, o miúdo de longe some mais perto
 	look(t, true)
 end
 
@@ -704,6 +706,7 @@ local function finish()
 		return
 	end
 	truck = nil
+	ModelCull.Crowd("CarroForte", false)
 	for _, piece in t.Pieces do
 		piece.Part:Destroy()
 	end

@@ -2,8 +2,9 @@
 	ModelCull (ModuleScript em StarterPlayer > StarterPlayerScripts): tira geometria de longe, só da tela de cada um. O jogo não usa
 	streaming: todo celular guarda e desenha o mapa inteiro. Os modelos 3D longe da câmera saem do mapa, só nesta tela, e voltam
 	quando ela chega perto.
-	  • sempre: o miúdo (flor, arbusto, cone, pedra: até Config.Details.Size studs) a mais de Config.Details.ModelCullRange, e o que fica
-	    dentro de uma loja ou de um vagão (o atributo CullAt da âncora: a quantos studs ele aparece), que da rua ninguém vê de longe;
+	  • sempre: o miúdo (flor, arbusto, cone, pedra: até Config.Details.Size studs) a mais de Config.Details.ModelCullRange (Crowd,
+	    enquanto um grandão está na rua: o carro-forte, o Delegado Robô), e o que fica dentro de uma loja ou de um vagão (o atributo
+	    CullAt da âncora: a quantos studs ele aparece), que da rua ninguém vê de longe;
 	  • com "gráficos baixos" (o atributo LowGfx do jogador), qualquer modelo mais longe que CullRules.Range (Config.LowGfx: 300 studs,
 	    ou SizeFactor vezes o tamanho dele; revisão final da parte A, I3), e a casca quase invisível das lojas e das portas
 	    (CullRules.Shell: as peças em blocos que colidem a WallModelAlpha, 0,98, e seguram tiro no servidor) fica com
@@ -25,6 +26,7 @@
 	    escondida sai do mapa na próxima volta.
 	Um erro no laço avisa uma vez, põe tudo de volta e desliga o corte (nada some para sempre).
 	  • ModelCull.Start()
+	  • ModelCull.Crowd(who, on)   - um grandão entrou na rua ou saiu dela (who = o nome dele): vale na próxima volta, sem travar o quadro
 ]]
 
 local Players = game:GetService("Players")
@@ -59,6 +61,7 @@ local known: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local started = false
 local broken = false
 local low = false
+local crowd: { [string]: boolean } = {} -- os grandões que estão na rua agora
 local cursor = 1
 local cycleEye: Vector3? = nil
 local conn: RBXScriptConnection? = nil
@@ -158,7 +161,7 @@ local function visit(e: Entry, eye: Vector3)
 		end
 	end
 	setShells(e, low)
-	local rule = CullRules.Rule(e.size, low, e.at)
+	local rule = CullRules.Rule(e.size, low, e.at, next(crowd) ~= nil)
 	if rule and CullRules.Hidden(e.x - eye.X, e.z - eye.Z, e.size, e.hidden, rule) then
 		-- escondendo agora, ou o modelo chegou atrasado numa âncora já escondida
 		if not e.hidden or (e.clone == nil and anchor:FindFirstChild("Model3D") ~= nil) then
@@ -265,6 +268,10 @@ local function apply()
 			end
 		end
 	end
+end
+
+function ModelCull.Crowd(who: string, on: boolean)
+	crowd[who] = if on then true else nil
 end
 
 function ModelCull.Start()

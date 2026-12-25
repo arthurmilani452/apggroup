@@ -8,11 +8,12 @@
 	                                       guarda as peças, e acha de novo as que voltarem (o Barão Toucinho, CodePig).
 	  • Range(size, cfg)                -> até onde a âncora aparece: cfg.ModelCullRange, ou cfg.SizeFactor vezes o tamanho do
 	                                       modelo (o maior lado, em studs; nil se o modelo ainda não chegou), o que for maior.
-	  • Rule(size, low, at)             -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
+	  • Rule(size, low, at, crowd)      -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
 	                                       Config.Details; o resto, os do Config.LowGfx com gráficos baixos, e nil (nunca some)
 	                                       com os normais. O modelo que ainda não chegou (size nil) não é miúdo. `at` = o atributo
 	                                       CullAt da âncora, do que fica DENTRO de uma loja ou de um vagão: aparece só a até `at`
-	                                       studs da câmera, com qualquer gráfico e qualquer tamanho.
+	                                       studs da câmera, com qualquer gráfico e qualquer tamanho. `crowd` = um grandão está na
+	                                       rua (ModelCull.Crowd): o miúdo some mais perto, a Config.Details.Crowd.
 	  • Hidden(dx, dz, size, was, cfg)  -> a âncora fica escondida agora? (dx, dz) vai da câmera até a âncora, no chão; was =
 	                                       escondida antes. Com histerese: aparece a até Range, some só passando de
 	                                       Range + cfg.CullMargin; entre os dois fica como estava (não pisca na borda).
@@ -62,8 +63,10 @@ end
 
 -- a regra de cada distância de CullAt, guardada: o laço do ModelCull pergunta por ela o tempo todo
 local rooms: { [number]: any } = {}
+-- o miúdo enquanto um grandão está na rua
+local CROWD = { ModelCullRange = Config.Details.Crowd, SizeFactor = Config.Details.SizeFactor, CullMargin = Config.Details.CullMargin }
 
-function CullRules.Rule(size: number?, low: boolean, at: number?): any?
+function CullRules.Rule(size: number?, low: boolean, at: number?, crowd: boolean?): any?
 	if type(at) == "number" and at > 0 then -- (NaN não é maior que zero)
 		local room = rooms[at]
 		if room == nil then
@@ -73,7 +76,7 @@ function CullRules.Rule(size: number?, low: boolean, at: number?): any?
 		return room
 	end
 	if type(size) == "number" and size > 0 and size <= Config.Details.Size then
-		return Config.Details
+		return if crowd then CROWD else Config.Details
 	end
 	return if low then Config.LowGfx else nil
 end

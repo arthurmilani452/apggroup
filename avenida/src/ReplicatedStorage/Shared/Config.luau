@@ -3865,7 +3865,8 @@ Config.LowGfx = { ModelCullRange = 300, SizeFactor = 6, CullMargin = 40, CullPer
 -- O miúdo de longe (o mesmo ModelCull, com qualquer gráfico): flor, arbusto, cone, pedra e banco, com o maior lado de até Size studs, somem da
 -- tela a ModelCullRange studs da câmera (com a folga CullMargin). A essa distância um banco tem uns 7 pixels num celular: ninguém sente falta, e
 -- a vista mais cheia do mapa perde uns 30.000 triângulos. Scan = quantas peças do mapa a primeira varredura olha por quadro (não trava a entrada).
-Config.Details = { Size = 5, ModelCullRange = 170, SizeFactor = 0, CullMargin = 25, Scan = 1500 }
+-- Crowd = a distância enquanto um grandão está na rua (o carro-forte, o Delegado Robô): o miúdo de longe dá o lugar dele no peso da vista.
+Config.Details = { Size = 5, ModelCullRange = 170, SizeFactor = 0, CullMargin = 25, Scan = 1500, Crowd = 110 }
 
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {
