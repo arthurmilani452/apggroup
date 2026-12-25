@@ -31,6 +31,9 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             # por dentro e de pertinho: lojas, museu, bases
             "Interior": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,
             "Casa3": 15, "Casa4": 15, "CasaDentro": 15, "Cofre": 15, "Farm": 15, "Esteira": 15,
+            # a mala trancada (Malas.py e MalasAchados.py): a câmera da cena chega de pertinho
+            "MalaBancada": 15, "MalaComum": None, "MalaRara": None, "MalaEpica": None, "MalaLendaria": None, "ZeGazua": None, "Achado": None,
+            "Gazua": None,
             # as lojinhas novas: os itens do pedestal e os móveis (a MesaSorvete antes da Mesa, que é a montanha)
             "PaoFrances": None, "BoloMorango": None, "SonhoOuro": None, "Picole": None, "MilkShake": None, "SorveteDiamante": None,
             "Piao": None, "RoboCorda": None, "UrsoGigante": None, "FichasArcade": None, "CartuchoRaro": None, "PeluciaGarra": None,
@@ -38,9 +41,6 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "MesaSorvete": 15, "EstanteBrinquedos": 15, "TremBrinquedo": 15, "Fliperama": 15, "MaquinaGarra": 15, "RelogioPendulo": 15,
             "Maquina": 15,  # as de dinheiro da base (a MaquinaGarra vem antes)
             "BalcaoRelojoeiro": 15,
-            # a mala trancada (Malas.py e MalasAchados.py): a câmera da cena chega de pertinho (a MalaBancada antes das malas)
-            "MalaBancada": 15, "MalaComum": None, "MalaRara": None, "MalaEpica": None, "MalaLendaria": None, "ZeGazua": None, "Achado": None,
-            "Gazua": None,
             # atrás das cercas e no horizonte
             "CasinhaBairro": 50, "Mansao": 50, "Predio": 50, "Montanha": 100, "Mesa": 100, "Morro": 100, "Vulcao": 100,
             "TorreHorizonte": 100}
