@@ -427,10 +427,34 @@ def carrinho_ouro():
 # ---------------------------------------------------------------------------------------------------------------------- o pedaço de túnel
 
 
+class Trecho(Peca):
+    """A Peca em que a sombra lisa atravessa também a emenda de um trecho no outro: a ponta de lá e a de cá são os mesmos pontos, 12 adiante."""
+
+    def realize(self):
+        objetos = super().realize()
+        pontas = {}
+        for o in objetos:
+            for f in o.data.polygons:
+                for i in f.vertices:
+                    c = o.data.vertices[i].co
+                    if abs(abs(c.y) - 6) < 1e-4 and o.name.startswith("Terra_"):  # o y do Blender é o -z daqui
+                        pontas.setdefault((round(c.x, 3), round(c.z, 3)), []).append(f.normal * f.area)
+        for o in objetos:
+            if o.name.startswith("Terra_"):
+                normais = [n.vector.copy() for n in o.data.corner_normals]
+                for f in o.data.polygons:
+                    for v, volta in zip(f.vertices, f.loop_indices):
+                        c = o.data.vertices[v].co
+                        if abs(abs(c.y) - 6) < 1e-4:
+                            normais[volta] = sum(pontas[(round(c.x, 3), round(c.z, 3))], Vector()).normalized()
+                o.data.normals_split_custom_set([tuple(n) for n in normais])
+        return objetos
+
+
 def trecho():
     """Um pedaço de 12: a terra em camadas, redonda e torta (as duas pontas são iguais, então um emenda no outro), a escora com o lampião, os trilhos e as
     coisas que todo tatu acha cavando: pedra, cristal, osso e uma minhoca que também usa máscara."""
-    m = Peca("TunelTrecho", 2500, view=(0.0, 0.1, 1.4))
+    m = Trecho("TunelTrecho", 2500, view=(0.0, 0.1, 1.4))
     for label in ("Terra", "Trilho"):
         m.separate(label)
     m.spin("Lampiao", (-1.9, 4.2, 0.0), (0, 0, 1))
@@ -442,11 +466,12 @@ def trecho():
         """i: de 0 (o pé da parede direita) a n (o da esquerda), por cima; j: ao longo do túnel. As ondas fecham em 12: a ponta de um é a do outro."""
         lado, k_ = (1, i) if i <= n / 2 else (-1, n - i)
         f = 2 * math.pi * j / (voltas_ - 1)
-        onda = 0.13 * math.sin(1.9 * i + f) + 0.1 * math.sin(3.3 * i - 2 * f + 1) if 0 < i < n else 0.0
+        onda = 0.13 * math.sin(1.9 * i + f) + 0.06 * math.sin(3.3 * i - 2 * f + 1) if 0 < i < n else 0.0
         if k_ < 3:
             return (lado * (3.42 + 0.05 * k_ + onda), pe[k_] + 0.4 * onda, -6 + 12 * j / (voltas_ - 1))
-        a = math.pi * (i - 3) / (n - 6)
+        a = math.pi * (i - 3 + 0.62 * math.sin(f + 1.1 * i) * min(1.0, (k_ - 3) / 2)) / (n - 6)  # as camadas da terra ondulam: nenhuma risca reta
         return ((3.56 + onda) * math.cos(a), 2.35 + (3.62 + onda) * math.sin(a), -6 + 12 * j / (voltas_ - 1))
+    m.macio([ponto(i, j) for i in range(n + 1) for j in range(voltas_)])
     for i0, i1, cor in ((0, 2, TERRA2), (2, 4, TERRA), (4, 5, TERRA4), (5, 9, TERRA), (9, 13, TERRA2), (13, 17, TERRA), (17, 18, TERRA4), (18, 20, TERRA), (20, 22, TERRA2)):
         x, y, _ = ponto((i0 + i1) // 2, 0)
         q.aberta("Terra", cor, shape_retalho, frente=[[ponto(i, j) for j in range(voltas_)] for i in range(i0, i1 + 1)], para=(-x, 2.35 - y if y > 2.35 else 0.0, 0))
