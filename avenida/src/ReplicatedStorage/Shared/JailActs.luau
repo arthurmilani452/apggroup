@@ -40,6 +40,9 @@ export type State = {
 JailActs.Length = { Enter = J.Enter, OutDig = J.Leave, OutSaw = J.Leave, OutKey = J.Leave, Fail = J.Fail }
 JailActs.Tool = { Dig = { "ColherPau", "ColherFerro", "ColherOuro", "ColherDiamante" }, Saw = "Serrote", Key = "VaraAnzol" }
 
+-- a luz do lugar: noite do lado de fora, seja que hora for na rua (o JailScene põe no Lighting; a foto de estudo usa a mesma)
+JailActs.Light = { Ambient = 0x4A5590, Brightness = 0.55, Clock = 0, Air = 0x26306A, Tint = 0xF2F1FF, Saturation = 0.12, Contrast = 0.1, Bright = 0.02, Bloom = 0.35 }
+
 -- as batidas de cada cena: o som e o tranco da câmera
 JailActs.Beats = {
 	Enter = { { 0.26, "Flop", 0.35 }, { 0.62, "Clang", 1 }, { 0.98, "Snore", 0 } },
@@ -49,14 +52,14 @@ JailActs.Beats = {
 	Fail = { { 0.04, "Growl", 0.3 }, { 0.16, "Gate", 0.25 }, { 0.42, "Lick", 0.15 }, { 0.7, "Lick", 0.15 }, { 1.02, "Cloud", 0.2 }, { 1.2, "Kick", 0.8 } },
 }
 JailActs.Sounds = {
-	Flop = { { "Hit_Chinelo", 0.5, 0.6 } }, Clang = { { "Hit_PeDeCabra", 0.9, 0.62 }, { "Gaveta", 0.7, 0.6 } }, Snore = { { "Pistons", 0.18, 0.35 } },
+	Flop = { { "Hit_Chinelo", 0.5, 0.6 } }, Clang = { { "Hit_PeDeCabra", 0.9, 0.62 }, { "ShopClosed", 0.7, 0.9 } }, Snore = { { "Pistons", 0.18, 0.35 } },
 	Lift = { { "Hit_TacoMadeira", 0.6, 0.8 } }, Jump = { { "Boing", 0.4, 1.1 } }, Hole = { { "SewerIn", 0.6, 1.2 } }, Lid = { { "Hit_TacoMadeira", 0.5, 1.2 }, { "Tchaching", 0.35, 1.5 } },
 	Hop = { { "Hit_Chinelo", 0.3, 0.8 } }, Sniff = { { "Slip", 0.35, 1.9 } }, Bar = { { "Hit_PeDeCabra", 0.8, 1 } }, Sheet = { { "Slip", 0.5, 0.9 } },
-	Key = { { "UiEquip", 0.9, 1.4 }, { "Tchaching", 0.4, 1.4 } }, Gate = { { "Gaveta", 0.7, 0.75 } }, Tip = { { "UiPress", 0.3, 1.5 } }, Pat = { { "Hit_Chinelo", 0.2, 1.6 } },
-	Growl = { { "Growl", 0.7, 0.8 } }, Lick = { { "Slip", 0.6, 1.5 } }, Cloud = { { "Smoke", 0.5, 1.2 } }, Kick = { { "Boing", 0.7, 0.9 } },
+	Key = { { "UiEquip", 0.9, 1.4 }, { "Tchaching", 0.4, 1.4 } }, Gate = { { "ShutterUp", 0.8, 1.15 } }, Tip = { { "UiPress", 0.3, 1.5 } }, Pat = { { "Hit_Chinelo", 0.2, 1.6 }, { "Heart", 0.6, 1.2 } },
+	Growl = { { "Pistons", 0.7, 0.5 }, { "UiDeny", 0.4, 0.7 } }, Lick = { { "Slip", 0.6, 1.5 } }, Cloud = { { "Smoke", 0.5, 1.2 } }, Kick = { { "Boing", 0.7, 0.9 } },
 	-- e as do desafio (os nomes das marcas do JailRules)
-	Hit = { { "Hit_TacoMadeira", 0.55, 1.15 } }, Miss = { { "Hit_PeDeCabra", 0.6, 1.5 } }, Pass = {}, Cut = { { "Glass_Cut", 0.4, 1.3 } }, Red = { { "Growl", 0.8, 0.9 } },
-	Hold = { { "UiPress", 0.4, 0.8 } }, Free = { { "UiPress", 0.3, 1.2 } }, Caught = { { "Growl", 0.9, 1 } }, Ear = { { "Whistle", 0.25, 1.6 } }, Won = { { "LevelUp", 0.8, 1.1 } },
+	Hit = { { "Hit_TacoMadeira", 0.55, 1.15 } }, Miss = { { "Hit_PeDeCabra", 0.6, 1.5 } }, Pass = {}, Cut = { { "Glass_Cut", 0.4, 1.3 } }, Red = { { "Pistons", 0.8, 0.5 }, { "UiDeny", 0.6, 0.7 } },
+	Hold = { { "UiPress", 0.4, 0.8 } }, Free = { { "UiPress", 0.3, 1.2 } }, Caught = { { "Pistons", 0.8, 0.5 }, { "UiDeny", 0.6, 0.7 } }, Ear = { { "Whistle", 0.25, 1.6 } }, Won = { { "LevelUp", 0.8, 1.1 } },
 }
 
 ---------------------------------------------------------------------
@@ -104,13 +107,13 @@ local BODY: { [string]: any } = {
 	-- na ponta dos pés em cima do balde, na janela: o serrote vai e volta. O lugar do serrote é da conta (saw), aqui só o corpo. Shock = congela
 	Saw = {
 		Enter = { Length = 1, Keys = {
-			{ T = 0, Mark = { 0, 1.0, 4.3, 180 }, Root = { -5, 0, 0, 0, -0.1, 0 }, Waist = { -6, 0, 0 }, Neck = { 2, -4, 5 }, RF = { "M", 0.42, 0, 0.05 }, LF = { "M", -0.42, 0, 0.05 }, R = { "B", 0.95, 0.85, -1.2 }, L = { "B", -0.95, 0.85, -1.2 } },
-			{ T = 1, Neck = { 2, -4, 5 } },
+			{ T = 0, Mark = { -0.35, 1.25, 3.7, 180 }, Root = { -3, 0, 0, 0, -0.1, 0 }, Waist = { -4, 0, 0 }, Neck = { 0, -6, 5 }, RF = { "M", 0.42, 0, 0.05 }, LF = { "M", -0.42, 0, 0.05 }, R = { "B", 0.95, 0.85, -1.2 }, L = { "B", -0.95, 0.85, -1.2 } },
+			{ T = 1, Neck = { 0, -6, 5 } },
 		} },
 		Shock = { Length = 1, Keys = {
 			{ T = 0.08, Ease = "Out", Root = { -2, 0, 0, 0, -0.75, 0 }, Neck = { 8, -30, -6 }, Waist = { 0, -8, 0 } }, -- se encolhe e espia por cima do ombro
 			{ T = 0.75, Root = { -2, 0, 0, 0, -0.75, 0 }, Neck = { 8, -34, -4 } },
-			{ T = 1, Root = { -5, 0, 0, 0, -0.1, 0 }, Neck = { 2, -4, 5 }, Waist = { -6, 0, 0 } },
+			{ T = 1, Root = { -3, 0, 0, 0, -0.1, 0 }, Neck = { 0, -6, 5 }, Waist = { -4, 0, 0 } },
 		} },
 	},
 	-- de joelhos na grade, com a vara entre as barras: a "hora" desta parte é o quanto a vara já andou (0 a 1)
@@ -136,7 +139,7 @@ local BODY: { [string]: any } = {
 	},
 	OutSaw = {
 		Enter = { Length = J.Leave, Keys = {
-			{ T = 0, Mark = { 0, 1.0, 4.3, 180 }, Root = { -5, 0, 0, 0, -0.1, 0 }, Waist = { -6, 0, 0 }, Neck = { 2, 0, 0 }, RF = { "M", 0.42, 0, 0.05 }, LF = { "M", -0.42, 0, 0.05 }, R = { "B", 0.9, 1.0, -1.1 }, L = { "B", -0.9, 1.0, -1.1 } },
+			{ T = 0, Mark = { -0.2, 1.25, 3.7, 180 }, Root = { -5, 0, 0, 0, -0.1, 0 }, Waist = { -6, 0, 0 }, Neck = { 2, 0, 0 }, RF = { "M", 0.42, 0, 0.05 }, LF = { "M", -0.42, 0, 0.05 }, R = { "B", 0.9, 1.0, -1.1 }, L = { "B", -0.9, 1.0, -1.1 } },
 			{ T = 0.34, Ease = "Out", Root = { 2, 0, 0, 0, -0.45, 0 }, R = { "C", -1.2, 4.6, 5.6 }, L = { "C", 1.2, 4.6, 5.6 }, Waist = { -10, 0, 0 } },
 			-- pula para o peitoril, agachada, e dá tchau
 			{ T = 0.72, Ease = "Out", Arc = 0.7, Mark = { 0, 4.42, 5.75, 180 }, Root = { -14, 0, 0, 0, -1.5, 0 }, Waist = { -24, 0, 0 }, R = { "C", -1.45, 5.7, 5.7 }, L = { "C", 1.45, 5.7, 5.7 }, RF = { "M", 0.5, 0, -0.1 }, LF = { "M", -0.5, 0, -0.1 } },
@@ -362,7 +365,7 @@ local HALL = { { 1.5, 5.2, -20.6 }, { 0.3, 2.4, -6 }, 38 } -- do corredor: o Sar
 local SHOTS: { [string]: { any } } = {
 	Enter = { { 0, 1.4, { 1.6, 5.5, -21.6 }, { 0.3, 2.45, -6 }, 38, HALL[1], HALL[2], HALL[3] } },
 	Dig = { { 0, 1, { -1.2, 2.55, 5.0 }, { 2.75, 1.85, -1.2 }, 58, { -1.2, 2.55, 5.0 }, { 2.75, 1.85, -1.2 }, 58 } },
-	Saw = { { 0, 1, { 0.42, 5.75, 7.35 }, { 0.1, 4.75, 3.6 }, 66, { 0.42, 5.75, 7.35 }, { 0.1, 4.75, 3.6 }, 66 } },
+	Saw = { { 0, 1, { 1.35, 6.75, 11.6 }, { 0.12, 5.62, 5.2 }, 40, { 1.35, 6.75, 11.6 }, { 0.12, 5.62, 5.2 }, 40 } }, -- de fora, pela janela: ela serra e ele dorme lá atrás
 	Key = { { 0, 1, { -2.35, 2.35, -12.9 }, { 0.55, 1.75, -7.4 }, 54, { -2.35, 2.35, -12.9 }, { 0.55, 1.75, -7.4 }, 54 } },
 	OutDig = {
 		{ 0, 1.42, { -1.2, 2.55, 5.0 }, { 2.75, 1.85, -1.2 }, 58, { -0.9, 2.45, 4.9 }, { 2.8, 1.5, -0.6 }, 54 },
@@ -435,7 +438,7 @@ local function since(play: any, t: number, names: { [string]: boolean }): (numbe
 			return t - m.At, m
 		end
 	end
-	return math.huge, nil
+	return 999, nil
 end
 
 -- as barras da janela: a serrada cai, quica no peitoril e fica no chão. ages[n] = há quanto tempo ela caiu
@@ -451,6 +454,27 @@ local function bars(cell: { [string]: any }, ages: { [number]: number })
 			cell["Barra" .. n] = CFrame.new(spot + V(0, hop, 0)) * turn(0, 12 * n * u, 0) * turn(-90 * u, 0, 0) * turn(0, 0, 60 * u) * CFrame.new(-at)
 		end
 	end
+end
+
+-- o balde virado em que ela sobe para alcançar a janela
+local function bucket(d: Draw)
+	for _, b in { { 0.58, 1.16, 1.8, 0x8FA3C8 }, { 0.1, 0.2, 2.1, 0x6F84AC }, { 1.2, 0.08, 1.66, 0xA9BBDA } } do
+		part(d, "Cylinder", CFrame.new(-0.35, b[1], 3.7) * turn(0, 0, 90), V(b[2], b[3], b[3]), b[4], "Metal")
+	end
+end
+
+-- a parede vista da rua, em volta da janela (o modelo da cela só tem o lado de dentro)
+local function outside(d: Draw)
+	for _, b in { { -4.5, 6, 5.5, 14 }, { 4.5, 6, 5.5, 14 }, { 0, 1.7, 3.8, 4.8 }, { 0, 10.1, 3.8, 3.6 } } do
+		part(d, "Block", CFrame.new(b[1], b[2], 6.9), V(b[3], b[4], 0.5), 0x3C4788)
+	end
+	for i, b in { { -2.75, 5.0, 1.7, 1.3 }, { -3.1, 6.5, 2.4, 1.4 }, { -2.8, 8.0, 1.8, 1.3 }, { 2.9, 5.1, 2.0, 1.5 }, { 2.7, 6.7, 1.6, 1.4 }, { 3.0, 8.2, 2.2, 1.3 }, { -1.3, 3.0, 2.2, 1.2 }, { 1.2, 3.0, 2.4, 1.2 }, { -0.9, 9.0, 2.0, 1.1 }, { 1.2, 9.0, 1.9, 1.1 } } do
+		part(d, "Ball", CFrame.new(b[1], b[2], 7.1), V(b[3], b[4], 0.7), if i % 3 == 0 then 0x7C89CC else 0x6A77BA)
+	end
+	for _, s in { -1, 1 } do
+		part(d, "Block", CFrame.new(s * 1.8, 6.1, 6.8), V(0.32, 3.9, 0.9), 0x8C98DA)
+	end
+	part(d, "Cylinder", CFrame.new(0, 4.12, 7.0), V(4.1, 0.6, 1.1), 0x9AA6E6)
 end
 
 -- a luz do lugar: o corredor quente e a lua fria
@@ -571,7 +595,7 @@ function JailActs.At(scene: string, t: number, opts: any): State
 		local set = opts.Set or J.Saw
 		local bar = math.min(set.Bars, play.Count // set.Cuts + 1)
 		local deep = (play.Count % set.Cuts) / set.Cuts
-		local fresh = fallen[bar - 1] or math.huge
+		local fresh = fallen[bar - 1] or 999
 		local p = JailLook.Bars[bar]
 		local from = JailLook.Bars[math.max(1, bar - 1)][1]
 		local bx = from + (p[1] - from) * smooth(ramp(fresh, 0.15, 0.5))
@@ -595,10 +619,8 @@ function JailActs.At(scene: string, t: number, opts: any): State
 			end
 		end
 		sparks(d, V(p[1], y, 5.95), cut, if opts.Low then 5 else 9, 0.8, 7 * play.Count, 0.3)
-		-- o balde virado embaixo dos pés
-		part(d, "Cylinder", CFrame.new(0, 0.46, 4.3) * turn(0, 0, 90), V(0.92, 1.8, 1.8), 0x8FA3C8, "Metal")
-		part(d, "Cylinder", CFrame.new(0, 0.1, 4.3) * turn(0, 0, 90), V(0.2, 2.1, 2.1), 0x6F84AC, "Metal")
-		part(d, "Cylinder", CFrame.new(0, 0.94, 4.3) * turn(0, 0, 90), V(0.08, 1.66, 1.66), 0xA9BBDA, "Metal")
+		outside(d)
+		bucket(d)
 		-- ele: quanto mais barulho, mais a orelha sobe; no vermelho resmunga de olho aberto
 		local noise = play.Noise
 		dogs = asleep(t, if play.Snore then 1.2 else 0)
@@ -686,9 +708,7 @@ function JailActs.At(scene: string, t: number, opts: any): State
 		solo = { "OutDig", "Enter", t }
 	elseif scene == "OutSaw" then
 		bars(cell, { [1] = 9, [2] = 9, [3] = math.max(0, t) })
-		part(d, "Cylinder", CFrame.new(0, 0.46, 4.3) * turn(0, 0, 90), V(0.92, 1.8, 1.8), 0x8FA3C8, "Metal")
-		part(d, "Cylinder", CFrame.new(0, 0.1, 4.3) * turn(0, 0, 90), V(0.2, 2.1, 2.1), 0x6F84AC, "Metal")
-		part(d, "Cylinder", CFrame.new(0, 0.94, 4.3) * turn(0, 0, 90), V(0.08, 1.66, 1.66), 0xA9BBDA, "Metal")
+		bucket(d)
 		table.insert(tools, { Name = "Serrote", At = CFrame.new(fall(V(0.9, 4.2, 5.2), V(1.2, 2, -2.6), t, 0.2, 18, 0.3)) * turn(0, 40 + 200 * math.min(t, 0.6), 90) })
 		-- a corda de lençol: do beliche ao peitoril e lá fora. Estica quando ela desce
 		local tight = ramp(t, 1.3, 1.45)
@@ -780,6 +800,9 @@ function JailActs.At(scene: string, t: number, opts: any): State
 	cell.Ponteiro = hand(clockAt, seconds)
 	if cam.Z < -12 then
 		cell.Fundo = false -- a câmera olha por trás da parede do corredor
+	elseif cam.Z > 7 then
+		cell.Ceu, cell.Lua = false, false -- a câmera está do lado de fora: é a lua que ilumina ela
+		lamp(d, V(1.5, 8, 10.5), 0xC9D6FF, 13, 1.5)
 	end
 	if swing ~= 0 then
 		local at = V(JailLook.Lamp[1], 9, JailLook.Lamp[3])

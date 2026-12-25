@@ -339,6 +339,7 @@ end
 type Extra = {
 	setup: ((ScreenGui) -> ())?, clock: ((number) -> number)?, blend: number?, out: number?, keep: { [string]: boolean }?, skip: (() -> ())?,
 	done: (() -> ())?, high: boolean?,
+	bare: boolean?, -- só a câmera, sem as faixas e sem o Pular (a fuga da cadeia: a tela inteira é o botão)
 }
 local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, number?), caption: string?, stillOk: (() -> boolean)?, extra: Extra?)
 	cinemaActive = true
@@ -357,10 +358,12 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, 
 			Parent = playerGui(),
 		})
 		gui = screen
-		top, bottom = buildBars(screen)
-		skipButton(screen, function()
-			skipped = true
-		end, extra and extra.high)
+		if not (extra and extra.bare) then
+			top, bottom = buildBars(screen)
+			skipButton(screen, function()
+				skipped = true
+			end, extra and extra.high)
+		end
 		if extra and extra.keep then
 			showScreens = hideScreens(extra.keep)
 		end

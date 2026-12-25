@@ -25,8 +25,6 @@ import roubo  # noqa: E402
 
 HERE, ROOT, mul, place = abertura.HERE, abertura.ROOT, abertura.mul, abertura.place
 NAMES = ("Cela", "SargentoBigode", "ColherPau", "ColherFerro", "ColherOuro", "ColherDiamante", "Serrote", "VaraAnzol", "ChaveDelegacia", "TampaFlor")
-# a luz do lugar (no jogo, o JailScene.LIGHT: os mesmos números)
-LIGHT = dict(Ambient=0x4A5590, Outdoor=0x4A5590, Brightness=0.55, Clock=0, Air=0x26306A, Density=0.0, Tint=0xF2F1FF, Saturation=0.12, Contrast=0.1, Bright=0.02, Bloom=0.35)
 AT = [0, 40, 0]  # longe do chão do mapa
 
 
@@ -38,14 +36,14 @@ def made():
         return [m["name"] for m in json.load(f) if m["name"] in NAMES]
 
 
-def world_of(base):
+def world_of(base, light):
     """O mundo da foto: nada do mapa, só a cela, com a luz dela."""
     out = {k: (v if k in ("lighting", "zones", "marks", "weather") else [] if isinstance(v, list) else None) for k, v in base.items()}
     L = json.loads(json.dumps(base["lighting"]))
-    L.setdefault("Lighting", {}).update(Ambient=LIGHT["Ambient"], OutdoorAmbient=LIGHT["Outdoor"], Brightness=LIGHT["Brightness"], ClockTime=LIGHT["Clock"])
-    L.setdefault("Atmosphere", {}).update(Color=LIGHT["Air"], Density=LIGHT["Density"])
-    L.setdefault("ColorCorrectionEffect", {}).update(TintColor=LIGHT["Tint"], Saturation=LIGHT["Saturation"], Contrast=LIGHT["Contrast"], Brightness=LIGHT["Bright"])
-    L.setdefault("BloomEffect", {}).update(Intensity=LIGHT["Bloom"])
+    L.setdefault("Lighting", {}).update(Ambient=light["Ambient"], OutdoorAmbient=light["Ambient"], Brightness=light["Brightness"], ClockTime=light["Clock"])
+    L.setdefault("Atmosphere", {}).update(Color=light["Air"], Density=0)
+    L.setdefault("ColorCorrectionEffect", {}).update(TintColor=light["Tint"], Saturation=light["Saturation"], Contrast=light["Contrast"], Brightness=light["Bright"])
+    L.setdefault("BloomEffect", {}).update(Intensity=light["Bloom"])
     out["lighting"] = L
     for k in ("terrain", "life"):
         out[k] = None
@@ -93,7 +91,7 @@ def main(args):
             ask["times"] = [a + (i / fps if film else (b - a) * (i + 0.5) / n) for i in range(n)]
             data = abertura.lune("cadeia", ask, tmp)
         here = place(*AT)
-        world = world_of(base)
+        world = world_of(base, data["light"])
         world["texts"] = board(data)
         frames = []
         for row in data["rows"]:
@@ -121,7 +119,7 @@ def main(args):
             json.dump(dict(luz=dict(pos=mul(here, place(0, 4, -12))[:3], target=mul(here, place(0, 2, 0))[:3], zone=1), frames=frames), f)
         parts = min(int(opts.get("partes", 2 if film else 1)), len(frames))
         with roubo.turn():
-            runs = [subprocess.Popen(["nice", "node", os.path.join(HERE, "render.mjs"), cena, shots, "--tamanho=" + size, "--clock=" + str(LIGHT["Clock"]), "--filme=%s:%d/%d" % (filme, i, parts)],
+            runs = [subprocess.Popen(["nice", "node", os.path.join(HERE, "render.mjs"), cena, shots, "--tamanho=" + size, "--clock=" + str(data["light"]["Clock"]), "--filme=%s:%d/%d" % (filme, i, parts)],
                                      cwd=os.path.join(ROOT, "avenida"), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for i in range(parts)]
             for r in runs:
                 text = r.communicate()[0]

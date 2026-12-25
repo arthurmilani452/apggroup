@@ -165,5 +165,5 @@ end
 local _, now, left, coming = JailRules.Spoon(ask.escapes or 0)
 fs.writeFile(process.args[2], serde.encode("json", {
 	rows = rows, beats = JailActs.Beats[ask.scene], length = JailActs.Length[ask.scene] or seconds, sounds = JailActs.Sounds, board = JailLook.Board, marks = JailLook.Marks,
-	spoon = { 0, now, left or 0, coming or 0 }, left = left, seconds = seconds,
+	light = JailActs.Light, spoon = { 0, now, left or 0, coming or 0 }, left = left, seconds = seconds,
 }))

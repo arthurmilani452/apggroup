@@ -5,6 +5,7 @@
 	lugar (o toque continua valendo para o resto da tela) e aparece no máximo uma vez a cada Every s. A câmera não muda e nada fica bloqueado.
 	  MugShot.Show(bag)      mostra a ficha desse malote { Kind, ShopId?, Item?, Amount }; devolve false se não dá agora
 	  MugShot.Close()        tira na hora
+	  MugShot.Brief(data, s) preso (Config.Jail): a ficha sai no escuro, antes da cela, e fica s segundos (JailScene); devolve false se não é a vez dela
 	  MugShot.On.Knocked     o aviso do servidor { seconds, by, bag } (Combat.Knock)
 	"Menos movimento": sem clarão, sem queda e sem batida; a foto só aparece e some.
 ]]
@@ -208,9 +209,21 @@ function MugShot.Show(bag: any): boolean
 	return true
 end
 
+function MugShot.Brief(data: any, seconds: number): boolean
+	if type(data) ~= "table" or not MugRules.May(data.by, data.bag, os.clock(), last) or not MugShot.Show(data.bag) then
+		return false
+	end
+	last = os.clock()
+	task.delay(seconds, MugShot.Close)
+	return true
+end
+
 MugShot.On = {}
 
 function MugShot.On.Knocked(data: any)
+	if type(data) == "table" and data.jail == true then
+		return -- foi para a cadeia: quem mostra a ficha é o JailScene
+	end
 	if type(data) ~= "table" or not MugRules.May(data.by, data.bag, os.clock(), last) then
 		return
 	end
