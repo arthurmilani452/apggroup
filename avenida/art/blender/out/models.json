@@ -29777,6 +29777,1267 @@
   "script": "Entradas.py"
  },
  {
+  "name": "ArcoFinanceiro",
+  "triangles": 8678,
+  "limit": 12000,
+  "parts": [
+   "Alta_58B068",
+   "Baixa_E84A42",
+   "Barra_60AAEB",
+   "Cabeca_1C1C24",
+   "Cabeca_627094",
+   "Cabeca_98A6C2",
+   "Cabeca_FF863A",
+   "Cabeca_FFC440",
+   "Cabeca_FFFAF0",
+   "Cabeca_FFFFFF",
+   "Camisa_FFFFFF",
+   "Carimbo_EE6A8A",
+   "ContornoEn_ECA028",
+   "ContornoPt_ECA028",
+   "Durex_CED4DE",
+   "Extrato_FFF6DC",
+   "Fita_3C5292",
+   "Gravata_D6303C",
+   "Lampada_FFECAA",
+   "Maleta2_6C3C24",
+   "Maleta_9C5C32",
+   "MoedaA_FFD860",
+   "MoedaB_FFC440",
+   "MoedaC_ECA028",
+   "NomeEn_FFD860",
+   "NomePt_FFD860",
+   "Painel_1A2852",
+   "Pe_FF863A",
+   "Pedra_E6D3B0",
+   "Pescoco2_3AA88C",
+   "Pescoco_9260B2",
+   "Pivot",
+   "Plaquinha_ECCE9C",
+   "Pombo2_627094",
+   "Pombo_98A6C2",
+   "Prego_5C6678"
+  ],
+  "part_centers": {
+   "Alta_58B068": [
+    -1.795,
+    26.601,
+    6.619
+   ],
+   "Baixa_E84A42": [
+    -0.6,
+    14.04,
+    -2.2
+   ],
+   "Barra_60AAEB": [
+    0.0,
+    27.6,
+    26.2
+   ],
+   "Cabeca_1C1C24": [
+    -0.648,
+    29.37,
+    -21.423
+   ],
+   "Cabeca_627094": [
+    -0.641,
+    30.55,
+    -20.465
+   ],
+   "Cabeca_98A6C2": [
+    -0.492,
+    28.928,
+    -20.521
+   ],
+   "Cabeca_FF863A": [
+    -2.069,
+    27.911,
+    -20.761
+   ],
+   "Cabeca_FFC440": [
+    -2.257,
+    28.782,
+    -20.83
+   ],
+   "Cabeca_FFFAF0": [
+    -1.827,
+    28.88,
+    -20.753
+   ],
+   "Cabeca_FFFFFF": [
+    -1.879,
+    28.207,
+    -20.788
+   ],
+   "Camisa_FFFFFF": [
+    -0.682,
+    25.143,
+    -20.47
+   ],
+   "Carimbo_EE6A8A": [
+    0.67,
+    16.561,
+    19.397
+   ],
+   "ContornoEn_ECA028": [
+    -0.79,
+    17.904,
+    0.016
+   ],
+   "ContornoPt_ECA028": [
+    -0.79,
+    17.904,
+    0.015
+   ],
+   "Durex_CED4DE": [
+    0.64,
+    20.0,
+    0.0
+   ],
+   "Extrato_FFF6DC": [
+    0.58,
+    16.9,
+    0.0
+   ],
+   "Fita_3C5292": [
+    -0.495,
+    14.1,
+    0.0
+   ],
+   "Gravata_D6303C": [
+    -2.174,
+    24.777,
+    -20.5
+   ],
+   "Lampada_FFECAA": [
+    0.0,
+    28.05,
+    26.2
+   ],
+   "Maleta2_6C3C24": [
+    -1.259,
+    22.7,
+    -23.489
+   ],
+   "Maleta_9C5C32": [
+    -1.259,
+    22.459,
+    -23.489
+   ],
+   "MoedaA_FFD860": [
+    -0.182,
+    15.18,
+    -1.002
+   ],
+   "MoedaB_FFC440": [
+    -0.428,
+    12.622,
+    0.015
+   ],
+   "MoedaC_ECA028": [
+    0.0,
+    15.3,
+    -1.362
+   ],
+   "NomeEn_FFD860": [
+    -1.215,
+    17.904,
+    0.016
+   ],
+   "NomePt_FFD860": [
+    -1.215,
+    17.904,
+    0.015
+   ],
+   "Painel_1A2852": [
+    -0.115,
+    20.137,
+    -4.145
+   ],
+   "Pe_FF863A": [
+    -0.637,
+    22.41,
+    -20.5
+   ],
+   "Pedra_E6D3B0": [
+    0.031,
+    17.6,
+    0.0
+   ],
+   "Pescoco2_3AA88C": [
+    -0.161,
+    27.546,
+    -20.47
+   ],
+   "Pescoco_9260B2": [
+    -0.076,
+    26.692,
+    -20.465
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Plaquinha_ECCE9C": [
+    -2.52,
+    7.96,
+    36.903
+   ],
+   "Pombo2_627094": [
+    1.301,
+    25.549,
+    -19.295
+   ],
+   "Pombo_98A6C2": [
+    0.022,
+    24.96,
+    -20.5
+   ],
+   "Prego_5C6678": [
+    -2.66,
+    9.866,
+    36.9
+   ]
+  },
+  "min": [
+   -3.05,
+   -0.05,
+   -41.5
+  ],
+  "max": [
+   4.168,
+   39.563,
+   40.318
+  ],
+  "center": [
+   0.559,
+   19.756,
+   -0.591
+  ],
+  "size": [
+   7.218,
+   39.613,
+   81.818
+  ],
+  "longest": 81.818,
+  "pivot": true,
+  "spin_axes": {
+   "Cabeca": {
+    "point": [
+     -0.1,
+     27.766,
+     -20.5
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 9814,
+  "languages": {
+   "En": 1021,
+   "Pt": 1151
+  },
+  "script": "Cofrao.py"
+ },
+ {
+  "name": "CofraoNome",
+  "triangles": 2033,
+  "limit": 3000,
+  "parts": [
+   "ContornoEn_ECA028",
+   "ContornoPt_ECA028",
+   "NomeEn_FFD860",
+   "NomePt_FFD860",
+   "Pivot"
+  ],
+  "part_centers": {
+   "ContornoEn_ECA028": [
+    0.084,
+    26.309,
+    -7.32
+   ],
+   "ContornoPt_ECA028": [
+    -0.018,
+    26.407,
+    -7.3
+   ],
+   "NomeEn_FFD860": [
+    0.084,
+    26.309,
+    -7.8
+   ],
+   "NomePt_FFD860": [
+    -0.018,
+    26.407,
+    -7.8
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -20.028,
+   -0.05,
+   -7.9
+  ],
+  "max": [
+   19.991,
+   32.155,
+   0.05
+  ],
+  "center": [
+   -0.018,
+   16.052,
+   -3.925
+  ],
+  "size": [
+   40.018,
+   32.205,
+   7.95
+  ],
+  "longest": 40.018,
+  "pivot": true,
+  "drawn": 2049,
+  "languages": {
+   "En": 858,
+   "Pt": 1163
+  },
+  "script": "Cofrao.py"
+ },
+ {
+  "name": "CofraoPorco",
+  "triangles": 5153,
+  "limit": 6000,
+  "parts": [
+   "Casco_EE6A8A",
+   "Corpo_FF96AA",
+   "Dente_FFFFFF",
+   "Escuro_3A1A34",
+   "Fita_CED4DE",
+   "Lustro_FFD0DA",
+   "Mascara_1A2852",
+   "Moeda_3A1A34",
+   "Moeda_ECA028",
+   "Moeda_FFC440",
+   "Nota2_CEEEC8",
+   "Nota_58B068",
+   "Olhos_1A2852",
+   "Olhos_FFFFFF",
+   "Orelhas_EE6A8A",
+   "Orelhas_FF96AA",
+   "Ouro_FFC440",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Casco_EE6A8A": [
+    0.035,
+    7.033,
+    0.673
+   ],
+   "Corpo_FF96AA": [
+    0.0,
+    10.05,
+    0.29
+   ],
+   "Dente_FFFFFF": [
+    0.364,
+    6.693,
+    -9.447
+   ],
+   "Escuro_3A1A34": [
+    -1.5,
+    12.328,
+    -5.225
+   ],
+   "Fita_CED4DE": [
+    -8.301,
+    8.426,
+    -5.607
+   ],
+   "Lustro_FFD0DA": [
+    3.591,
+    16.562,
+    -5.588
+   ],
+   "Mascara_1A2852": [
+    0.0,
+    12.347,
+    0.789
+   ],
+   "Moeda_3A1A34": [
+    0.0,
+    20.0,
+    1.65
+   ],
+   "Moeda_ECA028": [
+    0.0,
+    20.0,
+    2.384
+   ],
+   "Moeda_FFC440": [
+    0.0,
+    20.0,
+    2.6
+   ],
+   "Nota2_CEEEC8": [
+    -0.0,
+    2.946,
+    -7.092
+   ],
+   "Nota_58B068": [
+    -0.0,
+    2.958,
+    -7.033
+   ],
+   "Olhos_1A2852": [
+    0.014,
+    12.514,
+    -10.773
+   ],
+   "Olhos_FFFFFF": [
+    -0.0,
+    12.813,
+    -8.692
+   ],
+   "Orelhas_EE6A8A": [
+    0.0,
+    18.077,
+    -3.259
+   ],
+   "Orelhas_FF96AA": [
+    0.0,
+    18.019,
+    -2.799
+   ],
+   "Ouro_FFC440": [
+    0.0,
+    10.554,
+    -2.942
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -10.204,
+   -0.05,
+   -14.0
+  ],
+  "max": [
+   10.204,
+   25.742,
+   15.245
+  ],
+  "center": [
+   0.0,
+   12.846,
+   0.623
+  ],
+  "size": [
+   20.409,
+   25.792,
+   29.245
+  ],
+  "longest": 29.245,
+  "pivot": true,
+  "spin_axes": {
+   "Olhos": {
+    "point": [
+     0.0,
+     12.8131,
+     -8.5509
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Orelhas": {
+    "point": [
+     0.0,
+     16.4,
+     -2.6
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "slide_axes": {
+   "Moeda": {
+    "direction": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "distance": 9.4
+   }
+  },
+  "drawn": 5900,
+  "script": "Cofrao.py"
+ },
+ {
+  "name": "CofraoPraca",
+  "triangles": 2524,
+  "limit": 3000,
+  "parts": [
+   "Escuro_3A1A34",
+   "Friso_FFC440",
+   "Lampada_FFE296",
+   "MoedaA_FFD860",
+   "MoedaB_ECA028",
+   "Pedra_E6D3B0",
+   "Piso2_B49D79",
+   "Piso_CCB896",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Escuro_3A1A34": [
+    0.0,
+    -1.05,
+    -27.6
+   ],
+   "Friso_FFC440": [
+    -3.91,
+    0.52,
+    -19.413
+   ],
+   "Lampada_FFE296": [
+    -28.426,
+    2.88,
+    -28.426
+   ],
+   "MoedaA_FFD860": [
+    -28.426,
+    0.44,
+    -28.414
+   ],
+   "MoedaB_ECA028": [
+    0.0,
+    -1.11,
+    -27.6
+   ],
+   "Pedra_E6D3B0": [
+    -3.56,
+    -1.065,
+    -19.846
+   ],
+   "Piso2_B49D79": [
+    0.0,
+    -1.14,
+    -15.108
+   ],
+   "Piso_CCB896": [
+    -3.538,
+    -1.195,
+    -19.296
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -51.819,
+   -1.3,
+   -51.781
+  ],
+  "max": [
+   44.699,
+   4.0,
+   12.089
+  ],
+  "center": [
+   -3.56,
+   1.35,
+   -19.846
+  ],
+  "size": [
+   96.517,
+   5.3,
+   63.87
+  ],
+  "longest": 96.517,
+  "pivot": true,
+  "drawn": 2556,
+  "script": "Cofrao.py"
+ },
+ {
+  "name": "CofraoPredio",
+  "triangles": 18810,
+  "limit": 19000,
+  "parts": [
+   "Aco_B0BAC8",
+   "Branco_FFFFFF",
+   "Casco_EE6A8A",
+   "Corda_FFF6DC",
+   "Cupula_60AAEB",
+   "Escuro_3A1A34",
+   "Friso_FFC440",
+   "Lampada_FFE296",
+   "MoedaA_FFD860",
+   "MoedaB_ECA028",
+   "Nota2_CEEEC8",
+   "Nota3_34804C",
+   "Nota_58B068",
+   "Painel_1A2852",
+   "Parafuso_5C6678",
+   "Pedra2_CAB38E",
+   "Pedra_E6D3B0",
+   "Pivot",
+   "Porquinho_FF96AA",
+   "Reflexo_BEE4FC",
+   "Tapete_C62C42",
+   "Telhado_B09D7F",
+   "Vidraca_3A7AC8",
+   "Vidro_60AAEB_Glass"
+  ],
+  "part_centers": {
+   "Aco_B0BAC8": [
+    0.0,
+    8.307,
+    0.52
+   ],
+   "Branco_FFFFFF": [
+    21.701,
+    6.855,
+    37.566
+   ],
+   "Casco_EE6A8A": [
+    -2.16,
+    7.526,
+    6.859
+   ],
+   "Corda_FFF6DC": [
+    42.747,
+    14.506,
+    7.939
+   ],
+   "Cupula_60AAEB": [
+    0.0,
+    27.55,
+    23.012
+   ],
+   "Escuro_3A1A34": [
+    0.0,
+    7.219,
+    33.05
+   ],
+   "Friso_FFC440": [
+    0.881,
+    19.375,
+    26.149
+   ],
+   "Lampada_FFE296": [
+    0.0,
+    16.967,
+    29.314
+   ],
+   "MoedaA_FFD860": [
+    -0.007,
+    8.85,
+    -4.738
+   ],
+   "MoedaB_ECA028": [
+    0.0,
+    20.25,
+    30.235
+   ],
+   "Nota2_CEEEC8": [
+    42.799,
+    13.454,
+    7.918
+   ],
+   "Nota3_34804C": [
+    42.827,
+    13.448,
+    7.908
+   ],
+   "Nota_58B068": [
+    42.743,
+    13.455,
+    7.939
+   ],
+   "Painel_1A2852": [
+    0.0,
+    26.8,
+    -6.9
+   ],
+   "Parafuso_5C6678": [
+    0.0,
+    8.26,
+    0.38
+   ],
+   "Pedra2_CAB38E": [
+    0.0,
+    9.15,
+    27.31
+   ],
+   "Pedra_E6D3B0": [
+    0.0,
+    17.95,
+    27.655
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porquinho_FF96AA": [
+    -43.828,
+    4.971,
+    7.217
+   ],
+   "Reflexo_BEE4FC": [
+    0.025,
+    18.5,
+    36.052
+   ],
+   "Tapete_C62C42": [
+    19.925,
+    6.842,
+    26.9
+   ],
+   "Telhado_B09D7F": [
+    0.0,
+    29.02,
+    33.0
+   ],
+   "Vidraca_3A7AC8": [
+    0.0,
+    14.3,
+    34.191
+   ],
+   "Vidro_60AAEB_Glass": [
+    0.0,
+    8.7,
+    0.65
+   ]
+  },
+  "min": [
+   -48.133,
+   -1.3,
+   -15.3
+  ],
+  "max": [
+   45.296,
+   40.0,
+   69.1
+  ],
+  "center": [
+   -1.418,
+   19.35,
+   26.9
+  ],
+  "size": [
+   93.429,
+   41.3,
+   84.4
+  ],
+  "longest": 93.429,
+  "pivot": true,
+  "drawn": 18970,
+  "script": "Cofrao.py"
+ },
+ {
+  "name": "PosteFinanceiro",
+  "triangles": 782,
+  "limit": 960,
+  "parts": [
+   "Bulb_FFECC4",
+   "Iron_1A2852",
+   "Ouro_ECA028",
+   "Ouro_FFC440",
+   "Pivot",
+   "Rabo_EE6A8A"
+  ],
+  "part_centers": {
+   "Bulb_FFECC4": [
+    0.0,
+    11.9,
+    -3.2
+   ],
+   "Iron_1A2852": [
+    0.0,
+    7.075,
+    -1.85
+   ],
+   "Ouro_ECA028": [
+    0.008,
+    7.016,
+    0.003
+   ],
+   "Ouro_FFC440": [
+    0.0,
+    6.962,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_EE6A8A": [
+    -0.029,
+    12.766,
+    -1.666
+   ]
+  },
+  "min": [
+   -0.9,
+   -0.05,
+   -4.1
+  ],
+  "max": [
+   0.9,
+   14.002,
+   0.797
+  ],
+  "center": [
+   0.0,
+   6.976,
+   -1.651
+  ],
+  "size": [
+   1.8,
+   14.052,
+   4.897
+  ],
+  "longest": 14.052,
+  "pivot": true,
+  "drawn": 938,
+  "script": "Cofrao.py"
+ },
+ {
+  "name": "TorreFinanceira1",
+  "triangles": 1317,
+  "limit": 1500,
+  "parts": [
+   "Janela_FFE296",
+   "Ouro_ECA028",
+   "Ouro_FFC440",
+   "Pedra_E6D3B0",
+   "Pivot",
+   "Reflexo_BEE4FC",
+   "Telhado_B09D7F",
+   "Terreo_1A2852",
+   "Vidraca_60AAEB"
+  ],
+  "part_centers": {
+   "Janela_FFE296": [
+    0.0,
+    26.4,
+    -3.735
+   ],
+   "Ouro_ECA028": [
+    0.0,
+    43.5,
+    -13.95
+   ],
+   "Ouro_FFC440": [
+    0.0,
+    24.0,
+    -13.35
+   ],
+   "Pedra_E6D3B0": [
+    0.0,
+    27.525,
+    -0.225
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Reflexo_BEE4FC": [
+    0.6,
+    26.4,
+    -12.56
+   ],
+   "Telhado_B09D7F": [
+    0.0,
+    53.32,
+    0.0
+   ],
+   "Terreo_1A2852": [
+    0.0,
+    27.25,
+    -0.863
+   ],
+   "Vidraca_60AAEB": [
+    0.0,
+    25.7,
+    -0.08
+   ]
+  },
+  "min": [
+   -15.3,
+   -0.05,
+   -14.325
+  ],
+  "max": [
+   15.3,
+   55.1,
+   13.8
+  ],
+  "center": [
+   0.0,
+   27.525,
+   -0.263
+  ],
+  "size": [
+   30.6,
+   55.15,
+   28.125
+  ],
+  "longest": 55.15,
+  "pivot": true,
+  "drawn": 1317,
+  "script": "Cofrao.py"
+ },
+ {
+  "name": "TorreFinanceira2",
+  "triangles": 1379,
+  "limit": 1500,
+  "parts": [
+   "Janela_FFE296",
+   "Ouro_FFC440",
+   "Pedra_E6D3B0",
+   "Pivot",
+   "Porta_1A2852",
+   "Vidraca_4AB286"
+  ],
+  "part_centers": {
+   "Janela_FFE296": [
+    0.248,
+    34.48,
+    0.201
+   ],
+   "Ouro_FFC440": [
+    0.0,
+    34.887,
+    -0.524
+   ],
+   "Pedra_E6D3B0": [
+    0.0,
+    0.675,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_1A2852": [
+    0.0,
+    4.25,
+    -13.78
+   ],
+   "Vidraca_4AB286": [
+    0.0,
+    34.941,
+    0.0
+   ]
+  },
+  "min": [
+   -14.3,
+   -0.05,
+   -14.17
+  ],
+  "max": [
+   14.3,
+   68.475,
+   14.083
+  ],
+  "center": [
+   0.0,
+   34.212,
+   -0.044
+  ],
+  "size": [
+   28.6,
+   68.525,
+   28.253
+  ],
+  "longest": 68.525,
+  "pivot": true,
+  "drawn": 1397,
+  "script": "Cofrao.py"
+ },
+ {
+  "name": "TorreFinanceira3",
+  "triangles": 1388,
+  "limit": 1500,
+  "parts": [
+   "Alta_5CCE70",
+   "Baixa_F0544A",
+   "Janela_FFE296",
+   "Janela_FFEEB2",
+   "Ouro_FFC440",
+   "Parede_D66252",
+   "Pedra_E6D3B0",
+   "Pivot",
+   "Porta_60AAEB",
+   "Rosa_FF96AA",
+   "Terreo_1A2852"
+  ],
+  "part_centers": {
+   "Alta_5CCE70": [
+    -2.2,
+    17.45,
+    -14.0
+   ],
+   "Baixa_F0544A": [
+    5.019,
+    17.375,
+    -14.025
+   ],
+   "Janela_FFE296": [
+    0.0,
+    10.3,
+    -4.035
+   ],
+   "Janela_FFEEB2": [
+    -0.84,
+    14.9,
+    -13.98
+   ],
+   "Ouro_FFC440": [
+    0.0,
+    18.4,
+    -1.24
+   ],
+   "Parede_D66252": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "Pedra_E6D3B0": [
+    0.0,
+    11.675,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_60AAEB": [
+    0.0,
+    2.9,
+    -13.26
+   ],
+   "Rosa_FF96AA": [
+    -7.7,
+    17.5,
+    -14.0
+   ],
+   "Terreo_1A2852": [
+    0.0,
+    18.2,
+    -0.48
+   ]
+  },
+  "min": [
+   -24.4,
+   -0.05,
+   -14.4
+  ],
+  "max": [
+   24.4,
+   36.8,
+   14.4
+  ],
+  "center": [
+   0.0,
+   18.375,
+   0.0
+  ],
+  "size": [
+   48.8,
+   36.85,
+   28.8
+  ],
+  "longest": 48.8,
+  "pivot": true,
+  "drawn": 1472,
+  "script": "Cofrao.py"
+ },
+ {
+  "name": "TorreFinanceira4",
+  "triangles": 1271,
+  "limit": 1500,
+  "parts": [
+   "Alta_5CCE70",
+   "Janela_C6E2AC",
+   "Janela_FFE296",
+   "Ouro_FFC440",
+   "Papel_FFF6DC",
+   "Parede_7060C4",
+   "Pedra_E6D3B0",
+   "Pivot",
+   "Porta_60AAEB",
+   "Rosa_FF96AA",
+   "Terreo_1A2852"
+  ],
+  "part_centers": {
+   "Alta_5CCE70": [
+    -2.5,
+    10.8,
+    -7.925
+   ],
+   "Janela_C6E2AC": [
+    0.0,
+    33.6,
+    -8.16
+   ],
+   "Janela_FFE296": [
+    0.0,
+    20.4,
+    -1.925
+   ],
+   "Ouro_FFC440": [
+    -3.315,
+    14.425,
+    -7.925
+   ],
+   "Papel_FFF6DC": [
+    0.0,
+    44.162,
+    -1.843
+   ],
+   "Parede_7060C4": [
+    0.0,
+    20.4,
+    0.0
+   ],
+   "Pedra_E6D3B0": [
+    0.0,
+    0.775,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_60AAEB": [
+    0.0,
+    2.85,
+    -7.76
+   ],
+   "Rosa_FF96AA": [
+    2.5,
+    10.8,
+    -7.925
+   ],
+   "Terreo_1A2852": [
+    0.0,
+    28.47,
+    -2.16
+   ]
+  },
+  "min": [
+   -12.8,
+   -0.05,
+   -8.5
+  ],
+  "max": [
+   12.8,
+   48.742,
+   8.5
+  ],
+  "center": [
+   0.0,
+   24.346,
+   0.0
+  ],
+  "size": [
+   25.6,
+   48.792,
+   17.0
+  ],
+  "longest": 48.792,
+  "pivot": true,
+  "drawn": 1273,
+  "script": "Cofrao.py"
+ },
+ {
+  "name": "VasoFinanceiro",
+  "triangles": 707,
+  "limit": 800,
+  "parts": [
+   "Cabo_966842",
+   "Folha_4CAA5C",
+   "Ouro_FFC440",
+   "Pivot",
+   "Vaso_E6D3B0"
+  ],
+  "part_centers": {
+   "Cabo_966842": [
+    0.0,
+    2.0,
+    0.0
+   ],
+   "Folha_4CAA5C": [
+    0.0,
+    3.72,
+    0.0
+   ],
+   "Ouro_FFC440": [
+    0.007,
+    2.675,
+    0.027
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Vaso_E6D3B0": [
+    0.0,
+    0.615,
+    0.0
+   ]
+  },
+  "min": [
+   -1.367,
+   -0.05,
+   -1.297
+  ],
+  "max": [
+   1.381,
+   4.99,
+   1.351
+  ],
+  "center": [
+   0.007,
+   2.47,
+   0.027
+  ],
+  "size": [
+   2.748,
+   5.04,
+   2.648
+  ],
+  "longest": 5.04,
+  "pivot": true,
+  "drawn": 800,
+  "script": "Cofrao.py"
+ },
+ {
   "name": "Bandeirinhas",
   "triangles": 662,
   "limit": 900,
