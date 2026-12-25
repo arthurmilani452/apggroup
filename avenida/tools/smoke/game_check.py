@@ -198,6 +198,15 @@ def game_requires(text):
     return found
 
 
+def read_paths(text):
+    """Os arquivos que um spec lê com t.readFile: o caminho inteiro e, quando ele lê por um atalho (readFile("avenida/src/" .. path)), os
+    caminhos que ele escreve a partir de src."""
+    found = re.findall(r'readFile\("([^"]+)"\)', text)
+    if 'readFile("avenida/src/" ..' in text:
+        found += ["avenida/src/" + p for p in re.findall(r'"((?:ReplicatedFirst|ReplicatedStorage|ServerScriptService|StarterPlayer)/[^"\n]+\.luau)"', text)]
+    return found
+
+
 def specs(group=None):
     """Os specs puros (ou só os do grupo), os arquivos que eles leem com t.readFile (menos os módulos do Shared e do Game, que vão como
     ModuleScripts) e os nomes dos módulos do Game que eles pedem (require e readFile, mais o que esses requerem)."""
@@ -205,7 +214,7 @@ def specs(group=None):
     files, game = {}, set()
     for _, text in out:
         game.update(re.findall(r'require\("ServerScriptService/Game/(\w+)"\)', text))
-        for path in re.findall(r'readFile\("([^"]+)"\)', text):
+        for path in read_paths(text):
             name = path.rsplit("/", 1)[-1]
             if path == GAME_PREFIX + name and os.path.isfile(os.path.join(GAME, name)):
                 game.add(name[:-5])
@@ -571,9 +580,9 @@ end
 
 -- 3) os seguranças nascem em outras threads
 local posts = 0
-for _, where in {{ "Shops", "BigHeists" }} do -- as lojas e o Banco da zona 6
-	local shopsFolder = Workspace:FindFirstChild(where)
-	for _, shop in if shopsFolder then shopsFolder:GetChildren() else {{}} do
+local shopsFolder = Workspace:FindFirstChild("Shops")
+for _, home in {{ shopsFolder, Workspace:FindFirstChild("BigHeists") }} do -- as lojas e o Banco da zona 6
+	for _, shop in home:GetChildren() do
 		local folder = shop:FindFirstChild("GuardPosts")
 		for _, post in if folder then folder:GetChildren() else {{}} do
 			if post:IsA("BasePart") and type(post:GetAttribute("Kind")) == "string" then
@@ -2692,7 +2701,7 @@ def specs_script(group):
     """Uma corrida de specs: só o que esses leem (o Shared inteiro, os módulos do Game que eles pedem, os arquivos de t.readFile)."""
     spec_list, spec_files, game_names = specs(group)
     # os módulos que os specs leem como texto (t.readFile): eles procuram trechos com o recuo
-    texts = {path.rsplit("/", 1)[-1][:-5] for _, spec in group for path in re.findall(r'readFile\("([^"]+)"\)', spec)}
+    texts = {path.rsplit("/", 1)[-1][:-5] for _, spec in group for path in read_paths(spec)}
     files = "{\n" + "".join(f"\t[{json.dumps(p)}] = {long_string(t)},\n" for p, t in spec_files.items()) + "}"
     game = [(n, t) for n, t in modules(GAME) if n in game_names]
     return slim("\n".join([
