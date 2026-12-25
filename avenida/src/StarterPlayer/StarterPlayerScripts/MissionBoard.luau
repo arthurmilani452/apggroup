@@ -9,7 +9,8 @@
 	  MissionBoard.Card(state, take)               o cartão. state = { Stamp, Income }; take() pede o carimbo de hoje, também ao fechar no X.
 	                                               Devolve o painel com Stamped(): o carimbo cai, e o cartão fecha sozinho
 	  MissionBoard.Badge(parent, size)             a bolinha vermelha com "!"
-	  MissionBoard.Add(aba, texto)                 mais uma placa no alto do mural (a página dela fica em PhonePanel.Pages)
+	  MissionBoard.Add(aba, texto, curto?)         mais uma placa no alto do mural (a página dela fica em PhonePanel.Pages); curto = o nome
+	                                               dela fechada, quando as placas passam de três
 	  MissionBoard.Words, Tape e Follow            o texto no papel, a fita crepe e o refazer quando a tela gira, para as outras páginas do mural
 	O nome de cada missão (MISSION_NAME_<tipo>) vai numa fita crepe, de canetão; o que fazer (MISSION_<tipo>), no papel.
 ]]
@@ -111,8 +112,8 @@ MissionBoard.Words, MissionBoard.Tape, MissionBoard.Follow = words, tape, follow
 ---------------------------------------------------------------------
 -- As abas: placas penduradas no alto. A aberta é a grande, laranja; as outras são menores, na cor da moldura
 ---------------------------------------------------------------------
-function MissionBoard.Add(name: string, key: string)
-	table.insert(TABS, { name, key })
+function MissionBoard.Add(name: string, key: string, short: string?)
+	table.insert(TABS, { name, key, short :: any })
 end
 
 function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string) -> ())
@@ -132,7 +133,8 @@ function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string)
 				pick(tab[1])
 			end
 		end)
-		local plate = Toy.Sign(button, Locale.T(tab[2]), if mine then ORANGE else PURPLE, UDim2.fromScale(0.5, 0.5), if mine then S.Tab else S.TabOff, 400, 1)
+		local text = Locale.T(if #TABS > 3 and not mine and tab[3] then tab[3] else tab[2])
+		local plate = Toy.Sign(button, text, if mine then ORANGE else PURPLE, UDim2.fromScale(0.5, 0.5), if mine then S.Tab else S.TabOff, 400, 1)
 		button.Size = UDim2.fromOffset(plate.Size.X.Offset, S.Tab)
 		if tab[1] == "Missions" and ready and not mine then
 			MissionBoard.Badge(plate, 40).Position = UDim2.new(1, -8, 0, 6)

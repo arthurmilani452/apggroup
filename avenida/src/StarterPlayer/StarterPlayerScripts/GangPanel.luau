@@ -640,7 +640,7 @@ function GangPanel.Start(deps: { Host: GuiObject, Order: () -> number })
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	remote = remotes:WaitForChild("Gangs") :: RemoteFunction
 	remotes:WaitForChild("Event").OnClientEvent:Connect(GangPanel.On)
-	MissionBoard.Add("Gang", "GANG_TITLE")
+	MissionBoard.Add("Gang", "GANG_TITLE", "GANG_TAB")
 	PhonePanel.Pages.Gang = GangPanel.Mount
 	SettingsPanel.Invites = {
 		IsOn = function()

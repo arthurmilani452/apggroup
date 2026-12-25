@@ -1064,6 +1064,7 @@ return {
 		GANG_B_Carnaval = "DO CARNAVAL",
 		GANG_NAME = "{a} {b}",
 		GANG_TITLE = "QUADRILHA",
+		GANG_TAB = "BANDO", -- a mesma placa fechada, quando o mural tem mais de três
 		GANG_PITCH = "Até 6 amigos juntos abrem o baú da semana! Ou espere um convite.",
 		GANG_MAKE = "MONTAR O BANDO",
 		GANG_NEED = "Faça mais {n} entregas para montar o seu",
@@ -2183,6 +2184,7 @@ return {
 		GANG_B_Carnaval = "CARNIVAL",
 		GANG_NAME = "{b} {a}",
 		GANG_TITLE = "GANG",
+		GANG_TAB = "GANG",
 		GANG_PITCH = "Up to 6 friends, one weekly chest! Or wait for an invite.",
 		GANG_MAKE = "START THE GANG",
 		GANG_NEED = "Make {n} more deliveries to start yours",
