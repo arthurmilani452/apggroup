@@ -2,12 +2,14 @@
 	HudLayout (ModuleScript em ReplicatedStorage > Shared): onde fica cada coisa da tela do jogo, em pixels da tela. Puro: o Hud, a WeaponBar, a
 	EscapeBar, a barra da esteira e os testes usam as mesmas contas. A regra: o meio da tela é do jogo. Na lateral esquerda, os botões um embaixo do
 	outro (a Base primeiro), com os dois pequenos do lado, e, no canto de baixo, a velocidade e o dinheiro. No alto, um recado por vez; no pé, as armas.
-	  HudLayout.Of(tela) -> os lugares { X, Y, W, H } (o canto de cima à esquerda e o tamanho) e CenterTop. A tela:
+	Em cima da velocidade mora a linha do próximo prêmio (NextPrize), menor que os dois. Ela nunca empurra nada: no computador o lugar dela fica guardado
+	entre os botões e a velocidade; no celular, se falta espaço (Prize = nil), quem não aparece é ela.
+	  HudLayout.Of(tela) -> os lugares { X, Y, W, H } (o canto de cima à esquerda e o tamanho): Menu, Prize, Stats, Breath, Tokens, Dock; e CenterTop. A tela:
 	      W, H     o tamanho em pixels           Touch  celular ou tablet (o direcional e o pulo do Roblox moram embaixo)
 	      Scale    a escala da interface         Inset  a barra do Roblox no topo
 	      Menu     quantos botões grandes        Small  quantos pequenos
 	      Dock     a altura do que está no meio de baixo (as armas ou a barra da esteira), 0 = nada; DockW, a largura
-	Computador: os botões em pé logo em cima do dinheiro (o canto de cima é do bate-papo do Roblox).
+	Computador: os botões em pé logo em cima do canto do dinheiro (o canto de cima da tela é do bate-papo do Roblox).
 	Toque: os botões começam embaixo da barra do Roblox e o dinheiro fica em cima do direcional, que o dedo cobre. Com o celular em pé, os botões
 	vão deitados no alto (sobra largura e os recados do meio ficam embaixo deles), as armas sobem para cima do direcional e do pulo, e o dinheiro
 	fica em cima das armas.
@@ -30,6 +32,7 @@ export type Screen = { W: number, H: number, Touch: boolean, Scale: number, Inse
 export type Rect = { X: number, Y: number, W: number, H: number }
 
 local L = Config.UI.Hud
+local MIDDLE = 0.66 -- com o celular em pé, até aqui (da altura da tela) o meio é do jogo
 
 -- o pulo e o direcional do Roblox: pequenos na tela de até 500 px no lado menor
 local function compact(s: Screen): boolean
@@ -81,16 +84,19 @@ function HudLayout.Of(s: Screen): any
 	else
 		stats = rect(m * k, s.H - (m + L.StatsH) * k, L.W * k, L.StatsH * k)
 	end
+	local P = if s.Touch then Config.UI.NextPrize.Touch else Config.UI.NextPrize
+	local long = (if s.Touch then L.Touch.Bag else L.Bag) + P.Gap + P.Max + 4 + P.Go -- o maior texto e a bolinha de tocar
+	local prize = rect(stats.X, stats.Y - (P.Up + P.H) * k, long * k, P.H * k)
 	-- o fôlego: no meio, em cima das armas; na tela estreita, do lado do dinheiro
 	local breath = rect(if narrow then s.W - (m + L.BreathW) * k else (s.W - L.BreathW * k) / 2, above - L.TubeH * k, L.BreathW * k, L.TubeH * k)
 	local menu: Rect
 	local step, cell = HudLayout.Steps(s.Touch, k)
 	if stacked then
 		local w, h = (L.Col + cell) * k, s.Menu * step * k
-		menu = rect(m * k, if s.Touch then s.Inset + L.Touch.Drop else stats.Y - L.Lift * k - h, w, h)
+		menu = rect(m * k, if s.Touch then s.Inset + L.Touch.Drop else prize.Y - L.Lift * k - h, w, h)
 	else
 		-- deitados, cada um na sua casa (no toque a área de um não pode pegar a do vizinho). No computador baixinho, em cima do dinheiro
-		menu = rect(m * k, if s.Touch then s.Inset + L.Drop else stats.Y - (L.Lift + L.Step) * k, (s.Menu + s.Small) * L.Col * k, L.Step * k)
+		menu = rect(m * k, if s.Touch then s.Inset + L.Drop else prize.Y - (L.Lift + L.Step) * k, (s.Menu + s.Small) * L.Col * k, L.Step * k)
 	end
 	-- as fichas (peças e decodificadores), que aparecem um instante: do lado dos botões ou embaixo deles
 	local tw, th = L.TokensW * k, L.CounterH * k
@@ -105,6 +111,7 @@ function HudLayout.Of(s: Screen): any
 	end
 	return {
 		Stacked = stacked, Step = step, Cell = cell, Dock = dock, Stats = stats, Breath = breath, Menu = menu, Tokens = tokens,
+		Prize = if menu.Y + menu.H <= prize.Y and not (narrow and prize.Y < s.H * MIDDLE) then prize else nil,
 		Ledge = if narrow then stats.Y else nil, -- até onde sobe a pilha de baixo, quando o dinheiro também está nela
 		-- o topo do meio: com a tela em pé, embaixo dos botões (e das fichas, na tela estreita em que elas descem)
 		CenterTop = if tall then math.max(menu.Y + menu.H, tokens.Y + tokens.H) + L.Drop else s.Inset + Config.UI.Toast.Margin,

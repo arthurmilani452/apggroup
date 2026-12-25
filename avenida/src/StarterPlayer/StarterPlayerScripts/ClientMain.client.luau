@@ -1184,3 +1184,21 @@ task.spawn(function()
 		warn("[ClientMain] MazeFX falhou:", err)
 	end
 end)
+
+-- a linha do próximo prêmio, em cima da velocidade e do dinheiro; ela mesma ouve o State e as entregas
+task.spawn(function()
+	local ok, err = pcall(function()
+		local NextPrize = require(script.Parent:WaitForChild("NextPrize")) :: any
+		NextPrize.Start({ Open = requestOpen })
+		NextPrize.Update(latestState)
+		Remotes:WaitForChild("State").OnClientEvent:Connect(NextPrize.Update)
+		Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
+			if kind == "Delivered" then
+				NextPrize.Delivered(data)
+			end
+		end)
+	end)
+	if not ok then
+		warn("[ClientMain] NextPrize falhou:", err)
+	end
+end)
