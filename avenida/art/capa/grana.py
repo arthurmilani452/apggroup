@@ -64,7 +64,7 @@ def _caixa(w, h, d, m=None):
 
 def moeda(raio=0.30):
     """A malha da moeda de ouro: a beirada alta e o cifrão gordo em relevo dos dois lados, deitada (a face para o Y)."""
-    ouro, h = tintas.tinta("FFC43A", "metal"), raio * 0.15
+    ouro, h = tintas.tinta("FFC43A", "ouro"), raio * 0.15
     perfil = [(0.0, -h * 0.62), (raio * 0.76, -h * 0.62), (raio * 0.81, -h), (raio * 0.94, -h), (raio, -h * 0.66), (raio, h * 0.66), (raio * 0.94, h),
               (raio * 0.81, h), (raio * 0.76, h * 0.62), (0.0, h * 0.62)]
     v, t = bloco.revolve(perfil, 40)
@@ -77,9 +77,7 @@ def moeda(raio=0.30):
         pv = [(p.co.x * lado, lado * (h * 0.62 + p.co.z), -p.co.y) for p in letra.vertices]
         pf = [tuple(f.vertices) if lado == 1 else tuple(f.vertices)[::-1] for f in letra.polygons]
         pedacos.append((pv, pf, ouro, False, None))
-    me = _junta("moeda", pedacos)
-    me.shade_auto_smooth if hasattr(me, "shade_auto_smooth") else None
-    return me
+    return _junta("moeda", pedacos)
 
 
 def _borda_do_maco():
@@ -116,8 +114,20 @@ def maco(semente=0, altura=0.30):
     return _junta("maço", pedacos)
 
 
-def monte(centro, raio=4.5, alto=2.4, semente=4, moedas=1500, macos=120, soltas=26, achata=1.0):
-    """O morro de dinheiro: por baixo o ouro, por cima as moedas, os maços e umas notas soltas. Devolve a função da altura no ponto (x, z) do mapa."""
+def pilha(base, topo, yaw=0.0, semente=2):
+    """Uma pilha de maços de dois em dois, cruzados, de base (x, y, z) até a altura topo (a de cima encosta certinho: serve de degrau)."""
+    rng = np.random.default_rng(semente)
+    ms, alto = [maco(k) for k in range(4)], 0.31
+    n = max(1, math.ceil((topo - base[1]) / alto))
+    for i in range(n):
+        gira = Matrix.Translation((base[0], topo - alto * (n - i), base[2])) @ giro(0, yaw + 90 * ((n - i) % 2) + rng.uniform(-4, 4), 0)
+        for lado in (-0.325, 0.325):
+            _poe("maço", ms[int(rng.integers(4))], gira @ Matrix.Translation((rng.uniform(-.05, .05), 0, lado)) @ giro(0, rng.uniform(-2, 2), 0))
+
+
+def monte(centro, raio=4.5, alto=2.4, semente=4, macos=70, soltas=22, achata=1.0, livre=(), so_altura=False):
+    """O morro de dinheiro: por baixo o ouro, por cima as moedas, os maços e umas notas soltas. Devolve a função da altura no ponto (x, z) do mapa.
+    livre: os (x, z, raio) sem maço nem nota solta (os pés de quem está em cima); so_altura: só a função, sem fazer nada."""
     rng = np.random.default_rng(semente)
     cx, cy, cz = centro
     lombos = [(rng.uniform(0, 6.28), rng.uniform(0.35, 0.8), rng.uniform(0.10, 0.22)) for _ in range(6)]
@@ -130,11 +140,17 @@ def monte(centro, raio=4.5, alto=2.4, semente=4, moedas=1500, macos=120, soltas=
             y += alto * forca * math.exp(-((px - q * math.cos(a)) ** 2 + (pz - q * math.sin(a)) ** 2) / 0.045) * max(0.0, 1 - r)
         return cy + y
 
+    if so_altura:
+        return h
+
+    def cabe(x, z):
+        return all(math.hypot(x - a, z - b) > r_ for a, b, r_ in livre)
+
     n = 90
     vs = [(cx + raio * (2 * i / n - 1), 0, cz + raio * achata * (2 * j / n - 1)) for j in range(n + 1) for i in range(n + 1)]
     vs = [(x, h(x, z) - 0.10, z) for x, _y, z in vs]
     fs = [(j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1) for j in range(n) for i in range(n)]
-    _poe("monte", _junta("monte", [(vs, fs, tintas.tinta("C98A1E", "metal"), True, None)]), Matrix())
+    _poe("monte", _junta("monte", [(vs, fs, tintas.tinta("D9961F", "ouro"), True, None)]), Matrix())
 
     def solo(x, z):
         d = 0.08
@@ -145,25 +161,31 @@ def monte(centro, raio=4.5, alto=2.4, semente=4, moedas=1500, macos=120, soltas=
         q = Vector((0, 1, 0)).rotation_difference(solo(x, z)).to_matrix().to_4x4()
         return Matrix.Translation((x, h(x, z) + sobe, z)) @ q @ giro(rng.normal(0, torto), 0, rng.normal(0, torto)) @ giro(0, rng.uniform(0, 360), 0)
 
-    mo = moeda()
+    mo = moeda(0.36)
     ms = [maco(k) for k in range(4)]
-    for k in range(moedas):
-        r, a = math.sqrt(rng.random()) * 1.04, rng.uniform(0, 2 * math.pi)
-        x, z = cx + raio * r * math.cos(a), cz + raio * achata * r * math.sin(a)
-        _poe("moeda", mo, deita(x, z, rng.uniform(-0.06, 0.05), 20 if r < 1 else 4))
+    for perto, sobe, torto in ((0.50, 0.0, 7), (0.84, 0.09, 13)):  # duas camadas; na mesma camada nenhuma moeda atravessa a outra
+        postas = np.zeros((0, 2))
+        for _ in range(int(26 * raio * raio * achata / perto ** 2)):
+            r, a = math.sqrt(rng.random()) * 1.08, rng.uniform(0, 2 * math.pi)
+            x, z = cx + raio * r * math.cos(a), cz + raio * achata * r * math.sin(a)
+            if len(postas) and (((postas - (x, z)) ** 2).sum(axis=1) < perto * perto).any():
+                continue
+            postas = np.vstack([postas, (x, z)])
+            _poe("moeda", mo, deita(x, z, sobe + rng.uniform(-0.02, 0.03), torto if r < 0.97 else 3))
     lugares = []
     for k in range(macos * 6):  # os maços não se atravessam: cada um guarda o lugar dele
         if len(lugares) >= macos:
             break
         r, a = math.sqrt(rng.random()) * 1.0, rng.uniform(0, 2 * math.pi)
         x, z = cx + raio * r * math.cos(a), cz + raio * achata * r * math.sin(a)
-        if all((x - p) ** 2 + (z - q) ** 2 > 0.62 for p, q in lugares):
+        if cabe(x, z) and all((x - p) ** 2 + (z - q) ** 2 > 0.62 for p, q in lugares):
             lugares.append((x, z))
             _poe("maço", ms[k % 4], deita(x, z, -0.05, 9))
     for k in range(soltas):
         r, a = 0.25 + 0.95 * math.sqrt(rng.random()), rng.uniform(0, 2 * math.pi)
         x, z = cx + raio * r * math.cos(a), cz + raio * achata * r * math.sin(a)
-        bloco.nota((x, h(x, z) + 0.24, z), deita(x, z, 0, 10).to_3x3().to_4x4() @ giro(-90, 0, 0), 0.5, 0.2, 1.0, 40 + k)
+        if cabe(x, z):
+            bloco.nota((x, h(x, z) + 0.24, z), deita(x, z, 0, 10).to_3x3().to_4x4() @ giro(-90, 0, 0), 0.5, 0.2, 1.0, 40 + k)
     return h
 
 
@@ -276,8 +298,9 @@ def nevada(centro, lado=60.0, passo=0.16, alto=0.30, pegadas=(), montes=(), seme
     return o
 
 
-def flocos(q, n=520, perto=1.6, longe=60.0, semente=12):
-    """Neve caindo na frente da câmera do Quadro q: poucos flocos perto (grandes e fora de foco), muitos longe."""
+def flocos(q, n=520, perto=1.6, longe=60.0, semente=12, livre=None):
+    """Neve caindo na frente da câmera do Quadro q: poucos flocos perto (grandes e fora de foco), muitos longe. livre: (x0, y0, x1, y1) da foto onde só
+    caem os miúdos de longe (o nome fica limpo)."""
     rng = np.random.default_rng(semente)
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
@@ -288,6 +311,9 @@ def flocos(q, n=520, perto=1.6, longe=60.0, semente=12):
     me.materials.append(tintas.tinta((236, 238, 255), brilho=0.80, forca_luz=0.0, neblina=False))
     for _ in range(n):
         d = perto * (longe / perto) ** rng.random() ** 0.72
-        p = q.lugar(rng.uniform(-0.03, 1.03), rng.uniform(-0.03, 1.03), d)
+        x, y = rng.uniform(-0.03, 1.03), rng.uniform(-0.03, 1.03)
+        if livre and d < 34 and livre[0] < x < livre[2] and livre[1] < y < livre[3]:
+            continue
+        p = q.lugar(x, y, d)
         o = _poe("floco", me, Matrix.Translation(p) @ Matrix.Scale(rng.uniform(0.016, 0.040) * (1 + d / 26), 4))
         o.visible_shadow = o.visible_diffuse = o.visible_glossy = False

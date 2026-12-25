@@ -551,23 +551,23 @@ def _pelucia():
     return m
 
 
-def _gorro_natal(a, cab):
-    """O gorro de Natal: a barra de pelúcia, o cone de feltro dobrando para o lado e o pompom."""
+def _gorro_natal(a, cab, cai=1):
+    """O gorro de Natal: a barra de pelúcia, o cone de feltro dobrando para o lado e o pompom. cai: 1 = para a direita dele, -1 = para a esquerda."""
     rng = np.random.default_rng(8)
     fases = rng.uniform(0, 6.28, 6)
-    torta = cab @ Matrix.Translation((0, 0.30, 0)) @ giro(-8, 0, 5) @ Matrix.Translation((0, -0.30, 0))
+    torta = cab @ Matrix.Translation((0, 0.30, 0)) @ giro(-8, 0, -5 * cai) @ Matrix.Translation((0, -0.30, 0))
     rb = RAIO + 0.055
     per = [(rb - 0.02 + 0.105 * math.cos(q), 0.39 + 0.145 * math.sin(q)) for q in np.linspace(-math.pi / 2, math.pi * 1.5, 26)]
     v, t = revolve(per, 220, lambda ang, i: 1 + 0.010 * sum(math.sin((7 + 5 * j) * ang + f + 9 * i) for j, f in enumerate(fases)) / 2)
     a.malha("barra do gorro", poe(v, torta), t, _pelucia(), v)
-    meio = _liga([(0, 0.36, 0), (0, 0.60, 0.02), (-0.03, 0.84, 0.05), (-0.13, 1.04, 0.09), (-0.32, 1.15, 0.13), (-0.54, 1.10, 0.17), (-0.72, 0.93, 0.19),
-                  (-0.80, 0.72, 0.19)], 70)
+    meio = _liga([(x * cai, y, z) for x, y, z in ((0, 0.36, 0), (0, 0.60, 0.02), (0.03, 0.84, 0.05), (0.13, 1.04, 0.09), (0.32, 1.15, 0.13), (0.54, 1.10, 0.17),
+                                                  (0.72, 0.93, 0.19), (0.80, 0.72, 0.19))], 70)
     grosso = np.interp(np.linspace(0, 1, 70), [0, .14, .28, .43, .57, .71, .86, 1], [rb - 0.02, rb - 0.035, 0.52, 0.40, 0.30, 0.225, 0.155, 0.10])
     dobra_ = 1 + 0.030 * np.sin(np.linspace(0, 1, 70) * 34) * np.linspace(0.2, 1, 70)
     v, t = rolo(meio, list(grosso * dobra_), 72)
     a.malha("gorro", poe(v, torta), t, _pano("feltro", "C9242E", trama=44.0, forca=0.20, aspereza=0.95, brilho=0.55), v)
     v, t = revolve([(0.21 * math.sin(q) + 1e-4, -0.21 * math.cos(q)) for q in np.linspace(0, math.pi, 26)], 60)
-    v = v * (1 + 0.05 * np.sin(v[:, :1] * 31 + 1) * np.sin(v[:, 1:2] * 29) * np.cos(v[:, 2:] * 33)) + (-0.82, 0.55, 0.19)
+    v = v * (1 + 0.05 * np.sin(v[:, :1] * 31 + 1) * np.sin(v[:, 1:2] * 29) * np.cos(v[:, 2:] * 33)) + (0.82 * cai, 0.55, 0.19)
     a.malha("pompom", poe(v, torta), t, _pelucia(), v)
 
 

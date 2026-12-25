@@ -200,18 +200,8 @@ def _remenda(lp, letras):
     for k, f in novos.items():
         setattr(lp, k, f)
 
-    class Grupos(dict):
-        """Os móveis das casas procuram a malha só por (cor, material): acham a última posta nessa cor."""
-        def __missing__(self, k):
-            achou = next((q for q in reversed(self) if q[:2] == k), None)
-            if achou is None:
-                raise KeyError(k)
-            return self[achou]
-
     def join(self, label, color, material, mesh, _velho=lp.Model.join):
         self.own.add(label)  # cada rótulo na malha dele, mesmo com a cor de outro
-        if not isinstance(self.groups, Grupos):
-            self.groups = Grupos(self.groups)
         return _velho(self, label, color, material, mesh)
 
     lp.Model.join = join
@@ -357,6 +347,29 @@ def _caminho(nome, cheia):
     return os.path.join(PASTA, f"{nome}_{f'cheia{VERSAO}' if cheia else 'leve'}_{int(os.path.getmtime(fonte))}.npz")
 
 
+class Grupos(dict):
+    """Os móveis das casas procuram a malha só por (cor, material), sem o rótulo: acham a última posta nessa cor."""
+
+    def __missing__(self, k):
+        achou = next((q for q in reversed(self) if q[:2] == k), None)
+        if achou is None:
+            raise KeyError(k)
+        return self[achou]
+
+
+def _abre_grupos(lp):
+    """Todo modelo novo nasce com os grupos acima."""
+    if getattr(lp, "_grupos", False):
+        return
+    lp._grupos, nasce = True, lp.Model.__init__
+
+    def init(self, *a, **k):
+        nasce(self, *a, **k)
+        self.groups = Grupos()
+
+    lp.Model.__init__ = init
+
+
 def prepara(nomes):
     """Desenha as cheias que faltam (chame antes de montar a cena: apaga o que houver nela)."""
     faltam = [n for n in dict.fromkeys(nomes) if not os.path.exists(_caminho(n, True))]
@@ -372,6 +385,7 @@ def prepara(nomes):
             for m in list(sys.modules.values()):
                 if getattr(m, "__file__", None) and os.path.dirname(m.__file__ or "") == BLENDER and hasattr(m, nome) and m is not letras:
                     setattr(m, nome, getattr(letras, nome))
+    _abre_grupos(lp)
     for script in dict.fromkeys(_script(n) for n in faltam):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         letras._FONTES.clear()

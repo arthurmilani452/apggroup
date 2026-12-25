@@ -280,6 +280,15 @@ def metal(t, b, c):
     t.links.new(_relevo(t, _ruido(t, 3.0, 2), 0.03), b.inputs["Normal"])
 
 
+def ouro(t, b, c):
+    """Ouro de brinquedo: guarda a cor cheia mesmo quando o que ele espelha é escuro (o metal puro viraria ferrugem)."""
+    _tom(t, b, c, 0.05, 0.03)
+    b.inputs["Metallic"].default_value = 0.35
+    b.inputs["Coat Weight"].default_value = 0.4
+    b.inputs["Coat Roughness"].default_value = 0.12
+    t.links.new(faixa(t, _ruido(t, 2.2, 3), 0.3, 0.7, 0.28, 0.42), b.inputs["Roughness"])
+
+
 def ferro(t, b, c):
     """Ferro pintado de escuro (o poste, a grade)."""
     _tom(t, b, c, 0.03, 0.06)
@@ -379,7 +388,8 @@ def lona(t, b, c):
     t.links.new(_relevo(t, trama, 0.22, 0.012, n), b.inputs["Normal"])
 
 
-JEITOS = {f.__name__: f for f in (plastico, fosco, pintado, madeira, metal, ferro, pedra, rocha, folha, pano, vidro, vitrine, tela, neve, pelo, borracha, lona)}
+JEITOS = {f.__name__: f for f in (plastico, fosco, pintado, madeira, metal, ouro, ferro, pedra, rocha, folha, pano, vidro, vitrine, tela, neve, pelo,
+                                  borracha, lona)}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
