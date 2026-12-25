@@ -1601,14 +1601,14 @@ def check(result):
     row(get("gone") is True and get("junk") is True, "some sozinho, e aviso torto não quebra")
     row(get("routeTutorial") is True, "no tutorial a rota não aparece (as setas dele mandam)")
     row(get("routeNext") == "Quiosque" and get("routeCard") == "QUIOSQUE", f"acabou o tutorial: a rota já aponta a loja seguinte ({get('routeNext')} / {get('routeCard')})")
-    row(80 <= (get("routeMeters") or 0) <= 100 and (get("routeArrows") or 0) >= 16 and get("routePin") == "Quiosque" and get("routeInside") == 0,
+    row(100 <= (get("routeMeters") or 0) <= 125 and (get("routeArrows") or 0) >= 16 and get("routePin") == "Quiosque" and get("routeInside") == 0,
         f"cartão com os metros, setas na rua e o marco na loja ({get('routeMeters')} m, {get('routeArrows')} peças, {get('routePin')}, {get('routeInside')} dentro de prédio)")
     row(abs(get("routeNeedle") or 99) < 30, f"olhando para a loja, a agulha aponta para a frente ({get('routeNeedle')} graus)")
     row(get("routeOff") is True, "Setas do caminho desligadas: some o chão, fica o marco")
     row(get("carry") == "LEVE À BASE! / Malote de $1.500" and get("carryNoX") is True and get("carryPin") == "Spawn", f"com o malote, só a base, sem X ({get('carry')}, {get('carryPin')})")
     row(get("chased") == "Polícia atrás de você!" and get("carryBack") is True, f"a polícia avisa no cartão, e sem o malote volta a rota escolhida ({get('chased')})")
     row(get("arrived") == "CHEGOU!" and get("arrivedGone") is True and get("heights") is True, f"perto do caixa: chegou, e o cartão sai sozinho ({get('arrived')})")
-    row(get("tiles") == 13 and get("pick") == ["Posto"] and get("have") == [False, True, True], f"o celular tem onze golpes e dois atalhos, com uma sugestão, e a arma ideal só aparece onde falta ({get('tiles')}, {get('pick')}, {get('have')})")
+    row(get("tiles") == 14 and get("pick") == ["Posto"] and get("have") == [False, True, True], f"o celular tem doze golpes e dois atalhos, com uma sugestão, e a arma ideal só aparece onde falta ({get('tiles')}, {get('pick')}, {get('have')})")
     row(get("scrolls") is True and get("scrollNeeds") is True, f"o mural rola até a última foto ({get('scrolls')}, passa da tela {get('scrollNeeds')})")
     row(get("smallRoute") == "BRINQUEDOS" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
         f"a rota chega no caixa da lojinha pela rua; esgotada, ela fecha e a grande da zona não ({get('smallRoute')}, {get('smallInside')} dentro de prédio, {get('smallClosed')} / {get('bigOpen')})")

@@ -11,6 +11,7 @@ então use raycast/ReadVoxels como verdade de colisão.
 import base64
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -20,6 +21,7 @@ import requests
 UNIVERSE = 10768216418
 PLACE = 72045209584971
 BASE = "https://apis.roblox.com/cloud/v2"
+PATIENCE = 300  # segundos esperando a vez quando o Roblox diz que são pedidos demais (HTTP 429)
 PACK_FROM = 250_000  # bytes: script maior que isto vai com os textos longos compactados (o Open Cloud aceita até 1 MiB)
 
 # comentário em bloco, comentário de linha, texto em colchetes longos e texto entre aspas ou crases (nessa ordem: ganha o que começa antes)
@@ -55,7 +57,12 @@ def run(script, timeout="120s", wait=180):
     version = os.environ.get("AVENIDA_VERSAO", "")  # uma versão salva (ainda não publicada) do lugar; vazio = a publicada
     place = f"{BASE}/universes/{UNIVERSE}/places/{PLACE}" + (f"/versions/{int(version)}" if version else "")
     url = f"{place}/luau-execution-session-tasks"
-    r = requests.post(url, json={"script": pack(script), "timeout": timeout}, timeout=60)
+    body = {"script": pack(script), "timeout": timeout}
+    r = requests.post(url, json=body, timeout=60)
+    until = time.time() + PATIENCE
+    while (r.status_code == 429 or r.status_code >= 500) and time.time() < until:  # pedidos demais neste minuto: espera a vez em vez de perder a conferência
+        time.sleep(random.uniform(12, 25))
+        r = requests.post(url, json=body, timeout=60)
     if r.status_code >= 300:
         raise RuntimeError(f"criar tarefa: HTTP {r.status_code}: {r.text[:500]}")
     path = r.json()["path"]
@@ -63,6 +70,9 @@ def run(script, timeout="120s", wait=180):
     while True:
         time.sleep(2)
         g = requests.get(f"{BASE}/{path}", timeout=60)
+        if (g.status_code == 429 or g.status_code >= 500) and time.time() - started <= wait:
+            time.sleep(random.uniform(4, 9))
+            continue
         if g.status_code >= 300:
             raise RuntimeError(f"ler tarefa: HTTP {g.status_code}: {g.text[:500]}")
         task = g.json()
