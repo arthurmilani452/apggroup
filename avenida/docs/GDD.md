@@ -69,11 +69,11 @@ Tudo é plano, num terreno de grama. A praça fica no centro, as bases em volta 
 | **Bases** | 7 terrenos de 60 × 70 studs, em meia-lua a 140 studs do centro da praça, no lado oposto à avenida (ângulos de 90° a 270°, de 30° em 30°). Cada um tem um caminho até a praça e a frente virada para ela. |
 | **Avenida** | Começa na borda da praça e vai pelo eixo +X por 1.600 studs. A pista tem 36 studs de largura. Cada uma das 8 zonas ocupa 200 studs de comprimento por 240 de largura, com o bioma dos dois lados da pista e o estabelecimento ao lado dela. |
 
-No teste, só as zonas 1 a 5 têm estabelecimento funcionando. As zonas 6 a 8 aparecem como canteiro de obras, com o tapume NOVAS ZONAS ("em breve, se o pedreiro vier") e uma barreira no fim da zona 5 **(decisão minha)**.
+As zonas 1 a 5 têm loja e lojinha funcionando. A zona 6, o Centro Financeiro, está aberta com o Banco Cofrão no canto: não tem loja, preço nem porta para entrar. As zonas 7 e 8 aparecem como canteiro de obras, com o tapume NOVAS ZONAS ("em breve, se o pedreiro vier") e uma barreira no fim da zona 6 **(decisão minha)**.
 
 Cada zona tem uma **entrada só dela** em cima da avenida, reconhecida de longe sem ler o nome: postes de madeira com fio embolado e o caramelo (Bairro, embaixo do nome do jogo), duas pranchas e a gaivota ladra (Praia), cactos com tábuas pregadas e o bode (Deserto), torres de caixa de som com letras roubadas e o mico (Cidade Neon), colunas com arbusto em cifrão e a capivara de peruca de barão (Bairro Nobre). O nome é em letras 3D, no idioma de cada pessoa, o número é uma peça do cenário, e quem volta com o malote lê uma piada nas costas. De noite o nome acende. Nada flutua em cima delas.
 
-**Biomas** (só visuais): 1 Bairro (grama, casinhas), 2 Praia (areia, água, coqueiros), 3 Deserto (areia laranja, cactos, rochas), 4 Cidade Neon (asfalto escuro, prédios com neon), 5 Bairro Nobre (jardins, cercas vivas, mansões), 6 Centro Financeiro, 7 Montanha Nevada e 8 Vulcão.
+**Biomas** (só visuais): 1 Bairro (grama, casinhas), 2 Praia (areia, água, coqueiros), 3 Deserto (areia laranja, cactos, rochas), 4 Cidade Neon (asfalto escuro, prédios com neon), 5 Bairro Nobre (jardins, cercas vivas, mansões), 6 Centro Financeiro (gramado aparado e torres com cara de calculadora, gravata, sino da Bolsa e pilha de moedas), 7 Montanha Nevada e 8 Vulcão.
 
 ---
 
@@ -216,6 +216,8 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 | 7 Montanha Nevada | Museu | 1.350 | 5 guardas e lasers que se mexem | Lançador de Rede | $1M | Épico 25%, Lendário 3%, Planta da Bazuca 5% | 4 min | depois |
 | 8 Vulcão | Cofre do Vulcão | 1.600 | O Guardião (robô gigante) e lava | Bazuca de Grana | $5M | Lendário 12%, Pistão Quântico 4%, Peças ×25 | 6 min | depois |
 
+O Banco da zona 6 abriu de outro jeito: é o **Banco Cofrão**, um golpe que o servidor inteiro faz junto. Os números da linha dele na tabela são os do plano antigo; os que valem ficam em `Config.Cofrao`.
+
 "Começa em" é a distância em studs a partir da praça. Os itens de "Pode cair" são sorteados um a um, cada um com sua chance. "Peças ×N" sempre cai.
 
 **Hacker na vitrine do Lendário (na versão 406).** Nas cinco lojas grandes, o item Lendário (12 vezes a loja, em 20% das rodadas) fica trancado. Um toque em HACKEAR pluga o aparelho e cada desafio certo estoura uma trava. O alarme só toca no erro ou quando o item sai da vitrine. Com segurança perto a câmera volta e o aparelho avisa; andar larga na hora, e as travas soltas esperam 45 s. Os números ficam em `Config.Hacker`.
@@ -269,7 +271,7 @@ São personagens do jogo controlados pelo servidor, não jogadores.
 Na velocidade inicial (16, que a tela mostra como 40 km/h), o jogador sem malote só ganha do Salva-vidas; com malote, perde para todos. Por isso as armas e a esteira importam.
 
 ### 7.4 Polícia
-Patrulha as zonas 2 a 5 (1, 2, 2 e 2 policiais). Nunca entra na zona 1, na praça nem nas bases, e não persegue quem está no tutorial. Persegue quem carrega malote, item ou dinheiro de invasão. Velocidade 14, 18, 22 e 26 (35, 45, 55 e 65 km/h), para se escapar com o malote a partir dos níveis 7, 21, 34 e 47 da esteira; cassetete de 12 de fôlego a cada 1,2 s; desiste depois de 15 s sem chegar perto. Os números ficam em `Config.Police`.
+Patrulha as zonas 2 a 6 (1, 2, 2, 2 e 2 policiais). Nunca entra na zona 1, na praça nem nas bases, e não persegue quem está no tutorial. Persegue quem carrega malote, item ou dinheiro de invasão. Velocidade 14, 18, 22, 26 e 30 (35, 45, 55, 65 e 75 km/h), para se escapar com o malote a partir dos níveis 7, 21, 34, 47 e 61 da esteira; cassetete de 12 de fôlego a cada 1,2 s; desiste depois de 15 s sem chegar perto. Os números ficam em `Config.Police`.
 
 - **O bote.** Ele apita, mostra um "!" e agacha por 0,45 s; então se joga em linha reta para onde a pessoa iria seguindo em frente. Quem muda de direção ou pula desvia, e ele fica 2 s de cara no chão. Se pegar, a pessoa tropeça por 0,9 s, sem perder fôlego nem malote. Um bote por vez em cada pessoa.
 - **QUASE!** Quem escapa por pouco ganha um instante de câmera lenta e corre 25% mais por 1 s.
@@ -279,7 +281,7 @@ Patrulha as zonas 2 a 5 (1, 2, 2 e 2 policiais). Nunca entra na zona 1, na praç
 - **A tela.** Quanto mais perto ele está, mais a beirada bate em azul e vermelho. Uma sirene pequena com seta mostra de que lado ele vem quando está fora da tela.
 
 ### 7.5 Carro-forte
-A cada **10 minutos**, pelo relógio do servidor, um carro-forte sai do portão das NOVAS ZONAS, desce a avenida em 56 s e para **70 s** na praça ("pausa pro pastel"). O servidor inteiro bate nele junto, com qualquer arma; andando também conta, mas na rua a vida dele não passa da metade.
+A cada **10 minutos**, pelo relógio do servidor, um carro-forte sai do portão das NOVAS ZONAS, desce a avenida em 59 s e para **70 s** na praça ("pausa pro pastel"). O servidor inteiro bate nele junto, com qualquer arma; andando também conta, mas na rua a vida dele não passa da metade.
 
 - **Aviso:** uma frase 30 s antes e, no último minuto, a contagem no canto, no lugar do relógio das lojas. Quem está na lição do começo não é chamado.
 - **Vida:** tempo de pancada, igual para toda arma. Um sozinho leva 19 s; com 7, de 25 a 27 s sem parar de bater. Ele amassa em três partes, e o motorista, um vira-lata caramelo, reclama a cada uma.
@@ -583,7 +585,7 @@ Fora da câmera, o jogo também reage: o povo corre do alarme, o boneco parado c
 ## 14. O primeiro teste
 
 **Entra:** tudo marcado "sim" ou "no teste" acima.
-- 7 bases, praça e avenida com as zonas 1 a 5 funcionando.
+- 7 bases, praça e avenida com as zonas 1 a 6 abertas (lojas da 1 à 5, o Banco Cofrão na 6).
 - Casa até 4, cercado até 3, farm até 10, velocidade até 6 e fôlego até 5.
 - Pistões Ferro, Aço e Blindado. Decodificadores Comum, Raro e Épico.
 - Armas 1 a 7, até ★3.
@@ -662,7 +664,7 @@ O dono aprovou a abordagem A junto com o rascunho, na seção "Como vamos produz
 - Veículos na avenida, defesas extras (câmera, cão de guarda, cola), vingança e polícia em eventos.
 - Robux: dinheiro e treino em dobro, turbo, kit, fantasias, danças e rastros, com oferta na hora certa. A lista, os preços propostos e as regras ficam em decisoes-e-pendencias.md, "Loja de Robux nova". Nunca à venda: arma, escudo de base e caixa surpresa.
 - Placar semanal, eventos de fim de semana, Luva de Ouro e rebirth.
-- Modelos das casas 5 e 6 e das zonas 6 a 8, efeitos novos e o trailer no Higgsfield.
+- Modelos das casas 5 e 6 e das zonas 7 e 8, efeitos novos e o trailer no Higgsfield.
 - **Zonas 6 a 8** (anotado em 17/12; bloco próprio depois do mapa, da interface e da polícia, já no padrão 3D novo e com a
   polícia):
   - **Banco:** prédio de vidro, cofre redondo gigante, guardas-robô, cofre com relógio de 10 s;
