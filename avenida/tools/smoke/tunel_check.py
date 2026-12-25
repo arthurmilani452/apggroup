@@ -20,8 +20,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import casa_cena_check  # noqa: E402
 import casa_check  # noqa: E402
 import game_check  # noqa: E402
+import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 REMOTE = 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Tunnel", 20) :: any'
@@ -283,6 +285,403 @@ def check_server(result):
     return lines, bad[0]
 
 
+# ------------------------------------------------------------------ o mundo
+
+def world_source(name, plain=casa_cena_check.client_source):
+    """O texto de um módulo da tela, com os dublês: o "servidor" do túnel é o do teste."""
+    text = plain(name)
+    if name == "PanelKit":
+        text = screens_check.swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Buy") :: RemoteFunction', "_G.Tela.Buy :: any", name)
+    if name == "MalaScene":
+        text = screens_check.swap(text, "ReplicatedStorage.Remotes.Malas:InvokeServer(slot)", "_G.Tela.Malas(slot)", name)
+    if name == "Tunnel":
+        text = screens_check.swap(text, REMOTE, "_G.Tela.Tunnel :: any", name)
+    return text
+
+
+def world_script():
+    casa_cena_check.CLIENTS = screens_check.with_needs(casa_cena_check.CLIENTS + ("Malas", "Tunnel"))
+    casa_cena_check.client_source = world_source
+    _, game, clients = casa_cena_check.sources()
+    shared = [(n, casa_cena_check.slim(t)) for n, t in screens_check.shared_sources()]
+    return "\n".join([
+        "local SHARED_SOURCES = " + game_check.lua_list(shared),
+        "local GAME_SOURCES = " + game_check.lua_list(game),
+        "local CLIENT_SOURCES = " + game_check.lua_list(clients),
+        "local WANTED = { " + ", ".join(f'"{n}"' for n in casa_cena_check.MODELS) + " }",
+        casa_cena_check.stand_ins(), museum_check.HEAD, casa_cena_check.STAGE,
+        "local prompts = _G.Tela.ProximityPromptService\nfor _, name in { 'PromptTriggered', 'PromptButtonHoldBegan', 'PromptButtonHoldEnded', 'PromptShown', 'PromptHidden' } do prompts[name] = signal() end\n_G.Tela.ContextActionService = { BindActionAtPriority = function() end, BindAction = function() end, UnbindAction = function() end }",
+        casa_cena_check.PALCO, WORLD,
+    ])
+
+
+WORLD = r"""
+local TR, Pose, Locale = require(Shared.TunnelRules), require(Shared.TunnelPose), require(Shared.Locale)
+local PanelKit = require(Client.PanelKit)
+local Hole, Ride, Map, Tunnel = require(Client.TunnelHole), require(Client.TunnelRide), require(Client.TunnelMap), require(Client.Tunnel)
+local T = Config.Tunnel
+local toasts, news, asked = {}, {}, {}
+PanelKit.Init(playerGui, function(text) table.insert(toasts, text) end)
+for i = 1, 2 do -- o piso do salão, que no jogo é do servidor
+	local slab = Instance.new("Part")
+	slab.Name, slab.Anchored, slab.Size, slab.CFrame, slab.Parent = "Slab", true, Vector3.new(60, 2, 54), hall(i) * CFrame.new(0, -1, -22), Workspace
+end
+local function now() return Workspace:GetServerTimeNow() end
+local function put_(level, digging, i) plots[i or 1]:SetAttribute("Tunnel", TR.Encode({ Level = level, Digging = math.floor(digging or 0) })) task.wait(0.25) end
+local answer = function() return true end
+_G.Tela.Tunnel = { InvokeServer = function(_, what, stop) table.insert(asked, { what, stop }) task.wait(0.1) return answer(what, stop) end }
+task.spawn(Tunnel.Start, function(on) table.insert(news, on) end)
+local SPOT = CFrame.new(L.Tunnel.X, 0, L.Tunnel.Z) * CFrame.Angles(0, math.rad(L.Tunnel.Yaw), 0) -- o alçapão no salão
+local function before(i, z) -- em pé na frente do alçapão, olhando para ele
+	local at = hall(i) * SPOT
+	local spot = (at * CFrame.new(0, standing, z or 3.6)).Position
+	put(CFrame.lookAt(spot, spot + at.LookVector))
+	root.AssemblyLinearVelocity = Vector3.zero
+end
+local function inside(i) put(hall(i) * CFrame.new(0, standing, L.Enter[2])) player:SetAttribute("HomeIn", i) end
+local function outside() player:SetAttribute("HomeIn", nil) root.Anchored = true put(base(1) * CFrame.new(0, FLOOR + standing, 30)) end
+local function words(b) return { b.Top.Text, b.Low.Text, "#" .. b.Low.TextColor3:ToHex(), "#" .. b.Top.TextColor3:ToHex() } end
+local function xyz(v) return { math.round(v.X * 100) / 100, math.round(v.Y * 100) / 100, math.round(v.Z * 100) / 100 } end
+local function box(rig, label) -- a caixa das peças de um rótulo, no quadro do alçapão
+	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	for i, part in rig.Parts do
+		if not label or rig.Labels[i] == label then
+			local at = Hole.Now().Frame:PointToObjectSpace(part.Position)
+			low, high = low:Min(at), high:Max(at)
+		end
+	end
+	return low, high
+end
+local function solids(folder) local n, hard = 0, 0 for _, d in folder:GetDescendants() do if d:IsA("BasePart") then n += 1 if d.CanCollide or d.CanTouch or d.CanQuery or not d.Anchored then hard += 1 end end end return { n, hard } end
+local function spots() local list = {} for _, rig in { Hole.Now().tatu, Hole.Now().hatch } do for _, part in rig.Parts do table.insert(list, part.Position) end end return list end
+local function moved(a, b) local most = 0 for i, v in a do most = math.max(most, (v - b[i]).Magnitude) end return math.round(most * 1000) / 1000 end
+local function stir(time) local a, most, t0 = spots(), 0, os.clock() while os.clock() - t0 < time do task.wait() most = math.max(most, moved(a, spots())) end return most end
+local function lamps() local n = 0 for _, d in Hole.Now().Folder:GetDescendants() do if d:IsA("PointLight") and d.Enabled then n += 1 end end return n end
+
+-- 1) o alçapão dentro de casa: cada estado da obra, a placa, o tatu vivo, e nada nascendo por quadro
+run("alcapao", function()
+	put_(0)
+	r.vazio = Hole.Now() == nil and Workspace:FindFirstChild("AvenidaTunel") == nil
+	inside(1)
+	r.nasceu = untilTrue(function() return Hole.Now() ~= nil end, 4)
+	before(1)
+	task.wait(0.4)
+	local h = Hole.Now()
+	r.pecas, r.lugar = solids(h.Folder), (h.Frame.Position - (hall(1) * SPOT).Position).Magnitude
+	r.zero = { words(h.sign), (box(h.tatu)).Y }
+	-- a obra
+	put_(2, now() + 6131)
+	task.wait(0.3)
+	local _, top = box(h.hatch, "Tampa")
+	r.cavando = { words(h.sign), words(h.lid), top.Y, stir(2.5) }
+	local stop, frames = counter(), 0
+	watch = function() frames += 1 end
+	task.wait(6.8) -- um ciclo inteiro
+	watch = nil
+	stop()
+	stop, frames = counter(), 0
+	watch = function() frames += 1 end
+	task.wait(6.8)
+	watch = nil
+	r.nasce = { stop(), frames }
+	r.luzes = lamps()
+	player:SetAttribute("LowGfx", true)
+	task.wait(0.2)
+	r.leve = { lamps(), stir(1) }
+	player:SetAttribute("LowGfx", nil)
+	player:SetAttribute("LessMotion", true)
+	task.wait(0.4)
+	r.parado = { stir(1.3), words(h.sign)[2] }
+	player:SetAttribute("LessMotion", nil)
+	-- pronta, e a linha inteira
+	put_(2, now() - 5)
+	r.pronta = { words(h.sign), stir(1.2), select(2, box(h.hatch, "Tampa")).Y }
+	put_(6)
+	local cap
+	for i, part in h.tatu.Parts do if h.tatu.Labels[i] == "Capacete" and part.Material ~= Enum.Material.Neon then cap = part break end end
+	r.cheia = { words(h.sign), h.gold, cap and cap.Reflectance > 0 }
+	put_(2)
+	r.volta = { h.gold, cap and cap.Reflectance == 0, words(h.lid) }
+	-- alguém embarca na minha frente (outra pessoa da casa): o tatu abre a tampa e fecha; a minha câmera não sai do lugar
+	Tunnel.On("TunnelRide", { UserId = 2, Plot = 1, Stop = 2, Seconds = T.Ride, To = Vector3.zero })
+	local high, t0 = 0, os.clock()
+	while os.clock() - t0 < 1.4 do task.wait() high = math.max(high, select(2, box(h.hatch, "Tampa")).Y) end
+	r.outro = { high, camera.CameraType.Name, words(h.lid)[1] }
+	task.wait(1.6)
+	r.fechou = { h.trip == nil, select(2, box(h.hatch, "Tampa")).Y }
+	-- sair e voltar: o mesmo, sem montar outro
+	local folder = h.Folder
+	outside()
+	r.saiu = { untilTrue(function() return Hole.Now() == nil end, 3), folder.Parent == nil }
+	inside(1)
+	untilTrue(function() return Hole.Now() ~= nil end, 3)
+	r.voltou = { Hole.Now() == h, folder.Parent == Workspace }
+	outside()
+	untilTrue(function() return Hole.Now() == nil end, 3)
+	-- na casa dos outros: a pequena não tem; na de tijolo ele se esconde, e a placa não conta a obra para ladrão
+	inside(2)
+	task.wait(1)
+	r.pequena = Hole.Now() == nil
+	outside()
+	task.wait(0.3)
+	homes.Home2:SetAttribute("Level", 3)
+	put_(1, now() + 500, 2)
+	inside(2)
+	untilTrue(function() return Hole.Now() ~= nil end, 4)
+	before(2)
+	local peak, begin_ = -99, os.clock()
+	while os.clock() - begin_ < 8 do task.wait() peak = math.max(peak, select(2, box(Hole.Now().tatu)).Y) end
+	r.visita = { Hole.Now().raid, words(Hole.Now().sign)[2], peak }
+	outside()
+	untilTrue(function() return Hole.Now() == nil end, 3)
+end)
+watch = nil
+
+-- 2) a viagem, num corpo R15: o "servidor" some com ele, leva aos 2,1 s e devolve aos 2,6 s (como o Escape.Ride)
+local MOUTH = Vector3.new(400, 0.2, -9)
+local function hide(on)
+	me:SetAttribute("Hidden", on or nil)
+	for _, d in me:GetDescendants() do
+		if (d:IsA("BasePart") and d ~= root) or d:IsA("Decal") then
+			if on then d:SetAttribute("Era", d.Transparency) d.Transparency = 1 else d.Transparency = d:GetAttribute("Era") or 0 end
+		end
+	end
+end
+local function scene(stop, opts)
+	opts = opts or {}
+	local got = {}
+	inside(1)
+	untilTrue(function() return Hole.Now() ~= nil end, 4)
+	before(1, opts.z)
+	camera.CameraType = Enum.CameraType.Custom
+	camera.CFrame = CFrame.lookAt(root.Position + (hall(1) * SPOT):VectorToWorldSpace(Vector3.new(-5, 6, 10)), root.Position)
+	task.wait(0.4)
+	if opts.open then opts.open(got) end
+	local high = hall(1) * CFrame.new(0, 170, 0)
+	local film, most, hud, hard, begin, worst, closest, seen, back, jump, last, slow, frames, sides = 0, 0, false, nil, nil, 0, 99, 0, nil, 0, nil, 0, 0, 0
+	local phases, heads = {}, 0
+	watch = function(dt)
+		local t = os.clock()
+		if camera.CameraType == Enum.CameraType.Scriptable then
+			film += dt
+			frames += 1
+			begin = begin or t
+			slow = math.max(slow, dt)
+			hud = hud or playerGui.AvenidaHud.Enabled
+			local rel = high:PointToObjectSpace(camera.CFrame.Position)
+			local folder = Workspace:FindFirstChild("AvenidaTunelViagem")
+			if folder then
+				local n = 0
+				for _, d in folder:GetDescendants() do if d:IsA("BasePart") and d.Position.Y < 3000 then n += 1 if d.CanQuery or d.CanTouch or not d.Anchored or d.CanCollide and not d:FindFirstAncestor("Statue") then hard = d.Name end end end -- (o Roblox liga sozinho o tronco de todo boneco; o da cena está preso)
+				most = math.max(most, n)
+			end
+			if math.abs(rel.X) < 14 and math.abs(rel.Y) < 14 then
+				phases.tunel = (phases.tunel or 0) + dt
+				worst, sides = math.max(worst, math.abs(rel.X)), math.max(sides, rel.Y)
+				local head = folder and folder:FindFirstChild("Head", true)
+				if head and head.Transparency < 0.5 then
+					local on = _G.Tela.Project(camera, head.Position)
+					if on.Z > 0 and on.X > 0 and on.X < view.X and on.Y > 0 and on.Y < view.Y then heads += 1 end
+					closest = math.min(closest, (head.Position - camera.CFrame.Position).Magnitude)
+				end
+				seen += 1
+			elseif camera.CFrame.Position.Y > 100 then
+				phases.salao = (phases.salao or 0) + dt
+			else
+				phases.rua = (phases.rua or 0) + dt
+			end
+			last = camera.CFrame
+		elseif last and not back then
+			back = t
+			got.gap = (camera.CFrame.Position - last.Position).Magnitude
+			got.swing = math.deg(math.acos(math.clamp(camera.CFrame.LookVector:Dot(last.LookVector), -1, 1)))
+		end
+	end
+	local t0 = os.clock()
+	local body = {}
+	for _, d in me:GetChildren() do if d:IsA("BasePart") then body[d.Name] = d.CanCollide end end
+	hide(true)
+	root.Anchored = true
+	Tunnel.On("TunnelRide", { UserId = 1, Model = me, Plot = 1, Stop = stop, Seconds = T.Ride, To = MOUTH })
+	got.called = os.clock() - t0
+	if opts.during then
+		opts.during(got, t0)
+	else
+		task.wait(T.Jump)
+		camera.CFrame *= CFrame.identity
+		put(CFrame.lookAlong(MOUTH + Vector3.new(0, standing, 0), Vector3.xAxis))
+		player:SetAttribute("HomeIn", nil)
+		task.wait(T.Ride - T.Jump)
+		hide(false)
+		Tunnel.On("TunnelEnd", { Stop = stop, Arrived = true })
+	end
+	got.free = untilTrue(function() return camera.CameraType == Enum.CameraType.Custom and not Cutscenes.Busy() end, 4)
+	got.time = os.clock() - t0
+	task.wait(1)
+	watch = nil
+	got.film, got.parts, got.hud, got.hard, got.phases, got.frames, got.slow = film, most, hud, hard, phases, frames, slow
+	got.start = begin and begin - t0
+	got.wall, got.roof, got.head, got.seen = worst, sides, closest, if seen > 0 then heads / seen else 0
+	got.fov, got.huds = camera.FieldOfView, { playerGui.AvenidaHud.Enabled, playerGui.AvenidaRoute.Enabled }
+	got.left = { Workspace:FindFirstChild("AvenidaTunelViagem") ~= nil, playerGui:FindFirstChild("AvenidaCinema") ~= nil, playerGui:FindFirstChild("AvenidaTunelCorte") ~= nil, Scene.Quiet }
+	got.body = true
+	for _, d in me:GetChildren() do if d:IsA("BasePart") and (body[d.Name] ~= d.CanCollide or d ~= root and d.Transparency > 0.9 and (d:GetAttribute("Era") or 0) < 0.9) then got.body = d.Name end end
+	return got
+end
+put_(3)
+run("viagem", function() r.viagem = scene(2) end)
+watch = nil
+run("ouro", function() -- a linha completa: o carrinho dourado; e de longe, na beira do alcance
+	outside() put_(6) task.wait(0.3)
+	r.ouro = scene(6, { z = 7.5, open = function(got) Ride.Prepare() got.cart = nil end })
+	put_(3)
+end)
+watch = nil
+run("leve", function()
+	outside() task.wait(0.3)
+	player:SetAttribute("LowGfx", true)
+	r.viagemLeve = scene(3)
+	player:SetAttribute("LowGfx", nil)
+end)
+watch = nil
+player:SetAttribute("LowGfx", nil)
+run("calma", function() -- menos movimento: um corte com a placa da parada
+	outside() task.wait(0.3)
+	player:SetAttribute("LessMotion", true)
+	r.calma = scene(4, { during = function(got, t0)
+		task.wait(0.5)
+		local cut = playerGui:FindFirstChild("AvenidaTunelCorte")
+		got.sign = cut and { cut.Earth.Ring.Band.Stop.Text, cut.Earth.Ring.Visible, cut.Earth.BackgroundTransparency < 0.05 }
+		task.wait(T.Jump - 0.5)
+		put(CFrame.lookAlong(MOUTH + Vector3.new(0, standing, 0), Vector3.xAxis))
+		player:SetAttribute("HomeIn", nil)
+		task.wait(T.Ride - T.Jump)
+		hide(false)
+		Tunnel.On("TunnelEnd", { Stop = 4, Arrived = true })
+		task.wait(0.5)
+	end })
+	player:SetAttribute("LessMotion", nil)
+end)
+watch = nil
+player:SetAttribute("LessMotion", nil)
+run("re", function() -- o servidor mandou de volta no meio: a cena para na hora
+	outside() task.wait(0.3)
+	r.re = scene(5, { during = function(got, t0)
+		task.wait(1.1)
+		hide(false)
+		Tunnel.On("TunnelEnd", { Stop = 5, Arrived = false })
+		local t = os.clock()
+		untilTrue(function() return camera.CameraType == Enum.CameraType.Custom end, 3)
+		got.fast = os.clock() - t
+	end })
+end)
+watch = nil
+run("sozinha", function() -- e se nenhum aviso chegar, ela acaba sozinha
+	outside() task.wait(0.3)
+	r.sozinha = scene(1, { during = function() task.wait(3.4) hide(false) end })
+end)
+watch = nil
+
+-- 3) o mapa pelo botão do alçapão: monta a viagem de antemão, viaja sem engasgar, fecha quando a pessoa se afasta
+run("mapa", function()
+	outside() task.wait(0.3)
+	table.clear(asked)
+	table.clear(toasts)
+	local point = Instance.new("Part")
+	point.Anchored, point.Transparency, point.Size, point.CanCollide = true, 1, Vector3.one * 0.5, false
+	point.CFrame = hall(1) * SPOT * CFrame.new(0, T.PromptAt[1], T.PromptAt[2])
+	point.Parent = Workspace
+	local prompt = Instance.new("ProximityPrompt")
+	prompt:SetAttribute("ObjectKey", "TUNNEL_HATCH")
+	prompt.Parent = point
+	local function tap() _G.Tela.ProximityPromptService.PromptTriggered:Fire(prompt, player) task.wait(0.6) end
+	Tunnel.SetSnapshot({ House = 3, Wallet = 1e6, Tunnel = { Level = 1, Digging = math.floor(now()) - 9, Saves = { 12, 29, 45, 60, 72, 86 } } })
+	task.wait(1.3)
+	r.sino = { news[#news], table.clone(toasts) }
+	inside(1)
+	untilTrue(function() return Hole.Now() ~= nil end, 4)
+	before(1)
+	tap()
+	r.abre = { Map.Shown(), asked[1] and asked[1][1], Workspace:FindFirstChild("AvenidaTunelViagem") == nil }
+	put(hall(1) * CFrame.new(-18, standing, -30))
+	r.fecha = untilTrue(function() return not Map.Shown() end, 2)
+	Tunnel.SetSnapshot({ House = 3, Wallet = 1e6, Tunnel = { Level = 2, Digging = 0, Saves = { 12, 29, 45, 60, 72, 86 } } })
+	task.wait(1.3)
+	r.apagou = news[#news]
+	before(1)
+	table.clear(asked)
+	tap()
+	local go = playerGui.AvenidaPanels:FindFirstChild("Primary", true)
+	answer = function() return false, "TUNNEL_CHASED" end
+	table.clear(toasts)
+	if go then press[go]() end
+	task.wait(0.5)
+	r.nao = { go ~= nil, asked[1], Map.Shown(), table.clone(toasts), camera.CameraType.Name }
+	answer = function() return true end
+	point:Destroy()
+	outside()
+end)
+r.erros = {}
+for _, line in out.logs do if string.find(line.text, "Tunnel") or string.find(line.text, "Cutscenes") or string.find(line.text, "ClientCheck") or string.find(line.text, "Mala") or string.find(line.text, "HomeInside") then table.insert(r.erros, line.text) end end
+beat:Disconnect()
+Workspace.CurrentCamera = oldCamera
+task.wait(0.2)
+return HttpService:JSONEncode(out)
+"""
+
+
+def near(a, b, slack):
+    return isinstance(a, (int, float)) and abs(a - b) <= slack
+
+
+def check_world(result):
+    lines, bad, row = rows("mundo")
+    r = result.get("r") or {}
+    get = r.get
+    for key in sorted(k for k in r if k.startswith("erro_")):
+        row(False, f"a parte {key[5:]} parou no meio: {r[key][:300]}")
+    p = get("pecas") or [0, 1]
+    row(get("vazio") is True and get("nasceu") is True and p[0] > 60 and p[1] == 0 and near(get("lugar"), 0, 0.01), f"o alçapão só existe com a pessoa em casa, no lugar dele, e nenhuma das {p[0]} peças segura ninguém nem cai")
+    z = get("zero") or [["", ""], 0]
+    row(z[0][:2] == ["OBRAS DOUTOR TATU", "PRAZO É PRAZO (MAIS OU MENOS)"] and z[1] > 0.6, f"sem obra: a placa dele, e ele em pé em cima da tampa ({z})")
+    c = get("cavando") or [["", ""], ["", ""], 0, 0]
+    row(re.fullmatch(r"1:4[12]:\d\d", c[0][1]) is not None and c[1][0] == "DESERTO" and c[1][1][:3] == c[0][1][:3] and c[2] > 2.5 and c[3] > 0.6, f"cavando: a placa e a tampa em pé contam o tempo da parada, e o tatu trabalha ({c})")
+    n = get("nasce") or [{"x": 9}, 0]
+    row(n[1] > 200 and sum(dict(n[0] or {}).values()) <= 6, f"nada nasce por quadro (em {n[1]} quadros, já aquecido: {n[0] or 'nada'})")
+    row(0 < (get("luzes") or 0) <= 2 and (get("leve") or [9])[0] == 0 and (get("leve") or [0, 0])[1] > 0.1, f"no máximo duas luzes; nos gráficos leves, nenhuma, e ele segue vivo ({get('luzes')}, {get('leve')})")
+    row((get("parado") or [9])[0] == 0 and re.fullmatch(r"1:4\d:\d\d", (get("parado") or [0, ""])[1]) is not None, f"menos movimento: tudo parado, e a placa segue certa ({get('parado')})")
+    q = get("pronta") or [["", ""], 0, 9]
+    row(q[0][1] == "PODE PASSAR!" and q[1] > 0.3 and q[2] < 1, f"pronta: a placa avisa, a tampa desce e ele faz festa ({q})")
+    f = get("cheia") or [["", ""], 0, 0]
+    row(f[0][1] == "LINHA COMPLETA" and f[1:] == [True, True] and (get("volta") or [1, 0])[:2] == [False, True], f"as seis: LINHA COMPLETA e o capacete de ouro; sem elas, volta ({f}, {get('volta')})")
+    o = get("outro") or [0, "", ""]
+    row(o[0] > 2.5 and o[1:] == ["Custom", "PRAIA"] and (get("fechou") or [0, 9])[0] is True and get("fechou")[1] < 1.2, f"outra pessoa embarca: a tampa abre e fecha, e a minha câmera não sai do lugar ({o}, {get('fechou')})")
+    row(get("saiu") == [True, True] and get("voltou") == [True, True], "sair de casa tira o alçapão do mundo; voltar usa o mesmo, sem montar outro")
+    v = get("visita") or [0, "", 9]
+    row(get("pequena") is True and v[0] is True and v[1] == "PRAZO É PRAZO (MAIS OU MENOS)" and v[2] < 1.3, f"casa pequena não tem; na dos outros ele se esconde (a cabeça a {v[2]:.2f}) e a placa não conta a obra ({v})")
+    # a viagem
+    for key, name, parts in (("viagem", "a viagem", 700), ("ouro", "a viagem com a linha completa, embarcando de longe", 700), ("viagemLeve", "a viagem nos gráficos leves", 520)):
+        s = get(key) or {}
+        ph = s.get("phases") or {}
+        row(s.get("free") is True and near(s.get("film"), 2.95, 0.2) and (s.get("start") or 9) < 0.35 and near(ph.get("tunel"), 1.58, 0.2) and (ph.get("salao") or 0) > 0.3 and (ph.get("rua") or 0) > 0.5, f"{name}: {s.get('film', 0):.2f} s de cena, salão, túnel e rua ({ph}), começando em {s.get('start') or 0:.2f} s")
+        row((s.get("wall") or 9) < 3.1 and 3 < (s.get("roof") or 0) < 5.6 and (s.get("head") or 0) > 2.5 and (s.get("seen") or 0) > 0.95, f"{name}: a câmera nunca sai do túnel (a {s.get('wall', 0):.2f} do meio, a {s.get('roof', 0):.2f} do chão), e o boneco está no quadro em {100 * (s.get('seen') or 0):.0f}% dele")
+        row(0 < s.get("parts", 0) <= parts and not s.get("hard") and s.get("hud") is False, f"{name}: no máximo {s.get('parts')} peças, nenhuma sólida, e as telas do jogo saem da frente ({s.get('hard')})")
+        row(s.get("left") == [False] * 4 and s.get("huds") == [True, True] and near(s.get("fov"), 70, 0.1) and s.get("body") is True and s.get("gap", 9) < 4 and s.get("swing", 99) < 25, f"{name}: depois, nada fica, o corpo e as telas voltam, e a câmera do jogo assume sem pulo ({s.get('gap')} studs, {s.get('swing')} graus)")
+    c = get("calma") or {}
+    row(c.get("film") == 0 and c.get("sign") == ["CIDADE NEON", True, True] and c.get("left") == [False] * 4 and c.get("body") is True and c.get("parts") == 0, f"menos movimento: um corte com a placa da parada, sem câmera e sem montar o túnel ({c.get('sign')}, {c.get('left')})")
+    b = get("re") or {}
+    row(b.get("free") is True and (b.get("fast") if b.get("fast") is not None else 9) < 0.6 and b.get("left") == [False] * 4 and b.get("body") is True, f"o servidor mandou de volta: a cena para na hora ({b.get('fast')}, {b.get('left')})")
+    a = get("sozinha") or {}
+    row(a.get("free") is True and near(a.get("film"), 2.95, 0.2) and a.get("left") == [False] * 4, f"sem aviso nenhum, ela acaba sozinha ({a.get('film')}, {a.get('left')})")
+    row(get("sino") == [True, ["O Doutor Tatu terminou: PRAIA!"]] and get("apagou") is False, f"o ! da Base acende com a parada pronta, com um aviso, e apaga quando ela é vista ({get('sino')}, {get('apagou')})")
+    row(get("abre") == [True, "Seen", True] and get("fecha") is True, f"o botão do alçapão abre o mapa e inaugura; longe dele o mapa se fecha ({get('abre')}, {get('fecha')})")
+    n = get("nao") or [0, [], 0, [], ""]
+    row(n[0] is True and n[1] == ["Ride", 2] and n[2] is False and n[3] == ["Com a polícia atrás, não! Despiste ela primeiro"] and n[4] == "Custom", f"o servidor disse não: um aviso, e nada de cena ({n})")
+    errors = [t[:240] for t in get("erros") or []] + [q["text"][:240] for q in result["logs"] if q["kind"] == "MessageError"]
+    row(not errors, f"nenhum erro na Saída {errors[:4] if errors else ''}")
+    return lines, bad[0]
+
+
 # ------------------------------------------------------------------ a tela
 
 def screen_script():
@@ -481,7 +880,7 @@ def check_screen(result):
 
 
 def main():
-    parts = [("do servidor", server_script, check_server, "--servidor"), ("da tela", screen_script, check_screen, "--tela")]
+    parts = [("do servidor", server_script, check_server, "--servidor"), ("do mundo", world_script, check_world, "--mundo"), ("da tela", screen_script, check_screen, "--tela")]
     only = [p for p in parts if p[3] in sys.argv] or parts
     if "--script" in sys.argv:
         for _, script, _, _ in only:

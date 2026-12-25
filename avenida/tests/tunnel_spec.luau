@@ -166,6 +166,11 @@ return function(t)
 		last = n
 	end
 
+	-- quanto a obra demora, por extenso
+	for _, case in { { 300, "5 min" }, { 1200, "20 min" }, { 3600, "1 h" }, { 3 * HOUR, "3 h" }, { 5400, "1 h 30 min" }, { 20, "1 min" } } do
+		t.eq(T.Span(case[1]), case[2], "o tempo da obra: " .. case[1])
+	end
+
 	-- o texto do terreno (o que quem visita também vê) ----------------------------------------------------------------------------------
 	for _, state in { { Level = 0, Digging = 0 }, { Level = 3, Digging = T0 + 50 }, { Level = 6, Digging = 0 } } do
 		local back = T.Decode(T.Encode(state))
@@ -440,4 +445,8 @@ return function(t)
 	has("ServerScriptService/Game/Plots.luau", 'plot:SetAttribute("Tunnel"', "o terreno diz como está a obra")
 	has("ServerScriptService/Main.server.luau", '"Tunnel"', "liga com o servidor")
 	has("ServerScriptService/Game/Remotes.luau", "Remotes.Tunnel", "o pedido da tela")
+	has("ServerScriptService/Game/Tunnel.luau", "To = ", "o aviso diz onde a pessoa vai sair")
+	has("StarterPlayer/StarterPlayerScripts/ClientMain.client.luau", "pcall(Tunnel.On, kind, data)", "a tela ouve os avisos")
+	has("StarterPlayer/StarterPlayerScripts/ClientMain.client.luau", "module.NightNote(bag)", "a linha no cartão da volta, junto com a da mala")
+	has("StarterPlayer/StarterPlayerScripts/ClientMain.client.luau", "pcall(Tunnel.SetSnapshot, snapshot)", "o State chega ao mapa")
 end
