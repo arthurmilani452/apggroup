@@ -28,6 +28,7 @@ local MalaModel = {}
 
 local AWAY = CFrame.new(0, 4000, 0) -- onde espera o que não está em uso
 local GOLD, RICH = Color3.fromHex("#FFC634"), 0.74 -- a cor e o quanto dela na bancada de ouro
+local UNSEEN: { [string]: boolean } = { Acordada = true } -- o que não aparece na figurinha: a lua da mala do amanhã, nela, dorme
 
 export type Rig = {
 	Name: string, Model: Model, Made: boolean, Parts: { BasePart }, Labels: { string }, Rest: { CFrame }, Sizes: { Vector3 }, Colors: { Color3 }, Size: Vector3, Middle: Vector3, Scale: number,
@@ -207,6 +208,9 @@ function MalaModel.Picture(parent: Instance, name: string, props: { [string]: an
 	if rig then
 		for i, part in rig.Parts do
 			part.CFrame = rig.Rest[i]
+			if UNSEEN[rig.Labels[i]] then
+				part.Transparency = 1
+			end
 			if shape then
 				part.Color, part.Material, part.Reflectance = Color3.new(), Enum.Material.Neon, 0
 			end

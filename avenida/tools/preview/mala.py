@@ -8,6 +8,7 @@ Fotos e filme de estudo da oficina do Zé Gazua (a bancada das malas trancadas, 
         6130 segundos; a câmera no frame da bancada)
     python3 avenida/tools/preview/mala.py mapa.json <pasta> <Comum|Rara|Epica|Lendaria> [segundo ...] [--lugar=2] [--achado=CoxinhaDeDiamante] [--colunas=4]
         [--valor=12400] [--menos] [--leve] [--tarja] [--filme] [--fps=24] [--trecho=a:b] [--partes=3]      a cena de abrir: a folha dos instantes, ou o filme com os sons do jogo
+A do amanhã é Amanha/<achado> (o vulto na janela e a plaquinha com o nome); a quarta de --malas é a que espera na cabeça do Zé: --malas=Comum,Rara,Epica,Amanha/PatoReal
 --blocos = as peças simples do MalaLook mesmo com o modelo pronto. É ESTUDO DE COMPOSIÇÃO: o boneco é de peças redondas (no jogo é o avatar de quem
 joga) e a luz é a da prévia. A prova é no Roblox.
 """
@@ -28,9 +29,9 @@ import roubo  # noqa: E402
 
 HERE, ROOT, mul, place = abertura.HERE, abertura.ROOT, abertura.mul, abertura.place
 GOLD = {"Corpo": "FFC634", "Painel": "E9A21C", "Gaveta": "FFDA66"}
-TINT = {"Comum": "#D08A45", "Rara": "#2F9BFF", "Epica": "#A24BFF", "Lendaria": "#FFB82E"}  # as cores do MalaPanel
-LIGHT = {"Comum": 0xFFD9A8, "Rara": 0xA9DBFF, "Epica": 0xE3C4FF, "Lendaria": 0xFFE27A}  # e as do número na placa (MalaBench)
-LEFT = {"Comum": 1094, "Rara": 6130, "Epica": 17405, "Lendaria": 41022}
+TINT = {"Comum": "#D08A45", "Rara": "#2F9BFF", "Epica": "#A24BFF", "Lendaria": "#FFB82E", "Amanha": "#7C8CFF"}  # as cores do MalaPanel
+LIGHT = {"Comum": 0xFFD9A8, "Rara": 0xA9DBFF, "Epica": 0xE3C4FF, "Lendaria": 0xFFE27A, "Amanha": 0xCBD4FF}  # e as do número na placa (MalaBench)
+LEFT = {"Comum": 1094, "Rara": 6130, "Epica": 17405, "Lendaria": 41022, "Amanha": 41022}
 
 
 def made():
@@ -42,6 +43,12 @@ def made():
         rows = {m["name"]: m for m in json.load(f)}
     names = [n for n in rows if n.startswith(("Mala", "Gazua", "Achado", "ZeGazua")) and n not in ("Malote",)]
     return {n: [b - a for a, b in zip(rows[n]["min"], rows[n]["max"])] + [(a + b) / 2 for a, b in zip(rows[n]["min"], rows[n]["max"])] for n in names}
+
+
+def labels_of(name):
+    """Os rótulos das peças de um modelo (o que vem antes do primeiro traço)."""
+    with open(os.path.join(os.environ.get("AVENIDA_MODELS_DIR") or casa.OUT, "models.json"), encoding="utf-8") as f:
+        return sorted({p.split("_")[0] for m in json.load(f) if m["name"] == name for p in m["parts"]} - {"Pivot"})
 
 
 def shafts(rows, place_, eye):
@@ -79,6 +86,8 @@ def frame_of(row, data, level, model, sizes, bench, cam, boxes, extra):
         one = dict(name=m["name"], at=mul(bench, m["at"]), scale=m["scale"], moves=m["moves"] or {})
         if m.get("gold"):
             one["colors"] = GOLD
+        if m.get("dark"):
+            one["colors"] = {label: "1B2145" for label in labels_of(m["name"])}
         models.append(one)
     if row.get("body"):
         shape, _ = abertura.body(dict(who="Robber", bare=True), bench, row["body"], sizes)
@@ -154,7 +163,8 @@ def main(args):
     for i, name in enumerate(opts.get("malas", "Comum,Rara,Epica").split(",")):
         if name not in ("", "-"):
             one, _, left = name.rstrip("*").partition(":")
-            malas.append(dict(Slot=i + 1, Kind=one, Ready=name.endswith("*") or None, Left=float(left or LEFT[one])))
+            one, _, find = one.partition("/")  # Amanha/PatoReal: o achado prometido; a quarta da lista espera na cabeça do Zé
+            malas.append(dict(Slot=(i + 1) % 4, Kind=one, Ready=name.endswith("*") or None, Left=float(left or LEFT[one]), Find=find or None))
     ask = dict(made=list(boxes), boxes=boxes, malas=malas, found=[v for v in opts.get("achados", "").split(",") if v], golden="ouro" in opts)
     film, fps = "filme" in opts, float(opts.get("fps", 24))
     if kind:
@@ -178,6 +188,10 @@ def main(args):
         lamps, world["lights"] = world["lights"], []  # as lâmpadas do salão vão em cada quadro: a cena apaga elas
         count = data["count"]
         world["texts"] = [*world.get("texts", []), written(bench, data["sign"], say("MALA_SIGN_NAME"), 0xD8362A)]
+        for m in malas:
+            if m["Kind"] == "Amanha" and m["Slot"] and m["Find"]:
+                y, z, w_, h_ = data["tag"]
+                world["texts"].append(written(bench, [data["slots"][m["Slot"] - 1], y, z - 0.03, w_, h_], say("ACHADO_" + m["Find"]), 0x2B2D48))
         if not kind:  # na cena, a placa fica apagada
             color = {"MALA_DONE": 0x8CF59A, "MALA_SIGN_JOB": 0xFFF1D6}.get(count.get("Key")) or LIGHT[count["Kind"]]
             world["texts"].append(written(bench, data["board"], count.get("Text") or say(count["Key"]), color))
@@ -215,7 +229,7 @@ def main(args):
             if kind:
                 t = r["t"]
                 late = (t - data["grab"] - 0.1) / 0.16
-                value = int(opts.get("valor", {"Comum": 1200, "Rara": 5400, "Epica": 18000, "Lendaria": 64000}[kind]))  # só um exemplo: no jogo depende da máquina da pessoa
+                value = int(opts.get("valor", {"Comum": 1200, "Rara": 5400, "Epica": 18000, "Lendaria": 64000, "Amanha": 6000}[kind]))  # só um exemplo: no jogo depende da máquina da pessoa
                 grade(os.path.join(shots, n), r, max(0, min(1, t / 0.35)) if film else (1 if "tarja" in opts else 0), (kind, opts.get("achado"), value, min(1, late)) if late > 0 and (film or "tarja" in opts) else None)
         name = kind or "bancada"
         if film:

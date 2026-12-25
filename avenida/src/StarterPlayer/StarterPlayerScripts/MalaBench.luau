@@ -5,7 +5,9 @@
 	  • a placa da frente tem um número só, para quem está perto: quanto falta para a mala que abre primeiro. O das outras está no painel (MalaPanel);
 	  • ele cutuca uma mala por vez (MalaPose.Idle), acena para quem chega e mostra a que destrancou; com a casa sendo roubada, se esconde;
 	  • menos movimento: parado numa pose, com as malas e a placa certas. Gráficos leves: metade dos quadros e sem as luzinhas;
-	  • com os oito achados, a bancada fica dourada.
+	  • com os oito achados, a bancada fica dourada;
+	  • a mala do amanhã (Config.Tomorrow) tem o vulto do achado na janela e o nome dele numa plaquinha na beirada do tampo; com a bancada cheia, ela
+	    espera em cima da cabeça do Zé.
 	  MalaBench.Start()
 	  MalaBench.Now() -> Bench?                a bancada na tela
 	  MalaBench.Cut(cena?)                     a cena de abrir assume a bancada: cena.Frame() devolve o State (MalaActs) de cada quadro; nil = acabou
@@ -33,16 +35,23 @@ local MalaBench = {}
 
 local C = Config.Malas
 local HOOK = 1.25 -- o maior lado de um achado no gancho
-local RED, CREAM, OPEN = Color3.fromHex("#D8362A"), Color3.fromHex("#FFF1D6"), Color3.fromHex("#8CF59A")
+local RED, CREAM, OPEN, INK = Color3.fromHex("#D8362A"), Color3.fromHex("#FFF1D6"), Color3.fromHex("#8CF59A"), Color3.fromHex("#2B2233")
 local LIGHT: { [string]: Color3 } = { -- a cor do número na placa escura: a da mala que ele conta, bem clara
 	Comum = Color3.fromHex("#FFD9A8"), Rara = Color3.fromHex("#A9DBFF"), Epica = Color3.fromHex("#E3C4FF"), Lendaria = Color3.fromHex("#FFE27A"),
+	Amanha = Color3.fromHex("#CBD4FF"),
 }
+local DARK = Color3.fromHex("#1B2145") -- o vulto do achado na janela acesa da mala do amanhã
+local AWAY = CFrame.new(0, 4000, 0)
 local NEAR = 17 -- até tantos studs da placa ela mostra o número (da porta da casa até ela são 10)
 local BLEND = 0.3 -- s: o Zé vai da rotina para a cena, e volta, sem pular de uma pose para a outra
 local FADE = 1 -- a tela só chama de pronta um segundo depois: o relógio dela pode estar um tico adiantado
 local player = Players.LocalPlayer
 
-type Case = { slot: number, kind: string, ready: number, rig: MalaModel.Rig }
+-- slot 0 = na cabeça do Zé; find = o achado que a do amanhã promete, shade = o vulto dele e tag = a plaquinha com o nome
+type Case = {
+	slot: number, kind: string, ready: number, rig: MalaModel.Rig, find: string?,
+	shade: { rig: MalaModel.Rig, at: Vector3, scale: number }?, tag: { rig: MalaModel.Rig, text: Instance? }?,
+}
 type Find = { rig: MalaModel.Rig, at: CFrame, scale: number, born: number }
 export type Scene = { Slot: number, Hide: string?, Frame: () -> any } -- Hide = o achado que ainda vem voando
 export type Bench = {
@@ -138,6 +147,45 @@ local function hang(target: Bench, id: string)
 	end
 end
 
+local function drop(target: Bench, case: Case)
+	MalaModel.Drop(case.rig)
+	if case.shade then
+		MalaModel.Drop(case.shade.rig)
+	end
+	if case.tag then
+		MalaModel.Drop(case.tag.rig)
+		if case.tag.text then
+			case.tag.text:Destroy()
+		end
+	end
+	target.cases[case.slot] = nil
+end
+
+-- a mala daquele lugar; a do amanhã vem com o vulto na janela e a plaquinha na beirada do tampo
+local function place(target: Bench, slot: number, want: MalaRules.Mala)
+	local rig = MalaModel.New("Mala" .. want.Kind, target.Folder)
+	if not rig then
+		return
+	end
+	local case: Case = { slot = slot, kind = want.Kind, ready = want.Ready, rig = rig, find = want.Find, shade = nil, tag = nil }
+	target.cases[slot] = case
+	local shade = if want.Find then MalaModel.New("Achado" .. want.Find, target.Folder) else nil
+	if shade then
+		for _, part in shade.Parts do
+			part.Color, part.Material, part.Reflectance, part.CastShadow = DARK, Enum.Material.SmoothPlastic, 0, false
+		end
+		local at, scale = MalaPose.Shade(shade.Size, shade.Middle)
+		case.shade = { rig = shade, at = at.Position, scale = scale }
+	end
+	local tag = if want.Find and slot > 0 then MalaModel.New("MalaEtiqueta", target.Folder) else nil
+	if tag then
+		local T, x = MalaPose.Tag, MalaPose.Slots[slot]
+		MalaModel.Put(tag, target.Frame * CFrame.new(x, T[1], T[2]))
+		local text = written(target.Folder, target.Frame, "MalaNome", { x, T[1], T[2] - 0.03, T[3], T[4] }, Locale.T("ACHADO_" .. (want.Find :: string)), INK, 0.7)
+		case.tag = { rig = tag, text = (text.Parent :: Instance).Parent }
+	end
+end
+
 local function refresh(target: Bench)
 	if target.scene then
 		return -- a cena está com a bancada: arruma no fim dela
@@ -146,19 +194,16 @@ local function refresh(target: Bench)
 	target.raid = target.Plot:GetAttribute("Owner") ~= player.UserId
 	target.first = MalaRules.Next(state)
 	target.second = -1
-	for slot = 1, C.Slots do
+	for slot = 0, C.Slots do
 		local want, have = MalaRules.At(state, slot), target.cases[slot]
-		if have and (not want or want.Kind ~= have.kind) then
-			MalaModel.Drop(have.rig)
-			target.cases[slot], have = nil, nil
+		if have and (not want or want.Kind ~= have.kind or want.Find ~= have.find) then
+			drop(target, have)
+			have = nil
 		end
 		if want and have then
 			have.ready = want.Ready
 		elseif want then
-			local rig = MalaModel.New("Mala" .. want.Kind, target.Folder)
-			if rig then
-				target.cases[slot] = { slot = slot, kind = want.Kind, ready = want.Ready, rig = rig }
-			end
+			place(target, slot, want)
 		end
 	end
 	for id, find in target.finds do
@@ -182,6 +227,17 @@ end
 ---------------------------------------------------------------------
 -- Um quadro
 ---------------------------------------------------------------------
+
+-- a mala e o vulto na janela dela, que some quando a tranca sai
+local function carry(case: Case, at: CFrame, moves: MalaModel.Moves?, k: number?)
+	local scale = k or 1
+	MalaModel.Put(case.rig, at, moves, scale)
+	local shade = case.shade
+	if shade then
+		local gone = moves ~= nil and moves.Cadeado1 ~= nil
+		MalaModel.Put(shade.rig, if gone then AWAY else at * CFrame.new(shade.at * scale), nil, shade.scale * scale)
+	end
+end
 
 -- a placa: de longe, o que ele faz; de perto, o número da mala que abre primeiro; durante a cena, nada
 local function board(target: Bench, time: number)
@@ -274,7 +330,7 @@ local function step(target: Bench, dt: number)
 	MalaModel.Put(target.ze, frame * ze.At, ze.Moves)
 	for name, rig in target.tools do
 		if name ~= tool then
-			MalaModel.Put(rig, CFrame.new(0, 4000, 0))
+			MalaModel.Put(rig, AWAY)
 		end
 	end
 	if tool and ze.Tool then
@@ -291,7 +347,11 @@ local function step(target: Bench, dt: number)
 	-- as malas: paradas, pulando de prontas, ou como a cena manda
 	for slot, case in target.cases do
 		local open = case.ready + FADE <= time
-		local at, moves: MalaModel.Moves? = MalaPose.Slot(slot), if open then nil else { Brilho = false }
+		if slot == 0 then -- na cabeça dele, até vagar um lugar
+			carry(case, frame * ze.At * MalaPose.Crown(ze.Moves), MalaPose.Still(case.kind, open), MalaPose.Held[4])
+			continue
+		end
+		local at, moves: MalaModel.Moves? = MalaPose.Slot(slot), MalaPose.Still(case.kind, open)
 		if s and scene and slot == scene.Slot then
 			at, moves = (if s.Ze then MalaPose.Slot(2) else at) * s.Case, s.Moves
 		elseif s and s.Other and slot == 2 then
@@ -305,10 +365,10 @@ local function step(target: Bench, dt: number)
 		elseif open and not s and not still then
 			at *= MalaPose.Rattle(time, slot)
 		end
-		MalaModel.Put(case.rig, frame * at, moves)
+		carry(case, frame * at, moves)
 		if open and not s and not low() then
 			local shine = MalaRules.Rank[case.kind]
-			target.draw.Lamp(Vector3.new(MalaPose.Slots[slot], MalaPose.Top + 1.2, -0.4), ({ 0xFFE9A8, 0x6FD2FF, 0xE06BFF, 0xFFE27A })[shine], 6, 0.5 + 0.15 * shine)
+			target.draw.Lamp(Vector3.new(MalaPose.Slots[slot], MalaPose.Top + 1.2, -0.4), ({ 0xFFE9A8, 0x6FD2FF, 0xE06BFF, 0xFFE27A, 0xFFE08A })[shine], 6, 0.5 + 0.15 * math.min(shine, 4))
 		end
 	end
 	for _, find in target.finds do -- o achado que acabou de chegar pula no gancho

@@ -5152,6 +5152,7 @@ Config.UI.Gang = {
 Config.Malas.Extra = { "Amanha" } -- as que não saem do sorteio (o número delas no atributo do terreno vem depois das quatro)
 Config.Malas.Kinds.Amanha = { Locks = 1, Time = 43200, Minutes = 8, Floor = 2, Find = 1, FindMinutes = 1, FindFloor = 0.5 }
 Config.Models.MalaAmanha = 0
+Config.Models.MalaEtiqueta = 0
 Config.Tomorrow = {
 	At = 3, Kind = "Amanha", Dawn = 5,
 	Finds = { "PatoReal", "DentaduraDeOuro", "CanecaDoChefe", "MeiaDaSorte", "PerucaDoPrefeito", "ChuleEngarrafado", "CoxinhaDeDiamante", "OvoFritoDeCristal" },

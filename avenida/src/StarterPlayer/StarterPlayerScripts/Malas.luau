@@ -51,7 +51,7 @@ end
 local function open(): { MalaRules.Mala }
 	local now, list = Workspace:GetServerTimeNow(), {}
 	for _, one in mine().List do
-		if one.Ready + LATE <= now then
+		if one.Slot > 0 and one.Ready + LATE <= now then -- (a que está na cabeça do Zé só abre depois de descer para a bancada)
 			table.insert(list, one)
 		end
 	end

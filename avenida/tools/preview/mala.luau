@@ -55,8 +55,9 @@ local function turned(t: { number }): any
 	return CFrame.Angles(math.rad(t[1]), math.rad(t[2]), math.rad(t[3]))
 end
 
+local DARK = 0x1B2145 -- a cor do vulto (a do MalaBench)
 -- o modelo inteiro naquele lugar: o do Blender, ou as peças do MalaLook; moves = o quanto cada rótulo saiu do lugar (false = sumiu)
-local function model(row: Row, name: string, at: any, moves: { [string]: any }?, scale: number?, gold: boolean?)
+local function model(row: Row, name: string, at: any, moves: { [string]: any }?, scale: number?, gold: boolean?, dark: boolean?)
 	local k = scale or 1
 	if made[name] then
 		local list, gone = {}, {}
@@ -68,7 +69,7 @@ local function model(row: Row, name: string, at: any, moves: { [string]: any }?,
 				list[label] = nums(cf)
 			end
 		end
-		table.insert(row.models, { name = name, at = nums(at), scale = k, moves = list, gold = gold })
+		table.insert(row.models, { name = name, at = nums(at), scale = k, moves = list, gold = gold, dark = dark })
 		return
 	end
 	for _, p in MalaLook.Get(name) or {} do
@@ -76,8 +77,18 @@ local function model(row: Row, name: string, at: any, moves: { [string]: any }?,
 		if move ~= false then
 			local piece = CFrame.new(p.At[1] * k, p.At[2] * k, p.At[3] * k) * turned(p.Turn)
 			local shift = if move then CFrame.new(move.Position * k) * move.Rotation else CFrame.new()
-			put(row, p.Shape, at * shift * piece, Vector3.new(p.Size[1], p.Size[2], p.Size[3]) * k, p.Color, p.Material, if p.Material == "Glass" then 0.35 else 0, true)
+			put(row, p.Shape, at * shift * piece, Vector3.new(p.Size[1], p.Size[2], p.Size[3]) * k, if dark then DARK else p.Color, if dark then nil else p.Material, if p.Material == "Glass" and not dark then 0.35 else 0, true)
 		end
+	end
+end
+
+-- uma mala, e o vulto do achado na janela da do amanhã (find; some quando a tranca sai)
+local function case(row: Row, kind: string, at: any, moves: { [string]: any }?, find: string?, scale: number?)
+	local k = scale or 1
+	model(row, "Mala" .. kind, at, moves, k)
+	if kind == "Amanha" and find and not (moves and moves.Cadeado1 ~= nil) then
+		local spot, small = MalaPose.Shade(MalaPose.Box(MalaLook, ask.boxes, "Achado" .. find))
+		model(row, "Achado" .. find, at * CFrame.new(spot.Position * k), nil, small * k, nil, true)
 	end
 end
 
@@ -110,7 +121,7 @@ local function bench(row: Row, golden: boolean?)
 end
 
 local rows = {}
-local out: any = { rows = rows, sign = MalaPose.Sign, board = MalaPose.Board, count = { Key = "MALA_SIGN_JOB" } }
+local out: any = { rows = rows, sign = MalaPose.Sign, board = MalaPose.Board, tag = MalaPose.Tag, slots = MalaPose.Slots, count = { Key = "MALA_SIGN_JOB" } }
 do -- a placa, como no MalaBench: a mala que abre primeiro
 	local state = { List = {}, Dry = 0, Given = 0, Found = {} }
 	for _, m in ask.malas or {} do
@@ -141,10 +152,10 @@ if ask.kind then
 		bench(row, ask.golden)
 		for _, m in ask.malas or {} do
 			if m.Slot ~= ask.slot then
-				model(row, "Mala" .. m.Kind, if m.Slot == 2 then C * s.Other else MalaPose.Slot(m.Slot), { Brilho = false })
+				case(row, m.Kind, if m.Slot == 2 then C * s.Other else MalaPose.Slot(m.Slot), MalaPose.Still(m.Kind, false), m.Find)
 			end
 		end
-		model(row, "Mala" .. ask.kind, C * s.Case, s.Moves)
+		case(row, ask.kind, C * s.Case, s.Moves, ask.find)
 		keeper(row, s.Ze, s.Tool)
 		if s.Prize then
 			model(row, prize, C * s.Prize * CFrame.new(-Vector3.new(mid.X, mid.Y - size.Y / 2, mid.Z) * big * s.PrizeScale), nil, big * s.PrizeScale)
@@ -189,13 +200,20 @@ if ask.kind then
 else
 	local waiting, ready = {}, {}
 	for _, m in ask.malas or {} do
-		table.insert(if m.Ready then ready else waiting, m.Slot)
+		if m.Slot > 0 then
+			table.insert(if m.Ready then ready else waiting, m.Slot)
+		end
 	end
 	for i, t in ask.times do
 		local row: Row = { parts = {}, models = {}, shafts = {}, lights = {}, t = t }
 		bench(row, ask.golden)
 		for _, m in ask.malas or {} do
-			model(row, "Mala" .. m.Kind, MalaPose.Slot(m.Slot), if m.Ready then nil else { Brilho = false })
+			if m.Slot > 0 then
+				case(row, m.Kind, MalaPose.Slot(m.Slot), MalaPose.Still(m.Kind, m.Ready == true), m.Find)
+				if m.Kind == "Amanha" then
+					model(row, "MalaEtiqueta", CFrame.new(MalaPose.Slots[m.Slot], MalaPose.Tag[1], MalaPose.Tag[2]))
+				end
+			end
 		end
 		local clock = (ask.clock or 0) + t
 		if ask.jobs then -- cada foto um serviço, do meio dele
@@ -208,7 +226,12 @@ else
 			end
 		end
 		local look = ask.look and { X = ask.look[1], Z = ask.look[2], W = 1, Since = ask.look[3] or 0.5 }
-		keeper(row, MalaPose.Idle(clock, waiting, ready, look))
+		local ze = keeper(row, MalaPose.Idle(clock, waiting, ready, look))
+		for _, m in ask.malas or {} do -- a que espera na cabeça dele
+			if m.Slot == 0 then
+				case(row, m.Kind, ze.At * MalaPose.Crown(ze.Moves), MalaPose.Still(m.Kind, m.Ready == true), m.Find, MalaPose.Held[4])
+			end
+		end
 		table.insert(rows, row)
 	end
 end
