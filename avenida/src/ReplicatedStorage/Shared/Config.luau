@@ -3435,7 +3435,7 @@ Config.Race = {
 	Fold = 2, -- os pórticos murcham
 	-- o percurso, pelo X do mundo: do fim da zona 5 até a boca da praça, pelo meio da pista. A linha é onde o pórtico inflável pisa: nestes dois
 	-- lugares os pés dele cabem na calçada sem nenhum poste, placa ou banco atravessando a perna (test_corrida.py confere)
-	From = 1219.5, To = 76,
+	From = 1219.5, To = 82,
 	Grid = { Behind = 4, Gap = 4.6, PerRow = 9, Back = 5 }, -- os lugares atrás da linha: um do lado do outro
 	-- LARGADA POR VEZ: quem corre mais espera Share da diferença para o mais lento, nunca mais que Most
 	Handicap = { Share = 0.6, Most = 14 },

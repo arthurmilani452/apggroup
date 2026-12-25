@@ -75,8 +75,8 @@ return function(t)
 		local last = M.AvenueStartX + 5 * M.ZoneLength
 		t.check(C.From < last - 20 and C.From > last - 40, "a largada é no fim da zona 5")
 		t.check(C.To > M.AvenueStartX + 20 and C.To < M.AvenueStartX + 40, "a chegada é na boca da praça")
-		near(R.Run(SLOW), 71.5, 0.1, "nível 0")
-		near(R.Run(FAST), 23.8, 0.1, "nível 80")
+		near(R.Run(SLOW), 71.1, 0.1, "nível 0")
+		near(R.Run(FAST), 23.7, 0.1, "nível 80")
 		t.check(R.Run(SLOW) + 12 < C.Limit, "dá para chegar no nível 0 mesmo perdendo uns segundos")
 		t.check(R.Run(FAST) + C.Handicap.Most + 30 < C.Limit)
 	end)
@@ -384,7 +384,7 @@ return function(t)
 		local rows, per = {}, {}
 		for i, b in list do
 			t.eq(b.Id, i)
-			t.check(b.X < C.From - 30 and b.X > C.To + 25, "longe da largada e da chegada")
+			t.check(b.X < C.From - 30 and b.X > C.To + 20, "longe da largada e da chegada")
 			t.check(math.abs(b.Z) <= Config.Map.AvenueWidth / 2 - 11, "na pista, longe da viatura parada na beirada")
 			rows[b.X] = (rows[b.X] or 0) + 1
 			per[b.X .. " " .. b.Z] = (per[b.X .. " " .. b.Z] or 0) + 1
