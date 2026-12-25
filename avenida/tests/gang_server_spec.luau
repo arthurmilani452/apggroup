@@ -699,4 +699,30 @@ return function(t)
 		mess(round, false)
 	end
 	t.eq(turned, 12, "as rodadas passaram mesmo pela virada")
+
+	-- 9) os ganchos: quem chama e onde
+	local function code(name: string): string
+		return t.readFile("avenida/src/ServerScriptService/Game/" .. name .. ".luau")
+	end
+	local function count(text: string, piece: string): number
+		return select(2, string.gsub(text, piece, ""))
+	end
+	t.eq(count(code("Carry"), "Registry%.Gangs%.Delivered"), 1, "Carry: a entrega, uma vez")
+	t.eq(count(code("Armored"), "Registry%.Gangs%.Score%(player, \"Armored\"%)"), 1, "o carro-forte que estourou")
+	t.eq(count(code("Combat"), "Registry%.Gangs%.Same%(attacker, victim%)"), 1, "ninguém bate em quem é do bando")
+	t.eq(count(code("Invasion"), "Registry%.Gangs%.Same%(player, st%.owner%)"), 1, "nem invade")
+	t.eq(count(code("Invasion"), "friend%(player, st%)"), 2, "o portão e o cofre (blockedBy) e a porta")
+	t.eq(count(code("Home"), "Registry%.Gangs%.Same"), 1, "nem pela porta da rua")
+	local main = t.readFile("avenida/src/ServerScriptService/Main.server.luau")
+	t.check((string.find(main, 'table.insert(SYSTEMS, "Gangs")', 1, true) or 0) > (string.find(main, '"Economy", "Ranking"', 1, true) or math.huge), "o Main liga as quadrilhas depois do Ranking")
+	t.eq(count(main, "Registry%.Gangs%.OnLoaded%(player%)"), 1, "e avisa quando o save chega")
+	-- o save antigo ganha o campo; o de quem já tem um bando não muda
+	local text = code("Data")
+	local function piece(name: string): string
+		return string.match(text, "\n(local function " .. name .. "%(.-\nend\n)") or ""
+	end
+	local reconcile = luau.load(piece("defaultData") .. piece("fill") .. "return function(data) fill(data, defaultData()) return data end")()
+	local old = reconcile({ Wallet = 700 })
+	t.eq(old.Gang.Id .. ":" .. old.Gang.Week .. ":" .. old.Gang.Points .. ":" .. old.Gang.Took .. ":" .. tostring(old.Gang.NoInvite), "::0:0:false", "o save de antes das quadrilhas")
+	t.eq(reconcile({ Gang = { Id = "x", Week = "2026-52", Points = 9, Took = 1, NoInvite = true } }).Gang.Points, 9, "o de quem já tem bando")
 end

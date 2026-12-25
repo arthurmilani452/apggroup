@@ -443,12 +443,15 @@ local function combatantOf(player: Player, character: Model, root: BasePart): an
 	}
 end
 
--- o golpe pode acertar este jogador? (nocauteado, protegido, a praça sem malote e quem corre, na própria esteira ou na corrida, não levam)
+-- o golpe pode acertar este jogador? (nocauteado, protegido, do mesmo bando, a praça sem malote e quem corre, na esteira ou na corrida, não levam)
 local function canHitPlayer(attacker: Player, attackerCharacter: Model, attackerRoot: BasePart, victim: Player): boolean
 	local character = victim.Character
 	local root = rootOf(character)
 	if not (character and root) or racing(victim) then
 		return false
+	end
+	if Registry.Gangs and Registry.Gangs.Same(attacker, victim) then
+		return false -- do mesmo bando ninguém se bate
 	end
 	return CombatRules.CanHit(combatantOf(attacker, attackerCharacter, attackerRoot), combatantOf(victim, character, root), serverNow())
 end

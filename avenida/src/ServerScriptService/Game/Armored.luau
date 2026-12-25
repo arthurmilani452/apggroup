@@ -151,6 +151,9 @@ local function burst(r: ArmoredRules.Run)
 		if not dropped then
 			warn("[Armored] as notas não caíram para um jogador")
 		end
+		if Registry.Gangs then
+			Registry.Gangs.Score(player, "Armored")
+		end
 		tell(player, if best and count > 1 then "ARMORED_TOP" else "ARMORED_BROKE", "good")
 		if Registry.Analytics then
 			Registry.Analytics.Log(player, C.Event, count, { broke = "yes", zone = tostring(ArmoredRules.Zone(data and data.Weapons)) })

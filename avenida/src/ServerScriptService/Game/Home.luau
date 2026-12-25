@@ -45,6 +45,7 @@ export type Deps = {
 	SetIn: (player: any, index: number?) -> (), -- o atributo HomeIn
 	Signal: (player: any, extra: { [string]: any }) -> (),
 	Notify: (player: any, key: string) -> (),
+	Friend: ((a: any, b: any) -> boolean)?, -- são do mesmo bando? (Game/Gangs)
 	Sweep: (index: number, all: boolean) -> (), -- os malotes caídos no salão vão para a frente da porta
 	Later: (seconds: number, fn: () -> ()) -> (),
 }
@@ -191,6 +192,10 @@ function Home.Make(deps: Deps)
 	function system.Enter(player: any, index: number): boolean
 		local owner, body = deps.Owner(index), deps.Body(player, index)
 		if not owner or not body then
+			return false
+		end
+		if owner ~= player and deps.Friend and deps.Friend(player, owner) then
+			deps.Notify(player, "GANG_FRIEND")
 			return false
 		end
 		local ok, why = HomeRules.CanEnter({
@@ -613,6 +618,9 @@ function Home.Init()
 			if Registry.Remotes then
 				Registry.Remotes.NotifyPlayer(player, key, nil, "bad")
 			end
+		end,
+		Friend = function(a, b)
+			return Registry.Gangs ~= nil and Registry.Gangs.Same(a, b)
 		end,
 		Sweep = sweep,
 		Later = function(seconds, fn)

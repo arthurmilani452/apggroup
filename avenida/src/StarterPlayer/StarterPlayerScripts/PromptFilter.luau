@@ -56,6 +56,13 @@ local function plotOf(prompt: ProximityPrompt): Instance?
 	return folder:FindFirstChild("Plot" .. index)
 end
 
+-- a casa de alguém do meu bando: ninguém invade um amigo (o servidor recusa de qualquer jeito)
+local function friendly(plot: Instance?): boolean
+	local mine, id = player:GetAttribute("Gang"), plot and plot:GetAttribute("Owner")
+	local owner = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
+	return mine ~= nil and owner ~= nil and owner:GetAttribute("Gang") == mine
+end
+
 local function visibleForMe(prompt: ProximityPrompt): boolean
 	if focus and prompt ~= focus or player:GetAttribute("Racing") == true then -- quem está na corrida só corre
 		return false
@@ -67,7 +74,7 @@ local function visibleForMe(prompt: ProximityPrompt): boolean
 		if who == "Owner" and not isOwner then
 			return false
 		end
-		if who == "Invader" and isOwner then
+		if who == "Invader" and (isOwner or friendly(plot)) then
 			return false
 		end
 	end
@@ -137,6 +144,8 @@ local function reevaluateAll()
 		apply(prompt)
 	end
 end
+
+PromptFilter.Refresh = reevaluateAll -- alguém entrou no meu bando ou saiu dele (GangMarks)
 
 local function watchPlot(plot: Instance)
 	if watchedPlots[plot] then

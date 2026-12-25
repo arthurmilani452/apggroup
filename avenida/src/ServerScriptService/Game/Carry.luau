@@ -767,6 +767,9 @@ local function deliver(player: Player, state: Carrier)
 	if Registry.Missions then -- sem o bônus: a missão pede o mesmo tanto de viagens a todo mundo
 		Registry.Missions.Delivered(player, m, math.floor(m.Amount))
 	end
+	if Registry.Gangs then -- os pontos da quadrilha: o que foi roubado, nunca quanto valeu
+		Registry.Gangs.Delivered(player, m)
+	end
 	if Registry.Economy then
 		Registry.Economy.Push(player)
 	end
