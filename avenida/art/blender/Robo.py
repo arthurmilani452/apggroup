@@ -96,6 +96,7 @@ POSES = {
 POSTE = ((8.85, 6.75, -2.15), (-17, -38, -6))  # o meio da mão fechada e a inclinação do poste parado
 ESCAPE = {"E": (-4.08, 18.24, 4.76), "D": (4.6, 18.12, 4.73)}  # a boca de cada cano, no Tronco
 BOCA = (-9.17, 5.7, -1.95)  # o meio da rosquinha na ponta do canhão (a Rosquinheira), de onde sai cada tiro
+NA_TESTA = (-96, 12, 156)  # na continência do Shared/RoboPose, o giro do Cassetete (o Post) que encosta a lâmpada na testa sem atravessar a cabeça
 ESCUDO = [(0, -1.1), (0.66, -0.62), (0.9, 0.05), (0.84, 0.76), (0.42, 0.66), (0, 0.95), (-0.42, 0.66), (-0.84, 0.76), (-0.9, 0.05), (-0.66, -0.62)]
 QUINA = math.radians(76)  # o tubo de cinco lados ainda sai redondo
 LIMITE = 15000
