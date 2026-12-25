@@ -10794,6 +10794,9 @@ Config.Robo.Look = {
 		CoxaE = { Of = "Quadril", At = { -2.7, 7.9, 0.2 } }, CanelaE = { Of = "CoxaE", At = { -3.1, 5.6, 0 } }, PeE = { Of = "CanelaE", At = { -3.4, 3.1, 0.3 } },
 		CoxaD = { Of = "Quadril", At = { 2.7, 7.9, 0.2 } }, CanelaD = { Of = "CoxaD", At = { 3.1, 5.6, 0 } }, PeD = { Of = "CanelaD", At = { 3.4, 3.1, 0.3 } },
 	},
+	-- de onde saem a fumaça e a rosquinha no desenho do Blender (ESCAPE e BOCA do Robo.py; os da versão em blocos estão no RoboBody.Spots)
+	Spots = { Pipes = { { -4.08, 18.24, 4.76 }, { 4.6, 18.12, 4.73 } }, Mouth = { -9.17, 5.7, -1.95 } },
+	Siren = { Bright = 2.4, Range = 40 }, -- a luz que a sirene joga em volta: uma só, sem sombra, da cor da lâmpada acesa (com os gráficos leves não acende)
 	-- e o braço dele na continência, em graus (POSES do Robo.py): o cotovelo e o poste nasceram noutra direção
 	Salute = { OmbroD = { 9.3, 36.8, 88.3 }, AntebracoD = { 65.5, 4.4, 29.1 }, Cassetete = { -50, -30, -128.1 } },
 	Road = 0.12, Mark = 0.21, High = 0.6, Curb = 23.1, -- o alto da pista; os avisos ficam em Mark, e em High quando passam da guia (|z| > Curb)
@@ -13526,6 +13529,7 @@ return GangActs
 	  GangRules.Heal(mine, userId, ficha)     - o save e a ficha contam os mesmos pontos: vale o maior. true = falta gravar o do save na ficha
 	  GangRules.Collect(mine, userId, ficha, now) - os baús a pagar agora (cada nível uma vez), com o save já na semana certa
 	  GangRules.Place(rows, id, pontos)       - (o lugar no placar) ou (nil, quantos pontos faltam para entrar)
+	  GangRules.Prize(estado, zona, volta)    - o próximo baú como um prêmio da linha do PRÓXIMO PRÊMIO (NextRules), ou nil
 ]]
 
 local Config = require(script.Parent.Config)
@@ -13664,6 +13668,31 @@ function GangRules.Next(points: number): (number?, number)
 		return nil, 0
 	end
 	return chest.Points, chest.Points - points
+end
+
+-- O próximo baú para a linha do PRÓXIMO PRÊMIO. `state` = o Gangs.State; `zone` = a loja mais longe que a arma dela encara; `trip` = os segundos de uma
+-- volta dela. Conta só com ela: os amigos fazem o baú chegar antes, nunca depois. O baú se abre sozinho: aqui nunca tem Ready
+function GangRules.Prize(state: any, zone: number, trip: number): any?
+	local points = if type(state) == "table" then tonumber(state.Points) else nil
+	if not points then
+		return nil -- sem bando, ou a ficha ainda não chegou
+	end
+	local open, took = GangRules.Level(points), whole(state.Took)
+	local mine = C.MinPoints - whole(state.Mine) -- os pontos que ainda faltam dela mesma: antes deles, nenhum baú é dela
+	local level, need, left
+	if mine > 0 and open > took then -- já abriu para o bando e só espera por ela
+		level, need, left = took + 1, C.MinPoints, mine
+	elseif C.Chest[open + 1] then
+		local from = if open > 0 then C.Chest[open].Points else 0
+		level, need = open + 1, C.Chest[open + 1].Points - from
+		left = math.max(from + need - points, mine)
+	else
+		return nil -- os cinco já são dela
+	end
+	return {
+		Id = "BauQuadrilha" .. level, Icon = "BauQuadrilha", Color = "Action", Key = if left == 1 then "GANG_LEFT_ONE" else "GANG_LEFT", N = left,
+		Have = math.max(0, need - left), Need = need, Seconds = math.ceil(left / math.max(1, GangRules.Points("Shop", zone))) * trip,
+	}
 end
 
 -- o caixa da loja grande de cada zona: o piso de quem ainda tem a máquina pequena (a mesma conta das malas)
@@ -30944,6 +30973,8 @@ local PINK, DOUGH, GREEN, GREY = { 255, 124, 176 }, { 226, 156, 82 }, { 96, 220,
 
 local pieces: { Piece } = {}
 RoboBody.Pieces = pieces
+-- de onde sai a fumaça (a boca de cada cano, na junta Tronco) e a rosquinha (a boca do lançador, na Rosquinheira). O desenho do Blender tem as dele: Config.Robo.Look.Spots
+RoboBody.Spots = { Pipes = { { 2.95, 18.7, 2.85 } }, Mouth = { -5.62, 5.4, 0 } }
 
 local function put(joint: string, shape: string, size: { number }, at: { number }, color: { number }, more: any?)
 	local piece: any = { Joint = joint, Shape = shape, Size = size, At = at, Color = color }
@@ -50284,6 +50315,7 @@ function Gangs.Make(deps: Deps)
 	local acting: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- um pedido por vez de cada pessoa
 	local invites: { [number]: { [number]: { Gang: string, At: number } } } = {}
 	local called: { [number]: number } = {} -- quando chegou o último convite de cada pessoa
+	local arrived: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any -- quando cada pessoa chegou a este servidor
 	local looks: { [string]: string } = {} -- o nome e o emblema de um bando nunca mudam
 	local top: { { Id: string, Value: number } } = {}
 	local topWeek, topAt = "", -math.huge
@@ -50380,6 +50412,7 @@ function Gangs.Make(deps: Deps)
 			book.AskedAt = at
 			local seen: Rules.Gang? = nil -- a ficha que está lá, quando nada foi gravado
 			local refused: string? = nil
+			local wrote = false -- a função desistiu de gravar ou não: o que o UpdateAsync devolve quando ela desiste não prova nada
 			local ok, got = pcall(function(): any
 				local store = deps.Store(C.Store)
 				if not change and next(sent) == nil then
@@ -50397,6 +50430,7 @@ function Gangs.Make(deps: Deps)
 					if gang then
 						Rules.Merge(gang, sent, at)
 					end
+					wrote = gang ~= nil
 					return gang
 				end)
 			end)
@@ -50405,7 +50439,6 @@ function Gangs.Make(deps: Deps)
 			end
 			if ok then
 				local gang = Rules.Clean(got) or seen
-				local wrote = got ~= nil
 				book.ReadAt, book.Gone, book.Gang = at, gang == nil, gang
 				if gang then
 					looks[book.Id] = Rules.Encode(gang.Look)
@@ -50641,6 +50674,9 @@ function Gangs.Make(deps: Deps)
 		if gang and Rules.Member(gang, player.UserId) then
 			deps.Mark(player, gang.Id, Rules.Encode(gang.Look))
 			return
+		end
+		if book.ReadAt < (arrived[player] or -math.huge) then
+			return -- a cópia daqui é de antes de ela chegar: ela pode ter entrado no bando em outro servidor. Quem decide é a leitura da chegada
 		end
 		-- o chefe tirou, ou a ficha não existe mais
 		mine.Id, mine.Points = "", 0
@@ -50932,6 +50968,7 @@ function Gangs.Make(deps: Deps)
 		if not mine then
 			return
 		end
+		arrived[player] = deps.Now()
 		push(player)
 		if mine.Id ~= "" then
 			local book = bookOf(mine.Id)
@@ -90403,7 +90440,8 @@ return GangMarks
 	GangPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A QUADRILHA na tela: a terceira aba do mural dos GOLPES (montar o bando, ou o bando com os 6 lugares e o baú da semana), o cartãozinho de convite e
 	os avisos dela. Só mostra e pede (Remotes.Gangs): quem decide tudo é o Game/Gangs. As cenas são do GangFX.
-	  GangPanel.Start({ Host, Order })         liga: Host = a coluna dos avisos; Order() = o próximo lugar nela
+	  GangPanel.Start({ Host, Order })         liga: Host = a coluna dos avisos; Order() = o próximo lugar nela. Com a linha do PRÓXIMO PRÊMIO no jogo
+	                                           (NextPrize), o próximo baú entra nela sozinho
 	  GangPanel.Mount(open)                    desenha a página dentro do mural (PhonePanel.Pages.Gang)
 	  GangPanel.State()                        o último estado do servidor, ou nil
 	  GangPanel.Card(notice)                   o cartão de convite; notice = { Id, Name, Look, Members, Life }
@@ -90416,9 +90454,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local GangRules = require(Shared:WaitForChild("GangRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local GangBadge = require(script.Parent:WaitForChild("GangBadge"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -91055,6 +91095,19 @@ function GangPanel.Start(deps: { Host: GuiObject, Order: () -> number })
 		end,
 	}
 	ask(nil, "State")
+	task.spawn(function() -- a linha do PRÓXIMO PRÊMIO, no jogo que tem: o próximo baú entra na fila com os outros prêmios
+		local line = script.Parent:WaitForChild("NextPrize", 10)
+		if not line then
+			return
+		end
+		(require(line) :: any).Source("BauQuadrilha", function(x)
+			local prize = GangRules.Prize(state, MissionRules.Zone(x.Snapshot.Weapons), x.Pace.Trip)
+			if prize and (AssetIds[prize.Icon] or "") == "" then
+				prize.Icon = "presente" -- a figura do baú ainda não foi enviada
+			end
+			return prize
+		end)
+	end)
 end
 
 return GangPanel
@@ -116917,7 +116970,7 @@ export type Live = {
 	Model: Model, Body: RoboModel.Body, Home: Folder,
 	Start: number, Phase: string, Since: number, Life: number, Mad: number, X: number, Z: number, Yaw: number, ActText: any, Act: RoboRules.Act?, Lying: { any }, LyingText: any,
 	Base: CFrame, Look: number, Hop: number, Tilt: Vector3, TiltV: Vector3, -- a mola das pancadas (graus): x = tomba de lado, z = para a frente
-	Mark: Mark?, Hole: Mark?, Donuts: { RoboModel.Set }, Shots: { [number]: number }, Heard: { [string]: boolean }, Smoked: number, Slept: number, Scared: number, Hidden: { BasePart }, Exit: { number }?, Landed: boolean,
+	Mark: Mark?, Hole: Mark?, Donuts: { RoboModel.Set }, Shots: { [number]: number }, Heard: { [string]: boolean }, Smoked: number, Puffs: number, Slept: number, Scared: number, Hidden: { BasePart }, Exit: { number }?, Landed: boolean,
 }
 
 RoboFight.After = {} :: { [string]: (any) -> () }
@@ -117244,14 +117297,14 @@ local function donuts(t: Live, now: number)
 			if since < 0 then -- no ar: sai da mão dele, sobe e cai no círculo
 				if not t.Shots[i] then
 					t.Shots[i] = now
-					local mouth = RoboModel.Spot(t.Body, "Rosquinheira", -5.62, 5.4, 0)
+					local mouth = RoboModel.Mouth(t.Body)
 					say("Shot", mouth)
 					if near(mouth) then
 						FX.Puff(CFrame.new(mouth) * CFrame.Angles(math.pi / 2, 0, 0), L.Smoke[1], 3)
 					end
 				end
 				local k = 1 + since / RoboPose.Fly
-				local from = RoboModel.Spot(t.Body, "Rosquinheira", -5.62, 5.4, 0)
+				local from = RoboModel.Mouth(t.Body)
 				local to = Vector3.new(spot.X, floorOf(spot.Z) + RADIUS, spot.Z)
 				local at = from:Lerp(to, k) + Vector3.new(0, L.Throw.Up * 4 * k * (1 - k) * (1 - k * 0.3), 0)
 				table.insert(list, CFrame.new(at) * CFrame.fromAxisAngle(Vector3.new(spot.DX, 0, spot.DZ), math.pi / 2) * CFrame.Angles(0, k * L.Throw.Spin, 0))
@@ -117754,7 +117807,8 @@ local function smoke(t: Live, now: number)
 		return
 	end
 	t.Smoked = now
-	local pipe = RoboModel.Spot(t.Body, "Tronco", 2.95, 18.7, 2.85)
+	t.Puffs += 1
+	local pipe = RoboModel.Pipe(t.Body, t.Puffs)
 	if near(pipe) then
 		FX.Puff(CFrame.new(pipe) * CFrame.Angles(math.pi / 2, 0, 0), K)
 	end
@@ -117769,7 +117823,7 @@ local function begin(model: Model): Live
 		Model = model, Body = RoboModel.Build(home), Home = home,
 		Start = tonumber(model:GetAttribute("Start")) or RoboFight.Now(), Phase = "", Since = 0, Life = 1, Mad = 0, X = C.At[1], Z = C.At[2], Yaw = math.pi / 2, ActText = nil, Act = nil, Lying = {}, LyingText = nil,
 		Base = CFrame.new(CENTER), Look = 0, Hop = -math.huge, Tilt = Vector3.zero, TiltV = Vector3.zero,
-		Mark = nil, Hole = nil, Donuts = {}, Shots = {}, Heard = {}, Smoked = 0, Slept = 0, Scared = 0, Hidden = {}, Exit = nil, Landed = false,
+		Mark = nil, Hole = nil, Donuts = {}, Shots = {}, Heard = {}, Smoked = 0, Puffs = 0, Slept = 0, Scared = 0, Hidden = {}, Exit = nil, Landed = false,
 	}
 	live = t
 	read(t, true)
@@ -118180,6 +118234,7 @@ return RoboMini
 	  RoboModel.Build(parent, scale?, mini?) -> Body       mini = sem as peças que ficariam pequenas demais, e com a sirene apagada
 	  RoboModel.Place(body, base, pose, extra, clock)      põe tudo no lugar, de uma vez. base = o chão entre os pés, a frente para -Z
 	  RoboModel.Spot(body, joint, x, y, z) -> Vector3      um ponto do desenho, onde ele está agora
+	  RoboModel.Mouth(body) / Pipe(body, n) -> Vector3     a boca do lançador de rosquinhas; e a do cano da vez (n = 1, 2, 3...: um cano de cada vez)
 	  RoboModel.Loose(body, joint) -> Model?               a peça se solta: some do corpo e vem numa cópia
 	  RoboModel.Donut(parent) -> Set / RoboModel.Move(set, at)   a rosquinha gigante
 	  RoboModel.Piece(parent, index, wide?) -> Set         a peça do MINI DELEGADO (1 a 5), com o meio em 0
@@ -118198,6 +118253,7 @@ local Locale = require(Shared:WaitForChild("Locale"))
 local RoboBody = require(Shared:WaitForChild("RoboBody"))
 local RoboPose = require(Shared:WaitForChild("RoboPose"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local RoboModel = {}
@@ -118209,7 +118265,7 @@ local SMALL = 0.13 -- no mini: peça mais fina que isto não aparece
 export type Piece = { Part: BasePart, Rel: CFrame, Joint: string, Tag: string?, Color: Color3 }
 export type Body = {
 	Home: Folder, Pieces: { Piece }, Parts: { BasePart }, Frames: { CFrame }, Joints: any, Made: boolean, Own: boolean, Scale: number, -- Own = o desenho próprio do mini
-	Gone: { [string]: boolean }, At: { [string]: CFrame }, Lit: string, Light: PointLight?,
+	Gone: { [string]: boolean }, At: { [string]: CFrame }, Lit: string, Light: PointLight?, Spots: { Pipes: { { number } }, Mouth: { number } },
 }
 export type Set = { Parts: { BasePart }, Rels: { CFrame }, Frames: { CFrame }, Home: Instance }
 
@@ -118266,7 +118322,7 @@ function RoboModel.Build(parent: Instance, scale: number?, mini: boolean?): Body
 	local k = scale or 1
 	local home = Instance.new("Folder")
 	home.Name = "DelegadoRobo"
-	local body: Body = { Home = home, Pieces = {}, Parts = {}, Frames = {}, Joints = RoboBody.Joints, Made = false, Own = false, Scale = k, Gone = {}, At = {}, Lit = "", Light = nil }
+	local body: Body = { Home = home, Pieces = {}, Parts = {}, Frames = {}, Joints = RoboBody.Joints, Made = false, Own = false, Scale = k, Gone = {}, At = {}, Lit = "", Light = nil, Spots = RoboBody.Spots }
 	local small = if mini then FX.Made(L.Mini) else nil -- o MINI DELEGADO tem desenho próprio, mais leve; sem ele, é o grande encolhido
 	local made = small or FX.Made(L.Model)
 	if made then
@@ -118276,7 +118332,7 @@ function RoboModel.Build(parent: Instance, scale: number?, mini: boolean?): Body
 			k *= Config.Robo.Height / L.Home.Drawn
 			body.Scale = k
 		elseif next(L.Joints) then
-			body.Joints = L.Joints
+			body.Joints, body.Spots = L.Joints, L.Spots
 		end
 		made:ScaleTo(made:GetScale() * k)
 		local origin = made:GetPivot()
@@ -118311,12 +118367,16 @@ function RoboModel.Build(parent: Instance, scale: number?, mini: boolean?): Body
 			end
 		end
 	end
+	local bulb: BasePart? = nil -- onde nasce a luz da sirene: a bola do meio dos blocos, ou uma das duas lâmpadas do Blender. O lamps troca a cor dela
 	for i, piece in body.Pieces do
 		body.Parts[i], body.Frames[i] = piece.Part, AWAY
 		piece.Part.CFrame = AWAY
-		if piece.Tag == "White" and piece.Joint == "Sirene" and not mini and not body.Light then
-			body.Light = UI.create("PointLight", { Range = 40, Brightness = 0, Shadows = false, Parent = piece.Part }) :: PointLight
+		if piece.Joint == "Sirene" and piece.Tag and (not bulb or piece.Tag == "White") then
+			bulb = piece.Part
 		end
+	end
+	if bulb and not mini then
+		body.Light = UI.create("PointLight", { Range = L.Siren.Range, Brightness = 0, Shadows = false, Parent = bulb }) :: PointLight
 	end
 	home.Parent = parent
 	return body
@@ -118343,7 +118403,7 @@ local function lamps(body: Body, extra: RoboPose.Extra, clock: number)
 	end
 	local light = body.Light
 	if light then
-		light.Brightness = if side == "off" then 0 else 2.4
+		light.Brightness = if side == "off" or SceneKit.Low() then 0 else L.Siren.Bright
 		light.Color = GLOW[side] or light.Color
 	end
 end
@@ -118375,6 +118435,17 @@ end
 function RoboModel.Spot(body: Body, joint: string, x: number, y: number, z: number): Vector3
 	local cf = body.At[joint]
 	return if cf then cf * (Vector3.new(x, y, z) * body.Scale) else Vector3.zero
+end
+
+function RoboModel.Mouth(body: Body): Vector3
+	local at = body.Spots.Mouth
+	return RoboModel.Spot(body, "Rosquinheira", at[1], at[2], at[3])
+end
+
+function RoboModel.Pipe(body: Body, n: number): Vector3
+	local pipes = body.Spots.Pipes
+	local at = pipes[(n - 1) % #pipes + 1]
+	return RoboModel.Spot(body, "Tronco", at[1], at[2], at[3])
 end
 
 function RoboModel.Loose(body: Body, joint: string): Model?
