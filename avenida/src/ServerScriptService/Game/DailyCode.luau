@@ -453,6 +453,7 @@ local function start()
 	DailyCode.Try = system.Try
 	DailyCode.State = system.State
 	DailyCode.OnPlayerRemoving = system.OnPlayerRemoving
+	DailyCode.OnClosing = system.SettleAll
 	DailyCode.System = system
 	system.Turn()
 end
@@ -462,6 +463,8 @@ function DailyCode.State(_player: any): any
 end
 
 function DailyCode.OnPlayerRemoving(_player: any) end
+
+function DailyCode.OnClosing() end
 
 function DailyCode.Init()
 	if game:GetService("RunService"):IsStudio() then
@@ -510,9 +513,8 @@ function DailyCode.Init()
 		system.Turn()
 	end)
 	loop("o placar do mundo", C.Flush, system.Flush)
-	-- fechando: primeiro paga quem ainda tem moeda no chão (sem esperar nada: o Main grava os saves em seguida), depois soma no mundo
+	-- fechando: soma no mundo o que falta (quem ainda tem moeda no chão já recebeu: o Main chama o OnClosing antes de gravar os saves)
 	game:BindToClose(function()
-		system.SettleAll()
 		local started = os.clock()
 		task.spawn(system.Close)
 		while system.Pending() > 0 and os.clock() - started < 10 do

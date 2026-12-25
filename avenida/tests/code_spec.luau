@@ -606,6 +606,43 @@ return function(t)
 		t.eq(a.profile.Data.Wallet + b.profile.Data.Wallet + c.profile.Data.Wallet, 3 * 12 * 60 * INCOME, "e nada sai duas vezes")
 		t.eq(s.paid, 0, "quem sai é gravado pela saída, não por aqui")
 	end
+	do -- o servidor fecha com moedas no chão: o Main paga primeiro e só depois tira a foto do save (roda o pedaço de verdade do Main)
+		local net = cloud()
+		local s = server(net, 28)
+		local code = net.data[Rules.Key(TODAY)].Code
+		local a, b = s.join("Ana"), s.join("Bia")
+		s.sys.Try(a, TODAY, list(code))
+		s.tick(C.Rain.Delay)
+		s.sys.Try(b, TODAY, list(code)) -- a Bia ainda está vendo a cena
+		s.rains[1].got(s.rains[1].coins[1])
+		a.profile.Data.Wallet += s.rains[1].coins[1]
+		local main = t.readFile("avenida/src/ServerScriptService/Main.server.luau")
+		local at = string.find(main, "game:BindToClose(function()", 1, true)
+		local close
+		local saved = {}
+		luau.load(string.sub(main, at), {
+			debugName = "MainClose",
+			environment = {
+				SYSTEMS = { "Quebrado", "Plots", "DailyCode" },
+				Registry = {
+					Quebrado = { OnClosing = function() error("um sistema quebrado não segura os outros") end },
+					Plots = {},
+					DailyCode = { OnClosing = s.sys.SettleAll },
+					Data = {
+						Save = function(player, final) saved[player.name] = player.profile.Data.Wallet .. ":" .. tostring(final) end,
+						ActiveSaves = function() return 0 end,
+					},
+				},
+				Players = { GetPlayers = function() return { a, b } end },
+				game = { BindToClose = function(_, fn) close = fn end },
+				task = { spawn = function(fn) fn() end, wait = function() end },
+				os = os, type = type, pcall = pcall, error = error, warn = function() end,
+			},
+		})()
+		close()
+		local prize = 12 * 60 * INCOME .. ":true"
+		t.eq(saved.Ana .. " " .. saved.Bia, prize .. " " .. prize, "o save do fechamento já leva as moedas que ficaram no chão")
+	end
 	for _, bad in { false, "erro" } do -- a chuva não saiu: o dinheiro vai direto
 		local net = cloud()
 		local s = server(net, 23)
@@ -936,5 +973,6 @@ return function(t)
 	local live = source("ServerScriptService/Game/DailyCode.luau")
 	t.check(string.find(live, "Random.new():NextNumber()", 1, true) ~= nil, "o sorteio de verdade não tem semente: o código é público")
 	t.check(string.find(live, 'StoreSuffix = "_check"', 1, true) ~= nil, "no Studio, outro DataStore")
+	t.check(string.find(live, "DailyCode.OnClosing = system.SettleAll", 1, true) ~= nil, "e é por ele que o Main paga as moedas do chão ao fechar")
 	t.check(string.find(live, "AvenidaDoAssalto_v1", 1, true) == nil and string.find(live, "Config.DataStoreName", 1, true) == nil, "e nunca o dos saves")
 end
