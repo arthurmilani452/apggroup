@@ -39,8 +39,9 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- NoteRain (as notas no chão que os eventos soltam para cada um: o carro-forte e a chuva de dinheiro) depois do Economy, do Bonus e do Ranking, por quem paga.
 -- Armored (o carro-forte de cada 10 minutos) depois do NoteRain, que solta o prêmio; quem bate nele é o Combat, que pergunta onde ele está.
 -- Clima (o clima maluco de cada 10 minutos) depois do NoteRain, que solta as notas da chuva de dinheiro; os Guards e a Police perguntam a ele.
+-- Cofrao (o golpe do Banco Cofrão, na zona 6) depois do Shops, do Guards e do Escape: o alarme, os robôs e o par de bueiros são deles.
 -- Store (a loja de Robux) depois do Escape, de quem pinta o skate, e do Economy, que manda o que o jogador tem.
-local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "NightVault", "Trophies", "Rebirth", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
+local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "NightVault", "Trophies", "Rebirth", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Cofrao", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

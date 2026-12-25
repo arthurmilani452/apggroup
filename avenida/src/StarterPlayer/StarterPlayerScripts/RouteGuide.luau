@@ -84,6 +84,7 @@ function RouteGuide.StateOf(heist: HeistBook.Heist): (string, number?, number?)
 		RoundEndsAt = round and tonumber(round:GetAttribute("RoundEndsAt")),
 		Cooldown = if type(cooldowns) == "table" then cooldowns[heist.Id] else nil,
 		HeldBy = register and register:GetAttribute("HeldBy"),
+		ReopenAt = register and register:GetAttribute("ReopenAt"),
 		UserId = player.UserId,
 	})
 end

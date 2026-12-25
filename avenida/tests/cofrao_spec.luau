@@ -261,6 +261,22 @@ return function(t)
 	-- o tubo solta a pessoa na praça, longe do prédio
 	t.eq(C.Tube.Land[2], C.Plaza)
 	t.check(C.Tube.Land[3] - C.Tube.Spread < -12 and not R.InLobby(C.Tube.Land[1], 3, C.Tube.Land[3]))
+	-- cuspido: cada um cai num lugar, sem bater na coluna de moedas (x 25,8, raio 3,2) nem voltar na parede
+	local seen = {}
+	for n = 1, 4 do
+		local vx, vy, vz = R.Launch(n, 196.2)
+		local x, y, z, age = C.Tube.Out[1], C.Tube.Out[2], C.Tube.Out[3] - C.Tube.Clear, 0
+		while y > C.Plaza + 3 or vy > 0 do
+			x, y, z, vy, age = x + vx / 240, y + vy / 240, z + vz / 240, vy - 196.2 / 240, age + 1 / 240
+			t.check(math.sqrt((x - 25.8) ^ 2 + (z + 4.6) ^ 2) > 3.2 + 1.2, "longe da coluna")
+		end
+		t.check(math.abs(z - C.Tube.Land[3]) < 0.6 and math.abs(x - C.Tube.Land[1]) <= C.Tube.Spread + 0.3, "cai em Land")
+		t.check(age > 0.3 and age < 0.7, "um pulo curto")
+		seen[n] = math.floor(x + 0.5)
+	end
+	t.check(seen[1] ~= seen[2] and seen[2] ~= seen[3] and seen[1] ~= seen[3], "um não cai em cima do outro")
+	t.eq(seen[4], seen[1])
+	t.check(C.Tube.Gap * 3 > 0.7, "o quarto só sai quando o primeiro já caiu")
 	t.eq(C.Sewer.Street[2], C.Plaza)
 	t.check(Config.Weapons[C.Sewer.Weapon] ~= nil and Config.Weapons[H.Weapon] ~= nil)
 	local guard = Config.Guards[C.Robots.Kind]

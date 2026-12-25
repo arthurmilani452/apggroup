@@ -8,7 +8,8 @@
 	  HeistBook.Find(id)          - um deles (lojinha também), ou nil
 	  HeistBook.State(golpe, x)   - "open" | "closed" (sem estoque na rodada) | "wait" (reabre só para mim) | "busy" (tem gente), quantos
 	                                segundos faltam (ou nil) e quanto resta na loja (ou nil). x = { Now, Stock, Closed, RoundEndsAt,
-	                                Cooldown, HeldBy, UserId }: o que a tela já sabe; faltando notícia, conta como aberto
+	                                Cooldown, HeldBy, UserId, ReopenAt = o golpe do servidor inteiro (o Banco Cofrão) }: o que a tela já
+	                                sabe; faltando notícia, conta como aberto
 	  HeistBook.Ready(golpe, armas) - tem a arma sugerida, ou uma melhor?
 	  HeistBook.Pick(armas, aberto) - a sugestão: o que paga mais entre os abertos para a arma que a pessoa tem (nunca uma lojinha)
 ]]
@@ -81,6 +82,7 @@ end
 function HeistBook.State(heist: Heist, x: { [string]: any }): (string, number?, number?)
 	local mine = (tonumber(x.Cooldown) or 0) - x.Now
 	if heist.Big then
+		mine = math.max(mine, (tonumber(x.ReopenAt) or 0) - x.Now)
 		if mine > 0 then
 			return "wait", mine, nil
 		end

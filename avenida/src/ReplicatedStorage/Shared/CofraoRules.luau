@@ -25,6 +25,7 @@
 	  CofraoRules.Weight(amount): (number, number) o peso do malote (0 a 1) e em que tamanho ele está (1 a Config.Cofrao.Bag): cresce a cada pouco
 	  CofraoRules.Noticed(since, sneaky, now)      os robôs já perceberam quem fura desde since?
 	  CofraoRules.DoorTurn(phase, left): number    quanto a porta está aberta (0 a 1), faltando left segundos para a fase acabar
+	  CofraoRules.Launch(n, gravity): (x, y, z)    a velocidade de quem é o n-ésimo cuspido pelo tubo, para cair em Land, cada um para um lado
 ]]
 local Config = require(script.Parent.Config)
 local NoteRules = require(script.Parent.NoteRules)
@@ -226,6 +227,16 @@ function CofraoRules.DoorTurn(phase: string, left: number): number
 		return ease(left / C.Closing * 1.6 - 0.6) -- bate antes de a fase acabar: o fim é o tranco das trancas
 	end
 	return 0
+end
+
+local SIDES = { 0, 1, -1 }
+
+function CofraoRules.Launch(n: number, gravity: number): (number, number, number)
+	local T = C.Tube
+	local drop = T.Out[2] - T.Land[2] - 3 -- a raiz do boneco para a uns 3 studs do chão
+	local time = (T.Up + math.sqrt(T.Up ^ 2 + 2 * gravity * drop)) / gravity
+	local side = SIDES[(n - 1) % #SIDES + 1] * T.Spread
+	return (T.Land[1] + side - T.Out[1]) / time, T.Up, (T.Land[3] - T.Out[3] + T.Clear) / time
 end
 
 return CofraoRules

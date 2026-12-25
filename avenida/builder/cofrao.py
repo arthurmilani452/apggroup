@@ -531,7 +531,7 @@ def sewers(q, bank):
         q.cyl(look, "Snout", (u, y + 0.13, w), 0.12, 2.2, GOLD, "Metal")
         for s in (-1, 1):
             q.cyl(look, "Nostril", (u + s * 0.46, y + 0.16, w), 0.12, 0.6, INK)
-        g = q.ghost(folder, name, (u, y + 0.6, w), attributes={"Zone": ZONE})
+        g = q.ghost(folder, name, (u, y + 0.1, w), (1.0, 0.2, 1.0), attributes={"Zone": ZONE})
         prompt = Inst("ProximityPrompt", "SewerPrompt", ActionText="Entrar", ObjectText="Bueiro", MaxActivationDistance=REACH, HoldDuration=0.0, RequiresLineOfSight=False)
         prompt.attributes.update(For="All", ActionKey="SEWER_PROMPT", ObjectKey="SEWER_NAME")
         g.add(prompt)
@@ -563,7 +563,7 @@ def works(q, bank):
     posts = Inst("Folder", "GuardPosts")
     bank.add(posts)
     for i, (u, w) in enumerate(POSTS, 1):
-        q.ghost(posts, f"Post{i}", (u, 1.5, w), (2.0, 3.0, 2.0), attributes={"Kind": "RoboCofrao"})
+        q.ghost(posts, f"Post{i}", (u, 1.5, w), (2.0, 3.0, 2.0), attributes={"Kind": "RoboCofrao", "Facing": True})
     rooms = Inst("Folder", "Rooms")  # quem está aqui dentro vê a borda vermelha da tela durante o alarme (ShopAlarmEdge)
     bank.add(rooms)
     q.ghost(rooms, "SalesFloor", (0.0, 9.0, 16.0), (52.0, 20.0, 31.0))

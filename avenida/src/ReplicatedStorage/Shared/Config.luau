@@ -3895,8 +3895,9 @@ Config.Cofrao = {
 	},
 	-- as salas, { X menor, X maior, Z menor, Z maior }: o cofre (com o vão da porta), o saguão e a salinha do bueiro
 	Vault = { -20.5, 20.5, 31, 64.5 }, Lobby = { -26, 26, 0, 31 }, Room = { -40.5, -26.5, 7.5, 30.5 }, Plaza = -1.2,
-	-- o tubo: entra em In, sai em Out (na fachada) e a pessoa cai em Land, na praça, cada um num lugar (Spread studs para o lado); Seconds = a viagem
-	Tube = { In = { 16, 0, 58 }, Out = { 33, 8, -1 }, Land = { 33, -1.2, -17 }, Spread = 4, Seconds = 1.6 },
+	-- o tubo: engole em In (Pipe = a altura em que a pessoa espera, dentro do cano), cospe em Out, na fachada (Clear studs para fora), com Up studs/s
+	-- para cima, e ela cai em Land, na praça, cada uma num lugar (Spread studs para o lado). Seconds = a viagem; Gap = o respiro entre duas pessoas
+	Tube = { In = { 16, 0, 58 }, Pipe = 9, Out = { 33, 8, -1 }, Clear = 1.8, Up = 30, Land = { 33, -1.2, -17 }, Spread = 4, Seconds = 1.6, Gap = 0.35 },
 	-- o bueiro: o da rua pede a arma Weapon comprada; o de dentro é livre. Wait = o respiro entre duas viagens
 	Sewer = { Weapon = "PeDeCabra", Street = { -33, -1.2, -22 }, Room = { -34, 0, 14 }, Wait = 4 },
 	-- os dois robôs: percebem quem fura depois de Notice; quem veio pelo bueiro (da salinha sem passar na frente deles, Front = o Z do balcão),
