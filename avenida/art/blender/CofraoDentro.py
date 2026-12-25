@@ -1028,7 +1028,7 @@ def saguao():
     for x, z, comprimento in BALCOES:
         with m.em((x, 0, z)):
             balcao(m, comprimento)
-    with m.em((-18.0, 0, 23.3)):
+    with m.em((-19.0, 0, 22.9)):
         jabuti(m)
     with m.em((20.4, 0, 11.4)):
         galinha(m)
@@ -1256,8 +1256,12 @@ def lustre(m):
                     m.giro("Cobre" if k % 2 else "Ouro", COBRE if k % 2 else GOLD, [(0, -0.1), (0.7, -0.1), (0.7, 0.1), (0, 0.1)], 7, **METAL)
 
 
+GUICHE = 2.5  # meia largura do arco do guichê
+
+
 def balcao(m, comprimento):
-    """O balcão de pontas redondas, com o vidro e a boca de atender. A frente é -Z."""
+    """O balcão de pontas redondas, com um vidro de cada lado e, no meio, o arco do guichê, sem vidro nenhum: é por ele que se vê quem atende. A
+    frente é -Z."""
     a = comprimento / 2 - 1.2
 
     def volta(d):
@@ -1281,13 +1285,12 @@ def balcao(m, comprimento):
             m.giro("Ouro", GOLD, [(0.42, 0.12), (0.4, 0.3), (0, 0.3)], 9, **METAL)
             for x in (-0.15, 0.15):
                 m.linhas("Preto", INK, [[(x + 0.08 * math.cos(math.pi * k / 3), 0.16 * math.sin(math.pi * k / 3), -0.315) for k in range(6)]] * 2, ciclo=True, tampa=True, para=(0, 0, -1))
-    # o vidro, com a boca de atender no meio
-    furo = [(-0.95, 3.4), (-0.95, 4.5)] + [(x, 4.5 + y) for x, y in meia_volta(0.95, 180, 0, 6)][1:-1] + [(0.95, 4.5), (0.95, 3.4)]
-    fora = [(a, 3.4), (a, 6.6), (a - 0.24, 7.1), (a - 0.7, 7.3), (-a + 0.7, 7.3), (-a + 0.24, 7.1), (-a, 6.6), (-a, 3.4)]
-    for lado in (1, -1):
-        m.cru("Vidro", VIDRO, [[(x, y, 0.05 * lado) for x, y in furo + fora]], (0, 0, lado), **GLASS)
-    m.sweep("Ouro", GOLD, [(x, y, 0) for x, y in fora], 0.15, segments=5, caps=False, **METAL)
-    m.sweep("Ouro", GOLD, [(x, y, 0) for x, y in furo], 0.1, segments=4, caps=False, **METAL)
+    for s in (1, -1):  # os vidros, até y = 7,3 (o builder/cofrao.py segura quem tenta pular até 7,4)
+        fora = [(s * x, y) for x, y in ((a, 3.4), (a, 6.6), (a - 0.24, 7.1), (a - 0.7, 7.3), (GUICHE, 7.3))]
+        for lado in (1, -1):
+            m.cru("Vidro", VIDRO, [[(x, y, 0.05 * lado) for x, y in fora + [(s * GUICHE, 3.4)]]], (0, 0, lado), **GLASS)
+        m.sweep("Ouro", GOLD, [(x, y, 0) for x, y in fora], 0.15, segments=4, caps=False, **METAL)
+    m.sweep("Ouro", GOLD, [(-GUICHE, 3.3, 0)] + [(x, 5.9 + y, 0) for x, y in meia_volta(GUICHE, 180, 0, 8)] + [(GUICHE, 3.3, 0)], 0.22, segments=5, caps=False, **METAL)
 
 
 JABUTI, JABUTI_ESCURO, CASCO = c(150, 176, 92), c(112, 138, 66), c(142, 92, 48)
@@ -1327,9 +1330,9 @@ def jabuti(m):
     m.sweep("Jabuti", JABUTI, [(-1.15, 4.9, 0), (-1.6, 4.2, -0.6), (-1.12, 4.35, -1.8)], [0.34, 0.32, 0.32], segments=6)
     m.lathe("Madeira", MADEIRA, [(0.34, 0), (0.34, 0.24), (0.13, 0.36), (0.13, 0.76), (0.25, 0.92), (0, 1.12)], pos=(-1.1, 3.94, -2.1), segments=7)
     for s in (1, -1):
-        m.sweep("Jabuti", JABUTI, [(s * 0.6, 3.0, -0.4), (s * 0.8, 2.8, -1.2), (s * 0.82, 2.0, -1.4)], [0.36, 0.34, 0.38], segments=6)
+        m.sweep("Jabuti", JABUTI, [(s * 0.6, 3.05, -0.1), (s * 0.86, 2.7, -0.7), (s * 0.88, 1.8, -0.66)], [0.38, 0.36, 0.4], segments=6)
     # a papelada que falta carimbar
-    with m.em((2.9, 3.4, -2.0)):
+    with m.em((3.5, 3.4, -1.5)):
         for k, (dx, giro, cor) in enumerate(((0, 4, WHITE), (0.1, -9, PALE), (-0.06, 12, WHITE), (0.12, -4, PINK_LIGHT), (0.26, 10, WHITE))):
             folha = lp.rounded_outline([(-0.68, -0.5), (0.68, -0.5), (0.68, 0.5), (-0.68, 0.5)], 0.1, 1)
             with m.em((dx, 0.4 * k, 0), (0, giro, 0)):
@@ -1411,9 +1414,7 @@ def espera(m):
             m.box("Gravata", RED, (0.72, 0.2, 0.08), pos=(0, 0.3, 0), bevel=0.0)
     # a maleta, no lugar vazio
     with m.em((-1.35, 2.42, -0.1), (0, 12, 0)):
-        for lado in (0, 180):
-            with m.em(rot=(0, lado, 0)):
-                m.almofada("Maleta", MALETA, 1.5, 1.05, 0.27, r=0.24, chanfro=0.08, passos=2)
+        m.almofada("Maleta", MALETA, 1.5, 1.05, 0.5, r=0.24, chanfro=0.1, pos=(0, 0, 0.23), passos=2)  # as costas dela, no encosto, ninguém vê
         m.sweep("Maleta", MALETA, [(-0.3, 0.5, 0), (-0.24, 0.72, 0), (0.24, 0.72, 0), (0.3, 0.5, 0)], 0.07, segments=4, caps=False)
         m.box("Ouro", GOLD, (0.3, 0.2, 0.08), pos=(0, 0.16, -0.28), bevel=0.0, **METAL)
 

@@ -168,6 +168,9 @@ function TerrainPlan.Build(Config: any): { Item }
 			block("under", U.Material, x0, x1, top - V, top, -U.Road.Half, U.Road.Half)
 		end
 	end
+	for _, street in U.Streets or {} do -- as travessas: uma faixa que atravessa a avenida
+		block("under", U.Material, street.X - street.Half, street.X + street.Half, top - V, top, -street.To, street.To)
+	end
 	for k = 0, 3 do -- praça: 4 quadrados girados (polígono de 16 lados com raio interno Radius)
 		turned("under", U.Material, 0, 0, 2 * U.Plaza.Radius, 2 * U.Plaza.Radius, k * 22.5, top - V, top)
 	end

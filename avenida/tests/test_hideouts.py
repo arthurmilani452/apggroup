@@ -79,7 +79,7 @@ def test_bushes_stand_outside(mapa):
 
 
 def test_count_per_zone(mapa):
-    """De 4 a 6 esconderijos em cada zona de 2 a 5, com lixeira e arbusto em todas, e dois bueiros ou mais; nada nas outras."""
+    """De 4 a 6 esconderijos em cada zona de 2 a 6, com lixeira e arbusto em todas, e dois bueiros ou mais; nada nas outras."""
     hides, sewers = _places(mapa, "Hideouts"), _places(mapa, "Sewers")
     for zone in range(1, 9):
         kinds = [p.attributes["Kind"] for p in hides if p.attributes["Zone"] == zone]
@@ -99,8 +99,8 @@ def test_config_agrees():
     """As zonas e as quantidades são as do Config.Escape."""
     text = open(os.path.join(SHARED, "Config.luau"), encoding="utf-8").read()
     block = text[text.index("Config.Escape = {"):]
-    assert re.search(r"PerZone = \{ (\d), (\d) \}, Zones = \{ ([\d, ]+) \}", block).groups() == ("4", "6", "2, 3, 4, 5")
-    assert hideouts.PER_ZONE == (4, 6) and hideouts.ZONES == (2, 3, 4, 5)
+    assert re.search(r"PerZone = \{ (\d), (\d) \}, Zones = \{ ([\d, ]+) \}", block).groups() == ("4", "6", "2, 3, 4, 5, 6")
+    assert hideouts.PER_ZONE == (4, 6) and hideouts.ZONES == (2, 3, 4, 5, 6)
     assert re.search(r"Sewer = \{[^}]*MinPerZone = 2", block)
 
 
@@ -134,6 +134,16 @@ def test_hideouts_are_on_their_objects(mapa):
             for sid in common.SHOPS:
                 if (shops.SIDE[sid] > 0) == (z > 0):
                     assert abs(x - shops.center_x(sid)) >= hideouts.DOOR_FREE, (p.name, sid)
+
+
+def test_bank_plaza_has_no_bush(mapa):
+    """Na zona 6 nenhum arbusto nasce na praça do Banco Cofrão nem na frente dele (o chão dela é baixo e parecia vago)."""
+    import travessas
+    bank = travessas.BANK
+    for p in _places(mapa, "Hideouts"):
+        x, _, z = _pos(p)
+        if p.attributes["Kind"] == "Arbusto":
+            assert not (z * bank["side"] > 0 and bank["lot"][0] < x < bank["lot"][1]), (p.name, x, z)
 
 
 def test_bushes_clear(mapa):

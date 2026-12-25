@@ -1,6 +1,6 @@
 """
-As zonas 6 a 8 bonitas sem abrir (parte E, Task 5). Elas continuam fechadas ("Em breve"): a barreira do fim da zona 5 segue sólida,
-de um muro ao outro, e atrás dela não há loja, item, prompt nem polícia. O que muda é o que se vê:
+As zonas 7 e 8 bonitas sem abrir (parte E, Task 5; a 6 já abriu: financeiro.py). Elas continuam fechadas ("Em breve"): a barreira do fim da
+zona 6 segue sólida, de um muro ao outro, e atrás dela não há loja, item, prompt nem polícia. O que muda é o que se vê:
 
   o tapume     na frente da barreira, com NOVAS ZONAS e o tatu pedreiro: é uma das entradas das zonas (placas.hoarding)
   as praças    cada praça (o chão de cada zona fechada) leva canteiros, árvores, tufos, tocos, pedras e, no Vulcão, as poças de
@@ -26,7 +26,7 @@ from rbxlx import Inst
 from swap import anchor, hitboxes
 
 X0, ZL = MAP["AvenueStartX"], MAP["ZoneLength"]
-ZONES = (6, 7, 8)
+ZONES = (7, 8)
 X_EDGE = 6.0  # das pontas da zona
 Z_LO, Z_HI = 39.0, 251.0  # o chão da praça: |z| de 39 (atrás da calçada) a 251
 STEP = 4.0  # a grade de conta do chão (a mesma do test_em_breve)
@@ -49,23 +49,19 @@ KINDS = {
     "Pedra": dict(model="Pedra1", foot=1.4, reach=1.4, scale=(2.2, 3.8)),
     "Poca": dict(model="PocaLava", foot=7.0, reach=7.0, scale=(0.9, 1.0)),
 }
-# quanto cada tipo entra em cada zona (a Task 2 e as outras: Centro Financeiro, de canteiros e árvores de rua; Montanha, de pinheiros
-# de folha escura, tocos e pedras; Vulcão, de poças de lava, pedras e tocos de mato queimado)
+# quanto cada tipo entra em cada zona (Montanha, de pinheiros de folha escura, tocos e pedras; Vulcão, de poças de lava, pedras e tocos de mato
+# queimado)
 THEME = {
-    6: {"ArvoreAlta": 0.2, "ArvoreFlorida": 0.2, "Canteiro": 0.2, "Tufo": 0.4},
     7: {"ArvoreAlta": 0.3, "ArvoreFlorida": 0.15, "Toco": 0.2, "Pedra": 0.25, "Tufo": 0.1},
     8: {"Poca": 0.3, "Pedra": 0.35, "Toco": 0.2, "ArvoreAlta": 0.1, "Tufo": 0.05},
 }
-LEAVES = {6: [(70, 150, 60), (90, 170, 70), (55, 125, 55), (110, 180, 75)],
-          7: [(40, 95, 70), (52, 110, 84), (36, 84, 66), (60, 120, 96)],
+LEAVES = {7: [(40, 95, 70), (52, 110, 84), (36, 84, 66), (60, 120, 96)],
           8: [(88, 70, 52), (104, 74, 48), (70, 60, 52), (120, 84, 50)]}
-BLOSSOMS = {6: [(255, 150, 200), (250, 240, 245), (255, 205, 130), (205, 170, 255)],
-            7: [(245, 248, 255), (215, 230, 248), (235, 225, 250)],
+BLOSSOMS = {7: [(245, 248, 255), (215, 230, 248), (235, 225, 250)],
             8: [(255, 140, 60), (240, 96, 56), (255, 176, 84)]}
-FLOWERS = {6: [(255, 111, 181), (255, 200, 61), (255, 90, 80), (170, 120, 255), (255, 255, 255), (255, 150, 60)],
-           7: [(255, 255, 255), (190, 215, 245), (170, 120, 255), (255, 200, 61)],
+FLOWERS = {7: [(255, 255, 255), (190, 215, 245), (170, 120, 255), (255, 200, 61)],
            8: [(255, 150, 60), (255, 96, 40), (255, 200, 61), (255, 120, 90)]}
-ROCKS = {6: (125, 120, 112), 7: (170, 178, 192), 8: (60, 45, 45)}
+ROCKS = {7: (170, 178, 192), 8: (60, 45, 45)}
 BARK = (112, 78, 50)
 SOIL, BORDER = (105, 75, 52), (200, 195, 185)
 LAVA = (255, 90, 30)  # a cor da lava do Vulcão (Config.Zones, a 2ª cor)
@@ -73,7 +69,7 @@ SALT = {"kind": 200, "ry": 210, "scale": 220, "color": 230, "color2": 240}
 
 # a cerca de obra: o cavalete (o meio da tábua vermelha e branca fica no meio do modelo) e o cone
 FENCE = dict(step=7.0, back=15.0, cones=11.5)
-SHARE = {6: 0.44, 7: 0.24, 8: 0.32}  # quanto das peças de cada zona (a 6 tem mais chão aberto e peças maiores; a 7 já tinha os pinheiros)
+SHARE = {7: 0.24, 8: 0.32}  # quanto das peças de cada zona (o resto era da 6, que abriu; a 7 já tinha os pinheiros)
 PORTAL_PARTS = 17  # o que o primeiro portal gastava das duas cotas: as praças foram montadas com esta conta, e ela fica para nada mudar de lugar
 TRIS_CAP = 34000  # e os triângulos que a praça e o portal podem gastar juntos (o mapa dentro dos muros tem até 1.200.000 e sobrou pouco)
 PORTAL_TRIS = 588

@@ -4,8 +4,14 @@
 	`state` é o campo Malas do save: { List = { { Slot, Kind, Ready } }, Dry, Given, Found = { [achado] = true } }; Ready = o segundo Unix em
 	que ela abre (o relógio do servidor: o tempo corre com a pessoa fora). `rand` devolve um número de 0 a 1 (o teste usa um falso).
 	  MalaRules.Clean(state)                            - o que veio do save, sem nada torto (sempre uma tabela nova e completa)
-	  MalaRules.Roll(state, m, entregas, rand)          - este roubo dá mala? { Kind, Start? } ou nil. Invasão de casa, bancada cheia e malote que
-	                                                      já tem uma: nunca. Start = é uma das duas do começo
+	  MalaRules.Once(golpes, m, agora)                  - é o primeiro malote deste golpe? Só ele sorteia. `golpes` = { [lugar] = até quando }, um por
+	                                                      pessoa (na memória do servidor). O golpe acaba quando o malote chega em casa (Home) ou
+	                                                      quando o lugar reabre para ela (Reopen); antes disso, outro malote de lá é o mesmo golpe
+	  MalaRules.Home(golpes, m)                         - o malote deste golpe chegou em casa
+	  MalaRules.Roll(state, m, entregas, rand)          - este roubo dá mala? { Kind, Start?, Dry } ou nil. Invasão de casa, bancada cheia e malote que
+	                                                      já tem uma: nunca. Start = é uma das duas do começo. A conta (Given e Dry) anda aqui, quando
+	                                                      a mala é dada: se outra pessoa a leva para casa, a garantida não se repete
+	  MalaRules.Back(state, m)                          - ela sumiu e ninguém ficou com ela: a conta de quem a ganhou volta (m.MalaStart, m.MalaDry)
 	  MalaRules.Deliver(state, m, userId, agora)        - o malote chegou em casa: guarda a mala no primeiro lugar livre e devolve
 	                                                      { Kind, Slot, Ready, Time } ({ Kind, Full = true } se não coube), ou nil sem mala
 	  MalaRules.Open(state, lugar, agora, renda, zona, rand) - abre: { Kind, Slot, Money, Extra, Find?, New, Rich, All } ou (nil, motivo)
@@ -15,7 +21,8 @@
 	  MalaRules.Best(achados, mala)                     - os que ela pode trazer agora: os mais raros que faltam, até a raridade dela
 	  MalaRules.Golden(achados) / Count(achados)        - tem os oito?; quantos tem
 	  MalaRules.Encode(state) / Decode(texto)           - o que aparece na bancada, num atributo do terreno (quem visita também vê)
-	  MalaRules.Clock(segundos)                         - "5h 08min", "29:41": nunca mostra zero antes da hora
+	  MalaRules.Next(state)                             - a que abre primeiro (ou a que já abriu): é dela o número na placa da bancada
+	  MalaRules.Clock(segundos)                         - "1:42:10", "29:41": nunca mostra zero antes da hora
 ]]
 
 local Config = require(script.Parent.Config)
@@ -26,7 +33,7 @@ local MalaRules = {}
 
 export type Mala = { Slot: number, Kind: string, Ready: number }
 export type State = { List: { Mala }, Dry: number, Given: number, Found: { [string]: boolean } }
-export type Draw = { Kind: string, Start: number? }
+export type Draw = { Kind: string, Start: number?, Dry: number } -- Dry = quantas entregas sem mala havia antes desta
 export type Got = { Kind: string, Slot: number?, Ready: number?, Time: number?, Full: boolean? }
 export type Prize = { Kind: string, Slot: number, Money: number, Extra: number, Find: string?, New: boolean, Rich: boolean, All: boolean }
 
@@ -135,22 +142,50 @@ local function pick(weights: { number }, rand: () -> number): string
 	return last
 end
 
+function MalaRules.Once(heists: { [string]: number }, m: any, now: number): boolean
+	if not odds(m) then
+		return false
+	end
+	local place = m.ShopId or m.Kind
+	if now < (heists[place] or 0) then
+		return false
+	end
+	local def = ShopBook.Any(place)
+	heists[place] = now + (def and def.Reopen or 0)
+	return true
+end
+
+function MalaRules.Home(heists: { [string]: number }, m: any)
+	heists[m.ShopId or m.Kind] = nil
+end
+
 function MalaRules.Roll(state: State, m: any, delivered: number, rand: () -> number): Draw?
 	local weights, always = odds(m)
 	if not weights or m.Mala ~= nil or not MalaRules.Free(state) then
 		return nil
 	end
+	local dry, start = state.Dry, nil :: number?
 	if not always then
 		local step = C.Start[state.Given + 1]
 		if step and delivered + 1 >= step.At then
-			return { Kind = step.Kind, Start = state.Given + 1 }
+			start = state.Given + 1
 		elseif state.Given == 0 then
 			return nil -- a primeira da vida é sempre a do começo
-		elseif state.Dry < C.Pity and rand() >= C.Chance then
+		elseif dry < C.Pity and rand() >= C.Chance then
 			return nil
 		end
 	end
-	return { Kind = pick(weights, rand) }
+	local kind = if start then C.Start[start].Kind else pick(weights, rand)
+	state.Given = start or state.Given
+	state.Dry = 0
+	return { Kind = kind, Start = start, Dry = dry }
+end
+
+function MalaRules.Back(state: State, m: any)
+	if m.MalaStart then
+		state.Given = math.max(0, state.Given - 1)
+	end
+	state.Dry = math.max(state.Dry, math.floor(number(m.MalaDry, 0)))
 end
 
 function MalaRules.Deliver(state: State, m: any, userId: number, now: number): Got?
@@ -169,12 +204,9 @@ function MalaRules.Deliver(state: State, m: any, userId: number, now: number): G
 	if not slot then
 		return { Kind = m.Mala, Full = true }
 	end
-	-- uma das do começo só conta para quem a ganhou: pega do chão por outro, é uma mala como as outras
-	local time = def.Time
-	if m.MalaStart == state.Given + 1 and m.MalaFor == userId then
-		state.Given += 1
-		time = C.Start[state.Given].Time or time
-	end
+	-- a pressa das do começo é só de quem a ganhou: pega do chão por outro, é uma mala como as outras
+	local start = if m.MalaFor == userId then C.Start[m.MalaStart] else nil
+	local time = start and start.Time or def.Time
 	table.insert(state.List, { Slot = slot, Kind = m.Mala, Ready = now + time })
 	state.Dry = 0
 	return { Kind = m.Mala, Slot = slot, Ready = now + time, Time = time }
@@ -299,13 +331,20 @@ function MalaRules.Decode(text: any): State
 	return state
 end
 
+function MalaRules.Next(state: State): Mala?
+	local first: Mala? = nil
+	for _, one in state.List do
+		if not first or one.Ready < first.Ready or (one.Ready == first.Ready and one.Slot < first.Slot) then
+			first = one
+		end
+	end
+	return first
+end
+
 function MalaRules.Clock(seconds: any): string
 	local left = math.ceil(math.max(0, number(seconds, 0)))
-	if left < 3600 then
-		return string.format("%d:%02d", left // 60, left % 60)
-	end
-	local minutes = math.ceil(left / 60)
-	return if minutes % 60 == 0 then minutes // 60 .. "h" else string.format("%dh %02dmin", minutes // 60, minutes % 60)
+	local hours, minutes = left // 3600, left // 60 % 60
+	return if hours > 0 then string.format("%d:%02d:%02d", hours, minutes, left % 60) else string.format("%d:%02d", minutes, left % 60)
 end
 
 return MalaRules

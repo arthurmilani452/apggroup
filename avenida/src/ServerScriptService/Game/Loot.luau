@@ -233,8 +233,8 @@ end
 
 -- por que esta pessoa não pode pegar este item agora: a chave do aviso, "" = longe (sem aviso) ou nil = pode
 local function refuse(item: Item, player: Player): string?
-	if not inReach(item, player) then
-		return ""
+	if not inReach(item, player) or (Registry.Race and Registry.Race.IsRacing(player)) then
+		return "" -- longe demais, ou no meio da corrida
 	elseif not LootRules.CanTake(current(), item.shopId, item.slot) then
 		return "LOOT_TAKEN"
 	elseif Registry.Carry and Registry.Carry.IsCarrying(player) then

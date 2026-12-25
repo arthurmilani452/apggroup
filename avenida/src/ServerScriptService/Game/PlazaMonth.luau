@@ -167,6 +167,13 @@ local function invisible(name: string, size: Vector3, at: CFrame, solid: boolean
 	return part
 end
 
+-- uma colisão redonda, em pé (o cilindro do Roblox nasce deitado no eixo X); size: largura, altura, largura
+local function standing(size: Vector3, at: CFrame): Part
+	local hit = invisible("Hitbox", Vector3.new(size.Y, size.X, size.Z), at * CFrame.Angles(0, 0, math.rad(90)), true)
+	hit.Shape = Enum.PartType.Cylinder
+	return hit
+end
+
 local function findAnchor(map: Instance, name: string): Model?
 	for _, d in map:GetDescendants() do
 		if d:IsA("Model") and d:GetAttribute("Model3D") == name then
@@ -202,13 +209,7 @@ local function raise(theme: any, fountain: Model?, ghost: Instance?, statue: Mod
 	end
 	for _, row in theme.Hits do
 		local at, size = ghost.CFrame * CFrame.new(row[1], row[2], row[3]), Vector3.new(row[4], row[5], row[6])
-		local hit: Part
-		if row[7] == 1 then -- o cilindro do Roblox nasce deitado no eixo X
-			hit = invisible("Hitbox", Vector3.new(size.Y, size.X, size.Z), at * CFrame.Angles(0, 0, math.rad(90)), true)
-			hit.Shape = Enum.PartType.Cylinder
-		else
-			hit = invisible("Hitbox", size, at, true)
-		end
+		local hit = if row[7] == 1 then standing(size, at) else invisible("Hitbox", size, at, true)
 		hit.Parent = fountain
 	end
 	return true
@@ -217,14 +218,25 @@ end
 -- os enfeites em volta: âncoras como as do gerador (builder/swap.py), que o Swaps troca pelo modelo na hora ou quando ele chegar
 local function decorate(folder: Folder, theme: any)
 	for _, row in theme.Scene do
-		local name, x, y, z, turn, scale = table.unpack(row)
+		local name, x, y, z, turn, scale, wide, tall = table.unpack(row)
 		local model = Instance.new("Model")
 		model.Name = name
 		model:SetAttribute("Model3D", name)
 		if scale ~= 1 then
 			model:SetAttribute("Model3DScale", scale)
 		end
-		invisible("Anchor", Vector3.one * 0.2, CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(turn), 0), false).Parent = model
+		local foot = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(turn), 0)
+		invisible("Anchor", Vector3.one * 0.2, foot, false).Parent = model
+		if wide then
+			local function solid()
+				standing(Vector3.new(wide, tall, wide), foot * CFrame.new(0, tall / 2, 0)).Parent = model
+			end
+			if ready(name) then
+				solid()
+			else -- só com o modelo no lugar: nunca um cilindro invisível no caminho
+				model:GetAttributeChangedSignal("Swapped"):Once(solid)
+			end
+		end
 		model.Parent = folder
 	end
 end

@@ -9,7 +9,8 @@
 	  PedRig.Place(look, person, limb, p)  onde fica o ponto p do boneco padrão no corpo desta pessoa (altura, largura e cabeça dela)
 	  PedRig.Scale(person, limb)           quanto a peça cresce em x, y e z
 	  PedRig.Pool(look, zone)              os números das pessoas que andam na zona
-	  PedRig.Pick(look, zone, start, used) qual delas entra agora: a menos repetida, contando a partir de start
+	  PedRig.Often(look, zone, i)          quantas vezes mais a pessoa i aparece ali que as outras (1 = igual)
+	  PedRig.Pick(look, zone, start, used) qual delas entra agora: a menos repetida (para o quanto ela aparece ali), contando a partir de start
 ]]
 
 local PedRig = {}
@@ -125,12 +126,17 @@ function PedRig.Pool(look: any, zone: number): { number }
 	return out
 end
 
+function PedRig.Often(look: any, zone: number, i: number): number
+	local often = look.Often and look.Often[zone]
+	return often and often[look.People[i].Id] or 1
+end
+
 function PedRig.Pick(look: any, zone: number, start: number, used: { [number]: number }): number
 	local pool = PedRig.Pool(look, zone)
 	local best, count = pool[1], math.huge
 	for k = 0, #pool - 1 do
 		local i = pool[(start - 1 + k) % #pool + 1]
-		local n = used[i] or 0
+		local n = ((used[i] or 0) + 1) / PedRig.Often(look, zone, i)
 		if n < count then
 			best, count = i, n
 		end
