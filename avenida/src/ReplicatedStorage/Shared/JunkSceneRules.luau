@@ -8,7 +8,8 @@
 	óculos: 0 = na testa, 1 = no rosto), Tail e Fist (a joinha: de 0,5 para cima o punho fechado toma o lugar da luva).
 	  • Rules.Kind({ Calm, Ready, Still, Seen }) -> "First" | "Next" | "Still" | nil     qual cena passa; nil = a loja abre direto
 	  • Rules.Length(cena, tem porta?) -> segundos;  Rules.Times;  Rules.Beats[cena] = { { segundo, som, volume, velocidade } }
-	  • Rules.Frame(cena, t, onde) -> Frame              tudo de um instante; depois do fim, o quadro parado que fica atrás do painel
+	  • Rules.Frame(cena, t, onde) -> Frame              tudo de um instante; depois do fim, o quadro que fica atrás do painel: parado, e o
+	    gambá se apoia no balcão em Times.Settle segundos
 	  • Rules.Fold(u, lado) -> graus                     a folha da porta (lado -1 = a da esquerda)
 	  • Rules.Joints(caixa, pontos?) -> Joints           as juntas, medidas nas caixas dos rótulos; pontos = os do desenho, se houver, mandam
 	  • Rules.Frames(pose, juntas) -> { [rótulo] = CFrame }     "Punho" = o lugar da joinha
@@ -49,6 +50,7 @@ local ramp, smooth, hump, turn = MalaPose.Ramp, MalaPose.Smooth, MalaPose.Hump, 
 
 local OUT, IN, NEXT, STILL = 0.85, 2.05, 0.65, 0.3 -- (s) a rua; lá dentro; as outras vezes; menos movimento
 local POP = 0.78 -- lá dentro: a hora em que o gambá pula de trás do balcão
+local SETTLE = 0.45 -- (s) o painel abriu: ele baixa os braços e se apoia no balcão
 local CROUCH = -3.9 -- agachado: do caixote (1,2), o alto da cabeça (4,7) fica bem abaixo do tampo (3,2)
 local THIRD = 120 -- a catraca: um terço de volta por pessoa
 local FOLD = 84
@@ -57,14 +59,14 @@ local WEAPONS = 6
 local EYES = {
 	{ Vector3.new(-2.9, 5.5, 13.2), Vector3.new(-1.2, 3.3, -1) },
 	{ Vector3.new(-1.5, 5.2, 11), Vector3.new(1.4, 3.4, -2) },
-	{ Vector3.new(1.2, 4.75, 8.3), Vector3.new(1.85, 3.95, -2.6) },
+	{ Vector3.new(0.2, 4.9, 8.6), Vector3.new(1.9, 3.9, -2.6) },
 }
-local LENS, CLOSE = 50, 4 -- a lente, e quanto ela fecha no gambá
+local LENS = 50
 local SPOT = Vector3.new(-2.1, 0, 1.4) -- onde a pessoa fica
 local SELLER = Vector3.new(2.6, 1.2, -2.6) -- onde ele fica, em cima do caixote dele (como no mapa), virado para +Z
 local FACING = -51 -- da pessoa para ele
 
-JunkSceneRules.Times = { Out = OUT, In = IN, Next = NEXT, Still = STILL, Pop = POP }
+JunkSceneRules.Times = { Out = OUT, In = IN, Next = NEXT, Still = STILL, Pop = POP, Settle = SETTLE }
 JunkSceneRules.Seller = SELLER
 -- o escuro em volta da sala: nenhuma tela, larga ou em pé, vê o céu. { meio, tamanho }
 JunkSceneRules.Dark = {
@@ -222,7 +224,7 @@ local function shot(kind: string, t: number, person: number, aspect: number): (C
 	local focus = mix(person + 0.7, 2.3, if kind == "First" then smooth(ramp(t, POP - 0.14, POP + 0.18)) elseif kind == "Next" then smooth(ramp(t, 0, 0.3)) else 1)
 	eye = eye:Lerp(Vector3.new(focus * 0.86, 5.2, 11.6), tall)
 	look = look:Lerp(Vector3.new(focus, 3.6, -1.6), tall)
-	return CFrame.lookAt(eye, look), LENS + 18 * tall - CLOSE * b
+	return CFrame.lookAt(eye, look), LENS + 18 * tall
 end
 
 -- as luzes do teto: pegam no tranco
@@ -233,19 +235,36 @@ local function lamps(t: number): number
 	return if (t > 0.07 and t < 0.13) then 0.85 elseif t > 0.21 and t < 0.27 then 0.95 else 0.2
 end
 
+-- apoiado no balcão, com as duas mãos no tampo, olhando para a pessoa: é assim que ele espera atrás do painel
+local LEANING: Pose = { Y = 0, Yaw = -10, Lean = 12, HY = -20, HX = 12, HZ = -4, RX = 80, RZ = 12, LX = 78, LZ = 12, G = 0, Tail = 0 }
+
+local function between(a: Pose, b: Pose, w: number): Pose
+	local out: Pose = {}
+	for _, list in { a, b } do
+		for key in list do
+			out[key] = mix(a[key] or 0, b[key] or 0, w)
+		end
+	end
+	return out
+end
+
 local function seller(kind: string, t: number): Pose
-	if kind ~= "First" then
-		local hi = if kind == "Next" then math.min(1, hump(t, 0, NEXT) * 2) else 0
-		return { Y = 0, Yaw = -10, HY = -20, HX = 4, HZ = -4 * hi, G = 0, RX = mix(30, 156, hi), RZ = mix(72, 28 + 14 * math.sin(t * 17), hi), LX = 26, LZ = 72, Tail = 14 * hi }
+	if kind == "Next" then -- já está no balcão: levanta uma das mãos e acena
+		local hi = math.min(1, hump(t, 0, NEXT) * 2)
+		return between(LEANING, { Y = 0.06, Yaw = -10, Lean = 3, HY = -20, HX = 5, HZ = -8, RX = 156, RZ = 28 + 14 * math.sin(t * 17), LX = 72, LZ = 14, Tail = 14 }, hi)
+	elseif kind ~= "First" then
+		return LEANING
 	end
 	local up = spring(ramp(t, POP, POP + 0.26))
 	local hand = smooth(ramp(t, 1.02, 1.18)) * (1 - smooth(ramp(t, 1.36, 1.48))) -- a mão vai aos óculos...
 	local lift = smooth(ramp(t, 1.2, 1.36)) -- ...e empurra para a testa
-	local open = smooth(ramp(t, 1.4, 1.62))
+	local open = smooth(ramp(t, 1.37, 1.56)) -- os braços abrem num "Y", como quem recebe um amigo, cada um no seu balanço
 	local bounce = hump(t, 1.42, 1.7)
+	local sway = open * 6
 	return {
-		Y = mix(CROUCH, 0, up) + 0.16 * bounce, Yaw = -10 * up, Lean = -7 * hump(t, POP, POP + 0.4) - 4 * bounce, HY = -20 * up, HX = mix(-6, 4, open) + 14 * hump(t, 1.18, 1.5), HZ = 5 * bounce,
-		RX = mix(mix(48, 132 + 24 * lift, hand), 30, open), RZ = mix(mix(14, -8, hand), 72, open), LX = mix(48, 26, open), LZ = mix(14, 72, open), G = 1 - lift, Tail = 26 * math.sin((t - POP) * 13) * (1 - ramp(t, POP + 0.2, IN)) * up,
+		Y = mix(CROUCH, 0, up) + 0.16 * bounce + 0.14 * open, Yaw = -10 * up, Lean = -7 * hump(t, POP, POP + 0.4) - 4 * bounce, HY = -20 * up, HX = mix(-6, 4, open) + 14 * hump(t, 1.18, 1.5),
+		HZ = open * (8 + 2 * math.sin(t * 8)), RX = mix(mix(48, 132 + 24 * lift, hand), -14, open), RZ = mix(mix(14, -8, hand), 105, open) + sway * math.sin(t * 9),
+		LX = mix(48, -14, open), LZ = mix(14, 105, open) + sway * math.sin(t * 9 + 2.1), G = 1 - lift, Tail = 26 * math.sin((t - POP) * 13) * (1 - ramp(t, POP + 0.2, IN)) * up,
 	}
 end
 
@@ -286,9 +305,14 @@ end
 
 function JunkSceneRules.Frame(kind: string, t: number, where: Where): Frame
 	local door = where.Door ~= nil
-	local now = math.clamp(t, 0, JunkSceneRules.Length(kind, door))
+	local length = JunkSceneRules.Length(kind, door)
+	local now = math.clamp(t, 0, length)
 	local out = if kind == "First" and door then OUT else 0
-	return if now < out then street(now, where) else inside(kind, now - out, where)
+	local f = if now < out then street(now, where) else inside(kind, now - out, where)
+	if t > length then
+		f.Seller = between(f.Seller, LEANING, smooth(ramp(t, length, length + SETTLE)))
+	end
+	return f
 end
 
 ---------------------------------------------------------------------

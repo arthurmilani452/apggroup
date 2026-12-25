@@ -3,7 +3,8 @@
 	Shared/JunkSceneRules). Só enfeite, só na tela de quem apertou E no balcão: o painel é o mesmo (JunkShop) e quem decide a compra é o servidor.
 	  • a primeira vez da sessão (menos de 3 s): a câmera desce até a porta do ônibus, ela dobra, sai luz quente e uma cópia da pessoa sobe o degrau; lá
 	    dentro ela passa na catraca, as lâmpadas pegam no tranco, o gambá pula de trás do balcão de óculos no rosto, empurra os óculos para a testa e abre
-	    os braços; um brilho corre pelas armas da parede. Nas outras vezes, só lá dentro, em 0,65 s. A loja (o painel) abre por cima, com o cenário atrás;
+	    os braços num "Y"; um brilho corre pelas armas da parede. Nas outras vezes, só lá dentro, em 0,65 s. A loja (o painel) abre por cima, com o
+	    cenário atrás e ele apoiado no balcão;
 	  • PULAR, tocar fora, apertar E de novo ou empurrar o controle: vai direto para o painel;
 	  • menos movimento: um clarão e o cenário parado. Gráficos leves: nenhuma luz a mais;
 	  • perseguido, correndo a corrida, alarme, outra cena na tela, ou sem o modelo LojaSucata no jogo: o painel abre direto;
@@ -328,6 +329,11 @@ local function sparkle(draw: MalaModel.Drawer, at: Vector3, g: number)
 	end
 end
 
+-- o gambá atrás do balcão
+local function stand(s: Stage, pose: Rules.Pose)
+	MalaModel.Put(s.Seller, s.Frame * CFrame.new(Rules.Seller) * BACK, Rules.Frames(pose, s.Joints))
+end
+
 local function room(r: Run, f: Rules.Frame)
 	local s = r.Stage
 	local draw = s.Draw
@@ -344,7 +350,7 @@ local function room(r: Run, f: Rules.Frame)
 	end
 	MalaModel.Put(s.Loose, s.Frame, moves)
 	r.Statue.Place(s.Frame * f.Floor, SceneKit.Rad(f.Body))
-	MalaModel.Put(s.Seller, s.Frame * CFrame.new(Rules.Seller) * BACK, Rules.Frames(f.Seller, s.Joints))
+	stand(s, f.Seller)
 	local warm = hex(L.Dark):Lerp(hex(L.Warm), f.Lamps)
 	set(Lighting, { Ambient = warm, OutdoorAmbient = warm })
 	for _, lamp in s.Lamps do
@@ -427,12 +433,13 @@ local function leave(r: Run, shine: boolean?)
 end
 
 -- o painel está aberto: a câmera do Roblox continua a conta dela e a tela mostra a loja parada
-local function hold(r: Run, shot: CFrame, lens: number)
+local function hold(r: Run, shot: CFrame, lens: number, busy: boolean)
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return
 	end
 	local own, before = r.Before, camera.FieldOfView
+	local opened, length = os.clock(), Rules.Length(r.Kind, r.Door ~= nil)
 	table.insert(r.undo, function()
 		RunService:UnbindFromRenderStep(HOLD .. "1")
 		RunService:UnbindFromRenderStep(HOLD .. "2")
@@ -473,6 +480,12 @@ local function hold(r: Run, shot: CFrame, lens: number)
 		end
 		own = eye.CFrame
 		eye.CFrame, eye.FieldOfView = shot, lens
+		if busy then -- o cenário já está parado; só o gambá ainda baixa os braços e se apoia no balcão
+			local late = os.clock() - opened
+			busy = late < Rules.Times.Settle
+			stand(r.Stage, Rules.Frame(r.Kind, length + late, r.Where).Seller)
+			MalaModel.Flush()
+		end
 	end)
 	camera.CFrame, camera.FieldOfView = shot, lens
 	local prompts = player:WaitForChild("PlayerGui"):FindFirstChild("AvenidaPrompts")
@@ -534,10 +547,11 @@ local function arrive(r: Run, go: () -> ())
 		leave(r)
 	else
 		local ok, err = pcall(function()
-			local f = Rules.Frame(r.Kind, math.huge, r.Where)
+			local busy = r.Kind == "First" and not r.Skip -- acabou a cena inteira: ele ainda está de braços abertos
+			local f = Rules.Frame(r.Kind, if busy then Rules.Length(r.Kind, r.Door ~= nil) else math.huge, r.Where)
 			restore(r.street) -- pulou ainda na rua
 			room(r, f)
-			hold(r, r.Stage.Frame * f.Camera, f.Fov)
+			hold(r, r.Stage.Frame * f.Camera, f.Fov, busy)
 			r.Phase = "Hold"
 		end)
 		if not ok then

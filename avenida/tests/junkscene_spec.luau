@@ -123,10 +123,10 @@ return function(t)
 	local rise = Rules.Frame("First", out + pop + 0.2, c).Seller
 	t.check(rise.Y > -0.3, "surge de repente")
 	near(rise.G, 1, 1e-6, "surge com os óculos no rosto")
-	local hello = Rules.Frame("First", 99, c).Seller
+	local hello = Rules.Frame("First", Rules.Length("First", true), c).Seller
 	near(hello.G, 0, 1e-6, "acaba com os óculos na testa")
-	near(hello.Y, 0, 0.05, "em pé")
-	t.check(hello.RZ >= 55 and hello.LZ >= 55, "de braços abertos")
+	t.check(hello.Y > 0.1 and hello.Y < 0.2, "em pé, na ponta dos pés: " .. hello.Y)
+	t.check(math.abs(hello.HZ) > 5.5 and math.abs(hello.HZ) < 10.5, "com a cabeça tombada uns 8 graus: " .. hello.HZ)
 	local peak = {}
 	for i = 0, 180 do
 		for k, g in Rules.Frame("First", i * STEP, c).Glint do
@@ -145,6 +145,7 @@ return function(t)
 	t.eq(Rules.Frame("Next", 0, c).Phase, "In", "das outras vezes, só lá dentro")
 	near(Rules.Frame("Next", 0.3, c).Seller.G, 0, 1e-6, "e ele já está em pé, de óculos na testa")
 	t.check(Rules.Frame("Next", 0.3, c).Seller.RX > 100, "acenando")
+	near(Rules.Frame("Next", 0, c).Seller.Lean, Rules.Frame("Next", 99, c).Seller.Lean, 0.01, "das outras vezes ele já está apoiado no balcão, acena e volta")
 	near((Rules.Frame("Still", 0, c).Camera.Position - Rules.Frame("Still", 9, c).Camera.Position).Magnitude, 0, 1e-6, "menos movimento: a câmera não anda")
 
 	-- em pé, a câmera acompanha quem está em cena ---------------------------------------------------------------------------------
@@ -313,8 +314,43 @@ return function(t)
 	local whole = Rules.Joints(function(label: string)
 		return drawn[label][1], drawn[label][2]
 	end, C.Joints)
+	-- abre os braços num "Y": as duas mãos uns 25 graus acima do ombro, balançando fora de compasso; com o painel aberto, as duas no tampo do balcão
+	local place = CFrame.new(Rules.Seller) * CFrame.Angles(0, math.pi, 0)
+	local function hands(now: number): any
+		local moves, list = Rules.Frames(Rules.Frame("First", now, c).Seller, whole), {}
+		for label, side in whole.Side do
+			local hand, arm = place * (moves[label] * Vector3.new(whole.Hand.X * side, whole.Hand.Y, whole.Hand.Z)), place * (moves.Corpo * whole.Arm[label])
+			local d = hand - arm
+			list[side] = { At = hand, Lift = math.deg(math.atan2(d.Y, math.sqrt(d.X ^ 2 + d.Z ^ 2))) }
+		end
+		return list
+	end
+	local length, apart, sum, count = Rules.Length("First", true), 0, 0, 0
+	for i = 0, 40 do
+		local h = hands(length - 0.45 * i / 40)
+		for side, one in h do
+			t.check(one.Lift > 14 and one.Lift < 36 and (one.At.X - Rules.Seller.X) * side < -1.2, "braços abertos para cima: " .. one.Lift)
+			sum, count = sum + one.Lift, count + 1
+		end
+		apart = math.max(apart, math.abs(h[1].Lift - h[-1].Lift))
+	end
+	near(sum / count, 25, 3, "uns 25 graus acima do ombro")
+	t.check(apart > 3 and apart < 14, "um lado não balança junto com o outro: " .. apart)
+	local settle = length + Rules.Times.Settle
+	for side, one in hands(settle) do
+		t.check(one.At.Y > 3.3 and one.At.Y < 3.6 and one.At.Z > -1.3 and one.At.Z < -0.2, "apoiado no balcão, a mão no tampo: " .. tostring(one.At))
+		t.check((one.At - hands(settle + 9)[side].At).Magnitude < 1e-4, "e aí fica parado")
+	end
+	local lastHands = hands(length - STEP)
+	for i = 0, math.ceil(Rules.Times.Settle / STEP) do
+		local h = hands(length + i * STEP)
+		for side, one in h do
+			t.check((one.At - lastHands[side].At).Magnitude < 0.35, "baixa os braços sem pulo")
+		end
+		lastHands = h
+	end
 	for _, aspect in SHAPES do
-		for _, now in { out + pop + 0.24, out + 1.17, out + 1.3, out + 1.55, out + 1.7, 99 } do
+		for _, now in { out + pop + 0.24, out + 1.17, out + 1.3, out + 1.5, out + 1.56, out + 1.7, out + 1.9, length, 99 } do
 			local f = Rules.Frame("First", now, ctx(aspect))
 			local moves, home = Rules.Frames(f.Seller, whole), CFrame.new(Rules.Seller) * CFrame.Angles(0, math.pi, 0)
 			for label, b in drawn do

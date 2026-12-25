@@ -369,6 +369,12 @@ local ok, err = xpcall(function()
 		local own = camera.CFrame
 		local rec = enter()
 		link:Disconnect()
+		local function arms() -- onde estão os braços do gambá de dentro
+			local rig, sum = Scene.Peek().stage.Seller, Vector3.zero
+			for i, d in rig.Parts do if string.find(rig.Labels[i], "Braco") then sum += d.Position end end
+			return sum
+		end
+		local wide = arms()
 		r.primeira = small(rec)
 		r.sons = rec.sounds
 		local low, high = 99, -99
@@ -386,11 +392,13 @@ local ok, err = xpcall(function()
 		local stay = Workspace.DescendantAdded:Connect(function() count += 1 end)
 		local eye = camera.CFrame.Position
 		local moved = 0
-		watch = function() moved = math.max(moved, (camera.CFrame.Position - eye).Magnitude) end
+		local rest = arms()
+		watch = function() moved = math.max(moved, (camera.CFrame.Position - eye).Magnitude, (arms() - rest).Magnitude) end
 		task.wait(0.6)
 		watch = nil
 		stay:Disconnect()
 		r.parado = { count, round3(moved) }
+		r.apoiou = round3((rest - wide).Magnitude)
 		JunkShop.Close()
 		r.clarao = gui:FindFirstChild("AvenidaSucataClarao") ~= nil
 		task.wait(0.75)
@@ -753,6 +761,7 @@ def check(result):
     row(b[0] < 0.01 and abs(b[1]) < 0.01 and b[2] == "Custom" and b[3] == 0 and b[4] is True, f"com o painel aberto o cenário fica atrás, parado, e o corpo de volta ({b[:5]})")
     row(b[5:8] == [True, True, True] and b[8] is False and b[9] is True and b[10] == 0, f"as telas de volta (a seta e o aviso do tutorial também), o botão E guardado, a porta fechada ({b[5:]})")
     row(get("luz") is True and get("parado") == [0, 0], f"a luz quente lá dentro; parado, nada nasce nem anda ({get('parado')})")
+    row((get("apoiou") or 0) > 0.8, f"o painel abriu: o gambá baixa os braços e se apoia no balcão ({get('apoiou')})")
     row(get("clarao") is True and get("fechou") == "nada" and (get("voltou") or 0) < 1, f"fechou: um clarão, e tudo no lugar ({get('fechou')}; a câmera a {get('voltou')} graus de antes)")
     o = get("outra") or {}
     row(o.get("open") is True and 0.5 <= o.get("took", 9) <= 0.72 and o.get("out") == 0 and o.get("hid") == 0 and o.get("now") == "Hold", f"as outras vezes: só lá dentro, em até 0,7 s ({o})")
