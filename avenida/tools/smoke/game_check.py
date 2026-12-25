@@ -591,6 +591,7 @@ end
 local Config = require(Shared.Config)
 Config.Loot.Shine.Ouro.Chance, Config.Loot.Shine.ArcoIris.Chance = 0, 0 -- sem sorte aqui: o preço esperado é o normal (o sorteio é do dourados_check)
 Config.Natal.Until = 0 -- o jogo de todo dia, em qualquer data: quem confere o Natal ligado é o natal_check.py
+Config.Clima.Long = 0 -- nem apagão nem neblina no meio da conferência, em qualquer hora: quem confere o clima maluco é o clima_check.py
 local Registry
 local okBase, errBase = pcall(function()
 	require(Shared.Locale)
@@ -2748,7 +2749,7 @@ def specs_script(group):
     game = [(n, t) for n, t in modules(GAME) if n in game_names]
     return slim("\n".join([
         "local SHARED_SOURCES = " + lua_list(modules(SHARED), texts),
-        "local FIRST_SOURCES = " + lua_list([("LoadingRules", read(os.path.join(SRC, "ReplicatedFirst", "LoadingRules.luau")))]),
+        "local FIRST_SOURCES = " + lua_list([(n, read(os.path.join(SRC, "ReplicatedFirst", n + ".luau"))) for n in ("LoadingRules", "LoadingLetters")]),
         "local GAME_SOURCES = " + lua_list(game, texts),
         "local SPEC_SOURCES = " + lua_list(spec_list),
         "local SPEC_FILES = " + files,
