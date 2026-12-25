@@ -19,13 +19,17 @@ sys.path.insert(0, BLENDER)
 
 import test_builder as tb  # noqa: E402
 
+INDOOR = {"Lixeira": 1.5}  # a da salinha do Banco: em cima do piso de dentro, que é 1,2 mais alto que a praça (cofrao.PLAZA); ninguém a vê por baixo
 LOW = 0.35  # a loja fica na calçada e a grama do lado é mais baixa: até isto abaixo do pé do modelo ainda aparece
 # peças do mapa com tudo trocado: os blocos que ficam mais as dos modelos (eram 17.588 na versão 13). As entradas das zonas (#91) somam 163 e os
 # letreiros das lojas grandes (#93) 173, uma por cor e com as letras em duas línguas (a tela desenha só uma): o teto vai de 12.000 a 12.400. Os portões que abrem (#106), uma peça a
 # mais em cada um dos dois primeiros: 12.450. As lojas grandes por dentro (interiors.ROOM_LIMITS: 19 modelos, o balcão, o piso, as paredes e o teto e a
 # peça viva de cada loja, uma peça por cor, com o máximo de cores de cada um no test_balcoes.py) somam 250, e as cinco lojinhas por dentro (a sala,
 # o balcão e o que se mexe, umas 32 cores em cada uma no lugar das paredes lisas) somam 150: 12.850
-PARTS_IN_GAME_CAP = 12850
+# Na versão de 25/12 entraram a rua larga e comprida com as seis travessas, a zona 6 com o Banco, o trem, o labirinto e a roda-gigante: 15.229 medidas
+# (eram 12.406 na 408; a conta por grupo sai de pecas.py, na junção). A vista mais cheia continua abaixo do teto de triângulos (test_builder.VIEW_CAP)
+# e o que está longe não é desenhado no celular (LowGfx). O teto vai a 15.500, e o dos blocos que ficam, de 3.000 a 3.500
+PARTS_IN_GAME_CAP, BLOCKS_CAP = 15500, 3500
 
 
 def _rows():
@@ -56,7 +60,7 @@ def test_floor_and_scale_tables_match_the_map(anchors):
 
     high, big = {}, {}
     for name, attrs, y, _ in anchors[1]:
-        if hidden.on_floor(name) and y > 0.35:
+        if hidden.on_floor(name) and y > INDOOR.get(name, 0.35):
             high[name] = max(y, high.get(name, 0))
         scale = attrs.get("Model3DScale")
         if scale is not None:
@@ -341,6 +345,6 @@ def test_parts_in_game_budget(anchors):
                     or set(tb._attrs(part)) - {"NightGlow"} or children - {"SpecialMesh", "BlockMesh", "CylinderMesh"}:
                 kept["blocos"] += 1
     kept["soltas"] = sum(1 for i in tb._walk(ws) if i.get("class") in tb.PART_CLASSES and i not in inside)
-    assert kept["blocos"] < 3000, kept
+    assert kept["blocos"] < BLOCKS_CAP, kept
     assert sum(kept.values()) <= PARTS_IN_GAME_CAP, kept
     assert math.isfinite(sum(kept.values()))

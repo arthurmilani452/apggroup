@@ -102,6 +102,20 @@ def shape_poligono(bm, pontos, z, fora=-1):
     face(bm, [bm.verts.new((x, y, z)) for x, y in pontos], (0, 0, fora))
 
 
+def shape_parede(bm, pontos, z0, z1, emendas):
+    """Um pedaço de parede em pé, de z0 a z1. Nas `emendas` (os x em que ele encosta no pedaço vizinho) fica sem a tampa: ninguém a vê, e ela riscava a
+    linha da emenda."""
+    a, b = [[bm.verts.new((x, y, z)) for x, y in pontos] for z in (z0, z1)]
+    face(bm, a, (0, 0, -1))
+    face(bm, b, (0, 0, 1))
+    pares = list(zip(pontos, pontos[1:] + pontos[:1]))
+    gira = 1 if sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in pares) > 0 else -1
+    for k, ((x0, y0), (x1, y1)) in enumerate(pares):
+        k2 = (k + 1) % len(pares)
+        if not any(abs(x0 - x) < 1e-6 and abs(x1 - x) < 1e-6 for x in emendas):
+            face(bm, [a[k], a[k2], b[k2], b[k]], (gira * (y1 - y0), gira * (x0 - x1), 0))
+
+
 def _anel(bm, r, y, n):
     return [bm.verts.new((r * math.cos(2 * math.pi * k / n), y, r * math.sin(2 * math.pi * k / n))) for k in range(n)]
 
@@ -277,7 +291,7 @@ def paredes(m):
     lado_b = [(j, PRACA_Y), (29.2, PRACA_Y), (29.2, alto), (j, alto)] + arco(j, a1 - u, u, 90, 0, 5) + [(j + u, a0), (j, a0)]
     for s in (-1, 1):
         for q in (lado_a, lado_b):
-            m.prism("Pedra", PEDRA, [(s * x, y) for x, y in q], SAGUAO_Z, (0, 0, SAGUAO_Z / 2), plane="XY")
+            poe(m, "Pedra", PEDRA, shape_parede, pontos=[(s * x, y) for x, y in q], z0=0, z1=SAGUAO_Z, emendas=(0, s * j))
         lugar = lp.place((s * j, 0, 0))
         janela(m, lugar, u, a0, a1, vidro=False, fundo=.05)
         # o vidro translúcido, com as duas caras (de dentro também se vê a rua)
@@ -434,12 +448,13 @@ def porta(m):
     a0, a1 = -36.0, 216.0
     pontos = [(x, y, -.45) for x, y in arco(0, PORTA_C, 10.95, a0, a1, 28)]
     m.sweep("Aro", OURO, pontos, .66, segments=9)
-    fora, dentro = arco(0, PORTA_C, 10.95, a0, a1, 28), arco(0, PORTA_C, PORTA_R, a0, a1, 28)
+    # a cinta vai mais longe que o tubo: até embaixo do piso, para não sobrar uma fresta no pé
+    fora, dentro = arco(0, PORTA_C, 10.95, -41, 221, 28), arco(0, PORTA_C, PORTA_R, -41, 221, 28)
     poe(m, "Aco", ACO, shape_cinta, a=fora, b=dentro, z=-.6, volta=.45)
     for i in range(13):
         a = math.radians(-24 + 228 * i / 12)
         m.dome("Parafuso", ACO2, .4, .3, (10.14 * math.cos(a), PORTA_C + 10.14 * math.sin(a), -.58), (-90, 0, 0), segments=6, rings=2)
-    sobe = arco(0, PORTA_C, PORTA_R + .05, -40.2, 40.2, 10)
+    sobe = arco(0, PORTA_C, PORTA_R + .05, -40.55, 40.55, 10)  # até a beirada do vão (x = PORTA_U)
     for s in (-1, 1):
         for z, fora in ((-.2, -1), (SAGUAO_Z + .04, 1)):
             poe(m, "Aco2", ACO2, shape_poligono, pontos=[(s * x, y) for x, y in sobe], z=z, fora=fora)

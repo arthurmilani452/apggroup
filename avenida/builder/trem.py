@@ -198,7 +198,7 @@ def build_loco(folder):
     block(loco, "Casca_Frente", 0, (FLOOR + WALL) / 2 + 0.2, c + CAB0 + 0.2, (2 * OUT - 0.2, WALL - FLOOR + 0.4, 0.4), CREAM)
     for s in (-1, 1):
         for z in (CAB0 + 0.35, STEP0 + 0.1, STEP1 - 0.1, CAB1 - 0.35):
-            block(loco, "Casca_Coluna", s * (OUT - 0.25), (FLOOR + WALL) / 2 + 0.2, c + z, (0.5, WALL - FLOOR + 0.4, 0.6), CREAM)
+            block(loco, "Casca_Coluna", s * (OUT - 0.25), (FLOOR + WALL) / 2 + 0.2, c + z, (0.5, WALL - FLOOR + 0.36, 0.6), CREAM)
         block(loco, "Casca_Lado", s * (OUT - 0.25), FLOOR + 1.75, c + (CAB0 + STEP0) / 2 + 0.2, (0.36, 3.4, STEP0 - CAB0 - 0.8), GREEN)
         block(loco, "Step", s * (OUT + 1.35), 0.6, c + (STEP0 + STEP1) / 2, (2.7, 1.2, STEP1 - STEP0), PLANK)
     put(loco, "TremLoco", 0, 0, c, alphas={"NomeEn": 1.0})
@@ -247,7 +247,7 @@ def build_car(folder, i):
                 block(car, "Casca_Pilar", x, 7.15, p, (0.42, 4.1, 2.6 if p != z else 9.0), wall)
         for q in (z0 + 0.2, z1 - 0.2):
             for s in (-1, 1):
-                block(car, "Casca_Ponta", s * (DOOR_W / 2 + (OUT - DOOR_W / 2) / 2 - 0.1), (FLOOR + 9.0) / 2, q, (OUT - DOOR_W / 2 - 0.4, 9.0 - FLOOR, 0.36), wall)
+                block(car, "Casca_Ponta", s * (DOOR_W / 2 + (OUT - DOOR_W / 2) / 2 - 0.1), (FLOOR + 9.02) / 2, q, (OUT - DOOR_W / 2 - 0.4, 8.98 - FLOOR, 0.36), wall)
     else:
         for s in (-1, 1):
             block(car, "Rail", s * (OUT - 0.3), FLOOR + 1.75, z, (0.4, 3.3, CAR), PLANK)

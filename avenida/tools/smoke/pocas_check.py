@@ -26,6 +26,7 @@ import police_check  # noqa: E402
 import screens_check  # noqa: E402
 
 SCREEN = ("FX", "PuddleFX")
+OLD_MAP = "sem posto nem pista"  # a zona nova ainda não tem posto no mapa publicado (o trem_check faz igual)
 
 
 def client_source(name):
@@ -420,8 +421,9 @@ def check(result):
     row(not any(low.values()) and not any(far.values()), f"gráficos baixos ({low}) e longe da câmera ({far}): nada")
     row(abs((r.get("shrunk") or 0) - 0.42) < 0.05 and (r.get("refilled") or 0) > 0.97, f"a imagem encolhe com o tombo ({r.get('shrunk')}) e enche em 25 s ({r.get('refilled')})")
     row(not r.get("left"), f"nada fica para trás na tela ({r.get('left') or 'nada'})")
-    errors = [x for x in result["logs"] if x["kind"] == "MessageError" or re.search(r"\[(Puddles|PuddleFX|FX|Police|Chase|Combat|Carry)\]", x["text"])]
-    row(not errors, f"o Output fica sem erro nem aviso do jogo ({len(result['logs'])} linhas) " + "; ".join(x["text"][:200] for x in errors[:4]))
+    errors = [x for x in result["logs"] if (x["kind"] == "MessageError" or re.search(r"\[(Puddles|PuddleFX|FX|Police|Chase|Combat|Carry)\]", x["text"]))
+              and OLD_MAP not in x["text"]]
+    row(not errors, f"o Output fica sem erro nem aviso do jogo ({len(result['logs'])} linhas, {len(errors)} do jogo) " + "; ".join(x["text"][:200] for x in errors[:4]))
     return lines, bad
 
 

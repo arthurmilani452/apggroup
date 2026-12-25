@@ -12,6 +12,8 @@
 	Eventos (só para quem viaja): "CofraoTube" { Seconds } (o tubo engoliu) e "CofraoSpit" { Velocity } (cuspiu: a tela dele, dona do corpo, dá o voo).
 	Pedidos, pelo remoto Cofrao: ("Cool") e ("Grab", i).
 	Os dois robôs são do Game/Guards; daqui sai a lista de quem eles podem pegar: quem está furando, ou carregando, dentro do saguão.
+	O miolo do Banco no Blender (Config.Cofrao.Inside: o cofre por dentro, o relógio, a montanha, a furadeira e as pilhas) mora no ServerStorage
+	(ModelNames.ServerOnly) e é emprestado: começou o golpe, uma cópia de cada um vai para o Models3D de todos; acabou, sai.
 	  Cofrao.Begin(player)               o prompt da porta
 	  Cofrao.Ask(player, kind, value?)   um pedido da tela (nada do que chega é confiável)
 	  Cofrao.Prey(): { player }          de quem os robôs vão atrás agora
@@ -20,6 +22,7 @@
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -50,6 +53,7 @@ local masks: { [any]: number } = {} -- as pilhas que cada um já pegou nesta abe
 local robbed: { [any]: boolean } = {} -- este golpe já contou para ele
 local told: { [any]: boolean } = {} -- já ouviu, neste golpe, por que a pilha não vem: falta a arma ou o tutorial, ou é outro malote nas costas
 local trips: { [any]: Trip } = {} -- dentro do tubo
+local lent: { [string]: Instance } = {} -- os modelos do miolo que estão com as telas
 local sentAt, baggedAt = 0, 0
 local sentCrew = 0
 
@@ -314,6 +318,31 @@ local function freeBags(b: Bank)
 end
 
 ---------------------------------------------------------------------
+-- O miolo
+---------------------------------------------------------------------
+
+-- Com o golpe correndo, cada tela precisa dos modelos para desenhar a furadeira e as pilhas, e o Swaps troca por eles o cofre, o relógio e a
+-- montanha de blocos (uma vez só: o que ele pôs no prédio fica). Quem manda é a fase, a cada passo: acabe o golpe como acabar, no fim ou no meio,
+-- as cópias saem; e o modelo que o Models só carregou depois entra no passo seguinte. As peças dos robôs não vão: quem as veste é o servidor
+local function lend(on: boolean)
+	local store, shared = ServerStorage:FindFirstChild("Models3D"), ReplicatedStorage:FindFirstChild("Models3D")
+	for _, name in C.Inside do
+		local copy = lent[name]
+		if copy and not on then
+			copy:Destroy()
+			lent[name] = nil
+		elseif on and not copy and store and shared and not shared:FindFirstChild(name) then
+			local model = store:FindFirstChild(name)
+			if model then
+				local new = model:Clone()
+				new.Parent = shared
+				lent[name] = new
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------
 -- O golpe
 ---------------------------------------------------------------------
 
@@ -388,6 +417,7 @@ function Cofrao.Step(now: number)
 		end
 	end
 	doors(b)
+	lend(run.Phase ~= "Closed" and run.Phase ~= "Ready")
 
 	if run.Phase == "Open" then
 		sweep()
@@ -454,6 +484,7 @@ function Cofrao.Begin(player: any)
 	if not atDoor(spot) or not CofraoRules.Start(run, now) then
 		return -- outra pessoa já pôs a furadeira
 	end
+	lend(true) -- antes do aviso: a tela que vê a furadeira chegar já tem o modelo dela
 	table.clear(since)
 	table.clear(told)
 	join(player, now)

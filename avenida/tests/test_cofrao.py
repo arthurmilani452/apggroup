@@ -34,7 +34,7 @@ print(serde.encode("json", { Cofrao = Config.Cofrao, Heist = Config.BigHeists.Co
 """
 # os modelos do contrato e a âncora de cada um: nome do Model -> o ponto no quadro do prédio
 ANCHORS = dict(CofraoPredio=(0, 0, 0), CofraoPraca=(0, 0, 0), CofraoNome=(0, 0, 0), CofraoPorco=(0, 40, 26), CofraoSaguao=(0, 0, 0), CofraoParede=(0, 0, 0),
-               CofraoPorta=(8.6, 0, 30), CofraoSala=(0, 0, 0), CofraoTubo=(0, 0, 0), CofraoRelogio=(0, 13, 63))
+               CofraoPorta=(8.6, 0, 30), CofraoSala=(0, 0, 0), CofraoTubo=(0, 0, 0), CofraoRelogio=(0, 13, 63), CofraoMontanha=(0, 0, 0))
 PENDING = {"CofraoFuradeira", "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro"}  # cada tela desenha os seus: não têm âncora
 
 
@@ -189,7 +189,8 @@ def test_anchors_of_the_contract(bank):
             assert nested == [], f"{name}: âncora dentro de âncora"
     assert set(found) == set(ANCHORS)
     # o que se mexe tem o ponto e o eixo na âncora e, na versão em blocos, um Model com o nome do rótulo (o Swaps junta as peças do clone assim)
-    moving = dict(CofraoPorta=["Disco", "Volante", *(f"Pino{k}" for k in range(1, 13))], CofraoRelogio=["Ponteiro"], CofraoPorco=["Moeda", "Orelhas", "Olhos"])
+    moving = dict(CofraoPorta=["Disco", "Volante", *(f"Pino{k}" for k in range(1, 13))], CofraoRelogio=["Ponteiro"], CofraoPorco=["Moeda", "Orelhas", "Olhos"],
+                  CofraoMontanha=[f"Monte{k}" for k in range(1, 5)])  # as camadas que cada tela esconde (CofraoPiles)
     for name, labels in moving.items():
         for label in labels:
             a = found[name].attributes
@@ -380,14 +381,15 @@ def test_globe_posts_hold_and_leave_the_sewer_free(bank, closed):
 
 
 def test_every_pile_can_be_taken(game, opened):
-    """Aberta, a porta deixa um corredor de pelo menos 6 studs e cada pilha fica ao alcance de quem anda (Reach, com 0,5 de folga)."""
+    """Aberta, a porta deixa um corredor de pelo menos 6 studs, até o pé da montanha do fundo, e cada pilha fica ao alcance de quem anda (Reach, com
+    0,5 de folga)."""
     c = game["Cofrao"]
     free, reach = opened
     for kind, u, w in c["Piles"]:
         near = np.hypot(U[:, None] - u, W[None, :] - w) <= c["Reach"] - 0.5
         assert (reach & near).any(), (kind, u, w)
         assert _has(free, u, w), ("a pilha está dentro de alguma coisa", kind, u, w)
-    lane = (np.abs(U[:, None]) <= 2.0) & (W[None, :] >= 20) & (W[None, :] <= 61)  # o meio do boneco anda 4: com 1 de cada lado, 6 studs
+    lane = (np.abs(U[:, None]) <= 2.0) & (W[None, :] >= 20) & (W[None, :] <= 56.5)  # o meio do boneco anda 4: com 1 de cada lado, 6 studs
     assert (reach | ~lane).all(), _where(lane & ~reach)
     assert (reach & (np.hypot(U[:, None] - c["Tube"]["In"][0], W[None, :] - c["Tube"]["In"][2]) <= 4.5)).any(), "o tubo"
 

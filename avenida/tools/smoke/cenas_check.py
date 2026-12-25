@@ -1099,13 +1099,13 @@ part("zona", function(o)
 	o.after = watch(2, 3.2)
 	o.unknown = watch(7, 1)
 	_G.Tela.Zone = 0
-	-- as cinco, nas duas línguas e nos seis tamanhos: cabe na tela, letra no tamanho mínimo
+	-- as abertas, nas duas línguas e nos seis tamanhos: cabe na tela, letra no tamanho mínimo
 	o.fit, o.small = {}, {}
 	for _, lang in { "pt", "en" } do
 		Locale.Set(lang)
 		for _, size in SIZES do
 			view = Vector2.new(size[2], size[3])
-			for zone = 1, 5 do
+			for zone = 1, Config.Map.ActiveZones do
 				local gui = Instance.new("ScreenGui")
 				gui.Name, gui.Parent = "ZoneStudy", playerGui
 				local box = ZoneTitle.Build(gui, zone)

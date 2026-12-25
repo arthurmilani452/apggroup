@@ -1933,6 +1933,27 @@ end
 handlers.PuddleStep = handlers.PuddleSplash
 
 ---------------------------------------------------------------------
+-- O Banco Cofrão cuspiu alguém pelo tubo: a baforada e as moedas que vão junto (extra.Look = para onde a boca aponta)
+---------------------------------------------------------------------
+handlers.CofraoSpit = function(pos, _, extra, fancy)
+	if not fancy and not lowGfx() then
+		return -- o modelo do Studio tocou
+	end
+	local S, tube = Config.CofraoLook.Spit, Config.Cofrao.Tube
+	local look = extra and extra.Look
+	look = if typeof(look) == "Vector3" and look.Magnitude > 0.1 then look.Unit else Vector3.zAxis
+	local mouth = CFrame.lookAt(pos, pos + look)
+	FX.Puff(mouth, F.Door.Dust, 1.5)
+	local floor = pos.Y - (tube.Out[2] - tube.Land[2]) + S.Size[2] / 2
+	for _ = 1, if fancy then S.Coins else S.Low do
+		local coin = prop(folder(), Vector3.new(S.Size[1], S.Size[2], S.Size[2]), Config.CofraoLook.Coins.Color, Enum.PartType.Cylinder)
+		local speed = S.Speed[1] + (S.Speed[2] - S.Speed[1]) * math.random()
+		local velocity = mouth:VectorToWorldSpace(Vector3.new((math.random() - 0.5) * 2 * S.Side, S.Up[1] + (S.Up[2] - S.Up[1]) * math.random(), -speed))
+		FX.Toss(coin, mouth * CFrame.new((math.random() - 0.5) * 2, 0, -1) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), velocity, Vector3.new(math.random() * 14, 0, math.random() * 10), S.Life, floor)
+	end
+end
+
+---------------------------------------------------------------------
 -- Entrada
 ---------------------------------------------------------------------
 local NO_TEMPLATE = { SkateTrail = true } -- fica ligado: o handler cuida do modelo do VFX Studio
