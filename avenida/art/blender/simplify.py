@@ -53,6 +53,7 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             # a mala trancada (Malas.py e MalasAchados.py): a câmera da cena chega de pertinho (a MalaBancada antes das malas)
             "MalaBancada": 15, "MalaComum": None, "MalaRara": None, "MalaEpica": None, "MalaLendaria": None, "ZeGazua": None, "Achado": None,
             "Gazua": None,
+            "GatoBandido": 15, "BecoArcade": 15, "PlacaMolhado": None,  # o beco (Beco.py): a pessoa passa do lado
             # atrás das cercas e no horizonte
             "CasinhaBairro": 50, "Mansao": 50, "Predio": 50, "Montanha": 100, "Mesa": 100, "Morro": 100, "Vulcao": 100,
             "TorreHorizonte": 100}

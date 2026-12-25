@@ -411,7 +411,7 @@ ROOM_BLOCKS = dict(
         Piso=[block("Ladrilho", 0, 0.05, 28, (83.8, 0.05, 51.8), (250, 206, 92))],
         Salao=[block("Azulejo", -41.8, 0.1, 28, (0.3, 6.6, 51.6), (250, 246, 232)), block("Azulejo", 41.8, 0.1, 28, (0.3, 6.6, 51.6), (250, 246, 232)),
                block("Varal", 0, 15.8, 18, (83.6, 0.2, 0.2), (255, 214, 130), "Neon")],
-        Vivo=[block("Volante", 15.6, 3.2, 26.2, (0.4, 2.6, 2.6), (196, 60, 52), "Metal")],
+        Vivo=[block("Volante", -12.75, 6.55, 25.2, (3, 3, 0.4), (255, 200, 60))],
     ),
     Quiosque=dict(
         Balcao=[block("Bambu", 0, 0.4, 18.5, (21, 3.6, 0.4), (214, 182, 104), "Wood")],
@@ -443,7 +443,7 @@ ROOM_BLOCKS = dict(
 # a peça viva de cada loja: {rótulo: (ponto, eixo)} no frame do modelo e os atributos que a Vida no mapa lê (WorldLife: Spin = "rótulo:rpm",
 # Sway = "rótulo:graus"). Só o balanço e o giro lento: nada de girar sem parar na cara de quem joga
 LIVE = dict(
-    Pastelaria=dict(parts={"Volante": ((15.6, 4.5, 26.2), (1.0, 0.0, 0.0))}, moves=dict(Spin="Volante:5")),
+    Pastelaria=dict(parts={"Volante": ((-12.75, 8.05, 25.2), (0.0, 0.0, 1.0))}, moves=dict(Spin="Volante:5")),
     Quiosque=dict(parts={"Leque": ((0.0, 15.4, 13.0), (0.0, 1.0, 0.0))}, moves=dict(Spin="Leque:8")),
     Posto=dict(parts={"Cabeca": ((9.0, 7.9, 27.4), (0.0, 0.0, 1.0))}, moves=dict(Sway="Cabeca:7")),
     Joalheria=dict(parts={"Bailarina": ((-10.4, 6.5, 29.0), (0.0, 1.0, 0.0))}, moves=dict(Spin="Bailarina:3")),
@@ -461,6 +461,11 @@ BUMPER = dict(key="POSTO_PARACHOQUE", text="SE ESTOU DEVAGAR, É O MALOTE", u=0.
 #   pendant  a cor da lâmpada em cima do caixa (a luz que ela faz continua a mesma);
 #   beams    a luz que o balcão joga no chão: uma mancha por farol (u, d), com a imagem da poça de luz dos postes
 MOOD = dict(
+    Pastelaria=dict(
+        shell={"Lampada_FFDEA0": (150, 104, 56), "Teto": (164, 138, 104), "Forro": (222, 184, 118)},
+        inside={"Back_FFD68C": (140, 96, 48), "Light": (92, 108, 114), "Panel_FAFAFA": (112, 104, 92)},
+        pendant=(214, 160, 92),
+    ),
     Posto=dict(
         shell={"Luminaria": (146, 112, 72), "Teto": (150, 142, 130), "Forro": (216, 194, 156)},
         inside={"Light": (92, 116, 124), "Panel_96DCFF": (74, 118, 138)},

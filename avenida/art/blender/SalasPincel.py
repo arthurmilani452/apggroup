@@ -242,6 +242,24 @@ def boat(length, depth, n=32, power=2.6, z=COUNTER[2]):
     return out
 
 
+def even(points, n, d=0.0):
+    """O contorno fechado em n pontos igualmente espaçados; d: cada segundo ponto entra d (os meios canudos em pé de um balcão)."""
+    ps = [Vector(p) for p in ccw(points)]
+    ends = ps[1:] + ps[:1]
+    sizes = [(b - a).length for a, b in zip(ps, ends)]
+    out, i, gone = [], 0, 0.0
+    for j in range(n):
+        at = sum(sizes) * j / n
+        while gone + sizes[i] < at:
+            gone += sizes[i]
+            i += 1
+        out.append(tuple(ps[i].lerp(ends[i], (at - gone) / sizes[i])))
+    if not d:
+        return out
+    low = inset(out, d)
+    return [low[j] if j % 2 else out[j] for j in range(n)]
+
+
 def ribbon(k, label, color, points, w, z=0.0, mat=""):
     """Um traço pintado de largura w (x, y), com as quinas em esquadria; se o último ponto repete o primeiro, o traço fecha."""
     ps = [Vector(p) for p in points]
@@ -270,25 +288,32 @@ STROKES = {
     "C": (0.72, [[(1, 0.84), (0.72, 1), (0.3, 1), (0, 0.72), (0, 0.28), (0.3, 0), (0.72, 0), (1, 0.16)]]),
     "J": (0.56, [[(0.9, 1), (0.9, 0.24), (0.66, 0), (0.24, 0), (0, 0.24)]]),
     "K": (0.7, [[(0, 0), (0, 1)], [(1, 1), (0.1, 0.46)], [(0.36, 0.6), (1, 0)]]),
-    "L": (0.56, [[(0, 1), (0, 0), (1, 0)]]),
+    "L": (0.5, [[(0, 1), (0, 0), (1, 0)]]),
     "N": (0.74, [[(0, 0), (0, 1), (1, 0), (1, 1)]]),
     "O": (0.8, [[(0.3, 0), (0.7, 0), (1, 0.28), (1, 0.72), (0.7, 1), (0.3, 1), (0, 0.72), (0, 0.28), (0.3, 0)]]),
     "S": (0.66, [[(0.98, 0.86), (0.72, 1), (0.28, 1), (0, 0.82), (0.04, 0.6), (0.96, 0.4), (1, 0.18), (0.72, 0), (0.28, 0), (0.02, 0.14)]]),
-    "T": (0.72, [[(0, 1), (1, 1)], [(0.5, 1), (0.5, 0)]]),
+    "T": (0.68, [[(0, 1), (1, 1)], [(0.5, 1), (0.5, 0)]]),
     "V": (0.8, [[(0, 1), (0.5, 0), (1, 1)]]),
+    "1": (0.36, [[(0, 0.74), (0.7, 1), (0.7, 0)]]),
+    "8": (0.66, [[(0.5, 0.54), (0.1, 0.7), (0.1, 0.87), (0.34, 1), (0.66, 1), (0.9, 0.87), (0.9, 0.7), (0.5, 0.54)],
+                 [(0.5, 0.54), (0, 0.36), (0, 0.16), (0.3, 0), (0.7, 0), (1, 0.16), (1, 0.36), (0.5, 0.54)]]),
+    "9": (0.66, [[(0.98, 0.62), (0.7, 0.44), (0.3, 0.44), (0, 0.6), (0, 0.84), (0.3, 1), (0.7, 1), (0.98, 0.84), (0.98, 0.3), (0.7, 0), (0.18, 0)]]),
 }
+
+
+KERN = {"LT": 0.24}  # o vão que duas letras vizinhas perdem, em alturas de letra: sem isto "VOLTO" vira "VOL TO"
 
 
 def painted(k, label, color, text, height, w, z=0.0, gap=0.34, space=0.5):
     """Uma palavra pintada numa placa, em letra de traço, centrada na origem do pincel. Devolve a largura."""
     x, strokes = 0.0, []
-    for ch in text:
+    for i, ch in enumerate(text):
         if ch == " ":
             x += height * space
             continue
         wide, lines = STROKES[ch]
         strokes += [[(x + u * wide * height, (v - 0.5) * height) for u, v in line] for line in lines]
-        x += (wide + gap) * height
+        x += (wide + gap - KERN.get(text[i:i + 2], 0.0)) * height
     x -= gap * height
     for line in strokes:
         ribbon(k, label, color, [(u - x / 2, v) for u, v in line], w, z)
