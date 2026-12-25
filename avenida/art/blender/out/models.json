@@ -71882,5 +71882,615 @@
   },
   "drawn": 734,
   "script": "SalaoQuiosque.py"
+ },
+ {
+  "name": "BaraoToucinho",
+  "triangles": 4483,
+  "limit": 6300,
+  "parts": [
+   "Barriga_2F5BD0",
+   "Barriga_86AAF5",
+   "Barriga_E9EFFA",
+   "Barriga_FFC634",
+   "Barriga_FFC634_Metal",
+   "Cartola_1F2A56",
+   "Cartola_D9304A",
+   "Cartola_FFD84A",
+   "Corpo_1F2A56",
+   "Corpo_24263A",
+   "Corpo_2F5BD0",
+   "Corpo_4A5C94",
+   "Corpo_86AAF5",
+   "Corpo_D9304A",
+   "Corpo_E9EFFA",
+   "Corpo_F0CF86",
+   "Corpo_FF9DB4",
+   "Corpo_FFC3D0",
+   "Corpo_FFC634",
+   "Corpo_FFC634_Metal",
+   "Corpo_FFFFFF",
+   "Focinho_8E2F4F",
+   "Focinho_FF9DB4",
+   "Focinho_FFC3D0",
+   "Focinho_FFFFFF",
+   "Janela1_27346B",
+   "Janela2_27346B",
+   "Janela3_27346B",
+   "Janela4_27346B",
+   "Monoculo_FFC634_Metal",
+   "OlhoD_2F5BD0",
+   "OlhoD_BFD0F3",
+   "OlhoE_2F5BD0",
+   "OlhoE_BFD0F3",
+   "OrelhaD_E9EFFA",
+   "OrelhaD_F0CF86",
+   "OrelhaD_FF9DB4",
+   "OrelhaE_E9EFFA",
+   "OrelhaE_FF9DB4",
+   "Pivot",
+   "Placa_FFC634_Metal",
+   "Placa_FFF4E2",
+   "Rabo_FF9DB4"
+  ],
+  "part_centers": {
+   "Barriga_2F5BD0": [
+    -0.0,
+    2.904,
+    -1.801
+   ],
+   "Barriga_86AAF5": [
+    0.0,
+    2.878,
+    -1.776
+   ],
+   "Barriga_E9EFFA": [
+    0.0,
+    3.0,
+    -1.55
+   ],
+   "Barriga_FFC634": [
+    0.0,
+    2.927,
+    -1.882
+   ],
+   "Barriga_FFC634_Metal": [
+    0.0,
+    3.0,
+    -1.565
+   ],
+   "Cartola_1F2A56": [
+    0.148,
+    5.937,
+    -0.149
+   ],
+   "Cartola_D9304A": [
+    0.172,
+    5.87,
+    -0.139
+   ],
+   "Cartola_FFD84A": [
+    0.4,
+    6.096,
+    -0.667
+   ],
+   "Corpo_1F2A56": [
+    0.0,
+    0.165,
+    0.0
+   ],
+   "Corpo_24263A": [
+    0.0,
+    5.372,
+    -1.083
+   ],
+   "Corpo_2F5BD0": [
+    0.0,
+    3.21,
+    -0.067
+   ],
+   "Corpo_4A5C94": [
+    1.982,
+    3.701,
+    0.781
+   ],
+   "Corpo_86AAF5": [
+    -0.0,
+    3.177,
+    0.615
+   ],
+   "Corpo_D9304A": [
+    0.0,
+    0.72,
+    0.0
+   ],
+   "Corpo_E9EFFA": [
+    0.0,
+    3.235,
+    -0.046
+   ],
+   "Corpo_F0CF86": [
+    2.041,
+    3.721,
+    0.71
+   ],
+   "Corpo_FF9DB4": [
+    0.0,
+    1.393,
+    -2.165
+   ],
+   "Corpo_FFC3D0": [
+    0.0,
+    2.842,
+    -1.775
+   ],
+   "Corpo_FFC634": [
+    -0.0,
+    2.245,
+    0.0
+   ],
+   "Corpo_FFC634_Metal": [
+    0.14,
+    5.727,
+    -0.295
+   ],
+   "Corpo_FFFFFF": [
+    0.0,
+    5.239,
+    -1.779
+   ],
+   "Focinho_8E2F4F": [
+    0.0,
+    4.796,
+    -2.406
+   ],
+   "Focinho_FF9DB4": [
+    0.0,
+    4.696,
+    -2.085
+   ],
+   "Focinho_FFC3D0": [
+    0.0,
+    4.786,
+    -2.375
+   ],
+   "Focinho_FFFFFF": [
+    0.231,
+    5.185,
+    -2.143
+   ],
+   "Janela1_27346B": [
+    1.538,
+    3.0,
+    -1.94
+   ],
+   "Janela2_27346B": [
+    0.512,
+    3.0,
+    -1.94
+   ],
+   "Janela3_27346B": [
+    -0.512,
+    3.0,
+    -1.94
+   ],
+   "Janela4_27346B": [
+    -1.538,
+    3.0,
+    -1.94
+   ],
+   "Monoculo_FFC634_Metal": [
+    -1.117,
+    4.958,
+    -1.621
+   ],
+   "OlhoD_2F5BD0": [
+    0.777,
+    5.384,
+    -1.775
+   ],
+   "OlhoD_BFD0F3": [
+    0.78,
+    5.516,
+    -1.74
+   ],
+   "OlhoE_2F5BD0": [
+    -0.79,
+    5.51,
+    -1.732
+   ],
+   "OlhoE_BFD0F3": [
+    -0.793,
+    5.574,
+    -1.705
+   ],
+   "OrelhaD_E9EFFA": [
+    1.317,
+    5.774,
+    -0.318
+   ],
+   "OrelhaD_F0CF86": [
+    1.404,
+    5.791,
+    -0.301
+   ],
+   "OrelhaD_FF9DB4": [
+    1.369,
+    5.784,
+    -0.435
+   ],
+   "OrelhaE_E9EFFA": [
+    -1.368,
+    5.693,
+    -0.301
+   ],
+   "OrelhaE_FF9DB4": [
+    -1.4,
+    5.704,
+    -0.419
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_FFC634_Metal": [
+    0.0,
+    0.42,
+    -2.495
+   ],
+   "Placa_FFF4E2": [
+    0.0,
+    0.42,
+    -2.51
+   ],
+   "Rabo_FF9DB4": [
+    -0.013,
+    2.855,
+    2.158
+   ]
+  },
+  "min": [
+   -2.525,
+   -0.05,
+   -2.57
+  ],
+  "max": [
+   2.525,
+   6.492,
+   2.597
+  ],
+  "center": [
+   0.0,
+   3.221,
+   0.013
+  ],
+  "size": [
+   5.05,
+   6.542,
+   5.167
+  ],
+  "longest": 6.542,
+  "pivot": true,
+  "spin_axes": {
+   "Barriga": {
+    "point": [
+     0.0,
+     3.0,
+     -1.2
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Cartola": {
+    "point": [
+     0.1,
+     5.5374,
+     -0.2185
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Focinho": {
+    "point": [
+     0.0,
+     4.6071,
+     -1.8238
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Monoculo": {
+    "point": [
+     -1.2,
+     5.144,
+     -1.6983
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "OlhoD": {
+    "point": [
+     0.77,
+     5.2386,
+     -1.656
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "OlhoE": {
+    "point": [
+     -0.77,
+     5.2386,
+     -1.656
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "OrelhaD": {
+    "point": [
+     1.12,
+     5.3831,
+     -0.3949
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "OrelhaE": {
+    "point": [
+     -1.12,
+     5.3831,
+     -0.3949
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Rabo": {
+    "point": [
+     0.0,
+     2.5,
+     1.9
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 5673,
+  "script": "Toucinho.py"
+ },
+ {
+  "name": "Porquinho",
+  "triangles": 551,
+  "limit": 760,
+  "parts": [
+   "Base_1F2A56",
+   "Brilho_FFFFFF",
+   "Corpo_FFC634_Metal",
+   "Fita_D9304A",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Base_1F2A56": [
+    0.009,
+    0.88,
+    -0.007
+   ],
+   "Brilho_FFFFFF": [
+    -0.04,
+    1.351,
+    -0.447
+   ],
+   "Corpo_FFC634_Metal": [
+    0.006,
+    0.91,
+    -0.029
+   ],
+   "Fita_D9304A": [
+    0.056,
+    1.534,
+    0.034
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.583,
+   -0.05,
+   -0.627
+  ],
+  "max": [
+   0.6,
+   1.759,
+   0.596
+  ],
+  "center": [
+   0.009,
+   0.855,
+   -0.016
+  ],
+  "size": [
+   1.183,
+   1.809,
+   1.223
+  ],
+  "longest": 1.809,
+  "pivot": true,
+  "drawn": 721,
+  "script": "Toucinho.py"
+ },
+ {
+  "name": "BandeiraQuadrilha",
+  "triangles": 279,
+  "limit": 300,
+  "parts": [
+   "Bainha_FFE9C4",
+   "Corda_8A5A34",
+   "Coxinha_FFC634_Metal",
+   "Mastro_B9773F_Wood",
+   "Pano_F4F1EA",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Bainha_FFE9C4": [
+    0.014,
+    8.45,
+    0.0
+   ],
+   "Corda_8A5A34": [
+    0.0,
+    8.46,
+    0.0
+   ],
+   "Coxinha_FFC634_Metal": [
+    0.0,
+    10.76,
+    0.0
+   ],
+   "Mastro_B9773F_Wood": [
+    0.009,
+    5.17,
+    0.0
+   ],
+   "Pano_F4F1EA": [
+    -2.4,
+    8.45,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -4.7,
+   -0.05,
+   -0.44
+  ],
+  "max": [
+   0.44,
+   11.34,
+   0.44
+  ],
+  "center": [
+   -2.13,
+   5.645,
+   0.0
+  ],
+  "size": [
+   5.14,
+   11.39,
+   0.88
+  ],
+  "longest": 11.39,
+  "pivot": true,
+  "spin_axes": {
+   "Pano": {
+    "point": [
+     0.0,
+     8.45,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 285,
+  "script": "Desenhos.py"
+ },
+ {
+  "name": "PlacaCartao",
+  "triangles": 240,
+  "limit": 270,
+  "parts": [
+   "Cartao_6E4326",
+   "Pivot",
+   "Prego_8C93A6_Metal",
+   "Tabua2_9A6236_Wood",
+   "Tabua_B27642_Wood"
+  ],
+  "part_centers": {
+   "Cartao_6E4326": [
+    0.0,
+    0.0,
+    -0.26
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prego_8C93A6_Metal": [
+    -0.056,
+    0.979,
+    -0.376
+   ],
+   "Tabua2_9A6236_Wood": [
+    -0.02,
+    -0.485,
+    -0.125
+   ],
+   "Tabua_B27642_Wood": [
+    0.01,
+    0.485,
+    -0.14
+   ]
+  },
+  "min": [
+   -1.3,
+   -0.95,
+   -0.529
+  ],
+  "max": [
+   1.3,
+   1.212,
+   0.05
+  ],
+  "center": [
+   0.0,
+   0.131,
+   -0.24
+  ],
+  "size": [
+   2.6,
+   2.162,
+   0.579
+  ],
+  "longest": 2.6,
+  "pivot": true,
+  "drawn": 240,
+  "script": "Desenhos.py"
  }
 ]
