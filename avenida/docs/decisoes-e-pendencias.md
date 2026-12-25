@@ -1359,9 +1359,20 @@ O dono disse sim a publicar o pacote inteiro ("Publicar e trocar o nome"): o com
 - **Depois de publicar:** o código no ar é igual ao testado (364 arquivos iguais, nenhum diferente) e os servidores foram reiniciados às 18:28.
 - **Não conferido:** gente de verdade jogando, celular de verdade, compra de verdade com Robux e o som.
 - **Volta atrás, se precisar:** a versão 411 (commit e20beef).
-- **Ainda não publicado:** o nome novo ("Roube a Avenida" / "Rob the Avenue"), a entrada nova do jogo e as capas. Só vão ao ar depois de o dono ver e dizer sim.
+- **Ficou para a versão seguinte (414):** o nome novo ("Roube a Avenida" / "Rob the Avenue"), a entrada nova do jogo e as capas.
 
-## A entrada do jogo: o letreiro aceso (25/12/2026, ainda não publicada)
+## A versão 414 (25/12/2026, publicada às 23:13 UTC): o nome novo
+
+O jogo passa a se chamar **Roube a Avenida** (em inglês, **Rob the Avenue**). O dono escolheu trocar o nome ("Publicar e trocar o nome"), viu o letreiro, o ícone, as quatro capas, a prévia da página e o filme da entrada, e disse sim à troca completa ("Trocar com música").
+
+- **O que mudou no jogo:** o letreiro da praça, os textos, a tela de carregamento e a abertura (a seção de baixo). Nenhum preço, prêmio, tempo ou save mudou.
+- **O que foi conferido antes:** 101 grupos de testes do computador; no servidor do Roblox, 81 conferências com o código novo no mapa da 413 e mais 16 na versão escondida de mesmo número, já com as peças enviadas (a entrada inteira, os modelos, as 372 imagens e sons, o jogo de ponta a ponta, as telas da loja, o Natal, as placas, os letreiros e o inglês). Todas passaram.
+- **Depois de publicar:** o código no ar é igual ao testado (365 arquivos iguais, nenhum diferente) e os servidores foram reiniciados às 23:13.
+- **A página:** o nome e o texto já trocaram. O ícone e as quatro capas foram enviados e aprovados pelo Roblox (números em `art/capa/pagina.md`), mas ligá-los na página depende de uma permissão que a chave ainda não tem: "assets", com leitura e escrita, na conta do dono (hoje só tem o grupo). O nome em inglês e em espanhol foi escrito à mão no Creator Hub e continua o antigo até ser trocado lá.
+- **Não conferido:** gente de verdade jogando, celular de verdade e o som.
+- **Volta atrás, se precisar:** a versão 413 (commit 3deb8d5).
+
+## A entrada do jogo: o letreiro aceso (25/12/2026, publicada na versão 414 do lugar)
 
 O dono pediu: "tem que caprichar mais nessa abertura ai", "ta muita cara de ia", "logo quando entra no jogo tem que ficar muito bem feito". O que dava cara de coisa pronta eram as palavras grandes ("ROUBE!", "FUJA!"), o clarão branco, o logo desenhado por cima da cena e o fundo de cartaz da tela de carregamento. Saiu tudo. O nome do jogo agora é o letreiro da praça, no fim de tarde, e é uma imagem só do carregamento até a corrida.
 
@@ -1371,12 +1382,13 @@ O dono pediu: "tem que caprichar mais nessa abertura ai", "ta muita cara de ia",
 - **Decisão EN4: é fim de tarde do começo ao fim** (19,4 horas), também na base. No fim a luz volta à hora do jogo em 2,5 segundos (`ZoneLight.Hold`, `NightLights.Hold`).
 - **Decisão EN5: a troca do ator pela pessoa é um giro.** Ele gira, as notas voam em volta e, no meio da fumaça, já é a pessoa. A câmera acaba nas costas dela, no ponto exato da câmera do Roblox.
 - **Decisão EN6: a fumaça é um rolo do Blender** (`Fumacinha`), não uma bola lisa. Enquanto o ID for 0, a cena usa a bola.
-- **Decisão EN7: som sem música, por enquanto.** Cada letra acende com um clique de lâmpada, um pouco mais agudo que o da anterior (`letra.ogg`), e o voo tem o vento crescendo com a velocidade e cada arco passando (`voo.ogg`). Os dois são feitos por conta, em `art/sons/golpes.py`, e ficam mudos até serem enviados. A trilha depende do sim do dono, porque gasta crédito do Higgsfield.
+- **Decisão EN7: som sem música, por enquanto.** Cada letra acende com um clique de lâmpada, um pouco mais agudo que o da anterior (`letra.ogg`), e o voo tem o vento crescendo com a velocidade e cada arco passando (`voo.ogg`). Os dois são feitos por conta, em `art/sons/golpes.py`. A música foi aprovada pelo dono depois (ele ouviu três e escolheu a big band) e entra na atualização seguinte.
 - **Decisão EN8: o letreiro tem dois refletores na entrada** (`Config.Opening.Flood`). O sol se põe atrás dele, então a frente das tábuas ficava na sombra logo depois da foto iluminada. As luzes só existem no aparelho de quem entra e somem com o fim de tarde da entrada (`Opening.Dusk`).
 - **Decisão EN9: a foto do carregamento, o ícone e as quatro capas saem do mapa do jogo pelo Cycles** (`art/capa/mapa.py` e `art/capa/novas.py`), com ladrão e polícia de corpo de blocos. As fotos ficam em `art/capa/novas/`, e as dez imagens do carregamento em `art/capa/entrada/`. As capas são a arte do anúncio. O pombo do letreiro da pastelaria abriu as asas também no jogo, porque da praça parecia um coelho.
 - **Decisão EN10: a música é a big band que o dono escolheu** entre três ("2", 25/12). Ela foi gerada no Higgsfield (7,86 créditos as três, com o sim dele), só instrumental. O `art/sons/entrada.py` corta a original para cair nos quadros, sem mudar nota nem velocidade: a pancada da banda no corte para o bueiro, silêncio enquanto ele pula, o contrabaixo de volta no corte para a base e o último acorde logo depois do fim. Os cortes saem do `Config.Opening`: se um quadro mudar de tempo, é só rodar o script de novo e enviar o arquivo novo.
 - **Decisão EN11: ela nunca atrapalha.** O arquivo tem -18 LUFS e toca a 60% (`Config.Opening.Theme`), abaixo dos efeitos. Quem pula para de ouvir em 0,6 s. Com o "Som de fundo" desligado, ou enquanto o som não tiver ID, a cena fica só com os efeitos. Se ela demorar a baixar, entra atrasada, mas no segundo certo.
+- **Decisão EN12: a plaquinha do cachorro se lê inteira.** O "C" de "CÃO BRAVO!" ficava atrás do último A de AVENIDA na foto do carregamento. Só a escrita andou para a direita (`letra`, no `art/blender/plaquinhas.json`): a tábua e o letreiro 3D são os mesmos. Na foto, a letra de pincel agora tem o tamanho que o `TextScaled` dá no jogo (medido no servidor do Roblox; antes saía 20% maior). O `test_dog_note_is_clear_of_the_name` guarda isso nas duas línguas. As seis imagens que mudaram (as letras e a metade direita, em cada língua) precisam de número novo.
 - **Com "menos movimento"** cada quadro é uma imagem parada, e o JOGAR troca de vista sem o voo. Com "gráficos leves" há um policial a menos e metade da fumaça e das notas. Se a cena não montar ou der erro, o letreiro volta com o JOGAR.
-- **Falta para valer no jogo:** enviar o letreiro com o nome novo (`ArcoBairro`), a `Fumacinha`, o `LetreiroPastelaria`, as dez imagens `entrada_*` e os dois sons (`golpes.py --pasta`, enviar e `golpes.py --ligar`).
+- **Enviado em 25/12, com o sim do dono:** o letreiro com o nome novo (`ArcoBairro`), a `Fumacinha`, o `LetreiroPastelaria`, as dez imagens `entrada_*` e os dois sons. O letreiro e o da pastelaria são peças novas: as da versão 413 continuam como estavam, então dá para voltar.
 - **Conferido no servidor do Roblox** (`tools/smoke/entrada_check.py`): a tela de carregamento em cinco tamanhos, os sete quadros em quatro situações, os 1.290 studs do caminho da câmera pela rua sem encostar em nada e o título inteiro em 15 entradas diferentes. Achado e corrigido ali: depois do JOGAR, a câmera podia se soltar no meio do voo.
 - **Só se vê com gente jogando:** o volume dos sons, o celular de verdade e se quem entra pela primeira vez assiste ou pula.

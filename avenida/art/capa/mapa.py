@@ -603,15 +603,20 @@ def _desenha(t):
         d.rounded_rectangle((0, 0, w - 1, h - 1), min((t.get("radius") or 0) * ppu, w / 2, h / 2), fill=(*hex_int(t["bg"]), 255),
                             outline=(*hex_int(t["stroke"]), 255) if t.get("stroke") is not None else None, width=max(1, int((t.get("strokeW") or 0) * ppu)))
     linhas = (t.get("text") or "").split("\n")
-    tam = h * 0.86 / (1 + (len(linhas) - 1) * 1.05)
-    f = _fonte(t.get("font"), int(tam))
-    larg = max(f.getlength(q) for q in linhas)
-    if larg > w * 0.94:
-        tam *= w * 0.94 / larg
-        f = _fonte(t.get("font"), max(4, int(tam)))
+    if t.get("hand"):  # a letra de pincel, no tamanho do TextScaled do Roblox (medido lá): a linha é a altura inteira da fonte, uma colada na outra
+        alto = sum(_fonte(t.get("font"), 1000).getmetrics()) / 1000
+        passo = min(h / len(linhas), w * alto * 1000 / max(_fonte(t.get("font"), 1000).getlength(q) for q in linhas))
+        f = _fonte(t.get("font"), max(4, round(passo / alto)))
+    else:
+        tam = h * 0.86 / (1 + (len(linhas) - 1) * 1.05)
+        f = _fonte(t.get("font"), int(tam))
+        larg = max(f.getlength(q) for q in linhas)
+        if larg > w * 0.94:
+            tam *= w * 0.94 / larg
+            f = _fonte(t.get("font"), max(4, int(tam)))
+        passo = tam * 1.05
     for i, q in enumerate(linhas):
-        y = h / 2 + (i - (len(linhas) - 1) / 2) * tam * 1.05
-        d.text((w / 2, y), q, font=f, fill=(*hex_int(t["color"]), 255), anchor="mm")
+        d.text((w / 2, h / 2 + (i - (len(linhas) - 1) / 2) * passo), q, font=f, fill=(*hex_int(t["color"]), 255), anchor="mm")
     return im
 
 

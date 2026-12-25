@@ -97,6 +97,9 @@ def _phrases(m, model, x, y0, k, board):
     """A plaquinha e as costas do arco, que cresceu k vezes."""
     spot, text = PAINTED[model], NOTES[model]
     q = spot["plaquinha"]
+    if "letra" in q:  # só a escrita sai de trás do que tapa a beirada da tábua (no Bairro, o último A de AVENIDA)
+        (aside, part_of), tilt = q["letra"], math.radians(q["giro"])
+        q = {**q, "u": q["u"] + aside * math.cos(tilt), "v": q["v"] + aside * math.sin(tilt), "larg": q["larg"] * part_of}
     painted(m, "Note", x, y0, q, (q["w"] - NOTE_THICK) * k - FRONT_LIFT, q["w"] * k + FRONT_LIFT, k, CARD, front=text["note"], back=text.get("behind"))
     if "tabua" in spot:
         q = spot["tabua"]
