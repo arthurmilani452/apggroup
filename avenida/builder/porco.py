@@ -151,9 +151,7 @@ def build():
     for i, x in enumerate(WINDOWS["x"], 1):
         p.disc("Barriga", 1.0, 0.06, x, WINDOWS["y"], -1.905, GOLD, facing=True)
         p.disc(f"Janela{i}", 0.88, 0.06, x, WINDOWS["y"], WINDOWS["front"] + 0.03, PANE, facing=True)
-    p.flower(0, 1.98, -1.7, 1.25, -32)
-    for k in (-1, 1):
-        p.flower(k * 0.95, 3.98, -1.66, 0.85, 30)
+    p.flower(0, 1.98, -1.7, 1.25, -32)  # as duas miúdas, do lado, só existem no modelo: aqui elas passavam o mapa das 10.000 peças
     # a cabeça, metida a rica
     p.egg("Corpo", (3.56, 2.3, 3.0), 0, 4.68, -0.5, CHINA)
     for k, side in ((-1, "E"), (1, "D")):
@@ -171,8 +169,8 @@ def build():
         p.egg("Focinho", (0.18, 0.3, 0.14), k * 0.2, 4.54, -2.58, WINE)
     p.disc("Monoculo", 1.2, 0.1, -0.77, 5.08, -1.74, GOLD, facing=True, material="Metal")
     p.disc("Monoculo", 1.0, 0.1, -0.77, 5.08, -1.755, CHINA, facing=True)
-    for i in range(6):  # a correntinha, até a pata
-        t = i / 5
+    for i in range(5):  # a correntinha, até a pata
+        t = i / 4
         p.egg("Monoculo", (0.13, 0.13, 0.13), -1.28 - 0.5 * t, 4.86 - 0.66 * t - 0.22 * math.sin(math.pi * t), -1.74 - 0.12 * t, GOLD)
     hat = (0, 0, -9)
     p.disc("Cartola", 1.8, 0.12, 0.1, 5.76, -0.4, NAVY, turn=hat)
