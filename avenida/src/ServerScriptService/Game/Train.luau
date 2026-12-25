@@ -3,8 +3,8 @@
 	contas são do Shared/TrainRules e todo número vem do Config.Train.
 	- A PORTA NA CARA: quem é perseguido (o Chased do Chase) atravessa uma porta entre vagões e, assim que ele sai do vão, ela fecha atrás
 	  dele, se tem policial ou segurança vindo do outro lado. Fechada ela segura (a peça Tranca), e quem persegue dá de cara nela: o mesmo
-	  tombo da casca de banana (Police.Slip, Guards.Slip), por Slam.Fall s. Abre sozinha e descansa Slam.Rest s; no máximo Slam.PerChase por
-	  perseguição. Nunca fecha com alguém no vão.
+	  tombo da casca de banana (Police.Slip, Guards.Slip), por Slam.Fall s, com o baque o jogando um pouco para trás (Recoil). Abre sozinha e
+	  descansa Slam.Rest s; no máximo Slam.PerChase por perseguição. Nunca fecha com alguém no vão.
 	- O TREM ACORDA quando alguém perseguido entra: o servidor só escreve a hora (o atributo WakeAt da pasta) e cada tela mostra (TrainFX).
 	- Atributos, com a hora do servidor (Workspace:GetServerTimeNow): SlamAt em cada Porta<n>, WakeAt na pasta Trem.
 	- Aviso para a tela: Remotes.Event "TrainSlam" { Model, At, Seconds }: o policial que deu de cara.
@@ -17,6 +17,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -157,16 +158,25 @@ local function stepPending(door: Door, now: number, people: { any }, bodies: { a
 	end
 end
 
+-- o baque: quem caiu já está ancorado (Slip), então vai para trás pelo CFrame, sem virar
+local function shove(root: BasePart, door: Door, to: TrainRules.Spot)
+	local at = door.plane.CFrame:PointToWorldSpace(Vector3.new(to.X, to.Y, to.Z))
+	local info = TweenInfo.new(S.Shove, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(root, info, { CFrame = root.CFrame - root.Position + at }):Play()
+end
+
 -- fechada: quem persegue e chega nela cai, uma vez por batida
 local function stepShut(door: Door, bodies: { any })
 	for _, body in bodies do
-		if not body.Down and not body.Harmless and not door.hit[body.Model] and TrainRules.Bumps(door.side, spot(door.plane, body.Root.Position), S) then
+		local at = spot(door.plane, body.Root.Position)
+		if not body.Down and not body.Harmless and not door.hit[body.Model] and TrainRules.Bumps(door.side, at, S) then
 			if body.System.Slip(body.Model, S.Fall) then
 				door.hit[body.Model] = true
 				body.Down = true
 				if Registry.Remotes then
 					Registry.Remotes.Event:FireAllClients("TrainSlam", { Model = body.Model, At = body.Root.Position, Seconds = S.Fall })
 				end
+				shove(body.Root, door, TrainRules.Recoil(door.side, at, S))
 			end
 		end
 	end

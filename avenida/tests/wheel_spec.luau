@@ -368,6 +368,33 @@ return function(t)
 		end
 	end
 
+	-- a cena do alto: sai da cara de quem está sentado, sem tranco dentro de cada tomada, e sobra tempo para o PULA! com a roda ainda parada
+	local S = C.Scene
+	local whole = 0
+	local function same(got, want, msg)
+		t.eq(got and table.concat(got, " "), table.concat(want, " "), msg)
+	end
+	for n, shot in S.Shots do
+		local at, look, lens = W.Scene(whole, S)
+		same(at, shot.From, "a tomada " .. n .. " começa no lugar dela")
+		same(look, shot.Look[1], "e olha para onde pede")
+		near(lens, shot.Lens[1], 1e-9, "com a lente dela")
+		local last = at
+		for i = 1, 60 do
+			local now = W.Scene(whole + shot.Time * i / 60 - 1e-6, S)
+			local step = math.sqrt((now[1] - last[1]) ^ 2 + (now[2] - last[2]) ^ 2 + (now[3] - last[3]) ^ 2)
+			t.check(step < 0.6, ("a tomada %d dá um tranco: %.2f studs num quadro"):format(n, step))
+			t.check(now[1] ^ 2 + now[2] ^ 2 + now[3] ^ 2 > 36, "a câmera não entra na cabine")
+			last = now
+		end
+		near(last[1], shot.To[1], 1e-3, "e acaba no fim")
+		whole += shot.Time
+	end
+	t.eq((W.Scene(whole + 1e-6, S)), nil, "acabou")
+	same((W.Scene(-1, S)), S.Shots[1].From, "antes da hora: o primeiro quadro")
+	t.check(whole >= 3 and whole <= 5, "uma cena curta")
+	t.check(whole + S.Out + 1.5 <= C.Top, "dá tempo de apertar o PULA! com a roda parada")
+
 	---------------------------------------------------------------------
 	-- o voo
 	---------------------------------------------------------------------

@@ -210,3 +210,18 @@ def test_podium_steps():
         near = [p[1] for p in tops if abs(p[0] - x) < 1.0 and abs(p[2] - z) < 1.0]
         assert near and max(near) == pytest.approx(y, abs=0.1), place
     assert corrida.PODIO[1][1] > corrida.PODIO[2][1] > corrida.PODIO[3][1]
+
+
+@pytest.mark.parametrize("name", ["corrida", "medalha_1", "medalha_2", "medalha_3", "garrafinha"])
+def test_icons(name):
+    """256 x 256, fundo transparente, o desenho inteiro dentro do quadro, e o nome na lista de imagens."""
+    from PIL import Image
+
+    with Image.open(os.path.join(AVENIDA, "art", "icons", name + ".png")) as im:
+        assert im.size == (256, 256) and im.mode == "RGBA"
+        alpha = im.getchannel("A")
+        assert all(alpha.getpixel(p) == 0 for p in ((0, 0), (255, 0), (0, 255), (255, 255)))
+        x0, y0, x1, y1 = alpha.getbbox()
+        assert x0 >= 1 and y0 >= 1 and x1 <= 255 and y1 <= 255 and max(x1 - x0, y1 - y0) >= 200
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "AssetIds.luau"), encoding="utf-8") as f:
+        assert re.search(rf'^\t{name} = "', f.read(), re.M), f"{name} falta no AssetIds"

@@ -131,7 +131,7 @@ def test_moods_are_pictures_not_words():
         with open(os.path.join(src, *path), encoding="utf-8") as f:
             return f.read()
     ids = read("ReplicatedStorage", "Shared", "AssetIds.luau")
-    for kind in ("susto", "grito", "celular", "bravo", "suor", "algema"):
+    for kind in ("susto", "grito", "celular", "bravo", "suor", "algema", "pergunta"):
         assert re.search(rf'^\tmood_{kind} = "(rbxassetid://\d+)?",$', ids, re.M), kind
         with Image.open(os.path.join(AVENIDA, "art", "icons", f"mood_{kind}.png")) as im:
             assert (im.size, im.mode) == ((512, 512), "RGBA"), kind

@@ -23,6 +23,7 @@
 
 	NA TELA: Hop(u) -> quanto do caminho do pulinho (chão e banco), a altura dele (0 a 1)
 	  Swing(swing, plan, now, dt, pod, pods, radius, C): o balanço da cabine ({ Angle, Speed }), nunca mais que C.Swing.Max
+	  Scene(t, C.Scene) -> a câmera da cena do alto, para onde ela olha e a lente; nil = acabou
 
 	O VOO de guarda-sol: Fall(t, C) -> a altura (a partir de onde pulou), a velocidade para cima      AirTime(height, C) -> até o chão
 	  Steer(heading, want, dt, C) -> o rumo, virando aos poucos para onde o direcional pede
@@ -341,6 +342,24 @@ function WheelRides.Swing(swing: any, plan: Plan, now: number, dt: number, pod: 
 			swing.Speed = 0
 		end
 	end
+end
+
+-- a cena do alto, `t` s depois do começo: a câmera, para onde ela olha (studs no mundo, a partir de quem está sentado) e a lente; nil = acabou
+function WheelRides.Scene(t: number, S: any): ({ number }?, { number }?, number?)
+	for _, shot in S.Shots do
+		if t < shot.Time then
+			local u = math.max(t, 0) / shot.Time
+			local k = u * u * (3 - 2 * u)
+			local at, look = {}, {}
+			for i = 1, 3 do
+				at[i] = shot.From[i] + (shot.To[i] - shot.From[i]) * k
+				look[i] = shot.Look[1][i] + (shot.Look[2][i] - shot.Look[1][i]) * k
+			end
+			return at, look, shot.Lens[1] + (shot.Lens[2] - shot.Lens[1]) * k
+		end
+		t -= shot.Time
+	end
+	return nil, nil, nil
 end
 
 ---------------------------------------------------------------------

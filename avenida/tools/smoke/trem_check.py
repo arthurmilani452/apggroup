@@ -319,6 +319,8 @@ local ok, err = pcall(function()
 	r.fell = waitFor(function() return root.Anchored and officer:GetAttribute("Knocked") ~= true end, 0.6)
 	local tFall = os.clock()
 	r.event = #events == 1 and events[1].Model == officer and events[1].Seconds == T.Slam.Fall
+	task.wait(T.Slam.Shove + 0.1) -- o baque: caído a Back da porta, de frente para ela, e o pé não a atravessa
+	r.back = math.abs((root.Position - plane[2]):Dot(along) + T.Slam.Back) < 0.06 and root.CFrame.LookVector:Dot(along) > 0.9
 	r.opens = waitFor(function() return not doors[2].Tranca.CanCollide end, 4)
 	r.openSecs = os.clock() - t0
 	r.up = waitFor(function() return not root.Anchored end, 4)
@@ -542,6 +544,7 @@ ROWS = [  # (texto, {campo: valor esperado, ou uma função que diz se o valor s
      dict(pre=True, woke=True, waits=True, slam=True, shut=True, fresh=True)),
     ("o policial de longe segue em pé; o que chega na porta fechada cai uma vez só, e a tela fica sabendo (TrainSlam)",
      dict(standing=True, fell=True, event=True, once=True)),
+    ("o baque o joga para trás, até 3,2 studs da porta e ainda de frente para ela: no tombo o pé não a atravessa", dict(back=True)),
     ("ela abre sozinha em 2,4 s; ele levanta em uns 2 s e volta a perseguir",
      dict(opens=True, openSecs=lambda v: 2.1 <= v <= 3.0, up=True, fallSecs=lambda v: 1.5 <= v <= 3.0, again=True)),
     ("[decisão] a mesma porta descansa, outra bate, e a terceira da mesma perseguição não", dict(rests=True, second=True, third=True)),

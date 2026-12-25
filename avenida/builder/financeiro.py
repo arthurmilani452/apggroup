@@ -81,7 +81,7 @@ def _model(parent, name, model, x, y0, z, ry, scale=1.0, **kw):
     return m, q
 
 
-def _prism(q, m, y0, y1, w, d, r, color, mat="SmoothPlastic", name="Tower"):
+def _prism(q, m, y0, y1, w, d, r, color, mat="SmoothPlastic", name="OfficeWall"):
     """Um andar de canto redondo: duas caixas cruzadas e um cilindro em cada canto (as beiradas a 0,02 uma da outra, para não cintilar)."""
     y, h = (y0 + y1) / 2, y1 - y0
     q.box(m, name, (0, y, 0), (w, h, d - 2 * r), color, mat)
@@ -93,15 +93,16 @@ def _prism(q, m, y0, y1, w, d, r, color, mat="SmoothPlastic", name="Tower"):
 
 def _door(q, m, w, top, ring=GOLD):
     """A porta de topo redondo com o aro dourado, na face da frente (w)."""
-    for d, dw, color in ((5.6, 0.1, ring), (4.6, 0.2, SHINE)):
-        q.box(m, "TowerDoor", (0, 0.4 + (top - d / 2 - 0.4) / 2, w - dw / 2), (d, top - d / 2 - 0.4, 0.3 + dw), color)
+    for k, (d, dw, color) in enumerate(((5.6, 0.1, ring), (4.6, 0.2, SHINE))):  # (o pé e as costas da folha a 0,02 dos do aro)
+        foot = 0.4 + 0.02 * k
+        q.box(m, "TowerDoor", (0, (foot + top - d / 2) / 2, w - dw / 2 - 0.01 * k), (d, top - d / 2 - foot, 0.3 + dw - 0.02 * k), color)
         q.cyl(m, "TowerDoor", (0, top - d / 2, w - dw / 2), 0.3 + dw, d - 0.04, color, axis="z")
 
 
 def _tip(q, m, u, y, w, half, drop, thick, color):
     """A ponta de baixo da gravata: duas cunhas que se encontram no meio."""
     for s in (-1, 1):
-        q.wedge(m, "Tie", (u + s * half / 2, y - drop / 2, w), (thick, drop, half), ((0.0, 0.0, -s), (0.0, -1.0, 0.0), (-s, 0.0, 0.0)), color)
+        q.wedge(m, "Tie", (u + s * half / 2, y - drop / 2, w), (thick, drop, half), ((0.0, 0.0, -s), (0.0, -1.0, 0.0), (-s, 0.0, 0.0)), color, CastShadow=False)
 
 
 def tower_tie(parent, x, y0, z, ry):
@@ -113,13 +114,13 @@ def tower_tie(parent, x, y0, z, ry):
     _prism(q, m, 7.85, 51.5, 28.0, 25.0, 6.0, GLASS)
     for k in range(1, 7):
         y = 7.9 + 6.4 * k - 0.65
-        q.box(m, "TowerBand", (0, y, 0), (28.5, 1.1, 13.4), STONE)
-        q.box(m, "TowerBand", (0, y, 0), (16.4, 1.0, 25.5), STONE)
+        q.box(m, "OfficeBand", (0, y, 0), (28.5, 1.1, 13.4), STONE)
+        q.box(m, "OfficeBand", (0, y, 0), (16.4, 1.0, 25.5), STONE)
     _prism(q, m, 51.4, 55.0, 30.4, 27.4, 7.0, STONE)
     face = -12.9
     q.box(m, "Tie", (0, 51.2, face - 1.1), (4.0, 3.4, 0.7), NAVY)
-    for y, h, w in ((46.0, 7.4, 3.2), (38.9, 7.2, 4.2), (31.9, 7.2, 5.2)):
-        q.box(m, "Tie", (0, y, face), (w, h, 0.6), NAVY)
+    for y, h, w, thick in ((46.0, 7.4, 3.2, 0.6), (38.9, 7.2, 4.2, 0.56), (31.9, 7.2, 5.2, 0.6)):
+        q.box(m, "Tie", (0, y, face), (w, h, thick), NAVY)
         q.box(m, "TieStripe", (0, y, face - 0.08), (w + 0.04, 0.9, 0.6), GOLD)
     _tip(q, m, 0, 28.32, face, 2.6, 2.4, 0.6, NAVY)
     q.cyl(m, "TiePin", (0, 42.5, face - 0.3), 0.7, 3.0, GOLD, axis="z")
@@ -132,10 +133,10 @@ def tower_tie(parent, x, y0, z, ry):
 def tower_coins(parent, x, y0, z, ry):
     """A torre de moedas: seis moedas de vidro verde com a beirada dourada, uma em cima da outra e nenhuma bem alinhada."""
     m, q = _model(parent, "OfficeTower", "TorreFinanceira2", x, y0, z, ry)
-    q.cyl(m, "Tower", (0, 0.7, 0), 1.4, 28.6, STONE)
+    q.cyl(m, "OfficeWall", (0, 0.7, 0), 1.4, 28.6, STONE)
     for k, (u, w, r) in enumerate(((0, 0, 13.4), (0.6, -0.3, 12.7), (-1.0, 0.5, 12.2), (0.8, 0.6, 11.6), (-0.3, -0.8, 11.0), (1.5, 0.2, 10.4))):
         y = 1.3 + 11.0 * k
-        q.cyl(m, "Tower", (u, y + 5.5, w), 9.0, 2 * r - 0.8, BILL if k % 2 == 0 else BILL2)
+        q.cyl(m, "OfficeWall", (u, y + 5.5, w), 9.0, 2 * r - 0.8, BILL if k % 2 == 0 else BILL2)
         for dy in (0.6, 10.4):
             q.cyl(m, "TowerRim", (u, y + dy, w), 1.2 - 0.02 * k, 2 * r, GOLD)
         for a in (-24, 24) if k % 2 == 0 else (0,):
@@ -171,13 +172,13 @@ def tower_bolsa(parent, x, y0, z, ry):
 def tower_calculator(parent, x, y0, z, ry):
     """A calculadora: o prédio roxo de canto redondo com o visor, as dezesseis teclas e a fita de papel saindo por cima."""
     m, q = _model(parent, "OfficeTower", "TorreFinanceira4", x, y0, z, ry)
-    q.box(m, "Tower", (0, 20.4, 0), (24.0, 34.0, 15.1), PURPLE)
-    q.box(m, "Tower", (0, 20.4, 0), (18.0, 40.0, 15.0), PURPLE)
+    q.box(m, "OfficeWall", (0, 20.4, 0), (24.0, 34.0, 15.1), PURPLE)
+    q.box(m, "OfficeWall", (0, 20.4, 0), (18.0, 40.0, 15.0), PURPLE)
     for a in (-1, 1):
         for b in (-1, 1):
-            q.cyl(m, "Tower", (a * 9.0, 20.4 + b * 17.0, 0), 15.05, 6.0, PURPLE, axis="z")
+            q.cyl(m, "OfficeWall", (a * 9.0, 20.4 + b * 17.0, 0), 15.05, 6.0, PURPLE, axis="z")
     q.box(m, "Screen", (0, 33.6, -7.5), (21.2, 8.8, 0.5), NAVY)
-    q.box(m, "Screen", (0, 33.6, -7.65), (20.0, 7.6, 0.5), LCD)
+    q.box(m, "Screen", (0, 33.6, -7.65), (20.0, 7.56, 0.5), LCD)
     for k, h in enumerate((4.4, 4.4, 4.4, 4.4)):
         q.box(m, "ScreenDigit", (8.0 - 3.6 * k, 33.4, -7.8), (2.2, h, 0.4), BILL2)
         q.box(m, "ScreenDigit", (8.0 - 3.6 * k, 33.4 + (0.9 if k % 2 else -0.9), -7.85), (0.9, 1.5, 0.4), LCD)

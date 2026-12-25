@@ -13,7 +13,7 @@ mapa pronto) desviam sozinhos.
 import math
 
 from common import BALL, CYL, part
-from decor import FACE_BACK, FACE_FRONT, FONT_BLACK, SIZING_PPS, D
+from decor import FACE_BACK, FACE_FRONT, FONT_FAT, SIZING_PPS, D
 from placas import _spins
 from rbxlx import CF, Color, Inst, Int, Token, UDim2
 from swap import anchor, hitbox
@@ -31,7 +31,7 @@ RED, BLUE, WHITE, INK = (236, 58, 62), (36, 104, 232), (255, 252, 244), (30, 30,
 
 def _label(name, y, h, color, text, key=None):
     return Inst("TextLabel", name, Position=UDim2(0.04, 0, y, 0), Size=UDim2(0.92, 0, h, 0), BackgroundTransparency=1.0, Text=text, TextScaled=True,
-                Font=Token(FONT_BLACK), TextColor3=Color.rgb(*color), ZIndex=Int(2), attributes={"TextKey": key} if key else {})
+                Font=Token(FONT_FAT), TextColor3=Color.rgb(*color), ZIndex=Int(2), attributes={"TextKey": key} if key else {})
 
 
 def _gui(name, face):

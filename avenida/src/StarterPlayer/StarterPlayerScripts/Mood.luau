@@ -2,9 +2,10 @@
 	Mood (ModuleScript em StarterPlayer > StarterPlayerScripts): o desenhinho em cima da cabeça de quem é da cidade: policial, segurança, o cachorro do
 	carro-forte, atendente, pedestre e bicho. Pedido do dono (24/12/2026): ninguém da rua fala com texto na tela, que ela fica cheia; só um desenho
 	pequeno, sem balão, quando acontece alguma coisa.
-	  • Mood.Pop(kind, where, high?, chase?) -> boolean   o desenho `kind` (Config.Mood.Icons), `high` studs acima de `where` (uma peça, ou uma função que
+	  • Mood.Pop(kind, where, high?, chase?, sure?) -> boolean   o desenho `kind` (Config.Mood.Icons), `high` studs acima de `where` (uma peça, ou uma função que
 	                                                      dá o lugar). Um de cada vez na tela inteira, Gap segundos entre dois, até Far studs e nunca no
-	                                                      meio de uma cena; durante a fuga, só com `chase` (quem persegue). true = apareceu
+	                                                      meio de uma cena; durante a fuga, só com `chase` (quem persegue). `sure` = passa na frente
+	                                                      do que está na tela e do respiro (o "?" de quem se perdeu no labirinto). true = apareceu
 	  • Mood.Clear()                                      tira o que está na tela
 	Sem a imagem enviada (AssetIds), nada aparece: nunca um texto no lugar dela. As contas: Shared/MoodRules.
 ]]
@@ -40,7 +41,7 @@ function Mood.Clear()
 	end
 end
 
-function Mood.Pop(kind: string, where: BasePart | (() -> Vector3?), high: number?, chase: boolean?): boolean
+function Mood.Pop(kind: string, where: BasePart | (() -> Vector3?), high: number?, chase: boolean?, sure: boolean?): boolean
 	local image = AssetIds[M.Icons[kind] or ""]
 	local camera = Workspace.CurrentCamera
 	if type(image) ~= "string" or image == "" or not camera then
@@ -63,9 +64,11 @@ function Mood.Pop(kind: string, where: BasePart | (() -> Vector3?), high: number
 		Busy = SceneKit.Busy(),
 		Chased = player:GetAttribute("Chased") == true,
 		Chase = chase,
+		Sure = sure,
 	}, M) then
 		return false
 	end
+	Mood.Clear()
 	quiet = now + M.Time + M.Gap
 	local up = Vector3.new(0, high or M.High, 0)
 	local point = Instance.new("Attachment")

@@ -330,7 +330,7 @@ def shell(q, bank):
     q.hit(m, (0.0, 29.2, 26.0), (54.0, 16.0, 40.0))
     q.hit(m, (0.0, 38.35, 26.0), (29.6, 3.3, 29.6), round_=True)
     q.anchor(m, "CofraoPredio", alphas=SEE_THROUGH)
-    m.attributes.update(NightGlow="Lampada,Janela", NightSign=True, NightTone=0.85)  # uma peça só de cada: fora do sorteio das janelas da rua
+    m.attributes["NightTone"] = 0.85  # as lâmpadas e as janelas são uma peça só, a Lampada: acende sempre, fora do sorteio das janelas da rua
 
     plaza = Inst("Model", "Plaza")
     bank.add(plaza)
@@ -586,7 +586,7 @@ def backroom(q, bank):
     q.cyl(m, "BucketRim", (-29.2, 1.8, 10.2), 0.24, 2.3, STEEL3, "Metal")
     q.rod(m, "Mop", (-29.1, 1.0, 10.1), (-28.0, 7.4, 8.7), 0.28, wood)
     q.ball(m, "MopHead", (-29.1, 1.9, 10.1), 1.3, CREAM)
-    box, bin_ = Inst("Model", "FuseBox"), Inst("Model", "Bin")
+    box, bin_ = Inst("Model", "FuseBox"), Inst("Model", "OfficeBin")
     m.add(box)
     m.add(bin_)
     q.anchor(box, "CaixaLuz", (-32.6, 2.2, 7.8), ry=180)

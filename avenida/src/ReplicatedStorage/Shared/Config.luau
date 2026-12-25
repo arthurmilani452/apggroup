@@ -2146,6 +2146,20 @@ Config.Wheel = {
 	-- graus/s. O servidor confere com folga: Slack studs de distância, High de altura e Late segundos; pousou = chão a até Skin do pé.
 	-- Grip = o guarda-sol, a partir do HumanoidRootPart: o cabo fica nas mãos da pose ParasolFly
 	Fly = { Speed = 34, Fall = 9, Hop = 14, Gravity = 40, Turn = 90, Slack = 24, High = 9, Late = 2.5, Skin = 1.2, Grip = { 0, 2.85, -1.08 } },
+	-- a cena lá de cima (WheelRides.Scene): a câmera (From -> To), para onde ela olha e a lente, em studs do mundo a partir de quem está sentado. Sai
+	-- da cara da pessoa e mostra a avenida até a Cidade Neon; depois, por trás da roda, o mar, o arco e o caminho da praça. Blend e Out: a ida e a volta
+	Scene = {
+		Blend = 0.5, Out = 0.5,
+		Shots = {
+			{ Time = 2.6, From = { -7.4, 1.4, -0.2 }, To = { -17, 9.5, -7 }, Look = { { 0, 0.5, -0.5 }, { 0, 0, -8.5 } }, Lens = { 46, 62 } },
+			{ Time = 2, From = { 15, 13, 22 }, To = { 24, 21, 35 }, Look = { { -34, -12, -46 }, { -34, -16, -46 } }, Lens = { 60, 62 } },
+		},
+	},
+	-- na tela (WheelRide): até Near a roda se mexe em todo quadro; daí até Far, 20 vezes por segundo; mais longe, a cada Slow s. Lever = quanto o siri
+	-- empurra a alavanca (graus); Hop = a altura do pulinho; Open = o guarda-sol abrindo (s); Bank = o corpo deita na curva (graus); Run = a corridinha
+	-- de quem pousa (studs/s); Push = a força que leva o corpo no voo (por unidade de massa); Wall = parede a tantos studs na frente: desce reto;
+	-- Button = o PULA!
+	Look = { Near = 150, Far = 420, Slow = 0.25, Lever = 32, Hop = 2.2, Open = 0.3, Bank = 14, Run = 12, Push = 1200, Wall = 3, Button = { Y = 0.68, W = 300, H = 96 } },
 }
 
 -- Placas no mundo (BillboardGui local)
@@ -3234,6 +3248,20 @@ Config.Models = {
 	BecoArcade = 0,
 	GatoBandido = 0,
 	PlacaMolhado = 0,
+	-- o Jardim da Madame, o labirinto do Bairro Nobre (art/blender/Labirinto.py). 0 = ainda não enviado: ficam os blocos
+	SebeReta = 0,
+	SebeLonga = 0,
+	SebeFalsa = 0,
+	SebeQuina = 0,
+	SebeArco = 0,
+	PodaPombo = 0,
+	PodaGato = 0,
+	PodaCapivara = 0,
+	QuepePerdido = 0,
+	MadameEstatua = 0,
+	PlacaMadame = 0,
+	CaminhoNobre = 0,
+	CanteiroNobre = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -4449,6 +4477,8 @@ Config.Train = {
 		Wait = 1.5, -- (s) para sair do vão e ele ficar livre; passou disso, a porta esquece
 		Doorway = 1.8, -- (studs) o vão: com gente aqui a porta não fecha
 		Bump = 3.6, -- (studs) o policial a até isto da porta fechada deu de cara nela
+		Back = 3.2, Shove = 0.16, -- (studs, s) o baque o joga até isto da porta: no tombo o pé vai 2,73 studs à frente dele, e não a atravessa
+		Lane = 1.2, -- (studs) quanto ele pode cair fora do meio do corredor (mais que isto tem móvel)
 		Half = 3.3, High = 7, -- (studs) a meia largura e a meia altura do vão, com folga
 		Jump = 16, -- (studs) um passo maior que isto é teleporte
 	},
@@ -4469,5 +4499,17 @@ Config.Train = {
 for _, name in { "TremApito", "TremPorta", "TremTombo" } do
 	(Config.Sounds :: any)[name] = ""
 end
+
+-- O JARDIM DA MADAME, o labirinto de cerca viva do Bairro Nobre onde se despista a polícia (builder/labirinto.py, Shared/MazeRules, Game/Maze e
+-- MazeFX). O desenho e o lugar são lidos do mapa (Workspace.Map.Labirinto); aqui só as contas.
+Config.Maze = {
+	Patience = 0.5, -- sem ver a pessoa, o policial desiste nesta parte do Config.Police.GiveUpAfter (15 s: aqui, 7,5 s desde que a viu pela última vez)
+	Look = 0.8, -- (s) chegou onde a viu e ela não está à vista: para e olha para os lados
+	Pace = 0.7, -- perdido, anda nesta parte da velocidade dele
+	Ask = 2.4, -- (s) entre dois "?" do mesmo policial
+	Body = 1.2, -- (studs) a folga do corpo dele até a cerca
+}
+Config.Police.Moods.Lost = "Pergunta" -- perdeu a pessoa de vista: o desenhinho de "?"
+Config.Mood.Icons.Pergunta = "mood_pergunta"
 
 return Config

@@ -11,7 +11,7 @@
 	O que as telas leem: no modelo FruitWheel, o atributo Plan (WheelRides.Read). No boneco, Wheel (a cabine, de 1 a 12), WheelIn e WheelOut (a hora em
 	que sentou e em que levantou) e Parasol (a hora em que pulou, até pousar).
 	  Wheel.Make(deps)          quem está na fila, na cabine e no ar, sem peça nenhuma (tests/wheel_server_spec.luau)
-	  Wheel.Setup(model)        liga uma roda do mapa: o prompt e o passo (o Init acha a do jogo; o tools/smoke/roda_check.py monta a dele)
+	  Wheel.Ask(player), Wheel.Jump(player)   o que o prompt e o PULA! pedem (a conferência ao vivo chama daqui)
 	  Wheel.IsRiding(player)    sentado, descendo o degrau ou no ar
 	  Wheel.OnPlayerRemoving(player)
 ]]
@@ -292,7 +292,7 @@ local function bodyOf(place: Place, player: any): Body?
 		Knocked = character:GetAttribute("Knocked") == true,
 		Moved = ride ~= nil and (at - ride.at).Magnitude > AWAY,
 		Carrying = (carry ~= nil and carry.IsCarrying(player) == true) or (tonumber(character:GetAttribute("Carrying")) or 0) > 0,
-		Chased = isPlayer(player) and player:GetAttribute("Chased") == true,
+		Chased = player:GetAttribute("Chased") == true,
 		Invading = ride == nil and invading(player),
 		Far = (at - place.board).Magnitude,
 		X = at.X,
@@ -336,7 +336,10 @@ local function move(player: any, ride: Ride, to: CFrame)
 	ride.root.AssemblyLinearVelocity, ride.root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 	ride.at = to.Position
 	if Registry.Carry and Registry.Carry.Shift then
-		Registry.Carry.Shift(player, to.Position - from) -- quem mexeu nele foi o jogo
+		local ok, err = pcall(Registry.Carry.Shift, player, to.Position - from) -- quem mexeu nele foi o jogo
+		if not ok then
+			warn("[Wheel] Carry.Shift falhou:", err) -- e a volta segue: quem está nela ainda tem de sair
+		end
 	end
 end
 
@@ -388,7 +391,8 @@ local function readPlace(model: Model): Place?
 	}
 end
 
-function Wheel.Setup(model: Model): any
+-- liga uma roda do mapa: o prompt e as peças dela; nil = falta alguma
+local function open(model: Model): any
 	local place = readPlace(model)
 	if not place then
 		warn("[Wheel] " .. model:GetFullName() .. ": sem Hub, Board, Leave ou os atributos da roda")
@@ -468,7 +472,7 @@ function Wheel.Setup(model: Model): any
 			end
 		end,
 		Notify = function(player, key, tone)
-			if isPlayer(player) and player.Parent and Registry.Remotes then
+			if player.Parent then
 				Registry.Remotes.NotifyPlayer(player, key, nil, tone)
 			end
 		end,
@@ -487,6 +491,18 @@ function Wheel.IsRiding(player: any): boolean
 	return system ~= nil and system.IsRiding(player)
 end
 
+-- o que o prompt do deck e o botão PULA! pedem
+function Wheel.Ask(player: any): (boolean, string?)
+	if not system then
+		return false, "character"
+	end
+	return system.Ask(player)
+end
+
+function Wheel.Jump(player: any): boolean
+	return system ~= nil and system.Jump(player)
+end
+
 function Wheel.OnPlayerRemoving(player: any)
 	if system then
 		system.Forget(player)
@@ -495,14 +511,14 @@ end
 
 function Wheel.Init()
 	local model = workspace:FindFirstChild("FruitWheel", true)
-	system = if model and model:IsA("Model") then Wheel.Setup(model) else nil
+	system = if model and model:IsA("Model") then open(model) else nil
 	if not system then
 		warn("[Wheel] a roda-gigante não está no mapa")
 		return
 	end
 	Registry.Remotes.Wheel.OnServerEvent:Connect(function(player: Player, what: any)
 		if what == "Jump" and Registry.RateLimit.Allow(player, "WheelJump", C.Rate) then
-			system.Jump(player)
+			Wheel.Jump(player)
 		end
 	end)
 	task.spawn(function()

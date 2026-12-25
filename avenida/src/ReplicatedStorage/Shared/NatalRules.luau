@@ -161,6 +161,7 @@ local SNOW: { [string]: { [string]: any } } = {
 	ArvoreFlorida = { CopaClara = 0.75, Copa = 0.4, CopaEscura = 0.12, Folha = 0.5, FolhaEscura = 0.16 },
 	Arbusto1 = LEAF, Arbusto2 = LEAF, Arbusto3 = LEAF, ArbustoEsconde = LEAF,
 	CercaViva = LEAF, ArcoCercaViva = LEAF, TopiariaBola = LEAF, TopiariaTorre = LEAF,
+	SebeReta = LEAF, SebeLonga = LEAF, SebeFalsa = LEAF, SebeQuina = LEAF, SebeArco = LEAF, PodaPombo = LEAF, PodaGato = LEAF, PodaCapivara = LEAF, CanteiroNobre = LOW,
 	Canteiro = LOW, CanteiroPraca = LOW, Flores = LOW, TufoFlores = LOW, Vaso = LOW,
 	CasinhaBairro1 = HOUSE, CasinhaBairro2 = HOUSE, CasinhaBairro3 = HOUSE,
 	Mansao = { Telhado = 0.86 },
