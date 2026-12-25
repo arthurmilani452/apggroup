@@ -2999,6 +2999,22 @@ Config.Models = {
 	TravaVazia = 129952656753608,
 	Trave = 124665154223167,
 	TremBrinquedo = 140103307276508,
+	TremCarga = 0,
+	TremCorreio = 0,
+	TremCorreioDentro = 0,
+	TremDuna = 0,
+	TremLeito = 0,
+	TremLeitoDentro = 0,
+	TremLoco = 0,
+	TremPalpebra = 0,
+	TremPassagem = 0,
+	TremPorta = 0,
+	TremRestaurante = 0,
+	TremRestauranteDentro = 0,
+	TremTatu = 0,
+	TremTouca = 0,
+	TremTrilho = 0,
+	TremZ = 0,
 	TufoFlores = 134317653790218,
 	UrsoGigante = 127985395629115,
 	VaraPesca = 106078648964488,
@@ -3849,5 +3865,42 @@ Config.Store = {
 		Banner = 5, -- o cartaz com o nome de quem deu a festa fica tantos segundos
 	},
 }
+
+-- O EXPRESSO COCHILO, o trem abandonado do Deserto (builder/trem.py, Shared/TrainRules, Game/Train, TrainFX). Os lugares são lidos do mapa
+-- (Workspace.Trem); aqui só as contas. Medidas no frame de cada porta: a origem no meio do vão, Z ao longo do trem.
+Config.Train = {
+	-- a PORTA NA CARA: quem é perseguido atravessa uma porta entre vagões e ela fecha atrás dele
+	Slam = {
+		PerChase = 2, -- no máximo tantas por perseguição
+		Rest = 20, -- (s) cada porta descansa
+		Fall = 2, -- (s) o policial no chão, vendo estrelinhas (o mesmo tombo da casca de banana)
+		Hold = 2.4, -- (s) fechada; depois abre sozinha
+		Close = 0.14, Open = 0.7, -- (s) o tempo de bater e o de abrir
+		Forget = 8, -- (s) sem ninguém atrás: a perseguição acabou e a próxima começa do zero
+		Reach = 40, -- (studs) só bate se tem policial ou segurança vindo atrás a até isto
+		Past = 2.4, -- (studs) a pessoa já saiu do vão
+		Wait = 1.5, -- (s) para sair do vão e ele ficar livre; passou disso, a porta esquece
+		Doorway = 1.8, -- (studs) o vão: com gente aqui a porta não fecha
+		Bump = 3.6, -- (studs) o policial a até isto da porta fechada deu de cara nela
+		Half = 3.3, High = 7, -- (studs) a meia largura e a meia altura do vão, com folga
+		Jump = 16, -- (studs) um passo maior que isto é teleporte
+	},
+	-- o trem ACORDA quando alguém perseguido entra: a pálpebra abre, o farol acende, apito, fumaça, balanço, e o tatu pula
+	Wake = {
+		Time = 10, Rest = 15, -- (s) acordado, e o descanso até poder acordar de novo
+		Lift = 0.5, Drop = 3, Blink = 4.6, -- (s) a pálpebra: abre de susto, cai devagar no fim, e a piscada no meio
+		Rock = 1.1, Beat = 0.8, -- (graus, vezes por segundo) o balanço dos vagões
+		Flicker = 1.6, Dim = 0.25, -- (vezes por segundo, parte da luz) as lâmpadas de dentro
+		Hop = 2.4, Air = 0.7, -- (studs, s) o pulo do condutor
+		Beam = { Range = 60, Brightness = 5, Angle = 46 }, -- o farol aceso
+		Puffs = 9, -- as baforadas da chaminé enquanto está acordado
+	},
+	Snore = { Every = { 7, 11 }, Far = 170 }, -- (s) dormindo, um "Z" de vapor de vez em quando, para quem está a até tantos studs
+	Show = { Far = 260, Swing = 110 }, -- (studs) até onde a tela mexe no trem, e até onde os vagões balançam
+}
+-- os sons do trem: sem ID, mudos (o apito, a porta batendo e o tombo de quem deu de cara nela)
+for _, name in { "TremApito", "TremPorta", "TremTombo" } do
+	(Config.Sounds :: any)[name] = ""
+end
 
 return Config

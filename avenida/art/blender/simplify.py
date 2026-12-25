@@ -38,6 +38,8 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "MesaSorvete": 15, "EstanteBrinquedos": 15, "TremBrinquedo": 15, "Fliperama": 15, "MaquinaGarra": 15, "RelogioPendulo": 15,
             "Maquina": 15,  # as de dinheiro da base (a MaquinaGarra vem antes)
             "BalcaoRelojoeiro": 15,
+            # o trem do Deserto: corre-se por dentro dele, e o condutor se vê de pertinho (o TremBrinquedo vem antes)
+            "TremTatu": None, "TremPalpebra": None, "TremZ": None, "TremCorreioDentro": 15, "TremRestauranteDentro": 15, "TremLeitoDentro": 15,
             # atrás das cercas e no horizonte
             "CasinhaBairro": 50, "Mansao": 50, "Predio": 50, "Montanha": 100, "Mesa": 100, "Morro": 100, "Vulcao": 100,
             "TorreHorizonte": 100}
