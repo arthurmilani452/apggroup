@@ -2,10 +2,11 @@
 	A bancada do Zé Gazua e as cenas de abrir mala (Shared/MalaPose, MalaLook, MalaActs) em números, para o mala.py montar as fotos e o filme de estudo
 	fora do Roblox: as mesmas contas do jogo, no boneco R15 padrão (boneco_r15.json).
 	  lune run avenida/tools/preview/mala entrada.json saida.json     (rode da pasta do repositório)
-	entrada: { made = { nomes que já têm FBX }, malas = { { Slot, Kind, Ready = true? } }, found = { ids }, times = { ... } } e
+	entrada: { made = { nomes que já têm FBX }, malas = { { Slot, Kind, Ready = true?, Left? = segundos que faltam } }, found = { ids }, times = { ... } } e
 	  a bancada:  { clock = o relógio do primeiro instante, look? = { x, z } }     job? = força o serviço ("Ouvir", "Cochilo"...)
 	  a cena:     { kind, slot, find? = id do achado, aspect, home = { x, y, z, giro } (frame da cena), less? = menos movimento, low? = gráficos leves }
-	saída: { rows = por instante, tudo no frame da bancada: parts, models, shafts, lights, dim, cam?, fov?, body?; beats, length, sounds }
+	saída: { rows = por instante, tudo no frame da bancada: parts, models, shafts, lights, dim, cam?, fov?, body?; beats, length, sounds;
+	  sign, board = onde ficam os escritos do letreiro e da placa; count = { Key = texto do Strings } ou { Text, Kind } da placa }
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -109,7 +110,17 @@ local function bench(row: Row, golden: boolean?)
 end
 
 local rows = {}
-local out: any = { rows = rows }
+local out: any = { rows = rows, sign = MalaPose.Sign, board = MalaPose.Board, count = { Key = "MALA_SIGN_JOB" } }
+do -- a placa, como no MalaBench: a mala que abre primeiro
+	local state = { List = {}, Dry = 0, Given = 0, Found = {} }
+	for _, m in ask.malas or {} do
+		table.insert(state.List, { Slot = m.Slot, Kind = m.Kind, Ready = if m.Ready then 0 else m.Left })
+	end
+	local first = MalaRules.Next(state)
+	if first then
+		out.count = if first.Ready <= 0 then { Key = "MALA_DONE" } else { Text = MalaRules.Clock(first.Ready), Kind = first.Kind }
+	end
+end
 if ask.kind then
 	local MalaActs, RobPose = load("MalaActs"), load("RobPose")
 	local rig = serde.decode("json", fs.readFile("avenida/tools/preview/boneco_r15.json")) :: any
