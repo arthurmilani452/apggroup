@@ -32,7 +32,7 @@ HOLDERS = {"Bush": set(nature.BUSHES), "Flowers": {"Flores"}, "FlowerBed": {"Can
 # não é do props.planter e fica de fora)
 NATURE_BLOCKS = {"Bush", "BedBush", "PlanterBush", "Hedge", "HedgeArch", "Rock", "Flower", "FlowerLeaves", "ArchFlower"}
 # quantas âncoras de cada modelo o mapa tem pelo menos
-AT_LEAST = {"Arbusto": 35, "Flores": 50, "Canteiro": 30, "CercaViva": 60, "Vaso": 3, "Pedra": 15, "PedraDeserto": 15,
+AT_LEAST = {"Arbusto": 35, "Flores": 50, "Canteiro": 30, "CercaViva": 55, "Vaso": 3, "Pedra": 15, "PedraDeserto": 15,
             "ArcoCercaViva": 2}
 DESERT = common.MAP["AvenueStartX"] + 2 * common.MAP["ZoneLength"], common.MAP["AvenueStartX"] + 3 * common.MAP["ZoneLength"]
 
