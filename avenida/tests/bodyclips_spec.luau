@@ -14,12 +14,14 @@ return function(t)
 		"HomeKey", "HomeSneak", -- entrando em casa
 		"DiveReady", "Dive", "DiveDown", "Brace", "Pant", "Stumble", -- a perseguição da polícia
 		"HandsUp", "Panic", "CountCash", "CoinFlip", "LookAround", "TipToe", "Winded", "RollLand", "CheerPunch", "CheerRain", "KneeSlide", "ChineloDance",
+		"WheelSit", "ParasolFly", -- a Roda das Frutas
 	}
 	local LOOPS = {
 		Carry = true, Dizzy = true, SkateRide = true, HomeSneak = true, Brace = true, Pant = true, HandsUp = true, Panic = true, CountCash = true, TipToe = true, Winded = true,
+		WheelSit = true, ParasolFly = true,
 	}
 
-	-- os 41 clipes do contrato, só eles, cada um com o lugar do ID do dono em Config.Animations
+	-- os 43 clipes do contrato, só eles, cada um com o lugar do ID do dono em Config.Animations
 	local count = 0
 	for name in B.Clips do
 		count += 1
