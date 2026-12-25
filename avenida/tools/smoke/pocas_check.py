@@ -155,7 +155,9 @@ local function put(p, pos) p.Character:PivotTo(CFrame.new(pos)) end
 
 -- a tela de mentira: um jogador só, a câmera em cima da cena, o relógio dos desenhos tocado aqui
 local mine, clips = {}, {}
-local camera = { CFrame = CFrame.new(740, 20, 20) }
+local camera = {}
+local function look(at) camera.CFrame = CFrame.new(at + Vector3.new(0, 20, -20)) end -- a tela só desenha a poça perto da câmera
+look(pools[1].Position)
 local beat = signal()
 _G.Tela = {
 	Players = { LocalPlayer = { UserId = 1, GetAttribute = function(_, k) return mine[k] end }, GetPlayers = function() return people end,
@@ -333,6 +335,7 @@ local ok, err = xpcall(function()
 		task.wait(0.1)
 	end
 	PO.Source = function() return {} end -- só a tela olha para ela
+	look(c)
 	who = fake(c)
 	local breath = who.Character:GetAttribute("Stamina")
 	r.run = counted(function() runThrough(who) end)
@@ -344,7 +347,7 @@ local ok, err = xpcall(function()
 	mine.LowGfx = nil
 	camera.CFrame = CFrame.new(c + Vector3.new(0, 0, 400))
 	r.far = counted(function() runThrough(who) end)
-	camera.CFrame = CFrame.new(740, 20, 20)
+	look(c)
 	-- o tombo desenhado: o aviso direto na tela, e um aviso torto não quebra
 	r.splash = counted(function() PuddleFX.On({ Model = cop, At = wet.Position, Seconds = 2 }) task.wait(0.9) end)
 	for _, odd in { false, 7, {}, { At = 3 }, { At = Vector3.zero, Model = 5, Seconds = "x" } } do PuddleFX.On(odd) end
