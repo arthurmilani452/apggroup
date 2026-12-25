@@ -93,6 +93,11 @@ SCALE = {
 # Refeitos para a escala nova sairiam quase iguais (de 0,3 a 7% de triângulos a mais, nas curvas): não vale enviar de novo
 BIGGER_NOW = {"LixeiraEsconde": 2.2, "Lixeira": 1.7, "CarroHatch": 1.45, "CarroSeda": 1.45, "CarroPicape": 1.45, "CarroVelho": 1.45,
               "Viatura": 1.45}
+# a rua larga (25/12) esticou estes numa direção só: os arcos na largura, o meio-fio, a passarela, a duna e o varal no comprimento, as montanhas do
+# horizonte um pouco; o cacto e o vaso cresceram inteiros. Vistos de perto na prévia: nenhum buraco e nenhuma curva quebrada
+BIGGER_NOW |= {"ArcoBairro": 1.43, "ArcoPraia": 1.43, "ArcoDeserto": 1.43, "ArcoNeon": 1.43, "ArcoNobre": 1.43, "ArcoObra": 1.41,
+               "RuaMeioFio": 2.5, "RuaMeioFioNeon": 2.5, "RuaMeioFioNobre": 2.5, "RuaMeioFioCurto": 3.2, "RuaMeioFioCurtoNeon": 1.6, "RuaMeioFioCurtoNobre": 1.6,
+               "Passarela": 2.3, "TremDuna": 1.8, "VaralLuz": 1.7, "MontanhaPedra2": 4.2, "MontanhaNeve1": 4.2, "MontanhaNeve2": 4.2, "Cacto": 2.1, "VasoFinanceiro": 2.3}
 
 
 def on_floor(name):
