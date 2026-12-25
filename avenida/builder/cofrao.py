@@ -28,9 +28,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 import decor  # noqa: E402
+import ruas  # noqa: E402
 import shops  # noqa: E402
 from common import BALL, CF, CYL  # noqa: E402
-from rbxlx import Color, Inst  # noqa: E402
+from rbxlx import Color, Content, Inst, Token, UDim2  # noqa: E402
 from swap import anchor, hitbox  # noqa: E402
 
 ID, ZONE = "Cofrao", 6
@@ -61,6 +62,11 @@ TUBE_IN, TUBE_OUT = (16.0, 0.0, 58.0), (33.0, 8.0, -1.0)
 # o bueiro da praça fica na ponta dela, embaixo da moeda do focinho: à vista de quem chega, fora do caminho da calçada até a porta
 STREET_SEWER, ROOM_SEWER = (-38.5, PLAZA, -8.0), (-34.0, 0.0, 14.0)
 POSTS = ((-11.0, 13.0), (11.0, 13.0))
+# os dois postes da boca da praça, como o Cofrao.py desenha: uma pilha de moedas com um globo em cima (a largura e a altura do que segura quem anda).
+# De noite o globo acende e deita uma luz no chão, um dedo acima da beirada da praça
+MARKS, MARK_SIZE = ((-8.73, -48.12), (-48.12, -8.73)), (4.5, 5.2)
+MARK_POOL = dict(size=21.0, y=0.43, color=(255, 206, 128), alpha=0.34)
+SEE_THROUGH = {"Vidro": 0.6}  # sem isto o vidro do modelo fica opaco e não se vê o saguão da rua (o Swaps lê o Alpha_Vidro da âncora)
 # o que se mexe no porco, como o Cofrao.py desenha: a moeda desce pela fenda; as orelhas e os olhos giram de lado a lado
 PIG_AT, PIG_PARTS = (0.0, 40.0, 26.0), {"Moeda": ((0.0, 20.0, 1.6), (0.0, 1.0, 0.0)), "Orelhas": ((0.0, 16.4, -2.6), (1.0, 0.0, 0.0)),
                                        "Olhos": ((0.0, 12.813, -8.551), (1.0, 0.0, 0.0))}
@@ -323,7 +329,7 @@ def shell(q, bank):
     q.hit(m, (0.0, 26.0, -1.0), (42.0, 12.0, 14.0))
     q.hit(m, (0.0, 29.2, 26.0), (54.0, 16.0, 40.0))
     q.hit(m, (0.0, 38.35, 26.0), (29.6, 3.3, 29.6), round_=True)
-    q.anchor(m, "CofraoPredio")
+    q.anchor(m, "CofraoPredio", alphas=SEE_THROUGH)
     m.attributes.update(NightGlow="Lampada,Janela", NightSign=True, NightTone=0.85)  # uma peça só de cada: fora do sorteio das janelas da rua
 
     plaza = Inst("Model", "Plaza")
@@ -347,6 +353,10 @@ def shell(q, bank):
         mouth(q.box, ("MouthRim",), s * (MOUTH / 2 + 1.4), PLAZA - 0.02, 3.0, 0.6, rim - 1.6, GOLD)
     mouth(q.hit, (), 0.0, PLAZA, MOUTH + 5.8, 1.0, rim - 1.6)
     q.anchor(plaza, "CofraoPraca")
+    plaza.attributes["NightTone"] = 0.72  # os globos acesos, sem estourar
+    for u, w in MARKS:
+        q.hit(plaza, (u, PLAZA + MARK_SIZE[1] / 2, w), (MARK_SIZE[0], MARK_SIZE[1], MARK_SIZE[0]), round_=True)
+        mark_pool(q, plaza, u, w)
 
     name = Inst("Model", "Name")
     bank.add(name)
@@ -357,6 +367,19 @@ def shell(q, bank):
     q.anchor(name, "CofraoNome", alphas={"NomeEn": 1, "ContornoEn": 1})
     name.attributes.update(NightGlow="NomePt,NomeEn", NightSign=True, NightTone=0.6)
     return m
+
+
+def mark_pool(q, parent, u, w):
+    """A poça de luz de um poste da boca (a dos postes da rua, ruas.POOL): apagada de dia, o NightLights acende de noite."""
+    url = shops.ASSET_IDS.get(ruas.POOL["image"])
+    if not url:
+        return
+    size = MARK_POOL["size"]
+    p = q.ghost(parent, "MarkPool", (u, PLAZA + MARK_POOL["y"], w), (size, 0.02, size), CastShadow=False)
+    image = Inst("ImageLabel", "Luz", Size=UDim2(1, 0, 1, 0), BackgroundTransparency=1.0, Image=Content(url), ImageColor3=Color.rgb(*MARK_POOL["color"]),
+                 ImageTransparency=1 - MARK_POOL["alpha"])
+    p.add(Inst("SurfaceGui", "Gui", Face=Token(1), SizingMode=Token(1), PixelsPerStud=ruas.POOL["pps"], LightInfluence=0.0, AutoLocalize=False,
+               Enabled=False, MaxDistance=ruas.POOL["distance"], attributes={"NightPool": True}, children=[image]))
 
 
 def pig(q, bank):
@@ -427,7 +450,7 @@ def lobby(q, bank):
         q.cyl(m, "Lamp", (0.0, y, 14.0), 0.7, d, (GOLD, GOLD2, GOLD)[k])
     q.ball(m, "LampBulb", (0.0, 14.8, 14.0), 1.5, CREAM, "Neon")
     q.cyl(m, "LampCord", (0.0, 18.9, 14.0), 2.4, 0.4, GOLD2)
-    q.anchor(m, "CofraoSaguao")
+    q.anchor(m, "CofraoSaguao", alphas=SEE_THROUGH)
 
 
 def vault(q, bank):
@@ -488,7 +511,7 @@ def vault(q, bank):
     q.cyl(tube, "Glass", (u, 11.0, w), 10.2, 5.4, COOL, "Glass", transparency=0.6)
     for y, d in ((0.12, 6.8), (6.0, 6.2), (11.0, 6.2), (15.8, 6.6)):
         q.cyl(tube, "Ring", (u, y, w), 0.5, d, GOLD, "Metal")
-    q.anchor(tube, "CofraoTubo")
+    q.anchor(tube, "CofraoTubo", alphas=SEE_THROUGH)
 
     clock = Inst("Model", "Clock")
     bank.add(clock)
