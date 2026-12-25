@@ -6,7 +6,8 @@
 	  • parado, ele espera do lado da tampa e acena para quem chega; pronta, faz festa e a placa fica verde; as seis, capacete e placa de ouro;
 	  • com a casa sendo roubada ele se esconde lá dentro: só os óculos na fresta;
 	  • na parede da porta, a tábua com o mapa das linhas: a cada parada que fica pronta, a linha cresce (TunnelMap.Paper);
-	  • menos movimento: parado numa pose, com a placa certa. Gráficos leves: metade dos quadros e sem as luzes.
+	  • menos movimento: parado numa pose, com a placa certa. Gráficos leves: metade dos quadros e sem as luzes;
+	  • a terra voando troca pelo efeito do dono (ReplicatedStorage/VFX/TunelTerra), se ele existir.
 	  TunnelHole.Start()
 	  TunnelHole.Now() -> Hole?                 o alçapão na tela
 	  TunnelHole.Depart(base, parada)           alguém embarcou: o tatu abre a tampa, bate continência e fecha
@@ -48,6 +49,7 @@ export type Hole = {
 	hall: CFrame, map: MalaModel.Rig?, paper: Part, wall: SurfaceGui, drawn: string, -- a tábua das linhas: o salão, a folha dela e o que está pintado
 	state: Rules.State, raid: boolean, gold: boolean, trip: { at: number, stop: number, digging: boolean }?,
 	links: { RBXScriptConnection }, step: RBXScriptConnection?, skip: boolean, second: number, weight: number, came: number, left: number,
+	tosses: number, yours: boolean, -- quantas vezes a terra já voou, e se quem a desenha é o efeito do dono
 }
 
 local hole: Hole? = nil -- o que está na tela
@@ -121,7 +123,7 @@ local function build(index: number): Hole?
 		under = CFrame.fromMatrix(Vector3.new(l[1], l[2] - 0.05, l[3]), -Vector3.xAxis, Vector3.zAxis, Vector3.yAxis), -- a face de baixo da tampa
 		hall = hall, map = MalaModel.New("MapaLinhas", folder), paper = paper, wall = wall, drawn = "",
 		draw = MalaModel.Drawer(folder, frame, false), state = Rules.Decode(nil), raid = false, gold = false, trip = nil,
-		links = {}, step = nil, skip = false, second = -1, weight = 0, came = 0, left = -100,
+		links = {}, step = nil, skip = false, second = -1, weight = 0, came = 0, left = -100, tosses = -1, yours = false,
 	}
 	fresh.sign.Part.CFrame = frame * CFrame.new(s[1], s[2], s[3] + 0.05) * CFrame.Angles(0, math.pi, 0)
 	for _, part in hatch.Parts do -- o alçapão faz sombra no chão; o resto é miúdo
@@ -258,8 +260,15 @@ local function step(target: Hole, dt: number)
 			draw.Part(e.Shape, e.At, e.Size, e.Color, e.Material, e.Alpha)
 		end
 		if not (trip or still or target.raid) then
-			for _, e in TunnelPose.Clods(time) do
-				draw.Part(e.Shape, e.At, e.Size, e.Color, e.Material, e.Alpha)
+			local tosses = TunnelPose.Tosses(time)
+			if tosses ~= target.tosses then
+				target.tosses = tosses
+				target.yours = FX.Template("TunelTerra", frame * CFrame.Angles(0, math.pi, 0), 1) -- a frente do efeito é o lado da pessoa
+			end
+			if not target.yours then
+				for _, e in TunnelPose.Clods(time) do
+					draw.Part(e.Shape, e.At, e.Size, e.Color, e.Material, e.Alpha)
+				end
 			end
 		end
 	end

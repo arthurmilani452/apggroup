@@ -285,11 +285,11 @@ def prefix_rules():
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
         "MISSION_": mission_kinds(),
         "MISSION_NAME_": mission_kinds(),
+        "TUNNEL_STOP_": [str(n) for n in range(1, len(re.findall(r"\{ Zone = \d+, Price = ", _config_block("Tunnel"))) + 1)],  # as paradas do túnel da casa
         # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
         "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria"],
         "ACHADO_": malas_finds(),
         "ACHADO_SAY_": malas_finds(),
-        "TUNNEL_STOP_": [str(n) for n in range(1, len(re.findall(r"\{ Zone = \d+, Price = ", _config_block("Tunnel"))) + 1)],  # as paradas do túnel da casa
     }
 
 

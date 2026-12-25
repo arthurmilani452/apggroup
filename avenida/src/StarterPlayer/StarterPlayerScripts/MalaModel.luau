@@ -97,7 +97,10 @@ function MalaModel.New(name: string, parent: Instance): Rig?
 			end
 		end
 	else
-		local look = MalaLook.Get(name) or TunnelLook.Get(name)
+		local look = MalaLook.Get(name)
+		if not look then
+			look = TunnelLook.Get(name) -- as peças da obra do Doutor Tatu
+		end
 		if not look then
 			return nil
 		end
