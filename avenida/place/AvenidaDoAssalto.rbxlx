@@ -12035,8 +12035,9 @@ local Config = require(script.Parent.Config)
 
 local CullRules = {}
 
--- peças em blocos que o jogo procura pelo nome: a Hitbox e a Anchor de toda âncora, a dobradiça e a folha da porta (ShopDoors)
-local KEEP = { Hitbox = true, Anchor = true, Hinge = true, Panel = true }
+-- peças em blocos que o jogo procura pelo nome: a Hitbox e a Anchor de toda âncora, a dobradiça e a folha da porta (ShopDoors), a tampa redonda do
+-- asfalto (Tunnel e Jail: quem sai do túnel no Bairro ou da cadeia aparece nela) e a caixa da cerca falsa do labirinto (MazeFX)
+local KEEP = { Hitbox = true, Anchor = true, Hinge = true, Panel = true, Manhole = true, Passagem = true }
 -- atributos que só servem à versão em blocos (à noite quem acende é o clone, pelo NightGlow da âncora)
 local BLOCK_ONLY = { NightGlow = true }
 -- a forma da peça: vai embora com ela

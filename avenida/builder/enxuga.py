@@ -18,7 +18,7 @@ import common
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared", "Config.luau")
 PARTS = ("Part", "WedgePart", "CornerWedgePart", "MeshPart", "SpawnLocation", "Seat", "TrussPart")
-KEEP = {"Hitbox", "Anchor", "Hinge", "Panel"}  # (as listas do Shared/CullRules)
+KEEP = {"Hitbox", "Anchor", "Hinge", "Panel", "Manhole", "Passagem"}  # (as listas do Shared/CullRules)
 BLOCK_ONLY = {"NightGlow"}
 SHAPES = {"SpecialMesh", "BlockMesh", "CylinderMesh"}
 # flor, moita, toco, pedrinha, cone e coisa de praia: o que tem Hitbox (o banco, a lixeira, o hidrante) não entra, senão sobrava uma caixa invisível

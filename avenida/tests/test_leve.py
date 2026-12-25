@@ -16,7 +16,9 @@ AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
 BLENDER = os.path.join(AVENIDA, "art", "blender")
 sys.path.insert(0, HERE)
 sys.path.insert(0, BLENDER)
+sys.path.insert(0, os.path.join(AVENIDA, "builder"))
 
+import enxuga  # noqa: E402
 import test_builder as tb  # noqa: E402
 
 INDOOR = {"Lixeira": 1.5}  # a da salinha do Banco: em cima do piso de dentro, que é 1,2 mais alto que a praça (cofrao.PLAZA); ninguém a vê por baixo
@@ -341,10 +343,49 @@ def test_parts_in_game_budget(anchors):
                 continue
             inside.add(part)
             children = {k.get("class") for k in part.findall("Item")}
-            if tb._name(part) in ("Hitbox", "Anchor", "Hinge", "Panel") or tb._flag(part, "CanCollide") or tb._flag(part, "CanTouch") \
+            if tb._name(part) in enxuga.KEEP or tb._flag(part, "CanCollide") or tb._flag(part, "CanTouch") \
                     or set(tb._attrs(part)) - {"NightGlow"} or children - {"SpecialMesh", "BlockMesh", "CylinderMesh"}:
                 kept["blocos"] += 1
     kept["soltas"] = sum(1 for i in tb._walk(ws) if i.get("class") in tb.PART_CLASSES and i not in inside)
     assert kept["blocos"] < BLOCKS_CAP, kept
     assert sum(kept.values()) <= PARTS_IN_GAME_CAP, kept
     assert math.isfinite(sum(kept.values()))
+
+
+# nomes que os scripts procuram em OUTRO lugar (no corpo de alguém, no modelo já trocado, numa peça que fica) e que também batizam um bloco que some
+HOMONIMOS = {"Areia", "Beam", "Board", "Body", "Botao", "Caixa", "Counter", "Dome", "Door", "Farol", "Frame", "Handle", "Head", "Item", "Mark", "Mountain", "Olho", "Ring",
+             "Roof", "Screen", "Stand", "Step", "Wheel"}
+
+
+def test_names_the_game_looks_for_survive_the_swap(anchors):
+    """Nenhum script procura pelo nome um bloco que some na troca: a tampa redonda do asfalto sumia, e o túnel do Bairro ficava sem saída (25/12)."""
+    ws, found = anchors
+    gone = set()
+    for _, _, _, item in found:
+        for part in tb._walk(item):
+            children = {k.get("class") for k in part.findall("Item")}
+            if part.get("class") in tb.PART_CLASSES and tb._name(part) not in enxuga.KEEP and not tb._flag(part, "CanCollide") \
+                    and not tb._flag(part, "CanTouch") and not children - {"SpecialMesh", "BlockMesh", "CylinderMesh"}:
+                gone.add(tb._name(part))
+    wanted = set()
+    for root, _, files in os.walk(os.path.join(AVENIDA, "src")):
+        for name in files:
+            with open(os.path.join(root, name), encoding="utf-8") as f:
+                for a, b in re.findall(r'(?:FindFirstChild|WaitForChild|FindFirstDescendant)\(\s*"(\w+)"|\.Name\s*[=~]=\s*"(\w+)"', f.read()):
+                    wanted.add(a or b)
+    assert gone & wanted <= HOMONIMOS, "o jogo procura e a troca apaga: põe no KEEP do CullRules (e do enxuga) ou, se é outra coisa com o mesmo nome, aqui"
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "CullRules.luau"), encoding="utf-8") as f:
+        keep = re.search(r"^local KEEP = \{(.*)\}$", f.read(), re.M).group(1)
+    assert set(re.findall(r"(\w+) = true", keep)) == enxuga.KEEP, "as duas listas são a mesma"
+
+
+def test_every_tunnel_stop_has_a_lid_after_the_swap(anchors):
+    """Cada parada do túnel sai num bueiro da fuga ou, onde não há (o Bairro), na tampa redonda do asfalto, que fica no mapa depois da troca."""
+    ws, _ = anchors
+    zones = {int(z) for z in re.findall(r"\bZone = (\d+)", re.search(r"^Config\.Tunnel = \{(.*?)^\}", open(enxuga.CONFIG, encoding="utf-8").read(), re.S | re.M).group(1))}
+    assert zones, "as paradas de Config.Tunnel"
+    start, length = tb.common.MAP["AvenueStartX"], tb.common.MAP["ZoneLength"]
+    lids = {1 + int((tb._box(p)[0][0] - start) // length) for p in tb._walk(ws) if p.get("class") in tb.PART_CLASSES and tb._name(p) == "Manhole"}
+    sewers = next(i for i in tb._walk(ws) if tb._name(i) == "Sewers" and i.get("class") in ("Folder", "Model"))
+    lids |= {1 + int((tb._box(p)[0][0] - start) // length) for p in sewers.findall("Item") if p.get("class") in tb.PART_CLASSES}
+    assert "Manhole" in enxuga.KEEP and zones <= lids, (zones, lids)
