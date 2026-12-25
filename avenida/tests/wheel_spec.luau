@@ -301,9 +301,25 @@ return function(t)
 				near(W.PodAngle(W.Turn(ring.Plan, now, C), W.Leave(ring, "ana") :: number, PODS), 90 + C.Past, 0.5, "até passar do ponto")
 			end
 		end
-		near(first :: number, topAt :: number, 1 / 30, "vale assim que ela chega no alto")
+		local early = (topAt :: number) - (first :: number)
+		t.check(early >= 0 and early < 0.3, "vale assim que ela chega no alto (no fim da freada)")
 		t.check((last :: number) - (first :: number) > C.Top + 2, "e ainda um pouco na descida")
 		t.eq(W.CanJump(ring, "ninguem", now, C), false, "quem não está na roda não pula")
+	end
+	do -- o passo do servidor vem a cada C.CheckEvery: quem aperta logo que a roda para, antes dele, também pula
+		local ring, now, stop = W.New(T0, PODS), T0, nil
+		W.Ask(ring, "ana")
+		while not stop and now < T0 + 40 do
+			now += C.CheckEvery
+			W.Step(ring, now, C, always)
+			local rider, plan = ring.Riders.ana, ring.Plan
+			local _, at = W.Times(plan, C)
+			if rider and plan.To and W.AtTop(plan.To, PODS) == rider.Pod and at < now + C.CheckEvery then
+				stop = at
+			end
+		end
+		t.check(not W.CanJump(ring, "ana", (stop :: number) - 1, C), "um segundo antes de parar, ainda não")
+		t.check(W.CanJump(ring, "ana", (stop :: number) + 0.001, C), "no instante em que ela para, sim")
 	end
 	do
 		local ring, log = server(40, { { 1, ask("ana") }, { 20, function(ring, now)

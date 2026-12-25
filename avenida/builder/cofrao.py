@@ -649,8 +649,8 @@ def works(q, bank):
     lamps = Inst("Folder", "Lights")
     bank.add(lamps)
     for name, at, color, rng, bright in (
-        ("LobbyLamp", (0.0, 13.4, 13.0), WARM, 40.0, 1.5), ("DoorLamp", (0.0, 9.0, 22.0), WARM, 18.0, 0.9), ("VaultLamp", (0.0, 13.0, 44.0), COOL, 30.0, 1.2),
-        ("VaultLamp", (0.0, 9.0, 56.0), WARM, 26.0, 1.1), ("RoomLamp", (-33.5, 9.0, 19.0), WARM, 22.0, 1.1), ("PorchLamp", (0.0, 14.0, -5.0), WARM, 30.0, 1.0)):
+        ("LobbyLamp", (0.0, 13.4, 13.0), WARM, 44.0, 2.1), ("DoorLamp", (0.0, 9.0, 22.0), WARM, 20.0, 1.2), ("VaultLamp", (0.0, 13.0, 44.0), COOL, 38.0, 2.2),
+        ("VaultLamp", (0.0, 9.0, 55.0), WARM, 32.0, 2.4), ("RoomLamp", (-33.5, 9.0, 19.0), WARM, 22.0, 1.3), ("PorchLamp", (0.0, 14.0, -5.0), WARM, 30.0, 1.0)):
         decor.light(q.ghost(lamps, name, at, (0.4, 0.4, 0.4), CastShadow=False), color, rng, bright)
 
 

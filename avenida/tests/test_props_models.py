@@ -26,9 +26,9 @@ from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs,
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 # os 7 modelos e quantas âncoras cada um tem hoje (o que o mapa já tinha em blocos): as 19 caixas de correio (7 nos terrenos das bases
-# e 12 nas casinhas do Bairro), as 2 traves do campinho, o balanço de pneu da árvore, as 5 toalhas da praia, as 10 bolas de mato do
+# e 12 nas casinhas do Bairro), as 2 traves do campinho, o balanço de pneu da árvore, as 5 toalhas da praia, as 8 bolas de mato do
 # Deserto, os 4 telões da Cidade Neon e as 6 poças de lava do Vulcão
-PROPS = {"CaixaCorreio": 19, "Trave": 2, "Balanco": 1, "ToalhaPraia": 5, "BolaMato": 10, "TelaoNeon": 4, "PocaLava": 6}
+PROPS = {"CaixaCorreio": 19, "Trave": 2, "Balanco": 1, "ToalhaPraia": 5, "BolaMato": 8, "TelaoNeon": 4, "PocaLava": 6}
 PROP_TRIS = 600
 # o que a versão em blocos de cada âncora tem (nomes das peças) e quantas Hitboxes ela leva
 BLOCKS = {
@@ -122,7 +122,7 @@ def test_prop_models_are_rounded():
 
 def test_props_are_anchors_with_blocks_underneath(mapa):
     """Cada enfeite de bloco de hoje vira uma âncora (Model com Model3D e a peça fantasma Anchor) com a versão em blocos dentro, e
-    são tantas quantas havia: 19 caixas de correio (duas casinhas deram lugar à Padaria), 2 traves, 1 balanço, 5 toalhas, 10 bolas de mato, 4 telões e 6 poças."""
+    são tantas quantas havia: 19 caixas de correio (duas casinhas deram lugar à Padaria), 2 traves, 1 balanço, 5 toalhas, 8 bolas de mato (duas deram lugar ao trem), 4 telões e 6 poças."""
     found = _props(mapa)
     ids = _config_models()
     got = {n: [m for m, k in found if k == n] for n in PROPS}
@@ -141,8 +141,8 @@ def test_props_are_anchors_with_blocks_underneath(mapa):
         screen = _kids(m)["Screen"]
         assert _attrs(screen).get("Screens"), "a Screen do telão perdeu o atributo Screens"
         assert screen.find("Item[@class='SurfaceGui']") is not None
-    # as 4 bolas de mato (2 bolas cada) e as 2 traves (2 postes cada) mantêm as peças de antes
-    assert sum(1 for m in got["BolaMato"] for c in m.findall("Item") if _name(c) == "Tumbleweed") == 20
+    # as 8 bolas de mato (2 bolas cada) e as 2 traves (2 postes cada) mantêm as peças de antes
+    assert sum(1 for m in got["BolaMato"] for c in m.findall("Item") if _name(c) == "Tumbleweed") == 16
     assert sum(1 for m in got["Trave"] for c in m.findall("Item") if _name(c) == "GoalPost") == 4
 
 

@@ -254,6 +254,7 @@ local ok, err = xpcall(function()
 			require(fresh).Start(hudGui)
 		end
 		me.Character:SetAttribute("Stamina", 62)
+		me.Character:SetAttribute("BaseWalkSpeed", if me.Character:GetAttribute("BaseWalkSpeed") == 46 then 48 else 46) -- a tela nova só escreve o que mudou
 		task.wait(1)
 		Hud.Place()
 	end
@@ -295,11 +296,20 @@ local ok, err = xpcall(function()
 		for i, g in guis do
 			table.insert(tree.children, { class = "Frame", name = g.Name, pos = { 0, 0, 0, 0 }, size = { 1, 0, 1, 0 }, z = i, children = round(dump(g)).children or {} })
 		end
+		-- as peças que a tela pôs no mundo (a placa da rua, as moedas, a brasa, os blocos), no quadro do prédio
+		local world = {}
+		for _, d in if me:GetAttribute("LowGfx") == true then {} else FX.Folder():GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.98 and #world < 500 then
+				local item = { d.Name, if d:IsA("Part") then d.Shape.Name else "Block", d.Material.Name, d.Color:ToHex(), math.floor(d.Transparency * 100) / 100 }
+				for _, v in { d.Size.X, d.Size.Y, d.Size.Z, frame:ToObjectSpace(d.CFrame):GetComponents() } do table.insert(item, math.floor(v * 1000 + 0.5) / 1000) end
+				table.insert(world, item)
+			end
+		end
 		local left = (bank:GetAttribute("Until") or 0) - clock()
 		local rel = frame:ToObjectSpace(camera.CFrame)
 		local m = where(me)
 		out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = tree, cam = { rel:GetComponents() }, fov = camera.FieldOfView, phase = bank:GetAttribute("State"), left = left,
-			mask = me:GetAttribute("CofraoMask") or 0, me = { m.X, m.Y, m.Z } }
+			mask = me:GetAttribute("CofraoMask") or 0, me = { m.X, m.Y, m.Z }, world = world }
 	end
 
 	-- 1) a placa, em cada tamanho de tela
@@ -683,9 +693,13 @@ local ok, err = xpcall(function()
 	r.skipAt = corner_
 	phase("Open", 4)
 	walk(me, 0, 35, 30)
-	route({ 1, 3, 5, 7 })
 	walk(me, 0, 52, 26)
+	route({ 7, 5, 3, 1 }) -- o ouro primeiro
+	walk(me, 0, 45, 26)
 	route({ 12, 10, 8 })
+	task.wait(0.3)
+	r.pips = {}
+	for i = 1, #C.Piles do r.pips[i] = glass["Pile" .. i].BackgroundColor3:ToHex() end
 	waitFor(function() return state("Until") - clock() < 5.4 end, 9)
 	walk(me, 0, 33, 26)
 	walk(me, 0, 14, 22)
@@ -861,6 +875,9 @@ def check(result):
     row(pick("skip", 2)[:2] == [True, True] and pick("skipAt", 2) == [0, 0], f"o PULAR, no alto da tela do celular, devolve tudo na hora ({get('skip')}, {get('skipAt')})")
     run = pick("run", 4)
     row(run[0] == "Clock" and run[1] == f"${(run[3] or 0) // 1000}K" and 0 < (run[2] or 0) < 6, f"saindo com o malote: a placa segue com o tempo e a soma ({run})")
+    pips = pick("pips", 14)
+    row(len(set(pips[:7])) == 2 and pips[0] not in pips[1:] and len(set(pips[7:14])) == 1 and pips[7] not in pips[:7],
+        f"as pastilhas enchem da esquerda para a direita, na ordem e na cor do que a pessoa pegou: o ouro primeiro, seis de notas e as sete que faltam ({pips})")
     row(pick("street", 2)[0] == "Clock" and pick("safe", 3)[0] is True and near(pick("safe", 3)[1], -12, 0.5) and pick("safe", 3)[2] == "Rest", f"quem saiu a tempo não viaja no tubo ({get('street')}, {get('safe')})")
     row(pick("watch", 3) == ["", True, "Clock"] and pick("again", 3) == [False, True, False], f"quem só olha não vê cena; no segundo PULAR a cena da porta não vem mais ({get('watch')}, {get('again')})")
     row(pick("lone", 1)[0] is True and pick("back", 1)[0] is True, f"se o servidor sumir no meio do tubo, a tela devolve a câmera sozinha ({get('back')})")
