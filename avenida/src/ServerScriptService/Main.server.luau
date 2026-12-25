@@ -113,6 +113,7 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("Carrying", 0)
 	character:SetAttribute("FreeWalkSpeed", free)
 	character:SetAttribute("BaseWalkSpeed", baseSpeed)
+	character:SetAttribute("SpeedLevel", if type(data.Treadmill) == "table" then data.Treadmill.Level else 0) -- o efeito do pé (Stride)
 	character:SetAttribute("Plot", if plots then plots.IndexOf(player) or 0 else 0)
 	if plots then
 		plots.TeleportHome(player)

@@ -433,6 +433,7 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 		local free = speed * (if Registry.Store and Registry.Store.SpeedTimes then Registry.Store.SpeedTimes(player) else 1)
 		character:SetAttribute("BaseWalkSpeed", speed)
 		character:SetAttribute("FreeWalkSpeed", free)
+		character:SetAttribute("SpeedLevel", TreadmillRules.LevelOf(data)) -- o efeito do pé que toda tela desenha (Stride)
 		local race = if Registry.Race then Registry.Race.Speed(player) else nil -- na corrida só valem as pernas (e 0 até a vez dele de sair)
 		local walk = (if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult) * Pace.Of(character)
 		humanoid.WalkSpeed = race or Indoors.Cap(character, walk) -- dentro das lojas e da casa há um teto

@@ -32,6 +32,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
+local SpeedLook = require(Shared:WaitForChild("SpeedLook"))
 local TreadmillLook = require(Shared:WaitForChild("TreadmillLook"))
 local TreadmillPlay = require(Shared:WaitForChild("TreadmillPlay"))
 local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
@@ -197,7 +198,7 @@ local function animate(character: Model, humanoid: Humanoid, on: boolean)
 	if not mine.IsPlaying then
 		mine:Play(0.15)
 	end
-	mine:AdjustSpeed(TreadmillLook.Roll(humanoid.WalkSpeed) / Config.Treadmill.Base) -- as pernas andam com a lona
+	mine:AdjustSpeed(SpeedLook.Legs(TreadmillLook.Roll(humanoid.WalkSpeed))) -- as pernas andam com a lona
 end
 
 local function tell(on: boolean)

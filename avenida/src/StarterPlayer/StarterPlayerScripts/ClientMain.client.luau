@@ -1184,3 +1184,12 @@ task.spawn(function()
 		warn("[ClientMain] MazeFX falhou:", err)
 	end
 end)
+-- o passo de quem corre: as pernas que não viram ventilador e o efeito do pé de cada 10 níveis da esteira (sem ele, as pernas são as do Roblox)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("Stride")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] Stride falhou:", err)
+	end
+end)

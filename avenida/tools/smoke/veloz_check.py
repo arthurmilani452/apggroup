@@ -2,10 +2,10 @@
 """
 Confere o que se sente correndo (SpeedFeel e Lens, com o Hud, a perseguição e a festa de nível da TreadmillRun) num servidor do Roblox de
 verdade: a câmera que abre, o vento da beirada, a inclinada do corpo num boneco R15, a poeirinha do pé, o empurrãozinho de cada nível, a vez das
-cenas, "menos movimento", "gráficos leves" e quanto custa cada quadro.
+cenas, "menos movimento", "gráficos leves" e quanto custa cada quadro. E o passo (Stride): as pernas com teto e o efeito do pé de cada 10 níveis.
 
     python3 avenida/tools/smoke/veloz_check.py                  # confere
-    python3 avenida/tools/smoke/veloz_check.py --dump ui.json   # também grava as telas (o vento e o "+1 km/h" por cima do HUD)
+    python3 avenida/tools/smoke/veloz_check.py --dump ui.json   # também grava as telas (o vento e o "+2 km/h" por cima do HUD)
 
 Dublês: o jogador, o relógio (os quadros são batidos na mão, 60 por segundo), o chão debaixo do pé e a velocidade (aqui não há física: ela é posta no
 corpo). Não exercitado: a física, a rede, o som, e como fica num celular de verdade.
@@ -23,7 +23,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = screens_check.with_needs(("SpeedFeel", "ChaseScreen", "TreadmillRun", "JunkShop", "DeliveryCard"))
+MODULES = screens_check.with_needs(("SpeedFeel", "ChaseScreen", "TreadmillRun", "JunkShop", "DeliveryCard", "Stride"))
 
 
 def client_source(name):
@@ -87,7 +87,7 @@ camera.CFrame = CFrame.lookAt(hrp.Position + Vector3.new(0, 5, 14), hrp.Position
 player.Character = me
 player.CharacterAdded, player.CharacterRemoving = signal(), signal()
 local speed = 0
-local function pace(v) speed = v humanoid.WalkSpeed = math.max(16, v) end
+local function pace(v) speed = v humanoid.WalkSpeed = math.max(Config.Treadmill.Base, v) end
 local cost, count, worst = 0, 0, 0
 local function frame(dt)
 	clock += dt
@@ -120,7 +120,7 @@ local ok, err = pcall(function()
 	_G.Tela.Hud = Hud
 	local hudGui = Instance.new("ScreenGui")
 	hudGui.Name, hudGui.Parent = "AvenidaHud", playerGui
-	for k, v in { MaxStamina = 100, Stamina = 100, BaseWalkSpeed = 48 } do me:SetAttribute(k, v) end
+	for k, v in { MaxStamina = 100, Stamina = 100, BaseWalkSpeed = 72 } do me:SetAttribute(k, v) end
 	player:SetAttribute("Tutorial", 6)
 	Hud.Mount(hudGui)
 	local top = Config.Treadmill.MaxLevel
@@ -163,12 +163,12 @@ local ok, err = pcall(function()
 	r.taps = 0
 	for _, d in wind:GetDescendants() do if d:IsA("GuiObject") and (d.Active or d:IsA("GuiButton")) then r.taps += 1 end end
 
-	-- 2) sem treino, a 40 km/h: quase nada, e nenhum vento
-	pace(16) wake() frames(1.2)
+	-- 2) sem treino, a 80 km/h: quase nada, e nenhum vento
+	pace(24) wake() frames(1.2)
 	r.slow = { camera.FieldOfView, shown(), pitch("Waist") }
-	-- 3) no máximo da esteira, 120 km/h: a câmera abre macio até 80, o vento chega e o corpo inclina
+	-- 3) no máximo da esteira, 240 km/h: a câmera abre macio até 84, o vento chega e o corpo inclina
 	pace(0) frames(1.5)
-	pace(48) wake()
+	pace(72) wake()
 	local rise, most = {}, 0
 	frames(1.5, function(t)
 		most = math.max(most, math.abs(camera.FieldOfView - (rise[#rise] or 70)))
@@ -181,22 +181,22 @@ local ok, err = pcall(function()
 	r.dust = { #puffs, table.concat(asked, ",") }
 	-- cada zona de velocidade: quantos riscos
 	r.steps = {}
-	for _, level in { 20, 30, 40, 60, 80 } do
+	for _, level in { 3, 10, 30, 55, 80 } do
 		pace(Rules.Speed(level)) frames(1)
 		local sum = 0
 		frames(1, function() sum += shown() end)
 		table.insert(r.steps, { Rules.Shown(Rules.Speed(level)), math.floor(sum / 6 + 0.5) / 10, math.floor(camera.FieldOfView * 100) / 100 })
 	end
 	-- 4) com o turbo pago (o dobro): não passa disso
-	pace(96) frames(1.5)
+	pace(144) frames(1.5)
 	r.turbo = { camera.FieldOfView, shown() }
 	-- 5) uma cena toma a câmera no meio da corrida: ninguém briga, o vento some; depois volta
-	pace(48) frames(1)
+	pace(72) frames(1)
 	busy = true
 	camera.FieldOfView = 38
 	frames(1)
 	r.scene = { camera.FieldOfView, shown() }
-	camera.FieldOfView, busy = 80, false
+	camera.FieldOfView, busy = 84, false
 	frames(1.5)
 	r.sceneBack = { camera.FieldOfView, shown() > 0 }
 	-- 6) painel aberto e dentro de casa: sem vento, e a câmera continua
@@ -283,7 +283,7 @@ local ok, err = pcall(function()
 	-- 11) menos movimento: câmera parada, sem vento nem inclinar, também no nível novo; gráficos leves: nada
 	Feel.Update(save(top))
 	player:SetAttribute("LessMotion", true)
-	pace(48) wake() Feel.Level(5) frames(1.5)
+	pace(72) wake() Feel.Level(5) frames(1.5)
 	r.calm = { camera.FieldOfView, shown(), pitch("Waist") }
 	player:SetAttribute("LessMotion", nil)
 	frames(1)
@@ -293,12 +293,111 @@ local ok, err = pcall(function()
 	player:SetAttribute("LowGfx", nil)
 	pace(0) wake() frames(2)
 	-- 12) quanto custa um quadro com tudo ligado
-	pace(48) wake() frames(1)
+	pace(72) wake() frames(1)
 	cost, count, worst = 0, 0, 0
 	frames(5)
 	r.cost = { cost / count * 1e6, worst * 1e6 }
 
-	-- 13) em cima da própria esteira de verdade: o corpo parado no lugar, a barra, o "+1 km/h" e o empurrão, tudo junto
+	-- 13) o passo: as pernas (uma corrida de verdade tocando no boneco, com o ritmo que o Roblox daria) e o efeito do pé
+	pace(0) wake() frames(2)
+	local Stride = require(Client.Stride)
+	local other = Instance.new("Model") -- outra pessoa por perto, sem o Humanoid ainda: não atrapalha
+	other.Name, other.Parent = "Nascendo", Workspace
+	_G.Tela.Players.GetPlayers = function() return { player, { Character = other } } end
+	local floor = Instance.new("Part")
+	floor.Anchored, floor.Size, floor.CFrame, floor.Parent = true, Vector3.new(30, 1, 30), CFrame.new(hrp.Position - Vector3.new(0, humanoid.HipHeight + hrp.Size.Y / 2 + 0.5, 0)), Workspace
+	local source = me:FindFirstChild("Animate")
+	if not source then
+		source = Instance.new("Folder")
+		source.Name, source.Parent = "Animate", me
+	end
+	local run = source:FindFirstChild("run")
+	if not run then
+		run = Instance.new("Folder")
+		run.Name, run.Parent = "run", source
+		local a = Instance.new("Animation")
+		a.Name, a.AnimationId, a.Parent = "RunAnim", "http://www.roblox.com/asset/?id=913376220", run
+	end
+	local track = humanoid:FindFirstChildOfClass("Animator"):LoadAnimation(run:FindFirstChildOfClass("Animation"))
+	local function legs(v) -- o que o Roblox põe (velocidade × 1,25 / 16) e o que fica
+		pace(v)
+		track:AdjustSpeed(v * 1.25 / 16)
+		Stride.Legs()
+		return math.floor(track.Speed * 100 + 0.5) / 100
+	end
+	Stride.Step()
+	track:Play()
+	task.wait(0.1)
+	r.legs = { legs(24), legs(48), legs(72), legs(144), track.IsPlaying }
+	local function foot() -- quantos emissores no pé, qual, ligado
+		local spot = hrp:FindFirstChild("Passo")
+		local list, on = {}, 0
+		for _, e in if spot then spot:GetChildren() else {} do
+			table.insert(list, e)
+			if e.Enabled then on += 1 end
+		end
+		return #list, on, if list[1] then list[1].Texture:match("([%w_]+)%.dds") or list[1].Name else "", if list[1] then list[1].Color.Keypoints[1].Value:ToHex() else ""
+	end
+	local function run_(v) hrp.AssemblyLinearVelocity = hrp.CFrame.LookVector * v Stride.Step() end
+	r.feet = {}
+	for _, level in { 0, 9, 10, 25, 30, 47, 50, 63, 70, 80 } do
+		me:SetAttribute("SpeedLevel", level)
+		run_(40)
+		local n, on, what, color = foot()
+		table.insert(r.feet, { level, n, on, what, color })
+	end
+	local function state(fn) fn() local _, on = foot() return on end
+	r.quiet = {
+		state(function() run_(0) end), -- parado
+		state(function() floor.Parent = nil run_(40) end), -- no ar
+		state(function() floor.Parent = Workspace me:SetAttribute("Skate", true) run_(40) end),
+		state(function() me:SetAttribute("Skate", nil) me:SetAttribute("RunTrail", "Troco") run_(40) end),
+		state(function() me:SetAttribute("RunTrail", nil) player:SetAttribute("LowGfx", true) run_(40) end),
+		state(function() player:SetAttribute("LowGfx", nil) run_(40) end), -- volta
+	}
+	-- o do dono no lugar do nosso
+	local vfx = ReplicatedStorage:FindFirstChild("VFX") or Instance.new("Folder")
+	vfx.Name, vfx.Parent = "VFX", ReplicatedStorage
+	local mine = Instance.new("Model")
+	mine.Name = "Passo40"
+	for k = 1, 5 do
+		local e = Instance.new("ParticleEmitter")
+		e.Name, e.Texture, e.Parent = "Dono" .. k, "rbxassetid://1", mine
+	end
+	mine.Parent = vfx
+	me:SetAttribute("SpeedLevel", 40)
+	run_(40)
+	r.owner = { foot() }
+	mine:Destroy()
+	-- subiu para o 50 em cima da esteira, parado: sai um punhado na hora e fica ligado um instante
+	run_(0)
+	Stride.Burst(49)
+	local _, no = foot()
+	Stride.Burst(50)
+	local n, on, what, color = foot()
+	Stride.Step()
+	local _, still = foot()
+	me:SetAttribute("SpeedLevel", 50)
+	task.wait(1.7)
+	Stride.Step()
+	local _, off = foot()
+	r.burst = { no, n, on, what, color, still, off }
+	local t0 = os.clock()
+	for _ = 1, 200 do Stride.Step() end
+	local each = os.clock() - t0
+	t0 = os.clock()
+	for _ = 1, 200 do Stride.Legs() end
+	r.strideCost = { each / 200 * 1e6, (os.clock() - t0) / 200 * 1e6 }
+	player.Character = nil
+	Stride.Step()
+	r.gone = hrp:FindFirstChild("Passo") == nil
+	player.Character = me
+	track:Stop(0)
+	floor:Destroy() other:Destroy()
+	_G.Tela.Players.GetPlayers = function() return {} end
+	Stride.Step()
+
+	-- 14) em cima da própria esteira de verdade: o corpo parado no lugar, a barra, o "+2 km/h" e o empurrão, tudo junto
 	pace(0) wake() frames(2)
 	plot:SetAttribute("Owner", 1)
 	local built, mill, belt = Instance.new("Folder"), Instance.new("Model"), Instance.new("Part")
@@ -329,7 +428,7 @@ local ok, err = pcall(function()
 		clock += 3
 	end
 	clean()
-	-- as telas: correndo a 120 km/h na rua; e, na esteira, o nível novo e a esteira nova com o empurrão
+	-- as telas: correndo a 240 km/h na rua; e, na esteira, o nível novo e a esteira nova com o empurrão
 	local input = _G.Tela.UserInputService
 	for _, s in { { "pc", 1280, 720, "pt" }, { "celular", 750, 381, "pt" }, { "iphone", 832, 440, "pt" }, { "empe", 390, 844, "pt" }, { "tablet", 1180, 820, "en" } } do
 		view = Vector2.new(s[2], s[3])
@@ -391,9 +490,9 @@ def check(result):
     a = r.get("rest") or [9, 0, True]
     row(a[0] == 0 and abs(a[1] - 70) < 0.01 and a[2] is False and r.get("taps") == 0, f"parado: nenhum laço ({a[0]}), câmera em {f(a[1])}, nada na tela e nada pega toque ({r.get('taps')})")
     a = r.get("slow") or [0, 9, 9]
-    row(70 <= a[0] <= 71.5 and a[1] == 0 and abs(a[2] or 0) < 0.5, f"sem treino, a 40 km/h: câmera em {f(a[0])}, {a[1]} riscos, corpo reto ({f(a[2])} graus)")
+    row(70 <= a[0] <= 71.5 and a[1] == 0 and abs(a[2] or 0) < 0.5, f"sem treino, a 80 km/h: câmera em {f(a[0])}, {a[1]} riscos, corpo reto ({f(a[2])} graus)")
     q = r.get("fast") or {}
-    row(79 <= (q.get("fov") or 0) <= 81 and 71 < (q.get("half") or 0) < 80 and (q.get("jump") or 9) < 1.1, f"a 120 km/h a câmera abre até {f(q.get('fov'))}, macia (em 0,2 s, {f(q.get('half'))}; no maior passo, {f(q.get('jump'))} grau)")
+    row(83 <= (q.get("fov") or 0) <= 85 and 71 < (q.get("half") or 0) < 84 and (q.get("jump") or 9) < 1.6, f"a 240 km/h a câmera abre até {f(q.get('fov'))}, macia (em 0,2 s, {f(q.get('half'))}; no maior passo, {f(q.get('jump'))} grau)")
     row((q.get("streaks") or 0) >= 4, f"e o vento chega ({q.get('streaks')} riscos na tela)")
     row(-9 < (q.get("waist") or 0) < -2 and (q.get("neck") or 0) > 2, f"o corpo inclina para a frente (cintura {f(q.get('waist'))}, raiz {f(q.get('root'))}) e a cabeça continua reta (pescoço {f(q.get('neck'))})")
     rim = r.get("rim") or [0, 9]
@@ -405,23 +504,23 @@ def check(result):
     steps = r.get("steps") or []
     row(len(steps) == 5 and steps[0][1] == 0 and all(b[1] > a[1] and b[2] > a[2] for a, b in zip(steps[1:], steps[2:])), f"mais rápido, mais vento e mais aberta: {steps} (km/h, riscos, graus)")
     a = r.get("turbo") or [0, 0]
-    row(79 <= a[0] <= 81, f"com o turbo pago não passa disso ({f(a[0])})")
+    row(83 <= a[0] <= 85, f"com o turbo pago não passa disso ({f(a[0])})")
     a, b = r.get("scene") or [0, 9], r.get("sceneBack") or [0, False]
-    row(abs(a[0] - 38) < 0.01 and a[1] == 0 and 79 <= b[0] <= 81 and b[1] is True, f"uma cena manda na câmera ({f(a[0])}) e no vento ({a[1]}); depois a corrida volta ({f(b[0])})")
+    row(abs(a[0] - 38) < 0.01 and a[1] == 0 and 83 <= b[0] <= 85 and b[1] is True, f"uma cena manda na câmera ({f(a[0])}) e no vento ({a[1]}); depois a corrida volta ({f(b[0])})")
     a = r.get("home") or [9, 0]
     row(a[0] == 0, f"dentro de casa o vento some ({a[0]} riscos)")
     a = r.get("shop") or []
     row(len(a) == 3 and all(x[1] == 0 for x in a), f"dentro de uma loja, de uma lojinha e do Museu também ({a})")
-    row(84 <= (r.get("both") or 0) <= 88 and 79 <= (r.get("alone") or 0) <= 81, f"a perseguição soma na corrida ({f(r.get('both'))}) e sai sozinha ({f(r.get('alone'))})")
+    row(86 <= (r.get("both") or 0) <= 90.1 and 83 <= (r.get("alone") or 0) <= 85, f"a perseguição soma na corrida ({f(r.get('both'))}) e sai sozinha ({f(r.get('alone'))})")
     a = r.get("stop") or {}
-    row(70 < (r.get("easing") or 0) < 80 and abs((a.get("fov") or 0) - 70) < 0.01 and a.get("wind") is False and abs(a.get("waist") or 0) < 0.3 and a.get("dust") == 1,
+    row(70 < (r.get("easing") or 0) < 84 and abs((a.get("fov") or 0) - 70) < 0.01 and a.get("wind") is False and abs(a.get("waist") or 0) < 0.3 and a.get("dust") == 1,
         f"freou: a câmera desce ({f(r.get('easing'))} em 0,3 s) até {f(a.get('fov'))}, o vento some, o corpo endireita ({f(a.get('waist'))}) e o pé levanta {a.get('dust')} poeirinha")
     a, b, c = r.get("push") or [0] * 3, r.get("new") or [0] * 3, r.get("pushEnd") or [0, 9]
     row(73.5 <= a[0] <= 75.5 and a[1] >= 3 and 1.2 <= a[2] <= 2.1, f"subiu de nível parado na esteira: a câmera dá um empurrãozinho ({f(a[0])}), com vento ({a[1]} riscos), por {f(a[2])} s")
     row(b[0] > a[0] + 2 and b[1] >= a[1], f"na esteira nova, um maior ({f(b[0])}, {b[1]} riscos)")
     row(abs(c[0] - 70) < 0.01, f"e a câmera volta certinho ({f(c[0])})")
     a = r.get("mill") or [False] * 6
-    row(a[0] is True and a[1] is True and a[2] == 70 and 72.5 <= a[3] <= 75.5 and a[4] >= 3 and a[5] == "Nível 45: 85 km/h", f"em cima da própria esteira, tudo junto: a barra, a câmera ({f(a[2])} e depois {f(a[3])}), {a[4]} riscos e o letreiro ({a[5]})")
+    row(a[0] is True and a[1] is True and a[2] == 70 and 72.5 <= a[3] <= 75.5 and a[4] >= 3 and a[5] == "Nível 45: 170 km/h", f"em cima da própria esteira, tudo junto: a barra, a câmera ({f(a[2])} e depois {f(a[3])}), {a[4]} riscos e o letreiro ({a[5]})")
     row(r.get("tint", 0) >= 3 and r.get("tint") == r.get("tints"), f"o vento tem a cor da esteira ({r.get('tint')} de {r.get('tints')} riscos no tom de {r.get('tintBase')})")
     a = r.get("calm") or [0, 9, 9]
     row(abs(a[0] - 70) < 0.01 and a[1] == 0 and abs(a[2] or 0) < 0.3, f"menos movimento: câmera em {f(a[0])}, {a[1]} riscos, corpo reto ({f(a[2])})")
@@ -429,9 +528,23 @@ def check(result):
     row(abs(a[0] - 70) < 0.01 and a[1] == 0 and abs(a[2] or 0) < 0.3, f"gráficos leves: nada além do número (câmera {f(a[0])}, {a[1]} riscos)")
     a = r.get("cost") or [1e9, 1e9]
     row(a[0] < 900, f"um quadro com tudo ligado custa {f(a[0], 0)} milionésimos de segundo (o pior, {f(a[1], 0)})")
+    a = r.get("legs") or [0] * 5
+    row(a[0] == 1.88 and a[0] < a[1] < a[2] and 2.8 <= a[2] <= 3.05 and a[3] <= 3.1, f"as pernas: a 24, {a[0]} (a conta do Roblox); a 48, {a[1]} (seria 3,75); a 72, {a[2]} (seria 5,63); com o turbo, {a[3]}")
+    a = r.get("feet") or []
+    row(len(a) == 10 and all(x[1] == 0 for x in a[:2]) and all(x[1] == 1 and x[2] == 1 for x in a[2:]) and len({(x[3], x[4]) for x in a[2:]}) == 8,
+        f"o pé: nada até o 9, e um efeito diferente a cada 10 níveis, um emissor por pessoa ({[(x[0], x[3], x[4]) for x in a[2:]]})")
+    a = r.get("quiet") or [9]
+    row(a == [0, 0, 0, 0, 0, 1], f"parado, no ar, de skate, com o rastro da loja e com gráficos leves, nada; depois volta ({a})")
+    a = r.get("owner") or [0]
+    row(a[0] == 3 and a[1] == 3 and a[2] == "Dono1", f"o efeito do dono (Passo40) entra no lugar do nosso, até 3 emissores ({a[:3]})")
+    a = r.get("burst") or [0] * 7
+    row(a[0] == 0 and a[1:4] == [1, 1, "fire_main"] and a[5] == 1 and a[6] == 0, f"no nível 50, parado na esteira, o pé mostra o efeito novo na hora ({a[3]} {a[4]}) e depois apaga")
+    a = r.get("strideCost") or [1e9, 1e9]
+    row(a[0] < 400 and a[1] < 60, f"o passo custa {f(a[0], 0)} milionésimos a cada 0,1 s e as pernas {f(a[1], 1)} por quadro")
+    row(r.get("gone") is True, "quem sai leva o efeito junto")
     a = r.get("last") or [0, 9]
     row(abs(a[0] - 70) < 0.01, f"no fim a câmera está no lugar ({f(a[0])})")
-    errors = [x["text"][:260] for x in result["logs"] if x["kind"] == "MessageError" or re.search(r"\[(SpeedFeel|ChaseScreen|BodyAnim|Treadmill)", x["text"])]
+    errors = [x["text"][:260] for x in result["logs"] if x["kind"] == "MessageError" or re.search(r"\[(SpeedFeel|ChaseScreen|BodyAnim|Treadmill|Stride)", x["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:4] if errors else ''}")
     return lines, bad
 

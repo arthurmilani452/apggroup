@@ -228,6 +228,14 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `MalaClap` | Mala Lendária: a palma do Zé, no fim | no tampo, embaixo da mala | até 0,3 s |
 | `Arrancada` | A poeirinha do pé quando alguém arranca correndo (só na tela de quem corre) | no chão, atrás do pé | até 0,5 s |
 | `Freada` | A poeirinha do pé quando quem vinha correndo para de uma vez (só na tela de quem corre) | no chão, na frente do pé | até 0,6 s |
+| `Passo10` | O pé de quem corre no nível 10 ao 19 da esteira: poeira. **Fica ligado** enquanto ele corre no chão, e quem está perto vê | no chão, atrás do pé | sempre ligado |
+| `Passo20` | O pé de quem corre no nível 20 ao 29 da esteira: faísca. **Fica ligado** enquanto ele corre no chão, e quem está perto vê | no chão, atrás do pé | sempre ligado |
+| `Passo30` | O pé de quem corre no nível 30 ao 39 da esteira: fagulha azul. **Fica ligado** enquanto ele corre no chão, e quem está perto vê | no chão, atrás do pé | sempre ligado |
+| `Passo40` | O pé de quem corre no nível 40 ao 49 da esteira: fogo. **Fica ligado** enquanto ele corre no chão, e quem está perto vê | no chão, atrás do pé | sempre ligado |
+| `Passo50` | O pé de quem corre no nível 50 ao 59 da esteira: fogo azul. **Fica ligado** enquanto ele corre no chão, e quem está perto vê | no chão, atrás do pé | sempre ligado |
+| `Passo60` | O pé de quem corre no nível 60 ao 69 da esteira: raio roxo. **Fica ligado** enquanto ele corre no chão, e quem está perto vê | no chão, atrás do pé | sempre ligado |
+| `Passo70` | O pé de quem corre no nível 70 ao 79 da esteira: fogo verde. **Fica ligado** enquanto ele corre no chão, e quem está perto vê | no chão, atrás do pé | sempre ligado |
+| `Passo80` | O pé de quem corre no nível 80 da esteira: cometa dourado. **Fica ligado** enquanto ele corre no chão, e quem está perto vê | no chão, atrás do pé | sempre ligado |
 | `PuddleSplash` | O policial caindo na poça da Cidade Neon: a água espirrando em volta dele (ele caindo é a animação de sempre) | na água, onde ele cai | até 0,9 s |
 | `PuddleStep` | O espirrinho de cada passo de quem corre por dentro da poça | na água, no pé | até 0,5 s |
 | `TremApito` | O trem do Deserto acordando: o apito | na boca do apito | até 2 s |
@@ -285,6 +293,10 @@ A nuvem é só desenho. Quem decide quem some da polícia é o jogo.
 Os que começam com `Esteira_` são das esteiras refeitas, uma para cada. São os únicos em que a frente importa: eles entram virados como a esteira.
 O lado **-X** do seu Model é o da cara do bicho (a TV, o tubarão) e o **+X** é por onde a pessoa sobe. A lona vai de X = -4 a X = 5, a 0,8 do chão.
 Assim você põe cada emissor no lugar certo: a fumaça no motor, a bolha na poça. Deixe até 15 partículas ao mesmo tempo em cada um.
+
+Os que começam com `Passo` são do pé de quem corre, um para cada 10 níveis da esteira. Ponha só ParticleEmitter, até 3 em cada um: o jogo tira eles do
+seu Model e prende no pé da pessoa. Deixe pequeno, rente ao chão e com vida curta (até 0,45 s), porque muita gente corre junta e a câmera vem atrás.
+Quem anda de skate ou usa um rastro da loja de Robux não solta o do pé.
 
 Os que começam com `Mala` são da mala trancada. O `MalaPop` entra no lugar das nossas estrelinhas. Os outros são das cenas de abrir, na bancada do
 Zé Gazua, e **somam** com os nossos em vez de entrar no lugar. Eles entram virados como a mala: a frente, o lado **-Z** do seu Model, é a pessoa.

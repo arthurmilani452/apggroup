@@ -12,6 +12,8 @@
 	  SpeedLook.Streak(way, seed, u, w, h, wind)   um risco no ponto u (0 a 1) da vida dele: x, y do meio (px), o comprimento e a força. seed (0 a 1) = a
 	                                       sorte dele; quanto mais forte o vento, mais para dentro da tela ele começa
 	  SpeedLook.Lean(v)                      quanto o corpo inclina para a frente (rad)
+	  SpeedLook.Legs(v)                      o ritmo da animação de corrida de quem anda a v: a conta do Roblox, que depois cresce devagar e tem teto
+	  SpeedLook.Step(level) -> number?       qual efeito do pé esse nível da esteira ganhou (1 no 10, 2 no 20...); antes do primeiro, nil
 	  SpeedLook.Feet()                       a memória de um par de pés
 	  SpeedLook.Foot(feet, v, full, ground, now)   "Start" na arrancada, "Brake" na freada, ou nil. full = a velocidade dele correndo; now em segundos
 ]]
@@ -136,6 +138,17 @@ end
 ---------------------------------------------------------------------
 -- Os pés
 ---------------------------------------------------------------------
+
+function SpeedLook.Legs(v: number): number
+	local L = S.Legs
+	local rate = math.max(0, if type(v) == "number" and v == v then v else 0) * L.Rate
+	return math.min(if rate > L.Full then L.Full + (rate - L.Full) * L.Share else rate, L.Max)
+end
+
+function SpeedLook.Step(level: any): number?
+	local n = math.min(math.floor((tonumber(level) or 0) / S.Steps.Every), #S.Steps.List)
+	return if n >= 1 then n else nil
+end
 
 function SpeedLook.Feet(): Feet
 	return { Slow = nil, Fast = nil, Rest = -math.huge }

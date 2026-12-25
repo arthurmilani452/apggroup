@@ -4597,4 +4597,35 @@ Config.MazeLook = {
 -- caminho dele passa a até Door studs do meio dela; Tick = de quanto em quanto tempo o servidor olha (s)
 Config.Indoors = { Top = 40, Bag = 48, Look = 0.3, Door = 9, Tick = 0.1 }
 
+-- O PASSO DE QUEM CORRE (StarterPlayerScripts/Stride; contas no Shared/SpeedLook)
+--   Legs: o Roblox toca a corrida a Rate vezes por cada stud/s; a 72 as pernas viravam ventilador. Até Full vale a conta dele; do que passa disso, só a
+--     parte Share; e nunca mais de Max
+--   Steps: a cada Every níveis da esteira o pé ganha um efeito novo, na ordem da List (o do 80 é o último). Uma emissão por pessoa, só correndo no chão a mais de Min studs/s,
+--     até Far studs da câmera; Tick = de quanto em quanto tempo se olha (s); Burst = quantos saem de uma vez no nível em que ele chega. Cada um: Name = o
+--     nome em ReplicatedStorage/VFX com que o dono troca (docs/animacoes-do-dono.md; vale até Most emissores dele), Rate por segundo, Life (s), Speed e
+--     Spread (para trás do pé), Size (nasce, some), Alpha, Color (nasce, some), Glow, Rise (sobe ou cai), Drag e Turn (graus que cada um pode vir girado). Pequenos e rente ao chão de propósito: os
+--     rastros da loja são maiores e feitos de peças, e quem usa um deles mostra só ele
+Config.FX.Speed.Legs = { Rate = 1.25 / 16, Full = 2, Share = 0.28, Max = 3.1 }
+Config.FX.Speed.Steps = {
+	Every = 10, Min = 16, Far = 130, Tick = 0.1, Burst = 14, Most = 3,
+	List = {
+		{ Name = "Passo10", Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 12, Life = 0.42, Speed = 3, Spread = 30, Size = { 0.5, 1.4 }, Alpha = 0.55,
+			Color = { { 230, 218, 194 }, { 196, 182, 158 } }, Glow = 0, Rise = 2, Drag = 3 }, -- poeira
+		{ Name = "Passo20", Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 16, Life = 0.34, Speed = 9, Spread = 38, Size = { 0.42, 0.06 }, Alpha = 0,
+			Color = { { 255, 236, 140 }, { 255, 140, 30 } }, Glow = 0.8, Rise = -24, Drag = 1 }, -- faísca
+		{ Name = "Passo30", Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 20, Life = 0.36, Speed = 10, Spread = 46, Size = { 0.5, 0.06 }, Alpha = 0,
+			Color = { { 200, 240, 255 }, { 30, 130, 255 } }, Glow = 1, Rise = -16, Drag = 1 }, -- fagulha azul
+		{ Name = "Passo40", Texture = "rbxasset://textures/particles/fire_main.dds", Rate = 20, Life = 0.34, Speed = 3, Spread = 16, Size = { 0.95, 0.2 }, Alpha = 0.2,
+			Color = { { 255, 214, 110 }, { 255, 84, 28 } }, Glow = 0.7, Rise = 9, Drag = 2, Turn = 25 }, -- fogo
+		{ Name = "Passo50", Texture = "rbxasset://textures/particles/fire_main.dds", Rate = 22, Life = 0.35, Speed = 3, Spread = 16, Size = { 1.05, 0.2 }, Alpha = 0.2,
+			Color = { { 190, 236, 255 }, { 36, 104, 255 } }, Glow = 0.8, Rise = 10, Drag = 2, Turn = 25 }, -- fogo azul
+		{ Name = "Passo60", Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 26, Life = 0.38, Speed = 13, Spread = 64, Size = { 0.7, 0.06 }, Alpha = 0,
+			Color = { { 255, 214, 255 }, { 168, 60, 255 } }, Glow = 1, Rise = -10, Drag = 1.5 }, -- raio roxo
+		{ Name = "Passo70", Texture = "rbxasset://textures/particles/fire_main.dds", Rate = 26, Life = 0.38, Speed = 4, Spread = 20, Size = { 1.15, 0.2 }, Alpha = 0.15,
+			Color = { { 222, 255, 160 }, { 30, 214, 96 } }, Glow = 0.8, Rise = 11, Drag = 2, Turn = 25 }, -- fogo verde
+		{ Name = "Passo80", Texture = "rbxasset://textures/particles/fire_main.dds", Rate = 28, Life = 0.42, Speed = 4, Spread = 22, Size = { 1.3, 0.2 }, Alpha = 0.1,
+			Color = { { 255, 250, 214 }, { 255, 164, 24 } }, Glow = 1, Rise = 12, Drag = 2, Turn = 25 }, -- cometa dourado
+	},
+}
+
 return Config

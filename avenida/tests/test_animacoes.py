@@ -75,7 +75,10 @@ def test_guide_lists_every_scene_and_effect():
     acts = _read(SHARED, "MalaActs.luau")
     malas = {"Mala" + b for b in re.findall(r'\{ [\d.]+, "(\w+)", [\d.]+ \}', acts.split("MalaActs.Beats = {")[1].split("\n}\n")[0])}
     assert 'FX.Template("Mala" ..' in _read(SCREEN, "MalaScene.luau") and {e for e in effects if e.startswith("Mala")} == malas | {"MalaPop"}
-    for name in [e for e in effects if not e.startswith("Hit_") and e not in asked | short | belts | malas]:
+    # o efeito do pé de cada 10 níveis da esteira (Config.FX.Speed.Steps): o Stride pega cada um pelo nome do Config
+    steps = set(re.findall(r'Name = "(Passo\d+)"', config))
+    assert steps and {e for e in effects if e.startswith("Passo")} == steps and "vfx:FindFirstChild(def.Name)" in _read(SCREEN, "Stride.luau")
+    for name in [e for e in effects if not e.startswith("Hit_") and e not in asked | short | belts | malas | steps]:
         assert re.search(rf"^handlers\.{name} = (function|handlers\.\w+$)", fx, re.M), name  # um pode usar o desenho do outro
     assert {"Smoke", "Slip", "HideShake", "SewerBurst", "SkateTrail"} <= set(effects)
     assert "EmitCount" in GUIDE and f"saem {re.search(r'VFXEmitCount = (\d+)', config).group(1)}" in GUIDE

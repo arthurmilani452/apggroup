@@ -142,4 +142,41 @@ return function(t)
 		many[i] = if i % 4 < 2 then 0 else 40
 	end
 	t.check(#walk(many) <= 40 * 0.1 / S.Dust.Rest + 1, "para e anda sem parar não vira nuvem")
+
+	-- as pernas (Stride): sem treino, a conta do Roblox; depois crescem devagar; nunca viram ventilador
+	local G = S.Legs
+	t.eq(L.Legs(R.Speed(0)), R.Speed(0) * G.Rate, "sem treino, o ritmo é o do Roblox")
+	local before = 0
+	for level = 0, 80 do
+		local rate = L.Legs(R.Speed(level))
+		t.check(rate > before, ("nível %d: a perna anda mais que no anterior (%.3f)"):format(level, rate))
+		t.check(rate <= R.Speed(level) * G.Rate + 1e-9, "e nunca mais que na conta do Roblox")
+		before = rate
+	end
+	t.check(L.Legs(TOP) <= 3.05 and L.Legs(TOP) >= 2.8, ("no máximo da esteira, umas 3 vezes o desenho (%.2f; seriam %.2f)"):format(L.Legs(TOP), TOP * G.Rate))
+	t.check(L.Legs(TOP) < 48 * G.Rate, "menos que as pernas do nível 80 de antes, que corria a 48")
+	t.eq(L.Legs(TOP * 2), G.Max, "com o turbo, o teto")
+	t.eq(L.Legs(0 / 0), 0); t.eq(L.Legs(nil), 0)
+
+	-- o efeito do pé: um novo a cada dez níveis, até o 80
+	local E = S.Steps
+	t.eq(L.Step(0), nil); t.eq(L.Step(E.Every - 1), nil, "antes do primeiro, nenhum"); t.eq(L.Step(nil), nil); t.eq(L.Step("x"), nil)
+	t.eq(#E.List * E.Every, Config.Treadmill.MaxLevel, "o último é o do nível máximo")
+	local names = {}
+	local guide = t.readFile("avenida/docs/animacoes-do-dono.md")
+	for i, def in E.List do
+		t.eq(L.Step(i * E.Every), i); t.eq(L.Step(i * E.Every + E.Every - 1), i, "vale até o próximo")
+		t.eq(def.Name, "Passo" .. i * E.Every, "o nome diz o nível")
+		t.check(not names[def.Name], "nome repetido"); names[def.Name] = true
+		t.check(string.find(guide, "`" .. def.Name .. "`", 1, true) ~= nil, def.Name .. ": está no guia do dono")
+		t.check(string.find(def.Texture, "rbxasset://textures/particles/", 1, true) == 1, "só textura que já vem com o Roblox")
+		-- barato e pequeno: poucas por pessoa ao mesmo tempo, e nada que chegue perto da câmera
+		t.check(def.Rate * def.Life <= 12, ("%s: %.1f partículas ao mesmo tempo"):format(def.Name, def.Rate * def.Life))
+		t.check(math.max(def.Size[1], def.Size[2]) <= 1.4 and def.Life <= 0.45, "pequeno e rápido")
+		local other = E.List[i - 1]
+		if other then
+			t.check(def.Rate >= other.Rate, "e nunca menos que o de antes")
+		end
+	end
+	t.eq(L.Step(Config.Treadmill.MaxLevel + 50), #E.List)
 end
