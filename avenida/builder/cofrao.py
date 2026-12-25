@@ -69,7 +69,15 @@ COUNTERS = ((-19.0, 20.6, 14.0, 2.4), (20.4, 8.6, 11.0, 2.4))
 COUNTER_H, COUNTER_GLASS = 3.4, 7.4
 REACH = 7.0  # o alcance do prompt do bueiro
 
+# o que cada modelo do lado de dentro pode pesar (o contrato do CofraoDentro.py): a conta dos testes usa isto até ele chegar no models.json
+INSIDE = dict(CofraoSaguao=10000, CofraoSala=8000, CofraoPorta=5000, CofraoParede=3000, CofraoTubo=3000, CofraoRelogio=1500)
+
 SOFT = dict(collide=False, CanTouch=False, CanQuery=False)
+
+
+def max_triangles():
+    """O limite de triângulos de cada modelo do lado de dentro."""
+    return dict(INSIDE)
 
 
 def active_zones(path=CONFIG):

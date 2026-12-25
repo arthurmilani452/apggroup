@@ -19,6 +19,7 @@ import shops as shops_mod  # noqa: E402
 import bases  # noqa: E402
 import boats  # noqa: E402
 import carros  # noqa: E402
+import cofrao  # noqa: E402
 import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
 import ruas  # noqa: E402
@@ -1729,7 +1730,7 @@ def _models_json():
 
 # o mesmo do test_blender_models: os modelos das lojinhas e das lojas grandes por dentro que ainda não estão no models.json (esvazia
 # sozinho quando eles chegam). A conta de triângulos não os pula: usa o máximo do contrato de cada um
-MODEL_LIMITS = {**small_shops.max_triangles(), **interiors.max_triangles()}
+MODEL_LIMITS = {**small_shops.max_triangles(), **interiors.max_triangles(), **cofrao.max_triangles()}
 PENDING_MODELS = frozenset(MODEL_LIMITS) - set(_models_json())
 
 
@@ -3237,9 +3238,10 @@ def _critter_spots(ws):
 def test_critter_spots(tmp_path):
     """Task 35 (spec A.9 item 3): os lugares dos bichinhos são peças fantasmas na pasta Workspace.Map.Critters (sem colisão,
     toque nem consulta, invisíveis, ancoradas, sem giro), com o fundo no chão: CRITTERS["flocks"] Pombos (o chão de um bando,
-    flock x flock) no piso da praça e CRITTERS["sands"] Areia (sand) de cada lado da avenida, na Praia, no topo da camada em
+    flock x flock) no piso da praça, mais os do Centro Financeiro (financeiro.PIGEONS) na grama dele, e CRITTERS["sands"] Areia (sand) de cada lado da avenida, na Praia, no topo da camada em
     xadrez (a areia). Um lugar não encosta no outro. Que ficam livres, longe das pistas e em cima da areia de terreno de verdade é
     o critters_spec (Lune) que confere, no lugar gerado."""
+    import financeiro
     import world
     W = world.CRITTERS
     ws = _workspace(tmp_path)
@@ -3247,7 +3249,9 @@ def test_critter_spots(tmp_path):
     spots = _critter_spots(ws)
     flocks = [s for s in spots if s[1] == "Pombos"]
     sands = [s for s in spots if s[1] == "Areia"]
-    assert len(flocks) == W["flocks"] and len(sands) == 2 * W["sands"], [(s[1], s[2]) for s in spots]
+    suits = [s for s in flocks if (s[2][0], s[2][2]) in financeiro.PIGEONS]
+    assert len(suits) == len(financeiro.PIGEONS) == 1 and all(world.zone_of(s[2][0]) == 6 for s in suits)
+    assert len(flocks) == W["flocks"] + len(suits) and len(sands) == 2 * W["sands"], [(s[1], s[2]) for s in spots]
     assert len(spots) == len(flocks) + len(sands)
     x0 = world.zone_x0(2)
     for item, name, p, half, g in spots:
@@ -3258,6 +3262,9 @@ def test_critter_spots(tmp_path):
         assert abs(axes[0][0] - 1) < 1e-9 and abs(axes[1][1] - 1) < 1e-9, where  # sem giro
         if name == "Pombos":
             assert half[0] == half[2] == W["flock"] / 2, where
+            if (p[0], p[2]) in financeiro.PIGEONS:
+                assert abs(g - (common.TERRAIN["Top"] + 0.05)) < 1e-9 and abs(p[2]) - half[2] > world.WALK1, where  # na grama, fora da calçada
+                continue
             assert math.hypot(p[0], p[2]) + math.hypot(half[0], half[2]) <= common.MAP["PlazaRadius"] - 1, where
             assert 0.1 <= g <= 0.31, where  # o piso da praça (anéis de 0,15 a 0,30)
         else:

@@ -1,10 +1,10 @@
-"""As entradas das zonas (#91): os cinco arcos e o tapume NOVAS ZONAS do fim da avenida.
+"""As entradas das zonas (#91): os seis arcos e o tapume NOVAS ZONAS do fim da avenida.
 
-O que se vê é o modelo do Blender (art/blender/Entradas.py), um diferente do outro: o nome em letras 3D (uma malha por idioma, SignRules), o
+O que se vê é o modelo do Blender (art/blender/Entradas.py; o do Centro Financeiro, Cofrao.py), um diferente do outro: o nome em letras 3D (uma malha por idioma, SignRules), o
 número da zona como peça do cenário e um bicho mascarado que se mexe. Aqui ficam:
-  a âncora        ZoneArch1 a 5 (atributo Zone) e SoonArch, no começo de cada zona (47, 285, 525, 765, 1005) e na frente da barreira. Os modelos
-                  foram desenhados para a rua de 36 (os pilares a 26 do meio): a âncora cresce até os pilares caírem logo depois da calçada da rua
-                  de 48 (HALF), igual nos três eixos (GROW), para as letras não deformarem
+  a âncora        ZoneArch1 a 6 (atributo Zone) e SoonArch, no começo de cada zona (47, 285, 525, 765, 1005, 1245) e na frente da barreira. Os
+                  cinco primeiros foram desenhados para a rua de 36 (os pilares a 26 do meio): a âncora cresce até os pilares caírem logo depois da
+                  calçada da rua de 48 (HALF), igual nos três eixos (GROW), para as letras não deformarem. O sexto já nasceu na medida da rua nova
   a reserva       poucos blocos lisos com o nome da zona, só enquanto o modelo não tem ID (o texto tem BlockOnly: some com a troca)
   os pilares      as mesmas duas Hitboxes de sempre, fora da rua; o resto não colide
   as frases       a plaquinha de cada arco e as costas dele, que quem volta com o malote lê: letra de pincel do jogo (PermanentMarker), em
@@ -17,7 +17,7 @@ import os
 
 import common
 from common import part
-from decor import FACE_BACK, FACE_FRONT, FLOOR, FONT_HAND, SIZING_PPS, D, sign
+from decor import FACE_BACK, FACE_FRONT, FLOOR, FONT_HAND, SIZING_PPS, C, D, sign
 from rbxlx import CF, Color, Inst, Token, UDim2
 from swap import anchor, hitbox
 
@@ -42,6 +42,9 @@ ARCHES = {
             sway="Rabo:9", blink="PiscaPt,PiscaEn"),
     5: dict(model="ArcoNobre", name="5 · BAIRRO NOBRE", key="ZONE_5", h=17.0, foot=3.6, pillar=(250, 244, 236), board=(134, 24, 62), ink=(255, 200, 58),
             sway="Cabeca:12", tone=0.62),
+    # grow: este modelo já é da rua de 48 (os pilares a 37) e não cresce; coins: os pilares em blocos são pilhas de moeda e a placa fica entre eles
+    6: dict(model="ArcoFinanceiro", name="6 · CENTRO FINANCEIRO", key="ZONE_6", h=14.5, foot=3.8, pillar=(255, 196, 64), board=(26, 40, 82),
+            ink=(255, 196, 64), sway="Cabeca:13", tone=0.6, grow=1.0, coins=True),
 }
 # as frases, na ordem das tábuas do plaquinhas.json: (chave, o português)
 NOTES = {
@@ -51,6 +54,7 @@ NOTES = {
     "ArcoDeserto": dict(note=("ARCH3_NOTE", "PROIBIDO\nRECLAMAR\nDO CALOR"), back=[("ARCH3_BACK", "DIA QUENTE,\nDINHEIRO QUENTE!")]),
     "ArcoNeon": dict(note=("ARCH4_NOTE", "LETRAS\nSEM NOTA\nFISCAL"), back=[("ARCH4_BACK", "APAGA A LUZ E CORRE!")]),
     "ArcoNobre": dict(note=("ARCH5_NOTE", "PROIBIDO\nENTRAR DE\nCHINELO"), back=[("ARCH5_BACK", "JÁ CONTAMOS\nOS TALHERES!")]),
+    "ArcoFinanceiro": dict(note=("ARCH6_NOTE", "PROIBIDO\nDAR MILHO\nAOS SÓCIOS"), back=[("ARCH6_BACK", "OBRIGADO PELO SAQUE!")]),
     "ArcoObra": dict(note=("SOON_NOTE", "FUI TOMAR\nCAFÉ.\nVOLTO JÁ!"), board=("SOON_BOARD", "EM BREVE (SE O PEDREIRO VIER)"), back=[]),
 }
 SOON = dict(model="ArcoObra", x=4.0, sway="Tatu:6", tone=0.42, grow=1.4)  # x: a distância da barreira; grow: de uma ponta à outra da calçada
@@ -110,7 +114,7 @@ def _only_blocks(board):
 
 def _life(m, model, x, y0, k, sway, blink=None, tone=None):
     # sem a tela (o servidor), vale o português; a tela de cada pessoa troca (WorldSigns.localizeMesh)
-    alphas = {"NomeEn": 1.0, **({"PiscaEn": 1.0} if blink else {})}
+    alphas = {"NomeEn": 1.0, **({"PiscaEn": 1.0} if blink else {}), **({"ContornoEn": 1.0} if model == "ArcoFinanceiro" else {})}
     anchor(m, model, x, y0, 0.0, scale=k, alphas=alphas, parts=_spins(model))
     m.attributes["Sway"] = sway
     if blink:
@@ -119,20 +123,37 @@ def _life(m, model, x, y0, k, sway, blink=None, tone=None):
         m.attributes.update(NightGlow="NomePt,NomeEn", NightSign=True, NightTone=tone)
 
 
+def _coins(m, x, y0, h):
+    """A reserva em blocos da entrada do Centro Financeiro: duas pilhas de moeda, com os dois braços que seguram a placa no meio."""
+    for k in (-1, 1):
+        C(m, "PillarBase", x, y0 + 0.5, k * HALF, 1.0, 5.4, (242, 235, 220), exact=True)
+        for i in range(8):
+            C(m, "Pillar", x, y0 + 1.05 + (i + 0.5) * (h - 2.4) / 8, k * HALF, (h - 2.4) / 8 - 0.06, 4.3, ((255, 196, 64), (234, 156, 36))[i % 2],
+              exact=True, shadow=i == 0)
+        C(m, "PillarTop", x, y0 + h - 0.65, k * HALF, 1.3, 5.2, (242, 235, 220), exact=True)
+        for y in (14.6, 19.0):
+            C(m, "Beam", x, y0 + y, k * 33.2, 4.6, 0.8, (255, 196, 64), axis="z", exact=True, shadow=False)
+
+
 def zone_entrance(parent, n, x, y0=FLOOR):
     """A entrada da zona n em x: o Model ZoneArch<n> (atributo Zone), a reserva em blocos, as frases, a âncora do modelo e os dois pilares que
     colidem."""
     a, g = ARCHES[n], GROW
     m = Inst("Model", f"ZoneArch{n}", attributes={"Zone": n})
     h, wide = a["h"] * g, 3.2 * g
-    for k in (-1, 1):
-        D(m, "Pillar", x, y0 + 0.05 + h / 2, k * HALF, wide, h, wide, a["pillar"], exact=True)
-    D(m, "Beam", x, y0 + h - 1.0 * g, 0, wide / 2, 1.4 * g, 2 * HALF - wide - 0.1, a["pillar"], exact=True)
+    if a.get("coins"):
+        _coins(m, x, y0, h)
+    else:
+        for k in (-1, 1):
+            D(m, "Pillar", x, y0 + 0.05 + h / 2, k * HALF, wide, h, wide, a["pillar"], exact=True)
+        D(m, "Beam", x, y0 + h - 1.0 * g, 0, wide / 2, 1.4 * g, 2 * HALF - wide - 0.1, a["pillar"], exact=True)
     if n == 1:  # a boca da avenida: o nome do jogo em cima e a zona pendurada embaixo
         _only_blocks(sign(m, "Title", x, y0 + 26.4 * g, 0, 48 * g, 7.6 * g, 1.0, (24, 30, 62), "AVENIDA DO ASSALTO", (255, 212, 56), ry=90, key="GAME_NAME", back=True))
-    _only_blocks(sign(m, "Sign", x, y0 + (15.4 if n == 1 else a["h"] + 3.4) * g, 0, 24 * g, 5.0 * g, 0.8, a["board"], a["name"], a["ink"], ry=90, key=a["key"], back=True))
-    _phrases(m, a["model"], x, y0, g, a["board"])
-    _life(m, a["model"], x, y0, g, a["sway"], a.get("blink"), a.get("tone"))
+    board = (y0 + 16.9, 62.0, 8.6) if a.get("coins") else (y0 + (15.4 if n == 1 else a["h"] + 3.4) * g, 24 * g, 5.0 * g)
+    _only_blocks(sign(m, "Sign", x, board[0], 0, board[1], board[2], 0.8, a["board"], a["name"], a["ink"], ry=90, key=a["key"], back=True))
+    grow = a.get("grow", GROW)
+    _phrases(m, a["model"], x, y0, grow, a["board"])
+    _life(m, a["model"], x, y0, grow, a["sway"], a.get("blink"), a.get("tone"))
     for k in (-1, 1):
         hitbox(m, x, y0 + (h + 0.05) / 2, k * HALF, a["foot"] * g, h + 0.05, a["foot"] * g)
     parent.add(m)
@@ -141,7 +162,7 @@ def zone_entrance(parent, n, x, y0=FLOOR):
 
 def hoarding(parent, bx, y0=FLOOR):
     """O fim da avenida: o tapume de portas e tábuas velhas na frente da barreira (a face dela em bx - 1), com NOVAS ZONAS em letra de pedreiro, o
-    tatu de cone na cabeça e a plaquinha "volto já". As artes das zonas 6, 7 e 8 continuam embaixo. Nada colide (a barreira é que fecha a rua)."""
+    tatu de cone na cabeça e a plaquinha "volto já". As artes das zonas 7 e 8 continuam embaixo. Nada colide (a barreira é que fecha a rua)."""
     m = Inst("Model", "SoonPortal")
     arch = Inst("Model", "SoonArch")
     x, g = bx - SOON["x"], SOON["grow"]
