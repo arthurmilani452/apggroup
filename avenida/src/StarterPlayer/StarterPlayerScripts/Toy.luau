@@ -4,6 +4,7 @@
 	A Base é uma casa, a LOJA uma vitrine com toldo, o Ferro-Velho um galpão com a parede furada, os Golpes um mural de cortiça.
 	  Toy.Slice(pai, nome, peça, props, escala, cor)  a peça cortada em nove em volta do retângulo props.Position/Size
 	  Toy.Image(pai, nome, imagem, props)             uma imagem inteira
+	  Toy.Photo(lugar)                                o nome da foto de um lugar (Toy.Image), com o letreiro no idioma da pessoa
 	  Toy.Shadow(objeto, transparência, queda)          a sombra macia de um objeto pendurado
 	  Toy.Sign(pai, texto, cor, centro, altura)       a placa branca com a beirada colorida; devolve o rótulo
 	  Toy.Tube(pai, props, cor)                       a barra que enche; devolve o quadro e a função fill(0..1, cor?)
@@ -21,6 +22,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
+local Locale = require(Shared:WaitForChild("Locale"))
 
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -66,6 +68,13 @@ Toy.Themes = THEMES
 function Toy.Image(parent: Instance, name: string, image: string, props: { [string]: any }): ImageLabel
 	props.Name, props.Image, props.BackgroundTransparency, props.Parent = name, AssetIds[image] or "", 1, parent
 	return UI.create("ImageLabel", props)
+end
+
+-- a foto de um lugar mostra o letreiro dele: quem lê em inglês vê a toy_foto_<lugar>_en; enquanto ela não tem ID, a de sempre
+function Toy.Photo(place: string): string
+	local name = "toy_foto_" .. string.lower(place)
+	local english = AssetIds[name .. "_en"]
+	return if Locale.Language() == "en" and english and english ~= "" then name .. "_en" else name
 end
 
 function Toy.Slice(parent: Instance, name: string, piece: string, props: { [string]: any }, scale: number?, tint: Color3?): ImageLabel

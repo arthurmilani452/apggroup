@@ -1465,16 +1465,26 @@ local AssetIds: { [string]: string } = {
 	toy_foto_arcade = "rbxassetid://106677655285258",
 	toy_foto_base = "rbxassetid://109206079603417",
 	toy_foto_brinquedos = "rbxassetid://114976238188955",
+	toy_foto_brinquedos_en = "",
 	toy_foto_eletronicos = "rbxassetid://109731137237160",
+	toy_foto_eletronicos_en = "",
 	toy_foto_joalheria = "rbxassetid://88592156605737",
+	toy_foto_joalheria_en = "",
 	toy_foto_junkshop = "rbxassetid://93692539793573",
 	toy_foto_museusol = "rbxassetid://118041058036711",
+	toy_foto_museusol_en = "",
 	toy_foto_padaria = "rbxassetid://124765272690053",
+	toy_foto_padaria_en = "",
 	toy_foto_pastelaria = "rbxassetid://91112796041812",
+	toy_foto_pastelaria_en = "",
 	toy_foto_posto = "rbxassetid://140410279387957",
+	toy_foto_posto_en = "",
 	toy_foto_quiosque = "rbxassetid://136572824005437",
+	toy_foto_quiosque_en = "",
 	toy_foto_relojoaria = "rbxassetid://133066656404982",
+	toy_foto_relojoaria_en = "",
 	toy_foto_sorveteria = "rbxassetid://109914191161447",
+	toy_foto_sorveteria_en = "",
 	toy_furos = "rbxassetid://123294339085713",
 	toy_geleia = "rbxassetid://100760670936333",
 	toy_grama = "rbxassetid://74713466172046",
@@ -36793,7 +36803,7 @@ return {
 		SETTINGS_AMBIENCE = "Background sound",
 		SETTINGS_AMBIENCE_DESC = "The sound of each place. Effects stay on.",
 		SETTINGS_ROUTE = "Path arrows",
-		SETTINGS_ROUTE_DESC = "Ground arrows to the heist and to your base.",
+		SETTINGS_ROUTE_DESC = "Arrows to the heist and to your base.",
 		SETTINGS_MOTION = "Less motion",
 		SETTINGS_MOTION_DESC = "Nothing shakes or bounces on screen.",
 		SETTINGS_ON = "ON",
@@ -108574,7 +108584,7 @@ local function build(list: Instance, goal: string, order: number): Tile
 	button.Lid:Destroy()
 	tile.Button, tile.Act = button, act
 	Toy.Shadow(button, 0.6, 7, 2)
-	tile.Shot = Toy.Image(button, "Picture", "toy_foto_" .. string.lower(goal), { Position = at(SHOT[1], SHOT[2]), Size = at(SHOT[3], SHOT[4]), ScaleType = Enum.ScaleType.Crop, ZIndex = 4 })
+	tile.Shot = Toy.Image(button, "Picture", Toy.Photo(goal), { Position = at(SHOT[1], SHOT[2]), Size = at(SHOT[3], SHOT[4]), ScaleType = Enum.ScaleType.Crop, ZIndex = 4 })
 	local paper = Toy.Image(button, "Photo", "toy_foto", { Position = at(-6, -6), Size = at(252, 274), Visible = false, ZIndex = 5 })
 	Skin.When(function()
 		if button.Parent then
@@ -120298,7 +120308,7 @@ local function portrait(parent: Instance, shopId: string, width: number): Frame
 		Name = "Frame", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.Tag + 2), Rotation = -3, BackgroundColor3 = Color3.fromHex("#F4C15A"), Skin = false, ZIndex = 5, Parent = frame,
 	}, { UI.corner(8), UI.border(INK, 3), UI.create("UIAspectRatioConstraint", { AspectRatio = 1.3 }) })
 	wood.Size = UDim2.new(1, -10, 1, -L.Tag - 12)
-	Toy.Image(wood, "Photo", "toy_foto_" .. string.lower(shopId), { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -14), ScaleType = Enum.ScaleType.Crop, ZIndex = 6 })
+	Toy.Image(wood, "Photo", Toy.Photo(shopId), { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -14), ScaleType = Enum.ScaleType.Crop, ZIndex = 6 })
 	tag(frame, Locale.T("SHOP_" .. shopId), Color3.fromHex("#FFD84A"), 1.5, width)
 	return frame
 end
@@ -124798,6 +124808,7 @@ return StorePanel
 	A Base é uma casa, a LOJA uma vitrine com toldo, o Ferro-Velho um galpão com a parede furada, os Golpes um mural de cortiça.
 	  Toy.Slice(pai, nome, peça, props, escala, cor)  a peça cortada em nove em volta do retângulo props.Position/Size
 	  Toy.Image(pai, nome, imagem, props)             uma imagem inteira
+	  Toy.Photo(lugar)                                o nome da foto de um lugar (Toy.Image), com o letreiro no idioma da pessoa
 	  Toy.Shadow(objeto, transparência, queda)          a sombra macia de um objeto pendurado
 	  Toy.Sign(pai, texto, cor, centro, altura)       a placa branca com a beirada colorida; devolve o rótulo
 	  Toy.Tube(pai, props, cor)                       a barra que enche; devolve o quadro e a função fill(0..1, cor?)
@@ -124815,6 +124826,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
+local Locale = require(Shared:WaitForChild("Locale"))
 
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -124860,6 +124872,13 @@ Toy.Themes = THEMES
 function Toy.Image(parent: Instance, name: string, image: string, props: { [string]: any }): ImageLabel
 	props.Name, props.Image, props.BackgroundTransparency, props.Parent = name, AssetIds[image] or "", 1, parent
 	return UI.create("ImageLabel", props)
+end
+
+-- a foto de um lugar mostra o letreiro dele: quem lê em inglês vê a toy_foto_<lugar>_en; enquanto ela não tem ID, a de sempre
+function Toy.Photo(place: string): string
+	local name = "toy_foto_" .. string.lower(place)
+	local english = AssetIds[name .. "_en"]
+	return if Locale.Language() == "en" and english and english ~= "" then name .. "_en" else name
 end
 
 function Toy.Slice(parent: Instance, name: string, piece: string, props: { [string]: any }, scale: number?, tint: Color3?): ImageLabel

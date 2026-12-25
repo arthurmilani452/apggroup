@@ -2075,7 +2075,7 @@ return {
 		SETTINGS_AMBIENCE = "Background sound",
 		SETTINGS_AMBIENCE_DESC = "The sound of each place. Effects stay on.",
 		SETTINGS_ROUTE = "Path arrows",
-		SETTINGS_ROUTE_DESC = "Ground arrows to the heist and to your base.",
+		SETTINGS_ROUTE_DESC = "Arrows to the heist and to your base.",
 		SETTINGS_MOTION = "Less motion",
 		SETTINGS_MOTION_DESC = "Nothing shakes or bounces on screen.",
 		SETTINGS_ON = "ON",

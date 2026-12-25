@@ -74,7 +74,7 @@ local function build(list: Instance, goal: string, order: number): Tile
 	button.Lid:Destroy()
 	tile.Button, tile.Act = button, act
 	Toy.Shadow(button, 0.6, 7, 2)
-	tile.Shot = Toy.Image(button, "Picture", "toy_foto_" .. string.lower(goal), { Position = at(SHOT[1], SHOT[2]), Size = at(SHOT[3], SHOT[4]), ScaleType = Enum.ScaleType.Crop, ZIndex = 4 })
+	tile.Shot = Toy.Image(button, "Picture", Toy.Photo(goal), { Position = at(SHOT[1], SHOT[2]), Size = at(SHOT[3], SHOT[4]), ScaleType = Enum.ScaleType.Crop, ZIndex = 4 })
 	local paper = Toy.Image(button, "Photo", "toy_foto", { Position = at(-6, -6), Size = at(252, 274), Visible = false, ZIndex = 5 })
 	Skin.When(function()
 		if button.Parent then
