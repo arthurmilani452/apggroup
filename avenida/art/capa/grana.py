@@ -5,8 +5,8 @@ do Roblox (Y para cima). As notas soltas são as do bloco.py.
 import math
 import os
 
-import bmesh
-import bpy
+import bpy  # antes do bmesh
+import bmesh  # noqa: I001
 import numpy as np
 from mathutils import Matrix, Vector
 

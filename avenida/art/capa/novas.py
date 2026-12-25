@@ -15,8 +15,8 @@ import math
 import os
 import sys
 
-import bmesh
-import bpy
+import bpy  # antes do bmesh
+import bmesh  # noqa: I001
 import numpy as np
 from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw, ImageFilter
@@ -474,7 +474,7 @@ def salto(lingua="pt", tam=(1920, 1080)):
     poente((0.55, 0.13, 0.83))
     olho = (1203.0, 2.3, -8.0)
     q = Quadro(olho, _mira(olho, 13.0, 87), 56, tam)
-    malhas.prepara(["Malote", "ArcoBairro", "FachadaJoalheria", "PosteNobre", "Caixa"])
+    malhas.prepara(mapa.CHEIAS + ["Malote", "FachadaJoalheria", "PosteNobre", "Caixa"])
     limpo = limpa("LetreiroJoalheria", "PortaLojaFolha", "PlacaCartao", "Semaforo", "LixeiraEsconde", "Banco", "RuaSeta", "VaralLuz", "RuaFaixa", "RuaLombada",
                   "RuaBueiro", "PlacaRua")
 
@@ -546,7 +546,7 @@ def casa(lingua="pt", tam=(1920, 1080)):
     poente((-0.97, 0.13, 0.30))
     olho = (-134.0, 2.0, 8.0)
     q = Quadro(olho, _mira(olho, 16, 180), 60, tam)
-    malhas.prepara(["Malote", "ArcoBairro", "Casa4", "Porta", "Maquina7", "Esteira9", "PosteJardim"])
+    malhas.prepara(mapa.CHEIAS + ["Malote", "Casa4", "Porta", "Maquina7", "Esteira9"])
     some = limpa("Casa4", "Porta", "TravaBlindado", "TravaAco", "TravaFerro", "CaixaCorreio", "Estante", "Portao3", "PalcoEsteira", "FonteNobre")
     m = mapa.monta("d.json", q.olho, q.mira, q.campo, tam, x=(-330, -100), z=(-150, 150), lingua=lingua, sem=some, com_lua=False)
     molha(m["chaos"], seco=0.6, molhado=0.2)
@@ -757,4 +757,6 @@ if __name__ == "__main__":
             fotografa("icone" if q_ == "icone" else "capa_" + q_, linguas, estudo="--estudo" in args)
     if "icone" in quais:
         icone_sem()
-        revela.foto(os.path.join(mapa.TMP if "--estudo" in args else NOVAS, "icone_sem.png"), (1024, 1024), 96, tamanho=(512, 512))
+        a_ = revela.render(*((512, 512), 14) if "--estudo" in args else ((1024, 1024), 96))[..., :3]
+        revela.guarda(a_, "icone_sem")
+        revela.revela(a_, os.path.join(mapa.TMP if "--estudo" in args else NOVAS, "icone_sem.png"), tamanho=(512, 512))
