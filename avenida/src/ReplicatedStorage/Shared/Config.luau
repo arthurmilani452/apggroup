@@ -4209,6 +4209,8 @@ Config.Cofrao = {
 	Reach = 3, High = 12, Bag = 5,
 	Values = { Nota = 30000, Moeda = 42000, Ouro = 70000 },
 	Models = { Nota = "CofraoPilhaNota", Moeda = "CofraoPilhaMoeda", Ouro = "CofraoPilhaOuro" },
+	-- o miolo no Blender, que o servidor só empresta às telas enquanto o golpe corre (ModelNames.ServerOnly; as peças dos robôs ficam com ele)
+	Inside = { "CofraoSala", "CofraoRelogio", "CofraoMontanha", "CofraoFuradeira", "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro" },
 	Piles = {
 		{ "Nota", -7, 38.5 }, { "Moeda", -14.5, 41 }, { "Nota", -7, 45 }, { "Moeda", -15, 48.5 }, { "Nota", -7.5, 52 }, { "Moeda", -14.5, 56 }, { "Ouro", -7, 59.5 },
 		{ "Nota", 7, 38.5 }, { "Moeda", 14.5, 39.5 }, { "Nota", 7.5, 45 }, { "Moeda", 15.5, 46 }, { "Nota", 7.5, 51.5 }, { "Ouro", 14, 52.3 }, { "Ouro", 8, 59 },
