@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -867,10 +868,9 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		end
 		local level, speed = tonumber(data.level) or 0, tonumber(data.speed) or 0
 		if level >= Config.Treadmill.MaxLevel or not treadRunLoaded or not ok then
-			local sep = if Locale.Language() == "pt" then "," else "."
 			toast(if level >= Config.Treadmill.MaxLevel
-				then Locale.T("TREADMILL_LEVEL_MAX", { speed = Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", sep) })
-				else Locale.T("TREADMILL_LEVEL_UP", { per = Format.Number(Config.Treadmill.Per, 1, "", sep) }), "good")
+				then Locale.T("TREADMILL_LEVEL_MAX", { speed = TreadmillRules.Shown(speed) })
+				else Locale.T("TREADMILL_LEVEL_UP", { per = TreadmillRules.Shown(Config.Treadmill.Per) }), "good")
 		end
 	elseif kind == "Unlocked" and type(data) == "table" and type(data.shopId) == "string" then
 		-- estabelecimento novo: só se o jogador está na praça (a compra é no Ferro-Velho); fecha o painel antes

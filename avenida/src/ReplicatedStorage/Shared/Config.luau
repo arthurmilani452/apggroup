@@ -702,15 +702,15 @@ Config.RobberyFX.Scene = {
 -- longe de quem abriu; aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s; o segurança que empurra a
 -- porta fechada fica parado PushDelay s; a da loja do tutorial abre sozinha quando quem está começando chega a TutorialReach
 -- (mais longe que o E: ele vem correndo a Start.Speed e bateria no vidro)
-Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 10, PushDelay = 0.8, TutorialReach = 20 }
+Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 10, PushDelay = 0.8, TutorialReach = 24 }
 
 -- Seguranças (7.3). Damage 0 = só grita (pasteleiro)
 Config.Guards = {
 	Pasteleiro = { Health = 25, Damage = 0, Cooldown = 1, Speed = 8 },
-	SalvaVidas = { Health = 32, Damage = 15, Cooldown = 1.4, Speed = 12 },
-	Posto = { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 15 },
-	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 16 },
-	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 17 },
+	SalvaVidas = { Health = 32, Damage = 15, Cooldown = 1.4, Speed = 13 },
+	Posto = { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 18 },
+	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 21 },
+	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 23 },
 }
 Config.GuardAI = {
 	ChaseRadius = 40,
@@ -730,22 +730,23 @@ Config.GuardAI = {
 -- Polícia (parte C; plano 2026-12-18-avenida-fase3-parteC-policia): policiais a pé nas calçadas das zonas 2 a 5, que
 -- perseguem quem carrega malote ou item. PerZone = quantos por zona (nenhum na 1, a do tutorial); Max = teto no servidor;
 -- Speed = WalkSpeed por zona (C-1: quem foge precisa de esteira alta, ver PoliceRules.LevelToEscape); Health, Damage e
--- Cooldown do cassetete; ChaseRadius = até onde enxerga quem carrega; Near = a que distância "está perto" (zera a
--- desistência); GiveUpAfter = desiste depois de tanto tempo sem chegar perto (s); DownTime = nocauteado, fica fora (s);
+-- Cooldown do cassetete e Reach = até onde ele alcança (studs; o dos seguranças das lojas é o GuardAI.AttackReach); ChaseRadius = até onde
+-- enxerga quem carrega; Near = a que distância "está perto" (zera a desistência); GiveUpAfter = desiste depois de tanto tempo sem chegar perto (s); DownTime = nocauteado, fica fora (s);
 -- Reinforce = quantos policiais livres de uma zona vizinha vêm quando o alarme toca; WakeCheck = de quanto em quanto tempo
 -- confere se há jogador na zona ou nas vizinhas (C-5, patrulha parada) (s)
 Config.Police = {
 	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2 },
 	Max = 8,
-	Speed = { [2] = 13, [3] = 15, [4] = 17, [5] = 19 },
+	Speed = { [2] = 14, [3] = 18, [4] = 22, [5] = 26, [6] = 30 }, -- a zona 6 abre depois (ela ainda não tem PerZone)
 	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 4 chinelos, no Deserto com 3 tacos, na
 	-- Neon com 3 pés de cabra); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria: 5 na Praia, 4 no Deserto e na Neon, 3 no
 	-- Bairro Nobre). A fuga com estes números está no tests/policefuga_spec
 	Health = { [2] = 32, [3] = 44, [4] = 60, [5] = 80 },
 	Damage = { [2] = 20, [3] = 25, [4] = 25, [5] = 34 },
 	Cooldown = 1.2,
-	ChaseRadius = 50,
-	Near = 8,
+	Reach = 6,
+	ChaseRadius = 60,
+	Near = 10,
 	GiveUpAfter = 15,
 	DownTime = 20,
 	Reinforce = 1,
@@ -758,14 +759,14 @@ Config.Police = {
 	--   Jump = com os pés mais altos que isto passa por cima (studs); Almost = passou a menos disto sem pegar: QUASE!; Down = cara no chão
 	--   quando erra e Up = quando pega (s); Start = só depois de tanto tempo de perseguição; Rest = o descanso de cada policial (de, até) e
 	--   Breath = o respiro de cada jogador entre um bote e outro (s); Trip e Boost = a velocidade de quem tropeçou e de quem escapou por pouco
-	Dive = { Warn = 0.45, Speed = 36, Fly = { 0.36, 0.6 }, Extra = 0.06, Front = 2.2, Back = 1.6, Reach = 1.7, Jump = 2, Almost = 7,
-		Down = 2, Up = 0.8, Start = 1.5, Rest = { 6, 9 }, Breath = 4.5, Trip = { Mult = 0.45, Time = 0.9 }, Boost = { Mult = 1.25, Time = 1 } },
+	Dive = { Warn = 0.45, Speed = 50, Fly = { 0.36, 0.6 }, Extra = 0.06, Front = 2.2, Back = 1.6, Reach = 1.7, Jump = 2, Almost = 9,
+		Down = 2, Up = 0.7, Start = 1, Rest = { 5, 8 }, Breath = 4.5, Trip = { Mult = 0.3, Time = 0.9 }, Boost = { Mult = 1.25, Time = 1 } },
 	-- Cut, o cerco: com dois atrás da mesma pessoa, o mais perto persegue e o outro vai para onde ela vai passar (até Lead s na frente, mais
 	--   Ahead studs); com ela a Brace studs, para de braços abertos no caminho, feito goleiro (dá para passar do lado). Se já ficou para
 	--   trás, corre ao lado dela (Side studs), fechando a rua. Direct = a esta distância parte direto, se ela não passou dele mais que Beside
 	--   studs; Slow = pessoa mais devagar que isto não tem para onde cortar; Keep = não troca de papel antes disso (s); Street = até que |z|
 	--   ele vai; Wait = no alarme, o segundo espera na rua, tantos studs antes da porta, do lado da praça
-	Cut = { Lead = 2.6, Ahead = 5, Brace = 22, Side = 9, Direct = 8, Beside = 3, Slow = 5, Keep = 2, Street = 22.5, Wait = 42 },
+	Cut = { Lead = 2.6, Ahead = 5, Brace = 22, Side = 10, Direct = 11, Beside = 4, Slow = 5, Keep = 2.5, Street = 22.5, Wait = 46 },
 	-- Car, a viatura do posto (a que já fica parada na rua): vem de sirene depois de After s de perseguição, ou de Rich s com malote de valor
 	--   (raridade em Rarity ou um golpe grande), e atravessa parte da pista na frente da pessoa. Speed = na reta (studs/s); Out e In = sair da
 	--   vaga e a derrapada de atravessar (s); Stay = parada na rua (s); Rest = o descanso dela (s); Ahead = a que distância da pessoa
@@ -890,7 +891,7 @@ Config.Armored.Look = {
 Config.Escape = {
 	Smoke = { Price = 2500, Max = 3, Cloud = 6, Radius = 25, After = 4 },
 	Banana = { Price = 800, Max = 3, Slip = 2, Life = 20, OnGround = 2, Trigger = 1.5 },
-	Skate = { Price = 60000, Bonus = 3, FallTime = 3 },
+	Skate = { Price = 60000, Bonus = 6, FallTime = 3 },
 	Hide = { Max = 20, Grace = 1.5, Cooldown = 30, Seen = 8, Step = 4, PerZone = { 4, 6 }, Zones = { 2, 3, 4, 5 } },
 	Sewer = { Travel = 2, Cooldown = 30, MinPerZone = 2 },
 	Cold = { Time = 10, Radius = 15 },
@@ -1094,12 +1095,14 @@ Config.Upgrades = {
 }
 
 -- Esteira de velocidade de cada base (parte D, D-2; regras no Shared/TreadmillRules): WalkSpeed = Base + Per por nível, até
--- MaxLevel; o nível n pede NeedBase × NeedGrowth^n de barra; correndo na esteira a barra enche FillPerSecond por segundo vezes
+-- MaxLevel; Kmh = quantos km/h a tela mostra para cada stud/s (40 no nível 0, +1 por nível, 120 no 80: TreadmillRules.Shown);
+-- o nível n pede NeedBase × NeedGrowth^n de barra; correndo na esteira a barra enche FillPerSecond por segundo vezes
 -- a Rate do tier; Tiers = as esteiras 1 a 5, compradas no painel da base (Price; a 1 vem com a base). O servidor (Game/Treadmill)
 -- olha a cada CheckEvery quem está na própria esteira; andando = Humanoid.MoveDirection de pelo menos MinMove (Task 6)
 Config.Treadmill = {
 	Base = 16,
-	Per = 0.2,
+	Per = 0.4, -- era 0.2 (16 a 32): a diferença quase não se sentia
+	Kmh = 2.5,
 	MaxLevel = 80,
 	NeedBase = 30,
 	NeedGrowth = 1.08,
@@ -1401,8 +1404,8 @@ Config.UI = {
 	-- embaixo, o dinheiro, a velocidade e as armas. O fôlego só aparece machucado; peças e decodificadores, quando mudam
 	Hud = {
 		Margin = 10, Gap = 6,
-		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, -- o dinheiro no canto de baixo à esquerda e a velocidade em cima dele
-		Touch = { W = 238, StatsH = 76, Bag = 46, MoneyH = 42, Shoe = 36, SpeedH = 32, Step = 82, Drop = 2 }, -- no toque, os mesmos dois, menores; Step e Drop: os botões
+		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, UnitH = 21, -- o dinheiro no canto de baixo à esquerda e a velocidade em cima dele (UnitH = o "km/h")
+		Touch = { W = 238, StatsH = 76, Bag = 46, MoneyH = 42, Shoe = 36, SpeedH = 32, UnitH = 18, Step = 82, Drop = 2 }, -- no toque, os mesmos dois, menores; Step e Drop: os botões
 		Stick = { Small = 94, Big = 190 }, -- (px) do pé da tela até o alto do direcional do Roblox: no toque, o dinheiro fica em cima dele
 		AboveThumbs = 102, -- (px) com o celular em pé, a pilha de baixo passa por cima do direcional e do pulo do Roblox
 		TurboGap = 8, -- "TURBO", depois do número da velocidade
@@ -1652,7 +1655,7 @@ Config.FX.Treadmill = {
 	-- subiu, já corre: Rest = até quanto de direcional conta como solto; Feet = a que altura da lona (studs) ainda é "com o pé nela"; Turn = vira
 	-- sozinho para o painel (Rate por segundo, até Dead graus); Hop = pular fora: a velocidade para o lado, por quanto tempo, e o que é "no meio"
 	Rest = 0.2, Feet = 0.7, Turn = { Rate = 12, Dead = 1.5 }, Hop = { Speed = 13, Time = 0.45, Middle = 0.35 }, LeaveTip = { Time = 6, Times = 3 },
-	Ring = { Size = 15, Time = 0.6 }, Burst = 26, NewBurst = 60, UpTime = 1.5, NewTime = 2.6, Punch = 6,
+	Ring = { Size = 15, Time = 0.6 }, Burst = 26, NewBurst = 60, UpTime = 1.5, NewTime = 2.6,
 	-- o passo, na conta do "+10/passo" da etiqueta: o que a barra enche em Every s, vezes Points (só para o número ser bonito)
 	Step = { Every = 0.4, Points = 25 },
 	-- a placa de melhorar o treino, em cima do palco, do lado do caminho do portão e virada para quem sai dele (no frame da esteira, que olha
@@ -2130,7 +2133,7 @@ Config.Tutorial = {
 -- corre mais, e as notas que caíram do saco na fuga marcam o caminho até a loja do tutorial: ele já nasce virado para elas. O servidor decide a
 -- velocidade e paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
 Config.Start = {
-	Speed = 30, -- a velocidade até a primeira entrega (a da esteira no nível 70, de 80); com o malote, menos 25% como sempre
+	Speed = 36, -- a velocidade até a primeira entrega (a da esteira no nível 50, de 80: 90 km/h); com o malote, menos 25% como sempre
 	Steps = 3, -- até este passo do tutorial (o 3 acaba na primeira entrega)
 	NoteSteps = 2, -- as notas ficam no chão até este passo: do 3 em diante ele volta para casa
 	Notes = 20, Value = 2, -- quantas, e quanto vale cada uma: 40 no total, menos que o primeiro roubo (60)
@@ -2586,7 +2589,7 @@ Config.Animations = {
 		RunAbove = 10, -- desta velocidade para cima corre (Run); entre as duas anda (Walk)
 		WalkRef = 7, -- velocidade em que o Walk toca em 1x (o passo casa com o chão, como no Animate do Roblox)
 		RunRef = 14, -- velocidade em que o Run toca em 1x
-		MinRate = 0.6, MaxRate = 1.5, -- limites da velocidade da animação
+		MinRate = 0.6, MaxRate = 2.2, -- limites da velocidade da animação (o policial mais rápido corre a 30)
 		Hysteresis = 0.5, -- folga (studs/s) para trocar de pose: perto de um limite não fica piscando entre duas
 		Fade = 0.2, -- troca de uma para outra (s)
 	},

@@ -23,7 +23,12 @@ return function(t)
 	near(D.Down, 2, 0.01, "quem erra fica 2 s no chão")
 	t.check(D.Breath >= 4, "há respiro entre um bote e outro")
 	t.check(D.Trip.Mult < 1 and D.Trip.Time <= 1 and D.Boost.Mult > 1 and D.Boost.Mult <= 1.25, "o tropeço e o arranque são curtos e pequenos")
-	t.check(D.Speed * D.Fly[1] > Config.GuardAI.AttackReach + D.Reach, "o bote é de longe: nunca no lugar do cassetete")
+	t.check(D.Speed * D.Fly[1] > P.Reach + D.Reach, "o bote é de longe: nunca no lugar do cassetete")
+	-- mais rápido que a corrida: a dele, a de quem leva o malote no máximo da esteira e a de quem não leva nada
+	local top = R.Speed(6)
+	for _, v in { top, Config.Carry.SpeedMult * (Config.Treadmill.Base + Config.Treadmill.Per * Config.Treadmill.MaxLevel), Config.Treadmill.Base + Config.Treadmill.Per * Config.Treadmill.MaxLevel } do
+		t.check(D.Speed > v, ("o voo passa de %d studs/s"):format(v))
+	end
 
 	-- Meet: o encontro
 	near(M.Meet(0, 0, 10, 0, 0, 0, 20), 0.5, 1e-6, "parado: distância sobre velocidade")

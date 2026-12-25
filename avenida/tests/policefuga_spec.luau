@@ -5,6 +5,7 @@
 	malote desviando de quem vem de frente. As sementes são fixas: o resultado é sempre o mesmo.
 	  antes   = todos os policiais correm atrás na mesma linha e só batem de perto
 	  agora   = bote + cerco; "reto" nunca desvia do bote, "metade" desvia da metade e "bem" de 9 em cada 10
+	A rua da prova é a larga (pista de 48, zona de 240), que vai ao ar junto com estas velocidades: num mapa ainda estreito, valem as medidas dela.
 	  AVENIDA_TABELA=1 lune run avenida/tests/run policefuga   mostra a tabela (a do valores.md)
 ]]
 return function(t)
@@ -16,7 +17,8 @@ return function(t)
 
 	local DT = 1 / 30
 	local LAG = 0.15 -- quanto a tela do celular vê o policial atrasado e o servidor vê a pessoa atrasada, somados
-	local WALL = 26 -- a rua e as calçadas: além disso há parede
+	-- a rua, do mapa de agora ou da rua larga: o meio-fio, até onde o policial vai (a calçada), a parede e o quanto a zona é mais comprida que 200
+	local CURB, SIDE, WALL, LONG = 18, 22.5, 26, 1
 
 	-- uma fuga. pace = a velocidade da pessoa com o malote; skill = nil (a polícia de antes) ou a chance de desviar de cada bote
 	local function run(seed: number, zone: number, pace: number, skill: number?)
@@ -30,7 +32,7 @@ return function(t)
 		end
 		local x0 = MAP.AvenueStartX + MAP.ZoneLength * (zone - 1)
 		local side = if rand(0, 1) < 0.5 then -1 else 1
-		local me = { x = x0 + rand(105, 185), z = side * rand(15, 22), vx = 0, vz = 0, stamina = Config.Upgrades.Stamina.Base, hitAt = -99, trip = 0, boost = 0,
+		local me = { x = x0 + rand(105, 185) * LONG, z = side * rand(CURB - 3, SIDE - 0.5), vx = 0, vz = 0, stamina = Config.Upgrades.Stamina.Base, hitAt = -99, trip = 0, boost = 0,
 			dodge = nil :: any, up = 0 }
 		local alarm = rand(0, 1) < 0.6 -- a maioria das fugas sai de uma loja com alarme; o resto cruza a patrulha
 		local officers = {}
@@ -43,7 +45,7 @@ return function(t)
 			elseif alarm then
 				ox, oz = M.Wait(me.x, me.z, zone)
 			else
-				ox, oz = x0 + rand(4, 196), (if n % 2 == 0 then 1 else -1) * 21.4
+				ox, oz = x0 + rand(4, MAP.ZoneLength - 4), (if n % 2 == 0 then 1 else -1) * (SIDE - 1.1)
 			end
 			officers[n] = { id = "O" .. n, n = n, x = ox, z = oz, gx = ox, gz = oz, speed = speed, target = nil, near = 0, nextHit = 0, down = 0, rest = 0, since = 0,
 				ignored = false, dive = nil :: any, role = nil :: string? }
@@ -169,7 +171,7 @@ return function(t)
 								continue -- no aviso: só corre
 							end
 							o.gx, o.gz = me.x, me.z
-							if o.dist <= AI.AttackReach and now >= o.nextHit then
+							if o.dist <= P.Reach and now >= o.nextHit then
 								o.nextHit = now + P.Cooldown
 								o.gx, o.gz = o.x, o.z
 								me.stamina -= R.Damage(zone)
@@ -215,9 +217,10 @@ return function(t)
 	local show = process.env.AVENIDA_TABELA ~= nil
 	local RUNS = tonumber(process.env.AVENIDA_RUNS or "") or (if show then 1000 else 150)
 	local function rate(zone: number, pace: number, skill: number?)
-		local free, left, dives, caught, near, hits = 0, 0, 0, 0, 0, 0
+		local free, left, dives, caught, near, hits, time = 0, 0, 0, 0, 0, 0, 0
 		for i = 1, RUNS do
-			local ok, stamina, d, c, n, h = run(i, zone, pace, skill)
+			local ok, stamina, d, c, n, h, at = run(i, zone, pace, skill)
+			time += at
 			free += if ok then 1 else 0
 			left += stamina
 			dives += d
@@ -225,27 +228,43 @@ return function(t)
 			near += n
 			hits += h
 		end
-		return { free = free / RUNS * 100, left = left / RUNS, dives = dives / RUNS, caught = caught / RUNS, near = near / RUNS, hits = hits / RUNS }
+		return { free = free / RUNS * 100, left = left / RUNS, dives = dives / RUNS, caught = caught / RUNS, near = near / RUNS, hits = hits / RUNS, time = time / RUNS }
 	end
 
 	local T, mult = Config.Treadmill, Config.Carry.SpeedMult
-	for zone = 2, 5 do
-		local level = R.LevelToEscape(zone)
-		for _, extra in if show then { -8, 0, 8 } else { 0 } do
-			local pace = mult * (T.Base + T.Per * math.max(0, level + extra))
-			local before, straight, half, well = rate(zone, pace, nil), rate(zone, pace, 0), rate(zone, pace, 0.5), rate(zone, pace, 0.9)
-			if show then
-				print(("zona %d nível %+d (%.2f de %d): escapa antes %.1f%% | reto %.1f%% | metade %.1f%% | bem %.1f%%   fôlego que sobra %.0f | %.0f | %.0f | %.0f   golpes %.2f | %.2f | %.2f | %.2f   botes %.2f, pegos %.2f/%.2f/%.2f, quase %.2f")
-					:format(zone, extra, pace, R.Speed(zone), before.free, straight.free, half.free, well.free, before.left, straight.left, half.left, well.left,
-						before.hits, straight.hits, half.hits, well.hits, well.dives, straight.caught, half.caught, well.caught, well.near))
-			end
-			if extra == 0 then
-				t.check(half.free >= 90, ("zona %d: quem tem a velocidade da zona escapa em 9 de cada 10 fugas (%.1f%%; só com o soco, %.1f%%)"):format(zone, half.free, before.free))
-				t.check(well.free >= math.max(92, straight.free), ("zona %d: quem desvia bem escapa mais (%.1f%%, e %.1f%% de quem nunca desvia)"):format(zone, well.free, straight.free))
-				t.check(well.left >= straight.left - 1, ("zona %d: quem desvia bem não termina com menos fôlego (%.1f) que quem não desvia (%.1f)"):format(zone, well.left, straight.left))
-				t.check(well.caught < straight.caught * 0.72, ("zona %d: quem desvia bem é pego bem menos (%.2f e %.2f)"):format(zone, well.caught, straight.caught))
-				t.check(well.dives >= 0.3, ("zona %d: o bote acontece numa fuga (%.2f)"):format(zone, well.dives))
+	local function prove(street: string)
+		CURB, SIDE, LONG = MAP.AvenueWidth / 2, P.Cut.Street, MAP.ZoneLength / 200
+		WALL = SIDE + 3.5
+		for zone = 2, 5 do
+			local level = R.LevelToEscape(zone)
+			for _, extra in if show then { -8, -4, 0, 8 } else { 0 } do
+				local pace = mult * (T.Base + T.Per * math.max(0, level + extra))
+				local before, straight, half, well = rate(zone, pace, nil), rate(zone, pace, 0), rate(zone, pace, 0.5), rate(zone, pace, 0.9)
+				if show then
+					print(("%s | zona %d nível %+d (%.2f de %d): escapa antes %.1f%% | reto %.1f%% | metade %.1f%% | bem %.1f%%   fôlego que sobra %.0f | %.0f | %.0f | %.0f   golpes %.2f | %.2f | %.2f | %.2f   botes %.2f, pegos %.2f/%.2f/%.2f, quase %.2f, %.1f s")
+						:format(street, zone, extra, pace, R.Speed(zone), before.free, straight.free, half.free, well.free, before.left, straight.left, half.left, well.left,
+							before.hits, straight.hits, half.hits, well.hits, well.dives, straight.caught, half.caught, well.caught, well.near, half.time))
+				end
+				if extra == 0 and street == "rua larga" then
+					local who = ("%s, zona %d"):format(street, zone)
+					t.check(half.free >= 90, ("%s: quem tem a velocidade da zona escapa em 9 de cada 10 fugas (%.1f%%; só com o soco, %.1f%%)"):format(who, half.free, before.free))
+					t.check(well.free >= math.max(92, straight.free), ("%s: quem desvia bem escapa mais (%.1f%%, e %.1f%% de quem nunca desvia)"):format(who, well.free, straight.free))
+					t.check(well.left >= straight.left - 1, ("%s: quem desvia bem não termina com menos fôlego (%.1f) que quem não desvia (%.1f)"):format(who, well.left, straight.left))
+					t.check(well.caught < straight.caught * 0.72, ("%s: quem desvia bem é pego bem menos (%.2f e %.2f)"):format(who, well.caught, straight.caught))
+					t.check(well.dives >= 0.3, ("%s: o bote acontece numa fuga (%.2f)"):format(who, well.dives))
+				end
 			end
 		end
 	end
+	local now = { MAP.AvenueWidth, MAP.ZoneLength, P.Cut.Street }
+	if now[2] < 240 then
+		if show then
+			local ok, err = pcall(prove, "rua estreita") -- só para comparar: não vale como prova
+			print(if ok then "" else err)
+		end
+		MAP.AvenueWidth, MAP.ZoneLength, P.Cut.Street = 48, 240, 33.5
+	end
+	local ok, err = pcall(prove, "rua larga")
+	MAP.AvenueWidth, MAP.ZoneLength, P.Cut.Street = now[1], now[2], now[3]
+	assert(ok, err)
 end
