@@ -88,7 +88,7 @@ return function(t)
 		return "?"
 	end
 	local straight, dodged, jumped, tried = 0, 0, 0, 0
-	for zone = 2, 5 do
+	for zone = 2, Config.Map.ActiveZones do
 		for a = 0, 7 do
 			local angle = a / 8 * 2 * math.pi
 			for dist = 6, 44, 2 do
@@ -152,7 +152,7 @@ return function(t)
 	t.check((other - runner.Z) * (sz - runner.Z) < 0, "o número dele escolhe o lado quando está bem atrás")
 	t.eq(select(3, M.Cut(on(3, 55), -10, { X = on(3, 100), Z = 6, VX = 0, VZ = 0 }, 15, 3, 1)), "direct", "parada: os dois vão nela")
 	t.eq(select(3, M.Cut(on(3, 55), -10, { X = on(3, 100), Z = CURB + 22, VX = -15, VZ = 0 }, 15, 3, 1)), "direct", "dentro da loja: vai nela")
-	for zone = 2, 5 do
+	for zone = 2, MAP.ActiveZones do
 		local x0 = on(zone, 0)
 		for px = 2, MAP.ZoneLength - 2, 14 do
 			for _, vx in { -20, 20 } do
@@ -170,9 +170,10 @@ return function(t)
 	-- a viatura
 	t.check(not M.WantsCar(V.After - 0.1, false) and M.WantsCar(V.After, false), "perseguição longa chama a viatura")
 	t.check(M.WantsCar(V.Rich, true) and not M.WantsCar(V.Rich - 0.1, true), "malote valioso chama antes")
-	t.check(V.Speed >= 2.5 * R.Speed(5), "ela passa voando por quem foge, na zona mais rápida")
-	t.check(V.Gap / R.Speed(5) >= 1.2, ("quando ela para, quem vem ainda tem tempo de escolher o lado (%.1f s)"):format(V.Gap / R.Speed(5)))
-	for zone = 2, 5 do
+	local fast = R.Speed(MAP.ActiveZones)
+	t.check(V.Speed >= 2.5 * fast, "ela passa voando por quem foge, na zona mais rápida")
+	t.check(V.Gap / fast >= 1.2, ("quando ela para, quem vem ainda tem tempo de escolher o lado (%.1f s)"):format(V.Gap / fast))
+	for zone = 2, MAP.ActiveZones do
 		local x0 = on(zone, 0)
 		for _, park in { { X = x0 + 60, Z = PARK, Yaw = 90 }, { X = x0 + MAP.ZoneLength - 60, Z = -PARK, Yaw = 270 } } do
 			local found = 0
@@ -222,7 +223,7 @@ return function(t)
 
 	-- a turma: cada zona com a sua, todos com corpo, e cada momento com o seu desenhinho (ninguém fala com texto)
 	local crew = {}
-	for zone = 2, 5 do
+	for zone = 2, MAP.ActiveZones do
 		for n = 1, P.PerZone[zone] do
 			crew[M.Crew(zone, n)] = true
 		end
