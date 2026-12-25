@@ -28,6 +28,7 @@ from swap import anchor, hitbox
 ORIGEM = (1041.3, -133.0, 0.0)  # o meio do labirinto (x, z) e o giro em Y: é só trocar isto para ele inteiro mudar de lugar
 ZONA = 5
 PASSO, GROSSA, ALTA = 10.4, 2.4, 6.2  # de meio a meio de cerca, a grossura e a altura (o corredor fica com 8)
+MURO = 20.0  # até onde a cerca segura: ninguém pula por cima dela (o pulo do jogo sobe 6,4) nem anda no topo, onde a polícia não alcança
 GRADE = """
 +-+-+-+A+-+-+
 |     |     |
@@ -61,6 +62,8 @@ BICHO_Y = {"QuepePerdido": 6.55}  # em cima da copa; os bichos entram um palmo n
 # postes dourados dos lados do arco
 EIXO = (GRADE[0].index("A") // 2 + 0.5 - N / 2) * PASSO  # o u do arco da frente
 CANTEIROS = tuple((EIXO + du, MEIO + 4.7, 90.0 if du < 0 else -90.0) for du in (-25.6, -14.4, 14.4))
+ESTATUA = 4.6  # a grossura da estátua do meio: ela colide e tapa a vista do policial
+BANCO = (8.1, -5.2)  # o banco da pracinha (u, w): no canto, encostado na cerca, fora do caminho de quem corre
 PLACA = (10.1, 2.35)  # a placa do arco da frente: a altura do meio dela e quanto fica na frente da linha da cerca
 POSTES = ((EIXO - 8.0, MEIO + 3.0), (EIXO + 8.0, MEIO + 3.0))
 ARVORES = ((EIXO - 23.0, MEIO + 16.0, 20.0), (EIXO + 23.0, MEIO + 16.0, 200.0))  # o par de ipês dos lados da pracinha do chafariz (u, w, giro)
@@ -217,7 +220,7 @@ def cercas(pai):
                 _bloco(m, "Hedge", bu, bw, 2.5, sx, 5.0 if deitado else 4.96, sz, FOLHA)  # (as que se cruzam não ficam da mesma altura: cintila)
                 x, z = L(bu, bw)
                 C(m, "HedgeTop", x, 5.0, z, comp - 0.1, GROSSA - 0.1, FOLHA_CLARA, "Grass", axis="x" if deitado else "z", exact=True)
-                hitbox(pai, x, ALTA / 2, z, sx, ALTA, sz, ry=ORIGEM[2])
+                hitbox(pai, x, MURO / 2, z, sx, MURO, sz, ry=ORIGEM[2])
                 primeira = False
             k += passos
 
@@ -266,7 +269,7 @@ def arcos(pai):
             pu, pw = (u + lado * PASSO / 2, w) if deitado else (u, w + lado * PASSO / 2)
             x, z = L(pu, pw)
             C(m, "ArchPost", x, 4.0, z, 8.0, 2.8, FOLHA, "Grass", exact=True)
-            hitbox(m, x, 4.0, z, 2.8, 8.0, 2.8, round_=True)
+            hitbox(m, x, MURO / 2, z, 2.8, MURO, 2.8, round_=True)
         _bloco(m, "ArchTop", u, w, 9.2, PASSO + 2.8, 2.6, 2.6, FOLHA_CLARA, ry=giro)
         # o caminho de pedra que passa por baixo e chega ao gramado
         lado = 1 if (deitado and i == 0) or (not deitado and j == N) else -1
@@ -288,9 +291,9 @@ def pracinha(pai):
     m = _peca(pai, "Madame", "MadameEstatua", 0, 0, 180, 0.24)
     C(m, "Pedestal", x, 1.9, z, 3.4, 3.6, MARMORE, "Marble", exact=True)
     C(m, "Poodle", x, 6.4, z, 5.6, 2.4, MARMORE, "Marble", exact=True)
-    hitbox(m, x, 5.0, z, 4.6, 10.0, 4.6, round_=True)
-    bx, bz = L(-6.6, 0.0)
-    decor.bench(pai, bx, bz, ORIGEM[2] + 90, y0=0.24, wood=(250, 240, 226), metal=OURO)
+    hitbox(m, x, 5.0, z, ESTATUA, 10.0, ESTATUA, round_=True)
+    bx, bz = L(*BANCO)
+    decor.bench(pai, bx, bz, ORIGEM[2] - 90, y0=0.24, wood=(250, 240, 226), metal=OURO)
 
 
 def jardim(pai):
@@ -316,7 +319,7 @@ def build(m, ids=None):
     """Monta o labirinto em `m` (o Map); devolve o que saiu do lugar (limpa)."""
     fora = limpa(m)
     gramado(m, ids or {})
-    jogo = Inst("Model", "Labirinto", attributes={"Zone": ZONA, "Grade": "/".join(GRADE), "Passo": PASSO, "Grossa": GROSSA, "Alta": ALTA})
+    jogo = Inst("Model", "Labirinto", attributes={"Zone": ZONA, "Grade": "/".join(GRADE), "Passo": PASSO, "Grossa": GROSSA, "Alta": ALTA, "Estatua": ESTATUA})
     x, z = L(0, 0)
     ghost(jogo, "Centro", x, 0.0, z, 1.0, 1.0, 1.0, ry=ORIGEM[2], CastShadow=False)
     lado = 2 * MEIO + GROSSA
