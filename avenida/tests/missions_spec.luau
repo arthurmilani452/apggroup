@@ -71,6 +71,21 @@ return function(t)
 	t.eq(#Rules.Count(list, "Caixas", 1), 0, "a quarta não termina de novo")
 	t.eq(list[1].Have, 3, "não passa da meta")
 
+	-- as missões abrem quando o tutorial acaba: quem acabou de sair dele ganha um aviso, uma vez. Quem já entrou sem ele, não
+	local missions, STEPS = { List = {} }, Config.Tutorial.Steps
+	local learning, news = Rules.News(false, 3, STEPS, nil)
+	t.check(learning and not news, "no tutorial ainda não")
+	learning, news = Rules.News(learning, STEPS + 1, STEPS, nil)
+	t.check(learning and not news, "acabou, mas a lista ainda não chegou: espera")
+	learning, news = Rules.News(learning, STEPS + 1, STEPS, missions)
+	t.check(not learning and news, "chegou: agora")
+	learning, news = Rules.News(learning, STEPS + 1, STEPS, missions)
+	t.check(not learning and not news, "uma vez só")
+	learning, news = Rules.News(false, STEPS + 1, STEPS, missions)
+	t.check(not learning and not news, "quem entra já formado conhece o celular")
+	learning, news = Rules.News(true, nil, STEPS, missions)
+	t.check(learning and not news, "um State sem o passo não muda nada")
+
 	-- o tamanho dos prêmios, em segundos da renda de cada um
 	local card = 0
 	for _, row in C.Card do

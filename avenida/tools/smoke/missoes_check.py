@@ -158,6 +158,13 @@ local ok, err = pcall(function()
 		out.shots["guardado_" .. name] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(hudGui)) }
 		for _, junk in hudGui:GetChildren() do if junk.Name == "Confetti" then junk:Destroy() end end
 		host:Destroy()
+		host = column(name)
+		start()
+		Missions.SetSnapshot(snapshot({ Tutorial = 5 }))
+		Missions.SetSnapshot(snapshot({ Tutorial = 6, Missions = STATES.novo }))
+		waitFor(call, 2) task.wait(0.2)
+		out.shots["novas_" .. name] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(hudGui)) }
+		host:Destroy()
 	end
 	Hud.Update(snapshot({ Missions = STATES.novo }))
 	r.noBadge = hudGui.Left.Phone.Badge.Visible == false
@@ -227,6 +234,23 @@ local ok, err = pcall(function()
 	waitFor(function() return not call() end, 4)
 	task.wait(0.6)
 	r.lateOnly = call() == nil
+	-- acabou o tutorial: elas se apresentam uma vez, quando a lista chega, e o toque abre o quadro
+	passed = nil
+	r.news = {}
+	Missions.SetSnapshot(snapshot({ Tutorial = 5 })) task.wait(0.4)
+	Missions.SetSnapshot(snapshot({ Tutorial = 6 })) task.wait(0.4)
+	table.insert(r.news, call() == nil)
+	Missions.SetSnapshot(snapshot({ Tutorial = 6, Missions = STATES.novo }))
+	waitFor(call, 2)
+	table.insert(r.news, said() or "nada")
+	opened = 0
+	if passed then passed.Press() end
+	task.wait(0.2)
+	table.insert(r.news, opened == 1 and panels:FindFirstChild("PhoneScrim") ~= nil and find("Mission1") ~= nil)
+	Phone.Toggle() settle()
+	waitFor(function() return not call() end, 3)
+	Missions.SetSnapshot(snapshot({ Tutorial = 6, Missions = STATES.novo })) task.wait(0.6)
+	table.insert(r.news, call() == nil)
 	Board.Notice = Notice
 
 	-- os pedidos: o botão só pede, com o número da missão ou "Kit"; dois toques, um pedido; a resposta vira um aviso
@@ -376,6 +400,7 @@ def check_telas(result):
     row(get("tapOpens") is True, "tocar no aviso abre o mural nas missões")
     double = "{:,}".format(2 * (get("pay") or 0)).replace(",", ".")
     row(get("late") == f"A VÓ GUARDOU! | De ontem: ${double} x1 x1" and get("lateArt") is True and get("lateOnly") is True, f"o prêmio de ontem vem num aviso só ({get('late')})")
+    row(get("news") == [True, f"MISSÕES DO DIA! | Cada uma paga ${money}", True, True], f"acabou o tutorial: as missões se apresentam uma vez, e o toque abre o quadro ({get('news')})")
     row(get("takeMoney") == f"2 > ${money} no bolso!", f"três toques em É MEU!, um pedido só ({get('takeMoney')})")
     row(get("takeKit") == "Kit > Kit malandro no bolso!" and get("takeKitFull") == "Kit > $900 + Casca de banana no bolso!", f"o kit ({get('takeKit')}; com a mochila cheia: {get('takeKitFull')})")
     row(get("takeRefused") == "2 > Calma! Tenta de novo." and get("takeBroken") == "2 > Calma! Tenta de novo.", f"recusado ou sem rede, a tela avisa ({get('takeRefused')}; {get('takeBroken')})")

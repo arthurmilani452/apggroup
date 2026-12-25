@@ -1,11 +1,13 @@
 --[[
 	TutorialUI (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	O tutorial na tela (GDD 12 e 13.3, regra 6): uma pílula no topo "n/5  texto" (no máximo 4 palavras) e uma seta no mundo
-	do jogador até o alvo (Wayfinder: setas douradas andando na calçada e um marco em cima do alvo). O passo 4 troca a seta do mundo por
-	uma seta de tela pulando sobre o botão Base. O passo 5 mostra o progresso "$320 / $500". Some no passo 6.
-	O servidor decide o passo (Game/Tutorial): aqui só mostramos.
+	do jogador até o alvo (Wayfinder: setas douradas andando na calçada e um marco em cima do alvo). No passo 4, em casa e com o dinheiro da
+	máquina, a seta do mundo dá lugar a uma de tela, pulando sobre o botão Base. O passo 5 mostra o progresso "$320 / $500" e o que se compra com ele;
+	quando a seta é a do cofre, a pílula conta quanto tem lá (o número sobe sozinho) e o desenho da ponta é o cofre.
+	Some no passo 6. O servidor decide o passo (Game/Tutorial); para onde a seta leva dentro dele é o StartRules.Guide: esvaziar o cofre, roubar
+	a vitrine, comprar. Dentro da casa o marco fica no cofre, ou na saída.
 	  • TutorialUI.Start(onVisible)   - cria tudo; onVisible(visible, height) avisa o ClientMain para descer os avisos
-	  • TutorialUI.Update(snapshot)   - recebe o State (Tutorial, Wallet, PlotIndex)
+	  • TutorialUI.Update(snapshot)   - recebe o State (Tutorial, Wallet, Vault, Delivered, PlotIndex)
 	  • TutorialUI.SetStep(step)      - recebe o Event "Tutorial"
 	  • TutorialUI.SetTop(y)          - altura da pílula (o ClientMain a coloca abaixo da faixa do alarme)
 	  • TutorialUI.Notes              - função que diz se as notas do começo mostram o caminho agora (o StartTrail): no lugar das setas do chão, e
@@ -18,10 +20,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Workspace = game:GetService("Workspace")
+
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
+local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local StartRules = require(Shared:WaitForChild("StartRules"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
@@ -34,9 +41,10 @@ local T = Config.Tutorial
 local C = UI.Colors
 local player = Players.LocalPlayer
 local DONE = T.Steps + 1
+local PRIZE = "chinelo" -- o desenho do que o passo 5 compra
 
 local step = 0 -- 0 = ainda não sei (sem State); 1..5 passo; 6 terminou
-local wallet = 0
+local wallet, vault, delivered = 0, 0, 0
 local plotIndex = 0
 local topY = UI.TOP_INSET + Config.UI.Toast.Margin
 local onVisible: ((boolean, number) -> ())? = nil
@@ -45,16 +53,19 @@ local gui: ScreenGui? = nil
 local pill: Frame? = nil
 local mainLabel: TextLabel? = nil
 local progressLabel: TextLabel? = nil
+local prizeIcon: ImageLabel? = nil
 local uiArrow: Frame? = nil
 local uiArrowInner: Frame? = nil
 local arrowTween: Tween? = nil
 
 -- mundo: as setas no chão e o marco (os mesmos da rota)
 local guide = Wayfinder.new("AvenidaTutorialFX")
-local GOALS = { T.TargetShop, T.TargetShop, "Base", "", "JunkShop" } -- o alvo de cada passo (o 4 é na tela)
-local ICONS = { "pastelaria", "pastelaria", "casa", "", "chinelo" }
+local lead: StartRules.Guide? = nil -- para onde ir agora
+local memory = {} -- a do StartRules.Guide
+local asked, turnedAt = -1e9, nil :: number? -- a última pergunta ao guia; e desde quando ele diz outra coisa
+local place: string? = nil -- onde a pessoa está (Wayfinder.Home)
 local target: Attachment? = nil
-local targetStep = 0
+local targetGoal = ""
 local targetTried = -1e9
 local byNotes = false -- as notas do começo mostram o caminho
 
@@ -87,15 +98,24 @@ local function render(popped: boolean)
 	if not show then
 		return
 	end
-	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(if step == 1 and byNotes then "TUT_1_NOTES" else "TUT_" .. step)
-	local withProgress = step == T.Steps
+	local key = if step == 1 and byNotes then "TUT_1_NOTES" elseif lead then lead.Text else "TUT_" .. step
+	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(key, { money = money(math.floor(vault)) })
+	local toVault = lead ~= nil and lead.Goal == "Vault"
+	local withProgress = step == T.Steps and not toVault
 	progress.Visible = withProgress
+	if prizeIcon then
+		prizeIcon.Visible = withProgress or toVault
+		prizeIcon.Image = AssetIds[if toVault and lead then lead.Icon else PRIZE] or ""
+	end
 	label.TextXAlignment = if withProgress then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-	if withProgress then
+	if toVault then
+		frame.Size = UDim2.fromOffset(T.PillWProgress, T.PillH)
+		label.Size = UDim2.new(1, -(T.PrizeSize * 0.8 + 28), 1, -18)
+	elseif withProgress then
 		local price = (Config.Weapons[T.WeaponId] or { Price = 0 }).Price
 		progress.Text = money(math.min(wallet, price)) .. " / " .. money(price)
 		frame.Size = UDim2.fromOffset(T.PillWProgress, T.PillH)
-		label.Size = UDim2.new(1, -(T.ProgressW + 48), 1, -18)
+		label.Size = UDim2.new(1, -(T.ProgressW + T.PrizeSize * 0.8 + 28), 1, -18)
 	else
 		frame.Size = UDim2.fromOffset(T.PillW, T.PillH)
 		label.Size = UDim2.new(1, -40, 1, -18)
@@ -149,7 +169,7 @@ local function updateUiArrow()
 		return
 	end
 	local position, size = nil, nil
-	if step == 4 and gui and gui.Enabled then
+	if lead and lead.Button and gui and gui.Enabled then
 		position, size = Hud.BaseRect()
 	end
 	Hud.Lead(position ~= nil and Hud.Stacked())
@@ -186,7 +206,7 @@ local function updateUiArrow()
 end
 
 ---------------------------------------------------------------------
--- As setas no mundo (passos 1, 2, 3 e 5)
+-- As setas no mundo
 ---------------------------------------------------------------------
 
 local function hideWorld()
@@ -196,12 +216,68 @@ end
 local function clearWorld()
 	guide:Clear()
 	target = nil
-	targetStep = 0
+	targetGoal = ""
+end
+
+-- o item da vitrine para onde a seta aponta: o que vale mais, dos que estão lá
+local function lootTarget(): Attachment?
+	local heist = HeistBook.Find(T.TargetShop)
+	local folder = heist and Workspace:FindFirstChild(heist.Folder)
+	local shop = folder and folder:FindFirstChild(T.TargetShop)
+	local items = shop and shop:FindFirstChild("LootItems")
+	local list, models = {}, {}
+	for _, item in if items then items:GetChildren() else {} do
+		local slot, rarity = item:GetAttribute("Slot"), item:GetAttribute("Rarity")
+		if type(slot) == "number" and type(rarity) == "string" and item:GetAttribute("Taken") ~= true and item:GetAttribute("Absent") ~= true then
+			table.insert(list, { Slot = slot, Rarity = rarity })
+			models[slot] = item
+		end
+	end
+	local best = models[StartRules.Item(list) or 0]
+	return if best then Wayfinder.On(best:FindFirstChild("Anchor") or best:FindFirstChildWhichIsA("BasePart", true), 2) else nil
+end
+
+-- a resposta do guia. No mesmo passo ela só troca se durar T.Turn: o malote, o dinheiro e o passo chegam do servidor em mensagens separadas
+local function think(root: BasePart?)
+	local now = os.clock()
+	if lead and lead.Step == step and now - asked < T.GuideTick then
+		return
+	end
+	asked = now
+	place = Wayfinder.Home(plotIndex)
+	local character = player.Character
+	local new: any = StartRules.Guide({
+		Step = step,
+		Carrying = (tonumber(character and character:GetAttribute("Carrying")) or 0) > 0,
+		Wallet = wallet,
+		Vault = vault,
+		Home = place ~= nil,
+		Away = root ~= nil and root.Position.X > Config.Route.AvenueX,
+		Delivered = delivered,
+		Item = lootTarget() ~= nil,
+	}, memory)
+	if not new then
+		lead, turnedAt = nil, nil
+		return
+	end
+	new.Step = step
+	local old = lead
+	if old and old.Step == step then
+		if old.Goal == new.Goal and old.Text == new.Text then
+			old.Button, turnedAt = new.Button, nil
+			return
+		end
+		turnedAt = turnedAt or now
+		if now - turnedAt < T.Turn then
+			return
+		end
+	end
+	lead, turnedAt, target = new, nil, nil
+	render(old ~= nil and old.Step == step)
 end
 
 local function updateWorld()
-	local forStep = step
-	if forStep == 4 or not visible() or (gui and not gui.Enabled) then
+	if not visible() or (gui and not gui.Enabled) then
 		hideWorld() -- (gui desligado = a tela de título está aberta)
 		return
 	end
@@ -211,13 +287,21 @@ local function updateWorld()
 		hideWorld()
 		return
 	end
-	-- procura o alvo (de novo, se o passo mudou ou o alvo sumiu)
-	if targetStep ~= forStep or not target or not target.Parent then
-		target = nil
-		if os.clock() - targetTried >= T.TargetTick or targetStep ~= forStep then
+	think(root)
+	local now = lead
+	if not now or now.Button then
+		hideWorld()
+		return
+	end
+	-- dentro da casa só há dois lugares: o cofre e a saída
+	local inside = place == "In"
+	local goalId = if inside and now.Goal ~= "Vault" then "Exit" else now.Goal .. (if inside then "In" else "")
+	-- procura o alvo (de novo, se ele mudou, sumiu ou é da vitrine: alguém pode levar o item antes)
+	if targetGoal ~= goalId or not target or not target.Parent or goalId == "Loot" then
+		if os.clock() - targetTried >= T.TargetTick or targetGoal ~= goalId then
 			targetTried = os.clock()
-			target = Wayfinder.Find(GOALS[forStep], plotIndex)
-			targetStep = forStep
+			target = if goalId == "Loot" then lootTarget() elseif goalId == "Exit" then Wayfinder.Find("Exit", plotIndex) else Wayfinder.Find(now.Goal, plotIndex)
+			targetGoal = goalId
 		end
 	end
 	local goal = target
@@ -225,12 +309,12 @@ local function updateWorld()
 		hideWorld()
 		return
 	end
-	local led = forStep <= 2 and TutorialUI.Notes ~= nil and TutorialUI.Notes()
+	local led = step <= 2 and TutorialUI.Notes ~= nil and TutorialUI.Notes()
 	if led ~= byNotes then
 		byNotes = led
 		render(false)
 	end
-	guide:Show(root, goal, { Color = Config.Route.Color, Icon = ICONS[forStep], Arrive = T.Arrive, Arrows = not led })
+	guide:Show(root, goal, { Color = Config.Route.Color, Icon = now.Icon, Arrive = T.Arrive, Arrows = not led and not inside, Inside = inside })
 end
 
 ---------------------------------------------------------------------
@@ -242,7 +326,7 @@ local function applyStep(newStep: number, popped: boolean)
 	step = newStep
 	if changed then
 		target = nil
-		targetStep = 0
+		lead = nil -- o guia responde de novo no próximo quadro
 		if arrowTween then
 			arrowTween:Cancel()
 			arrowTween = nil
@@ -266,6 +350,8 @@ function TutorialUI.Update(snapshot: any)
 		return
 	end
 	wallet = tonumber(snapshot.Wallet) or wallet
+	vault = tonumber(snapshot.Vault) or vault
+	delivered = tonumber(snapshot.Delivered) or delivered
 	plotIndex = tonumber(snapshot.PlotIndex) or plotIndex
 	local n = tonumber(snapshot.Tutorial)
 	if n then
@@ -319,7 +405,7 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 	progressLabel = UI.label({
 		Name = "Progress",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -20, 0, 9),
+		Position = UDim2.new(1, -T.PrizeSize * 0.8, 0, 9),
 		Size = UDim2.new(0, T.ProgressW, 1, -18),
 		Font = UI.TitleFont,
 		ZIndex = 2,
@@ -330,6 +416,10 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 		Visible = false,
 		Parent = frame,
 	})
+	-- o que se compra com esse dinheiro, saindo pela ponta da placa
+	prizeIcon = Toy.Image(frame, "Prize", PRIZE, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -T.PrizeSize * 0.3, 0.5, -3), Size = UDim2.fromOffset(T.PrizeSize, T.PrizeSize), Rotation = 8, ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 3,
+	}) :: ImageLabel
 	buildUiArrow(screen)
 
 	RunService.Heartbeat:Connect(function()

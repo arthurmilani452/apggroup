@@ -14,15 +14,23 @@
 	  StartRules.Grow(i, t)                  - o tamanho da nota i, t segundos depois de a trilha acender (0 a 1, com um pulinho)
 	  StartRules.Pitch(n)                    - o tom do som da n-ésima nota
 	  StartRules.Armed(data)                 - já tem alguma arma além do soco? (o último passo do tutorial)
+	O guia (a pílula e as setas do TutorialUI). Só aponta: os passos e o que cada um pede são do Game/Tutorial.
+	  StartRules.Guide(x, memória)           - para onde ir agora: { Goal, Text, Icon, Button? }, ou nil fora do tutorial. Goal = a loja, "Base",
+	                                           "JunkShop", "Vault" (o cofre da casa) ou "Loot" (a vitrine da loja); Button = a seta é a do botão da
+	                                           Base. x = { Step, Carrying, Wallet, Vault, Home = em casa, Away = na avenida, Delivered, Item = há
+	                                           item na vitrine }; memória = uma tabela vazia que quem chama guarda
+	  StartRules.Item(itens)                 - o lugar do item da vitrine que vale mais, dos que se pega sem tranca. itens = { { Slot, Rarity } }
+	  StartRules.Tell(s, passo, naRua)       - s segundos depois da primeira entrega: é hora do aviso de que o turbo acabou? (só na rua)
 ]]
 local Config = require(script.Parent.Config)
+local Formulas = require(script.Parent.Formulas)
 local RouteRules = require(script.Parent.RouteRules)
 
 export type Point = RouteRules.Point
 
 local StartRules = {}
 
-local C = Config.Start
+local C, T = Config.Start, Config.Tutorial
 local doors = RouteRules.AllDoors()
 local FULL = 2 ^ C.Notes - 1
 
@@ -53,6 +61,62 @@ end
 
 function StartRules.Speed(base: number, data: any): number
 	return if StartRules.Fresh(data) then math.max(base, C.Speed) else base
+end
+
+-- só na rua: é andando nela que se sente a falta do turbo, e em casa há sempre outra ordem na tela (a máquina, o cofre, a cena da porta).
+-- Quem foi para a rua sem comprar a máquina espera até EndWait
+function StartRules.Tell(since: number, step: number, street: boolean): boolean
+	return street and since >= (if step >= T.Steps then C.EndDelay else C.EndWait)
+end
+
+---------------------------------------------------------------------
+-- O guia
+---------------------------------------------------------------------
+
+export type Guide = { Goal: string, Text: string, Icon: string, Button: boolean?, Step: number? } -- Step: quem chama anota de que passo ela é
+
+local ICONS = { [T.TargetShop] = "pastelaria", Base = "casa", JunkShop = "chinelo", Vault = "cofre", Loot = "vitrine" }
+local PRICE = { [4] = Formulas.FarmCost(T.FarmLevel), [5] = Config.Weapons[T.WeaponId].Price } -- o que cada passo de compra pede
+
+local function lead(goal: string, text: string, button: boolean?): Guide
+	return { Goal = goal, Text = text, Icon = ICONS[goal], Button = button }
+end
+
+function StartRules.Guide(x: any, memory: { Full: boolean? }): Guide?
+	local step, shop = x.Step, T.TargetShop
+	if step < 1 or step > T.Steps then
+		return nil
+	elseif x.Carrying then
+		return lead("Base", "TUT_3")
+	elseif step <= 3 then
+		return lead(shop, if step == 1 then "TUT_1" else "TUT_2") -- no 3 sem o malote: ele se perdeu no caminho
+	end
+	-- o cofre da casa enche sozinho. Quem chega em casa e o acha valendo um roubo vai a ele primeiro; esvaziou, só depois de outra volta na rua
+	local worth = Config.Shops[shop].Money
+	if not x.Home then
+		memory.Full = true
+	elseif x.Vault < worth then
+		memory.Full = false
+	end
+	local need = PRICE[step]
+	if x.Wallet >= need then
+		return if step == 4 then lead("Base", "TUT_4", x.Home) else lead("JunkShop", "TUT_5")
+	elseif (x.Wallet + x.Vault >= need and not x.Away) or (step == 5 and x.Home and x.Vault >= worth and memory.Full ~= false) then
+		return lead("Vault", "TUT_VAULT")
+	end
+	-- a segunda volta não repete a primeira: vai à vitrine
+	return if x.Item and x.Delivered <= 1 then lead("Loot", "TUT_LOOT") else lead(shop, "TUT_ROB")
+end
+
+function StartRules.Item(items: { { Slot: number, Rarity: string } }): number?
+	local best: number?, most = nil, 0
+	for _, item in items do
+		local value = if item.Rarity == "Lendario" then 0 else Config.Loot.Value[item.Rarity] or 0
+		if value > most or (value == most and best and item.Slot < best) then
+			best, most = item.Slot, value
+		end
+	end
+	return best
 end
 
 ---------------------------------------------------------------------

@@ -109,7 +109,8 @@ local ok, err = xpcall(function()
 	local wallet, told = 0, {}
 	local Registry = require(GameFolder.Registry)
 	Registry.Data = { Get = function() return { Data = data } end }
-	Registry.Plots = { Of = function() return plot end }
+	local atHome = true
+	Registry.Plots = { Of = function() return plot end, IsInside = function() return atHome end }
 	Registry.Economy = { AddWallet = function(_, v) wallet += v end, RefreshSpeed = function() end }
 	Registry.Remotes = { NotifyPlayer = function(_, key) table.insert(told, key) end }
 	local Newcomer = require(GameFolder.Newcomer)
@@ -364,7 +365,15 @@ local ok, err = xpcall(function()
 	attributes:SetAttribute("Tutorial", 4)
 	r.stops = until_(5, function() return beat:Count() == idle end)
 	r.clean = { trail() == nil, playerGui:FindFirstChild("AvenidaStartSum") == nil }
-	r.told = until_(S.EndDelay, function() return told[1] ~= nil end) and told[1] or ""
+	-- o aviso: não por cima da compra da máquina (passo 4), nem em casa; só quando ele sai para a rua
+	task.wait(S.EndDelay + 0.5)
+	r.machine = #told
+	data.Tutorial = 5
+	task.wait(0.5)
+	r.indoors = #told
+	atHome = false
+	r.told = until_(2, function() return told[1] ~= nil end) and told[1] or ""
+	task.wait(0.5)
 	r.tolds = #told
 	Client:Destroy()
 end, function(e) return tostring(e) .. " " .. debug.traceback() end)
@@ -421,7 +430,8 @@ def check(result):
         "ela no mesmo tamanho da de peças, sem atrapalhar quem passa, e o modelo guardado não muda")
     row(get("turboOff") and get("noStreaks") == 0, "na primeira entrega o turbo e os riscos acabam na hora")
     row(get("stops") and get("clean") == [True, True], f"depois disso o laço da tela para e não sobra nada ({get('clean')})")
-    row(get("told") == "START_TURBO_END" and get("tolds") == 1, f"o aviso do fim do turbo vem uma vez ({get('told')})")
+    row(get("machine") == 0 and get("indoors") == 0, f"o aviso do fim do turbo não vem por cima da compra da máquina nem dentro de casa ({get('machine')}, {get('indoors')})")
+    row(get("told") == "START_TURBO_END" and get("tolds") == 1, f"ele vem uma vez, quando a pessoa sai para a rua ({get('told')})")
     noise = [m["text"][:220] for m in result.get("logs", []) if m["kind"] == "MessageError" or re.search(r"StartTrail|Newcomer|ClientCheck|\[FX\]", m["text"])]
     row(not noise, f"nenhum erro nem aviso dos nossos módulos {noise[:4] if noise else ''}")
     return lines, bad
