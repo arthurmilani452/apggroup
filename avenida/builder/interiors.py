@@ -467,6 +467,11 @@ MOOD = dict(
         inside={"Back_FFD68C": (140, 96, 48), "Light": (92, 108, 114), "Panel_FAFAFA": (112, 104, 92)},
         pendant=(214, 160, 92),
     ),
+    Quiosque=dict(
+        shell={"Lampada_FFDEA0": (150, 104, 56), "Forro": (236, 202, 156), "Teto": (196, 164, 122)},
+        inside={"Light": (92, 108, 114), "Panel_FAFAFA": (112, 104, 92)},
+        pendant=(214, 160, 92),
+    ),
     Posto=dict(
         shell={"Luminaria": (146, 112, 72), "Teto": (150, 142, 130), "Forro": (216, 194, 156)},
         inside={"Light": (92, 116, 124), "Panel_96DCFF": (74, 118, 138)},
