@@ -174,7 +174,7 @@ if ask.kind then
 		row.cam, row.fov = nums(C * s.Camera), s.Fov
 		table.insert(rows, row)
 	end
-	out.beats, out.length, out.sounds = MalaActs.Beats[ask.kind], MalaActs.Length[ask.kind], MalaActs.Sounds
+	out.beats, out.length, out.sounds, out.grab = MalaActs.Beats[ask.kind], MalaActs.Length[ask.kind], MalaActs.Sounds, MalaActs.Grab[ask.kind]
 else
 	local waiting, ready = {}, {}
 	for _, m in ask.malas or {} do
