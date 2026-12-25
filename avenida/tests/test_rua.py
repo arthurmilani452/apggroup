@@ -34,7 +34,7 @@ from test_blender_models import rows  # noqa: E402
 
 ROAD_TOP = world.ROAD
 OPEN = common.MAP["ActiveZones"]
-SHUT = OPEN + 1  # as zonas fechadas são uma peça só, com a cara da 6 (travessas.ZONES)
+SHUT = OPEN + 1  # as zonas fechadas são uma peça só, desta em diante
 
 
 def _walk(inst):
@@ -68,6 +68,11 @@ def _visual_only(p):
 
 def _zone(x):
     return int((x - world.X0) // world.ZL) + 1
+
+
+def _look(n):
+    """A linha de travessas.ZONES da zona n: as fechadas usam a última."""
+    return min(n, max(travessas.ZONES))
 
 
 def _swaps(inst, *prefixes):
@@ -172,7 +177,7 @@ def test_sidewalk_has_paving_texture(mapa, rua):
         service = abs(z) < travessas.SPLIT
         strip = (travessas.WALK0, travessas.SPLIT) if service else (travessas.SPLIT, travessas.WALK1)
         assert (abs(z) - sz / 2, abs(z) + sz / 2) == pytest.approx(strip) and p.props.get("CanCollide") is not False
-        drawn.add(_paved(p, min(_zone(x), SHUT), ids, service))
+        drawn.add(_paved(p, _look(_zone(x)), ids, service))
         spans.setdefault((z > 0, service), []).append((x - sx / 2, x + sx / 2))
     whole = _joined([(a, b) for _, a, b in _runs()])
     assert set(spans) == {(k, s) for k in (True, False) for s in (True, False)}
@@ -228,15 +233,16 @@ def test_paving_image():
 # ---------------------------------------------------------------------------- meio-fio
 
 CURB_FACE = travessas.CURB - travessas.CURB_W / 2  # o lado da pista da pedra
+SIDE_STREETS = [n for n in sorted(travessas.TRAVESSAS) if n <= OPEN]  # as travessas de verdade: a de uma zona fechada é só o desenho do chão
 
 
 def _curb_lines(mapa):
     """[(zona, o Model, o frame, o rumo da pista, de, até)] de cada linha reta de meio-fio: os trechos dos dois lados da avenida e os dois lados de
-    cada braço das travessas abertas, que começam na esquina e vão até onde a pracinha do fim deixar (até: None)."""
+    cada braço das travessas abertas, que começam na esquina e vão até onde o fim dela deixar (até: None)."""
     kids = {c.name: c for c in mapa.children}
     lines = [(n, kids["AvenueDecor"], _place("x", k), (0, -k), a, b) for n, a, b in _runs() for k in (-1, 1)]
     return lines + [(n, kids[f"Travessa{n}"], _place("z", k, side, travessas.TRAVESSAS[n]["x"]), (-k, 0), travessas.CORNER, None)
-                    for n in range(1, SHUT) for side in (1, -1) for k in (-1, 1)]
+                    for n in SIDE_STREETS for side in (1, -1) for k in (-1, 1)]
 
 
 def _curb_parts(inside, name, place, a, b):
@@ -252,7 +258,7 @@ def test_curb_round_is_visual_only(mapa):
     máximo 0,1 stud das faces de cima e do lado e não entra na calçada. Quem colide é uma Hitbox comprida, do tamanho da pedra; o que se vê
     não tem colisão, toque, consulta nem sombra. Nas zonas fechadas não há modelo: a pedra em blocos colide."""
     lines = _curb_lines(mapa)
-    assert len(lines) == 2 * len(_runs()) + 4 * OPEN
+    assert len(SIDE_STREETS) == OPEN and len(lines) == 2 * len(_runs()) + 4 * OPEN, "uma travessa em cada zona aberta"
     seen = 0
     for n, inside, place, _, a, b in lines:
         where = (n, inside.name, a, b)
@@ -281,7 +287,7 @@ def test_curb_round_is_visual_only(mapa):
         assert _same(_joined([(c[0] - h[0], c[0] + h[0]) for _, c, h in walls]), [(a, end)]), where
         for p, c, h in walls:
             assert p.props["Transparency"] == 1 and p.props.get("CanCollide") is not False and p.props.get("CanQuery") is not False
-            assert (c[2] - h[2], c[2] + h[2]) == pytest.approx((CURB_FACE, travessas.WALK0)), "a Hitbox vai da pedra à calçada"
+            assert c[2] - h[2] == pytest.approx(CURB_FACE) and CURB_FACE + travessas.CURB_W - 1e-6 <= c[2] + h[2] <= travessas.WALK0 + 1e-6, "a pedra inteira"
             assert c[1] + h[1] == pytest.approx(travessas.CURB_TOP) and c[1] - h[1] < ROAD_TOP
         # os três blocos moram no mesmo Model, que vira o modelo: com ele no lugar, saem juntos
         (owner,) = [m for m in _swaps(inside, "RuaMeioFio") if curb in m.children]
@@ -298,7 +304,7 @@ def test_curb_models_go_end_to_end(mapa):
     stats, ramps, drains = rows(), [], []
     for n, inside, place, road, a, b in _curb_lines(mapa):
         (curb, (u, _, _), (hu, _, _)), = _curb_parts(inside, "Curb", place, a, b)
-        end, chain, zone = u + hu if b is None else b, [], travessas.ZONES[n]
+        end, chain, zone = u + hu if b is None else b, [], travessas.ZONES[_look(n)]
         for m in _swaps(inside, "RuaMeioFio", "RuaRampa", "RuaBocaLobo"):
             name, ghost = m.attributes["Model3D"], m.find("Anchor")
             (u, y, w), _ = place(ghost)
@@ -340,10 +346,12 @@ def _same_stripes(m, stripes, place, worn, name):
 
 def test_crosswalk_stripes_are_wider(mapa, rua):
     """Uma faixa de pedestre na porta de cada estabelecimento, com listras mais largas (ZEBRA_W ou mais, eram 1,6) e mais compridas (2 x
-    CROSSWALK_HALF, era 8), simétricas dos dois lados da faixa central, fora da faixa central (com folga) e dentro das linhas da borda da
-    pista, que ela alcança dos dois lados (a rua larga inteira). A da boca de cada travessa, igual, no asfalto dela. O modelo (RuaFaixa, e
-    RuaFaixaRua na travessa) ocupa o lugar das listras."""
+    CROSSWALK_HALF, era 8), simétricas dos dois lados do meio da rua e dentro das linhas da borda da pista, que ela alcança dos dois lados (a
+    rua larga inteira). A listra do meio fica no lugar da faixa central: o tracejado para antes da faixa de pedestre. A da boca de cada
+    travessa, igual, no asfalto estreito dela, com listras mais largas que o vão. O modelo (RuaFaixa, e RuaFaixaRua na travessa) ocupa o
+    lugar das listras."""
     assert decor.ZEBRA_W >= 2.4 and decor.CROSSWALK_HALF >= 4.5
+    dashes = _named(rua, "Dash") + _named(rua, "DashGlow") + _named(rua, "LaneDash")
     edge = travessas.LINE - 0.25 - 0.05  # a linha da borda tem 0,5 de largura
     zebras = _named(rua, "Zebra")
     by_x = {}
@@ -357,11 +365,12 @@ def test_crosswalk_stripes_are_wider(mapa, rua):
             sx, _, sz = _size(p)
             z = abs(_pos(p)[2])
             assert sx == 2 * decor.CROSSWALK_HALF and sz >= decor.ZEBRA_W
-            assert z - sz / 2 >= 0.3 + 0.5 and z + sz / 2 <= edge + 1e-6, z
+            assert z + sz / 2 <= edge + 1e-6, z
         assert max(z + _size(p)[2] / 2 for z, p in zip(map(abs, zs), stripes)) >= edge - 0.5, "a faixa vai de sarjeta a sarjeta"
+        assert dashes and min(abs(_pos(p)[0] - x) - _size(p)[0] / 2 for p in dashes) >= decor.CROSSWALK_HALF, (x, "o tracejado entra na faixa")
         (m,) = [m for m in _swaps(rua, "RuaFaixa") if abs(_pos(m.find("Anchor"))[0] - x) < 1]
         _same_stripes(m, stripes, _place("x", 1), travessas.ZONES[_zone(x)]["worn"], "RuaFaixa")
-    for n in range(1, SHUT):
+    for n in SIDE_STREETS:
         (street,) = [c for c in mapa.children if c.name == f"Travessa{n}"]
         walks, xc = _swaps(street, "RuaFaixaRua"), travessas.TRAVESSAS[n]["x"]
         assert sorted(_pos(m.find("Anchor"))[2] for m in walks) == pytest.approx([-travessas.SIDE_CROSS, travessas.SIDE_CROSS]), n
@@ -369,9 +378,10 @@ def test_crosswalk_stripes_are_wider(mapa, rua):
             stripes, place = _named(m, "Zebra"), _place("x", 1)
             offs = sorted(_pos(p)[0] - xc for p in stripes)
             assert offs == pytest.approx([-u for u in reversed(offs)]) and len(offs) >= 3, (n, offs)
+            gap = max(q - p for p, q in zip(offs, offs[1:])) - min(_size(p)[2] for p in stripes)
             for p in stripes:
                 (x, _, _), (hx, _, hz) = place(p)
-                assert 2 * hx >= decor.ZEBRA_W and 2 * hz >= 7 and abs(x - xc) + hx <= travessas.HALF - 0.5, (n, x)
+                assert 2 * hx > gap and 2 * hz >= 7 and abs(x - xc) + hx <= travessas.HALF - 0.5, (n, x, gap)
             _same_stripes(m, stripes, place, travessas.ZONES[n]["worn"], "RuaFaixaRua")
 
 
@@ -444,9 +454,10 @@ def test_neon_lane_lines_glow(rua):
 # ---------------------------------------------------------------------------- as peças do Blender, de perto
 
 def test_models_match_their_blocks(mapa, rua):
-    """O desenho de cada peça do Blender é o dos blocos que ela troca: as listras da faixa de pedestre nos mesmos lugares; a pedra do meio-fio
-    com a quina do lado da pista redonda (o canto do bloco fica no ar) e sem passar por cima da calçada; e a tampa do bueiro com o relevo
-    (a grade de antes): pelo menos quatro peças separadas, mais altas que a tampa, todas dentro do aro, a moeda entre elas."""
+    """O desenho de cada peça do Blender é o dos blocos que ela troca: as listras da faixa de pedestre nos mesmos lugares e do mesmo comprimento
+    (nada pula quando o modelo entra); a pedra do meio-fio com a quina do lado da pista redonda (o canto do bloco fica no ar) e sem passar por
+    cima da calçada; e a tampa do bueiro com o relevo (a grade de antes): pelo menos quatro peças separadas, mais altas que a tampa, todas
+    dentro do aro, a moeda entre elas."""
     from test_rua_nova import faces
 
     def spans(points_of, faces_):
@@ -462,14 +473,15 @@ def test_models_match_their_blocks(mapa, rua):
     streets = [c for c in mapa.children if c.name.startswith("Travessa")]
     for name, inside in (("RuaFaixa", [rua]), ("RuaFaixaGasta", [rua]), ("RuaFaixaRua", streets), ("RuaFaixaRuaGasta", streets)):
         m = next(m for i in inside for m in _swaps(i, name) if m.attributes["Model3D"] == name)
-        ghost = m.find("Anchor")
+        ghost, blocks = m.find("Anchor"), []
         (x, _, z), r = _pos(ghost), ghost.props["CFrame"].r
-        blocks = []
         for p in _named(m, "Zebra"):  # no frame da peça: o Z dela atravessa as listras
             at = (_pos(p)[0] - x) * r[2] + (_pos(p)[2] - z) * r[8]
             blocks.append((at - _size(p)[2] / 2, at + _size(p)[2] / 2))
-        drawn = spans(lambda p: p[2], [f for label, f in faces(name) if label == "Tinta"])
-        assert _same(drawn, sorted(blocks), 0.15), (name, drawn, sorted(blocks))
+        paint = [f for label, f in faces(name) if label == "Tinta"]
+        assert _same(spans(lambda p: p[2], paint), sorted(blocks), 0.05), (name, spans(lambda p: p[2], paint), sorted(blocks))
+        long = max(p[0] for f in paint for p in f) - min(p[0] for f in paint for p in f)
+        assert long == pytest.approx(_size(_named(m, "Zebra")[0])[0], abs=0.05), (name, long)  # (a ponta da listra gasta é irregular)
     for name in ("RuaMeioFio", "RuaMeioFioCurto", "RuaMeioFioNeon", "RuaMeioFioNobre"):
         points = [p for _, f in faces(name) for p in f]
         front = max(y for x, y, z in points if z <= CURB_FACE - travessas.CURB + 0.03)

@@ -11,6 +11,8 @@
   • as casinhas do Bairro alinhadas de frente para a rua, em duas fileiras de passo igual (a de trás meio passo para o lado),
     cada uma com a ruazinha de pedra (Ruazinha: peça sem colisão, no nível do chão, sem cintilar) da beira da calçada até o
     degrau da porta do modelo, sem passar por base, loja, casa, cerca, tronco de árvore nem móvel da calçada.
+Os lugares saem do Config.Map (common.MAP), das medidas do corte da rua (travessas.py) e, no que foi sorteado na planta de antes, da
+conta que o leva para a de agora (estica.X e estica.Z).
 Os números do models.json saem do build_all.py (python3 avenida/art/blender/build_all.py Sinalizacao)."""
 import importlib.util
 import math
@@ -28,9 +30,11 @@ import build  # noqa: E402
 import buildings  # noqa: E402
 import common  # noqa: E402
 import decor  # noqa: E402
+import estica  # noqa: E402
 import shops  # noqa: E402
 import street  # noqa: E402
 import trampolines  # noqa: E402
+import travessas  # noqa: E402
 import world  # noqa: E402
 import zipline  # noqa: E402
 from rbxlx import Inst, write_place  # noqa: E402
@@ -42,6 +46,8 @@ CONFIG = os.path.join(SHARED, "Config.luau")
 STRINGS = os.path.join(SHARED, "Strings.luau")
 WORLDLIFE = os.path.join(AVENIDA, "src", "StarterPlayer", "StarterPlayerScripts", "WorldLife.luau")
 LAMPS = ("Vermelho", "Amarelo", "Verde")  # de cima para baixo
+OPEN = range(1, common.MAP["ActiveZones"] + 1)  # as zonas abertas: cada uma com a avenida e uma travessa
+WIDER = common.MAP["AvenueWidth"] / estica.MAPA["AvenueWidth"]  # quanto a pista alargou
 CHECKER_TOP = common.TERRAIN["Top"] + 0.05  # o topo da camada do xadrez (ground.layer)
 EPS = 1e-6
 
@@ -115,6 +121,10 @@ def _ghost(m):
     return m.find("Anchor")
 
 
+def _child(root, name):
+    return next(c for c in _map(root).children if c.name == name)
+
+
 def _crossings():
     """(x da faixa, lado da loja) de cada faixa de pedestre."""
     return [(shops.center_x(sid), shops.SIDE[sid]) for sid in common.SHOPS]
@@ -177,7 +187,8 @@ def test_traffic_light_lamps_and_hitbox(mapa):
         for p in lamps.values():
             assert p.props["Material"].value == common.M["Neon"]
             x, y, z = _pos(p)
-            assert 6 <= abs(z) <= 12 and y >= 7, (p.name, z, y)  # por cima da pista, longe da cabeça de quem passa
+            # por cima do meio da pista do lado dele (o terço do meio, na largura de agora), longe da cabeça de quem passa
+            assert 6 * WIDER <= abs(z) <= 12 * WIDER and y >= 7, (p.name, z, y)
             assert (x - gx) * side < 0, (p.name, x, gx)  # na frente da cabeça (o -Z do modelo), virada para quem chega
         hits = [p for p in _parts(m) if p.name == "Hitbox"]
         assert len(hits) == 1, len(hits)
@@ -214,13 +225,32 @@ def _street_keys():
     return dict(keys.findall(pt)), dict(keys.findall(en))
 
 
+def _names_the_street(m, key):
+    """A placa mostra o nome do jogo por cima, pequeno, e o da rua embaixo, dos dois lados; só a haste colide."""
+    faces = _sign_labels(next(p for p in _parts(m) if p.name == "SignBoard"))
+    assert sorted(f for f, _ in faces) == [decor.FACE_BACK, decor.FACE_FRONT], faces
+    for _, labels in faces:
+        assert [k for k, _, _ in labels] == ["GAME_NAME", key], labels
+        (_, top_pos, top_size), (_, name_pos, name_size) = labels
+        assert top_pos[2] == 0 and top_size[2] <= 0.4, top_size  # o nome do jogo por cima, pequeno
+        assert name_pos[2] >= top_pos[2] + top_size[2] - EPS and name_size[2] > top_size[2], (name_pos, name_size)
+    hits = [p for p in _parts(m) if p.name == "Hitbox"]
+    assert len(hits) == 1 and hits[0].props["Shape"].value == common.CYL
+    for p in _parts(m):
+        if p.name != "Hitbox":
+            assert p.props.get("CanCollide") is False and p.props.get("CanQuery") is False, p.name
+
+
 def test_street_signs_at_the_corners(mapa):
-    """As placas de rua: nas duas esquinas de cada faixa sem o semáforo (o outro lado da faixa, um de cada lado da avenida) e
-    na entrada de cada zona aberta (o lado +Z, onde ficava a placa em blocos com o nome do jogo), na beira de fora da calçada.
-    Cada placa mostra o nome da rua da zona dela (street.STREETS: o texto em PT e a chave do Strings), dos dois lados."""
+    """As placas de rua. Na avenida: nas duas esquinas de cada faixa sem o semáforo (o outro lado da faixa, um de cada lado da avenida) e
+    na entrada de cada zona aberta (o lado +Z, onde ficava a placa em blocos com o nome do jogo), na linha dos postes, com o nome da rua da
+    zona (street.STREETS: o texto em PT e a chave do Strings). Em cada travessa aberta: uma, na esquina de antes para quem vem da praça, de
+    frente para quem anda pela avenida, com o nome da travessa (travessas.TRAVESSAS) nas duas faces."""
     root, _, _ = mapa
-    signs = _anchored(root, "PlacaRua")
-    assert len(signs) == 3 * len(common.SHOPS), len(signs)
+    signs = _anchored(_child(root, "StreetLife"), "PlacaRua")
+    corners = {n: _anchored(_child(root, f"Travessa{n}"), "PlacaRua") for n in OPEN}
+    assert len(signs) == 2 * len(common.SHOPS) + len(OPEN) and all(len(one) == 1 for one in corners.values())
+    assert len(_anchored(root, "PlacaRua")) == len(signs) + len(OPEN), "nenhuma placa perdida em outro lugar"
     lights = _anchored(root, "Semaforo")
     for cx, shop_side in _crossings():
         pair = [m for m in _near_crossing(signs, cx) if abs(_pos(_ghost(m))[0] - cx) < 25]
@@ -233,55 +263,54 @@ def test_street_signs_at_the_corners(mapa):
             assert abs(abs(x - cx) - want) < EPS, (cx, side, x)
             light = next(k for k in _near_crossing(lights, cx) if _pos(_ghost(k))[2] * z > 0)
             assert abs(_pos(_ghost(light))[0] - x) > 10
-    for n in range(1, 6):
-        x0 = world.zone_x0(n)
-        gate = [m for m in signs if x0 < _pos(_ghost(m))[0] < x0 + 20 and _pos(_ghost(m))[2] > 0]
+    long = estica.MAPA["ZoneLength"]
+    for n in OPEN:  # até 20 studs depois da entrada na planta de antes; a tira nova da zona pode cair no meio (a do Deserto cai)
+        a, b = (estica.X(world.X0 + long * (n - 1) + d) for d in (0, 20))
+        gate = [m for m in signs if world.zone_x0(n) <= a < _pos(_ghost(m))[0] < b and _pos(_ghost(m))[2] > 0]
         assert len(gate) == 1, (n, len(gate))
     for m in signs:
         x, y, z = _pos(_ghost(m))
-        assert abs(abs(z) - street.SIGN_Z) < EPS and abs(y - decor.SIDEWALK) < EPS, (x, z)
-        zone = int((x - world.X0) // world.ZL) + 1
-        board = next(p for p in _parts(m) if p.name == "SignBoard")
-        faces = _sign_labels(board)
-        assert sorted(f for f, _ in faces) == [decor.FACE_BACK, decor.FACE_FRONT], faces
-        for _, labels in faces:
-            assert [k for k, _, _ in labels] == ["GAME_NAME", street.STREETS[zone][1]], labels
-            (_, top_pos, top_size), (_, name_pos, name_size) = labels
-            assert top_pos[2] == 0 and top_size[2] <= 0.4, top_size  # o nome do jogo por cima, pequeno
-            assert name_pos[2] >= top_pos[2] + top_size[2] - EPS and name_size[2] > top_size[2], (name_pos, name_size)
-        hits = [p for p in _parts(m) if p.name == "Hitbox"]
-        assert len(hits) == 1 and hits[0].props["Shape"].value == common.CYL
-        for p in _parts(m):
-            if p.name != "Hitbox":
-                assert p.props.get("CanCollide") is False and p.props.get("CanQuery") is False, p.name
+        assert street.SIGN_Z == travessas.SERVICE and abs(abs(z) - street.SIGN_Z) < EPS and abs(y - decor.SIDEWALK) < EPS, (x, z)
+        _names_the_street(m, street.STREETS[int((x - world.X0) // world.ZL) + 1][1])
+    for n, (m,) in corners.items():
+        x, y, z = _pos(_ghost(m))
+        assert travessas.SIDE0 < travessas.TRAVESSAS[n]["x"] - x < travessas.MOUTH, (n, x)  # na calçada da travessa, na esquina de antes
+        assert travessas.WALK0 < abs(z) < travessas.CORNER and abs(y - decor.SIDEWALK) < EPS, (n, z, y)
+        assert abs(abs(_yaw(_ghost(m))) - 90) < 1e-6, (n, _yaw(_ghost(m)))  # de frente para quem anda pela avenida
+        _names_the_street(m, travessas.TRAVESSAS[n]["name"][1])
     assert not [p for p in _parts(_map(root)) if p.name in ("StreetPlate", "PlatePole")]  # a placa em blocos de antes saiu
 
 
+def _open_streets():
+    """[(texto em PT, chave)] das ruas das zonas abertas: a da avenida e a travessa de cada uma."""
+    return [street.STREETS[n] for n in OPEN] + [travessas.TRAVESSAS[n]["name"] for n in OPEN]
+
+
 def test_street_names_in_pt_and_en():
-    """Um nome engraçado por zona aberta (1 a 5), diferentes entre si, curtos para caber na placa, em PT e EN; os do brief
-    ("Rua do Pastel" e "Av. do Malote") estão lá."""
+    """Um nome engraçado para a rua e um para a travessa de cada zona aberta, diferentes entre si, curtos para caber na placa, em PT e EN; os
+    do brief ("Rua do Pastel" e "Av. do Malote") estão lá."""
     pt, en = _street_keys()
-    keys = [street.STREETS[n][1] for n in range(1, 6)]
-    assert [pt[k] for k in keys] == [street.STREETS[n][0] for n in range(1, 6)]  # o texto em blocos é o do Strings em PT
-    assert len(set(keys)) == 5, keys
-    for k in keys:
-        assert k in pt and k in en, k
-        assert 4 <= len(pt[k]) <= 16 and 4 <= len(en[k]) <= 16, (k, pt[k], en[k])
+    keys = [key for _, key in _open_streets()]
+    assert len(set(keys)) == 2 * len(OPEN), keys
+    assert [k for k in keys if k not in pt or k not in en] == [], "falta o nome no Strings.luau"
+    assert [pt[k] for k in keys] == [text for text, _ in _open_streets()]  # o texto em blocos é o do Strings em PT
+    size = {(lang, text[k]): len(text[k]) for lang, text in (("PT", pt), ("EN", en)) for k in keys if not 4 <= len(text[k]) <= 16}
+    assert size == {}, f"nome fora do tamanho da placa (4 a 16 letras): {size}"
     assert {"Rua do Pastel", "Av. do Malote"} <= set(pt[k] for k in keys)
-    assert len({pt[k] for k in keys}) == 5 and len({en[k] for k in keys}) == 5
+    assert len({pt[k] for k in keys}) == len({en[k] for k in keys}) == len(keys)
 
 
 def test_street_signs_wear_their_zone(mapa):
-    """A placa de cada rua tem a cara da entrada da zona dela (street.LOOKS, #91): cinco placas de cores diferentes, pintadas no modelo
-    (Color_Placa e Color_Moldura) e nos blocos, na letra da zona (o pincel ou a gordinha). A letra é sempre clara na placa escura, com
-    contraste de sobra: de noite a placa apaga e a letra não."""
+    """A placa de cada rua tem a cara da entrada da zona dela (street.LOOKS, #91): todas de cores diferentes (a avenida e a travessa da mesma
+    zona também: de longe se lê que são duas ruas), pintadas no modelo (Color_Placa e Color_Moldura) e nos blocos, na letra da zona (o
+    pincel ou a gordinha; a travessa usa a da avenida). A letra é sempre clara na placa escura, com contraste de sobra: de noite a placa
+    apaga e a letra não."""
     from test_neon import _contrast
     root, _, _ = mapa
-    assert set(street.LOOKS) == {key for _, key in street.STREETS.values()}
-    assert len({plate for plate, _, _, _ in street.LOOKS.values()}) == 5
-    for key, (plate, border, ink, letter) in street.LOOKS.items():
-        assert _contrast(ink, plate) >= 4.5 and _contrast(border, plate) >= 4.5 and sum(ink) > sum(plate), key
-        assert letter in ("hand", "fat"), key
+    assert set(street.LOOKS) == {key for _, key in _open_streets()}
+    assert len({plate for plate, _, _, _ in street.LOOKS.values()}) == len(street.LOOKS) == 2 * len(OPEN)
+    for n in OPEN:
+        assert street.LOOKS[street.STREETS[n][1]][3] == street.LOOKS[travessas.TRAVESSAS[n]["name"][1]][3] in ("hand", "fat"), n
     for m in _anchored(root, "PlacaRua"):
         board = next(p for p in _parts(m) if p.name == "SignBoard")
         labels = [i for i in _walk(board) if i.cls == "TextLabel"]
@@ -291,22 +320,30 @@ def test_street_signs_wear_their_zone(mapa):
         for i in labels:
             t = i.props["TextColor3"]
             assert tuple(round(v * 255) for v in (t.r, t.g, t.b)) == ink and i.props["Font"].value == {"hand": decor.FONT_HAND, "fat": decor.FONT_FAT}[letter]
+    dim = {key: (round(_contrast(ink, plate), 2), round(_contrast(border, plate), 2)) for key, (plate, border, ink, _) in street.LOOKS.items()
+           if min(_contrast(ink, plate), _contrast(border, plate)) < 4.5 or sum(ink) <= sum(plate)}
+    assert dim == {}, f"contraste (letra, moldura) abaixo de 4,5 na placa: {dim}"
 
 
 # ---------------------------------------------------------------------------- a calçada continua livre
 
 def _crossing_objects(root):
-    return _anchored(root, "Semaforo") + _anchored(root, "PlacaRua")
+    """Os dois semáforos de cada faixa e as placas de rua: duas por faixa, uma na entrada de cada zona aberta e uma em cada travessa."""
+    out = _anchored(root, "Semaforo") + _anchored(root, "PlacaRua")
+    assert len(out) == 4 * len(common.SHOPS) + 2 * len(OPEN), len(out)
+    return out
 
 
 def test_corners_leave_the_crossing_and_the_doors_free(mapa):
     """Quem atravessa chega na calçada livre (nada do semáforo ou da placa a menos de 2 studs da frente da faixa, como os
     móveis da calçada); a folha da porta da loja, girando inteira para fora, não chega neles; o pé deles fica na calçada; e as
-    pistas dos pedestres (Map.Walkways) continuam inteiras na frente de cada faixa do lado sem loja."""
+    pistas dos pedestres (Map.Walkways) continuam inteiras na frente de cada faixa do lado sem loja. Na boca de cada travessa vale o mesmo: a
+    placa da esquina fica a 2 studs ou mais da frente da faixa dela, dos dois lados."""
     root, _, _ = mapa
     reaches = world._door_reaches(next(c for c in root.children if c.name == "Shops"))
     crossings = [cx for cx, _ in _crossings()]
-    assert len(_crossing_objects(root)) == 5 * len(common.SHOPS)
+    stripe = max(_size(p)[0] for n in OPEN for p in _parts(_child(root, f"Travessa{n}")) if p.name == "Zebra")  # deitada ao longo da travessa
+    corner = travessas.SIDE_CROSS - stripe / 2 - 2  # |z| até onde a esquina da travessa pode ter coisa: 2 studs antes da faixa dela
     for m in _crossing_objects(root):
         for p in _parts(m):
             if not _visible(p) and p.name != "Hitbox":
@@ -316,6 +353,10 @@ def test_corners_leave_the_crossing_and_the_doors_free(mapa):
                 assert world.WALK0 - EPS <= min(abs(lo[2]), abs(hi[2])) and max(abs(lo[2]), abs(hi[2])) <= world.WALK1 + EPS, p.name
                 for cx in crossings:
                     assert lo[0] >= cx + decor.CROSSWALK_HALF + 2 - EPS or hi[0] <= cx - decor.CROSSWALK_HALF - 2 + EPS, (p.name, cx)
+                for n in OPEN:
+                    xc = travessas.TRAVESSAS[n]["x"]
+                    away = lo[0] >= xc + travessas.MOUTH or hi[0] <= xc - travessas.MOUTH
+                    assert away or max(abs(lo[2]), abs(hi[2])) <= corner + EPS, (p.name, n)
             for (hx, hz), reach in reaches:
                 dx = max(lo[0] - hx, 0, hx - hi[0])
                 dz = max(lo[2] - hz, 0, hz - hi[2])
@@ -333,12 +374,11 @@ def test_corners_leave_the_crossing_and_the_doors_free(mapa):
 
 
 def test_corners_clear_of_the_street_furniture(mapa):
-    """Os semáforos e as placas não encostam em outro móvel da calçada, poste, banco, lixeira, ponto de ônibus ou banca."""
+    """Os semáforos e as placas não encostam em outro móvel da calçada, poste, banco, lixeira, ponto de ônibus ou banca, nem no que cada zona
+    pôs na rua dela (StreetZones) ou nas esquinas das travessas."""
     root, _, _ = mapa
-    mp = _map(root)
-    assert len(_crossing_objects(root)) == 5 * len(common.SHOPS)
     mine = {id(p) for m in _crossing_objects(root) for p in _parts(m)}
-    others = [p for name in ("StreetLife", "AvenueDecor") for c in mp.children if c.name == name for p in _parts(c)
+    others = [p for name in ("StreetLife", "AvenueDecor", "StreetZones", *(f"Travessa{n}" for n in OPEN)) for p in _parts(_child(root, name))
               if id(p) not in mine and (_visible(p) or _collides(p))]
     for m in _crossing_objects(root):
         for p in _parts(m):
@@ -492,9 +532,11 @@ def test_bairro_houses_in_rows_facing_the_street(mapa):
     """As casinhas: pelo menos 15, todas com a frente numa das fileiras (street.HOUSES["rows"], |z| da frente do corpo) e o
     meio no passo da fileira (a do meio meio passo para o lado: a ruazinha dela passa entre as da frente; a de trás no passo da
     da frente, só atrás de um lugar vazio dela, onde a ruazinha passa); numa fileira, uma não encosta na outra (o corpo e a
-    cerca, 2 studs para cada lado)."""
+    cerca, 2 studs para cada lado). As fileiras e o passo são da planta de antes: estica.X e estica.Z levam cada um para a de agora."""
     root, _, _ = mapa
     H = street.HOUSES
+    lines = [estica.Z(z) for z in H["rows"]]
+    many = int(estica.MAPA["ZoneLength"] // H["pitch"]) + 1
     houses = _houses(root)
     assert len(houses) >= 15, len(houses)
     rows = {}
@@ -502,10 +544,10 @@ def test_bairro_houses_in_rows_facing_the_street(mapa):
         gx = _pos(_ghost(m))[0]
         _, front, side, name, s = _door(m)
         assert name in buildings.HOUSES
-        k = min(range(len(H["rows"])), key=lambda i: abs(front - H["rows"][i]))
-        assert abs(front - H["rows"][k]) < 1e-3, (gx, front)
-        slot = (gx - world.X0 - H["first"] - k * H["pitch"] / 2) / H["pitch"]
-        assert abs(slot - round(slot)) < 1e-6, (gx, k, slot)
+        k = min(range(len(lines)), key=lambda i: abs(front - lines[i]))
+        assert abs(front - lines[k]) < 1e-3, (gx, front)
+        slots = [estica.X(world.X0 + H["first"] + k * H["pitch"] / 2 + i * H["pitch"]) for i in range(-1, many)]
+        assert min(abs(gx - x) for x in slots) < 1e-6, (gx, k)
         rows.setdefault((side, k), []).append((gx, _size(m.find("HouseBody"))[0]))
     for key, row in rows.items():
         row.sort()
@@ -738,7 +780,7 @@ def test_bairro_keeps_its_parked_cars(mapa):
     assert len(cars) >= H["cars"] == 5, len(cars)
     trunks = [(x, z) for name, (x, _, z), _, _ in anchors if name in ("ArvoreRedonda", "Pinheiro")]
     paths = [_aabb(p) for p in _paths(root)]
-    front_band = (world.WALK1, H["rows"][0] - H["yard"][0])  # |z| do gramado da frente da fileira da frente
+    front_band = (world.WALK1, estica.Z(H["rows"][0] - H["yard"][0]))  # |z| do gramado da frente da fileira da frente, na planta de agora
     front = 0
     for car in cars:
         (hit,) = [p for p in _parts(car) if p.name == "Hitbox"]
