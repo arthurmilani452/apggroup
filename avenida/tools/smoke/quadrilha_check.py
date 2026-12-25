@@ -542,6 +542,28 @@ local ok, err = pcall(function()
 	bases[3]:SetAttribute("Owner", 0)
 	Marks.Scan()
 	r.left = FX.Folder():FindFirstChild("GangFlagPlot3") == nil
+	-- a peça desenhada (BandeiraQuadrilha; aqui, caixas com os nomes, os lugares e os tamanhos dela) no lugar da nossa: o pano na mesma altura, para fora do
+	-- vão, pintado na cor do bando e com o emblema dos dois lados; o mastro no chão
+	local models = ReplicatedStorage:FindFirstChild("Models3D") or Instance.new("Folder")
+	models.Name, models.Parent = "Models3D", ReplicatedStorage
+	local made = Instance.new("Model")
+	made.Name = "BandeiraQuadrilha"
+	for _, p in { { "Mastro_B9773F_Wood", 0, 5.17, 0.38, 10.44 }, { "Coxinha_FFC634_Metal", 0, 10.76, 0.88, 1.16 }, { "Bainha_FFE9C4", 0, 8.45, 0.58, 3 }, { "Pano_F4F1EA", -2.4, 8.45, 4.6, 3.1 }, { "Pivot", 0, 0, 0.1, 0.1 } } do
+		local part = Instance.new("Part")
+		part.Name, part.Size, part.CFrame, part.Parent = p[1], Vector3.new(p[4], p[5], if p[1] == "Pano_F4F1EA" then 0.18 else p[4]), CFrame.new(p[2] + 300, p[3] + 40, 0), made
+	end
+	made.Parent = models
+	people[104]:SetAttribute("GangLook", LOOKS[2])
+	Marks.Scan()
+	Marks.Step(0.15)
+	local drawnFlag = FX.Folder().GangFlagPlot4
+	local pano = drawnFlag.BandeiraQuadrilha:FindFirstChild("Pano_F4F1EA")
+	local at = bases[4].Anchors.CFrame:PointToObjectSpace(pano.Position)
+	local mast = bases[4].Anchors.CFrame:PointToObjectSpace(drawnFlag.BandeiraQuadrilha:FindFirstChild("Mastro_B9773F_Wood").Position)
+	local faces = 0
+	for _, d in pano:GetChildren() do if d:IsA("SurfaceGui") and d:FindFirstChild("GangBadge") then faces += 1 end end
+	r.drawn = { x = at.X, y = at.Y, z = at.Z, mast = { mast.X, mast.Y, mast.Z }, faces = faces, painted = pano.Color == require(Client.GangBadge).Color(require(Shared.GangRules).Decode(LOOKS[2])), ours = drawnFlag:FindFirstChild("Cloth") ~= nil or drawnFlag:FindFirstChild("Pole") ~= nil, stuck = pano.Anchored and not pano.CanCollide }
+	made:Destroy()
 
 	-- 3) o remendo no malote de verdade, no corpo de verdade: o saco e um item da vitrine
 	local Registry, Carry = require(GameFolder.Registry), require(GameFolder.Carry)
@@ -615,6 +637,9 @@ def check_mundo(result):
     wind = r.get("wind") or [0, 0]
     row(0.1 < wind[0] < 0.8 and r.get("lowStill") is True, "o pano anda com o vento e fica parado com gráficos baixos", [wind, r.get("lowStill")])
     row(r.get("stays") is True and r.get("gone") == [True, True, True] and r.get("left") is True and abs((r.get("moved") or 0) + 5.2) < 0.4, "nada é refeito à toa; saiu do bando, a marca some; cerca nova, a bandeira muda de lugar", [r.get("stays"), r.get("gone"), r.get("left"), r.get("moved")])
+    drawn = r.get("drawn") or {}
+    row(flags and drawn.get("faces") == 2 and drawn.get("painted") and drawn.get("stuck") and drawn.get("ours") is False and abs(drawn["x"] - flags[3]["x"]) < 0.4 and abs(drawn["y"] - flags[3]["y"]) < 0.4 and abs(drawn["mast"][0] - flags[3]["pole"][0]) < 0.05
+        and abs(drawn["mast"][1] - 5.17) < 0.1 and drawn["x"] < drawn["mast"][0], "a peça desenhada (BandeiraQuadrilha) entra no mesmo lugar da nossa: pano para fora do portão, na cor do bando, emblema nas duas faces, mastro no chão", [drawn, flags[3:]])
     bags = r.get("bags") or []
     row([b.get("load") for b in bags] == ["Sack", "Sack", "Item"] and all(b["n"] == 1 and b["back"] > 0.5 and b["loose"] and b["welded"] for b in bags), "um remendo só em cada malote, preso nele e virado para quem vem atrás", bags)
     errors = [q["text"] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Gang|Ranking|WorldSigns|PlotBuilder|Carry|ClientMain)", q["text"])]
