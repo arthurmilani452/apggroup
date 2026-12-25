@@ -25,7 +25,7 @@ local MalaPanel = {}
 local C = UI.Colors
 local M = Config.Malas
 local INK, KRAFT, PAPER = Color3.fromHex("#2B2233"), Color3.fromHex("#D9A868"), Color3.fromHex("#FFF6DC")
-local SHADOW = Color3.fromHex("#5B3A24") -- o vulto dos achados que faltam, no papelão
+local MISSING, VACANT = 0.5, 0.17 -- o vulto dos achados que faltam e o da mala no lugar vago: quanto escurecem o papelão
 local TINT: { [string]: Color3 } = {
 	Comum = Color3.fromHex("#D08A45"), Rara = Color3.fromHex("#2F9BFF"), Epica = Color3.fromHex("#A24BFF"), Lendaria = Color3.fromHex("#FFB82E"),
 }
@@ -140,7 +140,7 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 		local x, wide = if narrow then left + side + 12 else left, if narrow then w - side - 40 else w - 28
 		if not one then
 			card.Rim(KRAFT)
-			local shape = put(MalaModel.Picture(host, "MalaComum", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if hint then -34 else -14), Size = UDim2.fromOffset(math.min(w, h) * 0.52, math.min(w, h) * 0.52), ZIndex = 6 }, KRAFT))
+			local shape = put(MalaModel.Picture(host, "MalaComum", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if hint then -34 else -14), Size = UDim2.fromOffset(math.min(w, h) * 0.52, math.min(w, h) * 0.52), ZIndex = 6 }, VACANT))
 			if narrow then
 				shape.Position = UDim2.new(0, 14 + side / 2, 0.5, 0)
 			end
@@ -273,7 +273,7 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 				end)
 				button:SetAttribute("PressSound", "UiTab");
 				(button:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if have then tint else INK
-				MalaModel.Picture(button, "Achado" .. find.Id, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -2), Size = UDim2.new(1, -8, 1, -8), ZIndex = 7 }, if have then nil else SHADOW)
+				MalaModel.Picture(button, "Achado" .. find.Id, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -2), Size = UDim2.new(1, -8, 1, -8), ZIndex = 7 }, if have then nil else MISSING)
 				tiles[find.Id] = button
 			end
 			foot.Size = UDim2.new(1, 0, 0, footH)
