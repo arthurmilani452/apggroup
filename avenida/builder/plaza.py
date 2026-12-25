@@ -147,7 +147,7 @@ SHOP_MAGNET = dict(at=(8.5, -2.3), top=8.6, bottom=5.7)
 # drawn: quantos triângulos o desenho pode ter antes do que ninguém vê sair (o que vale no jogo é o `tris`)
 MODELS |= {
     "OnibusSucata": dict(
-        box=((-9.52, 0.0, -7.22), (9.714, 16.741, 2.9)),
+        box=((-9.52, 0.0, -7.22), (9.65, 16.741, 2.9)),
         # o ônibus é uma caixa só, da cara à traseira e até o teto: fecha também o vão da porta e a loja atrás do balcão (ninguém anda para dentro
         # do ônibus de verdade). Na frente dela, só o balcão
         solids=[(-1.25, 4.95, -3.45, 16.4, 9.9, 7.7, False),
@@ -161,3 +161,9 @@ SPIN["OnibusSucata"] = {"Ima": ((SHOP_MAGNET["at"][0], SHOP_CRANE["tip"][1], SHO
 RPM["OnibusSucata"] = ("Ima", 2.0)
 HOVER["OnibusSucata"] = ("Ima", 0.4)
 ALPHAS["OnibusSucata"] = {"NomeEn": 1.0}  # o nome em letras 3D nos dois idiomas: a tela (WorldSigns) mostra o da pessoa
+
+# ---- o gambá que vende (GambaSucata), no quadro dele: a origem no chão, entre os pés, a frente para -Z e o BracoE no lado +X. Os pontos de giro das
+# peças que se mexem (os nomes são os da cena, Config.JunkShop.Joints): o pescoço, as têmporas (os óculos giram ali), a raiz do rabo e os ombros.
+# Down: quantos graus os óculos descem, da testa até os olhos
+GAMBA = dict(Neck=(0.0, 2.84, -0.02), Temple=(0.0, 3.79, -0.04), Rabo=(-0.12, 1.05, 0.52), BracoE=(0.68, 2.46, 0.02), BracoD=(-0.68, 2.46, 0.02), Down=55.0)
+VENDOR = dict(at=(3.2, 1.2, -1.4), giro=180.0)  # onde ele fica no mapa, no frame da JUNK: atrás do balcão, em cima de um caixote, de cara para a praça

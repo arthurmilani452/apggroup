@@ -77851,6 +77851,592 @@
   "script": "Tunel.py"
  },
  {
+  "name": "GambaSucata",
+  "triangles": 2786,
+  "limit": 3300,
+  "parts": [
+   "BracoD_2FA9A2",
+   "BracoD_9A92AC",
+   "BracoD_FFEFD0",
+   "BracoE_2FA9A2",
+   "BracoE_9A92AC",
+   "BracoE_FFEFD0",
+   "Cabeca_33293F",
+   "Cabeca_6B627F",
+   "Cabeca_7A1F38",
+   "Cabeca_9A92AC",
+   "Cabeca_F79AA6",
+   "Cabeca_FFCB3A_Metal",
+   "Cabeca_FFF3E2",
+   "Cabeca_FFFFFF",
+   "Corpo_2FA9A2",
+   "Corpo_3D5DA8",
+   "Corpo_7A4526",
+   "Corpo_9A92AC",
+   "Corpo_A9E0F5",
+   "Corpo_E0901E",
+   "Corpo_E8433F",
+   "Corpo_FFC531",
+   "Corpo_FFCB3A_Metal",
+   "Oculos_2E9C74",
+   "Oculos_33293F",
+   "Oculos_E2A334_Metal",
+   "Oculos_FFFFFF",
+   "Pivot",
+   "Rabo_6B627F",
+   "Rabo_D3DBE8_Metal",
+   "Rabo_F79AA6"
+  ],
+  "part_centers": {
+   "BracoD_2FA9A2": [
+    -1.03,
+    1.065,
+    -0.311
+   ],
+   "BracoD_9A92AC": [
+    -0.825,
+    2.016,
+    0.002
+   ],
+   "BracoD_FFEFD0": [
+    -1.025,
+    1.443,
+    -0.099
+   ],
+   "BracoE_2FA9A2": [
+    1.038,
+    1.065,
+    -0.304
+   ],
+   "BracoE_9A92AC": [
+    0.825,
+    2.016,
+    0.002
+   ],
+   "BracoE_FFEFD0": [
+    1.025,
+    1.443,
+    -0.099
+   ],
+   "Cabeca_33293F": [
+    -0.007,
+    4.001,
+    -0.045
+   ],
+   "Cabeca_6B627F": [
+    0.008,
+    4.287,
+    -0.283
+   ],
+   "Cabeca_7A1F38": [
+    0.0,
+    3.12,
+    -1.054
+   ],
+   "Cabeca_9A92AC": [
+    0.0,
+    3.45,
+    -0.07
+   ],
+   "Cabeca_F79AA6": [
+    -0.005,
+    3.661,
+    -0.857
+   ],
+   "Cabeca_FFCB3A_Metal": [
+    0.75,
+    3.586,
+    -0.63
+   ],
+   "Cabeca_FFF3E2": [
+    0.0,
+    3.477,
+    -0.747
+   ],
+   "Cabeca_FFFFFF": [
+    0.0,
+    3.538,
+    -1.185
+   ],
+   "Corpo_2FA9A2": [
+    -0.237,
+    1.825,
+    -0.733
+   ],
+   "Corpo_3D5DA8": [
+    0.0,
+    0.8,
+    0.04
+   ],
+   "Corpo_7A4526": [
+    0.009,
+    0.23,
+    -0.16
+   ],
+   "Corpo_9A92AC": [
+    0.012,
+    1.91,
+    0.0
+   ],
+   "Corpo_A9E0F5": [
+    0.0,
+    0.44,
+    0.04
+   ],
+   "Corpo_E0901E": [
+    0.0,
+    2.008,
+    -0.148
+   ],
+   "Corpo_E8433F": [
+    0.353,
+    1.49,
+    -0.77
+   ],
+   "Corpo_FFC531": [
+    0.0,
+    1.75,
+    -0.434
+   ],
+   "Corpo_FFCB3A_Metal": [
+    0.006,
+    2.432,
+    -0.272
+   ],
+   "Oculos_2E9C74": [
+    0.0,
+    4.586,
+    -0.598
+   ],
+   "Oculos_33293F": [
+    0.0,
+    4.081,
+    -0.246
+   ],
+   "Oculos_E2A334_Metal": [
+    0.0,
+    4.223,
+    -0.404
+   ],
+   "Oculos_FFFFFF": [
+    -0.103,
+    4.538,
+    -0.722
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_6B627F": [
+    -0.535,
+    0.891,
+    0.669
+   ],
+   "Rabo_D3DBE8_Metal": [
+    -1.794,
+    3.077,
+    0.463
+   ],
+   "Rabo_F79AA6": [
+    -1.202,
+    1.805,
+    0.614
+   ]
+  },
+  "min": [
+   -2.132,
+   -0.05,
+   -1.752
+  ],
+  "max": [
+   1.43,
+   4.775,
+   1.062
+  ],
+  "center": [
+   -0.351,
+   2.363,
+   -0.345
+  ],
+  "size": [
+   3.562,
+   4.825,
+   2.813
+  ],
+  "longest": 4.825,
+  "pivot": true,
+  "spin_axes": {
+   "BracoD": {
+    "point": [
+     -0.68,
+     2.46,
+     0.02
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "BracoE": {
+    "point": [
+     0.68,
+     2.46,
+     0.02
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cabeca": {
+    "point": [
+     0.0,
+     2.84,
+     -0.02
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Oculos": {
+    "point": [
+     0.0,
+     3.79,
+     -0.04
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Rabo": {
+    "point": [
+     -0.12,
+     1.05,
+     0.52
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 3115,
+  "script": "FerroVelho.py"
+ },
+ {
+  "name": "GambaSucataPerto",
+  "triangles": 6451,
+  "limit": 7600,
+  "parts": [
+   "BracoD_2FA9A2",
+   "BracoD_9A92AC",
+   "BracoD_FFEFD0",
+   "BracoE_2FA9A2",
+   "BracoE_9A92AC",
+   "BracoE_FFEFD0",
+   "Cabeca_33293F",
+   "Cabeca_6B627F",
+   "Cabeca_7A1F38",
+   "Cabeca_9A92AC",
+   "Cabeca_F79AA6",
+   "Cabeca_FFCB3A_Metal",
+   "Cabeca_FFF3E2",
+   "Cabeca_FFFFFF",
+   "Corpo_2FA9A2",
+   "Corpo_3D5DA8",
+   "Corpo_7A4526",
+   "Corpo_9A92AC",
+   "Corpo_A9E0F5",
+   "Corpo_E0901E",
+   "Corpo_E8433F",
+   "Corpo_FFC531",
+   "Corpo_FFCB3A_Metal",
+   "Oculos_2E9C74",
+   "Oculos_33293F",
+   "Oculos_E2A334_Metal",
+   "Oculos_FFFFFF",
+   "Pivot",
+   "Rabo_6B627F",
+   "Rabo_D3DBE8_Metal",
+   "Rabo_F79AA6"
+  ],
+  "part_centers": {
+   "BracoD_2FA9A2": [
+    -1.031,
+    1.066,
+    -0.306
+   ],
+   "BracoD_9A92AC": [
+    -0.832,
+    2.017,
+    0.011
+   ],
+   "BracoD_FFEFD0": [
+    -1.025,
+    1.436,
+    -0.11
+   ],
+   "BracoE_2FA9A2": [
+    1.032,
+    1.064,
+    -0.304
+   ],
+   "BracoE_9A92AC": [
+    0.829,
+    2.017,
+    0.009
+   ],
+   "BracoE_FFEFD0": [
+    1.031,
+    1.435,
+    -0.11
+   ],
+   "Cabeca_33293F": [
+    0.0,
+    3.996,
+    -0.032
+   ],
+   "Cabeca_6B627F": [
+    0.008,
+    4.287,
+    -0.278
+   ],
+   "Cabeca_7A1F38": [
+    0.0,
+    3.12,
+    -1.054
+   ],
+   "Cabeca_9A92AC": [
+    -0.0,
+    3.45,
+    -0.08
+   ],
+   "Cabeca_F79AA6": [
+    0.0,
+    3.661,
+    -0.861
+   ],
+   "Cabeca_FFCB3A_Metal": [
+    0.752,
+    3.587,
+    -0.63
+   ],
+   "Cabeca_FFF3E2": [
+    0.0,
+    3.476,
+    -0.747
+   ],
+   "Cabeca_FFFFFF": [
+    0.0,
+    3.536,
+    -1.184
+   ],
+   "Corpo_2FA9A2": [
+    -0.235,
+    1.825,
+    -0.733
+   ],
+   "Corpo_3D5DA8": [
+    0.0,
+    0.8,
+    0.04
+   ],
+   "Corpo_7A4526": [
+    0.003,
+    0.23,
+    -0.16
+   ],
+   "Corpo_9A92AC": [
+    0.0,
+    1.91,
+    0.0
+   ],
+   "Corpo_A9E0F5": [
+    0.0,
+    0.442,
+    0.04
+   ],
+   "Corpo_E0901E": [
+    0.0,
+    2.018,
+    -0.147
+   ],
+   "Corpo_E8433F": [
+    0.353,
+    1.49,
+    -0.77
+   ],
+   "Corpo_FFC531": [
+    0.0,
+    1.75,
+    -0.425
+   ],
+   "Corpo_FFCB3A_Metal": [
+    0.001,
+    2.422,
+    -0.278
+   ],
+   "Oculos_2E9C74": [
+    0.0,
+    4.586,
+    -0.598
+   ],
+   "Oculos_33293F": [
+    0.0,
+    4.081,
+    -0.248
+   ],
+   "Oculos_E2A334_Metal": [
+    0.0,
+    4.223,
+    -0.398
+   ],
+   "Oculos_FFFFFF": [
+    -0.103,
+    4.55,
+    -0.73
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_6B627F": [
+    -0.534,
+    0.893,
+    0.671
+   ],
+   "Rabo_D3DBE8_Metal": [
+    -1.794,
+    3.068,
+    0.447
+   ],
+   "Rabo_F79AA6": [
+    -1.205,
+    1.816,
+    0.624
+   ]
+  },
+  "min": [
+   -2.133,
+   -0.05,
+   -1.76
+  ],
+  "max": [
+   1.434,
+   4.776,
+   1.06
+  ],
+  "center": [
+   -0.349,
+   2.363,
+   -0.35
+  ],
+  "size": [
+   3.567,
+   4.826,
+   2.82
+  ],
+  "longest": 4.826,
+  "pivot": true,
+  "spin_axes": {
+   "BracoD": {
+    "point": [
+     -0.68,
+     2.46,
+     0.02
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "BracoE": {
+    "point": [
+     0.68,
+     2.46,
+     0.02
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cabeca": {
+    "point": [
+     0.0,
+     2.84,
+     -0.02
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Oculos": {
+    "point": [
+     0.0,
+     3.79,
+     -0.04
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Rabo": {
+    "point": [
+     -0.12,
+     1.05,
+     0.52
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 6935,
+  "script": "FerroVelho.py"
+ },
+ {
   "name": "OnibusSucata",
   "triangles": 8987,
   "limit": 9900,

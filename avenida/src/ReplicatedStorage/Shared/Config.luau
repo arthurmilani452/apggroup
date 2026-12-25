@@ -3291,6 +3291,8 @@ Config.Models = {
 	-- fim do Delegado Robô
 	-- ---- o Ferro-Velho (FerroVelho.py): o ônibus que virou loja
 	OnibusSucata = 0,
+	GambaSucata = 0, -- o vendedor no mapa
+	GambaSucataPerto = 0, -- o mesmo com mais lados: a cena da loja e o canto do painel
 	-- ---- fim do Ferro-Velho
 }
 

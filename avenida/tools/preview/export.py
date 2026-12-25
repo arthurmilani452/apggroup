@@ -334,7 +334,7 @@ class Exporter:
         """Âncora de troca: anota name/pos/yaw/scale a partir da peça Anchor e anda nos filhos com self.model marcado."""
         attrs = attributes(props_of(item))
         ghost = next((c for c in item.findall("Item") if c.get("class") in PART_CLASSES and name_of(c) == "Anchor"), None)
-        self.model = "/".join(here)
+        outer, self.model = self.model, "/".join(here)  # uma âncora pode ficar dentro de outra (o vendedor do Ferro-Velho): cada uma troca por si
         if ghost is not None:
             p, r = cframe(props_of(ghost)["CFrame"])
             self.swaps.append(dict(name=attrs["Model3D"], model=self.model, pos=[round(v, 3) for v in p],
@@ -358,7 +358,7 @@ class Exporter:
             for child in item.findall("Item"):
                 self.walk(child, here)
         finally:
-            self.model = None
+            self.model = outer
 
     def door_leaf(self, here, p, r):
         """Folha da porta da frente de uma loja (Workspace/Shops/<Id>/FrontDoor/Leaf<n>, Task 19): {shop, turn}, com turn o
@@ -437,7 +437,7 @@ class Exporter:
         props = props_of(item)
         name = name_of(item)
         here = path + [name]
-        if cls == "Model" and attributes(props).get("Model3D") and not self.model:
+        if cls == "Model" and attributes(props).get("Model3D"):
             return self.swap_model(item, here)
         if cls in PART_CLASSES:
             attrs = attributes(props)

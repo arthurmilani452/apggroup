@@ -5,6 +5,9 @@
                 dentro, a porta dobrável (rótulos PortaA e PortaB, que giram em Y na plaza.DOOR, e o Degrau), a cara cansada virada um pouco para quem
                 chega, o nome no teto (NomePt / NomeEn, uma malha por idioma), o guindaste com o ímã (rótulo Ima: gira e balança) e a pilha de carros
                 amassados (rótulo Carros, dentro da plaza.PILE)
+  GambaSucata   o gambá que vende: origem no chão entre os pés, frente para -Z, cada peça que se mexe num rótulo (Corpo, Cabeca, Oculos, BracoE no
+                lado +X, BracoD e Rabo), com os pontos de giro na plaza.GAMBA
+  GambaSucataPerto  o mesmo boneco (mesmos rótulos, juntas e tamanho) com mais lados, para a cena da loja e o painel
 
 Rodar: python3 avenida/art/blender/build_all.py FerroVelho"""
 import math
@@ -22,10 +25,10 @@ from mathutils import Matrix, Vector  # noqa: E402
 import Letras3D  # noqa: E402
 import LojinhasKit as k  # noqa: E402
 import plaza as pz  # noqa: E402
-from Bichinhos import aim  # noqa: E402
+from Bichinhos import aim, on_ball  # noqa: E402
 from EsteirasNovas import curve  # noqa: E402
 from LojinhasKit import C  # noqa: E402
-from Malas import METAL, NEON, Peca, Q  # noqa: E402
+from Malas import METAL, NEON, Peca, Q, no_torno, shape_casca, shape_pano  # noqa: E402
 
 LARANJA, LARANJA2 = C("F5713C"), C("C9502A")
 CREME, TURQ, TURQ2 = C("FFEFD0"), C("2FA9A2"), C("1E7C80")
@@ -482,6 +485,201 @@ def letreiro(m):
         q.dome("Lamp" + "ABC"[i % 3], LUZ, .23, .3, (-7.7 + 13.3 * i / 11, 8.95, .66), (90, 0, 0), segments=10, rings=2, **NEON)
 
 
+# ---------------------------------------------------------------------------------------------------------------------- o gambá que vende
+
+PELO, PELO2, CARA, MASCARA = C("9A92AC"), C("6B627F"), C("FFF3E2"), C("33293F")
+ROSINHA, VINHO, JEANS, COURO = C("F79AA6"), C("7A1F38"), C("3D5DA8"), C("7A4526")
+LATAO, LENTE, OURO = C("E2A334"), C("2E9C74"), C("FFCB3A")
+CABECA = ((0, 3.52, -0.08), (.84, .72, .72))  # o centro e os meios-eixos
+OLHOS = ((.35, 3.76, -.62), (.235, .275, .2))
+
+
+BOCA = dict(z=-.64, w=.5, d=.65, canto=70)  # a boca corre numa elipse em volta do focinho, de canto a canto (graus)
+
+
+def na_boca(lon, y, e=1.0):
+    a = math.radians(lon)
+    return (BOCA["w"] * e * math.sin(a), y, BOCA["z"] - BOCA["d"] * e * math.cos(a))
+
+
+def labio(lon, cima):
+    """A altura do lábio de cima ou do de baixo: os dois sobem até se encontrar no canto (é o sorriso)."""
+    t = (lon / BOCA["canto"]) ** 2
+    return 3.14 + .15 * t if cima else 2.92 + .37 * t
+
+
+def shape_dentes(bm, lons, fundo, e=.985):
+    """Os dentinhos pontudos pendurados no lábio de cima, virados para fora."""
+    for a, b in zip(lons, lons[1:]):
+        m = (a + b) / 2
+        bm.faces.new([bm.verts.new(p) for p in (na_boca(a, labio(a, True) + .03, e), na_boca(b, labio(b, True) + .03, e), na_boca(m, labio(m, True) - fundo, e))])
+
+
+def shape_porca(bm, r, furo, alt):
+    """A porca sextavada de pertinho, deitada no eixo Y: os seis cantos quebrados, a beirada chanfrada e o furo redondo."""
+    cantos, redondo = [math.radians(60 * i + d) for i in range(6) for d in (-5, 5)], [math.radians(60 * i + d) for i in range(6) for d in (-15, 15)]
+    aneis = [[bm.verts.new((e * math.cos(a), y, -e * math.sin(a))) for a in lados]
+             for e, y, lados in ((r * .87, -alt, cantos), (r, -alt * .5, cantos), (r, alt * .5, cantos), (r * .87, alt, cantos), (furo, alt * .9, redondo),
+                                 (furo, -alt * .9, redondo))]
+    for a, b in zip(aneis, aneis[1:] + aneis[:1]):
+        for i in range(12):
+            bm.faces.new((a[i], a[(i + 1) % 12], b[(i + 1) % 12], b[i]))
+
+
+def olho_esperto(q, c, h, olhar, cai, torto, n):
+    """O olho grande do gambá: a bola, a pupila com dois brilhos e a pálpebra meio caída (cai: graus acima do meio; torto: o canto de fora).
+    n(leve, de perto): quantos lados."""
+    q.dome("Cabeca", BRANCO, h[0], h[2], c, (-90, 0, 0), (1, 1, h[1] / h[0]), segments=n(12, 18), rings=n(2, 3))
+    p, fora = on_ball(c, h, (olhar[0], olhar[1], -1), -.02)
+    r = h[0] * .58
+    q.dome("Cabeca", MASCARA, r, .07, p, aim(fora), (1, 1, 1.12), segments=n(11, 16), rings=2)
+    for u, v, rr in ((-.4, .42, .36), (.36, -.4, .2)):
+        g, gn = on_ball(c, h, (olhar[0] + u * r / h[2] * .9, olhar[1] + v * r / h[2] * .9, -1), .035)
+        q.dome("Cabeca", BRANCO, rr * r, .035, g, aim(gn), segments=n(6, 10), rings=1)
+    q.aberta("Cabeca", PELO2, shape_casca, c=c, h=h, lados=[-90 + n(30, 20) * i for i in range(n(7, 10))],
+             altos=[lambda a: cai + torto * math.sin(math.radians(a)), lambda a: 56, lambda a: 88], fora=.05, dobra=.06)
+
+
+def gamba(perto=False):
+    """O sucateiro: um gambá brasileiro de cara branca e máscara de nascença, avental amarelo, luva grossa, corrente com porca de ouro no pescoço, os
+    óculos de solda na testa e o rabo pelado segurando a chave de boca. A frente é -Z; as juntas moram na plaza.GAMBA.
+    perto: o mesmo boneco com mais lados (GambaSucataPerto), para a cena da loja e o canto do painel, onde a câmera chega no nariz dele."""
+    J = pz.GAMBA
+    m = Peca("GambaSucataPerto" if perto else "GambaSucata", 7600 if perto else 3300, view=(-.5, .3, -1.4))
+
+    def n(leve, de_perto):
+        return de_perto if perto else leve
+
+    def macia(linhas, passos=2):
+        """As linhas de um pano: de perto, com outras no meio, para a barriga não ter dobra."""
+        return curve(linhas, n=passos) if perto else linhas
+
+    def porca(label, r, tubo, pos, rot):
+        if perto:
+            q.aberta(label, OURO, shape_porca, pos, rot, r=r + tubo, furo=r - tubo, alt=tubo, **METAL)
+        else:
+            q.torus(label, OURO, r, tubo, pos, rot, segments=6, tube_segments=4, **METAL)
+
+    for label, ponto in (("Corpo", (0, 0, 0)), ("Cabeca", J["Neck"]), ("Oculos", J["Temple"]), ("BracoE", J["BracoE"]), ("BracoD", J["BracoD"])):
+        m.spin(label, ponto, (1, 0, 0))
+    m.spin("Rabo", J["Rabo"], (0, 1, 0))
+    q = Q(m)
+
+    # ---- as botinas e a calça arregaçada
+    for s in (-1, 1):
+        q.dome("Corpo", COURO, .3, .46, (s * .4, 0, -.16), scale=(1, 1, 1.42), segments=n(9, 15), rings=n(3, 4))
+        q.aberta("Corpo", JEANS, k.shape_torno, (s * .37, 0, .04), perfil=[(.28, .4), (.38, 1.2)], seg=n(8, 14), topo=False)
+        q.aberta("Corpo", VIDRO, k.shape_torno, (s * .38, .42, .04), perfil=n([(.31, -.07), (.33, .1), (.24, .11)], [(.3, -.07), (.34, -.01), (.33, .09), (.24, .115)]),
+                 seg=n(8, 14), topo=False)
+    # ---- o corpo de pera, um pouco corcunda
+    corpo = [(0.0, .84), (.6, .9), (.82, 1.2), (.85, 1.55), (.78, 1.98), (.65, 2.36), (.48, 2.68), (.33, 2.98)]
+    q.aberta("Corpo", PELO, k.shape_torno, scale=(1, 1, .8), perfil=corpo, seg=n(13, 18), topo=False)
+
+    def na_volta(y, graus, fora):
+        r = no_torno(corpo, y) + fora
+        return (r * math.sin(math.radians(graus)), y, -r * .8 * math.cos(math.radians(graus)))
+
+    # ---- o avental: a saia, o peito, as alças e o bolso com o pano vermelho e a chave de fenda
+    linhas = [(.98, 58, .12), (1.3, 74, .09), (1.72, 73, .07), (2.0, 50, .065), (2.52, 42, .06)]
+    q.aberta("Corpo", AMARELO, shape_pano, frente=[[na_volta(y, a * (j / n(3, 5) - 1), f) for j in range(n(7, 11))] for y, a, f in macia(linhas)], grossura=.07)
+    for s in (-1, 1):
+        q.tube("Corpo", AMARELO2, macia([na_volta(2.46, s * 38, .07), (s * .47, 2.74, -.18), (s * .38, 2.8, .14), (s * .12, 2.3, .5)]), .06, segments=n(4, 5), cap_rings=1)
+        q.tube("Corpo", AMARELO2, [na_volta(1.72, s * 70, .05), na_volta(1.76, s * 118, .06)], .055, segments=n(4, 6), cap_rings=1)
+    us = n((-1, -.5, 0, .5, 1), [i / 3 - 1 for i in range(7)])
+    q.aberta("Corpo", AMARELO2, shape_pano, frente=[[na_volta(y, 34 * u * w, .12 + g * (1 - u * u)) for u in us] for y, w, g in macia(((1.16, .8, .02), (1.28, 1, .08), (1.66, 1, .1)))], grossura=.12)
+    q.aberta("Corpo", VERMELHO, shape_pano, frente=[[na_volta(y, a + 9 * u, f) for u in (-1, 0, 1)] for y, a, f in macia(((1.24, 23, .24), (1.5, 20, .26), (1.74, 17, .2)))], grossura=.05)
+    q.limb("Corpo", TURQ, na_volta(1.62, -14, .15), na_volta(2.02, -15, .15), .075, .085, segments=n(6, 9), rings=n(1, 2))
+
+    # ---- a corrente com a porca de ouro
+    q.tube("Corpo", OURO, [na_volta(2.62 - .28 * math.cos(math.radians(a)), a, .085 if abs(a) < 120 else -.12) for a in range(-140, 141, n(35, 20))], .05, segments=n(3, 5), cap_rings=1, **METAL)
+    porca("Corpo", .16, .07, na_volta(2.18, 0, .13), (80, 0, 0))
+
+    # ---- o rabo pelado, que segura a chave de boca
+    linha, raios = curve([(-.12, 1.05, .5), (-.66, .74, .84), (-1.24, .98, .84), (-1.52, 1.66, .66), (-1.46, 2.3, .5), (-1.62, 2.72, .3), (-1.86, 2.86, .42), (-1.8, 3.02, .6)],
+                         [.23, .2, .17, .145, .125, .11, .095, .06], 2)
+    if not perto:
+        linha, raios = ([v for i, v in enumerate(lista) if i not in (7, 9)] for lista in (linha, raios))  # os trechos quase retos vão sem o ponto do meio
+    q.tube("Rabo", ROSINHA, linha[2:], raios[2:], segments=n(6, 9), cap_rings=n(1, 2))
+    q.tube("Rabo", PELO2, linha[:4], [r * 1.16 for r in raios[:3]] + [raios[3] * .96], segments=n(7, 10), cap_rings=1)
+    g = Q(q, (-1.74, 3.02, .42), (4, 24, 9), label="Rabo")
+    g.aberta("Rabo", ACO, k.shape_torno, scale=(1, 1, .6), perfil=[(.1, -.52), (.115, 0), (.1, .5)], seg=n(6, 10), topo=False, **METAL)
+    boca = [(.3 * math.cos(math.radians(a)), .72 + .3 * math.sin(math.radians(a))) for a in range(128, 413, n(36, 19))] + [(.12, .84), (.07, .66), (-.07, .66), (-.12, .84)]
+    g.prism("Rabo", ACO, boca, .14, plane="XY", **METAL)
+    g.torus("Rabo", ACO, .15, .08, (0, -.6, 0), (90, 0, 0), segments=n(6, 11), tube_segments=n(3, 5), **METAL)
+
+    # ---- os braços soltos do lado: o pelo, o punho virado e a luva grossa
+    for s, label in ((1, "BracoE"), (-1, "BracoD")):
+        g = Q(q, label=label)
+        pulso = (s * 1.03, 1.42, -.12)
+        braco, grosso = [(s * .62, 2.6, .02), (s * .72, 2.42, .02), (s * .98, 1.86, .08), pulso], [.17, .24, .18, .15]
+        if perto:
+            braco, grosso = curve(braco, grosso, 2)
+        g.tube(label, PELO, braco, grosso, segments=n(8, 11), cap_rings=1)
+        r = Q(g, pulso, (24, 0, s * 6), (1.15, 1.15, 1.15))
+        r.aberta(label, CREME, k.shape_torno, perfil=n([(.17, -.12), (.27, -.03), (.27, .12), (.12, .12)], [(.17, -.12), (.25, -.075), (.275, -.01), (.272, .07), (.235, .12), (.12, .12)]),
+                 seg=n(8, 13), topo=False)
+        r.sphere(label, TURQ, 1.0, (0, -.25, -.01), scale=(.19, .24, .22), segments=n(8, 12), rings=n(4, 6))
+        for i, z in enumerate((-.13, .01, .14)):
+            r.limb(label, TURQ, (s * .04, -.36, z), (s * -.04, -.59 + .03 * abs(i - 1), z * .9 - .03), .09, .078, segments=n(5, 7), rings=n(1, 2))
+        r.limb(label, TURQ, (s * -.12, -.2, -.12), (s * -.17, -.42, -.2), .085, .075, segments=n(5, 7), rings=n(1, 2))
+
+    # ------------------------------------------------------------------------------------------------------------------------- a cabeça
+    q.aberta("Cabeca", PELO, k.shape_torno, perfil=[(.4, 2.66), (.4, 3.14)], seg=n(9, 14), topo=False)
+    c, h = CABECA
+    q.sphere("Cabeca", PELO, 1.0, c, scale=h, segments=n(13, 18), rings=n(8, 10))
+    q.dome("Cabeca", CARA, .72, .8, (0, 3.42, -.18), (-90, 0, 0), (1, 1, .84), segments=n(13, 20), rings=n(3, 4))  # a cara branca
+    # o focinho comprido, a ponta rosa e a boca de orelha a orelha com os dentinhos (um é de ouro)
+    q.limb("Cabeca", CARA, (0, 3.4, -.72), (0, 3.33, -1.42), .4, .17, segments=n(11, 18), rings=n(2, 3))
+    q.sphere("Cabeca", ROSINHA, 1.0, (0, 3.42, -1.62), scale=(.18, .145, .14), segments=n(9, 14), rings=n(4, 8))
+    q.dome("Cabeca", BRANCO, .05, .02, (-.05, 3.52, -1.71), aim(Vector((-.3, .7, -.6))), segments=n(6, 10), rings=1)
+    lons = [BOCA["canto"] * (i / n(4, 8) - 1) for i in range(n(9, 17))]
+    q.aberta("Cabeca", VINHO, k.shape_grade, linhas=[[na_boca(a, labio(a, cima) + (.05 if cima else -.02), .95) for a in lons] for cima in (True, False)], para=(0, 0, -1))
+    q.aberta("Cabeca", CARA, k.shape_grade, linhas=[[na_boca(a, y(a), e) for a in lons] for y, e in ((lambda a: labio(a, False), .94), (lambda a: labio(a, False), 1.0), (lambda a: labio(a, False) - .09, 1.03),
+                                                                                                     (lambda a: 2.74 + .16 * (a / 70) ** 2, .8), (lambda a: 2.7, .3))], para=(0, -.3, -1))  # o queixo
+    q.dome("Cabeca", ROSINHA, .25, .09, (0, 2.89, -.96), (-14, 0, 0), (1, 1, .9), segments=n(8, 14), rings=n(1, 2))  # a língua
+    q.aberta("Cabeca", BRANCO, shape_dentes, lons=[-60 + 15 * i for i in range(9)], fundo=.1)
+    q.aberta("Cabeca", OURO, shape_dentes, lons=(8, 37), fundo=.17, e=1.01, material="Metal")
+
+    for s in (-1, 1):
+        # a máscara de nascença, dos olhos até a orelha, o olho malandro e a sobrancelha clara, uma mais levantada que a outra
+        q.dome("Cabeca", MASCARA, .4, .42, (s * .42, 3.76, -.34), (-90, s * -20, s * -34), (1.12, 1, .84), segments=n(11, 16), rings=n(3, 4))
+        (x, y, z), hh = OLHOS
+        olho_esperto(q, (s * x, y, z), hh, (s * -.12, -.05), 30 if s < 0 else 20, s * -7, n)
+        e = .03 if s > 0 else 0
+        pelos, grosso = [(s * .16, 4.05 + e, -.7), (s * .42, 4.14 + e, -.63), (s * .7, 4.0 + e, -.45)], [.05, .085, .045]
+        if perto:
+            pelos, grosso = curve(pelos, grosso, 2)
+        q.tube("Cabeca", CARA, pelos, grosso, segments=n(4, 7), cap_rings=1)
+        # os pelos da bochecha
+        for a, b, r in (((.5, 3.22, -.24), (.86, 2.96, -.1), .22), ((.62, 3.44, -.14), (1.02, 3.26, .04), .22)):
+            q.limb("Cabeca", CARA, (s * a[0], *a[1:]), (s * b[0], *b[1:]), r, .06, segments=n(5, 9), rings=1)
+        # a orelha redonda, escura, de miolo rosa
+        g = Q(q, (s * .64, 3.98, .06), (-6, s * -14, s * -42))
+        r = Q(g, (0, .34, 0), (-90, 0, 0), (1, 1, 1.16))
+        r.aberta("Cabeca", MASCARA, k.shape_torno, perfil=n([(0, -.1), (.36, 0), (.33, .08), (.24, .05)], [(0, -.11), (.3, -.06), (.36, .02), (.325, .075), (.24, .05)]),
+                 seg=n(11, 18), topo=False)
+        r.aberta("Cabeca", ROSINHA, k.shape_torno, perfil=[(.26, .06), (0, .02)], seg=n(11, 18))
+    porca("Cabeca", .12, .05, (1.27, 4.02, -.02), (90, 0, 20))  # a porca de brinco
+    # o topete e a tira de trás dos óculos
+    for a, b, r in (((-.12, 4.1, .1), (-.26, 4.6, .16), .15), ((.02, 4.12, .06), (.1, 4.72, .06), .17), ((.16, 4.08, .16), (.42, 4.5, .24), .14)):
+        q.limb("Cabeca", PELO2, a, b, r, .035, segments=n(5, 9), rings=1)
+    ty, tz = J["Temple"][1:]
+    q.tube("Cabeca", MASCARA, [(.88 * math.sin(math.radians(a)), ty, tz + .8 * math.cos(math.radians(a))) for a in range(-90, 91, n(36, 20))], .06, segments=n(4, 5), cap_rings=1)
+
+    # ---- os óculos de solda: desenhados no rosto e levantados para a testa
+    g = Q(q, J["Temple"], (J["Down"], 0, 0), label="Oculos")
+    for s in (-1, 1):
+        r = Q(g, (s * .35, 0, -.6), (-90, 0, 0))
+        r.aberta("Oculos", LATAO, k.shape_torno, perfil=n([(.29, 0.0), (.31, .22), (.375, .25), (.375, .34), (.28, .38)], [(.29, 0.0), (.308, .212), (.36, .235), (.377, .295), (.345, .362), (.28, .38)]),
+                 seg=n(12, 20), topo=False, material="Metal")
+        r.dome("Oculos", LENTE, .29, .06, (0, .372, 0), segments=n(12, 20), rings=n(1, 2))
+        r.aberta("Oculos", BRANCO, shape_pano, frente=[[(e * math.cos(t), y, -e * math.sin(t)) for t in n((1.7, 2.2, 2.7), (1.7, 1.95, 2.2, 2.45, 2.7))] for e, y in n(((.12, .432), (.21, .407)), ((.12, .437), (.21, .43)))], grossura=.03, para=(0, 1, 0))  # o brilho do vidro
+        g.tube("Oculos", MASCARA, [(s * .62, 0, -.72), (s * .83, 0, -.4), (s * .89, 0, 0)], .07, segments=n(4, 7), cap_rings=1)
+        g.dome("Oculos", LATAO, .12, .07, (s * .9, 0, 0), (0, 0, s * -90), segments=n(8, 14), rings=n(1, 2), **METAL)
+    g.limb("Oculos", LATAO, (-.1, .04, -.86), (.1, .04, -.86), .07, segments=n(5, 9), rings=n(1, 2), **METAL)
+    return m
+
+
 # ------------------------------------------------------------------------------------------------------------------------------------------- os modelos
 
 
@@ -501,7 +699,7 @@ def onibus():
 
 
 def build():
-    return [onibus()]
+    return [onibus(), gamba(), gamba(perto=True)]
 
 
 if __name__ == "__main__":

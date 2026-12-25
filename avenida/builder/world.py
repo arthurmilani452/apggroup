@@ -1548,7 +1548,7 @@ def build_junkshop(m):
     cx, cz = plaza_spec.JUNK["at"]
     orange, cream, teal, teal2 = (245, 113, 60), (255, 239, 208), (47, 169, 162), (30, 124, 128)
     yellow, dark, steel, red = (255, 197, 49), (32, 36, 58), (170, 180, 200), (232, 67, 63)
-    blue, green, pink, glass = (62, 142, 230), (47, 180, 87), (255, 143, 180), (169, 224, 245)
+    blue, green, glass = (62, 142, 230), (47, 180, 87), (169, 224, 245)
 
     def block(name, x, y, z, sx, sy, sz, color, mat="SmoothPlastic", **kw):
         return D(shop, name, cx + x, TOP + y, cz + z, sx, sy, sz, color, mat, exact=True, **kw)
@@ -1568,55 +1568,65 @@ def build_junkshop(m):
     block("BusRoof", -0.85, 9.22, -3.45, 15.3, 1.66, 5.9, orange)
     for z in (-0.5, -6.4):
         tube("BusRoofEdge", -0.85, 9.2, z, 15.5, 1.64, orange, axis="x")
-    block("BusNose", -9.0, 5.85, -3.45, 0.8, 5.1, 5.9, cream)
-    block("BusChin", -9.0, 1.95, -3.45, 0.8, 2.7, 5.9, teal)
+    block("BusNose", -9.0, 4.5, -3.45, 0.8, 7.8, 5.9, cream)
     for z in (-0.5, -6.4):
-        tube("BusCorner", -8.6, 5.85, z, 5.1, 1.6, cream)
-        tube("BusCorner", -8.6, 1.95, z, 2.7, 1.6, teal)
+        tube("BusCorner", -8.6, 4.5, z, 7.8, 1.6, cream)
     block("BusGlass", -9.38, 6.6, -3.45, 0.1, 2.5, 4.9, glass)
     for z in (-1.75, -5.15):
         tube("BusEye", -9.4, 3.7, z, 0.2, 1.5, (255, 243, 184), axis="x")
         tube("BusPupil", -9.46, 3.6, z, 0.12, 0.6, dark, axis="x")
     tube("BusBumper", -9.2, 1.4, -3.45, 5.6, 0.55, steel, axis="z")
     tube("BusWheel", -7.9, 1.0, 0.35, 0.7, 2.0, dark, axis="z")
-    tube("BusHub", -7.9, 1.0, 0.45, 0.6, 1.0, steel, axis="z")
-    # a porta com o degrau
+    # a porta
     block("BusDoor", -5.55, 4.15, 0.34, 2.7, 6.4, 0.2, yellow)
-    for x in (-6.2, -4.9):
-        block("BusDoorGlass", x, 5.0, 0.42, 0.85, 3.4, 0.1, glass)
-    block("BusStep", -5.55, 0.28, 0.95, 2.4, 0.5, 1.2, steel)
-    # o balcão (a peça do jogo), o tampo e os três capôs de toldo
+    block("BusDoorGlass", -5.55, 5.0, 0.42, 2.1, 3.4, 0.1, glass)
+    # o balcão (a peça do jogo), o tampo e o toldo
     counter = D(shop, "Counter", cx + plaza_spec.COUNTER["center"][0], TOP + plaza_spec.COUNTER["center"][1], cz + plaza_spec.COUNTER["center"][2],
                 *plaza_spec.COUNTER["size"], teal2, exact=True)
     counter.add(Inst("Attachment", "PromptPoint", CFrame=CF(*plaza_spec.COUNTER["prompt"])))
     block("CounterTop", 1.6, 3.3, 1.55, 10.3, 0.25, 2.7, cream)
-    for x, color, ry in ((-1.72, blue, 2), (1.62, yellow, -2), (4.92, green, 2)):
-        block("Hood", x, 8.25, 1.4, 3.1, 0.22, 2.3, color, ry=ry)
+    block("Hood", 1.6, 8.25, 1.4, 9.8, 0.22, 2.3, yellow)
     # as armas no painel e a luz quente em cima delas
     block("Tool", -2.3, 5.8, -2.9, 1.2, 2.6, 0.2, green)
     pole("Tool", (-0.6, 4.2, -2.7), (-0.9, 7.3, -2.7), 0.6, (224, 165, 101))
-    pole("Tool", (0.9, 4.2, -2.75), (0.6, 7.2, -2.75), 0.35, red)
     pole("Tool", (2.4, 7.1, -2.7), (5.6, 7.4, -2.7), 0.55, (211, 219, 232))
     decor.light(block("Lamp", 1.5, 7.95, -1.3, 5.0, 0.3, 0.6, (255, 226, 150), "Neon"), (255, 206, 138), 18.0, 1.2)
     # o nome, só enquanto o modelo não chega (ele já traz o nome em letras 3D)
     for gui in sign(shop, "Title", cx - 1.05, TOP + 11.2, cz + 0.5, 13.8, 2.6, 0.4, dark, "FERRO-VELHO", (255, 210, 63), ry=180, key="SIGN_JUNKSHOP",
                     shadow=True).children:
         gui.attributes["BlockOnly"] = True
-    block("TitleFrame", -1.05, 11.2, 0.3, 14.4, 3.2, 0.3, orange, shadow=True)
-    # o guindaste, o ímã com o carrinho e a pilha de carros amassados
+    # o guindaste, o ímã e a pilha de carros amassados
     base, tip = plaza_spec.SHOP_CRANE["base"], plaza_spec.SHOP_CRANE["tip"]
-    tube("CraneBase", base[0], base[1] + 0.3, base[2], 0.9, 2.4, steel)
     pole("Crane", base, tip, 1.0, yellow)
     x, z = plaza_spec.SHOP_MAGNET["at"]
     tube("CraneCable", x, 12.5, z, 7.8, 0.18, dark)
     tube("Magnet", x, 8.05, z, 0.9, 2.3, red)
-    block("MagnetCar", x, 6.4, z, 1.7, 1.2, 2.1, pink, ry=25)
     (px, pz), (_, _, _) = plaza_spec.PILE["center"], plaza_spec.PILE["size"]
     for k, (color, ry) in enumerate(((blue, 4), (yellow, -7), (red, 6))):
         block("PileCar", px + 0.4, 0.56 + 1.14 * k, pz, 2.5, 1.08, 2.7, color, ry=ry)
+    junk_vendor(shop)
     props.structure_anchor(shop, m, "OnibusSucata", cx, TOP, cz, spec=plaza_spec)
     shop.attributes.update(Hover=plaza_spec.hover_attribute("OnibusSucata"), Blink="LampA,LampB,LampC", BlinkMode="corre", NightGlow="NomePt,NomeEn",
                            NightSign=True, NightTone=0.6, CullMoves=True)  # CullMoves: com gráficos leves ele some de longe, mesmo com o ímã que gira (CullRules)
+
+
+def junk_vendor(shop):
+    """O gambá que vende no Ferro-Velho: o Map.JunkShop.Vendor, uma âncora dentro da outra (o Swaps troca cada uma por conta própria), atrás do balcão
+    e em cima de um caixote que ninguém vê, de cara para a praça. A cena da loja (JunkScene, na tela) mexe nele. Os blocos são a reserva sem modelo."""
+    x0, y0, z0 = (a + b for a, b in zip((plaza_spec.JUNK["at"][0], TOP, plaza_spec.JUNK["at"][1]), plaza_spec.VENDOR["at"]))
+    fur, face, mask, rosy = (154, 146, 172), (255, 243, 226), (51, 41, 63), (247, 154, 166)
+    vendor = Inst("Model", "Vendor")
+    C(vendor, "VendorBody", x0, y0 + 1.7, z0, 2.4, 1.6, (255, 197, 49), exact=True)
+    B(vendor, "VendorHead", x0, y0 + 3.55, z0, 1.7, fur, exact=True)
+    B(vendor, "VendorFace", x0, y0 + 3.36, z0 + 0.45, 1.3, face, exact=True)
+    B(vendor, "VendorNose", x0, y0 + 3.42, z0 + 1.1, 0.4, rosy, exact=True)
+    for s in (-1, 1):
+        B(vendor, "VendorMask", x0 + s * 0.42, y0 + 3.8, z0 + 0.42, 0.84, mask, exact=True)
+        B(vendor, "VendorEye", x0 + s * 0.34, y0 + 3.8, z0 + 0.7, 0.42, (255, 255, 255), exact=True)
+        C(vendor, "VendorEar", x0 + s * 0.9, y0 + 4.2, z0 - 0.05, 0.2, 0.8, mask, axis="z", exact=True)
+    C(vendor, "VendorGoggles", x0, y0 + 4.35, z0 + 0.3, 1.5, 0.5, (226, 163, 52), axis="x", exact=True)
+    anchor(vendor, "GambaSucata", x0, y0, z0, ry=plaza_spec.VENDOR["giro"])
+    shop.add(vendor)
 
 
 def build_main_arch(m):
