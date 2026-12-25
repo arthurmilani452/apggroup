@@ -1670,7 +1670,7 @@ def test_open_front_doors_leave_the_shop_free(tmp_path):
     para fora) deixam a passagem da porta com pelo menos 14 studs, não tapam a linha da câmera da revelação até o caixa e,
     mesmo se colidissem, os seguranças ainda chegam ao caixa, às vitrines, aos fundos e ao ponto do reforço."""
     assert _door_config() == {"Swing": 0.4, "Angle": 95, "AutoClose": 20, "AutoCloseRadius": 10, "PushDelay": 0.8,
-                              "TutorialReach": 24}  # a do tutorial abre de longe para quem chega correndo (o começo, a 36 studs/s)
+                              "TutorialReach": 30}  # a do tutorial abre de longe para quem chega correndo (o começo, a 44 studs/s)
     ws = _workspace(tmp_path)
     for sid, shop in _kids(_kids(ws)["Shops"]).items():
         u0, u1, _, d0, d1 = _door_gap(shop)

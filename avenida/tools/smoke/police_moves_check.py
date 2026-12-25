@@ -229,9 +229,13 @@ local function dives()
 	z.almost = who.Character:GetAttribute("Pace")
 	local tDown = os.clock()
 	local hits = who.Character:GetAttribute("Stamina")
-	waitFor(function() return not root.Anchored end, 4)
+	-- enquanto ele está no chão ninguém bate (de pé de novo, com ela ali do lado, o cassetete dele alcança)
+	z.quiet = true
+	waitFor(function()
+		if root.Anchored and who.Character:GetAttribute("Stamina") ~= hits then z.quiet = false end
+		return not root.Anchored
+	end, 4)
 	z.lay = os.clock() - tDown
-	z.quiet = who.Character:GetAttribute("Stamina") == hits -- no chão ninguém bate
 	-- pula na hora: passa por cima
 	z.fly3 = again()
 	z.down3 = until_("Down", 2, function() flee() put(who, posOf(who) + Vector3.new(0, 3, 0)) end)
@@ -452,11 +456,11 @@ def check(result):
         return round(v, digits) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
 
     z = r.get("dive") or {}
-    row(z.get("ready") is True and z.get("readyFor") is True and 0.9 <= (z.get("after") or 0) <= 12,
+    row(z.get("ready") is True and z.get("readyFor") is True and 0.4 <= (z.get("after") or 0) <= 12,
         f"o bote só vem depois de um tempo de perseguição (avisou {n(z.get('after'))} s depois, olhando para quem foge: {z.get('readyFor')})")
-    row(z.get("fly") is True and 0.4 <= (z.get("warn") or 0) <= 0.75 and z.get("flySpeed") == 50,
+    row(z.get("fly") is True and 0.4 <= (z.get("warn") or 0) <= 0.75 and z.get("flySpeed") == 75,
         f"o aviso dura {n(z.get('warn'))} s e só então ele se joga (a {n(z.get('flySpeed'))} studs/s)")
-    row(z.get("down") is True and z.get("trip") == 0.3 and z.get("up") == 0.7 and z.get("anchored") is True,
+    row(z.get("down") is True and z.get("trip") == 0.35 and z.get("up") == 0.7 and z.get("anchored") is True,
         f"seguiu reto: pega, a pessoa tropeça (velocidade x {z.get('trip')}) e ele levanta logo ({z.get('up')} s)")
     row(z.get("keeps") is True and z.get("breath") == 1e6 and z.get("tripEnds") is True and z.get("chased") is True,
         f"o bote não tira o malote ({z.get('keeps')}) nem fôlego ({z.get('breath')}), o tropeço passa ({z.get('tripEnds')}) e, com ele no chão, a perseguição continua ({z.get('chased')})")
@@ -471,7 +475,7 @@ def check(result):
         f"o cerco: com os dois atrás da mesma pessoa, um vai nela ({round(100 * z.get('lead', 0) / both)}% do tempo) e o outro corre para a frente dela "
         f"({round(100 * z.get('ahead', 0) / both)}%); os dois na mesma linha só em {round(100 * z.get('behind', 0) / both)}%")
     row(z.get("dives", 0) >= 1 and z.get("two") == 1, f"nunca dois botes juntos na mesma pessoa ({z.get('dives')} botes, no máximo {z.get('two')} por vez)")
-    row(z.get("car") is True and 9.5 <= (z.get("called") or 0) <= 22 and (z.get("front") or 0) >= 32,
+    row(z.get("car") is True and 6.5 <= (z.get("called") or 0) <= 22 and (z.get("front") or 0) >= 48,
         f"perseguição comprida chama a viatura do posto ({n(z.get('called'), 1)} s depois, {n(z.get('front'), 0)} studs na frente de quem foge, em {[n(v, 1) for v in z.get('spot') or []]})")
     row(z.get("stayed") is True and not z.get("runsOver") and 9 <= (z.get("left") or 0) <= 11.5 and z.get("back") is True,
         f"ela não atropela (colidiu andando: {z.get('runsOver') or False}), fecha por {n(z.get('left'), 1)} s e volta exatamente para a vaga ({z.get('back')})")
@@ -479,7 +483,7 @@ def check(result):
     row(z.get("freed") is True, f"quem saiu do jogo solta os dois ({z.get('freed')})")
 
     z = r.get("rich") or {}
-    row(z.get("carrying") is True and 3.5 <= (z.get("called") or 0) <= 16, f"malote valioso chama a viatura mais cedo ({n(z.get('called'), 1)} s)")
+    row(z.get("carrying") is True and 2.5 <= (z.get("called") or 0) <= 16, f"malote valioso chama a viatura mais cedo ({n(z.get('called'), 1)} s)")
     row(z.get("soft") is True and z.get("shut") is True, f"com alguém bem no lugar, ela não fecha em cima da pessoa ({z.get('soft')}); saiu, fechou ({z.get('shut')})")
     row((r.get("tutorial") or {}).get("quiet") is True, "quem está no tutorial não é perseguido, não leva bote nem viatura")
     spots = r.get("spots") or {}

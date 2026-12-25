@@ -831,7 +831,7 @@ task.spawn(function() ok, err = pcall(function()
 		return { math.floor(x), math.floor(y), math.ceil(x + w), math.ceil(y + h) }
 	end
 	device(1280, 720, true)
-	for k, v in { MaxStamina = 100, Stamina = 100, BaseWalkSpeed = 20.8 } do body:SetAttribute(k, v) end
+	for k, v in { MaxStamina = 100, Stamina = 100, BaseWalkSpeed = 31.2 } do body:SetAttribute(k, v) end
 	player.CharacterAdded = signal()
 	Hud.Mount(hudGui)
 	Hud.Update(rich)
@@ -1078,10 +1078,10 @@ task.spawn(function() ok, err = pcall(function()
 		Locale.Set("pt")
 		r.start.on = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold, tag.Text }
 		player:SetAttribute("Turbo", nil)
-		body:SetAttribute("BaseWalkSpeed", 16)
+		body:SetAttribute("BaseWalkSpeed", Config.Treadmill.Base)
 		task.wait(0.8) -- o número corre até o novo
 		r.start.off = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold }
-		body:SetAttribute("BaseWalkSpeed", 20.8)
+		body:SetAttribute("BaseWalkSpeed", 31.2)
 		Lesson.Notes = nil
 	end
 	lesson:Destroy()
@@ -1627,7 +1627,7 @@ def check(result):
         f"o relógio fica no canto de cima à direita, dentro da faixa dos botões do Roblox, em toda tela ({fits})")
     row("casa" in (get("lessonPill") or ""), f"no primeiro roubo a pílula do tutorial fica sozinha no meio ({get('lessonPill')})")
     st = get("start") or {}
-    row(st.get("before") == [False, False] and st.get("on") == ["90", True, True, "TURBO"] and st.get("off") == ["40", False, False],
+    row(st.get("before") == [False, False] and st.get("on") == ["147", True, True, "TURBO"] and st.get("off") == ["80", False, False],
         f"quem é novo vê a velocidade dourada, em km/h, com a palavra TURBO do lado, só enquanto ela dura ({st.get('before')}, {st.get('on')}, {st.get('off')})")
     words = st.get("fits") or []
     row(len(words) == 5 and all(0 < q[0] <= min(q[1], q[4] - 4) and 0 < q[2] <= q[3] for q in words),

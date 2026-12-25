@@ -446,7 +446,7 @@ def check(result):
     row(get("auto") and get("bar"), "subiu sem segurar nada: já corre, o servidor é avisado e a barra aparece")
     row((get("sideways") or 0) > 60 and (get("turned") or 99) < 3 and get("holds"), f"o boneco vira sozinho para o painel (de {get('sideways') or 0:.0f} para {get('turned') or 0:.1f} graus)")
     row(get("pull"), "e a lona leva ele para o meio")
-    row(get("tip") == "PULE PARA SAIR" and get("title") == "ESTEIRA VELHA" and get("level") == "4" and get("speed") == "44 km/h" and get("next") == "> 45",
+    row(get("tip") == "PULE PARA SAIR" and get("title") == "ESTEIRA VELHA" and get("level") == "4" and get("speed") == "88 km/h" and get("next") == "> 90",
         f"a barra diz como sair ({get('title')} | {get('level')} | {get('speed')} | {get('next')} | {get('tip')})")
     row(not get("crossed"), f"nada na barra em cima de outra coisa {get('crossed') or ''}")
     row(get("signs") == 1, f"uma placa só, a da própria base ({get('signs')})")
@@ -462,7 +462,7 @@ def check(result):
     row(get("lamps") and get("lit") == get("wantLit"), f"as luzes acesas são as do nível ({get('lit')} de {get('lamps')}, esperado {get('wantLit')})")
     row(get("arrows") == 10 and get("rolls"), "as setas da lona rolam")
     row(get("tag") and get("tag") == get("wantTag"), f"a etiqueta diz quanto treina ({get('tag')}, esperado {get('wantTag')})")
-    row(get("up") == "+1 km/h" and get("upGone"), f"o letreiro de nível aparece e some ({get('up')} | {get('upSpeed')})")
+    row(get("up") == "+2 km/h" and get("upGone"), f"o letreiro de nível aparece e some ({get('up')} | {get('upSpeed')})")
     row(get("new") == "ESTEIRA NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela ({get('new')} | {get('newSub')})")
     row(get("sounds") == "LevelUp,Legendary", f"os sons pedidos ({get('sounds')})")
     row(get("spins") and get("bobs") and get("burns"), f"as peças se mexem: gira no eixo {get('spins')}, sobe {get('bobs')}, fogo {get('burns')}")

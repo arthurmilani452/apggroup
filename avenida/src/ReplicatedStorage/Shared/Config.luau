@@ -773,8 +773,8 @@ Config.Police = {
 	--   vaga e a derrapada de atravessar (s); Stay = parada na rua (s); Rest = o descanso dela (s); Ahead = a que distância da pessoa
 	--   (mais perto, mais longe) e Gap = quanto ela ainda tem de faltar quando a viatura para (studs); Lane = a faixa em que anda e Mid = o
 	--   mais longe do meio que ela para (|z|); Edge = longe do começo e do fim da zona; Clear = a folga em volta dela
-	Car = { After = 10, Rich = 4, Rarity = { Epico = true, Lendario = true }, Speed = 114, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
-		Ahead = { 84, 192 }, Gap = 54, Lane = 6, Mid = 10.2, Edge = 14, Clear = 1.2 },
+	Car = { After = 7, Rich = 3, Rarity = { Epico = true, Lendario = true }, Speed = 150, Out = 0.6, In = 0.8, Stay = 10, Rest = 90,
+		Ahead = { 70, 192 }, Gap = 54, Lane = 6, Mid = 10.2, Edge = 4, Clear = 1.2 },
 	-- quem desiste para com as mãos no joelho, bufando (s); Mark = até onde se vê o "!" do bote (studs) e a altura dele em cima da cabeça. Moods =
 	-- o desenhinho (Config.Mood) de cada momento, e MoodGap = o respiro de cada policial entre um e outro (s): ninguém da rua fala com texto
 	Pant = 3.2,

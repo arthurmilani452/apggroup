@@ -263,15 +263,15 @@ São personagens do jogo controlados pelo servidor, não jogadores.
 
 | Segurança | Vida | Dano por golpe | Intervalo | Velocidade |
 |---|---|---|---|---|
-| Salva-vidas (Quiosque) | 60 | 8 | 1,4 s | 13 |
-| Segurança do Posto | 100 | 12 | 1,2 s | 18 |
-| Segurança dos Eletrônicos | 160 | 16 | 1,1 s | 21 |
-| Segurança da Joalheria | 260 | 22 | 1,0 s | 23 |
+| Salva-vidas (Quiosque) | 60 | 8 | 1,4 s | 19,5 |
+| Segurança do Posto | 100 | 12 | 1,2 s | 27 |
+| Segurança dos Eletrônicos | 160 | 16 | 1,1 s | 31,5 |
+| Segurança da Joalheria | 260 | 22 | 1,0 s | 34,5 |
 
-Na velocidade inicial (16, que a tela mostra como 40 km/h), o jogador sem malote só ganha do Salva-vidas; com malote, perde para todos. Por isso as armas e a esteira importam.
+Na velocidade inicial (24, que a tela mostra como 80 km/h), o jogador sem malote só ganha do Salva-vidas; com malote, perde para todos. Por isso as armas e a esteira importam.
 
 ### 7.4 Polícia
-Patrulha as zonas 2 a 6 (1, 2, 2, 2 e 2 policiais). Nunca entra na zona 1, na praça nem nas bases, e não persegue quem está no tutorial. Persegue quem carrega malote, item ou dinheiro de invasão. Velocidade 14, 18, 22, 26 e 30 (35, 45, 55, 65 e 75 km/h), para se escapar com o malote a partir dos níveis 7, 21, 34, 47 e 61 da esteira; cassetete de 12 de fôlego a cada 1,2 s; desiste depois de 15 s sem chegar perto. Os números ficam em `Config.Police`.
+Patrulha as zonas 2 a 6 (1, 2, 2, 2 e 2 policiais). Nunca entra na zona 1, na praça nem nas bases, e não persegue quem está no tutorial. Persegue quem carrega malote, item ou dinheiro de invasão. Velocidade 21, 27, 33, 39 e 45 (70, 90, 110, 130 e 150 km/h), para se escapar com o malote a partir dos níveis 7, 21, 34, 47 e 61 da esteira; cassetete de 12 de fôlego a cada 1,2 s; desiste depois de 15 s sem chegar perto. Os números ficam em `Config.Police`.
 
 - **O bote.** Ele apita, mostra um "!" e agacha por 0,45 s; então se joga em linha reta para onde a pessoa iria seguindo em frente. Quem muda de direção ou pula desvia, e ele fica 2 s de cara no chão. Se pegar, a pessoa tropeça por 0,9 s, sem perder fôlego nem malote. Um bote por vez em cada pessoa.
 - **QUASE!** Quem escapa por pouco ganha um instante de câmera lenta e corre 25% mais por 1 s.
@@ -364,7 +364,7 @@ A cada **10 minutos**, pelo relógio do servidor, um carro-forte sai do portão 
 
 | Melhoria | Efeito | Níveis no teste | Custo do nível N |
 |---|---|---|---|
-| Velocidade | esteira: +1 km/h por nível (40 → 120 km/h em 80 níveis; no código, 16 → 48) | 0 a 80 | treinando na esteira, não se compra |
+| Velocidade | esteira: +2 km/h por nível (80 → 240 km/h em 80 níveis; no código, 24 → 72). Dentro das lojas e da casa há um teto (133 km/h; 160 com o malote ou com a polícia atrás) | 0 a 80 | treinando na esteira, não se compra |
 | Fôlego | +20 de fôlego por nível | 1 a 5 | `800 × 2,4^(N−1)` |
 
 No teste essas melhorias são **compradas** no painel da base. A esteira de treino fica para depois **(decisão minha)**.
@@ -389,7 +389,7 @@ No teste essas melhorias são **compradas** no painel da base. A esteira de trei
   5. Compre o Chinelo. (A seta aponta o Ferro-Velho, com o progresso "$320 / $500".)
   - O último passo era "compre um Pistão de Ferro" ($3K). Mudou para o Chinelo ($500), que abre a próxima zona: na pesquisa, os jogadores saíam logo depois do tutorial quando não tinham dinheiro para a próxima compra **(decisão minha)**.
   - Um minuto antes do escudo de novato acabar, um aviso sugere comprar um pistão.
-  - **Começo mais rápido (24/12/2026):** até a primeira entrega, quem é novo corre a 90 km/h (a palavra TURBO aparece do lado da velocidade; com o malote, 68) e segue 20 notas no chão até a Pastelaria, de $2 cada ($40, uma vez por save). O primeiro roubo cai de uns 41 s para uns 30 s depois de entrar. Depois da entrega, a velocidade volta à da esteira e nada mais muda.
+  - **Começo mais rápido (24/12/2026):** até a primeira entrega, quem é novo corre a 147 km/h (a palavra TURBO aparece do lado da velocidade; com o malote, 110) e segue 20 notas no chão até a Pastelaria, de $2 cada ($40, uma vez por save). O primeiro roubo cai de uns 41 s para uns 30 s depois de entrar. Depois da entrega, a velocidade volta à da esteira e nada mais muda.
 - **Missões do dia (24/12/2026, ideia aprovada pelo dono, na versão 406):** três por dia, numa segunda aba do celular do jogo (GOLPES e MISSÕES; nenhum botão novo na tela). São papéis presos no quadro com fita, cada um com o apelido, o desenho, a barra e o prêmio: Passa o troco! (caixa 3 vezes), Pastel pra viagem (2 itens da vitrine), Embaixo do colchão (levar dinheiro para a base), Foi o caramelo! (despistar a polícia), Queima a coxinha (60 s de esteira) e Faz um puxadinho (melhorar a base). Cada uma paga 2 minutos da máquina de dinheiro da pessoa; as três juntas dão também o Kit malandro (1 fumaça e 1 banana). Trocam à meia-noite de Brasília; o prêmio pronto que ninguém pegou entra sozinho na próxima visita (A VÓ GUARDOU!). Só começam depois do tutorial.
 - **Esteira que corre sozinha, com mini-jogos (24/12/2026, pedido do dono e dos jogadores, na versão 406):** subiu na sua esteira, o boneco já corre, sem segurar nada; pular ou andar para o lado sai. Uns 12 segundos depois vem um mini-jogo em 3D em cima da lona, e depois um a cada 35 a 40 segundos, revezando. No **PULA!** vêm cone de obra, chinelo gigante, casca de banana e o caramelo dormindo (ninguém machuca o bicho: ele acorda e vai embora pulando). No **PEGA!** vêm notas, moedas e coxinha em três faixas, e boletos bravos para desviar. Um placar de lâmpadas sobe num poste da própria esteira, mostra a palavra com o 3, 2, 1, depois a conta (3/6) e o PERFEITO!, e desce; é a única coisa escrita em volta de quem corre. Quem acerta tudo ganha 3,5 segundos de corrida (no máximo uns 10% a mais por hora); quem erra tropeça e continua. Sem Robux, sem dinheiro de prêmio e sem castigo. O tempo de cada nível, os preços e a velocidade não mudaram.
 - **Cartão LADRÃO FIEL:** um carimbo por dia em que a pessoa entra, sete por cartão, e no 7º um decodificador Raro. Faltar não zera. Só começa em 7 de janeiro, quando o presente do Ladrão Noel acaba: os dois nunca saem juntos.
