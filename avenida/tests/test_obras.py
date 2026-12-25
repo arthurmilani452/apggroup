@@ -229,6 +229,32 @@ def test_art_for_every_closed_zone():
         assert _fold(title) == f"{n} · {_fold(names[n - 1])}", (key, title)
 
 
+def test_zone_name_over_the_art_follows_the_language(mapa):
+    """A arte do tapume é uma imagem só, com o nome da zona desenhado em português: por cima da faixa dele vai a etiqueta com o nome no
+    idioma de cada pessoa (TextKey), da cor da faixa. Ela tapa toda a letra desenhada e não passa do contorno da faixa."""
+    from PIL import Image
+
+    mp, _ = mapa
+    strings = open(os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared", "Strings.luau"), encoding="utf-8").read()
+    make = _make()
+    assert set(obras.TITLE) == set(CLOSED)
+    for n, (key, text, band, x0, x1) in obras.TITLE.items():
+        assert text == make.TITLES[obras.ART[n]] and f'{key} = "{text}"' in strings, n
+        labels = [i for i in _walk(mp) if _name(i) == "Title" and _attrs(i).get("TextKey") == key]
+        arts = [p for p in _walk(mp) if _name(p) == "TapumeArte" and p.find("Item[@class='SurfaceGui']/Item[@class='ImageLabel']") is not None]
+        assert len(labels) >= 2 and all(any(i in list(_walk(p)) for p in arts) for i in labels), n
+        x, y, w, h = obras.title_box(n)
+        left, top, right, bottom = x * 1000, y * 400, (x + w) * 1000, (y + h) * 400
+        with Image.open(os.path.join(ART_DIR, obras.ART[n] + ".png")) as im:
+            im = im.convert("RGB")
+            for px in ((left - 4, 54), (right + 4, 54), (500, top - 1)):  # em volta da etiqueta ainda é a faixa
+                assert max(abs(a - b) for a, b in zip(im.getpixel(px), band)) < 12, (n, px, im.getpixel(px))
+            white = [(u, v) for v in range(20, 90) for u in range(int(x0) + 5, int(x1) - 5) if min(im.getpixel((u, v))) > 200]
+        ink = 8  # a borda escura da letra desenhada
+        assert left <= min(u for u, _ in white) - ink and max(u for u, _ in white) + ink <= right, n
+        assert min(v for _, v in white) >= top and max(v for _, v in white) <= bottom, n
+
+
 def test_workers_on_the_scaffolds_and_beside_the_hoardings(mapa):
     """Os operários (âncoras Operario, de frente para a pista, com o capacete, o colete e a pele de obras.WORKER_LOOKS):
     um no alto de cada andaime, em pé na tábua de cima (o pé da âncora no topo dela, dentro dos tubos) e, onde cabe, um do

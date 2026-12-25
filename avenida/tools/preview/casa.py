@@ -99,7 +99,7 @@ def machine(layout):
     return layout.get("Machine") or {"X": 18.2, "Z": -23.5, "Yaw": 180, "Scale": 0.76}
 
 
-def dress(data, heroes, level, model, t, behind=False, raid=False):
+def dress(data, heroes, level, model, t, behind=False, raid=False, words=False):
     """O que o HomeInside põe no salão: o cofre, as pilhas, os pedestais com os troféus e a estante. behind = a câmera está atrás da parede da porta."""
     L, swaps, parts, lights = data["fixed"]["layout"], [], [], []
 
@@ -107,6 +107,8 @@ def dress(data, heroes, level, model, t, behind=False, raid=False):
         swaps.append(dict(name=name, model="Casa/%d" % len(swaps), pos=cf[:3], rot=cf[3:], yaw=0, scale=scale, colors=colors or {}, alphas=alphas or {}, moves=moves or []))
     if model:
         put("CasaDentro%d" % level, place(0, 0, 0), colors=data["dusk"] if raid else {}, alphas={"Frente": 1} if behind else {}, moves=moving(level, data, t))
+        if words and exists("CasaDentro%dEn" % level):  # em inglês: os letreiros por cima dos de sempre, como no HomeInside
+            put("CasaDentro%dEn" % level, place(0, 0, 0), alphas={"Frente": 1} if behind else {})
     v = L["Vault"]
     put("Cofre", place(v["X"], L["Stage"]["Top"] + 1.85 * v["Scale"], v["Z"]), v["Scale"])
     for i, (x, z) in enumerate(L["Piles"]):
@@ -372,7 +374,7 @@ def smooth(t):
 def inside(row, data, heroes, sizes, pose, opts, camera=None):
     e = camera or row["eye"]
     behind = e[2] >= -data["fixed"]["inside"]["Wall"]
-    swaps, parts, lights = dress(data, heroes, opts["level"], opts["model"], row["t"], behind, opts["kind"] == "Raid")
+    swaps, parts, lights = dress(data, heroes, opts["level"], opts["model"], row["t"], behind, opts["kind"] == "Raid", opts["lang"] == "en")
     root = place(row["x"], abertura.HIP, row["z"], 0, 0)
     raid = opts["kind"] == "Raid"
     if camera is None:

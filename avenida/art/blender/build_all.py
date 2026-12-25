@@ -112,7 +112,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o Ferro-Velho: o ônibus velho que virou loja na praça
            "FerroVelho",
            # a mala do amanhã (Config.Tomorrow): a mala da noite, a lua sozinha das telas e a plaquinha com o nome do achado
-           "MalaAmanha"]
+           "MalaAmanha",
+           # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
+           "NomesIngles", "CasasIngles"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

@@ -181,6 +181,12 @@ LETRAS = {
     "S": (.72, [([*arco(.5, .75, .46, 38, 250, 6, .25), *arco(.5, .25, .5, 70, -142, 6, .25)], False)]),
     "U": (.78, [([(0, 1), *arco(.5, .42, .5, 180, 360, 7, .42), (1, 1)], False)]),
     "-": (.38, [([(0, .46), (1, .46)], False)]),
+    # as que só o inglês usa (NomesIngles.py)
+    "B": (.74, [([(0, 0), (0, 1)], False), ([(0, 1), *arco(.46, .75, .48, 90, -90, 5, .25), (0, .5)], False),
+                ([(.46, .5), *arco(.5, .25, .5, 90, -90, 5, .25), (0, 0)], False)]),
+    "H": (.76, [([(0, 0), (0, 1)], False), ([(1, 0), (1, 1)], False), ([(0, .5), (1, .5)], False)]),
+    "T": (.72, [([(0, 1), (1, 1)], False), ([(.5, 1), (.5, 0)], False)]),
+    "W": (1.12, [([(0, 1), (.26, 0)], False), ([(.26, 0), (.5, .8)], False), ([(.5, .8), (.74, 0)], False), ([(.74, 0), (1, 1)], False)]),
     "&": (.92, [([(1, 0), (0.3, 0.62), (0.2, 0.82), (0.34, 0.99)], False),
                   ([(0.34, 0.99), (0.54, 0.99), (0.66, 0.82), (0.56, 0.64), (0.16, 0.4), (0.03, 0.2), (0.16, 0.02), (0.44, -0.01), (0.72, 0.12), (0.92, 0.42)], False)]),
 }
@@ -400,17 +406,25 @@ def contorno_placa(canto=.6, passos=3):
     return ret(-PLACA[0] / 2, PLACA[0] / 2, -PLACA[1] / 2, PLACA[1] / 2, canto, passos)
 
 
-def letreiro(m, texto, fundo_cor, borda_cor, contorno=None, alt=1.5, mat_borda="", espessura=.42, **kw):
+PLACA_W = TOLDO_W - .34  # a cara da placa do nome; a borda e as letras vão daí até TOLDO_W
+
+
+def letreiro(m, texto, fundo_cor, borda_cor, contorno=None, alt=1.5, mat_borda="", espessura=.42, frente=0.0, lingua="", **kw):
     """A faixa do letreiro (24 x 2,6) na frente do toldo: a placa com a borda em relevo e o nome em letras 3D por cima. Os extras de kw
-    vão para letras()."""
+    vão para letras(). frente, lingua: a placa de outro idioma (NomesIngles.py), que cobre a de sempre: a cara dela fica `frente` studs
+    para fora e os rótulos terminam em `lingua`."""
     contorno = ccw(contorno or contorno_placa())
-    w1 = TOLDO_W - .34  # a cara da placa; borda e letras ficam até TOLDO_W
-    placa(m, "Placa", fundo_cor, contorno, w1 - espessura, w1, pos=(0, PLACA_V), costas=True)
+    w1 = PLACA_W + frente
+    placa(m, "Placa" + lingua, fundo_cor, contorno, w1 - espessura, w1, pos=(0, PLACA_V), costas=True)
     dentro = _encolhe(contorno, .26)
-    junta(m, "Borda", borda_cor, shape_moldura, em((0, PLACA_V, 0)), mat_borda, fora=contorno, dentro=dentro, w0=w1 - .06, w1=w1 + .22, borda=.25)
-    pos = kw.pop("pos", (0, 0))
-    m.separate("Letra")
-    m.letreiro = letras(m, texto, alt, (pos[0], PLACA_V + pos[1], w1 - .02), fundo=.36, **kw)
+    junta(m, "Borda" + lingua, borda_cor, shape_moldura, em((0, PLACA_V, 0)), mat_borda, fora=contorno, dentro=dentro, w0=w1 - .06, w1=w1 + .22, borda=.25)
+    return nome(m, texto, alt, kw.pop("pos", (0, 0)), frente, lingua, **kw)
+
+
+def nome(m, texto, alt, pos=(0, 0), frente=0.0, lingua="", **kw):
+    """Só as letras do nome, pregadas na cara da placa, numa peça só delas: Letra<lingua>."""
+    m.separate("Letra" + lingua)
+    m.letreiro = letras(m, texto, alt, (pos[0], PLACA_V + pos[1], PLACA_W + frente - .02), fundo=.36, rotulo="Letra" + lingua, **kw)
     return m.letreiro
 
 

@@ -5,6 +5,7 @@ Fica na pasta Workspace.BigHeists, e não em Workspace.Shops: o estoque, a porta
 mexem nele. O Model MuseuSol tem:
   Shell       a âncora do modelo MuseuPredio (art/blender/Museu.py), com as Hitboxes dos pilares, das soleiras e da caixa; de noite as
               letras do nome acendem (NightGlow). A versão em blocos por baixo: os pilares, a faixa e o pedestal
+  NomeIngles  a âncora das letras em inglês, no lugar das do prédio para quem lê em inglês (nomes_ingles.py)
   Relic       a âncora do modelo MuseuReliquia, em cima do pedestal, girando (Spin)
   Hall        o piso, as três paredes, o forro e os dois vidros: ficam à vista também com o modelo (ele não tem parede lisa)
   Register    o pedestal (invisível, colide): o servidor põe o prompt nele (Game/Museum), com o mesmo nome do caixa das lojas
@@ -13,6 +14,7 @@ Tudo no frame do prédio: (u, y, w) com a origem na calçada, em (x, 0, z), u = 
 """
 import common
 import decor
+import nomes_ingles
 from rbxlx import Color, Inst, Token
 from swap import anchor, hitbox
 
@@ -75,6 +77,7 @@ def build():
     anchor(shell, BUILDING, X, 0.0, Z)
     shell.attributes["NightGlow"] = "Letra"
     shell.attributes["NightSign"] = True  # o nome acende sempre à noite (as janelas do mapa entram num sorteio)
+    nomes_ingles.build(museum, "Museu", (X, 0.0, Z))  # o nome para quem lê em inglês
 
     relic = Inst("Model", "Relic")
     museum.add(relic)

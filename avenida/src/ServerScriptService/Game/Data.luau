@@ -275,7 +275,7 @@ function Data.Save(player: Player, isFinal: boolean?): boolean
 	if lostLock then
 		profile.CanSave = false
 		if player.Parent and not isFinal then
-			player:Kick(Locale.T("SAVE_OTHER_SERVER_KICK"))
+			player:Kick(Locale.For(player, "SAVE_OTHER_SERVER_KICK"))
 		end
 	end
 	profile.Saving = false

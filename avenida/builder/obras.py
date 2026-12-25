@@ -73,6 +73,11 @@ SKELETON = dict(w=20.0, floor=8.0, heights=(24.0, 32.0, 40.0))
 
 # a arte do tapume de cada zona fechada (art/obras/make.py; o ID no Shared/AssetIds)
 ART = {7: "tapume_montanha", 8: "tapume_vulcao"}
+# o nome da zona na faixa do alto da arte: a imagem é uma só e vem escrita em português, então uma etiqueta de texto tapa a faixa (a mesma cor)
+# e escreve o nome no idioma de cada pessoa. A chave, o texto do editor, a cor da faixa e onde a faixa começa e acaba no desenho (px de 1000)
+TITLE = {7: ("ZONE_7", "7 · MONTANHA NEVADA", (70, 140, 220), 162.0, 838.0), 8: ("ZONE_8", "8 · VULCÃO", (220, 70, 40), 320.0, 680.0)}
+TITLE_BAND = dict(side=16.0, top=25.0, bottom=83.0, ink=(34, 28, 46), line=6.0)  # por dentro do contorno: a folga dos lados, o alto, o pé e a borda da letra
+ART_PPS = 36.0  # px por stud da arte: a letra da etiqueta fica tão nítida quanto a do desenho
 # as artes na face da barreira do lado da zona aberta (world.build_edges): a largura de cada chapa (a altura é a da proporção da
 # arte, 2,5 por 1), o vão entre elas, o alto delas (embaixo da tábua EM BREVE do tapume, que começa em 10,3: placas.hoarding), quanto a
 # face da frente delas fica na frente da face da barreira (bx - 1) e a grossura. Cabem dentro da pista (com três, z de -23,7 a 23,7): longe
@@ -90,6 +95,13 @@ PROP_TRIS = 1500  # a regra dos objetos de rua e placas
 def art_ratio():
     """A proporção (largura / altura) das artes dos tapumes (a chapa TapumeArte e a imagem do make.py)."""
     return TAPUME["art"][0] / TAPUME["art"][1]
+
+
+def title_box(zone):
+    """A etiqueta do nome da zona na arte dela: (x, y, largura, altura) em partes do desenho."""
+    _, _, _, x0, x1 = TITLE[zone]
+    B = TITLE_BAND
+    return (x0 + B["side"]) / 1000, B["top"] / 400, (x1 - x0 - 2 * B["side"]) / 1000, (B["bottom"] - B["top"]) / 400
 
 
 def barrier_art(bx):

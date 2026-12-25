@@ -4,4 +4,35 @@ return function(t)
 	for key in Strings.en do t.check(Strings.pt[key] ~= nil, "falta pt." .. key) end
 	t.eq(Strings.pt.GAME_NAME, "AVENIDA DO ASSALTO", "nome pt")
 	t.eq(Strings.en.GAME_NAME, "HEIST AVENUE", "nome en")
+
+	-- a trava do inglês: texto igual nos dois idiomas é tradução esquecida, a não ser que o motivo esteja aqui
+	local same: { [string]: string } = {}
+	for reason, keys in {
+		["só número, sinal ou unidade"] = "MISSIONS_HOURS MISSIONS_MINUTES ROUTE_METERS DELIVERED_TOAST MINT_RATE MINT_SIGN_GAIN MINT_NEED_Delivered TREAD_AFTER TREAD_UP "
+			.. "TREADMILL_SPEED TREADMILL_LEVEL_UP BASE_NEXT_Income BASE_NEXT_Stamina SHOP_STAMP_STAR HUD_KMH COFRAO_CREW COFRAO_LEFT MALA_FIND_CHANCE REVENGE_TAG GANG_BOARD_VALUE",
+		["a primeira letra é a mesma"] = "HUD_ICON_Wallet HUD_ICON_Base HUD_ICON_Comum HUD_ICON_Raro HUD_ICON_Epico HUD_ICON_Parts SHOP_ICON_Parts BASE_ICON_Farm",
+		["nome próprio"] = "ITEM_Coxinha MARK_STYLE_Coxinha MALA_BENCH MALA_SIGN_NAME SHOP_Arcade SIGN_Arcade GUARD_VEST_FBI REBIRTH_ITEM_Robux",
+		["a mesma palavra nas duas línguas"] = "MUG_CRIME NEON_HOTEL NEON_CINEMA HUD_BASE CAM_REC CAM_NAME SHELF_TAB_4 REBIRTH_ITEM_Ranking TAB_DECODERS HUD_TURBO TITLE_STAMP "
+			.. "STORE_Vip STORE_Skate STORE_Turbo STYLE_Neon",
+	} do
+		for key in string.gmatch(keys, "%S+") do
+			t.check(Strings.pt[key] ~= nil and Strings.pt[key] == Strings.en[key], key .. ": saiu da lista das iguais (" .. reason .. ")? Tire daqui")
+			same[key] = reason
+		end
+	end
+	local function blanks(text: string): string
+		local names = {}
+		for name in string.gmatch(text, "{%w+}") do
+			if not table.find(names, name) then
+				table.insert(names, name)
+			end
+		end
+		table.sort(names)
+		return table.concat(names, " ")
+	end
+	for key, text in Strings.pt do
+		local english = Strings.en[key] or ""
+		t.check(text ~= english or same[key] ~= nil, key .. ": está igual nos dois idiomas (" .. text .. "). Traduza, ou ponha na lista com o motivo")
+		t.eq(blanks(english), blanks(text), key .. ": os espaços {assim} são os mesmos nos dois idiomas")
+	end
 end

@@ -661,13 +661,21 @@ def soon_sign(m, cx, cz, side, zone):
 def art_board(m, x, y, z, w, h, d, ry, zone):
     """A chapa TapumeArte de w x h x d, visível e sem colisão, com a arte da zona fechada `zone` (obras.ART: o ImageLabel com o
     ID do Shared/AssetIds) no SurfaceGui da face da frente (-Z local, para onde ry manda): no tapume das zonas fechadas e na
-    face da barreira do lado da zona aberta (build_edges)."""
+    face da barreira do lado da zona aberta (build_edges). Por cima da faixa do desenho, o nome da zona no idioma da pessoa
+    (obras.TITLE: TextKey)."""
     art = D(m, "TapumeArte", x, y, z, w, h, d, TAPUME_BOARD, "WoodPlanks", ry, exact=True, shadow=True)
     key = obras.ART[zone]
     image = dict(Image=Content(ASSET_IDS[key])) if key in ASSET_IDS else {}
     label = Inst("ImageLabel", "Art", Size=UDim2(1, 0, 1, 0), BackgroundColor3=Color.rgb(*TAPUME_BOARD), BorderSizePixel=Int(0), **image)
-    art.add(Inst("SurfaceGui", "Gui", Face=Token(decor.FACE_FRONT), SizingMode=Token(decor.SIZING_PPS), PixelsPerStud=24.0,
-                 LightInfluence=0.0, AutoLocalize=False, children=[label]))
+    name, text, band, _, _ = obras.TITLE[zone]
+    tx, ty, tw, th = obras.title_box(zone)
+    title = Inst("TextLabel", "Title", Position=UDim2(tx, 0, ty, 0), Size=UDim2(tw, 0, th, 0), BackgroundColor3=Color.rgb(*band),
+                 BorderSizePixel=Int(0), Text=text, TextScaled=True, Font=Token(decor.FONT_BLACK), TextColor3=Color.rgb(255, 255, 255),
+                 ZIndex=Int(2), attributes={"TextKey": name}, children=[
+                     Inst("UICorner", "Corner"),
+                     Inst("UIStroke", "Stroke", Color=Color.rgb(*obras.TITLE_BAND["ink"]), Thickness=obras.TITLE_BAND["line"] / 1000 * w * obras.ART_PPS)])
+    art.add(Inst("SurfaceGui", "Gui", Face=Token(decor.FACE_FRONT), SizingMode=Token(decor.SIZING_PPS), PixelsPerStud=obras.ART_PPS,
+                 LightInfluence=0.0, AutoLocalize=False, children=[label, title]))
     return art
 
 

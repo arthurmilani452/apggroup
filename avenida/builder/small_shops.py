@@ -4,6 +4,7 @@ e não em Workspace.Shops: o HUD da zona, a porta de vidro, os seguranças e as 
 Cada Model <Id> (atributos ShopId e Zone) tem:
   Hall        o piso, as três paredes e o telhado reto: ficam à vista também com os modelos
   Fachada     a âncora de Fachada<Id> (moldura, vitrines, toldo e o nome em 3D); a versão em blocos segura a colisão
+  NomeIngles  a âncora do nome em inglês, no lugar do da Fachada para quem lê em inglês (nomes_ingles.py; o Arcade não precisa)
   Marco       a âncora de Telhado<Id>, o marco em cima do telhado
   Movel1/2    os dois móveis, encostados na parede do fundo
   Pedestal    três, com o anel na cor da raridade; LootItems: os itens (Comum, Raro, Épico), girando, como nas lojas grandes
@@ -21,6 +22,7 @@ import os
 import common
 import decor
 import interiors
+import nomes_ingles
 import shops
 from common import CF, GAP
 from rbxlx import Color, Inst
@@ -422,6 +424,7 @@ def build_shop(sid):
     front.attributes["NightGlow"] = "Letra"
     front.attributes["NightSign"] = True  # o nome acende sempre à noite, como o do Museu
     front.attributes["NightTone"] = NIGHT_TONE  # (as letras são quase brancas: acesas no tom cheio viram um borrão de luz)
+    nomes_ingles.build(shop, sid, at(0, 0, 0), face, NIGHT_TONE)  # o nome para quem lê em inglês
 
     mark = Inst("Model", "Marco")
     shop.add(mark)

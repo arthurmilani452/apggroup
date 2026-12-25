@@ -3299,6 +3299,17 @@ Config.Models = {
 	GambaSucataPerto = 0, -- o mesmo com mais lados: a cena da loja e o canto do painel
 	LojaSucata = 0, -- o ônibus por dentro: só na cena da loja
 	-- ---- fim do Ferro-Velho
+	-- o nome e as frases em inglês do que já estava no jogo só em português (art/blender/NomesIngles.py): 0 = ainda não enviado, e aí o
+	-- português continua para todos
+	CasaDentro1En = 0,
+	CasaDentro2En = 0,
+	CasaDentro3En = 0,
+	NomeBrinquedosEn = 0,
+	NomeMuseuEn = 0,
+	NomePadariaEn = 0,
+	NomeRelojoariaEn = 0,
+	NomeSorveteriaEn = 0,
+	-- fim dos nomes em inglês
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -3911,7 +3922,7 @@ Config.Ranking = {
 	UtcOffset = -3, -- a semana vira na segunda 00:00 de Brasília
 	Exclude = {} :: { number }, -- UserIds das contas de teste do dono: nunca aparecem nos painéis nem nos avisos
 	Statue = { Height = 5.2, Timeout = 12, CrownScale = 1.15 }, -- o boneco do primeiro lugar: a altura (studs), o prazo para o Roblox mandar a roupa (s; passou, boneco dourado simples) e a coroa um pouco maior que a cabeça (o cabelo)
-	StatName = "Dinheiro", -- o nome da coluna na lista de jogadores do Roblox (leaderstats; igual em todo idioma)
+	StatName = "$", -- o nome da coluna na lista de jogadores do Roblox (leaderstats): é um só para todos, então um sinal que se lê em todo idioma
 }
 
 ---------------------------------------------------------------------

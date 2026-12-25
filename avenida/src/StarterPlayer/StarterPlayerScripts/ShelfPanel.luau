@@ -66,7 +66,7 @@ local function portrait(parent: Instance, shopId: string, width: number): Frame
 		Name = "Frame", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.Tag + 2), Rotation = -3, BackgroundColor3 = Color3.fromHex("#F4C15A"), Skin = false, ZIndex = 5, Parent = frame,
 	}, { UI.corner(8), UI.border(INK, 3), UI.create("UIAspectRatioConstraint", { AspectRatio = 1.3 }) })
 	wood.Size = UDim2.new(1, -10, 1, -L.Tag - 12)
-	Toy.Image(wood, "Photo", "toy_foto_" .. string.lower(shopId), { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -14), ScaleType = Enum.ScaleType.Crop, ZIndex = 6 })
+	Toy.Image(wood, "Photo", Toy.Photo(shopId), { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -14), ScaleType = Enum.ScaleType.Crop, ZIndex = 6 })
 	tag(frame, Locale.T("SHOP_" .. shopId), Color3.fromHex("#FFD84A"), 1.5, width)
 	return frame
 end

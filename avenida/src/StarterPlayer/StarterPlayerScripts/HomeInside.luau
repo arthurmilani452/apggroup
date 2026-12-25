@@ -2,7 +2,8 @@
 	HomeInside (ModuleScript em StarterPlayer > StarterPlayerScripts): o SALÃO da casa por dentro, na tela de quem está nele (Config.Home.Inside e
 	Config.Home.Worlds; as medidas no Shared/HomeLayout). O servidor só diz em que base a pessoa está por dentro (o atributo HomeIn) e põe a colisão
 	invisível; todo o resto é daqui, só na tela dela, e some na saída:
-	  • o cenário do nível da casa: o modelo CasaDentro<n> do Blender ou, sem ele, o Shared/HomeRooms em peças simples;
+	  • o cenário do nível da casa: o modelo CasaDentro<n> do Blender ou, sem ele, o Shared/HomeRooms em peças simples. Em inglês, os letreiros do
+	    CasaDentro<n>En por cima;
 	  • o mundo de cada casa: a hora parada, o céu, a luz, o ar, a cor e o som de fundo (abafado pela parede). Na saída volta tudo como estava. Chuva,
 	    luz de rua e sinais do mapa (rota, setas, marco) calam lá dentro;
 	  • o cofre grande no palco, as pilhas de dinheiro que crescem com ele (atributo Vault do terreno) e pulam quando entra dinheiro, e os três
@@ -579,6 +580,11 @@ local function build(index: number, level: number): Room?
 		end
 		local R = Layout.Room
 		piece("Laje", "Block", Vector3.new(R.X1 - R.X0 + 6, 1, R.Z1 - R.Z0 + 6), hex(0x463E46), "SmoothPlastic", 0, frame * CFrame.new(0, R.H + I.Roof, (R.Z0 + R.Z1) / 2), scene)
+		local words = if Locale.Language() == "en" then FX.Prop("CasaDentro" .. level .. "En") else nil
+		if words then -- quem lê em inglês: os letreiros da casa em inglês, por cima dos de sempre (CasasIngles.py). Sem o modelo, ficam os de sempre
+			settle(words, frame)
+			words.Parent = scene
+		end
 	else
 		scene:SetAttribute("Simple", true)
 	end

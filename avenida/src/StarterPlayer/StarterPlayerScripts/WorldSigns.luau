@@ -10,6 +10,9 @@
 	    terminado em Pt ou En (NomePt_FFC83D, NomeEn_FFC83D; art/blender/Letras3D.py); aqui fica à vista só a do idioma do
 	    jogador, a outra vai para Transparency 1 (localizeMesh, Shared/SignRules). Para usar em outra placa: o rótulo no fim
 	    certo e, na âncora, Alpha_<Rótulo>En = 1 (sem a tela, vale o português). Nada flutua em cima dos arcos
+	  • o prédio que já estava no jogo só com a letra em português (quatro lojinhas e o museu) tem o nome em inglês numa âncora irmã
+	    (NomeIngles, builder/nomes_ingles.py). Quem lê em inglês deixa de ver a letra antiga assim que a nova chega (coverOld); se
+	    ela não chegar, o nome de sempre continua no prédio
 	  • tela da esteira de cada base (o SurfaceGui TreadmillScreen que o PlotBuilder põe na Console; parte D): "ESTEIRA 3 ·
 	    Nv. 12" e a barra do nível com "Velocidade 18,4", pelos atributos Tier, Level e Bar que o servidor (Treadmill) publica
 	    no modelo Treadmill; o Built é refeito a cada compra, então a tela nova é achada pelo DescendantAdded
@@ -225,12 +228,44 @@ local function localizeMesh(obj: Instance)
 	end
 end
 
+-- a letra antiga some (só na tela de quem lê em inglês) quando o modelo do nome em inglês está na âncora irmã. As duas trocas chegam em
+-- qualquer ordem: o laço das placas olha de novo até achar a peça
+local function coverOld(obj: Instance)
+	if Locale.Language() ~= "en" or not obj:IsA("Model") then
+		return
+	end
+	local sibling, labels = SignRules.Covers(obj:GetAttribute("Covers"))
+	if not (sibling and labels) then
+		return
+	end
+	local done: Instance? = nil
+	register(obj, function()
+		local old = if obj:FindFirstChild("Model3D") and obj.Parent then obj.Parent:FindFirstChild(sibling) else nil
+		local clone = old and old:FindFirstChild("Model3D")
+		if not clone or clone == done then
+			return
+		end
+		local missing = table.clone(labels)
+		for _, part in clone:GetDescendants() do
+			local label = if part:IsA("MeshPart") then SignRules.Label(part.Name) else nil
+			if label and labels[label] then
+				part.Transparency = 1
+				missing[label] = nil
+			end
+		end
+		if next(missing) == nil then
+			done = clone
+		end
+	end)
+end
+
 local function localize(obj: Instance)
 	local ok, err = pcall(localizeLabel, obj)
 	if not ok then
 		warn("[WorldSigns] TextKey:", err)
 	end
 	localizeMesh(obj)
+	coverOld(obj)
 	treadmillScreen(obj)
 end
 

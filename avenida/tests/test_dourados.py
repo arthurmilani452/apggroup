@@ -71,8 +71,9 @@ def caixas(tmp_path_factory):
 
 
 def _shell(name, sid):
-    """a casca e a fachada da própria loja (a caixa delas é a loja inteira); o letreiro dela conta como as outras peças"""
-    return name.endswith(sid) and not name.startswith(("Placa", "Letreiro"))
+    """a casca e a fachada da própria loja (a caixa delas é a loja inteira); o letreiro dela conta como as outras peças. O nome em inglês
+    (Nome<ShopId>En) fica no lugar da letra da fachada, lá no alto: a caixa dele só desce até o chão por causa do pivô (test_ingles.py)"""
+    return name.removesuffix("En").endswith(sid) and not name.startswith(("Placa", "Letreiro"))
 
 
 def _touching(caixas, lo, hi):
