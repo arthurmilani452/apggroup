@@ -15,13 +15,14 @@ return function(t)
 		"DiveReady", "Dive", "DiveDown", "Brace", "Pant", "Stumble", -- a perseguição da polícia
 		"HandsUp", "Panic", "CountCash", "CoinFlip", "LookAround", "TipToe", "Winded", "RollLand", "CheerPunch", "CheerRain", "KneeSlide", "ChineloDance",
 		"WheelSit", "ParasolFly", -- a Roda das Frutas
+		"Estalo", -- a vingança: entrou na casa de quem roubou ele
 	}
 	local LOOPS = {
 		Carry = true, Dizzy = true, SkateRide = true, HomeSneak = true, Brace = true, Pant = true, HandsUp = true, Panic = true, CountCash = true, TipToe = true, Winded = true,
 		WheelSit = true, ParasolFly = true,
 	}
 
-	-- os 43 clipes do contrato, só eles, cada um com o lugar do ID do dono em Config.Animations
+	-- os 44 clipes do contrato, só eles, cada um com o lugar do ID do dono em Config.Animations
 	local count = 0
 	for name in B.Clips do
 		count += 1
@@ -76,7 +77,7 @@ return function(t)
 	end
 
 	-- os golpes só pegam braços e tronco: as pernas seguem com a animação de andar
-	for _, name in { "Punch", "Melee", "Throw", "Shoot", "Carry", "GrabCash", "ThrowSmoke", "DropBanana", "Escaped", "Panic", "CountCash", "CoinFlip", "LookAround", "HomeKey" } do
+	for _, name in { "Punch", "Melee", "Throw", "Shoot", "Carry", "GrabCash", "ThrowSmoke", "DropBanana", "Escaped", "Panic", "CountCash", "CoinFlip", "LookAround", "HomeKey", "Estalo" } do
 		for joint in B.Sample(B.Get(name), 0) do
 			t.check(joint ~= "Root" and not string.find(joint, "Hip") and not string.find(joint, "Knee") and not string.find(joint, "Ankle"), name .. " mexe nas pernas: " .. joint)
 		end

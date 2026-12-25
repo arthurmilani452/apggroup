@@ -273,6 +273,7 @@ local function releaseVisuals(state: Carrier)
 	if character.Parent then
 		character:SetAttribute("Carrying", 0)
 		character:SetAttribute("Mala", nil)
+		character:SetAttribute("Juros", nil)
 		local humanoid = humanoidOf(character)
 		local base = character:GetAttribute("FreeWalkSpeed") or baseSpeed(character) -- sem o malote o turbo da loja volta a valer (Economy)
 		if humanoid and type(base) == "number" then
@@ -594,6 +595,8 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	character:SetAttribute("Carrying", record.Amount)
 	character:SetAttribute("MalaFrom", nil)
 	character:SetAttribute("Mala", record.Mala) -- a mala vai na mão esquerda: cada tela a desenha (MalaHand)
+	-- este malote é uma vingança dele? O número do carimbo: "COM JUROS!" bate no saco na tela de todos (RevengeFX)
+	character:SetAttribute("Juros", if record.Revenge and record.Revenge.For == player.UserId then record.Revenge.Stamp else nil)
 	state.bag = attachBack(character, record)
 
 	-- enquanto carrega, ferramenta que aparecer no personagem volta para a mochila
@@ -731,6 +734,18 @@ local function deliver(player: Player, state: Carrier)
 			else
 				warn("[Carry] Malas.OnDelivered falhou:", got)
 			end
+		end
+		if Registry.Revenge then -- invadiu quem tinha roubado a casa dele: o extra da vingança cai agora, uma vez só
+			local fine, got = pcall(Registry.Revenge.OnDelivered, player, m)
+			if fine then
+				payload.revenge = got
+			else
+				warn("[Carry] Revenge.OnDelivered falhou:", got)
+			end
+		end
+		if Registry.Feedback and Registry.Feedback.Ask then -- a nota rápida: esta entrega é a hora de perguntar? (quase sempre não)
+			local fine, got = pcall(Registry.Feedback.Ask, player, amount)
+			payload.rate = if fine then got else nil
 		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then

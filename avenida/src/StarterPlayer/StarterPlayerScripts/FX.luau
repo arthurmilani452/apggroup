@@ -1975,6 +1975,23 @@ handlers.CofraoSpit = function(pos, _, extra, fancy)
 end
 
 ---------------------------------------------------------------------
+-- O carimbo da vingança bateu no malote (RevengeWorld): a poeira do papel e os pingos de tinta na cor dele (extra.Color)
+---------------------------------------------------------------------
+handlers.Juros = function(pos, _, extra, fancy)
+	if not fancy then
+		return -- o modelo do Studio tocou, ou os gráficos são leves
+	end
+	local color = if extra and type(extra.Color) == "table" then extra.Color else { 255, 200, 61 }
+	FX.Puff(CFrame.lookAlong(pos, Vector3.yAxis), F.Door.Dust, 1)
+	for i = 1, 7 do
+		local a = i / 7 * math.pi * 2
+		local way = Vector3.new(math.cos(a), 0.9, math.sin(a)).Unit
+		local drop = prop(folder(), Vector3.one * (0.16 + 0.05 * (i % 3)), color, Enum.PartType.Ball)
+		FX.Toss(drop, CFrame.new(pos + way * 0.5), way * (9 + 3 * (i % 2)), Vector3.zero, 0.7, pos.Y - 3)
+	end
+end
+
+---------------------------------------------------------------------
 -- Entrada
 ---------------------------------------------------------------------
 local NO_TEMPLATE = { SkateTrail = true } -- fica ligado: o handler cuida do modelo do VFX Studio

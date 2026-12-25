@@ -72492,5 +72492,254 @@
   "pivot": true,
   "drawn": 240,
   "script": "Desenhos.py"
+ },
+ {
+  "name": "CarimboGigante",
+  "triangles": 833,
+  "limit": 900,
+  "parts": [
+   "Base_B0703A",
+   "Cabo_6E3D20",
+   "Cabo_A9683C",
+   "Enfeite_FFC634",
+   "Pivot",
+   "Sola_2B2D48",
+   "Virola_FFC634_Metal"
+  ],
+  "part_centers": {
+   "Base_B0703A": [
+    0.0,
+    0.533,
+    0.0
+   ],
+   "Cabo_6E3D20": [
+    0.0,
+    1.55,
+    0.0
+   ],
+   "Cabo_A9683C": [
+    0.0,
+    1.842,
+    0.0
+   ],
+   "Enfeite_FFC634": [
+    0.0,
+    0.402,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sola_2B2D48": [
+    0.0,
+    0.095,
+    0.0
+   ],
+   "Virola_FFC634_Metal": [
+    0.0,
+    0.985,
+    0.0
+   ]
+  },
+  "min": [
+   -1.15,
+   -0.05,
+   -0.74
+  ],
+  "max": [
+   1.15,
+   2.645,
+   0.74
+  ],
+  "center": [
+   0.0,
+   1.298,
+   0.0
+  ],
+  "size": [
+   2.3,
+   2.695,
+   1.48
+  ],
+  "longest": 2.695,
+  "pivot": true,
+  "drawn": 878,
+  "script": "Vinganca.py"
+ },
+ {
+  "name": "CartazProcurado",
+  "triangles": 546,
+  "limit": 700,
+  "parts": [
+   "Foto_CFA672",
+   "Madeira_6B4022",
+   "Madeira_7C4C28",
+   "Madeira_A56E3A",
+   "Madeira_B07A44",
+   "Madeira_C4905A",
+   "Papel_C9A66C",
+   "Papel_D9BC82",
+   "Papel_E2C48E",
+   "Papel_F6E6C0",
+   "Pivot",
+   "Prego_8E9AB8_Metal",
+   "Prego_C9D1E4_Metal"
+  ],
+  "part_centers": {
+   "Foto_CFA672": [
+    0.0,
+    0.26,
+    -0.236
+   ],
+   "Madeira_6B4022": [
+    0.56,
+    -1.165,
+    -0.155
+   ],
+   "Madeira_7C4C28": [
+    -0.012,
+    -0.01,
+    -0.164
+   ],
+   "Madeira_A56E3A": [
+    0.778,
+    0.05,
+    -0.075
+   ],
+   "Madeira_B07A44": [
+    -0.79,
+    0.03,
+    -0.075
+   ],
+   "Madeira_C4905A": [
+    0.0,
+    -0.03,
+    -0.085
+   ],
+   "Papel_C9A66C": [
+    0.0,
+    1.003,
+    -0.234
+   ],
+   "Papel_D9BC82": [
+    0.051,
+    -0.035,
+    -0.183
+   ],
+   "Papel_E2C48E": [
+    0.832,
+    -1.029,
+    -0.269
+   ],
+   "Papel_F6E6C0": [
+    0.005,
+    0.025,
+    -0.213
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prego_8E9AB8_Metal": [
+    -0.0,
+    1.155,
+    -0.208
+   ],
+   "Prego_C9D1E4_Metal": [
+    0.001,
+    1.155,
+    -0.266
+   ]
+  },
+  "min": [
+   -1.195,
+   -1.542,
+   -0.325
+  ],
+  "max": [
+   1.178,
+   1.486,
+   0.05
+  ],
+  "center": [
+   -0.009,
+   -0.028,
+   -0.138
+  ],
+  "size": [
+   2.373,
+   3.028,
+   0.375
+  ],
+  "longest": 3.028,
+  "pivot": true,
+  "drawn": 566,
+  "script": "Vinganca.py"
+ },
+ {
+  "name": "MarcaCarimbo",
+  "triangles": 290,
+  "limit": 300,
+  "parts": [
+   "Papel_F6E6C0",
+   "Pivot",
+   "Prego_8E9AB8_Metal",
+   "Prego_C9D1E4_Metal",
+   "Tinta_B0703A"
+  ],
+  "part_centers": {
+   "Papel_F6E6C0": [
+    -0.017,
+    0.0,
+    -0.035
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prego_8E9AB8_Metal": [
+    0.001,
+    0.981,
+    -0.048
+   ],
+   "Prego_C9D1E4_Metal": [
+    -0.004,
+    0.982,
+    -0.109
+   ],
+   "Tinta_B0703A": [
+    0.0,
+    0.0,
+    -0.076
+   ]
+  },
+  "min": [
+   -1.173,
+   -1.164,
+   -0.161
+  ],
+  "max": [
+   1.139,
+   1.164,
+   0.05
+  ],
+  "center": [
+   -0.017,
+   0.0,
+   -0.056
+  ],
+  "size": [
+   2.312,
+   2.329,
+   0.211
+  ],
+  "longest": 2.329,
+  "pivot": true,
+  "drawn": 296,
+  "script": "Vinganca.py"
  }
 ]

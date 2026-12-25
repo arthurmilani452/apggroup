@@ -136,6 +136,12 @@ Quanto mais vale a entrega, maior a festa.
 | `WheelSit` | Sentado na meia fruta: braços na beirada, os pés para cima remando um de cada vez, a cabeça passeando pela vista. **Repete** | 4 s |
 | `ParasolFly` | Descendo de guarda-sol: as duas mãos no cabo, lá em cima, e as pernas pedalando no vento. **Repete** | 1,4 s |
 
+**A vingança**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `Estalo` | Entrou na casa de quem roubou ele: estala os dedos na frente do peito e entorta o pescoço para um lado e para o outro. Só da cintura para cima, porque a pessoa pode estar andando | 1,2 s |
+
 Em `SewerDown` e `SewerUp`, para descer ou subir o corpo inteiro, mova a peça **LowerTorso**.
 
 Com a sua animação no `SkateRide`, ela toca sempre igual e a prancha fica parada embaixo do pé. A remada que acompanha a velocidade, o corpo e a prancha tombando na curva, a manobra no pulo e a freada só existem na nossa versão.
@@ -238,6 +244,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `CorridaPerua` | A largada da corrida: a perua velha freando atravessada atrás da fila. O seu entra no lugar da poeira dos pneus | no meio da perua, no chão, com a frente dela para a calçada | até 1,5 s |
 | `CorridaFita` | A chegada da corrida: a fita arrebentando no peito de quem cruza. O seu entra no lugar do confete; a cena passa em câmera lenta | no rasgo da fita, na altura do peito, com a frente para onde a pessoa corre | até 0,9 s |
 | `CorridaPodio` | O pódio da corrida: a medalha de ouro acabou de chegar no peito de quem ganhou. O seu entra no lugar do confete | em cima da cabeça do 1º lugar, com a frente para a rua | até 2,5 s |
+| `Juros` | A vingança: o carimbo gigante batendo no malote de quem pegou o dinheiro de volta (o carimbo e o recado "COM JUROS!" são nossos) | onde ele bate, na barriga do saco | até 0,8 s |
 | `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
 | `EsteiraTroca` | Chegou uma esteira nova: a festa grande | no meio da lona | até 2,5 s |
 | `Esteira_Velha` | Faísca na tomada, fumaça no motor, porca pulando fora. **Fica ligado** enquanto alguém corre | no meio da esteira, no chão | sempre ligado |

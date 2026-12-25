@@ -96,10 +96,11 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "SalaoJoalheria",
            # as outras duas lojinhas do mesmo pincel da Sorveteria (SalasPincel.py): dentro de um relógio e o fliperama de 1989
            "SalaRelojoaria", "SalaArcade",
-           "SalaoQuiosque"]
-# ---- a senha do dia, o cartão do ladrão e a quadrilha: o Barão Toucinho com a miniatura dele, a placa do cartão e a bandeira
-SCRIPTS += ["Toucinho", "Desenhos"]
-# ---- fim da senha, do cartão e da quadrilha
+           "SalaoQuiosque",
+           # a senha do dia, o cartão do ladrão e a quadrilha: o Barão Toucinho com a miniatura dele, a placa do cartão e a bandeira
+           "Toucinho", "Desenhos",
+           # a vingança: o cartaz de procurado, o carimbo gigante e a marca que fica no portão
+           "Vinganca"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

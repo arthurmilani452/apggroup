@@ -82,6 +82,10 @@ local function defaultData()
 		-- mala, quantas das duas do começo já ganhou e os achados
 		Malas = { List = {}, Dry = 0, Given = 0, Found = {} },
 		Race = { Day = 0, Runs = 0, Best = 0 }, -- a corrida da avenida (RaceRules): quantas ele já correu no dia Day e o melhor tempo dele (0 = nenhum)
+		-- a vingança (RevengeRules): quem levou dinheiro do cofre dele e até quando está marcado (List = { { Id, Name, Took, Until } }), quem já pagou
+		-- e até quando não paga de novo (Paid["id"]), quantas vinganças na vida e quantas pagas no dia Day
+		Revenge = { List = {}, Paid = {}, Count = 0, Day = 0, Today = 0 },
+		Rated = 0, -- a nota rápida (RateRules): 0 = nunca viu o cartãozinho; 1 = viu e não respondeu; 2 = respondeu ou viu duas vezes
 	}
 end
 

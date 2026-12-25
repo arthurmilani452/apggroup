@@ -4,6 +4,7 @@
 	pulando um a um. Some sozinho em Config.UI.Delivery.Life s, ou no toque. Fica na coluna dos avisos (abaixo do objetivo e do relógio das lojas), sem cobrir a tela.
 	  DeliveryCard.Show(coluna, ordem, dados, escreverDinheiro) - dados = o "Delivered" do servidor { amount, drops, item?, rarity?, trophy? }
 	                                                              trophy = o item que foi para a estante (Game/Trophies): a tábua embaixo do cartão
+	                                                              revenge = a vingança paga (Game/Revenge): a tábua com o extra e o próximo carimbo
 	  DeliveryCard.HoldForOrbit()                               - primeira entrega: o cartão espera a volta de câmera acabar
 	Uma entrega nova troca o cartão da anterior (nunca empilha). A espera pela câmera veio do lote do Codex, testada por ele no Studio.
 ]]
@@ -14,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local RevengeRules = require(Shared:WaitForChild("RevengeRules"))
 local ShineRules = require(Shared:WaitForChild("ShineRules"))
 
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -149,10 +151,45 @@ local function addPlank(card: GuiObject, news: any)
 	end)
 end
 
+-- a vingança paga: a tábua de madeira com o extra, o anel do carimbo e quantas faltam para o próximo; lift = o que já tem embaixo dela
+local function addRevenge(card: GuiObject, back: any, lift: number, money: (number) -> string)
+	local stamps, count = Config.Revenge.Stamps, tonumber(back.Count) or 1
+	local stamp = stamps[RevengeRules.Stamp(count)] or stamps[1]
+	local plank = UI.create("Frame", {
+		Name = "Revenge", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -D.Pad - 2 - lift), Size = UDim2.new(1, -D.Pad * 2 - 16, 0, D.RevengeH - 8), Rotation = 0.7, BackgroundColor3 = Color3.fromHex("#E0A766"), Skin = false, ZIndex = 4, Parent = card,
+	}, { UI.corner(10), UI.border(C.Ink, 3) })
+	for i = 0, 1 do
+		UI.create("Frame", { Name = "Nail" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(i, 16 - 32 * i, 0.5, 0), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = Color3.fromHex("#8D94A8"), Skin = false, ZIndex = 5, Parent = plank }, { UI.corner(5), UI.border(C.Ink, 1.5) })
+	end
+	local ink = Color3.fromRGB(stamp.Color[1], stamp.Color[2], stamp.Color[3])
+	UI.create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 66, 0.5, 0), Size = UDim2.fromOffset(52, 52), Rotation = -14, BackgroundColor3 = Color3.fromHex("#F6E6C0"), Skin = false, ZIndex = 5, Parent = plank }, {
+		UI.corner(26), UI.border(ink, 8), UI.label({ Name = "Tier", Position = UDim2.fromScale(0.12, 0.2), Size = UDim2.fromScale(0.76, 0.6), Text = tostring(count), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 6 }),
+	})
+	text(plank, "Paid", UDim2.fromOffset(106, 5), UDim2.new(1, -140, 0, 42), { Text = Locale.T("REVENGE_PAID", { amount = money(tonumber(back.Extra) or 0) }), Font = UI.TitleFont, TextColor3 = C.Ink, ZIndex = 5 })
+	local near = RevengeRules.Next(count)
+	local after = if back.New
+		then Locale.T("REVENGE_NEW", { stamp = Locale.T("REVENGE_STAMP_" .. stamp.Id) })
+		elseif near then Locale.T(if near.Left == 1 then "REVENGE_NEXT_1" else "REVENGE_NEXT", { n = near.Left, stamp = Locale.T("REVENGE_STAMP_" .. near.Id) })
+		else ""
+	text(plank, "Next", UDim2.fromOffset(106, 47), UDim2.new(1, -140, 0, 28), { Text = after, Font = Enum.Font.PermanentMarker, TextColor3 = C.Ink, ZIndex = 5 })
+	if UI.lessMotion() then
+		return
+	end
+	plank.Visible = false
+	task.delay(D.Count + 0.3, function()
+		if current == card then
+			plank.Visible = true
+			UI.popIn(plank)
+			UISound.Play("UiBuy")
+		end
+	end)
+end
+
 local function draw(host: GuiObject, order: number, data: any, money: (number) -> string)
 	local list = prizes(data.drops)
 	local amount = tonumber(data.amount) or 0
 	local news = if type(data.trophy) == "table" then data.trophy else nil
+	local back = if type(data.revenge) == "table" then data.revenge else nil
 	local card = UI.create("TextButton", {
 		Name = "Delivery",
 		LayoutOrder = order,
@@ -160,7 +197,7 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 		AutoButtonColor = false,
 		Selectable = false, -- no controle, não rouba a seleção de quem está jogando; some sozinho
 		Skin = false,
-		Size = UDim2.fromOffset(D.W, (if #list > 0 then D.HeadH + D.Tile + D.NameH + D.Pad else D.HeadH) + (if news then D.PlankH else 0)),
+		Size = UDim2.fromOffset(D.W, (if #list > 0 then D.HeadH + D.Tile + D.NameH + D.Pad else D.HeadH) + (if news then D.PlankH else 0) + (if back then D.RevengeH else 0)),
 		Parent = host,
 	})
 	Toy.Plate(card, C.Buy, 0.72)
@@ -218,6 +255,9 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 	end
 	if news then
 		addPlank(card, news)
+	end
+	if back then
+		addRevenge(card, back, if news then D.PlankH else 0, money)
 	end
 	UI.popIn(card)
 	UI.popIn(shout)

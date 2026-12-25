@@ -80,6 +80,7 @@ FLOATS |= {"PodaPombo", "PodaGato", "PodaCapivara", "QuepePerdido"}  # o labirin
 # ---- a senha, o cartão e a quadrilha (Toucinho.py e Desenhos.py): a miniatura fica na estante, a placa no prego e a bandeira no pilar. O Barão fica no chão
 FLOATS |= {"Porquinho", "PlacaCartao", "BandeiraQuadrilha"}
 # ---- fim da senha, do cartão e da quadrilha
+FLOATS |= {"CartazProcurado", "CarimboGigante", "MarcaCarimbo"}  # a vingança (Vinganca.py): no alto do portão, e o carimbo no ar
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O

@@ -7,7 +7,8 @@
 	                                      setas e o marco somem; Arrows = false deixa só o marco; Inside = vale dentro da casa também
 	  guia:Hide()  guia:Clear()         - esconde; apaga as peças
 	  Wayfinder.Veil(on)                - esconde todos enquanto uma cena passa (o marco fica por cima de tudo, até do caixa)
-	  Wayfinder.Find(alvo, terreno)     - o Attachment de um golpe (o id dele), de "Base" (a minha), de "JunkShop", ou, da minha casa, de "Vault" (o
+	  Wayfinder.Find(alvo, terreno)     - o Attachment de um golpe (o id dele), de "Base" (a minha), de "JunkShop", de "Plot3" (o portão daquela base),
+	                                      ou, da minha casa, de "Vault" (o
 	                                      cofre, para quem está dentro; na rua, a porta) e de "Exit" (a saída do salão); nil se não existe
 	  Wayfinder.On(peça, altura)        - o Attachment do alvo em cima de uma peça qualquer
 	  Wayfinder.Home(terreno)           - onde a pessoa está: "In" (dentro da própria casa), "Yard" (no próprio terreno) ou nil
@@ -96,6 +97,8 @@ function Wayfinder.Find(goal: string, plotIndex: number?): Attachment?
 	elseif goal == "JunkShop" then
 		local shop = child(Workspace, "Map", "JunkShop")
 		return attachmentOn(shop and shop:FindFirstChild("PromptPoint", true), 0)
+	elseif string.match(goal, "^Plot%d+$") then -- a base de quem me roubou (a vingança: RevengeFX): o portão dela
+		return attachmentOn(child(Workspace, "Plots", goal, "Anchors", "Gate"), 2)
 	end
 	local heist = HeistBook.Find(goal)
 	return if heist then attachmentOn(child(Workspace, heist.Folder, goal, "Register"), 2) else nil

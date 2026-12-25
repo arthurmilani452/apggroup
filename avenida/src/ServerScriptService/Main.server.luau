@@ -52,6 +52,7 @@ table.insert(SYSTEMS, "Race")
 -- Train (o trem do Deserto: a porta que bate na cara da polícia) depois do Chase, da Police e do Guards, a quem ele pergunta quem persegue.
 table.insert(SYSTEMS, "Train")
 table.insert(SYSTEMS, "Wheel") -- a Roda das Frutas, a roda-gigante da Praia: pergunta a todos os outros se a pessoa pode subir
+table.insert(SYSTEMS, "Revenge") -- a vingança: o Invasion e o Carry contam a ela quem roubou quem e o que chegou em casa
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

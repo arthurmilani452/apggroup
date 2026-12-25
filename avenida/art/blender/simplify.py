@@ -67,6 +67,7 @@ DISTANCE |= {"CofraoPorta": None, "CofraoFuradeira": None, "CofraoPilha": None, 
 # ---- o cartão e a quadrilha (Desenhos.py): já nascem leves
 DISTANCE |= {"PlacaCartao": None, "BandeiraQuadrilha": None}
 # ---- fim do cartão e da quadrilha
+DISTANCE |= {"CartazProcurado": None, "CarimboGigante": None, "MarcaCarimbo": None}  # a vingança (Vinganca.py): no portão se chega de pertinho
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 

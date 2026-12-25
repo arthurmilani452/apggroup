@@ -1617,6 +1617,51 @@ Clips.ParasolFly = {
 	},
 }
 
+---------------------------------------------------------------------
+-- A vingança: entrou na casa de quem roubou ele
+---------------------------------------------------------------------
+
+-- estala os dedos: as duas mãos juntas no peito, os braços empurram para a frente (o estalo) e a cabeça vai para um lado e para o outro (mais um).
+-- No fim ele abre os braços, de peito estufado. Só da cintura para cima: dá para continuar andando
+Clips.Estalo = {
+	Length = 1.2,
+	Priority = ACTION,
+	In = 0.12,
+	Out = 0.2,
+	Keys = {
+		{ T = 0, Pose = {
+			Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 },
+			RightShoulder = { 9, 65, 14 }, RightElbow = { 88, 0, 0 }, RightWrist = { 0, 0, 0 },
+			LeftShoulder = { 9, -65, -14 }, LeftElbow = { 88, 0, 0 }, LeftWrist = { 0, 0, 0 },
+		} },
+		{ T = 0.28, Ease = "Out", Pose = {
+			Waist = { 5, 0, 0 }, Neck = { -9, 0, 0 },
+			RightShoulder = { 3, 68, 21 }, RightElbow = { 89, 0, 0 }, RightWrist = { 0, 0, 0 },
+			LeftShoulder = { 3, -68, -21 }, LeftElbow = { 89, 0, 0 }, LeftWrist = { 0, 0, 0 },
+		} },
+		{ T = 0.36, Ease = "In", Pose = {
+			Waist = { -7, 0, 0 }, Neck = { -4, 0, 17 },
+			RightShoulder = { 64, 8, -34 }, RightElbow = { 37, 0, 0 }, RightWrist = { 24, 0, 0 },
+			LeftShoulder = { 64, -8, 34 }, LeftElbow = { 37, 0, 0 }, LeftWrist = { 24, 0, 0 },
+		} },
+		{ T = 0.54, Ease = "InOut", Pose = { Neck = { -4, 0, 17 } } },
+		{ T = 0.62, Ease = "In", Pose = {
+			Waist = { -4, 0, 0 }, Neck = { -4, 0, -19 },
+			RightShoulder = { 64, 5, -35 }, RightElbow = { 35, 0, 0 }, RightWrist = { 24, 0, 0 },
+			LeftShoulder = { 64, -5, 35 }, LeftElbow = { 35, 0, 0 }, LeftWrist = { 24, 0, 0 },
+		} },
+		{ T = 0.86, Ease = "InOut", Pose = {
+			Waist = { -10, 0, 0 }, Neck = { 7, 0, 0 },
+			RightShoulder = { 14, 0, 20 }, RightElbow = { 44, 0, 0 }, RightWrist = { 0, 0, 0 },
+			LeftShoulder = { 14, 0, -20 }, LeftElbow = { 44, 0, 0 }, LeftWrist = { 0, 0, 0 },
+		} },
+		{ T = 1.2, Ease = "Out", Pose = {
+			Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 },
+			RightShoulder = { 0, 0, 4 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 0, 0, -4 }, LeftElbow = { 20, 0, 0 },
+		} },
+	},
+}
+
 local EASES: { [string]: (number) -> number } = {
 	Linear = function(u)
 		return u
