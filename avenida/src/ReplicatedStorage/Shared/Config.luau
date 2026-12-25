@@ -4586,7 +4586,7 @@ Config.MazeLook = {
 }
 
 ---------------------------------------------------------------------
--- A linha do PRÓXIMO PRÊMIO, em cima do dinheiro (as contas no Shared/NextRules, a tela em StarterPlayerScripts/NextPrize)
+-- A linha do PRÓXIMO PRÊMIO, em cima da velocidade e do dinheiro (as contas no Shared/NextRules, a tela em StarterPlayerScripts/NextPrize)
 ---------------------------------------------------------------------
 Config.NextPrize = {
 	Trip = 60, TripZone = 30, -- (s) uma volta: ir, roubar e levar para casa. A primeira zona e o que cada zona mais longe soma; depois de duas entregas vale a média dela
@@ -4598,15 +4598,14 @@ Config.NextPrize = {
 	Tick = 0.5, -- (s) de quanto em quanto tempo a conta é refeita
 	Letters = 32, -- o maior texto que cabe na linha
 }
--- as medidas dela, em pixels de referência (Touch: no celular). Ela fica no lugar da velocidade: Up = a folga até o dinheiro; H = a altura toda; Icon = o
--- desenho; Gap = dele até o texto; Text = a altura da letra (a do dinheiro é bem maior); Bar = a grossura da barra; Max = o texto mais comprido (passou
--- disso, a letra encolhe) e Min = a barra mais curta; Go = a bolinha de tocar; Tap = quanto o toque passa dela, para cima e para baixo (44 px no celular).
--- Flip (s) = o virar da plaquinha; Fill = a barra andando; Sweep = a luz que passa na barra cheia; Speed = depois de mudar, a velocidade fica à mostra
--- por tanto tempo (s); Look = de quanto em quanto ela olha a tela (s)
+-- as medidas dela, em pixels de referência (Touch: no celular). Up = a folga até a velocidade; H = a altura toda; Icon = o desenho; Gap = dele até o
+-- texto; Text = a altura da letra (menor que a da velocidade); Bar = a grossura da barra; Max = o texto mais comprido (passou disso, a letra encolhe) e
+-- Min = a barra mais curta; Go = a bolinha de tocar; Tap = quanto o toque passa dela, para cima e para baixo (no celular o dedo tem 44 px).
+-- Flip (s) = o virar da plaquinha; Fill = a barra andando; Sweep = a luz que passa na barra cheia; Look = de quanto em quanto ela olha a tela (s)
 Config.UI.NextPrize = {
 	Up = 4, H = 42, Icon = 44, Gap = 4, Text = 22, Bar = 20, Max = 288, Min = 140, Go = 28, Tap = { 0, 0 }, -- Max: até o cinto com as sete armas
-	Touch = { Up = 3, H = 42, Icon = 42, Gap = 4, Text = 24, Bar = 20, Max = 330, Min = 130, Go = 30, Tap = { 26, 12 } },
-	Flip = 0.25, Fill = 0.45, Sweep = 0.6, Speed = 4, Look = 0.15,
+	Touch = { Up = 3, H = 42, Icon = 42, Gap = 4, Text = 24, Bar = 20, Max = 330, Min = 130, Go = 30, Tap = { 7, 32 } }, -- para baixo, o toque passa por cima da velocidade, que não se toca
+	Flip = 0.25, Fill = 0.45, Sweep = 0.6, Look = 0.15,
 }
 
 return Config

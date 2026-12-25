@@ -1185,7 +1185,7 @@ task.spawn(function()
 	end
 end)
 
--- a linha do próximo prêmio, em cima do dinheiro (no lugar da velocidade); ela mesma ouve o State e as entregas. Se falhar, a velocidade fica
+-- a linha do próximo prêmio, em cima da velocidade e do dinheiro; ela mesma ouve o State e as entregas
 task.spawn(function()
 	local ok, err = pcall(function()
 		local NextPrize = require(script.Parent:WaitForChild("NextPrize")) :: any

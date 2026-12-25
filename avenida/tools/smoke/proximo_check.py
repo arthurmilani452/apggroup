@@ -103,7 +103,39 @@ local ok, err = pcall(function()
 	end
 	local function line() return C.gui.Stats:FindFirstChild("NextPrize") end
 	local function say() local l = line() return if l and l.Visible then l.Flap.Face.Text.Text else nil end
-	local function speed() return C.gui.Stats.Speed.Visible end
+	local function speed() return C.gui.Stats.Visible and C.gui.Stats.Speed.Visible and C.gui.Stats.Wallet.Visible end -- a velocidade e o dinheiro: nunca saem
+	-- onde uma peça fica na tela, em pixels, e a escala dela (aqui ninguém desenha: é a conta do Roblox, com o UIScale de cada um)
+	local function place(o)
+		if not o:IsA("GuiObject") then return { 0, 0, view.X, view.Y }, 1 end
+		local at, k = place(o.Parent)
+		local own = o:FindFirstChildOfClass("UIScale")
+		local mul, w, h = if own then own.Scale else 1, at[3] - at[1], at[4] - at[2]
+		local sx, sy = (o.Size.X.Scale * w + o.Size.X.Offset * k) * mul, (o.Size.Y.Scale * h + o.Size.Y.Offset * k) * mul
+		local x = at[1] + o.Position.X.Scale * w + o.Position.X.Offset * k - o.AnchorPoint.X * sx
+		local y = at[2] + o.Position.Y.Scale * h + o.Position.Y.Offset * k - o.AnchorPoint.Y * sy
+		return { x, y, x + sx, y + sy }, k * mul
+	end
+	-- a linha contra os botões da esquerda (com o "!" vermelho), a velocidade e o dinheiro: a folga em px e o que encostou
+	local function room(name)
+		local face, low, hits = line().Flap.Face, 0, {}
+		local mine = { icone = place(face.Icon), texto = place(face.Text), barra = place(face.Bar), bolinha = place(face.Go), toque = place(line().Tap) }
+		local others = { velocidade = place(C.gui.Stats.Speed), dinheiro = place(C.gui.Stats.Wallet) }
+		for _, b in C.gui.Left:GetChildren() do
+			if b:IsA("GuiObject") and b.Visible then
+				others[b.Name] = place(b)
+				low = math.max(low, others[b.Name][4])
+				local mark = b:FindFirstChild("Badge", true)
+				if mark then others[b.Name .. "!"] = place(mark) end
+			end
+		end
+		for what, a in mine do
+			for who, b in others do
+				if not (what == "toque" and who == "velocidade") and a[1] < b[3] - 0.5 and b[1] < a[3] - 0.5 and a[2] < b[4] - 0.5 and b[2] < a[4] - 0.5 then table.insert(hits, what .. " em " .. who) end
+			end
+		end
+		table.insert(r.room, { name, math.floor((mine.icone[2] - low) * 10 + 0.5) / 10, math.floor((others.velocidade[2] - mine.barra[4]) * 10 + 0.5) / 10, math.floor(mine.toque[4] - mine.toque[2]), hits, speed() })
+	end
+	r.room = {}
 	local function fill() local f = line().Flap.Face.Bar.Room.Fill return if f.Visible then f.Size.X.Scale else 0 end
 	local function malas(list)
 		local s = MalaRules.Clean({ List = list })
@@ -145,7 +177,7 @@ local ok, err = pcall(function()
 	task.wait(1.2)
 	r.grew = { say(), math.floor(fill() * 100 + 0.5) }
 
-	-- 2) some quando a pessoa está ocupada, e a velocidade volta
+	-- 2) some quando a pessoa está ocupada; a velocidade nunca sai
 	_G.Tela.At = "a parte 2"
 	r.hides = {}
 	for _, case in { { body, "Carrying", 300 }, { player, "Chased", true }, { player, "Racing", true }, { player, "HandsBusy", true }, { body, "Knocked", true }, { body, "Hidden", true }, { player, "Tutorial", 3, 6 } } do
@@ -154,7 +186,7 @@ local ok, err = pcall(function()
 		local gone = not line().Visible and speed()
 		case[1]:SetAttribute(case[2], case[4])
 		task.wait(0.35)
-		table.insert(r.hides, { case[2], gone, line().Visible and not speed() })
+		table.insert(r.hides, { case[2], gone, line().Visible and speed() })
 	end
 	local cinema = Instance.new("ScreenGui")
 	cinema.Name, cinema.Parent = "AvenidaCinema", playerGui
@@ -169,19 +201,20 @@ local ok, err = pcall(function()
 	C.Panel.CloseCurrent()
 	task.wait(M.CloseTime + 0.5)
 	table.insert(r.hides, { "painel", gone, line().Visible })
-	-- a velocidade mudou: ela volta por uns segundos; com o turbo comprado, fica
-	U.Speed = 0.8
+	local shop = Instance.new("ScreenGui") -- o cartão de oferta da loja, do lado
+	shop.Name, shop.Parent = "AvenidaOffer", playerGui
+	Instance.new("Frame", shop).Name = "Offer"
+	task.wait(0.3)
+	gone = not line().Visible and speed()
+	shop.Offer:Destroy()
+	task.wait(0.35)
+	table.insert(r.hides, { "oferta", gone, line().Visible })
+	-- as três linhas juntas: a velocidade muda e o turbo comprado entra com o prêmio na tela
 	body:SetAttribute("BaseWalkSpeed", 21)
-	task.wait(0.4)
-	r.speed = { not line().Visible and speed() }
-	task.wait(1)
-	table.insert(r.speed, line().Visible and not speed())
 	player:SetAttribute("TurboLeft", 500)
-	task.wait(0.4)
-	table.insert(r.speed, not line().Visible and speed())
+	task.wait(0.5)
+	r.speed = { line().Visible and speed(), C.gui.Stats.Speed.Value.Text, C.gui.Stats.Speed.Turbo.Visible }
 	player:SetAttribute("TurboLeft", nil)
-	task.wait(0.4)
-	table.insert(r.speed, line().Visible)
 
 	---------------------------------------------------------------------
 	-- 3) a troca: segura, e vira a plaquinha
@@ -243,7 +276,7 @@ local ok, err = pcall(function()
 	table.insert(r.vault, Workspace:FindFirstChild("AvenidaNextFX") == nil) -- tirou a rota: as setas também saem
 	task.wait(2)
 	table.insert(r.going, say()) -- desistiu: dá a vez
-	N.Stay = 30
+	N.Stay, N.Rest = 30, 0.1
 	state(start({ Wallet = 560 }))
 	task.wait(1.6)
 	r.buy = { say() }
@@ -275,7 +308,6 @@ local ok, err = pcall(function()
 	task.wait(1.2)
 	table.insert(r.shelf, say())
 	table.insert(r.shelf, math.floor(fill() * 100 + 0.5))
-	r.finger = (U.Touch.H + line().Tap.Size.Y.Offset) * C.Kit.currentScale()
 	press[line().Tap]()
 	table.insert(r.shelf, C.Route.Marked())
 	root.CFrame = HOME
@@ -322,10 +354,37 @@ local ok, err = pcall(function()
 	Locale.Set("pt")
 
 	---------------------------------------------------------------------
-	-- 6) as fotos: cinco momentos de verdade, no celular e no computador, o antes e depois da tela inteira, e as duas horas em que a velocidade volta
+	-- 6) o lugar dela, com o maior texto e pronta para tocar: não encosta nos botões, no "!", na velocidade nem no dinheiro
+	---------------------------------------------------------------------
+	_G.Tela.At = "o lugar"
+	N.Hold, N.Stay = 0, 99
+	for _, s in { { "812x375", 812, 375, true }, { "667x375", 667, 375, true }, { "640x360", 640, 360, true }, { "800x360", 800, 360, true }, { "390x844", 390, 844, true }, { "1180x820", 1180, 820, true }, { "1280x720", 1280, 720, false }, { "1366x657", 1366, 657, false } } do
+		world(s[2], s[3], s[4])
+		C.Next.Source("Longo", function()
+			return { Id = "Longo", Icon = "vitrine", Color = "Pink", Key = "NEXT_DONE", What = { "NEXT_SHELF_2" }, Have = 8, Need = 8, Seconds = 0, Ready = true }
+		end)
+		state(start({ Wallet = 5000, Missions = missions({ mission("Caixas", 3, 3) }) }))
+		wake()
+		task.wait(1)
+		if line().Visible then room(s[1]) else table.insert(r.room, { s[1], "sem a linha" }) end
+		if s[1] == "390x844" then -- com o celular em pé, o nome da arma sobe para cima da linha
+			r.ledge = { math.abs(C.Hud.Ledge() - place(line())[2]) < 1 }
+			player:SetAttribute("HandsBusy", true)
+			task.wait(0.4)
+			table.insert(r.ledge, math.abs(C.Hud.Ledge() - place(C.gui.Stats)[2]) < 1)
+			player:SetAttribute("HandsBusy", nil)
+		end
+	end
+	world(568, 320, true) -- o celular mais baixinho: quem não aparece é ela
+	state(start({ Wallet = 5000 }))
+	wake()
+	task.wait(0.8)
+	r.low = { not line().Visible, speed() }
+
+	---------------------------------------------------------------------
+	-- 7) as fotos: cinco momentos de verdade, no celular e no computador, e o antes e depois da tela inteira
 	---------------------------------------------------------------------
 	_G.Tela.At = "as fotos"
-	N.Hold, N.Stay, U.Speed = 0, 99, 4
 	for _, tool in { "Chinelo" } do
 		local one = Instance.new("Tool")
 		one.Name = tool
@@ -334,7 +393,7 @@ local ok, err = pcall(function()
 	end
 	local hands = Instance.new("Humanoid")
 	hands.Parent = body
-	r.fit, r.back = {}, {}
+	r.fit = {}
 	local day = { mission("Caixas", 3, 1), mission("Vitrine", 2, 0), mission("Esteira", 60, 0) }
 	local close = { mission("Caixas", 3, 2), mission("Vitrine", 2, 1), mission("Esteira", 60, 0) }
 	local shelf = {}
@@ -364,24 +423,9 @@ local ok, err = pcall(function()
 			C.Next.Delivered({ amount = 60, mala = if list[1] then { Slot = 1, Kind = list[1].Kind, Ready = MalaRules.Next(MalaRules.Decode(plot:GetAttribute("Malas"))).Ready, Time = 180 } else nil })
 			task.wait(1.9)
 			local label = line().Flap.Face.Text
-			table.insert(r.fit, { s[1], m[1], say(), label.Size.X.Offset, measure(label).whole / 100 * label.Size.Y.Offset, label.Size.Y.Offset * C.Kit.currentScale() })
+			table.insert(r.fit, { s[1], m[1], say(), label.Size.X.Offset, measure(label).whole / 100 * label.Size.Y.Offset, label.Size.Y.Offset * C.Kit.currentScale(), speed() })
 			if s[5] == "pt" or i <= 4 then all_(s[1] .. "_" .. m[1]) end
 		end
-		-- a velocidade acabou de mudar (o Relâmpago, a esteira): ela volta por uns segundos. E em cima da esteira ela fica
-		body:SetAttribute("BaseWalkSpeed", body:GetAttribute("BaseWalkSpeed") + 1)
-		task.wait(0.6)
-		table.insert(r.back, { s[1], not line().Visible and speed(), C.gui.Stats.Speed.Value.Text })
-		if s[5] == "pt" then all_(s[1] .. "_6_velocidade_mudou") end
-		U.Speed = 0
-		body:SetAttribute("BaseWalkSpeed", body:GetAttribute("BaseWalkSpeed") + 1)
-		task.wait(0.5)
-		player:SetAttribute("HandsBusy", true)
-		C.Route.Mark(nil)
-		task.wait(0.5)
-		table.insert(r.back, { s[1] .. " na esteira", not line().Visible and speed(), C.gui.Stats.Speed.Value.Text })
-		if s[5] == "pt" then all_(s[1] .. "_7_esteira") end
-		player:SetAttribute("HandsBusy", nil)
-		U.Speed = 4
 	end
 	Locale.Set("pt")
 end)
@@ -407,12 +451,12 @@ def check(result):
     r = result["r"]
     get = r.get
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
-    row(get("quiet") is True and get("lesson") is True, "sem o State e no tutorial: a linha não aparece e a velocidade fica")
-    row(get("first") == ["FALTAM $300: MÁQUINA 3", False, 40, False, False, True], f"acabou o tutorial: a linha entra no lugar da velocidade, com a barra em 40% e sem botão ({get('first')})")
+    row(get("quiet") is True and get("lesson") is True, "sem o State e no tutorial: a linha não aparece; a velocidade e o dinheiro sim")
+    row(get("first") == ["FALTAM $300: MÁQUINA 3", True, 40, False, False, True], f"acabou o tutorial: a linha entra com a barra em 40% e sem botão, e a velocidade continua na tela ({get('first')})")
     row(get("grew") == ["FALTAM $120: MÁQUINA 3", 76], f"o dinheiro cresceu: o número e a barra andam ({get('grew')})")
     hides = get("hides") or []
-    row(len(hides) == 9 and all(h[1] is True and h[2] is True for h in hides), f"some com malote, polícia, corrida, esteira, tonto, escondido, tutorial, cena e painel, e volta ({hides})")
-    row(get("speed") == [True, True, True, True], f"a velocidade volta quando muda e enquanto dura o turbo comprado ({get('speed')})")
+    row(len(hides) == 10 and all(h[1] is True and h[2] is True for h in hides), f"some com malote, polícia, corrida, esteira, tonto, escondido, tutorial, cena, painel e oferta da loja, e volta ({hides})")
+    row(get("speed") == [True, "21", True], f"a velocidade muda e o turbo entra com a linha na tela: os três juntos ({get('speed')})")
     flip = get("flip") or [1, 0, True]
     row(flip[0] < 0.3 and flip[1] == 1 and flip[2] is False, f"a troca vira a plaquinha e ela termina aberta ({flip})")
     mala = get("mala") or ["", False, ""]
@@ -426,7 +470,11 @@ def check(result):
     going = get("going") or ["", ""]
     row(going[0] == "PEGUE NO COFRE: MÁQUINA 3" and going[1] and going[1] != going[0], f"enquanto a pessoa vai buscar, o prêmio fica na linha; se ela desiste, dá a vez ({going})")
     row(get("shelf") == ["FALTA 1: TROFÉU DO BAIRRO", "PRONTO! TROFÉU DO BAIRRO", 100, "Base", "Shelf", True], f"a prateleira fechou: PRONTO!, barra cheia, e o toque leva até a estante ({get('shelf')})")
-    row((get("finger") or 0) >= 44, f"no celular o dedo tem {get('finger')} px de altura para acertar")
+    places = get("room") or []
+    row(len(places) == 8 and all(len(q) == 6 and not q[4] and q[1] >= 0 and q[2] >= 0 and q[5] is True for q in places), f"o lugar dela, com o maior texto: não encosta nos botões, no ! nem na velocidade ({places})")
+    row(all(q[3] >= 44 for q in places[:6] if len(q) == 6), "no celular e no tablet o dedo tem pelo menos 44 px de altura para acertar")
+    row(get("low") == [True, True], f"no celular de 320 px de altura quem não aparece é a linha; a velocidade fica ({get('low')})")
+    row(get("ledge") == [True, True], f"com o celular em pé, o que mora em cima da pilha sobe com ela e desce quando ela some ({get('ledge')})")
     row(get("source") == ["MISSÃO: QUIOSQUE", True, True], f"um prêmio de fora entra pela NextPrize.Source, e um que quebra não derruba a linha ({get('source')})")
     row((get("calm") or ["", 0])[1] == 1, f"menos movimento: troca sem virar ({get('calm')})")
     row(get("english") == "$300 TO GO: MACHINE 3", f"em inglês ({get('english')})")
@@ -435,9 +483,8 @@ def check(result):
     small = [f for f in fit if f[4] > f[3] * 1.12]
     row(not small, f"o texto cabe no lugar dele sem encolher mais que um décimo ({small})")
     row(all(f[5] >= 12 for f in fit), "a letra tem pelo menos 12 px na tela")
+    row(all(f[6] is True for f in fit), "em todos eles a velocidade e o dinheiro estão na tela")
     row([f[2].split(" ")[0] for f in fit if f[1] == "1_mala"] == ["MALA", "MALA", "MALA", "CASE"], f"o primeiro momento é o da mala ({[f[2] for f in fit if f[1] == '1_mala']})")
-    back = get("back") or []
-    row(len(back) == 8 and all(b[1] is True and b[2] for b in back), f"a velocidade volta quando muda e em cima da esteira, nas quatro telas ({back})")
     return lines, bad
 
 

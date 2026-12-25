@@ -1,9 +1,9 @@
 --[[
-	NextPrize (ModuleScript em StarterPlayer > StarterPlayerScripts): a linha do PRÓXIMO PRÊMIO. Uma só, pequena, em cima do dinheiro: um desenho, um
-	texto curto e a barra que enche. Mostra sempre o prêmio que sai primeiro (a conta é do Shared/NextRules, com o que o servidor mandou) e nunca um que
-	custe Robux. Ocupa o lugar da velocidade (Hud.Slot e Hud.Lend), então a tela não ganha uma peça a mais: a velocidade volta quando a linha some,
-	por uns segundos quando muda e enquanto dura o turbo comprado.
-	  • some com o malote na mão, em cena, com painel aberto, na perseguição, na corrida, na esteira e no tutorial (ScreenTurn);
+	NextPrize (ModuleScript em StarterPlayer > StarterPlayerScripts): a linha do PRÓXIMO PRÊMIO. Uma só, pequena, em cima da velocidade e do dinheiro
+	(Hud.Slot; o lugar é do HudLayout): um desenho, um texto curto e a barra que enche. Mostra sempre o prêmio que sai primeiro (a conta é do
+	Shared/NextRules, com o que o servidor mandou) e nunca um que custe Robux.
+	  • some com o malote na mão, em cena, com painel aberto, na perseguição, na corrida, na esteira e no tutorial (ScreenTurn), com o cartão de oferta
+	    da loja do lado e na tela tão baixa que ela encostaria nos botões;
 	  • o tempo dela só anda enquanto a linha está na tela: o PRONTO! não passa escondido. Troca de prêmio com um virar de plaquinha;
 	  • pronto: a barra enche, passa uma luz e aparece a bolinha amarela. Só então ela se toca, e o toque leva até lá: abre a tela certa, traça a rota
 	    ou, dentro de casa, aponta o cofre, a bancada das malas e a estante. Enquanto a pessoa vai, o prêmio não sai da linha.
@@ -32,6 +32,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MalaRules = require(Shared:WaitForChild("MalaRules"))
 local Rules = require(Shared:WaitForChild("NextRules"))
@@ -51,6 +52,7 @@ type Source = (Ask) -> any
 local N = Config.NextPrize
 local U = Config.UI.NextPrize
 local C = UI.Colors
+local L = Config.UI.Hud
 local LATE = 1 -- (s) a mala só está destrancada um segundo depois: o relógio desta tela pode estar um tico adiantado (o mesmo do Malas)
 local EDGE = 8 -- a folga da plaquinha para o contorno das letras não ser cortado enquanto ela vira
 local LEAD = 60 -- (s) em casa, as setas até o cofre desistem depois disso
@@ -74,7 +76,6 @@ local face: string? = nil -- o prêmio desenhado na plaquinha
 local ready = false -- desenhado como pronto
 local turn, turning = 0, false
 local wide = 0
-local speedAt, speedBody, speedUntil = nil :: number?, nil :: Model?, -1e9
 
 ---------------------------------------------------------------------
 -- O texto
@@ -105,8 +106,7 @@ local function sizes(): any
 	return if UserInputService.TouchEnabled then U.Touch else U
 end
 
-local function shoulder(): number -- onde começa o texto: em cima do número do dinheiro
-	local L = Config.UI.Hud
+local function shoulder(): number -- onde começa o texto: na mesma coluna dos números de baixo
 	return (if UserInputService.TouchEnabled then L.Touch.Bag else L.Bag) + sizes().Gap
 end
 
@@ -189,7 +189,6 @@ local function show(on: boolean)
 	end
 	shown = on
 	frame.Visible = on
-	Hud.Lend(on)
 	if on and current then
 		if face == current.Id then
 			paint(false) -- o mesmo de antes: a barra anda de onde estava (é aqui que a entrega aparece)
@@ -301,17 +300,15 @@ end
 ---------------------------------------------------------------------
 
 local function build(host: Frame)
-	local L, P = Config.UI.Hud, sizes()
-	local Z = if UserInputService.TouchEnabled then L.Touch else L
+	local P, bag = sizes(), if UserInputService.TouchEnabled then L.Touch.Bag else L.Bag
 	local frame = UI.create("Frame", {
-		Name = "NextPrize", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromOffset(0, Z.StatsH - Z.MoneyH - P.Up), Size = UDim2.fromOffset(Z.Bag + P.Gap + P.Max, P.H), BackgroundTransparency = 1,
-		Visible = false, Parent = host,
+		Name = "NextPrize", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromOffset(0, -P.Up), Size = UDim2.fromOffset(bag + P.Gap + P.Max, P.H), BackgroundTransparency = 1, Visible = false, Parent = host,
 	})
 	-- a plaquinha que vira é a janela; o que está nela fica parado
 	local flap = UI.create("Frame", { Name = "Flap", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -EDGE, 0.5, 0), Size = UDim2.new(1, 2 * EDGE, 1, 2 * EDGE), BackgroundTransparency = 1, Parent = frame })
 	local board = UI.create("Frame", { Name = "Face", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, EDGE, 0.5, 0), Size = UDim2.new(1, -2 * EDGE, 0, P.H), BackgroundTransparency = 1, Parent = flap })
 	local icon = Toy.Image(board, "Icon", "presente", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, Z.Bag / 2, 0.5, 0), Size = UDim2.fromOffset(P.Icon, P.Icon), ScaleType = Enum.ScaleType.Fit, ZIndex = 3,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, bag / 2, 0.5, 0), Size = UDim2.fromOffset(P.Icon, P.Icon), ScaleType = Enum.ScaleType.Fit, ZIndex = 3,
 	})
 	local left = shoulder()
 	local text = UI.label({
@@ -379,27 +376,14 @@ local function blocked(): boolean
 			return true
 		end
 	end
-	return ScreenTurn.PanelOpen() or player:GetAttribute("HandsBusy") == true
-end
-
--- a velocidade quer o lugar dela de volta: acabou de mudar, ou o turbo comprado está valendo
-local function speeding(now: number): boolean
-	local character = player.Character
-	local speed = tonumber(character and character:GetAttribute("BaseWalkSpeed"))
-	if speed and speed ~= speedAt then
-		if speedAt and speedBody == character then
-			speedUntil = now + U.Speed
-		end
-		speedAt, speedBody = speed, character
-	end
-	return now < speedUntil or (player:GetAttribute("TurboLeft") ~= nil and not (current and current.Ready))
+	local offer = player:WaitForChild("PlayerGui"):FindFirstChild("AvenidaOffer")
+	return ScreenTurn.PanelOpen() or player:GetAttribute("HandsBusy") == true or (offer ~= nil and offer:FindFirstChild("Offer") ~= nil) or HudLayout.Of(Hud.Screen()).Prize == nil
 end
 
 local function look()
 	local now = os.clock()
 	local passed = now - looked
 	looked = now
-	local fast = speeding(now)
 	if not snapshot or blocked() then
 		show(false)
 		return
@@ -419,7 +403,7 @@ local function look()
 			end
 		end
 	end
-	show(current ~= nil and not fast)
+	show(current ~= nil)
 end
 
 ---------------------------------------------------------------------

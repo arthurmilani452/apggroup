@@ -89,6 +89,7 @@ end
 function SpeedLook.Keep(s: HudLayout.Screen): { HudLayout.Rect }
 	local at = HudLayout.Of(s)
 	local list = { at.Menu, at.Stats, HudLayout.EscapeRect(s, 3) }
+	table.insert(list, at.Prize) -- nil quando a linha do próximo prêmio não cabe
 	if s.Touch then
 		table.insert(list, HudLayout.Attack(s))
 		table.insert(list, HudLayout.Thumbs(s))

@@ -6,7 +6,7 @@ return function(t)
 	local L, S, W, E = UI.Hud, UI.Scale, UI.Weapons, UI.Escape
 
 	local SCREENS = {
-		{ "celular", 750, 381, true }, { "celular pequeno", 667, 375, true }, { "android", 640, 360, true }, { "android comprido", 800, 360, true }, { "iphone", 832, 440, true }, { "celular em pé", 390, 844, true }, { "celular estreito", 360, 640, true },
+		{ "celular", 750, 381, true }, { "celular pequeno", 667, 375, true }, { "celular comprido", 812, 375, true }, { "android", 640, 360, true }, { "android comprido", 800, 360, true }, { "iphone", 832, 440, true }, { "celular em pé", 390, 844, true }, { "celular estreito", 360, 640, true },
 		{ "tablet", 1180, 820, true }, { "tablet grande", 1375, 1032, true }, { "tablet em pé", 820, 1180, true },
 		{ "pc", 1280, 720, false }, { "notebook", 1366, 657, false }, { "janela pequena", 800, 450, false }, { "tv", 1920, 1080, false }, { "tela larga", 2560, 1080, false },
 	}
@@ -37,18 +37,22 @@ return function(t)
 			end
 			rects.Escape = HudLayout.EscapeRect(screen, 3)
 			t.check(not touch or math.min(rects.Escape.W, rects.Escape.H) >= 44, name .. ": o dedo acerta os botões da fuga")
-			-- a linha do próximo prêmio, no maior tamanho dela: no lugar da velocidade, em cima do dinheiro (some na esteira e com a polícia atrás)
-			local prize, money = HudLayout.Prize(screen), if touch then L.Touch else L
-			if dock[1] ~= "esteira" then
+			-- a linha do próximo prêmio, no maior tamanho dela, é a terceira do canto: em cima da velocidade, que não sai do lugar (na esteira ela some)
+			local prize, money = at.Prize, if touch then L.Touch else L
+			-- (só no menor celular, em pé e com as armas, ela entraria no meio da tela: aí ela não aparece)
+			t.eq(prize ~= nil, name ~= "celular estreito" or dock[1] == "nada", where .. ": a linha do prêmio cabe")
+			if prize and dock[1] ~= "esteira" then
 				rects.Prize = prize
-				rects.Stats = { X = at.Stats.X, Y = at.Stats.Y + (money.StatsH - money.MoneyH) * k, W = at.Stats.W, H = money.MoneyH * k } -- a velocidade saiu
-				t.check(prize.Y + prize.H <= rects.Stats.Y and rects.Stats.Y - prize.Y - prize.H < 6, where .. ": a linha do prêmio encostada no dinheiro")
-				t.check(prize.H < money.StatsH * k and P(touch).Text < money.MoneyH * 0.6, where .. ": menor que o dinheiro")
+				t.check(prize.Y + prize.H <= at.Stats.Y and at.Stats.Y - prize.Y - prize.H < 6, where .. ": a linha do prêmio encostada na velocidade")
+				t.check(P(touch).Text < money.SpeedH and P(touch).Text < money.MoneyH * 0.6, where .. ": menor que a velocidade e que o dinheiro")
 				t.check(P(touch).Text * k >= 12, where .. ": a letra dá para ler (" .. P(touch).Text * k .. " px)")
 				t.check(prize.W <= math.max(w * 0.33, 260 * k / S.Min), where .. ": não atravessa a tela (" .. prize.W .. ")")
+				-- onde se toca nela, quando está pronta: no celular passa dela, para o dedo acertar, e não pega o que também se toca nem o dinheiro
+				local more = P(touch).Tap
+				local tap = { X = prize.X, Y = prize.Y - more[1] * k, W = prize.W, H = prize.H + (more[1] + more[2]) * k }
+				t.check(not touch or tap.H >= 44, where .. ": o dedo acerta a linha do prêmio (" .. tap.H .. " px)")
+				rects.Tap = tap
 			end
-			local tap = HudLayout.PrizeTap(screen) -- onde se toca nela, quando está pronta: maior que ela no celular
-			t.check(not touch or tap.H >= 44, where .. ": o dedo acerta a linha do prêmio (" .. tap.H .. " px)")
 			if touch then
 				-- os do Roblox: o direcional parado e o pulo (o TouchJump e o DynamicThumbstick do PlayerModule)
 				local small = math.min(w, h) <= E.SmallScreen
@@ -56,9 +60,12 @@ return function(t)
 				rects.Jump = if small then { X = w - 95, Y = h - 90, W = 70, H = 70 } else { X = w - 170, Y = h - 210, W = 120, H = 120 }
 				rects.Attack = HudLayout.Attack(screen)
 			end
+			local tap = rects.Tap
+			rects.Tap = nil
 			for _, id in { "Menu", "Dock", "Stick", "Jump", "Attack", "Escape" } do -- o que também se toca
-				t.check(rects[id] == nil or dock[1] == "esteira" or not hit(tap, rects[id]), where .. ": o toque da linha do prêmio não pega o de " .. id)
+				t.check(rects[id] == nil or tap == nil or not hit(tap, rects[id]), where .. ": o toque da linha do prêmio não pega o de " .. id)
 			end
+			t.check(tap == nil or tap.Y + tap.H <= at.Stats.Y + (money.StatsH - money.MoneyH) * k, where .. ": nem o dinheiro")
 			local names = {}
 			for id, r in rects do
 				table.insert(names, id)
@@ -95,6 +102,10 @@ return function(t)
 	t.check(phone.Stats.X <= 12 and phone.Stats.Y > 381 * 0.6 and phone.Stats.Y + phone.Stats.H <= 381 - 93, "no celular o dinheiro fica no canto de baixo à esquerda, em cima do direcional")
 	t.eq(phone.Stacked, true, "no celular deitado os botões ficam um embaixo do outro")
 	t.check(phone.Menu.X <= 12 and phone.Menu.Y <= 58 + 8 and phone.Menu.X + phone.Menu.W < 750 * 0.16, "na lateral, logo embaixo da barra do Roblox")
+	-- a tela em que não cabem as três linhas: quem não aparece é a do prêmio; a velocidade e o dinheiro ficam onde estavam
+	local low = HudLayout.Of({ W = 568, H = 320, Touch = true, Scale = 0.55, Inset = 58, Menu = 3, Small = 2, Dock = 0, DockW = 0 })
+	t.check(low.Prize == nil, "no celular de 320 px de altura a linha do prêmio não aparece")
+	t.check(low.Stats.H == L.Touch.StatsH * 0.55 and low.Stats.Y + low.Stats.H == 320 - L.Stick.Small, "e a velocidade e o dinheiro continuam no lugar deles")
 	t.eq(HudLayout.DockWidth(0, false, 1), 0, "sem arma não tem barra")
 
 	-- o cinto das armas: cada uma ligada tem o seu jeito na alça, e guardada não sobe mais que a placa da escolhida (0,63 = meia diagonal do desenho)
