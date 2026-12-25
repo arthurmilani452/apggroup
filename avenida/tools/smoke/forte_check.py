@@ -123,6 +123,7 @@ local ok, err = xpcall(function()
 	require(Shared.Locale).Set("pt")
 	-- a hora de verdade fica longe: durante a conferência só sai o que ela manda sair
 	Config.Armored.Offset = Workspace:GetServerTimeNow() % Config.Armored.Every - 5
+	Config.Robo.Offset = Config.Armored.Offset -- o relógio dos dois é um só: quem escolhe a próxima saída é o RoboRules.Truck
 	local C = Config.Armored
 	local L = C.Look
 

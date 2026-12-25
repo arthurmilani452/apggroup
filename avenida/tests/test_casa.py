@@ -3,6 +3,7 @@ A casa por dentro (Game/Home, Shared/HomeRules e Shared/HomeLayout): a conferên
 limite do Open Cloud, e o Main liga a casa depois da invasão. As contas do salão e de quem entra e sai estão no home_spec.luau.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,8 +31,9 @@ def test_casa_check_script_compiles(tmp_path, on):
         pytest.skip("lune não instalado")
     script = casa_check.build_script(on)
     assert len(script.encode("utf-8")) < game_check.SIZE_LIMIT
-    config = script[script.index("Config.Home = {"):]
-    assert config.index("On = true," if on else "On = false,") < 40
+    # (o Config vai apertado, sem espaço em volta do "=": o game_check.tight)
+    config = script[re.search(r"Config\.Home ?= ?\{", script).start():]
+    assert re.search(r"On ?= ?%s," % ("true" if on else "false"), config).start() < 40
     (tmp_path / "casa.luau").write_text(script, encoding="utf-8")
     (tmp_path / "compila.luau").write_text(
         'local fs, luau, process = require("@lune/fs"), require("@lune/luau"), require("@lune/process")\n'
