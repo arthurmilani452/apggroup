@@ -3,7 +3,7 @@
 Fotos de estudo da Roda das Frutas com gente: sentado na cabine (embaixo e lá em cima) e voando de guarda-sol. O mapa é o da prévia.
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
-    python3 avenida/tools/preview/roda.py mapa.json <pasta> [alto|dentro|deck|pulo|voo ...] [--hora=21] [--tamanho=1600x900]
+    python3 avenida/tools/preview/roda.py mapa.json <pasta> [alto|cima|dentro|deck|pulo|voo ...] [--hora=21] [--tamanho=1600x900]
 
 (AVENIDA_PREVIEW=<pasta>: a pasta tools/preview que tem o three, quando a cópia não tem; AVENIDA_MODELS_DIR, a dos FBX.)
 É ESTUDO: o boneco é de peças redondas (no jogo é o avatar de quem joga). As contas são as do builder/fruit_wheel.py e as poses, as do BodyClips
@@ -24,7 +24,7 @@ import fruit_wheel as fw  # noqa: E402
 
 mul, place = abertura.mul, abertura.place
 W = fw.WHEEL
-GRIP = (0.0, 2.55, -0.95)  # onde as mãos do ParasolFly se juntam, a partir do HumanoidRootPart (o Config.Wheel.Fly.Grip)
+GRIP = (0.0, 2.85, -1.08)  # a origem do GuardaSolVoo a partir do HumanoidRootPart (o Config.Wheel.Fly.Grip): as mãos do ParasolFly, em (±0,45, 2,3, -1,13), pegam o cabo logo acima do gancho
 
 
 def frames(data, wheel, names):
@@ -36,14 +36,16 @@ def frames(data, wheel, names):
     def at(u, y, w):
         return mul(wheel, place(u, y, w))[:3]
 
-    top, low = seat(3), seat(9)
+    top, low, side = seat(3), seat(9), seat(2)
     fly = mul(wheel, place(-13, 33, -26, 0, 12))
     near = lambda cf, x, y, z: mul(cf, place(x, y, z))[:3]  # noqa: E731
+    away = lambda cf, x, y, z: [cf[0] + x, cf[1] + y, cf[2] + z]  # noqa: E731  (no mundo: x segue a avenida, z vai para o mar)
     shots = {
-        "alto": (near(top, 4.2, 3.2, 9.5), near(top, -14, -8, -40), 62, [(top, "WheelSit", 0.4, False)]),
+        "alto": (away(side, -11.5, 4.6, 0.4), away(side, 0, 0.3, -4.6), 58, [(side, "WheelSit", 0.4, False)]),
+        "cima": (away(top, -17, 9.5, -7), away(top, 0, 0, -8.5), 62, [(top, "WheelSit", 0.4, False)]),
         "dentro": (near(top, -5.2, 0.6, -8.6), near(top, 0.6, 0.4, 0), 52, [(top, "WheelSit", 1.8, False)]),
         "deck": (at(-7.5, 7.4, -21), at(0.6, 5.4, 0), 50, [(low, "WheelSit", 0.2, False)]),
-        "pulo": (near(fly, 9, 4.5, -15), near(fly, -1, 0.6, 4), 62, [(fly, "ParasolFly", 0.2, True)]),
+        "pulo": (near(fly, 3.4, 1.2, -13.5), near(fly, -3.2, 1.3, 3), 64, [(fly, "ParasolFly", 0.2, True)]),
         "voo": (near(fly, 3.4, 5.2, 12.5), near(fly, -1.5, -2.6, -14), 66, [(fly, "ParasolFly", 0.95, True)]),
     }
     return [(n, *shots[n]) for n in (names or shots)]

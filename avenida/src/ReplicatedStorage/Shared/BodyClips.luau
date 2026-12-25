@@ -1559,7 +1559,7 @@ Clips.ChineloDance = {
 -- A Roda das Frutas (StarterPlayerScripts/WheelRide): sentado na cabine e pendurado no guarda-sol
 ---------------------------------------------------------------------
 
--- largado na meia fruta: os braços abertos na beirada, os pés para fora balançando um de cada vez e a cabeça passeando pela vista
+-- largado na meia fruta: os braços abertos na beirada, os pés para cima remando um de cada vez e a cabeça passeando pela vista
 Clips.WheelSit = {
 	Length = 4,
 	Looped = true,
@@ -1568,31 +1568,31 @@ Clips.WheelSit = {
 	Out = 0.25,
 	Keys = {
 		{ T = 0, Pose = {
-			Root = { 12, 0, 0, 0, 0.36, 0.3 }, Waist = { -6, 0, 0 }, Neck = { -4, 26, 2 },
+			Root = { 12, 0, 0, 0, 0.4, 0.3 }, Waist = { -6, 0, 0 }, Neck = { -4, 26, 2 },
 			RightShoulder = { 0, 22, 66 }, RightElbow = { 16, 0, 0 }, LeftShoulder = { 0, -22, -66 }, LeftElbow = { 16, 0, 0 },
-			RightHip = { 82, 0, 8 }, RightKnee = { -34, 0, 0 }, RightAnkle = { 8, 0, 0 }, LeftHip = { 82, 0, -8 }, LeftKnee = { -8, 0, 0 }, LeftAnkle = { 14, 0, 0 },
+			RightHip = { 107, 0, 8 }, RightKnee = { -28, 0, 0 }, RightAnkle = { 4, 0, 0 }, LeftHip = { 95, 0, -8 }, LeftKnee = { -6, 0, 0 }, LeftAnkle = { 12, 0, 0 },
 		} },
 		{ T = 1, Ease = "Spline", Pose = {
-			Root = { 12, 0, 1.5, 0, 0.38, 0.3 }, Waist = { -7, 0, 0 }, Neck = { 2, 0, 0 },
-			RightKnee = { -21, 0, 0 }, RightAnkle = { 11, 0, 0 }, LeftKnee = { -21, 0, 0 }, LeftAnkle = { 11, 0, 0 },
+			Root = { 12, 0, 1.5, 0, 0.42, 0.3 }, Waist = { -7, 0, 0 }, Neck = { 2, 0, 0 },
+			RightHip = { 101, 0, 8 }, RightKnee = { -17, 0, 0 }, RightAnkle = { 8, 0, 0 }, LeftHip = { 101, 0, -8 }, LeftKnee = { -17, 0, 0 }, LeftAnkle = { 8, 0, 0 },
 		} },
 		{ T = 2, Ease = "Spline", Pose = {
-			Root = { 12, 0, 0, 0, 0.36, 0.3 }, Waist = { -6, 0, 0 }, Neck = { -4, -26, -2 },
-			RightKnee = { -8, 0, 0 }, RightAnkle = { 14, 0, 0 }, LeftKnee = { -34, 0, 0 }, LeftAnkle = { 8, 0, 0 },
+			Root = { 12, 0, 0, 0, 0.4, 0.3 }, Waist = { -6, 0, 0 }, Neck = { -4, -26, -2 },
+			RightHip = { 95, 0, 8 }, RightKnee = { -6, 0, 0 }, RightAnkle = { 12, 0, 0 }, LeftHip = { 107, 0, -8 }, LeftKnee = { -28, 0, 0 }, LeftAnkle = { 4, 0, 0 },
 		} },
 		{ T = 3, Ease = "Spline", Pose = {
-			Root = { 12, 0, -1.5, 0, 0.38, 0.3 }, Waist = { -7, 0, 0 }, Neck = { 2, 0, 0 },
-			RightKnee = { -21, 0, 0 }, RightAnkle = { 11, 0, 0 }, LeftKnee = { -21, 0, 0 }, LeftAnkle = { 11, 0, 0 },
+			Root = { 12, 0, -1.5, 0, 0.42, 0.3 }, Waist = { -7, 0, 0 }, Neck = { 2, 0, 0 },
+			RightHip = { 101, 0, 8 }, RightKnee = { -17, 0, 0 }, RightAnkle = { 8, 0, 0 }, LeftHip = { 101, 0, -8 }, LeftKnee = { -17, 0, 0 }, LeftAnkle = { 8, 0, 0 },
 		} },
 		{ T = 4, Ease = "Spline", Pose = {
-			Root = { 12, 0, 0, 0, 0.36, 0.3 }, Waist = { -6, 0, 0 }, Neck = { -4, 26, 2 },
+			Root = { 12, 0, 0, 0, 0.4, 0.3 }, Waist = { -6, 0, 0 }, Neck = { -4, 26, 2 },
 			RightShoulder = { 0, 22, 66 }, RightElbow = { 16, 0, 0 }, LeftShoulder = { 0, -22, -66 }, LeftElbow = { 16, 0, 0 },
-			RightHip = { 82, 0, 8 }, RightKnee = { -34, 0, 0 }, RightAnkle = { 8, 0, 0 }, LeftHip = { 82, 0, -8 }, LeftKnee = { -8, 0, 0 }, LeftAnkle = { 14, 0, 0 },
+			RightHip = { 107, 0, 8 }, RightKnee = { -28, 0, 0 }, RightAnkle = { 4, 0, 0 }, LeftHip = { 95, 0, -8 }, LeftKnee = { -6, 0, 0 }, LeftAnkle = { 12, 0, 0 },
 		} },
 	},
 }
 
--- as duas mãos no cabo, lá em cima, e as pernas pedalando devagar no vento
+-- as duas mãos no cabo, lá em cima (paradas: o cabo fica no Config.Wheel.Fly.Grip), e as pernas pedalando devagar no vento
 Clips.ParasolFly = {
 	Length = 1.4,
 	Looped = true,
@@ -1601,18 +1601,18 @@ Clips.ParasolFly = {
 	Out = 0.25,
 	Keys = {
 		{ T = 0, Pose = {
-			Root = { -12, 0, 2, 0, 0, 0 }, Waist = { -4, 0, 0 }, Neck = { 16, 0, 0 },
-			RightShoulder = { 160, 0, -22 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 160, 0, 22 }, LeftElbow = { 30, 0, 0 },
-			RightHip = { 34, 0, 5 }, RightKnee = { -30, 0, 0 }, RightAnkle = { -10, 0, 0 }, LeftHip = { -14, 0, -5 }, LeftKnee = { -52, 0, 0 }, LeftAnkle = { -22, 0, 0 },
+			Root = { -8, 0, 0, 0, 0, 0 }, Waist = { -2, 0, 0 }, Neck = { 10, 0, 0 },
+			RightShoulder = { 152, 0, -34 }, RightElbow = { 16, 0, 0 }, LeftShoulder = { 152, 0, 34 }, LeftElbow = { 16, 0, 0 },
+			RightHip = { 40, 0, 5 }, RightKnee = { -34, 0, 0 }, RightAnkle = { -10, 0, 0 }, LeftHip = { -12, 0, -5 }, LeftKnee = { -50, 0, 0 }, LeftAnkle = { -22, 0, 0 },
 		} },
 		{ T = 0.7, Ease = "Spline", Pose = {
-			Root = { -12, 0, -2, 0, 0.08, 0 },
-			RightHip = { -14, 0, 5 }, RightKnee = { -52, 0, 0 }, RightAnkle = { -22, 0, 0 }, LeftHip = { 34, 0, -5 }, LeftKnee = { -30, 0, 0 }, LeftAnkle = { -10, 0, 0 },
+			Neck = { 13, 0, 0 },
+			RightHip = { -12, 0, 5 }, RightKnee = { -50, 0, 0 }, RightAnkle = { -22, 0, 0 }, LeftHip = { 40, 0, -5 }, LeftKnee = { -34, 0, 0 }, LeftAnkle = { -10, 0, 0 },
 		} },
 		{ T = 1.4, Ease = "Spline", Pose = {
-			Root = { -12, 0, 2, 0, 0, 0 }, Waist = { -4, 0, 0 }, Neck = { 16, 0, 0 },
-			RightShoulder = { 160, 0, -22 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 160, 0, 22 }, LeftElbow = { 30, 0, 0 },
-			RightHip = { 34, 0, 5 }, RightKnee = { -30, 0, 0 }, RightAnkle = { -10, 0, 0 }, LeftHip = { -14, 0, -5 }, LeftKnee = { -52, 0, 0 }, LeftAnkle = { -22, 0, 0 },
+			Root = { -8, 0, 0, 0, 0, 0 }, Waist = { -2, 0, 0 }, Neck = { 10, 0, 0 },
+			RightShoulder = { 152, 0, -34 }, RightElbow = { 16, 0, 0 }, LeftShoulder = { 152, 0, 34 }, LeftElbow = { 16, 0, 0 },
+			RightHip = { 40, 0, 5 }, RightKnee = { -34, 0, 0 }, RightAnkle = { -10, 0, 0 }, LeftHip = { -12, 0, -5 }, LeftKnee = { -50, 0, 0 }, LeftAnkle = { -22, 0, 0 },
 		} },
 	},
 }
