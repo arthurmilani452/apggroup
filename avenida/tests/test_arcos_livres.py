@@ -15,7 +15,7 @@ PARTS = ("Part", "MeshPart", "WedgePart")
 def test_the_way_through_each_arch_is_open(tmp_path):
     ws = _workspace(tmp_path)
     arches = {_attrs(m)["Zone"]: m for m in _walk(ws) if m.get("class") == "Model" and _name(m).startswith("ZoneArch")}
-    assert sorted(arches) == [1, 2, 3, 4, 5]
+    assert sorted(arches) == [1, 2, 3, 4, 5, 6]
     assert not [_name(p) for p in _walk(ws) if "Portal" in _attrs(p)]
     parts = [p for p in _walk(_kids(ws)["Map"]) if p.get("class") in PARTS]
     for n, arch in arches.items():
