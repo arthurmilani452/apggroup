@@ -46,6 +46,8 @@ local SYSTEMS: { string } = { "Models", "Natal", "PlazaMonth", "Swaps", "Analyti
 -- Malas (as malas trancadas e a bancada do Zé Gazua) depois do Home: o botão dela fica dentro de cada casa.
 table.insert(SYSTEMS, "Malas")
 table.insert(SYSTEMS, "Puddles") -- as poças da Cidade Neon em que o policial escorrega, depois da Police, que deita e levanta ele
+-- Race (a corrida da avenida de cada 10 minutos) por último: põe as pessoas na largada e conta a quem as procurava, segurava ou carregava.
+table.insert(SYSTEMS, "Race")
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

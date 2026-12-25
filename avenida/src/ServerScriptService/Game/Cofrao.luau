@@ -80,6 +80,7 @@ local function spotOf(player: any): Spot?
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local up = character:GetAttribute("Knocked") ~= true and (humanoid == nil or humanoid.Health > 0) and not (Registry.Escape and Registry.Escape.IsHidden(player))
+		and not (Registry.Race and Registry.Race.IsRacing(player)) -- na corrida não se rouba
 	return { root = root, character = character, at = bank.frame:PointToObjectSpace(root.Position), up = up }
 end
 

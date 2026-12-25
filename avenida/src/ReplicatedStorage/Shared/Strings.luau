@@ -972,6 +972,14 @@ return {
 		PLAZA_CARNAVAL_GIVER = "Capivara do Surdo",
 		STORE_Penas = "MÁSCARA DE PENAS",
 		STORE_Penas_WHAT = "Máscara de ladrão com penas de Carnaval: só para quem veio três dias",
+		-- a corrida da avenida (Config.Race): por que não dá para entrar agora
+		RACE_NO_LEARNING = "Termine o primeiro golpe para correr!",
+		RACE_NO_DOWN = "Tonto não corre: espere passar!",
+		RACE_NO_CARRYING = "Com malote não dá para correr: leve para casa primeiro!",
+		RACE_NO_CHASED = "A polícia está atrás de você: despiste primeiro!",
+		RACE_NO_INVADING = "Saia da base dos outros para correr!",
+		RACE_NO_BUSY = "Termine o que está fazendo para correr!",
+		RACE_FAST = "Essa não valeu: você pulou um pedaço da rua!",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -1938,5 +1946,13 @@ return {
 		PLAZA_CARNAVAL_GIVER = "Drummer Capybara",
 		STORE_Penas = "FEATHER MASK",
 		STORE_Penas_WHAT = "A robber mask with Carnival feathers: only for those who came three days",
+		-- the avenue race (Config.Race): why you can't get in right now
+		RACE_NO_LEARNING = "Finish your first heist to race!",
+		RACE_NO_DOWN = "Too dizzy to race: wait for it to pass!",
+		RACE_NO_CARRYING = "No racing with a loot bag: carry it home first!",
+		RACE_NO_CHASED = "The cops are after you: shake them off first!",
+		RACE_NO_INVADING = "Leave the other player's base to race!",
+		RACE_NO_BUSY = "Finish what you're doing to race!",
+		RACE_FAST = "That one didn't count: you skipped a piece of the street!",
 	},
 }
