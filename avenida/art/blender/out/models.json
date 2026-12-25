@@ -53590,5 +53590,1572 @@
   "pivot": true,
   "drawn": 3404,
   "script": "SalaoEletronicos.py"
+ },
+ {
+  "name": "RuaAgua",
+  "triangles": 72,
+  "limit": 160,
+  "parts": [
+   "Agua_71828F",
+   "Brilho_E6F1F8",
+   "Papel_FF8A70",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Agua_71828F": [
+    -0.05,
+    0.029,
+    -0.63
+   ],
+   "Brilho_E6F1F8": [
+    0.05,
+    0.035,
+    -0.595
+   ],
+   "Papel_FF8A70": [
+    1.78,
+    0.265,
+    -0.64
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -6.7,
+   -0.05,
+   -0.86
+  ],
+  "max": [
+   6.6,
+   0.495,
+   0.05
+  ],
+  "center": [
+   -0.05,
+   0.222,
+   -0.405
+  ],
+  "size": [
+   13.3,
+   0.545,
+   0.91
+  ],
+  "longest": 13.3,
+  "pivot": true,
+  "drawn": 72,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaBocaLobo",
+  "triangles": 495,
+  "limit": 500,
+  "parts": [
+   "Agua_71828F",
+   "Bicho_8A82A0",
+   "Brilho_E6F1F8",
+   "Escuro_16141E",
+   "Focinho_FF9AB4",
+   "Grade_30384E",
+   "Olhos_FFE98A_Neon",
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Sarjeta_AEB0BA_Concrete"
+  ],
+  "part_centers": {
+   "Agua_71828F": [
+    -0.11,
+    0.029,
+    -0.265
+   ],
+   "Bicho_8A82A0": [
+    0.147,
+    0.27,
+    -0.139
+   ],
+   "Brilho_E6F1F8": [
+    -1.025,
+    0.04,
+    -0.558
+   ],
+   "Escuro_16141E": [
+    0.0,
+    0.285,
+    0.05
+   ],
+   "Focinho_FF9AB4": [
+    0.135,
+    0.2,
+    -0.22
+   ],
+   "Grade_30384E": [
+    0.065,
+    0.286,
+    -0.37
+   ],
+   "Olhos_FFE98A_Neon": [
+    0.13,
+    0.325,
+    -0.215
+   ],
+   "Pedra_FAF8F2": [
+    0.0,
+    0.597,
+    0.085
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    0.0,
+    0.179,
+    -0.515
+   ]
+  },
+  "min": [
+   -2.64,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   2.64,
+   1.22,
+   0.64
+  ],
+  "center": [
+   0.0,
+   0.585,
+   -0.43
+  ],
+  "size": [
+   5.28,
+   1.27,
+   2.14
+  ],
+  "longest": 5.28,
+  "pivot": true,
+  "drawn": 499,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaBueiro",
+  "triangles": 465,
+  "limit": 500,
+  "parts": [
+   "Aro_30384E",
+   "Moeda_FFC440_Metal",
+   "Pivot",
+   "Relevo_A3ABBE",
+   "Tampa_4E5870"
+  ],
+  "part_centers": {
+   "Aro_30384E": [
+    0.0,
+    0.058,
+    0.0
+   ],
+   "Moeda_FFC440_Metal": [
+    0.032,
+    0.097,
+    -0.434
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Relevo_A3ABBE": [
+    0.0,
+    0.088,
+    0.0
+   ],
+   "Tampa_4E5870": [
+    0.0,
+    0.045,
+    0.0
+   ]
+  },
+  "min": [
+   -1.4,
+   -0.05,
+   -1.379
+  ],
+  "max": [
+   1.4,
+   0.155,
+   1.379
+  ],
+  "center": [
+   0.0,
+   0.053,
+   0.0
+  ],
+  "size": [
+   2.8,
+   0.205,
+   2.757
+  ],
+  "longest": 2.8,
+  "pivot": true,
+  "drawn": 484,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaDevagar",
+  "triangles": 371,
+  "limit": 500,
+  "parts": [
+   "NomeEn_F6F5F0",
+   "NomePt_F6F5F0",
+   "Pivot"
+  ],
+  "part_centers": {
+   "NomeEn_F6F5F0": [
+    0.0,
+    0.025,
+    0.0
+   ],
+   "NomePt_F6F5F0": [
+    0.0,
+    0.025,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -4.89,
+   -0.05,
+   -2.5
+  ],
+  "max": [
+   4.89,
+   0.05,
+   2.5
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "size": [
+   9.78,
+   0.1,
+   5.0
+  ],
+  "longest": 9.78,
+  "pivot": true,
+  "drawn": 371,
+  "languages": {
+   "En": 143,
+   "Pt": 216
+  },
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaFaixa",
+  "triangles": 478,
+  "limit": 500,
+  "parts": [
+   "Pivot",
+   "Tinta_F6F5F0"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_F6F5F0": [
+    0.0,
+    0.025,
+    0.0
+   ]
+  },
+  "min": [
+   -4.5,
+   -0.05,
+   -22.4
+  ],
+  "max": [
+   4.5,
+   0.05,
+   22.4
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "size": [
+   9.0,
+   0.1,
+   44.8
+  ],
+  "longest": 44.8,
+  "pivot": true,
+  "drawn": 478,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaFaixaGasta",
+  "triangles": 488,
+  "limit": 500,
+  "parts": [
+   "Gasto_61636C_Concrete",
+   "Pivot",
+   "Tinta_EFECE2"
+  ],
+  "part_centers": {
+   "Gasto_61636C_Concrete": [
+    -0.2,
+    0.047,
+    0.434
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_EFECE2": [
+    0.004,
+    0.02,
+    0.0
+   ]
+  },
+  "min": [
+   -4.489,
+   -0.05,
+   -22.4
+  ],
+  "max": [
+   4.498,
+   0.05,
+   22.4
+  ],
+  "center": [
+   0.004,
+   0.0,
+   0.0
+  ],
+  "size": [
+   8.987,
+   0.1,
+   44.8
+  ],
+  "longest": 44.8,
+  "pivot": true,
+  "drawn": 488,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaFaixaRua",
+  "triangles": 181,
+  "limit": 200,
+  "parts": [
+   "Pivot",
+   "Tinta_F6F5F0"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_F6F5F0": [
+    0.0,
+    0.025,
+    0.0
+   ]
+  },
+  "min": [
+   -3.5,
+   -0.05,
+   -6.2
+  ],
+  "max": [
+   3.5,
+   0.05,
+   6.2
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "size": [
+   7.0,
+   0.1,
+   12.4
+  ],
+  "longest": 12.4,
+  "pivot": true,
+  "drawn": 181,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaFaixaRuaGasta",
+  "triangles": 198,
+  "limit": 200,
+  "parts": [
+   "Gasto_61636C_Concrete",
+   "Pivot",
+   "Tinta_EFECE2"
+  ],
+  "part_centers": {
+   "Gasto_61636C_Concrete": [
+    0.19,
+    0.047,
+    -0.065
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_EFECE2": [
+    0.001,
+    0.02,
+    0.0
+   ]
+  },
+  "min": [
+   -3.495,
+   -0.05,
+   -6.2
+  ],
+  "max": [
+   3.497,
+   0.05,
+   6.2
+  ],
+  "center": [
+   0.001,
+   0.0,
+   0.0
+  ],
+  "size": [
+   6.991,
+   0.1,
+   12.4
+  ],
+  "longest": 12.4,
+  "pivot": true,
+  "drawn": 198,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaLombada",
+  "triangles": 384,
+  "limit": 500,
+  "parts": [
+   "Amarelo_FFCB2E",
+   "Gasto_6E707A_Concrete",
+   "Pivot",
+   "Preto_26262E"
+  ],
+  "part_centers": {
+   "Amarelo_FFCB2E": [
+    0.0,
+    0.215,
+    0.0
+   ],
+   "Gasto_6E707A_Concrete": [
+    -0.054,
+    0.429,
+    -1.738
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Preto_26262E": [
+    0.0,
+    0.215,
+    0.0
+   ]
+  },
+  "min": [
+   -1.5,
+   -0.05,
+   -23.0
+  ],
+  "max": [
+   1.5,
+   0.457,
+   23.0
+  ],
+  "center": [
+   0.0,
+   0.203,
+   0.0
+  ],
+  "size": [
+   3.0,
+   0.507,
+   46.0
+  ],
+  "longest": 46.0,
+  "pivot": true,
+  "drawn": 384,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaMeioFio",
+  "triangles": 192,
+  "limit": 220,
+  "parts": [
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Racha_8E90A0",
+   "Sarjeta_AEB0BA_Concrete"
+  ],
+  "part_centers": {
+   "Pedra_FAF8F2": [
+    0.0,
+    0.212,
+    0.025
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Racha_8E90A0": [
+    2.86,
+    0.273,
+    -0.053
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    0.0,
+    0.214,
+    -0.515
+   ]
+  },
+  "min": [
+   -10.14,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   10.14,
+   0.457,
+   0.49
+  ],
+  "center": [
+   0.0,
+   0.203,
+   -0.505
+  ],
+  "size": [
+   20.28,
+   0.507,
+   1.99
+  ],
+  "longest": 20.28,
+  "pivot": true,
+  "drawn": 192,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaMeioFioCurto",
+  "triangles": 60,
+  "limit": 220,
+  "parts": [
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Sarjeta_AEB0BA_Concrete"
+  ],
+  "part_centers": {
+   "Pedra_FAF8F2": [
+    0.0,
+    0.212,
+    0.025
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    0.0,
+    0.179,
+    -0.515
+   ]
+  },
+  "min": [
+   -2.64,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   2.64,
+   0.45,
+   0.49
+  ],
+  "center": [
+   0.0,
+   0.2,
+   -0.505
+  ],
+  "size": [
+   5.28,
+   0.5,
+   1.99
+  ],
+  "longest": 5.28,
+  "pivot": true,
+  "drawn": 60,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaMeioFioCurtoNeon",
+  "triangles": 64,
+  "limit": 220,
+  "parts": [
+   "Friso_46E0FF_Neon",
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Sarjeta_AEB0BA_Concrete"
+  ],
+  "part_centers": {
+   "Friso_46E0FF_Neon": [
+    0.0,
+    0.342,
+    -0.261
+   ],
+   "Pedra_FAF8F2": [
+    0.0,
+    0.212,
+    0.025
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    0.0,
+    0.179,
+    -0.515
+   ]
+  },
+  "min": [
+   -2.64,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   2.64,
+   0.45,
+   0.49
+  ],
+  "center": [
+   0.0,
+   0.2,
+   -0.505
+  ],
+  "size": [
+   5.28,
+   0.5,
+   1.99
+  ],
+  "longest": 5.28,
+  "pivot": true,
+  "drawn": 64,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaMeioFioCurtoNobre",
+  "triangles": 64,
+  "limit": 220,
+  "parts": [
+   "Filete_FFC440_Metal",
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Sarjeta_AEB0BA_Concrete"
+  ],
+  "part_centers": {
+   "Filete_FFC440_Metal": [
+    0.0,
+    0.353,
+    -0.293
+   ],
+   "Pedra_FAF8F2": [
+    0.0,
+    0.212,
+    0.025
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    0.0,
+    0.179,
+    -0.515
+   ]
+  },
+  "min": [
+   -2.64,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   2.64,
+   0.45,
+   0.49
+  ],
+  "center": [
+   0.0,
+   0.2,
+   -0.505
+  ],
+  "size": [
+   5.28,
+   0.5,
+   1.99
+  ],
+  "longest": 5.28,
+  "pivot": true,
+  "drawn": 64,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaMeioFioNeon",
+  "triangles": 154,
+  "limit": 220,
+  "parts": [
+   "Friso_46E0FF_Neon",
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Sarjeta_AEB0BA_Concrete"
+  ],
+  "part_centers": {
+   "Friso_46E0FF_Neon": [
+    0.0,
+    0.342,
+    -0.261
+   ],
+   "Pedra_FAF8F2": [
+    0.0,
+    0.212,
+    0.025
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    0.0,
+    0.179,
+    -0.515
+   ]
+  },
+  "min": [
+   -10.14,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   10.14,
+   0.45,
+   0.49
+  ],
+  "center": [
+   0.0,
+   0.2,
+   -0.505
+  ],
+  "size": [
+   20.28,
+   0.5,
+   1.99
+  ],
+  "longest": 20.28,
+  "pivot": true,
+  "drawn": 154,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaMeioFioNobre",
+  "triangles": 149,
+  "limit": 220,
+  "parts": [
+   "Filete_FFC440_Metal",
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Sarjeta_AEB0BA_Concrete"
+  ],
+  "part_centers": {
+   "Filete_FFC440_Metal": [
+    0.0,
+    0.353,
+    -0.293
+   ],
+   "Pedra_FAF8F2": [
+    0.0,
+    0.212,
+    0.025
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    0.0,
+    0.179,
+    -0.515
+   ]
+  },
+  "min": [
+   -10.14,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   10.14,
+   0.45,
+   0.49
+  ],
+  "center": [
+   0.0,
+   0.2,
+   -0.505
+  ],
+  "size": [
+   20.28,
+   0.5,
+   1.99
+  ],
+  "longest": 20.28,
+  "pivot": true,
+  "drawn": 154,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaMeioFioQuina",
+  "triangles": 155,
+  "limit": 160,
+  "parts": [
+   "Asfalto_70727C_Concrete",
+   "Calcada_ECE0CA",
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Raio_C4523A",
+   "Sarjeta_AEB0BA_Concrete"
+  ],
+  "part_centers": {
+   "Asfalto_70727C_Concrete": [
+    3.737,
+    0.108,
+    -3.737
+   ],
+   "Calcada_ECE0CA": [
+    3.05,
+    0.3,
+    -3.05
+   ],
+   "Pedra_FAF8F2": [
+    3.235,
+    0.212,
+    -3.235
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Raio_C4523A": [
+    2.959,
+    0.3,
+    -2.959
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    3.737,
+    0.182,
+    -3.737
+   ]
+  },
+  "min": [
+   -0.05,
+   -0.05,
+   -7.5
+  ],
+  "max": [
+   7.5,
+   0.45,
+   0.05
+  ],
+  "center": [
+   3.725,
+   0.2,
+   -3.725
+  ],
+  "size": [
+   7.55,
+   0.5,
+   7.55
+  ],
+  "longest": 7.55,
+  "pivot": true,
+  "drawn": 155,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaMeioFioQuinaNeon",
+  "triangles": 153,
+  "limit": 160,
+  "parts": [
+   "Asfalto_70727C_Concrete",
+   "Calcada_ECE0CA",
+   "Friso_46E0FF_Neon",
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Raio_C4523A",
+   "Sarjeta_AEB0BA_Concrete"
+  ],
+  "part_centers": {
+   "Asfalto_70727C_Concrete": [
+    3.737,
+    0.108,
+    -3.737
+   ],
+   "Calcada_ECE0CA": [
+    3.05,
+    0.3,
+    -3.05
+   ],
+   "Friso_46E0FF_Neon": [
+    3.175,
+    0.342,
+    -3.175
+   ],
+   "Pedra_FAF8F2": [
+    3.235,
+    0.212,
+    -3.235
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Raio_C4523A": [
+    2.959,
+    0.3,
+    -2.959
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    3.737,
+    0.044,
+    -3.737
+   ]
+  },
+  "min": [
+   -0.05,
+   -0.05,
+   -7.5
+  ],
+  "max": [
+   7.5,
+   0.45,
+   0.05
+  ],
+  "center": [
+   3.725,
+   0.2,
+   -3.725
+  ],
+  "size": [
+   7.55,
+   0.5,
+   7.55
+  ],
+  "longest": 7.55,
+  "pivot": true,
+  "drawn": 153,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaMeioFioQuinaNobre",
+  "triangles": 145,
+  "limit": 160,
+  "parts": [
+   "Asfalto_70727C_Concrete",
+   "Calcada_ECE0CA",
+   "Filete_FFC440_Metal",
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Raio_C4523A",
+   "Sarjeta_AEB0BA_Concrete"
+  ],
+  "part_centers": {
+   "Asfalto_70727C_Concrete": [
+    3.737,
+    0.108,
+    -3.737
+   ],
+   "Calcada_ECE0CA": [
+    3.05,
+    0.3,
+    -3.05
+   ],
+   "Filete_FFC440_Metal": [
+    3.17,
+    0.353,
+    -3.17
+   ],
+   "Pedra_FAF8F2": [
+    3.235,
+    0.212,
+    -3.235
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Raio_C4523A": [
+    2.959,
+    0.3,
+    -2.959
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    3.737,
+    0.044,
+    -3.737
+   ]
+  },
+  "min": [
+   -0.05,
+   -0.05,
+   -7.5
+  ],
+  "max": [
+   7.5,
+   0.45,
+   0.05
+  ],
+  "center": [
+   3.725,
+   0.2,
+   -3.725
+  ],
+  "size": [
+   7.55,
+   0.5,
+   7.55
+  ],
+  "longest": 7.55,
+  "pivot": true,
+  "drawn": 153,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaRampa",
+  "triangles": 359,
+  "limit": 500,
+  "parts": [
+   "Azul_2C70CE",
+   "Pedra_FAF8F2",
+   "Pivot",
+   "Sarjeta_AEB0BA_Concrete",
+   "Simbolo_F6F5F0",
+   "Tatil_FFCB2E"
+  ],
+  "part_centers": {
+   "Azul_2C70CE": [
+    0.0,
+    0.194,
+    -0.44
+   ],
+   "Pedra_FAF8F2": [
+    0.0,
+    0.212,
+    0.025
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sarjeta_AEB0BA_Concrete": [
+    0.0,
+    0.179,
+    -0.515
+   ],
+   "Simbolo_F6F5F0": [
+    -0.066,
+    0.245,
+    -0.463
+   ],
+   "Tatil_FFCB2E": [
+    0.0,
+    0.343,
+    1.24
+   ]
+  },
+  "min": [
+   -3.14,
+   -0.05,
+   -1.5
+  ],
+  "max": [
+   3.14,
+   0.45,
+   1.94
+  ],
+  "center": [
+   0.0,
+   0.2,
+   0.22
+  ],
+  "size": [
+   6.28,
+   0.5,
+   3.44
+  ],
+  "longest": 6.28,
+  "pivot": true,
+  "drawn": 359,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaRemendo1",
+  "triangles": 124,
+  "limit": 220,
+  "parts": [
+   "Piche_2E303A_Concrete",
+   "Pivot",
+   "Remendo_4E5262_Concrete",
+   "Rolo_5C6172_Concrete"
+  ],
+  "part_centers": {
+   "Piche_2E303A_Concrete": [
+    -0.011,
+    0.01,
+    0.005
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Remendo_4E5262_Concrete": [
+    -0.008,
+    0.015,
+    -0.002
+   ],
+   "Rolo_5C6172_Concrete": [
+    -0.02,
+    0.036,
+    -0.025
+   ]
+  },
+  "min": [
+   -2.937,
+   -0.05,
+   -1.888
+  ],
+  "max": [
+   2.916,
+   0.05,
+   1.898
+  ],
+  "center": [
+   -0.011,
+   0.0,
+   0.005
+  ],
+  "size": [
+   5.853,
+   0.1,
+   3.786
+  ],
+  "longest": 5.853,
+  "pivot": true,
+  "drawn": 124,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaRemendo2",
+  "triangles": 145,
+  "limit": 220,
+  "parts": [
+   "Piche_2E303A_Concrete",
+   "Pivot",
+   "Remendo_4E5262_Concrete"
+  ],
+  "part_centers": {
+   "Piche_2E303A_Concrete": [
+    -0.001,
+    0.024,
+    0.027
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Remendo_4E5262_Concrete": [
+    0.003,
+    0.015,
+    0.021
+   ]
+  },
+  "min": [
+   -1.858,
+   -0.05,
+   -1.462
+  ],
+  "max": [
+   1.855,
+   0.05,
+   1.516
+  ],
+  "center": [
+   -0.001,
+   0.0,
+   0.027
+  ],
+  "size": [
+   3.713,
+   0.1,
+   2.978
+  ],
+  "longest": 3.713,
+  "pivot": true,
+  "drawn": 145,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaRemendo3",
+  "triangles": 163,
+  "limit": 220,
+  "parts": [
+   "Piche_2E303A_Concrete",
+   "Pivot",
+   "Registro_30384E",
+   "Registro_4E5870",
+   "Remendo_4E5262_Concrete",
+   "Rolo_5C6172_Concrete"
+  ],
+  "part_centers": {
+   "Piche_2E303A_Concrete": [
+    -0.001,
+    0.01,
+    -0.021
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Registro_30384E": [
+    0.3,
+    0.076,
+    2.6
+   ],
+   "Registro_4E5870": [
+    0.31,
+    0.045,
+    2.6
+   ],
+   "Remendo_4E5262_Concrete": [
+    -0.001,
+    0.015,
+    -0.019
+   ],
+   "Rolo_5C6172_Concrete": [
+    -0.03,
+    0.036,
+    0.0
+   ]
+  },
+  "min": [
+   -1.049,
+   -0.05,
+   -5.45
+  ],
+  "max": [
+   1.047,
+   0.076,
+   5.407
+  ],
+  "center": [
+   -0.001,
+   0.013,
+   -0.021
+  ],
+  "size": [
+   2.096,
+   0.126,
+   10.858
+  ],
+  "longest": 10.858,
+  "pivot": true,
+  "drawn": 163,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaSeta",
+  "triangles": 55,
+  "limit": 160,
+  "parts": [
+   "Pivot",
+   "Tinta_F6F5F0"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_F6F5F0": [
+    0.0,
+    0.025,
+    0.0
+   ]
+  },
+  "min": [
+   -1.3,
+   -0.05,
+   -4.0
+  ],
+  "max": [
+   1.3,
+   0.05,
+   4.0
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "size": [
+   2.6,
+   0.1,
+   8.0
+  ],
+  "longest": 8.0,
+  "pivot": true,
+  "drawn": 55,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaTachao",
+  "triangles": 66,
+  "limit": 80,
+  "parts": [
+   "Pivot",
+   "Tachao_FFCB2E",
+   "Vidrinho_FFE98A_Neon"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tachao_FFCB2E": [
+    0.0,
+    0.07,
+    0.0
+   ],
+   "Vidrinho_FFE98A_Neon": [
+    0.0,
+    0.098,
+    0.0
+   ]
+  },
+  "min": [
+   -0.23,
+   -0.05,
+   -0.25
+  ],
+  "max": [
+   0.23,
+   0.16,
+   0.25
+  ],
+  "center": [
+   0.0,
+   0.055,
+   0.0
+  ],
+  "size": [
+   0.46,
+   0.21,
+   0.5
+  ],
+  "longest": 0.5,
+  "pivot": true,
+  "drawn": 66,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaTrinca1",
+  "triangles": 51,
+  "limit": 160,
+  "parts": [
+   "Pivot",
+   "Trinca_3A3C48_Concrete"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Trinca_3A3C48_Concrete": [
+    0.05,
+    0.018,
+    -0.05
+   ]
+  },
+  "min": [
+   -3.6,
+   -0.05,
+   -1.7
+  ],
+  "max": [
+   3.7,
+   0.05,
+   1.6
+  ],
+  "center": [
+   0.05,
+   0.0,
+   -0.05
+  ],
+  "size": [
+   7.3,
+   0.1,
+   3.3
+  ],
+  "longest": 7.3,
+  "pivot": true,
+  "drawn": 51,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaTrinca2",
+  "triangles": 66,
+  "limit": 200,
+  "parts": [
+   "Pivot",
+   "Trinca_3A3C48_Concrete"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Trinca_3A3C48_Concrete": [
+    -0.025,
+    0.018,
+    0.0
+   ]
+  },
+  "min": [
+   -2.3,
+   -0.05,
+   -1.75
+  ],
+  "max": [
+   2.25,
+   0.05,
+   1.75
+  ],
+  "center": [
+   -0.025,
+   0.0,
+   0.0
+  ],
+  "size": [
+   4.55,
+   0.1,
+   3.5
+  ],
+  "longest": 4.55,
+  "pivot": true,
+  "drawn": 66,
+  "script": "RuaNova.py"
+ },
+ {
+  "name": "RuaTrinca3",
+  "triangles": 148,
+  "limit": 200,
+  "parts": [
+   "Flor_F6F5F0",
+   "Mato_56B84E",
+   "Miolo_FFCB2E",
+   "Pivot",
+   "Trinca_3A3C48_Concrete"
+  ],
+  "part_centers": {
+   "Flor_F6F5F0": [
+    -0.06,
+    0.671,
+    -0.05
+   ],
+   "Mato_56B84E": [
+    0.113,
+    0.33,
+    0.133
+   ],
+   "Miolo_FFCB2E": [
+    -0.067,
+    0.7,
+    -0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Trinca_3A3C48_Concrete": [
+    0.05,
+    0.018,
+    -0.408
+   ]
+  },
+  "min": [
+   -2.6,
+   -0.05,
+   -1.4
+  ],
+  "max": [
+   2.7,
+   0.725,
+   0.635
+  ],
+  "center": [
+   0.05,
+   0.338,
+   -0.383
+  ],
+  "size": [
+   5.3,
+   0.775,
+   2.035
+  ],
+  "longest": 5.3,
+  "pivot": true,
+  "drawn": 148,
+  "script": "RuaNova.py"
  }
 ]

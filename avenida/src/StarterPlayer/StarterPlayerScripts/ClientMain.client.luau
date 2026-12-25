@@ -1085,3 +1085,13 @@ end)
 if not alarmOk then
 	warn("[ClientMain] Alarm falhou:", alarmErr)
 end
+
+-- as poças da Cidade Neon: o espirro de quem corre, o tombo do policial e a poça que enche de novo; puro enfeite (ele mesmo ouve o Event)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("PuddleFX")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] PuddleFX falhou:", err)
+	end
+end)
