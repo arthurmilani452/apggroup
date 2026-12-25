@@ -67,12 +67,14 @@ def mapa():
 
 @pytest.fixture(scope="module")
 def desenho():
-    """{modelo: [(rótulo, vértices no frame da âncora)]} do Entradas.py, como desenhado."""
+    """{modelo: [(rótulo, vértices no frame da âncora)]} do Entradas.py e do arco do Cofrao.py, como desenhados."""
     pytest.importorskip("bpy")
     sys.path.insert(0, BLENDER)
+    import Cofrao
     import Entradas
 
-    return {m.name: [(g["label"], [tuple(v.co) for v in g["bm"].verts]) for g in m.groups.values() if g["label"] != "Pivot"] for m in Entradas.build()}
+    models = [*Entradas.build(), Cofrao.arco_financeiro()]
+    return {m.name: [(g["label"], [tuple(v.co) for v in g["bm"].verts]) for g in m.groups.values() if g["label"] != "Pivot"] for m in models}
 
 
 # ---------------------------------------------------------------------------------------------------- os modelos

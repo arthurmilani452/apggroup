@@ -25,7 +25,7 @@ import em_breve  # noqa: E402
 import estica  # noqa: E402
 import lawn  # noqa: E402
 import world  # noqa: E402
-from test_blender_models import rows, seen  # noqa: E402
+from test_blender_models import PENDING_MODELS, rows, seen  # noqa: E402
 from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs, _flag, _kids, _name, _pos, _prop, _size,  # noqa: E402
                           _walk, _zone_centres)
 
@@ -342,7 +342,7 @@ def test_anchor_colors_name_the_model_parts(mapa):
     bad = set()
     for m in _walk(ws):
         attrs = _attrs(m)
-        if m.get("class") == "Model" and "Model3D" in attrs:
+        if m.get("class") == "Model" and "Model3D" in attrs and attrs["Model3D"] not in PENDING_MODELS:  # (sem linha ainda: a frente dele confere)
             labels = {p.split("_")[0] for p in stats[attrs["Model3D"]]["parts"]}
             bad |= {(attrs["Model3D"], k, _name(m)) for k in attrs if k.startswith("Color_") and k[6:] not in labels}
     assert bad == set(), sorted(bad)
