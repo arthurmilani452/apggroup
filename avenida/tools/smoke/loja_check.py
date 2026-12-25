@@ -385,7 +385,7 @@ local ok, err = pcall(function()
 	local Hud = require(Client.Hud)
 	local hudGui = Instance.new("ScreenGui")
 	hudGui.Name, hudGui.Parent = "AvenidaHud", playerGui
-	for k, v in { MaxStamina = 100, Stamina = 82, BaseWalkSpeed = 27.5 } do me:SetAttribute(k, v) end
+	for k, v in { MaxStamina = 100, Stamina = 82, BaseWalkSpeed = 28.8 } do me:SetAttribute(k, v) end
 	Hud.Mount(hudGui)
 	local danced = 0
 	Hud.OnDance = function() danced += 1 end
