@@ -40,8 +40,11 @@ local started = false
 
 type Note = (Instance, number, number) -> ()
 
--- a parada que ficou pronta e ela ainda não foi ver
+-- a parada que ficou pronta e ela ainda não foi ver. De ficha limpa ela volta para a barraca, onde não há alçapão: o aviso espera a casa de tijolo
 local function news(): number?
+	if (tonumber(latest and latest.House) or 0) < C.House then
+		return nil
+	end
 	return Rules.News(Rules.Clean(latest and latest.Tunnel), Workspace:GetServerTimeNow() - LATE)
 end
 

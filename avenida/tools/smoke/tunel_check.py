@@ -604,6 +604,10 @@ run("mapa", function()
 	prompt:SetAttribute("ObjectKey", "TUNNEL_HATCH")
 	prompt.Parent = point
 	local function tap() _G.Tela.ProximityPromptService.PromptTriggered:Fire(prompt, player) task.wait(0.6) end
+	local calls = #news
+	Tunnel.SetSnapshot({ House = 1, Wallet = 1e6, Tunnel = { Level = 1, Digging = math.floor(now()) - 9, Saves = { 12, 29, 45, 60, 72, 86 } } })
+	task.wait(1.3)
+	r.semCasa = { #news - calls, #toasts, Tunnel.NightNote() == nil } -- limpou a ficha com a obra andando: sem casa de tijolo, nenhum aviso
 	Tunnel.SetSnapshot({ House = 3, Wallet = 1e6, Tunnel = { Level = 1, Digging = math.floor(now()) - 9, Saves = { 12, 29, 45, 60, 72, 86 } } })
 	task.wait(1.3)
 	r.sino = { news[#news], table.clone(toasts) }
@@ -686,6 +690,7 @@ def check_world(result):
     a = get("sozinha") or {}
     row(a.get("free") is True and near(a.get("film"), 2.95, 0.2) and a.get("left") == [False] * 4, f"sem aviso nenhum, ela acaba sozinha ({a.get('film')}, {a.get('left')})")
     row(get("sino") == [True, ["O Doutor Tatu terminou: PRAIA!"]] and get("apagou") is False, f"o ! da Base acende com a parada pronta, com um aviso, e apaga quando ela é vista ({get('sino')}, {get('apagou')})")
+    row(get("semCasa") == [0, 0, True], f"quem limpou a ficha com a obra andando só é avisado quando tiver a casa de tijolo outra vez ({get('semCasa')})")
     row(get("abre") == [True, "Seen", True] and get("fecha") is True, f"o botão do alçapão abre o mapa e inaugura; longe dele o mapa se fecha ({get('abre')}, {get('fecha')})")
     n = get("nao") or [0, [], 0, [], ""]
     row(n[0] is True and n[1] == ["Ride", 2] and n[2] is False and n[3] == ["Com a polícia atrás, não! Despiste ela primeiro"] and n[4] == "Custom", f"o servidor disse não: um aviso, e nada de cena ({n})")
