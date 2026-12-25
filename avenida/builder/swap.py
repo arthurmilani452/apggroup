@@ -18,7 +18,7 @@ from rbxlx import V3
 NIGHT_WINDOWS = frozenset({
     "CasinhaBairro1", "CasinhaBairro2", "CasinhaBairro3", "Mansao", "BarcoPesca",
     "TorreRelogio", "QuiosquePraia", "TorreSalvaVidas", "CasaVila1", "CasaVila2", "Farol",
-    "TremBrinquedo",
+    "TremBrinquedo", "TorreFinanceira1", "TorreFinanceira2", "TorreFinanceira3", "TorreFinanceira4",
 })
 # O mesmo com outro rótulo no lugar de Janela, e o letreiro que acende inteiro, sempre, na cor dele (NightSign): a janela do lado das
 # lojas; a lâmpada dos postes das zonas (apagada de dia) e as da bandeirinha (a noite mais viva, ruas.py). Nenhuma peça nova: a que já

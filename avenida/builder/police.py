@@ -27,6 +27,7 @@ CURB = travessas.ASPHALT  # a beira do asfalto; a viatura fica encostada nela
 GAP = 0.6  # folga entre a viatura e a sarjeta (studs)
 LANE_MIN = 14.0  # só pistas com pelo menos isso de comprimento hospedam o posto (a viatura fica ao lado, com folga)
 STEP = 4.0  # de quanto em quanto se tenta um lugar ao longo da pista
+CORNER = 4.0  # longe disto da curva da esquina de uma travessa: ninguém para carro na boca da rua
 WIDTH = 0.5  # a folga extra (studs) de cada lado ao conferir a viatura com o mapa
 
 NAVY, WHITE, GLASS, WHEEL = (28, 46, 108), (240, 242, 248), (60, 85, 120), (34, 34, 40)
@@ -113,7 +114,7 @@ def build_police(m, shop_folder, walkways):
             while abs(k) * STEP <= length / 2 - 2.0 + 1e-9:
                 spots.append((abs(cx + ux * k * STEP - center), cx + ux * k * STEP, cz + uz * k * STEP, ground))
                 k = -k if k > 0 else -k + 1
-        spots.sort()
+        spots = sorted(s for s in spots if all(abs(s[1] - x) >= travessas.MOUTH + CORNER + BODY_L / 2 for x, _ in travessas.mouths()))
         for _, px, pz, ground in spots:
             side = 1 if pz > 0 else -1
             cz = side * (CURB - GAP - BODY_W / 2)

@@ -20,6 +20,7 @@ import buildings  # noqa: E402
 import common  # noqa: E402
 import decor  # noqa: E402
 import neon  # noqa: E402
+import neon_chao  # noqa: E402
 import props  # noqa: E402
 import shops  # noqa: E402
 import world  # noqa: E402
@@ -312,7 +313,8 @@ def test_neon_manholes_steam(mapa):
 # ---------------------------------------------------------------------------- barraquinhas
 
 def test_food_stalls_off_the_paths(mapa):
-    """4 barraquinhas de lanche (BarracaLanche) na Cidade Neon, viradas para a pista, logo depois da calçada: só a Hitbox (o
+    """4 barraquinhas de lanche (BarracaLanche) na Cidade Neon, viradas para a pista, logo depois da calçada (desde 25/12 uma delas mora no
+    beco do Arcade, virada para a travessa: builder/neon_chao.py): só a Hitbox (o
     balcão) colide; a Hitbox fica fora da pista e da calçada (a 1 stud dela), fora da frente das faixas de pedestre (com 2 de
     folga), longe das lojas e dos pilares dos arcos, e não encosta em nada que colide; o letreiro LANCHES é do jogo (a
     chave NEON_SNACKS), Color_Toldo e Color_Neon repintam o toldo e o neon, e Blink pisca o neon."""
@@ -333,7 +335,8 @@ def test_food_stalls_off_the_paths(mapa):
         lo, hi = _aabb(hit)
         g = _ghost(m)
         side = 1 if g.p[2] > 0 else -1
-        assert _yaw(g) % 360 == pytest.approx(0 if side > 0 else 180)
+        alley = math.hypot(g.p[0] - neon_chao.STALL[0], g.p[2] - neon_chao.STALL[1]) < 0.1
+        assert _yaw(g) % 360 == pytest.approx(neon_chao.STALL[2] % 360 if alley else 0 if side > 0 else 180)
         assert min(abs(lo[2]), abs(hi[2])) >= world.WALK1 + 1.0 and _in_zone4(lo[0]) and _in_zone4(hi[0]), (lo, hi)
         for cx in crossings:
             assert hi[0] <= cx - decor.CROSSWALK_HALF - 2 or lo[0] >= cx + decor.CROSSWALK_HALF + 2, cx

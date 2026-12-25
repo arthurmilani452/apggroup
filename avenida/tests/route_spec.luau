@@ -65,10 +65,10 @@ return function(t)
 	t.check(mouth, "entra na avenida pela boca dela")
 
 	-- o Museu fica de um lado da rua e o Posto do outro, quase em frente: cada um sai pela própria porta
-	t.eq(R.Path(p(575, -45), p(100, 0), doors)[2].X, 560)
-	t.eq(R.Path(p(575, 45), p(100, 0), doors)[2].X, 595)
+	t.eq(R.Path(p(695, -56), p(100, 0), doors)[2].X, 680)
+	t.eq(R.Path(p(695, 56), p(100, 0), doors)[2].X, 715)
 	-- na calçada, encostado na vitrine, a seta não manda voltar para a porta
-	t.eq(R.Path(p(170, 23), p(60, 0), doors)[2].X, 60)
+	t.eq(R.Path(p(170, 34), p(60, 0), doors)[2].X, 60)
 
 	-- um prédio de canto (o Banco Cofrão), virado na rua: de lá de dentro sai primeiro pela porta dele, e de fora vai reto da calçada até ela
 	local k = math.sqrt(0.5)
@@ -90,10 +90,10 @@ return function(t)
 	t.check(visit[2].Z == -C.Lane and visit[3].X == gate.X and visit[3].Z == gate.Z and #visit == 4, "e entra pela porta")
 
 	-- dentro da mesma loja: direto ao caixa
-	local direct = R.Path(p(188, 40), p(195, 52), doors)
+	local direct = R.Path(p(188, 51), p(195, 63), doors)
 	t.eq(#direct, 2)
 	-- de uma loja para a vizinha: sai pela porta
-	local out = R.Path(p(210, 60), HB.Find("Quiosque").At, doors)
+	local out = R.Path(p(210, 71), HB.Find("Quiosque").At, doors)
 	t.eq(out[2].X, 195, "sai pela porta da Pastelaria")
 	t.eq(out[2].Z, C.Lane)
 

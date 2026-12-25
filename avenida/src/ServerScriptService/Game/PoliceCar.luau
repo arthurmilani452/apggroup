@@ -196,10 +196,10 @@ end
 -- Quando chamar
 ---------------------------------------------------------------------
 
--- o carro-forte na avenida (Game/Armored) passa pelo mesmo lugar: enquanto ele não vai embora, a viatura não sai da vaga
+-- o carro-forte na avenida (Game/Armored) passa pelo mesmo lugar, e a corrida (Game/Race) também: enquanto não acabam, a viatura não sai da vaga
 local function truckAround(): boolean
 	local truck = Registry.Armored
-	return truck ~= nil and truck.Busy ~= nil and truck.Busy()
+	return (truck ~= nil and truck.Busy ~= nil and truck.Busy()) or Workspace:GetAttribute("RaceAt") ~= nil
 end
 
 local function rich(player: any): boolean

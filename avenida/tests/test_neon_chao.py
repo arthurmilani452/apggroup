@@ -287,7 +287,7 @@ def test_puddles_lie_on_free_ground(sent):
         (x, y, z), r, water = _pos(p), p.props["CFrame"].r, p.attributes["Water"]
         assert p.attributes["Zone"] == 4 and 3 <= min(water.x, water.z) and max(water.x, water.z) <= 6.5
         assert x0 + 3 < x < x0 + world.ZL - 3 and abs(z) - 5.4 > world.WALK1 and y > 0
-        near += abs(z) < 40
+        near += abs(z) < world.WALK1 + 16
         for name, (bx, by, bz), (sx, sy, sz), ry, _ in boxes:
             if by + sy / 2 < 0.35 or by - sy / 2 > 5.5 or name in ("PocaNeon", "Reflexo") or name.startswith(("Zone", "Checker", "Hideout", "SafeZone")):
                 continue

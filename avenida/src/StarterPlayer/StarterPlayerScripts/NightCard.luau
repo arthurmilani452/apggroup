@@ -1,6 +1,7 @@
 --[[
 	NightCard (ModuleScript em StarterPlayer > StarterPlayerScripts): o cartão do cofre da noite, "enquanto você roncava...". Quem vigiou foi o
 	Caramelo, o vira-lata da rua, dormindo em serviço em cima do cofre.
+	  NightCard.Extra                  função que diz se há uma linha a mais (a mala que o Zé destrancou: Malas.NightNote) e a desenha
 	  NightCard.SetSnapshot(snapshot)  o ClientMain entrega cada State. Com Night = { Money, Away } o cartão espera a vez dele (ScreenTurn: nunca
 	                                   por cima do título, do tutorial, de um roubo ou de outro cartão) e abre uma vez por entrada
 	A noite passa em Config.NightVault.Show segundos: a lua atravessa o céu, a máquina da pessoa cospe notas que pulam para o cofre, o tempo
@@ -29,13 +30,15 @@ local UISound = require(script.Parent:WaitForChild("UISound"))
 
 local NightCard = {}
 
+NightCard.Extra = nil :: (() -> ((Instance, number, number) -> ())?)?
+
 local C = UI.Colors
 local V = Config.NightVault
 
 -- em pixels da tela de referência (1280 x 720): cabe no celular deitado e em pé
 local K = {
 	W = 620, H = 566,
-	Sky = 292, Gap = 12, Tube = 42,
+	Sky = 292, Gap = 12, Tube = 42, Note = 50,
 	Button = { W = 330, H = 72 },
 	Ground = 58, -- a altura do gramado
 	Machine = 156, Safe = 146,
@@ -245,8 +248,10 @@ local function draw(snapshot: any)
 	local night = snapshot.Night
 	local total, away = tonumber(night.Money) or 0, tonumber(night.Away) or 0
 	local open, asked, action = true, false, "AvenidaNightTake"
+	local note = if NightCard.Extra then NightCard.Extra() else nil
+	local more = if note then K.Note + K.Gap else 0
 	local shell = PanelKit.Shell({
-		Name = "NightCard", Width = K.W, Height = K.H, Title = Locale.T("NIGHT_TITLE"), HeaderColor = RIM,
+		Name = "NightCard", Width = K.W, Height = K.H + more, Title = Locale.T("NIGHT_TITLE"), HeaderColor = RIM,
 		OnClose = function()
 			open = false
 			ContextActionService:UnbindAction(action)
@@ -278,7 +283,10 @@ local function draw(snapshot: any)
 	local share = math.clamp(away / (V.Hours * 3600), 0, 1)
 	local clock = UI.label({ Name = "Time", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -40, 0, 27), Text = "", Font = UI.NumberFont, StrokeThickness = 3, ZIndex = 8, Parent = tube })
 
-	local spot = K.Sky + K.Tube + 2 * K.Gap
+	if note then
+		note(shell.Body, K.Sky + K.Tube + 2 * K.Gap, K.Note)
+	end
+	local spot = K.Sky + K.Tube + 2 * K.Gap + more
 	local hush = UI.label({ Name = "Hush", Position = UDim2.fromOffset(0, spot + 16), Size = UDim2.new(1, 0, 0, 30), Text = Locale.T("NIGHT_WAIT"), Font = UI.NumberFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 4, Parent = shell.Body })
 
 	local button: TextButton? = nil

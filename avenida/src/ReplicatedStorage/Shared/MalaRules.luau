@@ -15,7 +15,8 @@
 	  MalaRules.Best(achados, mala)                     - os que ela pode trazer agora: os mais raros que faltam, até a raridade dela
 	  MalaRules.Golden(achados) / Count(achados)        - tem os oito?; quantos tem
 	  MalaRules.Encode(state) / Decode(texto)           - o que aparece na bancada, num atributo do terreno (quem visita também vê)
-	  MalaRules.Clock(segundos)                         - "5h 08min", "29:41": nunca mostra zero antes da hora
+	  MalaRules.Next(state)                             - a que abre primeiro (ou a que já abriu): é dela o número na placa da bancada
+	  MalaRules.Clock(segundos)                         - "1:42:10", "29:41": nunca mostra zero antes da hora
 ]]
 
 local Config = require(script.Parent.Config)
@@ -299,13 +300,20 @@ function MalaRules.Decode(text: any): State
 	return state
 end
 
+function MalaRules.Next(state: State): Mala?
+	local first: Mala? = nil
+	for _, one in state.List do
+		if not first or one.Ready < first.Ready or (one.Ready == first.Ready and one.Slot < first.Slot) then
+			first = one
+		end
+	end
+	return first
+end
+
 function MalaRules.Clock(seconds: any): string
 	local left = math.ceil(math.max(0, number(seconds, 0)))
-	if left < 3600 then
-		return string.format("%d:%02d", left // 60, left % 60)
-	end
-	local minutes = math.ceil(left / 60)
-	return if minutes % 60 == 0 then minutes // 60 .. "h" else string.format("%dh %02dmin", minutes // 60, minutes % 60)
+	local hours, minutes = left // 3600, left // 60 % 60
+	return if hours > 0 then string.format("%d:%02d:%02d", hours, minutes, left % 60) else string.format("%d:%02d", minutes, left % 60)
 end
 
 return MalaRules

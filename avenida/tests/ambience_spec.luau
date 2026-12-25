@@ -19,6 +19,7 @@ return function(t)
 		Deserto = "som_deserto",
 		["Cidade Neon"] = "som_neon",
 		["Bairro Nobre"] = "som_nobre",
+		["Centro Financeiro"] = "som_bairro", -- a rua de cidade, com a buzina de longe
 	}
 	t.eq(R.Key(Config, 0), "som_praca", "a praça (zona 0) toca o chafariz")
 	t.eq(R.Key(Config, 0, false), "som_praca", "sem o Natal, o chafariz")
@@ -35,9 +36,9 @@ return function(t)
 			withSound += 1
 		end
 	end
-	t.eq(withSound, 5, "cinco zonas abertas com som (e a praça)")
-	-- as zonas em obra (Centro Financeiro, Montanha Nevada, Vulcão) ficam em silêncio, e zona que não existe também
-	t.eq(R.Key(Config, 6), nil, "o Centro Financeiro fica em silêncio")
+	t.eq(withSound, Config.Map.ActiveZones, "toda zona aberta com som (e a praça)")
+	-- as zonas em obra (Montanha Nevada, Vulcão) ficam em silêncio, e zona que não existe também
+	t.eq(R.Key(Config, 7), nil, "a Montanha Nevada fica em silêncio")
 	t.eq(R.Key(Config, 99), nil, "zona que não existe")
 	t.eq(R.Key(Config, -1), nil, "ainda sem zona")
 
@@ -50,7 +51,7 @@ return function(t)
 	t.eq(R.SoundId(Config, {}, 0), "", "sem nenhum ID, silêncio")
 
 	-- os 6 sons foram enviados ao grupo (tools/roblox_assets.py --kind audio) e o jogo usa esses IDs
-	for zone = 0, 5 do
+	for zone = 0, Config.Map.ActiveZones do
 		local key = A.Zones[zone]
 		local id = ids[key]
 		t.check(type(id) == "string" and id:match("^rbxassetid://%d+$") ~= nil, key .. " tem ID no AssetIds")

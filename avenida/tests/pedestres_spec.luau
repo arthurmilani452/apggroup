@@ -61,8 +61,28 @@ return function(t)
 			t.check(table.find(pool, who) ~= nil, "pessoa de outra zona")
 			used[who] = (used[who] or 0) + 1
 		end
+		local all = 0
 		for _, who in pool do
-			t.check((used[who] or 0) >= math.floor(P.PerPlayer / #pool) and (used[who] or 0) <= math.ceil(P.PerPlayer / #pool), "zona " .. zone .. ": gente repetida demais")
+			all += PedRig.Often(LOOK, zone, who)
+		end
+		for _, who in pool do
+			local share = P.PerPlayer * PedRig.Often(LOOK, zone, who) / all
+			t.check((used[who] or 0) >= math.floor(share) and (used[who] or 0) <= math.ceil(share), "zona " .. zone .. ": gente repetida demais")
+		end
+		-- no Centro Financeiro quem mais se vê é gente de terno; nas outras zonas todo mundo aparece igual
+		local suits = 0
+		for who, count in used do
+			suits += if LOOK.People[who].Id == "Executivo" then count else 0
+		end
+		t.check(if zone == 6 then suits * 2 >= P.PerPlayer - 2 else suits <= math.ceil(P.PerPlayer / #pool), ("zona %d: %d de terno"):format(zone, suits))
+	end
+	for zone, often in LOOK.Often do
+		for id, times in often do
+			local found = false
+			for _, who in PedRig.Pool(LOOK, zone) do
+				found = found or LOOK.People[who].Id == id
+			end
+			t.check(found and times > 1, id .. " não anda na zona " .. zone)
 		end
 	end
 

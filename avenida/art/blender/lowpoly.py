@@ -504,6 +504,7 @@ class Model:
         self.crisp = None  # (rótulos, studs): as peças que se movem ou letras com o alívio mais fino que o resto do modelo (lighten)
         self.far = None  # quantos triângulos ficam de longe: as formas menores vão para o rótulo Perto, que a tela esconde (settle)
         self.keep = set()  # rótulos que nunca viram Perto (os olhos, a boca)
+        self.heavy = False  # a face grande manda na sombra da beirada (weigh): quina redonda com um passo só, sem mancha na face reta
         self.loose = []  # as formas à espera do settle: (tamanho, triângulos, rótulo, cor, material, malha)
         self.attach_to = None  # peça soldada num membro do R15 (attach): {"part", "point", "size"}
 
@@ -731,6 +732,8 @@ class Model:
             mesh.materials.append(make_material(name, group["color"], group["material"]))
             obj = bpy.data.objects.new(name, mesh)
             bpy.context.scene.collection.objects.link(obj)
+            if self.heavy:
+                weigh(obj)
             objects.append(obj)
         return objects
 
@@ -791,6 +794,19 @@ def reset_scene():
     # 1 unidade do Blender = 1 cm no FBX = 1 stud no Roblox (o importador do Roblox lê centímetros como studs)
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 0.01
+
+
+def weigh(obj):
+    """Normais pesadas pela área (Model.heavy): em cada ponto liso manda a face maior. A pedra comprida fica reta e só a beirada dela arredonda."""
+    mod = obj.modifiers.new("peso", "WEIGHTED_NORMAL")
+    mod.mode, mod.weight, mod.keep_sharp = "FACE_AREA_WITH_ANGLE", 50, True
+    old = obj.data
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    obj.modifiers.remove(mod)
+    name = old.name
+    obj.data = mesh
+    bpy.data.meshes.remove(old)
+    mesh.name = name
 
 
 def make_material(name, color, material):

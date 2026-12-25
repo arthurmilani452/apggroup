@@ -15,7 +15,8 @@
 	  • Spin     (a âncora, "<rótulo>:<rpm>"): a peça que se mexe <rótulo> gira no rpm em volta do eixo dela (a roda-gigante,
 	             as pás do moinho, a luz do farol, o carrossel, os itens das vitrines, o Rolo da máquina de dinheiro). Pula as
 	             âncoras com Hover (o Hover já gira). Item escondido (transparente) ou tirado do mapa dorme, sem erro; com menos
-	             movimento (LessMotion) fica parado;
+	             movimento (LessMotion) fica parado. Cada peça sai de um ponto da volta; SpinPhase (graus) escolhe o ponto: é o das
+	             engrenagens da Relojoaria, que encaixam uma na outra;
 	  • Clock    (a torre do relógio): os ponteiros (Pivot_Ponteiro...; os PonteiroMin... são dos minutos) andam com a hora do
 	             DayCycle, desenhados nas 12;
 	  • Bob      (os barcos): o clone do modelo sobe e desce ±Bob.Amp e inclina de leve;
@@ -915,7 +916,8 @@ local HANDLERS: { [string]: any } = {
 			if not (label and rpm and pos) then
 				return nil
 			end
-			return { pos = pos, label = label, rpm = rpm, fixed = ghostOf(inst) ~= nil }
+			local phase = inst:GetAttribute("SpinPhase")
+			return { pos = pos, label = label, rpm = rpm, phase = phase, fixed = ghostOf(inst) ~= nil }
 		end,
 		step = function(e: Entry, t: number)
 			local c = moverOf(e, e.label, t)
@@ -925,7 +927,8 @@ local HANDLERS: { [string]: any } = {
 			if not e.fixed then
 				e.pos = c.base.Position -- fora do Swaps (sem Anchor): o ponto é o da peça
 			end
-			moveTo(c, if calm then nil else c.base * CFrame.Angles(0, R.SpinAngle(t, e.rpm) + e.index * 2.4, 0))
+			local turn = R.SpinAngle(t, e.rpm) + R.SpinPhase(e.index, e.phase)
+			moveTo(c, if calm then nil else c.base * CFrame.Angles(0, turn, 0))
 		end,
 	},
 	Clock = {

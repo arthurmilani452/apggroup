@@ -235,7 +235,7 @@ return function(t)
 	local function prove(street: string)
 		CURB, SIDE, LONG = MAP.AvenueWidth / 2, P.Cut.Street, MAP.ZoneLength / 200
 		WALL = SIDE + 3.5
-		for zone = 2, 5 do
+		for zone = 2, MAP.ActiveZones do
 			local level = R.LevelToEscape(zone)
 			for _, extra in if show then { -8, -4, 0, 8 } else { 0 } do
 				local pace = mult * (T.Base + T.Per * math.max(0, level + extra))

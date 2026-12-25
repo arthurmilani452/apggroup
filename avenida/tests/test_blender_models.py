@@ -14,6 +14,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "builder"))
+import interiors  # noqa: E402
 import small_shops  # noqa: E402
 
 AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
@@ -41,9 +42,9 @@ def rows():
         return {row["name"]: row for row in json.load(f)}
 
 
-# modelos de âncora ainda sem linha no models.json: hoje, os das lojinhas (a lista esvazia sozinha quando eles chegam; o
-# test_builder.py conta cada um pelo máximo do contrato)
-PENDING_MODELS = frozenset(small_shops.max_triangles()) - set(rows())
+# modelos de âncora ainda sem linha no models.json: os das lojinhas e os das lojas grandes por dentro (a lista esvazia sozinha quando
+# eles chegam; o test_builder.py conta cada um pelo máximo do contrato)
+PENDING_MODELS = frozenset({**small_shops.max_triangles(), **interiors.max_triangles()}) - set(rows())
 
 
 def seen(row):
@@ -1846,7 +1847,7 @@ def test_door_model_open_and_closed_leave_the_shop_free():
     """A porta do Blender em cada loja, fechada e aberta (Config.ShopDoors.Angle pela dobradiça, para dentro e para fora,
     girando no eixo Y como o ShopDoors): nenhum triângulo opaco (o vidro não conta) na linha da câmera da revelação até o
     caixa (do começo e do fim do movimento) e, aberta, nenhum vértice da fachada (Fachada<ShopId>) nem do interior
-    (Interior<ShopId>) dentro da folha."""
+    (Dentro<ShopId>) dentro da folha."""
     import bmesh
     from mathutils import Vector
 
@@ -1865,7 +1866,7 @@ def test_door_model_open_and_closed_leave_the_shop_free():
         lines = [(Vector((s * a[0], a[1], a[2])), Vector((s * b[0], b[1], b[2])), name)
                  for a, b, name in _sight_lines(shops, sid, shop)[:2]]
         # o resto da loja no frame da fachada (x = s·u, y acima do piso, z = d)
-        solid = [(name, v.co.copy()) for name in (f"Fachada{sid}", f"Interior{sid}") for g in others[name].groups.values()
+        solid = [(name, v.co.copy()) for name in (f"Fachada{sid}", f"Dentro{sid}") for g in others[name].groups.values()
                  if g["label"] != "Pivot" for v in g["bm"].verts]
         for anchor, _ in _door_leaves(shop):
             cf = anchor.props["CFrame"]

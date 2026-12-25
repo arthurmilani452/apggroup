@@ -5,7 +5,7 @@
 	      Primeira vez (atributo Tutorial = 0): a cena de abertura (o Opening, 15 s, com o Pular), que acaba na base do jogador com a câmera
 	      já na do jogo: sem JOGAR, o tutorial começa ali. O boneco de verdade nasce atrás dela, escondido e parado, até ela dar a vez.
 	      Se ela parar no meio: o logo com o JOGAR em cima da base (sai sozinho em Config.Opening.TitleStay s). Se não der para montar:
-	      voo longo, praça -> zona 5 -> volta -> desce até o terreno (~9 s).
+	      voo longo, praça -> fim da avenida -> volta -> desce até o terreno (~9 s).
 	      Depois: voo curto (vai e volta devagar pela avenida). JOGAR / Pular funcionam a qualquer momento.
 	      onPlay() é chamado UMA vez, quando o servidor já pode criar o boneco (o ClientMain manda o TitleDone): ao sair ou, na abertura,
 	      no primeiro quadro na base. Se algo falhar, ou se passar Config.Cutscenes.Title.Timeout sem clique, sai sozinho: o jogador nunca

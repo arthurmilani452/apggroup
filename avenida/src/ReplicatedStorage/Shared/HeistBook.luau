@@ -24,7 +24,7 @@ local HeistBook = {}
 
 local ICONS = {
 	Pastelaria = "pastelaria", Quiosque = "quiosque", Posto = "posto", Eletronicos = "eletronicos", Joalheria = "joalheria", MuseuSol = "museu",
-	Padaria = "padaria", Sorveteria = "sorveteria", Brinquedos = "brinquedos", Arcade = "arcade", Relojoaria = "relojoaria",
+	Padaria = "padaria", Sorveteria = "sorveteria", Brinquedos = "brinquedos", Arcade = "arcade", Relojoaria = "relojoaria", Cofrao = "cofre",
 }
 local R = Config.Route
 

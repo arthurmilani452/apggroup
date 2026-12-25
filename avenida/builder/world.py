@@ -2477,7 +2477,6 @@ def _ladder(zone, kind, name, s, x, z, ry, inner, edge):
 #   square  meio lado do quadrado em volta do chafariz                   ring    o hexágono de fora: raio, lados, giro do 1º canto
 #   height  altura da peça Lane (a pista fica no fundo dela)
 WALK = dict(body=1.0, foot=0.5, step=0.5, head=5.5, slack=0.05, min=10.0, square=13.5, ring=(31.0, 6, 30.0), height=1.0)
-LAMP_FOOT = 0.8  # meia largura da base do poste da calçada (decor.street_lamp, a peça Base de 1,6)
 # |z| da linha das calçadas: na faixa de andar, com o corpo rente à faixa de serviço (os postes e os móveis ficam lá), longe das folhas das
 # portas das lojas, que abrem para fora
 LANE_Z = travessas.SPLIT + WALK["body"] + 0.1
@@ -2658,7 +2657,7 @@ def build_walkways(m, shop_folder):
 # outro chão a mais de flat) ou bateria em alguma coisa que aparece ou colide (os postes não contam: passar rente a um poste é
 # rápido e o bicho não colide); ali o bicho anda atrás do dono (CritterRules.PetSpot). As peças batem por conta (_pet_lane); o
 # piso é conferido a cada pet_step studs.
-CRITTERS = dict(flock=8.0, flocks=4, lane_gap=2.5, spawn_gap=12.0, sand=(12.0, 6.0), sands=2, sand_z=(30.0, TERRAIN["Shore"] - ground.BEACH_DRY - 1),
+CRITTERS = dict(flock=8.0, flocks=4, lane_gap=2.5, spawn_gap=12.0, sand=(12.0, 6.0), sands=2, sand_z=(41.0, TERRAIN["Shore"] - ground.BEACH_DRY - 1),
                 sand_end=14.0, step=0.5, step_sand=0.05, head=4.0, clear=1.5, flat=0.06, grid=2.0, height=1.0,
                 pet=dict(side=1.7, half=(1.45, 0.6), height=2.2), pet_step=0.5)
 LAMPS = ("StreetLamp", "GardenLamp")  # os Models dos postes (decor.street_lamp e decor.garden_lamp)
@@ -2715,10 +2714,10 @@ def _critter_spread(cands, count, first, apart):
     return chosen
 
 
-def build_critters(m, shop_folder, walkways):
-    """A pasta Critters com os lugares dos bichinhos (veja CRITTERS), a partir do mapa `m`, das lojas e das pistas dos pedestres."""
+def build_critters(m, solid, walkways):
+    """A pasta Critters com os lugares dos bichinhos (veja CRITTERS), a partir do mapa `m`, das lojas (solid) e das pistas dos pedestres."""
     folder = Inst("Folder", "Critters")
-    parts = _walk_parts([m, shop_folder])
+    parts = _walk_parts([m, *solid])
     cells = _critter_cells(parts)
     floors = [q for q in parts if q[1][-1] <= CRITTERS["step"]]
     floor_cells = _critter_cells(floors)
@@ -2949,23 +2948,24 @@ def build_world(asset_ids=None):
         plots.add(build_plot(i, ang))
     zones = Inst("Folder", "Zones")
     build_zone_parts(zones)
-    shop_folder = shops.build_shops()
+    shop_folder = shops.build_shops(asset_ids)
     heists = museum.build()  # o Museu do Sol, no terreno vazio do Deserto (não sorteia)
     cofrao.grow(heists)  # o Banco Cofrão, no fim da zona 6: só entra quando ela abrir (Config.Map.ActiveZones; não sorteia)
     small = small_shops.build(m)  # as cinco lojinhas: tira só o enfeite do terreno delas (não sorteia)
     walkways = build_walkways(m, shop_folder)  # Task 34: as pistas dos pedestres, do mapa já montado (não sorteia)
     m.add(walkways)
-    m.add(build_critters(m, shop_folder, walkways))  # Task 35: os lugares dos bichinhos, do mapa e das pistas (não sorteia)
+    m.add(build_critters(m, [shop_folder, small], walkways))  # Task 35: os lugares dos bichinhos, do mapa e das pistas (não sorteia)
     import police  # Task 3 (parte C): os postos e as viaturas, do mapa e das pistas já montados (não sorteia); police importa world
     posts = police.build_police(m, shop_folder, walkways)
     import hideouts  # a fuga: esconderijos e bueiros, por cima de tudo o que já está montado (não sorteia); importa world
     hideouts.build_hideouts(m, [shop_folder, heists, small], walkways, posts)
     m.add(ruas.build(asset_ids or {}))  # a rua de cada zona e a noite: por último, no que sobrou livre (não sorteia)
     import neon_chao  # o chão molhado da Cidade Neon, os letreiros por quarteirão e o beco: com a zona toda montada (não sorteia)
-    if neon_chao.ON_NEW_STREET:  # na junção: os lugares dele ainda são da rua de antes (a frente do chão molhado acerta e liga)
-        neon_chao.build(m, asset_ids or {})
+    neon_chao.build(m, asset_ids or {})
     import labirinto  # o jardim da Madame, no Bairro Nobre: por cima de tudo o que já está montado (não sorteia)
     labirinto.build(m, asset_ids or {})
     import carros  # os carros parados no tamanho do boneco, com o mapa inteiro montado (não sorteia); importa world
     carros.grow([m, plots, shop_folder, heists, small, posts])
-    return [m, plots, zones, shop_folder, heists, small, posts]
+    import trem  # o Expresso Cochilo, no fundo do Deserto: por último, tira só o enfeite do terreno dele (não sorteia)
+    train = trem.build(m)
+    return [m, plots, zones, shop_folder, heists, small, posts, train]

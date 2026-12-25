@@ -13,6 +13,8 @@
 	  caixa do modelo e ajusta o tamanho ao da peça que ele troca (cofre, pistões, malote).
 	O Main liga este sistema antes dos outros: o PlotBuilder, o Carry, o Shops e o WeaponBuilder já acham
 	os modelos prontos em Models3D e trocam as peças pelo nome, sem mudar nada neles.
+	- Os modelos de um tema da Praça do mês que não vale agora (PlazaMonthRules.Asleep) nem são pedidos: fora da época não ocupam o servidor
+	  nem a memória do celular.
 	- Models.Natal() -> este servidor liga o Natal? Decidido uma vez só, na primeira pergunta (a pintura): a neve dos modelos e o
 	  cenário do Game/Natal nunca discordam, mesmo num servidor que liga na virada da data.
 ]]
@@ -22,8 +24,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Costume = require(ReplicatedStorage.Shared.Costume)
 local ModelNames = require(ReplicatedStorage.Shared.ModelNames)
 local NatalRules = require(ReplicatedStorage.Shared.NatalRules)
+local PlazaMonthRules = require(ReplicatedStorage.Shared.PlazaMonthRules)
 
 local Models = {}
 
@@ -155,8 +159,11 @@ end
 function Models.Init()
 	local shared, server = folder(ReplicatedStorage), folder(ServerStorage)
 	local names = {}
+	local asleep = PlazaMonthRules.Asleep(Config.PlazaMonth, Config.Natal, Costume.Pieces, os.time())
 	for name in Config.Models do
-		table.insert(names, name)
+		if not asleep[name] then
+			table.insert(names, name)
+		end
 	end
 	table.sort(names)
 	local sizes = ModelNames.FitSizes(Config)
