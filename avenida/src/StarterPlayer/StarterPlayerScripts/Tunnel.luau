@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local NightRules = require(Shared:WaitForChild("NightRules"))
@@ -102,7 +103,8 @@ function Tunnel.NightNote(other: (() -> Note?)?): Note?
 	end
 	told = stop
 	local function tatu(parent: Instance, tall: number, at: UDim2, tilt: number)
-		MalaModel.Picture(parent, "DoutorTatu", { AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(tall * 1.5, tall * 1.5), Rotation = tilt, ZIndex = 6 })
+		local name = if (AssetIds.tunel or "") ~= "" then "Tunel" else "DoutorTatu" -- o ícone do túnel, quando ele for enviado
+		MalaModel.Picture(parent, name, { AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(tall * 1.5, tall * 1.5), Rotation = tilt, ZIndex = 6 })
 	end
 	return function(parent: Instance, y: number, tall: number)
 		if bag then -- a mala do Zé e o túnel na mesma volta: o Doutor Tatu entra na linha dela
