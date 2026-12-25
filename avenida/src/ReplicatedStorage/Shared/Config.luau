@@ -4618,7 +4618,7 @@ Config.RevengeLook = {
 	-- parado e sai em Out s (com o dedo no botão, espera soltar até Hold s). Grace = um toque só fecha depois disto
 	Card = {
 		W = 500, H = 646, Paper = { 24, 20, 452, 512 }, Button = 88, DisplayOrder = 24, Tilt = -1.6,
-		Tv = 0.35, TvMax = 4.5, Wait = 45, Fall = 0.26, Nails = { 0.3, 0.48 }, Stay = 2.4, Out = 0.24, Hold = 1.5, Grace = 0.45,
+		Tv = 0.35, Wait = 45, Fall = 0.26, Nails = { 0.3, 0.48 }, Stay = 2.4, Out = 0.24, Hold = 1.5, Grace = 0.45,
 		Wood = { { 190, 132, 76 }, { 174, 117, 64 }, { 197, 141, 84 }, { 181, 124, 70 } }, Grain = { 122, 76, 40 },
 		Sheet = { { 250, 236, 202 }, { 232, 206, 152 } }, Ink = { 84, 44, 26 }, Red = { 206, 42, 52 }, Pay = { 36, 134, 66 },
 		Photo = { { 226, 194, 146 }, { 182, 138, 90 } },
