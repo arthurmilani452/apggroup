@@ -213,7 +213,13 @@ LoadingRules.Limits = {
 }
 
 -- o logo no mesmo lugar do logo da tela de título: na troca ele não sai do lugar
-LoadingRules.Logo = { Y = 0.31, Rotation = -4, W = 620, H = 230, Stamp = { X = 578, Y = 34, W = 142, H = 54, Rotation = 12 } }
+-- Line1 = "ROUBE A", em ouro, com o selo BETA do lado; Line2 = "AVENIDA", maior, branca com o lado vermelho (Side = o quanto ele desce), como no letreiro
+-- da praça e nas capas
+LoadingRules.Logo = {
+	Y = 0.31, Rotation = -4, W = 620, H = 230,
+	Line1 = { X = 0, Y = 0, W = 505, H = 106 }, Line2 = { X = 0, Y = 94, W = 620, H = 132 }, Side = 6,
+	Stamp = { X = 550, Y = 46, W = 138, H = 52, Rotation = 12 },
+}
 -- com a arte da capa no fundo: o logo sobe para não tampar o ladrão (e desce para o lugar do título na saída)
 LoadingRules.Cover = { LogoY = 0.2, Shade = 0.5 }
 
@@ -538,8 +544,13 @@ function LoadingView.Build(parent: Instance, options: Options): any
 	-- a última palavra fica sozinha embaixo: "ROUBE A" / "AVENIDA"
 	local word, rest = string.match(text.GAME_NAME, "^(.+)%s+(%S+)$")
 	logo = box({ Name = "Logo", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, L.Y), Size = UDim2.fromOffset(L.W, L.H), Rotation = L.Rotation, BackgroundTransparency = 1, ZIndex = 20, Parent = front })
-	label({ Name = "Line1", Size = UDim2.fromOffset(L.W, 120), Text = word or text.GAME_NAME, TextColor3 = GOLD, ZIndex = 20, Parent = logo }, 8)
-	label({ Name = "Line2", Position = UDim2.fromOffset(0, 112), Size = UDim2.fromOffset(L.W, 98), Text = rest or "", TextColor3 = GOLD, ZIndex = 20, Parent = logo }, 7)
+	local function line(name: string, at: any, down: number, said: string, color: Color3, thickness: number?)
+		label({ Name = name, Position = UDim2.fromOffset(at.X, at.Y + down), Size = UDim2.fromOffset(at.W, at.H), Text = said, TextColor3 = color, ZIndex = 20, Parent = logo }, thickness)
+	end
+	line("Line1", L.Line1, 0, word or text.GAME_NAME, GOLD, 8)
+	line("Line2Back", L.Line2, 0, rest or "", RED, 8)
+	line("Line2Side", L.Line2, L.Side, rest or "", RED, 8)
+	line("Line2", L.Line2, 0, rest or "", WHITE)
 	local stamp = box({ Name = "Stamp", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(L.Stamp.X, L.Stamp.Y), Size = UDim2.fromOffset(L.Stamp.W, L.Stamp.H), Rotation = L.Stamp.Rotation, BackgroundColor3 = RED, ZIndex = 21, Parent = logo },
 		{ corner(14), stroke(5) })
 	label({ Position = UDim2.new(0, 8, 0, 4), Size = UDim2.new(1, -16, 1, -8), Text = text.STAMP, Font = TITLE_FONT, ZIndex = 22, Parent = stamp }, 3)
@@ -8203,7 +8214,8 @@ Config.Cutscenes = {
 		Watchdog = 1, -- se a câmera ficar Scriptable sem cutscene, devolve a cada tanto (s)
 		OwnGuiPrefix = "Avenida", -- o título esconde só as telas do jogo com este começo de nome (as do Roblox, não)
 		LogoY = 0.31, LogoRotation = -4, PulseEvery = 1.4, PulseAmount = 0.07,
-		Stamp = { X = 578, Y = 34, W = 142, H = 54, Rotation = 12 }, -- o selo BETA no logo (o centro dele; a tela de carregamento tem o mesmo)
+		Line1 = { X = 0, Y = 0, W = 505, H = 106 }, Line2 = { X = 0, Y = 94, W = 620, H = 132 }, Side = 6, -- as duas linhas do nome e o lado vermelho da de baixo
+		Stamp = { X = 550, Y = 46, W = 138, H = 52, Rotation = 12 }, -- o selo BETA (o centro dele). A tela de carregamento tem os mesmos (carregando_spec)
 		Gold = { 255, 200, 61 },
 		-- os dois voos passam por cima dos arcos das zonas (até 54,7 de altura) e longe dos letreiros gigantes das lojas (test_letreiros.py)
 		-- voo longo (primeira vez, ~9 s): praça -> avenida até o fim -> volta -> desce até o terreno do jogador
@@ -86337,23 +86349,21 @@ function Cutscenes.Title(onPlay: () -> ())
 			Parent = group,
 		})
 		UI.autoScale(logo)
-		UI.label({
-			Name = "Line1",
-			Size = UDim2.fromOffset(620, 120),
-			Text = line1,
-			TextColor3 = gold,
-			StrokeThickness = 8,
-			Parent = logo,
-		})
-		UI.label({
-			Name = "Line2",
-			Position = UDim2.fromOffset(0, 112),
-			Size = UDim2.fromOffset(620, 98),
-			Text = line2,
-			TextColor3 = gold,
-			StrokeThickness = 7,
-			Parent = logo,
-		})
+		local function line(id: string, at: any, down: number, said: string, color: Color3, thickness: number)
+			UI.label({
+				Name = id,
+				Position = UDim2.fromOffset(at.X, at.Y + down),
+				Size = UDim2.fromOffset(at.W, at.H),
+				Text = said,
+				TextColor3 = color,
+				StrokeThickness = thickness,
+				Parent = logo,
+			})
+		end
+		line("Line1", TC.Line1, 0, line1, gold, 8)
+		line("Line2Back", TC.Line2, 0, line2, C.Red, 8)
+		line("Line2Side", TC.Line2, TC.Side, line2, C.Red, 8)
+		line("Line2", TC.Line2, 0, line2, Color3.new(1, 1, 1), 0)
 		local K = TC.Stamp
 		local stamp = UI.create("Frame", {
 			Name = "Stamp",

@@ -76,7 +76,13 @@ return function(t)
 	t.eq(R.Logo.Y, Config.Cutscenes.Title.LogoY)
 	t.eq(R.Logo.Rotation, Config.Cutscenes.Title.LogoRotation)
 	t.check(R.Cover.LogoY < R.Logo.Y and R.Cover.LogoY >= 0.16, "com a capa o logo sobe, sem sair da tela")
-	for k, v in Config.Cutscenes.Title.Stamp do
-		t.eq(R.Logo.Stamp[k], v, "o selo BETA do título: " .. k)
+	for _, part in { "Stamp", "Line1", "Line2" } do
+		for k, v in Config.Cutscenes.Title[part] do
+			t.eq(R.Logo[part][k], v, "o logo do título: " .. part .. "." .. k)
+		end
 	end
+	t.eq(R.Logo.Side, Config.Cutscenes.Title.Side)
+	local K, one, two = R.Logo.Stamp, R.Logo.Line1, R.Logo.Line2
+	t.check(K.X - K.W / 2 >= one.X + one.W - 26 and K.X + K.W / 2 <= R.Logo.W, "o selo fica do lado de ROUBE A, dentro do logo")
+	t.check(two.H > one.H and two.Y + two.H + R.Logo.Side <= R.Logo.H + 4, "AVENIDA é a palavra grande")
 end

@@ -2264,7 +2264,8 @@ Config.Cutscenes = {
 		Watchdog = 1, -- se a câmera ficar Scriptable sem cutscene, devolve a cada tanto (s)
 		OwnGuiPrefix = "Avenida", -- o título esconde só as telas do jogo com este começo de nome (as do Roblox, não)
 		LogoY = 0.31, LogoRotation = -4, PulseEvery = 1.4, PulseAmount = 0.07,
-		Stamp = { X = 578, Y = 34, W = 142, H = 54, Rotation = 12 }, -- o selo BETA no logo (o centro dele; a tela de carregamento tem o mesmo)
+		Line1 = { X = 0, Y = 0, W = 505, H = 106 }, Line2 = { X = 0, Y = 94, W = 620, H = 132 }, Side = 6, -- as duas linhas do nome e o lado vermelho da de baixo
+		Stamp = { X = 550, Y = 46, W = 138, H = 52, Rotation = 12 }, -- o selo BETA (o centro dele). A tela de carregamento tem os mesmos (carregando_spec)
 		Gold = { 255, 200, 61 },
 		-- os dois voos passam por cima dos arcos das zonas (até 54,7 de altura) e longe dos letreiros gigantes das lojas (test_letreiros.py)
 		-- voo longo (primeira vez, ~9 s): praça -> avenida até o fim -> volta -> desce até o terreno do jogador

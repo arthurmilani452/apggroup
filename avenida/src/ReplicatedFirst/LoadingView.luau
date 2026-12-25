@@ -231,8 +231,13 @@ function LoadingView.Build(parent: Instance, options: Options): any
 	-- a última palavra fica sozinha embaixo: "ROUBE A" / "AVENIDA"
 	local word, rest = string.match(text.GAME_NAME, "^(.+)%s+(%S+)$")
 	logo = box({ Name = "Logo", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, L.Y), Size = UDim2.fromOffset(L.W, L.H), Rotation = L.Rotation, BackgroundTransparency = 1, ZIndex = 20, Parent = front })
-	label({ Name = "Line1", Size = UDim2.fromOffset(L.W, 120), Text = word or text.GAME_NAME, TextColor3 = GOLD, ZIndex = 20, Parent = logo }, 8)
-	label({ Name = "Line2", Position = UDim2.fromOffset(0, 112), Size = UDim2.fromOffset(L.W, 98), Text = rest or "", TextColor3 = GOLD, ZIndex = 20, Parent = logo }, 7)
+	local function line(name: string, at: any, down: number, said: string, color: Color3, thickness: number?)
+		label({ Name = name, Position = UDim2.fromOffset(at.X, at.Y + down), Size = UDim2.fromOffset(at.W, at.H), Text = said, TextColor3 = color, ZIndex = 20, Parent = logo }, thickness)
+	end
+	line("Line1", L.Line1, 0, word or text.GAME_NAME, GOLD, 8)
+	line("Line2Back", L.Line2, 0, rest or "", RED, 8)
+	line("Line2Side", L.Line2, L.Side, rest or "", RED, 8)
+	line("Line2", L.Line2, 0, rest or "", WHITE)
 	local stamp = box({ Name = "Stamp", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(L.Stamp.X, L.Stamp.Y), Size = UDim2.fromOffset(L.Stamp.W, L.Stamp.H), Rotation = L.Stamp.Rotation, BackgroundColor3 = RED, ZIndex = 21, Parent = logo },
 		{ corner(14), stroke(5) })
 	label({ Position = UDim2.new(0, 8, 0, 4), Size = UDim2.new(1, -16, 1, -8), Text = text.STAMP, Font = TITLE_FONT, ZIndex = 22, Parent = stamp }, 3)

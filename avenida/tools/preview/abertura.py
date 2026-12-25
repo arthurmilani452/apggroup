@@ -274,8 +274,11 @@ def overlay(photo, f, frame, sign):
         s = FIX["mark"]["Wide" if w > h else "Tall"] * min(S["Max"], max(S["Min"], min(w / S["RefW"], h / S["RefH"])))
         mark = Image.new("RGBA", (int(760 * s), int(400 * s)), (0, 0, 0, 0))
         pen = ImageDraw.Draw(mark)
-        for text, y, size, fill in (("ROUBE A", 60, 112, "#FFC83D"), ("AVENIDA", 161, 98, "#FFC83D"), ("ESSA É A SUA BASE", 251, 58, "#FFFFFF")):
-            word(pen, text, 380 * s, (y + 60) * s, size * s, fill=fill)
+        # as contas do Config.Cutscenes.Title: ROUBE A à esquerda, em ouro; AVENIDA maior, branca com o lado vermelho
+        for text, x, y, size, fill in (("ROUBE A", 252, 53, 100, "#FFC83D"), ("AVENIDA", 310, 160, 124, "#FF3455"), ("AVENIDA", 310, 166, 124, "#FF3455"),
+                                       ("ESSA É A SUA BASE", 310, 258, 56, "#FFFFFF")):
+            word(pen, text, (x + 70) * s, (y + 60) * s, size * s, fill=fill)
+        pen.text((380 * s, 220 * s), "AVENIDA", font=ImageFont.truetype(FONT, int(124 * s)), fill="#FFFFFF", anchor="mm")
         mark = mark.rotate(4, resample=Image.BICUBIC)
         layer.alpha_composite(mark, (int(w / 2 - 380 * s), int(bar + 4 - 60 * s)))
     photo = photo.convert("RGBA")

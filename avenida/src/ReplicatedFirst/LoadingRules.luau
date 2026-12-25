@@ -18,7 +18,13 @@ LoadingRules.Limits = {
 }
 
 -- o logo no mesmo lugar do logo da tela de título: na troca ele não sai do lugar
-LoadingRules.Logo = { Y = 0.31, Rotation = -4, W = 620, H = 230, Stamp = { X = 578, Y = 34, W = 142, H = 54, Rotation = 12 } }
+-- Line1 = "ROUBE A", em ouro, com o selo BETA do lado; Line2 = "AVENIDA", maior, branca com o lado vermelho (Side = o quanto ele desce), como no letreiro
+-- da praça e nas capas
+LoadingRules.Logo = {
+	Y = 0.31, Rotation = -4, W = 620, H = 230,
+	Line1 = { X = 0, Y = 0, W = 505, H = 106 }, Line2 = { X = 0, Y = 94, W = 620, H = 132 }, Side = 6,
+	Stamp = { X = 550, Y = 46, W = 138, H = 52, Rotation = 12 },
+}
 -- com a arte da capa no fundo: o logo sobe para não tampar o ladrão (e desce para o lugar do título na saída)
 LoadingRules.Cover = { LogoY = 0.2, Shade = 0.5 }
 

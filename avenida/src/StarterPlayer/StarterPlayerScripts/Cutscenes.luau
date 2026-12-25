@@ -1115,23 +1115,21 @@ function Cutscenes.Title(onPlay: () -> ())
 			Parent = group,
 		})
 		UI.autoScale(logo)
-		UI.label({
-			Name = "Line1",
-			Size = UDim2.fromOffset(620, 120),
-			Text = line1,
-			TextColor3 = gold,
-			StrokeThickness = 8,
-			Parent = logo,
-		})
-		UI.label({
-			Name = "Line2",
-			Position = UDim2.fromOffset(0, 112),
-			Size = UDim2.fromOffset(620, 98),
-			Text = line2,
-			TextColor3 = gold,
-			StrokeThickness = 7,
-			Parent = logo,
-		})
+		local function line(id: string, at: any, down: number, said: string, color: Color3, thickness: number)
+			UI.label({
+				Name = id,
+				Position = UDim2.fromOffset(at.X, at.Y + down),
+				Size = UDim2.fromOffset(at.W, at.H),
+				Text = said,
+				TextColor3 = color,
+				StrokeThickness = thickness,
+				Parent = logo,
+			})
+		end
+		line("Line1", TC.Line1, 0, line1, gold, 8)
+		line("Line2Back", TC.Line2, 0, line2, C.Red, 8)
+		line("Line2Side", TC.Line2, TC.Side, line2, C.Red, 8)
+		line("Line2", TC.Line2, 0, line2, Color3.new(1, 1, 1), 0)
 		local K = TC.Stamp
 		local stamp = UI.create("Frame", {
 			Name = "Stamp",
