@@ -38,6 +38,7 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "MesaSorvete": 15, "EstanteBrinquedos": 15, "TremBrinquedo": 15, "Fliperama": 15, "MaquinaGarra": 15, "RelogioPendulo": 15,
             "Maquina": 15,  # as de dinheiro da base (a MaquinaGarra vem antes)
             "BalcaoRelojoeiro": 15,
+            "Sala": 15, "Mesao": 15, "Vivo": 15,  # as lojinhas por dentro (o Mesao também antes da Mesa)
             # atrás das cercas e no horizonte
             "CasinhaBairro": 50, "Mansao": 50, "Predio": 50, "Montanha": 100, "Mesa": 100, "Morro": 100, "Vulcao": 100,
             "TorreHorizonte": 100}

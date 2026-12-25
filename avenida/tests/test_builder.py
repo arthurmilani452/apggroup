@@ -1902,13 +1902,16 @@ def _budget_numbers(ws):
     used = set()
     # o miúdo (até Config.Details.Size studs, sem peça que se mexe) some da tela de longe, com qualquer gráfico (ModelCull)
     tiny = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"^Config\.Details = \{([^}]*)\}", _config(), re.M).group(1))}
-    details = set()
+    details, rooms = set(), {}
     for m in _anchored(ws):
         attrs = _attrs(m)
         scale = attrs.get("Model3DScale", 1)
         size = stats[attrs["Model3D"]].get("longest", 1e9) * (max(scale) if isinstance(scale, tuple) else scale)
-        if size <= tiny["Size"] and not any(k.startswith("Pivot_") for k in attrs):
-            x, _, z = _pos(_kids(m)["Anchor"])
+        x, _, z = _pos(_kids(m)["Anchor"])
+        if "CullAt" in attrs:  # o que fica dentro de uma loja: some da tela a CullAt studs da porta, com qualquer gráfico
+            assert not any(k.startswith("Pivot_") for k in attrs), (attrs["Model3D"], "peça que se mexe nunca some: âncora separada")
+            rooms[(attrs["Model3D"], round(x, 2), round(z, 2))] = attrs["CullAt"] + tiny["CullMargin"]
+        elif size <= tiny["Size"] and not any(k.startswith("Pivot_") for k in attrs):
             details.add((attrs["Model3D"], round(x, 2), round(z, 2)))
     seen = []  # (x, z, triângulos, até onde aparece) de tudo que a conta por vista soma
     for name, (x, _, z), _, _ in common.ANCHORS:
@@ -1919,7 +1922,8 @@ def _budget_numbers(ws):
             inside += tris
         else:
             outside += tris
-        far = tiny["ModelCullRange"] + tiny["CullMargin"] if (name, round(x, 2), round(z, 2)) in details else VIEW_RADIUS
+        spot = (name, round(x, 2), round(z, 2))
+        far = rooms.get(spot) or (tiny["ModelCullRange"] + tiny["CullMargin"] if spot in details else VIEW_RADIUS)
         seen.append((x, z, tris, min(far, VIEW_RADIUS)))
     houses = [f"Casa{n}" for n in range(1, 5) if f"Casa{n}" in stats]
     locks = [name for name in stats if name.startswith("Trava") and stats[name]["script"] == "Travas.py"]
@@ -2023,7 +2027,7 @@ def test_swap_triangle_budget(tmp_path):
         se veem da praça e da zona 1, então a vista conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com
         as fachadas das lojas a zona 1 passou de 450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir;
         R-A16d: com os itens das vitrines (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000). O miúdo (flor, arbusto,
-        cone: Config.Details) some da tela a 195 studs e só conta até lá;
+        cone: Config.Details) some da tela a 195 studs e só conta até lá, e o de dentro das lojas (o atributo CullAt), a 175;
     (b) o mapa todo dentro dos muros, até 1.312.000 (R-A16d; era 1.000.000, 1.200.000 e 1.250.000; as entradas das zonas, #91, são os marcos da
         avenida: 34.000 a mais no mapa todo e 10.000 na pior vista, que vê uma ou duas de cada vez);
     (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),

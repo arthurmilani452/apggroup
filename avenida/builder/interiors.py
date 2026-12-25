@@ -39,6 +39,11 @@ Shared/LootSpots.luau (loot_luau), que a parte D lê.
 # vidro do Roblox fica opaco e esconde as joias, as bebidas, as telas e os itens das vitrines
 GLASS_ALPHA = {"Vidro": 0.55}
 
+# O que fica dentro de uma loja só é desenhado com a câmera a até isto da porta dela (o atributo CullAt da âncora, ModelCull): do fundo da
+# loja maior até a porta são 84 studs, e da rua, a esta distância, só se vê o vidro. Vale para toda sala nova (lojinha, vagão...), que não
+# pode ter peça que se mexe (Pivot_<Rótulo>: essas nunca somem; ficam numa âncora só delas, leves)
+CULL_AT = 150.0
+
 # as raridades (spec A.10, parte D), da mais comum à mais rara, e a cor do brilho de cada uma (o anel de luz do pedestal)
 RARITIES = ("Comum", "Raro", "Epico", "Lendario")
 RARITY_COLOR = dict(Comum=(70, 225, 95), Raro=(60, 150, 255), Epico=(178, 84, 255), Lendario=(255, 192, 36))

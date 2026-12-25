@@ -3043,6 +3043,23 @@ Config.Models = {
 	VovoSaia = 106848206601916,
 	VovoXale = 121612663392114,
 	Vulcao = 79549723127454,
+	-- as lojinhas por dentro (art/blender/Sala<Loja>.py): a sala, o balcão e o que se mexe de cada uma. 0 = ainda não enviado: ficam os blocos
+	SalaPadaria = 0,
+	MesaoPadaria = 0,
+	VivoPadaria = 0,
+	SalaSorveteria = 0,
+	MesaoSorveteria = 0,
+	VivoSorveteria = 0,
+	SalaBrinquedos = 0,
+	MesaoBrinquedos = 0,
+	VivoBrinquedos = 0,
+	SalaArcade = 0,
+	MesaoArcade = 0,
+	VivoArcade = 0,
+	SalaRelojoaria = 0,
+	MesaoRelojoaria = 0,
+	VivoRelojoaria = 0,
+	VivoRelojoaria2 = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
