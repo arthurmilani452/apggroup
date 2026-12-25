@@ -148,8 +148,8 @@ local ok, err = pcall(function()
 	local function chase(m, id) m:SetAttribute("Target", id) task.wait(0.3) end
 	at(cop, 34, 0)
 	chase(cop, 1)
-	r.loop = step:Count() - alone
 	frames(1.5)
+	r.loop = step:Count() - alone
 	r.farTension = { gui.Enabled, gui.Left.BackgroundTransparency, camera.FieldOfView }
 	at(cop, 14, 3)
 	frames(1)
@@ -265,6 +265,7 @@ local ok, err = pcall(function()
 	task.wait()
 	r.calmTint = #_G.Tela.Lens:GetChildren()
 	player:SetAttribute("LessMotion", nil)
+	frames(0.1) -- a câmera volta a abrir (o laço do Lens)
 	-- 9) a viatura: anda pela tela e cada peça volta exatamente para onde estava; a Hitbox não é da tela
 	for k, v in { ParkX = 501, ParkZ = 14.87, ParkYaw = 90, RideX = 560, RideZ = -5.5, RideYaw = 0 } do car:SetAttribute(k, v) end
 	local PM = require(Shared.PoliceMoves)
