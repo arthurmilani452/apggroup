@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local BagRules = require(ReplicatedStorage.Shared.BagRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local CarryRules = require(ReplicatedStorage.Shared.CarryRules)
+local CofraoRules = require(ReplicatedStorage.Shared.CofraoRules)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Rng = require(ReplicatedStorage.Shared.Rng)
 local ShineRules = require(ReplicatedStorage.Shared.ShineRules)
@@ -365,6 +366,14 @@ local function onPickup(d: Dropped, player: Player)
 	end
 	local blockedUntil = d.blocked[player.UserId]
 	if blockedUntil and os.clock() < blockedUntil then
+		return
+	end
+	-- o malote do Banco Cofrão pede no chão o mesmo que pede lá dentro: senão era só alguém derrubar um para a conta nova
+	local may, missing = CofraoRules.MayPick(d.m, dataOf(player))
+	if not may then
+		if missing then
+			notify(player, missing, nil, "bad")
+		end
 		return
 	end
 	local action = CarryRules.OnPickup(d.m, player.UserId)
