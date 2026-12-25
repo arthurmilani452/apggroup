@@ -982,6 +982,11 @@ return {
 		RACE_FAST = "Essa não valeu: você pulou um pedaço da rua!",
 		-- o Expresso Cochilo, o trem do Deserto (Game/Train)
 		TRAIN_SLAM = "Porta na cara!",
+		-- a Roda das Frutas (Game/Wheel; na tela, o WheelRide)
+		WHEEL_SIGN = "RODA DAS FRUTAS",
+		WHEEL_RULER = "SÓ SOBE QUEM\nFOR MAIOR\nQUE O SIRI",
+		PROMPT_WHEEL = "Subir",
+		PROMPT_WHEEL_NAME = "Roda das Frutas",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -1958,5 +1963,10 @@ return {
 		RACE_FAST = "That one didn't count: you skipped a piece of the street!",
 		-- the Snooze Express, the desert train (Game/Train)
 		TRAIN_SLAM = "Door slam!",
+		-- the Fruit Wheel (Game/Wheel; on screen, WheelRide)
+		WHEEL_SIGN = "FRUIT WHEEL",
+		WHEEL_RULER = "RIDERS MUST BE\nTALLER THAN\nTHE CRAB",
+		PROMPT_WHEEL = "Ride",
+		PROMPT_WHEEL_NAME = "Fruit Wheel",
 	},
 }

@@ -1337,6 +1337,8 @@ Config.Terrain = {
 		Material = "LeafyGrass",
 		Blend = 2,
 		Road = { Half = 39 }, -- pista, guias e calçadas (|z| até 35) nas zonas de Grass, com folga
+		-- a travessa da zona de Grass (a Rua do Fiado, builder/travessas.py): X do meio, meia largura e até que |z| vai, com folga
+		Streets = { { X = 261.5, Half = 20, To = 172 } },
 		Plaza = { Radius = 50 }, -- 16 lados em volta da praça (raio da praça 45)
 		Path = { Width = 20, Inside = 4 }, -- caminho de 8 + bordas de pedra (9,3) + folga de voxel e de mistura
 		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad, o FarmPad, a mesa do plano e o palco da esteira
@@ -2125,6 +2127,22 @@ Config.Trampoline = { Height = 30, CarryHeight = 8, Cooldown = 0.5, Reach = 7, D
 -- e outra; a raiz fica Hang studs abaixo do cabo (o builder/zipline.py tem o mesmo); Rate toques no prompt por segundo
 Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, Rate = 2 }
 
+-- A Roda das Frutas (a roda-gigante da Praia): Shared/WheelRides faz as contas; no servidor, o Game/Wheel; na tela, o StarterPlayerScripts/WheelRide.
+-- O tamanho dela vem do mapa (builder/fruit_wheel.py: os atributos do modelo FruitWheel). Graus, studs e segundos
+Config.Wheel = {
+	Idle = 3, -- vazia, o ritmo de sempre: uma volta em 2 minutos (graus/s)
+	Cruise = 16.5, Ramp = 15, -- com gente: a subida até o alto leva uns 12 s; a arrancada e a freada (graus/s²)
+	Lead = 0.25, -- o servidor avisa cada mudança do giro este tanto antes de ela valer: dá tempo de chegar em todas as telas
+	Load = 1.2, Unload = 0.9, -- a cabine espera embaixo enquanto a pessoa senta, e enquanto sai
+	Top = 7, -- parada lá em cima: a cena da avenida e o tempo de apertar o PULA!
+	Past = 50, -- o PULA! ainda vale até tantos graus depois do alto
+	Cooldown = 2, Rate = 2, Slack = 4, -- entre uma volta e outra; toques no prompt por segundo; a folga na distância do prompt
+	Swing = { Push = 2.8, Spring = 14, Drag = 1.1, Max = 1.8 }, -- o balanço da cabine: até Max graus (elas quase se encostam)
+	-- o voo de guarda-sol: Speed para a frente, caindo Fall por segundo, depois de um pulinho (Hop, com Gravity até o guarda-sol segurar); vira Turn
+	-- graus/s. O servidor confere com folga: Slack studs de distância, High de altura e Late segundos
+	Fly = { Speed = 34, Fall = 9, Hop = 14, Gravity = 40, Turn = 90, Slack = 24, High = 9, Late = 2.5 },
+}
+
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
@@ -2142,7 +2160,8 @@ Config.Tutorial = {
 	ZoneCheck = 0.5, -- de quanto em quanto tempo o servidor confere se o jogador entrou na zona 1 (passo 1) (s)
 	Zone1 = "Zone1", -- peça de Workspace.Zones que conta como "chegou na Pastelaria"
 	TargetShop = "Pastelaria", -- passos 1 e 2: o caixa dessa loja
-	WeaponId = "Chinelo", -- passo 5: a arma a comprar
+	WeaponId = "Chinelo", -- passo 5: a arma a comprar (qualquer outra também serve: StartRules.Armed)
+	Enough = 5, -- a partir desta entrega o passo 5 vale como feito
 	FarmLevel = 2, -- passo 4 vale como feito a partir deste nível de Farm
 	-- pílula no topo
 	PillW = 400, PillH = 46, PillWProgress = 520, ProgressW = 150, Gap = 6,
@@ -3043,7 +3062,6 @@ Config.Models = {
 	RelogioCuco = 99664764756786,
 	RelogioPendulo = 110937647290185,
 	RoboCorda = 109796312351853,
-	RodaGigante = 128605075184123,
 	RuaAgua = 0,
 	RuaBocaLobo = 0,
 	RuaBueiro = 0,
@@ -3165,6 +3183,18 @@ Config.Models = {
 	Podio = 0,
 	CronometroPlaca = 0,
 	CapivaraJuiza = 0,
+	-- a Roda das Frutas (art/blender/RodaFrutas.py, builder/fruit_wheel.py): a roda, o deck, o siri, as seis cabines e o guarda-sol de quem pula.
+	-- 0 = ainda não enviado: ficam os blocos
+	RodaFrutas = 0,
+	RodaBase = 0,
+	SiriRoda = 0,
+	CabineAbacaxi = 0,
+	CabineCaju = 0,
+	CabineCoco = 0,
+	CabineLimao = 0,
+	CabineManga = 0,
+	CabineMelancia = 0,
+	GuardaSolVoo = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que

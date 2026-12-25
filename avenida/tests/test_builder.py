@@ -19,6 +19,7 @@ import shops as shops_mod  # noqa: E402
 import bases  # noqa: E402
 import boats  # noqa: E402
 import carros  # noqa: E402
+import cofrao  # noqa: E402
 import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
 import ruas  # noqa: E402
@@ -27,9 +28,13 @@ import letreiros  # noqa: E402
 import interiors  # noqa: E402
 import small_shops  # noqa: E402
 import trampolines  # noqa: E402
+import travessas  # noqa: E402
 from test_blender_models import seen as seen_triangles  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# a avenida (Config.Map): de X0 a X0 + 8 zonas de ZL; a barreira fecha a última zona aberta; a rua vai de guia a guia (48) e as lojas começam em 35
+X0, ZL, HALF = common.MAP["AvenueStartX"], common.MAP["ZoneLength"], common.MAP["AvenueWidth"] / 2
+BARRIER, END = X0 + common.MAP["ActiveZones"] * ZL, X0 + common.MAP["AvenueLength"]
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
 CONFIG = os.path.join(SHARED, "Config.luau")
 
@@ -214,22 +219,23 @@ def test_plaza_and_spawn(tmp_path):
 
 def test_avenue_and_zones(tmp_path):
     ws = _kids(_workspace(tmp_path))
-    # a pista em peças Avenue lado a lado (Task 21: a da Cidade Neon é molhada), de 45 a 1645
+    # a pista em peças Avenue lado a lado (Task 21: a da Cidade Neon é molhada), da boca ao fim da zona 8
     pieces = sorted((p for p in ws["Map"].findall("Item") if _name(p) == "Avenue"), key=lambda p: _pos(p)[0])
     spans = [(_pos(p)[0] - _size(p)[0] / 2, _pos(p)[0] + _size(p)[0] / 2) for p in pieces]
-    assert spans[0][0] == 45 and spans[-1][1] == 1645 and all(a[1] == b[0] for a, b in zip(spans, spans[1:])), spans
+    assert (X0, ZL, HALF, END) == (45, 240, 24, 1965)
+    assert spans[0][0] == X0 and spans[-1][1] == END and all(a[1] == b[0] for a, b in zip(spans, spans[1:])), spans
     for avenue in pieces:
         _, _, az = _pos(avenue)
         _, _, sz = _size(avenue)
-        assert sz == 36 and az == 0
+        assert sz == 2 * (HALF - 1) and az == 0  # o asfalto para na sarjeta, 1 antes da guia de cada lado
     zones = _kids(ws["Zones"])
     assert sorted(zones) == [f"Zone{i}" for i in range(1, 9)]
     for n in range(1, 9):
         z = zones[f"Zone{n}"]
         x, _, zz = _pos(z)
         sx, sy, sz = _size(z)
-        assert (sx, sy, sz) == (200, 60, 2 * EDGE_WALLS["Side"])  # Task 32: de muro a muro em Z (Config.Terrain.Edge.Side)
-        assert x - sx / 2 == 45 + 200 * (n - 1) and x + sx / 2 == 45 + 200 * n
+        assert (sx, sy, sz) == (ZL, 60, 2 * EDGE_WALLS["Side"])  # Task 32: de muro a muro em Z (Config.Terrain.Edge.Side)
+        assert x - sx / 2 == X0 + ZL * (n - 1) and x + sx / 2 == X0 + ZL * n
         assert _attrs(z)["Zone"] == n
         assert _prop(z, "Transparency").text == "1"
         for flag in ("CanCollide", "CanTouch", "CanQuery"):
@@ -241,7 +247,7 @@ def test_barrier_and_soon_signs(tmp_path):
     barrier = _kids(ws["Map"])["Barrier"]
     bx, by, bz = _pos(barrier)
     sx, sy, sz = _size(barrier)
-    assert bx == 45 + 5 * 200 and sy >= 12 and sz >= 240 and sx >= 1
+    assert bx == BARRIER == X0 + 5 * ZL and sy >= 12 and sz >= 240 and sx >= 1
     assert _prop(barrier, "CanCollide") is None  # sólida (padrão)
     soon = [i for i in _walk(ws["Map"]) if i.get("class") == "TextLabel" and _attrs(i).get("TextKey") == "SOON"]
     assert len(soon) >= 3
@@ -262,7 +268,7 @@ def test_shops(tmp_path):
         assert _attrs(shop)["ShopId"] == sid and _attrs(shop)["Zone"] == common.SHOPS[sid][0]
         assert _attrs(kids["Register"])["ShopId"] == sid
         rx, _, rz = _pos(kids["Register"])
-        assert rx == 45 + common.SHOPS[sid][1] and abs(rz) > 18
+        assert rx == X0 + common.SHOPS[sid][1] and abs(rz) > HALF
         posts = list(kids["GuardPosts"].findall("Item"))
         assert sorted(_name(p) for p in posts) == [f"Post{i}" for i in range(1, count + 1)]
         for p in posts:
@@ -297,7 +303,7 @@ def test_shops_are_bigger(tmp_path):
         left, right = _pos(kids["FrontL"])[0] + _size(kids["FrontL"])[0] / 2, _pos(kids["FrontR"])[0] - _size(kids["FrontR"])[0] / 2
         assert abs((right - left) - 16) < 1e-6, (sid, right - left)
         s = shops_mod.SIDE[sid]
-        assert abs(abs(_pos(kids["Register"])[2]) - (24 + reg_d)) < 1e-6 and (_pos(kids["Register"])[2] > 0) == (s > 0)
+        assert shops_mod.EDGE == HALF + 11 and abs(abs(_pos(kids["Register"])[2]) - (shops_mod.EDGE + reg_d)) < 1e-6 and (_pos(kids["Register"])[2] > 0) == (s > 0)
         assert abs(_pos(kids["Register"])[0] - xc) < 1e-6
         assert shops_mod.footprint(sid)[3] == d + 4
 
@@ -682,11 +688,22 @@ def test_check_overlaps_covers_any_yaw():
 
 def test_edge_walls_and_barrier_collide(tmp_path):
     mp = _kids(_kids(_workspace(tmp_path))["Map"])
-    for name in ("EdgeN", "EdgeS", "EdgeW", "EdgeE", "Barrier"):
+    edges = ("EdgeN", "EdgeN2", "EdgeS", "EdgeS2", "EdgeW", "EdgeE")
+    for name in (*edges, "Barrier"):
         assert _prop(mp[name], "CanCollide") is None, name  # CanCollide padrão (true)
-    for name in ("EdgeN", "EdgeS", "EdgeW", "EdgeE"):
+    for name in edges:
         assert _size(mp[name])[1] >= 30, name
         assert _prop(mp[name], "Transparency").text == "1"
+    # os do norte e do sul vão de canto a canto sem vão, em pedaços que cabem no Roblox (uma peça vai só até 2.048 studs)
+    for side in ("EdgeN", "EdgeS"):
+        a, b = ((_pos(mp[n])[0] - _size(mp[n])[0] / 2, _pos(mp[n])[0] + _size(mp[n])[0] / 2) for n in (side, side + "2"))
+        assert a[0] <= _pos(mp["EdgeW"])[0] and a[1] == b[0] and b[1] >= _pos(mp["EdgeE"])[0], (side, a, b)
+
+
+def test_no_part_longer_than_roblox_allows(tmp_path):
+    """Uma peça do Roblox vai só até 2.048 studs em cada eixo: a que passa encolhe sozinha ao carregar e abre um vão (no muro, no chão)."""
+    bad = [(_name(p), _size(p)) for p in _parts(_workspace(tmp_path)) if max(_size(p)) > 2048]
+    assert bad == [], bad
 
 
 def test_leaf_tones_vary(tmp_path):
@@ -776,19 +793,19 @@ def _hits_rect(item, pts, center, axes, half):
 def test_road_and_base_paths_are_clear(tmp_path):
     ws = _workspace(tmp_path)
     barrier = _pos(_kids(_kids(ws)["Map"])["Barrier"])[0]
-    # só as Hitboxes das viaturas paradas rente ao meio-fio (parte C, Task 3); o resto da pasta Police segue a regra dos 18
+    # só as Hitboxes das viaturas paradas rente ao meio-fio (parte C, Task 3); o resto da pasta Police segue a regra da pista
     police = {id(p) for car in _kids(ws)["Police"].findall("Item") if _name(car).startswith("Viatura_")
               for p in _parts(car) if _name(p) == "Hitbox"}
     blocking = [(p, pts) for p, pts in _blocking(ws) if id(p) not in police]
     bad = []
-    # pista: |z| < 18 de x = 45 até a barreira
-    x0, x1 = 45, barrier - 1.5
+    # pista: de guia a guia, da boca até a barreira
+    x0, x1 = X0, barrier - 1.5
     for p, pts in blocking:
-        if _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 18)):
+        if _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, HALF)):
             bad.append(("pista", _name(p), round(_pos(p)[0], 1)))
-    # a viatura fica rente ao meio-fio: o meio da pista (|z| < 10,5, mais da metade dela) continua livre para quem anda de ponta a ponta
+    # a viatura fica rente ao meio-fio: o meio da pista (|z| < 14, mais da metade dela) continua livre para quem anda de ponta a ponta
     for p, pts in _blocking(ws):
-        if id(p) in police and _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 10.5)):
+        if id(p) in police and _hits_rect(p, pts, ((x0 + x1) / 2, 0), ((1, 0), (0, 1)), ((x1 - x0) / 2, 14)):
             bad.append(("pista (viatura)", _name(p), round(_pos(p)[0], 1)))
     # caminho da praça (raio 45) até a frente de cada terreno (raio 125), 8 de largura + 1 de folga de cada lado
     r0, r1 = common.MAP["PlazaRadius"], common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2
@@ -816,12 +833,12 @@ def _lamps(ws):
 def test_avenue_lamp_every_40_studs(tmp_path):
     ws = _workspace(tmp_path)
     barrier = _pos(_kids(_kids(ws)["Map"])["Barrier"])[0]
-    lamps = [l for l in _lamps(ws) if 45 <= l[0] <= barrier and 18 < abs(l[1]) < 26]
-    zone4 = (45 + 600, 45 + 800)
+    lamps = [l for l in _lamps(ws) if X0 <= l[0] <= barrier and travessas.WALK0 < abs(l[1]) < travessas.SPLIT]
+    zone4 = (X0 + 3 * ZL, X0 + 4 * ZL)
     for side in (-1, 1):
         xs = sorted(l[0] for l in lamps if l[1] * side > 0)
         assert xs, side
-        assert xs[0] - 45 <= 40 and barrier - xs[-1] <= 40, (side, xs[0], xs[-1])
+        assert xs[0] - X0 <= 40 and barrier - xs[-1] <= 40, (side, xs[0], xs[-1])
         gaps = [b - a for a, b in zip(xs, xs[1:])]
         assert max(gaps) <= 40, (side, max(gaps))
     for x, z, m in lamps:
@@ -837,7 +854,7 @@ def test_zone_entrance_arches(tmp_path):
     for n in range(1, 6):
         arch = mp[f"ZoneArch{n}"]
         assert _attrs(arch)["Zone"] == n
-        x0 = 45 + 200 * (n - 1)
+        x0 = X0 + ZL * (n - 1)
         labels = [i for i in _walk(arch) if i.get("class") == "TextLabel"]
         assert any(_prop(i, "Text").text.startswith(f"{n} ·") for i in labels), n
         parts = _parts(arch)
@@ -849,7 +866,7 @@ def test_zone_entrance_arches(tmp_path):
             assert min(q[1] for q in pts) >= 12, (n, _name(p))  # passa por cima de todo mundo
             assert not _flag(p, "CanCollide"), (n, _name(p))
         pillars = [p for p in parts if _flag(p, "CanCollide")]
-        assert len(pillars) >= 2 and all(min(abs(q[2]) for q in _corners(p)) > 18 for p in pillars), n
+        assert len(pillars) >= 2 and all(min(abs(q[2]) for q in _corners(p)) > HALF + 9 for p in pillars), n  # fora da rua e da faixa de andar da calçada
 
 
 def test_skyline_beyond_edge_walls(tmp_path):
@@ -861,10 +878,11 @@ def test_skyline_beyond_edge_walls(tmp_path):
     for p in parts:
         pts = _corners(p)
         xs, zs = [q[0] for q in pts], [q[2] for q in pts]
-        outside = max(zs) <= -260 or min(zs) >= 260 or max(xs) <= -260 or min(xs) >= 1700
+        side, west, east = EDGE_WALLS["Side"], EDGE_WALLS["West"], EDGE_WALLS["East"]
+        outside = max(zs) <= -side or min(zs) >= side or max(xs) <= west or min(xs) >= east
         assert outside, (_name(p), round(min(xs)), round(max(xs)), round(min(zs)), round(max(zs)))
         assert not _flag(p, "CanCollide") and not _flag(p, "CastShadow"), _name(p)
-        sides |= {s for s, ok in (("N", max(zs) <= -260), ("S", min(zs) >= 260), ("W", max(xs) <= -260), ("E", min(xs) >= 1700)) if ok}
+        sides |= {s for s, ok in (("N", max(zs) <= -side), ("S", min(zs) >= side), ("W", max(xs) <= west), ("E", min(xs) >= east)) if ok}
         tallest = max(tallest, max(q[1] for q in pts))
     assert sides == {"N", "S", "W", "E"}, sides
     assert tallest >= 150, tallest
@@ -946,13 +964,18 @@ def test_ground_is_terrain(tmp_path):
         assert _prop(ground, "Transparency").text == "1"
         assert _prop(ground, "CanCollide").text == "false"
     # chão reserva (modo de edição e terreno com erro): embaixo do terreno e do chão de fora, sem sombra, marcado EditOnly
+    # (uma pasta com pedaços lado a lado: uma peça do Roblox vai só até 2.048 studs, e o chão tem 2.304)
     fb = _kids(_kids(ws)["Map"])["FallbackGround"]
-    assert _attrs(fb)["EditOnly"] is True
-    top = _pos(fb)[1] + _size(fb)[1] / 2
-    assert top == common.TERRAIN["FallbackTop"] and top < common.TERRAIN["Top"] - 0.3, top
-    assert _prop(fb, "CastShadow").text == "false"
-    x0, x1, half = common.TERRAIN["Extent"]
-    assert _size(fb)[0] == x1 - x0 <= 2048 and _size(fb)[2] == 2 * half
+    assert fb.get("class") == "Folder" and _attrs(fb)["EditOnly"] is True
+    at, x1, half = common.TERRAIN["Extent"]
+    pieces = sorted(_parts(fb), key=lambda p: _pos(p)[0])
+    for p in pieces:
+        top = _pos(p)[1] + _size(p)[1] / 2
+        assert top == common.TERRAIN["FallbackTop"] and top < common.TERRAIN["Top"] - 0.3, top
+        assert _prop(p, "CastShadow").text == "false"
+        assert _pos(p)[0] - _size(p)[0] / 2 == at and _size(p)[0] <= 2048 and _size(p)[2] == 2 * half and _pos(p)[2] == 0
+        at += _size(p)[0]
+    assert at == x1
     # o servidor monta o terreno antes de qualquer jogador nascer (logo depois do Analytics)
     sss = next(i for i in root.findall("Item") if i.get("class") == "ServerScriptService")
     main = next(i for i in _walk(sss) if i.get("class") == "Script" and _name(i) == "Main")
@@ -1181,14 +1204,14 @@ def test_police_check_rows_offline():
                 "logs": [], "r": {
                     "want": 7, "total": 7, "zones": {"2": 1, "3": 2, "4": 2, "5": 2}, "unsafe": 0, "bad": 0,
                     "hasOfficer": True, "spot": True, "err": False, "gave": 3, "wantGave": 3, "carrying": True,
-                    "chasing": True, "chased": True, "walkTo": 0, "walkSpeed": 15, "wantSpeed": 15,
+                    "chasing": True, "chased": True, "walkTo": 0, "walkSpeed": 18, "wantSpeed": 18,
                     "knocked": True, "stamina": 0,
                     "after": {"carrying": False, "attr": 0, "floor": 0, "note": "POLICE_RECOVERED",
                               "log": {"ev": "policia_recuperou", "v": 300}},
                     "released": True, "plazaPre": True, "plazaGaveUp": True, "plazaChased": True, "backPost": 0,
                     "tutorialIgnored": True, "tutorialControl": True,
                     "preVanish": True, "vanished": True, "rechased": True, "removed": True,
-                    "cdSwung": True, "cdStill": True, "cdToTarget": 0, "cdToSelf": 4, "cdSpeed": 15,
+                    "cdSwung": True, "cdStill": True, "cdToTarget": 0, "cdToSelf": 4, "cdSpeed": 18,
                     "hitPre": True, "hitGaveUp": True, "hitSecs": 16.1,
                     "swapPre": True, "swapTo": 0, "swapFirst": 60,
                     "mirrorZone": 3, "laneChase": True, "laneZ": 19.5, "homeZ": 19.5,
@@ -1635,7 +1658,7 @@ def test_open_front_doors_leave_the_shop_free(tmp_path):
 # ---------------------------------------------------------------- árvores cortadas e vulcão (fase 3, Task 4)
 
 TREE_MODELS = ("ArvoreRedonda", "Pinheiro", "Coqueiro", "Cacto")
-EDGE_WALLS = dict(West=-260, East=1700, Side=260)  # Config.Terrain.Edge
+EDGE_WALLS = dict(West=-260, East=2020, Side=271)  # Config.Terrain.Edge
 
 
 def _tree_anchors(tmp_path):
@@ -1662,14 +1685,13 @@ def _dist_to_rect(x, z, cx, cz, hx, hz, c=1.0, s=0.0):
 def test_trees_clear_of_running_paths(tmp_path):
     from shops import footprint
     trees = [p for _, p in _tree_anchors(tmp_path) if _inside_walls(p[0], p[2])]
-    barrier = 45 + 5 * 200
     r0, r1 = common.MAP["PlazaRadius"], common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2
     # as poucas árvores da rua de cada zona ficam do lado da calçada de propósito (a distância delas: test_ruas.py)
     street = {(x, side * z) for _, _, spots in ruas.TREES.values() for side, x, z in spots}
     assert street <= {(x, z) for x, _, z in trees}
     bad = []
     for x, _, z in trees:
-        if (x, z) not in street and x >= 45 and _dist_to_rect(x, z, (45 + 1700) / 2, 0, (1700 - 45) / 2, 24) < 6:
+        if (x, z) not in street and x >= X0 and _dist_to_rect(x, z, (X0 + EDGE_WALLS["East"]) / 2, 0, (EDGE_WALLS["East"] - X0) / 2, HALF + 11) < 6:
             bad.append(("avenida", x, z))
         if math.hypot(x, z) < common.MAP["PlazaRadius"] + 6:
             bad.append(("praça", x, z))
@@ -1687,7 +1709,6 @@ def test_trees_clear_of_running_paths(tmp_path):
             if _dist_to_rect(x, z, px, pz, sx / 2, sz / 2) < 6:
                 bad.append(("lago", x, z))
     assert bad == [], bad[:20]
-    assert barrier > 0
 
 
 def test_tree_blocks_do_not_collide(tmp_path):
@@ -1729,7 +1750,7 @@ def _models_json():
 
 # o mesmo do test_blender_models: os modelos das lojinhas e das lojas grandes por dentro que ainda não estão no models.json (esvazia
 # sozinho quando eles chegam). A conta de triângulos não os pula: usa o máximo do contrato de cada um
-MODEL_LIMITS = {**small_shops.max_triangles(), **interiors.max_triangles()}
+MODEL_LIMITS = {**small_shops.max_triangles(), **interiors.max_triangles(), **cofrao.max_triangles()}
 PENDING_MODELS = frozenset(MODEL_LIMITS) - set(_models_json())
 
 
@@ -1863,11 +1884,11 @@ VIEW_RADIUS = 300  # R-A16: o que um jogador vê de uma vez (a avenida é compri
 # Os tetos do celular (R-A16d; os testes de cada família da parte E também usam estes): triângulos por vista e peças do lugar.
 VIEW_CAP, PART_CAP = 600000, 10000
 # Revisão final da parte E: a conta por vista olha do pior ponto, não só do centro de cada zona. A avenida inteira, de VIEW_STEP em
-# VIEW_STEP studs, no meio da pista e nas duas calçadas (VIEW_LANES: as pistas dos pedestres ficam em |z| 19,5), mais a praça e o meio de
+# VIEW_STEP studs, no meio da pista e nas duas calçadas (VIEW_LANES: as pistas dos pedestres ficam em |z| 29), mais a praça e o meio de
 # cada terreno das bases. (Do centro da zona 1, x = 145, a vista dava 592.690; 10 studs a oeste, em x = 135, a base de 180 graus entra no
 # raio de 300 e dava 609.500.)
 VIEW_STEP = 5
-VIEW_LANES = (0.0, 20.0, -20.0)
+VIEW_LANES = (0.0, 29.0, -29.0)
 
 
 def _zone_centres():
@@ -2011,7 +2032,8 @@ def test_view_points_cover_the_avenue():
     xs = sorted({x for n, x, z in pts if n > 0})
     assert xs[0] == m["AvenueStartX"] and xs[-1] == m["AvenueStartX"] + m["AvenueLength"], (xs[0], xs[-1])
     assert all(b - a == VIEW_STEP for a, b in zip(xs, xs[1:])) and VIEW_STEP <= 10
-    assert {z for n, x, z in pts if n > 0} == {0.0, 20.0, -20.0}
+    import world
+    assert {z for n, x, z in pts if n > 0} == {0.0, 29.0, -29.0} == {0.0, world.LANE_Z, -world.LANE_Z}
     assert sum(1 for n, x, z in pts if n == 0) == 1 + len(m["PlotAngles"])
     keys = {(round(x, 6), round(z, 6)) for _, x, z in pts}
     assert all((round(x, 6), round(z, 6)) in keys for x, z in _zone_centres().values())
@@ -2116,7 +2138,7 @@ def test_shop_sign_text_kept(tmp_path):
         # Task 16c: a 1,5 da frente no desenho (d = 3; no Quiosque, 2,25), no topo do telhado (20,2); o letreiro novo já nasce no
         # tamanho da loja (letreiros.py), sem escala
         k = shops_mod.S2[sid]
-        assert gx == shops_mod.center_x(sid) and abs(gz - s * (24 + 2.25 * k)) < 1e-6 and abs(gy - 20.2) < 1e-6, (sid, gx, gy, gz)
+        assert gx == shops_mod.center_x(sid) and abs(gz - s * (shops_mod.EDGE + 2.25 * k)) < 1e-6 and abs(gy - 20.2) < 1e-6, (sid, gx, gy, gz)
         assert _attrs(holder).get("Model3DScale", 1) == 1, sid
         sx, sy, sz = _pos(sign)
         assert abs(sx - gx) < 1e-6 and abs(sz - gz) < 1e-6 and sy > gy, sid  # a placa sobe do telhado, no mesmo eixo
@@ -2714,7 +2736,7 @@ import props  # noqa: E402
 from rbxlx import Inst  # noqa: E402
 
 # o Model em blocos de cada marco -> o modelo do Blender (landmarks.MODELS)
-LANDMARKS = {"ClockTower": "TorreRelogio", "FerrisWheel": "RodaGigante", "Windmill": "Moinho", "NeonSpire": "TorreNeon",
+LANDMARKS = {"ClockTower": "TorreRelogio", "Windmill": "Moinho", "NeonSpire": "TorreNeon",  # (a roda-gigante: tests/test_roda.py)
              "Obelisk": "Obelisco", "GasPylon": "TotemPosto"}
 # as peças em blocos dos marcos (o "TowerRoof" também é o telhado da torre do salva-vidas da Praia: fica de fora)
 LANDMARK_BLOCKS = {
@@ -2742,8 +2764,8 @@ def _check_hitboxes(holder, want, scale=1.0):
 
 
 def test_landmarks_are_anchors(tmp_path):
-    """Os 6 marcos das zonas são âncoras do modelo deles (landmarks.MODELS), cada um uma vez, com a Anchor no chão: só as
-    Hitboxes da base (landmarks.solid_boxes) colidem; a roda e as pás têm Spin = "<rótulo>:<rpm>" e o relógio Clock = true;
+    """Os 5 marcos das zonas são âncoras do modelo deles (landmarks.MODELS), cada um uma vez, com a Anchor no chão: só as
+    Hitboxes da base (landmarks.solid_boxes) colidem; as pás têm Spin = "<rótulo>:<rpm>" e o relógio Clock = true;
     cada peça que se mexe tem Pivot_<Rótulo> e Axis_<Rótulo> (o landmarks.SPIN, que o models.json também grava); a água do
     chafariz, Alpha_. Nenhuma peça em blocos de marco fica fora da âncora."""
     ws = _workspace(tmp_path)
@@ -2774,7 +2796,7 @@ def test_landmarks_are_anchors(tmp_path):
         for part, (point, axis) in spins.items():
             assert attrs[f"Pivot_{part}"] == pytest.approx(point, abs=1e-4), (model, part)
             assert attrs[f"Axis_{part}"] == pytest.approx(axis, abs=1e-6), (model, part)
-        assert attrs.get("Spin") == {"RodaGigante": "Roda:0.5", "Moinho": "Pas:3"}.get(model), (model, attrs.get("Spin"))
+        assert attrs.get("Spin") == {"Moinho": "Pas:3"}.get(model), (model, attrs.get("Spin"))
         assert attrs.get("Clock") is (True if model == "TorreRelogio" else None), (model, attrs.get("Clock"))
         alphas = {k[6:]: v for k, v in attrs.items() if k.startswith("Alpha_")}
         assert alphas == landmarks.ALPHAS.get(model, {}), (model, alphas)
@@ -3181,10 +3203,10 @@ def test_pedestrians_wired():
     src = os.path.join(HERE, "..", "src")
     main = open(os.path.join(src, "ServerScriptService", "Main.server.luau"), encoding="utf-8").read()
     systems = re.findall(r'"(\w+)"', re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", main).group(1))
-    # a Police (parte C, Task 4) entra logo depois do Guards, a Escape (a fuga) depois dela, a Store (a loja de Robux) depois
-    # da Escape, de quem pinta o skate, e o PedestrianBodies em seguida
+    # a Police (parte C, Task 4) entra logo depois do Guards, a Escape (a fuga) depois dela, o Cofrao (o Banco da zona 6) em seguida, a Store (a
+    # loja de Robux) depois da Escape, de quem pinta o skate, e o PedestrianBodies por fim
     at = systems.index("Guards")
-    assert systems[at:at + 5] == ["Guards", "Police", "Escape", "Store", "PedestrianBodies"], systems
+    assert systems[at:at + 6] == ["Guards", "Police", "Escape", "Cofrao", "Store", "PedestrianBodies"], systems
     client = open(os.path.join(src, "StarterPlayer", "StarterPlayerScripts", "ClientMain.client.luau"), encoding="utf-8").read()
     assert re.search(r'local pedestriansLoaded, Pedestrians = pcall\(function\(\)\n\treturn require\(script\.Parent:WaitForChild\("Pedestrians"\)\)', client)
     assert re.search(r"\bPedestrians = Pedestrians\.Start,", client)
@@ -3237,9 +3259,10 @@ def _critter_spots(ws):
 def test_critter_spots(tmp_path):
     """Task 35 (spec A.9 item 3): os lugares dos bichinhos são peças fantasmas na pasta Workspace.Map.Critters (sem colisão,
     toque nem consulta, invisíveis, ancoradas, sem giro), com o fundo no chão: CRITTERS["flocks"] Pombos (o chão de um bando,
-    flock x flock) no piso da praça e CRITTERS["sands"] Areia (sand) de cada lado da avenida, na Praia, no topo da camada em
+    flock x flock) no piso da praça, mais os do Centro Financeiro (financeiro.PIGEONS) na grama dele, e CRITTERS["sands"] Areia (sand) de cada lado da avenida, na Praia, no topo da camada em
     xadrez (a areia). Um lugar não encosta no outro. Que ficam livres, longe das pistas e em cima da areia de terreno de verdade é
     o critters_spec (Lune) que confere, no lugar gerado."""
+    import financeiro
     import world
     W = world.CRITTERS
     ws = _workspace(tmp_path)
@@ -3247,7 +3270,9 @@ def test_critter_spots(tmp_path):
     spots = _critter_spots(ws)
     flocks = [s for s in spots if s[1] == "Pombos"]
     sands = [s for s in spots if s[1] == "Areia"]
-    assert len(flocks) == W["flocks"] and len(sands) == 2 * W["sands"], [(s[1], s[2]) for s in spots]
+    suits = [s for s in flocks if (s[2][0], s[2][2]) in financeiro.PIGEONS]
+    assert len(suits) == len(financeiro.PIGEONS) == 1 and all(world.zone_of(s[2][0]) == 6 for s in suits)
+    assert len(flocks) == W["flocks"] + len(suits) and len(sands) == 2 * W["sands"], [(s[1], s[2]) for s in spots]
     assert len(spots) == len(flocks) + len(sands)
     x0 = world.zone_x0(2)
     for item, name, p, half, g in spots:
@@ -3258,6 +3283,9 @@ def test_critter_spots(tmp_path):
         assert abs(axes[0][0] - 1) < 1e-9 and abs(axes[1][1] - 1) < 1e-9, where  # sem giro
         if name == "Pombos":
             assert half[0] == half[2] == W["flock"] / 2, where
+            if (p[0], p[2]) in financeiro.PIGEONS:
+                assert abs(g - (common.TERRAIN["Top"] + 0.05)) < 1e-9 and abs(p[2]) - half[2] > world.WALK1, where  # na grama, fora da calçada
+                continue
             assert math.hypot(p[0], p[2]) + math.hypot(half[0], half[2]) <= common.MAP["PlazaRadius"] - 1, where
             assert 0.1 <= g <= 0.31, where  # o piso da praça (anéis de 0,15 a 0,30)
         else:

@@ -53,14 +53,17 @@ ZONES = {
             corner=("F2EEE4", "4A4A52"), service=H("E6DCC6"), worn=False),
     3: dict(road=H("846E60"), image="asfalto_deserto", kind="", curb=dict(Pedra="E6B884", Sarjeta="B8906C", Racha="7E5638"),
             corner=("EAC294", "B4744A"), service=H("D69E68"), worn=True),
-    4: dict(road=H("6E6B93"), image="asfalto_neon", kind="Neon", curb=dict(Pedra="A79CD0", Sarjeta="7A74A8", Friso="46E0FF"),
+    4: dict(road=H("6E6B93"), image="asfalto_neon", kind="Neon", curb=dict(Pedra="A79CD0", Sarjeta="7A74A8", Friso="2A8699"),
             corner=("C6BEDE", "8E6CD4"), service=H("8C82B4"), worn=False),
-    5: dict(road=H("7C7C87"), image="asfalto_nobre", kind="Nobre", curb=dict(Pedra="E4DCD6", Sarjeta="B4ACAC", Filete="FFC440"),
+    5: dict(road=H("80808B"), image="asfalto_nobre", kind="Nobre", curb=dict(Pedra="E4DCD6", Sarjeta="B4ACAC", Filete="FFC440"),
             corner=("EAE4DC", "B8863C"), service=H("D8CCB4"), worn=False),
-    6: dict(road=H("666B7D"), image="asfalto_financeiro", kind="", curb=dict(Pedra="757C94", Sarjeta="A0A6BA", Racha="444A5E"),
+    6: dict(road=H("6B7082"), image="asfalto_financeiro", kind="", curb=dict(Pedra="757C94", Sarjeta="A0A6BA", Racha="444A5E"),
             corner=("CCC4B8", "6E6A70"), service=H("B4ACA2"), worn=False),
 }
 ROAD_TILE = 16.0  # studs que a imagem do asfalto cobre
+# O fio que corre na sarjeta e entra na boca de lobo: na Praia e no Deserto é areia, no Neon é água acesa (o Bairro fica como vem no modelo)
+STREAM = {2: ("F0D6A0", "FCEBC2"), 3: ("ECBE82", "F8DAA8"), 4: ("3E3A66", "9CEBFF"), 5: ("76767F", "F4F1EC"), 6: ("5A6278", "DCE6F4")}
+WORN = {3: "736054"}  # o asfalto que aparece nos buracos da faixa de pedestre gasta (o do modelo é o do Bairro)
 SERVICE_TILE = 3.0  # o ladrilho miúdo da faixa de serviço
 TAR = dict(Remendo=0.79, Rolo=0.89, Piche=0.5, Trinca=0.57)  # o remendo e a trinca: a cor do asfalto da zona vezes isto
 
@@ -74,7 +77,7 @@ TRAVESSAS = {
     5: dict(x=1046.5, ends={1: 140.0, -1: 78.0}, name=("Rua do Troco", "STREET_TROCO"), tree=("ArvoreRedonda", 1.0, 1.3)),
     6: dict(x=1290.0, ends={1: 140.0, -1: 140.0}, name=("Beco do Boleto", "STREET_BOLETO"), tree=("ArvoreRedonda", 1.0, 1.3)),
 }
-OPEN = common.MAP["ActiveZones"]  # as zonas abertas: a travessa de uma zona fechada (a 6) é só o desenho do chão, atrás do muro
+OPEN = common.MAP["ActiveZones"]  # as zonas abertas: a travessa de uma zona fechada é só o desenho do chão, atrás do muro
 # O canto do Banco Cofrão, no fim da zona 6 do lado -Z (frentes do banco): nada fixo no terreno dele (x de lot, |z| de deep) nem, na calçada, na
 # boca da praça dele (x de gate)
 BANK = dict(zone=6, side=-1, lot=(1345.0, 1470.0), deep=(35.0, 156.0), gate=(1368.0, 1416.0))
@@ -87,7 +90,8 @@ SIDE_CROSS = 33.6  # |z| do meio da faixa de pedestre da boca da travessa
 # bocas e umas das outras. drains: a boca de lobo (x, lado), perto de uma esquina · water: o meio do fio de água que corre para ela · bumps: a
 # lombada, com o DEVAGAR de cada lado · patches: (remendo ou trinca, x, z, giro)
 ROADSIDE = dict(
-    manholes=((144.308, -9.0), (420.605, 9.0), (669.784, 9.0), (918.479, -9.0), (1113.274, 9.0)),
+    manholes=((144.308, -9.0), (420.605, 9.0), (669.784, 9.0), (918.479, -9.0), (1113.274, 9.0),
+              (1335.0, 9.0)),
     drains=((237.0, -1), (421.5, 1), (575.5, 1), (901.5, -1), (1071.0, 1)),
     water=((227.0, -1), (431.5, 1), (911.5, -1)),
     bumps=(119.5, 344.5, 619.5, 819.5, 1144.5),
@@ -116,6 +120,11 @@ def max_triangles():
 def tar(n):
     """A cor de cada parte do remendo e da trinca na zona n."""
     return {label: tuple(round(c * k) for c in ZONES[n]["road"]) for label, k in TAR.items()}
+
+
+def stream(n):
+    """As cores do fio da sarjeta na zona n: {Agua, Brilho} (vazio: as do modelo)."""
+    return {label: H(c) for label, c in zip(("Agua", "Brilho"), STREAM.get(n, ()))}
 
 
 def mouths():
@@ -274,7 +283,7 @@ def drain(parent, n, x, z, ry):
     strip, _ = _bits(m, x, z, ry)
     strip("DrainMouth", 0, -0.3, 0.24, 3.4, 0.3, 0.5, H("16141E"))
     strip("DrainGrate", 0, -0.92, 0.09, 3.2, 0.06, 0.8, H("30384E"), "Metal")
-    anchor(m, "RuaBocaLobo", x, 0.0, z, ry=ry, colors={k: H(c) for k, c in ZONES[n]["curb"].items() if k in ("Pedra", "Sarjeta")})
+    anchor(m, "RuaBocaLobo", x, 0.0, z, ry=ry, colors={**{k: H(c) for k, c in ZONES[n]["curb"].items() if k in ("Pedra", "Sarjeta")}, **stream(n)})
     parent.add(m)
 
 
@@ -303,7 +312,8 @@ def crosswalk(parent, n, x, z, ry, side_street=False):
     step = (2 * half - wide) / (count - 1)
     for i in range(count):
         strip("Zebra", 0, -half + wide / 2 + step * i, ROAD + 0.025, deep, 0.05, wide, (245, 245, 240))
-    anchor(m, ("RuaFaixaRua" if side_street else "RuaFaixa") + ("Gasta" if ZONES[n]["worn"] else ""), x, ROAD, z, ry=ry)
+    anchor(m, ("RuaFaixaRua" if side_street else "RuaFaixa") + ("Gasta" if ZONES[n]["worn"] else ""), x, ROAD, z, ry=ry,
+           colors={"Gasto": H(WORN[n])} if n in WORN else None)
     parent.add(m)
 
 
@@ -336,8 +346,8 @@ def arrow(parent, x, z, ry):
     """A seta da pista (RuaSeta), que aponta para a frente (-Z) da peça."""
     m = Inst("Model", "RoadArrow")
     strip, _ = _bits(m, x, z, ry)
-    strip("ArrowShaft", 0, 0.9, ROAD + 0.025, 0.8, 0.05, 6.2, PAINT)
-    strip("ArrowHead", 0, -2.1, ROAD + 0.03, 1.8, 0.05, 1.8, PAINT, turn=45.0)
+    strip("RoadArrowShaft", 0, 0.9, ROAD + 0.025, 0.8, 0.05, 6.2, PAINT)
+    strip("RoadArrowHead", 0, -2.1, ROAD + 0.03, 1.8, 0.05, 1.8, PAINT, turn=45.0)
     anchor(m, "RuaSeta", x, ROAD, z, ry=ry)
     parent.add(m)
 
@@ -352,10 +362,11 @@ def patch(parent, n, name, x, z, ry):
     strip, disc = _bits(m, x, z, ry)
     colors = tar(n)
     crack = "Trinca" in name
-    strip("Patch", 0, 0, ROAD + 0.015, PATCH[name][0], 0.03, PATCH[name][1], colors["Trinca" if crack else "Remendo"], "Concrete")
+    strip("RoadPatchTar", 0, 0, ROAD + 0.015, PATCH[name][0], 0.03, PATCH[name][1], colors["Trinca" if crack else "Remendo"], "Concrete")
     if name == "RuaTrinca3":
-        disc("PatchGrass", 0.4, 0, ROAD + 0.2, 0.4, 0.9, H("56B84E"), "Grass")
-    anchor(m, name, x, ROAD, z, ry=ry, colors={"Trinca": colors["Trinca"]} if crack else {k: colors[k] for k in ("Remendo", "Rolo", "Piche")})
+        disc("RoadPatchGrass", 0.4, 0, ROAD + 0.2, 0.4, 0.9, H("56B84E"), "Grass")
+    paint = ("Trinca",) if crack else ("Remendo", "Piche") if name == "RuaRemendo2" else ("Remendo", "Rolo", "Piche")  # o 2 é o que não tem rolo
+    anchor(m, name, x, ROAD, z, ry=ry, colors={k: colors[k] for k in paint})
     parent.add(m)
 
 
@@ -368,12 +379,13 @@ def stud(parent, x, z):
     parent.add(m)
 
 
-def water(parent, x, z, ry):
-    """O fio de água da sarjeta com o barquinho de papel (RuaAgua), correndo para a boca de lobo."""
+def water(parent, n, x, z, ry):
+    """O fio de água da sarjeta com o barquinho de papel (RuaAgua), correndo para a boca de lobo: na Praia e no Deserto, um fio de areia."""
     m = Inst("Model", "GutterWater")
     strip, _ = _bits(m, x, z, ry)
-    strip("Water", 0, -0.92, 0.08, 13.0, 0.04, 0.5, H("71828F"), "Glass")
-    anchor(m, "RuaAgua", x, 0.0, z, ry=ry)
+    colors = stream(n)
+    strip("Water", 0, -0.92, 0.08, 13.0, 0.04, 0.5, colors.get("Agua", H("71828F")), "Sand" if n in (2, 3) else "Glass")
+    anchor(m, "RuaAgua", x, 0.0, z, ry=ry, colors=colors)
     parent.add(m)
 
 
@@ -432,6 +444,9 @@ def _heart(m, n, x, z, side, y0):
         decor.street_lamp(m, x, z, side, y0=y0, lit=False, glow=(70, 72, 90), pole=(64, 66, 78))
         for d, color in ((9.4, (255, 72, 176)), (8.6, H(ZONES[4]["corner"][0]))):
             C(m, "NeonRing", x, y0 + (0.03 if d > 9 else 0.06), z, 0.06, d, color, "Neon" if d > 9 else "Concrete", exact=True, shadow=False)
+    elif n == 6:
+        import financeiro
+        financeiro.money_tree(m, x, z, y0)
     else:
         props.nobre_fountain(m, x, z, (255, 200, 61), y0=y0)
     paint = dict(zip(("wood", "metal"), ruas.BENCH[n])) if n in ruas.BENCH else {}
@@ -491,8 +506,11 @@ def build(ids):
     """[Model Travessa<n>]: as travessas."""
     out = []
     for n in sorted(TRAVESSAS):
+        state = common.RNG.getstate()
         m = Inst("Model", f"Travessa{n}", attributes={"Zone": n})
         for side in (1, -1):
             travessa(m, n, side, ids)
+        if n == 6:  # a zona 6 abriu depois das outras: o que os ajudantes sorteiam nela não embaralha o resto da avenida
+            common.RNG.setstate(state)
         out.append(m)
     return out
