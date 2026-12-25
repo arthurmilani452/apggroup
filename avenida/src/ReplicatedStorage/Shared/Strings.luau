@@ -949,6 +949,8 @@ return {
 		MALA_FULL = "A bancada do Zé está cheia. A mala ficou de fora!",
 		MALA_READY = "O Zé destrancou: {name}!",
 		MALA_READY_MANY = "O Zé destrancou {n} malas!",
+		MALA_READY_HOME = "O Zé destrancou: {name}! Abra em casa.", -- o aviso na rua: diz aonde ir
+		MALA_READY_HOME_MANY = "O Zé destrancou {n} malas! Abra em casa.",
 		MALA_NEW = "ACHADO NOVO! {have} de {all}",
 		MALA_TAG = "MALA {time}",
 		MALA_TAG_DONE = "MALA PRONTA!",
@@ -1977,6 +1979,8 @@ return {
 		MALA_FULL = "Zé's bench is full. The case got left out!",
 		MALA_READY = "Zé cracked it: {name}!",
 		MALA_READY_MANY = "Zé cracked {n} cases!",
+		MALA_READY_HOME = "Zé cracked it: {name}! Open it at home.",
+		MALA_READY_HOME_MANY = "Zé cracked {n} cases! Open them at home.",
 		MALA_NEW = "NEW FIND! {have} of {all}",
 		MALA_TAG = "CASE {time}",
 		MALA_TAG_DONE = "CASE READY!",

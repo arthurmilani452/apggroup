@@ -807,7 +807,7 @@ def check_world(result):
     e = get("etiqueta") or [""]
     row(re.fullmatch(r"MALA 1:0[12]:\d\d", e[0] or "") is not None and e[1:] == [True, 0], f"trancada: só o tempo na foto da base, sem aviso ({e})")
     row(get("temNoite") is True and get("noite") == [0, True, "MALA PRONTA!"] and get("linha") == ["O Zé destrancou: MALA RARA!", 20, 50] and get("umaVez") == 0, f"com o cofre da noite esperando, é a linha do cartão dele que conta, e só ela ({get('linha')})")
-    row(get("aviso") == ["O Zé destrancou: MALA ÉPICA!"] and get("apaga") == [True, 1] and get("apagou") is False, f"destrancou com a pessoa jogando: um aviso e o \"!\" na Base, que apaga quando não sobra mala pronta ({get('aviso')})")
+    row(get("aviso") == ["O Zé destrancou: MALA ÉPICA! Abra em casa."] and get("apaga") == [True, 1] and get("apagou") is False, f"destrancou com a pessoa jogando: um aviso e o \"!\" na Base, que apaga quando não sobra mala pronta ({get('aviso')})")
     row(get("painel") == [True] and get("fecha") is True and get("abriu") == [True, False, True, 1], f"o botão da bancada abre o painel, andar para longe fecha, e o ABRIR! começa a cena ({get('abriu')})")
     row(not get("erros"), f"nenhum erro na Saída {(get('erros') or [''])[:4]}")
     return lines, bad[0]

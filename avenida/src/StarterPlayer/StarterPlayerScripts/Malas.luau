@@ -166,7 +166,7 @@ function Malas.Start(news: (boolean) -> ())
 				told[key(one)] = true
 			end
 			if player:GetAttribute("HomeIn") == nil then -- dentro de casa ela vê a mala pulando na bancada
-				PanelKit.Toast(if #fresh == 1 then "MALA_READY" else "MALA_READY_MANY", "good", { name = Locale.T("MALA_NAME_" .. fresh[1].Kind), n = #fresh })
+				PanelKit.Toast(if #fresh == 1 then "MALA_READY_HOME" else "MALA_READY_HOME_MANY", "good", { name = Locale.T("MALA_NAME_" .. fresh[1].Kind), n = #fresh })
 			end
 		end
 		task.wait(1)
