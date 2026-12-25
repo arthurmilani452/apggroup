@@ -7,8 +7,9 @@
 	  MissionBoard.Mount(open, state, act)         os três papéis e a tira do kit. state = State.Missions (At = quando chegou); act(número ou "Kit")
 	  MissionBoard.Notice(host, order, notice)     o aviso no alto. notice = { Mission | Icon, Title, Text, Items?, Press? }; tocar nele o fecha
 	                                               (e chama Press). Items = os do NatalScreenRules.Items, em figuras, depois do Text
-	  MissionBoard.Card(state, take)               o cartão. state = { Stamp, Income }; take() pede o carimbo de hoje, também ao fechar no X.
+	  MissionBoard.Card(state, take, título?)      o cartão. state = { Stamp, Income }; take() pede o carimbo de hoje, também ao fechar no X.
 	                                               Devolve o painel com Stamped(): o carimbo cai, e o cartão fecha sozinho
+	  MissionBoard.Foot = função(painel, em pé?) -> peça?   o que fica pendurado no pé do quadro com as missões abertas (o Tomorrow põe)
 	  MissionBoard.Badge(parent, size)             a bolinha vermelha com "!"
 	  MissionBoard.Add(aba, texto, curto?, desenho?)  mais uma placa no alto do mural (a página dela fica em PhonePanel.Pages); curto = o nome dela
 	                                               fechada, quando as placas passam de três; desenho = o que ela mostra com o celular em pé
@@ -31,6 +32,8 @@ local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local MissionBoard = {}
+
+MissionBoard.Foot = nil :: ((panel: GuiObject, tall: boolean) -> Instance?)?
 
 local C = UI.Colors
 local M = Config.Missions
@@ -322,8 +325,17 @@ function MissionBoard.Mount(open: any, state: any, act: (number | string) -> ())
 	local seen = open.Seen or {} -- o que já estava pago da última vez que este mural mostrou: o carimbo só cai no que acabou de ser pago
 	open.Seen = seen
 	local page = UI.create("Frame", { Name = "Missions", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = open.Body })
+	local hung: Instance? = nil -- pendurado por fora da moldura: não tira espaço dos papéis
+	local function drop()
+		if hung then
+			hung:Destroy()
+			hung = nil
+		end
+	end
+	page.Destroying:Once(drop)
 	local function draw()
 		page:ClearAllChildren()
+		drop()
 		local w, h = open.Room()
 		local flat = w > h -- a tela deitada: três papéis lado a lado
 		local top = if flat then S.Top else S.TopTall
@@ -341,6 +353,11 @@ function MissionBoard.Mount(open: any, state: any, act: (number | string) -> ())
 		strip(open, page, state, { X = 0, Y = if flat then h - foot else top + count * (nh + gap), W = w, H = foot }, flat, function()
 			act("Kit")
 		end)
+		local foot2 = MissionBoard.Foot
+		if foot2 then
+			local ok, made = pcall(foot2, open.Panel, not flat)
+			hung = if ok then made else nil
+		end
 	end
 	draw()
 	follow(open, page, draw)
@@ -464,7 +481,7 @@ local function stamp(parent: Instance, day: number, state: string, box: Box, inc
 	end
 end
 
-function MissionBoard.Card(state: any, take: () -> ()): any
+function MissionBoard.Card(state: any, take: () -> (), name: string?): any
 	local K = S.Card
 	local open: any
 	local asked, got = false, false
@@ -474,7 +491,7 @@ function MissionBoard.Card(state: any, take: () -> ()): any
 			take()
 		end
 	end
-	open = PanelKit.Shell({ Name = "DayCard", Width = K.W, Height = K.H, TallHeight = K.TallH, Title = Locale.T("CARD_TITLE"), HeaderColor = Color3.fromHex(K.Color), OnClose = claim }) -- fechar também pega: nada fica para trás
+	open = PanelKit.Shell({ Name = "DayCard", Width = K.W, Height = K.H, TallHeight = K.TallH, Title = name or Locale.T("CARD_TITLE"), HeaderColor = Color3.fromHex(K.Color), OnClose = claim }) -- fechar também pega: nada fica para trás
 	local page = UI.create("Frame", { Name = "Days", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = open.Body })
 	local function draw()
 		page:ClearAllChildren()

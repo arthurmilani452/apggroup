@@ -12,6 +12,8 @@
 	  TomorrowRules.When(hora, agora, fuso, lingua)   - { Key, Time }: a chave do texto ("hoje às", "amanhã às") e a hora no relógio da pessoa
 	  TomorrowRules.Show(jaViu, segundos, quantas)    - o bilhete pode aparecer sozinho?
 	  TomorrowRules.Arrival(espera)                   - a ordem da chegada: { "Night", "Stamp", "Mala", "Noel", "Wanted" } só com o que há
+	  TomorrowRules.Queue(dia novo?) / Next(fila, ordem, agora) / May(fila, ordem, id, agora) / Came(fila, id, agora)
+	                                                  - a vez de cada um abrir sozinho: um por vez, com um respiro entre eles
 ]]
 
 local Config = require(script.Parent.Config)
@@ -23,6 +25,7 @@ local TomorrowRules = {}
 export type State = { Mala: boolean, Days: number, Last: number }
 export type Item = { kind: string, amount: number, id: string? }
 export type Gift = { Kind: string, Items: { Item } }
+export type Queue = { On: boolean, Came: { [string]: boolean }, First: string?, Free: number }
 export type Line = { Id: string, Gift: Gift?, Mala: any, At: number?, Money: number? }
 
 local T = Config.Tomorrow
@@ -173,6 +176,36 @@ function TomorrowRules.Arrival(wait: { Night: number?, Stamp: number?, Mala: num
 		table.insert(list, "Wanted")
 	end
 	return list
+end
+
+-- A vez de cada um: só na primeira entrada de um dia novo (On). O primeiro da ordem abre sozinho, com o "VOCÊ VOLTOU!"; o seguinte só Back.Gap segundos
+-- depois que o de antes fechou, se a pessoa não foi até ele antes (a linha do próximo prêmio leva). Quem já veio não espera mais: o que acontecer com
+-- ele no resto da visita é novidade, e aparece como em qualquer dia
+function TomorrowRules.Queue(on: boolean): Queue
+	return { On = on, Came = {}, First = nil, Free = 0 }
+end
+
+function TomorrowRules.Next(queue: Queue, order: { string }, now: number): string?
+	if queue.First ~= nil and now < queue.Free then
+		return nil
+	end
+	for _, id in order do
+		if not queue.Came[id] then
+			return id
+		end
+	end
+	return nil
+end
+
+function TomorrowRules.May(queue: Queue, order: { string }, id: string, now: number): boolean
+	return not queue.On or queue.Came[id] == true or table.find(order, id) == nil or TomorrowRules.Next(queue, order, now) == id
+end
+
+-- apareceu (de novo ao fechar: a espera do próximo conta dali)
+function TomorrowRules.Came(queue: Queue, id: string, now: number)
+	queue.Came[id] = true
+	queue.First = queue.First or id
+	queue.Free = now + T.Back.Gap
 end
 
 return TomorrowRules

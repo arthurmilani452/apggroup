@@ -56,6 +56,7 @@ local function busy(): { [string]: any }
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local camera = Workspace.CurrentCamera
 	local step = player:GetAttribute("Tutorial")
+	local screens = player:WaitForChild("PlayerGui")
 	local function on(name: string): boolean
 		local value = character and character:GetAttribute(name)
 		return value ~= nil and value ~= false and value ~= 0
@@ -63,7 +64,7 @@ local function busy(): { [string]: any }
 	return {
 		Chased = player:GetAttribute("Chased") == true, Carrying = on("Carrying"), Knocked = on("Knocked"), Hidden = on("Hidden"),
 		Scene = camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable or on("Hacking"),
-		Panel = PanelKit.IsOpen() or player:WaitForChild("PlayerGui"):FindFirstChild("AvenidaRate") ~= nil, -- (a nota rápida: um cartão por vez)
+		Panel = PanelKit.IsOpen() or screens:FindFirstChild("AvenidaRate") ~= nil or screens:FindFirstChild("AvenidaAmanha") ~= nil, -- (a nota rápida e o amanhã: um cartão por vez)
 		Tutorial = type(step) ~= "number" or step <= Config.Tutorial.Steps, -- ainda sem o atributo: carregando
 		Dead = not humanoid or humanoid.Health <= 0,
 	}

@@ -6,6 +6,7 @@
 	  Malas.Delivered(data)           o Event "Delivered": a mala chegou em casa, ou não coube na bancada
 	  Malas.Tag() -> string?          o tempo da que abre primeiro, na foto "Minha base" do mural do celular (nil = sem mala)
 	  Malas.NightNote() -> ((parent, y, altura) -> ())?   quem desenha a linha das destrancadas no cartão do cofre da noite (nil = nenhuma)
+	  Malas.Mine() / Malas.Ready()    as malas da pessoa (MalaRules.State) / a lista das que já dá para abrir (o Tomorrow usa)
 ]]
 
 local Players = game:GetService("Players")
@@ -28,6 +29,8 @@ local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local Malas = {}
+
+Malas.Gate = nil :: any -- a vez do aviso quando a pessoa volta num dia novo (Tomorrow)
 
 local M = Config.Malas
 local LEAVE = M.Prompt + 5 -- a esta distância da bancada o painel se fecha
@@ -57,6 +60,8 @@ local function open(): { MalaRules.Mala }
 	end
 	return list
 end
+
+Malas.Mine, Malas.Ready = mine, open
 
 local function key(one: MalaRules.Mala): string
 	return one.Slot .. one.Kind .. one.Ready
@@ -161,9 +166,12 @@ function Malas.Start(news: (boolean) -> ())
 			end
 		end
 		local night = latest and latest.Night -- com o cartão do cofre da noite na fila, é ele que conta (NightNote)
-		if #fresh > 0 and latest and not (type(night) == "table" and NightRules.Take(night) > 0) and not MalaScene.Busy() and ScreenTurn.Free() then
+		if #fresh > 0 and latest and not (type(night) == "table" and NightRules.Take(night) > 0) and not MalaScene.Busy() and ScreenTurn.Free() and (Malas.Gate == nil or Malas.Gate.May()) then
 			for _, one in fresh do
 				told[key(one)] = true
+			end
+			if Malas.Gate then
+				Malas.Gate.Open(nil)
 			end
 			if player:GetAttribute("HomeIn") == nil then -- dentro de casa ela vê a mala pulando na bancada
 				PanelKit.Toast(if #fresh == 1 then "MALA_READY_HOME" else "MALA_READY_HOME_MANY", "good", { name = Locale.T("MALA_NAME_" .. fresh[1].Kind), n = #fresh })

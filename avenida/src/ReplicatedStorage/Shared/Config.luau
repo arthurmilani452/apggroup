@@ -5153,16 +5153,32 @@ Config.Malas.Extra = { "Amanha" } -- as que não saem do sorteio (o número dela
 Config.Malas.Kinds.Amanha = { Locks = 1, Time = 43200, Minutes = 8, Floor = 2, Find = 1, FindMinutes = 1, FindFloor = 0.5 }
 Config.Models.MalaAmanha = 0
 Config.Models.MalaEtiqueta = 0
+Config.Models.LuaAmanha = 0 -- a lua sozinha, para as telas: dormindo (o bilhete) e acordada (a volta)
+Config.Models.LuaAcordada = 0
 Config.Tomorrow = {
 	At = 3, Kind = "Amanha", Dawn = 5,
 	Finds = { "PatoReal", "DentaduraDeOuro", "CanecaDoChefe", "MeiaDaSorte", "PerucaDoPrefeito", "ChuleEngarrafado", "CoxinhaDeDiamante", "OvoFritoDeCristal" },
 	-- o bilhete: aparece sozinho uma vez por entrada, depois de uma entrega, com After segundos de jogo. Settle = a tela tem de estar livre por tanto
 	-- tempo; Wait = até quando ele espera por isso (s; depois fica para a próxima entrega); Stay = quanto fica
 	Note = { After = 480, Stay = 5, Settle = 0.8, Wait = 25, Tick = 0.25 },
-	Gift = { Stay = 9, Wait = 60 }, -- o cartão da mala do amanhã, na hora em que ela é dada: quanto fica (dá para fechar antes) e até quando espera a tela livre
-	-- a volta: Gap = depois do primeiro cartão, quanto o próximo espera (s) se a pessoa não for até ele pela linha do próximo prêmio
-	Back = { Gap = 75, Hello = 4.5, Wait = 40 },
+	-- o cartão da mala do amanhã, na hora em que ela é dada: Stay = quanto fica (dá para fechar antes); Wait = até quando espera a tela livre; Read = se
+	-- teve de sair antes disto (começou uma perseguição), ele volta
+	Gift = { Stay = 9, Wait = 600, Read = 3 },
+	-- a volta: Gap = depois que um cartão fecha, quanto o próximo espera se a pessoa não for até ele pela linha do próximo prêmio; Hello = quanto fica o
+	-- cartão pequeno; Wait = quem está na vez e não abre em tanto tempo de tela livre dá a vez; Late = passou disto, ninguém mais diz "VOCÊ VOLTOU!"
+	Back = { Gap = 75, Hello = 5, Wait = 40, Late = 120 },
+	Walk = { Time = 90, Arrive = 12, Lift = -2.6 }, -- as setas até o Noel: por quanto tempo (s), a quantos studs dele elas somem, e o marco no peito dele
 	Event = "mala_do_amanha", EventBack = "voltou", -- Analytics (o valor de "voltou" é o dia da pessoa)
+}
+-- as medidas dos cartões dela (TomorrowCard), em pixels de referência. Peek = quanto a lua passa do papel; Strip.Over = quanto a faixa encosta na
+-- moldura do quadro de missões, de onde ela pende (não tira espaço de nada que já estava lá)
+Config.UI.Tomorrow = {
+	Peek = 24, In = 0.42, Out = 0.24,
+	Note = { W = 404, Head = 58, Row = 64, Foot = 8, Pad = 14, Eye = 52, Moon = 96 },
+	Case = { W = 456, H = 218, Left = 184, Picture = 196, Eye = 74, Bar = 46 },
+	Hello = { W = 456, H = 104, Line = 54, Moon = 118, Leaf = 78 },
+	Day = { X = 30, Y = 22, Size = 92 },
+	Strip = { H = 64, HTall = 132, Side = 34, Over = 16, Head = 236 },
 }
 
 return Config

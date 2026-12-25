@@ -180,10 +180,47 @@ built.MalaLendaria = function(put)
 	lock(put, 3, -0.72, -0.54, 0.66, 0xFFC634, 0xE8264F)
 end
 
+-- a lua gorda de touca (a tranca da mala do amanhã): uma fileira de bolas em arco, gorda no meio e fina nas pontas. asleep e awake = as caras dela; com as
+-- duas, cada uma no seu rótulo (Sono e Acordada), para aparecer uma de cada vez
+local function moon(put: any, label: string, asleep: boolean, awake: boolean)
+	local MOON, CAP = 0xFFE27A, 0xF0503C
+	put.On(label)
+	for i = 0, 10 do
+		local u = i / 10
+		local a, thick = math.rad(52 + 256 * u), 0.09 + 0.24 * math.sin(math.pi * u)
+		put.Ball(MOON, { 0.1 + 0.2 * math.cos(a), 0.29 + 0.2 * math.sin(a), -0.58 }, { thick, thick, thick * 0.8 })
+	end
+	-- a touca caída para o lado, com o pompom
+	for _, v in { { -0.02, 0.53, 0.26 }, { 0.1, 0.6, 0.21 }, { 0.21, 0.61, 0.16 }, { 0.3, 0.55, 0.12 } } do
+		put.Ball(CAP, { v[1], v[2], -0.58 }, { v[3], v[3], v[3] })
+	end
+	put.Ball(WHITE, { -0.05, 0.45, -0.58 }, { 0.32, 0.09, 0.28 }, { 0, 0, 16 })
+	put.Ball(WHITE, { 0.35, 0.46, -0.58 }, { 0.13, 0.13, 0.13 })
+	for _, s in { -1, 1 } do -- a bochecha
+		put.Ball(0xFF9D8A, { -0.09 + s * 0.095, 0.24, -0.69 }, { 0.07, 0.05, 0.04 })
+	end
+	if asleep then
+		put.On(if awake then "Sono" else label)
+		for _, s in { -1, 1 } do
+			put.Box(INK, { -0.09 + s * 0.08, 0.3, -0.71 }, { 0.045, 0.025, 0.03 }, { 0, 0, -24 })
+			put.Box(INK, { -0.09 + s * 0.08 + 0.036, 0.3, -0.71 }, { 0.045, 0.025, 0.03 }, { 0, 0, 24 })
+		end
+		put.Ball(INK, { -0.08, 0.2, -0.71 }, { 0.05, 0.05, 0.03 })
+	end
+	if awake then
+		put.On(if asleep then "Acordada" else label)
+		for _, s in { -1, 1 } do
+			put.Ball(WHITE, { -0.09 + s * 0.072, 0.31, -0.69 }, { 0.12, 0.14, 0.06 })
+			put.Ball(INK, { -0.09 + s * 0.066, 0.31, -0.725 }, { 0.06, 0.08, 0.03 })
+		end
+		put.Ball(0x8A2A3A, { -0.08, 0.19, -0.7 }, { 0.11, 0.08, 0.05 })
+	end
+end
+
 -- a do AMANHÃ (Config.Tomorrow): a noite por fora, a janela redonda acesa (o vulto do achado quem põe lá é o MalaBench) e, na tranca, uma lua gorda
 -- dormindo de touca. Sono = a cara dormindo, Acordada = a de olho aberto: uma de cada vez
 built.MalaAmanha = function(put)
-	local GLOW, MOON, CAP = 0xFFF0B0, 0xFFE27A, 0xF0503C
+	local GLOW = 0xFFF0B0
 	case(put, { 0x35459F, 0x1E2766, 0x4A5DC4, GOLD, GLOW }, 2.0, 0.52, 1.36, 0.86)
 	local function star(x: number, y: number, z: number, r: number, color: number)
 		put.Ball(color, { x, y, z }, { r * 2, r * 0.6, 0.07 })
@@ -202,35 +239,18 @@ built.MalaAmanha = function(put)
 	put.On("Janela")
 	put.Rod(GOLD, { 0, 0.95, -0.42 }, "Z", 0.14, 0.8, METAL)
 	put.Rod(0xFFC94F, { 0, 0.95, -0.43 }, "Z", 0.14, 0.66, NEON)
-	-- a argola e a lua: uma fileira de bolas em arco, gorda no meio e fina nas pontas
+	-- a argola e a lua
 	put.On("Cadeado1")
 	put.Rod(STEEL, { 0, 0.58, -0.48 }, "Z", 0.08, 0.26, METAL)
-	for i = 0, 10 do
-		local u = i / 10
-		local a, thick = math.rad(52 + 256 * u), 0.09 + 0.24 * math.sin(math.pi * u)
-		put.Ball(MOON, { 0.1 + 0.2 * math.cos(a), 0.29 + 0.2 * math.sin(a), -0.58 }, { thick, thick, thick * 0.8 })
-	end
-	-- a touca caída para o lado, com o pompom
-	for _, v in { { -0.02, 0.53, 0.26 }, { 0.1, 0.6, 0.21 }, { 0.21, 0.61, 0.16 }, { 0.3, 0.55, 0.12 } } do
-		put.Ball(CAP, { v[1], v[2], -0.58 }, { v[3], v[3], v[3] })
-	end
-	put.Ball(WHITE, { -0.05, 0.45, -0.58 }, { 0.32, 0.09, 0.28 }, { 0, 0, 16 })
-	put.Ball(WHITE, { 0.35, 0.46, -0.58 }, { 0.13, 0.13, 0.13 })
-	for _, s in { -1, 1 } do -- a bochecha
-		put.Ball(0xFF9D8A, { -0.09 + s * 0.095, 0.24, -0.69 }, { 0.07, 0.05, 0.04 })
-	end
-	put.On("Sono")
-	for _, s in { -1, 1 } do
-		put.Box(INK, { -0.09 + s * 0.08, 0.3, -0.71 }, { 0.045, 0.025, 0.03 }, { 0, 0, -24 })
-		put.Box(INK, { -0.09 + s * 0.08 + 0.036, 0.3, -0.71 }, { 0.045, 0.025, 0.03 }, { 0, 0, 24 })
-	end
-	put.Ball(INK, { -0.08, 0.2, -0.71 }, { 0.05, 0.05, 0.03 })
-	put.On("Acordada")
-	for _, s in { -1, 1 } do
-		put.Ball(WHITE, { -0.09 + s * 0.072, 0.31, -0.69 }, { 0.12, 0.14, 0.06 })
-		put.Ball(INK, { -0.09 + s * 0.066, 0.31, -0.725 }, { 0.06, 0.08, 0.03 })
-	end
-	put.Ball(0x8A2A3A, { -0.08, 0.19, -0.7 }, { 0.11, 0.08, 0.05 })
+	moon(put, "Cadeado1", true, true)
+end
+
+-- a lua sozinha: a do bilhete do amanhã (dormindo) e a de quem volta (acordada), na tela
+built.LuaAmanha = function(put)
+	moon(put, "Corpo", true, false)
+end
+built.LuaAcordada = function(put)
+	moon(put, "Corpo", false, true)
 end
 
 -- a plaquinha com o nome do achado que vem na mala do amanhã, pendurada na beirada do tampo (MalaPose.Tag; a origem no meio da face)

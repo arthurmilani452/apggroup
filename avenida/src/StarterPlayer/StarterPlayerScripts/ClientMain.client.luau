@@ -464,6 +464,22 @@ if not rateLoaded then
 	warn("[ClientMain] RateCard falhou ao carregar:", RateCard)
 	RateCard = { Start = function() end, Delivered = function(_: any): any end }
 end
+-- O AMANHÃ (Config.Tomorrow): a mala que só abre amanhã, o bilhete, e a vez de cada um quando a pessoa volta (uma variável só: veja o Tunnel)
+local Tomorrow = (function(): any
+	local loaded, module = pcall(function()
+		local it = require(script.Parent:WaitForChild("Tomorrow")) :: any
+		it.Wire({ Night = NightCard, Stamp = Missions, Mala = Malas, Noel = Natal, Board = require(script.Parent:WaitForChild("MissionBoard")) })
+		return it
+	end)
+	if not loaded then
+		warn("[ClientMain] Tomorrow falhou ao carregar:", module)
+		local function no(): boolean
+			return false
+		end
+		return { SetSnapshot = no, Delivered = no, Note = no }
+	end
+	return module
+end)()
 local wheelLoaded, DanceWheel = pcall(function()
 	return require(script.Parent:WaitForChild("DanceWheel"))
 end)
@@ -572,6 +588,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		warn("[ClientMain] painel falhou:", err)
 	end
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
+	pcall(Tomorrow.SetSnapshot, snapshot) -- antes dos que se abrem sozinhos: num dia novo, eles esperam a vez
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
 	NightCard.SetSnapshot(snapshot) -- com dinheiro no cofre da noite, o cartão entra na fila
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
@@ -856,7 +873,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			toastDrops(data.drops)
 		end
 		pcall(Malas.Delivered, data) -- a mala trancada foi para a bancada do Zé Gazua
-		if not RateCard.Delivered(data) then -- a hora da nota rápida: a oferta da loja fica para outra entrega
+		-- um cartãozinho por entrega: a mala do amanhã, a nota rápida, o bilhete do amanhã ou a oferta da loja
+		if not Tomorrow.Delivered(data) and not RateCard.Delivered(data) and not Tomorrow.Note() then
 			StoreOffer.Delivered(amount) -- uma entrega boa: daqui a pouco, "e se valesse o dobro?"
 		end
 	elseif kind == "Tutorial" and type(data) == "table" then

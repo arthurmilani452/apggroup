@@ -3,7 +3,7 @@
 	(Hud.Slot; o lugar é do HudLayout): um desenho, um texto curto e a barra que enche. Mostra sempre o prêmio que sai primeiro (a conta é do
 	Shared/NextRules, com o que o servidor mandou) e nunca um que custe Robux.
 	  • some com o malote na mão, em cena, com painel aberto, na perseguição, na corrida, na esteira e no tutorial (ScreenTurn), com o cartão de oferta
-	    da loja do lado e na tela tão baixa que ela encostaria nos botões;
+	    da loja ou o do amanhã do lado e na tela tão baixa que ela encostaria nos botões;
 	  • o tempo dela só anda enquanto a linha está na tela: o PRONTO! não passa escondido. Troca de prêmio com um virar de plaquinha;
 	  • pronto: a barra enche, passa uma luz e aparece a bolinha amarela. Só então ela se toca, e o toque leva até lá: abre a tela certa, traça a rota
 	    ou, dentro de casa, aponta o cofre, a bancada das malas e a estante. Enquanto a pessoa vai, o prêmio não sai da linha.
@@ -380,7 +380,11 @@ local function blocked(): boolean
 			return true
 		end
 	end
-	local offer = player:WaitForChild("PlayerGui"):FindFirstChild("AvenidaOffer")
+	local gui = player:WaitForChild("PlayerGui")
+	local offer = gui:FindFirstChild("AvenidaOffer")
+	if gui:FindFirstChild("AvenidaAmanha") then -- o cartão do amanhã: no celular ele fica por cima dela
+		return true
+	end
 	return ScreenTurn.PanelOpen() or player:GetAttribute("HandsBusy") == true or (offer ~= nil and offer:FindFirstChild("Offer") ~= nil) or HudLayout.Of(Hud.Screen()).Prize == nil
 end
 
