@@ -4616,6 +4616,19 @@ Config.Card = {
 	Events = { Zone = "dono_da_zona", Avenue = "dono_da_avenida", Style = "cartao_novo" }, -- Analytics
 	-- a plaquinha (a peça PlacaCartao): a madeira, W x H x D, e a face lisa do cartão (Face; a mesma proporção do desenho, 512 x 352)
 	Board = { W = 2.6, H = 1.9, D = 0.3, Face = { 2.06, 1.416 } },
+	-- a mesma plaquinha em blocos redondos, que cada tela monta enquanto o modelo não vem: { forma, meio, tamanho, giro em Z, cor }, no quadro dela (o
+	-- meio das costas é o zero e a frente é o -Z). Disc = um cilindro deitado, de frente para a rua. A tábua de cima, a de baixo e o prego torto
+	Blocks = {
+		{ "Block", { 0, 0.475, -0.14 }, { 1.7, 0.93, 0.28 }, 0, { 178, 118, 66 } },
+		{ "Disc", { -0.85, 0.475, -0.14 }, { 0.93, 0.93, 0.28 }, 0, { 178, 118, 66 } },
+		{ "Disc", { 0.85, 0.475, -0.14 }, { 0.93, 0.93, 0.28 }, 0, { 178, 118, 66 } },
+		{ "Block", { 0.02, -0.475, -0.12 }, { 1.74, 0.93, 0.24 }, 0, { 154, 98, 54 } },
+		{ "Disc", { -0.85, -0.475, -0.12 }, { 0.93, 0.93, 0.24 }, 0, { 154, 98, 54 } },
+		{ "Disc", { 0.89, -0.475, -0.12 }, { 0.93, 0.93, 0.24 }, 0, { 154, 98, 54 } },
+		{ "Block", { 0.05, 0.98, -0.34 }, { 0.09, 0.34, 0.09 }, 24, { 120, 124, 134 } },
+		{ "Disc", { -0.03, 1.15, -0.34 }, { 0.3, 0.3, 0.1 }, 24, { 168, 172, 182 } },
+	} :: { any },
+	Nail = { 0, 0.98 }, -- o prego (x, y): é nele que a plaquinha balança
 	-- o lugar de cada uma, visto da rua: quanto para a ESQUERDA do meio da porta, a altura do meio dela, quanto as costas saem da linha da frente
 	-- (Front, a distância até o meio da rua; no Banco, a soleira) e, se precisar, o giro para o lado da porta (graus) e o tamanho (1 = inteiro).
 	-- Medido com raios na fachada de verdade, uma a uma: nenhuma tapa vitrine, letreiro, alarme ou a placa FECHADA (tests/test_cartao.py)
