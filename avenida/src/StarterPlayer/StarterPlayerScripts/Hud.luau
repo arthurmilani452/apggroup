@@ -21,6 +21,8 @@
 	  Hud.Stacked()         - os botões grandes estão um embaixo do outro (tela deitada) ou lado a lado
 	  Hud.CenterTop()       - onde começa o topo do meio (com o celular em pé, embaixo dos botões)
 	  Hud.SetStockHidden(b) - com o malote na mão as lojas somem do canto
+	  Hud.Slot()            - o quadro do canto do dinheiro: a linha do próximo prêmio (NextPrize) mora nele, no lugar da velocidade
+	  Hud.Lend(sim)         - a velocidade sai (sim) para a linha do próximo prêmio, ou volta
 	O estoque lê Workspace.Shops.RoundEndsAt e o atributo Stock da loja contra o relógio do servidor; o fôlego, os atributos do personagem.
 	Textos pelo Locale; ícones por AssetIds[nome] (sem ID, mostra um rótulo curto de texto).
 ]]
@@ -670,6 +672,16 @@ function Hud.News(on: boolean)
 	news = on
 	if badge then
 		badge.Visible = upgrade or news
+	end
+end
+
+function Hud.Slot(): Frame?
+	return stats
+end
+
+function Hud.Lend(on: boolean)
+	if speedFrame then
+		speedFrame.Visible = not on
 	end
 end
 

@@ -15,6 +15,10 @@ return function(t)
 		return a.X < b.X + b.W - 0.5 and b.X < a.X + a.W - 0.5 and a.Y < b.Y + b.H - 0.5 and b.Y < a.Y + a.H - 0.5
 	end
 
+	local function P(touch: boolean): any
+		return if touch then UI.NextPrize.Touch else UI.NextPrize
+	end
+
 	for _, view in SCREENS do
 		local name, w, h, touch = view[1], view[2], view[3], view[4]
 		local k = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max)
@@ -33,6 +37,16 @@ return function(t)
 			end
 			rects.Escape = HudLayout.EscapeRect(screen, 3)
 			t.check(not touch or math.min(rects.Escape.W, rects.Escape.H) >= 44, name .. ": o dedo acerta os botões da fuga")
+			-- a linha do próximo prêmio, no maior tamanho dela: no lugar da velocidade, em cima do dinheiro (some na esteira e com a polícia atrás)
+			local prize, money = HudLayout.Prize(screen), if touch then L.Touch else L
+			if dock[1] ~= "esteira" then
+				rects.Prize = prize
+				rects.Stats = { X = at.Stats.X, Y = at.Stats.Y + (money.StatsH - money.MoneyH) * k, W = at.Stats.W, H = money.MoneyH * k } -- a velocidade saiu
+				t.check(prize.Y + prize.H <= rects.Stats.Y and rects.Stats.Y - prize.Y - prize.H < 6, where .. ": a linha do prêmio encostada no dinheiro")
+				t.check(prize.H < money.StatsH * k and P(touch).Text < money.MoneyH * 0.6, where .. ": menor que o dinheiro")
+				t.check(P(touch).Text * k >= 12, where .. ": a letra dá para ler (" .. P(touch).Text * k .. " px)")
+				t.check(prize.W <= math.max(w * 0.33, 260 * k / S.Min), where .. ": não atravessa a tela (" .. prize.W .. ")")
+			end
 			if touch then
 				-- os do Roblox: o direcional parado e o pulo (o TouchJump e o DynamicThumbstick do PlayerModule)
 				local small = math.min(w, h) <= E.SmallScreen
