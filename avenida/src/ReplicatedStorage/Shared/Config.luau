@@ -4594,7 +4594,7 @@ Config.Robo = {
 	Every = 600, Offset = 150, Turn = 3, -- o relógio é o do carro-forte (Config.Armored)
 	Weekday = 2, From = 9, To = 23, -- só no sábado de Brasília (o resto de dias desde 1970 por 7: 2 é sábado), das 9h às 23h
 	Counter = 60, Tremor = 10, -- no último minuto: o relógio do canto, e o chão treme de leve de tantos em tantos segundos
-	At = { 118, 0 }, Radius = 34, Height = 24, -- o meio da arena (a pista, na boca da praça), o raio dela e a altura dele
+	At = { 118, 0 }, Radius = 34, Height = 24, Box = { 9.5, 7.5 }, -- o meio da arena (a pista, na boca da praça), o raio dela, a altura dele e a caixa onde se bate (largura e fundo)
 	-- a entrada (a cena), o máximo de briga, a queda (até a cabeça ir embora) e a saída dele rindo. Tudo junto cabe em Out: no 430 do relógio a rua
 	-- já está livre para a corrida (450)
 	Enter = 4.5, Long = 215, Down = 16, Leave = 9, Out = 280,
