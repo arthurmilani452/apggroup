@@ -136,5 +136,5 @@ return function(t)
 	end
 	pin(C.Upgrades.Stamina, { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4 }, "Upgrades.Stamina")
 	-- 4 Mapa
-	pin(C.Map, { PlazaRadius = 45, PlotWidth = 60, PlotDepth = 70, PlotCount = 7, AvenueLength = 1920, AvenueWidth = 48, ZoneLength = 240, ZoneWidth = 262, ZoneCount = 8, ActiveZones = 5 }, "Map")
+	pin(C.Map, { PlazaRadius = 45, PlotWidth = 60, PlotDepth = 70, PlotCount = 7, AvenueLength = 1920, AvenueWidth = 48, ZoneLength = 240, ZoneWidth = 262, ZoneCount = 8, ActiveZones = 6 }, "Map")
 end

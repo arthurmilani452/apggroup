@@ -280,6 +280,8 @@ class Exporter:
                                            alpha=round(1 - num(look.get("ImageTransparency"), 0), 3)))
                     if shine:  # os reflexos e as poças da Cidade Neon (builder/neon_chao.py): de dia também, uma por cima da outra (ZOffset)
                         self.pools[-1].update(always=1, turn=num(look.get("Rotation"), 0), order=num(props.get("ZOffset"), 0))
+                    elif always:  # a dos faróis do Posto (builder/shops.py): de dia também
+                        self.pools[-1]["always"] = 1
                 elif url in self.images:
                     self.pictures.append(dict(c=[round(x, 3) for x in center], u=[round(x, 5) for x in rot(r, u)],
                                               v=[round(x, 5) for x in rot(r, v)], w=round(w, 3), h=round(h, 3), image=self.images[url]))

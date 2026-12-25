@@ -4,7 +4,7 @@
 	  - Config.Police com os números do plano;
 	  - ZoneAt: 0 na praça, nas bases e no mar de trás; 1 a ActiveZones pela faixa em X, com |z| <= Config.Terrain.Edge.Side (o mundo todo entre os muros);
 	  - Safe: praça e tudo com ZoneAt == 0; a calçada da zona 3 não é segura;
-	  - LevelToEscape (C-1): nível de esteira que passa a velocidade da polícia: 7, 21, 34 e 47 nas zonas 2 a 5 (e 61 na 6, que abre depois);
+	  - LevelToEscape (C-1): nível de esteira que passa a velocidade da polícia: 7, 21, 34, 47 e 61 nas zonas 2 a 6;
 	  - Pick: tutorial, lugar seguro, agressor, alarme, mais perto, fora da zona e alvo mantido;
 	  - GiveUp (15 s) e Reinforce (a zona e 1 livre da vizinha, a de baixo primeiro).
 ]]
@@ -17,19 +17,24 @@ return function(t)
 	-- Config
 	t.check(P ~= nil, "Config.Police existe")
 	t.eq(P.PerZone[2], 1, "PerZone 2"); t.eq(P.PerZone[3], 2, "PerZone 3")
-	t.eq(P.PerZone[4], 2, "PerZone 4"); t.eq(P.PerZone[5], 2, "PerZone 5")
+	t.eq(P.PerZone[4], 2, "PerZone 4"); t.eq(P.PerZone[5], 2, "PerZone 5"); t.eq(P.PerZone[6], 2, "PerZone 6")
 	t.check(P.PerZone[1] == nil, "nenhum policial na zona 1 (tutorial)")
-	t.eq(P.Max, 8, "Max")
+	t.eq(P.Max, 9, "Max")
+	local all = 0
+	for zone = 2, M.ActiveZones do
+		all += P.PerZone[zone] or 0
+	end
+	t.check(all <= P.Max, "o teto do servidor deixa a última zona sem polícia")
 	t.eq(P.Speed[2], 14, "Speed 2"); t.eq(P.Speed[3], 18, "Speed 3"); t.eq(P.Speed[4], 22, "Speed 4"); t.eq(P.Speed[5], 26, "Speed 5")
-	t.eq(P.Speed[6], 30, "Speed 6: a zona 6 abre depois"); t.check(P.PerZone[6] == nil, "e ainda não tem policial lá")
+	t.eq(P.Speed[6], 30, "Speed 6")
 	t.eq(P.Cooldown, 1.2, "Cooldown")
 	-- a briga: com a arma da zona, o policial cai com poucas pancadas; e ele deixa a pessoa (fôlego sem melhoria) tonta com poucas também
 	local breath = Config.Upgrades.Stamina.Base
-	for zone, want in { [2] = { "Chinelo", 4, 5 }, [3] = { "TacoMadeira", 3, 4 }, [4] = { "PeDeCabra", 3, 4 }, [5] = { "Estilingue", 5, 3 } } do
+	for zone, want in { [2] = { "Chinelo", 4, 5 }, [3] = { "TacoMadeira", 3, 4 }, [4] = { "PeDeCabra", 3, 4 }, [5] = { "Estilingue", 5, 3 }, [6] = { "TacoAluminio", 3, 3 } } do
 		t.eq(math.ceil(R.Health(zone) / Config.Weapons[want[1]].Damage), want[2], ("zona %d: pancadas de %s para derrubar o policial"):format(zone, want[1]))
 		t.eq(math.ceil(breath / R.Damage(zone)), want[3], ("zona %d: cassetadas para deixar a pessoa tonta"):format(zone))
 		t.check(R.Health(zone) > (P.Health[zone - 1] or 0) and R.Damage(zone) >= (P.Damage[zone - 1] or 0), ("zona %d: a briga não fica mais fácil que na anterior"):format(zone))
-		t.check(math.ceil(R.Health(zone) / Config.Weapons.Soco.Damage) <= 16, ("zona %d: nem no soco vira novela"):format(zone))
+		t.check(math.ceil(R.Health(zone) / Config.Weapons.Soco.Damage) <= (if zone == 6 then 20 else 16), ("zona %d: nem no soco vira novela"):format(zone))
 	end
 	t.eq(P.Health[1], nil, "zona 1 não tem policial")
 	t.eq(P.ChaseRadius, 60, "ChaseRadius"); t.eq(P.Near, 10, "Near"); t.eq(P.GiveUpAfter, 15, "GiveUpAfter")
@@ -43,7 +48,8 @@ return function(t)
 	t.eq(R.ZoneAt(start + 1, 0), 1, "logo depois da praça é a zona 1")
 	t.eq(R.ZoneAt(start + M.ZoneLength + 1, 0), 2, "a zona 2 começa uma ZoneLength depois")
 	t.eq(R.ZoneAt(start + M.ZoneLength * 4 + 1, 0), 5, "a zona 5")
-	t.eq(R.ZoneAt(start + M.ZoneLength * 5 + 1, 0), 0, "depois da última zona ativa é 0")
+	t.eq(R.ZoneAt(start + M.ZoneLength * 5 + 1, 0), 6, "a zona 6")
+	t.eq(R.ZoneAt(start + M.ZoneLength * M.ActiveZones + 1, 0), 0, "depois da última zona ativa é 0")
 	local side = Config.Terrain.Edge.Side
 	t.eq(R.ZoneAt(start + 10, M.ZoneWidth / 2 + 1), 1, "atrás das lojas (além de ZoneWidth / 2) ainda é da zona")
 	t.eq(R.ZoneAt(start + 10, -(M.ZoneWidth / 2 + 100)), 1, "nem 100 studs para o lado da calçada tira da zona")
@@ -66,7 +72,7 @@ return function(t)
 	t.eq(R.LevelToEscape(3), 21, "esteira para fugir da zona 3")
 	t.eq(R.LevelToEscape(4), 34, "esteira para fugir da zona 4")
 	t.eq(R.LevelToEscape(5), 47, "esteira para fugir da zona 5")
-	t.eq(R.LevelToEscape(6), 61, "esteira para fugir da zona 6, quando ela abrir")
+	t.eq(R.LevelToEscape(6), 61, "esteira para fugir da zona 6")
 	for z = 2, 6 do
 		local L = R.LevelToEscape(z)
 		local T = Config.Treadmill

@@ -110,7 +110,7 @@ def neon():
 
 
 def nobre():
-    img = massa((122, 123, 135), 51, tooth=0.02, blotch=0.012)
+    img = massa((126, 127, 139), 51, tooth=0.02, blotch=0.012)
     img = over(img, grains(52, 1300, 0.8, 1.6), (146, 148, 162), 0.4)
     img = over(img, grains(54, 420, 0.8, 1.6), (240, 200, 112), 0.7)  # o pó de ouro...
     return over(img, grains(53, 130, 1.8, 3.6, squash=0.6), (255, 206, 96), 0.95)  # ...e as lascas, que se veem de pé
@@ -124,7 +124,7 @@ def financeiro():
     for k in range(6):  # uma risca a cada 2,67 studs, com o tremido do giz
         line = np.maximum(line, np.clip(2.1 - np.abs(y - SIZE / 6 * (k + 0.5)), 0, 1))
     chalk = 0.7 + 0.26 * np.clip(noise(64, 9, 1.4), -1.4, 1.1)
-    return over(img, line * chalk, (206, 213, 232), 0.72)
+    return over(img, line * chalk, (206, 213, 232), 0.22)  # só se nota de perto: quem manda na rua são as faixas brancas da pista
 
 
 IMAGES = {"asfalto_bairro": bairro, "asfalto_praia": praia, "asfalto_deserto": deserto, "asfalto_neon": neon, "asfalto_nobre": nobre,

@@ -326,9 +326,10 @@ local ok, err = pcall(function()
 	keyUp(shop)
 
 	-- 9) os desenhos: cada tela parada, pela metade e presa embaixo; o lugar é o do caixa da Pastelaria no mapa
-	local register = part(Vector3.new(195, 8.8, 52))
-	local wide, near = { Vector3.new(198, 14, 35), Vector3.new(195, 8, 52) }, { Vector3.new(190, 12, 38), Vector3.new(195, 8, 52) }
-	local cut = { Vector3.new(188, 11.5, 45.5), Vector3.new(196, 8.6, 53) }
+	local rx, rz = Config.Shops.Pastelaria.Start + Config.Route.ShopX, Config.Route.ShopZ
+	local register = part(Vector3.new(rx, 8.8, rz))
+	local wide, near = { Vector3.new(rx + 3, 14, rz - 17), Vector3.new(rx, 8, rz) }, { Vector3.new(rx - 5, 12, rz - 14), Vector3.new(rx, 8, rz) }
+	local cut = { Vector3.new(rx - 7, 11.5, rz - 6.5), Vector3.new(rx + 1, 8.6, rz + 1) }
 	hide(shop)
 	during(0.2)
 	shop.ObjectText = "Pastelaria"

@@ -28,16 +28,16 @@ IDS = ["Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria"]
 # o enfeite que estava nos cinco terrenos, e nada além dele: (nome, x do meio)
 GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mailbox", 123), ("Bench", 112),  # Padaria
         ("Ruazinha", 107), ("House", 107), ("Mailbox", 110), ("PicketFence", 101), ("PicketFence", 113),  # a casinha de trás: a ruazinha
-        ("BeachHut", 274), ("Palm", 255), ("Palm", 261), ("Palm", 268), ("Palm", 279), ("Sandcastle", 252),  # Sorveteria
-        ("Bin", 499),  # Brinquedos
-        ("ParkedCar", 702), ("ParkedCar", 708), ("ParkedCar", 721), ("ParkedCar", 728),  # Arcade
-        ("ParkingLine", 699), ("ParkingLine", 705), ("ParkingLine", 712), ("ParkingLine", 718), ("ParkingLine", 725), ("ParkingLine", 731),
-        ("Bench", 910),  # Relojoaria
-        ("FlowerBed", 901), ("TopiaryArch", 892), ("LawnStump", 887)]
-# e o único lugar que mudou: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da praia) andou 2 studs para onde
-# estava o coqueiro da Sorveteria
-CRAB_SAND = ("/Map/Critters/Areia", 277, 275)
-PALM = ("RoyalPalm", 915, 931)  # e a palmeira-imperial do terreno da Relojoaria foi para o lado dela, inteira
+        ("BeachHut", 314), ("Palm", 295), ("Palm", 301), ("Palm", 308), ("Palm", 319), ("Sandcastle", 292),  # Sorveteria
+        ("Bin", 619), ("StreetLamp", 615),  # Brinquedos: a lixeira e o poste que ficariam bem na frente da porta
+        ("ParkedCar", 822), ("ParkedCar", 828), ("ParkedCar", 841), ("ParkedCar", 848),  # Arcade
+        ("ParkingLine", 819), ("ParkingLine", 825), ("ParkingLine", 832), ("ParkingLine", 838), ("ParkingLine", 845), ("ParkingLine", 851),
+        ("Bench", 1110),  # Relojoaria
+        ("FlowerBed", 1101), ("TopiaryArch", 1092), ("LawnStump", 1087)]
+# e os únicos lugares que mudaram, (x, z) sem e com as lojinhas: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da
+# praia) foi para trás da Sorveteria
+CRAB_SAND = ("/Map/Critters/Areia", (305, -44), (305, -72))
+PALM = ("RoyalPalm", 1115, 1131)  # e a palmeira-imperial do terreno da Relojoaria foi para o lado dela, inteira
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
 
 
@@ -241,7 +241,7 @@ def test_nothing_else_moved(monkeypatch):
     names = {name for name, _ in GONE}
     old, new = list((before - after).elements()), list((after - before).elements())
     sand, was, now = CRAB_SAND
-    assert [row[1][0] for row in old if row[0] == sand] == [was] and [row[1][0] for row in new if row[0] == sand] == [now]
+    assert [(p[0], p[2]) for path, p, _ in old if path == sand] == [was] and [(p[0], p[2]) for path, p, _ in new if path == sand] == [now]
     palm, x0, x1 = PALM
     moved = [row for row in old if palm in row[0].split("/")]
     assert moved and all(abs(p[0] - x0) < 6 for _, p, _ in moved)
@@ -333,11 +333,12 @@ def test_block_sign_leaves_with_the_blocks(mapa):
 
 
 def test_part_count_per_shop(mapa):
-    """Cada lojinha tem no máximo 56 peças, com a base da lâmpada de alarme (o mapa inteiro tem teto, test_part_budget). Eram 46: a sala, o
-    balcão e o que se mexe entraram em três âncoras, cada uma com o ponto dela, a versão em blocos e o que colide."""
+    """Cada lojinha tem no máximo 57 peças, com a base da lâmpada de alarme (o mapa inteiro tem teto, test_part_budget). Eram 46: a sala, o
+    balcão e o que se mexe entraram em três âncoras, cada uma com o ponto dela, a versão em blocos e o que colide (seis móveis na Sorveteria
+    e no Arcade)."""
     _, _, models, _ = mapa
     counts = {sid: sum(1 for p in _walk(models[sid]) if p.get("class") in PART_CLASSES) for sid in IDS}
-    assert max(counts.values()) <= 56, counts
+    assert max(counts.values()) <= 57, counts
 
 
 def test_models_follow_the_contract():
@@ -415,7 +416,9 @@ def test_room_counter_and_mover_have_their_own_anchors(mapa):
             assert _pos(ghost) == pytest.approx((small.center_x(sid), small.Y0, s * small.EDGE)), name
             assert float(_prop(ghost, "CFrame").find("R22").text) == pytest.approx(s), name
             moving = {k[6:] for k in attrs if k.startswith("Pivot_")}
-            assert attrs["Alpha_Vidro"] == interiors.GLASS_ALPHA["Vidro"], name
+            # a vitrine do balcão da Padaria: vidro quase limpo, porque a graça são os bolos lá atrás
+            assert attrs["Alpha_Vidro"] == (0.8 if name == "MesaoPadaria" else interiors.GLASS_ALPHA["Vidro"]), name
+            assert attrs.get("Alpha_AvisoEn") == (1.0 if name == "SalaRelojoaria" else None), "a plaquinha do cuco aparece numa língua só"
             if name.startswith("Vivo"):
                 assert "CullAt" not in attrs and moving and "Spin" in attrs, name
                 assert attrs["Spin"].split(":")[0] in moving, name

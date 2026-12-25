@@ -72,10 +72,6 @@ local Strings = require(Shared.Strings)
 local Car = require(GameFolder.PoliceCar)
 local folder = Workspace:FindFirstChild("Police")
 local D, V = P.Dive, P.Car
--- os lugares da rua saem do Config: x studs depois do começo da zona, ou back studs antes do fim dela
-local MAP = Config.Map
-local function on(zone, x) return MAP.AvenueStartX + MAP.ZoneLength * (zone - 1) + x end
-local function tail(zone, back) return on(zone, MAP.ZoneLength - back) end
 local function list(zone)
 	local res = {}
 	for _, m in if folder then folder:GetChildren() else {} do
@@ -158,6 +154,13 @@ local function clear(a, b, skip)
 	return Workspace:Raycast(a, b - a, ray) == nil
 end
 
+-- um X da avenida: a `d` studs do começo da zona ou, negativo, do fim dela (o tamanho da rua é o do Config.Map)
+local function zoneX(zone, d)
+	local x0 = Config.Map.AvenueStartX + Config.Map.ZoneLength * (zone - 1)
+	return if d >= 0 then x0 + d else x0 + Config.Map.ZoneLength + d
+end
+local EDGE = math.floor(Config.Map.AvenueWidth / 2 + 10) -- |z| de onde as calçadas acabam, na frente das lojas
+
 ---------------------------------------------------------------------
 -- 2) o bote, na zona 2 (um policial só)
 ---------------------------------------------------------------------
@@ -180,18 +183,18 @@ local function dives()
 	local function flee()
 		local p = posOf(who)
 		local x = p.X - P.Speed[2] * dt
-		if x < on(2, 17) then x = tail(2, 20) root.CFrame = CFrame.new(x + gap, root.Position.Y, 0) end
+		if x < zoneX(2, 17) then x = zoneX(2, -20) root.CFrame = CFrame.new(x + gap, root.Position.Y, 0) end
 		put(who, Vector3.new(x, root.Position.Y, 0))
 	end
 	-- até o aviso, sempre a `gap` studs dele. Ele leva até 0,2 s (um passo da IA) para sair correndo: se ela já fosse na frente nesse tempo, a
 	-- distância passava do alcance do bote (Config.Police.Dive.Fly); com os dois na mesma velocidade ele nunca se jogava, e isto falhava às vezes
 	local function lead()
 		local x = root.Position.X - gap
-		if x < on(2, 17) then x = tail(2, 20) root.CFrame = CFrame.new(x + gap, root.Position.Y, 0) end
+		if x < zoneX(2, 17) then x = zoneX(2, -20) root.CFrame = CFrame.new(x + gap, root.Position.Y, 0) end
 		put(who, Vector3.new(x, root.Position.Y, 0))
 	end
-	root.CFrame = CFrame.new(tail(2, 15), root.Position.Y, 0)
-	put(who, Vector3.new(tail(2, 15) - gap, root.Position.Y, 0))
+	root.CFrame = CFrame.new(zoneX(2, -15), root.Position.Y, 0)
+	put(who, Vector3.new(zoneX(2, -15) - gap, root.Position.Y, 0))
 	local t0 = os.clock()
 	z.ready = until_("Ready", 12, lead)
 	z.after = os.clock() - t0
@@ -213,8 +216,8 @@ local function dives()
 	z.tripEnds = who.Character:GetAttribute("Pace") == nil
 	-- vira na hora do voo: ele cai de cara
 	local function again()
-		root.CFrame = CFrame.new(tail(2, 15), root.Position.Y, 0)
-		put(who, Vector3.new(tail(2, 15) - gap, root.Position.Y, 0))
+		root.CFrame = CFrame.new(zoneX(2, -15), root.Position.Y, 0)
+		put(who, Vector3.new(zoneX(2, -15) - gap, root.Position.Y, 0))
 		return until_("Ready", 14, lead) and until_("Fly", 2, flee)
 	end
 	z.fly2 = again()
@@ -232,12 +235,12 @@ local function dives()
 	z.down3 = until_("Down", 2, function() flee() put(who, posOf(who) + Vector3.new(0, 3, 0)) end)
 	z.jump = who.Character:GetAttribute("Pace")
 	-- desistiu: mãos no joelho
-	root.CFrame = CFrame.new(tail(2, 15), root.Position.Y, 0)
+	root.CFrame = CFrame.new(zoneX(2, -15), root.Position.Y, 0)
 	waitFor(function() return not root.Anchored end, 4)
 	local t = os.clock()
 	while m:GetAttribute("Act") ~= "Pant" and os.clock() - t < P.GiveUpAfter + 6 do
-		root.CFrame = CFrame.new(tail(2, 15), root.Position.Y, 0) -- não sai do lugar: ela fica sempre longe
-		put(who, Vector3.new(tail(2, 45), root.Position.Y, 0))
+		root.CFrame = CFrame.new(zoneX(2, -15), root.Position.Y, 0) -- não sai do lugar: ela fica sempre longe
+		put(who, Vector3.new(zoneX(2, -45), root.Position.Y, 0))
 		task.wait(0.05)
 	end
 	z.pant = m:GetAttribute("Act") == "Pant"
@@ -253,20 +256,20 @@ local function siege()
 	r.siege = z
 	local a, b = list(3)[1], list(3)[2]
 	local y = a.HumanoidRootPart.Position.Y
-	a.HumanoidRootPart.CFrame = CFrame.new(tail(3, 14), y, 3)
-	b.HumanoidRootPart.CFrame = CFrame.new(tail(3, 15), y, -8)
-	local who = fake("Cerco", Vector3.new(tail(3, 23), y, 0), { Kind = "shop", Amount = 300, ShopId = "Pastelaria" })
+	a.HumanoidRootPart.CFrame = CFrame.new(zoneX(3, -14), y, 3)
+	b.HumanoidRootPart.CFrame = CFrame.new(zoneX(3, -15), y, -8)
+	local who = fake("Cerco", Vector3.new(zoneX(3, -23), y, 0), { Kind = "shop", Amount = 300, ShopId = "Pastelaria" })
 	local car = folder:FindFirstChild("Viatura_3")
 	local box = car and car:FindFirstChild("Hitbox")
 	z.car = box ~= nil
 	local home = box and box.CFrame
-	local speed, dir, x = P.Speed[3], -1, tail(3, 23)
+	local speed, dir, x = P.Speed[3], -1, zoneX(3, -23)
 	local t0, seen = nil, {}
 	local start = os.clock()
 	while os.clock() - start < 42 do
 		task.wait()
 		x += dir * speed * dt
-		if x < on(3, 17) then dir = 1 elseif x > tail(3, 15) then dir = -1 end
+		if x < zoneX(3, 17) then dir = 1 elseif x > zoneX(3, -15) then dir = -1 end
 		put(who, Vector3.new(x, y, 0))
 		if who.attrs.Chased and not t0 then t0 = os.clock() end
 		-- os papéis
@@ -304,9 +307,8 @@ local function siege()
 				local params = OverlapParams.new()
 				params.FilterType = Enum.RaycastFilterType.Exclude
 				params.FilterDescendantsInstances = { who.Character, a, b }
-				local half = Config.Route.Inside - 3 -- a rua e as calçadas, até a parede das lojas
-				z.free, z.wide = 0, 2 * half + 1
-				for side = -half, half do
+				z.free, z.wide = 0, 2 * EDGE + 1
+				for side = -EDGE, EDGE do
 					local ok = true
 					for _, part in Workspace:GetPartBoundsInBox(CFrame.new(box.Position.X, y + 0.4, side), Vector3.new(2, 4, 2), params) do
 						if part.CanCollide then ok = false end
@@ -337,16 +339,16 @@ local function rich()
 	r.rich = z
 	local a = list(4)[1]
 	local y = a.HumanoidRootPart.Position.Y
-	a.HumanoidRootPart.CFrame = CFrame.new(tail(4, 7), y, 3)
-	local who = fake("Rico", Vector3.new(tail(4, 19), y, 0), { Kind = "loot", Amount = 900, ShopId = "Eletronicos", Item = "Teste", Rarity = "Lendario" })
+	a.HumanoidRootPart.CFrame = CFrame.new(zoneX(4, -7), y, 3)
+	local who = fake("Rico", Vector3.new(zoneX(4, -19), y, 0), { Kind = "loot", Amount = 900, ShopId = "Eletronicos", Item = "Teste", Rarity = "Lendario" })
 	z.carrying = Carry.IsCarrying(who)
 	local car = folder:FindFirstChild("Viatura_4")
-	local x, dir, t0 = tail(4, 19), -1, nil
+	local x, dir, t0 = zoneX(4, -19), -1, nil
 	local start = os.clock()
 	while os.clock() - start < 26 and not (car and car:GetAttribute("RideAt")) do
 		task.wait()
 		x += dir * P.Speed[4] * dt
-		if x < on(4, 15) then dir = 1 elseif x > tail(4, 13) then dir = -1 end
+		if x < zoneX(4, 15) then dir = 1 elseif x > zoneX(4, -13) then dir = -1 end
 		put(who, Vector3.new(x, y, 0))
 		if who.attrs.Chased and not t0 then t0 = os.clock() end
 	end
@@ -389,8 +391,8 @@ for zone = 2, 5 do
 	local good, all, worst = 0, 0, nil
 	if car then
 		local park = { X = car:GetAttribute("ParkX"), Z = car:GetAttribute("ParkZ"), Yaw = car:GetAttribute("ParkYaw") }
-		for x = on(zone, 70), tail(zone, 10), 15 do
-			for _, line in { -8, 0, 8 } do
+		for x = zoneX(zone, 70), zoneX(zone, -10), 15 do
+			for _, line in { -P.Car.Mid, 0, P.Car.Mid } do -- no meio de cada mão e no meio da rua
 				all += 1
 				local spots = PM.CarSpots(park, { X = x, Z = line, VX = -P.Speed[zone], VZ = 0 }, zone)
 				local ok = false
