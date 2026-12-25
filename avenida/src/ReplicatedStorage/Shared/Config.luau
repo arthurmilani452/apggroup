@@ -650,9 +650,9 @@ Config.Loot.Shine = {
 		-- no mapa pronto que não há nada neles
 		Spots = {
 			Pastelaria = { Roof = { 156.5, 20.25, 56 }, Board = { 170, 33.2 } },
-			Quiosque = { Roof = { 438.5, 21.8, -52.5 }, Board = { 463, -33.2 } },
+			Quiosque = { Roof = { 438.5, 21.8, -52.5 }, Board = { 474.5, -33.2 } },
 			Posto = { Roof = { 676.5, 20.25, 55.5 }, Board = { 701.6, 33.2 } },
-			Eletronicos = { Roof = { 916.5, 20.25, -51 }, Board = { 943, -33.2 } },
+			Eletronicos = { Roof = { 916.5, 20.25, -51 }, Board = { 949, -33.2 } },
 			Joalheria = { Roof = { 1156.5, 20.25, 51.5 }, Board = { 1170, 33.2 } },
 			Padaria = { Roof = { 101.1, 13.2, -49.5 }, Board = { 103.5, -36 } },
 			Sorveteria = { Roof = { 296.1, 13.2, -49.5 }, Board = { 299, -36 } },

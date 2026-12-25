@@ -6582,9 +6582,9 @@ Config.Loot.Shine = {
 		-- no mapa pronto que não há nada neles
 		Spots = {
 			Pastelaria = { Roof = { 156.5, 20.25, 56 }, Board = { 170, 33.2 } },
-			Quiosque = { Roof = { 438.5, 21.8, -52.5 }, Board = { 463, -33.2 } },
+			Quiosque = { Roof = { 438.5, 21.8, -52.5 }, Board = { 474.5, -33.2 } },
 			Posto = { Roof = { 676.5, 20.25, 55.5 }, Board = { 701.6, 33.2 } },
-			Eletronicos = { Roof = { 916.5, 20.25, -51 }, Board = { 943, -33.2 } },
+			Eletronicos = { Roof = { 916.5, 20.25, -51 }, Board = { 949, -33.2 } },
 			Joalheria = { Roof = { 1156.5, 20.25, 51.5 }, Board = { 1170, 33.2 } },
 			Padaria = { Roof = { 101.1, 13.2, -49.5 }, Board = { 103.5, -36 } },
 			Sorveteria = { Roof = { 296.1, 13.2, -49.5 }, Board = { 299, -36 } },
@@ -10846,7 +10846,8 @@ Config.Robo.Look = {
 		Head = { { 3.3, 47, 4.6, -15.5, 0, 0, 0, 48 }, { 5.4, 45.5, 4, -17, 0, 0, 0, 44 } },
 		Cut = 3.3, HeadUp = 1.4, Chase = 0.72, -- Chase: na entrada, quanto da subida até ele a câmera olha (1 = bem no meio dele)
 		EnterTime = 4.5, DownTime = 5.4, Late = 1.4, -- quem chega mais que Late depois do começo vê da rua mesmo
-		Title = { From = 2.5, To = 4.35 }, Reach = 120, -- só para quem está a até Reach dele
+		Title = { From = 2.5, To = 4.35, Y = 0.74 }, -- o letreiro da entrada; Y = a altura na tela (embaixo, para não tapar a cara dele na continência)
+		Reach = 120, -- só para quem está a até Reach dele
 	},
 	Card = { W = 520, H = 250, Hold = 7, Order = 12, Slot = 76, Gap = 12 },
 	-- no salão da casa, à direita de quem entra: o MINI DELEGADO (ou, enquanto faltam peças, o espantalho com as que já vieram). Turn = para onde olha
@@ -11879,7 +11880,8 @@ return CrowdRules
 	  • Cullable(attrs)                 -> a âncora pode sumir da tela? Tem o atributo Model3D (o nome do modelo) e nenhuma peça
 	                                       que se mexe (Pivot_<Rótulo>: a roda-gigante, o relógio, o semáforo, a lona do
 	                                       trampolim, os itens das vitrines...). Essas ficam sempre: a Vida no mapa e o FX guardam
-	                                       o pivô parado delas.
+	                                       o pivô parado delas. Só com o atributo CullMoves a que se mexe também some: quem a anima
+	                                       guarda as peças, e acha de novo as que voltarem (o Barão Toucinho, CodePig).
 	  • Range(size, cfg)                -> até onde a âncora aparece: cfg.ModelCullRange, ou cfg.SizeFactor vezes o tamanho do
 	                                       modelo (o maior lado, em studs; nil se o modelo ainda não chegou), o que for maior.
 	  • Rule(size, low, at)             -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
@@ -11917,6 +11919,9 @@ local SHAPES = { SpecialMesh = true, BlockMesh = true, CylinderMesh = true }
 function CullRules.Cullable(attrs: { [string]: any }): boolean
 	if type(attrs.Model3D) ~= "string" then
 		return false
+	end
+	if attrs.CullMoves == true then
+		return true
 	end
 	for key in attrs do
 		if string.sub(key, 1, 6) == "Pivot_" then
@@ -22581,9 +22586,8 @@ return NatalScreenRules
           <string name="Name">NextMore</string>
           <string name="Source"><![CDATA[--[[
 	NextMore (ModuleScript em ReplicatedStorage > Shared): os papelzinhos das novidades para a linha do PRÓXIMO PRÊMIO (NextRules.Prize), sem serviços
-	do Roblox (o Lune testa: nextmore_spec). Quem os põe na fila é o NextSources, na tela; o do cartão do ladrão mora no CardRules.Line.
-	  NextMore.Gang(bando, snap, passo)  - o próximo baú da semana da quadrilha (`bando` = o GangPanel.State). Quando o bando já chegou no baú e só faltam
-	                                       os pontos da própria pessoa, é isso que a linha conta
+	do Roblox (o Lune testa: nextmore_spec). Quem os põe na fila é o NextSources, na tela. O do cartão do ladrão mora no CardRules.Line, e o do baú da
+	quadrilha no GangRules.Prize (o próprio GangPanel o liga).
 	  NextMore.Code(snap, passo)         - a senha do dia que ela ainda não abriu: quanto vale a próxima tentativa; a barra são os cofres abertos até o marco
 	  NextMore.Tunnel(snap, passo, agora) - a obra que está andando, a parada que ficou pronta ou, sem obra, a próxima que dá para mandar cavar
 	Cada uma devolve nil quando não há o que mostrar. Os segundos são de jogo de verdade, no passo da pessoa; a obra do túnel anda sozinha.
@@ -22591,39 +22595,14 @@ return NatalScreenRules
 
 local Config = require(script.Parent.Config)
 local CodeRules = require(script.Parent.CodeRules)
-local GangRules = require(script.Parent.GangRules)
 local MissionRules = require(script.Parent.MissionRules)
 local NextRules = require(script.Parent.NextRules)
 local TunnelRules = require(script.Parent.TunnelRules)
 
 local NextMore = {}
 
-local G = Config.Gang
-
 local function number(value: any): number
 	return if type(value) == "number" and value == value and math.abs(value) < math.huge then value else 0
-end
-
-function NextMore.Gang(gang: any, snap: any, x: NextRules.Pace): NextRules.Prize?
-	if type(gang) ~= "table" or gang.Id == nil or type(gang.Points) ~= "number" then
-		return nil
-	end
-	local mine, level = number(gang.Mine), GangRules.Level(gang.Points)
-	local need, left = GangRules.Next(gang.Points)
-	local have, goal = 0, 0
-	if level > number(gang.Took) and mine < G.MinPoints then -- o baú já abriu para o bando: falta a parte dela
-		left, have, goal = G.MinPoints - mine, mine, G.MinPoints
-	elseif need then
-		local from = if level > 0 then G.Chest[level].Points else 0
-		have, goal = gang.Points - from, need - from
-	else
-		return nil -- os cinco baús da semana já foram
-	end
-	local each = math.max(1, GangRules.Points("Shop", MissionRules.Zone(if type(snap) == "table" then snap.Weapons else nil)))
-	return {
-		Id = "Gang" .. level .. (if goal == G.MinPoints then "Mine" else ""), Icon = "BauQuadrilha", Color = "Purple", Key = if left == 1 then "NEXT_GANG" else "NEXT_GANGS", N = left,
-		Have = have, Need = goal, Seconds = math.ceil(left / each) * x.Trip,
-	}
 end
 
 function NextMore.Code(snap: any, _x: NextRules.Pace): NextRules.Prize?
@@ -35785,8 +35764,6 @@ return {
 		NEXT_SHELF_4 = "troféu da Neon",
 		NEXT_SHELF_5 = "troféu do Nobre",
 		NEXT_CARD = "Carimbo novo em {time}",
-		NEXT_GANG = "Falta {n} ponto: baú do bando",
-		NEXT_GANGS = "Faltam {n} pontos: baú do bando",
 		NEXT_CODE = "Senha do dia: +{money}",
 		NEXT_TUNNEL = "Túnel pronto em {time}",
 		NEXT_TUNNEL_NAME = "túnel",
@@ -37167,8 +37144,6 @@ return {
 		NEXT_SHELF_4 = "neon trophy",
 		NEXT_SHELF_5 = "uptown trophy",
 		NEXT_CARD = "New stamp in {time}",
-		NEXT_GANG = "{n} point to go: gang chest",
-		NEXT_GANGS = "{n} points to go: gang chest",
 		NEXT_CODE = "Code of the day: +{money}",
 		NEXT_TUNNEL = "Tunnel done in {time}",
 		NEXT_TUNNEL_NAME = "tunnel",
@@ -77690,7 +77665,7 @@ task.spawn(function()
 		local NextPrize = require(script.Parent:WaitForChild("NextPrize")) :: any
 		NextPrize.Start({ Open = requestOpen })
 		NextPrize.Update(latestState);
-		(require(script.Parent:WaitForChild("NextSources")) :: any).Start(NextPrize) -- a quadrilha, o cartão, a senha do dia e o túnel
+		(require(script.Parent:WaitForChild("NextSources")) :: any).Start(NextPrize) -- o cartão, a senha do dia e o túnel
 		Remotes:WaitForChild("State").OnClientEvent:Connect(NextPrize.Update)
 		Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
 			if kind == "Delivered" then
@@ -79793,11 +79768,20 @@ function CodePig.Start()
 	build(foot)
 	anchor = foot
 	gather(foot)
-	-- o modelo do Blender entra depois, no lugar das peças (Game/Swaps)
-	model:GetAttributeChangedSignal("Swapped"):Connect(function()
+	-- o modelo do Blender entra depois, no lugar das peças (Game/Swaps). De longe o ModelCull o tira da tela e devolve (CullMoves): as peças são as
+	-- mesmas e continuam valendo; só se ele estava fora quando foram contadas é que se conta de novo na volta
+	local counted = model:FindFirstChild("Model3D")
+	local function again()
 		stop()
 		task.wait(0.2)
+		counted = model:FindFirstChild("Model3D")
 		gather(foot)
+	end
+	model:GetAttributeChangedSignal("Swapped"):Connect(again)
+	model.ChildAdded:Connect(function(child)
+		if child.Name == "Model3D" and child ~= counted then
+			again()
+		end
 	end)
 	CodePig.SetState(latest)
 	rest(latest)
@@ -104961,7 +104945,8 @@ return NextPrize
           <string name="Name">NextSources</string>
           <string name="Source"><![CDATA[--[[
 	NextSources (ModuleScript em StarterPlayer > StarterPlayerScripts): põe os prêmios das novidades na fila da linha do PRÓXIMO PRÊMIO (NextPrize.Source):
-	o baú da quadrilha, a senha do dia, a obra do túnel e as portas que faltam para ser dono da zona. As contas moram no Shared (NextMore, CardRules.Line).
+	a senha do dia, a obra do túnel e as portas que faltam para ser dono da zona. As contas moram no Shared (NextMore, CardRules.Line). O baú da
+	quadrilha não está aqui: o GangPanel o liga sozinho.
 	Cada uma entra sozinha: a que não carregar fica de fora e as outras continuam.
 	  NextSources.Start(NextPrize)      - uma vez, depois do NextPrize.Start
 ]]
@@ -104983,11 +104968,6 @@ function NextSources.Start(line: any)
 			end
 		end)
 	end
-	add("Quadrilha", "GangPanel", function(panel)
-		return function(x)
-			return NextMore.Gang(panel.State(), x.Snapshot, x.Pace)
-		end
-	end)
 	add("Cartao", "CardFX", function(card)
 		return card.Prize
 	end)
@@ -118642,7 +118622,7 @@ return RoboModel
 	  RoboScene.On(): string?        - a cena que está passando ("Enter" ou "Down"), ou nil
 	  RoboScene.Step(now)            - um passo (o quadro chama; a conferência também)
 	  RoboScene.Card(data)           - o cartão do prêmio (o Event "Robo", Kind = "Prize")
-	  RoboScene.Title(parent)        - só o letreiro
+	  RoboScene.Title(parent, y?)    - só o letreiro (y = a altura dele na tela, de 0 a 1; sem ela, em cima)
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -118800,8 +118780,8 @@ end
 -- O letreiro
 ---------------------------------------------------------------------
 
-function RoboScene.Title(parent: Instance): Frame
-	local box = UI.create("Frame", { Name = "RoboTitle", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.24), Size = UDim2.fromOffset(860, 190), Rotation = Z.Tilt, BackgroundTransparency = 1, Parent = parent })
+function RoboScene.Title(parent: Instance, y: number?): Frame
+	local box = UI.create("Frame", { Name = "RoboTitle", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, y or 0.24), Size = UDim2.fromOffset(860, 190), Rotation = Z.Tilt, BackgroundTransparency = 1, Parent = parent })
 	local fit = UI.autoScale(box)
 	fit.Name = "Fit"
 	local wide = math.min(860, UI.viewport().X / fit.Scale - 28)
@@ -118860,9 +118840,9 @@ local function enter(t: RoboFight.Live)
 		return function(at: number)
 			local T = V.Title
 			if at >= T.From and not box then
-				box = RoboScene.Title(screen)
+				box = RoboScene.Title(screen, V.Title.Y)
 				local rest = box.Position
-				box.Position = rest - UDim2.fromScale(0, 0.35)
+				box.Position = rest + UDim2.fromScale(0, 0.45) -- sobe de baixo, sem passar na frente da cara dele
 				TweenService:Create(box, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = rest }):Play()
 			elseif box and at >= T.To then
 				box.Visible = false
@@ -118999,8 +118979,8 @@ function RoboScene.Card(data: any): ScreenGui
 			small = Locale.T(if again then "ROBO_RETRY" else "ROBO_NEXT_WEEK")
 		end
 	end
-	line("Left", 88 + K.Slot + 8, 32, big, if left <= 1 then UI.Colors.Gold else UI.Colors.White, 3.5)
-	line("Note", 88 + K.Slot + 40, 24, if data.Top == true then Locale.T("ROBO_TOP") else small :: string, ink, 0)
+	line("Left", 88 + K.Slot + 8, 30, big, if left <= 1 then UI.Colors.Gold else UI.Colors.White, 3.5)
+	line("Note", 88 + K.Slot + 46, 22, if data.Top == true then Locale.T("ROBO_TOP") else small :: string, ink, 0)
 	local gone = false
 	local function shut()
 		if not gone then
@@ -153487,7 +153467,7 @@ return ZoneTitle
       <Item class="Model" referent="1682">
         <Properties>
           <string name="Name">BaraoToucinho</string>
-          <BinaryString name="AttributesSerialize">EwAAAAcAAABNb2RlbDNEAg0AAABCYXJhb1RvdWNpbmhvDQAAAFBpdm90X0JhcnJpZ2ERAAAAAAAAQECamZm/DAAAAEF4aXNfQmFycmlnYREAAAAAAAAAAAAAgD8NAAAAUGl2b3RfQ2FydG9sYRHNzMw9YTKxQHe+X74MAAAAQXhpc19DYXJ0b2xhEQAAAAAAAAAAAACAPw0AAABQaXZvdF9Gb2NpbmhvEQAAAABdbZNAR3LpvwwAAABBeGlzX0ZvY2luaG8RAACAPwAAAAAAAAAADgAAAFBpdm90X01vbm9jdWxvEZqZmb+mm6RA5WHZvw0AAABBeGlzX01vbm9jdWxvEQAAAAAAAAAAAACAPwsAAABQaXZvdF9PbGhvRBG4HkU/nKKnQM/3078KAAAAQXhpc19PbGhvRBEAAIA/AAAAAAAAAAALAAAAUGl2b3RfT2xob0URuB5Fv5yip0DP99O/CgAAAEF4aXNfT2xob0URAACAPwAAAAAAAAAADQAAAFBpdm90X09yZWxoYUQRKVyPP1tCrEBVMMq+DAAAAEF4aXNfT3JlbGhhRBEAAAAAAAAAAAAAgD8NAAAAUGl2b3RfT3JlbGhhRREpXI+/W0KsQFUwyr4MAAAAQXhpc19PcmVsaGFFEQAAAAAAAAAAAACAPwoAAABQaXZvdF9SYWJvEQAAAAAAACBAMzPzPwkAAABBeGlzX1JhYm8RAAAAAAAAAAAAAIA/</BinaryString>
+          <BinaryString name="AttributesSerialize">FAAAAAcAAABNb2RlbDNEAg0AAABCYXJhb1RvdWNpbmhvDQAAAFBpdm90X0JhcnJpZ2ERAAAAAAAAQECamZm/DAAAAEF4aXNfQmFycmlnYREAAAAAAAAAAAAAgD8NAAAAUGl2b3RfQ2FydG9sYRHNzMw9YTKxQHe+X74MAAAAQXhpc19DYXJ0b2xhEQAAAAAAAAAAAACAPw0AAABQaXZvdF9Gb2NpbmhvEQAAAABdbZNAR3LpvwwAAABBeGlzX0ZvY2luaG8RAACAPwAAAAAAAAAADgAAAFBpdm90X01vbm9jdWxvEZqZmb+mm6RA5WHZvw0AAABBeGlzX01vbm9jdWxvEQAAAAAAAAAAAACAPwsAAABQaXZvdF9PbGhvRBG4HkU/nKKnQM/3078KAAAAQXhpc19PbGhvRBEAAIA/AAAAAAAAAAALAAAAUGl2b3RfT2xob0URuB5Fv5yip0DP99O/CgAAAEF4aXNfT2xob0URAACAPwAAAAAAAAAADQAAAFBpdm90X09yZWxoYUQRKVyPP1tCrEBVMMq+DAAAAEF4aXNfT3JlbGhhRBEAAAAAAAAAAAAAgD8NAAAAUGl2b3RfT3JlbGhhRREpXI+/W0KsQFUwyr4MAAAAQXhpc19PcmVsaGFFEQAAAAAAAAAAAACAPwoAAABQaXZvdF9SYWJvEQAAAAAAACBAMzPzPwkAAABBeGlzX1JhYm8RAAAAAAAAAAAAAIA/CQAAAEN1bGxNb3ZlcwMB</BinaryString>
         </Properties>
         <Item class="Part" referent="1683">
           <Properties>

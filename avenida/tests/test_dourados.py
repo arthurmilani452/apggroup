@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
+import cartao  # noqa: E402
 import common  # noqa: E402
 import shops  # noqa: E402
 import small_shops as small  # noqa: E402
@@ -117,7 +118,9 @@ def test_rainbow_legs_are_on_the_roof(caixas):
 
 
 def test_board_stands_clear_on_the_walk(caixas):
-    """O cavalete na calçada: fora da pista dos pedestres, sem encostar em poste, banco, lixeira, vaso ou na porta que abre para fora."""
+    """O cavalete na calçada: fora da pista dos pedestres, sem encostar em poste, banco, lixeira, vaso ou na porta que abre para fora, e sem ficar
+    na frente da plaquinha do cartão do ladrão (builder/cartao.py)."""
+    cards, wide = cartao.places(), cartao.table()[2]["W"]
     fits = list(map(float, re.search(r"Stand = \{ ([\d.]+), ([\d.]+) \}", _config()).groups()))
     for sid, (_, _, (x, z)) in SPOTS.items():
         side, k = 1 if z > 0 else -1, fits[0 if sid in common.SHOPS else 1]
@@ -132,6 +135,8 @@ def test_board_stands_clear_on_the_walk(caixas):
         hits = _touching(caixas, [min(xs), 0.75, min(zs)], [max(xs), 5.2, max(zs)])
         hits = [h for h in hits if not _shell(h[0], sid)]
         assert hits == [], (sid, hits)
+        cx, half = cards[sid][0], wide * cards[sid][4] / 2
+        assert max(xs) <= cx - half or min(xs) >= cx + half, (sid, "tapa a plaquinha do cartão")
 
 
 def test_models_match_their_drawing():
