@@ -2770,8 +2770,6 @@ Config.Models = {
 	CarimboGigante = 0,
 	Carrinho = 0,
 	CarrinhoOuro = 0,
-	Carrinho = 0,
-	CarrinhoOuro = 0,
 	CarroForte = 78249103190144,
 	CarroHatch = 113927635450494,
 	CarroPicape = 125937435099647,
@@ -4214,7 +4212,7 @@ Config.Missions = {
 }
 -- as medidas das telas delas (MissionBoard), em pixels de referência
 Config.UI.Missions = {
-	Tab = 86, TabOff = 66, TabGap = 6, -- as placas das abas: a aberta e a outra
+	Tab = 86, TabOff = 66, TabGap = 6, TabSide = 68, -- as placas das abas: a aberta e a outra; TabSide = a folga dos lados quando são três (o X do painel)
 	Top = 18, TopTall = 30, Gap = 13, GapTall = 22, Strip = 76, StripTall = 126, StripReady = 186, RowMax = 290, Take = 74,
 	Notice = { W = 424, H = 86, Pad = 9, Life = 7 },
 	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)
@@ -5006,5 +5004,83 @@ do -- quando as moedas saem do focinho, contando da resposta do servidor: as qua
 	R.Delay = Config.DailyCode.Slots * S.Flip + S.Read + S.Atchim
 	R.LostDelay = Config.DailyCode.Slots * S.Flip + S.Read + S.Laugh
 end
+
+-- O CARTÃO DO LADRÃO (Shared/CardRules, Game/Cards, CardFX, CardPanel e CardArt; a plaquinha é do builder/cartao.py): quem roubou por último deixa a
+-- marca na plaquinha da porta, para todo mundo ver. Todas as portas de uma zona = DONO DA ZONA; as 12 = DONO DA AVENIDA. Os prêmios são em minutos
+-- da máquina de dinheiro da pessoa, uma vez por dia (o de Brasília, o mesmo das missões).
+Config.Card = {
+	-- os 12 desenhos grátis, na ordem da tela. Goal = o feito; e de onde sai a conta: Count = um contador pequeno (Mark.Counts no save); Shop = já
+	-- roubou este golpe; From = o que o save já guarda: "Race" (acabou uma corrida), "Legend" (um item lendário na estante), "Robs" (todos os roubos)
+	Styles = {
+		{ Id = "Pombo", Goal = 0 },
+		{ Id = "Coxinha", Goal = 10, Count = "Pastelaria" },
+		{ Id = "Capivara", Goal = 1, From = "Race" },
+		{ Id = "Raio", Goal = 1, Count = "Hacker" },
+		{ Id = "Coroa", Goal = 1, From = "Legend" },
+		{ Id = "Fantasma", Goal = 10, Count = "Fuga" },
+		{ Id = "Porco", Goal = 1, Shop = "Cofrao" },
+		{ Id = "Sol", Goal = 1, Shop = "MuseuSol" },
+		{ Id = "Tatu", Goal = 5, Count = "Bueiro" },
+		{ Id = "Gato", Goal = 25, Count = "Noite" },
+		{ Id = "Fogo", Goal = 100, From = "Robs" },
+		{ Id = "Diamante", Goal = 1, Count = "Avenida" },
+	} :: { { Id: string, Goal: number, Count: string?, Shop: string?, From: string? } },
+	Paid = {}, -- desenho pago: VAZIA de propósito. A venda não existe e nenhum botão a mostra; só o dono do jogo decide
+	-- Minutes = os minutos da máquina; Floor = o piso, em caixas da loja grande da zona (a avenida e a zona do Banco usam a mais cara); Cap = o teto, em
+	-- dinheiro (acima do que a máquina de hoje paga no nível mais alto: só segura uma máquina futura)
+	Prize = { Zone = { Minutes = 2, Floor = 0.5, Cap = 100000 }, Avenue = { Minutes = 15, Floor = 1, Cap = 600000 } },
+	-- o arremesso, junto da saída: Time = o voo (s); Out = quanto para fora da plaquinha a pessoa já tem de estar; Reach = de até onde o cartão voa
+	-- (studs), mais longe ele só aparece; Far = longe assim, por qualquer lado, já saiu; Wait = o cartão espera a saída por até tantos s
+	Throw = { Time = 0.7, Out = 1, Reach = 32, Far = 110, Wait = 300, Tick = 0.15 },
+	Covered = 60, -- "cobriram a sua marca": no máximo um aviso a cada tantos s
+	Check = 2, -- (s) de quanto em quanto tempo o servidor confere se um desenho ficou pronto
+	Rate = 3, -- trocas de desenho por segundo por jogador
+	Events = { Zone = "dono_da_zona", Avenue = "dono_da_avenida", Style = "cartao_novo" }, -- Analytics
+	-- a plaquinha (a peça PlacaCartao): a madeira, W x H x D, e a face lisa do cartão (Face; a mesma proporção do desenho, 512 x 352)
+	Board = { W = 2.6, H = 1.9, D = 0.3, Face = { 2.06, 1.416 } },
+	-- a mesma plaquinha em blocos redondos, que cada tela monta enquanto o modelo não vem: { forma, meio, tamanho, giro em Z, cor }, no quadro dela (o
+	-- meio das costas é o zero e a frente é o -Z). Disc = um cilindro deitado, de frente para a rua. A tábua de cima, a de baixo e o prego torto
+	Blocks = {
+		{ "Block", { 0, 0.475, -0.14 }, { 1.7, 0.93, 0.28 }, 0, { 178, 118, 66 } },
+		{ "Disc", { -0.85, 0.475, -0.14 }, { 0.93, 0.93, 0.28 }, 0, { 178, 118, 66 } },
+		{ "Disc", { 0.85, 0.475, -0.14 }, { 0.93, 0.93, 0.28 }, 0, { 178, 118, 66 } },
+		{ "Block", { 0.02, -0.475, -0.12 }, { 1.74, 0.93, 0.24 }, 0, { 154, 98, 54 } },
+		{ "Disc", { -0.85, -0.475, -0.12 }, { 0.93, 0.93, 0.24 }, 0, { 154, 98, 54 } },
+		{ "Disc", { 0.89, -0.475, -0.12 }, { 0.93, 0.93, 0.24 }, 0, { 154, 98, 54 } },
+		{ "Block", { 0.05, 0.98, -0.34 }, { 0.09, 0.34, 0.09 }, 24, { 120, 124, 134 } },
+		{ "Disc", { -0.03, 1.15, -0.34 }, { 0.3, 0.3, 0.1 }, 24, { 168, 172, 182 } },
+	} :: { any },
+	Nail = { 0, 0.98 }, -- o prego (x, y): é nele que a plaquinha balança
+	-- na tela de cada um (StarterPlayerScripts/CardFX): Near e Low = a plaquinha existe a até tantos studs da câmera (Low nos gráficos leves), e Read =
+	-- até onde o cartão dela se lê; Tick = de quanto em quanto tempo olha (s); Light = quanto a luz da rua manda no cartão (0 = sempre claro);
+	-- Prompt = a que distância sai o botão. No arremesso: Hand = o tempo na mão (s), Arc = a altura do voo (de, até), Spin = as voltas, Trail = o
+	-- risco de luz (s), Swing = o balanço no prego (graus, vezes por segundo, s). Life e NoticeMax = os avisos (s e a largura, em px da referência)
+	Look = { Near = 160, Low = 90, Read = 110, Tick = 0.5, Light = 0.3, Prompt = 6, Hand = 0.14, Arc = { 0.6, 2.4 }, Spin = 2.5, Trail = 0.16, Swing = { 8, 1.9, 1.2 }, Life = 4.5, NoticeMax = 640 },
+	Sounds = { Throw = { "Throw", 0.5, 1.4 }, Stick = { "Hit_TacoMadeira", 0.55, 1.7 } } :: { [string]: { any } }, -- som, volume e velocidade: os que o jogo já tem
+	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.4, Speed = 5, Spread = 80, Size = { 0.3, 1.1 }, Alpha = 0.35, Color = { 238, 222, 196 }, Glow = 0.1, Rise = 1, Drag = 4 }, -- a poeirinha do "tac"
+	-- a tela MEU CARTÃO (StarterPlayerScripts/CardPanel), em pixels da referência: um papel com o cartão grande (Big), o feito, a conta, as bolinhas
+	-- (Dot; Step = o passo, para o lado e para baixo) e a tira do próximo prêmio (Strip); e os 12, em Cols colunas. Com o aparelho deitado o papel é
+	-- a coluna da esquerda, de Left de largura; em pé ele fica em cima, com TallTop de altura e o cartão do tamanho BigTall. Flip = a virada do cartão
+	-- grande (s); Tick = de quanto em quanto tempo olha as portas (s)
+	Panel = { Left = 318, Big = { 212, 146 }, BigTall = { 336, 231 }, Dot = 30, Step = { 50, 32 }, Strip = 84, Cols = 4, Gap = 8, TallTop = 520, Name = 25, Bar = 31, Flip = 0.5, Tick = 0.5, CardStep = 0.025 },
+	-- o lugar de cada uma, visto da rua: quanto para a ESQUERDA do meio da porta, a altura do meio dela, quanto as costas saem da linha da frente
+	-- (Front, a distância até o meio da rua; no Banco, a soleira) e, se precisar, o giro para o lado da porta (graus) e o tamanho (1 = inteiro).
+	-- Medido com raios na fachada de verdade, uma a uma: nenhuma tapa vitrine, letreiro, alarme ou a placa FECHADA (tests/test_cartao.py)
+	Front = { Shops = 35, SmallShops = 39, BigHeists = 43 } :: { [string]: number },
+	Doors = {
+		Pastelaria = { 12.3, 6.7, 0.05 },
+		Quiosque = { 9.55, 4.4, 0.8 },
+		Posto = { 12.4, 4.6, 0.05 },
+		Eletronicos = { 12, 4.6, 0.05 },
+		Joalheria = { 10.8, 5, 4.05 },
+		Padaria = { 6.1, 4.8, 0.95, 0, 0.86 },
+		Sorveteria = { 6.1, 4.8, 0.95, 0, 0.86 },
+		Brinquedos = { 6.1, 4.8, 0.95, 0, 0.86 },
+		Arcade = { -6.1, 4.8, 1.06, 0, 0.86 },
+		Relojoaria = { 6.1, 4.8, 1.06, 0, 0.86 },
+		MuseuSol = { 6.6, 4.7, 1.72 },
+		Cofrao = { 12.95, 4.9, 7, 28 },
+	} :: { [string]: { number } },
+}
 
 return Config

@@ -59,6 +59,7 @@ table.insert(SYSTEMS, "Jail") -- a delegacia: quem a polícia derruba com malote
 table.insert(SYSTEMS, "Robo")
 -- DailyCode (a senha do dia: o porco-cofre da praça) depois do NoteRain, que solta as moedas, do Plots e do Economy, com quem fala.
 table.insert(SYSTEMS, "DailyCode")
+table.insert(SYSTEMS, "Cards") -- o cartão do ladrão: a marca de quem roubou por último na porta de cada loja. O Shops, o Hacker, a Missions, o Escape e o Carry o avisam
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

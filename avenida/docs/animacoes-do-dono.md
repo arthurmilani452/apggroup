@@ -245,6 +245,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `CorridaFita` | A chegada da corrida: a fita arrebentando no peito de quem cruza. O seu entra no lugar do confete; a cena passa em câmera lenta | no rasgo da fita, na altura do peito, com a frente para onde a pessoa corre | até 0,9 s |
 | `CorridaPodio` | O pódio da corrida: a medalha de ouro acabou de chegar no peito de quem ganhou. O seu entra no lugar do confete | em cima da cabeça do 1º lugar, com a frente para a rua | até 2,5 s |
 | `Juros` | A vingança: o carimbo gigante batendo no malote de quem pegou o dinheiro de volta (o carimbo e o recado "COM JUROS!" são nossos) | onde ele bate, na barriga do saco | até 0,8 s |
+| `CartaoTac` | O cartão do ladrão grudando na plaquinha da porta: o "tac". O seu entra no lugar da poeirinha | no meio do cartão, com a frente para a rua | até 1 s |
 | `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
 | `EsteiraTroca` | Chegou uma esteira nova: a festa grande | no meio da lona | até 2,5 s |
 | `Esteira_Velha` | Faísca na tomada, fumaça no motor, porca pulando fora. **Fica ligado** enquanto alguém corre | no meio da esteira, no chão | sempre ligado |

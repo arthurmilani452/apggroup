@@ -227,6 +227,15 @@ def malas_finds():
     return ids
 
 
+def mark_ids(name):
+    """O cartão do ladrão (Config.Card): as 12 portas (Doors) ou os 12 desenhos (Styles)."""
+    block = re.search(r"^\t" + name + r" = \{\n(.*?)^\t\}", _config_block("Card"), re.S | re.M)
+    assert block, f"Config.Card.{name} não achado"
+    ids = re.findall(r'^\t\t(?:\{ Id = "(\w+)"|(\w+) = \{)', block.group(1), re.M)
+    assert len(ids) == 12, f"Config.Card.{name} mudou de forma"
+    return [a or b for a, b in ids]
+
+
 def shelves():
     """As prateleiras da estante: um prêmio por zona com vitrines em Config.Trophies (o TrophyRules conta o mesmo pelos itens)."""
     text = open(CONFIG, encoding="utf-8").read()
@@ -297,6 +306,11 @@ def prefix_rules():
         # a vingança: o nome de cada carimbo do portão
         "REVENGE_STAMP_": re.findall(r'\{ Id = "(\w+)", At = ', _config_block("Revenge")),
         "TUNNEL_STOP_": [str(n) for n in range(1, len(re.findall(r"\{ Zone = \d+, Price = ", _config_block("Tunnel"))) + 1)],  # as paradas do túnel da casa
+        # o cartão do ladrão: a zona (0 = a avenida inteira), "na loja tal" de cada uma das 12 portas, e o nome e o feito de cada desenho
+        "MARK_ZONE_": [str(n) for n in range(0, config_number("Map", "ActiveZones") + 1)],
+        "MARK_AT_": mark_ids("Doors"),
+        "MARK_STYLE_": mark_ids("Styles"),
+        "MARK_DEED_": mark_ids("Styles"),
     }
 
 

@@ -165,6 +165,9 @@ function Missions.Make(deps: Deps)
 				chases[player] = nil
 				if not chase.Failed and chase.Seen - chase.Since >= C.Escape.Chase then
 					try("a fuga", system.Count, player, "Fuga", 1)
+					if Registry.Cards then -- a conta do desenho Fantasma
+						Registry.Cards.Count(player, "Fuga")
+					end
 				end
 			end
 		end

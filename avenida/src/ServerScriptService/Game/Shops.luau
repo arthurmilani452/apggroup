@@ -272,6 +272,9 @@ function Shops.Robbed(player: Player, shopId: string, at: Instance)
 	if Registry.Malas then -- veio uma mala trancada: é daqui que ela salta para a mão
 		Registry.Malas.Popped(player, at)
 	end
+	if Registry.Cards then -- o cartão do ladrão: na saída ele voa para a plaquinha da porta
+		Registry.Cards.Robbed(player, shopId)
+	end
 	if Registry.Remotes then
 		if player.Parent then
 			Registry.Remotes.Event:FireClient(player, "Robbed", { shopId = shopId, first = first })

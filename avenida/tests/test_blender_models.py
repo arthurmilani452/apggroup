@@ -14,6 +14,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "builder"))
+import cartao  # noqa: E402
 import cofrao  # noqa: E402
 import porco  # noqa: E402
 import interiors  # noqa: E402
@@ -46,7 +47,7 @@ def rows():
 
 # modelos de âncora ainda sem linha no models.json: os das lojinhas e os das lojas grandes por dentro (a lista esvazia sozinha quando
 # eles chegam; o test_builder.py conta cada um pelo máximo do contrato)
-PENDING_MODELS = frozenset({**small_shops.max_triangles(), **interiors.max_triangles(), **cofrao.max_triangles(), **porco.max_triangles()}) - set(rows())
+PENDING_MODELS = frozenset({**small_shops.max_triangles(), **interiors.max_triangles(), **cofrao.max_triangles(), **porco.max_triangles(), **cartao.max_triangles()}) - set(rows())
 
 
 def seen(row):

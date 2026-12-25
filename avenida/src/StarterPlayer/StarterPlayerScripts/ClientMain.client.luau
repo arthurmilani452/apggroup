@@ -1310,3 +1310,21 @@ task.spawn(function() -- os porquinhos que ela ganhou, em cima do cofre da casa
 		warn("[ClientMain] CodeHome falhou:", err)
 	end
 end)
+-- o cartão do ladrão: a plaquinha das 12 portas, o arremesso na saída do roubo e os avisos (quem decide de quem é a porta é o Game/Cards)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("CardFX")) :: any).Start({
+			Host = toastHost,
+			Order = function()
+				toastCount += 1
+				return toastCount
+			end,
+			Open = function(style: string?)
+				PhonePanel.Show("Card", style)
+			end,
+		})
+	end)
+	if not ok then
+		warn("[ClientMain] CardFX falhou:", err)
+	end
+end)

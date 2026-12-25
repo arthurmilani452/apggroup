@@ -91,6 +91,8 @@ local function defaultData()
 		Robo = { Parts = 0, Day = 0 }, -- o DELEGADO ROBÔ (RoboRules): quantas peças do MINI DELEGADO ele já tem e o dia da última vitória com peça
 		-- a senha do dia (CodeRules): Tries = os palpites do dia Day ("1352"), se abriu, quantos cofres já abriu na vida e quantos marcos já recebeu
 		Code = { Day = 0, Tries = {}, Won = false, Total = 0, Marks = 0 },
+		-- o cartão do ladrão (CardRules): o desenho que ele usa, os que já ganhou, os contadores dos feitos, e os prêmios de zona do dia Day (um lugar por zona)
+		Mark = { Style = "Pombo", Own = {}, Counts = {}, Day = 0, Zones = 0 },
 	}
 end
 
