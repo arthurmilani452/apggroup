@@ -2842,7 +2842,7 @@ def build_world(asset_ids=None):
         plots.add(build_plot(i, ang))
     zones = Inst("Folder", "Zones")
     build_zone_parts(zones)
-    shop_folder = shops.build_shops()
+    shop_folder = shops.build_shops(asset_ids)
     heists = museum.build()  # o Museu do Sol, no terreno vazio do Deserto (não sorteia)
     small = small_shops.build(m)  # as cinco lojinhas: tira só o enfeite do terreno delas (não sorteia)
     walkways = build_walkways(m, shop_folder)  # Task 34: as pistas dos pedestres, do mapa já montado (não sorteia)

@@ -11,8 +11,9 @@ import decor
 import common
 import interiors
 import letreiros
+import ruas
 from common import MAP, SHOPS
-from rbxlx import CF, Color, Inst, Token, UDim2
+from rbxlx import CF, Color, Content, Inst, Token, UDim2
 from swap import anchor, hitbox
 
 FLOOR_TOP = 0.2  # topo do piso da loja (acima do piso da zona, que fica em 0,05)
@@ -231,7 +232,8 @@ def build_shop(shop_id):
     # Fachada<ShopId>, no frame do interior (Task 9) e já no tamanho da Task 16c (escala 1). Quem colide na versão em
     # blocos continua colidindo com o modelo (o Swaps só deixa a estrutura quase invisível); enfeite não colide
     shell = Inst("Model", "Shell")
-    anchor(shell, f"Fachada{shop_id}", xc, FLOOR_TOP, s * EDGE, ry=0 if s > 0 else 180, alphas=interiors.GLASS_ALPHA)
+    anchor(shell, f"Fachada{shop_id}", xc, FLOOR_TOP, s * EDGE, ry=0 if s > 0 else 180, alphas=interiors.GLASS_ALPHA,
+           colors=interiors.mood(shop_id, "shell"))
     shop.add(shell)
 
     def Z(d):
@@ -279,7 +281,7 @@ def build_shop(shop_id):
     register.attributes["ShopId"] = shop_id
     _fpbox(shop, "RegisterScreen", xc, y0 + 5.3 + 0.6, Z(14), 2.4, 1.2, 0.3, (46, 230, 160), "Neon")
     # luz pendurada em cima do caixa: o caixa aparece de quem olha da porta
-    pend = DD(shop, "Pendant", xc, y0 + 7.85, Z(14), 3, 0.3, 1.2, (255, 226, 160), "Neon", exact=True)
+    pend = DD(shop, "Pendant", xc, y0 + 7.85, Z(14), 3, 0.3, 1.2, interiors.mood(shop_id, "pendant") or (255, 226, 160), "Neon", exact=True)
     _light(pend, (255, 220, 170), 30.0, 1.6)
     DD(shop, "PendantCord", xc, y0 + 8.7, Z(14), 0.15, 1.0, 0.15, (40, 40, 44))
     DD(shop, "PendantShade", xc, y0 + 8.15, Z(14), 3.4, 0.3, 1.6, pal["trim"], "Metal", exact=True)
@@ -709,7 +711,7 @@ def _room_anchor(shop, kind, shop_id, xc, cull=True, **kw):
 
 def _interior(shop, shop_id, xc, pal):
     s = SIDE[shop_id]
-    model = _room_anchor(shop, "Dentro", shop_id, xc)
+    model = _room_anchor(shop, "Dentro", shop_id, xc, colors=interiors.mood(shop_id, "inside"))
     for it in interiors.LAYOUT[shop_id]:
         su, sy, sd = it["size"]
         cx, cy, cz = xc + it["u"], FLOOR_TOP + it["y"] + sy / 2, s * (EDGE + it["d"])
@@ -753,6 +755,32 @@ def _counter_model(shop, model, shop_id, xc):
         su, sy, sd = b["size"]
         decor.sign(model, "Parachoque", xc + b["u"], FLOOR_TOP + b["y"] + sy / 2, s * (EDGE + b["d"]), su, sy, sd, b["color"], b["text"], b["ink"],
                    ry=0 if s > 0 else 180, key=b["key"], shadow=False)
+    if interiors.mood(shop_id, "beams"):
+        _beams(model, shop_id, xc)
+
+
+def _beams(model, shop_id, xc):
+    """A luz que o balcão joga no chão (interiors.MOOD: beams): uma peça invisível deitada com uma imagem por farol (a poça de luz dos postes,
+    ruas.POOL, mas acesa o dia todo) e uma luz sem sombra na frente deles, numa peça fantasma (como a ItemLight das vitrines)."""
+    b, s = interiors.mood(shop_id, "beams"), SIDE[shop_id]
+    lamp = b["light"]
+    u, y, d = lamp["at"]
+    ghost = common.ghost(model, "FarolLuz", xc + u, FLOOR_TOP + y, s * (EDGE + d), 0.2, 0.2, 0.2, CastShadow=False)
+    decor.light(ghost, lamp["color"], lamp["range"], lamp["brightness"])
+    url = ASSET_IDS.get(ruas.POOL["image"])
+    if not url:
+        return
+    w, deep = b["size"]
+    d0, d1 = min(d for _, d in b["at"]) - deep / 2, max(d for _, d in b["at"]) + deep / 2
+    wide = 2 * max(abs(u) for u, _ in b["at"]) + w
+    p = common.box("FarolChao", xc, FLOOR_TOP + b["y"], s * (EDGE + (d0 + d1) / 2), wide, 0.02, d1 - d0, (255, 255, 255), ry=0 if s > 0 else 180,
+                   transparency=1, collide=False, CanTouch=False, CanQuery=False, CastShadow=False)
+    # na face de cima, o Roblox põe o X da tela no Z da peça e o Y da tela no -X dela (como em ruas.py)
+    images = [Inst("ImageLabel", "Luz", Position=UDim2((d - deep / 2 - d0) / (d1 - d0), 0, 0.5 - (s * u + w / 2) / wide, 0), Size=UDim2(deep / (d1 - d0), 0, w / wide, 0),
+                   BackgroundTransparency=1.0, Image=Content(url), ImageColor3=Color.rgb(*b["color"]), ImageTransparency=1 - b["alpha"]) for u, d in b["at"]]
+    p.add(Inst("SurfaceGui", "Gui", Face=Token(1), SizingMode=Token(1), PixelsPerStud=ruas.POOL["pps"], LightInfluence=0.0, AutoLocalize=False,
+               MaxDistance=float(interiors.CULL_AT), children=images))
+    model.add(p)
 
 
 def loot_spots():
@@ -868,7 +896,12 @@ def _joalheria(shop, Bx, Nx, Z, xc, y0, pal):
         ls.attributes["Laser"] = k
 
 
-def build_shops():
+ASSET_IDS = {}  # as imagens enviadas (Shared/AssetIds) do build_shops em andamento: a poça de luz dos faróis do Posto
+
+
+def build_shops(asset_ids=None):
+    ASSET_IDS.clear()
+    ASSET_IDS.update(asset_ids or {})
     folder = Inst("Folder", "Shops")
     for k, sid in enumerate(SHOPS):
         common.reseed(300 + k)  # cada loja sorteia da sua semente (a regra está em common.PART_SEEDS)

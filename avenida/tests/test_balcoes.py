@@ -28,6 +28,7 @@ STILL = ("Dentro", "Balcao", "Piso", "Salao")  # as âncoras que somem de longe 
 # o lado do balcão em que o ladrão sobe, de frente para a loja (RobActsBig: Side), já no x do modelo, e até onde ele e as câmeras da cena chegam
 THIEF = dict(Pastelaria=1, Quiosque=1, Posto=-1, Eletronicos=-1, Joalheria=1)
 THIEF_REACH = 10.5
+CORRIDOR = 2.9  # a passagem de cada lado do balcão (o R15 tem 2 studs de largura)
 REACH_EPS = 1e-3
 
 
@@ -137,6 +138,9 @@ def test_block_version_is_light_and_only_decorates(built):
             for p in _parts(holder) if holder else []:
                 if p.name == "Hitbox":
                     continue
+                if p.props.get("Transparency") == 1:  # a luz dos faróis (MOOD: beams) não é desenho
+                    assert all(p.props.get(k) is False for k in ("CanCollide", "CanTouch", "CanQuery")), (sid, p.name)
+                    continue
                 blocks += 1
                 assert all(p.props.get(k) is False for k in ("CanCollide", "CanTouch", "CanQuery")), (sid, p.name)
                 u0, u1, y0, y1, d0, d1 = b = _shop_box(sid, p)
@@ -147,6 +151,72 @@ def test_block_version_is_light_and_only_decorates(built):
                 if kind == "Piso":
                     assert y1 <= interiors.FLOOR_RELIEF + REACH_EPS, (sid, p.name, b)
         assert 4 <= blocks <= 14, (sid, blocks)
+
+
+def test_there_is_a_wide_way_around_the_counter(built):
+    """Entre o que colide do lado do balcão e o móvel mais perto passa um guarda correndo: CORRIDOR studs ou mais."""
+    models, _ = built
+    for sid, shop in models.items():
+        c = interiors.counter(sid)
+        boxes = [_shop_box(sid, p) for p in _parts(_kid(shop, f"Balcao{sid}")) if p.name == "Hitbox"]
+        others = [_shop_box(sid, p) for p in _parts(_kid(shop, f"Dentro{sid}")) if p.name == "Hitbox"]
+        for side in (1, -1):
+            edge = max([c["u"], *(max(side * b[0], side * b[1]) for b in boxes)])
+            near = [min(side * o[0], side * o[1]) for o in others if min(o[5], c["d1"] + 2.5) - max(o[4], c["d0"]) > 0.1 and side * (o[0] + o[1]) > 0]
+            assert not near or min(near) - edge >= CORRIDOR, (sid, side, edge, min(near))
+
+
+# ---------------------------------------------------------------- a luz da loja
+
+def _bright(rgb):
+    """O quanto a cor brilha (a luminância, de 0 a 1)."""
+    return sum(k * (v / 255) ** 2.2 for k, v in zip((0.2126, 0.7152, 0.0722), rgb))
+
+
+def test_ceiling_lamps_are_weaker_and_warmer_than_the_counter(built):
+    """O dono reclamou de lugar iluminado demais: na loja com MOOD, a calha do forro é quente e brilha menos da metade do que o desenho da fachada pedia, a
+    parede e o teto ficam mais escuros que lá, e nada que acende nos móveis brilha mais que o farol do balcão. A fachada já está no ar: o que muda
+    é só a cor que a âncora manda pintar, e cada rótulo existe no modelo."""
+    models, _ = built
+    lamp = _bright((255, 232, 178))
+    for sid, mood in interiors.MOOD.items():
+        shop = models[sid]
+        for holder, model, colors in ((_kid(shop, "Shell"), f"Fachada{sid}", mood["shell"]), (_kid(shop, f"Dentro{sid}"), f"Dentro{sid}", mood["inside"])):
+            for label, rgb in colors.items():
+                assert tuple(holder.attributes[f"Color_{label}"]) == rgb, (sid, label)
+                parts = [p for p in ROWS[model]["parts"] if p.startswith(label + "_")]
+                assert parts, (model, label)
+                for part in parts:
+                    was = next(q for q in part[len(label) - len(label.split("_")[-1]):].split("_") if re.fullmatch("[0-9A-F]{6}", q))
+                    was = tuple(int(was[i:i + 2], 16) for i in (0, 2, 4))
+                    assert _bright(rgb) < (0.5 if part.endswith("Neon") else 0.9) * _bright(was), (sid, part, rgb, was)
+                    if part.endswith("Neon"):
+                        assert _bright(rgb) < 0.5 * lamp, (sid, part)
+        lamps = next(rgb for label, rgb in mood["shell"].items() if label.startswith(("Luminaria", "Lampada")))
+        assert lamps[0] > lamps[1] > lamps[2], (sid, lamps)
+
+
+def test_headlights_throw_two_warm_patches_on_the_floor():
+    """Os faróis do Posto fazem duas manchas no chão, na frente do para-choque e embaixo de cada farol: a imagem da poça de luz que o jogo já tem, numa
+    peça invisível que não colide nem é consultada, logo acima do piso; e uma luz só, sem sombra."""
+    shops.ASSET_IDS["poca_luz"] = "rbxassetid://1"
+    try:
+        holder = _kid(shops.build_shop("Posto"), "BalcaoPosto")
+    finally:
+        shops.ASSET_IDS.clear()
+    p, = [p for p in _parts(holder) if p.name == "FarolChao"]
+    assert p.props["Transparency"] == 1 and all(p.props[k] is False for k in ("CanCollide", "CanTouch", "CanQuery"))
+    u0, u1, y0, y1, d0, d1 = _shop_box("Posto", p)
+    assert interiors.FLOOR_RELIEF + 0.05 <= y0 and y1 <= 0.3 and d0 > 8 and d1 <= interiors.counter("Posto")["d0"], (y0, y1, d0, d1)
+    gui, = [g for g in p.children if g.cls == "SurfaceGui"]
+    images = [i for i in gui.children if i.cls == "ImageLabel"]
+    # na face de cima, o Y da tela é o -X da peça: o meio de cada imagem cai no farol (|x| = 12,7)
+    middles = sorted((0.5 - (i.props["Position"].v[2] + i.props["Size"].v[2] / 2)) * (u1 - u0) for i in images)
+    assert middles == pytest.approx([-12.7, 12.7], abs=0.01)
+    for i in images:
+        assert -1e-6 <= i.props["Position"].v[2] and i.props["Position"].v[2] + i.props["Size"].v[2] <= 1 + 1e-6 and 0.3 <= i.props["ImageTransparency"] <= 0.8
+    lights = [q for q in _walk(holder) if q.cls in ("PointLight", "SpotLight", "SurfaceLight")]
+    assert len(lights) == 1 and lights[0].props["Shadows"] is False and lights[0].props["Brightness"] <= 1.6
 
 
 # ---------------------------------------------------------------- quem usa o balcão: o atendente e o ladrão
@@ -353,7 +423,7 @@ def test_bumper_phrase_is_in_both_languages(built):
     """A frase do para-choque é um texto do jogo (TextKey, em português e em inglês) numa tábua colada no para-choque: com o modelo, a tábua fica
     transparente e só a frase aparece."""
     holder = _kid(built[0]["Posto"], "BalcaoPosto")
-    boards = [p for p in _parts(holder) if any(g.cls == "SurfaceGui" for g in p.children)]
+    boards = [p for p in _parts(holder) if any(g.cls == "SurfaceGui" and any(t.cls == "TextLabel" for t in g.children) for g in p.children)]
     assert len(boards) == 1
     board, = boards
     gui, = (g for g in board.children if g.cls == "SurfaceGui")
