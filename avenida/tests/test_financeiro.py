@@ -18,6 +18,7 @@ import financeiro  # noqa: E402
 import ground  # noqa: E402
 import placas  # noqa: E402
 import police  # noqa: E402
+import skyline  # noqa: E402
 import swap  # noqa: E402
 import travessas  # noqa: E402
 import world  # noqa: E402
@@ -96,6 +97,22 @@ def test_every_tower_is_a_different_one(mapa):
         assert ry == (0.0 if z > 0 else 180.0), (name, ry)  # a frente do modelo é o -Z dele
         tops.append(stats[name]["size"][1])
     assert all(abs(a - b) > 5 for i, a in enumerate(tops) for b in tops[i + 1:]), tops
+
+
+def test_far_towers_are_not_all_alike(mapa):
+    """No horizonte, atrás do bairro, as torres de vidro têm cinco caras (parede, vidro e telhado) e a vizinha nunca é da mesma cor."""
+    root, _ = mapa
+    far = [m for m in _walk(root) if m.cls == "Model" and str(m.attributes.get("Model3D", "")).startswith("PredioFinanceiro")]
+    for side in (-1, 1):
+        row = []
+        for m in far:
+            x, _, z = next(c for c in m.children if c.name == "Anchor").props["CFrame"].p
+            if z * side > 0:
+                colors = [m.attributes[f"Color_{label}"] for label in ("Parede", "Janela", "Telhado")]
+                row.append((x, tuple(colors)))
+        row.sort()
+        assert len(row) == 7 and len({look for _, look in row}) == len(skyline.GLASS_TOWERS) == 5, (side, row)
+        assert all(a[1][k] != b[1][k] for a, b in zip(row, row[1:]) for k in range(3)), (side, row)
 
 
 def test_nothing_in_the_way(mapa):
