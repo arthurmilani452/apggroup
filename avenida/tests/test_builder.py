@@ -883,7 +883,7 @@ def test_avenue_lamp_every_40_studs(tmp_path):
 
 def test_zone_entrance_arches(tmp_path):
     mp = _kids(_kids(_workspace(tmp_path))["Map"])
-    for n in range(1, 6):
+    for n in range(1, common.MAP["ActiveZones"] + 1):
         arch = mp[f"ZoneArch{n}"]
         assert _attrs(arch)["Zone"] == n
         x0 = X0 + ZL * (n - 1)
@@ -3156,9 +3156,10 @@ def _seg_footprint(a, b, fp):
 
 def test_walkways(tmp_path):
     """Task 34 (spec A.5): as pistas dos pedestres são peças fantasmas Lane na pasta Workspace.Map.Walkways (sem colisão, toque
-    nem consulta, invisíveis, ancoradas, só giradas em Y), com o atributo Zone (0 na praça, 1 a 5 nas zonas): pelo menos 2 por
-    zona de 1 a 5 e 2 na praça, nenhuma depois da barreira, cada uma com pelo menos world.WALK["min"] studs."""
+    nem consulta, invisíveis, ancoradas, só giradas em Y), com o atributo Zone (0 na praça, 1 a 6 nas zonas abertas): pelo menos 2 por
+    zona aberta e 2 na praça, nenhuma depois da barreira, cada uma com pelo menos world.WALK["min"] studs."""
     import world
+    last = common.MAP["ActiveZones"]
     ws = _workspace(tmp_path)
     walk = _kids(_kids(ws)["Map"])["Walkways"]
     assert walk.get("class") == "Folder"
@@ -3171,15 +3172,14 @@ def test_walkways(tmp_path):
         assert not _flag(item, "CanTouch") and not _flag(item, "CanQuery") and _flag(item, "Anchored", False), where
         _, axes, _ = _box(item)
         assert abs(axes[1][1] - 1) < 1e-9, where  # deitada no chão: só giro em Y
-        assert isinstance(zone, float) and zone == int(zone) and 0 <= zone <= 5, where
+        assert isinstance(zone, float) and zone == int(zone) and 0 <= zone <= last, where
         assert math.hypot(b[0] - a[0], b[2] - a[2]) >= world.WALK["min"] - 1e-6, where
         count[int(zone)] = count.get(int(zone), 0) + 1
         side = 0 if zone == 0 else (1 if a[2] > 0 else -1)
         length[int(zone), side] = length.get((int(zone), side), 0) + math.hypot(b[0] - a[0], b[2] - a[2])
-    assert all(count.get(z, 0) >= 2 for z in range(6)), count
-    assert set(count) <= set(range(6)), count
+    assert set(count) == set(range(last + 1)) and min(count.values()) >= 2, count
     # o pedestre anda de verdade: cada calçada de cada zona com pelo menos 120 studs de pista, e a praça com 150
-    assert all(length.get((z, s), 0) >= 120 for z in range(1, 6) for s in (1, -1)) and length[0, 0] >= 150, length
+    assert all(length.get((z, s), 0) >= 120 for z in range(1, last + 1) for s in (1, -1)) and length[0, 0] >= 150, length
 
 
 def test_walkways_are_clear(tmp_path):
