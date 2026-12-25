@@ -40,6 +40,8 @@ local PINK, DOUGH, GREEN, GREY = { 255, 124, 176 }, { 226, 156, 82 }, { 96, 220,
 
 local pieces: { Piece } = {}
 RoboBody.Pieces = pieces
+-- de onde sai a fumaça (a boca de cada cano, na junta Tronco) e a rosquinha (a boca do lançador, na Rosquinheira). O desenho do Blender tem as dele: Config.Robo.Look.Spots
+RoboBody.Spots = { Pipes = { { 2.95, 18.7, 2.85 } }, Mouth = { -5.62, 5.4, 0 } }
 
 local function put(joint: string, shape: string, size: { number }, at: { number }, color: { number }, more: any?)
 	local piece: any = { Joint = joint, Shape = shape, Size = size, At = at, Color = color }
