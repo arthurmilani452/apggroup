@@ -490,6 +490,9 @@ local real: Deps = {
 		if Registry.Analytics then
 			try("o registro", Registry.Analytics.Log, player, J.Event, if won then 1 else 0, fields)
 		end
+		if won and fields.how ~= "bail" and Registry.Gangs then -- fugir da cadeia dá ponto ao bando; sair pagando, não
+			try("a quadrilha", Registry.Gangs.Score, player, "Jail")
+		end
 	end,
 }
 

@@ -265,6 +265,9 @@ local function settle(r: RoboRules.Run, won: boolean, now: number)
 				try("o ranking", Registry.Ranking.Earned, player, prize.Money)
 			end
 		end
+		if won and Registry.Gangs then -- o Delegado Robô caiu: os pontos do bando de cada um que bateu
+			try("a quadrilha", Registry.Gangs.Score, player, "Robot")
+		end
 		local plot = Registry.Plots and Registry.Plots.Of(player)
 		if plot then
 			plot:SetAttribute("RoboParts", save.Parts) -- o MINI DELEGADO, no salão da casa

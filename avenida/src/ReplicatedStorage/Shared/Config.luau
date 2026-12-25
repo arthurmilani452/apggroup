@@ -4630,6 +4630,7 @@ Config.NextPrize = {
 	TripMin = 30, TripMax = 150, Trips = 5, -- (s) o que conta como volta, e quantas das últimas entram na média
 	Home = 25, -- (s) ir para casa: esvaziar o cofre, subir na esteira
 	Escape = 1.5, Locked = 5, -- em voltas: despistar a polícia e trazer um item trancado (Lendário)
+	Code = 75, -- (s) ir até a praça e abrir o porco-cofre da senha do dia
 	Hold = 12, Nearer = 0.8, Less = 5, -- segura o mesmo prêmio pelo menos Hold s; depois só troca por um que saia em menos de Nearer do tempo dele e Less s antes
 	Stay = 14, Rest = 90, -- (s) pronto e ninguém foi buscar: fica Stay, dá a vez e só volta depois de Rest
 	Tick = 0.5, -- (s) de quanto em quanto tempo a conta é refeita

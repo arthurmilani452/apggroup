@@ -13,12 +13,13 @@
 	                                     antes. O que ficou pronto e ninguém foi buscar dá a vez e volta depois. `memória` = uma tabela só dela, que
 	                                     começa {}; `indo` = o Id do que a pessoa tocou e foi buscar: esse fica na linha até ela chegar
 	  NextRules.Fill(prêmio)           - a barra, de 0 a 1
+	  NextRules.Buy(snap, passo, preço, papelzinho) - completa o papelzinho de uma coisa que se compra: quanto falta, ou que é só ir pegar
 	O papelzinho (Prize):
 	  Id       quem é: enquanto for o mesmo, a linha não vira          Icon, Color   o desenho (AssetIds) e a cor da barra (UI.Colors)
 	  Key      o texto, com {n}, {money}, {time} e {name}              N, Money, Time   os números dele
 	  What     o nome do prêmio: { chave, número? }                    Have, Need    a barra
 	  Seconds  em quanto tempo de jogo ele sai (0 = é só pegar)        Ready         a barra encheu
-	  Go       aonde o toque leva quando está pronto: "Base" (o painel), "Vault", "Bench" e "Shelf" (o cofre, a bancada das malas e a estante),
+	  Go       aonde o toque leva quando está pronto: "Base" (o painel), "Vault", "Bench", "Shelf" e "Hatch" (o cofre, a bancada das malas, a estante e o alçapão),
 	           "JunkShop", "Missions" ou um golpe do HeistBook
 ]]
 
@@ -105,7 +106,7 @@ local function wait(snap: any, x: Pace, price: number): number
 end
 
 -- o que se compra. O número é o que falta na carteira, igual ao do painel; quando o cofre da casa já tem o resto, o recado é ir lá pegar
-local function buy(snap: any, x: Pace, price: number, prize: any): Prize
+function NextRules.Buy(snap: any, x: Pace, price: number, prize: any): Prize
 	local missing = price - number(snap.Wallet)
 	prize.Have, prize.Need, prize.Seconds = math.clamp(number(snap.Wallet), 0, price), price, wait(snap, x, price)
 	if missing <= 0 then
@@ -124,7 +125,7 @@ local function base(list: { Prize }, snap: any, x: Pace)
 		local level = (if rise.Kind == "Treadmill" then TreadmillRules.TierOf(snap) else number(snap[rise.Kind])) + 1
 		local price = Formulas.UpgradeCost(rise.Kind, level)
 		if price and price > 0 then
-			table.insert(list, buy(snap, x, price, { Id = rise.Kind .. level, Icon = rise.Icon, Color = "Blue", What = { "BASE_ROW_" .. rise.Kind, level }, Go = "Base" }))
+			table.insert(list, NextRules.Buy(snap, x, price, { Id = rise.Kind .. level, Icon = rise.Icon, Color = "Blue", What = { "BASE_ROW_" .. rise.Kind, level }, Go = "Base" }))
 		end
 	end
 end
@@ -136,7 +137,7 @@ local function weapon(list: { Prize }, snap: any, x: Pace)
 	for _, id in ShopView.Weapons() do
 		local def = Config.Weapons[id]
 		if number(own[id]) == 0 and def.Price > 0 and not (def.Blueprint and not plans[id]) then
-			table.insert(list, buy(snap, x, def.Price, { Id = id, Icon = ShopView.WeaponIcons[id], Color = "Red", What = { "WEAPON_" .. id }, Go = "JunkShop" }))
+			table.insert(list, NextRules.Buy(snap, x, def.Price, { Id = id, Icon = ShopView.WeaponIcons[id], Color = "Red", What = { "WEAPON_" .. id }, Go = "JunkShop" }))
 			return
 		end
 	end

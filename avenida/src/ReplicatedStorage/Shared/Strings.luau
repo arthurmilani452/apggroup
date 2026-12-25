@@ -1099,6 +1099,11 @@ return {
 		NEXT_SHELF_4 = "troféu da Neon",
 		NEXT_SHELF_5 = "troféu do Nobre",
 		NEXT_CARD = "Carimbo novo em {time}",
+		NEXT_GANG = "Falta {n} ponto: baú do bando",
+		NEXT_GANGS = "Faltam {n} pontos: baú do bando",
+		NEXT_CODE = "Senha do dia: +{money}",
+		NEXT_TUNNEL = "Túnel pronto em {time}",
+		NEXT_TUNNEL_NAME = "túnel",
 		-- a VINGANÇA (Game/Revenge; na tela, o RevengeFX)
 		REVENGE_STAMP_Madeira = "MADEIRA",
 		REVENGE_STAMP_Ferro = "FERRO",
@@ -2476,6 +2481,11 @@ return {
 		NEXT_SHELF_4 = "neon trophy",
 		NEXT_SHELF_5 = "uptown trophy",
 		NEXT_CARD = "New stamp in {time}",
+		NEXT_GANG = "{n} point to go: gang chest",
+		NEXT_GANGS = "{n} points to go: gang chest",
+		NEXT_CODE = "Code of the day: +{money}",
+		NEXT_TUNNEL = "Tunnel done in {time}",
+		NEXT_TUNNEL_NAME = "tunnel",
 		-- REVENGE (Game/Revenge; on screen, RevengeFX)
 		REVENGE_STAMP_Madeira = "WOOD",
 		REVENGE_STAMP_Ferro = "IRON",

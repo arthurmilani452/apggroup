@@ -56,7 +56,7 @@ local L = Config.UI.Hud
 local LATE = 1 -- (s) a mala só está destrancada um segundo depois: o relógio desta tela pode estar um tico adiantado (o mesmo do Malas)
 local EDGE = 8 -- a folga da plaquinha para o contorno das letras não ser cortado enquanto ela vira
 local LEAD = 60 -- (s) em casa, as setas até o cofre desistem depois disso
-local PIN = { Vault = "cofre", Bench = "mala_comum", Shelf = "vitrine" } -- o que fica dentro da casa, e o desenho do marco
+local PIN = { Vault = "cofre", Bench = "mala_comum", Shelf = "vitrine", Hatch = "tunel" } -- o que fica dentro da casa, e o desenho do marco
 local player = Players.LocalPlayer
 
 local snapshot: any = nil
@@ -226,6 +226,10 @@ local function indoor(goal: string): Attachment?
 		local homes = Workspace:FindFirstChild("Homes")
 		local home = homes and homes:FindFirstChild("Home" .. index)
 		return Wayfinder.On(home and home:FindFirstChild("MalaPoint", true), 1)
+	elseif goal == "Hatch" then -- o alçapão do Doutor Tatu
+		local homes = Workspace:FindFirstChild("Homes")
+		local home = homes and homes:FindFirstChild("Home" .. index)
+		return Wayfinder.On(home and home:FindFirstChild("TunnelPoint", true), 1)
 	elseif goal == "Shelf" then
 		local plots = Workspace:FindFirstChild("Plots")
 		local plot = plots and plots:FindFirstChild("Plot" .. index)
