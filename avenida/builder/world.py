@@ -2975,6 +2975,8 @@ def build_world(asset_ids=None):
     m.add(ruas.build(asset_ids or {}))  # a rua de cada zona e a noite: por último, no que sobrou livre (não sorteia)
     import neon_chao  # o chão molhado da Cidade Neon, os letreiros por quarteirão e o beco: com a zona toda montada (não sorteia)
     neon_chao.build(m, asset_ids or {})
+    import labirinto  # o jardim da Madame, no Bairro Nobre: por cima de tudo o que já está montado (não sorteia)
+    labirinto.build(m, asset_ids or {})
     import carros  # os carros parados no tamanho do boneco, com o mapa inteiro montado (não sorteia); importa world
     carros.grow([m, plots, shop_folder, heists, small, posts])
     import trem  # o Expresso Cochilo, no fundo do Deserto: por último, tira só o enfeite do terreno dele (não sorteia)
