@@ -2835,7 +2835,6 @@ Config.Models = {
 	DentroPastelaria = 0,
 	DentroPosto = 0,
 	DentroQuiosque = 0,
-	BalcaoEletronicos = 0,
 	BalcaoJoalheria = 0,
 	BalcaoPastelaria = 0,
 	BalcaoPosto = 0,
@@ -2991,7 +2990,6 @@ Config.Models = {
 	PilhaGrana2 = 80602822243667,
 	PilhaGrana3 = 73297693074472,
 	Pinheiro = 138213117433106,
-	PisoEletronicos = 0,
 	Pistola = 118461033566476,
 	PlacaRua = 89770152939494,
 	PlacaVelha = 139167619450365,
@@ -3035,7 +3033,6 @@ Config.Models = {
 	RodaGigante = 128605075184123,
 	SacoAreia = 123652645904783,
 	SacoRasgado = 88045745315889,
-	SalaoEletronicos = 0,
 	Semaforo = 136669977910617,
 	Serpentina = 0, -- Praça do mês, Carnaval
 	Skate = 80115282675239,
@@ -4113,5 +4110,26 @@ Config.Malas = {
 	Rate = 3, -- pedidos por segundo por jogador
 	Event = "mala_aberta", EventGot = "mala_guardada", EventFind = "achado", -- Analytics (campos: kind; o achado, find)
 }
+
+-- As poças da Cidade Neon (builder/neon_chao.py; as contas no Shared/PuddleRules, o servidor no Game/Puddles, a tela no PuddleFX): o policial
+-- que corre atrás de alguém e pisa na água cai pelo tempo da casca de banana (Slip). Rest = a poça espirra tudo e só derruba de novo depois
+-- de tantos s; PerChase = tombos na mesma perseguição, somando os policiais; Forget = quanto tempo sem ninguém atrás dela acaba a perseguição
+-- (s); Grip = a parte da água que escorrega (a beira só molha a sola); Height = até que altura da água a raiz dele conta (studs).
+-- Quem corre por dentro só espirra: Run = a velocidade mínima (studs/s), Every = o tempo entre dois espirros da mesma pessoa (s), Far = até onde
+-- da câmera se desenha, Step e Fall = a força do passo e a do tombo. Empty = o tamanho da poça vazia (cheia = 1).
+Config.Puddles = {
+	Slip = Config.Escape.Banana.Slip, Rest = 25, PerChase = 2, Forget = 10, Grip = 0.85, Height = 5,
+	Run = 6, Every = 0.3, Far = 110, Step = 0.3, Fall = 1, Empty = 0.42,
+	-- o espirro (FX, handlers.PuddleSplash; o passo tem a parte Step dele). Drops = as gotas: Size = a grossura, de, até (studs), Long = quantas
+	-- vezes mais compridas; saem de From studs do meio com a velocidade Out para fora e Up para cima (studs/s) e duram Life s. Ring = o anel que
+	-- abre na água (studs) em RingTime s. Spray = os jatos de borrifo em volta de quem caiu, cada um com Mist, virados Tilt graus para cima
+	Splash = {
+		Drops = 32, Size = { 0.14, 0.44 }, Long = 1.5, From = 2, Out = { 4, 12 }, Up = { 9, 25 }, Life = 0.8, Color = { 228, 218, 255 }, Light = { 255, 242, 251 }, Alpha = 0.05,
+		Ring = 9.5, RingTime = 0.8, RingAlpha = 0.9, Spray = 9, Tilt = 42,
+		Mist = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 0.5, Speed = 13, Spread = 16, Size = { 0.7, 1.9 }, Alpha = 0.45, Color = { 239, 228, 255 }, Glow = 0.1, Rise = -6, Drag = 3 },
+	},
+}
+Config.FX.Shake.PuddleStep = 0
+Config.FX.Shake.PuddleSplash = 0
 
 return Config

@@ -45,6 +45,7 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 local SYSTEMS: { string } = { "Models", "Natal", "PlazaMonth", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "NightVault", "Trophies", "Rebirth", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Cofrao", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
 -- Malas (as malas trancadas e a bancada do Zé Gazua) depois do Home: o botão dela fica dentro de cada casa.
 table.insert(SYSTEMS, "Malas")
+table.insert(SYSTEMS, "Puddles") -- as poças da Cidade Neon em que o policial escorrega, depois da Police, que deita e levanta ele
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
