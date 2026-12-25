@@ -1,6 +1,8 @@
 --[[
 	RaceScene (ModuleScript em StarterPlayer > StarterPlayerScripts): as cenas da CORRIDA DO CAMBURÃO, com o motor de sempre (Cutscenes.Film: a câmera,
 	as faixas pretas e o PULAR). Só enfeite, só nesta tela: quem decide é o Game/Race, e sem este módulo a corrida funciona igual.
+	  • A LARGADA (Config.FX.Race.Start), só na tela de quem vai correr: a perua velha freia atravessada, a turma pula da porta para a fila e aquece, e a
+	    câmera passa baixinho na frente de cada um, com o nome e a velocidade, até voltar para trás da pessoa antes do "3"
 	  • A CHEGADA (Config.FX.Race.Finish), só na tela de quem cruza: em câmera lenta, a fita estica no peito e arrebenta, o pombo bate a foto, voa confete
 	    e a câmera abre até caber o pórtico com o tempo
 	Quem aparece nas cenas é uma cópia do boneco (SceneKit.Statue). O de verdade fica parado e escondido enquanto isso, e volta com os controles, a câmera
@@ -27,6 +29,7 @@ local OpeningRules = require(Shared:WaitForChild("OpeningRules"))
 local RaceClips = require(Shared:WaitForChild("RaceClips"))
 local RaceCut = require(Shared:WaitForChild("RaceCut"))
 local RaceRules = require(Shared:WaitForChild("RaceRules"))
+local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local RaceFX = require(script.Parent:WaitForChild("RaceFX"))
@@ -42,6 +45,7 @@ local RaceScene = {}
 local R = Config.Race
 local F = Config.FX.Race
 local KEEP = { AvenidaRace = true, AvenidaRaceCount = true } -- o resultado e a contagem são a única coisa em cima de uma cena
+local AWAY = CFrame.new(0, -500, 0) -- onde espera o que ainda não apareceu
 local LATE = 0.5 -- quanto o vigia espera depois da hora de a cena acabar (s)
 
 local player = Players.LocalPlayer
@@ -216,6 +220,187 @@ local function confetti(home: Instance, at: CFrame, B: any): (number) -> ()
 	end
 end
 
+type Pose = { [string]: { number } }
+
+local function sampled(name: string, t: number, out: Pose): Pose
+	local clip = (RaceClips :: any)[name] or BodyClips.Get(name)
+	return if clip then BodyClips.Sample(clip, if clip.Looped then t % clip.Length else math.min(t, clip.Length), out) else out
+end
+
+-- duas linhas em cima da cabeça de um boneco: o nome e um número
+local function nameTag(model: Model, home: Instance, T: any, name: string, line: string, color: Color3?): BillboardGui
+	local gui = UI.create("BillboardGui", {
+		Name = "Nome", Adornee = model:FindFirstChild("Head") or model:FindFirstChild("HumanoidRootPart"), Size = UDim2.fromScale(T.W, T.H), StudsOffsetWorldSpace = Vector3.new(0, T.Up, 0),
+		LightInfluence = 0, MaxDistance = T.Far, AutoLocalize = false, Parent = home,
+	})
+	if T.Plate then -- uma plaquinha escura: a placa da zona, lá atrás, não briga com as letras
+		UI.create("Frame", { Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.Colors.Night, BackgroundTransparency = T.Plate, BorderSizePixel = 0, ZIndex = 0, Skin = false, Parent = gui }, {
+			UI.create("UICorner", { CornerRadius = UDim.new(0.3, 0) }),
+		})
+	end
+	UI.label({ Name = "Who", Size = UDim2.fromScale(1, 0.5), Text = name, Font = UI.TitleFont, TextColor3 = color or UI.Colors.White, Parent = gui })
+	UI.label({ Name = "Time", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5), Text = line, Font = UI.TitleFont, TextColor3 = UI.Colors.Action, Parent = gui })
+	return gui
+end
+
+---------------------------------------------------------------------
+-- A largada
+---------------------------------------------------------------------
+
+local B = F.Start
+local WARM = { "RaceStretch", "RaceJog", "RaceSquat" } -- o aquecimento de cada um, pela ordem na fila
+local AXLES = { RodaF = Vector3.new(0, 1.28, -4.5), RodaT = Vector3.new(0, 1.28, 4.5) } -- as rodas e os tênis do bagageiro, no quadro da perua
+local HUNG = { TenisD = Vector3.new(2.28, 7.42, 4.75), TenisE = Vector3.new(-2.28, 7.42, -0.9) }
+
+type Runner = { Statue: any, Body: Model, Index: number, X: number, Z: number, Tag: BillboardGui, Poses: { [string]: Pose } }
+
+local function speedOf(entry: any): string
+	return Locale.T("TREADMILL_SPEED", { speed = TreadmillRules.Shown(tonumber(entry.Speed) or 0) })
+end
+
+-- a perua inteira no lugar da vez: a porta corre, as rodas giram e os tênis pendurados balançam com o tranco
+local function drive(van: RaceKit.Set, t: number)
+	local x, z, turn, lean, open, roll = RaceCut.Van(t, B)
+	van.At = CFrame.new(R.From + x, F.Road, z) * CFrame.Angles(0, turn, 0) * CFrame.Angles(0, 0, -lean)
+	for i, piece in van.Pieces do
+		local rel, axle, hook = piece.Rel, AXLES[piece.Label], HUNG[piece.Label]
+		if piece.Label == "PortaLado" then
+			rel = CFrame.new(0, 0, B.Van.Slide * open) * rel
+		elseif axle then
+			rel = CFrame.new(axle) * CFrame.Angles(roll, 0, 0) * CFrame.new(-axle) * rel
+		elseif hook then
+			rel = CFrame.new(hook) * CFrame.Angles(0, 0, lean * 5) * CFrame.new(-hook) * rel
+		end
+		van.Frames[i] = van.At * rel
+	end
+	RaceKit.Move(van)
+end
+
+local function startStage(data: any): (Stage, ScreenGui) -> Frame
+	return function(s: Stage, _: ScreenGui): Frame
+		local list, mine = data.List, 1
+		local from, to = math.huge, -math.huge
+		for i, entry in list do
+			from, to = math.min(from, entry.Z), math.max(to, entry.Z)
+			if entry.Id == player.UserId then
+				mine = i
+			end
+		end
+		-- as cópias de quem está perto na fila; na fila grande, os outros aparecem com o corpo de verdade
+		local most = math.min(#list, if SceneKit.Low() then B.Low else B.Most)
+		local first = math.clamp(mine - most // 2, 1, #list - most + 1)
+		local row: { Runner } = {}
+		for i = first, first + most - 1 do
+			local entry = list[i]
+			local other = Players:GetPlayerByUserId(entry.Id)
+			local body = if other then SceneKit.Body(other) else nil
+			local statue = if body then double(s.Home, body) else nil
+			if body and statue then
+				statue.Place(AWAY)
+				local tag = nameTag(statue.Model, s.Home, B.Tag, tostring(entry.Name), speedOf(entry), if i == mine then UI.Colors.Gain else nil)
+				tag.Enabled = false
+				table.insert(row, { Statue = statue, Body = body, Index = i, X = entry.X - R.From, Z = entry.Z, Tag = tag, Poses = {} })
+			end
+		end
+		local van: RaceKit.Set? = RaceKit.Build("PeruaCorrida", AWAY, s.Home)
+		local camera = Workspace.CurrentCamera
+		local lens = if camera then camera.FieldOfView else 70
+		local look, skid, stopped, left = -1, false, false, false
+		local gx, gy, gz = RaceCut.Gate(B)
+		local gate = Vector3.new(R.From + gx, F.Road + gy, gz)
+		return function(t: number): (CFrame, number)
+			local behind = t >= B.Cut
+			if t - look > 0.4 then -- o corpo de verdade dos outros (o da pessoa, o play esconde a cada quadro)
+				look = t
+				for _, one in row do
+					veil(s, one.Body)
+				end
+			end
+			if van and behind then -- ela já ia longe
+				for _, part in van.Parts do
+					part:Destroy()
+				end
+				van = nil
+			elseif van then
+				drive(van, t)
+				if not skid and t >= B.Van.In * B.Van.Skid then
+					skid = true
+					FX.Sound("Slip", nil, 0.7, 0.75)
+				end
+				if not stopped and t >= B.Van.In then
+					stopped = true
+					FX.Sound("Boing", nil, 0.5, 0.7)
+					if not FX.Template("CorridaPerua", van.At, 1.5) then
+						for _, z in { -5, 5 } do -- a poeira da freada, dos dois pneus do lado da fila
+							FX.Puff(CFrame.new((van.At * CFrame.new(3.6, 0.6, z)).Position) * CFrame.Angles(math.pi / 2, 0, 0), Config.BaseUp.Smoke)
+						end
+					end
+				end
+				if not left and t >= B.Van.Out then
+					left = true
+					FX.Puff(CFrame.new((van.At * CFrame.new(0, 0.6, 7)).Position) * CFrame.Angles(math.pi / 2, 0, 0), Config.BaseUp.Smoke)
+				end
+			end
+			for _, one in row do
+				local x, y, z, u = RaceCut.Hop(t, one.Index, #list, one.X, one.Z, B)
+				if x then
+					local name = if u < 1 then "RaceLeap" elseif behind then "RaceReady" else WARM[(one.Index - 1) % #WARM + 1]
+					local pose = one.Poses[name]
+					if not pose then
+						pose = {}
+						one.Poses[name] = pose
+						if name == "RaceLeap" then
+							FX.Sound("UiEquip", gate, 0.6, 1.1)
+						end
+					end
+					local feet = Vector3.new(R.From + x, F.Road + y, z)
+					one.Statue.Place(CFrame.lookAt(feet, feet - Vector3.xAxis), sampled(name, if u < 1 then u * B.Hop.Time else t + one.Index * 0.23, pose))
+					one.Tag.Enabled = u >= 1 and not behind
+				end
+			end
+			if behind then -- por trás da pessoa, até a câmera do jogo
+				local _, root = SceneKit.Body()
+				local own = CFrame.new((root :: BasePart).Position + s.Look.Position) * s.Look.Rotation
+				local out = (1 - math.clamp((t - B.Cut) / (B.Time - B.Cut), 0, 1)) ^ 3
+				return own * CFrame.new(B.Shoulder[1] * out, B.Shoulder[2] * out, B.Shoulder[3] * out), lens
+			end
+			local x, y, z, lx, ly, lz, angle = RaceCut.Row(t, from, to, B)
+			return CFrame.lookAt(Vector3.new(R.From + x, F.Road + y, z), Vector3.new(R.From + lx, F.Road + ly, lz)), angle
+		end
+	end
+end
+
+-- com menos movimento: só a velocidade em cima de cada um, parada, até o 3
+local signs: { Home: Folder, Until: number }? = nil
+local function dropSigns()
+	if signs then
+		signs.Home:Destroy()
+		signs = nil
+	end
+end
+
+local function openStart(data: any)
+	dropSigns()
+	local start = if type(data) == "table" and type(data.List) == "table" then tonumber(data.Start) else nil
+	if not start or #data.List == 0 or RaceScene.Now() - start > B.Late then
+		return
+	end
+	if not UI.lessMotion() then
+		play("Start", B.Time, startStage(data), start)
+		return
+	end
+	local home = Instance.new("Folder")
+	home.Name, home.Parent = "PlaquinhasCorrida", FX.Folder()
+	signs = { Home = home, Until = start + B.Time }
+	for _, entry in data.List do
+		local other = Players:GetPlayerByUserId(entry.Id)
+		local body = if other then SceneKit.Body(other) else nil
+		if body then
+			nameTag(body, home, B.Tag, "", speedOf(entry))
+		end
+	end
+end
+
 ---------------------------------------------------------------------
 -- A chegada
 ---------------------------------------------------------------------
@@ -289,7 +474,6 @@ local P = F.Podium
 local HERE = CFrame.new(P.At[1], P.At[2], P.At[3]) * CFrame.Angles(0, math.pi, 0) -- a frente do desenho (-Z) olha para a rua (+Z)
 local USUAL = { "Ventilador", "Varal", "Ventilador" } -- a dança de cada lugar para quem ainda não dançou nesta visita (as duas são de todo mundo)
 
-type Pose = { [string]: { number } }
 type Star = {
 	Place: number,
 	Statue: any,
@@ -305,11 +489,6 @@ type Star = {
 type Show = { From: number, Home: Folder, Cast: Folder, Stand: RaceKit.Set, Stars: { Star }, Places: { [number]: boolean }, Still: boolean, Watch: boolean, Air: number, Bits: ((number) -> ())?, Boom: boolean, Photo: boolean, Over: number? }
 local show: Show? = nil
 local lastDance: { [number]: string } = {} -- UserId -> a última dança que a pessoa fez
-
-local function sampled(name: string, t: number, out: Pose): Pose
-	local clip = BodyClips.Get(name)
-	return if clip then BodyClips.Sample(clip, if clip.Looped then t % clip.Length else math.min(t, clip.Length), out) else out
-end
 
 -- de uma pose para a outra: u = quanto já é da segunda
 local function mixed(star: Star, u: number): Pose
@@ -334,15 +513,6 @@ local function mixed(star: Star, u: number): Pose
 	return star.Now
 end
 
-local function nameTag(statue: any, home: Instance, name: string, seconds: number?)
-	local T = P.Tag
-	local head = statue.Model:FindFirstChild("Head") or statue.Root
-	local gui = UI.create("BillboardGui", {
-		Name = "Nome", Adornee = head, Size = UDim2.fromScale(T.W, T.H), StudsOffsetWorldSpace = Vector3.new(0, T.Up, 0), LightInfluence = 0, MaxDistance = T.Far, AutoLocalize = false, Parent = home,
-	})
-	UI.label({ Name = "Who", Size = UDim2.fromScale(1, 0.5), Text = name, Font = UI.TitleFont, TextColor3 = UI.Colors.White, Parent = gui })
-	UI.label({ Name = "Time", Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5), Text = if seconds then RaceRules.Watch(seconds, Locale.Language()) else "", Font = UI.TitleFont, TextColor3 = UI.Colors.Action, Parent = gui })
-end
 
 local function star(entry: any, home: Instance): Star?
 	local place = type(entry) == "table" and tonumber(entry.Place)
@@ -366,7 +536,8 @@ local function star(entry: any, home: Instance): Star?
 				piece.Part.Size, piece.Part.Transparency = size, 1
 				fits[i] = { Limb = limb, Offset = offset }
 			end
-			nameTag(statue, home, tostring(entry.Name or other.DisplayName or other.Name), tonumber(entry.Time))
+			local seconds = tonumber(entry.Time)
+			nameTag(statue.Model, home, P.Tag, tostring(entry.Name or other.DisplayName or other.Name), if seconds then RaceRules.Watch(seconds, Locale.Language()) else "")
 			local dance = lastDance[other.UserId]
 			return {
 				Place = place, Statue = statue, Dance = if dance and BodyClips.Get("Dance_" .. dance) then dance else USUAL[place], Medal = medal, Fits = fits, Given = false, Drop = nil, Tired = {}, Dancing = {}, Now = {},
@@ -567,6 +738,9 @@ function RaceScene.Step(now: number)
 	if s and (now > s.Until or not Cutscenes.Busy()) then
 		close(s) -- a cena parou sem avisar
 	end
+	if signs and now > signs.Until then
+		dropSigns()
+	end
 	stepShow(now)
 end
 
@@ -576,6 +750,7 @@ function RaceScene.Start()
 		return
 	end
 	started = true
+	RaceScreen.After.RaceStart = openStart
 	RaceScreen.After.RaceFinish = function(_: any)
 		play("Finish", F.Finish.Time, finishStage)
 	end

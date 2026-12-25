@@ -1,6 +1,7 @@
 -- As cenas da corrida (Shared/RaceCut e Shared/RaceClips, com os números do Config.FX.Race): o tempo de cada parte, a câmera e quem anda nelas
 return function(t)
 	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local Rules = t.require("ReplicatedStorage/Shared/RaceRules")
 	local Cut = t.require("ReplicatedStorage/Shared/RaceCut")
 	local Clips = t.require("ReplicatedStorage/Shared/RaceClips")
 	local Body = t.require("ReplicatedStorage/Shared/BodyClips")
@@ -185,6 +186,93 @@ return function(t)
 				t.check(up < half, string.format("a cabeça do 1º saiu por cima em %.2f: %.2f de %.2f", now, up, half))
 				t.check(-down < half, string.format("os pés do pódio saíram por baixo em %.2f: %.2f de %.2f", now, -down, half))
 			end
+		end
+	end)
+
+	part("a largada: acaba antes do 3, com todo mundo já no lugar quando a câmera passa", function()
+		local B = F.Start
+		t.check(B.Time <= R.Line - 0.3, "a câmera já é da pessoa quando o 3 aparece")
+		t.check(B.Late < B.Cut and B.Cut + 0.6 <= B.Time, "quem entra atrasado ainda vê alguma coisa, e a volta é macia")
+		t.check(B.Hop.At >= B.Van.In and B.Van.Door[1] + B.Van.Door[2] <= B.Hop.At + 0.1, "ninguém sai com a perua andando nem pela porta fechada")
+		t.check(B.Hop.At + B.Hop.Each < B.Van.Door[3] and B.Van.Door[3] + B.Van.Door[2] <= B.Van.Out, "a porta fecha depois do último, e a perua sai de porta fechada")
+		for n = 1, 12 do
+			local low, high = math.huge, -math.huge
+			for i = 1, n do
+				local _, z = Rules.Spot(i, n)
+				low, high = math.min(low, z), math.max(high, z)
+			end
+			for i = 1, n do
+				local X, Z = Rules.Spot(i, n)
+				X -= R.From
+				t.check(Cut.Hop(B.Hop.At - 0.01, i, n, X, Z, B) == nil, "antes da porta abrir ninguém aparece")
+				local ended = B.Hop.At + B.Hop.Each + B.Hop.Time
+				local x, y, z, u = Cut.Hop(ended, i, n, X, Z, B)
+				near(x :: number, X, 1e-6, "no lugar dele") near(y, 0, 1e-6, "no chão") near(z, Z, 1e-6, "no lugar dele") near(u, 1, 1e-6, "acabou")
+				-- cada um está no lugar dele antes de a câmera chegar na frente
+				for k = 0, 40 do
+					local now = B.Eye.Go + (B.Cut - B.Eye.Go) * k / 40
+					local ex, _, ez = Cut.Row(now, low, high, B)
+					local hx, hy, _, hu = Cut.Hop(now, i, n, X, Z, B)
+					t.check(hy >= 0 and (not hx or hx > ex + 4), "ninguém passa por dentro da câmera")
+					if math.abs(ez - Z) < 1 and k > 8 then
+						t.check(hu == 1, string.format("a câmera chegou antes do %d de %d", i, n))
+					end
+				end
+			end
+			-- e a câmera passa por todos
+			local _, _, a = Cut.Row(B.Eye.Go, low, high, B)
+			local _, _, b = Cut.Row(B.Cut, low, high, B)
+			t.check(a <= low + 1e-6 and b >= high - 1e-6, "de uma ponta à outra da fila")
+		end
+	end)
+
+	part("a perua: não encosta na fila nem na viatura parada, freia sem tranco e vai embora", function()
+		local B = F.Start
+		local V = B.Van
+		local lastX, lastZ, lastTurn
+		for i = 0, math.floor(B.Cut * 200) do
+			local now = i / 200
+			local x, z, turn, lean, open, roll = Cut.Van(now, B)
+			t.check(open >= 0 and open <= 1 and math.abs(lean) <= math.rad(V.Rock) + 1e-6 and roll == roll, "números de verdade")
+			-- os quatro cantos dela (7,7 por 15)
+			for _, cx in { -3.84, 3.8 } do
+				for _, cz in { -7.49, 7.46 } do
+					local wx, wz = x + cx * math.cos(turn) + cz * math.sin(turn), z - cx * math.sin(turn) + cz * math.cos(turn)
+					t.check(wx > R.Grid.Behind + R.Grid.Back + 1.5, string.format("em %.2f s a perua pisou na fila", now))
+					t.check(math.abs(wz) < 24 and not (wz > 15.6 and wx > 33.5), string.format("em %.2f s ela subiu na calçada ou bateu na viatura", now))
+				end
+			end
+			if lastX then
+				local step = math.sqrt((x - lastX) ^ 2 + (z - lastZ) ^ 2)
+				t.check(step < 0.75 and math.abs(turn - lastTurn) < 0.06, string.format("um salto em %.2f s", now))
+			end
+			lastX, lastZ, lastTurn = x, z, turn
+		end
+		local x, z, turn, _, open = Cut.Van(V.In + 0.4, B)
+		near(x, V.Stop[1], 1e-6, "parou no lugar") near(z, V.Stop[2], 1e-6, "parou no lugar") near(turn, math.pi, 1e-6, "atravessada") near(open, 1, 1e-6, "com a porta aberta")
+		local gx, gy, gz = Cut.Gate(B)
+		t.check(gx < V.Stop[1] and gx > V.Stop[1] - 4 and gy > 0.5 and math.abs(gz - V.Stop[2]) < 3, "a porta fica do lado da fila")
+		t.check((Cut.Van(B.Cut, B)) > V.Stop[1] + 15, "no corte ela já está longe")
+	end)
+
+	part("a câmera da largada: baixa, na frente da fila, sem tranco", function()
+		local B = F.Start
+		for _, row in { { 0, 0 }, { -4.6, 4.6 }, { -18.4, 18.4 } } do
+			local last
+			for i = 0, math.floor(B.Cut * 100) do
+				local x, y, z, lx, ly, lz, lens = Cut.Row(i / 100, row[1], row[2], B)
+				t.check(y > 1.5 and y < 3 and math.abs(z) < 19 and lx > x + 5 and lens > 40 and lens < 60, "baixa, olhando para a fila")
+				if last then
+					t.check(math.sqrt((x - last[1]) ^ 2 + (z - last[2]) ^ 2) < 0.62 and math.abs(ly - last[3]) < 0.1, "um tranco")
+				end
+				last = { x, z, ly }
+			end
+			-- na fila cabem os pés, a cabeça e o nome, entre as faixas pretas
+			local x, y, _, lx, ly, _, lens = Cut.Row(2, row[1], row[2], B)
+			local far, tilt = R.Grid.Behind - x, math.atan2(ly - y, lx - x)
+			local half = math.tan(math.rad(lens / 2)) * (1 - 2 * Config.Cutscenes.BarFrac)
+			t.check(math.tan(math.atan2(5.3 + B.Tag.Up + B.Tag.H / 2 - y - 0.6, far) - tilt) < half, "o nome saiu por cima")
+			t.check(-math.tan(math.atan2(0.2 - y, far) - tilt) < half, "os pés saíram por baixo")
 		end
 	end)
 end

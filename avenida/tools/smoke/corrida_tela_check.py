@@ -16,6 +16,7 @@ PULAR, com a pessoa caindo no meio, com um erro no meio e com "menos movimento".
 Não exercitado: o dedo num botão, o som e o desenho na tela de um aparelho de verdade.
 """
 import json
+import re
 import os
 import sys
 
@@ -133,7 +134,7 @@ RIG = r"""
 		if not c then return end
 		eyes(c, function()
 			if kind == "RaceStart" then camera.CFrame = CFrame.lookAt(Vector3.new(500, 60, 90), Vector3.new(900, 0, 0)) end -- a câmera de antes, olhando para outro lado
-			c.told[kind] = clock
+			c.told[kind], c.data[kind] = clock, data
 			c.heard:Fire(kind, HttpService:JSONDecode(HttpService:JSONEncode(data))) -- pela rede vai uma cópia
 			if kind == "RaceStart" then c.face = { camera.CFrame.LookVector.X, camera.CFrame.Position.X - at(who).X } end
 		end)
@@ -146,7 +147,7 @@ RIG = r"""
 		local gui, bag = Instance.new("Folder"), Instance.new("Folder")
 		gui.Name, gui.Parent = "Tela_" .. p.Name, game:GetService("StarterGui")
 		local c = { p = p, gui = gui, beat = signal(), heard = signal(), view = Vector2.new(o.w, o.h), asked = {}, toasts = {}, sounds = {}, binds = {}, bottom = 0, bottoms = 0, trail = {}, touch = o.touch == true,
-			cam = { Enum.CameraType.Custom, 70, CFrame.lookAt(Vector3.new(0, 10, 0), Vector3.new(-10, 6, 0)) }, told = {}, steps = {}, ran = -math.huge }
+			cam = { Enum.CameraType.Custom, 70, CFrame.lookAt(Vector3.new(0, 10, 0), Vector3.new(-10, 6, 0)) }, told = {}, data = {}, steps = {}, ran = -math.huge }
 		p.WaitForChild = function(_, name) return if name == "Backpack" then bag else gui end
 		p.FindFirstChild = p.WaitForChild
 		p.FindFirstChildOfClass = function(_, class) return if class == "Backpack" then bag else nil end
@@ -699,6 +700,53 @@ SCENES = r"""
 	local phone, pc, third = screen(bia, { w = 812, h = 375, touch = true }), screen(zeca, { w = 1280, h = 720 }), screen(leo, { w = 1280, h = 720 })
 	run(start - 30)
 	for _, p in { bia, zeca, leo } do Race.Join(p) end
+
+	-- a largada: a perua chega, cada um pula para o lugar dele, a câmera passa na frente da fila e volta para trás da pessoa antes do 3
+	local B = F.Start
+	local function loose(c) -- a câmera, os controles e o corpo já são da pessoa? (a corrida continua: o HUD e as armas só voltam no fim dela)
+		local s = state(c)
+		return s.On == "" and s.Type == "Custom" and s.Keys and s.Touch and s.Prompts and s.Body == 0 and s.Shadow and not s.Stage and s.Lens == 70 and not s.Over and s.Look[1] < -0.9, s
+	end
+	local function row(c) -- a fila de cópias desta tela, da esquerda para a direita, os nomes acesos e a perua
+		local stage = c.fx:FindFirstChild("CenaCorrida")
+		local v = { Row = {}, Names = {}, Van = {}, Door = 0 }
+		local wheels, door
+		for _, d in if stage then stage:GetChildren() else {} do
+			if d.Name == "Statue" then table.insert(v.Row, { d.HumanoidRootPart.Position.X - C.From, d.HumanoidRootPart.Position.Z, d.HumanoidRootPart.Position.Y - F.Road })
+			elseif d:IsA("BillboardGui") and d.Enabled then table.insert(v.Names, d.Who.Text .. " " .. d.Time.Text)
+			elseif d.Name == "Dentro" then wheels = d
+			elseif d.Name == "PortaLado" then door = d end
+		end
+		table.sort(v.Row, function(a, b) return a[2] < b[2] end)
+		table.sort(v.Names)
+		if wheels and door then
+			v.Van = { wheels.Position.X - C.From, wheels.Position.Z, wheels.CFrame.RightVector.X }
+			v.Door = math.abs(door.Position.Z - wheels.Position.Z) + math.abs(door.Position.X - wheels.Position.X)
+		end
+		return v
+	end
+	local shows = { pc.Screen.After.RaceStart, third.Screen.After.RaceStart }
+	pc.Screen.After.RaceStart, third.Screen.After.RaceStart = nil, nil -- (os bonecos daqui são um só para as três telas: só uma esconde a fila)
+	run(start + 0.3)
+	r.start = { late = phone.told.RaceStart - start, first = state(phone), far = row(phone) }
+	run(start + B.Van.In + 0.35)
+	r.start.stop = row(phone)
+	run(start + 2.1)
+	r.start.row, r.start.cam = row(phone), state(phone)
+	shot("cel_largada", phone)
+	run(start + B.Cut + 0.1)
+	r.start.behind, r.start.gone = state(phone), row(phone)
+	run(start + B.Time - 0.04)
+	r.start.last = state(phone)
+	run(start + B.Time + 0.12)
+	r.start.back = { (loose(phone)), phone.now.Number == nil }
+	for i, p in { bia, zeca, leo } do r.start.back[i + 2] = p.Character.Head.LocalTransparencyModifier == 0 and p.Character.Head.CastShadow end
+	r.start.after = state(phone)
+	run(start + 4.05)
+	r.start.count = { phone.now.Number, pc.now.Number, third.now.Number }
+	pc.Screen.After.RaceStart, third.Screen.After.RaceStart = shows[1], shows[2]
+	hold(0.7) -- as faixas da cena somem no relógio de verdade
+	for _, c in screens do table.clear(c.sounds) end
 	run(go + 0.2)
 	-- a Bia na frente, o Zeca e o Leo atrás
 	for i, p in { bia, zeca, leo } do
@@ -859,6 +907,11 @@ SCENES = r"""
 	bia:SetAttribute("LessMotion", true)
 	run(start - 30)
 	Race.Join(bia)
+	run(start + 0.5)
+	local signs = phone.fx:FindFirstChild("PlaquinhasCorrida")
+	r.quiet = { state(phone).On, state(phone).Type, if signs and signs:FindFirstChild("Nome") then signs.Nome.Time.Text else "" }
+	run(start + 3.9)
+	r.quiet[4] = phone.fx:FindFirstChild("PlaquinhasCorrida") == nil
 	run(go + 0.2)
 	bia.legs, bia.stop = 1, C.To - 9
 	until_(phone, "RaceFinish", 80)
@@ -874,8 +927,29 @@ SCENES = r"""
 	go = RR.Go(start)
 	run(start - 30)
 	Race.Join(bia)
+	run(start + 0.4)
+	local plain = RaceCut.Row
+	r.broke = { state(phone).On, #row(phone).Row }
+	RaceCut.Row = function() error("de propósito", 0) end
+	run(start + 0.7)
+	RaceCut.Row = plain
+	r.broke[3], r.broke[4] = loose(phone)
+	-- o aviso que chega atrasado entra no meio da cena, e o PULAR devolve tudo na hora; tarde demais, não tem cena
+	local function again() eyes(phone, function() phone.heard:Fire("RaceStart", phone.data.RaceStart) end) end
+	run(start + 1.1)
+	again()
+	run(start + 1.3)
+	r.again = { state(phone).On, state(phone).At[1] - C.From, row(phone).Door }
+	skip(phone)
+	run(clock + 0.1)
+	r.again[4], r.again[5] = loose(phone)
+	run(start + B.Late + 0.1)
+	again()
+	run(clock + 0.1)
+	r.again[6] = state(phone).On
+	hold(0.7)
 	run(go + 0.2)
-	local plain = RaceCut.Chest
+	plain = RaceCut.Chest
 	bia.legs, bia.stop = 1, C.To - 9
 	until_(phone, "RaceFinish", 80)
 	r.broken = { state(phone).On }
@@ -893,7 +967,7 @@ SCENES = r"""
 	r.broken[5], r.broken[6] = back(phone)
 	r.broken[7] = #stand(phone).People
 	run(start + RR.Long() + 1)
-	r.wrong, r.frames = wrong, frames
+	r.wrong, r.frames, r.from = wrong, frames, C.From
 end, debug.traceback)
 r.serverErr = if ok then false else tostring(err)
 """
@@ -915,6 +989,26 @@ def check_scenes(result):
         row(not r.get("wrong"), "", r.get("wrong"))
         return lines, bad
     row(not r["wrong"], f"cenas, em {r['frames']} quadros: fora delas a pessoa anda, a câmera é a dela, o boneco aparece e não sobra peça na rua", r["wrong"])
+    b = r["start"]
+    s = b["first"]
+    row(s["On"] == "Start" and s["Type"] == "Scriptable" and s["Skip"] and s["Body"] == 1 and not s["Keys"] and b["late"] < 0.3 and 0 < s["At"][0] - r["from"] < 5 and s["Look"][0] > 0.9,
+        "a largada começa na tela de quem corre, com o PULAR, olhando para a perua que chega", b)
+    far, stop = b["far"], b["stop"]
+    row(far["Van"][0] > 40 and not far["Names"] and far["Door"] < 0.4 and 14 < stop["Van"][0] < 18 and stop["Van"][2] < -0.99 and stop["Door"] > 2.8, "a perua vem de longe, para atravessada atrás da fila e abre a porta", [far, stop])
+    q = b["row"]
+    row([round(v[1], 1) for v in q["Row"]] == [-4.6, 0, 4.6] and all(abs(v[0] - 4) < 0.6 and 1.5 < v[2] < 3.4 for v in q["Row"]) and len(q["Names"]) == 3 and all(re.fullmatch(r"\S+ \d+ km/h", n) for n in q["Names"]),
+        "cada um pulou para o lugar dele, com o nome e a velocidade", q)
+    row(-7 < b["cam"]["At"][0] - r["from"] < -5 and b["cam"]["At"][1] < 3 and b["cam"]["Look"][0] > 0.9, "a câmera passa baixa na frente da fila", b["cam"])
+    e = b["behind"]
+    row(e["On"] == "Start" and e["At"][0] - r["from"] > 6 and e["Look"][0] < -0.7 and not b["gone"]["Names"] and not b["gone"]["Van"], "depois do corte, por trás da pessoa, com a avenida na frente", [e, b["gone"]])
+    row(max(abs(x - y) for x, y in zip(b["last"]["At"], b["after"]["At"])) < 1.2 and b["last"]["On"] == "Start", "ela chega na câmera do jogo sem salto", [b["last"], b["after"]])
+    row(b["back"] == [True] * 5 and b["count"] == ["3", "3", "3"], "a câmera e os controles são da pessoa antes do 3, e o 3 aparece na hora", [b["back"], b["count"], b["after"]])
+    a = r["again"]
+    row(a[0] == "Start" and a[1] < 2.9 and a[2] > 2.8, "o aviso que chega atrasado entra no meio da cena", a)
+    row(a[3] and a[5] == "", "o PULAR da largada devolve tudo na hora, e o aviso que chega tarde demais não abre a cena", a)
+    n = r["quiet"]
+    row(n[:2] == ["", "Custom"] and n[2].endswith("km/h") and n[3], "com menos movimento: só a velocidade em cima de cada um, até o 3", n)
+    row(r["broke"][0] == "Start" and r["broke"][1] == 1 and r["broke"][2], "um erro no meio da largada também devolve tudo", r["broke"])
     f = r["finish"]
     s = f["first"]
     row(s["On"] == "Finish" and s["Type"] == "Scriptable" and s["Skip"] and s["Statue"] and s["Over"] and f["others"] == ["", ""], "a chegada começa só na tela de quem cruzou, com o PULAR, e o resultado fica por cima das faixas", f)

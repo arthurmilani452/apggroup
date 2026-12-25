@@ -2,6 +2,12 @@
 	RaceCut (ModuleScript em ReplicatedStorage > Shared): as contas das cenas da CORRIDA DO CAMBURÃO (quem desenha é o RaceScene; os números, no
 	Config.FX.Race). Puro, sem serviços nem tipos do Roblox (testado no Lune): só números, em segundos da cena e studs.
 	  RaceCut.Eye(keys, t)      - a câmera: olho x, y, z, alvo x, y, z e lente. Passa macio por cada chave e começa e acaba parada
+	  A largada (def = Config.FX.Race.Start; o x é contado da linha para trás, o z do meio da rua):
+	  RaceCut.Van(t, def)       - a perua: x, z, o giro (rad, como o CFrame.Angles), quanto ela pende para o lado da porta (rad), quanto a porta abriu (0 a 1)
+	                              e quanto as rodas já giraram (rad)
+	  RaceCut.Gate(def)         - onde fica a porta dela, parada: x, y, z
+	  RaceCut.Hop(t, i, n, x, z, def) - o i-ésimo dos n, pulando da porta para o lugar (x, z) dele: x, y, z e quanto do pulo já foi (0 a 1), ou nil antes
+	  RaceCut.Row(t, from, to, def) - a câmera na frente da fila, que vai do z `from` ao z `to`: olho, alvo e lente
 	  A chegada (def = Config.FX.Race.Finish):
 	  RaceCut.Chest(t, def)     - quanto o peito já passou da linha
 	  RaceCut.Tape(t, def)      - uma metade da fita: quanto gira na perna do pórtico (rad), o comprimento dela (1 = inteira) e quanto a ponta caiu (rad;
@@ -26,6 +32,57 @@ end
 function RaceCut.Eye(keys: { { number } }, t: number): (number, number, number, number, number, number, number)
 	local v = OpeningRules.Curve(keys, t, 7, true)
 	return v[1], v[2], v[3], v[4], v[5], v[6], v[7]
+end
+
+---------------------------------------------------------------------
+-- A largada
+---------------------------------------------------------------------
+
+local WHEEL = 1.28 -- o raio da roda da perua
+
+function RaceCut.Van(t: number, def: any): (number, number, number, number, number, number)
+	local V = def.Van
+	local x, z = V.Stop[1], V.Stop[2]
+	local open = smooth((t - V.Door[1]) / V.Door[2]) - smooth((t - V.Door[3]) / V.Door[2])
+	if t < V.Out then
+		-- vem de frente para a fila, freia e escorrega de lado até parar atravessada
+		local u = math.clamp(t / V.In, 0, 1)
+		local left, turn = (1 - u) ^ 1.6, smooth((u - V.Skid) / (1 - V.Skid))
+		local after = math.max(0, t - V.In)
+		local rock = if t < V.In then turn else math.exp(-6 * after) * math.cos(16 * after)
+		return x + V.From * left, z, math.pi / 2 * (1 + turn), math.rad(V.Rock) * rock, open, V.From * (left - 1) / WHEEL
+	end
+	-- e vai embora: um quarto de volta para o lado e reto para longe
+	local gone = V.Push / 2 * (t - V.Out) ^ 2
+	local arc = math.min(math.pi / 2, gone / V.Radius)
+	local straight = math.max(0, gone - V.Radius * math.pi / 2)
+	return x + V.Radius * (1 - math.cos(arc)) + straight, z + V.Radius * math.sin(arc), math.pi + arc, 0, open, -(V.From + gone) / WHEEL
+end
+
+function RaceCut.Gate(def: any): (number, number, number)
+	local V, gate = def.Van, def.Hop.Gate
+	return V.Stop[1] - gate[1], gate[2], V.Stop[2] - gate[3] -- parada, ela está virada ao contrário do desenho
+end
+
+function RaceCut.Hop(t: number, i: number, n: number, x: number, z: number, def: any): (number?, number, number, number)
+	local H = def.Hop
+	local u = (t - H.At - H.Each * (i - 1) / math.max(1, n - 1)) / H.Time
+	if u < 0 then
+		return nil, 0, 0, 0
+	end
+	u = math.min(1, u)
+	local gx, gy, gz = RaceCut.Gate(def)
+	return gx + (x - gx) * u, gy * (1 - u) + H.High * 4 * u * (1 - u), gz + (z - gz) * u, u
+end
+
+function RaceCut.Row(t: number, from: number, to: number, def: any): (number, number, number, number, number, number, number)
+	local E, stop = def.Eye, def.Van.Stop
+	local half, middle = math.max(E.Span, (to - from) / 2), (from + to) / 2
+	local back = smooth((t - E.Back[1]) / E.Back[2])
+	local x = E.Near + (E.Far - E.Near) * back
+	local z = middle + half * (2 * smooth((t - E.Go) / (def.Cut - E.Go)) - 1)
+	-- o alvo: a perua; depois, quem está bem na frente da câmera
+	return x, E.Y, z, stop[1] + (E.Far + 10 - stop[1]) * back, E.Look[1] + (E.Look[2] - E.Look[1]) * back, stop[2] + (z - stop[2]) * back, E.Lens[1] + (E.Lens[2] - E.Lens[1]) * back
 end
 
 ---------------------------------------------------------------------
