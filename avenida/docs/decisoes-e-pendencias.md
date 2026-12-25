@@ -1251,7 +1251,7 @@ O dono pediu a rua "mais larga e mais estendida, tudo muito bem feito na 3d", o 
 - **Peso:** a vista mais pesada continua a da praça para a avenida, do tamanho da que já estava no ar. O mapa inteiro cresceu 27%. Os tetos dos testes subiram junto e estão escritos em `tests/test_leve.py`.
 - **Praça do mês:** o tema de Carnaval está no código e só aparece de 9 a 28 de fevereiro de 2027. Antes disso faltam a tela do presente e enviar 5 modelos.
 
-## O começo que prende e as sete novidades (25/12/2026, ainda não publicado)
+## O começo que prende e as sete novidades (25/12/2026, publicado na versão 413 do lugar)
 
 O dono disse sim à lista das sete ("pode fazer essa lista ai") e deu a regra dela: "tem que ter o motivo de prender a pessoa no jogo". Por isso cada novidade deixa um próximo prêmio perto e à vista. Nada aqui se compra com Robux.
 
@@ -1270,7 +1270,7 @@ O dono disse sim à lista das sete ("pode fazer essa lista ai") e deu a regra de
 - **Nunca mude depois de publicar:** os nomes `SenhaDoDia_v1`, `Quadrilhas_v1` e `QuadrilhasSemana_v1_<semana>`, e as palavras das listas de nomes das quadrilhas (o save guarda o número da palavra, não o texto).
 - **Só se vê com gente jogando:** a dificuldade da cela, da senha e do robô foi acertada com jogadores simulados. Os números estão em `Config.Jail`, `Config.DailyCode` e `Config.Robo.Fight`.
 
-## A praça nova (25/12/2026, ainda não publicada)
+## A praça nova (25/12/2026, publicada na versão 413 do lugar)
 
 O dono pediu: "tirar uns arbusto e aquelas flores que ficam poluindo ali" e "a praça faz bem mais feita também". Só vai ao ar com o sim dele, depois das fotos.
 
@@ -1283,7 +1283,7 @@ O dono pediu: "tirar uns arbusto e aquelas flores que ficam poluindo ali" e "a p
 - **Peso:** o conjunto novo tem uns 24 mil triângulos, e o que saiu dava uns 41 mil. Na vista mais cheia, com a árvore de Natal e o robô, sobra lugar para o Ferro-Velho novo.
 - **Os três modelos ainda não estão no Roblox** (`Config.Models` em 0): enquanto isso aparecem anéis lisos no lugar do desenho.
 
-## O Ferro-Velho novo (25/12/2026, ainda não publicado)
+## O Ferro-Velho novo (25/12/2026, publicado na versão 413 do lugar)
 
 O dono pediu para melhorar o Ferro-Velho e disse como: "poderia ter um npc pra vender la sabe e dai ter uma animacao de entrar na loja bem bonita". O barraco virou um ônibus velho com a lateral aberta, e quem vende é o Gambá: óculos de solda na testa, dente de ouro e a chave de boca no rabo. Nenhum preço mudou, a loja vende as mesmas coisas e quem decide a compra continua sendo o servidor.
 
@@ -1298,7 +1298,7 @@ O dono pediu para melhorar o Ferro-Velho e disse como: "poderia ter um npc pra v
 - **Para acertar o gosto:** os tempos, a câmera e os sons (com o volume) ficam em `JunkSceneRules`; a luz lá dentro e o tamanho do Gambá no canto da loja, em `Config.JunkShop`.
 - **Só se vê com gente jogando:** o ritmo da cena, o volume dos sons e o celular de verdade. A conferência foi no servidor do Roblox com jogador simulado (`tools/smoke/ferro_check.py`) e por fotos de prévia.
 
-## Um motivo para voltar amanhã (25/12/2026, ainda não publicado)
+## Um motivo para voltar amanhã (25/12/2026, publicado na versão 413 do lugar)
 
 O dono pediu: "tem que colocar coisas pro pessoal voltar no dia seguinte". O jogo já tinha presente do dia, carimbo, missões, cofre da noite e mala trancada, mas nada dizia isso na hora em que a pessoa vai embora. Agora ela sai do jogo sabendo, e vendo, o que a espera. Não há contagem de mentira, nem "vai perder!", nem castigo para quem falta. Nada aqui se compra com Robux.
 
@@ -1314,7 +1314,7 @@ O dono pediu: "tem que colocar coisas pro pessoal voltar no dia seguinte". O jog
 - **Ficou de fora:** mostrar o cartão quando a pessoa abre o menu do Roblox. No celular esse menu cobre a tela, e não há como provar, sem um aparelho de verdade, que o cartão aparece por trás. O aviso no celular (notificação do Roblox) foi só estudado: vale a partir de 13 anos e pede um clique do dono no painel.
 - **Só se vê com gente jogando:** quantas pessoas chegam a ver o bilhete, e quantas voltam. Quem sai antes de entregar depois dos 4 minutos não vê o bilhete sozinho, mas a faixa do quadro de missões mostra as mesmas coisas. A hora é um número: `Config.Tomorrow.Note.After`.
 
-## Tudo em inglês (25/12/2026, ainda não publicado)
+## Tudo em inglês (25/12/2026, publicado na versão 413 do lugar)
 
 O dono perguntou "esta tudo em ingles quando o idioma troca?". Quase tudo já trocava: as telas, os avisos, as placas de texto e os nomes em 3D das zonas e das lojas grandes. O que faltava foi acertado aqui. Quem joga em português nota só duas mudanças: a coluna da lista de jogadores e os avisos de quem é tirado do servidor, que agora vêm em português.
 
@@ -1332,7 +1332,7 @@ O dono perguntou "esta tudo em ingles quando o idioma troca?". Quase tudo já tr
 - **Para quem puser texto novo:** a frase entra em `Strings.luau` nas duas línguas; a palavra esculpida, com um rótulo terminado em `Pt` e outro em `En`; a palavra que é igual nas duas vai para a lista do `strings_spec`, com o motivo.
 - **Peso:** nenhum teto mudou. Quem lê em inglês vê a letra nova no lugar da antiga, nunca as duas: na vista mais cheia são 599.303 triângulos na conta do teste, de 600.000.
 
-## Mais velocidade (25/12/2026, ainda não publicada)
+## Mais velocidade (25/12/2026, publicada na versão 413 do lugar)
 
 Pedido do dono, depois de jogar a versão no ar: a velocidade continuava pouca. A avenida tinha acabado de crescer, então a corrida nova parecia igual à antiga. As contas ficam nos mesmos lugares (`TreadmillRules`, `PoliceRules`, `PoliceMoves`, `SpeedLook`).
 
@@ -1349,3 +1349,14 @@ Pedido do dono, depois de jogar a versão no ar: a velocidade continuava pouca. 
 - **Se for para compensar**, a recomendada é cada nível pedir 5% mais treino (`NeedBase` 31,5 no lugar de 30): o jogo fica só 2,4% mais curto (2,1% com os passes) e ninguém vê número de dinheiro mudar. As outras: prêmio 5% menor (4,8% e 4,7% mais curto) ou +1,67 km/h por nível no lugar de 2, com topo de 213 km/h (4,4% e 4,3%).
 - **O que mudou na fuga, na conta:** no nível certo escapa quem escapava (93 a 100%). Oito níveis abaixo ficou um pouco mais fácil do que era (nas zonas 2 a 6: de 24 para 31%, de 13 para 21%, de 30 para 39%, de 43 para 45% e de 73 para 85%), porque a rua não cresceu junto e a fuga acaba antes.
 - **O Banco vale menos perto do resto:** o tempo e o prêmio do Cofrão são os mesmos, e as lojas agora dão uns 40% mais por minuto. Falta decidir se o prêmio dele sobe um dia.
+
+## A versão 413 (25/12/2026, publicada às 18:28 UTC)
+
+O dono disse sim a publicar o pacote inteiro ("Publicar e trocar o nome"): o começo novo, as sete novidades, a praça, o Ferro-Velho, a velocidade, a mala do amanhã e o inglês.
+
+- **O que foi conferido antes, na versão escondida de mesmo número:** 101 grupos de testes do computador; no servidor do Roblox, 70 conferências (6 da primeira lista, o Delegado Robô e 63 da segunda lista). Duas da segunda lista falharam na primeira vez e passaram sozinhas: a dos pedestres depende de alguém passar perto da porta da Pastelaria, e a das cenas mede o quadro mais pesado com o servidor ocupado.
+- **Consertado no caminho:** a saída do túnel do Bairro e a cerca falsa do labirinto sumiam na troca pelos modelos (o jogo procurava duas peças que a troca apagava). As peças `Manhole` e `Passagem` agora ficam.
+- **Depois de publicar:** o código no ar é igual ao testado (364 arquivos iguais, nenhum diferente) e os servidores foram reiniciados às 18:28.
+- **Não conferido:** gente de verdade jogando, celular de verdade, compra de verdade com Robux e o som.
+- **Volta atrás, se precisar:** a versão 411 (commit e20beef).
+- **Ainda não publicado:** o nome novo ("Roube a Avenida" / "Rob the Avenue"), a entrada nova do jogo e as capas. Só vão ao ar depois de o dono ver e dizer sim.

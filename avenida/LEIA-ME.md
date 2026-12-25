@@ -645,7 +645,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: cada uma tem a sua sala, o seu balcão e uma coisa se mexendo. O caixa e as vitrines ficam no mesmo lugar de antes, e nenhuma parede fica transparente.
 - Se falhar: diga a loja e mande um print.
 
-### U. O começo e as sete novidades (ainda não publicado)
+### U. O começo e as sete novidades (publicado na versão 413 do lugar)
 
 **98. O começo** (com uma conta que nunca jogou, no celular)
 - Faça: siga só o que a tela mandar, por uns 5 minutos.
