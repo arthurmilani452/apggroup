@@ -218,10 +218,12 @@ def cercas(pai):
             m = _peca(pai, "Sebe", modelo, u, w, _giro(deitado, i, j))
             if primeira:
                 bu, bw, comp = _medida(deitado, i, j, quantos)
-                sx, sz = _caixa(deitado, comp)
-                _bloco(m, "Hedge", bu, bw, 2.5, sx, 5.0 if deitado else 4.96, sz, FOLHA)  # (as que se cruzam não ficam da mesma altura: cintila)
+                # na quina, as que se cruzam não têm a mesma altura nem a ponta rente à face da outra (cintila); a Hitbox, sim, vai até o fim
+                sx, sz = _caixa(deitado, comp - 0.1)
+                _bloco(m, "Hedge", bu, bw, 2.5, sx, 5.0 if deitado else 4.96, sz, FOLHA)
                 x, z = L(bu, bw)
-                C(m, "HedgeTop", x, 5.0, z, comp - 0.1, GROSSA - 0.1, FOLHA_CLARA, "Grass", axis="x" if deitado else "z", exact=True)
+                C(m, "HedgeTop", x, 5.0, z, comp - 0.2, GROSSA - 0.1, FOLHA_CLARA, "Grass", axis="x" if deitado else "z", exact=True)
+                sx, sz = _caixa(deitado, comp)
                 hitbox(pai, x, MURO / 2, z, sx, MURO, sz, ry=ORIGEM[2])
                 primeira = False
             k += passos
