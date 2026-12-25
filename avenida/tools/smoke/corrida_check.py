@@ -128,7 +128,8 @@ local ok, err = xpcall(function()
 		data.Treadmill = { Tier = 6, Level = level, Bar = 0 }
 		local attrs = Instance.new("Folder")
 		local p = { Name = name, DisplayName = name .. "!", UserId = lastId, Parent = Players, Character = body, CharacterRemoving = noop, profile = { Data = data }, legs = 0,
-			GetAttribute = function(_, k) return attrs:GetAttribute(k) end, SetAttribute = function(_, k, v) attrs:SetAttribute(k, v) end }
+			GetAttribute = function(_, k) return attrs:GetAttribute(k) end, SetAttribute = function(_, k, v) attrs:SetAttribute(k, v) end,
+			GetAttributeChangedSignal = function(_, k) return attrs:GetAttributeChangedSignal(k) end }
 		for k, v in over or {} do (p :: any)[k] = v end
 		Economy.RefreshSpeed(p :: any)
 		table.insert(people, p)

@@ -39,6 +39,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local GuardPose = require(Shared:WaitForChild("GuardPose"))
 local PedClips = require(Shared:WaitForChild("PedClips"))
 local PedRig = require(Shared:WaitForChild("PedRig"))
+local RaceRules = require(Shared:WaitForChild("RaceRules"))
 local WalkPlan = require(Shared:WaitForChild("WalkPlan"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 
@@ -499,6 +500,9 @@ local function update(dt: number)
 	local near = if player:GetAttribute("LowGfx") == true then LOOK.NearLow else LOOK.Near
 	local calm, now = still(), os.clock()
 	local dressed = false
+	-- o pé dos pórticos da corrida está na calçada: enquanto eles têm ar, quem passa ali dá a volta por fora
+	local race = tonumber(Workspace:GetAttribute("RaceAt"))
+	local air = if race then math.min(1, RaceRules.Air(Workspace:GetServerTimeNow(), race, tonumber(Workspace:GetAttribute("RaceEnd")))) else 0
 	for k, ped in peds do
 		local w = ped.walker
 		local lane = lanes[w.Lane]
@@ -523,6 +527,9 @@ local function update(dt: number)
 		end
 		local x0, _, z0 = WalkPlan.At(w, lane)
 		local x, y, z, yaw = WalkPlan.Step(w, lane, if jumping then 0 else dt, rand, P)
+		if race then
+			z0, z = RaceRules.Detour(x0, z0, air), RaceRules.Detour(x, z, air)
+		end
 		local away2 = if at then (x - at.X) ^ 2 + (y - at.Y) ^ 2 + (z - at.Z) ^ 2 else 0
 		if away2 > range2 then
 			if ped.awake then
