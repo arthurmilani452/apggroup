@@ -160,7 +160,7 @@ def gramado(m, ids):
     chao = next((c for c in m.children if c.name == "Checker"), None)
     for p in chao.children if chao else ():
         if p.name.startswith("Checker_nobre"):
-            p.props["Color3uint8"] = Color.rgb(*GRAMA["color"])
+            p.props["Color"] = Color.rgb(*GRAMA["color"])
             textura = p.children[0].props
             if ids.get(GRAMA["image"]):
                 textura.update(Texture=Content(ids[GRAMA["image"]]), StudsPerTileU=GRAMA["tile"], StudsPerTileV=GRAMA["tile"])
@@ -183,10 +183,11 @@ def _bloco(m, nome, u, w, y, su, h, sw, cor, mat="Grass", ry=0.0):
 
 
 def _medida(deitado, i, j, quantos):
-    """(u, w, comprimento) de um trecho reto, do nó (i, j) para a direita ou para baixo; na ponta que tem pilar ele vai até a beira do pilar."""
+    """(u, w, comprimento) de um trecho reto, do nó (i, j) para a direita ou para baixo; na ponta que tem pilar ele fecha a quina, rente à cerca que
+    cruza (um degrau ali, por menor que fosse, prenderia quem corre encostado)."""
     postes = pilares()
-    a = 1.35 if (i, j) in postes else 0.0
-    b = 1.35 if ((i, j + quantos) if deitado else (i + quantos, j)) in postes else 0.0
+    a = GROSSA / 2 if (i, j) in postes else 0.0
+    b = GROSSA / 2 if ((i, j + quantos) if deitado else (i + quantos, j)) in postes else 0.0
     meio = (quantos + (b - a) / PASSO) / 2
     return (*(no(i, j + meio) if deitado else no(i + meio, j)), quantos * PASSO + a + b)
 
