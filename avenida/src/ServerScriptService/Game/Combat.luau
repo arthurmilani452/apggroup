@@ -349,6 +349,10 @@ local function collectMelee(attacker: Player, from: Vector3): { Target }
 	if truck then
 		table.insert(list, { kind = "truck", instance = truck, point = closestPoint(truck, from) })
 	end
+	local robo = Registry.Robo and Registry.Robo.Hitbox()
+	if robo then
+		table.insert(list, { kind = "robo", instance = robo, point = closestPoint(robo, from) })
+	end
 	return list
 end
 
@@ -376,7 +380,7 @@ local function canSeeThrough(part: Instance): boolean
 	end
 	return CombatRules.SeeThrough({
 		IsPart = true,
-		Gate = part:GetAttribute("GatePlot") ~= nil or part:GetAttribute("ArmoredTruck") == true, -- invisíveis, e sempre alvo
+		Gate = part:GetAttribute("GatePlot") ~= nil or part:GetAttribute("ArmoredTruck") == true or part:GetAttribute("Robo") == true, -- invisíveis, e sempre alvo
 		Transparency = part.Transparency,
 		CanCollide = part.CanCollide,
 		Character = inCharacter,
@@ -429,6 +433,8 @@ local function resolveHit(instance: Instance, hitPoint: Vector3): Target?
 			return { kind = "gate", gatePart = instance, plotIndex = gate, instance = instance, point = hitPoint }
 		elseif instance:GetAttribute("ArmoredTruck") == true then
 			return { kind = "truck", instance = instance, point = hitPoint }
+		elseif instance:GetAttribute("Robo") == true then
+			return { kind = "robo", instance = instance, point = hitPoint }
 		end
 	end
 	local model = instance:FindFirstAncestorOfClass("Model")
@@ -480,6 +486,7 @@ end
 local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: string, star: number, target: Target): boolean
 	local def = Config.Weapons[weaponId]
 	local hit = false
+	local good = false -- no DELEGADO ROBÔ: foi na portinha das costas, com o pé dele preso
 	if target.kind == "player" and target.player then
 		local victim = target.player
 		local plot = Registry.Plots and Registry.Plots.Of(victim)
@@ -506,21 +513,29 @@ local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: stri
 			warn("[Combat] Armored.Hit falhou:", counted)
 		end
 		hit = ok and counted == true
+	elseif target.kind == "robo" and Registry.Robo then
+		local ok, counted, best = pcall(Registry.Robo.Hit, attacker, weaponId, CombatRules.Damage(weaponId, star, false, "truck"))
+		if not ok then
+			warn("[Combat] Robo.Hit falhou:", counted)
+		end
+		hit, good = ok and counted == true, best == true
 	end
 	if hit then
 		-- by e on: quem e em quem, só para o desenho. No carro-forte bate muita gente ao mesmo tempo: By = só a tela de quem bateu treme
 		effect("Hit_" .. (def.HitFx or weaponId), target.point, if target.kind == "truck"
 			then { By = attacker.UserId, Truck = true, by = attacker.Character, on = target.instance }
+			elseif target.kind == "robo" then { By = attacker.UserId, Robo = true, Good = good, by = attacker.Character, on = target.instance }
 			else { by = attacker.Character, on = target.instance })
 	end
 	return hit
 end
 
--- em volta do carro-forte cabe todo mundo: gente da turma na frente não segura a pancada (parede e segurança seguram)
+-- em volta do carro-forte (e do DELEGADO ROBÔ) cabe todo mundo: gente da turma na frente não segura a pancada (parede e segurança seguram)
+local BIG = { truck = true, robo = true }
 local function reachesTruck(attackerCharacter: Model, from: Vector3, target: Target): boolean
 	local result = castSolid(attackerCharacter, from, target.point - from)
 	local first = result and resolveHit(result.Instance, result.Position)
-	return result == nil or (first ~= nil and (first.kind == "truck" or first.kind == "player"))
+	return result == nil or (first ~= nil and (BIG[first.kind] or first.kind == "player"))
 end
 
 local function doMelee(player: Player, character: Model, root: BasePart, weaponId: string, star: number)
@@ -534,12 +549,12 @@ local function doMelee(player: Player, character: Model, root: BasePart, weaponI
 
 	local found: { Target } = {}
 	for _, target in collectMelee(player, root.Position) do
-		local inReach = if all or target.kind == "truck" -- (o carro-forte é grande: perto dele, qualquer lado serve)
+		local inReach = if all or BIG[target.kind] -- (o carro-forte é grande: perto dele, qualquer lado serve)
 			then (target.point - root.Position).Magnitude <= reach + slack
 			else CombatRules.InCone(root.Position, look, target.point, reach + slack, Config.Combat.MeleeCone)
 		if inReach then
 			if target.kind ~= "player" or (target.player and canHitPlayer(player, character, root, target.player)) then
-				local clear = if target.kind == "truck" then reachesTruck(character, from, target) else lineOfSight(character, from, target)
+				local clear = if BIG[target.kind] then reachesTruck(character, from, target) else lineOfSight(character, from, target)
 				if clear then
 					table.insert(found, target)
 				end
@@ -550,7 +565,7 @@ local function doMelee(player: Player, character: Model, root: BasePart, weaponI
 		return (a.point - root.Position).Magnitude < (b.point - root.Position).Magnitude
 	end)
 	for _, target in found do
-		if target.kind == "truck" then
+		if BIG[target.kind] then
 			applyHit(player, root, weaponId, star, target) -- no meio da turma, a pancada é dele: ninguém leva sem querer
 			return
 		end
@@ -589,6 +604,14 @@ local function doRanged(player: Player, character: Model, root: BasePart, weapon
 		local first = resolveHit(result.Instance, result.Position)
 		if first and first.kind == "player" and first.player and not canHitPlayer(player, character, root, first.player) then
 			result = truck
+		end
+	end
+	-- na briga com o DELEGADO ROBÔ, a turma está do mesmo lado: o tiro passa por ela e acerta nele
+	local robo = result and Registry.Robo and Registry.Robo.Behind(origin, direction)
+	if result and robo then
+		local first = resolveHit(result.Instance, result.Position)
+		if first and first.kind == "player" then
+			result = robo
 		end
 	end
 	local endPoint = if result then result.Position else origin + direction
@@ -692,6 +715,9 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 	end
 	if racing(player) then
 		return -- na corrida não se bate em ninguém
+	end
+	if Registry.Robo and Registry.Robo.Held(player) then
+		return -- acabou de levar um golpe do DELEGADO ROBÔ: está no chão ou de braços para cima
 	end
 	if Registry.Treadmill and Registry.Treadmill.Training(player) then
 		return -- correndo na própria esteira não se bate (e ninguém bate nele: CombatRules.CanHit)

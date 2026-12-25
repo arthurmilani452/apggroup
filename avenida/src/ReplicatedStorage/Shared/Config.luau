@@ -4765,4 +4765,131 @@ Config.Jail = {
 	Event = "cadeia", -- no Analytics: o desafio e como acabou
 }
 
+---------------------------------------------------------------------
+-- O DELEGADO ROBÔ (Shared/RoboRules e RoboPose; Game/Robo no servidor; RoboFight e RoboScene na tela): o chefão dos sábados. De meia em meia hora
+-- ele toma o lugar de um carro-forte (uma em cada Turn saídas dele), cai do céu no meio da avenida, na boca da praça, e o servidor inteiro bate.
+-- Tempos em segundos, distâncias em studs, ângulos em graus.
+---------------------------------------------------------------------
+Config.Robo = {
+	Enabled = true, -- false = ele não existe e o carro-forte vem em todas as horas dele
+	Test = false, -- true = vem em qualquer dia e hora (uma em cada Turn saídas). Só para teste e foto: NUNCA vai ligado
+	Every = 600, Offset = 150, Turn = 3, -- o relógio é o do carro-forte (Config.Armored)
+	Weekday = 2, From = 9, To = 23, -- só no sábado de Brasília (o resto de dias desde 1970 por 7: 2 é sábado), das 9h às 23h
+	Counter = 60, Tremor = 10, -- no último minuto: o relógio do canto, e o chão treme de leve de tantos em tantos segundos
+	At = { 118, 0 }, Radius = 34, Height = 24, Box = { 9.5, 7.5 }, -- o meio da arena (a pista, na boca da praça), o raio dela, a altura dele e a caixa onde se bate (largura e fundo)
+	Lend = { "DelegadoRobo", "Rosquinha", "BuracoPe", "Rachadura" }, -- os modelos do Blender que só vão para as telas enquanto ele está para chegar ou na rua
+	-- a entrada (a cena), o máximo de briga, a queda (até a cabeça ir embora) e a saída dele rindo. Tudo junto cabe em Out: no 430 do relógio a rua
+	-- já está livre para a corrida (450)
+	Enter = 4.5, Long = 215, Down = 16, Leave = 9, Out = 280,
+	-- a vida: sozinho, batendo do jeito que gente de verdade bate (metade do tempo, e correndo para as costas na hora boa), uns 75 s; cada pessoa a
+	-- mais soma PerPlayer. Conta quem bateu nos últimos Active
+	Fight = { Base = 61, PerPlayer = 0.6, Active = 10 },
+	Mad = { 0.6, 0.25 }, -- fica mais bravo abaixo de cada um: perde peça, a fumaça muda e os golpes vêm mais rápido
+	Order = { "Stomp", "Donut", "Stomp", "Siren" }, -- os golpes, um de cada vez; First = o fôlego antes do primeiro, Rest = entre um e outro
+	First = 1.2, Rest = { 1.6, 1.1, 0.7 },
+	Calm = 2.5, -- quem acabou de levar um golpe fica este tempo sem levar outro
+	Caught = { Stomp = 1.2, Donut = 1.2, Siren = 1 }, -- quanto tempo cada um segura a pessoa
+	Grace = 0.7, -- a rede atrasa: quem está saindo da sombra, a até tanto da beira, já saiu
+	-- PISADA: a sombra cresce em Warn (por braveza), pega Radius em volta do pé e joga a pessoa para trás (Push para fora, Lift para cima, studs/s). O pé
+	-- fica preso Stuck: Open depois a portinha das costas está aberta e cada pancada ali vale Times; Free = puxa o pé e volta. Step = o passo que ele dá,
+	-- sem sair de Roam do meio; Foot = onde o pé cai, no quadro dele { para o lado, para a frente }; Back = o ângulo das costas (para cada lado)
+	Stomp = { Warn = { 1.7, 1.45, 1.25 }, Radius = 8.5, Push = 46, Lift = 34, Stuck = 3.5, Open = 0.35, Times = 3, Free = 0.8, Step = 11, Roam = 11, Foot = { 3.1, 4.6 }, Back = 80 },
+	-- ROSQUINHA: três círculos (Radius), com Gap entre um e outro; elas caem uma a cada Next, rolam Run studs em Roll e deitam. Encostou (Touch),
+	-- escorregou; pulou (o pé acima de High), passou. Parada, fica Lie s no chão e quem chega a Eat come: volta o fôlego
+	Donut = { Warn = { 1.5, 1.35, 1.2 }, Count = 3, Radius = 4.6, Gap = 10, Next = 0.25, Roll = 2.6, Run = 17, Touch = 2.7, High = 2.2, Lie = 9, Eat = 3.8, Off = 8, Push = 26, Lift = 22 },
+	-- SIRENE: o facho varre Arc graus em Sweep, com Half graus para cada lado; quem pulou (o pé acima de High) passa; colado nele (Near) não pega
+	Siren = { Warn = { 1.5, 1.35, 1.2 }, Arc = 180, Sweep = { 4.4, 3.9, 3.4 }, Half = 4, High = 1.2, Near = 4 },
+	-- as peças do MINI DELEGADO, na ordem em que vêm: uma por sábado vencido
+	Parts = { "Sirene", "Distintivo", "Bigode", "Bateria", "Pezinho" },
+	-- o prêmio, em minutos da máquina de dinheiro da pessoa: First na primeira vitória do sábado (com a peça), Again nas outras; se ele foi embora, a
+	-- parte Lost. Nunca menos que Floor nem mais que Most vezes o caixa da loja grande da zona dela (por 8 minutos; os 4 minutos, metade). Part = quantos
+	-- segundos de pancada fazem a pessoa receber; Crown = a coroa de quem mais bateu
+	Prize = { First = 8, Again = 4, Lost = 0.5, Floor = 2, Most = 14, Part = 2.5, Crown = 60 },
+	Event = "delegado_robo", EventPart = "delegado_peca", -- no Analytics: quantos bateram e se venceram; e a peça que saiu
+}
+-- Ele na tela (RoboModel, RoboFight e RoboScene). Sem o modelo enviado, aparece o de peças redondas (Shared/RoboBody), com as mesmas juntas
+Config.Robo.Look = {
+	Model = "DelegadoRobo", Donut = "Rosquinha", Hole = "BuracoPe", Crack = "Rachadura", Mini = "MiniDelegado", -- os nomes no Config.Models
+	-- as juntas do MINI DELEGADO do Blender (JUNTAS_MINI do art/blender/Robo.py), no desenho dele, de 2,6 de altura; e as poses, em graus somados ao desenho
+	MiniJoints = {
+		Tronco = { At = { 0, 0.55, 0 } }, Cabeca = { Of = "Tronco", At = { 0, 1.2, 0 } }, Bigode = { Of = "Cabeca", At = { 0, 1.58, -0.78 } }, Sirene = { Of = "Cabeca", At = { 0, 2.34, 0.04 } },
+		Distintivo = { Of = "Tronco", At = { 0, 0.88, -0.42 } }, Bateria = { Of = "Tronco", At = { 0, 0.88, 0.38 } }, Pezinho = { Of = "Tronco", At = { -0.3, 0.3, 0 } },
+		OmbroE = { Of = "Tronco", At = { -0.44, 1.08, 0 } }, AntebracoE = { Of = "OmbroE", At = { -0.66, 0.74, 0 } }, OmbroD = { Of = "Tronco", At = { 0.44, 1.08, 0 } }, AntebracoD = { Of = "OmbroD", At = { 0.68, 0.74, 0 } },
+	},
+	MiniPoses = {
+		Guard = { Cabeca = { 0, 6, 3 }, Bigode = { 0, 0, 3 }, OmbroE = { 10, 0, -6 }, OmbroD = { 6, 0, 4 }, AntebracoD = { -14, 0, 0 } },
+		Salute = { Cabeca = { 3, 0, -9 }, Bigode = { 0, 0, 6 }, OmbroE = { 4, 0, -4 }, OmbroD = { 4.8, 11.2, 63.1 }, AntebracoD = { 59.7, -14, 69.3 } },
+	},
+	-- as juntas do modelo do Blender (art/blender/Robo.py, JUNTAS); só valem quando ele chega. O de peças redondas usa as do RoboBody
+	Joints = {
+		Quadril = { At = { 0, 8.3, 0.2 } }, Tronco = { Of = "Quadril", At = { 0, 10, 0.3 } }, Cabeca = { Of = "Tronco", At = { 0, 16.2, 0.1 } },
+		Bigode = { Of = "Cabeca", At = { 0, 18.6, -6.2 } }, Sirene = { Of = "Cabeca", At = { 0, 22.7, 0.2 } },
+		Portinha = { Of = "Tronco", At = { -2.05, 12.8, 4.3 } }, Bateria = { Of = "Tronco", At = { 0, 12.8, 2.9 } }, PortaSolta = { Of = "Quadril", At = { -3.6, 9.2, 0.3 } },
+		OmbroE = { Of = "Tronco", At = { -7.1, 14.3, 0.2 } }, AntebracoE = { Of = "OmbroE", At = { -8.5, 10.5, 0.6 } }, Rosquinheira = { Of = "AntebracoE", At = { -8.9, 7.3, -0.9 } },
+		OmbroD = { Of = "Tronco", At = { 7.1, 14.3, 0.2 } }, AntebracoD = { Of = "OmbroD", At = { 8.5, 10.5, 0.6 } }, Cassetete = { Of = "AntebracoD", At = { 8.8, 7.6, -1.4 } },
+		CoxaE = { Of = "Quadril", At = { -2.7, 7.9, 0.2 } }, CanelaE = { Of = "CoxaE", At = { -3.1, 5.6, 0 } }, PeE = { Of = "CanelaE", At = { -3.4, 3.1, 0.3 } },
+		CoxaD = { Of = "Quadril", At = { 2.7, 7.9, 0.2 } }, CanelaD = { Of = "CoxaD", At = { 3.1, 5.6, 0 } }, PeD = { Of = "CanelaD", At = { 3.4, 3.1, 0.3 } },
+	},
+	-- e o braço dele na continência, em graus (POSES do Robo.py): o cotovelo e o poste nasceram noutra direção
+	Salute = { OmbroD = { 9.3, 36.8, 88.3 }, AntebracoD = { 65.5, 4.4, 29.1 }, Cassetete = { -50, -30, -128.1 } },
+	Road = 0.12, Mark = 0.21, High = 0.6, Curb = 23.1, -- o alto da pista; os avisos ficam em Mark, e em High quando passam da guia (|z| > Curb)
+	Bump = { Name = "SpeedBump", X = 119.5, Reach = 12 }, -- a lombada do meio da arena: ele cai em cima e amassa (some enquanto ele está ali, só na tela)
+	Manhole = { 144.3, -9 }, -- o bueiro por onde a cabeça vai embora
+	Far = 280, FarStep = 0.12, Near = 170, -- além de Far, um passo a cada FarStep; os enfeites soltos, só até Near
+	-- os avisos do chão: a beirada acesa e a sombra que cresce até enchê-la. Rim = a grossura da beirada
+	Marks = {
+		Rim = 0.55, Plate = { 66, 68, 82 }, Shade = { 18, 14, 34 },
+		Stomp = { 255, 96, 40 }, Donut = { 255, 120, 184 }, Siren = { { 255, 60, 60 }, { 70, 130, 255 } },
+		Fall = { From = 4, To = 10.5, Dark = 0.6, Rings = { 1, 0.8, 0.58 } }, -- a sombra de quem vem do céu: do raio From ao To, uma dentro da outra
+	},
+	Beam = { From = 5, Ghosts = 3, Step = 17, Beat = 3, Clear = 0.3, Ray = { 1.4, 5.5 } }, -- o facho no chão: sai a From dele; no aviso, Ghosts fantasmas mostram para onde ele vai
+	Throw = { Up = 17, Spin = 9 }, -- a rosquinha no ar: a altura do arco e os giros
+	Kick = { Tap = 1.6, Max = 5, Stiff = 150, Damp = 10 }, -- a mola do corpo a cada pancada (graus)
+	Bar = { W = 330, H = 30, Caption = 26, Gap = 6, Order = 4, Reach = 95 }, -- a vida, pequena, no alto da tela: só até Reach do meio da arena
+	Tremor = { Reach = 230, Power = 0.16, Time = 0.5, Pigeons = 110 }, -- até onde se sente, a força e até onde os pombos voam
+	-- a fumaça do escapamento por braveza: Gap = de quanto em quanto tempo
+	Smoke = {
+		{ Gap = 0.9, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 2, Life = 1.2, Speed = 4, Spread = 14, Size = { 0.7, 2.4 }, Alpha = 0.45, Color = { 214, 216, 226 }, Glow = 0, Rise = 6, Drag = 2 },
+		{ Gap = 0.4, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 3, Life = 1.3, Speed = 6, Spread = 20, Size = { 1, 3.4 }, Alpha = 0.35, Color = { 130, 130, 146 }, Glow = 0, Rise = 8, Drag = 2 },
+		{ Gap = 0.22, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 1.4, Speed = 8, Spread = 26, Size = { 1.2, 4.6 }, Alpha = 0.25, Color = { 60, 54, 70 }, Glow = 0, Rise = 10, Drag = 2 },
+	},
+	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 26, Life = 1.1, Speed = 34, Spread = 180, Size = { 2.4, 7 }, Alpha = 0.3, Color = { 214, 202, 184 }, Glow = 0, Rise = 3, Drag = 4 },
+	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 14, Life = 0.5, Speed = 26, Spread = 60, Size = { 1.1, 0.2 }, Alpha = 0, Color = { 255, 224, 110 }, Glow = 1, Rise = -20, Drag = 1 },
+	Crumbs = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 10, Life = 0.6, Speed = 10, Spread = 70, Size = { 0.5, 0.15 }, Alpha = 0, Color = { 255, 150, 196 }, Glow = 0.1, Rise = -30, Drag = 1 },
+	-- cada som: o nome dele no Config.Sounds e, enquanto não tem ID, um que já existe em outro tom { nome, o que já existe, volume, tom }
+	Sounds = {
+		Rumble = { "RoboTremor", "Pistons", 0.5, 0.45 }, Fall = { "RoboCaindo", "Throw", 1, 0.45 }, Land = { "RoboPouso", "Pistons", 1, 0.5 }, Crash = { "RoboLata", "Glass_Break", 0.8, 0.6 },
+		Warn = { "RoboPerna", "Throw", 0.8, 0.55 }, Stomp = { "RoboPisada", "Pistons", 1, 0.62 }, Open = { "RoboPortinha", "Gaveta", 0.9, 0.7 }, Pull = { "RoboPuxa", "Boing", 0.5, 0.55 },
+		Shot = { "RoboCanhao", "Boing", 0.8, 1.25 }, Drop = { "RoboRosquinha", "Boing", 0.6, 0.7 }, Sweep = { "RoboSirene", "Whistle", 0.8, 0.7 }, Good = { "RoboChoque", "Hit_TacoAluminio", 0.8, 1.35 },
+		Tap = { "RoboTapa", "Hit_TacoAluminio", 0.35, 0.8 }, Mad = { "RoboBravo", "Glass_Crack", 0.9, 0.7 }, Laugh = { "RoboRisada", "Whistle", 0.6, 0.5 }, Springs = { "RoboMolas", "Boing", 0.9, 0.5 },
+		Down = { "RoboTombo", "Heist", 0.9, 0.7 }, Walk = { "RoboPezinhos", "Boing", 0.25, 1.9 }, Eat = { "RoboNhac", "Grab_Comum", 0.7, 1.2 }, Salute = { "RoboContinencia", "Hit_Chinelo", 0.8, 1.1 },
+	},
+	Warm = { Bright = 0.12, Beat = 11 }, -- a luz da rua piscando na entrada: quanto escurece e quantas vezes por segundo
+	Lamps = { Reach = 44, Angle = 5, Time = 1.5, Beat = 9 }, -- os postes balançam quando ele cai (graus)
+	-- as cenas, no quadro da arena (o meio da pista; +X é para longe da praça, de onde a câmera olha): { segundo, câmera x, y, z, olha x, y, z, lente }
+	Scenes = {
+		Enter = {
+			{ 0, -31, 10.5, 15, 0, 0, 0, 48 }, { 0.42, -30.6, 9.4, 14.6, 0, 1, 0, 47 }, { 0.95, -29, 3.4, 12.6, 0, 48, 0, 66 }, { 1.45, -29, 3, 12.4, 0, 30, 0, 66 }, { 1.72, -29.5, 3.2, 12.6, 0, 9.5, 0, 66 }, { 2.3, -29, 3.4, 12, 0, 10.5, 0, 60 },
+			{ 3.2, -25, 4.4, 9.4, 0, 14.2, 0, 56 }, { 3.7, -21.5, 6.6, 7.6, 0, 16.6, 0, 52 }, { 4.5, -20.6, 7, 7, 0, 16.8, 0, 52 },
+		},
+		Down = {
+			{ 0, -30, 7, 15, 0, 12, 0, 60 }, { 0.8, -25, 9, 15, 0, 15, 0, 54 }, { 1.6, -20, 11, 18, 2, 15, 0, 54 }, { 2.75, -14, 9, 25, 10, 5, 0, 60 }, { 3.3, -9, 9, 25, 14, 5, -1, 58 },
+		},
+		-- depois do corte (em Cut): a cabeça vem andando de frente para a câmera; a mira é a própria cabeça, HeadUp acima
+		Head = { { 3.3, 47, 4.6, -15.5, 0, 0, 0, 48 }, { 5.4, 45.5, 4, -17, 0, 0, 0, 44 } },
+		Cut = 3.3, HeadUp = 1.4, Chase = 0.72, -- Chase: na entrada, quanto da subida até ele a câmera olha (1 = bem no meio dele)
+		EnterTime = 4.5, DownTime = 5.4, Late = 1.4, -- quem chega mais que Late depois do começo vê da rua mesmo
+		Title = { From = 2.5, To = 4.35 }, Reach = 120, -- só para quem está a até Reach dele
+	},
+	Card = { W = 520, H = 250, Hold = 7, Order = 12, Slot = 76, Gap = 12 },
+	-- no salão da casa, à direita de quem entra: o MINI DELEGADO (ou, enquanto faltam peças, o espantalho com as que já vieram). Turn = para onde olha
+	-- (graus); High = a altura dele (o desenho tem Drawn: a base e o espantalho crescem junto); quem chega a até Near ganha a continência, por Salute
+	-- segundos, e outra só depois de Again
+	Home = { X = 6.6, Z = -3.6, Turn = 128, Drawn = 2.6, High = 3.2, Salute = 2.4, Near = 13, Again = 10, Sign = { 0, 0.34, -1.3, 1.9, 0.5 } },
+}
+Config.FX.Shake.RoboCaught, Config.FX.Shake.RoboAte = 0, 0 -- a tremida destes é a da briga (RoboFight)
+for _, sound in Config.Robo.Look.Sounds do
+	Config.Sounds[sound[1]] = "" -- ainda sem ID: toca o que já existe, em outro tom
+end
+
 return Config

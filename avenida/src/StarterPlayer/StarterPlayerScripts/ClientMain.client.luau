@@ -1088,11 +1088,12 @@ local alarmShift = 0
 local tutorialShift = 0
 local routeHeight = 0 -- antes da escala: virar o celular muda a escala
 local raceBottom = 0 -- até onde desce o cronômetro da corrida (px)
+local roboBottom = 0 -- e a vida do DELEGADO ROBÔ (nunca os dois juntos)
 local function layoutTop()
 	local base = math.max(Hud.CenterTop(), UI.TOP_INSET + T.Margin + alarmShift)
 	pcall(TutorialUI.SetTop, base)
 	pcall(RouteGuide.SetTop, base)
-	toastHost.Position = UDim2.new(0.5, 0, 0, math.max(base + math.max(tutorialShift, routeHeight * UI.currentScale()), raceBottom))
+	toastHost.Position = UDim2.new(0.5, 0, 0, math.max(base + math.max(tutorialShift, routeHeight * UI.currentScale()), raceBottom, roboBottom))
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTop) -- virou o celular
 
@@ -1175,6 +1176,36 @@ task.spawn(function()
 	end)
 	if not ok then
 		warn("[ClientMain] RaceScene falhou:", err)
+	end
+end)
+-- o DELEGADO ROBÔ (sábado): o robô, os avisos no chão e a vida dele no alto da tela; depois, as cenas (sem elas, a briga continua igual)
+task.spawn(function()
+	local ok, err = pcall(function()
+		local fight = require(script.Parent:WaitForChild("RoboFight")) :: any
+		Hud.Robo = fight.Eta
+		fight.Start(function(bottom: number)
+			roboBottom = bottom
+			layoutTop()
+		end)
+	end)
+	if not ok then
+		warn("[ClientMain] RoboFight falhou:", err)
+	end
+end)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RoboScene")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] RoboScene falhou:", err)
+	end
+end)
+task.spawn(function() -- e o MINI DELEGADO, no salão da casa
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RoboMini")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] RoboMini falhou:", err)
 	end
 end)
 -- a Roda das Frutas: o giro, quem está nela, a cena do alto, o PULA! e o voo de guarda-sol (sem ela, a roda-gigante fica parada)

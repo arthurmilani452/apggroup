@@ -54,6 +54,8 @@ table.insert(SYSTEMS, "Train")
 table.insert(SYSTEMS, "Wheel") -- a Roda das Frutas, a roda-gigante da Praia: pergunta a todos os outros se a pessoa pode subir
 table.insert(SYSTEMS, "Revenge") -- a vingança: o Invasion e o Carry contam a ela quem roubou quem e o que chegou em casa
 table.insert(SYSTEMS, "Jail") -- a delegacia: quem a polícia derruba com malote vai para a cela, e o malote fica apreendido até ela decidir
+-- Robo: o DELEGADO ROBÔ dos sábados, que toma o lugar de um carro-forte. Depois do Combat, que pergunta onde ele está
+table.insert(SYSTEMS, "Robo")
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

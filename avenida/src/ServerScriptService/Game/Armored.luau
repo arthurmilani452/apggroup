@@ -2,6 +2,7 @@
 	Armored (servidor): o carro-forte (Config.Armored; as contas no Shared/ArmoredRules). A cada 10 minutos ele sai do portão das NOVAS ZONAS, desce a
 	avenida, para na praça "pro pastel" e o servidor inteiro bate junto. Quem bateu ganha uma viagem de roubo da zona dele, em notas que só ele vê
 	(Game/NoteRain); quem mais bateu leva umas douradas a mais e a coroa. Ele não derruba nem machuca ninguém, e sem jogador no servidor não sai.
+	No sábado, uma em cada três saídas é do DELEGADO ROBÔ (Game/Robo): nessas ele não vem (RoboRules.Truck).
 	  Armored.Hitbox(): BasePart?                  - onde bater nele agora (nil = não está na rua, já estourou ou está indo embora). O Combat pergunta
 	  Armored.Hit(player, weaponId, damage): boolean - uma pancada que o Combat já conferiu
 	  Armored.Behind(from, vector): RaycastResult? - o tiro que passou por alguém da turma acerta nele?
@@ -16,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local ArmoredRules = require(ReplicatedStorage.Shared.ArmoredRules)
+local RoboRules = require(ReplicatedStorage.Shared.RoboRules)
 local GameFolder = script.Parent
 local Registry = require(GameFolder.Registry)
 
@@ -165,7 +167,7 @@ end
 
 -- desde o aviso: a viatura que já estava atravessada na rua tem Warn segundos para voltar à vaga antes de ele sair
 function Armored.Busy(): boolean
-	return run ~= nil or clock >= nextAt - C.Warn
+	return run ~= nil or clock >= nextAt - C.Warn or (Registry.Robo ~= nil and Registry.Robo.Busy())
 end
 
 function Armored.Behind(from: Vector3, vector: Vector3): RaycastResult?
@@ -202,11 +204,11 @@ function Armored.Step(dt: number, now: number)
 	local r = run
 	if not r then
 		if #Players:GetPlayers() == 0 then
-			nextAt = ArmoredRules.Next(now) -- servidor vazio: esta saída não acontece
+			nextAt = RoboRules.Truck(now) -- servidor vazio: esta saída não acontece
 			return
 		end
 		if now >= nextAt then
-			nextAt = ArmoredRules.Next(now)
+			nextAt = RoboRules.Truck(now)
 			begin(now)
 		elseif now >= nextAt - C.Warn and warnedFor ~= nextAt then
 			warnedFor = nextAt
@@ -252,7 +254,7 @@ function Armored.Now()
 end
 
 function Armored.Init()
-	nextAt = ArmoredRules.Next(Workspace:GetServerTimeNow())
+	nextAt = RoboRules.Truck(Workspace:GetServerTimeNow())
 	task.spawn(function()
 		while true do
 			local dt = math.min(task.wait(TICK), 0.5)

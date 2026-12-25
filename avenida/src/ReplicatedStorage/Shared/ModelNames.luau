@@ -11,7 +11,8 @@
 	                                           máquinas de dinheiro (Maquina1 a Maquina15) dos níveis: cada tela recebe só as que estão nas bases; o
 	                                           povo da rua (PedCorpo, PedVo...): a tela recebe os corpos já montados (PedestrianBodies); e o miolo
 	                                           do Banco Cofrão (o cofre por dentro, a montanha, o relógio, as pilhas, a furadeira e as peças dos
-	                                           robôs): quem o entrega, quando o golpe existe, é o servidor do golpe
+	                                           robôs): quem o entrega, quando o golpe existe, é o servidor do golpe. O DELEGADO ROBÔ, a rosquinha e
+	                                           os buracos dele também: o Game/Robo os empresta às telas do aviso até ele ir embora
 	  ModelNames.Retry(try, cfg, sleep)     -> (ok, resultado): chama try() até dar certo, no máximo 1 + cfg.Retries vezes,
 	                                           com sleep(cfg.RetryDelay), sleep(2 x RetryDelay)... entre elas (o LoadAsset do
 	                                           Models, com cfg = Config.ModelsLoad e sleep = task.wait)
@@ -21,6 +22,8 @@ local ModelNames = {}
 
 -- o miolo do Banco Cofrão (com o CofraoPilha... e o CofraoRobo...). O saguão, a parede, a porta e o tubo se veem da rua: vão para todos
 local BANK = { CofraoSala = true, CofraoMontanha = true, CofraoRelogio = true, CofraoFuradeira = true }
+
+local ROBO = { DelegadoRobo = true, Rosquinha = true, BuracoPe = true, Rachadura = true } -- o robô do sábado (o mini e as peças dele moram nas casas: vão para todos)
 
 function ModelNames.Parse(name: string): (string?, string?)
 	local hex, material = string.match(name, "_(%x%x%x%x%x%x)_(%a+)$")
@@ -33,7 +36,7 @@ end
 
 function ModelNames.ServerOnly(name: string): boolean
 	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
-		or string.match(name, "^Ped%u") ~= nil or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil
+		or string.match(name, "^Ped%u") ~= nil or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil or ROBO[name] == true
 end
 
 function ModelNames.FitScale(longest: number, target: number): number

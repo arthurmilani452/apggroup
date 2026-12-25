@@ -277,6 +277,7 @@ def prefix_rules():
         # do cofre alheio e o de quem caiu sem nada)
         "ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
         "ZONE_JOKE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "ROBO_PART_": ["Sirene", "Distintivo", "Bigode", "Bateria", "Pezinho"],  # Config.Robo.Parts: as peças do MINI DELEGADO
         "CRIME_": loot_items() + shops + ["MuseuSol", "COFRE", "NADA"],
         "FEEDBACK_SAY_": [str(n) for n in range(1, 6)],
         "STORE_": store_keys(),
