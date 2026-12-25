@@ -269,8 +269,7 @@ class Exporter:
             if lab.get("class") == "ImageLabel":
                 image = props_of(lab).get("Image")
                 url = image.find("url").text if image is not None and image.find("url") is not None else None
-                always = self.images.get(url) == "poca_luz" and not pool  # a dos faróis do Posto (shops._beams) fica acesa de dia também
-                if url in self.images and (pool or always):  # a poça de luz do poste (NightPool): só nas fotos de noite, por cima do asfalto
+                if url in self.images and pool:  # a poça de luz do poste (NightPool): só nas fotos de noite, por cima do asfalto
                     look = props_of(lab)
                     pps = num(props.get("PixelsPerStud"), 50.0)
                     (px, py), (sx, sy) = udim2(look.get("Position"), (0, 0, 0, 0), w, h, pps), udim2(look.get("Size"), (1, 0, 1, 0), w, h, pps)

@@ -779,7 +779,7 @@ def _beams(model, shop_id, xc):
     images = [Inst("ImageLabel", "Luz", Position=UDim2((d - deep / 2 - d0) / (d1 - d0), 0, 0.5 - (s * u + w / 2) / wide, 0), Size=UDim2(deep / (d1 - d0), 0, w / wide, 0),
                    BackgroundTransparency=1.0, Image=Content(url), ImageColor3=Color.rgb(*b["color"]), ImageTransparency=1 - b["alpha"]) for u, d in b["at"]]
     p.add(Inst("SurfaceGui", "Gui", Face=Token(1), SizingMode=Token(1), PixelsPerStud=ruas.POOL["pps"], LightInfluence=0.0, AutoLocalize=False,
-               MaxDistance=float(interiors.CULL_AT), children=images))
+               MaxDistance=float(interiors.CULL_AT), attributes={"Shine": True}, children=images))  # Shine: a prévia desenha a luz de dia também
     model.add(p)
 
 
