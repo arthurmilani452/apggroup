@@ -664,6 +664,24 @@ def chave_grande(q, label, alto, leve=False, cor=OURO, material="Metal"):
         q.box(label, cor, (r * w, r * 0.36, r * 0.36), (r * (w / 2 + 0.1), y1 + r * (v + 0.18), 0), bevel=0 if leve else r * 0.07, material=material)
 
 
+def shape_gomo(bm, c, h, lados, altos, fora):
+    """O shape_casca sem a dobra da beirada: só o pedaço da casca do elipsoide."""
+    linhas = []
+    for f in altos:
+        linhas.append([])
+        for a in lados:
+            lo, la = math.radians(a), math.radians(f(a))
+            linhas[-1].append(bm.verts.new((c[0] + (h[0] + fora) * math.sin(lo) * math.cos(la), c[1] + (h[1] + fora) * math.sin(la), c[2] - (h[2] + fora) * math.cos(lo) * math.cos(la))))
+    for a, b in zip(linhas, linhas[1:]):
+        for i in range(len(lados) - 1):
+            bm.faces.new((a[i + 1], a[i], b[i], b[i + 1]))
+
+
+def meia_bola(ate, n):
+    """O perfil de uma bola de raio 1 da ponta (o eixo) até `ate` graus dela: o resto fica enterrado em outra peça e não é desenhado."""
+    return [(math.sin(math.radians(a)), math.cos(math.radians(a))) for a in (ate * (1 - i / n) for i in range(n))] + [(0.0, 1.0)]
+
+
 def sargento():
     """Um pão de forma de buldogue, de farda, dormindo em cima das patas: a papada, a ruga do nariz, os dois dentes de baixo e o bigodão enrolado."""
     m = Peca("SargentoBigode", 4500, view=(0.5, 0.45, 1.4))
@@ -709,8 +727,8 @@ def sargento():
     # a mancha em volta de um olho só: a máscara dele é de nascença
     h.dome("Cabeca", PELAGEM2, 0.44, 0.2, pos=(OLHO_C[0] + 0.02, 1.55, -1.42), rot=(-90, -14, 0), scale=(1, 1, 0.98), segments=14, rings=3)
     for s in (-1, 1):
-        # a papada
-        h.sphere("Cabeca", PELAGEM3, 1.0, pos=(s * 0.44, 0.8, -1.52), rot=(0, 0, s * -10), scale=(0.56, 0.5, 0.5), segments=12, rings=8)
+        # a papada (chata atrás, onde encosta na cabeça)
+        h.aberta("Cabeca", PELAGEM3, k.shape_torno, pos=(s * 0.44, 0.8, -1.52), rot=(-90, 0, 0), scale=(0.56, 0.5, 0.5), perfil=meia_bola(126, 5), seg=12, base=True)
     # o queixo e os dois dentes que sobram para fora
     fofo(h, "Cabeca", PELAGEM2, (0.92, 0.4, 0.8), (0, 0.42, -1.6), k=2.8, n=3)
     for s in (-1, 1):
@@ -721,23 +739,23 @@ def sargento():
     g.dome("Cabeca", C("E0566F"), 0.03, 0.02, pos=(0, -0.03, -0.092), rot=(-90, 0, 0), scale=(1, 1, 4.4), segments=6, rings=1)
     # a ruga gorda em cima do nariz e o nariz
     h.tube("Cabeca", PELAGEM2, [(-0.42, 1.3, -1.6), (-0.2, 1.36, -1.8), (0.0, 1.35, -1.85), (0.2, 1.36, -1.8), (0.42, 1.3, -1.6)], [0.07, 0.12, 0.13, 0.12, 0.07], segments=7, cap_rings=1)
-    h.sphere("Cabeca", TINTA, 1.0, pos=(0, 1.14, -1.92), rot=(-8, 0, 0), scale=(0.29, 0.19, 0.18), segments=11, rings=7)
+    h.aberta("Cabeca", TINTA, k.shape_torno, pos=(0, 1.14, -1.92), rot=(-98, 0, 0), scale=(0.29, 0.18, 0.19), perfil=meia_bola(104, 4), seg=11)
     p, n = on_ball((0, 1.14, -1.92), (0.29, 0.19, 0.18), (-0.3, 0.75, -1), 0.0)
     h.dome("Cabeca", BRANCO, 0.065, 0.02, pos=p, rot=aim(n), scale=(1.5, 1, 0.8), segments=7, rings=1)
     for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
         c = (s * OLHO_C[0], OLHO_C[1], OLHO_C[2])
+        # a linha onde as pálpebras se encontram: um sorriso virado para baixo
+        linha = lambda a: -23 * math.cos(math.radians(a)) + 5  # noqa: E731
+        lados = [-90 + 22.5 * i for i in range(9)]
         # o olho, que só aparece quando a pálpebra sobe: ele acorda bravo
-        h.dome("Cabeca", BRANCO, OLHO_H[0], OLHO_H[2], pos=c, rot=(-90, 0, 0), scale=(1, 1, OLHO_H[1] / OLHO_H[0]), segments=14, rings=3)
+        h.aberta("Cabeca", BRANCO, shape_gomo, c=c, h=OLHO_H, lados=lados, altos=[lambda a: linha(a) - 8, lambda a: 8, lambda a: 40, lambda a: 74], fora=0.0)
         d = (-s * 0.1, 0.07, -1)
         r = OLHO_H[0] * 0.56
         p, n = on_ball(c, OLHO_H, d, -0.04)  # rente à bola: a pálpebra fechada passa por cima dela sem encostar
         h.dome("Cabeca", TINTA, r, 0.056, pos=p, rot=aim(n), segments=12, rings=2)
         g, gn = on_ball(c, OLHO_H, (d[0] - 0.2, d[1] + 0.22, -1), 0.006)
         h.dome("Cabeca", BRANCO, 0.36 * r, 0.018, pos=g, rot=aim(gn), segments=6, rings=1)
-        # a linha onde as pálpebras se encontram: um sorriso virado para baixo
-        linha = lambda a: -23 * math.cos(math.radians(a)) + 5  # noqa: E731
-        lados = [-90 + 22.5 * i for i in range(9)]
-        h.aberta("Cabeca", PELAGEM, shape_casca, c=c, h=OLHO_H, lados=lados, altos=[lambda a: -88, lambda a: (linha(a) - 88) / 2, lambda a: linha(a) + 2], fora=0.03, dobra=0.0)
+        h.aberta("Cabeca", PELAGEM, shape_gomo, c=c, h=OLHO_H, lados=lados, altos=[lambda a: -88, lambda a: (linha(a) - 88) / 2, lambda a: linha(a) + 2], fora=0.03)
         g = Q(h, label=label)
         g.label = label
         palp = C("F6BE74") if s < 0 else C("DE9544")
@@ -749,11 +767,12 @@ def sargento():
             cilio.append((c[0] + (OLHO_H[0] + e) * math.sin(lo) * math.cos(la), c[1] + (OLHO_H[1] + e) * math.sin(la), c[2] - (OLHO_H[2] + e) * math.cos(lo) * math.cos(la)))
         g.tube(label, BIGODE, cilio, [0.016, 0.034, 0.044, 0.048, 0.044, 0.034, 0.016], segments=4, cap_rings=1)
         # a sobrancelha de quem manda, brava até dormindo
-        h.tube("Cabeca", BIGODE, [(s * 0.17, 1.76, -1.72), (s * 0.44, 1.9, -1.68), (s * 0.76, 1.86, -1.42)], [0.07, 0.11, 0.045], segments=6, cap_rings=1)
+        pts, rs = curve([(s * 0.17, 1.76, -1.72), (s * 0.44, 1.9, -1.68), (s * 0.76, 1.86, -1.42)], [0.07, 0.11, 0.045], 2)
+        h.tube("Cabeca", BIGODE, pts, rs, segments=7, cap_rings=1)
     # o bigodão: cada lado sai de baixo do nariz, deita em cima da papada e enrola na ponta
     for s in (-1, 1):
         pts, rs = curve([(s * 0.03, 0.98, -2.0), (s * 0.4, 0.86, -2.06), (s * 0.82, 0.82, -1.86), (s * 1.08, 1.02, -1.7), (s * 1.06, 1.3, -1.68), (s * 0.88, 1.34, -1.74)],
-                        [0.13, 0.21, 0.17, 0.115, 0.075, 0.035], 2)
+                        [0.13, 0.21, 0.17, 0.115, 0.075, 0.035], 3)
         h.tube("Cabeca", BIGODE, pts, rs, segments=8, cap_rings=1)
 
     # ---- as orelhas dobradas: por fora caramelo, por dentro rosa (só aparece quando levantam)
