@@ -4583,4 +4583,46 @@ Config.MazeLook = {
 	},
 }
 
+---------------------------------------------------------------------
+-- O DELEGADO ROBÔ (Shared/RoboRules e RoboPose; Game/Robo no servidor; RoboFight e RoboScene na tela): o chefão dos sábados. De meia em meia hora
+-- ele toma o lugar de um carro-forte (uma em cada Turn saídas dele), cai do céu no meio da avenida, na boca da praça, e o servidor inteiro bate.
+-- Tempos em segundos, distâncias em studs, ângulos em graus.
+---------------------------------------------------------------------
+Config.Robo = {
+	Enabled = true, -- false = ele não existe e o carro-forte vem em todas as horas dele
+	Test = false, -- true = vem em qualquer dia e hora (uma em cada Turn saídas). Só para teste e foto: NUNCA vai ligado
+	Every = 600, Offset = 150, Turn = 3, -- o relógio é o do carro-forte (Config.Armored)
+	Weekday = 2, From = 9, To = 23, -- só no sábado de Brasília (o resto de dias desde 1970 por 7: 2 é sábado), das 9h às 23h
+	Counter = 60, Tremor = 10, -- no último minuto: o relógio do canto, e o chão treme de leve de tantos em tantos segundos
+	At = { 118, 0 }, Radius = 34, Height = 24, -- o meio da arena (a pista, na boca da praça), o raio dela e a altura dele
+	-- a entrada (a cena), o máximo de briga, a queda (até a cabeça ir embora) e a saída dele rindo. Tudo junto cabe em Out: no 430 do relógio a rua
+	-- já está livre para a corrida (450)
+	Enter = 4.5, Long = 215, Down = 16, Leave = 9, Out = 280,
+	-- a vida: sozinho, batendo do jeito que gente de verdade bate (metade do tempo, e correndo para as costas na hora boa), uns 75 s; cada pessoa a
+	-- mais soma PerPlayer. Conta quem bateu nos últimos Active
+	Fight = { Base = 61, PerPlayer = 0.6, Active = 10 },
+	Mad = { 0.6, 0.25 }, -- fica mais bravo abaixo de cada um: perde peça, a fumaça muda e os golpes vêm mais rápido
+	Order = { "Stomp", "Donut", "Stomp", "Siren" }, -- os golpes, um de cada vez; First = o fôlego antes do primeiro, Rest = entre um e outro
+	First = 1.2, Rest = { 1.6, 1.1, 0.7 },
+	Calm = 2.5, -- quem acabou de levar um golpe fica este tempo sem levar outro
+	Caught = { Stomp = 1.2, Donut = 1.2, Siren = 1 }, -- quanto tempo cada um segura a pessoa
+	Grace = 0.7, -- a rede atrasa: quem está saindo da sombra, a até tanto da beira, já saiu
+	-- PISADA: a sombra cresce em Warn (por braveza), pega Radius em volta do pé e joga a pessoa para trás (Push para fora, Lift para cima, studs/s). O pé
+	-- fica preso Stuck: Open depois a portinha das costas está aberta e cada pancada ali vale Times; Free = puxa o pé e volta. Step = o passo que ele dá,
+	-- sem sair de Roam do meio; Foot = onde o pé cai, no quadro dele { para o lado, para a frente }; Back = o ângulo das costas (para cada lado)
+	Stomp = { Warn = { 1.7, 1.45, 1.25 }, Radius = 8.5, Push = 46, Lift = 34, Stuck = 3.5, Open = 0.35, Times = 3, Free = 0.8, Step = 11, Roam = 11, Foot = { 3.1, 4.6 }, Back = 80 },
+	-- ROSQUINHA: três círculos (Radius), com Gap entre um e outro; elas caem uma a cada Next, rolam Run studs em Roll e deitam. Encostou (Touch),
+	-- escorregou; pulou (o pé acima de High), passou. Parada, fica Lie s no chão e quem chega a Eat come: volta o fôlego
+	Donut = { Warn = { 1.5, 1.35, 1.2 }, Count = 3, Radius = 4.6, Gap = 10, Next = 0.25, Roll = 2.6, Run = 17, Touch = 2.7, High = 2.2, Lie = 9, Eat = 3.8, Off = 8, Push = 26, Lift = 22 },
+	-- SIRENE: o facho varre Arc graus em Sweep, com Half graus para cada lado; quem pulou (o pé acima de High) passa; colado nele (Near) não pega
+	Siren = { Warn = { 1.5, 1.35, 1.2 }, Arc = 180, Sweep = { 4.4, 3.9, 3.4 }, Half = 4, High = 1.2, Near = 4 },
+	-- as peças do MINI DELEGADO, na ordem em que vêm: uma por sábado vencido
+	Parts = { "Sirene", "Distintivo", "Bigode", "Bateria", "Pezinho" },
+	-- o prêmio, em minutos da máquina de dinheiro da pessoa: First na primeira vitória do sábado (com a peça), Again nas outras; se ele foi embora, a
+	-- parte Lost. Nunca menos que Floor nem mais que Most vezes o caixa da loja grande da zona dela (por 8 minutos; os 4 minutos, metade). Part = quantos
+	-- segundos de pancada fazem a pessoa receber; Crown = a coroa de quem mais bateu
+	Prize = { First = 8, Again = 4, Lost = 0.5, Floor = 2, Most = 14, Part = 2.5, Crown = 60 },
+	Event = "delegado_robo", EventPart = "delegado_peca", -- no Analytics: quantos bateram e se venceram; e a peça que saiu
+}
+
 return Config
