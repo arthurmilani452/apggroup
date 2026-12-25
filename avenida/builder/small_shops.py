@@ -22,7 +22,7 @@ from common import CF, GAP
 from rbxlx import Color, Inst
 from swap import anchor
 
-EDGE = 28.0  # |z| da parede da frente (a calçada acaba em 23,95)
+EDGE = 39.0  # |z| da parede da frente (a calçada acaba em 34,95)
 W, H, DEPTH, T = 36.0, 13.0, 28.0, 1.0  # a caixa do prédio e a grossura das paredes (contrato dos modelos)
 Y0 = shops.FLOOR_TOP  # o topo do piso, igual ao das lojas grandes
 PORCH = 4.0  # o piso começa na beira da calçada
@@ -48,7 +48,7 @@ SHOPS = {
         mark=("cylx", 3.6, (13, 7), (226, 160, 82)), lamp=(255, 222, 172),
     ),
     "Sorveteria": dict(
-        zone=2, side=-1, start=223.5,
+        zone=2, side=-1, start=263.5,
         wall=(186, 240, 230), trim=(255, 132, 176), floor=(255, 236, 244), roof=(255, 148, 188), counter=(255, 176, 204),
         sign="GELA COCO", text=(255, 255, 255),
         items=(("Picole", (255, 96, 120)), ("MilkShake", (255, 196, 222)), ("SorveteDiamante", (150, 236, 255))),
@@ -56,7 +56,7 @@ SHOPS = {
         mark=("ball", 4.6, 9.0, (255, 166, 200)), lamp=(255, 240, 236),
     ),
     "Brinquedos": dict(
-        zone=3, side=-1, start=455.5,
+        zone=3, side=-1, start=575.5,
         wall=(255, 212, 84), trim=(230, 60, 70), floor=(126, 204, 250), roof=(56, 126, 236), counter=(56, 126, 236),
         sign="PULA-PULA", text=(255, 255, 255),
         items=(("Piao", (230, 60, 70)), ("RoboCorda", (90, 200, 220)), ("UrsoGigante", (176, 112, 66))),
@@ -64,7 +64,7 @@ SHOPS = {
         mark=("box", 5.0, (8, 10, 6), (90, 200, 220)), lamp=(255, 240, 214),
     ),
     "Arcade": dict(
-        zone=4, side=1, start=669.8,
+        zone=4, side=1, start=789.8,
         wall=(104, 76, 196), trim=(255, 62, 190), floor=(74, 58, 150), roof=(44, 32, 96), counter=(36, 214, 236),
         sign="ARCADE", text=(120, 250, 255),
         items=(("FichasArcade", (255, 204, 64)), ("CartuchoRaro", (120, 120, 140)), ("PeluciaGarra", (255, 130, 200))),
@@ -73,7 +73,7 @@ SHOPS = {
         glow={"Letra": (255, 214, 64), "Moldura": (96, 70, 226)},  # o nome amarelo e as vitrines roxas: o neon ciano do modelo estourava
     ),
     "Relojoaria": dict(
-        zone=5, side=-1, start=860,
+        zone=5, side=-1, start=1060,
         wall=(246, 240, 226), trim=(206, 162, 70), floor=(112, 72, 52), roof=(28, 62, 78), counter=(28, 62, 78),
         sign="RELOJOARIA", text=(255, 226, 150),
         items=(("Despertador", (230, 74, 64)), ("RelogioCuco", (150, 92, 54)), ("RelogioBolso", (255, 196, 58))),
@@ -99,7 +99,7 @@ MOVES = {
 }
 
 # O enfeite que sai do terreno (clear): o que tem o pé no prédio, com esta folga, e o móvel da calçada na frente do vão da porta
-CLEAR = dict(margin=1.0, door=5.5, walk=22.0)
+CLEAR = dict(margin=1.0, door=5.5, walk=25.0)
 HOME = ("House", "Mailbox", "PicketFence", "Hedge")  # o que é de uma casinha do Bairro, e o terreno dela a partir da porta:
 HOME_LOT = (13.0, -9.0, 16.0)  # para cada lado (meio passo da fileira), para a rua e para trás
 PAINT = ("ParkingLine",)  # as vagas pintadas do estacionamento são peças soltas, não um Model

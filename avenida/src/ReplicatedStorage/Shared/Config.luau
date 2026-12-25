@@ -29,10 +29,10 @@ Config.Map = {
 	PlotAngles = { 90, 120, 150, 180, 210, 240, 270 },
 	PlotCount = 7,
 	AvenueStartX = 45,
-	AvenueLength = 1600,
-	AvenueWidth = 36,
-	ZoneLength = 200,
-	ZoneWidth = 240,
+	AvenueLength = 1920,
+	AvenueWidth = 48, -- de meio-fio a meio-fio (a calçada, de 10, vem depois: builder/travessas.py)
+	ZoneLength = 240,
+	ZoneWidth = 262,
 	ZoneCount = 8,
 	ActiveZones = 5, -- no teste, só as zonas 1 a 5 funcionam
 }
@@ -421,14 +421,14 @@ Config.Shops = {
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.05, Count = 1 } },
 	},
 	Quiosque = {
-		Zone = 2, Start = 350, Side = -1, Hold = 4, Money = 300, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Zone = 2, Start = 430, Side = -1, Hold = 4, Money = 300, Reopen = 40, Weapon = "Chinelo", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 1 },
 		},
 	},
 	Posto = {
-		Zone = 3, Start = 550, Side = 1, Hold = 6, Money = 1500, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Zone = 3, Start = 670, Side = 1, Hold = 6, Money = 1500, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.25, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 2 },
@@ -436,7 +436,7 @@ Config.Shops = {
 		},
 	},
 	Eletronicos = {
-		Zone = 4, Start = 750, Side = -1, Hold = 8, Money = 8000, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
+		Zone = 4, Start = 910, Side = -1, Hold = 8, Money = 8000, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Raro", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 3 },
@@ -444,7 +444,7 @@ Config.Shops = {
 		},
 	},
 	Joalheria = {
-		Zone = 5, Start = 950, Side = 1, Hold = 10, Money = 40000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
+		Zone = 5, Start = 1150, Side = 1, Hold = 10, Money = 40000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Raro", Chance = 0.25, Count = 1 },
 			{ Kind = "Decoder", Id = "Epico", Chance = 0.03, Count = 1 },
@@ -452,7 +452,7 @@ Config.Shops = {
 		},
 	},
 	Banco = {
-		Zone = 6, Start = 1150, Hold = 12, Money = 200000, Reopen = 180, Weapon = "Pistola", Enabled = false,
+		Zone = 6, Start = 1390, Hold = 12, Money = 200000, Reopen = 180, Weapon = "Pistola", Enabled = false,
 		Drops = {
 			{ Kind = "Decoder", Id = "Epico", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 8 },
@@ -460,7 +460,7 @@ Config.Shops = {
 		},
 	},
 	Museu = {
-		Zone = 7, Start = 1350, Hold = 12, Money = 1000000, Reopen = 240, Weapon = "LancaRede", Enabled = false,
+		Zone = 7, Start = 1630, Hold = 12, Money = 1000000, Reopen = 240, Weapon = "LancaRede", Enabled = false,
 		Drops = {
 			{ Kind = "Decoder", Id = "Epico", Chance = 0.25, Count = 1 },
 			{ Kind = "Decoder", Id = "Lendario", Chance = 0.03, Count = 1 },
@@ -468,7 +468,7 @@ Config.Shops = {
 		},
 	},
 	CofreVulcao = {
-		Zone = 8, Start = 1600, Hold = 12, Money = 5000000, Reopen = 360, Weapon = "BazucaGrana", Enabled = false,
+		Zone = 8, Start = 1920, Hold = 12, Money = 5000000, Reopen = 360, Weapon = "BazucaGrana", Enabled = false,
 		Drops = {
 			{ Kind = "Decoder", Id = "Lendario", Chance = 0.12, Count = 1 },
 			{ Kind = "Piston", Id = "Quantico", Chance = 0.04, Count = 1 },
@@ -484,7 +484,7 @@ Config.Shops = {
 -- Models3D que vai nas costas no lugar do malote. Money, Zone e Drops: como em Config.Shops.
 Config.BigHeists = {
 	MuseuSol = {
-		Zone = 3, Start = 515, Side = -1, Weapon = "TacoMadeira", -- lugar e arma sugerida, para a lista de golpes (Shared/HeistBook)
+		Zone = 3, Start = 635, Side = -1, Weapon = "TacoMadeira", -- lugar e arma sugerida, para a lista de golpes (Shared/HeistBook)
 		Money = 1100, Hold = 1, Keys = 4, Seconds = 16, Reopen = 125, Retry = 6, PromptDistance = 8, Leave = 12,
 		AnswerRate = 8, BackModel = "MuseuReliquia",
 		Drops = {
@@ -521,28 +521,28 @@ Config.SmallShops = {
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.03, Count = 1 } },
 	},
 	Sorveteria = {
-		Zone = 2, Start = 223.5, Side = -1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Zone = 2, Start = 263.5, Side = -1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.10, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.5, Count = 1 },
 		},
 	},
 	Brinquedos = {
-		Zone = 3, Start = 455.5, Side = -1, Hold = 3.6, Money = 800, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Zone = 3, Start = 575.5, Side = -1, Hold = 3.6, Money = 800, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 1 },
 		},
 	},
 	Arcade = {
-		Zone = 4, Start = 669.8, Side = 1, Hold = 4.8, Money = 4400, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
+		Zone = 4, Start = 789.8, Side = 1, Hold = 4.8, Money = 4400, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 2 },
 		},
 	},
 	Relojoaria = {
-		Zone = 5, Start = 860, Side = -1, Hold = 6, Money = 22000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
+		Zone = 5, Start = 1060, Side = -1, Hold = 6, Money = 22000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.20, Count = 1 } },
 	},
 }
@@ -550,7 +550,7 @@ Config.SmallShops = {
 -- nos itens (studs: o prédio tem 36 x 28, ninguém pega nada pela parede); RegisterZ = o caixa, a tantos studs do meio da rua; DoorReach = quem
 -- está a até tantos studs da porta (em X) está dentro da lojinha (a rota); HudRow = a altura da linha dela no chip do estoque (a da loja
 -- grande fica como sempre foi)
-Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 43, DoorReach = 18, HudRow = 26 }
+Config.SmallShop = { PerRound = 2, PromptDistance = 7, RegisterZ = 54, DoorReach = 18, HudRow = 26 }
 
 -- O hacker da vitrine (pedido do dono, 2026-12-24): nas lojas grandes, a vitrine do item Lendário tem travas. O toque em HACKEAR pluga o aparelho
 -- e a pessoa joga um desafio por trava (servidor: Game/Hacker; as contas: Shared/HackRules; a cena: Shared/RobItemsHack; o aparelho:
@@ -649,16 +649,16 @@ Config.Loot.Shine = {
 		-- Roof = o ponto livre do telhado (X, Y, Z), atrás do letreiro, e Board = o da calçada (X, Z), do lado de quem chega da base. O tests/test_dourados.py confere
 		-- no mapa pronto que não há nada neles
 		Spots = {
-			Pastelaria = { Roof = { 156.5, 20.25, 45 }, Board = { 170, 22.2 } },
-			Quiosque = { Roof = { 358.5, 21.8, -41.5 }, Board = { 383, -22.2 } },
-			Posto = { Roof = { 556.5, 20.25, 44.5 }, Board = { 581.6, 22.2 } },
-			Eletronicos = { Roof = { 756.5, 20.25, -40 }, Board = { 783, -22.2 } },
-			Joalheria = { Roof = { 956.5, 20.25, 40.5 }, Board = { 970, 22.2 } },
-			Padaria = { Roof = { 101.1, 13.2, -38.5 }, Board = { 103.5, -25 } },
-			Sorveteria = { Roof = { 256.1, 13.2, -38.5 }, Board = { 259, -25 } },
-			Brinquedos = { Roof = { 488.1, 13.2, -38.5 }, Board = { 489, -25 } },
-			Arcade = { Roof = { 702.4, 13.2, 34 }, Board = { 701.8, 25 } },
-			Relojoaria = { Roof = { 892.6, 13.2, -38.5 }, Board = { 893, -25 } },
+			Pastelaria = { Roof = { 156.5, 20.25, 56 }, Board = { 170, 33.2 } },
+			Quiosque = { Roof = { 438.5, 21.8, -52.5 }, Board = { 463, -33.2 } },
+			Posto = { Roof = { 676.5, 20.25, 55.5 }, Board = { 701.6, 33.2 } },
+			Eletronicos = { Roof = { 916.5, 20.25, -51 }, Board = { 943, -33.2 } },
+			Joalheria = { Roof = { 1156.5, 20.25, 51.5 }, Board = { 1170, 33.2 } },
+			Padaria = { Roof = { 101.1, 13.2, -49.5 }, Board = { 103.5, -36 } },
+			Sorveteria = { Roof = { 296.1, 13.2, -49.5 }, Board = { 299, -36 } },
+			Brinquedos = { Roof = { 608.1, 13.2, -49.5 }, Board = { 609, -36 } },
+			Arcade = { Roof = { 822.4, 13.2, 45 }, Board = { 821.8, 36 } },
+			Relojoaria = { Roof = { 1092.6, 13.2, -49.5 }, Board = { 1093, -36 } },
 		},
 	},
 }
@@ -1289,8 +1289,8 @@ Config.Terrain = {
 	SurfaceLift = 2, -- o sólido aparece 2 studs acima do topo do bloco (medido no motor)
 	Top = -0.05, -- superfície do chão
 	Bottom = -8, -- fundo dos blocos (coordenada do bloco, embaixo de tudo)
-	Extent = { West = -272, East = 1712, Side = 272 }, -- até onde vai o chão (12 studs além dos muros invisíveis)
-	Edge = { West = -260, East = 1700, Side = 260 }, -- muros invisíveis: dentro deles o chão é plano
+	Extent = { West = -272, East = 2032, Side = 284 }, -- até onde vai o chão (12 studs além dos muros invisíveis)
+	Edge = { West = -260, East = 2020, Side = 271 }, -- muros invisíveis: dentro deles o chão é plano
 	Decoration = false, -- grama animada (só no material Grass): desligada, furava a camada do chão em xadrez (builder/ground.py)
 	GrassLength = 0.6, -- altura da grama animada (0,1 a 1); baixe se a grama atravessar degraus e canteiros
 	MaxVoxels = 600000, -- teto do plano (soma das caixas / 64): liga em bem menos de 1 s
@@ -1324,7 +1324,7 @@ Config.Terrain = {
 	Patch = { Radius = { 6, 14 }, RoadGap = 4 }, -- manchas (dois quadrados girados, quase redondas), longe da calçada
 	-- mar da Praia: areia seca até Shore; depois a areia desce em rampa (Slope) até o fundo SeaBed, embaixo da água
 	-- (WaterTop); Margin de areia seca nas pontas da zona; o mar vai até Far (depois do muro, o mar é de peça)
-	Beach = { Zone = 2, Shore = 80, Slope = 24, SeaBed = -6, SeaBottom = -14, WaterTop = -0.8, Margin = 8, Far = 600 },
+	Beach = { Zone = 2, Shore = 92, Slope = 24, SeaBed = -6, SeaBottom = -14, WaterTop = -0.8, Margin = 8, Far = 600 },
 	-- lagos retangulares { X, Z, SizeX, SizeZ } (bordas em múltiplos de 4). Os dois do lado da praça (x = 22, z = +-80)
 	-- saíram na fase 3 (Task 19b, pedido do dono); o gramado deles fica livre (world.PLAZA_LAWNS)
 	Ponds = {},
@@ -1334,7 +1334,7 @@ Config.Terrain = {
 	Under = {
 		Material = "LeafyGrass",
 		Blend = 2,
-		Road = { Half = 28 }, -- pista, guias e calçadas (|z| até 24) nas zonas de Grass, com folga
+		Road = { Half = 39 }, -- pista, guias e calçadas (|z| até 35) nas zonas de Grass, com folga
 		Plaza = { Radius = 50 }, -- 16 lados em volta da praça (raio da praça 45)
 		Path = { Width = 20, Inside = 4 }, -- caminho de 8 + bordas de pedra (9,3) + folga de voxel e de mistura
 		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad, o FarmPad, a mesa do plano e o palco da esteira
@@ -1345,9 +1345,9 @@ Config.Terrain = {
 			{ U = 17, W = 56, SizeU = 20, SizeW = 20 },
 		},
 		PadMargin = 5,
-		-- lojas em chão de Grass: piso da loja (88 x 72 a partir de |z| = 24, lado em Config.Shops[id].Side) com folga
-		Shop = { Width = 100, From = 20, Depth = 84 },
-		SmallShop = { Width = 44, From = 20, Depth = 40 }, -- lojinhas (Config.SmallShops): 36 x 32 a partir de |z| = 24
+		-- lojas em chão de Grass: piso da loja (88 x 72 a partir de |z| = 35, lado em Config.Shops[id].Side) com folga
+		Shop = { Width = 100, From = 31, Depth = 84 },
+		SmallShop = { Width = 44, From = 31, Depth = 40 }, -- lojinhas (Config.SmallShops): 36 x 32 a partir de |z| = 35
 	},
 	-- morros baixos fora dos muros (anéis de cilindros: Layers = {raio, altura} em fração do morro)
 	Hills = {
@@ -1362,7 +1362,7 @@ Config.Terrain = {
 	-- mar; degraus de cilindro { raio, superfície do topo } de fora para dentro, de 4 em 4 (o FillCylinder arredonda para o
 	-- voxel: superfície 4k + SurfaceLift) com 8 de largura cada: o terreno arredonda numa rampa e sobe-se andando.
 	-- O builder/zipline.py tem os mesmos números (o pytest confere)
-	Mound = { X = 200, Z = 212, Material = "Grass", Tiers = { { 36, 2 }, { 28, 6 }, { 20, 10 }, { 12, 14 } } },
+	Mound = { X = 240, Z = 224, Material = "Grass", Tiers = { { 36, 2 }, { 28, 6 }, { 20, 10 }, { 12, 14 } } },
 	Seed = 20261216,
 	Fallback = "FallbackGround", -- chão reserva do gerador (Workspace.Map): some quando o terreno fica pronto sem erro
 }
@@ -2158,11 +2158,11 @@ Config.Start = {
 -- o chafariz e entram na base pela frente, em vez de atravessar os prédios. Medidas em studs, tempos em segundos
 Config.Route = {
 	AvenueX = 45, -- a boca da avenida (Config.Map.AvenueStartX)
-	Lane = 19, Inside = 26, -- |Z| da calçada, por onde se entra e sai das lojas; dali para dentro é prédio
+	Lane = 30, Inside = 37, -- |Z| da calçada, por onde se entra e sai das lojas; dali para dentro é prédio
 	Ring = 20, -- a volta em torno do chafariz (raio 11), por dentro do Ferro-Velho (a 32)
 	RingStep = 35, -- graus de um ponto ao outro na volta
 	FrontRing = 112, NearTurn = 60, -- entre bases a até tantos graus uma da outra: pela frente delas
-	ShopX = 45, ShopZ = 52, -- o caixa: a tantos studs do Start da loja, a tantos do meio da rua
+	ShopX = 45, ShopZ = 63, -- o caixa: a tantos studs do Start da loja, a tantos do meio da rua
 	DoorReach = 47, -- quem está dentro da loja (a até tantos studs da porta, em X) sai pela porta
 	Direct = 40, -- mais perto que isto, do mesmo lado: em linha reta
 	Meters = 0.28, -- 1 stud em metros

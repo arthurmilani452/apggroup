@@ -22,7 +22,7 @@ TONES = {
 }
 ZONE_KEYS = ["bairro", "praia", "deserto", "neon", "nobre", "financeiro", "montanha", "vulcao"]  # zona 1 a 8
 WEST = -260  # muro oeste: o chão do lado oeste (praça e bases) vai daqui até o começo da avenida
-SIDE = 260  # muros dos lados (|z|)
+SIDE = 271  # muros dos lados (|z|)
 THICK = 0.12  # (a face de baixo em -0,12: -0,1 é a de baixo dos caminhos e dos pisos finos, que cintilaria)
 TILE = 16  # studs por ladrilho (2 x 2 quadrados)
 BEACH_ZONE = 2
