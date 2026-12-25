@@ -54,6 +54,39 @@ return function(t)
 		t.check(name == "MalaBolada" or Config.Models[name] ~= nil, name .. " está no Config.Models")
 	end
 
+	-- a bancada no salão: o chão que o modelo ocupa (medido nele) não encosta em móvel, pedestal, estante nem parede de nenhuma das quatro casas --------------
+	do
+		local M, R = Layout.Malas, Layout.Room
+		local at = CFrame.new(M.X, 0, M.Z) * CFrame.Angles(0, math.rad(M.Yaw), 0)
+		local floor = {}
+		for i = 0, 40 do
+			for k = 0, 20 do
+				table.insert(floor, (at * CFrame.new(-4.05 + 8.1 * i / 40, 0, -0.26 + 3.5 * k / 20)).Position)
+			end
+		end
+		local function gap(x0, x1, z0, z1)
+			local best = math.huge
+			for _, p in floor do
+				local dx, dz = math.max(x0 - p.X, 0, p.X - x1), math.max(z0 - p.Z, 0, p.Z - z1)
+				best = math.min(best, math.sqrt(dx * dx + dz * dz))
+			end
+			return best
+		end
+		for level, solids in Layout.Solids do
+			for _, b in solids do
+				t.check(gap(b[1], b[2], b[5], b[6]) >= 0.3, string.format("casa %d: a bancada longe do móvel em x %.1f, z %.1f", level, b[1], b[5]))
+			end
+		end
+		for _, h in Layout.Heroes.At do
+			t.check(gap(h[1] - 1.72, h[1] + 1.72, h[2] - 1.72, h[2] + 1.72) >= 0.3, "a bancada longe do pedestal")
+		end
+		t.check(gap(Layout.Shelf.X, Layout.Shelf.X + 1.5, Layout.Shelf.Z - 4.85, Layout.Shelf.Z + 4.85) >= 3, "a bancada longe da estante")
+		t.check(gap(R.X0, R.X1, R.Z1, R.Z1 + 1) >= 0.3, "a bancada longe da parede da porta")
+		t.check(gap(-4, 4, R.Z0, R.Z1) >= 3, "o caminho da porta até o cofre continua livre")
+		-- na casa 3, o pé redondo do mastro da rede (CasaDentroB.py, função rede) não segura o corpo, por isso não está nos Solids
+		t.check(gap(-14.64, -14.64, -2.05, -2.05) >= 1.2 + 0.3, "casa 3: a bancada não pisa no pé do mastro da rede")
+	end
+
 	-- a rotina do Zé: em qualquer hora, dentro da bancada, com todas as juntas no lugar ----------------------------------------
 	local seen = {}
 	for i = 0, 1200 do
@@ -117,6 +150,16 @@ return function(t)
 					for _, p in s.Draw.Parts do
 						t.check(finite(p.At), kind .. ": peça em ordem")
 					end
+				end
+			end
+		end
+		-- nem entra num móvel de nenhuma das quatro casas
+		for step = 0, 60 do
+			local eye = (room * Acts.At(kind, len * step / 60, { Slot = 2, Rig = RIG, Home = HOME, Aspect = 16 / 9, Prize = prize }).Camera).Position
+			for level, solids in Layout.Solids do
+				for _, b in solids do
+					t.check(eye.X < b[1] - 0.3 or eye.X > b[2] + 0.3 or eye.Y < b[3] - 0.3 or eye.Y > b[4] + 0.3 or eye.Z < b[5] - 0.3 or eye.Z > b[6] + 0.3,
+						string.format("%s: a câmera entrou num móvel da casa %d (%.1f, %.1f, %.1f)", kind, level, eye.X, eye.Y, eye.Z))
 				end
 			end
 		end
