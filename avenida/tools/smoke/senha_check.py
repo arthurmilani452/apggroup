@@ -5,6 +5,7 @@ Confere a SENHA DO DIA (o Barão Toucinho da praça) num servidor do Roblox de v
     python3 avenida/tools/smoke/senha_check.py                 # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/senha_check.py --script        # só escreve o script
     python3 avenida/tools/smoke/senha_check.py --dump <a.json> # também grava a árvore das telas, a câmera e o porco, para desenhar as fotos
+    ... --desenhos                                             # as fotos com as imagens Senha* no lugar do desenho em peças, mesmo antes de elas existirem aqui
 
 Os módulos são os de avenida/src: o Game/DailyCode e o Game/NoteRain do servidor, o porco vivo (CodePig), a tela (CodeGame, CodeScreen, CodeSign), a câmera de
 cena (Cutscenes) e as moedas no chão (NoteRain da tela), com o porco montado pelo gerador de agora no mapa publicado.
@@ -27,6 +28,7 @@ import screens_check  # noqa: E402
 CLIENT = ("CodeGame", "NoteRain")
 SERVER = ("Registry", "Models", "Swaps", "RateLimit", "NoteRain", "DailyCode")
 FAKE_STORE = ('game:GetService("DataStoreService")', "(_G.Tela.Store :: any)")
+SIGNS = ("Coxinha", "Pastel", "Pombo", "Diamante", "Chave", "Colher", "Mascara", "Nota")
 LABELS = ("Corpo", "Barriga", "OrelhaE", "OrelhaD", "OlhoE", "OlhoD", "Focinho", "Cartola", "Monoculo", "Rabo", "Placa", "Janela1", "Janela2", "Janela3", "Janela4")
 
 
@@ -69,6 +71,9 @@ def build_script():
     names = screens_check.with_needs(CLIENT)
     parts = ", ".join(f'{{ "{n}", {x}, {y}, {z} }}' for n, (x, y, z) in sorted(pig_parts().items()))
     sources = server_sources()
+    icons = [n for n in screens_check.icons_without_id() if not n.startswith("Senha")]
+    if "--desenhos" in sys.argv:
+        icons += ["Senha" + n for n in SIGNS]
     client = [(n, cofrao_ui_check.client_source(n)) for n in names]
     for name, text in sources + client:
         if "GetDataStore(" in text.replace("_G.Tela.Store :: any):GetDataStore(", ""):
@@ -77,7 +82,7 @@ def build_script():
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(sources),
         "local CLIENT_SOURCES = " + game_check.lua_list(client),
-        "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in screens_check.icons_without_id()) + " }",
+        "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in icons) + " }",
         "local TREE = " + game_check.lua_inst(pig_tree()),
         "local PIG_PARTS = { " + parts + " }",
         museum_check.HEAD, museum_check.build_node_source(),
@@ -345,25 +350,44 @@ local ok, err = xpcall(function()
 		local half = math.tan(math.rad(camera.FieldOfView / 2))
 		return { 0.5 + p.X / (-p.Z * half * view.X / view.Y) / 2, 0.5 - p.Y / (-p.Z * half) / 2 }
 	end
+	-- as fotos: a árvore das telas (e, embaixo dela, o que as quatro janelas mostram), a câmera e as peças soltas (moedas, bochechas) no quadro do porco
 	out.shots = {}
+	out.puff = C.Puff
+	out.place = { frame:GetComponents() }
+	local function thin(n, k) -- o contorno das janelas é do SurfaceGui: encolhe com elas
+		if n.class == "UIStroke" then n.w *= k end
+		for _, c in n.children or {} do thin(c, k) end
+		return n
+	end
 	local function shot(name, act, t)
 		local guis = {}
 		for _, g in me.Gui:GetChildren() do if g:IsA("ScreenGui") and g.Enabled then table.insert(guis, g) end end
 		table.sort(guis, function(x, y) return x.DisplayOrder < y.DisplayOrder end)
 		local tree = { class = "ScreenGui", name = "Tela", children = {} }
-		for i, g in guis do table.insert(tree.children, { class = "Frame", name = g.Name, pos = { 0, 0, 0, 0 }, size = { 1, 0, 1, 0 }, z = i, children = round(dump(g)).children or {} }) end
-		local panes = {}
+		local belly = { class = "Frame", name = "Barriga", pos = { 0, 0, 0, 0 }, size = { 1, 0, 1, 0 }, z = 1, children = {} }
 		for i = 1, C.Slots do
+			local half = C.Life.Window / 2
+			local a_, b_ = onScreen(Vector3.new(C.Windows[i] + half, C.Life.WindowY + half, -2)), onScreen(Vector3.new(C.Windows[i] - half, C.Life.WindowY - half, -2))
 			local card = FX.Folder():FindFirstChild("CodeWindow" .. i).Gui.Card
-			local a_, b_ = onScreen(Vector3.new(C.Windows[i] + 0.44, 3.44, -2)), onScreen(Vector3.new(C.Windows[i] - 0.44, 2.56, -2))
-			panes[i] = { box = { a_[1], a_[2], b_[1], b_[2] }, tint = card.BackgroundColor3:ToHex(), ask = card.Ask.Visible }
+			table.insert(belly.children, { class = "Frame", name = "Janela" .. i, pos = { a_[1], 0, a_[2], 0 }, size = { b_[1] - a_[1], 0, b_[2] - a_[2], 0 }, z = 1,
+				children = { thin(round(dump(card)), (b_[2] - a_[2]) * view.Y / (C.Life.Window * 120)) } })
+		end
+		if not act then table.insert(tree.children, belly) end
+		for i, g in guis do table.insert(tree.children, { class = "Frame", name = g.Name, pos = { 0, 0, 0, 0 }, size = { 1, 0, 1, 0 }, z = i + 1, children = round(dump(g)).children or {} }) end
+		local function solids(from, most)
+			local rows = {}
+			for _, d in if from then from:GetDescendants() else {} do
+				if d:IsA("BasePart") and d.Transparency < 1 and #rows < most then
+					local mesh = d:FindFirstChildOfClass("SpecialMesh")
+					local kind = if mesh and mesh.MeshType == Enum.MeshType.Sphere then 6 elseif d:IsA("Part") and d.Shape == Enum.PartType.Cylinder then 2 elseif d:IsA("Part") and d.Shape == Enum.PartType.Ball then 0 else 1
+					table.insert(rows, { kind, { frame:ToObjectSpace(d.CFrame):GetComponents() }, { d.Size.X, d.Size.Y, d.Size.Z }, tonumber(d.Color:ToHex(), 16), d.Material.Name, d.Transparency })
+				end
+			end
+			return round(rows)
 		end
 		local rel = frame:ToObjectSpace(camera.CFrame)
-		local coins = {}
-		for _, d in FX.Folder():GetChildren() do
-			if d:IsA("Model") and #coins < 40 then table.insert(coins, { frame:ToObjectSpace(d:GetPivot()):GetComponents() }) end
-		end
-		out.shots[name] = { w = view.X, h = view.Y, lang = "pt", tree = tree, cam = { rel:GetComponents() }, fov = camera.FieldOfView, panes = panes, act = act, t = t, coins = coins }
+		out.shots[name] = { w = view.X, h = view.Y, lang = "pt", tree = tree, cam = { rel:GetComponents() }, fov = camera.FieldOfView, act = act, t = t, loose = solids(FX.Folder(), 60), coins = solids(Workspace:FindFirstChild("AvenidaNoteRain"), 160), pig = solids(pig, 140), pose = if act then Rules.Pose(act, t, UIKit.lessMotion()) else nil,
+			boom = if act == "Sneeze" then t - C.Scene.Atchim else nil }
 	end
 
 	-- 1) o botão do porco: a câmera chega na barriga, a tela do jogo sai e as mãos ficam ocupadas
@@ -376,6 +400,13 @@ local ok, err = xpcall(function()
 	r.open = { gui() ~= nil, camera.CameraType == Enum.CameraType.Scriptable, hud.Enabled, me:GetAttribute("HandsBusy"), T.ProximityPromptService.Enabled, T.GuiService.TouchControlsEnabled, { eye.X, eye.Y, eye.Z },
 		onScreen(Vector3.new(0, C.View.High, -1.95)), onScreen(Vector3.new(0, C.View.Low, -1.95)), onScreen(Vector3.new(C.Windows[1], 3, -1.95)), onScreen(Vector3.new(C.Windows[4], 3, -1.95)) }
 	r.hidden = { me.Character.Head.LocalTransparencyModifier, friend.Character.Head.LocalTransparencyModifier }
+	local lamp = nil -- o poste atrás dele
+	for _, item in map.PlazaDecor:GetChildren() do
+		local at = item:IsA("Model") and item:FindFirstChild("Anchor") and frame:PointToObjectSpace(item.Anchor.Position)
+		if at and math.abs(at.X) < 2 and at.Z > 3 and at.Z < 8 then lamp = item end
+	end
+	local function lampSeen() local most = nil for _, d in if lamp then lamp:GetDescendants() else {} do if d:IsA("BasePart") then most = math.min(most or 1, d.LocalTransparencyModifier) end end return most end
+	r.lamp = { lampSeen() }
 	r.hint = text("Text")
 	r.cinema = {}
 	local film = me.Gui:FindFirstChild("AvenidaCinema")
@@ -403,9 +434,12 @@ local ok, err = xpcall(function()
 	-- as teclas já valem no meio da risada; ela acaba e ele volta ao lugar, certinho
 	tap("Key5") tap("Key1")
 	r.early = { code().Bottom.Tray.Slot1:FindFirstChild("Sign") ~= nil }
-	waitFor(function() return astray()[1] < 1e-4 end, 2)
-	task.wait(0.1)
-	r.home1 = astray()
+	local function settled() -- (parado, ele pisca de vez em quando: espera um instante em que tudo está no lugar)
+		local at = nil
+		waitFor(function() at = astray() return at[1] < 1e-3 and at[2] < 0.1 end, 2)
+		return at
+	end
+	r.home1 = settled()
 	r.secret = { DailyCode.State(me).Code == nil, #DailyCode.State(me).Tries }
 	tap("Key6") tap("Key3") tap("Try")
 	waitFor(function() return rows() == 2 end, 4)
@@ -420,6 +454,7 @@ local ok, err = xpcall(function()
 	tap("Close")
 	r.closed = { waitFor(free, 2) }
 	task.wait(0.4)
+	r.lamp[2] = lampSeen()
 	r.shown = { me.Character.Head.LocalTransparencyModifier, friend.Character.Head.LocalTransparencyModifier, windows(), plaque() }
 	T.ProximityPromptService.PromptTriggered:Fire(prompt, me)
 	task.wait(0.2)
@@ -459,7 +494,7 @@ local ok, err = xpcall(function()
 	end
 	r.sneeze = { os.clock() - start, peakHat, low, peakCheek, boomAt or -1, lurch, word, slow }
 	task.wait(1)
-	r.home2 = astray()
+	r.home2 = settled()
 	r.card = { text("How"), text("Money"), text("Total"), text("Left"), text("Fresh"), code().Card:FindFirstChild("World") and code().Card.World.Text, code().Card.Done:FindFirstChildWhichIsA("TextLabel").Text, code().Card:FindFirstChild("Square3_4") ~= nil, code().Card:FindFirstChild("Square4_1") == nil, code().Card:FindFirstChild("Sign", true) == nil, windows() }
 	r.cardAt = { onScreen(Vector3.new(0, 3, -1.95)), onScreen(Vector3.new(2.6, 3, -1.95)) }
 	shot("cartao_celular")
@@ -527,7 +562,7 @@ local ok, err = xpcall(function()
 	key("Two") key("One") key("Return")
 	r.lostCard = { waitFor(function() return code() and code():FindFirstChild("Card") ~= nil end, 6) }
 	task.wait(1.1)
-	r.lost = { text("How"), text("Was"), text("Money"), text("Total"), windows(), code().Card.Code1:FindFirstChild("Sign") ~= nil }
+	r.lost = { text("How"), text("Was"), text("Money"), text("Total"), windows(), code().Card.Story.Code1:FindFirstChild("Sign") ~= nil }
 	shot("perdeu_pc")
 	key("Return")
 	r.keyClose = { waitFor(free, 2) }
@@ -559,8 +594,8 @@ local ok, err = xpcall(function()
 	task.spawn(press[code().Skip])
 	r.skip = { waitFor(function() return code() and code():FindFirstChild("Card") ~= nil end, 0.5) }
 	task.wait(0.2)
-	r.calm = { shaken, astray() }
-	r.gift = { code().Card:FindFirstChild("Mark") ~= nil, code().Card.Mark.Text.Text, text("Pig"), signs, profiles[me].Data.Code.Marks }
+	r.calm = { shaken, settled() }
+	r.gift = { code().Card.Story:FindFirstChild("Mark") ~= nil, code().Card.Story.Mark.Text.Text, text("Pig"), signs, profiles[me].Data.Code.Marks }
 	shot("cartao_empe")
 	set(812, 375, "touch")
 	code().Parent:Destroy() -- (o tamanho mudou: a tela de verdade se refaz; aqui, abre outra)
@@ -620,7 +655,7 @@ local ok, err = xpcall(function()
 	Pig.Rest()
 	Pig.Act("Laugh")
 	task.wait(1.1)
-	r.home3 = astray()
+	r.home3 = settled()
 	r.warned = {}
 	Pig.Rest()
 end, debug.traceback)
@@ -665,6 +700,7 @@ def check(result):
     row(near(eye[0], 0, 0.05) and eye[2] < -8 and 1 < eye[1] < 5, f"a câmera para na frente da barriga ({eye})")
     row(all(isinstance(v, list) for v in o[7:11]) and o[7][1] >= 0 and o[8][1] <= 0.65 and 0.2 < o[9][0] < o[10][0] < 0.8, f"no celular ele cabe inteiro em cima das teclas, e as janelas vão da esquerda para a direita ({o[7:11]})")
     row(get("hidden") == [1, 1], f"o boneco dela e quem está na frente somem só na tela ({get('hidden')})")
+    row(get("lamp") == [1, 0], f"o poste que nasceria do chapéu some enquanto a tela está aberta, e volta ({get('lamp')})")
     row(get("cinema") == [True, True, True], "sem as faixas pretas nem o PULAR da cena de câmera")
     t = pick("typed", 3)
     row(t[0] is True and t[1] is False and t[2] and t[2][0][0] is True and t[2][1][1] is True, f"tocar escolhe, tocar de novo tira, e a barriga mostra junto ({t[:2]})")

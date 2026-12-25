@@ -4612,10 +4612,13 @@ Config.DailyCode = {
 	Scene = { Flip = 0.18, Read = 0.3, Laugh = 0.9, Gulp = 0.9, Sneeze = 3, Atchim = 1.55, Hat = 1.1 },
 	-- a câmera na barriga dele, em studs no quadro do porco: de que altura até que altura ele tem de aparecer (Low, High), meia largura (Side), de onde
 	-- se mede a distância (Front = o plano das janelas) e a lente. Que parte da altura da tela é dele, do alto (Roof) até onde começam as teclas
-	-- (Floor): Wide deitada, Tall em pé; e no cartão do dia, Card e TallCard, com ele Aside para a esquerda (parte da largura). Tempos em segundos
+	-- (Floor): Wide deitada, Tall em pé; e no cartão do dia, Card e TallCard, com ele Aside para a esquerda (parte da largura). Tempos em segundos.
+	-- Push = o tranco do espirro: a câmera recua, sobe e olha para baixo (graus), e aparece a chuva de moedas. Behind = o que mora atrás dele e
+	-- nasceria do chapéu (o poste do jardim): some só na tela de quem está jogando; meia largura e de onde até onde, para trás
 	View = {
 		Low = 1.7, High = 6.95, Side = 2.9, Front = -1.95, Lens = 46, Blend = 0.5, Out = 0.45, Turn = 0.6, Aside = 0.27,
 		Wide = { Roof = 0.02, Floor = 0.635 }, Tall = { Roof = 0.33, Floor = 0.66 }, Card = { Roof = 0.1, Floor = 0.8 }, TallCard = { Roof = 0.07, Floor = 0.4 },
+		Push = { Back = 7.5, Up = 3.4, Tilt = 11, Time = 0.45 }, Behind = { Wide = 2.5, From = 2.7, To = 9 },
 	},
 	-- a tela (CodeScreen), na referência de 1280 x 720: a tecla, a vaga, o vão, o quadradinho dos palpites, a coluna da direita, os botões, a folga da
 	-- beirada e o cartão do dia. Note = quanto o recado fica (s); Wait = quanto espera a resposta do servidor (s); Word = a letra do ATCHIM
@@ -4629,8 +4632,8 @@ Config.DailyCode = {
 	-- as janelas na barriga dele: o meio de cada uma, da esquerda para a direita de quem olha (o builder/porco.py, WINDOWS)
 	Windows = { 1.5375, 0.5125, -0.5125, -1.5375 },
 	-- o porco parado na praça (CodePig): de quanto em quanto tempo pisca (s), de que distância da câmera, e as medidas das janelas. Foot = o que é
-	-- "Corpo" e fica abaixo disto é o pedestal: não balança com ele
-	Life = { Every = { 2.2, 4.6 }, Near = 90, Window = 0.88, WindowY = 3, Foot = 1 },
+	-- "Corpo" e fica abaixo disto é o pedestal: não balança com ele. A janela é redonda no porco de peças e quase quadrada no do Blender (Model)
+	Life = { Every = { 2.2, 4.6 }, Near = 90, Window = 0.88, Round = 0.5, Model = { Window = 0.9, Round = 0.16 }, WindowY = 3, Foot = 1 },
 	-- as cores: a plaquinha sem resposta, a cinza, a amarela e a verde, o vidro da janela e o "?"; e as bochechas e a gota de suor, no quadro do porco
 	Look = {
 		Tile = { 255, 248, 230 }, Marks = { { 150, 158, 184 }, { 255, 200, 46 }, { 74, 204, 98 } }, Glass = { 39, 52, 107 }, Ask = { 255, 214, 92 },

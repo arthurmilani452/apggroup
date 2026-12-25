@@ -19,6 +19,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -54,6 +55,7 @@ type Open = {
 	boom: number?, -- o tranco da câmera
 	still: boolean, walk: number?,
 	hidden: { [Instance]: boolean }, look: number, -- quem está na frente da câmera
+	back: { BasePart }, -- o que nasceria do chapéu dele
 	later: any, -- o State que chegou no meio da resposta
 	prompts: boolean, conns: { RBXScriptConnection }, ended: boolean,
 }
@@ -107,13 +109,15 @@ local function shot(o: Open): (CFrame?, number?)
 		eye, far = eye + (eye2 - eye) * u, far + (far2 - far) * u
 	end
 	local turn = if tall then 0 else math.atan(2 * V.Aside * math.tan(math.rad(V.Lens / 2)) * aspect) * u
-	local x, y = 0, 0
-	if o.boom and not calm then
+	local x, y, push = 0, 0, 0
+	if o.boom and not calm then -- o tranco do espirro: treme, e recua até aparecer a chuva de moedas (e o cartão a traz de volta)
 		local t = os.clock() - o.boom
 		local much = 0.22 * math.exp(-5.5 * t)
 		x, y = much * math.sin(t * 47), much * math.cos(t * 39)
+		push = smooth(t / V.Push.Time) * (1 - u)
 	end
-	local at = CFrame.new(x, eye + y, V.Front - far) * CFrame.Angles(0, math.pi - turn, 0) -- de frente para ele
+	local at = CFrame.new(x, eye + y + V.Push.Up * push, V.Front - far - V.Push.Back * push) * CFrame.Angles(0, math.pi - turn, 0) -- de frente para ele
+		* CFrame.Angles(-math.rad(V.Push.Tilt) * push, 0, 0)
 	return CodePig.Frame() * at, V.Lens
 end
 
@@ -125,6 +129,27 @@ local function conceal(item: any, hide: boolean)
 	end
 end
 
+-- o poste do jardim fica bem atrás do porco e, visto de frente, nasceria do chapéu
+local function behind(): { BasePart }
+	local parts = {}
+	local map = Workspace:FindFirstChild("Map")
+	local decor = map and map:FindFirstChild("PlazaDecor")
+	for _, item in if decor then decor:GetChildren() else {} do
+		if item:IsA("Model") then
+			local foot = item:FindFirstChild("Anchor")
+			local at = CodePig.Frame():PointToObjectSpace(if foot and foot:IsA("BasePart") then foot.Position else item:GetPivot().Position)
+			if math.abs(at.X) < V.Behind.Wide and at.Z > V.Behind.From and at.Z < V.Behind.To then
+				for _, d in item:GetDescendants() do
+					if d:IsA("BasePart") then
+						table.insert(parts, d)
+					end
+				end
+			end
+		end
+	end
+	return parts
+end
+
 -- o boneco dela fica entre a câmera e o porco: some só nesta tela, como o de quem passar ali
 local function veil(o: Open)
 	if os.clock() - o.look > 0.3 then
@@ -132,6 +157,9 @@ local function veil(o: Open)
 		local frame = CodePig.Frame()
 		for part in o.hidden do
 			o.hidden[part] = false
+		end
+		for _, part in o.back do
+			o.hidden[part] = true
 		end
 		for _, other in Players:GetPlayers() do
 			local character = other.Character
@@ -310,7 +338,7 @@ function CodeGame.Open(): boolean
 		Name = "AvenidaCode", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = M.DisplayOrder, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
 	})
 	local o: Open = {
-		gui = gui, screen = nil, day = state.Day, slots = {}, busy = false, carded = nil, scene = nil, boom = nil, still = false, walk = nil, hidden = {}, look = 0, later = nil,
+		gui = gui, screen = nil, day = state.Day, slots = {}, busy = false, carded = nil, scene = nil, boom = nil, still = false, walk = nil, hidden = {}, look = 0, back = behind(), later = nil,
 		prompts = ProximityPromptService.Enabled, conns = {}, ended = false,
 	}
 	o.screen = CodeScreen.Build(gui, { Key = CodeGame.Key, Slot = CodeGame.Slot, Erase = CodeGame.Erase, Try = CodeGame.Try, Skip = CodeGame.Skip, Close = CodeGame.Close, Done = CodeGame.Close })

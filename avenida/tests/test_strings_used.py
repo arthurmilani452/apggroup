@@ -288,6 +288,8 @@ def prefix_rules():
         # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
         "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria"],
         "CODE_PIG_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),  # o porquinho de cada marco da senha do dia
+        "CODE_PRIZE_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),
+        "CODE_SAY_": [str(n) for n in range(config_number("DailyCode", "Tries") + 1)],  # a gracinha do cartão: 0 = não abriu
         "ACHADO_": malas_finds(),
         "ACHADO_SAY_": malas_finds(),
     }

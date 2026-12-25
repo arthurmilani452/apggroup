@@ -94,7 +94,11 @@ local function progress(state: Rules.State): (number, string)
 			from = mark.At
 		end
 	end
-	return (state.Total - from) / (goal.At - from), if goal.Left == 1 then Locale.T("CODE_LEFT_ONE") else Locale.T("CODE_LEFT", { n = goal.Left })
+	local share, one = (state.Total - from) / (goal.At - from), goal.Left == 1
+	if goal.Pig then
+		return share, Locale.T(if one then "CODE_LEFT_ONE_FOR" else "CODE_LEFT_FOR", { n = goal.Left, what = Locale.T("CODE_PRIZE_" .. goal.Pig) })
+	end
+	return share, if one then Locale.T("CODE_LEFT_ONE") else Locale.T("CODE_LEFT", { n = goal.Left })
 end
 
 local function world(state: Rules.State): string?
@@ -171,11 +175,11 @@ function CodeScreen.Build(gui: ScreenGui, acts: { [string]: (...any) -> () }): a
 		tile(legend, "Dot" .. i, 14, 12 + (i - 1) * 31, 26, 3).Set(nil, 3 - i)
 		UI.label({ Name = "Text" .. i, Position = UDim2.fromOffset(50, 12 + (i - 1) * 31), Size = UDim2.fromOffset(M.Side - 62, 26), Text = Locale.T(key), Font = UI.NumberFont, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 1.5, ZIndex = 4, Parent = legend })
 	end
-	local worldText = UI.label({ Name = "World", Size = UDim2.fromOffset(M.Side, 26), Text = "", Font = UI.NumberFont, StrokeThickness = 2, Visible = false, ZIndex = 4, Parent = root })
+	local worldText = UI.label({ Name = "World", Size = UDim2.fromOffset(M.Side, 54), Text = "", TextWrapped = true, Font = UI.NumberFont, StrokeThickness = 2, Visible = false, ZIndex = 4, Parent = root })
 
-	local exit = UI.bare({ Name = "Close", AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(68, 68), ZIndex = 20, Parent = root }, if AssetIds.toy_xis then "" else "X", acts.Close)
+	local exit = UI.bare({ Name = "Close", AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(80, 80), ZIndex = 20, Parent = root }, if AssetIds.toy_xis then "" else "X", acts.Close)
 	Toy.Image(exit, "X", "toy_xis", { Size = UDim2.fromScale(1, 1), ZIndex = 21 })
-	local skip = UI.button({ Name = "Skip", AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(170, 66), BackgroundColor3 = C.Gray, Visible = false, ZIndex = 20, Parent = root }, Locale.T("TITLE_SKIP"), acts.Skip)
+	local skip = UI.button({ Name = "Skip", AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(196, 80), BackgroundColor3 = C.Gray, Visible = false, ZIndex = 20, Parent = root }, Locale.T("TITLE_SKIP"), acts.Skip)
 	local card: Frame? = nil
 	local fitCard: (() -> ())? = nil
 	local staged, carded = false, false
@@ -215,7 +219,7 @@ function CodeScreen.Build(gui: ScreenGui, acts: { [string]: (...any) -> () }): a
 		history.Position = UDim2.fromOffset(M.Edge + 6, top + 6)
 		exit.Position = UDim2.fromOffset(W - M.Edge, M.Edge)
 		skip.Position = UDim2.fromOffset(W - M.Edge - 6, H - M.Edge - 6)
-		local x, y = W - M.Side - M.Edge - 6, if tall then top + 6 else math.max(M.Edge + 78, 0)
+		local x, y = W - M.Side - M.Edge - 6, if tall then top + 6 else M.Edge + 86
 		status.Position = UDim2.fromOffset(x, y)
 		legend.Position = UDim2.fromOffset(x, y + 226)
 		worldText.Position = UDim2.fromOffset(x, y + 346)
@@ -348,9 +352,11 @@ function CodeScreen.Build(gui: ScreenGui, acts: { [string]: (...any) -> () }): a
 		Toy.Plate(paper, BLUE, 1)
 		Toy.Sign(paper, Locale.T("CODE_TITLE"), BLUE, UDim2.fromOffset(cw / 2, 6), 74, cw - 80, 12)
 		-- os quadradinhos, sem os desenhos: dá para mostrar para os amigos sem contar a senha
+		local foot = ch - 190
+		local head, room = 62, foot - 62 - 14
 		local count = math.max(1, #state.Tries)
-		local side = math.min(66, (ch - 268) / D.Tries - 8)
-		local gx, gy = 44, 62 + (D.Tries - count) * (side + 8) / 2
+		local side = math.min(74, room / count - 8)
+		local gx, gy = 44, head + (room - count * (side + 8) + 8) / 2
 		for r, row in state.Tries do
 			for i, mark in row.Marks do
 				local small = tile(paper, "Square" .. r .. "_" .. i, gx + (i - 1) * (side + 8), gy + (r - 1) * (side + 8), side, 10)
@@ -358,42 +364,50 @@ function CodeScreen.Build(gui: ScreenGui, acts: { [string]: (...any) -> () }): a
 				UI.border(INK, 3).Parent = small.Box
 			end
 		end
-		-- como foi
-		local x = gx + 4 * (side + 8) + 26
+		-- como foi: tudo numa coluna só, no meio da altura dos quadradinhos
+		local x = gx + 4 * (side + 8) + 22
 		local wide = cw - x - 40
-		local y = 64
+		local story = UI.create("Frame", { Name = "Story", BackgroundTransparency = 1, ZIndex = 11, Skin = false, Parent = paper })
+		local y = 0
 		if state.Won then
-			words(paper, "How", x, y, wide, 96, Locale.T("CODE_OPENED_IN", { n = #state.Tries }), { TextColor3 = GREEN, StrokeThickness = 5, ZIndex = 11 })
-			y += 100
+			words(story, "How", 0, y, wide, 92, Locale.T("CODE_OPENED_IN", { n = #state.Tries }), { TextColor3 = GREEN, StrokeThickness = 5 })
+			y += 94
 		else
-			words(paper, "How", x, y, wide, 56, Locale.T("CODE_FAILED"), { TextColor3 = VELVET, StrokeThickness = 4, ZIndex = 11 })
-			words(paper, "Was", x, y + 60, wide, 28, Locale.T("CODE_WAS"), { TextColor3 = INK, StrokeThickness = 0, ZIndex = 11 })
+			words(story, "How", 0, y, wide, 56, Locale.T("CODE_FAILED"), { TextColor3 = VELVET, StrokeThickness = 4 })
+			y += 58
+		end
+		words(story, "Joke", 0, y, wide, 30, Locale.T("CODE_SAY_" .. (if state.Won then #state.Tries else 0)), { TextColor3 = INK, StrokeThickness = 0 })
+		y += 40
+		if not state.Won then
+			words(story, "Was", 0, y, wide, 26, Locale.T("CODE_WAS"), { TextColor3 = BLUE, StrokeThickness = 0 })
 			local s = math.min(70, (wide - 24) / 4)
 			for i = 1, D.Slots do
-				local sign = tile(paper, "Code" .. i, x + (wide - 4 * s - 24) / 2 + (i - 1) * (s + 8), y + 92, s, 10, 4)
+				local sign = tile(story, "Code" .. i, (wide - 4 * s - 24) / 2 + (i - 1) * (s + 8), y + 34, s, 1, 4)
 				sign.Set(tonumber(string.sub(state.Code or "", i, i)), nil);
 				(sign.Box:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = BLUE
 			end
-			y += 100 + s
+			y += 48 + s
 		end
 		local gift = result and result.Mark
 		if money and money > 0 then
-			local cash = words(paper, "Money", x, y, wide, if gift then 54 else 68, "", { TextColor3 = GOLD, StrokeThickness = 4, ZIndex = 11 })
+			local cash = words(story, "Money", 0, y, wide, if gift then 56 else 68, "", { TextColor3 = GOLD, StrokeThickness = 4 })
 			UI.countTo(cash, 0, money, 0.8, function(n: number)
 				cash.Text = "+$" .. SceneKit.Money(n)
 			end)
-			y += if gift then 58 else 72
+			y += if gift then 62 else 70
 		end
 		if gift and result then
-			local ribbon = box(paper, "Mark", x, y + 2, wide, 40, VELVET, 14, 10)
+			local ribbon = box(story, "Mark", 0, y, wide, 42, VELVET, 14, 1)
 			UI.border(INK, 3).Parent = ribbon
-			words(ribbon, "Text", 12, 7, wide - 24, 28, Locale.T("CODE_MARK", { n = gift }), { ZIndex = 11 })
+			words(ribbon, "Text", 12, 7, wide - 24, 28, Locale.T("CODE_MARK", { n = gift }))
+			y += 46
 			if result.Pig then
-				UI.label({ Name = "Pig", Position = UDim2.fromOffset(x, y + 46), Size = UDim2.fromOffset(wide, 44), Text = Locale.T("CODE_PIG_" .. result.Pig), Font = UI.NumberFont, TextWrapped = true, TextColor3 = INK, StrokeThickness = 0, ZIndex = 11, Parent = paper })
+				UI.label({ Name = "Pig", Position = UDim2.fromOffset(0, y + 4), Size = UDim2.fromOffset(wide, 52), Text = Locale.T("CODE_PIG_" .. result.Pig), Font = UI.NumberFont, TextWrapped = true, TextColor3 = INK, StrokeThickness = 0, ZIndex = 4, Parent = story })
+				y += 56
 			end
 		end
+		story.Position, story.Size = UDim2.fromOffset(x, head + math.max(0, (room - y) / 2)), UDim2.fromOffset(wide, y)
 		-- embaixo: o que vem amanhã
-		local foot = ch - 190
 		box(paper, "Line", 36, foot, cw - 72, 4, BLUE, 2, 10).BackgroundTransparency = 0.6
 		words(paper, "Total", 40, foot + 16, 70, 58, SceneKit.Money(state.Total), { TextColor3 = GOLD, StrokeThickness = 4, ZIndex = 11 })
 		UI.label({ Name = "TotalName", Position = UDim2.fromOffset(120, foot + 16), Size = UDim2.fromOffset(cw / 2 - 130, 24), Text = Locale.T("CODE_TOTAL"), Font = UI.NumberFont, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = INK, StrokeThickness = 0, ZIndex = 11, Parent = paper })

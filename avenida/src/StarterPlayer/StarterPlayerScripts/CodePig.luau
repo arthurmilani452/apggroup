@@ -38,7 +38,7 @@ local STILL = { Placa = true, PlacaTexto = true, Pedestal = true, Anchor = true,
 local LABELS = { "Barriga", "OrelhaE", "OrelhaD", "OlhoE", "OlhoD", "Focinho", "Cartola", "Monoculo", "Rabo" }
 
 type Piece = { Part: BasePart, Rest: CFrame, Label: string }
-type Window = { Part: BasePart, Card: Frame, Sign: GuiObject?, Ask: TextLabel, What: string, Turn: number }
+type Window = { Part: BasePart, Card: Frame, Corner: UICorner, Sign: GuiObject?, Ask: TextLabel, What: string, Turn: number }
 
 local anchor: BasePart? = nil
 local pieces: { Piece } = {}
@@ -66,6 +66,11 @@ end
 
 local function gather(foot: BasePart)
 	local model = foot.Parent :: Instance
+	local shape = if model:GetAttribute("Swapped") then Life.Model else Life
+	for _, window in windows do
+		window.Part.Size = Vector3.new(shape.Window, shape.Window, window.Part.Size.Z)
+		window.Corner.CornerRadius = UDim.new(shape.Round, 0)
+	end
 	table.clear(pieces)
 	table.clear(pivots)
 	for _, label in LABELS do
@@ -275,11 +280,12 @@ end
 local function build(foot: BasePart)
 	for i, x in C.Windows do
 		local part, gui = board("CodeWindow" .. i, Vector3.new(Life.Window, Life.Window, 0.04), foot.CFrame * CFrame.new(x, Life.WindowY, C.View.Front - 0.05), 120)
+		local corner = UI.create("UICorner", { CornerRadius = UDim.new(Life.Round, 0) })
 		local card = UI.create("Frame", {
 			Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(L.Glass[1], L.Glass[2], L.Glass[3]), BorderSizePixel = 0, Skin = false, Parent = gui,
-		}, { UI.create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		}, { corner })
 		local ask = UI.label({ Name = "Ask", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), Text = "?", Font = UI.TitleFont, TextColor3 = rgb(L.Ask[1], L.Ask[2], L.Ask[3]), StrokeThickness = 4, Parent = card })
-		windows[i] = { Part = part, Card = card, Sign = nil, Ask = ask, What = "0:nil", Turn = 0 }
+		windows[i] = { Part = part, Card = card, Corner = corner, Sign = nil, Ask = ask, What = "0:nil", Turn = 0 }
 	end
 	for i = 1, 2 do -- as bochechas cheias de ar e a gota de suor: só aparecem na cena
 		cheeks[i] = FX.Block(FX.Folder(), Vector3.one * 0.05, L.Cheek.Color)
