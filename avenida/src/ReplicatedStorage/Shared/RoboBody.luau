@@ -9,7 +9,7 @@
 	  RoboBody.Donut   - a rosquinha gigante, deitada, com o meio em 0: as mesmas linhas, sem Joint
 	  RoboBody.Badge   - o distintivo, uma das peças do MINI DELEGADO
 	  RoboBody.Texts   - o que está escrito nele: { Joint, Key ou Text, At, Rot, W, H, Color, Back? }
-	  RoboBody.Plinth  - no salão da casa: a base redonda do MINI DELEGADO, em studs de verdade, no chão, com a frente para -Z
+	  RoboBody.Plinth  - no salão da casa: a base redonda do MINI DELEGADO, no chão, com a frente para -Z (studs, para um mini de 2,6 de altura)
 	  RoboBody.Stand   - em cima dela, enquanto faltam peças: o espantalho de delegado (cabo de vassoura, balde, lata de tinta e luvas de borracha)
 	  RoboBody.Perch   - onde cada uma das cinco peças fica no espantalho: { x, y, z, rx, ry, rz, o lado maior dela }
 ]]
@@ -301,7 +301,7 @@ end
 table.insert(badge, { Shape = "Tube", Size = { 0.4, 1.15, 1.15 }, At = { 0, 0, -0.04 }, Rot = { 0, 90, 0 }, Color = BLUE })
 table.insert(badge, { Shape = "Egg", Size = { 0.95, 0.34, 0.24 }, At = { 0, -0.06, -0.22 }, Color = BRUSH })
 
--- o canto do MINI DELEGADO no salão da casa: a base, o espantalho que espera as peças e o lugar de cada uma (em studs de verdade)
+-- o canto do MINI DELEGADO no salão da casa: a base, o espantalho que espera as peças e o lugar de cada uma (studs, para um mini de 2,6 de altura)
 local UP = { 0, 0, 90 }
 RoboBody.Plinth = {
 	{ Shape = "Tube", Size = { 0.1, 2.3, 2.3 }, At = { 0, 0.05, 0 }, Rot = UP, Color = GOLD },

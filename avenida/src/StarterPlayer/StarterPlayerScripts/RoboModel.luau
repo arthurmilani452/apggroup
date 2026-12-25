@@ -9,7 +9,7 @@
 	  RoboModel.Donut(parent) -> Set / RoboModel.Move(set, at)   a rosquinha gigante
 	  RoboModel.Piece(parent, index, wide?) -> Set         a peça do MINI DELEGADO (1 a 5), com o meio em 0
 	  RoboModel.Shade(set)                                 ela vira só uma sombra: é a que falta
-	  RoboModel.Rows(parent, pieces) -> Set                um desenho solto do RoboBody (a base e o espantalho do salão), em studs de verdade
+	  RoboModel.Rows(parent, pieces, scale) -> Set         um desenho solto do RoboBody (a base e o espantalho do salão)
 	  RoboModel.Picture(parent, index, props, got) -> GuiObject  ela num quadro da tela; got = false: só a sombra dela
 ]]
 
@@ -322,14 +322,15 @@ function RoboModel.Shade(set: Set)
 	end
 end
 
-function RoboModel.Rows(parent: Instance, pieces: { RoboBody.Piece }): Set
+function RoboModel.Rows(parent: Instance, pieces: { RoboBody.Piece }, scale: number): Set
 	local set = newSet(parent, "Base")
 	for _, p in pieces do
-		local part = solid(set.Home, p, 1)
+		local part = solid(set.Home, p, scale)
+		local rel = relOf(p)
 		part.CastShadow = math.max(p.Size[1], p.Size[2], p.Size[3]) > 0.7
 		part.CFrame = AWAY
 		table.insert(set.Parts, part)
-		table.insert(set.Rels, relOf(p))
+		table.insert(set.Rels, CFrame.new(rel.Position * scale) * rel.Rotation)
 	end
 	return set
 end

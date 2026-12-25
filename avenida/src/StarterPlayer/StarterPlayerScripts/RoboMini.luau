@@ -30,7 +30,8 @@ local RoboMini = {}
 
 local H = Config.Robo.Look.Home
 local ALL = #Config.Robo.Parts
-local TOP = 0.24 -- a altura da base
+local K = H.High / 2.6 -- o RoboBody desenha este canto para um mini de 2,6
+local TOP = 0.24 * K -- a altura da base
 local SWAY = 1.5 -- s: quanto o espantalho balança quando alguém chega
 local NEVER = -1000
 local player = Players.LocalPlayer
@@ -53,8 +54,8 @@ end
 local function sign(folder: Instance, frame: CFrame, text: string): TextLabel
 	local S = H.Sign
 	local part = Instance.new("Part")
-	part.Name, part.Size, part.Color, part.Material = "Placa", Vector3.new(S[4], S[5], 0.1), Color3.fromRGB(255, 198, 58), Enum.Material.SmoothPlastic
-	part.CFrame = frame * CFrame.new(S[1], S[2], S[3]) * CFrame.Angles(math.rad(32), 0, 0)
+	part.Name, part.Size, part.Color, part.Material = "Placa", Vector3.new(S[4], S[5], 0.1) * K, Color3.fromRGB(255, 198, 58), Enum.Material.SmoothPlastic
+	part.CFrame = frame * CFrame.new(Vector3.new(S[1], S[2], S[3]) * K) * CFrame.Angles(math.rad(32), 0, 0)
 	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = true, false, false, false, false
 	part.Parent = folder
 	local gui = UI.create("SurfaceGui", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 90, LightInfluence = 0.4, MaxDistance = 60, Parent = part })
@@ -80,17 +81,17 @@ local function build(index: number): Guard?
 		Index = index, Plot = plot, Folder = folder, Frame = frame, Count = have, Body = nil, Held = {}, came = NEVER, near = false, wait = 0, still = false, links = {},
 		Sign = sign(folder, frame, if left == 0 then Locale.T("ROBO_MINI") elseif left == 1 then Locale.T("ROBO_LEFT_ONE") else Locale.T("ROBO_LEFT", { count = left })),
 	}
-	RoboModel.Move(RoboModel.Rows(folder, RoboBody.Plinth), frame)
+	RoboModel.Move(RoboModel.Rows(folder, RoboBody.Plinth, K), frame)
 	if left == 0 then
 		fresh.Body = RoboModel.Build(folder, H.High / Config.Robo.Height, true)
 	else
-		table.insert(fresh.Held, { Set = RoboModel.Rows(folder, RoboBody.Stand), Rest = CFrame.identity })
+		table.insert(fresh.Held, { Set = RoboModel.Rows(folder, RoboBody.Stand, K), Rest = CFrame.identity })
 		for i, spot in RoboBody.Perch do
-			local set = RoboModel.Piece(folder, i, spot[7])
+			local set = RoboModel.Piece(folder, i, spot[7] * K)
 			if i > have then
 				RoboModel.Shade(set)
 			end
-			table.insert(fresh.Held, { Set = set, Rest = CFrame.new(spot[1], spot[2], spot[3]) * CFrame.Angles(math.rad(spot[4]), math.rad(spot[5]), math.rad(spot[6])) })
+			table.insert(fresh.Held, { Set = set, Rest = CFrame.new(Vector3.new(spot[1], spot[2], spot[3]) * K) * CFrame.Angles(math.rad(spot[4]), math.rad(spot[5]), math.rad(spot[6])) })
 		end
 	end
 	return fresh

@@ -643,7 +643,7 @@ local ok, err = xpcall(function()
 			for _, d in folder:GetDescendants() do
 				if d:IsA("BasePart") then
 					found.Parts += 1
-					if (d.Position - spot_).Magnitude > 4.2 or d.Position.Y < spot_.Y - 0.1 then found.Lost += 1 end
+					if (d.Position - spot_).Magnitude > 5 or d.Position.Y < spot_.Y - 0.1 then found.Lost += 1 end
 					if d.Color == Color3.fromRGB(34, 38, 62) then found.Dark += 1 end
 				elseif d:IsA("TextLabel") then found.Text = d.Text end
 			end
