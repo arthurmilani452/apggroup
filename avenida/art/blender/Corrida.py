@@ -60,6 +60,10 @@ class Sub(lp.Model):
         bmesh.ops.transform(bm, matrix=self.at, verts=bm.verts)
         cola(self.m, self.label or label, color, material, bm)
 
+    def join(self, label, color, material, mesh):
+        mesh.transform(self.at)
+        self.m.join(self.label or label, color, material, mesh)
+
 
 def cola(m, label, color, material, bm):
     """Junta uma malha que já nasce com o lado de fora certo (sem recalcular as normais, como o Letras3D.junta)."""
@@ -551,7 +555,7 @@ def coroa(m, pos, rot, r=1.5, bolas=True):
     # o avesso das pontas: o jogo não desenha a face vista por trás
     dentro = [[(x * 0.95, y, z * 0.95) for x, y, z in volta_] for volta_ in fora[1:]]
     casca(s, "Coroa", dentro, lambda i, k: GOLD_D, centros=[[(x * 2, y, z * 2) for x, y, z in volta_] for volta_ in dentro])
-    casca(s, "Coroa", [volta((0, y, 0), 14, r * f, r * f) for y, f in ((-0.06, 1.0), (0.14, 1.16), (0.36, 1.03))], lambda i, k: GOLD_L, centros=[(0, 0.1, 0)] * 3)
+    casca(s, "Coroa", [volta((0, y, 0), 14 if bolas else 10, r * f, r * f) for y, f in ((-0.06, 1.0), (0.14, 1.16), (0.36, 1.03))], lambda i, k: GOLD_L, centros=[(0, 0.1, 0)] * 3)
     for k in range(n if bolas else 0):
         a = 2 * math.pi * k / n
         s.sphere("Coroa", (RED, GREEN, c(60, 140, 240))[k % 3], 0.4, pos=(1.16 * r * math.sin(a), 1.9, -1.16 * r * math.cos(a)), segments=6, rings=3)
@@ -775,45 +779,46 @@ def cronometro():
 def tenis_murcho(m, x, cor, cor2, sola, friso):
     """O tênis do pórtico sem ar: a sola no lugar de sempre e o cano caído de lado."""
     s = Sub(m, (x, CALCADA, -0.55))
-    n = 12
+    n = 10
+    bico = (n - 2, n - 1, 0, 1)
     casca(s, "Sola", [volta((0, y, 0), n, 2.4 * f, 3.05 * f, k=2.7) for y, f in ((0.0, 0.97), (0.26, 1.0), (0.56, 0.95))], lambda i, k: friso if i == 0 else sola, centros=[(0, 0.3, 0)] * 3)
     lado = 1 if x > 0 else -1
-    corpo = [(0.50, 2.24, 2.82, 0.0, 0.0), (1.04, 2.02, 2.2, 0.3, 0.15), (1.42, 1.7, 1.6, 0.62, 0.42), (1.20, 1.0, 0.92, 0.7, 0.5)]
-    casca(s, "Tenis", [volta((-lado * dx, y, z), n, rx, rz, k=2.3) for y, rx, rz, z, dx in corpo], lambda i, k: cor2 if i == 2 else cor,
+    corpo = [(0.50, 2.24, 2.82, 0.0, 0.0), (0.96, 2.10, 2.44, 0.1, 0.06), (1.42, 1.74, 1.7, 0.6, 0.42), (1.20, 1.0, 0.92, 0.7, 0.5)]
+    casca(s, "Tenis", [volta((-lado * dx, y, z), n, rx, rz, k=2.3) for y, rx, rz, z, dx in corpo], lambda i, k: ("Sola", sola) if i == 0 and k in bico else cor2 if i == 2 else cor,
           centros=[(-lado * dx, y - 0.7, z) for y, _, _, z, dx in corpo], pontas=(None, (-lado * 0.5, 0.98, 0.7)))
-    fofo(s, "Sola", sola, (4.0, 1.1, 2.0), (0, 0.70, -1.95), k=2.5, n=2)
 
 
-def pano(m, cor, gomos=11):
-    """O tubo sem ar, caído de um pé ao outro: uma lagarta de pano, larga e baixa, com um resto de ar em cada gomo e as costuras chupadas. cor(metade, j):
-    j é a coluna do pano, da beirada da frente à de trás."""
+def pano(m, cor, gomos=9):
+    """O tubo sem ar, caído de um pé ao outro: uma lagarta de pano, larga e mole, com um resto de ar em cada gomo, as costuras chupadas e as pernas
+    amontoadas em cima dos tênis. cor(g, j): g é o gomo, j a coluna do pano (6), da beirada da frente à de trás."""
     meio = Arco.X - 1.4
-    dobras, larg = (0.0, 0.66, 0.97, 0.90, 1.0, 0.62, 0.0), (-1.0, -0.86, -0.46, 0.0, 0.46, 0.86, 1.0)
+    dobras, larg = (0.0, 0.62, 0.96, 0.92, 1.0, 0.60, 0.0), (-1.0, -0.87, -0.5, 0.0, 0.5, 0.87, 1.0)
     aneis, centros = [], []
     for g in range(gomos):
-        for f in (0.0, 0.5) if g < gomos - 1 else (0.0, 0.5, 1.0):
+        for f in (0.0, 0.27, 0.73) if g < gomos - 1 else (0.0, 0.27, 0.73, 1.0):
             x = meio * (1 - 2 * (g + f) / gomos)
-            cheio = 1.0 if f == 0.5 else 0.0
-            alto = 0.44 + cheio * (0.92 + 0.2 * math.sin(2.1 * g + 1))
-            cz = 0.7 + 0.9 * math.sin(0.19 * x + 0.5) * (1 - (x / meio) ** 4)
+            cheio = 0.0 if f in (0.0, 1.0) else 1.0
+            monte = 1 + 0.55 * math.exp(-((abs(x) - 23.0) / 3.4) ** 2)
+            alto = (0.46 + cheio * (0.86 + 0.24 * math.sin(2.1 * g + 1) + 0.12 * math.sin(5 * g + 9 * f))) * monte
+            cz = 0.5 + 1.3 * math.sin(0.19 * x + 0.4) * (1 - (x / meio) ** 4)
             t = min(max((abs(x) - 23.4) / 1.2, 0.0), 1.0)
             sobe = 0.01 + 0.17 * t * t * (3 - 2 * t)  # o meio-fio e a calçada
-            aneis.append([(x + 0.25 * math.sin(1.3 * j + g) * cheio, sobe + alto * p * (1 + 0.09 * math.sin(1.9 * g + 1.6 * j)), cz + (2.5 + 0.75 * cheio) * v) for j, (p, v) in enumerate(zip(dobras, larg))])
+            aneis.append([(x + 0.3 * math.sin(1.3 * j + g) * cheio, sobe + alto * p * (1 + 0.08 * math.sin(1.9 * g + 1.6 * j)), cz + (2.35 + 0.9 * cheio) * v) for j, (p, v) in enumerate(zip(dobras, larg))])
             centros.append((x, -3.0, cz))
-    casca(m, "Pano", aneis, lambda i, k: cor(i % 2, k), fecha=False, centros=centros)
+    casca(m, "Pano", aneis, lambda i, k: cor(i // 3, k), fecha=False, centros=centros)
 
 
 def cabeca_murcha(m, touca, touca2):
     """A cabeça do ladrão sem ar, esparramada atrás do painel e dormindo de olho fechado: ele acorda quando o ventilador enche."""
-    h = Sub(m, (0.2, 0.62, 0.4), (10, 0, 2), scale=(1.42, 0.60, 1.2))
-    n = 14
+    h = Sub(m, (0.2, 0.74, 0.8), (8, 0, 2), scale=(1.42, 0.60, 1.2))
+    n = 12
     casca(h, "Rosto", [volta((0, yy, 0), n, w, d, k=2.6) for yy, w, d in ((-0.95, 3.4, 2.8), (0.5, 3.3, 2.66))], lambda i, k: SKIN, centros=[(0, 0, 0)] * 2)
     casca(h, "Mascara", [volta((0, yy, 0), n, w, d, k=2.6) for yy, w, d in ((0.36, 3.3, 2.66), (0.62, 3.48, 2.84), (2.3, 3.36, 2.72))], lambda i, k: INK, centros=[(0, 1.3, 0)] * 3)
     for s in (-1, 1):
         o = Sub(h, (s * 1.28, 1.36, -2.62), (4, -s * 7, 0))
-        o.dome("Olho", SKIN, 1.0, 0.5, rot=(-90, 0, 0), scale=(1.0, 1.0, 1.06), segments=11, rings=3)
+        o.dome("Olho", SKIN, 1.0, 0.5, rot=(-90, 0, 0), scale=(1.0, 1.0, 1.06), segments=10, rings=2)
         o.tube("Olho", INK, [(-0.86, -0.06, -0.30), (-0.48, -0.46, -0.46), (0.0, -0.60, -0.50), (0.48, -0.46, -0.46), (0.86, -0.06, -0.30)], 0.1, segments=4, cap_rings=0)
-    h.sphere("Rosto", SKIN_D, 0.86, pos=(0, 0.08, -3.05), scale=(1.0, 1.2, 0.95), segments=9, rings=5)
+    h.sphere("Rosto", SKIN_D, 0.86, pos=(0, 0.08, -3.05), scale=(1.0, 1.2, 0.95), segments=8, rings=4)
     casca(h, "Gorro", [volta((0, yy, 0.05), n, w, d, k=2.4) for yy, w, d in ((2.0, 3.3, 2.7), (2.2, 3.74, 3.08), (2.95, 3.5, 2.9))], lambda i, k: touca2, centros=[(0, 2.5, 0.05)] * 3)
     casca(h, "Gorro", [volta((0.3 * q, yy, 0.05), n, w, d, k=2.4) for q, (yy, w, d) in enumerate(((2.8, 3.2, 2.62), (3.9, 2.7, 2.2), (4.4, 1.5, 1.2)))], lambda i, k: touca,
           centros=[(0, 2.4, 0.05)] * 3, pontas=(None, (0.8, 4.1, 0.05)))
@@ -822,7 +827,7 @@ def cabeca_murcha(m, touca, touca2):
 def painel_caido(m, moldura):
     """O painel apagado, deitado no chão na frente dele."""
     m.separate("Painel")
-    p = Sub(m, (-0.3, 0.86, -5.5), (74, 0, 0))
+    p = Sub(m, (-0.5, 0.62, -6.9), (84, 7, 0))
     p.box("Painel", NOITE, (14.0, 4.0, 0.7))
     cantos = lp.rounded_outline([(-7.29, -2.29), (7.29, -2.29), (7.29, 2.29), (-7.29, 2.29)], 0.35, 1)
     p.loop("Moldura", moldura, [(x, v, -0.2) for x, v in cantos], 0.29, 0.34, (0, 0, 1), segments=5)
@@ -833,7 +838,7 @@ def portico_murcho():
     m = model("PorticoMurcho", 1900, view=(-0.55, 0.5, -1.4))
     m.separate("Olho")
     m.crisp = (("Olho",), 3)
-    pano(m, lambda metade, j: GREEN if ((j + 3 * metade) // 3) % 2 else YELLOW)
+    pano(m, lambda g, j: GREEN if g % 2 else YELLOW)
     cabeca_murcha(m, GREEN, YELLOW)
     painel_caido(m, YELLOW)
     for s in (-1, 1):
@@ -849,7 +854,7 @@ def portico_murcho_chegada():
     m.separate("Olho")
     m.crisp = (("Olho",), 3)
     black = c(38, 38, 54)
-    pano(m, lambda metade, j: black if (j // 2 + metade) % 2 else WHITE)
+    pano(m, lambda g, j: black if (j // 2 + g) % 2 else WHITE, gomos=8)
     cabeca_murcha(m, c(66, 70, 108), c(104, 110, 162))
     painel_caido(m, WHITE)
     coroa(m, (6.6, 1.75, -1.6), (10, 24, -62), 1.9, bolas=False)
@@ -924,15 +929,14 @@ def medalha_bronze():
 
 def garrafinha():
     """A Turbina do Zé, o energético da corrida: a garrafinha gorda de tampa vermelha, mascarada como a turma, com ZÉ no rótulo e o raio embaixo."""
-    m = model("Garrafinha", 520, view=(-0.4, 0.22, -1.4))
+    m = model("Garrafinha", 540, view=(-0.4, 0.22, -1.4))
     n = 12
-    perfil = [(0.0, 0.50, GREEN), (0.12, 0.65, GREEN), (0.66, 0.67, GREEN_D), (0.76, 0.60, GREEN_D), (0.86, 0.67, YELLOW), (1.50, 0.67, GREEN), (1.92, 0.40, GREEN), (2.06, 0.31, GREEN)]
-    casca(m, "Garrafa", [volta((0, y, 0), n, r, r) for y, r, _ in perfil], lambda i, k: perfil[i][2], centros=[(0, y, 0) for y, _, _ in perfil[:1]] + [(0, 1.0, 0)] * 6 + [(0, 2.0, 0)],
-          pontas=((0, 0, 0), None))
-    casca(m, "Mascara", [volta((0, y, 0), n, r, r) for y, r in ((1.47, 0.70), (1.66, 0.64), (1.88, 0.49))], lambda i, k: INK, centros=[(0, 1.5, 0)] * 3)
-    casca(m, "Tampa", [volta((0, y, 0), 10, r, r) for y, r in ((1.98, 0.38), (2.04, 0.43), (2.30, 0.42), (2.42, 0.28))], lambda i, k: RED, centros=[(0, 2.1, 0)] * 4, pontas=(None, (0, 2.45, 0)))
+    perfil = [(0.0, 0.50, GREEN), (0.12, 0.65, GREEN), (0.66, 0.67, GREEN_D), (0.76, 0.60, GREEN_D), (0.86, 0.67, YELLOW), (1.48, 0.67, INK), (1.68, 0.585, INK), (1.90, 0.42, GREEN),
+              (2.02, 0.32, GREEN)]
+    casca(m, "Garrafa", [volta((0, y, 0), n, r, r) for y, r, _ in perfil], lambda i, k: perfil[i][2], centros=[(0, 0, 0)] + [(0, 1.0, 0)] * 7 + [(0, 2.0, 0)], pontas=((0, 0, 0), None))
+    casca(m, "Tampa", [volta((0, y, 0), 9, r, r) for y, r in ((1.97, 0.43), (2.30, 0.43), (2.42, 0.28))], lambda i, k: RED, centros=[(0, 2.1, 0)] * 3, pontas=(None, (0, 2.45, 0)))
     for s in (-1, 1):
-        olho(m, "Olho", (s * 0.235, 1.70, -0.50), 0.23, olha=(-s * 0.10, -0.06), rot=(-10, -s * 12, 0), pupila=0.60, seg=9)
+        olho(m, "Olho", (s * 0.235, 1.69, -0.50), 0.23, olha=(-s * 0.10, -0.06), rot=(-10, -s * 12, 0), pupila=0.60, seg=8)
     L.nome(m, "Nome", "ZÉ", "Bungee-Regular", 0.38, pos=(0, 1.14, 0.52), cor=RED, fundo=0.19, bisel=0.0, frente=L.OLHA_Z, tol=0.03)
     raio = [(0.03, 0.27), (-0.19, -0.03), (-0.04, -0.03), (-0.09, -0.27), (0.18, 0.06), (0.02, 0.06)]
     m.slab("Raio", YELLOW, [(x * 1.05, y) for x, y in raio], 0.16, pos=(0, 0.38, -0.62), plane="XY")
@@ -946,32 +950,415 @@ def tenis_ouro():
     m = model("TenisOuro", 900, view=(-0.9, 0.45, -1.1))
     n = 12
 
-    def anel(y, rx, rz, z0, k):
-        # o bico afina para a frente
-        return [(x * (1 - 0.20 * min(max((-z - 0.35) / 0.9, 0.0), 1.0)), yy, z) for x, yy, z in volta((0, y, z0), n, rx, rz, k=k)]
+    def anel(y, r, frente, tras, k):
+        """A volta do tênis: de bico redondo na frente e calcanhar quadrado atrás (a canela do R15 é uma caixa), com um lado reto bem na ponta."""
+        out = []
+        for q in range(n):
+            a = 2 * math.pi * (q + 0.5) / n
+            si, co = math.sin(a), math.cos(a)
+            comp, kk = (frente, k) if co > 0 else (tras, 6.0)
+            out.append((math.copysign(r * abs(si) ** (2 / kk), si), y, -math.copysign(comp * abs(co) ** (2 / kk), co)))
+        return out
 
+    biqueira = (n - 2, n - 1, 0)
     for s, label in ((-1, "PeE"), (1, "PeD")):
         m.separate(label)
-        t = Sub(m, (s * 0.5, 0, 0), label=label)
-        casca(t, label, [anel(y, 0.55 * f, 0.96 * f, -0.36, 2.9) for y, f in ((0.0, 0.95), (0.08, 1.02), (0.24, 0.99))], lambda i, k: WHITE, centros=[(0, 0.12, -0.36)] * 3, pontas=((0, 0, -0.36), None))
-        corpo = [(0.22, 0.54, 0.93, -0.35, 2.9), (0.48, 0.55, 0.78, -0.20, 3.4), (0.72, 0.56, 0.58, 0.0, 6.0), (0.98, 0.56, 0.57, 0.0, 6.0)]
-        casca(t, label, [anel(*q) for q in corpo], lambda i, k: (label, GOLD, "Metal"), centros=[(0, y, z) for y, _, _, z, _ in corpo])
-        casca(t, label, [volta((0, y, 0), n, r, r, k=6.0) for y, r in ((0.92, 0.575), (1.02, 0.60), (1.10, 0.50))], lambda i, k: GOLD_L, centros=[(0, 0.95, 0)] * 3)
-        t.sphere(label, WHITE, 0.46, pos=(0, 0.31, -0.93), scale=(1.0, 0.66, 0.90), segments=9, rings=5)
+        t = Sub(m, (s * 0.54, 0, 0), label=label)
+        casca(t, label, [anel(y, 0.60 * f, 1.34 * f, 0.64 * f, 2.9) for y, f in ((0.0, 0.95), (0.08, 1.03), (0.24, 1.0))], lambda i, k: WHITE, centros=[(0, 0.12, -0.36)] * 3, pontas=((0, 0, -0.36), None))
+        corpo = [(0.22, 0.595, 1.29, 0.62, 2.8), (0.44, 0.60, 1.20, 0.61, 2.6), (0.60, 0.60, 0.92, 0.60, 3.0), (0.78, 0.60, 0.66, 0.60, 4.6), (1.0, 0.60, 0.60, 0.60, 6.0)]
+        casca(t, label, [anel(*q) for q in corpo], lambda i, k: WHITE if i < 2 and k in biqueira else (label, GOLD, "Metal"), centros=[(0, y, -0.2) for y, *_ in corpo])
+        casca(t, label, [anel(y, r, r, r, 6.0) for y, r in ((0.93, 0.61), (1.02, 0.645), (1.11, 0.55))], lambda i, k: GOLD_L, centros=[(0, 0.95, 0)] * 3)
         for k in range(2):
-            t.tube(label, WHITE, [(-0.33, 0.62 + 0.16 * k, -0.56 + 0.13 * k), (0, 0.70 + 0.16 * k, -0.69 + 0.12 * k), (0.33, 0.62 + 0.16 * k, -0.56 + 0.13 * k)], 0.07, segments=4, cap_rings=0)
-        # a asinha: três penas simples, uma peça só
+            y, z = 0.70 + 0.15 * k, -0.77 + 0.11 * k
+            t.tube(label, WHITE, [(-0.34, y - 0.05, z + 0.10), (0, y + 0.02, z - 0.02), (0.34, y - 0.05, z + 0.10)], 0.075, segments=5, cap_rings=0)
+        # a asinha: três penas simples, uma peça só, com o ombro azulado
+        w = Sub(Sub(t, (s * 0.58, 0.66, 0.14), (0, -s * 70, 0), label=label, scale=(0.42,) * 3), (0, 0, 0), (0, 0, s * 26), label=label)
         pena = [(0, -0.36), (0.80, -0.74), (1.10, -0.46), (1.02, -0.30), (1.60, -0.28), (1.56, 0.12), (2.10, 0.30), (1.98, 0.84), (0.70, 0.78), (0, 0.42)]
-        w = Sub(Sub(t, (s * 0.56, 0.66, 0.14), (0, -s * 70, 0), label=label, scale=(0.42,) * 3), (0, 0, 0), (0, 0, s * 26), label=label)
-        linha = [(s * x, y) for x, y in pena]
-        w.slab(label, WING, linha if s > 0 else linha[::-1], 0.42, plane="XY", bevel=0.13, segments=1)
+        ombro = [(-0.1, -0.24), (0.52, -0.34), (0.98, 0.06), (0.86, 0.48), (-0.1, 0.34)]
+        for forma, grosso, tinta in ((pena, 0.42, WING), (ombro, 0.62, WING_D)):
+            linha = [(s * x, y) for x, y in forma]
+            w.slab(label, tinta, linha if s > 0 else linha[::-1], grosso, plane="XY", bevel=0.12, segments=1)
+    m.pivot()
+    return m
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ a perua
+LARANJA, LARANJA_D, NATA = c(255, 124, 48), c(204, 78, 34), c(255, 240, 208)
+VIDRO, VIDRO_L, CROMO, PNEU = c(150, 214, 245), c(222, 246, 255), c(212, 222, 240), c(46, 46, 54)
+TURQUESA, COURO, FERRO = c(52, 190, 186), c(168, 100, 60), c(142, 154, 188)
+
+
+class Lata:
+    """A lataria da perua: um pão de forma. Cada altura é um retângulo de canto muito redondo (quadrado: 2 é o oval, 6 a caixa macia), e tudo o que mora
+    em cima dela (vidro, máscara, faixa, porta) pergunta aqui onde a pele passa."""
+    # altura, meia largura, meio comprimento da frente, o de trás, quadrado
+    LINHAS = [(1.12, 2.90, 6.46, 6.50, 5.5), (1.42, 3.10, 6.82, 6.80, 6.0), (2.30, 3.22, 6.98, 6.92, 6.0), (3.22, 3.20, 6.90, 6.90, 5.4), (3.72, 3.14, 6.72, 6.82, 5.0),
+              (5.66, 2.92, 6.12, 6.54, 4.2), (6.14, 2.80, 5.90, 6.38, 4.0), (6.58, 2.42, 5.42, 5.93, 3.6), (6.86, 1.72, 4.55, 5.05, 3.0)]
+
+    def corte(self, y):
+        for a, b in zip(self.LINHAS, self.LINHAS[1:]):
+            if y <= b[0]:
+                t = max((y - a[0]) / (b[0] - a[0]), 0.0)
+                return [p + (q - p) * t for p, q in zip(a[1:], b[1:])]
+        return self.LINHAS[-1][1:]
+
+    def sai(self, y, x, z, fora):
+        """O ponto (x, y, z) da pele, `fora` studs para fora."""
+        w, f, t, k = self.corte(y)
+        comp = f if z < 0 else t
+        n = Vector((math.copysign(abs(x / w) ** (k - 1) / w, x), 0, math.copysign(abs(z / comp) ** (k - 1) / comp, z))).normalized()
+        return (x + n.x * fora, y, z + n.z * fora)
+
+    def roda(self, y, a, fora=0.0):
+        """No ângulo a: 0 é a frente, 90 o lado direito, 180 a traseira."""
+        w, f, t, k = self.corte(y)
+        si, co = math.sin(math.radians(a)), math.cos(math.radians(a))
+        comp = f if co > 0 else t
+        return self.sai(y, math.copysign(w * abs(si) ** (2 / k), si), -math.copysign(comp * abs(co) ** (2 / k), co), fora)
+
+    def lado(self, y, z):
+        """Quanto a lateral está do meio, na altura y e no comprimento z."""
+        w, f, t, k = self.corte(y)
+        return w * max(1 - abs(z / (f if z < 0 else t)) ** k, 0.0) ** (1 / k)
+
+    def ponta(self, y, x, frente=True):
+        """O z da frente (ou da traseira) na altura y, a x do meio."""
+        w, f, t, k = self.corte(y)
+        q = max(1 - abs(x / w) ** k, 0.0) ** (1 / k)
+        return -f * q if frente else t * q
+
+    def faixa(self, y, t, abre, frente=True, fora=0.0):
+        """Pela frente (ou pela traseira), de t = -1 a 1, até `abre` graus de cada lado, em passos quase iguais."""
+        a = math.copysign(abre * abs(t) ** (self.corte(y)[3] / 2), t)
+        return self.roda(y, a if frente else 180 - a, fora)
+
+    def contorna(self, y, u, fora=0.0):
+        """A volta inteira em passos quase iguais: u de 0 a 1 é a frente (da esquerda para a direita), de 1 a 2 o lado direito (para trás), de 2 a 3 a
+        traseira e de 3 a 4 o lado esquerdo."""
+        q, t = int(u) % 4, u % 1
+        if q in (0, 2):
+            return self.faixa(y, 2 * t - 1 if q == 0 else 1 - 2 * t, 45, q == 0, fora)
+        a, b = self.roda(y, 45)[2], self.roda(y, 135)[2]
+        z = a + (b - a) * (t if q == 1 else 1 - t)
+        return self.sai(y, self.lado(y, z) * (1 if q == 1 else -1), z, fora)
+
+    def remendo(self, m, label, cor, y0, y1, abre, frente=True, fora=0.05, n=10, linhas=3, meio=1.0):
+        """Um pedaço de canto redondo deitado na pele (o vidro, a máscara). Devolve o contorno dele. meio: a altura no meio (a máscara afina no nariz)."""
+        aneis = []
+        for q in range(n + 1):
+            t = 0.985 * math.sin(math.pi / 2 * (2 * q / n - 1))
+            alto = (y1 - y0) / 2 * (1 - abs(t) ** 4.2) ** (1 / 4.2) * (meio + (1 - meio) * min(abs(t) / 0.42, 1.0) ** 2)
+            aneis.append([self.faixa((y0 + y1) / 2 + alto * (2 * r / linhas - 1), t, abre, frente, fora) for r in range(linhas + 1)])
+        casca(m, label, aneis, lambda i, k: cor, fecha=False, centros=[(a[0][0] * 0.4, (y0 + y1) / 2, a[0][2] * 0.4) for a in aneis])
+        return [a[-1] for a in aneis] + [a[0] for a in aneis[::-1]]
+
+
+PERUA_PORTA = (-2.6, 0.4, 3.0)  # a porta de correr: de z a z, e quanto ela desliza para trás
+
+
+def perua():
+    """A perua que leva a turma para a largada: um pão de forma laranja e nata, de cara mascarada, pálpebra de quem dormiu no volante, dois dentões
+    embaixo do para-choque sorridente, a faixa quadriculada na testa, a porta de correr e o bagageiro cheio, com os tênis pendurados pelo cadarço."""
+    m = model("PeruaCorrida", 7000, view=(0.95, 0.35, -1.2))
+    lata = Lata()
+    z0, z1, corre = PERUA_PORTA
+    eixo, raio = 4.5, 1.28
+    m.slide("PortaLado", (0, 0, 1), corre)
+    m.spin("RodaF", (0, raio, -eixo), (1, 0, 0))
+    m.spin("RodaT", (0, raio, eixo), (1, 0, 0))
+    m.spin("TenisD", (2.28, 7.42, 4.75), (0, 0, 1))
+    m.spin("TenisE", (-2.28, 7.42, -0.9), (0, 0, 1))
+    m.spin("TenisT", (-1.2, 7.42, 4.9), (1, 0, 0))
+    m.separate("Farol")
+    m.crisp = (("Farol",), 3)
+
+    # a lataria, com o buraco da porta
+    frente, tras, teto = (5, 15, 29, 43, 57, 70), (110, 123, 137, 151, 165, 175), 6.14
+
+    def anel(y):
+        aperta = min(lata.corte(y)[1] / lata.corte(teto)[1], 1.0) if y > teto else 1.0
+        meia = [lata.roda(y, a) for a in frente] + [(lata.lado(y, z * aperta), y, z * aperta) for z in (z0, (z0 + z1) / 2, z1, 1.9)] + [lata.roda(y, a) for a in tras]
+        return [lata.roda(y, 0)] + meia + [lata.roda(y, 180)] + [(-x, yy, z) for x, yy, z in meia[::-1]]
+
+    alturas = [q[0] for q in lata.LINHAS]
+    aneis = [anel(y) for y in alturas]
+    casca(m, "Corpo", aneis, lambda i, k: None if k in (7, 8) and 1 <= i <= 5 else LARANJA_D if i == 0 else LARANJA if i < 3 else NATA, centros=[(0, y, 0) for y in alturas],
+          pontas=(None, (0, 6.98, 0.25)))
+    casca(m, "Escuro", [aneis[0]], lambda i, k: INK, centros=[(0, 3, 0)], pontas=(None, (0, 1.1, 0)))
+    # a calha do teto
+    calha = [[lata.sai(y, x, z, fora) for x, _, z in anel(y)] for y, fora in ((6.02, 0.0), (6.12, 0.12), (6.26, 0.0))]
+    casca(m, "Corpo", calha, lambda i, k: LARANJA, centros=[(0, 6.12, 0)] * 3)
+
+    # a faixa quadriculada da corrida, da beirada de trás da porta até a da frente, dando a volta na perua
+    ya, yb = lata.roda(3.5, 45)[2], lata.roda(3.5, 135)[2]
+    de, ate = 1 + (z1 + 0.1 - ya) / (yb - ya), 5 + (z0 - 0.1 - ya) / (yb - ya)
+    passos = [de + (ate - de) * q / 1200 for q in range(1201)]
+    soma = [0.0]
+    for u, v in zip(passos, passos[1:]):
+        soma.append(soma[-1] + (Vector(lata.contorna(3.5, v)) - Vector(lata.contorna(3.5, u))).length)
+    n = 2 * round((soma[-1] / 0.56 - 1) / 2) + 1  # ímpar: o xadrez casa com o da porta dos dois lados
+    marcas, j = [], 0
+    for q in range(n + 1):
+        while j < 1200 and soma[j] < soma[-1] * q / n:
+            j += 1
+        marcas.append(passos[j])
+    casca(m, "Claro", [[lata.contorna(y, u, 0.05) for u in marcas] for y in (3.27, 3.71)], lambda i, k: ("Escuro", INK) if k % 2 else ("Claro", WHITE), fecha=False,
+          centros=[(0, 3.27, 0), (0, 3.71, 0)])
+
+    # os vidros: cada um deitado na pele, no fundo do caixilho cromado, com o risco de luz e (atrás) a cortininha
+    def janela(dona, a, b, y0, y1, s, sai=0.0, cortina=False):
+        zc, yc = (a + b) / 2, (y0 + y1) / 2
+        desce = (lata.lado(yc, b) - lata.lado(yc, a)) / (b - a)
+        tomba = math.degrees(math.atan2(lata.lado(y0, zc) - lata.lado(y1, zc), y1 - y0))
+        v = Sub(dona, (s * (lata.lado(yc, zc) + sai), yc, zc), (-tomba, math.degrees(math.atan2(s, -desce)), 0))
+        w, h = (b - a) / 2, (y1 - y0) / 2
+
+        def canto(mais, w0):
+            return [(x, y, w0) for x, y in lp.rounded_outline([(-w - mais, -h - mais), (w + mais, -h - mais), (w + mais, h + mais), (-w - mais, h + mais)], 0.46 + mais, 2)]
+        casca(v, "Cromo", [canto(0.19, -0.18), canto(0.10, 0.15), canto(-0.03, 0.04)], lambda i, k: CROMO, centros=[[(x * 0.93, y * 0.93, -0.3) for x, y, _ in canto(0.10, 0)]] * 3)
+        casca(v, "Vidro", [canto(-0.03, 0.04)], lambda i, k: VIDRO, centros=[(0, 0, -1)], pontas=(None, (0, 0, 0.05)))
+        u = -s * w * 0.45
+        casca(v, "Vidro", [[(u - 0.38, -h * 0.55, 0.07), (u + 0.38, h * 0.62, 0.07)], [(u - 0.12, -h * 0.55, 0.07), (u + 0.12 + 0.52, h * 0.62, 0.07)]], lambda i, k: VIDRO_L, fecha=False, centros=[(0, 0, -1)] * 2)
+        if cortina:
+            for d in (-1, 1):
+                casca(v, "Detalhe", [[(d * w * 0.95, h * 0.80, 0.08), (d * w * 0.95, -h * 0.5, 0.08)], [(d * w * 0.30, h * 0.94, 0.08), (d * w * 0.62, -h * 0.1, 0.08)]], lambda i, k: YELLOW, fecha=False,
+                      centros=[(0, 0, -1)] * 2)
+
+    alto, baixo = 5.52, 4.02
+    for s in (-1, 1):
+        janela(m, -5.35, -3.2, baixo, alto, s)
+        janela(m, 0.98, 3.1, baixo, alto, s, cortina=True)
+        janela(m, 3.62, 5.45, baixo, alto, s, cortina=True)
+    janela(m, z0 + 0.3, z1 - 0.3, baixo, alto, -1)
+    for lado, y0, y1, abre in ((True, 3.98, 5.62, 47), (False, 4.1, 5.5, 34)):
+        borda = lata.remendo(m, "Vidro", VIDRO, y0, y1, abre, lado, 0.05, n=10 if lado else 7, linhas=2)
+        m.tube("Cromo", CROMO, borda + borda[:1], 0.12, segments=4, cap_rings=0)
+    for x in (-1, 1):  # os riscos de luz do para-brisa
+        casca(m, "Vidro", [[lata.sai(y, x * 0.9 + d + 0.5 * v, lata.ponta(y, x * 0.9 + d + 0.5 * v), 0.09) for v, y in ((0, 4.3), (1, 5.3))] for d in (0.0, 0.3 if x < 0 else 0.16)], lambda i, k: VIDRO_L,
+              fecha=False, centros=[(0, 4.8, 0)] * 2)
+
+    # a porta de correr: uma almofada da mesma lata, com vidro, maçaneta, o número da corrida e o pedaço dela da faixa
+    porta = Sub(m, label="PortaLado")
+    colunas = (z0 - 0.06, z0 + 0.12, (z0 + z1) / 2, z1 - 0.12, z1 + 0.06)
+    linhas = ((1.34, 0), (1.52, 1), (2.30, 1), (3.22, 1), (3.72, 1), (5.66, 1), (6.0, 1), (6.16, 0))
+    aneis = [[(lata.lado(y, z) + (0.17 if cheio and 0 < q < 4 else -0.04), y, z) for q, z in enumerate(colunas)] for y, cheio in linhas]
+    casca(porta, "PortaLado", aneis, lambda i, k: LARANJA if i < 3 else NATA, fecha=False, centros=[(0, y, (z0 + z1) / 2) for y, _ in linhas])
+    quadros = [z0 + 0.12 + (z1 - z0 - 0.24) * q / 5 for q in range(6)]
+    casca(porta, "PortaLado", [[(lata.lado(y, z) + 0.21, y, z) for z in quadros] for y in (3.27, 3.71)], lambda i, k: WHITE if k % 2 else INK, fecha=False, centros=[(0, 3.27, -1), (0, 3.71, -1)])
+    janela(porta, z0 + 0.36, z1 - 0.36, baixo, alto, 1, sai=0.15)
+    porta.capsule("PortaLado", CROMO, 0.42, 0.08, pos=(lata.lado(3.0, z0) + 0.27, 2.98, z0 + 0.45), rot=(90, 0, 0), segments=6, rings=1)
+    for dona, s, sai in ((porta, 1, 0.17), (m, -1, 0.0)):
+        disco = Sub(dona, (s * (lata.lado(2.3, -1.1) + sai + 0.05), 2.30, -1.1), (0, -s * 90, 0))
+        disco.cylinder("Claro", WHITE, 0.14, 0.76, axis="Z", segments=16, bevel=0.04)
+        L.nome(disco, "Escuro", "7", "LuckiestGuy-Regular", 0.98, pos=(0, 0, 0.06), cor=INK, fundo=0.08, bisel=0.0, frente=L.OLHA_Z, tol=0.03)
+    m.tube("Cromo", CROMO, [(lata.lado(3.12, z) + 0.06, 3.12, z) for z in (z1 + 0.1, 2.0, z1 + corre + 0.2)], 0.06, segments=4, cap_rings=0)  # o trilho
+
+    # por dentro: a cabine clara e o banco turquesa, que aparecem com a porta aberta
+    fundo, x0, x1, za, zb, ya, yb = (0, 60, 0), -2.7, 2.86, z0 - 0.35, 1.0, 1.43, 6.1
+    casca(m, "Dentro", [[(x0, ya, z), (x0, yb, z), (x1, yb, z), (x1, ya, z)] for z in (za, zb)], lambda i, k: (c(255, 214, 150), c(255, 236, 200), None, c(120, 84, 74))[k],
+          centros=[[(-99, 3.7, z), (0, 99, z), (99, 3.7, z), (0, -99, z)] for z in (za, zb)])
+    for z, longe in ((za, -99), (zb, 99)):
+        casca(m, "Dentro", [[(x0, ya, z), (x0, yb, z), (x1, yb, z), (x1, ya, z)]], lambda i, k: c(255, 214, 150), centros=[(0, 3.7, longe)], pontas=(None, (0, 3.7, z)))
+    # o batente da porta
+    for z in (z0, z1):
+        casca(m, "Dentro", [[(lata.lado(y, z), y, z) for y in alturas[1:7]], [(x1 - 0.1 - 0.12 * k, y, z) for k, y in enumerate(alturas[1:7])]], lambda i, k: LARANJA_D, fecha=False,
+              centros=[(3, 3.7, z * 9 if z < 0 else 99)] * 2)
+    m.box("Dentro", c(120, 84, 74), (3.7, 0.7, 1.0), pos=(-0.45, 1.72, -0.2))
+    fofo(m, "Detalhe", TURQUESA, (4.3, 0.8, 1.5), (-0.45, 2.35, -0.35), k=4.5, n=2)
+    fofo(m, "Detalhe", TURQUESA, (4.3, 2.0, 0.6), (-0.45, 3.55, 0.45), (8, 0, 0), k=4.5, n=2)
+
+    # as rodas, com a faixa branca e a calota amarela, dentro do paralama gordo
+    for label, zc in (("RodaF", -eixo), ("RodaT", eixo)):
+        for s in (-1, 1):
+            r = Sub(m, (s * 3.04, raio, zc), (0, 0, -s * 90), label=label)
+            perfil = [(1.10, -0.42, PNEU), (raio, -0.20, PNEU), (raio, 0.16, PNEU), (1.12, 0.36, PNEU), (0.95, 0.40, WHITE), (0.70, 0.44, YELLOW), (0.30, 0.60, RED)]
+            casca(r, label, [volta((0, y, 0), 13, q, q) for q, y, _ in perfil], lambda i, k: perfil[i][2], centros=[(0, -0.2, 0)] * len(perfil))
+            casca(r, label, [volta((0, 0.60, 0), 13, 0.30, 0.30)], lambda i, k: RED, centros=[(0, -0.2, 0)], pontas=(None, (0, 0.76, 0)))
+
+            def arco(ang, longe, fora):
+                y, z = max(raio + longe * math.sin(math.radians(ang)), 1.12), zc + longe * math.cos(math.radians(ang))
+                return (s * (lata.lado(y, z) + fora), y, z)
+            casca(m, "Escuro", [[arco(-8 + 196 * q / 8, 1.56, 0.03) for q in range(9)]], lambda i, k: INK, fecha=False, centros=[(0, raio, zc)], pontas=(None, arco(0, 0.0, 0.03)))
+            m.tube("Corpo", LARANJA, [arco(-8 + 196 * q / 9, 1.60, 0.06) for q in range(10)], 0.21, segments=4, cap_rings=0)
+
+    # a cara: a máscara na testa do para-choque, os faróis de olho, o nariz, o sorriso cromado e os dentões
+    lata.remendo(m, "Escuro", INK, 1.94, 3.24, 58, fora=0.12, n=14, linhas=2, meio=0.62)
+    for s in (-1, 1):
+        x, y = s * 1.62, 2.60
+        inclina = math.degrees(math.atan2(lata.ponta(y, 1.9) - lata.ponta(y, 1.3), 0.6))
+        o = Sub(m, (x, y, lata.ponta(y, x) - 0.05), (0, -s * inclina, 0))
+        o.torus("Cromo", CROMO, 0.66, 0.11, rot=(90, 0, 0), segments=13, tube_segments=4)
+        olho(o, "Farol", (0, 0, 0.02), 0.62, olha=(-s * 0.10, -0.14), palpebra=(0.27, -s * 9), tampa=LARANJA, alto=1.0, seg=12)
+    fofo(m, "Corpo", LARANJA, (1.05, 0.86, 0.9), (0, 2.34, lata.ponta(2.34, 0) - 0.08), k=2.3, n=3)
+    sorriso = [lata.faixa(1.5, 2 * q / 11 - 1, 46, True, 0.26) for q in range(12)]
+    m.tube("Cromo", CROMO, [(x, 1.36 + 0.46 * (2 * q / 11 - 1) ** 2, z) for q, (x, _, z) in enumerate(sorriso)], 0.25, segments=6, cap_rings=2)
+    for s in (-1, 1):
+        fofo(m, "Claro", WHITE, (0.5, 0.62, 0.26), (s * 0.27, 0.98, lata.ponta(1.5, 0) - 0.22), (4, 0, 0), k=4.0, n=2)
+
+    # a traseira: lanternas, para-choque, escadinha e escapamento
+    for s in (-1, 1):
+        x = s * 2.2
+        m.dome("Cromo", CROMO, 0.5, 0.14, pos=(x, 2.55, lata.ponta(2.55, x, False) - 0.03), rot=(90, 0, 0), segments=12, rings=1)
+        m.dome("Detalhe", RED, 0.38, 0.26, pos=(x, 2.55, lata.ponta(2.55, x, False) + 0.03), rot=(90, 0, 0), segments=12, rings=2)
+    m.tube("Cromo", CROMO, [(x, 1.42, z) for x, _, z in (lata.faixa(1.5, 2 * q / 9 - 1, 46, False, 0.2) for q in range(10))], 0.22, segments=5, cap_rings=1)
+    trilhos = [[(x, y, lata.ponta(y, x, False) + 0.22) for y in (1.9, 3.3, 4.9, 6.1)] + [(x, 6.95, 5.75), (x, 7.36, 4.9)] for x in (0.66, 1.48)]
+    for t in trilhos:
+        m.tube("Cromo", CROMO, t, 0.075, segments=4, cap_rings=0)
+    for q, (a, b) in enumerate(zip(*[curva(t, 2) for t in trilhos])):
+        if q in (1, 2, 3, 5, 7):
+            m.tube("Cromo", CROMO, [a, b], 0.065, segments=4, cap_rings=0)
+    m.tube("Ferro", FERRO, [(-1.9, 0.92, 6.0), (-1.9, 0.86, 7.2)], 0.17, segments=8, cap_rings=1)
+
+    # o bagageiro e a mudança inteira em cima
+    grade = lp.rounded_outline([(-2.28, -3.7), (2.28, -3.7), (2.28, 4.9), (-2.28, 4.9)], 0.7, 2)
+    m.loop("Cromo", CROMO, [(x, 7.42, z) for x, z in grade], 0.1, normal=(0, 1, 0), segments=5)
+    for x, z in ((-1, -2.6), (1, -2.6), (-1, 0.7), (1, 0.7), (-1, 3.9), (1, 3.9)):
+        m.tube("Cromo", CROMO, [(x * 2.28, 7.42, z), (x * 2.2, 6.55, z)], 0.075, segments=4, cap_rings=0)
+    for z in (-2.7, -0.7, 1.3, 3.4):
+        m.box("Couro", COURO, (4.5, 0.1, 0.6), pos=(0, 7.1, z))
+    mala = Sub(m, (-0.85, 7.72, -2.2), (0, 12, 0))
+    fofo(mala, "Couro", COURO, (2.7, 1.16, 1.9), k=6, n=2)
+    for x in (-0.75, 0.75):
+        mala.box("Detalhe", YELLOW, (0.26, 1.2, 1.95), pos=(x, 0, 0))
+    m.capsule("Detalhe", GREEN, 1.5, 0.56, pos=(1.35, 7.68, -2.0), rot=(90, 0, 0), segments=9, rings=1)  # a sacola de viagem
+    m.cylinder("Detalhe", TURQUESA, 4.0, 0.66, pos=(0.05, 7.8, 0.1), axis="X", segments=11, bevel=0.12)  # o colchonete enrolado
+    for x in (-1.1, 1.1):
+        m.cylinder("Detalhe", YELLOW, 0.24, 0.71, pos=(x, 7.8, 0.1), axis="X", segments=11)
+    caixa = Sub(m, (-0.75, 7.15, 2.5), (0, -8, 0))  # o engradado da Turbina do Zé
+    caixa.box("Detalhe", YELLOW, (2.3, 0.85, 1.6), pos=(0, 0.43, 0), bevel=0.12)
+    for x in (-0.7, 0.0, 0.7):
+        for z in (-0.38, 0.38):
+            casca(caixa, "Detalhe", [volta((x, y, z), 6, r, r) for y, r in ((0.8, 0.26), (1.04, 0.26), (1.26, 0.22))], lambda i, k: RED if i else GREEN, centros=[(x, 0.9, z)] * 3,
+                  pontas=(None, (x, 1.3, z)))
+    cone = Sub(m, (1.35, 7.2, 2.5), (0, 20, -10))
+    casca(cone, "Corpo", [volta((0, y, 0), 10, r, r) for y, r in ((0.0, 0.56), (0.42, 0.42), (0.78, 0.29), (1.25, 0.12))], lambda i, k: ("Claro", WHITE) if i == 1 else LARANJA, centros=[(0, y, 0) for y in (0.0, 0.4, 0.8, 1.2)],
+          pontas=(None, (0, 1.3, 0)))
+    cone.box("Corpo", LARANJA, (1.3, 0.14, 1.3), pos=(0, 0.02, 0))
+
+    # os tênis pendurados pelo cadarço, a ponta para baixo e as solas para fora: um par de cada lado e um atrás
+    def pendura(label, preso, meio, cor, giro):
+        eixo_ = Matrix.Rotation(math.radians(giro), 4, "Y")
+        for lado, desce, cai in ((1, 0.0, -70), (-1, -0.34, -62)):
+            p = Vector(meio) + eixo_ @ Vector((0, desce, lado * 0.16))
+            t = Sub(m, tuple(p), (cai, giro + (0 if lado > 0 else 180), 0), label=label, scale=(1.14,) * 3)
+            q = 8
+            casca(t, label, [volta((0, yy, -0.14), q, 0.36 * f, 0.70 * f, k=2.5, giro=math.pi / q) for yy, f in ((-0.62, 0.96), (-0.42, 1.0))], lambda i, k: WHITE, centros=[(0, -0.5, -0.14)] * 2,
+                  pontas=((0, -0.63, -0.14), None))
+            corpo = [(-0.43, 0.345, 0.66, -0.14), (-0.24, 0.34, 0.56, -0.07), (0.02, 0.27, 0.32, 0.16)]
+            casca(t, label, [volta((0, yy, zz), q, rx, rz, k=2.3, giro=math.pi / q) for yy, rx, rz, zz in corpo], lambda i, k: WHITE if i == 0 and k in (q - 2, q - 1, 0) else cor,
+                  centros=[(0, yy - 0.2, zz) for yy, _, _, zz in corpo], pontas=(None, (0, -0.02, 0.16)))
+            m.tube(label, WHITE, [preso, tuple((Vector(preso) + p) / 2 + eixo_ @ Vector((0.24, 0.1, 0))), tuple(p + eixo_ @ Vector((0.1, 0, 0)))], 0.055, segments=4, cap_rings=0)
+
+    for label, s, z, cor in (("TenisD", 1, 4.75, BLUE), ("TenisE", -1, -0.9, RED)):
+        pendura(label, (s * 2.28, 7.42, z), (s * (lata.lado(5.0, z) + 0.46), 5.35, z), cor, 0 if s > 0 else 180)
+    pendura("TenisT", (-1.2, 7.42, 4.9), (-1.2, 5.35, lata.ponta(5.0, -1.2, False) + 0.46), GREEN, -90)
+    m.pivot()
+    return m
+
+
+# ---------------------------------------------------------------------------------------------------------------------- o pombo fotógrafo
+PENA, PENA_L, PENA_D, CABECA_P, PEITO = c(158, 166, 200), c(208, 214, 238), c(96, 104, 150), c(118, 126, 176), c(70, 196, 170)
+ASA_P, ROXO, CAQUI, CAQUI_D, BICO, PATA = c(186, 194, 224), c(156, 120, 210), c(222, 180, 104), c(172, 128, 70), c(255, 200, 60), c(255, 124, 150)
+# As juntas do pombo, como as da capivara. A Camera gira nos ombros, com as asas que a seguram: com o mesmo ângulo nas três ela sobe até o olho.
+JUNTAS_POMBO = {
+    "Corpo": (None, (0, 0.34, 0)), "Cabeca": ("Corpo", (0, 1.42, -0.08)), "AsaE": ("Corpo", (-0.56, 1.24, -0.02)), "AsaD": ("Corpo", (0.56, 1.24, -0.02)),
+    "Camera": ("Corpo", (0, 1.24, -0.02)), "Flash": ("Camera", (0.46, 1.76, -1.16)),
+}
+POSES_POMBO = {
+    "esperando": {"Cabeca": (0, 22, 4), "Corpo": (0, 6, 0)},
+    "mirando": {"Corpo": (4, 0, 0), "Cabeca": (10, 0, 7), "Camera": (34, 0, 0), "AsaE": (34, 0, 0), "AsaD": (34, 0, 0)},
+    "clique": {"Sobe": 0.1, "Corpo": (9, 0, 0), "Cabeca": (12, 0, 9), "Camera": (36, 0, 0), "AsaE": (36, 0, 0), "AsaD": (36, 0, 0)},
+    "comemorando": {"Sobe": 0.35, "Corpo": (6, 0, 5), "Cabeca": (14, 0, -8), "AsaE": (0, 0, -96), "AsaD": (30, 0, 8), "Camera": (30, 0, 0)},
+}
+
+
+def pombo():
+    """O pombo da praça que virou fotógrafo de jornal: gorducho, de máscara, chapéu com o cartão da imprensa, colete de mil bolsos e a câmera
+    antiga de flash redondo, que ele segura com as duas asas."""
+    m = model("PomboFotografo", 2700, view=(-0.55, 0.18, -1.4))
+    for label, (_, ponto) in JUNTAS_POMBO.items():
+        if label == "Corpo":
+            m.separate(label)
+        else:
+            m.spin(label, ponto, (1, 0, 0))
+    m.separate("Pe")
+    n = 16
+    perfil = [(0.28, 0.30, 0.30, 0.04), (0.40, 0.56, 0.60, 0.02), (0.66, 0.72, 0.78, -0.02), (0.96, 0.70, 0.74, -0.06), (1.20, 0.58, 0.60, -0.08), (1.38, 0.45, 0.47, -0.08), (1.54, 0.38, 0.40, -0.08)]
+
+    def pele(i, k):
+        return ROXO if i == 5 else PEITO if i == 4 else PENA_L if k in (n - 2, n - 1, 0, 1) else PENA
+    casca(m, "Corpo", [volta((0, y, z), n, rx, rz) for y, rx, rz, z in perfil], pele, centros=[(0, y, z) for y, _, _, z in perfil], pontas=((0, 0.25, 0.04), None))
+    # o colete aberto na frente, com os bolsos
+    colete = [(0.54, 0.74, 0.79, -0.01), (0.68, 0.77, 0.83, -0.02), (0.96, 0.75, 0.79, -0.06), (1.22, 0.62, 0.64, -0.08)]
+    casca(m, "Corpo", [volta((0, y, z), n, rx, rz) for y, rx, rz, z in colete], lambda i, k: None if k in (n - 1, 0) else CAQUI_D if i == 0 else CAQUI, centros=[(0, y, z) for y, _, _, z in colete])
+    for s in (-1, 1):
+        fofo(m, "Corpo", CAQUI_D, (0.34, 0.30, 0.13), (s * 0.53, 0.77, -0.60), (4, -s * 42, 0), k=5, n=2)
+    # o rabo em leque
+    rabo = Sub(m, (0, 0.42, 0.44), (-42, 0, 0))
+    for q in (-2, -1, 0, 1, 2):
+        pena = [(-0.08, 0.0), (-0.16, 0.55), (-0.14, 0.86), (0.0, 0.98), (0.14, 0.86), (0.16, 0.55), (0.08, 0.0)]
+        Sub(rabo, (0, -0.045 * abs(q), 0), (0, 19 * q, 0)).slab("Corpo", PENA_D if q % 2 == 0 else CABECA_P, pena[::-1], 0.1, plane="XZ")
+    # a alça da câmera em volta do pescoço
+    for s in (-1, 1):
+        m.tube("Corpo", RED, curva([(s * 0.40, 1.24, -0.84), (s * 0.50, 1.40, -0.40), (s * 0.40, 1.56, 0.12), (0, 1.56, 0.34)], 2), 0.05, segments=4, cap_rings=0)
+
+    # a cabeça redonda, a máscara com o nó, os olhos de quem está enquadrando e o bico
+    m.sphere("Cabeca", CABECA_P, 0.53, pos=(0, 1.90, -0.12), scale=(1.0, 0.96, 0.98), segments=14, rings=8)
+    casca(m, "Cabeca", [volta((0, y, -0.12), n, r, r * 0.98) for y, r in ((1.75, 0.515), (1.80, 0.55), (2.02, 0.55), (2.10, 0.51))], lambda i, k: INK, centros=[(0, 1.92, -0.12)] * 4)
+    for s, palpebra in ((-1, (0.33, 8)), (1, (0.14, -12))):
+        olho(m, "Cabeca", (s * 0.215, 1.95, -0.575), 0.215, olha=(-s * 0.08, -0.12), rot=(0, -s * 15, 0), palpebra=palpebra, tampa=CABECA_P, seg=10)
+        m.sphere("Cabeca", INK, 0.17, pos=(s * 0.15, 1.80, 0.46), rot=(20, 0, s * 26), scale=(0.62, 1.25, 0.4), segments=6, rings=4)
+    m.tube("Cabeca", BICO, [(0, 1.78, -0.58), (0, 1.74, -0.80), (0, 1.63, -0.95)], [0.13, 0.095, 0.035], segments=8, cap_rings=1)
+    m.sphere("Cabeca", WHITE, 0.09, pos=(0, 1.845, -0.66), scale=(1.35, 0.7, 0.8), segments=7, rings=4)
+    # o chapéu de repórter, meio de lado, com o cartão na fita
+    h = Sub(m, (0.02, 2.24, -0.10), (7, 0, -9), label="Cabeca")
+    aba = [(-0.02, 0.42), (-0.07, 0.80), (-0.01, 0.83), (0.06, 0.45)]
+    casca(h, "Cabeca", [[(x, yy + 0.06 * (abs(x) / 0.8) ** 2, z) for x, yy, z in volta((0, y, 0), n, r, r * 1.04)] for y, r in aba],
+          lambda i, k: CAQUI_D if i == 0 else CAQUI, centros=[(0, 0.0, 0), (0, 0.02, 0), (0, -0.05, 0), (0, -0.3, 0)])
+    copa = [(0.03, 0.46, 0.48), (0.17, 0.455, 0.475), (0.36, 0.42, 0.44), (0.46, 0.32, 0.35)]
+    casca(h, "Cabeca", [volta((0, y, 0), n, rx, rz) for y, rx, rz in copa], lambda i, k: RED if i == 0 else CAQUI, centros=[(0, 0.1, 0)] * 4, pontas=(None, (0, 0.40, 0)))
+    cartao = Sub(h, (-0.29, 0.22, -0.43), (-6, 32, 10))
+    cartao.box("Cabeca", WHITE, (0.34, 0.26, 0.04))
+    cartao.box("Cabeca", INK, (0.24, 0.06, 0.02), pos=(0, 0.04, -0.025))
+
+    # as asas gordas seguram a câmera com as pontas das penas
+    for s, label in ((-1, "AsaE"), (1, "AsaD")):
+        linha, rs = curva([(s * 0.54, 1.26, 0.06), (s * 0.88, 1.06, -0.20), (s * 0.84, 1.06, -0.62), (s * 0.56, 1.18, -0.92)], 2, [0.24, 0.29, 0.25, 0.14])
+        m.tube(label, ASA_P, linha, rs, segments=8, cap_rings=1)
+        for k in range(3):
+            m.capsule(label, WING_D, 0.26, 0.075, pos=(s * 0.47, 1.30 - 0.13 * k, -1.03), rot=(0, 0, 90), segments=6, rings=1)
+        pontas = [(-0.10, 0.18), (0.46, 0.06), (0.62, -0.08), (0.44, -0.16), (0.50, -0.32), (0.32, -0.35), (0.30, -0.50), (0.10, -0.46), (-0.18, -0.12)]
+        m.slab(label, WING_D, pontas if s < 0 else pontas[::-1], 0.12, pos=(s * 0.93, 1.0, -0.12), rot=(0, 0, s * 10), plane="ZY")
+
+    # a câmera de jornal antiga, com o flash de prato
+    k0 = Sub(m, (0, 1.24, -1.02), label="Camera")
+    fofo(k0, "Camera", c(92, 60, 48), (0.80, 0.60, 0.36), k=6, n=2)
+    k0.box("Camera", CROMO, (0.72, 0.12, 0.30), pos=(0, 0.32, 0))
+    k0.box("Camera", INK, (0.22, 0.17, 0.26), pos=(-0.14, 0.45, 0.0))
+    k0.cylinder("Camera", RED, 0.10, 0.065, pos=(0.20, 0.42, 0), segments=7)
+    lente = Sub(k0, (0, -0.02, 0), (-90, 0, 0))
+    anel = [(0.14, 0.28, CROMO), (0.25, 0.28, INK), (0.26, 0.21, INK), (0.44, 0.21, CROMO), (0.55, 0.245, CROMO), (0.56, 0.17, VIDRO)]
+    casca(lente, "Camera", [volta((0, y, 0), 12, r, r) for y, r, _ in anel], lambda i, k: anel[i][2], centros=[(0, y - 0.2, 0) for y, _, _ in anel], pontas=(None, None))
+    lente.dome("Camera", VIDRO, 0.175, 0.07, pos=(0, 0.555, 0), segments=12, rings=1)
+    k0.cylinder("Camera", c(142, 154, 188), 0.72, 0.06, pos=(0.46, 0.14, 0.02), segments=6)
+    prato = Sub(k0, (0.46, 0.52, -0.02), (-90, 0, 0))
+    casca(prato, "Camera", [volta((0, y, 0), 12, r, r) for y, r in ((-0.06, 0.10), (0.12, 0.33))], lambda i, k: c(142, 154, 188), centros=[(0, 0.1, 0)] * 2, pontas=((0, -0.08, 0), None))
+    casca(prato, "Camera", [volta((0, 0.12, 0), 12, 0.33, 0.33)], lambda i, k: CROMO, centros=[(0, -1, 0)], pontas=(None, (0, 0.0, 0)))
+    m.sphere("Flash", c(255, 250, 214), 0.135, pos=JUNTAS_POMBO["Flash"][1], segments=8, rings=5, material="Neon")
+
+    # os pés cor-de-rosa
+    for s in (-1, 1):
+        m.tube("Pe", PATA, [(s * 0.25, 0.42, 0.04), (s * 0.26, 0.09, 0.02)], 0.065, segments=6, cap_rings=1)
+        for giro, comp in ((-26, 0.34), (0, 0.38), (26, 0.34), (180, 0.22)):
+            a = math.radians(giro)
+            m.tube("Pe", PATA, [(s * 0.26, 0.075, 0.02), (s * 0.26 + comp * math.sin(a), 0.06, 0.02 - comp * math.cos(a))], [0.075, 0.06], segments=5, cap_rings=1)
     m.pivot()
     return m
 
 
 def build():
     return [portico_largada(), portico_chegada(), portico_murcho(), portico_murcho_chegada(), podio(), cronometro(), capivara(), fita(), medalha_ouro(), medalha_prata(),
-            medalha_bronze(), garrafinha(), tenis_ouro()]
+            medalha_bronze(), garrafinha(), tenis_ouro(), perua(), pombo()]
 
 
 if __name__ == "__main__":

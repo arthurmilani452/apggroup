@@ -388,13 +388,14 @@ def _both(*boxes):
 
 
 # o que colide em volta do Counter (u0, u1, y0, y1, d0, d1). Atrás, os lugares do atendente que aparece com o alarme ficam vazios
-# (CrowdRules.Spots: 1,5 atrás do balcão, a 5,6, 8,2 e 10,8 do meio)
+# (CrowdRules.Spots: 1,5 atrás do balcão, a 5,6, 8,2 e 10,8 do meio); na Joalheria a tampa aberta do porta-joias ocupa os dois do meio, e a caixa dela
+# manda o atendente para o de 10,8, senão ele apareceria dentro do espelho
 COUNTER_BOXES = dict(
     Pastelaria=_both((14.0, 16.4, 0.0, 6.2, 25.6, 31.0)),
     Quiosque=_both((10.5, 12.4, 0.0, 4.6, 19.0, 23.2)),
     Posto=_both((14.0, 15.6, 0.0, 6.0, 25.0, 31.0), (12.7, 15.6, 0.0, 14.0, 31.0, 33.5)),  # as rodas e as portas da cabine
     Eletronicos=_both((14.0, 16.4, 0.0, 6.2, 25.4, 31.0)),
-    Joalheria=_both((14.0, 15.4, 0.0, 6.2, 25.0, 31.0)),
+    Joalheria=[*_both((14.0, 15.4, 0.0, 6.2, 25.0, 31.0)), (-9.65, 9.65, 6.0, 15.0, 31.2, 33.3)],
 )
 
 
@@ -433,7 +434,7 @@ ROOM_BLOCKS = dict(
         Salao=[block("Sanca", 0, 16.3, 28, (30, 0.4, 0.4), (66, 206, 220), "Neon")],
     ),
     Joalheria=dict(
-        Balcao=[block("Tampa", 0, 6.3, 32.4, (28, 7, 0.6), (176, 58, 92), "Fabric"), block("Fecho", 0, 2.6, 24.8, (2.6, 2.2, 0.4), (255, 200, 61), "Metal")],
+        Balcao=[block("Tampa", 0, 6.3, 32.4, (19.2, 8, 0.6), (176, 58, 92), "Fabric"), block("Fecho", 0, 2.6, 24.8, (2.6, 2.2, 0.4), (255, 200, 61), "Metal")],
         Piso=[block("Marmore", 0, 0.05, 28, (83.8, 0.05, 51.8), (244, 240, 234), "Marble")],
         Salao=[block("Friso", 0, 15.8, 53.8, (60, 0.8, 0.4), (255, 200, 61), "Metal")],
         Vivo=[block("Bailarina", 10.4, 6.3, 29, (1.6, 3.4, 1.6), (150, 160, 184))],
@@ -475,13 +476,13 @@ MOOD = dict(
 )
 
 # a luz da frente do balcão, uma só por loja e sem sombra: (u, y, d) na frente dele, a cor, o alcance e a força. A loja com None fica só com a luz de
-# cima do caixa. (Quiosque e Joalheria: o lugar da luz delas é aqui)
+# cima do caixa.
 COUNTER_LIGHT = dict(
     Pastelaria=None,
-    Quiosque=None,
+    Quiosque=dict(at=(0.0, 11.0, 9.5), color=(255, 214, 164), range=26.0, brightness=1.5),
     Posto=dict(at=(0.0, 7.5, 19.0), color=(255, 206, 140), range=20.0, brightness=1.1),
     Eletronicos=dict(at=(0.0, 12.0, 13.5), color=(255, 248, 240), range=26.0, brightness=1.9),
-    Joalheria=None,
+    Joalheria=dict(at=(0.0, 12.0, 13.5), color=(255, 214, 150), range=28.0, brightness=1.7),
 )
 
 

@@ -9,6 +9,7 @@
 	  Times(plan, C) -> quando começa a frear, quando para (vazia: nunca)      Turn(plan, now, C) -> o ângulo, a velocidade
 	  Write(plan) -> o texto do atributo      Read(text) -> o plano, ou nil
 	  PodAngle(turn, pod, pods) -> o ângulo da cabine: 270 embaixo, 0, 90 no alto, 180      Pin(turn, pod, pods, radius) -> x, y do pino dela, do eixo
+	  Seat(turn, pod, pods, radius, seat, tall) -> x, y, z da raiz de quem está sentado nela, do eixo
 	  AtBottom(turn, pods), AtTop(turn, pods) -> a cabine de baixo e a de cima com a roda parada em turn
 
 	A FILA: New(now, pods) -> a roda vazia. Cada cabine leva uma pessoa; a roda para na primeira cabine que serve a alguém: a livre para quem está
@@ -125,6 +126,12 @@ end
 function WheelRides.Pin(turn: number, pod: number, pods: number, radius: number): (number, number)
 	local a = math.rad(WheelRides.PodAngle(turn, pod, pods))
 	return radius * math.cos(a), radius * math.sin(a)
+end
+
+-- o HumanoidRootPart de quem está sentado na cabine, a partir do eixo; tall = a altura da raiz dele (o boneco maior senta mais alto)
+function WheelRides.Seat(turn: number, pod: number, pods: number, radius: number, seat: any, tall: number): (number, number, number)
+	local x, y = WheelRides.Pin(turn, pod, pods, radius)
+	return x + seat.X, y + seat.Y + (tall - 2) / 2, seat.Z
 end
 
 local function podAt(angle: number, turn: number, pods: number): number

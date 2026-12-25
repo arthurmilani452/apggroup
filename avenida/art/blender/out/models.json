@@ -69551,5 +69551,909 @@
   },
   "drawn": 512,
   "script": "SalaArcade.py"
+ },
+ {
+  "name": "BalcaoPastelaria",
+  "triangles": 3116,
+  "limit": 3400,
+  "parts": [
+   "Barra_FFC83C",
+   "Botijao_5C82B0",
+   "Cana_96B04A",
+   "Escuro_2C262C",
+   "Ferro_423E4A",
+   "Latao_F4BE54_Metal",
+   "Luz_D69248_Neon",
+   "Madeira_CE8E52",
+   "Miolo_ECE8A4",
+   "Oleo_E29C2C",
+   "Pano_E63832",
+   "Pastel_F0AC46",
+   "Pivot",
+   "Tabua_962228",
+   "Tampo_FFEEC8",
+   "Tostado_CE7E32",
+   "Vidro_D6EEF4",
+   "Xadrez_FAFAFA"
+  ],
+  "part_centers": {
+   "Barra_FFC83C": [
+    -0.535,
+    7.82,
+    28.37
+   ],
+   "Botijao_5C82B0": [
+    15.4,
+    1.28,
+    28.4
+   ],
+   "Cana_96B04A": [
+    -15.384,
+    3.857,
+    28.3
+   ],
+   "Escuro_2C262C": [
+    -1.44,
+    2.91,
+    28.435
+   ],
+   "Ferro_423E4A": [
+    2.295,
+    2.963,
+    27.035
+   ],
+   "Latao_F4BE54_Metal": [
+    0.74,
+    5.776,
+    27.2
+   ],
+   "Luz_D69248_Neon": [
+    -7.775,
+    9.28,
+    27.55
+   ],
+   "Madeira_CE8E52": [
+    -0.785,
+    8.06,
+    27.94
+   ],
+   "Miolo_ECE8A4": [
+    -15.384,
+    5.606,
+    28.3
+   ],
+   "Oleo_E29C2C": [
+    15.4,
+    4.52,
+    28.4
+   ],
+   "Pano_E63832": [
+    0.0,
+    9.726,
+    28.37
+   ],
+   "Pastel_F0AC46": [
+    2.838,
+    4.762,
+    26.95
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua_962228": [
+    0.0,
+    2.19,
+    28.115
+   ],
+   "Tampo_FFEEC8": [
+    0.0,
+    7.555,
+    28.0
+   ],
+   "Tostado_CE7E32": [
+    2.813,
+    4.654,
+    27.075
+   ],
+   "Vidro_D6EEF4": [
+    -7.775,
+    8.12,
+    27.655
+   ],
+   "Xadrez_FAFAFA": [
+    0.0,
+    10.461,
+    28.385
+   ]
+  },
+  "min": [
+   -16.45,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   16.46,
+   17.722,
+   32.3
+  ],
+  "center": [
+   0.005,
+   8.836,
+   16.125
+  ],
+  "size": [
+   32.91,
+   17.772,
+   32.35
+  ],
+  "longest": 32.91,
+  "pivot": true,
+  "drawn": 3328,
+  "script": "SalaoPastelaria.py"
+ },
+ {
+  "name": "PisoPastelaria",
+  "triangles": 1054,
+  "limit": 1200,
+  "parts": [
+   "Barra_5C2A2A",
+   "Florzinha_E6D4AA",
+   "Ladrilho_CC9648",
+   "Pivot",
+   "Tijolo_9E3E30"
+  ],
+  "part_centers": {
+   "Barra_5C2A2A": [
+    0.0,
+    0.07,
+    28.025
+   ],
+   "Florzinha_E6D4AA": [
+    0.0,
+    0.135,
+    28.025
+   ],
+   "Ladrilho_CC9648": [
+    0.0,
+    0.097,
+    28.025
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tijolo_9E3E30": [
+    0.0,
+    0.102,
+    28.025
+   ]
+  },
+  "min": [
+   -41.92,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   41.92,
+   0.135,
+   53.95
+  ],
+  "center": [
+   0.0,
+   0.043,
+   26.95
+  ],
+  "size": [
+   83.84,
+   0.185,
+   54.0
+  ],
+  "longest": 83.84,
+  "pivot": true,
+  "drawn": 1054,
+  "script": "SalaoPastelaria.py"
+ },
+ {
+  "name": "SalaoPastelaria",
+  "triangles": 3485,
+  "limit": 3700,
+  "parts": [
+   "Amarelo_FFC83C",
+   "Azulejo_ECE0C4",
+   "Branco_FAFAFA",
+   "Caldo_C4D662",
+   "Carne_805032",
+   "Ceu_96C4D2",
+   "Escuro_2C262C",
+   "Garrafa_2C7046",
+   "Lampada_D69248_Neon",
+   "Lona_F2D69E",
+   "Madeira_CE8E52",
+   "Pano_E63832",
+   "Pastel_F0AC46",
+   "Pivot",
+   "Rejunte_B2A084",
+   "Tostado_CE7E32",
+   "Verde_5C9878"
+  ],
+  "part_centers": {
+   "Amarelo_FFC83C": [
+    0.0,
+    11.2,
+    28.059
+   ],
+   "Azulejo_ECE0C4": [
+    0.0,
+    5.505,
+    28.14
+   ],
+   "Branco_FAFAFA": [
+    -41.31,
+    9.78,
+    45.388
+   ],
+   "Caldo_C4D662": [
+    -41.51,
+    9.24,
+    26.25
+   ],
+   "Carne_805032": [
+    0.04,
+    9.25,
+    36.271
+   ],
+   "Ceu_96C4D2": [
+    0.0,
+    10.2,
+    27.15
+   ],
+   "Escuro_2C262C": [
+    -5.143,
+    13.58,
+    27.257
+   ],
+   "Garrafa_2C7046": [
+    -0.393,
+    14.72,
+    42.586
+   ],
+   "Lampada_D69248_Neon": [
+    0.031,
+    15.488,
+    26.983
+   ],
+   "Lona_F2D69E": [
+    0.0,
+    11.99,
+    28.145
+   ],
+   "Madeira_CE8E52": [
+    0.0,
+    8.97,
+    28.155
+   ],
+   "Pano_E63832": [
+    0.0,
+    9.5,
+    30.19
+   ],
+   "Pastel_F0AC46": [
+    0.0,
+    9.765,
+    27.099
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rejunte_B2A084": [
+    0.0,
+    2.74,
+    28.13
+   ],
+   "Tostado_CE7E32": [
+    0.0,
+    9.894,
+    27.093
+   ],
+   "Verde_5C9878": [
+    0.0,
+    6.543,
+    28.14
+   ]
+  },
+  "min": [
+   -41.92,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   41.92,
+   17.94,
+   53.98
+  ],
+  "center": [
+   0.0,
+   8.945,
+   26.965
+  ],
+  "size": [
+   83.84,
+   17.99,
+   54.03
+  ],
+  "longest": 83.84,
+  "pivot": true,
+  "drawn": 3515,
+  "script": "SalaoPastelaria.py"
+ },
+ {
+  "name": "VivoPastelaria",
+  "triangles": 841,
+  "limit": 1000,
+  "parts": [
+   "Aco_B0B8C6_Metal",
+   "Caldo_C4D662",
+   "Cana_96B04A",
+   "Corpo_46A258",
+   "Miolo_ECE8A4",
+   "Pivot",
+   "Vidro_D6EEF4",
+   "Volante_E63832",
+   "Volante_FFC83C"
+  ],
+  "part_centers": {
+   "Aco_B0B8C6_Metal": [
+    -12.216,
+    7.87,
+    26.95
+   ],
+   "Caldo_C4D662": [
+    -10.77,
+    6.595,
+    25.95
+   ],
+   "Cana_96B04A": [
+    -14.787,
+    8.753,
+    27.2
+   ],
+   "Corpo_46A258": [
+    -12.75,
+    7.82,
+    27.25
+   ],
+   "Miolo_ECE8A4": [
+    -15.414,
+    9.002,
+    27.228
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Vidro_D6EEF4": [
+    -10.77,
+    6.83,
+    25.95
+   ],
+   "Volante_E63832": [
+    -12.737,
+    8.398,
+    24.96
+   ],
+   "Volante_FFC83C": [
+    -12.75,
+    8.05,
+    25.18
+   ]
+  },
+  "min": [
+   -16.51,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   0.05,
+   9.671,
+   28.9
+  ],
+  "center": [
+   -8.23,
+   4.81,
+   14.425
+  ],
+  "size": [
+   16.56,
+   9.721,
+   28.95
+  ],
+  "longest": 28.95,
+  "pivot": true,
+  "spin_axes": {
+   "Volante": {
+    "point": [
+     -12.75,
+     8.05,
+     25.2
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 923,
+  "script": "SalaoPastelaria.py"
+ },
+ {
+  "name": "BalcaoQuiosque",
+  "triangles": 2678,
+  "limit": 3900,
+  "parts": [
+   "Areia_FCE2B6",
+   "BambuClaro_FDE0A8",
+   "Bambu_E8BA7A",
+   "Boca_B23040",
+   "Coco_98CE6A",
+   "Corda_FFF3D2",
+   "Friso_62C2BE",
+   "Fundo_4A302E",
+   "Mascara_2A2430",
+   "No_A26A4A",
+   "PalhaEscura_D8A264",
+   "Pivot",
+   "Prancha_FF947C",
+   "Prancha_FFD468",
+   "Prancha_FFF9EE",
+   "Tabua_C28A60",
+   "Trama_C4986C",
+   "Tubarao_6092C0"
+  ],
+  "part_centers": {
+   "Areia_FCE2B6": [
+    -10.996,
+    0.375,
+    20.95
+   ],
+   "BambuClaro_FDE0A8": [
+    1.35,
+    2.15,
+    20.81
+   ],
+   "Bambu_E8BA7A": [
+    0.115,
+    2.15,
+    20.896
+   ],
+   "Boca_B23040": [
+    -9.739,
+    4.439,
+    20.95
+   ],
+   "Coco_98CE6A": [
+    10.0,
+    5.59,
+    20.45
+   ],
+   "Corda_FFF3D2": [
+    1.33,
+    1.755,
+    20.71
+   ],
+   "Friso_62C2BE": [
+    0.715,
+    4.993,
+    20.95
+   ],
+   "Fundo_4A302E": [
+    0.0,
+    2.15,
+    22.86
+   ],
+   "Mascara_2A2430": [
+    -10.612,
+    5.995,
+    20.95
+   ],
+   "No_A26A4A": [
+    0.216,
+    4.012,
+    20.61
+   ],
+   "PalhaEscura_D8A264": [
+    1.33,
+    3.427,
+    20.865
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prancha_FF947C": [
+    0.725,
+    5.996,
+    20.95
+   ],
+   "Prancha_FFD468": [
+    10.574,
+    7.467,
+    20.204
+   ],
+   "Prancha_FFF9EE": [
+    0.62,
+    4.019,
+    20.95
+   ],
+   "Tabua_C28A60": [
+    -12.34,
+    0.86,
+    20.761
+   ],
+   "Trama_C4986C": [
+    1.566,
+    1.74,
+    20.664
+   ],
+   "Tubarao_6092C0": [
+    -9.872,
+    4.85,
+    20.865
+   ]
+  },
+  "min": [
+   -12.92,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   12.95,
+   9.7,
+   23.67
+  ],
+  "center": [
+   0.015,
+   4.825,
+   11.81
+  ],
+  "size": [
+   25.87,
+   9.75,
+   23.72
+  ],
+  "longest": 25.87,
+  "pivot": true,
+  "drawn": 2690,
+  "script": "SalaoQuiosque.py"
+ },
+ {
+  "name": "PisoQuiosque",
+  "triangles": 898,
+  "limit": 1900,
+  "parts": [
+   "Areia_F8DAA8",
+   "DeckClaro_C28A60",
+   "Deck_A26A4A",
+   "Onda_E2BA88",
+   "Pivot",
+   "Toalha_FF947C",
+   "Vao_4A302E"
+  ],
+  "part_centers": {
+   "Areia_F8DAA8": [
+    0.0,
+    0.09,
+    19.1
+   ],
+   "DeckClaro_C28A60": [
+    -0.979,
+    0.1,
+    18.09
+   ],
+   "Deck_A26A4A": [
+    -0.084,
+    0.1,
+    19.06
+   ],
+   "Onda_E2BA88": [
+    -1.556,
+    0.093,
+    18.625
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Toalha_FF947C": [
+    0.0,
+    0.112,
+    13.3
+   ],
+   "Vao_4A302E": [
+    -0.052,
+    0.102,
+    19.12
+   ]
+  },
+  "min": [
+   -42.4,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   42.4,
+   0.139,
+   36.6
+  ],
+  "center": [
+   0.0,
+   0.045,
+   18.275
+  ],
+  "size": [
+   84.8,
+   0.189,
+   36.65
+  ],
+  "longest": 84.8,
+  "pivot": true,
+  "drawn": 981,
+  "script": "SalaoQuiosque.py"
+ },
+ {
+  "name": "SalaoQuiosque",
+  "triangles": 3438,
+  "limit": 4200,
+  "parts": [
+   "BambuClaro_FDE0A8",
+   "Bambu_E8BA7A",
+   "Ceu0_FFE0A0",
+   "Ceu1_FFBE82",
+   "Ceu2_FF947C",
+   "Ceu3_BA7496",
+   "Corda_FFF3D2",
+   "Espuma_FFF9EE",
+   "MarClaro_62C2BE",
+   "MarFundo_1C6C86",
+   "Mar_3092A2",
+   "Morro_7E5A8A",
+   "MuretaB_C28A60",
+   "No_A26A4A",
+   "Palha_EEBE7C",
+   "Pivot",
+   "Sol_965628_Neon",
+   "Teto_D8A264",
+   "Vao_4A302E"
+  ],
+  "part_centers": {
+   "BambuClaro_FDE0A8": [
+    0.0,
+    8.65,
+    19.085
+   ],
+   "Bambu_E8BA7A": [
+    0.0,
+    8.65,
+    19.085
+   ],
+   "Ceu0_FFE0A0": [
+    0.0,
+    12.4,
+    19.085
+   ],
+   "Ceu1_FFBE82": [
+    0.0,
+    9.59,
+    19.085
+   ],
+   "Ceu2_FF947C": [
+    0.0,
+    9.441,
+    19.085
+   ],
+   "Ceu3_BA7496": [
+    0.0,
+    15.4,
+    19.085
+   ],
+   "Corda_FFF3D2": [
+    0.0,
+    10.75,
+    19.075
+   ],
+   "Espuma_FFF9EE": [
+    0.0,
+    6.666,
+    19.085
+   ],
+   "MarClaro_62C2BE": [
+    0.0,
+    5.293,
+    19.085
+   ],
+   "MarFundo_1C6C86": [
+    0.0,
+    7.77,
+    19.085
+   ],
+   "Mar_3092A2": [
+    0.0,
+    7.114,
+    19.085
+   ],
+   "Morro_7E5A8A": [
+    -33.97,
+    11.572,
+    32.055
+   ],
+   "MuretaB_C28A60": [
+    0.0,
+    9.075,
+    19.085
+   ],
+   "No_A26A4A": [
+    0.0,
+    9.075,
+    19.085
+   ],
+   "Palha_EEBE7C": [
+    0.0,
+    11.65,
+    19.085
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sol_965628_Neon": [
+    0.0,
+    10.475,
+    36.53
+   ],
+   "Teto_D8A264": [
+    0.0,
+    12.006,
+    19.085
+   ],
+   "Vao_4A302E": [
+    0.0,
+    9.075,
+    19.085
+   ]
+  },
+  "min": [
+   -42.5,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   42.5,
+   17.2,
+   36.67
+  ],
+  "center": [
+   0.0,
+   8.575,
+   18.31
+  ],
+  "size": [
+   85.0,
+   17.25,
+   36.72
+  ],
+  "longest": 85.0,
+  "pivot": true,
+  "drawn": 3616,
+  "script": "SalaoQuiosque.py"
+ },
+ {
+  "name": "VivoQuiosque",
+  "triangles": 726,
+  "limit": 1050,
+  "parts": [
+   "Haste_A26A4A",
+   "Haste_E8BA7A",
+   "Leque_2A2430",
+   "Leque_4C8E4E",
+   "Leque_70B65C",
+   "Leque_825638",
+   "Leque_A8D678",
+   "Leque_FFF9EE",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Haste_A26A4A": [
+    0.019,
+    16.81,
+    13.0
+   ],
+   "Haste_E8BA7A": [
+    0.0,
+    16.75,
+    12.99
+   ],
+   "Leque_2A2430": [
+    0.0,
+    15.1,
+    12.942
+   ],
+   "Leque_4C8E4E": [
+    0.422,
+    15.292,
+    13.0
+   ],
+   "Leque_70B65C": [
+    0.422,
+    15.292,
+    13.0
+   ],
+   "Leque_825638": [
+    0.0,
+    15.4,
+    13.0
+   ],
+   "Leque_A8D678": [
+    0.422,
+    15.323,
+    13.0
+   ],
+   "Leque_FFF9EE": [
+    0.0,
+    15.04,
+    12.16
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -3.656,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   4.5,
+   17.7,
+   17.28
+  ],
+  "center": [
+   0.422,
+   8.825,
+   8.615
+  ],
+  "size": [
+   8.156,
+   17.75,
+   17.33
+  ],
+  "longest": 17.75,
+  "pivot": true,
+  "spin_axes": {
+   "Leque": {
+    "point": [
+     0.0,
+     15.4,
+     13.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 734,
+  "script": "SalaoQuiosque.py"
  }
 ]

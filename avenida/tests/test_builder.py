@@ -2,6 +2,7 @@ import base64
 import json
 import math
 import os
+import pickle
 import re
 import shutil
 import struct
@@ -160,16 +161,33 @@ def _color(item):
 
 
 _BUILT = {}
+# o que a montagem deixa na memória e os testes consultam depois: sai e volta junto com o arquivo
+_LISTS = (("common", "ANCHORS"), ("common", "BOXES"), ("lawn", "PIECES"), ("lawn", "REPLACED"))
+
+
+def save_map(path):
+    """Monta a avenida em path e guarda ao lado (path + ".listas") o que a montagem deixou na memória: a rodada inteira usa os dois."""
+    build.build(path)
+    with open(path + ".listas", "wb") as f:
+        pickle.dump([list(getattr(sys.modules[module], name)) for module, name in _LISTS], f)
 
 
 def _workspace(tmp_path):
-    """O Workspace do lugar montado, lido de novo a cada chamada: cada teste mexe na cópia dele. Montar leva uns 8 s de processador e sai
-    sempre igual, então só a primeira chamada de cada processo monta (ou lê o arquivo de AVENIDA_MAPA, que a rodada inteira monta uma vez
-    no começo). Quem troca uma função ou um número do gerador (monkeypatch) chama o build.build direto, nunca esta."""
-    if "place" not in _BUILT:
-        ready = os.environ.get("AVENIDA_MAPA")
-        with open(ready or build.build(str(tmp_path / "m.rbxlx")), "rb") as f:
+    """O Workspace do lugar montado, lido de novo a cada chamada (cada teste mexe na cópia dele), com as listas do gerador como a montagem as
+    deixou. Montar leva uns 8 s de processador e sai sempre igual, então só a primeira chamada de cada processo monta (ou lê o AVENIDA_MAPA,
+    que a rodada inteira monta uma vez no começo, com save_map). Quem troca uma função ou um número do gerador (monkeypatch) chama o
+    build.build direto, nunca esta."""
+    if not _BUILT:
+        path = os.environ.get("AVENIDA_MAPA")
+        if not path:
+            path = str(tmp_path / "m.rbxlx")
+            save_map(path)
+        with open(path + ".listas", "rb") as f:
+            _BUILT["lists"] = pickle.load(f)
+        with open(path, "rb") as f:
             _BUILT["place"] = f.read()
+    for (module, name), kept in zip(_LISTS, _BUILT["lists"]):
+        getattr(sys.modules[module], name)[:] = kept
     root = ET.fromstring(_BUILT["place"])
     return next(i for i in root.findall("Item") if i.get("class") == "Workspace")
 

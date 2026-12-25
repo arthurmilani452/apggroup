@@ -18,7 +18,7 @@ export type Pose = { [string]: number }
 export type Look = { X: number, Z: number, W: number, Since: number } -- a pessoa: onde está (frame da bancada), o peso do olhar e há quanto tempo chegou
 export type Extra = { Shape: string, At: CFrame, Size: Vector3, Color: number, Material: string?, Alpha: number? }
 
--- as medidas dos modelos (art/blender/Malas.py): tests/test_malas_poses.py confere com o models.json quando eles existem
+-- as medidas dos modelos (art/blender/Malas.py): tests/malas_cena_spec.luau confere as juntas com o out/models.json
 MalaPose.Top = 2.9 -- o tampo
 MalaPose.Slots = { -2.7, 0, 2.7 }
 MalaPose.SlotZ = 0.9

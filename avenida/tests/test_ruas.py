@@ -17,8 +17,11 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 import build  # noqa: E402
 import common  # noqa: E402
 import decor  # noqa: E402
+import estica  # noqa: E402
 import ruas  # noqa: E402
 import shops  # noqa: E402
+import small_shops  # noqa: E402
+import travessas  # noqa: E402
 import world  # noqa: E402
 from PIL import Image  # noqa: E402
 from rbxlx import Inst  # noqa: E402
@@ -27,6 +30,7 @@ AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
 PICTURES = ("calcada_caquinho", "calcadao_ondas", "calcada_nobre", "areia_beira", "poca_luz")
 DRAFT = {name: f"rbxassetid://{9001 + k}" for k, name in enumerate((*PICTURES, "lua"))}  # IDs de mentira: as imagens novas "enviadas"
 ZONES = (1, 2, 3, 5)
+OPEN = range(1, common.MAP["ActiveZones"] + 1)
 # quantas peças cada zona ganhou (e o teto: menos peças, maiores)
 CAME_IN = {
     1: {"ArvoreRedonda": 4, "Bandeirinhas": 1, "Orelhao": 1, "VaralRoupa": 1},
@@ -106,50 +110,67 @@ def ruas_do_mapa(mapa):
 # ------------------------------------------------------------------ o chão e o poste
 
 def test_each_zone_walks_on_its_own_ground(avenida):
-    """A calçada de cada zona tem a imagem dela, repetida no tamanho certo; a do Deserto é o ladrilho de sempre na cor da areia; a
-    Cidade Neon e as zonas de trás ficam como eram. A placa que colide é a mesma."""
+    """A faixa de andar da calçada de cada zona tem a imagem dela, repetida no tamanho certo; a do Deserto é o ladrilho de sempre na cor da
+    areia; a Cidade Neon e as zonas sem imagem ficam no ladrilho. A faixa de serviço (até travessas.SPLIT) é o ladrilho miúdo tingido, na cor da
+    zona. As duas cobrem a zona inteira dos dois lados da avenida, menos a boca da travessa, e colidem."""
     paving = build.read_asset_ids()[world.PAVING]
-    seen = collections.Counter()
+    walked = collections.Counter()
     for p in _named(avenida, "Sidewalk"):
         n = _zone(_pos(p)[0])
+        service = abs(_pos(p)[2]) < travessas.SPLIT
         (tex,) = [c for c in p.children if c.cls == "Texture"]
         tile = (tex.props["StudsPerTileU"], tex.props["StudsPerTileV"])
         look = ruas.GROUND.get(n)
-        if look and look["walk"]["image"]:
+        if look and look["walk"]["image"] and not service:
             assert tex.props["Texture"].url == DRAFT[look["walk"]["image"]], n
             assert sorted(tile) == pytest.approx(sorted(look["walk"]["tile"])), n
         else:
-            assert tex.props["Texture"].url == paving and tile == (world.PAVING_TILE, world.PAVING_TILE), n
+            assert tex.props["Texture"].url == paving and tile == ((travessas.SERVICE_TILE,) * 2 if service else ruas.PLAIN_TILE), n
+        if service and n in OPEN:
+            assert _rgb(p) == travessas.ZONES[n]["service"], n
         if n == 3:
             r, g, b = _rgb(p)
             assert r > g > b and r - b > 60, "a calçada do Deserto é cor de areia"
         assert p.props.get("CanCollide") is not False and _size(p)[1] == pytest.approx(decor.SIDEWALK - decor.FLOOR)
-        seen[n] += 1
-    assert all(seen[n] >= 20 for n in (*ZONES, 4)), seen
+        walked[n, service] += _size(p)[0]
+    whole = 2 * (common.MAP["ZoneLength"] - 2 * travessas.MOUTH)  # os dois lados, sem a boca da travessa da zona
+    for n in OPEN:
+        assert walked[n, True] == walked[n, False] == pytest.approx(whole), (n, walked)
 
 
 def test_ground_colours_differ_between_zones():
-    """Pista, meio-fio e poste: nenhuma zona repete a cor da outra (a cara vem do chão e da cor)."""
-    for key in ("asphalt", "curb"):
-        colours = [ruas.GROUND[n][key] for n in ZONES]
-        assert len(set(colours)) == len(colours), key
-    poles = [ruas.LAMPS[n]["pole"] for n in ZONES]
-    assert len(set(poles)) == 4 and len({ruas.LAMPS[n]["model"] for n in ZONES}) == 4
+    """Pista, meio-fio, faixa de serviço, imagem do asfalto e poste: nenhuma zona repete a da outra (a cara vem do chão e da cor)."""
+    looks = [travessas.ZONES[n] for n in OPEN]
+    for key, colours in (("road", [z["road"] for z in looks]), ("image", [z["image"] for z in looks]), ("service", [z["service"] for z in looks]),
+                         ("curb", [z["curb"]["Pedra"] for z in looks]), ("gutter", [z["curb"]["Sarjeta"] for z in looks])):
+        assert len(set(colours)) == len(colours) == len(OPEN), key
+    lamps = list(ruas.LAMPS.values())
+    assert set(ZONES) <= set(ruas.LAMPS) and len({row["pole"] for row in lamps}) == len({row["model"] for row in lamps}) == len(lamps)
+
+
+def _avenue_lamps(mapa):
+    """{zona: [(poste, x, lado)]} dos postes da calçada da avenida (a linha world.LAMP_Z), até a barreira."""
+    out = collections.defaultdict(list)
+    for m, _ in _walk(mapa):
+        if m.cls == "Model" and str(m.attributes.get("Model3D", "")).startswith("Poste"):
+            x, _, z = _pos([c for c in m.children if c.name == "Anchor"][0])
+            if world.X0 <= x < world.BARRIER_X and abs(abs(z) - world.LAMP_Z) < 1e-6:
+                out[_zone(x)].append((m, x, 1 if z > 0 else -1))
+    return out
 
 
 def test_lamps_changed_only_the_model(mapa):
-    """Os postes estão nos lugares de sempre (dez por zona), com o modelo da zona, a coluna que colide e a luz de antes."""
-    lamps = [m for m, _ in _walk(mapa) if m.cls == "Model" and str(m.attributes.get("Model3D", "")).startswith("Poste")
-             and abs(abs(_pos([c for c in m.children if c.name == "Anchor"][0])[2]) - (world.WALK0 + world.WALK1) / 2) < 0.6]
-    by_zone = collections.defaultdict(list)
-    for m in lamps:
-        x, _, z = _pos([c for c in m.children if c.name == "Anchor"][0])
-        if x < world.BARRIER_X:
-            by_zone[_zone(x)].append((m, x, 1 if z > 0 else -1))
-    for n in range(1, 6):
-        assert len(by_zone[n]) == 10, (n, len(by_zone[n]))
+    """Os postes estão na linha deles (world.LAMP_Z, a faixa de serviço), nos lugares da conta (world.LAMP_X), todos: nenhum some na frente da
+    porta de uma lojinha. Cada zona tem de cada lado pelo menos os da planta de antes (um a cada 40) e a avenida tem mais um por zona de cada
+    lado, o da boca da travessa; todos com o modelo da zona, a coluna que colide e a luz de antes."""
+    by_zone = _avenue_lamps(mapa)
+    before = int(estica.MAPA["ZoneLength"] // 40)
+    assert sorted(by_zone) == list(OPEN) and sum(map(len, by_zone.values())) == 2 * len(OPEN) * (before + 1)
+    for n in OPEN:
+        want = sorted((x, side) for side in (1, -1) for x in world.lamp_xs(side) if _zone(x) == n)
+        assert sorted((x, side) for _, x, side in by_zone[n]) == want, n
+        assert min(sum(side == k for _, side in want) for k in (1, -1)) >= before, (n, want)
         for m, x, side in by_zone[n]:
-            assert x in world.lamp_xs(side), (n, x, side)
             if n in ruas.LAMPS:
                 assert m.attributes["Model3D"] == ruas.LAMPS[n]["model"], n
             else:
@@ -180,8 +201,10 @@ def test_few_big_pieces_and_the_small_ones_left(mapa, ruas_do_mapa):
 
 def test_new_pieces_stay_out_of_the_way(ruas_do_mapa):
     """O que colide fica fora da pista e das duas pistas dos pedestres, e longe da porta de cada loja; o que passa por cima da avenida
-    passa bem no alto."""
-    lane = world.WALK0 + 1.6  # os pedestres andam em |z| 19,5 (0,6 da beira) com 1 stud de corpo
+    passa bem no alto. A calçada tem duas faixas (travessas.py): os pedestres andam na de fora, com 1 stud de corpo para cada lado
+    (world.LANE_Z), e o que colide mora na de serviço, entre a pista e ela, ou depois da calçada."""
+    lane = world.LANE_Z - 1.0  # a beira de dentro da pista dos pedestres
+    assert world.WALK0 < world.LAMP_Z < travessas.SPLIT <= lane < world.WALK1
     doors = [shops.center_x(sid) for sid in common.SHOPS]
     solid = 0
     for p, path in _walk(ruas_do_mapa):
@@ -192,8 +215,9 @@ def test_new_pieces_stay_out_of_the_way(ruas_do_mapa):
         if p.props.get("CanCollide") is not False:
             assert p.name == "Hitbox", (p.name, path)
             solid += 1
-            assert abs(z) - hz > lane, (path, round(x, 1), round(z, 1))
-            assert abs(z) - hz > world.WALK1 or "Orelhao" in path, ("só o orelhão fica na calçada", path)
+            beyond, service = abs(z) - hz > world.WALK1, world.WALK0 <= abs(z) - hz and abs(z) + hz <= travessas.SPLIT
+            assert beyond or service, (path, round(x, 1), round(abs(z) - hz, 2), round(abs(z) + hz, 2))
+            assert beyond or "Orelhao" in path, ("só o orelhão fica na calçada", path)
             assert all(abs(x - c) > hx + 9 for c in doors), (path, round(x, 1))
         elif abs(z) - hz < world.ROAD_HALF:
             assert y - hy > decor.SIDEWALK + 8, (p.name, path, round(y - hy, 1))
@@ -250,12 +274,34 @@ def _tops(p):
     return out
 
 
-def test_pools_of_light_do_not_flicker(lugar):
-    """A poça de luz embaixo de cada poste das quatro zonas: uma imagem deitada, apagada de dia, sem PointLight; uma peça só para cada par
-    de postes (um de cada lado). A face dela fica longe (POOL_LIFT) da face de cima de toda peça que está embaixo: faixa da rua, calçada,
-    meio-fio, tapete de loja, base de placa, deque."""
+def _pool_spots(part):
+    """O (x, z) do meio de cada poça de luz desenhada na peça. Na face de cima do Roblox, o X da tela fica no Z da peça e o Y da tela no -X dela
+    (o rua_check.py mede no servidor)."""
+    (x, _, z), (w, _, d) = _pos(part), _size(part)
+    (gui,) = part.children
+    out = []
+    for img in gui.children:
+        (ax, _, ay, _), (sx, _, sy, _) = img.props["Position"].v, img.props["Size"].v
+        out.append((x + (0.5 - ay - sy / 2) * w, z + (ax + sx / 2 - 0.5) * d))
+    return out
+
+
+def test_every_lamp_has_its_pool_of_light(lugar, mapa):
+    """Cada poste das zonas com chão próprio (ruas.LAMPS), dos que estão mesmo no mapa, tem a poça de luz dele, uma só; e nenhuma poça sobra sem
+    poste."""
+    lamps = sorted((round(x, 3), side) for n in ruas.LAMPS for _, x, side in _avenue_lamps(mapa)[n])
+    pools = sorted((round(x, 3), 1 if z > 0 else -1) for part in _named(lugar, "PocaLuz") for x, z in _pool_spots(part))
+    dark, alone = sorted(set(lamps) - set(pools)), sorted(set(pools) - set(lamps))
+    assert (dark, alone) == ([], []), f"postes sem poça de luz (x, lado): {dark}; poças sem poste: {alone}"
+    assert pools == lamps
+
+
+def test_pools_of_light_do_not_flicker(lugar, mapa):
+    """A poça de luz embaixo dos postes de cada zona com chão próprio: uma imagem deitada, apagada de dia, sem PointLight; uma peça só para cada
+    par de postes (um de cada lado). A face dela fica longe (POOL_LIFT) da face de cima de toda peça que está embaixo: faixa da rua, calçada,
+    meio-fio, tapete de loja, base de placa, deque; e do alto de cada peça do Blender da rua (art/blender/RuaNova.py), que troca os blocos."""
     parts = _named(lugar, "PocaLuz")
-    assert len(parts) == 20
+    assert len(parts) >= len(ruas.LAMPS) * estica.MAPA["ZoneLength"] // 40
     faces = [(p.name, *f) for p, _ in _walk(lugar) if p.cls in ("Part", "SpawnLocation") and p.name != "PocaLuz"
              and p.props.get("Transparency", 0) < 1 and abs(_pos(p)[2]) < 60 for f in _tops(p) if 0 < f[0] < 2]
     under, pools = set(), []
@@ -263,18 +309,16 @@ def test_pools_of_light_do_not_flicker(lugar):
         x, y, z = _pos(part)
         w, t, d = _size(part)
         top = y + t / 2
-        assert _zone(x) in ZONES and part.props["Transparency"] == 1 and part.props.get("CanCollide") is False
+        assert _zone(x) in ruas.LAMPS and part.props["Transparency"] == 1 and part.props.get("CanCollide") is False
         assert part.props.get("CanQuery") is False and part.props.get("CanTouch") is False
         (gui,) = part.children
         assert gui.cls == "SurfaceGui" and gui.props["Enabled"] is False and gui.attributes["NightPool"] is True
         assert len(gui.children) == 2
-        spots = []
         for img in gui.children:
-            (ax, axo, ay, ayo), (sx, sxo, sy, syo) = img.props["Position"].v, img.props["Size"].v
+            (_, axo, _, ayo), (sx, sxo, sy, syo) = img.props["Position"].v, img.props["Size"].v
             assert img.props["Image"].url == DRAFT["poca_luz"] and (axo, ayo, sxo, syo) == (0, 0, 0, 0)
-            # a face de cima do Roblox: o X da tela no Z da peça, o Y da tela no -X dela (o rua_check.py mede no servidor)
             assert (sy * w, sx * d) == pytest.approx(ruas.POOL["size"])
-            spots.append((x + (0.5 - ay - sy / 2) * w, z + (ax + sx / 2 - 0.5) * d))
+        spots = _pool_spots(part)
         for px, pz in spots:
             assert min(abs(px - lx) for lx in world.lamp_xs(1 if pz > 0 else -1)) < 1e-6, "embaixo do poste"
             assert abs(pz) == pytest.approx(ruas.POOL["z"])
@@ -287,10 +331,14 @@ def test_pools_of_light_do_not_flicker(lugar):
                 if h < top:
                     under.add(name)
     assert {"LaneLine", "Sidewalk", "Curb", "Zebra"} <= under  # a conferência olhou a faixa da rua
-    assert len(pools) == 40
-    for i, (ax, az) in enumerate(pools):  # nenhuma poça em cima da outra
-        for bx, bz in pools[:i]:
-            assert abs(ax - bx) >= ruas.POOL["size"][0] or abs(az - bz) >= ruas.POOL["size"][1]
+    stats = {r["name"]: r for r in json.load(open(os.path.join(AVENIDA, "art", "blender", "out", "models.json"), encoding="utf-8"))}
+    tops = {name: y + stats[name]["max"][1] for name, _, y, _ in _anchors(mapa) if name in travessas.MODELS}
+    near = {name: round(h, 3) for name, h in tops.items() if abs(h - ruas.POOL["y"] - ruas.POOL["thick"] / 2) < ruas.POOL_LIFT - 1e-6}
+    assert {"RuaMeioFio", "RuaLombada", "RuaBocaLobo"} <= set(tops) and near == {}, near
+    wide, deep = ruas.POOL["size"]
+    over = [(round(ax, 1), round(bx, 1), 1 if az > 0 else -1) for i, (ax, az) in enumerate(pools) for bx, bz in pools[:i]
+            if abs(ax - bx) < wide - 1e-6 and abs(az - bz) < deep - 1e-6]
+    assert over == [], f"poça em cima da outra (os postes, o lado): {over}; uma poça tem {wide:g} de largura"
 
 
 def test_no_new_dynamic_light(ruas_do_mapa):
@@ -298,20 +346,24 @@ def test_no_new_dynamic_light(ruas_do_mapa):
 
 
 def test_signs_light_up_at_night(lugar):
-    """À noite acendem (além dos letreiros das lojas grandes: test_letreiros) as lâmpadas dos postes e das bandeirinhas (NightSign: sempre) e o nome das cinco
-    lojinhas num tom mais fundo (NightTone), que se lê de longe em vez de virar um borrão de luz."""
-    import small_shops
-    lit = collections.Counter()
-    toned = 0
+    """À noite acendem (além dos letreiros das lojas grandes: test_letreiros) as lâmpadas de todos os postes das zonas e das bandeirinhas (NightSign:
+    sempre) e, num tom mais fundo (NightTone), que se lê de longe em vez de virar um borrão de luz, o nome de cada lojinha; o que mais tem tom
+    próprio (o Banco Cofrão, a roda-gigante) também fica abaixo do tom cheio."""
+    lit, toned, there = collections.Counter(), {}, collections.Counter()
     for m, _ in _walk(lugar):
-        if m.cls == "Model" and m.attributes.get("Model3D") and m.attributes.get("NightSign") is True:
-            lit[m.attributes["Model3D"]] += 1
-            if not m.attributes["Model3D"].startswith(("Letreiro", "Arco")):  # o tom de cada letreiro e de cada arco: test_letreiros, test_entradas
-                if "NightTone" in m.attributes:
-                    toned += 1
-                    assert m.attributes["NightTone"] == small_shops.NIGHT_TONE and 0.4 < small_shops.NIGHT_TONE < 0.9
-    assert toned == 5
-    assert all(lit[row["model"]] == 10 for row in ruas.LAMPS.values()) and lit["Bandeirinhas"] == 1
+        if m.cls == "Model" and m.attributes.get("Model3D"):
+            name = m.attributes["Model3D"]
+            there[name] += 1
+            if m.attributes.get("NightSign") is True:
+                lit[name] += 1
+                if "NightTone" in m.attributes and not name.startswith(("Letreiro", "Arco")):  # (o tom deles: test_letreiros, test_entradas)
+                    toned[name] = m.attributes["NightTone"]
+    small = {name: tone for name, tone in toned.items() if name.startswith("Fachada")}
+    assert small == {f"Fachada{sid}": small_shops.NIGHT_TONE for sid in small_shops.SHOPS} and len(small) == 5, small
+    assert all(0.4 < tone < 0.9 for tone in toned.values()), toned
+    for row in ruas.LAMPS.values():
+        assert lit[row["model"]] == there[row["model"]] > 0, row["model"]
+    assert lit["Bandeirinhas"] == 1
     src = open(os.path.join(AVENIDA, "src", "StarterPlayer", "StarterPlayerScripts", "NightLights.luau"), encoding="utf-8").read()
     for name in ("NightPool", "NightTone", "NightSign"):
         assert f'GetAttribute("{name}")' in src, name
@@ -356,10 +408,12 @@ def test_pictures_on_disk_match_the_scripts():
 
 
 def test_models_are_built_and_light():
-    """Os dez modelos novos estão no models.json (art/blender/RuaZonas.py), cada um embaixo do teto dele e da regra da rua."""
+    """Os dez modelos das quatro zonas (art/blender/RuaZonas.py) e o poste do Centro Financeiro (Cofrao.py) estão no models.json, cada um embaixo
+    do teto dele e da regra da rua; os dez juntos, no teto de sempre."""
     rows = {r["name"]: r for r in json.load(open(os.path.join(AVENIDA, "art", "blender", "out", "models.json"), encoding="utf-8"))}
     for name, limit in ruas.MODELS.items():
         assert limit["tris"] <= ruas.STREET_TRIS
         assert rows[name]["triangles"] <= limit["tris"], (name, rows[name]["triangles"])
         assert os.path.exists(os.path.join(AVENIDA, "art", "blender", "out", f"{name}.fbx")), name
-    assert sum(rows[name]["triangles"] for name in ruas.MODELS) <= 8000
+    ten = set(ruas.MODELS) - {ruas.LAMPS[6]["model"]}
+    assert len(ten) == 10 and sum(rows[name]["triangles"] for name in ten) <= 8000

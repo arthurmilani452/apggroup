@@ -811,8 +811,194 @@ def check_world(result):
     return lines, bad[0]
 
 
+ICONS = sorted(f[:-4] for f in os.listdir(os.path.join(os.path.dirname(game_check.SRC), "art", "icons")) if re.match(r"(mala|achado)_", f))
+
+
+def screen_script():
+    screens_check.MODULES = screens_check.with_needs(screens_check.MODULES + ("Malas",))
+    plain = screens_check.client_source
+
+    def source(name):
+        text = plain(name)
+        if name == "MalaScene":  # quem abre é o servidor: aqui ninguém abre
+            text = screens_check.swap(text, "ReplicatedStorage.Remotes.Malas:InvokeServer(slot)", "_G.Tela.Malas(slot)", name)
+        return text
+
+    screens_check.client_source = source
+    return screens_check.build_script("local MALA_ICONS = { " + ", ".join(f'"{n}"' for n in ICONS) + " }\n" + SCREEN)
+
+
+SCREEN = r"""
+local ok, err = xpcall(function()
+	_G.Tela.RunService.PreRender, _G.Tela.RunService.PreSimulation = step, signal()
+	for _, name in MALA_ICONS do -- desenhados e ainda não enviados ao Roblox: só neste teste, um ID de mentira
+		AssetIds[name] = "estudo://" .. name
+		images["estudo://" .. name] = name
+	end
+	images[""] = nil
+	local Rules, Panel, Malas = require(Shared.MalaRules), require(Client.MalaPanel), require(Client.Malas)
+	local mine = snapshot({ Malas = { Worth = { Comum = 480, Rara = 1440, Epica = 3840, Lendaria = 9600 } } })
+	Malas.SetSnapshot(mine)
+	local function bench(list, found)
+		local state = { List = {}, Dry = 0, Given = 2, Found = {} }
+		for slot = 1, 3 do
+			local one = list[slot]
+			if one then table.insert(state.List, { Slot = slot, Kind = one[1], Ready = math.floor(Workspace:GetServerTimeNow() + one[2]) }) end
+		end
+		for _, id in found or {} do state.Found[id] = true end
+		plot:SetAttribute("Owner", 1)
+		plot:SetAttribute("Malas", Rules.Encode(state))
+	end
+	local function words(name) -- os textos de um pedaço, na ordem em que foram postos
+		local list, o = {}, find(name)
+		for _, d in if o then o:GetDescendants() else {} do
+			if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" then table.insert(list, d.Text) end
+		end
+		return list
+	end
+	Locale.Set("pt")
+	local opened = {}
+	local function open(slot) table.insert(opened, slot) end
+	local SOME, ALL = { "MeiaDaSorte", "PatoReal", "ChuleEngarrafado" }, {}
+	for _, f in Config.Malas.Finds do table.insert(ALL, f.Id) end
+	local full = { { "Comum", -60 }, { "Rara", 6130 }, { "Lendaria", 40080 } }
+
+	-- 1) o que cada lugar diz; tocar num achado conta o que é
+	bench(full, SOME)
+	Panel.Open(mine, open)
+	settle()
+	r.places = { words("Place1"), words("Place2"), words("Place3") }
+	r.finds = { find("Finds").Text, words("About") }
+	tap("PatoReal")
+	r.duck = words("About")
+	tap("CoxinhaDeDiamante")
+	r.missing = words("About")
+	-- 2) o mesmo State não refaz nada; a mala que destranca com o painel aberto ganha o botão; ABRIR! fecha e pede o lugar certo
+	local keep = find("Place2"):FindFirstChild("Cash")
+	Panel.Update(mine)
+	r.same = keep ~= nil and find("Place2"):FindFirstChild("Cash") == keep
+	bench({ { "Comum", -60 }, { "Rara", 2 }, { "Lendaria", 40080 } }, SOME)
+	Panel.Update(mine)
+	r.turn = { find("Open") ~= nil }
+	task.wait(4.5)
+	r.turn[2] = find("Open") ~= nil
+	press[find("Open")]()
+	settle()
+	r.opened = { opened[1], #opened, Panel.Shown() }
+	-- 3) as fotos
+	local VIEWS = { pc = { 1280, 720, "pt" }, pc_en = { 1280, 720, "en" }, celular = { 750, 381, "pt" }, celular_en = { 750, 381, "en" }, empe = { 390, 844, "pt" }, empe_en = { 390, 844, "en" }, tablet = { 1375, 1032, "pt" } }
+	local STATES = { cheia = { full, SOME }, vaga = { { [2] = { "Epica", -5 } }, {} }, vazia = { {}, {} }, todos = { { { "Epica", 20000 }, { "Lendaria", -5 }, { "Rara", 100 } }, ALL } }
+	for name, v in VIEWS do
+		view = Vector2.new(v[1], v[2])
+		Locale.Set(v[3])
+		for what, s in STATES do
+			if what == "cheia" or (v[3] == "pt" and name ~= "tablet") then
+				bench(s[1], s[2])
+				Panel.Open(mine, open)
+				task.wait(1.2)
+				shot(name .. "_" .. what)
+				PanelKit.CloseCurrent()
+				settle()
+			end
+		end
+	end
+	-- 4) a linha no cartão do cofre da noite
+	local formulas = require(Shared.Formulas)
+	_G.Tela.NightVault = { InvokeServer = function() return true, 1 end }
+	player:SetAttribute("Tutorial", 6)
+	player:SetAttribute("LessMotion", true)
+	r.note = {}
+	for name, v in { pc_noite = VIEWS.pc, celular_noite = VIEWS.celular, empe_noite = VIEWS.empe } do
+		view = Vector2.new(v[1], v[2])
+		Locale.Set(v[3])
+		bench(if name == "pc_noite" then { { "Comum", -60 }, { "Lendaria", -60 } } else { { "Rara", -60 } }, SOME)
+		local copy = Client.NightCard:Clone()
+		copy.Parent = Client
+		local one = require(copy)
+		one.Extra = Malas.NightNote
+		one.SetSnapshot(snapshot({ Farm = 6, House = 3, Night = { Money = math.floor(formulas.FarmIncome(6) * 1440), Away = 8 * 3600 } }))
+		local limit = os.clock() + 8
+		while os.clock() < limit and not find("Primary") do task.wait() end
+		r.note[name] = words("MalaNote")
+		shot(name)
+		PanelKit.CloseCurrent()
+		settle()
+	end
+	player:SetAttribute("LessMotion", nil)
+	-- 5) o "!" no botão da Base e o tempo na foto "Minha base" do mural
+	view = Vector2.new(1280, 720)
+	Locale.Set("pt")
+	bench(full, SOME)
+	r.tag = Malas.Tag()
+	bench({ { "Rara", 6130 } }, SOME)
+	r.tag2 = Malas.Tag()
+	bench({}, SOME)
+	r.tag3 = Malas.Tag() == nil
+	bench({ { "Rara", 6130 } }, SOME)
+	r.phone = { pcall(function()
+		local Phone = require(Client.PhonePanel)
+		Phone.BaseTag = Malas.Tag
+		Phone.Update(mine)
+		Phone.Toggle()
+		task.wait(1)
+		for _, d in panels:GetDescendants() do -- a foto Minha base é a última do mural
+			if d:IsA("ScrollingFrame") then d.CanvasPosition = Vector2.new(0, 1e4) end
+		end
+		task.wait(0.2)
+		shot("pc_mural")
+		Phone.Toggle()
+		settle()
+	end) }
+	r.hud = { pcall(function()
+		local Hud = require(Client.Hud)
+		for k, v in { MaxStamina = 100, Stamina = 100, BaseWalkSpeed = 20.8 } do body:SetAttribute(k, v) end
+		player.CharacterAdded = signal()
+		local hudGui = Instance.new("ScreenGui")
+		hudGui.Name, hudGui.Parent = "AvenidaHud", playerGui
+		Hud.Mount(hudGui)
+		Hud.Update(snapshot({ Wallet = 5 }))
+		task.wait(0.2)
+		local badge = hudGui.Left.Base:FindFirstChild("Badge", true)
+		r.badge = { badge and badge.Visible }
+		Hud.News(true)
+		out.shots.pc_topo = { w = 1280, h = 720, lang = "pt", tree = round(dump(hudGui)) }
+		r.badge[2] = badge and badge.Visible
+		Hud.News(false)
+		r.badge[3] = badge and badge.Visible
+	end) }
+	r.left = #panels:GetChildren()
+end, function(e) return debug.traceback(tostring(e), 2) end)
+r.err = if ok then nil else tostring(err)
+task.wait(0.2)
+return answer_(out)
+"""
+
+
+def check_screen(result):
+    lines, bad, row = rows("tela")
+    get = result["r"].get
+    row(not get("err"), f"o painel monta em tudo, sem erro {get('err') or ''}")
+    one, two, three = get("places") or [[], [], []]
+    row("ABRIR!" in one and "$480" in one and "15%" in " ".join(one), f"a que já destrancou: o que tem dentro e o ABRIR! ({one})")
+    row(any("1:42:" in t for t in two), f"a que falta: o tempo ({two})")
+    row(any("11:0" in t for t in three) and "100%" in " ".join(three), f"a de ouro: o achado é certo ({three})")
+    row(get("duck") != get("missing") and len(get("duck") or []) == 2 and len(get("missing") or []) == 2, f"tocar num achado conta o que é; no que falta, de onde ele vem ({get('finds')}, {get('duck')}, {get('missing')})")
+    row(get("same") is True and get("turn") == [False, True], f"um State igual não refaz nada; destrancou com o painel aberto, o botão aparece ({get('same')}, {get('turn')})")
+    row(get("opened") == [2, 1, False], f"o ABRIR! fecha o painel e pede o lugar certo, uma vez ({get('opened')})")
+    note = get("note") or {}
+    row(len(note) == 3 and all(note.values()), f"a linha das malas no cartão da noite ({note})")
+    row(get("tag") and "1:42:" in (get("tag2") or "") and get("tag3") is True, f"a etiqueta da Minha base ({get('tag')}, {get('tag2')})")
+    row((get("phone") or [False])[0] is True, f"o mural abre com a etiqueta ({get('phone')})")
+    row((get("hud") or [False])[0] is True and get("badge") == [False, True, False], f"o ! na Base acende e apaga ({get('hud')}, {get('badge')})")
+    row(get("left") == 0, f"nada sobra na tela ({get('left')})")
+    sliced, tight = screens_check.skin_fit(result.get("shots") or {})
+    row(sliced > 60 and not tight, f"as bordas do kit cabem em tudo ({sliced} imagens; apertadas: {tight[:6]})")
+    row(not result["logs"], f"o Output fica sem erro nem aviso {result['logs'][:3]}")
+    return lines, bad[0]
+
+
 def main():
-    parts = [("do servidor", server_script, check_server, "--servidor"), ("do mundo", world_script, check_world, "--mundo")]
+    parts = [("do servidor", server_script, check_server, "--servidor"), ("do mundo", world_script, check_world, "--mundo"), ("da tela", screen_script, check_screen, "--tela")]
     only = [p for p in parts if p[3] in sys.argv] or parts
     if "--script" in sys.argv:
         for _, script, _, _ in only:
