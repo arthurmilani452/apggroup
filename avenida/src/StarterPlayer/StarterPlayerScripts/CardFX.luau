@@ -362,7 +362,8 @@ local function flyer(who: Who, size: Vector3): (Part, Trail?)
 	trail.LightInfluence = 0
 	trail.FaceCamera = true
 	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), CardArt.Color(who.Style))
-	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	-- nasce apagado e acende logo atrás: o risco não passa por cima do desenho
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.14, 1), NumberSequenceKeypoint.new(0.34, 0.25), NumberSequenceKeypoint.new(1, 1) })
 	trail.WidthScale = NumberSequence.new(1, 0.2)
 	trail.Enabled = false
 	trail.Parent = part
