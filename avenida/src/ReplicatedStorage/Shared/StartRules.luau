@@ -13,6 +13,7 @@
 	  StartRules.Left(mask) / Full()         - quantas faltam / a marca de quem pegou todas
 	  StartRules.Grow(i, t)                  - o tamanho da nota i, t segundos depois de a trilha acender (0 a 1, com um pulinho)
 	  StartRules.Pitch(n)                    - o tom do som da n-ésima nota
+	  StartRules.Armed(data)                 - já tem alguma arma além do soco? (o último passo do tutorial)
 ]]
 local Config = require(script.Parent.Config)
 local RouteRules = require(script.Parent.RouteRules)
@@ -31,6 +32,23 @@ function StartRules.Fresh(data: any): boolean
 	end
 	local delivered = if type(data.Stats) == "table" then tonumber(data.Stats.Delivered) or 0 else 0
 	return delivered <= 0 and (tonumber(data.Tutorial) or 0) <= C.Steps
+end
+
+-- o último passo (comprar o Chinelo): qualquer arma serve, e da entrega Config.Tutorial.Enough em diante ele se dá por feito. Quem pulava o Chinelo
+-- ficava no tutorial para sempre: sem a polícia atrás, e sem as missões, o carro-forte e a corrida
+function StartRules.Armed(data: any): boolean
+	if type(data) ~= "table" then
+		return false
+	end
+	if type(data.Weapons) == "table" then
+		for id in data.Weapons do
+			local def = Config.Weapons[id]
+			if def and def.Price > 0 then
+				return true
+			end
+		end
+	end
+	return type(data.Stats) == "table" and (tonumber(data.Stats.Delivered) or 0) >= Config.Tutorial.Enough
 end
 
 function StartRules.Speed(base: number, data: any): number

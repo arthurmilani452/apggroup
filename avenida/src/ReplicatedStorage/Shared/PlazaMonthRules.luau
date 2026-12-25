@@ -12,6 +12,9 @@
 	  PlazaMonthRules.Ahead(cfg, now)           -> algum tema vale agora ou ainda vai valer? (senão o servidor nem liga a praça do mês)
 	  PlazaMonthRules.Check(cfg, natal)         -> { erro... }: data que não existe, tema em cima de outro ou do Natal, curto demais para o
 	                                               prêmio, nome repetido. O teste não deixa publicar um calendário com erro
+	  PlazaMonthRules.Asleep(cfg, natal, pieces, now) -> { [modelo] = true }: os modelos dos temas que NÃO valem agora, que o servidor nem
+	                                               carrega (nada deles no mapa nem na memória do celular). A peça de vestir de um prêmio
+	                                               (pieces = Costume.Pieces) acorda no primeiro dia do tema dele e fica: é de quem ganhou
 	  PlazaMonthRules.Day(cfg, now)             -> o número do dia no fuso (vira à meia-noite de Brasília)
 	  PlazaMonthRules.NextAt(cfg, natal, now)   -> a próxima meia-noite, ou nil se amanhã o tema já é outro (ou nenhum)
 	  O presente
@@ -27,6 +30,10 @@
 	  PlazaMonthRules.State(cfg, natal, state, now) -> { Theme, Count, Of, Ready, NextAt?, Mine, Reach } do State, ou nil sem tema.
 	                                               Mine = o prêmio deste tema já é dele; Reach = ainda dá tempo de ganhar (a tela só promete
 	                                               "dia 1 de 3" se for verdade)
+	  A banda (só a tela usa)
+	  PlazaMonthRules.Motion(move, beats)       -> quanto a peça (uma linha do Movers) sai do lugar, em graus (Turn) ou studs (Slide), depois de
+	                                               `beats` batidas. Move: "Sway" balança para os dois lados; "Up" sai de onde está encostada e
+	                                               encosta de novo no tempo; "Down" sai do alto e bate no tempo; "Kick" pula no tempo e volta
 	state = data.Plaza = { Theme = o tema da conta, Day = o dia do último presente, Count = dias diferentes neste tema, Own = { [prêmio] =
 	true } (para sempre) }; ausente ou estragado conta como nunca.
 ]]
@@ -119,6 +126,39 @@ function PlazaMonthRules.Ahead(cfg: any, now: number): boolean
 		end
 	end
 	return false
+end
+
+function PlazaMonthRules.Asleep(cfg: any, natal: any, pieces: any, now: number): { [string]: boolean }
+	local asleep: { [string]: boolean } = {}
+	local function mark(theme: any, value: boolean?)
+		asleep[theme.Stage] = value :: any
+		for _, row in theme.Scene or {} do
+			asleep[row[1]] = value :: any
+		end
+	end
+	local function wear(theme: any, value: boolean?)
+		for _, piece in pieces[theme.Prize] or {} do
+			asleep[piece] = value :: any
+		end
+	end
+	-- primeiro dormem todos; depois acordam os prêmios dos temas que já começaram e o cenário do que vale
+	for _, theme in cfg.Themes do
+		if type(theme.Stage) == "string" then
+			mark(theme, true)
+			wear(theme, true)
+		end
+	end
+	for _, theme in cfg.Themes do
+		local from = PlazaMonthRules.Stamp(cfg, theme.From)
+		if cfg.Test == theme.Id or (from and now >= from) then
+			wear(theme, nil)
+		end
+	end
+	local on = PlazaMonthRules.Theme(cfg, natal, now)
+	if on then
+		mark(on, nil)
+	end
+	return asleep
 end
 
 function PlazaMonthRules.Check(cfg: any, natal: any): { string }
@@ -262,6 +302,19 @@ end
 
 function PlazaMonthRules.Items(gift: Gift): { NatalRules.Item }
 	return NatalRules.Items(gift :: any)
+end
+
+---------------------------------------------------------------------
+-- A banda
+---------------------------------------------------------------------
+
+function PlazaMonthRules.Motion(move: any, beats: number): number
+	local p = (beats / move.Beats + (move.Phase or 0)) % 1
+	local wave = if move.Move == "Kick" then (1 - p) ^ 2
+		elseif move.Move == "Up" then math.sin(math.pi * p)
+		elseif move.Move == "Down" then 1 - math.sin(math.pi * p)
+		else math.sin(2 * math.pi * p)
+	return (move.Turn or move.Slide) * wave
 end
 
 return PlazaMonthRules

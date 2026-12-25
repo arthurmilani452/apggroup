@@ -527,7 +527,7 @@ def cabeca_boia(m, y, touca, touca2, modo):
           centros=[(0, 2.5, 0.05)] * 4)
     # as luvas na beirada do painel
     for s in (-1, 1):
-        g = Sub(m, (s * 5.7, y - 0.45, -2.5), (0, 0, s * 4), scale=(1.2,) * 3)
+        g = Sub(m, (s * 5.7, y - 0.2, -2.5), (0, 0, s * 4), scale=(1.2,) * 3)
         g.sphere("Luva", INK, 1.0, pos=(0, 0.2, 0.25), scale=(0.98, 0.62, 0.9), segments=9, rings=5)
         for d in (-1, 0, 1):
             g.tube("Luva", INK, [(d * 0.6, 0.34, -0.3), (d * 0.62, 0.1, -0.88), (d * 0.62, -0.62, -0.94)], [0.36, 0.38, 0.22], segments=5, cap_rings=0)
@@ -568,7 +568,7 @@ def painel(m, y, almofada, moldura):
     fofo(m, "Almofada", almofada, (17.8, 6.9, 6.4), (0, y, 0), k=4.6, n=5)
     m.box("Painel", NOITE, (14.0, 4.0, 2 * PAINEL_Z), pos=(0, y, 0))
     for z in (-1, 1):
-        cantos = lp.rounded_outline([(-7.14, -2.14), (7.14, -2.14), (7.14, 2.14), (-7.14, 2.14)], 0.5, 2)
+        cantos = lp.rounded_outline([(-7.29, -2.29), (7.29, -2.29), (7.29, 2.29), (-7.29, 2.29)], 0.35, 2)
         m.loop("Moldura", moldura, [(x, y + v, z * (PAINEL_Z - 0.05)) for x, v in cantos], 0.27, 0.28, (0, 0, 1), segments=5)
 
 
@@ -692,9 +692,11 @@ def tenis_gordo(m, label, pos, giro, cor, sola, cadarco):
 
 
 def asa(m, label, s, pos, cor, ombro, escala=1.0, giro=0.0, abre=12):
-    """A asinha gorda de pombo, aberta para o lado s: três penas redondas na ponta e o ombro mais escuro por cima, dos dois lados."""
+    """A asinha gorda de pombo, aberta para o lado s: três penas redondas na ponta e o ombro mais escuro por cima, dos dois lados. giro: quanto ela
+    sobe; abre: quanto vem para a frente (negativo: vai para trás)."""
     w = Sub(m, pos, (0, s * abre, s * giro), label=label, scale=(escala,) * 3)
-    fora = [(0, -0.40), (0.42, -0.72), (0.86, -0.80), (1.12, -0.58), (1.06, -0.34), (1.46, -0.36), (1.70, -0.10), (1.56, 0.16), (1.94, 0.22), (2.16, 0.56), (1.96, 0.88), (1.40, 0.96), (0.66, 0.80), (0, 0.46)]
+    fora = [(0, -0.40), (0.42, -0.72), (0.78, -0.82), (1.04, -0.74), (1.14, -0.54), (1.06, -0.34), (1.42, -0.38), (1.64, -0.24), (1.70, 0.0), (1.56, 0.18),
+            (1.90, 0.18), (2.12, 0.36), (2.16, 0.62), (1.98, 0.86), (1.44, 0.96), (0.66, 0.80), (0, 0.46)]
     perto = [(-0.1, -0.30), (0.44, -0.44), (0.86, -0.26), (1.08, 0.10), (1.04, 0.46), (0.62, 0.60), (-0.1, 0.36)]
     for forma, grosso, tinta in ((fora, 0.42, cor), (perto, 0.64, ombro)):
         linha = [(s * x, y) for x, y in forma]
@@ -702,22 +704,25 @@ def asa(m, label, s, pos, cor, ombro, escala=1.0, giro=0.0, abre=12):
     return w
 
 
-# o lugar das coisas do cronômetro: o meio e o raio da caixa, o raio do mostrador e a face lisa do visor (largura, altura, y do meio, |z|)
-PLACA = {"Y": 4.05, "R": 2.92, "Dentro": 2.50, "Painel": (4.6, 2.0), "PainelY": 3.76, "Z": 1.2}
+# o lugar das coisas do cronômetro: o meio e o raio da caixa, o raio do mostrador, a face lisa do visor (largura, altura, y do meio, |z|) e a raiz das asas
+PLACA = {"Y": 3.95, "R": 2.80, "Dentro": 2.40, "Painel": (4.6, 2.0), "PainelY": 3.66, "Z": 1.2, "Asa": (1.42, 5.22, 1.02)}
 
 
 def cronometro():
-    """A CronometroPlaca, a única peça da corrida que mora no mapa: um cronômetro gordo de pé na boca da praça, com a máscara da turma, meia listrada,
-    tênis, o botão vermelho em cima e asinhas de pombo. O código escreve CORRIDA EM 4:32 no visor (Painel), dos dois lados."""
+    """A CronometroPlaca, a única peça da corrida que mora no mapa: um cronômetro gordo de pé na calçada da boca da praça, com a máscara da turma, meia
+    listrada, tênis, o botão vermelho em cima e as asinhas de pombo nas costas. O código escreve CORRIDA EM 4:32 no visor (Painel), dos dois lados.
+    Cabe em 6 studs de largura, e as costas têm graça: todo mundo passa atrás dele o dia inteiro."""
     m = model("CronometroPlaca", 2500, view=(-0.55, 0.2, -1.4))
     cy, r, d = PLACA["Y"], PLACA["R"], PLACA["Dentro"]
+    ax, ay, az = PLACA["Asa"]
     m.separate("Painel")
-    m.separate("Olho")
-    m.crisp = (("Olho",), 3)
-    m.spin("AsaE", (-2.86, cy + 0.42, 0.1), (0, 0, 1))
-    m.spin("AsaD", (2.86, cy + 0.42, 0.1), (0, 0, 1))
+    m.separate("Olhos")
+    m.separate("Boca")
+    m.crisp = (("Olhos",), 3)
+    m.spin("AsaE", (-ax, ay, az), (0, 0, 1))
+    m.spin("AsaD", (ax, ay, az), (0, 0, 1))
     m.slide("Botao", (0, -1, 0), 0.3)
-    m.spin("PeD", (1.14, 0.0, 0.55), (1, 0, 0))
+    m.spin("PeD", (1.06, 0.0, 0.55), (1, 0, 0))
     n = 28
 
     def roda(raio, z):
@@ -733,11 +738,11 @@ def cronometro():
     w, h = PLACA["Painel"]
     y0, z0 = PLACA["PainelY"], PLACA["Z"]
     m.box("Painel", NOITE, (w, h, 2 * z0), pos=(0, y0, 0))
-    a, b = w / 2 + 0.28, h / 2 + 0.26
+    a, b = w / 2 + 0.26, h / 2 + 0.26
     m.slab("Moldura", GREEN, lp.rounded_outline([(-a, -b), (a, -b), (a, b), (-a, b)], 0.56, 2), 2 * z0 - 0.05, pos=(0, y0, 0), plane="XY", bevel=0.12, segments=1)
 
     # a máscara veste a caixa: segue o aro por fora, da frente até o nó de trás
-    def faixa(raio, z, b=0.92, t=2.12):
+    def faixa(raio, z, b=0.92, t=2.06):
         lado = [(math.sqrt(max(raio * raio - v * v, 0.01)), v) for v in (b, (b + t) / 2, t)]
         return [(x, cy + v, z) for x, v in lado] + [(-x, cy + v, z) for x, v in lado[::-1]]
 
@@ -745,24 +750,21 @@ def cronometro():
     pele += [(a, -z) for a, z in pele[::-1]]
     casca(m, "Mascara", [faixa(a, z) for a, z in pele], lambda i, k: INK, centros=[(0, cy + 1.5, 0)] * len(pele), pontas=((0, cy + 1.5, -0.872), (0, cy + 1.5, 0.872)))
     for s in (-1, 1):
-        olho(m, "Olho", (s * 0.70, cy + 1.60, -0.90), 0.66, olha=(-s * 0.08, -0.20), rot=(5, -s * 3, 0), palpebra=(0.13, s * 3), tampa=INK, seg=11)
-        fofo(m, "Mascara", INK, (0.46, 1.0, 0.18), (s * 0.34, cy + 1.16, 1.12), (12, 0, s * 28), k=3, n=2)
-    m.sphere("Mascara", INK, 0.3, pos=(0, cy + 1.56, 1.04), segments=7, rings=4)
+        olho(m, "Olhos", (s * 0.69, cy + 1.58, -0.90), 0.64, olha=(-s * 0.08, -0.20), rot=(5, -s * 3, 0), palpebra=(0.13, s * 3), tampa=INK, seg=12)
+        # as pontas do nó caem por cima da moldura de trás
+        fofo(m, "Mascara", INK, (0.5, 1.15, 0.2), (s * 0.36, cy + 1.14, 1.20), (14, 0, s * 27), k=3, n=2)
+        asa(m, "AsaE" if s < 0 else "AsaD", s, (s * ax, ay, az), WING, WING_D, 1.12, 40, -32)
+    m.sphere("Mascara", INK, 0.32, pos=(0, cy + 1.60, 1.10), segments=7, rings=4)
     # o sorriso de lado, embaixo do visor
-    m.tube("Boca", INK, curva([(-0.78, cy - 1.72, -0.82), (-0.32, cy - 1.98, -0.84), (0.24, cy - 2.0, -0.84), (0.86, cy - 1.62, -0.82)], 2), 0.085, segments=5, cap_rings=0)
-    # o botão vermelho de cima e os dois do lado, que parecem orelhinhas
+    m.tube("Boca", INK, curva([(-0.74, cy - 1.70, -0.82), (-0.30, cy - 1.94, -0.84), (0.22, cy - 1.96, -0.84), (0.80, cy - 1.62, -0.82)], 2), 0.085, segments=5, cap_rings=0)
+    # o botão vermelho de cima, que afunda quando a corrida está para sair
     m.cylinder("Caixa", YELLOW, 0.5, 0.46, pos=(0, cy + r + 0.1, 0), segments=10)
-    m.lathe("Botao", RED, [(0.0, 0.0), (0.74, 0.02), (0.84, 0.2), (0.72, 0.46), (0.0, 0.56)], pos=(0, cy + r + 0.32, 0), segments=13)
+    m.lathe("Botao", RED, [(0.0, 0.0), (0.74, 0.02), (0.84, 0.2), (0.72, 0.46), (0.0, 0.56)], pos=(0, cy + r + 0.32, 0), segments=12)
     for s in (-1, 1):
-        a = math.radians(41)
-        x, y = s * math.sin(a), math.cos(a)
-        m.tube("Caixa", YELLOW, [(x * (r - 0.1), cy + y * (r - 0.1), 0), (x * (r + 0.24), cy + y * (r + 0.24), 0)], 0.25, segments=7, cap_rings=0)
-        m.sphere("Caixa", RED, 0.4, pos=(x * (r + 0.36), cy + y * (r + 0.36), 0), rot=(0, 0, -s * 41), scale=(1.0, 0.62, 1.0), segments=8, rings=4)
-        asa(m, "AsaE" if s < 0 else "AsaD", s, (s * 2.86, cy + 0.42, 0.1), WING, WING_D, 0.92, 10)
         # a perna de meia listrada; o pé direito bate no chão quando a hora chega
-        aneis = [volta((s * (1.0 + 0.05 * k), 1.66 - 0.24 * k, 0.10), 9, 0.44, 0.44) for k in range(4)]
-        casca(m, "Meia", aneis, lambda i, k: INK if i % 2 else WHITE, centros=[(s * 1.05, 1.3, 0.10)] * 4)
-        tenis_gordo(m, "PeE" if s < 0 else "PeD", (s * 1.14, 0, 0.50), -s * 13, BLUE, WHITE, YELLOW)
+        aneis = [volta((s * (0.94 + 0.04 * k), 1.66 - 0.24 * k, 0.10), 8, 0.44, 0.44) for k in range(4)]
+        casca(m, "Meia", aneis, lambda i, k: INK if i % 2 else WHITE, centros=[(s, 1.3, 0.10)] * 4)
+        tenis_gordo(m, "PeE" if s < 0 else "PeD", (s * 1.06, 0, 0.50), -s * 13, BLUE, WHITE, YELLOW)
     m.pivot()
     return m
 

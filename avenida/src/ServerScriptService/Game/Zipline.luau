@@ -311,8 +311,8 @@ end
 
 function Zipline.Ride(player: any, target: any): (boolean, string?)
 	local line = lineOf(target)
-	if not line then
-		return false, "line"
+	if not line or (Registry.Race and Registry.Race.IsRacing(player)) then
+		return false, "line" -- não é uma tirolesa, ou a pessoa está na corrida da avenida
 	end
 	local character = if player then player.Character else nil
 	local root = character and character:FindFirstChild("HumanoidRootPart")

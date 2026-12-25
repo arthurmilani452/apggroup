@@ -45,12 +45,15 @@ FLOATS |= {"ArbustoEsconde", "BombaFumaca", "CascaBanana", "Coroa", "Skate"}  # 
 FLOATS |= {"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia"}  # o frame da porta e das travas é no meio delas
 FLOATS |= {"Helicoptero", "SacoRasgado"}  # voam: a cena de abertura e a chuva de dinheiro passam por baixo deles
 FLOATS |= {"GorroNatal", "VaralNatal"}  # o Natal (Natal.py): na cabeça dos bichinhos e no alto da praça
+FLOATS |= {"Serpentina"}  # a Praça do mês (PracaMes.py): enrolada no alto do poste de jardim
 FLOATS |= {"Bandeirinhas"}  # a rua de cada zona (RuaZonas.py): atravessa a avenida no alto dos postes
+# o trem do Deserto (Trem.py): o farol, a touca, o "Z" de vapor e a porta ficam no alto, e o condutor pula do degrau
+FLOATS |= {"TremPalpebra", "TremTouca", "TremZ", "TremPorta", "TremTatu"}
 FLOATS |= {"TravaLendario"}  # a tranca da vitrine do Lendário: em cima do tampo, passando da beirada
 FLOATS |= {"RodaFrutas", "SiriRoda", "GuardaSolVoo"}  # a Roda das Frutas (RodaFrutas.py): no alto, no tablado e no ar
 FLOATS_PREFIX = ("Item", "Placa", "CasaDentro", "Cabine")
 # modelos em ladeira ou na beira da água (medido no mapa: o chão desce de 0,4 a 7 studs em volta): também se veem por baixo
-FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNeve2", "MontanhaPedra1", "Morro", "RodaGigante", "Vulcao"}
+FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNeve2", "MontanhaPedra1", "Morro", "Vulcao"}
 # as lojinhas novas (Lojinhas*.py): o marco em cima do telhado e o item no pedestal
 FLOATS |= {"TelhadoPadaria", "TelhadoSorveteria", "TelhadoBrinquedos", "TelhadoArcade", "TelhadoRelojoaria",
            "PaoFrances", "BoloMorango", "SonhoOuro", "Picole", "MilkShake", "SorveteDiamante", "Piao", "RoboCorda", "UrsoGigante",
@@ -64,6 +67,12 @@ FLOATS |= {"CofraoPorco", "CofraoNome", "CofraoPredio", "CofraoPraca"}
 FLOATS |= {"ZeGazua", "MalaComum", "MalaRara", "MalaEpica", "MalaLendaria", "GazuaFerro", "GazuaMartelo", "GazuaEstetoscopio",
            "AchadoMeiaDaSorte", "AchadoCanecaDoChefe", "AchadoDentaduraDeOuro", "AchadoPatoReal", "AchadoPerucaDoPrefeito",
            "AchadoChuleEngarrafado", "AchadoOvoFritoDeCristal", "AchadoCoxinhaDeDiamante"}
+# a corrida (Corrida.py): a capivara pula e levanta o pé, o tênis corre no pé de gente, a fita e o pombo ficam no ar, a garrafinha boia na pista
+FLOATS |= {"CapivaraJuiza", "PomboFotografo", "FitaChegada", "Garrafinha", "TenisOuro"}
+# ---- o Banco Cofrão por dentro (CofraoDentro.py): o piso dele fica 1,2 acima da praça, o relógio na parede e a boca do tubo na fachada, no alto
+FLOATS |= {"CofraoSaguao", "CofraoSala", "CofraoMontanha", "CofraoParede", "CofraoPorta", "CofraoTubo", "CofraoRelogio", "CofraoFuradeira",
+           "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro"}
+# ---- fim do Banco Cofrão por dentro
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O

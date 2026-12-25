@@ -17,6 +17,7 @@
 	  Hud.Ledge()           - (px) onde acaba a pilha do meio de baixo
 	  Hud.Place()           - põe tudo no lugar (a tela mudou de tamanho)
 	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
+	  Hud.News(sim)         - o "!" da Base também acende com uma mala destrancada em casa (Malas)
 	  Hud.Stacked()         - os botões grandes estão um embaixo do outro (tela deitada) ou lado a lado
 	  Hud.CenterTop()       - onde começa o topo do meio (com o celular em pé, embaixo dos botões)
 	  Hud.SetStockHidden(b) - com o malote na mão as lojas somem do canto
@@ -95,6 +96,7 @@ local leftColumn: Frame? = nil
 local menus: { [string]: TextButton } = {}
 local badge: Frame? = nil
 local phoneBadge: Frame? = nil
+local upgrade, news = false, false -- por que o "!" da Base acende: dá para melhorar alguma coisa; tem mala destrancada em casa
 local lastWallet: number? = nil
 local lastCounts: { [string]: number } = {}
 local characterConns: { RBXScriptConnection } = {}
@@ -664,6 +666,13 @@ function Hud.SetStockHidden(hidden: boolean)
 	end
 end
 
+function Hud.News(on: boolean)
+	news = on
+	if badge then
+		badge.Visible = upgrade or news
+	end
+end
+
 -- (AbsolutePosition, AbsoluteSize) do botão Base, ou nil se o HUD ainda não existe / está escondido
 function Hud.BaseRect(): (Vector2?, Vector2?)
 	local button = menus.Base
@@ -740,7 +749,8 @@ function Hud.Update(snapshot: { [string]: any })
 			local ok, valid = pcall(PurchaseRules.Validate, snapshot, kind, nil)
 			can = can or (ok and valid == true)
 		end
-		badge.Visible = can
+		upgrade = can
+		badge.Visible = can or news
 	end
 	if phoneBadge then
 		phoneBadge.Visible = MissionRules.Waiting(snapshot.Missions)
