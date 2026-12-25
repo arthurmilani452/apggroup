@@ -58,6 +58,7 @@ Hud.OnStore = nil :: (() -> ())?
 Hud.OnDance = nil :: (() -> ())?
 Hud.Truck = nil :: (() -> number?)?
 Hud.Clima = nil :: (() -> number?)?
+Hud.Robo = nil :: (() -> number?)?
 
 local C = UI.Colors
 local L = Config.UI.Hud
@@ -601,6 +602,7 @@ local function currentShop(id: string?): Shop?
 end
 
 local EVENTS = { -- o que está chegando, em ordem: o primeiro que tiver tempo é o recado
+	{ Source = "Robo", Text = "ROBO_CLOCK", Image = "robo" },
 	{ Source = "Truck", Text = "ARMORED_CLOCK", Image = "carro_forte" },
 	{ Source = "Clima", Text = "CLIMA_CLOCK", Image = "clima" },
 }

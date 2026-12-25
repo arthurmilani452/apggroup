@@ -7,6 +7,7 @@
 	                     X) e "Box". Tag: "Red", "Blue" e "White" (as luzes da sirene), "Cell" (a bateria que pisca), "Eye", "Tail", "Shoe" (os pezinhos da
 	                     cabeça, que só aparecem quando ela sai andando) e "Mini" (só no MINI DELEGADO)
 	  RoboBody.Donut   - a rosquinha gigante, deitada, com o meio em 0: as mesmas linhas, sem Joint
+	  RoboBody.Badge   - o distintivo, uma das peças do MINI DELEGADO
 	  RoboBody.Texts   - o que está escrito nele: { Joint, Key ou Text, At, Rot, W, H, Color, Back? }
 ]]
 
@@ -284,6 +285,18 @@ for i = 0, 9 do
 	local r = 1.5 + (if i % 2 == 0 then 0.36 else -0.3)
 	table.insert(donut, { Shape = "Egg", Size = { 0.5, 0.2, 0.2 }, At = { math.cos(b) * r, 0.95, math.sin(b) * r }, Rot = { 0, i * 67, 0 }, Color = CANDY[i % #CANDY + 1] })
 end
+
+-- o distintivo: uma das cinco peças do MINI DELEGADO (as outras quatro são pedaços do corpo). Virado para -Z
+local badge: { Piece } = {}
+RoboBody.Badge = badge
+table.insert(badge, { Shape = "Tube", Size = { 0.3, 1.7, 1.7 }, At = { 0, 0, 0 }, Rot = { 0, 90, 0 }, Color = GOLD, Mat = "Metal" })
+for i = 0, 4 do -- as cinco pontas, com uma bolinha em cada
+	local a = math.rad(i * 72)
+	table.insert(badge, { Shape = "Egg", Size = { 0.62, 1.3, 0.3 }, At = { math.sin(a) * 0.72, math.cos(a) * 0.72, 0 }, Rot = { 0, 0, -i * 72 }, Color = GOLD, Mat = "Metal" })
+	table.insert(badge, { Shape = "Egg", Size = { 0.36, 0.36, 0.36 }, At = { math.sin(a) * 1.36, math.cos(a) * 1.36, 0 }, Color = CREAM })
+end
+table.insert(badge, { Shape = "Tube", Size = { 0.4, 1.15, 1.15 }, At = { 0, 0, -0.04 }, Rot = { 0, 90, 0 }, Color = BLUE })
+table.insert(badge, { Shape = "Egg", Size = { 0.95, 0.34, 0.24 }, At = { 0, -0.06, -0.22 }, Color = BRUSH })
 
 -- o que está escrito: a chapa aponta para -Z antes do giro
 RoboBody.Texts = {

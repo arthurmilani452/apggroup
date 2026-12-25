@@ -9,6 +9,7 @@
 	Enquanto o modelo não foi enviado (sem ID), um caminhão de peças com as mesmas partes.
 	  ArmoredTruck.Start()
 	  ArmoredTruck.Eta(): number?  - no último minuto, quanto falta para ele parar na praça (o relógio do canto, no Hud); nil = nada a mostrar
+	  ArmoredTruck.Crown(id, seconds)  - a coroa de quem mais bateu, por esse tempo (o DELEGADO ROBÔ usa a mesma)
 ]]
 
 local Players = game:GetService("Players")
@@ -18,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArmoredRules = require(Shared:WaitForChild("ArmoredRules"))
+local RoboRules = require(Shared:WaitForChild("RoboRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -293,7 +295,8 @@ local function uncrown()
 	end
 end
 
-local function crownFor(id: number)
+-- seconds = por quanto tempo (o DELEGADO ROBÔ dá a mesma coroa por mais tempo)
+local function crownFor(id: number, seconds: number?)
 	uncrown()
 	local who = Players:GetPlayerByUserId(id)
 	if not who then
@@ -309,7 +312,7 @@ local function crownFor(id: number)
 		model:ScaleTo(model:GetScale() * K.Size)
 		model.Name, model.Parent = "Crown", FX.Folder()
 	end
-	crown = { Player = who, Model = model, Tag = nil, Until = os.clock() + C.Prize.Crown }
+	crown = { Player = who, Model = model, Tag = nil, Until = os.clock() + (seconds or C.Prize.Crown) }
 	if who == player then
 		return
 	end
@@ -759,6 +762,10 @@ local function step(dt: number)
 	end
 end
 
+function ArmoredTruck.Crown(id: number, seconds: number)
+	crownFor(id, seconds)
+end
+
 function ArmoredTruck.Eta(): number?
 	local lesson = player:GetAttribute("Tutorial")
 	if type(lesson) ~= "number" or lesson <= Config.Tutorial.Steps then
@@ -766,7 +773,7 @@ function ArmoredTruck.Eta(): number?
 	end
 	local t = truck
 	local now = Workspace:GetServerTimeNow()
-	local left = if t then ArmoredRules.Eta(t.S) else ArmoredRules.Next(now) - now + ArmoredRules.Eta(0)
+	local left = if t then ArmoredRules.Eta(t.S) else RoboRules.Truck(now) - now + ArmoredRules.Eta(0) -- no sábado, uma volta em três é do DELEGADO ROBÔ
 	if t and t.Phase ~= "roll" then
 		return nil
 	end

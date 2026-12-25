@@ -8,7 +8,8 @@
 	  • PeE e PeD: onde o pé está, contado do lugar dele em pé. Coxa e canela não aparecem: saem da conta do joelho (o pé fica onde a pose manda)
 	  • Solta: a cabeça fora do corpo (o pescoço dela em px, py, pz)
 	  RoboPose.At(state) -> pose, extra    a pose do instante. state = { Phase, T (segundos na fase), Act, Now, Mad, Look (graus), Hop (segundos desde a
-	                                       última pancada na portinha), Clock }. extra = { Door (graus da portinha), Lit (0 a 1, a sirene acesa), Loose }
+	                                       última pancada na portinha), Clock, Exit (na queda: onde está o bueiro, { x, z } no quadro dele), Post (o giro
+	                                       do poste na continência, quando o desenho dele nasce noutra direção) }. extra = { Door (graus da portinha), Lit (0 a 1, a sirene acesa), Loose }
 	  RoboPose.Solve(pose, joints) -> { [junta] = CFrame }   leva cada peça de onde ela foi desenhada (em pé) para onde ela está
 	  RoboPose.Mix(a, b, k)                do jeito da pose `a` ao da `b`
 	  RoboPose.Poses                       as poses paradas (em pé, a pisada, preso, a continência...), para fotos e para quem desenha o modelo
@@ -22,7 +23,7 @@ local C = Config.Robo
 local S, D = C.Stomp, C.Donut
 
 export type Pose = { [string]: { number } }
-export type State = { Phase: string, T: number, Act: any?, Now: number?, Mad: number?, Look: number?, Hop: number?, Clock: number? }
+export type State = { Phase: string, T: number, Act: any?, Now: number?, Mad: number?, Look: number?, Hop: number?, Clock: number?, Exit: { number }?, Post: { number }? }
 export type Extra = { Door: number, Lit: number, Loose: boolean }
 
 ---------------------------------------------------------------------
@@ -141,12 +142,12 @@ local SLAM = pose({
 }, STAND)
 -- preso: agachado, deitado para trás, as duas mãos na perna, puxando. A portinha das costas desce até a turma
 local STUCK = pose({
-	Quadril = { 4, 0, -2, 0.2, -3.7, 0.4 }, Tronco = { 10, 0, -3 }, Cabeca = { -30, 0, 4 },
+	Quadril = { 4, 0, -2, 0.2, -3.7, -0.7 }, Tronco = { 10, 0, -3 }, Cabeca = { -30, 0, 4 },
 	PeD = { 0, 0, 0, 0, -1.1, -4.8 }, PeE = { 0, 22, 0, -1.1, 0, 1.4 },
 	OmbroE = { 52, 0, 24 }, AntebracoE = { 26, 0, 0 }, OmbroD = { 46, 0, 4 }, AntebracoD = { 30, 0, 0 },
 }, STAND)
 local PULL = pose({
-	Quadril = { 10, 0, -4, -0.2, -3.3, 2.1 }, Tronco = { 22, 0, -6 }, Cabeca = { -8, 0, 8 },
+	Quadril = { 12, 0, -4, 0.3, -3.5, -0.6 }, Tronco = { 24, 0, -6 }, Cabeca = { -8, 0, 8 },
 	OmbroE = { 66, 0, 24 }, AntebracoE = { 8, 0, 0 }, OmbroD = { 62, 0, 2 }, AntebracoD = { 8, 0, 0 },
 }, STUCK)
 local FREE = pose({
@@ -176,9 +177,10 @@ local OPEN = pose({
 	OmbroE = { 62, 0, -78 }, AntebracoE = { 12, 0, 0 }, OmbroD = { 62, 0, 78 }, AntebracoD = { 12, 0, 0 },
 }, STAND)
 -- continência com o poste na mão: ele mesmo se acerta na testa
+local POST = { 125, 62, 18 } -- o poste do RoboBody atravessado na testa
 local SALUTE = pose({
 	Quadril = { 0, 0, 3, -0.4, 0, 0 }, Tronco = { 5, 4, 5 }, Cabeca = { 0, -6, -12 }, PeE = { 0, 14, 0, 0.5, 0, 0 }, PeD = { 0, -14, 0, -0.5, 0, 0 },
-	OmbroE = { 0, 0, -8 }, AntebracoE = { 8, 0, 0 }, OmbroD = { 104, 0, 34 }, AntebracoD = { 112, 0, 26 },
+	OmbroE = { 0, 0, -8 }, AntebracoE = { 8, 0, 0 }, OmbroD = { 104, 0, 34 }, AntebracoD = { 112, 0, 26 }, Cassetete = POST,
 }, STAND)
 local ZAP = pose({
 	Root = { 0, 0, 0, 0, 0.9, 0 }, Quadril = { 0, 0, 0, 0, 0.2, 0 }, Tronco = { 8, 0, 0 }, Cabeca = { 14, 0, 0 },
@@ -271,7 +273,7 @@ end
 -- a entrada: some no céu, cai feito bala, amassa o chão, abre os braços, acende a sirene e bate uma continência torta
 RoboPose.Enter = { Drop = 0.95, Land = 1.7, Rise = 2.25, Lit = 2.75, Salute = 3.35, Bonk = 3.62, High = 190 }
 local E = RoboPose.Enter
-local function enter(t: number): (Pose, Extra)
+local function enter(t: number, post: { number }?): (Pose, Extra)
 	local out = play({ { E.Land - 0.12, BALL }, { E.Land, CROUCH, "In" }, { E.Land + 0.16, pose({ Quadril = { -4, 0, 0, 0, -5.1, 0.6 } }, CROUCH), "Out" }, { E.Rise, CROUCH }, { E.Rise + 0.5, OPEN, "Back" }, { E.Salute - 0.25, OPEN }, { E.Salute + 0.1, SALUTE, "Back" }, { C.Enter - 0.45, SALUTE }, { C.Enter, STAND } }, t)
 	out = table.clone(out)
 	local k = math.clamp((t - E.Drop) / (E.Land - E.Drop), 0, 1)
@@ -282,13 +284,28 @@ local function enter(t: number): (Pose, Extra)
 		add(out, "Cabeca", 0, 0, 9 * wobble)
 		add(out, "Bigode", 0, 0, -30 * smooth(since / 0.16) - 8 * wobble * smooth(since / 0.1))
 	end
+	local held = out.Cassetete
+	if held and post then
+		local much = held[1] / POST[1]
+		out.Cassetete = { post[1] * much, post[2] * much, post[3] * much }
+	end
 	return out, { Door = 0, Lit = if t < E.Lit then 0 else 0.6 + 0.4 * math.cos((t - E.Lit) * 12), Loose = false }
 end
 
 -- a queda: o choque, os braços caem, a cabeça dá três voltas, ele tomba de costas em câmera lenta, e a cabeça vai embora a pé
-RoboPose.Down = { Limp = 0.7, Spin = 1.9, Tip = 1.55, Land = 2.95, Pop = 3.15, Ground = 4, Walk = 4.7, Pace = 3.4, Side = 6.5 }
+-- (Pace = studs por segundo dela; Dive = o pulo no bueiro). No fim da fase, o que sobrou do corpo afunda no asfalto
+RoboPose.Down = { Limp = 0.7, Spin = 1.9, Tip = 1.55, Land = 2.95, Pop = 3.15, Ground = 4, Walk = 4.7, Pace = 4.2, Side = 6.5, Back = 21, Most = 3.4, Dive = 0.7, Sink = 1.4 }
 local Q = RoboPose.Down
-local function down(t: number): (Pose, Extra)
+
+-- quanto tempo a cabeça anda até o bueiro (exit = onde ele fica, no quadro do robô), a distância e o giro dela (graus)
+function RoboPose.Trip(exit: { number }?): (number, number, number)
+	local goal = exit or { Q.Side + 9, Q.Back + 3 }
+	local x, z = goal[1] - Q.Side, goal[2] - Q.Back
+	local long = math.sqrt(x * x + z * z)
+	return math.clamp(long / Q.Pace, 0.6, Q.Most), long, math.deg(math.atan2(-x, -z))
+end
+
+local function down(t: number, exit: { number }?): (Pose, Extra)
 	local out = table.clone(play({ { 0, STAND }, { 0.16, ZAP, "Out" }, { 0.5, ZAP }, { Q.Limp + 0.2, LIMP, "Back" }, { Q.Tip, LIMP }, { Q.Land, FALLEN, "In" } }, t))
 	if t < 0.55 then
 		add(out, "Tronco", 0, 0, math.sin(t * 60) * 4)
@@ -306,17 +323,19 @@ local function down(t: number): (Pose, Extra)
 		-- sai do pescoço (deitado, a uns 18 studs do calcanhar), faz um arco, cai em pé do lado e vai embora rebolando
 		local fly = math.clamp((t - Q.Pop) / (Q.Ground - Q.Pop), 0, 1)
 		local z0, y0 = 19.2, 2
-		local z1 = 21
-		local walk = math.max(0, t - Q.Walk)
-		local step = walk * 7
-		local x = Q.Side * smooth(fly) + 0
+		local seconds, long, turn = RoboPose.Trip(exit)
+		local walk = math.clamp((t - Q.Walk) / seconds, 0, 1)
+		local on = if walk > 0 and walk < 1 then 1 else 0
+		local step = walk * long * 1.7
+		local hop = math.clamp((t - Q.Walk - seconds) / Q.Dive, 0, 1) -- chegou no bueiro: um pulinho e some lá dentro
+		local way = math.rad(turn)
 		local y = y0 * (1 - fly) + 1.15 * fly + 11 * fly * (1 - fly) * 1.6
-		local face = -90 * smooth((t - Q.Ground) / 0.5) -- vira para onde vai: para a direita dele
 		out.Solta = {
-			90 * (1 - smooth(fly * 1.3)), 720 * smooth(fly) + face, if walk > 0 then math.sin(step) * 9 else 0,
-			x + walk * Q.Pace, y + (if walk > 0 then math.abs(math.sin(step)) * 0.7 else 0), z0 + (z1 - z0) * fly,
+			90 * (1 - smooth(fly * 1.3)) - 40 * smooth(hop * 1.4), 720 * smooth(fly) + turn * smooth((t - Q.Ground) / 0.5), math.sin(step) * 9 * on,
+			Q.Side * smooth(fly) - math.sin(way) * long * walk, y + math.abs(math.sin(step)) * 0.7 * on + 9 * hop - 19 * hop * hop, z0 + (Q.Back - z0) * fly - math.cos(way) * long * walk,
 		}
 	end
+	add(out, "Root", 0, 0, 0, 0, -14 * smooth((t - C.Down + Q.Sink) / Q.Sink), 0)
 	return out, { Door = 70 * smooth(t / 0.3), Lit = if t < 0.5 then (if t * 9 % 1 < 0.5 then 1 else 0) elseif loose and t > Q.Ground then 0.5 + 0.5 * math.sin(t * 9) else 0, Loose = loose }
 end
 
@@ -336,9 +355,9 @@ end
 function RoboPose.At(state: State): (Pose, Extra)
 	local t = state.T
 	if state.Phase == "enter" then
-		return enter(t)
+		return enter(t, state.Post)
 	elseif state.Phase == "down" then
-		return down(t)
+		return down(t, state.Exit)
 	end
 	local out: Pose, extra: Extra
 	local act = state.Act

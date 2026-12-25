@@ -365,4 +365,113 @@ return function(t)
 	t.check(list ~= nil and #list == 2, "quem mal encostou não recebe")
 	t.eq(R.Settle(won), nil, "o prêmio sai uma vez só")
 	t.eq(R.Top(won), if won.Hits[1].Seconds >= won.Hits[2].Seconds then 1 else 2)
+
+	---------------------------------------------------------------------
+	-- as poses (Shared/RoboPose), com as juntas do de peças redondas e com as do modelo do Blender
+	---------------------------------------------------------------------
+	local roblox = require("@lune/roblox")
+	t.env.CFrame, t.env.Vector3 = roblox.CFrame, roblox.Vector3
+	local V3 = roblox.Vector3
+	local Body = t.require("ReplicatedStorage/Shared/RoboBody")
+	local Pose = t.require("ReplicatedStorage/Shared/RoboPose")
+	local E, Q = Pose.Enter, Pose.Down
+	local names = {}
+	for name in Body.Joints do
+		table.insert(names, name)
+		t.check(C.Look.Joints[name] ~= nil, "o modelo do Blender tem a junta " .. name)
+	end
+	t.eq(#names, 20, "as vinte partes do contrato")
+	for _, piece in Body.Pieces do
+		t.check(Body.Joints[piece.Joint] ~= nil, "peça sem junta: " .. tostring(piece.Joint))
+	end
+
+	local function act(kind: string, side: number): any
+		local spots = {}
+		for i = 1, C.Donut.Count do
+			spots[i] = { X = 10, Z = -12, DX = 0, DZ = 1, Long = 12, At = 1.5 + (i - 1) * C.Donut.Next }
+		end
+		return { Kind = kind, At = 0, Warn = 1.5, Over = 9, FromX = 0, FromZ = 0, FromYaw = 0, X = 0, Z = 0, Yaw = 0, SX = 3, SZ = -5, Side = side, Angle = -math.pi / 2, Dir = 1, Sweep = 4, Spots = spots }
+	end
+	local exit = { 9, 27 }
+	local function at(phase: string, second: number, a: any?): any
+		return { Phase = phase, T = second, Act = a, Now = if a then second else nil, Mad = 2, Look = 40, Hop = second % 1, Clock = second, Exit = exit }
+	end
+	for which, joints in { Body.Joints, C.Look.Joints } do
+		local function p(v: { number }): any
+			return V3.new(v[1], v[2], v[3])
+		end
+		local function whole(state: any, what: string): any
+			local pose, extra = Pose.At(state)
+			local frames = Pose.Solve(pose, joints)
+			for _, name in names do
+				local cf = frames[name]
+				t.check(cf ~= nil and cf.Position.Magnitude < 260 and cf.Position.X == cf.Position.X, `{what}: a junta {name}`)
+				t.check(math.abs(cf.XVector:Cross(cf.YVector):Dot(cf.ZVector) - 1) < 1e-3, `{what}: {name} não estica nem vira do avesso`)
+			end
+			for _, side in { "E", "D" } do -- o joelho e o tornozelo não se soltam
+				local knee, ankle = p(joints["Canela" .. side].At), p(joints["Pe" .. side].At)
+				t.check((frames["Coxa" .. side] * knee - frames["Canela" .. side] * knee).Magnitude < 0.02, `{what}: o joelho {side}`)
+				t.check((frames["Canela" .. side] * ankle - frames["Pe" .. side] * ankle).Magnitude < 0.02, `{what}: o tornozelo {side}`)
+				t.check((frames["Coxa" .. side] * p(joints["Coxa" .. side].At) - frames.Quadril * p(joints["Coxa" .. side].At)).Magnitude < 0.02, `{what}: a perna no quadril {side}`)
+			end
+			return frames, extra
+		end
+		for second = 0, 8, 0.05 do
+			for _, phase in { "enter", "down", "leave" } do
+				whole(at(phase, second), `{which} {phase} {second}`)
+			end
+			for _, kind in { "Stomp", "Donut", "Siren" } do
+				whole(at("fight", second, act(kind, if second % 0.1 < 0.05 then 1 else -1)), `{which} {kind} {second}`)
+			end
+			whole(at("fight", second), `{which} parado {second}`)
+		end
+		-- em pé: os dois pés no chão
+		local stand = whole({ Phase = "fight", T = 0, Mad = 0, Clock = 0 }, "em pé")
+		t.check(math.abs(stand.PeE.Position.Y) < 0.02 and math.abs(stand.PeD.Position.Y) < 0.02, "os pés no chão")
+		-- a pisada: o pé sobe no aviso, e na hora exata está embaixo, no buraco
+		local lifted = whole(at("fight", 1.1, act("Stomp", 1)), "o pé no alto")
+		t.check(lifted.PeD.Position.Y > 4, "o pé no alto: " .. lifted.PeD.Position.Y)
+		local slam = whole(at("fight", 1.5, act("Stomp", 1)), "a pisada")
+		t.check(slam.PeD.Position.Y < 0.1, "pisou: " .. slam.PeD.Position.Y)
+		local left = whole(at("fight", 1.5, act("Stomp", -1)), "a pisada do outro pé")
+		t.check(left.PeE.Position.Y < 0.1 and left.PeD.Position.Y > slam.PeD.Position.Y, "com o outro pé, o espelho")
+		-- a hora boa: a portinha aberta e baixa, com o pé preso o tempo todo
+		for second = C.Stomp.Open + 0.1, C.Stomp.Stuck - 0.25, 0.1 do
+			local frames, extra = whole({ Phase = "fight", T = 0, Act = act("Stomp", 1), Now = 1.5 + second, Mad = 0, Clock = 0 }, "preso")
+			t.check(extra.Door > 95, "a portinha aberta: " .. extra.Door)
+			t.check(frames.PeD.Position.Y < -0.5, "o pé no buraco")
+			local cell = frames.Bateria * p(joints.Bateria.At)
+			t.check(cell.Y > 3 and cell.Y < 10.6 and cell.Z > 1, `{which}: a bateria ao alcance da turma, atrás: {cell}`)
+		end
+		local _, shut = whole({ Phase = "fight", T = 0, Act = act("Donut", 1), Now = 2, Mad = 0, Clock = 0 }, "rosquinha")
+		t.eq(shut.Door, 0, "fora da hora boa, fechada")
+		-- a entrada: no céu, no chão na hora certa, e acaba em pé
+		t.check(whole(at("enter", E.Drop), "no céu").Tronco.Position.Y > 100, "nasce lá no alto")
+		t.check(math.abs(whole(at("enter", E.Land), "o pouso").Root.Position.Y) < 0.5, "encosta no chão no pouso")
+		local up = whole({ Phase = "enter", T = C.Enter, Clock = 0 }, "o fim da entrada")
+		t.check(math.abs(up.PeE.Position.Y) < 0.02 and up.Tronco.YVector.Y > 0.98, "acaba em pé")
+		-- a queda: deitado no chão, a cabeça solta anda até o bueiro e some lá dentro; o corpo afunda no fim
+		t.check(math.abs(whole(at("down", Q.Land + 0.8), "caído").Tronco.YVector.Y) < 0.25, "deitado")
+		local neck = p(joints.Cabeca.At)
+		local seconds = Pose.Trip(exit)
+		local there = whole(at("down", Q.Walk + seconds), "no bueiro").Cabeca * neck
+		t.check(math.abs(there.X - exit[1]) < 0.6 and math.abs(there.Z - exit[2]) < 0.6 and there.Y > 0.5, `a cabeça chega no bueiro: {there}`)
+		t.check((whole(at("down", Q.Walk + seconds + Q.Dive), "sumiu").Cabeca * neck).Y < -7, "e some lá dentro")
+		t.check(Q.Walk + seconds + Q.Dive < C.Down - Q.Sink, "antes de o corpo afundar")
+		t.check((whole(at("down", C.Down), "o fim").Tronco * p(joints.Tronco.At)).Y < -4, "o corpo afundou")
+		t.check(not select(2, Pose.At(at("down", Q.Pop - 0.05))).Loose and select(2, Pose.At(at("down", Q.Pop + 0.05))).Loose, "a cabeça se solta depois do tombo")
+	end
+	-- a viagem da cabeça cabe na fase, de onde quer que ele caia (a arena e o bueiro)
+	for x = -C.Stomp.Roam, C.Stomp.Roam, 2 do
+		for z = -C.Stomp.Roam, C.Stomp.Roam, 2 do
+			local seconds = Pose.Trip({ z - C.Look.Manhole[2], C.Look.Manhole[1] - C.At[1] - x })
+			t.check(Q.Walk + seconds + Q.Dive < C.Down - Q.Sink, "o passeio da cabeça")
+		end
+	end
+	-- cada som novo tem um que já existe para tocar no lugar
+	for what, sound in C.Look.Sounds do
+		local other = Config.Sounds[sound[2]]
+		t.check(type(other) == "string" and other ~= "", `o som {what} toca {sound[2]}`)
+		t.check(Config.Sounds[sound[1]] ~= nil, "e o dele está no Config.Sounds")
+	end
 end

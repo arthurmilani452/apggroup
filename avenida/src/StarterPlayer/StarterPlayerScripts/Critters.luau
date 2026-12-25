@@ -2,6 +2,7 @@
 	Critters (ModuleScript em StarterPlayer > StarterPlayerScripts): os bichinhos (Task 35, spec A.9 item 3), só na tela de cada
 	jogador. Puro enfeite: nada colide, entra em consulta ou dispara toque, e o servidor nem sabe deles.
 	  • Critters.Start(pedestrians)   liga o laço (o ClientMain chama, num pcall, com o módulo Pedestrians)
+	  • Critters.Scare(x, z, reach, seconds)   um susto: os bandos a até `reach` dali voam e só voltam depois (o DELEGADO ROBÔ chegando)
 	O que aparece:
 	  - pombos: um bando (Config.Critters.Pigeons.PerFlock) em cada peça fantasma Pombos da pasta Workspace.Map.Critters (o
 	    gerador, world.build_critters), andando em volta e bicando o chão; um jogador a até FleeRadius (8) studs de um pombo faz o
@@ -296,11 +297,19 @@ local function far(eye: Vector3?, x: number, y: number, z: number): boolean
 	return eye ~= nil and (x - eye.X) ^ 2 + (y - eye.Y) ^ 2 + (z - eye.Z) ^ 2 > C.Range * C.Range
 end
 
+local scare: { X: number, Z: number, Reach: number, Until: number }? = nil
+
+function Critters.Scare(x: number, z: number, reach: number, seconds: number)
+	scare = { X = x, Z = z, Reach = reach, Until = os.clock() + seconds }
+end
+
 local function stepPigeons(eye: Vector3?, now: number, dt: number)
+	local boo = if scare and os.clock() < scare.Until then scare else nil
 	for _, g in flocks do
 		local a = g.f.Area
 		if not far(eye, a.X, a.Y, a.Z) then
-			CR.FlockStep(g.f, threats, now, dt, P)
+			local loud = boo ~= nil and (a.X - boo.X) ^ 2 + (a.Z - boo.Z) ^ 2 < boo.Reach ^ 2
+			CR.FlockStep(g.f, if loud then { { a.X, a.Y, a.Z } } else threats, now, dt, P)
 			for i, h in g.birds do
 				if h.shown then
 					local x, y, z, yaw, pitch, wing = CR.Pigeon(g.f, i, now, P)
