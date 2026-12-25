@@ -23,6 +23,12 @@ function CombatRules.CanHit(a, v, now: number): boolean
 	return true
 end
 
+-- está na praça? O círculo dela e a vaga do Ferro-Velho, que fica encostada do lado de fora: quem compra no balcão também está protegido
+function CombatRules.InPlaza(x: number, z: number): boolean
+	local bay = Config.Map.ShopBay
+	return math.sqrt(x * x + z * z) <= Config.Map.PlazaRadius or (x >= bay[1] and x <= bay[2] and z >= bay[3] and z <= bay[4])
+end
+
 -- targetKind: "player" | "guard" | "gate"
 function CombatRules.Damage(weaponId: string, star: number, victimIsOwnerAtHome: boolean, targetKind: string): number
 	local dmg = Formulas.WeaponDamage(weaponId, star)

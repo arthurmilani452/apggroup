@@ -1092,7 +1092,7 @@ def terrain_columns(tmp_path):
 
 
 FLAT = {"Walk", "HousePad", "FarmPad", "StageRim", "PlazaPath", "PathBorder", "Avenue", "Apron", "Curb", "Sidewalk", "PlazaFloor",
-        "PlazaInner", "PlazaRing", "PlazaCenter", "Spawn", "Floor"}
+        "PlazaInner", "PlazaRing", "PlazaCenter", "PlazaBay", "Spawn", "Floor"}
 # o Roblox mistura o material da borda numa faixa de ~2 studs (medido num servidor: Config.Terrain.Under.Blend)
 BLEND = 2
 

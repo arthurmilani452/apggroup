@@ -174,6 +174,8 @@ function TerrainPlan.Build(Config: any): { Item }
 	for k = 0, 3 do -- praça: 4 quadrados girados (polígono de 16 lados com raio interno Radius)
 		turned("under", U.Material, 0, 0, 2 * U.Plaza.Radius, 2 * U.Plaza.Radius, k * 22.5, top - V, top)
 	end
+	local bay = M.ShopBay -- a vaga do Ferro-Velho, encostada na praça
+	block("under", U.Material, bay[1] - U.Bay, bay[2] + U.Bay, top - V, top, bay[3] - U.Bay, bay[4])
 	local r0 = M.PlazaRadius - U.Path.Inside
 	local r1 = M.PlotRadius - M.PlotDepth / 2 + U.Path.Inside
 	for _, ang in M.PlotAngles do

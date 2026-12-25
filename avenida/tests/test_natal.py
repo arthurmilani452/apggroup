@@ -117,12 +117,12 @@ def test_the_giver_stands_on_the_tree_base():
 
 def test_the_scene_follows_the_plan():
     """As contas: 8 varais no meio da árvore, nos ângulos dos postes; 14 bengalas em par (raio 46,5 no eixo de cada caminho das bases, a
-    5,2 dele), o gancho (-X do modelo) para dentro; 2 bonecos no raio 52, a 62 e 298 graus, de frente para a árvore."""
+    5,2 dele), o gancho (-X do modelo) para dentro; 2 bonecos no raio 52, a 62 e 255 graus (em 298 agora é o Ferro-Velho), de frente para a árvore."""
     scene = _scene()
     assert {k: len(v) for k, v in scene.items()} == {"VaralNatal": 8, "BengalaDoce": 14, "BonecoNeve": 2}
     # o +X do modelo girado de t graus aponta para o ângulo -t da praça (x = r cos a, z = r sen a)
     assert all((x, y, z, s) == (0, 0.3, 0, 1) for x, y, z, _, s in scene["VaralNatal"])
-    assert sorted(-t % 360 for *_, t, _ in scene["VaralNatal"]) == [42, 105, 135, 165, 195, 225, 255, 285]
+    assert sorted(-t % 360 for *_, t, _ in scene["VaralNatal"]) == [30, 105, 135, 165, 195, 225, 255, 285]
     want = []
     for a in range(90, 271, 30):
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))

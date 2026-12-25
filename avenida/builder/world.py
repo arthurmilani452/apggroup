@@ -1443,6 +1443,11 @@ def build_plaza(m):
                                             (m, "PlazaInner", 0.2, 0.1, 62, (196, 186, 170), "Cobblestone"),
                                             (deco, "PlazaCenter", 0.25, 0.1, 30, (230, 224, 214), "Marble")):
         C(who, name, 0, cy, 0, h, d, color, mat, solid=True, shadow=False).props["Transparency"] = 1.0
+    # a vaga do Ferro-Velho, do lado de fora do círculo: a laje que segura a pessoa, na altura da beira da praça (o desenho dela vem com o PisoPraca)
+    V = plaza_spec.VAGA
+    left, front = R * math.cos(math.radians(V["opens"][0])), R * math.sin(math.radians(V["opens"][1]))
+    D(m, "PlazaBay", (left + V["x"][1]) / 2, V["top"] - 0.5, (V["back"] + front) / 2, V["x"][1] - left, 1, front - V["back"], (214, 208, 198), "Concrete",
+      solid=True, shadow=False, exact=True, transparency=1.0)
     top = plaza_spec.FOUNTAIN["top"]  # 0,30: o topo do piso do meio
     for k in range(8):  # (os raios claros de antes: só o sorteio da cor deles)
         drawn_and_dropped(lambda: D(Inst("Model", "Out"), "PlazaSpoke", 0, 0, 0, 1, 1, 1, (232, 226, 214), "Concrete"))
@@ -1478,14 +1483,18 @@ def build_plaza(m):
 
 
 def plaza_floor(parent):
-    """O piso que se vê na praça (25/12, pedido do dono): âncora do modelo PisoPraca, uma superfície só na altura dos cilindros que colidem. Até o
-    modelo chegar, os mesmos anéis lisos em blocos, sem as ondas nem a rosa dos ventos. Nada aqui colide nem sorteia."""
+    """O piso que se vê na praça (25/12, pedido do dono): âncora do modelo PisoPraca, uma superfície só na altura dos cilindros que colidem, com a
+    vaga do Ferro-Velho encostada nela. Até o modelo chegar, os mesmos anéis lisos em blocos, sem as ondas nem a rosa dos ventos, e a vaga num bloco
+    só. Nada aqui colide nem sorteia."""
     P = plaza_spec.PISO
     m = Inst("Model", "PlazaPaving")
     anchor(m, "PisoPraca", 0, 0, 0)
     for y, r, color in zip(P["levels"], (45.0, P["curb"][0], P["walk"][1], P["star"][1], P["star"][0]),
                            ((214, 206, 194), (184, 96, 66), (236, 228, 212), (233, 214, 180), (246, 242, 234))):
         C(m, "PavingRing", 0, y - 0.05, 0, 0.1, r * 2, color, "Concrete", exact=True, shadow=False)
+    V = plaza_spec.VAGA
+    D(m, "PavingBay", sum(V["x"]) / 2, V["top"] - 0.05, (V["back"] + V["bend"]) / 2, V["x"][1] - V["x"][0], 0.1, V["bend"] - V["back"], (226, 214, 194), "Concrete",
+      exact=True, shadow=False)
     parent.add(m)
     return m
 
@@ -1602,9 +1611,9 @@ def plaza_planter(parent, x, z):
 
 def build_junkshop(m):
     """O Ferro-Velho: um ônibus velho que virou loja, com a lateral aberta para a praça (o modelo OnibusSucata, art/blender/FerroVelho.py; as medidas
-    em plaza.py). O Map.JunkShop é a âncora dele, em JUNK["at"], sem giro (a frente para +Z, de onde se nasce). O balcão de compra é coisa de jogo: a
-    peça Counter com o PromptPoint fica com o nome, e o ponto no mesmo lugar do mundo de sempre (o Economy, o JunkShop da tela e o TutorialUI o acham
-    dentro do Map.JunkShop). Os blocos são a reserva sem modelo e não colidem: só as Hitboxes. O ímã balança e gira (Hover e Spin), as lâmpadas do
+    em plaza.py). O Map.JunkShop é a âncora dele, em JUNK["at"], sem giro (a frente para +Z, de onde se nasce), estacionado na vaga dele (VAGA), do lado
+    de fora da praça. O balcão de compra é coisa de jogo: a peça Counter com o PromptPoint fica com o nome, e o ponto no mesmo lugar do ônibus de sempre
+    (o Economy, o JunkShop da tela e o TutorialUI o acham dentro do Map.JunkShop). Os blocos são a reserva sem modelo e não colidem: só as Hitboxes. O ímã balança e gira (Hover e Spin), as lâmpadas do
     letreiro correm (Blink) e o nome acende à noite (NightGlow). Sorteia o mesmo que o barraco de antes (na semente da praça, depois dela)."""
     placas.skip_colors(20)
     shop = Inst("Model", "JunkShop")

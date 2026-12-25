@@ -77984,12 +77984,15 @@
  },
  {
   "name": "PisoPraca",
-  "triangles": 7513,
+  "triangles": 7983,
   "limit": 9000,
   "parts": [
    "Areia_E9D6B4_Concrete",
    "Barro_C06A4E_Concrete",
    "Barro_E49670_Concrete",
+   "LajeA_E2D6C2_Concrete",
+   "LajeB_D8CBB6_Concrete",
+   "LajeC_EBE1CF_Concrete",
    "Lampada_FFE296",
    "MarmoreClaro_F6F2EA",
    "Marmore_E4DED4",
@@ -78010,13 +78013,28 @@
    ],
    "Barro_C06A4E_Concrete": [
     0.0,
-    0.222,
-    0.0
+    0.202,
+    -6.96
    ],
    "Barro_E49670_Concrete": [
     -3.459,
     0.25,
     0.0
+   ],
+   "LajeA_E2D6C2_Concrete": [
+    24.656,
+    0.078,
+    -46.298
+   ],
+   "LajeB_D8CBB6_Concrete": [
+    24.264,
+    0.078,
+    -44.597
+   ],
+   "LajeC_EBE1CF_Concrete": [
+    24.428,
+    0.078,
+    -47.332
    ],
    "Lampada_FFE296": [
     0.0,
@@ -78055,8 +78073,8 @@
    ],
    "Pedra_D6CEC2_Concrete": [
     -2.851,
-    0.041,
-    0.0
+    0.06,
+    -6.604
    ],
    "Pivot": [
     0.0,
@@ -78065,8 +78083,8 @@
    ],
    "Rejunte_968E84_Concrete": [
     0.0,
-    0.08,
-    0.0
+    0.065,
+    -6.46
    ],
    "Soleira_ECE4D4_Concrete": [
     0.0,
@@ -78077,7 +78095,7 @@
   "min": [
    -45.15,
    -0.17,
-   -45.15
+   -57.9
   ],
   "max": [
    45.15,
@@ -78087,16 +78105,16 @@
   "center": [
    0.0,
    0.09,
-   0.0
+   -6.375
   ],
   "size": [
    90.3,
    0.52,
-   90.3
+   103.05
   ],
-  "longest": 90.3,
+  "longest": 103.05,
   "pivot": true,
-  "drawn": 7518,
+  "drawn": 7988,
   "script": "PracaNova.py"
  },
  {

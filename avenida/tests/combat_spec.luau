@@ -13,6 +13,10 @@ return function(t)
 	t.check(not CB.CanHit(a, a, 10), "não bate em si")
 	t.check(not CB.CanHit(a, p({ Id = 2, InPlaza = true }), 10), "praça sem malote")
 	t.check(CB.CanHit(a, p({ Id = 2, InPlaza = true, Carrying = true }), 10), "praça com malote")
+	-- a praça é o círculo e a vaga do Ferro-Velho, encostada do lado de fora: quem compra no balcão está protegido, e um passo depois já não
+	t.check(CB.InPlaza(0, 0) and CB.InPlaza(45, 0) and CB.InPlaza(0, -44.9) and not CB.InPlaza(45.1, 0) and not CB.InPlaza(0, -45.2), "o círculo da praça")
+	t.check(CB.InPlaza(26, -42) and CB.InPlaza(27.6, -45.5) and CB.InPlaza(20.5, -47) and CB.InPlaza(36, -46), "na frente do balcão e da porta do ônibus")
+	t.check(not CB.InPlaza(11, -46) and not CB.InPlaza(37.5, -46) and not CB.InPlaza(26, -58.2) and not CB.InPlaza(26, 48.5), "fora da vaga e do outro lado da praça")
 	t.check(not CB.CanHit(a, p({ Id = 2, Knocked = true }), 10), "tonto não leva")
 	t.check(not CB.CanHit(p({ Id = 1, Knocked = true }), v, 10), "tonto não ataca")
 	t.check(not CB.CanHit(p({ Id = 1, Carrying = true }), v, 10), "carregando não ataca")
@@ -26,6 +30,7 @@ return function(t)
 	t.check(CB.CanHit(a, p({ Id = 2, Training = true, Chased = true }), 10), "visto roubando a esteira não protege")
 	t.check(CB.CanHit(a, p({ Id = 2, Chased = true }), 10) and CB.CanHit(p({ Id = 1, Chased = true }), v, 10), "Chased sozinho não muda nada")
 	local combat = t.readFile("avenida/src/ServerScriptService/Game/Combat.luau")
+	t.check(string.find(combat, "return CombatRules.InPlaza(root.Position.X, root.Position.Z)", 1, true) ~= nil, "o servidor usa esta conta")
 	t.check(string.find(combat, "Training = Registry.Treadmill ~= nil and Registry.Treadmill.Training(player)", 1, true) ~= nil
 		and string.find(combat, 'Chased = player:GetAttribute("Chased") == true', 1, true) ~= nil, "o servidor diz quem treina e quem foi visto")
 

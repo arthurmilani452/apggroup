@@ -4,7 +4,8 @@ mundo em y = 0, peça Pivot na origem. As medidas moram no builder/plaza.py (PIS
   PisoPraca     o piso da praça redonda (o centro é a origem, o X aponta para a avenida). De fora para dentro: o meio-fio de pedras de ponta
                 redonda, aberto na boca de cada caminho; o anel de calçadão, com as ondas escuras correndo em volta; a rosa dos ventos de doze
                 pontas, uma para cada saída (a da avenida é dourada: aponta para onde se rouba); e o anel de mármore do chafariz. É UMA superfície só,
-                recortada (nada por cima de nada: não cintila de longe), na mesma altura dos cilindros que colidem
+                recortada (nada por cima de nada: não cintila de longe), na mesma altura dos cilindros que colidem. Encostada do lado de fora, a vaga
+                do Ferro-Velho (VAGA): as lajes em que o ônibus está estacionado, com o meio-fio da praça rente na frente dela
   BancoPraca    o banco em arco, que segue a volta da praça: a frente (+Z, como o decor.bench) olha para o chafariz
   CaminhoPraca  o caminho de pedra da praça até a base, de lajes de ponta redonda (o comprido é o Z; a ponta da praça é o +Z)"""
 import math
@@ -90,6 +91,138 @@ def curb_stone(m, a0, a1):
     mesh_of(m, "Pedra", STONE, faces, ROUGH)
 
 
+def softened(points, radii, steps):
+    """O caminho aberto `points` (x, z) com as quinas do meio arredondadas (um raio para cada uma)."""
+    out = [points[0]]
+    for before, p, after, r in zip(points, points[1:], points[2:], radii):
+        a, b = (math.atan2(q[1] - p[1], q[0] - p[0]) for q in (before, after))
+        half = abs((b - a + math.pi) % (2 * math.pi) - math.pi) / 2  # meia abertura da quina
+        cut, far = r / math.tan(half), r / math.sin(half)
+        middle = a + ((b - a + math.pi) % (2 * math.pi) - math.pi) / 2
+        c = (p[0] + far * math.cos(middle), p[1] + far * math.sin(middle))
+        s, e = ((p[0] + cut * math.cos(t), p[1] + cut * math.sin(t)) for t in (a, b))
+        t0, t1 = (math.atan2(q[1] - c[1], q[0] - c[0]) for q in (s, e))
+        turn = (t1 - t0 + math.pi) % (2 * math.pi) - math.pi
+        out += [(c[0] + r * math.cos(t0 + turn * k / steps), c[1] + r * math.sin(t0 + turn * k / steps)) for k in range(steps + 1)]
+    return out + [points[-1]]
+
+
+def moved(path, d):
+    """O caminho aberto andado d para a direita de quem anda nele (na vaga, para dentro)."""
+    out = []
+    for k, p in enumerate(path):
+        sides = [(b[0] - a[0], b[1] - a[1]) for a, b in ((path[max(k - 1, 0)], p), (p, path[min(k + 1, len(path) - 1)])) if a != b]
+        n = [(-z / math.hypot(x, z), x / math.hypot(x, z)) for x, z in sides]
+        mx, mz = sum(v[0] for v in n), sum(v[1] for v in n)
+        k2 = (mx * mx + mz * mz) / len(n)
+        out.append((p[0] + mx * d / k2, p[1] + mz * d / k2))
+    return out
+
+
+def clipped(poly, loop):
+    """O pedaço de poly (x, z) dentro de loop, que é convexo."""
+    turn = 1 if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(loop, loop[1:] + loop[:1])) > 0 else -1
+    for a, b in zip(loop, loop[1:] + loop[:1]):
+        side = [turn * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) for p in poly]
+        out = []
+        for p, q, s, t in zip(poly, poly[1:] + poly[:1], side, side[1:] + side[:1]):
+            if s >= -1e-6:
+                out.append(p)
+            if (s > 1e-6) != (t > 1e-6) and abs(s - t) > 1e-6 and (s > 1e-6 or t > 1e-6):
+                u = s / (s - t)
+                spot = (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u)
+                if not out or math.dist(out[-1], spot) > 1e-3:
+                    out.append(spot)
+        poly = [p for k, p in enumerate(out) if math.dist(p, out[k - 1]) > 1e-3]
+        if len(poly) < 3:
+            return []
+    return poly
+
+
+def bay_loop():
+    """A volta da vaga pelo lado de fora da pedra (x, z), convexa: da ponta esquerda da abertura do meio-fio, pelo fundo, até a ponta direita."""
+    V, r = pz.VAGA, pz.PISO["curb"][1]
+    (a0, a1), (x0, x1), (back, bend), (soft, fold) = V["opens"], V["x"], (V["back"], V["bend"]), V["corner"]
+    first, last = at(r, a0, 0), at(r, a1, 0)
+    return softened([(first[0], first[2]), (x0, back), (x1, back), (x1, bend), (last[0], last[2])], (soft, soft, fold), 5)
+
+
+def vaga(m):
+    """A vaga do Ferro-Velho: as lajes claras, a linha de barro e o meio-fio baixo em volta, do lado de fora da praça."""
+    V, r, rng = pz.VAGA, pz.PISO["curb"][1], random.Random(2512)
+    top, gap, wide = V["top"], V["joint"], V["curb"]
+    outer = bay_loop()
+    way = 1 if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outer, outer[1:] + outer[:1])) > 0 else -1
+
+    def inside(d):
+        return moved(outer, way * d)
+    # ---- o fundo das juntas (a ponta que entra na praça fica embaixo da soleira)
+    mesh_of(m, "Rejunte", JOINT, [up([(x, top - 0.05, z) for x, z in outer])], ROUGH)
+    # ---- a linha de barro
+    a, b = inside(wide - 0.02), inside(wide + V["line"])
+    mesh_of(m, "Barro", CLAY_DARK, [up([(p[0], top + 0.03, p[1]), (q[0], top + 0.03, q[1]), (t[0], top + 0.01, t[1]), (s[0], top + 0.01, s[1])]) for p, q, s, t in zip(a, a[1:], b, b[1:])], ROUGH)
+    # ---- as lajes, em fileiras da praça para o fundo, a junta andando de uma para a outra; embaixo do ônibus elas são só o alto
+    area_ = inside(wide + V["line"] + 0.05)
+    x0, x1 = min(p[0] for p in area_), max(p[0] for p in area_)
+    ux0, ux1, uz0, uz1 = V["under"]
+    ox, oz = pz.JUNK["at"]
+    step, faces, last = (x1 - x0) / V["columns"], {k: [] for k in range(3)}, None
+    for k in range(V["columns"]):
+        xa, xb = x0 + step * k + gap / 2, x0 + step * (k + 1) - gap / 2
+        za, zb = (-math.sqrt(r * r - x * x) for x in (xa, xb))  # onde a praça acaba, em cada lado da fileira
+        far = min(p[1] for p in area_)
+        length = (za + zb) / 2 - far
+        count = max(1, round(length / V["slab"] - (0.5 if k % 2 else 0.0)))
+        cuts = [0.0]
+        for j in range(count):
+            cuts.append(cuts[-1] + (0.62 if (j == 0 and k % 2) else 1.0))
+        cuts = [c / cuts[-1] for c in cuts]
+        for c0, c1 in zip(cuts, cuts[1:]):
+            tone = rng.choice([t for t in range(3) if t != last])
+            last = tone
+            rise = top + rng.choice((0.0, 0.008, 0.016))
+            corners = []
+            for x, z in ((xa, za), (xb, zb)):
+                corners.append([(x, z + (far - z) * c0 - (gap / 2 if c0 else 0.0)), (x, z + (far - z) * c1 + (gap / 2 if c1 < 1 else 0.0))])
+            slab = clipped([corners[0][0], corners[1][0], corners[1][1], corners[0][1]], area_)
+            if len(slab) < 3:
+                continue
+            hidden = all(ox + ux0 < x < ox + ux1 and oz + uz0 < z < oz + uz1 for x, z in slab)
+            inner = slab if hidden else inset(slab, 0.1)
+            faces[tone].append(up([(x, rise, z) for x, z in inner]))
+            if not hidden:
+                n = len(slab)
+                faces[tone] += [facing([(p[0], top - 0.06, p[1]), (q[0], top - 0.06, q[1]), (t[0], rise, t[1]), (s[0], rise, s[1])], (0, 1, 0))
+                                for p, q, s, t in ((slab[j], slab[(j + 1) % n], inner[j], inner[(j + 1) % n]) for j in range(n))]
+    for tone, group in faces.items():
+        mesh_of(m, f"Laje{'ABC'[tone]}", SLABS[tone], group, ROUGH)
+    # ---- o meio-fio baixo em volta: pedras compridas de ponta redonda, do mesmo corte das do caminho das bases
+    high = V["curb_top"]
+    full = [(wide, top - 0.06), (wide - 0.13, high), (0.15, high), (0.0, -0.14)]
+    tip = [(wide / 2 + (d - wide / 2) * 0.8, y - 0.09 if y > 0.05 else y) for d, y in full]
+    far = [0.0]
+    for p, q in zip(outer, outer[1:]):
+        far.append(far[-1] + math.dist(p, q))
+
+    def spot(s, d):
+        """O ponto da volta a s studs do começo, d para dentro."""
+        k = next(j for j in range(len(far) - 1) if s <= far[j + 1] + 1e-6)
+        u = (s - far[k]) / (far[k + 1] - far[k])
+        p, q = lines[d][k], lines[d][k + 1]
+        return p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u
+    lines = {d: inside(d) for d, _ in full + tip}
+    stones, curb = V["stones"], []
+    for k in range(stones):
+        s0, s1 = far[-1] * k / stones + gap / 2, far[-1] * (k + 1) / stones - gap / 2
+        rows = [(s0, tip), (s0 + 0.16, full), *[(s, full) for s in far if s0 + 0.5 < s < s1 - 0.5], (s1 - 0.16, full), (s1, tip)]
+        for (sa, pa), (sb, pb) in zip(rows, rows[1:]):
+            for j in range(3):
+                q = [(sa, pa[j]), (sa, pa[j + 1]), (sb, pb[j + 1]), (sb, pb[j])]
+                points = [(spot(s, d)[0], y, spot(s, d)[1]) for s, (d, y) in q]
+                curb.append(up(points))
+    mesh_of(m, "Pedra", STONE, curb, ROUGH)
+
+
 def piso():
     P = pz.PISO
     m = lp.Model("PisoPraca", limit=P["tris"], view=(0.35, 1.6, 1.0), sharp=lp.ORGANIC_ANGLE)
@@ -101,12 +234,13 @@ def piso():
     for k in range(round(360 / step)):
         a = k * step
         middle = a + step / 2
-        door = any(abs((middle - e + 180) % 360 - 180) < half for e, half in P["exits"].items())
+        door = any(abs((middle - e + 180) % 360 - 180) < half for e, half in P["exits"].items()) or pz.VAGA["opens"][0] < middle < pz.VAGA["opens"][1]
         if door:
             ring(m, "Soleira", CREAM, P["curb"][0], P["curb"][1] + 0.05, y_curb + 0.02, 3, a0=a, a1=a + step)
         else:
             curb_stone(m, a, a + step)
     ring(m, "Rejunte", JOINT, P["curb"][0] - 0.02, P["curb"][1] - 0.12, y_curb - 0.02, 96)
+    vaga(m)
     # ---- a linha de barro entre o meio-fio e o calçadão
     lathe_ring(m, "Barro", CLAY_DARK, [(P["walk"][1], y_walk), (P["walk"][1] + 0.12, y_walk + 0.05), (P["curb"][0] - 0.12, y_walk + 0.05), (P["curb"][0], y_line)], 96, ROUGH)
 

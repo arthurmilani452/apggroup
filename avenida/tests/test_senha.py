@@ -244,7 +244,7 @@ def test_the_monthly_plaza_and_christmas_have_room(pig):
 
 
 def test_the_christmas_lights_pass_over_the_hat():
-    """O varal do alto da árvore até o poste de 42 graus passa quase em cima dele: por cima da cartola, com folga."""
+    """O varal do alto da árvore até o poste de 135 graus passa quase em cima dele: por cima da cartola, com folga."""
     sys.path.insert(0, os.path.join(AVENIDA, "art", "blender"))
     code = _read("art", "blender", "Natal.py")
     line = eval("dict(" + re.search(r"^VARAL = dict\((.*?)\)$", code, re.M).group(1) + ")")

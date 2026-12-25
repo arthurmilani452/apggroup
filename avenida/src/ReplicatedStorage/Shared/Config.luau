@@ -23,6 +23,7 @@ Config.Player = {
 ---------------------------------------------------------------------
 Config.Map = {
 	PlazaRadius = 45,
+	ShopBay = { 11.65, 37.2, -57.9, -31.8 }, -- a vaga do Ferro-Velho, encostada na praça do lado de fora (x0, x1, z0, z1; builder/plaza.py VAGA): quem compra ali está na praça (CombatRules.InPlaza)
 	PlotRadius = 160, -- GDD diz 140, mas terrenos de 60 a 30 graus se sobrepõem nos cantos de dentro
 	PlotWidth = 60, -- tangente (a frente olha a praça)
 	PlotDepth = 70,
@@ -1344,6 +1345,7 @@ Config.Terrain = {
 		-- a travessa da zona de Grass (a Rua do Fiado, builder/travessas.py): X do meio, meia largura e até que |z| vai, com folga
 		Streets = { { X = 261.5, Half = 20, To = 172 } },
 		Plaza = { Radius = 50 }, -- 16 lados em volta da praça (raio da praça 45)
+		Bay = 4, -- a vaga do Ferro-Velho (Map.ShopBay), com esta folga em volta
 		Path = { Width = 20, Inside = 4 }, -- caminho de 8 + bordas de pedra (9,3) + folga de voxel e de mistura
 		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad, o FarmPad, a mesa do plano e o palco da esteira
 			{ U = 0, W = 17, SizeU = 8, SizeW = 36 },
@@ -3956,11 +3958,11 @@ Config.Natal = {
 	PromptUp = 2.6, -- o prompt fica no peito dele (studs acima do pé)
 	-- os enfeites da praça: modelo, x, y, z, giro em graus, escala. Ângulo na praça: x = r cos(a), z = r sin(a); a avenida está em 0
 	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Os varais descem do alto da árvore até os postes de
-	-- jardim (30, 105, 135, 165, 195, 255, 300 e 330 graus); as bengalas, em par na boca de cada caminho das bases (raio 46,5, a 5,2 do
-	-- eixo), com o gancho (o -X do modelo) para dentro do caminho; os bonecos de neve no gramado do lado da avenida (raio 52, 62 e
-	-- 298 graus, ao lado dos painéis do ranking), de frente para a árvore. No gramado o pé fica em -0,15, como as árvores e os postes do gerador
+	-- jardim (30, 105, 135, 165, 195, 225, 255 e 285 graus); as bengalas, em par na boca de cada caminho das bases (raio 46,5, a 5,2 do
+	-- eixo), com o gancho (o -X do modelo) para dentro do caminho; os bonecos de neve no gramado (raio 52): um a 62 graus, ao lado do
+	-- painel TOP DA SEMANA, e o outro a 255, entre os dois últimos caminhos (em 298 agora é o Ferro-Velho), de frente para a árvore. No gramado o pé fica em -0,15, como as árvores e os postes do gerador
 	Scene = {
-		{ "VaralNatal", 0, 0.3, 0, -42, 1 }, { "VaralNatal", 0, 0.3, 0, -105, 1 }, { "VaralNatal", 0, 0.3, 0, -135, 1 }, { "VaralNatal", 0, 0.3, 0, -165, 1 },
+		{ "VaralNatal", 0, 0.3, 0, -30, 1 }, { "VaralNatal", 0, 0.3, 0, -105, 1 }, { "VaralNatal", 0, 0.3, 0, -135, 1 }, { "VaralNatal", 0, 0.3, 0, -165, 1 },
 		{ "VaralNatal", 0, 0.3, 0, 165, 1 }, { "VaralNatal", 0, 0.3, 0, 105, 1 }, { "VaralNatal", 0, 0.3, 0, 75, 1 }, { "VaralNatal", 0, 0.3, 0, 135, 1 },
 		{ "BengalaDoce", -5.2, -0.15, 46.5, 180, 1 }, { "BengalaDoce", 5.2, -0.15, 46.5, 0, 1 },
 		{ "BengalaDoce", -27.75, -0.15, 37.67, 150, 1 }, { "BengalaDoce", -18.75, -0.15, 42.87, -30, 1 },
@@ -3969,7 +3971,7 @@ Config.Natal = {
 		{ "BengalaDoce", -37.67, -0.15, -27.75, 60, 1 }, { "BengalaDoce", -42.87, -0.15, -18.75, -120, 1 },
 		{ "BengalaDoce", -18.75, -0.15, -42.87, 30, 1 }, { "BengalaDoce", -27.75, -0.15, -37.67, -150, 1 },
 		{ "BengalaDoce", 5.2, -0.15, -46.5, 0, 1 }, { "BengalaDoce", -5.2, -0.15, -46.5, 180, 1 },
-		{ "BonecoNeve", 24.41, -0.15, 45.91, 28, 1 }, { "BonecoNeve", 24.41, -0.15, -45.91, 152, 1 },
+		{ "BonecoNeve", 24.41, -0.15, 45.91, 28, 1 }, { "BonecoNeve", -13.46, -0.15, -50.23, 195, 1 },
 	} :: { { any } },
 	-- a árvore de noite: luzes quentes em volta dela (as lâmpadas de Neon brilham, mas não iluminam). Acendem e apagam com os postes
 	-- (o atributo NightLight; StarterPlayerScripts/NightLights), e com gráficos baixos ficam apagadas. Cada uma: x, y, z
@@ -4040,7 +4042,7 @@ Config.PlazaMonth = {
 			-- seis postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
 			-- gigantes de Olinda embaixo do arco, um de cada lado, de frente para quem vem da avenida e com os painéis do ranking nas costas
 			Scene = {
-				{ "Serpentina", 30.915, 0.2, 27.836, 0, 1.071 }, { "Serpentina", 20.8, 0.2, 36.027, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
+				{ "Serpentina", 36.027, 0.2, 20.8, 0, 1.071 }, { "Serpentina", 10.767, 0.2, 40.183, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
 				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", 10.767, 0.2, -40.183, 60, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
 				{ "GiganteLadrao", 41.5, 0, 30.5, -90, 1, 4, 9 }, { "GigantePolicial", 41.5, 0, -30.5, -90, 1, 4, 9 },
 			} :: { { any } },

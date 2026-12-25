@@ -271,6 +271,13 @@ return function(t)
 			end
 		end
 	end
+	local bay = M.ShopBay -- e a vaga do Ferro-Velho, do lado de fora dela
+	for x = bay[1] - BLEND, bay[2] + BLEND, 2 do
+		for z = bay[3] - BLEND, bay[4], 2 do
+			local col = at(x, z)
+			t.check(col ~= nil and col.Material ~= "Grass" and col.Water == nil, ("vaga do Ferro-Velho em %d, %d"):format(x, z))
+		end
+	end
 	local pathHalf = 4.65 + BLEND -- caminho de 8 com as bordas de pedra (gerador) e a faixa de mistura
 	for _, ang in M.PlotAngles do
 		local th = math.rad(ang)

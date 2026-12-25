@@ -41,8 +41,10 @@ Hover ("<rótulo>:<studs>", a Vida no mapa sobe, desce e gira a peça) e o Alpha
 # bacia para cima) e a altura da taça de cima, onde a estátua pisa
 FOUNTAIN = dict(top=0.30, basin=(22.0, 1.0), pillar=(3.0, 5.0), cup=9.5)
 STATUE = dict(ry=180.0)  # a frente (-Z do modelo) olha +Z: o Spawn, de onde o jogador chega
-# o Ferro-Velho: o pé do barraco (x, z; y = world.TOP): de frente para quem nasce, ao lado do chafariz e da saída para a avenida
-JUNK = dict(at=(23.0, -30.0))
+# o Ferro-Velho: o pé do ônibus (x, z; y = world.TOP), de frente para quem nasce, estacionado na vaga dele, do lado de fora do meio-fio da praça. Era em
+# (23, -30), na frente do painel OS MAIS RICOS (dono, 25/12: "o ferro velho tinha que ir mais pra tras, ta tampando os rankings"): daqui ele não tampa
+# nada dos dois painéis para quem nasce, nem para quem está em qualquer ponto da praça, de onde quer que venha (tests/test_praca_nova.py)
+JUNK = dict(at=(26.0, -48.5))
 # o guindaste: o mastro no canto de trás à esquerda do barraco (x, z, lado), dentro da Hitbox do fundo; o alto do mastro, as
 # vigas da lança (de baixo, de cima; a lança vai até o ímã), a ponta da torre e o carrinho na ponta da lança (de baixo, de cima)
 CRANE = dict(mast=(-6.35, -3.62, 1.0), top=15.2, jib=(15.3, 16.3), peak=17.6, trolley=(14.3, 15.35))
@@ -52,8 +54,9 @@ PILE = dict(center=(7.35, -2.1), size=(4.0, 3.4, 3.0))
 # o ímã: onde ele pende (x, z: em cima da metade de fora da pilha, longe do toldo quando gira), o alto do cabo (o Pivot_Ima,
 # dentro do carrinho na ponta da lança) e o alto e o pé do ímã
 MAGNET = dict(at=(9.6, -2.1), cable_top=14.9, top=9.0, bottom=6.3)
-# os postes da borda da praça (graus; raio 41,6): longe do Ferro-Velho e dos painéis do ranking
-LAMPS = (105, 135, 165, 195, 255, 42, 60, 285, 225)
+# os postes da borda da praça (graus; raio 41,6): longe da porta do Ferro-Velho e da frente dos painéis do ranking (os de 30 e 75 eram em 42 e 60, bem na
+# frente do TOP DA SEMANA; agora são o par do relógio da corrida e o do poste de 285, do outro lado)
+LAMPS = (105, 135, 165, 195, 255, 30, 75, 285, 225)
 # as 2 floreiras redondas: o pé, o raio na praça, os ângulos e o tamanho (diâmetro, altura)
 PLANTER = dict(y0=0.25, r=29.5, angles=(45, 225), d=7.0, h=1.0)
 
@@ -69,6 +72,15 @@ PLANTER = dict(y0=0.25, r=29.5, angles=(45, 225), d=7.0, h=1.0)
 PISO = dict(levels=(0.10, 0.15, 0.20, 0.25, 0.30), curb=(43.2, 45.1), curb_top=0.24, stone=7.5, joint=0.07,
             exits={0: 30.0, **{a: 7.0 for a in (90, 120, 150, 180, 210, 240, 270)}}, walk=(31.7, 42.6), bands=3, band=1.5, waves=18, amp=1.2, shore=0.35, smooth=12,
             star=(15.6, 31.0), long=30.3, short=27.0, valley=20.5, gold=15.0, spawn=(0.0, 28.0, 5.05), lights=24, tris=9000)
+# a vaga do Ferro-Velho: o chão de pedra encostado no lado de fora do meio-fio, onde o ônibus está estacionado (desenhado junto com o piso, no PisoPraca)
+#   opens   de que ângulo a que ângulo o meio-fio da praça fica rente, na frente dela
+#   x, back os dois cantos do fundo; bend = até que z o lado direito é reto: dali ele vai para a ponta da abertura, por fora do painel do ranking
+#   corner  o raio dos cantos do fundo e o da dobra
+#   top     a altura do que se pisa (a da beira da praça e a do pé do ônibus); curb e curb_top = a largura e o alto da pedra em volta; stones = quantas
+#   line    a linha de barro por dentro da pedra; columns e slab = as fileiras de lajes e o comprido de cada uma; joint = a junta
+#   under   (x0, x1, z0, z1) no quadro do ônibus: o que ele esconde; as lajes dali não têm beirada
+VAGA = dict(opens=(285.0, 315.0), x=(14.0, 37.2), back=-57.9, bend=-47.5, corner=(4.5, 6.0), top=0.10, curb=0.8, curb_top=0.29, stones=11, line=0.5,
+            columns=6, slab=4.0, joint=0.09, under=(-9.0, 6.6, -6.9, -0.2))
 # o banco em arco, que segue a volta da praça: radius o raio do meio do assento, half meia largura (graus), seat a altura do assento e back a do encosto
 #   box: a Hitbox (largura, altura, fundo) e shift o quanto ela recua do meio do assento. Nos vãos entre os caminhos: angles (o de 135 graus é do Barão
 #   Toucinho e os outros dois ficaram vazios: a praça respira)
@@ -157,7 +169,7 @@ def hover_attribute(name):
 RETIRED = ("FerroVelho",)
 SHOP_FRONT = 0.35  # o z da lateral do ônibus que olha para a praça
 SHOP_WINDOW = dict(x=(-3.4, 6.4), y=(3.45, 7.9))  # o vão da loja nessa lateral
-# o balcão: um pedaço da lateral deitado. O PromptPoint (o ponto do aviso de comprar, no quadro da peça) fica no mesmo lugar do mundo de sempre
+# o balcão: um pedaço da lateral deitado. O PromptPoint (o ponto do aviso de comprar, no quadro da peça) fica no mesmo lugar do ônibus de sempre
 COUNTER = dict(center=(1.6, 1.6, 1.5), size=(10.0, 3.2, 2.4), prompt=(-1.6, 2.6, 1.4))
 # a porta dobrável, na ponta esquerda: PortaA é a folha da esquerda de quem olha, PortaB a da direita; cada uma gira em Y na borda de fora dela
 DOOR = dict(x=(-6.9, -4.2), y=(0.95, 7.35), hinges=dict(PortaA=(-6.85, 0.95, 0.42), PortaB=(-4.25, 0.95, 0.42)), axis=(0.0, 1.0, 0.0),

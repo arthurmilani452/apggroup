@@ -78,10 +78,9 @@ local function finite(v: Vector3): boolean
 	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and math.abs(v.X) < 1e7 and math.abs(v.Y) < 1e7 and math.abs(v.Z) < 1e7
 end
 
--- a praça fica no centro do mapa (0, 0)
+-- a praça fica no centro do mapa (0, 0), com a vaga do Ferro-Velho encostada nela
 local function inPlaza(root: BasePart): boolean
-	local p = root.Position
-	return math.sqrt(p.X * p.X + p.Z * p.Z) <= Config.Map.PlazaRadius
+	return CombatRules.InPlaza(root.Position.X, root.Position.Z)
 end
 
 local function horizontal(v: Vector3): Vector3

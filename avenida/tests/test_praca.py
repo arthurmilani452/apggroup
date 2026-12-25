@@ -5,7 +5,7 @@ ladrãozinho de desenho com o malote) e os canteiros redondos viram âncoras dos
 medidas em builder/plaza.py), no lugar e no tamanho dos blocos de hoje, sorteando o mesmo que antes.
 
 O balcão de compra é coisa de jogo: o Model Map.JunkShop e o Attachment PromptPoint na peça Counter (o Economy põe o prompt
-nele, o JunkShop da tela mede a distância até ele, o TutorialUI aponta para ele) ficam com o mesmo nome e no mesmo lugar.
+nele, o JunkShop da tela mede a distância até ele, o TutorialUI aponta para ele) ficam com o mesmo nome e no mesmo lugar da loja.
 
 Os números do models.json saem do build_all.py (python3 avenida/art/blender/build_all.py Praca, e FerroVelho)."""
 import importlib
@@ -40,8 +40,9 @@ SCRIPT = {"OnibusSucata": "FerroVelho"}
 WAITING = {"OnibusSucata"}  # sem ID enquanto esperam o envio: o mapa mostra os blocos
 HOLDERS = {"OnibusSucata": "JunkShop", "Chafariz": "PlazaFountain", "EstatuaMascote": "MascotStatue", "CanteiroPraca": "PlazaPlanter"}
 COUNT = {"OnibusSucata": 1, "Chafariz": 1, "EstatuaMascote": 1}  # (as duas floreiras redondas saíram: a praça sem flor e sem arbusto, 25/12)
-# a praça nova (25/12): os blocos que o piso e os bancos novos mostram até o modelo chegar, e o que saiu dela
-NOVOS = {"PavingRing", "BenchSeat", "BenchBack", "BenchLeg"}
+# a praça nova (25/12): os blocos que o piso (com a vaga do Ferro-Velho) e os bancos novos mostram até o modelo chegar, a laje que segura a pessoa na
+# vaga (PlazaBay, conferida à parte) e o que saiu dela
+NOVOS = {"PavingRing", "PavingBay", "PlazaBay", "BenchSeat", "BenchBack", "BenchLeg"}
 SAIU_MODELO, SAIU_PECA = {"FlowerBed", "Bush", "Bench"}, {"PlazaSpoke", "Planter", "PlanterSoil"}
 
 
@@ -128,8 +129,8 @@ def test_statue_stands_on_the_fountain_facing_the_spawn(mapa):
 
 
 def test_junkshop_counter_keeps_its_gameplay_place(mapa):
-    """O balcão de compra fica no lugar: o Attachment PromptPoint (o único do Ferro-Velho) está no mesmo ponto do mundo de sempre. A peça
-    Counter dele encurtou de 13 para 10 e foi 1,6 para a direita, para a porta do ônibus caber do lado (o deslocamento do ponto na peça
+    """O balcão de compra fica no lugar: o Attachment PromptPoint (o único do Ferro-Velho) está no mesmo ponto do quadro da loja de sempre (a loja
+    inteira foi 15 studs para trás em 25/12, para não tampar os painéis do ranking: plaza.JUNK). A peça Counter dele encurtou de 13 para 10 e foi 1,6 para a direita, para a porta do ônibus caber do lado (o deslocamento do ponto na peça
     compensa). O nome em blocos continua com o texto do jogo (TextKey SIGN_JUNKSHOP) e a lâmpada com a luz. Na frente do balcão (até o
     alcance do prompt) não há Hitbox, nem na frente da porta."""
     ws, _ = mapa
@@ -429,6 +430,9 @@ def test_plaza_blocks_stay_and_only_hitboxes_collide():
     floor = [m for m in _walk_inst(got) if m.cls == "Model" and m.attributes.get("Model3D") == "PisoPraca"]
     assert len(floor) == 1 and next(p for p in floor[0].children if p.name == "Anchor").props["CFrame"].p == (0, 0, 0)
     assert not [p for p in _parts_of(floor[0]) if p.props.get("CanCollide", True) is not False and p.name != "Anchor"]
+    bay, = [p for p in _parts_of(got) if p.name == "PlazaBay"]  # a vaga do Ferro-Velho: invisível, colide, rente com a beira da praça
+    assert bay.props["Transparency"] == 1 and bay.props.get("CanCollide", True) is not False
+    assert bay.props["CFrame"].p[1] + bay.props["Size"].y / 2 == pytest.approx(plaza.VAGA["top"]) == plaza.PISO["levels"][0] == TOP
     ground = [p for p in _parts_of(got) if p.name in ("PlazaFloor", "PlazaRing", "PlazaInner", "PlazaCenter")]
     assert len(ground) == 5 and all(p.props["Transparency"] == 1 and p.props.get("CanCollide", True) is not False for p in ground)
     tops = sorted({round(p.props["CFrame"].p[1] + p.props["Size"].x / 2, 3) for p in ground})
