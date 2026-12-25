@@ -84,7 +84,7 @@ def test_ambience_keys_have_files():
     m = re.search(r"^Config\.Ambience = \{ Volume = 0\.35, Fade = 2, Zones = \{ \[0\] = (.*?) \} \}$", _read(CONFIG), re.M)
     assert m, "Config.Ambience fora do formato do brief"
     keys = re.findall(r'"(som_[a-z]+)"', m.group(1))
-    assert keys == ["som_praca", "som_bairro", "som_praia", "som_deserto", "som_neon", "som_nobre"]
+    assert keys == ["som_praca", "som_bairro", "som_praia", "som_deserto", "som_neon", "som_nobre", "som_bairro"]  # (o do Centro Financeiro é o do Bairro)
     for key in keys:
         name = key[len("som_"):]
         assert make.SOUNDS[name]["kind"] == "loop", key

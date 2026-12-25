@@ -1,7 +1,7 @@
-"""As entradas das zonas (#91): os cinco arcos da avenida, cada um de um jeito, e o tapume NOVAS ZONAS do fim dela.
+"""As entradas das zonas (#91): os seis arcos da avenida, cada um de um jeito, e o tapume NOVAS ZONAS do fim dela.
 
 O dono reclamou de duas coisas: um cartão escuro que voava em cima das placas (ZoneInfoSign: não existe mais) e as placas "genéricas". O que se
-vê agora é o art/blender/Entradas.py: o nome em letras 3D (uma malha por idioma), o número da zona como peça do cenário, um bicho mascarado que
+vê agora é o art/blender/Entradas.py (o do Centro Financeiro é do Cofrao.py): o nome em letras 3D (uma malha por idioma), o número da zona como peça do cenário, um bicho mascarado que
 se mexe pouco e uma frase pintada à mão na frente e atrás. Aqui: os modelos, a rua livre, as frases nas tábuas e o que o mapa põe
 (builder/placas.py)."""
 import os
@@ -29,7 +29,8 @@ SEEN_TRIS = 7700  # o que uma pessoa vê de cada um, no máximo (são o marco da
 PAIR_TRIS = 7190  # as entradas 1 e 2 somadas: do pior lugar da avenida (x = 135) se veem as duas, e com a festa de Natal só sobra isto no celular
 PARTS_MAX = 54  # as MeshParts de cada um (as cores somadas por rótulo)
 ROAD, FREE = 18.0, 11.5  # em cima da pista (|z| até 18) nada fica a menos disto do chão
-X = {1: 47.0, 2: 245.0, 3: 445.0, 4: 645.0, 5: 845.0}  # o lugar de sempre
+X = {1: 47.0, 2: 287.0, 3: 527.0, 4: 767.0, 5: 1007.0, 6: 1247.0}  # 2 studs para dentro de cada zona
+SCRIPT = {"ArcoFinanceiro": "Cofrao.py"}  # os outros são do Entradas.py
 
 
 def _read(path):
@@ -60,24 +61,26 @@ def mapa():
 
 @pytest.fixture(scope="module")
 def desenho():
-    """{modelo: [(rótulo, vértices no frame da âncora)]} do Entradas.py, como desenhado."""
+    """{modelo: [(rótulo, vértices no frame da âncora)]} do Entradas.py e do arco do Cofrao.py, como desenhados."""
     pytest.importorskip("bpy")
     sys.path.insert(0, BLENDER)
+    import Cofrao
     import Entradas
 
-    return {m.name: [(g["label"], [tuple(v.co) for v in g["bm"].verts]) for g in m.groups.values() if g["label"] != "Pivot"] for m in Entradas.build()}
+    models = [*Entradas.build(), Cofrao.arco_financeiro()]
+    return {m.name: [(g["label"], [tuple(v.co) for v in g["bm"].verts]) for g in m.groups.values() if g["label"] != "Pivot"] for m in models}
 
 
 # ---------------------------------------------------------------------------------------------------- os modelos
 
 def test_models_stats():
-    """models.json: os seis do Entradas.py, com a Pivot, os pés no chão, leves para o que são (o que uma pessoa vê e quantas peças) e o nome nos
+    """models.json: os seis do Entradas.py e o do Cofrao.py, com a Pivot, os pés no chão, leves para o que são (o que uma pessoa vê e quantas peças) e o nome nos
     dois idiomas. A linha deles existe no Config.Models (0 enquanto espera o envio: ficam os blocos de reserva)."""
     stats, config = rows(), _read(os.path.join(SHARED, "Config.luau"))
     ids = dict(re.findall(r"^\t(\w+) = (\d+),", config.split("Config.Models = {")[1].split("\n}")[0], re.M))
     for name in MODELS:
         row = stats[name]
-        assert row["script"] == "Entradas.py" and row["pivot"] is True and "Pivot" in row["parts"], name
+        assert row["script"] == SCRIPT.get(name, "Entradas.py") and row["pivot"] is True and "Pivot" in row["parts"], name
         assert seen(row) <= SEEN_TRIS and len(row["parts"]) <= PARTS_MAX, (name, seen(row), len(row["parts"]))
         assert row["min"][1] <= 0.05 and row["size"][1] > 28 and row["size"][2] > 50, (name, row["min"], row["size"])
         assert set(row["languages"]) == {"Pt", "En"} and min(row["languages"].values()) > 500, (name, row["languages"])
@@ -136,7 +139,7 @@ def test_phrases_exist_in_both_languages():
             keys.append(key)
             assert texts["pt"][key] == pt, key
             assert texts["en"][key] != pt and texts["en"][key], key
-    assert len(keys) == len(set(keys)) == 14
+    assert len(keys) == len(set(keys)) == 16
     assert set(placas.PAINTED) - {"_"} == set(MODELS)
 
 
