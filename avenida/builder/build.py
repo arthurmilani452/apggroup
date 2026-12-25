@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
+import enxuga  # noqa: E402
 import interiors  # noqa: E402
 import ruas  # noqa: E402
 import shops  # noqa: E402
@@ -61,9 +62,10 @@ def loading_images(ids):
     return Inst("ModuleScript", "LoadingImages", Source=source)
 
 
-def build(out_path=None):
+def build(out_path=None, whole=False):
     """Monta o lugar em out_path (sem ele, o lugar de verdade, OUT). O lugar de verdade também reescreve antes os módulos
-    gerados (o Shared/LootSpots.luau), para levar a versão nova; o pytest, que monta em outro arquivo, não mexe em src."""
+    gerados (o Shared/LootSpots.luau), para levar a versão nova; o pytest, que monta em outro arquivo, não mexe em src.
+    whole: com a versão em blocos de tudo, também do que ninguém alcança (enxuga.py)."""
     common.reset()
     src = os.path.join(ROOT, "src")
     if out_path is None and interiors.write_loot_spots(LOOT_SPOTS, shops.loot_spots()):
@@ -99,7 +101,10 @@ def build(out_path=None):
     # As nuvens de 3D ficam finas (Cover 0,15, Density 0,3): as nuvens fofas são as do céu de desenho (art/ceu), e as duas na mesma
     # intensidade dobrariam a nuvem. Um fio de nuvem que anda e muda de lugar com a câmera só dá profundidade ao céu pintado.
     terrain = Inst("Terrain", "Terrain", Decoration=False, children=[Inst("Clouds", "Clouds", Cover=0.15, Density=0.3)])
-    workspace = Inst("Workspace", "Workspace", StreamingEnabled=False, children=[*world.build_world(read_asset_ids()), terrain])
+    roots = world.build_world(read_asset_ids())
+    if not whole:
+        enxuga.lean(roots)
+    workspace = Inst("Workspace", "Workspace", StreamingEnabled=False, children=[*roots, terrain])
 
     shared = Inst("Folder", "Shared", children=scripts("ReplicatedStorage", "Shared"))
     replicated = Inst("ReplicatedStorage", "ReplicatedStorage", children=[shared, Inst("Folder", "Models3D"), Inst("Folder", "VFX")])

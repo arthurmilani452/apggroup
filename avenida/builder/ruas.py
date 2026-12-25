@@ -84,7 +84,7 @@ SWAY = dict(Bandeirinhas=3.0, VaralRoupa="Roupa:9")  # graus (a Vida no mapa bal
 
 LAUNDRY = dict(half=4.0, top=4.7)  # o varal de roupa: meia distância entre os paus e a altura da corda
 # As peças únicas: (modelo, zona, lado, x, z, giro a mais em graus, escala). A frente (-Z do modelo) olha a pista.
-PHONE_Z = 26.4  # a faixa de serviço da calçada (travessas.SERVICE)
+PHONE_Z = 26.1  # a faixa de serviço da calçada (travessas.SERVICE), com a cúpula fora do caminho dos pedestres
 ONES = (
     ("Orelhao", 1, 1, 101.0, PHONE_Z, 0.0, 1.0),
     ("VaralRoupa", 1, -1, 178.5, 40.0, 0.0, 1.1),
