@@ -39,7 +39,7 @@ export type Deps = {
 	Now: () -> number, -- segundos Unix
 	Clock: () -> number, -- segundos do servidor: a espera entre viagens
 	Where: (player: any) -> (boolean, boolean), -- está dentro da própria casa? está no alçapão?
-	Look: (player: any) -> Look, -- o que ele está fazendo agora
+	Look: (player: any, riding: boolean?) -> Look, -- o que ele está fazendo agora; riding = no meio da viagem: sumido, mas por causa dela
 	Go: (player: any, stop: number, may: () -> boolean) -> boolean, -- some com o corpo e o leva; no meio pergunta `may`. false = não pôde sair
 	Saves: (player: any, data: any) -> { number },
 	Done: (player: any, what: string, value: any) -> (), -- já está no save: gravar, avisar, State
@@ -105,9 +105,9 @@ function Tunnel.Make(deps: Deps)
 		if not data then
 			return false, nil
 		end
-		local function refuse(own: boolean, near: boolean, wait: number): string?
+		local function refuse(own: boolean, near: boolean, wait: number, riding: boolean?): string?
 			local now = deps.Now()
-			local ask: any = table.clone(deps.Look(player) :: any)
+			local ask: any = table.clone(deps.Look(player, riding) :: any)
 			ask.Own, ask.Near, ask.House, ask.Stop, ask.Wait = own, near, data.House, stop, wait
 			ask.Open = Rules.Open(Rules.Clean(data.Tunnel, now), now)
 			return Rules.Refuse(ask)
@@ -119,7 +119,7 @@ function Tunnel.Make(deps: Deps)
 		end
 		-- no meio ele não está mais de pé no salão, e a espera já é a da próxima: o resto vale igual
 		if not deps.Go(player, stop, function()
-			return refuse(true, true, 0) == nil
+			return refuse(true, true, 0, true) == nil
 		end) then
 			return false, "TUNNEL_NOT_NOW"
 		end
@@ -190,14 +190,14 @@ end
 -- está fazendo outra coisa que segura o corpo dele? (cada sistema pode faltar)
 local BUSY: { { string } } = { { "Race", "IsRacing" }, { "Wheel", "IsRiding" }, { "Zipline", "IsRiding" }, { "Escape", "IsHidden" } }
 
-local function look(player: Player): Look
+local function look(player: Player, riding: boolean?): Look
 	local character = player.Character
 	local function on(name: string): any
 		return character and character:GetAttribute(name)
 	end
 	local busy = character == nil or (Registry.Museum ~= nil and Registry.Museum.Player ~= nil and Registry.Museum.Player() == player)
 	for _, pair in BUSY do
-		local system = Registry[pair[1]]
+		local system = if riding and pair[1] == "Escape" then nil else Registry[pair[1]] -- na viagem é o próprio Escape que o esconde
 		busy = busy or (system ~= nil and system[pair[2]] ~= nil and system[pair[2]](player) == true)
 	end
 	return {

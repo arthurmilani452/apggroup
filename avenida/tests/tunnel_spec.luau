@@ -199,7 +199,11 @@ return function(t)
 			Now = function() return w.now end,
 			Clock = function() return w.clock end,
 			Where = function() return w.own, w.near end,
-			Look = function() return w.look end,
+			Look = function(_, riding) -- some no alçapão: para o jogo ele está escondido, e a própria viagem não pode se recusar por isso
+				local look = table.clone(w.look)
+				look.Busy = look.Busy or (w.hidden and not riding) or nil
+				return look
+			end,
 			Go = function(_, stop, may)
 				table.insert(w.went, stop)
 				w.may = may
@@ -350,6 +354,11 @@ return function(t)
 	t.eq(w.may(), false, "a polícia o achou no caminho: não sai do outro lado")
 	w.look, w.near, w.own = {}, false, false
 	t.eq(w.may(), true, "no meio ele não está mais em pé no salão: isso não conta")
+	w.hidden = true
+	t.eq(w.may(), true, "e está escondido por causa da própria viagem: também não conta")
+	w = digger(3, { hidden = true })
+	ok, out = w.sys.Ride(ME, 1)
+	t.check(ok == false and out == "TUNNEL_NOT_NOW", "escondido numa lixeira ou no bueiro: não viaja")
 	-- o corpo não pôde ir (sem corpo, sem a tampa): não gasta a espera nem conta como viagem
 	w = digger(3, { go = false })
 	ok, out = w.sys.Ride(ME, 1)
