@@ -4629,6 +4629,13 @@ Config.Card = {
 		{ "Disc", { -0.03, 1.15, -0.34 }, { 0.3, 0.3, 0.1 }, 24, { 168, 172, 182 } },
 	} :: { any },
 	Nail = { 0, 0.98 }, -- o prego (x, y): é nele que a plaquinha balança
+	-- na tela de cada um (StarterPlayerScripts/CardFX): Near e Low = a plaquinha existe a até tantos studs da câmera (Low nos gráficos leves), e Read =
+	-- até onde o cartão dela se lê; Tick = de quanto em quanto tempo olha (s); Light = quanto a luz da rua manda no cartão (0 = sempre claro);
+	-- Prompt = a que distância sai o botão. No arremesso: Hand = o tempo na mão (s), Arc = a altura do voo (de, até), Spin = as voltas, Trail = o
+	-- risco de luz (s), Swing = o balanço no prego (graus, vezes por segundo, s). Life e NoticeMax = os avisos (s e a largura, em px da referência)
+	Look = { Near = 160, Low = 90, Read = 110, Tick = 0.5, Light = 0.3, Prompt = 6, Hand = 0.14, Arc = { 0.6, 2.4 }, Spin = 2.5, Trail = 0.16, Swing = { 8, 1.9, 1.2 }, Life = 4.5, NoticeMax = 640 },
+	Sounds = { Throw = { "Throw", 0.5, 1.4 }, Stick = { "Hit_TacoMadeira", 0.55, 1.7 } } :: { [string]: { any } }, -- som, volume e velocidade: os que o jogo já tem
+	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.4, Speed = 5, Spread = 80, Size = { 0.3, 1.1 }, Alpha = 0.35, Color = { 238, 222, 196 }, Glow = 0.1, Rise = 1, Drag = 4 }, -- a poeirinha do "tac"
 	-- o lugar de cada uma, visto da rua: quanto para a ESQUERDA do meio da porta, a altura do meio dela, quanto as costas saem da linha da frente
 	-- (Front, a distância até o meio da rua; no Banco, a soleira) e, se precisar, o giro para o lado da porta (graus) e o tamanho (1 = inteiro).
 	-- Medido com raios na fachada de verdade, uma a uma: nenhuma tapa vitrine, letreiro, alarme ou a placa FECHADA (tests/test_cartao.py)
