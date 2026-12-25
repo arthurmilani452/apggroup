@@ -31,6 +31,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local PhonePanel = {}
 PhonePanel.OnTake = nil :: ((number | string) -> ())?
 PhonePanel.BaseTag = nil :: (() -> string?)?
+PhonePanel.Pages = {} :: { [string]: (open: any) -> () } -- as outras abas do mural: a QUADRILHA (GangPanel)
 
 local C = UI.Colors
 local S = Config.UI.Phone
@@ -271,6 +272,8 @@ function PhonePanel.Toggle(tab: string?)
 					PhonePanel.OnTake(which) -- pede ao servidor; o State novo redesenha
 				end
 			end)
+		elseif PhonePanel.Pages[name] then
+			PhonePanel.Pages[name](open)
 		else
 			heists(open)
 		end

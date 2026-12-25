@@ -122,6 +122,13 @@ def config_ids(name, enabled_only):
     return ids
 
 
+def gang_words(field):
+    """as palavras do nome da quadrilha: Config.Gang.First ou .Second"""
+    m = re.search(r"^\t" + field + r" = \{([^}]*)\}", _config_block("Gang"), re.M)
+    assert m, "Config.Gang." + field + " não achado"
+    return re.findall(r'"(\w+)"', m.group(1))
+
+
 def config_number(name, field):
     m = re.search(r"\b" + field + r" = (\d+)", _config_block(name))
     assert m, f"Config.{name}.{field} não achado"
@@ -255,6 +262,9 @@ def prefix_rules():
         "HUD_PIS_": config_ids("Pistons", True),
         "HUD_ICON_": hud_counters(),
         "TUT_": [str(n) for n in range(1, config_number("Tutorial", "Steps") + 1)],
+        # as duas metades do nome da quadrilha (GangBadge.Name)
+        "GANG_A_": gang_words("First"),
+        "GANG_B_": gang_words("Second"),
         "BASE_ROW_": base_panel_kinds(),
         "BASE_ICON_": base_panel_kinds(),
         "BASE_NEXT_": base_panel_gains(),

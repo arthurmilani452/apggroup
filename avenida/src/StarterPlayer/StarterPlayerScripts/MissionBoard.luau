@@ -9,6 +9,8 @@
 	  MissionBoard.Card(state, take)               o cartão. state = { Stamp, Income }; take() pede o carimbo de hoje, também ao fechar no X.
 	                                               Devolve o painel com Stamped(): o carimbo cai, e o cartão fecha sozinho
 	  MissionBoard.Badge(parent, size)             a bolinha vermelha com "!"
+	  MissionBoard.Add(aba, texto)                 mais uma placa no alto do mural (a página dela fica em PhonePanel.Pages)
+	  MissionBoard.Words, Tape e Follow            o texto no papel, a fita crepe e o refazer quando a tela gira, para as outras páginas do mural
 	O nome de cada missão (MISSION_NAME_<tipo>) vai numa fita crepe, de canetão; o que fazer (MISSION_<tipo>), no papel.
 ]]
 
@@ -104,9 +106,15 @@ function MissionBoard.Badge(parent: Instance, size: number): Frame
 	return badge
 end
 
+MissionBoard.Words, MissionBoard.Tape, MissionBoard.Follow = words, tape, follow
+
 ---------------------------------------------------------------------
--- As abas: duas placas penduradas no alto. A aberta é a grande, laranja; a outra é menor, na cor da moldura
+-- As abas: placas penduradas no alto. A aberta é a grande, laranja; as outras são menores, na cor da moldura
 ---------------------------------------------------------------------
+function MissionBoard.Add(name: string, key: string)
+	table.insert(TABS, { name, key })
+end
+
 function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string) -> ())
 	local title = open.Panel.TitlePlate
 	title.Visible = false
@@ -115,6 +123,7 @@ function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string)
 		old:Destroy()
 	end
 	local bar = UI.create("Frame", { Name = "Tabs", Size = UDim2.fromScale(1, 0), BackgroundTransparency = 1, ZIndex = 8, Parent = open.Panel })
+	local fit = UI.create("UIScale", { Parent = bar }) -- com três placas elas encolhem para caber
 	local made = {}
 	for _, tab in TABS do
 		local mine = tab[1] == on
@@ -135,9 +144,12 @@ function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string)
 		for _, button in made do
 			wide += button.Size.X.Offset
 		end
-		local x = (open.Panel.Size.X.Offset - wide) / 2
+		local k = math.min(1, (open.Panel.Size.X.Offset - S.TabEdge) / wide)
+		fit.Scale = k
+		fit:SetAttribute("Base", k) -- a área do toque conta com ele
+		local x = (open.Panel.Size.X.Offset / k - wide) / 2
 		for _, button in made do
-			button.Position = UDim2.fromOffset(math.floor(x), title.Position.Y.Offset)
+			button.Position = UDim2.fromOffset(math.floor(x), title.Position.Y.Offset / k)
 			x += button.Size.X.Offset + S.TabGap
 		end
 	end

@@ -19,7 +19,7 @@ local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local ScreenTurn = {}
 
 local HOLD = 20 -- s: nenhum prompt segura mais que isto (o que some da mão sem avisar não prende a tela)
-local CARDS = { "Delivery", "NatalCall", "MissionCall" } -- os cartões grandes da coluna dos avisos
+local CARDS = { "Delivery", "NatalCall", "MissionCall", "GangCall" } -- os cartões grandes da coluna dos avisos
 
 local player = Players.LocalPlayer
 local started = false

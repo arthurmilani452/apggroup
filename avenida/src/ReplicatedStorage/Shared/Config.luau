@@ -1505,7 +1505,7 @@ Config.UI = {
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
 	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 250, HideH = 40, HideY = 16 },
-	Settings = { W = 720, H = 574, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento; embaixo, o botão da opinião)
+	Settings = { W = 720, H = 618, RowH = 84, RowGap = 8, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (5 linhas: gráficos, som, setas, movimento e convites; embaixo, o botão da opinião)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
@@ -4174,7 +4174,7 @@ Config.Missions = {
 }
 -- as medidas das telas delas (MissionBoard), em pixels de referência
 Config.UI.Missions = {
-	Tab = 86, TabOff = 66, TabGap = 6, -- as placas das abas: a aberta e a outra
+	Tab = 86, TabOff = 66, TabGap = 6, TabEdge = 90, -- as placas das abas: a aberta e as outras; e o que sobra dos lados delas (o X fica na ponta)
 	Top = 18, TopTall = 30, Gap = 13, GapTall = 22, Strip = 76, StripTall = 126, StripReady = 186, RowMax = 290, Take = 74,
 	Notice = { W = 424, H = 86, Pad = 9, Life = 7 },
 	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)
@@ -4605,7 +4605,7 @@ Config.Gang = {
 		"Tatu", "Troco", "Soneca", "Carnaval",
 	},
 	Emblems = { "Pombo", "Capivara", "Tatu", "Gato", "Coxinha", "Mascara", "Chave", "Raio", "Colher", "Porco", "Coroa", "Caveira" },
-	Colors = { "FF4B3E", "FF8A1F", "FFC21A", "35B85A", "1FA2FF", "7A5CFF", "FF5FA8", "39415F" },
+	Colors = { "#FF4B3E", "#FF8A1F", "#FFC21A", "#35B85A", "#1FA2FF", "#7A5CFF", "#FF5FA8", "#39415F" },
 	Points = { Museum = 6, Bank = 10, Armored = 5, Invasion = 3, Revenge = 4, Jail = 2, Robot = 10 } :: { [string]: number },
 	Zones = 5,
 	Big = { MuseuSol = "Museum", Cofrao = "Bank" } :: { [string]: string },
@@ -4620,6 +4620,11 @@ Config.Gang = {
 	Top = 10,
 	Rate = 4, -- pedidos por segundo por jogador
 	Event = { New = "quadrilha_criada", Join = "quadrilha_entrou", Chest = "quadrilha_bau" }, -- Analytics (o valor do baú é o nível)
+}
+-- as medidas da tela dela (GangPanel), em pixels de referência: a tela deitada e, com Tall, a em pé
+Config.UI.Gang = {
+	Top = 18, TopTall = 34, Row = 78, RowTall = 104, Left = 292, Flag = 232, FlagTall = 330, Seat = 118, SeatTall = 150, Foot = 78,
+	Card = { W = 440, H = 176, Button = 66, Life = 30 }, -- o cartãozinho de convite (Life: quanto fica na tela, em s)
 }
 
 return Config

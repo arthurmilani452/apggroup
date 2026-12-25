@@ -1,13 +1,14 @@
 --[[
 	SettingsPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	Painel pequeno de Ajustes (abre pelo botão do HUD), no mesmo molde dos outros painéis (PanelKit.Shell). Quatro linhas com uma chave
+	Painel pequeno de Ajustes (abre pelo botão do HUD), no mesmo molde dos outros painéis (PanelKit.Shell). Cinco linhas com uma chave
 	que desliza, cada uma liga e desliga uma coisa só na tela do jogador, lembrada na sessão por um atributo do jogador:
 	  - "Gráficos baixos" (atributo LowGfx; o FX, os Highlights e o ZoneLight leem esse atributo, e o ModelCull tira da tela os
 	    modelos 3D longe da câmera), desligado no começo;
 	  - "Som de fundo" (atributo AmbienceOff; o Ambience lê: o som de cada lugar some e volta em Config.Ambience.Fade s), ligado no
 	    começo. Os efeitos (FX.Sound, o Boing do trampolim) não mudam.
 	  - "Setas do caminho" (atributo RouteOff; o RouteGuide lê: o cartão da rota e o marco continuam), ligado no começo;
-	  - "Menos movimento" segue o sistema até a escolha do jogador.
+	  - "Menos movimento" segue o sistema até a escolha do jogador;
+	  - "Convites de bando" (SettingsPanel.Invites, do GangPanel): quem guarda essa é o servidor, junto com o save. Sem a quadrilha a linha não aparece.
 	Embaixo das chaves, o botão que abre o painel de Opinião (SettingsPanel.OnFeedback).
 	  • SettingsPanel.Open()
 ]]
@@ -24,6 +25,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local SettingsPanel = {}
 SettingsPanel.OnFeedback = nil :: (() -> ())?
+SettingsPanel.Invites = nil :: { IsOn: () -> boolean, Toggle: () -> () }?
 
 local C = UI.Colors
 local S = Config.UI.Settings
@@ -49,8 +51,8 @@ local function addRow(body: Instance, index: number, image: string, color: Color
 		props.TextXAlignment, props.ZIndex, props.Parent = Enum.TextXAlignment.Left, 4, row
 		UI.label(props)
 	end
-	text(12, 30, { Text = UI.upper(Locale.T(titleKey)), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0 })
-	text(46, S.RowH - 50, {
+	text(8, 30, { Text = UI.upper(Locale.T(titleKey)), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0 })
+	text(41, S.RowH - 43, {
 		Text = Locale.T(descKey), TextWrapped = true, TextScaled = false, TextSize = 22, Font = UI.NumberFont, TextColor3 = Color3.fromHex("#6A6190"),
 		TextYAlignment = Enum.TextYAlignment.Top, StrokeThickness = 0,
 	})
@@ -128,8 +130,14 @@ function SettingsPanel.Open()
 		player:SetAttribute("LessMotionManual", true)
 		player:SetAttribute("LessMotion", not UI.lessMotion())
 	end)
+	local rows = 4
+	local invites = SettingsPanel.Invites
+	if invites then
+		rows += 1
+		addRow(body, rows, "amigos", C.Red, "SETTINGS_GANG", "SETTINGS_GANG_DESC", invites.IsOn, invites.Toggle)
+	end
 	local ask, words = UI.button({
-		Name = "Feedback", Position = UDim2.fromOffset(0, 4 * (S.RowH + S.RowGap)), Size = UDim2.new(1, 0, 0, S.ButtonH), BackgroundColor3 = C.Purple, ZIndex = 3, Parent = body,
+		Name = "Feedback", Position = UDim2.fromOffset(0, rows * (S.RowH + S.RowGap)), Size = UDim2.new(1, 0, 0, S.ButtonH), BackgroundColor3 = C.Purple, ZIndex = 3, Parent = body,
 	}, UI.upper(Locale.T("HUD_FEEDBACK")), function()
 		if SettingsPanel.OnFeedback then
 			SettingsPanel.OnFeedback()

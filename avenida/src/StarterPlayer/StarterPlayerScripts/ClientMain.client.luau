@@ -1184,3 +1184,18 @@ task.spawn(function()
 		warn("[ClientMain] MazeFX falhou:", err)
 	end
 end)
+-- a quadrilha: a aba dela no mural dos golpes, o cartão de convite e os avisos (quem decide é o Game/Gangs)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("GangPanel")) :: any).Start({
+			Host = toastHost,
+			Order = function()
+				toastCount += 1
+				return toastCount
+			end,
+		})
+	end)
+	if not ok then
+		warn("[ClientMain] GangPanel falhou:", err)
+	end
+end)
