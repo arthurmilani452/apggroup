@@ -507,7 +507,7 @@ Config.MuseumUI = {
 -- de quanto em quanto tempo entra um quadro; In e Out = entrar e sair (s); PoliceDistance = com policial a menos disto, não tem cena
 -- (studs); W, H e Gap = cada quadro e o espaço entre eles, em pixels da tela de referência
 Config.Comic = {
-	DisplayOrder = 23, Seconds = 3.4, Step = 0.5, In = 0.25, Out = 0.2, PoliceDistance = 45, W = 340, H = 300, Gap = 16,
+	DisplayOrder = 23, Seconds = 3.4, Step = 0.5, In = 0.25, Out = 0.2, PoliceDistance = 60, W = 340, H = 300, Gap = 16,
 	Models = { Place = "MuseuPredio", Prize = "MuseuReliquia", Police = "Viatura" },
 }
 
