@@ -292,6 +292,20 @@ local function swallowed(folder)
 	end
 	return nil
 end
+-- entre duas posições seguidas da câmera, a primeira coisa do mapa em que uma bola do tamanho da lente encosta
+local function sweep(a, b, folder)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = { folder, police, stage }
+	for _ = 1, 12 do
+		params.FilterDescendantsInstances = skip
+		local hit = Workspace:Spherecast(a, 0.5, b - a, params)
+		if not hit then return nil end
+		if hit.Instance.Transparency < 0.5 then return hit.Instance:GetFullName() end
+		table.insert(skip, hit.Instance)
+	end
+	return nil
+end
 local function floorUnder(root, lift, folder)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -414,6 +428,22 @@ local ok, err = pcall(function()
 					one.spot = { p.X, p.Y - scene.Actors.Robber.lift, p.Z }
 				end
 				clock += shot.Time
+			end
+			if mode == "normal" then -- o caminho inteiro da câmera na rua, sem pular nenhum pedaço (o voo passa de 500 studs por segundo)
+				one.path = { studs = 0, hits = {} }
+				for _, shot in O.Shots do
+					local last = nil
+					for k = 0, if shot.Base then -1 else math.floor(shot.Time * 60) do
+						local p = Rules.Camera(shot, k / 60)
+						local at = Vector3.new(p[1], p[2], p[3])
+						if last and (at - last).Magnitude > 0.01 then
+							one.path.studs += (at - last).Magnitude
+							local hit = sweep(last, at, scene.Folder)
+							if hit then table.insert(one.path.hits, string.format("%s %.2f %s", shot.Id, k / 60, hit)) end
+						end
+						last = at
+					end
+				end
 			end
 			one.edge = playerGui.EntradaCena.Alarme.Visible
 			one.words = 0 -- nada escrito por cima da cena: nem logo, nem palavra grande
@@ -735,6 +765,9 @@ def check_quadros(result):
         bad += tell(lines, len(hidden) <= 3, f"quase nunca tapado pelo mapa ({len(hidden)} de {len(inside)}){label} " + "; ".join(f"{f['shot']} {f['t']:.2f} {f['blocked']}" for f in hidden[:4]))
         stuck = [f for f in frames if f.get("inside")]
         bad += tell(lines, not stuck, f"a câmera nunca entra em nada{label} " + "; ".join(f"{f['shot']} {f['t']:.2f} {f['inside']}" for f in stuck[:4]))
+        if mode == "normal":
+            path = one["path"]
+            bad += tell(lines, path["studs"] > 1000 and not path["hits"], f"os {path['studs']:.0f} studs do caminho da câmera pela rua, sem encostar em nada " + "; ".join(path["hits"][:4]))
         if mode != "parado":
             feet = [f for f in frames if during(ON_FOOT, f) and abs(f.get("floor", 9)) > 0.35]
             bad += tell(lines, not feet, f"o pé no chão do mapa{label} " + "; ".join(f"{f['shot']} {f['t']:.2f} {f.get('floor')}" for f in feet[:4]))
