@@ -21,6 +21,7 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "Coroa": None,
             # o Natal (Natal.py): o jogador encosta neles, e as listras de duas cores dividem a mesma beirada
             "BengalaDoce": None, "BonecoNeve": None, "GorroNatal": None, "LadraoNoel": None, "VaralNatal": None,
+            "Serpentina": None,  # a Praça do mês (PracaMes.py): fita de papel, que não tem o que alisar
             # as entradas das zonas (Entradas.py): em cima da rua, vistas a mais de 40 studs. As duas primeiras aparecem juntas no pior lugar
             # da avenida para o celular: o alívio é mais forte nelas, menos no nome (Model.crisp)
             "ArcoBairro": 140, "ArcoPraia": 140, "ArcoDeserto": 60, "ArcoNeon": 60, "ArcoNobre": 60, "ArcoObra": 60,
