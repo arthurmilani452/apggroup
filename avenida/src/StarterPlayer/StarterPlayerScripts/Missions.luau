@@ -25,6 +25,8 @@ local UISound = require(script.Parent:WaitForChild("UISound"))
 
 local Missions = {}
 
+Missions.Gate = nil :: any -- a vez do cartão de carimbos quando a pessoa volta num dia novo (Tomorrow)
+
 local WAIT = 0.25 -- s entre as espiadas de quem espera a vez
 local CALM = 1.5 -- s com a tela livre antes de o cartão abrir
 local AGAIN = 1 -- s até o mesmo botão valer de novo: o State com o prêmio já pego chega nesse meio-tempo
@@ -85,10 +87,14 @@ local function notice(entry: any)
 end
 
 local function openCard()
+	local gate = Missions.Gate
 	board = MissionBoard.Card(stamps, function()
 		cardAt = os.clock() + LATER
 		Missions.Take("Card")
-	end)
+	end, if gate and gate.First() then Locale.T("BACK_TITLE") else nil)
+	if gate then
+		gate.Open(board.Panel)
+	end
 end
 
 -- uma espera só, e só enquanto houver o que mostrar
@@ -100,8 +106,9 @@ local function pump()
 	task.spawn(function()
 		local calm = 0
 		while #queue > 0 or stamps ~= nil do
+			local gate = Missions.Gate
 			calm = if ScreenTurn.Free(host) then calm + WAIT else 0
-			if calm > 0 and #queue > 0 then
+			if calm > 0 and #queue > 0 and (gate == nil or gate.Calm()) then
 				local entry = table.remove(queue, 1)
 				if entry.Kind ~= "MissionDone" or not paid(entry.Data.Kind) then -- já pegou pelo mural: o aviso não faz mais falta
 					local ok, err = pcall(notice, entry)
@@ -109,7 +116,7 @@ local function pump()
 						warn("[Missions] o aviso falhou:", err)
 					end
 				end
-			elseif calm >= CALM and stamps ~= nil and os.clock() >= cardAt then
+			elseif calm >= CALM and stamps ~= nil and os.clock() >= cardAt and (gate == nil or gate.May()) then
 				local ok, err = pcall(openCard)
 				if not ok then
 					cardAt = os.clock() + LATER

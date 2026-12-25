@@ -150,7 +150,7 @@ function Malas.Make(deps: Deps)
 		end
 		local income, zone = Formulas.FarmIncome(data.Farm), Rules.Zone(data.Weapons)
 		local worth = {}
-		for _, kind in C.Order do
+		for _, kind in Rules.Kinds do
 			worth[kind] = deps.Pay(player, Rules.Money(kind, income, zone))
 		end
 		return { Worth = worth }

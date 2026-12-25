@@ -69,6 +69,8 @@ FLOATS |= {"CofraoPorco", "CofraoNome", "CofraoPredio", "CofraoPraca"}
 FLOATS |= {"ZeGazua", "MalaComum", "MalaRara", "MalaEpica", "MalaLendaria", "GazuaFerro", "GazuaMartelo", "GazuaEstetoscopio",
            "AchadoMeiaDaSorte", "AchadoCanecaDoChefe", "AchadoDentaduraDeOuro", "AchadoPatoReal", "AchadoPerucaDoPrefeito",
            "AchadoChuleEngarrafado", "AchadoOvoFritoDeCristal", "AchadoCoxinhaDeDiamante"}
+# a mala do amanhã (MalaAmanha.py): vai na mão e na cabeça do Zé, a lua mora nas telas e a plaquinha fica na beirada do tampo
+FLOATS |= {"MalaAmanha", "LuaAmanha", "LuaAcordada", "MalaEtiqueta"}
 # a corrida (Corrida.py): a capivara pula e levanta o pé, o tênis corre no pé de gente, a fita e o pombo ficam no ar, a garrafinha boia na pista
 FLOATS |= {"CapivaraJuiza", "PomboFotografo", "FitaChegada", "Garrafinha", "TenisOuro"}
 # ---- o Banco Cofrão por dentro (CofraoDentro.py): o piso dele fica 1,2 acima da praça, o relógio na parede e a boca do tubo na fachada, no alto

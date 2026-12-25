@@ -10,6 +10,8 @@
 	  • Items(lista)             -> o que veio no presente { Kind, Amount, Id?, Icon }, na ordem do servidor; o que a tela não conhece sai
 	  • Free(motivos)            -> true se nenhum motivo de Blocks está ligado: o cartão e o aviso podem aparecer (quem olha a tela e
 	                                junta os motivos é o StarterPlayerScripts/ScreenTurn)
+	  • Rested(saiu, agora, tanto, nome?) -> os cartõezinhos do canto: já faz `tanto` que o último saiu? saiu = { [nome] = quando }; com nome,
+	                                sem contar os dele mesmo
 	  • Hats                     -> o gorro de cada bichinho: Scale (o GorroNatal tem 1 stud de largura na barra), At (o centro da barra, com
 	                                o pé do bicho na origem e a frente em -Z) e Tilt (graus para trás, para não tapar os olhos)
 ]]
@@ -95,6 +97,15 @@ end
 function NatalScreenRules.Free(busy: { [string]: boolean }): boolean
 	for _, key in NatalScreenRules.Blocks do
 		if busy[key] then
+			return false
+		end
+	end
+	return true
+end
+
+function NatalScreenRules.Rested(left: { [string]: number }, now: number, apart: number, mine: string?): boolean
+	for name, at in left do
+		if name ~= mine and now - at < apart then
 			return false
 		end
 	end

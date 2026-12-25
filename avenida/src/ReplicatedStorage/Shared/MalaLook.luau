@@ -180,6 +180,99 @@ built.MalaLendaria = function(put)
 	lock(put, 3, -0.72, -0.54, 0.66, 0xFFC634, 0xE8264F)
 end
 
+-- uma curva gorda: bolas esticadas ao longo dela, bem encavaladas, para as emendas sumirem. path(u) = x, y e a grossura, com u de 0 a 1
+local function curve(put: any, colors: { number }, count: number, stretch: number, path: (u: number) -> (number, number, number))
+	for i = 0, count do
+		local u = i / count
+		local x, y, thick = path(u)
+		local ax, ay = path(math.max(0, u - 0.02))
+		local bx, by = path(math.min(1, u + 0.02))
+		put.Ball(colors[i % #colors + 1], { x, y, -0.58 }, { thick * stretch, thick, thick * 0.8 }, { 0, 0, math.deg(math.atan2(by - ay, bx - ax)) })
+	end
+end
+
+-- a lua gorda de touca listrada (a tranca da mala do amanhã). asleep e awake = as caras dela; com as duas, cada uma no seu rótulo (Sono e Acordada),
+-- para aparecer uma de cada vez
+local function moon(put: any, label: string, asleep: boolean, awake: boolean)
+	local MOON, CAP = 0xFFE27A, 0xF0503C
+	put.On(label)
+	curve(put, { MOON }, 14, 1.5, function(u)
+		local a = math.rad(50 + 260 * u)
+		return 0.1 + 0.2 * math.cos(a), 0.29 + 0.2 * math.sin(a), 0.06 + 0.28 * math.sin(math.pi * u)
+	end)
+	-- a touca caída para o lado, com a barra gorda e o pompom
+	curve(put, { CAP, CAP, WHITE }, 8, 1.1, function(u)
+		return -0.05 + 0.13 * u + 0.27 * u * u, 0.51 + 0.36 * u - 0.38 * u * u, 0.3 - 0.19 * u
+	end)
+	put.Ball(WHITE, { -0.06, 0.45, -0.58 }, { 0.38, 0.12, 0.33 }, { 0, 0, 14 })
+	put.Ball(WHITE, { 0.37, 0.46, -0.58 }, { 0.14, 0.14, 0.14 })
+	for _, s in { -1, 1 } do -- a bochecha
+		put.Ball(0xFF9D8A, { -0.09 + s * 0.095, 0.23, -0.69 }, { 0.075, 0.055, 0.04 })
+	end
+	if asleep then
+		put.On(if awake then "Sono" else label)
+		for _, s in { -1, 1 } do -- a pálpebra: o risco escuro que sobra embaixo de uma bola da cor dela
+			put.Ball(INK, { -0.09 + s * 0.076, 0.3, -0.7 }, { 0.1, 0.075, 0.05 })
+			put.Ball(MOON, { -0.09 + s * 0.076, 0.318, -0.705 }, { 0.12, 0.08, 0.06 })
+		end
+		put.Ball(INK, { -0.085, 0.19, -0.7 }, { 0.05, 0.055, 0.04 })
+	end
+	if awake then
+		put.On(if asleep then "Acordada" else label)
+		for _, s in { -1, 1 } do
+			put.Ball(WHITE, { -0.09 + s * 0.072, 0.31, -0.69 }, { 0.12, 0.14, 0.06 })
+			put.Ball(INK, { -0.09 + s * 0.066, 0.31, -0.725 }, { 0.06, 0.08, 0.03 })
+		end
+		put.Ball(0x8A2A3A, { -0.08, 0.19, -0.7 }, { 0.11, 0.08, 0.05 })
+	end
+end
+
+-- a do AMANHÃ (Config.Tomorrow): a noite por fora, a janela redonda acesa (o vulto do achado quem põe lá é o MalaBench) e, na tranca, uma lua gorda
+-- dormindo de touca. Sono = a cara dormindo, Acordada = a de olho aberto: uma de cada vez
+built.MalaAmanha = function(put)
+	local GLOW = 0xFFF0B0
+	case(put, { 0x35459F, 0x1E2766, 0x4A5DC4, GOLD, GLOW }, 2.0, 0.52, 1.36, 0.86)
+	local function star(x: number, y: number, z: number, r: number, color: number)
+		put.Ball(color, { x, y, z }, { r * 2, r * 0.6, 0.07 })
+		put.Ball(color, { x, y, z }, { r * 0.6, r * 2, 0.07 })
+	end
+	put.On("Corpo")
+	star(-0.74, 0.36, -0.5, 0.11, GOLD)
+	star(-0.5, 0.17, -0.51, 0.07, WHITE)
+	star(0.7, 0.2, -0.5, 0.09, WHITE)
+	star(0.6, 0.4, -0.51, 0.06, GOLD)
+	put.On("Tampa")
+	star(-0.68, 1.14, -0.48, 0.12, WHITE)
+	star(-0.76, 0.82, -0.47, 0.07, GOLD)
+	star(0.7, 1.02, -0.48, 0.13, GOLD)
+	star(0.6, 0.76, -0.48, 0.06, WHITE)
+	put.On("Janela")
+	put.Rod(GOLD, { 0, 0.95, -0.42 }, "Z", 0.14, 0.8, METAL)
+	put.Rod(0xFFC94F, { 0, 0.95, -0.43 }, "Z", 0.14, 0.66, NEON)
+	-- a argola e a lua
+	put.On("Cadeado1")
+	put.Rod(STEEL, { 0, 0.58, -0.48 }, "Z", 0.08, 0.26, METAL)
+	moon(put, "Cadeado1", true, true)
+end
+
+-- a lua sozinha: a do bilhete do amanhã (dormindo) e a de quem volta (acordada), na tela
+built.LuaAmanha = function(put)
+	moon(put, "Corpo", true, false)
+end
+built.LuaAcordada = function(put)
+	moon(put, "Corpo", false, true)
+end
+
+-- a plaquinha com o nome do achado que vem na mala do amanhã, pendurada na beirada do tampo (MalaPose.Tag; a origem no meio da face)
+built.MalaEtiqueta = function(put)
+	put.On("Corpo")
+	put.Pad(GOLD, { 0, 0, 0.03 }, { 2.34, 0.56, 0.06 }, 0.2, true, true, METAL)
+	put.Pad(CREAM, { 0, 0, 0 }, { 2.24, 0.46, 0.06 }, 0.17, true, true)
+	for _, s in { -1, 1 } do
+		put.Ball(GOLD, { s * 0.96, 0.3, 0.03 }, { 0.14, 0.14, 0.14 }, nil, METAL)
+	end
+end
+
 ---------------------------------------------------------------------
 -- O Zé Gazua (as juntas em Config.Malas.Ze)
 ---------------------------------------------------------------------

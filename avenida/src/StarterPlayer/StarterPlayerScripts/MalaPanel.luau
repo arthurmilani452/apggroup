@@ -1,7 +1,7 @@
 --[[
 	MalaPanel (ModuleScript em StarterPlayer > StarterPlayerScripts): o quadro da oficina do Zé Gazua (Config.Malas): os três lugares da bancada, com
 	o que cada mala pode trazer (o dinheiro certo e a chance do achado) e o tempo que falta ou o ABRIR!; embaixo, a coleção dos oito achados: tocar
-	num deles conta o que é. Só mostra: as malas e os achados vêm do atributo Malas do terreno, o dinheiro vem do State (Malas.Worth).
+	num deles conta o que é. A mala do amanhã (Config.Tomorrow) não tem chance: mostra o vulto e o nome do achado que vem nela. Só mostra: as malas e os achados vêm do atributo Malas do terreno, o dinheiro vem do State (Malas.Worth).
 	  MalaPanel.Open(snapshot, abrir)    abrir(lugar): a pessoa apertou ABRIR!
 	  MalaPanel.Update(snapshot)
 	  MalaPanel.Shown() -> boolean / MalaPanel.Close()
@@ -28,6 +28,7 @@ local INK, KRAFT, PAPER = Color3.fromHex("#2B2233"), Color3.fromHex("#D9A868"), 
 local MISSING, VACANT = 0.5, 0.17 -- o vulto dos achados que faltam e o da mala no lugar vago: quanto escurecem o papelão
 local TINT: { [string]: Color3 } = {
 	Comum = Color3.fromHex("#D08A45"), Rara = Color3.fromHex("#2F9BFF"), Epica = Color3.fromHex("#A24BFF"), Lendaria = Color3.fromHex("#FFB82E"),
+	Amanha = Color3.fromHex("#7C8CFF"),
 }
 MalaPanel.Tint = TINT
 
@@ -178,9 +179,13 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 		local chipW, chipH = if narrow then (wide - 8) / 2 else wide, if narrow then y - chipY - 8 else K.Line
 		local cash = put(chip(host, "Cash", "malote", if type(worth) == "number" then PanelKit.Money(worth) else "$", Locale.T("MALA_CASH_SURE"), tint, not narrow))
 		cash.Position, cash.Size = UDim2.fromOffset(x, chipY), UDim2.fromOffset(chipW, chipH)
-		local rich = #MalaRules.Best(state.Found, one.Kind) == 0 -- já tem todos os que ela traria
-		local find = put(chip(host, "Find", "kit_i_estrela", Locale.T("MALA_FIND_CHANCE", { n = math.floor(M.Kinds[one.Kind].Find * 100 + 0.5) }),
-			if rich then Locale.T("MALA_FIND_MORE", { n = math.floor(M.Twice * 100 + 0.5) }) else Locale.T("MALA_FIND_WHAT"), tint, not narrow))
+		local rich = #MalaRules.Best(state.Found, one.Kind, MalaRules.Promised(state)) == 0 -- já tem todos os que ela traria
+		local find = put(chip(host, "Find", if one.Find then "" else "kit_i_estrela", Locale.T("MALA_FIND_CHANCE", { n = math.floor(M.Kinds[one.Kind].Find * 100 + 0.5) }),
+			if one.Find then Locale.T("ACHADO_" .. one.Find) elseif rich then Locale.T("MALA_FIND_MORE", { n = math.floor(M.Twice * 100 + 0.5) }) else Locale.T("MALA_FIND_WHAT"), tint, not narrow))
+		if one.Find then -- o achado prometido: só o vulto dele, para a surpresa ficar para a hora de abrir
+			local small = if narrow then 50 else 38
+			MalaModel.Picture(find, "Achado" .. one.Find, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, if narrow then 28 else 22, 0.5, 0), Size = UDim2.fromOffset(small, small), ZIndex = 9 }, 0.85)
+		end
 		find.Position, find.Size = if narrow then UDim2.fromOffset(x + chipW + 8, chipY) else UDim2.fromOffset(x, chipY + chipH + 6), UDim2.fromOffset(chipW, chipH)
 
 		if one.Ready + 1 <= Workspace:GetServerTimeNow() then
@@ -210,7 +215,7 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 				local left = card.Ready - now
 				card.Text.Text = MalaRules.Clock(left)
 				if card.Fill then
-					card.Fill(1 - left / M.Kinds[card.Kind].Time)
+					card.Fill(math.clamp(1 - left / M.Kinds[card.Kind].Time, 0, 1)) -- (a do amanhã pode esperar mais que o tempo dela: até o dia virar)
 				end
 				turned = turned or left <= -1
 			end
@@ -219,8 +224,12 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 	end
 
 	local function about(state: MalaRules.State)
-		local id = picked
+		local id, held = picked, MalaRules.At(state, 0)
 		if not id then
+			if held then -- a que espera com o Zé, enquanto a pessoa não escolhe um achado
+				footRim(TINT[held.Kind])
+				footName.Text, footText.Text = Locale.T("MALA_NAME_" .. held.Kind), Locale.T("MALA_HELD")
+			end
 			return
 		end
 		local kind = M.Finds[MalaRules.Hook[id]].Kind
@@ -263,7 +272,8 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 		end
 
 		-- a coleção: os achados nos ganchos deles; o que falta é um vulto
-		local finds = wide .. "|" .. high .. "|" .. MalaRules.Encode({ List = {}, Dry = 0, Given = 0, Found = state.Found })
+		local held = MalaRules.At(state, 0) ~= nil
+		local finds = wide .. "|" .. high .. "|" .. tostring(held) .. MalaRules.Encode({ List = {}, Dry = 0, Given = 0, Found = state.Found })
 		if finds ~= fits then
 			fits = finds
 			local top = high - below
@@ -296,7 +306,7 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 				footText.Position, footText.Size = UDim2.new(0.34, 6, 0, 7), UDim2.new(0.66, -26, 1, -14)
 			end
 			footName.TextXAlignment, footText.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
-			if not picked then -- começa no último que ganhou (ou no primeiro que falta)
+			if not picked and not held then -- começa no último que ganhou (ou no primeiro que falta)
 				for _, find in M.Finds do
 					if state.Found[find.Id] or not picked then
 						picked = find.Id

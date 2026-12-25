@@ -6,7 +6,8 @@
 	  Epica     o salão escurece, raio roxo, a corrente rebenta elo por elo, a ventania empurra a pessoa, a tampa voa e o prêmio cai na mão
 	  Lendaria  o escuro e o canhão de luz, os feixes de ouro; o Zé dá o último toque com a gazua e tapa os ouvidos, os três cadeados estouram em
 	            câmera lenta e jogam a pessoa para trás, a mala abre como flor, o prêmio sobe no clarão e ela ergue ele com a câmera dando a volta
-	Nas quatro a pessoa trabalha junto (a mão no cadeado, o susto), o Zé Gazua aparece do começo ao fim, e o último segundo é do prêmio: erguido,
+	  Amanha    (a do amanhã, Config.Tomorrow) a da comum, de noite: a martelada acorda a lua que dorme na tranca, ela sobe e vai embora, e amanhece
+	Em todas a pessoa trabalha junto (a mão no cadeado, o susto), o Zé Gazua aparece do começo ao fim, e o último segundo é do prêmio: erguido,
 	parado e de frente para a câmera.
 	A cena é sempre no lugar do meio: a mala escolhida pula para lá, e a que estava ali pula para o lugar dela (State.Other).
 	Frame da cena: a origem no meio da base da mala, no tampo; -Z = a frente da bancada (o lado da pessoa); o chão fica em y = -2,9.
@@ -36,11 +37,11 @@ export type State = {
 	Body: any, Camera: CFrame, Fov: number,
 }
 
-MalaActs.Length = { Comum = 2.6, Rara = 3.4, Epica = 4.4, Lendaria = 5.8 }
+MalaActs.Length = { Comum = 2.6, Rara = 3.4, Epica = 4.4, Lendaria = 5.8, Amanha = 3 }
 MalaActs.CalmLength = 1.4
-MalaActs.Big = { Comum = 1.4, Rara = 1.6, Epica = 1.8, Lendaria = 2.1 } -- o maior lado do prêmio na cena
-MalaActs.Grab = { Comum = 1.5, Rara = 2.3, Epica = 3.25, Lendaria = 4.28 } -- a hora em que ele chega na mão
-MalaActs.Light = { Comum = 0xFFE9A8, Rara = 0x6FD2FF, Epica = 0xE06BFF, Lendaria = 0xFFE27A }
+MalaActs.Big = { Comum = 1.4, Rara = 1.6, Epica = 1.8, Lendaria = 2.1, Amanha = 1.6 } -- o maior lado do prêmio na cena
+MalaActs.Grab = { Comum = 1.5, Rara = 2.3, Epica = 3.25, Lendaria = 4.28, Amanha = 1.5 } -- a hora em que ele chega na mão
+MalaActs.Light = { Comum = 0xFFE9A8, Rara = 0x6FD2FF, Epica = 0xE06BFF, Lendaria = 0xFFE27A, Amanha = 0xFFE08A }
 
 -- as batidas: o som e o tranco da câmera de cada hora
 MalaActs.Beats = {
@@ -57,6 +58,7 @@ MalaActs.Beats = {
 		{ 0.05, "Dark", 0 }, { 0.42, "Spot", 0.35 }, { 0.44, "Land", 0.2 }, { 0.95, "Thump", 0.3 }, { 1.3, "Thump", 0.4 }, { 1.62, "Thump", 0.5 }, { 1.9, "Click", 0.12 },
 		{ 2.05, "Slow", 0.7 }, { 2.45, "Slow", 0.9 }, { 2.85, "Slow", 0.8 }, { 3.2, "Bloom", 1.3 }, { 3.36, "Fall", 0.5 }, { 4.28, "Glory", 0.5 }, { 4.9, "Clap", 0 }, { 5.25, "Clap", 0 },
 	},
+	Amanha = { { 0.3, "Land", 0.2 }, { 0.46, "Tap", 0.2 }, { 0.68, "Tap", 0.3 }, { 1.0, "Wake", 0.6 }, { 1.16, "Lid", 0.7 }, { 1.5, "Prize", 0.3 } },
 }
 MalaActs.Sounds = {
 	Land = { { "Throw", 0.35, 1.2 } }, Tap = { { "Hit_TacoMadeira", 0.35, 1.8 } }, Shake = { { "Gaveta", 0.45, 1.5 } }, Lock = { { "Hit_PeDeCabra", 0.6, 1.35 }, { "Glass_Pop", 0.5, 0.8 } }, Lid = { { "Gaveta", 0.8, 0.9 }, { "Tchaching", 0.6, 1 } },
@@ -65,6 +67,7 @@ MalaActs.Sounds = {
 	Spot = { { "Gaveta", 0.7, 0.6 } }, Hide = { { "Slip", 0.5, 1.2 } }, Thump = { { "Hit_Chinelo", 0.5, 0.5 } }, Slow = { { "Hit_PeDeCabra", 0.7, 0.7 }, { "Glass_Crack", 0.5, 0.6 } },
 	Click = { { "UiEquip", 0.9, 1.3 }, { "Glass_Cut", 0.4, 1.4 } }, Fall = { { "Hit_Chinelo", 0.6, 0.6 } },
 	Bloom = { { "Legendary", 1, 1 }, { "Glass_Pop", 0.6, 0.6 } }, Glory = { { "Grab_Lendario", 1, 1 }, { "Tchaching", 0.7, 1 } }, Clap = { { "Hit_Chinelo", 0.25, 1.5 } },
+	Wake = { { "Glass_Pop", 0.6, 1.25 }, { "LevelUp", 0.45, 1.35 } },
 }
 
 ---------------------------------------------------------------------
@@ -204,6 +207,13 @@ local BODY: { [string]: any } = {
 		Orbit = { From = 4.12, Till = 4.8, Centre = { 0.55, 2.65, -2.9 }, Radius = 7.6, Rise = -1.3, A = -64, B = -25, Fov = { 54, 47 } },
 	},
 }
+-- a do amanhã: o corpo e a câmera da comum, com o último instante mais comprido
+do
+	local keys, shots = table.clone(BODY.Comum.Keys), table.clone(BODY.Comum.Shots)
+	keys[#keys], shots[#shots] = table.clone(keys[#keys]), table.clone(shots[#shots])
+	keys[#keys].T, shots[#shots][2] = MalaActs.Length.Amanha, MalaActs.Length.Amanha
+	BODY.Amanha = { Carry = BODY.Comum.Carry, Keys = keys, Shots = shots }
+end
 MalaActs.Body = BODY
 for kind, act in BODY do -- no formato do RobPose: uma parte só
 	act.Enter = { Length = MalaActs.Length[kind], Keys = act.Keys }
@@ -547,15 +557,16 @@ local function hammer(up: number): MalaPose.Pose
 end
 
 ---------------------------------------------------------------------
--- As quatro cenas: cada uma preenche o State daquele instante
+-- As cenas: cada uma preenche o State daquele instante
 ---------------------------------------------------------------------
 
 local SCENES: { [string]: (number, State, any) -> () } = {}
 
-function SCENES.Comum(t, s, o)
+-- a martelada: a cena da comum, que a do amanhã repete do jeito dela. glow = a luz de dentro da mala
+local function knock(kind: string, glow: number, t: number, s: State, o: any)
 	local d = s.Draw
 	s.Case = shake(t, { { 0.46, 0.8, 0.2 }, { 0.68, 1.1, 0.22 }, { 1.0, 1.7, 0.2 }, { 1.16, 0.7, 0.3 } })
-	s.Moves.Cadeado1 = lock("Comum", 1, t - 1.0, s.Case)
+	s.Moves.Cadeado1 = lock(kind, 1, t - 1.0, s.Case)
 	sparks(d, V(0, 0.45, -0.75), t - 1.0, 14, 1.6, { 0xFFD77A, 0xFFFFFF }, 3, 0.45)
 	flash(s, V(0, 0.45, -0.7), t - 1.0, 0.2, 0.7, 0xFFF3C4, 1.6, 0.16)
 	for i, hour in { 0.46, 0.68, 1.0 } do -- a estrelinha de cada martelada
@@ -565,13 +576,13 @@ function SCENES.Comum(t, s, o)
 		end
 	end
 	local open = ramp(t, 1.16, 1.42)
-	s.Moves.Tampa = lid("Comum", 80 * back(open) * (if open > 0 then 1 else 0) + 3 * math.sin((t - 1.4) * 26) * math.exp(-5 * math.max(0, t - 1.4)) * (if t > 1.4 then 1 else 0))
+	s.Moves.Tampa = lid(kind, 80 * back(open) * (if open > 0 then 1 else 0) + 3 * math.sin((t - 1.4) * 26) * math.exp(-5 * math.max(0, t - 1.4)) * (if t > 1.4 then 1 else 0))
 	s.Moves.Brilho = if t < 1.16 then false else nil
-	flash(s, V(0, 0.9, -0.1), t - 1.17, 0.3, 1.2, 0xFFE9A8, 2, 0.3)
+	flash(s, V(0, 0.9, -0.1), t - 1.17, 0.3, 1.2, glow, 2, 0.3)
 	money(d, t - 1.17, if o.Low then 4 else 7, if o.Low then 6 else 11, 1, 11, 0.95)
 	smoke(d, t - 1.17, 7, 0xF7EBD6, 0.6, 5)
 	if s.Prize and t > 1.5 then
-		halo(d, (s.Prize :: CFrame).Position + V(0, o.Prize.Y / 2, 0), s.Camera.Position, 8, 1.7, 0xFFE9A8, 1 - 0.38 * smooth(ramp(t, 1.55, 1.85)), t * 0.4)
+		halo(d, (s.Prize :: CFrame).Position + V(0, o.Prize.Y / 2, 0), s.Camera.Position, 8, 1.7, glow, 1 - 0.38 * smooth(ramp(t, 1.55, 1.85)), t * 0.4)
 	end
 	-- o Zé: duas batidinhas para sentir, a martelada de verdade, e comemora com o martelo no alto
 	local up = if t < 0.46 then smooth(ramp(t, 0.24, 0.38)) * (1 - ramp(t, 0.39, 0.46) ^ 2) * 0.45
@@ -584,7 +595,43 @@ function SCENES.Comum(t, s, o)
 	})
 	s.Ze.X = (s.Ze.X or 0) + STAGE
 	s.Tool = "GazuaMartelo"
-	s.Tint = 0xFFE9A8
+	s.Tint = glow
+end
+
+function SCENES.Comum(t, s, o)
+	knock("Comum", 0xFFE9A8, t, s, o)
+end
+
+-- a do amanhã: é noite no salão, com umas estrelas na parede; a martelada acorda a lua da tranca, que arregala o olho, sobe balançando e vai embora
+function SCENES.Amanha(t, s, o)
+	local d, sun, moon = s.Draw, 0xFFD36A, 0xFFE27A
+	local night = smooth(ramp(t, 0.02, 0.3)) * (1 - smooth(ramp(t, 1.1, 1.7)))
+	s.Dim = 0.5 * night
+	knock("Amanha", 0xFFE08A, t, s, o)
+	for i = 1, if o.Low then 5 else 11 do
+		local blink = 0.75 + 0.25 * math.sin(t * 5 + i * 1.9)
+		ball(d, V(-3.5 + 7 * hash(40 + i), 2.3 + 3.4 * hash(60 + i * 2.1), 1.85), 0.16 * night * blink, 0xFFF3C4, "Neon")
+	end
+	local p, age = v3(MalaPose.Locks.Amanha[1]), t - 1
+	if age >= 0 then
+		local at = p + V(0.16 * math.sin(age * 8) - 0.5 * age, 0.9 * age + 4.6 * age * age, -0.35 * age)
+		s.Moves.Cadeado1 = if age > 1.25 then false else s.Case:Inverse() * CFrame.new(at) * turn(0, 0, 13 * math.sin(age * 9)) * CFrame.new(-p)
+		if age <= 1.25 then
+			lamp(d, at + V(0, -0.2, -1.2), moon, 8, 0.8)
+			for i = 1, if o.Low then 2 else 4 do -- o rastro
+				local late = age - 0.09 * i
+				if late > 0 then
+					glint(d, p + V(0.16 * math.sin(late * 8) - 0.5 * late, 0.9 * late + 4.6 * late * late - 0.3, -0.35 * late + 0.1), 0.5 - 0.08 * i, moon, 0.2 + 0.16 * i, 45 + 30 * i)
+				end
+			end
+		end
+	end
+	s.Moves.Sono, s.Moves.Acordada = if age >= 0 then false else nil, if age >= 0 then s.Moves.Cadeado1 else false
+	s.Moves.Janela = s.Moves.Tampa -- a janela é da tampa
+	-- o sol nasce dentro da mala
+	local dawn = smooth(ramp(t, 1.16, 1.5)) * (1 - 0.75 * ramp(t, 1.7, 2.2))
+	shaft(d, V(0, 0.5, 0), V(0, 5.2, 0), 1.3, 2.9, sun, 1 - 0.5 * dawn, 1)
+	lamp(d, V(0, 2.0, -2.0), sun, 12, 0.9 * dawn)
 end
 
 function SCENES.Rara(t, s, o)
@@ -881,6 +928,9 @@ function MalaActs.Calm(kind: string, t: number): any
 	local moves: { [string]: any } = { Tampa = lid(kind, 80 * u), Alca = lid(kind, 80 * u), Corrente = if t > 0.1 then false else nil }
 	for n in MalaPose.Locks[kind] do
 		moves["Cadeado" .. n] = if t > 0.1 then false else nil
+	end
+	if kind == "Amanha" then -- a janela é da tampa, e a lua já foi embora
+		moves.Janela, moves.Sono, moves.Acordada = moves.Tampa, moves.Cadeado1, false
 	end
 	return { Case = CFrame.new(0, 0, 0), Moves = moves, Prize = CFrame.new(0, 0.1 + 1.5 * rise, -0.3 * rise), PrizeScale = 0.35 + 0.65 * rise }
 end

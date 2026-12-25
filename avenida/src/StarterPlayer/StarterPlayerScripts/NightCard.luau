@@ -31,6 +31,7 @@ local UISound = require(script.Parent:WaitForChild("UISound"))
 local NightCard = {}
 
 NightCard.Extra = nil :: (() -> ((Instance, number, number) -> ())?)?
+NightCard.Gate = nil :: any -- a vez dele quando a pessoa volta num dia novo (Tomorrow); sem isto, abre assim que a tela estiver livre
 
 local C = UI.Colors
 local V = Config.NightVault
@@ -250,8 +251,9 @@ local function draw(snapshot: any)
 	local open, asked, action = true, false, "AvenidaNightTake"
 	local note = if NightCard.Extra then NightCard.Extra() else nil
 	local more = if note then K.Note + K.Gap else 0
+	local gate = NightCard.Gate
 	local shell = PanelKit.Shell({
-		Name = "NightCard", Width = K.W, Height = K.H + more, Title = Locale.T("NIGHT_TITLE"), HeaderColor = RIM,
+		Name = "NightCard", Width = K.W, Height = K.H + more, Title = Locale.T(if gate and gate.First() then "BACK_TITLE" else "NIGHT_TITLE"), HeaderColor = RIM,
 		OnClose = function()
 			open = false
 			ContextActionService:UnbindAction(action)
@@ -266,6 +268,9 @@ local function draw(snapshot: any)
 			end
 		end,
 	})
+	if gate then
+		gate.Open(shell.Panel)
+	end
 	local function alive(): boolean
 		return open and shell.Panel.Parent ~= nil
 	end
@@ -385,7 +390,7 @@ function NightCard.SetSnapshot(snapshot: any)
 		local calm = 0
 		while calm < V.Breath do
 			task.wait(WAIT)
-			calm = if ScreenTurn.Free() then calm + WAIT else 0
+			calm = if ScreenTurn.Free() and (NightCard.Gate == nil or NightCard.Gate.May()) then calm + WAIT else 0
 		end
 		if type(latest.Night) ~= "table" then
 			return -- o dinheiro continua guardado no servidor

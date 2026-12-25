@@ -1,0 +1,339 @@
+--[[
+	TomorrowCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os desenhos do AMANHÃ (Config.UI.Tomorrow). Papel da cor da noite, a lua de
+	touca da mala do amanhã com a cabeça para fora, e cada prêmio numa janelinha redonda acesa. Só desenha: quando cada um aparece é do Tomorrow.
+	  TomorrowCard.Note(linhas, opt) -> cartão        o bilhete do amanhã: as linhas do TomorrowRules.Lines, no máximo três
+	  TomorrowCard.Case(mala, opt) -> cartão          ganhou a mala do amanhã: ela, o vulto e o nome do que tem dentro, e quando abre
+	  TomorrowCard.Hello(dias, linha?, opt) -> cartão "VOCÊ VOLTOU!", o dia da pessoa na folhinha e, embaixo, o que espera por ela: linha(parent, y, altura)
+	  TomorrowCard.Noel(parent, y, altura)            essa linha, com o presente do Ladrão Noel
+	  TomorrowCard.Day(painel, dias)                  a folhinha com o dia, pendurada na quina de um painel que já abriu
+	  TomorrowCard.Strip(painel, linhas, em pé?) -> faixa   pendurada no pé do quadro de missões
+	opt = { Free = a tela continua livre?, Stay = s na tela, Gone? = chamada quando ele sai (true = a pessoa fechou) }. cartão = { Gui, Leave() }. Ficam no canto da nota rápida
+	(RateRules.Fit): fora do meio da tela, e do caminho dos dedos no celular. Um toque em qualquer parte do cartão o fecha.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Locale = require(Shared:WaitForChild("Locale"))
+local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
+local RateRules = require(Shared:WaitForChild("RateRules"))
+local Rules = require(Shared:WaitForChild("TomorrowRules"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
+local MalaModel = require(script.Parent:WaitForChild("MalaModel"))
+local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
+local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
+local Toy = require(script.Parent:WaitForChild("Toy"))
+local UI = require(script.Parent:WaitForChild("UIKit"))
+local UISound = require(script.Parent:WaitForChild("UISound"))
+
+local TomorrowCard = {}
+
+export type Options = { Free: () -> boolean, Stay: number, Gone: ((byHand: boolean) -> ())? }
+export type Card = { Gui: ScreenGui, Leave: () -> () }
+export type Drawer = (parent: Instance, y: number, tall: number) -> ()
+
+local C = UI.Colors
+local U = Config.UI.Tomorrow
+TomorrowCard.Name = "AvenidaAmanha" -- (as cenas de filme escondem as telas "Avenida...", e a nota rápida e a oferta da loja esperam esta sair)
+local NIGHT, RIM, GLOW = Color3.fromHex("#35459F"), Color3.fromHex("#FFC634"), Color3.fromHex("#FFD978")
+local CREAM, GOLD, RED = Color3.fromHex("#FFF4CF"), Color3.fromHex("#FFD75E"), Color3.fromHex("#F0503C")
+local SHADE = 0.86 -- quanto o vulto do achado é escuro
+local LEFT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
+local STARS = { { 0.5, 0.1, 5 }, { 0.63, 0.17, 4 }, { 0.93, 0.62, 5 }, { 0.8, 0.93, 4 }, { 0.04, 0.72, 4 } }
+
+---------------------------------------------------------------------
+-- As peças
+---------------------------------------------------------------------
+
+local function text(parent: Instance, name: string, words: string, x: number, y: number, w: number, h: number, props: { [string]: any }?): TextLabel
+	local all: { [string]: any } = props or {}
+	all.Name, all.Text, all.Parent = name, words, parent
+	all.Position, all.Size = UDim2.fromOffset(x, y), all.Size or UDim2.fromOffset(w, h)
+	all.Font, all.TextColor3 = all.Font or UI.TitleFont, all.TextColor3 or C.White
+	all.StrokeThickness, all.TextXAlignment, all.ZIndex = all.StrokeThickness or 3, all.TextXAlignment or LEFT, all.ZIndex or 6
+	return UI.label(all)
+end
+
+-- o papel da noite, com umas estrelinhas paradas
+local function paper(parent: Instance, top: number): Frame
+	local sheet = UI.create("Frame", {
+		Name = "Paper", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), BackgroundColor3 = NIGHT, Skin = false, ZIndex = 2, Parent = parent,
+	}, { UI.corner(18), UI.border(C.Ink, 3) })
+	Skin.When(function()
+		if sheet.Parent then
+			sheet.BackgroundTransparency = 1;
+			(sheet:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+			Toy.Shadow(sheet, 0.55, 7)
+			Toy.Slice(sheet, "Art", "cartela", { ZIndex = 2 }, 0.46, NIGHT)
+		end
+	end)
+	for _, s in STARS do
+		UI.create("Frame", {
+			Name = "Star", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(s[1], s[2]), Size = UDim2.fromOffset(s[3], s[3]), BackgroundColor3 = CREAM, BackgroundTransparency = 0.35, BorderSizePixel = 0, Skin = false,
+			ZIndex = 3, Parent = sheet,
+		}, { UI.corner(99) })
+	end
+	return sheet
+end
+
+local function moon(parent: Instance, awake: boolean, x: number, y: number, size: number, tilt: number)
+	MalaModel.Picture(parent, if awake then "LuaAcordada" else "LuaAmanha", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size), Rotation = tilt, ZIndex = 7,
+	}).Name = "Moon"
+end
+
+-- a janelinha acesa, com o prêmio dentro
+local function window(parent: Instance, name: string, x: number, y: number, size: number): Frame
+	return UI.create("Frame", {
+		Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size), BackgroundColor3 = GLOW, Skin = false, ZIndex = 5, Parent = parent,
+	}, { UI.corner(99), UI.border(RIM, 4) })
+end
+
+local function sticker(frame: Frame, image: string, grow: number)
+	PanelKit.Sticker(frame, "Icon", image, UDim2.fromScale(0.5, 0.5), frame.Size.X.Offset * grow, 6)
+end
+
+local function model(frame: Frame, name: string, grow: number, shape: number?)
+	local size = frame.Size.X.Offset * grow
+	MalaModel.Picture(frame, name, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size, size), ZIndex = 6 }, shape)
+end
+
+-- a folhinha do calendário: o dia da pessoa
+local function sheet(parent: Instance, days: number, center: UDim2, size: number, tilt: number, z: number)
+	local leaf = UI.create("Frame", {
+		Name = "Days", AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(size, size * 1.08), Rotation = tilt, BackgroundColor3 = C.White, Skin = false, ZIndex = z, Parent = parent,
+	}, { UI.corner(14), UI.border(C.Ink, 4) })
+	local band = size * 0.38
+	UI.create("Frame", { Name = "Band", Size = UDim2.new(1, 0, 0, band), BackgroundColor3 = RED, BorderSizePixel = 0, Skin = false, ZIndex = z + 1, Parent = leaf }, { UI.corner(14) })
+	UI.create("Frame", { Name = "Edge", Position = UDim2.fromOffset(0, band - 14), Size = UDim2.new(1, 0, 0, 14), BackgroundColor3 = RED, BorderSizePixel = 0, Skin = false, ZIndex = z + 1, Parent = leaf }) -- o pé da faixa é reto
+	for i = 0, 1 do -- as argolas
+		UI.create("Frame", {
+			Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.28 + 0.44 * i, 0, 0, 0), Size = UDim2.fromOffset(size * 0.1, size * 0.24), BackgroundColor3 = C.White, Skin = false, ZIndex = z + 3, Parent = leaf,
+		}, { UI.corner(99), UI.border(C.Ink, 3) })
+	end
+	local word = UI.upper(Locale.T("BACK_DAY"))
+	text(leaf, "Word", word, size * 0.1, band * 0.28, size * 0.8, band * 0.66, { TextXAlignment = CENTER, StrokeThickness = 2.5, ZIndex = z + 2 })
+	text(leaf, "Number", tostring(days), size * 0.06, band, size * 0.88, size * 0.66, { TextXAlignment = CENTER, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = z + 2 })
+end
+
+---------------------------------------------------------------------
+-- O cartão que entra pelo lado
+---------------------------------------------------------------------
+
+local function open(name: string, w: number, h: number, opt: Options): (Frame, Card)
+	local x, y, out, k = RateRules.Fit(Hud.Screen(), w, h)
+	local gui = UI.create("ScreenGui", {
+		Name = TomorrowCard.Name, ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = Config.UI.Panel.DisplayOrder - 1, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
+	})
+	local frame = UI.create("TextButton", {
+		Name = name, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w * k, h * k), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Selectable = false, Skin = false, Parent = gui, -- no controle, não rouba a seleção
+	})
+	UI.autoScale(frame)
+	local small = UI.create("UIScale", { Scale = k })
+	local face = UI.create("Frame", { Name = "Face", Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, Parent = frame }, { small })
+	local leaving, over = false, os.clock() + opt.Stay
+
+	local function leave(byHand: boolean?)
+		if leaving then
+			return
+		end
+		leaving = true
+		ScreenTurn.Left(TomorrowCard.Name)
+		if opt.Gone then
+			opt.Gone(byHand == true)
+		end
+		if UI.lessMotion() then
+			gui:Destroy()
+			return
+		end
+		local away = TweenService:Create(frame, TweenInfo.new(U.Out, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(out, y) })
+		away.Completed:Once(function()
+			gui:Destroy()
+		end)
+		away:Play()
+	end
+	frame.Activated:Connect(function()
+		if not leaving then
+			UISound.Play("UiClose")
+			leave(true)
+		end
+	end)
+	-- o X diz que dá para fechar; o dedo pega no cartão inteiro
+	Toy.Image(face, "Cross", "toy_xis", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, U.Peek + 8), Size = UDim2.fromOffset(42, 42), ScaleType = Enum.ScaleType.Fit, ZIndex = 9 })
+	if not UI.lessMotion() then
+		frame.Position = UDim2.fromOffset(out, y)
+		TweenService:Create(frame, TweenInfo.new(U.In, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(x, y) }):Play()
+	end
+	task.spawn(function()
+		while not leaving do
+			task.wait(Config.Tomorrow.Note.Tick)
+			if leaving or not gui.Parent then
+				return
+			elseif os.clock() >= over or not opt.Free() then
+				leave()
+				return
+			end
+			local nx, ny, no, nk = RateRules.Fit(Hud.Screen(), w, h) -- virou o celular: vai para o lugar novo
+			if nx ~= x or ny ~= y then
+				x, y, out, small.Scale = nx, ny, no, nk
+				frame.Position, frame.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w * nk, h * nk)
+			end
+		end
+	end)
+	return face, { Gui = gui, Leave = leave }
+end
+
+---------------------------------------------------------------------
+-- O que cada linha diz
+---------------------------------------------------------------------
+
+local function when(at: number, short: boolean?): string -- short = na faixa, que já diz AMANHÃ no começo: só a hora
+	local now = Workspace:GetServerTimeNow()
+	local moment = math.floor(at)
+	local offset = (DateTime.fromUnixTimestamp(moment) :: any):ToLocalTime()
+	local utc = (DateTime.fromUnixTimestamp(moment) :: any):ToUniversalTime()
+	local shift = (offset.Hour - utc.Hour) * 3600 + (offset.Minute - utc.Minute) * 60 -- o fuso de quem está jogando
+	if offset.Day ~= utc.Day then
+		shift += if DateTime.fromUniversalTime(offset.Year, offset.Month, offset.Day).UnixTimestamp > DateTime.fromUniversalTime(utc.Year, utc.Month, utc.Day).UnixTimestamp then 86400 else -86400
+	end
+	local w = Rules.When(at, now, shift, Locale.Language())
+	return if short and w.Key == "TOMORROW_NEXT" then w.Time else Locale.T(w.Key, { time = w.Time })
+end
+
+-- { título, o resto, a figura na janelinha }
+local function tell(line: Rules.Line): (string, string, (Frame) -> ())
+	if line.Id == "Gift" then
+		local gift = line.Gift :: Rules.Gift
+		local items = NatalScreenRules.Items(gift.Items)
+		return Locale.T("TOMORROW_GIFT_" .. gift.Kind), PrizeWords.Line(items), function(frame)
+			sticker(frame, if gift.Kind == "Natal" then "presente" else items[1] and items[1].Icon or "presente", 0.86)
+		end
+	elseif line.Id == "Mala" then
+		return Locale.T("MALA_NAME_" .. line.Mala.Kind), Locale.T("TOMORROW_OPENS", { when = when(line.At :: number) }), function(frame)
+			model(frame, "Mala" .. line.Mala.Kind, 1.06)
+		end
+	elseif line.Id == "Night" then
+		return Locale.T("TOMORROW_NIGHT", { money = PrizeWords.Money(math.floor(line.Money :: number)) }), Locale.T("TOMORROW_NIGHT_SAY"), function(frame)
+			sticker(frame, "cofre", 0.82)
+		end
+	end
+	return Locale.T("TOMORROW_TURN"), when(line.At :: number), function(frame)
+		sticker(frame, "celular", 0.82)
+	end
+end
+
+---------------------------------------------------------------------
+-- Os cartões
+---------------------------------------------------------------------
+
+function TomorrowCard.Note(lines: { Rules.Line }, opt: Options): Card
+	local N = U.Note
+	local frame, card = open("Note", N.W, U.Peek + N.Head + #lines * N.Row + N.Foot, opt)
+	paper(frame, U.Peek)
+	moon(frame, false, 54, U.Peek + 20, N.Moon, -8)
+	text(frame, "Title", UI.upper(Locale.T("TOMORROW_TITLE")), 104, U.Peek + 11, N.W - 104 - 52, N.Head - 16, { TextColor3 = GOLD, StrokeThickness = 4 })
+	for i, line in lines do
+		local y = U.Peek + N.Head + (i - 0.5) * N.Row
+		local title, more, draw = tell(line)
+		draw(window(frame, line.Id, N.Pad + N.Eye / 2, y, N.Eye))
+		local x = N.Pad + N.Eye + 13
+		text(frame, line.Id .. "Text", title, x, y - 28, N.W - x - 14, 30)
+		text(frame, line.Id .. "More", more, x, y + 2, N.W - x - 14, 25, { Font = UI.NumberFont, TextColor3 = GOLD, StrokeThickness = 2.5 })
+	end
+	UISound.Play("UiOpen")
+	return card
+end
+
+function TomorrowCard.Case(mala: any, opt: Options): Card
+	local K = U.Case
+	local frame, card = open("Case", K.W, U.Peek + K.H, opt)
+	paper(frame, U.Peek)
+	MalaModel.Picture(frame, "Mala" .. mala.Kind, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(K.Left / 2 + 4, U.Peek + 74), Size = UDim2.fromOffset(K.Picture, K.Picture), Rotation = -4, ZIndex = 6 })
+	local x = K.Left + 8
+	text(frame, "Title", UI.upper(Locale.T("MALA_NAME_" .. mala.Kind)), x, U.Peek + 12, K.W - x - 40, 38, { StrokeThickness = 4 })
+	-- o que tem dentro: o vulto e o nome
+	local eye = window(frame, "Find", x + K.Eye / 2, U.Peek + 60 + K.Eye / 2, K.Eye)
+	if mala.Find then
+		model(eye, "Achado" .. mala.Find, 0.84, SHADE)
+	else
+		sticker(eye, "malote", 0.86) -- já tem os oito achados: vem mais dinheiro
+	end
+	local name = if mala.Find then Locale.T("ACHADO_" .. mala.Find) else Locale.T("MALA_FIND_MORE", { n = math.floor(Config.Malas.Twice * 100 + 0.5) })
+	local from = x + K.Eye + 13
+	text(frame, "FindName", name, from, U.Peek + 60 + (K.Eye - 58) / 2, K.W - from - 14, 58, { TextWrapped = true })
+	-- quando abre
+	local bar = UI.create("Frame", { Name = "When", Position = UDim2.new(0, 14, 1, -K.Bar - 14), Size = UDim2.new(1, -28, 0, K.Bar), BackgroundColor3 = RIM, Skin = false, ZIndex = 5, Parent = frame }, { UI.corner(99), UI.border(C.Ink, 3) })
+	text(bar, "WhenText", UI.upper(Locale.T("TOMORROW_OPENS", { when = when(mala.Ready) })), 16, (K.Bar - 32) / 2, K.W - 60, 32, { TextXAlignment = CENTER, TextColor3 = C.Ink, StrokeThickness = 0 })
+	UISound.Play("LevelUp")
+	return card
+end
+
+function TomorrowCard.Hello(days: number, line: Drawer?, opt: Options): Card
+	local H = U.Hello
+	local more = if line then H.Line + 12 else 0
+	local frame, card = open("Hello", H.W, U.Peek + H.H + more, opt)
+	paper(frame, U.Peek)
+	moon(frame, true, 62, U.Peek + 40, H.Moon, 6)
+	text(frame, "Title", Locale.T("BACK_TITLE"), 122, U.Peek + (H.H - 46) / 2, H.W - 122 - 128, 46, { TextColor3 = GOLD, StrokeThickness = 4 })
+	sheet(frame, days, UDim2.fromOffset(H.W - 76, U.Peek + H.H / 2 - 4), H.Leaf, 5, 6)
+	if line then
+		local host = UI.create("Frame", { Name = "Line", Position = UDim2.fromOffset(14, U.Peek + H.H), Size = UDim2.new(1, -28, 0, H.Line), BackgroundTransparency = 1, ZIndex = 5, Parent = frame })
+		line(host, 0, H.Line)
+	end
+	UISound.Play("LevelUp")
+	return card
+end
+
+function TomorrowCard.Noel(parent: Instance, y: number, tall: number)
+	local plate = PanelKit.Plate(parent, "NoelNote", C.Danger, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall), Radius = 16, ZIndex = 4 })
+	PanelKit.Sticker(plate, "Icon", "noel", UDim2.new(0, tall * 0.8, 0.5, -2), tall * 1.3, 6, -6)
+	text(plate, "NoelText", Locale.T("BACK_NOEL"), tall * 1.55, (tall - tall * 0.58) / 2, 0, tall * 0.58, { Size = UDim2.new(1, -tall * 1.55 - 16, 0, tall * 0.58) })
+end
+
+function TomorrowCard.Day(panel: Instance, days: number)
+	sheet(panel, days, UDim2.fromOffset(U.Day.X, U.Day.Y), U.Day.Size, -9, 9)
+end
+
+---------------------------------------------------------------------
+-- A faixa no pé do quadro de missões: só a figura e o número de cada uma
+---------------------------------------------------------------------
+
+local function brief(line: Rules.Line): string -- (o prêmio inteiro está escrito no bilhete)
+	if line.Id == "Gift" then
+		return PrizeWords.Line({ NatalScreenRules.Items((line.Gift :: Rules.Gift).Items)[1] })
+	elseif line.Id == "Night" then
+		return Locale.T("TOMORROW_UP_TO", { money = PrizeWords.Money(math.floor(line.Money :: number)) })
+	end
+	return when(line.At :: number, true)
+end
+
+function TomorrowCard.Strip(panel: GuiObject, lines: { Rules.Line }, tall: boolean?): Frame
+	local S = U.Strip
+	local w, h = panel.Size.X.Offset - 2 * S.Side, if tall then S.HTall else S.H
+	local bar = UI.create("Frame", { Name = "Tomorrow", Position = UDim2.new(0, S.Side, 1, -S.Over), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, ZIndex = 9, Parent = panel })
+	paper(bar, 0)
+	local head = if tall then w * 0.42 else S.Head
+	moon(bar, false, if tall then head / 2 else 44, if tall then h * 0.36 else h / 2 - 3, if tall then 92 else 74, -8)
+	text(bar, "Title", UI.upper(Locale.T("TOMORROW_TITLE")), if tall then 14 else 86, if tall then h - 48 else (h - 38) / 2, if tall then head - 22 else head - 92, 38, {
+		TextColor3 = GOLD, StrokeThickness = 4, TextXAlignment = if tall then CENTER else LEFT,
+	})
+	local count = #lines
+	for i, line in lines do
+		local _, _, draw = tell(line)
+		local size = if tall then 38 else 46
+		local step = if tall then (h - 16) / count else (w - head - 14) / count
+		local x, y = if tall then head + size / 2 + 6 else head + (i - 1) * step + size / 2 + 2, if tall then 8 + (i - 0.5) * step else h / 2 - 1
+		draw(window(bar, line.Id, x, y, size))
+		local from, letters = x + size / 2 + 9, if tall then 30 else 27
+		text(bar, line.Id .. "Text", brief(line), from, y - letters / 2, if tall then w - from - 14 else step - size - 18, letters)
+	end
+	return bar
+end
+
+return TomorrowCard

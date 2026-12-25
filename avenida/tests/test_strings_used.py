@@ -308,7 +308,8 @@ def prefix_rules():
         "MISSION_NAME_": mission_kinds(),
         "TUNNEL_STOP_": [str(n) for n in range(1, len(re.findall(r"\{ Zone = \d+, Price = ", _config_block("Tunnel"))) + 1)],  # as paradas do túnel da casa
         # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
-        "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria"],
+        "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria", "Amanha"],
+        "TOMORROW_GIFT_": ["Natal", "Carimbo"],  # o presente de amanhã (TomorrowRules.Gift)
         "CODE_PIG_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),  # o porquinho de cada marco da senha do dia
         "CODE_PRIZE_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),
         "CODE_SAY_": [str(n) for n in range(config_number("DailyCode", "Tries") + 1)],  # a gracinha do cartão: 0 = não abriu

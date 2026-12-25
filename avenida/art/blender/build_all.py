@@ -110,7 +110,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # a praça nova: o piso inteiro (o meio-fio, o calçadão de ondas, a rosa dos ventos e o mármore), o banco em arco e o caminho das bases
            "PracaNova",
            # o Ferro-Velho: o ônibus velho que virou loja na praça
-           "FerroVelho"]
+           "FerroVelho",
+           # a mala do amanhã (Config.Tomorrow): a mala da noite, a lua sozinha das telas e a plaquinha com o nome do achado
+           "MalaAmanha"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

@@ -9,6 +9,7 @@
 	  RateCard.Delivered(data)  - chegou uma entrega (o aviso "Delivered"); true = ela é a hora da nota, e a oferta da loja fica para outra
 	  RateCard.Show()           - mostra agora (a conferência usa)
 	  RateCard.Close()
+	  RateCard.Free(tela)       - dá para pôr um cartãozinho no canto agora? tela = o nome da de quem pergunta (o Tomorrow usa)
 ]]
 
 local Players = game:GetService("Players")
@@ -34,6 +35,7 @@ local RateCard = {}
 local C = UI.Colors
 local R = Config.UI.Rate
 local NAME = "AvenidaRate" -- (as cenas de filme escondem as telas "Avenida...", e a oferta da loja espera esta sair)
+local CARDS = { NAME, "AvenidaAmanha" }
 local SOCKET, HOLE = Color3.fromRGB(26, 10, 52), 0.42 -- a estrela ainda apagada: um buraco escuro no papel, no formato dela
 
 local player = Players.LocalPlayer
@@ -50,9 +52,14 @@ local function tell(what: string, stars: number?)
 end
 
 -- a tela está livre? Nada de painel, tutorial, perseguição, malote, corrida ou cartão grande (ScreenTurn), nem de cena, da oferta da loja ou do cartão
--- da corrida, que no computador mora no mesmo canto
-local function free(): boolean
+-- da corrida, que no computador mora no mesmo canto. `mine` = a tela de quem pergunta: a nota e o cartão do amanhã moram no mesmo lugar, um por vez
+local function free(mine: string): boolean
 	local gui = player:WaitForChild("PlayerGui")
+	for _, name in CARDS do
+		if name ~= mine and gui:FindFirstChild(name) then
+			return false
+		end
+	end
 	local camera = Workspace.CurrentCamera
 	if not ScreenTurn.Free(column) or camera and camera.CameraType == Enum.CameraType.Scriptable then
 		return false
@@ -66,6 +73,8 @@ local function free(): boolean
 	local signUp = race and race:FindFirstChild("Card")
 	return not (offer and offer:FindFirstChild("Offer")) and not (signUp and signUp:IsA("GuiObject") and signUp.Visible)
 end
+
+RateCard.Free = free
 
 function RateCard.Close()
 	local old = open
@@ -114,6 +123,7 @@ function RateCard.Show()
 			return
 		end
 		leaving = true
+		ScreenTurn.Left(NAME)
 		if UI.lessMotion() then
 			gui:Destroy()
 			return
@@ -196,7 +206,7 @@ function RateCard.Show()
 			if leaving then
 				return
 			end
-			if os.clock() >= over or not free() then
+			if os.clock() >= over or not free(NAME) then
 				if open and open.Gui == gui then
 					RateCard.Close()
 				else
@@ -214,15 +224,15 @@ function RateCard.Show()
 end
 
 function RateCard.Delivered(data: any): boolean
-	if type(data) ~= "table" or data.rate ~= true or waiting or open then
-		return false
+	if type(data) ~= "table" or data.rate ~= true or waiting or open or not ScreenTurn.Rested(NAME) then
+		return false -- (com o respiro: acabou de sair outro cartãozinho, e ela fica para a próxima entrega boa)
 	end
 	waiting = true
 	task.spawn(function()
 		local till, calm = os.clock() + R.Wait, 0
 		while calm < R.Settle and os.clock() < till do
 			task.wait(R.Tick)
-			calm = if free() then calm + R.Tick else 0
+			calm = if free(NAME) and ScreenTurn.Rested(NAME) then calm + R.Tick else 0
 		end
 		waiting = false
 		if calm >= R.Settle then -- senão, fica para a próxima entrega boa

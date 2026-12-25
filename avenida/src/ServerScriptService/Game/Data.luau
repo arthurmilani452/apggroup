@@ -95,6 +95,8 @@ local function defaultData()
 		Mark = { Style = "Pombo", Own = {}, Counts = {}, Day = 0, Zones = 0 },
 		-- a quadrilha (GangRules): o bando, a semana dos Points (o que ela fez por ele), até que baú já recebeu nela e se desligou os convites
 		Gang = { Id = "", Week = "", Points = 0, Took = 0, NoInvite = false },
+		-- o amanhã (TomorrowRules): se já ganhou a mala do amanhã, em quantos dias diferentes já jogou (faltar não zera) e o último deles
+		Tomorrow = { Mala = false, Days = 0, Last = 0 },
 	}
 end
 

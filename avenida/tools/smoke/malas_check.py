@@ -275,7 +275,7 @@ def check_server(result):
     row(get("back") == ["Comum", 1, 0, "Comum", 1, 0], f"a do começo que some sem ninguém ficar com ela ainda vem ({get('back')})")
     row(get("home") == [True] and get("kept") == ["Comum", 1, 180, True, True, True, 1], f"a do começo da Ana abre em 3 minutos, no primeiro lugar da bancada ({get('kept')})")
     w = get("tell") or {}
-    row(len(w) == 4 and 0 < w["Comum"] < w["Rara"] < w["Epica"] < w["Lendaria"], f"o State diz quanto cada uma pagaria ({w})")
+    row(len(w) == 5 and 0 < w["Comum"] < w["Rara"] < w["Epica"] < w["Lendaria"] and w["Amanha"] == w["Epica"], f"o State diz quanto cada uma pagaria, e a do amanhã paga como a épica ({w})")
     row(get("server") is True and get("outside") == [False, "MALA_FAR"] and get("far") == [False, "MALA_FAR"], f"da rua e do outro lado da sala não abre ({get('outside')}, {get('far')})")
     row(get("way") == "livre" and get("reach") == [True, False] and (get("hold") or "").startswith("Bench"), f"da entrada se chega na bancada, só o dono vê o botão, e ela segura quem anda ({get('way')}, {get('reach')}, {get('hold')})")
     row(get("early") == [False, "MALA_WAIT"] and get("junk") == [False] * 10 and get("untouched") == [1, 0], f"antes da hora, lugar vazio ou pedido estranho: nada ({get('early')}, {get('untouched')})")

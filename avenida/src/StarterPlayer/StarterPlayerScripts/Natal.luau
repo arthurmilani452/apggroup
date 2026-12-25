@@ -6,6 +6,8 @@
 	  • Natal.Gift(data)              o Event "NatalGift" { number, items = { { kind, amount, id? } }, next? }: abre o cartão do presente.
 	                                  Espera a vez: nunca por cima do título, do tutorial, de um roubo, de uma fuga ou de outro painel
 	  • Natal.Notice(host, ordem)     o aviso "tem um presente para você na praça" (uma vez por entrada; some sozinho ou no toque)
+	  • Natal.Ready() / Told() / Point()   o presente de hoje está esperando? / a pessoa já ficou sabendo: o aviso não precisa sair / a peça em cima
+	                                  do Ladrão Noel, para as setas (o Tomorrow usa)
 	O que aparece:
 	  - as lâmpadas (peças Luz1_, Luz2_ e Luz3_ da árvore e dos varais) acendem em roda; com menos movimento ficam acesas, paradas;
 	  - a placa em cima do Ladrão Noel: PRESENTE DO DIA com o presente balançando, ou VOLTE AMANHÃ e o tempo que falta;
@@ -40,6 +42,8 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 
 local Natal = {}
+
+Natal.Gate = nil :: any -- a vez do aviso quando a pessoa volta num dia novo (Tomorrow)
 
 local C = UI.Colors
 local player = Players.LocalPlayer
@@ -591,6 +595,18 @@ function Natal.SetSnapshot(snapshot: any)
 	natal = if type(snapshot) == "table" and type(snapshot.Natal) == "table" then snapshot.Natal else nil
 end
 
+function Natal.Ready(): boolean
+	return on() and Rules.Sign(natal, Workspace:GetServerTimeNow(), over()) == "ready"
+end
+
+function Natal.Told()
+	called = true
+end
+
+function Natal.Point(): BasePart?
+	return if sign then sign.Point else nil
+end
+
 local function distance(): number
 	local camera = Workspace.CurrentCamera
 	return if camera then (camera.CFrame.Position - TREE).Magnitude else math.huge
@@ -653,9 +669,12 @@ local function step(host: GuiObject?, order: (() -> number)?): number
 	light(if near then Rules.Lit(os.clock(), UI.lessMotion()) else 0)
 	stepSign(away)
 	stepMusic(away)
-	if host and not called and Rules.Sign(natal, Workspace:GetServerTimeNow(), over()) == "ready" and ScreenTurn.Free(host) then
+	if host and not called and Natal.Ready() and ScreenTurn.Free(host) and (Natal.Gate == nil or Natal.Gate.May()) then
 		called = true
 		Natal.Notice(host, if order then order() else 0)
+		if Natal.Gate then
+			Natal.Gate.Open(nil)
+		end
 	end
 	return if near then NEAR else FAR
 end

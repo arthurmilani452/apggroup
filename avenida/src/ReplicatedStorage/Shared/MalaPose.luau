@@ -10,6 +10,9 @@
 	  • MalaPose.Frames(pose, ferramenta?) -> { At, Moves = { [rótulo] = CFrame }, Tool?, Extra = { peças soltas: pálpebra, bolha do ronco, borracha } }
 	  • MalaPose.Slot(n) -> CFrame                        a base da mala daquele lugar, no tampo
 	  • MalaPose.Hook(n) -> CFrame                        o meio do achado naquele gancho
+	  • MalaPose.Still(mala, aberta) -> moves?            a mala parada na bancada: o que não aparece enquanto está trancada
+	  • MalaPose.Shade(tamanho, meio) -> (CFrame, escala)  o vulto do achado na janela da mala do amanhã, no quadro dela
+	  • MalaPose.Crown(moves) -> CFrame                   a base da mala que espera na cabeça dele, no quadro do Zé
 	  • MalaPose.Box(MalaLook, caixas?, nome) -> (tamanho, meio)      a caixa do modelo (a medida de verdade, se vier em caixas) ou a das peças simples
 ]]
 local MalaPose = {}
@@ -43,6 +46,13 @@ MalaPose.Locks = { -- o alto do arco de cada cadeado (1 = a esquerda de quem olh
 	Epica = { { 0.8, 0.725, -0.482 }, { 0, 0.725, -0.482 }, { -0.8, 0.725, -0.482 } }, Lendaria = { { 0.72, 0.66, -0.475 }, { 0, 0.66, -0.475 }, { -0.72, 0.66, -0.475 } },
 }
 
+-- a mala do amanhã (Config.Tomorrow): a janela redonda dela, onde fica o vulto do achado { x, y, z, o maior lado }; a plaquinha do nome, na beirada do
+-- tampo (no quadro da bancada; o x é o do lugar) { y, z, largura, altura }; e, com a bancada cheia, a cabeça do Zé { x, y, z, escala }
+MalaPose.Hinge.Amanha, MalaPose.Grip.Amanha, MalaPose.Locks.Amanha = { 0.545, 0.39 }, 1.64, { { 0, 0.58, -0.478 } }
+MalaPose.Window = { 0, 0.95, -0.53, 0.54 }
+MalaPose.Tag = { 2.6, -0.12, 2.14, 0.4 }
+MalaPose.Held = { 0, 6.34, 0.14, 0.62 }
+
 local LID, INK, TUBE = 0x5E6592, 0x2B2D48, 0x37C6A8
 
 ---------------------------------------------------------------------
@@ -74,6 +84,27 @@ MalaPose.Ramp, MalaPose.Smooth, MalaPose.Hump, MalaPose.Hash, MalaPose.Turn = ra
 
 function MalaPose.Slot(n: number): CFrame
 	return CFrame.new(MalaPose.Slots[n], MalaPose.Top, MalaPose.SlotZ)
+end
+
+-- a mala parada na bancada: a luz de dentro só vaza depois de destrancada; na do amanhã, a lua dorme até lá e amanhece de olho aberto
+function MalaPose.Still(kind: string, open: boolean): { [string]: any }?
+	if kind == "Amanha" then
+		return if open then { Sono = false } else { Brilho = false, Acordada = false }
+	end
+	return if open then nil else { Brilho = false }
+end
+
+-- o vulto do achado na janela da mala do amanhã: onde fica a origem dele, no quadro da mala, e a escala; size e mid = a caixa do achado
+function MalaPose.Shade(size: Vector3, mid: Vector3): (CFrame, number)
+	local w = MalaPose.Window
+	local k = w[4] / math.max(size.X, size.Y)
+	return CFrame.new(w[1] - mid.X * k, w[2] - mid.Y * k, w[3] - mid.Z * k), k
+end
+
+-- a base da mala que espera na cabeça dele (no quadro do Zé); moves = os do MalaPose.Frames
+function MalaPose.Crown(moves: { [string]: CFrame }): CFrame
+	local h = MalaPose.Held
+	return moves.Cabeca * CFrame.new(h[1], h[2], h[3])
 end
 
 function MalaPose.Hook(n: number): CFrame
