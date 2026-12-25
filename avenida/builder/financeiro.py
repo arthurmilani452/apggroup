@@ -179,8 +179,8 @@ def tower_calculator(parent, x, y0, z, ry):
             q.cyl(m, "OfficeWall", (a * 9.0, 20.4 + b * 17.0, 0), 15.05, 6.0, PURPLE, axis="z")
     q.box(m, "Screen", (0, 33.6, -7.5), (21.2, 8.8, 0.5), NAVY)
     q.box(m, "Screen", (0, 33.6, -7.65), (20.0, 7.56, 0.5), LCD)
-    for k, h in enumerate((4.4, 4.4, 4.4, 4.4)):
-        q.box(m, "ScreenDigit", (8.0 - 3.6 * k, 33.4, -7.8), (2.2, h, 0.4), BILL2)
+    for k in range(4):
+        q.box(m, "ScreenDigit", (8.0 - 3.6 * k, 33.4, -7.8), (2.2, 4.4, 0.4), BILL2)
         q.box(m, "ScreenDigit", (8.0 - 3.6 * k, 33.4 + (0.9 if k % 2 else -0.9), -7.85), (0.9, 1.5, 0.4), LCD)
     for i in range(4):
         for j in range(4):

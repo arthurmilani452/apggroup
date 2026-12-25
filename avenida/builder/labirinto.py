@@ -63,6 +63,7 @@ BICHO_Y = {"QuepePerdido": 6.55}  # em cima da copa; os bichos entram um palmo n
 EIXO = (GRADE[0].index("A") // 2 + 0.5 - N / 2) * PASSO  # o u do arco da frente
 CANTEIROS = tuple((EIXO + du, MEIO + 4.7, 90.0 if du < 0 else -90.0) for du in (-25.6, -14.4, 14.4))
 ESTATUA = 4.6  # a grossura da estátua do meio: ela colide e tapa a vista do policial
+LONGE = 170.0  # até onde a estátua aparece (CullAt, como o miúdo do Config.Details): ela fica atrás das cercas, e de longe ninguém a vê
 BANCO = (8.1, -5.2)  # o banco da pracinha (u, w): no canto, encostado na cerca, fora do caminho de quem corre
 PLACA = (10.1, 2.35)  # a placa do arco da frente: a altura do meio dela e quanto fica na frente da linha da cerca
 POSTES = ((EIXO - 8.0, MEIO + 3.0), (EIXO + 8.0, MEIO + 3.0))
@@ -217,10 +218,12 @@ def cercas(pai):
             m = _peca(pai, "Sebe", modelo, u, w, _giro(deitado, i, j))
             if primeira:
                 bu, bw, comp = _medida(deitado, i, j, quantos)
-                sx, sz = _caixa(deitado, comp)
-                _bloco(m, "Hedge", bu, bw, 2.5, sx, 5.0 if deitado else 4.96, sz, FOLHA)  # (as que se cruzam não ficam da mesma altura: cintila)
+                # na quina, as que se cruzam não têm a mesma altura nem a ponta rente à face da outra (cintila); a Hitbox, sim, vai até o fim
+                sx, sz = _caixa(deitado, comp - 0.1)
+                _bloco(m, "Hedge", bu, bw, 2.5, sx, 5.0 if deitado else 4.96, sz, FOLHA)
                 x, z = L(bu, bw)
-                C(m, "HedgeTop", x, 5.0, z, comp - 0.1, GROSSA - 0.1, FOLHA_CLARA, "Grass", axis="x" if deitado else "z", exact=True)
+                C(m, "HedgeTop", x, 5.0, z, comp - 0.2, GROSSA - 0.1, FOLHA_CLARA, "Grass", axis="x" if deitado else "z", exact=True)
+                sx, sz = _caixa(deitado, comp)
                 hitbox(pai, x, MURO / 2, z, sx, MURO, sz, ry=ORIGEM[2])
                 primeira = False
             k += passos
@@ -290,6 +293,7 @@ def pracinha(pai):
     C(pai, "PlazaRing", x, 0.09, z, 0.18, 18.0, (244, 206, 204), "Marble", exact=True, shadow=False)
     C(pai, "PlazaFloor", x, 0.12, z, 0.24, 14.6, BORDA, "Marble", exact=True, shadow=False)
     m = _peca(pai, "Madame", "MadameEstatua", 0, 0, 180, 0.24)
+    m.attributes["CullAt"] = LONGE
     C(m, "Pedestal", x, 1.9, z, 3.4, 3.6, MARMORE, "Marble", exact=True)
     C(m, "Poodle", x, 6.4, z, 5.6, 2.4, MARMORE, "Marble", exact=True)
     hitbox(m, x, 5.0, z, ESTATUA, 10.0, ESTATUA, round_=True)
