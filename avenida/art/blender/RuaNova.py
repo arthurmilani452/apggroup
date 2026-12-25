@@ -290,7 +290,7 @@ def curb_model(name, limit, view=(0.5, 0.7, -1.4)):
 
 
 # as duas zonas que ganham peça própria: o friso de luz e o filete de ouro (a tinta da âncora troca a cor, não o material)
-TRIM = {"Neon": ("Friso", H("46E0FF"), "Neon"), "Nobre": ("Filete", GOLD, "Metal")}
+TRIM = {"Neon": ("Friso", H("2A8699"), "Neon"), "Nobre": ("Filete", GOLD, "Metal")}
 TRIM_CUT = {"Neon": [(-0.372, 0.235), (-0.36, 0.392), (-0.15, 0.448)], "Nobre": [(-0.361, 0.275), (-0.346, 0.39), (-0.225, 0.431)]}  # na quina da frente:
 # aparece da pista e da calçada
 
