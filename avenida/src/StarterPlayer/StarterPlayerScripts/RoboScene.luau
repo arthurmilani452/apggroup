@@ -398,6 +398,11 @@ end
 local function prize(data: any)
 	local t = RoboFight.Live()
 	local won = data.Won == true
+	-- o prêmio chega um instante antes de esta tela ler que ele caiu (ou foi embora): espera a cena começar
+	local limit = RoboFight.Now() + 1
+	while t and t.Phase == "fight" and RoboFight.Now() < limit do
+		task.wait()
+	end
 	local from = if t then t.Since else RoboFight.Now()
 	local part = tonumber(data.Part)
 	if won and t and part then

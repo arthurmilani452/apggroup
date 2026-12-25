@@ -152,6 +152,29 @@ local function disc(home: Instance, x: number, z: number, reach: number, color: 
 	end
 end
 
+-- a entrada: a sombra de quem vem do céu nasce pequena no asfalto e fecha no tamanho dele
+local function fallMark(t: Live): Mark
+	local F = M.Fall
+	local land = t.Start + RoboPose.Enter.Land
+	local mark = newMark("RoboSombra", land + 0.3)
+	local rings = {}
+	for i, share in F.Rings do -- uma dentro da outra: a beirada fica macia
+		local part = FX.Block(mark.Home, Vector3.new(0.05, 1, 1), M.Shade, Enum.PartType.Cylinder)
+		part.CFrame = CFrame.new(C.At[1], L.Mark + 0.02 * i, C.At[2]) * UP
+		rings[i] = { Part = part, Share = share }
+	end
+	function mark.Draw(now: number)
+		local k = math.clamp((now - t.Start) / (land - t.Start), 0, 1)
+		local wide = (F.From + (F.To - F.From) * k * k) * 2
+		local clear = 1 - F.Dark * (0.35 + 0.65 * k) * math.clamp((mark.Until - now) / 0.3, 0, 1)
+		for _, ring in rings do
+			ring.Part.Size = Vector3.new(0.05, wide * ring.Share, wide * ring.Share)
+			ring.Part.Transparency = clear
+		end
+	end
+	return mark
+end
+
 local function stompMark(act: RoboRules.Act): Mark
 	local mark = newMark("RoboPisada", act.At + act.Warn + 0.25)
 	local draw = disc(mark.Home, act.SX, act.SZ, S.Radius, M.Stomp)
@@ -677,8 +700,12 @@ local function read(t: Live, first: boolean)
 	if phase ~= t.Phase then
 		t.Phase, t.Since = phase, tonumber(model:GetAttribute("Since")) or RoboFight.Now()
 		table.clear(t.Heard)
-		if phase == "enter" and RoboFight.After.Enter then
-			task.spawn(RoboFight.After.Enter, t)
+		if phase == "enter" then
+			wipe(t.Mark)
+			t.Mark = fallMark(t)
+			if RoboFight.After.Enter then
+				task.spawn(RoboFight.After.Enter, t)
+			end
 		elseif phase == "down" then
 			local top = tonumber(model:GetAttribute("Top"))
 			if top and not first then
@@ -838,6 +865,7 @@ local function pose(t: Live, now: number, dt: number)
 	end
 	local joints, extra = RoboPose.At({
 		Phase = t.Phase, T = math.max(0, now - t.Since), Act = if t.Phase == "fight" then a else nil, Now = now, Mad = t.Mad, Look = t.Look, Hop = os.clock() - t.Hop, Clock = if still then 0 else now % 1000, Exit = t.Exit,
+		Post = if t.Body.Made then L.Post else nil,
 	})
 	local tilt = CFrame.Angles(math.rad(t.Tilt.Z), 0, math.rad(-t.Tilt.X))
 	RoboModel.Place(t.Body, base * tilt, joints, extra, if still then 0 else now)
