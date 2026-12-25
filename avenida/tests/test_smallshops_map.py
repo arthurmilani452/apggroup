@@ -363,13 +363,25 @@ def test_moving_parts_match_the_models(mapa):
         for label, (point, axis) in parts.items():
             assert f"Pivot_{label}" in anchors[name] and f"Axis_{label}" in anchors[name]
             if name in stats:
-                assert stats[name]["spin_axes"][label] == {"point": list(point), "axis": list(axis)}, (name, label)
+                back = -1 if name in small.BACKWARDS else 1  # quem gira ao contrário leva o eixo virado
+                assert stats[name]["spin_axes"][label] == {"point": list(point), "axis": [back * a for a in axis]}, (name, label)
         for key, value in moves.items():
-            assert anchors[name][key] == value and (value is True or value.split(":")[0] in parts), (name, key)
+            assert anchors[name][key] == value and (not isinstance(value, str) or value.split(":")[0] in parts), (name, key)
     for name in small.max_triangles():
         if name in stats:
             moving = set(stats[name].get("spin_axes") or {}) - {"Item"}
             assert moving == set(small.MOVES.get(name, ({},))[0]), (name, moving)
+
+
+def test_gears_of_the_clock_shop_mesh(mapa):
+    """As duas engrenagens da Relojoaria (15 e 10 dentes) giram uma contra a outra, na razão dos dentes, e saem as duas da posição desenhada
+    (SpinPhase 0): sem isso o WorldLife põe cada peça num ponto da volta, e um dente atravessaria o outro."""
+    _, _, models, _ = mapa
+    big, little = (_attrs(_rooms(models["Relojoaria"])[name]) for name in ("VivoRelojoaria", "VivoRelojoaria2"))
+    assert big["SpinPhase"] == little["SpinPhase"] == 0
+    turns = [float(g["Spin"].split(":")[1]) for g in (big, little)]
+    assert min(turns) > 0 and turns[0] * 15 == pytest.approx(turns[1] * 10)
+    assert sum(a * b for a, b in zip(small.MOVES["VivoRelojoaria"][0]["Engrenagem"][1], small.MOVES["VivoRelojoaria2"][0]["Engrenagem"][1])) == pytest.approx(-1, abs=1e-3)
 
 
 # ---------------------------------------------------------------------------------------------------- a sala, o balcão e o que se mexe

@@ -115,14 +115,15 @@ ROOM_ALPHA = {
 # Por lojinha:
 #   solids  o que colide, encostado na parede (até 2,6 para dentro), que é também a versão em blocos: (nome, centro (u, y, d), tamanho, cor)
 #   vivo    {modelo: o giro}. rpm: voltas por minuto; label, at e axis: o rótulo, o ponto e o eixo da peça que gira, enquanto o modelo não está
-#           no models.json (depois vale o spin_axes de lá: _spin_of); block: a versão em blocos, (forma, centro, tamanho, cor), com a forma
-#           "cyl" (em pé: altura e diâmetro), "ball" (diâmetro) ou "box"
+#           no models.json (depois vale o spin_axes de lá: _spin_of); rpm negativo gira ao contrário (o Spin é sempre para a frente, até 10
+#           (test_vida.py): quem vira é o eixo); phase: de onde sai na volta, em graus (WorldLife, SpinPhase), para o que encaixa em outra
+#           peça; block: a versão em blocos, (forma, centro, tamanho, cor), com a forma "cyl" (em pé: altura e diâmetro), "ball" (diâmetro) ou "box"
 WOOD = (178, 118, 66)
 ROOMS = {
     "Padaria": dict(
         solids=(("Shelf", (-16.15, 6.8, 15.0), (1.7, 0.4, 24.0), WOOD), ("Shelf", (-5.2, 6.8, 26.15), (20.2, 0.4, 1.7), WOOD),
                 ("Shelf", (16.15, 6.8, 11.75), (1.7, 0.4, 17.5), WOOD), ("Sacks", (15.8, 1.5, 20.0), (2.4, 3.0, 4.6), (240, 232, 212))),
-        vivo={"VivoPadaria": dict(rpm=12, label="Helice", at=(0.0, 9.9, 11.4), axis=(0.0, 1.0, 0.0),
+        vivo={"VivoPadaria": dict(rpm=10, label="Helice", at=(0.0, 9.9, 11.4), axis=(0.0, 1.0, 0.0),
                                   block=("cyl", (0, 9.9, 11.4), (0.2, 8.0), WOOD))}),
     "Sorveteria": dict(
         solids=(("Freezer", (15.7, 1.8, 17.1), (2.6, 3.6, 6.0), (255, 253, 246)), ("Penguin", (15.5, 4.6, 18.2), (2.2, 2.0, 2.6), (70, 88, 154)),
@@ -143,12 +144,13 @@ ROOMS = {
                                  block=("ball", (0, 10.25, 11.0), 2.8, (214, 220, 240)))}),
     "Relojoaria": dict(
         solids=(("Armchair", (-15.7, 2.6, 18.2), (2.6, 5.2, 4.0), (207, 63, 85)), ("SideTable", (-15.9, 1.05, 14.6), (2.0, 2.1, 1.9), (116, 70, 41))),
-        # as duas engrenagens têm 15 e 10 dentes: as voltas ficam na razão 2 para -3, senão um dente atravessa o outro
-        vivo={"VivoRelojoaria": dict(rpm=2, share=450, label="Engrenagem", at=(3.1, 10.7, 12.4), axis=(0.0, 1.0, 0.0),
+        # as duas engrenagens têm 15 e 10 dentes e saem encaixadas: as voltas ficam na razão 2 para -3, senão um dente atravessa o outro
+        vivo={"VivoRelojoaria": dict(rpm=2, phase=0, share=450, label="Engrenagem", at=(3.1, 10.7, 12.4), axis=(0.0, 1.0, 0.0),
                                      block=("cyl", (3.1, 10.7, 12.4), (0.5, 7.0), (206, 162, 70))),
-              "VivoRelojoaria2": dict(rpm=-3, share=450, label="Engrenagem", at=(-4.9, 10.7, 12.4), axis=(0.0, 1.0, 0.0),
+              "VivoRelojoaria2": dict(rpm=-3, phase=0, share=450, label="Engrenagem", at=(-4.9, 10.7, 12.4), axis=(0.0, 1.0, 0.0),
                                       block=("cyl", (-4.9, 10.7, 12.4), (0.5, 4.6), (226, 186, 96)))}),
 }
+BACKWARDS = {name for room in ROOMS.values() for name, move in room["vivo"].items() if move["rpm"] < 0}
 _MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender", "out", "models.json")
 
 
@@ -160,8 +162,10 @@ def _spin_of(name, spec):
             rows = {row["name"]: row for row in json.load(f)}
     axes = (rows.get(name) or {}).get("spin_axes")
     parts = {k: (tuple(v["point"]), tuple(v["axis"])) for k, v in axes.items()} if axes else {spec["label"]: (spec["at"], spec["axis"])}
+    if name in BACKWARDS:
+        parts = {k: (point, tuple(-a + 0.0 for a in axis)) for k, (point, axis) in parts.items()}
     first = spec["label"] if spec["label"] in parts else next(iter(parts))
-    return parts, dict(Spin=f"{first}:{spec['rpm']}")
+    return parts, dict(Spin=f"{first}:{abs(spec['rpm'])}", **({"SpinPhase": spec["phase"]} if "phase" in spec else {}))
 
 
 MOVES.update({name: _spin_of(name, spec) for room in ROOMS.values() for name, spec in room["vivo"].items()})

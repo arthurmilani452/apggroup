@@ -58,6 +58,13 @@ return function(t)
 	t.check(worst <= 0.6 + 1e-9, "nunca passa da altura")
 	t.check(near(R.SpinAngle(60, 8), 8 * 2 * math.pi), "8 voltas por minuto")
 	t.check(near(R.SpinAngle(0, 8), 0), "parado no começo")
+	-- cada peça que gira sai de um ponto da volta; a que tem SpinPhase (as engrenagens que encaixam) sai do ponto que ela pede
+	t.check(not near(R.SpinPhase(1, nil), R.SpinPhase(2, nil)), "vizinhas em pontos diferentes")
+	t.eq(R.SpinPhase(1, 0), R.SpinPhase(7, 0), "a engrenagem não depende da vez dela na fila")
+	t.eq(R.SpinPhase(7, 0), 0, "sai de como foi desenhada")
+	t.check(near(R.SpinPhase(7, 90), math.pi / 2), "em graus")
+	t.check(near(R.SpinPhase(3, "torto"), R.SpinPhase(3, nil)), "atributo errado: como as outras")
+	t.check(near(R.SpinAngle(13, 2) * 15, R.SpinAngle(13, 3) * 10), "15 dentes a 2 rpm andam o mesmo que 10 a 3 rpm")
 
 	-- o holofote varre de um lado para o outro em volta do ângulo de saída
 	t.check(near(R.SkyYaw(0, 90, 55, 14), math.rad(90)), "começa no ângulo de saída")
