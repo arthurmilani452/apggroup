@@ -4646,7 +4646,7 @@ Config.Robo.Look = {
 	Marks = {
 		Rim = 0.55, Plate = { 66, 68, 82 }, Shade = { 18, 14, 34 },
 		Stomp = { 255, 96, 40 }, Donut = { 255, 120, 184 }, Siren = { { 255, 60, 60 }, { 70, 130, 255 } },
-		Fall = { From = 2.5, To = 10.5, Dark = 0.5, Rings = { 1, 0.8, 0.58 } }, -- a sombra de quem vem do céu: do raio From ao To, uma dentro da outra
+		Fall = { From = 4, To = 10.5, Dark = 0.6, Rings = { 1, 0.8, 0.58 } }, -- a sombra de quem vem do céu: do raio From ao To, uma dentro da outra
 	},
 	Beam = { From = 5, Ghosts = 3, Step = 17, Beat = 3, Clear = 0.3, Ray = { 1.4, 5.5 } }, -- o facho no chão: sai a From dele; no aviso, Ghosts fantasmas mostram para onde ele vai
 	Throw = { Up = 17, Spin = 9 }, -- a rosquinha no ar: a altura do arco e os giros

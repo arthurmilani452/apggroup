@@ -379,17 +379,24 @@ local ok, err = xpcall(function()
 	local seen, wrong, doors, goods, lastAct, tookOf, wantOf, open = nil, {}, 0, 0, nil, {}, { Stomp = true, Donut = true, Siren = true }, 0
 	local lives, lost, jumped, bars, maxParts = {}, {}, 0, 0, 0
 	local realHit = Robo.Hit
+	local hitting, groups = {}, {} -- quem bateu há pouco (muda a conta da vida) e, com as mesmas pessoas, quanto valeu a pancada fora e na portinha
 	Robo.Hit = function(p, weapon, damage)
 		local was = robo() and robo():GetAttribute("Life")
 		local counted, good = realHit(p, weapon, damage)
+		if counted then hitting[p.UserId] = { clock, weapon } end
 		if counted and p == friend then
 			local share = was - ((robo() and robo():GetAttribute("Life")) or 0)
 			table.insert(if good then lives else lost, share)
 			if good then goods += 1 end
+			local key = ""
+			for _, one in all do local h = hitting[one.UserId] if h and clock - h[1] <= C.Fight.Active then key ..= one.UserId .. h[2] end end
+			local group = groups[key] or { {}, {} }
+			groups[key] = group
+			if share < was then table.insert(group[if good then 2 else 1], share) end
 		end
 		return counted, good
 	end
-	local swings = 0
+	local swings, closeUntil = 0, 0
 	local function brain()
 		if phase() ~= "fight" then return end
 		local t = Fight.Live()
@@ -432,7 +439,7 @@ local ok, err = xpcall(function()
 				if take then mx, mz = s.X + 1, s.Z else mx, mz = R.Back(x, z, yaw, 14) end
 			else
 				local beam = R.Beam(act, clock)
-				if take then mx, mz = x - 16, z else
+				if take then mx, mz = R.Back(x, z, act.Yaw, -16) else -- na frente dele, para onde quer que esteja virado
 					mx, mz = x - 14, z + 3
 					if beam then my = GROUND + 4 jumped += 1 end -- pulou: o facho passa por baixo
 				end
@@ -440,6 +447,7 @@ local ok, err = xpcall(function()
 		elseif t and #t.Lying > 0 and me.Character:GetAttribute("Stamina") < 100 then
 			mx, mz = t.Lying[1].X, t.Lying[1].Z
 		end
+		if clock < closeUntil then mx, mz = R.Back(x, z, yaw, 6) my = GROUND end
 		me.Character:PivotTo(CFrame.lookAt(Vector3.new(mx, my, mz), Vector3.new(x, my, z)))
 		if since < act_warn(act) or not act then hitFrom(me, "Soco") end
 		-- fotos
@@ -482,7 +490,8 @@ local ok, err = xpcall(function()
 	for kind, list in marks do local low = 99 for _, v in list do low = math.min(low, v) end least[kind] = { #list, low } end
 	r.marks = least
 	local function mean(list) local sum = 0 for _, v in list do sum += v end return if #list > 0 then sum / #list else 0 end
-	r.times = { mean(lives), mean(lost), #lives, #lost }
+	r.times = { mean(lives), mean(lost), #lives, #lost, {} }
+	for _, group in groups do if #group[1] > 0 and #group[2] > 0 then table.insert(r.times[5], mean(group[2]) / mean(group[1])) end end
 	r.taken3 = { tookOf.Stomp ~= nil, tookOf.Donut ~= nil, tookOf.Siren ~= nil }
 	r.caught, r.held = caughtAt, heldFor
 	r.velocity = { tookOf.Stomp and tookOf.Stomp.Velocity ~= nil and tookOf.Stomp.Velocity.Magnitude or 0, tookOf.Siren ~= nil and tookOf.Siren.Velocity == nil }
@@ -553,6 +562,7 @@ local ok, err = xpcall(function()
 	end
 	until_(6, function() return phase() == "fight" end)
 	local walletWas = wallet[me]
+	closeUntil = clock + 12 -- eu bato o bastante para valer o prêmio
 	watch = brain
 	-- quem entra no meio da briga: a tela já desenha tudo de uma vez
 	until_(3, function() return false end)
@@ -642,8 +652,8 @@ def check(result):
     row(get("won") and 35 < (get("seconds") or 0) < 130, f"dois batendo (um de taco, um no soco): {get('seconds')} s")
     marks = get("marks") or {}
     row(all(marks.get(k, [0, 0])[0] > 0 and marks[k][1] >= 1.1 for k in ("Stomp", "Donut", "Siren")), f"cada golpe fica avisado no chão por pelo menos 1,1 s ({marks})")
-    times = get("times") or [0, 1, 0, 0]
-    row(times[2] >= 4 and 2.7 < times[0] / max(times[1], 1e-9) < 3.3, f"na portinha a pancada vale por 3 ({times})")
+    times = get("times") or [0, 1, 0, 0, []]
+    row(times[2] >= 4 and times[4] and all(2.95 < v < 3.05 for v in times[4]), f"na portinha a pancada vale por 3 ({times})")
     row(get("taken3") == [True] * 3 and get("velocity", [0, False])[0] > 30 and get("velocity")[1], f"os três golpes pegam quem fica ({get('taken3')}, {get('velocity')})")
     caught = get("caught") or {}
     row(len(caught) == 3 and all(v[1] > 1.5 and v[2] for v in caught.values()) and 3 < (get("held") or 0) < 12, f"quem leva fica parado ({get('held')} s ao todo), protegido e sem atacar por um instante ({caught})")

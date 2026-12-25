@@ -320,20 +320,38 @@ local function crack(home: Instance, at: Vector3)
 		made.Parent = home
 		return
 	end
-	local spot = Vector3.new(at.X, L.Mark, at.Z)
-	for i = 0, 10 do -- os riscos em zigue-zague, do meio para fora, cada vez mais finos
-		local a, from = i / 11 * math.pi * 2 + (i % 3) * 0.12, spot
-		for j = 1, 3 do
-			local way = a + (if (i + j) % 2 == 0 then 0.34 else -0.34)
-			local long = (2.6 + (i * 5 % 4) * 0.55) * (1.1 - j * 0.12)
-			local to = from + Vector3.new(math.cos(way), 0, math.sin(way)) * long
-			local line = FX.Block(home, Vector3.new(0.62 - j * 0.15, 0.05, long + 0.3), { 26, 24, 38 })
-			line.CFrame = CFrame.lookAt((from + to) / 2, to)
-			from = to
-		end
+	-- asfalto trincado: os riscos saem do meio em zigue-zague e outros, atravessados, ligam um no outro; o miolo afundou em cacos
+	local RAYS, spot, dark = 9, Vector3.new(at.X, L.Mark, at.Z), { 34, 32, 46 }
+	local function line(from: Vector3, to: Vector3, wide: number)
+		local part = FX.Block(home, Vector3.new(wide, 0.05, (to - from).Magnitude + wide * 0.6), dark)
+		part.CFrame = CFrame.lookAt((from + to) / 2, to)
 	end
-	local pit = FX.Block(home, Vector3.new(0.05, 7, 7), { 40, 38, 54 }, Enum.PartType.Cylinder)
-	pit.CFrame = CFrame.new(spot) * UP
+	local knots: { { Vector3 } } = {}
+	for i = 0, RAYS - 1 do
+		local a = i / RAYS * math.pi * 2 + (i % 3) * 0.16
+		local ray = {}
+		for j = 1, 3 do
+			local way = a + (if (i + j) % 2 == 0 then 0.1 else -0.1) * (4 - j)
+			local long = ({ 2.7, 5.6, 9 })[j] + ((i * 5 + j * 3) % 4) * 0.35 * j
+			ray[j] = spot + Vector3.new(math.cos(way), 0, math.sin(way)) * long
+			if j > 1 then
+				line(ray[j - 1], ray[j], 0.62 - j * 0.14)
+			end
+		end
+		knots[i + 1] = ray
+	end
+	for i, ray in knots do
+		local other = knots[i % RAYS + 1]
+		line(ray[1], other[1], 0.4)
+		if i % 3 ~= 0 then
+			line(ray[2], other[2], 0.24)
+		end
+		local slab = FX.Block(home, Vector3.new(2.5, 0.5, 2), GREYS[i % 3 + 1]) -- os cacos do miolo, cada um tombado para dentro
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType, mesh.Parent = Enum.MeshType.Sphere, slab
+		local middle = (spot + ray[1] + other[1]) / 3
+		slab.CFrame = CFrame.lookAt(middle, Vector3.new(spot.X, middle.Y - 0.35, spot.Z)) * CFrame.Angles(0, 0, math.rad(if i % 2 == 0 then 8 else -8))
+	end
 end
 
 ---------------------------------------------------------------------
