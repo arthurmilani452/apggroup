@@ -307,7 +307,7 @@ def racer(k, z):
     pit = q.at((-0.12, 2.3, -0.1), (-90, 0, 0))
     pit.decal("Carro", INK, soft(rect(1.5, 1.8), 0.3, 1), z=0.06)
     frame(pit, "Carro", CREAM, soft(rect(1.9, 2.2), 0.45, 1), soft(rect(1.4, 1.7), 0.3, 1), -0.08, 0.24, back=0.0)
-    q.box("Banco", YELLOW, (1.35, 2.3, 0.5), pos=(-0.12, 3.1, 0.85), rot=(7, 0, 0), r=0.22)
+    q.box("Banco", YELLOW, (1.35, 1.6, 0.5), pos=(-0.12, 2.6, 0.85), rot=(7, 0, 0), r=0.22)
     side = q.at((1.02, 0, 0), (0, 90, 0))  # o lado que olha para a sala: x para o fundo dela
     side.decal("Carro", CREAM, [(-2.66, 1.46), (2.2, 1.24), (2.2, 1.6), (-2.66, 1.94)], z=0.02)
     for x in (-1.8, 1.45):
@@ -322,9 +322,11 @@ def racer(k, z):
     q.box("Torre", INDIGO_L, (2.5, 7.5, 1.1), pos=(-0.05, 3.75, -2.6), r=0.32)
     driver(screen(q.at((-0.05, 0, 0)), "Tela", 5.15, -2.05, 1.8, 2.1))
     lump(q.at((-0.08, 3.1, -2.05), (-14, 0, 0)), "Painel", PLUM, -1.1, 1.1, -0.45, 0.45, 0.0, 0.85, 0.2)
-    q.torus("Volante", CREAM, 0.58, 0.12, pos=(-0.1, 3.42, -0.95), rot=(66, 0, 0), seg=10, tseg=3)
-    q.at((-0.1, 3.42, -0.95), (-24, 0, 0)).decal("Volante", CREAM, rect(1.1, 0.2), z=0.02)
-    q.dome("Volante", ORANGE, 0.22, 0.14, pos=(-0.1, 3.42, -0.95), rot=(66, 0, 0), seg=7, rings=1)
+    tilt, hub = 48, (-0.1, 2.88, -0.66)
+    q.torus("Volante", CREAM, 0.58, 0.12, pos=hub, rot=(tilt, 0, 0), seg=10, tseg=3)
+    q.at(hub, (tilt - 90, 0, 0)).decal("Volante", CREAM, rect(1.1, 0.2), z=0.02)
+    q.dome("Volante", ORANGE, 0.22, 0.14, pos=hub, rot=(tilt, 0, 0), seg=7, rings=1)
+    q.tube("Volante", CREAM, [hub, (-0.1, 2.88 - 0.8 * math.cos(math.radians(tilt)), -0.66 - 0.8 * math.sin(math.radians(tilt)))], 0.1, seg=5)  # a coluna
     top = q.at((-0.05, 7.15, -2.0))
     puff(top, "Letreiro", INK, soft(rect(2.7, 1.1), 0.3, 1), -0.1, 0.3, 0.12)
     checks = lambda p, nx, ny, c, z: p.faces("Letreiro", CREAM, [
@@ -354,7 +356,7 @@ def dance(k, z):
     p.decal("Som", INK, oval(0.9, 0.9, 12), z=0.03)
     frame(p, "Som", CHROME, oval(1.02, 1.02, 12), oval(0.82, 0.82, 12), 0.0, 0.18, METAL, back=0.03)
     p.dome("Som", MAGENTA, 0.4, 0.2, pos=(0, 0, 0.03), rot=(90, 0, 0), seg=9, rings=1)
-    lump(q.at((0, 3.35, -1.0), (-12, 0, 0)), "Painel", YELLOW, -1.15, 1.15, -0.25, 0.25, 0.0, 0.65, 0.12)
+    lump(q.at((0, 3.35, -1.0), (-12, 0, 0)), "Painel", YELLOW, -1.15, 1.15, -0.25, 0.25, 0.0, 0.55, 0.12)
     singer(screen(q, "Tela", 5.2, -0.9, 1.75, 2.15))
     for s in (-1, 1):
         lump(q, "Luz", G_PINK, s * 1.12 - 0.07, s * 1.12 + 0.07, 3.9, 6.5, -0.92, -0.8, 0.05, NEON)

@@ -332,14 +332,14 @@ def counter():
     drape(k.at((0, 0, BOAT_Z), (0, 180, 0)), "Chocolate", CHOC, drips, -4.9, 4.9, 2.62, 2.95, -0.1, 0.185, 0.17, bend=belly)
     # as cubas: três de cada lado do caixa
     flavors = (SYRUP, C("FFD98A"), TEAL, C("9A5A38"), C("B98AF0"), C("FFB066"))
-    for i, (x, z) in enumerate(((2.35, 14.4), (3.95, 14.55), (3.15, 15.7), (-2.35, 14.4), (-3.95, 14.55), (-3.15, 15.7))):
+    for i, (x, z) in enumerate(((2.5, 14.4), (4.05, 14.55), (3.25, 15.7), (-2.5, 14.4), (-4.05, 14.55), (-3.25, 15.7))):
         turned(k, "Cuba", WAFFLE, [(0.78, 3.2), (0.96, 3.52)], pos=(x, 0, z), seg=9)
         scoop(k, "Sorvete", flavors[i], 0.72, (x, 3.4, z), i)
-    k.blob("Cereja", RED, 0.24, pos=(2.35, 4.5, 14.4), sub=1)
+    k.blob("Cereja", RED, 0.24, pos=(2.5, 4.5, 14.4), sub=1)
     for dx, tilt in ((-0.1, 16), (0.22, -14)):  # os biscoitinhos espetados
-        k.at((-3.95 + dx, 4.45, 14.7), (0, 0, tilt)).box("Biscoito", WAFFLE_L, (0.2, 0.95, 0.12), r=0)
+        k.at((-4.05 + dx, 4.45, 14.7), (0, 0, tilt)).box("Biscoito", WAFFLE_L, (0.2, 0.95, 0.12), r=0)
     for i, (dx, dy, dz) in enumerate(((-0.32, 0.68, -0.42), (0.2, 0.74, -0.4))):
-        lump(k.at((-2.35 + dx, 3.42 + dy, 14.4 + dz), (-35, 180, 40 * i)), "Granulado", SUN if i % 2 else WHITE, -0.13, 0.13, -0.05, 0.05, 0.0, 0.07, 0.03)
+        lump(k.at((-2.5 + dx, 3.42 + dy, 14.4 + dz), (-35, 180, 40 * i)), "Granulado", SUN if i % 2 else WHITE, -0.13, 0.13, -0.05, 0.05, 0.0, 0.07, 0.03)
     # o vidro curvo na frente das cubas, com as duas costelas
     arc = [(13.35, 3.2), (13.22, 3.9), (13.34, 4.5), (13.75, 4.9), (14.35, 5.02)]
     for s in (-1, 1):
