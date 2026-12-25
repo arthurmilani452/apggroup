@@ -3883,7 +3883,7 @@ Config.Cofrao = {
 	Heat = { Boil = 7, Yellow = 0.5, Red = 0.8, Stall = 3, Slack = 0.25 },
 	Scene = 3.2, Open = 12, Closing = 2.4, -- a porta abrindo, o relógio do cofre e a porta fechando
 	-- a porta redonda: o meio dela, a dobradiça e quanto abre (graus). Swing = em que parte da cena ela gira
-	Door = { At = { 0, 8, 32 }, Foot = { 0, 0, 30 }, Radius = 7.8, Hinge = { 8.6, 0, 30 }, Angle = 110, Swing = { 0.5, 1 }, Pins = 12 },
+	Door = { At = { 0, 8, 32 }, Foot = { 0, 0, 30 }, Radius = 7.8, Hinge = { 8.6, 0, 30 }, Angle = 110, Swing = { 0.5, 1 }, Pins = 12, Slide = 0.95 },
 	DrillAt = { 0, 0, 27 }, ClockAt = { 0, 13, 63 },
 	-- as pilhas: cada pessoa vê e pega as suas, passando por cima (a Reach studs do meio). Bag = em quantos tamanhos o malote cresce
 	Reach = 3, High = 12, Bag = 5,
