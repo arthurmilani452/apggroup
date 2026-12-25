@@ -232,6 +232,9 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `MalaFall` | Mala Lendária: a pessoa caindo sentada com o clarão | no tampo, embaixo da mala | até 0,6 s |
 | `MalaGlory` | Mala Lendária: o prêmio erguido para a câmera | no tampo, embaixo da mala | até 1,5 s |
 | `MalaClap` | Mala Lendária: a palma do Zé, no fim | no tampo, embaixo da mala | até 0,3 s |
+| `TunelTerra` | O túnel da casa: a terra voando do buraco enquanto o Doutor Tatu cava. Toca a cada pazada (três) e a cada espirro lá de baixo (dois) | no meio do buraco, no chão, com a frente para a pessoa. O monte de terra fica na frente, no lado **+X** (uns 2,5 studs para o lado e 2,4 para a frente) | até 0,8 s |
+| `TunelFaisca` | A viagem no túnel: a faísca das rodas na freada. Toca três vezes, uma atrás da outra | embaixo do carrinho, no trilho, com a frente para onde ele corre | até 0,5 s |
+| `TunelTremor` | O fim da viagem no túnel: as pedrinhas e a poeira dançando em volta da tampa do bueiro, logo antes de ela pular (a tampa pulando é o `SewerBurst`) | no meio da tampa, no chão | até 0,6 s |
 | `Arrancada` | A poeirinha do pé quando alguém arranca correndo (só na tela de quem corre) | no chão, atrás do pé | até 0,5 s |
 | `Freada` | A poeirinha do pé quando quem vinha correndo para de uma vez (só na tela de quem corre) | no chão, na frente do pé | até 0,6 s |
 | `PuddleSplash` | O policial caindo na poça da Cidade Neon: a água espirrando em volta dele (ele caindo é a animação de sempre) | na água, onde ele cai | até 0,9 s |

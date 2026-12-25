@@ -4,7 +4,8 @@
 	embaixo da placa da parada, onde o Doutor Tatu acena, e a tampa do bueiro pula na rua. Quem leva o corpo é o servidor (Game/Tunnel); a cena só
 	acompanha, e acaba sozinha mesmo que nenhum aviso chegue. O túnel só existe enquanto é usado.
 	  • menos movimento: nada corre. Um corte com a placa da parada, e a pessoa já está lá;
-	  • gráficos leves: menos pedaços de túnel, menos lampiões acesos e menos faísca.
+	  • gráficos leves: menos pedaços de túnel, menos lampiões acesos e menos faísca;
+	  • o efeito do dono, se existir em ReplicatedStorage/VFX, entra no lugar do nosso: TunelFaisca (a freada) e TunelTremor (a tampa da rua tremendo).
 	  TunnelRide.Prepare()          deixa o túnel montado, fora do mundo (o mapa das linhas chama ao abrir): na hora da viagem nada engasga
 	  TunnelRide.Forget()           desistiu de viajar: desmonta
 	  TunnelRide.On(aviso)          o "TunnelRide" do servidor: a minha viagem, ou a de alguém no salão em que estou
@@ -45,6 +46,7 @@ local player = Players.LocalPlayer
 type Stage = {
 	Folder: Folder, Frame: CFrame, Index: number, Gold: boolean, Source: Model, Joints: TunnelPose.Joints,
 	pieces: { MalaModel.Rig }, slots: { number }, cart: MalaModel.Rig, tatu: MalaModel.Rig, draw: MalaModel.Drawer, statue: SceneKit.Statue, hips: number, name: TextLabel, board: BasePart,
+	scrapes: number, sparks: boolean, rumble: boolean?, -- as raspadas da freada que já tocaram, e se a faísca e o tremor são os do dono
 }
 
 local stage: Stage? = nil
@@ -133,6 +135,7 @@ local function build(): Stage?
 	return {
 		Folder = folder, Frame = frame, Index = index, Gold = gold, Source = character, Joints = TunnelPose.Joints(box), pieces = pieces, slots = {}, cart = cart, tatu = tatu,
 		draw = MalaModel.Drawer(folder, frame, false), statue = statue, hips = if torso then torso.Y - 0.2 else 2, name = name, board = board,
+		scrapes = 0, sparks = false, rumble = nil,
 	}
 end
 
@@ -194,7 +197,12 @@ local function paint(s: Stage, r: TunnelPose.Ride, t: number, hatch: CFrame, str
 		s.statue.Place(s.Frame * (r.Floor :: CFrame), SceneKit.Rad(r.Body :: any))
 		local wave = r.Wave :: TunnelPose.Pose
 		MalaModel.Put(s.tatu, s.Frame * (r.Guide :: CFrame) * CFrame.new(0, wave.Y or 0, 0), TunnelPose.Frames(wave, s.Joints).Moves)
-		for i, e in TunnelPose.Sparks(t, r.Brake, r.U) do
+		local scrape = TunnelPose.Scrapes[s.scrapes + 1]
+		if scrape and t >= scrape then
+			s.scrapes += 1
+			s.sparks = FX.Template("TunelFaisca", s.Frame * cart, 0.6)
+		end
+		for i, e in TunnelPose.Sparks(t, if s.sparks then -1 else r.Brake, r.U) do
 			if i % 2 == 0 or not low() then
 				draw.Part(e.Shape, cart * e.At, e.Size, e.Color, e.Material, e.Alpha)
 			end
@@ -207,8 +215,11 @@ local function paint(s: Stage, r: TunnelPose.Ride, t: number, hatch: CFrame, str
 		s.board.CFrame = s.Frame * sign * CFrame.new(0, 0, 0.43) * CFrame.Angles(0, math.pi, 0)
 	else -- a rua: as pedrinhas pulam em volta da tampa (quem a faz pular é o aviso do servidor, no EscapeFX)
 		s.statue.Place(AWAY)
+		if s.rumble == nil then
+			s.rumble = FX.Template("TunelTremor", CFrame.new(street.Position), 0.6)
+		end
 		local rel = s.Frame:ToObjectSpace(street)
-		for _, e in TunnelPose.Rumble(t) do
+		for _, e in if s.rumble then {} else TunnelPose.Rumble(t) do
 			draw.Part(e.Shape, rel * e.At, e.Size, e.Color, e.Material, e.Alpha)
 		end
 	end

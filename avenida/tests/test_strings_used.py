@@ -306,6 +306,7 @@ def prefix_rules():
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
         "MISSION_": mission_kinds(),
         "MISSION_NAME_": mission_kinds(),
+        "TUNNEL_STOP_": [str(n) for n in range(1, len(re.findall(r"\{ Zone = \d+, Price = ", _config_block("Tunnel"))) + 1)],  # as paradas do túnel da casa
         # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
         "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria"],
         "CODE_PIG_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),  # o porquinho de cada marco da senha do dia
@@ -315,7 +316,6 @@ def prefix_rules():
         "ACHADO_SAY_": malas_finds(),
         # a vingança: o nome de cada carimbo do portão
         "REVENGE_STAMP_": re.findall(r'\{ Id = "(\w+)", At = ', _config_block("Revenge")),
-        "TUNNEL_STOP_": [str(n) for n in range(1, len(re.findall(r"\{ Zone = \d+, Price = ", _config_block("Tunnel"))) + 1)],  # as paradas do túnel da casa
         # o cartão do ladrão: a zona (0 = a avenida inteira), "na loja tal" de cada uma das 12 portas, e o nome e o feito de cada desenho
         "MARK_ZONE_": [str(n) for n in range(0, config_number("Map", "ActiveZones") + 1)],
         "MARK_AT_": mark_ids("Doors"),

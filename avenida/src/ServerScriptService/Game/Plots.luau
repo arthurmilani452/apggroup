@@ -26,10 +26,10 @@ local PlotBuilder = require(script.Parent.PlotBuilder)
 local Plots = {}
 
 local SIGN_ATTRIBUTES = { "Owner", "OwnerName", "Vault", "Security", "ProtectedUntil", "ShieldUntil", "Alarm", "Trophies" }
-table.insert(SIGN_ATTRIBUTES, "Malas") -- as malas trancadas e os achados na bancada do Zé Gazua
 table.insert(SIGN_ATTRIBUTES, "RoboParts") -- quantas peças do MINI DELEGADO a pessoa já tem (Game/Robo)
 table.insert(SIGN_ATTRIBUTES, "Tunnel") -- as paradas do túnel e a obra, no alçapão do Doutor Tatu
 table.insert(SIGN_ATTRIBUTES, "CodePig") -- o melhor porquinho da senha do dia, em cima do cofre
+table.insert(SIGN_ATTRIBUTES, "Malas") -- as malas trancadas e os achados na bancada do Zé Gazua
 
 local models: { [number]: Model } = {}
 local bounds: { [number]: BasePart } = {}
@@ -231,11 +231,11 @@ function Plots.SetSignAttributes(player: Player)
 	plot:SetAttribute("Vault", math.floor(tonumber(data.Vault) or 0))
 	plot:SetAttribute("Security", Formulas.Security(data.Pistons or {}, house.Slots))
 	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)
+	plot:SetAttribute("Tunnel", TunnelRules.Encode(data.Tunnel))
 	plot:SetAttribute("ShieldUntil", tonumber(data.ShieldUntil) or 0)
 	plot:SetAttribute("Trophies", TrophyRules.Encode(data.Trophies and data.Trophies.Items)) -- a tela de cada um desenha as miniaturas
 	plot:SetAttribute("Malas", MalaRules.Encode(data.Malas))
 	plot:SetAttribute("RoboParts", RoboRules.Parts(data.Robo))
-	plot:SetAttribute("Tunnel", TunnelRules.Encode(data.Tunnel))
 	plot:SetAttribute("CodePig", CodeRules.Pig(tonumber(type(data.Code) == "table" and data.Code.Total) or 0))
 	if plot:GetAttribute("Alarm") == nil then
 		plot:SetAttribute("Alarm", false)

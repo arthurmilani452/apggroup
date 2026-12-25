@@ -120,11 +120,11 @@ function Economy.Snapshot(player: Player): any
 		Trophies = if Registry.Trophies then Registry.Trophies.State(player) else nil, -- os troféus num texto (TrophyRules.Encode)
 		Night = if Registry.NightVault then Registry.NightVault.State(player) else nil, -- { Money, Away }: só com o cofre da noite esperando
 		Rebirth = if Registry.Rebirth then Registry.Rebirth.State(player) else nil, -- { Count }: só com a ficha limpa ligada
+		Tunnel = if Registry.Tunnel then Registry.Tunnel.State(player) else nil, -- { Level, Digging, Saves, Wait? }: o túnel da casa
 		Missions = if Registry.Missions then Registry.Missions.State(player) else nil, -- { Left, Kit, List }: as missões do dia, depois do tutorial
 		Card = if Registry.Missions then Registry.Missions.Card(player) else nil, -- { Stamp, Income }: só quando pode carimbar hoje
 		Malas = if Registry.Malas then Registry.Malas.State(player) else nil, -- { Worth }: quanto cada mala trancada pagaria agora
 		Revenge = if Registry.Revenge then Registry.Revenge.State(player) else nil, -- { Count, List }: quem está marcado e desde quando paga
-		Tunnel = if Registry.Tunnel then Registry.Tunnel.State(player) else nil, -- { Level, Digging, Saves, Wait? }: o túnel da casa
 		Code = if Registry.DailyCode then Registry.DailyCode.State(player) else nil, -- a senha do dia (CodeRules.State): as cores, nunca a senha antes do fim
 		Mark = if Registry.Cards then Registry.Cards.State(player) else nil, -- { Style, Own, Have, Zones }: o cartão do ladrão
 	}

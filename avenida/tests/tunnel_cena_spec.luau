@@ -244,6 +244,27 @@ return function(t)
 		t.check(#Pose.Rumble(R.Street + i / 60) <= 24, "poucas pedrinhas")
 	end
 	t.eq(#Pose.Rumble(R.End), 0, "e no fim não sobra nenhuma")
+	-- a hora dos efeitos do dono (ReplicatedStorage/VFX): a terra conta uma vez por pazada e por espirro, e as raspadas são todas na freada
+	local before = Pose.Tosses(1000 * Pose.Cycle)
+	for i = 1, 6000 do
+		local now = 1000 * Pose.Cycle + i * Pose.Cycle / 3000 + 0.0005
+		local count = Pose.Tosses(now)
+		t.check(count == before or count == before + 1, "uma por vez")
+		if count > before then
+			t.check(#Pose.Clods(now + 0.02) > 0, "e é quando a terra voa")
+		end
+		before = count
+	end
+	t.eq(Pose.Tosses(1002 * Pose.Cycle + 0.01) - Pose.Tosses(1000 * Pose.Cycle + 0.01), 10, "cinco por ciclo: três pazadas e dois espirros")
+	t.eq(#Pose.Scrapes, 3, "três raspadas")
+	for i, at in Pose.Scrapes do
+		t.check(Pose.Ride(at, Vector3.new(0, 0, 3), 2, 12).Brake > 0 and at < R.Street - 0.1 and at > (Pose.Scrapes[i - 1] or 0), "a raspada " .. i .. " é na freada")
+	end
+	for i = 0, 60 do
+		for _, e in Pose.Sparks(i / 20, -1, 0.5) do
+			t.check(e.Shape == "Cylinder", "com a faísca do dono, a nossa some e o vento fica")
+		end
+	end
 	-- a cor de cada linha: seis, todas diferentes
 	local seen = {}
 	for i = 1, 6 do

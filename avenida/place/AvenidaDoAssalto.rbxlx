@@ -10387,6 +10387,37 @@ Config.Malas = {
 	Event = "mala_aberta", EventGot = "mala_guardada", -- Analytics (campos: mala e, na aberta, o achado)
 }
 
+---------------------------------------------------------------------
+-- O TÚNEL DA CASA (Shared/TunnelRules, Game/Tunnel, StarterPlayerScripts/TunnelHole, TunnelMap e TunnelRide)
+---------------------------------------------------------------------
+-- O Doutor Tatu, um tatu-bola empreiteiro, cava debaixo da casa de tijolo: do alçapão do salão até um bueiro de cada zona, uma parada por vez e
+-- nesta ordem. É obra cara de fim de jogo, só com dinheiro do jogo, e SÓ DE IDA: para casa volta-se a pé, com o malote nas costas.
+-- House = o nível da casa que ela pede. Stops: Price = quanto custa cavar até lá; Time = quanto a obra leva (s), com a pessoa no jogo ou fora dele.
+-- Rest = a espera entre duas viagens (s); Safe = quanto tempo ninguém bate em quem acabou de sair do bueiro (s).
+-- A CONTA (25/12, simulador de horas, não medida com gente): o túnel não encurta o jogo. As seis paradas custam 44,75 milhões e poupam menos de duas
+-- horas de caminhada ao todo; quem compra chega ao fim depois de quem não compra, e mesmo de graça ele pouparia menos de 4%. É conforto e troféu, não
+-- atalho. Mudou um preço ou um tempo? Refaça.
+Config.Tunnel = {
+	House = 3,
+	Stops = {
+		{ Zone = 1, Price = 150000, Time = 300 }, -- Bairro: 5 min
+		{ Zone = 2, Price = 600000, Time = 1200 }, -- Praia: 20 min
+		{ Zone = 3, Price = 2000000, Time = 3600 }, -- Deserto: 1 h
+		{ Zone = 4, Price = 5000000, Time = 10800 }, -- Cidade Neon: 3 h
+		{ Zone = 5, Price = 12000000, Time = 21600 }, -- Bairro Nobre: 6 h
+		{ Zone = 6, Price = 25000000, Time = 36000 }, -- Centro Financeiro: 10 h
+	},
+	Rest = 20, Safe = 3,
+	Ride = 2.6, -- (s) a viagem: some no alçapão, aparece no bueiro
+	Jump = 2.1, -- (s) a hora da viagem em que o corpo muda de lugar; nesse instante o servidor confere tudo outra vez, e a tela, no fim do túnel, troca a luz
+	Mouth = { 45, 0 }, -- onde a rua das casas encontra a avenida: a conta do "CHEGA X s ANTES" vai a pé por ali
+	Reach = 11, -- até tantos studs do alçapão o servidor deixa cavar e viajar (a tela oferece a menos: Prompt)
+	Prompt = 7.5,
+	PromptAt = { 2.6, 0 }, -- o ponto do botão no quadro do alçapão: a altura e o quanto na frente
+	Rate = 3, -- pedidos por segundo por jogador
+	Event = "tunel_obra", EventRide = "tunel_viagem", -- Analytics (campo: parada)
+}
+
 -- As poças da Cidade Neon (builder/neon_chao.py; as contas no Shared/PuddleRules, o servidor no Game/Puddles, a tela no PuddleFX): o policial
 -- que corre atrás de alguém e pisa na água cai pelo tempo da casca de banana (Slip). Rest = a poça espirra tudo e só derruba de novo depois
 -- de tantos s; PerChase = tombos na mesma perseguição, somando os policiais; Forget = quanto tempo sem ninguém atrás dela acaba a perseguição
@@ -10824,36 +10855,6 @@ Config.FX.Shake.RoboCaught, Config.FX.Shake.RoboAte = 0, 0 -- a tremida destes �
 for _, sound in Config.Robo.Look.Sounds do
 	Config.Sounds[sound[1]] = "" -- ainda sem ID: toca o que já existe, em outro tom
 end
-
--- O TÚNEL DA CASA (Shared/TunnelRules, Game/Tunnel, StarterPlayerScripts/TunnelHole, TunnelMap e TunnelRide)
----------------------------------------------------------------------
--- O Doutor Tatu, um tatu-bola empreiteiro, cava debaixo da casa de tijolo: do alçapão do salão até um bueiro de cada zona, uma parada por vez e
--- nesta ordem. É obra cara de fim de jogo, só com dinheiro do jogo, e SÓ DE IDA: para casa volta-se a pé, com o malote nas costas.
--- House = o nível da casa que ela pede. Stops: Price = quanto custa cavar até lá; Time = quanto a obra leva (s), com a pessoa no jogo ou fora dele.
--- Rest = a espera entre duas viagens (s); Safe = quanto tempo ninguém bate em quem acabou de sair do bueiro (s).
--- A CONTA (25/12, simulador de horas, não medida com gente): o túnel não encurta o jogo. As seis paradas custam 44,75 milhões e poupam menos de duas
--- horas de caminhada ao todo; quem compra chega ao fim depois de quem não compra, e mesmo de graça ele pouparia menos de 4%. É conforto e troféu, não
--- atalho. Mudou um preço ou um tempo? Refaça.
-Config.Tunnel = {
-	House = 3,
-	Stops = {
-		{ Zone = 1, Price = 150000, Time = 300 }, -- Bairro: 5 min
-		{ Zone = 2, Price = 600000, Time = 1200 }, -- Praia: 20 min
-		{ Zone = 3, Price = 2000000, Time = 3600 }, -- Deserto: 1 h
-		{ Zone = 4, Price = 5000000, Time = 10800 }, -- Cidade Neon: 3 h
-		{ Zone = 5, Price = 12000000, Time = 21600 }, -- Bairro Nobre: 6 h
-		{ Zone = 6, Price = 25000000, Time = 36000 }, -- Centro Financeiro: 10 h
-	},
-	Rest = 20, Safe = 3,
-	Ride = 2.6, -- (s) a viagem: some no alçapão, aparece no bueiro
-	Jump = 2.1, -- (s) a hora da viagem em que o corpo muda de lugar; nesse instante o servidor confere tudo outra vez, e a tela, no fim do túnel, troca a luz
-	Mouth = { 45, 0 }, -- onde a rua das casas encontra a avenida: a conta do "CHEGA X s ANTES" vai a pé por ali
-	Reach = 11, -- até tantos studs do alçapão o servidor deixa cavar e viajar (a tela oferece a menos: Prompt)
-	Prompt = 7.5,
-	PromptAt = { 2.6, 0 }, -- o ponto do botão no quadro do alçapão: a altura e o quanto na frente
-	Rate = 3, -- pedidos por segundo por jogador
-	Event = "tunel_obra", EventRide = "tunel_viagem", -- Analytics (campo: parada)
-}
 
 ---------------------------------------------------------------------
 -- A SENHA DO DIA: o BARÃO TOUCINHO, o porco-cofre da praça (as contas no Shared/CodeRules; Game/DailyCode manda; na tela, CodeGame decide, CodeScreen
@@ -39632,6 +39633,7 @@ return TunnelLook
 	  • TunnelPose.Ride(t, de onde, quadril) -> Ride             a viagem inteira: a câmera, o boneco, o carrinho, o aceno, a freada
 	  • TunnelPose.Sparks(t, freada, u) / Rumble(t) -> { peças soltas }   as faíscas e o vento do carrinho; as pedrinhas em volta da tampa da rua
 	  • TunnelPose.Clods(relógio) -> { peças soltas }            a terra que voa da pá e do buraco (e, de vez em quando, um osso ou uma bota)
+	  • TunnelPose.Tosses(relógio) -> número                     quantas vezes a terra já voou: mudou = voou de novo (é a hora do efeito do dono)
 	  • TunnelPose.Site(o quanto da obra, relógio) -> { ... }    o monte de terra, que cresce com a obra, e o cone
 	  • TunnelPose.Joints(caixa) -> Joints                       as juntas, medidas nas caixas dos rótulos: valem no modelo do Blender e nos blocos
 	  • TunnelPose.Boards(caixa) -> { Sign, Lid }                 os dois quadros escritos, medidos no modelo do Blender
@@ -39804,6 +39806,7 @@ local RIDE = { Hall = 0.62, Street = 2.2, Long = 2.6, End = 2.95, Fast = 110 / 0
 TunnelPose.RideTimes = RIDE
 TunnelPose.Piece = 12 -- o comprimento de um TunelTrecho
 -- os sons, na hora deles: { segundo, som, volume, velocidade }
+TunnelPose.Scrapes = { 1.74, 1.86, 1.98 } -- na freada, as três raspadas do efeito do dono: cada uma onde o carrinho está naquela hora
 TunnelPose.Beats = { { 0.04, "Gaveta", 0.8, 0.8 }, { 0.42, "HideIn", 0.8, 1.1 }, { 0.62, "Skate", 1, 0.72 }, { 1.12, "Skate", 0.9, 0.86 }, { 1.72, "Slip", 0.7, 0.7 } }
 
 export type Ride = {
@@ -39903,10 +39906,10 @@ function TunnelPose.Slot(z: number): number
 	return math.max(0, math.floor((-z + TunnelPose.Piece / 2) / TunnelPose.Piece))
 end
 
--- as faíscas das rodas e os riscos do vento, no quadro do carrinho
+-- as faíscas das rodas e os riscos do vento, no quadro do carrinho. brake < 0 = sem faísca (na freada, quem faz é o efeito do dono)
 function TunnelPose.Sparks(t: number, brake: number, u: number): { Extra }
 	local out: { Extra } = {}
-	local count = if brake > 0.02 then 14 elseif math.sin(t * 13) > 0.55 then 5 else 0
+	local count = if brake < 0 then 0 elseif brake > 0.02 then 14 elseif math.sin(t * 13) > 0.55 then 5 else 0
 	for i = 1, count do
 		local age = (t * 5.5 + MalaPose.Hash(i * 7)) % 1
 		local side = if i % 2 == 0 then 1 else -1
@@ -40009,6 +40012,18 @@ function TunnelPose.Clods(clock: number): { Extra }
 		end
 	end
 	return out
+end
+
+-- cada pazada e cada espirro lá de baixo soma uma
+function TunnelPose.Tosses(clock: number): number
+	local u, count = clock % CYCLE, math.floor(clock / CYCLE) * (#THROWS + #BURSTS)
+	for _, at in THROWS do
+		count += if u > at + RELEASE then 1 else 0
+	end
+	for _, at in BURSTS do
+		count += if u > at then 1 else 0
+	end
+	return count
 end
 
 -- share = 0 a 1: quanto da obra já foi. O monte cresce com ela
@@ -48323,11 +48338,11 @@ function Economy.Snapshot(player: Player): any
 		Trophies = if Registry.Trophies then Registry.Trophies.State(player) else nil, -- os troféus num texto (TrophyRules.Encode)
 		Night = if Registry.NightVault then Registry.NightVault.State(player) else nil, -- { Money, Away }: só com o cofre da noite esperando
 		Rebirth = if Registry.Rebirth then Registry.Rebirth.State(player) else nil, -- { Count }: só com a ficha limpa ligada
+		Tunnel = if Registry.Tunnel then Registry.Tunnel.State(player) else nil, -- { Level, Digging, Saves, Wait? }: o túnel da casa
 		Missions = if Registry.Missions then Registry.Missions.State(player) else nil, -- { Left, Kit, List }: as missões do dia, depois do tutorial
 		Card = if Registry.Missions then Registry.Missions.Card(player) else nil, -- { Stamp, Income }: só quando pode carimbar hoje
 		Malas = if Registry.Malas then Registry.Malas.State(player) else nil, -- { Worth }: quanto cada mala trancada pagaria agora
 		Revenge = if Registry.Revenge then Registry.Revenge.State(player) else nil, -- { Count, List }: quem está marcado e desde quando paga
-		Tunnel = if Registry.Tunnel then Registry.Tunnel.State(player) else nil, -- { Level, Digging, Saves, Wait? }: o túnel da casa
 		Code = if Registry.DailyCode then Registry.DailyCode.State(player) else nil, -- a senha do dia (CodeRules.State): as cores, nunca a senha antes do fim
 		Mark = if Registry.Cards then Registry.Cards.State(player) else nil, -- { Style, Own, Have, Zones }: o cartão do ladrão
 	}
@@ -60951,10 +60966,10 @@ local PlotBuilder = require(script.Parent.PlotBuilder)
 local Plots = {}
 
 local SIGN_ATTRIBUTES = { "Owner", "OwnerName", "Vault", "Security", "ProtectedUntil", "ShieldUntil", "Alarm", "Trophies" }
-table.insert(SIGN_ATTRIBUTES, "Malas") -- as malas trancadas e os achados na bancada do Zé Gazua
 table.insert(SIGN_ATTRIBUTES, "RoboParts") -- quantas peças do MINI DELEGADO a pessoa já tem (Game/Robo)
 table.insert(SIGN_ATTRIBUTES, "Tunnel") -- as paradas do túnel e a obra, no alçapão do Doutor Tatu
 table.insert(SIGN_ATTRIBUTES, "CodePig") -- o melhor porquinho da senha do dia, em cima do cofre
+table.insert(SIGN_ATTRIBUTES, "Malas") -- as malas trancadas e os achados na bancada do Zé Gazua
 
 local models: { [number]: Model } = {}
 local bounds: { [number]: BasePart } = {}
@@ -61156,11 +61171,11 @@ function Plots.SetSignAttributes(player: Player)
 	plot:SetAttribute("Vault", math.floor(tonumber(data.Vault) or 0))
 	plot:SetAttribute("Security", Formulas.Security(data.Pistons or {}, house.Slots))
 	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)
+	plot:SetAttribute("Tunnel", TunnelRules.Encode(data.Tunnel))
 	plot:SetAttribute("ShieldUntil", tonumber(data.ShieldUntil) or 0)
 	plot:SetAttribute("Trophies", TrophyRules.Encode(data.Trophies and data.Trophies.Items)) -- a tela de cada um desenha as miniaturas
 	plot:SetAttribute("Malas", MalaRules.Encode(data.Malas))
 	plot:SetAttribute("RoboParts", RoboRules.Parts(data.Robo))
-	plot:SetAttribute("Tunnel", TunnelRules.Encode(data.Tunnel))
 	plot:SetAttribute("CodePig", CodeRules.Pig(tonumber(type(data.Code) == "table" and data.Code.Total) or 0))
 	if plot:GetAttribute("Alarm") == nil then
 		plot:SetAttribute("Alarm", false)
@@ -99315,7 +99330,10 @@ function MalaModel.New(name: string, parent: Instance, source: any?): Rig?
 			end
 		end
 	else
-		local look = (source or MalaLook).Get(name) or TunnelLook.Get(name)
+		local look = (source or MalaLook).Get(name)
+		if not look then
+			look = TunnelLook.Get(name) -- as peças da obra do Doutor Tatu
+		end
 		if not look then
 			return nil
 		end
@@ -128380,7 +128398,8 @@ return Tunnel
 	  • parado, ele espera do lado da tampa e acena para quem chega; pronta, faz festa e a placa fica verde; as seis, capacete e placa de ouro;
 	  • com a casa sendo roubada ele se esconde lá dentro: só os óculos na fresta;
 	  • na parede da porta, a tábua com o mapa das linhas: a cada parada que fica pronta, a linha cresce (TunnelMap.Paper);
-	  • menos movimento: parado numa pose, com a placa certa. Gráficos leves: metade dos quadros e sem as luzes.
+	  • menos movimento: parado numa pose, com a placa certa. Gráficos leves: metade dos quadros e sem as luzes;
+	  • a terra voando troca pelo efeito do dono (ReplicatedStorage/VFX/TunelTerra), se ele existir.
 	  TunnelHole.Start()
 	  TunnelHole.Now() -> Hole?                 o alçapão na tela
 	  TunnelHole.Depart(base, parada)           alguém embarcou: o tatu abre a tampa, bate continência e fecha
@@ -128422,6 +128441,7 @@ export type Hole = {
 	hall: CFrame, map: MalaModel.Rig?, paper: Part, wall: SurfaceGui, drawn: string, -- a tábua das linhas: o salão, a folha dela e o que está pintado
 	state: Rules.State, raid: boolean, gold: boolean, trip: { at: number, stop: number, digging: boolean }?,
 	links: { RBXScriptConnection }, step: RBXScriptConnection?, skip: boolean, second: number, weight: number, came: number, left: number,
+	tosses: number, yours: boolean, -- quantas vezes a terra já voou, e se quem a desenha é o efeito do dono
 }
 
 local hole: Hole? = nil -- o que está na tela
@@ -128495,7 +128515,7 @@ local function build(index: number): Hole?
 		under = CFrame.fromMatrix(Vector3.new(l[1], l[2] - 0.05, l[3]), -Vector3.xAxis, Vector3.zAxis, Vector3.yAxis), -- a face de baixo da tampa
 		hall = hall, map = MalaModel.New("MapaLinhas", folder), paper = paper, wall = wall, drawn = "",
 		draw = MalaModel.Drawer(folder, frame, false), state = Rules.Decode(nil), raid = false, gold = false, trip = nil,
-		links = {}, step = nil, skip = false, second = -1, weight = 0, came = 0, left = -100,
+		links = {}, step = nil, skip = false, second = -1, weight = 0, came = 0, left = -100, tosses = -1, yours = false,
 	}
 	fresh.sign.Part.CFrame = frame * CFrame.new(s[1], s[2], s[3] + 0.05) * CFrame.Angles(0, math.pi, 0)
 	for _, part in hatch.Parts do -- o alçapão faz sombra no chão; o resto é miúdo
@@ -128632,8 +128652,15 @@ local function step(target: Hole, dt: number)
 			draw.Part(e.Shape, e.At, e.Size, e.Color, e.Material, e.Alpha)
 		end
 		if not (trip or still or target.raid) then
-			for _, e in TunnelPose.Clods(time) do
-				draw.Part(e.Shape, e.At, e.Size, e.Color, e.Material, e.Alpha)
+			local tosses = TunnelPose.Tosses(time)
+			if tosses ~= target.tosses then
+				target.tosses = tosses
+				target.yours = FX.Template("TunelTerra", frame * CFrame.Angles(0, math.pi, 0), 1) -- a frente do efeito é o lado da pessoa
+			end
+			if not target.yours then
+				for _, e in TunnelPose.Clods(time) do
+					draw.Part(e.Shape, e.At, e.Size, e.Color, e.Material, e.Alpha)
+				end
 			end
 		end
 	end
@@ -129239,7 +129266,8 @@ return TunnelMap
 	embaixo da placa da parada, onde o Doutor Tatu acena, e a tampa do bueiro pula na rua. Quem leva o corpo é o servidor (Game/Tunnel); a cena só
 	acompanha, e acaba sozinha mesmo que nenhum aviso chegue. O túnel só existe enquanto é usado.
 	  • menos movimento: nada corre. Um corte com a placa da parada, e a pessoa já está lá;
-	  • gráficos leves: menos pedaços de túnel, menos lampiões acesos e menos faísca.
+	  • gráficos leves: menos pedaços de túnel, menos lampiões acesos e menos faísca;
+	  • o efeito do dono, se existir em ReplicatedStorage/VFX, entra no lugar do nosso: TunelFaisca (a freada) e TunelTremor (a tampa da rua tremendo).
 	  TunnelRide.Prepare()          deixa o túnel montado, fora do mundo (o mapa das linhas chama ao abrir): na hora da viagem nada engasga
 	  TunnelRide.Forget()           desistiu de viajar: desmonta
 	  TunnelRide.On(aviso)          o "TunnelRide" do servidor: a minha viagem, ou a de alguém no salão em que estou
@@ -129280,6 +129308,7 @@ local player = Players.LocalPlayer
 type Stage = {
 	Folder: Folder, Frame: CFrame, Index: number, Gold: boolean, Source: Model, Joints: TunnelPose.Joints,
 	pieces: { MalaModel.Rig }, slots: { number }, cart: MalaModel.Rig, tatu: MalaModel.Rig, draw: MalaModel.Drawer, statue: SceneKit.Statue, hips: number, name: TextLabel, board: BasePart,
+	scrapes: number, sparks: boolean, rumble: boolean?, -- as raspadas da freada que já tocaram, e se a faísca e o tremor são os do dono
 }
 
 local stage: Stage? = nil
@@ -129368,6 +129397,7 @@ local function build(): Stage?
 	return {
 		Folder = folder, Frame = frame, Index = index, Gold = gold, Source = character, Joints = TunnelPose.Joints(box), pieces = pieces, slots = {}, cart = cart, tatu = tatu,
 		draw = MalaModel.Drawer(folder, frame, false), statue = statue, hips = if torso then torso.Y - 0.2 else 2, name = name, board = board,
+		scrapes = 0, sparks = false, rumble = nil,
 	}
 end
 
@@ -129429,7 +129459,12 @@ local function paint(s: Stage, r: TunnelPose.Ride, t: number, hatch: CFrame, str
 		s.statue.Place(s.Frame * (r.Floor :: CFrame), SceneKit.Rad(r.Body :: any))
 		local wave = r.Wave :: TunnelPose.Pose
 		MalaModel.Put(s.tatu, s.Frame * (r.Guide :: CFrame) * CFrame.new(0, wave.Y or 0, 0), TunnelPose.Frames(wave, s.Joints).Moves)
-		for i, e in TunnelPose.Sparks(t, r.Brake, r.U) do
+		local scrape = TunnelPose.Scrapes[s.scrapes + 1]
+		if scrape and t >= scrape then
+			s.scrapes += 1
+			s.sparks = FX.Template("TunelFaisca", s.Frame * cart, 0.6)
+		end
+		for i, e in TunnelPose.Sparks(t, if s.sparks then -1 else r.Brake, r.U) do
 			if i % 2 == 0 or not low() then
 				draw.Part(e.Shape, cart * e.At, e.Size, e.Color, e.Material, e.Alpha)
 			end
@@ -129442,8 +129477,11 @@ local function paint(s: Stage, r: TunnelPose.Ride, t: number, hatch: CFrame, str
 		s.board.CFrame = s.Frame * sign * CFrame.new(0, 0, 0.43) * CFrame.Angles(0, math.pi, 0)
 	else -- a rua: as pedrinhas pulam em volta da tampa (quem a faz pular é o aviso do servidor, no EscapeFX)
 		s.statue.Place(AWAY)
+		if s.rumble == nil then
+			s.rumble = FX.Template("TunelTremor", CFrame.new(street.Position), 0.6)
+		end
 		local rel = s.Frame:ToObjectSpace(street)
-		for _, e in TunnelPose.Rumble(t) do
+		for _, e in if s.rumble then {} else TunnelPose.Rumble(t) do
 			draw.Part(e.Shape, rel * e.At, e.Size, e.Color, e.Material, e.Alpha)
 		end
 	end

@@ -591,6 +591,40 @@ run("sozinha", function() -- e se nenhum aviso chegar, ela acaba sozinha
 end)
 watch = nil
 
+run("dono", function() -- os efeitos do dono (ReplicatedStorage/VFX) entram no lugar dos nossos
+	outside() task.wait(0.3)
+	local shelf, made = ReplicatedStorage:FindFirstChild("VFX"), false
+	if not shelf then shelf, made = Instance.new("Folder"), true shelf.Name, shelf.Parent = "VFX", ReplicatedStorage end
+	local mine, born, at = {}, {}, {}
+	for _, name in { "TunelTerra", "TunelFaisca", "TunelTremor" } do
+		local part = Instance.new("Part")
+		part.Name, part.Size, part.Transparency, part.Anchored = name, Vector3.one, 1, true
+		born[name] = 0
+		part.Parent = shelf
+		table.insert(mine, part)
+	end
+	local ours, was = { Clods = 0, Rumble = 0 }, { Clods = Pose.Clods, Rumble = Pose.Rumble }
+	for name, fn in was do Pose[name] = function(...) ours[name] += 1 return fn(...) end end
+	local link = Workspace.DescendantAdded:Connect(function(d) if born[d.Name] then born[d.Name] += 1 at[d.Name] = d.CFrame end end)
+	put_(3, now() + 5000)
+	inside(1)
+	untilTrue(function() return Hole.Now() ~= nil end, 4)
+	task.wait(0.5)
+	local first = born.TunelTerra
+	task.wait(Pose.Cycle)
+	local spot = hall(1) * SPOT
+	r.donoTerra = { born.TunelTerra - first, ours.Clods, at.TunelTerra and (at.TunelTerra.Position - spot.Position).Magnitude, at.TunelTerra and at.TunelTerra.LookVector:Dot(-spot.LookVector) }
+	outside() put_(3) task.wait(0.3)
+	r.dono = scene(2)
+	local rail = at.TunelFaisca and (hall(1) * CFrame.new(0, 170, 0)):PointToObjectSpace(at.TunelFaisca.Position)
+	r.donoViagem = { born.TunelFaisca, rail and xyz(rail), born.TunelTremor, at.TunelTremor and (at.TunelTremor.Position - MOUTH).Magnitude, ours.Rumble }
+	link:Disconnect()
+	for name, fn in was do Pose[name] = fn end
+	for _, part in mine do part:Destroy() end
+	if made then shelf:Destroy() end
+end)
+watch = nil
+
 -- 3) o mapa pelo botão do alçapão: monta a viagem de antemão, viaja sem engasgar, fecha quando a pessoa se afasta
 run("mapa", function()
 	outside() task.wait(0.3)
@@ -689,6 +723,9 @@ def check_world(result):
     row(b.get("free") is True and (b.get("fast") if b.get("fast") is not None else 9) < 0.6 and b.get("left") == [False] * 4 and b.get("body") is True, f"o servidor mandou de volta: a cena para na hora ({b.get('fast')}, {b.get('left')})")
     a = get("sozinha") or {}
     row(a.get("free") is True and near(a.get("film"), 2.95, 0.2) and a.get("left") == [False] * 4, f"sem aviso nenhum, ela acaba sozinha ({a.get('film')}, {a.get('left')})")
+    e, w, d = get("donoTerra") or [0, 9, 9, 0], get("donoViagem") or [0, [9, 9, 9], 0, 9, 9], get("dono") or {}
+    row(e[0] == 5 and e[1] == 0 and near(e[2], 0, 0.01) and near(e[3], 1, 0.01), f"o efeito do dono entra no lugar da terra: três pazadas e dois espirros por ciclo, no buraco, de frente para a pessoa ({e})")
+    row(w[0] == 3 and near(w[1][0], 0, 0.3) and -111 < w[1][2] < -90 and w[2] == 1 and near(w[3], 0, 0.01) and w[4] == 0 and d.get("free") is True and d.get("left") == [False] * 4, f"e no da faísca da freada (três, no trilho) e do tremor da tampa (um, na rua) ({w})")
     row(get("sino") == [True, ["O Doutor Tatu terminou: PRAIA!"]] and get("apagou") is False, f"o ! da Base acende com a parada pronta, com um aviso, e apaga quando ela é vista ({get('sino')}, {get('apagou')})")
     row(get("semCasa") == [0, 0, True], f"quem limpou a ficha com a obra andando só é avisado quando tiver a casa de tijolo outra vez ({get('semCasa')})")
     row(get("abre") == [True, "Seen", True] and get("fecha") is True, f"o botão do alçapão abre o mapa e inaugura; longe dele o mapa se fecha ({get('abre')}, {get('fecha')})")

@@ -7,6 +7,7 @@
 	  • TunnelPose.Ride(t, de onde, quadril) -> Ride             a viagem inteira: a câmera, o boneco, o carrinho, o aceno, a freada
 	  • TunnelPose.Sparks(t, freada, u) / Rumble(t) -> { peças soltas }   as faíscas e o vento do carrinho; as pedrinhas em volta da tampa da rua
 	  • TunnelPose.Clods(relógio) -> { peças soltas }            a terra que voa da pá e do buraco (e, de vez em quando, um osso ou uma bota)
+	  • TunnelPose.Tosses(relógio) -> número                     quantas vezes a terra já voou: mudou = voou de novo (é a hora do efeito do dono)
 	  • TunnelPose.Site(o quanto da obra, relógio) -> { ... }    o monte de terra, que cresce com a obra, e o cone
 	  • TunnelPose.Joints(caixa) -> Joints                       as juntas, medidas nas caixas dos rótulos: valem no modelo do Blender e nos blocos
 	  • TunnelPose.Boards(caixa) -> { Sign, Lid }                 os dois quadros escritos, medidos no modelo do Blender
@@ -179,6 +180,7 @@ local RIDE = { Hall = 0.62, Street = 2.2, Long = 2.6, End = 2.95, Fast = 110 / 0
 TunnelPose.RideTimes = RIDE
 TunnelPose.Piece = 12 -- o comprimento de um TunelTrecho
 -- os sons, na hora deles: { segundo, som, volume, velocidade }
+TunnelPose.Scrapes = { 1.74, 1.86, 1.98 } -- na freada, as três raspadas do efeito do dono: cada uma onde o carrinho está naquela hora
 TunnelPose.Beats = { { 0.04, "Gaveta", 0.8, 0.8 }, { 0.42, "HideIn", 0.8, 1.1 }, { 0.62, "Skate", 1, 0.72 }, { 1.12, "Skate", 0.9, 0.86 }, { 1.72, "Slip", 0.7, 0.7 } }
 
 export type Ride = {
@@ -278,10 +280,10 @@ function TunnelPose.Slot(z: number): number
 	return math.max(0, math.floor((-z + TunnelPose.Piece / 2) / TunnelPose.Piece))
 end
 
--- as faíscas das rodas e os riscos do vento, no quadro do carrinho
+-- as faíscas das rodas e os riscos do vento, no quadro do carrinho. brake < 0 = sem faísca (na freada, quem faz é o efeito do dono)
 function TunnelPose.Sparks(t: number, brake: number, u: number): { Extra }
 	local out: { Extra } = {}
-	local count = if brake > 0.02 then 14 elseif math.sin(t * 13) > 0.55 then 5 else 0
+	local count = if brake < 0 then 0 elseif brake > 0.02 then 14 elseif math.sin(t * 13) > 0.55 then 5 else 0
 	for i = 1, count do
 		local age = (t * 5.5 + MalaPose.Hash(i * 7)) % 1
 		local side = if i % 2 == 0 then 1 else -1
@@ -384,6 +386,18 @@ function TunnelPose.Clods(clock: number): { Extra }
 		end
 	end
 	return out
+end
+
+-- cada pazada e cada espirro lá de baixo soma uma
+function TunnelPose.Tosses(clock: number): number
+	local u, count = clock % CYCLE, math.floor(clock / CYCLE) * (#THROWS + #BURSTS)
+	for _, at in THROWS do
+		count += if u > at + RELEASE then 1 else 0
+	end
+	for _, at in BURSTS do
+		count += if u > at then 1 else 0
+	end
+	return count
 end
 
 -- share = 0 a 1: quanto da obra já foi. O monte cresce com ela
