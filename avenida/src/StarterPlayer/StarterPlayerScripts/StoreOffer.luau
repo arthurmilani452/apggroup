@@ -4,7 +4,8 @@
 	  • a oferta na hora certa (Shared/OfferRules): depois de uma entrega boa, na esteira e parado na própria base. Diz o que dá, por quanto
 	    tempo e o preço em Robux; fecha no X, some sozinha e tem "não mostrar mais hoje". Sem relógio de promoção, sem tapar o meio da tela;
 	  • o "Provando": a dança, a fantasia ou o rastro no próprio boneco, por Config.Store.Try segundos, só nesta tela.
-	Começou perseguição, pegou o malote, abriu painel ou entrou uma cena: o cartão sai na hora.
+	Começou perseguição, pegou o malote, abriu painel ou entrou uma cena: o cartão sai na hora. Se acabou de sair outro cartãozinho (o bilhete ou a mala
+	do amanhã, a nota rápida), a oferta espera o respiro (ScreenTurn.Rested).
 	  StoreOffer.Start()            - liga (chamar uma vez)
 	  StoreOffer.Update(snapshot)   - recebe o State: o que foi comprado sai da frente
 	  StoreOffer.Delivered(amount)  - o malote chegou na base com esse valor
@@ -25,6 +26,7 @@ local OfferRules = require(Shared:WaitForChild("OfferRules"))
 local Doll = require(script.Parent:WaitForChild("Doll"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local StoreFX = require(script.Parent:WaitForChild("StoreFX"))
 local StorePanel = require(script.Parent:WaitForChild("StorePanel"))
@@ -41,6 +43,8 @@ local O = S.Offer
 local TICK = 0.5
 local AFTER = 5 -- a oferta da entrega espera o cartão da entrega sair
 local ARM = 0.7 -- (s) o dedo que já estava ali não compra: o botão do preço só vale depois que o cartão chegou
+
+local NAME = "AvenidaOffer"
 
 type Card = { Key: string, Frame: Frame, Trying: boolean, Away: UDim2, Stop: (() -> ())? }
 
@@ -85,6 +89,7 @@ function StoreOffer.Close()
 		return
 	end
 	card = nil
+	ScreenTurn.Left(NAME)
 	if old.Stop then
 		old.Stop()
 	end
@@ -296,7 +301,7 @@ local function tick()
 	local treading = player:GetAttribute("Treading") == true
 	treadFor = if treading then treadFor + TICK else math.max(0, treadFor - TICK / 4) -- desceu um pouco e voltou: continua contando
 	homeFor = if still and not treading and atHome(root) then homeFor + TICK else 0
-	if not calm or StorePanel.Own().Quiet == true then
+	if not calm or not ScreenTurn.Rested(NAME) or StorePanel.Own().Quiet == true then
 		return
 	end
 	local moment: string? = nil
@@ -334,7 +339,7 @@ end
 
 function StoreOffer.Start()
 	gui = UI.create("ScreenGui", {
-		Name = "AvenidaOffer", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = Config.UI.Panel.DisplayOrder - 1, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
+		Name = NAME, ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = Config.UI.Panel.DisplayOrder - 1, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
 	})
 	StorePanel.OnTry = StoreOffer.Try
 	while true do

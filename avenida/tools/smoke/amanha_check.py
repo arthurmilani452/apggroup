@@ -417,11 +417,22 @@ local ok, err = xpcall(function()
 	-- 2) o bilhete: uma vez por entrada, 5 segundos, e sai sozinho
 	---------------------------------------------------------------------
 	_G.Tela.At = "o bilhete"
-	T.Note.After = 480
+	T.Note.After = 240
 	r.note = { W.Tomorrow.Note() } -- cedo demais
 	T.Note.After = 0
+	r.apart = { W.Tomorrow.Note() == false } -- o cartão da mala do amanhã saiu agora há pouco: no minuto seguinte, não
+	T.Note.Apart = 3 -- só aqui: a conferência não espera o minuto inteiro
+	task.wait(3)
+	local shop, offer = Instance.new("ScreenGui"), Instance.new("Frame") -- uma oferta da loja na tela (a de verdade, no loja_check)
+	shop.Name, offer.Name, offer.Parent, shop.Parent = "AvenidaOffer", "Offer", shop, playerGui
 	r.note[2] = W.Tomorrow.Note()
-	r.note[3] = wait(4, function() return card() ~= nil end)
+	task.wait(1.6)
+	r.apart[2] = card() == nil -- junto com ela, não
+	offer:Destroy()
+	require(W.M.ScreenTurn).Left("AvenidaOffer")
+	task.wait(1.8)
+	r.apart[3] = card() == nil -- nem logo atrás
+	r.note[3] = wait(6, function() return card() ~= nil end)
 	local born = os.clock()
 	task.wait(0.8)
 	r.noteWords = words(card())
@@ -432,8 +443,24 @@ local ok, err = xpcall(function()
 	r.note[5] = wait(8, function() return card() == nil end)
 	r.stay = os.clock() - born
 	r.note[6] = W.Tomorrow.Note() == false -- de novo, na mesma entrada: não
-	task.wait(1.4)
+	-- a nota rápida: não vem logo atrás do bilhete, e ele também não entra junto com ela nem logo depois
+	local function rate() return playerGui:FindFirstChild("AvenidaRate") end
+	r.apart[4] = require(W.M.RateCard).Delivered({ amount = 900, rate = true }) == false
+	task.wait(3)
 	r.note[7] = card() == nil
+	r.apart[5] = rate() == nil and require(W.M.RateCard).Delivered({ amount = 900, rate = true }) and wait(4, function() return rate() ~= nil end)
+	enter("pc")
+	W.send(state())
+	require(W.M.RateCard).Show()
+	r.apart[6] = W.Tomorrow.Note()
+	task.wait(1.6)
+	r.apart[7] = card() == nil and rate() ~= nil
+	require(W.M.RateCard).Close()
+	wait(2, function() return rate() == nil end)
+	task.wait(1.4)
+	r.apart[8] = card() == nil
+	r.apart[9] = wait(6, function() return card() ~= nil end)
+	T.Note.Apart = 0 -- daqui em diante as telas vêm uma atrás da outra
 
 	---------------------------------------------------------------------
 	-- 3) as outras telas: o cartão da mala, o bilhete e a faixa do mural
@@ -529,6 +556,7 @@ local ok, err = xpcall(function()
 	W.send(everything())
 	wake()
 	W.Missions.On("MissionLate", { items = { { kind = "Money", amount = 480 } } })
+	r.apart[10] = W.Tomorrow.Note() == false -- na volta, os prêmios primeiro
 	local began, saw, open, together, said, shut = os.clock(), {}, {}, {}, {}, 0
 	local toasted = false
 	while os.clock() - began < 62 do
@@ -629,6 +657,7 @@ def check_screen(result):
     row("MALA DO AMANHÃ" in w and "Pato" in w and re.search(r"ABRE (HOJE|AMANHÃ), \d+:\d\d", w), f"ela diz o que tem dentro e a hora ({w})")
     row(get("note") == [False, True, True, True, True, True, True], f"o bilhete: cedo não, depois uma vez só, e a linha do próximo prêmio dá lugar ({get('note')})")
     row(4.4 <= (get("stay") or 0) <= 6.2, f"fica 5 segundos e sai sozinho ({get('stay')})")
+    row(get("apart") == [True] * 10, f"e não encosta em outro cartão: nem no minuto depois da mala do amanhã, nem junto ou logo atrás da oferta da loja e da nota rápida, nem na frente dos prêmios da volta ({get('apart')})")
     n = get("noteWords") or []
     row(n[:1] == ["AMANHÃ"] and len(n) == 7, f"no máximo três coisas, cada uma com o resto dela ({n})")
     row(len(get("strip") or []) == 6 and all(s[1] for s in get("strip")), f"a faixa no pé do quadro de missões cabe nas seis telas ({get('strip')})")

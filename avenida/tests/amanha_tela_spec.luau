@@ -153,7 +153,8 @@ return function(t)
 	for name, words in {
 		["NightCard.luau"] = { "NightCard.Gate.May()", "gate.First()", "gate.Open(shell.Panel)" }, ["Missions.luau"] = { "gate.May()", "gate.Calm()", "gate.Open(board.Panel)" },
 		["Natal.luau"] = { "Natal.Gate.May()", "Natal.Gate.Open(nil)" }, ["Malas.luau"] = { "Malas.Gate.May()", "Malas.Gate.Open(nil)" }, ["MissionBoard.luau"] = { "MissionBoard.Foot" },
-		["StoreOffer.luau"] = { "AvenidaAmanha" }, ["RateCard.luau"] = { "AvenidaAmanha" }, ["TomorrowCard.luau"] = { '"AvenidaAmanha"' }, ["NextSources.luau"] = { "tomorrow.Prizes" },
+		["TomorrowCard.luau"] = { '"AvenidaAmanha"', "ScreenTurn.Left(TomorrowCard.Name)" }, ["Tomorrow.luau"] = { "ScreenTurn.Rested()", "Rules.Idle(queue, order()" },
+		["StoreOffer.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" }, ["RateCard.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" }, ["NextSources.luau"] = { "tomorrow.Prizes" },
 	} do
 		local text = code(name)
 		for _, word in words do

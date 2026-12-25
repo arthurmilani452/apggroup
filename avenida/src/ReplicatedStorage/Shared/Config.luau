@@ -5158,9 +5158,10 @@ Config.Models.LuaAcordada = 0
 Config.Tomorrow = {
 	At = 3, Kind = "Amanha", Dawn = 5,
 	Finds = { "PatoReal", "DentaduraDeOuro", "CanecaDoChefe", "MeiaDaSorte", "PerucaDoPrefeito", "ChuleEngarrafado", "CoxinhaDeDiamante", "OvoFritoDeCristal" },
-	-- o bilhete: aparece sozinho uma vez por entrada, depois de uma entrega, com After segundos de jogo. Settle = a tela tem de estar livre por tanto
-	-- tempo; Wait = até quando ele espera por isso (s; depois fica para a próxima entrega); Stay = quanto fica
-	Note = { After = 480, Stay = 5, Settle = 0.8, Wait = 25, Tick = 0.25 },
+	-- o bilhete: aparece sozinho uma vez por entrada, depois de uma entrega, com After segundos de jogo (a partida comum tem de 4 a 5 minutos). Settle = a
+	-- tela tem de estar livre por tanto tempo; Wait = até quando ele espera por isso (s; depois fica para a próxima entrega); Stay = quanto fica. Apart = o
+	-- respiro (s) entre um cartãozinho daquele canto e outro: a mala do amanhã, o bilhete, a nota rápida (UI.Rate) e a oferta da loja (Store.Offer)
+	Note = { After = 240, Apart = 60, Stay = 5, Settle = 0.8, Wait = 25, Tick = 0.25 },
 	-- o cartão da mala do amanhã, na hora em que ela é dada: Stay = quanto fica (dá para fechar antes); Wait = até quando espera a tela livre; Read = se
 	-- teve de sair antes disto (começou uma perseguição), ele volta
 	Gift = { Stay = 9, Wait = 600, Read = 3 },

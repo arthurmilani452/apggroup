@@ -15,6 +15,7 @@
 	  TomorrowRules.Queue(dia novo?) / Next(fila, ordem, agora) / May(fila, ordem, id, agora, saudando) / Came(fila, id, agora)
 	                                                  - a vez de cada um abrir sozinho: um por vez, com um respiro entre eles
 	  TomorrowRules.Small(id) / Over(fila, ordem, agora, saudando)   - quem dá o "VOCÊ VOLTOU!" é o cartão pequeno? / a chegada acabou?
+	  TomorrowRules.Idle(fila, ordem, agora)          - a chegada não tem mais nada para abrir sozinha: dá para o bilhete
 ]]
 
 local Config = require(script.Parent.Config)
@@ -214,6 +215,18 @@ end
 -- todos já vieram: daqui em diante é um dia como os outros. Quem não tinha nada esperando também ouve o "VOCÊ VOLTOU!" antes
 function TomorrowRules.Over(queue: Queue, order: { string }, now: number, greeting: boolean?): boolean
 	return not greeting and now >= queue.Free and TomorrowRules.Next(queue, order, now) == nil
+end
+
+-- não há mais nada para se abrir sozinho, e o último já fechou faz tempo: a hora do bilhete (a vingança espera na linha do próximo prêmio)
+function TomorrowRules.Idle(queue: Queue, order: { string }, now: number): boolean
+	if queue.On then
+		for _, id in order do
+			if id ~= "Wanted" and not queue.Came[id] then
+				return false
+			end
+		end
+	end
+	return not queue.On or now >= queue.Free
 end
 
 -- apareceu (de novo ao fechar: a espera do próximo conta dali)

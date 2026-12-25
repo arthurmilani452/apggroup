@@ -123,6 +123,7 @@ function RateCard.Show()
 			return
 		end
 		leaving = true
+		ScreenTurn.Left(NAME)
 		if UI.lessMotion() then
 			gui:Destroy()
 			return
@@ -223,15 +224,15 @@ function RateCard.Show()
 end
 
 function RateCard.Delivered(data: any): boolean
-	if type(data) ~= "table" or data.rate ~= true or waiting or open then
-		return false
+	if type(data) ~= "table" or data.rate ~= true or waiting or open or not ScreenTurn.Rested(NAME) then
+		return false -- (com o respiro: acabou de sair outro cartãozinho, e ela fica para a próxima entrega boa)
 	end
 	waiting = true
 	task.spawn(function()
 		local till, calm = os.clock() + R.Wait, 0
 		while calm < R.Settle and os.clock() < till do
 			task.wait(R.Tick)
-			calm = if free(NAME) then calm + R.Tick else 0
+			calm = if free(NAME) and ScreenTurn.Rested(NAME) then calm + R.Tick else 0
 		end
 		waiting = false
 		if calm >= R.Settle then -- senão, fica para a próxima entrega boa

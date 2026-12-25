@@ -26,6 +26,7 @@ local Hud = require(script.Parent:WaitForChild("Hud"))
 local MalaModel = require(script.Parent:WaitForChild("MalaModel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
+local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -143,6 +144,7 @@ local function open(name: string, w: number, h: number, opt: Options): (Frame, C
 			return
 		end
 		leaving = true
+		ScreenTurn.Left(TomorrowCard.Name)
 		if opt.Gone then
 			opt.Gone(byHand == true)
 		end

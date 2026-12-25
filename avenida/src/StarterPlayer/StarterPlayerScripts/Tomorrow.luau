@@ -3,7 +3,8 @@
 	são do TomorrowCard, as contas do Shared/TomorrowRules, e quem dá, conta e grava é o servidor (Game/Tomorrow).
 	  • a mala do amanhã: na entrega em que ela é dada, o cartão com o que tem dentro e quando abre. Espera a tela livre, e volta se teve de sair
 	    antes de dar tempo de ler (começou uma perseguição);
-	  • o bilhete: uma vez por entrada, depois de uma entrega, com Note.After segundos de jogo. E sempre à mão, no pé do quadro de missões;
+	  • o bilhete: uma vez por entrada, depois de uma entrega, com Note.After segundos de jogo. Nunca encosta em outro cartãozinho: espera o respiro
+	    (Note.Apart) depois da mala do amanhã, da nota rápida e da oferta da loja, e a volta acabar. E sempre à mão, no pé do quadro de missões;
 	  • a volta, na primeira entrada de um dia novo: abre um só, o maior (o cofre da noite ou o carimbo), com o título "VOCÊ VOLTOU!" e a folhinha do
 	    dia; sem nenhum dos dois, um cartão pequeno. O resto não se atropela: a linha do PRÓXIMO PRÊMIO leva a um por vez, e o que se abre sozinho
 	    só faz isso Back.Gap segundos depois do anterior.
@@ -27,6 +28,7 @@ local Rules = require(Shared:WaitForChild("TomorrowRules"))
 local PhonePanel = require(script.Parent:WaitForChild("PhonePanel"))
 local RateCard = require(script.Parent:WaitForChild("RateCard"))
 local RouteGuide = require(script.Parent:WaitForChild("RouteGuide"))
+local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
 local TomorrowCard = require(script.Parent:WaitForChild("TomorrowCard"))
 local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
 
@@ -54,15 +56,15 @@ local function free(): boolean
 	return RateCard.Free(TomorrowCard.Name)
 end
 
--- espera a tela ficar livre por um instante; false = desistiu
-local function settle(limit: number): boolean
+-- espera a tela ficar livre por um instante; false = desistiu. rest = conta também o respiro depois do último cartãozinho
+local function settle(limit: number, rest: boolean?): boolean
 	local till, calm = os.clock() + limit, 0
 	while calm < T.Note.Settle do
 		if os.clock() >= till then
 			return false
 		end
 		task.wait(TICK)
-		calm = if free() then calm + TICK else 0
+		calm = if free() and (not rest or ScreenTurn.Rested()) then calm + TICK else 0
 	end
 	return true
 end
@@ -164,7 +166,7 @@ local function arrive()
 		stuck = if clear and id ~= nil and id == head then stuck + TICK else 0
 		head = id
 		if id and stuck >= T.Back.Wait then
-			came(id)
+			Rules.Came(queue, id, now - T.Back.Gap) -- (não apareceu nada: ninguém tem de esperar o respiro dele)
 		elseif Rules.Over(queue, list, now, greets()) then
 			queue.On = false
 		end
@@ -278,12 +280,12 @@ function Tomorrow.Delivered(data: any): boolean
 end
 
 function Tomorrow.Note(): boolean
-	if waiting or not Rules.Show(noted, os.clock() - bornAt, #lines()) then
+	if waiting or not Rules.Show(noted, os.clock() - bornAt, #lines()) or not ScreenTurn.Rested() or not Rules.Idle(queue, order(), os.clock()) then
 		return false
 	end
 	waiting = true
 	task.spawn(function()
-		local list = if settle(T.Note.Wait) then lines() else {}
+		local list = if settle(T.Note.Wait, true) then lines() else {}
 		waiting = false
 		if #list > 0 then -- senão, fica para a próxima entrega
 			noted = true

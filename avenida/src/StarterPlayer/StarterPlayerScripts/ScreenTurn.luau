@@ -5,6 +5,8 @@
 	  ScreenTurn.Busy()         - o que a pessoa está fazendo: { [motivo] = true ou false }, com os nomes do NatalScreenRules.Blocks
 	  ScreenTurn.PanelOpen()    - tem um painel do PanelKit na tela?
 	  ScreenTurn.Free(coluna?)  - pode aparecer agora? Com a coluna dos avisos, também não enquanto houver um cartão grande nela
+	  ScreenTurn.Left(tela)     - um cartãozinho do canto saiu (a mala e o bilhete do amanhã, a nota rápida, a oferta da loja); tela = o nome da dele
+	  ScreenTurn.Rested(tela?)  - já faz Config.Tomorrow.Note.Apart segundos que o último deles saiu? Com o nome da tela: sem contar os dela
 ]]
 
 local Players = game:GetService("Players")
@@ -24,6 +26,7 @@ local CARDS = { "Delivery", "NatalCall", "MissionCall", "GangCall" } -- os cart�
 local player = Players.LocalPlayer
 local started = false
 local heldAt: number? = nil -- quando o jogador começou a segurar o botão de um prompt
+local left: { [string]: number } = {} -- quando saiu o último cartãozinho do canto, de cada tela
 
 function ScreenTurn.Start()
 	if started then
@@ -81,6 +84,14 @@ function ScreenTurn.Free(column: Instance?): boolean
 		end
 	end
 	return Rules.Free(ScreenTurn.Busy()) and not ScreenTurn.PanelOpen()
+end
+
+function ScreenTurn.Left(screen: string)
+	left[screen] = os.clock()
+end
+
+function ScreenTurn.Rested(screen: string?): boolean
+	return Rules.Rested(left, os.clock(), Config.Tomorrow.Note.Apart, screen)
 end
 
 return ScreenTurn

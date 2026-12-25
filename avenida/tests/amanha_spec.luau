@@ -197,16 +197,41 @@ return function(t)
 	t.eq(clock(brt(8, 29) + DAY + 1, -3 * HOUR, "pt"), "TOMORROW_NEXT 8:30", "arredonda para cima: nunca promete antes")
 	t.eq(clock(brt(8, 0, 2), -3 * HOUR, "pt"), "TOMORROW_LATER 8:00", "depois de amanhã")
 
-	-- quando o bilhete aparece sozinho: uma vez por entrada, depois de uma entrega, com 8 minutos de jogo ------------------------
-	t.eq(T.Note.After, 480, "8 minutos")
+	-- quando o bilhete aparece sozinho: uma vez por entrada, depois de uma entrega, com 4 minutos de jogo (a partida comum tem de 4 a 5) ---------
+	t.eq(T.Note.After, 240, "4 minutos")
 	t.eq(T.Note.Stay, 5, "5 segundos")
 	local function show(shown, played, count)
 		return R.Show(shown, played, count)
 	end
-	t.eq(show(false, 479, 3), false, "sete minutos e pouco")
-	t.eq(show(false, 480, 3), true, "oito")
+	t.eq(show(false, 239, 3), false, "três minutos e pouco")
+	t.eq(show(false, 240, 3), true, "quatro")
 	t.eq(show(true, 9999, 3), false, "uma vez por entrada")
 	t.eq(show(false, 900, 0), false, "sem nada certo para mostrar, não aparece")
+
+	-- nunca encosta em outro cartãozinho do canto: a mala do amanhã, a oferta da loja (a primeira aos 330 s) e a nota rápida (aos 360 s) ----------
+	local Turn = t.require("ReplicatedStorage/Shared/NatalScreenRules")
+	t.eq(T.Note.Apart, 60, "um minuto entre um e outro")
+	local function rested(left, now, mine)
+		return Turn.Rested(left, now, T.Note.Apart, mine)
+	end
+	t.eq(rested({}, 0), true, "nenhum saiu ainda")
+	t.eq(rested({ AvenidaAmanha = 200 }, 259), false, "59 s depois do cartão da mala do amanhã: ainda não")
+	t.eq(rested({ AvenidaAmanha = 200 }, 260), true, "60 s: pode")
+	t.eq(rested({ AvenidaAmanha = 100, AvenidaOffer = 344 }, 360), false, "a oferta da loja acabou de sair")
+	t.eq(rested({ AvenidaAmanha = 100, AvenidaRate = 372 }, 400), false, "a nota rápida acabou de sair")
+	t.eq(rested({ AvenidaAmanha = 325 }, 330, "AvenidaOffer"), false, "a primeira oferta não vem logo atrás do bilhete")
+	t.eq(rested({ AvenidaAmanha = 325 }, 360, "AvenidaRate"), false, "nem a nota rápida")
+	t.eq(rested({ AvenidaOffer = 325 }, 330, "AvenidaOffer"), true, "nenhuma tela espera por ela mesma: a oferta tem o respiro dela")
+
+	-- e a volta vem antes: enquanto houver prêmio para se abrir sozinho, ou o último acabou de fechar, o bilhete espera
+	local coming = R.Queue(true)
+	t.eq(R.Idle(coming, { "Night", "Noel" }, 240), false, "o cofre da noite ainda não abriu")
+	R.Came(coming, "Night", 100)
+	t.eq(R.Idle(coming, { "Noel" }, 240), false, "falta o Noel")
+	R.Came(coming, "Noel", 190)
+	t.eq(R.Idle(coming, {}, 190 + T.Back.Gap - 1), false, "o Noel acabou de sair")
+	t.eq(R.Idle(coming, { "Wanted" }, 190 + T.Back.Gap), true, "a vingança não se abre sozinha: não segura o bilhete")
+	t.eq(R.Idle(R.Queue(false), { "Noel" }, 240), true, "num dia comum não há fila")
 
 	-- a chegada: primeiro o maior, e um por vez -------------------------------------------------------------------------------------
 	local function arrive(w)

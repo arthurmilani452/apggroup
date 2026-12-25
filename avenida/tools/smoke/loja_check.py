@@ -288,7 +288,20 @@ local ok, err = pcall(function()
 	r.offerNext = wait_(6)
 	player:SetAttribute("Chased", true) task.wait(1)
 	r.offerChased = card()
+	-- o bilhete do amanhã na tela, e o respiro depois que ele sai (aqui, 4 s em vez de um minuto): a oferta espera
+	local note, apart = Config.Tomorrow.Note, Config.Tomorrow.Note.Apart
+	local other = Instance.new("ScreenGui")
+	other.Name, other.Parent, note.Apart = "AvenidaAmanha", playerGui, 4
 	player:SetAttribute("Chased", nil)
+	task.wait(4.5)
+	r.offerApart = { card() }
+	other:Destroy()
+	require(Client.ScreenTurn).Left("AvenidaAmanha")
+	task.wait(2)
+	r.offerApart[2] = card()
+	r.offerApart[3] = wait_(6)
+	note.Apart = apart
+	StoreOffer.Close()
 	me:PivotTo(HOME + Vector3.new(300, 0, 0)) -- longe da base: agora só a entrega chama
 	O.Home = 1e6
 	for _, amount in { 1000, 1000, 1000, 9000 } do StoreOffer.Delivered(amount) end
@@ -498,6 +511,8 @@ def check(result):
     row(get("offerEarly") == "nada", f"o botão do preço não pega o dedo que já estava ali quando o cartão chegou ({get('offerEarly')})")
     row(nxt[0] not in (False, "KIT DO LADRÃO") and nxt[1] >= 1.5, f"a próxima só depois do respiro, e é outra coisa ({nxt})")
     row(get("offerChased") is False and get("offerCarry") is False, f"começou a perseguição ou pegou o malote: o cartão sai na hora ({get('offerChased')}, {get('offerCarry')})")
+    a = get("offerApart") or [None, None, [None, 0]]
+    row(a[:2] == [False, False] and a[2][0] and 1 <= a[2][1] <= 4, f"com o bilhete do amanhã na tela a oferta espera, e não vem logo atrás dele ({a})")
     soon, late = get("offerSoon") or [True, 0], get("offerDelivery") or [False, 0]
     row(soon[0] is False and late[0] == "DINHEIRO 2x", f"depois de uma entrega boa, com calma: o DINHEIRO 2x ({soon}, {late})")
     row(get("offerQuiet") == ["Quiet", False] and (get("offerHushed") or [1])[0] is False, f"\"não mostrar hoje\" vale na hora ({get('offerQuiet')}, {get('offerHushed')})")
