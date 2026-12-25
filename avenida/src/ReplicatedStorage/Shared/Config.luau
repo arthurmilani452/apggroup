@@ -4585,4 +4585,18 @@ Config.MazeLook = {
 	},
 }
 
+---------------------------------------------------------------------
+-- A linha do PRÓXIMO PRÊMIO, em cima do dinheiro (as contas no Shared/NextRules, a tela em StarterPlayerScripts/NextPrize)
+---------------------------------------------------------------------
+Config.NextPrize = {
+	Trip = 60, TripZone = 30, -- (s) uma volta: ir, roubar e levar para casa. A primeira zona e o que cada zona mais longe soma; depois de duas entregas vale a média dela
+	TripMin = 30, TripMax = 150, Trips = 5, -- (s) o que conta como volta, e quantas das últimas entram na média
+	Home = 25, -- (s) ir para casa: esvaziar o cofre, subir na esteira
+	Escape = 1.5, Locked = 5, -- em voltas: despistar a polícia e trazer um item trancado (Lendário)
+	Hold = 12, Nearer = 0.8, Less = 5, -- segura o mesmo prêmio pelo menos Hold s; depois só troca por um que saia em menos de Nearer do tempo dele e Less s antes
+	Stay = 14, Rest = 90, -- (s) pronto e ninguém foi buscar: fica Stay, dá a vez e só volta depois de Rest
+	Tick = 0.5, -- (s) de quanto em quanto tempo a conta é refeita
+	Letters = 32, -- o maior texto que cabe na linha
+}
+
 return Config
