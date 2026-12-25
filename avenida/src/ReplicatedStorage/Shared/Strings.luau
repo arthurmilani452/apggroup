@@ -833,6 +833,13 @@ return {
 		STREET_MALOTE = "Av. do Malote",
 		STREET_FAZ_ME_RIR = "Av. do Faz-Me-Rir",
 		STREET_BOLETO = "Beco do Boleto",
+		-- as travessas das zonas 1 a 5 (builder/travessas.py) e o aviso pintado antes da lombada
+		STREET_FIADO = "Rua do Fiado",
+		STREET_CANGA = "Beco da Canga",
+		STREET_SEM_SOMBRA = "Rua Sem Sombra",
+		STREET_APAGAO = "Beco do Apagão",
+		STREET_TROCO = "Rua do Troco",
+		STREET_SLOW = "DEVAGAR",
 		-- as plaquinhas escritas à mão da rua (builder/ruas.py)
 		STREET_LOST_FLIP = "PROCURA-SE\nO OUTRO PÉ",
 		STREET_SHADE = "ALUGA-SE\nSOMBRA",
@@ -902,6 +909,8 @@ return {
 		COFRAO_RESET = "Ninguém ficou: a furadeira foi embora",
 		COFRAO_TUBE = "Cuspido pelo tubo! Corre para a base!",
 		COFRAO_CROWBAR = "Bueiro trancado! Abre com o Pé de Cabra, do Ferro-Velho",
+		COFRAO_WEAPON = "Para levar grana do Cofrão, compre o Taco de Alumínio!",
+		COFRAO_TUTORIAL = "O Cofrão não paga novato! Termine o tutorial: siga a seta!",
 
 		-- MALAS TRANCADAS: a oficina do Zé Gazua (Config.Malas)
 		MALA_LOOK = "VER MALAS",
@@ -982,6 +991,11 @@ return {
 		RACE_FAST = "Essa não valeu: você pulou um pedaço da rua!",
 		-- o Expresso Cochilo, o trem do Deserto (Game/Train)
 		TRAIN_SLAM = "Porta na cara!",
+		-- a Roda das Frutas (Game/Wheel; na tela, o WheelRide)
+		WHEEL_SIGN = "RODA DAS FRUTAS",
+		WHEEL_RULER = "SÓ SOBE QUEM\nFOR MAIOR\nQUE O SIRI",
+		PROMPT_WHEEL = "Subir",
+		PROMPT_WHEEL_NAME = "Roda das Frutas",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -1809,6 +1823,13 @@ return {
 		STREET_MALOTE = "Loot Bag Ave.",
 		STREET_FAZ_ME_RIR = "Cha-Ching Ave.",
 		STREET_BOLETO = "Past-Due Alley",
+		-- the side streets of zones 1 to 5 (builder/travessas.py) and the painted warning before the speed bump
+		STREET_FIADO = "IOU Street",
+		STREET_CANGA = "Beach Towel Alley",
+		STREET_SEM_SOMBRA = "No-Shade Street",
+		STREET_APAGAO = "Blackout Alley",
+		STREET_TROCO = "Loose Change Lane",
+		STREET_SLOW = "SLOW",
 		-- hand-painted street boards (builder/ruas.py)
 		STREET_LOST_FLIP = "LOST: ONE\nFLIP, NO FLOP",
 		STREET_SHADE = "SHADE\nFOR RENT",
@@ -1878,6 +1899,8 @@ return {
 		COFRAO_RESET = "Nobody stayed: the drill is gone",
 		COFRAO_TUBE = "Shot out of the tube! Run home!",
 		COFRAO_CROWBAR = "Locked manhole! Open it with the Crowbar, from the Junk Shop",
+		COFRAO_WEAPON = "Buy the Aluminum Bat to take cash from the Piggy Bank!",
+		COFRAO_TUTORIAL = "No cash for rookies! Finish the tutorial: follow the arrow!",
 
 		-- LOCKED CASES: Zé Gazua's workshop (Config.Malas)
 		MALA_LOOK = "SEE CASES",
@@ -1958,5 +1981,10 @@ return {
 		RACE_FAST = "That one didn't count: you skipped a piece of the street!",
 		-- the Snooze Express, the desert train (Game/Train)
 		TRAIN_SLAM = "Door slam!",
+		-- the Fruit Wheel (Game/Wheel; on screen, WheelRide)
+		WHEEL_SIGN = "FRUIT WHEEL",
+		WHEEL_RULER = "RIDERS MUST BE\nTALLER THAN\nTHE CRAB",
+		PROMPT_WHEEL = "Ride",
+		PROMPT_WHEEL_NAME = "Fruit Wheel",
 	},
 }

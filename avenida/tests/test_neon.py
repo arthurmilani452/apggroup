@@ -23,6 +23,7 @@ import neon  # noqa: E402
 import neon_chao  # noqa: E402
 import props  # noqa: E402
 import shops  # noqa: E402
+import travessas  # noqa: E402
 import world  # noqa: E402
 from common import RNG  # noqa: E402
 from decor import B, C, D, FLOOR, frame, rod, sign  # noqa: E402
@@ -99,16 +100,17 @@ def _zone4(mp):
 # ---------------------------------------------------------------------------- asfalto molhado e poças
 
 def test_wet_asphalt_in_the_neon_city(mapa):
-    """A pista é a mesma faixa de sempre (de x = 45 até 1645, 36 de largura, topo em 0,12), agora em uma peça Avenue por zona aberta
-    (cada uma com o asfalto dela, ruas.GROUND) e uma para as fechadas: a da Cidade Neon (zona 4, exatamente) molhada, com Reflectance
+    """A pista é uma faixa só (da boca da avenida ao fim da zona 8, de sarjeta a sarjeta, topo em 0,12), em uma peça Avenue por zona aberta
+    (cada uma com o asfalto dela, travessas.ZONES) e uma para as fechadas: a da Cidade Neon (zona 4, exatamente) molhada, com Reflectance
     0,25; as outras secas."""
     mp, _, _ = mapa
     pieces = sorted((p for p in mp.children if p.name == "Avenue"), key=lambda p: _pos(p)[0])
     spans = [(_pos(p)[0] - _size(p)[0] / 2, _pos(p)[0] + _size(p)[0] / 2) for p in pieces]
-    cuts = [45, 245, 445, *ZONE4, 1045, 1645]
+    cuts = [world.zone_x0(n) for n in range(1, 7)] + [world.X0 + common.MAP["AvenueLength"]]
+    assert cuts[3:5] == [*ZONE4]
     assert [(round(a, 3), round(b, 3)) for a, b in spans] == list(zip(cuts, cuts[1:])), spans
     for p, (a, b) in zip(pieces, spans):
-        assert _size(p)[2] == 36 and _pos(p)[2] == 0 and _pos(p)[1] + _size(p)[1] / 2 == pytest.approx(world.ROAD)
+        assert _size(p)[2] == 2 * travessas.ASPHALT and _pos(p)[2] == 0 and _pos(p)[1] + _size(p)[1] / 2 == pytest.approx(world.ROAD)
         wet = a == ZONE4[0]
         assert p.props.get("Reflectance", 0) == (pytest.approx(neon.WET["reflect"]) if wet else 0), (a, b)
 
@@ -133,7 +135,8 @@ def test_puddles_on_the_wet_road(mapa):
     assert len(puddles) == neon.PUDDLES["count"], len(puddles)
     road = [p for p in mp.children if p.name == "Avenue"]
     others = [t for t in _flat_tops(mp) if t[0] != "Puddle"]
-    marks = {"LaneLine", "LaneGlow", "Dash", "DashGlow", "Zebra", "Manhole", "ManholeHole", "ManholeBar"}
+    marks = {"LaneLine", "LaneGlow", "Dash", "DashGlow", "Zebra", "Manhole", "ManholeHole", "BumpStripe", "SlowText", "RoadArrowShaft", "RoadArrowHead",
+             "RoadPatchTar", "Stud", "CornerRoad"}
     for p in puddles:
         x, y, z = _pos(p)
         h, d, _ = _size(p)
@@ -144,7 +147,7 @@ def test_puddles_on_the_wet_road(mapa):
         assert neon.PUDDLES["d"][0] <= d <= neon.PUDDLES["d"][1]
         for flag in ("CanCollide", "CanTouch", "CanQuery", "CastShadow"):
             assert p.props.get(flag) is False, flag
-        assert _in_zone4(x - r) and _in_zone4(x + r) and abs(z) + r <= 18 - 2.5, (x, z)
+        assert _in_zone4(x - r) and _in_zone4(x + r) and abs(z) + r <= travessas.LINE - 2.0, (x, z)
         bottom, top = y - h / 2, y + h / 2
         assert bottom > world.ROAD and top - world.ROAD >= 0.02
         for name, t, (x0, x1, z0, z1), q in others:
@@ -313,14 +316,14 @@ def test_neon_manholes_steam(mapa):
 # ---------------------------------------------------------------------------- barraquinhas
 
 def test_food_stalls_off_the_paths(mapa):
-    """4 barraquinhas de lanche (BarracaLanche) na Cidade Neon, viradas para a pista, logo depois da calçada (desde 25/12 uma delas mora no
-    beco do Arcade, virada para a travessa: builder/neon_chao.py): só a Hitbox (o
+    """As barraquinhas de lanche (BarracaLanche) da Cidade Neon, viradas para a pista, logo depois da calçada (o gerador põe 4; desde 25/12
+    ficam 2, para haver menos letreiro: uma na calçada e a do beco do Arcade, virada para a travessa: builder/neon_chao.py): só a Hitbox (o
     balcão) colide; a Hitbox fica fora da pista e da calçada (a 1 stud dela), fora da frente das faixas de pedestre (com 2 de
     folga), longe das lojas e dos pilares dos arcos, e não encosta em nada que colide; o letreiro LANCHES é do jogo (a
     chave NEON_SNACKS), Color_Toldo e Color_Neon repintam o toldo e o neon, e Blink pisca o neon."""
     mp, _, _ = mapa
     stalls = _anchors(_zone4(mp), {"BarracaLanche"})
-    assert len(stalls) == neon.STALL_COUNT
+    assert neon.STALL_COUNT == 4 and len(stalls) == 2
     solid = []
     for p in _walk(mp):
         if p.cls in PART_CLASSES and p.props.get("CanCollide", True) is not False and p.name != "Anchor":

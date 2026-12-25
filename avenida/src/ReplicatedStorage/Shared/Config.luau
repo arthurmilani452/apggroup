@@ -838,6 +838,9 @@ Config.Armored = {
 	-- põe o próprio boneco de lado (Slide studs/s). Nunca derruba nem machuca
 	Ahead = { Long = 8, Half = 4.4, Patience = 3, Slide = 26 },
 	Stay = 70, Cash = 9, -- a pausa do pastel; e, estourado, quanto ainda fica antes de ir embora mancando
+	-- o teto: aconteça o que acontecer, Out segundos depois de sair ele já sumiu (430 do relógio: a corrida, no 450, precisa da rua). Quando o tempo
+	-- que sobra é só o da viagem e da pausa, com a folga Spare, ele não freia mais para quem fica na frente
+	Out = 280, Spare = 5,
 	-- a vida: batendo sem parar, um sozinho leva Base segundos e cada pessoa a mais soma PerPlayer (com 7, 27; na prática, 30 a 45). Conta quem
 	-- bateu nos últimos Active. Na rua ela não passa de RoadFloor: quem quebra é sempre a turma da praça
 	Fight = { Base = 19, PerPlayer = 1.35, Active = 10, RoadFloor = 0.5 },
@@ -1337,6 +1340,8 @@ Config.Terrain = {
 		Material = "LeafyGrass",
 		Blend = 2,
 		Road = { Half = 39 }, -- pista, guias e calçadas (|z| até 35) nas zonas de Grass, com folga
+		-- a travessa da zona de Grass (a Rua do Fiado, builder/travessas.py): X do meio, meia largura e até que |z| vai, com folga
+		Streets = { { X = 261.5, Half = 20, To = 172 } },
 		Plaza = { Radius = 50 }, -- 16 lados em volta da praça (raio da praça 45)
 		Path = { Width = 20, Inside = 4 }, -- caminho de 8 + bordas de pedra (9,3) + folga de voxel e de mistura
 		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad, o FarmPad, a mesa do plano e o palco da esteira
@@ -2125,6 +2130,22 @@ Config.Trampoline = { Height = 30, CarryHeight = 8, Cooldown = 0.5, Reach = 7, D
 -- e outra; a raiz fica Hang studs abaixo do cabo (o builder/zipline.py tem o mesmo); Rate toques no prompt por segundo
 Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, Rate = 2 }
 
+-- A Roda das Frutas (a roda-gigante da Praia): Shared/WheelRides faz as contas; no servidor, o Game/Wheel; na tela, o StarterPlayerScripts/WheelRide.
+-- O tamanho dela vem do mapa (builder/fruit_wheel.py: os atributos do modelo FruitWheel). Graus, studs e segundos
+Config.Wheel = {
+	Idle = 3, -- vazia, o ritmo de sempre: uma volta em 2 minutos (graus/s)
+	Cruise = 16.5, Ramp = 15, -- com gente: a subida até o alto leva uns 12 s; a arrancada e a freada (graus/s²)
+	Lead = 0.25, -- o servidor avisa cada mudança do giro este tanto antes de ela valer: dá tempo de chegar em todas as telas
+	Load = 1.2, Unload = 0.9, -- a cabine espera embaixo enquanto a pessoa senta, e enquanto sai
+	Top = 7, -- parada lá em cima: a cena da avenida e o tempo de apertar o PULA!
+	Past = 50, -- o PULA! ainda vale até tantos graus depois do alto
+	Cooldown = 2, Rate = 2, Slack = 4, -- entre uma volta e outra; toques no prompt por segundo; a folga na distância do prompt
+	Swing = { Push = 2.8, Spring = 14, Drag = 1.1, Max = 1.8 }, -- o balanço da cabine: até Max graus (elas quase se encostam)
+	-- o voo de guarda-sol: Speed para a frente, caindo Fall por segundo, depois de um pulinho (Hop, com Gravity até o guarda-sol segurar); vira Turn
+	-- graus/s. O servidor confere com folga: Slack studs de distância, High de altura e Late segundos
+	Fly = { Speed = 34, Fall = 9, Hop = 14, Gravity = 40, Turn = 90, Slack = 24, High = 9, Late = 2.5 },
+}
+
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
@@ -2142,7 +2163,8 @@ Config.Tutorial = {
 	ZoneCheck = 0.5, -- de quanto em quanto tempo o servidor confere se o jogador entrou na zona 1 (passo 1) (s)
 	Zone1 = "Zone1", -- peça de Workspace.Zones que conta como "chegou na Pastelaria"
 	TargetShop = "Pastelaria", -- passos 1 e 2: o caixa dessa loja
-	WeaponId = "Chinelo", -- passo 5: a arma a comprar
+	WeaponId = "Chinelo", -- passo 5: a arma a comprar (qualquer outra também serve: StartRules.Armed)
+	Enough = 5, -- a partir desta entrega o passo 5 vale como feito
 	FarmLevel = 2, -- passo 4 vale como feito a partir deste nível de Farm
 	-- pílula no topo
 	PillW = 400, PillH = 46, PillWProgress = 520, ProgressW = 150, Gap = 6,
@@ -2762,6 +2784,25 @@ Config.Models = {
 	Cone = 128025120667946,
 	Coqueiro = 124554006443349,
 	Coroa = 77664084348668,
+	-- o Banco Cofrão por dentro e as peças do robô (art/blender/CofraoDentro.py): 0 até o envio
+	CofraoFuradeira = 0,
+	CofraoMontanha = 0,
+	CofraoParede = 0,
+	CofraoPilhaMoeda = 0,
+	CofraoPilhaNota = 0,
+	CofraoPilhaOuro = 0,
+	CofraoPorta = 0,
+	CofraoRelogio = 0,
+	CofraoRoboBase = 0,
+	CofraoRoboBraco = 0,
+	CofraoRoboCorpo = 0,
+	CofraoRoboMao = 0,
+	CofraoRoboPe = 0,
+	CofraoRoboPerna = 0,
+	CofraoSaguao = 0,
+	CofraoSala = 0,
+	CofraoTubo = 0,
+	-- fim do Banco Cofrão por dentro
 	DecodComum = 71382025447570,
 	DecodEpico = 106020176464774,
 	DecodRaro = 118703709393379,
@@ -3043,7 +3084,6 @@ Config.Models = {
 	RelogioCuco = 99664764756786,
 	RelogioPendulo = 110937647290185,
 	RoboCorda = 109796312351853,
-	RodaGigante = 128605075184123,
 	RuaAgua = 0,
 	RuaBocaLobo = 0,
 	RuaBueiro = 0,
@@ -3165,6 +3205,22 @@ Config.Models = {
 	Podio = 0,
 	CronometroPlaca = 0,
 	CapivaraJuiza = 0,
+	-- a Roda das Frutas (art/blender/RodaFrutas.py, builder/fruit_wheel.py): a roda, o deck, o siri, as seis cabines e o guarda-sol de quem pula.
+	-- 0 = ainda não enviado: ficam os blocos
+	RodaFrutas = 0,
+	RodaBase = 0,
+	SiriRoda = 0,
+	CabineAbacaxi = 0,
+	CabineCaju = 0,
+	CabineCoco = 0,
+	CabineLimao = 0,
+	CabineManga = 0,
+	CabineMelancia = 0,
+	GuardaSolVoo = 0,
+	-- o beco da Cidade Neon (art/blender/Beco.py). 0 = ainda não enviado: ficam os blocos
+	BecoArcade = 0,
+	GatoBandido = 0,
+	PlacaMolhado = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -3380,14 +3436,16 @@ Config.Race = {
 	Grid = { Behind = 4, Gap = 4.6, PerRow = 9, Back = 5 }, -- os lugares atrás da linha: um do lado do outro
 	-- LARGADA POR VEZ: quem corre mais espera Share da diferença para o mais lento, nunca mais que Most
 	Handicap = { Share = 0.6, Most = 14 },
-	-- ARRANCADA: um toque só, em volta do JÁ! de cada um (Early antes, Late depois: 0,35 s ao todo). Lag = quanto a rede pode atrasar o aviso
-	Dash = { Early = 0.1, Late = 0.25, Times = 1.25, Seconds = 3, Lag = 0.7 },
+	-- ARRANCADA: um toque só, em volta do JÁ! de cada um (Early antes, Late depois: 0,35 s ao todo). Lag = quanto a rede pode atrasar o aviso; num
+	-- celular lento vale o ping que o servidor mede, até Most
+	Dash = { Early = 0.1, Late = 0.25, Times = 1.25, Seconds = 3, Lag = 0.25, Most = 0.7 },
 	-- GARRAFINHAS: três fileiras por zona (Rows = em que parte da zona), cada uma em PerRow das faixas (Lanes, no Z; longe das viaturas paradas). Cada
 	-- um pega as suas. Reach é menos que meia faixa: correr reto pelo meio não pega nenhuma, tem de mirar
 	Bottle = { Rows = { 0.25, 0.5, 0.75 }, Lanes = { -12.5, -7.5, -2.5, 2.5, 7.5, 12.5 }, PerRow = 3, Reach = 2.4, Times = 1.2, Seconds = 2.5 },
 	-- a conferência do servidor: olha a cada Check; Slack = quanto alguém pode aparecer à frente do que as pernas dele dão (mais que isso, a corrida
-	-- dele não vale); Loose = a folga na linha de chegada
-	Check = 0.1, Slack = 30, Loose = 2,
+	-- dele não vale); Loose = a folga na linha de chegada; Settle = só confere o lugar da pessoa a partir de tanto antes da vez dela: a posição antiga
+	-- que ainda chega da tela logo depois da perua não conta
+	Check = 0.1, Slack = 30, Loose = 2, Settle = 1,
 	-- o prêmio, em minutos da máquina de dinheiro da pessoa. Join = participou (correu pelo menos JoinPart do caminho) e não chegou a tempo; Own =
 	-- bateu o próprio tempo. As primeiras Full do dia pagam cheio; as outras, Rest disso
 	Prize = { Places = { 2.5, 1.8, 1.4 }, Finish = 0.9, Join = 0.4, JoinPart = 0.4, Own = 0.5, Full = 3, Rest = 0.25 },

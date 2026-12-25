@@ -8,9 +8,11 @@
 	          ArmoredRules.Eta(s)             - quanto falta, andando no ritmo dele, até parar na praça
 	          ArmoredRules.Local(s, x, z)     - o ponto visto do carro: quanto à frente do meio e quanto de lado (positivo = direita)
 	          ArmoredRules.Gap(s, x, z)       - gente na mão dele: a quantos studs do para-choque (nil = fora do caminho)
-	  O estado (uma saída): ArmoredRules.New(now) -> { Phase, S, V, Since, Life, Hits }; Phase: "roll" (na rua), "parked" (na praça), "cash"
+	          ArmoredRules.Back(s)            - o mesmo, na volta: até sumir atrás do portão
+	  O estado (uma saída): ArmoredRules.New(now) -> { Phase, S, V, Start, Since, Life, Hits }; Phase: "roll" (na rua), "parked" (na praça), "cash"
 	  (estourado) e "leave" (indo embora)
-	          ArmoredRules.Tick(run, dt, now, gap)           - anda (gap = quem está na frente, em studs); devolve "parked", "leave" ou "gone" quando muda
+	          ArmoredRules.Tick(run, dt, now, gap)           - anda (gap = quem está na frente, em studs); devolve "parked", "leave" ou "gone" quando muda.
+	          Ninguém o segura na rua: C.Out segundos depois de sair ele já sumiu
 	          ArmoredRules.Strike(run, id, weapon, damage, now) - uma pancada: devolve true se contou e true se foi ela que estourou
 	          ArmoredRules.Stage(life)        - o amassado: 0 (novo) a 3
 	          ArmoredRules.Top(run)           - quem mais bateu: em segundos de pancada, para a arma fraca disputar de igual para igual
@@ -28,7 +30,7 @@ local C = Config.Armored
 local P, V = C.Path, C.Speed
 
 export type Run = {
-	Phase: string, S: number, V: number, Since: number, -- Since = quando entrou nesta fase
+	Phase: string, S: number, V: number, Start: number, Since: number, -- Start = quando saiu; Since = quando entrou nesta fase
 	Life: number, Wait: number, -- Wait = há quanto tempo tem gente na frente
 	Hits: { [number]: { Seconds: number, Count: number, Last: number, Rate: number } },
 }
@@ -113,22 +115,29 @@ local function drive(s: number, v: number, want: number, dt: number): (number, n
 	return s + speed * dt, speed
 end
 
--- a ida no ritmo dele, medida uma vez: o tempo em cada stud do caminho
-local clockAt: { number } = {}
-do
-	local s, v, t = 0, 0, 0
-	while s < PARK do
-		while #clockAt <= s do -- a mais de 20 studs/s, um passo de 0,05 s anda mais de 1 stud
+-- um pedaço do caminho no ritmo dele, medido uma vez: o tempo em cada stud
+local function measure(from: number, to: number): { number }
+	local clockAt: { number } = {}
+	local s, v, t = from, 0, 0
+	while s < to do
+		while #clockAt <= s - from do -- a mais de 20 studs/s, um passo de 0,05 s anda mais de 1 stud
 			table.insert(clockAt, t)
 		end
 		s, v = drive(s, v, cruise(s), 0.05)
 		t += 0.05
 	end
 	table.insert(clockAt, t)
+	return clockAt
 end
 
+local going, coming = measure(0, PARK), measure(PARK, END)
+
 function ArmoredRules.Eta(s: number): number
-	return if s >= PARK then 0 else clockAt[#clockAt] - clockAt[math.clamp(math.floor(s) + 1, 1, #clockAt)]
+	return if s >= PARK then 0 else going[#going] - going[math.clamp(math.floor(s) + 1, 1, #going)]
+end
+
+function ArmoredRules.Back(s: number): number
+	return coming[#coming] - coming[math.clamp(math.floor(s - PARK) + 1, 1, #coming)]
 end
 
 ---------------------------------------------------------------------
@@ -136,7 +145,7 @@ end
 ---------------------------------------------------------------------
 
 function ArmoredRules.New(now: number): Run
-	return { Phase = "roll", S = 0, V = 0, Since = now, Life = 1, Wait = 0, Hits = {} }
+	return { Phase = "roll", S = 0, V = 0, Start = now, Since = now, Life = 1, Wait = 0, Hits = {} }
 end
 
 local function enter(run: Run, phase: string, now: number): string
@@ -144,13 +153,24 @@ local function enter(run: Run, phase: string, now: number): string
 	return phase
 end
 
+-- já gastou toda a folga com gente na frente? Daqui em diante o tempo só dá para a viagem e a pausa inteira
+local function tight(run: Run, now: number): boolean
+	local need = ArmoredRules.Back(run.S) + (if run.Phase == "roll" then ArmoredRules.Eta(run.S) + C.Stay + C.Cash else 0)
+	return now + need + C.Spare >= run.Start + C.Out
+end
+
 function ArmoredRules.Tick(run: Run, dt: number, now: number, gap: number?): string?
-	if run.Phase == "parked" then
+	if now - run.Start >= C.Out then
+		return "gone"
+	elseif run.Phase == "parked" then
 		return if now - run.Since >= C.Stay then enter(run, "leave", now) else nil
 	elseif run.Phase == "cash" then
 		return if now - run.Since >= C.Cash then enter(run, "leave", now) else nil
 	end
 	local want = cruise(run.S)
+	if gap and tight(run, now) then
+		gap = nil -- a tela de quem está na frente põe o boneco de lado; ele não derruba nem machuca
+	end
 	if gap and gap < C.Ahead.Long then
 		run.Wait += dt
 		want = math.min(want, if run.Wait < C.Ahead.Patience then V.Crawl else V.Push)

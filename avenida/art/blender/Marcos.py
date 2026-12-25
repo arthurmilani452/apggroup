@@ -5,9 +5,6 @@ base e as peças que se mexem). Desenho animado: formas redondas, cantos chanfra
     de arco e olhos-de-boi, casa do relógio com um mostrador em CADA face (aro dourado, marcas das horas) e telhado de
     sino vermelho com pináculo dourado. Os ponteiros de cada face são peças que se mexem (Ponteiro e PonteiroMin na
     frente, Ponteiro2..4 / PonteiroMin2..4 nas outras), desenhados apontando para as 12
-  RodaGigante: roda-gigante da Praia: plataforma com faixa, quatro cavaletes brancos em sapatas, eixo, e a Roda (a peça
-    que gira): dois aros de neon rosa, raios, cubo dourado e 12 cápsulas redondas coloridas por fora do aro (bola com
-    cinta e janela redonda dos dois lados: girando, a cápsula parece sempre igual)
   Moinho: cata-vento de fazenda do Deserto: torre de treliça em 4 pernas, plataforma de madeira, cabeça vermelha, leme
     com estrela, a bomba d'água embaixo e as Pas (a peça que gira): roda de 16 pás vermelhas e brancas em dois aros
   TorreNeon: torre de TV da Cidade Neon: pódio escuro com neon e portas acesas, haste que afina com faixas de neon, três
@@ -198,52 +195,6 @@ def torre_relogio():
     lathe(m, "Telhado", ROOF_RED, prof, rot=(0, 45, 0), segments=4)
     m.sphere("Aro", GOLD, 0.45, pos=(0, 38.1, 0), segments=10, rings=6, material="Metal")
     m.cylinder("Aro", GOLD, 1.5, 0.14, pos=(0, 39.25, 0), radius2=0.02, segments=6, material="Metal")
-    return m
-
-
-# ---------------------------------------------------------------------------
-# roda-gigante
-# ---------------------------------------------------------------------------
-
-def roda_gigante():
-    w = landmarks.WHEEL
-    m = lp.Model("RodaGigante", limit=TRIS, view=(0.55, 0.35, -1.4), sharp=SHARP)
-    m.pivot()
-    m.spin("Roda", *landmarks.SPIN["RodaGigante"]["Roda"])
-    dw, dh, dd = w["deck"]
-    hub, R = w["hub"], w["r"]
-    rbox(m, "Base", CONCRETE, (dw, dh, dd), (0, dh / 2, 0), bevel=0.3)
-    rbox(m, "Faixa", TEAL, (dw + 0.12, 0.34, dd + 0.12), (0, dh - 0.32, 0), bevel=0.1)
-    fx, fz = w["foot"]
-    sx, sy, sz = w["foot_size"]
-    lz = w["leg_top_z"]
-    for kx in (-1, 1):
-        for kz in (-1, 1):
-            rbox(m, "Sapata", CONCRETE_DARK, (sx, sy, sz), (kx * fx, dh + sy / 2, kz * fz), bevel=0.15)
-            tube(m, "Estrutura", WHITE, (kx * fx, dh + sy - 0.2, kz * fz), (0, hub, kz * lz), w["leg"], segments=8)
-    for kz in (-1, 1):  # a travessa de cada cavalete
-        y = 10.0
-        t = (y - dh - sy) / (hub - dh - sy)
-        xl, zl = fx * (1 - t), fz + (lz - fz) * t
-        tube(m, "Estrutura", WHITE, (-xl, y, kz * zl), (xl, y, kz * zl), 0.26, segments=6)
-    m.cylinder("Eixo", STEEL, 4.0, 0.5, pos=(0, hub, 0), axis="Z", segments=12, material="Metal")
-    # a Roda: aros, cubo, raios, travessas e as cápsulas por fora do aro
-    for kz in (-1, 1):
-        m.torus("Roda", PINK, R, 0.42, pos=(0, hub, kz * 0.9), rot=(90, 0, 0), segments=28, tube_segments=5, material="Neon")
-    m.cylinder("Roda", GOLD, 2.2, 1.3, pos=(0, hub, 0), axis="Z", segments=14, material="Metal")
-    n = w["pods"]
-    for k in range(n):
-        a = 2 * math.pi * k / n
-        ca, sa = math.cos(a), math.sin(a)
-        for kz in (-1, 1):
-            tube(m, "Roda", WHITE, (1.15 * ca, hub + 1.15 * sa, kz * 0.85), (R * ca, hub + R * sa, kz * 0.9), 0.19, segments=4)
-        tube(m, "Roda", WHITE, (R * ca, hub + R * sa, -0.95), (R * ca, hub + R * sa, 0.95), 0.2, segments=4)
-        pr = w["pod_r"]
-        tube(m, "Roda", WHITE, (R * ca, hub + R * sa, 0), ((pr - 0.9) * ca, hub + (pr - 0.9) * sa, 0), 0.3, segments=4)
-        c = (pr * ca, hub + pr * sa, 0.0)
-        m.sphere("Roda", POD_COLORS[k % len(POD_COLORS)], w["pod"], pos=c, segments=8, rings=6)
-        m.cylinder("Roda", WHITE, 0.36, w["pod"] + 0.27, pos=c, axis="Z", segments=10)
-        m.cylinder("Roda", WINDOW, 2 * w["pod"] + 0.06, 0.8, pos=c, axis="Z", segments=8)
     return m
 
 
@@ -475,7 +426,7 @@ def totem_posto():
 
 
 def build():
-    return [torre_relogio(), roda_gigante(), moinho(), torre_neon(), obelisco(), totem_posto()]
+    return [torre_relogio(), moinho(), torre_neon(), obelisco(), totem_posto()]
 
 
 if __name__ == "__main__":
