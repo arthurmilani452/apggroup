@@ -1362,3 +1362,12 @@ task.spawn(function()
 		warn("[ClientMain] GangFX falhou:", err)
 	end
 end)
+-- entrar no Ferro-Velho: a cena antes do painel e o gambá que vende lá (no mapa e no canto do painel)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("JunkScene")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] JunkScene falhou:", err)
+	end
+end)
