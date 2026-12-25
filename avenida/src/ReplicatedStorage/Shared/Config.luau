@@ -3289,6 +3289,17 @@ Config.Models = {
 	PecaBateria = 0,
 	PecaPezinho = 0,
 	-- fim do Delegado Robô
+	-- o nome e as frases em inglês do que já estava no jogo só em português (art/blender/NomesIngles.py): 0 = ainda não enviado, e aí o
+	-- português continua para todos
+	CasaDentro1En = 0,
+	CasaDentro2En = 0,
+	CasaDentro3En = 0,
+	NomeBrinquedosEn = 0,
+	NomeMuseuEn = 0,
+	NomePadariaEn = 0,
+	NomeRelojoariaEn = 0,
+	NomeSorveteriaEn = 0,
+	-- fim dos nomes em inglês
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que

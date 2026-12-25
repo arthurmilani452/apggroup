@@ -18,6 +18,7 @@ import cartao  # noqa: E402
 import cofrao  # noqa: E402
 import porco  # noqa: E402
 import interiors  # noqa: E402
+import nomes_ingles  # noqa: E402
 import small_shops  # noqa: E402
 
 AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
@@ -52,9 +53,10 @@ PENDING_MODELS = frozenset({**small_shops.max_triangles(), **interiors.max_trian
 
 def seen(row):
     """Os triângulos do modelo que uma pessoa vê. O nome em letras 3D tem uma malha por idioma ("languages" no models.json, do lowpoly) e a tela
-    de cada um mostra só a do dela (WorldSigns.localizeMesh): conta a língua mais pesada."""
+    de cada um mostra só a do dela (WorldSigns.localizeMesh): conta a língua mais pesada. O nome em inglês num modelo à parte (builder/
+    nomes_ingles.py) entra no lugar da letra antiga, que já está na conta do prédio: soma só o que passar dela."""
     by = (row.get("languages") or {}).values()
-    return row["triangles"] - sum(by) + max(by, default=0)
+    return max(0, row["triangles"] - sum(by) + max(by, default=0) - nomes_ingles.replaced(row.get("name")))
 
 
 def test_map_models_stats():

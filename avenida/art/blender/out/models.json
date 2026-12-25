@@ -77849,5 +77849,557 @@
   },
   "drawn": 2485,
   "script": "Tunel.py"
+ },
+ {
+  "name": "NomeBrinquedosEn",
+  "triangles": 704,
+  "limit": 2500,
+  "parts": [
+   "AmareloEn_FFC928",
+   "LaranjaEn_FF8A2A",
+   "LetraEn_FFFDF5",
+   "Pivot",
+   "PranchaEn_2F7DD1",
+   "VerdeEn_4DB65A",
+   "VermelhoEn_E8453C"
+  ],
+  "part_centers": {
+   "AmareloEn_FFC928": [
+    -1.469,
+    11.674,
+    -3.48
+   ],
+   "LaranjaEn_FF8A2A": [
+    -2.95,
+    11.75,
+    -3.48
+   ],
+   "LetraEn_FFFDF5": [
+    0.043,
+    11.693,
+    -3.594
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PranchaEn_2F7DD1": [
+    0.0,
+    11.68,
+    -2.92
+   ],
+   "VerdeEn_4DB65A": [
+    2.95,
+    11.75,
+    -3.48
+   ],
+   "VermelhoEn_E8453C": [
+    1.475,
+    11.68,
+    -3.48
+   ]
+  },
+  "min": [
+   -12.05,
+   -0.05,
+   -3.878
+  ],
+  "max": [
+   12.05,
+   13.03,
+   0.05
+  ],
+  "center": [
+   0.0,
+   6.49,
+   -1.914
+  ],
+  "size": [
+   24.1,
+   13.08,
+   3.928
+  ],
+  "longest": 24.1,
+  "pivot": true,
+  "drawn": 734,
+  "languages": {
+   "En": 692
+  },
+  "script": "NomesIngles.py"
+ },
+ {
+  "name": "NomeMuseuEn",
+  "triangles": 1420,
+  "limit": 2500,
+  "parts": [
+   "LetraEn_FFF3D6",
+   "Pivot"
+  ],
+  "part_centers": {
+   "LetraEn_FFF3D6": [
+    0.0,
+    9.624,
+    -7.451
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -21.12,
+   -0.05,
+   -17.502
+  ],
+  "max": [
+   21.12,
+   15.029,
+   2.6
+  ],
+  "center": [
+   0.0,
+   7.49,
+   -7.451
+  ],
+  "size": [
+   42.24,
+   15.079,
+   20.102
+  ],
+  "longest": 42.24,
+  "pivot": true,
+  "drawn": 1960,
+  "languages": {
+   "En": 1408
+  },
+  "script": "NomesIngles.py"
+ },
+ {
+  "name": "NomePadariaEn",
+  "triangles": 797,
+  "limit": 2500,
+  "parts": [
+   "LetraEn_FFFDF5",
+   "Pivot"
+  ],
+  "part_centers": {
+   "LetraEn_FFFDF5": [
+    0.012,
+    11.544,
+    -3.32
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -8.334,
+   -0.05,
+   -3.5
+  ],
+  "max": [
+   8.359,
+   12.23,
+   0.05
+  ],
+  "center": [
+   0.012,
+   6.09,
+   -1.725
+  ],
+  "size": [
+   16.693,
+   12.28,
+   3.55
+  ],
+  "longest": 16.693,
+  "pivot": true,
+  "drawn": 848,
+  "languages": {
+   "En": 785
+  },
+  "script": "NomesIngles.py"
+ },
+ {
+  "name": "NomeRelojoariaEn",
+  "triangles": 528,
+  "limit": 2500,
+  "parts": [
+   "LetraEn_FFE3A0",
+   "Pivot"
+  ],
+  "part_centers": {
+   "LetraEn_FFE3A0": [
+    -0.019,
+    11.68,
+    -3.323
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -6.782,
+   -0.05,
+   -3.506
+  ],
+  "max": [
+   6.743,
+   12.36,
+   0.05
+  ],
+  "center": [
+   -0.019,
+   6.155,
+   -1.728
+  ],
+  "size": [
+   13.524,
+   12.41,
+   3.556
+  ],
+  "longest": 13.524,
+  "pivot": true,
+  "drawn": 560,
+  "languages": {
+   "En": 516
+  },
+  "script": "NomesIngles.py"
+ },
+ {
+  "name": "NomeSorveteriaEn",
+  "triangles": 895,
+  "limit": 2500,
+  "parts": [
+   "AguaEn_2EC4B6",
+   "BordaEn_FFF4E6",
+   "CocoEn_6B3A23",
+   "LetraEn_FFFDF5",
+   "Pivot",
+   "PlacaEn_FF6F61"
+  ],
+  "part_centers": {
+   "AguaEn_2EC4B6": [
+    0.0,
+    11.82,
+    -3.57
+   ],
+   "BordaEn_FFF4E6": [
+    0.0,
+    11.68,
+    -3.54
+   ],
+   "CocoEn_6B3A23": [
+    3.349,
+    11.68,
+    -3.52
+   ],
+   "LetraEn_FFFDF5": [
+    0.006,
+    11.68,
+    -3.614
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PlacaEn_FF6F61": [
+    0.0,
+    11.68,
+    -3.075
+   ]
+  },
+  "min": [
+   -12.05,
+   -0.05,
+   -3.788
+  ],
+  "max": [
+   12.05,
+   13.03,
+   0.05
+  ],
+  "center": [
+   0.0,
+   6.49,
+   -1.869
+  ],
+  "size": [
+   24.1,
+   13.08,
+   3.838
+  ],
+  "longest": 24.1,
+  "pivot": true,
+  "drawn": 994,
+  "languages": {
+   "En": 883
+  },
+  "script": "NomesIngles.py"
+ },
+ {
+  "name": "CasaDentro1En",
+  "triangles": 834,
+  "limit": 3000,
+  "parts": [
+   "LetraEn_22202A",
+   "LetraEn_E23832",
+   "LetraEn_FAFAF6",
+   "LetraEn_FFCC3A",
+   "LetraEn_FFF6E0",
+   "Pivot",
+   "TampaEn_2C70CE",
+   "TampaEn_3ABAB0",
+   "TampaEn_4A1E68",
+   "TampaEn_6092D6",
+   "TampaEn_B6B0A8",
+   "TampaEn_CE9C64",
+   "TampaEn_E0B478"
+  ],
+  "part_centers": {
+   "LetraEn_22202A": [
+    8.492,
+    6.221,
+    -25.159
+   ],
+   "LetraEn_E23832": [
+    17.36,
+    1.203,
+    -10.709
+   ],
+   "LetraEn_FAFAF6": [
+    -0.064,
+    12.714,
+    -7.126
+   ],
+   "LetraEn_FFCC3A": [
+    0.709,
+    0.14,
+    -28.434
+   ],
+   "LetraEn_FFF6E0": [
+    0.168,
+    10.003,
+    -43.16
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TampaEn_2C70CE": [
+    25.408,
+    13.327,
+    -6.516
+   ],
+   "TampaEn_3ABAB0": [
+    -10.997,
+    12.584,
+    -7.345
+   ],
+   "TampaEn_4A1E68": [
+    0.0,
+    10.1,
+    -43.22
+   ],
+   "TampaEn_6092D6": [
+    25.404,
+    13.312,
+    -6.642
+   ],
+   "TampaEn_B6B0A8": [
+    0.756,
+    0.12,
+    -28.447
+   ],
+   "TampaEn_CE9C64": [
+    21.55,
+    1.897,
+    -5.94
+   ],
+   "TampaEn_E0B478": [
+    14.206,
+    0.22,
+    -17.566
+   ]
+  },
+  "min": [
+   -25.54,
+   -0.05,
+   -43.22
+  ],
+  "max": [
+   25.408,
+   13.939,
+   0.05
+  ],
+  "center": [
+   -0.066,
+   6.945,
+   -21.585
+  ],
+  "size": [
+   50.948,
+   13.989,
+   43.27
+  ],
+  "longest": 50.948,
+  "pivot": true,
+  "drawn": 918,
+  "languages": {
+   "En": 822
+  },
+  "script": "CasasIngles.py"
+ },
+ {
+  "name": "CasaDentro2En",
+  "triangles": 730,
+  "limit": 3000,
+  "parts": [
+   "LetraEn_E23832",
+   "LetraEn_FFCC3A",
+   "Pivot",
+   "TampaEn_2C70CE",
+   "TampaEn_AC7242",
+   "TampaEn_FAFAF6"
+  ],
+  "part_centers": {
+   "LetraEn_E23832": [
+    7.702,
+    12.166,
+    -18.082
+   ],
+   "LetraEn_FFCC3A": [
+    -15.828,
+    10.332,
+    -34.86
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TampaEn_2C70CE": [
+    25.842,
+    12.87,
+    -6.224
+   ],
+   "TampaEn_AC7242": [
+    -15.739,
+    10.87,
+    -34.88
+   ],
+   "TampaEn_FAFAF6": [
+    4.349,
+    12.524,
+    -18.035
+   ]
+  },
+  "min": [
+   -18.117,
+   -0.05,
+   -36.034
+  ],
+  "max": [
+   25.842,
+   19.076,
+   0.05
+  ],
+  "center": [
+   3.862,
+   9.513,
+   -17.992
+  ],
+  "size": [
+   43.959,
+   19.126,
+   36.084
+  ],
+  "longest": 43.959,
+  "pivot": true,
+  "drawn": 760,
+  "languages": {
+   "En": 718
+  },
+  "script": "CasasIngles.py"
+ },
+ {
+  "name": "CasaDentro3En",
+  "triangles": 832,
+  "limit": 3000,
+  "parts": [
+   "Frente_LetraEn_FAF8F2",
+   "Frente_TampaEn_E23038",
+   "LetraEn_2CB6EC_Neon",
+   "Pisca_LetraEn_EC2270_Neon",
+   "Pivot",
+   "TampaEn_24202E"
+  ],
+  "part_centers": {
+   "Frente_LetraEn_FAF8F2": [
+    -13.399,
+    9.4,
+    -0.51
+   ],
+   "Frente_TampaEn_E23038": [
+    -13.4,
+    9.4,
+    -0.49
+   ],
+   "LetraEn_2CB6EC_Neon": [
+    -0.06,
+    15.95,
+    -40.62
+   ],
+   "Pisca_LetraEn_EC2270_Neon": [
+    -0.105,
+    12.8,
+    -40.57
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TampaEn_24202E": [
+    0.0,
+    14.1,
+    -41.08
+   ]
+  },
+  "min": [
+   -16.356,
+   -0.05,
+   -41.38
+  ],
+  "max": [
+   7.0,
+   17.2,
+   0.05
+  ],
+  "center": [
+   -4.678,
+   8.575,
+   -20.665
+  ],
+  "size": [
+   23.356,
+   17.25,
+   41.43
+  ],
+  "longest": 41.43,
+  "pivot": true,
+  "drawn": 832,
+  "languages": {
+   "En": 552
+  },
+  "script": "CasasIngles.py"
  }
 ]

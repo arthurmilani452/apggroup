@@ -307,6 +307,8 @@ class Exporter:
                                    key=attributes(lp).get("TextKey"), **({"hand": True} if num(lp.get("Font"), 0) in HAND_FONTS else {})))
             if "Font" in lp and int(lp["Font"].text) in HAND:
                 self.texts[-1]["font"] = int(lp["Font"].text)
+            if num(lp.get("BackgroundTransparency"), 0) < 1 and "BackgroundColor3" in lp:  # a etiqueta com fundo (o nome da zona no tapume)
+                self.texts[-1]["bg"] = color3(lp["BackgroundColor3"])
             border = next((i for i in lab.findall("Item") if i.get("class") == "UIStroke"), None)
             if border is not None:
                 self.texts[-1]["textStroke"] = color3(props_of(border).get("Color"))
@@ -350,6 +352,8 @@ class Exporter:
                     self.swaps[-1]["tone"] = attrs["NightTone"]
                 if attrs.get("NightSign") is True:
                     self.swaps[-1]["sign"] = True
+            if isinstance(attrs.get("Covers"), str):  # o nome em inglês por cima do que o prédio já trazia (builder/nomes_ingles.py)
+                self.swaps[-1]["covers"] = attrs["Covers"]
             if isinstance(attrs.get("Traffic"), (int, float)):  # o semáforo (Task 32): a fase
                 self.swaps[-1]["traffic"] = int(attrs["Traffic"])
             if abs(r[3]) > 1e-6:  # inclinada em volta do Z do modelo (CFrame.Angles(0, yaw, tilt): R10 = sen(tilt))

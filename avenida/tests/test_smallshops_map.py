@@ -19,6 +19,7 @@ import common  # noqa: E402
 import hideouts  # noqa: E402
 import interiors  # noqa: E402
 import museum  # noqa: E402
+import nomes_ingles  # noqa: E402
 import shops  # noqa: E402
 import small_shops as small  # noqa: E402
 import trampolines  # noqa: E402
@@ -143,10 +144,12 @@ def _inside(sid):
 def test_lots_are_empty(mapa):
     """Nada do mapa entra no terreno: nem âncora de modelo (com 1 stud de folga), nem peça que se vê ou que colide (fora o chão). Só o beco da
     Neon (builder/neon_chao.py) encosta, por fora, no Arcade: nasce no pé da parede dos fundos e não passa da parede para dentro da sala. E a
-    plaquinha do cartão do ladrão (builder/cartao.py) fica na parede da frente, do lado da porta: quem confere o lugar dela é o test_cartao."""
+    plaquinha do cartão do ladrão (builder/cartao.py) fica na parede da frente, do lado da porta: quem confere o lugar dela é o test_cartao. O
+    nome em inglês (builder/nomes_ingles.py) é da própria loja, no ponto da fachada: quem confere é o test_ingles."""
     ws, folder, _, anchors = mapa
     mine = {id(i) for i in _walk(folder)}
     names = set(small.max_triangles()) | {kind for side in small.SIDES.values() for kind, _, _ in side} | {"PlacaCartao"}  # e os detalhes das paredes dela
+    names |= {nomes_ingles.model_name(sid) for sid in IDS}
     for sid in IDS:
         cx, cz, w, d = small.footprint(sid)
         near = [(n, p) for n, p, _, _ in anchors if n not in names and _hits(p, p, (cx, cz, w + 2, d + 1))]
@@ -374,12 +377,12 @@ def test_block_sign_leaves_with_the_blocks(mapa):
 
 
 def test_part_count_per_shop(mapa):
-    """Cada lojinha tem no máximo 57 peças, com a base da lâmpada de alarme (o mapa inteiro tem teto, test_part_budget). Eram 46: a sala, o
+    """Cada lojinha tem no máximo 58 peças, com a base da lâmpada de alarme (o mapa inteiro tem teto, test_part_budget). Eram 46: a sala, o
     balcão e o que se mexe entraram em três âncoras, cada uma com o ponto dela, a versão em blocos e o que colide (seis móveis na Sorveteria
-    e no Arcade)."""
+    e no Arcade). E o ponto do nome em inglês (invisível, nomes_ingles.py)."""
     _, _, models, _ = mapa
     counts = {sid: sum(1 for p in _walk(models[sid]) if p.get("class") in PART_CLASSES) for sid in IDS}
-    assert max(counts.values()) <= 57, counts
+    assert max(counts.values()) <= 58, counts
 
 
 def test_models_follow_the_contract():

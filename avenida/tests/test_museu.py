@@ -87,10 +87,10 @@ def test_museum_is_its_own_folder(mapa):
 
 def test_museum_lot_is_empty(mapa):
     """Nada do mapa entra no prédio: nem âncora de modelo (com 2 studs de folga), nem peça que colide. Só a plaquinha do cartão do ladrão
-    encosta, na parede da frente (o lugar dela é do test_cartao)."""
+    encosta, na parede da frente (o lugar dela é do test_cartao), e as letras em inglês do próprio prédio (test_ingles)."""
     ws, folder, _, anchors = mapa
     mine = {id(i) for i in _walk(folder)}
-    near = [(n, p) for n, p, _, _ in anchors if n not in (museum.BUILDING, museum.RELIC, "PlacaCartao") and _inside(p[0], p[2], 2.0)]
+    near = [(n, p) for n, p, _, _ in anchors if n not in (museum.BUILDING, museum.RELIC, "NomeMuseuEn", "PlacaCartao") and _inside(p[0], p[2], 2.0)]
     assert near == []
     hits = []
     for p, cs in _blocking(ws):
