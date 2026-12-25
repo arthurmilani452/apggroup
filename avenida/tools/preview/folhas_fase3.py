@@ -1096,7 +1096,7 @@ def desenho_resumo(desenho, pasta):
         ("31", "Estoque", f"{por} roubos por loja a cada {rodada // 60} min"),
         ("32", "Relógio", "chip no topo: tempo e estoque"),
         ("33", "Itens", f"26 itens; Lendário em {chance}% das rodadas"),
-        ("34", "Esteira", f"substitui a Velocidade: {nivel} níveis, de 16 a 32"),
+        ("34", "Esteira", f"substitui a Velocidade: {nivel} níveis, de 40 a 120 km/h"),
         ("35", "ASSALTO!", "soco de câmera e volta no primeiro roubo"),
         ("36", "Caixa", "braços, gaveta, notas e anel ao segurar E"),
         ("37", "Alarme", "farol, luzes vermelhas e borda da tela"),
