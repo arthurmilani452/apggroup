@@ -1442,7 +1442,7 @@ Config.UI = {
 		-- a cor por ação (o ActionKey do prompt); o que não está aqui é azul
 		Colors = {
 			PROMPT_ROB = "Red", PROMPT_STEAL = "Red", PROMPT_MUSEUM = "Red", PROMPT_GRAB = "Orange", PROMPT_PICKUP = "Orange", PROMPT_COLLECT = "Green",
-			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", PROMPT_HACK = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
+			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", PROMPT_HACK = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink", PLAZA_PROMPT = "Pink",
 			PROMPT_ENTER = "Green", PROMPT_RAID = "Red", PROMPT_LEAVE = "Teal",
 		},
 	},
@@ -2651,6 +2651,8 @@ Config.Models = {
 	BoloMorango = 87631792158720,
 	BombaFumaca = 84138354911833,
 	BonecoNeve = 103414555252265,
+	BonecoOlindaLadrao = 0, -- Praça do mês, Carnaval (art/blender/PracaMes.py)
+	BonecoOlindaPolicial = 0,
 	Cachorro = 100005246990168,
 	Cacto = 138211133684625,
 	CactoChapeu = 127720645470811,
@@ -2855,6 +2857,7 @@ Config.Models = {
 	Maquina8 = 99087438332134,
 	Maquina9 = 133851399412389,
 	MaquinaGarra = 131027379545929,
+	MascaraPenas = 0, -- o prêmio do Carnaval, de vestir (Shared/Costume)
 	Mesa = 130844633209182,
 	MesaSorvete = 100138244071620,
 	MilkShake = 96676647815127,
@@ -2967,6 +2970,7 @@ Config.Models = {
 	SacoAreia = 123652645904783,
 	SacoRasgado = 88045745315889,
 	Semaforo = 136669977910617,
+	Serpentina = 0, -- Praça do mês, Carnaval
 	Skate = 80115282675239,
 	SolaCarimbo = 120804962394163,
 	SonhoOuro = 126513022115787,
@@ -2999,6 +3003,7 @@ Config.Models = {
 	TravaVazia = 129952656753608,
 	Trave = 124665154223167,
 	TremBrinquedo = 140103307276508,
+	TrioEletrico = 0, -- Praça do mês, Carnaval
 	TufoFlores = 134317653790218,
 	UrsoGigante = 127985395629115,
 	VaraPesca = 106078648964488,
@@ -3476,6 +3481,7 @@ Config.Analytics = {
 	TopNow = "top10_geral", -- ranking: entrou no Top 10 dos mais ricos
 	TopWeek = "top10_semana", -- ranking: entrou no Top 10 de quem mais ganhou na semana
 	NatalGift = "natal_presente", -- Natal: abriu o presente do dia (valor: o número do presente)
+	PlazaGift = "praca_presente", -- Praça do mês: pegou o presente do dia (valor: quantos dias diferentes neste tema; campo: theme)
 	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
 	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
 }
@@ -3552,6 +3558,53 @@ Config.Natal = {
 	-- a neve que cai (na tela, StarterPlayerScripts/Weather): em todas as zonas e na praça, menos no Vulcão; os campos são os do
 	-- Config.Weather (a da Montanha Nevada, mais leve)
 	Weather = { Kind = "Neve", Rate = 45, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
+}
+
+---------------------------------------------------------------------
+-- PRAÇA DO MÊS: depois do Natal, o lugar da árvore ganha um tema por mês e um presentinho por dia (Game/PlazaMonth; as contas no
+-- Shared/PlazaMonthRules; na tela, StarterPlayerScripts/PlazaMonth). Sem tema valendo, a praça é a de sempre, com o chafariz. O cenário é
+-- o do tema que vale quando o servidor LIGA e fica até ele fechar; o presente segue a data certa.
+---------------------------------------------------------------------
+Config.PlazaMonth = {
+	Test = nil :: string?, -- o Id de um tema: vale fora da data (só testes e fotos; no Natal, nem assim). Nunca publicar ligado
+	UtcOffset = -3, -- o tema e o dia do presente viram à meia-noite de Brasília
+	Tick = 5, -- de quanto em quanto tempo o servidor confere se o dia (ou o tema) virou (s)
+	FarmSeconds = 180, -- o dinheiro do presente, pela regra do Natal: tantos segundos da renda da máquina do jogador
+	Days = 3, -- no 3º dia diferente do mesmo tema, o prêmio dele (Prize) fica para sempre
+	Hold = 0.5, PromptDistance = 12, Rate = 2, -- segurar E (s), alcance do prompt (studs) e pedidos por segundo por jogador
+	GiverAt = { 0, 1.3, 8.2 }, -- o ponto do presente, o mesmo do Ladrão Noel: quem dá está ali no modelo do palco, de frente para o disco de nascer
+	PromptUp = 2.6, -- o prompt fica no peito dele (studs acima do pé)
+	-- os temas, na ordem do calendário. From e To: { ano, mês, dia } de Brasília, os dois dias valem inteiros. O Id leva o ano: ano que vem é
+	-- outro Id, e a conta dos 3 dias recomeça (o prêmio já ganho fica). Um tema nunca encosta em outro nem no Natal: o praca_mes_spec confere.
+	--   Stage  o modelo que entra no lugar do chafariz, com o bicho que dá o presente em GiverAt (as Hitboxes do chafariz ficam embaixo dele)
+	--   Hits   a colisão do palco: { x, y, z, sx, sy, sz } no frame do modelo (y = 0 no pé do chafariz); com um 7º número = 1, cilindro em pé
+	--   Beat   as batidas por minuto; Movers: as peças que se mexem no ritmo, rótulo = { Pivot, Axis (iguais ao models.json), Turn (graus) ou
+	--          Slide (studs) para cada lado, Beats (batidas de cada vaivém), Phase (0 a 1) }
+	--   Lights as luzes de noite, como as da árvore; Scene: os enfeites em volta, no máximo 8: { modelo, x, y, z, giro em graus, escala }
+	--   Gifts  o presente do dia n (na roda): Money = vezes o dinheiro acima, e uma ferramenta da fuga; Prize: o enfeite do 3º dia (Config.Store)
+	--   PlazaSound  o som de fundo da praça (sem a água do chafariz); Music: a música no palco, a chave no AssetIds ("" = nenhuma ainda)
+	Themes = {
+		{
+			Id = "Carnaval2027", From = { 2027, 2, 9 }, To = { 2027, 2, 28 },
+			Name = "PLAZA_CARNAVAL", Giver = "PLAZA_CARNAVAL_GIVER",
+			Stage = "TrioEletrico",
+			Hits = {} :: { { number } },
+			Beat = 104,
+			Movers = {} :: { [string]: any },
+			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = {} :: { { number } } },
+			Scene = {} :: { { any } },
+			Gifts = { { Money = 1, Banana = 1 }, { Money = 1, Smoke = 1 } },
+			Prize = "Penas",
+			PlazaSound = "som_bairro", Music = "",
+		},
+		-- RASCUNHO dos próximos (só a ideia: sem modelo, nada disto existe no jogo). Cada um entra aqui em cima, na ordem, quando a arte ficar pronta:
+		-- PÁSCOA, 8 de março a 4 de abril (a Páscoa é dia 28): um ovo gigante com porta de cofre, e o tatu de orelhas de pano escondendo os ovos
+		-- FESTA JUNINA, 1 a 30 de junho: a fogueira com o caldeirão de quentão de mentira, bandeirinhas de nota e o gato na sanfona
+		-- FÉRIAS, 1 a 31 de julho: a piscina de plástico roubada, a capivara na boia e o pombo de salva-vidas
+		-- FOLCLORE, 1 a 31 de agosto: o redemoinho do Saci levando os malotes, com o Boitatá de lanterna
+		-- DIA DAS BRUXAS com cara de Brasil, 10 a 31 de outubro (31 é também o Dia do Saci): a moranga gigante mascarada e o morcego que vende pipoca
+		-- NATAL, de 1º de dezembro a 6 de janeiro: não é um tema daqui; é só pôr as datas novas no Config.Natal
+	} :: { any },
 }
 
 ---------------------------------------------------------------------
@@ -3749,6 +3802,7 @@ Config.UI.Missions = {
 -- (lugar 72045209584971), a do jogo no ar: nunca inventar um. Os de Id 0 esperam o dono criar o item no Roblox: é só pôr o número aqui.
 -- Price é só o preço escrito enquanto o Roblox não responde: quem manda é o preço do item lá.
 -- Kind: "Pass" (uma vez, para sempre), "Product" (cada compra), "Free" (de todo mundo), "Gift" (só vem dentro de outro) e "Page" (na página do jogo).
+-- "Prize": ninguém compra; é de quem ganhou no jogo (a Praça do mês: data.Plaza.Own) e só aparece para essa pessoa.
 -- Type: "Dance" | "Outfit" | "Trail" (o que a pessoa escolhe usar). Gives: o que vem junto. Rob / Farm: quantas vezes o roubo e a máquina rendem.
 ---------------------------------------------------------------------
 Config.Store = {
@@ -3759,7 +3813,7 @@ Config.Store = {
 	},
 	-- as cartelas que abrem uma escolha: tudo do Type, na ordem
 	Groups = {
-		Outfits = { "Vovo", "Ninja", "Caramelo" },
+		Outfits = { "Vovo", "Ninja", "Caramelo", "Penas" },
 		Dances = { "Britadeira", "Sanfona", "Pombo", "Posto" },
 		Trails = { "Rabiola", "Troco" },
 	} :: { [string]: { string } },
@@ -3787,6 +3841,7 @@ Config.Store = {
 		Caramelo = { Kind = "Pass", Id = 2133172509, Price = 69, Type = "Outfit" },
 		Rabiola = { Kind = "Pass", Id = 2132804177, Price = 39, Type = "Trail" },
 		Troco = { Kind = "Pass", Id = 2133332564, Price = 39, Type = "Trail" },
+		Penas = { Kind = "Prize", Type = "Outfit" }, -- a máscara de penas: três dias diferentes no Carnaval da praça
 	} :: { [string]: any },
 	-- a roda de danças (DanceWheel): a ordem em volta; no meio, a do VIP. Every: o respiro entre duas (s)
 	Wheel = { Order = { "Ventilador", "Britadeira", "Sanfona", "Varal", "Pombo", "Posto" }, Vip = "Dono", Every = 1.2, Button = "H" },

@@ -23,6 +23,7 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Sistemas que ligam sozinhos (cada tarefa nova acrescenta o nome aqui). Se um der erro, os outros continuam.
 -- Models vem primeiro: carrega os modelos 3D em Models3D antes de alguém montar terreno, malote ou arma.
 -- Natal (só na época do evento) entre o Models, que deixa a árvore pronta, e o Swaps, que troca as âncoras que ele muda.
+-- PlazaMonth (o tema do mês na praça) no mesmo lugar do Natal e pela mesma razão; no Natal ele não faz nada.
 -- TerrainBuilder monta o chão (grama, areia, mar) antes de qualquer jogador nascer.
 -- ShopStock (o estoque da rodada) liga antes do Shops, que confere e gasta o estoque em cada roubo.
 -- Loot (os itens das vitrines) depois do ShopStock, de quem recebe a virada da rodada; o alarme e o malote ele pega no Registry na hora.
@@ -40,7 +41,7 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Armored (o carro-forte de cada 10 minutos) depois do NoteRain, que solta o prêmio; quem bate nele é o Combat, que pergunta onde ele está.
 -- Clima (o clima maluco de cada 10 minutos) depois do NoteRain, que solta as notas da chuva de dinheiro; os Guards e a Police perguntam a ele.
 -- Store (a loja de Robux) depois do Escape, de quem pinta o skate, e do Economy, que manda o que o jogador tem.
-local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "NightVault", "Trophies", "Rebirth", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
+local SYSTEMS: { string } = { "Models", "Natal", "PlazaMonth", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "NightVault", "Trophies", "Rebirth", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
