@@ -9,6 +9,8 @@ O molde do museum_check: os módulos de verdade de avenida/src no lugar dos do l
 (builder/cofrao.py), longe do mapa e em cima de um chão só dele (a zona 6 ainda não abriu), e jogadores falsos (tabela com UserId e um corpo R15
 ancorado) entregues pelo Cofrao.Source. O golpe corre inteiro pelo código do jogo: Cofrao.Begin e Cofrao.Ask (o que o prompt e o remoto chamam),
 Shops (alarme, Robbed), Carry (malote, peso, entrega e pagamento), Guards com o corpo dos robôs (GuardBody, CofraoRobo) e Escape (o par de bueiros).
+Junto com quem pode levar dinheiro vão uma conta recém-criada e uma pessoa sem a arma do golpe: ajudam a furar e não levam nada, nem do chão. (O
+Triggered de um prompt não se dispara de script: o roteiro ganha uma porta para o "Pegar" do malote caído.)
 A furadeira, a cena, o cofre e a porta correm no tempo de verdade; só a espera de reabrir é adiantada (o relógio que o Cofrao.Step recebe).
 A FÍSICA NÃO RODA: os robôs "perseguem" pelo estado da IA, e o voo do tubo é a conta do CofraoRules.Launch (tests/cofrao_spec). As telas ficam
 no cofrao_ui_check.py.
@@ -38,6 +40,10 @@ def game_sources():
         if name not in seen:
             seen.add(name)
             pending.extend(game_check.game_requires(texts[name]))
+    pick = "prompt.Triggered:Connect(function(who: Player)\n\t\tonPickup(d, who)\n\tend)"
+    if texts["Carry"].count(pick) != 1:
+        raise SystemExit("o Carry não liga mais o Pegar do malote caído como antes (atualize o cofrao_check.py)")
+    texts["Carry"] = texts["Carry"].replace(pick, "_G.Pick[model] = function(who)\n\t\tonPickup(d, who)\n\tend")
     return [(n, t) for n, t in sorted(texts.items()) if n in seen]
 
 
@@ -68,6 +74,7 @@ def build_script():
 
 
 BODY = r"""
+_G.Pick = {} -- o "Pegar" de cada malote caído
 buildNode(TREE, Workspace)
 local Config = require(Shared.Config)
 local C, B = Config.Cofrao, Config.BigHeists.Cofrao
@@ -136,7 +143,8 @@ end
 local function fake(name, x, z, y, weapons)
 	nextId -= 1
 	local attrs = {}
-	local data = { Stats = { Robberies = 0, Delivered = 0 }, Weapons = weapons or {}, Blueprints = {}, Decoders = {}, Pistons = {}, Parts = 0 }
+	-- quem não diz as armas é alguém que já pode levar dinheiro do Banco: tutorial terminado e a arma que o golpe pede
+	local data = { Tutorial = Config.Tutorial.Steps + 1, Stats = { Robberies = 0, Delivered = 0 }, Weapons = weapons or { Soco = 1, [B.Weapon] = 1 }, Blueprints = {}, Decoders = {}, Pistons = {}, Parts = 0 }
 	local p = { Name = name, UserId = nextId, Parent = Players, Character = rigAt(name, x, z, y), CharacterRemoving = noop, attrs = attrs, profile = { Data = data },
 		GetAttribute = function(_, k) return attrs[k] end, SetAttribute = function(_, k, v) attrs[k] = v end }
 	table.insert(crowd, p)
@@ -251,6 +259,13 @@ local ok, err = pcall(function()
 	put(b, -6, 24)
 	task.wait(0.35)
 	r.help = { state("Crew"), state("Rate") / before }
+	-- a conta recém-criada e quem não tem a arma também furam, e já ouvem o que vai faltar lá dentro
+	local new, bare = fake("Cofrao_Nova", 3, 21, nil, { Soco = 1 }), fake("Cofrao_SemArma", 5, 24, nil, { Soco = 1, PeDeCabra = 1, Estilingue = 1 })
+	new.profile.Data.Tutorial = 0
+	task.wait(0.35)
+	r.helpers = { state("Crew"), state("Rate") / before, noted(new, "COFRAO_TUTORIAL"), noted(bare, "COFRAO_WEAPON"), noted(a, "COFRAO_WEAPON") + noted(b, "COFRAO_WEAPON") }
+	put(new, 0, 6) put(bare, -20, 10)
+	task.wait(0.25)
 	-- 4) esfriar: só quem está na porta, e do amarelo em diante
 	waitFor(function() local _, heat = R.At({ Stamp = state("Stamp"), Progress = 0, Rate = 0, Heat = state("Heat"), Warm = state("Warm") }, clock()) return heat >= 0.62 end, 8)
 	Cofrao.Ask(c, "Cool")
@@ -333,12 +348,27 @@ local ok, err = pcall(function()
 	task.wait(0.35)
 	r.other = { Carry.Get(c) and Carry.Get(c).Amount, noted(c, "ROB_CARRYING"), c.attrs.CofraoMask }
 	put(c, 0, 12)
-	-- um malote caído lá dentro
+	-- de carona: a conta nova e quem não tem a arma passam por cima das pilhas e pedem pela tela. Nada, e nenhum aviso a mais
+	for k = 3, 5 do
+		put(new, C.Piles[k][2], C.Piles[k][3]) put(bare, C.Piles[k + 5][2], C.Piles[k + 5][3])
+		task.wait(0.15)
+		Cofrao.Ask(new, "Grab", k) Cofrao.Ask(bare, "Grab", k + 5)
+	end
+	r.barred = { bags = Carry.IsCarrying(new) or Carry.IsCarrying(bare), masks = { new.attrs.CofraoMask, bare.attrs.CofraoMask }, why = { new.attrs.CofraoBarred, bare.attrs.CofraoBarred },
+		free = a.attrs.CofraoBarred == nil and b.attrs.CofraoBarred == nil, notes = { noted(new, "COFRAO_TUTORIAL"), noted(bare, "COFRAO_WEAPON") },
+		counted = told(new, "Robbed") ~= nil or told(bare, "Robbed") ~= nil or (new.attrs.CofraoMask or 0) + (bare.attrs.CofraoMask or 0) > 0 }
+	-- um malote caído lá dentro: quem não pode levar pilha também não leva o que outra pessoa derrubou
 	local lost = fake("Cofrao_Perdido", C.Piles[10][2], C.Piles[10][3])
 	waitFor(function() return Carry.IsCarrying(lost) end, 1)
 	Carry.Drop(lost, "knocked")
 	r.lostIn = #Workspace.Drops:GetChildren()
 	gone(lost)
+	local fallen = Workspace.Drops:GetChildren()[1]
+	put(new, C.Piles[10][2] + 1, C.Piles[10][3]) put(bare, C.Piles[10][2] - 1, C.Piles[10][3])
+	_G.Pick[fallen](new)
+	_G.Pick[fallen](bare)
+	r.floor = { fallen.Parent ~= nil, Carry.IsCarrying(new) or Carry.IsCarrying(bare), noted(new, "COFRAO_TUTORIAL"), noted(bare, "COFRAO_WEAPON") }
+	put(new, 0, 6) put(bare, -20, 10)
 
 	-- 9) o tempo acaba com A e B lá dentro: o tubo cospe os dois, com o malote
 	put(a, -14, 58) put(b, 3, 33)
@@ -366,6 +396,19 @@ local ok, err = pcall(function()
 	task.wait(1.2)
 	r.lostOut = {}
 	for _, d in Workspace.Drops:GetChildren() do table.insert(r.lostOut, frame:PointToObjectSpace(d:GetPivot().Position).Z) end
+	-- na praça, quem tem a arma pega o malote que caiu; a conta nova continua sem poder
+	local rest = Workspace.Drops:GetChildren()[1]
+	if rest then
+		local at = frame:PointToObjectSpace(rest:GetPivot().Position)
+		put(new, at.X + 1, at.Z, C.Plaza)
+		_G.Pick[rest](new)
+		local armed = fake("Cofrao_Armado", at.X - 1, at.Z, C.Plaza)
+		_G.Pick[rest](armed)
+		local m = Carry.Get(armed)
+		r.rest = { Carry.IsCarrying(new), if m then m.Amount else 0, if m then m.ShopId else "", rest.Parent == nil }
+		gone(armed)
+	end
+	gone(new) gone(bare)
 	r.logs = {}
 	for _, l in logs do if l.name == C.Event then table.insert(r.logs, l.value) end end
 	Cofrao.Begin(c)
@@ -491,6 +534,7 @@ def check(result):
     row(near(r.get("downSecs"), down, 1.0), f"ele reinicia em {down:g} s ({r.get('downSecs')})")
     h = r.get("help") or [0, 0]
     row(h[0] == 2 and near(h[1], 1.5, 0.01), f"mais uma pessoa na porta: uma vez e meia ({h})")
+    row(r.get("helpers") == [4, 2.5, 1, 1, 0], f"a conta recém-criada e quem não tem a arma também furam, e ouvem uma vez o que vai faltar ({r.get('helpers')})")
     row(r.get("coolFar") is True and near((r.get("cool") or [1])[0], 0, 0.02), f"ESFRIAR vale para quem está na porta, e só ({r.get('coolFar')}, {r.get('cool')})")
     row(r.get("boiled") is True and near(r.get("boilSecs"), boil + 0.25, 0.5) and r.get("stallRate") == 0 and r.get("stallCool") is True,
         f"sem esfriar ela ferve em {boil:g} s e engasga ({r.get('boilSecs')})")
@@ -509,6 +553,11 @@ def check(result):
     row(r.get("heists") == 1 and (r.get("robbed") or {}).get("shopId") == "Cofrao", f"conta um golpe só ({r.get('heists')}, {r.get('robbed')})")
     row(r.get("askFar") is True and r.get("ask") == 30000 and r.get("junk") == 30000, f"pedido da tela: de perto vale uma vez; de longe ou torto, nada ({r.get('askFar')}, {r.get('ask')}, {r.get('junk')})")
     row(r.get("other") == [60, 1, 0], f"com outro malote nas costas não pega, e é avisado uma vez ({r.get('other')})")
+    x = r.get("barred") or {}
+    row(x.get("bags") is False and x.get("counted") is False and x.get("masks") == [0, 0] and x.get("why") == ["COFRAO_TUTORIAL", "COFRAO_WEAPON"] and x.get("free") is True and x.get("notes") == [1, 1],
+        f"mas não levam pilha nenhuma de carona, nem ouvem de novo ({x})")
+    row(r.get("floor") == [True, False, 2, 2], f"nem o malote do Banco que outra pessoa derrubou: ele fica no chão e o aviso diz o que falta ({r.get('floor')})")
+    row(r.get("rest") == [False, 42000, "Cofrao", True] or r.get("rest") == [False, 30000, "Cofrao", True], f"quem tem a arma pega o que caiu, e leva o que ele valia ({r.get('rest')})")
     row(near(r.get("openSecs"), opened, 0.4) and r.get("closing") == [True, False], f"o cofre fecha em {opened:g} s ({r.get('openSecs')}, {r.get('closing')})")
     t = r.get("tube") or [{}, {}]
     secs = sorted((q or {}).get("Seconds", 0) for q in t)

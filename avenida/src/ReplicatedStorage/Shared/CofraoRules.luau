@@ -16,6 +16,10 @@
 	  CofraoRules.View(run): View                  os números para a tela, com o quanto andam por segundo: ela completa sozinha entre um aviso e outro
 	  CofraoRules.At(view, now): (number, number)  o progresso e o calor (0 a 1) nesta hora
 	  CofraoRules.Zone(heat): string               "Green" | "Yellow" | "Red"
+	Quem leva o dinheiro (furar, qualquer um fura):
+	  CofraoRules.May(data): (boolean, string?)    pelo save: o tutorial terminado e a arma que o golpe pede (BigHeists.Cofrao.Weapon), ou uma melhor.
+	                                               Se não, a chave do aviso que diz o que falta
+	  CofraoRules.MayPick(malote, data)            o mesmo para um malote do chão: só o do Banco pergunta
 	Lugares no quadro do prédio (X, Y, Z em studs):
 	  CofraoRules.InVault / InLobby / InRoom(x, y, z)  dentro do cofre (com o vão da porta), do saguão, da salinha do bueiro
 	  CofraoRules.AtDoor(x, y, z)                  perto o bastante da porta para ajudar
@@ -38,6 +42,7 @@ Só para a tela (Config.CofraoLook):
 	  CofraoRules.Shot(t, aspect): (eye, look, lens)  a câmera da cena da porta, numa tela tantas vezes mais larga que alta
 ]]
 local Config = require(script.Parent.Config)
+local HeistBook = require(script.Parent.HeistBook)
 local NoteRules = require(script.Parent.NoteRules)
 
 export type Run = { Phase: string, Until: number, Progress: number, Heat: number, StallUntil: number, Alone: number?, Crew: number, At: number }
@@ -51,6 +56,25 @@ local C = Config.Cofrao
 local D, H = C.Drill, C.Heat
 local L = Config.CofraoLook
 local LONG = 1 -- um passo mais longo que isto (o servidor engasgou) conta como este: ninguém ferve nem termina no susto
+
+-- sem isto, uma conta nova pegava carona na abertura de outra pessoa e fazia, na primeira entrega, o dinheiro do jogo inteiro até a zona 5
+function CofraoRules.May(data: any): (boolean, string?)
+	if type(data) ~= "table" then
+		return false, nil -- o save ainda não chegou
+	elseif (tonumber(data.Tutorial) or 0) <= Config.Tutorial.Steps then
+		return false, "COFRAO_TUTORIAL"
+	elseif not HeistBook.Ready((HeistBook.Find(C.Id) or Config.BigHeists[C.Id]) :: any, data.Weapons) then
+		return false, "COFRAO_WEAPON"
+	end
+	return true, nil
+end
+
+function CofraoRules.MayPick(m: any, data: any): (boolean, string?)
+	if type(m) == "table" and m.ShopId == C.Id then
+		return CofraoRules.May(data)
+	end
+	return true, nil
+end
 
 function CofraoRules.New(now: number, seconds: number?): Run
 	local closed = seconds ~= nil and seconds > 0

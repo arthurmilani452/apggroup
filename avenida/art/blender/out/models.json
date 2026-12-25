@@ -68093,6 +68093,691 @@
   "pivot": true
  },
  {
+  "name": "BecoArcade",
+  "triangles": 2030,
+  "limit": 2200,
+  "parts": [
+   "Bocal_F4ECE2",
+   "Braco_5C2868",
+   "Cano_CE54A8",
+   "Fundo_22163A",
+   "Grelha_686486",
+   "Lampada_FFCE70_Neon",
+   "Moldura_8668DC",
+   "Pata_FF84C4",
+   "Pivot",
+   "Rodape_382A7A"
+  ],
+  "part_centers": {
+   "Bocal_F4ECE2": [
+    -14.22,
+    7.03,
+    -0.2
+   ],
+   "Braco_5C2868": [
+    7.216,
+    6.2,
+    -0.56
+   ],
+   "Cano_CE54A8": [
+    7.211,
+    6.035,
+    -0.775
+   ],
+   "Fundo_22163A": [
+    -22.6,
+    0.085,
+    -4.4
+   ],
+   "Grelha_686486": [
+    -22.6,
+    0.12,
+    -4.4
+   ],
+   "Lampada_FFCE70_Neon": [
+    -14.22,
+    7.03,
+    -0.79
+   ],
+   "Moldura_8668DC": [
+    -0.33,
+    7.03,
+    13.31
+   ],
+   "Pata_FF84C4": [
+    -18.03,
+    4.687,
+    4.72
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_382A7A": [
+    -0.34,
+    0.975,
+    13.31
+   ]
+  },
+  "min": [
+   -24.5,
+   -0.05,
+   -6.3
+  ],
+  "max": [
+   18.02,
+   12.16,
+   27.3
+  ],
+  "center": [
+   -3.24,
+   6.055,
+   10.5
+  ],
+  "size": [
+   42.52,
+   12.21,
+   33.6
+  ],
+  "longest": 42.52,
+  "pivot": true,
+  "drawn": 2164,
+  "script": "Beco.py"
+ },
+ {
+  "name": "GatoBandido",
+  "triangles": 1790,
+  "limit": 1900,
+  "parts": [
+   "Comida_8E422A",
+   "Comida_E43E38",
+   "Focinho_FFEED0",
+   "Listra_CE5C1C",
+   "Mascara_2C224E",
+   "Olho_1C1C24",
+   "Olho_BAEC60",
+   "Olho_FCFAF4",
+   "Orelha_FF92AE",
+   "Palito_F0D096",
+   "Pelo_FA9434",
+   "Pivot",
+   "Rabo_FA9434",
+   "Rabo_FFEED0"
+  ],
+  "part_centers": {
+   "Comida_8E422A": [
+    -2.613,
+    2.197,
+    -1.066
+   ],
+   "Comida_E43E38": [
+    -2.624,
+    2.209,
+    -1.057
+   ],
+   "Focinho_FFEED0": [
+    -0.34,
+    0.19,
+    -0.809
+   ],
+   "Listra_CE5C1C": [
+    -0.401,
+    1.43,
+    -0.511
+   ],
+   "Mascara_2C224E": [
+    -0.932,
+    1.432,
+    -0.848
+   ],
+   "Olho_1C1C24": [
+    -1.445,
+    0.997,
+    -1.293
+   ],
+   "Olho_BAEC60": [
+    -1.416,
+    1.167,
+    -1.231
+   ],
+   "Olho_FCFAF4": [
+    -1.516,
+    1.198,
+    -1.342
+   ],
+   "Orelha_FF92AE": [
+    -1.409,
+    1.478,
+    -0.963
+   ],
+   "Palito_F0D096": [
+    -2.537,
+    1.659,
+    -1.121
+   ],
+   "Pelo_FA9434": [
+    -0.136,
+    0.754,
+    -0.331
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_FA9434": [
+    2.726,
+    -0.733,
+    -0.665
+   ],
+   "Rabo_FFEED0": [
+    3.42,
+    -2.2,
+    -1.409
+   ]
+  },
+  "min": [
+   -2.971,
+   -2.43,
+   -1.697
+  ],
+  "max": [
+   3.644,
+   3.193,
+   0.92
+  ],
+  "center": [
+   0.337,
+   0.382,
+   -0.389
+  ],
+  "size": [
+   6.615,
+   5.623,
+   2.617
+  ],
+  "longest": 6.615,
+  "pivot": true,
+  "spin_axes": {
+   "Rabo": {
+    "point": [
+     2.55,
+     0.42,
+     -0.5
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 1870,
+  "script": "Beco.py"
+ },
+ {
+  "name": "PlacaMolhado",
+  "triangles": 461,
+  "limit": 480,
+  "parts": [
+   "Alca_D69018",
+   "Desenho_2C244A",
+   "Desenho_46BEEC",
+   "Pivot",
+   "Placa_FFCC34"
+  ],
+  "part_centers": {
+   "Alca_D69018": [
+    0.0,
+    3.168,
+    0.0
+   ],
+   "Desenho_2C244A": [
+    -0.0,
+    1.962,
+    0.0
+   ],
+   "Desenho_46BEEC": [
+    -0.0,
+    0.568,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_FFCC34": [
+    -0.0,
+    1.594,
+    0.0
+   ]
+  },
+  "min": [
+   -1.112,
+   -0.05,
+   -0.968
+  ],
+  "max": [
+   1.112,
+   3.298,
+   0.968
+  ],
+  "center": [
+   -0.0,
+   1.624,
+   0.0
+  ],
+  "size": [
+   2.224,
+   3.348,
+   1.937
+  ],
+  "longest": 3.348,
+  "pivot": true,
+  "drawn": 466,
+  "script": "Beco.py"
+ },
+ {
+  "name": "BalcaoJoalheria",
+  "triangles": 3185,
+  "limit": 3900,
+  "parts": [
+   "Diamante_BEF0FC",
+   "Espelho_B2D6E8",
+   "Fechadura_2A2030",
+   "Gaveta_FFD6DE",
+   "Laca_FAA4BC",
+   "Ouro_FFCA54",
+   "Pedra_2CC47A",
+   "Perola_FFF8EC",
+   "Pivot",
+   "Veludo2_B02650_Fabric",
+   "Veludo_821638_Fabric"
+  ],
+  "part_centers": {
+   "Diamante_BEF0FC": [
+    13.05,
+    10.325,
+    28.2
+   ],
+   "Espelho_B2D6E8": [
+    -1.733,
+    9.994,
+    29.771
+   ],
+   "Fechadura_2A2030": [
+    -1.564,
+    3.29,
+    24.5
+   ],
+   "Gaveta_FFD6DE": [
+    0.0,
+    3.65,
+    28.17
+   ],
+   "Laca_FAA4BC": [
+    0.0,
+    8.13,
+    29.042
+   ],
+   "Ouro_FFCA54": [
+    0.0,
+    7.746,
+    28.888
+   ],
+   "Pedra_2CC47A": [
+    0.0,
+    5.005,
+    27.078
+   ],
+   "Perola_FFF8EC": [
+    3.332,
+    6.785,
+    28.166
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Veludo2_B02650_Fabric": [
+    3.562,
+    6.58,
+    28.005
+   ],
+   "Veludo_821638_Fabric": [
+    0.0,
+    7.197,
+    28.655
+   ]
+  },
+  "min": [
+   -16.2,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   16.2,
+   15.492,
+   33.24
+  ],
+  "center": [
+   0.0,
+   7.721,
+   16.595
+  ],
+  "size": [
+   32.4,
+   15.542,
+   33.29
+  ],
+  "longest": 33.29,
+  "pivot": true,
+  "drawn": 3464,
+  "script": "SalaoJoalheria.py"
+ },
+ {
+  "name": "PisoJoalheria",
+  "triangles": 1130,
+  "limit": 1900,
+  "parts": [
+   "Junta_60483A",
+   "Marmore_806654",
+   "Pivot",
+   "Rosacea_1C5E44",
+   "Rosacea_CE8E28",
+   "Rosacea_FFCA54",
+   "Rosacea_FFE8C4"
+  ],
+  "part_centers": {
+   "Junta_60483A": [
+    0.0,
+    0.075,
+    28.05
+   ],
+   "Marmore_806654": [
+    0.0,
+    0.055,
+    28.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rosacea_1C5E44": [
+    0.0,
+    0.085,
+    27.585
+   ],
+   "Rosacea_CE8E28": [
+    0.0,
+    0.085,
+    26.646
+   ],
+   "Rosacea_FFCA54": [
+    0.0,
+    0.085,
+    27.75
+   ],
+   "Rosacea_FFE8C4": [
+    0.0,
+    0.1,
+    27.517
+   ]
+  },
+  "min": [
+   -41.9,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   41.9,
+   0.1,
+   54.0
+  ],
+  "center": [
+   0.0,
+   0.025,
+   26.975
+  ],
+  "size": [
+   83.8,
+   0.15,
+   54.05
+  ],
+  "longest": 83.8,
+  "pivot": true,
+  "drawn": 1140,
+  "script": "SalaoJoalheria.py"
+ },
+ {
+  "name": "SalaoJoalheria",
+  "triangles": 3487,
+  "limit": 4200,
+  "parts": [
+   "Abajur_96642E",
+   "Capitone_2C845C_Fabric",
+   "Concha_FFF8EC",
+   "Diamante_BEF0FC",
+   "Lambri_124032",
+   "Lambri_1C5E44",
+   "Lambri_2C845C",
+   "Neon_B07A3A_Neon",
+   "Nicho_821638_Fabric",
+   "Nicho_FFE8C4_Fabric",
+   "Ouro_FFCA54",
+   "Pedra_2CC47A",
+   "Pedra_EC3A5C",
+   "Pivot",
+   "Teto_123236",
+   "Veludo2_B02650_Fabric"
+  ],
+  "part_centers": {
+   "Abajur_96642E": [
+    0.0,
+    15.375,
+    28.0
+   ],
+   "Capitone_2C845C_Fabric": [
+    0.0,
+    11.4,
+    28.05
+   ],
+   "Concha_FFF8EC": [
+    18.595,
+    10.938,
+    36.16
+   ],
+   "Diamante_BEF0FC": [
+    -41.38,
+    6.75,
+    47.1
+   ],
+   "Lambri_124032": [
+    0.0,
+    3.8,
+    28.05
+   ],
+   "Lambri_1C5E44": [
+    0.0,
+    9.575,
+    28.05
+   ],
+   "Lambri_2C845C": [
+    0.0,
+    3.85,
+    28.05
+   ],
+   "Neon_B07A3A_Neon": [
+    0.0,
+    13.36,
+    44.0
+   ],
+   "Nicho_821638_Fabric": [
+    0.0,
+    17.17,
+    44.0
+   ],
+   "Nicho_FFE8C4_Fabric": [
+    0.0,
+    8.3,
+    43.25
+   ],
+   "Ouro_FFCA54": [
+    0.0,
+    9.1,
+    28.05
+   ],
+   "Pedra_2CC47A": [
+    0.408,
+    15.1,
+    28.0
+   ],
+   "Pedra_EC3A5C": [
+    -0.408,
+    15.1,
+    28.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Teto_123236": [
+    0.0,
+    17.2,
+    28.05
+   ],
+   "Veludo2_B02650_Fabric": [
+    0.0,
+    8.475,
+    39.3
+   ]
+  },
+  "min": [
+   -42.0,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   42.0,
+   17.2,
+   54.1
+  ],
+  "center": [
+   0.0,
+   8.575,
+   27.025
+  ],
+  "size": [
+   84.0,
+   17.25,
+   54.15
+  ],
+  "longest": 84.0,
+  "pivot": true,
+  "drawn": 3542,
+  "script": "SalaoJoalheria.py"
+ },
+ {
+  "name": "VivoJoalheria",
+  "triangles": 897,
+  "limit": 1050,
+  "parts": [
+   "Bailarina_2A2030",
+   "Bailarina_DED6EC",
+   "Bailarina_FAF8FC",
+   "Bailarina_FF70A0",
+   "Bailarina_FFAA3C",
+   "Bailarina_FFB0CE",
+   "Bailarina_FFCA54",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Bailarina_2A2030": [
+    -10.4,
+    11.37,
+    28.857
+   ],
+   "Bailarina_DED6EC": [
+    -10.4,
+    9.34,
+    30.216
+   ],
+   "Bailarina_FAF8FC": [
+    -10.4,
+    10.76,
+    29.189
+   ],
+   "Bailarina_FF70A0": [
+    -10.419,
+    8.148,
+    29.0
+   ],
+   "Bailarina_FFAA3C": [
+    -10.869,
+    9.122,
+    28.414
+   ],
+   "Bailarina_FFB0CE": [
+    -10.4,
+    8.618,
+    29.0
+   ],
+   "Bailarina_FFCA54": [
+    -10.4,
+    11.928,
+    28.477
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -12.732,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   0.05,
+   12.874,
+   30.969
+  ],
+  "center": [
+   -6.341,
+   6.412,
+   15.459
+  ],
+  "size": [
+   12.782,
+   12.924,
+   31.019
+  ],
+  "longest": 31.019,
+  "pivot": true,
+  "spin_axes": {
+   "Bailarina": {
+    "point": [
+     -10.4,
+     6.5,
+     29.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 917,
+  "script": "SalaoJoalheria.py"
+ },
+ {
   "name": "MesaoRelojoaria",
   "triangles": 1486,
   "limit": 1500,

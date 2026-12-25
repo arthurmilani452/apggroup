@@ -159,15 +159,54 @@ return function(t)
 	t.eq(M.Free(state), 2, "abriu a do meio: o lugar livre é o do meio")
 	t.eq(M.Deliver(state, bag(nil, { Mala = "Rara" }), 1, T0).Slot, 2, "e a nova vai para lá")
 	-- a do começo: abre em 3 minutos só para quem a ganhou
-	state = box({ Given = 0 })
+	state = box({ Given = 1 })
 	got = M.Deliver(state, bag(nil, { Mala = "Comum", MalaStart = 1, MalaFor = 1 }), 1, T0)
-	t.eq(got.Ready - T0 .. " " .. state.Given, "180 1", "a primeira abre em 3 minutos")
+	t.eq(got.Ready - T0 .. " " .. state.Given, "180 1", "a primeira abre em 3 minutos, e entregar não conta de novo")
 	state = box({ Given = 0 })
 	got = M.Deliver(state, bag(nil, { Mala = "Comum", MalaStart = 1, MalaFor = 1 }), 2, T0)
-	t.eq(got.Ready - T0 .. " " .. state.Given, "1800 0", "outra pessoa pegou do chão: é uma mala comum, e a dela ainda vem")
-	state = box({ Given = 1 })
-	M.Deliver(state, bag(nil, { Mala = "Rara", MalaStart = 2, MalaFor = 1 }), 1, T0)
-	t.eq(state.Given, 2, "a segunda entregue")
+	t.eq(got.Ready - T0 .. " " .. state.Given, "1800 0", "outra pessoa pegou do chão: é uma mala comum, e a conta dela não anda")
+
+	-- a garantida conta quando é DADA, não quando chega em casa: nas mãos de outra conta ela não se repete ---------------------
+	state = box({ Given = 0 })
+	t.eq(roll(state, bag(), 1) .. " " .. state.Given, "Comum:1 1", "a primeira já conta na mão")
+	t.eq(roll(state, bag(), 1, 0.5), "nada", "o malote foi com outra pessoa: o roubo seguinte é sorte normal")
+	t.eq(roll(state, bag(), 4) .. " " .. state.Given, "Rara:2 2", "a segunda também")
+	t.eq(roll(state, bag(), 4, 0.5), "nada", "e não há terceira")
+	state = box({ Dry = 12 })
+	t.eq(roll(state, bag(), 50, 0) .. " " .. state.Dry, "Comum 0", "a devida depois de doze entregas também conta na mão")
+	t.eq(roll(state, bag(), 50, 0.9), "nada", "e não vem outra em seguida")
+	state = box({ Dry = 5 })
+	t.eq(roll(state, bag(), 50, 0.9) .. " " .. state.Dry, "nada 5", "sem mala, o sorteio não mexe em nada")
+	-- sumiu sem ninguém ficar com ela (a polícia, o tempo no chão): a vez volta para quem a ganhou, como sempre foi
+	state = box({ Given = 0, Dry = 3 })
+	got = M.Roll(state, bag(), 1, dice())
+	M.Back(state, { Mala = got.Kind, MalaStart = got.Start, MalaDry = got.Dry })
+	t.eq(state.Given .. " " .. state.Dry, "0 3", "a do começo ainda vem")
+	state = box({ Dry = 14 })
+	got = M.Roll(state, bag(), 50, dice(0))
+	state.Dry = 2 -- entregou dois malotes sem mala antes de a do chão sumir
+	M.Back(state, { Mala = got.Kind, MalaDry = got.Dry })
+	t.eq(state.Given .. " " .. state.Dry, "2 14", "a devida também")
+	state = box({ Given = 0 })
+	M.Back(state, { Mala = "Comum", MalaStart = 1, MalaDry = "lixo" })
+	t.eq(state.Given .. " " .. state.Dry, "0 0", "nunca fica abaixo de zero")
+
+	-- um golpe, um sorteio: o malote seguinte do mesmo lugar, com o primeiro ainda na rua, é o mesmo golpe ----------------------
+	local heists = {}
+	t.eq(M.Once(heists, bag("Cofrao"), T0), true, "banco: a primeira pilha")
+	t.eq(M.Once(heists, bag("Cofrao"), T0 + 8), false, "perdeu o malote lá dentro e pegou o resto: o mesmo golpe")
+	t.eq(M.Once(heists, bag("Cofrao"), T0 + Config.BigHeists.Cofrao.Reopen), true, "o cofre reabriu: outro golpe")
+	t.eq(M.Once(heists, bag("Pastelaria"), T0), true, "o caixa")
+	t.eq(M.Once(heists, { Kind = "loot", ShopId = "Pastelaria", Item = "x" }, T0 + 5), false, "a vitrine dela, com o malote do caixa perdido: o mesmo roubo")
+	t.eq(M.Once(heists, bag("Relojoaria"), T0 + 5), true, "outra loja: outro roubo")
+	t.eq(M.Once(heists, bag("Pastelaria"), T0 + Config.Shops.Pastelaria.Reopen), true, "a loja reabriu: outro roubo")
+	t.eq(M.Once(heists, bag("Joalheria"), T0), true, "a joalheria")
+	M.Home(heists, bag("Joalheria"))
+	t.eq(M.Once(heists, { Kind = "loot", ShopId = "Joalheria", Item = "x" }, T0 + 40), true, "entregou o malote: a vitrine é outro roubo, e sorteia")
+	t.eq(M.Once(heists, { Kind = "invasion", Amount = 5 }, T0), false, "invasão não é golpe de dar mala")
+	for _, id in { "MuseuSol", "Cofrao", "Pastelaria", "Relojoaria" } do
+		t.check((t.require("ReplicatedStorage/Shared/ShopBook").Any(id).Reopen or 0) > 0, id .. ": tem hora de reabrir")
+	end
 
 	-- abrir ----------------------------------------------------------------------------------------------------------------
 	local function open(st, slot, now, ...)
@@ -297,7 +336,8 @@ return function(t)
 		end
 		w.profile = { Data = w.data, CanSave = true, Final = false }
 		w.system = Malas.Make({
-			Profile = function() return w.profile end,
+			Profile = function(player) return if player.UserId == 1 then w.profile else w.other end,
+			Owner = function(id) return if w.gone then nil elseif id == 1 then { UserId = 1 } else nil end,
 			Allow = function() return w.allow end,
 			Near = function() return w.near end,
 			Now = function() return w.now end,
@@ -381,7 +421,65 @@ return function(t)
 	t.eq(w.system.Roll(P, m), "Comum", "quem já joga há tempo ganha a primeira")
 	t.eq(w.system.OnDelivered(P, m).Ready - T0, 180, "que abre em 3 minutos")
 	t.eq(w.data.Malas.Given, 1, "e o save fica certo")
+	-- duas contas: a garantida que outra pessoa leva para casa já contou, e não se repete
+	local function fresh()
+		w = world({ Malas = { List = {}, Dry = 0, Given = 0, Found = {} }, Stats = { Delivered = 1 } })
+		w.other = { Data = { Wallet = 0, Farm = 1, Weapons = {}, Stats = { Delivered = 9 }, Malas = { List = {}, Dry = 4, Given = 2, Found = {} } }, CanSave = true, Final = false }
+		m = bag()
+		return w.system.Roll(P, m)
+	end
+	local Q = { UserId = 2 }
+	t.eq(fresh() .. " " .. w.data.Malas.Given, "Comum 1", "a primeira mala entra no save na hora em que é dada")
+	t.eq(w.system.OnDelivered(Q, m).Ready - T0 .. " " .. #w.other.Data.Malas.List, "1800 1", "a outra conta leva para casa uma comum como as outras")
+	w.now += 60 -- a loja reabriu
+	w.rolls = { 0.5 }
+	t.eq(w.system.Roll(P, bag()), nil, "e quem a ganhou não ganha a mesma de novo")
+	t.eq(w.data.Malas.Given .. " " .. w.other.Data.Malas.Given, "1 2", "cada um com a sua conta")
+	-- sumiu sem ninguém ficar com ela: volta a valer para quem a ganhou, uma vez só
+	fresh()
+	w.system.Gone(m)
+	t.eq(w.data.Malas.Given .. " " .. tostring(m.Mala), "0 nil", "a polícia levou: a vez dela volta")
+	w.data.Malas.Given = 2
+	w.system.Gone(m)
+	t.eq(w.data.Malas.Given, 2, "o mesmo malote não devolve duas vezes")
+	fresh()
+	w.gone = true
+	w.system.Gone(m)
+	t.eq(w.data.Malas.Given, 1, "quem já saiu do servidor não é procurado")
+	fresh()
+	w.gone = true
+	w.system.Gone(m, P)
+	t.eq(w.data.Malas.Given, 0, "saindo do jogo com a própria mala na mão: na volta ela vem")
+	fresh()
+	w.other.Data.Malas.List = { { Slot = 1, Kind = "Rara", Ready = 0 }, { Slot = 2, Kind = "Rara", Ready = 0 }, { Slot = 3, Kind = "Rara", Ready = 0 } }
+	t.eq(w.system.OnDelivered(Q, m).Full, true, "bancada cheia")
+	t.eq(w.data.Malas.Given .. " " .. #w.other.Data.Malas.List, "0 3", "não coube em ninguém: a vez volta também")
+	w.system.Gone({ Kind = "shop", Amount = 5 })
+	w.system.Gone(nil)
+	t.eq(w.data.Malas.Given, 0, "malote sem mala: nada")
+
+	-- um golpe, um sorteio, no servidor
+	w = world()
+	w.rolls = { 0.5, 0.7, 0.5 }
+	m = bag("Cofrao")
+	t.eq(w.system.Roll(P, m), "Epica", "banco: a primeira pilha dá a mala")
+	w.now += 6
+	local again = bag("Cofrao")
+	t.eq(tostring(w.system.Roll(P, again)) .. " " .. tostring(again.Mala), "nil nil", "perdeu o malote e pegou outra pilha: sem outra mala")
+	w.other = { Data = { Wallet = 0, Farm = 1, Weapons = {}, Stats = { Delivered = 9 }, Malas = { List = {}, Dry = 0, Given = 2, Found = {} } }, CanSave = true, Final = false }
+	t.eq(w.system.Roll(Q, bag("Cofrao")), "Lendaria", "outra pessoa no mesmo cofre: a primeira pilha dela")
+	w.now += Config.BigHeists.Cofrao.Reopen
+	t.eq(w.system.Roll(P, bag("Cofrao")), "Epica", "o golpe seguinte: outra")
+	w = world()
+	w.rolls = { 0.9, 0, 0 }
+	m = bag("Joalheria")
+	t.eq(w.system.Roll(P, m), nil, "caixa sem mala")
+	t.eq(w.system.Roll(P, { Kind = "loot", ShopId = "Joalheria", Item = "x", Amount = 1 }), nil, "largou o malote para tentar na vitrine: não sorteia de novo")
+	w.system.OnDelivered(P, m)
+	t.eq(w.system.Roll(P, { Kind = "loot", ShopId = "Joalheria", Item = "x", Amount = 1 }), "Comum", "entregou e voltou: sorteia")
+
 	-- o que cada mala paga, para o painel (com o bônus dela)
+	w = world({ Malas = "lixo", Stats = { Delivered = 300 } })
 	w.bonus = 2
 	local worth = w.system.State(P).Worth
 	t.eq(worth.Comum .. " " .. worth.Lendaria, "240 4800", "o painel mostra o que vai cair")
@@ -398,6 +496,11 @@ return function(t)
 	t.check(string.find(give, "Registry.Malas.Roll", 1, true) ~= nil, "o Carry.Give sorteia (caixa, vitrine, museu e os golpes que vierem)")
 	t.check(string.find(give, "m.PickedAt == nil", 1, true) ~= nil, "só no roubo: malote pego do chão não sorteia de novo")
 	t.check(string.find(string.match(carry, "local function deliver%(.-\nend\n"), "Registry.Malas.OnDelivered, player, m", 1, true) ~= nil, "a entrega guarda")
+	-- os fins sem dono: a polícia, o tempo no chão e quem sai do jogo com ela na mão
+	t.check(string.find(string.match(carry, "local function loseMala.-\nend\n") or "", "Registry.Malas.Gone", 1, true) ~= nil, "o malote que sumiu avisa as malas")
+	for name, body in { policia = string.match(carry, "function Carry%.Drop.-\nend\n"), chao = string.match(carry, "local function expireDropped.-\nend\n"), saiu = string.match(carry, "function Carry%.OnPlayerRemoving.-\nend\n") } do
+		t.check(string.find(body, "loseMala(", 1, true) ~= nil, "sumiu sem ninguém ficar com ela: " .. name)
+	end
 	t.check(string.find(string.match(carry, "local function releaseVisuals.-\nend\n"), 'SetAttribute("Mala", nil)', 1, true) ~= nil, "sem malote, sem mala na mão")
 	t.check(string.find(string.match(carry, "local function spawnDropped.-\nend\n"), 'SetAttribute("Mala", m.Mala)', 1, true) ~= nil, "no chão, ela aparece ao lado do malote")
 	has("ServerScriptService/Game/Data.luau", "Malas = { List = {}, Dry = 0, Given = 0, Found = {} }", "o campo novo tem padrão no save")

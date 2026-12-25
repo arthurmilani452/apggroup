@@ -838,6 +838,9 @@ Config.Armored = {
 	-- põe o próprio boneco de lado (Slide studs/s). Nunca derruba nem machuca
 	Ahead = { Long = 8, Half = 4.4, Patience = 3, Slide = 26 },
 	Stay = 70, Cash = 9, -- a pausa do pastel; e, estourado, quanto ainda fica antes de ir embora mancando
+	-- o teto: aconteça o que acontecer, Out segundos depois de sair ele já sumiu (430 do relógio: a corrida, no 450, precisa da rua). Quando o tempo
+	-- que sobra é só o da viagem e da pausa, com a folga Spare, ele não freia mais para quem fica na frente
+	Out = 280, Spare = 5,
 	-- a vida: batendo sem parar, um sozinho leva Base segundos e cada pessoa a mais soma PerPlayer (com 7, 27; na prática, 30 a 45). Conta quem
 	-- bateu nos últimos Active. Na rua ela não passa de RoadFloor: quem quebra é sempre a turma da praça
 	Fight = { Base = 19, PerPlayer = 1.35, Active = 10, RoadFloor = 0.5 },
@@ -2620,6 +2623,7 @@ Config.Animations = {
 	-- as cenas curtas: o povo no alarme, o boneco parado (e na ponta dos pés, sem fôlego, caindo de alto) e as comemorações da entrega
 	HandsUp = "", Panic = "", CountCash = "", CoinFlip = "", LookAround = "", TipToe = "", Winded = "", RollLand = "",
 	CheerPunch = "", CheerRain = "", KneeSlide = "", ChineloDance = "",
+	WheelSit = "", ParasolFly = "", -- a Roda das Frutas: sentado na cabine e pendurado no guarda-sol (laços)
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.
@@ -3214,6 +3218,10 @@ Config.Models = {
 	CabineManga = 0,
 	CabineMelancia = 0,
 	GuardaSolVoo = 0,
+	-- o beco da Cidade Neon (art/blender/Beco.py). 0 = ainda não enviado: ficam os blocos
+	BecoArcade = 0,
+	GatoBandido = 0,
+	PlacaMolhado = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -3429,14 +3437,16 @@ Config.Race = {
 	Grid = { Behind = 4, Gap = 4.6, PerRow = 9, Back = 5 }, -- os lugares atrás da linha: um do lado do outro
 	-- LARGADA POR VEZ: quem corre mais espera Share da diferença para o mais lento, nunca mais que Most
 	Handicap = { Share = 0.6, Most = 14 },
-	-- ARRANCADA: um toque só, em volta do JÁ! de cada um (Early antes, Late depois: 0,35 s ao todo). Lag = quanto a rede pode atrasar o aviso
-	Dash = { Early = 0.1, Late = 0.25, Times = 1.25, Seconds = 3, Lag = 0.7 },
+	-- ARRANCADA: um toque só, em volta do JÁ! de cada um (Early antes, Late depois: 0,35 s ao todo). Lag = quanto a rede pode atrasar o aviso; num
+	-- celular lento vale o ping que o servidor mede, até Most
+	Dash = { Early = 0.1, Late = 0.25, Times = 1.25, Seconds = 3, Lag = 0.25, Most = 0.7 },
 	-- GARRAFINHAS: três fileiras por zona (Rows = em que parte da zona), cada uma em PerRow das faixas (Lanes, no Z; longe das viaturas paradas). Cada
 	-- um pega as suas. Reach é menos que meia faixa: correr reto pelo meio não pega nenhuma, tem de mirar
 	Bottle = { Rows = { 0.25, 0.5, 0.75 }, Lanes = { -12.5, -7.5, -2.5, 2.5, 7.5, 12.5 }, PerRow = 3, Reach = 2.4, Times = 1.2, Seconds = 2.5 },
 	-- a conferência do servidor: olha a cada Check; Slack = quanto alguém pode aparecer à frente do que as pernas dele dão (mais que isso, a corrida
-	-- dele não vale); Loose = a folga na linha de chegada
-	Check = 0.1, Slack = 30, Loose = 2,
+	-- dele não vale); Loose = a folga na linha de chegada; Settle = só confere o lugar da pessoa a partir de tanto antes da vez dela: a posição antiga
+	-- que ainda chega da tela logo depois da perua não conta
+	Check = 0.1, Slack = 30, Loose = 2, Settle = 1,
 	-- o prêmio, em minutos da máquina de dinheiro da pessoa. Join = participou (correu pelo menos JoinPart do caminho) e não chegou a tempo; Own =
 	-- bateu o próprio tempo. As primeiras Full do dia pagam cheio; as outras, Rest disso
 	Prize = { Places = { 2.5, 1.8, 1.4 }, Finish = 0.9, Join = 0.4, JoinPart = 0.4, Own = 0.5, Full = 3, Rest = 0.25 },
