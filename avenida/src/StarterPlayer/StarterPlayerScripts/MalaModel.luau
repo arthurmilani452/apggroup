@@ -2,7 +2,8 @@
 	MalaModel (ModuleScript em StarterPlayer > StarterPlayerScripts): os bonecos e as peças soltas da oficina do Zé Gazua (Config.Malas), só nesta tela.
 	Um "boneco" (Rig) é o modelo do Blender (ReplicatedStorage.Models3D, com as peças <Rótulo>_<cor>) ou, sem ele, as peças simples do Shared/MalaLook:
 	quem anima não sabe a diferença, porque mexe pelo rótulo. As contas de onde vai cada rótulo são do Shared/MalaPose e do Shared/MalaActs.
-	  MalaModel.New(nome, pasta) -> Rig?                 nil = ninguém sabe desenhar este nome
+	  MalaModel.New(nome, pasta, look?) -> Rig?          nil = ninguém sabe desenhar este nome; look = outra tabela de peças simples no lugar do MalaLook
+	                                                     (o Shared/JailLook, da cadeia)
 	  MalaModel.Put(rig, onde, moves?, escala?)          moves = { [rótulo] = CFrame no quadro do boneco, ou false para sumir }; vale no Flush
 	  MalaModel.Flush()                                  leva tudo ao lugar de uma vez (BulkMoveTo)
 	  MalaModel.Weld(rig, parte, encaixe, escala)        solto do chão e colado naquela parte (a mala na mão)
@@ -77,7 +78,7 @@ local function area(rig: Rig, label: string?): (Vector3?, Vector3?)
 end
 MalaModel.Area = area
 
-function MalaModel.New(name: string, parent: Instance): Rig?
+function MalaModel.New(name: string, parent: Instance, source: any?): Rig?
 	local rig: Rig = { Name = name, Model = nil :: any, Made = false, Parts = {}, Labels = {}, Rest = {}, Sizes = {}, Colors = {}, Size = Vector3.one, Middle = Vector3.zero, Scale = 1 }
 	local function add(part: BasePart, label: string, rest: CFrame)
 		table.insert(rig.Parts, part)
@@ -96,7 +97,7 @@ function MalaModel.New(name: string, parent: Instance): Rig?
 			end
 		end
 	else
-		local look = MalaLook.Get(name)
+		local look = (source or MalaLook).Get(name)
 		if not look then
 			return nil
 		end
@@ -188,7 +189,7 @@ function MalaModel.Drop(rig: Rig?)
 	end
 end
 
-function MalaModel.Picture(parent: Instance, name: string, props: { [string]: any }, shape: number?): GuiObject
+function MalaModel.Picture(parent: Instance, name: string, props: { [string]: any }, shape: number?, source: any?, look: CFrame?): GuiObject -- look = para onde a câmera olha (peça comprida, de lado)
 	props.Name, props.BackgroundTransparency, props.Parent = "Picture", 1, parent
 	props.ImageTransparency = 1 - (shape or 1)
 	local icon = AssetIds[string.lower((string.gsub(name, "(%l)(%u)", "%1_%2")))]
@@ -198,7 +199,7 @@ function MalaModel.Picture(parent: Instance, name: string, props: { [string]: an
 	end
 	props.Ambient, props.LightColor, props.LightDirection = Color3.fromRGB(186, 184, 200), Color3.new(1, 1, 1), Vector3.new(0.5, -0.9, 1)
 	local view = UI.create("ViewportFrame", props)
-	local rig = MalaModel.New(name, view)
+	local rig = MalaModel.New(name, view, source)
 	if rig then
 		for i, part in rig.Parts do
 			part.CFrame = rig.Rest[i]
@@ -209,7 +210,7 @@ function MalaModel.Picture(parent: Instance, name: string, props: { [string]: an
 		local lens = 24
 		local far = rig.Size.Magnitude / 2 / math.sin(math.rad(lens / 2)) * 0.88
 		local eye = rig.Middle + (if string.find(name, "^Mala") then Vector3.new(0.5, 0.42, -1.3) else Vector3.new(0.28, 0.24, -1.4)).Unit * far
-		view.CurrentCamera = UI.create("Camera", { FieldOfView = lens, CFrame = CFrame.lookAt(eye, rig.Middle), Parent = view })
+		view.CurrentCamera = UI.create("Camera", { FieldOfView = lens, CFrame = if look then CFrame.new(rig.Middle) * look * CFrame.new(0, 0, far) else CFrame.lookAt(eye, rig.Middle), Parent = view })
 	end
 	return view
 end

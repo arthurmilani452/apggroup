@@ -37,6 +37,7 @@ Remotes.Cofrao = make("RemoteEvent", "Cofrao") -- jogador -> servidor: ("Cool") 
 Remotes.Race = make("RemoteEvent", "Race") -- jogador -> servidor: ("Join") quero correr | ("Leave") desisti | ("Dash", hora do toque) a arrancada
 Remotes.Wheel = make("RemoteEvent", "Wheel") -- jogador -> servidor: ("Jump") pular da roda-gigante lá do alto, de guarda-sol
 Remotes.Rate = make("RemoteEvent", "Rate") -- jogador -> servidor: ("Seen") o cartãozinho das estrelas apareceu | ("Stars", 1 a 5) a nota (Game/Feedback)
+Remotes.Jail = make("RemoteEvent", "Jail") -- a cadeia: jogador -> servidor ("Tap", número, hora, apertou) | ("Quit", número); servidor -> jogador ("In" | "Fix" | "Out" | "Rise", dados)
 
 folder.Parent = ReplicatedStorage
 

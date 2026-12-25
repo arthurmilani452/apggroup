@@ -4724,4 +4724,45 @@ Config.UI.Rate = {
 	In = 0.42, Out = 0.24, Pop = 0.05,
 }
 
+-- A DELEGACIA DA AVENIDA (Shared/JailRules, Game/Jail e JailScene): derrubado pela POLÍCIA com o malote, a pessoa acorda numa cela e tem Seconds
+-- para escapar num desafio de um botão só. Escapou: sai do bueiro com Share do malote (Clean a mais se não errou nenhuma vez); o resto tem o destino
+-- de sempre. Falhou, desistiu ou saiu do jogo: o malote todo tem o destino de sempre. Tudo em segundos e studs; o servidor decide.
+Config.Jail = {
+	Seconds = 15,
+	Share = 0.5, Clean = 0.1,
+	Dark = 0.7, Enter = 1.4, -- o apagão na rua (o corpo caído ainda aparece); e a entrada na cela, com a grade descendo, antes de o relógio andar
+	Leave = 2.8, Fail = 1.6, -- a cena da fuga e a de quem não conseguiu
+	Fold = 5, -- a cela se desmonta tanto depois que a pessoa saiu
+	Vanish = 6, -- saiu do bueiro: tanto tempo sem a polícia ver
+	Out = 0.9, -- brotando do bueiro: parada, enquanto a tampa pula
+	-- o lugar: longe da rua e do salão das casas, uma cela por pessoa, uma do lado da outra
+	At = { 60, 640, -900 }, Apart = 80, Most = 7,
+	-- as colheres, pelo número de fugas da vida: cada uma dá More segundos a mais
+	Spoons = {
+		{ Id = "Pau", Name = "JAIL_SPOON_PAU", Need = 0, More = 0 }, { Id = "Ferro", Name = "JAIL_SPOON_FERRO", Need = 5, More = 1 }, { Id = "Ouro", Name = "JAIL_SPOON_OURO", Need = 15, More = 2 }, { Id = "Diamante", Name = "JAIL_SPOON_DIAMANTE", Need = 40, More = 3 },
+	},
+	Kinds = { "Dig", "Saw", "Key" },
+	-- os toques: Gap = o menor intervalo entre dois (12 por segundo); Ahead = a folga do relógio de quem joga; Behind = o quanto a rede pode atrasar
+	Tap = { Gap = 1 / 12, Ahead = 0.2, Behind = 1.2 },
+	Late = 0.7, -- acabou o tempo: espera tanto pelos toques que ainda estão no caminho
+	-- COLHER: o anel fecha em volta do ladrilho em Close (de, até) segundos; vale tocar a até Window da hora em que ele encosta. Hits acertos.
+	-- Rest = a folga depois do acerto (ou do anel que passou); Bend = quanto custa errar (a colher entorta)
+	Dig = { Hits = 6, Close = { 1.1, 1.65 }, Window = 0.12, Rest = 0.28, Bend = 0.7 },
+	-- SERROTE: cada toque serra 1/Cuts da barra e soma Up no barulho (vezes a sorte daquele dente, Grain), que desce Fall por segundo. Passou de 1:
+	-- o Sargento resmunga e trava Lock segundos; o barulho volta de Back. Enquanto ele ronca alto (Snore: cada quanto, quanto dura), o toque soma só
+	-- Muffle disso. Green = até onde o medidor é verde
+	Saw = { Bars = 3, Cuts = 9, Up = 0.18, Grain = { 0.85, 1.2 }, Fall = 0.4, Lock = 1, Back = 0.95, Green = 0.68, Snore = { 2.6, 3.8 }, Loud = 1, Muffle = 0.5 },
+	-- CHAVE: segurar enche a vara em Reach segundos. A orelha levanta Warn antes de o olho abrir; ele fica aberto Open (de, até) e volta a dormir por
+	-- Sleep (de, até); First = o primeiro cochilo. Segurando com o olho aberto: perde Loss e tem de soltar e segurar de novo
+	Key = { Reach = 7, Warn = 0.5, Open = { 0.7, 1 }, Sleep = { 1.35, 2.4 }, First = { 1.4, 2.2 }, Loss = 0.25, Grace = 0.06 },
+	-- a PRIMEIRA prisão da vida: o que muda em cada desafio
+	Easy = {
+		Dig = { Window = 0.21, Close = { 1.2, 1.5 } },
+		Saw = { Up = 0.115, Fall = 0.5, Back = 0.7 },
+		Key = { Reach = 5, Warn = 0.9, Sleep = { 2.2, 3.2 }, Loss = 0.15 },
+	},
+	Rate = 40, -- recados do remoto Jail por segundo por jogador
+	Event = "cadeia", -- no Analytics: o desafio e como acabou
+}
+
 return Config

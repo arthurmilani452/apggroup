@@ -459,17 +459,18 @@ function Carry.PlayerOf(userId: number): Player?
 	return Players:GetPlayerByUserId(userId)
 end
 
--- A polícia nocauteou quem levava o malote: ele não vai para o chão, quem decide o destino é o CarryRules.OnPolice.
-local function policeRecover(player: Player, m: any)
+-- Devolve `amount` deste malote a quem era o dono: a vítima do cofre, ou o item para a vitrine (o dinheiro de loja some). Diz o destino
+-- (CarryRules.OnPolice) e se voltou
+local function giveBack(m: any, amount: number): (string, boolean)
 	local action = CarryRules.OnPolice(m)
 	local restored = false
 	if action == "return_to_vault" then
 		-- se a vítima já saiu do servidor o dinheiro se perde (o save dela já foi gravado sem ele)
 		local victim = if m.VictimId then Carry.PlayerOf(m.VictimId) else nil
 		if victim then
-			returnToVictim(victim, m.Amount)
+			returnToVictim(victim, amount)
+			restored = true
 		end
-		logInvasionLost(m, if victim then "returned" else "lost")
 	elseif action == "return_to_showcase" then
 		local loot = Registry.Loot
 		if loot and type(loot.Restore) == "function" and type(m.ShopId) == "string" and type(m.Slot) == "number" and type(m.Round) == "number" then
@@ -480,6 +481,15 @@ local function policeRecover(player: Player, m: any)
 				warn("[Carry] Loot.Restore falhou:", result)
 			end
 		end
+	end
+	return action, restored
+end
+
+-- A polícia nocauteou quem levava o malote: ele não vai para o chão, quem decide o destino é o CarryRules.OnPolice.
+local function policeRecover(player: Player, m: any)
+	local action, restored = giveBack(m, m.Amount)
+	if action == "return_to_vault" then
+		logInvasionLost(m, if restored then "returned" else "lost")
 	end
 	notify(player, if m.Kind == "loot" then "POLICE_RECOVERED_ITEM" else "POLICE_RECOVERED", nil, "bad")
 	local analytics = Registry.Analytics
@@ -493,6 +503,18 @@ local function policeRecover(player: Player, m: any)
 			warn("[Carry] Analytics.Log falhou:", err)
 		end
 	end
+end
+
+-- o malote apreendido na cadeia ficou mesmo com a polícia: o destino de sempre (leaving = a pessoa está saindo do jogo: a mala dela volta para
+-- a vez dela)
+function Carry.Recover(player: Player, m: any, leaving: boolean?)
+	loseMala(m, if leaving and m.MalaFor == player.UserId then player else nil)
+	policeRecover(player, m)
+end
+
+-- a parte do malote que volta para o dono quando quem levava fugiu da cadeia com o resto
+function Carry.ReturnPart(m: any, amount: number)
+	giveBack(m, amount)
 end
 
 ---------------------------------------------------------------------
@@ -519,6 +541,9 @@ function Carry.Drop(player: Player, reason: string)
 	local at = if root and root.Parent then root.Position else state.lastPos
 	releaseVisuals(state)
 	if reason == "police" then
+		if Registry.Jail and Registry.Jail.Seize(player, state.m) then
+			return -- foi para a cadeia (Game/Jail): o malote fica apreendido lá, e é ela que chama o Recover ou o ReturnPart
+		end
 		loseMala(state.m)
 		policeRecover(player, state.m)
 		return
@@ -703,7 +728,10 @@ local function deliver(player: Player, state: Carrier)
 		origin = m.ShopId or "loot"
 	elseif m.Kind == "shop" and m.ShopId then
 		origin = m.ShopId
-		local ok, result = pcall(Drops.Roll, m.ShopId, rng, { Weapons = data.Weapons, Blueprints = data.Blueprints })
+		local ok, result = true, drops
+		if not m.Plain then -- Plain: o dinheiro que sobrou de um item na fuga da cadeia, que não traz peça
+			ok, result = pcall(Drops.Roll, m.ShopId, rng, { Weapons = data.Weapons, Blueprints = data.Blueprints })
+		end
 		if ok then
 			drops = result
 			if mergeDrops(data, drops) and Registry.Plots then

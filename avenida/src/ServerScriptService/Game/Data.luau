@@ -86,6 +86,7 @@ local function defaultData()
 		-- e até quando não paga de novo (Paid["id"]), quantas vinganças na vida e quantas pagas no dia Day
 		Revenge = { List = {}, Paid = {}, Count = 0, Day = 0, Today = 0 },
 		Rated = 0, -- a nota rápida (RateRules): 0 = nunca viu o cartãozinho; 1 = viu e não respondeu; 2 = respondeu ou viu duas vezes
+		Jail = { Escapes = 0, Tries = 0, Last = "" }, -- a cadeia (JailRules): fugas e prisões da vida toda, e o último desafio que caiu
 	}
 end
 

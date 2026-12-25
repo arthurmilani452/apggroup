@@ -103,13 +103,7 @@ end
 -- Fôlego, dano e nocaute
 ---------------------------------------------------------------------
 
-local function getUp(player: Player, character: Model, serial: number)
-	if knockSerial[player] ~= serial or not character.Parent or player.Character ~= character then
-		return
-	end
-	if character:GetAttribute("Knocked") ~= true then
-		return
-	end
+local function stand(character: Model)
 	local root = rootOf(character)
 	if root then
 		root.Anchored = false
@@ -117,6 +111,24 @@ local function getUp(player: Player, character: Model, serial: number)
 	character:SetAttribute("Stamina", num(character, "MaxStamina", 100))
 	character:SetAttribute("ProtectedUntil", serverNow() + Config.Combat.GetUpProtect)
 	character:SetAttribute("Knocked", false)
+end
+
+local function getUp(player: Player, character: Model, serial: number)
+	if knockSerial[player] ~= serial or not character.Parent or player.Character ~= character then
+		return
+	end
+	if character:GetAttribute("Knocked") ~= true or character:GetAttribute("Jailed") == true then
+		return -- na cadeia quem levanta a pessoa é o Game/Jail, pelo Combat.Rise
+	end
+	stand(character)
+end
+
+-- levanta agora quem está no chão, com o fôlego e a proteção de sempre (a saída da cadeia)
+function Combat.Rise(player: Player)
+	local character = player.Character
+	if character and character.Parent and character:GetAttribute("Knocked") == true then
+		stand(character)
+	end
 end
 
 -- Pulando ou caindo na hora do nocaute: desce o personagem até o chão antes de ancorar (senão fica parado no ar
@@ -184,16 +196,18 @@ function Combat.Knock(player: Player, by: string?)
 		Registry.Carry.Drop(player, if by == "police" then "police" else "knocked")
 	end
 	if player.Parent and Registry.Remotes then
-		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime, by = by, bag = lost })
+		local jail = Registry.Jail ~= nil and Registry.Jail.IsJailed(player) -- foi para a cadeia: a tela dela é a do JailScene
+		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime, by = by, bag = lost, jail = jail or nil })
 	end
 	local serial = (knockSerial[player] or 0) + 1
 	knockSerial[player] = serial
 	task.delay(Config.Combat.KnockTime, getUp, player, character, serial)
 end
 
--- correndo com a capivara (Game/Race) ou na roda-gigante (Game/Wheel): não leva golpe nem bate
+-- correndo com a capivara (Game/Race), na roda-gigante (Game/Wheel) ou na cadeia (Game/Jail): não leva golpe nem bate
 local function racing(player: any): boolean
 	return (Registry.Race ~= nil and Registry.Race.IsRacing(player)) or (Registry.Wheel ~= nil and Registry.Wheel.IsRiding(player))
+		or (Registry.Jail ~= nil and Registry.Jail.IsJailed(player))
 end
 
 -- Tira fôlego de um jogador (attacker = nil: ambiente/segurança). Nocauteado ou protegido não toma dano.

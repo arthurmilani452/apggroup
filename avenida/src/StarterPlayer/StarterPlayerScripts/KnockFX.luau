@@ -6,6 +6,7 @@
 	  • KnockFX.Wait(victim, job, segundos)  o aviso chegou antes da pancada: a vítima espera em pé
 	  • KnockFX.Flash(victim, job)           pisca clara (o acerto que não derruba)
 	  • KnockFX.Cap(victim, job, t, altura)  o boné voa e volta para a cabeça
+	  • KnockFX.Stop(victim)                 outra cena assume este corpo (a cadeia): o nocaute da rua acaba aqui, sem mexer na pose dele
 	  • KnockFX.Count()                      quantos nocautes estão tocando
 	Quem mexe nas juntas é o BodyAnim.Pose; os quadros são os do Blender (WeaponClips); as peças são do HitShow e do HitPieces.
 	Um ID do dono em Config.Animations com o nome do nocaute (SocoKO, ChineloKO...) toca no lugar; um modelo KO_<arma> em ReplicatedStorage/VFX entra no
@@ -258,7 +259,7 @@ function KnockFX.Start(opts: Opts): boolean
 		end
 	end
 	local function frame(t: number): boolean
-		local up = victim:GetAttribute("Knocked") ~= true and t > 0.5 -- levantou antes da hora
+		local up = (victim:GetAttribute("Knocked") ~= true and t > 0.5) or (root.Position - base.Position).Magnitude > 60 -- levantou antes da hora, ou foi levado (a cadeia)
 		if live[victim] ~= me or not victim.Parent or not root.Parent or t >= length + opts.Pause or up then
 			stop()
 			return false
@@ -309,6 +310,11 @@ function KnockFX.Start(opts: Opts): boolean
 		return on
 	end)
 	return true
+end
+
+function KnockFX.Stop(victim: Model)
+	live[victim] = nil -- o quadro seguinte vê que não é mais dele e recolhe as peças
+	tint(victim, nil, 0)
 end
 
 function KnockFX.Count(): number

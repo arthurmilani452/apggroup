@@ -1222,3 +1222,12 @@ task.spawn(function()
 		warn("[ClientMain] RevengeFX falhou:", err)
 	end
 end)
+-- a DELEGACIA DA AVENIDA: a cela, o desafio e as cenas de quem a polícia derrubou com malote (sem ela, o servidor decide igual)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("JailScene")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] JailScene falhou:", err)
+	end
+end)
