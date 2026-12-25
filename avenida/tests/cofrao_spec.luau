@@ -397,6 +397,41 @@ return function(t)
 		end
 	end
 
+	-- a placa no pé da tela: em nenhum aparelho ela cobre as armas, o dinheiro, os botões da lateral, o de atacar, os da fuga nem os do Roblox, e o
+	-- meio da tela continua do jogo (as mesmas contas do hudlayout_spec)
+	local HudLayout = t.require("ReplicatedStorage/Shared/HudLayout")
+	local UI = Config.UI
+	local plate = L.Plate
+	for _, view in {
+		{ 812, 375, true }, { 750, 381, true }, { 667, 375, true }, { 640, 360, true }, { 800, 360, true }, { 832, 440, true }, { 390, 844, true }, { 360, 640, true },
+		{ 1180, 820, true }, { 1375, 1032, true }, { 820, 1180, true }, { 1280, 720, false }, { 1366, 657, false }, { 800, 450, false }, { 1920, 1080, false }, { 2560, 1080, false },
+	} do
+		local w, h, touch = view[1], view[2], view[3]
+		local k = math.clamp(math.min(w / UI.Scale.RefW, h / UI.Scale.RefH), UI.Scale.Min, UI.Scale.Max)
+		local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 2, Dock = HudLayout.Slot(touch, k) + UI.Weapons.Rise, DockW = HudLayout.DockWidth(7, touch, k) }
+		local at = HudLayout.Of(screen)
+		local small = math.min(w, h) <= UI.Escape.SmallScreen
+		local free = { at.Menu, at.Stats, at.Dock, HudLayout.EscapeRect(screen, 3) }
+		if touch then
+			table.insert(free, HudLayout.Attack(screen))
+			table.insert(free, if small then { X = 29, Y = h - 93, W = 74, H = 74 } else { X = 58, Y = h - 186, W = 148, H = 148 })
+			table.insert(free, if small then { X = w - 95, Y = h - 90, W = 70, H = 70 } else { X = w - 170, Y = h - 210, W = 120, H = 120 })
+		end
+		for _, size in { { plate.W, plate.H }, { plate.Slim, plate.H }, { L.Rest.W, L.Rest.H } } do
+			local foot = (at.Ledge or at.Breath.Y + at.Breath.H) - plate.Gap * k
+			local x, mul = HudLayout.Plate(screen, foot, size[1], size[2])
+			local rect = { X = x - size[1] * k * mul / 2, Y = foot - size[2] * k * mul, W = size[1] * k * mul, H = size[2] * k * mul }
+			local where = ("%dx%d: a placa de %d (%d,%d %dx%d)"):format(w, h, size[1], rect.X, rect.Y, rect.W, rect.H)
+			t.check(mul >= 0.85 and mul <= 1 and rect.X >= 0 and rect.X + rect.W <= w, where .. " sai da tela ou encolhe demais")
+			for i, r in free do
+				t.check(rect.X >= r.X + r.W or r.X >= rect.X + rect.W or rect.Y >= r.Y + r.H - 0.5 or r.Y >= rect.Y + rect.H - 0.5, where .. " cobre o " .. i)
+			end
+			local half = math.max(w * 0.1, h * 0.07)
+			local low = if h > w and h < 700 then 0.59 else 0.66 -- (no menor celular, em pé, ela encosta nos pés do boneco: não cabe mais embaixo)
+			t.check(rect.Y >= h * low or rect.X >= w / 2 + half or rect.X + rect.W <= w / 2 - half, where .. " fica no meio da tela")
+		end
+	end
+
 	-- a montanha do fundo some de cima para baixo com as pilhas de cada um
 	t.eq(R.Layers(0), 4)
 	t.eq(R.Layers(14), 0)
@@ -464,11 +499,29 @@ return function(t)
 		end
 	end
 
+	-- o miolo que o servidor empresta às telas durante o golpe: todo modelo do Banco que não vai para todos, menos as peças dos robôs, que ele
+	-- mesmo veste
+	local Names = t.require("ReplicatedStorage/Shared/ModelNames")
+	local inside = {}
+	for _, name in C.Inside do
+		inside[name] = true
+		t.check(Config.Models[name] ~= nil, name .. " não está no Config.Models")
+	end
+	for name in Config.Models do
+		if string.match(name, "^Cofrao") then
+			t.eq(inside[name] == true, Names.ServerOnly(name) and string.match(name, "^CofraoRobo") == nil, name .. ": está no Config.Cofrao.Inside?")
+		end
+	end
+	t.check(inside[Config.CofraoLook.Drill.Model], "a furadeira que a tela desenha é emprestada")
+	for kind, name in C.Models do
+		t.check(inside[name], "a pilha que a tela desenha é emprestada: " .. kind)
+	end
+
 	-- os textos, nas duas línguas
 	for _, lang in { "pt", "en" } do
 		for _, key in {
 			"SHOP_Cofrao", "PROMPT_COFRAO", "COFRAO_DOOR", "COFRAO_COOL", "COFRAO_BOIL", "COFRAO_OPEN", "COFRAO_SIGN", "COFRAO_ALONE", "COFRAO_RESET", "COFRAO_TUBE",
-			"COFRAO_CROWBAR", "COFRAO_FULL", "COFRAO_DRILL", "COFRAO_CREW", "COFRAO_LEFT", "COFRAO_CLOSED",
+			"COFRAO_CROWBAR", "COFRAO_FULL", "COFRAO_DRILL", "COFRAO_CREW", "COFRAO_LEFT", "COFRAO_CLOSED", "COFRAO_CLOSING", "COFRAO_HELP",
 		} do
 			t.check(type(Strings[lang][key]) == "string" and Strings[lang][key] ~= "", lang .. "." .. key)
 		end

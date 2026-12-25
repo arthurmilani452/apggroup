@@ -12,7 +12,8 @@
 	                             apaga o Chased enquanto ele está no chão), e só então as portadas dela voltam a zero
 	  Door(), CanSlam(door, run, now, s), Slam(door, run, now, s), Shut(door, now)
 	  Chaser(side, bodies, s)    o índice de quem vem atrás, do outro lado da porta; Free(people, s): ninguém no vão;
-	  Through(side, spot, s)     a pessoa já saiu do vão; Bumps(side, body, s): deu de cara na porta fechada
+	  Through(side, spot, s)     a pessoa já saiu do vão; Bumps(side, body, s): deu de cara na porta fechada; Recoil(side, body, s): onde ele
+	                             cai (o baque o joga um pouco para trás, e o pé não atravessa a porta)
 	O TREM ACORDA (w = Config.Train.Wake): Wakes(last, now, w); Eye, Rock, Lamp e Hop dizem como ele está `age` s depois
 	A TELA: Leaf(age, s) a porta que corre; Inside, Blocks e EndHides, o que some na frente da câmera
 ]]
@@ -111,6 +112,10 @@ end
 
 function TrainRules.Bumps(side: number, p: Spot, s: any): boolean
 	return p.Z * side <= 0 and math.abs(p.Z) <= s.Bump and inFrame(p, s, s.Half)
+end
+
+function TrainRules.Recoil(side: number, p: Spot, s: any): Spot
+	return { X = math.clamp(p.X, -s.Lane, s.Lane), Y = p.Y, Z = -side * math.max(math.abs(p.Z), s.Back) }
 end
 
 -- a porta que corre, `age` s depois da batida: 0 = aberta, 1 = fechada. Fecha cada vez mais depressa, e abre com calma

@@ -350,6 +350,14 @@ if not museumLoaded then
 	warn("[ClientMain] MuseumGame falhou ao carregar:", MuseumGame)
 	MuseumGame = { Start = function() end }
 end
+-- O Banco Cofrão (zona 6): o prédio se mexendo e o golpe na tela de cada um. Sem eles o golpe continua valendo no servidor
+local cofraoLoaded, Cofrao = pcall(function()
+	return { World = require(script.Parent:WaitForChild("CofraoWorld")).Start, Game = require(script.Parent:WaitForChild("CofraoGame")).Start }
+end)
+if not cofraoLoaded then
+	warn("[ClientMain] o Banco Cofrão falhou ao carregar:", Cofrao)
+	Cofrao = { World = function() end, Game = function() end }
+end
 -- A vitrine do Lendário: o desafio do hacker (HackGame) e a tranca que se vê nela (VaultLock)
 local hackLoaded, HackGame = pcall(function()
 	return require(script.Parent:WaitForChild("HackGame"))
@@ -855,6 +863,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		if not ok then
 			warn("[ClientMain] Orbit falhou:", err)
 		end
+	elseif kind == "Robbed" and type(data) == "table" and data.shopId == Config.Cofrao.Id then
+		return -- o cofre do Banco fica aberto por poucos segundos: nada de quadrinho nem letreiro por cima (o CofraoGame mostra)
 	elseif kind == "Robbed" and type(data) == "table" then
 		-- golpe grande pela primeira vez: a cena em quadrinhos e, quando ela acaba, o ASSALTO!
 		local big = Config.BigHeists[data.shopId] ~= nil
@@ -1027,6 +1037,10 @@ for name, start in
 			TreadmillGames.Start(gui)
 		end,
 		MuseumGame = MuseumGame.Start,
+		CofraoWorld = Cofrao.World,
+		CofraoGame = function()
+			Cofrao.Game(toast)
+		end,
 		HackGame = HackGame.Start,
 		VaultLock = VaultLock.Start,
 		EscapeBar = function()
@@ -1141,5 +1155,12 @@ task.spawn(function()
 	end)
 	if not ok then
 		warn("[ClientMain] RaceFX falhou:", err)
+-- a Roda das Frutas: o giro, quem está nela, a cena do alto, o PULA! e o voo de guarda-sol (sem ela, a roda-gigante fica parada)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("WheelRide")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] WheelRide falhou:", err)
 	end
 end)

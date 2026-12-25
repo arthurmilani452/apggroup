@@ -37,7 +37,7 @@ def _clips():
 
 def test_guide_lists_every_animation():
     clips = _clips()
-    assert len(clips) == 41
+    assert len(clips) == 43
     rows = dict(re.findall(r"^\| `(\w+)` \| (.*) \|$", _section(1), re.M))
     assert set(rows) == set(clips)
     config = _read(SHARED, "Config.luau")
@@ -76,7 +76,7 @@ def test_guide_lists_every_scene_and_effect():
     malas = {"Mala" + b for b in re.findall(r'\{ [\d.]+, "(\w+)", [\d.]+ \}', acts.split("MalaActs.Beats = {")[1].split("\n}\n")[0])}
     assert 'FX.Template("Mala" ..' in _read(SCREEN, "MalaScene.luau") and {e for e in effects if e.startswith("Mala")} == malas | {"MalaPop"}
     for name in [e for e in effects if not e.startswith("Hit_") and e not in asked | short | belts | malas]:
-        assert f"handlers.{name} = function" in fx, name
+        assert re.search(rf"^handlers\.{name} = (function|handlers\.\w+$)", fx, re.M), name  # um pode usar o desenho do outro
     assert {"Smoke", "Slip", "HideShake", "SewerBurst", "SkateTrail"} <= set(effects)
     assert "EmitCount" in GUIDE and f"saem {re.search(r'VFXEmitCount = (\d+)', config).group(1)}" in GUIDE
     assert "Origem" in GUIDE and '"Origem"' in _read(SCREEN, "Cutscenes.luau")
@@ -119,7 +119,8 @@ def poses(tmp_path_factory):
 def test_no_pose_is_buried_or_flying(poses):
     """As poses no boneco padrão: nada enterrado (menos quem está no bueiro), e só quem pula sai do chão."""
     jumps = ("SewerUp", "HideJump", "HideOut", "SkateOn", "SkateFall", "Escaped", "Slip", "VipPose", "Leap", "Dive", "DiveDown",
-             "RollLand", "CheerPunch", "KneeSlide", "ChineloDance")
+             "RollLand", "CheerPunch", "KneeSlide", "ChineloDance",
+             "WheelSit", "ParasolFly")  # sentado na cabine da roda e pendurado no guarda-sol: ninguém pisa no chão
     for pose in poses:
         if pose["clip"] in ("SewerDown", "SewerPeek"):
             continue

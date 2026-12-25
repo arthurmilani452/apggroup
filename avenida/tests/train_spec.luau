@@ -87,6 +87,15 @@ return function(t)
 	t.eq(R.Bumps(1, at(7, -1, -2), S), false, "do lado de fora do trem")
 	t.check(S.Bump > S.Doorway, "quem está colado no vão já leva a porta na cara, em vez de ser empurrado por ela")
 
+	-- o baque joga quem bateu um pouco para trás, no meio do corredor: no tombo o pé vai 2,73 studs à frente da raiz, e não pode atravessar a porta
+	local back = R.Recoil(1, at(0.4, -1, -1.2), S)
+	t.eq(back.Z, -S.Back, "colado na porta: vai para trás"); t.eq(back.X, 0.4, "sem sair do lugar para os lados"); t.eq(back.Y, -1, "no mesmo piso")
+	t.eq(R.Recoil(1, at(0, -1, -(S.Back + 0.2)), S).Z, -(S.Back + 0.2), "já estava longe o bastante: cai onde está")
+	t.eq(R.Recoil(-1, at(0, -1, 1), S).Z, S.Back, "quem vem do outro lado vai para o lado dele")
+	t.eq(R.Recoil(1, at(-3, -1, -1), S).X, -S.Lane, "nunca para cima de um móvel")
+	t.check(S.Back >= 2.73 + 0.3 and S.Back <= S.Bump, "o pé não passa da folha da porta, e ninguém é puxado para mais longe do que a batida alcança")
+	t.check(S.Shove < 0.42, "o empurrão acaba antes de ele chegar ao chão (BodyClips.Slip)")
+
 	-- o trem que acorda
 	t.eq(R.Wakes(nil, 100, W), true, "a primeira vez")
 	t.eq(R.Wakes(100, 100 + W.Time, W), false, "ainda caindo no sono")
