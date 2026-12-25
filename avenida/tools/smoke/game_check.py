@@ -3296,7 +3296,8 @@ def check_specs(result):
     row(len(result["specs"]) >= 10 and not failed_specs,
         f"specs puros dentro do Roblox: {len(result['specs']) - len(failed_specs)} de {len(result['specs'])} ok ("
         + ", ".join(s["name"] for s in result["specs"]) + ")")
-    logs = result["logs"]
+    # (o jail_spec faz um passo da cadeia falhar para ver se a pessoa sai mesmo assim: o aviso dele diz "de propósito")
+    logs = [entry for entry in result["logs"] if "de propósito" not in entry["text"]]
     for entry in logs:
         lines.append(f"log   {entry['kind']}: {entry['text']}")
     row(not logs, f"Output sem erro nem aviso na corrida dos specs ({len(logs)} mensagens)")
