@@ -4590,4 +4590,11 @@ Config.MazeLook = {
 	},
 }
 
+-- DENTRO DAS LOJAS, DO MUSEU, DO BANCO E DA CASA (Shared/IndoorRules; no servidor, Game/Indoors): na rua a corrida chega a 72 studs/s, e da porta ao
+-- balcão são de 13 a 27 studs. Lá dentro vale um teto, e o corpo freia sozinho até ele (uns 0,2 s, conta nossa): ninguém para na frente do caixa a 72.
+-- Top = sem o malote (133 km/h, a do nível 27 da esteira: dali até parar são uns 6 studs); Bag = com o malote ou com alguém atrás (o mais rápido
+-- que já se andou numa loja: a fuga lá dentro não fica pior que antes); Look = quem vai para a porta começa a frear este tanto antes (s), se o
+-- caminho dele passa a até Door studs do meio dela; Tick = de quanto em quanto tempo o servidor olha (s)
+Config.Indoors = { Top = 40, Bag = 48, Look = 0.3, Door = 9, Tick = 0.1 }
+
 return Config

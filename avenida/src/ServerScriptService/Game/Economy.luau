@@ -15,6 +15,7 @@ local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local PurchaseRules = require(ReplicatedStorage.Shared.PurchaseRules)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local Pace = require(script.Parent.Pace)
+local Indoors = require(script.Parent.Indoors)
 local Registry = require(script.Parent.Registry)
 
 local Economy = {}
@@ -433,7 +434,8 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 		character:SetAttribute("BaseWalkSpeed", speed)
 		character:SetAttribute("FreeWalkSpeed", free)
 		local race = if Registry.Race then Registry.Race.Speed(player) else nil -- na corrida só valem as pernas (e 0 até a vez dele de sair)
-		humanoid.WalkSpeed = race or (if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult) * Pace.Of(character)
+		local walk = (if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult) * Pace.Of(character)
+		humanoid.WalkSpeed = race or Indoors.Cap(character, walk) -- dentro das lojas e da casa há um teto
 	elseif kind == "Stamina" then
 		local maxStamina = Formulas.MaxStamina(data.Stamina)
 		character:SetAttribute("MaxStamina", maxStamina)

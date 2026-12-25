@@ -28,6 +28,7 @@ local Rng = require(ReplicatedStorage.Shared.Rng)
 local ShineRules = require(ReplicatedStorage.Shared.ShineRules)
 local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
 local Pace = require(script.Parent.Pace)
+local Indoors = require(script.Parent.Indoors)
 local Registry = require(script.Parent.Registry)
 
 local Carry = {}
@@ -276,7 +277,7 @@ local function releaseVisuals(state: Carrier)
 		local humanoid = humanoidOf(character)
 		local base = character:GetAttribute("FreeWalkSpeed") or baseSpeed(character) -- sem o malote o turbo da loja volta a valer (Economy)
 		if humanoid and type(base) == "number" then
-			humanoid.WalkSpeed = base
+			humanoid.WalkSpeed = Indoors.Cap(character, base)
 		end
 	end
 end
@@ -590,7 +591,7 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	carriers[player] = state
 
 	humanoid:UnequipTools() -- a arma vai para a mochila
-	humanoid.WalkSpeed = carrySpeed(character, humanoid)
+	humanoid.WalkSpeed = Indoors.Cap(character, carrySpeed(character, humanoid))
 	character:SetAttribute("Carrying", record.Amount)
 	character:SetAttribute("MalaFrom", nil)
 	character:SetAttribute("Mala", record.Mala) -- a mala vai na mão esquerda: cada tela a desenha (MalaHand)
@@ -798,7 +799,8 @@ local function step(player: Player, state: Carrier, now: number)
 		Carry.Drop(player, "timeout")
 		return
 	end
-	local pace = speed * Pace.Of(character) -- o tropeço ou o arranque da perseguição (as conferências daqui seguem na velocidade de sempre)
+	-- o tropeço ou o arranque da perseguição e o teto de dentro das lojas (as conferências daqui seguem na velocidade de sempre)
+	local pace = Indoors.Cap(character, speed * Pace.Of(character))
 	if math.abs(humanoid.WalkSpeed - pace) > 0.001 then
 		humanoid.WalkSpeed = pace -- mantém o -25% mesmo se a velocidade base mudar
 	end
