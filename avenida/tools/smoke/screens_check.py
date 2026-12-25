@@ -1045,8 +1045,10 @@ task.spawn(function() ok, err = pcall(function()
 	local pack = bag:GetChildren() -- quem está começando só tem o punho
 	bat.Parent = nil
 	for _, tool in pack do tool.Parent = nil end
+	body:SetAttribute("Carrying", 60) -- no passo 3 o malote está nas costas: é ele que manda para casa (StartRules.Guide)
 	game_("iphone_roubo")
 	r.lessonPill = lesson.Pill.Visible and lesson.Pill:FindFirstChild("Text", true).Text
+	body:SetAttribute("Carrying", 0)
 	-- o começo de quem é novo (Config.Start): o número dourado com a palavra TURBO do lado, e a pílula das notas sozinha no meio
 	r.start = { spots = {}, pills = {} }
 	do
