@@ -110,7 +110,7 @@ def neon():
 
 
 def nobre():
-    img = massa((122, 123, 135), 51, tooth=0.02, blotch=0.012)
+    img = massa((126, 127, 139), 51, tooth=0.02, blotch=0.012)
     img = over(img, grains(52, 1300, 0.8, 1.6), (146, 148, 162), 0.4)
     img = over(img, grains(54, 420, 0.8, 1.6), (240, 200, 112), 0.7)  # o pó de ouro...
     return over(img, grains(53, 130, 1.8, 3.6, squash=0.6), (255, 206, 96), 0.95)  # ...e as lascas, que se veem de pé
