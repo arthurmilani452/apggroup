@@ -30,7 +30,7 @@ from EsteirasNovas import curve  # noqa: E402
 from LojinhasKit import C  # noqa: E402
 from Natal import Enfeite  # noqa: E402
 
-NEON, METAL, FABRIC, WOOD = dict(material="Neon"), dict(material="Metal"), dict(material="Fabric"), dict(material="Wood")
+NEON, METAL, WOOD = dict(material="Neon"), dict(material="Metal"), dict(material="Wood")
 VIEW = (0.5, 0.35, -1.4)
 
 TINTA, BRANCO, CREME = C("24263A"), C("FFFFFF"), C("FFF4E2")
@@ -170,7 +170,7 @@ def shape_pano(bm, frente, grossura=0.04, para=(0, 0, -1)):
 
 # -------------------------------------------------------------------------------------------------------------------------- o Zé Gazua
 
-PELO, PELO2, MASCARA = C("9AA6CC"), C("7C88B4"), C("2B2D48")
+PELO, MASCARA = C("9AA6CC"), C("2B2D48")
 AVENTAL, AVENTAL2, COURO = C("F0503C"), C("C93628"), C("B9773A")
 CABECA = ((0, 4.02, 0.14), (1.0, 0.78, 0.68))  # o centro e os meios-eixos, antes de subir no caixote
 CAIXOTE = 1.6  # quanto os caixotes levantam o Zé: atrás das malas ele tem de aparecer da cintura para cima
@@ -810,8 +810,9 @@ def mala_bancada():
     for s in (-1, 1):
         q.box("Moldura", MADEIRA, (0.34, 10.2, 0.3), (s * 3.83, 5.1, 3.06), bevel=0.09, segments=2, **WOOD)
     q.box("Moldura", MADEIRA, (7.4, 0.3, 0.3), (0, 2.68, 3.06), bevel=0.09, segments=2, **WOOD)
-    # nas costas, o rabo dele, gordo e listrado: o painel é o próprio Zé. Cada anel é a esquerda, o meio (que desce, e a listra fica roliça) e a direita
-    rabo = [(-0.35, 9.8, 0.56), (-0.02, 9.0, 0.76), (0.3, 8.1, 0.94), (0.42, 7.1, 1.06), (0.25, 6.1, 1.1), (-0.2, 5.15, 1.04), (-0.8, 4.35, 0.88), (-1.75, 3.75, 0.0)]
+    # nas costas, o rabo dele, gordo e listrado, saindo da trave: o painel é o próprio Zé. Cada anel é a esquerda, o meio (que desce, e a listra
+    # fica roliça) e a direita
+    rabo = [(-0.35, 10.06, 0.56), (-0.02, 9.0, 0.76), (0.3, 8.1, 0.94), (0.42, 7.1, 1.06), (0.25, 6.1, 1.1), (-0.2, 5.15, 1.04), (-0.8, 4.35, 0.88), (-1.75, 3.75, 0.0)]
     aneis = []
     for i, (x, y, meia) in enumerate(rabo):
         (x0, y0, _), (x1, y1, _) = rabo[max(i - 1, 0)], rabo[min(i + 1, len(rabo) - 1)]
