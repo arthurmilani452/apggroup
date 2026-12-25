@@ -47,6 +47,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Estante",
            # as peças de ouro da ficha limpa (o renascer), soldadas no R15 como as fardas, e o carimbo
            "Ouros",
+           # o Banco Cofrão por dentro: a porta redonda do cofre, o saguão, o cofre, a furadeira, as pilhas e as peças do robô (soldadas no R15)
+           "CofraoDentro",
            # a casa por dentro (Shared/HomeLayout): os níveis 1 e 2, o barraco do malandro e a casinha da vó
            "CasaDentroA",
            # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro

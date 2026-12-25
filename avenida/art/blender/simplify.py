@@ -41,6 +41,11 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             # atrás das cercas e no horizonte
             "CasinhaBairro": 50, "Mansao": 50, "Predio": 50, "Montanha": 100, "Mesa": 100, "Morro": 100, "Vulcao": 100,
             "TorreHorizonte": 100}
+# ---- o Banco Cofrão por dentro (CofraoDentro.py): a porta passa rente à câmera na cena do assalto e as pilhas se pegam na mão; o resto é de
+# pertinho, como as lojas
+DISTANCE |= {"CofraoPorta": None, "CofraoFuradeira": None, "CofraoPilha": None, "CofraoSaguao": 15, "CofraoSala": 15, "CofraoMontanha": 15,
+             "CofraoParede": 15, "CofraoTubo": 15, "CofraoRelogio": 15}
+# ---- fim do Banco Cofrão por dentro
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 
