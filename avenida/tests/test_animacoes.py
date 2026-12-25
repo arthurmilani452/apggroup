@@ -76,7 +76,7 @@ def test_guide_lists_every_scene_and_effect():
     malas = {"Mala" + b for b in re.findall(r'\{ [\d.]+, "(\w+)", [\d.]+ \}', acts.split("MalaActs.Beats = {")[1].split("\n}\n")[0])}
     assert 'FX.Template("Mala" ..' in _read(SCREEN, "MalaScene.luau") and {e for e in effects if e.startswith("Mala")} == malas | {"MalaPop"}
     for name in [e for e in effects if not e.startswith("Hit_") and e not in asked | short | belts | malas]:
-        assert f"handlers.{name} = function" in fx, name
+        assert re.search(rf"^handlers\.{name} = (function|handlers\.\w+$)", fx, re.M), name  # um pode usar o desenho do outro
     assert {"Smoke", "Slip", "HideShake", "SewerBurst", "SkateTrail"} <= set(effects)
     assert "EmitCount" in GUIDE and f"saem {re.search(r'VFXEmitCount = (\d+)', config).group(1)}" in GUIDE
     assert "Origem" in GUIDE and '"Origem"' in _read(SCREEN, "Cutscenes.luau")
