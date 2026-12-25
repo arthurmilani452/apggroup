@@ -117,8 +117,16 @@ function GangBadge.Draw(parent: Instance, look: any, props: { [string]: any }, c
 	local back, front = image("EmblemaFundo" .. shape), image("Emblema" .. look.Emblem)
 	local full = { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = z, Parent = badge }
 	if back and front then
-		UI.create("ImageLabel", { Name = "Back", AnchorPoint = full.AnchorPoint, Position = full.Position, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = back, ImageColor3 = color, ScaleType = Enum.ScaleType.Fit, ZIndex = z, Parent = badge })
-		UI.create("ImageLabel", { Name = "Emblem", AnchorPoint = full.AnchorPoint, Position = full.Position, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = front, ScaleType = Enum.ScaleType.Fit, ZIndex = z, Parent = badge })
+		local function layer(name: string, art: string, tint: Color3, size: number)
+			UI.create("ImageLabel", { Name = name, AnchorPoint = full.AnchorPoint, Position = full.Position, Size = UDim2.fromScale(size, size), BackgroundTransparency = 1, Image = art, ImageColor3 = tint, ScaleType = Enum.ScaleType.Fit, ZIndex = z, Parent = badge })
+		end
+		local dark = color.R + color.G + color.B < 1.2 -- o preto some no painel e na própria bandeira: ganha a beirada branca, como no desenho daqui
+		if dark then
+			layer("Rim", back, WHITE, 1)
+		end
+		local size = if dark then 0.88 else 1
+		layer("Back", back, color, size)
+		layer("Emblem", front, WHITE, size)
 	else
 		-- a forma: um remendo redondo, um quadradão de cantos macios ou um losango gordo; a beirada branca costurada e o miolo na cor do bando
 		local round = ({ 0.5, 0.3, 0.26 })[shape]
