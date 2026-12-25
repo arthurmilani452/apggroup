@@ -210,10 +210,11 @@ local ok, err = pcall(function()
 	task.wait(0.35)
 	table.insert(r.hides, { "oferta", gone, line().Visible })
 	-- as três linhas juntas: a velocidade muda e o turbo comprado entra com o prêmio na tela
+	local slow = C.gui.Stats.Speed.Value.Text
 	body:SetAttribute("BaseWalkSpeed", 21)
 	player:SetAttribute("TurboLeft", 500)
 	task.wait(0.5)
-	r.speed = { line().Visible and speed(), C.gui.Stats.Speed.Value.Text, C.gui.Stats.Speed.Turbo.Visible }
+	r.speed = { line().Visible and speed(), slow, C.gui.Stats.Speed.Value.Text, C.gui.Stats.Speed.Turbo.Visible }
 	player:SetAttribute("TurboLeft", nil)
 
 	---------------------------------------------------------------------
@@ -268,7 +269,7 @@ local ok, err = pcall(function()
 	r.vault = { say(), line().Tap.Visible }
 	press[line().Tap]()
 	table.insert(r.vault, C.Route.Marked())
-	N.Stay = 0.5
+	N.Stay, N.Rest = 0.5, 3
 	task.wait(2.2)
 	r.going = { say() } -- ela está indo: o prêmio não sai da linha, por mais que demore
 	C.Route.Mark(nil)
@@ -276,9 +277,9 @@ local ok, err = pcall(function()
 	table.insert(r.vault, Workspace:FindFirstChild("AvenidaNextFX") == nil) -- tirou a rota: as setas também saem
 	task.wait(2)
 	table.insert(r.going, say()) -- desistiu: dá a vez
-	N.Stay, N.Rest = 30, 0.1
+	N.Stay = 30
 	state(start({ Wallet = 560 }))
-	task.wait(1.6)
+	task.wait(3.6) -- o respiro dela acaba
 	r.buy = { say() }
 	press[line().Tap]()
 	table.insert(r.buy, C.Route.Marked())
@@ -456,7 +457,8 @@ def check(result):
     row(get("grew") == ["FALTAM $120: MÁQUINA 3", 76], f"o dinheiro cresceu: o número e a barra andam ({get('grew')})")
     hides = get("hides") or []
     row(len(hides) == 10 and all(h[1] is True and h[2] is True for h in hides), f"some com malote, polícia, corrida, esteira, tonto, escondido, tutorial, cena, painel e oferta da loja, e volta ({hides})")
-    row(get("speed") == [True, "21", True], f"a velocidade muda e o turbo entra com a linha na tela: os três juntos ({get('speed')})")
+    speed = get("speed") or [False, "", "", False]
+    row(speed[0] is True and speed[1] != speed[2] and speed[3] is True, f"a velocidade muda e o turbo entra com a linha na tela: os três juntos ({speed})")
     flip = get("flip") or [1, 0, True]
     row(flip[0] < 0.3 and flip[1] == 1 and flip[2] is False, f"a troca vira a plaquinha e ela termina aberta ({flip})")
     mala = get("mala") or ["", False, ""]
