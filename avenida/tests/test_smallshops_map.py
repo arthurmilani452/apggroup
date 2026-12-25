@@ -133,21 +133,32 @@ def _hits(lo, hi, rect):
     return hi[0] > cx - w / 2 and lo[0] < cx + w / 2 and hi[2] > cz - d / 2 and lo[2] < cz + d / 2
 
 
+def _inside(sid):
+    """(cx, cz, largura, profundidade) da sala, entre as faces de dentro das paredes, com 0,1 de folga: a caixa de um pilar redondo sobra na quina."""
+    middle = small.SHOPS[sid]["side"] * (small.EDGE + small.DEPTH / 2)
+    return small.center_x(sid), middle, small.W - 2 * small.T - 0.2, small.DEPTH - 2 * small.T - 0.2
+
+
 def test_lots_are_empty(mapa):
-    """Nada do mapa entra no terreno: nem âncora de modelo (com 1 stud de folga), nem peça que se vê ou que colide (fora o chão)."""
+    """Nada do mapa entra no terreno: nem âncora de modelo (com 1 stud de folga), nem peça que se vê ou que colide (fora o chão). Só o beco da
+    Neon (builder/neon_chao.py) encosta, por fora, no Arcade: nasce no pé da parede dos fundos e não passa da parede para dentro da sala."""
     ws, folder, _, anchors = mapa
     mine = {id(i) for i in _walk(folder)}
     names = set(small.max_triangles()) | {kind for side in small.SIDES.values() for kind, _, _ in side}  # e os detalhes das paredes dela
     for sid in IDS:
         cx, cz, w, d = small.footprint(sid)
         near = [(n, p) for n, p, _, _ in anchors if n not in names and _hits(p, p, (cx, cz, w + 2, d + 1))]
-        assert near == [], sid
+        back = (cx, 0.0, small.SHOPS[sid]["side"] * (small.EDGE + small.DEPTH))
+        assert near == ([("BecoArcade", pytest.approx(back))] if sid == "Arcade" else []), sid
     grounds = [i for i in ws.findall("Item") if _name(i) in ("Map", "Plots", "Shops", "BigHeists", "Police")]
-    hits = []
+    alley = {id(p) for root in grounds for m in _walk(root) if _name(m) == "BecoParede" for p in _walk(m)}
+    assert alley, "o beco da Neon sumiu: tire a exceção dele daqui"
+    hits, looked = [], 0
     for root in grounds:
         for p in _walk(root):
-            if p.get("class") not in PART_CLASSES or id(p) in mine or _flag(p, "EditOnly"):
+            if p.get("class") not in PART_CLASSES or id(p) in mine or _attrs(p).get("EditOnly"):  # atributo: o _flag lê propriedade
                 continue
+            looked += 1
             c, s = _pos(p), _size(p)
             r = _prop(p, "CFrame")
             m = [[float(r.find(f"R{i}{j}").text) for j in range(3)] for i in range(3)]
@@ -156,11 +167,12 @@ def test_lots_are_empty(mapa):
             if hi[1] <= small.Y0 or lo[1] > 40 or _name(p) in ("FallbackGround", "Lane"):
                 continue
             for sid in IDS:
-                if _hits(lo, hi, small.footprint(sid)):
+                if _hits(lo, hi, _inside(sid) if id(p) in alley else small.footprint(sid)):
                     hits.append((sid, _name(p), c))
     # a faixa de neon da beira da calçada da Cidade Neon encosta na beira do piso
     hits = [h for h in hits if h[1] != "WalkNeon"]
     assert hits == []
+    assert looked > 5000, "o teste não está olhando o mapa"
 
 
 def test_lots_keep_their_distance():
