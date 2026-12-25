@@ -3936,4 +3936,73 @@ Config.GuardLook.Kinds.RoboCofrao = {
 }
 Config.UI.Prompt.Colors.PROMPT_COFRAO = "Red"
 
+-- A TELA E A CENA do Banco (StarterPlayerScripts: CofraoScreen desenha a placa, CofraoGame decide o que ela mostra, CofraoWorld mexe o prédio). Só
+-- o que se vê: nada daqui muda prêmio, tempo ou distância. Studs no quadro do prédio; tempos em segundos desde o começo da cena da porta
+Config.CofraoLook = {
+	-- a placa, num lugar só: no meio de baixo, Gap em cima das armas e do fôlego (tela de referência, 1280 x 720). W = com o botão; Slim = sem ele
+	Plate = {
+		W = 486, Slim = 372, H = 106, Gap = 10, Dial = 136, Button = { W = 152, H = 84 },
+		Fire = { 255, 98, 40 }, Cool = { 40, 164, 255 }, Zones = { Green = { 72, 200, 92 }, Yellow = { 255, 200, 40 }, Red = { 240, 58, 52 } },
+		Pips = 13, Hurry = 3, -- as pastilhas do mostrador; e os últimos segundos do relógio, em que o número pula
+	},
+	Rest = { W = 392, H = 50, Far = 58 }, -- a contagem de reabrir: só para quem está dentro ou a até Far da porta da rua
+	Watch = 58, -- com o cofre aberto, a contagem da porta fechando também aparece para quem está a até tanto da porta da rua
+	Stay = 2.5, -- quem está furando e dá um passo para trás não perde a placa: só a tantos studs além do que o servidor aceita
+	Wait = 0.7, -- o toque do ESFRIAR aparece na hora; sem a resposta do servidor nesse tempo, o ponteiro volta a dizer a verdade
+
+	-- a porta: as trancas recolhem em roda (uma a cada Step, em Time), o volante gira Turn graus, e a porta (Config.Cofrao.Door.Swing) vem depois.
+	-- Shut = fechando: as trancas batem nos últimos Shut segundos
+	Pins = { From = 0.25, Step = 0.07, Time = 0.22 }, Wheel = { From = 0.55, To = 1.55, Turn = 420 }, Shut = { From = 0.8, Step = 0.035, Time = 0.13 },
+	Sweep = 18.4, -- o raio da porta aberta em volta da dobradiça, com folga para o boneco: quem está no caminho é posto para fora dele
+	Slide = 15, -- studs por segundo em que a tela leva o próprio boneco
+
+	-- a furadeira (o tatuzão): Aside = onde ela espera com a porta aberta e para onde olha (graus); Leave = quando ela sai da frente
+	Drill = {
+		Model = "CofraoFuradeira", Aside = { -14.2, 0, 26.6 }, Turn = -78, Leave = { 0.15, 1.35 }, Hop = 0.55, Hops = 5,
+		Bit = { 0, 4.2, 0.4 }, Dial = { 0, 5.7, -3.62 }, DialTilt = 28, Sweep = 240, Spin = 900, Tremble = 0.035, Tip = { 0, 4.2, 1.2 },
+		Pitch = { 0.95, 1.7 }, -- o motor canta mais fino conforme esquenta
+		Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 2, Life = 0.9, Speed = 3, Spread = 24, Size = { 0.6, 2 }, Alpha = 0.5, Color = { 250, 250, 255 }, Rise = 5, Drag = 1.5 },
+		Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 4, Life = 0.35, Speed = 15, Spread = 55, Size = { 0.7, 0 }, Alpha = 0, Color = { 255, 196, 80 }, Glow = 1, Rise = -20, Drag = 2 },
+		Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.8, Speed = 9, Spread = 70, Size = { 1.2, 3.6 }, Alpha = 0.25, Color = { 235, 248, 255 }, Rise = 6, Drag = 2 },
+		Every = { Smoke = 0.28, Spark = 0.16 },
+	},
+	-- a luz dourada que sai do cofre e as moedas que rolam (sem elas nos gráficos leves e no menos movimento)
+	Gold = { Color = { 255, 212, 120 }, At = { 0, 8, 37 }, Range = 44, Bright = 2.6, Rest = 0.7 },
+	Coins = { Count = 12, Size = { 0.24, 1.7 }, Color = { 255, 200, 61 }, From = 34, Wide = 4.5, Speed = { 13, 24 }, Slow = 1.25, Spread = { -30, 14 }, Fall = 0.35 },
+
+	-- a cena da porta, só para quem está nela. Cada tomada: At -> To = a câmera; Look -> Then = para onde olha; Lens = a lente (graus)
+	Scene = {
+		Blend = 0.3, Out = 0.45, Skips = 2, -- pulou Skips vezes: não passa mais nesta visita
+		Shots = {
+			{ For = 1.35, At = { -4.6, 9.4, 14.5 }, To = { -3.4, 8.8, 16.6 }, Look = { 0.6, 8, 29 }, Then = { 0.2, 8, 29 }, Lens = 46 },
+			{ For = 1.85, At = { -10.5, 5.6, 10.5 }, To = { -8.8, 4.6, 12.4 }, Look = { 1.6, 7.4, 33 }, Then = { 0.8, 7, 33 }, Lens = 60 },
+		},
+	},
+	-- a cena do tubo: o caminho no meio do vidro ("L" = reto até ali; "Q" = curva, puxada pelo primeiro ponto, até o segundo)
+	Tube = {
+		Path = {
+			{ "L", 16, 3.2, 58 }, { "L", 16, 8.6, 58 }, { "Q", 16, 12.4, 58, 20, 12.4, 58 }, { "L", 28, 12.4, 58 }, { "Q", 33, 12.4, 58, 33, 12.2, 52.5 },
+			{ "L", 33, 8.4, 20 }, { "L", 33, 8, 14 }, { "L", 33, 8, -1 },
+		},
+		-- Suck = o tempo em que o ralo puxa do lugar onde a pessoa estava; Behind e Ahead = a câmera, em fração do caminho; Lens = de, até
+		Suck = 0.42, From = { 7.5, 7, 48.5 }, Behind = 0.13, Ahead = 0.05, Lens = { 62, 92 }, Roll = 2.5,
+		-- cuspido: a câmera parada na praça, por After
+		Out = { At = { 42.5, 3.6, -29 }, Look = { 32.6, 6.4, -9 }, Lens = 58, After = 0.95 }, Fade = 0.16,
+		Hold = 0.35, -- a tela dele dá o voo por até tanto, até o corpo voltar a ser dela
+	},
+
+	-- as pilhas de cada um: Out = de quanto em quanto sai cada camada; Fly = o voo até o malote; Wait = sem a confirmação do servidor, volta
+	Pile = { Out = 0.05, Fly = 0.22, Wait = 1.5, Pop = 0.35, Wave = 0.03, Sum = { W = 210, H = 50, Up = 5.4, Hold = 1.2, Fade = 0.3 } },
+	Mountain = 4, -- as camadas da montanha do fundo
+	Pig = { Every = 13, Drop = 9.4, Time = 1.1, Back = 1.6 }, -- o porco do telhado engole uma moeda de vez em quando
+	-- a placa pendurada na porta da rua, com o banco descansando (o tamanho, os dois textos e até onde se lê)
+	Sign = { At = { 0, 11.9, -0.4 }, Size = { 9.4, 3.3, 0.4 }, Rim = 0.34, Color = { 26, 40, 82 }, Gold = { 255, 196, 64 }, Chain = 3.2, Distance = 170, PixelsPerStud = 40 },
+	Near = 230, Tick = 0.25, -- mais longe que Near da câmera, só um passo a cada Tick
+}
+
+-- o som da furadeira é um laço (ainda sem arquivo: fica o motor da esteira, mais fino); o cuspe do tubo usa o do trampolim
+Config.Sounds.CofraoFura = ""
+Config.Sounds.CofraoSpit = Config.Sounds.Boing
+Config.FX.Shake.CofraoSpit = 0.2
+
 return Config
