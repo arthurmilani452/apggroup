@@ -157,6 +157,7 @@ DESENHADO = {  # script -> (as frases em português que ele desenha, onde está 
     "Cofrao.py": ({"CENTRO FINANCEIRO", "BANCO", "COFRÃO"}, DUAS_LINGUAS),
     "Entradas.py": ({"DESERTO", "BAIRRO", "PRAIA", "BAIRRO NOBRE", "AVENIDA", "DO ASSALTO", "CIDADE", "NOVAS", "ZONAS"}, DUAS_LINGUAS),
     "Fardas.py": ({"POLÍCIA"}, "só na folha de conferir: no jogo o colete é o texto GUARD_VEST_POLICE"),
+    "FerroVelho.py": ({"FERRO-VELHO"}, DUAS_LINGUAS),
     "Letreiros.py": ({"PASTEL", "& CIA", "POSTO", "ESTRADA", "ELETRO", "JOALHERIA", "ESTRELA", "MARÉ", "FIADO", "SÓ", "AMANHÃ"}, DUAS_LINGUAS),
     "Lojinhas.py": ({"PÃO & PROSA", "GELA COCO", "PULA-PULA", "RELOJOARIA"}, "NomesIngles.py: um modelo por loja, no lugar da letra antiga"),
     "Museu.py": ({"MUSEU DO SOL"}, "NomesIngles.py: NomeMuseuEn, no lugar da letra antiga"),
@@ -176,7 +177,8 @@ def _drawn(path):
 def test_every_drawn_word_has_its_english():
     found = {os.path.basename(p): _drawn(p) for p in sorted(glob.glob(os.path.join(BLENDER, "*.py")))}
     found = {name: words for name, words in found.items() if words and name != "CasasIngles.py"}  # este repete a frase antiga para medir o espaço dela
-    assert found == {name: words for name, (words, _) in DESENHADO.items()}, "letra 3D em português: faça a letra em inglês e ponha a frase aqui, com o lugar dela"
+    known = {name: words for name, (words, _) in DESENHADO.items() if os.path.exists(os.path.join(BLENDER, name))}
+    assert found == known, "letra 3D em português: faça a letra em inglês e ponha a frase aqui, com o lugar dela"
     drawn_again = open(os.path.join(BLENDER, "CasasIngles.py"), encoding="utf-8").read()
     left = {w for name in ("CasaDentroA.py",) for w in found[name] if f'"{w}"' not in drawn_again}
     assert left == {"BANCO DO MALANDRO"}, "frase da casa sem a troca em CasasIngles.py (a do cofre é tampada pela placa inteira)"

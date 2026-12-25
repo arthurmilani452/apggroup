@@ -72,8 +72,8 @@ MENORES = {"guia": [], "estante": ["--tela"], "renascer": ["--tela"], "vinganca"
            "robo": [], "cenas": []}
 # o celular em pé e o deitado das conferências, trocados pelos menores que o jogo promete atender
 CELULARES = {"390, 844": "375, 812", "750, 381": "812, 375"}
-# quem joga nos testes tem nome de brasileiro: não é texto do jogo
-GENTE = re.compile(r"Bia_Relampago|Téo_Fujão|ZecaDoPastel_BR")
+# o nome de um jogador (Bia_Relampago, ZecaDoPastel_BR): não é texto do jogo, e sozinho ocupa o mesmo espaço nas duas línguas
+GENTE = re.compile(r"[A-ZÀ-Ú][a-zà-ÿ]\w*_\w+")
 
 
 def em_ingles():
@@ -142,7 +142,6 @@ def filhos(node, kind=None):
 
 
 MENOR = 8.0  # px: letra menor que isto não se lê em celular nenhum
-APERTADO = {}  # o texto que passa da caixa de propósito: {o fim do caminho dele: o motivo}
 
 
 def linhas(m, size, width):
@@ -492,7 +491,7 @@ def main():
             continue
         for path, text, px, fits, box in medidas(photo["tree"], photo["w"], photo["h"]):
             measured += 1
-            if (not fits or px < MENOR) and not GENTE.search(text) and not any(path.endswith(end) for end in APERTADO):
+            if (not fits or px < MENOR) and not GENTE.fullmatch(text):
                 tight.setdefault(text, []).append((px, fits, box, f"{screen} ({photo['w']:.0f}x{photo['h']:.0f}){path}"))
     for text, where in sorted(tight.items()):
         px, fits, box, screen = min(where, key=lambda one: (one[1], one[0]))
