@@ -595,8 +595,8 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	character:SetAttribute("Carrying", record.Amount)
 	character:SetAttribute("MalaFrom", nil)
 	character:SetAttribute("Mala", record.Mala) -- a mala vai na mão esquerda: cada tela a desenha (MalaHand)
-	-- o extra da vingança, se este malote é a dele: o carimbo "COM JUROS!" bate no saco na tela de todos (RevengeFX)
-	character:SetAttribute("Juros", if record.Revenge and record.Revenge.For == player.UserId then record.Revenge.Extra else nil)
+	-- este malote é uma vingança dele? O número do carimbo: "COM JUROS!" bate no saco na tela de todos (RevengeFX)
+	character:SetAttribute("Juros", if record.Revenge and record.Revenge.For == player.UserId then record.Revenge.Stamp else nil)
 	state.bag = attachBack(character, record)
 
 	-- enquanto carrega, ferramenta que aparecer no personagem volta para a mochila

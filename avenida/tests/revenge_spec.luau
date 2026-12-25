@@ -292,7 +292,7 @@ return function(t)
 	-- a vingança: o extra vai no malote, e a carteira só muda na entrega
 	w.now += 600
 	m = w.rob(B, A, 300)
-	t.eq(m.Amount .. " " .. m.Revenge.Extra .. " " .. m.Revenge.For .. " " .. m.Revenge.Id, "300 150 2 1", "o malote leva o normal e, à parte, a metade a mais")
+	t.eq(m.Amount .. " " .. m.Revenge.Extra .. " " .. m.Revenge.For .. " " .. m.Revenge.Id .. " " .. m.Revenge.Stamp, "300 150 2 1 1", "o malote leva o normal e, à parte, a metade a mais")
 	t.eq(w.wallet(B), 100, "na mão ainda não vale nada")
 	local got = w.home(B, m)
 	t.eq(got.Extra .. " " .. got.Count .. " " .. got.Stamp .. " " .. tostring(got.New) .. " " .. got.Name, "150 1 1 true Ana", "chegou em casa: o extra e o carimbo")
@@ -395,6 +395,32 @@ return function(t)
 	t.eq(#w.log, 3, "sem cartaz desta vez: marcou, marcou, pagou (o último roubo não promete nada)")
 	t.eq(w.save(B).List[1].Until, T0 + DAY, "o State não muda o save")
 
+	-- o que a tela usa ---------------------------------------------------------------------------------------------------------------
+	local function live(list, plots)
+		local out = {}
+		for _, one in R.Live(list, T0, plots) do
+			table.insert(out, one.Id .. "@" .. one.Plot)
+		end
+		return table.concat(out, " ")
+	end
+	local marks = {
+		{ Id = 7, Name = "Zeca", Took = 300, Until = T0 + 50, From = T0 - 9 },
+		{ Id = 8, Name = "Bia", Took = 900, Until = T0 + 50, From = T0 },
+		{ Id = 9, Name = "Caio", Took = 999, Until = T0 + 50, From = T0 + 30 },
+		{ Id = 10, Name = "Duda", Took = 999, Until = T0, From = T0 - 9 },
+		{ Id = 11, Name = "Edu", Took = 999, Until = T0 + 50, From = T0 - 9 },
+	}
+	t.eq(live(marks, { [7] = 2, [8] = 5, [9] = 1, [10] = 3 }), "8@5 7@2", "só quem paga agora e está no servidor, o que levou mais primeiro (9 já pagou hoje, 10 venceu, 11 saiu)")
+	t.eq(live(marks, {}), "", "ninguém aqui: nada")
+	for _, bad in { false, "lixo", { "lixo", { Id = 7 } } } :: { any } do
+		t.eq(live(bad or nil, { [7] = 2 }), "", "lixo no State: nada")
+	end
+	t.eq(R.Sealed(R.Seal(3, T0 + 600), T0), 3, "o carimbo do portão vai e volta")
+	t.eq(R.Sealed(R.Seal(3, T0 + 600), T0 + 600), nil, "dez minutos depois, some")
+	for _, bad in { false, "", "9|" .. T0 + 60, "0|" .. T0 + 60, "2", "2|x", 5 } :: { any } do
+		t.eq(R.Sealed(bad or nil, T0), nil, "carimbo torto: " .. tostring(bad))
+	end
+
 	-- onde entra no jogo -------------------------------------------------------------------------------------------------------------
 	local function code(path)
 		return (string.gsub(t.readFile("avenida/src/" .. path), "%-%-[^\n]*", ""))
@@ -414,7 +440,7 @@ return function(t)
 	local _, calls = string.gsub(carry, "Registry%.Revenge", "")
 	t.eq(calls, 2, "e em nenhum outro lugar do malote (a conferência e a chamada, na entrega)")
 	t.check(string.find(string.match(carry, "local function releaseVisuals.-\nend\n"), 'SetAttribute("Juros", nil)', 1, true) ~= nil, "sem malote, sem carimbo nele")
-	t.check(string.find(string.match(carry, "function Carry%.Give.-\nend\n"), "record.Revenge.For == player.UserId", 1, true) ~= nil, "o carimbo só bate no malote de quem se vinga")
+	t.check(string.find(string.match(carry, "function Carry%.Give.-\nend\n"), "record.Revenge.For == player.UserId then record.Revenge.Stamp", 1, true) ~= nil, "o carimbo só bate no malote de quem se vinga")
 	has("ServerScriptService/Game/Data.luau", "Revenge = { List = {}, Paid = {}, Count = 0, Day = 0, Today = 0 }", "o campo novo tem padrão no save")
 	has("ServerScriptService/Main.server.luau", '"Revenge"', "o Main liga a vingança")
 	has("ServerScriptService/Game/Economy.luau", "Registry.Revenge.State(player)", "a tela recebe as marcas")
@@ -426,8 +452,8 @@ return function(t)
 		t.check(string.find(string.lower(id), "ving") == nil and string.find(string.lower(id), "reveng") == nil, "nada de vingança na loja de Robux: " .. id)
 	end
 	for _, lang in { "pt", "en" } do
-		for _, key in { "REVENGE_WARN" } do
-			t.check((Strings :: any)[lang][key] ~= nil, "falta " .. lang .. "." .. key)
+		for _, key in { "WARN", "WANTED", "TOOK", "PAYS", "GO", "NEXT", "NEXT_1", "TAG", "ROUTE", "BAG", "SEAL", "PAID", "NEW" } do
+			t.check((Strings :: any)[lang]["REVENGE_" .. key] ~= nil, "falta " .. lang .. ".REVENGE_" .. key)
 		end
 	end
 end

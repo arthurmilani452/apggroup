@@ -15,6 +15,10 @@
 	                                                      travas são refeitas aqui; a marca que venceu com o malote na rua ainda vale
 	  RevengeRules.Stamp(quantas) / Next(quantas)       - o carimbo de quem tem tantas (0 = nenhum ainda); { Left, Id } do próximo, ou nil no último
 	  RevengeRules.Day(agora) / NextDay(agora)          - o dia de Brasília (o das missões), e quando ele vira
+	Para a tela (RevengeFX):
+	  RevengeRules.Live(lista, agora, bases)            - da lista do State, quem paga agora e está no servidor, o que levou mais primeiro: { { Id, Name,
+	                                                      Took, Plot } }. bases = { [id do dono] = número da base }
+	  RevengeRules.Seal(carimbo, até) / Sealed(texto, agora) - o atributo Juros do terreno ("2|1798200600"): escreve, e lê (nil = nenhum, ou já passou)
 ]]
 
 local Config = require(script.Parent.Config)
@@ -193,6 +197,36 @@ function RevengeRules.Next(count: any): { Left: number, Id: string }?
 	local have = math.max(0, math.floor(number(count, 0)))
 	local stamp = C.Stamps[RevengeRules.Stamp(have) + 1]
 	return if stamp then { Left = stamp.At - have, Id = stamp.Id } else nil
+end
+
+---------------------------------------------------------------------
+-- A tela
+---------------------------------------------------------------------
+
+export type Live = { Id: number, Name: string, Took: number, Plot: number }
+
+function RevengeRules.Live(list: any, now: number, plots: { [number]: number }): { Live }
+	local out: { Live } = {}
+	for _, one in if type(list) == "table" then list else {} do
+		local plot = if type(one) == "table" and valid(one.Id) then plots[one.Id] else nil
+		if plot and number(one.From, math.huge) <= now and number(one.Until, 0) > now then
+			table.insert(out, { Id = one.Id, Name = if type(one.Name) == "string" then one.Name else NAMELESS, Took = math.max(0, number(one.Took, 0)), Plot = plot })
+		end
+	end
+	table.sort(out, function(a, b)
+		return if a.Took == b.Took then a.Id < b.Id else a.Took > b.Took
+	end)
+	return out
+end
+
+function RevengeRules.Seal(stamp: number, untilAt: number): string
+	return stamp .. "|" .. math.floor(untilAt)
+end
+
+function RevengeRules.Sealed(text: any, now: number): number?
+	local stamp, untilAt = string.match(if type(text) == "string" then text else "", "^(%d+)|(%d+)$")
+	local index = tonumber(stamp)
+	return if index and C.Stamps[index] and tonumber(untilAt) :: number > now then index else nil
 end
 
 return RevengeRules

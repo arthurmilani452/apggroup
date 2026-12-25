@@ -7,7 +7,7 @@
 	  com o tempo no chão ou nas costas de outra pessoa, não vale nada, e a marca continua.
 	- O malote chegou em casa (Carry): o extra cai na carteira uma vez só, a marca sai, a conta de vinganças anda e o carimbo dela fica no portão do
 	  ladrão (o atributo Juros do terreno: "carimbo|até quando", que toda tela desenha).
-	  Revenge.Extra(player, dono, valor)   - { For, Id, Name, Extra } para o registro do malote, ou nil: não há o que vingar agora
+	  Revenge.Extra(player, dono, valor)   - { For, Id, Name, Extra, Stamp } para o registro do malote, ou nil: não há o que vingar agora
 	  Revenge.Stolen(player, dono, valor)  - o malote saiu: marca o ladrão no save do dono, mostra o cartaz a ele e avisa quem roubou
 	  Revenge.OnDelivered(player, m)       - { Extra, Count, Stamp, New, Name } ou nil: vai no aviso da entrega. Depois, m.Revenge.Done = true
 	  Revenge.State(player)                - { Count, List = { { Id, Name, Took, Until, From } } } para o State. From = desde quando ele paga
@@ -61,8 +61,11 @@ function Revenge.Make(deps: Deps)
 			return nil
 		end
 		local now = deps.Now()
-		local extra = Rules.Extra(Rules.Clean(data.Revenge, now), owner.UserId, amount, Formulas.FarmIncome(data.Farm), now)
-		return if extra > 0 then { For = player.UserId, Id = owner.UserId, Name = owner.DisplayName, Extra = extra } else nil
+		local state = Rules.Clean(data.Revenge, now)
+		local extra = Rules.Extra(state, owner.UserId, amount, Formulas.FarmIncome(data.Farm), now)
+		return if extra > 0
+			then { For = player.UserId, Id = owner.UserId, Name = owner.DisplayName, Extra = extra, Stamp = Rules.Stamp(state.Count + 1) }
+			else nil
 	end
 
 	function system.Stolen(player: any, owner: any, amount: number)
@@ -130,7 +133,7 @@ local function stampGate(userId: number, stamp: number)
 	if not plot then
 		return -- ele já saiu do servidor
 	end
-	local text = stamp .. "|" .. math.floor(workspace:GetServerTimeNow() + C.GateStay)
+	local text = Rules.Seal(stamp, workspace:GetServerTimeNow() + C.GateStay)
 	plot:SetAttribute("Juros", text)
 	task.delay(C.GateStay, function()
 		if plot:GetAttribute("Juros") == text then
@@ -152,6 +155,7 @@ local system = Revenge.Make({
 		return ok and same
 	end,
 	Marked = function(victim, thief, mark, state)
+		Registry.Economy.Push(victim) -- a marca nova vai no State: é por ele que o cartaz do portão e a foto do mural aparecem
 		Registry.Remotes.Event:FireClient(victim, "Wanted", { id = mark.Id, name = mark.Name, took = math.floor(mark.Took), count = state.Count })
 		task.delay(C.Warn, function()
 			if thief.Parent and victim.Parent then -- dá tempo de ele correr para defender a base
