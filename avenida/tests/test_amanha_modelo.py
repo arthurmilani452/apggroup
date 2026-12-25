@@ -42,10 +42,11 @@ def test_script_builds_what_models_json_says():
 
 
 def test_not_uploaded_yet_the_game_shows_the_blocks():
-    """Sem número inventado: até o coordenador enviar os quatro, o ID é 0 e aparece a versão em peças."""
-    config = _source("Config.luau")
+    """Sem número inventado: até o coordenador enviar os quatro, o ID é 0 e aparece a versão em peças. O lugar do número é dentro da tabela
+    Config.Models, a única que o envio lê (tests/test_roblox_assets.py)."""
+    table = _source("Config.luau").split("\nConfig.Models = {\n")[1].split("\n}\n")[0]
     for name in MODELS:
-        assert re.search(rf"^Config\.Models\.{name} = \d+", config, re.M), name
+        assert re.search(rf"^\t{name} = \d+,", table, re.M), name
 
 
 def test_case_fits_its_place():
