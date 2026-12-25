@@ -7,8 +7,9 @@
 	    a pose WheelSit;
 	  • LÁ EM CIMA: a cena da avenida inteira (Config.Wheel.Scene, pelo Cutscenes.Film, com o Pular) e depois o botão PULA!, que é também o botão de
 	    pulo do aparelho. Com "menos movimento", sem a cena e sem o balanço: só a vista e o botão;
-	  • O VOO: quem pulou leva o próprio corpo (WheelRides.Fall para baixo, em frente para onde o direcional pede) até o chão, a água ou um telhado. O
-	    guarda-sol de cada um que voa é desenhado aqui, com a pose ParasolFly. Quando o servidor encerra o voo, o corpo volta ao normal.
+	  • O VOO: quem pulou leva o próprio corpo (WheelRides.Fall para baixo, em frente para onde o direcional pede) até o chão, a água ou um telhado. Ele
+	    sai pela frente da cabine, para o lado da avenida, e a câmera dá a volta para trás dele. O guarda-sol de cada um que voa é desenhado aqui, com
+	    a pose ParasolFly. Quando o servidor encerra o voo, o corpo volta ao normal.
 	Efeitos com nome no ReplicatedStorage/VFX (RodaPulo e RodaPouso) ganham dos daqui.
 	  WheelRide.Start()
 	  WheelRide.Step(dt)   um quadro (a conferência ao vivo chama daqui)
@@ -330,7 +331,11 @@ end
 
 local function takeOff(flight: Flight): Drive
 	local root = flight.root
-	local look = (Workspace.CurrentCamera :: Camera).CFrame.LookVector
+	local look, front = (Workspace.CurrentCamera :: Camera).CFrame.LookVector, root.CFrame.LookVector
+	if look:Dot(front) < 0 then
+		-- a câmera olha para dentro da fruta (é como ela fica quando alguém sobe): sai pela frente, para a avenida, e não para o mar
+		look = hub * Vector3.new(L.Aim[1], 0, L.Aim[2]) - root.Position
+	end
 	local at = Instance.new("Attachment")
 	at.Name = "WheelFly"
 	at.Parent = root
@@ -352,7 +357,7 @@ local function takeOff(flight: Flight): Drive
 	end
 	return {
 		at = at, push = push, turn = turn, bank = 0,
-		heading = math.deg(math.atan2(-look.X, -look.Z)), -- sai para onde a pessoa está olhando
+		heading = math.deg(math.atan2(-look.X, -look.Z)),
 		height = root.Position.Y - deck.Position.Y,
 	}
 end
@@ -404,11 +409,25 @@ local function land(flight: Flight)
 	end
 end
 
+-- nos primeiros instantes a câmera dá a volta para trás de quem pulou; a do Roblox, que vem logo depois, continua de onde esta a deixa
+local function lookAhead(drive: Drive, age: number, dt: number)
+	local span = if UI.lessMotion() then 1e-3 else L.Behind -- menos movimento: um corte só
+	local before, after = WheelRides.Hop((age - dt) / span), WheelRides.Hop(age / span)
+	local camera = Workspace.CurrentCamera
+	if before >= 1 or not camera or camera.CameraType ~= Enum.CameraType.Custom then
+		return
+	end
+	local cf = camera.CFrame
+	local away = (drive.heading - math.deg(math.atan2(-cf.LookVector.X, -cf.LookVector.Z)) + 180) % 360 - 180
+	camera.CFrame = CFrame.Angles(0, math.rad(away * (after - before) / (1 - before)), 0) * cf.Rotation + cf.Position
+end
+
 -- quem pulou nesta tela: o corpo é dela
 local function steer(flight: Flight, drive: Drive, dt: number)
 	flight.age += dt
+	lookAhead(drive, flight.age, dt)
 	local _, up = WheelRides.Fall(flight.age, W)
-	local move = flight.humanoid.MoveDirection
+	local move = if flight.age < L.Behind then Vector3.zero else flight.humanoid.MoveDirection -- o direcional vale quando a câmera já está no lugar
 	local before = drive.heading
 	drive.heading = WheelRides.Steer(before, if move.Magnitude > 0.2 then math.deg(math.atan2(-move.X, -move.Z)) else nil, dt, W)
 	local lean = if UI.lessMotion() then 0 else math.clamp((drive.heading - before) / math.max(dt, 1e-3) / F.Turn, -1, 1) * L.Bank

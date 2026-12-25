@@ -2156,10 +2156,11 @@ Config.Wheel = {
 		},
 	},
 	-- na tela (WheelRide): até Near a roda se mexe em todo quadro; daí até Far, 20 vezes por segundo; mais longe, a cada Slow s. Lever = quanto o siri
-	-- empurra a alavanca (graus); Hop = a altura do pulinho; Open = o guarda-sol abrindo (s); Bank = o corpo deita na curva (graus); Run = a corridinha
-	-- de quem pousa (studs/s); Push = a força que leva o corpo no voo (por unidade de massa); Wall = parede a tantos studs na frente: desce reto;
-	-- Button = o PULA!
-	Look = { Near = 150, Far = 420, Slow = 0.25, Lever = 32, Hop = 2.2, Open = 0.3, Bank = 14, Run = 12, Push = 1200, Wall = 3, Button = { Y = 0.68, W = 300, H = 96 } },
+	-- empurra a alavanca (graus); Hop = a altura do pulinho; Open = o guarda-sol abrindo (s); Aim = para onde sai quem pula, do eixo (x, z em
+	-- studs): o lado de fora da prancha do arco da Praia, no caminho da avenida; Behind = a câmera dando a volta para trás de quem pulou (s; o
+	-- direcional vale daí em diante); Bank = o corpo deita na curva (graus); Run = a corridinha de quem pousa (studs/s); Push = a força que leva o
+	-- corpo no voo (por unidade de massa); Wall = parede a tantos studs na frente: desce reto; Button = o PULA!
+	Look = { Near = 150, Far = 420, Slow = 0.25, Lever = 32, Hop = 2.2, Open = 0.3, Aim = { -11, -65 }, Behind = 0.8, Bank = 14, Run = 12, Push = 1200, Wall = 3, Button = { Y = 0.68, W = 300, H = 96 } },
 }
 
 -- Placas no mundo (BillboardGui local)

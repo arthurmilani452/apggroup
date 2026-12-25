@@ -9,7 +9,7 @@ O lugar publicado pode ainda ter a roda de antes: a sessão monta a do gerador d
 com uma areia e um mar (água do terreno) só dela. O servidor é o de verdade (Wheel, Carry, Combat e Escape, ligados um no outro, no relógio de verdade), com
 pessoas falsas (bonecos R15): quem é recusado e com que aviso, a fila, o banco, a subida, a parada no alto, a descida, o deck, o pulo, o voo conferido, a
 areia, a água, quem trapaceia, quem cai, quem sai do jogo e o passo que quebra. A tela também é a de verdade (WheelRide e FX), na hora do servidor, com
-dublês do que só existe no aparelho de um jogador: a câmera, o quadro, a cena, o botão e a pose.
+dublês do que só existe no aparelho de um jogador: a câmera, o quadro, o direcional, a cena, o botão e a pose.
 A FÍSICA NÃO RODA na Open Cloud: no voo, a conferência anda o corpo exatamente o que o LinearVelocity e o AlignOrientation da tela pedem. Não exercitado
 aqui: o empurrão da física, o toque no celular, o som, o desenho dos modelos (a malha só existe depois do envio) e a rede entre dois aparelhos.
 """
@@ -51,6 +51,7 @@ def client_source(name):
     for other in ("BodyAnim", "Cutscenes", "Juice", "UIKit"):
         text = screens_check.swap(text, f'require(script.Parent:WaitForChild("{other}"))', f"(_G.Tela.{other} :: any)", name)
     text = screens_check.swap(text, 'ReplicatedStorage.Remotes.Wheel:FireServer("Jump")', "_G.Tela.Jump()", name)
+    text = screens_check.swap(text, "flight.humanoid.MoveDirection", "(_G.Tela.Stick :: Vector3)", name)  # só o Roblox escreve essa propriedade
     return text.replace("Workspace.CurrentCamera", "_G.Tela.Camera")
 
 
@@ -161,12 +162,20 @@ local ok, err = xpcall(function()
 	local bia, caio, duda = person("Bia", 2, 2), person("Caio", 3, -2), person("Duda", 4, 4)
 	local bound, filming, films, buttons, played, stopped, shakes, punches, pulses = nil, nil, {}, {}, {}, {}, 0, 0, 0
 	local spacebar = signal()
-	local camera = { CFrame = CFrame.lookAt(hub.Position + Vector3.new(-50, 6, -30), hub.Position) }
+	local front = hub.LookVector -- o lado aberto das cabines, que dá para a avenida
+	local camera = { CameraType = Enum.CameraType.Custom, CFrame = CFrame.lookAt(hub.Position + Vector3.new(-50, 6, -30), hub.Position) }
+	-- como ela fica quando alguém sobe: do lado da avenida, olhando para a pessoa e para o mar
+	local function cameraIn() camera.CFrame = CFrame.lookAt(at(ana) + front * 12 + Vector3.new(1, 4, 0), at(ana)) end
+	-- quantos graus a câmera está fora do rumo de quem voa
+	local function cameraOff()
+		local look, way = camera.CFrame.LookVector * Vector3.new(1, 0, 1), root(ana).CFrame.LookVector * Vector3.new(1, 0, 1)
+		return math.deg(math.acos(math.clamp(look.Unit:Dot(way.Unit), -1, 1)))
+	end
 	local still = function() return ana:GetAttribute("LessMotion") == true end
 	_G.Tela = {
 		Players = { LocalPlayer = ana, GetPlayers = function() return people end, PlayerRemoving = signal(), PlayerAdded = signal() },
 		RunService = { BindToRenderStep = function(_, _, _, fn) bound = fn end, Heartbeat = RunService.Heartbeat, RenderStepped = RunService.Heartbeat, PreRender = RunService.Heartbeat },
-		UserInputService = { JumpRequest = spacebar }, Camera = camera,
+		UserInputService = { JumpRequest = spacebar }, Camera = camera, Stick = Vector3.zero,
 		Jump = function() jump:Fire(ana, "Jump") end,
 		BodyAnim = { Play = function(body, name) table.insert(played, { body, name }) return function() table.insert(stopped, { body, name }) end end },
 		Cutscenes = {
@@ -213,6 +222,7 @@ local ok, err = xpcall(function()
 	-- um quadro: a tela, a cena, a física do voo da Ana e as medidas de cada quadro
 	-----------------------------------------------------------------
 	local worst = { seat = 0, jerk = 0, cabin = 0, rim = 0, lever = 0, frames = 0 }
+	local flying = { age = 0, speed = 0, fall = 0, grip = 0, scale = 0, seen = 0 }
 	local lastAt, last = {}, os.clock()
 	local measuring = true -- as peças da roda só andam em todo quadro com a câmera perto dela
 	local function tick()
@@ -263,6 +273,14 @@ local ok, err = xpcall(function()
 		local fly = root(ana):FindFirstChild("WheelFly")
 		if fly and not root(ana).Anchored then
 			local v = fly:FindFirstChildOfClass("LinearVelocity").VectorVelocity
+			local n, umbrella = parasols()
+			flying.age += dt
+			flying.seen = math.max(flying.seen, n)
+			if umbrella and flying.age > 1 then
+				local hands = root(ana).CFrame * CFrame.new(C.Fly.Grip[1], C.Fly.Grip[2], C.Fly.Grip[3])
+				flying.grip = math.max(flying.grip, (hands.Position - umbrella:GetPivot().Position).Magnitude)
+				flying.scale, flying.speed, flying.fall = umbrella:GetScale(), Vector3.new(v.X, 0, v.Z).Magnitude, -v.Y
+			end
 			root(ana).CFrame = CFrame.new(at(ana) + v * dt) * fly:FindFirstChildOfClass("AlignOrientation").CFrame.Rotation
 		end
 		task.wait()
@@ -329,7 +347,7 @@ local ok, err = xpcall(function()
 	table.remove(people, table.find(people, caio))
 
 	-----------------------------------------------------------------
-	-- 4) lá em cima: a cena, o botão e o PULA! para a praça
+	-- 4) lá em cima: a cena, o botão e o PULA! para a avenida
 	-----------------------------------------------------------------
 	r.noButton = #buttons == 0
 	local rideFrom = ana.Character:GetAttribute("WheelIn")
@@ -345,26 +363,23 @@ local ok, err = xpcall(function()
 	rest(1.1)
 	r.waits = { button() ~= nil, pulses } -- ele espera, e dá um pulinho para chamar
 	local top = at(ana)
-	camera.CFrame = CFrame.lookAt(top + Vector3.new(10, 4, 2), top) -- olhando para a praça (-x)
+	local aim = hub * Vector3.new(C.Look.Aim[1], 0, C.Look.Aim[2])
+	local way = CFrame.lookAt(Vector3.new(top.X, 0, top.Z), Vector3.new(aim.X, 0, aim.Z)) -- o rumo de quem sai sem mexer no direcional
+	cameraIn()
+	_G.Tela.Stick = -front -- o direcional do jeito que estava, para dentro da cabine: não vale antes de a câmera dar a volta
 	if button() then button().click() end
-	local flying = { speed = 0, fall = 0, grip = 0, scale = 0, seen = 0 }
 	r.took = run(1, function() return ana.Character:GetAttribute("Parasol") ~= nil end)
-	local flewFrom = os.clock()
 	r.flying = { Wheel.IsRiding(ana), root(ana).Anchored, ana.Character:GetAttribute("Wheel") == nil }
-	local secs = run(12, function()
-		local n, umbrella = parasols()
-		if n > 0 and ana.Character:GetAttribute("Parasol") and os.clock() - flewFrom > 1 and ana.Character.Humanoid.PlatformStand then
-			flying.seen = math.max(flying.seen, n)
-			-- a tela pôs o guarda-sol antes de a conferência andar o corpo este quadro: compara com o quadro inteiro de folga
-			flying.grip = math.max(flying.grip, ((root(ana).CFrame * CFrame.new(C.Fly.Grip[1], C.Fly.Grip[2], C.Fly.Grip[3])).Position - umbrella:GetPivot().Position).Magnitude)
-			flying.scale = umbrella:GetScale()
-			local v = root(ana).WheelFly:FindFirstChildOfClass("LinearVelocity").VectorVelocity
-			flying.speed, flying.fall = Vector3.new(v.X, 0, v.Z).Magnitude, -v.Y
-		end
-		return ana.Character:GetAttribute("Parasol") == nil
-	end)
+	r.swing = { cameraOff() }
+	rest(C.Look.Behind * 0.6)
+	table.insert(r.swing, cameraOff())
+	rest(C.Look.Behind * 0.3)
+	_G.Tela.Stick = Vector3.zero
+	rest(C.Look.Behind * 0.2)
+	table.insert(r.swing, cameraOff())
+	local secs = run(12, function() return ana.Character:GetAttribute("Parasol") == nil end)
 	rest(0.3)
-	r.flight = { secs = secs, x = top.X - at(ana).X, side = at(ana).Z - top.Z, foot = at(ana).Y - stand(ana) - UP, speed = flying.speed, fall = flying.fall, grip = flying.grip,
+	r.flight = { secs = secs + C.Look.Behind * 1.1, ahead = (at(ana) - top):Dot(way.LookVector), side = (at(ana) - top):Dot(way.RightVector), x = top.X - at(ana).X, foot = at(ana).Y - stand(ana) - UP, speed = flying.speed, fall = flying.fall, grip = flying.grip,
 		scale = flying.scale, seen = flying.seen, free = not Wheel.IsRiding(ana) and not root(ana).Anchored and marks(ana) == 0, stands = ana.Character.Humanoid.PlatformStand == false,
 		clean = root(ana):FindFirstChild("WheelFly") == nil, pose = stopped[#stopped] ~= nil and stopped[#stopped][2] == "ParasolFly", button = button() == nil, shook = shakes, punched = punches,
 		prompt = prompt.Enabled }
@@ -393,9 +408,12 @@ local ok, err = xpcall(function()
 	r.second = { (Wheel.Ask(ana)), (Wheel.Ask(bia)) }
 	run(40, function() return button() ~= nil end)
 	r.calm = { #films == filmsBefore, #buttons == buttonsBefore + 1 }
-	camera.CFrame = CFrame.lookAt(at(ana) + Vector3.new(0, 4, -10), at(ana)) -- olhando para o mar (+z)
+	cameraIn()
+	_G.Tela.Stick = Vector3.zAxis -- o direcional para o mar
 	spacebar:Fire() -- o botão de pulo do aparelho também vale
 	run(1, function() return ana.Character:GetAttribute("Parasol") ~= nil end)
+	rest(0.1)
+	r.cutTo = cameraOff()
 	run(12, function() return ana.Character:GetAttribute("Parasol") == nil end)
 	r.sea = { z = at(ana).Z - WHERE.shore, foot = at(ana).Y - stand(ana) - UP, quiet = shakes + punches == shakesBefore, free = marks(ana) == 0 and not Wheel.IsRiding(ana) }
 	run(30, function() return Wheel.Jump(bia) end)
@@ -511,16 +529,19 @@ def check(result):
         row(r["showed"] < 1 and r["word"] and r["waits"] == [True, 1], "depois dela aparece o PULA!, e ele espera", [r["showed"], r["word"], r["waits"]])
         row(r["took"] < 0.5 and r["flying"] == [True, False, True], "apertou: solto da cabine, com o guarda-sol", [r["took"], r["flying"]])
         v = r["flight"]
-        row(3.5 < v["secs"] < 6.5 and v["x"] > 100 and abs(v["side"]) < 45 and -0.2 < v["foot"] < 1.4 and near(v["speed"], 34, 0.1) and near(v["fall"], 9, 0.1),
-            f"o voo: {v['secs']:.1f} s, {v['x']:.0f} studs para o lado da praça, a 34 por segundo e caindo 9, até o pé na areia", v)
-        row(v["seen"] == 1 and v["grip"] < 4 and near(v["scale"], 1, 0.02), "o guarda-sol aberto, com quem voa, o voo todo", v)
+        c = r["swing"]
+        row(c[0] > 120 and 5 < c[1] < 90 and c[2] < 3, "a câmera dá a volta para trás dele em 0,8 s, sem corte", c)
+        row(3.5 < v["secs"] < 6.5 and v["ahead"] > 120 and v["x"] > 110 and abs(v["side"]) < 3 and -0.2 < v["foot"] < 1.4 and near(v["speed"], 34, 0.1) and near(v["fall"], 9, 0.1),
+            f"o voo: {v['secs']:.1f} s, {v['ahead']:.0f} studs pela frente da cabine, para a avenida e o lado da praça, a 34 por segundo e caindo 9, até o pé no chão", v)
+        row(v["seen"] == 1 and v["grip"] < 0.01 and near(v["scale"], 1, 0.02), "o guarda-sol aberto, um só, nas mãos o voo todo", v)
         row(v["free"] and v["stands"] and v["clean"] and v["pose"] and v["button"] and v["prompt"] and v["shook"] == 1 and v["punched"] == 1 and r["dropped"],
             "pousou: de pé, sem nada preso no corpo, a pose acaba, o guarda-sol some e o chamado volta", [v, r["dropped"]])
         d = r["down"]
         row(d[0] and d[1] and d[2] == 0 and d[3] < 0.1 and near(d[4], 1.5, 0.1) and r["biaPose"] == 1, "quem não pula desce sentado e sai de pé no deck", [d, r["biaPose"]])
-        row(r["second"] == [True, True] and r["calm"] == [True, True], "com menos movimento não tem cena: o PULA! aparece direto", [r["second"], r["calm"]])
+        row(r["second"] == [True, True] and r["calm"] == [True, True] and r["cutTo"] < 3,
+            "com menos movimento não tem cena: o PULA! aparece direto, e a câmera muda de lado num corte só", [r["second"], r["calm"], r["cutTo"]])
         e = r["sea"]
-        row(e["z"] > 20 and -2.5 < e["foot"] < 1.4 and e["quiet"] and e["free"], f"o botão de pulo do aparelho também vale; {e['z']:.0f} studs mar adentro o voo acaba na água, sem tremer a câmera", e)
+        row(e["z"] > 20 and -2.5 < e["foot"] < 1.4 and e["quiet"] and e["free"], f"o botão de pulo do aparelho também vale; o direcional vira o voo para o mar, e {e['z']:.0f} studs mar adentro ele acaba na água, sem tremer a câmera", e)
         row(r["cheat"][0] == 0 and r["cheat"][1] and r["cheat"][2] < 0.1, "quem trapaceia no voo volta para o deck", r["cheat"])
         row(r["midJump"] and r["cut"] == [True, True], "quem pula no meio da cena não fica preso nela", [r["midJump"], r["cut"]])
         b = r["broke"]
