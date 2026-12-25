@@ -64,6 +64,10 @@ DISTANCE |= {part + shop: 15 for shop in ("Eletronicos", "Joalheria", "Quiosque"
 DISTANCE |= {"CofraoPorta": None, "CofraoFuradeira": None, "CofraoPilha": None, "CofraoSaguao": 15, "CofraoSala": 15, "CofraoMontanha": 15,
              "CofraoParede": 15, "CofraoTubo": 15, "CofraoRelogio": 15}
 # ---- fim do Banco Cofrão por dentro
+# ---- a cadeia (Cadeia.py) e o túnel (Tunel.py): a câmera das cenas chega de pertinho, e o que vai na mão já nasce leve
+DISTANCE |= {"Cela": 15, "SargentoBigode": None, "ColherPau": None, "ColherFerro": None, "ColherOuro": None, "ColherDiamante": None, "Serrote": None,
+             "VaraAnzol": None, "ChaveDelegacia": None, "TampaFlor": None, "Alcapao": 15, "DoutorTatu": None, "Carrinho": None, "TunelTrecho": 15,
+             "MapaLinhas": None}
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 
