@@ -431,7 +431,7 @@ def salto(lingua="pt", tam=(1920, 1080)):
     m = mapa.monta("d.json", q.olho, q.mira, q.campo, tam, x=(1090, 1300), z=(-60, 140), lingua=lingua, sem=some, com_nuvens=False)
     mapa.nuvens(olho, quais=[2, 3, 5, 6])
     molha(m["chaos"], seco=0.60, molhado=0.22)
-    apaga_tinta("DentroJoalheria", "luz FAFAFA", "neon FAFAFA")
+    apaga_tinta("DentroJoalheria", "plastico FAFAFA")
     for x, yaw in ((1187.3, 98), (1202.7, 82)):  # a porta escancarada para fora
         mapa.modelo("PortaLojaFolha", (x, 0.2, 35.6), yaw)
     mapa.letras(lingua, (1194.0, 17.3, 29.6), -90, 0.68)
@@ -483,13 +483,18 @@ def casa(lingua="pt", tam=(1920, 1080)):
     olho = (-134.0, 2.0, 8.0)
     q = Quadro(olho, _mira(olho, 14, 180), 60, tam)
     malhas.prepara(["Malote", "ArcoBairro", "Casa4", "Maquina7", "Esteira9", "FonteNobre", "PosteJardim"])
-    some = limpa("Casa4", "Porta", "TravaBlindado", "TravaAco", "TravaFerro", "CaixaCorreio", "Estante", "Portao3", "PalcoEsteira")
+    some = limpa("Casa4", "Porta", "TravaBlindado", "TravaAco", "TravaFerro", "CaixaCorreio", "Estante", "Portao3", "PalcoEsteira", "FonteNobre")
     m = mapa.monta("d.json", q.olho, q.mira, q.campo, tam, x=(-330, -100), z=(-150, 150), lingua=lingua, sem=some, com_lua=False)
     molha(m["chaos"], seco=0.6, molhado=0.2)
     mapa.modelo("Casa4", (-162, 0.1, 0), 90, 1, True, jeitos={"Vidro": vidraca()})
     mapa.modelo("Porta", (-162.4, 3.5, 0), 90, 1, True)
     mapa.letras(lingua, (-163.2, 17.0, 0.0), 180, 0.58)
     mapa.sol((-0.90, 0.24, 0.42), 3.2, LARANJA, 4)
+    # a esteira do cofre de um lado e, do outro, o canhão da máquina de dinheiro
+    mapa.modelo("Esteira9", (-151.5, 0.1, 23.0), 8, 0.62, True)
+    maq, vira, k = q.chao(0.90, 17.5, 0.1), -58, 0.52
+    mapa.modelo("Maquina7", tuple(maq), vira, k, True)
+    boca = maq + Matrix.Rotation(math.radians(vira), 3, "Y") @ Vector((4.6, 8.9, 0)) * k
     # o monte e ele em cima
     pe = q.chao(0.285, 8.6)
     alto = grana.monte(tuple(pe), 4.7, 2.3)
@@ -502,6 +507,14 @@ def casa(lingua="pt", tam=(1920, 1080)):
     a = bloco.ladrao(pose, olha=(0.2, 0), boca="riso")
     a.poe(tuple(pos), yaw, tomba=tomba)
     leque = grana.leque(a.ponto("RightHand", (0, 0.0, 0)), q.r, q.u, 6, 84, 98)
+    # as notas do canhão, em arco até o monte
+    rng, fim = np.random.default_rng(5), Vector((pe.x, alto(pe.x, pe.z) + 0.6, pe.z)) + q.r * 2.6
+    voa = []
+    for i in range(12):
+        t = (i + 0.6) / 12.4
+        p = boca.lerp(fim, t) + Vector((0, 10.0 * t * (1 - t), 0)) + Vector(rng.normal(0, 0.28, 3))
+        voa.append((p, tuple(rng.uniform((-60, -60, -40), (10, 60, 40))), 0.9, 0.35, 1.0, 60 + i))
+    bloco.notas(voa)
     luz_do_boneco(q, a, 420, 3000, 0, lado=1, junto=leque)
     q.aponta(2.5, tuple(a.ponto("Head")))
     return q
