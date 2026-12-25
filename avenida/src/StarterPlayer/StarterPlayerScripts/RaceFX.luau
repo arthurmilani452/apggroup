@@ -6,6 +6,7 @@
 	  • Os dois pórticos infláveis: enchem quando a corrida começa (com o ventiladorzinho do lado) e murcham quando acaba. O painel da largada conta 3, 2, 1,
 	    JÁ! (o de quem está correndo é o dele); o da chegada mostra o tempo de quem acabou de passar e o recorde de hoje
 	  • A capivara juíza: a bandeira sobe a cada número e desce no JÁ!; depois ela espera na chegada e comemora cada um que passa
+	  • O pombo fotógrafo, do outro lado da chegada: levanta a câmera e bate a foto de cada um que passa
 	  • As garrafinhas na pista: a que eu peguei some só para mim (quem dá o empurrão é o servidor)
 	Cada peça é o modelo do Blender (Models3D) ou, sem ele, blocos arredondados. Com "menos movimento", o pórtico aparece cheio e ninguém se mexe.
 	  RaceFX.Start()      - monta e liga (a corrida que já está valendo aparece como está: quem entrou agora vê a conta certa)
@@ -23,6 +24,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RaceRules = require(Shared:WaitForChild("RaceRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local RaceKit = require(script.Parent:WaitForChild("RaceKit"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -33,19 +35,15 @@ local F = Config.FX.Race
 local C = UI.Colors
 local player = Players.LocalPlayer
 
--- as cores dos blocos (as mesmas do desenho no Blender)
-local GREEN, YELLOW, GOLD, NIGHT = { 34, 178, 88 }, { 255, 214, 40 }, { 255, 198, 46 }, { 24, 24, 46 }
-local WHITE, INK, BLUE, RED = { 255, 252, 244 }, { 30, 30, 42 }, { 36, 104, 232 }, { 236, 58, 62 }
-local FUR, FUR_D, CREAM = { 200, 130, 74 }, { 126, 78, 50 }, { 252, 206, 146 }
+local build, move = RaceKit.Build, RaceKit.Move
+local GREEN, YELLOW, GOLD, NIGHT = RaceKit.Green, RaceKit.Yellow, RaceKit.Gold, RaceKit.Night
+local WHITE, INK, BLUE = RaceKit.White, RaceKit.Ink, RaceKit.Blue
 
--- { rótulo, tamanho, lugar no quadro do desenho (a frente é -Z), cor, forma?, giro em graus? }
-type Block = { any }
-type Piece = { Part: BasePart, Rel: CFrame, Size: Vector3, Up: Vector3, Label: string }
+type Block = RaceKit.Block
+type Set = RaceKit.Set
 type Board = { Gui: SurfaceGui, Big: TextLabel, Small: TextLabel }
-type Set = { At: CFrame, Pieces: { Piece }, Parts: { BasePart }, Frames: { CFrame } }
 type Arch = { Set: Set, Fan: Set, Boards: { Board }, Air: number, Turn: number }
 type Bottle = { X: number, Z: number, Parts: { BasePart } }
-type Judge = { Set: Set, Pose: string, Now: { [string]: Vector3 }, Rise: number }
 
 local UPRIGHT = { 0, 0, 90 } -- o cilindro nasce deitado no X
 local function archBlocks(tube: { number }, ring: { number }): { Block }
@@ -69,87 +67,23 @@ local ARCHES = {
 }
 local STIFF = { Ventilador = true, Mangueira = true } -- o que não é de ar (a hélice anda à parte)
 
--- a capivara em peças, com os rótulos das juntas do modelo
-local JUDGE: { Block } = {
-	{ "Corpo", { 2.9, 2.9, 2.9 }, { 0, 1.75, 0.1 }, FUR, "Ball" }, { "Corpo", { 2.1, 2.1, 2.1 }, { 0, 1.7, -0.55 }, WHITE, "Ball" },
-	{ "Cabeca", { 2.3, 2.3, 2.3 }, { 0, 3.9, 0 }, FUR, "Ball" }, { "Cabeca", { 1.5, 1.5, 1.5 }, { 0, 3.5, -1 }, FUR_D, "Ball" }, { "Cabeca", { 2.36, 0.6, 0.9 }, { 0, 4.25, -0.75 }, INK },
-	{ "Cabeca", { 2.5, 2.5, 0.6 }, { 0, 4.95, 0 }, GREEN, "Cylinder", UPRIGHT }, { "OrelhaE", { 0.6, 0.6, 0.6 }, { -1.05, 4.8, 0.5 }, FUR_D, "Ball" }, { "OrelhaD", { 0.6, 0.6, 0.6 }, { 1.05, 4.8, 0.5 }, FUR_D, "Ball" },
-	{ "BracoE", { 1.6, 0.8, 0.8 }, { -1.6, 1.9, -0.1 }, FUR, "Cylinder", { 0, 0, 60 } }, { "BracoD", { 1.5, 0.8, 0.8 }, { 1.65, 2.95, -0.35 }, FUR, "Cylinder", { 0, 0, 35 } },
-	{ "Bandeira", { 3.2, 0.2, 0.2 }, { 2.5, 4.3, -0.8 }, CREAM, "Cylinder", { 0, 0, 76 } }, { "Bandeira", { 2, 1.35, 0.12 }, { 3.7, 5, -0.95 }, WHITE },
-	{ "Bandeira", { 1, 0.68, 0.14 }, { 3.2, 5.34, -0.95 }, INK }, { "Bandeira", { 1, 0.68, 0.14 }, { 4.2, 4.66, -0.95 }, INK }, { "Apito", { 0.5, 0.5, 0.5 }, { 0, 1.84, -1.66 }, RED, "Ball" },
-	{ "PeE", { 1.1, 1.1, 1.1 }, { -0.7, 0.55, -0.2 }, FUR_D, "Ball" }, { "PeD", { 1.1, 1.1, 1.1 }, { 0.7, 0.55, -0.2 }, FUR_D, "Ball" },
-}
--- as juntas dela (art/blender/Corrida.py, JUNTAS), quem segura antes de quem é segurado, e as poses de lá em graus, em cima da do modelo
-local JOINTS = {
-	{ "Corpo", nil, Vector3.new(0, 0.5, 0) }, { "Cabeca", "Corpo", Vector3.new(0, 2.92, 0.05) }, { "OrelhaE", "Cabeca", Vector3.new(-0.98, 4.66, 0.5) }, { "OrelhaD", "Cabeca", Vector3.new(0.98, 4.66, 0.5) },
-	{ "BracoE", "Corpo", Vector3.new(-1.14, 2.58, 0.02) }, { "BracoD", "Corpo", Vector3.new(1.14, 2.58, 0.02) }, { "Bandeira", "BracoD", Vector3.new(2.16, 3.3, -0.62) },
-	{ "Apito", "Corpo", Vector3.new(0, 2, -1.4) }, { "PeE", nil, Vector3.new(-0.62, 1, 0) }, { "PeD", nil, Vector3.new(0.62, 1, 0) },
-}
-local POSES: { [string]: { [string]: any } } = {
-	Wait = { Cabeca = { 3, 14, 5 }, BracoE = { 28, 0, -10 }, BracoD = { -10, 0, -34 }, Bandeira = { 0, 0, 40 }, OrelhaE = { 0, 0, 10 }, PeE = { 14, 0, 0 } },
-	["3"] = { Cabeca = { -3, 0, 0 }, BracoD = { -22, 0, -52 }, Bandeira = { 0, 0, -44 }, BracoE = { -6, 0, 0 } },
-	["2"] = { Cabeca = { 3, 0, 2 }, BracoD = { -6, 0, -8 }, Bandeira = { 0, 0, -26 }, BracoE = { -10, 0, -8 } },
-	["1"] = {
-		Rise = 0.12, Corpo = { 3, 0, 0 }, Cabeca = { 8, 0, 4 }, BracoD = { 16, 0, 28 }, Bandeira = { 0, 0, -20 }, BracoE = { -14, 0, -18 }, OrelhaE = { 0, 0, -12 }, OrelhaD = { 0, 0, 12 },
-	},
-	["0"] = { Corpo = { -12, 0, 6 }, Cabeca = { -4, 0, -4 }, BracoD = { -62, 0, 16 }, Bandeira = { -44, 0, 24 }, BracoE = { 52, 0, -22 }, OrelhaE = { 0, 0, 26 }, OrelhaD = { 0, 0, -26 } },
-	Cheer = {
-		Rise = 0.9, Corpo = { 3, 0, -5 }, Cabeca = { 10, 0, 6 }, BracoD = { 0, 0, 50 }, Bandeira = { 0, 0, -64 }, BracoE = { 0, 0, -132 }, OrelhaE = { 0, 0, -16 }, OrelhaD = { 0, 0, 16 },
-		PeE = { 24, 0, -8 }, PeD = { -20, 0, 8 },
-	},
-}
-
 local folder: Folder? = nil -- tudo que é desta corrida
 local standing: number? = nil -- de qual corrida (o RaceAt) são as peças montadas
 local arches: { Arch } = {}
-local judge: Judge? = nil
+local judge: RaceKit.Figure? = nil
+local pigeon: RaceKit.Figure? = nil
 local bottles: { Bottle } = {}
 local waiting: { RaceRules.Bottle } = {} -- as garrafinhas que ainda não foram montadas: umas por quadro, para a largada não engasgar
 local stocked = false -- as garrafinhas desta corrida já foram pedidas (só para quem corre: para os outros, a rua continua limpa)
 local lastTime: number? = nil
-local cheerUntil = 0
+local crossedAt: number? = nil -- quando esta tela soube que alguém cruzou a chegada
+local shot = true -- a foto dele já foi batida
 local clocks: { TextLabel } = {} -- os números da placa da praça
 local signs: { [string]: { Model: Model, Home: CFrame } } = {}
 local signText = ""
 local signAt: Vector3? = nil
 local signLook: number? = nil -- a corrida para a qual a placa já foi procurada
 local moved = false
-
----------------------------------------------------------------------
--- Peças
----------------------------------------------------------------------
-
--- o modelo do Blender ou os blocos: cada peça com o lugar dela no quadro do desenho
-local function build(name: string, blocks: { Block }, at: CFrame, parent: Instance): Set
-	local set: Set = { At = at, Pieces = {}, Parts = {}, Frames = {} }
-	local function add(part: BasePart, rel: CFrame, label: string)
-		local up = rel:VectorToObjectSpace(Vector3.yAxis) -- qual lado da peça é o alto: é por ele que ela enche
-		table.insert(set.Pieces, { Part = part, Rel = rel, Size = part.Size, Up = Vector3.new(math.abs(up.X), math.abs(up.Y), math.abs(up.Z)), Label = label })
-		table.insert(set.Parts, part)
-	end
-	local made = FX.Made(name)
-	if made then
-		local home = made:GetPivot()
-		for _, part in made:GetDescendants() do
-			if part:IsA("BasePart") then
-				add(part, home:ToObjectSpace(part.CFrame), string.match(part.Name, "^(.-)_%x%x%x%x%x%x") or part.Name)
-			end
-		end
-		made.Parent = parent
-	else
-		for _, b in blocks do
-			local size, from, turn = b[2], b[3], b[6] or { 0, 0, 0 }
-			local part = FX.Block(parent, Vector3.new(size[1], size[2], size[3]), b[4], if b[5] then (Enum.PartType :: any)[b[5]] else nil)
-			part.Name = b[1]
-			add(part, CFrame.new(from[1], from[2], from[3]) * CFrame.Angles(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3])), b[1])
-		end
-	end
-	return set
-end
-
-local function move(set: Set)
-	Workspace:BulkMoveTo(set.Parts, set.Frames, Enum.BulkMoveMode.FireCFrameChanged)
-end
 
 local function near(at: Vector3): boolean
 	local camera = Workspace.CurrentCamera
@@ -267,8 +201,17 @@ local function stepArches(now: number, at: number, over: number?, dt: number)
 end
 
 ---------------------------------------------------------------------
--- A capivara juíza
+-- A capivara juíza e o pombo fotógrafo
 ---------------------------------------------------------------------
+
+-- alguém cruzou agora? (o RaceLast é o tempo de quem acabou de passar)
+local function stepLast(now: number)
+	local last = tonumber(Workspace:GetAttribute("RaceLast"))
+	if last ~= lastTime then
+		lastTime = last
+		crossedAt, shot = if last then now else nil, last == nil
+	end
+end
 
 local function judgePose(now: number, at: number): (string, boolean)
 	local go = if player:GetAttribute("Racing") == true then tonumber(player:GetAttribute("RaceGo")) else nil
@@ -277,46 +220,42 @@ local function judgePose(now: number, at: number): (string, boolean)
 		-- quem sai depois vê a bandeira subir de novo na vez dele
 		return if n and not (n == 0 and now - (go or RaceRules.Go(at)) > F.Judge.Down) then tostring(n) else "Wait", true
 	end
-	local last = tonumber(Workspace:GetAttribute("RaceLast"))
-	if last ~= lastTime then
-		lastTime = last
-		cheerUntil = if last then now + F.Judge.Cheer else 0
+	return if crossedAt and now < crossedAt + F.Judge.Cheer then "Cheer" else "Wait", false
+end
+
+-- a pose nova vale mesmo de longe; o movimento até ela, só de perto
+local function act(figure: RaceKit.Figure, home: CFrame, name: string, dt: number, rise: number?)
+	if figure.Pose ~= name or near(home.Position) then
+		local still = UI.lessMotion()
+		RaceKit.Act(figure, home, name, if still then 1 else 1 - math.exp(-dt * F.Judge.Quick), if still then 0 else rise)
 	end
-	return if now < cheerUntil then "Cheer" else "Wait", false
 end
 
 local function stepJudge(now: number, at: number, dt: number)
-	local j = judge
-	if not j then
+	if judge then
+		local name, atStart = judgePose(now, at)
+		local home = Vector3.new(if atStart then R.From - F.Judge.Start else R.To - F.Judge.Finish, F.Road, -F.Judge.Side)
+		act(judge, CFrame.lookAt(home, home + Vector3.new(1, 0, 0.45)), name, dt, if name == "Cheer" then math.abs(math.sin(now * 7)) * F.Judge.Hop else nil) -- de olho em quem vem
+	end
+end
+
+-- a foto sai na mesma hora em que a fita arrebenta na cena de quem cruzou (Finish.Snap)
+local function stepPigeon(now: number, dt: number)
+	local p = pigeon
+	if not p then
 		return
 	end
-	local name, atStart = judgePose(now, at)
-	local X = if atStart then R.From - F.Judge.Start else R.To - F.Judge.Finish
-	local home = Vector3.new(X, F.Road, -F.Judge.Side)
-	j.Set.At = CFrame.lookAt(home, home + Vector3.new(1, 0, 0.45)) -- de olho em quem vem
-	local new = j.Pose ~= name
-	j.Pose = name
-	if not (new or near(home)) then
-		return
+	local P = F.Pigeon
+	local home = Vector3.new(R.To - P.Ahead, F.Road, P.Side)
+	local since = if crossedAt and not UI.lessMotion() then now - crossedAt - F.Finish.Snap else math.huge
+	local name = if since < 0 then "Aim" elseif since < P.Click then "Click" elseif since < P.Cheer then "Cheer" else "Wait"
+	act(p, CFrame.lookAt(home, Vector3.new(R.To, F.Road, 0)), name, dt, if name == "Cheer" then math.abs(math.sin(now * 9)) * P.Hop else nil)
+	if not shot and since >= 0 then
+		shot = true
+		if since < P.Click and near(home) then
+			SceneKit.Flash(home + Vector3.new(0, 2.6, 0), P.Flash, P.Range)
+		end
 	end
-	local still = UI.lessMotion()
-	local want = POSES[name]
-	local mix = if still then 1 else 1 - math.exp(-dt * F.Judge.Quick)
-	local hop = if name == "Cheer" and not still then math.abs(math.sin(now * 7)) * (want.Rise or 0) else (want.Rise or 0) * (if still then 0 else 1)
-	j.Rise += (hop - j.Rise) * mix
-	local world: { [string]: CFrame } = {}
-	for _, joint in JOINTS do
-		local label, from, pivot = joint[1] :: string, joint[2] :: string?, joint[3] :: Vector3
-		local to = want[label]
-		local turn = (j.Now[label] or Vector3.zero):Lerp(if to then Vector3.new(to[1], to[2], to[3]) else Vector3.zero, mix)
-		j.Now[label] = turn
-		world[label] = (if from then world[from] else CFrame.identity) * CFrame.new(pivot) * CFrame.Angles(math.rad(turn.X), math.rad(turn.Y), math.rad(turn.Z)) * CFrame.new(-pivot)
-	end
-	local base = j.Set.At * CFrame.new(0, j.Rise, 0)
-	for i, piece in j.Set.Pieces do
-		j.Set.Frames[i] = base * (world[piece.Label] or CFrame.identity) * piece.Rel
-	end
-	move(j.Set)
 end
 
 function RaceFX.Judge(): (CFrame?, string?)
@@ -337,7 +276,7 @@ local BOTTLE: { Block } = {
 
 local function addBottle(b: RaceRules.Bottle, parent: Instance)
 	local at = CFrame.new(b.X, F.Road, b.Z)
-	local set = build("Garrafinha", BOTTLE, at, parent)
+	local set = build("Garrafinha", at, parent, BOTTLE)
 	for i, piece in set.Pieces do
 		set.Frames[i] = at * piece.Rel
 	end
@@ -462,7 +401,8 @@ function RaceFX.Now(): number
 end
 
 local function clear()
-	standing, judge, lastTime, cheerUntil, stocked = nil, nil, nil, 0, false
+	standing, judge, pigeon, stocked = nil, nil, nil, false
+	lastTime, crossedAt, shot = nil, nil, true
 	table.clear(arches)
 	table.clear(bottles)
 	table.clear(waiting)
@@ -481,7 +421,7 @@ local function raise(at: number)
 	folder = home
 	for _, def in ARCHES do
 		-- a frente do desenho (-Z) olha para quem vem correndo (+X)
-		local all = build(def.Name, def.Blocks, CFrame.new(def.X, F.Road, 0) * CFrame.Angles(0, -math.pi / 2, 0), home)
+		local all = build(def.Name, CFrame.new(def.X, F.Road, 0) * CFrame.Angles(0, -math.pi / 2, 0), home, def.Blocks)
 		local body: Set, fan: Set = { At = all.At, Pieces = {}, Parts = {}, Frames = {} }, { At = all.At, Pieces = {}, Parts = {}, Frames = {} }
 		for _, piece in all.Pieces do
 			local set = if piece.Label == "Helice" then fan else body
@@ -490,7 +430,7 @@ local function raise(at: number)
 		end
 		table.insert(arches, { Set = body, Fan = fan, Boards = { board(body, -1, home), board(body, 1, home) }, Air = -1, Turn = 0 })
 	end
-	judge = { Set = build("CapivaraJuiza", JUDGE, CFrame.identity, home), Pose = "", Now = {}, Rise = 0 }
+	judge, pigeon = RaceKit.Figure("CapivaraJuiza", home), RaceKit.Figure("PomboFotografo", home)
 end
 
 local before = 0
@@ -508,7 +448,9 @@ function RaceFX.Step(now: number, t: number)
 	end
 	if at then
 		stepArches(now, at, tonumber(Workspace:GetAttribute("RaceEnd")), dt)
+		stepLast(now)
 		stepJudge(now, at, dt)
+		stepPigeon(now, dt)
 		stepBottles(now, at)
 	end
 end
