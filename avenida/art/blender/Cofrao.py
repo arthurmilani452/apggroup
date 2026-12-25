@@ -19,8 +19,8 @@ A rua (a Pivot no chão, no meio de cada um; a frente em -Z):
   TorreFinanceira2  a pilha de moedas de vidro verde, a mais alta (68)
   TorreFinanceira3  a Bolsa, baixa e larga (46 x 37): o telão dos números e a campainha de balcão no telhado
   TorreFinanceira4  o prédio-calculadora, com a bobina de papel saindo do alto (49)
-O que acende de noite (NightGlow): Lampada e Janela no prédio, Lampada na praça, Nome<idioma> no nome e no arco (a grossura é do Contorno<idioma>), Janela e Numero nas
-torres e Bulb no poste.
+O que acende de noite (NightGlow): Lampada no prédio, na praça e no arco, Nome<idioma> no nome e no arco (a grossura é do Contorno<idioma>), Janela nas torres (as salas, o
+telão e o visor: a regra das janelas da rua, swap.NIGHT_WINDOWS) e Bulb no poste.
 
 Rodar: python3 avenida/art/blender/build_all.py Cofrao"""
 import math
@@ -44,7 +44,7 @@ ROSA, ROSA2, ROSA3 = (255, 150, 170), (238, 106, 138), (255, 208, 218)
 MARINHO, NOTA, NOTA2, NOTA3 = (26, 40, 82), (88, 176, 104), (52, 128, 76), (206, 238, 200)
 PISO, PISO2 = (204, 184, 150), (180, 157, 121)
 CREME, TINTA, FITA, TAPETE = (255, 246, 220), (58, 26, 52), (206, 212, 222), (198, 44, 66)
-ACESA = (255, 226, 150)  # o que acende de noite (Lampada, Janela): o jogo acende na própria cor, e o creme quase branco virava um borrão
+ACESA = (255, 226, 150)  # o que acende de noite (Lampada, Janela nas torres): o jogo acende na própria cor, e o creme quase branco virava um borrão
 VIVA = math.radians(46)
 
 
@@ -250,7 +250,7 @@ def janela(m, lugar, u, y0, y1, vidro=True, fundo=.42, pe=0.0, cruz=None):
 
 def folha(m, lugar, u, y0, y1, fundo):
     poe(m, "Vidraca", VIDRO2, shape_poligono, lugar, pontos=[(-u, y0), (u, y0), (u, y1 - u), (-u, y1 - u)], z=-fundo)
-    poe(m, "Janela", ACESA, shape_poligono, lugar, pontos=arco(0, y1 - u, u, 0, 180, 8), z=-fundo)
+    poe(m, "Lampada", ACESA, shape_poligono, lugar, pontos=arco(0, y1 - u, u, 0, 180, 8), z=-fundo)
 
 
 def paredes(m):
@@ -596,8 +596,7 @@ def shape_risco(bm, a, b, y0, y1, w):
 
 def predio():
     m = lp.Model("CofraoPredio", 19000, view=(.45, .32, -1.0), sharp=VIVA)
-    m.separate("Janela")  # as que acendem de noite: sem isso a faixa de baixo do tambor, da mesma cor, acendia junto
-    m.separate("Lampada")
+    m.separate("Lampada")  # o que acende de noite: sem isso a faixa de baixo do tambor, da mesma cor, acendia junto
     paredes(m)
     degraus(m)
     for x, torta in zip(COLUNAS, (6, 3, 7, 4)):
@@ -624,7 +623,7 @@ def praca():
     dois marcos redondos com pilhas de moedas. A cinta serrilhada faz da praça toda uma moeda; no meio, a moeda com o focinho. O piso é chato."""
     m = lp.Model("CofraoPraca", 3000, view=(-.8, .9, -1.0), sharp=VIVA)
     m.separate("Lampada")  # os globos dos marcos: acendem de noite
-    y = PRACA_Y + .06
+    y = PRACA_Y + .03  # cada camada do desenho sobe .03, como na rua nova: o pé, que pisa na colisão (PRACA_Y), não afunda nele
     ma, mb, mr = MARCO
     fim = math.degrees(math.asin(11.9 / PRACA_R))  # quanto a volta passa de z = 0 até entrar na parede do lado
 
@@ -654,25 +653,25 @@ def praca():
     poe(m, "Piso", PISO, shape_rampa_chao, pontos=beira, ys=(y, y, PRACA_Y - .02, PRACA_Y - .02))
     a0, a1 = 180 - fim, 360 + fim
     for r0, r1 in ((41.6, 42.5), (33.4, 34.0)):
-        poe(m, "Friso", OURO, shape_arco_chao, a=volta_(r0, a0, a1, 54), b=volta_(r1, a0, a1, 54), y=y + .05)
+        poe(m, "Friso", OURO, shape_arco_chao, a=volta_(r0, a0, a1, 54), b=volta_(r1, a0, a1, 54), y=y + .03)
     for i in range(70):  # a serrilha
         g = a0 + (a1 - a0) * (i + .5) / 70
         if abs(g - 180 - math.degrees(math.atan2(-BUEIRO[1], -BUEIRO[0]))) < math.degrees(BUEIRO[2] / math.hypot(*BUEIRO[:2])) + .9:
             continue  # em cima do bueiro o piso é liso
-        poe(m, "Piso2", PISO2, shape_arco_chao, a=volta_(34.9, g - .85, g + .85, 1), b=volta_(40.8, g - .85, g + .85, 1), y=y + .05)
+        poe(m, "Piso2", PISO2, shape_arco_chao, a=volta_(34.9, g - .85, g + .85, 1), b=volta_(40.8, g - .85, g + .85, 1), y=y + .03)
     # a moeda do meio
     c = lp.place((0, 0, MOEDA_Z))
     todo = lambda r, n: [(r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n)) for k in range(n)]  # noqa: E731
-    poe(m, "MoedaB", OURO2, shape_chao, c, pontos=todo(MOEDA_R, 44), y=y + .05)
-    poe(m, "Friso", OURO, shape_chao, c, pontos=todo(MOEDA_R - 1.5, 40), y=y + .1)
+    poe(m, "MoedaB", OURO2, shape_chao, c, pontos=todo(MOEDA_R, 44), y=y + .03)
+    poe(m, "Friso", OURO, shape_chao, c, pontos=todo(MOEDA_R - 1.5, 40), y=y + .06)
     for i in range(44):
         a = 360 * i / 44
         poe(m, "Friso", OURO, shape_arco_chao, c, a=[(q * math.cos(math.radians(a + d)), q * math.sin(math.radians(a + d))) for q, d in ((MOEDA_R - 1.2, -1.7), (MOEDA_R - 1.2, 1.7))],
-            b=[(q * math.cos(math.radians(a + d)), q * math.sin(math.radians(a + d))) for q, d in ((MOEDA_R - .3, -1.7), (MOEDA_R - .3, 1.7))], y=y + .1)
-    poe(m, "MoedaB", OURO2, shape_arco_chao, c, a=todo(MOEDA_R - 2.7, 40) + todo(MOEDA_R - 2.7, 40)[:1], b=todo(MOEDA_R - 2.3, 40) + todo(MOEDA_R - 2.3, 40)[:1], y=y + .15)
-    poe(m, "MoedaB", OURO2, shape_chao, c, pontos=[(1.3 * u, v) for u, v in todo(4.7, 26)], y=y + .15)
+            b=[(q * math.cos(math.radians(a + d)), q * math.sin(math.radians(a + d))) for q, d in ((MOEDA_R - .3, -1.7), (MOEDA_R - .3, 1.7))], y=y + .06)
+    poe(m, "MoedaB", OURO2, shape_arco_chao, c, a=todo(MOEDA_R - 2.7, 40) + todo(MOEDA_R - 2.7, 40)[:1], b=todo(MOEDA_R - 2.3, 40) + todo(MOEDA_R - 2.3, 40)[:1], y=y + .09)
+    poe(m, "MoedaB", OURO2, shape_chao, c, pontos=[(1.3 * u, v) for u, v in todo(4.7, 26)], y=y + .09)
     for s in (-1, 1):
-        poe(m, "Escuro", TINTA, shape_chao, c, pontos=[(s * 2.35 + .72 * u, v) for u, v in todo(1.5, 14)], y=y + .2)
+        poe(m, "Escuro", TINTA, shape_chao, c, pontos=[(s * 2.35 + .72 * u, v) for u, v in todo(1.5, 14)], y=y + .12)
     # a beirada baixa e redonda, que acaba nos marcos da boca
     for lado, n in ((-1, 8), (1, 28)):
         poe(m, "Pedra", PEDRA, shape_faixa, linha=beirada(lado, 0, n), fechada=False,
@@ -1068,9 +1067,9 @@ def torre3():
     placa(m, "Terreo", MARINHO, borda, d - .1, f, .3)
     m.loop("Ouro", OURO, [(-u, v, -d - .5) for u, v in borda], .5, .62, normal=(0, 0, -1), segments=6)
     for u in (-4.9, 4.9):
-        chato(m, "Numero", NUMERO, quadro(u, cv, .16, 8.2), f + .06)
+        chato(m, "Janela", NUMERO, quadro(u, cv, .16, 8.2), f + .06)
     for u, sobe, texto in ((-9.8, 1, "85"), (0, 0, "29"), (9.8, 1, "999")):
-        numero(m, "Numero", NUMERO, texto, 3.5, u, cv - 2.3, f + .1)
+        numero(m, "Janela", NUMERO, texto, 3.5, u, cv - 2.3, f + .1)
         t = 1 if sobe else -1
         chato(m, "Alta" if sobe else "Baixa", ALTA if sobe else BAIXA, [(u + 2.2 + a, cv + 2.6 + t * b) for a, b in ((-1.35, -1.0), (1.35, -1.0), (0, 1.35))], f + .1)
     u, v = -11.9, cv + 2.6  # o pastel, com as pregas da borda
@@ -1106,7 +1105,7 @@ def torre4():
     poe(m, "Pedra", PEDRA, shape_faixa, linha=volta(-w - .4, w + .4, -d - .5, d + .5, 2.6, 2.6, 2), perfil=[(.4, -.05), (.4, 1.0), (-.9, 1.6)])
     # o mostrador
     placa(m, "Terreo", MARINHO, quadro(0, 33.6, 20.0, 7.6, 1.3, 2), d - .1, d + .5, .25)
-    chato(m, "Numero", TELA, quadro(0, 33.6, 17.6, 5.4, .5), d + .56)
+    chato(m, "Janela", TELA, quadro(0, 33.6, 17.6, 5.4, .5), d + .56)
     numero(m, "Terreo", MARINHO, "1000000", 3.3, -.1, 33.6, d + .64)
     # as teclas: 7 8 9, 4 5 6, 1 2 3, 0 e o focinho; na direita as contas, e o igual
     for i, fila in enumerate(("789/", "456x", "123-", "0o=+")):
@@ -1231,7 +1230,7 @@ def quebrada(pontos, larg):
 
 
 def pilar_moedas(m, lado, torta):
-    """O pilar do arco: a mesma pilha de moedas das colunas do Banco, na medida da entrada (fora da calçada, que acaba em 34,95)."""
+    """O pilar do arco: a mesma pilha de moedas das colunas do Banco, na medida da entrada (na beira de fora da calçada, que acaba em 34,95)."""
     u, h = ARCO_MEIO * lado, 2.3
     m.lathe("Pedra", PEDRA, [(2.7, -.05), (2.7, .5), (2.5, .85), (2.35, 1.1)], E.P(u, 0, 0), segments=15)
     m.cylinder("MoedaC", OURO2, 18.0, 1.85, E.P(u, 10.2, 0), segments=11)
@@ -1239,7 +1238,7 @@ def pilar_moedas(m, lado, torta):
         torto = i == torta
         lugar = lp.place(E.P(u + lado * (.32 if torto else .05 * math.sin(i * 2.4)), 1.05 + h * i, .3 if torto else .05 * math.cos(i * 1.7)),
                          (-3.0 * lado if torto else 0, i * 7.0, 2.2 if torto else 0))
-        moeda(m, lugar, 2.15, h, 18, 14, cores=(OURO3, OURO), dente=.14, quina=(.3, .27), baixo=torto or i - 1 == torta, cima=torto or i + 1 == torta)
+        moeda(m, lugar, 2.15, h, 16, 12, cores=(OURO3, OURO), dente=.15, quina=(.3, .27), baixo=torto or i - 1 == torta, cima=torto or i + 1 == torta)
     m.lathe("Pedra", PEDRA, [(2.1, 19.2), (2.45, 19.4), (2.8, 19.8), (2.8, 20.4), (2.55, 20.65), (0, 20.65)], E.P(u, 0, 0), segments=15)
 
 
@@ -1258,11 +1257,11 @@ def pombo(m, u, v, w, s):
         E.tubo(m, "Pe", laranja, [q(.62 * l, 1.7, 0), q(.64 * l, .12, .1)], .17 * s, 6, 0)
         for d in (-.5, 0, .5):
             E.tubo(m, "Pe", laranja, [q(.64 * l, .13, .05), q(.64 * l + d, .1, .95 - abs(d) * .3)], [.15 * s, .1 * s], 5, 1)
-    b("Pombo", cinza, 0, 3.0, -.1, 1.85, 1.95, 1.7, 0, 14, 8)
+    b("Pombo", cinza, 0, 3.0, -.1, 1.85, 1.95, 1.7, 0, 12, 7)
     b("Pombo2", cinza2, 0, 1.9, -2.0, .95, .36, 1.6, 0, 9, 5)
-    b("Camisa", branco, 0, 3.15, .42, 1.22, 1.55, 1.34, 0, 12, 7)
-    b("Pescoco", roxo, 0, 4.42, -.02, 1.42, .95, 1.32, 0, 12, 7)
-    b("Pescoco2", verde, 0, 5.12, .05, 1.22, .9, 1.16, 0, 12, 7)
+    b("Camisa", branco, 0, 3.15, .42, 1.22, 1.55, 1.34, 0, 11, 6)
+    b("Pescoco", roxo, 0, 4.42, -.02, 1.42, .95, 1.32, 0, 11, 6)
+    b("Pescoco2", verde, 0, 5.12, .05, 1.22, .9, 1.16, 0, 11, 6)
     for l in (-1, 1):  # as pontas do colarinho
         E.chapa(m, "Camisa", branco, [(x * l * s, y * s) for x, y in ((.02, .1), (1.0, .42), (.86, -.42), (.34, -.62))], w + 1.32 * s, w + 1.66 * s, .06, q(0, 4.15)[:2])
     E.chapa(m, "Gravata", vermelho, [(x * s, y * s) for x, y in ((-.34, .05), (.34, .05), (.24, -.5), (-.24, -.5))], w + 1.5 * s, w + 1.9 * s, .08, q(0, 4.15)[:2])
@@ -1286,10 +1285,10 @@ def pombo(m, u, v, w, s):
     # a cabeça
     g = "Cabeca"
     m.spin(g, E.P(*q(0, 5.3, 0)), (0, 1, 0))
-    b(g, cinza, 0, 6.3, .1, 1.36, 1.3, 1.3, 0, 13, 8)
+    b(g, cinza, 0, 6.3, .1, 1.36, 1.3, 1.3, 0, 12, 7)
     E.mascara(m, g, *q(0, 6.3, .1), 1.36 * s, 1.3 * s, 1.3 * s, [(-.46, .84), (.46, .84)], olha=(.2, -.05), sobe=.16, alt=.6, gordo=1.0, no=-1)
     for l in (-1, 1):  # os óculos redondos
-        m.torus(g, OURO, .56 * s, .1 * s, pos=E.P(*q(.63 * l, 6.5, 1.56)), rot=(0, 0, 90), segments=13, tube_segments=4)
+        m.torus(g, OURO, .56 * s, .1 * s, pos=E.P(*q(.63 * l, 6.5, 1.56)), rot=(0, 0, 90), segments=11, tube_segments=3)
     E.tubo(m, g, OURO, [q(-.12, 6.6, 1.62), q(.12, 6.6, 1.62)], .09 * s, 4, 0)
     b(g, branco, 0, 5.98, 1.36, .4, .24, .3, 0, 8, 5)
     E.tubo(m, g, laranja, [q(0, 5.86, 1.2), q(0, 5.74, 1.85), q(0, 5.5, 2.25)], [.36 * s, .26 * s, .1 * s], 7, 1)
@@ -1324,7 +1323,7 @@ def costas_do_arco(m, cv):
     for u, topo, n in ARCO_BARRAS:
         for k in range(n):
             for l in (-1, 1):
-                chapa("Janela", (255, 236, 170), E.regua(1.15, 1.5, .3, 1), 1.7, pos=(-u + l * .95, topo - 1.75 - 2.5 * k - cv))
+                chapa("Lampada", (255, 236, 170), E.regua(1.15, 1.5, .3, 1), 1.7, pos=(-u + l * .95, topo - 1.75 - 2.5 * k - cv))
     c = (ARCO_MEIO, 24.9 - cv)  # a moeda do 6, do outro lado: o focinho no fundo da cara dela
     chapa("MoedaB", OURO2, oval(0, 0, 2.3, 1.75, 16), .46, .72, pos=c)
     for k in (-1, 1):
@@ -1336,20 +1335,20 @@ def arco_financeiro():
     moedas, a placa é um painel da bolsa com a fita de cotação, o gráfico sobe do lado direito até passar da placa e o pombo executivo aponta
     para ele. O meio fica aberto em cima da placa: é por ali que se vê o porco do Banco lá no fundo. Nas costas, um extrato."""
     m = lp.Model("ArcoFinanceiro", 12000, view=E.VIEW, sharp=VIVA)
-    for rotulo in ("NomePt", "NomeEn", "ContornoPt", "ContornoEn", "Janela"):
+    for rotulo in ("NomePt", "NomeEn", "ContornoPt", "ContornoEn", "Lampada"):
         m.separate(rotulo)
     pilar_moedas(m, -1, 5)
     pilar_moedas(m, 1, 3)
     # a placa: o painel, a moldura redonda e os dois braços de cada lado até os pilares
     cv, larg, alt = 16.9, 62.0, 8.6
     E.chapa(m, "Painel", MARINHO, E.regua(larg, alt, 2.0, 4), -.45, .45, 0, (0, cv), costas=True)
-    m.loop("Ouro", OURO, [E.P(x, cv + y, 0) for x, y in E.regua(larg, alt, 2.0, 4)], .5, .62, normal=(1, 0, 0), segments=8)
+    m.loop("Ouro", OURO, [E.P(x, cv + y, 0) for x, y in E.regua(larg, alt, 2.0, 4)], .5, .62, normal=(1, 0, 0), segments=6)
     for l in (-1, 1):
         for v in (14.6, 19.0):
             E.tubo(m, "Ouro", OURO, [(l * 30.8, v, 0), (l * 35.4, v, 0)], .42, 8, 0)
     # o nome e, embaixo dele, a fita de cotação: sobe, desce, sobe (mais sobe que desce)
     for lingua, texto in (("Pt", "CENTRO FINANCEIRO"), ("En", "FINANCIAL DISTRICT")):
-        letras = L.escreve(texto, "TitanOne-Regular", 4.7, (0, 17.9), 56.0, espaco=1.04, tol=.02)
+        letras = L.escreve(texto, "TitanOne-Regular", 4.7, (0, 17.9), 56.0, espaco=1.04, tol=.028)
         letreiro(m, lingua, letras, .45, .85, .17, L.OLHA_X)
     E.chapa(m, "Fita", (60, 82, 146), E.regua(57.0, 1.7, .6, 2), .45, .54, 0, (0, 14.1))
     for k, sobe in enumerate((1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1)):
@@ -1363,7 +1362,7 @@ def arco_financeiro():
         E.caixa(m, "Pedra", PEDRA, u, topo + .1, 0, 5.2, .7, 3.8, 0, .25)
         for k in range(n):
             for l in (-1, 1):
-                E.chapa(m, "Janela", (255, 236, 170), E.regua(1.15, 1.5, .3, 1), 1.64, 1.7, 0, (u + l * .95, topo - 1.75 - 2.5 * k))
+                E.chapa(m, "Lampada", (255, 236, 170), E.regua(1.15, 1.5, .3, 1), 1.7, 1.7, 0, (u + l * .95, topo - 1.75 - 2.5 * k))
     linha = [(9.0, 22.9), (15.6, 27.0), (20.4, 25.6), (27.2, 31.6), (31.4, 30.0), (37.8, 36.9)]
     E.chapa(m, "Seta", NOTA, [tuple(p) for p in lp.rounded_outline(quebrada(linha, 1.9), .3, steps=2)], 1.55, 2.95, .22, costas=True)
     d = (Vector(linha[-1]) - Vector(linha[-2])).normalized()
@@ -1374,7 +1373,7 @@ def arco_financeiro():
     # o 6 é uma moeda de pé em cima do pilar da esquerda
     cu, cv6 = -ARCO_MEIO, 24.9
     lugar = lp.place(E.P(cu, cv6, -.7), (0, 0, 90))
-    moeda(m, lugar, 4.5, 1.5, 34, 26, ("MoedaA", "MoedaB"), (OURO3, OURO2), dente=.2, quina=(.32, .28), aba=.6, fundo=.24)
+    moeda(m, lugar, 4.5, 1.5, 28, 22, ("MoedaA", "MoedaB"), (OURO3, OURO2), dente=.2, quina=(.32, .28), aba=.6, fundo=.24)
     L.corpo(m, "Seis", L.escreve("6", "TitanOne-Regular", 5.4, (cu, cv6), tol=.015), MARINHO, .5, .5, bisel=.14, lugar=L.OLHA_X)
     pombo(m, -20.5, 21.3, .1, 1.22)
     costas_do_arco(m, cv)

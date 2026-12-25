@@ -2125,6 +2125,22 @@ Config.Trampoline = { Height = 30, CarryHeight = 8, Cooldown = 0.5, Reach = 7, D
 -- e outra; a raiz fica Hang studs abaixo do cabo (o builder/zipline.py tem o mesmo); Rate toques no prompt por segundo
 Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, Rate = 2 }
 
+-- A Roda das Frutas (a roda-gigante da Praia): Shared/WheelRides faz as contas; no servidor, o Game/Wheel; na tela, o StarterPlayerScripts/WheelRide.
+-- O tamanho dela vem do mapa (builder/fruit_wheel.py: os atributos do modelo FruitWheel). Graus, studs e segundos
+Config.Wheel = {
+	Idle = 3, -- vazia, o ritmo de sempre: uma volta em 2 minutos (graus/s)
+	Cruise = 16.5, Ramp = 15, -- com gente: a subida até o alto leva uns 12 s; a arrancada e a freada (graus/s²)
+	Lead = 0.25, -- o servidor avisa cada mudança do giro este tanto antes de ela valer: dá tempo de chegar em todas as telas
+	Load = 1.2, Unload = 0.9, -- a cabine espera embaixo enquanto a pessoa senta, e enquanto sai
+	Top = 7, -- parada lá em cima: a cena da avenida e o tempo de apertar o PULA!
+	Past = 50, -- o PULA! ainda vale até tantos graus depois do alto
+	Cooldown = 2, Rate = 2, Slack = 4, -- entre uma volta e outra; toques no prompt por segundo; a folga na distância do prompt
+	Swing = { Push = 2.8, Spring = 14, Drag = 1.1, Max = 1.8 }, -- o balanço da cabine: até Max graus (elas quase se encostam)
+	-- o voo de guarda-sol: Speed para a frente, caindo Fall por segundo, depois de um pulinho (Hop, com Gravity até o guarda-sol segurar); vira Turn
+	-- graus/s. O servidor confere com folga: Slack studs de distância, High de altura e Late segundos
+	Fly = { Speed = 34, Fall = 9, Hop = 14, Gravity = 40, Turn = 90, Slack = 24, High = 9, Late = 2.5 },
+}
+
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
@@ -2687,8 +2703,6 @@ Config.Models = {
 	BoloMorango = 87631792158720,
 	BombaFumaca = 84138354911833,
 	BonecoNeve = 103414555252265,
-	BonecoOlindaLadrao = 0, -- Praça do mês, Carnaval (art/blender/PracaMes.py)
-	BonecoOlindaPolicial = 0,
 	Cachorro = 100005246990168,
 	Cacto = 138211133684625,
 	CactoChapeu = 127720645470811,
@@ -2831,6 +2845,8 @@ Config.Models = {
 	GazuaFerro = 0,
 	GazuaMartelo = 0,
 	Geringonca = 94953730455320,
+	GiganteLadrao = 0, -- Praça do mês, Carnaval (art/blender/PracaMes.py)
+	GigantePolicial = 0,
 	Golfinho = 77034306272927,
 	GorroNatal = 137448512464907,
 	Gota = 134773736340047,
@@ -3043,7 +3059,6 @@ Config.Models = {
 	RelogioCuco = 99664764756786,
 	RelogioPendulo = 110937647290185,
 	RoboCorda = 109796312351853,
-	RodaGigante = 128605075184123,
 	RuaAgua = 0,
 	RuaBocaLobo = 0,
 	RuaBueiro = 0,
@@ -3107,6 +3122,22 @@ Config.Models = {
 	TravaVazia = 129952656753608,
 	Trave = 124665154223167,
 	TremBrinquedo = 140103307276508,
+	TremCarga = 0,
+	TremCorreio = 0,
+	TremCorreioDentro = 0,
+	TremDuna = 0,
+	TremLeito = 0,
+	TremLeitoDentro = 0,
+	TremLoco = 0,
+	TremPalpebra = 0,
+	TremPassagem = 0,
+	TremPorta = 0,
+	TremRestaurante = 0,
+	TremRestauranteDentro = 0,
+	TremTatu = 0,
+	TremTouca = 0,
+	TremTrilho = 0,
+	TremZ = 0,
 	TrioEletrico = 0, -- Praça do mês, Carnaval
 	TufoFlores = 134317653790218,
 	UrsoGigante = 127985395629115,
@@ -3149,6 +3180,18 @@ Config.Models = {
 	Podio = 0,
 	CronometroPlaca = 0,
 	CapivaraJuiza = 0,
+	-- a Roda das Frutas (art/blender/RodaFrutas.py, builder/fruit_wheel.py): a roda, o deck, o siri, as seis cabines e o guarda-sol de quem pula.
+	-- 0 = ainda não enviado: ficam os blocos
+	RodaFrutas = 0,
+	RodaBase = 0,
+	SiriRoda = 0,
+	CabineAbacaxi = 0,
+	CabineCaju = 0,
+	CabineCoco = 0,
+	CabineLimao = 0,
+	CabineManga = 0,
+	CabineMelancia = 0,
+	GuardaSolVoo = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -3747,8 +3790,9 @@ Config.PlazaMonth = {
 	--   Stage  o modelo que entra no lugar do chafariz, com o bicho que dá o presente em GiverAt (as Hitboxes do chafariz ficam embaixo dele)
 	--   Hits   a colisão do palco: { x, y, z, sx, sy, sz } no frame do modelo (y = 0 no pé do chafariz); com um 7º número = 1, cilindro em pé
 	--   Beat   as batidas por minuto; Movers: as peças que se mexem no ritmo, rótulo = { Pivot, Axis (iguais ao models.json), Turn (graus) ou
-	--          Slide (studs) para cada lado, Beats (batidas de cada vaivém), Phase (0 a 1) }
-	--   Lights as luzes de noite, como as da árvore; Scene: os enfeites em volta, no máximo 8: { modelo, x, y, z, giro em graus, escala }
+	--          Slide (studs), Move (o jeito: PlazaMonthRules.Motion), Beats (batidas de cada vaivém), Phase (0 a 1) }
+	--   Lights as luzes de noite, como as da árvore; Scene: os enfeites em volta, no máximo 8: { modelo, x, y, z, giro em graus, escala[,
+	--          largura e altura da colisão, um cilindro em pé] }
 	--   Gifts  o presente do dia n (na roda): Money = vezes o dinheiro acima, e uma ferramenta da fuga; Prize: o enfeite do 3º dia (Config.Store)
 	--   PlazaSound  o som de fundo da praça (sem a água do chafariz); Music: a música no palco, a chave no AssetIds ("" = nenhuma ainda)
 	Themes = {
@@ -3756,11 +3800,30 @@ Config.PlazaMonth = {
 			Id = "Carnaval2027", From = { 2027, 2, 9 }, To = { 2027, 2, 28 },
 			Name = "PLAZA_CARNAVAL", Giver = "PLAZA_CARNAVAL_GIVER",
 			Stage = "TrioEletrico",
-			Hits = {} :: { { number } },
+			-- a carroceria (dá para subir no palco e dançar com a banda), a frente, a cabine, a caixa em cima dela e a torre; de pé: a capivara,
+			-- o surdo dela, o pombo, o gato e o mastro
+			Hits = {
+				{ -2.75, 3.4, 0, 13.4, 4.8, 7.7 }, { 7.05, 3.3, 0, 6.4, 4.6, 7 }, { 6.5, 7.3, 0, 5.4, 3.4, 6.5 }, { 6.5, 10.25, 0, 3.8, 2.6, 5 }, { -7.35, 9.75, 0, 3.5, 7.8, 5.9 },
+				{ 0, 3.2, 7.3, 3, 4.4, 3, 1 }, { 0, 2.35, 9.35, 2.5, 2.7, 2.5, 1 }, { -3.45, 8, 1.5, 2.5, 4.4, 2.5, 1 }, { 2.5, 7.9, 1.75, 2.4, 4.2, 2.4, 1 }, { 0, 7.8, 0, 0.9, 4, 0.9, 1 },
+			} :: { { number } },
 			Beat = 104,
-			Movers = {} :: { [string]: any },
-			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = {} :: { { number } } },
-			Scene = {} :: { { any } },
+			Movers = {
+				Globo = { Pivot = { 0, 6.15, 0 }, Axis = { 0, 0, 1 }, Turn = 2.5, Move = "Sway", Beats = 8 },
+				CaixaF = { Pivot = { 0, 5.75, 0 }, Axis = { 0, 0, 1 }, Slide = 0.16, Move = "Kick", Beats = 1 },
+				CaixaT = { Pivot = { 0, 5.75, 0 }, Axis = { 0, 0, 1 }, Slide = -0.16, Move = "Kick", Beats = 1 },
+				Pombo = { Pivot = { -3.45, 5.75, 1.5 }, Axis = { 0, 0, 1 }, Turn = 6, Move = "Sway", Beats = 4 },
+				GatoBraco = { Pivot = { 3.2004, 7.92, 1.9243 }, Axis = { 0, 1, 0 }, Turn = 18, Move = "Up", Beats = 1 },
+				CapivaraBraco = { Pivot = { 1.1, 3.75, 7.55 }, Axis = { 0.528, -0.737, 0.423 }, Turn = 58, Move = "Down", Beats = 2 },
+				CapivaraCabeca = { Pivot = { 0, 4.3, 7.45 }, Axis = { 1, 0, 0 }, Turn = 5, Move = "Sway", Beats = 4, Phase = 0.25 },
+			} :: { [string]: any },
+			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = { { 0, 8, 15 }, { 15, 7, 2 }, { -14, 9, 0 }, { 0, 8, -14 } } :: { { number } } },
+			-- seis postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
+			-- gigantes de Olinda no gramado, um de cada lado, de frente para a avenida
+			Scene = {
+				{ "Serpentina", 30.915, 0.2, 27.836, 0, 1.071 }, { "Serpentina", 20.8, 0.2, 36.027, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
+				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", 10.767, 0.2, -40.183, 60, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
+				{ "GiganteLadrao", 36.77, 0, 36.77, -90, 1, 4, 9 }, { "GigantePolicial", 36.77, 0, -36.77, -90, 1, 4, 9 },
+			} :: { { any } },
 			Gifts = { { Money = 1, Banana = 1 }, { Money = 1, Smoke = 1 } },
 			Prize = "Penas",
 			PlazaSound = "som_bairro", Music = "",
@@ -4285,5 +4348,41 @@ Config.CofraoLook = {
 Config.Sounds.CofraoFura = ""
 Config.Sounds.CofraoSpit = Config.Sounds.Boing
 Config.FX.Shake.CofraoSpit = 0.2
+-- O EXPRESSO COCHILO, o trem abandonado do Deserto (builder/trem.py, Shared/TrainRules, Game/Train, TrainFX). Os lugares são lidos do mapa
+-- (Workspace.Trem); aqui só as contas. Medidas no frame de cada porta: a origem no meio do vão, Z ao longo do trem.
+Config.Train = {
+	-- a PORTA NA CARA: quem é perseguido atravessa uma porta entre vagões e ela fecha atrás dele
+	Slam = {
+		PerChase = 2, -- no máximo tantas por perseguição
+		Rest = 20, -- (s) cada porta descansa
+		Fall = 2, -- (s) o policial no chão, vendo estrelinhas (o mesmo tombo da casca de banana)
+		Hold = 2.4, -- (s) fechada; depois abre sozinha
+		Close = 0.14, Open = 0.7, -- (s) o tempo de bater e o de abrir
+		Forget = 8, -- (s) sem ninguém atrás: a perseguição acabou e a próxima começa do zero
+		Reach = 40, -- (studs) só bate se tem policial ou segurança vindo atrás a até isto
+		Past = 2.4, -- (studs) a pessoa já saiu do vão
+		Wait = 1.5, -- (s) para sair do vão e ele ficar livre; passou disso, a porta esquece
+		Doorway = 1.8, -- (studs) o vão: com gente aqui a porta não fecha
+		Bump = 3.6, -- (studs) o policial a até isto da porta fechada deu de cara nela
+		Half = 3.3, High = 7, -- (studs) a meia largura e a meia altura do vão, com folga
+		Jump = 16, -- (studs) um passo maior que isto é teleporte
+	},
+	-- o trem ACORDA quando alguém perseguido entra: a pálpebra abre, o farol acende, apito, fumaça, balanço, e o tatu pula
+	Wake = {
+		Time = 10, Rest = 15, -- (s) acordado, e o descanso até poder acordar de novo
+		Lift = 0.5, Drop = 3, Blink = 4.6, -- (s) a pálpebra: abre de susto, cai devagar no fim, e a piscada no meio
+		Rock = 1.1, Beat = 0.8, -- (graus, vezes por segundo) o balanço dos vagões
+		Flicker = 1.6, Dim = 0.25, -- (vezes por segundo, parte da luz) as lâmpadas de dentro
+		Hop = 2.4, Air = 0.7, -- (studs, s) o pulo do condutor
+		Beam = { Range = 60, Brightness = 5, Angle = 46 }, -- o farol aceso
+		Puffs = 9, -- as baforadas da chaminé enquanto está acordado
+	},
+	Snore = { Every = { 7, 11 }, Far = 170 }, -- (s) dormindo, um "Z" de vapor de vez em quando, para quem está a até tantos studs
+	Show = { Far = 260, Swing = 110 }, -- (studs) até onde a tela mexe no trem, e até onde os vagões balançam
+}
+-- os sons do trem: sem ID, mudos (o apito, a porta batendo e o tombo de quem deu de cara nela)
+for _, name in { "TremApito", "TremPorta", "TremTombo" } do
+	(Config.Sounds :: any)[name] = ""
+end
 
 return Config

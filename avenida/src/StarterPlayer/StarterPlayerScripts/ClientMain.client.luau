@@ -466,6 +466,14 @@ else
 	warn("[ClientMain] EscapeFX falhou ao carregar:", EscapeFX)
 	EscapeFX = { Start = function() end, On = function() end }
 end
+-- o trem do Deserto na tela (a porta que bate, o farol que acorda, a parede que some da frente): se falhar, ele fica parado
+local trainFxLoaded, TrainFX = pcall(function()
+	return require(script.Parent:WaitForChild("TrainFX"))
+end)
+if not trainFxLoaded then
+	warn("[ClientMain] TrainFX falhou ao carregar:", TrainFX)
+	TrainFX = { Start = function() end, On = function() end }
+end
 -- as cenas curtas que reagem ao jogo (melhorou a base, foto da delegacia, câmera de segurança, o povo, o boneco vivo…): puro enfeite
 local scenesLoaded, Scenes = pcall(function()
 	return require(script.Parent:WaitForChild("Scenes"))
@@ -838,6 +846,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		EscapeFX.On(data)
 	elseif kind == "PoliceMove" then
 		PoliceFX.On(data)
+	elseif kind == "TrainSlam" then
+		TrainFX.On(data)
 	elseif kind == "FirstDelivery" then
 		DeliveryCard.HoldForOrbit()
 		-- 2 s girando em volta da casa enquanto o dinheiro cai (não roda com nocaute, malote ou alarme)
@@ -961,6 +971,7 @@ for name, start in
 		ZoneLight = ZoneLight.Start,
 		FX = FX.Start,
 		WorldLife = WorldLife.Start,
+		TrainFX = TrainFX.Start,
 		NightLights = NightLights.Start,
 		Pedestrians = Pedestrians.Start,
 		Critters = function()

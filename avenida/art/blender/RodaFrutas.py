@@ -176,55 +176,93 @@ def leaf(m, label, color, base, tip, w, bend=0.0, thick=0.1):
 # ------------------------------------------------------------------------------------------------------------------------------- a roda
 
 def wheel():
-    m = lp.Model("RodaFrutas", limit=5600, view=(0.55, 0.12, -1.4), sharp=lp.ORGANIC_ANGLE)
+    m = lp.Model("RodaFrutas", limit=5900, view=(0.55, 0.12, -1.4), sharp=lp.ORGANIC_ANGLE)
     hub, r, gap, n = W["hub"], W["r"], W["gap"], W["pods"]
     m.spin("Roda", (0, hub, 0), (0, 0, 1))
     m.spin("Lampada", (0, hub, 0), (0, 0, 1))
     front, back = Sub(m, (0, hub, -gap)), Sub(m, (0, hub, gap))
     # o aro grande, atrás das cabines: o tubo branco e, por dentro, a cinta de madeira
     back.loop("Roda", CREAM, ring_points(r, 44, 0.0), 0.46, 0.34, normal=(0, 0, 1), segments=6)
-    back.loop("Roda", PLANK, ring_points(r - 1.4, 36, 0.0), 0.34, 0.26, normal=(0, 0, 1), segments=4, material="Wood")
+    back.loop("Roda", PLANK, ring_points(r - 1.5, 36, 0.0), 0.34, 0.26, normal=(0, 0, 1), segments=4, material="Wood")
     # a roda de dentro: os dois anéis e as tábuas que os prendem, como a de um moinho
-    ri, boards = 9.0, 16
+    ri, boards = 8.7, 12
     for part in (front, back):
         part.loop("Roda", CREAM, ring_points(ri, 28, 0.0), 0.36, 0.3, normal=(0, 0, 1), segments=5)
     for k in range(boards):
         a = PI2 * (k + 0.5) / boards
-        rbox(m, "Roda", (PLANK, LIGHT)[k % 2], (1.8, 0.3, 2 * gap - 0.35), (ri * math.cos(a), hub + ri * math.sin(a), 0), rot=(0, 0, math.degrees(a) + 90), bevel=0.1, material="Wood")
+        rbox(m, "Roda", (PLANK, LIGHT)[k % 2], (2.2, 0.3, 2 * gap - 0.35), (ri * math.cos(a), hub + ri * math.sin(a), 0), rot=(0, 0, math.degrees(a) + 90), bevel=0.1, material="Wood")
     for k in range(n):
         a = PI2 * k / n
         ca, sa = math.cos(a), math.sin(a)
-        for part in (front, back):
-            part.sweep("Roda", CREAM, [(2.8 * ca, 2.8 * sa, 0), (r * ca, r * sa, 0)], [0.42, 0.28], segments=7, caps=False)
-        # a luva de madeira no braço da frente, perto da ponta
-        front.sweep("Roda", PLANK, [(q * ca, q * sa, 0) for q in (11.0, 13.0)], 0.46, segments=7, material="Wood")
+        # os braços: o da frente afina para a ponta, que passa na frente das frutas de cima
+        for part, tip in ((front, 0.23), (back, 0.3)):
+            part.sweep("Roda", CREAM, [(q * ca, q * sa, 0) for q in (1.4, ri, r)], [0.44, 0.34, tip], segments=6, caps=False)
+        # a luva de madeira, na parte de dentro
+        front.sweep("Roda", PLANK, [(q * ca, q * sa, 0) for q in (5.7, 7.5)], 0.52, segments=7, material="Wood")
         # o pino que segura a cabine e a flor da ponta, com a lâmpada no meio
-        m.sweep("Roda", GOLD, [(r * ca, hub + r * sa, -gap), (r * ca, hub + r * sa, gap)], 0.2, segments=6, caps=False, material="Metal")
-        front.dome("Roda", CORAL, 0.72, 0.34, pos=(r * ca, r * sa, -0.12), rot=(-90, 0, 0), segments=9, rings=2)
-        front.dome("Lampada", BULB, 0.42, 0.36, pos=(r * ca, r * sa, -0.38), rot=(-90, 0, 0), segments=6, rings=2)
-        # as lampadinhas do aro grande, duas entre uma cabine e a outra
-        for q in (1 / 3, 2 / 3):
-            b = PI2 * (k + q) / n
-            back.dome("Lampada", BULB, 0.46, 0.5, pos=(r * math.cos(b), r * math.sin(b), -0.24), rot=(-90, 0, 0), segments=6, rings=2)
-    # o eixo: o tambor e, dos dois lados, meia laranja cortada
-    m.sweep("Roda", CREAM, [(0, hub, -gap), (0, hub, gap)], 1.7, segments=12, caps=False)
+        m.sweep("Roda", GOLD, [(r * ca, hub + r * sa, -gap), (r * ca, hub + r * sa, gap)], 0.2, segments=5, caps=False, material="Metal")
+        front.dome("Roda", CORAL, 0.8, 0.34, pos=(r * ca, r * sa, -0.12), rot=(-90, 0, 0), segments=9, rings=1)
+        front.dome("Lampada", BULB, 0.46, 0.4, pos=(r * ca, r * sa, -0.36), rot=(-90, 0, 0), segments=7, rings=2)
+        # as lampadinhas: duas em cada braço da frente e uma no aro grande, entre uma cabine e a outra
+        for q in (10.6, 13.9):
+            front.dome("Lampada", BULB, 0.34, 0.34, pos=(q * ca, q * sa, -0.17), rot=(-90, 0, 0), segments=6, rings=2)
+        b = PI2 * (k + 0.5) / n
+        back.dome("Lampada", BULB, 0.44, 0.46, pos=(r * math.cos(b), r * math.sin(b), -0.24), rot=(-90, 0, 0), segments=6, rings=2)
+    # o eixo: o tambor, com um prato em cada ponta, e o rosto da roda, uma rodela de laranja de cada lado, por fora dos cavaletes
+    m.sweep("Roda", CREAM, [(0, hub, -gap), (0, hub, gap)], 1.5, segments=10, caps=False)
     for look in (-1, 1):
-        s = Sub(m, (0, hub, look * (gap + 0.1)), (0, 0 if look < 0 else 180, 0))
-        s.lathe("Roda", ORANGE, [(0.0, -0.5), (2.7, -0.5), (3.2, -0.1), (3.0, 0.3), (2.66, 0.36), (0.0, 0.36)], rot=(-90, 0, 0), segments=22)
-        s.lathe("Roda", CREAM, [(0.0, 0.3), (2.66, 0.3), (2.6, 0.43), (0.0, 0.43)], rot=(-90, 0, 0), segments=22)
-        for k in range(8):
-            a = PI2 * k / 8
-            wedge = [(0.5, 0.0), (1.5, -0.44), (2.28, -0.66), (2.46, -0.3), (2.46, 0.3), (2.28, 0.66), (1.5, 0.44)]
-            pts = [(u * math.cos(a) - v * math.sin(a), u * math.sin(a) + v * math.cos(a)) for u, v in wedge]
-            s.prism("Roda", ORANGE_LIGHT, pts, 0.3, pos=(0, 0, -0.46), plane="XY", bevel=0.08 if look < 0 else 0.0)
+        s = Sub(m, (0, hub, look * gap), (0, 0 if look < 0 else 180, 0))
+        s.lathe("Roda", ORANGE, [(0.0, -0.36), (2.1, -0.36), (2.3, 0.0), (2.1, 0.42), (0.0, 0.42)], rot=(-90, 0, 0), segments=14)
+        orange(Sub(m, (0, hub, look * (AXLE + 0.42)), (0, 0 if look < 0 else 180, 0)), *((4.6, 30, 10) if look < 0 else (4.2, 20, 8)))
     m.pivot()
     return m
+
+
+AXLE = 5.35  # até onde o mancal dos cavaletes chega: dali para fora, a rodela de laranja
+
+
+def orange(s, r, seg, wedges):
+    """A rodela de laranja que fecha o eixo: a casca gorda, o branquinho e os gomos fofos. O lado de fora é -z."""
+    skin = [(0.0, -0.42), (0.8 * r, -0.42), (0.95 * r, -0.26), (r, 0.02), (0.965 * r, 0.3), (0.9 * r, 0.42), (0.86 * r, 0.42)]
+    turn = Sub(s, rot=(-90, 0, 0))
+    sheet(turn, ORANGE, shape_disc, (0, 0, 0), profile=skin, seg=seg, label="Roda")
+    sheet(turn, CREAM, shape_disc, (0, -4, 0), profile=[(0.0, 0.52), (0.8 * r, 0.5), (0.86 * r, 0.42)], seg=seg, label="Roda")
+    half, thin = math.pi / wedges, 0.036 * r
+    for k in range(wedges):
+        a = PI2 * k / wedges
+        line = [(0.13 * r, 0.0)] + [(q * r, -(q * r * math.tan(half) - thin)) for q in (0.42, 0.68)] + [(0.765 * r, -0.62 * (0.7 * r * math.tan(half))), (0.785 * r, 0.0)]
+        line += [(u, -v) for u, v in line[-2:0:-1]]
+        pts = [(u * math.cos(a) - v * math.sin(a), u * math.sin(a) + v * math.cos(a)) for u, v in line]
+        sheet(s, ORANGE_LIGHT, shape_pillow, (0, 0, 9), pts=pts, z0=-0.46, z1=-0.74, label="Roda")
+
+
+def shape_disc(bm, profile, seg):
+    """O perfil girado no eixo Y, aberto: um ponto de raio 0 vira o bico de um leque."""
+    rows = [[bm.verts.new((0, y, 0))] if r == 0 else [bm.verts.new((r * math.cos(PI2 * k / seg), y, -r * math.sin(PI2 * k / seg))) for k in range(seg)] for r, y in profile]
+    for p, q in zip(rows, rows[1:]):
+        for k in range(seg):
+            k2 = (k + 1) % seg
+            face = (p[0], q[k2], q[k]) if len(p) == 1 else (q[0], p[k], p[k2]) if len(q) == 1 else (p[k], p[k2], q[k2], q[k])
+            bm.faces.new(face)
+
+
+def shape_pillow(bm, pts, z0, z1, inner=0.74):
+    """Uma almofada baixa de contorno `pts` (no plano XY): os lados sobem de z0 até o contorno menor em z1, que fecha num leque."""
+    n = len(pts)
+    cx, cy = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n
+    low = [bm.verts.new((x, y, z0)) for x, y in pts]
+    high = [bm.verts.new((cx + (x - cx) * inner, cy + (y - cy) * inner, z1)) for x, y in pts]
+    top = bm.verts.new((cx, cy, z1 + 0.25 * (z1 - z0)))
+    for k in range(n):
+        k2 = (k + 1) % n
+        bm.faces.new((low[k], low[k2], high[k2], high[k]))
+        bm.faces.new((high[k], high[k2], top))
 
 
 # ------------------------------------------------------------------------------------------------------------------------- as cabines
 
 TILT = 36  # a fruta deitada para trás: a beirada da frente baixa, o encosto alto
-CUP = (0, -3.42, 0.12)
+CUP = (0, -3.42, 0.0)
 R, DEEP = 2.55, 2.02  # o raio da fruta e o do oco dela
 
 
@@ -278,7 +316,7 @@ def bowl(m, skin, meat, rind=None, scale=(1, 1, 1), seg=16, outside=None):
 
 def seat(m, cushion):
     """A almofada do banquinho, dentro da fruta."""
-    s = Sub(m, (0, -5.16, 0.24), (-8, 0, 0), scale=(1, 1, 0.8))
+    s = Sub(m, (0, -5.16, 0.12), (-8, 0, 0), scale=(1, 1, 0.8))
     sheet(s, cushion, shape_shell, (0, -2, 0), profile=[(1.54, -0.24), (1.62, 0.02), (1.38, 0.25), (0.0, 0.34)], seg=11)
 
 
@@ -325,17 +363,17 @@ def abacaxi(m):
     # a casca: os gomos em losango, em fila trocada
     for row, (t, n) in enumerate(((78, 11), (54, 9), (30, 6))):
         for i in range(n):
-            sheet(f, spike, shape_bump, d=ray(360 * (i + 0.5 * (row % 2)) / n, t), r=R - 0.2, w=0.56, h=0.44, seg=4)
+            sheet(f, spike, shape_bump, d=ray(360 * (i + 0.5 * (row % 2)) / n, t), r=R - 0.2, w=0.56, h=0.36, seg=4)
     seat(m, c(255, 111, 90))
     sunshade(m, c(255, 190, 60), c(44, 176, 160), ball=False)
     # a coroa, no alto do guarda-sol: as de fora abertas, as de dentro em pé
     m.dome("Cabine", green, 0.42, 0.5, pos=(0, -0.34, 0), segments=6, rings=1)
     for i in range(6):
         a = PI2 * (i + 0.5) / 6
-        leaf(m, "Cabine", green, (0.1 * math.cos(a), -0.2, 0.1 * math.sin(a)), (1.25 * math.cos(a), 0.85, 1.05 * math.sin(a)), 0.62, bend=0.3)
+        leaf(m, "Cabine", green, (0.1 * math.cos(a), -0.2, 0.1 * math.sin(a)), (1.4 * math.cos(a), 0.4, 1.2 * math.sin(a)), 0.66, bend=0.34)
     for i in range(3):
         a = PI2 * (i + 0.25) / 3
-        leaf(m, "Cabine", c(92, 190, 86), (0, -0.1, 0), (0.42 * math.cos(a), 1.6, 0.42 * math.sin(a)), 0.6, bend=0.12)
+        leaf(m, "Cabine", c(92, 190, 86), (0, -0.1, 0), (0.5 * math.cos(a), 0.86, 0.5 * math.sin(a)), 0.62, bend=0.12)
 
 
 def caju(m):
@@ -346,7 +384,7 @@ def caju(m):
     sheet(f, skin, shape_drip, line=out, seg=16, first=2, dip=0.55, out=0.06)
     seat(m, c(60, 176, 120))
     # a castanha, pendurada embaixo: um rim gordo, de lado para a rua
-    pts, rs = curve([(-0.95, -5.1, -0.72), (0.0, -5.72, -0.88), (1.0, -5.0, -0.72)], [0.38, 0.58, 0.42], 2)
+    pts, rs = curve([(-0.95, -5.0, -0.8), (0.0, -5.58, -0.98), (1.0, -4.9, -0.8)], [0.36, 0.52, 0.4], 2)
     m.tube("Cabine", nut, pts, rs, segments=7, cap_rings=1)
     sunshade(m, c(250, 84, 44), c(255, 206, 80), ball=False)
     twig(m, c(62, 160, 78))
@@ -354,9 +392,9 @@ def caju(m):
 
 def twig(m, green):
     """O cabinho com duas folhas, no alto do guarda-sol."""
-    m.tube("Cabine", c(128, 86, 52), [(0, -0.32, 0), (0.05, 0.3, 0), (0.26, 0.86, 0)], [0.32, 0.2, 0.22], segments=5, cap_rings=1)
-    leaf(m, "Cabine", green, (0.05, 0.3, 0), (-1.85, 0.62, -0.2), 0.95, bend=0.34)
-    leaf(m, "Cabine", green, (0.05, 0.3, 0), (1.7, 0.36, 0.3), 0.84, bend=0.32)
+    m.tube("Cabine", c(128, 86, 52), [(0, -0.32, 0), (0.05, 0.24, 0), (0.24, 0.64, 0)], [0.32, 0.2, 0.22], segments=5, cap_rings=1)
+    leaf(m, "Cabine", green, (0.05, 0.2, 0), (-1.85, 0.36, -0.2), 0.95, bend=0.34)
+    leaf(m, "Cabine", green, (0.05, 0.2, 0), (1.7, 0.2, 0.3), 0.84, bend=0.32)
 
 
 def manga(m):
@@ -402,7 +440,7 @@ FRUIT = {"Coco": coco, "Melancia": melancia, "Abacaxi": abacaxi, "Caju": caju, "
 def cabin(name):
     m = lp.Model(f"Cabine{name}", limit=640, view=(0.7, -0.05, -1.4), sharp=lp.ORGANIC_ANGLE)
     m.spin("Cabine", (0, 0, 0), (0, 1, 0))
-    FRUIT[name](m)
+    FRUIT[name](Sub(m, scale=W["size"]))
     m.pivot()
     return m
 
@@ -440,8 +478,8 @@ def base():
     for fx, fz in fw.FEET:
         look = -1 if fz < 0 else 1
         for s in (-1, 1):
-            top, foot = (s * 0.9, hub, look * 4.15), (s * fx, 0.9, fz)
-            mid = (s * (fx * 0.56 + 0.9), hub * 0.43, look * 4.5)
+            top, foot = (s * 0.9, hub, look * 4.75), (s * fx, 0.9, fz)
+            mid = (s * (fx * 0.56 + 0.9), hub * 0.43, look * 5.1)
             line, radii = curve([top, mid, foot], [0.6, 0.76, 0.96], 2)
             line, radii = [line[0]] + line[2:], [radii[0]] + radii[2:]
             m.sweep("Perna", TEAL, line, radii, segments=8, caps=False)
@@ -450,10 +488,9 @@ def base():
             m.sweep("Luva", CREAM, [tuple(p - d * 0.55), tuple(p + d * 0.55)], 0.92, segments=8)
             flipflop(m, s * fx, fz, -s * 14 if look < 0 else -s * 10, *next(colors))
         # o mancal do eixo
-        m.lathe("Mancal", TEAL_DARK, [(0.0, -0.5), (1.4, -0.5), (1.4, 0.34), (1.12, 0.6), (0.0, 0.6)], pos=(0, hub, look * 4.2), rot=(look * 90, 0, 0), segments=10)
-        m.lathe("Mancal", GOLD, [(0.0, -0.1), (0.84, -0.1), (0.62, 0.3), (0.0, 0.36)], pos=(0, hub, look * 4.78), rot=(look * 90, 0, 0), segments=8)
+        m.lathe("Mancal", TEAL_DARK, [(0.0, -0.5), (1.4, -0.5), (1.4, 0.34), (1.12, 0.6), (0.0, 0.6)], pos=(0, hub, look * 4.8), rot=(look * 90, 0, 0), segments=10)
         # o arco que junta as pernas
-        arch = [(q * 5.6, 12.4 + 1.6 * (1 - q * q), look * 4.5) for q in (-1, -0.5, 0, 0.5, 1)]
+        arch = [(q * 5.8, 13.4 + 1.6 * (1 - q * q), look * 5.05) for q in (-1, -0.5, 0, 0.5, 1)]
         m.sweep("Arco", CREAM, arch, 0.33, segments=5, caps=False)
     # o deck: as tábuas, a saia de madeira e os degraus
     n, x, z0, z1, top = 6, D["x"], D["z0"], D["z1"], D["top"]
@@ -502,18 +539,19 @@ def base():
 
 
 def booth(m):
-    """O posto do operador: o tablado listrado em que o siri sobe e o guarda-sol de praia."""
-    s = Sub(m, (fw.BOOTH[0], fw.DECK["top"], fw.BOOTH[1]))
-    s.lathe("Tablado", CREAM, [(0.0, -0.1), (1.56, -0.1), (1.4, 1.15), (0.0, 1.15)], segments=14)
+    """O posto do operador: o tambor listrado em que o siri sobe, na areia, e o guarda-sol de praia atrás dele."""
+    s, h = Sub(m, (fw.BOOTH[0], 0, fw.BOOTH[1])), fw.BOOTH_TOP
+    s.lathe("Tablado", CREAM, [(0.0, 0.0), (1.52, 0.0), (1.66, 0.5 * h), (1.46, h - 0.2), (0.0, h - 0.2)], segments=14)
     for k in range(7):
-        a, w = PI2 * (2 * k + 0.5) / 14, PI2 / 28  # (cada listra em cima de uma das 14 faces do tablado)
-        low, high = [(1.58 * math.cos(q), -0.1, -1.58 * math.sin(q)) for q in (a - w, a + w)], [(1.42 * math.cos(q), 1.15, -1.42 * math.sin(q)) for q in (a - w, a + w)]
-        sheet(s, CORAL, lambda bm: shape_quad(bm, *low, *high[::-1]), label="Tablado")
-    s.lathe("Tablado", LIGHT, [(0.0, 1.05), (1.52, 1.05), (1.68, 1.2), (1.52, 1.36), (0.0, 1.36)], segments=14, material="Wood")
-    s.sweep("Pau", OLD, [(1.35, 0, 1.15), (1.35, 6.4, 1.15)], 0.17, segments=6, caps=False, material="Wood")
-    t = Sub(s, (1.35, 6.35, 1.15), (10, 0, 14))
-    canopy(t, (CORAL, CREAM), 3.2, 1.2, 12, label="Sombra", flap=0.36)
-    t.dome("Sombra", GOLD, 0.3, 0.42, pos=(0, 1.12, 0), segments=6, rings=2)
+        a, w = PI2 * (2 * k + 0.5) / 14, PI2 / 28  # (cada listra em cima de uma das 14 faces do tambor)
+        for y0, r0, y1, r1 in ((0.0, 1.54, 0.5 * h, 1.68), (0.5 * h, 1.68, h - 0.2, 1.48)):
+            low, high = [(r0 * math.cos(q), y0, -r0 * math.sin(q)) for q in (a - w, a + w)], [(r1 * math.cos(q), y1, -r1 * math.sin(q)) for q in (a - w, a + w)]
+            sheet(s, CORAL, lambda bm: shape_quad(bm, *low, *high[::-1]), (0, 0.5 * h, 0), label="Tablado")
+    s.lathe("Tablado", LIGHT, [(0.0, h - 0.3), (1.54, h - 0.3), (1.7, h - 0.15), (1.54, h), (0.0, h)], segments=14, material="Wood")
+    s.sweep("Pau", OLD, [(1.5, 0, 1.6), (1.3, 7.7, 1.2)], 0.19, segments=6, caps=False, material="Wood")
+    t = Sub(s, (1.3, 7.5, 1.2), (10, 0, 10))
+    canopy(t, (CORAL, CREAM), 3.3, 1.25, 12, label="Sombra", flap=0.36)
+    t.dome("Sombra", GOLD, 0.3, 0.42, pos=(0, 1.16, 0), segments=6, rings=2)
 
 
 def ruler(m):
@@ -580,7 +618,7 @@ def crab():
     # a alavanca, e a garra que a segura: vão e voltam juntas
     x, y, z = lever
     m.box("Caixa", TEAL_DARK, (0.9, 0.7, 1.3), pos=(x, y - 0.1, z), bevel=0.16)
-    m.cylinder("Caixa", OLD, 1.1, 0.24, pos=(x, y - 0.6, z), segments=7, material="Wood")
+    m.sweep("Caixa", OLD, [(x, -fw.BOOTH_TOP, z), (x, y - 0.3, z)], 0.26, segments=7, caps=False, material="Wood")
     m.tube("Alavanca", c(208, 214, 226), [(x, y, z), (x, y + 1.7, z - 0.25), (x, y + 2.5, z - 0.4)], 0.13, segments=6, cap_rings=1, material="Metal")
     m.sphere("Alavanca", c(230, 48, 48), 0.36, pos=(x, y + 2.75, z - 0.44), segments=9, rings=5)
     claw(m, "Alavanca", light, (-0.9, 1.15, -0.3), (-1.4, 1.05, -0.5), (x, y + 1.95, z - 0.02), up=(0.0, 0.25, -1), size=0.86)
