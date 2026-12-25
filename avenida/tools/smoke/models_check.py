@@ -142,6 +142,8 @@ end
 -- 2) o Models.Init de verdade
 local Models = require(GameFolder.Models)
 local NatalRules = require(Shared.NatalRules)
+-- as peças da festa da praça que ainda não chegou dormem: o jogo só as carrega no mês delas (Shared/PlazaMonthRules)
+local asleep = require(ReplicatedStorage.Shared.PlazaMonthRules).Asleep(Config.PlazaMonth, Config.Natal, require(ReplicatedStorage.Shared.Costume).Pieces, os.time())
 local okInit, errInit = pcall(Models.Init)
 out.init = {{ ok = okInit, err = if okInit then false else tostring(errInit) }}
 local shared, server = ReplicatedStorage:FindFirstChild("Models3D"), ServerStorage:FindFirstChild("Models3D")
@@ -151,7 +153,7 @@ for name, id in Config.Models do
 		local hidden = ModelNames.ServerOnly(name) -- as esteiras e as máquinas ficam só no servidor
 		local folder = if hidden then server else shared
 		local model = folder and folder:FindFirstChild(name)
-		local row = {{ present = model ~= nil, leaked = hidden and shared ~= nil and shared:FindFirstChild(name) ~= nil }}
+		local row = {{ asleep = asleep[name] == true, present = model ~= nil, leaked = hidden and shared ~= nil and shared:FindFirstChild(name) ~= nil }}
 		if model then
 			row.class = model.ClassName
 			row.parts, row.wrong, row.scripts = 0, {{}}, 0
@@ -283,8 +285,12 @@ def check(out):
             row(False, f"{name}: sem ID no Config.Models (modelo do mapa não enviado)")
     for name in sorted(out["prepared"]):
         p = out["prepared"][name]
+        if p.get("asleep"):
+            row(not p["present"], f"{name}: dorme até o mês da festa dela")
+            continue
         if not p["present"]:
             row(False, f"{name}: não chegou em Models3D")
+            continue
         elif p.get("leaked"):
             row(False, f"{name}: devia ficar só no servidor e foi para a tela de todo mundo")
             continue

@@ -82,10 +82,12 @@ def pieces():
         name = i.attributes.get("Model3D")
         if name in MODELS:
             named.setdefault(name, i)
-    # a fachada de uma lojinha: os arcos das zonas e os letreiros das lojas grandes também têm NightTone, com várias etiquetas
-    front = next(i for i in tree if "NightTone" in i.attributes and not i.attributes.get("Model3D", "").startswith(("Letreiro", "Arco")))
+    # a fachada de uma lojinha: os arcos, os letreiros, a roda-gigante e o Banco também têm NightTone, cada um no seu tom
+    front = next(i for i in tree if "NightTone" in i.attributes and i.attributes.get("Model3D", "").startswith("Fachada"))
     sky = build.sky_inst(ids)
-    lamps = {n: [(x, side) for side in (1, -1) for x in ruas.lamp_x(side, n, world.X0 + world.ZL * (n - 1))] for n in pools}
+    # os postes de todas as zonas: na divisa, a poça junta o último poste de uma com o primeiro da outra
+    every = [(x, side) for n in pools for side in (1, -1) for x in ruas.lamp_x(side, n, world.X0 + world.ZL * (n - 1))]
+    lamps = {n: every for n in pools}
     return pools, named, front, sky, lamps
 
 
@@ -345,7 +347,7 @@ def check(out):
 
     day, night, low, dawn = out["day"], out["night"], out["low"], out["dawn"]
     n, lamps = out["poolCount"], out["lampCount"]
-    row(n == 4 and lamps >= 20 and day["pools"] == 0 and night["pools"] == n and dawn["pools"] == 0,
+    row(n == 5 and lamps >= 20 and day["pools"] == 0 and night["pools"] == n and dawn["pools"] == 0,
         f"as poças de luz acendem de noite e apagam de dia ({day['pools']}, {night['pools']}, {dawn['pools']} de {n})")
     row(day["lamps"] == 0 and night["lamps"] == lamps and low["lamps"] == 0 and low["pools"] == n,
         f"gráficos baixos: as {lamps} luzes dos postes apagam e as poças ficam ({low['lamps']} luzes, {low['pools']} poças)")
