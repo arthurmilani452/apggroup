@@ -4589,7 +4589,9 @@ Config.MazeLook = {
 -- nesta ordem. É obra cara de fim de jogo, só com dinheiro do jogo, e SÓ DE IDA: para casa volta-se a pé, com o malote nas costas.
 -- House = o nível da casa que ela pede. Stops: Price = quanto custa cavar até lá; Time = quanto a obra leva (s), com a pessoa no jogo ou fora dele.
 -- Rest = a espera entre duas viagens (s); Safe = quanto tempo ninguém bate em quem acabou de sair do bueiro (s).
--- A CONTA (25/12, simulador de horas, não medida com gente): o caminho até o fim do jogo muda menos de 3%. Mudou um preço ou um tempo? Refaça
+-- A CONTA (25/12, simulador de horas, não medida com gente): o túnel não encurta o jogo. As seis paradas custam 44,75 milhões e poupam menos de duas
+-- horas de caminhada ao todo; quem compra chega ao fim depois de quem não compra, e mesmo de graça ele pouparia menos de 4%. É conforto e troféu, não
+-- atalho. Mudou um preço ou um tempo? Refaça.
 Config.Tunnel = {
 	House = 3,
 	Stops = {

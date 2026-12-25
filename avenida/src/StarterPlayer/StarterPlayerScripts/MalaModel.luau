@@ -1,6 +1,6 @@
 --[[
 	MalaModel (ModuleScript em StarterPlayer > StarterPlayerScripts): os bonecos e as peças soltas da oficina do Zé Gazua (Config.Malas), só nesta tela.
-	Um "boneco" (Rig) é o modelo do Blender (ReplicatedStorage.Models3D, com as peças <Rótulo>_<cor>) ou, sem ele, as peças simples do Shared/MalaLook:
+	Um "boneco" (Rig) é o modelo do Blender (ReplicatedStorage.Models3D, com as peças <Rótulo>_<cor>) ou, sem ele, as peças simples do Shared/MalaLook (ou TunnelLook):
 	quem anima não sabe a diferença, porque mexe pelo rótulo. As contas de onde vai cada rótulo são do Shared/MalaPose e do Shared/MalaActs.
 	  MalaModel.New(nome, pasta) -> Rig?                 nil = ninguém sabe desenhar este nome
 	  MalaModel.Put(rig, onde, moves?, escala?)          moves = { [rótulo] = CFrame no quadro do boneco, ou false para sumir }; vale no Flush
@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local MalaLook = require(Shared:WaitForChild("MalaLook"))
+local TunnelLook = require(Shared:WaitForChild("TunnelLook"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -96,7 +97,7 @@ function MalaModel.New(name: string, parent: Instance): Rig?
 			end
 		end
 	else
-		local look = MalaLook.Get(name)
+		local look = MalaLook.Get(name) or TunnelLook.Get(name)
 		if not look then
 			return nil
 		end

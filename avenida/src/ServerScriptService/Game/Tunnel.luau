@@ -320,8 +320,8 @@ function Tunnel.Mouth(stop: number): BasePart?
 	return mouths[stop]
 end
 
--- o botão do alçapão em cada casa: só a tela do dono o mostra, e quem abre o mapa é ela
-local function prompt(home: Instance, hall: CFrame, index: number)
+-- o botão do alçapão: só a tela do dono o mostra, e quem abre o mapa é ela
+local function prompt(home: Instance, hall: CFrame, index: number): Instance
 	local L = HomeLayout.Tunnel
 	local point = Instance.new("Part")
 	point.Name = "TunnelPoint"
@@ -342,6 +342,23 @@ local function prompt(home: Instance, hall: CFrame, index: number)
 	one:SetAttribute("ObjectKey", "TUNNEL_HATCH")
 	one.Parent = point
 	point.Parent = home
+	return point
+end
+
+-- o alçapão só existe da casa de tijolo em diante: o botão nasce e some com o nível da casa
+local function watch(home: Instance, hall: CFrame, index: number)
+	local point: Instance? = nil
+	local function fit()
+		local want = (tonumber(home:GetAttribute("Level")) or 0) >= C.House
+		if want and not point then
+			point = prompt(home, hall, index)
+		elseif not want and point then
+			point:Destroy()
+			point = nil
+		end
+	end
+	home:GetAttributeChangedSignal("Level"):Connect(fit)
+	fit()
 end
 
 function Tunnel.Init()
@@ -350,7 +367,7 @@ function Tunnel.Init()
 	for index in if homes then Registry.Plots.Models() else {} do
 		local home, hall = (homes :: Instance):FindFirstChild("Home" .. index), Registry.Home.Frame(index)
 		if home and hall then
-			prompt(home, hall, index)
+			watch(home, hall, index)
 		end
 	end
 	Registry.Remotes.Tunnel.OnServerInvoke = function(player: Player, what: any, stop: any)

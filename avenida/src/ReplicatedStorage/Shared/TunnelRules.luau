@@ -33,6 +33,8 @@ export type Ask = {
 local C = Config.Tunnel
 local LAST = #C.Stops
 TunnelRules.Last = LAST
+-- a cor de cada parada, na placa e no mapa das linhas
+TunnelRules.Color = { 0x62D26F, 0x2FC4F2, 0xFFA63D, 0xFF62C4, 0xB487FF, 0xFFD84F }
 
 -- um número de verdade, inteiro e nunca negativo; o resto (nil, texto, NaN, infinito) vira 0
 local function whole(value: any): number
