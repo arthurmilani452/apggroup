@@ -66,7 +66,7 @@ JailActs.Sounds = {
 -- O corpo da pessoa (no jeito do RobPose: C = a cela, M = o chão embaixo dela, B = o peito, H = o quadril, P = a ferramenta)
 ---------------------------------------------------------------------
 
-local SEAT = { -3.2, 2.3, 1.5, -26 } -- a beirada do colchão de baixo (o alto dele) e para onde ela fica virada
+local SEAT = { -2.72, 2.3, 1.7, -22 } -- a beirada do colchão de baixo (o alto dele) e para onde ela fica virada
 local SIT = { RF = { "H", 0.5, -1.35, -1.1, 0 }, LF = { "H", -0.5, -1.45, -0.95, 0 } }
 local BODY: { [string]: any } = {
 	-- cai sentada no beliche, quica, sacode a cabeça e olha para o corredor (Home = a beirada do colchão)
@@ -76,38 +76,38 @@ local BODY: { [string]: any } = {
 			{ T = 0.26, Ease = "In", Root = { 8, 0, 0, 0, -0.12, 0 }, R = { "B", 1.5, 0.9, -0.6 }, L = { "B", -1.5, 0.9, -0.6 }, RF = { "H", 0.6, -0.7, -1.7, 20 }, LF = { "H", -0.6, -0.8, -1.6, 20 } },
 			{ T = 0.42, Ease = "Out", Root = { 4, 0, 0, 0, 0.42, 0 }, Waist = { -10, 0, 0 }, R = { "B", 1.4, 0.2, -0.8 }, L = { "B", -1.4, 0.2, -0.8 }, RF = SIT.RF, LF = SIT.LF },
 			{ T = 0.56, Ease = "In", Root = { 0, 0, 0, 0, 0, 0 }, Waist = { -14, 0, 0 }, Neck = { -14, 0, 6 }, R = { "B", 1.1, -1.0, -0.5 }, L = { "B", -1.1, -1.0, -0.5 } },
-			{ T = 0.68, Ease = "Out", Root = { 0, 0, 0, 0, 0.12, 0 }, Neck = { 6, 16, 0 }, R = { "B", 1.3, 0.3, -1.0 }, L = { "B", -1.2, 0.3, -1.0 } }, -- o CLANG: o susto
-			{ T = 0.86, Root = { 0, 0, 0, 0, 0, 0 }, Neck = { -8, -10, 8 } },
+			{ T = 0.7, Ease = "Out", Root = { 2, 0, 0, 0, 0.4, 0 }, Waist = { -8, 0, 0 }, Neck = { 6, 10, 0 }, R = { "B", 1.75, 0.75, -0.4 }, L = { "B", -1.6, 0.9, -0.5 }, RF = { "H", 0.6, -0.8, -1.6, 20 }, LF = { "H", -0.6, -1.0, -1.4, 10 } }, -- o CLANG: o susto
+			{ T = 0.9, Ease = "In", Root = { 0, 0, 0, 0, 0, 0 }, Waist = { -14, 0, 0 }, Neck = { -8, -10, 8 }, R = { "B", 1.1, -0.6, -0.8 }, L = { "B", -1.1, -0.6, -0.8 }, RF = SIT.RF, LF = SIT.LF },
 			{ T = 1.02, Neck = { -4, 14, -6 }, R = { "H", 0.62, 0.15, -1.3 }, L = { "H", -0.62, 0.15, -1.3 }, Waist = { -16, 4, 0 } },
 			{ T = 1.4, Neck = { 2, 12, 2 }, R = { "H", 0.62, 0.15, -1.3 }, L = { "H", -0.62, 0.15, -1.3 }, Waist = { -13, 6, 0 } },
 		} },
 	},
-	-- de joelhos na frente do ladrilho, a colher nas duas mãos. Enter = esperando a hora; Work = cavou; WorkB = bateu na pedra
+	-- de joelhos na frente do ladrilho, a colher nas duas mãos e a concha na beirada. Enter = esperando a hora; Work = cavou; WorkB = bateu na pedra
 	Dig = {
 		Enter = { Length = 1, Keys = {
-			{ T = 0, Mark = { 4.45, 0, -0.55, 133 }, Root = { -6, 0, 0, 0, -1.28, 0 }, Waist = { -22, 0, 0 }, Neck = { -4, 0, 0 }, RF = { "M", 0.62, 0, -0.75 }, LF = { "M", -0.5, 0.18, 1.15, -62 },
-				Prop = { "C", 3.62, 2.1, 0.42, 24, -47, 0 }, R = { "P", 0.02, 0.25, 0 }, L = { "P", -0.02, -0.12, 0 } },
-			{ T = 0.5, Prop = { "C", 3.62, 2.2, 0.42, 26, -47, 0 }, Waist = { -19, 0, 0 }, Neck = { -7, 0, 3 } },
-			{ T = 1, Prop = { "C", 3.62, 2.1, 0.42, 24, -47, 0 }, Waist = { -22, 0, 0 }, Neck = { -4, 0, 0 } },
+			{ T = 0, Mark = { 4.45, 0, -0.55, 133 }, Root = { -4, 0, 0, 0, -1.28, 0 }, Waist = { -14, 0, 0 }, Neck = { -8, 0, 0 }, RF = { "M", 0.62, 0, -0.75 }, LF = { "M", -0.5, 0.18, 1.15, -62 },
+				Prop = { "C", 3.42, 1.62, 0.62, 16, -47, 0 }, R = { "P", 0.02, 0.4, 0 }, L = { "P", -0.02, 0.04, 0 } },
+			{ T = 0.5, Prop = { "C", 3.42, 1.72, 0.62, 19, -47, 0 }, Waist = { -11, 0, 0 }, Neck = { -10, 0, 3 } },
+			{ T = 1, Prop = { "C", 3.42, 1.62, 0.62, 16, -47, 0 }, Waist = { -14, 0, 0 }, Neck = { -8, 0, 0 } },
 		} },
 		Work = { Length = 0.36, Keys = {
-			{ T = 0, Prop = { "C", 3.62, 2.35, 0.42, 30, -47, 0 }, Waist = { -14, 0, 0 } },
-			{ T = 0.07, Ease = "Slam", Prop = { "C", 3.5, 1.2, 0.5, 12, -47, 0 }, Waist = { -34, 0, 0 }, Neck = { 6, 0, 0 }, Root = { -10, 0, 0, 0, -1.4, 0 } },
-			{ T = 0.2, Ease = "Out", Prop = { "C", 3.72, 1.12, 0.3, 46, -47, 0 }, Waist = { -30, 0, 0 } }, -- faz alavanca
-			{ T = 0.36, Prop = { "C", 3.62, 2.1, 0.42, 24, -47, 0 }, Waist = { -22, 0, 0 }, Neck = { -4, 0, 0 }, Root = { -6, 0, 0, 0, -1.28, 0 } },
+			{ T = 0, Prop = { "C", 3.5, 2.0, 0.55, 26, -47, 0 }, Waist = { -8, 0, 0 } },
+			{ T = 0.07, Ease = "Slam", Prop = { "C", 3.58, 0.98, 0.42, 6, -47, 0 }, Waist = { -30, 0, 0 }, Neck = { 2, 0, 0 }, Root = { -10, 0, 0, 0, -1.4, 0 } },
+			{ T = 0.2, Ease = "Out", Prop = { "C", 3.86, 0.98, 0.1, 40, -47, 0 }, Waist = { -22, 0, 0 } }, -- faz alavanca
+			{ T = 0.36, Prop = { "C", 3.42, 1.62, 0.62, 16, -47, 0 }, Waist = { -14, 0, 0 }, Neck = { -8, 0, 0 }, Root = { -4, 0, 0, 0, -1.28, 0 } },
 		} },
 		WorkB = { Length = 0.7, Keys = {
-			{ T = 0, Prop = { "C", 3.62, 2.35, 0.42, 30, -47, 0 }, Waist = { -14, 0, 0 } },
-			{ T = 0.06, Ease = "Slam", Prop = { "C", 3.7, 1.55, 0.36, 8, -47, 0 }, Waist = { -32, 0, 0 } },
-			{ T = 0.14, Ease = "Out", Prop = { "C", 3.76, 2.3, 0.3, 34, -47, 14 }, Waist = { -4, 0, 4 }, Neck = { 12, 0, 8 }, Root = { 4, 0, 0, 0, -1.2, 0 }, R = { "P", 0.02, 0.25, 0 }, L = { "B", -1.35, 0.8, -0.7 } }, -- a mão formigando
+			{ T = 0, Prop = { "C", 3.5, 2.0, 0.55, 26, -47, 0 }, Waist = { -8, 0, 0 } },
+			{ T = 0.06, Ease = "Slam", Prop = { "C", 3.62, 1.3, 0.42, 6, -47, 0 }, Waist = { -26, 0, 0 } },
+			{ T = 0.14, Ease = "Out", Prop = { "C", 3.6, 2.1, 0.5, 34, -47, 14 }, Waist = { -2, 0, 4 }, Neck = { 12, 0, 8 }, Root = { 4, 0, 0, 0, -1.2, 0 }, R = { "P", 0.02, 0.4, 0 }, L = { "B", -1.35, 0.8, -0.7 } }, -- a mão formigando
 			{ T = 0.26, L = { "B", -1.15, 0.35, -0.95 } }, { T = 0.36, L = { "B", -1.4, 0.75, -0.7 } }, { T = 0.46, L = { "B", -1.15, 0.35, -0.95 } },
-			{ T = 0.7, Prop = { "C", 3.62, 2.1, 0.42, 24, -47, 0 }, Waist = { -22, 0, 0 }, Neck = { -4, 0, 0 }, Root = { -6, 0, 0, 0, -1.28, 0 }, L = { "P", -0.02, -0.12, 0 } },
+			{ T = 0.7, Prop = { "C", 3.42, 1.62, 0.62, 16, -47, 0 }, Waist = { -14, 0, 0 }, Neck = { -8, 0, 0 }, Root = { -4, 0, 0, 0, -1.28, 0 }, L = { "P", -0.02, 0.04, 0 } },
 		} },
 	},
 	-- na ponta dos pés em cima do balde, na janela: o serrote vai e volta. O lugar do serrote é da conta (saw), aqui só o corpo. Shock = congela
 	Saw = {
 		Enter = { Length = 1, Keys = {
-			{ T = 0, Mark = { -0.35, 1.25, 3.7, 180 }, Root = { -3, 0, 0, 0, -0.1, 0 }, Waist = { -4, 0, 0 }, Neck = { 0, -6, 5 }, RF = { "M", 0.42, 0, 0.05 }, LF = { "M", -0.42, 0, 0.05 }, R = { "B", 0.95, 0.85, -1.2 }, L = { "B", -0.95, 0.85, -1.2 } },
+			{ T = 0, Mark = { -0.85, 1.25, 3.7, 180 }, Root = { -3, 0, 0, 0, -0.1, 0 }, Waist = { -4, 0, 0 }, Neck = { 0, -6, 5 }, RF = { "M", 0.42, 0, 0.05 }, LF = { "M", -0.42, 0, 0.05 }, R = { "B", 0.95, 0.85, -1.2 }, L = { "B", -0.95, 0.85, -1.2 } },
 			{ T = 1, Neck = { 0, -6, 5 } },
 		} },
 		Shock = { Length = 1, Keys = {
@@ -119,8 +119,8 @@ local BODY: { [string]: any } = {
 	-- de joelhos na grade, com a vara entre as barras: a "hora" desta parte é o quanto a vara já andou (0 a 1)
 	Key = {
 		Enter = { Length = 1, Keys = {
-			{ T = 0, Mark = { 0.3, 0, -2.1, 0 }, Root = { -8, 0, 0, 0, -1.35, 0 }, Waist = { -14, 0, 0 }, Neck = { 6, -6, 0 }, RF = { "M", 0.6, 0, -0.7 }, LF = { "M", -0.5, 0.18, 1.1, -62 }, Prop = { "C", 0.3, 2.1, -3.0, -4, -1, 0 }, R = { "P", 0, 0, 0.05 }, L = { "P", 0, 0, -0.95 } },
-			{ T = 1, Ease = "Linear", Mark = { 0.25, 0, -3.35, 0 }, Root = { -16, 0, 0, 0, -1.5, 0 }, Waist = { -24, 0, 0 }, Neck = { 14, -6, 0 }, Prop = { "C", 0.3, 1.5, -4.3, 0, -3, 0 } },
+			{ T = 0, Mark = { 0.9, 0, -2.1, 6 }, Root = { -8, 0, 0, 0, -1.35, 0 }, Waist = { -14, 0, 0 }, Neck = { 6, 4, 0 }, RF = { "M", 0.6, 0, -0.7 }, LF = { "M", -0.5, 0.18, 1.1, -62 }, Prop = { "C", 0.46, 2.1, -3.0, -4, 1, 0 }, R = { "P", 0, 0, 0.05 }, L = { "P", 0, 0, -0.95 } },
+			{ T = 1, Ease = "Linear", Mark = { 0.85, 0, -3.7, 6 }, Root = { -16, 0, 0, 0, -1.5, 0 }, Waist = { -24, 0, 0 }, Neck = { 14, 4, 0 }, Prop = { "C", 0.46, 1.5, -4.69, 0, 1, 0 } },
 		} },
 		WorkB = { Length = 0.5, Keys = { -- a bronca: o susto puxa tudo para trás
 			{ T = 0.08, Ease = "Out", Neck = { 14, 10, 8 }, Waist = { 4, 0, 0 }, Root = { 6, 0, 0, 0, -1.3, 0 } },
@@ -132,26 +132,27 @@ local BODY: { [string]: any } = {
 			{ T = 0, Mark = { 4.45, 0, -0.55, 133 }, Root = { -10, 0, 0, 0, -1.35, 0 }, Waist = { -30, 0, 0 }, Neck = { 0, 0, 0 }, RF = { "M", 0.62, 0, -0.75 }, LF = { "M", -0.5, 0.18, 1.15, -62 }, R = { "B", 0.9, -0.5, -1.2 }, L = { "B", -0.9, -0.5, -1.2 } },
 			{ T = 0.3, Ease = "Out", Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 6, 0, 0 }, Neck = { 6, 0, 0 }, RF = { "M", 0.6, 0, 0 }, LF = { "M", -0.6, 0, 0 }, R = { "B", 1.4, 1.5, -0.4 }, L = { "B", -1.4, 1.5, -0.4 } }, -- os dois braços para cima
 			{ T = 0.52, Root = { 0, 0, 0, 0, -0.5, 0 }, Waist = { -16, 0, 0 }, R = { "B", 1.2, -0.9, 0.3 }, L = { "B", -1.2, -0.9, 0.3 } },
-			{ T = 0.72, Ease = "Out", Arc = 1.5, Mark = { 3.0, 0.7, 1.0, 133 }, Root = { 0, 0, 0, 0, 0.4, 0 }, Waist = { 0, 0, 0 }, Neck = { 4, 0, 0 }, R = { "B", 0.12, 1.12, -0.86 }, L = { "B", -0.7, 1.9, 0.1 }, RF = { "H", 0.4, -1.5, -0.6, 10 }, LF = { "H", -0.4, -1.5, -0.6, 10 } }, -- tampa o nariz
+			{ T = 0.72, Ease = "Out", Arc = 0.8, Mark = { 3.0, 0.1, 1.0, 133 }, Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { 4, 0, 0 }, R = { "B", 0.12, 1.12, -0.86 }, L = { "B", -0.7, 1.9, 0.1 }, RF = { "H", 0.4, -1.5, -0.6, 10 }, LF = { "H", -0.4, -1.5, -0.6, 10 } }, -- tampa o nariz
 			{ T = 1.02, Ease = "In", Mark = { 3.0, -7, 1.0, 133 }, R = { "B", 0.12, 1.12, -0.86 }, L = { "B", -0.35, 2.1, 0.05 }, RF = { "H", 0.35, -1.9, -0.2, 10 }, LF = { "H", -0.35, -1.9, -0.2, 10 } },
 			{ T = 1.03, Mark = { 3.0, -60, 1.0, 133 } },
 		} },
 	},
 	OutSaw = {
 		Enter = { Length = J.Leave, Keys = {
-			{ T = 0, Mark = { -0.2, 1.25, 3.7, 180 }, Root = { -5, 0, 0, 0, -0.1, 0 }, Waist = { -6, 0, 0 }, Neck = { 2, 0, 0 }, RF = { "M", 0.42, 0, 0.05 }, LF = { "M", -0.42, 0, 0.05 }, R = { "B", 0.9, 1.0, -1.1 }, L = { "B", -0.9, 1.0, -1.1 } },
+			{ T = 0, Mark = { -0.85, 1.25, 3.7, 180 }, Root = { -5, 0, 0, 0, -0.1, 0 }, Waist = { -6, 0, 0 }, Neck = { 2, 0, 0 }, RF = { "M", 0.42, 0, 0.05 }, LF = { "M", -0.42, 0, 0.05 }, R = { "B", 0.9, 1.0, -1.1 }, L = { "B", -0.9, 1.0, -1.1 } },
 			{ T = 0.34, Ease = "Out", Root = { 2, 0, 0, 0, -0.45, 0 }, R = { "C", -1.2, 4.6, 5.6 }, L = { "C", 1.2, 4.6, 5.6 }, Waist = { -10, 0, 0 } },
 			-- pula para o peitoril, agachada, e dá tchau
-			{ T = 0.72, Ease = "Out", Arc = 0.7, Mark = { 0, 4.42, 5.75, 180 }, Root = { -14, 0, 0, 0, -1.5, 0 }, Waist = { -24, 0, 0 }, R = { "C", -1.45, 5.7, 5.7 }, L = { "C", 1.45, 5.7, 5.7 }, RF = { "M", 0.5, 0, -0.1 }, LF = { "M", -0.5, 0, -0.1 } },
-			{ T = 0.98, Mark = { 0, 4.42, 5.9, 32 }, Root = { -6, 0, 0, 0, -1.4, 0 }, Waist = { -12, 0, 0 }, Neck = { 6, 0, 0 }, R = { "B", 1.15, 1.4, -0.6 }, L = { "B", -0.6, -0.3, -1.1 } },
-			{ T = 1.1, R = { "B", 1.55, 1.25, -0.5 }, Neck = { 6, 0, 6 } }, { T = 1.22, R = { "B", 1.1, 1.45, -0.6 } }, { T = 1.32, R = { "B", 0.3, 0.1, -1.1 }, Mark = { 0, 4.42, 6.1, 24 } },
-			{ T = 1.72, Ease = "In", Mark = { 0, -2.5, 6.95, 0 }, R = { "B", 0.15, 1.3, -0.9 }, L = { "B", -0.1, 0.9, -0.95 }, RF = { "H", 0.4, -1.6, -0.6, 10 }, LF = { "H", -0.4, -1.6, -0.6, 10 } },
-			{ T = 1.73, Mark = { 0, -60, 6.95, 0 } },
+			{ T = 0.66, Ease = "Out", Arc = 0.5, Mark = { 0, 4.42, 4.9, 180 }, Root = { -14, 0, 0, 0, -2.0, 0 }, Waist = { -26, 0, 0 }, Neck = { 14, 0, 0 }, R = { "C", -1.45, 5.4, 5.6 }, L = { "C", 1.45, 5.4, 5.6 }, RF = { "M", 0.5, 0, -0.1 }, LF = { "M", -0.5, 0, -0.1 } },
+			{ T = 0.98, Mark = { 0, 4.42, 5.5, 32 }, Root = { -6, 0, 0, 0, -2.0, 0 }, Waist = { -14, 0, 0 }, Neck = { 10, 0, 0 }, R = { "B", 1.15, 1.4, -0.6 }, L = { "B", -0.6, -0.3, -1.1 } },
+			{ T = 1.1, R = { "B", 1.55, 1.25, -0.5 }, Neck = { 6, 0, 6 } }, { T = 1.22, R = { "B", 1.1, 1.45, -0.6 } }, { T = 1.32, R = { "B", 0.3, 0.1, -1.1 }, Mark = { 0, 4.42, 5.9, 20 }, Root = { -10, 0, 0, 0, -2.05, 0 }, Waist = { -22, 0, 0 } },
+			{ T = 1.44, Ease = "Out", Mark = { 0, 4.0, 7.5, 6 }, R = { "B", 0.15, 1.3, -0.9 }, L = { "B", -0.1, 0.9, -0.95 } }, -- passa para fora e escorrega pelo lençol
+			{ T = 1.74, Ease = "In", Mark = { 0, -3.0, 7.6, 0 }, R = { "B", 0.15, 1.3, -0.9 }, L = { "B", -0.1, 0.9, -0.95 }, RF = { "H", 0.4, -1.6, -0.6, 10 }, LF = { "H", -0.4, -1.6, -0.6, 10 } },
+			{ T = 1.75, Mark = { 0, -60, 7.6, 0 } },
 		} },
 	},
 	OutKey = {
 		Enter = { Length = J.Leave, Keys = {
-			{ T = 0, Mark = { 0.25, 0, -3.35, 0 }, Root = { -16, 0, 0, 0, -1.5, 0 }, Waist = { -24, 0, 0 }, Neck = { 14, -6, 0 }, RF = { "M", 0.6, 0, -0.7 }, LF = { "M", -0.5, 0.18, 1.1, -62 }, R = { "B", 0.6, -0.4, -1.4 }, L = { "B", -0.6, -0.4, -1.4 } },
+			{ T = 0, Mark = { 0.85, 0, -3.7, 6 }, Root = { -16, 0, 0, 0, -1.5, 0 }, Waist = { -24, 0, 0 }, Neck = { 14, 4, 0 }, RF = { "M", 0.6, 0, -0.7 }, LF = { "M", -0.5, 0.18, 1.1, -62 }, R = { "B", 0.6, -0.4, -1.4 }, L = { "B", -0.6, -0.4, -1.4 } },
 			{ T = 0.34, Ease = "Out", Mark = { 0.1, 0, -4.2, 8 }, Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 4, 0, 0 }, Neck = { 6, 0, 0 }, RF = { "M", 0.5, 0, 0 }, LF = { "M", -0.5, 0, 0 }, R = { "B", 1.1, 1.7, -0.5 }, L = { "B", -1.2, 0.2, -0.8 } }, -- a chave lá no alto
 			{ T = 0.72, R = { "B", 1.1, 1.6, -0.5 }, Neck = { 4, 0, 5 } },
 			-- na ponta dos pés: joelho alto, as mãos penduradas na frente
@@ -161,24 +162,28 @@ local BODY: { [string]: any } = {
 			-- o carinho: a mão no quepe dele
 			{ T = 1.5, Root = { -6, 0, 0, 0, -0.55, 0 }, Waist = { -30, 0, 0 }, Neck = { 6, 0, 6 }, R = { "C", 0.75, 2.85, -9.9 }, L = { "B", -0.5, 0.5, -0.9 } },
 			{ T = 1.6, R = { "C", 1.1, 2.8, -9.75 } }, { T = 1.72, R = { "C", 0.7, 2.86, -10.05 } }, { T = 1.84, R = { "C", 1.1, 2.8, -9.75 } },
-			{ T = 1.98, Root = { 0, 0, 0, 0, 0.05, 0 }, Waist = { -8, 0, 0 }, R = { "B", 0.35, 0.6, -1.0 }, Neck = { 4, 0, 0 } },
-			{ T = 2.2, Mark = { -1.5, 0, -10.2, 30 }, Root = { 6, 0, 0, 0, 0.12, 0 }, Waist = { -14, 0, 0 }, R = { "B", 0.5, 0.35, -1.05 }, L = { "B", -0.5, 0.35, -1.05 }, RF = { "M", 0.45, 0.9, -0.55, -30 }, LF = { "M", -0.45, 0.12, 0.2, -30 } },
-			{ T = 2.48, Mark = { -2.4, 0, -11.8, 30 }, RF = { "M", 0.45, 0.12, -0.2, -30 }, LF = { "M", -0.45, 0.9, -0.5, -30 } },
-			{ T = 2.8, Mark = { -3.5, 0, -13.6, 30 }, RF = { "M", 0.45, 0.9, -0.55, -30 }, LF = { "M", -0.45, 0.12, 0.2, -30 } },
+			{ T = 1.98, Root = { 0, 0, 0, 0, 0.05, 0 }, Waist = { -8, 0, 0 }, R = { "B", 0.7, -0.75, -0.9 }, L = { "B", -0.6, -0.6, -0.95 }, Neck = { 4, 0, 0 } },
+			{ T = 2.2, Mark = { -1.8, 0, -9.0, 30 }, Root = { 6, 0, 0, 0, 0.12, 0 }, Waist = { -10, 0, 0 }, R = { "B", 0.65, -0.7, -0.95 }, L = { "B", -0.65, -0.7, -0.95 }, RF = { "M", 0.45, 0.9, -0.55, -30 }, LF = { "M", -0.45, 0.12, 0.2, -30 } },
+			{ T = 2.42, Mark = { -2.5, 0, -9.1, 24 }, RF = { "M", 0.45, 0.12, -0.2, -30 }, LF = { "M", -0.45, 0.9, -0.5, -30 } },
+			-- o tchauzinho para quem está olhando
+			{ T = 2.58, Ease = "Out", Mark = { -2.8, 0, -9.1, 6 }, Root = { 2, 0, 0, 0, 0, 0 }, Waist = { -2, 0, 0 }, Neck = { 4, 0, 7 }, R = { "B", 1.75, 1.15, -0.45 }, L = { "B", -1.0, -0.8, -0.4 }, RF = { "M", 0.45, 0, 0 }, LF = { "M", -0.45, 0, 0.1 } },
+			{ T = 2.68, R = { "B", 1.45, 1.35, -0.45 } },
+			{ T = 2.8, R = { "B", 1.75, 1.15, -0.45 }, Neck = { 0, 0, 5 } },
 		} },
 	},
 	Fail = {
 		Enter = { Length = J.Fail, Keys = {
 			{ T = 0, Mark = { 0.4, 0, -4.6, 0 }, Root = { 4, 0, 0, 0, -0.1, 0 }, Waist = { 6, 0, 0 }, Neck = { 6, 0, 0 }, R = { "B", 1.3, 0.8, -0.9 }, L = { "B", -1.3, 0.8, -0.9 }, RF = { "M", 0.55, 0, 0 }, LF = { "M", -0.55, 0, 0.2 } },
-			{ T = 0.36, Ease = "Out", Root = { 10, 0, 0, 0, -0.35, 0 }, Neck = { 12, 0, 0 }, R = { "B", 1.5, 0.3, -0.7 }, L = { "B", -1.5, 0.3, -0.7 } },
-			{ T = 0.5, Ease = "Out", Root = { 16, 0, 0, 0, -0.3, 0 }, Neck = { 22, 12, 12 }, R = { "B", 1.6, 0.9, -0.4 }, L = { "B", -1.6, 0.7, -0.4 } },
-			{ T = 0.64, Root = { 11, 0, 0, 0, -0.35, 0 }, Neck = { 12, 0, 0 } },
-			{ T = 0.78, Ease = "Out", Root = { 18, 0, 0, 0, -0.3, 0 }, Neck = { 24, -12, -12 }, R = { "B", 1.6, 0.6, -0.4 }, L = { "B", -1.6, 1.0, -0.4 } },
-			{ T = 1.02, Root = { 6, 0, 0, 0, -0.2, 0 }, Neck = { 10, 0, 0 } },
+			-- cai sentada de susto: o rosto fica na altura do focinho
+			{ T = 0.34, Ease = "In", Root = { 14, 0, 0, 0, -1.95, 0.2 }, Waist = { -6, 0, 0 }, Neck = { 10, 0, 0 }, R = { "B", 1.5, 0.3, -0.7 }, L = { "B", -1.5, 0.3, -0.7 }, RF = { "H", 0.7, -0.6, -1.7, 20 }, LF = { "H", -0.7, -0.75, -1.6, 20 } },
+			{ T = 0.5, Ease = "Out", Root = { 20, 0, 0, 0, -1.9, 0.2 }, Neck = { 16, 10, 12 }, R = { "B", 1.6, 0.9, -0.4 }, L = { "B", -1.6, 0.7, -0.4 } },
+			{ T = 0.64, Root = { 14, 0, 0, 0, -1.95, 0.2 }, Neck = { 8, 0, 0 } },
+			{ T = 0.78, Ease = "Out", Root = { 21, 0, 0, 0, -1.9, 0.2 }, Neck = { 18, -10, -12 }, R = { "B", 1.6, 0.6, -0.4 }, L = { "B", -1.6, 1.0, -0.4 } },
+			{ T = 1.02, Root = { 8, 0, 0, 0, -1.5, 0.1 }, Neck = { 10, 0, 0 } },
 			-- a cabeçada no bumbum: voa para o corredor de braços abertos
 			{ T = 1.18, Mark = { 0.4, 0, -5.2, 0 }, Root = { 0, 0, 0, 0, -0.1, 0 }, Waist = { -4, 0, 0 }, R = { "B", 1.2, 0.2, -0.8 }, L = { "B", -1.2, 0.2, -0.8 } },
-			{ T = 1.36, Ease = "Out", Arc = 0.6, Mark = { 0.7, 0.9, -8.6, -8 }, Root = { -34, 0, 0, 0, 0.1, 0 }, Waist = { 12, 0, 0 }, Neck = { 24, 0, 0 }, R = { "B", 1.4, 1.5, -0.7 }, L = { "B", -1.4, 1.5, -0.7 }, RF = { "H", 0.5, -1.5, 0.9, -40 }, LF = { "H", -0.5, -1.7, 0.6, -30 } },
-			{ T = 1.6, Ease = "Linear", Mark = { 1.1, 0.7, -13, -8 }, Root = { -52, 0, 0, 0, 0, 0 } },
+			{ T = 1.36, Ease = "Out", Arc = 0.25, Mark = { 0.2, 0.2, -7.4, 8 }, Root = { -34, 0, 0, 0, 0.1, 0 }, Waist = { 12, 0, 0 }, Neck = { 24, 0, 0 }, R = { "B", 1.4, 1.5, -0.7 }, L = { "B", -1.4, 1.5, -0.7 }, RF = { "H", 0.5, -1.5, 0.9, -40 }, LF = { "H", -0.5, -1.7, 0.6, -30 } },
+			{ T = 1.6, Ease = "Linear", Mark = { -0.2, 0.1, -10.2, 8 }, Root = { -50, 0, 0, 0, 0, 0 } },
 		} },
 	},
 }
@@ -331,21 +336,21 @@ local function snore(d: Draw, at: Vector3, face: CFrame, t: number, n: number, g
 end
 
 -- o aviso em cima da cabeça dele: um "!" gordo que salta
-local function alert(d: Draw, at: Vector3, face: CFrame, age: number, color: number)
-	local k = 1 + 0.5 * math.exp(-9 * age) * math.cos(24 * age)
+local function alert(d: Draw, at: Vector3, face: CFrame, age: number, color: number, size: number)
+	local k = size * (1 + 0.5 * math.exp(-9 * age) * math.cos(24 * age))
 	local at_ = CFrame.new(at) * face.Rotation
 	part(d, "Ball", at_ * CFrame.new(0, 0.5 * k, 0), V(0.42, 1.06, 0.34) * k, color, "Neon")
 	part(d, "Ball", at_ * CFrame.new(0, -0.36 * k, 0), V(0.38, 0.38, 0.34) * k, color, "Neon")
-	part(d, "Ball", at_ * CFrame.new(0, 0.5 * k, 0.1), V(0.62, 1.28, 0.3) * k, 0x2B2D48)
-	part(d, "Ball", at_ * CFrame.new(0, -0.36 * k, 0.1), V(0.58, 0.58, 0.3) * k, 0x2B2D48)
+	part(d, "Ball", at_ * CFrame.new(0, 0.5 * k, -0.14 * k), V(0.6, 1.26, 0.3) * k, 0x2B2D48) -- o contorno, atrás
+	part(d, "Ball", at_ * CFrame.new(0, -0.36 * k, -0.14 * k), V(0.56, 0.56, 0.3) * k, 0x2B2D48)
 end
 
 local function heart(d: Draw, at: Vector3, face: CFrame, size: number, alpha: number)
 	local h = CFrame.new(at) * face.Rotation
 	for _, s in { -1, 1 } do
-		part(d, "Ball", h * CFrame.new(s * 0.24 * size, 0.18 * size, 0) * turn(0, 0, s * 38), V(0.52, 0.78, 0.3) * size, 0xFF5A78, nil, alpha)
+		part(d, "Ball", h * CFrame.new(s * 0.21 * size, 0.1 * size, 0) * turn(0, 0, -s * 40), V(0.56, 0.98, 0.3) * size, 0xFF5A78, nil, alpha)
 	end
-	part(d, "Ball", h * CFrame.new(0, -0.08 * size, 0), V(0.5, 0.66, 0.28) * size, 0xFF5A78, nil, alpha)
+	part(d, "Ball", h * CFrame.new(0, -0.14 * size, 0), V(0.4, 0.62, 0.27) * size, 0xFF5A78, nil, alpha)
 end
 
 -- o anel no chão em volta de um ponto: n pedacinhos
@@ -361,25 +366,26 @@ end
 -- As câmeras: { pos, olhar, lente } no começo e no fim do plano
 ---------------------------------------------------------------------
 
-local HALL = { { 1.5, 5.2, -20.6 }, { 0.3, 2.4, -6 }, 38 } -- do corredor: o Sargento na frente, a grade, a pessoa no beliche e a lua
+local HALL = { { 1.5, 4.6, -19.7 }, { -0.1, 2.3, -6 }, 38 } -- do corredor: o Sargento na frente, a grade, a pessoa no beliche e a lua
 local SHOTS: { [string]: { any } } = {
-	Enter = { { 0, 1.4, { 1.6, 5.5, -21.6 }, { 0.3, 2.45, -6 }, 38, HALL[1], HALL[2], HALL[3] } },
+	Enter = { { 0, 1.4, { 1.2, 4.7, -19.9 }, { -0.1, 2.35, -6 }, 38, HALL[1], HALL[2], HALL[3] } },
 	Dig = { { 0, 1, { -1.2, 2.55, 5.0 }, { 2.75, 1.85, -1.2 }, 58, { -1.2, 2.55, 5.0 }, { 2.75, 1.85, -1.2 }, 58 } },
-	Saw = { { 0, 1, { 1.35, 6.75, 11.6 }, { 0.12, 5.62, 5.2 }, 40, { 1.35, 6.75, 11.6 }, { 0.12, 5.62, 5.2 }, 40 } }, -- de fora, pela janela: ela serra e ele dorme lá atrás
-	Key = { { 0, 1, { -2.35, 2.35, -12.9 }, { 0.55, 1.75, -7.4 }, 54, { -2.35, 2.35, -12.9 }, { 0.55, 1.75, -7.4 }, 54 } },
+	Saw = { { 0, 1, { 0.95, 6.75, 11.8 }, { 0.12, 5.75, 5.2 }, 41, { 0.95, 6.75, 11.8 }, { 0.12, 5.75, 5.2 }, 41 } }, -- de fora, pela janela: ela serra e ele dorme lá atrás
+	Key = { { 0, 1, { -2.35, 2.35, -13.1 }, { 0.55, 2.0, -7.4 }, 55, { -2.35, 2.35, -13.1 }, { 0.55, 2.0, -7.4 }, 55 } },
 	OutDig = {
-		{ 0, 1.42, { -1.2, 2.55, 5.0 }, { 2.75, 1.85, -1.2 }, 58, { -0.9, 2.45, 4.9 }, { 2.8, 1.5, -0.6 }, 54 },
+		{ 0, 0.3, { -1.2, 2.55, 5.0 }, { 2.75, 1.85, -1.2 }, 58, { -2.9, 3.3, 5.2 }, { 3.0, 2.75, -0.4 }, 64 }, -- recua: ela cabe de pé
+		{ 0.3, 1.42, { -2.9, 3.3, 5.2 }, { 3.0, 2.75, -0.4 }, 64, { -2.3, 2.9, 5.0 }, { 3.0, 1.9, 0.2 }, 56 },
 		{ 1.42, 2.8, { 0.2, 1.75, 5.2 }, { 2.75, 1.15, 0.2 }, 46, { 0.5, 1.65, 4.9 }, { 2.75, 1.2, 0.2 }, 42 },
 	},
 	OutSaw = {
 		{ 0, 1.86, { -2.2, 3.5, -3.6 }, { 0.15, 5.1, 6 }, 52, { -1.9, 3.7, -3.0 }, { 0.1, 5.2, 6 }, 48 },
-		{ 1.86, 2.8, HALL[1], HALL[2], HALL[3], { 1.4, 5.0, -19.8 }, { 0.3, 2.4, -6 }, 38 },
+		{ 1.86, 2.8, HALL[1], HALL[2], HALL[3], { 1.3, 4.5, -19.1 }, { -0.1, 2.3, -6 }, 38 },
 	},
 	OutKey = {
-		{ 0, 0.34, { -2.35, 2.35, -12.9 }, { 0.55, 1.75, -7.4 }, 54, { -2.35, 2.4, -13.1 }, { 0.5, 2.0, -7.4 }, 54 },
-		{ 0.34, 2.8, { -1.5, 3.7, -17.0 }, { 0.15, 2.5, -6.5 }, 42, { -1.9, 3.4, -16.4 }, { 0.2, 2.2, -8.4 }, 41 },
+		{ 0, 0.34, { -2.35, 2.35, -13.1 }, { 0.55, 2.0, -7.4 }, 55, { -2.35, 2.4, -13.3 }, { 0.5, 2.1, -7.4 }, 54 },
+		{ 0.34, 2.8, { -1.5, 3.9, -18.6 }, { 0.15, 2.6, -6.5 }, 40, { -1.0, 3.7, -18.6 }, { -0.6, 2.7, -8.4 }, 41 },
 	},
-	Fail = { { 0, 1.6, { -2.6, 3.9, -16.2 }, { 0.5, 2.5, -5.8 }, 41, { -2.3, 3.7, -15.8 }, { 0.5, 2.5, -6.2 }, 41 } },
+	Fail = { { 0, 1.6, { -2.6, 3.9, -16.2 }, { 0.5, 2.6, -5.8 }, 41, { -2.4, 3.8, -16.6 }, { 0.4, 2.9, -6.2 }, 42 } },
 }
 JailActs.Shots = SHOTS
 
@@ -457,24 +463,11 @@ local function bars(cell: { [string]: any }, ages: { [number]: number })
 end
 
 -- o balde virado em que ela sobe para alcançar a janela
+local STEP_X = -0.85
 local function bucket(d: Draw)
 	for _, b in { { 0.58, 1.16, 1.8, 0x8FA3C8 }, { 0.1, 0.2, 2.1, 0x6F84AC }, { 1.2, 0.08, 1.66, 0xA9BBDA } } do
-		part(d, "Cylinder", CFrame.new(-0.35, b[1], 3.7) * turn(0, 0, 90), V(b[2], b[3], b[3]), b[4], "Metal")
+		part(d, "Cylinder", CFrame.new(STEP_X, b[1], 3.7) * turn(0, 0, 90), V(b[2], b[3], b[3]), b[4], "Metal")
 	end
-end
-
--- a parede vista da rua, em volta da janela (o modelo da cela só tem o lado de dentro)
-local function outside(d: Draw)
-	for _, b in { { -4.5, 6, 5.5, 14 }, { 4.5, 6, 5.5, 14 }, { 0, 1.7, 3.8, 4.8 }, { 0, 10.1, 3.8, 3.6 } } do
-		part(d, "Block", CFrame.new(b[1], b[2], 6.9), V(b[3], b[4], 0.5), 0x3C4788)
-	end
-	for i, b in { { -2.75, 5.0, 1.7, 1.3 }, { -3.1, 6.5, 2.4, 1.4 }, { -2.8, 8.0, 1.8, 1.3 }, { 2.9, 5.1, 2.0, 1.5 }, { 2.7, 6.7, 1.6, 1.4 }, { 3.0, 8.2, 2.2, 1.3 }, { -1.3, 3.0, 2.2, 1.2 }, { 1.2, 3.0, 2.4, 1.2 }, { -0.9, 9.0, 2.0, 1.1 }, { 1.2, 9.0, 1.9, 1.1 } } do
-		part(d, "Ball", CFrame.new(b[1], b[2], 7.1), V(b[3], b[4], 0.7), if i % 3 == 0 then 0x7C89CC else 0x6A77BA)
-	end
-	for _, s in { -1, 1 } do
-		part(d, "Block", CFrame.new(s * 1.8, 6.1, 6.8), V(0.32, 3.9, 0.9), 0x8C98DA)
-	end
-	part(d, "Cylinder", CFrame.new(0, 4.12, 7.0), V(4.1, 0.6, 1.1), 0x9AA6E6)
 end
 
 -- a luz do lugar: o corredor quente e a lua fria
@@ -610,7 +603,7 @@ function JailActs.At(scene: string, t: number, opts: any): State
 		local at = CFrame.new(bx - 1.15 + stroke + buzz, y, 5.54 + 0.3 * deep) * turn(0, -90, 90)
 		table.insert(tools, { Name = "Serrote", At = at })
 		solo = if red < 1 then { "Saw", "Shock", red } else { "Saw", "Enter", 0 }
-		solo.Prop, solo.Grip = at, V(bx + 1.35, y - 0.5, 5.62)
+		solo.Prop, solo.Grip = at, V(math.min(bx + 0.95, JailLook.Bars[3][1]), y - 0.72, 5.62)
 		if not play.Won then
 			-- o corte: a fresta clara na barra, as faíscas e o pó de ferro
 			part(d, "Block", CFrame.new(p[1], y, 5.75 + 0.15 * deep), V(0.34, 0.07, 0.06 + 0.3 * deep), 0x141A38)
@@ -619,7 +612,7 @@ function JailActs.At(scene: string, t: number, opts: any): State
 			end
 		end
 		sparks(d, V(p[1], y, 5.95), cut, if opts.Low then 5 else 9, 0.8, 7 * play.Count, 0.3)
-		outside(d)
+		table.insert(tools, { Name = "MuroFora", At = CFrame.identity }) -- a câmera está do lado de fora
 		bucket(d)
 		-- ele: quanto mais barulho, mais a orelha sobe; no vermelho resmunga de olho aberto
 		local noise = play.Noise
@@ -701,7 +694,7 @@ function JailActs.At(scene: string, t: number, opts: any): State
 			for i = 1, 2 do
 				local age = t - 2.18 - 0.22 * (i - 1)
 				if age > 0 then
-					heart(d, V(1.5 + 0.5 * i, 2.7 + 1.5 * age, -0.6 + 0.4 * i), opts.Face or CFrame.identity, 0.75 * BodyClips.Eases.Out(ramp(age, 0, 0.15)), ramp(age, 0.4, 0.6))
+					heart(d, V(1.7 + 0.42 * i, 2.15 + 0.9 * age, 0.1 + 0.3 * i), opts.Face or CFrame.identity, 0.46 * BodyClips.Eases.Out(ramp(age, 0, 0.15)), ramp(age, 0.4, 0.6))
 				end
 			end
 		end
@@ -743,7 +736,7 @@ function JailActs.At(scene: string, t: number, opts: any): State
 		solo.Hand = if t < 1.4 then "ChaveDelegacia" else nil
 		if t < 0.3 then
 			local u = smooth(ramp(t, 0, 0.3))
-			table.insert(tools, { Name = "VaraAnzol", At = CFrame.new(0.3 + 1.9 * u, 1.5 - 1.2 * u, -4.3 + 2.0 * u) * turn(20 * u, -3 - 45 * u, 70 * u) })
+			table.insert(tools, { Name = "VaraAnzol", At = CFrame.new(0.46 + 1.74 * u, 1.5 - 1.2 * u, -4.69 + 2.39 * u) * turn(20 * u, 1 - 49 * u, 70 * u) })
 		else
 			table.insert(tools, { Name = "VaraAnzol", At = CFrame.new(2.2, 0.18, -2.3) * turn(2, -48, 80) })
 		end
@@ -757,7 +750,7 @@ function JailActs.At(scene: string, t: number, opts: any): State
 		for i = 1, 2 do
 			local age = t - 1.62 - 0.26 * (i - 1)
 			if age > 0 then
-				heart(d, V(1.7 + 0.45 * i, 3.1 + 1.5 * age, -10), opts.Face or CFrame.identity, 0.85 * BodyClips.Eases.Out(ramp(age, 0, 0.15)), ramp(age, 0.6, 0.85))
+				heart(d, V(0.9 + 1.0 * i, 3.05 + 1.3 * age, -10), opts.Face or CFrame.identity, 0.72 * BodyClips.Eases.Out(ramp(age, 0, 0.15)), ramp(age, 0.7, 0.95))
 			end
 		end
 	elseif scene == "Fail" then
@@ -767,14 +760,18 @@ function JailActs.At(scene: string, t: number, opts: any): State
 		if t < 1.1 then
 			local hop = ramp(t, 0.06, 0.36)
 			local lick = math.max(hump(t, 0.4, 0.62), hump(t, 0.68, 0.92))
-			dogs = { X = JailLook.Dog[1] + (0.4 - JailLook.Dog[1]) * hop, Y = 1.1 * math.sin(math.pi * hop), Z = JailLook.Dog[3] + (-7.35 - JailLook.Dog[3]) * hop, Yaw = JailLook.Dog[4] * (1 - smooth(hop)), Pitch = -14 * hump(t, 0.06, 0.36) - 16 * smooth(ramp(t, 0.3, 0.42)), Eye = 1, EarE = 0.7, EarD = 0.7,
-				HeadUp = 0.35 * smooth(ramp(t, 0.3, 0.42)) + 0.4 * lick, HeadOut = 0.25 * lick, Nod = 10 - 34 * lick, Tail = 40 * math.sin(28 * t), Cap = 0.7 * math.sin(math.pi * hop) + 0.12 * lick }
+			-- de lado: a lambida aparece inteira
+			dogs = { X = JailLook.Dog[1] + (2.0 - JailLook.Dog[1]) * hop, Y = 1.1 * math.sin(math.pi * hop), Z = JailLook.Dog[3] + (-6.7 - JailLook.Dog[3]) * hop, Yaw = JailLook.Dog[4] + (-38 - JailLook.Dog[4]) * smooth(hop), Pitch = -14 * hump(t, 0.06, 0.36) - 16 * smooth(ramp(t, 0.3, 0.42)), Eye = 1, EarE = 0.7, EarD = 0.7,
+				HeadUp = 0.2 * smooth(ramp(t, 0.3, 0.42)) + 0.3 * lick, HeadOut = 0.25 * lick, Nod = 10 - 34 * lick, Tail = 40 * math.sin(28 * t), Cap = 0.7 * math.sin(math.pi * hop) + 0.12 * lick }
 			if lick > 0.02 then -- a língua: do queixo à testa
-				local mouth = V(0.4 - 0.1, 2.2 + 0.6 * lick, -5.75)
-				local tip = V(0.4, 3.2 + 1.9 * lick, -5.3)
-				local mid = mouth:Lerp(tip, 0.55)
-				part(d, "Ball", CFrame.lookAt(mid, tip) * turn(90, 0, 0), V(0.8, (tip - mouth).Magnitude * 1.1, 0.24), 0xFF7F92)
-				part(d, "Ball", CFrame.lookAt(mid, tip) * turn(90, 0, 0) * CFrame.new(0, 0, -0.1), V(0.2, (tip - mouth).Magnitude * 0.9, 0.14), 0xE8647A)
+				local mouth, bend, tip = V(1.0, 1.95 + 0.3 * lick, -5.5), V(0.62, 1.95 + 0.4 * lick, -5.85), V(0.5, 2.2 + 1.2 * lick, -5.3)
+				for i = 0, 4 do -- chata e larga, com o risco no meio
+					local u = i / 4
+					local way = (bend - mouth):Lerp(tip - bend, u).Unit
+					local at = CFrame.fromMatrix(mouth:Lerp(bend, u):Lerp(bend:Lerp(tip, u), u), way:Cross(V(0, 0, 1)).Unit, way)
+					part(d, "Ball", at, V(0.84 + 0.2 * u, 0.4 + 0.42 * lick, 0.24), 0xFF8A9C)
+					part(d, "Ball", at * CFrame.new(0, -0.04, -0.09), V(0.13, 0.36 + 0.34 * lick, 0.12), 0xE25F7A)
+				end
 				for i = 1, 5 do
 					local a = i * 1.3
 					ball(d, tip + V(math.cos(a) * 0.9 * lick, 0.3 + 0.5 * math.sin(a) * lick, 0.1), 0.16 * lick, 0xBFE9FF, nil, 0.2)
@@ -795,7 +792,8 @@ function JailActs.At(scene: string, t: number, opts: any): State
 	lights(d, swing, opts.Low)
 	snore(d, crown + V(0, 0.1, 0), cam, t, if opts.Low or opts.Less then 2 else 3, zzz)
 	if warn then
-		alert(d, crown + V(0, 0.95, 0), cam, warn, warnColor)
+		local size = if scene == "Key" then 0.66 else 1 -- de perto, menor: ele cabe inteiro na tela
+		alert(d, crown + V(0, 0.95 * size + 0.06, 0), cam, warn, warnColor, size)
 	end
 	cell.Ponteiro = hand(clockAt, seconds)
 	if cam.Z < -12 then

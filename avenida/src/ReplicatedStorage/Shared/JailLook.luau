@@ -10,6 +10,7 @@
 	  VaraAnzol       a origem na mão, a vara para -Z e o anzol na ponta (JailLook.Hook)
 	  ChaveDelegacia  a origem na argola, os dentes para -Y
 	  TampaFlor       o ladrilho de volta no lugar, com a flor: a mesma origem do Ladrilho
+	  MuroFora        a parede vista da rua, em volta da janela, no mesmo quadro da cela (só existe em peças simples)
 	  • JailLook.Get(name) -> { { Label, Shape, Color, At, Size, Turn, Material? } } ou nil
 ]]
 local JailLook = {}
@@ -136,7 +137,7 @@ local function walls(put: any)
 		put.Ball(if i % 2 == 0 then 0xB4BDE6 else 0x9FA9D8, { 2.2 * math.cos(a), 6.28 + 2.2 * math.sin(a), 5.98 }, { 1.0, 1.42, 1.0 }, { 0, 0, math.deg(a) - 90 })
 	end
 	for _, s in { -1, 1 } do
-		put.Ball(0x9FA9D8, { s * 2.18, 5.2, 5.98 }, { 1.02, 1.9, 0.94 })
+		put.Ball(0x9FA9D8, { s * 2.26, 5.2, 5.98 }, { 1.02, 1.9, 0.94 })
 		put.Box(0x5D679F, { s * 1.86, 6, 6.5 }, { 0.3, 3.8, 1.4 }) -- a grossura da parede
 	end
 	put.Rod(0xB4BDE6, { 0, 4.16, 5.9 }, "X", 5.2, 0.5, nil, 1.0)
@@ -440,6 +441,38 @@ built.Cela = function(put)
 	end
 end
 
+-- a parede vista da rua, em volta da janela (o serrote é filmado de fora). Só peças simples: a Cela da arte tem só o lado de dentro
+built.MuroFora = function(put)
+	put.Box(MORTAR, { -4.4, 6, 6.85 }, { 5.2, 9, 0.4 })
+	put.Box(MORTAR, { 4.4, 6, 6.85 }, { 5.2, 9, 0.4 })
+	put.Box(MORTAR, { 0, 2.4, 6.85 }, { 3.7, 3.3, 0.4 })
+	put.Box(MORTAR, { 0, 9.7, 6.85 }, { 3.7, 2, 0.4 })
+	for i, row in { { 2.35, 4.0, 3.7 }, { 4.0, 5.55, 3.35 }, { 5.55, 7.15, 3.9 }, { 7.15, 8.8, 3.4 } } do -- cada fiada quebra num lugar
+		for _, k in { -1, 1 } do
+			local cut = row[3] + (if k > 0 then 0.28 else 0)
+			for j, span in { { 2.25, cut }, { cut, 5.4 } } do
+				local tone = STONES[1 + math.floor(hash(i * 5.3 + j * 2.9 + k * 7.1) * 4) % 4]
+				put.Pillow(tone, { k * (span[1] + span[2]) / 2, (row[1] + row[2]) / 2, 7.05 }, "Z", span[2] - span[1] - 0.1, row[2] - row[1] - 0.1, 0.62)
+			end
+		end
+	end
+	for i, x in { -1.3, 0.05, 1.35 } do
+		put.Pillow(STONES[1 + i], { x, 3.05, 7.05 }, "Z", 1.26, 1.35, 0.62)
+	end
+	-- a moldura clara: três pedras de cada lado, o arco e o peitoril gordo
+	for _, k in { -1, 1 } do
+		for i = 0, 2 do
+			put.Pillow(if i % 2 == 0 then 0xB4BDE6 else 0xA3ADDC, { k * (2.02 + 0.1 * (i % 2)), 4.92 + 0.98 * i, 7.06 }, "Z", 0.86 + 0.2 * (i % 2), 0.95, 0.56)
+		end
+		put.Ball(0xB4BDE6, { k * 2.3, 4.12, 7.08 }, { 0.62, 0.62, 1.2 })
+	end
+	for i = 0, 4 do
+		local a = math.rad(20 + 35 * i)
+		put.Ball(if i % 2 == 0 then 0xB4BDE6 else 0xA3ADDC, { 2.05 * math.cos(a), 7.3 + 1.55 * math.sin(a), 7.04 }, { 1.05, 1.0, 0.66 }, { 0, 0, math.deg(a) - 90 })
+	end
+	put.Rod(0xB4BDE6, { 0, 4.12, 7.08 }, "X", 4.6, 0.62, nil, 1.2)
+end
+
 ---------------------------------------------------------------------
 -- O Sargento Bigode (de focinho para +Z; E = a esquerda dele, +X)
 ---------------------------------------------------------------------
@@ -499,9 +532,9 @@ built.SargentoBigode = function(put)
 	put.Ball(WHITE, { x + 0.12, 1.24, 2.09 }, { 0.18, 0.1, 0.06 })
 	for _, s in { 1, -1 } do
 		put.On(if s > 0 then "OlhoE" else "OlhoD") -- a pálpebra fechada, com a linha dos cílios
-		put.Ball(if s > 0 then 0xF6BE74 else 0xDE9544, { x + s * 0.43, 1.53, 1.63 }, { 0.7, 0.66, 0.36 })
+		put.Ball(if s > 0 then 0xF6BE74 else 0xDE9544, { x + s * 0.43, 1.52, 1.75 }, { 0.7, 0.66, 0.24 })
 		for k = -2, 2 do
-			put.Ball(STACHE, { x + s * 0.43 + k * 0.125, 1.35 + 0.028 * k * k, 1.785 - 0.024 * k * k }, { 0.15, 0.08, 0.08 }, { 0, 0, k * 13 })
+			put.Ball(STACHE, { x + s * 0.43 + k * 0.125, 1.35 + 0.028 * k * k, 1.85 - 0.018 * k * k }, { 0.15, 0.08, 0.08 }, { 0, 0, k * 13 })
 		end
 		put.On(if s > 0 then "OrelhaE" else "OrelhaD")
 		put.Ball(FUR2, { x + s * 0.99, 1.62, 0.92 }, { 0.26, 0.86, 0.62 }, { 0, 0, s * 26 })

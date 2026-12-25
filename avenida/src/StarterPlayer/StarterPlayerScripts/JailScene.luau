@@ -72,7 +72,7 @@ type Stay = {
 	id: number, kind: string, round: any, start: number, seconds: number, escapes: number, spoon: number, frame: CFrame, bag: any,
 	black: number, scene: string, since: number, beat: number, built: number, over: boolean, film: boolean, own: boolean, extra: any,
 	taps: { any }, holding: boolean, marks: number, wake: number, breath: number, lit: boolean,
-	folder: Folder?, cell: any, labels: { [string]: { number } }, away: { [string]: boolean }, dog: any, tools: { [string]: any }, used: { [string]: boolean }, draw: any,
+	folder: Folder?, cell: any, labels: { [string]: { number } }, away: { [string]: boolean }, dog: any, tools: { [string]: any }, used: { [string]: CFrame }, draw: any,
 	actor: Actor?, screen: any, cam: CFrame, fov: number, close: number?, word: ((number) -> ())?, links: { RBXScriptConnection }, warned: boolean,
 }
 local stay: Stay? = nil
@@ -371,12 +371,14 @@ local function render(s: Stay, scene: string, t: number, play: any?)
 	if s.dog then
 		MalaModel.Put(s.dog, s.frame * state.Dog, state.DogMoves)
 	end
-	local used = {}
+	local used: { [string]: CFrame } = {}
 	for _, one in state.Tools do
 		local rig = tool(s, one.Name)
 		if rig then
-			used[one.Name] = true
-			MalaModel.Put(rig, s.frame * one.At)
+			if s.used[one.Name] ~= one.At then -- parada, não gasta nada
+				MalaModel.Put(rig, s.frame * one.At)
+			end
+			used[one.Name] = one.At
 		end
 	end
 	for name in s.used do
@@ -726,11 +728,11 @@ function JailScene.On.Rise(data: any)
 	task.delay(math.max(0, at - now), controls, true) -- solta: já pode andar
 	local _, spoon = JailRules.Spoon(s.escapes)
 	local fresh = spoon.Need > 0 and spoon.Need == s.escapes
-	local wipe = JailScreen.Title(gui, "JAIL_OUT", tonumber(data.Money), s.escapes)
+	local wipe, sheet = JailScreen.Title(gui, "JAIL_OUT", tonumber(data.Money), s.escapes)
 	task.delay(WORD, wipe, 0.35)
 	sound("Won")
 	if fresh then
-		Juice.Confetti(gui, 60)
+		Juice.Confetti(sheet, 60)
 		task.delay(WORD, PanelKit.Toast, "JAIL_NEW_SPOON", "good", { name = Locale.T(spoon.Name) })
 	end
 end

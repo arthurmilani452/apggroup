@@ -193,7 +193,7 @@ end
 -- O letreiro da fuga
 ---------------------------------------------------------------------
 
-function JailScreen.Title(parent: Instance, key: string, money: number?, escapes: number?): (number) -> ()
+function JailScreen.Title(parent: Instance, key: string, money: number?, escapes: number?): ((number) -> (), ScreenGui)
 	local gui = UI.create("ScreenGui", {
 		Name = "SceneFuga", DisplayOrder = Config.Cutscenes.DisplayOrder + 2, IgnoreGuiInset = true, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = parent,
 	})
@@ -223,7 +223,7 @@ function JailScreen.Title(parent: Instance, key: string, money: number?, escapes
 			end
 		end
 		task.delay(seconds + 0.05, gui.Destroy, gui)
-	end
+	end, gui
 end
 
 ---------------------------------------------------------------------

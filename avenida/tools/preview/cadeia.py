@@ -5,7 +5,8 @@ Fotos e filme de estudo da fuga da cadeia (Config.Jail): a cela, o Sargento Bigo
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/cadeia.py mapa.json <pasta> <Enter|Dig|Saw|Key|OutDig|OutSaw|OutKey|Fail> [segundo ...] [--fugas=3] [--semente=7] [--erro=2]
         [--facil] [--cam=x,y,z:x,y,z[:lente]] [--tamanho=960x540] [--colunas=3] [--limpo] [--menos] [--leve] [--blocos] [--filme] [--fps=24] [--trecho=a:b] [--partes=2]
-Sem os segundos: 6 instantes espalhados. --blocos = as peças simples do JailLook mesmo com o modelo do Blender pronto. É ESTUDO DE COMPOSIÇÃO: o boneco é de
+        [--da=ui.json:cel_Dig]
+Sem os segundos: 6 instantes espalhados. --da = o fundo de uma tela da conferência ao vivo, no mesmo instante. --blocos = as peças simples do JailLook mesmo com o modelo do Blender pronto. É ESTUDO DE COMPOSIÇÃO: o boneco é de
 peças redondas (no jogo é o avatar de quem joga) e a luz é a da prévia. A prova é no Roblox.
 """
 import json
@@ -83,6 +84,13 @@ def main(args):
             ask[name] = float(opts[key])
     if "vazia" in opts:
         ask["body"] = False
+    if "da" in opts:  # um instante da conferência ao vivo (cadeia_check.py --dump): a mesma semente e os mesmos toques
+        path, shot = opts["da"].rsplit(":", 1)
+        with open(path, encoding="utf-8") as f:
+            shot = json.load(f)["shots"][shot]
+        fugas = shot["escapes"]
+        ask.update(seed=shot["seed"], taps=shot["taps"], easy=shot["easy"], escapes=fugas, spoon=1 + sum(fugas >= n for n in (5, 15, 40)), times=times or [shot["t"]])
+        ask["from"] = shot["t"]
     with tempfile.TemporaryDirectory() as tmp:
         data = abertura.lune("cadeia", ask, tmp)
         if not times:
