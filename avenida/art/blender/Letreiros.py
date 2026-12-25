@@ -411,11 +411,11 @@ def pombo(k, r):
     for g in (-14, 0, 14):  # o rabo em leque
         with k.no((10.6, -1.1, 0), (0, g, 8)):
             k(r, escuro if g else cinza, lp.shape_prism, outline=[(0, -0.35), (3.6, -0.75), (4.2, 0), (3.6, 0.75), (0, 0.35)], depth=1.5, plane="XY")
-    # as asas para cima: quatro penas em leque, as pontas mais escuras
+    # as asas abertas para fora: quatro penas em leque, as pontas mais escuras (viradas para dentro, da praça elas pareciam orelhas de coelho)
     penas = [(97, 9.6, 1.3), (80, 9.0, 1.3), (62, 7.6, 1.25), (42, 5.6, 1.2)]
     asa = leque(penas)
     for lado in (1, -1):
-        with k.no((6.6, 0.4, 1.9 * lado), (-22 * lado, 8 * lado, 0)):
+        with k.no((6.6, 0.4, 1.9 * lado), (52 * lado, 40 * lado, 0)):
             k.aberta(r, cinza, shape_placa, partes=contornos(asa, (-4, 9, -2, 12), 0, 0.25, 0.09), w0=-0.35, w1=0.35, bisel=0.22)
             k.aberta(r, escuro, shape_placa, partes=contornos(lambda u, v: np.minimum(asa(u, v) + 0.05, np.hypot(u, v) - 6.3), (-4, 9, -2, 12), 0, 0.25, 0.09), w0=-0.45, w1=0.45,
                      bisel=0.1)
