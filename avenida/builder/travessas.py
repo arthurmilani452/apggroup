@@ -76,7 +76,7 @@ TRAVESSAS = {
     2: dict(x=397.0, ends={1: 48.0, -1: 108.0}, name=("Beco da Canga", "STREET_CANGA"), tree=None),
     3: dict(x=551.0, ends={1: 104.0, -1: 132.0}, name=("Rua Sem Sombra", "STREET_SEM_SOMBRA"), tree=("Cacto", 1.4, 1.4)),
     4: dict(x=877.0, ends={1: 140.0, -1: 112.0}, name=("Beco do Apagão", "STREET_APAGAO"), tree=None),
-    5: dict(x=1046.5, ends={1: 140.0, -1: 78.0}, name=("Rua do Troco", "STREET_TROCO"), tree=("ArvoreFlorida", 0.95, 1.3)),
+    5: dict(x=1046.5, ends={1: 140.0, -1: 81.5}, name=("Rua do Troco", "STREET_TROCO"), tree=("ArvoreFlorida", 0.95, 1.3)),
     6: dict(x=1290.0, ends={1: 140.0, -1: 118.0}, name=("Beco do Boleto", "STREET_BOLETO"), tree=("ArvoreAlta", 0.9, 1.2)),
 }
 OPEN = common.MAP["ActiveZones"]  # as zonas abertas: a travessa de uma zona fechada é só o desenho do chão, atrás do muro
@@ -564,10 +564,11 @@ def _neon(m, n, x, side, end, ids):
 
 
 def _marble(m, n, x, side, end, ids):
-    """Bairro Nobre: um largo de mármore, de canto reto: o grande com o chafariz, o pequeno com um arco de cerca viva no fundo."""
+    """Bairro Nobre: um largo de mármore, de canto reto. O de +Z tem o chafariz; o de -Z é a entrada do Jardim da Madame (labirinto.py): o meio fica
+    livre para quem vem correndo ver o arco e entrar, e uma passadeira liga o largo ao caminho de pedra dele."""
     import props
     zone, z, big = ZONES[n], side * end, side > 0
-    wide, deep = (31.0, 27.0) if big else (25.0, 17.0)
+    wide, deep = (31.0, 27.0) if big else (27.0, 23.0)
     edge = end - deep / 2 - 0.8
     _road(m, n, x, side, edge + 0.4, edge, edge + 0.4, ids)
     kw = dict(exact=True, shadow=False, solid=True)
@@ -577,11 +578,10 @@ def _marble(m, n, x, side, end, ids):
     if big:
         _disc(m, "SquareHeart", x, z, SQUARE["heart"][0], SQUARE["heart"][1], H("D8B25E"), "Marble")
         props.nobre_fountain(m, x, z, (255, 200, 61), y0=SEAT)
-        for u, ry in ((-12.0, -90.0), (12.0, 90.0)):
-            _bench(m, n, x + u, z, ry)
     else:
-        props.topiary_arch(m, x, side * (end + 5.6), 0.0 if side > 0 else 180.0, y0=SEAT)
-        _bench(m, n, x - 8.6, z - side * 2.0, -90.0)
+        D(m, "SquareWalk", x, 0.0, side * (end + deep / 2 + 1.5), 8.0, 0.6, 3.0, zone["corner"][0], "Marble", **kw)
+    for u, ry in ((-wide / 2 + 3.5, -90.0), (wide / 2 - 3.5, 90.0)):
+        _bench(m, n, x + u, z, ry)
 
 
 def _coin(m, n, x, side, end, ids):
