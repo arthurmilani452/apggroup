@@ -7055,10 +7055,11 @@ Config.Tutorial = {
 	Enough = 5, -- a partir desta entrega o passo 5 vale como feito
 	FarmLevel = 2, -- passo 4 vale como feito a partir deste nível de Farm
 	-- pílula no topo
-	PillW = 400, PillH = 46, PillWProgress = 520, ProgressW = 150, Gap = 6,
+	PillW = 400, PillH = 46, PillWProgress = 540, ProgressW = 150, PrizeSize = 62, Gap = 6, -- PrizeSize: o desenho do que se compra, na ponta da pílula
 	-- as setas no chão e o marco são os da rota (Config.Route)
 	Arrive = 7, -- perto assim do alvo a seta some (studs)
 	TargetTick = 0.5, -- de quanto em quanto tempo procura o alvo de novo se ele ainda não existe (s)
+	GuideTick = 0.15, Turn = 0.45, -- de quanto em quanto tempo o guia (StartRules.Guide) pensa, e quanto a resposta nova dura antes de trocar a pílula (s)
 	-- seta de tela (passo 4, aponta o botão Base)
 	UiArrow = { W = 44, H = 34, Bar = { 9, 26 }, Gap = 10, Bounce = 9, BounceTime = 0.4 },
 }
@@ -7078,6 +7079,7 @@ Config.Start = {
 	Wait = 1.5, -- a nota que a tela pegou e o servidor não confirmou volta para o chão
 	Lost = 45, -- mais longe que isto da nota mais perto, as setas do tutorial aparecem de novo
 	EndDelay = 5.5, -- o aviso de que o turbo acabou espera o cartão da primeira entrega e a volta de câmera
+	EndWait = 60, -- e só vem na rua: quem saiu de casa sem comprar a máquina recebe isto depois da entrega
 	-- a nota: Scale = o tamanho dela (1 = 3,3 x 1,9 studs); Lift = a altura do meio; Bob, BobTime = sobe e desce; Spin = graus por segundo;
 	-- Tilt = deitada para trás; nascem em onda, uma a cada Wave, crescendo em Pop; ao pegar, voam para o corpo em Fly; Near = mais longe que isto
 	-- da câmera ficam paradas (gráficos leves: a metade); Above = o chão é procurado de tanto acima dele (abaixo do teto da loja); Glow = a luz
@@ -17235,6 +17237,9 @@ return MintLook
 	  MissionRules.Kit(state)                        -> "wait" | "ready" (as três prontas) | "paid"
 	  MissionRules.Owed(cfg, state)                  -> o que ficou pronto e ninguém pegou, num prêmio só, ou nil (a virada do dia)
 	  MissionRules.Waiting(state)                    -> tem prêmio esperando? (State.Missions; o "!" do celular e a aba que abre primeiro)
+	  MissionRules.News(learning, step, steps, missions) -> (ainda estava no tutorial?, é hora de contar que as missões abriram?) A cada State,
+	                                                    com a resposta anterior: a hora vem uma vez, com a lista já na tela, e só para quem
+	                                                    saiu do tutorial agora
 	  MissionRules.Money(seconds, income)            -> o prêmio em dinheiro: tantos segundos da renda da máquina da pessoa
 	  MissionRules.Give(cfg, tools, profile, prize, income) -> soma o prêmio { Seconds, Smoke, Banana, Parts, Decoder } no save de uma vez,
 	                                                    sem esperar nada no meio, e devolve o que entrou: { Money, Smoke, Banana, Parts,
@@ -17443,6 +17448,14 @@ function MissionRules.Waiting(state: any): boolean
 		end
 	end
 	return state.Kit == "ready"
+end
+
+function MissionRules.News(learning: boolean, step: number?, steps: number, missions: any): (boolean, boolean)
+	if step and step <= steps then
+		return true, false
+	end
+	local now = learning and step ~= nil and missions ~= nil
+	return learning and not now, now
 end
 
 function MissionRules.Money(seconds: number, income: number): number
@@ -27386,15 +27399,23 @@ return SpeedLook
 	  StartRules.Grow(i, t)                  - o tamanho da nota i, t segundos depois de a trilha acender (0 a 1, com um pulinho)
 	  StartRules.Pitch(n)                    - o tom do som da n-ésima nota
 	  StartRules.Armed(data)                 - já tem alguma arma além do soco? (o último passo do tutorial)
+	O guia (a pílula e as setas do TutorialUI). Só aponta: os passos e o que cada um pede são do Game/Tutorial.
+	  StartRules.Guide(x, memória)           - para onde ir agora: { Goal, Text, Icon, Button? }, ou nil fora do tutorial. Goal = a loja, "Base",
+	                                           "JunkShop", "Vault" (o cofre da casa) ou "Loot" (a vitrine da loja); Button = a seta é a do botão da
+	                                           Base. x = { Step, Carrying, Wallet, Vault, Home = em casa, Away = na avenida, Delivered, Item = há
+	                                           item na vitrine }; memória = uma tabela vazia que quem chama guarda
+	  StartRules.Item(itens)                 - o lugar do item da vitrine que vale mais, dos que se pega sem tranca. itens = { { Slot, Rarity } }
+	  StartRules.Tell(s, passo, naRua)       - s segundos depois da primeira entrega: é hora do aviso de que o turbo acabou? (só na rua)
 ]]
 local Config = require(script.Parent.Config)
+local Formulas = require(script.Parent.Formulas)
 local RouteRules = require(script.Parent.RouteRules)
 
 export type Point = RouteRules.Point
 
 local StartRules = {}
 
-local C = Config.Start
+local C, T = Config.Start, Config.Tutorial
 local doors = RouteRules.AllDoors()
 local FULL = 2 ^ C.Notes - 1
 
@@ -27425,6 +27446,62 @@ end
 
 function StartRules.Speed(base: number, data: any): number
 	return if StartRules.Fresh(data) then math.max(base, C.Speed) else base
+end
+
+-- só na rua: é andando nela que se sente a falta do turbo, e em casa há sempre outra ordem na tela (a máquina, o cofre, a cena da porta).
+-- Quem foi para a rua sem comprar a máquina espera até EndWait
+function StartRules.Tell(since: number, step: number, street: boolean): boolean
+	return street and since >= (if step >= T.Steps then C.EndDelay else C.EndWait)
+end
+
+---------------------------------------------------------------------
+-- O guia
+---------------------------------------------------------------------
+
+export type Guide = { Goal: string, Text: string, Icon: string, Button: boolean?, Step: number? } -- Step: quem chama anota de que passo ela é
+
+local ICONS = { [T.TargetShop] = "pastelaria", Base = "casa", JunkShop = "chinelo", Vault = "cofre", Loot = "vitrine" }
+local PRICE = { [4] = Formulas.FarmCost(T.FarmLevel), [5] = Config.Weapons[T.WeaponId].Price } -- o que cada passo de compra pede
+
+local function lead(goal: string, text: string, button: boolean?): Guide
+	return { Goal = goal, Text = text, Icon = ICONS[goal], Button = button }
+end
+
+function StartRules.Guide(x: any, memory: { Full: boolean? }): Guide?
+	local step, shop = x.Step, T.TargetShop
+	if step < 1 or step > T.Steps then
+		return nil
+	elseif x.Carrying then
+		return lead("Base", "TUT_3")
+	elseif step <= 3 then
+		return lead(shop, if step == 1 then "TUT_1" else "TUT_2") -- no 3 sem o malote: ele se perdeu no caminho
+	end
+	-- o cofre da casa enche sozinho. Quem chega em casa e o acha valendo um roubo vai a ele primeiro; esvaziou, só depois de outra volta na rua
+	local worth = Config.Shops[shop].Money
+	if not x.Home then
+		memory.Full = true
+	elseif x.Vault < worth then
+		memory.Full = false
+	end
+	local need = PRICE[step]
+	if x.Wallet >= need then
+		return if step == 4 then lead("Base", "TUT_4", x.Home) else lead("JunkShop", "TUT_5")
+	elseif (x.Wallet + x.Vault >= need and not x.Away) or (step == 5 and x.Home and x.Vault >= worth and memory.Full ~= false) then
+		return lead("Vault", "TUT_VAULT")
+	end
+	-- a segunda volta não repete a primeira: vai à vitrine
+	return if x.Item and x.Delivered <= 1 then lead("Loot", "TUT_LOOT") else lead(shop, "TUT_ROB")
+end
+
+function StartRules.Item(items: { { Slot: number, Rarity: string } }): number?
+	local best: number?, most = nil, 0
+	for _, item in items do
+		local value = if item.Rarity == "Lendario" then 0 else Config.Loot.Value[item.Rarity] or 0
+		if value > most or (value == most and best and item.Slot < best) then
+			best, most = item.Slot, value
+		end
+	end
+	return best
 end
 
 ---------------------------------------------------------------------
@@ -28299,6 +28376,8 @@ return {
 		MISSION_CALL = "Deu bom! Pega ${amount}",
 		MISSION_LATE = "A VÓ GUARDOU!",
 		MISSION_LATE_SUB = "De ontem:",
+		MISSIONS_NEWS = "MISSÕES DO DIA!", -- o aviso de quem acabou o tutorial
+		MISSIONS_NEWS_SUB = "Cada uma paga ${amount}",
 		MISSIONS_KIT = "Fez as 3?\nKit malandro:",
 		MISSIONS_KIT_PAID = "Kit malandro:\njá é seu!",
 		MISSIONS_KIT_NAME = "Kit malandro",
@@ -28641,6 +28720,10 @@ return {
 		TUT_3 = "Leve para casa!",
 		TUT_4 = "Melhore a máquina de dinheiro",
 		TUT_5 = "Compre o Chinelo",
+		-- o guia do começo, entre uma compra e outra (Shared/StartRules.Guide)
+		TUT_VAULT = "Seu cofre tem {money}: pegue!",
+		TUT_LOOT = "Roube a vitrine!",
+		TUT_ROB = "Roube de novo!",
 		TITLE_TAGLINE = "Roube, fuja e fique rico!",
 		TITLE_BETA = "Versão beta: ainda estamos melhorando o jogo",
 		TITLE_STAMP = "BETA",
@@ -28943,6 +29026,8 @@ return {
 		MALA_FULL = "A bancada do Zé está cheia. A mala ficou de fora!",
 		MALA_READY = "O Zé destrancou: {name}!",
 		MALA_READY_MANY = "O Zé destrancou {n} malas!",
+		MALA_READY_HOME = "O Zé destrancou: {name}! Abra em casa.", -- o aviso na rua: diz aonde ir
+		MALA_READY_HOME_MANY = "O Zé destrancou {n} malas! Abra em casa.",
 		MALA_NEW = "ACHADO NOVO! {have} de {all}",
 		MALA_TAG = "MALA {time}",
 		MALA_TAG_DONE = "MALA PRONTA!",
@@ -29326,6 +29411,8 @@ return {
 		MISSION_CALL = "Nailed it! Take ${amount}",
 		MISSION_LATE = "GRANDMA KEPT IT!",
 		MISSION_LATE_SUB = "Yesterday:",
+		MISSIONS_NEWS = "DAILY MISSIONS!",
+		MISSIONS_NEWS_SUB = "Each one pays ${amount}",
 		MISSIONS_KIT = "Did all 3?\nTrickster kit:",
 		MISSIONS_KIT_PAID = "Trickster kit:\nall yours!",
 		MISSIONS_KIT_NAME = "Trickster kit",
@@ -29666,6 +29753,9 @@ return {
 		TUT_3 = "Take it home!",
 		TUT_4 = "Upgrade the money machine",
 		TUT_5 = "Buy the Flip-Flop",
+		TUT_VAULT = "Your vault has {money}: grab it!",
+		TUT_LOOT = "Rob the display!",
+		TUT_ROB = "Rob it again!",
 		TITLE_TAGLINE = "Rob, run and get rich!",
 		TITLE_BETA = "Beta version: we are still making it better",
 		TITLE_STAMP = "BETA",
@@ -29966,6 +30056,8 @@ return {
 		MALA_FULL = "Zé's bench is full. The case got left out!",
 		MALA_READY = "Zé cracked it: {name}!",
 		MALA_READY_MANY = "Zé cracked {n} cases!",
+		MALA_READY_HOME = "Zé cracked it: {name}! Open it at home.",
+		MALA_READY_HOME_MANY = "Zé cracked {n} cases! Open them at home.",
 		MALA_NEW = "NEW FIND! {have} of {all}",
 		MALA_TAG = "CASE {time}",
 		MALA_TAG_DONE = "CASE READY!",
@@ -38992,6 +39084,8 @@ function Economy.Collect(player: Player)
 	data.Wallet += amount
 	Registry.Remotes.NotifyPlayer(player, "COLLECTED", { amount = amount }, "good")
 	cashRain(player)
+	-- na tela dele a porta do cofre abre, com a luz e as notas saindo (a mesma cena de quem rouba: VaultCam)
+	Registry.Remotes.Event:FireClient(player, "VaultOpened", { plot = Registry.Plots.IndexOf(player) })
 	if Registry.Plots then
 		Registry.Plots.SetSignAttributes(player)
 	end
@@ -46661,7 +46755,8 @@ return Natal
           <string name="Source"><![CDATA[--[[
 	Newcomer (servidor): o começo de quem é novo (Config.Start; as contas no Shared/StartRules).
 	  • O turbo: até a primeira entrega ele corre a Config.Start.Speed. Quem escreve a velocidade continua sendo o Economy.applyMovement (e o Main,
-	    ao nascer), que perguntam aqui. Na primeira entrega ela volta na hora à da esteira dele, e um aviso conta como correr assim de novo.
+	    ao nascer), que perguntam aqui. Na primeira entrega ela volta na hora à da esteira dele, e um aviso conta como correr assim de novo: não por
+	    cima da compra da máquina nem da ida ao cofre: só quando ele sai para a rua (StartRules.Tell).
 	  • As notas no caminho até a loja do tutorial: este laço confere, pela posição no servidor, por quais ele passou, e paga. Cada uma vale uma vez
 	    por save (data.Trail, um bit por nota): sair e voltar não rende de novo. A tela só desenha, lendo o atributo Trail do jogador.
 	  • Ele nasce virado para a rua, de frente para as notas (o Plots.TeleportHome pergunta).
@@ -46686,6 +46781,7 @@ local C = Config.Start
 
 type State = {
 	Fast: boolean?, -- está com o turbo
+	Ended: number?, -- quando ele acabou (os.clock), até o aviso sair
 	Last: Vector3?, -- onde estava na última conferência
 	Plot: Instance?, -- o terreno das notas guardadas
 	Trail: { StartRules.Point }?,
@@ -46768,15 +46864,20 @@ function Newcomer.Step(player: Player)
 			player:SetAttribute("Turbo", true)
 		end
 	elseif state.Fast then
-		-- a primeira entrega: a velocidade volta à da esteira, e daqui a pouco (depois da festa) vem o aviso
-		state.Fast = false
+		-- a primeira entrega: a velocidade volta à da esteira; o aviso espera a hora dele
+		state.Fast, state.Ended = false, os.clock()
 		player:SetAttribute("Turbo", nil)
 		Registry.Economy.RefreshSpeed(player)
-		task.delay(C.EndDelay, function()
+	end
+	local ended = state.Ended
+	if ended then
+		local plot = Registry.Plots and Registry.Plots.Of(player)
+		if StartRules.Tell(os.clock() - ended, tonumber(data.Tutorial) or 0, plot ~= nil and not Registry.Plots.IsInside(player, plot)) then
+			state.Ended = nil
 			if player.Parent and Registry.Remotes then
 				Registry.Remotes.NotifyPlayer(player, "START_TURBO_END", {}, "info")
 			end
-		end)
+		end
 	end
 	if StartRules.Notes(data) then
 		pick(player, state, data)
@@ -82135,7 +82236,7 @@ function Malas.Start(news: (boolean) -> ())
 				told[key(one)] = true
 			end
 			if player:GetAttribute("HomeIn") == nil then -- dentro de casa ela vê a mala pulando na bancada
-				PanelKit.Toast(if #fresh == 1 then "MALA_READY" else "MALA_READY_MANY", "good", { name = Locale.T("MALA_NAME_" .. fresh[1].Kind), n = #fresh })
+				PanelKit.Toast(if #fresh == 1 then "MALA_READY_HOME" else "MALA_READY_HOME_MANY", "good", { name = Locale.T("MALA_NAME_" .. fresh[1].Kind), n = #fresh })
 			end
 		end
 		task.wait(1)
@@ -83737,7 +83838,8 @@ return MissionBoard
           <string name="Source"><![CDATA[--[[
 	Missions (ModuleScript em StarterPlayer > StarterPlayerScripts): as missões do dia e o cartão de 7 carimbos na tela do jogador. Pede os
 	prêmios ao servidor (é ele quem confere, paga e vira o dia), avisa quando uma missão fica pronta ou quando o prêmio de ontem ficou
-	guardado, e abre o cartão uma vez por dia. O desenho é do MissionBoard; a hora de cada um aparecer, do ScreenTurn.
+	guardado, conta uma vez que elas existem para quem acabou de sair do tutorial, e abre o cartão uma vez por dia. O desenho é do
+	MissionBoard; a hora de cada um aparecer, do ScreenTurn.
 	  Missions.Start({ Host, Order, Open })   Host = a coluna dos avisos; Order() = o próximo lugar nela; Open() abre o mural nas MISSÕES
 	  Missions.SetSnapshot(snapshot)          guarda State.Missions e State.Card (só existe quando dá para carimbar hoje)
 	  Missions.On(kind, data)                 os eventos "MissionDone" { Kind, Goal, Money, Icon } e "MissionLate" { items } (já pago)
@@ -83747,7 +83849,9 @@ return MissionBoard
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
@@ -83771,6 +83875,7 @@ end
 local openBoard: () -> () = function() end
 local missions: any = nil -- State.Missions
 local stamps: any = nil -- State.Card
+local learning = false -- estava no tutorial até o State anterior (MissionRules.News)
 local queue: { any } = {} -- os avisos esperando a vez: { Kind, Data }
 local asking: { [number | string]: boolean } = {}
 local board: any = nil -- o cartão aberto
@@ -83800,6 +83905,14 @@ local function notice(entry: any)
 		MissionBoard.Notice(column, order(), { Icon = "malote", Title = Locale.T("MISSION_LATE"), Text = Locale.T("MISSION_LATE_SUB"), Items = NatalScreenRules.Items(entry.Data.items) })
 		party()
 		return
+	elseif entry.Kind == "MissionNews" then
+		if missions and missions.List[1] then
+			MissionBoard.Notice(column, order(), {
+				Icon = "celular", Title = Locale.T("MISSIONS_NEWS"), Text = Locale.T("MISSIONS_NEWS_SUB", { amount = PanelKit.Full(missions.List[1].Money) }), Press = openBoard,
+			})
+			UISound.Play("LevelUp")
+		end
+		return
 	end
 	local mission = entry.Data
 	MissionBoard.Notice(column, order(), {
@@ -83827,7 +83940,7 @@ local function pump()
 			calm = if ScreenTurn.Free(host) then calm + WAIT else 0
 			if calm > 0 and #queue > 0 then
 				local entry = table.remove(queue, 1)
-				if entry.Kind == "MissionLate" or not paid(entry.Data.Kind) then -- já pegou pelo mural: o aviso não faz mais falta
+				if entry.Kind ~= "MissionDone" or not paid(entry.Data.Kind) then -- já pegou pelo mural: o aviso não faz mais falta
 					local ok, err = pcall(notice, entry)
 					if not ok then
 						warn("[Missions] o aviso falhou:", err)
@@ -83851,7 +83964,12 @@ function Missions.SetSnapshot(snapshot: any)
 	local state = if type(snapshot) == "table" then snapshot else {}
 	missions = if type(state.Missions) == "table" then state.Missions else nil
 	stamps = if type(state.Card) == "table" then state.Card else nil
-	if stamps then
+	local news = false
+	learning, news = MissionRules.News(learning, tonumber(state.Tutorial), Config.Tutorial.Steps, missions)
+	if news then
+		table.insert(queue, { Kind = "MissionNews" })
+	end
+	if stamps or news then
 		pump()
 	end
 end
@@ -105551,11 +105669,13 @@ return TrophyShelf
           <string name="Source"><![CDATA[--[[
 	TutorialUI (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	O tutorial na tela (GDD 12 e 13.3, regra 6): uma pílula no topo "n/5  texto" (no máximo 4 palavras) e uma seta no mundo
-	do jogador até o alvo (Wayfinder: setas douradas andando na calçada e um marco em cima do alvo). O passo 4 troca a seta do mundo por
-	uma seta de tela pulando sobre o botão Base. O passo 5 mostra o progresso "$320 / $500". Some no passo 6.
-	O servidor decide o passo (Game/Tutorial): aqui só mostramos.
+	do jogador até o alvo (Wayfinder: setas douradas andando na calçada e um marco em cima do alvo). No passo 4, em casa e com o dinheiro da
+	máquina, a seta do mundo dá lugar a uma de tela, pulando sobre o botão Base. O passo 5 mostra o progresso "$320 / $500" e o que se compra com ele;
+	quando a seta é a do cofre, a pílula conta quanto tem lá (o número sobe sozinho) e o desenho da ponta é o cofre.
+	Some no passo 6. O servidor decide o passo (Game/Tutorial); para onde a seta leva dentro dele é o StartRules.Guide: esvaziar o cofre, roubar
+	a vitrine, comprar. Dentro da casa o marco fica no cofre, ou na saída.
 	  • TutorialUI.Start(onVisible)   - cria tudo; onVisible(visible, height) avisa o ClientMain para descer os avisos
-	  • TutorialUI.Update(snapshot)   - recebe o State (Tutorial, Wallet, PlotIndex)
+	  • TutorialUI.Update(snapshot)   - recebe o State (Tutorial, Wallet, Vault, Delivered, PlotIndex)
 	  • TutorialUI.SetStep(step)      - recebe o Event "Tutorial"
 	  • TutorialUI.SetTop(y)          - altura da pílula (o ClientMain a coloca abaixo da faixa do alarme)
 	  • TutorialUI.Notes              - função que diz se as notas do começo mostram o caminho agora (o StartTrail): no lugar das setas do chão, e
@@ -105568,10 +105688,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Workspace = game:GetService("Workspace")
+
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
+local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local StartRules = require(Shared:WaitForChild("StartRules"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
@@ -105584,9 +105709,10 @@ local T = Config.Tutorial
 local C = UI.Colors
 local player = Players.LocalPlayer
 local DONE = T.Steps + 1
+local PRIZE = "chinelo" -- o desenho do que o passo 5 compra
 
 local step = 0 -- 0 = ainda não sei (sem State); 1..5 passo; 6 terminou
-local wallet = 0
+local wallet, vault, delivered = 0, 0, 0
 local plotIndex = 0
 local topY = UI.TOP_INSET + Config.UI.Toast.Margin
 local onVisible: ((boolean, number) -> ())? = nil
@@ -105595,16 +105721,19 @@ local gui: ScreenGui? = nil
 local pill: Frame? = nil
 local mainLabel: TextLabel? = nil
 local progressLabel: TextLabel? = nil
+local prizeIcon: ImageLabel? = nil
 local uiArrow: Frame? = nil
 local uiArrowInner: Frame? = nil
 local arrowTween: Tween? = nil
 
 -- mundo: as setas no chão e o marco (os mesmos da rota)
 local guide = Wayfinder.new("AvenidaTutorialFX")
-local GOALS = { T.TargetShop, T.TargetShop, "Base", "", "JunkShop" } -- o alvo de cada passo (o 4 é na tela)
-local ICONS = { "pastelaria", "pastelaria", "casa", "", "chinelo" }
+local lead: StartRules.Guide? = nil -- para onde ir agora
+local memory = {} -- a do StartRules.Guide
+local asked, turnedAt = -1e9, nil :: number? -- a última pergunta ao guia; e desde quando ele diz outra coisa
+local place: string? = nil -- onde a pessoa está (Wayfinder.Home)
 local target: Attachment? = nil
-local targetStep = 0
+local targetGoal = ""
 local targetTried = -1e9
 local byNotes = false -- as notas do começo mostram o caminho
 
@@ -105637,15 +105766,24 @@ local function render(popped: boolean)
 	if not show then
 		return
 	end
-	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(if step == 1 and byNotes then "TUT_1_NOTES" else "TUT_" .. step)
-	local withProgress = step == T.Steps
+	local key = if step == 1 and byNotes then "TUT_1_NOTES" elseif lead then lead.Text else "TUT_" .. step
+	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(key, { money = money(math.floor(vault)) })
+	local toVault = lead ~= nil and lead.Goal == "Vault"
+	local withProgress = step == T.Steps and not toVault
 	progress.Visible = withProgress
+	if prizeIcon then
+		prizeIcon.Visible = withProgress or toVault
+		prizeIcon.Image = AssetIds[if toVault and lead then lead.Icon else PRIZE] or ""
+	end
 	label.TextXAlignment = if withProgress then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-	if withProgress then
+	if toVault then
+		frame.Size = UDim2.fromOffset(T.PillWProgress, T.PillH)
+		label.Size = UDim2.new(1, -(T.PrizeSize * 0.8 + 28), 1, -18)
+	elseif withProgress then
 		local price = (Config.Weapons[T.WeaponId] or { Price = 0 }).Price
 		progress.Text = money(math.min(wallet, price)) .. " / " .. money(price)
 		frame.Size = UDim2.fromOffset(T.PillWProgress, T.PillH)
-		label.Size = UDim2.new(1, -(T.ProgressW + 48), 1, -18)
+		label.Size = UDim2.new(1, -(T.ProgressW + T.PrizeSize * 0.8 + 28), 1, -18)
 	else
 		frame.Size = UDim2.fromOffset(T.PillW, T.PillH)
 		label.Size = UDim2.new(1, -40, 1, -18)
@@ -105699,7 +105837,7 @@ local function updateUiArrow()
 		return
 	end
 	local position, size = nil, nil
-	if step == 4 and gui and gui.Enabled then
+	if lead and lead.Button and gui and gui.Enabled then
 		position, size = Hud.BaseRect()
 	end
 	Hud.Lead(position ~= nil and Hud.Stacked())
@@ -105736,7 +105874,7 @@ local function updateUiArrow()
 end
 
 ---------------------------------------------------------------------
--- As setas no mundo (passos 1, 2, 3 e 5)
+-- As setas no mundo
 ---------------------------------------------------------------------
 
 local function hideWorld()
@@ -105746,12 +105884,68 @@ end
 local function clearWorld()
 	guide:Clear()
 	target = nil
-	targetStep = 0
+	targetGoal = ""
+end
+
+-- o item da vitrine para onde a seta aponta: o que vale mais, dos que estão lá
+local function lootTarget(): Attachment?
+	local heist = HeistBook.Find(T.TargetShop)
+	local folder = heist and Workspace:FindFirstChild(heist.Folder)
+	local shop = folder and folder:FindFirstChild(T.TargetShop)
+	local items = shop and shop:FindFirstChild("LootItems")
+	local list, models = {}, {}
+	for _, item in if items then items:GetChildren() else {} do
+		local slot, rarity = item:GetAttribute("Slot"), item:GetAttribute("Rarity")
+		if type(slot) == "number" and type(rarity) == "string" and item:GetAttribute("Taken") ~= true and item:GetAttribute("Absent") ~= true then
+			table.insert(list, { Slot = slot, Rarity = rarity })
+			models[slot] = item
+		end
+	end
+	local best = models[StartRules.Item(list) or 0]
+	return if best then Wayfinder.On(best:FindFirstChild("Anchor") or best:FindFirstChildWhichIsA("BasePart", true), 2) else nil
+end
+
+-- a resposta do guia. No mesmo passo ela só troca se durar T.Turn: o malote, o dinheiro e o passo chegam do servidor em mensagens separadas
+local function think(root: BasePart?)
+	local now = os.clock()
+	if lead and lead.Step == step and now - asked < T.GuideTick then
+		return
+	end
+	asked = now
+	place = Wayfinder.Home(plotIndex)
+	local character = player.Character
+	local new: any = StartRules.Guide({
+		Step = step,
+		Carrying = (tonumber(character and character:GetAttribute("Carrying")) or 0) > 0,
+		Wallet = wallet,
+		Vault = vault,
+		Home = place ~= nil,
+		Away = root ~= nil and root.Position.X > Config.Route.AvenueX,
+		Delivered = delivered,
+		Item = lootTarget() ~= nil,
+	}, memory)
+	if not new then
+		lead, turnedAt = nil, nil
+		return
+	end
+	new.Step = step
+	local old = lead
+	if old and old.Step == step then
+		if old.Goal == new.Goal and old.Text == new.Text then
+			old.Button, turnedAt = new.Button, nil
+			return
+		end
+		turnedAt = turnedAt or now
+		if now - turnedAt < T.Turn then
+			return
+		end
+	end
+	lead, turnedAt, target = new, nil, nil
+	render(old ~= nil and old.Step == step)
 end
 
 local function updateWorld()
-	local forStep = step
-	if forStep == 4 or not visible() or (gui and not gui.Enabled) then
+	if not visible() or (gui and not gui.Enabled) then
 		hideWorld() -- (gui desligado = a tela de título está aberta)
 		return
 	end
@@ -105761,13 +105955,21 @@ local function updateWorld()
 		hideWorld()
 		return
 	end
-	-- procura o alvo (de novo, se o passo mudou ou o alvo sumiu)
-	if targetStep ~= forStep or not target or not target.Parent then
-		target = nil
-		if os.clock() - targetTried >= T.TargetTick or targetStep ~= forStep then
+	think(root)
+	local now = lead
+	if not now or now.Button then
+		hideWorld()
+		return
+	end
+	-- dentro da casa só há dois lugares: o cofre e a saída
+	local inside = place == "In"
+	local goalId = if inside and now.Goal ~= "Vault" then "Exit" else now.Goal .. (if inside then "In" else "")
+	-- procura o alvo (de novo, se ele mudou, sumiu ou é da vitrine: alguém pode levar o item antes)
+	if targetGoal ~= goalId or not target or not target.Parent or goalId == "Loot" then
+		if os.clock() - targetTried >= T.TargetTick or targetGoal ~= goalId then
 			targetTried = os.clock()
-			target = Wayfinder.Find(GOALS[forStep], plotIndex)
-			targetStep = forStep
+			target = if goalId == "Loot" then lootTarget() elseif goalId == "Exit" then Wayfinder.Find("Exit", plotIndex) else Wayfinder.Find(now.Goal, plotIndex)
+			targetGoal = goalId
 		end
 	end
 	local goal = target
@@ -105775,12 +105977,12 @@ local function updateWorld()
 		hideWorld()
 		return
 	end
-	local led = forStep <= 2 and TutorialUI.Notes ~= nil and TutorialUI.Notes()
+	local led = step <= 2 and TutorialUI.Notes ~= nil and TutorialUI.Notes()
 	if led ~= byNotes then
 		byNotes = led
 		render(false)
 	end
-	guide:Show(root, goal, { Color = Config.Route.Color, Icon = ICONS[forStep], Arrive = T.Arrive, Arrows = not led })
+	guide:Show(root, goal, { Color = Config.Route.Color, Icon = now.Icon, Arrive = T.Arrive, Arrows = not led and not inside, Inside = inside })
 end
 
 ---------------------------------------------------------------------
@@ -105792,7 +105994,7 @@ local function applyStep(newStep: number, popped: boolean)
 	step = newStep
 	if changed then
 		target = nil
-		targetStep = 0
+		lead = nil -- o guia responde de novo no próximo quadro
 		if arrowTween then
 			arrowTween:Cancel()
 			arrowTween = nil
@@ -105816,6 +106018,8 @@ function TutorialUI.Update(snapshot: any)
 		return
 	end
 	wallet = tonumber(snapshot.Wallet) or wallet
+	vault = tonumber(snapshot.Vault) or vault
+	delivered = tonumber(snapshot.Delivered) or delivered
 	plotIndex = tonumber(snapshot.PlotIndex) or plotIndex
 	local n = tonumber(snapshot.Tutorial)
 	if n then
@@ -105869,7 +106073,7 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 	progressLabel = UI.label({
 		Name = "Progress",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -20, 0, 9),
+		Position = UDim2.new(1, -T.PrizeSize * 0.8, 0, 9),
 		Size = UDim2.new(0, T.ProgressW, 1, -18),
 		Font = UI.TitleFont,
 		ZIndex = 2,
@@ -105880,6 +106084,10 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 		Visible = false,
 		Parent = frame,
 	})
+	-- o que se compra com esse dinheiro, saindo pela ponta da placa
+	prizeIcon = Toy.Image(frame, "Prize", PRIZE, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -T.PrizeSize * 0.3, 0.5, -3), Size = UDim2.fromOffset(T.PrizeSize, T.PrizeSize), Rotation = 8, ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 3,
+	}) :: ImageLabel
 	buildUiArrow(screen)
 
 	RunService.Heartbeat:Connect(function()
@@ -106725,8 +106933,8 @@ return UISound
 	                                REC piscando, o relógio que ninguém acertou, e o boneco de verdade do ladrão enchendo os braços, reparando na
 	                                câmera e dando tchauzinho. Não tira a câmera nem o controle. Perto do próprio cofre (ou dentro da própria casa),
 	                                carregando malote ou com polícia atrás ela não aparece.
-	  VaultOpened { plot }          para quem rouba: a porta do cofre abre de verdade no mapa (só nesta tela), a luz dourada bate no rosto, saem notas e
-	                                ela fecha sozinha. O cofre é o do terreno (Built.Cofre ou Safe) ou, com a casa por dentro (Config.Home), o
+	  VaultOpened { plot }          para quem rouba e para o dono que recolhe (Game/Economy): a porta do cofre abre de verdade no mapa (só nesta
+	                                tela), a luz dourada bate no rosto, saem notas e ela fecha sozinha. O cofre é o do terreno (Built.Cofre ou Safe) ou, com a casa por dentro (Config.Home), o
 	                                modelo "Cofre" que a tela desenha no salão, no mesmo lugar do Built.Vault: não precisa avisar nada aqui.
 	  VaultCam.Build(parent, thief) -> (a TV, a imagem, o quadro(t))   monta parada (o teste e as fotos usam)
 	  VaultCam.Show(thief) -> boolean; VaultCam.Close(); VaultCam.Open(plot) -> boolean
@@ -106996,7 +107204,7 @@ local function shown(built: Instance, body: BasePart): Instance?
 	return nil
 end
 
--- quem rouba: a porta abre, a luz bate no rosto e ela fecha sozinha
+-- quem rouba, ou o dono que recolhe: a porta abre, a luz bate no rosto e ela fecha sozinha
 function VaultCam.Open(index: number): boolean
 	local plots = workspace:FindFirstChild("Plots")
 	local plot = plots and plots:FindFirstChild("Plot" .. index)
@@ -107296,11 +107504,14 @@ return VaultLock
 	As setas que andam no chão e o marco que flutua em cima do alvo, só na tela deste jogador. Usado pelo tutorial e pela rota
 	(TutorialUI, RouteGuide). O caminho vem do Shared/RouteRules; os números, do Config.Route.
 	  Wayfinder.new(nome)               - um guia (setas e marco próprios)
-	  guia:Show(corpo, alvo, x)         - chamar a cada quadro. x = { Color, Icon, Arrive, Arrows }: a menos de Arrive studs do alvo as
-	                                      setas e o marco somem; Arrows = false deixa só o marco
+	  guia:Show(corpo, alvo, x)         - chamar a cada quadro. x = { Color, Icon, Arrive, Arrows, Inside? }: a menos de Arrive studs do alvo as
+	                                      setas e o marco somem; Arrows = false deixa só o marco; Inside = vale dentro da casa também
 	  guia:Hide()  guia:Clear()         - esconde; apaga as peças
 	  Wayfinder.Veil(on)                - esconde todos enquanto uma cena passa (o marco fica por cima de tudo, até do caixa)
-	  Wayfinder.Find(alvo, terreno)     - o Attachment de um golpe (o id dele), de "Base" (a minha) ou de "JunkShop"; nil se não existe
+	  Wayfinder.Find(alvo, terreno)     - o Attachment de um golpe (o id dele), de "Base" (a minha), de "JunkShop", ou, da minha casa, de "Vault" (o
+	                                      cofre, para quem está dentro; na rua, a porta) e de "Exit" (a saída do salão); nil se não existe
+	  Wayfinder.On(peça, altura)        - o Attachment do alvo em cima de uma peça qualquer
+	  Wayfinder.Home(terreno)           - onde a pessoa está: "In" (dentro da própria casa), "Yard" (no próprio terreno) ou nil
 	  Wayfinder.Path(de, até)           - o caminho no chão entre duas posições
 	  Wayfinder.Meters(alvo, terreno)   - a quantos metros a pé o alvo está do jogador (nil sem corpo ou sem alvo)
 ]]
@@ -107342,6 +107553,10 @@ local function attachmentOn(inst: Instance?, lift: number): Attachment?
 	return if inst and inst:IsA("Attachment") then inst else nil
 end
 
+function Wayfinder.On(inst: Instance?, lift: number): Attachment?
+	return attachmentOn(inst, lift)
+end
+
 local function child(root: Instance?, ...: string): Instance?
 	for _, name in { ... } do
 		root = root and root:FindFirstChild(name)
@@ -107349,12 +107564,36 @@ local function child(root: Instance?, ...: string): Instance?
 	return root
 end
 
+local function plotOf(plotIndex: number?): (Instance?, number?)
+	local character = player.Character
+	local index = tonumber(character and character:GetAttribute("Plot")) or tonumber(player:GetAttribute("Plot")) or plotIndex
+	return child(Workspace, "Plots", "Plot" .. tostring(index)), index
+end
+
+function Wayfinder.Home(plotIndex: number?): string?
+	local plot, index = plotOf(plotIndex)
+	if index and player:GetAttribute("HomeIn") == index then
+		return "In"
+	end
+	local box, root = child(plot, "Bounds"), child(player.Character, "HumanoidRootPart")
+	if not (box and box:IsA("BasePart") and root and root:IsA("BasePart")) then
+		return nil
+	end
+	local at, half = box.CFrame:PointToObjectSpace(root.Position), box.Size / 2
+	return if math.abs(at.X) <= half.X and math.abs(at.Y) <= half.Y and math.abs(at.Z) <= half.Z then "Yard" else nil
+end
+
 function Wayfinder.Find(goal: string, plotIndex: number?): Attachment?
 	if goal == "Base" then
-		local character = player.Character
-		local index = tonumber(character and character:GetAttribute("Plot")) or tonumber(player:GetAttribute("Plot")) or plotIndex
-		local anchors = child(Workspace, "Plots", "Plot" .. tostring(index), "Anchors")
+		local anchors = child(plotOf(plotIndex), "Anchors")
 		return attachmentOn(child(anchors, "Spawn") or child(anchors, "Vault"), 0)
+	elseif goal == "Vault" then
+		local plot = plotOf(plotIndex)
+		local street = Config.Home.On and Wayfinder.Home(plotIndex) ~= "In" -- o cofre fica no salão: da rua, o caminho é a porta
+		return attachmentOn(if street then child(plot, "Anchors", "Door") else child(plot, "Built", "Vault"), 1)
+	elseif goal == "Exit" then
+		local _, index = plotOf(plotIndex)
+		return attachmentOn(child(Workspace, "Homes", "Home" .. tostring(index), "Exit"), 0)
 	elseif goal == "JunkShop" then
 		local shop = child(Workspace, "Map", "JunkShop")
 		return attachmentOn(shop and shop:FindFirstChild("PromptPoint", true), 0)
@@ -107463,8 +107702,8 @@ function Wayfinder:pathTo(root: BasePart, goal: Attachment): { RouteRules.Point 
 	return self.path
 end
 
-function Wayfinder:Show(root: BasePart, goal: Attachment, x: { Color: { number }, Icon: string, Arrive: number, Arrows: boolean })
-	if veiled or indoors then
+function Wayfinder:Show(root: BasePart, goal: Attachment, x: { Color: { number }, Icon: string, Arrive: number, Arrows: boolean, Inside: boolean? })
+	if veiled or (indoors and not x.Inside) then
 		self:Hide()
 		return
 	end
