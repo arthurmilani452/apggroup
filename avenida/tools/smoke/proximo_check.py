@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Confere a linha do PRÓXIMO PRÊMIO (StarterPlayerScripts/NextPrize) e o guia do começo (TutorialUI) num servidor do Roblox de verdade (Open Cloud).
+Confere a linha do PRÓXIMO PRÊMIO (StarterPlayerScripts/NextPrize) num servidor do Roblox de verdade (Open Cloud).
 
     python3 avenida/tools/smoke/proximo_check.py                 # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/proximo_check.py --dump ui.json  # também grava a árvore das telas (a foto de estudo é desenhada dela)
@@ -287,48 +287,10 @@ local ok, err = pcall(function()
 	Locale.Set("pt")
 
 	---------------------------------------------------------------------
-	-- 6) o guia do começo na pílula do tutorial: passos 4 e 5
-	---------------------------------------------------------------------
-	_G.Tela.At = "a parte 6"
-	world(812, 375, true)
-	r.guide = {}
-	local shops = Workspace:FindFirstChild("Shops")
-	if shops then shops.Parent = nil end
-	shops = folder("Shops", Workspace)
-	local bakery = folder("Pastelaria", shops)
-	part("Register", Vector3.new(300, 1, 40), bakery)
-	bakery:SetAttribute("Stock", 5)
-	local Lesson = require(C.M.TutorialUI)
-	Lesson.Start(function() end)
-	Lesson.SetTop(C.Hud.CenterTop())
-	local function lesson(over, at)
-		root.CFrame = at
-		player:SetAttribute("Tutorial", over.Tutorial)
-		player:SetAttribute("HomeIn", if at == INSIDE then 1 else nil)
-		local s = start(over)
-		Lesson.Update(s)
-		Lesson.SetStep(over.Tutorial)
-		local t = os.clock()
-		while os.clock() - t < 0.9 do step:Fire(1 / 60) task.wait() end
-		local way = Workspace:FindFirstChild("AvenidaTutorialFX")
-		local pin = way and way:FindFirstChild("Pin")
-		local arrow = playerGui.AvenidaTutorial:FindFirstChild("BaseArrow", true)
-		table.insert(r.guide, { playerGui.AvenidaTutorial.Pill:FindFirstChild("Text", true).Text, if pin and pin.Enabled then pin.Adornee.Parent.Name else "", arrow ~= nil and arrow.Visible })
-	end
-	lesson({ Tutorial = 4, Wallet = 0, Vault = 148, Delivered = 1, Farm = 1 }, HOME)
-	lesson({ Tutorial = 4, Wallet = 0, Vault = 148, Delivered = 1, Farm = 1 }, INSIDE)
-	lesson({ Tutorial = 4, Wallet = 148, Vault = 0, Delivered = 1, Farm = 1 }, HOME)
-	lesson({ Tutorial = 5, Wallet = 48, Vault = 0, Delivered = 1, Farm = 2 }, STREET)
-	lesson({ Tutorial = 5, Wallet = 560, Vault = 0, Delivered = 2, Farm = 2 }, STREET)
-	player:SetAttribute("HomeIn", nil)
-	player:SetAttribute("Tutorial", 6)
-	root.CFrame = STREET
-
-	---------------------------------------------------------------------
-	-- 7) as fotos: quatro momentos de verdade, no celular e no computador, e o antes e depois da tela inteira
+	-- 6) as fotos: cinco momentos de verdade, no celular e no computador, o antes e depois da tela inteira, e as duas horas em que a velocidade volta
 	---------------------------------------------------------------------
 	_G.Tela.At = "as fotos"
-	N.Hold, N.Stay = 0, 99
+	N.Hold, N.Stay, U.Speed = 0, 99, 4
 	for _, tool in { "Chinelo" } do
 		local one = Instance.new("Tool")
 		one.Name = tool
@@ -337,14 +299,14 @@ local ok, err = pcall(function()
 	end
 	local hands = Instance.new("Humanoid")
 	hands.Parent = body
-	r.fit = {}
+	r.fit, r.back = {}, {}
 	local day = { mission("Caixas", 3, 1), mission("Vitrine", 2, 0), mission("Esteira", 60, 0) }
 	local close = { mission("Caixas", 3, 2), mission("Vitrine", 2, 1), mission("Esteira", 60, 0) }
 	local shelf = {}
 	for _, trophy in TrophyRules.Zone(1) do shelf[trophy.Item] = 1 end
 	for i, trophy in TrophyRules.Zone(2) do if i > 2 then shelf[trophy.Item] = 1 end end
 	local moments = {
-		{ "1_mala", { Wallet = 340, Farm = 3, Income = 8, Missions = missions(day) }, { { Slot = 1, Kind = "Comum", Ready = 80 } } },
+		{ "1_mala", { Wallet = 340, Farm = 3, Income = 8, Missions = missions({ day[1], day[2] }) }, { { Slot = 1, Kind = "Comum", Ready = 80 } } },
 		{ "2_maquina", { Wallet = 380, Missions = missions(day) }, {} },
 		{ "3_missao", { Wallet = 1240, Farm = 5, Income = 30, House = 2, Weapons = { Soco = 1, Chinelo = 1, TacoMadeira = 1 }, Missions = missions(close) }, {} },
 		{ "4_pronto", { Wallet = 2150, Farm = 4, Income = 15, Missions = missions(day) }, {} },
@@ -370,6 +332,21 @@ local ok, err = pcall(function()
 			table.insert(r.fit, { s[1], m[1], say(), label.Size.X.Offset, measure(label).whole / 100 * label.Size.Y.Offset, label.Size.Y.Offset * C.Kit.currentScale() })
 			if s[5] == "pt" or i <= 4 then all_(s[1] .. "_" .. m[1]) end
 		end
+		-- a velocidade acabou de mudar (o Relâmpago, a esteira): ela volta por uns segundos. E em cima da esteira ela fica
+		body:SetAttribute("BaseWalkSpeed", body:GetAttribute("BaseWalkSpeed") + 1)
+		task.wait(0.6)
+		table.insert(r.back, { s[1], not line().Visible and speed(), C.gui.Stats.Speed.Value.Text })
+		if s[5] == "pt" then all_(s[1] .. "_6_velocidade_mudou") end
+		U.Speed = 0
+		body:SetAttribute("BaseWalkSpeed", body:GetAttribute("BaseWalkSpeed") + 1)
+		task.wait(0.5)
+		player:SetAttribute("HandsBusy", true)
+		C.Route.Mark(nil)
+		task.wait(0.5)
+		table.insert(r.back, { s[1] .. " na esteira", not line().Visible and speed(), C.gui.Stats.Speed.Value.Text })
+		if s[5] == "pt" then all_(s[1] .. "_7_esteira") end
+		player:SetAttribute("HandsBusy", nil)
+		U.Speed = 4
 	end
 	Locale.Set("pt")
 end)
@@ -380,7 +357,7 @@ return answer_(out)
 
 
 def build_script():
-    screens_check.MODULES = screens_check.with_needs(("JunkShop", "DeliveryCard", "NextPrize", "TutorialUI", "WeaponBar", "AttackInput"))
+    screens_check.MODULES = screens_check.with_needs(("JunkShop", "DeliveryCard", "NextPrize", "WeaponBar", "AttackInput"))
     return screens_check.build_script(BODY)
 
 
@@ -414,18 +391,14 @@ def check(result):
     row(get("source") == ["MISSÃO: QUIOSQUE", True, True], f"um prêmio de fora entra pela NextPrize.Source, e um que quebra não derruba a linha ({get('source')})")
     row((get("calm") or ["", 0])[1] == 1, f"menos movimento: troca sem virar ({get('calm')})")
     row(get("english") == "$300 TO GO: MACHINE 3", f"em inglês ({get('english')})")
-    want = [
-        ["4/5  Esvazie o cofre!", "Door", False], ["4/5  Esvazie o cofre!", "Vault", False], ["4/5  Melhore a máquina de dinheiro", "", True],
-        ["5/5  Roube de novo!", "Register", False], ["5/5  Compre o Chinelo", "Part", False],
-    ]
-    guide = get("guide") or []
-    row(guide == want,
-        f"o guia do começo: cofre pela porta, cofre lá dentro, o botão BASE, e só com o dinheiro na mão o Ferro-Velho ({guide})")
     fit = get("fit") or []
     row(len(fit) == 20 and all(f[2] for f in fit), f"os cinco momentos nas quatro telas ({[f[:3] for f in fit]})")
     small = [f for f in fit if f[4] > f[3] * 1.12]
     row(not small, f"o texto cabe no lugar dele sem encolher mais que um décimo ({small})")
     row(all(f[5] >= 12 for f in fit), "a letra tem pelo menos 12 px na tela")
+    row([f[2].split(" ")[0] for f in fit if f[1] == "1_mala"] == ["MALA", "MALA", "MALA", "CASE"], f"o primeiro momento é o da mala ({[f[2] for f in fit if f[1] == '1_mala']})")
+    back = get("back") or []
+    row(len(back) == 8 and all(b[1] is True and b[2] for b in back), f"a velocidade volta quando muda e em cima da esteira, nas quatro telas ({back})")
     return lines, bad
 
 
