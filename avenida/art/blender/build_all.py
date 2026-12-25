@@ -102,7 +102,11 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # a vingança: o cartaz de procurado, o carimbo gigante e a marca que fica no portão
            "Vinganca",
            # o Delegado Robô, o chefão de sábado: ele, a rosquinha, o buraco e a rachadura, as cinco peças e o mini que elas montam
-           "Robo"]
+           "Robo",
+           # a Delegacia da Avenida (Shared/JailLook): a cela, o Sargento Bigode e as ferramentas da fuga
+           "Cadeia",
+           # o túnel da casa (Shared/TunnelLook): o alçapão, o Doutor Tatu, o carrinho de mina, o trecho e a tábua do mapa
+           "Tunel"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
