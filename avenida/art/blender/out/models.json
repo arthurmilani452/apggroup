@@ -53608,5 +53608,292 @@
   "pivot": true,
   "drawn": 3404,
   "script": "SalaoEletronicos.py"
+ },
+ {
+  "name": "BecoArcade",
+  "triangles": 2030,
+  "limit": 2200,
+  "parts": [
+   "Bocal_F4ECE2",
+   "Braco_5C2868",
+   "Cano_CE54A8",
+   "Fundo_22163A",
+   "Grelha_686486",
+   "Lampada_FFCE70_Neon",
+   "Moldura_8668DC",
+   "Pata_FF84C4",
+   "Pivot",
+   "Rodape_382A7A"
+  ],
+  "part_centers": {
+   "Bocal_F4ECE2": [
+    -14.22,
+    7.03,
+    -0.2
+   ],
+   "Braco_5C2868": [
+    7.216,
+    6.2,
+    -0.56
+   ],
+   "Cano_CE54A8": [
+    7.211,
+    6.035,
+    -0.775
+   ],
+   "Fundo_22163A": [
+    -22.6,
+    0.085,
+    -4.4
+   ],
+   "Grelha_686486": [
+    -22.6,
+    0.12,
+    -4.4
+   ],
+   "Lampada_FFCE70_Neon": [
+    -14.22,
+    7.03,
+    -0.79
+   ],
+   "Moldura_8668DC": [
+    -0.33,
+    7.03,
+    13.31
+   ],
+   "Pata_FF84C4": [
+    -18.03,
+    4.687,
+    4.72
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodape_382A7A": [
+    -0.34,
+    0.975,
+    13.31
+   ]
+  },
+  "min": [
+   -24.5,
+   -0.05,
+   -6.3
+  ],
+  "max": [
+   18.02,
+   12.16,
+   27.3
+  ],
+  "center": [
+   -3.24,
+   6.055,
+   10.5
+  ],
+  "size": [
+   42.52,
+   12.21,
+   33.6
+  ],
+  "longest": 42.52,
+  "pivot": true,
+  "drawn": 2164,
+  "script": "Beco.py"
+ },
+ {
+  "name": "GatoBandido",
+  "triangles": 1790,
+  "limit": 1900,
+  "parts": [
+   "Comida_8E422A",
+   "Comida_E43E38",
+   "Focinho_FFEED0",
+   "Listra_CE5C1C",
+   "Mascara_2C224E",
+   "Olho_1C1C24",
+   "Olho_BAEC60",
+   "Olho_FCFAF4",
+   "Orelha_FF92AE",
+   "Palito_F0D096",
+   "Pelo_FA9434",
+   "Pivot",
+   "Rabo_FA9434",
+   "Rabo_FFEED0"
+  ],
+  "part_centers": {
+   "Comida_8E422A": [
+    -2.613,
+    2.197,
+    -1.066
+   ],
+   "Comida_E43E38": [
+    -2.624,
+    2.209,
+    -1.057
+   ],
+   "Focinho_FFEED0": [
+    -0.34,
+    0.19,
+    -0.809
+   ],
+   "Listra_CE5C1C": [
+    -0.401,
+    1.43,
+    -0.511
+   ],
+   "Mascara_2C224E": [
+    -0.932,
+    1.432,
+    -0.848
+   ],
+   "Olho_1C1C24": [
+    -1.445,
+    0.997,
+    -1.293
+   ],
+   "Olho_BAEC60": [
+    -1.416,
+    1.167,
+    -1.231
+   ],
+   "Olho_FCFAF4": [
+    -1.516,
+    1.198,
+    -1.342
+   ],
+   "Orelha_FF92AE": [
+    -1.409,
+    1.478,
+    -0.963
+   ],
+   "Palito_F0D096": [
+    -2.537,
+    1.659,
+    -1.121
+   ],
+   "Pelo_FA9434": [
+    -0.136,
+    0.754,
+    -0.331
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_FA9434": [
+    2.726,
+    -0.733,
+    -0.665
+   ],
+   "Rabo_FFEED0": [
+    3.42,
+    -2.2,
+    -1.409
+   ]
+  },
+  "min": [
+   -2.971,
+   -2.43,
+   -1.697
+  ],
+  "max": [
+   3.644,
+   3.193,
+   0.92
+  ],
+  "center": [
+   0.337,
+   0.382,
+   -0.389
+  ],
+  "size": [
+   6.615,
+   5.623,
+   2.617
+  ],
+  "longest": 6.615,
+  "pivot": true,
+  "spin_axes": {
+   "Rabo": {
+    "point": [
+     2.55,
+     0.42,
+     -0.5
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 1870,
+  "script": "Beco.py"
+ },
+ {
+  "name": "PlacaMolhado",
+  "triangles": 461,
+  "limit": 480,
+  "parts": [
+   "Alca_D69018",
+   "Desenho_2C244A",
+   "Desenho_46BEEC",
+   "Pivot",
+   "Placa_FFCC34"
+  ],
+  "part_centers": {
+   "Alca_D69018": [
+    0.0,
+    3.168,
+    0.0
+   ],
+   "Desenho_2C244A": [
+    -0.0,
+    1.962,
+    0.0
+   ],
+   "Desenho_46BEEC": [
+    -0.0,
+    0.568,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_FFCC34": [
+    -0.0,
+    1.594,
+    0.0
+   ]
+  },
+  "min": [
+   -1.112,
+   -0.05,
+   -0.968
+  ],
+  "max": [
+   1.112,
+   3.298,
+   0.968
+  ],
+  "center": [
+   -0.0,
+   1.624,
+   0.0
+  ],
+  "size": [
+   2.224,
+   3.348,
+   1.937
+  ],
+  "longest": 3.348,
+  "pivot": true,
+  "drawn": 466,
+  "script": "Beco.py"
  }
 ]

@@ -3085,6 +3085,10 @@ Config.Models = {
 	VivoRelojoaria = 0,
 	VivoRelojoaria2 = 0,
 	ZeGazua = 0,
+	-- o beco da Cidade Neon (art/blender/Beco.py). 0 = ainda não enviado: ficam os blocos
+	BecoArcade = 0,
+	GatoBandido = 0,
+	PlacaMolhado = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
