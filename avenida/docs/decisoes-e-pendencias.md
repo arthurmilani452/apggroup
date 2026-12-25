@@ -1350,6 +1350,17 @@ Pedido do dono, depois de jogar a versão no ar: a velocidade continuava pouca. 
 - **O que mudou na fuga, na conta:** no nível certo escapa quem escapava (93 a 100%). Oito níveis abaixo ficou um pouco mais fácil do que era (nas zonas 2 a 6: de 24 para 31%, de 13 para 21%, de 30 para 39%, de 43 para 45% e de 73 para 85%), porque a rua não cresceu junto e a fuga acaba antes.
 - **O Banco vale menos perto do resto:** o tempo e o prêmio do Cofrão são os mesmos, e as lojas agora dão uns 40% mais por minuto. Falta decidir se o prêmio dele sobe um dia.
 
+## A versão 413 (25/12/2026, publicada às 18:28 UTC)
+
+O dono disse sim a publicar o pacote inteiro ("Publicar e trocar o nome"): o começo novo, as sete novidades, a praça, o Ferro-Velho, a velocidade, a mala do amanhã e o inglês.
+
+- **O que foi conferido antes, na versão escondida de mesmo número:** 101 grupos de testes do computador; no servidor do Roblox, 70 conferências (6 da primeira lista, o Delegado Robô e 63 da segunda lista). Duas da segunda lista falharam na primeira vez e passaram sozinhas: a dos pedestres depende de alguém passar perto da porta da Pastelaria, e a das cenas mede o quadro mais pesado com o servidor ocupado.
+- **Consertado no caminho:** a saída do túnel do Bairro e a cerca falsa do labirinto sumiam na troca pelos modelos (o jogo procurava duas peças que a troca apagava). As peças `Manhole` e `Passagem` agora ficam.
+- **Depois de publicar:** o código no ar é igual ao testado (364 arquivos iguais, nenhum diferente) e os servidores foram reiniciados às 18:28.
+- **Não conferido:** gente de verdade jogando, celular de verdade, compra de verdade com Robux e o som.
+- **Volta atrás, se precisar:** a versão 411 (commit e20beef).
+- **Ainda não publicado:** o nome novo ("Roube a Avenida" / "Rob the Avenue"), a entrada nova do jogo e as capas. Só vão ao ar depois de o dono ver e dizer sim.
+
 ## A entrada do jogo: o letreiro aceso (25/12/2026, ainda não publicada)
 
 O dono pediu: "tem que caprichar mais nessa abertura ai", "ta muita cara de ia", "logo quando entra no jogo tem que ficar muito bem feito". O que dava cara de coisa pronta eram as palavras grandes ("ROUBE!", "FUJA!"), o clarão branco, o logo desenhado por cima da cena e o fundo de cartaz da tela de carregamento. Saiu tudo. O nome do jogo agora é o letreiro da praça, no fim de tarde, e é uma imagem só do carregamento até a corrida.
@@ -1360,7 +1371,8 @@ O dono pediu: "tem que caprichar mais nessa abertura ai", "ta muita cara de ia",
 - **Decisão EN4: é fim de tarde do começo ao fim** (19,4 horas), também na base. No fim a luz volta à hora do jogo em 2,5 segundos (`ZoneLight.Hold`, `NightLights.Hold`).
 - **Decisão EN5: a troca do ator pela pessoa é um giro.** Ele gira, as notas voam em volta e, no meio da fumaça, já é a pessoa. A câmera acaba nas costas dela, no ponto exato da câmera do Roblox.
 - **Decisão EN6: a fumaça é um rolo do Blender** (`Fumacinha`), não uma bola lisa. Enquanto o ID for 0, a cena usa a bola.
+- **Decisão EN7: som sem música, por enquanto.** Cada letra acende com um clique de lâmpada, um pouco mais agudo que o da anterior (`letra.ogg`), e o voo tem o vento crescendo com a velocidade e cada arco passando (`voo.ogg`). Os dois são feitos por conta, em `art/sons/golpes.py`, e ficam mudos até serem enviados. A trilha depende do sim do dono, porque gasta crédito do Higgsfield.
 - **Com "menos movimento"** cada quadro é uma imagem parada, e o JOGAR troca de vista sem o voo. Com "gráficos leves" há um policial a menos e metade da fumaça e das notas. Se a cena não montar ou der erro, o letreiro volta com o JOGAR.
-- **Falta para valer no jogo:** enviar o letreiro com o nome novo (`ArcoBairro`), a `Fumacinha` e as dez imagens `entrada_*`.
-- **Conferido no servidor do Roblox** (`tools/smoke/entrada_check.py`): a tela de carregamento em cinco tamanhos, os sete quadros em quatro situações e o título inteiro em 15 entradas diferentes. Achado e corrigido ali: depois do JOGAR, a câmera podia se soltar no meio do voo.
+- **Falta para valer no jogo:** enviar o letreiro com o nome novo (`ArcoBairro`), a `Fumacinha`, as dez imagens `entrada_*` e os dois sons (`golpes.py --pasta`, enviar e `golpes.py --ligar`).
+- **Conferido no servidor do Roblox** (`tools/smoke/entrada_check.py`): a tela de carregamento em cinco tamanhos, os sete quadros em quatro situações, os 1.290 studs do caminho da câmera pela rua sem encostar em nada e o título inteiro em 15 entradas diferentes. Achado e corrigido ali: depois do JOGAR, a câmera podia se soltar no meio do voo.
 - **Só se vê com gente jogando:** o volume dos sons, o celular de verdade e se quem entra pela primeira vez assiste ou pula.
