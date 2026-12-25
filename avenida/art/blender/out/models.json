@@ -30233,7 +30233,7 @@
  },
  {
   "name": "CofraoPredio",
-  "triangles": 18810,
+  "triangles": 18776,
   "limit": 19000,
   "parts": [
    "Aco_B0BAC8",
@@ -30264,7 +30264,7 @@
   "part_centers": {
    "Aco_B0BAC8": [
     0.0,
-    8.307,
+    7.933,
     0.52
    ],
    "Branco_FFFFFF": [
@@ -30334,7 +30334,7 @@
    ],
    "Parafuso_5C6678": [
     0.0,
-    8.26,
+    8.238,
     0.38
    ],
    "Pedra2_CAB38E": [
@@ -30405,7 +30405,7 @@
   ],
   "longest": 93.429,
   "pivot": true,
-  "drawn": 18970,
+  "drawn": 18950,
   "script": "Cofrao.py"
  },
  {
