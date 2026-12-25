@@ -259,6 +259,7 @@ local ok, err = xpcall(function()
 	local restA, restB = leafA.CFrame, leafB.CFrame
 	local rests = {}
 	for _, d in vendor3d:GetDescendants() do if d:IsA("BasePart") then rests[d] = d.CFrame end end
+	local face = piece(vendor3d, "Cabeca")
 	local function yaw(part, rest) local _, y = rest:ToObjectSpace(part.CFrame):ToEulerAnglesYXZ() return math.deg(y) end
 	local function hidden() local n = 0 for _, d in me:GetDescendants() do if d:IsA("BasePart") and d.LocalTransparencyModifier > 0 then n += 1 end end return n end
 	local function shadows() local n = 0 for _, d in me:GetDescendants() do if d:IsA("BasePart") and d.CastShadow then n += 1 end end return n end
@@ -294,7 +295,7 @@ local ok, err = xpcall(function()
 	-- aperta E e anota tudo até o painel abrir; `act` faz alguma coisa no meio
 	local function enter(act)
 		table.clear(sounds)
-		local rec = { out = 0, inside = 0, hid = 0, fold = 0, skip = false, tap = false, screens = 0, lights = 0, worst = 0, bodies = 0, gate = 0, seller = {}, eyes = {} }
+		local rec = { out = 0, inside = 0, hid = 0, fold = 0, skip = false, tap = false, screens = 0, lights = 0, worst = 0, bodies = 0, gate = 0, duck = 0, seller = {} }
 		local t0, last = os.clock(), nil
 		watch = function()
 			local peek = Scene.Peek()
@@ -315,6 +316,7 @@ local ok, err = xpcall(function()
 				last, rec.eye = home, camera.CFrame.Position
 				if hidden() > 0 then rec.hid += 1 end
 				if not home and math.abs(yaw(leafA, restA)) > rec.fold then rec.fold = math.abs(yaw(leafA, restA)) end
+				if not home then rec.duck = math.min(rec.duck, face.Position.Y - rests[face].Y) end
 				local folder = set()
 				if folder then
 					for _, d in folder:GetDescendants() do if d:IsA("PointLight") and d.Enabled then rec.lights += 1 end end
@@ -335,7 +337,7 @@ local ok, err = xpcall(function()
 		return rec
 	end
 	local function close() JunkShop.Close() task.wait(0.75) end
-	local function small(rec) return { took = round3(rec.took), out = rec.out, inside = rec.inside, hid = rec.hid, fold = math.round(rec.fold), now = rec.now, open = rec.open, steel = rec.steel, skip = rec.skip, screens = rec.screens, lights = rec.lights, bodies = rec.bodies, gate = round3(rec.gate), worst = round3(rec.worst) } end
+	local function small(rec) return { took = round3(rec.took), out = rec.out, inside = rec.inside, hid = rec.hid, fold = math.round(rec.fold), now = rec.now, open = rec.open, steel = rec.steel, skip = rec.skip, screens = rec.screens, lights = rec.lights, bodies = rec.bodies, duck = round3(rec.duck), gate = round3(rec.gate), worst = round3(rec.worst) } end
 	local function run(name, fn) local ok_, err_ = xpcall(fn, function(e) return tostring(e) .. " " .. debug.traceback() end) if not ok_ then r["erro_" .. name] = string.sub(err_, 1, 600) end watch = nil _G.Tela.Push = 0 if opened() then pcall(close) end end
 
 	JunkShop.Update(latest)
@@ -391,6 +393,7 @@ local ok, err = xpcall(function()
 		r.clarao = gui:FindFirstChild("AvenidaSucataClarao") ~= nil
 		task.wait(0.75)
 		r.fechou = leftovers()
+		r.deVolta = round3(face.Position.Y - rests[face].Y)
 		r.voltou = round3(math.deg(math.acos(math.clamp(own.LookVector:Dot(camera.CFrame.LookVector), -1, 1))))
 	end)
 
@@ -576,6 +579,8 @@ local ok, err = xpcall(function()
 		JunkShop.Close()
 		task.wait(0.5)
 		r.arma = { tool.Parent == me, cheers }
+		local v = Scene.Peek().vendor
+		r.tchau = v ~= nil and v.Hello ~= nil and os.clock() - v.Hello < 0.7
 		task.wait(1.4)
 		r.compraFim = leftovers()
 		tool:Destroy()
@@ -694,8 +699,9 @@ def check(result):
     row(a.get("out", 0) > 20 and a.get("inside", 0) > 60 and a.get("fold", 0) > 60, f"a rua e lá dentro, com a porta dobrando ({a.get('out')} e {a.get('inside')} quadros, {a.get('fold')} graus)")
     row(0 < a.get("hid", 0) <= a.get("out", 0) + 1 and a.get("bodies", 0) >= a.get("inside", 1), f"o corpo some só na rua, e a cópia faz a cena ({a.get('hid')} quadros)")
     row(a.get("gate", 0) > 0.5, f"a catraca gira ({a.get('gate')})")
+    row(a.get("duck", 0) < -3.5 and abs(get("deVolta") or 9) < 0.2, f"no mapa ele se esconde atrás do balcão enquanto a pessoa entra, e depois volta ({a.get('duck')}, {get('deVolta')})")
     j = get("pulo") or [9, 0, 0]
-    row(j[0] < 2 and j[1] > 3.6 and j[2] > 3.4, f"o gambá sai de trás do balcão e fica em pé (a cabeça: {j})")
+    row(j[0] < 2 and j[1] > 4.6 and j[2] > 4.6, f"o gambá sai de trás do balcão e fica em pé (a cabeça: {j})")
     row(a.get("skip") is True and a.get("screens") == 0 and a.get("steel") is False and a.get("now") == "Hold", f"tem PULAR, as outras telas saem, e a porta de aço não repete a entrada ({a})")
     sons = get("sons") or []
     row(4 <= len(sons) <= 9 and "UiEquip" in sons, f"os sons da porta e da catraca ({sons})")
@@ -707,7 +713,7 @@ def check(result):
     row(get("clarao") is True and get("fechou") == "nada" and (get("voltou") or 0) < 1, f"fechou: um clarão, e tudo no lugar ({get('fechou')}; a câmera a {get('voltou')} graus de antes)")
     o = get("outra") or {}
     row(o.get("open") is True and 0.5 <= o.get("took", 9) <= 0.72 and o.get("out") == 0 and o.get("hid") == 0 and o.get("now") == "Hold", f"as outras vezes: só lá dentro, em até 0,7 s ({o})")
-    row((get("outraGamba") or [0])[0] > 3.3 and get("outraFim") == "nada", f"o gambá já está em pé ({get('outraGamba')}; sobrou: {get('outraFim')})")
+    row((get("outraGamba") or [0])[0] > 4.6 and get("outraFim") == "nada", f"o gambá já está em pé ({get('outraGamba')}; sobrou: {get('outraFim')})")
     ways = get("sair") or {}
     limit = {"pular": 0.55, "tocar": 1.55, "denovo": 0.55, "controle": 0.7, "andar": 0.55}
     for name, top in limit.items():
@@ -730,6 +736,7 @@ def check(result):
     row(get("semdados") == [False, "nada"], f"o painel não abriu: ninguém fica preso ({get('semdados')})")
     row(get("jeitos") == ["Idle", "Bought", "Short", "Pick"] and get("pedidos") == 1, f"comprou, joinha; sem dinheiro, os ombros; escolheu, olha ({get('jeitos')}, {get('pedidos')} pedido)")
     row(get("arma") == [True, 1] and get("compraFim") == "nada", f"fechou depois de comprar: a arma nova no alto ({get('arma')}; {get('compraFim')})")
+    row(get("tchau") is True, "quem comprou ganha um tchau do gambá do mapa")
     k = get("canto") or {}
     for name, w, h in SIZES:
         s = k.get(name) or [None]

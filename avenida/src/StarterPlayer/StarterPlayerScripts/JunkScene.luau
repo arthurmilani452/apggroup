@@ -8,7 +8,8 @@
 	  • menos movimento: um clarão e o cenário parado. Gráficos leves: nenhuma luz a mais;
 	  • perseguido, correndo a corrida, alarme, outra cena na tela, ou sem os modelos LojaSucata e GambaSucata no jogo: o painel abre direto;
 	  • fechou o painel: um clarão curto e a câmera volta; quem comprou uma arma a levanta no ar;
-	  • no mapa, o gambá (Map/JunkShop/Vendor) olha para quem está perto, respira e acena para quem chega; longe, fica parado e não custa nada;
+	  • no mapa, o gambá (Map/JunkShop/Vendor) olha para quem está perto, respira e acena para quem chega e para quem comprou; quando a pessoa vai para a
+	    porta, ele abaixa os óculos e se esconde atrás do balcão, para o susto; longe, fica parado e não custa nada;
 	  • no painel, ele fica encostado no canto olhando a peça escolhida: joinha quando a compra dá certo, de ombros quando falta dinheiro.
 	Tudo o que a cena muda (a câmera, a lente, a luz, o corpo escondido, a porta) está na lista `undo` e volta no fim, na morte, em outra cena ou num erro.
 	O efeito do dono, se existir em ReplicatedStorage/VFX/LojaEntrar, toca na porta no lugar da nossa luz.
@@ -342,10 +343,10 @@ local function room(r: Run, f: Rules.Frame)
 		draw.Lamp(Vector3.new(-3.6, 7, 0.6), L.Lamp, L.Range, L.Power * f.Lamps)
 		draw.Lamp(Vector3.new(3.2, 7, 0.4), L.Lamp, L.Range, L.Power * 1.15 * f.Lamps)
 	end
-	if r.Puffs < 2 and f.Seller.Y > -1.4 then -- a poeira do balcão, quando ele pula
+	if r.Puffs < 2 and f.Seller.Y > -2.2 then -- a poeira do balcão, quando ele pula
 		r.Puffs = 2
 		if r.Kind == "First" then
-			FX.Puff(s.Frame * CFrame.new(Rules.Seller + Vector3.new(0, 3.1, 0.6)) * CFrame.Angles(math.rad(70), 0, 0), C.Puff)
+			FX.Puff(s.Frame * CFrame.new(Rules.Seller.X, 3.2, Rules.Seller.Z + 0.6) * CFrame.Angles(math.rad(70), 0, 0), C.Puff)
 		end
 	end
 	draw.Done()
@@ -785,6 +786,10 @@ local function newFigure(s: any)
 	end)
 end
 
+type Vendor = { Anchor: Instance, Rig: Rig, Frame: CFrame, Joints: Rules.Joints, Head: Vector3, Yaw: number, Pitch: number, Hello: number?, Inside: boolean, Odd: boolean, Link: RBXScriptConnection? }
+local vendor: Vendor? = nil
+local sold = false -- comprou alguma coisa nesta visita: na saída ele dá tchau
+
 -- o que acontece na loja (JunkShop.Watch). Em "Open", true = a cena já fez a vez da porta de aço
 local function shop(what: string, s: any, id: string?): boolean?
 	local r = run
@@ -801,10 +806,15 @@ local function shop(what: string, s: any, id: string?): boolean?
 		return played
 	elseif what == "Closed" then
 		dropFigure()
+		if sold and vendor then
+			vendor.Hello = os.clock() + 0.15
+		end
+		sold = false
 		if r and r.Shop == s then
 			leave(r, true)
 		end
 	elseif what == "Bought" then
+		sold = true
 		mood("Bought")
 		if r and r.Shop == s and id and Config.Weapons[id] then
 			r.Weapon = id
@@ -818,9 +828,6 @@ end
 ---------------------------------------------------------------------
 -- O gambá do mapa
 ---------------------------------------------------------------------
-
-type Vendor = { Anchor: Instance, Rig: Rig, Frame: CFrame, Joints: Rules.Joints, Head: Vector3, Yaw: number, Pitch: number, Hello: number?, Inside: boolean, Odd: boolean, Link: RBXScriptConnection? }
-local vendor: Vendor? = nil
 
 local function calmVendor()
 	local v = vendor
@@ -868,8 +875,9 @@ local function wakeVendor(shop_: Instance)
 		end
 		local yaw, pitch = Rules.Gaze(v.Frame:PointToObjectSpace(root.Position + Vector3.new(0, 1.5, 0)), v.Head)
 		v.Yaw, v.Pitch = Rules.Chase(v.Yaw, yaw, dt, C.Vendor.Rate), Rules.Chase(v.Pitch, pitch, dt, C.Vendor.Rate)
-		local clock = os.clock()
-		MalaModel.Put(v.Rig, v.Frame, Rules.Frames(Rules.Vendor(clock, v.Yaw, v.Pitch, if v.Hello then clock - v.Hello else nil), v.Joints))
+		local clock, r = os.clock(), run
+		local coming = if r and r.Kind == "First" and r.Phase == "Film" then clock - r.T0 else nil -- a pessoa vai entrar: ele se esconde
+		MalaModel.Put(v.Rig, v.Frame, Rules.Frames(Rules.Vendor(clock, v.Yaw, v.Pitch, if v.Hello then clock - v.Hello else nil, coming), v.Joints))
 		MalaModel.Flush()
 	end)
 end

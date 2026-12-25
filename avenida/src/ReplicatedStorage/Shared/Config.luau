@@ -5157,8 +5157,9 @@ Config.JunkShop = {
 	-- a fumacinha da porta e a poeira de quando ele pula (FX.Puff)
 	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 6, Life = 0.55, Speed = 6, Spread = 26, Size = { 0.4, 1.5 }, Alpha = 0.5, Color = { 244, 236, 222 }, Glow = 0.1, Rise = 1, Drag = 4 },
 	Gate = { -4.4, 1.5 }, -- o eixo da catraca na loja por dentro (x, z)
-	Joints = nil :: any, -- os pontos de giro do desenho ({ Neck, Temple, Rabo, BracoE, BracoD = { x, y, z }, Down = graus }); nil = medidos nas caixas dos rótulos
-	Hinges = nil :: any, -- as dobradiças da porta, no quadro do ônibus ({ PortaA, PortaB = { x, y, z } }); nil = a borda de fora de cada folha
+	-- os pontos de giro do desenho (os do GAMBA do builder/plaza.py; o Down = quantos graus os óculos descem da testa até os olhos); nil = medidos nas caixas
+	Joints = { Neck = { 0, 2.84, -0.02 }, Temple = { 0, 3.79, -0.04 }, Rabo = { -0.12, 1.05, 0.52 }, BracoE = { 0.68, 2.46, 0.02 }, BracoD = { -0.68, 2.46, 0.02 }, Down = 55 } :: any,
+	Hinges = { PortaA = { -6.85, 0.95, 0.42 }, PortaB = { -4.25, 0.95, 0.42 } } :: any, -- as dobradiças da porta, no quadro do ônibus (as do DOOR); nil = a borda de fora de cada folha
 }
 Config.FX.Shake.LojaEntrar = 0 -- a cena tem a câmera dela: o efeito não treme a de quem está jogando
 

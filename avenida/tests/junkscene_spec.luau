@@ -99,6 +99,8 @@ return function(t)
 			t.check(now <= out + STEP, "a rua não passa da hora")
 			if f.Floor.Position.Z < c.Door.Z + 0.4 then
 				t.check(f.Door > 0.95, "só entra com a porta aberta")
+				-- os ombros (4 de largura) não cabem no vão (2,65): ela entra de lado
+				t.check(2 * 2 * math.abs(f.Floor.RightVector.X) + math.abs(f.Floor.LookVector.X) < 2.75, "e de lado, sem os braços atravessarem a parede")
 			end
 		else
 			local inside = now - out
@@ -109,9 +111,9 @@ return function(t)
 				t.check(f.Gate > 25 and f.Gate < 105, "a catraca gira com a pessoa passando: " .. f.Gate)
 				t.check(math.abs(f.Floor.Position.Z - c.Gate.Z) > 0.6, "a pessoa não atravessa o pé da catraca")
 			end
-			local head = 4.7 + f.Seller.Y
+			local head = 4.7 + Rules.Seller.Y + f.Seller.Y
 			if inside < pop - STEP then
-				t.check(head < 3.1, "agachado atrás do balcão até a hora: " .. head)
+				t.check(head < 2.4, "agachado atrás do balcão até a hora: " .. head)
 				near(f.Seller.G, 1, 1e-6, "os óculos no rosto")
 			end
 		end
@@ -223,6 +225,14 @@ return function(t)
 	end
 	t.check(Rules.Vendor(3, 0, 0, 0.8).RX > 100 and Rules.Vendor(3, 0, 0, nil).RX < 40, "acena para quem chega, e só para quem chega")
 	near(Rules.Vendor(3, 0, 0, 9).RX, Rules.Vendor(3, 0, 0, nil).RX, 1e-3, "depois do aceno, volta ao normal")
+	-- a pessoa foi para a porta: ele abaixa os óculos e se esconde, para o susto de lá de dentro
+	near(Rules.Vendor(3, 0, 0, nil, 0).Y, Rules.Vendor(3, 0, 0, nil).Y, 1e-3, "começa de onde estava")
+	local spy = Rules.Vendor(3, 0, 0, nil, 0.18)
+	t.check(spy.G > 0.95 and spy.Y > -0.4, "primeiro os óculos")
+	for i = 0, 40 do
+		local p = Rules.Vendor(3 + i * 0.05, 30, 5, nil, 0.45 + i * 0.05)
+		t.check(1.2 + 4.7 + p.Y < 2.4 and p.G == 1, "depois some atrás do balcão, e fica lá")
+	end
 
 	-- no canto do painel ----------------------------------------------------------------------------------------------------------
 	local function corner(w: number, h: number)

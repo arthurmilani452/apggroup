@@ -13,7 +13,8 @@
 	  • Rules.Joints(caixa, pontos?) -> Joints           as juntas, medidas nas caixas dos rótulos; pontos = os do desenho, se houver, mandam
 	  • Rules.Frames(pose, juntas) -> { [rótulo] = CFrame }
 	  • Rules.Gaze(ponto, cabeça) -> (graus, graus);  Rules.Chase(agora, alvo, dt, pressa) -> número       o olhar, com limite e devagar
-	  • Rules.Vendor(relógio, giro, altura, desde?) -> Pose     no mapa: respira, olha e acena para quem chegou há `desde` segundos
+	  • Rules.Vendor(relógio, giro, altura, desde?, entra?) -> Pose     no mapa: respira, olha e acena para quem chegou há `desde` segundos; `entra` = os
+	    segundos desde que a pessoa foi para a porta: ele abaixa os óculos e se esconde atrás do balcão, para o susto de lá de dentro
 	  • Rules.Figure(relógio, jeito, desde, giro, altura, parado?) -> Pose     no canto do painel: "Idle", "Pick", "Bought" (joinha) e "Short" (de ombros)
 	  • Rules.Corner(tela, painel, escala) -> { W, H, X, Y }?   o lugar dele no canto do painel; nil = não cabe
 ]]
@@ -45,7 +46,7 @@ local ramp, smooth, hump, turn = MalaPose.Ramp, MalaPose.Smooth, MalaPose.Hump, 
 
 local OUT, IN, NEXT, STILL = 0.85, 2.05, 0.65, 0.3 -- (s) a rua; lá dentro; as outras vezes; menos movimento
 local POP = 0.78 -- lá dentro: a hora em que o gambá pula de trás do balcão
-local CROUCH = -2.7 -- agachado: o alto da cabeça (4,7) fica abaixo do tampo (3,2)
+local CROUCH = -3.9 -- agachado: do caixote (1,2), o alto da cabeça (4,7) fica bem abaixo do tampo (3,2)
 local THIRD = 120 -- a catraca: um terço de volta por pessoa
 local FOLD = 84
 local WEAPONS = 6
@@ -57,7 +58,7 @@ local EYES = {
 }
 local LENS = 50
 local SPOT = Vector3.new(-2.1, 0, 1.4) -- onde a pessoa fica
-local SELLER = Vector3.new(2.6, 0, -2.6) -- onde ele fica, virado para +Z
+local SELLER = Vector3.new(2.6, 1.2, -2.6) -- onde ele fica, em cima do caixote dele (como no mapa), virado para +Z
 local FACING = -51 -- da pessoa para ele
 
 JunkSceneRules.Times = { Out = OUT, In = IN, Next = NEXT, Still = STILL, Pop = POP }
@@ -128,6 +129,10 @@ local TUCK: Body = {
 	Root = { -4, 0, 0 }, Waist = { -12, 0, 0 }, RightHip = { 74, 0, 4 }, LeftHip = { 46, 0, -4 }, RightKnee = { -84, 0, 0 }, LeftKnee = { -70, 0, 0 },
 	RightShoulder = { 60, 0, 46 }, LeftShoulder = { 60, 0, -46 }, RightElbow = { 30, 0, 0 }, LeftElbow = { 30, 0, 0 },
 }
+local SLIM: Body = { -- de lado no vão da porta, de braços e pernas recolhidos
+	Root = { -4, 0, 0 }, Waist = { -6, 0, 0 }, RightHip = { 44, 0, 2 }, LeftHip = { 20, 0, -2 }, RightKnee = { -70, 0, 0 }, LeftKnee = { -46, 0, 0 },
+	RightShoulder = { 14, 0, 4 }, LeftShoulder = { 14, 0, -4 }, RightElbow = { 40, 0, 0 }, LeftElbow = { 40, 0, 0 },
+}
 local PUSH: Body = {
 	Waist = { -10, 0, 0 }, RightShoulder = { 74, 0, -8 }, LeftShoulder = { 60, 0, 6 }, RightElbow = { 18, 0, 0 }, LeftElbow = { 30, 0, 0 }, RightHip = { 26, 0, 0 }, LeftHip = { -18, 0, 0 },
 	RightKnee = { -20, 0, 0 }, LeftKnee = { -26, 0, 0 },
@@ -183,13 +188,14 @@ local function street(t: number, where: Where): Frame
 	local leap = ramp(t, RUN + 0.02, OUT)
 	local at = start:Lerp(foot, u):Lerp(Vector3.new(door.X, door.Step, door.Z - 1.4), smooth(leap)) + Vector3.new(0, 1.3 * math.sin(math.pi * leap), 0)
 	local aim = if far > 0.6 then math.deg(math.atan2(start.X - foot.X, start.Z - foot.Z)) else 0
-	local yaw = mix(aim, 0, smooth(ramp(t, RUN - 0.16, RUN + 0.06))) -- de cara para a porta (a frente do ônibus é +Z, então ela entra andando para -Z)
+	-- de cara para a porta (ela entra andando para -Z) e, no pulo, de lado: o vão é mais estreito que os ombros, e lá dentro ela já segue para a direita
+	local yaw = mix(aim, 0, smooth(ramp(t, RUN - 0.16, RUN + 0.06))) - 66 * smooth(ramp(t, RUN - 0.02, RUN + 0.2))
 	-- a tela em pé precisa de mais distância para caber a porta inteira
 	local back = 1 + 0.5 * (1 - ramp(where.Aspect, 0.7, 1.45))
 	local near_ = smooth(ramp(t, 0.05, OUT))
 	local eye = Vector3.new(door.X + mix(-4.6, -1.7, near_), mix(4.9, 3.9, near_), door.Z + mix(12, 6.2, near_) * back)
 	local look = Vector3.new(door.X + mix(0.7, 0.1, near_), mix(3, 3.5, near_), door.Z - near_)
-	local pose = blend(stride(far * u, 1), TUCK, smooth(ramp(t, RUN, RUN + 0.12)))
+	local pose = blend(blend(stride(far * u, 1), TUCK, smooth(ramp(t, RUN, RUN + 0.1))), SLIM, smooth(ramp(t, RUN + 0.06, RUN + 0.19)))
 	return {
 		Phase = "Out", Camera = CFrame.lookAt(eye, look) * turn(0, 0, mix(-5, 0, near_)), Fov = mix(58, LENS, near_), Flash = ramp(t, OUT - 0.16, OUT) ^ 2, Floor = CFrame.new(at) * turn(0, yaw, 0), Body = pose,
 		Door = ramp(t, 0.05, 0.43), Gate = 0, Lamps = 0, Strap = 0, Seller = { Y = CROUCH, G = 1 }, Glint = table.create(WEAPONS, 0),
@@ -361,7 +367,7 @@ function JunkSceneRules.Chase(now: number, target: number, dt: number, rate: num
 	return target + (now - target) * math.exp(-rate * dt)
 end
 
-function JunkSceneRules.Vendor(clock: number, yaw: number, pitch: number, since: number?): Pose
+function JunkSceneRules.Vendor(clock: number, yaw: number, pitch: number, since: number?, coming: number?): Pose
 	local breath = math.sin(clock * 1.9)
 	local p: Pose = {
 		Y = 0.04 * breath, Yaw = yaw * 0.24, HY = yaw * 0.76, HX = pitch + 1.6 * math.sin(clock * 1.9 + 0.7), HZ = 2 * math.sin(clock * 0.7), RX = 10 + 2 * breath, RZ = 8 + 2 * breath, LX = 10 - 2 * breath,
@@ -371,6 +377,11 @@ function JunkSceneRules.Vendor(clock: number, yaw: number, pitch: number, since:
 		local w = smooth(ramp(since, 0.05, 0.28)) * (1 - smooth(ramp(since, 1.45, 1.8)))
 		p.RX, p.RZ, p.HZ = mix(p.RX, 158, w), mix(p.RZ, 12 + 20 * math.sin(since * 14), w), mix(p.HZ, -6, w)
 		p.Y += 0.06 * hump(since, 0.05, 0.4)
+	end
+	if coming then
+		local down = smooth(ramp(coming, 0.16, 0.42))
+		p.G, p.Y = smooth(ramp(coming, 0.02, 0.16)), p.Y + 0.14 * hump(coming, 0.04, 0.2) + CROUCH * down
+		p.RX, p.RZ, p.LX, p.LZ = mix(p.RX, 40, down), mix(p.RZ, 12, down), mix(p.LX, 40, down), mix(p.LZ, 12, down)
 	end
 	return p
 end
