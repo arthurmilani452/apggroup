@@ -5,6 +5,7 @@
 	  • cavando: a tampa em pé com a parada e o tempo que falta, o tatu jogando terra, o monte que cresce com a obra, a lanterna balançando;
 	  • parado, ele espera em cima da tampa e acena para quem chega; pronta, faz festa e a placa fica verde; as seis, capacete e placa de ouro;
 	  • com a casa sendo roubada ele se esconde lá dentro: só os óculos na fresta;
+	  • na parede da porta, a tábua com o mapa das linhas: a cada parada que fica pronta, a linha cresce (TunnelMap.Paper);
 	  • menos movimento: parado numa pose, com a placa certa. Gráficos leves: metade dos quadros e sem as luzes.
 	  TunnelHole.Start()
 	  TunnelHole.Now() -> Hole?                 o alçapão na tela
@@ -27,6 +28,7 @@ local TunnelPose = require(Shared:WaitForChild("TunnelPose"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local HomeInside = require(script.Parent:WaitForChild("HomeInside"))
 local MalaModel = require(script.Parent:WaitForChild("MalaModel"))
+local TunnelMap = require(script.Parent:WaitForChild("TunnelMap"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local TunnelHole = {}
@@ -36,12 +38,14 @@ local INK, DARK, YELLOW = Color3.fromHex("#2B2D48"), Color3.fromHex("#1D2140"), 
 local CREAM, OPEN, GOLD = Color3.fromHex("#FFF1D6"), Color3.fromHex("#8CF59A"), Color3.fromHex("#FFE27A")
 local FADE = 1 -- a tela só chama de pronta um segundo depois: o relógio dela pode estar um tico adiantado
 local AWAY = CFrame.new(0, 4000, 0)
+local PAPER = { 3.72, 2.2, 100 } -- a folha do mapa na tábua da parede: largura, altura e pontos por stud
 local player = Players.LocalPlayer
 
 type Board = { Part: Part, Top: TextLabel, Low: TextLabel }
 export type Hole = {
 	Index: number, Plot: Instance, Frame: CFrame, Folder: Folder, Joints: TunnelPose.Joints, -- Frame = o do alçapão no mundo
 	hatch: MalaModel.Rig, tatu: MalaModel.Rig, sign: Board, lid: Board, under: CFrame, draw: MalaModel.Drawer,
+	hall: CFrame, map: MalaModel.Rig?, paper: Part, wall: SurfaceGui, drawn: string, -- a tábua das linhas: o salão, a folha dela e o que está pintado
 	state: Rules.State, raid: boolean, gold: boolean, trip: { at: number, stop: number, digging: boolean }?,
 	links: { RBXScriptConnection }, step: RBXScriptConnection?, skip: boolean, second: number, weight: number, came: number, left: number,
 }
@@ -63,15 +67,21 @@ end
 -- Montar
 ---------------------------------------------------------------------
 
--- um quadro escrito, na face da frente de uma folha invisível: a linha de cima e, no visor escuro, a de baixo. rim = a cor do quadro em volta
-local function board(folder: Instance, name: string, width: number, height: number, rim: Color3, share: number): Board
+-- uma folha invisível, com o papel na face da frente
+local function sheet(folder: Instance, name: string, width: number, height: number, pixels: number): (Part, SurfaceGui)
 	local part = Instance.new("Part")
 	part.Name, part.Size, part.Transparency, part.CFrame = name, Vector3.new(width, height, 0.05), 1, AWAY
 	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = true, false, false, false, false
 	part.Parent = folder
 	local gui = Instance.new("SurfaceGui")
-	gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 90, 0.15
+	gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, pixels, 0.15
 	gui.Parent = part
+	return part, gui
+end
+
+-- um quadro escrito: a linha de cima e, no visor escuro, a de baixo. rim = a cor do quadro em volta
+local function board(folder: Instance, name: string, width: number, height: number, rim: Color3, share: number): Board
+	local part, gui = sheet(folder, name, width, height, 90)
 	local card = UI.create("Frame", { Name = "Card", Size = UDim2.fromScale(1, 1), BackgroundColor3 = rim, Skin = false, Parent = gui }, { UI.corner(16) })
 	local dark = UI.create("Frame", { Name = "Visor", Position = UDim2.new(0, 9, share, 0), Size = UDim2.new(1, -18, 1 - share, -9), BackgroundColor3 = DARK, Skin = false, Parent = card }, { UI.corner(12) })
 	local function line(parent: Instance, id: string, y: number, h: number, color: Color3): TextLabel
@@ -104,15 +114,16 @@ local function build(index: number): Hole?
 	end
 	local spots = if hatch.Made then TunnelPose.Boards(box) else TunnelPose
 	local s, l = spots.Sign, spots.Lid
+	local paper, wall = sheet(folder, "TunelLinhas", PAPER[1] * L.Map.Scale, PAPER[2] * L.Map.Scale, PAPER[3] / L.Map.Scale)
 	local fresh: Hole = {
 		Index = index, Plot = plot, Frame = frame, Folder = folder, Joints = TunnelPose.Joints(box), hatch = hatch, tatu = tatu,
 		sign = board(folder, "TunelPlaca", s[4], s[5], YELLOW, 0.38), lid = board(folder, "TunelTampa", l[4], l[5], DARK, 0.36),
 		under = CFrame.fromMatrix(Vector3.new(l[1], l[2] - 0.05, l[3]), -Vector3.xAxis, Vector3.zAxis, Vector3.yAxis), -- a face de baixo da tampa
+		hall = hall, map = MalaModel.New("MapaLinhas", folder), paper = paper, wall = wall, drawn = "",
 		draw = MalaModel.Drawer(folder, frame, false), state = Rules.Decode(nil), raid = false, gold = false, trip = nil,
 		links = {}, step = nil, skip = false, second = -1, weight = 0, came = 0, left = -100,
 	}
 	fresh.sign.Part.CFrame = frame * CFrame.new(s[1], s[2], s[3] + 0.05) * CFrame.Angles(0, math.pi, 0)
-	fresh.sign.Top.Text = Locale.T("TUNNEL_SIGN_NAME")
 	for _, part in hatch.Parts do -- o alçapão faz sombra no chão; o resto é miúdo
 		part.CastShadow = part.Size.Magnitude > 3
 	end
@@ -176,6 +187,15 @@ local function write(target: Hole, time: number)
 		put(target.lid.Top, Locale.T("TUNNEL_STOP_" .. stop), MalaModel.Color(Rules.Color[stop]))
 	end
 	put(target.lid.Low, if digging then count else Locale.T("TUNNEL_ONE_WAY"), CREAM)
+	-- a tábua da parede: só se pinta de novo quando a linha cresce, uma obra começa ou a língua muda
+	local open = Rules.Open(state, time - FADE)
+	local drawn = open .. tostring(digging) .. Locale.Language()
+	if target.drawn ~= drawn then
+		target.drawn = drawn
+		target.sign.Top.Text = Locale.T("TUNNEL_SIGN_NAME")
+		target.wall:ClearAllChildren()
+		TunnelMap.Paper(target.wall, PAPER[1] * PAPER[3], PAPER[2] * PAPER[3], open, digging)
+	end
 end
 
 ---------------------------------------------------------------------
@@ -293,6 +313,12 @@ local function open(index: number)
 	target.weight, target.left = 0, -100
 	refresh(target)
 	target.Folder.Parent = Workspace
+	if target.map then -- a tábua vai para a parede no primeiro quadro, com o resto
+		local M = HomeLayout.Tunnel.Map
+		local at = target.hall * CFrame.new(M.X, M.Y, M.Z[home:GetAttribute("Level")] or M.Z[C.House]) * CFrame.Angles(0, math.pi, 0)
+		MalaModel.Put(target.map, at, nil, M.Scale)
+		target.paper.CFrame = at * CFrame.new(0, 0, 0.11 * M.Scale + 0.025) * CFrame.Angles(0, math.pi, 0)
+	end
 	for _, name in { "Tunnel", "Owner" } do
 		table.insert(target.links, target.Plot:GetAttributeChangedSignal(name):Connect(function()
 			refresh(target)

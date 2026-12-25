@@ -31,6 +31,9 @@ end
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local TunnelPose, TunnelLook = load("TunnelPose"), load("TunnelLook")
 local ask = serde.decode("json", fs.readFile(process.args[1])) :: any
+local L = load("HomeLayout").Tunnel
+-- a tábua do mapa, na parede da porta, no quadro do alçapão
+local MAP = (CFrame.new(L.X, 0, L.Z) * CFrame.Angles(0, math.rad(L.Yaw), 0)):Inverse() * CFrame.new(L.Map.X, L.Map.Y, L.Map.Z[ask.level] or L.Map.Z[3]) * CFrame.Angles(0, math.pi, 0)
 local made = {}
 for _, name in ask.made or {} do
 	made[name] = true
@@ -55,20 +58,21 @@ local function turned(t: { number }): any
 end
 
 -- o modelo inteiro naquele lugar: o do Blender, ou as peças do TunnelLook; moves = o quanto cada rótulo saiu do lugar (false = sumiu)
-local function model(row: Row, name: string, at: any, moves: { [string]: any }?, tint: { [string]: number }?)
+local function model(row: Row, name: string, at: any, moves: { [string]: any }?, tint: { [string]: number }?, scale: number?)
+	local k = scale or 1
 	if made[name] then
 		local list = {}
 		for label, cf in moves or {} do
 			list[label] = nums(if cf == false then CFrame.new(0, -900, 0) else cf)
 		end
-		table.insert(row.models, { name = name, at = nums(at), scale = 1, moves = list })
+		table.insert(row.models, { name = name, at = nums(at), scale = k, moves = list })
 		return
 	end
 	for _, p in TunnelLook.Get(name) or {} do
 		local move = moves and moves[p.Label]
 		if move ~= false then
 			local color = if tint and tint[p.Label] and p.Material ~= "Neon" then tint[p.Label] else p.Color
-			put(row, p.Shape, at * (move or CFrame.new()) * CFrame.new(p.At[1], p.At[2], p.At[3]) * turned(p.Turn), Vector3.new(p.Size[1], p.Size[2], p.Size[3]), color, p.Material, 0, true)
+			put(row, p.Shape, at * (move or CFrame.new()) * CFrame.new(p.At[1] * k, p.At[2] * k, p.At[3] * k) * turned(p.Turn), Vector3.new(p.Size[1], p.Size[2], p.Size[3]) * k, color, p.Material, 0, true)
 		end
 	end
 end
@@ -104,7 +108,7 @@ local function box(name: string, label: string?): (any, any)
 end
 
 local rows = {}
-local out: any = { rows = rows }
+local out: any = { rows = rows, map = nums(MAP), mapScale = L.Map.Scale }
 if ask.mode == "peca" then
 	local row: Row = { parts = {}, models = {}, lights = {}, t = 0 }
 	model(row, ask.name, CFrame.new())
@@ -134,6 +138,7 @@ elseif ask.mode == "salao" then
 			table.insert(row.lights, { 0, 1.7, 0.9, 0xFFA94D, 9, 0.9 })
 		end
 		row.lid = nums(f.Hatch.Tampa)
+		model(row, "MapaLinhas", MAP, nil, nil, L.Map.Scale)
 		table.insert(rows, row)
 	end
 	local real = made.Alcapao and TunnelPose.Boards(box)
@@ -153,6 +158,7 @@ if ask.mode == "viagem" then
 			local f = TunnelPose.Frames(TunnelPose.Depart(t, false), J)
 			model(row, "Alcapao", CFrame.new(), f.Hatch)
 			model(row, "DoutorTatu", f.At, f.Moves)
+			model(row, "MapaLinhas", MAP, nil, nil, L.Map.Scale)
 			table.insert(row.lights, { -2.4, 2.8, -1.7, 0xFFC46B, 13, 1.3 })
 		elseif r.Phase == "Tunnel" then
 			base, row.alone, row.dim = stage, true, 0

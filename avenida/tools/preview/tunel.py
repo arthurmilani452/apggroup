@@ -4,12 +4,13 @@ Fotos de estudo do túnel da casa (Config.Tunnel): o alçapão do salão com o D
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/tunel.py mapa.json <pasta> [segundo ...] [--estado=cavando|parado|pronta|completa|escondido] [--parada=2] [--obra=0.5] [--embarque]
-        [--nivel=3] [--cam=x,y,z:x,y,z[:lente]] [--pessoa=x,z] [--tamanho=960x540] [--colunas=2] [--nome=saida] [--blocos] [--limpo]      o alçapão (a câmera no
-        quadro dele; a obra e a parada são o que está escrito e o tamanho do monte)
+        [--nivel=3] [--cam=x,y,z:x,y,z[:lente]] [--pessoa=x,z] [--tamanho=960x540] [--colunas=2] [--nome=saida] [--blocos] [--limpo] [--folha=mapa.png]
+        o alçapão (a câmera no quadro dele; a obra e a parada são o que está escrito e o tamanho do monte; folha = o desenho do TunnelMap.Paper)
     python3 avenida/tools/preview/tunel.py mapa.json <pasta> [segundo ...] --viagem [--ouro] [--parada=2] ...      a cena da viagem
 --blocos = as peças simples do TunnelLook mesmo com o modelo pronto. É ESTUDO DE COMPOSIÇÃO: o boneco é de peças redondas (no jogo é o avatar de quem
 joga) e a luz é a da prévia. A prova é no Roblox.
 """
+import base64
 import json
 import math
 import os
@@ -74,7 +75,7 @@ def main(args):
     boxes = {} if "blocos" in opts else made()
     name = opts.get("estado", "cavando")
     state = dict(STATES[name], Share=float(opts.get("obra", 0.5)))
-    ask = dict(mode="viagem" if ride else "salao", times=times, made=list(boxes), boxes=boxes, state=state, depart="embarque" in opts, gold="ouro" in opts, less="menos" in opts, aspect=w / h, stop=stop)
+    ask = dict(mode="viagem" if ride else "salao", times=times, made=list(boxes), boxes=boxes, state=state, depart="embarque" in opts, level=level, gold="ouro" in opts, less="menos" in opts, aspect=w / h, stop=stop)
     if "pessoa" in opts:
         ask["look"] = [float(v) for v in opts["pessoa"].split(",")]
     with tempfile.TemporaryDirectory() as tmp:
@@ -84,7 +85,7 @@ def main(args):
         bench = place(T["X"], 0, T["Z"], 0, T["Yaw"])
         world = casa.scene_of(base, hall, dict(level=level, kind="Own", model=True))
         lamps, world["lights"] = world["lights"], []
-        colors, texts = stops(), []
+        colors, texts, signed = stops(), [], False
         frames = []
         for row in data["rows"]:
             if row.get("cam"):
@@ -112,8 +113,13 @@ def main(args):
                     f["parts"].append(abertura.part(5, mul(lid, place(ux, uy - 0.02, uz)), (uw - 0.16, 0.06, uh - 0.16), "1D2140", radius=0.03))
                 texts += [written(lid, [ux, uy - 0.03, uz + uh * 0.27, uw * 0.84, uh * 0.24], mala.say("TUNNEL_STOP_%d" % stop), colors[stop - 1], True),
                           written(lid, [ux, uy - 0.03, uz - uh * 0.12, uw * 0.86, uh * 0.46], count, CREAM, True)]
+        if "folha" in opts:
+            with open(opts["folha"], "rb") as f:
+                picture = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+            texts.append(dict(written(mul(bench, data["map"]), [0, 0, 0.1 * data["mapScale"], 3.72 * data["mapScale"] / 0.94, 2.2 * data["mapScale"] / 0.88], "", 0), img=picture))
         for row in data["rows"]:
-            if row.get("sign") and not texts:
+            if row.get("sign") and not signed:
+                signed = True
                 texts.append(written(mul(bench, row["sign"]), [0, 0, 0, 4.4, 0.86], mala.say("TUNNEL_STOP_%d" % stop), 0xFFFFFF))
         world["texts"] = [*world.get("texts", []), *texts]
         most = max(len(f["lights"]) for f in frames)

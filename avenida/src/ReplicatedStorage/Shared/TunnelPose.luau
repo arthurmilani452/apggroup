@@ -255,7 +255,7 @@ function TunnelPose.Ride(t: number, from: Vector3, hips: number, zoom: number?):
 		-- a câmera vai para a direita dele: o túnel, o tatu e a placa aparecem pelo lado; e por baixo das vigas das escoras (o ar livre do pedaço de
 		-- túnel vai até 4 de altura e até 2 para a direita)
 		local aside = smooth(ramp(u, 0.6, 0.8)) -- na chegada ela sai de trás da cabeça dele: a placa da parada aparece inteira
-		local eye = Vector3.new(1.3 + 0.35 * math.sin(u * 5) + 0.95 * aside, 3.78 + 0.14 * brake, -s + 6.9 - 1.2 * smooth(ramp(u, 0, 0.4)) + 0.6 * brake)
+		local eye = Vector3.new(1.3 + 0.35 * math.sin(u * 5) + 0.8 * aside, 3.78 + 0.14 * brake, -s + 6.9 - 1.2 * smooth(ramp(u, 0, 0.4)) + 0.6 * brake)
 		local stop = -far(1) - 4.7
 		return {
 			Phase = "Tunnel", Camera = CFrame.lookAt(eye, Vector3.new(0.5 - 0.3 * math.sin(u * 5) - aside, 2.75 + 0.4 * brake, -s - 9)) * turn(0, 0, 4.5 * math.sin(u * 5.6) * (1 - brake)), Fov = lens,

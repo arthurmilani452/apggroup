@@ -345,7 +345,7 @@ built.TunelTrecho = function(put)
 end
 
 ---------------------------------------------------------------------
--- A tábua do mapa das linhas (4,6 x 2,6; o que está pintado nela é de quem desenha: TunnelHole)
+-- A tábua do mapa das linhas (4,6 x 2,6), pregada na parede da porta do salão; a folha com a linha é do TunnelHole (TunnelMap.Paper)
 ---------------------------------------------------------------------
 
 built.MapaLinhas = function(put)

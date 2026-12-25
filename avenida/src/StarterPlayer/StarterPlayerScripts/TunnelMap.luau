@@ -6,7 +6,8 @@
 	  TunnelMap.Open(snapshot, { Ride = fn(parada), Dig = fn(parada) -> deu certo?, Closed = fn(para viajar?) }, nova?)   nova = a que ficou pronta agora
 	  TunnelMap.Update(snapshot)
 	  TunnelMap.Shown() -> boolean / TunnelMap.Close()
-	  TunnelMap.Lines(tábua, largura, altura, jeito) -> pontos, pontinhos     só a linha pintada (a tábua da parede do salão também usa)
+	  TunnelMap.Lines(tábua, largura, altura, jeito) -> pontos, pontinhos     só a linha pintada
+	  TunnelMap.Paper(lugar, largura, altura, abertas, cavando) -> a folha     o mapa pregado na tábua da parede do salão (TunnelHole): sem letra miúda
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,7 +28,7 @@ local TunnelMap = {}
 local C = UI.Colors
 local T = Config.Tunnel
 local LAST = Rules.Last
-local INK, CREAM, GOLD = Color3.fromHex("#2B2233"), Color3.fromHex("#FFF6DC"), Color3.fromHex("#FFCF3F")
+local INK, CREAM, GOLD, PAPER = Color3.fromHex("#2B2233"), Color3.fromHex("#FFF6DC"), Color3.fromHex("#FFCF3F"), Color3.fromHex("#FFE9BE")
 local PLANK, SEAM = { Color3.fromHex("#B9773A"), Color3.fromHex("#C4853F"), Color3.fromHex("#AD6D34") }, Color3.fromHex("#6F4220")
 local FADE = 1 -- a tela só chama de pronta um segundo depois: o relógio dela pode estar um tico adiantado
 local DOTS = 9 -- os pontinhos de cada pedaço que falta cavar
@@ -42,7 +43,8 @@ local K = {
 
 type Acts = { Ride: (number) -> (), Dig: (number) -> boolean, Closed: (boolean) -> () }
 export type Spot = { X: number, Y: number }
-export type Way = { Open: number, Coming: number?, Tall: boolean?, Side: number, Edge: number, Line: number, Dot: number, Z: number } -- Side e Edge = a folga nas pontas
+export type Way = { Open: number, Coming: number?, Tall: boolean?, Side: number, Edge: number, Line: number, Dot: number, Z: number, Ink: Color3?, Dots: number?, Swing: number? }
+-- Side e Edge = a folga nas pontas; Ink = a cor dos pontinhos; Dots = quantos por pedaço; Swing = vezes o sobe e desce da linha
 
 local latest: any = nil
 local readyAt = 0 -- os.clock em que o carrinho já voltou
@@ -115,7 +117,7 @@ function TunnelMap.Lines(board: Instance, w: number, h: number, way: Way): ({ Sp
 	local spots: { Spot }, dots: { Frame } = {}, {}
 	for i = 1, LAST + 1 do
 		local u = (i - 1) / LAST
-		spots[i] = if way.Tall then { X = w * K.Tall[i], Y = way.Edge + u * (h - 2 * way.Edge) } else { X = way.Side + u * (w - 2 * way.Side), Y = h * K.Wide[i] }
+		spots[i] = if way.Tall then { X = w * K.Tall[i], Y = way.Edge + u * (h - 2 * way.Edge) } else { X = way.Side + u * (w - 2 * way.Side), Y = h * (0.5 + (K.Wide[i] - 0.5) * (way.Swing or 1)) }
 	end
 	for pass = 1, 3 do -- por baixo o contorno, no meio a beirada clara e por cima a tinta: assim as quinas emendam
 		for i = 1, way.Open do
@@ -127,8 +129,9 @@ function TunnelMap.Lines(board: Instance, w: number, h: number, way: Way): ({ Sp
 	end
 	for i = way.Open + 1, LAST do
 		local points = path(spots[i], spots[i + 1], way.Tall == true)
-		for n = 1, DOTS do
-			local dot = round(board, "Dot", along(points, n / (DOTS + 1)), way.Dot, CREAM, way.Z + 1, if i == way.Coming then 0.2 else 0.62)
+		local many = way.Dots or DOTS
+		for n = 1, many do
+			local dot = round(board, "Dot", along(points, n / (many + 1)), way.Dot, way.Ink or CREAM, way.Z + 1, if i == way.Coming then 0.2 else 0.62)
 			if i == way.Coming then
 				table.insert(dots, dot)
 			end
@@ -171,6 +174,39 @@ local function say(parent: Instance, name: string, text: string, at: UDim2, size
 		UI.create("UIStroke", { Color = INK, Thickness = 2.5, LineJoinMode = Enum.LineJoinMode.Round, Parent = label })
 	end
 	return label
+end
+
+-- a folha da tábua do salão, para ler do meio da sala: quantas paradas já existem, a linha e, embaixo, a próxima parada com o preço
+function TunnelMap.Paper(parent: Instance, w: number, h: number, open: number, digging: boolean): Frame
+	local full = open >= LAST
+	local head, foot = math.floor(h * 0.23), math.floor(h * 0.25)
+	local sheet = UI.create("Frame", { Name = "Paper", Size = UDim2.fromOffset(w, h), BackgroundColor3 = PAPER, Skin = false, Parent = parent }, { UI.corner(10) })
+	say(sheet, "Title", Locale.T("TUNNEL_TITLE"), UDim2.fromOffset(16, head * 0.24), UDim2.fromOffset(w - 124, head * 0.7)).Font = UI.TitleFont
+	local function plate(name: string, x: number, y: number, wide: number, high: number, color: Color3, text: string, ink: Color3)
+		local frame = UI.create("Frame", { Name = name, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide, high), BackgroundColor3 = color, Skin = false, ZIndex = 6, Parent = sheet }, { UI.corner(high / 2) })
+		local label = say(frame, "Text", text, UDim2.new(0, 12, 0.12, 0), UDim2.new(1, -24, 0.76, 0))
+		label.Font, label.TextColor3, label.TextXAlignment = UI.TitleFont, ink, Enum.TextXAlignment.Center
+	end
+	plate("Count", w - 94, head * 0.2, 82, head * 0.76, if full then GOLD else INK, open .. "/" .. LAST, if full then INK else CREAM)
+	local area = UI.create("Frame", { Name = "Area", Position = UDim2.fromOffset(0, head), Size = UDim2.fromOffset(w, h - head - foot), BackgroundTransparency = 1, Parent = sheet })
+	local spots = TunnelMap.Lines(area, w, h - head - foot, { Open = open, Side = 40, Edge = 0, Line = 13, Dot = 7, Z = 2, Ink = INK, Dots = 3, Swing = 1.9 })
+	for stop = 1, LAST do
+		local at, ready = spots[stop + 1], stop <= open
+		round(area, "Edge", at, if ready then 38 else 28, INK, 6, if stop <= open + 1 then 0 else 0.4)
+		round(area, "Ring", at, if ready then 32 else 21, if ready then tone(stop) else PAPER, 6)
+		if ready then
+			round(area, "Hole", at, 14, CREAM, 6)
+		elseif stop == open + 1 then -- a próxima já mostra a cor dela
+			round(area, "Coming", at, 13, tone(stop), 6)
+		end
+	end
+	PanelKit.Sticker(area, "Home", "kit_i_casa", UDim2.fromOffset(spots[1].X, spots[1].Y - 6), 62, 8, -4)
+	if full then
+		plate("Next", 14, h - foot + 2, w - 28, foot - 13, GOLD, Locale.T("TUNNEL_FULL"), INK)
+	else
+		plate("Next", 14, h - foot + 2, w - 28, foot - 13, tone(open + 1), if digging then Locale.T("TUNNEL_BUSY") .. ": " .. nameOf(open + 1) else nameOf(open + 1) .. "  " .. PanelKit.Money(T.Stops[open + 1].Price), INK)
+	end
+	return sheet
 end
 
 -- as tábuas pregadas

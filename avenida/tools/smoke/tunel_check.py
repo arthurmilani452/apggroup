@@ -341,6 +341,7 @@ end
 local function inside(i) put(hall(i) * CFrame.new(0, standing, L.Enter[2])) player:SetAttribute("HomeIn", i) end
 local function outside() player:SetAttribute("HomeIn", nil) root.Anchored = true put(base(1) * CFrame.new(0, FLOOR + standing, 30)) end
 local function words(b) return { b.Top.Text, b.Low.Text, "#" .. b.Low.TextColor3:ToHex(), "#" .. b.Top.TextColor3:ToHex() } end
+local function wall(h) local paper = h.wall:FindFirstChild("Paper") return paper and { paper.Count.Text.Text, paper.Next.Text.Text } or { "", "" } end -- a tábua do mapa, na parede
 local function xyz(v) return { math.round(v.X * 100) / 100, math.round(v.Y * 100) / 100, math.round(v.Z * 100) / 100 } end
 local function box(rig, label) -- a caixa das peças de um rótulo, no quadro do alçapão
 	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
@@ -369,11 +370,17 @@ run("alcapao", function()
 	local h = Hole.Now()
 	r.pecas, r.lugar = solids(h.Folder), (h.Frame.Position - (hall(1) * SPOT).Position).Magnitude
 	r.zero = { words(h.sign), (box(h.tatu)).Y }
+	local at = hall(1):ToObjectSpace(h.paper.CFrame)
+	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, part in h.map.Parts do local v = hall(1):PointToObjectSpace(part.Position) low, high = low:Min(v), high:Max(v) end
+	r.tabua = { wall(h), xyz(at.Position), xyz(at.LookVector), xyz(low), xyz(high) }
 	-- a obra
 	put_(2, now() + 6131)
 	task.wait(0.3)
 	local _, top = box(h.hatch, "Tampa")
+	local leaf = h.wall:FindFirstChild("Paper")
 	r.cavando = { words(h.sign), words(h.lid), top.Y, stir(2.5) }
+	r.tabuaObra = { wall(h), leaf == h.wall:FindFirstChild("Paper") }
 	local stop, frames = counter(), 0
 	watch = function() frames += 1 end
 	task.wait(6.8) -- um ciclo inteiro
@@ -396,10 +403,12 @@ run("alcapao", function()
 	-- pronta, e a linha inteira
 	put_(2, now() - 5)
 	r.pronta = { words(h.sign), stir(1.2), select(2, box(h.hatch, "Tampa")).Y }
+	r.tabuaPronta = wall(h)
 	put_(6)
 	local cap
 	for i, part in h.tatu.Parts do if h.tatu.Labels[i] == "Capacete" and part.Material ~= Enum.Material.Neon then cap = part break end end
 	r.cheia = { words(h.sign), h.gold, cap and cap.Reflectance > 0 }
+	r.tabuaCheia = wall(h)
 	put_(2)
 	r.volta = { h.gold, cap and cap.Reflectance == 0, words(h.lid) }
 	-- alguém embarca na minha frente (outra pessoa da casa): o tatu abre a tampa e fecha; a minha câmera não sai do lugar
@@ -644,6 +653,9 @@ def check_world(result):
     row(get("vazio") is True and get("nasceu") is True and p[0] > 60 and p[1] == 0 and near(get("lugar"), 0, 0.01), f"o alçapão só existe com a pessoa em casa, no lugar dele, e nenhuma das {p[0]} peças segura ninguém nem cai")
     z = get("zero") or [["", ""], 0]
     row(z[0][:2] == ["OBRAS DOUTOR TATU", "PRAZO É PRAZO (MAIS OU MENOS)"] and z[1] > 0.6, f"sem obra: a placa dele, e ele em pé em cima da tampa ({z})")
+    b = get("tabua") or [["", ""]] + [[9, 9, 9]] * 4
+    row(b[0] == ["0/6", "BAIRRO  $150K"] and near(b[1][0], 7, 0.05) and -0.8 < b[1][2] < -0.3 and b[2] == [0, 0, -1] and b[3][0] > 4.1 and b[4][0] < 9.8 and b[4][1] < 5 and b[4][2] <= 0, f"a tábua do mapa fica na parede da porta, virada para a sala, sem tocar na porta nem no quadro de cima, com a próxima parada e o preço ({b})")
+    row(get("tabuaObra") == [["2/6", "CAVANDO: DESERTO"], True] and get("tabuaPronta") == ["3/6", "CIDADE NEON  $5M"] and get("tabuaCheia") == ["6/6", "LINHA COMPLETA"], f"a tábua cresce quando a obra acaba, e não se pinta de novo à toa ({get('tabuaObra')}, {get('tabuaPronta')}, {get('tabuaCheia')})")
     c = get("cavando") or [["", ""], ["", ""], 0, 0]
     row(re.fullmatch(r"1:4[12]:\d\d", c[0][1]) is not None and c[1][0] == "DESERTO" and c[1][1][:3] == c[0][1][:3] and c[2] > 2.5 and c[3] > 0.6, f"cavando: a placa e a tampa em pé contam o tempo da parada, e o tatu trabalha ({c})")
     n = get("nasce") or [{"x": 9}, 0]
@@ -664,7 +676,7 @@ def check_world(result):
         s = get(key) or {}
         ph = s.get("phases") or {}
         row(s.get("free") is True and near(s.get("film"), 2.95, 0.2) and (s.get("start") or 9) < 0.35 and near(ph.get("tunel"), 1.58, 0.2) and (ph.get("salao") or 0) > 0.3 and (ph.get("rua") or 0) > 0.5, f"{name}: {s.get('film', 0):.2f} s de cena, salão, túnel e rua ({ph}), começando em {s.get('start') or 0:.2f} s")
-        row((s.get("wall") or 9) < 3.1 and 3 < (s.get("roof") or 0) < 5.6 and (s.get("head") or 0) > 2.5 and (s.get("seen") or 0) > 0.95, f"{name}: a câmera nunca sai do túnel (a {s.get('wall', 0):.2f} do meio, a {s.get('roof', 0):.2f} do chão), e o boneco está no quadro em {100 * (s.get('seen') or 0):.0f}% dele")
+        row((s.get("wall") or 9) < 1.91 and 3 < (s.get("roof") or 0) < 4 and (s.get("head") or 0) > 2.5 and (s.get("seen") or 0) > 0.95, f"{name}: a câmera nunca encosta na terra nem nas vigas (a {s.get('wall', 0):.2f} do meio, a {s.get('roof', 0):.2f} do chão), e o boneco está no quadro em {100 * (s.get('seen') or 0):.0f}% dele")
         row(0 < s.get("parts", 0) <= parts and not s.get("hard") and s.get("hud") is False, f"{name}: no máximo {s.get('parts')} peças, nenhuma sólida, e as telas do jogo saem da frente ({s.get('hard')})")
         row(s.get("left") == [False] * 4 and s.get("huds") == [True, True] and near(s.get("fov"), 70, 0.1) and s.get("body") is True and s.get("gap", 9) < 4 and s.get("swing", 99) < 25, f"{name}: depois, nada fica, o corpo e as telas voltam, e a câmera do jogo assume sem pulo ({s.get('gap')} studs, {s.get('swing')} graus)")
     c = get("calma") or {}
@@ -712,7 +724,7 @@ local ok, err = xpcall(function()
 	local C = Config.Tunnel
 	local asked, reply = {}, function() return true, nil end
 	_G.Tela.Tunnel = { InvokeServer = function(_, what, stop) table.insert(asked, { what, stop }) return reply(what, stop) end }
-	local SAVES = { 3, 14, 23, 31, 41, 48 }
+	local SAVES = { 12, 29, 45, 60, 72, 86 } -- o que o servidor manda hoje para quem ainda não melhorou a velocidade
 	local function now() return Workspace:GetServerTimeNow() end
 	local function line(level, digging, over)
 		local s = snapshot({ House = 3, Wallet = 900000, Tunnel = { Level = level, Digging = digging, Saves = SAVES } })
@@ -799,6 +811,19 @@ local ok, err = xpcall(function()
 		end
 	end
 
+	-- a folha da tábua que fica na parede do salão: o título, quantas paradas e uma argola de cor para cada parada aberta
+	r.paper = {}
+	for open = 0, 6 do
+		view = Vector2.new(372, 220)
+		local gui = Instance.new("ScreenGui")
+		local paper = Map.Paper(gui, view.X, view.Y, open, open == 2)
+		local rings = 0
+		for _, d in paper.Area:GetChildren() do if d.Name == "Hole" then rings += 1 end end
+		table.insert(r.paper, { paper.Count.Text.Text, rings, paper.Next.Text.Text, #gui:GetDescendants() })
+		out.shots["tabua_" .. open] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = round(dump(gui)) }
+		gui:Destroy()
+	end
+
 	-- 7) a linha no cartão do cofre da noite: a do túnel sozinha, e com a mala do Zé
 	local formulas, MR = require(Shared.Formulas), require(Shared.MalaRules)
 	_G.Tela.NightVault = { InvokeServer = function() return true, 1 end }
@@ -858,17 +883,20 @@ def check_screen(result):
     lines, bad, row = rows("tela")
     get = result["r"].get
     row(not get("err"), f"o mapa monta em tudo, sem erro {get('err') or ''}")
-    row(get("zero") == [True, "PRÓXIMA PARADA", "BAIRRO", "CHEGA 3 s ANTES", "CAVAR $150K", "FALTAM $149K"] and get("rich") == "OBRA DE 5 min", f"sem nenhuma parada: a próxima, o preço, o que ela poupa e quanto falta (ou o tempo da obra) ({get('zero')}, {get('rich')})")
+    row(get("zero") == [True, "PRÓXIMA PARADA", "BAIRRO", "CHEGA 12 s ANTES", "CAVAR $150K", "FALTAM $149K"] and get("rich") == "OBRA DE 5 min", f"sem nenhuma parada: a próxima, o preço, o que ela poupa e quanto falta (ou o tempo da obra) ({get('zero')}, {get('rich')})")
     row((get("poor") or [9])[0] == 0 and get("order") == "Uma parada de cada vez, na ordem da linha", f"sem dinheiro nada é pedido; uma parada lá da frente diz que é uma de cada vez ({get('poor')}, {get('order')})")
     row(get("once") == 1, f"dez toques no CAVAR, um pedido ({get('once')})")
     d = get("digging") or [None] * 4
     row(d[0] == "CAVANDO" and re.fullmatch(r"(5:00|4:5\d)", str(d[1])) is not None and d[2:] == [True, True], f"cavando: a barra com o tempo, sem botão, e o Doutor Tatu na linha ({d})")
     row(get("same") is True, "o State que chega a toda hora não refaz o mapa")
     row(get("before") == ["BAIRRO", "CAVANDO"] and (get("after") or [0, 0, 0])[1:] == ["PRÓXIMA PARADA", "DESERTO"], f"a obra acaba com o mapa aberto: a parada abre e a próxima aparece ({get('before')} -> {get('after')})")
-    row(get("pick") == ["BAIRRO", "CHEGA 3 s ANTES"], f"tocar numa parada aberta escolhe o destino ({get('pick')})")
+    row(get("pick") == ["BAIRRO", "CHEGA 12 s ANTES"], f"tocar numa parada aberta escolhe o destino ({get('pick')})")
     row((get("wait") or [9])[0] == 0 and "O carrinho está voltando" in str((get("wait") or [0, ""])[1]) and get("ready") == "VIAJAR!", f"na espera o botão conta, e depois volta ({get('wait')}, {get('ready')})")
     row(get("went") == [1, 1, False, True, 1] and get("closed") is False, f"VIAJAR! fecha o mapa e pede a parada escolhida, uma vez; o X fecha sem viajar ({get('went')}, {get('closed')})")
     row(get("full") == [True, "LINHA COMPLETA", "CENTRO FINANCEIRO"], f"com as seis, a linha completa ({get('full')})")
+    paper = get("paper") or []
+    foot = ["BAIRRO  $150K", "PRAIA  $600K", "CAVANDO: DESERTO", "CIDADE NEON  $5M", "BAIRRO NOBRE  $12M", "CENTRO FINANCEIRO  $25M", "LINHA COMPLETA"]
+    row([p[:3] for p in paper] == [[f"{n}/6", n, foot[n]] for n in range(7)] and max(p[3] for p in paper) < 200, f"a folha da tábua da parede: quantas paradas, uma argola de cor em cada uma aberta e a próxima com o preço ({paper})")
     note = get("note") or {}
     row(note.get("pc_noite") == ["TunnelText: O Doutor Tatu terminou: PRAIA!"] and note.get("celular_juntas") == ["MalaText: O Zé e o Doutor Tatu terminaram!"] and note.get("celular_mala") == ["MalaText: O Zé destrancou: MALA RARA!"], f"a linha no cartão da noite: a do túnel, a das duas juntas e a da mala ({note})")
     row((get("hud") or [False])[0] is True and get("badge") == [False, True, True, True, False], f"o ! da Base: um aviso não apaga o do outro ({get('hud')}, {get('badge')})")

@@ -189,8 +189,8 @@ return function(t)
 						end
 					end
 				elseif r.Phase == "Tunnel" then
-					-- o ar livre do pedaço de túnel do Blender (test_tunel_modelos.py): de -1,3 a 2 para os lados, até 4 de altura; em cima passa a viga
-					t.check(eye.X > -1.3 and eye.X < 2 and eye.Y > 0.8 and eye.Y < 4, "a câmera não atravessa a terra nem as vigas em " .. now .. ": " .. tostring(eye))
+					-- o ar livre do pedaço de túnel do Blender (test_tunel_modelos.py): de -1,3 a 2 para os lados (menos um dedo, da mão-francesa), até 4 de altura
+					t.check(eye.X > -1.3 and eye.X < 1.9 and eye.Y > 0.8 and eye.Y < 4, "a câmera não atravessa a terra nem as vigas em " .. now .. ": " .. tostring(eye))
 					t.check(eye.Z > r.Cart.Position.Z + 2, "e vai atrás do carrinho")
 					t.check(math.abs(r.Cart.Position.X) < 0.2 and r.Cart.Position.Z >= -Pose.Far - 0.01, "o carrinho não sai do trilho nem passa da parada")
 				else
