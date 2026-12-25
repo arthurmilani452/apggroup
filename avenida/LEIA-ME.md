@@ -316,11 +316,11 @@ A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas
 - Deve: nas lojas grandes, **Comum** no soco que estoura o vidro, **Raro** com o corte redondo no vidro, **Épico** trocando o item por um saco de areia e **Lendário** com o hacker (item 49d); nas lojinhas, **Comum** saindo de fininho, **Raro** com o truque do pano mágico e **Épico** pescando o item com a vara. O item vai para a mão, ele mostra para a câmera e guarda nas costas. O vidro quebrado volta inteiro no fim, a loja escurece um pouco só na sua tela e a câmera nunca atravessa parede (se não couber, a cena passa com a câmera normal). A câmera de cinema aparece na primeira vez de cada jeito e depois a cada cinco.
 - Se falhar: diga a loja, a raridade e de que lado você estava; print se sobrar vidro, corda ou vara no lugar.
 
-**49d. Item dourado e item arco-íris** (computador e celular; ainda não publicado)
+**49d. Item dourado e item arco-íris** (computador e celular)
 - Faça: ande pela avenida até ver um boneco inflável gigante em cima de uma loja (nascem um ou dois dourados no mapa todo a cada virada de 5 minutos; um arco-íris a cada 20 minutos, mais ou menos, com aviso para todos). Entre, pegue o item, corra para casa e entregue. Repita deixando a polícia te pegar no caminho.
 - Deve: o item da vitrine é o mesmo modelo, todo dourado com um brilho passando, ou com as cores do arco-íris subindo por ele; ele continua assim na cena do roubo e nas costas (um pouco maior que o normal). Na calçada, um cavalete com cartaz escrito à mão diz o nome dele. Quando alguém pega, o boneco se solta e sai voando até murchar, e o cartaz leva o carimbo "JÁ ERA!"; os dois somem em 9 segundos. O cartão da entrega mostra "Coxinha de ouro" ou "Coxinha arco-íris" e paga 2,5 ou 6 vezes o preço. Pego pela polícia na mesma rodada, o item volta para a vitrine com o mesmo acabamento e o boneco enche de novo. Na rodada seguinte tudo volta à cor normal.
 
-**49e. Clima maluco** (computador e celular; ainda não publicado)
+**49e. Clima maluco** (computador e celular)
 - Faça: fique no servidor meia hora. O clima vem de 10 em 10 minutos e dura 2: apagão, neblina de pastel ou chuva de dinheiro. No apagão, passe na frente de uma loja com câmera (Eletrônicos) e pelos lasers da Joalheria. Na neblina, roube e deixe a polícia te perseguir. Na chuva, passe por cima das notas do chão.
 - Deve: o reloginho do canto mostra "Clima maluco em" no último minuto e uma frase avisa 12 segundos antes. **Apagão:** a rua apaga por quarteirões, de longe até perto; câmera e laser ficam apagados; tem uma vela numa garrafa perto da porta das lojas e cada ladrão anda com a lanterna do celular; no fim a luz volta e nenhum letreiro fica apagado. **Neblina:** a rua fica dourada, sai fumaça do telhado da Pastelaria, caem pastéis queimados e a polícia te perde mais rápido. **Chuva:** o helicóptero passa com o saco rasgado e caem notas para você pegar 6 vezes; as notinhas que voam em volta do saco são enfeite. Quando você troca de zona, ele pula o arco sem encostar. No fim, tudo volta igual.
 - Se falhar: diga qual clima, a loja mais perto e o que não voltou ao normal; print do letreiro ou da luz. Se no apagão ficar escuro demais para jogar no sol, diga também.
@@ -560,7 +560,7 @@ As fotos são as folhas 80 a 83 (`avenida/art/fase3`). O evento liga e desliga s
 
 ### S. As missões do dia e o cartão de carimbos
 
-Ainda não publicado. O cartão só aparece a partir de 7 de janeiro (`Config.Natal.Until`); para ver antes no Studio, ponha `Config.Natal.Until = 0` e desfaça antes de publicar.
+O cartão só aparece a partir de 7 de janeiro (`Config.Natal.Until`); para ver antes no Studio, ponha `Config.Natal.Until = 0` e desfaça antes de publicar.
 
 **88. Uma missão**
 - Faça: depois do tutorial, abra Golpes e toque na aba MISSÕES. Faça uma das três, volte ao celular e toque em É MEU!. Toque duas vezes bem rápido. Repita com o celular em pé e deitado.
@@ -607,6 +607,43 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Faça: ligue "menos movimento" nos Ajustes e olhe os cinco letreiros.
 - Deve: os bichos e a pedra ficam parados, e todas as luzinhas ficam acesas.
 - Se falhar: diga a loja e o que continuou se mexendo.
+
+### T. A rua maior, o Banco, a mala e a corrida
+
+**91. A rua e a velocidade** (celular e computador)
+- Faça: corra da praça até o fim da zona 6 e volte, primeiro devagar e depois com alguns níveis de esteira. Suba um nível e saia correndo.
+- Deve: a rua é larga e comprida, com uma travessa em cada zona, e nada fica solto no ar nem dentro da pista. A velocidade aparece em km/h; cada nível soma 1, e a partir de uns 70 km/h aparece vento só na beirada da tela. "Menos movimento" desliga o vento.
+- Se falhar: mande um print e diga a zona e de que lado da rua você estava.
+
+**92. O Banco Cofrão** (sozinho e com outra pessoa)
+- Faça: com o Taco de Alumínio, vá até o canto do fim da zona 6 e segure E na porta redonda. Aperte ESFRIAR quando o calor ficar amarelo. Quando a porta abrir, passe por cima das pilhas e saia antes do tempo acabar. Repita ficando lá dentro de propósito. Com o Pé de Cabra, entre pelo bueiro do lado de fora.
+- Deve: com ajuda a furadeira anda mais depressa; cada pessoa pega as próprias pilhas, e o malote cresce nas costas. Quem fica dentro sai pelo tubo, na praça do Banco, com o malote. Ninguém fica preso. O Banco reabre em 5 minutos.
+- Se falhar: diga em que parte parou (furadeira, porta, pilhas ou tubo) e se estava sozinho.
+
+**93. A mala trancada**
+- Faça: roube até ganhar uma mala (a primeira vem logo no começo), leve para casa e abra na bancada do Zé Gazua, dentro de casa. Saia do jogo e volte mais tarde para abrir outra.
+- Deve: a mala vai na mão, fica na bancada com o tempo que falta e abre mesmo depois de você sair do jogo. A cena termina com o prêmio na tela, e PULAR devolve a câmera na hora.
+- Se falhar: diga a cor da mala, o tempo que faltava e o que apareceu.
+
+**94. A Corrida do Camburão** (sozinho e com outra pessoa)
+- Faça: espere o cartão da corrida, no último minuto antes dela, e aperte CORRER. Toque na hora do JÁ!, passe pelas garrafinhas e corra até a praça.
+- Deve: a perua leva você até a largada, vem o 3, 2, 1, e o cronômetro corre no alto. Ninguém bate em você nem rouba no meio. Na chegada a fita arrebenta em câmera lenta e aparecem o tempo, o lugar e o prêmio; depois o pódio enche na calçada da praça e a capivara põe a medalha nos três primeiros, que fica no peito até a próxima corrida. Quem tem o recorde do dia anda de tênis dourado. Quem desiste volta para onde estava.
+- Se falhar: diga se foi na largada, no meio ou na chegada, e com quantas pessoas.
+
+**95. Despistar a polícia: o trem, o labirinto e as poças**
+- Faça: roube uma loja do Deserto e fuja por dentro do trem; roube no Bairro Nobre e entre no labirinto; roube na Cidade Neon e passe por cima das poças acesas.
+- Deve: a porta do vagão bate na cara do policial; no labirinto ele perde você de vista e desiste, a cerca falsa balança quando alguém passa e a que tapa a câmera fica clarinha só na sua tela; na poça ele escorrega e cai. Trem e poça valem duas vezes por perseguição.
+- Se falhar: diga o lugar e se você ficou preso em alguma coisa.
+
+**96. A Roda das Frutas**
+- Faça: suba na roda-gigante da Praia e, lá no alto, aperte PULA!. Suba de novo e fique até o fim.
+- Deve: a cabine leva você até o alto, a câmera mostra a avenida inteira, e quem pula sai voando para o lado da avenida, com o guarda-sol, até o chão. Quem fica desce sentado e sai no deck. Com malote ou com a polícia atrás, não sobe.
+- Se falhar: diga se foi subindo, no alto, no voo ou na saída.
+
+**97. As dez lojas por dentro**
+- Faça: entre nas cinco lojas grandes e nas cinco lojinhas, com e sem o celular em "gráficos leves".
+- Deve: cada uma tem a sua sala, o seu balcão e uma coisa se mexendo. O caixa e as vitrines ficam no mesmo lugar de antes, e nenhuma parede fica transparente.
+- Se falhar: diga a loja e mande um print.
 
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:

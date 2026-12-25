@@ -1220,7 +1220,7 @@ Pedido do dono e dos jogadores: subiu na esteira, já corre; e mini-jogos em 3D 
 - **O que eram as duas falhas:** nada no jogo. A `police_check` lia para onde o policial ia 0,6 s depois da pancada; ele já tinha virado para quem bateu, mas às vezes estava no primeiro passo do caminho calculado (a 7,9 studs), e a conta esperava o destino final. A `police_moves_check` soltava a pessoa correndo antes de o policial sair do lugar: a distância abria para 14 studs, e o bote só alcança 13,8. Medido no servidor do Roblox: do jeito antigo ele se jogava em 6 de 17 vezes; com a distância fixa, em 12 de 12. As duas conferências foram corrigidas; o jogo não mudou.
 - **Voltar atrás:** a versão 407 é o commit `ed5950a`.
 
-## Corrida mais rápida, em km/h, com vento (25/12/2026, aprovada pelo dono, ainda não publicada)
+## Corrida mais rápida, em km/h, com vento (25/12/2026, aprovada pelo dono, publicada na versão 411 do lugar)
 
 Pedido do dono: melhorar as velocidades, para dar vontade de treinar. Antes cada nível da esteira valia 0,2 stud por segundo e quase não se sentia. Ele viu a folha com os números e aprovou no mesmo dia. As contas da corrida ficam em `TreadmillRules` e `PoliceMoves`; as da tela, em `Shared/SpeedLook`; quem desenha é o `SpeedFeel` e quem mexe na câmera é o `Lens`; os números, em `Config.Treadmill`, `Config.Police` e `Config.FX.Speed`.
 
@@ -1236,7 +1236,7 @@ Pedido do dono: melhorar as velocidades, para dar vontade de treinar. Antes cada
 - **Tem de ir ao ar junto com a rua larga** (pista de 48, zona de 240, `Config.Police.Cut.Street` em 33,5; as duas já estão no mesmo ramo). Na rua estreita a polícia nova pega um pouco mais do que devia nas zonas 3 a 5, e o jogo encurta 5%. A prova da fuga é o `policefuga_spec`; no mapa novo (contas fora do Roblox) a viatura acha lugar para fechar a rua em 72 a 81% dos pontos das zonas 2 a 6 (no mapa de hoje, 66 a 88% nas zonas 2 a 5).
 - **Quanto o jogo dura (conta de computador, 3.000 partidas, com as distâncias da rua nova):** 24,8 h até ter tudo, contra 25,5 h de hoje (2,7% a menos); com os passes, 11,8 h contra 12,1 h (2,7%). Nenhum marco do caminho encurta mais de 5%. **Se um dia quiser devolver esse tempo,** basta um número: a barra da esteira 5% maior (`NeedBase` de 30 para 31,5) dá 25,6 h e 12,2 h. Não foi aplicado.
 
-## O pacote de 25 de dezembro (rua maior, Banco, mala, corrida e as seis melhorias do mapa)
+## O pacote de 25 de dezembro (rua maior, Banco, mala, corrida e as seis melhorias do mapa; publicado na versão 411 do lugar)
 
 O dono pediu a rua "mais larga e mais estendida, tudo muito bem feito na 3d", o Banco no canto da zona 6, "a 1 e a 2" da lista de ideias (mala trancada e corrida da avenida, "com umas animacoes bem tops e cutscenes" e "uma contagem para isso") e as seis melhorias do mapa ("da uma atencao para ficarem bem mais feitas"). Também pediu motivo para o pessoal voltar ao jogo: a mala abre com a pessoa fora, e a corrida tem recorde do dia. **Autorização para enviar as peças, salvar, publicar e guardar no GitHub: "pode" (24/12/2026, umas 23h31 de Brasília), quando tudo estivesse pronto e testado.**
 
