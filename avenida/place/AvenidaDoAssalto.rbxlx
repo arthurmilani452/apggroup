@@ -219,7 +219,7 @@ LoadingRules.Cover = { LogoY = 0.2, Shade = 0.5 }
 
 LoadingRules.Text = {
 	pt = {
-		GAME_NAME = "AVENIDA DO ASSALTO",
+		GAME_NAME = "ROUBE A AVENIDA",
 		STAMP = "BETA",
 		LOADING = "CARREGANDO",
 		TIP = "DICA",
@@ -234,7 +234,7 @@ LoadingRules.Text = {
 		},
 	},
 	en = {
-		GAME_NAME = "HEIST AVENUE",
+		GAME_NAME = "ROB THE AVENUE",
 		STAMP = "BETA",
 		LOADING = "LOADING",
 		TIP = "TIP",
@@ -535,7 +535,8 @@ function LoadingView.Build(parent: Instance, options: Options): any
 	local function scaled(target: GuiObject)
 		table.insert(scales, make("UIScale", { Parent = target }))
 	end
-	local word, rest = string.match(text.GAME_NAME, "^(%S+)%s+(.+)$")
+	-- a última palavra fica sozinha embaixo: "ROUBE A" / "AVENIDA"
+	local word, rest = string.match(text.GAME_NAME, "^(.+)%s+(%S+)$")
 	logo = box({ Name = "Logo", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, L.Y), Size = UDim2.fromOffset(L.W, L.H), Rotation = L.Rotation, BackgroundTransparency = 1, ZIndex = 20, Parent = front })
 	label({ Name = "Line1", Size = UDim2.fromOffset(L.W, 120), Text = word or text.GAME_NAME, TextColor3 = GOLD, ZIndex = 20, Parent = logo }, 8)
 	label({ Name = "Line2", Position = UDim2.fromOffset(0, 112), Size = UDim2.fromOffset(L.W, 98), Text = rest or "", TextColor3 = GOLD, ZIndex = 20, Parent = logo }, 7)
@@ -5938,12 +5939,12 @@ return CombatRules
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[--[[
 	Config (ModuleScript em ReplicatedStorage > Shared)
-	TODOS os números do Avenida do Assalto ficam aqui. Pra ajustar o jogo, mexa só neste arquivo.
+	TODOS os números do Roube a Avenida ficam aqui. Pra ajustar o jogo, mexa só neste arquivo.
 ]]
 
 local Config = {}
 
-Config.GameName = "AVENIDA DO ASSALTO"
+Config.GameName = "ROUBE A AVENIDA"
 Config.Feedback = { StoreName = "Feedback_v1", Interval = 600, MaxChars = 300, CallsPerSecond = 1 } -- botão de opinião (nunca mude o nome: tools/feedback/ler.py lê esse DataStore)
 Config.DataStoreName = "AvenidaDoAssalto_v1" -- nunca mude depois de lançar (apaga o progresso de todo mundo)
 
@@ -8642,7 +8643,7 @@ Config.Models = {
 	Arbusto2 = 100776506616883,
 	Arbusto3 = 129733376462582,
 	ArbustoEsconde = 130641578184060,
-	ArcoBairro = 103977611567571,
+	ArcoBairro = 0,
 	ArcoCercaViva = 133417181534416,
 	ArcoDeserto = 91184983977789,
 	ArcoFinanceiro = 117513003302754,
@@ -35752,7 +35753,7 @@ return StoreRules
 -- {nome} é trocado pelo valor (Locale.T("CHAVE", { nome = "Fulano" })). Toda chave existe em pt e en.
 return {
 	pt = {
-		GAME_NAME = "AVENIDA DO ASSALTO",
+		GAME_NAME = "ROUBE A AVENIDA",
 		PLAY = "JOGAR",
 		SKIP = "PULAR",
 		SAVE_FAILED_KICK = "Não foi possível carregar seu progresso (os servidores do Roblox estão ocupados). Seu progresso está seguro, entre de novo!",
@@ -37164,7 +37165,7 @@ return {
 		-- fim dos nomes desenhados
 	},
 	en = {
-		GAME_NAME = "HEIST AVENUE",
+		GAME_NAME = "ROB THE AVENUE",
 		PLAY = "PLAY",
 		SKIP = "SKIP",
 		SAVE_FAILED_KICK = "Couldn't load your save (Roblox servers are busy). Your progress is safe, please rejoin!",
@@ -71954,7 +71955,7 @@ return Zipline
       <Properties>
         <string name="Name">Main</string>
         <string name="Source"><![CDATA[--[[
-	AVENIDA DO ASSALTO - script principal do servidor (Script "Main" em ServerScriptService).
+	ROUBE A AVENIDA - script principal do servidor (Script "Main" em ServerScriptService).
 	Liga os módulos da pasta "Game" e cuida da entrada/saída dos jogadores.
 	Pra ajustar o jogo, mexa em ReplicatedStorage > Shared > Config.
 ]]
@@ -86321,9 +86322,9 @@ function Cutscenes.Title(onPlay: () -> ())
 		})
 		content = group
 
-		-- logo: GAME_NAME dividido na primeira palavra ("AVENIDA" / "DO ASSALTO")
+		-- logo: a última palavra do GAME_NAME fica sozinha embaixo ("ROUBE A" / "AVENIDA")
 		local name = Locale.T("GAME_NAME")
-		local word, rest = string.match(name, "^(%S+)%s+(.+)$")
+		local word, rest = string.match(name, "^(.+)%s+(%S+)$")
 		local line1, line2 = word or name, rest or ""
 		local gold = Color3.fromRGB(TC.Gold[1], TC.Gold[2], TC.Gold[3])
 		local logo = UI.create("Frame", {
@@ -157672,7 +157673,7 @@ return ZoneTitle
                 <float name="BackgroundTransparency">1</float>
                 <token name="Font">20</token>
                 <UDim2 name="Size"><XS>1</XS><XO>0</XO><YS>1</YS><YO>0</YO></UDim2>
-                <string name="Text">AVENIDA DO ASSALTO</string>
+                <string name="Text">ROUBE A AVENIDA</string>
                 <Color3 name="TextColor3"><R>1</R><G>0.831373</G><B>0.219608</B></Color3>
                 <bool name="TextScaled">true</bool>
                 <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -157695,7 +157696,7 @@ return ZoneTitle
                 <float name="BackgroundTransparency">1</float>
                 <token name="Font">20</token>
                 <UDim2 name="Size"><XS>1</XS><XO>0</XO><YS>1</YS><YO>0</YO></UDim2>
-                <string name="Text">AVENIDA DO ASSALTO</string>
+                <string name="Text">ROUBE A AVENIDA</string>
                 <Color3 name="TextColor3"><R>1</R><G>0.831373</G><B>0.219608</B></Color3>
                 <bool name="TextScaled">true</bool>
                 <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -180164,7 +180165,7 @@ NADA!</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.941176</G><B>0.807843</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -180200,7 +180201,7 @@ NADA!</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.941176</G><B>0.807843</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -182042,7 +182043,7 @@ NADA!</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>1</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -182078,7 +182079,7 @@ NADA!</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>1</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -184009,7 +184010,7 @@ NADA!</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.92549</G><B>0.690196</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -184045,7 +184046,7 @@ NADA!</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.92549</G><B>0.690196</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -186176,7 +186177,7 @@ NADA!</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.839216</G><B>0.360784</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -186212,7 +186213,7 @@ NADA!</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.839216</G><B>0.360784</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -188099,7 +188100,7 @@ NADA!</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.870588</G><B>0.509804</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -188135,7 +188136,7 @@ NADA!</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.870588</G><B>0.509804</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -190085,7 +190086,7 @@ NADA!</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.92549</G><B>0.745098</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -190121,7 +190122,7 @@ NADA!</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.92549</G><B>0.745098</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -193258,7 +193259,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.941176</G><B>0.807843</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -193294,7 +193295,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.941176</G><B>0.807843</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -193866,7 +193867,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.941176</G><B>0.807843</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -193902,7 +193903,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.941176</G><B>0.807843</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -194180,7 +194181,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.941176</G><B>0.807843</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -194216,7 +194217,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.941176</G><B>0.807843</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -194987,7 +194988,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>1</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -195023,7 +195024,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>1</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -195489,7 +195490,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>1</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -195525,7 +195526,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>1</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -195803,7 +195804,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>1</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -195839,7 +195840,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>1</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -196387,7 +196388,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.839216</G><B>0.439216</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -196423,7 +196424,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.839216</G><B>0.439216</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -197040,7 +197041,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.839216</G><B>0.439216</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -197076,7 +197077,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.839216</G><B>0.439216</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -197354,7 +197355,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.839216</G><B>0.439216</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -197390,7 +197391,7 @@ AOS SÓCIOS</string>
                   <token name="Font">38</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.839216</G><B>0.439216</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -198273,7 +198274,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>0.25098</R><G>0.886275</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -198309,7 +198310,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>0.25098</R><G>0.886275</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -199093,7 +199094,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>0.25098</R><G>0.886275</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -199129,7 +199130,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>0.25098</R><G>0.886275</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -199407,7 +199408,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>0.25098</R><G>0.886275</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -199443,7 +199444,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>0.25098</R><G>0.886275</G><B>1</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -202214,7 +202215,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.870588</G><B>0.509804</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -202250,7 +202251,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.870588</G><B>0.509804</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -202966,7 +202967,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.870588</G><B>0.509804</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -203002,7 +203003,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.870588</G><B>0.509804</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -203280,7 +203281,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.870588</G><B>0.509804</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -203316,7 +203317,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.870588</G><B>0.509804</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -203440,7 +203441,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.886275</G><B>0.54902</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
@@ -203476,7 +203477,7 @@ AOS SÓCIOS</string>
                   <token name="Font">32</token>
                   <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0</YS><YO>0</YO></UDim2>
                   <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.32</YS><YO>0</YO></UDim2>
-                  <string name="Text">AVENIDA DO ASSALTO</string>
+                  <string name="Text">ROUBE A AVENIDA</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.886275</G><B>0.54902</B></Color3>
                   <bool name="TextScaled">true</bool>
                   <BinaryString name="AttributesSerialize">AQAAAAcAAABUZXh0S2V5AgkAAABHQU1FX05BTUU=</BinaryString>
