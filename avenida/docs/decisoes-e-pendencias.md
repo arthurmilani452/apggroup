@@ -1269,3 +1269,16 @@ O dono disse sim à lista das sete ("pode fazer essa lista ai") e deu a regra de
 - **Peso:** os mesmos tetos de antes. Nos gráficos leves o Barão some de longe e volta de perto.
 - **Nunca mude depois de publicar:** os nomes `SenhaDoDia_v1`, `Quadrilhas_v1` e `QuadrilhasSemana_v1_<semana>`, e as palavras das listas de nomes das quadrilhas (o save guarda o número da palavra, não o texto).
 - **Só se vê com gente jogando:** a dificuldade da cela, da senha e do robô foi acertada com jogadores simulados. Os números estão em `Config.Jail`, `Config.DailyCode` e `Config.Robo.Fight`.
+
+## O Ferro-Velho novo (25/12/2026, ainda não publicado)
+
+O dono pediu para melhorar o Ferro-Velho e disse como: "poderia ter um npc pra vender la sabe e dai ter uma animacao de entrar na loja bem bonita". O barraco virou um ônibus velho com a lateral aberta, e quem vende é o Gambá: óculos de solda na testa, dente de ouro e a chave de boca no rabo. Nenhum preço mudou, a loja vende as mesmas coisas e quem decide a compra continua sendo o servidor.
+
+- **Decisão FV1: a cena de entrar.** Na primeira vez da sessão, apertar E no balcão passa uma cena de 2,9 segundos: a porta do ônibus dobra, a pessoa sobe o degrau, passa na catraca, o Gambá pula de trás do balcão de óculos no rosto, empurra os óculos para a testa e abre os braços, e um brilho corre pelas armas da parede. A loja abre em seguida, com o cenário atrás. Nas outras vezes são 0,65 segundo, só com o aceno dele.
+- **Decisão FV2: ninguém fica preso na cena.** PULAR, tocar na tela, apertar E de novo ou andar vai direto para a loja. Quem está perseguido, na corrida ou no meio de um alarme nem vê a cena. Com "menos movimento" é um clarão e o cenário parado; com "gráficos leves", nenhuma luz a mais. A cena é só da tela de quem apertou: para os outros a pessoa continua no balcão.
+- **Decisão FV3: o Gambá é gente.** No mapa ele olha para quem chega perto, acena, se esconde quando a pessoa vai entrar (é o susto da cena) e dá tchau para quem comprou. No canto da loja ele olha a peça escolhida, faz joinha quando a compra dá certo e dá de ombros quando falta dinheiro. Não fala com texto. No celular em pé ele não aparece no canto da loja, porque não cabe sem tapar nada.
+- **Decisão FV4: qual boneco aparece.** Na cena e no canto da loja vale o `GambaSucataPerto` (mais redondo). Sem ele, o `GambaSucata`, que é o do mapa. Sem nenhum dos dois, um boneco de peças arredondadas. A escolha fica num lugar só (`JunkSceneRules.Cast`).
+- **Para a cena existir** falta o número do modelo `LojaSucata` (o ônibus por dentro) em `Config.Models`. Sem ele a loja abre direto, como sempre. A cena também precisa do `OnibusSucata` para mostrar a porta dobrando; sem ele, começa já do lado de dentro.
+- **O efeito da porta** tem nome (`LojaEntrar`): pondo um efeito com esse nome em `ReplicatedStorage/VFX`, ele entra no lugar da nossa luz.
+- **Para acertar o gosto:** os tempos, a câmera e os sons (com o volume) ficam em `JunkSceneRules`; a luz lá dentro e o tamanho do Gambá no canto da loja, em `Config.JunkShop`.
+- **Só se vê com gente jogando:** o ritmo da cena, o volume dos sons e o celular de verdade. A conferência foi no servidor do Roblox com jogador simulado e por fotos de prévia.
