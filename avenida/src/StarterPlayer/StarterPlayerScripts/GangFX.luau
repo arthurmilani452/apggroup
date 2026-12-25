@@ -174,7 +174,7 @@ function GangFX.Five(parent: Instance, models: { Model }, look: any, words: stri
 				FX.Sound("LevelUp", nil, 0.5)
 				local root3 = PanelKit.RootPart()
 				if root3 and not still then
-					FX.Play("QuadrilhaToque", root3) -- o efeito do dono, em volta da pessoa, se ele tiver feito um
+					FX.Template("QuadrilhaToque", root3.CFrame, 1) -- o efeito do dono, em volta da pessoa, se houver: soma com o nosso
 				end
 			end },
 		},
@@ -280,7 +280,7 @@ function GangFX.Chest(parent: Instance, look: any, data: any): Shot
 					FX.Sound("LevelUp", nil, 0.7)
 					local root3 = PanelKit.RootPart()
 					if root3 then
-						FX.Play("QuadrilhaBau", root3)
+						FX.Template("QuadrilhaBau", root3.CFrame, 1.5)
 					end
 				end },
 				{ GangActs.Burst + 0.36, function()
