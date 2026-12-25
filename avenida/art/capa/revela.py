@@ -149,6 +149,30 @@ def render(tamanho, amostras=128, nucleos=2, vazio=False, recorte=None, limiar=0
     return a.reshape(h, w, 4)[::-1]
 
 
+def lugar(tamanho, recorte):
+    """O pedaço em pixels que o render() faz deste recorte: (x0, y0, x1, y1), o y de cima para baixo. O Blender corta a fração, não arredonda."""
+    w, h = tamanho
+    x0, y0, x1, y1 = (int(np.float32(q) * np.float32(t)) for q, t in zip(recorte, (w, h, w, h)))
+    return x0, h - y1, x1, h - y0
+
+
+def cose(base, parte, recorte, macio=24):
+    """Põe na luz crua `base` o pedaço refeito, no pixel certo e com a beirada macia (menos onde ele encosta na beira da foto)."""
+    h, w = base.shape[:2]
+    x0, y0, x1, y1 = lugar((w, h), recorte)
+
+    def rampa(n, comeco, fim):
+        x, r = np.arange(n) + 0.5, np.ones(n)
+        r = np.minimum(r, np.clip(x / macio, 0, 1)) if comeco else r
+        r = np.minimum(r, np.clip((n - x) / macio, 0, 1)) if fim else r
+        return r * r * (3 - 2 * r)
+
+    m = (rampa(y1 - y0, y0 > 0, y1 < h)[:, None] * rampa(x1 - x0, x0 > 0, x1 < w)[None])[..., None].astype(np.float32)
+    a = base.copy()
+    a[y0:y1, x0:x1] = a[y0:y1, x0:x1] * (1 - m) + parte * m
+    return a
+
+
 def guarda(a, nome):
     os.makedirs(CRUAS, exist_ok=True)
     p = os.path.join(CRUAS, nome + ".npy")

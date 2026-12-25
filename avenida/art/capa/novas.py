@@ -734,10 +734,7 @@ def fotografa(nome, linguas=("pt", "en"), amostras=96, estudo=False):
         if base is None or pedaco is None:
             a = revela.render(tam, amostras)[..., :3]
         else:
-            a = base.copy()
-            b = revela.render(tam, amostras, recorte=pedaco)[..., :3]
-            i, j = round(pedaco[0] * tam[0]), tam[1] - round(pedaco[3] * tam[1])
-            a[j:j + b.shape[0], i:i + b.shape[1]] = b
+            a = revela.cose(base, revela.render(tam, amostras, recorte=pedaco)[..., :3], pedaco, 24 if tam[0] > 1000 else 12)
         base = a
         revela.guarda(a, f"{nome}_{lingua}")
         revela.revela(a, os.path.join(pasta, f"{nome}_{lingua}.png"), tamanho=sai)
