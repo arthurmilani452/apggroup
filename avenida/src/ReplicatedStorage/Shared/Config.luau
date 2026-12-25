@@ -3266,12 +3266,13 @@ Config.Weather = {
 	},
 }
 
--- Clima maluco (as contas no Shared/ClimaRules; Game/Clima manda; StarterPlayerScripts/ClimaFX desenha): a cada Every segundos, no meio do caminho
--- entre dois carros-fortes (os dele são em 150 + 600n) e antes de as lojas encherem, o mapa muda por Long segundos. Order = a fila, sempre a mesma
+-- Clima maluco (as contas no Shared/ClimaRules; Game/Clima manda; StarterPlayerScripts/ClimaFX desenha): a cada Every segundos, entre a corrida e o
+-- carro-forte seguinte, o mapa muda por Long segundos. Era no 450, a hora que agora é da corrida (Config.Race): ele entra quando ela já acabou e
+-- sai antes do aviso do carro-forte (race_spec confere que os três não se encostam). Order = a fila, sempre a mesma
 -- em todos os servidores (trocar de servidor não adianta) e nunca com dois iguais seguidos, nem na emenda. Warn = o aviso engraçado, tanto antes;
 -- Counter = o contador junto do relógio das lojas, só no último minuto; Fade = a luz entra e sai devagar. Quem ainda está na lição não vê nada disto.
 Config.Clima = {
-	Every = 600, Offset = 450, Long = 120, Warn = 12, Counter = 60, Fade = 4,
+	Every = 600, Offset = 570, Long = 120, Warn = 12, Counter = 60, Fade = 4,
 	Order = { "Apagao", "Dinheiro", "Pastel", "Apagao", "Pastel", "Dinheiro" },
 	-- APAGÃO: "não pagaram a conta de luz". Escurece como noite sem lua, a rua apaga quarteirão por quarteirão, de longe para perto (Wave s, em Steps
 	-- vezes), e a câmera e o laser das lojas não funcionam. Light = o alvo do ZoneLight (Clock = a hora; Ambient e Outdoor = o claro da sombra; Moon =
@@ -3321,6 +3322,42 @@ Config.Clima = {
 		-- pegar, e encolhem perto da câmera (de Clear[2] a Clear[1] studs), para nenhuma passar na frente da tela
 		Fall = { Bills = 26, Low = 9, Time = 3.4, Wide = 15, Size = { 1.5, 0.07, 0.72 }, Color = { 84, 206, 104 }, Pale = { 206, 255, 210 }, Stop = 3.2, Clear = { 12, 20 } },
 	},
+}
+
+---------------------------------------------------------------------
+-- A CORRIDA DO CAMBURÃO (as contas no Shared/RaceRules; Game/Race manda; RaceScreen, RaceScene e RaceFX desenham): a cada Every segundos uma perua
+-- velha leva quem quiser até o fim da avenida, e todo mundo corre de volta para a praça só com as pernas (a velocidade da esteira). Tempos em
+-- segundos, pelo relógio do servidor; distâncias em studs.
+---------------------------------------------------------------------
+Config.Race = {
+	Every = 600, Offset = 450, -- no meio do caminho entre dois carros-fortes (150 + 600n); o clima maluco vem depois (570)
+	Card = 60, -- o cartãozinho com o CORRER só aparece no último minuto
+	Tick = 10, -- e nos últimos segundos o número pula e faz tique
+	-- a largada: a câmera passa pelos corredores (Line) e vem o 3, 2, 1 (Count). O JÁ! é Line + Count depois da hora
+	Line = 4, Count = 3,
+	Limit = 90, Red = 15, -- do JÁ! até acabar para todo mundo; nos últimos Red o cronômetro fica vermelho e conta para trás
+	Stall = 10, -- quem não sai do lugar por tanto tempo não segura mais o pódio dos outros
+	Podium = { Wait = 1.5, Time = 5, Near = 90 }, -- quanto depois da última chegada, quanto dura, e até onde a pessoa ainda está "ali" para ver a cena
+	Fold = 2, -- os pórticos murcham
+	-- o percurso, pelo X do mundo: do fim da zona 5 até a boca da praça, pelo meio da pista
+	From = 1225, To = 62,
+	Grid = { Behind = 4, Gap = 4.6, PerRow = 9, Back = 5 }, -- os lugares atrás da linha: um do lado do outro
+	-- LARGADA POR VEZ: quem corre mais espera Share da diferença para o mais lento, nunca mais que Most
+	Handicap = { Share = 0.6, Most = 14 },
+	-- ARRANCADA: um toque só, em volta do JÁ! de cada um (Early antes, Late depois: 0,35 s ao todo). Lag = quanto a rede pode atrasar o aviso
+	Dash = { Early = 0.1, Late = 0.25, Times = 1.25, Seconds = 3, Lag = 0.7 },
+	-- GARRAFINHAS: três fileiras por zona (Rows = em que parte da zona), cada uma em PerRow das faixas (Lanes, no Z). Cada um pega as suas. Reach é
+	-- menos que meia faixa: correr reto pelo meio não pega nenhuma, tem de mirar
+	Bottle = { Rows = { 0.2, 0.5, 0.8 }, Lanes = { -15, -9, -3, 3, 9, 15 }, PerRow = 3, Reach = 2.8, Times = 1.2, Seconds = 2.5 },
+	-- a conferência do servidor: olha a cada Check; Slack = quanto alguém pode aparecer à frente do que as pernas dele dão (mais que isso, a corrida
+	-- dele não vale); Loose = a folga na linha de chegada
+	Check = 0.1, Slack = 30, Loose = 2,
+	-- o prêmio, em minutos da máquina de dinheiro da pessoa. Join = participou (correu pelo menos JoinPart do caminho) e não chegou a tempo; Own =
+	-- bateu o próprio tempo. As primeiras Full do dia pagam cheio; as outras, Rest disso
+	Prize = { Places = { 2.5, 1.8, 1.4 }, Finish = 0.9, Join = 0.4, JoinPart = 0.4, Own = 0.5, Full = 3, Rest = 0.25 },
+	Memory = "CorridaRecorde", -- o recorde do dia de todos os servidores mora no MemoryStore com este nome e some sozinho
+	Rate = 4, -- pedidos ao remoto Race por segundo por jogador
+	Event = "corrida", -- no Analytics: em que lugar chegou
 }
 
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador

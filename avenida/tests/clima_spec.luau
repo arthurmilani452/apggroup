@@ -10,7 +10,7 @@ return function(t)
 		run()
 	end
 
-	part("a cada 10 minutos, 2 minutos de clima, longe do carro-forte e da hora de as lojas encherem", function()
+	part("a cada 10 minutos, 2 minutos de clima, entre a corrida e o carro-forte", function()
 		t.eq(C.Every, 600)
 		t.eq(C.Long, 120)
 		for n = 0, 3 do
@@ -21,8 +21,8 @@ return function(t)
 			t.eq(at, start)
 			t.eq((R.At(start + C.Long - 0.1)), kind)
 			t.eq((R.At(start + C.Long)), nil)
-			-- o carro-forte sai em 150 (mod 600) e some até 350; as lojas enchem nos múltiplos de 300
-			t.check(start % 600 - C.Counter >= 350 and (start + C.Long) % 600 < 600 and start % 300 + C.Long < 300)
+			-- o carro-forte sai em 150 (mod 600) e some até 350; o clima acaba antes do aviso do seguinte (a corrida, no meio, é com o race_spec)
+			t.check(start % 600 - C.Counter >= 350 and (start + C.Long) % 600 <= Config.Armored.Offset - Config.Armored.Warn)
 		end
 	end)
 
