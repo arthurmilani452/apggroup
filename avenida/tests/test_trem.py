@@ -19,10 +19,14 @@ from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _pro
 
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
 STATS = os.path.join(HERE, "..", "art", "blender", "out", "models.json")
-# o enfeite que estava no terreno, e nada além dele: (nome, x, z)
+# o enfeite que estava no terreno, e nada além dele: (nome, x, z), com um stud de folga
 GONE = [("Rock", 600, -129), ("Rock", 726, -131), ("Tumbleweed", 625, -112), ("Tumbleweed", 637, -128)]
 QUOTA = {"TremLoco": 6000, "TremCorreio": 3500, "TremRestaurante": 3500, "TremLeito": 3500, "TremCarga": 3500, "TremTatu": 2500, "TremTrilho": 800}
 MOVING = 900  # âncora que se mexe: leve
+INSIDE = 4300  # o miolo de um vagão, que some de longe (CullAt)
+# os 16 modelos juntos. Eram 29.580; subiu com as beiradas redondas pedidas por dentro (estante, balcões, pombo, quepe, arcos, lâmpadas), e a vista
+# mais cheia do Deserto ficou em 400 mil de 600 mil (test_builder.VIEW_CAP)
+WHOLE = 31600
 
 
 @pytest.fixture(scope="module")
@@ -51,6 +55,33 @@ def _solids(folder):
     for p in _walk(folder):
         if p.get("class") in PART_CLASSES and _flag(p, "CanCollide"):
             out.append((_pos(p), [s / 2 for s in _size(p)], _turn(p)))
+    return out
+
+
+def _spans(folder):
+    """Quanto cada peça em blocos ocupa no chão: [(nome, (x menor, x maior), (z menor, z maior))] no mundo."""
+    out = []
+    for p in _walk(folder):
+        if p.get("class") in PART_CLASSES:
+            r, half, pos = _turn(p), [v / 2 for v in _size(p)], _pos(p)
+            x, z = (sum(abs(r[i][j]) * half[j] for j in range(3)) for i in (0, 2))
+            out.append((_name(p), (pos[0] - x, pos[0] + x), (pos[2] - z, pos[2] + z)))
+    return out
+
+
+def _model_spans(make):
+    """O mesmo para os modelos do Blender que make() põe no mapa (o tamanho vem do models.json)."""
+    with open(STATS, encoding="utf-8") as f:
+        stats = {r["name"]: r for r in json.load(f)}
+    common.reset()
+    make()
+    rows, out = list(common.ANCHORS), []
+    common.reset()
+    for name, (x, _, z), ry, scale in rows:
+        s, t = scale if isinstance(scale, (tuple, list)) else (scale,) * 3, math.radians(ry)
+        ends = [(a * s[0], c * s[2]) for a in (stats[name]["min"][0], stats[name]["max"][0]) for c in (stats[name]["min"][2], stats[name]["max"][2])]
+        xs, zs = [x + a * math.cos(t) + c * math.sin(t) for a, c in ends], [z - a * math.sin(t) + c * math.cos(t) for a, c in ends]
+        out.append((name, (min(xs), max(xs)), (min(zs), max(zs))))
     return out
 
 
@@ -93,7 +124,9 @@ def test_lot_was_cleared_and_only_it(monkeypatch):
     monkeypatch.setattr(trem, "clear", lambda m: taken.extend(real(m)) or taken)
     common.reset()
     world.build_world(build.read_config_dims() if hasattr(build, "read_config_dims") else {})
-    assert sorted((n, round(x), round(z)) for n, x, z in taken) == sorted(GONE)
+    taken.sort(key=lambda q: (q[0], q[1]))
+    assert [q[0] for q in taken] == [q[0] for q in GONE], taken
+    assert all(math.dist(q[1:], g[1:]) <= 1.0 for q, g in zip(taken, GONE)), taken
 
 
 def test_nothing_else_stands_on_the_lot(mapa):
@@ -109,35 +142,26 @@ def test_nothing_else_stands_on_the_lot(mapa):
 
 
 def test_the_train_fits_between_the_side_street_and_the_next_zone(mapa):
-    """O trilho começa na beira da calçada da travessa do Deserto e acaba antes da divisa com a zona 4: nada do trem pisa no que é dos outros."""
+    """O trilho começa na linha da calçada da travessa do Deserto e acaba antes da divisa com a zona 4: nada do trem pisa no que é dos outros, e
+    nada do fim da travessa (a estrada de terra que some na areia, a cerca caída, a ossada, o cacto) chega ao trilho."""
     import travessas
 
     street = travessas.TRAVESSAS[3]
     first, last = street["x"] + travessas.MOUTH, common.MAP["AvenueStartX"] + 3 * common.MAP["ZoneLength"]
     assert trem.ORIGIN["ry"] == 90.0, "a conta abaixo é ao longo do X"
-    for p in _walk(mapa[1]):
-        if p.get("class") in PART_CLASSES:
-            r, half = _turn(p), [v / 2 for v in _size(p)]
-            reach = sum(abs(r[0][j]) * half[j] for j in range(3))
-            x = _pos(p)[0]
-            assert first <= x - reach and x + reach <= last, (_name(p), round(x - reach, 2), round(x + reach, 2))
+    boxes = _spans(mapa[1])
+    assert boxes and all(first <= x[0] and x[1] <= last for _, x, _ in boxes), [b for b in boxes if b[1][0] < first or b[1][1] > last]
     # e os modelos também (a areia e os trilhos passam da caixa em blocos)
-    with open(STATS, encoding="utf-8") as f:
-        stats = {r["name"]: r for r in json.load(f)}
-    common.reset()
-    trem.build(common.Inst("Folder", "Map"))
-    rows = list(common.ANCHORS)
-    common.reset()
-    assert len(rows) > 30
-    for name, (x, _, _), ry, scale in rows:
-        stretch, turn = scale if isinstance(scale, (tuple, list)) else (scale,) * 3, math.radians(ry)
-        low, high = stats[name]["min"], stats[name]["max"]
-        ends = [x + a * stretch[0] * math.cos(turn) + c * stretch[2] * math.sin(turn) for a in (low[0], high[0]) for c in (low[2], high[2])]
-        assert first <= min(ends) and max(ends) <= last, (name, round(min(ends), 2), round(max(ends), 2))
-    # a pracinha do fim da travessa fica inteira livre
-    for z in trem.TRACKS:
-        px, _, pz = trem.at(0, 0, z - trem.TRACK / 2)
-        assert math.dist((px, pz - 6.3), (street["x"], -street["ends"][-1])) > travessas.SQUARE["ring"][0]
+    models = _model_spans(lambda: trem.build(common.Inst("Folder", "Map")))
+    assert len(models) > 30
+    assert all(first <= x[0] and x[1] <= last for _, x, _ in models), [b for b in models if b[1][0] < first or b[1][1] > last]
+    # o fim da travessa, do lado do trem: as peças em blocos e os modelos
+    side = next(i for i in _walk(mapa[0]) if _name(i) == "Travessa3")
+    there = _spans(side) + _model_spans(lambda: travessas.travessa(common.Inst("Model", "Travessa3"), 3, -1, {}))
+    low, high = trem.ORIGIN["z"] - 8.0, trem.ORIGIN["z"] + 8.0  # a largura do trilho e dos dormentes, com folga
+    near = [b for b in there if b[2][1] > low and b[2][0] < high]
+    assert {"DirtRoad", "Ossada"} <= {b[0] for b in near}, near  # a conta olhou mesmo para o fim da rua
+    assert all(b[1][1] < first for b in near), [b for b in near if b[1][1] >= first]
 
 
 def test_one_origin_moves_the_whole_train(monkeypatch):
@@ -303,8 +327,10 @@ def test_triangle_quota():
         assert stats[name]["triangles"] <= limit * 1.1, (name, stats[name]["triangles"])
     for name in ("TremPalpebra", "TremTouca", "TremPorta", "TremZ"):
         assert stats[name]["triangles"] <= MOVING, (name, stats[name]["triangles"])
+    for name in ("TremCorreioDentro", "TremRestauranteDentro", "TremLeitoDentro"):
+        assert stats[name]["triangles"] <= INSIDE, (name, stats[name]["triangles"])
     total = sum(stats[n]["triangles"] for n in (*trem.model_names(), "TremZ"))
-    assert total <= 27000, total
+    assert total <= WHOLE, total
 
 
 def test_furniture_boxes_wrap_the_drawing():

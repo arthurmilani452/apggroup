@@ -25,7 +25,7 @@ local MalaPanel = {}
 local C = UI.Colors
 local M = Config.Malas
 local INK, KRAFT, PAPER = Color3.fromHex("#2B2233"), Color3.fromHex("#D9A868"), Color3.fromHex("#FFF6DC")
-local SHADOW = Color3.fromHex("#5B3A24") -- o vulto dos achados que faltam, no papelão
+local MISSING, VACANT = 0.5, 0.17 -- o vulto dos achados que faltam e o da mala no lugar vago: quanto escurecem o papelão
 local TINT: { [string]: Color3 } = {
 	Comum = Color3.fromHex("#D08A45"), Rara = Color3.fromHex("#2F9BFF"), Epica = Color3.fromHex("#A24BFF"), Lendaria = Color3.fromHex("#FFB82E"),
 }
@@ -33,8 +33,8 @@ MalaPanel.Tint = TINT
 
 -- em pixels da tela de referência (1280 x 720)
 local K = {
-	W = 900, H = 606, TallH = 1180, NarrowW = 760, Gap = 10,
-	Card = 254, Row = 176, Name = 32, Chip = 54, Button = 50,
+	W = 900, H = 606, TallH = 1180, NarrowW = 760, Gap = 10, Top = 6, -- Top: o letreiro do quadro desce um tiquinho sobre a folha
+	Card = 284, Row = 226, Name = 34, Line = 36, Button = 54, ButtonTall = 66, -- Card e Line: tela deitada; Row e ButtonTall: em pé
 	Head = 30, Tile = 90, Foot = 48, FootTall = 84,
 }
 
@@ -57,24 +57,29 @@ local function mine(): MalaRules.State
 end
 
 -- letra escura no papel
-local function say(parent: Instance, name: string, text: string, z: number, big: boolean?): TextLabel
+local function say(parent: Instance, name: string, text: string, z: number, big: boolean?, most: number?): TextLabel
 	local label = UI.create("TextLabel", {
 		Name = name, BackgroundTransparency = 1, Font = if big then UI.TitleFont else UI.Font, Text = text, TextColor3 = INK, TextScaled = true, TextWrapped = true, ZIndex = z, Parent = parent,
-	}, { UI.create("UITextSizeConstraint", { MaxTextSize = if big then 34 else 25 }) })
+	}, { UI.create("UITextSizeConstraint", { MaxTextSize = most or (if big then 34 else 25) }) })
 	if big then
 		UI.level(label)
 	end
 	return label
 end
 
--- a plaquinha do que sai: o número grande e, embaixo, o que ele é
-local function chip(parent: Instance, name: string, icon: string, value: string, caption: string, color: Color3): Frame
+-- a plaquinha do que sai: o número grande e o que ele é: do lado dele (a linha inteira, na tela deitada) ou embaixo
+local function chip(parent: Instance, name: string, icon: string, value: string, caption: string, color: Color3, line: boolean): Frame
 	local box = UI.create("Frame", { Name = name, BackgroundColor3 = PAPER, Skin = false, ZIndex = 7, Parent = parent }, { UI.corner(12), UI.border(color, 3) })
-	PanelKit.Sticker(box, "Icon", icon, UDim2.new(0, 18, 0.5, 0), 40, 9, -8)
-	local top = say(box, "Value", value, 8, true)
-	top.Position, top.Size = UDim2.fromOffset(38, 3), UDim2.new(1, -42, 0, 28)
-	local low = say(box, "What", caption, 8)
-	low.Position, low.Size = UDim2.fromOffset(38, 30), UDim2.new(1, -42, 0, 22)
+	PanelKit.Sticker(box, "Icon", icon, if line then UDim2.new(0, 22, 0.5, 0) else UDim2.new(0, 28, 0.5, 0), if line then 40 else 54, 9, -8)
+	local top, low = say(box, "Value", value, 8, true, 40), say(box, "What", caption, 8, false, if line then 22 else 30)
+	if line then
+		top.Position, top.Size = UDim2.fromOffset(44, 3), UDim2.new(0, 76, 1, -6)
+		low.Position, low.Size = UDim2.fromOffset(126, 4), UDim2.new(1, -132, 1, -8)
+		top.TextXAlignment, low.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
+	else
+		top.Position, top.Size = UDim2.fromOffset(56, 5), UDim2.new(1, -64, 0.54, -5)
+		low.Position, low.Size = UDim2.new(0, 56, 0.54, 0), UDim2.new(1, -64, 0.46, -7)
+	end
 	return box
 end
 
@@ -102,7 +107,7 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 	local picked: string? = nil -- o achado escolhido
 	local ticking = true
 	local panel = PanelKit.Shell({
-		Name = "MalaPanel", Width = K.W, Height = K.H, TallHeight = K.TallH, Title = Locale.T("MALA_TITLE"), Theme = "estante", HeaderColor = Color3.fromHex("#FF7A1F"),
+		Name = "MalaPanel", Width = K.W, Height = K.H, TallHeight = K.TallH, Title = Locale.T("MALA_TITLE"), Theme = "estante",
 		OnClose = function()
 			shell, repaint, ticking = nil, nil, false
 		end,
@@ -134,13 +139,12 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 			table.insert(card.Parts, object)
 			return object
 		end
-		-- em pé: o desenho de um lado, o resto do outro
-		local left, top, side = 14, 12 + K.Name, if narrow then h - 28 else w - 28
-		local artH = if narrow then h - 28 else h - top - K.Chip - K.Button - 28
-		local x, wide = if narrow then left + side + 12 else left, if narrow then w - side - 40 else w - 28
+		-- em pé: o desenho de um lado, o resto do outro; deitado: o desenho no alto e o resto embaixo
+		local side = if narrow then h - 28 else w - 28
+		local x, wide = if narrow then side + 26 else 14, if narrow then w - side - 40 else w - 28
 		if not one then
 			card.Rim(KRAFT)
-			local shape = put(MalaModel.Picture(host, "MalaComum", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if hint then -34 else -14), Size = UDim2.fromOffset(math.min(w, h) * 0.52, math.min(w, h) * 0.52), ZIndex = 6 }, KRAFT))
+			local shape = put(MalaModel.Picture(host, "MalaComum", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if hint then -34 else -14), Size = UDim2.fromOffset(math.min(w, h) * 0.52, math.min(w, h) * 0.52), ZIndex = 6 }, VACANT))
 			if narrow then
 				shape.Position = UDim2.new(0, 14 + side / 2, 0.5, 0)
 			end
@@ -158,24 +162,29 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 		end
 		local tint = TINT[one.Kind]
 		card.Rim(tint)
-		local art = put(PanelKit.Plate(host, "Art", tint, { Position = UDim2.fromOffset(left, if narrow then 14 else top), Size = UDim2.fromOffset(side, artH), Radius = 14, ZIndex = 6 }))
-		local size = math.min(side * 1.02, artH * 1.24)
-		local picture = put(MalaModel.Picture(host, "Mala" .. one.Kind, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(left + side / 2, art.Position.Y.Offset + artH / 2), Size = UDim2.fromOffset(size, size), ZIndex = 7 }))
-		put(UI.label({ Name = "KindName", Position = UDim2.fromOffset(x, 9), Size = UDim2.fromOffset(wide, K.Name), Text = Locale.T("MALA_NAME_" .. one.Kind), Font = UI.TitleFont, TextColor3 = tint, StrokeThickness = 3, ZIndex = 8, Parent = host }))
+		local tall = if narrow then K.ButtonTall else K.Button
+		local y = h - tall - 12 -- o botão, ou a barra do tempo
+		local lines = if narrow then 0 else 2 * K.Line + 6
+		local artY, artH = if narrow then 14 else 12, if narrow then side else y - lines - 28
+		put(PanelKit.Plate(host, "Art", tint, { Position = UDim2.fromOffset(14, artY), Size = UDim2.fromOffset(side, artH), Radius = 14, ZIndex = 6 }))
+		-- deitado, o nome vai por cima do alto do desenho e a mala fica logo embaixo dele
+		local size = if narrow then side * 1.02 else artH * 1.12
+		local picture = put(MalaModel.Picture(host, "Mala" .. one.Kind, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(14 + side / 2, artY + artH * (if narrow then 0.5 else 0.62)), Size = UDim2.fromOffset(size, size), ZIndex = 7 }))
+		put(UI.label({ Name = "KindName", Position = UDim2.fromOffset(x, if narrow then 10 else 15), Size = UDim2.fromOffset(wide, K.Name), Text = Locale.T("MALA_NAME_" .. one.Kind), Font = UI.TitleFont, TextColor3 = if narrow then tint else Color3.new(1, 1, 1), StrokeThickness = 3, ZIndex = 8, Parent = host }))
 
 		-- o que tem dentro: o dinheiro é certo; o achado tem uma chance
 		local worth = latest and latest.Malas and latest.Malas.Worth and latest.Malas.Worth[one.Kind]
-		local chipY, half = if narrow then 12 + K.Name + 2 else h - K.Chip - K.Button - 20, (wide - 8) / 2
-		local cash = put(chip(host, "Cash", "malote", if type(worth) == "number" then PanelKit.Money(worth) else "$", Locale.T("MALA_CASH_SURE"), tint))
-		cash.Position, cash.Size = UDim2.fromOffset(x, chipY), UDim2.fromOffset(half, K.Chip)
+		local chipY = if narrow then 14 + K.Name else y - lines - 8
+		local chipW, chipH = if narrow then (wide - 8) / 2 else wide, if narrow then y - chipY - 8 else K.Line
+		local cash = put(chip(host, "Cash", "malote", if type(worth) == "number" then PanelKit.Money(worth) else "$", Locale.T("MALA_CASH_SURE"), tint, not narrow))
+		cash.Position, cash.Size = UDim2.fromOffset(x, chipY), UDim2.fromOffset(chipW, chipH)
 		local rich = #MalaRules.Best(state.Found, one.Kind) == 0 -- já tem todos os que ela traria
 		local find = put(chip(host, "Find", "kit_i_estrela", Locale.T("MALA_FIND_CHANCE", { n = math.floor(M.Kinds[one.Kind].Find * 100 + 0.5) }),
-			if rich then Locale.T("MALA_FIND_MORE", { n = math.floor(M.Twice * 100 + 0.5) }) else Locale.T("MALA_FIND_WHAT"), tint))
-		find.Position, find.Size = UDim2.fromOffset(x + half + 8, chipY), UDim2.fromOffset(half, K.Chip)
+			if rich then Locale.T("MALA_FIND_MORE", { n = math.floor(M.Twice * 100 + 0.5) }) else Locale.T("MALA_FIND_WHAT"), tint, not narrow))
+		find.Position, find.Size = if narrow then UDim2.fromOffset(x + chipW + 8, chipY) else UDim2.fromOffset(x, chipY + chipH + 6), UDim2.fromOffset(chipW, chipH)
 
-		local y = h - K.Button - 12
 		if one.Ready + 1 <= Workspace:GetServerTimeNow() then
-			local button = put(UI.button({ Name = if panel.Body:FindFirstChild("Primary", true) then "Open" else "Primary", Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide, K.Button), BackgroundColor3 = C.Buy, Radius = 14, ZIndex = 8, Parent = host }, Locale.T("MALA_OPEN"), function()
+			local button = put(UI.button({ Name = if panel.Body:FindFirstChild("Primary", true) then "Open" else "Primary", Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide, tall), BackgroundColor3 = C.Buy, Radius = 14, ZIndex = 8, Parent = host }, Locale.T("MALA_OPEN"), function()
 				PanelKit.CloseCurrent()
 				open(slot)
 			end))
@@ -184,9 +193,11 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 				UI.pulse(picture, 0.14)
 			end
 		else
-			local tube, level = Toy.Tube(host, { Name = "Clock", Position = UDim2.fromOffset(x, y + 6), Size = UDim2.new(0, wide, 0, K.Button - 10), ZIndex = 8 }, tint)
+			-- o cadeado, e o tempo por cima da barra: só o número, para a barra aparecer
+			local tube, level = Toy.Tube(host, { Name = "Clock", Position = UDim2.fromOffset(x, y + 5), Size = UDim2.new(0, wide, 0, tall - 10), ZIndex = 8 }, tint)
 			put(tube)
-			local text = put(UI.label({ Name = "Left", Position = UDim2.fromOffset(x + 10, y + 8), Size = UDim2.fromOffset(wide - 20, K.Button - 14), Text = "", Font = UI.TitleFont, StrokeThickness = 2.5, ZIndex = 11, Parent = host }))
+			put(PanelKit.Sticker(host, "Lock", "kit_i_cadeado", UDim2.fromOffset(x + tall * 0.42, y + tall / 2 - 1), tall * 0.94, 12, -8))
+			local text = put(UI.label({ Name = "Left", Position = UDim2.fromOffset(x + tall * 0.9, y + 8), Size = UDim2.fromOffset(wide - tall * 1.2, tall - 16), Text = "", Font = UI.TitleFont, StrokeThickness = 3, ZIndex = 11, Parent = host }))
 			card.Text, card.Fill, card.Ready = text, level, one.Ready
 		end
 	end
@@ -197,7 +208,7 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 		for _, card in cards do
 			if card.Text then
 				local left = card.Ready - now
-				card.Text.Text = Locale.T("MALA_LEFT", { time = MalaRules.Clock(left) })
+				card.Text.Text = MalaRules.Clock(left)
 				if card.Fill then
 					card.Fill(1 - left / M.Kinds[card.Kind].Time)
 				end
@@ -230,7 +241,7 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 		local rows = #M.Finds / cols
 		local below = K.Head + rows * tile + (rows - 1) * gap + gap + footH
 		local cardW = if narrow then wide else (wide - (M.Slots - 1) * gap) / M.Slots
-		local cardH = if narrow then math.min(K.Row, (high - below - M.Slots * gap) / M.Slots) else math.min(K.Card, high - below - gap)
+		local cardH = if narrow then math.min(K.Row, (high - below - K.Top - M.Slots * gap) / M.Slots) else math.min(K.Card, high - below - K.Top - gap)
 		local place = table.concat({ wide, high, MalaRules.Encode(state), tostring(latest and latest.Malas and latest.Malas.Worth and latest.Malas.Worth.Comum) }, "|")
 		local ready = {}
 		for slot = 1, M.Slots do
@@ -244,7 +255,7 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 			for slot, card in cards do
 				local one = MalaRules.At(state, slot)
 				card.Kind = if one then one.Kind else ""
-				card.Frame.Position = if narrow then UDim2.fromOffset(0, (slot - 1) * (cardH + gap)) else UDim2.fromOffset((slot - 1) * (cardW + gap), 0)
+				card.Frame.Position = if narrow then UDim2.fromOffset(0, K.Top + (slot - 1) * (cardH + gap)) else UDim2.fromOffset((slot - 1) * (cardW + gap), K.Top)
 				card.Frame.Size = UDim2.fromOffset(cardW, cardH)
 				fill(slot, one, state, cardW, cardH, narrow, not one and not hinted)
 				hinted = hinted or not one
@@ -273,7 +284,7 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 				end)
 				button:SetAttribute("PressSound", "UiTab");
 				(button:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if have then tint else INK
-				MalaModel.Picture(button, "Achado" .. find.Id, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -2), Size = UDim2.new(1, -8, 1, -8), ZIndex = 7 }, if have then nil else SHADOW)
+				MalaModel.Picture(button, "Achado" .. find.Id, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -2), Size = UDim2.new(1, -8, 1, -8), ZIndex = 7 }, if have then nil else MISSING)
 				tiles[find.Id] = button
 			end
 			foot.Size = UDim2.new(1, 0, 0, footH)

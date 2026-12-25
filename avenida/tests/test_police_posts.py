@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(AVENIDA, "builder"))
 sys.path.insert(0, HERE)
 
 import build  # noqa: E402
+import common  # noqa: E402
 from test_builder import _attrs, _box, _flag, _kids, _lanes, _name, _prop, _seg_point, _walk  # noqa: E402
 
 ZONES = (2, 3, 4, 5, 6)
@@ -117,10 +118,10 @@ def test_car_anchor_and_hitbox_clear_of_lanes(tmp_path):
             for k in range(n + 1):
                 x, zz = a[0] + (b[0] - a[0]) * k / n, a[2] + (b[2] - a[2]) * k / n
                 assert not _inside(rect, x, zz, pad=1.0), (z, a, b)
-        # o carro está na rua (|z| menor que a calçada) e perto do posto da zona
+        # o carro está na rua (|z| menor que a meia pista) e perto do posto da zona
         cx, _, cz = _box(hit)[0]
         px, _, pz = _box(police[f"Post_{z}"])[0]
-        assert abs(cz) < 18.0 and math.hypot(cx - px, cz - pz) < 25.0, (z, cx, cz, px, pz)
+        assert abs(cz) < common.MAP["AvenueWidth"] / 2 and math.hypot(cx - px, cz - pz) < 25.0, (z, cx, cz, px, pz)
         assert (cz > 0) == (pz > 0)
 
 

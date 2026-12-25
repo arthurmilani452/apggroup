@@ -2,6 +2,14 @@
 -- (os laços de avenida/art/sons). Gerado por tools/roblox_assets.py (rodar de novo pula os nomes que já têm ID).
 -- Nome sem ID: a tela mostra um rótulo de texto; som sem ID fica mudo.
 local AssetIds: { [string]: string } = {
+	achado_caneca_do_chefe = "",
+	achado_chule_engarrafado = "",
+	achado_coxinha_de_diamante = "",
+	achado_dentadura_de_ouro = "",
+	achado_meia_da_sorte = "",
+	achado_ovo_frito_de_cristal = "",
+	achado_pato_real = "",
+	achado_peruca_do_prefeito = "",
 	ajustes = "rbxassetid://114474478932578",
 	amigos = "rbxassetid://80953792174166",
 	arcade = "rbxassetid://102928013901738",
@@ -90,6 +98,10 @@ local AssetIds: { [string]: string } = {
 	ladrilho_calcada = "rbxassetid://131681089432017",
 	loja = "rbxassetid://136789134093397",
 	lua = "rbxassetid://122836891465499",
+	mala_comum = "",
+	mala_epica = "",
+	mala_lendaria = "",
+	mala_rara = "",
 	malote = "rbxassetid://139866255984951",
 	mood_algema = "rbxassetid://78491535151189",
 	mood_bravo = "rbxassetid://97657817817798",

@@ -20,7 +20,7 @@ import world  # noqa: E402
 from PIL import Image  # noqa: E402
 
 AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
-PICTURES = ("chao_neon", "reflexo_neon", "reflexo_faixas", "poca_neon")
+PICTURES = ("chao_neon", "reflexo_neon", "reflexo_faixas", "poca_neon", "mural_beco", "vidro_beco")
 DRAFT = {name: f"rbxassetid://{9101 + k}" for k, name in enumerate(PICTURES)}  # IDs de mentira: as imagens novas "enviadas"
 
 
@@ -51,13 +51,13 @@ def _build(ids):
 
 @pytest.fixture(scope="module")
 def sent():
-    """O mapa com as quatro imagens enviadas (IDs de mentira)."""
+    """O mapa com as seis imagens enviadas (IDs de mentira)."""
     return _build({**build.read_asset_ids(), **DRAFT})
 
 
 @pytest.fixture(scope="module")
 def draft():
-    """O mapa com as quatro imagens ainda sem ID."""
+    """O mapa com as seis imagens ainda sem ID."""
     return _build({k: v for k, v in build.read_asset_ids().items() if k not in PICTURES})
 
 
@@ -164,7 +164,8 @@ def test_floor_is_the_same_part_with_the_new_stone(sent, draft, before):
 
 def test_everything_else_stays_where_it_was(sent, before):
     """Fora da Cidade Neon nada muda: as mesmas peças, no mesmo lugar (o neon_chao não sorteia com o RNG do mapa). Dentro dela, os prédios,
-    os telões, as escadas e o céu ficam; só anda a barraquinha do beco e os hologramas."""
+    os telões, as escadas e o céu ficam; só andam os hologramas, e das quatro barraquinhas iguais da calçada ficam duas: uma do outro lado
+    da avenida, onde já estava, e a do beco."""
     def rows(m, names):
         return [(g.name, i.name, _pos(i), _size(i)) for g in m.children if g.name in names for i in _walk(g) if "Size" in i.props and "CFrame" in i.props]
     others = {g.name for g in before[0].children} - {"Zone4Decor", "Checker"}
@@ -174,7 +175,10 @@ def test_everything_else_stays_where_it_was(sent, before):
         return sorted(neon_chao._spot(c) for c in _zone4(m).children if c.name == name)
     for name in ("NeonTower", "NeonScreen", "NeonSpire", "Ladder", "Searchlight", "SkyRoutes"):
         assert spots(sent[0], name) == spots(before[0], name), name
-    assert len(set(spots(sent[0], "FoodStall")) ^ set(spots(before[0], "FoodStall"))) == 2  # uma barraquinha mudou de lugar
+    was, now = spots(before[0], "FoodStall"), spots(sent[0], "FoodStall")
+    assert len(was) == 4 and len(now) == 2
+    (kept,), (new,) = set(now) & set(was), set(now) - set(was)
+    assert kept[2] < 0 and (new[0], new[2]) == neon_chao.STALL[:2]
 
 
 # ---------------------------------------------------------------------------- menos letreiro, uma cor por quarteirão
@@ -306,6 +310,94 @@ def test_puddles_lie_on_free_ground(sent):
         assert all(math.hypot(_pos(a)[0] - _pos(b)[0], _pos(a)[2] - _pos(b)[2]) > 18 for b in puddles[:i])
 
 
+# ---------------------------------------------------------------------------- o beco atrás do Arcade
+
+def _holds(m):
+    return {c.name: c for c in _new(m).children if c.cls == "Model"}
+
+
+def _box(p):
+    """O meio e o tamanho no mundo de uma peça girada de 90 em 90 graus."""
+    r, s = p.props["CFrame"].r, _size(p)
+    return _pos(p), tuple(sum(abs(r[3 * i + j]) * s[j] for j in range(3)) for i in range(3))
+
+
+def test_alley_models_have_blocks_and_never_block_the_way(sent, draft):
+    """O BecoArcade, o gato e os dois cavaletes entram por âncora, com a versão em blocos por baixo e ID 0 até o envio; nada disso colide (o
+    beco é rota de fuga), e o chão do corredor, do lado de fora do rodapé, fica livre até o alto da cabeça."""
+    text = open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8").read()
+    with open(os.path.join(AVENIDA, "art", "blender", "out", "models.json"), encoding="utf-8") as f:
+        rows = {r["name"]: r for r in json.load(f)}
+    for m, _ in (sent, draft):
+        names = [h.attributes["Model3D"] for h in _new(m).children if h.cls == "Model" and h.name != "StringLights"]
+        assert sorted(names) == ["BecoArcade", "GatoBandido", "PlacaMolhado", "PlacaMolhado"]
+        for p in _walk(_new(m)):
+            if "Size" in p.props and "CFrame" in p.props:
+                assert p.props["CanCollide"] is False, p.name
+        for hold in (h for h in _new(m).children if h.cls == "Model"):
+            assert any("Size" in p.props and p.name != "Anchor" and p.props.get("Transparency", 0) == 0 for p in hold.children), hold.name
+    for name in ("BecoArcade", "GatoBandido", "PlacaMolhado"):
+        assert re.search(rf"\t{name} = \d+,", text), name
+        assert rows[name]["triangles"] <= rows[name]["limit"] and rows[name]["pivot"], name
+    assert sum(rows[n]["triangles"] for n in ("BecoArcade", "GatoBandido", "PlacaMolhado")) < 5000  # a cota da frente no contrato
+    for p in _walk(_holds(sent[0])["BecoParede"]):
+        if "CFrame" in p.props and p.name not in ("Anchor", "Grelha"):
+            (x, y, z), size = _box(p)
+            if z > neon_chao.ALLEY[1] and y - size[1] / 2 < 6:
+                assert z + size[2] / 2 < neon_chao.ALLEY[1] + 1.2, p.name
+
+
+def test_the_lamp_is_in_the_hand_of_the_mural(sent, draft):
+    """A lâmpada de verdade sai da parede no ponto pintado como a mão do mico: o mesmo número no desenho da imagem (mural_beco.py), no
+    modelo (Beco.py) e no mapa. Sem a imagem, a lua rosa fica atrás dela."""
+    def number(path, name):
+        text = open(os.path.join(AVENIDA, *path), encoding="utf-8").read()
+        return tuple(float(v) for v in re.search(rf"^{name} = \(([^)]*)\)", text, re.M).group(1).split(","))
+    painted, model = number(("art", "checker", "mural_beco.py"), "BULB"), number(("art", "blender", "Beco.py"), "BULB")
+    (u, v), (w, h) = neon_chao.MURAL["at"], neon_chao.MURAL["size"]
+    assert model == neon_chao.BULB and (u - w / 2 + painted[0], v + h / 2 - painted[1]) == pytest.approx(model[:2], abs=0.02)
+    assert number(("art", "blender", "Beco.py"), "GRATE") == neon_chao.GRATE
+    wide, tall = Image.open(os.path.join(AVENIDA, "art", "checker", "mural_beco.png")).size
+    assert wide / tall == pytest.approx(w / h, abs=0.001)
+    for m, bare in ((sent[0], False), (draft[0], True)):
+        (p,) = _sheets(m, "BecoMural")
+        assert p.props["Transparency"] == 1 and len(_labels(p)) == (0 if bare else 1) and len(_sheets(m, "BecoLua")) == bare
+        x, _, z = _pos(p)
+        assert z > neon_chao.ALLEY[1] and x + w / 2 < neon_chao.ALLEY[0] + 18
+        assert [c.props["Shadows"] for c in p.children if c.cls == "SpotLight"] == [False]
+
+
+def test_glass_windows_light_the_corridor(sent, draft):
+    """O corredor não é uma parede lisa e escura: duas janelas de tijolo de vidro, no alto (ninguém tenta entrar), acesas por dentro, cada uma
+    com uma luz morna na frente. Sem a imagem, a chapa acesa."""
+    for m, bare in ((sent[0], False), (draft[0], True)):
+        panes = _sheets(m, "BecoVidro")
+        assert len(panes) == 2
+        for p in panes:
+            assert len(_labels(p)) == (0 if bare else 1) and p.props.get("Transparency", 0) == (0 if bare else 1)
+            assert _pos(p)[1] - _size(p)[1] / 2 > 6
+            (light,) = [i for i in _walk(p) if i.cls == "PointLight"]
+            assert light.props["Shadows"] is False and light.props["Range"] <= 16
+
+
+def test_the_cat_lies_on_the_air_conditioner(sent):
+    """O gato mora em cima do ar-condicionado do lado do Arcade: o pé da âncora dele no tampo do aparelho, a cara para a travessa, o rabo no
+    eixo do modelo e uma luz fraca embaixo, para quem passa na avenida ver."""
+    cat = _holds(sent[0])["GatoDoBeco"]
+    (at,) = [p for p in cat.children if p.name == "Anchor"]
+    cx, cy, cz = _pos(at)
+    ((x, y, z), (_, tall, deep)) = min(((b[1], b[2]) for b in sent[1] if b[0] == "Body"), key=lambda b: math.dist(b[0], (cx, cy, cz)))  # o corpo do aparelho
+    assert abs(cx - x) < deep / 2 and abs(cz - z) < 0.1 and cy == pytest.approx(y + tall / 2, abs=0.05)
+    r = at.props["CFrame"].r
+    assert (-r[2], -r[8]) == pytest.approx((1, 0), abs=1e-6)  # -Z, a frente, para +X
+    with open(os.path.join(AVENIDA, "art", "blender", "out", "models.json"), encoding="utf-8") as f:
+        axis = next(r for r in json.load(f) if r["name"] == "GatoBandido")["spin_axes"]["Rabo"]
+    assert (axis["point"], axis["axis"]) == ([*neon_chao.CAT["tail"][0]], [*neon_chao.CAT["tail"][1]])
+    assert cat.attributes["Sway"] == "Rabo:9"
+    (light,) = [i for i in _walk(cat) if i.cls == "PointLight"]
+    assert light.props["Shadows"] is False
+
+
 # ---------------------------------------------------------------------------- a conta das peças e a prévia
 
 def test_more_pieces_leave_than_come_in(sent, draft, before):
@@ -336,5 +428,6 @@ def test_preview_shows_the_wet_floor(tmp_path):
     assert floor["image"] == "chao_neon" and floor["tile"] == [16, 16] and floor["alpha"] == 1
     shine = [p for p in data["pools"] if p.get("always")]
     assert sum(p["image"] == "poca_neon" for p in shine) == 8 and all(p["order"] == 0 for p in shine if p["image"] == "poca_neon")
-    assert {p["image"] for p in shine} == set(PICTURES) - {"chao_neon"}
-    assert not any(p.get("always") for p in data["pools"] if p["image"] == "poca_luz")
+    # de dia também só o que tem Shine: as folhas daqui e a luz dos balcões das lojas (shops.py); a luz redonda dos postes apaga
+    assert {p["image"] for p in shine} - {"poca_luz"} == set(PICTURES) - {"chao_neon"}
+    assert any(not p.get("always") for p in data["pools"] if p["image"] == "poca_luz")

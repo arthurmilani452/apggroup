@@ -36,9 +36,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
+import bmesh  # noqa: E402
 import Letras3D as L  # noqa: E402
 from CasaDentroB import GLASS, NEON, Cena  # noqa: E402  (o Model com um frame dentro do outro e as faces de um lado só)
-from mathutils import Matrix, Vector  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 with open(os.path.join(HERE, "trem.json"), encoding="utf-8") as _f:
     MEDIDAS = json.load(_f)
@@ -60,12 +61,51 @@ LUZ = C(255, 220, 140)
 CIMA, BAIXO = (0, 1, 0), (0, -1, 0)
 
 
+LISO = math.radians(75)  # viradas mais abertas que isto saem redondas; o resto (a quina de uma tábua, o canto de uma caixa) fica vivo
+
+
 class Peca(Cena):
+    def realize(self):
+        objetos = super().realize()
+        for o in objetos:
+            arredonda(o.data)
+        return objetos
+
     def anel_xy(self, label, cor, pos, r0, r1, seg, toward=(0, 0, 1)):
         """A argola chapada em pé, de frente para toward."""
         ang = [2 * math.pi * k / seg for k in range(seg + 1)]
         a, b = ([(pos[0] + r * math.cos(t), pos[1] + r * math.sin(t), pos[2]) for t in ang] for r in (r0, r1))
         self.fita(label, cor, a, b, toward)
+
+
+def arredonda(mesh):
+    """O sombreado redondo com poucos triângulos: em cada canto, a normal é a média das faces que viram pouco (LISO), pesada pela área e pelo
+    ângulo de cada uma. A face grande manda: ela continua reta e o chanfro em volta vira uma beirada redonda; a bolinha de oito lados fica lisa."""
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.normal_update()
+    normais = {}
+    for v in bm.verts:
+        dono = {f.index: f.index for f in v.link_faces}  # as faces do mesmo lado de uma quina viva formam um grupo
+
+        def acha(i):
+            while dono[i] != i:
+                i = dono[i]
+            return i
+
+        for e in v.link_edges:
+            if len(e.link_faces) == 2 and e.calc_face_angle(math.pi) <= LISO:
+                f, g = e.link_faces
+                dono[acha(f.index)] = acha(g.index)
+        soma = {}
+        for canto in v.link_loops:
+            f = canto.face
+            soma[acha(f.index)] = soma.get(acha(f.index), Vector()) + f.normal * (f.calc_area() * canto.calc_angle())
+        for f in v.link_faces:
+            n = soma[acha(f.index)]
+            normais[(f.index, v.index)] = tuple(n.normalized() if n.length > 1e-12 else f.normal)
+    bm.free()
+    mesh.normals_split_custom_set([normais[(p.index, mesh.loops[k].vertex_index)] for p in mesh.polygons for k in p.loop_indices])
 
 
 def mix(a, b, t):
@@ -159,14 +199,6 @@ def friso(m, label, cor, u0, u1, v, face, alt=0.4, sai=0.2):
     perfil = [(-alt / 2, 0.0), (-alt * 0.26, sai), (alt * 0.26, sai), (alt / 2, 0.0)]
     a, b = ([to3(u, v + q, -h) for q, h in perfil] for u in (u0, u1))
     m.fita(label, cor, a, b, lambda q: Vector(olha) * 3 + Vector((0, q.y - v, 0)))
-
-
-def coluna(m, label, cor, u, v0, v1, face, larg=0.6, sai=0.2):
-    """A coluninha chata em pé, encostada na parede."""
-    to3, olha = face
-    perfil = [(-larg / 2, 0.0), (-larg * 0.3, sai), (larg * 0.3, sai), (larg / 2, 0.0)]
-    a, b = ([to3(u + q, v, -h) for q, h in perfil] for v in (v0, v1))
-    m.cru(label, cor, [[a[k], a[k + 1], b[k + 1], b[k]] for k in range(3)], olha)
 
 
 def almofada(m, label, cor, u0, u1, v0, v1, face, sai=0.12, b=0.22):
@@ -292,12 +324,6 @@ def chassi(m, comp, cor=FERRO, label="Baixo"):
             m.barra(label, cor, (0.4, 0.6, 2.2), pos=(s * (FORA - 0.2), 0.95, z), r=0.14)
 
 
-def areia(m, montes):
-    """Os montinhos que o vento deixou: (x, z, meia largura, altura, meio comprimento)."""
-    for i, (x, z, a, h, b) in enumerate(montes):
-        m.blob("Areia", AREIA, 1.0, pos=(x, -0.12, z), scale=(a, h, b), subdivisions=2, lumps=0.06, seed=7 + i, floor=-0.3)
-
-
 def lua(m, label, cor, u, v, r, face, sai=0.16, n=13):
     """A lua minguante em relevo: a cara e a beirada."""
     fora = [(u + r * math.cos(math.radians(a)), v + r * math.sin(math.radians(a))) for a in [55 + 250 * k / n for k in range(n + 1)]]
@@ -312,7 +338,6 @@ def relevo(m, label, cor, fora, dentro, face, sai=0.16, **mat):
     volta = dentro[::-1]
     m.fita(label, cor, [to3(u, v, -sai) for u, v in fora], [to3(u, v, -sai) for u, v in volta], olha, **mat)
     laco = fora + dentro
-    meio = Vector((sum(p[0] for p in laco) / len(laco), sum(p[1] for p in laco) / len(laco)))
     area = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(laco, laco[1:] + laco[:1]))
     for p, q in zip(laco, laco[1:] + laco[:1]):
         d = (Vector(q) - Vector(p)) * (1 if area > 0 else -1)
@@ -374,7 +399,7 @@ def frente(m):
         m.box("Ouro", OURO, (0.95, 0.2, 0.2), pos=(0.5 * math.cos(r), EIXO + 0.5 * math.sin(r), -14.64), rot=(0, 0, a))
     # a chaminé de balão
     cx, cy, cz = MEDIDAS["chamine"]
-    m.lathe("Chamine", FERRO, [(1.55, -5.2), (1.15, -4.7), (0.98, -3.2), (2.0, -1.7), (2.16, -1.1), (1.62, -0.3), (1.62, 0.0), (1.2, 0.0)], pos=(cx, cy, cz), segments=16)
+    m.lathe("Chamine", FERRO, [(1.55, -5.2), (1.1, -4.6), (0.98, -3.2), (2.0, -1.7), (2.16, -1.1), (1.64, -0.2), (1.2, 0.0)], pos=(cx, cy, cz), segments=16)
     cinta(m, "Ouro", OURO, 2.06, 0.46, 0.22, pos=(cx, cy - 1.3, cz), axis="Y", seg=16)
     cinta(m, "Ouro", OURO, 1.06, 0.36, 0.2, pos=(cx, cy - 4.45, cz), axis="Y", seg=12)
     # o suporte do farol (o farol de verdade é a TremPalpebra)
@@ -384,7 +409,7 @@ def frente(m):
 
 def caldeira(m):
     """A caldeira verde com as cintas douradas, o domo, o apito, o sino e os canos."""
-    m.cylinder("Caldeira", VERDE, 15.2, CALDEIRA, pos=(0, EIXO, -1.0), axis="Z", segments=20)
+    m.cylinder("Caldeira", VERDE, 14.7, CALDEIRA, pos=(0, EIXO, -1.25), axis="Z", segments=20)
     for z in (-8.5, -3.9, 0.9, 5.7):
         cinta(m, "Ouro", OURO, CALDEIRA - 0.02, 0.5, 0.16, pos=(0, EIXO, z), seg=8, a0=18, a1=162)
     m.lathe("Ouro", OURO, [(1.75, 0.0), (1.58, 0.5), (1.5, 1.6), (1.0, 2.4), (0.0, 2.7)], pos=(0, EIXO + CALDEIRA - 0.45, -1.7), segments=13)
@@ -429,7 +454,7 @@ def rodas(m):
         m.sweep("Biela", FERRO_L, [(s * 5.0, 1.75, -0.4), (s * 5.0, 2.1, -9.2)], 0.2, segments=5, caps=False)
         m.lathe("Cilindro", VERDE_D, [(0.0, -1.9), (1.05, -1.75), (1.25, -1.5), (1.25, 1.7)], pos=(s * 4.35, 2.1, -10.9), rot=(90, 0, 0), segments=12)
         for z in (-12.1, -9.6):
-            m.lathe("Ouro", OURO, [(1.24, -0.22), (1.42, 0.0), (1.24, 0.22)], pos=(s * 4.35, 2.1, z), rot=(90, 0, 0), segments=12)
+            cinta(m, "Ouro", OURO, 1.24, 0.46, 0.18, pos=(s * 4.35, 2.1, z), seg=12)
     # a trava de roda: ele está mal estacionado faz cem anos
     with m.em((-4.75, 1.0, 4.6), (0, -90, 0)):  # +Z para fora, na rua
         m.barra("Trava", AMARELO, (5.6, 0.7, 0.6), pos=(0, 0.95, 0.35), r=0.2, rot=(0, 0, -14), axis="X")
@@ -449,7 +474,7 @@ def nome_do_trem(m):
     for lingua, linhas in (("Pt", (("EXPRESSO", 1.1, 6.95, 8.2), ("Cochilo", 2.1, 5.2, 11.0))), ("En", (("THE SNOOZE", 1.1, 6.95, 9.4), ("Express", 2.1, 5.2, 10.8)))):
         for i, (texto, alt, v, larg) in enumerate(linhas):
             L.nome(m, "Nome" + lingua, texto, "Shrikhand-Regular" if i else "LilitaOne-Regular", alt, pos=(-0.55 if i else -0.2, v, 4.95), cor=OURO if i else CREME,
-                   largura=larg, fundo=0.16, bisel=0.0, frente=L.OLHA_X, tol=0.045, espaco=1.05)
+                   largura=larg, fundo=0.16, bisel=0.0, frente=L.OLHA_X, tol=0.06, espaco=1.05)
     face = por_fora(1, 4.95)
     lua(m, "Friso", CREME, 3.4, 6.05, 1.5, face)
     for u, v, t in ((0.9, 5.4, 1.0), (-0.9, 6.0, 1.35), (-3.2, 6.6, 1.75)):
@@ -463,11 +488,12 @@ def cabine(m):
     for s in (-1, 1):
         for face, ini, cor, lab in ((por_fora(s), -s, VERDE, "Casca"), (por_dentro(s), s, CREME, "Cabine")):
             us = sorted((ini * CAB0, ini * CAB1))
-            jan = vao(ini * (CAB0 + 2.75), 1.45, 6.1, 9.5, 0.9, 3)
-            ent_ = vao(ini * ent, PORTA_W / 2, PISO, PISO + PORTA_H, 1.1, 3)
+            jan = vao(ini * (CAB0 + 2.75), 1.45, 6.1, 9.5, 0.9, 5)
+            ent_ = vao(ini * ent, PORTA_W / 2, PISO, PISO + PORTA_H, 1.1, 5)
             parede(m, lab, cor, *us, PISO, PAREDE, sorted((jan, ent_), key=lambda q: q[0][0]), face)
-            moldura(m, lab, OURO if lab == "Casca" else MADEIRA, jan, face, 0.4, 0.2)
-            moldura(m, lab, OURO if lab == "Casca" else MADEIRA, ent_, face, 0.4, 0.2, fechada=False)
+            tiras = 2 if lab == "Casca" else 1
+            moldura(m, lab, OURO if lab == "Casca" else MADEIRA, jan, face, 0.4, 0.2, tiras=tiras)
+            moldura(m, lab, OURO if lab == "Casca" else MADEIRA, ent_, face, 0.4, 0.2, fechada=False, tiras=tiras)
             if lab == "Casca":
                 batente(m, lab, CREME, jan, face)
                 batente(m, lab, CREME, ent_, face, base=False)
@@ -478,7 +504,7 @@ def cabine(m):
         for z in (CAB0, CAB1):  # os cantos redondos
             quina(m, "Casca", CREME, s * FORA, z, s, -1 if z < meio else 1)
     # a parede da frente (com a caldeira atravessando) e a de trás, com a porta
-    porta = vao(0, PORTA_W / 2, PISO, PISO + PORTA_H, 1.1, 3)
+    porta = vao(0, PORTA_W / 2, PISO, PISO + PORTA_H, 1.1, 5)
     batente(m, "Casca", CREME, porta, ponta(1, CAB1), f1=0.4, base=False)
     for z, s in ((CAB0, -1), (CAB1, 1)):
         for dentro in (False, True):
@@ -490,7 +516,7 @@ def cabine(m):
             arc = arco_teto(meia, PAREDE, CUME - 0.3, 6)
             m.cru("Cabine" if dentro else "Casca", CREME if dentro else VERDE, [[to3(u, v, 0) for u, v in arc]], olha)
             if s > 0:
-                moldura(m, "Cabine" if dentro else "Casca", MADEIRA if dentro else OURO, porta, face, 0.4, 0.2, fechada=False)
+                moldura(m, "Cabine" if dentro else "Casca", MADEIRA if dentro else OURO, porta, face, 0.4, 0.2, fechada=False, tiras=1)
     telhado(m, "Casca", comp + 1.5, VINHO, CREME, (-3.6, 0.0, 3.6), VINHO_D, z=meio - 0.1)
     arc = arco_teto(DENTRO, PAREDE, CUME - 0.4, 6)
     m.fita("Cabine", MADEIRA, [(x, y, CAB0 + 0.4) for x, y in arc], [(x, y, CAB1 - 0.4) for x, y in arc], BAIXO)
@@ -505,12 +531,12 @@ def cabine(m):
         m.cru("Brasa", C(255, 140, 50), [[(x, y, 1.36) for x, y in boca]], (0, 0, 1), **NEON)
         m.sweep("Fornalha", FERRO_L, [(x, y, 1.4) for x, y in boca + boca[:1]], 0.2, segments=4, caps=False)
         for x, y, r in ((-1.15, 7.0, 0.62), (0.0, 7.35, 0.5), (1.1, 6.95, 0.62)):
-            m.cylinder("Relogio", CREME, 0.24, r, pos=(x, y, 1.4), axis="Z", segments=10)
-            m.anel_xy("Ouro", OURO, (x, y, 1.54), r - 0.08, r + 0.12, 10)
+            m.cylinder("Relogio", CREME, 0.24, r, pos=(x, y, 1.4), axis="Z", segments=11)
+            cinta(m, "Ouro", OURO, r - 0.04, 0.2, 0.14, pos=(x, y, 1.52), seg=11)
             m.box("Relogio", VINHO, (0.1, r * 0.8, 0.05), pos=(x + 0.12, y + 0.1, 1.55), rot=(0, 0, -40))
         # o café do maquinista, esquentando em cima da fornalha
-        m.lathe("Bule", VINHO, [(0.62, 0.0), (0.72, 0.35), (0.5, 1.0), (0.36, 1.2), (0.0, 1.42)], pos=(2.75, 6.45, 1.0), segments=9)
-        m.sweep("Bule", VINHO, [(3.3, 6.75, 1.0), (3.75, 7.1, 1.0), (3.9, 7.5, 1.0)], [0.2, 0.14, 0.1], segments=5)
+        m.lathe("Bule", VINHO, [(0.62, 0.0), (0.72, 0.3), (0.5, 1.0), (0.34, 1.18), (0.1, 1.3), (0.0, 1.46)], pos=(2.75, 6.45, 1.0), segments=11)
+        m.sweep("Bule", VINHO, [(3.3, 6.75, 1.0), (3.72, 7.0, 1.0), (3.92, 7.5, 1.0)], [0.2, 0.14, 0.1], segments=5)
         m.barra("Fornalha", FERRO, (2.4, 0.3, 1.9), (2.9, 6.3, 0.95), r=0.1)
 
 
@@ -575,15 +601,20 @@ def touca():
 
 
 # ------------------------------------------------------------------------------------------------- o que os vagões fechados dividem
-PORTA = vao(0, PORTA_W / 2, PISO, PISO + PORTA_H, 1.1, 3)
+ARCO, ARCO_P = 5, 3  # os passos do canto redondo de um vão grande e de uma janelinha
+PORTA = vao(0, PORTA_W / 2, PISO, PISO + PORTA_H, 1.1, ARCO)
 LADO0, LADO1 = MEDIDAS["porta_lado"]
-SAIDA = vao(0, LADO1, PISO, PISO + PORTA_H, 1.1, 3)
+SAIDA = vao(0, LADO1, PISO, PISO + PORTA_H, 1.1, ARCO)
 FIM = VAGAO / 2 - 0.4  # a face de dentro das paredes das pontas
 
 
 def jan(z, meia=1.5, base=5.4, topo=9.0, raio=1.1):
     """Uma janela: o meio, a meia largura, a base, o topo e o canto redondo."""
     return z, meia, base, topo, raio
+
+
+def passos(j):
+    return ARCO if j[4] > 0.8 else ARCO_P
 
 
 def pranchas(m, label, cor, face, pula, passo=1.63, y0=PISO + 0.6, y1=10.0):
@@ -611,7 +642,7 @@ def casco(m, cor, cor_d, telha, telha_d, janelas, cortina, sono, porta_rua=False
     for s in (-1, 1):
         face = por_fora(s)
         saida = porta_rua and s < 0
-        vaos = [(-s * j[0], j, vao(-s * j[0], *j[1:], 3 if j[1] > 1.2 else 2)) for j in janelas[s]]
+        vaos = [(-s * j[0], j, vao(-s * j[0], *j[1:], passos(j))) for j in janelas[s]]
         faixas = [(PISO, PAREDE)] if andar is None else [(PISO, andar), (andar, PAREDE)]
         for v0, v1 in faixas:
             dele = [(u, q) for u, j, q in vaos if v0 <= j[2] < v1] + ([(0, SAIDA)] if saida else [])
@@ -619,7 +650,7 @@ def casco(m, cor, cor_d, telha, telha_d, janelas, cortina, sono, porta_rua=False
         for k, (u, j, q) in enumerate(vaos):
             batente(m, "Casca", CREME, q, face)
             moldura(m, "Casca", OURO, q, face, 0.4, 0.22, tiras=1)
-            persiana(m, "Casca", cortina, u, j[1], j[3], j[4], sono[(k + 2 * (s > 0)) % len(sono)] * (j[3] - j[2]), face, passo=3 if j[1] > 1.2 else 2)
+            persiana(m, "Casca", cortina, u, j[1], j[3], j[4], sono[(k + 2 * (s > 0)) % len(sono)] * (j[3] - j[2]), face, passo=passos(j))
             vidro(m, q, face, 0.3)
             friso(m, "Casca", CREME, u - j[1] - 0.5, u + j[1] + 0.5, j[2] - 0.5, face, 0.34, 0.42)
             if painel:
@@ -638,20 +669,57 @@ def casco(m, cor, cor_d, telha, telha_d, janelas, cortina, sono, porta_rua=False
         parede(m, "Casca", cor, -FORA, FORA, PISO, PAREDE, [PORTA], face)
         m.cru("Casca", cor, [[face[0](u, v, 0) for u, v in arco_teto(FORA, PAREDE, CUME - 0.3, 6)]], face[1])
         batente(m, "Casca", CREME, PORTA, face, f1=0.4, base=False)
-        moldura(m, "Casca", OURO, PORTA, face, 0.42, 0.22, fechada=False)
+        moldura(m, "Casca", OURO, PORTA, face, 0.42, 0.22, fechada=False, tiras=1)
     telhado(m, "Casca", VAGAO + 1.0, telha, CREME, (-9.6, 0.0, 9.6), telha_d)
     chassi(m, VAGAO)
 
 
-def miolo(m, papel, listra, madeira, madeira_d, tabua, tapete, borda, janelas, porta_rua=False, forro=CREME, luzes=(-7.4, 7.4), andar=None, luz=LUZ, lambri=5.0):
+FIO, BULBO = C(255, 190, 96), C(255, 236, 196)
+
+
+def lampada(m, z, y=11.0):
+    """A lâmpada antiga do teto: o bocal de latão, o bulbo de vidro e, lá dentro, o fio aceso (Luz_: é ele que pisca quando o trem acorda)."""
+    with m.em((0, y, z)):
+        m.lathe("Lustre", OURO, [(0.28, -0.04), (0.35, 0.3), (0.14, 0.56), (0.11, 1.5)], segments=8)
+        m.lathe("Bulbo", BULBO, [(0.0, -1.06), (0.38, -0.92), (0.56, -0.52), (0.26, 0.04)], segments=11, **GLASS)
+        m.sweep("Luz", FIO, [(-0.16, 0.0, 0), (-0.27, -0.56, 0), (-0.12, -0.36, 0), (0.0, -0.66, 0), (0.12, -0.36, 0), (0.27, -0.56, 0), (0.16, 0.0, 0)], 0.045, segments=3, caps=False, **NEON)
+
+
+def tabua(m, label, cor, comp, prof, gros, pos, deitada=True):
+    """A prateleira (deitada) ou a divisória (em pé) com a beirada da frente redonda, virada para -X. pos: o meio dela."""
+    a, b, g = -prof / 2, prof / 2, gros / 2
+    beira = [(b, -g), (b, g), (a + g, g), (a + g * 0.3, g * 0.7), (a, 0.0), (a + g * 0.3, -g * 0.7), (a + g, -g)]
+    m.prism(label, cor, beira, comp, pos=pos, plane="XY" if deitada else "XZ")
+
+
+def tampo(m, label, cor, tam, pos, raio=0.6, b=0.13):
+    """O tampo de um balcão ou de uma mesa: os cantos redondos vistos de cima e a beirada macia. tam: (largura, grossura, comprimento)."""
+    larg, gros, comp = tam
+
+    def volta(e, y):
+        u, v = larg / 2 - e, comp / 2 - e
+        return [(x, y, z) for x, z in lp.rounded_outline([(-u, -v), (u, -v), (u, v), (-u, v)], raio - e, 3)]
+    aneis = [volta(b, -gros / 2), volta(0, b - gros / 2), volta(0, gros / 2 - b), volta(b, gros / 2)]
+    n = len(aneis[0])
+    with m.em(pos):
+        m.cru(label, cor, [aneis[0], aneis[-1]] + [[p[k], p[(k + 1) % n], q[(k + 1) % n], q[k]] for p, q in zip(aneis, aneis[1:]) for k in range(n)], lambda q: q)
+
+
+def puxador(m, x, y, z, larg=0.8, sai=0.24):
+    """A alça de latão da gaveta, virada para -X."""
+    a = larg / 2
+    m.sweep("Lustre", OURO, [(x, y, z - a), (x - sai, y, z - a * 0.72), (x - sai, y, z + a * 0.72), (x, y, z + a)], 0.075, segments=5, caps=False)
+
+
+def miolo(m, papel, listra, madeira, madeira_d, tabua, tapete, borda, janelas, porta_rua=False, forro=CREME, luzes=(-7.4, 7.4), andar=None, lambri=5.0):
     """O vagão por dentro, só com a face de dentro: o lambri de madeira, o papel de parede, o forro com as ripas, o piso de tábua e a
     passadeira, que mostra o caminho de quem corre."""
     for s in (-1, 1):
         face = por_dentro(s)
         saida = porta_rua and s < 0
-        vaos = [(s * j[0], j, vao(s * j[0], *j[1:], 3 if j[1] > 1.2 else 2)) for j in janelas[s]]
+        vaos = [(s * j[0], j, vao(s * j[0], *j[1:], passos(j))) for j in janelas[s]]
         for v0, v1 in ([(lambri, PAREDE)] if andar is None else [(lambri, andar), (andar, PAREDE)]):
-            dele = [(u, q) for u, j, q in vaos if v0 <= j[2] < v1] + ([(0, vao(0, LADO1, v0, PISO + PORTA_H, 1.1, 3))] if saida else [])
+            dele = [(u, q) for u, j, q in vaos if v0 <= j[2] < v1] + ([(0, vao(0, LADO1, v0, PISO + PORTA_H, 1.1, ARCO))] if saida else [])
             parede(m, "Parede", papel, -FIM, FIM, v0, v1, [q for _, q in sorted(dele, key=lambda q: q[0])], face)
         pula = [(u, j[1] + 0.3) for u, j, _ in vaos] + ([(0, LADO1 + 0.4)] if saida else [])
         listras(m, "Parede", listra, -FIM, FIM, lambri + 0.2, PAREDE - 0.1, face, 1.5, 0.5, pula)
@@ -683,8 +751,7 @@ def miolo(m, papel, listra, madeira, madeira_d, tabua, tapete, borda, janelas, p
     for cor, lar, comp, y in ((borda, 1.75, FIM - 0.6, 0.05), (tapete, 1.42, FIM - 1.0, 0.1)):
         m.cru("Piso", cor, [[(x, PISO + y, z) for x, z in lp.rounded_outline([(-lar, -comp), (lar, -comp), (lar, comp), (-lar, comp)], 0.5, 2)]], CIMA, weld=0)
     for z in luzes:
-        m.lathe("Lustre", OURO, [(0.55, 0.3), (0.2, 0.74), (0.13, 1.5)], pos=(0, 11.05, z), segments=7)
-        m.lathe("Luz", luz, [(0.5, 0.3), (0.58, 0.0), (0.36, -0.42), (0.0, -0.56)], pos=(0, 11.05, z), segments=8, **NEON)
+        lampada(m, z)
 
 
 def carimbo(m, label, cor, u, v, r, face, sai):
@@ -706,7 +773,7 @@ def envelope(m, face, u, v, w, h):
     m.cru("Casca", CARTA, [[to3(*p, -0.3) for p in laco]], olha, weld=0)
     m.fita("Casca", mix(CARTA, AREIA, 0.3), [to3(*p, 0.0) for p in laco + laco[:1]], [to3(*p, -0.3) for p in laco + laco[:1]],
            lambda q: q - Vector(to3(u, v, 0)))
-    n, lar = 9, 0.42
+    n = 9
     for k in range(n):
         for lado in (-1, 1):
             x = u - a + 0.55 + (w - 1.1) * (k + 0.5) / n
@@ -763,23 +830,23 @@ def pombo_correio(m, pos, giro, s):
     """O pombo-correio mascarado, de quepe e bolsa, dormindo em pé. Olha para +Z."""
     g = "Pombo"
     with m.em(pos, (0, giro, 0), (s, s, s)):
-        m.sphere(g, POMBO, 1.0, pos=(0, 0.9, -0.1), rot=(8, 0, 0), scale=(0.94, 0.9, 1.12), segments=10, rings=6)
-        m.sphere(g, POMBO_V, 0.66, pos=(0, 1.62, 0.36), scale=(1.0, 0.8, 0.95), segments=8, rings=4)
+        m.sphere(g, POMBO, 1.0, pos=(0, 0.9, -0.1), rot=(8, 0, 0), scale=(0.94, 0.9, 1.12), segments=13, rings=8)
+        m.sphere(g, POMBO_V, 0.66, pos=(0, 1.62, 0.36), scale=(1.0, 0.8, 0.95), segments=11, rings=5)
         with m.em((0, 2.2, 0.5), (14, 0, 6)):  # a cabeça caída de sono
-            m.sphere(g, POMBO_D, 0.74, segments=10, rings=6)
-            m.sphere(g, INK, 0.77, pos=(0, 0.1, 0.03), scale=(1.0, 0.44, 1.0), segments=10, rings=4)
+            m.sphere(g, POMBO_D, 0.74, segments=12, rings=7)
+            m.sphere(g, INK, 0.77, pos=(0, 0.1, 0.03), scale=(1.0, 0.44, 1.0), segments=12, rings=5)
             for x in (-0.33, 0.33):
-                m.sphere(g, POMBO_L, 0.25, pos=(x, 0.1, 0.63), scale=(1.0, 0.92, 0.5), segments=7, rings=4)
+                m.sphere(g, POMBO_L, 0.25, pos=(x, 0.1, 0.63), scale=(1.0, 0.92, 0.5), segments=9, rings=4)
                 olho_fechado(m, g, INK, x, 0.1, 0.78, 0.17, grosso=0.05)
-            m.lathe(g, BICO, [(0.2, 0.0), (0.15, 0.24), (0.0, 0.5)], pos=(0, -0.2, 0.6), rot=(100, 0, 0), segments=5)
-            m.lathe(g, C(54, 84, 150), [(0.66, 0.0), (0.62, 0.3), (0.84, 0.54), (0.0, 0.78)], pos=(0, 0.44, -0.08), rot=(-10, 0, 0), segments=9)  # o quepe
-            m.cylinder(g, INK, 0.09, 0.6, pos=(0, 0.47, 0.42), rot=(14, 0, 0), segments=8)
+            m.lathe(g, BICO, [(0.2, 0.0), (0.15, 0.24), (0.07, 0.44), (0.0, 0.5)], pos=(0, -0.2, 0.6), rot=(100, 0, 0), segments=8)
+            m.lathe(g, C(54, 84, 150), [(0.66, 0.0), (0.62, 0.28), (0.84, 0.52), (0.74, 0.67), (0.0, 0.78)], pos=(0, 0.44, -0.08), rot=(-10, 0, 0), segments=14)  # o quepe
+            m.sphere(g, INK, 0.62, pos=(0, 0.47, 0.42), rot=(14, 0, 0), scale=(1.0, 0.11, 1.0), segments=12, rings=3)
             m.box(g, OURO, (0.26, 0.26, 0.1), pos=(0, 0.76, 0.66), rot=(-10, 0, 45))
         for x in (-1, 1):  # as asas, dobradas
-            m.sphere(g, POMBO_L, 0.72, pos=(0.82 * x, 0.98, -0.24), rot=(-14, 8 * x, 0), scale=(0.28, 0.72, 1.24), segments=7, rings=5)
-        m.sphere(g, POMBO_D, 0.6, pos=(0, 0.7, -1.3), rot=(-10, 0, 0), scale=(0.8, 0.22, 1.1), segments=7, rings=4)
-        m.sweep(g, MADEIRA_D, [(-0.62, 1.7, 0.36), (0.0, 1.16, 0.98), (0.72, 0.8, 0.62)], 0.07, segments=3, caps=False)  # a bolsa
-        m.barra(g, MADEIRA, (0.34, 0.62, 0.78), (0.98, 0.62, 0.34), r=0.1)
+            m.sphere(g, POMBO_L, 0.72, pos=(0.82 * x, 0.98, -0.24), rot=(-14, 8 * x, 0), scale=(0.28, 0.72, 1.24), segments=9, rings=5)
+        m.sphere(g, POMBO_D, 0.6, pos=(0, 0.7, -1.3), rot=(-10, 0, 0), scale=(0.8, 0.22, 1.1), segments=9, rings=3)
+        m.sweep(g, MADEIRA_D, [(-0.7, 1.72, 0.3), (-0.3, 1.36, 0.86), (0.12, 1.1, 1.02), (0.56, 0.92, 0.82), (0.86, 0.86, 0.5)], 0.075, segments=4, caps=False)  # a bolsa
+        m.rb(g, MADEIRA, (0.36, 0.64, 0.8), (0.98, 0.58, 0.34), r=0.13)
 
 
 def olhinhos(m, label, x, y, z, r, olha=(0.2, 0.0)):
@@ -799,16 +866,16 @@ def correio_dentro():
     x0, prof, cols, lins, cw, ch, y0 = DENTRO, 1.7, 5, 3, 1.8, 1.7, 3.55
     z0 = -cols * cw / 2
     xf = x0 - prof
-    m.barra("Movel", MADEIRA, (prof + 0.3, 0.5, cols * cw + 0.7), pos=(x0 - prof / 2 - 0.05, y0 + lins * ch + 0.28, 0), r=0.16)
-    m.barra("Movel", MADEIRA, (prof + 0.2, y0 - PISO + 0.1, cols * cw + 0.5), pos=(x0 - prof / 2, (y0 + PISO) / 2, 0), r=0.12)
+    tampo(m, "Movel", MADEIRA, (prof + 0.4, 0.56, cols * cw + 0.8), (x0 - prof / 2 - 0.1, y0 + lins * ch + 0.3, 0), 0.7, 0.2)
+    m.rb("Movel", MADEIRA, (prof + 0.3, y0 - PISO + 0.1, cols * cw + 0.6), (x0 - prof / 2 - 0.05, (y0 + PISO) / 2, 0), r=0.24)
     m.cru("Movel", MADEIRA_D, [[(x0 - 0.5, y0, z0), (x0 - 0.5, y0, -z0), (x0 - 0.5, y0 + lins * ch, -z0), (x0 - 0.5, y0 + lins * ch, z0)]], (-1, 0, 0))
     for k in range(cols + 1):
-        m.box("Movel", MADEIRA_L, (prof - 0.5, lins * ch, 0.2), pos=(xf + (prof - 0.5) / 2, y0 + lins * ch / 2, z0 + k * cw))
+        tabua(m, "Movel", MADEIRA_L, lins * ch, prof - 0.5, 0.26, (xf + (prof - 0.5) / 2, y0 + lins * ch / 2, z0 + k * cw), deitada=False)
     for k in range(lins):
-        m.box("Movel", MADEIRA_L, (prof - 0.44, 0.2, cols * cw), pos=(xf + (prof - 0.44) / 2, y0 + k * ch + 0.02, 0))
+        tabua(m, "Movel", MADEIRA_L, cols * cw, prof - 0.44, 0.26, (xf + (prof - 0.44) / 2, y0 + k * ch + 0.04, 0))
     for k in range(3):  # os três gavetões
-        almofada_x(m, "Movel", MADEIRA_L, -2.9 + 2.9 * k, 2.75, 2.5, 1.1, xf - 0.1)
-        m.box("Lustre", OURO, (0.2, 0.2, 0.7), pos=(xf - 0.28, 2.8, -2.9 + 2.9 * k))
+        almofada_x(m, "Movel", MADEIRA_L, -2.9 + 2.9 * k, 2.75, 2.5, 1.06, xf - 0.2)
+        puxador(m, xf - 0.28, 2.8, -2.9 + 2.9 * k)
     rnd = random.Random(5)
     cores = (CARTA, C(255, 214, 196), C(190, 226, 220), C(255, 232, 150))
     for i in range(lins):
@@ -823,17 +890,17 @@ def correio_dentro():
                           [(-a, b, -c), (a, b, -c), (a, b, c), (-a, b, c)]], lambda q: q)
     olhinhos_x(m, xf + 0.7, y0 + ch * 1.5, z0 + 3.5 * cw, 0.26)  # tem alguém no buraco vazio
     # o balcão de triagem, com o chefe dormindo em pé
-    m.barra("Movel", MADEIRA, (2.0, 2.8, 8.0), pos=(-3.55, PISO + 1.35, 0), r=0.24)
-    m.barra("Movel", MADEIRA_L, (2.25, 0.36, 8.5), pos=(-3.42, PISO + 2.85, 0), r=0.12)
+    m.rb("Movel", MADEIRA, (2.0, 2.9, 8.0), (-3.55, PISO + 1.35, 0), r=0.34)
+    tampo(m, "Movel", MADEIRA_L, (2.3, 0.42, 8.5), (-3.42, PISO + 2.82, 0))
     for k in range(3):
-        almofada_x(m, "Movel", MADEIRA_L, -2.55 + 2.55 * k, 3.25, 2.1, 1.6, -2.52, -1)
+        almofada_x(m, "Movel", MADEIRA_L, -2.45 + 2.45 * k, 3.2, 2.0, 1.5, -2.53, -1)
     topo = PISO + 3.03
     pombo_correio(m, (-3.5, topo, -1.2), 78, 1.02)
-    m.lathe("Lustre", OURO, [(0.42, 0.0), (0.38, 0.24), (0.1, 0.44), (0.0, 0.56)], pos=(-3.0, topo, 1.1), segments=8)  # a campainha
+    m.lathe("Lustre", OURO, [(0.46, 0.0), (0.44, 0.1), (0.34, 0.3), (0.12, 0.4), (0.11, 0.5), (0.0, 0.56)], pos=(-3.0, topo, 1.1), segments=12)  # a campainha
     with m.em((-3.6, topo, 2.7), (0, 8, 0)):  # a balança com o embrulho
-        m.barra("Movel", VERDE, (1.3, 0.5, 1.5), pos=(0, 0.25, 0), r=0.12)
-        m.lathe("Lustre", OURO, [(0.14, 0.45), (0.14, 0.66), (0.86, 0.72), (0.86, 0.84), (0.0, 0.84)], segments=8)
-        m.barra("Carta", C(224, 170, 108), (1.1, 0.95, 1.2), (0, 1.32, 0), r=0.12)
+        m.rb("Movel", VERDE, (1.3, 0.5, 1.5), (0, 0.25, 0), r=0.18)
+        m.lathe("Lustre", OURO, [(0.14, 0.45), (0.14, 0.66), (0.86, 0.72), (0.9, 0.78), (0.86, 0.84), (0.0, 0.84)], segments=12)
+        m.rb("Carta", C(224, 170, 108), (1.1, 0.95, 1.2), (0, 1.32, 0), r=0.12)
         m.box("Fita", VINHO, (1.14, 0.99, 0.22), pos=(0, 1.32, 0))
     # os sacos de carta e a gaiola da encomenda que se mexe
     saco(m, (3.35, PISO, 8.0), 1.12, C(214, 176, 124), VINHO, -80)
@@ -906,11 +973,12 @@ REST_JAN = {-1: [jan(-8.4, 2.7, 5.4, 9.0, 0.9), jan(8.4, 2.7, 5.4, 9.0, 0.9)], 1
 CAFE, PAO = C(104, 62, 44), C(240, 194, 108)
 
 
-def xicara(m, label, cor, cafe, pos, s, giro=0.0):
+def xicara(m, label, cor, cafe, pos, s, giro=0.0, pires=None):
     with m.em(pos, (0, giro, 0), (s, s, s)):
-        m.lathe(label, cor, [(0.62, 0.0), (0.66, 0.06), (0.3, 0.1), (0.42, 0.44), (0.46, 0.74), (0.36, 0.7)], segments=8)
-        m.disco(label, cafe, (0, 0.68, 0), 0.4, 8)
-        m.sweep(label, cor, [(0.42, 0.6, 0), (0.72, 0.52, 0), (0.42, 0.26, 0)], 0.07, segments=4, caps=False)
+        m.lathe(label, pires or cor, [(0.4, 0.0), (0.7, 0.12), (0.0, 0.08)], segments=11)
+        m.lathe(label, cor, [(0.26, 0.08), (0.42, 0.34), (0.46, 0.76), (0.36, 0.68)], segments=10)
+        m.disco(label, cafe, (0, 0.67, 0), 0.39, 10)
+        m.sweep(label, cor, [(0.42, 0.62, 0), (0.68, 0.6, 0), (0.7, 0.38, 0), (0.4, 0.28, 0)], 0.07, segments=4, caps=False)
 
 
 def restaurante():
@@ -948,30 +1016,36 @@ def mesa(m, s, z, prato="cafe"):
     x = s * 3.42
     tampo = PISO + 2.75
     m.cylinder("Metal", OURO, 2.6, 0.16, pos=(x, PISO + 1.3, z), segments=6)
-    m.barra("Toalha", BRANCO, (2.12, 0.24, 2.7), pos=(x, tampo, z), r=0.1)
+    m.rb("Toalha", BRANCO, (2.14, 0.26, 2.72), (x, tampo, z), r=0.12)
     x0, x1 = x - 1.07 * s, x + 1.06 * s  # a beirada do corredor
+    ondas = ((0.0, 0.42), (0.2, 0.6), (0.5, 0.68), (0.8, 0.6), (1.0, 0.42))  # a barra da toalha, em xadrez, cada pano com a pontinha redonda
+
+    def pano(cor, p, q, olha):
+        ao = lambda t, y: tuple(a + (b - a) * t for a, b in zip((p[0], tampo - y, p[1]), (q[0], tampo - y, q[1])))  # noqa: E731
+        m.cru("Toalha", cor, [[ao(0.0, -0.06), ao(1.0, -0.06)] + [ao(t, y) for t, y in ondas[::-1]]], olha)
+
     n = 5
-    for k in range(n):  # as pontas da toalha, em xadrez
-        a, b = z - 1.35 + 2.7 * k / n, z - 1.35 + 2.7 * (k + 1) / n
-        m.cru("Toalha", TOMATE if k % 2 == 0 else BRANCO, [[(x0, tampo + 0.05, a), (x0, tampo + 0.05, b), (x0, tampo - 0.45, b), (x0, tampo - 0.8, (a + b) / 2), (x0, tampo - 0.45, a)]], (-s, 0, 0))
+    for k in range(n):
+        a, b = z - 1.36 + 2.72 * k / n, z - 1.36 + 2.72 * (k + 1) / n
+        pano(TOMATE if k % 2 == 0 else BRANCO, (x0 - 0.02 * s, a), (x0 - 0.02 * s, b), (-s, 0, 0))
     for lado in (-1, 1):
         for k in range(4):
             a, b = x0 + (x1 - x0) * k / 4, x0 + (x1 - x0) * (k + 1) / 4
-            w = z + lado * 1.37
-            m.cru("Toalha", BRANCO if k % 2 == 0 else TOMATE, [[(a, tampo + 0.05, w), (b, tampo + 0.05, w), (b, tampo - 0.45, w), ((a + b) / 2, tampo - 0.8, w), (a, tampo - 0.45, w)]], (0, 0, lado))
+            pano(BRANCO if k % 2 == 0 else TOMATE, (a, z + lado * 1.38), (b, z + lado * 1.38), (0, 0, lado))
         zb = z + lado * 2.5
-        m.barra("Banco", TOMATE, (2.1, 0.5, 1.5), pos=(x, PISO + 1.55, zb), r=0.2)
+        m.rb("Banco", TOMATE, (2.1, 0.56, 1.6), (x, PISO + 1.55, zb), r=0.25)
         m.box("Banco", MADEIRA_D, (1.9, 1.3, 1.1), pos=(x, PISO + 0.65, zb + 0.1 * lado))
-        m.barra("Banco", TOMATE, (2.1, 2.7, 0.5), pos=(x, PISO + 2.7, zb + 0.72 * lado), r=0.2, rot=(6 * lado, 0, 0), axis="X")
-    with m.em((s * 4.02, tampo + 0.12, z + 0.5)):  # o abajur
-        m.lathe("Metal", OURO, [(0.32, 0.0), (0.08, 0.14), (0.07, 0.8)], segments=6)
-        m.lathe("Luz", LUZ, [(0.52, 0.62), (0.26, 1.28), (0.0, 1.3)], segments=8, **NEON)
+        m.rb("Banco", TOMATE, (2.1, 2.75, 0.56), (x, PISO + 2.7, zb + 0.72 * lado), r=0.25, rot=(6 * lado, 0, 0))
+    with m.em((s * 4.02, tampo + 0.12, z + 0.5)):  # o abajur: a cúpula de pano, com a luz lá dentro
+        m.lathe("Metal", OURO, [(0.34, 0.0), (0.3, 0.08), (0.08, 0.16), (0.07, 0.8)], segments=7)
+        m.lathe("Abajur", C(255, 214, 158), [(0.52, 0.56), (0.55, 0.62), (0.31, 1.27)], segments=11)
+        m.disco("Luz", FIO, (0, 1.2, 0), 0.31, 11, **NEON)
     if prato == "cafe":
-        xicara(m, "Louca", BRANCO, CAFE, (x - s * 0.4, tampo + 0.12, z - 0.5), 0.62, 90)
+        xicara(m, "Louca", BRANCO, CAFE, (x - s * 0.4, tampo + 0.13, z - 0.5), 0.62, 90, TURQ)
     else:  # a sobremesa que ninguém terminou
-        m.lathe("Louca", BRANCO, [(0.3, 0.0), (0.72, 0.1), (0.62, 0.14), (0.0, 0.08)], pos=(x - s * 0.36, tampo + 0.12, z - 0.45), segments=9)
-        m.lathe("Louca", C(196, 116, 48), [(0.42, 0.0), (0.36, 0.42), (0.0, 0.46)], pos=(x - s * 0.36, tampo + 0.2, z - 0.45), segments=8)
-        m.sphere("Louca", TOMATE, 0.13, pos=(x - s * 0.36, tampo + 0.74, z - 0.45), segments=5, rings=3)
+        m.lathe("Louca", TURQ, [(0.3, 0.0), (0.72, 0.12), (0.0, 0.08)], pos=(x - s * 0.36, tampo + 0.13, z - 0.45), segments=11)
+        m.lathe("Louca", C(196, 116, 48), [(0.47, 0.0), (0.38, 0.36), (0.29, 0.46), (0.0, 0.47)], pos=(x - s * 0.36, tampo + 0.21, z - 0.45), segments=11)
+        m.sphere("Louca", TOMATE, 0.13, pos=(x - s * 0.36, tampo + 0.76, z - 0.45), segments=6, rings=4)
 
 
 CACTO, CACTO_D = C(74, 158, 88), C(48, 122, 74)
@@ -981,20 +1055,20 @@ def garcom(m, pos, giro, s):
     """O garçom: um cacto de gravata-borboleta, bigode e bandeja, cochilando em pé no vaso. Olha para +Z."""
     g = "Garcom"
     with m.em(pos, (0, giro, 0), (s, s, s)):
-        m.lathe(g, C(206, 104, 66), [(0.62, 0.0), (0.86, 0.95), (1.0, 0.95), (1.0, 1.25), (0.8, 1.25)], segments=10)
+        m.lathe(g, C(206, 104, 66), [(0.62, 0.0), (0.86, 0.95), (1.02, 0.98), (1.0, 1.25), (0.8, 1.25)], segments=12)
         m.disco(g, CAFE, (0, 1.14, 0), 0.9, 10)
         # o corpo de gomos: o torno com os lados pulando para dentro e para fora
         def gomos(raio, y0, y1, n=7):
             aneis = []
-            for t, k in ((0.0, 0.86), (0.12, 1.0), (0.72, 0.96), (0.9, 0.72), (1.0, 0.3)):
+            for t, k in ((0.0, 0.88), (0.3, 1.0), (0.74, 0.97), (0.9, 0.76), (1.0, 0.32)):
                 aneis.append([(raio * k * (1.0 if i % 2 else 0.86) * math.cos(math.pi * i / n), y0 + (y1 - y0) * t, raio * k * (1.0 if i % 2 else 0.86) * math.sin(math.pi * i / n)) for i in range(2 * n + 1)])
             for a, b in zip(aneis, aneis[1:]):
                 m.fita(g, CACTO, a, b, lambda q: (q.x, 0.2, q.z))
             m.cru(g, CACTO, [aneis[-1][:-1]], CIMA, weld=0)
         gomos(0.86, 1.1, 5.4)
-        m.tube(g, CACTO, [(0.7, 2.7, 0.1), (1.35, 2.75, 0.45), (1.5, 3.1, 1.0)], [0.34, 0.34, 0.3], segments=6, cap_rings=1)  # o braço da bandeja
-        m.tube(g, CACTO, [(-0.7, 3.0, 0.0), (-1.32, 2.9, 0.0), (-1.4, 3.7, 0.0)], [0.34, 0.34, 0.28], segments=6, cap_rings=1)
-        m.cylinder(g, FERRO_L, 0.1, 0.95, pos=(1.5, 3.46, 1.05), segments=10)
+        m.tube(g, CACTO, [(0.7, 2.7, 0.1), (1.35, 2.75, 0.45), (1.5, 3.1, 1.0)], [0.34, 0.34, 0.3], segments=7, cap_rings=1)  # o braço da bandeja
+        m.tube(g, CACTO, [(-0.7, 3.0, 0.0), (-1.24, 2.86, 0.0), (-1.42, 3.2, 0.0), (-1.42, 3.7, 0.0)], [0.34, 0.34, 0.32, 0.28], segments=7, cap_rings=1)
+        m.cylinder(g, FERRO_L, 0.1, 0.95, pos=(1.5, 3.46, 1.05), segments=13)
         xicara(m, g, BRANCO, CAFE, (1.5, 3.5, 1.05), 0.72, 40)
         # o avental, a gravata, o bigode e os olhos fechados
         m.cru(g, BRANCO, [[(-0.5, 2.7, 0.8), (0.5, 2.7, 0.8), (0.62, 1.3, 0.98), (-0.62, 1.3, 0.98)]], (0, 0.1, 1))
@@ -1014,33 +1088,33 @@ def restaurante_dentro():
     mesa(m, -1, 8.4, "pudim")
     mesa(m, 1, -8.4, "pudim")
     # o balcão do café, com a máquina bufando e o pão de queijo na redoma
-    m.barra("Movel", TOMATE, (1.7, 3.0, 7.4), pos=(3.66, PISO + 1.5, 0), r=0.24)
-    m.barra("Movel", NATA, (2.05, 0.34, 7.9), pos=(3.52, PISO + 3.1, 0), r=0.13)
+    m.rb("Movel", TOMATE, (1.7, 3.0, 7.4), (3.66, PISO + 1.5, 0), r=0.34)
+    tampo(m, "Movel", NATA, (2.1, 0.4, 7.9), (3.5, PISO + 3.07, 0))
     for k in range(3):
         almofada_x(m, "Movel", mix(TOMATE, BRANCO, 0.16), -2.35 + 2.35 * k, 3.5, 1.9, 1.9, 2.8)
     topo = PISO + 3.27
     with m.em((3.7, topo, -1.6), (0, -90, 0)):  # a máquina de café, olhando para o corredor
-        m.barra("Metal", OURO, (2.3, 0.36, 1.3), pos=(0, 0.2, 0), r=0.1)
-        m.cylinder("Metal", C(226, 230, 240), 1.6, 0.72, pos=(0, 1.35, -0.1), segments=11)
-        m.lathe("Metal", OURO, [(0.86, 2.1), (0.78, 2.36), (0.2, 2.72), (0.18, 3.0), (0.0, 3.1)], pos=(0, 0, -0.1), segments=10)
+        m.rb("Metal", OURO, (2.3, 0.36, 1.3), (0, 0.2, 0), r=0.16)
+        m.cylinder("Metal", C(226, 230, 240), 1.6, 0.72, pos=(0, 1.35, -0.1), segments=14)
+        m.lathe("Metal", OURO, [(0.8, 2.04), (0.88, 2.12), (0.76, 2.38), (0.18, 2.72), (0.22, 2.94), (0.0, 3.12)], pos=(0, 0, -0.1), segments=13)
         for x in (-0.8, 0.8):
             m.sweep("Metal", OURO, [(x * 0.7, 1.4, 0.2), (x, 1.4, 0.55), (x, 0.95, 0.6)], 0.1, segments=5)
         m.cylinder("Metal", TOMATE, 0.12, 0.3, pos=(0, 1.5, 0.62), axis="Z", segments=8)
     with m.em((3.55, topo, 1.9)):
-        m.lathe("Louca", BRANCO, [(0.5, 0.0), (0.24, 0.12), (0.24, 0.3), (0.98, 0.42), (0.0, 0.44)], segments=10)
+        m.lathe("Louca", BRANCO, [(0.5, 0.0), (0.22, 0.16), (0.98, 0.35), (1.0, 0.42), (0.0, 0.44)], segments=13)
         for x, y, z in ((-0.36, 0.64, -0.28), (0.34, 0.64, -0.24), (0.0, 0.64, 0.38), (0.0, 1.0, 0.0)):
-            m.sphere("Louca", PAO, 0.37, pos=(x, y, z), scale=(1, 0.84, 1), segments=7, rings=3)
-        m.lathe("Vidro", VIDRO, [(0.9, 0.44), (0.9, 1.0), (0.6, 1.45), (0.0, 1.6)], segments=10, **GLASS)
-        m.sphere("Metal", OURO, 0.14, pos=(0, 1.7, 0), segments=5, rings=3)
+            m.sphere("Louca", PAO, 0.37, pos=(x, y, z), scale=(1, 0.84, 1), segments=8, rings=4)
+        m.lathe("Bulbo", VIDRO, [(0.9, 0.44), (0.9, 0.96), (0.7, 1.38), (0.0, 1.62)], segments=13, **GLASS)
+        m.sphere("Metal", OURO, 0.15, pos=(0, 1.72, 0), segments=8, rings=5)
     garcom(m, (3.45, PISO, 5.9), -90, 1.0)
     # a vitrola em cima do gaveteiro
-    m.barra("Movel", TURQ_D, (1.8, 2.7, 2.6), pos=(3.6, PISO + 1.35, 10.2), r=0.2)
+    m.rb("Movel", TURQ_D, (1.8, 2.7, 2.6), (3.6, PISO + 1.35, 10.2), r=0.26)
     almofada_x(m, "Movel", TURQ, 10.2, 3.4, 2.0, 1.9, 2.7)
     with m.em((3.6, PISO + 2.7, 10.2), (0, -90, 0)):
-        m.barra("Movel", MADEIRA, (1.7, 0.6, 1.5), pos=(0, 0.3, 0), r=0.12)
-        m.cylinder("Movel", INK, 0.1, 0.66, pos=(0, 0.66, 0), segments=10)
-        m.sweep("Metal", OURO, [(0.55, 0.7, -0.5), (0.55, 1.7, -0.6), (0.3, 1.9, -0.1)], [0.1, 0.13, 0.2], segments=5, caps=False)
-        m.lathe("Metal", OURO, [(0.2, 0.0), (0.4, 0.55), (0.8, 0.98), (1.25, 1.2), (0.34, 0.66), (0.0, 0.4)], pos=(0.3, 1.85, -0.2), rot=(58, 0, 14), segments=9)
+        m.rb("Movel", MADEIRA, (1.7, 0.6, 1.5), (0, 0.3, 0), r=0.16)
+        m.cylinder("Movel", INK, 0.1, 0.66, pos=(0, 0.66, 0), segments=14)
+        m.sweep("Metal", OURO, [(0.55, 0.7, -0.5), (0.55, 1.3, -0.62), (0.5, 1.7, -0.56), (0.3, 1.9, -0.1)], [0.1, 0.12, 0.14, 0.2], segments=7, caps=False)
+        m.lathe("Metal", OURO, [(0.2, 0.0), (0.42, 0.62), (0.9, 1.06), (1.28, 1.2), (0.6, 0.88), (0.0, 0.4)], pos=(0.3, 1.85, -0.2), rot=(58, 0, 14), segments=12)
     m.pivot()
     return m
 
@@ -1094,18 +1168,18 @@ def dorminhoco(m, x, y, z, vira, cor, s=1.0):
     """O tatu mascarado roncando: a cabeça no travesseiro, de focinho para cima, e a barriga embaixo da coberta, que segue para vira * Z."""
     g = "Tatu"
     with m.em((x, y, z), (0, 0 if vira > 0 else 180, 0), (s, s, s)):
-        m.sphere(g, cor, 1.0, pos=(0, 0.16, 2.5), scale=(0.98, 0.9, 1.9), segments=9, rings=6)
+        m.sphere(g, cor, 1.0, pos=(0, 0.16, 2.5), scale=(0.98, 0.9, 1.9), segments=8, rings=5)
         with m.em((0, 0.62, 0.0), (-58, 0, 0)):  # o rosto para cima
-            m.sphere(g, TATU_R, 0.74, segments=8, rings=6)
+            m.sphere(g, TATU_R, 0.74, segments=9, rings=5)
             m.sphere(g, TATU, 0.76, pos=(0, 0.36, -0.12), scale=(1.0, 0.72, 0.94), segments=8, rings=4)
             m.sphere(g, INK, 0.76, pos=(0, 0.14, 0.05), scale=(1.03, 0.42, 1.0), segments=9, rings=4)
-            m.tube(g, TATU_R, [(0, -0.12, 0.5), (0, -0.3, 1.1), (0, -0.34, 1.5)], [0.42, 0.28, 0.2], segments=7, cap_rings=1)
+            m.tube(g, TATU_R, [(0, -0.12, 0.5), (0, -0.3, 1.1), (0, -0.34, 1.5)], [0.42, 0.28, 0.2], segments=6, cap_rings=1)
             m.sphere(g, TATU_E, 0.2, pos=(0, -0.32, 1.6), segments=6, rings=3)
             for x_ in (-0.33, 0.33):
                 m.cru(g, TATU_R, [[(x_ + 0.21 * math.cos(math.pi * k / 4), 0.14 + 0.17 * math.sin(math.pi * k / 4), 0.8) for k in range(8)]], (0, 0, 1), weld=0)
                 olho_fechado(m, g, INK, x_, 0.16, 0.83, 0.16, grosso=0.045)
             for x_ in (-1, 1):
-                m.sphere(g, TATU_E, 0.46, pos=(0.62 * x_, 0.7, -0.2), rot=(0, 0, -28 * x_), scale=(0.42, 1.0, 0.3), segments=6, rings=4)
+                m.sphere(g, TATU_E, 0.46, pos=(0.62 * x_, 0.7, -0.2), rot=(0, 0, -28 * x_), scale=(0.42, 1.0, 0.3), segments=6, rings=3)
 
 
 def travesseiro(m, x, y, z, w=1.7, h=0.5, d=1.5):
@@ -1125,9 +1199,9 @@ def beliche(m, s, z0, cores, tatus, escada=False):
             m.cylinder("Beliche", MADEIRA_L, 7.9, 0.2, pos=(xq, PISO + 3.95, z), segments=6)
             m.sphere("Beliche", OURO, 0.31, pos=(xq, PISO + 8.1, z), segments=6, rings=3)
     for k, base in enumerate((PISO + 0.95, PISO + 4.55)):
-        m.box("Beliche", MADEIRA_L, (0.26, 0.8, comp), pos=(s * 2.42, base + 0.1, z0))
+        m.barra("Beliche", MADEIRA_L, (0.34, 0.84, comp), pos=(s * 2.42, base + 0.1, z0), r=0.13)
         m.cru("Beliche", MADEIRA, [[(s * 2.27, base - 0.1, z0 - comp / 2 + 0.6), (s * 2.27, base - 0.1, z0 + comp / 2 - 0.6), (s * 2.27, base + 0.3, z0 + comp / 2 - 0.6), (s * 2.27, base + 0.3, z0 - comp / 2 + 0.6)]], (-s, 0, 0))
-        m.box("Cama", BRANCO, (1.95, 0.6, comp - 0.3), pos=(x + s * 0.02, base + 0.2, z0))
+        m.barra("Cama", BRANCO, (1.95, 0.62, comp - 0.3), pos=(x + s * 0.02, base + 0.2, z0), r=0.16)
         cab = z0 + lado * (comp / 2 - 1.0)
         travesseiro(m, x + s * 0.04, base + 0.5, cab)
         cor = cores[k]
@@ -1135,9 +1209,9 @@ def beliche(m, s, z0, cores, tatus, escada=False):
             dorminhoco(m, x, base + 0.55, cab - lado * 0.1, -lado, cor, 0.92)
         else:  # a cama desarrumada
             m.barra("Cama", cor, (2.02, 0.5, 3.6), pos=(x, base + 0.42, z0 - lado * 1.5), r=0.18)
-            m.box("Cama", BRANCO, (2.06, 0.5, 0.6), pos=(x, base + 0.44, z0 + lado * 0.5))
+            m.barra("Cama", BRANCO, (2.08, 0.56, 0.7), pos=(x, base + 0.44, z0 + lado * 0.5), r=0.2, axis="X")
         if tatus[k]:
-            m.box("Cama", cor, (2.0, 0.34, 2.4), pos=(x, base + 0.42, z0 - lado * 2.3))
+            m.barra("Cama", cor, (2.0, 0.4, 2.4), pos=(x, base + 0.42, z0 - lado * 2.3), r=0.14)
     if escada:
         ze = z0 - lado * (comp / 2 - 1.5)
         for dz in (-0.55, 0.55):
@@ -1168,7 +1242,7 @@ def leito_dentro():
     beliche(m, -1, 8.6, (C(120, 200, 140), OURO), (False, False))
     beliche(m, 1, 8.6, (TURQ, TOMATE), (True, False), True)
     # o criado-mudo com o despertador de algodão no ouvido
-    m.barra("Movel", INDIGO, (1.8, 2.7, 2.4), pos=(3.55, PISO + 1.35, 0.6), r=0.2)
+    m.rb("Movel", INDIGO, (1.8, 2.7, 2.4), (3.55, PISO + 1.35, 0.6), r=0.28)
     for y in (PISO + 0.85, PISO + 1.95):
         almofada_x(m, "Movel", LILAS, 0.6, y, 1.9, 0.9, 2.64)
         m.sphere("Lustre", OURO, 0.15, pos=(2.5, y, 0.6), segments=5, rings=3)
@@ -1187,7 +1261,7 @@ def leito_dentro():
     # as malas de quem perdeu a estação
     for w, h, d, y, giro, cor in ((1.7, 1.1, 3.0, 0.55, 4, VINHO), (1.6, 0.9, 2.5, 1.55, -6, VERDE), (1.4, 0.8, 1.8, 2.4, 9, OURO)):
         with m.em((-3.45, PISO + y, 0), (0, giro, 0)):
-            m.barra("Mala", cor, (w, h, d), r=0.2)
+            m.rb("Mala", cor, (w, h, d), r=0.24)
             for z in (-d * 0.3, d * 0.3):
                 m.box("Mala", MADEIRA_D, (w + 0.06, h + 0.06, 0.2), pos=(0, 0, z))
     m.pivot()
@@ -1324,7 +1398,7 @@ def porta():
             face = (lambda u, v, q, l=lado: (l * u, v, l * (0.12 - q))), (0, 0, lado)
             u = lado * x
             almofada(m, rot, VINHO_D, u - 0.86, u + 0.86, 0.5, 3.2, face, 0.06, 0.12)
-            pts = vao(u, 0.72, 4.2, 6.9, 0.6, 2)
+            pts = vao(u, 0.72, 4.2, 6.9, 0.6, 4)
             moldura(m, rot, OURO, pts, face, 0.24, 0.07, tiras=1)
             m.cru(rot, C(255, 226, 150), [[face[0](a, b, -0.02) for a, b in pts]], face[1])
             letra_z(m, rot, VINHO_D, u, 5.5, 0.9, face, 0.06)  # "não perturbe", sem precisar de palavra
@@ -1351,21 +1425,32 @@ def trilho():
 
 
 def duna():
-    """A areia que o vento encostou no trem: um lombo comprido e macio, mais alto de um lado. Repete em tamanhos e giros diferentes."""
-    m = Peca("TremDuna", limit=400, view=(-0.8, 0.9, -1.0))
-    nu, nv, comp, larg, alt = 12, 7, 14.0, 5.4, 2.0
+    """A areia que o vento encostou no trem: baixa e comprida, some no chão do lado da rua (-X) e sobe devagar até a roda (a crista, em x = 0);
+    atrás dela cai de uma vez, já debaixo do trem. As ondinhas são do vento. Repete em tamanhos e giros diferentes."""
+    m = Peca("TremDuna", limit=400, view=(-1.0, 0.6, -0.6))
+    nu, comp, fora, tras, alt = 16, 14.0, 5.2, 1.3, 1.5
+    corte = (0.0, 0.2, 0.42, 0.64, 0.84, 1.0)  # do chão até a crista
 
-    def ponto(i, j):
-        u, v = i / nu * 2 - 1, j / nv * 2 - 1
-        meia = larg / 2 * (0.25 + 0.75 * math.cos(math.pi / 2 * u) ** 0.7) if abs(u) < 1 else larg / 8
-        lombo = (0.5 + 0.5 * math.cos(math.pi * u)) ** 0.7 * (1 + 0.18 * math.sin(4.3 * u + 0.5))
-        v2 = v + 0.2 * (1 - v * v)  # a crista puxada para um lado, como o vento faz
-        y = alt * lombo * (0.5 + 0.5 * math.cos(math.pi * v2)) ** 0.85 - 0.2
-        return (v * meia + 0.25 * math.sin(2.4 * u), y, u * comp / 2)
+    def monte(u):  # a altura e a largura ao longo do trem: o vento puxou o monte para um lado
+        w = u + 0.22 * (1 - u * u)
+        return max(0.0, math.cos(math.pi / 2 * w)) ** 1.5 * (1 + 0.1 * math.sin(5.0 * u + 0.6))
 
-    linhas = [[ponto(i, j) for j in range(nv + 1)] for i in range(nu + 1)]
+    def ponto(u, t, sobe=0.0):
+        k = monte(u)
+        x = -fora * (1 - t) * (0.1 + 0.9 * min(1.0, k) ** 0.55) + 0.22 * math.sin(3.2 * u + 1.0) * (1 - t)
+        return (x, alt * k * t ** 1.7 - 0.16 * (1 - t) ** 2 + sobe, u * comp / 2)
+
+    passo = [2 * i / nu - 1 for i in range(nu + 1)]
+    linhas = [[ponto(u, t) for t in corte] + [(tras * (0.2 + 0.8 * monte(u) ** 0.5), -0.3, u * comp / 2)] for u in passo]
     for a, b in zip(linhas, linhas[1:]):
         m.fita("Areia", AREIA, a, b, CIMA)
+    # as ondinhas: três riscos mais escuros acompanhando a subida
+    for t, u0, u1 in ((0.36, -0.42, 0.3), (0.55, -0.56, 0.44), (0.74, -0.46, 0.2)):
+        n = 9
+        us = [u0 + (u1 - u0) * k / n for k in range(n + 1)]
+        larg = [0.035 * math.sin(math.pi * k / n) ** 0.6 + 0.004 for k in range(n + 1)]
+        ond = [t + 0.03 * math.sin(9 * u) for u in us]
+        m.fita("Onda", mix(AREIA, C(150, 74, 40), 0.3), [ponto(u, q - g, 0.05) for u, q, g in zip(us, ond, larg)], [ponto(u, q + g, 0.05) for u, q, g in zip(us, ond, larg)], CIMA)
     m.pivot()
     return m
 
@@ -1389,9 +1474,9 @@ def condutor():
     b, k = "Corpo", "Cabeca"
     with m.em((0, 0, 0), (0, 180, 0)):  # daqui para baixo, a frente é +Z
         for i, (r, cor, z) in enumerate(((1.72, TATU, -0.95), (1.62, TATU_E, -0.62), (1.5, TATU, -0.3))):  # o casco, atrás
-            m.sphere(b, cor, 1.0, pos=(0, 1.6, z), scale=(r, r * 1.02, 0.62), segments=14, rings=7)
-        m.sphere(b, azul, 1.0, pos=(0, 1.36, 0.1), scale=(1.36, 1.42, 1.16), segments=13, rings=8)  # o paletó
-        m.sphere(b, CREME, 1.0, pos=(0, 1.62, 0.34), scale=(0.62, 1.05, 1.0), segments=10, rings=7)  # a camisa
+            m.sphere(b, cor, 1.0, pos=(0, 1.6, z), scale=(r, r * 1.02, 0.62), segments=13, rings=6)
+        m.sphere(b, azul, 1.0, pos=(0, 1.36, 0.1), scale=(1.36, 1.42, 1.16), segments=12, rings=7)  # o paletó
+        m.sphere(b, CREME, 1.0, pos=(0, 1.62, 0.34), scale=(0.62, 1.05, 1.0), segments=9, rings=6)  # a camisa
         for s in (-1, 1):
             m.cru(b, azul_d, [[(0.06 * s, 0.95, 1.3), (0.62 * s, 2.35, 0.98), (0.98 * s, 2.05, 0.86), (0.72 * s, 1.3, 1.16)]], (0.3 * s, 0.1, 1))  # a lapela
             m.sphere(b, OURO, 0.13, pos=(0.42 * s, 0.86, 1.2), segments=6, rings=4)
@@ -1412,10 +1497,10 @@ def condutor():
             m.box(b, INK, (0.18, 0.05, 0.28), pos=(0.07, 0, 0))
         # a cabeça caída para o lado: pele, testa de casco, focinho comprido, máscara, olho fechado
         with m.em((-0.12, 3.35, 0.35), (16, 8, 9)):
-            m.sphere(k, TATU_R, 1.18, segments=13, rings=8)
+            m.sphere(k, TATU_R, 1.18, segments=12, rings=7)
             m.sphere(k, TATU, 1.2, pos=(0, 0.6, -0.2), scale=(0.99, 0.72, 0.92), segments=12, rings=6)
-            m.sphere(k, INK, 1.21, pos=(0, 0.16, 0.06), scale=(1.03, 0.5, 1.02), segments=13, rings=6)
-            m.tube(k, TATU_R, [(0, -0.2, 0.7), (0, -0.52, 1.55), (0, -0.62, 2.25)], [0.72, 0.48, 0.32], segments=9, cap_rings=2)
+            m.sphere(k, INK, 1.21, pos=(0, 0.16, 0.06), scale=(1.03, 0.5, 1.02), segments=12, rings=5)
+            m.tube(k, TATU_R, [(0, -0.2, 0.7), (0, -0.52, 1.55), (0, -0.62, 2.25)], [0.72, 0.48, 0.32], segments=9, cap_rings=1)
             m.sphere(k, TATU_E, 0.34, pos=(0, -0.58, 2.48), scale=(1.1, 0.9, 0.8), segments=8, rings=5)
             m.sweep(k, INK, [(-0.36, -0.72, 1.62), (0.0, -0.95, 1.8), (0.36, -0.72, 1.62)], 0.06, segments=3, caps=False)
             for x in (-0.52, 0.52):
@@ -1433,7 +1518,7 @@ def condutor():
                 m.lathe(k, OURO, [(0.99, 0.04), (1.03, 0.08), (1.04, 0.28), (0.99, 0.32)], segments=13)
                 m.sphere(k, INK, 0.92, pos=(0, 0.02, 0.62), rot=(20, 0, 0), scale=(0.98, 0.1, 0.86), segments=10, rings=4)
                 m.box(k, OURO, (0.44, 0.44, 0.14), pos=(0, 0.6, 1.16), rot=(-28, 0, 45), bevel=0.05)
-            m.sphere("Bolha", C(206, 238, 255), 0.42, pos=(0.36, -0.86, 2.76), segments=9, rings=6, **GLASS)
+            m.sphere("Bolha", C(206, 238, 255), 0.42, pos=(0.36, -0.86, 2.76), segments=9, rings=5, **GLASS)
     m.pivot()
     return m
 

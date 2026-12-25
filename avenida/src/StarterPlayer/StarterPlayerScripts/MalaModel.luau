@@ -9,8 +9,8 @@
 	  MalaModel.Area(rig, rótulo?) -> (tamanho, meio)?   a caixa do rótulo (ou do boneco todo), no quadro dele
 	  MalaModel.Gild(rig, sim)                           a bancada de quem tem os oito achados
 	  MalaModel.Drop(rig)
-	  MalaModel.Picture(parent, nome, props, sombra?)    a figurinha: o ícone (Shared/AssetIds, mala_rara, achado_pato_real) ou, sem ele, o modelo num quadro;
-	                                                     com `sombra`, só o vulto daquela cor
+	  MalaModel.Picture(parent, nome, props, vulto?)     a figurinha: o ícone (Shared/AssetIds, mala_rara, achado_pato_real) ou, sem ele, o modelo num quadro;
+	                                                     vulto = quanto ele escurece o fundo (0 a 1): só a forma, sem os detalhes
 	  MalaModel.Drawer(pasta, quadro) -> Drawer          as peças soltas, os feixes e as luzes de um quadro: Part, Shaft, Lamp, Done, Drop
 ]]
 
@@ -188,11 +188,12 @@ function MalaModel.Drop(rig: Rig?)
 	end
 end
 
-function MalaModel.Picture(parent: Instance, name: string, props: { [string]: any }, shadow: Color3?): GuiObject
+function MalaModel.Picture(parent: Instance, name: string, props: { [string]: any }, shape: number?): GuiObject
 	props.Name, props.BackgroundTransparency, props.Parent = "Picture", 1, parent
+	props.ImageTransparency = 1 - (shape or 1)
 	local icon = AssetIds[string.lower((string.gsub(name, "(%l)(%u)", "%1_%2")))]
 	if icon and icon ~= "" then
-		props.Image, props.ScaleType, props.ImageColor3 = icon, Enum.ScaleType.Fit, shadow or Color3.new(1, 1, 1)
+		props.Image, props.ScaleType, props.ImageColor3 = icon, Enum.ScaleType.Fit, if shape then Color3.new() else Color3.new(1, 1, 1)
 		return UI.create("ImageLabel", props)
 	end
 	props.Ambient, props.LightColor, props.LightDirection = Color3.fromRGB(186, 184, 200), Color3.new(1, 1, 1), Vector3.new(0.5, -0.9, 1)
@@ -201,8 +202,8 @@ function MalaModel.Picture(parent: Instance, name: string, props: { [string]: an
 	if rig then
 		for i, part in rig.Parts do
 			part.CFrame = rig.Rest[i]
-			if shadow then
-				part.Color, part.Material, part.Reflectance = shadow, Enum.Material.Neon, 0
+			if shape then
+				part.Color, part.Material, part.Reflectance = Color3.new(), Enum.Material.Neon, 0
 			end
 		end
 		local lens = 24

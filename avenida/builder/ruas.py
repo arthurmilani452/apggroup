@@ -13,7 +13,7 @@ balaustrada inteira):
   Bairro Nobre (5)  calçada de pedra clara com losango dourado, poste dourado de globo; canteiro no pé das palmeiras, dois varais de
                     luz e o vira-lata caramelo de ouro
   Financeiro (6)    calçada de pedra clara, poste de moeda com o braço de rabo de porco; o resto do bairro está no financeiro.py
-Nada muda na largura, na colisão da rua, nas faixas, nas portas, nas pistas dos pedestres nem no trânsito: o que sai sorteia o mesmo
+As medidas da rua (a pista, o meio-fio, as duas faixas da calçada e as travessas) estão no travessas.py. O que sai sorteia o mesmo
 (decor.skipped) e o que entra não sorteia, vem depois de tudo e fica fora da calçada (menos o orelhão, no lugar de um hidrante) e da
 boca das ruazinhas.
 
@@ -275,19 +275,19 @@ def _build(ids):
     url = ids.get(POOL["image"])
     if url:
         w, d = POOL["size"]
-        for n in GROUND:
-            x0 = start + zl * (n - 1)
-            for right, left in zip(lamp_x(1, n, x0), lamp_x(-1, n, x0)):
-                x, wide, deep = (right + left) / 2, w + abs(right - left), d + 2 * POOL["z"]
-                p = box("PocaLuz", x, POOL["y"], 0, wide, POOL["thick"], deep, (255, 255, 255), transparency=1, collide=False,
-                        CanTouch=False, CanQuery=False, CastShadow=False)
-                # na face de cima, o Roblox põe o X da tela no Z da peça e o Y da tela no -X dela (medido no servidor: rua_check.py)
-                images = [Inst("ImageLabel", "Luz", Position=UDim2(0.5 + (side * POOL["z"] - d / 2) / deep, 0, 0.5 - (lx - x + w / 2) / wide, 0),
-                               Size=UDim2(d / deep, 0, w / wide, 0), BackgroundTransparency=1.0, Image=Content(url),
-                               ImageColor3=Color.rgb(*POOL["color"]), ImageTransparency=1 - POOL["alpha"]) for side, lx in ((1, right), (-1, left))]
-                p.add(Inst("SurfaceGui", "Gui", Face=Token(1), SizingMode=Token(1), PixelsPerStud=POOL["pps"], LightInfluence=0.0,
-                           AutoLocalize=False, Enabled=False, MaxDistance=POOL["distance"], attributes={"NightPool": True}, children=images))
-                out.add(p)
+        # um poste de cada lado por peça, na ordem da avenida inteira: numa divisa, o número de postes de cada lado da zona pode ser diferente
+        right_side, left_side = ([x for n in GROUND for x in lamp_x(side, n, start + zl * (n - 1))] for side in (1, -1))
+        for right, left in zip(right_side, left_side, strict=True):
+            x, wide, deep = (right + left) / 2, w + abs(right - left), d + 2 * POOL["z"]
+            p = box("PocaLuz", x, POOL["y"], 0, wide, POOL["thick"], deep, (255, 255, 255), transparency=1, collide=False,
+                    CanTouch=False, CanQuery=False, CastShadow=False)
+            # na face de cima, o Roblox põe o X da tela no Z da peça e o Y da tela no -X dela (medido no servidor: rua_check.py)
+            images = [Inst("ImageLabel", "Luz", Position=UDim2(0.5 + (side * POOL["z"] - d / 2) / deep, 0, 0.5 - (lx - x + w / 2) / wide, 0),
+                           Size=UDim2(d / deep, 0, w / wide, 0), BackgroundTransparency=1.0, Image=Content(url),
+                           ImageColor3=Color.rgb(*POOL["color"]), ImageTransparency=1 - POOL["alpha"]) for side, lx in ((1, right), (-1, left))]
+            p.add(Inst("SurfaceGui", "Gui", Face=Token(1), SizingMode=Token(1), PixelsPerStud=POOL["pps"], LightInfluence=0.0,
+                       AutoLocalize=False, Enabled=False, MaxDistance=POOL["distance"], attributes={"NightPool": True}, children=images))
+            out.add(p)
     return out
 
 
@@ -310,6 +310,14 @@ def tree_blocks(m, model, x, z, y0, s):
     if model == "ArvoreRedonda":
         C(m, "Trunk", x, y0 + 2.5 * s, z, 5.0 * s, 1.3 * s, (110, 76, 48), "Wood", **kw)
         B(m, "Leaves", x, y0 + 7.0 * s, z, 7.4 * s, (84, 182, 68), "LeafyGrass", **kw)
+    elif model == "ArvoreAlta":
+        C(m, "Trunk", x, y0 + 3.8 * s, z, 7.6 * s, 1.2 * s, (132, 88, 54), "Wood", **kw)
+        B(m, "Leaves", x, y0 + 9.4 * s, z, 6.2 * s, (69, 144, 54), "LeafyGrass", **kw)
+        B(m, "Leaves", x, y0 + 12.6 * s, z, 4.4 * s, (84, 176, 66), "LeafyGrass", **kw)
+    elif model == "ArvoreFlorida":
+        C(m, "Trunk", x, y0 + 2.4 * s, z, 4.8 * s, 1.3 * s, (132, 88, 54), "Wood", **kw)
+        B(m, "Leaves", x, y0 + 7.3 * s, z, 8.2 * s, (255, 150, 200), "LeafyGrass", **kw)
+        B(m, "Leaves", x, y0 + 9.3 * s, z, 4.6 * s, (255, 180, 240), "LeafyGrass", **kw)
     elif model == "Coqueiro":
         C(m, "Trunk", x, y0 + 5.0 * s, z, 10.0 * s, 1.0 * s, (176, 128, 80), "Wood", **kw)
         C(m, "Leaves", x, y0 + 10.6 * s, z, 0.9 * s, 9.0 * s, (66, 174, 72), "LeafyGrass", **kw)

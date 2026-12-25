@@ -59,7 +59,7 @@ SIGN_Z = 26.4  # travessas.SERVICE
 # o nome engraçado da rua de cada zona aberta: (o texto em PT, a chave do Strings, em PT e EN)
 STREETS = {1: ("Rua do Pastel", "STREET_PASTEL"), 2: ("Rua do Chinelo", "STREET_CHINELO"), 3: ("Rua do Calorão", "STREET_CALOR"),
            4: ("Av. Pisca-Pisca", "STREET_PISCA"), 5: ("Av. do Malote", "STREET_MALOTE"),
-           6: ("Av. do Faz-Me-Rir", "STREET_FAZ_ME_RIR")}
+           6: ("Av. Faz-Me-Rir", "STREET_FAZ_ME_RIR")}
 
 # a placa de cada rua com a cara da entrada da zona dela (placas.ARCHES): (a placa, a moldura, a letra, o tipo de letra: hand = o pincel,
 # fat = a gordinha). A letra é sempre clara numa placa escura: ela não apaga de noite, a placa sim
@@ -72,8 +72,8 @@ LOOKS = {"STREET_PASTEL": ((188, 44, 42), (255, 236, 196), (255, 240, 206), "han
          # as travessas (travessas.TRAVESSAS): a letra da zona, noutra cor, para a esquina ler de longe que são duas ruas
          "STREET_FIADO": ((24, 104, 72), (255, 236, 196), (255, 240, 206), "hand"),
          "STREET_CANGA": ((196, 52, 104), (255, 250, 240), (255, 255, 255), "hand"),
-         "STREET_SEM_SOMBRA": ((178, 78, 30), (236, 206, 156), (255, 236, 176), "hand"),
-         "STREET_APAGAO": ((20, 20, 34), (120, 92, 220), (255, 214, 92), "fat"),
+         "STREET_SEM_SOMBRA": ((146, 60, 24), (236, 206, 156), (255, 236, 176), "hand"),
+         "STREET_APAGAO": ((20, 20, 34), (144, 118, 238), (255, 214, 92), "fat"),
          "STREET_TROCO": ((22, 74, 58), (255, 200, 58), (255, 222, 130), "fat"),
          "STREET_BOLETO": ((92, 40, 112), (255, 196, 64), (255, 236, 190), "fat")}
 PLAIN = LOOKS["STREET_PASTEL"]  # uma rua sem visual próprio

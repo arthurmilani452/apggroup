@@ -2,6 +2,7 @@
 import math
 import os
 import sys
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -45,16 +46,18 @@ def test_museum_script_builds_both():
 
 # ---------------------------------------------------------------------------------------------------- o prédio no mapa
 
+import build  # noqa: E402
 import common  # noqa: E402
+import estica  # noqa: E402
 import museum  # noqa: E402
 import shops  # noqa: E402
-from test_builder import PART_CLASSES, _attrs, _blocking, _flag, _name, _pos, _prop, _size, _walk, _workspace  # noqa: E402
+from test_builder import PART_CLASSES, _attrs, _blocking, _flag, _name, _pos, _prop, _size, _walk  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def mapa(tmp_path_factory):
-    ws = _workspace(tmp_path_factory.mktemp("museu"))
-    anchors = list(common.ANCHORS)
+    out = build.build(str(tmp_path_factory.mktemp("museu") / "m.rbxlx"))  # monta aqui: a lista das âncoras tem de ser a deste mapa
+    ws, anchors = next(i for i in ET.parse(out).getroot().findall("Item") if i.get("class") == "Workspace"), list(common.ANCHORS)
     folder = next(i for i in ws.findall("Item") if _name(i) == "BigHeists")
     return ws, folder, folder.find("Item"), anchors
 
@@ -70,7 +73,7 @@ def _inside(x, z, slack=0.0):
 
 def test_museum_is_its_own_folder(mapa):
     ws, folder, model, _ = mapa
-    assert [_name(i) for i in folder.findall("Item")] == ["MuseuSol"]
+    assert [_name(i) for i in folder.findall("Item")] == ["MuseuSol", "Cofrao"], "os dois golpes grandes, cada um na pasta dele"
     assert _attrs(model)["ShopId"] == "MuseuSol" and _attrs(model)["Zone"] == 3
     shop_folder = next(i for i in ws.findall("Item") if _name(i) == "Shops")
     assert {_name(i) for i in shop_folder.findall("Item")} == set(common.SHOPS), "o museu não é loja"
@@ -152,4 +155,4 @@ def test_museum_door_faces_the_street(mapa):
     cf = _prop(center, "CFrame")
     look = [-float(cf.find(k).text) for k in ("R02", "R12", "R22")]
     x, y, z = _pos(center)
-    assert look[2] > 0.99 and -26 < z + 4 * look[2] < -18 and abs(x - museum.X) < 1
+    assert look[2] > 0.99 and estica.Z(-26) < z + 4 * look[2] < -common.MAP["AvenueWidth"] / 2 and abs(x - museum.X) < 1

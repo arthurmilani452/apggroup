@@ -1,11 +1,14 @@
 --[[
 	Malas (servidor): as malas trancadas (Config.Malas; as contas no Shared/MalaRules). Tudo que vale é decidido aqui: se o roubo dá mala, qual,
 	quando ela abre e o que sai. A tela só mostra.
-	- O sorteio é no Carry.Give de um roubo novo (caixa, vitrine, museu e todo golpe que entregar um malote por ele): a mala fica escrita no registro
-	  do malote (m.Mala). Caiu, caiu junto; quem pega o malote do chão leva; com a polícia, some.
+	- O sorteio é no Carry.Give de um roubo novo (caixa, vitrine, museu e todo golpe que entregar um malote por ele), uma vez por golpe: a mala fica
+	  escrita no registro do malote (m.Mala). Caiu, caiu junto; quem pega o malote do chão leva; com a polícia, some.
+	- A mala conta no save na hora em que é dada (as do começo e a devida depois de doze entregas não se repetem se outra conta a leva). Sumiu sem
+	  ninguém ficar com ela: a conta de quem a ganhou volta.
 	- Entregou em casa (Carry): vai para o primeiro lugar livre da bancada, com a hora em que abre no save. O tempo corre com a pessoa fora.
 	- Abrir é na bancada do Zé Gazua, dentro da casa dela (Remotes.Malas). De dois pedidos juntos, só o primeiro acha a mala.
-	  Malas.Roll(player, m)          - sorteia; escreve m.Mala (e, nas do começo, m.MalaStart e m.MalaFor). Devolve a mala, ou nil
+	  Malas.Roll(player, m)          - sorteia; escreve m.Mala, m.MalaFor (quem ganhou), m.MalaStart (é uma das do começo) e m.MalaDry. Devolve a mala, ou nil
+	  Malas.Gone(m, dono?)           - o malote sumiu e ninguém ficou com a mala dele (a polícia, o tempo no chão, a bancada cheia, o dono saiu do jogo)
 	  Malas.Popped(player, peça)     - o roubo foi nesta peça: é dela que a mala salta para a mão, na tela de todos
 	  Malas.OnDelivered(player, m)   - { Kind, Slot, Ready, Time }, { Kind, Full = true } (não coube) ou nil (sem mala): vai no aviso da entrega
 	  Malas.Open(player, lugar)      - (true, { Kind, Slot, Money, Extra, Find?, New, Rich, All }) ou (false, chave do motivo?)
@@ -30,6 +33,7 @@ Malas.Warn = warn -- o spec troca
 
 export type Deps = {
 	Profile: (player: any) -> any?, -- o perfil carregado (Data.Get)
+	Owner: (userId: number) -> any?, -- quem tem este UserId, se está no servidor
 	Allow: (player: any) -> boolean, -- a taxa de pedidos
 	Near: (player: any) -> boolean, -- está dentro da casa dele, perto da bancada?
 	Now: () -> number, -- segundos Unix
@@ -46,6 +50,7 @@ end
 
 function Malas.Make(deps: Deps)
 	local system = {}
+	local heists: { [number]: { [string]: number } } = {} -- por UserId (sair e voltar não faz um golpe novo): os golpes já sorteados (Rules.Once)
 
 	local function dataOf(player: any): any
 		local profile: any = deps.Profile(player)
@@ -64,16 +69,41 @@ function Malas.Make(deps: Deps)
 		if not data then
 			return nil
 		end
+		local id = player.UserId
+		heists[id] = heists[id] or {}
+		if not Rules.Once(heists[id], m, deps.Now()) then
+			return nil
+		end
 		local delivered = tonumber(type(data.Stats) == "table" and data.Stats.Delivered) or 0
-		local draw = Rules.Roll(Rules.Clean(data.Malas), m, delivered, deps.Rand)
+		local state = Rules.Clean(data.Malas)
+		local draw = Rules.Roll(state, m, delivered, deps.Rand)
 		if not draw then
 			return nil
 		end
-		m.Mala, m.MalaStart, m.MalaFor = draw.Kind, draw.Start, player.UserId
+		data.Malas = state
+		m.Mala, m.MalaFor, m.MalaStart, m.MalaDry = draw.Kind, id, draw.Start, draw.Dry
 		return draw.Kind
 	end
 
+	-- `owner`: quem a ganhou, quando ele já está saindo do servidor
+	function system.Gone(m: any, owner: any?)
+		if type(m) ~= "table" or not m.Mala then
+			return
+		end
+		m.Mala = nil -- uma vez só
+		local who = owner or (m.MalaFor and deps.Owner(m.MalaFor))
+		local data = if who then dataOf(who) else nil
+		if data then
+			local state = Rules.Clean(data.Malas)
+			Rules.Back(state, m)
+			data.Malas = state
+		end
+	end
+
 	function system.OnDelivered(player: any, m: any): Rules.Got?
+		if heists[player.UserId] then
+			Rules.Home(heists[player.UserId], m)
+		end
 		local data = dataOf(player)
 		if not data then
 			return nil
@@ -81,7 +111,9 @@ function Malas.Make(deps: Deps)
 		local state = Rules.Clean(data.Malas)
 		local got = Rules.Deliver(state, m, player.UserId, deps.Now())
 		data.Malas = state
-		if got and not got.Full then
+		if got and got.Full then
+			system.Gone(m)
+		elseif got then
 			after(deps.Kept, player, got)
 		end
 		return got
@@ -159,6 +191,9 @@ local system = Malas.Make({
 	Profile = function(player)
 		return Registry.Data.Get(player)
 	end,
+	Owner = function(userId)
+		return Registry.Carry.PlayerOf(userId)
+	end,
 	Allow = function(player)
 		return Registry.RateLimit.Allow(player, "Malas", C.Rate)
 	end,
@@ -191,6 +226,7 @@ local system = Malas.Make({
 Malas.Roll = if Config.Home.On then system.Roll else function(_: any, _: any): string?
 	return nil
 end
+Malas.Gone = system.Gone
 Malas.OnDelivered = system.OnDelivered
 Malas.Open = system.Open
 Malas.State = system.State
