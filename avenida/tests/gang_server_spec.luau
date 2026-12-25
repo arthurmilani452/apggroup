@@ -68,7 +68,7 @@ return function(t)
 					end
 					if (c.rev[key] or 0) == rev then
 						if new == nil then
-							return nil
+							return if c.echo then deep(c.data[key]) else nil -- desistiu de gravar: com echo, volta a ficha velha em vez de nada
 						end
 						c.data[key], c.rev[key] = deep(new), rev + 1
 						check("after", key)
@@ -284,7 +284,14 @@ return function(t)
 		ask(p[1], "Invite", 7)
 		ask(p[1], "Invite", 8)
 		t.eq(ask(p[7], "Answer", true, 1), "true:nil", "a sexta vaga")
+		s.sys.Score(p[1], "Bank") -- pontos ainda por gravar: a recusa não pode dar por gravado o que não foi
+		c.echo = true
 		t.eq(ask(p[8], "Answer", true, 1), "false:GANG_FULL", "bando cheio")
+		c.echo = nil
+		t.eq(Rules.Of(c.data[id], Rules.Week(c.now)), 0, "a recusa não gravou nada")
+		c.now += C.WriteEvery
+		s.sys.Tick()
+		t.eq(Rules.Of(c.data[id], Rules.Week(c.now)), 10, "e os pontos foram na gravação seguinte")
 		t.eq(#c.data[id].Members .. ":" .. p[8].profile.Data.Gang.Id, "6:", "seis, e o sétimo ficou de fora")
 		t.eq(ask(p[1], "Invite", 8), "false:GANG_FULL", "nem chama")
 		-- membros não se batem nem se roubam
@@ -388,6 +395,50 @@ return function(t)
 		s4.sys.Score(ana, "Bank")
 		s4.sys.Close()
 		t.eq(Rules.Of(c.data[id], "2026-52") .. ":" .. s4.sys.Pending(), "106:0", "o fechamento manda o que falta")
+	end
+
+	-- ela entrou no bando em outra máquina e chegou aqui antes da próxima leitura: a cópia velha daqui não tira ninguém
+	do
+		local c = cloud()
+		local s1, s2 = server(c), server(c)
+		local ana, bia, cid, dado = s1.join(1), s1.join(2), s1.join(3), s1.join(4)
+		local id = gang(s1, { ana, bia })
+		s1.leave(bia)
+		bia = s2.join(2) -- a máquina 2 leu a ficha com duas pessoas
+		for _, p in { cid, dado } do
+			s1.sys.Ask(ana, "Invite", p.UserId)
+			s1.sys.Ask(p, "Answer", true, 1)
+			s1.leave(p)
+		end
+		c.now += 5 -- o caminho até a outra máquina
+		s2.hold = true -- a leitura da chegada ainda não voltou
+		cid, dado = s2.join(3), s2.join(4)
+		s2.sys.Score(bia, "Bank") -- e alguém entrega bem nessa hora
+		t.eq(cid.profile.Data.Gang.Id .. ":" .. s2.count(cid, "GangOut"), id .. ":0", "quem acabou de chegar continua no bando")
+		t.eq(tostring((s2.sys.Ask(dado, "Leave"))) .. ":" .. tostring(Rules.Member(c.data[id], 4)), "true:nil", "sair nessa hora tira ela da ficha também")
+		s2.hold = false
+		for _, fn in s2.queue do
+			fn()
+		end
+		t.eq(#s2.sys.State(cid).Members .. ":" .. cid.profile.Data.Gang.Id .. ":" .. dado.profile.Data.Gang.Id, "3:" .. id .. ":", "a leitura chegou: os três")
+		-- com o DataStore fora do ar na chegada, a mesma coisa: ninguém sai de um bando por falta de resposta
+		s1.sys.Ask(ana, "Invite", s1.join(5).UserId)
+		local edu = s1.players[#s1.players]
+		s1.sys.Ask(edu, "Answer", true, 1)
+		s1.leave(edu)
+		c.now += 5
+		c.down = true
+		edu = s2.join(5)
+		s2.sys.Score(bia, "Shop", 1)
+		c.down = false
+		t.eq(edu.profile.Data.Gang.Id .. ":" .. s2.count(edu, "GangOut"), id .. ":0", "sem resposta, fica no bando")
+		-- e quem o chefe tirou enquanto estava fora sai de verdade, na leitura da chegada
+		s2.leave(edu)
+		s1.tick(C.WriteEvery)
+		s1.sys.Ask(ana, "Kick", 5)
+		c.now += 5
+		edu = s2.join(5)
+		t.eq(edu.profile.Data.Gang.Id .. ":" .. s2.count(edu, "GangOut"), ":1", "tirado enquanto estava fora")
 	end
 
 	-- 4) os baús: cada um paga uma vez por pessoa, na hora para quem joga e na volta para quem estava fora

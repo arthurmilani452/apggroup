@@ -76,6 +76,7 @@ function Gangs.Make(deps: Deps)
 	local acting: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- um pedido por vez de cada pessoa
 	local invites: { [number]: { [number]: { Gang: string, At: number } } } = {}
 	local called: { [number]: number } = {} -- quando chegou o último convite de cada pessoa
+	local arrived: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any -- quando cada pessoa chegou a este servidor
 	local looks: { [string]: string } = {} -- o nome e o emblema de um bando nunca mudam
 	local top: { { Id: string, Value: number } } = {}
 	local topWeek, topAt = "", -math.huge
@@ -172,6 +173,7 @@ function Gangs.Make(deps: Deps)
 			book.AskedAt = at
 			local seen: Rules.Gang? = nil -- a ficha que está lá, quando nada foi gravado
 			local refused: string? = nil
+			local wrote = false -- a função desistiu de gravar ou não: o que o UpdateAsync devolve quando ela desiste não prova nada
 			local ok, got = pcall(function(): any
 				local store = deps.Store(C.Store)
 				if not change and next(sent) == nil then
@@ -189,6 +191,7 @@ function Gangs.Make(deps: Deps)
 					if gang then
 						Rules.Merge(gang, sent, at)
 					end
+					wrote = gang ~= nil
 					return gang
 				end)
 			end)
@@ -197,7 +200,6 @@ function Gangs.Make(deps: Deps)
 			end
 			if ok then
 				local gang = Rules.Clean(got) or seen
-				local wrote = got ~= nil
 				book.ReadAt, book.Gone, book.Gang = at, gang == nil, gang
 				if gang then
 					looks[book.Id] = Rules.Encode(gang.Look)
@@ -433,6 +435,9 @@ function Gangs.Make(deps: Deps)
 		if gang and Rules.Member(gang, player.UserId) then
 			deps.Mark(player, gang.Id, Rules.Encode(gang.Look))
 			return
+		end
+		if book.ReadAt < (arrived[player] or -math.huge) then
+			return -- a cópia daqui é de antes de ela chegar: ela pode ter entrado no bando em outro servidor. Quem decide é a leitura da chegada
 		end
 		-- o chefe tirou, ou a ficha não existe mais
 		mine.Id, mine.Points = "", 0
@@ -724,6 +729,7 @@ function Gangs.Make(deps: Deps)
 		if not mine then
 			return
 		end
+		arrived[player] = deps.Now()
 		push(player)
 		if mine.Id ~= "" then
 			local book = bookOf(mine.Id)
