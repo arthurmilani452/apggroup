@@ -173,7 +173,7 @@ local function blow(g: ScreenGui, now: number)
 			end
 			one.way, one.seed = ways[random:NextInteger(1, #ways)], random:NextNumber()
 			one.life = (W.Life[1] + (W.Life[2] - W.Life[1]) * wind) * (0.8 + 0.4 * random:NextNumber())
-			one.born = now + (if fresh then random:NextNumber() * one.life else 0) -- os primeiros não nascem todos juntos
+			one.born = now + (if fresh then random:NextNumber() * one.life * 0.6 else 0) -- os primeiros não nascem todos juntos
 		end
 		local u = (now - one.born) / one.life
 		one.frame.Visible = u > 0

@@ -283,25 +283,55 @@ local ok, err = pcall(function()
 	frames(5)
 	r.cost = { cost / count * 1e6, worst * 1e6 }
 
-	-- as telas: correndo a 120 km/h, e a festa do nível novo com o empurrão
+	-- 13) em cima da própria esteira de verdade: o corpo parado no lugar, a barra, o "+1 km/h" e o empurrão, tudo junto
+	pace(0) wake() frames(2)
+	plot:SetAttribute("Owner", 1)
+	local built, mill, belt = Instance.new("Folder"), Instance.new("Model"), Instance.new("Part")
+	local T = Config.PlotLook.Treadmill
+	built.Name, mill.Name = "Built", "Treadmill"
+	belt.Name, belt.Anchored, belt.Size = "Belt", true, Vector3.new(T.Belt.X1 - T.Belt.X0, T.Belt.Top, T.Belt.Half * 2)
+	belt.CFrame = CFrame.new(-160, 0, 90) * CFrame.new((T.Belt.X0 + T.Belt.X1) / 2, T.Belt.Top / 2, 0)
+	belt.Parent, mill.Parent, built.Parent = mill, built, plot
+	local function treadmill(level) for k, v in { Level = level, Tier = 3, Bar = 0 } do mill:SetAttribute(k, v) end end
+	treadmill(45)
+	local street = hrp.CFrame
+	local ahead = -belt.CFrame.RightVector
+	local function mount() me:PivotTo(CFrame.lookAt(belt.Position + Vector3.new(0, belt.Size.Y / 2 + humanoid.HipHeight + hrp.Size.Y / 2, 0), belt.Position + ahead * 50 + Vector3.new(0, belt.Size.Y / 2 + humanoid.HipHeight + hrp.Size.Y / 2, 0))) end
+	mount()
+	task.wait(0.4) frames(0.3) task.wait(0.4) frames(0.3)
+	local bar = screen:FindFirstChild("TreadmillBar")
+	Feel.Update(save(45)) Hud.Update(save(45))
+	local before = camera.FieldOfView
+	Run.Level({ level = 45, speed = Rules.Speed(45), from = Rules.Speed(44) }) Feel.Level(nil)
+	clock += 0.02 wake() frames(0.5)
+	local up = screen:FindFirstChild("TreadmillUp")
+	r.mill = { player:GetAttribute("Treading") == true, bar ~= nil and bar.Visible, before, camera.FieldOfView, shown(), up ~= nil and up:FindFirstChild("Speed") ~= nil and up.Speed.Text }
+	frames(2.5)
+
+	-- as telas: correndo a 120 km/h na rua; e, na esteira, o nível novo e a esteira nova com o empurrão
 	local input = _G.Tela.UserInputService
 	for _, s in { { "pc", 1280, 720, "pt" }, { "celular", 750, 381, "pt" }, { "iphone", 832, 440, "pt" }, { "empe", 390, 844, "pt" }, { "tablet", 1180, 820, "en" } } do
 		view = Vector2.new(s[2], s[3])
 		input.TouchEnabled, input.KeyboardEnabled = s[1] ~= "pc", s[1] == "pc"
 		Locale.Set(s[4])
 		for _, d in playerGui:GetDescendants() do if d:IsA("UIScale") and d.Parent:IsA("GuiObject") and d.Parent.Parent:IsA("ScreenGui") then UIKit.autoScale(d.Parent) end end
-		for _, q in { { "correndo", 80 }, { "nivel", 63 }, { "esteira", Config.Treadmill.Stages[4].Level } } do
+		for _, q in { { "correndo", 80 }, { "nivel", 45 }, { "esteira", Config.Treadmill.Stages[4].Level } } do
 			local level = q[2]
 			local v = Rules.Speed(level)
 			me:SetAttribute("BaseWalkSpeed", v)
-			Hud.Update(save(level)) Hud.Place() Feel.Update(save(level))
-			pace(if q[1] == "correndo" then v else math.max(v, 36)) wake()
+			Hud.Update(save(level)) Feel.Update(save(level)) Run.Update(save(level))
+			treadmill(level)
+			if q[1] == "correndo" then me:PivotTo(street) else mount() end
+			pace(if q[1] == "correndo" then v else 0)
+			task.wait(0.3) frames(0.1) Hud.Place() wake()
 			if q[1] ~= "correndo" then
 				local stage = if q[1] == "esteira" then 4 else nil
 				Run.Level({ level = level, speed = v, from = Rules.Speed(level - 1), stage = stage })
 				Feel.Level(stage)
+				clock += 0.02
 			end
-			task.wait(0.75) -- o letreiro entra e o número do canto termina de virar
+			wake()
+			task.wait(0.5) -- o letreiro entra e o número do canto termina de virar
 			frames(0.45)
 			local a, b, n = streaks()
 			table.insert(r.rim, { s[1] .. "_" .. q[1], a, b, n })
@@ -315,6 +345,7 @@ local ok, err = pcall(function()
 			if up then up:Destroy() end
 		end
 	end
+	me:PivotTo(street)
 	pace(0) wake() frames(2.5)
 	r.last = { camera.FieldOfView, step:Count() - base }
 end)
@@ -369,6 +400,8 @@ def check(result):
     row(73.5 <= a[0] <= 75.5 and a[1] >= 3 and 1.2 <= a[2] <= 2.1, f"subiu de nível parado na esteira: a câmera dá um empurrãozinho ({f(a[0])}), com vento ({a[1]} riscos), por {f(a[2])} s")
     row(b[0] > a[0] + 2 and b[1] >= a[1], f"na esteira nova, um maior ({f(b[0])}, {b[1]} riscos)")
     row(abs(c[0] - 70) < 0.01, f"e a câmera volta certinho ({f(c[0])})")
+    a = r.get("mill") or [False] * 6
+    row(a[0] is True and a[1] is True and a[2] == 70 and 72.5 <= a[3] <= 75.5 and a[4] >= 3 and a[5] == "Nível 45: 85 km/h", f"em cima da própria esteira, tudo junto: a barra, a câmera ({f(a[2])} e depois {f(a[3])}), {a[4]} riscos e o letreiro ({a[5]})")
     row(r.get("tint") == r.get("tintWant") and r.get("tint") != "ffffff", f"o vento tem a cor da esteira ({r.get('tint')}, a esteira é {r.get('tintBase')})")
     a = r.get("calm") or [0, 9, 9]
     row(abs(a[0] - 70) < 0.01 and a[1] == 0 and abs(a[2] or 0) < 0.3, f"menos movimento: câmera em {f(a[0])}, {a[1]} riscos, corpo reto ({f(a[2])})")
