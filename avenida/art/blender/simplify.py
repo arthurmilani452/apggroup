@@ -58,6 +58,11 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "TorreHorizonte": 100}
 # o balcão, o piso e o salão das lojas grandes (Salao*.py): por dentro e de pertinho, como o Interior
 DISTANCE |= {part + shop: 15 for shop in ("Eletronicos", "Joalheria", "Quiosque") for part in ("Balcao", "Piso", "Salao")}
+# ---- o Banco Cofrão por dentro (CofraoDentro.py): a porta passa rente à câmera na cena do assalto e as pilhas se pegam na mão; o resto é de
+# pertinho, como as lojas
+DISTANCE |= {"CofraoPorta": None, "CofraoFuradeira": None, "CofraoPilha": None, "CofraoSaguao": 15, "CofraoSala": 15, "CofraoMontanha": 15,
+             "CofraoParede": 15, "CofraoTubo": 15, "CofraoRelogio": 15}
+# ---- fim do Banco Cofrão por dentro
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 

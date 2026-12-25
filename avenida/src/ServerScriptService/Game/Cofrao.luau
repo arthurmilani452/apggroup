@@ -4,8 +4,11 @@
 	Um golpe por servidor: segurar E na porta redonda põe a furadeira. Quem fica de pé perto da porta fura junto, mais depressa; o botão ESFRIAR
 	não deixa ela ferver. A porta abre, o alarme toca e o cofre fica aberto por Open segundos: cada pessoa pega as SUAS pilhas passando por cima, e
 	cada pilha entra no mesmo malote (Game/Carry), que paga na base. No fim o tubo cospe na praça quem ainda está dentro, com o malote.
+	Furar, qualquer um fura; levar dinheiro, só quem terminou o tutorial e tem a arma que o golpe pede (CofraoRules.May). Quem não pode é avisado uma
+	vez por golpe, já na furadeira, e o Carry faz a mesma pergunta a quem pega do chão um malote daqui.
 	A tela não decide nada. O que ela mostra vem de atributos no modelo (quem entra depois também vê): State, Until, Progress, Rate, Heat, Warm,
-	Stall, Crew e Stamp (o CofraoRules.View; as horas são do Workspace:GetServerTimeNow) e, em cada jogador, CofraoMask (as pilhas que ele já pegou).
+	Stall, Crew e Stamp (o CofraoRules.View; as horas são do Workspace:GetServerTimeNow) e, em cada jogador, CofraoMask (as pilhas que ele já pegou)
+	e CofraoBarred (a chave do aviso de quem não pode levar nada; vazio para quem pode).
 	Eventos (só para quem viaja): "CofraoTube" { Seconds } (o tubo engoliu) e "CofraoSpit" { Velocity } (cuspiu: a tela dele, dona do corpo, dá o voo).
 	Pedidos, pelo remoto Cofrao: ("Cool") e ("Grab", i).
 	Os dois robôs são do Game/Guards; daqui sai a lista de quem eles podem pegar: quem está furando, ou carregando, dentro do saguão.
@@ -45,7 +48,7 @@ local sneaky: { [any]: boolean } = {} -- veio pelo bueiro e ainda não passou na
 local lasts: { [any]: Vector3 } = {} -- onde estava no passo de antes (só com o cofre aberto)
 local masks: { [any]: number } = {} -- as pilhas que cada um já pegou nesta abertura
 local robbed: { [any]: boolean } = {} -- este golpe já contou para ele
-local told: { [any]: boolean } = {} -- já ouviu que não dá com outro malote nas costas
+local told: { [any]: boolean } = {} -- já ouviu, neste golpe, por que a pilha não vem: falta a arma ou o tutorial, ou é outro malote nas costas
 local trips: { [any]: Trip } = {} -- dentro do tubo
 local sentAt, baggedAt = 0, 0
 local sentCrew = 0
@@ -86,6 +89,37 @@ end
 
 local function atDoor(spot: Spot): boolean
 	return spot.up and CofraoRules.AtDoor(spot.at.X, spot.at.Y, spot.at.Z)
+end
+
+local function saveOf(player: any): any
+	local profile = Registry.Data and Registry.Data.Get(player)
+	return if profile then profile.Data else nil
+end
+
+-- pode levar dinheiro daqui? O que falta a quem não pode fica escrito nele, para a tela
+local function check(player: any): (boolean, string?)
+	local ok, missing = CofraoRules.May(saveOf(player))
+	player:SetAttribute("CofraoBarred", missing)
+	return ok, missing
+end
+
+-- a mesma pergunta, dizendo o que falta: uma vez por golpe
+local function may(player: any): boolean
+	local ok, missing = check(player)
+	if missing and not told[player] then
+		told[player] = true
+		notify(player, missing, nil, "bad")
+	end
+	return ok
+end
+
+-- entrou para a turma da furadeira. Quem não vai poder levar nada fica sabendo agora, e não com o cofre já aberto
+local function join(player: any, now: number)
+	near[player] = true
+	if not since[player] then
+		since[player] = now
+		may(player)
+	end
 end
 
 local function carrying(player: any): boolean
@@ -181,7 +215,7 @@ end
 local function take(player: any, i: number)
 	local b, carry = bank, Registry.Carry
 	local mask = masks[player] or 0
-	if not b or not carry or NoteRules.Has(mask, i) then
+	if not b or not carry or NoteRules.Has(mask, i) or not may(player) then
 		return
 	end
 	local bag = carry.Get(player)
@@ -304,10 +338,10 @@ local HAPPENS: { [string]: (b: Bank) -> () } = {
 	open = function()
 		table.clear(masks)
 		table.clear(robbed)
-		table.clear(told)
 		table.clear(lasts)
 		for _, player in people() do
 			player:SetAttribute("CofraoMask", 0)
+			check(player)
 		end
 	end,
 	closing = function()
@@ -342,8 +376,7 @@ function Cofrao.Step(now: number)
 		end
 		if run.Phase == "Drilling" and atDoor(spot) then
 			crew += 1
-			near[player] = true
-			since[player] = since[player] or now
+			join(player, now)
 		end
 	end
 
@@ -422,7 +455,8 @@ function Cofrao.Begin(player: any)
 		return -- outra pessoa já pôs a furadeira
 	end
 	table.clear(since)
-	since[player] = now
+	table.clear(told)
+	join(player, now)
 	if Registry.Escape and Registry.Escape.Reveal then
 		Registry.Escape.Reveal(player) -- roubar acaba com o sumiço da fumaça
 	end
@@ -478,8 +512,8 @@ local function sewers(model: Model)
 			if part ~= street then
 				return true, nil -- de dentro para a rua é livre
 			end
-			local profile = Registry.Data and Registry.Data.Get(player)
-			local weapons = profile and profile.Data and profile.Data.Weapons
+			local data = saveOf(player)
+			local weapons = data and data.Weapons
 			if type(weapons) == "table" and (tonumber(weapons[C.Sewer.Weapon]) or 0) > 0 then
 				return true, nil
 			end

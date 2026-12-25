@@ -69,6 +69,10 @@ FLOATS |= {"ZeGazua", "MalaComum", "MalaRara", "MalaEpica", "MalaLendaria", "Gaz
            "AchadoChuleEngarrafado", "AchadoOvoFritoDeCristal", "AchadoCoxinhaDeDiamante"}
 # a corrida (Corrida.py): a capivara pula e levanta o pé, o tênis corre no pé de gente, a fita e o pombo ficam no ar, a garrafinha boia na pista
 FLOATS |= {"CapivaraJuiza", "PomboFotografo", "FitaChegada", "Garrafinha", "TenisOuro"}
+# ---- o Banco Cofrão por dentro (CofraoDentro.py): o piso dele fica 1,2 acima da praça, o relógio na parede e a boca do tubo na fachada, no alto
+FLOATS |= {"CofraoSaguao", "CofraoSala", "CofraoMontanha", "CofraoParede", "CofraoPorta", "CofraoTubo", "CofraoRelogio", "CofraoFuradeira",
+           "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro"}
+# ---- fim do Banco Cofrão por dentro
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O
