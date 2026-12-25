@@ -247,7 +247,7 @@ local ok, err = xpcall(function()
 		if JR.Accept(game_.round, game_.taps, at, down, at) then table.insert(game_.taps, { At = at, Down = down }) end
 		Scene.Press(down)
 	end
-	local function player_(sloppy) -- sloppy = erra uma vez antes de jogar direito
+	local function player_(sloppy, top) -- sloppy = erra uma vez antes de jogar direito; top = até onde deixa o barulho subir
 		local lastTap, erred = -1, not sloppy
 		return function()
 			local t = clock - game_.start
@@ -259,7 +259,7 @@ local ok, err = xpcall(function()
 			if kind == "Dig" then
 				if s.Ring and (t >= s.Ring.To - DT / 2 or (not erred and t > s.Ring.From + 0.2)) then touch(true) end
 			elseif kind == "Saw" then
-				if t >= s.Stuck and t - lastTap >= 0.09 and (s.Noise + J.Saw.Up * J.Saw.Grain[2] < 0.98 or not erred) then lastTap = t touch(true) end
+				if t >= s.Stuck and t - lastTap >= 0.09 and (s.Noise + J.Saw.Up * J.Saw.Grain[2] < (top or 0.98) or not erred) then lastTap = t touch(true) end
 			else
 				local tap = game_.taps[#game_.taps]
 				local down = tap ~= nil and tap.Down
@@ -439,6 +439,26 @@ local ok, err = xpcall(function()
 	ana:SetAttribute("LessMotion", nil) ana:SetAttribute("LowGfx", nil)
 	r.frames = { n = frames, mean = spent / frames * 1000, worst = worst * 1000 }
 
+	-- 6b) a quinta fuga: a Colher de Ferro nasce na hora
+	want = "Dig"
+	table.clear(toasts)
+	Carry.OnPlayerRemoving(ana)
+	for _ = 1, 50 do if gui:FindFirstChild("SceneFuga") then task.wait(0.1) end end -- os letreiros de antes já saíram
+	arrest(BAGS.loja(), { escapes = 4 })
+	r.spoon = { ended = until_(free, player_(false)), escapes = ana.profile.Data.Jail.Escapes }
+	do
+		local paper = 0
+		for _, d in gui:GetDescendants() do
+			if d.Name == "Next" and d:IsA("TextLabel") then r.spoon.next = d.Text end
+			if d:IsA("Frame") and d:FindFirstAncestor("SceneFuga") then paper += 1 end
+		end
+		r.spoon.paper = paper
+		settle()
+		r.spoon.screen = tidyScreen()
+		task.wait(2.4)
+		r.spoon.toast = table.concat(toasts, " / ")
+	end
+
 	-- 7) a cela desmonta sozinha
 	Carry.OnPlayerRemoving(ana)
 	task.wait(J.Fold + 0.5)
@@ -449,11 +469,16 @@ local ok, err = xpcall(function()
 	if SHOTS then
 		for _, size in { { "cel", 812, 375, Enum.UserInputType.Touch }, { "pc", 1280, 720, Enum.UserInputType.Keyboard } } do
 			view, hands = Vector2.new(size[2], size[3]), size[4]
-			for _, one in { { "Dig", 5.2, 3, 3 }, { "Saw", 4, 12, 3 }, { "Key", 3.4, 6, 0 } } do
+			local ear = 0
+			for _, one in {
+				{ "Dig", function(s, t) return s.Count >= 3 and s.Ring ~= nil and s.Ring.To - t < 0.45 and s.Ring.To - t > 0.2 end, 3, 3 }, -- o anel fechando
+				{ "Saw", function(s) return s.Count >= 1 and s.Part > 0.4 and s.Noise > 0.35 and s.Noise < 0.6 end, 12, 3 },
+				{ "Key", function(s, t) if s.Eye ~= "Ear" then ear = t end return s.Reach > 0.3 and t - ear > 0.3 end, 6, 0 }, -- a orelha em pé
+			} do
 				want = one[1]
 				Carry.OnPlayerRemoving(ana)
 				arrest({ Kind = "shop", Amount = 2480, ShopId = "Pastelaria" }, { escapes = one[3], tries = one[4] })
-				until_(function() return clock > game_.start + one[2] end, player_(false))
+				until_(function() local t = clock - game_.start return t > 0 and one[2](JR.Play(game_.round, game_.taps, t), t) end, player_(false, 0.62), 14)
 				task.wait(0.5)
 				frame()
 				local g = gui.AvenidaCadeia
@@ -531,6 +556,9 @@ def check(result):
     row(r.get("guard") == {"jailed": False, "told": 0} and r.get("learning") == {"jailed": False, "told": 0}, f"segurança de loja e quem ainda não entregou nada: não vão presos ({r.get('guard')}, {r.get('learning')})")
     k = (r.get("calm") or []) + [None, None, None]
     row(k[0] is True and bool(k[1]) and k[2] is True, f"menos movimento e gráficos leves: a mesma fuga ({k})")
+    n = r.get("spoon") or {}
+    row(n.get("ended") is True and n.get("escapes") == 5 and "COLHER DE FERRO" in (n.get("toast") or "") and "10" in (n.get("next") or "") and n.get("paper", 0) > 20 and n.get("screen") is True,
+        f"a quinta fuga dá a Colher de Ferro, com confete e o próximo prêmio à vista ({n})")
     row(r.get("folders") == 0, f"a cela desmontou sozinha ({r.get('folders')} sobraram)")
     f = r.get("frames") or {}
     row(bool(f) and f["mean"] < 8, f"a tela gasta {f.get('mean', 0):.2f} ms por quadro (pior {f.get('worst', 0):.1f}, montando a cela), em {f.get('n')} quadros")

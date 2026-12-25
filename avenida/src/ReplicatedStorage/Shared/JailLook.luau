@@ -81,7 +81,8 @@ local function maker(): ({ Piece }, any)
 			return if axis == "Z" then { at[1] + u, at[2] + v, at[3] } else { at[1], at[2] + v, at[3] + u }
 		end
 		local a, b = w / 2 - d / 2, h / 2 - d / 2
-		put.Box(color, at, if axis == "Z" then { 2 * a, 2 * b, d } else { d, 2 * b, 2 * a }, nil, material)
+		local flat = d * 0.985 -- um fio mais fina que os rolos da borda: senão a quina aparece como um risco
+		put.Box(color, at, if axis == "Z" then { 2 * a, 2 * b, flat } else { flat, 2 * b, 2 * a }, nil, material)
 		for _, s in { -1, 1 } do
 			put.Rod(color, spot(0, s * b), if axis == "Z" then "X" else "Z", 2 * a, d, material)
 			put.Rod(color, spot(s * a, 0), "Y", 2 * b, d, material)
@@ -516,7 +517,7 @@ built.SargentoBigode = function(put)
 		put.Rod(WHITE, { x + s * 0.26, 0.58, 2.02 }, "Y", 0.3, 0.17)
 		put.Ball(WHITE, { x + s * 0.26, 0.74, 2.03 }, { 0.17, 0.2, 0.17 })
 		-- o olho bravo, que só aparece quando a pálpebra sobe
-		put.Ball(WHITE, { x + s * 0.43, 1.53, 1.46 }, { 0.62, 0.6, 0.5 })
+		put.Ball(WHITE, { x + s * 0.43, 1.53, 1.46 }, { 0.54, 0.54, 0.44 })
 		put.Ball(INK, { x + s * 0.35, 1.52, 1.68 }, { 0.32, 0.34, 0.12 })
 		put.Ball(WHITE, { x + s * 0.35 + 0.07, 1.6, 1.74 }, { 0.12, 0.12, 0.05 })
 		put.Ball(STACHE, { x + s * 0.45, 1.9, 1.56 }, { 0.68, 0.22, 0.26 }, { 0, s * 22, s * 14 }) -- a sobrancelha, brava até dormindo

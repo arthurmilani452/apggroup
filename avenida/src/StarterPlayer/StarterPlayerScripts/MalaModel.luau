@@ -189,7 +189,7 @@ function MalaModel.Drop(rig: Rig?)
 	end
 end
 
-function MalaModel.Picture(parent: Instance, name: string, props: { [string]: any }, shape: number?, source: any?): GuiObject
+function MalaModel.Picture(parent: Instance, name: string, props: { [string]: any }, shape: number?, source: any?, look: CFrame?): GuiObject -- look = para onde a câmera olha (peça comprida, de lado)
 	props.Name, props.BackgroundTransparency, props.Parent = "Picture", 1, parent
 	props.ImageTransparency = 1 - (shape or 1)
 	local icon = AssetIds[string.lower((string.gsub(name, "(%l)(%u)", "%1_%2")))]
@@ -210,7 +210,7 @@ function MalaModel.Picture(parent: Instance, name: string, props: { [string]: an
 		local lens = 24
 		local far = rig.Size.Magnitude / 2 / math.sin(math.rad(lens / 2)) * 0.88
 		local eye = rig.Middle + (if string.find(name, "^Mala") then Vector3.new(0.5, 0.42, -1.3) else Vector3.new(0.28, 0.24, -1.4)).Unit * far
-		view.CurrentCamera = UI.create("Camera", { FieldOfView = lens, CFrame = CFrame.lookAt(eye, rig.Middle), Parent = view })
+		view.CurrentCamera = UI.create("Camera", { FieldOfView = lens, CFrame = if look then CFrame.new(rig.Middle) * look * CFrame.new(0, 0, far) else CFrame.lookAt(eye, rig.Middle), Parent = view })
 	end
 	return view
 end

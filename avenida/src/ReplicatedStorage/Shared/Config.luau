@@ -4602,7 +4602,7 @@ Config.Jail = {
 	},
 	Kinds = { "Dig", "Saw", "Key" },
 	-- os toques: Gap = o menor intervalo entre dois (12 por segundo); Ahead = a folga do relógio de quem joga; Behind = o quanto a rede pode atrasar
-	Tap = { Gap = 1 / 12, Ahead = 0.2, Behind = 1.2, Rate = 30 },
+	Tap = { Gap = 1 / 12, Ahead = 0.2, Behind = 1.2 },
 	Late = 0.7, -- acabou o tempo: espera tanto pelos toques que ainda estão no caminho
 	-- COLHER: o anel fecha em volta do ladrilho em Close (de, até) segundos; vale tocar a até Window da hora em que ele encosta. Hits acertos.
 	-- Rest = a folga depois do acerto (ou do anel que passou); Bend = quanto custa errar (a colher entorta)

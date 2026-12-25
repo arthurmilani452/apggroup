@@ -28,6 +28,11 @@ local C = UI.Colors
 local TONES = { 0xF2A65A, 0xC9D6EE, 0xFFC634, 0x7BE3FF } -- a cor de cada colher: pau, ferro, ouro e diamante
 local HELP = { Dig = "JAIL_HELP_DIG", Saw = "JAIL_HELP_SAW", Key = "JAIL_HELP_KEY" }
 local HURRY = 5 -- s finais em que o relógio pulsa
+-- o desenho do botão: o serrote de lado e a chave que está no pescoço do Sargento (a colher é a da pessoa)
+local BUTTON: { [string]: any } = {
+	Saw = { "Serrote", CFrame.Angles(0, math.rad(68), 0) * CFrame.Angles(math.rad(-12), 0, 0) * CFrame.Angles(0, 0, math.rad(-38)) },
+	Key = { "ChaveDelegacia", CFrame.Angles(0, math.rad(-18), 0) * CFrame.Angles(math.rad(-8), 0, 0) * CFrame.Angles(0, 0, math.rad(-32)) },
+}
 local at2, off, frac = Vector2.new, UDim2.fromOffset, UDim2.fromScale
 
 export type Screen = {
@@ -94,8 +99,8 @@ function JailScreen.New(parent: Instance, info: any, press: (boolean) -> (), qui
 	UI.autoScale(corner)
 	UI.create("Frame", { Name = "Halo", AnchorPoint = at2(0.5, 0.5), Position = off(190, 110), Size = off(220, 220), BackgroundColor3 = C.Dark, BackgroundTransparency = 0.18, Skin = false, Parent = corner }, { UI.corner(110) })
 	local tool = UI.create("Frame", { Name = "Tool", AnchorPoint = at2(0.5, 0.5), Position = off(190, 110), Size = off(190, 190), BackgroundColor3 = C.Blue, Skin = false, ZIndex = 2, Parent = corner }, { UI.corner(95), UI.border(C.White, 7) })
-	local name = JailActs.Tool[kind]
-	MalaModel.Picture(tool, if type(name) == "table" then name[(JailRules.Spoon(info.Escapes))] else name, { AnchorPoint = at2(0.5, 0.5), Position = frac(0.5, 0.5), Size = frac(0.84, 0.84), ZIndex = 3 }, nil, JailLook)
+	local name = if kind == "Dig" then JailActs.Tool.Dig[(JailRules.Spoon(info.Escapes))] else BUTTON[kind][1]
+	MalaModel.Picture(tool, name, { AnchorPoint = at2(0.5, 0.5), Position = frac(0.5, 0.5), Size = frac(0.84, 0.84), ZIndex = 3 }, nil, JailLook, if BUTTON[kind] then BUTTON[kind][2] else nil)
 	local key = UI.create("Frame", { Name = "Key", AnchorPoint = at2(0.5, 1), Position = UDim2.new(0.5, 0, 1, 8), Size = off(132, 44), BackgroundColor3 = C.White, Skin = false, ZIndex = 4, Visible = false, Parent = tool }, { UI.corner(12), UI.border(C.Dark, 4) })
 	local letter = UI.label({ Name = "Letter", AnchorPoint = at2(0.5, 0.5), Position = frac(0.5, 0.5), Size = UDim2.new(1, -16, 0, 30), Font = UI.TitleFont, TextColor3 = C.Dark, StrokeThickness = 0, Text = "", ZIndex = 5, Parent = key })
 

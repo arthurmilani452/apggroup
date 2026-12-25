@@ -308,7 +308,7 @@ local BUILD: { (Stay) -> () } = {
 	function(s)
 		s.draw = MalaModel.Drawer(s.folder :: Folder, s.frame, not SceneKit.Low())
 		local own = JailActs.Tool[s.kind]
-		tool(s, if type(own) == "table" then own[s.spoon] else own)
+		tool(s, own[s.spoon] or own[1])
 	end,
 }
 

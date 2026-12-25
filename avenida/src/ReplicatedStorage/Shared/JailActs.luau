@@ -38,7 +38,7 @@ export type State = {
 }
 
 JailActs.Length = { Enter = J.Enter, OutDig = J.Leave, OutSaw = J.Leave, OutKey = J.Leave, Fail = J.Fail }
-JailActs.Tool = { Dig = { "ColherPau", "ColherFerro", "ColherOuro", "ColherDiamante" }, Saw = "Serrote", Key = "VaraAnzol" }
+JailActs.Tool = { Dig = { "ColherPau", "ColherFerro", "ColherOuro", "ColherDiamante" }, Saw = { "Serrote" }, Key = { "VaraAnzol" } } -- a colher é a da pessoa; as outras têm uma só
 
 -- a luz do lugar: noite do lado de fora, seja que hora for na rua (o JailScene põe no Lighting; a foto de estudo usa a mesma)
 JailActs.Light = { Ambient = 0x4A5590, Brightness = 0.55, Clock = 0, Air = 0x26306A, Tint = 0xF2F1FF, Saturation = 0.12, Contrast = 0.1, Bright = 0.02, Bloom = 0.35 }
@@ -375,7 +375,7 @@ local SHOTS: { [string]: { any } } = {
 	OutDig = {
 		{ 0, 0.3, { -1.2, 2.55, 5.0 }, { 2.75, 1.85, -1.2 }, 58, { -2.9, 3.3, 5.2 }, { 3.0, 2.75, -0.4 }, 64 }, -- recua: ela cabe de pé
 		{ 0.3, 1.42, { -2.9, 3.3, 5.2 }, { 3.0, 2.75, -0.4 }, 64, { -2.3, 2.9, 5.0 }, { 3.0, 1.9, 0.2 }, 56 },
-		{ 1.42, 2.8, { 0.2, 1.75, 5.2 }, { 2.75, 1.15, 0.2 }, 46, { 0.5, 1.65, 4.9 }, { 2.75, 1.2, 0.2 }, 42 },
+		{ 1.42, 2.8, { -1.1, 2.15, 5.65 }, { 2.35, 1.35, 0.0 }, 44, { -0.8, 2.05, 5.45 }, { 2.35, 1.4, 0.0 }, 42 },
 	},
 	OutSaw = {
 		{ 0, 1.86, { -2.2, 3.5, -3.6 }, { 0.15, 5.1, 6 }, 52, { -1.9, 3.7, -3.0 }, { 0.1, 5.2, 6 }, 48 },
@@ -691,6 +691,7 @@ function JailActs.At(scene: string, t: number, opts: any): State
 				Nod = 8 * smell + 2.5 * sniff, HeadOut = 0.16 * smell + 0.05 * sniff, HeadUp = -0.05 * smell, Tail = 34 * math.sin(t * 26), Cap = 0.3 * hops * (1 - smell), CapTilt = 4 * sniff }
 			cell.Grade = gateAt(1)
 			zzz = 0
+			lamp(d, V(0.2, 4.2, 3.6), 0xFFE6C4, 13, 1.1) -- a luz do corredor entra junto e clareia o rosto dele
 			for i = 1, 2 do
 				local age = t - 2.18 - 0.22 * (i - 1)
 				if age > 0 then
@@ -793,7 +794,8 @@ function JailActs.At(scene: string, t: number, opts: any): State
 	snore(d, crown + V(0, 0.1, 0), cam, t, if opts.Low or opts.Less then 2 else 3, zzz)
 	if warn then
 		local size = if scene == "Key" then 0.66 else 1 -- de perto, menor: ele cabe inteiro na tela
-		alert(d, crown + V(0, 0.95 * size + 0.06, 0), cam, warn, warnColor, size)
+		-- na chave ele fica do lado do quepe: em cima, no celular, a faixa do relógio tapa
+		alert(d, crown + (if scene == "Key" then V(2.7, -0.85, -0.3) else V(0, 0.95 * size + 0.06, 0)), cam, warn, warnColor, size)
 	end
 	cell.Ponteiro = hand(clockAt, seconds)
 	if cam.Z < -12 then

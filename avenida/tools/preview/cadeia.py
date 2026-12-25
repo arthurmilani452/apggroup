@@ -89,7 +89,8 @@ def main(args):
         with open(path, encoding="utf-8") as f:
             shot = json.load(f)["shots"][shot]
         fugas = shot["escapes"]
-        ask.update(seed=shot["seed"], taps=shot["taps"], easy=shot["easy"], escapes=fugas, spoon=1 + sum(fugas >= n for n in (5, 15, 40)), times=times or [shot["t"]])
+        times = times or [shot["t"]]
+        ask.update(seed=shot["seed"], taps=shot["taps"], easy=shot["easy"], escapes=fugas, spoon=1 + sum(fugas >= n for n in (5, 15, 40)), times=times)
         ask["from"] = shot["t"]
     with tempfile.TemporaryDirectory() as tmp:
         data = abertura.lune("cadeia", ask, tmp)
