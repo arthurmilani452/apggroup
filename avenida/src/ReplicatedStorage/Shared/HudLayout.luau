@@ -18,6 +18,8 @@
 	  HudLayout.Thumbs(tela) -> a faixa do pé da tela em que os dedos moram (só no toque)
 	  HudLayout.Escape(tela) -> os botões da fuga: o recuo da direita e o de baixo, em pixels, e se ficam um em cima do outro (celular em pé: ali o
 	                            boneco enche o meio da tela); HudLayout.EscapeRect(tela, quantos) é o lugar que eles ocupam
+	  HudLayout.Plate(tela, pe, w, h) -> uma placa de w x h (na tela de referência) com o pé em `pe` pixels: onde fica o meio dela, em pixels, e quanto ela
+	                            encolhe. No meio da tela; se ali encosta no botão de atacar ou nos da fuga (celular em pé), vai para a esquerda deles
 ]]
 
 local Config = require(script.Parent.Config)
@@ -155,6 +157,20 @@ function HudLayout.EscapeRect(s: Screen, count: number): Rect
 		long, wide = wide, long
 	end
 	return rect(s.W - right - long, s.H - bottom - wide, long, wide)
+end
+
+function HudLayout.Plate(s: Screen, foot: number, w: number, h: number): (number, number)
+	local k, m = s.Scale, L.Margin * s.Scale
+	local right = s.W - m
+	if s.Touch then
+		for _, r in { HudLayout.Attack(s), HudLayout.EscapeRect(s, 3) } do
+			if r.Y < foot and r.Y + r.H > foot - h * k and r.X > s.W / 2 then
+				right = math.min(right, r.X - L.Gap * k)
+			end
+		end
+	end
+	local mul = math.min(1, (right - m) / (w * k))
+	return math.min(s.W / 2, right - w * k * mul / 2), mul
 end
 
 return HudLayout

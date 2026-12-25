@@ -4243,6 +4243,8 @@ Config.Cofrao = {
 	Reach = 3, High = 12, Bag = 5,
 	Values = { Nota = 30000, Moeda = 42000, Ouro = 70000 },
 	Models = { Nota = "CofraoPilhaNota", Moeda = "CofraoPilhaMoeda", Ouro = "CofraoPilhaOuro" },
+	-- o miolo no Blender, que o servidor só empresta às telas enquanto o golpe corre (ModelNames.ServerOnly; as peças dos robôs ficam com ele)
+	Inside = { "CofraoSala", "CofraoRelogio", "CofraoMontanha", "CofraoFuradeira", "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro" },
 	Piles = {
 		{ "Nota", -7, 38.5 }, { "Moeda", -14.5, 41 }, { "Nota", -7, 45 }, { "Moeda", -15, 48.5 }, { "Nota", -7.5, 52 }, { "Moeda", -14.5, 56 }, { "Ouro", -7, 59.5 },
 		{ "Nota", 7, 38.5 }, { "Moeda", 14.5, 39.5 }, { "Nota", 7.5, 45 }, { "Moeda", 15.5, 46 }, { "Nota", 7.5, 51.5 }, { "Ouro", 14, 52.3 }, { "Ouro", 8, 59 },
@@ -4348,13 +4350,15 @@ Config.FX.Shake.PuddleSplash = 0
 -- A TELA E A CENA do Banco (StarterPlayerScripts: CofraoScreen desenha a placa, CofraoGame decide o que ela mostra, CofraoWorld mexe o prédio). Só
 -- o que se vê: nada daqui muda prêmio, tempo ou distância. Studs no quadro do prédio; tempos em segundos desde o começo da cena da porta
 Config.CofraoLook = {
-	-- a placa, num lugar só: no meio de baixo, Gap em cima das armas e do fôlego (tela de referência, 1280 x 720). W = com o botão; Slim = sem ele
+	-- a placa, num lugar só: no pé da tela, Gap em cima das armas (o HudLayout.Plate acha o lugar). Na tela de referência, 1280 x 720: W = com o
+	-- botão; Slim = sem ele; Dial = o mostrador redondo, que passa um pouco da placa
 	Plate = {
-		W = 486, Slim = 372, H = 106, Gap = 10, Dial = 136, Button = { W = 152, H = 84 },
-		Fire = { 255, 98, 40 }, Cool = { 40, 164, 255 }, Zones = { Green = { 72, 200, 92 }, Yellow = { 255, 200, 40 }, Red = { 240, 58, 52 } },
+		W = 504, Slim = 372, H = 100, Gap = 13, Dial = 126, Button = { W = 152, H = 80 },
+		Cool = { 40, 164, 255 }, Zones = { Green = { 72, 200, 92 }, Yellow = { 255, 200, 40 }, Red = { 240, 58, 52 } },
 		Pips = 13, Hurry = 3, -- as pastilhas do mostrador; e os últimos segundos do relógio, em que o número pula
 	},
-	Rest = { W = 392, H = 50, Far = 58 }, -- a contagem de reabrir: só para quem está dentro ou a até Far da porta da rua
+	DisplayOrder = 8, -- em cima do jogo (0) e dos prompts (4), embaixo dos painéis (10) e dos avisos (20)
+	Rest = { W = 396, H = 52, Far = 58 }, -- a contagem de reabrir: só para quem está dentro ou a até Far da porta da rua
 	Watch = 58, -- com o cofre aberto, a contagem da porta fechando também aparece para quem está a até tanto da porta da rua
 	Stay = 2.5, -- quem está furando e dá um passo para trás não perde a placa: só a tantos studs além do que o servidor aceita
 	Wait = 0.7, -- o toque do ESFRIAR aparece na hora; sem a resposta do servidor nesse tempo, o ponteiro volta a dizer a verdade
@@ -4370,10 +4374,12 @@ Config.CofraoLook = {
 		Model = "CofraoFuradeira", Aside = { -14.2, 0, 26.6 }, Turn = -78, Leave = { 0.15, 1.35 }, Hop = 0.55, Hops = 5,
 		Bit = { 0, 4.2, 0.4 }, Dial = { 0, 5.7, -3.62 }, DialTilt = 28, Sweep = 240, Spin = 900, Tremble = 0.035, Tip = { 0, 4.2, 1.2 },
 		Pitch = { 0.95, 1.7 }, -- o motor canta mais fino conforme esquenta
-		Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 2, Life = 0.9, Speed = 3, Spread = 24, Size = { 0.6, 2 }, Alpha = 0.5, Color = { 250, 250, 255 }, Rise = 5, Drag = 1.5 },
+		Dig = 0.5, Hot = { From = 0.8, To = 2.5, Color = { 255, 122, 40 } }, -- quanto ela entra na chapa até o fim; e a brasa em volta da ponta
+		Solid = { At = { 0, 3.5, 24.9 }, Size = { 3.4, 7, 5.6 } }, -- a parede invisível dela, só para quem já saiu de dentro
+		Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 2, Life = 0.9, Speed = 3, Spread = 24, Size = { 0.6, 2 }, Alpha = 0.5, Color = { 250, 250, 255 }, Glow = 0, Rise = 5, Drag = 1.5 },
 		Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 4, Life = 0.35, Speed = 15, Spread = 55, Size = { 0.7, 0 }, Alpha = 0, Color = { 255, 196, 80 }, Glow = 1, Rise = -20, Drag = 2 },
-		Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.8, Speed = 9, Spread = 70, Size = { 1.2, 3.6 }, Alpha = 0.25, Color = { 235, 248, 255 }, Rise = 6, Drag = 2 },
-		Every = { Smoke = 0.28, Spark = 0.16 },
+		Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.8, Speed = 9, Spread = 70, Size = { 1.2, 3.6 }, Alpha = 0.25, Color = { 235, 248, 255 }, Glow = 0, Rise = 6, Drag = 2 },
+		Rate = { Smoke = 7, Spark = 25 }, -- por segundo, soltando
 	},
 	-- a luz dourada que sai do cofre e as moedas que rolam (sem elas nos gráficos leves e no menos movimento)
 	Gold = { Color = { 255, 212, 120 }, At = { 0, 8, 37 }, Range = 44, Bright = 2.6, Rest = 0.7 },
@@ -4400,8 +4406,12 @@ Config.CofraoLook = {
 		Hold = 0.35, -- a tela dele dá o voo por até tanto, até o corpo voltar a ser dela
 	},
 
-	-- as pilhas de cada um: Out = de quanto em quanto sai cada camada; Fly = o voo até o malote; Wait = sem a confirmação do servidor, volta
-	Pile = { Out = 0.05, Fly = 0.22, Wait = 1.5, Pop = 0.35, Wave = 0.03, Sum = { W = 210, H = 50, Up = 5.4, Hold = 1.2, Fade = 0.3 } },
+	-- o que sai da boca do tubo junto com a pessoa, na tela de todo mundo (o efeito CofraoSpit do FX): as moedas (Low, nos gráficos leves)
+	Spit = { Coins = 9, Low = 3, Size = { 0.24, 1.4 }, Speed = { 12, 26 }, Up = { 8, 22 }, Side = 7, Life = 1.8 },
+
+	-- as pilhas de cada um: Out = de quanto em quanto sai cada camada; Fly = o voo até o malote (Back = onde ele fica no corpo); Wait = sem a
+	-- confirmação do servidor, volta. Com a porta aberta elas dão um pulinho em onda: uma a cada Wave, Hop studs, em Pop. Far = de mais longe não se vê
+	Pile = { Out = 0.05, Fly = 0.22, Back = { 0, 0.6, 0.9 }, Wait = 1.5, Pop = 0.35, Wave = 0.05, Hop = 0.8, Far = 120 },
 	Mountain = 4, -- as camadas da montanha do fundo
 	Pig = { Every = 13, Drop = 9.4, Time = 1.1, Back = 1.6 }, -- o porco do telhado engole uma moeda de vez em quando
 	-- a placa pendurada na porta da rua, com o banco descansando (o tamanho, os dois textos e até onde se lê)
