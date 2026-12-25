@@ -173,6 +173,14 @@ def leaf(m, label, color, base, tip, w, bend=0.0, thick=0.1):
     m.add(label, color, build)
 
 
+def shape_slat(bm, x, w, t, h):
+    """Uma ripa de cantos redondos ao longo do eixo z, sem tampa nas pontas (elas entram nos anéis): w e t = metade da largura e da grossura."""
+    ends = [[bm.verts.new((x + u, v, z)) for u, v in ((w, 0), (0.72 * w, t), (-0.72 * w, t), (-w, 0), (-0.72 * w, -t), (0.72 * w, -t))] for z in (-h, h)]
+    for k in range(6):
+        k2 = (k + 1) % 6
+        bm.faces.new((ends[0][k], ends[0][k2], ends[1][k2], ends[1][k]))
+
+
 # ------------------------------------------------------------------------------------------------------------------------------- a roda
 
 def wheel():
@@ -184,13 +192,15 @@ def wheel():
     # o aro grande, atrás das cabines: o tubo branco e, por dentro, a cinta de madeira
     back.loop("Roda", CREAM, ring_points(r, 44, 0.0), 0.46, 0.34, normal=(0, 0, 1), segments=6)
     back.loop("Roda", PLANK, ring_points(r - 1.5, 36, 0.0), 0.34, 0.26, normal=(0, 0, 1), segments=4, material="Wood")
-    # a roda de dentro: os dois anéis e as tábuas que os prendem, como a de um moinho
+    # a roda de dentro: os dois anéis e os degraus que os prendem, como a de um moinho: três ripas arredondadas em cada um
     ri, boards = 8.7, 12
     for part in (front, back):
-        part.loop("Roda", CREAM, ring_points(ri, 28, 0.0), 0.36, 0.3, normal=(0, 0, 1), segments=5)
+        part.loop("Roda", CREAM, ring_points(ri, 27, 0.0), 0.36, 0.3, normal=(0, 0, 1), segments=5)
     for k in range(boards):
         a = PI2 * (k + 0.5) / boards
-        rbox(m, "Roda", (PLANK, LIGHT)[k % 2], (2.2, 0.3, 2 * gap - 0.35), (ri * math.cos(a), hub + ri * math.sin(a), 0), rot=(0, 0, math.degrees(a) + 90), bevel=0.1, material="Wood")
+        step = lp.place((ri * math.cos(a), hub + ri * math.sin(a), 0), (0, 0, math.degrees(a) + 90))
+        for x, color in ((-0.8, PLANK), (0, LIGHT), (0.8, PLANK)):
+            m.add("Roda", color, shape_slat, step, "Wood", x=x, w=0.34, t=0.17, h=gap - 0.17)
     for k in range(n):
         a = PI2 * k / n
         ca, sa = math.cos(a), math.sin(a)
