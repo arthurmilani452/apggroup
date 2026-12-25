@@ -1253,6 +1253,36 @@ Clips.LookAround = {
 	},
 }
 
+-- "sumiu!": olha para o chão, abre os braços de palma para cima, a cabeça tomba e ele larga os braços
+Clips.Shrug = {
+	Length = 1.3,
+	Priority = ACTION,
+	In = 0.12,
+	Out = 0.2,
+	Keys = {
+		{ T = 0, Pose = {
+			Waist = { -14, 0, 0 }, Neck = { -20, 0, 0 },
+			RightShoulder = { 8, 0, 6 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { 8, 0, -6 }, LeftElbow = { 14, 0, 0 },
+		} },
+		{ T = 0.34, Ease = "Out", Pose = {
+			Waist = { 4, 0, 0 }, Neck = { 6, 0, 0 },
+			RightShoulder = { 34, -46, 34 }, RightElbow = { 92, 0, 0 }, LeftShoulder = { 34, 46, -34 }, LeftElbow = { 92, 0, 0 },
+		} },
+		{ T = 0.52, Ease = "InOut", Pose = {
+			Waist = { 6, 0, 3 }, Neck = { 4, 0, 16 },
+			RightShoulder = { 40, -56, 44 }, RightElbow = { 84, 0, 0 }, LeftShoulder = { 40, 56, -44 }, LeftElbow = { 84, 0, 0 },
+		} },
+		{ T = 0.98, Ease = "Linear", Pose = {
+			Waist = { 5, 0, 3 }, Neck = { 2, 14, 16 },
+			RightShoulder = { 37, -54, 42 }, RightElbow = { 88, 0, 0 }, LeftShoulder = { 37, 54, -42 }, LeftElbow = { 88, 0, 0 },
+		} },
+		{ T = 1.3, Ease = "In", Pose = {
+			Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 },
+			RightShoulder = { 0, 0, 4 }, RightElbow = { 8, 0, 0 }, LeftShoulder = { 0, 0, -4 }, LeftElbow = { 8, 0, 0 },
+		} },
+	},
+}
+
 -- na ponta dos pés, de desenho animado: curvado, mãos penduradas na frente do peito, joelho lá em cima a cada passo
 Clips.TipToe = {
 	Length = 1,

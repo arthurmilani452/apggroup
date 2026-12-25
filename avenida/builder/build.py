@@ -50,10 +50,9 @@ def sky_inst(ids):
 
 
 # as imagens da tela de carregamento (src/ReplicatedFirst/LoadingView): ela roda antes de o Shared/AssetIds chegar no aparelho, então o lugar
-# leva uma cópia só destas, tirada do próprio AssetIds. Nome sem ID fica de fora e a tela usa o desenho simples dela. A capa_carregando é a
-# arte de fundo (16:9, com o assunto no meio): entra sozinha quando for enviada (tools/roblox_assets.py upload avenida/art/capa ...)
-LOADING_IMAGES = ("capa_carregando", "kit_aro", "kit_i_casa", "kit_i_malote", "kit_lisa", "kit_pontos", "kit_raios")
-
+# leva uma cópia só destas, tirada do próprio AssetIds: a foto do letreiro em duas metades (sem e com neve) e as letras acesas, em cada língua
+# (art/capa/entrada.py). Nome sem ID fica de fora, e a tela usa o nome em texto.
+LOADING_IMAGES = tuple(f"entrada_{lang}_{part}" for lang in ("pt", "en") for part in ("normal_1", "normal_2", "neve_1", "neve_2", "letras"))
 
 def loading_images(ids):
     """O ModuleScript LoadingImages do ReplicatedFirst: { nome = "rbxassetid://id" } das LOADING_IMAGES que têm ID."""

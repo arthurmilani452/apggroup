@@ -1,7 +1,7 @@
 --[[
 	Loading (LocalScript em ReplicatedFirst): a tela de carregamento do jogo, no lugar da do Roblox. Roda antes de tudo.
 	  1. desenha a nossa (LoadingView) e só então tira a do Roblox: nunca aparece uma tela vazia;
-	  2. a barra anda com o que já chegou (LoadingRules); as dicas trocam sozinhas, no idioma do jogador;
+	  2. as letras do letreiro acendem com o que já chegou (LoadingRules); as dicas trocam sozinhas, no idioma do jogador;
 	  3. sai quando o título avisa que está pronto, já com a câmera no lugar: o Cutscenes.Title põe TitleStage = "Pronto" no jogador (só nesta tela).
 	Ninguém fica preso: sai sozinha LoadingRules.Limits.AfterLoaded s depois de o jogo carregar, ou em Limits.Hard s de qualquer jeito, e qualquer
 	erro aqui tira a tela na hora (volta tudo a ser como era sem ela).
@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local folder = script.Parent
 local Rules = require(folder:WaitForChild("LoadingRules", 10))
 local LoadingView = require(folder:WaitForChild("LoadingView", 10))
+local Letters = require(folder:WaitForChild("LoadingLetters", 10))
 local L = Rules.Limits
 
 local player = Players.LocalPlayer
@@ -66,7 +67,9 @@ local ok, err = pcall(function()
 	end)
 	local lang = Rules.Language(code)
 	local size = screenSize()
-	view = LoadingView.Build(player:WaitForChild("PlayerGui", 10), { images = images, lang = lang, size = size, still = calm() })
+	view = LoadingView.Build(player:WaitForChild("PlayerGui", 10), {
+		images = images, letters = Letters, lang = lang, season = Rules.Season(os.time()), size = size, still = calm(),
+	})
 	ReplicatedFirst:RemoveDefaultLoadingScreen()
 	task.spawn(function()
 		-- as nossas imagens primeiro; cada uma entra na tela quando chega (a que falhar fica no desenho simples)
@@ -81,6 +84,7 @@ local ok, err = pcall(function()
 	local first = os.time() % count
 	local shown, last = 0, started
 	local loadedAt: number? = nil
+	local fullAt: number? = nil -- quando a última letra acendeu
 	local peak = 1
 	connection = RunService.RenderStepped:Connect(function()
 		local stepOk, stepErr = pcall(function()
@@ -100,7 +104,10 @@ local ok, err = pcall(function()
 			end
 			shown = Rules.Step(shown, Rules.Goal({ elapsed = elapsed, loaded = loadedAt ~= nil, left = queue / peak, ready = ready }), dt)
 			view.Step(elapsed, shown, Rules.Tip(elapsed, count, first), calm())
-			if Rules.Over(elapsed, if loadedAt then now - loadedAt else nil, ready) and (not ready or shown >= 1) then
+			if shown >= 1 and not fullAt then
+				fullAt = now
+			end
+			if Rules.Over(elapsed, if loadedAt then now - loadedAt else nil, ready) and (not ready or (fullAt and now - fullAt >= L.Hold)) then
 				close(if calm() then 0 else L.Fade)
 			end
 		end)

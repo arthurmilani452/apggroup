@@ -34,7 +34,7 @@ def first_sources():
     """Os módulos do ReplicatedFirst; o Loading.client vira um módulo que devolve uma função (roda quantas vezes o teste quiser)."""
     import build
     ids = build.read_asset_ids()
-    items = [(n, game_check.read(os.path.join(FIRST, n + ".luau"))) for n in ("LoadingRules", "LoadingView")]
+    items = [(n, game_check.read(os.path.join(FIRST, n + ".luau"))) for n in ("LoadingRules", "LoadingView", "LoadingLetters")]
     items.append(("LoadingImages", build.loading_images(ids).props["Source"]))
     text = game_check.read(os.path.join(FIRST, "Loading.client.luau"))
     for service in ("ContentProvider", "GuiService", "LocalizationService", "Players", "ReplicatedFirst", "RunService", "Workspace"):
@@ -48,8 +48,8 @@ TELA = r"""
 local First = makeFolder(ReplicatedStorage, "EntradaCheck", FIRST_SOURCES)
 local Rules = require(First.LoadingRules)
 local LoadingView = require(First.LoadingView)
-local Images = require(First.LoadingImages)
-r.images = Images
+local Letters = require(First.LoadingLetters)
+r.images = require(First.LoadingImages)
 
 -- as fotos: as duas telas (o fundo e a frente) numa árvore só
 local guiRoot = Instance.new("Folder")
@@ -67,19 +67,33 @@ local function both(name, v)
 	end
 	out.shots[name] = { w = view.X, h = view.Y, lang = "pt", tree = round({ class = "ScreenGui", name = name, children = children }) }
 end
-local fake = table.clone(Images)
-fake.capa_carregando = "estudo://capa_carregando"
-images["estudo://capa_carregando"] = "capa_carregando"
-for name, id in Images do images[id] = name end
-r.outside = {}
-for _, kind in { { "pc", 1280, 720, "pt" }, { "celular", 844, 390, "pt" }, { "empe", 390, 844, "pt" }, { "tablet", 1024, 768, "en" } } do
+-- as fotos com nomes de estudo: a tela inteira, também antes de elas irem para o Roblox
+local fake = {}
+for _, lang in { "pt", "en" } do
+	for _, season in { "normal", "neve" } do
+		for _, part in { 1, 2, "letras" } do
+			local name = Rules.Image(lang, season, part)
+			fake[name] = "estudo://" .. name
+			images[fake[name]] = name
+		end
+	end
+end
+r.outside, r.lit, r.cover = {}, {}, {}
+for _, kind in { { "pc", 1280, 720, "pt", "neve" }, { "celular", 844, 390, "pt", "neve" }, { "empe", 390, 844, "pt", "normal" }, { "tablet", 1024, 768, "en", "normal" }, { "larga", 1720, 720, "en", "neve" } } do
 	view = Vector2.new(kind[2], kind[3])
-	for _, way in { { "", Images, 0.64, 3 }, { "_simples", {}, 0.08, 1 }, { "_capa", fake, 1, 5 } } do
-		local v = LoadingView.Build(guiRoot, { images = way[2], lang = kind[4], size = view, still = false })
-		for _, id in way[2] do v.Arrived(id) end
-		v.Step(2.03, way[3], way[4], false)
-		if way[1] == "_capa" then task.wait(0.6) end
-		both("carregando_" .. kind[1] .. way[1], v)
+	for _, way in { { "", fake, 0.02, 3 }, { "_simples", {}, 0.4, 1 }, { "_meio", fake, 0.55, 5 }, { "_pronto", fake, 1, 7 } } do
+		local v = LoadingView.Build(guiRoot, { images = way[2], letters = Letters, lang = kind[4], season = kind[5], size = view, still = false })
+		for _, image in v.Images do v.Arrived(image.Image) end
+		v.Step(1, way[3], way[4], false)
+		v.Step(3.03, way[3], way[4], false)
+		task.wait()
+		local name = "carregando_" .. kind[1] .. way[1]
+		local photo = v.Back.Ceu.Foto
+		local on = 0
+		for _, image in v.Images do if image.ZIndex == 4 and image.ImageTransparency < 0.01 then on += 1 end end
+		r.lit[name] = { on, #Letters[kind[4]] }
+		r.cover[name] = { photo.AbsoluteSize.X / view.X, photo.AbsoluteSize.Y / view.Y }
+		both(name, v)
 		v.Destroy()
 	end
 end
@@ -104,20 +118,26 @@ local function run(name, opts)
 		IsLoaded = function() return opts.loaded ~= false end,
 	}
 	local build = LoadingView.Build
-	if opts.breakBuild then LoadingView.Build = function() error("quebrou") end end
-	if opts.breakStep then
-		LoadingView.Build = function(...) local v = build(...) v.Step = function() error("quebrou no meio") end return v end
+	local one = { back = 0 }
+	LoadingView.Build = function(...)
+		if opts.breakBuild then error("quebrou") end
+		local v = build(...)
+		local step, seen = v.Step, 0
+		v.Step = function(seconds, shown, ...)
+			if opts.breakStep then error("quebrou no meio") end
+			one.back += if shown < seen then 1 else 0
+			seen = shown
+			return step(seconds, shown, ...)
+		end
+		return v
 	end
 	local heart = game:GetService("RunService").Heartbeat:Connect(function(dt) step2:Fire(dt) end)
 	local began = os.clock()
 	require(First.Loading)()
 	LoadingView.Build = build
-	local one = { guis = #home:GetChildren(), removed = removed }
+	one.guis, one.removed = #home:GetChildren(), removed
 	if opts.ready then task.delay(opts.ready, function() set.TitleStage = "Pronto" one.readyAt = os.clock() - began end) end
-	local seen = 0
 	while #home:GetChildren() > 0 and os.clock() - began < 8 do
-		local fill = home:FindFirstChild("Cheio", true)
-		if fill then one.back = (one.back or 0) + (if fill.Size.X.Offset < seen then 1 else 0) seen = math.max(seen, fill.Size.X.Offset) end
 		if not one.tip then local t = home:FindFirstChild("Texto", true) one.tip = t and t.Text end
 		task.wait()
 	end
@@ -603,16 +623,22 @@ def tell(lines, ok, text):
 
 def check_tela(result):
     r, lines, bad = result["r"], [], 0
-    kinds = ("pc", "celular", "empe", "tablet")
-    want = {f"carregando_{k}{w}" for k in kinds for w in ("", "_simples", "_capa")}
-    bad += tell(lines, want <= set(result["shots"]), f"a tela de carregamento montou em {len(want)} jeitos (tela, com e sem imagem, com a capa)")
+    kinds = ("pc", "celular", "empe", "tablet", "larga")
+    want = {f"carregando_{k}{w}" for k in kinds for w in ("", "_simples", "_meio", "_pronto")}
+    bad += tell(lines, want <= set(result["shots"]), f"a tela de carregamento montou em {len(want)} jeitos (tela; sem foto; começo, meio e fim)")
+    lit = {k: tuple(v) for k, v in r["lit"].items()}
+    stage = lambda k: k.removeprefix("carregando_").partition("_")[2]
+    good = all({"": on == 0, "meio": 0.4 < on / total < 0.6, "pronto": on == total}.get(stage(k), on == 0) for k, (on, total) in lit.items())
+    bad += tell(lines, good, f"as letras acendem com o carregamento: apagadas no começo, metade no meio, todas no fim {'' if good else lit}")
+    cover = {k: v for k, v in r["cover"].items() if "empe" not in k}
+    bad += tell(lines, all(x >= 0.999 and y >= 0.999 for x, y in cover.values()), f"a foto cobre a tela deitada inteira {'' if all(x >= 0.999 and y >= 0.999 for x, y in cover.values()) else cover}")
     bad += tell(lines, r["leftover"] == 0, "nada sobra depois de tirar a tela")
     life = r["life"]
     one = life["pronto"]
     bad += tell(lines, one["guis"] == 2 and one["removed"] == 1, "a nossa entra e a do Roblox sai no mesmo quadro")
     late = one["gone"] - one["readyAt"]
-    bad += tell(lines, one["left"] == 0 and late < 1.6, f"título pronto aos {one['readyAt']:.1f} s: a tela sai {late:.2f} s depois")
-    bad += tell(lines, one["back"] == 0, "a barra nunca volta")
+    bad += tell(lines, one["left"] == 0 and late < 1.9, f"título pronto aos {one['readyAt']:.1f} s: a tela sai {late:.2f} s depois")
+    bad += tell(lines, one["back"] == 0, "nenhuma letra acesa apaga")
     bad += tell(lines, one["steps"] == 0, "nenhum laço fica ligado depois")
     late = life["quieto"]["gone"] - life["quieto"]["readyAt"]
     bad += tell(lines, life["quieto"]["left"] == 0 and late < 1.2, f"menos movimento: sai sem sumir aos poucos ({late:.2f} s)")

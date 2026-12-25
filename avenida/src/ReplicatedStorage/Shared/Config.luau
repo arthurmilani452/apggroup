@@ -2506,26 +2506,40 @@ Config.Opening = {
 	Pool = { Puffs = 66, Sparks = 22, Cash = 32 }, -- quantas nuvens, faíscas e notas a cena tem guardadas ("gráficos leves": metade)
 	Note = { 1.5, 0.09, 0.8 }, Mark = { Wide = 0.64, Tall = 0.8 }, -- o tamanho do logo na cena: deitado, a placa com o nome (e a estrela dela) fica livre embaixo dele
 	Shots = {
-		{ -- a saída: o alarme tocando, e ele pula por cima da câmera com o saco, as notas voando
-			Id = "saida", Time = 1.9, Still = 1.36, Verb = "OPENING_ROB", Word = 0.98, Shop = "Joalheria", Alarm = 0, Wail = 1, Shake = 0.05,
-			Lamps = { { 1185, 13, 31 }, { 1205, 13, 31 }, { 1195, 12, 47 } },
-			Sounds = { { 0, "Heist" }, { 1, "Boing" } },
+		{ -- o letreiro: a imagem da tela de carregamento, agora viva; a câmera passa por baixo dele e atravessa a avenida inteira num fôlego
+			Id = "letreiro", Time = 2.7, Still = 0, Wail = { { 0, 0, 1 }, { 1.6, 0, 1 }, { 2.7, 0.8, 1 } }, Shake = 0.03,
 			Camera = {
-				{ 0, { 1198, 1.5, 22.6 }, { 1195, 5.2, 37 }, 60, 6 },
-				{ 0.85, { 1197.2, 1.2, 22.8 }, { 1195, 6.4, 33 }, 64, 3 },
-				{ 1.35, { 1196.8, 1, 22.8 }, { 1194.9, 11.5, 28.5 }, 76, -2 },
-				{ 1.9, { 1196.4, 0.9, 22.8 }, { 1194.8, 14.5, 23.4 }, 84, -7 },
+				{ 0, { 10, 3.4, -3.5 }, { 46, 19.5, 0.6 }, 70, 0 },
+				{ 0.5, { 10.6, 3.45, -3.4 }, { 46.4, 19.3, 0.6 }, 70, 0 },
+				{ 1.05, { 34, 5.4, -1.4 }, { 92, 13, 0.2 }, 76, 0 },
+				{ 1.35, { 72, 6.6, -0.4 }, { 160, 9, 0 }, 84, 0 },
+				{ 2.3, { 860, 7.6, 0 }, { 960, 8, 0.4 }, 94, 0 },
+				{ 2.7, { 1112, 8, 3 }, { 1196, 8.4, 10 }, 90, 0 },
 			},
-			Actors = { { Who = "Robber", Path = { { 0, 1196, 0.3, 48 }, { 0.85, 1195.3, 0.3, 33.4 }, { 1.9, 1194.8, 0.12, 15 } }, Hop = { { 0.98, 1.92, 5.2 } },
-				Clips = { { Name = "Leap", T = 0.94, Seconds = 0.92 } } } },
-			Cash = { { Who = "Robber", From = 0.05, To = 1.9, Every = 0.055, Life = 1.7, At = { { 0, 4.2, 1.4 } }, Up = 13, Back = 9, Wide = 9, Fall = 5.5, Floor = 0.36 } },
+			Actors = {},
+		},
+		{ -- a saída: a câmera freia na porta com o alarme tocando, e ele pula por cima dela com o saco, as notas voando
+			Id = "saida", Time = 1.85, Still = 1.66, Join = true, Shop = "Joalheria", Alarm = 0, Wail = { { 0, 0.8, 1 }, { 0.3, 1, 1 } }, Shake = 0.05,
+			Lamps = { { 1185, 13, 31 }, { 1205, 13, 31 }, { 1195, 12, 47 } },
+			Sounds = { { 0.3, "Heist" }, { 1.35, "Boing" } },
+			Camera = {
+				{ 0, { 1112, 8, 3 }, { 1196, 8.4, 10 }, 90, 0 },
+				{ 0.38, { 1190, 3, 18 }, { 1195.6, 6.2, 35 }, 72, 5 },
+				{ 0.62, { 1197, 1.5, 22.2 }, { 1195, 5.4, 37 }, 62, 5 },
+				{ 1.2, { 1197.2, 1.2, 22.8 }, { 1195, 6.4, 33 }, 64, 3 },
+				{ 1.66, { 1196.8, 1, 22.8 }, { 1194.9, 11.2, 28.8 }, 74, -2 },
+				{ 1.85, { 1196.7, 1, 22.8 }, { 1194.9, 12.6, 26.8 }, 78, -4 },
+			},
+			Actors = { { Who = "Robber", Path = { { 0, 1196, 0.3, 50 }, { 1.2, 1195.3, 0.3, 33.4 }, { 2.25, 1194.8, 0.12, 15 } }, Hop = { { 1.33, 2.27, 5.2 } },
+				Clips = { { Name = "Leap", T = 1.29, Seconds = 0.92 } } } },
+			Cash = { { Who = "Robber", From = 0.2, To = 1.85, Every = 0.055, Life = 1.6, At = { { 0, 4.2, 1.4 } }, Up = 13, Back = 9, Wide = 9, Fall = 5.5, Floor = 0.36 } },
 		},
 		{ -- a perseguição: a câmera corre ao lado, e duas viaturas entram derrapando
-			Id = "fuga", Time = 2.5, Still = 1.45, Verb = "OPENING_RUN", Wail = 1, Shake = 0.07,
+			Id = "fuga", Time = 2.2, Still = 1.45, Wail = 1, Shake = 0.07,
 			Camera = {
 				{ 0, { 1155, 2.4, -9.4 }, { 1166, 4.6, 2.4 }, 56, 4 },
-				{ 1.25, { 1131.5, 2.8, -9.4 }, { 1142.6, 4.4, 1.9 }, 54, 0 },
-				{ 2.5, { 1106.6, 3.2, -9.6 }, { 1118, 4.2, 1.9 }, 52, -3 },
+				{ 1.1, { 1134.5, 2.75, -9.4 }, { 1145.6, 4.4, 1.9 }, 54, 0 },
+				{ 2.2, { 1112.6, 3.1, -9.5 }, { 1124, 4.2, 1.9 }, 52, -3 },
 			},
 			Actors = {
 				{ Who = "Robber", Path = { { 0, 1162, 0.12, 1 }, { 1.25, 1138, 0.12, -1.2 }, { 2.5, 1114, 0.12, 0.6 } } },
@@ -2541,7 +2555,7 @@ Config.Opening = {
 				{ Who = "Viatura1", From = 0, To = 1.8, Every = 0.045, Life = 0.7, At = { { -2.7, 0.2, 4.3 }, { 2.7, 0.2, 4.3 } }, Size = { 0.9, 2.8 }, Wide = 1.8, Rise = 1.1 },
 				{ Who = "Viatura2", From = 0, To = 1.9, Every = 0.045, Life = 0.7, At = { { -2.7, 0.2, 4.3 }, { 2.7, 0.2, 4.3 } }, Size = { 0.9, 2.8 }, Wide = 1.8, Rise = 1.1 },
 			},
-			Cash = { { Who = "Robber", From = 0, To = 2.5, Every = 0.14, Life = 1.4, At = { { 0, 4.2, 1.4 } }, Up = 9, Back = 6, Wide = 5, Fall = 5.5, Floor = 0.2 } },
+			Cash = { { Who = "Robber", From = 0, To = 2.2, Every = 0.14, Life = 1.4, At = { { 0, 4.2, 1.4 } }, Up = 9, Back = 6, Wide = 5, Fall = 5.5, Floor = 0.2 } },
 		},
 		{ -- a casca de banana: ele joga, a viatura da frente roda e para na cara da câmera
 			Id = "casca", Time = 1.9, Still = 0.62, Light = "Viatura1", Wail = 1, Shake = 0.06, Sounds = { { 0.5, "Slip" }, { 1.5, "Hit_PeDeCabra" } },
@@ -2567,21 +2581,26 @@ Config.Opening = {
 			},
 			Sparks = { { Who = "Viatura1", From = 0.5, To = 1.5, Every = 0.02, Life = 0.4, At = { { -2.9, 0.3, -5.8 } }, Speed = 15, Up = 13, Size = 0.9 } },
 		},
-		{ -- o helicóptero: a câmera desce com ele, o círculo de luz caça, e o ladrão some no bueiro da avenida
-			Id = "helicoptero", Time = 2.8, Still = 0.75, Wail = 0.5, Shake = 0.04, Star = { 1116, 6 },
-			Sounds = { { 1.52, "SewerIn" } },
+		{ -- o helicóptero: a câmera desce com ele, o círculo de luz caça, o ladrão some no bueiro da avenida, e os policiais chegam tarde
+			Id = "helicoptero", Time = 3, Still = 0.75, Wail = 0.5, Shake = 0.04, Star = { 1116, 6 },
+			Sounds = { { 1.52, "SewerIn" }, { 2.62, "Whistle" } },
 			Camera = {
 				{ 0, { 1164, 46, -30 }, { 1136, 20, -5 }, 52, -6 },
 				{ 1.1, { 1148, 36, -24 }, { 1122, 12, 1 }, 50, -3 },
-				{ 1.9, { 1125, 11, -4 }, { 1113.4, 2, 8.6 }, 40, 2 },
-				{ 2.8, { 1123, 9, -2 }, { 1113.3, 0.8, 9 }, 37, 4 },
+				{ 1.9, { 1127, 9.5, -4 }, { 1113.4, 2.4, 8.6 }, 42, 2 },
+				{ 3, { 1124.5, 5.4, -1.6 }, { 1113.6, 2.9, 9 }, 44, 3 },
 			},
-			Actors = { { Who = "Robber", Path = { { 0, 1138, 0.12, -6 }, { 0.65, 1125.5, 0.12, 0.5 }, { 1.1, 1119.5, 0.12, 7 }, { 1.5, 1113.4, 0.12, 9 }, { 2.22, 1113.3, 0.12, 9 }, { 2.23, 1113.3, -40, 9 } },
-				Clips = { { Name = "SewerDown", T = 1.5, Seconds = 0.72 } } } },
-			Props = { { Id = "Helicoptero", Model = "Helicoptero", Optional = true, Siren = true, Turn = 180, Tilt = { -9, -6 }, Path = { { 0, 1144, 26, -10, 74 }, { 1.2, 1131, 25, -2, 60 }, { 2.8, 1117, 26, 3, 40 } },
+			Actors = {
+				{ Who = "Robber", Path = { { 0, 1138, 0.12, -6 }, { 0.65, 1125.5, 0.12, 0.5 }, { 1.1, 1119.5, 0.12, 7 }, { 1.5, 1113.4, 0.12, 9 }, { 2.22, 1113.3, 0.12, 9 }, { 2.23, 1113.3, -40, 9 } },
+					Clips = { { Name = "SewerDown", T = 1.5, Seconds = 0.72 } } },
+				{ Who = "Cop1", Path = { { 0, 1153, 0.12, -9, 128 }, { 1.2, 1134, 0.12, 6, 127 }, { 1.95, 1122, 0.12, 14.5, 100 }, { 2.3, 1116, 0.12, 13.2, 33 }, { 3, 1116, 0.12, 13.2, 33 } },
+					Clips = { { Name = "Shrug", T = 2.24, Seconds = 0.76 } } },
+				{ Who = "Cop2", Path = { { 0, 1158, 0.12, -5, 127 }, { 1.2, 1138, 0.12, 10, 118 }, { 2, 1119, 0.12, 17, 86 }, { 2.45, 1110.6, 0.12, 12.6, -20 }, { 2.62, 1110.6, 0.12, 12.6, -38 }, { 3, 1110.6, 0.12, 12.6, -84 } } },
+			},
+			Props = { { Id = "Helicoptero", Model = "Helicoptero", Optional = true, Siren = true, Turn = 180, Tilt = { -9, -6 }, Path = { { 0, 1144, 26, -10, 74 }, { 1.2, 1131, 25, -2, 60 }, { 3, 1117, 26, 3, 40 } },
 				Spin = { { "Rotor", { 0, 6.35, 0.2 }, "y", 3.1 }, { "RotorCauda", { 0, 5.05, -9.7 }, "x", 4.3 } } } },
-			Beam = { Who = "Helicoptero", At = { 0, 0.6, 2.9 }, Wide = 5, Path = { { 0, 1131, 0.2, -11 }, { 0.6, 1126, 0.2, 0 }, { 1.05, 1115, 0.2, 1 }, { 1.6, 1108, 0.2, 12 }, { 2.2, 1117, 0.2, 13 }, { 2.8, 1112.6, 0.2, 8 } } },
-			Lid = { At = { 1113.27, 0.24, 9 }, Keys = { { 0, 0, 0, 0, 0, 0, 0 }, { 1.26, 0, 0, 0, 0, 0, 0 }, { 1.46, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.1, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.34, 0, 0, 0, 0, 0, 0 } } },
+			Beam = { Who = "Helicoptero", At = { 0, 0.6, 2.9 }, Wide = 5, Path = { { 0, 1131, 0.2, -11 }, { 0.6, 1126, 0.2, 0 }, { 1.05, 1115, 0.2, 1 }, { 1.6, 1108, 0.2, 12 }, { 2.2, 1117, 0.2, 15 }, { 3, 1113, 0.2, 11 } } },
+			Lid = { At = { 1113.27, 0.24, 9 }, Keys = { { 0, 0, 0, 0, 0, 0, 0 }, { 1.26, 0, 0, 0, 0, 0, 0 }, { 1.46, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.05, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.28, 0, 0, 0, 0, 0, 0 } } },
 		},
 		{ -- o bueiro da base: ele espia de tampa na cabeça, a viatura passa reto na cara da câmera, e ele pula para fora
 			Id = "bueiro", Time = 2.4, Still = 0.5, Base = true, Wail = { { 0, 0.3, 1.04 }, { 0.8, 0.7, 1.05 }, { 1.2, 1, 1 }, { 1.45, 0.6, 0.94 }, { 2.4, 0.2, 0.93 } }, Star = { 0, 46 }, Sounds = { { 1.42, "HideIn" } },
@@ -2598,19 +2617,20 @@ Config.Opening = {
 			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 0, 0.1, 0, 0, 0, 0 }, { 0.2, 0, 1.5, 0, 0, 0, 5 }, { 0.5, 0, 1.5, 0, 0, 0, -6 }, { 0.82, 0, 1.5, 0, 0, 0, 5 }, { 1.02, 0, 0, 0, 0, 0, 0 },
 				{ 1.38, 0, 0, 0, 0, 0, 0 }, { 1.75, 3.4, 6, 2, 170, 0, 120 }, { 2.2, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
-		{ -- a base: ele corre para dentro, a câmera sobe, o logo entra, ele se vira para a rua, e ela dá a volta nele e desce até as costas:
-		  -- já é o jogo, com o caminho das notas na frente
-			Id = "base", Time = 3.5, Still = 1.9, Base = true, Join = true, Land = 0.55, Swap = 2.45, Logo = { 0.85, 2.3 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 0.85, "LevelUp" }, { 2.45, "Smoke" } },
+		{ -- a base: a câmera entra atrás dele, bem perto do chão; ele se vira e comemora com a casa acesa atrás, ela sobe dando a volta, ele gira e, no meio
+		  -- do giro, já é a pessoa. A volta acaba nas costas dele: já é o jogo, com a praça e o letreiro aceso lá na frente
+			Id = "base", Time = 3.1, Still = 1.35, Base = true, Join = true, Land = 0.5, Swap = 2.08, Logo = { 0.5, 2.3 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 0.95, "LevelUp" }, { 1.92, "Throw" }, { 2.08, "Tchaching" } },
 			Camera = {
-				{ 0, { 2, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
-				{ 0.75, { 1, 14, 65 }, { 0, 12, 20 }, 53, 0 },
-				{ 1.4, { 0, 25, 70 }, { 0, 17.9, 0 }, 56, 0 },
-				{ 1.95, { 1, 25.6, 68.5 }, { 0, 17.4, 0 }, 56, 0 },
-				{ 2.75, { 31, 17, 33 }, { 0, 7.6, 21 }, 62, 0 },
-				{ 3.5, { 0, 7.9, 11.9 }, { 0, 4.7, 24 }, 70, 0 },
+				{ 0, { 0.6, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
+				{ 0.7, { 2.2, 3.2, 40.6 }, { 0, 5, 24 }, 54, 0 },
+				{ 1.35, { 5.4, 3.4, 35.4 }, { 0, 4.4, 24 }, 52, 0 },
+				{ 1.85, { 10.4, 7.6, 30 }, { 0, 4.2, 24 }, 54, 0 },
+				{ 2.4, { 10.6, 10.4, 18 }, { 0, 4.2, 24 }, 60, 0 },
+				{ 3.1, { 0, 7.9, 11.9 }, { 0, 4.7, 24 }, 70, 0 },
 			},
-			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 40.5, 360 }, { 0.95, 0, 0.1, 24, 360 }, { 1.95, 0, 0.1, 24, 360 }, { 2.35, 0, 0.1, 24, 180 } }, Clips = { { Name = "Escaped", T = 0.98, Seconds = 1.4 } } } },
-			Smoke = { { Who = "Robber", From = 2.45, To = 2.6, Every = 0.03, Life = 0.7, At = { { -0.9, 0.6, 0 }, { 0.9, 1.6, 0.4 }, { 0, 2.8, 0.6 }, { 0, 4.2, 0 } }, Size = { 1.4, 3 }, Wide = 2, Rise = 0.8 } },
+			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 40.5, 360 }, { 0.8, 0, 0.1, 24, 360 }, { 1.08, 0, 0.1, 24, 180 }, { 1.86, 0, 0.1, 24, 180 }, { 2.3, 0, 0.1, 24, -180 } }, Clips = { { Name = "Escaped", T = 0.98, Seconds = 0.9 } } } },
+			Smoke = { { Who = "Robber", From = 2.08, To = 2.12, Every = 0.03, Life = 0.42, At = { { -1, 0.3, 0 }, { 1, 0.3, 0 }, { 0, 0.3, 1 }, { 0, 0.3, -1 }, { 0, 1.8, 0 }, { 0, 3.4, 0 } }, Size = { 1.2, 2.4 }, Wide = 2.6, Rise = 0.5, Color = { 255, 240, 226 } } },
+			Cash = { { Who = "Robber", From = 2.04, To = 2.22, Every = 0.012, Life = 1.5, At = { { 0, 3.4, 0 } }, Up = 17, Back = 0, Wide = 15, Fall = 5, Floor = 0.2 } },
 			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
 	},

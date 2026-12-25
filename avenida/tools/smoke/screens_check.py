@@ -287,8 +287,9 @@ local function u2(v) return { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset } end
 local function measure(o)
 	local words, lines = {}, {}
 	local function width(text) return TextService:GetTextSize(text, 100, o.Font, Vector2.new(1e5, 1e5)).X end
-	for word in string.gmatch(o.Text, "%S+") do table.insert(words, { word, width(word) }) end
-	return { whole = width(o.Text), space = width("a a") - width("aa"), words = words }
+	local said = o.ContentText -- sem as marcas do RichText
+	for word in string.gmatch(said, "%S+") do table.insert(words, { word, width(word) }) end
+	return { whole = width(said), space = width("a a") - width("aa"), words = words }
 end
 -- a volta do servidor tem limite de tamanho: números com três casas, e o que está no valor de sempre não vai (quem desenha supõe o mesmo)
 local USUAL = { bgT = 1, rot = 0, z = 1, order = 0, visible = true, clip = false, square = false, button = false, imageT = 0, wrap = false, fit = "Stretch" }
@@ -319,9 +320,10 @@ local function dump(o)
 		n.bg, n.bgT, n.rot, n.z, n.visible, n.order, n.clip = hex(o.BackgroundColor3), o.BackgroundTransparency, o.Rotation, o.ZIndex, o.Visible, o.LayoutOrder, o.ClipsDescendants
 		n.button = press[o] ~= nil
 		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
-			n.text, n.color, n.font, n.scaled, n.textSize = o.Text, hex(o.TextColor3), o.Font.Name, o.TextScaled, o.TextSize
+			n.text, n.color, n.font, n.scaled, n.textSize = o.ContentText, hex(o.TextColor3), o.Font.Name, o.TextScaled, o.TextSize
 			n.ax, n.ay, n.wrap = o.TextXAlignment.Name, o.TextYAlignment.Name, o.TextWrapped or o.TextScaled
 			if o.Text ~= "" then n.m = measure(o) end
+			if o.RichText and o.Text ~= o.ContentText then n.rich = o.Text end
 			if o:IsA("TextBox") and o.Text == "" then n.hint = o.PlaceholderText end
 		elseif o:IsA("ImageLabel") then
 			n.image, n.imageT, n.imageC, n.fit = images[o.Image], o.ImageTransparency, hex(o.ImageColor3), o.ScaleType.Name

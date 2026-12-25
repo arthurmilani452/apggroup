@@ -2,9 +2,13 @@
 	LoadingRules (ModuleScript em ReplicatedFirst): as contas e os textos da tela de carregamento (Loading.client). Puro e sozinho: roda antes
 	de o resto do jogo chegar, então não usa o Config nem o Strings (o carregando_spec confere que os números e os textos repetidos são iguais).
 	  • LoadingRules.Over(elapsed, sinceLoaded, ready) - a tela sai agora? Pronto (com um mínimo na tela) ou um dos dois prazos: ninguém fica preso
-	  • LoadingRules.Goal(state) / Step(shown, goal, dt) - até onde a barra vai, e a barra andando (só para a frente)
+	  • LoadingRules.Goal(state) / Step(shown, goal, dt) - até onde o carregamento vai, e ele andando (só para a frente)
 	      state = { elapsed, loaded = o jogo chegou, left = quanto falta da fila de imagens e modelos (1 a 0), ready = o título está pronto }
-	  • LoadingRules.Language(code), Tip(elapsed, count, first), Scale(w, h), BarWidth(w, h)
+	  • LoadingRules.Lit(shown, count)                 - quantas letras do letreiro já estão acesas: elas são a barra
+	  • LoadingRules.Glow(age, calm)                   - a luz de uma letra (0 a 1), `age` segundos depois de ligar: pisca uma vez e firma
+	  • LoadingRules.Frame(w, h, aspect)               - o tamanho da foto na tela, com a lente da cena de abertura: a foto vira o jogo sem corte
+	  • LoadingRules.Season(now), Image(lang, season, part) - a foto da época (com neve no Natal) e o nome de cada imagem
+	  • LoadingRules.Language(code), Tip(elapsed, count, first), Scale(w, h)
 ]]
 
 local LoadingRules = {}
@@ -13,26 +17,20 @@ LoadingRules.Limits = {
 	Hard = 60, -- s: no máximo isto na tela, haja o que houver
 	AfterLoaded = 12, -- s depois de o jogo chegar, se o título não avisar que está pronto
 	MinShow = 1.2, -- s: para não piscar em quem carrega rápido
-	Fade = 0.4, -- s: sumir
-	TipTime = 4, -- s por dica
+	Hold = 0.55, -- s com o nome inteiro aceso antes de a foto virar o jogo
+	Fade = 0.5, -- s: sumir
+	TipTime = 4.5, -- s por dica
 }
 
--- o logo no mesmo lugar do logo da tela de título: na troca ele não sai do lugar
--- Line1 = "ROUBE A", em ouro, com o selo BETA do lado; Line2 = "AVENIDA", maior, branca com o lado vermelho (Side = o quanto ele desce), como no letreiro
--- da praça e nas capas
-LoadingRules.Logo = {
-	Y = 0.31, Rotation = -4, W = 620, H = 230,
-	Line1 = { X = 0, Y = 0, W = 505, H = 106 }, Line2 = { X = 0, Y = 94, W = 620, H = 132 }, Side = 6,
-	Stamp = { X = 550, Y = 46, W = 138, H = 52, Rotation = 12 },
-}
--- com a arte da capa no fundo: o logo sobe para não tampar o ladrão (e desce para o lugar do título na saída)
-LoadingRules.Cover = { LogoY = 0.2, Shade = 0.5 }
+-- a câmera da foto (art/capa/entrada.py): a primeira do quadro "letreiro" da cena de abertura (Config.Opening) e a do título
+LoadingRules.Lens = 70
+-- a foto com neve vale nos mesmos dias do Config.Natal
+LoadingRules.Snow = { From = 1797994800, Until = 1799290800 }
 
 LoadingRules.Text = {
 	pt = {
 		GAME_NAME = "ROUBE A AVENIDA",
 		STAMP = "BETA",
-		LOADING = "CARREGANDO",
 		TIP = "DICA",
 		TIPS = {
 			"Segure o caixa até o fim para pegar o malote.",
@@ -47,7 +45,6 @@ LoadingRules.Text = {
 	en = {
 		GAME_NAME = "ROB THE AVENUE",
 		STAMP = "BETA",
-		LOADING = "LOADING",
 		TIP = "TIP",
 		TIPS = {
 			"Hold the register until the end to grab the bag.",
@@ -61,7 +58,7 @@ LoadingRules.Text = {
 	},
 }
 
-local LOAD, QUEUE, TITLE = 0.72, 0.9, 0.96 -- até onde a barra vai: o jogo chegando, a fila de imagens, o título montando
+local LOAD, QUEUE, TITLE = 0.72, 0.9, 0.96 -- até onde ele vai: o jogo chegando, a fila de imagens, o título montando
 
 function LoadingRules.Over(elapsed: number, sinceLoaded: number?, ready: boolean): boolean
 	local L = LoadingRules.Limits
@@ -85,10 +82,49 @@ function LoadingRules.Step(shown: number, goal: number, dt: number): number
 		return shown
 	end
 	if goal >= 1 then
-		return math.min(1, shown + dt * 1.8)
+		return math.min(1, shown + dt * 1.3) -- as letras que faltam acendem uma atrás da outra, sem virar um clarão só
 	end
 	local toward = shown + math.max(0, goal - shown) * (1 - math.exp(-dt * 5))
 	return math.max(shown, math.min(TITLE, toward + (if shown > LOAD then dt * 0.006 else 0))) -- um tiquinho sempre, para não parecer travada
+end
+
+function LoadingRules.Lit(shown: number, count: number): number
+	if shown >= 1 then
+		return count
+	end
+	return math.clamp(math.floor(shown * (count - 0.6) + 0.6), 0, count - 1) -- a última só com tudo pronto
+end
+
+-- a lâmpada velha: acende, falha uma vez e firma, passando um pouquinho do ponto
+function LoadingRules.Glow(age: number, calm: boolean?): number
+	if age < 0 then
+		return 0
+	elseif calm then
+		return math.min(1, age / 0.25)
+	elseif age < 0.06 then
+		return 0.8
+	elseif age < 0.15 then
+		return 0.25
+	end
+	return math.min(1, 0.55 + (age - 0.15) / 0.2 * 0.45)
+end
+
+local MIN_WIDE = math.tan(math.rad(24)) -- a mesma conta do OpeningRules.Fov: a cena cabe em pelo menos 48 graus de largura
+function LoadingRules.Frame(w: number, h: number, aspect: number): (number, number)
+	local lens = math.tan(math.rad(LoadingRules.Lens / 2))
+	local open = math.min(math.tan(math.rad(95 / 2)), math.max(lens, MIN_WIDE * h / math.max(1, w)))
+	local tall = h * lens / open
+	local grow = math.max(1, w / (tall * aspect)) -- a tela larga demais: a foto cresce até cobrir
+	return tall * aspect * grow, tall * grow
+end
+
+function LoadingRules.Season(now: number): string
+	return if now >= LoadingRules.Snow.From and now < LoadingRules.Snow.Until then "neve" else "normal"
+end
+
+-- part = 1 ou 2 (as metades da foto) ou "letras"
+function LoadingRules.Image(lang: string, season: string, part: number | string): string
+	return if part == "letras" then `entrada_{lang}_letras` else `entrada_{lang}_{season}_{part}`
 end
 
 function LoadingRules.Language(code: string?): string
@@ -102,11 +138,6 @@ end
 -- a mesma conta do UIKit.currentScale (Config.UI.Scale)
 function LoadingRules.Scale(w: number, h: number): number
 	return math.clamp(math.min(w / 1280, h / 720), 0.55, 1.25)
-end
-
--- a largura da barra (antes da escala): 760, ou o que couber na tela em pé
-function LoadingRules.BarWidth(w: number, h: number): number
-	return math.min(760, (w - 48) / LoadingRules.Scale(w, h))
 end
 
 return LoadingRules
