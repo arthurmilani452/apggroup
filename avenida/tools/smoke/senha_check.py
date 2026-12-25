@@ -29,6 +29,7 @@ CLIENT = ("CodeGame", "NoteRain")
 SERVER = ("Registry", "Models", "Swaps", "RateLimit", "NoteRain", "DailyCode")
 FAKE_STORE = ('game:GetService("DataStoreService")', "(_G.Tela.Store :: any)")
 SIGNS = ("Coxinha", "Pastel", "Pombo", "Diamante", "Chave", "Colher", "Mascara", "Nota")
+GREEN = "4acc62"  # Config.DailyCode.Look.Marks: lugar certo
 # o salão de mentira, para os porquinhos em cima do cofre (CodeHome): só o sinal e o quadro dele
 HALL = "return { Changed = _G.Tela.HomeChanged, Frame = function() return _G.Tela.HomeFrame end, Now = function() return nil end }"
 LABELS = ("Corpo", "Barriga", "OrelhaE", "OrelhaD", "OlhoE", "OlhoD", "Focinho", "Cartola", "Monoculo", "Rabo", "Placa", "Janela1", "Janela2", "Janela3", "Janela4")
@@ -326,7 +327,7 @@ local ok, err = xpcall(function()
 			local part = FX.Folder():FindFirstChild("CodeWindow" .. i)
 			local card = part.Gui.Card
 			local at = frame:PointToObjectSpace(part.Position)
-			list[i] = { card:FindFirstChild("Sign") ~= nil, card.Ask.Visible, card.BackgroundColor3:ToHex(), at.X, at.Y, at.Z }
+			list[i] = { card:FindFirstChild("Sign") ~= nil, card.Ask.Visible, card.BackgroundColor3:ToHex(), at.X, at.Y, at.Z, card:FindFirstChild("Check") ~= nil }
 		end
 		return list
 	end
@@ -781,7 +782,7 @@ def check(result):
     c = pick("card", 11)
     row(c[0] == "ABRI EM 3" and c[1] and c[1].startswith("+$") and c[2] == "1" and c[3] == "FALTAM 2 PARA O PRÓXIMO PRÊMIO" and str(c[4]).startswith("SENHA NOVA EM") and c[5] == "HOJE, 1.284 LADRÕES ABRIRAM" and c[6] == "PEGAR AS MOEDAS", f"o cartão do dia ({c[:7]})")
     row(c[7] is True and c[8] is True and c[9] is True, "as três fileiras de quadradinhos, sem os desenhos")
-    row(bool(c[10]) and all(w[0] is True for w in c[10]), "e na barriga fica a senha")
+    row(bool(c[10]) and all(w[0] is False and w[1] is False and w[2] == GREEN and w[6] is True for w in c[10]), "e na barriga, quatro certos verdes: a foto do cartão não conta a senha")
     at = pick("cardAt", 2)
     row(bool(at[0]) and at[0][0] < 0.36, f"o porco vai para o lado do cartão ({at})")
     row(pick("done", 1)[0] is True and pick("reopen", 3)[0] is True and pick("reopen", 3)[1] is None and pick("reopen", 3)[2] == "ATÉ AMANHÃ", f"quem volta no mesmo dia vê o cartão de novo ({get('reopen')})")
@@ -791,6 +792,7 @@ def check(result):
     row(pick("again", 3) == ["3715", 1284, 1], f"depois do fim o State traz a senha e o mundo ({get('again')})")
     ov = pick("over", 2)
     row(bool(ov[0]) and ov[0][0] is False and ov[0][1] is True and str(ov[0][2]).startswith("SENHA NOVA EM") and ov[0][3] is False, f"a plaquinha de quem já jogou é o relógio ({ov[0]})")
+    row(bool(ov[1]) and all(w[0] is True and w[2] == GREEN and w[6] is False for w in ov[1]), "sem o cartão na tela, a senha volta à barriga (só na tela dela)")
     nd = pick("newDay", 4)
     row(bool(nd[0]) and nd[0][3] is True and nd[1] is False and nd[2] == 1 and nd[3] == 0, f"meia-noite: tudo de novo, e o total fica ({nd})")
     row(get("numbers") is True, "no computador as teclas têm número")

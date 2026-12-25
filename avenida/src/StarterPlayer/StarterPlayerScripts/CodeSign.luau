@@ -1,7 +1,7 @@
 --[[
 	CodeSign (ModuleScript em StarterPlayer > StarterPlayerScripts): os oito desenhos da SENHA DO DIA (Config.DailyCode.Signs), iguais nas teclas da
 	tela (CodeScreen) e nas janelas da barriga do porco (CodePig).
-	  CodeSign.Draw(parent, sign, props?) -> o desenho, quadrado: ocupa props.Size (o normal é 0,84 do pai, no meio)
+	  CodeSign.Draw(parent, sign?, props?) -> o desenho, quadrado: ocupa props.Size (o normal é 0,84 do pai, no meio); sem sign, um "certo" (Check)
 	  CodeSign.Tint(mark?) -> a cor da plaquinha: 2 = verde, 1 = amarelo, 0 = cinza, nil = ainda sem resposta (o creme da louça)
 	O desenho é a imagem Senha<Nome> do AssetIds. Enquanto ela não está no Roblox (ou não chega), um desenho de peças redondas no lugar.
 ]]
@@ -28,6 +28,8 @@ local SHAPES: { [string]: { { any } } } = {
 	Colher = { { 50, 68, 13, 56, 6, 0, "b9c6dc" }, { 50, 28, 40, 46, 20, 0, "d3ddee" }, { 44, 26, 13, 22, 7, 8, "ffffff", true } },
 	Mascara = { { 50, 48, 88, 38, 17, 0, "3a3358" }, { 29, 48, 23, 19, 9, 8, "ffffff", true }, { 71, 48, 23, 19, 9, -8, "ffffff", true }, { 50, 64, 22, 9, 4, 0, "3a3358", true } },
 	Nota = { { 50, 50, 88, 52, 8, 0, "58c472" }, { 50, 50, 70, 36, 6, 0, "8fe3a2", true }, { 50, 50, 28, 28, 14, 0, "2f8f4c", true } },
+	-- não é um dos oito: o "certo" (o contorno e, por cima, o branco)
+	Check = { { 33, 63, 51, 26, 13, 45, "26223e", true }, { 60, 52, 80, 26, 13, -48, "26223e", true }, { 33, 63, 40, 15, 7.5, 45, "ffffff", true }, { 60, 52, 69, 15, 7.5, -48, "ffffff", true } },
 }
 
 function CodeSign.Tint(mark: number?): Color3
@@ -35,9 +37,9 @@ function CodeSign.Tint(mark: number?): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
-function CodeSign.Draw(parent: Instance, sign: number, props: { [string]: any }?): GuiObject
-	local name = Config.DailyCode.Signs[sign] or ""
-	local all: { [string]: any } = { Name = "Sign", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.84), BackgroundTransparency = 1 }
+function CodeSign.Draw(parent: Instance, sign: number?, props: { [string]: any }?): GuiObject
+	local name = if sign then Config.DailyCode.Signs[sign] or "" else "Check"
+	local all: { [string]: any } = { Name = if sign then "Sign" else "Check", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.84), BackgroundTransparency = 1 }
 	for key, value in props or {} do
 		all[key] = value
 	end

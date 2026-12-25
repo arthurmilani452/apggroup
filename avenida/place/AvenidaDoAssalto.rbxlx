@@ -78940,8 +78940,9 @@ local function showCard(o: Open, money: number?, result: Rules.Result?)
 		return
 	end
 	o.scene, o.carded, o.busy = nil, os.clock(), true
+	-- o cartão de quem abriu é para tirar foto: na barriga ficam quatro "certos", e a senha não sai na foto. Quem perdeu vê qual era
 	for i = 1, D.Slots do
-		CodePig.Flip(i, tonumber(string.sub(state.Code or "", i, i)), if state.Won then 2 else nil)
+		CodePig.Flip(i, if state.Won then nil else tonumber(string.sub(state.Code or "", i, i)), if state.Won then 2 else nil)
 	end
 	o.screen.Card(state, money, result)
 	if inputKind() == "gamepad" then
@@ -79472,8 +79473,8 @@ return CodeHome
 	  CodePig.Ready()             ele está no mapa?
 	  CodePig.Frame()             o pé dele, com a frente (-Z) para o meio da praça
 	  CodePig.SetState(state)     o CodeRules.State: a plaquinha (o "!" de quem ainda não jogou hoje, ou quanto falta para a senha nova) e as janelas
-	  CodePig.Paint(i, sign?, mark?)   a janela i; sem desenho, o "?"
-	  CodePig.Flip(i, sign, mark) ela vira como plaquinha (Config.DailyCode.Scene.Flip s)
+	  CodePig.Paint(i, sign?, mark?)   a janela i; sem desenho, o "?"; só com a cor, um "certo"
+	  CodePig.Flip(i, sign?, mark?) ela vira como plaquinha (Config.DailyCode.Scene.Flip s)
 	  CodePig.Act(act, done?)     "Laugh", "Gulp" ou "Sneeze" (as contas no CodeRules.Pose); done() uma vez, no fim, também se ele for cortado
 	  CodePig.Rest()              para a cena agora e volta ao lugar
 	  CodePig.Hold(act, t)        parado no segundo t (as conferências e as fotos)
@@ -79678,9 +79679,10 @@ function CodePig.Paint(i: number, sign: number?, mark: number?)
 		window.Sign:Destroy()
 		window.Sign = nil
 	end
-	window.Ask.Visible = sign == nil
-	window.Card.BackgroundColor3 = if sign then CodeSign.Tint(mark) else rgb(L.Glass[1], L.Glass[2], L.Glass[3])
-	if sign then
+	local shown = sign ~= nil or mark ~= nil -- só a cor, sem o desenho: um "certo"
+	window.Ask.Visible = not shown
+	window.Card.BackgroundColor3 = if shown then CodeSign.Tint(mark) else rgb(L.Glass[1], L.Glass[2], L.Glass[3])
+	if shown then
 		window.Sign = CodeSign.Draw(window.Card, sign, { ZIndex = 2 })
 	end
 end
@@ -79700,14 +79702,15 @@ function CodePig.Flip(i: number, sign: number?, mark: number?)
 	task.delay(half, function()
 		if window.Turn == turn then
 			CodePig.Paint(i, sign, mark)
-			TweenService:Create(window.Card, TweenInfo.new(half, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, 1) }):Play()
 		end
+		TweenService:Create(window.Card, TweenInfo.new(half, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, 1) }):Play()
 	end)
 end
 
 -- de quem não está com a tela aberta: "?" até acabar, e a senha depois do fim (ela já sabe)
 local function rest(state: Rules.State?)
-	for i = 1, C.Slots do
+	for i, window in windows do
+		window.Turn += 1 -- fechou a tela com uma janela virando: ela não pinta por cima
 		local code = state and state.Over and state.Code
 		CodePig.Paint(i, if code then tonumber(string.sub(code, i, i)) else nil, if code then (if (state :: Rules.State).Won then 2 else 0) else nil)
 	end
@@ -80275,7 +80278,7 @@ return CodeScreen
           <string name="Source"><![CDATA[--[[
 	CodeSign (ModuleScript em StarterPlayer > StarterPlayerScripts): os oito desenhos da SENHA DO DIA (Config.DailyCode.Signs), iguais nas teclas da
 	tela (CodeScreen) e nas janelas da barriga do porco (CodePig).
-	  CodeSign.Draw(parent, sign, props?) -> o desenho, quadrado: ocupa props.Size (o normal é 0,84 do pai, no meio)
+	  CodeSign.Draw(parent, sign?, props?) -> o desenho, quadrado: ocupa props.Size (o normal é 0,84 do pai, no meio); sem sign, um "certo" (Check)
 	  CodeSign.Tint(mark?) -> a cor da plaquinha: 2 = verde, 1 = amarelo, 0 = cinza, nil = ainda sem resposta (o creme da louça)
 	O desenho é a imagem Senha<Nome> do AssetIds. Enquanto ela não está no Roblox (ou não chega), um desenho de peças redondas no lugar.
 ]]
@@ -80302,6 +80305,8 @@ local SHAPES: { [string]: { { any } } } = {
 	Colher = { { 50, 68, 13, 56, 6, 0, "b9c6dc" }, { 50, 28, 40, 46, 20, 0, "d3ddee" }, { 44, 26, 13, 22, 7, 8, "ffffff", true } },
 	Mascara = { { 50, 48, 88, 38, 17, 0, "3a3358" }, { 29, 48, 23, 19, 9, 8, "ffffff", true }, { 71, 48, 23, 19, 9, -8, "ffffff", true }, { 50, 64, 22, 9, 4, 0, "3a3358", true } },
 	Nota = { { 50, 50, 88, 52, 8, 0, "58c472" }, { 50, 50, 70, 36, 6, 0, "8fe3a2", true }, { 50, 50, 28, 28, 14, 0, "2f8f4c", true } },
+	-- não é um dos oito: o "certo" (o contorno e, por cima, o branco)
+	Check = { { 33, 63, 51, 26, 13, 45, "26223e", true }, { 60, 52, 80, 26, 13, -48, "26223e", true }, { 33, 63, 40, 15, 7.5, 45, "ffffff", true }, { 60, 52, 69, 15, 7.5, -48, "ffffff", true } },
 }
 
 function CodeSign.Tint(mark: number?): Color3
@@ -80309,9 +80314,9 @@ function CodeSign.Tint(mark: number?): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
-function CodeSign.Draw(parent: Instance, sign: number, props: { [string]: any }?): GuiObject
-	local name = Config.DailyCode.Signs[sign] or ""
-	local all: { [string]: any } = { Name = "Sign", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.84), BackgroundTransparency = 1 }
+function CodeSign.Draw(parent: Instance, sign: number?, props: { [string]: any }?): GuiObject
+	local name = if sign then Config.DailyCode.Signs[sign] or "" else "Check"
+	local all: { [string]: any } = { Name = if sign then "Sign" else "Check", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.84), BackgroundTransparency = 1 }
 	for key, value in props or {} do
 		all[key] = value
 	end

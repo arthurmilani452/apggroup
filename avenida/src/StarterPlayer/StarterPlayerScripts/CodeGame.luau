@@ -277,8 +277,9 @@ local function showCard(o: Open, money: number?, result: Rules.Result?)
 		return
 	end
 	o.scene, o.carded, o.busy = nil, os.clock(), true
+	-- o cartão de quem abriu é para tirar foto: na barriga ficam quatro "certos", e a senha não sai na foto. Quem perdeu vê qual era
 	for i = 1, D.Slots do
-		CodePig.Flip(i, tonumber(string.sub(state.Code or "", i, i)), if state.Won then 2 else nil)
+		CodePig.Flip(i, if state.Won then nil else tonumber(string.sub(state.Code or "", i, i)), if state.Won then 2 else nil)
 	end
 	o.screen.Card(state, money, result)
 	if inputKind() == "gamepad" then
