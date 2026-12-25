@@ -13,7 +13,8 @@
 	  RoboPose.Solve(pose, joints) -> { [junta] = CFrame }   leva cada peça de onde ela foi desenhada (em pé) para onde ela está
 	  RoboPose.Mix(a, b, k)                do jeito da pose `a` ao da `b`
 	  RoboPose.Mini(t, clock, look, hold)  o MINI DELEGADO de guarda: t = segundos desde que a pessoa chegou (ele dá um pulinho e bate continência por
-	                                       `hold` segundos); no resto do tempo fica em pé, seguindo a pessoa com a cabeça (look, em graus)
+	                                       `hold` segundos); no resto do tempo fica em pé, seguindo a pessoa com a cabeça (look, em graus). own = as
+	                                       poses do desenho próprio dele, que não tem pernas (Config.Robo.Look.MiniPoses, com as juntas MiniJoints)
 	  RoboPose.Poses                       as poses paradas (em pé, a pisada, preso, a continência...), para fotos e para quem desenha o modelo
 ]]
 local Config = require(script.Parent.Config)
@@ -421,13 +422,14 @@ function RoboPose.At(state: State): (Pose, Extra)
 	return out, extra
 end
 
-function RoboPose.Mini(t: number, clock: number, look: number, hold: number): (Pose, Extra)
+function RoboPose.Mini(t: number, clock: number, look: number, hold: number, own: { Guard: Pose, Salute: Pose }?): (Pose, Extra)
 	local on = t >= 0 and t < hold
-	local out = table.clone(if on then play({ { 0.2, STAND }, { 0.5, SALUTE, "Back" }, { hold - 0.4, SALUTE }, { hold, STAND } }, t) else STAND)
+	local rest, up = if own then own.Guard else STAND, if own then own.Salute else SALUTE
+	local out = table.clone(if on then play({ { 0.2, rest }, { 0.5, up, "Back" }, { hold - 0.4, up }, { hold, rest } }, t) else rest)
 	local turn = math.clamp(look, -70, 70)
 	add(out, "Cabeca", 0, turn * 0.8, 0)
 	add(out, "Tronco", math.sin(clock * 2.6) * 1.6, turn * 0.15, 0)
-	add(out, "Root", 0, 0, 0, 0, if on and t < 0.28 then 3 * math.sin(t / 0.28 * math.pi) else 0, 0)
+	add(out, "Root", 0, 0, 0, 0, if on and t < 0.28 then (if own then 0.33 else 3) * math.sin(t / 0.28 * math.pi) else 0, 0)
 	if on and t > 0.52 then -- ele também se acerta na testa
 		local since = t - 0.52
 		add(out, "Cabeca", 0, 0, 8 * math.exp(-since * 5) * math.cos(since * 24))
@@ -462,12 +464,21 @@ end
 local HEEL = Vector3.new(0, 0, 2.6) -- o corpo inteiro tomba em volta daqui
 local ORDER = { "Tronco", "Cabeca", "Bigode", "Sirene", "Portinha", "Bateria", "PortaSolta", "OmbroE", "AntebracoE", "Rosquinheira", "OmbroD", "AntebracoD", "Cassetete" }
 local LEGS = { { "CoxaE", "CanelaE", "PeE" }, { "CoxaD", "CanelaD", "PeD" } }
+local SMALL = { "Tronco", "Cabeca", "Bigode", "Sirene", "Distintivo", "Bateria", "Pezinho", "OmbroE", "AntebracoE", "OmbroD", "AntebracoD" } -- as do desenho próprio do mini
 local HEAD = { Cabeca = true, Bigode = true, Sirene = true }
 
 function RoboPose.Solve(at: Pose, joints: any): { [string]: CFrame }
 	local out: { [string]: CFrame } = {}
 	local root = CFrame.new(HEEL + moved(at.Root)) * turned(at.Root) * CFrame.new(-HEEL)
 	out.Root = root
+	if not joints.Quadril then
+		for _, name in SMALL do
+			local joint = joints[name]
+			local pivot = v3(joint.At)
+			out[name] = (if joint.Of then out[joint.Of] else root) * CFrame.new(pivot + moved(at[name])) * turned(at[name]) * CFrame.new(-pivot)
+		end
+		return out
+	end
 	local mid = v3(joints.Quadril.At)
 	local hips = root * CFrame.new(mid + moved(at.Quadril)) * turned(at.Quadril) * CFrame.new(-mid)
 	out.Quadril = hips

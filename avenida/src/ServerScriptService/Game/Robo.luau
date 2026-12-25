@@ -10,12 +10,15 @@
 	  Robo.Busy(): boolean                         - está na rua, ou chega em um minuto (quem fecha a rua espera)
 	  Robo.Step(now)                               - um passo (o laço chama; a conferência ao vivo também)
 	  Robo.Now()                                   - começa agora, sem esperar a hora (a conferência ao vivo e o Studio)
+	Os modelos dele no Blender (Config.Robo.Lend) moram no servidor (ModelNames.ServerOnly) e são emprestados: do aviso até ele ir embora, uma cópia de cada
+	um fica no Models3D de todos; o resto da semana não pesa no celular de ninguém.
 	A tela desenha pelos atributos do Workspace.DelegadoRobo: Start, Phase, Since, Life, X, Z, Yaw, Act (o golpe: RoboRules.Pack), Lying (as rosquinhas
 	paradas) e Top. Para uma pessoa só, o Event "Robo": { Kind = "Caught" | "Ate" | "Prize", ... }.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -38,6 +41,7 @@ local clock = 0 -- a hora do último passo
 local warnedFor = 0 -- a vinda que já foi avisada
 local held: { [Player]: number } = {} -- até quando cada um está no chão (ou de braços para cima)
 local dice = Random.new()
+local lent: { [string]: Instance } = {} -- as cópias que estão com as telas
 
 local function roll(): number
 	return dice:NextNumber()
@@ -171,6 +175,25 @@ local function begin(now: number)
 	m:SetAttribute("Life", 1)
 	show(r)
 	m.Parent = Workspace
+end
+
+-- a cada passo, pelo que está acontecendo: acabe como acabar, as cópias saem; e o modelo que o Models só carregou depois entra no passo seguinte
+local function lend(on: boolean)
+	local store, shared = ServerStorage:FindFirstChild("Models3D"), ReplicatedStorage:FindFirstChild("Models3D")
+	for _, name in C.Lend do
+		local copy = lent[name]
+		if copy and not on then
+			copy:Destroy()
+			lent[name] = nil
+		elseif on and not copy and store and shared and not shared:FindFirstChild(name) then
+			local original = store:FindFirstChild(name)
+			if original then
+				local new = original:Clone()
+				new.Parent = shared
+				lent[name] = new
+			end
+		end
+	end
 end
 
 local function finish()
@@ -312,6 +335,7 @@ local last = 0
 function Robo.Step(now: number)
 	local before = last
 	clock, last = now, now
+	lend(Robo.Busy())
 	local r = run
 	if #Players:GetPlayers() == 0 then
 		if r then

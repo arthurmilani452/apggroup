@@ -4595,6 +4595,7 @@ Config.Robo = {
 	Weekday = 2, From = 9, To = 23, -- só no sábado de Brasília (o resto de dias desde 1970 por 7: 2 é sábado), das 9h às 23h
 	Counter = 60, Tremor = 10, -- no último minuto: o relógio do canto, e o chão treme de leve de tantos em tantos segundos
 	At = { 118, 0 }, Radius = 34, Height = 24, Box = { 9.5, 7.5 }, -- o meio da arena (a pista, na boca da praça), o raio dela, a altura dele e a caixa onde se bate (largura e fundo)
+	Lend = { "DelegadoRobo", "Rosquinha", "BuracoPe", "Rachadura" }, -- os modelos do Blender que só vão para as telas enquanto ele está para chegar ou na rua
 	-- a entrada (a cena), o máximo de briga, a queda (até a cabeça ir embora) e a saída dele rindo. Tudo junto cabe em Out: no 430 do relógio a rua
 	-- já está livre para a corrida (450)
 	Enter = 4.5, Long = 215, Down = 16, Leave = 9, Out = 280,
@@ -4627,6 +4628,16 @@ Config.Robo = {
 -- Ele na tela (RoboModel, RoboFight e RoboScene). Sem o modelo enviado, aparece o de peças redondas (Shared/RoboBody), com as mesmas juntas
 Config.Robo.Look = {
 	Model = "DelegadoRobo", Donut = "Rosquinha", Hole = "BuracoPe", Crack = "Rachadura", Mini = "MiniDelegado", -- os nomes no Config.Models
+	-- as juntas do MINI DELEGADO do Blender (JUNTAS_MINI do art/blender/Robo.py), no desenho dele, de 2,6 de altura; e as poses, em graus somados ao desenho
+	MiniJoints = {
+		Tronco = { At = { 0, 0.55, 0 } }, Cabeca = { Of = "Tronco", At = { 0, 1.2, 0 } }, Bigode = { Of = "Cabeca", At = { 0, 1.58, -0.78 } }, Sirene = { Of = "Cabeca", At = { 0, 2.34, 0.04 } },
+		Distintivo = { Of = "Tronco", At = { 0, 0.88, -0.42 } }, Bateria = { Of = "Tronco", At = { 0, 0.88, 0.38 } }, Pezinho = { Of = "Tronco", At = { -0.3, 0.3, 0 } },
+		OmbroE = { Of = "Tronco", At = { -0.44, 1.08, 0 } }, AntebracoE = { Of = "OmbroE", At = { -0.66, 0.74, 0 } }, OmbroD = { Of = "Tronco", At = { 0.44, 1.08, 0 } }, AntebracoD = { Of = "OmbroD", At = { 0.68, 0.74, 0 } },
+	},
+	MiniPoses = {
+		Guard = { Cabeca = { 0, 6, 3 }, Bigode = { 0, 0, 3 }, OmbroE = { 10, 0, -6 }, OmbroD = { 6, 0, 4 }, AntebracoD = { -14, 0, 0 } },
+		Salute = { Cabeca = { 3, 0, -9 }, Bigode = { 0, 0, 6 }, OmbroE = { 4, 0, -4 }, OmbroD = { 4.8, 11.2, 63.1 }, AntebracoD = { 59.7, -14, 69.3 } },
+	},
 	-- as juntas do modelo do Blender (art/blender/Robo.py, JUNTAS); só valem quando ele chega. O de peças redondas usa as do RoboBody
 	Joints = {
 		Quadril = { At = { 0, 8.3, 0.2 } }, Tronco = { Of = "Quadril", At = { 0, 10, 0.3 } }, Cabeca = { Of = "Tronco", At = { 0, 16.2, 0.1 } },
@@ -4689,9 +4700,9 @@ Config.Robo.Look = {
 	},
 	Card = { W = 520, H = 250, Hold = 7, Order = 12, Slot = 76, Gap = 12 },
 	-- no salão da casa, à direita de quem entra: o MINI DELEGADO (ou, enquanto faltam peças, o espantalho com as que já vieram). Turn = para onde olha
-	-- (graus); High = a altura dele (o desenho tem 2,6: a base e o espantalho crescem junto); quem chega a até Near ganha a continência, por Salute
+	-- (graus); High = a altura dele (o desenho tem Drawn: a base e o espantalho crescem junto); quem chega a até Near ganha a continência, por Salute
 	-- segundos, e outra só depois de Again
-	Home = { X = 6.6, Z = -3.6, Turn = 128, High = 3.2, Salute = 2.4, Near = 13, Again = 10, Sign = { 0, 0.34, -1.3, 1.9, 0.5 } },
+	Home = { X = 6.6, Z = -3.6, Turn = 128, Drawn = 2.6, High = 3.2, Salute = 2.4, Near = 13, Again = 10, Sign = { 0, 0.34, -1.3, 1.9, 0.5 } },
 }
 Config.FX.Shake.RoboCaught, Config.FX.Shake.RoboAte = 0, 0 -- a tremida destes é a da briga (RoboFight)
 for _, sound in Config.Robo.Look.Sounds do

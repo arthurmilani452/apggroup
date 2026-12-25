@@ -17,6 +17,7 @@
 	  RoboFight.Say(what, at, share?)  - um som dele (Config.Robo.Look.Sounds)
 ]]
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1037,6 +1038,21 @@ function RoboFight.Start(bottomChanged: ((number) -> ())?)
 	end
 	started = true
 	onBottom = bottomChanged or onBottom
+	-- os modelos dele só chegam a esta tela um minuto antes (o Game/Robo empresta): as malhas já vão baixando, para ele não cair do céu invisível
+	task.spawn(function()
+		local list = ReplicatedStorage:WaitForChild("Models3D", 60)
+		local function fetch(child: Instance)
+			if table.find(Config.Robo.Lend, child.Name) then
+				pcall(ContentProvider.PreloadAsync, ContentProvider, { child })
+			end
+		end
+		if list then
+			list.ChildAdded:Connect(fetch)
+			for _, child in list:GetChildren() do
+				task.spawn(fetch, child)
+			end
+		end
+	end)
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
 		if kind ~= "Robo" or type(data) ~= "table" then

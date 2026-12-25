@@ -33,7 +33,7 @@ local SMALL = 0.13 -- no mini: peça mais fina que isto não aparece
 
 export type Piece = { Part: BasePart, Rel: CFrame, Joint: string, Tag: string?, Color: Color3 }
 export type Body = {
-	Home: Folder, Pieces: { Piece }, Parts: { BasePart }, Frames: { CFrame }, Joints: any, Made: boolean, Scale: number,
+	Home: Folder, Pieces: { Piece }, Parts: { BasePart }, Frames: { CFrame }, Joints: any, Made: boolean, Own: boolean, Scale: number, -- Own = o desenho próprio do mini
 	Gone: { [string]: boolean }, At: { [string]: CFrame }, Lit: string, Light: PointLight?,
 }
 export type Set = { Parts: { BasePart }, Rels: { CFrame }, Frames: { CFrame }, Home: Instance }
@@ -91,15 +91,19 @@ function RoboModel.Build(parent: Instance, scale: number?, mini: boolean?): Body
 	local k = scale or 1
 	local home = Instance.new("Folder")
 	home.Name = "DelegadoRobo"
-	local body: Body = { Home = home, Pieces = {}, Parts = {}, Frames = {}, Joints = RoboBody.Joints, Made = false, Scale = k, Gone = {}, At = {}, Lit = "", Light = nil }
+	local body: Body = { Home = home, Pieces = {}, Parts = {}, Frames = {}, Joints = RoboBody.Joints, Made = false, Own = false, Scale = k, Gone = {}, At = {}, Lit = "", Light = nil }
 	local small = if mini then FX.Made(L.Mini) else nil -- o MINI DELEGADO tem desenho próprio, mais leve; sem ele, é o grande encolhido
 	local made = small or FX.Made(L.Model)
 	if made then
-		body.Made = true
-		if next(L.Joints) then
+		body.Made, body.Own = true, small ~= nil
+		if small then
+			body.Joints = L.MiniJoints
+			k *= Config.Robo.Height / L.Home.Drawn
+			body.Scale = k
+		elseif next(L.Joints) then
 			body.Joints = L.Joints
 		end
-		made:ScaleTo(made:GetScale() * (if small then k * Config.Robo.Height / math.max(small:GetExtentsSize().Y, 0.1) else k))
+		made:ScaleTo(made:GetScale() * k)
 		local origin = made:GetPivot()
 		for _, part in made:GetDescendants() do
 			if part:IsA("BasePart") then
@@ -172,9 +176,11 @@ end
 function RoboModel.Place(body: Body, base: CFrame, pose: RoboPose.Pose, extra: RoboPose.Extra, clock: number)
 	local k = body.Scale
 	local frames = RoboPose.Solve(pose, body.Joints)
-	local hinge = body.Joints.Portinha.At
-	local pin = Vector3.new(hinge[1], hinge[2], hinge[3])
-	frames.Portinha = frames.Portinha * CFrame.new(pin) * CFrame.Angles(0, math.rad(extra.Door) * (if pin.X > 0 then 1 else -1), 0) * CFrame.new(-pin)
+	local door = body.Joints.Portinha
+	if door then
+		local pin = Vector3.new(door.At[1], door.At[2], door.At[3])
+		frames.Portinha = frames.Portinha * CFrame.new(pin) * CFrame.Angles(0, math.rad(extra.Door) * (if pin.X > 0 then 1 else -1), 0) * CFrame.new(-pin)
+	end
 	body.At = frames
 	for joint, cf in frames do
 		frames[joint] = if k == 1 then base * cf else base * CFrame.new(cf.Position * k) * cf.Rotation
@@ -276,7 +282,8 @@ function RoboModel.Piece(parent: Instance, index: number, wide: number?): Set --
 	local set = newSet(parent, "Peca")
 	local made = FX.Made("Peca" .. Config.Robo.Parts[index])
 	if made then
-		made:ScaleTo(made:GetScale() * (wide or 2) / 2)
+		local size = made:GetExtentsSize()
+		made:ScaleTo(made:GetScale() * (wide or 2) / math.max(size.X, size.Y, size.Z, 0.01))
 		made.WorldPivot = CFrame.new(made:GetBoundingBox().Position)
 		gather(set, made)
 		return set

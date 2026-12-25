@@ -497,6 +497,26 @@ return function(t)
 			t.check(frames.PeE.Position.Y > -0.05 and frames.PeD.Position.Y > -0.05, "os pés do mini não furam o chão")
 		end
 	end
+	-- o desenho próprio dele, do Blender: outras juntas, sem pernas, e as poses que vieram com ele
+	for second = -0.2, H.Salute + 0.4, 0.05 do
+		local frames = Pose.Solve(Pose.Mini(second, second, 20, H.Salute, C.Look.MiniPoses), C.Look.MiniJoints)
+		for joint in C.Look.MiniJoints do
+			t.check(frames[joint] ~= nil and frames[joint].Position.Magnitude < 3, `o mini do Blender, {joint}, {second}`)
+		end
+	end
+	local salute = Pose.Solve(Pose.Mini(H.Salute * 0.6, 0, 0, H.Salute, C.Look.MiniPoses), C.Look.MiniJoints)
+	local palm = salute.AntebracoD * V3.new(0.7, 0.45, 0) -- a mão dele, no fim do antebraço direito
+	t.check(palm.Y > 1.3, `a mão do mini sobe até a testa: {palm}`)
+	-- os modelos de evento ficam no servidor até a hora; o mini e as peças, que moram nas casas, vão para todos
+	local Names = t.require("ReplicatedStorage/Shared/ModelNames")
+	for _, name in C.Lend do
+		t.check(Names.ServerOnly(name), name .. ": só com o robô")
+	end
+	t.eq(#C.Lend, 4, "o robô, a rosquinha e os dois buracos")
+	t.check(not Names.ServerOnly(C.Look.Mini), "o mini vai para todos")
+	for _, name in C.Parts do
+		t.check(not Names.ServerOnly("Peca" .. name), "a peça " .. name)
+	end
 	local rest, there, later = Pose.Mini(-1, 0, 0, H.Salute), Pose.Mini(H.Salute * 0.6, 0, 0, H.Salute), Pose.Mini(H.Salute + 0.01, 0, 0, H.Salute)
 	t.check(rest.Cassetete == nil and later.Cassetete == nil and math.abs(rest.OmbroD[1] - later.OmbroD[1]) < 0.01, "o mini em pé, antes e depois")
 	t.check(there.OmbroD[1] > 90 and there.AntebracoD[1] > 90 and there.Cassetete ~= nil, "a continência do mini")

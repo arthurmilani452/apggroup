@@ -28,9 +28,10 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local RoboMini = {}
 
-local H = Config.Robo.Look.Home
+local L = Config.Robo.Look
+local H = L.Home
 local ALL = #Config.Robo.Parts
-local K = H.High / 2.6 -- o RoboBody desenha este canto para um mini de 2,6
+local K = H.High / H.Drawn
 local TOP = 0.24 * K -- a altura da base
 local SWAY = 1.5 -- s: quanto o espantalho balança quando alguém chega
 local NEVER = -1000
@@ -124,7 +125,7 @@ local function step(target: Guard, dt: number)
 			local side = target.Frame:VectorToObjectSpace(gap)
 			look = math.deg(RoboRules.Turn(0, math.atan2(-side.X, -side.Z)))
 		end
-		local pose, extra = RoboPose.Mini(if calm then -1 else since, if calm then 0 else now, look, H.Salute)
+		local pose, extra = RoboPose.Mini(if calm then -1 else since, if calm then 0 else now, look, H.Salute, if body.Own then L.MiniPoses else nil)
 		RoboModel.Place(body, target.Frame * CFrame.new(0, TOP, 0), pose, extra, now)
 	elseif since < SWAY or not target.still then
 		target.still = since >= SWAY

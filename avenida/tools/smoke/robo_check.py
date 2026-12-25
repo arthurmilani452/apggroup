@@ -5,6 +5,7 @@ Confere o DELEGADO ROBÔ (Config.Robo) do começo ao fim num servidor do Roblox 
 
     python3 avenida/tools/smoke/robo_check.py                  # confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/robo_check.py --modelos        # com os modelos de verdade, carregados pelos IDs do Config (depois do envio)
+    python3 avenida/tools/smoke/robo_check.py --arte [m.json]  # segue o caminho dos modelos do Blender com cubinhos no lugar das malhas (só os rótulos e as juntas)
     python3 avenida/tools/smoke/robo_check.py --dump <a.json>  # também grava o que a tela desenhou em cada momento (as fotos saem daí)
     python3 avenida/tools/smoke/robo_check.py --script         # só escreve o script
 
@@ -45,13 +46,25 @@ def server_source(text):
     return clocked(text.replace('game:GetService("Players")', "(_G.Tela.Players :: any)"))
 
 
-def build_script(real=False):
+ART = ("DelegadoRobo", "Rosquinha", "BuracoPe", "Rachadura", "MiniDelegado", "PecaSirene", "PecaDistintivo", "PecaBigode", "PecaBateria", "PecaPezinho")
+
+
+def art_labels(path):
+    """{ modelo = { rótulos } } do models.json, para o --arte: em cada rótulo o jogo põe um cubinho na origem do desenho, e o dump diz onde ele foi parar."""
+    if not path:
+        return "nil"
+    with open(path, encoding="utf-8") as f:
+        rows = {r["name"]: r for r in json.load(f)}
+    return "{ " + ", ".join("%s = { %s }" % (n, ", ".join('"%s"' % v for v in sorted({p.split("_")[0] for p in rows[n]["parts"]} - {"Pivot"}))) for n in ART if n in rows) + " }"
+
+
+def build_script(real=False, art=None):
     names = screens_check.with_needs(("RoboFight", "RoboScene", "RoboMini"))
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list([(n, server_source(t)) for n, t in game_check.modules(game_check.GAME) if n in SERVER]),
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in names]),
-        "local REAL_MODELS = " + ("true" if real else "false"),
+        "local REAL_MODELS = " + ("true" if real else "false"), "local ART = " + art_labels(art),
         museum_check.HEAD, "local press = {}", 'local TextService = game:GetService("TextService")', "local AssetIds = require(Shared.AssetIds)", cenas_check._tree(),
         BODY, "return answer_(out)",
     ])
@@ -165,6 +178,22 @@ local ok, err = xpcall(function()
 		if not (REAL_MODELS and ours) then Config.Models[name] = nil end
 	end
 	require(GameFolder.Models).Init()
+	local store = game:GetService("ServerStorage"):FindFirstChild("Models3D") or Instance.new("Folder")
+	store.Name, store.Parent = "Models3D", game:GetService("ServerStorage")
+	local shelf = ReplicatedStorage:FindFirstChild("Models3D") or Instance.new("Folder")
+	shelf.Name, shelf.Parent = "Models3D", ReplicatedStorage
+	local function cubes(name, labels) -- um modelo de mentira: a Pivot e, por rótulo, um cubinho na origem do desenho
+		local m = Instance.new("Model")
+		m.Name = name
+		for _, label in { "Pivot", table.unpack(labels) } do
+			local cube = Instance.new("Part")
+			cube.Name, cube.Size, cube.Anchored, cube.CFrame = if label == "Pivot" then label else label .. "_FFFFFF", Vector3.one * 0.05, true, CFrame.identity
+			cube:SetAttribute("Arte", name)
+			cube.Parent = m
+		end
+		return m
+	end
+	for name, labels in ART or {} do cubes(name, labels).Parent = if table.find(C.Lend, name) then store else shelf end
 
 	-- a tela
 	local Client = makeFolder(ReplicatedStorage, "ClientCheck", CLIENT_SOURCES)
@@ -247,9 +276,16 @@ local ok, err = xpcall(function()
 	-- o desenho de um instante, para as fotos: cada peça que a tela pôs na rua
 	local function scene(name, extra, root)
 		if out.scenes[name] then return end
-		local list = {}
+		local list, art, groups = {}, {}, {}
 		for _, d in (root or fx):GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 0.98 and d.LocalTransparencyModifier < 0.98 and d.Position.Y > -30 and d.Position.Y < 1400 then
+			if d:IsA("BasePart") and d:GetAttribute("Arte") then
+				if d.Position.Y > -30 and d.Position.Y < 1400 then
+					if not groups[d.Parent] then groups[d.Parent] = #art + 1 end
+					local row = { d:GetAttribute("Arte"), groups[d.Parent], string.match(d.Name, "^[^_]+"), d.Size.X, tonumber(d.Color:ToHex(), 16) }
+					for _, v in { d.CFrame:GetComponents() } do table.insert(row, math.round(v * 10000) / 10000) end
+					table.insert(art, row)
+				end
+			elseif d:IsA("BasePart") and d.Transparency < 0.98 and d.LocalTransparencyModifier < 0.98 and d.Position.Y > -30 and d.Position.Y < 1400 then
 				local x, y, z, a, b, c2, d2, e, f, g, h, i = d.CFrame:GetComponents()
 				local mesh = d:FindFirstChildOfClass("SpecialMesh")
 				local shape = if mesh and mesh.MeshType == Enum.MeshType.Sphere then 0 elseif d:IsA("WedgePart") then 3 elseif d:IsA("Part") and d.Shape == Enum.PartType.Cylinder then 2 elseif d:IsA("Part") and d.Shape == Enum.PartType.Ball then 0 else 1
@@ -265,7 +301,7 @@ local ok, err = xpcall(function()
 		local people = {}
 		for _, p in all do local cf = p.Character.HumanoidRootPart.CFrame table.insert(people, { p.Name, cf.Position.X, cf.Position.Y, cf.Position.Z, math.atan2(-cf.LookVector.X, -cf.LookVector.Z) }) end
 		local cam = camera.CFrame
-		local shot = { parts = list, people = people, eye = { cam.Position.X, cam.Position.Y, cam.Position.Z }, look = { cam.LookVector.X, cam.LookVector.Y, cam.LookVector.Z }, lens = camera.FieldOfView, scene = Scene.On() }
+		local shot = { parts = list, art = art, people = people, eye = { cam.Position.X, cam.Position.Y, cam.Position.Z }, look = { cam.LookVector.X, cam.LookVector.Y, cam.LookVector.Z }, lens = camera.FieldOfView, scene = Scene.On() }
 		for k, v in extra or {} do shot[k] = v end
 		out.scenes[name] = shot
 	end
@@ -606,7 +642,15 @@ local ok, err = xpcall(function()
 	r.litter, r.names2 = litter() - before, names()
 	r.heard = heard
 
-	-- 8) o servidor esvaziou no meio: ele some
+	-- 8) o servidor esvaziou no meio: ele some, e o modelo emprestado também
+	local fake = L.Crack
+	if not store:FindFirstChild(fake) then cubes(fake, { "Buraco" }).Parent = store end
+	r.lend = { shelf:FindFirstChild(fake) == nil }
+	clock = R.Next(clock) - C.Counter - 1
+	until_(0.5, function() return false end)
+	table.insert(r.lend, shelf:FindFirstChild(fake) == nil)
+	until_(1.5, function() return shelf:FindFirstChild(fake) ~= nil end)
+	table.insert(r.lend, shelf:FindFirstChild(fake) ~= nil)
 	clock = R.Next(clock) - 1
 	until_(3, function() return phase() == "enter" end)
 	Fake.GetPlayers = function() return {} end
@@ -614,6 +658,7 @@ local ok, err = xpcall(function()
 	r.empty = robo() == nil
 	Fake.GetPlayers = everyone
 	until_(0.3, function() return false end)
+	table.insert(r.lend, shelf:FindFirstChild(fake) == nil and store:FindFirstChild(fake) ~= nil)
 	r.free = { Fight.Live() == nil, controls.On, camera.CameraType == Enum.CameraType.Custom }
 
 	-- 9) o canto do MINI DELEGADO no salão da casa (o salão é um lugar vazio no céu): sem peça, com três, com quatro e com as cinco
@@ -758,8 +803,9 @@ def check(result):
     row(get("left") and half[0] is False and half[1] > 0 and half[2] and half[3] == 4 and half[4] is False and half[5] < 0.5 < (get("puffs") or 0), f"não deu tempo: ele vai embora, paga metade, sem peça e sem cena; com gráficos leves, só a poeira das pancadas ({half}, antes {get('puffs')} por segundo)")
     row(get("end_") == [True, True, True] and (get("litter") if get("litter") is not None else 9) <= 0, f"e não sobra nada ({get('end_')}, {get('litter')}, {get('names2')})")
     row(get("empty") and get("free") == [True, True, True], f"o servidor esvaziou no meio da entrada: ele some e solta quem ficou ({get('free')})")
+    row(get("lend") == [True, True, True, True], f"os modelos dele só ficam com as telas do aviso até ele ir embora ({get('lend')})")
     mini = get("mini") or [{}, {}, {}, {}]
-    row(mini[0].get("Parts") == 0 and all(m.get("Parts", 0) > 25 and m.get("Lost") == 0 for m in mini[1:]), f"no salão da casa: sem peça não há nada; depois o espantalho com as peças, tudo no lugar ({mini})")
+    row(mini[0].get("Parts") == 0 and all(m.get("Parts", 0) > 10 and m.get("Lost") == 0 for m in mini[1:]), f"no salão da casa: sem peça não há nada; depois o espantalho com as peças, tudo no lugar ({mini})")
     row([m.get("Text") for m in mini[1:]] == ["FALTAM 2 PEÇAS", "FALTA 1 PEÇA!", "MINI DELEGADO"] and mini[1].get("Dark", 0) > mini[2].get("Dark", 0) > 0 == mini[3].get("Dark"), f"a plaquinha diz quantas faltam, e as que faltam são sombras ({[m.get('Text') for m in mini]})")
     salute = get("salute") or [0, 0, 0, 0, 0]
     row(salute[1] - salute[0] > 60 and abs(salute[2] - salute[0]) < 12 and salute[3] == 1, f"o MINI DELEGADO bate continência para quem entra, uma vez só ({salute})")
@@ -772,7 +818,10 @@ def check(result):
 
 
 def main():
-    script = build_script("--modelos" in sys.argv)
+    art = os.path.join(HERE, "..", "..", "art", "blender", "out", "models.json") if "--arte" in sys.argv else None
+    if art and sys.argv[-1].endswith("models.json"):
+        art = sys.argv[-1]
+    script = build_script("--modelos" in sys.argv, art)
     if "--script" in sys.argv:
         print(script)
         return 0
