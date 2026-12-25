@@ -74,7 +74,7 @@ function Gangs.Make(deps: Deps)
 	local system = {}
 	local books: { [string]: Book } = {}
 	local acting: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- um pedido por vez de cada pessoa
-	local invites: { [number]: { Gang: string, At: number } } = {}
+	local invites: { [number]: { [number]: { Gang: string, At: number } } } = {}
 	local called: { [number]: number } = {} -- quando chegou o último convite de cada pessoa
 	local looks: { [string]: string } = {} -- o nome e o emblema de um bando nunca mudam
 	local top: { { Id: string, Value: number } } = {}
@@ -577,15 +577,21 @@ function Gangs.Make(deps: Deps)
 			return false, "GANG_SOON", who
 		end
 		called[target.UserId] = now
-		invites[target.UserId] = { Gang = gang.Id, At = now }
+		local mail = invites[target.UserId] or {}
+		mail[player.UserId] = { Gang = gang.Id, At = now }
+		invites[target.UserId] = mail
 		deps.Send(target, "GangInvite", { Id = player.UserId, Name = player.DisplayName, Look = Rules.Encode(gang.Look), Members = #gang.Members, Life = C.InviteLife })
 		return true
 	end
 
-	function ACTIONS.Answer(player, mine, yes)
+	-- `from` = quem chamou: com dois convites na mão, a pessoa entra no bando do cartão que ela tocou, nunca no do outro
+	function ACTIONS.Answer(player, mine, yes, from)
 		local uid = player.UserId
-		local invite = invites[uid]
-		invites[uid] = nil
+		local mail = invites[uid] or {}
+		local invite = if type(from) == "number" then mail[from] else nil
+		if invite then
+			mail[from] = nil
+		end
 		if yes ~= true then
 			return true
 		elseif not invite or deps.Now() - invite.At > C.InviteLife then
@@ -603,7 +609,7 @@ function Gangs.Make(deps: Deps)
 		end)
 		if not ok then
 			if why == "GANG_BUSY" then
-				invites[uid] = invite -- o DataStore não respondeu: o convite continua valendo
+				mail[from] = invite -- o DataStore não respondeu: o convite continua valendo
 			end
 			return false, why, { n = C.Size }
 		elseif not enter(player, book) then

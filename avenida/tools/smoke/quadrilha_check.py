@@ -251,7 +251,7 @@ local ok, err = pcall(function()
 	photo("pe", "pe_chamar_fechado")
 	for i = 1, 5 do
 		if i > 1 then s.sys.Ask(me, "Invite", gang_[i].UserId) end
-		t.check((s.sys.Ask(gang_[i], "Answer", true)), "entrou " .. NAMES[i])
+		t.check((s.sys.Ask(gang_[i], "Answer", true, me.UserId)), "entrou " .. NAMES[i])
 	end
 	deliver()
 
@@ -960,7 +960,7 @@ local ok, err = pcall(function()
 	r.create = { good, why or "", ana.attrs.GangLook or "", ana.attrs.Gang == ana.profile.Data.Gang.Id and ana.attrs.Gang ~= "" }
 	good, why = ask(ana, "Invite", bia.UserId)
 	r.invite = { good, why or "", (last(bia, "GangInvite") or {}).Name or "" }
-	good, why = ask(bia, "Answer", true)
+	good, why = ask(bia, "Answer", true, ana.UserId)
 	r.answer = { good, why or "", #(last(ana, "GangJoined") or { Here = {} }).Here, Registry.Gangs.Same(ana, bia), Registry.Gangs.Same(ana, caio) }
 
 	-- 2) uma entrega de verdade vira ponto: a zona de cada loja do jogo

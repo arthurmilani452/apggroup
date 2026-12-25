@@ -193,7 +193,7 @@ return function(t)
 		t.check(ok, "montou: " .. tostring(why))
 		for i = 2, #people do
 			s.sys.Ask(people[1], "Invite", people[i].UserId)
-			ok, why = s.sys.Ask(people[i], "Answer", true)
+			ok, why = s.sys.Ask(people[i], "Answer", true, people[1].UserId)
 			t.check(ok, "entrou: " .. tostring(why))
 		end
 		return people[1].profile.Data.Gang.Id
@@ -258,12 +258,12 @@ return function(t)
 		local card = s.last(p[3], "GangInvite")
 		t.eq(card.Name .. ":" .. card.Look, "P1:Bonde,Pastel,Pombo,3", "o cartãozinho")
 		t.eq(ask(p[1], "Invite", 3), "false:GANG_SOON", "no máximo um a cada 30 s por pessoa")
-		t.eq(ask(p[3], "Answer", false), "true:nil", "agora não")
-		t.eq(ask(p[3], "Answer", true), "false:GANG_OLD", "e o convite acabou")
+		t.eq(ask(p[3], "Answer", false, 1), "true:nil", "agora não")
+		t.eq(ask(p[3], "Answer", true, 1), "false:GANG_OLD", "e o convite acabou")
 		c.now += C.InviteEvery
 		t.eq(ask(p[1], "Invite", 3), "true:nil", "depois de 30 s, pode de novo")
 		c.now += C.InviteLife + 1
-		t.eq(ask(p[3], "Answer", true), "false:GANG_OLD", "convite velho não vale")
+		t.eq(ask(p[3], "Answer", true, 1), "false:GANG_OLD", "convite velho não vale")
 		t.eq(p[3].profile.Data.Gang.Id, "", "e ela não entrou")
 		ask(p[4], "NoInvite", true)
 		t.eq(ask(p[1], "Invite", 4), "false:GANG_NO_INVITE", "desligou os convites")
@@ -271,20 +271,20 @@ return function(t)
 		t.eq(ask(p[1], "Invite", 4), "true:nil", "ligou de novo")
 		-- o DataStore não respondeu na hora de aceitar: o convite continua valendo
 		c.down = true
-		t.eq(ask(p[4], "Answer", true), "false:GANG_BUSY", "fora do ar")
+		t.eq(ask(p[4], "Answer", true, 1), "false:GANG_BUSY", "fora do ar")
 		c.down = false
-		t.eq(ask(p[4], "Answer", true), "true:nil", "e tentou de novo")
+		t.eq(ask(p[4], "Answer", true, 1), "true:nil", "e tentou de novo")
 		t.eq(s.last(p[1], "GangJoined").Name .. ":" .. #s.last(p[1], "GangJoined").Here, "P4:3", "a festa vai para o bando que está aqui")
 		t.eq(s.count(p[5], "GangJoined"), 0, "e só para ele")
 		-- cheio: dois convites para a última vaga, em duas máquinas
 		for _, i in { 5, 6 } do
 			ask(p[1], "Invite", i)
-			t.eq(ask(p[i], "Answer", true), "true:nil", "entra o " .. i)
+			t.eq(ask(p[i], "Answer", true, 1), "true:nil", "entra o " .. i)
 		end
 		ask(p[1], "Invite", 7)
 		ask(p[1], "Invite", 8)
-		t.eq(ask(p[7], "Answer", true), "true:nil", "a sexta vaga")
-		t.eq(ask(p[8], "Answer", true), "false:GANG_FULL", "bando cheio")
+		t.eq(ask(p[7], "Answer", true, 1), "true:nil", "a sexta vaga")
+		t.eq(ask(p[8], "Answer", true, 1), "false:GANG_FULL", "bando cheio")
 		t.eq(#c.data[id].Members .. ":" .. p[8].profile.Data.Gang.Id, "6:", "seis, e o sétimo ficou de fora")
 		t.eq(ask(p[1], "Invite", 8), "false:GANG_FULL", "nem chama")
 		-- membros não se batem nem se roubam
@@ -303,7 +303,7 @@ return function(t)
 		t.eq(ask(p[2], "Invite", 1), "true:nil", "e já chama gente")
 		-- a pessoa sai do jogo enquanto a entrada dela é gravada: não sobra um lugar ocupado
 		c.after = function() c.after = nil; s.leave(p[1]) end
-		t.eq(ask(p[1], "Answer", true), "false:GANG_BUSY", "saiu no meio")
+		t.eq(ask(p[1], "Answer", true, 2), "false:GANG_BUSY", "saiu no meio")
 		t.eq(Rules.Member(c.data[id], 1), nil, "ninguém fantasma no bando")
 		-- acabou: um convite para um bando que não existe mais
 		local solo = server(c)
@@ -311,8 +311,23 @@ return function(t)
 		gang(solo, { a })
 		solo.sys.Ask(a, "Invite", 22)
 		solo.sys.Ask(a, "Leave")
-		local ok, why = solo.sys.Ask(b, "Answer", true)
+		local ok, why = solo.sys.Ask(b, "Answer", true, 21)
 		t.eq(tostring(ok) .. ":" .. tostring(why), "false:GANG_GONE", "o bando acabou antes de ela aceitar")
+		-- dois convites na mão, de dois bandos: entra no do cartão que ela tocou
+		local two = server(c)
+		local x, y, z = two.join(31), two.join(32), two.join(33)
+		local first = gang(two, { x })
+		gang(two, { y })
+		two.sys.Ask(x, "Invite", 33)
+		c.now += C.InviteEvery
+		two.sys.Ask(y, "Invite", 33)
+		t.eq(two.count(z, "GangInvite"), 2, "chegaram os dois")
+		ok, why = two.sys.Ask(z, "Answer", true)
+		t.eq(tostring(ok) .. ":" .. tostring(why), "false:GANG_OLD", "sem dizer de quem, não entra em nenhum")
+		ok, why = two.sys.Ask(z, "Answer", true, 31)
+		t.eq(tostring(ok) .. ":" .. tostring(z.profile.Data.Gang.Id == first), "true:true", "entrou no bando de quem ela aceitou")
+		ok, why = two.sys.Ask(z, "Answer", true, 32)
+		t.eq(tostring(ok) .. ":" .. tostring(z.profile.Data.Gang.Id == first), "false:true", "e o outro convite acabou junto")
 	end
 
 	-- 3) duas máquinas somando ao mesmo tempo: nenhum ponto se perde
@@ -431,7 +446,7 @@ return function(t)
 		s.sys.Ask(cid, "Leave")
 		c.now += C.InviteEvery
 		s.sys.Ask(ana, "Invite", 3)
-		s.sys.Ask(cid, "Answer", true)
+		s.sys.Ask(cid, "Answer", true, 1)
 		t.eq(cid.profile.Data.Gang.Points .. ":" .. levels(cid), "5:1,2,3,4,5", "sem ganhar nada de novo")
 	end
 

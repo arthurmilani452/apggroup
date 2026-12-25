@@ -91,10 +91,10 @@ local function take(new: any)
 	end
 end
 
--- um pedido por vez. `after(ok)` roda quando a resposta chega
-local function ask(after: ((boolean) -> ())?, action: string, ...: any)
+-- um pedido por vez (false = outro ainda não voltou). `after(ok, why)` roda quando a resposta chega
+local function ask(after: ((boolean, string?) -> ())?, action: string, ...: any): boolean
 	if asking or not remote then
-		return
+		return false
 	end
 	asking = true
 	local args = table.pack(...)
@@ -113,9 +113,10 @@ local function ask(after: ((boolean) -> ())?, action: string, ...: any)
 			UISound.Play("UiDeny")
 		end
 		if after then
-			after(ok == true)
+			after(ok == true, if type(why) == "string" then why else nil)
 		end
 	end)
+	return true
 end
 
 ---------------------------------------------------------------------
@@ -570,14 +571,16 @@ function GangPanel.Card(notice: any)
 			return
 		end
 		answered = true
-		ask(function(ok)
+		local sent = ask(function(ok, why)
 			answered = false
-			if ok or not yes then
+			if ok or why ~= "GANG_BUSY" then -- velho, cheio ou de um bando que acabou: não adianta tocar de novo
 				card:Destroy()
 			end
-		end, "Answer", yes)
+		end, "Answer", yes, notice.Id)
 		if not yes then
 			card:Destroy()
+		elseif not sent then
+			answered = false
 		end
 	end
 	button(card, "No", { X = 16, Y = K.H - 16 - K.Button, W = half, H = K.Button }, C.Gray, Locale.T("GANG_NO"), function()
