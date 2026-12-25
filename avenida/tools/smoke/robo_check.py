@@ -43,7 +43,9 @@ def client_source(name):
     return clocked(text) if name in CLOCKED else text
 
 
-def server_source(text):
+def server_source(name, text):
+    if name == "Models":  # carrega antes de o relógio da conferência andar: a espera dele é a de verdade (com --modelos ela não acabava nunca)
+        return text
     return clocked(text.replace('game:GetService("Players")', "(_G.Tela.Players :: any)"))
 
 
@@ -67,7 +69,7 @@ def build_script(real=False, art=None, view=(844, 390)):
     names = screens_check.with_needs(("RoboFight", "RoboScene", "RoboMini"))
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
-        "local GAME_SOURCES = " + game_check.lua_list([(n, server_source(t)) for n, t in game_check.modules(game_check.GAME) if n in SERVER]),
+        "local GAME_SOURCES = " + game_check.lua_list([(n, server_source(n, t)) for n, t in game_check.modules(game_check.GAME) if n in SERVER]),
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in names]),
         "local REAL_MODELS = " + ("true" if real else "false"), "local ART = " + art_labels(art), "local VIEW = { %d, %d }" % tuple(view),
         museum_check.HEAD, "local press = {}", 'local TextService = game:GetService("TextService")', "local AssetIds = require(Shared.AssetIds)", cenas_check._tree(),

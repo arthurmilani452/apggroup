@@ -47,8 +47,7 @@ return function(t)
 		t.check(labels[name], "tem o rótulo " .. name)
 	end
 	t.eq(#Pose.Locks[K], 1, "uma tranca só")
-	t.eq(Config.Models.MalaAmanha, 0, "o modelo ainda não subiu: fica a de peças")
-	t.eq(Config.Models.MalaEtiqueta, 0, "e a plaquinha do nome também")
+	t.check(Config.Models.MalaAmanha > 0 and Config.Models.MalaEtiqueta > 0, "os dois modelos já subiram (os rótulos deles são estes mesmos: test_amanha_modelo)")
 	t.check(#(Look.Get("MalaEtiqueta") or {}) > 0, "a plaquinha do nome tem peças")
 	-- a janela fica na tampa, inteira, e o vulto cabe nela
 	local w = Pose.Window
