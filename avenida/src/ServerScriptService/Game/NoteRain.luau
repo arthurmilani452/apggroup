@@ -11,6 +11,7 @@
 	      Seconds = number?       quanto tempo ficam no chão
 	      Floor   = number?       a altura do chão, para não pagar quem está muito acima
 	      Keep    = true?         entra mesmo com Config.NoteRain.Drops abertas
+	      Look    = "Coin" | nil  moedas do porquinho em vez de notas (a senha do dia); só muda o desenho
 	      Got     = (amount, left) -> ()?   a cada nota paga: quanto e quantas faltam
 	  NoteRain.Clear(player, id?)           - recolhe uma (ou todas), sem pagar
 	  NoteRain.Step(player, now)            - uma conferência deste jogador (o laço chama)
@@ -57,6 +58,7 @@ function NoteRain.Drop(player: Player, spec: any): number?
 	drops[player] = list
 	Registry.Remotes.Event:FireClient(player, "NotesDrop", {
 		Id = drop.Id, Points = drop.Points, Values = values, Gold = spec.Gold or 0, From = spec.From, At = drop.At, Seconds = drop.Seconds, Floor = drop.Floor,
+		Look = spec.Look,
 	})
 	return drop.Id
 end

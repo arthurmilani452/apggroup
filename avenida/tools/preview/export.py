@@ -9,7 +9,8 @@ Lê o .rbxlx gerado e escreve um JSON com o que aparece na tela, para a prévia 
 
 O JSON tem:
   parts    [forma, x, y, z, R00..R22, sx, sy, sz, cor 0xRRGGBB, material, transparência, sombra 0/1]
-           forma: 0 bola, 1 bloco, 2 cilindro, 3 cunha (WedgePart), 4 canto (CornerWedgePart)
+           forma: 0 bola, 1 bloco, 2 cilindro, 3 cunha (WedgePart), 4 canto (CornerWedgePart), 6 bola esticada (a SpecialMesh Sphere: o
+           porco da praça em peças); a 5 é das cenas (main.js)
   lights   PointLight/SpotLight/SurfaceLight ligadas: [x, y, z, cor, alcance, brilho]; as luzes dos postes (atributo
            NightLight, que começam apagadas, Task 22) entram também, com um 7º número 1: a prévia só as acende com --clock
            noturno
@@ -230,6 +231,8 @@ class Exporter:
         shape = PART_CLASSES[cls]
         if shape is None:
             shape = int(props["shape"].text) if "shape" in props else 1
+        if any(c.get("class") == "SpecialMesh" and props_of(c)["MeshType"].text == "3" for c in item.findall("Item")):
+            shape = 6
         mat = int(props["Material"].text) if "Material" in props else 256
         cast = props.get("CastShadow")
         cast = 0 if (cast is not None and cast.text == "false") else 1

@@ -1288,3 +1288,25 @@ task.spawn(function()
 		warn("[ClientMain] JailScene falhou:", err)
 	end
 end)
+-- a SENHA DO DIA do Barão Toucinho: o porco vivo da praça e a tela dele (sem ela, o porco fica parado e o botão dele não abre nada)
+task.spawn(function()
+	local ok, err = pcall(function()
+		local code = require(script.Parent:WaitForChild("CodeGame")) :: any
+		Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
+			code.SetSnapshot(if type(snapshot) == "table" then snapshot.Code else nil)
+		end)
+		code.SetSnapshot(if type(latestState) == "table" then latestState.Code else nil)
+		code.Start(toast)
+	end)
+	if not ok then
+		warn("[ClientMain] CodeGame falhou:", err)
+	end
+end)
+task.spawn(function() -- os porquinhos que ela ganhou, em cima do cofre da casa
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("CodeHome")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] CodeHome falhou:", err)
+	end
+end)

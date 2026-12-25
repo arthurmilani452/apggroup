@@ -75,6 +75,7 @@ import neon as neon_spec  # as medidas da Task 21 (o nome `neon` é a paleta da 
 import obras
 import placas
 import plaza as plaza_spec  # as medidas da Task 26 (o nome `plaza` é a peça da zona segura em build_plaza)
+import porco
 import props
 import ranking
 import ruas
@@ -1412,6 +1413,13 @@ def finish_zone(m, pl, n):
 
 # ------------------------------------------------------------------ praça
 
+def drawn_and_dropped(make):
+    """Monta e joga fora: a peça saiu do mapa, mas o que ela sorteava continua sorteado, e as cores de tudo que vem depois não mudam."""
+    boxes, anchors = len(BOXES), len(ANCHORS)
+    make()
+    del BOXES[boxes:], ANCHORS[anchors:]
+
+
 def build_plaza(m):
     R = MAP["PlazaRadius"]
     # zona segura: cilindro invisível de raio 45
@@ -1443,6 +1451,9 @@ def build_plaza(m):
     # bancos e postes nos vãos entre os caminhos das bases (os caminhos saem a 90, 120, ..., 270 graus)
     for a in (105, 135, 165, 195, 255, 45, 225):
         r = math.radians(a)
+        if a in porco.GONE:  # um deu o lugar ao Barão Toucinho (Config.DailyCode.Place), e o outro, os triângulos
+            drawn_and_dropped(lambda: decor.bench(Inst("Model", "Out"), 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2))
+            continue
         decor.bench(deco, 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
     for a in plaza_spec.LAMPS:
         r = math.radians(a)
@@ -2964,6 +2975,7 @@ def build_world(asset_ids=None):
     # daqui em diante, a planta de agora
     m.add(ranking.build())  # os dois painéis do ranking, perto do disco de nascer (não sorteia)
     m.add(corrida.build())  # o cronômetro da corrida, ao lado do ranking (não sorteia)
+    m.add(porco.build())  # o porquinho-cofre da senha do dia, na praça (não sorteia)
     reseed(PART_SEEDS["main_arch"])
     build_main_arch(m)
     reseed(PART_SEEDS["avenue"])

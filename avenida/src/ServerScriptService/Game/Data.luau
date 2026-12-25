@@ -89,6 +89,8 @@ local function defaultData()
 		Rated = 0, -- a nota rápida (RateRules): 0 = nunca viu o cartãozinho; 1 = viu e não respondeu; 2 = respondeu ou viu duas vezes
 		Jail = { Escapes = 0, Tries = 0, Last = "" }, -- a cadeia (JailRules): fugas e prisões da vida toda, e o último desafio que caiu
 		Robo = { Parts = 0, Day = 0 }, -- o DELEGADO ROBÔ (RoboRules): quantas peças do MINI DELEGADO ele já tem e o dia da última vitória com peça
+		-- a senha do dia (CodeRules): Tries = os palpites do dia Day ("1352"), se abriu, quantos cofres já abriu na vida e quantos marcos já recebeu
+		Code = { Day = 0, Tries = {}, Won = false, Total = 0, Marks = 0 },
 	}
 end
 

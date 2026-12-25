@@ -36,6 +36,7 @@ Remotes.Tunnel = make("RemoteFunction", "Tunnel") -- jogador -> servidor: ("Dig"
 Remotes.Missions = make("RemoteFunction", "Missions") -- jogador -> servidor: (1 a 3 | "Kit" | "Card") -> (ok, { items, stamp? }?) o prêmio das missões
 Remotes.Cofrao = make("RemoteEvent", "Cofrao") -- jogador -> servidor: ("Cool") esfriar a furadeira | ("Grab", i) passou por uma pilha do Banco Cofrão
 Remotes.Race = make("RemoteEvent", "Race") -- jogador -> servidor: ("Join") quero correr | ("Leave") desisti | ("Dash", hora do toque) a arrancada
+Remotes.DailyCode = make("RemoteFunction", "DailyCode") -- jogador -> servidor: (dia, { 4 desenhos }) -> { Ok, Why?, Result?, Money?, State } um palpite na senha do dia
 Remotes.Wheel = make("RemoteEvent", "Wheel") -- jogador -> servidor: ("Jump") pular da roda-gigante lá do alto, de guarda-sol
 Remotes.Rate = make("RemoteEvent", "Rate") -- jogador -> servidor: ("Seen") o cartãozinho das estrelas apareceu | ("Stars", 1 a 5) a nota (Game/Feedback)
 Remotes.Jail = make("RemoteEvent", "Jail") -- a cadeia: jogador -> servidor ("Tap", número, hora, apertou) | ("Quit", número); servidor -> jogador ("In" | "Fix" | "Out" | "Rise", dados)

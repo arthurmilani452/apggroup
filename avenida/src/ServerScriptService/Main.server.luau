@@ -57,6 +57,8 @@ table.insert(SYSTEMS, "Revenge") -- a vingança: o Invasion e o Carry contam a e
 table.insert(SYSTEMS, "Jail") -- a delegacia: quem a polícia derruba com malote vai para a cela, e o malote fica apreendido até ela decidir
 -- Robo: o DELEGADO ROBÔ dos sábados, que toma o lugar de um carro-forte. Depois do Combat, que pergunta onde ele está
 table.insert(SYSTEMS, "Robo")
+-- DailyCode (a senha do dia: o porco-cofre da praça) depois do NoteRain, que solta as moedas, do Plots e do Economy, com quem fala.
+table.insert(SYSTEMS, "DailyCode")
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

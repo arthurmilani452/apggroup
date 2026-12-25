@@ -4924,4 +4924,87 @@ Config.Tunnel = {
 	Event = "tunel_obra", EventRide = "tunel_viagem", -- Analytics (campo: parada)
 }
 
+---------------------------------------------------------------------
+-- A SENHA DO DIA: o BARÃO TOUCINHO, o porco-cofre da praça (as contas no Shared/CodeRules; Game/DailyCode manda; na tela, CodeGame decide, CodeScreen
+-- desenha e CodePig mexe o porco). A mesma senha para o mundo inteiro, seis tentativas por dia, e quem abre vários dias ganha mais.
+---------------------------------------------------------------------
+Config.DailyCode = {
+	-- os oito desenhos, na ordem das teclas. O save guarda os palpites de hoje pelo número daqui: nunca troque a ordem nem passe de nove
+	Signs = { "Coxinha", "Pastel", "Pombo", "Diamante", "Chave", "Colher", "Mascara", "Nota" },
+	Slots = 4, Tries = 6, -- quatro janelas na barriga, sem desenho repetido
+	-- a senha do dia mora num DataStore só dela, uma chave por dia: o primeiro servidor sorteia e grava, os outros leem. Nunca mude o nome.
+	-- Again = os intervalos entre as tentativas de ler (s); acabaram, este servidor joga com uma senha só dele e o dia não conta para o mundo.
+	-- Flush = de quanto em quanto tempo ele soma no placar do mundo quantos abriram aqui (s)
+	Store = "SenhaDoDia_v1", Again = { 2, 5, 10 }, Flush = 180,
+	-- o prêmio de quem abre na 1ª, 2ª ... 6ª, em minutos da máquina de dinheiro da pessoa; Lose = o consolo de quem não abriu; Floor = o piso de cada
+	-- minuto, em caixas da loja grande da zona da arma dela (vale para quem já tem a arma e ainda não tem a máquina)
+	Minutes = { 12, 12, 10, 8, 6, 5 }, Lose = 1, Floor = 0.25,
+	-- os COFRES ABERTOS somam para sempre (faltar um dia não zera nada): em cada marco, estes minutos a mais, e em três deles um porquinho no salão da casa
+	Marks = {
+		{ At = 3, Minutes = 5 }, { At = 7, Minutes = 10, Pig = "Bronze" }, { At = 15, Minutes = 20 }, { At = 30, Minutes = 40, Pig = "Prata" },
+		{ At = 60, Minutes = 60, Pig = "Ouro" },
+	} :: { { At: number, Minutes: number, Pig: string? } },
+	Fast = 3, -- quem abre em até tantas aparece num aviso curto para o servidor
+	Hold = 0.3, PromptDistance = 9, PromptUp = 1.5, PromptAhead = 3.4, Rate = 4, -- segurar o botão (s), de quantos studs ele aparece, onde (altura e à frente), e pedidos por segundo por jogador
+	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
+	Event = "senha_do_dia", -- no Analytics: em qual tentativa abriu (0 = não abriu)
+	-- a cena, em segundos: Flip = cada janela vira; Read = a pausa para ler as cores; Laugh = ele ri de quem errou; Gulp = engole seco (foi quase);
+	-- Sneeze = o espirro inteiro, Atchim = em que ponto dele as moedas saem, e Hat = quanto a cartola fica no ar. O servidor já respondeu: é só mostrar
+	Scene = { Flip = 0.18, Read = 0.3, Laugh = 0.9, Gulp = 0.9, Sneeze = 3, Atchim = 1.55, Hat = 1.1 },
+	-- a câmera na barriga dele, em studs no quadro do porco: de que altura até que altura ele tem de aparecer (Low, High), meia largura (Side), de onde
+	-- se mede a distância (Front = o plano das janelas) e a lente. Que parte da altura da tela é dele, do alto (Roof) até onde começam as teclas
+	-- (Floor): Wide deitada, Tall em pé; e no cartão do dia, Card (no pedaço livre da esquerda) e TallCard. Side = a metade da largura dele, com folga;
+	-- Least = o mais baixo que a câmera desce; Far = o mais longe que ela vai (depois disso é o meio da praça). Tempos em segundos.
+	-- Push = o tranco do espirro: a câmera recua, sobe e olha para baixo (graus), e aparece a chuva de moedas. Behind = o que mora atrás dele e
+	-- nasceria do chapéu (o poste do jardim): some só na tela de quem está jogando; meia largura e de onde até onde, para trás. Close = com o cartão
+	-- aberto, a moeda a menos disto da câmera também some
+	View = {
+		Low = 1.7, High = 6.95, Side = 2.7, Front = -1.95, Lens = 46, Least = 2.2, Far = 20, Blend = 0.5, Out = 0.45, Turn = 0.6,
+		Wide = { Roof = 0.02, Floor = 0.635 }, Tall = { Roof = 0.33, Floor = 0.66 }, Card = { Roof = 0.06, Floor = 0.86 }, TallCard = { Roof = 0.07, Floor = 0.4 },
+		Push = { Back = 7.5, Up = 3.4, Tilt = 11, Time = 0.45 }, Behind = { Wide = 2.5, From = 2.7, To = 9 }, Close = 7,
+	},
+	-- a tela (CodeScreen), na referência de 1280 x 720: a tecla, a vaga, o vão, o quadradinho dos palpites, a coluna da direita, os botões, a folga da
+	-- beirada e o cartão do dia. Note = quanto o recado fica (s); Wait = quanto espera a resposta do servidor (s); Word = a letra do ATCHIM
+	UI = { DisplayOrder = 26, Key = 106, Slot = 98, Gap = 12, Small = 46, Side = 256, Erase = 158, Try = 206, Edge = 14, Card = { 780, 590 }, Note = 2.4, Wait = 8, Word = 74 },
+	-- o sopro do espirro (FX.Puff)
+	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 26, Life = 0.7, Speed = 26, Spread = 34, Size = { 0.5, 2.6 }, Alpha = 0.25, Color = { 240, 246, 255 }, Glow = 0.2, Rise = 1, Drag = 4 },
+	-- onde ele mora: o ângulo na praça (0 = a avenida, 90 = o disco de nascer; os caminhos das bases vão de 90 a 270, de 30 em 30) e o raio, de frente para o
+	-- meio. É o lugar de um banco da roda (os bancos: 45, 105, 135, 165, 195, 225 e 255, raio 36,2), e o daquele ângulo sai. Quem lê é o montador do mapa
+	-- (builder/porco.py): mudou aqui, monte o lugar de novo. Em 45 e 105 ele tampa os painéis do ranking de quem vem das bases
+	Place = { Angle = 135, Radius = 36.2 },
+	-- as janelas na barriga dele: o meio de cada uma, da esquerda para a direita de quem olha (o builder/porco.py, WINDOWS)
+	Windows = { 1.5375, 0.5125, -0.5125, -1.5375 },
+	-- o porco parado na praça (CodePig): de quanto em quanto tempo pisca (s), de que distância da câmera, e as medidas das janelas. Foot = o que é
+	-- "Corpo" e fica abaixo disto é o pedestal: não balança com ele. A janela é redonda no porco de peças e quase quadrada no do Blender (Model)
+	Life = { Every = { 2.2, 4.6 }, Near = 90, Window = 0.88, Round = 0.5, Model = { Window = 0.9, Round = 0.16 }, WindowY = 3, Foot = 1 },
+	-- as cores: a plaquinha sem resposta, a cinza, a amarela e a verde, o vidro da janela e o "?"; e as bochechas e a gota de suor, no quadro do porco
+	Look = {
+		Tile = { 255, 248, 230 }, Marks = { { 150, 158, 184 }, { 255, 200, 46 }, { 74, 204, 98 } }, Glass = { 39, 52, 107 }, Ask = { 255, 214, 92 },
+		Cheek = { At = { 1.3, 4.36, -1.5 }, Size = { 1.7, 1.55, 1.5 }, Color = { 255, 176, 194 } },
+		Sweat = { At = { 1.24, 5.6, -1.42 }, Fall = 0.75, Size = { 0.34, 0.52, 0.28 }, Color = { 120, 205, 255 } },
+	},
+	-- as moedas no chão (Game/NoteRain): Coins = quantas quem abriu ganha; Gold = as douradas, só quando ganhou um marco (o dinheiro dele); Lost = as de
+	-- quem não abriu; Seconds = quanto ficam no chão (o que ela não pegar vai para a carteira do mesmo jeito). Onde caem, em studs: em volta de um
+	-- ponto Ahead à frente do porco, de Inner a Outer, a Gap uma da outra, nunca a menos de Clear dele nem em cima de nada mais alto que Flat. From = o focinho
+	-- Beds = os canteiros da praça (o montador, world.build_plaza): o primeiro ângulo e de quantos em quantos graus, o raio, o tamanho e a folga em volta
+	Rain = {
+		Coins = 18, Gold = 5, Lost = 4, Seconds = 25, From = { 0, 4.6, -2.9 }, Delay = 0, LostDelay = 0,
+		Ahead = 9, Inner = 1, Outer = 10.5, Gap = 2.5, Clear = 4.4, Flat = 0.9,
+		Beds = { First = 22.5, Every = 45, Radius = 22, Wide = 7.5, Deep = 3.2, Edge = 0.7 },
+	},
+	-- a cor de cada porquinho do salão (HomeLayout.Pigs), e a da sombra dos que ainda faltam
+	Pigs = { Bronze = { 190, 112, 52 }, Prata = { 205, 215, 232 }, Ouro = { 255, 198, 52 }, Shadow = { 38, 44, 74 } },
+	-- a moeda do porquinho, que cai no chão (a cara dela: um disco gordo com o focinho em relevo); a dos marcos é cor-de-rosa
+	Coin = {
+		Size = 1.9,
+		Gold = { Rim = { 255, 186, 40 }, Face = { 255, 222, 96 }, Dark = { 196, 118, 20 } },
+		Pink = { Rim = { 255, 120, 168 }, Face = { 255, 190, 214 }, Dark = { 176, 52, 104 } },
+	},
+}
+do -- quando as moedas saem do focinho, contando da resposta do servidor: as quatro janelas viram, ela lê, e ele espirra (ou ri)
+	local S, R = Config.DailyCode.Scene, Config.DailyCode.Rain
+	R.Delay = Config.DailyCode.Slots * S.Flip + S.Read + S.Atchim
+	R.LostDelay = Config.DailyCode.Slots * S.Flip + S.Read + S.Laugh
+end
+
 return Config
