@@ -7,8 +7,11 @@
   Podio              os três degraus de boia, o 1, o 2 e o 3 em relevo. Quem sobe fica em PODIO (o meio do tampo de cada degrau)
   CapivaraJuiza      quem manda na corrida: gorducha, focinho quadrado, máscara de ladrão, boné, apito e bandeira
   PomboFotografo     a foto da chegada
-  PeruaCorrida       a perua velha que leva todo mundo até o fim da avenida
-  FitaChegada, Garrafinha, MedalhaOuro, MedalhaPrata, MedalhaBronze, TenisOuro, CronometroPlaca
+  PeruaCorrida       a perua velha que leva todo mundo até o fim da avenida, de porta de correr
+  FitaChegada        a fita das pernas do pórtico, em duas metades que se soltam no meio
+  CronometroPlaca    o cronômetro da boca da praça, o único que fica no mapa o dia inteiro
+  Garrafinha         a Turbina do Zé, que se pega correndo
+  MedalhaOuro, MedalhaPrata, MedalhaBronze, TenisOuro   o que o campeão veste
 
 Quadro de todos: a origem no chão, no centro; a frente para -Z, a direita do modelo para +X. Fora disso só o que se veste: a medalha (a Pivot na base
 do pescoço, como o cordão de ouro) e o tênis (cada pé no lugar do pé do R15 parado).
@@ -40,9 +43,8 @@ VAO, ALTO = 24.95, 16.5
 CALCADA, PE_W = 0.12, 4.7  # a sola entra 0,06 no chão da calçada: nunca flutua
 RAIO = 2.3
 GOLD, GOLD_D, GOLD_L = c(255, 198, 46), c(226, 146, 24), c(255, 238, 160)
-GREEN, GREEN_D, GREEN_L = c(34, 178, 88), c(16, 128, 66), c(134, 232, 150)
-YELLOW, YELLOW_D, YELLOW_L = c(255, 214, 40), c(236, 164, 24), c(255, 246, 176)
-RED, RED_D = c(236, 58, 62), c(176, 32, 52)
+GREEN, GREEN_D = c(34, 178, 88), c(16, 128, 66)
+YELLOW, RED = c(255, 214, 40), c(236, 58, 62)
 SKIN, SKIN_D = c(255, 190, 142), c(240, 150, 104)
 
 
@@ -598,7 +600,7 @@ def emendas(arco):
     return ida + [arco.total - s for s in reversed(ida)]
 
 
-BLUE, BLUE_L = c(36, 104, 232), c(150, 200, 255)
+BLUE = c(36, 104, 232)
 
 
 def portico_largada():
@@ -1154,7 +1156,7 @@ def perua():
     m.tube("Cromo", CROMO, [(lata.lado(3.12, z) + 0.06, 3.12, z) for z in (z1 + 0.1, 2.0, z1 + corre + 0.2)], 0.06, segments=4, cap_rings=0)  # o trilho
 
     # por dentro: a cabine clara e o banco turquesa, que aparecem com a porta aberta
-    fundo, x0, x1, za, zb, ya, yb = (0, 60, 0), -2.7, 2.86, z0 - 0.35, 1.0, 1.43, 6.1
+    x0, x1, za, zb, ya, yb = -2.7, 2.86, z0 - 0.35, 1.0, 1.43, 6.1
     casca(m, "Dentro", [[(x0, ya, z), (x0, yb, z), (x1, yb, z), (x1, ya, z)] for z in (za, zb)], lambda i, k: (c(255, 214, 150), c(255, 236, 200), None, c(120, 84, 74))[k],
           centros=[[(-99, 3.7, z), (0, 99, z), (99, 3.7, z), (0, -99, z)] for z in (za, zb)])
     for z, longe in ((za, -99), (zb, 99)):
