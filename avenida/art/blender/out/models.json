@@ -37254,6 +37254,467 @@
   "script": "Letreiros.py"
  },
  {
+  "name": "MesaoSorveteria",
+  "triangles": 1490,
+  "limit": 1500,
+  "parts": [
+   "Barca_FFCB8E",
+   "Barca_FFF0D2",
+   "Beira_FF7FA6",
+   "Biscoito_FFD08A",
+   "Cereja_FF4F57",
+   "Chocolate_7B4227",
+   "Cuba_EDAE5A",
+   "Granulado_FFD65C",
+   "Granulado_FFFDF6",
+   "Pe_2FC9BB",
+   "Pivot",
+   "Sorvete_9A5A38",
+   "Sorvete_B98AF0",
+   "Sorvete_FFB066",
+   "Sorvete_FFD98A",
+   "Vidro_D8F6FF_Glass"
+  ],
+  "part_centers": {
+   "Barca_FFCB8E": [
+    0.0,
+    1.62,
+    15.0
+   ],
+   "Barca_FFF0D2": [
+    0.0,
+    1.775,
+    15.0
+   ],
+   "Beira_FF7FA6": [
+    0.0,
+    3.558,
+    15.0
+   ],
+   "Biscoito_FFD08A": [
+    -3.898,
+    4.45,
+    14.7
+   ],
+   "Cereja_FF4F57": [
+    2.35,
+    4.5,
+    14.4
+   ],
+   "Chocolate_7B4227": [
+    0.0,
+    1.921,
+    13.533
+   ],
+   "Cuba_EDAE5A": [
+    0.029,
+    3.36,
+    15.15
+   ],
+   "Granulado_FFD65C": [
+    -2.15,
+    4.16,
+    13.98
+   ],
+   "Granulado_FFFDF6": [
+    -2.67,
+    4.108,
+    13.96
+   ],
+   "Pe_2FC9BB": [
+    0.0,
+    2.565,
+    14.957
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sorvete_9A5A38": [
+    -2.375,
+    3.868,
+    14.407
+   ],
+   "Sorvete_B98AF0": [
+    -3.936,
+    3.868,
+    14.605
+   ],
+   "Sorvete_FFB066": [
+    -3.147,
+    3.868,
+    15.863
+   ],
+   "Sorvete_FFD98A": [
+    3.948,
+    3.868,
+    14.599
+   ],
+   "Vidro_D8F6FF_Glass": [
+    0.0,
+    4.11,
+    13.785
+   ]
+  },
+  "min": [
+   -5.48,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   5.48,
+   5.13,
+   16.96
+  ],
+  "center": [
+   0.0,
+   2.54,
+   8.455
+  ],
+  "size": [
+   10.96,
+   5.18,
+   17.01
+  ],
+  "longest": 17.01,
+  "pivot": true,
+  "drawn": 1496,
+  "script": "SalaSorveteria.py"
+ },
+ {
+  "name": "SalaSorveteria",
+  "triangles": 5464,
+  "limit": 5500,
+  "parts": [
+   "Bico_FF9A3C",
+   "Bola_9A5A38",
+   "Bola_FFC2CF",
+   "Bola_FFD98A",
+   "Cabinho_1E9C93",
+   "Calda_FF7FA6",
+   "Casquinha_C97F37",
+   "Casquinha_EDAE5A",
+   "Casquinha_FFD08A",
+   "Cereja_FF4F57",
+   "Chantilly_FFA9A0",
+   "Chantilly_FFE3C4",
+   "Flor_FFB0BA",
+   "Gelo_CDEFFB",
+   "Granulado_2FC9BB",
+   "Granulado_FFD65C",
+   "Granulado_FFFDF6",
+   "Ladrilho_F98DAC",
+   "Ladrilho_FFE7C6",
+   "Luz_E0A562_Neon",
+   "Mascara_25284A",
+   "Onda_F9C9B4",
+   "Onda_FFE6CF",
+   "Picole_FFF0D2",
+   "Pinguim_46589A",
+   "Pivot",
+   "Rejunte_EFC9A6",
+   "Rodape_7B4227",
+   "Taca_A5EBDD",
+   "Vidro_CFF3FF_Glass",
+   "Vidro_E6FAFF_Glass"
+  ],
+  "part_centers": {
+   "Bico_FF9A3C": [
+    14.449,
+    4.103,
+    17.506
+   ],
+   "Bola_9A5A38": [
+    1.45,
+    7.9,
+    26.125
+   ],
+   "Bola_FFC2CF": [
+    -0.223,
+    6.295,
+    19.854
+   ],
+   "Bola_FFD98A": [
+    -1.45,
+    7.9,
+    26.125
+   ],
+   "Cabinho_1E9C93": [
+    0.15,
+    10.025,
+    13.6
+   ],
+   "Calda_FF7FA6": [
+    0.0,
+    6.675,
+    13.8
+   ],
+   "Casquinha_C97F37": [
+    0.0,
+    5.225,
+    13.7
+   ],
+   "Casquinha_EDAE5A": [
+    0.0,
+    5.469,
+    13.8
+   ],
+   "Casquinha_FFD08A": [
+    0.0,
+    5.394,
+    13.71
+   ],
+   "Cereja_FF4F57": [
+    0.0,
+    8.95,
+    13.6
+   ],
+   "Chantilly_FFA9A0": [
+    0.0,
+    10.705,
+    13.6
+   ],
+   "Chantilly_FFE3C4": [
+    0.0,
+    10.67,
+    13.6
+   ],
+   "Flor_FFB0BA": [
+    0.0,
+    11.68,
+    13.6
+   ],
+   "Gelo_CDEFFB": [
+    15.65,
+    3.23,
+    17.1
+   ],
+   "Granulado_2FC9BB": [
+    0.031,
+    6.275,
+    17.082
+   ],
+   "Granulado_FFD65C": [
+    0.065,
+    6.315,
+    17.105
+   ],
+   "Granulado_FFFDF6": [
+    0.365,
+    5.849,
+    16.744
+   ],
+   "Ladrilho_F98DAC": [
+    0.0,
+    0.07,
+    13.8
+   ],
+   "Ladrilho_FFE7C6": [
+    0.0,
+    0.07,
+    13.8
+   ],
+   "Luz_E0A562_Neon": [
+    0.0,
+    7.575,
+    11.6
+   ],
+   "Mascara_25284A": [
+    15.086,
+    4.48,
+    18.012
+   ],
+   "Onda_F9C9B4": [
+    0.0,
+    7.05,
+    13.8
+   ],
+   "Onda_FFE6CF": [
+    0.0,
+    6.0,
+    13.727
+   ],
+   "Picole_FFF0D2": [
+    -16.25,
+    4.45,
+    16.184
+   ],
+   "Pinguim_46589A": [
+    15.376,
+    4.2,
+    18.2
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rejunte_EFC9A6": [
+    0.0,
+    0.02,
+    13.8
+   ],
+   "Rodape_7B4227": [
+    0.0,
+    5.95,
+    13.75
+   ],
+   "Taca_A5EBDD": [
+    0.0,
+    5.25,
+    26.057
+   ],
+   "Vidro_CFF3FF_Glass": [
+    15.65,
+    3.54,
+    15.55
+   ],
+   "Vidro_E6FAFF_Glass": [
+    13.861,
+    3.975,
+    17.496
+   ]
+  },
+  "min": [
+   -17.15,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   17.15,
+   12.0,
+   27.123
+  ],
+  "center": [
+   0.0,
+   5.975,
+   13.536
+  ],
+  "size": [
+   34.3,
+   12.05,
+   27.173
+  ],
+  "longest": 34.3,
+  "pivot": true,
+  "drawn": 5576,
+  "script": "SalaSorveteria.py"
+ },
+ {
+  "name": "VivoSorveteria",
+  "triangles": 846,
+  "limit": 900,
+  "parts": [
+   "Alavanca_FF4F57",
+   "Bico_D5DEEA_Metal",
+   "Botao_9A5A38",
+   "Botao_FFD65C",
+   "Casquinha_EDAE5A",
+   "Espiral_FFF0D2",
+   "Maquina_1E9C93",
+   "Maquina_2FC9BB",
+   "Maquina_FF7FA6",
+   "Painel_FFF0D2",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Alavanca_FF4F57": [
+    4.1,
+    6.0,
+    24.25
+   ],
+   "Bico_D5DEEA_Metal": [
+    5.088,
+    5.314,
+    25.159
+   ],
+   "Botao_9A5A38": [
+    4.4,
+    8.1,
+    24.31
+   ],
+   "Botao_FFD65C": [
+    5.2,
+    8.1,
+    24.31
+   ],
+   "Casquinha_EDAE5A": [
+    5.2,
+    3.16,
+    25.25
+   ],
+   "Espiral_FFF0D2": [
+    5.244,
+    5.123,
+    25.183
+   ],
+   "Maquina_1E9C93": [
+    5.2,
+    4.6,
+    26.45
+   ],
+   "Maquina_2FC9BB": [
+    5.2,
+    4.55,
+    25.663
+   ],
+   "Maquina_FF7FA6": [
+    5.2,
+    8.77,
+    25.59
+   ],
+   "Painel_FFF0D2": [
+    5.2,
+    8.1,
+    24.44
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.05,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   6.9,
+   9.71,
+   26.95
+  ],
+  "center": [
+   3.425,
+   4.83,
+   13.45
+  ],
+  "size": [
+   6.95,
+   9.76,
+   27.0
+  ],
+  "longest": 27.0,
+  "pivot": true,
+  "spin_axes": {
+   "Espiral": {
+    "point": [
+     5.2,
+     4.0,
+     25.25
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 880,
+  "script": "SalaSorveteria.py"
+ },
+ {
   "name": "ArvoreNatal",
   "triangles": 12475,
   "limit": 13000,
@@ -52856,5 +53317,296 @@
   "drawn": 8658,
   "near": 4836,
   "script": "EsteirasNovas3.py"
+ },
+ {
+  "name": "BalcaoEletronicos",
+  "triangles": 3171,
+  "limit": 3900,
+  "parts": [
+   "Borracha_423A68",
+   "Botao_42CEDC",
+   "Botao_92DE60",
+   "Botao_FFCA40",
+   "Corpo_ECE8FA",
+   "Costas_7A56DC",
+   "Destaque_FF6282",
+   "Emenda_282340",
+   "Neon_247A8E_Neon",
+   "Neon_38B2C4_Neon",
+   "Olho_FAFAFC",
+   "Pivot",
+   "Prato_CEC6EA",
+   "Tampa_493384",
+   "Tampa_9674F0"
+  ],
+  "part_centers": {
+   "Borracha_423A68": [
+    0.0,
+    4.54,
+    28.71
+   ],
+   "Botao_42CEDC": [
+    -3.195,
+    4.06,
+    28.726
+   ],
+   "Botao_92DE60": [
+    -12.12,
+    4.5,
+    24.596
+   ],
+   "Botao_FFCA40": [
+    -2.269,
+    3.959,
+    28.806
+   ],
+   "Corpo_ECE8FA": [
+    0.0,
+    4.522,
+    26.67
+   ],
+   "Costas_7A56DC": [
+    0.0,
+    4.653,
+    28.53
+   ],
+   "Destaque_FF6282": [
+    0.0,
+    5.523,
+    26.215
+   ],
+   "Emenda_282340": [
+    0.0,
+    4.147,
+    28.771
+   ],
+   "Neon_247A8E_Neon": [
+    0.0,
+    0.34,
+    24.92
+   ],
+   "Neon_38B2C4_Neon": [
+    -0.094,
+    1.973,
+    24.7
+   ],
+   "Olho_FAFAFC": [
+    0.0,
+    3.75,
+    24.525
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prato_CEC6EA": [
+    0.0,
+    4.5,
+    28.64
+   ],
+   "Tampa_493384": [
+    0.0,
+    3.6,
+    32.33
+   ],
+   "Tampa_9674F0": [
+    0.247,
+    2.722,
+    32.776
+   ]
+  },
+  "min": [
+   -16.515,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   16.515,
+   9.306,
+   33.16
+  ],
+  "center": [
+   0.0,
+   4.628,
+   16.555
+  ],
+  "size": [
+   33.031,
+   9.356,
+   33.21
+  ],
+  "longest": 33.21,
+  "pivot": true,
+  "drawn": 3585,
+  "script": "SalaoEletronicos.py"
+ },
+ {
+  "name": "PisoEletronicos",
+  "triangles": 1123,
+  "limit": 1900,
+  "parts": [
+   "Junta_241F3C",
+   "Neon_247A8E_Neon",
+   "Pivot",
+   "Placa_362F5D",
+   "Placa_3E366A",
+   "Placa_584C94"
+  ],
+  "part_centers": {
+   "Junta_241F3C": [
+    0.0,
+    0.07,
+    26.75
+   ],
+   "Neon_247A8E_Neon": [
+    0.0,
+    0.14,
+    13.5
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_362F5D": [
+    0.0,
+    0.11,
+    26.75
+   ],
+   "Placa_3E366A": [
+    0.0,
+    0.11,
+    26.75
+   ],
+   "Placa_584C94": [
+    0.0,
+    0.11,
+    12.665
+   ]
+  },
+  "min": [
+   -41.9,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   41.9,
+   0.14,
+   51.4
+  ],
+  "center": [
+   0.0,
+   0.045,
+   25.675
+  ],
+  "size": [
+   83.8,
+   0.19,
+   51.45
+  ],
+  "longest": 83.8,
+  "pivot": true,
+  "drawn": 1123,
+  "script": "SalaoEletronicos.py"
+ },
+ {
+  "name": "SalaoEletronicos",
+  "triangles": 3404,
+  "limit": 4200,
+  "parts": [
+   "Forro_564B8C",
+   "Neon_227084_Neon",
+   "Neon_247A8E_Neon",
+   "Neon_38B2C4_Neon",
+   "Neon_4A3C96_Neon",
+   "Neon_A8385C_Neon",
+   "Painel_7666BC",
+   "Painel_7A56DC",
+   "Pivot",
+   "Sanca_6254A4",
+   "Trilha_9E8AEC"
+  ],
+  "part_centers": {
+   "Forro_564B8C": [
+    0.0,
+    17.77,
+    25.05
+   ],
+   "Neon_227084_Neon": [
+    0.0,
+    6.925,
+    46.747
+   ],
+   "Neon_247A8E_Neon": [
+    0.0,
+    8.345,
+    26.75
+   ],
+   "Neon_38B2C4_Neon": [
+    0.0,
+    16.67,
+    28.0
+   ],
+   "Neon_4A3C96_Neon": [
+    0.0,
+    9.55,
+    45.231
+   ],
+   "Neon_A8385C_Neon": [
+    0.0,
+    12.47,
+    32.736
+   ],
+   "Painel_7666BC": [
+    0.0,
+    8.475,
+    26.75
+   ],
+   "Painel_7A56DC": [
+    0.0,
+    8.238,
+    42.958
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sanca_6254A4": [
+    0.0,
+    10.235,
+    26.75
+   ],
+   "Trilha_9E8AEC": [
+    0.0,
+    8.9,
+    26.75
+   ]
+  },
+  "min": [
+   -41.9,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   41.9,
+   17.8,
+   51.4
+  ],
+  "center": [
+   0.0,
+   8.875,
+   25.675
+  ],
+  "size": [
+   83.8,
+   17.85,
+   51.45
+  ],
+  "longest": 83.8,
+  "pivot": true,
+  "drawn": 3404,
+  "script": "SalaoEletronicos.py"
  }
 ]

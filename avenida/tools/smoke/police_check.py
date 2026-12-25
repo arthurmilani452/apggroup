@@ -349,8 +349,14 @@ if officer and PO then
 		pivot(swing, spot2 or spot)
 		r.swapPre = waitFor(chasing, 5)
 		PO.OnHit(officer, swing)
-		task.wait(0.6)
-		r.swapTo = (officer.Humanoid.WalkToPoint - (spot2 or spot)).Magnitude
+		-- o destino muda na hora; logo depois pode vir o primeiro passo do caminho calculado (a 8 studs dele: aqui o corpo não anda, e a IA o
+		-- acha travado). Por isso vale o mais perto do agressor nesse tempo, e não a leitura do fim
+		local tHitBy = os.clock()
+		r.swapTo = 1e9
+		while os.clock() - tHitBy < 0.6 do
+			task.wait()
+			r.swapTo = math.min(r.swapTo, (officer.Humanoid.WalkToPoint - (spot2 or spot)).Magnitude)
+		end
 		r.swapFirst = (officer.Humanoid.WalkToPoint - spot).Magnitude
 		PO.Source = nil
 		for _, f in { first, swing } do
@@ -469,7 +475,7 @@ def check(result):
         row(r.get("gave") == r.get("wantGave") and r.get("gave", 0) >= 3 and r.get("carrying") is True,
             f"os carregadores falsos pegam o malote de verdade (Carry.Give {r.get('gave')}/{r.get('wantGave')}, carregando {r.get('carrying')})")
         row(r.get("chasing") is True and r.get("chased") is True and r.get("walkTo", 99) < 3
-            and r.get("walkSpeed") == r.get("wantSpeed") == 15,
+            and r.get("walkSpeed") == r.get("wantSpeed") == 18,
             f"[decisão] um carregador falso a 30 studs é perseguido: Chasing {r.get('chasing')}, Chased dele {r.get('chased')}, "
             f"WalkToPoint a {round(r.get('walkTo', 99), 1)} studs dele, WalkSpeed {r.get('walkSpeed')} (zona 3: {r.get('wantSpeed')})")
         row(r.get("knocked") is True and r.get("stamina") == 0,

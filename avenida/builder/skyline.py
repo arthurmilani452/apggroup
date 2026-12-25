@@ -1,5 +1,5 @@
 """
-Horizonte do mapa (Task 20, item 7): tudo fica FORA das paredes da borda (|z| > 260, x < -260, x > 1700),
+Horizonte do mapa (Task 20, item 7): tudo fica FORA das paredes da borda (|z| > 271, x < -260, x > 2020),
 para o fundo não ficar vazio: chão que continua até longe, linhas de árvores, morros, mesas do deserto,
 o mar da praia com ilhas, prédios distantes, cordilheira com neve e o vulcão no fim da avenida.
 
@@ -29,20 +29,21 @@ from common import ghost
 from rbxlx import Color, ColorSeq, Inst, NumberRange, NumberSeq
 from swap import anchor
 
-EDGE = 260
+EDGE, WEST = 271, 260  # as paredes dos lados (|z|) e a do oeste (-x)
 ROCKS = [(98, 108, 138), (90, 100, 132), (106, 112, 142), (94, 104, 128)]  # pedra azulada das montanhas distantes (longe = mais azul)
 X0 = MAP["AvenueStartX"]
 ZL = MAP["ZoneLength"]
-XE = X0 + MAP["AvenueLength"] + 55  # parede leste (1700)
+XE = X0 + MAP["AvenueLength"] + 55  # parede leste (2020)
+END = XE + 1000  # até onde vai o chão de fora depois dela
 TOP = -0.05  # pé das coisas de fora (no nível do terreno)
 GROUND_TOP = TERRAIN["Top"] - 0.4  # chão de fora: 0,4 abaixo do terreno (onde os dois se cruzam, o terreno fica por cima)
 SEA_TOP = TERRAIN["WaterTop"] - 0.05  # mar de peça depois do fim do mar de terreno (TERRAIN["Far"])
-FAR = 1150  # até onde vai o chão de fora
+FAR = 1150  # até onde vai o chão de fora, dos lados
 
 
-def _out(s):
+def _out(s, edge=EDGE):
     """Distância da borda para uma árvore de escala s ficar inteira do lado de fora da parede."""
-    return EDGE + 2 + 6 * s + RNG.uniform(0, 26)
+    return edge + 2 + 6 * s + RNG.uniform(0, 26)
 
 
 def _clear(w):
@@ -293,7 +294,7 @@ def side_band(m, side):
         floor = {1: ((96, 170, 80), "Grass"), 2: ((40, 175, 190), "SmoothPlastic"), 3: (pal[0], "Sand"), 4: ((34, 34, 46), "Asphalt"),
                  5: (pal[0], "Grass"), 6: ((120, 128, 140), "Concrete"), 7: ((235, 240, 250), "Snow"), 8: ((60, 40, 38), "Slate")}[n]
         segs.append((x0, x1, *floor))
-    segs.append((XE, 2700, (55, 38, 36), "Slate"))
+    segs.append((XE, END, (55, 38, 36), "Slate"))
     for x0, x1, c, mat in segs:
         if mat == "SmoothPlastic":  # Praia: o mar é terreno (água de verdade) até TERRAIN["Far"]; daí até o horizonte, peça
             z0, z1 = (TERRAIN["Far"], FAR) if s > 0 else (-FAR, -TERRAIN["Far"])
@@ -315,16 +316,16 @@ def side_band(m, side):
         mountain(m, -200 + k * 110 + RNG.uniform(-20, 20), s * _clear(w), w, RNG.uniform(40, 70), (80, 140, 70), mat="Grass")
     # 1 Bairro: árvores e morros verdes
     for k in range(8):
-        far_tree(m, X0 + 12 + k * 25 + RNG.uniform(-5, 5), s * _out(sc := RNG.uniform(2.2, 3.2)), sc, RNG.choice(decor.LEAF))
+        far_tree(m, X0 + 15 + k * ZL / 8 + RNG.uniform(-5, 5), s * _out(sc := RNG.uniform(2.2, 3.2)), sc, RNG.choice(decor.LEAF))
     for k in range(2):
         w = RNG.uniform(120, 170)
         mountain(m, zx(1, 0.2 + k * 0.5, 0.3 + k * 0.5), s * _clear(w), w, RNG.uniform(45, 80), (85, 150, 75), mat="Grass")
     # 2 Praia: mar até o horizonte, ilhas e farol
-    island(m, zx(2, 0.15, 0.45), s * RNG.uniform(340, 420), RNG.uniform(0.9, 1.2))
+    island(m, zx(2, 0.15, 0.45), s * (EDGE + RNG.uniform(80, 160)), RNG.uniform(0.9, 1.2))
     if s > 0:
-        lighthouse(m, zx(2, 0.65, 0.85), s * 330)
+        lighthouse(m, zx(2, 0.65, 0.85), s * (EDGE + 70))
     else:
-        island(m, zx(2, 0.6, 0.9), s * RNG.uniform(380, 470), RNG.uniform(0.8, 1.0))
+        island(m, zx(2, 0.6, 0.9), s * (EDGE + RNG.uniform(120, 210)), RNG.uniform(0.8, 1.0))
     # 3 Deserto: mesas em faixas de arenito
     pal3 = [(205, 120, 75), (225, 140, 80), (240, 165, 95)]
     for k in range(4):
@@ -333,22 +334,22 @@ def side_band(m, side):
     # 4 Cidade Neon: prédios escuros com faixas de neon
     neon = ZONE_COLORS[4][1:]
     for k in range(9):
-        tower(m, X0 + ZL * 3 + 10 + k * 21 + RNG.uniform(-3, 3), s * RNG.uniform(300, 420), RNG.uniform(18, 30), RNG.uniform(18, 30),
+        tower(m, X0 + ZL * 3 + 14 + k * 26 + RNG.uniform(-3, 3), s * (EDGE + RNG.uniform(40, 160)), RNG.uniform(18, 30), RNG.uniform(18, 30),
               RNG.uniform(45, 100), (36, 34, 52), band=neon)
     # 5 Bairro Nobre: morros verdes e ciprestes
     for k in range(8):
-        x = X0 + ZL * 4 + 12 + k * 25 + RNG.uniform(-5, 5)
+        x = X0 + ZL * 4 + 15 + k * ZL / 8 + RNG.uniform(-5, 5)
         far_tree(m, x, s * _out(sc := RNG.uniform(2.2, 3.0)), sc, (40, 105, 55))
     for k in range(2):
         w = RNG.uniform(120, 160)
         mountain(m, zx(5, 0.2 + k * 0.5, 0.3 + k * 0.5), s * _clear(w), w, RNG.uniform(50, 75), (50, 110, 60), mat="Grass")
     # 6 Centro Financeiro: prédios de vidro
     for k in range(7):
-        tower(m, X0 + ZL * 5 + 15 + k * 28 + RNG.uniform(-4, 4), s * RNG.uniform(290, 400), RNG.uniform(22, 34), RNG.uniform(22, 34),
+        tower(m, X0 + ZL * 5 + 18 + k * 34 + RNG.uniform(-4, 4), s * (EDGE + RNG.uniform(30, 140)), RNG.uniform(22, 34), RNG.uniform(22, 34),
               RNG.uniform(90, 200), (134, 152, 186), band=(170, 215, 245), band_mat="Glass")
     # 7 Montanha Nevada: pinheiros e montanhas com neve
     for k in range(7):
-        far_pine(m, X0 + ZL * 6 + 15 + k * 28 + RNG.uniform(-6, 6), s * _out(sc := RNG.uniform(2.0, 2.8)), sc, snow=True)
+        far_pine(m, X0 + ZL * 6 + 18 + k * 34 + RNG.uniform(-6, 6), s * _out(sc := RNG.uniform(2.0, 2.8)), sc, snow=True)
     for k in range(2):
         w = RNG.uniform(180, 240)
         mountain(m, zx(7, 0.2 + k * 0.5, 0.3 + k * 0.5), s * _clear(w), w, RNG.uniform(110, 160), (120, 135, 165), cap=(240, 245, 255))
@@ -358,8 +359,8 @@ def side_band(m, side):
         mountain(m, zx(8, 0.2 + k * 0.5, 0.3 + k * 0.5), s * _clear(w), w, RNG.uniform(80, 130), (70, 48, 44), cap=(150, 60, 40), mat="Slate")
     # cordilheira bem longe, ao longo de tudo (o recorte do horizonte)
     x = -260
-    while x < 2500:
-        w = RNG.uniform(260, 380)
+    while x < END - 200:
+        w = RNG.uniform(290, 420)
         snowy = x > X0 + ZL * 4
         mountain(m, x + w / 2, s * RNG.uniform(620, 820), w, RNG.uniform(140, 230) * (1.25 if snowy else 1.0), RNG.choice(ROCKS),
                  cap=(240, 245, 255) if (snowy or RNG.random() < 0.6) else None)
@@ -368,10 +369,10 @@ def side_band(m, side):
 
 def west_band(m):
     """Atrás das bases (x < -260): árvores, morros e montanhas (o chão dos cantos é das faixas norte e sul)."""
-    _ground(m, -1250, -EDGE, -EDGE, EDGE, (90, 145, 78), "Grass")
+    _ground(m, -1250, -WEST, -EDGE, EDGE, (90, 145, 78), "Grass")
     for k in range(20):
         z = -250 + k * 26.5 + RNG.uniform(-5, 5)
-        far_tree(m, -_out(sc := RNG.uniform(2.3, 3.2)), z, sc, RNG.choice(decor.LEAF))
+        far_tree(m, -_out(sc := RNG.uniform(2.3, 3.2), WEST), z, sc, RNG.choice(decor.LEAF))
     for k in range(5):
         mountain(m, RNG.uniform(-420, -500), -280 + k * 140 + RNG.uniform(-20, 20), RNG.uniform(130, 170), RNG.uniform(40, 70), (80, 140, 72), face=0, mat="Grass")
     z = -1000
@@ -382,13 +383,13 @@ def west_band(m):
 
 
 def east_band(m):
-    """Depois do fim da avenida (x > 1700): o vulcão grande no eixo da pista, ladeado por montanhas."""
-    _ground(m, XE, 2700, -EDGE, EDGE, (55, 38, 36), "Slate")
-    volcano(m, 2150, 0, 620, 330)
+    """Depois do fim da avenida (x > 2020): o vulcão grande no eixo da pista, ladeado por montanhas."""
+    _ground(m, XE, END, -EDGE, EDGE, (55, 38, 36), "Slate")
+    volcano(m, XE + 450, 0, 620, 330)
     for k, z in enumerate((-560, -330, 330, 560)):
-        mountain(m, RNG.uniform(1950, 2100), z + RNG.uniform(-40, 40), RNG.uniform(260, 340), RNG.uniform(180, 260), (90, 70, 70), cap=(150, 60, 40) if k % 2 else (240, 245, 255), face=0, mat="Slate")
+        mountain(m, XE + RNG.uniform(250, 400), z + RNG.uniform(-40, 40), RNG.uniform(260, 340), RNG.uniform(180, 260), (90, 70, 70), cap=(150, 60, 40) if k % 2 else (240, 245, 255), face=0, mat="Slate")
     for k in range(6):
-        mountain(m, RNG.uniform(1800, 1870), -230 + k * 92, RNG.uniform(60, 90), RNG.uniform(25, 45), (65, 45, 42), face=0, mat="Slate")
+        mountain(m, XE + RNG.uniform(100, 170), -230 + k * 92, RNG.uniform(60, 90), RNG.uniform(25, 45), (65, 45, 42), face=0, mat="Slate")
 
 
 def build_skyline():

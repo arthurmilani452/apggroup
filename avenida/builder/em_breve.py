@@ -28,7 +28,7 @@ from swap import anchor, hitboxes
 X0, ZL = MAP["AvenueStartX"], MAP["ZoneLength"]
 ZONES = (6, 7, 8)
 X_EDGE = 6.0  # das pontas da zona
-Z_LO, Z_HI = 28.0, 240.0  # o chão da praça: |z| de 28 (atrás da calçada) a 240
+Z_LO, Z_HI = 39.0, 251.0  # o chão da praça: |z| de 39 (atrás da calçada) a 251
 STEP = 4.0  # a grade de conta do chão (a mesma do test_em_breve)
 SEE = 20.0  # "o chão sem nada": nada (peça do mapa) num raio de 20 studs
 PARTS_CAP = 345  # as peças que a praça e o portal podem gastar juntas (o celular está a poucas centenas do teto de 10.000)

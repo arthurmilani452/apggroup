@@ -56,7 +56,7 @@ LEAF_GLASS_ALPHA = 0.9  # o Panel na versão em blocos: vidro quase invisível (
 CLOSED_SIGN = dict(w=9.0, h=2.2, t=0.2, gap=0.3, color=(200, 32, 44), text=(255, 246, 236))
 CLOSED_LIGHT = dict(color=(255, 40, 40), range=14.0, brightness=3.0)
 ROOF_TOP = FLOOR_TOP + (H0 + 1) * SY  # topo do telhado (1 de espessura no desenho)
-EDGE = 24  # |z| onde a loja começa (depois da calçada)
+EDGE = 35  # |z| onde a loja começa (depois da calçada, que acaba em 34,95)
 SIDE = dict(Pastelaria=1, Quiosque=-1, Posto=1, Eletronicos=-1, Joalheria=1)
 GUARD_KIND = dict(Pastelaria="Pasteleiro", Quiosque="SalvaVidas", Posto="Posto", Eletronicos="Eletronicos", Joalheria="Joalheria")
 FONT_BLACK, FACE_FRONT, SIZING_PPS = 20, 5, 1

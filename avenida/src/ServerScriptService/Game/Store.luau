@@ -17,6 +17,7 @@
 	  Store.Train(player)         - quantas vezes a esteira enche para ele
 	  Store.SpeedTimes(player)    - quantas vezes ele corre sem o malote (o turbo)
 	  Store.StyleOf(player)       - o estilo do skate que aparece agora
+	  Store.Win(player, key)      - ganhou um prêmio do jogo (Kind "Prize"; o save já diz que é dele): sai vestindo, se não está com outra fantasia
 	  Store.OnLoaded(player) / Store.OnReady(player) (já nasceu) / Store.OnPlayerRemoving(player)
 ]]
 
@@ -162,6 +163,17 @@ function Store.Make(deps: Deps)
 		if key == "Kit" then
 			kitTurbo(player, 1)
 		end
+	end
+
+	function system.Win(player: any, key: any)
+		local it, profile = if type(key) == "string" then cfg.Items[key] else nil, deps.Profile(player)
+		if not it or it.Kind ~= "Prize" or not profile then
+			return
+		end
+		if not Rules.Worn(cfg, seatOf(player).owned, profile.Data, it.Type) then
+			Rules.Wear(cfg, { [key] = true }, profile.Data, it.Type, key)
+		end
+		grant(player, key, false)
 	end
 
 	-- pergunta ao Roblox. Com erro (ou, logo depois da compra, ainda sem o passe), tenta de novo algumas vezes
@@ -391,6 +403,10 @@ function Store.Make(deps: Deps)
 	end
 
 	function system.OnLoaded(player: any)
+		local profile = deps.Profile(player)
+		for _, key in if profile then Rules.Prizes(cfg, profile.Data) else {} do
+			grant(player, key, false)
+		end
 		for _, key in Rules.Passes(cfg) do
 			check(player, seatOf(player), key, false, 1)
 		end
@@ -436,6 +452,12 @@ end
 
 function Store.Has(player: Player, key: string): boolean
 	return system ~= nil and system.Has(player, key)
+end
+
+function Store.Win(player: Player, key: string)
+	if system then
+		system.Win(player, key)
+	end
 end
 
 function Store.Train(player: Player): number

@@ -116,11 +116,13 @@ function Economy.Snapshot(player: Player): any
 		PlotIndex = if Registry.Plots then Registry.Plots.IndexOf(player) or 0 else 0,
 		Store = if Registry.Store and Registry.Store.State then Registry.Store.State(player) else nil, -- { Vip, Skate, Style, Owed }
 		Natal = if Registry.Natal and Registry.Natal.State then Registry.Natal.State(player) else nil, -- { Count, Ready, NextAt }: só com o evento
+		Plaza = if Registry.PlazaMonth and Registry.PlazaMonth.State then Registry.PlazaMonth.State(player) else nil, -- { Theme, Count, Of, Ready, NextAt, Mine, Reach }: só com um tema valendo
 		Trophies = if Registry.Trophies then Registry.Trophies.State(player) else nil, -- os troféus num texto (TrophyRules.Encode)
 		Night = if Registry.NightVault then Registry.NightVault.State(player) else nil, -- { Money, Away }: só com o cofre da noite esperando
 		Rebirth = if Registry.Rebirth then Registry.Rebirth.State(player) else nil, -- { Count }: só com a ficha limpa ligada
 		Missions = if Registry.Missions then Registry.Missions.State(player) else nil, -- { Left, Kit, List }: as missões do dia, depois do tutorial
 		Card = if Registry.Missions then Registry.Missions.Card(player) else nil, -- { Stamp, Income }: só quando pode carimbar hoje
+		Malas = if Registry.Malas then Registry.Malas.State(player) else nil, -- { Worth }: quanto cada mala trancada pagaria agora
 	}
 end
 

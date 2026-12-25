@@ -126,8 +126,9 @@ for lang, list in Strings do
 		end
 	end
 end
+local real = (Layout :: any).Lights and (Layout :: any).Lights[ask.level] -- as lâmpadas de verdade do salão, como o HomeInside
 fs.writeFile(process.args[2], serde.encode("json", {
-	rows = rows, dusk = dusk, beats = beats, parts = Rooms.Parts(ask.level), lights = Rooms.Lights(ask.level), moves = Rooms.Moves(ask.level), world = Config.Home.Worlds[ask.level], texts = texts,
+	rows = rows, dusk = dusk, beats = beats, parts = Rooms.Parts(ask.level), lights = real or Rooms.Lights(ask.level), real = real ~= nil, moves = Rooms.Moves(ask.level), world = Config.Home.Worlds[ask.level], texts = texts,
 	fixed = {
 		open = open,
 		scene = { Name = S.Name, NameColors = S.NameColors, RaidColor = S.RaidColor, Color = def.Color or def.Day, Core = def.Core, Rim = def.Rim, Dust = def.Dust, Count = S.Dust, Ring = S.Ring, Steps = S.Steps, Light = S.Light, Red = S.Red, Torch = S.Torch, Flash = S.Flash, Open = open },

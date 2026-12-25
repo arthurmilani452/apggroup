@@ -71,8 +71,9 @@ return function(t)
 	t.eq(Config.Analytics.PoliceRecovered, "policia_recuperou", "evento da polícia")
 
 	-- velocidade máxima entrega: a trava real (Check) usa a velocidade do carregador (base x SpeedMult) e não pode
-	-- pegar quem corre a 32 de base com malote (+ lag), mas pega quem passa muito do teto
-	local top = 32 * Config.Carry.SpeedMult
+	-- pegar quem corre a 48 de base (a esteira no máximo) com malote (+ lag), mas pega quem passa muito do teto
+	local top = (Config.Treadmill.Base + Config.Treadmill.Per * Config.Treadmill.MaxLevel) * Config.Carry.SpeedMult
+	t.eq(top, 36, "o carregador mais rápido, sem skate")
 	local function run(rate, ticks, dt)
 		local tr, x, now = { Strikes = 0 }, 0, 0
 		CR.Check(tr, at(x), now, top)
@@ -84,9 +85,9 @@ return function(t)
 		end
 		return true
 	end
-	t.check(run(top, 40, Config.Carry.CheckEvery), "correndo a 32 x 0,75 passa em todas as checagens")
+	t.check(run(top, 40, Config.Carry.CheckEvery), "correndo a 48 x 0,75 passa em todas as checagens")
 	t.check(run(top * 1.5, 40, Config.Carry.CheckEvery), "com 50% a mais (lag) ainda passa")
-	t.check(run(top, 10, 1.0), "checagem atrasada em 1 s a 32 x 0,75 passa")
+	t.check(run(top, 10, 1.0), "checagem atrasada em 1 s a 48 x 0,75 passa")
 	t.check(not run(top * 8, 10, Config.Carry.CheckEvery), "muito acima do teto (teleporte) é flagrado")
 	for _, d in { 50, 130, 400, 1000 } do
 		t.check(CR.MinDeliveryTime(d, top) < d / top, "tempo mínimo de entrega abaixo do de correr (d = " .. d .. ")")

@@ -8,14 +8,17 @@
 	  HeistBook.Find(id)          - um deles (lojinha também), ou nil
 	  HeistBook.State(golpe, x)   - "open" | "closed" (sem estoque na rodada) | "wait" (reabre só para mim) | "busy" (tem gente), quantos
 	                                segundos faltam (ou nil) e quanto resta na loja (ou nil). x = { Now, Stock, Closed, RoundEndsAt,
-	                                Cooldown, HeldBy, UserId }: o que a tela já sabe; faltando notícia, conta como aberto
+	                                Cooldown, HeldBy, UserId, ReopenAt = o golpe do servidor inteiro (o Banco Cofrão) }: o que a tela já
+	                                sabe; faltando notícia, conta como aberto
 	  HeistBook.Ready(golpe, armas) - tem a arma sugerida, ou uma melhor?
 	  HeistBook.Pick(armas, aberto) - a sugestão: o que paga mais entre os abertos para a arma que a pessoa tem (nunca uma lojinha)
 ]]
 local Config = require(script.Parent.Config)
 local ShopBook = require(script.Parent.ShopBook)
 
-export type Heist = { Id: string, Big: boolean, Small: boolean, Folder: string, Money: number, Danger: number, Weapon: string, Icon: string, At: { X: number, Z: number } }
+-- Out = para onde olha a porta de um prédio de canto, virado na rua (nil: de frente para ela, como as lojas); Half e Depth, a meia largura e o fundo dele
+export type Place = { X: number, Z: number, Out: { X: number, Z: number }?, Half: number?, Depth: number? }
+export type Heist = { Id: string, Big: boolean, Small: boolean, Folder: string, Money: number, Danger: number, Weapon: string, Icon: string, At: Place }
 
 local HeistBook = {}
 
@@ -25,13 +28,27 @@ local ICONS = {
 }
 local R = Config.Route
 
+-- onde fica o caixa dele. O golpe de canto (Turn: o Banco Cofrão) marca a porta da frente, no fim da zona dele e virada para quem chega: a mesma
+-- conta do builder/cofrao.py
+local function placeOf(def: any, small: boolean): Place
+	if def.Turn then
+		local a = math.rad(def.Turn)
+		return {
+			X = Config.Map.AvenueStartX + def.Zone * Config.Map.ZoneLength - def.Back, Z = def.Side * (R.ShopZ + def.Deep),
+			Out = { X = -math.sin(a), Z = -def.Side * math.cos(a) }, Half = def.Half, Depth = def.Depth,
+		}
+	end
+	return { X = def.Start + R.ShopX, Z = def.Side * (if small then Config.SmallShop.RegisterZ else R.ShopZ) }
+end
+
 local list: { Heist } = {} -- as lojas e os golpes grandes
 local all: { Heist } = {} -- e as lojinhas
 local byId: { [string]: Heist } = {}
 for _, folder in ShopBook.FOLDERS do
 	local big, small = folder == "BigHeists", folder == "SmallShops"
 	for id, def: any in (Config :: any)[folder] do
-		if big or def.Enabled then
+		-- o golpe grande de uma zona que ainda não abriu não está no mapa: fica fora da lista
+		if (big and def.Zone <= Config.Map.ActiveZones) or def.Enabled then
 			local heist: Heist = {
 				Id = id,
 				Big = big,
@@ -41,7 +58,7 @@ for _, folder in ShopBook.FOLDERS do
 				Danger = math.clamp(def.Zone, 1, Config.Stars.Max),
 				Weapon = def.Weapon,
 				Icon = ICONS[id] or "malote",
-				At = { X = def.Start + R.ShopX, Z = def.Side * (if small then Config.SmallShop.RegisterZ else R.ShopZ) },
+				At = placeOf(def, small),
 			}
 			table.insert(all, heist)
 			if not small then
@@ -72,6 +89,7 @@ end
 function HeistBook.State(heist: Heist, x: { [string]: any }): (string, number?, number?)
 	local mine = (tonumber(x.Cooldown) or 0) - x.Now
 	if heist.Big then
+		mine = math.max(mine, (tonumber(x.ReopenAt) or 0) - x.Now)
 		if mine > 0 then
 			return "wait", mine, nil
 		end

@@ -23,6 +23,7 @@ from common import CF, RNG, box, reseed
 from decor import frame
 from rbxlx import Color, Color8, Content, Inst, Token, UDim2, V3
 
+ON_NEW_STREET = False  # vira True quando os lugares deste arquivo forem os da rua larga (estica.X e Z)
 ZONE = 4
 SEED = 1225
 FLOOR_Y = 0.0  # o topo do calçadão (a peça Checker_neon)

@@ -1,13 +1,15 @@
 --[[
 	Costume (ModuleScript em ReplicatedStorage > Shared)
 	As fantasias da loja de Robux (Config.Store.Items, Type "Outfit") por cima do boneco da pessoa: VOVÓ DO CRIME, NINJA DA LAJE e VIRA-LATA
-	CARAMELO. Cada peça vai soldada num membro do R15 e cresce com ele. As costas ficam livres: ali vai o malote.
-	A peça é o modelo do Blender (Models3D.<nome>, avenida/art/blender/Fantasias.py: a Pivot no centro do membro); enquanto o modelo não existe,
-	são as formas simples do SHAPES, nas mesmas medidas e cores.
+	CARAMELO; e o prêmio da Praça do mês (Kind "Prize"), a MÁSCARA DE PENAS. Cada peça vai soldada num membro do R15 e cresce com ele. As costas
+	ficam livres: ali vai o malote.
+	A peça é o modelo do Blender (Models3D.<nome>, avenida/art/blender/Fantasias.py e, a máscara, PracaMes.py: a Pivot no centro do membro);
+	enquanto o modelo não existe, são as formas simples do SHAPES, nas mesmas medidas e cores.
 	  Costume.Wear(character, id?, trying?) -> veste (e tira a que estava); nil = só tira. O servidor veste para todos; com `trying`, é a prova
 	                                 numa tela só: entra por cima da de verdade, que some enquanto isso e volta sozinha
 	  Costume.Of(character)        -> a fantasia que ele está usando, ou nil
-	Quem usa fantasia fica sem o chapéu e o cabelo do boneco, que voltam quando ela sai. Nenhuma peça colide, pesa ou entra em consulta.
+	Quem usa fantasia fica sem o chapéu e o cabelo do boneco, que voltam quando ela sai (a máscara vai só no rosto: eles ficam, Costume.Light).
+	Nenhuma peça colide, pesa ou entra em consulta.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,7 +44,9 @@ Costume.Pieces = {
 		Head = "CarameloCapuz", UpperTorso = "CarameloColeira", LowerTorso = "CarameloRabo", LeftFoot = "CarameloPata", RightFoot = "CarameloPata",
 		LeftHand = "CarameloPata", RightHand = "CarameloPata",
 	},
+	Penas = { Head = "MascaraPenas" },
 } :: { [string]: { [string]: string } }
+Costume.Light = { Penas = true } :: { [string]: boolean } -- cobre só o rosto: o cabelo e o chapéu da pessoa ficam
 
 -- a reserva: { forma, cor, tamanho x y z, lugar x y z, giro x y z }. "O" bola (ou ovo), "C" cilindro em pé (o eixo no y), "B" bloco
 local SHAPES: { [string]: { { any } } } = {
@@ -140,6 +144,21 @@ local SHAPES: { [string]: { { any } } } = {
 		{ "O", "#FFE2B2", 0.4, 0.37, 0.44, -0.36, -0.06, -0.56 },
 		{ "O", "#FFE2B2", 0.4, 0.37, 0.44, 0, -0.06, -0.68 },
 		{ "O", "#FFE2B2", 0.4, 0.37, 0.44, 0.36, -0.06, -0.56 },
+	},
+	MascaraPenas = {
+		{ "O", "#23252F", 1.34, 0.5, 0.34, 0, 0.12, -0.54 },
+		{ "O", "#FFFFFF", 0.34, 0.3, 0.12, -0.28, 0.13, -0.7 },
+		{ "O", "#FFFFFF", 0.34, 0.3, 0.12, 0.28, 0.13, -0.7 },
+		{ "O", "#23252F", 0.13, 0.15, 0.08, -0.24, 0.12, -0.76 },
+		{ "O", "#23252F", 0.13, 0.15, 0.08, 0.24, 0.12, -0.76 },
+		{ "O", "#FFC83D", 0.24, 0.24, 0.14, 0, 0.42, -0.68 },
+		{ "O", "#F23D7F", 0.34, 1, 0.14, -0.75, 0.61, -0.5, 0, 0, 66 },
+		{ "O", "#FFC83D", 0.34, 1, 0.14, -0.57, 0.87, -0.5, 0, 0, 44 },
+		{ "O", "#2EC4D6", 0.34, 1, 0.14, -0.34, 1.11, -0.5, 0, 0, 22 },
+		{ "O", "#8A5BE0", 0.34, 1.1, 0.14, 0.0, 1.18, -0.5, 0, 0, 0 },
+		{ "O", "#2EC4D6", 0.34, 1, 0.14, 0.34, 1.11, -0.5, 0, 0, -22 },
+		{ "O", "#FFC83D", 0.34, 1, 0.14, 0.57, 0.87, -0.5, 0, 0, -44 },
+		{ "O", "#F23D7F", 0.34, 1, 0.14, 0.75, 0.61, -0.5, 0, 0, -66 },
 	},
 }
 Costume.Shapes = SHAPES
@@ -251,7 +270,8 @@ function Costume.Wear(character: Model, id: string?, trying: boolean?)
 			end
 		end
 	end
-	hair(character, pieces ~= nil or real ~= nil)
+	local worn = if real then real:GetAttribute("Id") else nil
+	hair(character, (pieces ~= nil and not Costume.Light[id :: string]) or (real ~= nil and not Costume.Light[worn :: any]))
 	if not pieces then
 		return
 	end

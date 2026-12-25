@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -180,6 +181,7 @@ local function chasePart(name: string): any
 end
 local PoliceFX = chasePart("PoliceFX")
 local ChaseScreen = chasePart("ChaseScreen")
+local SpeedFeel = chasePart("SpeedFeel") -- o que se sente correndo: a câmera, o vento, a poeirinha e o empurrãozinho de cada nível
 -- Segurando E com cara de filme (parte D, Task 8): braços, gaveta, notas, anel e tchaching; puro enfeite: se o módulo falhar ao
 -- carregar, o roubo segue sem ele
 local robberyLoaded, RobberyFX = pcall(function()
@@ -526,6 +528,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
+	pcall(SpeedFeel.Update, snapshot) -- a cor do vento é a da esteira
 	local tutorialOk, tutorialErr = pcall(TutorialUI.Update, snapshot)
 	if not tutorialOk then
 		warn("[ClientMain] tutorial falhou:", tutorialErr)
@@ -862,15 +865,15 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 	elseif kind == "TreadmillLevel" and type(data) == "table" then
 		-- nível novo da esteira: a festa na tela; no último, também o aviso da velocidade máxima
 		local ok, err = pcall(TreadmillRun.Level, data)
+		pcall(SpeedFeel.Level, data.stage)
 		if not ok then
 			warn("[ClientMain] nível da esteira falhou:", err)
 		end
 		local level, speed = tonumber(data.level) or 0, tonumber(data.speed) or 0
 		if level >= Config.Treadmill.MaxLevel or not treadRunLoaded or not ok then
-			local sep = if Locale.Language() == "pt" then "," else "."
 			toast(if level >= Config.Treadmill.MaxLevel
-				then Locale.T("TREADMILL_LEVEL_MAX", { speed = Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", sep) })
-				else Locale.T("TREADMILL_LEVEL_UP", { per = Format.Number(Config.Treadmill.Per, 1, "", sep) }), "good")
+				then Locale.T("TREADMILL_LEVEL_MAX", { speed = TreadmillRules.Shown(speed) })
+				else Locale.T("TREADMILL_LEVEL_UP", { per = TreadmillRules.Shown(Config.Treadmill.Per) }), "good")
 		end
 	elseif kind == "Unlocked" and type(data) == "table" and type(data.shopId) == "string" then
 		-- estabelecimento novo: só se o jogador está na praça (a compra é no Ferro-Velho); fecha o painel antes
@@ -979,6 +982,7 @@ for name, start in
 		EscapeFX = EscapeFX.Start,
 		PoliceFX = PoliceFX.Start,
 		ChaseScreen = ChaseScreen.Start,
+		SpeedFeel = SpeedFeel.Start,
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		TreadmillFX = TreadmillFX.Start,

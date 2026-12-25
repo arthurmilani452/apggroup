@@ -8,8 +8,8 @@
 	- Patrulha: anda de ponta a ponta das pistas das calçadas da zona (Map.Walkways, WalkPlan.Lanes), com a pausa
 	  Config.GuardAI.PatrolPause. Dormir (C-5): sem jogador na zona nem nas vizinhas, volta ao posto (Workspace.Police.Post_<zona>;
 	  sem ele, o meio da pista da zona) e fica parado, sem gastar o laço; confere a cada Config.Police.WakeCheck s.
-	- Alvo: a cada passo, PoliceRules.Pick. Persegue na velocidade da zona e bate com Damage a cada Cooldown no alcance de
-	  Config.GuardAI.AttackReach (Combat.DamagePlayer(alvo, Damage da zona, nil, "police")). Desiste pelo PoliceRules.GiveUp (sem chegar a
+	- Alvo: a cada passo, PoliceRules.Pick. Persegue na velocidade da zona e bate com Damage a cada Cooldown no alcance do
+	  cassetete, Config.Police.Reach (Combat.DamagePlayer(alvo, Damage da zona, nil, "police")). Desiste pelo PoliceRules.GiveUp (sem chegar a
 	  Near do alvo por GiveUpAfter s) ou quando o alvo deixa de ser alvo (lugar seguro, outra zona, nocaute); volta à pista mais perto.
 	- Golpe do jogador (Combat.DamageGuard -> Police.OnHit): quem bateu vira o alvo, mesmo no meio de outra perseguição.
 	- Nocaute: tonto (Dizzy) por Config.Police.DownTime s e volta cheio no posto.
@@ -793,7 +793,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		o.pantUntil = nil
 		o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone)
 		local dist = (targetRoot.Position - o.root.Position).Magnitude
-		if dist <= AI.AttackReach and now >= o.nextAttack and clearLine(o.root.Position, targetRoot.Position, target.Character) then
+		if dist <= P.Reach and now >= o.nextAttack and clearLine(o.root.Position, targetRoot.Position, target.Character) then
 			-- só no passo do golpe ele para; na espera do próximo (Cooldown) segue o alvo, senão quem anda mais devagar abre
 			-- uma distância a cada golpe e quase nunca é nocauteado
 			stand(o)
