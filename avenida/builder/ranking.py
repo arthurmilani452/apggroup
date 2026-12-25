@@ -17,13 +17,13 @@ from decor import FACE_FRONT, FONT_BLACK, SIZING_PPS, D
 from rbxlx import CF, Color, Inst, Int, Token, UDim2, V3
 from swap import anchor, hitbox
 
-SCALE = 0.95  # o painel inteiro tem 14 x 13 no modelo: os dois deixam a pista da avenida livre no meio
-FLOOR = 0.15  # o anel de fora do piso da praça (nos de dentro, até 0,1 mais altos, o pé entra um pouco)
+SCALE = 0.95  # o painel inteiro tem 14 x 13 no modelo: os dois ficam fora da pista da avenida
+FLOOR = 0.06  # o canto da boca da avenida (world.plaza_mouth, topo em 0,05); no anel de fora da praça (0,10) o pé entra um pouco
 TURN = 90.0  # os dois olham reto para a praça, alinhados com o arco: mesma altura, mesma distância e o mesmo giro
 # (nome, a chave do título, o texto do editor, x, z)
 BOARDS = (
-    ("Board_Now", "RANKING_TITLE_NOW", "OS MAIS RICOS", 41.5, -20.0),
-    ("Board_Week", "RANKING_TITLE_WEEK", "TOP DA SEMANA", 41.5, 20.0),
+    ("Board_Now", "RANKING_TITLE_NOW", "OS MAIS RICOS", 36.0, -31.0),
+    ("Board_Week", "RANKING_TITLE_WEEK", "TOP DA SEMANA", 36.0, 31.0),
 )
 ROWS = 10
 STATUE_Y = 13.0  # o alto do painel (na escala 1), no modelo e nos blocos
