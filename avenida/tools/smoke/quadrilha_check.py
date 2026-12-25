@@ -4,6 +4,7 @@ Confere as QUADRILHAS num servidor do Roblox de verdade (Open Cloud, Luau Execut
 
     python3 avenida/tools/smoke/quadrilha_check.py              # tudo (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/quadrilha_check.py --telas      # só as telas (com --dump <a.json> guarda as árvores, para desenhar o estudo)
+    python3 avenida/tools/smoke/quadrilha_check.py --mundo      # o painel da praça que vira, o remendo no malote, a bandeira no portão e a placa
     python3 avenida/tools/smoke/quadrilha_check.py --script     # só imprime o script Luau que seria enviado
 
 Telas: o mesmo motor do screens_check, com o Game/Gangs de verdade do outro lado: cada botão da tela faz o pedido ao servidor, e a tela mostra o que ele
@@ -20,11 +21,15 @@ sys.path.insert(0, HERE)
 
 import game_check  # noqa: E402
 import museum_check  # noqa: E402
+import ranking_check  # noqa: E402
 import screens_check  # noqa: E402
 
 SPEC = os.path.join(game_check.TESTS, "gang_server_spec.luau")
 MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "PhonePanel", "MissionBoard", "Hud", "ScreenTurn", "SettingsPanel", "GangBadge", "GangPanel")  # os cinco primeiros são do motor do screens_check
 GAME = ("Gangs", "Models", "Registry")
+WORLD_MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "GangBadge", "GangMarks", "RankingBoards", "WorldSigns")
+WORLD_GAME = ("Carry", "PlotBuilder", "Models", "Registry", "Remotes", "Data", "RateLimit")
+REAL = ("Malote", "Cerca1", "Cerca2", "Cerca3", "Portao1", "Portao2", "Portao3", "ItemCoxinha")  # os modelos de verdade que esta conferência carrega
 
 
 def fakes():
@@ -42,15 +47,30 @@ def client_source(name):
     return text
 
 
-def build_script(body):
-    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in GAME]
+def game_sources(names):
+    """Os módulos do servidor pedidos e os que eles chamam."""
+    texts = dict(game_check.modules(game_check.GAME))
+    seen, pending = [], list(names)
+    while pending:
+        name = pending.pop()
+        if name not in seen:
+            seen.append(name)
+            pending.extend(game_check.game_requires(texts[name]))
+    return [(n, t) for n, t in sorted(texts.items()) if n in seen]
+
+
+def build_script(part):
+    body, modules, game = SCRIPTS[part]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
-        "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in screens_check.with_needs(MODULES)]),
+        "local GAME_SOURCES = " + game_check.lua_list(game_sources(game)),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in screens_check.with_needs(modules)]),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in screens_check.icons_without_id()) + " }",
-        "local WEAPONS = {" + ", ".join(f'"{w}"' for w in screens_check.WEAPONS) + "}",
-        museum_check.HEAD, screens_check.PRELUDE, body.replace("--FAKES--", fakes()),
+        "local WEAPONS = {" + ", ".join(f'"{w}"' for w in screens_check.WEAPONS + (REAL if part == "mundo" else ())) + "}",
+        "local TREE = " + game_check.lua_inst(ranking_check.boards_tree()) if part == "mundo" else "",
+        game_check.default_data() if part == "mundo" else "",
+        museum_check.HEAD, museum_check.build_node_source() if part == "mundo" else "", 'local realPlots = Workspace:FindFirstChild("Plots")',
+        screens_check.PRELUDE, body.replace("--FAKES--", fakes()),
     ])
 
 
@@ -340,15 +360,253 @@ def check_telas(result):
     return lines, bad
 
 
-PARTS = {"telas": (TELAS, check_telas)}
+MUNDO = r"""
+local function solid(p) -- uma peça, para a foto de estudo
+	local tint = p.Color
+	return { n = p.Name, s = if p:IsA("Part") then p.Shape.Name else "Mesh", z = { p.Size.X, p.Size.Y, p.Size.Z }, c = { p.CFrame:GetComponents() }, k = string.format("%02X%02X%02X", math.round(tint.R * 255), math.round(tint.G * 255), math.round(tint.B * 255)), t = p.Transparency }
+end
+local function solids(parent)
+	local list = {}
+	for _, d in parent:GetDescendants() do if d:IsA("BasePart") then table.insert(list, solid(d)) end end
+	return list
+end
+local ok, err = pcall(function()
+	Locale.Set("pt")
+	r.wrong = {}
+	local function wants(good, why) if not good then table.insert(r.wrong, why) end end
+	player:SetAttribute("LessMotion", true)
+
+	-- 1) o painel da semana: sem quadrilhas publicadas ele é o de sempre; com elas, duas páginas que se alternam sozinhas
+	local boards = buildNode(TREE, map)
+	local data = Instance.new("Folder")
+	data.Name, data.Parent = "Ranking", ReplicatedStorage
+	local function publish(name, list) data:SetAttribute(name, HttpService:JSONEncode(list)) end
+	publish("Now", { { Id = 9, Name = "Rica", Value = 5e9 } })
+	publish("Week", { { Id = 1, Name = "Bia_Relampago", Value = 48210 }, { Id = 2, Name = "Duda", Value = 31000 }, { Id = 3, Name = "Zeca", Value = 900 } })
+	local function shown(name)
+		local gui = boards[name].Screen:FindFirstChildOfClass("SurfaceGui")
+		local list, badges, crowns = {}, 0, 0
+		for i = 1, 10 do
+			local line = gui["Row" .. i]
+			if line.Visible then table.insert(list, line.Place.Text .. " " .. line.PlayerName.Text .. " " .. line.Value.Text) end
+			local badge = line:FindFirstChild("GangBadge")
+			if badge then badges += 1 crowns += if badge:FindFirstChild("Crown") then 1 else 0 end
+		end
+		return { title = gui.Title.Text, rows = list, status = if gui.Status.Visible then gui.Status.Text else "", badges = badges, crowns = crowns }
+	end
+	Config.Gang.Flip = 1.5
+	local Boards = require(Client.RankingBoards)
+	Boards.Start()
+	task.wait(1.8)
+	r.old = shown("Board_Week")
+	publish("Gangs", {})
+	local function waitTitle(title) local t0 = os.clock() while shown("Board_Week").title ~= title and os.clock() - t0 < 6 do task.wait(0.05) end return shown("Board_Week") end
+	r.empty = waitTitle("QUADRILHAS DA SEMANA")
+	publish("Gangs", { { Id = "g1", Look = "Bonde,Pastel,Pombo,1", Value = 312 }, { Id = "g2", Look = "Primos,Capivara,Capivara,4", Value = 207 }, { Id = "g3", Look = "???", Value = 88 } })
+	data:SetAttribute("Crown", "g2")
+	player:SetAttribute("Gang", "g2")
+	r.gangs = waitTitle("QUADRILHAS DA SEMANA")
+	r.thieves = waitTitle("LADRÕES DA SEMANA")
+	r.other = shown("Board_Now")
+	-- a virada, com movimento: as fileiras se fecham e voltam ao tamanho exato
+	local screen = boards.Board_Week.Screen:Clone()
+	screen.Parent = boards
+	player:SetAttribute("LessMotion", nil)
+	local eye = Instance.new("Camera")
+	eye.CFrame, eye.Parent = CFrame.new(screen.Position + Vector3.new(-20, 0, 0), screen.Position), Workspace
+	Workspace.CurrentCamera = eye
+	r.camera = Workspace.CurrentCamera ~= nil
+	local gui = screen:FindFirstChildOfClass("SurfaceGui")
+	local turn = Boards.Pages(screen, data, 1)
+	local size, place = gui.Row2.Size, gui.Row2.Position
+	local thin, busy = 1, false
+	local watch = task.spawn(function() while true do thin = math.min(thin, gui.Row2.Size.Y.Scale / size.Y.Scale) task.wait() end end)
+	local t0 = os.clock()
+	task.spawn(turn)
+	task.wait(0.1)
+	turn() -- no meio da virada: não começa outra
+	publish("Week", { { Id = 1, Name = "Bia_Relampago", Value = 99999 } }) -- chegou dado no meio
+	while gui.Row3.PlayerName.Text ~= "..." and os.clock() - t0 < 5 do task.wait() end
+	task.wait(0.8)
+	r.flip = { thin = thin, seconds = os.clock() - t0, title = gui.Title.Text, same = gui.Row2.Size == size and gui.Row2.Position == place, name = gui.Row1.PlayerName.Text }
+	turn()
+	r.back = { gui.Title.Text, gui.Row1.PlayerName.Text .. " " .. gui.Row1.Value.Text, gui.Row1.Size == size, gui.Row1:FindFirstChild("GangBadge") == nil, gui.Row2.Visible }
+	task.cancel(watch)
+
+	-- 2) a bandeira no portão, com cada cerca, e o emblema na placa
+	Workspace.Plots:Destroy()
+	realPlots.Parent = Workspace
+	local Builder = require(GameFolder.PlotBuilder)
+	local Marks, Signs = require(Client.GangMarks), require(Client.WorldSigns)
+	local people = {}
+	Marks.Find = function(id) return people[id] end
+	local LOOKS = { "Bonde,Pastel,Pombo,1", "Primos,Capivara,Capivara,4", "Turma,Bueiro,Gato,3", "Firma,Madrugada,Coroa,6" }
+	local NAMES = { "DUDA", "Téo_Fujão", "ZecaDoPastel_BR_oficial", "BIA" }
+	local bases = {}
+	for i = 1, 4 do
+		local base = realPlots:FindFirstChild("Plot" .. i)
+		local save = defaultData()
+		save.Fence, save.House = i - 1, i
+		local built = Builder.Build(base, i, save)
+		built.Parent = base
+		people[100 + i] = Instance.new("Folder")
+		people[100 + i]:SetAttribute("Gang", "g" .. i)
+		people[100 + i]:SetAttribute("GangLook", LOOKS[i])
+		base:SetAttribute("Owner", 100 + i)
+		base:SetAttribute("OwnerName", NAMES[i])
+		bases[i] = base
+	end
+	_G.Tela.Players.GetPlayerByUserId = function() return nil end -- o dono da placa não é uma pessoa de verdade
+	task.spawn(Signs.Start)
+	task.wait(1.2)
+	Marks.Scan()
+	local FX = require(Client.FX)
+	r.flags, out.flags = {}, {}
+	for i, base in bases do
+		local folder = FX.Folder():FindFirstChild("GangFlag" .. base.Name)
+		wants(folder ~= nil, "bandeira na base " .. i)
+		if not folder then continue end
+		local anchors = base.Anchors
+		local disc = folder:FindFirstChild("GangPatch")
+		local at = anchors.CFrame:PointToObjectSpace(disc.Position)
+		local pole = anchors.CFrame:PointToObjectSpace(folder.Pole.Position)
+		local count = 0
+		for _, d in folder:GetDescendants() do
+			if d:IsA("BasePart") then
+				count += 1
+				wants(d.Anchored and not d.CanCollide and not d.CanTouch and not d.CanQuery, "peça solta na bandeira " .. d.Name)
+			end
+		end
+		local sign = anchors.OwnerSign
+		local badge = sign:FindFirstChild("GangBadge")
+		r.flags[i] = { x = at.X, y = at.Y, z = at.Z, pole = { pole.X, pole.Z }, parts = count, faces = #disc:GetChildren(), out = anchors.CFrame:VectorToObjectSpace(disc.CFrame.XVector).Z, up = disc.CFrame.YVector.Y,
+			badge = badge ~= nil, crown = badge ~= nil and badge:FindFirstChild("Crown") ~= nil, name = sign["Text"].Text, left = badge and badge.Position.X.Scale, right = sign["Text"].Position.X.Scale + sign["Text"].Size.X.Scale }
+		local gate = base.Built:FindFirstChild("Gate")
+		out.flags[i] = { base = { anchors.CFrame:GetComponents() }, parts = solids(folder), look = LOOKS[i], level = if gate then gate:GetAttribute("Level") else 0 }
+	end
+	-- o vento: a ponta do pano anda e o mastro não
+	local one = FX.Folder():FindFirstChild("GangFlagPlot4")
+	local tips = {}
+	eye.CFrame = CFrame.new(bases[4].Anchors.Position + Vector3.new(0, 10, 0))
+	for k = 1, 8 do Marks.Step(0.15) tips[k] = bases[4].Anchors.CFrame:PointToObjectSpace(one:GetChildren()[#one:GetChildren() - 8].Position).Z end
+	local cloths = {}
+	for _, d in one:GetChildren() do if d.Name == "Cloth" then table.insert(cloths, d) end end
+	local low, high = math.huge, -math.huge
+	for _ = 1, 20 do
+		Marks.Step(0.15)
+		local z = bases[4].Anchors.CFrame:PointToObjectSpace(cloths[#cloths].Position).Z
+		low, high = math.min(low, z), math.max(high, z)
+	end
+	r.wind = { high - low, #cloths }
+	player:SetAttribute("LowGfx", true)
+	local before = cloths[#cloths].CFrame
+	Marks.Step(0.15)
+	r.lowStill = cloths[#cloths].CFrame == before
+	player:SetAttribute("LowGfx", nil)
+	-- a cerca nova refaz no lugar certo; quem sai do bando perde a bandeira e a placa volta ao que era
+	Marks.Scan()
+	r.stays = FX.Folder():FindFirstChild("GangFlagPlot4") == one
+	people[101]:SetAttribute("Gang", nil)
+	people[101]:SetAttribute("GangLook", nil)
+	bases[2].Built:Destroy()
+	local save = defaultData()
+	save.Fence = 3
+	Builder.Build(bases[2], 2, save).Parent = bases[2]
+	Marks.Scan()
+	r.gone = { FX.Folder():FindFirstChild("GangFlagPlot1") == nil, bases[1].Anchors.OwnerSign:FindFirstChild("GangBadge") == nil, bases[1].Anchors.OwnerSign["Text"].Size == UDim2.fromScale(1, 1) }
+	r.moved = bases[2].Anchors.CFrame:PointToObjectSpace(FX.Folder().GangFlagPlot2.Pole.Position).X
+	bases[3]:SetAttribute("Owner", 0)
+	Marks.Scan()
+	r.left = FX.Folder():FindFirstChild("GangFlagPlot3") == nil
+
+	-- 3) o remendo no malote de verdade, no corpo de verdade: o saco e um item da vitrine
+	local Registry, Carry = require(GameFolder.Registry), require(GameFolder.Carry)
+	local quiet = { FireClient = function() end, FireAllClients = function() end }
+	Registry.Remotes = { Event = quiet, Effect = quiet, State = quiet, Buy = {}, NotifyPlayer = function() end, NotifyAll = function() end }
+	Registry.Data = { Get = function(p) return p.profile end }
+	Registry.RateLimit = { Allow = function() return true end }
+	Registry.Plots = { Of = function() return nil end, IsInside = function() return false end, IndexOf = function() return 1 end }
+	Carry.Init()
+	local Real = game:GetService("Players")
+	local rig = Real:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	rig.Name, rig.Parent = "QuadrilhaCheck", Workspace
+	rig:PivotTo(CFrame.new(0, 60, 0))
+	rig.HumanoidRootPart.Anchored = true
+	local noop = { Connect = function() return { Disconnect = function() end } end }
+	local thief = { Name = "Bia", UserId = 1, Parent = Real, Character = rig, CharacterRemoving = noop, profile = { Data = defaultData(), CanSave = true }, GetAttribute = function() return nil end, SetAttribute = function() end }
+	local look = require(Shared.GangRules).Decode(LOOKS[1])
+	r.bags, out.bags = {}, {}
+	for _, load in { { Kind = "bank", Amount = 60 }, { Kind = "bank", Amount = 39000 }, { Kind = "loot", Amount = 750, ShopId = "Pastelaria", Item = "Coxinha", Rarity = "Raro" } } do
+		Carry.Give(thief, load)
+		local bag = rig:FindFirstChild("MaloteBack")
+		wants(bag ~= nil, "o malote nas costas")
+		if not bag then continue end
+		Marks.Dress(bag, look, true)
+		Marks.Dress(bag, look, false) -- de novo: troca, não empilha
+		local n = 0
+		for _, d in bag:GetDescendants() do if d.Name == "GangPatch" then n += 1 end end
+		local patch, torso = bag:FindFirstChild("GangPatch"), rig.UpperTorso
+		local at = patch and torso.CFrame:PointToObjectSpace(patch.Position)
+		local weld = patch and patch:FindFirstChild("GangWeld")
+		table.insert(r.bags, { load = bag:GetAttribute("Load"), n = n, at = at and { at.X, at.Y, at.Z }, back = patch and torso.CFrame:VectorToObjectSpace(patch.CFrame.XVector).Z, wide = patch and patch.Size.Y, loose = patch and patch.Massless and not patch.Anchored, welded = weld and weld.Part0 == bag:FindFirstChild("BagJoint", true).Part1 })
+		table.insert(out.bags, { torso = { torso.CFrame:GetComponents() }, model = { bag:GetPivot():GetComponents() }, scale = bag:GetScale(), parts = solids(bag) })
+		Marks.Dress(bag, nil)
+		wants(bag:FindFirstChild("GangPatch") == nil and bag:FindFirstChild("GangCord") == nil, "sem bando não tem remendo")
+		Carry.Drop(thief, "left")
+	end
+	rig:Destroy()
+end)
+if not ok then out.fatal = tostring(err) end
+return answer_(out)
+"""
+
+
+def check_mundo(result):
+    r = result["r"]
+    lines, bad = [], 0
+
+    def row(ok, text, got=None):
+        nonlocal bad
+        bad += 0 if ok else 1
+        lines.append(("ok    " if ok else "FALHOU ") + text + ("" if ok else f" (veio {json.dumps(got, ensure_ascii=False)[:600]})"))
+
+    row(not result.get("fatal"), "o roteiro do mundo foi até o fim", result.get("fatal"))
+    row(not r.get("wrong"), "as peças nascem soltas do mundo (sem colisão) e o que não é do bando fica sem marca", r.get("wrong"))
+    old = r.get("old") or {}
+    row(old.get("title") == "TOP DA SEMANA" and len(old.get("rows") or []) == 3 and old.get("badges") == 0, "sem quadrilhas publicadas, o painel da semana é o de sempre e não vira", old)
+    empty = r.get("empty") or {}
+    row(empty.get("title") == "QUADRILHAS DA SEMANA" and empty.get("rows") == [] or empty.get("rows") == {} and empty.get("status", "").startswith("Nenhuma ainda"), "semana sem nenhuma quadrilha: a página diz como montar a sua", empty)
+    gangs = r.get("gangs") or {}
+    row(gangs.get("rows") == ["1 BONDE DO PASTEL 312 pts", "2 OS PRIMOS DA CAPIVARA 207 pts", "3 ... 88 pts"] and gangs.get("badges") == 2 and gangs.get("crowns") == 1, "a página das quadrilhas: lugar, emblema, nome e pontos; a coroa na campeã", gangs)
+    thieves = r.get("thieves") or {}
+    row(thieves.get("title") == "LADRÕES DA SEMANA" and thieves.get("badges") == 0 and len(thieves.get("rows") or []) == 3, "e volta sozinha para a dos ladrões, sem sobra de emblema", thieves)
+    row((r.get("other") or {}).get("title") == "OS MAIS RICOS", "o outro painel não muda", r.get("other"))
+    flip = r.get("flip") or {}
+    row(r.get("camera") is True and flip.get("thin", 1) < 0.35 and flip.get("same") is True and flip.get("title") == "QUADRILHAS DA SEMANA" and flip.get("name") == "BONDE DO PASTEL", "a virada fecha e abre cada fileira, e o tamanho volta exato", [r.get("camera"), flip])
+    row(r.get("back") == ["LADRÕES DA SEMANA", "Bia_Relampago $100 mil", True, True, False] or (r.get("back") or [None])[0] == "LADRÕES DA SEMANA" and r["back"][2:] == [True, True, False], "o dado que chegou no meio da virada aparece na página dele", r.get("back"))
+    flags = r.get("flags") or []
+    row(len(flags) == 4 and all(f["x"] < -5 and 7 < f["y"] < 10 and f["z"] > 33 and f["out"] > 0.6 and f["up"] > 0.99 and f["faces"] >= 2 for f in flags), "a bandeira fica fora do vão do portão, na altura dos olhos da câmera, com o emblema virado para a praça", flags)
+    row(all(f["parts"] <= 22 for f in flags), "no máximo 22 peças por bandeira", [f["parts"] for f in flags])
+    row(all(f["badge"] and 0 <= f["left"] and f["right"] <= 1.001 for f in flags) and [f["crown"] for f in flags] == [False, True, False, False], "o emblema entra ao lado do nome sem sair da placa, e a campeã ganha a coroa", flags)
+    wind = r.get("wind") or [0, 0]
+    row(0.1 < wind[0] < 0.8 and r.get("lowStill") is True, "o pano anda com o vento e fica parado com gráficos baixos", [wind, r.get("lowStill")])
+    row(r.get("stays") is True and r.get("gone") == [True, True, True] and r.get("left") is True and abs((r.get("moved") or 0) + 5.2) < 0.4, "nada é refeito à toa; saiu do bando, a marca some; cerca nova, a bandeira muda de lugar", [r.get("stays"), r.get("gone"), r.get("left"), r.get("moved")])
+    bags = r.get("bags") or []
+    row([b.get("load") for b in bags] == ["Sack", "Sack", "Item"] and all(b["n"] == 1 and b["back"] > 0.5 and b["loose"] and b["welded"] for b in bags), "um remendo só em cada malote, preso nele e virado para quem vem atrás", bags)
+    errors = [q["text"] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Gang|Ranking|WorldSigns|PlotBuilder|Carry|ClientMain)", q["text"])]
+    row(not errors, "o Output fica sem erro nem aviso nosso", errors)
+    return lines, bad
+
+
+SCRIPTS = {"telas": (TELAS, MODULES, GAME), "mundo": (MUNDO, WORLD_MODULES, WORLD_GAME)}
+PARTS = {"telas": check_telas, "mundo": check_mundo}
 
 
 def main():
     wanted = [p for p in PARTS if f"--{p}" in sys.argv] or list(PARTS)
     lines, bad = [], 0
     for part in wanted:
-        body, judge = PARTS[part]
-        script = build_script(body)
+        judge, script = PARTS[part], build_script(part)
         if "--script" in sys.argv:
             print(script)
             continue
@@ -359,9 +617,9 @@ def main():
         result = game_check.run_one(f"das quadrilhas ({part})", script, "200s")
         if result is None:
             return 1
-        if "--dump" in sys.argv and result.get("shots"):
+        if "--dump" in sys.argv:
             with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
-                json.dump({"shots": result["shots"]}, f, ensure_ascii=False)
+                json.dump({k: result[k] for k in ("shots", "flags", "bags") if result.get(k)}, f, ensure_ascii=False)
         more, worse = judge(result)
         lines, bad = lines + more, bad + worse
     if "--script" in sys.argv:

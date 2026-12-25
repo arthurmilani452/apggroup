@@ -1199,3 +1199,12 @@ task.spawn(function()
 		warn("[ClientMain] GangPanel falhou:", err)
 	end
 end)
+-- a marca dela no mundo: o remendo no malote, a bandeira no portão e o emblema na placa da base
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("GangMarks")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] GangMarks falhou:", err)
+	end
+end)
