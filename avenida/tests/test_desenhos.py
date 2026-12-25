@@ -213,7 +213,8 @@ def test_solid_from_where_people_look(name):
 
 ICONS = os.path.join(HERE, "..", "art", "icons")
 SENHA = ("SenhaCoxinha", "SenhaPastel", "SenhaPombo", "SenhaDiamante", "SenhaChave", "SenhaColher", "SenhaMascara", "SenhaNota")
-TRANSPARENT = {n: (256, 256) for n in SENHA}  # nome: tamanho (fundo transparente, o desenho no meio)
+TABS = ("Quadrilha", "BauQuadrilha", "BauQuadrilhaAberto", "MeuCartao", "SenhaDoDia", "Vinganca", "DonoDaRua")  # as abas e os avisos
+TRANSPARENT = {n: (256, 256) for n in SENHA + TABS}  # nome: tamanho (fundo transparente, o desenho no meio)
 
 
 def _image(name):
@@ -305,3 +306,59 @@ def test_golden_frame():
     for p in [(x, y) for x in range(60, 460, 20) for y in (8, 343)] + [(x, y) for y in range(80, 290, 20) for x in (8, 503)]:
         r, g, b, o = im.getpixel(p)
         assert o == 255 and r > 180 and g > 100 and b < 140, (p, r, g, b, o)
+
+
+# na ordem do Config.Gang.Emblems: o jogo escolhe a forma do fundo por ela, (posição - 1) % 3 + 1
+EMBLEMS = ("Pombo", "Capivara", "Tatu", "Gato", "Coxinha", "Mascara", "Chave", "Raio", "Colher", "Porco", "Coroa", "Caveira")
+PATCH = (512, 512)
+
+
+@pytest.mark.parametrize("shape", (1, 2, 3))
+def test_emblem_backdrop(shape):
+    """O fundo do emblema: cinza puro (a cor do bando multiplica), claro no miolo, com o contorno escuro e a volta inteira dentro da imagem."""
+    im = _image(f"EmblemaFundo{shape}")
+    assert im.size == PATCH and im.mode == "RGBA" and _in_asset_ids(f"EmblemaFundo{shape}")
+    r, g, b, alpha = im.split()
+    assert r.tobytes() == g.tobytes() == b.tobytes(), "só cinza"
+    assert all(alpha.getpixel(p) == 0 for p in ((0, 0), (511, 0), (0, 511), (511, 511)))
+    x0, y0, x1, y1 = alpha.point(lambda a: 255 if a > 8 else 0).getbbox()
+    assert min(x0, y0, 512 - x1, 512 - y1) >= 1 and min(x1 - x0, y1 - y0) >= 496, (x0, y0, x1, y1)
+    assert alpha.crop((156, 156, 356, 356)).getextrema()[0] == 255
+    assert r.crop((156, 156, 356, 356)).getextrema()[0] >= 180, "o miolo escuro apaga a cor do bando"
+
+
+@pytest.mark.parametrize("name", EMBLEMS)
+def test_emblem(name):
+    """O emblema: branco, cinza e tinta (nenhuma cor), grande, sem sair da forma de fundo dele."""
+    from PIL import ImageChops, ImageStat
+
+    im = _image("Emblema" + name)
+    assert im.size == PATCH and im.mode == "RGBA" and _in_asset_ids("Emblema" + name)
+    alpha = im.getchannel("A")
+    body = alpha.point(lambda a: 255 if a > 200 else 0)
+    r, g, b = im.convert("RGB").split()
+    high, low = ImageChops.lighter(ImageChops.lighter(r, g), b), ImageChops.darker(ImageChops.darker(r, g), b)
+    assert ImageStat.Stat(ImageChops.subtract(high, low), body).mean[0] <= 14, "tem cor no emblema"
+    light = ImageStat.Stat(im.convert("L").point(lambda v: 255 if v > 170 else 0), body).mean[0] / 255
+    assert light >= 0.3, f"pouca parte clara ({light:.2f}): some em cima do fundo"
+    x0, y0, x1, y1 = body.getbbox()
+    assert max(x1 - x0, y1 - y0) >= 0.6 * 512 and ImageStat.Stat(body).mean[0] / 255 >= 0.15, "pequeno demais"
+    back = _image(f"EmblemaFundo{EMBLEMS.index(name) % 3 + 1}").getchannel("A").point(lambda a: 255 if a > 200 else 0)
+    out = ImageStat.Stat(ImageChops.subtract(body, back)).sum[0] / ImageStat.Stat(body).sum[0]
+    assert out <= 0.01, f"{out:.1%} do desenho fora do remendo"
+
+
+def test_emblems_are_twelve_different_emblems():
+    """Numa etiqueta de 40 pixels, em preto e branco e com a mesma cor de fundo, cada emblema ainda é outro."""
+    import itertools
+
+    from PIL import Image, ImageChops, ImageStat
+
+    far = {}
+    for i, name in enumerate(EMBLEMS):
+        tile = Image.new("RGBA", PATCH, (128, 128, 128, 255))
+        tile.alpha_composite(_image("Emblema" + name))
+        far[name] = tile.convert("L").resize((40, 40), Image.LANCZOS)
+    for a, b in itertools.combinations(EMBLEMS, 2):
+        apart = ImageStat.Stat(ImageChops.difference(far[a], far[b])).mean[0]
+        assert apart >= 17, (a, b, round(apart, 1))
