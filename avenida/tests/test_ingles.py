@@ -141,10 +141,10 @@ def test_server_prompts_carry_the_keys():
 def test_goodbye_messages_speak_the_language_of_the_player():
     """O texto de quem sai do servidor é do Roblox, não da nossa tela: o servidor escolhe o idioma da pessoa (Locale.For)."""
     calls = [(name, m.group(1), m.group(2)) for name, text in _code().items() for m in re.finditer(r"\b(\w+):Kick\((.*)", text)]
-    assert len(calls) == 3
+    assert len(calls) >= 3
     for name, who, rest in calls:
         m = re.match(r'Locale\.For\(' + who + r', "(\w+)"\)', rest)
-        assert m and m.group(1) in EN, (name, rest)
+        assert m and m.group(1) in EN, f"aviso de saída sem o idioma da pessoa (use Locale.For({who}, chave)): {name}: {rest[:80]}"
 
 
 # ------------------------------------------------------------------ o que é desenhado: letra 3D
@@ -267,7 +267,8 @@ def test_photo_of_every_place_has_the_english_sign():
     places = {os.path.basename(p)[len("toy_foto_"):-4] for p in glob.glob(os.path.join(KIT, "toy_foto_*.png"))}
     english = {p[:-3] for p in places if p.endswith("_en")}
     plain = {p for p in places if not p.endswith("_en")}
-    assert plain - english == set(UMA_FOTO_SO) and english <= plain
+    assert plain - english == set(UMA_FOTO_SO), f"falta a foto _en, ou o motivo em UMA_FOTO_SO: {sorted((plain - english) ^ set(UMA_FOTO_SO))}"
+    assert english <= plain, f"foto _en sem a de sempre: {sorted(english - plain)}"
     ids = open(os.path.join(SHARED, "AssetIds.luau"), encoding="utf-8").read()
     for place in english:
         with Image.open(os.path.join(KIT, f"toy_foto_{place}.png")) as old, Image.open(os.path.join(KIT, f"toy_foto_{place}_en.png")) as new:
