@@ -725,4 +725,62 @@ return function(t)
 	local old = reconcile({ Wallet = 700 })
 	t.eq(old.Gang.Id .. ":" .. old.Gang.Week .. ":" .. old.Gang.Points .. ":" .. old.Gang.Took .. ":" .. tostring(old.Gang.NoInvite), "::0:0:false", "o save de antes das quadrilhas")
 	t.eq(reconcile({ Gang = { Id = "x", Week = "2026-52", Points = 9, Took = 1, NoInvite = true } }).Gang.Points, 9, "o de quem já tem bando")
+
+	---------------------------------------------------------------------
+	-- No Studio: o save que abre é o de verdade, e a quadrilha é um ensaio na memória
+	---------------------------------------------------------------------
+	local touched, sent, saves = 0, {}, 0
+	local mine = { Id = "de-verdade", Week = Rules.Week(MONDAY + 2 * DAY), Points = 12, Took = 1, NoInvite = true }
+	local before = deep(mine)
+	local profile = { CanSave = false, Final = false, Data = { Gang = mine, Stats = { Delivered = 9 }, Farm = 5, Weapons = {}, Wallet = 0 } } -- sem acesso à API, o Studio não salva
+	local me = { UserId = -1, DisplayName = "Player1", SetAttribute = function(self: any, name: string, value: any) self[name] = value end }
+	local services: any = {
+		ReplicatedStorage = { Shared = Shared, FindFirstChild = function() return nil end },
+		RunService = { IsStudio = function() return true end },
+		HttpService = { GenerateGUID = function() return "ensaio" end },
+		Players = { GetPlayers = function() return { me } end },
+	}
+	local remote: any = {}
+	local Rehearsal = luau.load(t.readFile("avenida/src/ServerScriptService/Game/Gangs.luau"), {
+		debugName = "GangsStudio",
+		environment = setmetatable({
+			script = { Parent = { Registry = "Registry" } },
+			game = {
+				GetService = function(_, name)
+					touched += if name == "DataStoreService" then 1 else 0
+					return services[name] or error("o Studio pediu o " .. name)
+				end,
+				BindToClose = function() end,
+			},
+			task = { spawn = function() end, wait = function() end, defer = function(fn) fn() end },
+			os = { time = function() return MONDAY + 2 * DAY end, clock = os.clock },
+			require = function(name)
+				return if name == "Registry" then {
+					Data = { Get = function() return profile end, Save = function() saves += 1 end },
+					RateLimit = { Allow = function() return true end },
+					Remotes = { Gangs = remote, Event = { FireClient = function(_, _, kind) table.insert(sent, kind) end } },
+				} else t.require("ReplicatedStorage/Shared/" .. name)
+			end,
+			warn = function(...) error(table.concat({ ... }, " ")) end,
+			print = function() end,
+		}, { __index = getfenv() }) :: any,
+	})()
+	Rehearsal.Init()
+	Rehearsal.OnLoaded(me)
+	t.eq(Rehearsal.State(me).Id, nil, "Studio: o bando de verdade não aparece no ensaio")
+	local made, why, _, state = remote.OnServerInvoke(me, "Create", C.First[1], C.Second[1], C.Emblems[1], 1)
+	t.eq(made and state.Id, "ensaio", "Studio: dá para montar um bando mesmo sem DataStore " .. tostring(why))
+	t.eq(Rehearsal.Score(me, "Bank"), 10, "Studio: os pontos contam")
+	t.eq(Rehearsal.State(me).Points .. ":" .. tostring(Rehearsal.State(me).Place), "10:1", "Studio: e o lugar no placar")
+	for _ = 1, 2 do
+		Rehearsal.Score(me, "Bank")
+	end
+	t.check(table.find(sent, "GangChest") ~= nil and profile.Data.Wallet > 0, "Studio: o baú de 25 abre na hora")
+	remote.OnServerInvoke(me, "Leave")
+	Rehearsal.OnPlayerRemoving(me)
+	t.eq(me.Gang, nil, "Studio: saiu do bando do ensaio")
+	for key, value in before do
+		t.eq(mine[key], value, "Studio: o bando de verdade continua no save, igual: " .. key)
+	end
+	t.eq(touched, 0, "Studio: nenhum DataStore foi aberto")
 end

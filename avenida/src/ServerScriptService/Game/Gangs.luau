@@ -88,7 +88,7 @@ function Gangs.Make(deps: Deps)
 		if not profile or profile.CanSave ~= true or profile.Final == true or type(profile.Data.Gang) ~= "table" then
 			return nil, nil
 		end
-		return profile.Data, profile.Data.Gang
+		return profile.Data, profile.Gang or profile.Data.Gang -- profile.Gang: só no ensaio do Studio (o Init explica)
 	end
 
 	local function safely(what: string, fn: (...any) -> ...any, ...: any)
@@ -825,7 +825,7 @@ function Gangs.Source(): { any }
 	return game:GetService("Players"):GetPlayers()
 end
 
--- no Studio e nas conferências o ranking já usa o fim "_check": o mesmo vale aqui
+-- nas conferências ao vivo o ranking já usa o fim "_check": o mesmo vale aqui
 local function named(name: string): string
 	return name .. (if Registry.Ranking then Registry.Ranking.StoreSuffix else "")
 end
@@ -836,6 +836,42 @@ end
 
 function Gangs.OpenBoard(name: string): any
 	return game:GetService("DataStoreService"):GetOrderedDataStore(named(name))
+end
+
+-- os DataStores do Studio: na memória, somem quando o jogo para
+local function rehearsal(): (name: string) -> any
+	local stores: { [string]: any } = {}
+	return function(name)
+		local store = stores[name]
+		if not store then
+			local data: { [string]: any } = {}
+			store = {}
+			stores[name] = store
+			function store:GetAsync(key: string): any
+				return data[key]
+			end
+			function store:UpdateAsync(key: string, change: (any) -> any): any
+				local new = change(data[key])
+				data[key] = if new == nil then data[key] else new
+				return new
+			end
+			function store:GetSortedAsync(_ascending: boolean, size: number): any
+				local rows = {}
+				for key, value in data do
+					table.insert(rows, { key = key, value = value })
+				end
+				table.sort(rows, function(a, b)
+					return a.value > b.value
+				end)
+				return {
+					GetCurrentPage = function()
+						return table.move(rows, 1, size, 1, {})
+					end,
+				}
+			end
+		end
+		return store
+	end
 end
 
 -- os ganchos dos outros sistemas: um erro daqui nunca segura a entrega, a briga nem a saída de ninguém
@@ -864,6 +900,16 @@ function Gangs.Init()
 		return ReplicatedStorage:FindFirstChild("Ranking")
 	end
 
+	-- No Studio a quadrilha é um ensaio: funciona igual, sem DataStore nenhum. O save que o Studio abre é o de verdade, então o bando que está nele fica
+	-- quieto: um DataStore de teste não acharia a ficha, e a pessoa perderia a quadrilha dela só de abrir o jogo no Studio
+	local studio = game:GetService("RunService"):IsStudio()
+	local played: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- save -> o bando do ensaio
+	if studio then
+		Gangs.Open = rehearsal()
+		Gangs.OpenBoard = rehearsal()
+		print("[Gangs] (Studio) a quadrilha daqui é um ensaio: não fica guardada nem mexe na de verdade")
+	end
+
 	system = Gangs.Make({
 		Store = function(name)
 			return Gangs.Open(name)
@@ -876,7 +922,12 @@ function Gangs.Init()
 			return Gangs.Source()
 		end,
 		Profile = function(player)
-			return Registry.Data.Get(player)
+			local profile = Registry.Data.Get(player)
+			if not (studio and profile) then
+				return profile
+			end
+			played[profile.Data] = played[profile.Data] or { Id = "", Week = "", Points = 0, Took = 0, NoInvite = false }
+			return { CanSave = true, Final = profile.Final, Data = profile.Data, Gang = played[profile.Data] }
 		end,
 		NewId = function()
 			return HttpService:GenerateGUID(false)
