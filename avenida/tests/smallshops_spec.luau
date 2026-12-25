@@ -183,7 +183,7 @@ return function(t)
 	t.check(LootRules.Restore(state, "Arcade", 3, 3), "a polícia devolve")
 	t.eq(LootRules.Value(Config.SmallShops.Arcade.Money, "Epico"), 17600)
 
-	-- o celular: os onze golpes em ordem de prêmio; a lista de antes e a sugestão continuam só com os golpes de antes
+	-- o celular: os doze golpes em ordem de prêmio; a lista de antes e a sugestão continuam só com os golpes de antes
 	local list, names = HeistBook.All(), {}
 	for i, h in list do
 		names[i] = h.Id
@@ -191,8 +191,8 @@ return function(t)
 		t.eq(h.Folder, ShopBook.Folder(h.Id))
 		t.eq(h.Small == true, Config.SmallShops[h.Id] ~= nil)
 	end
-	t.eq(table.concat(names, " "), "Padaria Pastelaria Sorveteria Quiosque Brinquedos MuseuSol Posto Arcade Eletronicos Relojoaria Joalheria")
-	t.eq(#HeistBook.List(), 6)
+	t.eq(table.concat(names, " "), "Padaria Pastelaria Sorveteria Quiosque Brinquedos MuseuSol Posto Arcade Eletronicos Relojoaria Joalheria Cofrao")
+	t.eq(#HeistBook.List(), 7, "as cinco lojas grandes, o Museu e o Banco")
 	-- cada golpe tem o seu desenho, e o desenho existe no Roblox
 	local AssetIds = t.require("ReplicatedStorage/Shared/AssetIds")
 	local seen = {}
@@ -218,9 +218,9 @@ return function(t)
 	end
 
 	-- a rota: entra e sai pela porta da lojinha; de fora dela, ninguém é mandado para a porta errada
-	t.eq(#RouteRules.Doors(), 6)
+	t.eq(#RouteRules.Doors(), 7)
 	local doors = RouteRules.AllDoors()
-	t.eq(#doors, 11)
+	t.eq(#doors, 12)
 	local lane = Config.Route.Lane
 	for _, id in ids do
 		local at = HeistBook.Find(id).At
