@@ -96,7 +96,6 @@ POSES = {
 POSTE = ((8.85, 6.75, -2.15), (-17, -38, -6))  # o meio da mão fechada e a inclinação do poste parado
 ESCAPE = {"E": (-4.08, 18.24, 4.76), "D": (4.6, 18.12, 4.73)}  # a boca de cada cano, no Tronco
 BOCA = (-9.17, 5.7, -1.95)  # o meio da rosquinha na ponta do canhão (a Rosquinheira), de onde sai cada tiro
-NA_TESTA = (-96, 12, 156)  # na continência do Shared/RoboPose, o giro do Cassetete (o Post) que encosta a lâmpada na testa sem atravessar a cabeça
 ESCUDO = [(0, -1.1), (0.66, -0.62), (0.9, 0.05), (0.84, 0.76), (0.42, 0.66), (0, 0.95), (-0.42, 0.66), (-0.84, 0.76), (-0.9, 0.05), (-0.66, -0.62)]
 QUINA = math.radians(76)  # o tubo de cinco lados ainda sai redondo
 LIMITE = 15000
@@ -197,11 +196,8 @@ def janela(m, label, cor, mira, w, h, nu=4, nv=2, canto=0.2, afina=0.0, fora=0.0
     perto = [grade[i][j] for i, j in beirada]
     aneis = [[tuple(p - q * 0.08) for p, q in fim], [tuple(p + q * (fora + 0.06)) for p, q in fim], [tuple(p + q * (fora + 0.06)) for p, q in perto], [tuple(p + q * (fora - 0.02)) for p, q in perto]]
     meio, normal = mira(*onde)
-    dentro = meio - normal * 3
-    centros = [tuple(dentro)] * 3 + [[tuple(p + (p - meio) * 2) for p, _ in perto]]
-    centros[2] = tuple(dentro)
-    casca(m, label, aneis[:3], lambda i, q: borracha, centros=centros[:3])
-    casca(m, label, aneis[2:], lambda i, q: borracha, centros=[centros[3]] * 2)
+    casca(m, label, aneis[:3], lambda i, q: borracha, centros=[tuple(meio - normal * 3)] * 3)
+    casca(m, label, aneis[2:], lambda i, q: borracha, centros=[[tuple(p + (p - meio) * 2) for p, _ in perto]] * 2)  # o degrau para o vidro olha para o meio
     manta(m, label, cor, grade, fora, None, material=material)
 
 
@@ -996,7 +992,7 @@ def cara_distintivo(q, e):
 
 def peca_distintivo():
     m = peca("PecaDistintivo", (-0.45, 0.2, -1.4))
-    cara_distintivo(Sub(m, scale=(1.0,) * 3), "Distintivo")
+    cara_distintivo(m, "Distintivo")
     return m
 
 
