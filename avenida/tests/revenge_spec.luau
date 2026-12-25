@@ -239,4 +239,195 @@ return function(t)
 	local raw = box({ List = { mark(1, 100, T0 - 1) } })
 	R.Clean(raw, T0)
 	t.eq(#raw.List, 1, "o save de verdade só muda quando o servidor escreve")
+
+	-- o servidor, com os perfis e os envios de mentira -------------------------------------------------------------------------------
+	local Revenge = t.require("ServerScriptService/Game/Revenge")
+	Revenge.Warn = function() end
+	local A, B, X = { UserId = 1, DisplayName = "Ana" }, { UserId = 2, DisplayName = "Beto" }, { UserId = 3, DisplayName = "Xico" }
+	local function world()
+		local w: any = { log = {}, now = T0, gang = false }
+		w.profiles = {}
+		for _, who in { A, B, X } do
+			w.profiles[who.UserId] = { Data = { Wallet = 100, Vault = 1000, Farm = 1, Revenge = { List = {}, Paid = {}, Count = 0, Day = 0, Today = 0 } }, CanSave = true, Final = false }
+		end
+		w.system = Revenge.Make({
+			Profile = function(who) return w.profiles[who.UserId] end,
+			Now = function() return w.now end,
+			Same = function() return w.gang end,
+			Marked = function(victim, thief, one, state)
+				table.insert(w.log, victim.DisplayName .. " quer " .. thief.DisplayName .. " " .. one.Took .. " " .. state.Count)
+				if w.broken then error("caiu") end
+			end,
+			Paid = function(who, paid, m)
+				table.insert(w.log, who.DisplayName .. " recebeu " .. paid.Extra .. " de " .. m.Revenge.Id)
+				if w.broken then error("caiu") end
+			end,
+		})
+		-- o que o Invasion e o Carry fazem: tira do cofre, põe o extra no registro, marca; na entrega, paga o normal e depois o extra
+		function w.rob(thief, victim, amount)
+			local m = { Kind = "invasion", Amount = amount, VictimId = victim.UserId, Revenge = w.system.Extra(thief, victim, amount) }
+			w.system.Stolen(thief, victim, amount)
+			return m
+		end
+		function w.home(who, m)
+			w.profiles[who.UserId].Data.Wallet += m.Amount
+			return w.system.OnDelivered(who, m)
+		end
+		function w.wallet(who)
+			return w.profiles[who.UserId].Data.Wallet
+		end
+		function w.save(who)
+			return w.profiles[who.UserId].Data.Revenge
+		end
+		return w
+	end
+
+	local w = world()
+	local m = w.rob(A, B, 400)
+	t.eq(m.Revenge, nil, "a Ana roubou o Beto: ela não tem nada contra ele, sem extra")
+	t.eq(w.save(B).List[1].Id .. " " .. w.save(B).List[1].Name .. " " .. w.save(B).List[1].Took, "1 Ana 400", "e fica marcada no save dele")
+	t.eq(#w.save(A).List, 0, "no dela, nada")
+	t.eq(table.concat(w.log, ","), "Beto quer Ana 400 0", "o cartaz cai na tela dele")
+	t.eq(w.home(A, m), nil, "a entrega dela é a de sempre")
+	-- a vingança: o extra vai no malote, e a carteira só muda na entrega
+	w.now += 600
+	m = w.rob(B, A, 300)
+	t.eq(m.Amount .. " " .. m.Revenge.Extra .. " " .. m.Revenge.For .. " " .. m.Revenge.Id, "300 150 2 1", "o malote leva o normal e, à parte, a metade a mais")
+	t.eq(w.wallet(B), 100, "na mão ainda não vale nada")
+	local got = w.home(B, m)
+	t.eq(got.Extra .. " " .. got.Count .. " " .. got.Stamp .. " " .. tostring(got.New) .. " " .. got.Name, "150 1 1 true Ana", "chegou em casa: o extra e o carimbo")
+	t.eq(w.wallet(B), 100 + 300 + 150, "na carteira")
+	t.eq(w.save(B).Count .. " " .. #w.save(B).List, "1 0", "no save")
+	t.eq(w.system.OnDelivered(B, m), nil, "o mesmo malote de novo: nada")
+	t.eq(w.wallet(B), 550, "paga uma vez só")
+	t.eq(m.Revenge.Done, true, "o registro diz que foi uma vingança paga (a quadrilha pergunta)")
+	t.eq(#w.save(A).List .. " " .. w.save(A).List[1].Id, "1 2", "e agora é a Ana que quer o Beto")
+	-- logo depois, os dois se roubando: nada a mais até passarem as 24 h
+	w.now += 600
+	w.home(A, w.rob(A, B, 200))
+	m = w.rob(B, A, 200)
+	t.eq(m.Revenge, nil, "o Beto já recebeu dela hoje")
+	t.eq(w.wallet(A), 100 + 400 + 200 + 100, "a vingança dela, uma vez")
+	w.now += DAY
+	t.eq(w.rob(B, A, 200).Revenge, nil, "a marca de ontem acabou")
+
+	-- a polícia pegou: perdeu o extra, a marca continua
+	w = world()
+	w.rob(A, B, 400)
+	m = w.rob(B, A, 300)
+	t.eq(m.Revenge.Extra, 150, "saiu com o extra")
+	-- (o malote some com a polícia: ninguém chama OnDelivered)
+	t.eq(w.wallet(B) .. " " .. w.save(B).Count .. " " .. #w.save(B).List, "100 0 1", "sem entrega: sem extra, sem carimbo, e a marca continua")
+	w.now += 300
+	t.eq(w.rob(B, A, 100).Revenge.Extra, 50, "e dá para tentar de novo")
+	-- outra pessoa pegou o malote do chão: o extra não é dela
+	t.eq(w.home(X, m), nil, "o Xico levou o malote: só o normal")
+	t.eq(w.wallet(X) .. " " .. w.save(X).Count, "400 0", "sem extra e sem carimbo")
+	t.eq(w.home(B, m).Extra, 150, "voltou para a mão do Beto: vale")
+	-- dois malotes de vingança contra a mesma pessoa: só o primeiro que chega paga
+	w = world()
+	w.rob(A, B, 400)
+	local first, second = w.rob(B, A, 300), w.rob(B, A, 300)
+	t.eq(w.home(B, first).Extra, 150, "o primeiro")
+	t.eq(w.home(B, second), nil, "o segundo: já foi pago")
+	t.eq(w.wallet(B), 100 + 600 + 150, "uma vez só")
+	-- quadrilha
+	w = world()
+	w.gang = true
+	w.rob(A, B, 400)
+	t.eq(#w.save(B).List .. " " .. #w.log, "0 0", "da mesma quadrilha: não marca nem avisa")
+	-- o ladrão que entra para a quadrilha depois de marcado não rende o extra
+	w = world()
+	w.rob(A, B, 400)
+	w.gang = true
+	t.eq(w.rob(B, A, 300).Revenge, nil, "agora são da mesma quadrilha: sem extra")
+	-- nem se entrou com o malote na mão
+	w = world()
+	w.rob(A, B, 400)
+	m = w.rob(B, A, 300)
+	w.gang = true
+	t.eq(w.home(B, m).Extra, 150, "o malote que já estava na rua vale: ele já tinha se vingado")
+	-- quem não salva: não marca, não leva extra, não recebe
+	for _, bad in { { CanSave = false }, { Final = true } } :: { any } do
+		w = world()
+		for k, v in bad do w.profiles[2][k] = v end
+		w.rob(A, B, 400)
+		t.eq(#w.save(B).List .. " " .. #w.log, "0 0", "perfil que não salva: sem marca")
+		w = world()
+		w.rob(A, B, 400)
+		m = w.rob(B, A, 300)
+		for k, v in bad do w.profiles[2][k] = v end
+		t.eq(w.home(B, m), nil, "nem extra")
+		t.eq(w.save(B).Count, 0, "nem conta")
+	end
+	w = world()
+	w.profiles[2] = nil
+	t.eq(w.system.Extra(B, A, 300), nil, "sem perfil: sem extra")
+	w.system.Stolen(A, B, 300)
+	t.eq(w.system.State(B), nil, "e sem State")
+	-- o depois quebrado não desfaz nem repete
+	w = world()
+	w.broken = true
+	w.rob(A, B, 400)
+	t.eq(#w.save(B).List, 1, "marcado mesmo com o aviso caído")
+	m = w.rob(B, A, 300)
+	t.eq(w.home(B, m).Extra .. " " .. w.wallet(B), "150 550", "pago mesmo com o carimbo caído")
+	t.eq(w.home(B, m), nil, "e uma vez só")
+	-- save antigo (sem o campo): funciona do mesmo jeito
+	w = world()
+	w.profiles[2].Data.Revenge = nil
+	w.rob(A, B, 400)
+	t.eq(w.save(B).List[1].Id, 1, "save antigo: marca")
+	-- o malote de outra coisa, sem extra ou com lixo no lugar dele
+	for _, other in { { Kind = "shop", Amount = 5 }, { Kind = "invasion", Amount = 5, Revenge = "lixo" }, { Kind = "invasion", Amount = 5, Revenge = { For = 2, Id = 1, Extra = 0 / 0 } } } :: { any } do
+		t.eq(w.system.OnDelivered(B, other), nil, "malote comum: nada")
+	end
+	-- o que vai para a tela
+	w = world()
+	w.rob(A, B, 400)
+	local seen = w.system.State(B)
+	t.eq(seen.Count .. " " .. #seen.List .. " " .. seen.List[1].Id .. " " .. seen.List[1].Name .. " " .. seen.List[1].Took, "0 1 1 Ana 400", "a marca")
+	t.eq(seen.List[1].Until - T0 .. " " .. seen.List[1].From - T0, "86400 0", "até quando, e que já paga")
+	w.home(B, w.rob(B, A, 100))
+	w.rob(A, B, 50)
+	seen = w.system.State(B)
+	t.eq(seen.Count .. " " .. seen.List[1].From - T0, "1 86400", "marcada de novo: a tela sabe que só volta a pagar amanhã")
+	t.eq(#w.log, 3, "sem cartaz desta vez: marcou, marcou, pagou (o último roubo não promete nada)")
+	t.eq(w.save(B).List[1].Until, T0 + DAY, "o State não muda o save")
+
+	-- onde entra no jogo -------------------------------------------------------------------------------------------------------------
+	local function code(path)
+		return (string.gsub(t.readFile("avenida/src/" .. path), "%-%-[^\n]*", ""))
+	end
+	local function has(path, text, msg)
+		t.check(string.find(code(path), text, 1, true) ~= nil, msg)
+	end
+	local invasion = code("ServerScriptService/Game/Invasion.luau")
+	local give = string.match(invasion, "local function giveBag.-\nend\n") or ""
+	t.check(string.find(give, 'Revenge = hook("Revenge", "Extra", player, owner, amount)', 1, true) ~= nil, "o extra entra no registro do malote")
+	local steal = string.match(invasion, "local function tryVaultSteal.-\nend\n") or ""
+	local at1, at2 = string.find(steal, "if not giveBag", 1, true), string.find(steal, 'hook("Revenge", "Stolen", player, st.owner, amount)', 1, true)
+	t.check(at1 ~= nil and at2 ~= nil and at2 > at1, "e só marca depois que o malote saiu")
+	local carry = code("ServerScriptService/Game/Carry.luau")
+	local deliver = string.match(carry, "local function deliver%(.-\nend\n") or ""
+	t.check(string.find(deliver, "Registry.Revenge.OnDelivered, player, m", 1, true) ~= nil, "a entrega paga")
+	local _, calls = string.gsub(carry, "Registry%.Revenge", "")
+	t.eq(calls, 2, "e em nenhum outro lugar do malote (a conferência e a chamada, na entrega)")
+	t.check(string.find(string.match(carry, "local function releaseVisuals.-\nend\n"), 'SetAttribute("Juros", nil)', 1, true) ~= nil, "sem malote, sem carimbo nele")
+	t.check(string.find(string.match(carry, "function Carry%.Give.-\nend\n"), "record.Revenge.For == player.UserId", 1, true) ~= nil, "o carimbo só bate no malote de quem se vinga")
+	has("ServerScriptService/Game/Data.luau", "Revenge = { List = {}, Paid = {}, Count = 0, Day = 0, Today = 0 }", "o campo novo tem padrão no save")
+	has("ServerScriptService/Main.server.luau", '"Revenge"', "o Main liga a vingança")
+	has("ServerScriptService/Game/Economy.luau", "Registry.Revenge.State(player)", "a tela recebe as marcas")
+	for _, field in t.require("ReplicatedStorage/Shared/RebirthRules").Reset do
+		t.check(field ~= "Revenge", "a ficha limpa não apaga os carimbos")
+	end
+	-- nada à venda
+	for id in Config.Store.Items do
+		t.check(string.find(string.lower(id), "ving") == nil and string.find(string.lower(id), "reveng") == nil, "nada de vingança na loja de Robux: " .. id)
+	end
+	for _, lang in { "pt", "en" } do
+		for _, key in { "REVENGE_WARN" } do
+			t.check((Strings :: any)[lang][key] ~= nil, "falta " .. lang .. "." .. key)
+		end
+	end
 end

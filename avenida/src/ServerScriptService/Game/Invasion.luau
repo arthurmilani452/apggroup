@@ -160,14 +160,16 @@ local function push(player: Player)
 	end
 end
 
-local function hook(system: string, fn: string, ...: any)
+local function hook(system: string, fn: string, ...: any): any
 	local mod = Registry[system]
 	if mod and type(mod[fn]) == "function" then
-		local ok, err = pcall(mod[fn], ...)
-		if not ok then
-			warn("[Invasion] " .. system .. "." .. fn .. " falhou:", err)
+		local ok, result = pcall(mod[fn], ...)
+		if ok then
+			return result
 		end
+		warn("[Invasion] " .. system .. "." .. fn .. " falhou:", result)
 	end
+	return nil
 end
 
 -- segurar o prompt: o servidor confere o tempo (pedido sem segurar de verdade não vale)
@@ -846,7 +848,8 @@ local function giveBag(player: Player, amount: number, owner: Player): boolean
 	if not carry then
 		return false
 	end
-	local ok, given = pcall(carry.Give, player, { Kind = "invasion", Amount = amount, VictimId = owner.UserId })
+	-- Revenge: o dono está marcado por ter roubado este jogador? O extra viaja no registro, à parte, e só vale na entrega
+	local ok, given = pcall(carry.Give, player, { Kind = "invasion", Amount = amount, VictimId = owner.UserId, Revenge = hook("Revenge", "Extra", player, owner, amount) })
 	if ok then
 		return given == true
 	end
@@ -905,6 +908,7 @@ local function tryVaultSteal(index: number, player: Player): boolean
 		Registry.Remotes.Event:FireClient(st.owner, "VaultRobbed", { thief = player.UserId, plot = index })
 		Registry.Remotes.Event:FireClient(player, "VaultOpened", { plot = index })
 	end
+	hook("Revenge", "Stolen", player, st.owner, amount) -- depois da câmera de segurança: o cartaz de PROCURADO na tela do dono
 	if Registry.Plots then
 		Registry.Plots.SetSignAttributes(st.owner)
 	end

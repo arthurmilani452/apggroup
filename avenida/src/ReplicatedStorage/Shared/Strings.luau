@@ -1034,6 +1034,7 @@ return {
 		REVENGE_STAMP_Ferro = "FERRO",
 		REVENGE_STAMP_Ouro = "OURO",
 		REVENGE_STAMP_Fogo = "FOGO",
+		REVENGE_WARN = "{name} QUER VINGANÇA!",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -2062,5 +2063,6 @@ return {
 		REVENGE_STAMP_Ferro = "IRON",
 		REVENGE_STAMP_Ouro = "GOLD",
 		REVENGE_STAMP_Fogo = "FIRE",
+		REVENGE_WARN = "{name} WANTS REVENGE!",
 	},
 }
