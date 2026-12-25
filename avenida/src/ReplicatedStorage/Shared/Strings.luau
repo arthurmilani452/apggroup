@@ -1001,6 +1001,8 @@ return {
 		WHEEL_NOT_NOW = "Com malote ou polícia atrás não dá para subir na roda!",
 		WHEEL_RIDING = "Na roda-gigante não dá para pegar malote!",
 		WHEEL_JUMP = "PULA!",
+		-- o labirinto do Bairro Nobre (builder/labirinto.py): a placa do arco da frente
+		MAZE_SIGN = "JARDIM DA MADAME",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -1996,5 +1998,7 @@ return {
 		WHEEL_NOT_NOW = "No wheel rides with a loot bag or the cops after you!",
 		WHEEL_RIDING = "You can't grab a loot bag on the Ferris wheel!",
 		WHEEL_JUMP = "JUMP!",
+		-- the hedge maze in the Uptown zone (builder/labirinto.py): the sign on the front arch
+		MAZE_SIGN = "MADAME'S GARDEN",
 	},
 }

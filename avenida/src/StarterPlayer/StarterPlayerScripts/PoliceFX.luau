@@ -396,7 +396,7 @@ function PoliceFX.On(data: any)
 	if data.Move == "Mood" and model and type(data.Kind) == "string" then
 		local head = partOf(model, "Head")
 		if head then
-			Mood.Pop(data.Kind, head, S.Up, true)
+			Mood.Pop(data.Kind, head, S.Up, true, data.Sure == true)
 		end
 	elseif data.Move == "Trip" then
 		word(Locale.T("POLICE_TRIP"), X.TripSize)

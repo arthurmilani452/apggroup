@@ -3224,6 +3224,20 @@ Config.Models = {
 	BecoArcade = 0,
 	GatoBandido = 0,
 	PlacaMolhado = 0,
+	-- o Jardim da Madame, o labirinto do Bairro Nobre (art/blender/Labirinto.py). 0 = ainda não enviado: ficam os blocos
+	SebeReta = 0,
+	SebeLonga = 0,
+	SebeFalsa = 0,
+	SebeQuina = 0,
+	SebeArco = 0,
+	PodaPombo = 0,
+	PodaGato = 0,
+	PodaCapivara = 0,
+	QuepePerdido = 0,
+	MadameEstatua = 0,
+	PlacaMadame = 0,
+	CaminhoNobre = 0,
+	CanteiroNobre = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -4418,5 +4432,17 @@ Config.Train = {
 for _, name in { "TremApito", "TremPorta", "TremTombo" } do
 	(Config.Sounds :: any)[name] = ""
 end
+
+-- O JARDIM DA MADAME, o labirinto de cerca viva do Bairro Nobre onde se despista a polícia (builder/labirinto.py, Shared/MazeRules, Game/Maze e
+-- MazeFX). O desenho e o lugar são lidos do mapa (Workspace.Map.Labirinto); aqui só as contas.
+Config.Maze = {
+	Patience = 0.5, -- sem ver a pessoa, o policial desiste nesta parte do Config.Police.GiveUpAfter (15 s: aqui, 7,5 s desde que a viu pela última vez)
+	Look = 0.8, -- (s) chegou onde a viu e ela não está à vista: para e olha para os lados
+	Pace = 0.7, -- perdido, anda nesta parte da velocidade dele
+	Ask = 2.4, -- (s) entre dois "?" do mesmo policial
+	Body = 1.2, -- (studs) a folga do corpo dele até a cerca
+}
+Config.Police.Moods.Lost = "Pergunta" -- perdeu a pessoa de vista: o desenhinho de "?"
+Config.Mood.Icons.Pergunta = "mood_pergunta"
 
 return Config

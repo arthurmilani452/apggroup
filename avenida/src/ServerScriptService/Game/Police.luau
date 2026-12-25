@@ -18,6 +18,8 @@
 	- Chased: a cada passo, Chase.Report("police", quem algum policial persegue); nunca inclui quem já saiu do jogo.
 	- O bote, o cerco, as falas e o bufar de quem desiste são do PoliceActs, que este módulo chama em poucos pontos (dive, fell, act...).
 	- A viatura que fecha a rua numa perseguição longa é do PoliceCar, chamado no fim de cada passo.
+	- O labirinto do Bairro Nobre é do Maze: a cerca tapa a vista, o golpe e o bote (clearLine), o caminho passa pelos corredores (moveToward) e quem
+	  perde a pessoa de vista procura (Maze.Hunt) e desiste antes.
 	Violência Leve: cassetete, o Humanoid nunca morre.
 ]]
 
@@ -146,6 +148,10 @@ end
 
 -- raycast que ignora os policiais, os seguranças, os personagens e peças sem colisão; true = caminho livre até `to`
 local function clearLine(from: Vector3, to: Vector3, allow: Instance?): boolean
+	local maze = Registry.Maze
+	if maze and not maze.Clear(from, to) then
+		return false -- tem uma cerca viva no meio, mesmo a que a pessoa atravessa
+	end
 	local ignore: { Instance } = { folder }
 	local guards = Workspace:FindFirstChild("Guards")
 	if guards then
@@ -342,6 +348,9 @@ local function dropTarget(o: Officer)
 	o.targetId = nil
 	o.waypoints = nil
 	o.model:SetAttribute("Chasing", false)
+	if Registry.Maze then
+		Registry.Maze.Forget(o)
+	end
 end
 
 local function knockOfficer(o: Officer)
@@ -438,6 +447,9 @@ function Police.OnHit(model: Model, attacker: Player?)
 		o.attackerUntil = now + AI.AttackerMemory
 		o.ignored[attacker.UserId] = nil
 		o.rested = false
+		if Registry.Maze then
+			Registry.Maze.Forget(o) -- perdido no labirinto, agora sabe de onde veio
+		end
 		if canChase(o, attacker) then
 			o.targetId = nil -- o PoliceRules.Pick guarda o alvo que ainda vale: soltar para o agressor passar na frente
 			o.waypoints = nil
@@ -478,11 +490,14 @@ local function computePathAsync(o: Officer, goal: Vector3)
 	end)
 end
 
--- direto até o alvo (a pista da calçada e a rua em linha reta); só trava de verdade pede o PathfindingService
+-- direto até o alvo (a pista da calçada e a rua em linha reta; no labirinto, pelos corredores); só trava de verdade pede o PathfindingService
 local function moveToward(o: Officer, goal: Vector3, now: number)
 	local pos = o.root.Position
 	if flatDist(pos, goal) < 2 then
 		return
+	end
+	if Registry.Maze then
+		goal = Registry.Maze.Way(pos, goal)
 	end
 	if now - o.lastStepAt > AI.Tick * 3 then
 		o.lastPos = pos -- estava parado: o relógio de "travado" começa agora
@@ -738,10 +753,12 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 	d.AttackerUntil = o.attackerUntil
 	d.AlarmShop = alarm
 	d.Target = o.targetId
-	local people = ctx.people
+	local maze = Registry.Maze
+	local seen = if maze then maze.People(o, ctx.people) else ctx.people -- as cercas do labirinto escondem
+	local people = seen
 	if next(o.ignored) ~= nil then
 		people = {}
-		for _, person in ctx.people do
+		for _, person in seen do
 			local untilAt = o.ignored[person.Id]
 			if untilAt and now >= untilAt then
 				o.ignored[person.Id] = nil
@@ -755,6 +772,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 	local picked = PoliceRules.Pick(d, people, now)
 	local target = if picked then ctx.byId[picked] else nil
 	local targetRoot = if target then rootOf(target) else nil
+	local hunt = nil -- perdeu a pessoa de vista no labirinto: o que faz sem saber onde ela está (Maze.Hunt)
 	if picked ~= nil and targetRoot then
 		if picked ~= o.targetId then
 			o.targetId = picked
@@ -762,10 +780,11 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 			o.chaseSince = now
 			PoliceActs.Say(o, "Start")
 		end
-		if (targetRoot.Position - o.root.Position).Magnitude <= P.Near then
+		hunt = if maze then maze.Hunt(o, picked, targetRoot.Position, now) else nil
+		if hunt == nil and (targetRoot.Position - o.root.Position).Magnitude <= P.Near then
 			o.lastNear = now
 		end
-		if PoliceRules.GiveUp(o.lastNear, now + (if Registry.Clima then Registry.Clima.Lost() else 0)) then -- na neblina desiste antes
+		if (hunt and hunt.Quit) or PoliceRules.GiveUp(o.lastNear, now + (if Registry.Clima then Registry.Clima.Lost() else 0)) then -- na neblina desiste antes
 			o.ignored[picked] = now + P.GiveUpAfter -- desistiu: não escolhe de novo por um tempo
 			if o.attackerId == picked then
 				o.attackerId = nil
@@ -792,6 +811,18 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		o.goal = nil
 		o.pantUntil = nil
 		o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone)
+		if hunt then
+			PoliceActs.Lost(o, hunt.Ask == true)
+			if hunt.Slow then
+				o.humanoid.WalkSpeed *= Config.Maze.Pace
+			end
+			if hunt.Goal then
+				moveToward(o, hunt.Goal, now)
+			else
+				stand(o)
+			end
+			return
+		end
 		local dist = (targetRoot.Position - o.root.Position).Magnitude
 		if dist <= P.Reach and now >= o.nextAttack and clearLine(o.root.Position, targetRoot.Position, target.Character) then
 			-- só no passo do golpe ele para; na espera do próximo (Cooldown) segue o alvo, senão quem anda mais devagar abre
