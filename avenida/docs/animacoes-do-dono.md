@@ -196,6 +196,29 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Hack_Abertura` | Item Lendário: a vitrine abrindo, com fumaça e luz dourada. O pedestal tem 5 studs de lado; se quiser fumaça nos quatro cantos, ponha os quatro no mesmo Model | na frente do vidro, embaixo | até 1,5 s |
 | `Hack_Choque` | Item Lendário: o choque de quem errou | na tomada | até 0,6 s |
 | `Hack_Trofeu` | Item Lendário: o item subindo e, depois, levantado para a câmera | no meio do item | até 1 s |
+| `MalaPop` | A mala trancada saltando do caixa (ou da pilha do banco) para a mão de quem roubou | de onde ela sai | até 0,5 s |
+| `MalaLand` | Nas quatro cenas de abrir: a mala cai no meio do tapete da bancada | no tampo, embaixo da mala | até 0,5 s |
+| `MalaTap` | Mala Comum: a batidinha do martelo do Zé | no tampo, embaixo da mala | até 0,3 s |
+| `MalaLock` | Um cadeado estourando: um na Comum, dois na Rara, três na Épica | no tampo, embaixo da mala | até 0,6 s |
+| `MalaLid` | Mala Comum e Rara: a tampa abrindo | no tampo, embaixo da mala | até 1 s |
+| `MalaPrize` | Mala Comum, Rara e Épica: o prêmio chegando na mão | no tampo, embaixo da mala | até 1 s |
+| `MalaLeak` | Mala Rara: a luz azul vazando pela fresta | no tampo, embaixo da mala | até 1 s |
+| `MalaShake` | Mala Rara: a mala dando uma tremida | no tampo, embaixo da mala | até 0,3 s |
+| `MalaClick` | Mala Rara e Lendária: o clique da gazua no cadeado | no tampo, embaixo da mala | até 0,3 s |
+| `MalaSmoke` | Mala Rara: a fumaça azul saindo da boca da mala | no tampo, embaixo da mala | até 1,5 s |
+| `MalaRise` | Mala Rara: o prêmio subindo na coluna de luz | no tampo, embaixo da mala | até 1 s |
+| `MalaDark` | Mala Épica e Lendária: a sala escurecendo | no tampo, embaixo da mala | até 1 s |
+| `MalaBolt` | Mala Épica: o raio preso dentro da mala | no tampo, embaixo da mala | até 0,4 s |
+| `MalaLink` | Mala Épica: cada par de elos da corrente arrebentando | no tampo, embaixo da mala | até 0,3 s |
+| `MalaWind` | Mala Épica: a ventania saindo da mala para cima da pessoa | no tampo, embaixo da mala | até 0,5 s |
+| `MalaBlast` | Mala Épica: a tampa voando | no tampo, embaixo da mala | até 1 s |
+| `MalaSpot` | Mala Lendária: o canhão de luz acendendo em cima da mala | no tampo, embaixo da mala | até 0,5 s |
+| `MalaThump` | Mala Lendária: a mala batendo feito coração | no tampo, embaixo da mala | até 0,3 s |
+| `MalaSlow` | Mala Lendária: cada um dos três cadeados, em câmera lenta | no tampo, embaixo da mala | até 0,6 s |
+| `MalaBloom` | Mala Lendária: a mala abrindo feito flor | no tampo, embaixo da mala | até 1,5 s |
+| `MalaFall` | Mala Lendária: a pessoa caindo sentada com o clarão | no tampo, embaixo da mala | até 0,6 s |
+| `MalaGlory` | Mala Lendária: o prêmio erguido para a câmera | no tampo, embaixo da mala | até 1,5 s |
+| `MalaClap` | Mala Lendária: a palma do Zé, no fim | no tampo, embaixo da mala | até 0,3 s |
 | `Arrancada` | A poeirinha do pé quando alguém arranca correndo (só na tela de quem corre) | no chão, atrás do pé | até 0,5 s |
 | `Freada` | A poeirinha do pé quando quem vinha correndo para de uma vez (só na tela de quem corre) | no chão, na frente do pé | até 0,6 s |
 | `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
@@ -245,6 +268,10 @@ A nuvem é só desenho. Quem decide quem some da polícia é o jogo.
 Os que começam com `Esteira_` são das esteiras refeitas, uma para cada. São os únicos em que a frente importa: eles entram virados como a esteira.
 O lado **-X** do seu Model é o da cara do bicho (a TV, o tubarão) e o **+X** é por onde a pessoa sobe. A lona vai de X = -4 a X = 5, a 0,8 do chão.
 Assim você põe cada emissor no lugar certo: a fumaça no motor, a bolha na poça. Deixe até 15 partículas ao mesmo tempo em cada um.
+
+Os que começam com `Mala` são da mala trancada. O `MalaPop` entra no lugar das nossas estrelinhas. Os outros são das cenas de abrir, na bancada do
+Zé Gazua, e **somam** com os nossos em vez de entrar no lugar. Eles entram virados como a mala: a frente, o lado **-Z** do seu Model, é a pessoa.
+Os cadeados ficam desse lado, a uns 0,7 do tampo. Quem usa "menos movimento" não vê as cenas, então também não vê esses efeitos.
 
 ### Para o celular não travar
 Isto é conselho, o jogo não confere:
