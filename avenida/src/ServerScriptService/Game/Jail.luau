@@ -481,6 +481,9 @@ local real: Deps = {
 	Send = function(player, kind, data)
 		if player.Parent and Registry.Remotes then
 			Registry.Remotes.Jail:FireClient(player, kind, data)
+			if kind == "Rise" then -- a tampa pula para todo mundo que está perto
+				Registry.Remotes.Event:FireAllClients("EscapeAnim", { Kind = "SewerOut", UserId = player.UserId, Model = player.Character, At = data.To.Position })
+			end
 		end
 	end,
 	Log = function(player, won, fields)
