@@ -2184,10 +2184,11 @@ Config.Tutorial = {
 	Enough = 5, -- a partir desta entrega o passo 5 vale como feito
 	FarmLevel = 2, -- passo 4 vale como feito a partir deste nível de Farm
 	-- pílula no topo
-	PillW = 400, PillH = 46, PillWProgress = 520, ProgressW = 150, Gap = 6,
+	PillW = 400, PillH = 46, PillWProgress = 540, ProgressW = 150, PrizeSize = 62, Gap = 6, -- PrizeSize: o desenho do que se compra, na ponta da pílula
 	-- as setas no chão e o marco são os da rota (Config.Route)
 	Arrive = 7, -- perto assim do alvo a seta some (studs)
 	TargetTick = 0.5, -- de quanto em quanto tempo procura o alvo de novo se ele ainda não existe (s)
+	GuideTick = 0.15, Turn = 0.45, -- de quanto em quanto tempo o guia (StartRules.Guide) pensa, e quanto a resposta nova dura antes de trocar a pílula (s)
 	-- seta de tela (passo 4, aponta o botão Base)
 	UiArrow = { W = 44, H = 34, Bar = { 9, 26 }, Gap = 10, Bounce = 9, BounceTime = 0.4 },
 }
@@ -2207,6 +2208,7 @@ Config.Start = {
 	Wait = 1.5, -- a nota que a tela pegou e o servidor não confirmou volta para o chão
 	Lost = 45, -- mais longe que isto da nota mais perto, as setas do tutorial aparecem de novo
 	EndDelay = 5.5, -- o aviso de que o turbo acabou espera o cartão da primeira entrega e a volta de câmera
+	EndWait = 60, -- e a pessoa sair de casa para a rua, com a máquina já comprada, até no máximo isto
 	-- a nota: Scale = o tamanho dela (1 = 3,3 x 1,9 studs); Lift = a altura do meio; Bob, BobTime = sobe e desce; Spin = graus por segundo;
 	-- Tilt = deitada para trás; nascem em onda, uma a cada Wave, crescendo em Pop; ao pegar, voam para o corpo em Fly; Near = mais longe que isto
 	-- da câmera ficam paradas (gráficos leves: a metade); Above = o chão é procurado de tanto acima dele (abaixo do teto da loja); Glow = a luz

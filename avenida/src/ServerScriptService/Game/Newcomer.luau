@@ -1,7 +1,8 @@
 --[[
 	Newcomer (servidor): o começo de quem é novo (Config.Start; as contas no Shared/StartRules).
 	  • O turbo: até a primeira entrega ele corre a Config.Start.Speed. Quem escreve a velocidade continua sendo o Economy.applyMovement (e o Main,
-	    ao nascer), que perguntam aqui. Na primeira entrega ela volta na hora à da esteira dele, e um aviso conta como correr assim de novo.
+	    ao nascer), que perguntam aqui. Na primeira entrega ela volta na hora à da esteira dele, e um aviso conta como correr assim de novo: não por
+	    cima da compra da máquina, mas quando ele sai de casa para a rua (StartRules.Tell).
 	  • As notas no caminho até a loja do tutorial: este laço confere, pela posição no servidor, por quais ele passou, e paga. Cada uma vale uma vez
 	    por save (data.Trail, um bit por nota): sair e voltar não rende de novo. A tela só desenha, lendo o atributo Trail do jogador.
 	  • Ele nasce virado para a rua, de frente para as notas (o Plots.TeleportHome pergunta).
@@ -26,6 +27,7 @@ local C = Config.Start
 
 type State = {
 	Fast: boolean?, -- está com o turbo
+	Ended: number?, -- quando ele acabou (os.clock), até o aviso sair
 	Last: Vector3?, -- onde estava na última conferência
 	Plot: Instance?, -- o terreno das notas guardadas
 	Trail: { StartRules.Point }?,
@@ -108,15 +110,20 @@ function Newcomer.Step(player: Player)
 			player:SetAttribute("Turbo", true)
 		end
 	elseif state.Fast then
-		-- a primeira entrega: a velocidade volta à da esteira, e daqui a pouco (depois da festa) vem o aviso
-		state.Fast = false
+		-- a primeira entrega: a velocidade volta à da esteira; o aviso espera a hora dele
+		state.Fast, state.Ended = false, os.clock()
 		player:SetAttribute("Turbo", nil)
 		Registry.Economy.RefreshSpeed(player)
-		task.delay(C.EndDelay, function()
+	end
+	local ended = state.Ended
+	if ended then
+		local plot = Registry.Plots and Registry.Plots.Of(player)
+		if StartRules.Tell(os.clock() - ended, tonumber(data.Tutorial) or 0, plot ~= nil and not Registry.Plots.IsInside(player, plot)) then
+			state.Ended = nil
 			if player.Parent and Registry.Remotes then
 				Registry.Remotes.NotifyPlayer(player, "START_TURBO_END", {}, "info")
 			end
-		end)
+		end
 	end
 	if StartRules.Notes(data) then
 		pick(player, state, data)

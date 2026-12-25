@@ -3,11 +3,14 @@
 	As setas que andam no chão e o marco que flutua em cima do alvo, só na tela deste jogador. Usado pelo tutorial e pela rota
 	(TutorialUI, RouteGuide). O caminho vem do Shared/RouteRules; os números, do Config.Route.
 	  Wayfinder.new(nome)               - um guia (setas e marco próprios)
-	  guia:Show(corpo, alvo, x)         - chamar a cada quadro. x = { Color, Icon, Arrive, Arrows }: a menos de Arrive studs do alvo as
-	                                      setas e o marco somem; Arrows = false deixa só o marco
+	  guia:Show(corpo, alvo, x)         - chamar a cada quadro. x = { Color, Icon, Arrive, Arrows, Inside? }: a menos de Arrive studs do alvo as
+	                                      setas e o marco somem; Arrows = false deixa só o marco; Inside = vale dentro da casa também
 	  guia:Hide()  guia:Clear()         - esconde; apaga as peças
 	  Wayfinder.Veil(on)                - esconde todos enquanto uma cena passa (o marco fica por cima de tudo, até do caixa)
-	  Wayfinder.Find(alvo, terreno)     - o Attachment de um golpe (o id dele), de "Base" (a minha) ou de "JunkShop"; nil se não existe
+	  Wayfinder.Find(alvo, terreno)     - o Attachment de um golpe (o id dele), de "Base" (a minha), de "JunkShop", ou, da minha casa, de "Vault" (o
+	                                      cofre, para quem está dentro; na rua, a porta) e de "Exit" (a saída do salão); nil se não existe
+	  Wayfinder.On(peça, altura)        - o Attachment do alvo em cima de uma peça qualquer
+	  Wayfinder.Home(terreno)           - onde a pessoa está: "In" (dentro da própria casa), "Yard" (no próprio terreno) ou nil
 	  Wayfinder.Path(de, até)           - o caminho no chão entre duas posições
 	  Wayfinder.Meters(alvo, terreno)   - a quantos metros a pé o alvo está do jogador (nil sem corpo ou sem alvo)
 ]]
@@ -49,6 +52,10 @@ local function attachmentOn(inst: Instance?, lift: number): Attachment?
 	return if inst and inst:IsA("Attachment") then inst else nil
 end
 
+function Wayfinder.On(inst: Instance?, lift: number): Attachment?
+	return attachmentOn(inst, lift)
+end
+
 local function child(root: Instance?, ...: string): Instance?
 	for _, name in { ... } do
 		root = root and root:FindFirstChild(name)
@@ -56,12 +63,36 @@ local function child(root: Instance?, ...: string): Instance?
 	return root
 end
 
+local function plotOf(plotIndex: number?): (Instance?, number?)
+	local character = player.Character
+	local index = tonumber(character and character:GetAttribute("Plot")) or tonumber(player:GetAttribute("Plot")) or plotIndex
+	return child(Workspace, "Plots", "Plot" .. tostring(index)), index
+end
+
+function Wayfinder.Home(plotIndex: number?): string?
+	local plot, index = plotOf(plotIndex)
+	if index and player:GetAttribute("HomeIn") == index then
+		return "In"
+	end
+	local box, root = child(plot, "Bounds"), child(player.Character, "HumanoidRootPart")
+	if not (box and box:IsA("BasePart") and root and root:IsA("BasePart")) then
+		return nil
+	end
+	local at, half = box.CFrame:PointToObjectSpace(root.Position), box.Size / 2
+	return if math.abs(at.X) <= half.X and math.abs(at.Y) <= half.Y and math.abs(at.Z) <= half.Z then "Yard" else nil
+end
+
 function Wayfinder.Find(goal: string, plotIndex: number?): Attachment?
 	if goal == "Base" then
-		local character = player.Character
-		local index = tonumber(character and character:GetAttribute("Plot")) or tonumber(player:GetAttribute("Plot")) or plotIndex
-		local anchors = child(Workspace, "Plots", "Plot" .. tostring(index), "Anchors")
+		local anchors = child(plotOf(plotIndex), "Anchors")
 		return attachmentOn(child(anchors, "Spawn") or child(anchors, "Vault"), 0)
+	elseif goal == "Vault" then
+		local plot = plotOf(plotIndex)
+		local street = Config.Home.On and Wayfinder.Home(plotIndex) ~= "In" -- o cofre fica no salão: da rua, o caminho é a porta
+		return attachmentOn(if street then child(plot, "Anchors", "Door") else child(plot, "Built", "Vault"), 1)
+	elseif goal == "Exit" then
+		local _, index = plotOf(plotIndex)
+		return attachmentOn(child(Workspace, "Homes", "Home" .. tostring(index), "Exit"), 0)
 	elseif goal == "JunkShop" then
 		local shop = child(Workspace, "Map", "JunkShop")
 		return attachmentOn(shop and shop:FindFirstChild("PromptPoint", true), 0)
@@ -170,8 +201,8 @@ function Wayfinder:pathTo(root: BasePart, goal: Attachment): { RouteRules.Point 
 	return self.path
 end
 
-function Wayfinder:Show(root: BasePart, goal: Attachment, x: { Color: { number }, Icon: string, Arrive: number, Arrows: boolean })
-	if veiled or indoors then
+function Wayfinder:Show(root: BasePart, goal: Attachment, x: { Color: { number }, Icon: string, Arrive: number, Arrows: boolean, Inside: boolean? })
+	if veiled or (indoors and not x.Inside) then
 		self:Hide()
 		return
 	end
