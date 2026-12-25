@@ -238,6 +238,8 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `CorridaPerua` | A largada da corrida: a perua velha freando atravessada atrás da fila. O seu entra no lugar da poeira dos pneus | no meio da perua, no chão, com a frente dela para a calçada | até 1,5 s |
 | `CorridaFita` | A chegada da corrida: a fita arrebentando no peito de quem cruza. O seu entra no lugar do confete; a cena passa em câmera lenta | no rasgo da fita, na altura do peito, com a frente para onde a pessoa corre | até 0,9 s |
 | `CorridaPodio` | O pódio da corrida: a medalha de ouro acabou de chegar no peito de quem ganhou. O seu entra no lugar do confete | em cima da cabeça do 1º lugar, com a frente para a rua | até 2,5 s |
+| `QuadrilhaToque` | Entrou alguém no bando: as mãos se batendo no alto. O quadrinho com os bonecos aparece na tela; o seu efeito toca no mundo, em volta da pessoa | no meio do corpo | até 1 s |
+| `QuadrilhaBau` | O baú da quadrilha estourando a tampa. O baú aparece na tela; o seu efeito toca no mundo, em volta da pessoa | no meio do corpo | até 1,5 s |
 | `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
 | `EsteiraTroca` | Chegou uma esteira nova: a festa grande | no meio da lona | até 2,5 s |
 | `Esteira_Velha` | Faísca na tomada, fumaça no motor, porca pulando fora. **Fica ligado** enquanto alguém corre | no meio da esteira, no chão | sempre ligado |
@@ -289,6 +291,8 @@ Assim você põe cada emissor no lugar certo: a fumaça no motor, a bolha na po�
 Os que começam com `Mala` são da mala trancada. O `MalaPop` entra no lugar das nossas estrelinhas. Os outros são das cenas de abrir, na bancada do
 Zé Gazua, e **somam** com os nossos em vez de entrar no lugar. Eles entram virados como a mala: a frente, o lado **-Z** do seu Model, é a pessoa.
 Os cadeados ficam desse lado, a uns 0,7 do tampo. Quem usa "menos movimento" não vê as cenas, então também não vê esses efeitos.
+
+Os dois que começam com `Quadrilha` também **somam** com os nossos. Só quem é do bando vê, na tela dele. Quem usa "menos movimento" não vê.
 
 ### Para o celular não travar
 Isto é conselho, o jogo não confere:

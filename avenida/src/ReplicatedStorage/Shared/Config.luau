@@ -4622,6 +4622,9 @@ Config.Gang = {
 	-- a bandeira no pilar do portão da base (GangMarks), em studs: Gate = o vão do portão; Top = o alto do pano; Wave = { altura, aperto, pressa } da
 	-- onda; Move = até onde o pano se mexe; Far e PatchFar = até onde se vê o emblema dela e o do malote
 	Flag = { Gate = 8, Pole = 10.4, Top = 10, Cloth = { 4.6, 3.1 }, Strips = 10, Badge = 2.5, Wave = { 0.2, 1.25, 3 }, Move = 120, Far = 260, PatchFar = 110 },
+	-- as duas cenas (GangFX, contas no Shared/GangActs): quantas moedas voam do baú e quantos bonecos no toque, e com gráficos baixos; Wait = até quando a
+	-- cena espera a tela ficar livre (s; depois vira aviso); Card, a altura do quadrinho e a largura dele por quantidade de gente; Stage = o palco do baú
+	Fx = { Coins = 16, LowCoins = 6, Bodies = 6, LowBodies = 3, Wait = 25, Still = 2.4, DisplayOrder = 19, Card = { H = 330, W = { 380, 460, 520, 580, 640, 680 } }, Stage = { 640, 560 } },
 	Rate = 4, -- pedidos por segundo por jogador
 	Event = { New = "quadrilha_criada", Join = "quadrilha_entrou", Chest = "quadrilha_bau" }, -- Analytics (o valor do baú é o nível)
 }

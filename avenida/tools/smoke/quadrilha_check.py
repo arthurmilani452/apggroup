@@ -5,6 +5,7 @@ Confere as QUADRILHAS num servidor do Roblox de verdade (Open Cloud, Luau Execut
     python3 avenida/tools/smoke/quadrilha_check.py              # tudo (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/quadrilha_check.py --telas      # só as telas (com --dump <a.json> guarda as árvores, para desenhar o estudo)
     python3 avenida/tools/smoke/quadrilha_check.py --mundo      # o painel da praça que vira, o remendo no malote, a bandeira no portão e a placa
+    python3 avenida/tools/smoke/quadrilha_check.py --cenas      # o toque no alto e o baú abrindo, com bonecos de verdade de vários tamanhos
     python3 avenida/tools/smoke/quadrilha_check.py --script     # só imprime o script Luau que seria enviado
 
 Telas: o mesmo motor do screens_check, com o Game/Gangs de verdade do outro lado: cada botão da tela faz o pedido ao servidor, e a tela mostra o que ele
@@ -29,6 +30,8 @@ MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "PhonePanel"
 GAME = ("Gangs", "Models", "Registry")
 WORLD_MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "GangBadge", "GangMarks", "RankingBoards", "WorldSigns")
 WORLD_GAME = ("Carry", "PlotBuilder", "Models", "Registry", "Remotes", "Data", "RateLimit")
+SCENE_MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "ScreenTurn", "GangBadge", "GangFX")
+SCENE_GAME = ("Models", "Registry")
 REAL = ("Malote", "Cerca1", "Cerca2", "Cerca3", "Portao1", "Portao2", "Portao3", "ItemCoxinha")  # os modelos de verdade que esta conferência carrega
 
 
@@ -42,7 +45,7 @@ def fakes():
 
 def client_source(name):
     text = screens_check.client_source(name)
-    if name == "GangPanel":
+    if name in ("GangPanel", "GangFX"):
         text = screens_check.swap(text, 'ReplicatedStorage:WaitForChild("Remotes")', "(_G.Tela.Remotes :: any)", name)
     return text
 
@@ -598,8 +601,206 @@ def check_mundo(result):
     return lines, bad
 
 
-SCRIPTS = {"telas": (TELAS, MODULES, GAME), "mundo": (MUNDO, WORLD_MODULES, WORLD_GAME)}
-PARTS = {"telas": check_telas, "mundo": check_mundo}
+CENAS = r"""
+local ok, err = pcall(function()
+	Locale.Set("pt")
+	r.wrong = {}
+	local function wants(good, why) if not good then table.insert(r.wrong, why) end end
+	local FXG, Acts, Rules = require(Client.GangFX), require(Shared.GangActs), require(Shared.GangRules)
+	_G.Tela.RunService.RenderStepped = game:GetService("RunService").Heartbeat -- no servidor não existe o quadro da tela
+	local VIEWS = { cel = Vector2.new(812, 375), pc = Vector2.new(1280, 720), pe = Vector2.new(390, 844) }
+	local look = Rules.Decode("Bonde,Pastel,Pombo,1")
+
+	-- o que está no quadro 3D, para a foto: a câmera e as peças
+	local function world(frame)
+		local w, list = frame:FindFirstChildOfClass("WorldModel"), {}
+		local function add(d, who)
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				local mesh = d:FindFirstChildOfClass("SpecialMesh")
+				table.insert(list, { n = d.Name, s = if mesh then "Egg" elseif d:IsA("Part") then d.Shape.Name else "Mesh", q = { d.Size.X, d.Size.Y, d.Size.Z }, c = { d.CFrame:GetComponents() }, k = d.Color:ToHex(), who = who, t = if d.Transparency > 0 then d.Transparency else nil })
+			end
+		end
+		local n = 0
+		for _, o in w:GetChildren() do
+			if o:IsA("Model") then
+				local doll = o.Name ~= "Lid"
+				n += if doll then 1 else 0
+				for _, d in o:GetDescendants() do add(d, if doll then n else 0) end
+			else
+				add(o, 0)
+			end
+		end
+		return { cam = { frame.CurrentCamera.CFrame:GetComponents() }, fov = frame.CurrentCamera.FieldOfView, parts = list }
+	end
+	local function photo(name, size, build, times)
+		view = VIEWS[size]
+		local gui = Instance.new("ScreenGui")
+		gui.Name, gui.Parent = "Foto", playerGui
+		local shot = build(gui)
+		for tag, at in times do
+			shot.Paint(at)
+			for _, d in gui:GetDescendants() do if d:IsA("ViewportFrame") then dolls[d] = world(d) end end
+			out.shots[name .. "_" .. tag] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = round(dump(gui)) }
+		end
+		gui:Destroy()
+		return shot
+	end
+
+	-- 1) o toque: bonecos R15 de tamanhos diferentes, e um R6; as mãos dos vizinhos se encontram de verdade
+	local Real = game:GetService("Players")
+	local function rig(i, tall, wide, kind)
+		local desc = Instance.new("HumanoidDescription")
+		desc.HeightScale, desc.WidthScale, desc.DepthScale, desc.HeadScale = tall, wide, wide, 1
+		local m = Real:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType[kind or "R15"])
+		m.Name, m.Parent = "Pessoa" .. i, Workspace
+		m:PivotTo(CFrame.new(i * 8, 80, 0))
+		m.HumanoidRootPart.Anchored = true
+		return m
+	end
+	local people = { rig(1, 1, 1), rig(2, 0.9, 0.8), rig(3, 1.05, 1), rig(4, 1, 0.75), rig(5, 0.95, 1), rig(6, 1.05, 0.9) }
+	local six = rig(7, 1, 1, "R6")
+	-- a distância entre a palma de um e o ponto do encontro, medida nas peças do quadro
+	local function reach(models)
+		local gui = Instance.new("ScreenGui")
+		gui.Parent = playerGui
+		local shot = FXG.Five(gui, models, look, "TESTE")
+		if not shot then return nil end
+		shot.Paint(Acts.Meet)
+		local bodies = {}
+		for _, m in gui:FindFirstChild("Scene", true):FindFirstChildOfClass("WorldModel"):GetChildren() do table.insert(bodies, m) end
+		local worst, floor = 0, math.huge
+		local function palm(m, side)
+			local hand = m:FindFirstChild(side .. "Hand") or m:FindFirstChild(side .. " Arm")
+			return if hand.Name == side .. "Hand" then hand.Position else hand.CFrame * Vector3.new(0, -hand.Size.Y * 0.42, 0)
+		end
+		for i = 1, #bodies - 1 do worst = math.max(worst, (palm(bodies[i], "Right") - palm(bodies[i + 1], "Left")).Magnitude) end
+		for n = 0, 40 do
+			shot.Paint(n / 20)
+			for _, m in bodies do
+				for _, d in m:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 1 then
+						wants(d.CFrame.Position == d.CFrame.Position, "número quebrado no boneco")
+						if string.find(d.Name, "Foot") then floor = math.min(floor, d.Position.Y - d.Size.Y / 2) end
+					end
+				end
+			end
+		end
+		local count = #bodies
+		gui:Destroy()
+		return { worst, floor, count }
+	end
+	r.reach = {}
+	for n = 1, 6 do
+		local list = {}
+		for i = 1, n do list[i] = people[i] end
+		r.reach[n] = reach(list)
+	end
+	r.old = reach({ people[1], six, people[2] })
+	player:SetAttribute("LowGfx", true)
+	r.low = reach(people)
+	player:SetAttribute("LowGfx", nil)
+
+	local function five(n, words) local list = {} for i = 1, n do list[i] = people[i] end return function(gui) return FXG.Five(gui, list, look, words) end end
+	photo("cel_toque2", "cel", five(2, "DUDA_DO_TATU ENTROU NO BANDO!"), { a = 0.19, b = 0.58, c = 1.24 })
+	photo("cel_toque4", "cel", five(4, "VOCÊ ENTROU NO BANDO!"), { b = 0.6 })
+	photo("pc_toque6", "pc", five(6, "DUDA_DO_TATU ENTROU NO BANDO!"), { b = 0.6 })
+	photo("pe_toque3", "pe", five(3, "DUDA_DO_TATU ENTROU NO BANDO!"), { b = 0.6 })
+
+	-- 2) o baú, nos mesmos tamanhos de tela
+	local prize = { Level = 2, Count = 1, Money = 12345, Next = 150 }
+	local function chest(data) return function(gui) return FXG.Chest(gui, look, data) end end
+	photo("cel_bau", "cel", chest(prize), { a = 0.44, b = 0.72, c = 0.96, d = 1.16, e = 1.9 })
+	photo("pc_bau", "pc", chest({ Level = 5, Count = 3, Money = 48.2e6 }), { e = 1.9 })
+	photo("pe_bau", "pe", chest(prize), { e = 1.9 })
+	player:SetAttribute("LessMotion", true)
+	local calm = photo("cel_parado", "cel", chest(prize), { a = 0, b = 2 })
+	local calmFive = photo("cel_toque_parado", "cel", five(3, "VOCÊ ENTROU NO BANDO!"), { a = 0, b = 2 })
+	r.calm = { calm.Length, calmFive.Length, HttpService:JSONEncode(out.shots.cel_parado_a.tree) == HttpService:JSONEncode(out.shots.cel_parado_b.tree), HttpService:JSONEncode(out.shots.cel_toque_parado_a.tree) == HttpService:JSONEncode(out.shots.cel_toque_parado_b.tree) }
+	player:SetAttribute("LessMotion", nil)
+
+	-- 3) a vez delas: os eventos do servidor, a espera, e a polícia que chega no meio
+	view = VIEWS.cel
+	local events = signal()
+	_G.Tela.Remotes = { WaitForChild = function() return { OnClientEvent = events } end }
+	local column = Instance.new("Frame")
+	column.Parent = playerGui
+	FXG.Start({ Host = column })
+	attributes:SetAttribute("GangLook", "Bonde,Pastel,Pombo,1")
+	player.Character = people[1]
+	local folk = { [1] = player, [2] = { UserId = 2, Character = people[2] }, [3] = { UserId = 3, Character = people[3] }, [4] = { UserId = 4 } }
+	_G.Tela.Players.GetPlayerByUserId = function(_, id) return folk[id] end
+	local cast = FXG.Cast({ 1, 2, 3, 4, 99 }, 2)
+	r.cast = {}
+	for i, m in cast do r.cast[i] = m.Name end
+	local function on() return playerGui:FindFirstChild("SceneGang") ~= nil end
+	local function lasts() local t0 = os.clock() while not on() and os.clock() - t0 < 2 do task.wait() end local t1 = os.clock() while on() and os.clock() - t1 < 6 do task.wait() end return os.clock() - t1 end
+	local function said(from) local list = {} for i = from + 1, #toasts do table.insert(list, toasts[i]) end return table.concat(list, " | ") end
+	local before = #toasts
+	events:Fire("GangJoined", { Id = 2, Name = "Duda", Look = "Bonde,Pastel,Pombo,1", Here = { 1, 2, 3, 4 } })
+	events:Fire("GangChest", prize) -- as duas de uma vez: uma depois da outra
+	r.first = lasts()
+	r.second = lasts()
+	task.wait(0.1)
+	r.after = said(before)
+	-- começou a fuga no meio: a cena some na hora
+	before = #toasts
+	events:Fire("GangChest", { Level = 5, Count = 1, Money = 9 })
+	task.wait(0.8)
+	r.playing = on()
+	attributes:SetAttribute("Chased", true)
+	r.cut = lasts()
+	-- sem vez nenhuma, vira aviso
+	Config.Gang.Fx.Wait = 0.8
+	events:Fire("GangChest", { Level = 3, Count = 1, Money = 2500, Next = 280 })
+	events:Fire("GangJoined", { Id = 2, Name = "Duda", Look = "Bonde,Pastel,Pombo,1", Here = { 1, 2 } })
+	task.wait(2.2)
+	r.told = said(before)
+	r.quiet = not on()
+	attributes:SetAttribute("Chased", nil)
+	r.junk = pcall(function() for _, data in { nil, 7, {}, { Look = "???" } } do FXG.On("GangJoined", data) end end)
+	task.wait(1)
+	-- os bonecos de verdade não saíram do lugar nem perderam nada
+	for i, m in people do wants((m.HumanoidRootPart.Position - Vector3.new(i * 8, m.HumanoidRootPart.Position.Y, 0)).Magnitude < 0.1 and m.Parent == Workspace, "boneco mexido") end
+	for _, m in people do m:Destroy() end
+	six:Destroy()
+end)
+if not ok then out.fatal = tostring(err) end
+return answer_(out)
+"""
+
+
+def check_cenas(result):
+    r = result["r"]
+    lines, bad = [], 0
+
+    def row(ok, text, got=None):
+        nonlocal bad
+        bad += 0 if ok else 1
+        lines.append(("ok    " if ok else "FALHOU ") + text + ("" if ok else f" (veio {json.dumps(got, ensure_ascii=False)[:600]})"))
+
+    row(not result.get("fatal"), "o roteiro das cenas foi até o fim", result.get("fatal"))
+    row(not r.get("wrong"), "os bonecos do quadrinho são cópias: os de verdade ficam como estavam", r.get("wrong"))
+    reach = r.get("reach") or []
+    row(len(reach) == 6 and all(q and q[2] == i + 1 for i, q in enumerate(reach)), "um boneco por pessoa do bando, de 1 a 6", reach)
+    row(all(q[0] < 0.12 for q in reach if q), "as mãos dos vizinhos se encontram, com corpos de tamanhos diferentes", reach)
+    row(all(q[1] > -0.15 for q in reach if q), "nenhum pé entra no chão", reach)
+    old = r.get("old") or [9, -9, 0]
+    row(old[0] < 0.35 and old[2] == 3, "o boneco antigo (R6) também bate na mão", old)
+    row((r.get("low") or [0, 0, 0])[2] == 3, "gráficos baixos: três bonecos", r.get("low"))
+    row(r.get("calm") == [2.4, 2.4, True, True], "menos movimento: a mesma foto do começo ao fim", r.get("calm"))
+    row(sorted(r.get("cast") or []) == ["Pessoa1", "Pessoa2", "Pessoa3"], "só entra no quadrinho quem está no servidor com boneco", r.get("cast"))
+    row(abs((r.get("first") or 0) - 2) < 0.25 and abs((r.get("second") or 0) - 2.6) < 0.25, "o toque dura 2 s e o baú 2,6 s, um depois do outro", [r.get("first"), r.get("second")])
+    row(r.get("after") == "PRÓXIMO BAÚ: 150 PONTOS", "depois do baú, o aviso com o próximo", r.get("after"))
+    row(r.get("playing") is True and (r.get("cut") or 9) < 0.5, "começou uma fuga no meio: a cena some na hora", [r.get("playing"), r.get("cut")])
+    row(r.get("quiet") is True and r.get("told") == "BAÚ 3 ABERTO: +$2.5K | PRÓXIMO BAÚ: 280 PONTOS | Duda ENTROU NO BANDO!", "sem vez, vira aviso", r.get("told"))
+    row(r.get("junk") is True, "um evento torto não derruba nada", r.get("junk"))
+    errors = [q["text"] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Gang|PanelKit|SceneKit|ClientMain)", q["text"])]
+    row(not errors, "o Output fica sem erro nem aviso nosso", errors)
+    return lines, bad
+
+
+SCRIPTS = {"telas": (TELAS, MODULES, GAME), "mundo": (MUNDO, WORLD_MODULES, WORLD_GAME), "cenas": (CENAS, SCENE_MODULES, SCENE_GAME)}
+PARTS = {"telas": check_telas, "mundo": check_mundo, "cenas": check_cenas}
 
 
 def main():

@@ -1208,3 +1208,12 @@ task.spawn(function()
 		warn("[ClientMain] GangMarks falhou:", err)
 	end
 end)
+-- e as duas cenas dela: o toque no alto quando alguém entra, e o baú da semana abrindo
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("GangFX")) :: any).Start({ Host = toastHost })
+	end)
+	if not ok then
+		warn("[ClientMain] GangFX falhou:", err)
+	end
+end)
