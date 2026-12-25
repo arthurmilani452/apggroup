@@ -168,6 +168,7 @@ return function(t)
 		{ "Arbusto1", "Folha", "54B042" }, { "Arbusto3", "FolhaClara", "64D34F" }, { "ArbustoEsconde", "FolhaClara", "64D34F" },
 		{ "CercaViva", "FolhaClara", "307C3A" }, { "ArcoCercaViva", "FolhaClara", "64D34F" },
 		{ "TopiariaBola", "FolhaClara", "408C46" }, { "TopiariaTorre", "FolhaClara", "408C46" },
+		{ "SebeLonga", "FolhaClara", "7AC654" }, { "SebeArco", "Folha", "50AA4C" }, { "PodaGato", "FolhaClara", "7AC654" }, -- o labirinto
 		{ "CasinhaBairro1", "Telhado", "C83C32" }, { "CasinhaBairro2", "ChamineTopo", "7A483C" }, { "CasinhaBairro3", "Arbusto", "4CA042" },
 		{ "Mansao", "Telhado", "404A64" }, { "Casa1", "Telhado", "969CA0" }, { "Casa2", "Telha", "643A2B" }, { "Casa4", "Ridge", "344264" },
 		{ "TorreRelogio", "Telhado", "D63A34" }, { "PredioFinanceiro1", "Telhado", "606E8C" },

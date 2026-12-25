@@ -30233,7 +30233,7 @@
  },
  {
   "name": "CofraoPredio",
-  "triangles": 18810,
+  "triangles": 18776,
   "limit": 19000,
   "parts": [
    "Aco_B0BAC8",
@@ -30264,7 +30264,7 @@
   "part_centers": {
    "Aco_B0BAC8": [
     0.0,
-    8.307,
+    7.933,
     0.52
    ],
    "Branco_FFFFFF": [
@@ -30334,7 +30334,7 @@
    ],
    "Parafuso_5C6678": [
     0.0,
-    8.26,
+    8.238,
     0.38
    ],
    "Pedra2_CAB38E": [
@@ -30405,7 +30405,7 @@
   ],
   "longest": 93.429,
   "pivot": true,
-  "drawn": 18970,
+  "drawn": 18950,
   "script": "Cofrao.py"
  },
  {
@@ -68771,7 +68771,7 @@
  },
  {
   "name": "PodaGato",
-  "triangles": 1200,
+  "triangles": 1199,
   "limit": 1650,
   "parts": [
    "FolhaClara_7AC654",
@@ -71418,5 +71418,469 @@
   },
   "drawn": 923,
   "script": "SalaoPastelaria.py"
+ },
+ {
+  "name": "BalcaoQuiosque",
+  "triangles": 2956,
+  "limit": 3900,
+  "parts": [
+   "Areia_FCE2B6",
+   "BambuClaro_FFDEB0",
+   "Bambu_EEB884",
+   "Boca_B23040",
+   "Coco_98CE6A",
+   "Corda_FFF3D2",
+   "Friso_62C2BE",
+   "Fundo_4A302E",
+   "Mascara_2A2430",
+   "No_A26A4A",
+   "PalhaEscura_DE9C70",
+   "Pivot",
+   "Prancha_FF947C",
+   "Prancha_FFD468",
+   "Prancha_FFF9EE",
+   "Tabua_C28A60",
+   "Trama_C4986C",
+   "Tubarao_6092C0"
+  ],
+  "part_centers": {
+   "Areia_FCE2B6": [
+    -10.996,
+    0.375,
+    20.95
+   ],
+   "BambuClaro_FFDEB0": [
+    1.35,
+    2.15,
+    20.81
+   ],
+   "Bambu_EEB884": [
+    0.062,
+    2.15,
+    20.896
+   ],
+   "Boca_B23040": [
+    -9.739,
+    4.439,
+    20.95
+   ],
+   "Coco_98CE6A": [
+    10.0,
+    5.59,
+    20.45
+   ],
+   "Corda_FFF3D2": [
+    0.255,
+    1.755,
+    20.9
+   ],
+   "Friso_62C2BE": [
+    0.715,
+    4.993,
+    20.95
+   ],
+   "Fundo_4A302E": [
+    0.0,
+    2.15,
+    22.86
+   ],
+   "Mascara_2A2430": [
+    -10.612,
+    5.995,
+    20.95
+   ],
+   "No_A26A4A": [
+    0.132,
+    4.012,
+    20.893
+   ],
+   "PalhaEscura_DE9C70": [
+    1.33,
+    3.427,
+    20.865
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prancha_FF947C": [
+    0.725,
+    5.996,
+    20.95
+   ],
+   "Prancha_FFD468": [
+    10.574,
+    7.467,
+    20.204
+   ],
+   "Prancha_FFF9EE": [
+    0.62,
+    4.019,
+    20.95
+   ],
+   "Tabua_C28A60": [
+    -12.34,
+    0.86,
+    20.761
+   ],
+   "Trama_C4986C": [
+    0.401,
+    1.74,
+    20.93
+   ],
+   "Tubarao_6092C0": [
+    -9.872,
+    4.85,
+    20.865
+   ]
+  },
+  "min": [
+   -12.92,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   12.95,
+   9.7,
+   23.67
+  ],
+  "center": [
+   0.015,
+   4.825,
+   11.81
+  ],
+  "size": [
+   25.87,
+   9.75,
+   23.72
+  ],
+  "longest": 25.87,
+  "pivot": true,
+  "drawn": 2968,
+  "script": "SalaoQuiosque.py"
+ },
+ {
+  "name": "PisoQuiosque",
+  "triangles": 898,
+  "limit": 1900,
+  "parts": [
+   "Areia_F8DAA8",
+   "DeckClaro_C28A60",
+   "Deck_A26A4A",
+   "Onda_E2BA88",
+   "Pivot",
+   "Toalha_FF947C",
+   "Vao_4A302E"
+  ],
+  "part_centers": {
+   "Areia_F8DAA8": [
+    0.0,
+    0.09,
+    19.1
+   ],
+   "DeckClaro_C28A60": [
+    -0.979,
+    0.1,
+    18.09
+   ],
+   "Deck_A26A4A": [
+    -0.084,
+    0.1,
+    19.06
+   ],
+   "Onda_E2BA88": [
+    -1.556,
+    0.093,
+    18.625
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Toalha_FF947C": [
+    0.0,
+    0.112,
+    13.3
+   ],
+   "Vao_4A302E": [
+    -0.052,
+    0.102,
+    19.12
+   ]
+  },
+  "min": [
+   -42.4,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   42.4,
+   0.139,
+   36.6
+  ],
+  "center": [
+   0.0,
+   0.045,
+   18.275
+  ],
+  "size": [
+   84.8,
+   0.189,
+   36.65
+  ],
+  "longest": 84.8,
+  "pivot": true,
+  "drawn": 981,
+  "script": "SalaoQuiosque.py"
+ },
+ {
+  "name": "SalaoQuiosque",
+  "triangles": 3438,
+  "limit": 4200,
+  "parts": [
+   "BambuClaro_FFDEB0",
+   "Bambu_EEB884",
+   "Ceu0_FFE0A0",
+   "Ceu1_FFBE82",
+   "Ceu2_FF947C",
+   "Ceu3_BA7496",
+   "Corda_FFF3D2",
+   "Espuma_FFF9EE",
+   "MarClaro_62C2BE",
+   "MarFundo_1C6C86",
+   "Mar_3092A2",
+   "Morro_7E5A8A",
+   "MuretaB_C28A60",
+   "No_A26A4A",
+   "Palha_F4BA8E",
+   "Pivot",
+   "Sol_965628_Neon",
+   "Teto_DE9C70",
+   "Vao_4A302E"
+  ],
+  "part_centers": {
+   "BambuClaro_FFDEB0": [
+    0.0,
+    8.65,
+    19.085
+   ],
+   "Bambu_EEB884": [
+    0.0,
+    8.65,
+    19.085
+   ],
+   "Ceu0_FFE0A0": [
+    0.0,
+    12.4,
+    19.085
+   ],
+   "Ceu1_FFBE82": [
+    0.0,
+    9.59,
+    19.085
+   ],
+   "Ceu2_FF947C": [
+    0.0,
+    9.441,
+    19.085
+   ],
+   "Ceu3_BA7496": [
+    0.0,
+    15.4,
+    19.085
+   ],
+   "Corda_FFF3D2": [
+    0.0,
+    10.75,
+    19.075
+   ],
+   "Espuma_FFF9EE": [
+    0.0,
+    6.666,
+    19.085
+   ],
+   "MarClaro_62C2BE": [
+    0.0,
+    5.293,
+    19.085
+   ],
+   "MarFundo_1C6C86": [
+    0.0,
+    7.77,
+    19.085
+   ],
+   "Mar_3092A2": [
+    0.0,
+    7.114,
+    19.085
+   ],
+   "Morro_7E5A8A": [
+    -33.97,
+    11.572,
+    32.055
+   ],
+   "MuretaB_C28A60": [
+    0.0,
+    9.075,
+    19.085
+   ],
+   "No_A26A4A": [
+    0.0,
+    9.075,
+    19.085
+   ],
+   "Palha_F4BA8E": [
+    0.0,
+    11.65,
+    19.085
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sol_965628_Neon": [
+    0.0,
+    10.475,
+    36.53
+   ],
+   "Teto_DE9C70": [
+    0.0,
+    12.006,
+    19.085
+   ],
+   "Vao_4A302E": [
+    0.0,
+    9.075,
+    19.085
+   ]
+  },
+  "min": [
+   -42.5,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   42.5,
+   17.2,
+   36.67
+  ],
+  "center": [
+   0.0,
+   8.575,
+   18.31
+  ],
+  "size": [
+   85.0,
+   17.25,
+   36.72
+  ],
+  "longest": 85.0,
+  "pivot": true,
+  "drawn": 3616,
+  "script": "SalaoQuiosque.py"
+ },
+ {
+  "name": "VivoQuiosque",
+  "triangles": 725,
+  "limit": 1050,
+  "parts": [
+   "Haste_A26A4A",
+   "Haste_EEB884",
+   "Leque_2A2430",
+   "Leque_4C8E4E",
+   "Leque_70B65C",
+   "Leque_825638",
+   "Leque_A8D678",
+   "Leque_FFF9EE",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Haste_A26A4A": [
+    0.019,
+    16.81,
+    13.0
+   ],
+   "Haste_EEB884": [
+    0.0,
+    16.75,
+    12.99
+   ],
+   "Leque_2A2430": [
+    0.0,
+    15.1,
+    12.942
+   ],
+   "Leque_4C8E4E": [
+    0.422,
+    15.292,
+    13.0
+   ],
+   "Leque_70B65C": [
+    0.422,
+    15.292,
+    13.0
+   ],
+   "Leque_825638": [
+    0.0,
+    15.4,
+    13.0
+   ],
+   "Leque_A8D678": [
+    0.422,
+    15.323,
+    13.0
+   ],
+   "Leque_FFF9EE": [
+    0.0,
+    15.04,
+    12.16
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -3.656,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   4.5,
+   17.7,
+   17.28
+  ],
+  "center": [
+   0.422,
+   8.825,
+   8.615
+  ],
+  "size": [
+   8.156,
+   17.75,
+   17.33
+  ],
+  "longest": 17.75,
+  "pivot": true,
+  "spin_axes": {
+   "Leque": {
+    "point": [
+     0.0,
+     15.4,
+     13.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 734,
+  "script": "SalaoQuiosque.py"
  }
 ]

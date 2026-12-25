@@ -112,6 +112,10 @@ end
 
 -- raycast que ignora os seguranças, os personagens e peças sem colisão; true = caminho livre até `to`
 local function clearLine(from: Vector3, to: Vector3, extraIgnore: { Instance }?, allow: Model?): boolean
+	local maze = Registry.Maze
+	if maze and not maze.Clear(from, to) then
+		return false -- tem uma cerca viva do labirinto no meio, mesmo a que a pessoa atravessa
+	end
 	local ignore: { Instance } = { folder }
 	for _, p in Players:GetPlayers() do
 		if p.Character and p.Character ~= allow then
@@ -333,6 +337,9 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 	local pos = root.Position
 	if flatDist(pos, goal) < 2 then
 		return
+	end
+	if Registry.Maze then
+		goal = Registry.Maze.Way(pos, goal) -- no labirinto, pelos corredores
 	end
 	-- estava parado (pausa do passeio, batendo, voltando de tonto): o relógio de "travado" começa agora, senão o
 	-- primeiro passo depois da pausa parece travado e ele pula à toa

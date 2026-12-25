@@ -2146,6 +2146,20 @@ Config.Wheel = {
 	-- graus/s. O servidor confere com folga: Slack studs de distância, High de altura e Late segundos; pousou = chão a até Skin do pé.
 	-- Grip = o guarda-sol, a partir do HumanoidRootPart: o cabo fica nas mãos da pose ParasolFly
 	Fly = { Speed = 34, Fall = 9, Hop = 14, Gravity = 40, Turn = 90, Slack = 24, High = 9, Late = 2.5, Skin = 1.2, Grip = { 0, 2.85, -1.08 } },
+	-- a cena lá de cima (WheelRides.Scene): a câmera (From -> To), para onde ela olha e a lente, em studs do mundo a partir de quem está sentado. Sai
+	-- da cara da pessoa e mostra a avenida até a Cidade Neon; depois, por trás da roda, o mar, o arco e o caminho da praça. Blend e Out: a ida e a volta
+	Scene = {
+		Blend = 0.5, Out = 0.5,
+		Shots = {
+			{ Time = 2.6, From = { -7.4, 1.4, -0.2 }, To = { -17, 9.5, -7 }, Look = { { 0, 0.5, -0.5 }, { 0, 0, -8.5 } }, Lens = { 46, 62 } },
+			{ Time = 2, From = { 15, 13, 22 }, To = { 24, 21, 35 }, Look = { { -34, -12, -46 }, { -34, -16, -46 } }, Lens = { 60, 62 } },
+		},
+	},
+	-- na tela (WheelRide): até Near a roda se mexe em todo quadro; daí até Far, 20 vezes por segundo; mais longe, a cada Slow s. Lever = quanto o siri
+	-- empurra a alavanca (graus); Hop = a altura do pulinho; Open = o guarda-sol abrindo (s); Bank = o corpo deita na curva (graus); Run = a corridinha
+	-- de quem pousa (studs/s); Push = a força que leva o corpo no voo (por unidade de massa); Wall = parede a tantos studs na frente: desce reto;
+	-- Button = o PULA!
+	Look = { Near = 150, Far = 420, Slow = 0.25, Lever = 32, Hop = 2.2, Open = 0.3, Bank = 14, Run = 12, Push = 1200, Wall = 3, Button = { Y = 0.68, W = 300, H = 96 } },
 }
 
 -- Placas no mundo (BillboardGui local)
@@ -3234,6 +3248,20 @@ Config.Models = {
 	BecoArcade = 0,
 	GatoBandido = 0,
 	PlacaMolhado = 0,
+	-- o Jardim da Madame, o labirinto do Bairro Nobre (art/blender/Labirinto.py). 0 = ainda não enviado: ficam os blocos
+	SebeReta = 0,
+	SebeLonga = 0,
+	SebeFalsa = 0,
+	SebeQuina = 0,
+	SebeArco = 0,
+	PodaPombo = 0,
+	PodaGato = 0,
+	PodaCapivara = 0,
+	QuepePerdido = 0,
+	MadameEstatua = 0,
+	PlacaMadame = 0,
+	CaminhoNobre = 0,
+	CanteiroNobre = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -3445,7 +3473,7 @@ Config.Race = {
 	Fold = 2, -- os pórticos murcham
 	-- o percurso, pelo X do mundo: do fim da zona 5 até a boca da praça, pelo meio da pista. A linha é onde o pórtico inflável pisa: nestes dois
 	-- lugares os pés dele cabem na calçada sem nenhum poste, placa ou banco atravessando a perna (test_corrida.py confere)
-	From = 1219.5, To = 76,
+	From = 1219.5, To = 82,
 	Grid = { Behind = 4, Gap = 4.6, PerRow = 9, Back = 5 }, -- os lugares atrás da linha: um do lado do outro
 	-- LARGADA POR VEZ: quem corre mais espera Share da diferença para o mais lento, nunca mais que Most
 	Handicap = { Share = 0.6, Most = 14 },
@@ -3465,6 +3493,37 @@ Config.Race = {
 	Memory = "CorridaRecorde", -- o recorde do dia de todos os servidores mora no MemoryStore com este nome e some sozinho
 	Rate = 4, -- pedidos ao remoto Race por segundo por jogador
 	Event = "corrida", -- no Analytics: em que lugar chegou
+	-- os pórticos infláveis: enchem em Time segundos, passando um pouco do ponto (Over); Flat = quanto sobra em pé quando estão vazios. Os pés ficam na
+	-- calçada (|Z| de Inside a Outside): os pedestres dão a volta por fora em Curve studs, enquanto eles estão de pé
+	Arch = { Time = 1.8, Over = 1.3, Flat = 0.04, Foot = 6.8, Curve = 12, Inside = 24, Outside = 31.6 },
+}
+-- A corrida na tela (StarterPlayerScripts/RaceScreen), em unidades da interface (a escala da tela cuida do resto)
+Config.UI.Race = {
+	-- o cartão do último minuto (o lugar é o HudLayout.Race): Drop = a folga na faixa da barra do Roblox (px) e Free = o que os botões dele ocupam nela;
+	-- Gap = longe dos botões da fuga; Icon e Clear = o tênis e o X; Go = o botão CORRER; Lock = o toque duplo não desfaz o que acabou de fazer (s)
+	W = 326, H = 84, Drop = 4, Free = 190, Gap = 10, Icon = 84, Clear = 44, Go = { 110, 54 }, Lock = 0.6, Keys = { "R", "ButtonY" }, Order = 6,
+	-- o cronômetro, no alto: na tela larga, na faixa da barra do Roblox (o meio dela é livre); na estreita, embaixo dela. Digit e Dot = a largura de cada
+	-- algarismo e da vírgula (fixas: o número não treme); Hold = quanto o resultado fica depois da chegada (s)
+	Watch = { H = 60, Digit = 41, Dot = 22, Line = 26, Top = 5, Wide = 640, Hold = 6 },
+	-- o 3, 2, 1, JÁ! e o VOCÊ SAI EM n: Y = altura na tela; o JÁ! some em Gone segundos; Line = a linha pequena embaixo; Word = o quanto o resultado da
+	-- arrancada fica (s)
+	Count = { Size = 170, Go = 190, Out = 110, Line = 34, Y = 0.36, Pop = 0.5, Gone = 0.75, Word = 1, Order = 23 },
+	-- o botão da arrancada (toque): no lugar do de atacar, de Early segundos antes da vez da pessoa até o fim da janela; nas teclas, a mesma hora
+	Dash = { Early = 3, Size = 104, NameH = 26, Icon = 0.84, Keys = { "Space", "ButtonA" } },
+	Hide = { "AvenidaHud", "AvenidaClock", "AvenidaRoute", "AvenidaTutorial" }, -- as telas que somem durante a corrida
+	PhoneH = 38, -- a linha da corrida em cima dos golpes, no celular do jogo
+}
+-- A corrida no mundo (StarterPlayerScripts/RaceFX): tudo montado na tela de cada um, só enquanto a corrida vale
+Config.FX.Race = {
+	Road = 0.12, -- o alto da pista
+	Near = 240, -- studs: mais longe que isto da câmera, a hélice, as asas da placa e a capivara ficam paradas
+	Board = { W = 13.4, H = 3.8, Y = 20.27, Z = 3.34, PPS = 40, Far = 900 }, -- o painel liso do pórtico, onde se escreve (dos dois lados)
+	Fan = { At = { 27.3, 2.07, 6.1 }, Turns = 2.4 }, -- a hélice do ventiladorzinho: o eixo, no quadro do pórtico, e voltas por segundo
+	Sway = 0.07, -- o balanço enquanto enche (rad)
+	Sign = { Tap = 5, Flap = 19, Wing = 0.5, Foot = 0.3, Button = 0.3 }, -- a placa da praça: o pé bate no último minuto; as asas, nos 10 s finais
+	-- a capivara juíza: do lado da pista (Side), Start studs na frente de quem larga e, Stay segundos depois do começo, na chegada; Cheer = a festa por quem chega
+	Judge = { Side = 20.6, Start = 7, Finish = 3, Stay = 23, Cheer = 2.4, Down = 0.8, Quick = 15 },
+	Bottle = { Ring = 3, Drops = 7, Blue = { 74, 168, 255 }, Glow = { 80, 249, 148 } }, -- a garrafinha: a rodela no chão e as gotas quando se pega
 }
 
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador
@@ -4222,6 +4281,8 @@ Config.Cofrao = {
 	Reach = 3, High = 12, Bag = 5,
 	Values = { Nota = 30000, Moeda = 42000, Ouro = 70000 },
 	Models = { Nota = "CofraoPilhaNota", Moeda = "CofraoPilhaMoeda", Ouro = "CofraoPilhaOuro" },
+	-- o miolo no Blender, que o servidor só empresta às telas enquanto o golpe corre (ModelNames.ServerOnly; as peças dos robôs ficam com ele)
+	Inside = { "CofraoSala", "CofraoRelogio", "CofraoMontanha", "CofraoFuradeira", "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro" },
 	Piles = {
 		{ "Nota", -7, 38.5 }, { "Moeda", -14.5, 41 }, { "Nota", -7, 45 }, { "Moeda", -15, 48.5 }, { "Nota", -7.5, 52 }, { "Moeda", -14.5, 56 }, { "Ouro", -7, 59.5 },
 		{ "Nota", 7, 38.5 }, { "Moeda", 14.5, 39.5 }, { "Nota", 7.5, 45 }, { "Moeda", 15.5, 46 }, { "Nota", 7.5, 51.5 }, { "Ouro", 14, 52.3 }, { "Ouro", 8, 59 },
@@ -4327,13 +4388,15 @@ Config.FX.Shake.PuddleSplash = 0
 -- A TELA E A CENA do Banco (StarterPlayerScripts: CofraoScreen desenha a placa, CofraoGame decide o que ela mostra, CofraoWorld mexe o prédio). Só
 -- o que se vê: nada daqui muda prêmio, tempo ou distância. Studs no quadro do prédio; tempos em segundos desde o começo da cena da porta
 Config.CofraoLook = {
-	-- a placa, num lugar só: no meio de baixo, Gap em cima das armas e do fôlego (tela de referência, 1280 x 720). W = com o botão; Slim = sem ele
+	-- a placa, num lugar só: no pé da tela, Gap em cima das armas (o HudLayout.Plate acha o lugar). Na tela de referência, 1280 x 720: W = com o
+	-- botão; Slim = sem ele; Dial = o mostrador redondo, que passa um pouco da placa
 	Plate = {
-		W = 486, Slim = 372, H = 106, Gap = 10, Dial = 136, Button = { W = 152, H = 84 },
-		Fire = { 255, 98, 40 }, Cool = { 40, 164, 255 }, Zones = { Green = { 72, 200, 92 }, Yellow = { 255, 200, 40 }, Red = { 240, 58, 52 } },
+		W = 504, Slim = 372, H = 100, Gap = 13, Dial = 126, Button = { W = 152, H = 80 },
+		Cool = { 40, 164, 255 }, Zones = { Green = { 72, 200, 92 }, Yellow = { 255, 200, 40 }, Red = { 240, 58, 52 } },
 		Pips = 13, Hurry = 3, -- as pastilhas do mostrador; e os últimos segundos do relógio, em que o número pula
 	},
-	Rest = { W = 392, H = 50, Far = 58 }, -- a contagem de reabrir: só para quem está dentro ou a até Far da porta da rua
+	DisplayOrder = 8, -- em cima do jogo (0) e dos prompts (4), embaixo dos painéis (10) e dos avisos (20)
+	Rest = { W = 396, H = 52, Far = 58 }, -- a contagem de reabrir: só para quem está dentro ou a até Far da porta da rua
 	Watch = 58, -- com o cofre aberto, a contagem da porta fechando também aparece para quem está a até tanto da porta da rua
 	Stay = 2.5, -- quem está furando e dá um passo para trás não perde a placa: só a tantos studs além do que o servidor aceita
 	Wait = 0.7, -- o toque do ESFRIAR aparece na hora; sem a resposta do servidor nesse tempo, o ponteiro volta a dizer a verdade
@@ -4349,10 +4412,12 @@ Config.CofraoLook = {
 		Model = "CofraoFuradeira", Aside = { -14.2, 0, 26.6 }, Turn = -78, Leave = { 0.15, 1.35 }, Hop = 0.55, Hops = 5,
 		Bit = { 0, 4.2, 0.4 }, Dial = { 0, 5.7, -3.62 }, DialTilt = 28, Sweep = 240, Spin = 900, Tremble = 0.035, Tip = { 0, 4.2, 1.2 },
 		Pitch = { 0.95, 1.7 }, -- o motor canta mais fino conforme esquenta
-		Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 2, Life = 0.9, Speed = 3, Spread = 24, Size = { 0.6, 2 }, Alpha = 0.5, Color = { 250, 250, 255 }, Rise = 5, Drag = 1.5 },
+		Dig = 0.5, Hot = { From = 0.8, To = 2.5, Color = { 255, 122, 40 } }, -- quanto ela entra na chapa até o fim; e a brasa em volta da ponta
+		Solid = { At = { 0, 3.5, 24.9 }, Size = { 3.4, 7, 5.6 } }, -- a parede invisível dela, só para quem já saiu de dentro
+		Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 2, Life = 0.9, Speed = 3, Spread = 24, Size = { 0.6, 2 }, Alpha = 0.5, Color = { 250, 250, 255 }, Glow = 0, Rise = 5, Drag = 1.5 },
 		Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 4, Life = 0.35, Speed = 15, Spread = 55, Size = { 0.7, 0 }, Alpha = 0, Color = { 255, 196, 80 }, Glow = 1, Rise = -20, Drag = 2 },
-		Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.8, Speed = 9, Spread = 70, Size = { 1.2, 3.6 }, Alpha = 0.25, Color = { 235, 248, 255 }, Rise = 6, Drag = 2 },
-		Every = { Smoke = 0.28, Spark = 0.16 },
+		Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.8, Speed = 9, Spread = 70, Size = { 1.2, 3.6 }, Alpha = 0.25, Color = { 235, 248, 255 }, Glow = 0, Rise = 6, Drag = 2 },
+		Rate = { Smoke = 7, Spark = 25 }, -- por segundo, soltando
 	},
 	-- a luz dourada que sai do cofre e as moedas que rolam (sem elas nos gráficos leves e no menos movimento)
 	Gold = { Color = { 255, 212, 120 }, At = { 0, 8, 37 }, Range = 44, Bright = 2.6, Rest = 0.7 },
@@ -4379,8 +4444,12 @@ Config.CofraoLook = {
 		Hold = 0.35, -- a tela dele dá o voo por até tanto, até o corpo voltar a ser dela
 	},
 
-	-- as pilhas de cada um: Out = de quanto em quanto sai cada camada; Fly = o voo até o malote; Wait = sem a confirmação do servidor, volta
-	Pile = { Out = 0.05, Fly = 0.22, Wait = 1.5, Pop = 0.35, Wave = 0.03, Sum = { W = 210, H = 50, Up = 5.4, Hold = 1.2, Fade = 0.3 } },
+	-- o que sai da boca do tubo junto com a pessoa, na tela de todo mundo (o efeito CofraoSpit do FX): as moedas (Low, nos gráficos leves)
+	Spit = { Coins = 9, Low = 3, Size = { 0.24, 1.4 }, Speed = { 12, 26 }, Up = { 8, 22 }, Side = 7, Life = 1.8 },
+
+	-- as pilhas de cada um: Out = de quanto em quanto sai cada camada; Fly = o voo até o malote (Back = onde ele fica no corpo); Wait = sem a
+	-- confirmação do servidor, volta. Com a porta aberta elas dão um pulinho em onda: uma a cada Wave, Hop studs, em Pop. Far = de mais longe não se vê
+	Pile = { Out = 0.05, Fly = 0.22, Back = { 0, 0.6, 0.9 }, Wait = 1.5, Pop = 0.35, Wave = 0.05, Hop = 0.8, Far = 120 },
 	Mountain = 4, -- as camadas da montanha do fundo
 	Pig = { Every = 13, Drop = 9.4, Time = 1.1, Back = 1.6 }, -- o porco do telhado engole uma moeda de vez em quando
 	-- a placa pendurada na porta da rua, com o banco descansando (o tamanho, os dois textos e até onde se lê)
@@ -4408,6 +4477,8 @@ Config.Train = {
 		Wait = 1.5, -- (s) para sair do vão e ele ficar livre; passou disso, a porta esquece
 		Doorway = 1.8, -- (studs) o vão: com gente aqui a porta não fecha
 		Bump = 3.6, -- (studs) o policial a até isto da porta fechada deu de cara nela
+		Back = 3.2, Shove = 0.16, -- (studs, s) o baque o joga até isto da porta: no tombo o pé vai 2,73 studs à frente dele, e não a atravessa
+		Lane = 1.2, -- (studs) quanto ele pode cair fora do meio do corredor (mais que isto tem móvel)
 		Half = 3.3, High = 7, -- (studs) a meia largura e a meia altura do vão, com folga
 		Jump = 16, -- (studs) um passo maior que isto é teleporte
 	},
@@ -4428,5 +4499,17 @@ Config.Train = {
 for _, name in { "TremApito", "TremPorta", "TremTombo" } do
 	(Config.Sounds :: any)[name] = ""
 end
+
+-- O JARDIM DA MADAME, o labirinto de cerca viva do Bairro Nobre onde se despista a polícia (builder/labirinto.py, Shared/MazeRules, Game/Maze e
+-- MazeFX). O desenho e o lugar são lidos do mapa (Workspace.Map.Labirinto); aqui só as contas.
+Config.Maze = {
+	Patience = 0.5, -- sem ver a pessoa, o policial desiste nesta parte do Config.Police.GiveUpAfter (15 s: aqui, 7,5 s desde que a viu pela última vez)
+	Look = 0.8, -- (s) chegou onde a viu e ela não está à vista: para e olha para os lados
+	Pace = 0.7, -- perdido, anda nesta parte da velocidade dele
+	Ask = 2.4, -- (s) entre dois "?" do mesmo policial
+	Body = 1.2, -- (studs) a folga do corpo dele até a cerca
+}
+Config.Police.Moods.Lost = "Pergunta" -- perdeu a pessoa de vista: o desenhinho de "?"
+Config.Mood.Icons.Pergunta = "mood_pergunta"
 
 return Config

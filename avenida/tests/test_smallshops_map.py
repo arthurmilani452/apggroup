@@ -4,6 +4,7 @@ import math
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 from collections import Counter
 
 import pytest
@@ -22,7 +23,7 @@ import shops  # noqa: E402
 import small_shops as small  # noqa: E402
 import trampolines  # noqa: E402
 import world  # noqa: E402
-from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _prop, _size, _walk, _workspace  # noqa: E402
+from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _prop, _size, _walk  # noqa: E402
 
 IDS = ["Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria"]
 # o enfeite que estava nos cinco terrenos, e nada além dele: (nome, x do meio)
@@ -43,8 +44,8 @@ SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
 
 @pytest.fixture(scope="module")
 def mapa(tmp_path_factory):
-    ws = _workspace(tmp_path_factory.mktemp("lojinhas"))
-    anchors = list(common.ANCHORS)
+    out = build.build(str(tmp_path_factory.mktemp("lojinhas") / "m.rbxlx"))  # monta aqui: a lista das âncoras tem de ser a deste mapa
+    ws, anchors = next(i for i in ET.parse(out).getroot().findall("Item") if i.get("class") == "Workspace"), list(common.ANCHORS)
     folder = next(i for i in ws.findall("Item") if _name(i) == "SmallShops")
     return ws, folder, {_name(i): i for i in folder.findall("Item")}, anchors
 
@@ -133,21 +134,32 @@ def _hits(lo, hi, rect):
     return hi[0] > cx - w / 2 and lo[0] < cx + w / 2 and hi[2] > cz - d / 2 and lo[2] < cz + d / 2
 
 
+def _inside(sid):
+    """(cx, cz, largura, profundidade) da sala, entre as faces de dentro das paredes, com 0,1 de folga: a caixa de um pilar redondo sobra na quina."""
+    middle = small.SHOPS[sid]["side"] * (small.EDGE + small.DEPTH / 2)
+    return small.center_x(sid), middle, small.W - 2 * small.T - 0.2, small.DEPTH - 2 * small.T - 0.2
+
+
 def test_lots_are_empty(mapa):
-    """Nada do mapa entra no terreno: nem âncora de modelo (com 1 stud de folga), nem peça que se vê ou que colide (fora o chão)."""
+    """Nada do mapa entra no terreno: nem âncora de modelo (com 1 stud de folga), nem peça que se vê ou que colide (fora o chão). Só o beco da
+    Neon (builder/neon_chao.py) encosta, por fora, no Arcade: nasce no pé da parede dos fundos e não passa da parede para dentro da sala."""
     ws, folder, _, anchors = mapa
     mine = {id(i) for i in _walk(folder)}
     names = set(small.max_triangles()) | {kind for side in small.SIDES.values() for kind, _, _ in side}  # e os detalhes das paredes dela
     for sid in IDS:
         cx, cz, w, d = small.footprint(sid)
         near = [(n, p) for n, p, _, _ in anchors if n not in names and _hits(p, p, (cx, cz, w + 2, d + 1))]
-        assert near == [], sid
+        back = (cx, 0.0, small.SHOPS[sid]["side"] * (small.EDGE + small.DEPTH))
+        assert near == ([("BecoArcade", pytest.approx(back))] if sid == "Arcade" else []), sid
     grounds = [i for i in ws.findall("Item") if _name(i) in ("Map", "Plots", "Shops", "BigHeists", "Police")]
-    hits = []
+    alley = {id(p) for root in grounds for m in _walk(root) if _name(m) == "BecoParede" for p in _walk(m)}
+    assert alley, "o beco da Neon sumiu: tire a exceção dele daqui"
+    hits, looked = [], 0
     for root in grounds:
         for p in _walk(root):
-            if p.get("class") not in PART_CLASSES or id(p) in mine or _flag(p, "EditOnly"):
+            if p.get("class") not in PART_CLASSES or id(p) in mine or _attrs(p).get("EditOnly"):  # atributo: o _flag lê propriedade
                 continue
+            looked += 1
             c, s = _pos(p), _size(p)
             r = _prop(p, "CFrame")
             m = [[float(r.find(f"R{i}{j}").text) for j in range(3)] for i in range(3)]
@@ -156,11 +168,38 @@ def test_lots_are_empty(mapa):
             if hi[1] <= small.Y0 or lo[1] > 40 or _name(p) in ("FallbackGround", "Lane"):
                 continue
             for sid in IDS:
-                if _hits(lo, hi, small.footprint(sid)):
+                if _hits(lo, hi, _inside(sid) if id(p) in alley else small.footprint(sid)):
                     hits.append((sid, _name(p), c))
     # a faixa de neon da beira da calçada da Cidade Neon encosta na beira do piso
     hits = [h for h in hits if h[1] != "WalkNeon"]
     assert hits == []
+    assert looked > 5000, "o teste não está olhando o mapa"
+
+
+def test_the_alley_kit_stays_outside_the_arcade():
+    """A BecoArcade (builder/neon_chao.py) é a única âncora de fora aceita no terreno de uma lojinha: é o rodapé, a moldura e o cano da
+    parede de FORA da própria Arcade. A medida, no desenho inteiro dela (cada aresta, de meio em meio stud): nada passa da grossura da parede
+    para dentro da sala, e tudo fica a mais de 15 studs da porta."""
+    pytest.importorskip("bpy")
+    blender = os.path.join(HERE, "..", "art", "blender")
+    if blender not in sys.path:
+        sys.path.insert(0, blender)
+    import Beco
+    import neon_chao
+
+    cx, back = small.center_x("Arcade"), small.EDGE + small.DEPTH
+    assert small.SHOPS["Arcade"]["side"] == 1 and neon_chao.ALLEY == (cx, back, 180)
+    deepest, nearest = 0.0, math.inf
+    for group in Beco.beco_arcade().groups.values():
+        for edge in group["bm"].edges:
+            a, b = (tuple(v.co) for v in edge.verts)
+            steps = max(1, math.ceil(math.dist(a, b) / 0.5))
+            for k in range(steps + 1):
+                x, z = (cx - (a[i] + (b[i] - a[i]) * k / steps) if i == 0 else back - (a[i] + (b[i] - a[i]) * k / steps) for i in (0, 2))
+                deepest = max(deepest, min(small.W / 2 - abs(x - cx), back - z, z - small.EDGE))  # quanto entrou, da face de fora mais perto
+                nearest = min(nearest, math.hypot(x - cx, z - small.EDGE))
+    assert deepest < small.T, deepest
+    assert nearest > 15, nearest
 
 
 def test_lots_keep_their_distance():

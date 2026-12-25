@@ -437,7 +437,7 @@ ROOM_BLOCKS = dict(
         Balcao=[block("Tampa", 0, 6.3, 32.4, (19.2, 8, 0.6), (176, 58, 92), "Fabric"), block("Fecho", 0, 2.6, 24.8, (2.6, 2.2, 0.4), (255, 200, 61), "Metal")],
         Piso=[block("Marmore", 0, 0.05, 28, (83.8, 0.05, 51.8), (244, 240, 234), "Marble")],
         Salao=[block("Friso", 0, 15.8, 53.8, (60, 0.8, 0.4), (255, 200, 61), "Metal")],
-        Vivo=[block("Bailarina", 10.4, 6.3, 29, (1.6, 3.4, 1.6), (150, 160, 184))],
+        Vivo=[block("Bailarina", -10.4, 6.3, 29, (1.6, 3.4, 1.6), (150, 160, 184))],
     ),
 )
 
@@ -465,6 +465,11 @@ MOOD = dict(
     Pastelaria=dict(
         shell={"Lampada_FFDEA0": (150, 104, 56), "Teto": (164, 138, 104), "Forro": (222, 184, 118)},
         inside={"Back_FFD68C": (140, 96, 48), "Light": (92, 108, 114), "Panel_FAFAFA": (112, 104, 92)},
+        pendant=(214, 160, 92),
+    ),
+    Quiosque=dict(
+        shell={"Lampada_FFDEA0": (150, 104, 56), "Forro": (236, 202, 156), "Teto": (196, 164, 122)},
+        inside={"Light": (92, 108, 114), "Panel_FAFAFA": (112, 104, 92)},
         pendant=(214, 160, 92),
     ),
     Posto=dict(

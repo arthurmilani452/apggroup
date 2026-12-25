@@ -335,14 +335,15 @@ def test_lava_pool_blocks_match_the_anchor(mapa):
 
 
 def test_anchor_colors_name_the_model_parts(mapa):
-    """Cada cor que uma âncora do mapa repinta (atributo Color_<Rótulo>) é de um rótulo que o modelo dela tem (o Swaps não acha a peça de
-    um rótulo que não existe): a ArvoreFlorida das praças das zonas fechadas levava Color_FolhaClara, que ela não tem."""
+    """Cada cor que uma âncora do mapa repinta (atributo Color_<Rótulo>, ou Color_<Rótulo>_<RRGGBB> para só as peças daquela cor) acha peça no
+    modelo dela, pela conta do Swaps (o nome da peça começa com aquilo e um "_"): a ArvoreFlorida das praças das zonas fechadas levava
+    Color_FolhaClara, que ela não tem."""
     ws, _, _ = mapa
     stats = rows()
     bad = set()
     for m in _walk(ws):
         attrs = _attrs(m)
         if m.get("class") == "Model" and "Model3D" in attrs and attrs["Model3D"] not in PENDING_MODELS:  # (sem linha ainda: a frente dele confere)
-            labels = {p.split("_")[0] for p in stats[attrs["Model3D"]]["parts"]}
-            bad |= {(attrs["Model3D"], k, _name(m)) for k in attrs if k.startswith("Color_") and k[6:] not in labels}
+            parts = stats[attrs["Model3D"]]["parts"]
+            bad |= {(attrs["Model3D"], k, _name(m)) for k in attrs if k.startswith("Color_") and not any(p.startswith(k[6:] + "_") for p in parts)}
     assert bad == set(), sorted(bad)

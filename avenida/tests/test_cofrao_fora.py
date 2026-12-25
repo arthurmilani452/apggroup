@@ -126,6 +126,31 @@ def test_no_plain_wall_from_any_side(desenho):
     assert any(p[2] > 66.9 and p[1] < 1.2 and abs(p[0]) < 1.5 for p in _verts(m, "Escuro"))
 
 
+def test_door_ring_has_no_gaps(desenho):
+    """Olhando de frente, entre o vão da porta e o tubo dourado só se vê o aro: ele desce até o piso dos dois lados e encosta na beirada do vão, sem
+    fresta que mostre o que tem atrás."""
+    from mathutils import Vector
+
+    tree, labels = _tree(desenho["CofraoPredio"])
+    foot = [(7.2 + 0.1 * k, 0.05 + 0.08 * j) for k in range(18) for j in range(12)]
+    jamb = [(x, 0.05 + 0.35 * j) for x in (7.155, 7.165, 7.175) for j in range(34)]
+    for side in (-1, 1):
+        for x, y in foot + jamb:
+            where, _, index, _ = tree.ray_cast(Vector((side * x, y, -3.0)), Vector((0, 0, 1)), 10.0)
+            assert index is not None and labels[index] in ("Aro", "Friso", "Aco", "Aco2", "Parafuso"), (side * x, y, index and labels[index], where)
+
+
+def test_no_hidden_caps(desenho):
+    """Nenhum modelo tem duas tampas iguais de costas uma para a outra (dois pedaços de parede encostados): ninguém as vê, e elas riscam a emenda."""
+    for name, m in desenho.items():
+        seen = set()
+        for g in m.groups.values():
+            for f in g["bm"].faces:
+                key = frozenset(tuple(round(c, 3) for c in v.co) for v in f.verts)
+                assert key not in seen, (name, g["label"], tuple(f.calc_center_median()))
+                seen.add(key)
+
+
 def test_way_in_is_open(desenho):
     """Quem anda da rua até o saguão não atravessa nada: o vão de 14 x 12 da porta, do primeiro degrau até o fundo da casca."""
     from mathutils import Vector
@@ -235,7 +260,7 @@ def test_builder_knows_where_the_lamps_are(desenho):
     import cofrao
     import swap
 
-    assert swap.NIGHT_BOARDS["CofraoPraca"] == "Lampada"
+    assert swap.NIGHT_BOARDS["CofraoPraca"] == swap.NIGHT_BOARDS["CofraoPredio"] == "Lampada"
     plaza, (wide, tall) = desenho["CofraoPraca"], cofrao.MARK_SIZE
     for u, w in cofrao.MARKS:
         lo, hi = _box([p for p in _verts(plaza, "Lampada") if math.hypot(p[0] - u, p[2] - w) < 3])

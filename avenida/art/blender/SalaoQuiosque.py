@@ -7,7 +7,7 @@
   SalaoQuiosque: a mureta de tábuas pintadas, os mourões de bambu e, por cima, o mar e o pôr do sol; o teto e o beiral são de palha. O outro pé do
     chinelo está com o siri, na parede da prateleira.
 
-O frame é o da âncora Interior<Loja>, como no SalaoEletronicos: a origem no chão, no meio da frente da loja, e z cresce para o fundo. Quem entra olha
+O frame é o das âncoras da loja (builder/interiors.py), como no SalaoEletronicos: a origem no chão, no meio da frente da loja, e z cresce para o fundo. Quem entra olha
 para +z: o -x do modelo fica à direita dele. O ladrão sobe do lado +x do balcão (RobActsBig): ali o tampo é livre até x 7,9.
 
 Rodar: python3 avenida/art/blender/build_all.py SalaoQuiosque"""
@@ -27,16 +27,16 @@ rgb = lp.rgb
 LIVE_TRIS = 900  # a cota do que se mexe, que nunca some de longe
 
 # poucas cores, repetidas de propósito: cada uma vira uma MeshPart (até 18 por modelo). Tons de fim de tarde: na sombra eles escurecem e saturam,
-# por isso aqui são claros e puxados para o mel, nunca para o mostarda
+# por isso aqui são claros e puxados para o rosado, nunca para o mostarda
 WOOD, WOOD_L, WOOD_D = rgb(162, 106, 74), rgb(194, 138, 96), rgb(74, 48, 46)
-BAMBOO, BAMBOO_L, NODE = rgb(232, 186, 122), rgb(253, 224, 168), WOOD
-STRAW, STRAW_L, STRAW_D = rgb(238, 190, 124), BAMBOO_L, rgb(216, 162, 100)
+BAMBOO, BAMBOO_L, NODE = rgb(238, 184, 132), rgb(255, 222, 176), WOOD
+STRAW, STRAW_L, STRAW_D = rgb(244, 186, 142), BAMBOO_L, rgb(222, 156, 112)
 ROPE, ROPE_D = rgb(255, 243, 210), rgb(196, 152, 108)
 SAND, SAND_L, SAND_D = rgb(248, 218, 168), rgb(252, 226, 182), rgb(226, 186, 136)
 CORAL, YELLOW, WHITE, INK = rgb(255, 148, 124), rgb(255, 212, 104), rgb(255, 249, 238), rgb(42, 36, 48)
 SEA, SEA_L, SEA_D = rgb(48, 146, 162), rgb(98, 194, 190), rgb(28, 108, 134)
 DUSK = rgb(255, 224, 160), rgb(255, 190, 130), CORAL, rgb(186, 116, 150)  # o céu do fim de tarde, do horizonte para cima
-SUN, HILL = rgb(222, 136, 66), rgb(126, 90, 138)  # o sol é Neon: em cor média, para brilhar sem estourar
+SUN, HILL = rgb(150, 86, 40), rgb(126, 90, 138)  # o sol é Neon: em cor escura, para brilhar sem estourar
 SHARK, MOUTH = rgb(96, 146, 192), rgb(178, 48, 64)
 LEAF, LEAF_L, LEAF_D, COCO, HUSK = rgb(112, 182, 92), rgb(168, 214, 120), rgb(76, 142, 78), rgb(152, 206, 106), rgb(130, 86, 56)
 
@@ -140,9 +140,11 @@ def surfboard(f):
     f.faces("Prancha", CORAL, skin([top, lip, wide, low, under]))
     f.faces("Friso", SEA_L, skin([line, top]))
     f.flat("Friso", SEA_L, [(-12.2, MID - 0.13), (9.0, MID - 0.13), (9.0, MID + 0.13), (-12.2, MID + 0.13)], TOP + 0.012)
+    for x, w in ((-8.35, 0.5), (-7.55, 0.22)):  # duas faixas atravessadas, perto do bico
+        f.flat("Prancha", CORAL, [(x, MID - 2.1), (x + w, MID - 2.1), (x + w + 1.1, MID + 2.1), (x + 1.1, MID + 2.1)], TOP + 0.022)
     half_n = len(o) // 2
-    for loop, turn in ((line, 1), (under, -1)):  # o tampo e o fundo em tiras de uma beirada à outra: a ponta sobe sem entortar o resto
-        a, b = loop[:half_n + 1], [loop[0]] + loop[:half_n - 1:-1]
+    for ring, turn in ((line, 1), (under, -1)):  # o tampo e o fundo em tiras de uma beirada à outra: a ponta sobe sem entortar o resto
+        a, b = ring[:half_n + 1], [ring[0]] + ring[:half_n - 1:-1]
         strips = [[a[0], a[1], b[1]]] + [[a[i], a[i + 1], b[i + 1], b[i]] for i in range(1, half_n)]
         f.faces("Prancha", WHITE if turn > 0 else CORAL, [q[::-turn] for q in strips])
 
@@ -155,14 +157,17 @@ def counter():
     # o fundo escuro, atrás de tudo: o Counter que colide é invisível e ninguém pode ver através do bambu
     f.quad("Fundo", WOOD_D, 20.4, TOP - 0.4, pos=(0, (TOP - 0.4) / 2, -4.1))
     f.quad("Fundo", WOOD_D, 20.4, TOP - 0.4, pos=(0, (TOP - 0.4) / 2, -4.12), rot=(0, 180, 0))
-    # o bambu: a frente, o lado esquerdo de quem entra (o direito é o tubarão) e as costas
+    # o bambu: a frente, as costas e o lado esquerdo de quem entra (o direito é o tubarão)
     a, b = CANES
     n = round((b - a) / PITCH)
     for i in range(n + 1):
         x = a + (b - a) * i / n
         tone, up = (i * 7 // 3) % 2, rng.uniform(-0.25, 0.25)
         cane(f, x, BACK, 0.0, TOP - 0.4, THICK, (0.36 + 0.5 * abs(up), 1.75 + 0.8 * up), tone, n=5, a1=250 if i == 0 else 180)
-        half(f, ("Bambu", "BambuClaro")[tone], (BAMBOO, BAMBOO_L)[tone], [(THICK, 0.0), (THICK, TOP - 0.4)], x, -4.12, 3, 180, 360)
+    back = f.at((0, 0, -4.12), (0, 180, 0))  # de frente para quem está atrás do balcão: é onde ficam os pedestais
+    for i in range(n + 3):
+        cane(back, -a - (b - a) * i / n, 0.0, 0.0, TOP - 0.4, THICK, (0.9 + 0.35 * (i * 5 % 3), 2.9 + 0.3 * (i * 7 % 4)), (i * 5 // 2) % 2, n=3)
+    rope(back, [(-b - 2.6, 2.3), (-a + 0.4, 2.3)], 0.27, 0.42, 0.66, 0.9)
     for x, h, seed in ((8.62, 1.75, 1), (9.72, 1.0, 2)):  # os dois que o tubarão quebrou
         broken(f, x, BACK, h, THICK, seed)
     side = f.at((a, 0, 0), (0, -90, 0))  # x daqui é Z do balcão
@@ -376,11 +381,10 @@ def floor():
     for s in (1, -1):
         for cx, cz, rx, rz, seed in ((22.0 * s, 4.6, 5.2, 3.4, 1), (20.6 * s, 34.4, 6.2, 2.6, 2)):
             k.flat("Areia", SAND, clip(puddle(cx, cz, rx, rz, seed + (s > 0) * 5), HALL), DECK_Y + 0.012)
-        for i in range(5):  # as ondinhas que o vento deixou na areia, de três em três
-            x, z = (29.0 + 7.5 * rng.random()) * s, 5.2 + 6.3 * i
-            for j, half_w in enumerate((1.5, 2.3, 1.7)):
-                pts = [(x + 0.5 * j + half_w * (q / 2 - 1), -z + 0.78 * (j - 1) + 0.2 * math.cos(math.pi * q)) for q in range(5)]
-                trail(up, "Onda", SAND_D, pts, 0.24)
+        for i in range(5):  # as ondas compridas que o vento deixou na areia, de duas em duas
+            x, z = (30.0 + 5.0 * rng.random()) * s, 5.4 + 6.4 * i
+            ripple(up, x, -z, rng.uniform(3.6, 4.8))
+            ripple(up, x + rng.uniform(1.2, 2.4) * s, -z - 0.85, rng.uniform(2.0, 2.8))
     towel(k.at((0.0, 0, 13.3), (0, 5, 0)))
     # as pegadas: um pé de chinelo, outro descalço, da areia até o balcão
     for i in range(9):
@@ -388,6 +392,12 @@ def floor():
         x, z = -29.0 + 15.6 * t, 25.8 - 6.4 * t + 1.6 * math.sin(3.0 * t)
         step(k, x, z, 68 - 34 * t, 1 if i % 2 else -1)
     return m
+
+
+def ripple(k, x, y, half_w, n=8):
+    """Uma onda da areia: um risco sinuoso que afina nas duas pontas."""
+    mid = [(x + half_w * (2 * i / n - 1), y + 0.2 * math.sin(2 * math.pi * i / n), 0.12 * math.sin(math.pi * i / n) ** 0.6) for i in range(n + 1)]
+    k.decal("Onda", SAND_D, [(a, b - w) for a, b, w in mid[:-1]] + [mid[-1][:2]] + [(a, b + w) for a, b, w in mid[-2:0:-1]])
 
 
 def towel(k):
@@ -695,8 +705,8 @@ def mat(w, x, y, wide, tall):
         w.decal("Teto", STRAW_D, rect(wide, 0.13, x, c + tall * i / n), SKIN + 0.065)
     for q in (-0.3, 0.3):
         w.decal("BambuClaro", BAMBOO_L, rect(0.2, tall, x + wide * q, y), SKIN + 0.08)
-    for y in (c, d):
-        trail(w, "Coral", CORAL, [(a, y), (b, y)], 0.4, SKIN + 0.05, SKIN + 0.15)
+    for edge in (c, d):
+        trail(w, "Coral", CORAL, [(a, edge), (b, edge)], 0.4, SKIN + 0.05, SKIN + 0.15)
     pole(w, a - 0.6, b + 0.6, d + 0.4, 0.26, 0.12, 4.4)
 
 

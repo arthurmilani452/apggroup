@@ -129,6 +129,13 @@ Quanto mais vale a entrega, maior a festa.
 | `KneeSlide` | Entrega grande: o escorregão de joelho de quem fez gol | 1,7 s |
 | `ChineloDance` | Entrega de cinema: a dancinha do chinelo, com o chinelo na mão direita e a outra na cintura | 2,6 s |
 
+**A roda-gigante da Praia**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `WheelSit` | Sentado na meia fruta: braços na beirada, os pés para cima remando um de cada vez, a cabeça passeando pela vista. **Repete** | 4 s |
+| `ParasolFly` | Descendo de guarda-sol: as duas mãos no cabo, lá em cima, e as pernas pedalando no vento. **Repete** | 1,4 s |
+
 Em `SewerDown` e `SewerUp`, para descer ou subir o corpo inteiro, mova a peça **LowerTorso**.
 
 Com a sua animação no `SkateRide`, ela toca sempre igual e a prancha fica parada embaixo do pé. A remada que acompanha a velocidade, o corpo e a prancha tombando na curva, a manobra no pulo e a freada só existem na nossa versão.
@@ -196,8 +203,38 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Hack_Abertura` | Item Lendário: a vitrine abrindo, com fumaça e luz dourada. O pedestal tem 5 studs de lado; se quiser fumaça nos quatro cantos, ponha os quatro no mesmo Model | na frente do vidro, embaixo | até 1,5 s |
 | `Hack_Choque` | Item Lendário: o choque de quem errou | na tomada | até 0,6 s |
 | `Hack_Trofeu` | Item Lendário: o item subindo e, depois, levantado para a câmera | no meio do item | até 1 s |
+| `MalaPop` | A mala trancada saltando do caixa (ou da pilha do banco) para a mão de quem roubou | de onde ela sai | até 0,5 s |
+| `MalaLand` | Nas quatro cenas de abrir: a mala cai no meio do tapete da bancada | no tampo, embaixo da mala | até 0,5 s |
+| `MalaTap` | Mala Comum: a batidinha do martelo do Zé | no tampo, embaixo da mala | até 0,3 s |
+| `MalaLock` | Um cadeado estourando: um na Comum, dois na Rara, três na Épica | no tampo, embaixo da mala | até 0,6 s |
+| `MalaLid` | Mala Comum e Rara: a tampa abrindo | no tampo, embaixo da mala | até 1 s |
+| `MalaPrize` | Mala Comum, Rara e Épica: o prêmio chegando na mão | no tampo, embaixo da mala | até 1 s |
+| `MalaLeak` | Mala Rara: a luz azul vazando pela fresta | no tampo, embaixo da mala | até 1 s |
+| `MalaShake` | Mala Rara: a mala dando uma tremida | no tampo, embaixo da mala | até 0,3 s |
+| `MalaClick` | Mala Rara e Lendária: o clique da gazua no cadeado | no tampo, embaixo da mala | até 0,3 s |
+| `MalaSmoke` | Mala Rara: a fumaça azul saindo da boca da mala | no tampo, embaixo da mala | até 1,5 s |
+| `MalaRise` | Mala Rara: o prêmio subindo na coluna de luz | no tampo, embaixo da mala | até 1 s |
+| `MalaDark` | Mala Épica e Lendária: a sala escurecendo | no tampo, embaixo da mala | até 1 s |
+| `MalaBolt` | Mala Épica: o raio preso dentro da mala | no tampo, embaixo da mala | até 0,4 s |
+| `MalaLink` | Mala Épica: cada par de elos da corrente arrebentando | no tampo, embaixo da mala | até 0,3 s |
+| `MalaWind` | Mala Épica: a ventania saindo da mala para cima da pessoa | no tampo, embaixo da mala | até 0,5 s |
+| `MalaBlast` | Mala Épica: a tampa voando | no tampo, embaixo da mala | até 1 s |
+| `MalaSpot` | Mala Lendária: o canhão de luz acendendo em cima da mala | no tampo, embaixo da mala | até 0,5 s |
+| `MalaThump` | Mala Lendária: a mala batendo feito coração | no tampo, embaixo da mala | até 0,3 s |
+| `MalaSlow` | Mala Lendária: cada um dos três cadeados, em câmera lenta | no tampo, embaixo da mala | até 0,6 s |
+| `MalaBloom` | Mala Lendária: a mala abrindo feito flor | no tampo, embaixo da mala | até 1,5 s |
+| `MalaFall` | Mala Lendária: a pessoa caindo sentada com o clarão | no tampo, embaixo da mala | até 0,6 s |
+| `MalaGlory` | Mala Lendária: o prêmio erguido para a câmera | no tampo, embaixo da mala | até 1,5 s |
+| `MalaClap` | Mala Lendária: a palma do Zé, no fim | no tampo, embaixo da mala | até 0,3 s |
 | `Arrancada` | A poeirinha do pé quando alguém arranca correndo (só na tela de quem corre) | no chão, atrás do pé | até 0,5 s |
 | `Freada` | A poeirinha do pé quando quem vinha correndo para de uma vez (só na tela de quem corre) | no chão, na frente do pé | até 0,6 s |
+| `PuddleSplash` | O policial caindo na poça da Cidade Neon: a água espirrando em volta dele (ele caindo é a animação de sempre) | na água, onde ele cai | até 0,9 s |
+| `PuddleStep` | O espirrinho de cada passo de quem corre por dentro da poça | na água, no pé | até 0,5 s |
+| `TremApito` | O trem do Deserto acordando: o apito | na boca do apito | até 2 s |
+| `TremFumaca` | O trem do Deserto acordando: cada baforada da chaminé | na boca da chaminé | até 2 s |
+| `TremPorta` | A porta do vagão batendo na cara do policial | no meio da porta | até 1 s |
+| `RodaPulo` | A roda-gigante da Praia: o pulo da cabine, o guarda-sol abrindo | no meio do corpo de quem pula | até 1,5 s |
+| `RodaPouso` | O fim do voo de guarda-sol: a areia (ou a água) espirrando | no chão, onde a pessoa pousa | até 2 s |
 | `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
 | `EsteiraTroca` | Chegou uma esteira nova: a festa grande | no meio da lona | até 2,5 s |
 | `Esteira_Velha` | Faísca na tomada, fumaça no motor, porca pulando fora. **Fica ligado** enquanto alguém corre | no meio da esteira, no chão | sempre ligado |
@@ -246,10 +283,15 @@ Os que começam com `Esteira_` são das esteiras refeitas, uma para cada. São o
 O lado **-X** do seu Model é o da cara do bicho (a TV, o tubarão) e o **+X** é por onde a pessoa sobe. A lona vai de X = -4 a X = 5, a 0,8 do chão.
 Assim você põe cada emissor no lugar certo: a fumaça no motor, a bolha na poça. Deixe até 15 partículas ao mesmo tempo em cada um.
 
+Os que começam com `Mala` são da mala trancada. O `MalaPop` entra no lugar das nossas estrelinhas. Os outros são das cenas de abrir, na bancada do
+Zé Gazua, e **somam** com os nossos em vez de entrar no lugar. Eles entram virados como a mala: a frente, o lado **-Z** do seu Model, é a pessoa.
+Os cadeados ficam desse lado, a uns 0,7 do tampo. Quem usa "menos movimento" não vê as cenas, então também não vê esses efeitos.
+
 ### Para o celular não travar
 Isto é conselho, o jogo não confere:
 - até **40 partículas** ao mesmo tempo por efeito; na `Smoke`, até 60, das grandes;
 - no `SkateTrail`, até 15, porque várias pessoas andam de skate juntas;
+- no `PuddleStep`, até 8, porque toca a cada passo dentro da poça;
 - imagens pequenas (256 x 256 já basta);
 - sem luz (PointLight) dentro do efeito.
 

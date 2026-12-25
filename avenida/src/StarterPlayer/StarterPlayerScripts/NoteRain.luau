@@ -7,6 +7,7 @@
 	Menos movimento: já aparecem no lugar, paradas. Gráficos leves: sem o brilho no chão nem as estrelinhas.
 	  NoteRain.Start()
 	  NoteRain.Add(data) / NoteRain.Got(data) - os avisos NotesDrop e NotesGot do servidor (a conferência ao vivo também os chama)
+	  NoteRain.Sum(amount)                    - soma no "+$" de cima da cabeça (as pilhas do Banco Cofrão, o CofraoPiles, usam o mesmo)
 ]]
 
 local Players = game:GetService("Players")
@@ -384,6 +385,13 @@ function NoteRain.Got(data: any)
 			rain.Mask = data.Mask
 			rain.Over = if data.Over then os.clock() else rain.Over
 		end
+	end
+end
+
+function NoteRain.Sum(amount: number)
+	local root = rootNow()
+	if root then
+		addSum(root, amount, os.clock())
 	end
 end
 
