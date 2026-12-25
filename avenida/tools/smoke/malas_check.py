@@ -766,7 +766,7 @@ def check_world(result):
     row(re.fullmatch(r"1:42:\d\d", get("perto") or "") is not None and get("longe") == "ABRO QUASE TUDO" and get("letreiro") == "ZÉ GAZUA", f"de perto a placa conta o tempo da que abre primeiro; de longe, o que o Zé faz ({get('perto')}, {get('longe')})")
     row(get("destrancada") == "DESTRANCADA!" and 0.05 < (get("pula") or 0) < 0.6 and get("semMala") == [True, "ABRO QUASE TUDO"], f"destrancou: a placa avisa e a mala pula no lugar ({get('destrancada')}, {get('pula'):.2f} studs); sem mala, volta o de sempre")
     n = get("nasce") or [{"x": 9}, 0]
-    row((get("trabalha") or 0) > 0.3 and get("parado") == 0 and n[1] > 60 and sum(dict(n[0] or {}).values()) <= 9, f"o Zé trabalha ({get('trabalha')} studs) sem criar peça por quadro (em {n[1]} quadros: {n[0] or 'nada'}; no máximo uma ferramenta nova), e com menos movimento fica parado")
+    row((get("trabalha") or 0) > 0.3 and get("parado") == 0 and n[1] > 60 and sum(v for k, v in dict(n[0] or {}).items() if k.startswith("Model ")) <= 1 and sum(dict(n[0] or {}).values()) <= 16, f"o Zé trabalha ({get('trabalha')} studs) sem criar peça por quadro (em {n[1]} quadros: {n[0] or 'nada'}; no máximo uma ferramenta nova), e com menos movimento fica parado")
     row(get("dourada") == [True, True, 8] and get("comum") == [True, False, 0], f"com os oito achados a bancada fica de ouro, e sem eles volta ({get('dourada')}, {get('comum')})")
     row(get("saiu") == [True, True] and get("voltou") == [True, True], "sair de casa tira a bancada do mundo; voltar usa a mesma, sem montar outra")
     v = get("visita") or [0, 0, 9, 9, 0]
