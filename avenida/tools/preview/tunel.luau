@@ -107,6 +107,31 @@ local function box(name: string, label: string?): (any, any)
 	return Vector3.new(high[1] - low[1], high[2] - low[2], high[3] - low[3]), Vector3.new((high[1] + low[1]) / 2, (high[2] + low[2]) / 2, (high[3] + low[3]) / 2)
 end
 
+-- o boneco padrão em pé em `floor`, com a pose { junta = graus }
+local rig = serde.decode("json", fs.readFile("avenida/tools/preview/boneco_r15.json")) :: any
+local function doll(floor: any, angles: { [string]: { number } }): { [string]: { number } }
+	local body: { [string]: any } = { HumanoidRootPart = floor * CFrame.new(0, rig.hip + 1, 0) }
+	local left = {}
+	for name, j in rig.joints do
+		left[name] = { C0 = CFrame.new(j[3][1], j[3][2], j[3][3]), C1 = CFrame.new(j[4][1], j[4][2], j[4][3]), From = j[1], To = j[2] }
+	end
+	while next(left) do
+		for name, j in left do
+			if body[j.From] then
+				body[j.To] = body[j.From] * j.C0 * (if angles[name] then turned(angles[name]) else CFrame.new()) * j.C1:Inverse()
+				left[name] = nil
+				break
+			end
+		end
+	end
+	local list = {}
+	for name, cf in body do
+		list[name] = nums(cf)
+	end
+	return list
+end
+local STAND = { RightShoulder = { 24, 0, 8 }, RightElbow = { 84, 0, 0 }, LeftShoulder = { -6, 0, -9 }, LeftElbow = { 16, 0, 0 }, Neck = { -9, -6, 0 }, RightHip = { 3, 0, 3 }, LeftHip = { -3, 0, -4 } } -- em pé, à vontade
+
 local rows = {}
 local out: any = { rows = rows, map = nums(MAP), mapScale = L.Map.Scale }
 if ask.mode == "peca" then
@@ -138,6 +163,10 @@ elseif ask.mode == "salao" then
 			table.insert(row.lights, { 0, 1.7, 0.9, 0xFFA94D, 9, 0.9 })
 		end
 		row.lid = nums(f.Hatch.Tampa)
+		if ask.look then -- quem está na frente do alçapão, olhando para ele
+			local x, z = ask.look[1], ask.look[2]
+			row.body = doll(CFrame.new(x, 0, z) * CFrame.Angles(0, math.atan2(x, z), 0), STAND)
+		end
 		model(row, "MapaLinhas", MAP, nil, nil, L.Map.Scale)
 		table.insert(rows, row)
 	end
@@ -146,7 +175,6 @@ elseif ask.mode == "salao" then
 end
 if ask.mode == "viagem" then
 	local J = TunnelPose.Joints(box)
-	local rig = serde.decode("json", fs.readFile("avenida/tools/preview/boneco_r15.json")) :: any
 	local hips = rig.hip + 1 - 1 -- do chão ao meio do quadril do boneco padrão
 	local stage = CFrame.new(0, 90, 0) -- o túnel, longe do salão
 	local colors = load("TunnelRules").Color
@@ -197,28 +225,7 @@ if ask.mode == "viagem" then
 		end
 		row.cam = nums(base * r.Camera)
 		if r.Floor then
-			local pose = {}
-			for name, v in r.Body do
-				pose[name] = turned(v)
-			end
-			local body = { HumanoidRootPart = base * r.Floor * CFrame.new(0, rig.hip + 1, 0) }
-			local left = {}
-			for name, j in rig.joints do
-				left[name] = { C0 = CFrame.new(j[3][1], j[3][2], j[3][3]), C1 = CFrame.new(j[4][1], j[4][2], j[4][3]), From = j[1], To = j[2] }
-			end
-			while next(left) do
-				for name, j in left do
-					if body[j.From] then
-						body[j.To] = body[j.From] * j.C0 * (pose[name] or CFrame.new()) * j.C1:Inverse()
-						left[name] = nil
-						break
-					end
-				end
-			end
-			row.body = {}
-			for name, cf in body do
-				row.body[name] = nums(cf)
-			end
+			row.body = doll(base * r.Floor, r.Body)
 		end
 		table.insert(rows, row)
 	end

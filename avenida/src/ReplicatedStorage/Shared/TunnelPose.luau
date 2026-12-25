@@ -226,11 +226,11 @@ function TunnelPose.Ride(t: number, from: Vector3, hips: number, zoom: number?):
 		local hole = Vector3.new(0.35, 0, 0.35)
 		local flat = Vector3.new(from.X, 0, math.max(from.Z, 1.2))
 		from = if flat.Magnitude > 4.2 then flat.Unit * 4.2 else flat
-		local y = 1.9 * math.sin(math.pi * math.min(1, fly * 1.5)) - 11 * math.max(0, fly - 0.52) ^ 1.3 * 2.2
+		local y = 1.35 * math.sin(math.pi * math.min(1, fly * 1.5)) - 11 * math.max(0, fly - 0.52) ^ 1.3 * 2.2
 		local at = from:Lerp(hole, smooth(math.min(1, fly * 1.7))) + Vector3.new(0, y - 0.35 * crouch, 0)
-		local dive = smooth(ramp(t, 0.3, RIDE.Hall))
+		local dive = smooth(ramp(t, 0.35, RIDE.Hall))
 		local eye = Vector3.new(-5.2, 4.6, 7.6):Lerp(Vector3.new(-0.3, 3.1, 2.5), dive)
-		local aim = Vector3.new(0.3, 2.9, 0.9):Lerp(Vector3.new(0.34, -2, 0.2), dive)
+		local aim = Vector3.new(0.3, 3.3, 0.9):Lerp(Vector3.new(0.34, -2, 0.2), dive)
 		return {
 			Phase = "Hall", Camera = CFrame.lookAt(eye, aim), Fov = mix(61, 74, dive), Floor = CFrame.new(at) * turn(0, 8 * (1 - fly), 0),
 			Body = if fly > 0 then blend(CROUCH, HANDS_UP, smooth(math.min(1, fly * 3))) else blend(STAND_UP, CROUCH, crouch), Spin = 0, Brake = 0, Flash = 0, U = 0,
