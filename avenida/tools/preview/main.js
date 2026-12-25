@@ -57,6 +57,7 @@ const GEO = {
 	3: wedgeGeometry(),
 };
 GEO[4] = GEO[3];
+GEO[6] = GEO[0]; // a SpecialMesh Sphere: a mesma bola, esticada no tamanho da peça
 
 function material(name, transparency) {
 	if (name === 'Neon') {

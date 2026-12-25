@@ -5,6 +5,7 @@
 	o corpo, o som sobe um tom e o "+$" soma. A tela pega na hora em que ele encosta; se o servidor não confirmar em Wait segundos, ela volta.
 	Nos últimos segundos piscam de tamanho e somem. O dinheiro é sempre o do servidor. A cara da nota é a das notas do começo (Config.Start.Look).
 	Menos movimento: já aparecem no lugar, paradas. Gráficos leves: sem o brilho no chão nem as estrelinhas.
+	O data.Look = "Coin" troca a nota pela moeda do porquinho (a senha do dia, Config.DailyCode.Coin): o resto é igual.
 	  NoteRain.Start()
 	  NoteRain.Add(data) / NoteRain.Got(data) - os avisos NotesDrop e NotesGot do servidor (a conferência ao vivo também os chama)
 	  NoteRain.Sum(amount)                    - soma no "+$" de cima da cabeça (as pilhas do Banco Cofrão, o CofraoPiles, usam o mesmo)
@@ -30,7 +31,7 @@ local L = S.Look
 local player = Players.LocalPlayer
 
 type Note = {
-	Model: Model, Parts: { BasePart }, Rel: { CFrame }, Size: { Vector3 }, Gold: boolean,
+	Model: Model, Parts: { BasePart }, Rel: { CFrame }, Size: { Vector3 }, Gold: boolean, Kind: string,
 	Glow: BasePart?,
 	At: CFrame, -- o meio dela no chão, de frente para quem estava ali
 	Floor: Vector3,
@@ -43,7 +44,7 @@ type Rain = {
 }
 local rains: { Rain } = {}
 local folder: Folder? = nil
-local spare: { [boolean]: { Model } } = { [true] = {}, [false] = {} } -- as já usadas, para não montar tudo de novo na próxima chuva
+local spare: { [string]: { Model } } = {} -- as já usadas de cada tipo, para não montar tudo de novo na próxima chuva
 local last: Vector3? = nil
 
 local function rgb(c: { number }): Color3
@@ -64,11 +65,34 @@ end
 -- As notas
 ---------------------------------------------------------------------
 
+-- a moeda do porquinho (a senha do dia): um disco gordo com o focinho em relevo, dos dois lados; a dos marcos é cor-de-rosa, e maior
+local function coinModel(gold: boolean): Model
+	local M = Config.DailyCode.Coin
+	local made = Instance.new("Model")
+	made.Name = "MoedaPorco"
+	local skin = if gold then M.Pink else M.Gold
+	local function disc(wide: number, thick: number, color: { number }, x: number, y: number)
+		local part = FX.Block(made, Vector3.new(thick, wide, wide), color, Enum.PartType.Cylinder)
+		part.CFrame = CFrame.new(x, y, 0) * CFrame.Angles(0, math.rad(90), 0)
+	end
+	disc(M.Size, 0.36, skin.Rim, 0, 0)
+	disc(M.Size * 0.8, 0.42, skin.Face, 0, 0)
+	disc(M.Size * 0.5, 0.5, skin.Rim, 0, 0)
+	for side = -1, 1, 2 do
+		disc(M.Size * 0.12, 0.56, skin.Dark, side * M.Size * 0.1, 0)
+	end
+	made.WorldPivot = CFrame.identity
+	made:ScaleTo(if gold then C.Gold.Scale else 1)
+	return made
+end
+
 -- a do Blender (NotaChao) ou, se ela ainda não foi enviada, uma de peças do mesmo tamanho; a dourada é a mesma, de outra cor
-local function noteModel(gold: boolean): Model
-	local ready = table.remove(spare[gold])
+local function noteModel(gold: boolean, kind: string): Model
+	local ready = spare[kind] and table.remove(spare[kind])
 	if ready then
 		return ready
+	elseif string.sub(kind, 1, 4) == "Coin" then
+		return coinModel(gold)
 	end
 	local model = FX.Prop("NotaChao")
 	if not model then
@@ -133,7 +157,8 @@ local function retire(note: Note)
 			part.CFrame = note.Rel[n]
 		end
 		note.Model.WorldPivot = CFrame.identity
-		table.insert(spare[note.Gold], note.Model)
+		spare[note.Kind] = spare[note.Kind] or {}
+		table.insert(spare[note.Kind], note.Model)
 	end
 	if note.Glow then
 		note.Glow:Destroy()
@@ -141,16 +166,17 @@ local function retire(note: Note)
 	end
 end
 
-local function build(rain: Rain, gold: number)
+local function build(rain: Rain, gold: number, look: string?)
 	local root = rootNow()
 	for i, p in rain.Points do
 		local floor = Vector3.new(p.X, groundAt(p.X, p.Z, rain.Floor), p.Z)
 		local at = floor + Vector3.new(0, C.Lift, 0)
 		local face = if root then Vector3.new(root.Position.X, at.Y, root.Position.Z) else at + Vector3.zAxis
 		local golden = i > #rain.Points - gold
-		local model = noteModel(golden)
+		local kind = (if look == "Coin" then "Coin" else "Bill") .. (if golden then "+" else "")
+		local model = noteModel(golden, kind)
 		local note: Note = {
-			Model = model, Parts = {}, Rel = {}, Size = {}, Gold = golden, Floor = floor, Now = -1,
+			Model = model, Parts = {}, Rel = {}, Size = {}, Gold = golden, Kind = kind, Floor = floor, Now = -1,
 			At = if (face - at).Magnitude > 0.5 then CFrame.lookAt(at, face) else CFrame.new(at),
 		}
 		local pivot = model:GetPivot()
@@ -374,7 +400,7 @@ function NoteRain.Add(data: any)
 		Id = data.Id, Points = data.Points, Values = data.Values, From = data.From, At = data.At, Seconds = data.Seconds, Sky = data.From == nil,
 		Floor = data.Floor or 0, Mask = 0, Taken = 0, Notes = {},
 	}
-	build(rain, data.Gold or 0)
+	build(rain, data.Gold or 0, data.Look)
 	table.insert(rains, rain)
 	FX.Sound("Notas", data.From, 1)
 end

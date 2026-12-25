@@ -20,6 +20,7 @@
 	  CodeRules.Next(total) / Pig(total)     -> o próximo marco { At, Left, Minutes, Pig? }, ou nil / o melhor porquinho que ela já tem, ou nil
 	  CodeRules.Money(minutes, income, zone) -> dólares inteiros: minutos da máquina dela, com piso pela zona da arma
 	  CodeRules.State(save, day, code, now, world) -> tudo que a tela pode saber. A senha só entra depois do fim. Não mexe no save
+	  CodeRules.InBed(x, z)                  -> o ponto da praça cai dentro de um canteiro? (as moedas do espirro não caem nas flores)
 ]]
 
 local Config = require(script.Parent.Config)
@@ -249,6 +250,14 @@ function CodeRules.State(save: any, day: number, code: string?, now: number, wor
 		Day = day, Left = CodeRules.Left(now), Tries = rows, Won = mine.Won, Over = over, Total = mine.Total, Next = CodeRules.Next(mine.Total),
 		Pig = CodeRules.Pig(mine.Total), Code = if over then answer else nil, Wait = if answer then nil else true, World = world,
 	}
+end
+
+-- o ponto (x, z) da praça cai dentro de um canteiro? Eles ficam em roda, um a cada Every graus, com o lado comprido na volta do círculo
+function CodeRules.InBed(x: number, z: number): boolean
+	local B = C.Rain.Beds
+	local angle, r = math.deg(math.atan2(z, x)) - B.First, math.sqrt(x * x + z * z)
+	local off = math.rad(angle - B.Every * math.round(angle / B.Every)) -- quanto falta para o meio do canteiro mais perto
+	return math.abs(r * math.cos(off) - B.Radius) < B.Deep / 2 + B.Edge and math.abs(r * math.sin(off)) < B.Wide / 2 + B.Edge
 end
 
 return CodeRules

@@ -787,6 +787,19 @@ return function(t)
 	end
 	t.check(#warned > 0, "as falhas do DataStore avisam no log")
 
+	-- onde as moedas podem cair: no meio do canteiro não, no raio claro da frente do porco sim
+	do
+		local function at(degrees, r)
+			return r * math.cos(math.rad(degrees)), r * math.sin(math.rad(degrees))
+		end
+		for k = 0, 7 do
+			t.check(Rules.InBed(at(22.5 + 45 * k, 22)), "o canteiro " .. k)
+			t.check(Rules.InBed(at(22.5 + 45 * k + 9, 22)), "a ponta dele")
+			t.check(not Rules.InBed(at(45 * k, 22)), "entre dois canteiros")
+			t.check(not Rules.InBed(at(22.5 + 45 * k, 26)), "atrás dele")
+		end
+	end
+
 	-- o campo do save, no padrão do Data, e quem liga o quê
 	local function source(path)
 		return t.readFile("avenida/src/" .. path)

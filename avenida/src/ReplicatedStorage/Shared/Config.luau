@@ -4604,7 +4604,7 @@ Config.DailyCode = {
 		{ At = 60, Minutes = 60, Pig = "Ouro" },
 	} :: { { At: number, Minutes: number, Pig: string? } },
 	Fast = 3, -- quem abre em até tantas aparece num aviso curto para o servidor
-	Hold = 0.3, PromptDistance = 11, PromptUp = 3.4, PromptAhead = 2.6, Rate = 4, -- segurar o botão (s), de quantos studs ele aparece, onde (altura e à frente), e pedidos por segundo por jogador
+	Hold = 0.3, PromptDistance = 9, PromptUp = 1.5, PromptAhead = 3.4, Rate = 4, -- segurar o botão (s), de quantos studs ele aparece, onde (altura e à frente), e pedidos por segundo por jogador
 	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
 	Event = "senha_do_dia", -- no Analytics: em qual tentativa abriu (0 = não abriu)
 	-- a cena, em segundos: Flip = cada janela vira; Read = a pausa para ler as cores; Laugh = ele ri de quem errou; Gulp = engole seco (foi quase);
@@ -4613,7 +4613,18 @@ Config.DailyCode = {
 	-- as moedas no chão (Game/NoteRain): Coins = quantas quem abriu ganha; Gold = as douradas, só quando ganhou um marco (o dinheiro dele); Lost = as de
 	-- quem não abriu; Seconds = quanto ficam no chão (o que ela não pegar vai para a carteira do mesmo jeito). Onde caem, em studs: em volta de um
 	-- ponto Ahead à frente do porco, de Inner a Outer, a Gap uma da outra, nunca a menos de Clear dele nem em cima de nada mais alto que Flat. From = o focinho
-	Rain = { Coins = 18, Gold = 5, Lost = 4, Seconds = 25, Ahead = 9, Inner = 1, Outer = 10.5, Gap = 2.5, Clear = 4.4, Flat = 0.9, From = { 0, 4.6, -2.9 }, Delay = 0, LostDelay = 0 },
+	-- Beds = os canteiros da praça (o montador, world.build_plaza): o primeiro ângulo e de quantos em quantos graus, o raio, o tamanho e a folga em volta
+	Rain = {
+		Coins = 18, Gold = 5, Lost = 4, Seconds = 25, From = { 0, 4.6, -2.9 }, Delay = 0, LostDelay = 0,
+		Ahead = 9, Inner = 1, Outer = 10.5, Gap = 2.5, Clear = 4.4, Flat = 0.9,
+		Beds = { First = 22.5, Every = 45, Radius = 22, Wide = 7.5, Deep = 3.2, Edge = 0.7 },
+	},
+	-- a moeda do porquinho, que cai no chão (a cara dela: um disco gordo com o focinho em relevo); a dos marcos é cor-de-rosa
+	Coin = {
+		Size = 1.9,
+		Gold = { Rim = { 255, 186, 40 }, Face = { 255, 222, 96 }, Dark = { 196, 118, 20 } },
+		Pink = { Rim = { 255, 120, 168 }, Face = { 255, 190, 214 }, Dark = { 176, 52, 104 } },
+	},
 }
 do -- quando as moedas saem do focinho, contando da resposta do servidor: as quatro janelas viram, ela lê, e ele espirra (ou ri)
 	local S, R = Config.DailyCode.Scene, Config.DailyCode.Rain

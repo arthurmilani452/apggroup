@@ -252,9 +252,9 @@ def _old_fountain(deco, top):
           transparency=0.35)
 
 
-def _old_planter(deco, x, z):
-    C(deco, "Planter", x, 0.25 + 0.5, z, 1.0, 7, (190, 184, 176), "Concrete", solid=True)
-    C(deco, "PlanterSoil", x, 1.28, z, 0.06, 6.2, (95, 70, 50), "Ground")
+def _old_planter(deco, x, z, y0=0.25):
+    C(deco, "Planter", x, y0 + 0.5, z, 1.0, 7, (190, 184, 176), "Concrete", solid=True)
+    C(deco, "PlanterSoil", x, y0 + 1.03, z, 0.06, 6.2, (95, 70, 50), "Ground")
 
 
 def _old_plaza(m):
@@ -283,14 +283,16 @@ def _old_plaza(m):
         decor.flowerbed(deco, 22 * math.cos(r), 22 * math.sin(r), 7.5, 3.2, ry=90 - a, y0=0.25)
     for a in (105, 135, 165, 195, 255, 45, 225):
         r = math.radians(a)
-        decor.bench(deco, 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
+        # o de 45 graus deu lugar ao Barão Toucinho (porco.py): sorteia o de sempre, mas não aparece
+        decor.bench(deco if a != 45 else Inst("Model", "Out"), 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
     for a in plaza.LAMPS:
         r = math.radians(a)
         decor.garden_lamp(deco, 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5)
     for a in plaza.PLANTER["angles"]:
         r = math.radians(a)
-        x, z = 29.5 * math.cos(r), 29.5 * math.sin(r)
-        _old_planter(deco, x, z)
+        far, y0 = (37.2, 0.2) if a == 45 else (29.5, 0.25)  # a de 45 graus foi para trás do porco
+        x, z = far * math.cos(r), far * math.sin(r)
+        _old_planter(deco, x, z, y0)
         decor.bush(deco, x, z, 1.3, 4.2)
     m.add(deco)
     # (parte E, Task 4: o Spawn continua no mesmo lugar e do mesmo tamanho, mas invisível e sem colisão; o disco DiscoNascer é o que se vê)

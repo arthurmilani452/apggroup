@@ -332,16 +332,17 @@ end
 DailyCode.StoreSuffix = "" -- no Studio e nas conferências, "_check": o dia de verdade nunca é tocado por um teste
 
 local anchor: BasePart? = nil -- a âncora do porco (builder/porco.py): o pé dele no chão, com a frente para o meio da praça
+local spot: Attachment? = nil -- o botão, na frente dele: a distância conta daqui
 local system: any = nil
 
 local function near(player: Player): boolean
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not (anchor and character and root and root:IsA("BasePart") and humanoid) or humanoid.Health <= 0 or character:GetAttribute("Knocked") == true then
+	if not (spot and character and root and root:IsA("BasePart") and humanoid) or humanoid.Health <= 0 or character:GetAttribute("Knocked") == true then
 		return false
 	end
-	return (root.Position - anchor.Position).Magnitude <= C.PromptDistance + Config.Economy.DistanceSlack
+	return (root.Position - spot.WorldPosition).Magnitude <= C.PromptDistance + Config.Economy.DistanceSlack
 end
 
 local function refuse(player: Player): string?
@@ -371,7 +372,7 @@ local function rain(player: Player, coins: { number }, gold: number, got: (amoun
 	local points = NoteRules.Spread({
 		X = front.X, Z = front.Z, Count = #coins, Inner = R.Inner, Outer = R.Outer, Gap = R.Gap, Seed = player.UserId % 97,
 		Free = function(x: number, z: number): boolean
-			if at:PointToObjectSpace(Vector3.new(x, at.Y, z)).Z > -R.Clear then
+			if at:PointToObjectSpace(Vector3.new(x, at.Y, z)).Z > -R.Clear or Rules.InBed(x, z) then
 				return false
 			end
 			local hit = workspace:Raycast(Vector3.new(x, at.Y + 12, z), Vector3.new(0, -16, 0), params)
@@ -469,13 +470,13 @@ function DailyCode.Init()
 		DailyCode.Warn("[DailyCode] o mapa não tem o porco: a senha do dia fica desligada")
 		return
 	end
-	anchor = foot
-	start()
-
 	local point = Instance.new("Attachment")
 	point.Name = "PromptPoint"
 	point.Position = Vector3.new(0, C.PromptUp, -C.PromptAhead)
 	point.Parent = foot
+	anchor, spot = foot, point
+	start()
+
 	local prompt = Instance.new("ProximityPrompt") -- quem abre a tela é ela mesma (CodeGame); o servidor só confere cada palpite
 	prompt.Name = "CodePrompt"
 	prompt.ActionText, prompt.ObjectText = "Tentar a senha", "Barão Toucinho"

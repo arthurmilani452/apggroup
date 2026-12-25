@@ -21,6 +21,7 @@ import bases  # noqa: E402
 import boats  # noqa: E402
 import carros  # noqa: E402
 import cofrao  # noqa: E402
+import porco  # noqa: E402
 import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
 import ruas  # noqa: E402
@@ -1786,7 +1787,7 @@ def _models_json():
 
 # o mesmo do test_blender_models: os modelos das lojinhas e das lojas grandes por dentro que ainda não estão no models.json (esvazia
 # sozinho quando eles chegam). A conta de triângulos não os pula: usa o máximo do contrato de cada um
-MODEL_LIMITS = {**small_shops.max_triangles(), **interiors.max_triangles(), **cofrao.max_triangles()}
+MODEL_LIMITS = {**small_shops.max_triangles(), **interiors.max_triangles(), **cofrao.max_triangles(), **porco.max_triangles()}
 PENDING_MODELS = frozenset(MODEL_LIMITS) - set(_models_json())
 
 
