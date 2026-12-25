@@ -53317,5 +53317,296 @@
   "drawn": 8658,
   "near": 4836,
   "script": "EsteirasNovas3.py"
+ },
+ {
+  "name": "BalcaoEletronicos",
+  "triangles": 3171,
+  "limit": 3900,
+  "parts": [
+   "Borracha_423A68",
+   "Botao_42CEDC",
+   "Botao_92DE60",
+   "Botao_FFCA40",
+   "Corpo_ECE8FA",
+   "Costas_7A56DC",
+   "Destaque_FF6282",
+   "Emenda_282340",
+   "Neon_247A8E_Neon",
+   "Neon_38B2C4_Neon",
+   "Olho_FAFAFC",
+   "Pivot",
+   "Prato_CEC6EA",
+   "Tampa_493384",
+   "Tampa_9674F0"
+  ],
+  "part_centers": {
+   "Borracha_423A68": [
+    0.0,
+    4.54,
+    28.71
+   ],
+   "Botao_42CEDC": [
+    -3.195,
+    4.06,
+    28.726
+   ],
+   "Botao_92DE60": [
+    -12.12,
+    4.5,
+    24.596
+   ],
+   "Botao_FFCA40": [
+    -2.269,
+    3.959,
+    28.806
+   ],
+   "Corpo_ECE8FA": [
+    0.0,
+    4.522,
+    26.67
+   ],
+   "Costas_7A56DC": [
+    0.0,
+    4.653,
+    28.53
+   ],
+   "Destaque_FF6282": [
+    0.0,
+    5.523,
+    26.215
+   ],
+   "Emenda_282340": [
+    0.0,
+    4.147,
+    28.771
+   ],
+   "Neon_247A8E_Neon": [
+    0.0,
+    0.34,
+    24.92
+   ],
+   "Neon_38B2C4_Neon": [
+    -0.094,
+    1.973,
+    24.7
+   ],
+   "Olho_FAFAFC": [
+    0.0,
+    3.75,
+    24.525
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prato_CEC6EA": [
+    0.0,
+    4.5,
+    28.64
+   ],
+   "Tampa_493384": [
+    0.0,
+    3.6,
+    32.33
+   ],
+   "Tampa_9674F0": [
+    0.247,
+    2.722,
+    32.776
+   ]
+  },
+  "min": [
+   -16.515,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   16.515,
+   9.306,
+   33.16
+  ],
+  "center": [
+   0.0,
+   4.628,
+   16.555
+  ],
+  "size": [
+   33.031,
+   9.356,
+   33.21
+  ],
+  "longest": 33.21,
+  "pivot": true,
+  "drawn": 3585,
+  "script": "SalaoEletronicos.py"
+ },
+ {
+  "name": "PisoEletronicos",
+  "triangles": 1123,
+  "limit": 1900,
+  "parts": [
+   "Junta_241F3C",
+   "Neon_247A8E_Neon",
+   "Pivot",
+   "Placa_362F5D",
+   "Placa_3E366A",
+   "Placa_584C94"
+  ],
+  "part_centers": {
+   "Junta_241F3C": [
+    0.0,
+    0.07,
+    26.75
+   ],
+   "Neon_247A8E_Neon": [
+    0.0,
+    0.14,
+    13.5
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_362F5D": [
+    0.0,
+    0.11,
+    26.75
+   ],
+   "Placa_3E366A": [
+    0.0,
+    0.11,
+    26.75
+   ],
+   "Placa_584C94": [
+    0.0,
+    0.11,
+    12.665
+   ]
+  },
+  "min": [
+   -41.9,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   41.9,
+   0.14,
+   51.4
+  ],
+  "center": [
+   0.0,
+   0.045,
+   25.675
+  ],
+  "size": [
+   83.8,
+   0.19,
+   51.45
+  ],
+  "longest": 83.8,
+  "pivot": true,
+  "drawn": 1123,
+  "script": "SalaoEletronicos.py"
+ },
+ {
+  "name": "SalaoEletronicos",
+  "triangles": 3404,
+  "limit": 4200,
+  "parts": [
+   "Forro_564B8C",
+   "Neon_227084_Neon",
+   "Neon_247A8E_Neon",
+   "Neon_38B2C4_Neon",
+   "Neon_4A3C96_Neon",
+   "Neon_A8385C_Neon",
+   "Painel_7666BC",
+   "Painel_7A56DC",
+   "Pivot",
+   "Sanca_6254A4",
+   "Trilha_9E8AEC"
+  ],
+  "part_centers": {
+   "Forro_564B8C": [
+    0.0,
+    17.77,
+    25.05
+   ],
+   "Neon_227084_Neon": [
+    0.0,
+    6.925,
+    46.747
+   ],
+   "Neon_247A8E_Neon": [
+    0.0,
+    8.345,
+    26.75
+   ],
+   "Neon_38B2C4_Neon": [
+    0.0,
+    16.67,
+    28.0
+   ],
+   "Neon_4A3C96_Neon": [
+    0.0,
+    9.55,
+    45.231
+   ],
+   "Neon_A8385C_Neon": [
+    0.0,
+    12.47,
+    32.736
+   ],
+   "Painel_7666BC": [
+    0.0,
+    8.475,
+    26.75
+   ],
+   "Painel_7A56DC": [
+    0.0,
+    8.238,
+    42.958
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sanca_6254A4": [
+    0.0,
+    10.235,
+    26.75
+   ],
+   "Trilha_9E8AEC": [
+    0.0,
+    8.9,
+    26.75
+   ]
+  },
+  "min": [
+   -41.9,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   41.9,
+   17.8,
+   51.4
+  ],
+  "center": [
+   0.0,
+   8.875,
+   25.675
+  ],
+  "size": [
+   83.8,
+   17.85,
+   51.45
+  ],
+  "longest": 83.8,
+  "pivot": true,
+  "drawn": 3404,
+  "script": "SalaoEletronicos.py"
  }
 ]

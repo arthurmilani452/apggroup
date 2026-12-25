@@ -42,6 +42,8 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             # atrás das cercas e no horizonte
             "CasinhaBairro": 50, "Mansao": 50, "Predio": 50, "Montanha": 100, "Mesa": 100, "Morro": 100, "Vulcao": 100,
             "TorreHorizonte": 100}
+# o balcão, o piso e o salão das lojas grandes (Salao*.py): por dentro e de pertinho, como o Interior
+DISTANCE |= {part + shop: 15 for shop in ("Eletronicos", "Joalheria", "Quiosque") for part in ("Balcao", "Piso", "Salao")}
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 
