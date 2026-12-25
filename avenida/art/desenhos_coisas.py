@@ -6,7 +6,10 @@ import math
 
 from desenhos_base import *  # noqa: F401,F403
 from desenhos_base import (ACO, ACO_CLARO, ACO_ESCURO, BRANCO, C, NEON, NOITE, OURO, OURO_CLARO, OURO_ESCURO, TINTA, aim, arredonda, caixa, curva,
-                           macio, olho, risco_de_luz, roda, shape_faixa, shape_torto)
+                           macio, olho, on_ball, risco_de_luz, roda, shape_faixa, shape_torto)
+import bmesh
+import bpy
+import lowpoly as lp
 from mathutils import Vector
 
 MASSA, MASSA_CLARA, MASSA_ESCURA = C(238, 146, 44), C(255, 208, 118), C(196, 98, 22)
@@ -232,3 +235,185 @@ def junta(m, parte, pos, rot=(0, 0, 0), escala=1.0):
         bm.to_mesh(malha)
         bm.free()
         m.join(g["label"], g["color"], g["material"], malha)
+
+
+# ------------------------------------------------------------------------------------------------------------------- as coisas que têm cara
+
+def cara(m, p, s=1.0, humor="esperto", olha=(-0.3, 0.05), pano=NOITE, abre=0.5, raio=0.34, chato=True, fundo=0.0, lingua=None, sobe=0.0):
+    """A cara de ladrão numa peça de frente lisa, no ponto p: a máscara (pano; None = sem), os dois olhos, as sobrancelhas e a boca."""
+    with m.em(p, escala=s):
+        if pano:
+            w, h = abre + raio + 0.3, raio + 0.17
+            m.fofo("Mascara", pano, curva([(-w, 0.06), (-abre, h), (0, h * 0.62), (abre, h), (w, 0.06), (abre, -h * 0.92), (0, -h * 0.42), (-abre, -h * 0.92)], 8), r=0.12, alto=0.12, passo=0.07)
+        for q in (-1, 1):
+            m.dome("Olho", BRANCO, raio, raio * 0.42, (q * abre, 0, 0.06), rot=(90, 0, 0), segments=36, rings=10)
+            x, y = q * abre + olha[0] * raio * 0.4, olha[1] * raio * 0.4
+            m.dome("Pupila", TINTA, raio * 0.62, raio * 0.16, (x, y, 0.06 + raio * 0.35), rot=(90, 0, 0), segments=30, rings=6)
+            m.dome("Brilho", BRANCO, raio * 0.2, raio * 0.08, (x - raio * 0.2, y + raio * 0.24, 0.06 + raio * 0.47), rot=(90, 0, 0), segments=16, rings=4, **NEON)
+            if humor == "bravo":
+                m.tube("Sobrancelha", pano or TINTA, [(q * (abre - raio * 0.95), raio * 0.62, 0.24), (q * (abre + raio * 0.95), raio * 1.2, 0.2)], [0.09, 0.075], segments=12)
+        y = -raio - 0.36 - sobe
+        if humor == "bravo":
+            fora = curva([(-0.5, y + 0.1), (0.0, y + 0.14), (0.52, y + 0.14), (0.36, y - 0.2), (0.0, y - 0.28), (-0.34, y - 0.2)], 6)
+            m.fofo("Boca", C(110, 16, 40), fora, r=0.08, alto=0.05, passo=0.06)
+            m.fofo("Dentes", BRANCO, [(-0.4, y + 0.1), (0.42, y + 0.13), (0.36, y - 0.02), (-0.32, y - 0.04)], r=0.04, alto=0.04, pos=(0, 0, 0.05), passo=0.05)
+        elif humor == "feliz":
+            fora = [(0.46 * math.cos(math.radians(a)), y + 0.12 + 0.44 * math.sin(math.radians(a))) for a in range(180, 361, 8)]
+            m.fofo("Boca", C(110, 16, 40), arredonda(fora, 0.06), r=0.08, alto=0.05, passo=0.06)
+            m.sphere("Lingua", lingua or C(255, 110, 140), 0.24, (0.02, y - 0.18, 0.05), scale=(1.05, 0.55, 0.3), segments=20, rings=12)
+        else:
+            m.tube("Boca", TINTA, [(-0.4, y + 0.02, 0.05), (-0.12, y - 0.08, 0.08), (0.18, y - 0.04, 0.08), (0.46, y + 0.16, 0.05)], [0.05, 0.065, 0.065, 0.055], segments=12)
+
+
+def oculos(m, p, s=1.0, cor=TINTA):
+    """Os óculos escuros de quem está de férias."""
+    with m.em(p, escala=s):
+        for q in (-1, 1):
+            lente = curva([(q * 0.08, 0.26), (q * 0.95, 0.32), (q * 1.02, 0.0), (q * 0.78, -0.4), (q * 0.36, -0.42), (q * 0.1, -0.1)], 7)
+            m.fofo("Lente", cor, lente, r=0.14, alto=0.13, passo=0.07)
+            m.tube("Reflexo", BRANCO, [(q * 0.52 - 0.22, 0.02, 0.16), (q * 0.52 + 0.02, 0.2, 0.16)], 0.045, segments=10, **NEON)
+        m.tube("Lente", cor, [(-1.05, 0.26, 0.02), (0, 0.24, 0.08), (1.05, 0.26, 0.02)], 0.075, segments=12)
+
+
+def raio(m, cor=C(255, 214, 36), lado=C(255, 150, 20), rosto=True):
+    """O raio do hacker, bravo e faiscando."""
+    zigue = [(0.35, 2.35), (-1.35, 0.1), (-0.32, 0.1), (-0.85, -2.35), (1.45, 0.62), (0.36, 0.62), (1.25, 2.35)]
+    m.fofo("Raio", lado, arredonda([(x * 1.1, y * 1.05) for x, y in zigue], 0.2), r=0.24, alto=0.3, pos=(0.12, -0.12, -0.5), passo=0.12)
+    m.fofo("Raio", cor, arredonda(zigue, 0.2), r=0.32, alto=0.34, passo=0.1)
+    risco_de_luz(m, [(-0.72, 0.62, 0.28), (0.16, 1.78, 0.28)], [0.05, 0.09])
+    if rosto:
+        cara(m, (0.12, 0.66, 0.3), 0.92, "bravo", olha=(-0.2, -0.1), abre=0.42, raio=0.32)
+
+
+def coroa(m, ouro=OURO, claro=OURO_CLARO, escuro=OURO_ESCURO, forro=C(214, 30, 72), pedras=(C(255, 60, 90), C(60, 170, 255), C(70, 220, 120)), rosto=True):
+    """A coroa gorda de cinco pontas, com o forro de veludo e cara de quem manda."""
+    n, seg = 5, 100
+    def altura(a):
+        t = (a * n / (2 * math.pi)) % 1
+        return 0.62 + 1.5 * (1 - abs(2 * t - 1)) ** 1.25
+    def anel(bm):
+        voltas = []
+        for r, f in ((1.62, 0.0), (1.8, 0.0), (1.94, 1.0), (1.82, 1.0), (1.62, 0.6)):
+            voltas.append([bm.verts.new((r * math.sin(2 * math.pi * k / seg), -0.9 + (0.1 if f == 0 and r > 1.7 else 0) + f * (altura(2 * math.pi * k / seg) + 0.9) * (1 if f == 1 else 0.7), r * math.cos(2 * math.pi * k / seg))) for k in range(seg)])
+        voltas.append(voltas[0])
+        for a, b in zip(voltas, voltas[1:]):
+            for k in range(seg):
+                bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    m.add("Coroa", ouro, anel)
+    m.sphere("Forro", forro, 1.0, (0, -0.1, 0), scale=(1.6, 1.15, 1.6), segments=44, rings=24)
+    m.torus("Fita", claro, 1.76, 0.2, (0, -0.84, 0), segments=72, tube_segments=18)
+    m.torus("Fita", escuro, 1.83, 0.09, (0, 0.24, 0), segments=72, tube_segments=12)
+    for k in range(n):
+        a = 2 * math.pi * (k + 0.5) / n
+        x, z = 1.94 * math.sin(a), 1.94 * math.cos(a)
+        m.sphere("Bola", claro, 0.27, (x, 2.24, z), segments=26, rings=16)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        m.sphere(f"Pedra{k % 3}", pedras[k % 3], 0.15, (1.94 * math.sin(a), -0.84, 1.94 * math.cos(a)), segments=18, rings=12)
+    if rosto:
+        with m.em((0, 0.06, 1.96), escala=1.12):  # os olhos de quem manda, com a pálpebra pesada, e o bigodão
+            for s in (-1, 1):
+                m.dome("Olho", BRANCO, 0.42, 0.2, (s * 0.5, 0, 0), rot=(90, 0, 0), segments=36, rings=10)
+                m.dome("Pupila", TINTA, 0.25, 0.07, (s * 0.5 - 0.06, -0.06, 0.16), rot=(90, 0, 0), segments=30, rings=6)
+                m.dome("Brilho", BRANCO, 0.085, 0.03, (s * 0.5 - 0.14, 0.05, 0.22), rot=(90, 0, 0), segments=16, rings=4, **NEON)
+                m.tube("Sobrancelha", TINTA, [(s * 0.12, 0.3, 0.22), (s * 0.46, 0.44, 0.24), (s * 0.94, 0.4, 0.1)], [0.1, 0.13, 0.06], segments=14)
+                ponta = [(s * 0.02, -0.56, 0.16), (s * 0.34, -0.68, 0.22), (s * 0.78, -0.6, 0.12), (s * 1.08, -0.34, -0.06), (s * 1.0, -0.12, -0.06), (s * 0.86, -0.22, 0.0)]
+                m.tube("Bigode", TINTA, ponta, [0.1, 0.17, 0.14, 0.09, 0.07, 0.05], segments=16)
+
+
+def sol(m, cor=C(255, 206, 40), raio_=C(255, 140, 20), claro=C(255, 230, 110), oculos_=True):
+    """O sol do Museu, de óculos escuros."""
+    n = 12
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        with m.em((1.72 * math.sin(a), 1.72 * math.cos(a), -0.25), (0, 0, -math.degrees(a))):
+            comp = 1.0 if k % 2 == 0 else 0.72
+            m.fofo("Raio", raio_ if k % 2 == 0 else cor, arredonda([(-0.42, -0.25), (0.42, -0.25), (0, comp)], 0.12), r=0.2, alto=0.2, passo=0.1)
+    m.sphere("Sol", cor, 1.0, scale=(1.62, 1.62, 0.95), segments=60, rings=36)
+    risco_de_luz(m, [(-1.18, 0.55, 0.62), (-0.9, 0.98, 0.6), (-0.48, 1.26, 0.62)], [0.05, 0.1, 0.05])
+    if oculos_:
+        oculos(m, (0, 0.28, 0.98), 1.12)
+    else:
+        cara(m, (0, 0.3, 0.92), 1.1, "feliz", pano=None)
+    bocado = [(0.72 * math.cos(math.radians(a)), -0.42 + 0.62 * math.sin(math.radians(a))) for a in range(180, 361, 8)]
+    if oculos_:
+        m.fofo("Boca", C(150, 40, 20), arredonda(bocado, 0.08), r=0.1, alto=0.06, pos=(0, 0, 0.84), passo=0.07)
+        m.fofo("Dentes", BRANCO, [(-0.58, -0.44), (0.58, -0.44), (0.5, -0.62), (-0.5, -0.62)], r=0.05, alto=0.05, pos=(0, 0, 0.9), passo=0.06)
+        m.sphere("Lingua", C(255, 110, 120), 0.3, (0, -0.9, 0.86), scale=(1.1, 0.5, 0.3), segments=20, rings=12)
+    for q in (-1, 1):
+        m.sphere("Bochecha", C(255, 150, 40), 0.24, (q * 1.06, -0.36, 0.68), scale=(1, 0.7, 0.4), segments=20, rings=12)
+
+
+CHAMA = [(-0.1, 2.5), (0.42, 1.62), (0.72, 1.92), (1.06, 1.1), (1.5, 0.2), (1.52, -0.78), (0.98, -1.7), (0.0, -2.05), (-0.98, -1.7), (-1.52, -0.8), (-1.42, 0.12), (-1.0, 0.66), (-0.92, 1.24), (-0.56, 0.98), (-0.62, 1.72)]
+
+
+def fogo(m, fora=C(255, 74, 26), meio=C(255, 150, 24), dentro=C(255, 222, 70), rosto=True):
+    """A labareda que ri de quem não corre."""
+    m.fofo("Fogo", fora, curva(CHAMA, 6), r=0.42, alto=0.4, passo=0.11)
+    m.fofo("Meio", meio, [(x * 0.74, y * 0.74 - 0.36) for x, y in curva(CHAMA, 6)], r=0.3, alto=0.24, pos=(0, 0, 0.26), passo=0.1)
+    m.fofo("Miolo", dentro, [(x * 0.5 , y * 0.46 - 0.84) for x, y in curva(CHAMA, 6)], r=0.24, alto=0.16, pos=(0, 0, 0.44), passo=0.08)
+    risco_de_luz(m, [(-1.22, -0.5, 0.36), (-1.2, -0.05, 0.36)], [0.07, 0.09])
+    if rosto:
+        cara(m, (0.0, -0.42, 0.62), 1.02, "bravo", olha=(0.2, 0.0), abre=0.46, raio=0.34)
+
+
+def caveira(m, osso=C(252, 246, 236), petalas=(C(255, 84, 140), C(60, 190, 255)), folha=C(70, 200, 110), escuro=C(60, 34, 84), ouro=OURO):
+    """A caveirinha de açúcar, com flor no olho: é doce, não assusta ninguém."""
+    m.sphere("Osso", osso, 1.0, (0, 0.5, 0), scale=(1.85, 1.68, 1.3), segments=60, rings=36)
+    m.box("Osso", osso, (1.9, 1.35, 1.5), (0, -1.0, 0.22), bevel=0.5, segments=8)
+    c, h = (0, 0.5, 0), (1.85, 1.68, 1.3)
+
+    def na_pele(x, y, sai=0.0):
+        return on_ball(c, h, (x / h[0], (y - c[1]) / h[1], math.sqrt(max(0.02, 1 - (x / h[0]) ** 2 - ((y - c[1]) / h[1]) ** 2))), sai)
+    for s in (-1, 1):
+        # a flor em volta do olho e o olho fundo com brilho
+        cor = petalas[0 if s < 0 else 1 % len(petalas)]
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            p, n = na_pele(s * 0.84 + 0.56 * math.cos(a), 0.36 + 0.56 * math.sin(a), 0.02)
+            m.sphere("Petala", cor, 0.29, p, rot=aim(n), scale=(1, 0.5, 1), segments=22, rings=14)
+        p, n = na_pele(s * 0.84, 0.36, 0.02)
+        m.dome("Fundo", escuro, 0.52, 0.22, p, rot=aim(n), segments=34, rings=8)
+        for dx, dy, r in ((-0.15, 0.17, 0.16), (0.17, -0.16, 0.075)):
+            p, n = na_pele(s * 0.84 + dx, 0.36 + dy, 0.2)
+            m.dome("Brilho", BRANCO, r, r * 0.4, p, rot=aim(n), segments=18, rings=4, **NEON)
+        for k, (x, y) in enumerate(((0.72, 1.36), (1.14, 1.1), (1.5, -0.06), (1.42, 0.86))):  # os pinguinhos de glacê
+            p, n = na_pele(s * x, y, 0.0)
+            m.sphere("Glace", petalas[(k + (s > 0)) % len(petalas)], 0.1, p, rot=aim(n), scale=(1, 0.6, 1), segments=16, rings=10)
+    # o nariz de coração, de ponta-cabeça
+    q = 0.021
+    nariz = [(16 * math.sin(t) ** 3 * q, -(13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * q - 0.38) for t in [2 * math.pi * k / 36 for k in range(36)]]
+    m.fofo("Fundo", escuro, nariz, r=0.08, alto=0.06, pos=(0, 0, 1.22), passo=0.06)
+    # o sorriso costurado
+    m.tube("Boca", escuro, [(-0.82, -0.92, 0.94), (-0.4, -1.12, 1.0), (0, -1.17, 1.02), (0.4, -1.12, 1.0), (0.82, -0.92, 0.94)], 0.055, segments=12)
+    for x in (-0.6, -0.3, 0.0, 0.3, 0.6):
+        y = -1.17 + 0.3 * (x / 0.82) ** 2 * 0.85
+        m.tube("Boca", escuro, [(x, y + 0.17, 0.99), (x, y - 0.17, 0.99)], 0.05, segments=10)
+    # a flor da testa
+    for k in range(6):
+        a = 2 * math.pi * k / 6 + 0.3
+        m.sphere("Flor", petalas[0], 0.22, (0.3 * math.cos(a), 1.46 + 0.3 * math.sin(a), 0.98), scale=(1, 1, 0.5), segments=20, rings=12)
+    m.sphere("Miolo", ouro, 0.17, (0, 1.46, 1.08), scale=(1, 1, 0.6), segments=20, rings=12)
+    for s in (-1, 1):
+        m.fofo("Folha", folha, curva([(s * 0.42, 1.4), (s * 0.72, 1.62), (s * 1.12, 1.5), (s * 0.74, 1.3)], 6), r=0.08, alto=0.06, pos=(0, 0, 0.92), passo=0.07)
+
+
+def coxinha_com_cara(m):
+    """A coxinha do cartão: inteira, mascarada e com a mão na cintura."""
+    coxinha(m, mordida=False)
+    c, h = (0, -0.42, 0), (1.5, 1.6, 1.5)
+    m.add("Mascara", NOITE, shape_faixa, c=c, h=h, y0=0.12, y1=0.5, fora=0.02, seg=72)
+    from desenhos_base import no_da_mascara
+    no_da_mascara(m, (1.42, 0.12, -0.3), 1, NOITE, 0.95)
+    for s in (-1, 1):
+        olho(m, c, tuple(v + 0.03 for v in h), (s * 0.46, 0.31, 0.9), 0.36, olha=(-0.35, 0.05))
+    m.tube("Boca", TINTA, [(-0.42, -0.62, 1.47), (-0.12, -0.76, 1.52), (0.2, -0.72, 1.52), (0.5, -0.5, 1.45)], [0.05, 0.07, 0.07, 0.055], segments=12)
+    for s, p in ((-1, [(-1.4, -0.7, 0.3), (-1.95, -0.62, 0.5), (-2.12, 0.0, 0.62)]), (1, [(1.4, -0.75, 0.3), (1.98, -0.9, 0.35), (1.62, -1.3, 0.8)])):
+        m.tube("Massa", MASSA, p, [0.24, 0.2, 0.25], segments=16, cap_rings=6)
+
+
+def diamante_com_cara(m):
+    diamante(m)
+    cara(m, (-0.4, 0.2, 2.12), 0.92, "feliz", olha=(0.3, 0.1), abre=0.52, raio=0.36)
+    brilho_de_pedra(m, 1.7, 1.5, 2.3, 0.66)
+    brilho_de_pedra(m, -1.9, -0.95, 1.6, 0.36)

@@ -2,6 +2,19 @@
 -- (os laços de avenida/art/sons). Gerado por tools/roblox_assets.py (rodar de novo pula os nomes que já têm ID).
 -- Nome sem ID: a tela mostra um rótulo de texto; som sem ID fica mudo.
 local AssetIds: { [string]: string } = {
+	MarcaCapivara = "",
+	MarcaCoroa = "",
+	MarcaCoxinha = "",
+	MarcaDiamante = "",
+	MarcaFantasma = "",
+	MarcaFogo = "",
+	MarcaGato = "",
+	MarcaMoldura = "",
+	MarcaPombo = "",
+	MarcaPorco = "",
+	MarcaRaio = "",
+	MarcaSol = "",
+	MarcaTatu = "",
 	SenhaChave = "",
 	SenhaColher = "",
 	SenhaCoxinha = "",

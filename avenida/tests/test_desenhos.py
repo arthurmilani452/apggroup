@@ -18,7 +18,7 @@ sys.path.insert(0, BLENDER)
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
 
 # nome: (script, teto de triângulos do arquivo, máximo de peças sem a Pivot)
-MODELS = {"BaraoToucinho": ("Toucinho", 4500, 44), "Porquinho": ("Toucinho", 600, 6)}
+MODELS = {"BaraoToucinho": ("Toucinho", 4500, 44), "Porquinho": ("Toucinho", 600, 6), "PlacaCartao": ("Desenhos", 250, 4), "BandeiraQuadrilha": ("Desenhos", 300, 5)}
 _built = {}
 
 
@@ -132,6 +132,46 @@ def test_miniature():
     assert _labels("Porquinho") == {"Base", "Corpo", "Fita", "Brilho"} and "Corpo_FFC634_Metal" in _parts("Porquinho")
 
 
+def test_card_board():
+    """A plaquinha do cartão: 2,6 x 1,9, o meio das costas no zero, a face Cartao lisa, de frente, na medida do desenho (512 x 352), e só o prego na
+    frente dela, para cima do lugar do cartão (a tela desenha 0,03 na frente da face)."""
+    m = _build("PlacaCartao")
+    lo, hi = _box(_points(m, "Tabua", "Tabua2"))
+    assert abs(hi[0] - lo[0] - 2.6) < 0.02 and abs(hi[1] - lo[1] - 1.9) < 0.01 and abs(hi[2]) < 1e-3 and lo[2] >= -0.3, (lo, hi)
+    lo, hi = _box(_points(m, "Cartao"))
+    assert abs(hi[0] - 1.03) < 1e-3 and abs(lo[0] + 1.03) < 1e-3 and abs(hi[1] - 0.708) < 1e-3 and abs(lo[1] + 0.708) < 1e-3 and abs(lo[2] + 0.3) < 1e-3, (lo, hi)
+    assert abs((hi[0] - lo[0]) / (hi[1] - lo[1]) - 512 / 352) < 0.001
+    (g,) = [g for g in m.groups.values() if g["label"] == "Cartao"]
+    g["bm"].normal_update()
+    front = max(g["bm"].faces, key=lambda f: f.calc_area())
+    assert front.normal.z < -0.999 and front.calc_area() > 0.98 * 2.06 * 1.416, "uma face só, virada para a rua"
+    assert all(p.y > 0.72 for p in _points(m, "Prego")) and _labels("PlacaCartao") == {"Tabua", "Tabua2", "Cartao", "Prego"}
+    lo, hi = _box(_points(m, "Prego"))
+    assert lo[0] < 0 < hi[0] and lo[1] < 0.98 < hi[1], "o prego fica onde a plaquinha balança (0; 0,98)"
+
+
+def test_gang_flag():
+    """A bandeira: o mastro no eixo Y com o pé no zero, o pano para o lado -X, liso dos dois lados, e lugar para o emblema no meio dele."""
+    m = _build("BandeiraQuadrilha")
+    lo, hi = _box(_points(m, "Pano"))
+    assert abs(hi[0] - lo[0] - 4.6) < 0.02 and abs(hi[1] - lo[1] - 3.1) < 0.01 and hi[0] < 0 and abs(hi[1] - 10) < 0.01, (lo, hi)
+    (g,) = [g for g in m.groups.values() if g["label"] == "Pano"]
+    g["bm"].normal_update()
+    for side in (-1, 1):  # a tela põe o emblema numa folha encostada na caixa da peça: o pano tem de ser chato, dos dois lados
+        flat = [f for f in g["bm"].faces if f.normal.z * side > 0.999]
+        assert sum(f.calc_area() for f in flat) > 0.85 * 4.6 * 3.1 and all(abs(v.co.z - side * 0.09) < 1e-3 for f in flat for v in f.verts)
+    x, y, r = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0.84 * 3.1 / 2
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromBMesh(g["bm"])
+    for k in range(24):
+        p = Vector((x + r * math.cos(math.pi * k / 12), y + r * math.sin(math.pi * k / 12), -2))
+        assert tree.ray_cast(p, Vector((0, 0, 1)))[0] is not None, "o emblema cabe no pano, longe do rabo de andorinha"
+    lo, hi = _box(_points(m, "Mastro"))
+    assert abs(lo[1]) < 1e-3 and 10.2 < hi[1] < 10.5 and abs(hi[0] + lo[0]) < 0.05 and "Pano_F4F1EA" in _parts("BandeiraQuadrilha")
+    assert rows()["BandeiraQuadrilha"]["spin_axes"]["Pano"]["axis"] == [0, 1, 0]
+
+
 def _ball(rng):
     z = rng.uniform(-1, 1)
     a = rng.uniform(0, 2 * math.pi)
@@ -141,9 +181,9 @@ def _ball(rng):
 @pytest.mark.parametrize("name", sorted(MODELS))
 def test_solid_from_where_people_look(name):
     """O verso de uma face é um buraco no Roblox: de fora, na altura de gente, quase nenhum raio pode bater nele."""
+    m = _build(name)  # antes do mathutils, que só existe depois do bpy
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
-    m = _build(name)
     points, faces = [], []
     for g in m.groups.values():
         if g["label"] == "Pivot":
@@ -165,7 +205,8 @@ def test_solid_from_where_people_look(name):
         if p is not None:
             hits += 1
             back += n.dot(aim - eye) > 0
-    assert hits > 2500 and back <= hits * 0.006, (hits, back)
+    # a bandeira é só o mastro na maior parte da caixa dela: menos raios acertam
+    assert hits > (1500 if name == "BandeiraQuadrilha" else 2500) and back <= hits * 0.006, (hits, back)
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ as imagens
@@ -215,3 +256,52 @@ def test_code_signs_differ_without_colour():
         difference = ImageStat.Stat(ImageChops.difference(tone_a, tone_b)).mean[0]
         same = ImageStat.Stat(ImageChops.darker(shape_a, shape_b)).sum[0] / ImageStat.Stat(ImageChops.lighter(shape_a, shape_b)).sum[0]
         assert difference >= 32 and same <= 0.78, (a, b, round(difference, 1), round(same, 2))
+
+
+# os cartões do ladrão, na ordem do Config.Card.Styles
+CARDS = tuple("Marca" + n for n in ("Pombo", "Coxinha", "Capivara", "Raio", "Coroa", "Fantasma", "Porco", "Sol", "Tatu", "Gato", "Fogo", "Diamante"))
+CARD, NAME, CORNER = (512, 352), (56, 268, 400, 58), 44  # o tamanho, o lugar do nome (x, y, largura, altura) e o canto: os do Shared/CardLook.luau
+
+
+@pytest.mark.parametrize("name", CARDS)
+def test_card(name):
+    """O cartão inteiro: 512 x 352, cantos redondos, sem buraco no meio, e a etiqueta do nome lisa e clara (a tela escreve com letra escura)."""
+    im = _image(name)
+    assert im.size == CARD and im.mode == "RGBA" and _in_asset_ids(name), (name, im.size, im.mode)
+    alpha = im.getchannel("A")
+    w, h = CARD
+    assert all(alpha.getpixel(p) == 0 for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (6, 6)))
+    assert alpha.crop((0, CORNER, w, h - CORNER)).getextrema()[0] == 255 and alpha.crop((CORNER, 0, w - CORNER, h)).getextrema()[0] == 255
+    x, y, a, b = NAME
+    label = im.convert("RGB").crop((x, y, x + a, y + b))
+    assert all(lo >= 225 and hi - lo <= 6 for lo, hi in label.getextrema()), label.getextrema()
+
+
+def test_cards_are_twelve_different_cards():
+    """De longe (64 pixels, na plaquinha do outro lado da rua) cada cartão é outro: nas cores e também em preto e branco."""
+    import itertools
+
+    from PIL import Image, ImageChops, ImageStat
+
+    def far(name, mode):
+        tile = Image.new("RGBA", CARD, (110, 67, 38, 255))
+        tile.alpha_composite(_image(name))
+        return tile.crop((0, 0, 512, 262)).convert(mode).resize((64, 33), Image.LANCZOS)
+    colour, grey = {n: far(n, "RGB") for n in CARDS}, {n: far(n, "L") for n in CARDS}
+    for a, b in itertools.combinations(CARDS, 2):
+        in_colour = sum(ImageStat.Stat(ImageChops.difference(colour[a], colour[b])).mean) / 3
+        in_grey = ImageStat.Stat(ImageChops.difference(grey[a], grey[b])).mean[0]
+        assert in_colour >= 30 and in_grey >= 18, (a, b, round(in_colour, 1), round(in_grey, 1))
+
+
+def test_golden_frame():
+    """A moldura de quem é dono da avenida: a beirada inteira de ouro, e o bicho e o nome aparecendo inteiros por dentro dela."""
+    im = _image("MarcaMoldura")
+    assert im.size == CARD and im.mode == "RGBA" and _in_asset_ids("MarcaMoldura")
+    alpha = im.getchannel("A")
+    x, y, a, b = NAME
+    assert alpha.crop((x, y, x + a, y + b)).getextrema()[1] == 0, "nada em cima do nome"
+    assert alpha.crop((120, 36, 470, 256)).getextrema()[1] == 0, "nada em cima do bicho"
+    for p in [(x, y) for x in range(60, 460, 20) for y in (8, 343)] + [(x, y) for y in range(80, 290, 20) for x in (8, 503)]:
+        r, g, b, o = im.getpixel(p)
+        assert o == 255 and r > 180 and g > 100 and b < 140, (p, r, g, b, o)
