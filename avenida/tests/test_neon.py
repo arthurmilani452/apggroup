@@ -216,7 +216,8 @@ def test_blade_signs_get_the_letreiro_frame(mapa):
     Blink = "Neon" (a Vida no mapa pisca); o texto do jogo continua na placa, dos dois lados, e nada colide."""
     mp, _, _ = mapa
     holders = _anchors(_zone4(mp), {"LetreiroNeon"})
-    assert len(holders) == len(world.BLADES)
+    # eram 6, um por prédio da frente; desde 25/12 cada fachada tem no máximo um letreiro forte (builder/neon_chao.py): ficaram estes
+    assert sorted(i.props["Text"] for m in holders for i in _walk(m) if i.cls == "TextLabel") == ["HOTEL", "HOTEL", "LANCHES", "LANCHES"]
     for m in holders:
         (board,) = [p for p in m.children if p.name == "BladeSign"]
         strips = [p for p in m.children if p.name == "BladeNeon"]
@@ -363,7 +364,7 @@ def test_billboards_are_outdoor_anchors(mapa):
     mp, _, _ = mapa
     z4 = _zone4(mp)
     outs = _anchors(z4, {"Outdoor"})
-    assert len(outs) == 4
+    assert len(outs) == 2  # eram 4: os dois que tapavam a fachada de um prédio com letreiro saíram (25/12, builder/neon_chao.py)
     for m in outs:
         board = next(p for p in m.children if p.name == "Billboard")
         strip = next(p for p in m.children if p.name == "BillboardNeon")
@@ -408,7 +409,7 @@ def test_billboards_tell_jokes_in_pt_and_en(mapa):
         assert label.props["Text"] == pt[keys[-1]] and label.props["Font"].value == decor.FONT_FAT
         ink, (stroke,) = label.props["TextColor3"], [i for i in label.children if i.cls == "UIStroke"]
         assert _contrast([v * 255 for v in (ink.r, ink.g, ink.b)], [v * 255 for v in _rgb(stroke)]) >= 12 and stroke.props["Thickness"] >= 3, keys[-1]
-    assert len(keys) == 4 and len(set(keys)) == 4, keys
+    assert len(keys) == 2 and len(set(keys)) == 2, keys
 
 
 # ---------------------------------------------------------------------------- varal de luzes
