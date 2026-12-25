@@ -36801,7 +36801,7 @@ return {
 		SETTINGS_LOWGFX = "Low graphics",
 		SETTINGS_LOWGFX_DESC = "Fewer lights. Helps on weak phones.",
 		SETTINGS_AMBIENCE = "Background sound",
-		SETTINGS_AMBIENCE_DESC = "The sound of each place. Effects stay on.",
+		SETTINGS_AMBIENCE_DESC = "Sound of each place. Effects stay on.",
 		SETTINGS_ROUTE = "Path arrows",
 		SETTINGS_ROUTE_DESC = "Arrows to the heist and to your base.",
 		SETTINGS_MOTION = "Less motion",
