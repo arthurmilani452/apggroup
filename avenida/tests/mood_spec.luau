@@ -17,6 +17,8 @@ return function(t)
 	t.check(not can({ Busy = true }), "nunca no meio de uma cena")
 	t.check(not can({ Chased = true }), "fugindo: o povo da rua não aparece")
 	t.check(can({ Chased = true, Chase = true }), "fugindo: quem persegue, sim")
+	t.check(can({ Showing = true, Quiet = 101, Sure = true }), "o '?' de quem se perdeu no labirinto passa na frente: é ele que conta que deu certo")
+	t.check(not can({ Busy = true, Sure = true }) and not can({ Dist = M.Far + 1, Sure = true }), "mas nem ele no meio de uma cena, nem de longe")
 	t.check(M.Gap >= 5 and M.Time <= 1.5, "raro e curto: a tela fica limpa")
 
 	-- pequeno em toda tela: do celular deitado ao computador

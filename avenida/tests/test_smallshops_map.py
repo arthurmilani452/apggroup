@@ -146,7 +146,6 @@ def test_lots_are_empty(mapa):
     ws, folder, _, anchors = mapa
     mine = {id(i) for i in _walk(folder)}
     names = set(small.max_triangles()) | {kind for side in small.SIDES.values() for kind, _, _ in side}  # e os detalhes das paredes dela
-    names.add("BecoArcade")  # a origem dela é o pé da parede dos fundos da Arcade: ela veste essa parede por fora (medida no teste de baixo)
     for sid in IDS:
         cx, cz, w, d = small.footprint(sid)
         near = [(n, p) for n, p, _, _ in anchors if n not in names and _hits(p, p, (cx, cz, w + 2, d + 1))]

@@ -330,7 +330,7 @@ def shell(q, bank):
     q.hit(m, (0.0, 29.2, 26.0), (54.0, 16.0, 40.0))
     q.hit(m, (0.0, 38.35, 26.0), (29.6, 3.3, 29.6), round_=True)
     q.anchor(m, "CofraoPredio", alphas=SEE_THROUGH)
-    m.attributes.update(NightGlow="Lampada,Janela", NightSign=True, NightTone=0.85)  # uma peça só de cada: fora do sorteio das janelas da rua
+    m.attributes["NightTone"] = 0.85  # as lâmpadas e as janelas são uma peça só, a Lampada: acende sempre, fora do sorteio das janelas da rua
 
     plaza = Inst("Model", "Plaza")
     bank.add(plaza)

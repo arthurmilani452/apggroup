@@ -260,7 +260,7 @@ def test_builder_knows_where_the_lamps_are(desenho):
     import cofrao
     import swap
 
-    assert swap.NIGHT_BOARDS["CofraoPraca"] == "Lampada"
+    assert swap.NIGHT_BOARDS["CofraoPraca"] == swap.NIGHT_BOARDS["CofraoPredio"] == "Lampada"
     plaza, (wide, tall) = desenho["CofraoPraca"], cofrao.MARK_SIZE
     for u, w in cofrao.MARKS:
         lo, hi = _box([p for p in _verts(plaza, "Lampada") if math.hypot(p[0] - u, p[2] - w) < 3])

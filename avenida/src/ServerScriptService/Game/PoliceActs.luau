@@ -8,13 +8,15 @@
 	- O cerco (Cut): com dois atrás da mesma pessoa, o mais perto persegue e o outro corta o caminho; perto dela, para de braços abertos
 	  (Act "Brace"). No alarme de uma loja sem ninguém à vista, um vai à porta e o outro espera na rua, do lado da praça.
 	- Desistiu (Quit): mãos no joelho, bufando (Act "Pant"), até alguém aparecer.
-	- A cara dele: Event "PoliceMove" { Move = "Mood", Model, Kind }: a tela põe um desenhinho em cima da cabeça (Mood). Ninguém da rua fala com texto.
+	- A cara dele: Event "PoliceMove" { Move = "Mood", Model, Kind, Sure? }: a tela põe um desenhinho em cima da cabeça (Mood; Sure = passa na frente do
+	  que está lá). Ninguém da rua fala com texto.
 	A tela lê os atributos do policial (StarterPlayerScripts/PoliceFX e ChaseScreen): Target (UserId de quem ele persegue), Act, ActFor
 	(UserId), ActTime (s) e ActAt (relógio do servidor, escrito por último: é a mudança dele que a tela ouve). Quem levou o bote ou escapou recebe Event "PoliceMove" { Move = "Trip" | "Almost" }.
 	  PoliceActs.Init(kit)                  as peças da Police: Clear, Stand, Slip, ToServer
 	  PoliceActs.Measure(people, now)       no começo de cada passo da IA: a velocidade de cada pessoa
 	  PoliceActs.Roles(officers, now)       quem persegue de perto e quem corta
 	  PoliceActs.Goal(o, player, root, now) para onde ele corre agora (nil = já está ocupado: começou um bote ou espera de braços abertos)
+	  PoliceActs.Lost(o, ask)               perdeu a pessoa de vista no labirinto (Maze): larga o cerco; ask = sai o "?" agora
 	  PoliceActs.AlarmSpot(o, officers, shopId, spot) para onde corre no alarme
 	  PoliceActs.Quit(o, now), PoliceActs.Resting(o, now), PoliceActs.Stop(o), PoliceActs.Forget(userId)
 	  PoliceActs.Say(o, moment), PoliceActs.Track(userId)
@@ -65,15 +67,15 @@ local function act(o: any, name: string?, id: number?, seconds: number?)
 end
 
 -- o desenhinho em cima da cabeça dele (Mood, na tela de cada um): nada de texto na rua
-function PoliceActs.Say(o: any, moment: string)
+function PoliceActs.Say(o: any, moment: string, sure: boolean?)
 	local now = os.clock()
-	if now < (o.nextSay or 0) then
+	if now < (o.nextSay or 0) and not sure then
 		return
 	end
 	local kind = P.Moods[moment]
 	if kind and Registry.Remotes then
 		o.nextSay = now + P.MoodGap
-		Registry.Remotes.Event:FireAllClients("PoliceMove", { Move = "Mood", Model = o.model, Kind = kind })
+		Registry.Remotes.Event:FireAllClients("PoliceMove", { Move = "Mood", Model = o.model, Kind = kind, Sure = sure })
 	end
 end
 
@@ -311,7 +313,8 @@ function PoliceActs.Goal(o: any, player: any, targetRoot: BasePart, now: number)
 	local pos = o.root.Position
 	local lead = leads[id]
 	local x, z, how = t.X, t.Z, "direct"
-	if lead and lead.Id ~= o.id then
+	local maze = Registry.Maze
+	if lead and lead.Id ~= o.id and not (maze and maze.Inside(targetRoot.Position)) then -- nos corredores do labirinto não há cerco: os dois correm atrás
 		x, z, how = PoliceMoves.Cut(pos.X, pos.Z, t, PoliceRules.Speed(o.zone), o.zone, if o.n % 2 == 0 then 1 else -1)
 	end
 	if tryDive(o, player, targetRoot, t, how == "brace", now) then
@@ -327,6 +330,13 @@ function PoliceActs.Goal(o: any, player: any, targetRoot: BasePart, now: number)
 	act(o, nil)
 	PoliceActs.Say(o, if how == "front" then "Cut" else "Chase")
 	return if how == "direct" then targetRoot.Position else Vector3.new(x, pos.Y, z)
+end
+
+function PoliceActs.Lost(o: any, ask: boolean)
+	act(o, nil)
+	if ask then
+		PoliceActs.Say(o, "Lost", true)
+	end
 end
 
 function PoliceActs.AlarmSpot(o: any, officers: { [any]: any }, shopId: string, spot: Vector3): Vector3
