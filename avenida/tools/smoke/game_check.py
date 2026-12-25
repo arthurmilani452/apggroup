@@ -289,6 +289,21 @@ def museum_tree():
     return museum.build()
 
 
+def lua_number(x):
+    """O número mais curto que dá o mesmo float de 32 bits (é o que o Roblox guarda numa peça): 0.0 vai como 0 e -0.7071067811865475 como
+    -0.707106781. As árvores do mapa vão fora dos textos compactados, então cada letra conta no limite do Open Cloud."""
+    return format(float(x), ".9g")
+
+
+def lua_key(k):
+    """A chave de uma tabela: solta quando é um nome simples, entre colchetes quando não é."""
+    word = re.fullmatch(r"[A-Za-z_]\w*", k) and k not in LUA_WORDS
+    return k if word else f"[{json.dumps(k)}]"
+
+
+LUA_WORDS = set("and break do else elseif end false for function if in local nil not or repeat return then true until while".split())
+
+
 def lua_value(v):
     """Uma propriedade ou um atributo do gerador (tools/rbxlx.py) como valor Luau; o Token (enum) vira { token = n }."""
     from rbxlx import CF, Color, Color8, Int, Token, UDim2, V3
@@ -296,15 +311,15 @@ def lua_value(v):
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, (int, float)):
-        return repr(float(v))
+        return lua_number(v)
     if isinstance(v, str):
         return json.dumps(v, ensure_ascii=False)
     if isinstance(v, Int):
         return str(int(v.value))
     if isinstance(v, V3):
-        return f"Vector3.new({v.x}, {v.y}, {v.z})"
+        return "Vector3.new(" + ",".join(map(lua_number, (v.x, v.y, v.z))) + ")"
     if isinstance(v, CF):
-        return "CFrame.new(" + ", ".join(repr(float(c)) for c in (*v.p, *v.r)) + ")"
+        return "CFrame.new(" + ",".join(map(lua_number, (*v.p, *v.r))) + ")"
     if isinstance(v, Color8):
         return f"Color3.fromRGB({v.r}, {v.g}, {v.b})"
     if isinstance(v, Color):
@@ -321,11 +336,11 @@ def lua_value(v):
 
 def lua_inst(inst):
     """Uma árvore do gerador (Inst) como tabela Luau { class, name, props, attributes, children }."""
-    props = ", ".join(f"[{json.dumps(k)}] = {lua_value(v)}" for k, v in sorted(inst.props.items()))
-    attrs = ", ".join(f"[{json.dumps(k)}] = {lua_value(v)}" for k, v in sorted(inst.attributes.items()))
-    kids = ", ".join(lua_inst(c) for c in inst.children)
-    return (f"{{ class = {json.dumps(inst.cls)}, name = {json.dumps(inst.name)}, props = {{ {props} }}, "
-            f"attributes = {{ {attrs} }}, children = {{ {kids} }} }}")
+    props = ",".join(f"{lua_key(k)}={lua_value(v)}" for k, v in sorted(inst.props.items()))
+    attrs = ",".join(f"{lua_key(k)}={lua_value(v)}" for k, v in sorted(inst.attributes.items()))
+    kids = ",".join(lua_inst(c) for c in inst.children)
+    return (f"{{class={json.dumps(inst.cls)},name={json.dumps(inst.name)},props={{{props}}},"
+            f"attributes={{{attrs}}},children={{{kids}}}}}")
 
 
 # comentário em bloco, comentário de linha, texto em colchetes longos e texto entre aspas ou crases (nessa ordem: ganha o que começa antes)
