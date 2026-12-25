@@ -76,6 +76,9 @@ def templates(names):
 
 def build_script():
     root, names = tree()
+    import placas  # o tree já pôs a pasta do gerador no caminho
+    import travessas
+
     client = [(n, game_check.read(os.path.join(CLIENT, n + ".luau"))) for n in ("UISound", "Skin", "UIKit")]
     signs = game_check.read(os.path.join(CLIENT, "WorldSigns.luau"))
     life = swapped(os.path.join(CLIENT, "WorldLife.luau"), [
@@ -94,6 +97,8 @@ def build_script():
         "local TREE = " + game_check.lua_inst(root),
         "local MODEL_OF = { " + ", ".join(f"{a} = {json.dumps(m)}" for a, m in names.items()) + " }",
         "local TEMPLATES = " + templates(names),
+        # entre os pilares a rua e as calçadas ficam livres até |z| = FREE; PILLAR é o meio de cada pilar
+        f"local FREE, PILLAR = {int(travessas.WALK1)}, {placas.HALF:g}",
         museum_check.HEAD, museum_check.build_node_source(), BODY,
     ])
 
@@ -290,12 +295,12 @@ for i, name in ARCHES do
 	local x = arch(name).Anchor.Position.X
 	local row = { rays = 0, blocked = {}, pillars = 0 }
 	for _, y in { 1, 3, 6, 9 } do
-		for z = -23, 23 do
+		for z = -FREE, FREE do
 			row.rays += 1
 			local hit = Workspace:Raycast(Vector3.new(x - 9, UP + y, z), Vector3.new(18, 0, 0), params)
 			if hit then table.insert(row.blocked, { y = y, z = z, part = hit.Instance.Name }) end
 		end
-		for _, z in { -26, 26 } do
+		for _, z in { -PILLAR, PILLAR } do
 			local hit = Workspace:Raycast(Vector3.new(x - 9, UP + y, z), Vector3.new(18, 0, 0), params)
 			if hit and hit.Instance.Name == "Hitbox" then row.pillars += 1 end
 		end

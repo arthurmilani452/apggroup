@@ -32,7 +32,7 @@ CROSSING: onde ficam, ao longo da avenida, o semáforo e a placa de cada lado da
   e `shop_sign` para a placa, na beira de fora da calçada). O semáforo fica depois da faixa para quem anda do lado dele (o
   trânsito anda pela direita), a placa na esquina de antes. `phase`: o atributo Traffic dos dois semáforos de toda faixa (a
   mesma fase dos dois lados: os carros dos dois sentidos param juntos para o pedestre atravessar).
-SIGN_Z: |z| das placas (a beira de fora da calçada, onde ficava a placa em blocos com o nome do jogo).
+SIGN_Z: |z| das placas (a faixa de serviço da calçada, travessas.SERVICE).
 
 As casinhas do Bairro (A.10: alinhadas para a rua, cada uma com uma ruazinha da calçada até a porta):
 HOUSES  rows      |z| da frente do corpo das 3 fileiras (a da frente, a do meio e a de trás)
@@ -54,7 +54,7 @@ TRAFFIC = dict(base=(1.2, 0.5), pole=(0.5, 11.0), arm=(11.8, 0.35), head=(1.3, 3
                lamp=(0.9, 1.1, 0.15), hit=1.0)
 SIGN = dict(base=(0.6, 0.2), pole=0.3, board=(5.0, 1.8, 0.35), board_y=7.7, top=0.32, pad=0.04, hit=0.6)
 CROSSING = dict(near=7.5, shop_light=16.0, shop_sign=18.5, phase=0)
-SIGN_Z = 23.45  # world.WALK1 - 0,5
+SIGN_Z = 26.4  # travessas.SERVICE
 
 # o nome engraçado da rua de cada zona aberta: (o texto em PT, a chave do Strings, em PT e EN)
 STREETS = {1: ("Rua do Pastel", "STREET_PASTEL"), 2: ("Rua do Chinelo", "STREET_CHINELO"), 3: ("Rua do Calorão", "STREET_CALOR"),
@@ -66,7 +66,13 @@ LOOKS = {"STREET_PASTEL": ((188, 44, 42), (255, 236, 196), (255, 240, 206), "han
          "STREET_CHINELO": ((12, 122, 138), (255, 250, 240), (255, 255, 255), "hand"),
          "STREET_CALOR": ((112, 66, 40), (236, 206, 156), (255, 214, 112), "hand"),
          "STREET_PISCA": ((34, 30, 82), (255, 72, 176), (64, 226, 255), "fat"),
-         "STREET_MALOTE": ((124, 22, 58), (255, 200, 58), (255, 222, 130), "fat")}
+         "STREET_MALOTE": ((124, 22, 58), (255, 200, 58), (255, 222, 130), "fat"),
+         # as travessas (travessas.TRAVESSAS): a letra da zona, noutra cor, para a esquina ler de longe que são duas ruas
+         "STREET_FIADO": ((24, 104, 72), (255, 236, 196), (255, 240, 206), "hand"),
+         "STREET_CANGA": ((196, 52, 104), (255, 250, 240), (255, 255, 255), "hand"),
+         "STREET_SEM_SOMBRA": ((178, 78, 30), (236, 206, 156), (255, 236, 176), "hand"),
+         "STREET_APAGAO": ((20, 20, 34), (120, 92, 220), (255, 214, 92), "fat"),
+         "STREET_TROCO": ((22, 74, 58), (255, 200, 58), (255, 222, 130), "fat")}
 PLAIN = LOOKS["STREET_PASTEL"]  # uma rua sem visual próprio
 
 STREET_TRIS = 1500  # a regra dos objetos de rua e das placas

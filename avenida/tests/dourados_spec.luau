@@ -196,7 +196,7 @@ return function(t)
 		if spot then
 			local side = if spot.Roof[3] > 0 then 1 else -1
 			t.check(spot.Roof[2] > 12 and math.abs(spot.Roof[3]) >= 30, id .. ": em cima da loja")
-			t.check(side * spot.Board[2] > Config.Map.AvenueWidth / 2 and side * spot.Board[2] < 27, id .. ": na calçada")
+			t.check(side * spot.Board[2] > Config.Map.AvenueWidth / 2 and side * spot.Board[2] < Config.Map.AvenueWidth / 2 + 14, id .. ": na calçada")
 			t.check(math.abs(spot.Board[1] - spot.Roof[1]) < 40, id .. ": perto da loja")
 		end
 	end

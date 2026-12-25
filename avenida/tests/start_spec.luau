@@ -27,7 +27,7 @@ return function(t)
 
 	-- a velocidade: sobe até a do começo, nunca diminui a de ninguém, e volta a ser a da esteira
 	t.eq(S.Speed(F.WalkSpeed(0), save(0)), C.Speed)
-	t.eq(S.Speed(F.WalkSpeed(80), save(0)), 32, "quem já corre mais continua correndo mais")
+	t.eq(S.Speed(F.WalkSpeed(80), save(0)), 48, "quem já corre mais continua correndo mais")
 	t.eq(S.Speed(F.WalkSpeed(0), save(4, 1)), 16, "depois da entrega, a de sempre")
 	t.eq(S.Speed(F.WalkSpeed(0), nil), 16)
 	t.check(C.Speed > F.WalkSpeed(40) and C.Speed < F.WalkSpeed(Config.Treadmill.MaxLevel), "um gosto da esteira boa, sem passar da melhor")

@@ -526,7 +526,7 @@ function TreadmillFX.Start()
 		local now, still = os.clock(), UI.lessMotion()
 		for _, view in views do
 			if view.speed > 0 then
-				view.shift += view.speed * dt
+				view.shift += TreadmillLook.Roll(view.speed) * dt
 				placeArrows(view)
 			end
 			view.turn += dt * S.Move.Spin * (if view.speed > 0 then S.Move.Fast else 1)

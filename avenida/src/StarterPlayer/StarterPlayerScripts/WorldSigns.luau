@@ -169,14 +169,6 @@ end
 ---------------------------------------------------------------------
 -- Telas das esteiras (parte D): o texto e a barra pelos atributos do modelo Treadmill
 ---------------------------------------------------------------------
--- 18,4 / 18.4 (vírgula no português); inteiro sem casa decimal
-local function decimal(n: number): string
-	if n % 1 == 0 then
-		return string.format("%d", n)
-	end
-	return Format.Number(n, 1, "", if Locale.Language() == "pt" then "," else ".")
-end
-
 local function buildTreadmillScreen(gui: Instance)
 	local panel = gui:WaitForChild("Panel", 10)
 	local title = panel and panel:WaitForChild("Title", 10)
@@ -190,7 +182,7 @@ local function buildTreadmillScreen(gui: Instance)
 	register(gui, function()
 		local level = math.floor(tonumber(model:GetAttribute("Level")) or 0)
 		setText(title :: TextLabel, Locale.T("TREADMILL_TITLE", { name = Locale.T("TREAD_NAME_" .. TreadmillLook.Stage(level)), level = level }))
-		local value = decimal(TreadmillRules.Speed(level))
+		local value = TreadmillRules.Shown(TreadmillRules.Speed(level))
 		setText(speed :: TextLabel, Locale.T(if TreadmillRules.Need(level) == nil then "TREADMILL_SPEED_MAX" else "TREADMILL_SPEED", { speed = value }))
 		local size = UDim2.fromScale(TreadmillRules.Progress(level, tonumber(model:GetAttribute("Bar")) or 0), 1)
 		if (fill :: GuiObject).Size ~= size then

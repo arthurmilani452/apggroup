@@ -415,8 +415,9 @@ for m, r in c1 do
 	end
 end
 
--- 5) os bichos dos pedestres
-camera.CFrame = CFrame.new(150, 8, 0)
+-- 5) os bichos dos pedestres, com a câmera no meio da zona 1
+local middle = CFrame.new(Config.Map.AvenueStartX + Config.Map.ZoneLength / 2, 8, 0)
+camera.CFrame = middle
 task.wait(1.0)
 local function pets(list)
 	local rows = {}
@@ -525,7 +526,7 @@ local function hats(kind)
 	end
 	return row
 end
-local views = { Pombo = CFrame.new(0, 8, 0), Caranguejo = CFrame.new(sum.x, 8, 0), Cachorro = CFrame.new(150, 8, 0), Gato = CFrame.new(150, 8, 0) }
+local views = { Pombo = CFrame.new(0, 8, 0), Caranguejo = CFrame.new(sum.x, 8, 0), Cachorro = middle, Gato = middle }
 local function round(names)
 	local rows = {}
 	for _, kind in names do

@@ -187,7 +187,7 @@ class Facade:
         for p in self.parts:
             name = p["path"].split("/")[-1]
             if p["path"].startswith("Cameras/") or name.startswith(("Lens", "Pendant", "Counter", "Register")) or \
-                    p["path"].startswith(f"Interior{self.sid}/") and p["pos"][1] + p["size"][1] / 2 > 12:
+                    p["path"].startswith(f"Dentro{self.sid}/") and p["pos"][1] + p["size"][1] / 2 > 12:
                 out.append(self.boxes_of(p))
         return out
 

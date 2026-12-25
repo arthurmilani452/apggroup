@@ -691,8 +691,8 @@ const turnOf = (r) => new THREE.Matrix4().set(r[0], r[1], r[2], 0, r[3], r[4], r
 async function checkerLayer(list) {
 	const loader = new THREE.TextureLoader();
 	const tex = new Map();
-	for (const key of new Set(list.map((c) => c.key))) {
-		const t = await loader.loadAsync(`/checker/xadrez_${key}.png`);
+	for (const key of new Set(list.map((c) => c.image || c.key))) { // (image: a região com outro desenho, o calçadão da Cidade Neon)
+		const t = await loader.loadAsync(`/checker/${list.some((c) => c.image === key) ? key : `xadrez_${key}`}.png`);
 		t.wrapS = t.wrapT = THREE.RepeatWrapping;
 		t.colorSpace = THREE.SRGBColorSpace;
 		t.anisotropy = 8;
@@ -700,10 +700,21 @@ async function checkerLayer(list) {
 	}
 	for (const c of list) {
 		const w = c.x[1] - c.x[0], d = c.z[1] - c.z[0];
-		const t = tex.get(c.key).clone();
+		const t = tex.get(c.image || c.key).clone();
 		t.needsUpdate = true;
 		t.repeat.set(w / c.tile[0], d / c.tile[1]);
 		const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, metalness: 0 }));
+		if (c.image) {
+			plane.material.color.setHex(c.tint, THREE.SRGBColorSpace);
+			if (c.alpha < 1) { // a Texture meio transparente: a cor da peça aparece embaixo
+				const under = new THREE.Mesh(plane.geometry, new THREE.MeshStandardMaterial({ color: new THREE.Color().setHex(c.base, THREE.SRGBColorSpace), roughness: 0.95, metalness: 0 }));
+				under.rotation.x = -Math.PI / 2;
+				under.position.set((c.x[0] + c.x[1]) / 2, c.top - 0.02, (c.z[0] + c.z[1]) / 2);
+				under.receiveShadow = true;
+				scene.add(under);
+				Object.assign(plane.material, { transparent: true, opacity: c.alpha, depthWrite: false });
+			}
+		}
 		plane.rotation.x = -Math.PI / 2;
 		plane.position.set((c.x[0] + c.x[1]) / 2, c.top, (c.z[0] + c.z[1]) / 2);
 		plane.receiveShadow = true;
@@ -767,9 +778,9 @@ async function pictureLayer(list) {
 // As poças de luz dos postes (SurfaceGui com NightPool, builder/ruas.py), só de noite: a imagem de art/checker deitada no asfalto, sem
 // luz do ambiente (LightInfluence 0) e tingida pela ImageColor3, com o alfa dela vezes o do ImageLabel
 async function poolLayer(list) {
-	if (!NIGHT || !list.length) return;
 	const loader = new THREE.TextureLoader(), basis = new THREE.Matrix4(), mats = new Map();
 	for (const f of list) {
+		if (!NIGHT && !f.always) continue; // (always: os reflexos e as poças da Cidade Neon ficam acesos de dia também)
 		const key = `${f.image}|${f.color}|${f.alpha}`;
 		if (!mats.has(key)) {
 			const t = await loader.loadAsync(`/checker/${f.image}.png`);
@@ -779,8 +790,9 @@ async function poolLayer(list) {
 		const plane = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), mats.get(key));
 		const u = new THREE.Vector3(...f.u), v = new THREE.Vector3(...f.v);
 		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
+		if (f.turn) plane.rotateZ(-f.turn * Math.PI / 180);
 		plane.position.set(...f.c);
-		plane.renderOrder = 1;
+		plane.renderOrder = 1 + (f.order || 0) * 0.1;
 		scene.add(plane);
 	}
 }
@@ -1846,7 +1858,7 @@ window.quadro = async (f) => {
 //   models: [ { name, at: [x, y, z, r00..r22], scale: um número ou [x, y, z], alpha?: de 0 (some) a 1, flat?: cor chapada, moves: { rótulo: [x, y, z] ou os 12 números, no
 //   quadro do modelo }, colors, alphas (como nas âncoras; valem as do primeiro quadro) } ], puffs: [ { at, size, color, alpha, glow } ],
 //   tris: { v: [x, y, z, ...], c: [r, g, b, a, ...] } (de 0 a 1, um por vértice: o rastro e o adesivo das armas, sem luz),
-//   luz: a deste quadro, se não for a do filme } ] }
+//   luz: a deste quadro, se não for a do filme; escuro: de 0 a 1, o quanto a luz do lugar apaga neste quadro } ] }
 const film = { frames: [], group: new THREE.Group(), models: new Map(), mats: new Map(), lit: false };
 const roundGeos = new Map(); // as peças do boneco são sempre as mesmas: uma geometria por tamanho
 function roundGeo(p) {
@@ -2020,7 +2032,10 @@ window.frame = (i) => {
 		film.lit = L;
 		setLighting({ pos: new THREE.Vector3(...L.pos), target: new THREE.Vector3(...L.target), zone: L.zone });
 		bloom.strength *= 0.55; // de perto, a tela acesa do caixa ocuparia a foto toda com o brilho
+		film.day = [sun.intensity, hemi.intensity, scene.environmentIntensity];
 	}
+	const dark = 1 - (f.escuro || 0); // a cena que apaga o lugar (mala.py): o sol e a luz do ambiente mais fracos neste quadro
+	[sun.intensity, hemi.intensity, scene.environmentIntensity] = film.day.map((v) => v * dark);
 	renderFrame();
 	renderer.getContext().finish();
 	return true;

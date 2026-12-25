@@ -24,6 +24,7 @@ import ground as ground_mod  # noqa: E402
 import ruas  # noqa: E402
 import placas  # noqa: E402
 import letreiros  # noqa: E402
+import interiors  # noqa: E402
 import small_shops  # noqa: E402
 import trampolines  # noqa: E402
 from test_blender_models import seen as seen_triangles  # noqa: E402
@@ -578,7 +579,7 @@ def test_shop_shell_anchor(tmp_path):
         assert attrs.get("Alpha_Vidro") == pytest.approx(0.55), sid
         s, xc = shops_mod.SIDE[sid], shops_mod.center_x(sid)
         assert anchors[f"Fachada{sid}"] == [((xc, shops_mod.FLOOR_TOP, s * shops_mod.EDGE), 0 if s > 0 else 180, 1.0)], sid
-        here, interior = _box(_shell(shop)["Anchor"]), _box(_kids(kids[f"Interior{sid}"])["Anchor"])
+        here, interior = _box(_shell(shop)["Anchor"]), _box(_kids(kids[f"Dentro{sid}"])["Anchor"])
         assert here[0] == pytest.approx(interior[0]) and here[1] == pytest.approx(interior[1]), sid  # o frame do interior
         names = {_name(p) for p in _walk(shell)}
         assert {"Floor", "BackWall", "WallL", "WallR", "FrontL", "FrontR", "Lintel", "Roof", "Window0", "Window1",
@@ -1610,7 +1611,7 @@ def test_open_front_doors_leave_the_shop_free(tmp_path):
     para fora) deixam a passagem da porta com pelo menos 14 studs, não tapam a linha da câmera da revelação até o caixa e,
     mesmo se colidissem, os seguranças ainda chegam ao caixa, às vitrines, aos fundos e ao ponto do reforço."""
     assert _door_config() == {"Swing": 0.4, "Angle": 95, "AutoClose": 20, "AutoCloseRadius": 10, "PushDelay": 0.8,
-                              "TutorialReach": 20}  # a do tutorial abre de longe para quem chega correndo (o começo)
+                              "TutorialReach": 24}  # a do tutorial abre de longe para quem chega correndo (o começo, a 36 studs/s)
     ws = _workspace(tmp_path)
     for sid, shop in _kids(_kids(ws)["Shops"]).items():
         u0, u1, _, d0, d1 = _door_gap(shop)
@@ -1726,9 +1727,10 @@ def _models_json():
         return {row["name"]: row for row in json.load(f)}
 
 
-# o mesmo do test_blender_models: os modelos das lojinhas que ainda não estão no models.json (esvazia sozinho quando eles chegam). A
-# conta de triângulos não os pula: usa o máximo do contrato de cada um
-PENDING_MODELS = frozenset(small_shops.max_triangles()) - set(_models_json())
+# o mesmo do test_blender_models: os modelos das lojinhas e das lojas grandes por dentro que ainda não estão no models.json (esvazia
+# sozinho quando eles chegam). A conta de triângulos não os pula: usa o máximo do contrato de cada um
+MODEL_LIMITS = {**small_shops.max_triangles(), **interiors.max_triangles()}
+PENDING_MODELS = frozenset(MODEL_LIMITS) - set(_models_json())
 
 
 def _anchored(ws, names=None):
@@ -1897,18 +1899,21 @@ def _budget_numbers(ws):
     (triângulos, x, z)), "pior" (o pior ponto de todos), "por zona" (o centro de cada zona, para comparar), "bases por zona" (o que as
     bases somam no centro de cada zona), "dentro", "horizonte", "malha", "bichinhos"}."""
     stats = _models_json()
-    stats.update({name: {"triangles": tris} for name, tris in small_shops.max_triangles().items() if name in PENDING_MODELS})
+    stats.update({name: {"triangles": tris} for name, tris in MODEL_LIMITS.items() if name in PENDING_MODELS})
     inside = outside = 0
     used = set()
     # o miúdo (até Config.Details.Size studs, sem peça que se mexe) some da tela de longe, com qualquer gráfico (ModelCull)
     tiny = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"^Config\.Details = \{([^}]*)\}", _config(), re.M).group(1))}
-    details = set()
+    details, rooms = set(), {}
     for m in _anchored(ws):
         attrs = _attrs(m)
         scale = attrs.get("Model3DScale", 1)
         size = stats[attrs["Model3D"]].get("longest", 1e9) * (max(scale) if isinstance(scale, tuple) else scale)
-        if size <= tiny["Size"] and not any(k.startswith("Pivot_") for k in attrs):
-            x, _, z = _pos(_kids(m)["Anchor"])
+        x, _, z = _pos(_kids(m)["Anchor"])
+        if "CullAt" in attrs:  # o que fica dentro de uma loja: some da tela a CullAt studs da porta, com qualquer gráfico
+            assert not any(k.startswith("Pivot_") for k in attrs), (attrs["Model3D"], "peça que se mexe nunca some: âncora separada")
+            rooms[(attrs["Model3D"], round(x, 2), round(z, 2))] = attrs["CullAt"] + tiny["CullMargin"]
+        elif size <= tiny["Size"] and not any(k.startswith("Pivot_") for k in attrs):
             details.add((attrs["Model3D"], round(x, 2), round(z, 2)))
     seen = []  # (x, z, triângulos, até onde aparece) de tudo que a conta por vista soma
     for name, (x, _, z), _, _ in common.ANCHORS:
@@ -1919,7 +1924,8 @@ def _budget_numbers(ws):
             inside += tris
         else:
             outside += tris
-        far = tiny["ModelCullRange"] + tiny["CullMargin"] if (name, round(x, 2), round(z, 2)) in details else VIEW_RADIUS
+        spot = (name, round(x, 2), round(z, 2))
+        far = rooms.get(spot) or (tiny["ModelCullRange"] + tiny["CullMargin"] if spot in details else VIEW_RADIUS)
         seen.append((x, z, tris, min(far, VIEW_RADIUS)))
     houses = [f"Casa{n}" for n in range(1, 5) if f"Casa{n}" in stats]
     locks = [name for name in stats if name.startswith("Trava") and stats[name]["script"] == "Travas.py"]
@@ -2023,7 +2029,7 @@ def test_swap_triangle_budget(tmp_path):
         se veem da praça e da zona 1, então a vista conta o pior caso delas, e o teto sobe de 350.000 para 450.000; R-A16c: com
         as fachadas das lojas a zona 1 passou de 450.000 por pouco, e o teto vai a 500.000 até o teste no celular do dono decidir;
         R-A16d: com os itens das vitrines (Task 18b) e o resto das bases em 3D (Task 27) o teto vai a 600.000). O miúdo (flor, arbusto,
-        cone: Config.Details) some da tela a 195 studs e só conta até lá;
+        cone: Config.Details) some da tela a 195 studs e só conta até lá, e o de dentro das lojas (o atributo CullAt), a 175;
     (b) o mapa todo dentro dos muros, até 1.312.000 (R-A16d; era 1.000.000, 1.200.000 e 1.250.000; as entradas das zonas, #91, são os marcos da
         avenida: 34.000 a mais no mapa todo e 10.000 na pior vista, que vê uma ou duas de cada vez);
     (c) a malha guardada (o Roblox guarda a malha de um modelo uma vez: a soma dos triângulos de cada modelo diferente usado),
@@ -2367,7 +2373,7 @@ def test_neon_blade_signs_stay_blocks(tmp_path):
     mp = _kids(ws)["Map"]
     towers = [h for h in _anchored(mp, {"NeonTower"})]
     blades = [(p, holder) for p, holder in _anchor_of(mp) if _name(p) == "BladeSign"]
-    assert len(blades) >= 4, len(blades)
+    assert len(blades) == 2, len(blades)  # eram 6: desde 25/12, no máximo um letreiro forte por fachada (builder/neon_chao.py)
     for p, holder in blades:
         assert holder is not None and _attrs(holder)["Model3D"] == "LetreiroNeon", _pos(p)
         assert p.find("Item[@class='SurfaceGui']") is not None

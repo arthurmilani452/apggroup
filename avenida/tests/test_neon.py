@@ -20,6 +20,7 @@ import buildings  # noqa: E402
 import common  # noqa: E402
 import decor  # noqa: E402
 import neon  # noqa: E402
+import neon_chao  # noqa: E402
 import props  # noqa: E402
 import shops  # noqa: E402
 import world  # noqa: E402
@@ -216,7 +217,8 @@ def test_blade_signs_get_the_letreiro_frame(mapa):
     Blink = "Neon" (a Vida no mapa pisca); o texto do jogo continua na placa, dos dois lados, e nada colide."""
     mp, _, _ = mapa
     holders = _anchors(_zone4(mp), {"LetreiroNeon"})
-    assert len(holders) == len(world.BLADES)
+    # eram 6, um por prédio da frente; desde 25/12 cada fachada tem no máximo um letreiro forte (builder/neon_chao.py): ficaram estes
+    assert sorted(i.props["Text"] for m in holders for i in _walk(m) if i.cls == "TextLabel") == ["HOTEL", "HOTEL", "LANCHES", "LANCHES"]
     for m in holders:
         (board,) = [p for p in m.children if p.name == "BladeSign"]
         strips = [p for p in m.children if p.name == "BladeNeon"]
@@ -311,7 +313,8 @@ def test_neon_manholes_steam(mapa):
 # ---------------------------------------------------------------------------- barraquinhas
 
 def test_food_stalls_off_the_paths(mapa):
-    """4 barraquinhas de lanche (BarracaLanche) na Cidade Neon, viradas para a pista, logo depois da calçada: só a Hitbox (o
+    """4 barraquinhas de lanche (BarracaLanche) na Cidade Neon, viradas para a pista, logo depois da calçada (desde 25/12 uma delas mora no
+    beco do Arcade, virada para a travessa: builder/neon_chao.py): só a Hitbox (o
     balcão) colide; a Hitbox fica fora da pista e da calçada (a 1 stud dela), fora da frente das faixas de pedestre (com 2 de
     folga), longe das lojas e dos pilares dos arcos, e não encosta em nada que colide; o letreiro LANCHES é do jogo (a
     chave NEON_SNACKS), Color_Toldo e Color_Neon repintam o toldo e o neon, e Blink pisca o neon."""
@@ -332,7 +335,8 @@ def test_food_stalls_off_the_paths(mapa):
         lo, hi = _aabb(hit)
         g = _ghost(m)
         side = 1 if g.p[2] > 0 else -1
-        assert _yaw(g) % 360 == pytest.approx(0 if side > 0 else 180)
+        alley = math.hypot(g.p[0] - neon_chao.STALL[0], g.p[2] - neon_chao.STALL[1]) < 0.1
+        assert _yaw(g) % 360 == pytest.approx(neon_chao.STALL[2] % 360 if alley else 0 if side > 0 else 180)
         assert min(abs(lo[2]), abs(hi[2])) >= world.WALK1 + 1.0 and _in_zone4(lo[0]) and _in_zone4(hi[0]), (lo, hi)
         for cx in crossings:
             assert hi[0] <= cx - decor.CROSSWALK_HALF - 2 or lo[0] >= cx + decor.CROSSWALK_HALF + 2, cx
@@ -363,7 +367,7 @@ def test_billboards_are_outdoor_anchors(mapa):
     mp, _, _ = mapa
     z4 = _zone4(mp)
     outs = _anchors(z4, {"Outdoor"})
-    assert len(outs) == 4
+    assert len(outs) == 2  # eram 4: os dois que tapavam a fachada de um prédio com letreiro saíram (25/12, builder/neon_chao.py)
     for m in outs:
         board = next(p for p in m.children if p.name == "Billboard")
         strip = next(p for p in m.children if p.name == "BillboardNeon")
@@ -408,7 +412,7 @@ def test_billboards_tell_jokes_in_pt_and_en(mapa):
         assert label.props["Text"] == pt[keys[-1]] and label.props["Font"].value == decor.FONT_FAT
         ink, (stroke,) = label.props["TextColor3"], [i for i in label.children if i.cls == "UIStroke"]
         assert _contrast([v * 255 for v in (ink.r, ink.g, ink.b)], [v * 255 for v in _rgb(stroke)]) >= 12 and stroke.props["Thickness"] >= 3, keys[-1]
-    assert len(keys) == 4 and len(set(keys)) == 4, keys
+    assert len(keys) == 2 and len(set(keys)) == 2, keys
 
 
 # ---------------------------------------------------------------------------- varal de luzes
