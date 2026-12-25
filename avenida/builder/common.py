@@ -76,7 +76,8 @@ def reset():
 # (1 a ZoneCount); cada terreno, 200 + o número dele; cada loja, 300 + a ordem dela em SHOPS; as outras partes, PART_SEEDS.
 # O xadrez do chão e as peças das zonas não sorteiam nada.
 PART_SEEDS = dict(plaza=100, main_arch=101, avenue=102, bases_decor=103, boulevard=104, street=105, edges=106, skyline=107,
-                  lawn_bases=108, lawn_zona1=109, lawn_zona5=110)  # o gramado (lawn.py): um de cada lugar, dentro da parte dele
+                  lawn_bases=108, lawn_zona1=109, lawn_zona5=110,  # o gramado (lawn.py): um de cada lugar, dentro da parte dele
+                  boardwalk=113)  # as passarelas da Praia (world.open_map; 111 e 112 são do ruas.py e do carros.py)
 
 
 def reseed(k):

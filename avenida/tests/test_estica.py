@@ -132,7 +132,9 @@ def test_white_lines_between_the_lanes(mapa):
     barreira. Eles param nas bocas das travessas, nas faixas de pedestre e na lombada."""
     dashes = [p for p in _walk(mapa) if p.name == "LaneDash"]
     spots = {side: sorted(p.props["CFrame"].p[0] for p in dashes if p.props["CFrame"].p[2] * side > 0) for side in (1, -1)}
-    assert min(len(xs) for xs in spots.values()) >= 28 and set(spots[1]) ^ set(spots[-1]) <= set(spots[1]) | set(spots[-1])
+    assert min(len(xs) for xs in spots.values()) >= 28
+    for x in set(spots[1]) ^ set(spots[-1]):  # os dois lados iguais: um traço só falta de um lado onde há um remendo
+        assert any(abs(x - q[1]) <= world.LANES["long"] / 2 + 5.5 for q in travessas.ROADSIDE["patches"]), x
     busy = [(shops.center_x(sid), decor.CROSSWALK_HALF) for sid in common.SHOPS if common.SHOPS[sid][0] <= OPEN]
     busy += [(x, travessas.HALF) for x, _ in travessas.mouths()] + [(x, 1.5) for x in travessas.ROADSIDE["bumps"]]
     for p in dashes:

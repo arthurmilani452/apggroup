@@ -65,7 +65,7 @@ POSTS = ((-11.0, 13.0), (11.0, 13.0))
 # os dois postes da boca da praça, como o Cofrao.py desenha: uma pilha de moedas com um globo em cima (a largura e a altura do que segura quem anda).
 # De noite o globo acende e deita uma luz no chão, um dedo acima da beirada da praça
 MARKS, MARK_SIZE = ((-8.73, -48.12), (-48.12, -8.73)), (4.5, 5.2)
-MARK_POOL = dict(size=21.0, y=0.43, color=(255, 206, 128), alpha=0.34)
+MARK_POOL = dict(size=20.8, y=0.43, color=(255, 206, 128), alpha=0.34)
 SEE_THROUGH = {"Vidro": 0.6}  # sem isto o vidro do modelo fica opaco e não se vê o saguão da rua (o Swaps lê o Alpha_Vidro da âncora)
 # o que se mexe no porco, como o Cofrao.py desenha: a moeda desce pela fenda; as orelhas e os olhos giram de lado a lado
 PIG_AT, PIG_PARTS = (0.0, 40.0, 26.0), {"Moeda": ((0.0, 20.0, 1.6), (0.0, 1.0, 0.0)), "Orelhas": ((0.0, 16.4, -2.6), (1.0, 0.0, 0.0)),
@@ -295,7 +295,7 @@ def shell(q, bank):
     for cu, cw, nu, nw, k, length, ry, less in corners():
         q.box(m, "Cornice", (cu + nu * (k + 0.1), 20.8, cw + nw * (k + 0.1)), (length + 0.3, 1.3 - less, 1.1), GOLD, ry=ry)
     # a porta: o aro de cofre
-    q.ring(m, "DoorRing", (0.0, 6.05, -0.35), 10.1, 1.5, GOLD, 20, a0=-36.0, a1=216.0)
+    q.ring(m, "DoorRing", (0.0, 6.05, -0.35), 10.1, 1.5, GOLD, 18, a0=-36.0, a1=216.0)
     # o tambor de vidro e a moeda gigante em que o porco pisa
     for y, h, d, color, mat in ((22.2, 2.2, 51.0, STONE, None), (28.9, 12.4, 49.0, GLASS, None), (26.4, 0.7, 49.6, GOLD, None), (35.7, 1.5, 50.6, GOLD, None),
                                 (36.6, 0.9, 51.8, STONE, None), (38.35, 3.3, 29.6, GOLD, None)):
@@ -311,7 +311,7 @@ def shell(q, bank):
     # nos cantos da frente: a boca do tubo e a moeda com o focinho
     x, y = TUBE_OUT[0], TUBE_OUT[1]
     q.cyl(m, "TubeRim", (x, y, 1.1), 3.0, 9.0, GOLD, axis="z")
-    q.ring(m, "TubeRing", (x, y, -0.85), 4.05, 1.3, GOLD, 16)
+    q.ring(m, "TubeRing", (x, y, -0.85), 4.05, 1.3, GOLD, 14)
     q.cyl(m, "TubeHole", (x, y, -0.4), 0.1, 7.2, INK, axis="z")
     q.cyl(m, "Badge", (-x, y, 1.4), 4.2, 9.4, GOLD, axis="z")
     _snout(q, m, (-x, y, -0.7), 2.2, 0.4)
@@ -370,7 +370,8 @@ def shell(q, bank):
 
 
 def mark_pool(q, parent, u, w):
-    """A poça de luz de um poste da boca (a dos postes da rua, ruas.POOL): apagada de dia, o NightLights acende de noite."""
+    """A poça de luz de um poste da boca (a dos postes da rua, ruas.POOL): apagada de dia, o NightLights acende de noite. Ela cobre a calçada
+    e acaba no meio-fio."""
     url = shops.ASSET_IDS.get(ruas.POOL["image"])
     if not url:
         return
@@ -457,7 +458,7 @@ def vault(q, bank):
     """O aro da porta, a porta, o cofre por dentro, o tubo, o relógio e a montanha do fundo."""
     m = Inst("Model", "VaultWall")
     bank.add(m)
-    q.ring(m, "Ring", (0.0, 8.0, 29.7), 8.6, 1.5, STEEL2, 24, "Metal")
+    q.ring(m, "Ring", (0.0, 8.0, 29.7), 8.6, 1.5, STEEL2, 22, "Metal")
     q.box(m, "Sill", (0.0, 0.0, 32.0), (7.6, 0.06, 3.9), STEEL3, "Metal")
     for s in (-1, 1):
         q.cyl(m, "HingeKnob", (HINGE[0], 8.0 + s * 5.2, HINGE[2] - 0.4), 0.9, 1.7, GOLD, "Metal")
@@ -649,8 +650,8 @@ def works(q, bank):
     lamps = Inst("Folder", "Lights")
     bank.add(lamps)
     for name, at, color, rng, bright in (
-        ("LobbyLamp", (0.0, 13.4, 13.0), WARM, 40.0, 1.5), ("DoorLamp", (0.0, 9.0, 22.0), WARM, 18.0, 0.9), ("VaultLamp", (0.0, 13.0, 44.0), COOL, 30.0, 1.2),
-        ("VaultLamp", (0.0, 9.0, 56.0), WARM, 26.0, 1.1), ("RoomLamp", (-33.5, 9.0, 19.0), WARM, 22.0, 1.1), ("PorchLamp", (0.0, 14.0, -5.0), WARM, 30.0, 1.0)):
+        ("LobbyLamp", (0.0, 13.4, 13.0), WARM, 44.0, 2.1), ("DoorLamp", (0.0, 9.0, 22.0), WARM, 20.0, 1.2), ("VaultLamp", (0.0, 13.0, 44.0), COOL, 38.0, 2.2),
+        ("VaultLamp", (0.0, 9.0, 55.0), WARM, 32.0, 2.4), ("RoomLamp", (-33.5, 9.0, 19.0), WARM, 22.0, 1.3), ("PorchLamp", (0.0, 14.0, -5.0), WARM, 30.0, 1.0)):
         decor.light(q.ghost(lamps, name, at, (0.4, 0.4, 0.4), CastShadow=False), color, rng, bright)
 
 

@@ -50,7 +50,8 @@ def build():
 
     def round_(name, size, px, y, pz, color, shape, turn=0.0):
         wx, wz = at(px, pz)
-        m.add(part(name, size, CF.angles(wx, FLOOR + y, wz, 0, r + turn, 0), color, shape=shape, collide=False, CanTouch=False, CanQuery=False))
+        m.add(part(name, size, CF.angles(wx, FLOOR + y, wz, 0, r + turn, 0), color, shape=shape, collide=False, CanTouch=False, CanQuery=False,
+                   CastShadow=max(size) >= 3))  # miúdo não faz sombra
 
     lying = math.pi / 2  # o cilindro nasce deitado no X: assim ele olha para a frente
     round_("Caixa", (1.7, 5.6, 5.6), 0, 3.95, 0, YELLOW, CYL, lying)
