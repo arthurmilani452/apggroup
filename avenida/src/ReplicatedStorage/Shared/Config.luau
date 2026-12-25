@@ -3448,6 +3448,37 @@ Config.Race = {
 	Memory = "CorridaRecorde", -- o recorde do dia de todos os servidores mora no MemoryStore com este nome e some sozinho
 	Rate = 4, -- pedidos ao remoto Race por segundo por jogador
 	Event = "corrida", -- no Analytics: em que lugar chegou
+	-- os pórticos infláveis: enchem em Time segundos, passando um pouco do ponto (Over); Flat = quanto sobra em pé quando estão vazios. Os pés ficam na
+	-- calçada (|Z| de Inside a Outside): os pedestres dão a volta por fora em Curve studs, enquanto eles estão de pé
+	Arch = { Time = 1.8, Over = 1.3, Flat = 0.04, Foot = 6.8, Curve = 12, Inside = 24, Outside = 31.6 },
+}
+-- A corrida na tela (StarterPlayerScripts/RaceScreen), em unidades da interface (a escala da tela cuida do resto)
+Config.UI.Race = {
+	-- o cartão do último minuto (o lugar é o HudLayout.Race): Drop = a folga na faixa da barra do Roblox (px) e Free = o que os botões dele ocupam nela;
+	-- Gap = longe dos botões da fuga; Icon e Clear = o tênis e o X; Go = o botão CORRER; Lock = o toque duplo não desfaz o que acabou de fazer (s)
+	W = 326, H = 84, Drop = 4, Free = 190, Gap = 10, Icon = 84, Clear = 44, Go = { 110, 54 }, Lock = 0.6, Keys = { "R", "ButtonY" }, Order = 6,
+	-- o cronômetro, no alto: na tela larga, na faixa da barra do Roblox (o meio dela é livre); na estreita, embaixo dela. Digit e Dot = a largura de cada
+	-- algarismo e da vírgula (fixas: o número não treme); Hold = quanto o resultado fica depois da chegada (s)
+	Watch = { H = 60, Digit = 41, Dot = 22, Line = 26, Top = 5, Wide = 640, Hold = 6 },
+	-- o 3, 2, 1, JÁ! e o VOCÊ SAI EM n: Y = altura na tela; o JÁ! some em Gone segundos; Line = a linha pequena embaixo; Word = o quanto o resultado da
+	-- arrancada fica (s)
+	Count = { Size = 170, Go = 190, Out = 110, Line = 34, Y = 0.36, Pop = 0.5, Gone = 0.75, Word = 1, Order = 23 },
+	-- o botão da arrancada (toque): no lugar do de atacar, de Early segundos antes da vez da pessoa até o fim da janela; nas teclas, a mesma hora
+	Dash = { Early = 3, Size = 104, NameH = 26, Icon = 0.84, Keys = { "Space", "ButtonA" } },
+	Hide = { "AvenidaHud", "AvenidaClock", "AvenidaRoute", "AvenidaTutorial" }, -- as telas que somem durante a corrida
+	PhoneH = 38, -- a linha da corrida em cima dos golpes, no celular do jogo
+}
+-- A corrida no mundo (StarterPlayerScripts/RaceFX): tudo montado na tela de cada um, só enquanto a corrida vale
+Config.FX.Race = {
+	Road = 0.12, -- o alto da pista
+	Near = 240, -- studs: mais longe que isto da câmera, a hélice, as asas da placa e a capivara ficam paradas
+	Board = { W = 13.4, H = 3.8, Y = 20.27, Z = 3.34, PPS = 40, Far = 900 }, -- o painel liso do pórtico, onde se escreve (dos dois lados)
+	Fan = { At = { 27.3, 2.07, 6.1 }, Turns = 2.4 }, -- a hélice do ventiladorzinho: o eixo, no quadro do pórtico, e voltas por segundo
+	Sway = 0.07, -- o balanço enquanto enche (rad)
+	Sign = { Tap = 5, Flap = 19, Wing = 0.5, Foot = 0.3, Button = 0.3 }, -- a placa da praça: o pé bate no último minuto; as asas, nos 10 s finais
+	-- a capivara juíza: do lado da pista (Side), Start studs na frente de quem larga e, Stay segundos depois do começo, na chegada; Cheer = a festa por quem chega
+	Judge = { Side = 20.6, Start = 7, Finish = 3, Stay = 23, Cheer = 2.4, Down = 0.8, Quick = 15 },
+	Bottle = { Ring = 3, Drops = 7, Blue = { 74, 168, 255 }, Glow = { 80, 249, 148 } }, -- a garrafinha: a rodela no chão e as gotas quando se pega
 }
 
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador

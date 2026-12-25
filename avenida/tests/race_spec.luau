@@ -171,6 +171,152 @@ return function(t)
 		t.eq(R.Edge(0.3), nil, "vantagem que não se sente não vira aviso")
 	end)
 
+	part("na tela nunca há mais de um aviso grande por vez, e duas pessoas (ou quem entrou agora) veem o mesmo segundo", function()
+		local start = BASE + 450
+		local go = R.Go(start)
+		-- quem sai primeiro, quem sai 8 s depois e quem só olha
+		local first, late = { At = start, Go = go }, { At = start, Go = go + 8 }
+		local before = nil
+		for k = 0, 1100 do
+			local now = start + k * 0.1
+			for _, me in { first, late } :: { any } do
+				local s = R.Show(now, me)
+				t.check(s.Card == nil, "correndo não tem cartão")
+				t.eq(s.Big ~= nil, s.Number ~= nil)
+				t.check(s.Watch == nil or s.Big == nil or (s.Big == "count" and s.Number == 0), "com o cronômetro andando, no meio só o fim do JÁ!")
+				t.check(s.Last == nil or s.Big == nil)
+				-- a mesma pessoa em outra tela, ou que acabou de voltar: a conta não guarda nada do passado
+				local again = R.Show(now, { At = start, Go = me.Go })
+				t.eq(again.Number, s.Number)
+				t.eq(again.Watch, s.Watch)
+			end
+			local a, b = R.Show(now, first), R.Show(now, late)
+			if a.Big == "count" and b.Big == "out" then
+				t.eq(b.Number, a.Number + 8, "os dois contam no mesmo passo")
+			end
+			local text = `{a.Big or "-"} {a.Number or "-"}`
+			if text ~= before then
+				before = text
+			end
+		end
+		t.eq(R.Show(start + 1, late).Big, nil, "na câmera da largada, nada na frente")
+		t.eq(R.Show(go - 2.5, late).Big, "out", "enquanto os primeiros contam, o dele diz quanto falta")
+		t.eq(R.Show(go - 2.5, late).Number, 11)
+		t.eq(R.Show(go + 5, late).Big, "count")
+		t.eq(R.Show(go + 5, late).Number, 3)
+		t.eq(R.Show(go + 20, first).Watch, 20)
+		t.eq(R.Show(go + 20, late).Watch, 12, "cada um tem o seu tempo")
+		t.eq(R.Show(R.Over(start) - 14.5, late).Last, 15)
+		-- o convite: só no último minuto, só para quem pode, e some na hora
+		for _, left in { 61, 60, 45.2, 9.7, 0.4, 0 } do
+			local now = start - left
+			local s = R.Show(now, { Free = true })
+			t.eq(s.Card ~= nil, left <= 60 and left > 0, "cartão a " .. left .. " s")
+			t.eq(R.Show(now, { Free = false }).Card, nil, "com malote, na lição ou no meio de uma cena, não")
+			t.eq(R.Show(now, {}).Card, nil)
+			if s.Card then
+				t.eq(R.Clock(s.Card), R.Clock(R.Eta(now, start)), "o mesmo número da placa")
+				t.eq(s.Tick, left <= C.Tick)
+				t.eq(s.Signed, false)
+				t.eq(R.Show(now, { Free = true, In = start }).Signed, true)
+				t.eq(R.Show(now, { Free = true, In = start - 600 }).Signed, false, "o lugar da corrida passada não vale")
+			end
+			t.check(s.Big == nil and s.Watch == nil)
+		end
+	end)
+
+	part("o pórtico enche no começo, passa um pouco do ponto, e murcha no fim; quem entra no meio já o vê cheio", function()
+		local A = C.Arch
+		local at = BASE + 450
+		local most = 0
+		for u = 0, 1, 0.02 do
+			most = math.max(most, R.Air(at + u * A.Time, at))
+		end
+		t.check(most > 1.02 and most < 1.12, "estufa como balão: " .. most)
+		t.eq(R.Air(at, at), A.Flat)
+		t.check(math.abs(R.Air(at + A.Time, at) - 1) < 1e-6, "para no ponto")
+		t.eq(R.Air(at + 40, at), 1, "no meio da corrida")
+		t.check(R.Go(at) - C.Count > at + A.Time, "cheio antes do 3")
+		local over, was = at + 60, 2
+		for u = 0, 1, 0.05 do
+			local air = R.Air(over + u * C.Fold, at, over)
+			t.check(air <= was, "só desce")
+			was = air
+		end
+		t.eq(R.Air(over + C.Fold, at, over), A.Flat)
+	end)
+
+	part("enquanto o pórtico está de pé, quem anda na calçada passa por fora do pé dele, sem dar um passo de lado", function()
+		local A = C.Arch
+		for _, line in { C.From, C.To } do
+			for _, side in { -1, 1 } do
+				for _, lane in { 28.1, 29.1, 30.4 } do
+					local z = side * lane
+					t.check(math.abs(R.Detour(line, z)) >= 31.5 and math.abs(R.Detour(line, z)) <= 32.5, "longe do pé, dentro da calçada")
+					t.check(R.Detour(line, z) * side > 0, "do mesmo lado da rua")
+					t.eq(R.Detour(line + A.Foot + A.Curve + 0.1, z), z, "longe dali ele anda na faixa dele")
+					local was = R.Detour(line - 30, z)
+					for dx = -30, 30, 0.25 do
+						local at = R.Detour(line + dx, z)
+						t.check(math.abs(at - was) <= 0.25 * 0.5, "a curva é suave: " .. dx)
+						was = at
+						if math.abs(dx) <= A.Foot - 0.5 then
+							t.check(math.abs(at) >= 31.4, "ao lado do pé inteiro")
+						end
+					end
+				end
+				t.eq(R.Detour(line, side * 33.5), side * 33.5, "quem já anda por fora não muda")
+				t.eq(R.Detour(line, side * 29, 0), side * 29, "sem ar, sem desvio")
+				t.check(math.abs(R.Detour(line, side * 29, 0.5) - side * 30.3) < 1e-6, "eles se afastam enquanto o pórtico enche")
+				t.eq(R.Detour(line, side * 6), side * 6, "nem quem atravessa a pista")
+			end
+		end
+	end)
+
+	part("os lugares da corrida na tela: o cartão não encosta nos avisos do meio, no botão de atacar nem nos botões do canto", function()
+		local H = t.require("ReplicatedStorage/Shared/HudLayout")
+		local UI = Config.UI
+		local S, D = UI.Scale, UI.Race
+		for _, view in {
+			{ "celular", 812, 375, true }, { "celular 2", 750, 381, true }, { "celular pequeno", 667, 375, true }, { "android", 640, 360, true }, { "iphone", 844, 390, true }, { "celular em pé", 390, 844, true },
+			{ "celular estreito", 360, 640, true }, { "tablet", 1180, 820, true }, { "tablet menor", 1024, 768, true }, { "pc", 1280, 720, false }, { "janela", 800, 450, false }, { "tv", 1920, 1080, false },
+		} do
+			local name, w, h, touch = view[1], view[2], view[3], view[4]
+			local k = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max)
+			local slot = H.Slot(touch, k)
+			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 2, Dock = slot + UI.Weapons.Rise, DockW = H.DockWidth(7, touch, k) }
+			local card, at = H.Race(screen), H.Of(screen)
+			local function hit(a: any, b: any): boolean
+				return a.X < b.X + b.W - 0.5 and b.X < a.X + a.W - 0.5 and a.Y < b.Y + b.H - 0.5 and b.Y < a.Y + a.H - 0.5
+			end
+			t.check(card.X >= 0 and card.Y >= 0 and card.X + card.W <= w and card.Y + card.H <= h, name .. ": dentro da tela")
+			t.check(math.abs(card.W / card.H - D.W / D.H) < 1e-6, "sem achatar")
+			for id, r in { Menu = at.Menu, Stats = at.Stats, Tokens = at.Tokens, Dock = at.Dock, Breath = at.Breath } do
+				t.check(not hit(card, r), name .. ": em cima de " .. id)
+			end
+			if touch then
+				t.check(card.Y + card.H <= UI.TopInset, name .. ": cabe na faixa da barra do Roblox")
+				t.check(card.X >= D.Free - 0.01, name .. ": longe dos botões do Roblox, na outra ponta")
+				t.check(card.H * 22 / D.H >= 10, name .. ": a letra pequena ainda se lê")
+			else
+				t.check(card.Y > h * 0.5, name .. ": o alto à direita é da lista de jogadores")
+			end
+			local toast = { X = (w - UI.Toast.Width * k) / 2, Y = at.CenterTop, W = UI.Toast.Width * k, H = UI.Toast.Height * k }
+			t.check(not hit(card, toast), name .. ": em cima do aviso do meio")
+			local route = { X = (w - Config.Route.Card.W * k) / 2, Y = at.CenterTop, W = Config.Route.Card.W * k, H = Config.Route.Card.H * k }
+			t.check(not hit(card, route), name .. ": em cima do cartão da rota")
+			if touch then
+				t.check(not hit(card, H.Attack(screen)), name .. ": em cima do botão de atacar")
+			end
+			t.check(not hit(card, H.EscapeRect(screen, 3)), name .. ": em cima dos botões da fuga")
+			-- o boneco, no meio da tela, fica livre
+			t.check(not hit(card, { X = w * 0.4, Y = h * 0.36, W = w * 0.2, H = h * 0.3 }), name .. ": no meio")
+			-- o cronômetro: no alto, longe do meio
+			local top = H.RaceWatch(screen)
+			t.check(top >= 0 and top + (D.Watch.H + D.Watch.Line) * k <= h * 0.3, name .. ": o cronômetro no alto")
+		end
+	end)
+
 	part("correndo: o próprio tempo em décimos, e os 15 s finais contam para trás", function()
 		t.eq(R.Watch(23.449, "pt"), "0:23,4")
 		t.eq(R.Watch(23.449, "en"), "0:23.4")

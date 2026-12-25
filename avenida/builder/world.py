@@ -62,6 +62,7 @@ import beach
 import boats
 import buildings
 import cofrao
+import corrida
 import decor
 import em_breve
 import enfeites
@@ -2936,6 +2937,7 @@ def build_world(asset_ids=None):
 
     # daqui em diante, a planta de agora
     m.add(ranking.build())  # os dois painéis do ranking, perto do disco de nascer (não sorteia)
+    m.add(corrida.build())  # o cronômetro da corrida, ao lado do ranking (não sorteia)
     reseed(PART_SEEDS["main_arch"])
     build_main_arch(m)
     reseed(PART_SEEDS["avenue"])

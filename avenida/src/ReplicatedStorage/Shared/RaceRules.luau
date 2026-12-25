@@ -14,6 +14,9 @@
 	            RaceRules.Edge(wait)           - a vantagem que ela dá, em segundos inteiros (nil = nem se sente)
 	            RaceRules.Last(now, start)     - os últimos segundos do limite, para trás (nil = ainda não)
 	            RaceRules.Clock(seconds) "4:32" / RaceRules.Watch(seconds, lang) "0:23,4"
+	            RaceRules.Show(now, me)        - tudo que a tela de uma pessoa mostra neste instante: nunca mais de um aviso grande por vez
+	            RaceRules.Air(now, at, over)   - quanto ar tem o pórtico (1 = cheio): enche no começo da corrida e murcha no fim
+	            RaceRules.Detour(x, z, air)    - por onde passa quem anda na calçada enquanto o pé do pórtico está nela
 	  O percurso: RaceRules.Run(speed)         - segundos para fazer tudo nesta velocidade
 	            RaceRules.Fastest()            - tempo menor que este não existe
 	            RaceRules.Spot(i, n)           - x, z do lugar i na largada
@@ -61,6 +64,14 @@ export type Runner = {
 }
 export type Seen = { Bottle: number?, Finish: boolean?, Out: string? }
 export type Entry = { Time: number, Id: number, Splits: { number }? }
+-- a pessoa, para a tela: In = a corrida em que tem lugar (RaceIn); At = a que está valendo (RaceAt); Go = a hora de ela sair (RaceGo; nil = não corre);
+-- Free = pode ver o convite agora (passou da lição, sem malote, sem polícia, sem cena na tela)
+export type Me = { In: number?, At: number?, Go: number?, Free: boolean? }
+export type Shown = {
+	Big: string?, Number: number?, -- o aviso do meio: "count" (3, 2, 1, 0 = JÁ!) ou "out" (VOCÊ SAI EM n)
+	Card: number?, Signed: boolean, Tick: boolean, -- o cartão do canto: segundos que faltam, se já tem lugar, e se o número já pula
+	Watch: number?, Last: number?, -- correndo: o próprio tempo, e os últimos segundos do limite para trás
+}
 
 local function finite(n: any): boolean
 	return type(n) == "number" and n == n and math.abs(n) ~= math.huge
@@ -141,6 +152,27 @@ function RaceRules.Watch(seconds: number, lang: string?): string
 	return string.format("%d:%02d%s%d", all // 600, all // 10 % 60, if lang == "en" then "." else ",", all % 10)
 end
 
+function RaceRules.Show(now: number, me: Me): Shown
+	local shown: Shown = { Signed = false, Tick = false }
+	if me.Go and me.At then
+		local count, out = RaceRules.Count(now, me.Go), RaceRules.Out(now, me.Go)
+		if count then
+			shown.Big, shown.Number = "count", count
+		elseif out and now >= RaceRules.Go(me.At) - C.Count then -- os outros já estão no 3, 2, 1: o dele ainda não
+			shown.Big, shown.Number = "out", out
+		end
+		if now >= me.Go then
+			shown.Watch, shown.Last = now - me.Go, RaceRules.Last(now, me.At)
+		end
+		return shown
+	end
+	local next = RaceRules.Next(now)
+	if me.Free and RaceRules.Card(now, next) then
+		shown.Card, shown.Signed, shown.Tick = RaceRules.Eta(now, next), me.In == next, RaceRules.Ticks(now, next)
+	end
+	return shown
+end
+
 ---------------------------------------------------------------------
 -- O percurso
 ---------------------------------------------------------------------
@@ -186,6 +218,31 @@ function RaceRules.Bottles(start: number): { Bottle }
 		end
 	end
 	return list
+end
+
+-- enche devagar e depois de uma vez, passando um pouco do ponto, como balão, e volta; na hora de ir embora, o ar sai todo
+function RaceRules.Air(now: number, at: number, over: number?): number
+	local A = C.Arch
+	local t = math.clamp((now - at) / A.Time, 0, 1)
+	local u = t * t * (3 - 2 * t) - 1
+	local air = 1 + (A.Over + 1) * u ^ 3 + A.Over * u ^ 2
+	if over then
+		local v = math.clamp((now - over) / C.Fold, 0, 1)
+		air *= 1 - v * v * (3 - 2 * v)
+	end
+	return math.max(A.Flat, air)
+end
+
+-- o pé do pórtico pisa na calçada: quem anda por ela passa por fora dele, fazendo uma curva aberta (nunca um degrau no caminho)
+function RaceRules.Detour(x: number, z: number, air: number?): number
+	local A = C.Arch
+	local near = math.min(math.abs(x - C.From), math.abs(x - C.To))
+	if near >= A.Foot + A.Curve or math.abs(z) < A.Inside or math.abs(z) >= A.Outside then
+		return z
+	end
+	local k = 1 - math.clamp((near - A.Foot) / A.Curve, 0, 1)
+	k = k * k * (3 - 2 * k)
+	return z + (math.sign(z) * A.Outside - z) * k * (air or 1)
 end
 
 function RaceRules.Marks(): { number }
