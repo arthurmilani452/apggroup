@@ -713,7 +713,7 @@ async function checkerLayer(list) {
 
 // Texture na face de cima de uma peça (o ladrilho da calçada, Task 20; a espuma do mar, Task 31): uma placa por face com o PNG
 // de avenida/art/checker repetido a cada `tile` studs e tingido pela `color` (Texture.Color3 multiplica a imagem, como no
-// Roblox), um pouco à frente da face (polygonOffset) para não cintilar com a peça, que continua sendo desenhada embaixo. Numa
+// Roblox), um fio à frente da face para não cintilar com a peça, que continua sendo desenhada embaixo. Numa
 // peça opaca (o ladrilho) a placa é opaca, como sempre; numa peça transparente (`part`, a espuma do mar: a peça é a faixa e a
 // Texture põe a renda) a imagem vai com o alfa do PNG, depois do que é translúcido embaixo dela (a água, renderOrder 1). Se o
 // Roblox apaga a Texture junto com a peça, não se sabe ao certo: a prévia mostra a renda inteira
@@ -733,12 +733,12 @@ async function textureLayer(list) {
 		t.needsUpdate = true;
 		t.repeat.set(f.w / f.tile[0], f.h / f.tile[1]);
 		const mat = new THREE.MeshStandardMaterial({ map: t, color: new THREE.Color().setHex(f.color, THREE.SRGBColorSpace), roughness: 0.9,
-			metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+			metalness: 0 });
 		if (f.part) Object.assign(mat, { transparent: true, depthWrite: false });
 		const plane = new THREE.Mesh(new THREE.PlaneGeometry(f.w, f.h), mat);
 		const u = new THREE.Vector3(...f.u), v = new THREE.Vector3(...f.v);
 		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
-		plane.position.set(...f.c);
+		plane.position.set(...f.c).addScaledVector(new THREE.Vector3().crossVectors(u, v), 0.008); // um fio acima da face: o polygonOffset tapava, de longe, a tinta e o remendo da rua (0,03 a 0,05 acima dela)
 		plane.receiveShadow = true;
 		if (f.part) plane.renderOrder = 2;
 		scene.add(plane);
