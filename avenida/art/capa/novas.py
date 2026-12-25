@@ -46,7 +46,7 @@ def limpa(*mais):
     def sem(x, y, z, nome):
         if not isinstance(nome, str):
             return False
-        return nome == "texto" or nome in PRACA or nome in mais or (nome.startswith("Fachada") and {"Letra"})
+        return nome == "texto" or nome in PRACA or nome in mais or nome.startswith("Nome") or (nome.startswith("Fachada") and {"Letra"})
     return sem
 
 
