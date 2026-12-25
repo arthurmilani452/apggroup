@@ -2,6 +2,7 @@
 import math
 import os
 import sys
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -45,17 +46,18 @@ def test_museum_script_builds_both():
 
 # ---------------------------------------------------------------------------------------------------- o prédio no mapa
 
+import build  # noqa: E402
 import common  # noqa: E402
 import estica  # noqa: E402
 import museum  # noqa: E402
 import shops  # noqa: E402
-from test_builder import PART_CLASSES, _attrs, _blocking, _flag, _name, _pos, _prop, _size, _walk, _workspace  # noqa: E402
+from test_builder import PART_CLASSES, _attrs, _blocking, _flag, _name, _pos, _prop, _size, _walk  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def mapa(tmp_path_factory):
-    ws = _workspace(tmp_path_factory.mktemp("museu"))
-    anchors = list(common.ANCHORS)
+    out = build.build(str(tmp_path_factory.mktemp("museu") / "m.rbxlx"))  # monta aqui: a lista das âncoras tem de ser a deste mapa
+    ws, anchors = next(i for i in ET.parse(out).getroot().findall("Item") if i.get("class") == "Workspace"), list(common.ANCHORS)
     folder = next(i for i in ws.findall("Item") if _name(i) == "BigHeists")
     return ws, folder, folder.find("Item"), anchors
 

@@ -3,8 +3,9 @@ A versão em blocos que ninguém chega a ver sai do arquivo do lugar.
 
 Toda âncora leva a versão em blocos dela: é o que aparece enquanto o modelo não carrega, ou quando ele falha. No jogo, assim que o modelo entra, o
 Swaps apaga esses blocos (CullRules.Leftover). Longe de quem joga eles não servem para nada: o horizonte fica fora dos muros invisíveis e as zonas
-fechadas ficam atrás do muro da obra. Ali, quando o modelo já está no ar (Config.Models com ID), o arquivo leva só a âncora. São mais de mil peças a
-menos para cada celular receber ao entrar.
+fechadas ficam atrás do muro da obra. Ali, quando o modelo já está no ar (Config.Models com ID), o arquivo leva só a âncora. O mesmo vale, em
+qualquer lugar, para a miudeza que só enfeita (MIUDO) e em que ninguém esbarra: se um dia o modelo da florzinha não vier, falta uma florzinha. São
+mais de duas mil peças a menos no arquivo.
 
 Modelo com ID 0 fica com os blocos, seja onde for. O build.build(whole=True) monta o lugar inteiro, com todos os blocos (os testes que comparam a
 âncora com a versão em blocos usam ele).
@@ -20,6 +21,9 @@ PARTS = ("Part", "WedgePart", "CornerWedgePart", "MeshPart", "SpawnLocation", "S
 KEEP = {"Hitbox", "Anchor", "Hinge", "Panel"}  # (as listas do Shared/CullRules)
 BLOCK_ONLY = {"NightGlow"}
 SHAPES = {"SpecialMesh", "BlockMesh", "CylinderMesh"}
+# flor, moita, toco, pedrinha, cone e coisa de praia: o que tem Hitbox (o banco, a lixeira, o hidrante) não entra, senão sobrava uma caixa invisível
+MIUDO = {"Flores", "Canteiro", "TufoFlores", "Toco", "Arbusto1", "Arbusto2", "Arbusto3", "PlantaPraia", "Vaso", "Cone", "Pedra1", "Pedra2", "Pedra3",
+         "PedraDeserto1", "PedraDeserto2", "BolaMato", "Ossada", "CaixaCorreio", "CadeiraPraia", "CasteloAreia", "GuardaSol", "ToalhaPraia"}
 
 
 def live_models():
@@ -44,12 +48,18 @@ def leftover(piece):
             and not set(piece.attributes) - BLOCK_ONLY and all(c.cls in SHAPES for c in piece.children))
 
 
+def soft(node):
+    """Ninguém esbarra na âncora `node`: nenhuma Hitbox nem outra peça que colide."""
+    return all(c.name == "Anchor" or c.cls not in PARTS or c.props.get("CanCollide") is False for c in node.children)
+
+
 def strip(node, live):
-    """Tira os blocos das âncoras de `node` para baixo que ninguém alcança; devolve quantos saíram."""
+    """Tira os blocos das âncoras de `node` para baixo que ninguém alcança e os da miudeza; devolve quantos saíram."""
     if node.cls == "Model" and node.attributes.get("Model3D"):
         ghost = next(c for c in node.children if c.name == "Anchor")
         x, _, z = ghost.props["CFrame"].p
-        if node.attributes["Model3D"] not in live or not out_of_reach(x, z):
+        name = node.attributes["Model3D"]
+        if name not in live or not (out_of_reach(x, z) or name in MIUDO and soft(node)):
             return 0
         return clear(node)
     return sum(strip(c, live) for c in node.children)

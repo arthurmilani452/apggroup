@@ -454,7 +454,7 @@ def lobby(q, bank):
 
 
 def vault(q, bank):
-    """O aro da porta, a porta, o cofre por dentro, o tubo e o relógio."""
+    """O aro da porta, a porta, o cofre por dentro, o tubo, o relógio e a montanha do fundo."""
     m = Inst("Model", "VaultWall")
     bank.add(m)
     q.ring(m, "Ring", (0.0, 8.0, 29.7), 8.6, 1.5, STEEL2, 24, "Metal")
@@ -527,6 +527,25 @@ def vault(q, bank):
     q.cyl(hand, "Ponteiro", (u, y, w - 0.24), 0.2, 0.8, RED, axis="z")
     q.anchor(clock, "CofraoRelogio", CLOCK_AT, parts={"Ponteiro": ((0.0, 0.0, 0.0), (0.0, 0.0, -1.0))})
 
+    # a montanha do fundo, em quatro camadas (Monte1, a base, a Monte4, o porco de ouro): a tela de cada um esconde as de cima conforme ele pega as
+    # pilhas (CofraoPiles). A colisão é um bloco só, alto o bastante para ninguém subir, entre as duas pilhas do fundo
+    hill = Inst("Model", "Mountain")
+    bank.add(hill)
+    tiers = {}
+    for k in range(1, 5):
+        tiers[k] = Inst("Model", f"Monte{k}")
+        hill.add(tiers[k])
+    for k, u, y, h, d in ((1, -3.3, 0.9, 1.8, 5.0), (1, 3.3, 0.95, 1.9, 5.0), (1, 0.0, 1.1, 2.2, 5.6), (2, -1.4, 3.0, 1.6, 3.4), (2, 1.5, 3.05, 1.7, 3.2), (3, 0.0, 4.6, 1.5, 3.0)):
+        q.cyl(tiers[k], f"Monte{k}", (u, y, 60.9), h, d, GOLD if (k + (u == 0.0)) % 2 else GOLD2, "Metal")
+    for u, turn in ((-1.7, 14), (1.9, -10)):
+        q.box(tiers[1], "Monte1", (u, 0.32, 57.7), (2.2, 0.64, 0.9), GOLD3, "Metal", ry=turn)
+    q.ball(tiers[4], "Monte4", (0.0, 6.5, 60.9), 2.5, GOLD, "Metal")
+    q.cyl(tiers[4], "Monte4", (0.0, 6.45, 59.65), 0.7, 1.1, GOLD3, "Metal", axis="z")
+    for s in (-1, 1):
+        q.box(tiers[4], "Monte4", (s * 0.75, 7.6, 60.6), (0.7, 0.8, 0.24), GOLD2, "Metal", ry=s * 14)
+    q.hit(hill, (0.0, 3.75, 61.3), (9.2, 7.5, 5.4))
+    q.anchor(hill, "CofraoMontanha", parts={f"Monte{k}": ((0.0, 0.0, 0.0), (0.0, 1.0, 0.0)) for k in tiers})
+
 
 def backroom(q, bank):
     """A salinha do bueiro, onde o banco guarda a faxina e o arquivo morto: ninguém mandou modelo dela, então é feita aqui, de peças redondas e
@@ -567,7 +586,7 @@ def backroom(q, bank):
     q.cyl(m, "BucketRim", (-29.2, 1.8, 10.2), 0.24, 2.3, STEEL3, "Metal")
     q.rod(m, "Mop", (-29.1, 1.0, 10.1), (-28.0, 7.4, 8.7), 0.28, wood)
     q.ball(m, "MopHead", (-29.1, 1.9, 10.1), 1.3, CREAM)
-    box, bin_ = Inst("Model", "FuseBox"), Inst("Model", "Bin")
+    box, bin_ = Inst("Model", "FuseBox"), Inst("Model", "OfficeBin")
     m.add(box)
     m.add(bin_)
     q.anchor(box, "CaixaLuz", (-32.6, 2.2, 7.8), ry=180)

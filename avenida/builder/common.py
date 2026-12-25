@@ -56,7 +56,8 @@ CYL, BALL = 2, 0  # Enum.PartType
 GAP = 0.05  # afastamento (studs) entre peças que quase se tocam, para não cintilar (z-fighting)
 
 # (nome, centro, tamanho, giro Y em graus, motivo) de toda peça criada; o teste de cintilação lê isto.
-# motivo = None (conferida), "invisible" (Transparency 1), "round" (cilindro/bola) ou "other" (girada em X/Z).
+# motivo = None (conferida), "invisible" (Transparency 1), "round" (cilindro/bola), "wedge" (cunha: a face inclinada não é a da caixa) ou
+# "other" (girada em X/Z).
 BOXES = []
 
 # (modelo, (x, y0, z), giro Y em graus, escala) de toda âncora de modelo 3D criada por swap.anchor
@@ -113,7 +114,7 @@ def part(name, size, cframe, color, material="SmoothPlastic", cls="Part", shape=
         props["Transparency"] = float(transparency)
     props.update(kw)
     x, y, z = cframe.p
-    BOXES.append((name, (x, y, z), tuple(size), 0.0, _reason(transparency, shape) or "other"))
+    BOXES.append((name, (x, y, z), tuple(size), 0.0, _reason(transparency, shape) or ("wedge" if cls == "WedgePart" else "other")))
     return Inst(cls, name, **props)
 
 

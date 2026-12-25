@@ -385,8 +385,8 @@ local function tutorial()
 end
 
 -- 6) onde a viatura consegue parar: anda por cada zona e conta em quantos pontos da rua ela acha um lugar (o caminho todo livre)
-r.spots = {}
-for zone = 2, 5 do
+r.spots, r.last = {}, Config.Map.ActiveZones
+for zone = 2, r.last do
 	local car = folder:FindFirstChild("Viatura_" .. zone)
 	local good, all, worst = 0, 0, nil
 	if car then
@@ -481,7 +481,7 @@ def check(result):
     row(z.get("soft") is True and z.get("shut") is True, f"com alguém bem no lugar, ela não fecha em cima da pessoa ({z.get('soft')}); saiu, fechou ({z.get('shut')})")
     row((r.get("tutorial") or {}).get("quiet") is True, "quem está no tutorial não é perseguido, não leva bote nem viatura")
     spots = r.get("spots") or {}
-    row(all((spots.get(k) or {}).get("park") and spots[k]["good"] / max(1, spots[k]["all"]) >= 0.6 for k in "2345"),
+    row(all((spots.get(str(k)) or {}).get("park") and spots[str(k)]["good"] / max(1, spots[str(k)]["all"]) >= 0.6 for k in range(2, int(r.get("last") or 6) + 1)),
         "a viatura acha lugar livre no mapa de verdade: " + ", ".join(f"zona {k}: {s['good']} de {s['all']}" for k, s in sorted(spots.items())))
     row((r.get("says") or 0) >= 5 and not r.get("badSays") and r.get("tooClose") == 0,
         f"a cara dos policiais: {r.get('says')} desenhinhos, todos conhecidos (errados: {r.get('badSays') or 'nenhum'}), com o respiro de cada um ({r.get('tooClose')} colados), nenhum texto")

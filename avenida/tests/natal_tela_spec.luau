@@ -75,11 +75,11 @@ return function(t)
 	-- o cartão espera a vez: nada na frente, ninguém atrás, nada na mão
 	local free = {}
 	t.check(N.Free(free), "nada acontecendo: abre")
-	for _, key in { "Title", "Cinema", "Comic", "Museum", "Tutorial", "Chased", "Knocked", "Alarm", "Carrying", "Hidden", "Holding", "Dead" } do
+	for _, key in { "Title", "Cinema", "Comic", "Museum", "Tutorial", "Chased", "Knocked", "Alarm", "Carrying", "Hidden", "Holding", "Dead", "Racing" } do
 		t.check(not N.Free({ [key] = true }), "não abre com " .. key)
 		t.check(table.find(N.Blocks, key) ~= nil, key .. " está na lista")
 	end
-	t.eq(#N.Blocks, 12, "os doze motivos de esperar")
+	t.eq(#N.Blocks, 13, "os treze motivos de esperar")
 
 	-- o gorro de cada bichinho: a barra em volta da cabeça, sem passar da largura dela
 	for _, kind in { "Pombo", "Caranguejo", "Cachorro", "Gato" } do

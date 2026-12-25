@@ -1,0 +1,192 @@
+"""A corrida no mapa (builder/corrida.py, Config.Race, Config.FX.Race): a placa da praça à vista e fora dos caminhos, os lugares dos pórticos infláveis sem
+poste nem placa atravessando as pernas deles, as garrafinhas e os corredores longe de tudo que trava, e os números que a tela copiou do desenho do Blender
+(o painel, a hélice, as juntas e as poses da capivara) iguais aos de lá."""
+import ast
+import math
+import os
+import re
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+
+import common  # noqa: E402
+import corrida  # noqa: E402
+import ranking  # noqa: E402
+from acabamento import SPAWN_AT  # noqa: E402
+from test_blender_models import rows  # noqa: E402
+from test_builder import _attrs, _blocking, _box, _corners, _hits_rect, _kids, _name, _parts, _pos, _size, _walk, _workspace  # noqa: E402
+
+FLAT = ((1.0, 0.0), (0.0, 1.0))  # os eixos do mundo, no chão
+
+
+def _read(*path):
+    return open(os.path.join(AVENIDA, *path), encoding="utf-8").read()
+
+
+CONFIG = _read("src", "ReplicatedStorage", "Shared", "Config.luau")
+SCREEN = _read("src", "StarterPlayer", "StarterPlayerScripts", "RaceFX.luau")
+
+
+def _block(name):
+    """Um bloco do Config, sem os comentários."""
+    return re.sub(r"--[^\n]*", "", re.search(rf"\n{re.escape(name)} = \{{\n(.*?)\n\}}", CONFIG, re.S).group(1)) + "\n"
+
+
+RACE, LOOK = _block("Config.Race"), _block("Config.FX.Race")
+
+
+def _list(block, key):
+    return [float(v) for v in re.search(rf"\b{key} = \{{ ([-\d., ]+) \}}", block).group(1).split(",")]
+
+
+def _table(block, key):
+    """Uma linha { a = 1, b = 2 } do Config."""
+    return {k: float(v) for k, v in re.findall(r"(\w+) = (-?[\d.]+)", re.search(rf"\b{key} = \{{(.*?)\}},?[ \t]*\n", block).group(1))}
+
+
+def _number(block, key):
+    return float(re.search(rf"\b{key} = (-?[\d.]+)", block).group(1))
+
+
+FROM, TO, ARCH, GRID = _number(RACE, "From"), _number(RACE, "To"), _table(RACE, "Arch"), _table(RACE, "Grid")
+
+
+@pytest.fixture(scope="module")
+def ws(tmp_path_factory):
+    return _workspace(tmp_path_factory.mktemp("corrida"))
+
+
+@pytest.fixture(scope="module")
+def sign(ws):
+    return _kids(_kids(ws)["Map"])["CronometroPlaca"]
+
+
+def _value(item, name):
+    return next((p for p in item.find("Properties") if p.get("name") == name), None)
+
+
+def _seen(ws):
+    """[(peça, cantos)] de tudo que aparece ou trava, fora o chão e o que é do tamanho de um quarteirão."""
+    out = []
+    for p in _parts(ws):
+        hidden = _value(p, "Transparency") is not None and float(_value(p, "Transparency").text) >= 1
+        solid = _value(p, "CanCollide") is None or _value(p, "CanCollide").text != "false"
+        pts = _corners(p)
+        if (solid or not hidden) and max(q[1] for q in pts) > 0.9 and max(_size(p)) < 200:
+            out.append((p, pts))
+    return out
+
+
+def test_the_sign_says_it_on_both_sides(sign):
+    kids = _kids(sign)
+    assert _attrs(sign)["Model3D"] == "CronometroPlaca" and _size(kids["Visor"]) == pytest.approx(corrida.VISOR)
+    painel = rows()["CronometroPlaca"]["part_centers"]
+    y = next(c[1] for n, c in painel.items() if n.split("_")[0] == "Painel")
+    assert _pos(kids["Visor"])[1] - _pos(kids["Anchor"])[1] == pytest.approx(y, abs=0.01)  # em cima do vidro do modelo, um fio na frente dele
+    guis = _kids(kids["Visor"])
+    assert set(guis) == {"Front", "Back"}
+    for gui in guis.values():
+        labels = _kids(gui)
+        assert set(labels) == {"Caption", "Time"} and _attrs(labels["Caption"])["TextKey"] == "RACE_IN" and "TextKey" not in _attrs(labels["Time"])
+    solid = [_name(p) for p in _parts(sign) if _value(p, "CanCollide") is None or _value(p, "CanCollide").text != "false"]
+    assert solid == ["Hitbox"]
+    assert {n for n in _attrs(sign) if n.startswith("Pivot_")} == {"Pivot_AsaD", "Pivot_AsaE", "Pivot_PeD", "Pivot_Botao"}  # o que se mexe no último minuto
+    assert len(_parts(sign)) <= 22
+
+
+def test_the_sign_is_in_sight_and_out_of_the_way(ws, sign):
+    x, _, z = _pos(_kids(sign)["Anchor"])
+    assert 30 <= math.hypot(x - SPAWN_AT[0], z - SPAWN_AT[1]) <= 70 and abs(z) > 14  # de quem nasce dá para ler, e a pista fica livre
+    mine = {id(p) for p in _walk(sign)}
+    (hx, _, hz), axes, half = _box(_kids(sign)["Hitbox"])
+    flat = [(axes[0][0], axes[0][2]), (axes[2][0], axes[2][2])]
+    near = [_name(p) for p, pts in _blocking(ws) if id(p) not in mine and _hits_rect(p, pts, (hx, hz), flat, (half[0] + 0.5, half[2] + 0.5))]
+    assert near == []
+    for item in _walk(_kids(ws)["Map"]):
+        if _name(item) in ("Lane", "Pombos") and item.get("class") == "Part":
+            px, _, pz = _pos(item)
+            assert math.hypot(px - x, pz - z) > 3.4, _name(item)
+
+
+def test_the_sign_draws_nothing_at_random():
+    common.reset()
+    common.reseed(7)
+    before = common.RNG.getstate()
+    corrida.build()
+    assert common.RNG.getstate() == before
+    assert ranking  # entra logo depois do ranking no world.py
+
+
+def test_nothing_stands_where_the_arches_blow_up(ws):
+    """Os pés (na calçada, dos dois lados) e a travessa: nem poste, nem banco, nem placa, nem fio atravessa. Só o babado de um toldo, lá em cima,
+    pode encostar de leve (menos de meio stud) no lado de fora do pano."""
+    def brushes(pts):
+        return min(q[1] for q in pts) > 12 and min(abs(q[2]) for q in pts) > 27.3 + 2.3 - 0.5
+
+    seen = [(p, pts) for p, pts in _seen(ws) if not brushes(pts)]
+    foot, inside, outside = 2.75, ARCH["Inside"], ARCH["Outside"]
+    for line in (FROM, TO):
+        for side in (-1, 1):
+            center = (line, side * (inside + outside - 1.6) / 2)
+            half = (foot, (outside - 1.6 - inside) / 2)
+            hits = sorted({_name(p) for p, pts in seen if min(q[1] for q in pts) < 18 and _hits_rect(p, pts, center, FLAT, half)})
+            assert hits == [], (line, side, hits)
+        hits = sorted({_name(p) for p, pts in seen if min(q[1] for q in pts) < 24 and max(q[1] for q in pts) > 15.5 and _hits_rect(p, pts, (line, 0), FLAT, (2.6, 29))})
+        assert hits == [], (line, hits)
+
+
+def test_the_feet_match_the_models():
+    """O que o Config diz dos pés é o que o Blender desenhou: por dentro passa a pista toda, e por fora ninguém esbarra."""
+    for name in ("PorticoLargada", "PorticoChegada"):
+        row = rows()[name]
+        assert row["max"][0] == pytest.approx(-row["min"][0], abs=0.01) and row["max"][0] <= ARCH["Outside"] - 1.5, name
+        assert ARCH["Inside"] >= 24 and row["max"][0] - 5 > ARCH["Inside"], name
+        assert max(abs(row["min"][2]), 4.5) <= ARCH["Foot"], name
+
+
+def test_nothing_stands_where_people_race(ws):
+    """Os lugares da largada, as faixas das garrafinhas e a chegada: nada que trava, na pista, em cima deles."""
+    zones = [float(x) for x in re.findall(r"X0 = (\d+)", re.search(r"Config\.Zones = \{(.*?)\n\}", CONFIG, re.S).group(1))] if "X0 = " in CONFIG else [45.0 + 240 * i for i in range(5)]
+    spots = [(FROM + GRID["Behind"] + GRID["Back"] * row, (k - (GRID["PerRow"] - 1) / 2) * GRID["Gap"], 1.6) for row in range(2) for k in range(int(GRID["PerRow"]))]
+    spots += [(TO + dx, z, 2.0) for dx in (-6, -2, 2, 6) for z in range(-12, 13, 4)]
+    lanes, parts = _list(RACE, "Lanes"), _list(RACE, "Rows")
+    spots += [(z0 + 240 * p, lane, 1.6) for z0 in zones[:5] for p in parts for lane in lanes]
+    blocking = [(p, pts) for p, pts in _blocking(ws) if min(q[1] for q in pts) < 6 and max(_size(p)) < 200]
+    for x, z, r in spots:
+        hits = sorted({_name(p) for p, pts in blocking if _hits_rect(p, pts, (x, z), FLAT, (r, r))})
+        assert hits == [], (x, z, hits)
+
+
+def test_the_panel_and_the_fan_are_where_blender_drew_them():
+    board, fan = _table(LOOK, "Board"), _list(LOOK, "At")
+    for name in ("PorticoLargada", "PorticoChegada"):
+        row = rows()[name]
+        panel = next(c for n, c in row["part_centers"].items() if n.split("_")[0] == "Painel")
+        assert panel[1] == pytest.approx(board["Y"], abs=0.01) and board["W"] < 14 and board["H"] < 4, name  # o painel é 14 x 4 x 6,6
+        assert 3.3 < board["Z"] < 3.45, name  # um fio na frente
+        assert row["spin_axes"]["Helice"]["point"] == pytest.approx(fan, abs=0.01), name
+
+
+def test_the_judge_moves_like_blender_drew_it():
+    """As juntas e as poses da capivara no RaceFX são as do art/blender/Corrida.py."""
+    art = ast.parse(_read("art", "blender", "Corrida.py"))
+    drawn = {n.targets[0].id: n.value for n in art.body if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
+    joints, poses = ast.literal_eval(drawn["JUNTAS"]), ast.literal_eval(drawn["POSES"])
+    text = re.search(r"local JOINTS = \{\n(.*?)\n\}\n", SCREEN, re.S).group(1)
+    mine = {n: (None if h == "nil" else h.strip('"'), tuple(float(v) for v in p.split(","))) for n, h, p in re.findall(r'\{ "(\w+)", (nil|"\w+"), Vector3\.new\(([^)]+)\) \}', text)}
+    assert mine == {k: (h, tuple(float(v) for v in p)) for k, (h, p) in joints.items()}
+    order = list(mine)
+    assert all(h is None or order.index(h) < order.index(k) for k, (h, _) in mine.items())  # quem segura vem antes
+    text = re.search(r"local POSES: [^\n]+ = \{\n(.*?)\n\}\n", SCREEN, re.S).group(1)
+    names = {"Wait": "esperando", "3": "tres", "2": "dois", "1": "um", "0": "ja", "Cheer": "comemorando"}
+    found = {}
+    for key, body in re.findall(r'\n?\t\[?"?(\w+)"?\]? = \{(.*?)\n?\t?\},(?=\n\t\[?"?\w+"?\]? = \{|\Z)', text, re.S):
+        found[key] = {k: tuple(float(v) for v in p.split(",")) for k, p in re.findall(r"(\w+) = \{ ([-\d., ]+) \}", body)}
+        rise = re.search(r"Rise = ([\d.]+)", body)
+        assert float(rise.group(1) if rise else 0) == poses[names[key]].get("Sobe", 0), key
+    assert {names[k]: v for k, v in found.items()} == {k: {j: tuple(float(a) for a in v) for j, v in p.items() if j != "Sobe"} for k, p in poses.items()}
