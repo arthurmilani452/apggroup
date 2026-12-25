@@ -143,9 +143,6 @@ def monte(centro, raio=4.5, alto=2.4, semente=4, macos=70, soltas=12, achata=1.0
     if so_altura:
         return h
 
-    def cabe(x, z):
-        return all(math.hypot(x - a, z - b) > r_ for a, b, r_ in livre)
-
     n = 90
     vs = [(cx + raio * (2 * i / n - 1), 0, cz + raio * achata * (2 * j / n - 1)) for j in range(n + 1) for i in range(n + 1)]
     vs = [(x, h(x, z) - 0.10, z) for x, _y, z in vs]
@@ -162,7 +159,6 @@ def monte(centro, raio=4.5, alto=2.4, semente=4, macos=70, soltas=12, achata=1.0
         return Matrix.Translation((x, h(x, z) + sobe, z)) @ q @ giro(rng.normal(0, torto), 0, rng.normal(0, torto)) @ giro(0, rng.uniform(0, 360), 0)
 
     mo = moeda(0.36)
-    ms = [maco(k) for k in range(4)]
     for perto, sobe, torto in ((0.50, 0.0, 7), (0.84, 0.09, 13)):  # duas camadas; na mesma camada nenhuma moeda atravessa a outra
         postas = np.zeros((0, 2))
         for _ in range(int(26 * raio * raio * achata / perto ** 2)):
@@ -172,20 +168,53 @@ def monte(centro, raio=4.5, alto=2.4, semente=4, macos=70, soltas=12, achata=1.0
                 continue
             postas = np.vstack([postas, (x, z)])
             _poe("moeda", mo, deita(x, z, sobe + rng.uniform(-0.02, 0.03), torto if r < 0.97 else 3))
-    lugares = []
-    for k in range(macos * 6):  # os maços não se atravessam: cada um guarda o lugar dele
-        if len(lugares) >= macos:
-            break
-        r, a = math.sqrt(rng.random()) * 1.0, rng.uniform(0, 2 * math.pi)
+
+    # os maços e as notas soltas caem um por um: cada um deita no que já está embaixo, sem atravessar
+    passo, lado = 0.04, raio + 1.2
+    malha_ = np.arange(-lado, lado + passo, passo)
+    topo = np.array([[h(cx + x, cz + z) + 0.10 for x in malha_] for z in malha_])
+
+    def cai(x, z, yaw, larg, fundo, grosso, folga=0.0, solto=0.24, limite=0.62):
+        """A matriz de quem cai em (x, z) já girado de yaw: o plano mais baixo que passa por cima de tudo o que está na sombra dele, inclinado no máximo
+        `solto` a mais que o morro. None: o lugar já tem coisa demais."""
+        u, v = np.meshgrid(np.arange(-larg / 2 - 0.03, larg / 2 + 0.04, passo), np.arange(-fundo / 2 - 0.03, fundo / 2 + 0.04, passo))
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        i = np.clip(((x - cx + u * c + v * s + lado) / passo).round().astype(int), 0, len(malha_) - 1)
+        j = np.clip(((z - cz - u * s + v * c + lado) / passo).round().astype(int), 0, len(malha_) - 1)
+        sx, sz = (h(x + 0.3, z) - h(x - 0.3, z)) / 0.6, (h(x, z + 0.3) - h(x, z - 0.3)) / 0.6
+        ia, ib = (q + np.linspace(-solto, solto, 17) for q in (sx * c - sz * s, sx * s + sz * c))
+        d = (topo[j, i].ravel()[None, None] - ia[:, None, None] * u.ravel()[None, None] - ib[None, :, None] * v.ravel()[None, None]).max(axis=2)
+        a, b = np.unravel_index(d.argmin(), d.shape)
+        y, a, b = d[a, b] + folga, ia[a], ib[b]
+        if y - h(x, z) > limite:
+            return None
+        np.maximum.at(topo, (j, i), y + a * u + b * v + grosso * math.sqrt(1 + a * a + b * b))
+        ex = Vector((c, a, -s)).normalized()
+        ey = Vector((s, b, c)).cross(Vector((c, a, -s))).normalized()
+        return Matrix.Translation((x, y, z)) @ Matrix((ex, ey, ex.cross(ey))).transposed().to_4x4()
+
+    def sorteia(ate):
+        r, a = ate * math.sqrt(rng.random()), rng.uniform(0, 2 * math.pi)
         x, z = cx + raio * r * math.cos(a), cz + raio * achata * r * math.sin(a)
-        if cabe(x, z) and all((x - p) ** 2 + (z - q) ** 2 > 0.62 for p, q in lugares):
-            lugares.append((x, z))
-            _poe("maço", ms[k % 4], deita(x, z, -0.05, 9))
-    for k in range(soltas):
-        r, a = 0.25 + 0.95 * math.sqrt(rng.random()), rng.uniform(0, 2 * math.pi)
-        x, z = cx + raio * r * math.cos(a), cz + raio * achata * r * math.sin(a)
-        if cabe(x, z):
-            bloco.nota((x, h(x, z) + 0.36, z), deita(x, z, 0, 10).to_3x3().to_4x4() @ giro(-90, 0, 0), 0.5, 0.2, 1.0, 40 + k)
+        return (x, z) if all(math.hypot(x - a, z - b) > r_ for a, b, r_ in livre) else None
+
+    ms, lugares = [maco(k) for k in range(4)], []
+    for k in range(macos * 6):
+        p, gira = sorteia(1.0), rng.uniform(0, 360)
+        if p and len(lugares) < macos and all((p[0] - x) ** 2 + (p[1] - z) ** 2 > 0.74 for x, z in lugares):
+            m = cai(*p, gira, bloco.NOTA[0], bloco.NOTA[1] + 0.04, 0.325, -0.02)
+            if m:
+                lugares.append(p)
+                _poe("maço", ms[k % 4], m)
+    postas = []
+    for k in range(soltas * 12):
+        p, gira = sorteia(0.92), rng.uniform(0, 360)
+        if p and len(postas) < soltas and all((p[0] - x) ** 2 + (p[1] - z) ** 2 > 1.6 for x, z in postas):
+            m = cai(*p, gira, *bloco.NOTA, 0.05, 0.05, limite=0.75)
+            if m:
+                postas.append(p)
+                bloco.nota(m.to_translation(), m.to_3x3().to_4x4() @ giro(-90, 0, 0), 0.35, 0.12, 1.0, 40 + k)
+    print("monte:", len(lugares), "maços", len(postas), "notas soltas")
     return h
 
 

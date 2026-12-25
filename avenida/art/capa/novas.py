@@ -590,7 +590,9 @@ def casa(lingua="pt", tam=(1920, 1080)):
     doura()
     # a luz do monte e a das notas no ar: quente, da frente, sem pegar nele
     topo = Vector((pe.x, 1.4, pe.z))
-    mapa.painel(tuple(topo - q.r * 3.2 + Vector((0, 6.0, 0)) - q.f * 4.5), tuple(topo), 900, (255, 214, 160), 3, menos=[*a.objs, *leque])
+    ali = tuple(topo - q.r * 3.2 + Vector((0, 6.0, 0)) - q.f * 4.5)
+    mapa.painel(ali, tuple(topo), 900, (255, 214, 160), 3, menos=[*a.objs, *leque])
+    mapa.painel(ali, tuple(topo), 700, (255, 226, 176), 3, so=[o for o in bpy.data.objects if o.name.split(".")[0] in ("monte", "moeda")])  # o ouro brilha mais
     meio = boca.lerp(fim, 0.5) + Vector((0, 2.5, 0))
     mapa.painel(tuple(meio - q.f * 7 + Vector((0, 3, 0))), tuple(meio), 900, (255, 226, 180), 3, so=voa)
     q.aponta(2.5, tuple(a.ponto("Head")))
