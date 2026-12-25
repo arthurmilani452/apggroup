@@ -2,7 +2,7 @@
 	Newcomer (servidor): o começo de quem é novo (Config.Start; as contas no Shared/StartRules).
 	  • O turbo: até a primeira entrega ele corre a Config.Start.Speed. Quem escreve a velocidade continua sendo o Economy.applyMovement (e o Main,
 	    ao nascer), que perguntam aqui. Na primeira entrega ela volta na hora à da esteira dele, e um aviso conta como correr assim de novo: não por
-	    cima da compra da máquina, mas quando ele sai de casa para a rua (StartRules.Tell).
+	    cima da compra da máquina nem da ida ao cofre: só quando ele sai para a rua (StartRules.Tell).
 	  • As notas no caminho até a loja do tutorial: este laço confere, pela posição no servidor, por quais ele passou, e paga. Cada uma vale uma vez
 	    por save (data.Trail, um bit por nota): sair e voltar não rende de novo. A tela só desenha, lendo o atributo Trail do jogador.
 	  • Ele nasce virado para a rua, de frente para as notas (o Plots.TeleportHome pergunta).

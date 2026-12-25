@@ -367,7 +367,7 @@ local ok, err = xpcall(function()
 	r.clean = { trail() == nil, playerGui:FindFirstChild("AvenidaStartSum") == nil }
 	-- o aviso: não por cima da compra da máquina (passo 4), nem em casa; só quando ele sai para a rua
 	task.wait(S.EndDelay + 0.5)
-	r.early = #told
+	r.machine = #told
 	data.Tutorial = 5
 	task.wait(0.5)
 	r.indoors = #told
@@ -430,7 +430,7 @@ def check(result):
         "ela no mesmo tamanho da de peças, sem atrapalhar quem passa, e o modelo guardado não muda")
     row(get("turboOff") and get("noStreaks") == 0, "na primeira entrega o turbo e os riscos acabam na hora")
     row(get("stops") and get("clean") == [True, True], f"depois disso o laço da tela para e não sobra nada ({get('clean')})")
-    row(get("early") == 0 and get("indoors") == 0, f"o aviso do fim do turbo não vem por cima da compra da máquina nem dentro de casa ({get('early')}, {get('indoors')})")
+    row(get("machine") == 0 and get("indoors") == 0, f"o aviso do fim do turbo não vem por cima da compra da máquina nem dentro de casa ({get('machine')}, {get('indoors')})")
     row(get("told") == "START_TURBO_END" and get("tolds") == 1, f"ele vem uma vez, quando a pessoa sai para a rua ({get('told')})")
     noise = [m["text"][:220] for m in result.get("logs", []) if m["kind"] == "MessageError" or re.search(r"StartTrail|Newcomer|ClientCheck|\[FX\]", m["text"])]
     row(not noise, f"nenhum erro nem aviso dos nossos módulos {noise[:4] if noise else ''}")

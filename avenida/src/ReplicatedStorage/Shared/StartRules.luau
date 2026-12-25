@@ -20,7 +20,7 @@
 	                                           Base. x = { Step, Carrying, Wallet, Vault, Home = em casa, Away = na avenida, Delivered, Item = há
 	                                           item na vitrine }; memória = uma tabela vazia que quem chama guarda
 	  StartRules.Item(itens)                 - o lugar do item da vitrine que vale mais, dos que se pega sem tranca. itens = { { Slot, Rarity } }
-	  StartRules.Tell(s, passo, naRua)       - s segundos depois da primeira entrega: é hora do aviso de que o turbo acabou?
+	  StartRules.Tell(s, passo, naRua)       - s segundos depois da primeira entrega: é hora do aviso de que o turbo acabou? (só na rua)
 ]]
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
@@ -63,9 +63,10 @@ function StartRules.Speed(base: number, data: any): number
 	return if StartRules.Fresh(data) then math.max(base, C.Speed) else base
 end
 
--- até EndWait ele espera o passo da máquina acabar e a pessoa sair para a rua: é andando nela que se sente a falta do turbo
+-- só na rua: é andando nela que se sente a falta do turbo, e em casa há sempre outra ordem na tela (a máquina, o cofre, a cena da porta).
+-- Quem foi para a rua sem comprar a máquina espera até EndWait
 function StartRules.Tell(since: number, step: number, street: boolean): boolean
-	return since >= C.EndDelay and (since >= C.EndWait or (step >= T.Steps and street))
+	return street and since >= (if step >= T.Steps then C.EndDelay else C.EndWait)
 end
 
 ---------------------------------------------------------------------

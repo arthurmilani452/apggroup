@@ -99,11 +99,14 @@ return function(t)
 	t.eq(S.Item({ { Slot = 5, Rarity = "Lendario" } }), nil)
 	t.eq(S.Item({}), nil)
 
-	-- o aviso do fim do turbo: depois da festa da entrega, quando ela sai para a rua (é lá que sente falta dele); nunca some
+	-- o aviso do fim do turbo: depois da festa da entrega, e só na rua (é lá que ela sente falta dele). Em casa ele cairia em cima da compra da
+	-- máquina, da ida ao cofre ou da cena da porta, que são outras ordens: ali ele espera o tempo que for
 	t.check(not S.Tell(C.EndDelay - 0.1, 5, true), "a festa da primeira entrega vem antes")
-	t.check(not S.Tell(C.EndDelay, 4, true) and not S.Tell(C.EndDelay, 5, false), "no meio do passo da máquina, ou em casa, ainda não")
 	t.check(S.Tell(C.EndDelay, 5, true), "saiu para a rua")
 	t.check(S.Tell(C.EndDelay, T.Steps + 1, true), "quem já tem tudo também recebe")
-	t.check(not S.Tell(C.EndWait - 0.1, 4, false) and S.Tell(C.EndWait, 4, false), "esperou demais: vem de qualquer jeito")
+	for _, since in { C.EndDelay, C.EndWait, 600 } do
+		t.check(not S.Tell(since, 4, false) and not S.Tell(since, 5, false), "em casa não, nem depois de " .. since .. " s")
+	end
+	t.check(not S.Tell(C.EndWait - 0.1, 4, true) and S.Tell(C.EndWait, 4, true), "foi para a rua sem comprar a máquina: espera um pouco e conta")
 	t.check(C.EndWait > C.EndDelay and C.EndWait <= 90, "sem demorar demais")
 end

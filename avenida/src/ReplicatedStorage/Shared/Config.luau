@@ -2208,7 +2208,7 @@ Config.Start = {
 	Wait = 1.5, -- a nota que a tela pegou e o servidor não confirmou volta para o chão
 	Lost = 45, -- mais longe que isto da nota mais perto, as setas do tutorial aparecem de novo
 	EndDelay = 5.5, -- o aviso de que o turbo acabou espera o cartão da primeira entrega e a volta de câmera
-	EndWait = 60, -- e a pessoa sair de casa para a rua, com a máquina já comprada, até no máximo isto
+	EndWait = 60, -- e só vem na rua: quem saiu de casa sem comprar a máquina recebe isto depois da entrega
 	-- a nota: Scale = o tamanho dela (1 = 3,3 x 1,9 studs); Lift = a altura do meio; Bob, BobTime = sobe e desce; Spin = graus por segundo;
 	-- Tilt = deitada para trás; nascem em onda, uma a cada Wave, crescendo em Pop; ao pegar, voam para o corpo em Fly; Near = mais longe que isto
 	-- da câmera ficam paradas (gráficos leves: a metade); Above = o chão é procurado de tanto acima dele (abaixo do teto da loja); Glow = a luz
