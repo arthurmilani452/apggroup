@@ -62,6 +62,17 @@ def patch(k, label, color, loops, out, mat=""):
     k.faces(label, color, good, mat)
 
 
+def turned(k, label, color, profile, pos=(0, 0, 0), seg=12, mat=""):
+    """O torno sem as tampas das pontas (o lathe fecha as duas): aros e o que encosta em outra peça. O perfil [(raio, y)] sobe por fora e desce por dentro."""
+    rings = [[(pos[0] + r * math.cos(2 * math.pi * i / seg), pos[1] + y, pos[2] - r * math.sin(2 * math.pi * i / seg)) for i in range(seg)] for r, y in profile]
+    loops = []
+    for (ra, _), (rb, _), a, b in zip(profile, profile[1:], rings, rings[1:]):
+        for i in range(seg):
+            j = (i + 1) % seg
+            loops.append([a[i], b[j], b[i]] if ra < 1e-6 else [a[i], a[j], b[i]] if rb < 1e-6 else [a[i], a[j], b[j], b[i]])
+    k.faces(label, color, loops, mat)
+
+
 def belt(k, label, color, path, profile, mat="", closed=False):
     """Um perfil [(para fora, y)] levado em volta de um caminho [(x, z)] no chão, com a quina em meia-esquadria."""
     n, rows = len(path), []
@@ -95,7 +106,7 @@ def pastel(k, r, crimp=("Tostado", TOAST), body=("Pastel", GOLDEN), n=6, fat=0.3
 # ---------------------------------------------------------------- o carrinho
 
 FACE = 25.0  # o z da frente do carrinho
-SIDE = 14.08  # |x| do lado dele
+SIDE = 13.94  # |x| do lado dele
 BACK = 31.15
 CELL = 1.4  # o quadrado da toalha: 19 de 1,4, os mesmos lugares do balcão velho
 CHECK = (5.84, 4.5, 3.2)  # as duas fileiras do xadrez, de cima para baixo
@@ -112,7 +123,7 @@ def toalha(k):
     def panel(a, b, n, odd):
         """De a até b no chão (x, z), em n meios quadrados; odd = o primeiro meio quadrado é a sobra lisa."""
         way = Vector((b[0] - a[0], b[1] - a[1])) / n
-        out = Vector((way.y, -way.x)).normalized()
+        out = Vector((-way.y, way.x)).normalized()
         cols = []
         for j in range(n + 1):
             fold = math.sin(math.pi * j / 4) ** 2
@@ -154,8 +165,7 @@ def corpo(k):
     k.faces("Escuro", DARK, [[(13.4, 3.5, BACK + 0.02), (-13.4, 3.5, BACK + 0.02), (-13.4, 5.8, BACK + 0.02), (13.4, 5.8, BACK + 0.02)][::-1]])
     for x in (-13.7, -4.6, 4.6, 13.7):
         k.box("Madeira", WOOD, (0.6, 2.4, 0.3), pos=(x, 4.65, BACK + 0.08))
-    for x, w, h, label, color in ((-11.6, 2.4, 1.5, "Madeira", WOOD), (-8.6, 2.0, 1.1, "Barra", YELLOW), (-1.6, 2.6, 1.7, "Barra", YELLOW), (1.9, 2.2, 1.2, "Pano", RED),
-                                  (7.4, 2.8, 1.4, "Madeira", WOOD), (11.0, 2.0, 1.8, "Pano", RED)):
+    for x, w, h, label, color in ((-10.4, 2.8, 1.5, "Madeira", WOOD), (-1.6, 2.6, 1.7, "Barra", YELLOW), (1.9, 2.2, 1.2, "Pano", RED), (9.6, 2.8, 1.6, "Barra", YELLOW)):
         k.box(label, color, (w, h, 0.5), pos=(x, 3.52 + h / 2, BACK + 0.02), r=0.08)
 
 
@@ -166,8 +176,8 @@ def roda(k, s):
     """A roda de madeira de cara para quem entra: o aro de ferro, o de madeira, oito raios e o cubo."""
     x, y, r = WHEEL
     at = k.at((s * x, y, 24.9), (-90, 0, 0))
-    at.lathe("Ferro", IRON, [(r, 0.0), (r, 0.3), (r - 0.16, 0.36)], seg=18)
-    at.lathe("Madeira", WOOD, [(r - 0.16, 0.36), (r - 0.36, 0.44), (r - 0.56, 0.36), (r - 0.58, 0.0)], seg=18)
+    turned(at, "Ferro", IRON, [(r, 0.0), (r, 0.3), (r - 0.16, 0.36)], seg=16)
+    turned(at, "Madeira", WOOD, [(r - 0.16, 0.36), (r - 0.36, 0.44), (r - 0.56, 0.36), (r - 0.58, 0.0)], seg=16)
     for i in range(8):
         a = math.pi * i / 4 + 0.2
         c, q = math.cos(a), math.sin(a)
@@ -175,7 +185,7 @@ def roda(k, s):
         for t, w in ((0.36, 0.19), (r - 0.5, 0.12)):
             rows.append([(s * x + c * t - q * d, y + q * t + c * d, z) for d, z in ((-w, 24.86), (-w * 0.7, 24.58), (w * 0.7, 24.58), (w, 24.86))])
         skin(k, "Madeira", WOOD, rows, inside=(s * x + c * 1.2, y + q * 1.2, 24.95))
-    at.lathe("Pano", RED, [(0.6, 0.0), (0.6, 0.36), (0.42, 0.46), (0.0, 0.46)], seg=10)
+    turned(at, "Pano", RED, [(0.6, 0.0), (0.6, 0.36), (0.42, 0.46), (0.0, 0.46)], seg=10)
     at.dome("Latao", BRASS, 0.24, 0.1, pos=(0, 0.42, 0), seg=6, rings=1, mat=METAL)
 
 
@@ -212,7 +222,7 @@ def toldo(k):
     for j, (a, b) in enumerate(zip(seams, seams[1:])):
         label, color = ("Xadrez", WHITE) if j % 2 else ("Pano", RED)
         patch(k, label, color, [[at(a, i), at(b, i), at(b, i + 1), at(a, i + 1)] for i in range(4)], lambda c: c - mid)
-        lines = (0, 2, 3, 5)
+        lines = (0, 2, 5)
         patch(k, label, color, [[at(a, i, 0.07), at(b, i, 0.07), at(b, i2, 0.07), at(a, i2, 0.07)] for i, i2 in zip(lines, lines[1:])], lambda c: mid - c)
         # o babado: a mesma listra, com a ponta redonda
         p, q = Vector((a[0][0], LIP, a[0][1])), Vector((b[0][0], LIP, b[0][1]))
@@ -234,7 +244,7 @@ def toldo(k):
     for s in (1, -1):
         for z in (26.3, 31.0):
             k.wire("Madeira", WOOD, [(s * 14.68, 0.5, z), (s * 14.68, 16.1, z)], 0.19, seg=6)
-            k.lathe("Latao", BRASS, [(0.19, 0.0), (0.3, 0.12), (0.3, 0.3), (0.19, 0.42)], pos=(s * 14.68, 6.1, z), seg=6, mat=METAL)
+        turned(k, "Latao", BRASS, [(0.19, 0.0), (0.3, 0.12), (0.3, 0.3), (0.19, 0.42)], pos=(s * 14.68, 6.1, 26.3), seg=6, mat=METAL)
 
 
 # ---- a vitrine
@@ -274,15 +284,15 @@ def vitrine(k):
 def fogareiro(k):
     """O tacho fritando em cima do fogareiro de ferro, do lado +x, com o botijão embaixo. Tudo abaixo do tampo: a cena do caixa não o vê na frente."""
     x, z, r = 15.4, 28.4, 1.06
-    k.lathe("Botijao", GAS, [(0.0, 0.1), (0.7, 0.16), (0.78, 0.5), (0.78, 1.7), (0.6, 2.06), (0.0, 2.16)], pos=(x, 0, z), seg=10)
-    k.lathe("Botijao", GAS, [(0.4, 2.1), (0.46, 2.52), (0.36, 2.52)], pos=(x, 0, z), seg=8)
+    turned(k, "Botijao", GAS, [(0.66, 0.04), (0.78, 0.4), (0.78, 1.7), (0.6, 2.06), (0.0, 2.16)], pos=(x, 0, z), seg=10)
+    turned(k, "Botijao", GAS, [(0.4, 2.1), (0.46, 2.52), (0.36, 2.52)], pos=(x, 0, z), seg=8)
     for i in range(3):
         a = math.radians(90 + 120 * i)
         c, q = math.cos(a), math.sin(a)
         k.wire("Ferro", IRON, [(x + 1.0 * c, 0.02, z + 1.02 * q), (x + 0.92 * c, 4.1, z + 0.94 * q)], 0.11, seg=4)
-    k.torus("Ferro", IRON, 0.94, 0.12, pos=(x, 3.7, z), seg=12, tseg=4)
-    k.lathe("Latao", BRASS, [(0.46, 3.62), (0.86, 3.98), (r, 4.66), (r, 4.78), (r - 0.1, 4.78), (r - 0.13, 4.5)], pos=(x, 0, z), seg=14, mat=METAL)
-    k.flat("Oleo", OIL, [(x + (r - 0.12) * math.cos(2 * math.pi * i / 14), z + (r - 0.12) * math.sin(2 * math.pi * i / 14)) for i in range(14)], 4.52)
+    turned(k, "Ferro", IRON, [(0.9, 3.58), (1.04, 3.64), (1.04, 3.8)], pos=(x, 0, z), seg=12)
+    turned(k, "Latao", BRASS, [(0.46, 3.62), (0.86, 3.98), (r, 4.66), (r, 4.78), (r - 0.1, 4.78), (r - 0.13, 4.5)], pos=(x, 0, z), seg=12, mat=METAL)
+    k.flat("Oleo", OIL, [(x + (r - 0.11) * math.cos(2 * math.pi * i / 12), z + (r - 0.11) * math.sin(2 * math.pi * i / 12)) for i in range(12)], 4.52)
     for dx, dz, turn in ((-0.24, -0.4, 20), (0.2, 0.36, 200)):
         pastel(k.at((x + dx, 4.5, z + dz), (-90, turn, 0)), 0.52, n=5, deep=False)
     for s in (1, -1):
@@ -294,8 +304,8 @@ def fogareiro(k):
 def cesto(k):
     """O cesto de cana do lado da moenda."""
     x, z = -15.4, 28.3
-    k.lathe("Madeira", WOOD, [(0.74, 0.02), (0.98, 1.2), (1.04, 2.5), (0.92, 2.5), (0.86, 1.9)], pos=(x, 0, z), seg=10)
-    k.lathe("Barra", YELLOW, [(0.93, 0.95), (1.02, 1.05), (1.03, 1.3), (0.97, 1.4)], pos=(x, 0, z), seg=10)
+    turned(k, "Madeira", WOOD, [(0.74, 0.02), (0.98, 1.2), (1.04, 2.5), (0.9, 2.5), (0.87, 2.1)], pos=(x, 0, z), seg=10)
+    turned(k, "Barra", YELLOW, [(0.97, 0.98), (1.05, 1.14), (1.0, 1.42)], pos=(x, 0, z), seg=10)
     k.flat("Escuro", DARK, [(x + 0.88 * math.cos(math.pi * i / 4), z + 0.88 * math.sin(math.pi * i / 4)) for i in range(8)], 2.2)
     rng = random.Random(4)
     for i in range(6):
@@ -305,7 +315,7 @@ def cesto(k):
         k.wire("Cana", CANE, [base, top], 0.17, seg=5)
         q = Vector(top) - Vector(base)
         turn = (math.degrees(math.atan2(q.z, q.y)), 0, -math.degrees(math.atan2(q.x, q.y)))
-        k.lathe("Miolo", CANE_L, [(0.17, 0.0), (0.0, 0.03)], pos=top, rot=turn, seg=5)
+        turned(k.at(top, turn), "Miolo", CANE_L, [(0.17, 0.0), (0.0, 0.03)], seg=5)
 
 
 def balcao():
@@ -327,7 +337,7 @@ def balcao():
 # ---------------------------------------------------------------- a moenda
 
 def vivo():
-    m = lp.Model("VivoPastelaria", LIMITS["VivoPastelaria"], view=(0.4, 0.3, -1.0), sharp=lp.ORGANIC_ANGLE)
+    m = lp.Model("VivoPastelaria", LIMITS["VivoPastelaria"] + 100, view=(0.4, 0.3, -1.0), sharp=lp.ORGANIC_ANGLE)
     (label, (at, axis)), = interiors.LIVE["Pastelaria"]["parts"].items()
     m.spin(label, at, axis)
     x, y, z = at
@@ -350,20 +360,21 @@ def vivo():
     for dy, dz, far in ((0.0, 1.5, 3.7), (0.34, 2.3, 3.3)):
         a, b = (x - 0.4, y - 0.06 + dy * 0.4, z + dz), (x - far, y + 1.1 + dy, z + dz + 0.2)
         k.wire("Cana", CANE, [a, b], 0.2, seg=5)
-        k.lathe("Miolo", CANE_L, [(0.2, 0.0), (0.0, 0.03)], pos=b, rot=(0, 0, 90 - math.degrees(math.atan2(b[1] - a[1], a[0] - b[0]))), seg=5)
+        lean = (0, 0, 90 - math.degrees(math.atan2(b[1] - a[1], a[0] - b[0])))
+        turned(k.at(b, lean), "Miolo", CANE_L, [(0.2, 0.0), (0.0, 0.03)], seg=5)
         for t in (0.45, 0.75):
             p = [a[i] + (b[i] - a[i]) * t for i in range(3)]
-            k.lathe("Miolo", CANE_L, [(0.2, -0.05), (0.235, 0.0), (0.2, 0.05)], pos=p, rot=(0, 0, 90 - math.degrees(math.atan2(b[1] - a[1], a[0] - b[0]))), seg=5)
+            turned(k.at(p, lean), "Miolo", CANE_L, [(0.2, -0.05), (0.235, 0.0), (0.2, 0.05)], seg=5)
     # o volante: o aro, os raios e a manivela
     w = Kit(m).at((x, y, z), (-90, 0, 0))
-    w.lathe(label, YELLOW, [(1.42, -0.16), (1.5, -0.08), (1.5, 0.12), (1.42, 0.2), (1.2, 0.16), (1.2, -0.12)], seg=16)
+    turned(w, label, YELLOW, [(1.42, -0.16), (1.5, -0.08), (1.5, 0.12), (1.42, 0.2), (1.2, 0.16), (1.2, -0.12)], seg=16)
     for i in range(5):
         a = 2 * math.pi * i / 5
         c, q = math.cos(a), math.sin(a)
         rows = [[(x + c * t - q * d, y + q * t + c * d, z + e) for d, e in ((-u, 0.06), (-u * 0.7, -0.12), (u * 0.7, -0.12), (u, 0.06))] for t, u in ((0.2, 0.2), (1.24, 0.13))]
         skin(Kit(m), label, YELLOW, rows, inside=(x + c * 0.7, y + q * 0.7, z + 0.2))
-    w.lathe(label, RED, [(0.42, -0.2), (0.42, 0.2), (0.28, 0.32), (0.0, 0.32)], seg=9)
-    w.lathe(label, RED, [(0.13, 0.14), (0.15, 0.62), (0.0, 0.68)], pos=(0.0, 0, 0.98), seg=6)
+    turned(w, label, RED, [(0.42, -0.2), (0.42, 0.2), (0.28, 0.32), (0.0, 0.32)], seg=9)
+    turned(w, label, RED, [(0.13, 0.14), (0.15, 0.62), (0.0, 0.68)], pos=(0.0, 0, 0.98), seg=6)
     m.pivot()
     return m
 
@@ -452,7 +463,7 @@ def azulejo(q, a, b, rail=True, belt_=False, seed=0):
     rng = random.Random(seed)
     y0, y1 = 0.86, 4.62
     q.quad("Azulejo", GLAZE, b - a, y1 - y0, pos=((a + b) / 2, (y0 + y1) / 2, 0.05))
-    n = max(1, round((b - a) / 1.25))
+    n = max(1, round((b - a) / 1.4))
     w, h = (b - a) / n, (y1 - y0) / 3
     for i in range(1, n):
         q.quad("Rejunte", GROUT, 0.07, y1 - y0, pos=(a + w * i, (y0 + y1) / 2, 0.07))
@@ -498,8 +509,8 @@ def teto(k):
 
 
 def lampada(k, x, y, z):
-    k.lathe("Fio", DARK, [(0.1, 0.0), (0.13, -0.34)], pos=(x, y, z), seg=4)
-    k.lathe("Lampada", WARM, [(0.12, -0.3), (0.32, -0.62), (0.24, -0.88), (0.0, -0.98)], pos=(x, y, z), seg=6, mat=NEON)
+    turned(k, "Fio", DARK, [(0.13, -0.34), (0.1, 0.0)], pos=(x, y, z), seg=3)
+    turned(k, "Lampada", WARM, [(0.0, -0.98), (0.24, -0.88), (0.32, -0.62), (0.12, -0.3)], pos=(x, y, z), seg=5, mat=NEON)
 
 
 def varal(k, a, b, drop, n):
@@ -509,7 +520,7 @@ def varal(k, a, b, drop, n):
     for i in range(steps + 1):
         t = i / steps
         pts.append(tuple(a[j] + (b[j] - a[j]) * t - (drop * (1 - (2 * t - 1) ** 2) if j == 1 else 0) for j in range(3)))
-    k.wire("Fio", DARK, pts[::2] if n > 3 else pts, 0.055, seg=3)
+    k.wire("Fio", DARK, pts[::2] if n > 3 else [pts[0], *pts[1::2], pts[-1]], 0.055, seg=3)
     for i in range(1, steps, 2):
         k_ = pts[i]
         lampada(k, k_[0], k_[1] + 0.04, k_[2])
@@ -524,12 +535,13 @@ def engradado(k, x, y, z, color, label, turn=0.0):
         belt(q, label, color, corners, [(-0.1, y0), (0.04, y0), (0.04, y1), (-0.1, y1)], closed=True)
     belt(q, "Escuro", DARK, corners, [(-0.12, 0.3), (-0.12, 1.0)], closed=True)
     for sx, sz in ((1, -1), (-1, -1), (-1, 1), (1, 1)):
-        q.box(label, color, (0.4, 0.62, 0.4), pos=(sx * (w - 0.14), 0.68, sz * (d - 0.14)))
+        cx, cz = sx * (w + 0.06), sz * (d + 0.06)
+        patch(q, label, color, [[(cx, 0.4, cz), (cx, 0.4, cz - sz * 0.4), (cx, 0.95, cz - sz * 0.4), (cx, 0.95, cz)]], (sx, 0, 0))
+        patch(q, label, color, [[(cx, 0.4, cz), (cx - sx * 0.4, 0.4, cz), (cx - sx * 0.4, 0.95, cz), (cx, 0.95, cz)]], (0, 0, sz))
         q.wire("Fio", DARK, [(sx * (w - 0.1), h, sz * (d - 0.1)), (0, 17.9 - y, 0)], 0.05, seg=3)
     patch(q, label, color, [[(cx, 0.0, cz) for cx, cz in corners]], (0, -1, 0))
-    for i in range(3):
-        for j in range(2):
-            q.lathe("Garrafa", GREEN_D, [(0.34, 0.9), (0.34, 1.5), (0.13, 2.05), (0.13, 2.4), (0.0, 2.42)], pos=(-1.05 + 1.05 * i, 0, -0.5 + j), seg=5)
+    for bx, bz in ((-0.95, -0.5), (0.4, -0.5), (-0.4, 0.5), (0.95, 0.5)):
+        turned(q, "Garrafa", GREEN_D, [(0.38, 1.2), (0.36, 1.55), (0.13, 2.05), (0.13, 2.42), (0.0, 2.44)], pos=(bx, 0, bz), seg=5)
 
 
 # ---- os quadros
@@ -632,7 +644,7 @@ def salao():
             varal(k, (s * 18.4, 17.2, z0), (s * 18.4, 17.2, z1), 1.7, 3)
     for x0, x1 in ((-18.4, 0.0), (0.0, 18.4)):
         varal(k, (x0, 17.2, 21.4), (x1, 17.2, 21.4), 1.2, 4)
-    for x, z, label, color, turn in ((29.0, 37.4, "Pano", RED, 12), (24.4, 47.6, "Amarelo", YELLOW, -16), (-30.0, 37.6, "Amarelo", YELLOW, -10), (-25.6, 46.8, "Pano", RED, 20)):
+    for x, z, label, color, turn in ((29.0, 37.4, "Pano", RED, 12), (24.4, 47.6, "Amarelo", YELLOW, -16), (-30.0, 37.6, "Amarelo", YELLOW, -10), (-25.6, 47.4, "Pano", RED, 14)):
         engradado(k, x, 12.9, z, color, label, turn)
     m.pivot()
     return m

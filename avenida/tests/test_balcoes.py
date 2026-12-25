@@ -30,6 +30,7 @@ THIEF = dict(Pastelaria=1, Quiosque=1, Posto=-1, Eletronicos=-1, Joalheria=1)
 THIEF_REACH = 10.5
 CORRIDOR = 2.9  # a passagem de cada lado do balcão (o R15 tem 2 studs de largura)
 REACH_EPS = 1e-3
+LIVE_ABOVE = 13.0  # acima disto a peça viva pode ficar na frente do balcão (o ventilador do Quiosque): a câmera mais alta das cinco cenas vai a 12,7
 
 
 def _rows():
@@ -164,6 +165,43 @@ def test_there_is_a_wide_way_around_the_counter(built):
             edge = max([c["u"], *(max(side * b[0], side * b[1]) for b in boxes)])
             near = [min(side * o[0], side * o[1]) for o in others if min(o[5], c["d1"] + 2.5) - max(o[4], c["d0"]) > 0.1 and side * (o[0] + o[1]) > 0]
             assert not near or min(near) - edge >= CORRIDOR, (sid, side, edge, min(near))
+
+
+def _clerk_spots(sid, shop):
+    """As caixas (u0, u1, y0, y1, d0, d1) do atendente que aparece com o alarme, na ordem em que o jogo tenta (CrowdRules.Spots e Crowd.luau)."""
+    with open(os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        row = re.search(r"\n\tClerk = \{(.+)\},\n", f.read()).group(1)
+    C = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", row)}
+    wide, tall, deep = (float(v) for v in re.search(r"Box = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}", row).groups())
+    c, reg = interiors.counter(sid), _shop_box(sid, _kid(shop, "Register"))
+    mid, half, d = (reg[0] + reg[1]) / 2, (reg[1] - reg[0]) / 2, c["d1"] + C["Gap"]
+    out = []
+    for step in (0, 2.6, 5.2):
+        for side in (1, -1):
+            u = mid + side * (half + C["Beside"] + step)
+            if abs(u) <= c["u"] - C["Edge"]:
+                out.append((u - wide / 2, u + wide / 2, 0.3, 0.3 + max(0, c["top"] - C["Show"]) + tall, d - deep / 2, d + deep / 2))
+    return out
+
+
+def test_the_clerk_shows_up_in_an_empty_place(built):
+    """O atendente aparece no primeiro lugar vazio atrás do balcão, e ali nenhum desenho entra no corpo dele (2 de largo por 1,2 de fundo; a caixa em que o
+    jogo procura é maior). Na Joalheria a tampa aberta do porta-joias ocupa os do meio: ele vai para o de fora, a 10,8 do meio, em vez de aparecer
+    dentro do espelho."""
+    models, _ = built
+    for sid, shop in models.items():
+        solid = [_shop_box(sid, p) for p in _parts(shop) if p.props.get("CanQuery") is not False]
+        spots = _clerk_spots(sid, shop)
+        free = [s for s in spots if not any(all(min(s[2 * k + 1], b[2 * k + 1]) - max(s[2 * k], b[2 * k]) > REACH_EPS for k in range(3)) for b in solid)]
+        assert free and free[0] == (spots[4] if sid == "Joalheria" else spots[0]), (sid, spots, free)
+        if sid == "Joalheria":
+            assert free[0][0] == pytest.approx(10.8 - 1.1)
+        if f"Balcao{sid}" in ROWS:
+            s = shops.SIDE[sid]
+            u0, u1 = sorted((s * (free[0][0] + 0.1), s * (free[0][1] - 0.1)))
+            body = (u0, u1, free[0][2], free[0][3], free[0][4] + 0.3, free[0][5] - 0.3)
+            inside = {label for label, tri in _faces(f"Balcao{sid}") if _touches(tri, body)}
+            assert not inside, (sid, inside)
 
 
 # ---------------------------------------------------------------- a luz da loja
@@ -370,7 +408,7 @@ def _touches(tri, b):
 @pytest.mark.parametrize("name", [n for n in DRAWN if _of(n)[0] in ("Balcao", "Vivo")])
 def test_counter_model_leaves_the_register_and_the_thief_alone(name):
     """O tampo é liso e livre no lado em que o ladrão sobe, do caixa até THIEF_REACH; o caixa (que o jogo desenha) fica inteiro à vista; e na
-    frente nada passa de COUNTER_FRONT."""
+    frente nada passa de COUNTER_FRONT (a peça viva, só abaixo de LIVE_ABOVE: no teto ela fica fora do boneco e da câmera)."""
     kind, sid = _of(name)
     c, side = interiors.counter(sid), THIEF[sid]
     k = c["u"] / 14  # o Quiosque é 3/4 das outras
@@ -379,7 +417,7 @@ def test_counter_model_leaves_the_register_and_the_thief_alone(name):
     x0, x1 = sorted((side * reg, side * THIEF_REACH * k))
     keep = [("o lugar do ladrão", (x0, x1, c["register"], c["register"] + 7.0 * k, front - 20, c["d1"])),
             ("o caixa", (-reg, reg, c["register"], c["register"] + 7.3 * k, front - 20, c["d1"] - 0.4 * k)),
-            ("a frente do balcão", (-99, 99, -1, 99, front - 20, front - REACH_EPS))]
+            ("a frente do balcão", (-99, 99, -1, 99 if kind == "Balcao" else LIVE_ABOVE, front - 20, front - REACH_EPS))]
     bad = {(label, what) for label, tri in _faces(name) for what, b in keep if _touches(tri, b)}
     assert not bad, bad
 

@@ -266,6 +266,7 @@ RAIO, VAO = 7.8, 7.0  # o disco e o vão da parede
 PINOS = [105 + 30 * k for k in range(12)]  # o ângulo de cada tranca (graus, no plano XY): no relógio de quem está no saguão, 1 é o primeiro
 PINO_F, PINO_R, CURSO = 0.92, 0.5, 0.95  # a frente do eixo dos pinos, a grossura e quanto recolhem
 PONTA = 8.8  # até onde vai a ponta do pino com a porta trancada
+PE = 0.13  # a folga do pé da porta com o piso
 ALCA = 3.7  # a altura das duas alças da dobradiça, para cima e para baixo do meio
 
 
@@ -354,8 +355,8 @@ def avesso(m):
 
 
 def sapata(m):
-    """O pé do disco: fecha o vão reto da soleira e corre rente ao piso."""
-    w, y0 = 3.86, 0.07 - MEIO[1]
+    """O pé do disco: fecha o vão reto da soleira e passa rente por cima do tapete e do aro da moeda do piso (0,1)."""
+    w, y0 = 3.86, PE - MEIO[1]
     pts = [(-w, y0), (-w, y0 + 1.3), (-w + 0.5, y0 + 1.75), (w - 0.5, y0 + 1.75), (w, y0 + 1.3), (w, y0)]
     frente = [(0.965 * x, y0 + 0.92 * (y - y0)) for x, y in pts]
     m.linhas("Disco", STEEL_DARK, [[(x, y, -f) for x, y in line] for line, f in ((pts, 0.02), (pts, 0.92), (frente, 1.12))], ciclo=True, tampa=True, vivo=(2,), **METAL)
@@ -486,8 +487,8 @@ def parede():
         aro("Fio", GOLD, [(9.5, 0.24), (9.6, 0.34), (9.86, 0.34), (10.0, 0.0)], **METAL)
         with m.em((0, 8, 0)):
             for a in PINOS:
-                if a in (15, 345, 255, 285):
-                    continue  # duas entram na dobradiça e duas na soleira
+                if a % 360 in (15, 345, 255, 285):
+                    continue  # duas entram na dobradiça (a argola ali barrava a porta) e duas na soleira
                 with m.raio(a):  # a argola em que a tranca entra
                     arco = [(0.86, 0.3), (0.86, 1.05), (0.6, 1.55), (0.0, 1.78), (-0.6, 1.55), (-0.86, 1.05), (-0.86, 0.3)]
                     m.prism("Argola", STEEL_LIGHT, arco, 0.62, pos=(0, 0, -8.42), plane="XY", bevel=0.13, **METAL)
@@ -685,13 +686,13 @@ def montanha():
     for k in range(1, 5):
         m.separate(f"Monte{k}")
     with m.em((0, 0, 61.6)):
-        def morro(label, r, h, y, n, fundo=0.62):
-            m.dome(label, GOLD_DARK, r, h, pos=(0, y, 0), scale=(1, 1, fundo), segments=n, rings=3, **METAL)
+        def morro(label, r, h, y, n, fundo=0.62, x=0):
+            m.dome(label, GOLD_DARK, r, h, pos=(x, y, 0), scale=(1, 1, fundo), segments=n, rings=3, **METAL)
 
-        def em_volta(label, r, y, itens, fundo=0.62):
+        def em_volta(label, r, y, itens, fundo=0.62, x=0):
             for tipo, a, sobe, giro, tomba in itens:
                 t = math.radians(a)
-                pos = (r * math.cos(t), y + sobe, -fundo * r * math.sin(t))
+                pos = (x + r * math.cos(t), y + sobe, -fundo * r * math.sin(t))
                 if tipo == "m":
                     with m.em(pos, (0, a, 0)):
                         m.moedao(label, (0, 0, 0), (0, giro, -tomba), r=0.62, h=0.2)
@@ -702,9 +703,9 @@ def montanha():
                     with m.em(pos, (tomba, giro, 0)):
                         m.barra_ouro(label, (0, 0, 0), 0, w=1.9, d=0.76, h=0.56)
 
-        morro("Monte1", 6.4, 2.1, 0, 18)
-        em_volta("Monte1", 6.0, 0, (("n", 34, 0, 20, 0), ("n", 62, 0, -8, 0), ("b", 98, 0, 4, 0), ("n", 128, 0, 14, 0), ("m", 48, 0.1, 0, 14), ("m", 80, 0.05, 0, 20), ("m", 114, 0.1, 0, 12),
-                                    ("m", 146, 0.1, 0, 22), ("m", 14, 0.1, 0, 18), ("n", 164, 0, -30, 0)))
+        morro("Monte1", 5.8, 2.1, 0, 18, x=0.3)  # a base fica entre as duas pilhas de ouro de pegar, em x = -7 e x = 8
+        em_volta("Monte1", 5.5, 0, (("n", 34, 0, 20, 0), ("n", 62, 0, -8, 0), ("b", 98, 0, 4, 0), ("n", 128, 0, 14, 0), ("m", 48, 0.1, 0, 14), ("m", 80, 0.05, 0, 20), ("m", 114, 0.1, 0, 12),
+                                    ("m", 146, 0.1, 0, 22), ("m", 14, 0.1, 0, 18)), x=0.3)
         em_volta("Monte1", 4.7, 1.0, (("m", 40, 0, 0, 30), ("m", 66, 0.1, 0, 34), ("m", 92, 0.05, 0, 30), ("m", 122, 0.1, 0, 34), ("m", 150, 0, 0, 30)))
         morro("Monte2", 4.4, 2.0, 1.5, 15)
         em_volta("Monte2", 3.9, 1.9, (("b", 46, 0, 40, 0), ("n", 80, 0, 6, 0), ("n", 112, 0, -14, 0), ("b", 140, 0, -38, 0), ("m", 62, 0.5, 0, 34), ("m", 96, 0.6, 0, 30), ("m", 128, 0.5, 0, 36),

@@ -31,7 +31,7 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "Helicoptero": None,  # a cena de abertura chega bem perto, e é uma cópia só
             "CarroForte": 25,  # a turma bate nele de perto; também é uma cópia só
             # a corrida (Corrida.py): só existe enquanto ela dura, uma cópia de cada, e as cenas chegam bem perto
-            "CapivaraJuiza": None, "PeruaCorrida": 15, "Podio": None, "FitaChegada": None, "Garrafinha": None, "CronometroPlaca": 15,
+            "CapivaraJuiza": None, "PeruaCorrida": 15, "Podio": None, "FitaChegada": None, "Garrafinha": None, "TenisOuro": None, "CronometroPlaca": 15,
             # os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, a mais de 35 studs de quem passa na rua
             "LetreiroPastelaria": 45, "LetreiroQuiosque": 45, "LetreiroPosto": 45, "LetreiroEletronicos": 45, "LetreiroJoalheria": 45,
             # por dentro e de pertinho: lojas, museu, bases
