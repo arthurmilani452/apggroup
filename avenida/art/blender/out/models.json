@@ -52859,22 +52859,22 @@
  },
  {
   "name": "BalcaoEletronicos",
-  "triangles": 3171,
+  "triangles": 3157,
   "limit": 3900,
   "parts": [
    "Borracha_423A68",
    "Botao_42CEDC",
    "Botao_92DE60",
    "Botao_FFCA40",
-   "Corpo_ECE8FA",
+   "Corpo_FCFAFF",
    "Costas_7A56DC",
    "Destaque_FF6282",
    "Emenda_282340",
-   "Neon_247A8E_Neon",
-   "Neon_38B2C4_Neon",
+   "Neon_227084_Neon",
+   "Neon_329EB0_Neon",
    "Olho_FAFAFC",
    "Pivot",
-   "Prato_CEC6EA",
+   "Prato_D8D0F2",
    "Tampa_493384",
    "Tampa_9674F0"
   ],
@@ -52882,49 +52882,49 @@
    "Borracha_423A68": [
     0.0,
     4.54,
-    28.71
+    28.335
    ],
    "Botao_42CEDC": [
-    -3.195,
-    4.06,
-    28.726
+    -4.22,
+    4.035,
+    28.351
    ],
    "Botao_92DE60": [
-    -12.12,
+    -13.51,
     4.5,
     24.596
    ],
    "Botao_FFCA40": [
-    -2.269,
-    3.959,
-    28.806
+    -3.287,
+    3.874,
+    28.431
    ],
-   "Corpo_ECE8FA": [
+   "Corpo_FCFAFF": [
     0.0,
-    4.522,
-    26.67
+    4.584,
+    26.52
    ],
    "Costas_7A56DC": [
     0.0,
-    4.653,
-    28.53
+    4.662,
+    28.155
    ],
    "Destaque_FF6282": [
     0.0,
-    5.523,
-    26.215
+    5.649,
+    26.115
    ],
    "Emenda_282340": [
     0.0,
-    4.147,
-    28.771
+    4.208,
+    28.396
    ],
-   "Neon_247A8E_Neon": [
+   "Neon_227084_Neon": [
     0.0,
     0.34,
     24.92
    ],
-   "Neon_38B2C4_Neon": [
+   "Neon_329EB0_Neon": [
     -0.094,
     1.973,
     24.7
@@ -52939,45 +52939,45 @@
     0.0,
     0.0
    ],
-   "Prato_CEC6EA": [
+   "Prato_D8D0F2": [
     0.0,
     4.5,
-    28.64
+    28.265
    ],
    "Tampa_493384": [
     0.0,
     3.6,
-    32.33
+    31.58
    ],
    "Tampa_9674F0": [
-    0.247,
+    0.197,
     2.722,
-    32.776
+    32.026
    ]
   },
   "min": [
-   -16.515,
+   -16.475,
    -0.05,
    -0.05
   ],
   "max": [
-   16.515,
-   9.306,
-   33.16
+   16.475,
+   9.324,
+   32.41
   ],
   "center": [
    0.0,
-   4.628,
-   16.555
+   4.637,
+   16.18
   ],
   "size": [
-   33.031,
-   9.356,
-   33.21
+   32.95,
+   9.374,
+   32.46
   ],
-  "longest": 33.21,
+  "longest": 32.95,
   "pivot": true,
-  "drawn": 3585,
+  "drawn": 3573,
   "script": "SalaoEletronicos.py"
  },
  {
@@ -52986,7 +52986,7 @@
   "limit": 1900,
   "parts": [
    "Junta_241F3C",
-   "Neon_247A8E_Neon",
+   "Neon_227084_Neon",
    "Pivot",
    "Placa_362F5D",
    "Placa_3E366A",
@@ -52998,7 +52998,7 @@
     0.07,
     26.75
    ],
-   "Neon_247A8E_Neon": [
+   "Neon_227084_Neon": [
     0.0,
     0.14,
     13.5
@@ -53051,51 +53051,46 @@
  },
  {
   "name": "SalaoEletronicos",
-  "triangles": 3404,
+  "triangles": 3228,
   "limit": 4200,
   "parts": [
+   "Faixa_34A0B2",
    "Forro_564B8C",
    "Neon_227084_Neon",
-   "Neon_247A8E_Neon",
-   "Neon_38B2C4_Neon",
-   "Neon_4A3C96_Neon",
-   "Neon_A8385C_Neon",
+   "Neon_963254_Neon",
+   "Painel_604ACE",
    "Painel_7666BC",
    "Painel_7A56DC",
+   "Painel_E0527C",
    "Pivot",
    "Sanca_6254A4",
    "Trilha_9E8AEC"
   ],
   "part_centers": {
+   "Faixa_34A0B2": [
+    0.0,
+    9.66,
+    34.129
+   ],
    "Forro_564B8C": [
     0.0,
-    17.77,
+    17.75,
     25.05
    ],
    "Neon_227084_Neon": [
     0.0,
-    6.925,
-    46.747
-   ],
-   "Neon_247A8E_Neon": [
-    0.0,
-    8.345,
+    9.22,
     26.75
    ],
-   "Neon_38B2C4_Neon": [
+   "Neon_963254_Neon": [
     0.0,
-    16.67,
+    14.75,
     28.0
    ],
-   "Neon_4A3C96_Neon": [
+   "Painel_604ACE": [
     0.0,
     9.55,
     45.231
-   ],
-   "Neon_A8385C_Neon": [
-    0.0,
-    12.47,
-    32.736
    ],
    "Painel_7666BC": [
     0.0,
@@ -53106,6 +53101,11 @@
     0.0,
     8.238,
     42.958
+   ],
+   "Painel_E0527C": [
+    0.0,
+    9.55,
+    42.2
    ],
    "Pivot": [
     0.0,
@@ -53124,28 +53124,28 @@
    ]
   },
   "min": [
-   -41.9,
+   -42.0,
    -0.05,
    -0.05
   ],
   "max": [
-   41.9,
+   42.0,
    17.8,
-   51.4
+   51.5
   ],
   "center": [
    0.0,
    8.875,
-   25.675
+   25.725
   ],
   "size": [
-   83.8,
+   84.0,
    17.85,
-   51.45
+   51.55
   ],
-  "longest": 83.8,
+  "longest": 84.0,
   "pivot": true,
-  "drawn": 3404,
+  "drawn": 3260,
   "script": "SalaoEletronicos.py"
  }
 ]
