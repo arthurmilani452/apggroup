@@ -84,7 +84,7 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # a mala trancada: a bancada, o Zé Gazua e as quatro malas; os oito achados e as ferramentas dele
            "Malas", "MalasAchados",
            # as lojas grandes por dentro: o balcão, o piso, as paredes e o teto e a peça que se mexe (builder/interiors.py: ROOM_LIMITS)
-           "SalaoPosto",
+           "SalaoPosto", "SalaoPastelaria",
            # a corrida: os pórticos infláveis, o pódio, a capivara juíza, o cronômetro da praça e as peças da festa
            "Corrida",
            "Portoes",

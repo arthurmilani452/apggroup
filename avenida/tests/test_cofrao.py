@@ -200,6 +200,18 @@ def test_anchors_of_the_contract(bank):
             assert p.name in ("Hitbox", "Anchor") or p.props.get("CanCollide") is False, (m.name, p.name)
 
 
+def test_the_lobby_shows_through_the_glass(bank):
+    """Todo modelo do Banco com vidro (a peça Vidro_ do material Glass) pede ao Swaps para deixar ver o que tem atrás, como o das lojas: sem isso o vidro
+    do Roblox fica opaco, e da rua não se vê o saguão."""
+    glass = set()
+    for m in _walk(bank):
+        row = rows().get(m.attributes.get("Model3D")) if m.cls == "Model" else None
+        if row and any(p.startswith("Vidro_") and p.endswith("_Glass") for p in row["parts"]):
+            glass.add(row["name"])
+            assert m.attributes["Alpha_Vidro"] == 0.6, row["name"]
+    assert {"CofraoPredio", "CofraoSaguao", "CofraoTubo"} <= glass
+
+
 def test_moving_pieces_are_where_the_art_drew_them(bank):
     """O eixo de cada tranca aponta para o meio da porta; a dobradiça é a do Config; o volante gira no meio da porta."""
     door = _find(bank, "Door")
@@ -347,6 +359,24 @@ def test_nobody_gets_stuck(game, closed, opened):
         rooms = [front, _box(c["Lobby"]), _box(c["Room"])] + ([_box(c["Vault"])] if state == "aberto" else [])
         lost = free & ~reach & np.any(rooms, axis=0)
         assert not lost.any(), (state, _where(lost))
+
+
+def test_globe_posts_hold_and_leave_the_sewer_free(bank, closed):
+    """Os dois marcos da boca da praça (a pilha de moedas com o globo) seguram quem anda. Entre o mais perto e a tampa do bueiro passam duas pessoas
+    lado a lado, e em volta dele, dos dois marcos e da tampa, todo lugar livre tem caminho até a rua."""
+    free, reach = closed
+    su, _, sw = cofrao.STREET_SEWER
+    plaza = [_solid(p) for p in _parts(_find(bank, "Plaza")) if p.name == "Hitbox"]
+    for u, w in cofrao.MARKS:
+        size, c, _, shape = next(s for s in plaza if math.hypot(s[1][0] - u, s[1][2] - w) < 0.01)
+        assert shape == common.CYL and abs(c[1] - size[0] / 2 - cofrao.PLAZA) < 0.01, "em pé no piso"
+        assert not _has(free, round(2 * u) / 2, round(2 * w) / 2), (u, w)
+        assert math.hypot(u - su, w - sw) - size[1] / 2 - 2.5 >= 4 * BODY, "a passagem entre o marco e a tampa"
+    for u, w in (*cofrao.MARKS, (su, sw)):
+        lost = free & ~reach & (np.hypot(U[:, None] - u, W[None, :] - w) <= 12)
+        assert not lost.any(), ((u, w), _where(lost))
+    lid = np.hypot(U[:, None] - su, W[None, :] - sw) <= 5.0  # em cima da tampa e em volta dela, nada segura
+    assert (reach | ~lid).all(), _where(lid & ~reach)
 
 
 def test_every_pile_can_be_taken(game, opened):
