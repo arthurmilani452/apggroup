@@ -56546,5 +56546,2740 @@
   },
   "drawn": 2258,
   "script": "RodaFrutas.py"
+ },
+ {
+  "name": "MalaBancada",
+  "triangles": 4338,
+  "limit": 5000,
+  "parts": [
+   "Chave_4FC3E8_Metal",
+   "Chave_FF7A59_Metal",
+   "Cofre_14746E",
+   "Cofre_1FA79A",
+   "Cofre_24263A",
+   "Cofre_8E9AB8_Metal",
+   "Cofre_DCE4F2_Metal",
+   "Cofre_FFC634_Metal",
+   "Gaveta_8E9AB8_Metal",
+   "Gaveta_A92A2C",
+   "Gaveta_DCE4F2_Metal",
+   "Gaveta_E5413B",
+   "Gaveta_FFC634_Metal",
+   "Gaveta_FFD93B",
+   "Gaveteiro_A92A2C",
+   "Gaveteiro_E5413B",
+   "Lampada_FFE9A0_Neon",
+   "Letreiro_FFF1D6",
+   "Moldura_8E9AB8_Metal",
+   "Moldura_D98A46_Wood",
+   "Moldura_F0B068_Wood",
+   "Moldura_FFC634_Metal",
+   "Painel_2B2D48",
+   "Painel_2C5F78",
+   "Painel_9AA6CC",
+   "Pivot",
+   "Placa_232B52",
+   "Prato_1B3A52",
+   "Prato_E08E1E_Metal",
+   "Tampo_5E3318",
+   "Tampo_A65E2C_Wood",
+   "Tampo_D98A46_Wood",
+   "Tapete_1F8A84",
+   "Tapete_FFF4E2",
+   "Testa_2B2D48",
+   "Testa_9AA6CC",
+   "Testa_FFFFFF"
+  ],
+  "part_centers": {
+   "Chave_4FC3E8_Metal": [
+    1.981,
+    5.778,
+    2.93
+   ],
+   "Chave_FF7A59_Metal": [
+    -1.968,
+    5.852,
+    2.93
+   ],
+   "Cofre_14746E": [
+    3.12,
+    1.34,
+    0.065
+   ],
+   "Cofre_1FA79A": [
+    3.12,
+    1.34,
+    0.73
+   ],
+   "Cofre_24263A": [
+    -0.247,
+    6.034,
+    1.283
+   ],
+   "Cofre_8E9AB8_Metal": [
+    3.78,
+    1.34,
+    0.037
+   ],
+   "Cofre_DCE4F2_Metal": [
+    -0.029,
+    3.542,
+    1.455
+   ],
+   "Cofre_FFC634_Metal": [
+    0.015,
+    4.985,
+    1.439
+   ],
+   "Gaveta_8E9AB8_Metal": [
+    -2.7,
+    2.173,
+    0.299
+   ],
+   "Gaveta_A92A2C": [
+    -3.12,
+    1.995,
+    0.54
+   ],
+   "Gaveta_DCE4F2_Metal": [
+    -3.12,
+    2.08,
+    -0.078
+   ],
+   "Gaveta_E5413B": [
+    -3.12,
+    2.06,
+    -0.005
+   ],
+   "Gaveta_FFC634_Metal": [
+    -2.656,
+    2.168,
+    -0.08
+   ],
+   "Gaveta_FFD93B": [
+    -3.208,
+    2.161,
+    0.221
+   ],
+   "Gaveteiro_A92A2C": [
+    -3.12,
+    0.98,
+    0.07
+   ],
+   "Gaveteiro_E5413B": [
+    -3.12,
+    1.34,
+    0.74
+   ],
+   "Lampada_FFE9A0_Neon": [
+    0.003,
+    1.52,
+    -0.225
+   ],
+   "Letreiro_FFF1D6": [
+    0.0,
+    10.4,
+    2.9
+   ],
+   "Moldura_8E9AB8_Metal": [
+    0.0,
+    2.375,
+    0.03
+   ],
+   "Moldura_D98A46_Wood": [
+    0.0,
+    5.1,
+    3.06
+   ],
+   "Moldura_F0B068_Wood": [
+    0.0,
+    6.26,
+    3.05
+   ],
+   "Moldura_FFC634_Metal": [
+    0.0,
+    1.52,
+    -0.08
+   ],
+   "Painel_2B2D48": [
+    0.206,
+    6.644,
+    3.2
+   ],
+   "Painel_2C5F78": [
+    0.0,
+    6.3,
+    3.12
+   ],
+   "Painel_9AA6CC": [
+    -0.054,
+    6.484,
+    3.2
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_232B52": [
+    0.0,
+    1.52,
+    -0.06
+   ],
+   "Prato_1B3A52": [
+    0.0,
+    8.2,
+    3.0
+   ],
+   "Prato_E08E1E_Metal": [
+    0.0,
+    7.998,
+    2.955
+   ],
+   "Tampo_5E3318": [
+    0.0,
+    1.4,
+    0.28
+   ],
+   "Tampo_A65E2C_Wood": [
+    0.0,
+    1.53,
+    0.839
+   ],
+   "Tampo_D98A46_Wood": [
+    0.0,
+    2.7,
+    0.8
+   ],
+   "Tapete_1F8A84": [
+    0.0,
+    2.884,
+    0.9
+   ],
+   "Tapete_FFF4E2": [
+    0.0,
+    2.331,
+    0.578
+   ],
+   "Testa_2B2D48": [
+    0.0,
+    10.699,
+    2.89
+   ],
+   "Testa_9AA6CC": [
+    0.0,
+    10.734,
+    3.05
+   ],
+   "Testa_FFFFFF": [
+    0.0,
+    10.42,
+    2.76
+   ]
+  },
+  "min": [
+   -4.05,
+   -0.05,
+   -0.255
+  ],
+  "max": [
+   4.05,
+   11.668,
+   3.235
+  ],
+  "center": [
+   0.0,
+   5.809,
+   1.49
+  ],
+  "size": [
+   8.1,
+   11.718,
+   3.49
+  ],
+  "longest": 11.718,
+  "pivot": true,
+  "slide_axes": {
+   "Gaveta": {
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "distance": 0.85
+   }
+  },
+  "drawn": 4891,
+  "script": "Malas.py"
+ },
+ {
+  "name": "MalaComum",
+  "triangles": 1437,
+  "limit": 1800,
+  "parts": [
+   "Alca_6E3D20",
+   "Alca_E8B04A_Metal",
+   "Brilho_FFE9A8_Neon",
+   "Cadeado1_24263A",
+   "Cadeado1_DCE4F2_Metal",
+   "Cadeado1_E8B04A_Metal",
+   "Cadeado1_FFFFFF",
+   "Corpo_2FB9C4",
+   "Corpo_6E3D20",
+   "Corpo_B5703A",
+   "Corpo_E8433F",
+   "Corpo_E8B04A_Metal",
+   "Corpo_E9C98B",
+   "Corpo_FF9DB0",
+   "Corpo_FFD23F",
+   "Corpo_FFF4E2",
+   "Pivot",
+   "Tampa_6E3D20",
+   "Tampa_B5703A",
+   "Tampa_DCE4F2_Metal",
+   "Tampa_E0A562",
+   "Tampa_E8433F",
+   "Tampa_E8B04A_Metal",
+   "Tampa_E9C98B",
+   "Tampa_FFF4E2"
+  ],
+  "part_centers": {
+   "Alca_6E3D20": [
+    0.0,
+    1.331,
+    0.0
+   ],
+   "Alca_E8B04A_Metal": [
+    0.0,
+    1.197,
+    0.0
+   ],
+   "Brilho_FFE9A8_Neon": [
+    0.0,
+    0.586,
+    0.0
+   ],
+   "Cadeado1_24263A": [
+    0.0,
+    0.235,
+    -0.532
+   ],
+   "Cadeado1_DCE4F2_Metal": [
+    0.0,
+    0.573,
+    -0.478
+   ],
+   "Cadeado1_E8B04A_Metal": [
+    0.0,
+    0.255,
+    -0.478
+   ],
+   "Cadeado1_FFFFFF": [
+    0.002,
+    0.32,
+    -0.608
+   ],
+   "Corpo_2FB9C4": [
+    0.3,
+    0.432,
+    -0.243
+   ],
+   "Corpo_6E3D20": [
+    0.0,
+    0.35,
+    -0.004
+   ],
+   "Corpo_B5703A": [
+    0.0,
+    0.345,
+    0.0
+   ],
+   "Corpo_E8433F": [
+    1.081,
+    0.257,
+    -0.277
+   ],
+   "Corpo_E8B04A_Metal": [
+    0.0,
+    0.504,
+    -0.027
+   ],
+   "Corpo_E9C98B": [
+    0.0,
+    0.42,
+    0.0
+   ],
+   "Corpo_FF9DB0": [
+    0.415,
+    0.332,
+    -0.414
+   ],
+   "Corpo_FFD23F": [
+    -0.417,
+    0.39,
+    -0.422
+   ],
+   "Corpo_FFF4E2": [
+    0.315,
+    0.481,
+    -0.237
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_6E3D20": [
+    0.0,
+    0.855,
+    -0.009
+   ],
+   "Tampa_B5703A": [
+    0.0,
+    0.855,
+    0.0
+   ],
+   "Tampa_DCE4F2_Metal": [
+    0.0,
+    0.726,
+    -0.473
+   ],
+   "Tampa_E0A562": [
+    0.36,
+    0.83,
+    -0.404
+   ],
+   "Tampa_E8433F": [
+    -0.368,
+    0.844,
+    -0.403
+   ],
+   "Tampa_E8B04A_Metal": [
+    0.006,
+    1.06,
+    0.0
+   ],
+   "Tampa_E9C98B": [
+    0.0,
+    0.805,
+    0.0
+   ],
+   "Tampa_FFF4E2": [
+    0.359,
+    0.835,
+    -0.385
+   ]
+  },
+  "min": [
+   -1.038,
+   -0.05,
+   -0.631
+  ],
+  "max": [
+   1.199,
+   1.42,
+   0.44
+  ],
+  "center": [
+   0.081,
+   0.685,
+   -0.095
+  ],
+  "size": [
+   2.237,
+   1.47,
+   1.071
+  ],
+  "longest": 2.237,
+  "pivot": true,
+  "spin_axes": {
+   "Alca": {
+    "point": [
+     0.0,
+     1.04,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cadeado1": {
+    "point": [
+     0.0,
+     0.685,
+     -0.4783
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     0.645,
+     0.39
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1455,
+  "script": "Malas.py"
+ },
+ {
+  "name": "MalaEpica",
+  "triangles": 1760,
+  "limit": 1800,
+  "parts": [
+   "Alca_4B1F96",
+   "Alca_8E9AB8_Metal",
+   "Brilho_E06BFF_Neon",
+   "Cadeado1_24263A",
+   "Cadeado1_4B1F96",
+   "Cadeado1_8E9AB8_Metal",
+   "Cadeado1_FFC634_Metal",
+   "Cadeado1_FFFFFF",
+   "Cadeado2_24263A",
+   "Cadeado2_4B1F96",
+   "Cadeado2_8E9AB8_Metal",
+   "Cadeado2_FFC634_Metal",
+   "Cadeado2_FFFFFF",
+   "Cadeado3_24263A",
+   "Cadeado3_4B1F96",
+   "Cadeado3_8E9AB8_Metal",
+   "Cadeado3_FFC634_Metal",
+   "Cadeado3_FFFFFF",
+   "Corpo_2A0F52",
+   "Corpo_4B1F96",
+   "Corpo_8E48F0",
+   "Corpo_8E9AB8_Metal",
+   "Corpo_FFF4E2",
+   "Corrente_DCE4F2_Metal",
+   "Pivot",
+   "Tampa_24263A",
+   "Tampa_2A0F52",
+   "Tampa_4B1F96",
+   "Tampa_8E48F0",
+   "Tampa_8E9AB8_Metal",
+   "Tampa_FFE14D",
+   "Tampa_FFF4E2"
+  ],
+  "part_centers": {
+   "Alca_4B1F96": [
+    0.0,
+    1.372,
+    0.0
+   ],
+   "Alca_8E9AB8_Metal": [
+    0.0,
+    1.248,
+    0.0
+   ],
+   "Brilho_E06BFF_Neon": [
+    0.0,
+    0.626,
+    0.0
+   ],
+   "Cadeado1_24263A": [
+    0.802,
+    0.36,
+    -0.588
+   ],
+   "Cadeado1_4B1F96": [
+    0.8,
+    0.433,
+    -0.535
+   ],
+   "Cadeado1_8E9AB8_Metal": [
+    0.8,
+    0.641,
+    -0.482
+   ],
+   "Cadeado1_FFC634_Metal": [
+    0.8,
+    0.381,
+    -0.483
+   ],
+   "Cadeado1_FFFFFF": [
+    0.802,
+    0.433,
+    -0.586
+   ],
+   "Cadeado2_24263A": [
+    0.002,
+    0.36,
+    -0.588
+   ],
+   "Cadeado2_4B1F96": [
+    0.0,
+    0.433,
+    -0.535
+   ],
+   "Cadeado2_8E9AB8_Metal": [
+    0.0,
+    0.641,
+    -0.482
+   ],
+   "Cadeado2_FFC634_Metal": [
+    0.0,
+    0.381,
+    -0.483
+   ],
+   "Cadeado2_FFFFFF": [
+    0.002,
+    0.433,
+    -0.586
+   ],
+   "Cadeado3_24263A": [
+    -0.798,
+    0.36,
+    -0.588
+   ],
+   "Cadeado3_4B1F96": [
+    -0.8,
+    0.433,
+    -0.535
+   ],
+   "Cadeado3_8E9AB8_Metal": [
+    -0.8,
+    0.641,
+    -0.482
+   ],
+   "Cadeado3_FFC634_Metal": [
+    -0.8,
+    0.381,
+    -0.483
+   ],
+   "Cadeado3_FFFFFF": [
+    -0.798,
+    0.433,
+    -0.586
+   ],
+   "Corpo_2A0F52": [
+    0.0,
+    0.445,
+    0.0
+   ],
+   "Corpo_4B1F96": [
+    0.0,
+    0.245,
+    0.0
+   ],
+   "Corpo_8E48F0": [
+    0.0,
+    0.37,
+    0.0
+   ],
+   "Corpo_8E9AB8_Metal": [
+    0.0,
+    0.685,
+    0.395
+   ],
+   "Corpo_FFF4E2": [
+    0.0,
+    0.71,
+    -0.425
+   ],
+   "Corrente_DCE4F2_Metal": [
+    0.0,
+    0.611,
+    -0.228
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_24263A": [
+    -0.001,
+    0.964,
+    -0.424
+   ],
+   "Tampa_2A0F52": [
+    0.0,
+    0.855,
+    0.0
+   ],
+   "Tampa_4B1F96": [
+    0.0,
+    1.035,
+    -0.344
+   ],
+   "Tampa_8E48F0": [
+    0.0,
+    0.905,
+    0.0
+   ],
+   "Tampa_8E9AB8_Metal": [
+    0.0,
+    0.9,
+    -0.209
+   ],
+   "Tampa_FFE14D": [
+    0.0,
+    0.95,
+    -0.374
+   ],
+   "Tampa_FFF4E2": [
+    0.001,
+    0.926,
+    -0.221
+   ]
+  },
+  "min": [
+   -1.106,
+   -0.05,
+   -0.604
+  ],
+  "max": [
+   1.107,
+   1.466,
+   0.44
+  ],
+  "center": [
+   0.001,
+   0.708,
+   -0.082
+  ],
+  "size": [
+   2.213,
+   1.516,
+   1.045
+  ],
+  "longest": 2.213,
+  "pivot": true,
+  "spin_axes": {
+   "Alca": {
+    "point": [
+     0.0,
+     1.1,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cadeado1": {
+    "point": [
+     0.8,
+     0.725,
+     -0.4825
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Cadeado2": {
+    "point": [
+     0.0,
+     0.725,
+     -0.4825
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Cadeado3": {
+    "point": [
+     -0.8,
+     0.725,
+     -0.4825
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     0.685,
+     0.39
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1789,
+  "script": "Malas.py"
+ },
+ {
+  "name": "MalaLendaria",
+  "triangles": 1748,
+  "limit": 1800,
+  "parts": [
+   "Alca_96164A",
+   "Alca_E08E1E_Metal",
+   "Brilho_FFF0A0_Neon",
+   "Cadeado1_24263A",
+   "Cadeado1_DCE4F2_Metal",
+   "Cadeado1_FFC634_Metal",
+   "Cadeado1_FFFFFF",
+   "Cadeado2_24263A",
+   "Cadeado2_DCE4F2_Metal",
+   "Cadeado2_FFC634_Metal",
+   "Cadeado2_FFFFFF",
+   "Cadeado3_24263A",
+   "Cadeado3_DCE4F2_Metal",
+   "Cadeado3_FFC634_Metal",
+   "Cadeado3_FFFFFF",
+   "Corpo_96164A",
+   "Corpo_E08E1E_Metal",
+   "Corpo_FFC634_Metal",
+   "Pivot",
+   "Tampa_24263A",
+   "Tampa_7FE6FF",
+   "Tampa_96164A",
+   "Tampa_DCE4F2_Metal",
+   "Tampa_E08E1E_Metal",
+   "Tampa_E8264F",
+   "Tampa_FFC634",
+   "Tampa_FFC634_Metal",
+   "Tampa_FFFFFF"
+  ],
+  "part_centers": {
+   "Alca_96164A": [
+    0.0,
+    1.453,
+    0.0
+   ],
+   "Alca_E08E1E_Metal": [
+    0.0,
+    1.304,
+    0.0
+   ],
+   "Brilho_FFF0A0_Neon": [
+    0.0,
+    0.566,
+    0.0
+   ],
+   "Cadeado1_24263A": [
+    0.72,
+    0.282,
+    -0.529
+   ],
+   "Cadeado1_DCE4F2_Metal": [
+    0.72,
+    0.571,
+    -0.475
+   ],
+   "Cadeado1_FFC634_Metal": [
+    0.72,
+    0.299,
+    -0.475
+   ],
+   "Cadeado1_FFFFFF": [
+    0.722,
+    0.353,
+    -0.584
+   ],
+   "Cadeado2_24263A": [
+    0.0,
+    0.282,
+    -0.529
+   ],
+   "Cadeado2_DCE4F2_Metal": [
+    0.0,
+    0.571,
+    -0.475
+   ],
+   "Cadeado2_FFC634_Metal": [
+    0.0,
+    0.299,
+    -0.475
+   ],
+   "Cadeado2_FFFFFF": [
+    0.002,
+    0.353,
+    -0.584
+   ],
+   "Cadeado3_24263A": [
+    -0.72,
+    0.282,
+    -0.529
+   ],
+   "Cadeado3_DCE4F2_Metal": [
+    -0.72,
+    0.571,
+    -0.475
+   ],
+   "Cadeado3_FFC634_Metal": [
+    -0.72,
+    0.299,
+    -0.475
+   ],
+   "Cadeado3_FFFFFF": [
+    -0.718,
+    0.353,
+    -0.584
+   ],
+   "Corpo_96164A": [
+    0.0,
+    0.44,
+    0.0
+   ],
+   "Corpo_E08E1E_Metal": [
+    0.0,
+    0.336,
+    0.0
+   ],
+   "Corpo_FFC634_Metal": [
+    0.0,
+    0.365,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_24263A": [
+    0.014,
+    0.965,
+    -0.494
+   ],
+   "Tampa_7FE6FF": [
+    0.0,
+    1.379,
+    -0.348
+   ],
+   "Tampa_96164A": [
+    0.0,
+    0.84,
+    0.0
+   ],
+   "Tampa_DCE4F2_Metal": [
+    0.0,
+    0.701,
+    -0.47
+   ],
+   "Tampa_E08E1E_Metal": [
+    0.0,
+    0.95,
+    -0.026
+   ],
+   "Tampa_E8264F": [
+    0.0,
+    0.921,
+    -0.399
+   ],
+   "Tampa_FFC634": [
+    0.0,
+    1.129,
+    -0.384
+   ],
+   "Tampa_FFC634_Metal": [
+    0.0,
+    1.017,
+    0.0
+   ],
+   "Tampa_FFFFFF": [
+    0.0,
+    0.946,
+    -0.432
+   ]
+  },
+  "min": [
+   -1.073,
+   -0.05,
+   -0.599
+  ],
+  "max": [
+   1.073,
+   1.553,
+   0.435
+  ],
+  "center": [
+   0.0,
+   0.752,
+   -0.082
+  ],
+  "size": [
+   2.146,
+   1.603,
+   1.035
+  ],
+  "longest": 2.146,
+  "pivot": true,
+  "spin_axes": {
+   "Alca": {
+    "point": [
+     0.0,
+     1.13,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cadeado1": {
+    "point": [
+     0.72,
+     0.66,
+     -0.475
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Cadeado2": {
+    "point": [
+     0.0,
+     0.66,
+     -0.475
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Cadeado3": {
+    "point": [
+     -0.72,
+     0.66,
+     -0.475
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     0.625,
+     0.385
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1797,
+  "script": "Malas.py"
+ },
+ {
+  "name": "MalaRara",
+  "triangles": 1648,
+  "limit": 1800,
+  "parts": [
+   "Alca_24263A",
+   "Alca_DCE4F2_Metal",
+   "Brilho_6FD2FF_Neon",
+   "Cadeado1_1A469A",
+   "Cadeado1_24263A",
+   "Cadeado1_8CC4FF_Metal",
+   "Cadeado1_DCE4F2_Metal",
+   "Cadeado1_FFFFFF",
+   "Cadeado2_1A469A",
+   "Cadeado2_24263A",
+   "Cadeado2_8CC4FF_Metal",
+   "Cadeado2_DCE4F2_Metal",
+   "Cadeado2_FFFFFF",
+   "Corpo_16264F",
+   "Corpo_1A469A",
+   "Corpo_24263A",
+   "Corpo_2F86E8_Metal",
+   "Corpo_DCE4F2_Metal",
+   "Corpo_FF6B5A",
+   "Corpo_FFFFFF",
+   "Pivot",
+   "Tampa_16264F",
+   "Tampa_1A469A",
+   "Tampa_24263A",
+   "Tampa_2F86E8_Metal",
+   "Tampa_8CC4FF_Metal",
+   "Tampa_DCE4F2_Metal",
+   "Tampa_FFD23F"
+  ],
+  "part_centers": {
+   "Alca_24263A": [
+    0.0,
+    1.371,
+    0.0
+   ],
+   "Alca_DCE4F2_Metal": [
+    0.0,
+    1.232,
+    0.0
+   ],
+   "Brilho_6FD2FF_Neon": [
+    0.0,
+    0.586,
+    0.0
+   ],
+   "Cadeado1_1A469A": [
+    0.6,
+    0.409,
+    -0.498
+   ],
+   "Cadeado1_24263A": [
+    0.602,
+    0.329,
+    -0.555
+   ],
+   "Cadeado1_8CC4FF_Metal": [
+    0.6,
+    0.636,
+    -0.44
+   ],
+   "Cadeado1_DCE4F2_Metal": [
+    0.6,
+    0.352,
+    -0.44
+   ],
+   "Cadeado1_FFFFFF": [
+    0.602,
+    0.409,
+    -0.554
+   ],
+   "Cadeado2_1A469A": [
+    -0.6,
+    0.409,
+    -0.498
+   ],
+   "Cadeado2_24263A": [
+    -0.598,
+    0.329,
+    -0.555
+   ],
+   "Cadeado2_8CC4FF_Metal": [
+    -0.6,
+    0.636,
+    -0.44
+   ],
+   "Cadeado2_DCE4F2_Metal": [
+    -0.6,
+    0.352,
+    -0.44
+   ],
+   "Cadeado2_FFFFFF": [
+    -0.598,
+    0.409,
+    -0.554
+   ],
+   "Corpo_16264F": [
+    0.0,
+    0.445,
+    0.0
+   ],
+   "Corpo_1A469A": [
+    0.0,
+    0.27,
+    0.0
+   ],
+   "Corpo_24263A": [
+    0.0,
+    0.215,
+    -0.078
+   ],
+   "Corpo_2F86E8_Metal": [
+    0.0,
+    0.37,
+    -0.022
+   ],
+   "Corpo_DCE4F2_Metal": [
+    0.0,
+    0.409,
+    -0.019
+   ],
+   "Corpo_FF6B5A": [
+    0.068,
+    0.395,
+    -0.46
+   ],
+   "Corpo_FFFFFF": [
+    0.0,
+    0.33,
+    -0.455
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_16264F": [
+    0.0,
+    0.82,
+    0.0
+   ],
+   "Tampa_1A469A": [
+    0.0,
+    0.935,
+    0.0
+   ],
+   "Tampa_24263A": [
+    -0.002,
+    0.867,
+    -0.394
+   ],
+   "Tampa_2F86E8_Metal": [
+    0.0,
+    0.87,
+    -0.022
+   ],
+   "Tampa_8CC4FF_Metal": [
+    0.0,
+    0.771,
+    -0.435
+   ],
+   "Tampa_DCE4F2_Metal": [
+    0.0,
+    0.897,
+    0.0
+   ],
+   "Tampa_FFD23F": [
+    0.008,
+    0.858,
+    -0.39
+   ]
+  },
+  "min": [
+   -1.045,
+   -0.05,
+   -0.574
+  ],
+  "max": [
+   1.045,
+   1.46,
+   0.415
+  ],
+  "center": [
+   0.0,
+   0.705,
+   -0.08
+  ],
+  "size": [
+   2.09,
+   1.51,
+   0.989
+  ],
+  "longest": 2.09,
+  "pivot": true,
+  "spin_axes": {
+   "Alca": {
+    "point": [
+     0.0,
+     1.07,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cadeado1": {
+    "point": [
+     0.6,
+     0.73,
+     -0.44
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Cadeado2": {
+    "point": [
+     -0.6,
+     0.73,
+     -0.44
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     0.645,
+     0.36
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1654,
+  "script": "Malas.py"
+ },
+ {
+  "name": "ZeGazua",
+  "triangles": 4813,
+  "limit": 5000,
+  "parts": [
+   "Banquinho_24263A",
+   "Banquinho_8E9AB8_Metal",
+   "Banquinho_C98A4B_Wood",
+   "Banquinho_FFC93D",
+   "BracoD_2B2D48",
+   "BracoD_9AA6CC",
+   "BracoD_FFFFFF",
+   "BracoE_2B2D48",
+   "BracoE_9AA6CC",
+   "BracoE_FFFFFF",
+   "Cabeca_24263A",
+   "Cabeca_2B2D48",
+   "Cabeca_7A1F33",
+   "Cabeca_9AA6CC",
+   "Cabeca_FF9DB0",
+   "Cabeca_FFC634_Metal",
+   "Cabeca_FFF4E2",
+   "Cabeca_FFFFFF",
+   "Corpo_2B2D48",
+   "Corpo_2F7BE8",
+   "Corpo_37C6A8",
+   "Corpo_8A5426",
+   "Corpo_9AA6CC",
+   "Corpo_B9773A",
+   "Corpo_C93628",
+   "Corpo_DCE4F2_Metal",
+   "Corpo_F0503C",
+   "Corpo_FF5F8F",
+   "Corpo_FFC634_Metal",
+   "Corpo_FFF4E2",
+   "Corpo_FFFFFF",
+   "Lanterna_24263A",
+   "Lanterna_DCE4F2_Metal",
+   "Lanterna_FF8A2A",
+   "Lanterna_FFEB8A_Neon",
+   "OlhoD_24263A",
+   "OlhoD_5E6592",
+   "OlhoD_FFFFFF",
+   "OlhoE_24263A",
+   "OlhoE_5E6592",
+   "OlhoE_FFFFFF",
+   "OrelhaD_2B2D48",
+   "OrelhaD_9AA6CC",
+   "OrelhaE_2B2D48",
+   "OrelhaE_9AA6CC",
+   "OrelhaE_FFC634_Metal",
+   "Pivot",
+   "Rabo_2B2D48",
+   "Rabo_9AA6CC"
+  ],
+  "part_centers": {
+   "Banquinho_24263A": [
+    0.0,
+    2.47,
+    0.06
+   ],
+   "Banquinho_8E9AB8_Metal": [
+    0.0,
+    0.24,
+    0.06
+   ],
+   "Banquinho_C98A4B_Wood": [
+    0.0,
+    1.045,
+    0.06
+   ],
+   "Banquinho_FFC93D": [
+    0.0,
+    2.285,
+    0.06
+   ],
+   "BracoD_2B2D48": [
+    0.862,
+    4.628,
+    -0.248
+   ],
+   "BracoD_9AA6CC": [
+    0.949,
+    4.561,
+    -0.162
+   ],
+   "BracoD_FFFFFF": [
+    0.794,
+    4.63,
+    0.043
+   ],
+   "BracoE_2B2D48": [
+    -0.863,
+    4.627,
+    -0.248
+   ],
+   "BracoE_9AA6CC": [
+    -0.949,
+    4.561,
+    -0.162
+   ],
+   "BracoE_FFFFFF": [
+    -0.792,
+    4.636,
+    0.042
+   ],
+   "Cabeca_24263A": [
+    0.0,
+    5.47,
+    -0.652
+   ],
+   "Cabeca_2B2D48": [
+    0.0,
+    5.66,
+    -0.294
+   ],
+   "Cabeca_7A1F33": [
+    0.0,
+    5.145,
+    -0.642
+   ],
+   "Cabeca_9AA6CC": [
+    0.0,
+    5.774,
+    0.14
+   ],
+   "Cabeca_FF9DB0": [
+    0.0,
+    5.082,
+    -0.643
+   ],
+   "Cabeca_FFC634_Metal": [
+    0.14,
+    5.2,
+    -0.694
+   ],
+   "Cabeca_FFF4E2": [
+    0.0,
+    5.592,
+    -0.236
+   ],
+   "Cabeca_FFFFFF": [
+    -0.074,
+    5.364,
+    -0.721
+   ],
+   "Corpo_2B2D48": [
+    0.0,
+    3.815,
+    0.0
+   ],
+   "Corpo_2F7BE8": [
+    0.33,
+    3.98,
+    -0.632
+   ],
+   "Corpo_37C6A8": [
+    0.036,
+    4.005,
+    -0.681
+   ],
+   "Corpo_8A5426": [
+    0.0,
+    4.193,
+    -0.502
+   ],
+   "Corpo_9AA6CC": [
+    0.0,
+    3.33,
+    0.0
+   ],
+   "Corpo_B9773A": [
+    0.0,
+    3.994,
+    -0.519
+   ],
+   "Corpo_C93628": [
+    0.0,
+    4.429,
+    0.129
+   ],
+   "Corpo_DCE4F2_Metal": [
+    -0.33,
+    4.058,
+    -0.667
+   ],
+   "Corpo_F0503C": [
+    0.0,
+    3.915,
+    -0.328
+   ],
+   "Corpo_FF5F8F": [
+    0.105,
+    4.6,
+    -0.485
+   ],
+   "Corpo_FFC634_Metal": [
+    -0.1,
+    4.621,
+    -0.493
+   ],
+   "Corpo_FFF4E2": [
+    0.13,
+    4.744,
+    -0.47
+   ],
+   "Corpo_FFFFFF": [
+    0.0,
+    4.47,
+    0.0
+   ],
+   "Lanterna_24263A": [
+    0.0,
+    6.231,
+    -0.47
+   ],
+   "Lanterna_DCE4F2_Metal": [
+    0.0,
+    6.24,
+    -0.6
+   ],
+   "Lanterna_FF8A2A": [
+    0.0,
+    6.165,
+    0.162
+   ],
+   "Lanterna_FFEB8A_Neon": [
+    0.004,
+    6.239,
+    -0.633
+   ],
+   "OlhoD_24263A": [
+    0.386,
+    5.725,
+    -0.701
+   ],
+   "OlhoD_5E6592": [
+    0.42,
+    6.01,
+    -0.559
+   ],
+   "OlhoD_FFFFFF": [
+    0.41,
+    5.74,
+    -0.597
+   ],
+   "OlhoE_24263A": [
+    -0.386,
+    5.725,
+    -0.701
+   ],
+   "OlhoE_5E6592": [
+    -0.423,
+    6.036,
+    -0.539
+   ],
+   "OlhoE_FFFFFF": [
+    -0.41,
+    5.74,
+    -0.599
+   ],
+   "OrelhaD_2B2D48": [
+    0.814,
+    6.302,
+    -0.016
+   ],
+   "OrelhaD_9AA6CC": [
+    0.801,
+    6.287,
+    0.147
+   ],
+   "OrelhaE_2B2D48": [
+    -0.814,
+    6.311,
+    -0.016
+   ],
+   "OrelhaE_9AA6CC": [
+    -0.801,
+    6.287,
+    0.147
+   ],
+   "OrelhaE_FFC634_Metal": [
+    -1.02,
+    6.2,
+    0.06
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_2B2D48": [
+    -1.021,
+    4.58,
+    0.337
+   ],
+   "Rabo_9AA6CC": [
+    -1.164,
+    4.112,
+    0.332
+   ]
+  },
+  "min": [
+   -1.854,
+   -0.05,
+   -0.774
+  ],
+  "max": [
+   1.188,
+   6.709,
+   0.825
+  ],
+  "center": [
+   -0.333,
+   3.329,
+   0.026
+  ],
+  "size": [
+   3.042,
+   6.759,
+   1.599
+  ],
+  "longest": 6.759,
+  "pivot": true,
+  "spin_axes": {
+   "BracoD": {
+    "point": [
+     0.6,
+     4.7,
+     0.06
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "BracoE": {
+    "point": [
+     -0.6,
+     4.7,
+     0.06
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cabeca": {
+    "point": [
+     0.0,
+     4.92,
+     0.1
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     2.9,
+     0.05
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Lanterna": {
+    "point": [
+     0.0,
+     6.22,
+     -0.42
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "OlhoD": {
+    "point": [
+     0.41,
+     5.74,
+     -0.44
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "OlhoE": {
+    "point": [
+     -0.41,
+     5.74,
+     -0.44
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "OrelhaD": {
+    "point": [
+     0.68,
+     6.13,
+     0.12
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "OrelhaE": {
+    "point": [
+     -0.68,
+     6.13,
+     0.12
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Rabo": {
+    "point": [
+     -0.35,
+     3.4,
+     0.4
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 4990,
+  "script": "Malas.py"
+ },
+ {
+  "name": "AchadoCanecaDoChefe",
+  "triangles": 873,
+  "limit": 1200,
+  "parts": [
+   "Caneca_24263A",
+   "Caneca_2B2D48",
+   "Caneca_4A4E78",
+   "Caneca_5B341C",
+   "Caneca_6B3A1E",
+   "Caneca_E8433F",
+   "Caneca_FF9A7A",
+   "Caneca_FFC634_Metal",
+   "Caneca_FFF4E2",
+   "Caneca_FFFFFF",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Caneca_24263A": [
+    -0.09,
+    0.098,
+    -0.733
+   ],
+   "Caneca_2B2D48": [
+    -0.09,
+    0.111,
+    -0.545
+   ],
+   "Caneca_4A4E78": [
+    -0.09,
+    0.189,
+    -0.715
+   ],
+   "Caneca_5B341C": [
+    -0.091,
+    0.046,
+    -0.702
+   ],
+   "Caneca_6B3A1E": [
+    -0.09,
+    0.381,
+    -0.37
+   ],
+   "Caneca_E8433F": [
+    -0.09,
+    -0.37,
+    -0.744
+   ],
+   "Caneca_FF9A7A": [
+    -0.09,
+    -0.019,
+    -0.765
+   ],
+   "Caneca_FFC634_Metal": [
+    0.052,
+    0.008,
+    -0.376
+   ],
+   "Caneca_FFF4E2": [
+    -0.09,
+    -0.063,
+    -0.37
+   ],
+   "Caneca_FFFFFF": [
+    -0.09,
+    0.111,
+    -0.71
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.513,
+   -0.549,
+   -0.841
+  ],
+  "max": [
+   0.616,
+   0.464,
+   0.05
+  ],
+  "center": [
+   0.052,
+   -0.043,
+   -0.395
+  ],
+  "size": [
+   1.13,
+   1.014,
+   0.891
+  ],
+  "longest": 1.13,
+  "pivot": true,
+  "drawn": 898,
+  "script": "MalasAchados.py"
+ },
+ {
+  "name": "AchadoChuleEngarrafado",
+  "triangles": 1095,
+  "limit": 1200,
+  "parts": [
+   "Pivot",
+   "Pote_24263A",
+   "Pote_2F5A18",
+   "Pote_5DB82F",
+   "Pote_8BE04E",
+   "Pote_C98A4B",
+   "Pote_C9F76A",
+   "Pote_D8FFE9",
+   "Pote_DCE4F2_Metal",
+   "Pote_E8433F",
+   "Pote_F0B068_Wood",
+   "Pote_FF9DB0",
+   "Pote_FFFFFF"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pote_24263A": [
+    -0.009,
+    -0.056,
+    -0.712
+   ],
+   "Pote_2F5A18": [
+    0.019,
+    -0.377,
+    -0.736
+   ],
+   "Pote_5DB82F": [
+    0.0,
+    -0.24,
+    -0.389
+   ],
+   "Pote_8BE04E": [
+    0.0,
+    -0.034,
+    -0.405
+   ],
+   "Pote_C98A4B": [
+    -0.043,
+    0.393,
+    -0.37
+   ],
+   "Pote_C9F76A": [
+    -0.002,
+    0.411,
+    -0.425
+   ],
+   "Pote_D8FFE9": [
+    0.059,
+    -0.057,
+    -0.37
+   ],
+   "Pote_DCE4F2_Metal": [
+    0.019,
+    -0.198,
+    -0.795
+   ],
+   "Pote_E8433F": [
+    0.0,
+    0.192,
+    -0.37
+   ],
+   "Pote_F0B068_Wood": [
+    0.019,
+    -0.189,
+    -0.795
+   ],
+   "Pote_FF9DB0": [
+    0.056,
+    -0.395,
+    -0.738
+   ],
+   "Pote_FFFFFF": [
+    0.146,
+    -0.048,
+    -0.709
+   ]
+  },
+  "min": [
+   -0.466,
+   -0.583,
+   -0.867
+  ],
+  "max": [
+   0.461,
+   0.578,
+   0.05
+  ],
+  "center": [
+   -0.002,
+   -0.003,
+   -0.408
+  ],
+  "size": [
+   0.928,
+   1.161,
+   0.917
+  ],
+  "longest": 1.161,
+  "pivot": true,
+  "drawn": 1173,
+  "script": "MalasAchados.py"
+ },
+ {
+  "name": "AchadoCoxinhaDeDiamante",
+  "triangles": 870,
+  "limit": 1200,
+  "parts": [
+   "Coxinha_24263A",
+   "Coxinha_8FDCFF",
+   "Coxinha_BCEBFF",
+   "Coxinha_DAD8FF",
+   "Coxinha_DFF7FF",
+   "Coxinha_E08E1E",
+   "Coxinha_EE7A22",
+   "Coxinha_FF9A2E",
+   "Coxinha_FFBE55",
+   "Coxinha_FFC634_Metal",
+   "Coxinha_FFF0C2",
+   "Coxinha_FFFFFF",
+   "Coxinha_FFFFFF_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Coxinha_24263A": [
+    0.0,
+    -0.172,
+    -0.779
+   ],
+   "Coxinha_8FDCFF": [
+    0.0,
+    0.048,
+    -0.415
+   ],
+   "Coxinha_BCEBFF": [
+    0.0,
+    0.048,
+    -0.415
+   ],
+   "Coxinha_DAD8FF": [
+    0.0,
+    0.048,
+    -0.437
+   ],
+   "Coxinha_DFF7FF": [
+    0.023,
+    0.048,
+    -0.437
+   ],
+   "Coxinha_E08E1E": [
+    0.0,
+    0.01,
+    -0.762
+   ],
+   "Coxinha_EE7A22": [
+    0.122,
+    0.19,
+    -0.506
+   ],
+   "Coxinha_FF9A2E": [
+    0.126,
+    0.177,
+    -0.512
+   ],
+   "Coxinha_FFBE55": [
+    0.126,
+    0.177,
+    -0.503
+   ],
+   "Coxinha_FFC634_Metal": [
+    0.0,
+    -0.277,
+    -0.415
+   ],
+   "Coxinha_FFF0C2": [
+    0.134,
+    0.213,
+    -0.517
+   ],
+   "Coxinha_FFFFFF": [
+    0.0,
+    0.029,
+    -0.415
+   ],
+   "Coxinha_FFFFFF_Neon": [
+    0.046,
+    -0.047,
+    -0.584
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.447,
+   -0.612,
+   -0.838
+  ],
+  "max": [
+   0.449,
+   0.609,
+   0.05
+  ],
+  "center": [
+   0.001,
+   -0.002,
+   -0.394
+  ],
+  "size": [
+   0.895,
+   1.221,
+   0.888
+  ],
+  "longest": 1.221,
+  "pivot": true,
+  "drawn": 880,
+  "script": "MalasAchados.py"
+ },
+ {
+  "name": "AchadoDentaduraDeOuro",
+  "triangles": 1093,
+  "limit": 1200,
+  "parts": [
+   "Dentadura_24263A",
+   "Dentadura_3A6BE0",
+   "Dentadura_8E2342",
+   "Dentadura_8E9AB8_Metal",
+   "Dentadura_8FF0FF",
+   "Dentadura_E08E1E_Metal",
+   "Dentadura_FF6F91",
+   "Dentadura_FFC634_Metal",
+   "Dentadura_FFFFFF",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Dentadura_24263A": [
+    0.048,
+    0.453,
+    -0.614
+   ],
+   "Dentadura_3A6BE0": [
+    0.046,
+    -0.525,
+    -0.47
+   ],
+   "Dentadura_8E2342": [
+    0.05,
+    -0.02,
+    -0.298
+   ],
+   "Dentadura_8E9AB8_Metal": [
+    -0.45,
+    -0.2,
+    -0.307
+   ],
+   "Dentadura_8FF0FF": [
+    0.339,
+    0.226,
+    -0.528
+   ],
+   "Dentadura_E08E1E_Metal": [
+    -0.57,
+    -0.195,
+    -0.31
+   ],
+   "Dentadura_FF6F91": [
+    0.05,
+    -0.02,
+    -0.309
+   ],
+   "Dentadura_FFC634_Metal": [
+    0.05,
+    -0.02,
+    -0.483
+   ],
+   "Dentadura_FFFFFF": [
+    0.046,
+    -0.015,
+    -0.47
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.594,
+   -0.64,
+   -0.715
+  ],
+  "max": [
+   0.542,
+   0.61,
+   0.05
+  ],
+  "center": [
+   -0.026,
+   -0.015,
+   -0.333
+  ],
+  "size": [
+   1.137,
+   1.25,
+   0.765
+  ],
+  "longest": 1.25,
+  "pivot": true,
+  "drawn": 1188,
+  "script": "MalasAchados.py"
+ },
+ {
+  "name": "AchadoMeiaDaSorte",
+  "triangles": 957,
+  "limit": 1200,
+  "parts": [
+   "Meia_24263A",
+   "Meia_2FB9C4",
+   "Meia_35B24A",
+   "Meia_E8433F",
+   "Meia_FFD23F",
+   "Meia_FFF4E2",
+   "Meia_FFFFFF",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Meia_24263A": [
+    -0.04,
+    0.015,
+    -0.294
+   ],
+   "Meia_2FB9C4": [
+    -0.199,
+    -0.048,
+    -0.25
+   ],
+   "Meia_35B24A": [
+    -0.303,
+    0.17,
+    -0.49
+   ],
+   "Meia_E8433F": [
+    -0.001,
+    0.032,
+    -0.25
+   ],
+   "Meia_FFD23F": [
+    -0.3,
+    0.16,
+    -0.427
+   ],
+   "Meia_FFF4E2": [
+    -0.074,
+    -0.103,
+    -0.259
+   ],
+   "Meia_FFFFFF": [
+    0.198,
+    -0.195,
+    -0.44
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.553,
+   -0.626,
+   -0.515
+  ],
+  "max": [
+   0.55,
+   0.628,
+   0.05
+  ],
+  "center": [
+   -0.001,
+   0.001,
+   -0.233
+  ],
+  "size": [
+   1.104,
+   1.254,
+   0.565
+  ],
+  "longest": 1.254,
+  "pivot": true,
+  "drawn": 1014,
+  "script": "MalasAchados.py"
+ },
+ {
+  "name": "AchadoOvoFritoDeCristal",
+  "triangles": 376,
+  "limit": 1200,
+  "parts": [
+   "Ovo_24263A",
+   "Ovo_8A2A1A",
+   "Ovo_BFEFFF",
+   "Ovo_D3F5FF",
+   "Ovo_E9FBFF",
+   "Ovo_FF8A5C",
+   "Ovo_FF9A12",
+   "Ovo_FFB41F",
+   "Ovo_FFD04A",
+   "Ovo_FFDB5C",
+   "Ovo_FFFFFF",
+   "Ovo_FFFFFF_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Ovo_24263A": [
+    0.001,
+    0.04,
+    -0.398
+   ],
+   "Ovo_8A2A1A": [
+    0.0,
+    -0.068,
+    -0.393
+   ],
+   "Ovo_BFEFFF": [
+    0.045,
+    -0.051,
+    -0.105
+   ],
+   "Ovo_D3F5FF": [
+    0.045,
+    -0.059,
+    -0.105
+   ],
+   "Ovo_E9FBFF": [
+    0.055,
+    -0.059,
+    -0.105
+   ],
+   "Ovo_FF8A5C": [
+    0.0,
+    -0.035,
+    -0.392
+   ],
+   "Ovo_FF9A12": [
+    0.0,
+    0.0,
+    -0.28
+   ],
+   "Ovo_FFB41F": [
+    0.011,
+    0.0,
+    -0.28
+   ],
+   "Ovo_FFD04A": [
+    -0.011,
+    0.0,
+    -0.28
+   ],
+   "Ovo_FFDB5C": [
+    0.0,
+    0.0,
+    -0.39
+   ],
+   "Ovo_FFFFFF": [
+    0.045,
+    -0.059,
+    -0.206
+   ],
+   "Ovo_FFFFFF_Neon": [
+    -0.005,
+    0.035,
+    -0.17
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.542,
+   -0.601,
+   -0.413
+  ],
+  "max": [
+   0.597,
+   0.483,
+   0.05
+  ],
+  "center": [
+   0.028,
+   -0.059,
+   -0.181
+  ],
+  "size": [
+   1.139,
+   1.084,
+   0.463
+  ],
+  "longest": 1.139,
+  "pivot": true,
+  "drawn": 376,
+  "script": "MalasAchados.py"
+ },
+ {
+  "name": "AchadoPatoReal",
+  "triangles": 925,
+  "limit": 1200,
+  "parts": [
+   "Pato_24263A",
+   "Pato_2B2D48",
+   "Pato_4FD8FF",
+   "Pato_E08E1E_Metal",
+   "Pato_E8433F",
+   "Pato_E86A12",
+   "Pato_FF8A2A",
+   "Pato_FFB81F",
+   "Pato_FFC634_Metal",
+   "Pato_FFD02E",
+   "Pato_FFFFFF",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Pato_24263A": [
+    0.227,
+    0.196,
+    -0.685
+   ],
+   "Pato_2B2D48": [
+    0.184,
+    0.205,
+    -0.524
+   ],
+   "Pato_4FD8FF": [
+    0.262,
+    0.538,
+    -0.416
+   ],
+   "Pato_E08E1E_Metal": [
+    0.218,
+    0.358,
+    -0.428
+   ],
+   "Pato_E8433F": [
+    -0.054,
+    -0.108,
+    -0.39
+   ],
+   "Pato_E86A12": [
+    0.223,
+    0.024,
+    -0.653
+   ],
+   "Pato_FF8A2A": [
+    0.228,
+    0.067,
+    -0.679
+   ],
+   "Pato_FFB81F": [
+    -0.105,
+    -0.259,
+    -0.724
+   ],
+   "Pato_FFC634_Metal": [
+    0.236,
+    0.191,
+    -0.488
+   ],
+   "Pato_FFD02E": [
+    -0.069,
+    -0.103,
+    -0.395
+   ],
+   "Pato_FFFFFF": [
+    0.141,
+    0.043,
+    -0.445
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.593,
+   -0.586,
+   -0.792
+  ],
+  "max": [
+   0.479,
+   0.594,
+   0.05
+  ],
+  "center": [
+   -0.057,
+   0.004,
+   -0.371
+  ],
+  "size": [
+   1.072,
+   1.18,
+   0.842
+  ],
+  "longest": 1.18,
+  "pivot": true,
+  "drawn": 1198,
+  "script": "MalasAchados.py"
+ },
+ {
+  "name": "AchadoPerucaDoPrefeito",
+  "triangles": 960,
+  "limit": 1200,
+  "parts": [
+   "Peruca_1FA24A",
+   "Peruca_24263A",
+   "Peruca_8A4B24_Wood",
+   "Peruca_D9601C",
+   "Peruca_EE7E30",
+   "Peruca_F3CFA0",
+   "Peruca_FFD23F",
+   "Peruca_FFFFFF",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Peruca_1FA24A": [
+    0.0,
+    -0.443,
+    -0.35
+   ],
+   "Peruca_24263A": [
+    0.0,
+    -0.04,
+    -0.636
+   ],
+   "Peruca_8A4B24_Wood": [
+    0.0,
+    -0.529,
+    -0.35
+   ],
+   "Peruca_D9601C": [
+    -0.001,
+    0.174,
+    -0.423
+   ],
+   "Peruca_EE7E30": [
+    0.066,
+    0.352,
+    -0.438
+   ],
+   "Peruca_F3CFA0": [
+    0.0,
+    -0.097,
+    -0.386
+   ],
+   "Peruca_FFD23F": [
+    0.0,
+    -0.448,
+    -0.35
+   ],
+   "Peruca_FFFFFF": [
+    0.0,
+    -0.04,
+    -0.632
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.402,
+   -0.625,
+   -0.839
+  ],
+  "max": [
+   0.399,
+   0.652,
+   0.05
+  ],
+  "center": [
+   -0.001,
+   0.013,
+   -0.394
+  ],
+  "size": [
+   0.801,
+   1.277,
+   0.889
+  ],
+  "longest": 1.277,
+  "pivot": true,
+  "drawn": 1054,
+  "script": "MalasAchados.py"
+ },
+ {
+  "name": "GazuaEstetoscopio",
+  "triangles": 291,
+  "limit": 500,
+  "parts": [
+   "Gazua_37C6A8",
+   "Gazua_8E9AB8_Metal",
+   "Gazua_DCE4F2_Metal",
+   "Gazua_FFC634_Metal",
+   "Gazua_FFF4E2",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Gazua_37C6A8": [
+    0.0,
+    0.068,
+    0.181
+   ],
+   "Gazua_8E9AB8_Metal": [
+    0.0,
+    0.0,
+    -0.076
+   ],
+   "Gazua_DCE4F2_Metal": [
+    0.0,
+    0.0,
+    -0.255
+   ],
+   "Gazua_FFC634_Metal": [
+    0.0,
+    0.0,
+    -0.335
+   ],
+   "Gazua_FFF4E2": [
+    0.0,
+    0.0,
+    -0.35
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.27,
+   -0.263,
+   -0.367
+  ],
+  "max": [
+   0.27,
+   0.263,
+   0.366
+  ],
+  "center": [
+   0.0,
+   0.0,
+   -0.001
+  ],
+  "size": [
+   0.54,
+   0.526,
+   0.733
+  ],
+  "longest": 0.733,
+  "pivot": true,
+  "drawn": 338,
+  "script": "MalasAchados.py"
+ },
+ {
+  "name": "GazuaFerro",
+  "triangles": 371,
+  "limit": 500,
+  "parts": [
+   "Gazua_24263A",
+   "Gazua_DCE4F2_Metal",
+   "Gazua_E8433F",
+   "Gazua_FFC634_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Gazua_24263A": [
+    0.004,
+    0.0,
+    0.0
+   ],
+   "Gazua_DCE4F2_Metal": [
+    0.0,
+    0.572,
+    -0.094
+   ],
+   "Gazua_E8433F": [
+    0.003,
+    -0.038,
+    0.0
+   ],
+   "Gazua_FFC634_Metal": [
+    0.0,
+    -0.417,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.115,
+   -0.51,
+   -0.227
+  ],
+  "max": [
+   0.122,
+   0.949,
+   0.12
+  ],
+  "center": [
+   0.004,
+   0.22,
+   -0.053
+  ],
+  "size": [
+   0.237,
+   1.46,
+   0.347
+  ],
+  "longest": 1.46,
+  "pivot": true,
+  "drawn": 450,
+  "script": "MalasAchados.py"
+ },
+ {
+  "name": "GazuaMartelo",
+  "triangles": 352,
+  "limit": 500,
+  "parts": [
+   "Gazua_D98A46_Wood",
+   "Gazua_DCE4F2_Metal",
+   "Gazua_E8433F",
+   "Gazua_FFC634_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Gazua_D98A46_Wood": [
+    0.0,
+    0.097,
+    0.0
+   ],
+   "Gazua_DCE4F2_Metal": [
+    0.0,
+    0.77,
+    0.0
+   ],
+   "Gazua_E8433F": [
+    0.003,
+    -0.19,
+    0.0
+   ],
+   "Gazua_FFC634_Metal": [
+    0.0,
+    0.66,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.16,
+   -0.485,
+   -0.32
+  ],
+  "max": [
+   0.16,
+   0.82,
+   0.32
+  ],
+  "center": [
+   0.0,
+   0.168,
+   0.0
+  ],
+  "size": [
+   0.32,
+   1.305,
+   0.64
+  ],
+  "longest": 1.305,
+  "pivot": true,
+  "drawn": 366,
+  "script": "MalasAchados.py"
  }
 ]

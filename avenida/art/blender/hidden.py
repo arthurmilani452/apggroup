@@ -60,6 +60,10 @@ FLOATS |= {"LetreiroPastelaria", "LetreiroQuiosque", "LetreiroPosto", "LetreiroE
 # o Banco Cofrão (Cofrao.py): o porco fica no telhado e o nome no frontão, vistos de baixo; o prédio e a praça têm a origem na soleira e o
 # chão deles é 1,2 mais baixo (sem isto, o rodapé, os degraus e a praça inteira contariam como enterrados)
 FLOATS |= {"CofraoPorco", "CofraoNome", "CofraoPredio", "CofraoPraca"}
+# a mala trancada (Malas.py e MalasAchados.py): a mala vai na mão, o Zé se abaixa atrás do tampo, os achados voam até o gancho. A bancada fica no chão
+FLOATS |= {"ZeGazua", "MalaComum", "MalaRara", "MalaEpica", "MalaLendaria", "GazuaFerro", "GazuaMartelo", "GazuaEstetoscopio",
+           "AchadoMeiaDaSorte", "AchadoCanecaDoChefe", "AchadoDentaduraDeOuro", "AchadoPatoReal", "AchadoPerucaDoPrefeito",
+           "AchadoChuleEngarrafado", "AchadoOvoFritoDeCristal", "AchadoCoxinhaDeDiamante"}
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O
