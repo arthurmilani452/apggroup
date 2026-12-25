@@ -65,7 +65,7 @@ def loading_images(ids):
 def build(out_path=None, whole=False):
     """Monta o lugar em out_path (sem ele, o lugar de verdade, OUT). O lugar de verdade também reescreve antes os módulos
     gerados (o Shared/LootSpots.luau), para levar a versão nova; o pytest, que monta em outro arquivo, não mexe em src.
-    whole: com a versão em blocos de tudo, também do que ninguém alcança (enxuga.py)."""
+    whole: com a versão em blocos de tudo, também do que ninguém alcança e da miudeza (enxuga.py)."""
     common.reset()
     src = os.path.join(ROOT, "src")
     if out_path is None and interiors.write_loot_spots(LOOT_SPOTS, shops.loot_spots()):

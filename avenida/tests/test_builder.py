@@ -166,8 +166,10 @@ _LISTS = (("common", "ANCHORS"), ("common", "BOXES"), ("lawn", "PIECES"), ("lawn
 
 
 def save_map(path):
-    """Monta a avenida em path e guarda ao lado (path + ".listas") o que a montagem deixou na memória: a rodada inteira usa os dois."""
-    build.build(path)
+    """Monta a avenida em path e guarda ao lado (path + ".listas") o que a montagem deixou na memória: a rodada inteira usa os dois. É a
+    avenida inteira, com a versão em blocos de cada âncora (whole): é ela que os testes comparam com o modelo. O arquivo do jogo é esta menos
+    os blocos que o enxuga.py tira (test_estica.py), e a conta de peças do lugar é feita nele (test_part_budget)."""
+    build.build(path, whole=True)
     with open(path + ".listas", "wb") as f:
         pickle.dump([list(getattr(sys.modules[module], name)) for module, name in _LISTS], f)
 
@@ -275,7 +277,7 @@ def test_barrier_and_soon_signs(tmp_path):
     barrier = _kids(ws["Map"])["Barrier"]
     bx, by, bz = _pos(barrier)
     sx, sy, sz = _size(barrier)
-    assert bx == BARRIER == X0 + 5 * ZL and sy >= 12 and sz >= 240 and sx >= 1
+    assert bx == BARRIER == X0 + 6 * ZL and sy >= 12 and sz >= 240 and sx >= 1  # (a zona 6 abriu com o Banco Cofrão)
     assert _prop(barrier, "CanCollide") is None  # sólida (padrão)
     soon = [i for i in _walk(ws["Map"]) if i.get("class") == "TextLabel" and _attrs(i).get("TextKey") == "SOON"]
     assert len(soon) >= 3
@@ -685,7 +687,8 @@ def test_no_coplanar_overlaps(tmp_path):
     # virando terreno e os lagos de terreno: 4237 conferidas, piso 4025; Task 25, segunda passada de beleza: 4614, piso 4383;
     # fase 3 Task 4, com as árvores cortadas para no máximo 80: 4214 conferidas, piso 4000)
     assert checked >= 4000, (checked, skipped)
-    assert set(skipped) <= {"invisible", "round"}, skipped  # nenhuma peça girada fica de fora
+    assert set(skipped) <= {"invisible", "round", "wedge"}, skipped  # nenhuma peça girada fica de fora
+    assert skipped.get("wedge", 0) <= 20, skipped  # as cunhas do frontão e da porta do Banco Cofrão e da torre de gravata: a face inclinada não é a da caixa
     assert common.check_overlaps(common.BOXES) == []
 
 
@@ -749,7 +752,8 @@ PART_CLASSES = ("Part", "SpawnLocation", "WedgePart", "CornerWedgePart", "Seat",
 
 
 def test_part_budget(tmp_path):
-    ws = _workspace(tmp_path)
+    root = ET.parse(build.build(str(tmp_path / "m.rbxlx"))).getroot()  # o lugar de verdade, já enxuto (enxuga.py)
+    ws = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
     parts = [i for i in _walk(ws) if i.get("class") in PART_CLASSES]
     # Task 20: 5.496 peças; Task 21 tira o chão de peças (agora é terreno): 5.181; Task 25 (segunda passada de beleza:
     # vida na calçada, carros, marcos das zonas, copas em vários volumes) sobe o teto para 7.000
@@ -2129,12 +2133,14 @@ def _low_gfx():
 def test_low_gfx_cull_draws_about_one_view(tmp_path):
     """Revisão final da parte A, I3: com "gráficos baixos" a tela tira do mapa o clone de cada âncora mais longe da câmera que
     ModelCullRange (o mesmo raio VIEW_RADIUS da conta por vista acima), ou SizeFactor vezes o tamanho do modelo, o que for maior;
-    as âncoras com peça que se mexe (Pivot_<Rótulo>) ficam sempre. A mesma conta do CullRules (Range e Cullable), feita aqui com o
+    as âncoras com peça que se mexe (Pivot_<Rótulo>) ficam sempre. O que é de dentro de uma loja (o atributo CullAt) e o miúdo
+    (Config.Details) somem antes, com qualquer gráfico. A mesma conta do CullRules (Rule, Range e Cullable), feita aqui com o
     maior lado da caixa do models.json na escala da âncora: de cada centro de zona, os triângulos das âncoras que continuam na
     tela ficam no teto por vista (600.000, R-A16d) e bem abaixo do mapa todo (no máximo 60% dele), e o raio é o da conta por
     vista. As bases e os bichinhos não são âncoras e não entram (a conta por vista acima já os soma)."""
     low = _low_gfx()
     assert low["ModelCullRange"] == VIEW_RADIUS, low
+    tiny = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"^Config\.Details = \{([^}]*)\}", _config(), re.M).group(1))}
     ws = _workspace(tmp_path)
     stats = _models_json()
     centres = _zone_centres()
@@ -2149,7 +2155,13 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
         size = max(row["max"][i] - row["min"][i] for i in range(3)) * scale
         keep = any(k.startswith("Pivot_") for k in attrs)
         x, _, z = _pos(_kids(m)["Anchor"])
-        rows.append((x, z, seen_triangles(row), max(low["ModelCullRange"], low["SizeFactor"] * size), keep))
+        if "CullAt" in attrs:
+            reach = attrs["CullAt"]
+        elif size <= tiny["Size"]:
+            reach = max(tiny["ModelCullRange"], tiny["SizeFactor"] * size)
+        else:
+            reach = max(low["ModelCullRange"], low["SizeFactor"] * size)
+        rows.append((x, z, seen_triangles(row), reach, keep))
     total = sum(r[2] for r in rows)
     drawn = {n: sum(t for x, z, t, reach, keep in rows if keep or math.hypot(x - cx, z - cz) <= reach)
              for n, (cx, cz) in centres.items()}
@@ -2203,7 +2215,7 @@ def test_shop_signs_clear_of_neighbours_and_arches(tmp_path):
                        for ex in ("min", "max") for ez in ("min", "max")]
             lo, hi = [min(c[i] for c in corners) for i in (0, 1)], [max(c[i] for c in corners) for i in (0, 1)]
             signs.append((name, lo, hi))  # o retângulo no chão, virado como a âncora (o letreiro não é igual dos dois lados)
-    assert sum(1 for s in signs if s[0] in big) == 5 and sum(1 for s in signs if s[0] in arches) == 5
+    assert sum(1 for s in signs if s[0] in big) == 5 and sum(1 for s in signs if s[0] in arches) == 6  # um arco por zona aberta
     for i, a in enumerate(signs):
         for b in signs[i + 1:]:
             if a[0] in arches and b[0] in arches:
