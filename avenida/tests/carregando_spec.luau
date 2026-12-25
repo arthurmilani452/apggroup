@@ -40,6 +40,14 @@ return function(t)
 	t.eq(R.Step(0.4, 0.9, 0), 0.4)
 	t.eq(R.Step(0.4, 0 / 0, 0.1), 0.4, "conta quebrada não mexe")
 
+	-- o clique de cada letra: sempre um pouquinho mais agudo, e baixo
+	for i = 2, 13 do
+		t.check(R.Pitch(i, 13) > R.Pitch(i - 1, 13), "o tom sobe")
+	end
+	t.check(R.Pitch(1, 13) >= 0.9 and R.Pitch(13, 13) <= 1.2, "sem virar outro som")
+	t.eq(R.Pitch(1, 1), R.Pitch(1, 13), "um nome de uma letra só não quebra a conta")
+	t.check(R.Click.Volume <= Config.Sounds.Volume, "não toca mais alto que os outros sons")
+
 	-- idioma como o do jogo
 	t.eq(R.Language("pt-br"), "pt")
 	t.eq(R.Language("PT_pt"), "pt")

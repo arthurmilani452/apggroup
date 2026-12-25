@@ -28,7 +28,8 @@ AVENIDA = os.path.abspath(os.path.join(HERE, "..", ".."))
 ROOT = os.path.dirname(AVENIDA)
 LUNE = os.path.expanduser("~/.local/bin/lune")
 FONT = os.path.join(AVENIDA, "art", "capa", "Bangers-Regular.ttf")  # parente da LuckiestGuy do jogo, que é do Roblox
-TEXT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"  # a legenda, no lugar da FredokaOne do jogo
+# a legenda: a FredokaOne do jogo, se AVENIDA_LETRA disser onde ela está neste computador; sem isso, uma parecida que todo Linux tem
+TEXT = os.environ.get("AVENIDA_LETRA") or "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 SHOTS = ["1:0", "1:1.2", "2:0.7", "2:1.6", "3:0.7", "3:1.5", "4:0.6", "4:1.6", "5:0.6", "5:2.5", "6:0.5", "6:1.9", "7:1.35", "7:3.05"]
 SKIN, SHOE, INK, WHITE = "F0C088", "3A2A28", "14182C", "FFFFFF"

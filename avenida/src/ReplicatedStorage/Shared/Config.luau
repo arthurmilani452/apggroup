@@ -1534,6 +1534,7 @@ Config.Sounds = {
 	Whistle = "rbxassetid://121851081977979", Heart = "rbxassetid://107852325422895", -- a polícia: o apito do bote e o coração de quem é perseguido (golpes/apito.ogg e golpes/coracao.ogg)
 	Smoke = "rbxassetid://75625815989293", Slip = "rbxassetid://126886877050168", Skate = "rbxassetid://82720858566083", HideIn = "rbxassetid://119808900733963", SewerIn = "rbxassetid://85499368946093", Escaped = "rbxassetid://138707115717794",
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
+	Letter = "", Flight = "", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",
 	-- sons do roubo, do saque, do alarme e da esteira (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
 	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez)
@@ -2497,7 +2498,7 @@ Config.Opening = {
 	Note = { 1.5, 0.09, 0.8 },
 	Shots = {
 		{ -- o letreiro: a imagem da tela de carregamento, agora viva; a câmera passa por baixo dele e atravessa a avenida inteira num fôlego
-			Id = "letreiro", Time = 3.1, Still = 0, Wail = { { 0, 0, 1 }, { 1.9, 0, 1 }, { 3.1, 0.8, 1 } }, Shake = 0.03,
+			Id = "letreiro", Time = 3.1, Still = 0, Wail = { { 0, 0, 1 }, { 1.9, 0, 1 }, { 3.1, 0.8, 1 } }, Shake = 0.03, Sounds = { { 0.5, "Flight" } },
 			Camera = {
 				{ 0, { 10, 3.4, -3.5 }, { 46, 19.5, 0.6 }, 70, 0 },
 				{ 0.5, { 10.6, 3.45, -3.4 }, { 46.4, 19.3, 0.6 }, 70, 0 },

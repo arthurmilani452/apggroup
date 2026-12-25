@@ -37,7 +37,7 @@ def first_sources():
     items = [(n, game_check.read(os.path.join(FIRST, n + ".luau"))) for n in ("LoadingRules", "LoadingView", "LoadingLetters")]
     items.append(("LoadingImages", build.loading_images(ids).props["Source"]))
     text = game_check.read(os.path.join(FIRST, "Loading.client.luau"))
-    for service in ("ContentProvider", "GuiService", "LocalizationService", "Players", "ReplicatedFirst", "RunService", "Workspace"):
+    for service in ("ContentProvider", "GuiService", "LocalizationService", "Players", "ReplicatedFirst", "RunService", "SoundService", "Workspace"):
         text = screens_check.swap(text, f'game:GetService("{service}")', f"(_G.Entrada.{service} :: any)", "Loading")
     text = screens_check.swap(text, "game:IsLoaded()", "_G.Entrada.IsLoaded()", "Loading")
     items.append(("Loading", "return function()\n" + text + "\nend\n"))
@@ -50,6 +50,7 @@ local Rules = require(First.LoadingRules)
 local LoadingView = require(First.LoadingView)
 local Letters = require(First.LoadingLetters)
 r.images = require(First.LoadingImages)
+r.images[Rules.Click.Name] = r.images[Rules.Click.Name] or "rbxassetid://116969760560313" -- antes de o clique da letra subir, um som que já existe
 
 -- as fotos: as duas telas (o fundo e a frente) numa árvore só
 local guiRoot = Instance.new("Folder")
@@ -102,10 +103,13 @@ r.leftover = #guiRoot:GetChildren()
 -- o script de verdade, com a vida dele: pronto, título mudo, jogo que nunca chega, erro no desenho e erro no meio
 local L = Rules.Limits
 r.life = {}
+local rooms = {} -- onde cada corrida pôs os sons dela
 local function run(name, opts)
 	for k, v in opts.limits or {} do L[k] = v end
 	local home = Instance.new("Folder")
 	home.Parent = playerGui
+	local room = Instance.new("Folder")
+	rooms[name] = room
 	local set, removed, step2 = {}, 0, signal()
 	_G.Entrada = {
 		ContentProvider = { RequestQueueSize = 0, PreloadAsync = function(_, list, fn) for _, i in list do fn(i.Image, Enum.AssetFetchStatus.Success) end end },
@@ -114,6 +118,7 @@ local function run(name, opts)
 		Players = { LocalPlayer = { GetAttribute = function(_, k) return set[k] end, SetAttribute = function(_, k, v) set[k] = v end, WaitForChild = function() return home end } },
 		ReplicatedFirst = { RemoveDefaultLoadingScreen = function() removed += 1 end },
 		RunService = { RenderStepped = step2 },
+		SoundService = room,
 		Workspace = { CurrentCamera = { ViewportSize = Vector2.new(844, 390) } },
 		IsLoaded = function() return opts.loaded ~= false end,
 	}
@@ -136,6 +141,8 @@ local function run(name, opts)
 	require(First.Loading)()
 	LoadingView.Build = build
 	one.guis, one.removed = #home:GetChildren(), removed
+	local sound = room:FindFirstChild("CliqueDaLetra")
+	one.sounds, one.click = #room:GetChildren(), if sound then { sound.SoundId, sound.Volume } else nil
 	if opts.ready then task.delay(opts.ready, function() set.TitleStage = "Pronto" one.readyAt = os.clock() - began end) end
 	while #home:GetChildren() > 0 and os.clock() - began < 8 do
 		if not one.tip then local t = home:FindFirstChild("Texto", true) one.tip = t and t.Text end
@@ -155,7 +162,9 @@ for k, v in normal do L[k] = v end
 run("semDesenho", { breakBuild = true })
 run("noMeio", { breakStep = true })
 r.normal = normal
-task.wait(0.2)
+task.wait(1.6)
+r.sounds = 0 -- o clique de todas as corridas foi embora com a tela
+for _, room in rooms do r.sounds += #room:GetChildren() end
 return HttpService:JSONEncode(out)
 """
 
@@ -667,6 +676,9 @@ def check_tela(result):
     late = one["gone"] - one["readyAt"]
     bad += tell(lines, one["left"] == 0 and late < 1.9, f"título pronto aos {one['readyAt']:.1f} s: a tela sai {late:.2f} s depois")
     bad += tell(lines, one["back"] == 0, "nenhuma letra acesa apaga")
+    click = one.get("click") or ["", 1]
+    bad += tell(lines, one["sounds"] == 1 and click[0].startswith("rbxassetid://") and click[1] <= 0.5 and r["sounds"] == 0,
+                f"o clique das letras: um som só, baixo ({click[1]:.2f}), que vai embora com a tela")
     bad += tell(lines, one["steps"] == 0, "nenhum laço fica ligado depois")
     late = life["quieto"]["gone"] - life["quieto"]["readyAt"]
     bad += tell(lines, life["quieto"]["left"] == 0 and late < 1.2, f"menos movimento: sai sem sumir aos poucos ({late:.2f} s)")

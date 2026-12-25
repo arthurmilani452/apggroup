@@ -6,6 +6,7 @@
 	      state = { elapsed, loaded = o jogo chegou, left = quanto falta da fila de imagens e modelos (1 a 0), ready = o título está pronto }
 	  • LoadingRules.Lit(shown, count)                 - quantas letras do letreiro já estão acesas: elas são a barra
 	  • LoadingRules.Glow(age, calm)                   - a luz de uma letra (0 a 1), `age` segundos depois de ligar: pisca uma vez e firma
+	  • LoadingRules.Pitch(i, count)                  - o tom do clique da letra i: sobe um pouquinho a cada uma, como quem termina uma frase
 	  • LoadingRules.Frame(w, h, aspect)               - o tamanho da foto na tela, com a lente da cena de abertura: a foto vira o jogo sem corte
 	  • LoadingRules.Season(now), Image(lang, season, part) - a foto da época (com neve no Natal) e o nome de cada imagem
 	  • LoadingRules.Language(code), Tip(elapsed, count, first), Scale(w, h)
@@ -26,6 +27,8 @@ LoadingRules.Limits = {
 LoadingRules.Lens = 70
 -- o aviso de beta no canto: o do título (Config.Cutscenes.Title.Beta) fica no mesmo lugar
 LoadingRules.Beta = { Right = 18, Top = 14, W = 90, H = 28, Size = 20, Clear = 0.25 }
+-- o clique de luz de cada letra: baixo, porque é a primeira coisa que se ouve no jogo
+LoadingRules.Click = { Name = "som_golpe_letra", Volume = 0.5 }
 -- a foto com neve vale nos mesmos dias do Config.Natal
 LoadingRules.Snow = { From = 1797994800, Until = 1799290800 }
 
@@ -109,6 +112,10 @@ function LoadingRules.Glow(age: number, calm: boolean?): number
 		return 0.25
 	end
 	return math.min(1, 0.55 + (age - 0.15) / 0.2 * 0.45)
+end
+
+function LoadingRules.Pitch(i: number, count: number): number
+	return 0.92 + 0.24 * math.clamp((i - 1) / math.max(1, count - 1), 0, 1)
 end
 
 local MIN_WIDE = math.tan(math.rad(24)) -- a mesma conta do OpeningRules.Fov: a cena cabe em pelo menos 48 graus de largura

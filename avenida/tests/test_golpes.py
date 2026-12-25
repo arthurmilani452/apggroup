@@ -40,6 +40,7 @@ golpes = _load()
 make = golpes.make
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="sem ffmpeg")
 HITS = [n for n, key in golpes.KEYS.items() if key.startswith("Hit_")]
+LONG = {"voo": 3.05}  # o voo da câmera na abertura: cresce com a velocidade e acaba quando ela para na porta da Joalheria
 
 
 def _read(name):
@@ -48,7 +49,7 @@ def _read(name):
 
 
 def test_every_key_has_a_file():
-    assert set(golpes.SOUNDS) == set(golpes.KEYS) and len(set(golpes.KEYS.values())) == len(golpes.KEYS) == 25
+    assert set(golpes.SOUNDS) == set(golpes.KEYS) and len(set(golpes.KEYS.values())) == len(golpes.KEYS) == 27
     assert sorted(os.listdir(os.path.join(ART, "golpes"))) == sorted(n + ".ogg" for n in golpes.SOUNDS)
     config, ids = _read("Config.luau"), _read("AssetIds.luau")
     block = config[config.index("Config.Sounds = {"):]
@@ -78,10 +79,21 @@ def test_short_and_quiet(name):
     assert x.shape[1] == 1, name
     assert -30 <= got["I"] <= -23, (name, got)
     assert got["TP"] <= -5.5, (name, got)
-    assert 0.49 <= seconds <= (0.6 if name in HITS else 1.7), (name, seconds)
+    assert 0.49 <= seconds <= (0.6 if name in HITS else LONG.get(name, 1.7)), (name, seconds)
     assert np.max(np.abs(x[-200:])) < 0.02, name  # termina sem estalo
     loud = np.nonzero(np.abs(x[:, 0]) > 0.1 * np.max(np.abs(x)))[0][0] / make.RATE
-    assert loud < 0.08, (name, loud)  # começa junto com o golpe
+    assert loud < 0.08 or name in LONG, (name, loud)  # começa junto com o golpe
+
+
+def test_the_flight_follows_the_camera():
+    """O vento do voo: quase nada enquanto o letreiro aparece, forte no meio da avenida, e parado quando a cena corta para a Joalheria."""
+    config = _read("Config.luau")
+    shot = config[config.index('Id = "letreiro", Time = '):]
+    starts = float(re.search(r'\{ ([\d.]+), "Flight" \}', shot).group(1))
+    x = golpes.SOUNDS["voo"]()
+    strong = lambda a, b: float(np.sqrt(np.mean(x[int(a * make.RATE): int(b * make.RATE)] ** 2)))
+    assert strong(0, 0.3) < 0.25 * strong(1.2, 2.3) and strong(2.85, 3.0) < 0.35 * strong(1.2, 2.3)
+    assert abs(starts + 2.6 - float(re.search(r'Time = ([\d.]+)', shot).group(1))) < 0.35  # acaba junto com o quadro
 
 
 def _timbre(name):

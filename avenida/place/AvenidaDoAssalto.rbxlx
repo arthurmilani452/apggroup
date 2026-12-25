@@ -71,7 +71,8 @@
         <string name="Source"><![CDATA[--[[
 	Loading (LocalScript em ReplicatedFirst): a tela de carregamento do jogo, no lugar da do Roblox. Roda antes de tudo.
 	  1. desenha a nossa (LoadingView) e só então tira a do Roblox: nunca aparece uma tela vazia;
-	  2. as letras do letreiro acendem com o que já chegou (LoadingRules); as dicas trocam sozinhas, no idioma do jogador;
+	  2. as letras do letreiro acendem com o que já chegou (LoadingRules), cada uma com o seu clique de luz; as dicas trocam sozinhas, no idioma
+	     do jogador;
 	  3. sai quando o título avisa que está pronto, já com a câmera no lugar: o Cutscenes.Title põe TitleStage = "Pronto" no jogador (só nesta tela).
 	Ninguém fica preso: sai sozinha LoadingRules.Limits.AfterLoaded s depois de o jogo carregar, ou em Limits.Hard s de qualquer jeito, e qualquer
 	erro aqui tira a tela na hora (volta tudo a ser como era sem ela).
@@ -83,6 +84,7 @@ local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local folder = script.Parent
@@ -94,6 +96,7 @@ local L = Rules.Limits
 local player = Players.LocalPlayer
 local started = os.clock()
 local view: any = nil
+local click: Sound? = nil -- o clique de luz da letra: um só, tocado de novo a cada uma, um pouquinho mais agudo que o da anterior
 local connection: RBXScriptConnection? = nil
 local over = false
 
@@ -105,6 +108,9 @@ local function close(seconds: number)
 	player:SetAttribute("LoadingGone", true) -- só nesta tela: a cena de abertura começa quando a frente fica livre
 	if connection then
 		connection:Disconnect()
+	end
+	if click then
+		task.delay(seconds + 1, click.Destroy, click) -- o da última letra termina de tocar
 	end
 	if not view then
 		return
@@ -141,6 +147,11 @@ local ok, err = pcall(function()
 		images = images, letters = Letters, lang = lang, season = Rules.Season(os.time()), size = size, still = calm(),
 	})
 	ReplicatedFirst:RemoveDefaultLoadingScreen()
+	if images[Rules.Click.Name] then
+		local sound = Instance.new("Sound")
+		sound.Name, sound.SoundId, sound.Volume, sound.Parent = "CliqueDaLetra", images[Rules.Click.Name], Rules.Click.Volume, SoundService
+		click = sound
+	end
 	task.spawn(function()
 		-- as nossas imagens primeiro; cada uma entra na tela quando chega (a que falhar fica no desenho simples)
 		pcall(ContentProvider.PreloadAsync, ContentProvider, view.Images, function(id: string, status: Enum.AssetFetchStatus)
@@ -156,6 +167,7 @@ local ok, err = pcall(function()
 	local loadedAt: number? = nil
 	local fullAt: number? = nil -- quando a última letra acendeu
 	local peak = 1
+	local lit = 0
 	connection = RunService.RenderStepped:Connect(function()
 		local stepOk, stepErr = pcall(function()
 			local now = os.clock()
@@ -174,6 +186,15 @@ local ok, err = pcall(function()
 			end
 			shown = Rules.Step(shown, Rules.Goal({ elapsed = elapsed, loaded = loadedAt ~= nil, left = queue / peak, ready = ready }), dt)
 			view.Step(elapsed, shown, Rules.Tip(elapsed, count, first), calm())
+			local on = Rules.Lit(shown, #Letters[lang])
+			if on > lit then
+				lit = on
+				if click and click.IsLoaded then
+					click.PlaybackSpeed = Rules.Pitch(lit, #Letters[lang])
+					click.TimePosition = 0
+					click:Play()
+				end
+			end
 			if shown >= 1 and not fullAt then
 				fullAt = now
 			end
@@ -254,6 +275,7 @@ return {
 	      state = { elapsed, loaded = o jogo chegou, left = quanto falta da fila de imagens e modelos (1 a 0), ready = o título está pronto }
 	  • LoadingRules.Lit(shown, count)                 - quantas letras do letreiro já estão acesas: elas são a barra
 	  • LoadingRules.Glow(age, calm)                   - a luz de uma letra (0 a 1), `age` segundos depois de ligar: pisca uma vez e firma
+	  • LoadingRules.Pitch(i, count)                  - o tom do clique da letra i: sobe um pouquinho a cada uma, como quem termina uma frase
 	  • LoadingRules.Frame(w, h, aspect)               - o tamanho da foto na tela, com a lente da cena de abertura: a foto vira o jogo sem corte
 	  • LoadingRules.Season(now), Image(lang, season, part) - a foto da época (com neve no Natal) e o nome de cada imagem
 	  • LoadingRules.Language(code), Tip(elapsed, count, first), Scale(w, h)
@@ -274,6 +296,8 @@ LoadingRules.Limits = {
 LoadingRules.Lens = 70
 -- o aviso de beta no canto: o do título (Config.Cutscenes.Title.Beta) fica no mesmo lugar
 LoadingRules.Beta = { Right = 18, Top = 14, W = 90, H = 28, Size = 20, Clear = 0.25 }
+-- o clique de luz de cada letra: baixo, porque é a primeira coisa que se ouve no jogo
+LoadingRules.Click = { Name = "som_golpe_letra", Volume = 0.5 }
 -- a foto com neve vale nos mesmos dias do Config.Natal
 LoadingRules.Snow = { From = 1797994800, Until = 1799290800 }
 
@@ -357,6 +381,10 @@ function LoadingRules.Glow(age: number, calm: boolean?): number
 		return 0.25
 	end
 	return math.min(1, 0.55 + (age - 0.15) / 0.2 * 0.45)
+end
+
+function LoadingRules.Pitch(i: number, count: number): number
+	return 0.92 + 0.24 * math.clamp((i - 1) / math.max(1, count - 1), 0, 1)
 end
 
 local MIN_WIDE = math.tan(math.rad(24)) -- a mesma conta do OpeningRules.Fov: a cena cabe em pelo menos 48 graus de largura
@@ -7446,6 +7474,7 @@ Config.Sounds = {
 	Whistle = "rbxassetid://121851081977979", Heart = "rbxassetid://107852325422895", -- a polícia: o apito do bote e o coração de quem é perseguido (golpes/apito.ogg e golpes/coracao.ogg)
 	Smoke = "rbxassetid://75625815989293", Slip = "rbxassetid://126886877050168", Skate = "rbxassetid://82720858566083", HideIn = "rbxassetid://119808900733963", SewerIn = "rbxassetid://85499368946093", Escaped = "rbxassetid://138707115717794",
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
+	Letter = "", Flight = "", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",
 	-- sons do roubo, do saque, do alarme e da esteira (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
 	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez)
@@ -8409,7 +8438,7 @@ Config.Opening = {
 	Note = { 1.5, 0.09, 0.8 },
 	Shots = {
 		{ -- o letreiro: a imagem da tela de carregamento, agora viva; a câmera passa por baixo dele e atravessa a avenida inteira num fôlego
-			Id = "letreiro", Time = 3.1, Still = 0, Wail = { { 0, 0, 1 }, { 1.9, 0, 1 }, { 3.1, 0.8, 1 } }, Shake = 0.03,
+			Id = "letreiro", Time = 3.1, Still = 0, Wail = { { 0, 0, 1 }, { 1.9, 0, 1 }, { 3.1, 0.8, 1 } }, Shake = 0.03, Sounds = { { 0.5, "Flight" } },
 			Camera = {
 				{ 0, { 10, 3.4, -3.5 }, { 46, 19.5, 0.6 }, 70, 0 },
 				{ 0.5, { 10.6, 3.45, -3.4 }, { 46.4, 19.3, 0.6 }, 70, 0 },

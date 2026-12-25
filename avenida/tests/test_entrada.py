@@ -42,7 +42,7 @@ def test_imagens_do_carregamento_sao_as_do_assetids(first):
     """A cópia que viaja com o ReplicatedFirst tem os mesmos IDs do Shared/AssetIds: nada escrito à mão."""
     ids = dict(re.findall(r'(\w+) = "(rbxassetid://\d+)"', read("src", "ReplicatedStorage", "Shared", "AssetIds.luau")))
     got = dict(re.findall(r'(\w+) = "(rbxassetid://\d+)"', prop(first["LoadingImages"], "Source")))
-    assert got == {k: ids[k] for k in build.LOADING_IMAGES if k in ids}
+    assert got == {k: ids[k] for k in (*build.LOADING_IMAGES, build.LOADING_SOUND) if k in ids}
 
 
 def test_imagem_sem_id_fica_de_fora():
@@ -50,6 +50,13 @@ def test_imagem_sem_id_fica_de_fora():
     some = prop_source(build.loading_images({"entrada_pt_neve_1": "rbxassetid://1", "outra": "rbxassetid://3"}))
     assert 'entrada_pt_neve_1 = "rbxassetid://1"' in some and "outra" not in some
     assert "rbxassetid" not in prop_source(build.loading_images({})).split("return", 1)[1]
+
+
+def test_o_clique_da_letra_e_o_mesmo_nome_dos_dois_lados():
+    """O som que o build leva é o que a tela procura, e sem ele a tela só fica muda."""
+    assert f'Name = "{build.LOADING_SOUND}"' in read("src", "ReplicatedFirst", "LoadingRules.luau")
+    assert f'{build.LOADING_SOUND} = "rbxassetid://7"' in prop_source(build.loading_images({build.LOADING_SOUND: "rbxassetid://7"}))
+    assert "if images[Rules.Click.Name] then" in read("src", "ReplicatedFirst", "Loading.client.luau")
 
 
 def test_as_imagens_pedidas_sao_as_que_a_tela_procura():
@@ -94,8 +101,11 @@ def test_modelos_da_cena_existem():
     sounds = config.split("Config.Sounds = {", 1)[1].split("\n}\n", 1)[0]
     asked = re.findall(r'\{ [\d.]+, "(\w+)" \}', block)
     assert len(asked) >= 6
+    made = {key: file for file, key in re.findall(r'"(\w+)": "(\w+)"', read("art", "sons", "golpes.py"))}
     for name in asked + ["Siren"]:
-        assert re.search(r"\b" + name + r" = \"rbxassetid://\d+\"", sounds), name
+        got = re.search(r"\b" + name + r" = \"(rbxassetid://\d+)?\"", sounds)
+        # som novo, que ainda não subiu: a chave vazia (muda) e o arquivo pronto para enviar
+        assert got and (got.group(1) or os.path.exists(os.path.join(ROOT, "art", "sons", "golpes", made[name] + ".ogg"))), name
 
 
 def test_nada_de_logo_por_cima_do_letreiro():

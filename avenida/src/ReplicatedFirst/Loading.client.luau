@@ -1,7 +1,8 @@
 --[[
 	Loading (LocalScript em ReplicatedFirst): a tela de carregamento do jogo, no lugar da do Roblox. Roda antes de tudo.
 	  1. desenha a nossa (LoadingView) e só então tira a do Roblox: nunca aparece uma tela vazia;
-	  2. as letras do letreiro acendem com o que já chegou (LoadingRules); as dicas trocam sozinhas, no idioma do jogador;
+	  2. as letras do letreiro acendem com o que já chegou (LoadingRules), cada uma com o seu clique de luz; as dicas trocam sozinhas, no idioma
+	     do jogador;
 	  3. sai quando o título avisa que está pronto, já com a câmera no lugar: o Cutscenes.Title põe TitleStage = "Pronto" no jogador (só nesta tela).
 	Ninguém fica preso: sai sozinha LoadingRules.Limits.AfterLoaded s depois de o jogo carregar, ou em Limits.Hard s de qualquer jeito, e qualquer
 	erro aqui tira a tela na hora (volta tudo a ser como era sem ela).
@@ -13,6 +14,7 @@ local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local folder = script.Parent
@@ -24,6 +26,7 @@ local L = Rules.Limits
 local player = Players.LocalPlayer
 local started = os.clock()
 local view: any = nil
+local click: Sound? = nil -- o clique de luz da letra: um só, tocado de novo a cada uma, um pouquinho mais agudo que o da anterior
 local connection: RBXScriptConnection? = nil
 local over = false
 
@@ -35,6 +38,9 @@ local function close(seconds: number)
 	player:SetAttribute("LoadingGone", true) -- só nesta tela: a cena de abertura começa quando a frente fica livre
 	if connection then
 		connection:Disconnect()
+	end
+	if click then
+		task.delay(seconds + 1, click.Destroy, click) -- o da última letra termina de tocar
 	end
 	if not view then
 		return
@@ -71,6 +77,11 @@ local ok, err = pcall(function()
 		images = images, letters = Letters, lang = lang, season = Rules.Season(os.time()), size = size, still = calm(),
 	})
 	ReplicatedFirst:RemoveDefaultLoadingScreen()
+	if images[Rules.Click.Name] then
+		local sound = Instance.new("Sound")
+		sound.Name, sound.SoundId, sound.Volume, sound.Parent = "CliqueDaLetra", images[Rules.Click.Name], Rules.Click.Volume, SoundService
+		click = sound
+	end
 	task.spawn(function()
 		-- as nossas imagens primeiro; cada uma entra na tela quando chega (a que falhar fica no desenho simples)
 		pcall(ContentProvider.PreloadAsync, ContentProvider, view.Images, function(id: string, status: Enum.AssetFetchStatus)
@@ -86,6 +97,7 @@ local ok, err = pcall(function()
 	local loadedAt: number? = nil
 	local fullAt: number? = nil -- quando a última letra acendeu
 	local peak = 1
+	local lit = 0
 	connection = RunService.RenderStepped:Connect(function()
 		local stepOk, stepErr = pcall(function()
 			local now = os.clock()
@@ -104,6 +116,15 @@ local ok, err = pcall(function()
 			end
 			shown = Rules.Step(shown, Rules.Goal({ elapsed = elapsed, loaded = loadedAt ~= nil, left = queue / peak, ready = ready }), dt)
 			view.Step(elapsed, shown, Rules.Tip(elapsed, count, first), calm())
+			local on = Rules.Lit(shown, #Letters[lang])
+			if on > lit then
+				lit = on
+				if click and click.IsLoaded then
+					click.PlaybackSpeed = Rules.Pitch(lit, #Letters[lang])
+					click.TimePosition = 0
+					click:Play()
+				end
+			end
 			if shown >= 1 and not fullAt then
 				fullAt = now
 			end

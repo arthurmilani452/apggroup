@@ -53,10 +53,11 @@ def sky_inst(ids):
 # leva uma cópia só destas, tirada do próprio AssetIds: a foto do letreiro em duas metades (sem e com neve) e as letras acesas, em cada língua
 # (art/capa/entrada.py). Nome sem ID fica de fora, e a tela usa o nome em texto.
 LOADING_IMAGES = tuple(f"entrada_{lang}_{part}" for lang in ("pt", "en") for part in ("normal_1", "normal_2", "neve_1", "neve_2", "letras"))
+LOADING_SOUND = "som_golpe_letra"  # o clique de luz de cada letra (art/sons/golpes.py), que também só existe depois de enviado
 
 def loading_images(ids):
-    """O ModuleScript LoadingImages do ReplicatedFirst: { nome = "rbxassetid://id" } das LOADING_IMAGES que têm ID."""
-    lines = [f'\t{name} = "{ids[name]}",' for name in LOADING_IMAGES if name in ids]
+    """O ModuleScript LoadingImages do ReplicatedFirst: { nome = "rbxassetid://id" } das LOADING_IMAGES e do LOADING_SOUND que têm ID."""
+    lines = [f'\t{name} = "{ids[name]}",' for name in (*LOADING_IMAGES, LOADING_SOUND) if name in ids]
     source = "-- Gerado por builder/build.py a partir do Shared/AssetIds: as imagens da tela de carregamento\nreturn {\n" + "\n".join(lines) + "\n}\n"
     return Inst("ModuleScript", "LoadingImages", Source=source)
 

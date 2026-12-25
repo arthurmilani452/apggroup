@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Os sons das pancadas e da fuga, feitos por conta como os das telas (ui.py: senos, batidas e ruído filtrado; nenhum áudio de fora):
+Os sons das pancadas, da fuga e da entrada do jogo, feitos por conta como os das telas (ui.py: senos, batidas e ruído filtrado; nenhum áudio de fora):
 art/sons/golpes/<nome>.ogg.
 
     python3 avenida/art/sons/golpes.py              # todos, com a duração e o volume medido
@@ -258,12 +258,39 @@ def coracao():
     return mix(0.56, (0, 1.0, first), (0.17, 0.72, first * 0.9))
 
 
+# a entrada -------------------------------------------------------------------
+
+def letra():
+    # uma letra do letreiro acende: o relé faz "tlec", a lâmpada falha uma vez e o gás fica cantando baixinho até firmar
+    t = clock(0.42)
+    hum = (np.sin(2 * np.pi * 120 * t) + 0.55 * np.sin(2 * np.pi * 240 * t + 1) + 0.3 * np.sin(2 * np.pi * 360 * t + 2) + 0.12 * np.sin(2 * np.pi * 960 * t))
+    lit = np.where(t < 0.06, 0.8, np.where(t < 0.15, 0.2, 1.0)) * np.exp(-6.5 * np.maximum(0, t - 0.15))  # as mesmas falhas do LoadingRules.Glow
+    return mix(0.45, (0, 0.9, body([(1450, 1, 95), (2630, 0.6, 130), (420, 0.7, 70)], 0.09)), (0.004, 0.42, soft(hum * lit, 0.004, 0.08)), (0.15, 0.3, thump(0.05, 1800, 5200, 61, 70)))
+
+
+def voo():
+    # o voo da abertura, da frente do letreiro até a porta da Joalheria: o ar cresce com a velocidade, cada arco da avenida passa num "vup" e a
+    # câmera freia no fim. Começa 0,5 s depois da cena; os segundos são os do quadro "letreiro" do Config.Opening
+    seconds = 3.0
+    t = clock(seconds)
+    fast = np.interp(t, [0, 0.45, 0.8, 1.2, 2.3, 2.6, 3.0], [0, 0.1, 0.35, 0.8, 1.0, 0.75, 0.0])
+    air = sum(noise(seconds, low, high, 70 + k) * gain * fast ** power for k, (low, high, gain, power) in enumerate([
+        (90, 320, 0.9, 1.0), (260, 800, 0.7, 1.4), (700, 1900, 0.4, 2.2), (1700, 4200, 0.16, 3.2)]))
+
+    def pass_by(at, strong):
+        u = t - at
+        note = 150 * 2 ** (-np.tanh(u / 0.07) * 0.5)  # o tom cai quando o arco fica para trás
+        return strong * np.exp(-(u / 0.075) ** 2) * (0.8 * np.sin(2 * np.pi * np.cumsum(note) / RATE) + 0.9 * noise(seconds, 180, 1100, int(80 + at * 10)))
+    return soft(air + sum(pass_by(at, strong) for at, strong in [(0.69, 1.0), (1.36, 0.7), (1.71, 0.7), (2.05, 0.7), (2.43, 0.7)]), 0.05, 0.25)
+
+
 SOUNDS = {
     "soco": soco, "chinelo": chinelo, "taco_madeira": taco_madeira, "pe_de_cabra": pe_de_cabra, "estilingue": estilingue,
     "taco_aluminio": taco_aluminio, "pistola": pistola, "seguranca": seguranca, "arremesso": arremesso, "tiro": tiro, "tonto": tonto,
     "decodificador": decodificador, "pistoes": pistoes, "fumaca": fumaca, "escorrega": escorrega, "skate": skate, "esconde": esconde,
     "bueiro": bueiro, "escapou": escapou, "apito": apito, "coracao": coracao,
     "vidro_trinca": vidro_trinca, "vidro_estouro": vidro_estouro, "vidro_corte": vidro_corte, "vidro_solta": vidro_solta,
+    "letra": letra, "voo": voo,
 }
 # arquivo -> chave do Config.Sounds
 KEYS = {
@@ -272,6 +299,7 @@ KEYS = {
     "decodificador": "Decoder", "pistoes": "Pistons", "fumaca": "Smoke", "escorrega": "Slip", "skate": "Skate", "esconde": "HideIn",
     "bueiro": "SewerIn", "escapou": "Escaped", "apito": "Whistle", "coracao": "Heart",
     "vidro_trinca": "Glass_Crack", "vidro_estouro": "Glass_Break", "vidro_corte": "Glass_Cut", "vidro_solta": "Glass_Pop",
+    "letra": "Letter", "voo": "Flight",
 }
 
 
