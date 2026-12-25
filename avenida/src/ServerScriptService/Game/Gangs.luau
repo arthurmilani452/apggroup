@@ -172,6 +172,7 @@ function Gangs.Make(deps: Deps)
 			book.AskedAt = at
 			local seen: Rules.Gang? = nil -- a ficha que está lá, quando nada foi gravado
 			local refused: string? = nil
+			local wrote = false -- a função desistiu de gravar ou não: o que o UpdateAsync devolve quando ela desiste não prova nada
 			local ok, got = pcall(function(): any
 				local store = deps.Store(C.Store)
 				if not change and next(sent) == nil then
@@ -189,6 +190,7 @@ function Gangs.Make(deps: Deps)
 					if gang then
 						Rules.Merge(gang, sent, at)
 					end
+					wrote = gang ~= nil
 					return gang
 				end)
 			end)
@@ -197,7 +199,6 @@ function Gangs.Make(deps: Deps)
 			end
 			if ok then
 				local gang = Rules.Clean(got) or seen
-				local wrote = got ~= nil
 				book.ReadAt, book.Gone, book.Gang = at, gang == nil, gang
 				if gang then
 					looks[book.Id] = Rules.Encode(gang.Look)

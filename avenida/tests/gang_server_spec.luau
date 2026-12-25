@@ -68,7 +68,7 @@ return function(t)
 					end
 					if (c.rev[key] or 0) == rev then
 						if new == nil then
-							return nil
+							return if c.echo then deep(c.data[key]) else nil -- desistiu de gravar: com echo, volta a ficha velha em vez de nada
 						end
 						c.data[key], c.rev[key] = deep(new), rev + 1
 						check("after", key)
@@ -284,7 +284,14 @@ return function(t)
 		ask(p[1], "Invite", 7)
 		ask(p[1], "Invite", 8)
 		t.eq(ask(p[7], "Answer", true, 1), "true:nil", "a sexta vaga")
+		s.sys.Score(p[1], "Bank") -- pontos ainda por gravar: a recusa não pode dar por gravado o que não foi
+		c.echo = true
 		t.eq(ask(p[8], "Answer", true, 1), "false:GANG_FULL", "bando cheio")
+		c.echo = nil
+		t.eq(Rules.Of(c.data[id], Rules.Week(c.now)), 0, "a recusa não gravou nada")
+		c.now += C.WriteEvery
+		s.sys.Tick()
+		t.eq(Rules.Of(c.data[id], Rules.Week(c.now)), 10, "e os pontos foram na gravação seguinte")
 		t.eq(#c.data[id].Members .. ":" .. p[8].profile.Data.Gang.Id, "6:", "seis, e o sétimo ficou de fora")
 		t.eq(ask(p[1], "Invite", 8), "false:GANG_FULL", "nem chama")
 		-- membros não se batem nem se roubam
