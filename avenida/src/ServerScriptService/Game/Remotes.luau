@@ -36,6 +36,8 @@ Remotes.Missions = make("RemoteFunction", "Missions") -- jogador -> servidor: (1
 Remotes.Cofrao = make("RemoteEvent", "Cofrao") -- jogador -> servidor: ("Cool") esfriar a furadeira | ("Grab", i) passou por uma pilha do Banco Cofrão
 Remotes.Race = make("RemoteEvent", "Race") -- jogador -> servidor: ("Join") quero correr | ("Leave") desisti | ("Dash", hora do toque) a arrancada
 Remotes.Wheel = make("RemoteEvent", "Wheel") -- jogador -> servidor: ("Jump") pular da roda-gigante lá do alto, de guarda-sol
+-- jogador -> servidor: ("State" | "Create" | "Invite" | "Answer" | "Leave" | "Kick" | "NoInvite", ...) -> (ok, reasonKey?, args?, estado) a quadrilha
+Remotes.Gangs = make("RemoteFunction", "Gangs")
 
 folder.Parent = ReplicatedStorage
 

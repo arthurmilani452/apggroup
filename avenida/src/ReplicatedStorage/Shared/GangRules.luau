@@ -17,8 +17,8 @@
 	  GangRules.New / Clean / Merge / Join / Leave / Kick / Member - a ficha (Merge soma os totais e vira a semana; Clean conserta o que vier torto)
 	  GangRules.Ready(mine, ficha, now, lida) - já dá para acertar a semana desta pessoa? lida = a hora em que a ficha foi lida: quem ainda tem baú da
 	                                            semana passada espera uma leitura Grace s depois da virada (outra máquina podia estar gravando)
-	  GangRules.Collect(mine, userId, ficha, now, extra?) - os baús a pagar agora (cada nível uma vez), com o save já na semana certa. extra = os
-	                                            pontos que ela fez enquanto esperava
+	  GangRules.Heal(mine, userId, ficha)     - o save e a ficha contam os mesmos pontos: vale o maior. true = falta gravar o do save na ficha
+	  GangRules.Collect(mine, userId, ficha, now) - os baús a pagar agora (cada nível uma vez), com o save já na semana certa
 	  GangRules.Place(rows, id, pontos)       - (o lugar no placar) ou (nil, quantos pontos faltam para entrar)
 ]]
 
@@ -197,13 +197,14 @@ local function cleanBy(raw: any): By
 	return by
 end
 
--- uma ficha nova com o que dá para aproveitar da guardada, ou nil (não é uma ficha). Nunca mexe na de fora: o UpdateAsync pode chamar de novo
+-- uma ficha nova com o que dá para aproveitar da guardada, ou nil (não é uma ficha). Nunca mexe na de fora: o UpdateAsync pode chamar de novo. O nome não
+-- é conferido nas listas: um servidor velho lendo um bando com uma palavra nova não pode achar que o bando acabou
 function GangRules.Clean(raw: any): Gang?
 	local l = if type(raw) == "table" then raw.Look else nil
-	local look = if type(l) == "table" then GangRules.Look(l.A, l.B, l.Emblem, l.Color) else nil
-	if not look or type(raw.Id) ~= "string" or raw.Id == "" then
+	if type(l) ~= "table" or type(l.A) ~= "string" or type(l.B) ~= "string" or type(l.Emblem) ~= "string" or type(raw.Id) ~= "string" or raw.Id == "" then
 		return nil
 	end
+	local look: Look = { A = l.A, B = l.B, Emblem = l.Emblem, Color = math.max(1, whole(l.Color)) }
 	local gang: Gang = {
 		Id = raw.Id, Look = look, Boss = whole(raw.Boss), Since = whole(raw.Since), Members = {},
 		Week = if type(raw.Week) == "string" then raw.Week else "", By = cleanBy(raw.By),
@@ -309,11 +310,23 @@ function GangRules.Ready(mine: Mine, gang: Gang?, now: number, readAt: number): 
 	return not pending(mine, now) or readAt - GangRules.WeekStart(now) >= C.Grace
 end
 
-function GangRules.Collect(mine: Mine, userId: number, gang: Gang?, now: number, extra: number?): { number }
+-- a máquina pode ter caído depois de gravar um lado e antes do outro
+function GangRules.Heal(mine: Mine, userId: number, gang: Gang): boolean
+	local by, uid = GangRules.By(gang, mine.Week), tostring(userId)
+	local theirs = by[uid] or 0
+	if mine.Points <= theirs then
+		mine.Points = theirs
+		return false
+	end
+	by[uid] = mine.Points
+	return true
+end
+
+function GangRules.Collect(mine: Mine, userId: number, gang: Gang?, now: number): { number }
 	local week, levels = GangRules.Week(now), {}
-	local function open(points: number)
-		if mine.Points >= C.MinPoints then
-			for level = mine.Took + 1, GangRules.Level(points) do
+	local function open()
+		if gang and mine.Points >= C.MinPoints then
+			for level = mine.Took + 1, GangRules.Level(GangRules.Of(gang, mine.Week)) do
 				table.insert(levels, level)
 				mine.Took = level
 			end
@@ -321,15 +334,15 @@ function GangRules.Collect(mine: Mine, userId: number, gang: Gang?, now: number,
 	end
 	if mine.Week ~= week then
 		if pending(mine, now) then
-			open(GangRules.Of(gang, mine.Week))
+			open()
 		end
 		mine.Week, mine.Points, mine.Took = week, 0, 0
+		if gang and mine.Id ~= "" then
+			GangRules.Heal(mine, userId, gang) -- o que ela já fez na semana nova enquanto o baú da outra esperava
+		end
 	end
-	if gang and mine.Id ~= "" then
-		-- a máquina caiu entre uma gravação e outra: vale o maior dos dois lados
-		mine.Points = math.max(mine.Points, GangRules.By(gang, week)[tostring(userId)] or 0) + whole(extra)
-		gang.By[tostring(userId)] = if gang.Week == week and mine.Points > 0 then mine.Points else gang.By[tostring(userId)]
-		open(GangRules.Of(gang, week))
+	if mine.Id ~= "" then
+		open()
 	end
 	return levels
 end

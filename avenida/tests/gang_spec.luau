@@ -162,7 +162,8 @@ return function(t)
 	t.eq(#clean.Members .. ":" .. clean.Members[1].Name .. ":" .. clean.Boss, "2:Lia:1", "gente repetida ou torta sai; dono que não está passa para o mais antigo")
 	t.eq(Rules.Of(clean, "2026-52"), 4, "só número de verdade")
 	t.eq(#raw.Members, 5, "a de fora não muda")
-	for _, bad in { {}, 5, { Id = "g", Look = { A = "?", B = "Pastel", Emblem = "Pombo", Color = 3 } }, { Id = "", Look = raw.Look } } do
+	t.eq(Rules.Clean({ Id = "g", Look = { A = "PalavraNova", B = "Pastel", Emblem = "Pombo", Color = 3 } }).Id, "g", "uma palavra de uma versão mais nova do jogo não acaba com o bando")
+	for _, bad in { {}, 5, { Id = "g", Look = { A = 1, B = "Pastel", Emblem = "Pombo", Color = 3 } }, { Id = "", Look = raw.Look } } do
 		t.eq(Rules.Clean(bad), nil, "não é uma ficha")
 	end
 	t.eq(Rules.Clean(nil), nil, "nada")
@@ -190,14 +191,14 @@ return function(t)
 	t.eq(paid(Rules.Collect(me, 10, with({ ["10"] = 4, ["20"] = 70 }), now)), "", "com 4 pontos ainda não ganha do baú")
 	me.Points = 5
 	t.eq(paid(Rules.Collect(me, 10, with({ ["10"] = 5, ["20"] = 70 }), now)), "1,2", "com 5, ganha todos os abertos")
-	-- a máquina caiu entre as duas gravações
+	-- a máquina caiu entre as duas gravações: vale o lado que sabe mais
 	me = mine("2026-52", 4, 0)
-	Rules.Collect(me, 10, with({ ["10"] = 9 }), now)
-	t.eq(me.Points, 9, "a ficha sabia mais que o save")
+	t.eq(Rules.Heal(me, 10, with({ ["10"] = 9 })), false, "a ficha sabia mais que o save: nada a gravar nela")
+	t.eq(me.Points, 9, "e o save aprende")
 	local g2 = with({ ["10"] = 2 })
 	me = mine("2026-52", 8, 0)
-	Rules.Collect(me, 10, g2, now)
-	t.eq(me.Points .. ":" .. Rules.Of(g2, "2026-52"), "8:8", "o save sabia mais que a ficha")
+	t.eq(Rules.Heal(me, 10, g2), true, "o save sabia mais que a ficha: falta gravar")
+	t.eq(Rules.Of(g2, "2026-52"), 8, "e a cópia daqui já conta")
 	-- voltou na semana seguinte com baú por pegar
 	me = mine("2026-51", 12, 1)
 	local owed = with({}, { ["10"] = 12, ["20"] = 140 })
@@ -205,8 +206,10 @@ return function(t)
 	t.eq(Rules.Ready(me, owed, MONDAY + 500, MONDAY + 5), false, "a ficha é de antes")
 	t.eq(Rules.Ready(me, owed, MONDAY + 500, MONDAY + C.Grace), true, "lida depois da espera")
 	t.eq(Rules.Ready(me, nil, MONDAY + 500, 0), false, "sem a ficha o save fica como está")
-	t.eq(paid(Rules.Collect(me, 10, owed, MONDAY + 500, 3)), "2,3", "os da semana passada que faltavam")
+	owed.By["10"] = 3 -- o que fez na semana nova enquanto o baú da outra esperava
+	t.eq(paid(Rules.Collect(me, 10, owed, MONDAY + 500)), "2,3", "os da semana passada que faltavam")
 	t.eq(me.Week .. ":" .. me.Points .. ":" .. me.Took, "2026-52:3:0", "e a semana nova começa com o que fez na espera")
+	owed.By["10"] = nil
 	me = mine("2026-51", 4, 0)
 	t.eq(Rules.Ready(me, owed, MONDAY + 5, MONDAY + 5), true, "sem nada a receber não espera")
 	t.eq(paid(Rules.Collect(me, 10, owed, MONDAY + 5)), "", "com 4 pontos na semana passada, nada")
@@ -220,7 +223,9 @@ return function(t)
 	Rules.Collect(me, 10, nil, now)
 	t.eq(me.Took, 3, "a mesma semana: os baús já pegos continuam pegos")
 	me.Id = "g1"
-	t.eq(paid(Rules.Collect(me, 10, with({ ["10"] = 5, ["20"] = 445 }), now)), "4,5", "no bando novo só o que ainda não pegou nesta semana")
+	local new = with({ ["10"] = 5, ["20"] = 445 })
+	Rules.Heal(me, 10, new)
+	t.eq(paid(Rules.Collect(me, 10, new, now)), "4,5", "no bando novo só o que ainda não pegou nesta semana")
 
 	-- o placar
 	local rows = {}

@@ -52,6 +52,7 @@ table.insert(SYSTEMS, "Race")
 -- Train (o trem do Deserto: a porta que bate na cara da polícia) depois do Chase, da Police e do Guards, a quem ele pergunta quem persegue.
 table.insert(SYSTEMS, "Train")
 table.insert(SYSTEMS, "Wheel") -- a Roda das Frutas, a roda-gigante da Praia: pergunta a todos os outros se a pessoa pode subir
+table.insert(SYSTEMS, "Gangs") -- as quadrilhas: depois do Ranking, que cria a pasta onde o painel da praça lê
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -168,6 +169,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if Registry.Store then
 		task.spawn(step, "Store.OnLoaded", Registry.Store.OnLoaded, player) -- pergunta ao Roblox: não segura a entrada
+	end
+	if Registry.Gangs then
+		Registry.Gangs.OnLoaded(player) -- a ficha do bando vem em outra thread
 	end
 	player:SetAttribute("Loaded", true)
 
