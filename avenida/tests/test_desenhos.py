@@ -166,3 +166,52 @@ def test_solid_from_where_people_look(name):
             hits += 1
             back += n.dot(aim - eye) > 0
     assert hits > 2500 and back <= hits * 0.006, (hits, back)
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ as imagens
+
+ICONS = os.path.join(HERE, "..", "art", "icons")
+SENHA = ("SenhaCoxinha", "SenhaPastel", "SenhaPombo", "SenhaDiamante", "SenhaChave", "SenhaColher", "SenhaMascara", "SenhaNota")
+TRANSPARENT = {n: (256, 256) for n in SENHA}  # nome: tamanho (fundo transparente, o desenho no meio)
+
+
+def _image(name):
+    from PIL import Image
+
+    return Image.open(os.path.join(ICONS, name + ".png"))
+
+
+def _in_asset_ids(name):
+    with open(os.path.join(SHARED, "AssetIds.luau"), encoding="utf-8") as f:
+        return re.search(rf'^\t{name} = "(rbxassetid://\d+)?",', f.read(), re.M) is not None
+
+
+@pytest.mark.parametrize("name", sorted(TRANSPARENT))
+def test_drawing(name):
+    im = _image(name)
+    w, h = TRANSPARENT[name]
+    assert im.size == (w, h) and im.mode == "RGBA", (im.size, im.mode)
+    alpha = im.getchannel("A")
+    assert all(alpha.getpixel(p) == 0 for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))), "os cantos são transparentes"
+    x0, y0, x1, y1 = alpha.point(lambda a: 255 if a > 127 else 0).getbbox()
+    assert max((x1 - x0) / w, (y1 - y0) / h) >= 0.8 and min(x0, y0, w - x1, h - y1) >= 2, "o desenho enche o quadro sem encostar na beirada"
+    assert _in_asset_ids(name), f"{name} sem linha no AssetIds"
+
+
+def test_code_signs_differ_without_colour():
+    """Tem criança que não distingue cores: em preto e branco e com 40 pixels, cada desenho da senha é outro desenho, na forma e nos tons."""
+    import itertools
+
+    from PIL import Image, ImageChops, ImageStat
+
+    small = {}
+    for name in SENHA:
+        im = _image(name).convert("RGBA")
+        tile = Image.new("RGBA", im.size, (255, 248, 230, 255))
+        tile.alpha_composite(im)
+        small[name] = (tile.convert("L").resize((40, 40), Image.LANCZOS), im.getchannel("A").resize((40, 40), Image.LANCZOS).point(lambda a: 255 if a > 127 else 0))
+    for a, b in itertools.combinations(SENHA, 2):
+        (tone_a, shape_a), (tone_b, shape_b) = small[a], small[b]
+        difference = ImageStat.Stat(ImageChops.difference(tone_a, tone_b)).mean[0]
+        same = ImageStat.Stat(ImageChops.darker(shape_a, shape_b)).sum[0] / ImageStat.Stat(ImageChops.lighter(shape_a, shape_b)).sum[0]
+        assert difference >= 32 and same <= 0.78, (a, b, round(difference, 1), round(same, 2))
