@@ -97,6 +97,7 @@ local menus: { [string]: TextButton } = {}
 local badge: Frame? = nil
 local phoneBadge: Frame? = nil
 local upgrade, news = false, false -- por que o "!" da Base acende: dá para melhorar alguma coisa; tem mala destrancada em casa
+local bells: { [string]: boolean } = {} -- quem tem novidade em casa: a mala destrancada, a parada pronta do túnel
 local lastWallet: number? = nil
 local lastCounts: { [string]: number } = {}
 local characterConns: { RBXScriptConnection } = {}
@@ -666,8 +667,9 @@ function Hud.SetStockHidden(hidden: boolean)
 	end
 end
 
-function Hud.News(on: boolean)
-	news = on
+function Hud.News(on: boolean, who: string?)
+	bells[who or "Malas"] = if on then true else nil -- cada um acende e apaga só o seu
+	news = next(bells) ~= nil
 	if badge then
 		badge.Visible = upgrade or news
 	end

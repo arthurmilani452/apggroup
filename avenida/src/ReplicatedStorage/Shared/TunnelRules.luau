@@ -15,6 +15,7 @@
 	  TunnelRules.Refuse(ask) -> motivo?        - pode viajar agora? nil = pode
 	  TunnelRules.Middle(zona) / Spot(pontos, zona)   - o x do meio da zona; o ponto dela mais perto dele
 	  TunnelRules.Saves(casa, bueiro, velocidade)     - quantos segundos antes a pessoa chega (a pé, da base até o bueiro, menos a viagem)
+	  TunnelRules.Span(segundos)                - o tempo de uma obra por extenso: "20 min", "3 h", "1 h 30 min"
 	  TunnelRules.Encode(state) / Decode(texto) - o que aparece no alçapão, num atributo do terreno (quem visita também vê)
 ]]
 
@@ -154,6 +155,12 @@ function TunnelRules.Saves(home: Point, spot: Point, speed: any): number
 	end
 	local walk = far(home.X, home.Z, mouth[1], mouth[2]) + far(mouth[1], mouth[2], spot.X, spot.Z)
 	return math.max(0, math.floor(walk / pace - C.Ride + 0.5))
+end
+
+function TunnelRules.Span(seconds: any): string
+	local minutes = math.ceil(whole(seconds) / 60)
+	local hours, rest = minutes // 60, minutes % 60
+	return if hours == 0 then rest .. " min" elseif rest == 0 then hours .. " h" else hours .. " h " .. rest .. " min"
 end
 
 ---------------------------------------------------------------------

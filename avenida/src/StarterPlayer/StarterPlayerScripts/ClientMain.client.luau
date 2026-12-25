@@ -419,6 +419,21 @@ if not malasLoaded then
 end
 NightCard.Extra = Malas.NightNote -- a linha da mala destrancada no cartão do cofre da noite
 PhonePanel.BaseTag = Malas.Tag -- o tempo dela na foto "Minha base" do mural
+-- TÚNEL DA CASA (Config.Tunnel): o alçapão do Doutor Tatu no salão, o mapa das linhas e a viagem no carrinho (uma variável só: o Luau aceita 200 aqui)
+local Tunnel = (function(): any
+	local loaded, module = pcall(function()
+		return require(script.Parent:WaitForChild("Tunnel")) :: any
+	end)
+	if not loaded then
+		warn("[ClientMain] Tunnel falhou ao carregar:", module)
+		return { Start = function() end, SetSnapshot = function() end, On = function() end }
+	end
+	local bag = Malas.NightNote
+	NightCard.Extra = function() -- a parada pronta e a mala destrancada dividem a linha do cartão do cofre da noite
+		return module.NightNote(bag)
+	end
+	return module
+end)()
 -- a loja de Robux e o que ela mostra na tela de todos (a festa, as danças, os rastros), a oferta na hora certa e a roda de danças
 local storeLoaded, StorePanel = pcall(function()
 	return require(script.Parent:WaitForChild("StorePanel"))
@@ -553,6 +568,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	NightCard.SetSnapshot(snapshot) -- com dinheiro no cofre da noite, o cartão entra na fila
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
 	pcall(Malas.SetSnapshot, snapshot) -- quanto cada mala trancada pagaria agora
+	pcall(Tunnel.SetSnapshot, snapshot) -- as paradas do túnel da casa, a obra e os segundos que cada uma poupa
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
 	pcall(SpeedFeel.Update, snapshot) -- a cor do vento é a da esteira
@@ -850,6 +866,11 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		end
 	elseif kind == "Dance" then
 		StoreFX.Dance(data)
+	elseif kind == "TunnelRide" or kind == "TunnelEnd" then -- o túnel da casa: alguém entrou no carrinho, ou a viagem acabou
+		local ok, err = pcall(Tunnel.On, kind, data)
+		if not ok then
+			warn("[ClientMain]", kind, "falhou:", err)
+		end
 	elseif kind == "EscapeAnim" then
 		EscapeFX.On(data)
 	elseif kind == "PoliceMove" then
@@ -1024,6 +1045,11 @@ for name, start in
 		TrophyShelf = TrophyShelf.Start,
 		Malas = function()
 			Malas.Start(Hud.News)
+		end,
+		Tunnel = function()
+			Tunnel.Start(function(on)
+				Hud.News(on, "Tunnel")
+			end)
 		end,
 		GoldLook = GoldLook.Start,
 		DoorFX = DoorFX.Start,
