@@ -30,7 +30,7 @@ from test_construcoes import _anchor_box, _color, _geom, _isolated, _parts_of  #
 
 ART_DIR = os.path.join(HERE, "..", "art", "obras")
 ART_SIZE = (1000, 400)  # a imagem da arte: 2,5 por 1, como a chapa (obras.TAPUME["art"]: 24 x 9,6)
-CLOSED = (6, 7, 8)  # as zonas fechadas do teste (Config.ActiveZones = 5, Config.ZoneCount = 8)
+CLOSED = (7, 8)  # as zonas fechadas do teste (Config.ActiveZones = 6, Config.ZoneCount = 8)
 
 # o Model em blocos de cada peça do canteiro -> os modelos da âncora dele, e quantos cada zona fechada tem (os lugares que o
 # construction sorteia: 2 de cada, um de cada lado)
@@ -278,8 +278,8 @@ def _overlap(a, b, eps=0.02):
 
 
 def test_barrier_shows_the_coming_zones(mapa):
-    """Revisão da Task 33: a barreira do fim da zona 5 é o tapume que o jogador vê da pista. Na face dela do lado da zona 5
-    (o Model BarrierArt), as artes das zonas fechadas (obras.ART: 6, 7 e 8, as mesmas imagens) ficam lado a lado, na ordem
+    """Revisão da Task 33: a barreira do fim da zona 6 é o tapume que o jogador vê da pista. Na face dela do lado da zona 6
+    (o Model BarrierArt), as artes das zonas fechadas (obras.ART: 7 e 8, as mesmas imagens) ficam lado a lado, na ordem
     em que as zonas vêm, da esquerda para a direita de quem olha da pista (para +X, a direita é +Z): a frente da chapa (o
     SurfaceGui na Front) olha a zona 5 (-X) e a direita da imagem é +Z (não fica espelhada). Visíveis, sem colisão, do
     tamanho de obras.BARRIER_ART na proporção da arte, na frente da barreira e das faixas, dentro da pista (longe das pistas
@@ -306,7 +306,7 @@ def test_barrier_shows_the_coming_zones(mapa):
         gui = p.find("Item[@class='SurfaceGui']")
         assert int(_prop(gui, "Face").text) == 5, "a arte fica na Front"
         _, axes, _ = _box(p)
-        assert [-a for a in axes[2]] == pytest.approx([-1, 0, 0], abs=1e-6), "a frente não olha a zona 5"
+        assert [-a for a in axes[2]] == pytest.approx([-1, 0, 0], abs=1e-6), "a frente não olha a zona 6"
         assert [-a for a in axes[0]] == pytest.approx([0, 0, 1], abs=1e-6), "a imagem fica espelhada"
         t = _prop(p, "Transparency")
         assert (t is None or float(t.text) == 0) and not _flag(p, "CanCollide")

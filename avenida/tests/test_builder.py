@@ -19,6 +19,7 @@ import shops as shops_mod  # noqa: E402
 import bases  # noqa: E402
 import boats  # noqa: E402
 import carros  # noqa: E402
+import cofrao  # noqa: E402
 import common  # noqa: E402
 import ground as ground_mod  # noqa: E402
 import ruas  # noqa: E402
@@ -393,7 +394,7 @@ def test_each_part_draws_from_its_own_seed(monkeypatch, part):
         return rows, varied
 
     normal, shifted = build(False), build(True)
-    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops", "BigHeists", "SmallShops", "Police"]
+    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops", "BigHeists", "SmallShops", "Police", "Trem"]
     rows0, varied0 = flat(*normal)
     rows1, varied1 = flat(*shifted)
     assert varied0 and varied1 and varied0 != varied1, part  # a parte foi achada e o sorteio a mais mudou ela
@@ -1749,7 +1750,7 @@ def _models_json():
 
 # o mesmo do test_blender_models: os modelos das lojinhas e das lojas grandes por dentro que ainda não estão no models.json (esvazia
 # sozinho quando eles chegam). A conta de triângulos não os pula: usa o máximo do contrato de cada um
-MODEL_LIMITS = {**small_shops.max_triangles(), **interiors.max_triangles()}
+MODEL_LIMITS = {**small_shops.max_triangles(), **interiors.max_triangles(), **cofrao.max_triangles()}
 PENDING_MODELS = frozenset(MODEL_LIMITS) - set(_models_json())
 
 
@@ -2735,7 +2736,7 @@ import props  # noqa: E402
 from rbxlx import Inst  # noqa: E402
 
 # o Model em blocos de cada marco -> o modelo do Blender (landmarks.MODELS)
-LANDMARKS = {"ClockTower": "TorreRelogio", "FerrisWheel": "RodaGigante", "Windmill": "Moinho", "NeonSpire": "TorreNeon",
+LANDMARKS = {"ClockTower": "TorreRelogio", "Windmill": "Moinho", "NeonSpire": "TorreNeon",  # (a roda-gigante: tests/test_roda.py)
              "Obelisk": "Obelisco", "GasPylon": "TotemPosto"}
 # as peças em blocos dos marcos (o "TowerRoof" também é o telhado da torre do salva-vidas da Praia: fica de fora)
 LANDMARK_BLOCKS = {
@@ -2763,8 +2764,8 @@ def _check_hitboxes(holder, want, scale=1.0):
 
 
 def test_landmarks_are_anchors(tmp_path):
-    """Os 6 marcos das zonas são âncoras do modelo deles (landmarks.MODELS), cada um uma vez, com a Anchor no chão: só as
-    Hitboxes da base (landmarks.solid_boxes) colidem; a roda e as pás têm Spin = "<rótulo>:<rpm>" e o relógio Clock = true;
+    """Os 5 marcos das zonas são âncoras do modelo deles (landmarks.MODELS), cada um uma vez, com a Anchor no chão: só as
+    Hitboxes da base (landmarks.solid_boxes) colidem; as pás têm Spin = "<rótulo>:<rpm>" e o relógio Clock = true;
     cada peça que se mexe tem Pivot_<Rótulo> e Axis_<Rótulo> (o landmarks.SPIN, que o models.json também grava); a água do
     chafariz, Alpha_. Nenhuma peça em blocos de marco fica fora da âncora."""
     ws = _workspace(tmp_path)
@@ -2795,7 +2796,7 @@ def test_landmarks_are_anchors(tmp_path):
         for part, (point, axis) in spins.items():
             assert attrs[f"Pivot_{part}"] == pytest.approx(point, abs=1e-4), (model, part)
             assert attrs[f"Axis_{part}"] == pytest.approx(axis, abs=1e-6), (model, part)
-        assert attrs.get("Spin") == {"RodaGigante": "Roda:0.5", "Moinho": "Pas:3"}.get(model), (model, attrs.get("Spin"))
+        assert attrs.get("Spin") == {"Moinho": "Pas:3"}.get(model), (model, attrs.get("Spin"))
         assert attrs.get("Clock") is (True if model == "TorreRelogio" else None), (model, attrs.get("Clock"))
         alphas = {k[6:]: v for k, v in attrs.items() if k.startswith("Alpha_")}
         assert alphas == landmarks.ALPHAS.get(model, {}), (model, alphas)
@@ -3258,9 +3259,10 @@ def _critter_spots(ws):
 def test_critter_spots(tmp_path):
     """Task 35 (spec A.9 item 3): os lugares dos bichinhos são peças fantasmas na pasta Workspace.Map.Critters (sem colisão,
     toque nem consulta, invisíveis, ancoradas, sem giro), com o fundo no chão: CRITTERS["flocks"] Pombos (o chão de um bando,
-    flock x flock) no piso da praça e CRITTERS["sands"] Areia (sand) de cada lado da avenida, na Praia, no topo da camada em
+    flock x flock) no piso da praça, mais os do Centro Financeiro (financeiro.PIGEONS) na grama dele, e CRITTERS["sands"] Areia (sand) de cada lado da avenida, na Praia, no topo da camada em
     xadrez (a areia). Um lugar não encosta no outro. Que ficam livres, longe das pistas e em cima da areia de terreno de verdade é
     o critters_spec (Lune) que confere, no lugar gerado."""
+    import financeiro
     import world
     W = world.CRITTERS
     ws = _workspace(tmp_path)
@@ -3268,7 +3270,9 @@ def test_critter_spots(tmp_path):
     spots = _critter_spots(ws)
     flocks = [s for s in spots if s[1] == "Pombos"]
     sands = [s for s in spots if s[1] == "Areia"]
-    assert len(flocks) == W["flocks"] and len(sands) == 2 * W["sands"], [(s[1], s[2]) for s in spots]
+    suits = [s for s in flocks if (s[2][0], s[2][2]) in financeiro.PIGEONS]
+    assert len(suits) == len(financeiro.PIGEONS) == 1 and all(world.zone_of(s[2][0]) == 6 for s in suits)
+    assert len(flocks) == W["flocks"] + len(suits) and len(sands) == 2 * W["sands"], [(s[1], s[2]) for s in spots]
     assert len(spots) == len(flocks) + len(sands)
     x0 = world.zone_x0(2)
     for item, name, p, half, g in spots:
@@ -3279,6 +3283,9 @@ def test_critter_spots(tmp_path):
         assert abs(axes[0][0] - 1) < 1e-9 and abs(axes[1][1] - 1) < 1e-9, where  # sem giro
         if name == "Pombos":
             assert half[0] == half[2] == W["flock"] / 2, where
+            if (p[0], p[2]) in financeiro.PIGEONS:
+                assert abs(g - (common.TERRAIN["Top"] + 0.05)) < 1e-9 and abs(p[2]) - half[2] > world.WALK1, where  # na grama, fora da calçada
+                continue
             assert math.hypot(p[0], p[2]) + math.hypot(half[0], half[2]) <= common.MAP["PlazaRadius"] - 1, where
             assert 0.1 <= g <= 0.31, where  # o piso da praça (anéis de 0,15 a 0,30)
         else:

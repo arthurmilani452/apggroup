@@ -12,6 +12,7 @@ balaustrada inteira):
   Deserto (3)       asfalto queimado com a areia entrando, poste de tronco com lampião; cacto e o cacto que aluga sombra
   Bairro Nobre (5)  calçada de pedra clara com losango dourado, poste dourado de globo; canteiro no pé das palmeiras, dois varais de
                     luz e o vira-lata caramelo de ouro
+  Financeiro (6)    calçada de pedra clara, poste de moeda com o braço de rabo de porco; o resto do bairro está no financeiro.py
 Nada muda na largura, na colisão da rua, nas faixas, nas portas, nas pistas dos pedestres nem no trânsito: o que sai sorteia o mesmo
 (decor.skipped) e o que entra não sorteia, vem depois de tudo e fica fora da calçada (menos o orelhão, no lugar de um hidrante) e da
 boca das ruazinhas.
@@ -39,6 +40,8 @@ GROUND = {
             walk=dict(image=None, tile=(4.7, 4.7), plain=(230, 186, 136))),
     5: dict(line=(255, 252, 242), dash=(255, 208, 92),
             walk=dict(image="calcada_nobre", tile=(7.0, WALK_W), plain=(248, 240, 224))),
+    6: dict(line=(250, 248, 242), dash=(255, 208, 92),
+            walk=dict(image=None, tile=(4.7, 4.7), plain=(226, 221, 212))),
 }
 # A areia que entra no asfalto do Deserto: uma faixa invisível com a imagem (areia no meio, línguas dos dois lados), centrada na sarjeta (que
 # ela tapa): a metade de fora fica dentro do meio-fio, e a de dentro é a areia que se vê. Só entra com a imagem enviada.
@@ -50,10 +53,11 @@ LAMPS = {
     2: dict(model="PostePraia", pole=(222, 194, 116)),
     3: dict(model="PosteDeserto", pole=(134, 88, 56)),
     5: dict(model="PosteNobre", pole=(236, 178, 62)),
+    6: dict(model="PosteFinanceiro", pole=(26, 40, 82)),
 }
 BENCH = {  # as cores do banco (madeira, ferro)
     1: ((64, 150, 92), (244, 240, 230)), 2: ((250, 248, 240), (46, 196, 204)), 3: ((206, 130, 76), (98, 66, 50)),
-    5: ((252, 248, 238), (222, 170, 68)),
+    5: ((252, 248, 238), (222, 170, 68)), 6: ((120, 78, 52), (40, 52, 92)),
 }
 
 # O que sai da calçada (desenhado de mentira, para gastar os mesmos sorteios): {zona: tipos}
@@ -124,6 +128,7 @@ SKY = dict(image="lua", moon=23.0, stars=5000)
 
 MODELS = {  # triângulos (desenhados) no máximo
     "PosteBairro": dict(tris=900), "PostePraia": dict(tris=700), "PosteDeserto": dict(tris=700), "PosteNobre": dict(tris=960),
+    "PosteFinanceiro": dict(tris=960),
     "Bandeirinhas": dict(tris=900), "Orelhao": dict(tris=1200), "VaralRoupa": dict(tris=1200),
     "ChineloPerdido": dict(tris=800), "CactoChapeu": dict(tris=1200), "CarameloOuro": dict(tris=1500),
 }

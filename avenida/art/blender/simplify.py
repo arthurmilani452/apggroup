@@ -21,9 +21,12 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "Coroa": None,
             # o Natal (Natal.py): o jogador encosta neles, e as listras de duas cores dividem a mesma beirada
             "BengalaDoce": None, "BonecoNeve": None, "GorroNatal": None, "LadraoNoel": None, "VaralNatal": None,
+            "Serpentina": None,  # a Praça do mês (PracaMes.py): fita de papel, que não tem o que alisar
             # as entradas das zonas (Entradas.py): em cima da rua, vistas a mais de 40 studs. As duas primeiras aparecem juntas no pior lugar
             # da avenida para o celular: o alívio é mais forte nelas, menos no nome (Model.crisp)
             "ArcoBairro": 140, "ArcoPraia": 140, "ArcoDeserto": 60, "ArcoNeon": 60, "ArcoNobre": 60, "ArcoObra": 60,
+            # o Banco Cofrão (Cofrao.py): na porta e nas colunas se encosta; o porco e o nome ficam a mais de 40 studs de quem está na praça
+            "CofraoPredio": 15, "CofraoPraca": 15, "CofraoPorco": 45, "CofraoNome": 45, "ArcoFinanceiro": 60, "TorreFinanceira": 50,
             "Rua": None,  # a rua nova (RuaNova.py): já nasce leve, e o relevo de 0,03 da tinta, do remendo e da tampa é menor que a tolerância
             "Helicoptero": None,  # a cena de abertura chega bem perto, e é uma cópia só
             "CarroForte": 25,  # a turma bate nele de perto; também é uma cópia só
@@ -34,6 +37,9 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             # por dentro e de pertinho: lojas, museu, bases
             "Dentro": 15, "Balcao": 15, "Piso": 15, "Salao": 15, "Vivo": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,
             "Casa3": 15, "Casa4": 15, "CasaDentro": 15, "Cofre": 15, "Farm": 15, "Esteira": 15,
+            # a mala trancada (Malas.py e MalasAchados.py): a câmera da cena chega de pertinho
+            "MalaBancada": 15, "MalaComum": None, "MalaRara": None, "MalaEpica": None, "MalaLendaria": None, "ZeGazua": None, "Achado": None,
+            "Gazua": None,
             # as lojinhas novas: os itens do pedestal e os móveis (a MesaSorvete antes da Mesa, que é a montanha)
             "PaoFrances": None, "BoloMorango": None, "SonhoOuro": None, "Picole": None, "MilkShake": None, "SorveteDiamante": None,
             "Piao": None, "RoboCorda": None, "UrsoGigante": None, "FichasArcade": None, "CartuchoRaro": None, "PeluciaGarra": None,
@@ -41,7 +47,12 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "MesaSorvete": 15, "EstanteBrinquedos": 15, "TremBrinquedo": 15, "Fliperama": 15, "MaquinaGarra": 15, "RelogioPendulo": 15,
             "Maquina": 15,  # as de dinheiro da base (a MaquinaGarra vem antes)
             "BalcaoRelojoeiro": 15,
+            # o trem do Deserto: corre-se por dentro dele, e o condutor se vê de pertinho (o TremBrinquedo vem antes)
+            "TremTatu": None, "TremPalpebra": None, "TremZ": None, "TremCorreioDentro": 15, "TremRestauranteDentro": 15, "TremLeitoDentro": 15,
             "Sala": 15, "Mesao": 15, "Vivo": 15,  # as lojinhas por dentro (o Mesao também antes da Mesa)
+            # a mala trancada (Malas.py e MalasAchados.py): a câmera da cena chega de pertinho (a MalaBancada antes das malas)
+            "MalaBancada": 15, "MalaComum": None, "MalaRara": None, "MalaEpica": None, "MalaLendaria": None, "ZeGazua": None, "Achado": None,
+            "Gazua": None,
             # atrás das cercas e no horizonte
             "CasinhaBairro": 50, "Mansao": 50, "Predio": 50, "Montanha": 100, "Mesa": 100, "Morro": 100, "Vulcao": 100,
             "TorreHorizonte": 100}

@@ -34,7 +34,7 @@ Config.Map = {
 	ZoneLength = 240,
 	ZoneWidth = 262,
 	ZoneCount = 8,
-	ActiveZones = 5, -- no teste, só as zonas 1 a 5 funcionam
+	ActiveZones = 6, -- as zonas abertas: a Montanha Nevada e o Vulcão ainda estão em obra
 }
 
 ---------------------------------------------------------------------
@@ -507,7 +507,7 @@ Config.MuseumUI = {
 -- de quanto em quanto tempo entra um quadro; In e Out = entrar e sair (s); PoliceDistance = com policial a menos disto, não tem cena
 -- (studs); W, H e Gap = cada quadro e o espaço entre eles, em pixels da tela de referência
 Config.Comic = {
-	DisplayOrder = 23, Seconds = 3.4, Step = 0.5, In = 0.25, Out = 0.2, PoliceDistance = 45, W = 340, H = 300, Gap = 16,
+	DisplayOrder = 23, Seconds = 3.4, Step = 0.5, In = 0.25, Out = 0.2, PoliceDistance = 60, W = 340, H = 300, Gap = 16,
 	Models = { Place = "MuseuPredio", Prize = "MuseuReliquia", Police = "Viatura" },
 }
 
@@ -727,7 +727,7 @@ Config.GuardAI = {
 	AgentRadius = 2, -- tamanho do segurança para o PathfindingService (studs)
 	AgentHeight = 6, -- o corpo R15 tem até ~5,7 de altura (o da Joalheria, maior); o chapéu não colide
 }
--- Polícia (parte C; plano 2026-12-18-avenida-fase3-parteC-policia): policiais a pé nas calçadas das zonas 2 a 5, que
+-- Polícia (parte C; plano 2026-12-18-avenida-fase3-parteC-policia): policiais a pé nas calçadas das zonas 2 a 6, que
 -- perseguem quem carrega malote ou item. PerZone = quantos por zona (nenhum na 1, a do tutorial); Max = teto no servidor;
 -- Speed = WalkSpeed por zona (C-1: quem foge precisa de esteira alta, ver PoliceRules.LevelToEscape); Health, Damage e
 -- Cooldown do cassetete e Reach = até onde ele alcança (studs; o dos seguranças das lojas é o GuardAI.AttackReach); ChaseRadius = até onde
@@ -735,14 +735,14 @@ Config.GuardAI = {
 -- Reinforce = quantos policiais livres de uma zona vizinha vêm quando o alarme toca; WakeCheck = de quanto em quanto tempo
 -- confere se há jogador na zona ou nas vizinhas (C-5, patrulha parada) (s)
 Config.Police = {
-	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2 },
-	Max = 8,
-	Speed = { [2] = 14, [3] = 18, [4] = 22, [5] = 26, [6] = 30 }, -- a zona 6 abre depois (ela ainda não tem PerZone)
+	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2, [6] = 2 },
+	Max = 9,
+	Speed = { [2] = 14, [3] = 18, [4] = 22, [5] = 26, [6] = 30 },
 	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 4 chinelos, no Deserto com 3 tacos, na
-	-- Neon com 3 pés de cabra); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria: 5 na Praia, 4 no Deserto e na Neon, 3 no
-	-- Bairro Nobre). A fuga com estes números está no tests/policefuga_spec
-	Health = { [2] = 32, [3] = 44, [4] = 60, [5] = 80 },
-	Damage = { [2] = 20, [3] = 25, [4] = 25, [5] = 34 },
+	-- Neon com 3 pés de cabra e no Centro Financeiro com 3 tacos de alumínio); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria:
+	-- 5 na Praia, 4 no Deserto e na Neon, 3 no Bairro Nobre e no Centro Financeiro). A fuga com estes números está no tests/policefuga_spec
+	Health = { [2] = 32, [3] = 44, [4] = 60, [5] = 80, [6] = 100 },
+	Damage = { [2] = 20, [3] = 25, [4] = 25, [5] = 34, [6] = 40 },
 	Cooldown = 1.2,
 	Reach = 6,
 	ChaseRadius = 60,
@@ -772,8 +772,8 @@ Config.Police = {
 	--   vaga e a derrapada de atravessar (s); Stay = parada na rua (s); Rest = o descanso dela (s); Ahead = a que distância da pessoa
 	--   (mais perto, mais longe) e Gap = quanto ela ainda tem de faltar quando a viatura para (studs); Lane = a faixa em que anda e Mid = o
 	--   mais longe do meio que ela para (|z|); Edge = longe do começo e do fim da zona; Clear = a folga em volta dela
-	Car = { After = 10, Rich = 4, Rarity = { Epico = true, Lendario = true }, Speed = 68, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
-		Ahead = { 56, 128 }, Gap = 32, Lane = 6, Mid = 10.2, Edge = 14, Clear = 1.2 },
+	Car = { After = 10, Rich = 4, Rarity = { Epico = true, Lendario = true }, Speed = 76, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
+		Ahead = { 56, 128 }, Gap = 36, Lane = 6, Mid = 10.2, Edge = 14, Clear = 1.2 },
 	-- quem desiste para com as mãos no joelho, bufando (s); Mark = até onde se vê o "!" do bote (studs) e a altura dele em cima da cabeça. Moods =
 	-- o desenhinho (Config.Mood) de cada momento, e MoodGap = o respiro de cada policial entre um e outro (s): ninguém da rua fala com texto
 	Pant = 3.2,
@@ -781,7 +781,7 @@ Config.Police = {
 	Moods = { Start = "Susto", Chase = "Bravo", Cut = "Bravo", Miss = "Suor", Caught = "Algema", Quit = "Suor" },
 	MoodGap = 5,
 	-- o jeito de cada um (o corpo, no GuardLook.Kinds): quem fica em cada zona, na ordem do número dele
-	Crew = { [2] = { "Novato" }, [3] = { "Coxinha", "Magrela" }, [4] = { "Lurdinha", "Bigode" }, [5] = { "Bigode", "Coxinha" } },
+	Crew = { [2] = { "Novato" }, [3] = { "Coxinha", "Magrela" }, [4] = { "Lurdinha", "Bigode" }, [5] = { "Bigode", "Coxinha" }, [6] = { "Lurdinha", "Magrela" } },
 	-- a tela de quem é perseguido (StarterPlayerScripts/ChaseScreen; contas no Shared/ChaseLook): Far e Close = longe disso não há tensão e
 	--   mais perto que isso ela é toda (studs); Ease = segundos para subir ou descer inteira; a beirada, azul de um lado e vermelha do outro:
 	--   Width = a grossura (fração do lado menor), Bright e Dim = a transparência no pico e no vale (LowBright com "gráficos leves"), Still =
@@ -832,8 +832,8 @@ Config.Armored = {
 	Warn = 30, Counter = 60, -- o aviso curto, tanto antes de ele sair; o contador do canto, só no último minuto até ele parar
 	Size = { Long = 13.5, Wide = 6.6, High = 7.8 }, -- a caixa dele: é onde se bate
 	-- o caminho: sai pelo meio do portão, vem pela mão dele (Z = -Lane), encosta na baia da praça e volta pela outra mão, dando a volta com raio Turn
-	Path = { Gate = 1254, Clear = 1230, Merge = 1190, Lane = 5, Mouth = 75, Bay = 50, BayZ = 8, Park = 35.5, Turn = 6.5 },
-	Speed = { Gate = 7, GateLong = 40, Road = 24, Turn = 10, Home = 32, Up = 10, Down = 14, Crawl = 2.5, Push = 8 },
+	Path = { Gate = 1494, Clear = 1470, Merge = 1430, Lane = 5, Mouth = 75, Bay = 50, BayZ = 8, Park = 35.5, Turn = 6.5 },
+	Speed = { Gate = 7, GateLong = 40, Road = 28, Turn = 10, Home = 38, Up = 10, Down = 14, Crawl = 2.5, Push = 8 },
 	-- gente na frente (Half para cada lado): ele freia a tempo, anda quase parado a Long dela e buzina; depois de Patience, segue devagar e a tela de cada um
 	-- põe o próprio boneco de lado (Slide studs/s). Nunca derruba nem machuca
 	Ahead = { Long = 8, Half = 4.4, Patience = 3, Slide = 26 },
@@ -871,7 +871,7 @@ Config.Armored.Look = {
 	Smoke = { Gap = 0.35, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 1.1, Speed = 5, Spread = 24, Size = { 0.7, 2.6 }, Alpha = 0.35, Color = { 90, 94, 110 }, Glow = 0, Rise = 7, Drag = 2 },
 	Crumbs = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 8, Life = 0.6, Speed = 8, Spread = 60, Size = { 0.35, 0.1 }, Alpha = 0, Color = { 240, 178, 84 }, Glow = 0.1, Rise = -30, Drag = 1 },
 	-- o portão: o tapume enrola para cima como porta de garagem (só na tela), os cones saem da frente
-	Gate = { X = 1243, W = 11.6, H = 9.6, Post = 0.55, Time = 1.1, Shut = 1230, Back = 1175, Cones = 6, ConeStep = 4.2, Hop = 2.4, Far = 340, Dark = { 16, 16, 26 }, Frame = { 255, 200, 61 }, Band = { 40, 40, 48 } },
+	Gate = { X = 1483, W = 11.6, H = 9.6, Post = 0.55, Time = 1.1, Shut = 1470, Back = 1415, Cones = 6, ConeStep = 4.2, Hop = 2.4, Far = 340, Dark = { 16, 16, 26 }, Frame = { 255, 200, 61 }, Band = { 40, 40, 48 } },
 	Crown = { Size = 1.9, Up = 1.35, TagW = 200, TagH = 50, TagUp = 2.2 },
 }
 
@@ -892,7 +892,7 @@ Config.Escape = {
 	Smoke = { Price = 2500, Max = 3, Cloud = 6, Radius = 25, After = 4 },
 	Banana = { Price = 800, Max = 3, Slip = 2, Life = 20, OnGround = 2, Trigger = 1.5 },
 	Skate = { Price = 60000, Bonus = 6, FallTime = 3 },
-	Hide = { Max = 20, Grace = 1.5, Cooldown = 30, Seen = 8, Step = 4, PerZone = { 4, 6 }, Zones = { 2, 3, 4, 5 } },
+	Hide = { Max = 20, Grace = 1.5, Cooldown = 30, Seen = 8, Step = 4, PerZone = { 4, 6 }, Zones = { 2, 3, 4, 5, 6 } },
 	Sewer = { Travel = 2, Cooldown = 30, MinPerZone = 2 },
 	Cold = { Time = 10, Radius = 15 },
 	EscapedAfter = 15,
@@ -1305,7 +1305,6 @@ Config.Terrain = {
 		Ground = { 226, 146, 72 },
 		Sandstone = { 196, 112, 76 },
 		Asphalt = { 38, 38, 50 },
-		Limestone = { 122, 130, 148 },
 		Snow = { 240, 245, 255 },
 		Rock = { 140, 152, 172 },
 		Basalt = { 58, 40, 40 },
@@ -1320,7 +1319,7 @@ Config.Terrain = {
 		{ Floor = "Ground", Patch = "Sandstone", Patches = 14, Hill = "Sandstone" },
 		{ Floor = "Asphalt" },
 		{ Floor = "LeafyGrass", Hill = "LeafyGrass" }, -- gramado aparado (sem grama animada)
-		{ Floor = "Limestone" }, -- pedra cinza lisa (o Concrete do Roblox arredonda a altura)
+		{ Floor = "LeafyGrass" }, -- gramado aparado, como o do Bairro Nobre
 		{ Floor = "Snow", Patch = "Rock", Patches = 8, Hill = "Snow" },
 		{ Floor = "Mud", Patch = "CrackedLava", Patches = 8, Hill = "Basalt" }, -- chão escuro liso (Basalt é ondulado)
 	},
@@ -1547,11 +1546,12 @@ Config.Sounds = {
 
 -- Som de fundo de cada lugar (StarterPlayerScripts/Ambience, Task 23): um laço por zona, só na tela de cada jogador. Zones é pelo
 -- NÚMERO da zona (o do ZoneLight.Current(): 0 = praça, depois a ordem do Config.Zones: 1 Bairro, 2 Praia, 3 Deserto, 4 Cidade Neon,
--- 5 Bairro Nobre) e dá a chave som_<nome> do Shared/AssetIds (os arquivos de avenida/art/sons, feitos pelo make.py de lá). Zona
+-- 5 Bairro Nobre, 6 Centro Financeiro, com a rua e a buzina de longe do Bairro) e dá a chave som_<nome> do Shared/AssetIds (os arquivos de
+-- avenida/art/sons, feitos pelo make.py de lá). Zona
 -- sem entrada (as que estão em obra) ou som ainda sem ID = silêncio. Volume (0 a 1) baixo de propósito, embaixo dos efeitos
 -- (Config.Sounds.Volume); Fade = a troca de um som para o outro (s), e o botão "Som de fundo" dos Ajustes (atributo AmbienceOff do
 -- jogador) desce a 0 e volta no mesmo tempo. Os números ficam escritos ([1] = ...) para a tabela não misturar lista e dicionário.
-Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = "som_bairro", [2] = "som_praia", [3] = "som_deserto", [4] = "som_neon", [5] = "som_nobre" } }
+Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = "som_bairro", [2] = "som_praia", [3] = "som_deserto", [4] = "som_neon", [5] = "som_nobre", [6] = "som_bairro" } }
 
 -- Efeitos na tela (Remotes.Effect). Cores em {r, g, b}.
 Config.FX = {
@@ -2127,6 +2127,22 @@ Config.Trampoline = { Height = 30, CarryHeight = 8, Cooldown = 0.5, Reach = 7, D
 -- e outra; a raiz fica Hang studs abaixo do cabo (o builder/zipline.py tem o mesmo); Rate toques no prompt por segundo
 Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, Rate = 2 }
 
+-- A Roda das Frutas (a roda-gigante da Praia): Shared/WheelRides faz as contas; no servidor, o Game/Wheel; na tela, o StarterPlayerScripts/WheelRide.
+-- O tamanho dela vem do mapa (builder/fruit_wheel.py: os atributos do modelo FruitWheel). Graus, studs e segundos
+Config.Wheel = {
+	Idle = 3, -- vazia, o ritmo de sempre: uma volta em 2 minutos (graus/s)
+	Cruise = 16.5, Ramp = 15, -- com gente: a subida até o alto leva uns 12 s; a arrancada e a freada (graus/s²)
+	Lead = 0.25, -- o servidor avisa cada mudança do giro este tanto antes de ela valer: dá tempo de chegar em todas as telas
+	Load = 1.2, Unload = 0.9, -- a cabine espera embaixo enquanto a pessoa senta, e enquanto sai
+	Top = 7, -- parada lá em cima: a cena da avenida e o tempo de apertar o PULA!
+	Past = 50, -- o PULA! ainda vale até tantos graus depois do alto
+	Cooldown = 2, Rate = 2, Slack = 4, -- entre uma volta e outra; toques no prompt por segundo; a folga na distância do prompt
+	Swing = { Push = 2.8, Spring = 14, Drag = 1.1, Max = 1.8 }, -- o balanço da cabine: até Max graus (elas quase se encostam)
+	-- o voo de guarda-sol: Speed para a frente, caindo Fall por segundo, depois de um pulinho (Hop, com Gravity até o guarda-sol segurar); vira Turn
+	-- graus/s. O servidor confere com folga: Slack studs de distância, High de altura e Late segundos
+	Fly = { Speed = 34, Fall = 9, Hop = 14, Gravity = 40, Turn = 90, Slack = 24, High = 9, Late = 2.5 },
+}
+
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
@@ -2225,7 +2241,7 @@ Config.Cutscenes = {
 		Stamp = { X = 578, Y = 34, W = 142, H = 54, Rotation = 12 }, -- o selo BETA no logo (o centro dele; a tela de carregamento tem o mesmo)
 		Gold = { 255, 200, 61 },
 		-- os dois voos passam por cima dos arcos das zonas (até 54,7 de altura) e longe dos letreiros gigantes das lojas (test_letreiros.py)
-		-- voo longo (primeira vez, ~9 s): praça -> avenida até a zona 5 -> volta -> desce até o terreno do jogador
+		-- voo longo (primeira vez, ~9 s): praça -> avenida até o fim -> volta -> desce até o terreno do jogador
 		Long = {
 			{ Pos = { -70, 46, -90 }, Look = { 40, 8, 0 }, Time = 0 },
 			{ Pos = { 300, 60, 0 }, Look = { 640, 14, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
@@ -2427,7 +2443,7 @@ Config.Cheer = {
 Config.ZoneTitle = {
 	Check = 0.4, In = 0.22, Hold = 1.5, Out = 0.3, Y = 0.36, W = 760, DisplayOrder = 21,
 	Name = 92, Joke = 30, Tip = 24, Tilt = -3, Paper = { 246, 238, 206 }, Ink = { 44, 34, 52 },
-	Colors = { { 120, 214, 98 }, { 74, 208, 236 }, { 255, 176, 70 }, { 238, 96, 214 }, { 255, 214, 84 } },
+	Colors = { { 120, 214, 98 }, { 74, 208, 236 }, { 255, 176, 70 }, { 238, 96, 214 }, { 255, 214, 84 }, { 116, 186, 255 } },
 }
 
 -- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): a fuga da polícia que passa uma vez, para quem entra
@@ -2689,8 +2705,6 @@ Config.Models = {
 	BoloMorango = 87631792158720,
 	BombaFumaca = 84138354911833,
 	BonecoNeve = 103414555252265,
-	BonecoOlindaLadrao = 0, -- Praça do mês, Carnaval (art/blender/PracaMes.py)
-	BonecoOlindaPolicial = 0,
 	Cachorro = 100005246990168,
 	Cacto = 138211133684625,
 	CactoChapeu = 127720645470811,
@@ -2748,6 +2762,19 @@ Config.Models = {
 	ChineloPerdido = 132528007929520,
 	CoberturaPosto = 89349889825753,
 	Cofre = 106528985791173,
+	-- o Banco Cofrão por fora e a rua dele (art/blender/Cofrao.py): 0 até o envio
+	ArcoFinanceiro = 0,
+	CofraoNome = 0,
+	CofraoPorco = 0,
+	CofraoPraca = 0,
+	CofraoPredio = 0,
+	PosteFinanceiro = 0,
+	TorreFinanceira1 = 0,
+	TorreFinanceira2 = 0,
+	TorreFinanceira3 = 0,
+	TorreFinanceira4 = 0,
+	VasoFinanceiro = 0,
+	-- fim do Banco Cofrão por fora
 	ColeteFBI = 113513466322845,
 	ColetePolicia = 109002263793712,
 	Cone = 128025120667946,
@@ -2820,6 +2847,8 @@ Config.Models = {
 	GazuaFerro = 0,
 	GazuaMartelo = 0,
 	Geringonca = 94953730455320,
+	GiganteLadrao = 0, -- Praça do mês, Carnaval (art/blender/PracaMes.py)
+	GigantePolicial = 0,
 	Golfinho = 77034306272927,
 	GorroNatal = 137448512464907,
 	Gota = 134773736340047,
@@ -3032,7 +3061,6 @@ Config.Models = {
 	RelogioCuco = 99664764756786,
 	RelogioPendulo = 110937647290185,
 	RoboCorda = 109796312351853,
-	RodaGigante = 128605075184123,
 	RuaAgua = 0,
 	RuaBocaLobo = 0,
 	RuaBueiro = 0,
@@ -3096,6 +3124,22 @@ Config.Models = {
 	TravaVazia = 129952656753608,
 	Trave = 124665154223167,
 	TremBrinquedo = 140103307276508,
+	TremCarga = 0,
+	TremCorreio = 0,
+	TremCorreioDentro = 0,
+	TremDuna = 0,
+	TremLeito = 0,
+	TremLeitoDentro = 0,
+	TremLoco = 0,
+	TremPalpebra = 0,
+	TremPassagem = 0,
+	TremPorta = 0,
+	TremRestaurante = 0,
+	TremRestauranteDentro = 0,
+	TremTatu = 0,
+	TremTouca = 0,
+	TremTrilho = 0,
+	TremZ = 0,
 	TrioEletrico = 0, -- Praça do mês, Carnaval
 	TufoFlores = 134317653790218,
 	UrsoGigante = 127985395629115,
@@ -3132,6 +3176,24 @@ Config.Models = {
 	VivoRelojoaria = 0,
 	VivoRelojoaria2 = 0,
 	ZeGazua = 0,
+	-- a corrida (art/blender/Corrida.py): 0 = ainda não enviado
+	PorticoLargada = 0,
+	PorticoChegada = 0,
+	Podio = 0,
+	CronometroPlaca = 0,
+	CapivaraJuiza = 0,
+	-- a Roda das Frutas (art/blender/RodaFrutas.py, builder/fruit_wheel.py): a roda, o deck, o siri, as seis cabines e o guarda-sol de quem pula.
+	-- 0 = ainda não enviado: ficam os blocos
+	RodaFrutas = 0,
+	RodaBase = 0,
+	SiriRoda = 0,
+	CabineAbacaxi = 0,
+	CabineCaju = 0,
+	CabineCoco = 0,
+	CabineLimao = 0,
+	CabineManga = 0,
+	CabineMelancia = 0,
+	GuardaSolVoo = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -3268,12 +3330,13 @@ Config.Weather = {
 	},
 }
 
--- Clima maluco (as contas no Shared/ClimaRules; Game/Clima manda; StarterPlayerScripts/ClimaFX desenha): a cada Every segundos, no meio do caminho
--- entre dois carros-fortes (os dele são em 150 + 600n) e antes de as lojas encherem, o mapa muda por Long segundos. Order = a fila, sempre a mesma
+-- Clima maluco (as contas no Shared/ClimaRules; Game/Clima manda; StarterPlayerScripts/ClimaFX desenha): a cada Every segundos, entre a corrida e o
+-- carro-forte seguinte, o mapa muda por Long segundos. Era no 450, a hora que agora é da corrida (Config.Race): ele entra quando ela já acabou e
+-- sai antes do aviso do carro-forte (race_spec confere que os três não se encostam). Order = a fila, sempre a mesma
 -- em todos os servidores (trocar de servidor não adianta) e nunca com dois iguais seguidos, nem na emenda. Warn = o aviso engraçado, tanto antes;
 -- Counter = o contador junto do relógio das lojas, só no último minuto; Fade = a luz entra e sai devagar. Quem ainda está na lição não vê nada disto.
 Config.Clima = {
-	Every = 600, Offset = 450, Long = 120, Warn = 12, Counter = 60, Fade = 4,
+	Every = 600, Offset = 570, Long = 120, Warn = 12, Counter = 60, Fade = 4,
 	Order = { "Apagao", "Dinheiro", "Pastel", "Apagao", "Pastel", "Dinheiro" },
 	-- APAGÃO: "não pagaram a conta de luz". Escurece como noite sem lua, a rua apaga quarteirão por quarteirão, de longe para perto (Wave s, em Steps
 	-- vezes), e a câmera e o laser das lojas não funcionam. Light = o alvo do ZoneLight (Clock = a hora; Ambient e Outdoor = o claro da sombra; Moon =
@@ -3312,7 +3375,7 @@ Config.Clima = {
 	Dinheiro = {
 		Light = { Tint = { 247, 255, 234 }, Saturation = 0.34 },
 		Trips = 1, Least = 60, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
-		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1236, Half = 13 },
+		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1476, Half = 13 },
 		Chopper = {
 			Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Rotor = 900,
 			-- o caminho (ClimaRules.Height): por cima do arco de cada zona (High na distância Flat dele, descendo em Ramp studs) e, na zona Under.Zone, por
@@ -3323,6 +3386,43 @@ Config.Clima = {
 		-- pegar, e encolhem perto da câmera (de Clear[2] a Clear[1] studs), para nenhuma passar na frente da tela
 		Fall = { Bills = 26, Low = 9, Time = 3.4, Wide = 15, Size = { 1.5, 0.07, 0.72 }, Color = { 84, 206, 104 }, Pale = { 206, 255, 210 }, Stop = 3.2, Clear = { 12, 20 } },
 	},
+}
+
+---------------------------------------------------------------------
+-- A CORRIDA DO CAMBURÃO (as contas no Shared/RaceRules; Game/Race manda; RaceScreen, RaceScene e RaceFX desenham): a cada Every segundos uma perua
+-- velha leva quem quiser até o fim da avenida, e todo mundo corre de volta para a praça só com as pernas (a velocidade da esteira). Tempos em
+-- segundos, pelo relógio do servidor; distâncias em studs.
+---------------------------------------------------------------------
+Config.Race = {
+	Every = 600, Offset = 450, -- no meio do caminho entre dois carros-fortes (150 + 600n); o clima maluco vem depois (570)
+	Card = 60, -- o cartãozinho com o CORRER só aparece no último minuto
+	Tick = 10, -- e nos últimos segundos o número pula e faz tique
+	-- a largada: a câmera passa pelos corredores (Line) e vem o 3, 2, 1 (Count). O JÁ! é Line + Count depois da hora
+	Line = 4, Count = 3,
+	Limit = 90, Red = 15, -- do JÁ! até acabar para todo mundo; nos últimos Red o cronômetro fica vermelho e conta para trás
+	Stall = 10, -- quem não sai do lugar por tanto tempo não segura mais o pódio dos outros
+	Podium = { Wait = 1.5, Time = 5, Near = 90 }, -- quanto depois da última chegada, quanto dura, e até onde a pessoa ainda está "ali" para ver a cena
+	Fold = 2, -- os pórticos murcham
+	-- o percurso, pelo X do mundo: do fim da zona 5 até a boca da praça, pelo meio da pista. A linha é onde o pórtico inflável pisa: nestes dois
+	-- lugares os pés dele cabem na calçada sem nenhum poste, placa ou banco atravessando a perna (test_corrida.py confere)
+	From = 1219.5, To = 76,
+	Grid = { Behind = 4, Gap = 4.6, PerRow = 9, Back = 5 }, -- os lugares atrás da linha: um do lado do outro
+	-- LARGADA POR VEZ: quem corre mais espera Share da diferença para o mais lento, nunca mais que Most
+	Handicap = { Share = 0.6, Most = 14 },
+	-- ARRANCADA: um toque só, em volta do JÁ! de cada um (Early antes, Late depois: 0,35 s ao todo). Lag = quanto a rede pode atrasar o aviso
+	Dash = { Early = 0.1, Late = 0.25, Times = 1.25, Seconds = 3, Lag = 0.7 },
+	-- GARRAFINHAS: três fileiras por zona (Rows = em que parte da zona), cada uma em PerRow das faixas (Lanes, no Z; longe das viaturas paradas). Cada
+	-- um pega as suas. Reach é menos que meia faixa: correr reto pelo meio não pega nenhuma, tem de mirar
+	Bottle = { Rows = { 0.25, 0.5, 0.75 }, Lanes = { -12.5, -7.5, -2.5, 2.5, 7.5, 12.5 }, PerRow = 3, Reach = 2.4, Times = 1.2, Seconds = 2.5 },
+	-- a conferência do servidor: olha a cada Check; Slack = quanto alguém pode aparecer à frente do que as pernas dele dão (mais que isso, a corrida
+	-- dele não vale); Loose = a folga na linha de chegada
+	Check = 0.1, Slack = 30, Loose = 2,
+	-- o prêmio, em minutos da máquina de dinheiro da pessoa. Join = participou (correu pelo menos JoinPart do caminho) e não chegou a tempo; Own =
+	-- bateu o próprio tempo. As primeiras Full do dia pagam cheio; as outras, Rest disso
+	Prize = { Places = { 2.5, 1.8, 1.4 }, Finish = 0.9, Join = 0.4, JoinPart = 0.4, Own = 0.5, Full = 3, Rest = 0.25 },
+	Memory = "CorridaRecorde", -- o recorde do dia de todos os servidores mora no MemoryStore com este nome e some sozinho
+	Rate = 4, -- pedidos ao remoto Race por segundo por jogador
+	Event = "corrida", -- no Analytics: em que lugar chegou
 }
 
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador
@@ -3339,6 +3439,7 @@ Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 12, Speed = { 4, 6.
 -- número: Config.Pedestrians.Outfits é quantas são.
 --   Wear    o que se veste em cada parte: { peça do Body, cor da pessoa, peça soldada por cima, cor dela... }; a pessoa troca o que for diferente
 --   Turn    as peças que dão meia-volta no lado esquerdo
+--   Often   quem aparece mais numa zona, e quantas vezes mais que os outros: { [zona] = { Id = vezes } }
 --   People  Id, Name (só para as fotos), Model, Zones (as zonas dela; sem Zones anda em todas), Scale = { altura, largura }, Head = tamanho da cabeça, Colors,
 --           Wear, Scream = a boca do modelo dela (as outras trocam pela Susto do Body), Ball = a bola é uma peça solta, Clerk = também atende em loja
 --           (o Crowd) e Extras = a reserva em peças: { rótulo que começa pelo membro, forma, tamanho, onde (no quadro do membro), cor, giro, material };
@@ -3388,6 +3489,7 @@ Config.PedestrianLook = {
 		Shin = { "Canela", "Pants" },
 		Foot = { "Tenis", "Shoes", "Sola", "Sole" },
 	},
+	Often = { [6] = { Executivo = 3 } }, -- o Centro Financeiro é de quem anda de terno
 	People = {
 		{ -- anda em todas
 			Id = "Vo", Name = "Vó Cida", Model = "PedVo", Scale = { 0.84, 0.94 }, Head = 0.98, Clerk = true,
@@ -3484,7 +3586,7 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Madame", Name = "Dona Vivi", Model = "PedMadame", Zones = { 5 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true,
+			Id = "Madame", Name = "Dona Vivi", Model = "PedMadame", Zones = { 5, 6 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true,
 			Colors = { Skin = { 232, 182, 148 }, Shirt = { 18, 140, 110 }, Pants = { 18, 140, 110 }, Gloves = { 252, 246, 238 }, Shoes = { 240, 66, 74 } },
 			Wear = { Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
 			Extras = {
@@ -3690,8 +3792,9 @@ Config.PlazaMonth = {
 	--   Stage  o modelo que entra no lugar do chafariz, com o bicho que dá o presente em GiverAt (as Hitboxes do chafariz ficam embaixo dele)
 	--   Hits   a colisão do palco: { x, y, z, sx, sy, sz } no frame do modelo (y = 0 no pé do chafariz); com um 7º número = 1, cilindro em pé
 	--   Beat   as batidas por minuto; Movers: as peças que se mexem no ritmo, rótulo = { Pivot, Axis (iguais ao models.json), Turn (graus) ou
-	--          Slide (studs) para cada lado, Beats (batidas de cada vaivém), Phase (0 a 1) }
-	--   Lights as luzes de noite, como as da árvore; Scene: os enfeites em volta, no máximo 8: { modelo, x, y, z, giro em graus, escala }
+	--          Slide (studs), Move (o jeito: PlazaMonthRules.Motion), Beats (batidas de cada vaivém), Phase (0 a 1) }
+	--   Lights as luzes de noite, como as da árvore; Scene: os enfeites em volta, no máximo 8: { modelo, x, y, z, giro em graus, escala[,
+	--          largura e altura da colisão, um cilindro em pé] }
 	--   Gifts  o presente do dia n (na roda): Money = vezes o dinheiro acima, e uma ferramenta da fuga; Prize: o enfeite do 3º dia (Config.Store)
 	--   PlazaSound  o som de fundo da praça (sem a água do chafariz); Music: a música no palco, a chave no AssetIds ("" = nenhuma ainda)
 	Themes = {
@@ -3699,11 +3802,30 @@ Config.PlazaMonth = {
 			Id = "Carnaval2027", From = { 2027, 2, 9 }, To = { 2027, 2, 28 },
 			Name = "PLAZA_CARNAVAL", Giver = "PLAZA_CARNAVAL_GIVER",
 			Stage = "TrioEletrico",
-			Hits = {} :: { { number } },
+			-- a carroceria (dá para subir no palco e dançar com a banda), a frente, a cabine, a caixa em cima dela e a torre; de pé: a capivara,
+			-- o surdo dela, o pombo, o gato e o mastro
+			Hits = {
+				{ -2.75, 3.4, 0, 13.4, 4.8, 7.7 }, { 7.05, 3.3, 0, 6.4, 4.6, 7 }, { 6.5, 7.3, 0, 5.4, 3.4, 6.5 }, { 6.5, 10.25, 0, 3.8, 2.6, 5 }, { -7.35, 9.75, 0, 3.5, 7.8, 5.9 },
+				{ 0, 3.2, 7.3, 3, 4.4, 3, 1 }, { 0, 2.35, 9.35, 2.5, 2.7, 2.5, 1 }, { -3.45, 8, 1.5, 2.5, 4.4, 2.5, 1 }, { 2.5, 7.9, 1.75, 2.4, 4.2, 2.4, 1 }, { 0, 7.8, 0, 0.9, 4, 0.9, 1 },
+			} :: { { number } },
 			Beat = 104,
-			Movers = {} :: { [string]: any },
-			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = {} :: { { number } } },
-			Scene = {} :: { { any } },
+			Movers = {
+				Globo = { Pivot = { 0, 6.15, 0 }, Axis = { 0, 0, 1 }, Turn = 2.5, Move = "Sway", Beats = 8 },
+				CaixaF = { Pivot = { 0, 5.75, 0 }, Axis = { 0, 0, 1 }, Slide = 0.16, Move = "Kick", Beats = 1 },
+				CaixaT = { Pivot = { 0, 5.75, 0 }, Axis = { 0, 0, 1 }, Slide = -0.16, Move = "Kick", Beats = 1 },
+				Pombo = { Pivot = { -3.45, 5.75, 1.5 }, Axis = { 0, 0, 1 }, Turn = 6, Move = "Sway", Beats = 4 },
+				GatoBraco = { Pivot = { 3.2004, 7.92, 1.9243 }, Axis = { 0, 1, 0 }, Turn = 18, Move = "Up", Beats = 1 },
+				CapivaraBraco = { Pivot = { 1.1, 3.75, 7.55 }, Axis = { 0.528, -0.737, 0.423 }, Turn = 58, Move = "Down", Beats = 2 },
+				CapivaraCabeca = { Pivot = { 0, 4.3, 7.45 }, Axis = { 1, 0, 0 }, Turn = 5, Move = "Sway", Beats = 4, Phase = 0.25 },
+			} :: { [string]: any },
+			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = { { 0, 8, 15 }, { 15, 7, 2 }, { -14, 9, 0 }, { 0, 8, -14 } } :: { { number } } },
+			-- seis postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
+			-- gigantes de Olinda no gramado, um de cada lado, de frente para a avenida
+			Scene = {
+				{ "Serpentina", 30.915, 0.2, 27.836, 0, 1.071 }, { "Serpentina", 20.8, 0.2, 36.027, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
+				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", 10.767, 0.2, -40.183, 60, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
+				{ "GiganteLadrao", 36.77, 0, 36.77, -90, 1, 4, 9 }, { "GigantePolicial", 36.77, 0, -36.77, -90, 1, 4, 9 },
+			} :: { { any } },
 			Gifts = { { Money = 1, Banana = 1 }, { Money = 1, Smoke = 1 } },
 			Prize = "Penas",
 			PlazaSound = "som_bairro", Music = "",
@@ -4018,7 +4140,7 @@ Config.Store = {
 
 ---------------------------------------------------------------------
 -- O BANCO COFRÃO, na zona 6 (Shared/CofraoRules, Game/Cofrao, builder/cofrao.py, StarterPlayerScripts/CofraoScreen e CofraoWorld): um golpe
--- do servidor inteiro. Só existe com a zona 6 aberta (Config.Map.ActiveZones): antes disso não há prédio, golpe nem linha no celular.
+-- do servidor inteiro. Só existe com a zona 6 aberta (Config.Map.ActiveZones): sem ela não há prédio, golpe nem linha no celular.
 -- A conta do dinheiro, na escada das zonas 1 a 5 (o tests/cofrao_spec refaz):
 --   o caixa da loja grande de cada zona: 60, 300, 1.500, 8.000 e 40.000, umas 5 vezes a de antes   -> o caixa da zona 6 seria Register = 200.000
 --   por minuto de roubo (ida, segurar e volta, na velocidade de quem está naquela zona): 59, 213, 890, 4.260 e 19.500, umas 4,3 vezes a de
@@ -4117,7 +4239,7 @@ Config.UI.Prompt.Colors.PROMPT_COFRAO = "Red"
 Config.Malas = {
 	Order = { "Comum", "Rara", "Epica", "Lendaria" },
 	Slots = 3, Chance = 1 / 8, Pity = 12,
-	Zones = { { 75, 24, 1, 0 }, { 62, 32, 5, 1 }, { 50, 38, 10, 2 }, { 40, 40, 16, 4 }, { 30, 42, 21, 7 } },
+	Zones = { { 75, 24, 1, 0 }, { 62, 32, 5, 1 }, { 50, 38, 10, 2 }, { 40, 40, 16, 4 }, { 30, 42, 21, 7 }, { 30, 42, 21, 7 } }, -- (na 6 só há o Banco, que é dos Big)
 	Big = { MuseuSol = { 0, 40, 45, 15 }, Cofrao = { 0, 0, 60, 40 } } :: { [string]: { number } },
 	Start = { { At = 2, Kind = "Comum", Time = 180 }, { At = 5, Kind = "Rara" } } :: { { At: number, Kind: string, Time: number? } },
 	Kinds = {
@@ -4137,7 +4259,7 @@ Config.Malas = {
 	Prompt = 9,
 	PromptAt = { 3.4, -0.6 }, -- o ponto do botão no frame da bancada: a altura e o quanto na frente
 	Rate = 3, -- pedidos por segundo por jogador
-	Event = "mala_aberta", EventGot = "mala_guardada", EventFind = "achado", -- Analytics (campos: kind; o achado, find)
+	Event = "mala_aberta", EventGot = "mala_guardada", -- Analytics (campos: mala e, na aberta, o achado)
 }
 
 -- As poças da Cidade Neon (builder/neon_chao.py; as contas no Shared/PuddleRules, o servidor no Game/Puddles, a tela no PuddleFX): o policial
@@ -4160,5 +4282,109 @@ Config.Puddles = {
 }
 Config.FX.Shake.PuddleStep = 0
 Config.FX.Shake.PuddleSplash = 0
+-- A TELA E A CENA do Banco (StarterPlayerScripts: CofraoScreen desenha a placa, CofraoGame decide o que ela mostra, CofraoWorld mexe o prédio). Só
+-- o que se vê: nada daqui muda prêmio, tempo ou distância. Studs no quadro do prédio; tempos em segundos desde o começo da cena da porta
+Config.CofraoLook = {
+	-- a placa, num lugar só: no meio de baixo, Gap em cima das armas e do fôlego (tela de referência, 1280 x 720). W = com o botão; Slim = sem ele
+	Plate = {
+		W = 486, Slim = 372, H = 106, Gap = 10, Dial = 136, Button = { W = 152, H = 84 },
+		Fire = { 255, 98, 40 }, Cool = { 40, 164, 255 }, Zones = { Green = { 72, 200, 92 }, Yellow = { 255, 200, 40 }, Red = { 240, 58, 52 } },
+		Pips = 13, Hurry = 3, -- as pastilhas do mostrador; e os últimos segundos do relógio, em que o número pula
+	},
+	Rest = { W = 392, H = 50, Far = 58 }, -- a contagem de reabrir: só para quem está dentro ou a até Far da porta da rua
+	Watch = 58, -- com o cofre aberto, a contagem da porta fechando também aparece para quem está a até tanto da porta da rua
+	Stay = 2.5, -- quem está furando e dá um passo para trás não perde a placa: só a tantos studs além do que o servidor aceita
+	Wait = 0.7, -- o toque do ESFRIAR aparece na hora; sem a resposta do servidor nesse tempo, o ponteiro volta a dizer a verdade
+
+	-- a porta: as trancas recolhem em roda (uma a cada Step, em Time), o volante gira Turn graus, e a porta (Config.Cofrao.Door.Swing) vem depois.
+	-- Shut = fechando: as trancas batem nos últimos Shut segundos
+	Pins = { From = 0.25, Step = 0.07, Time = 0.22 }, Wheel = { From = 0.55, To = 1.55, Turn = 420 }, Shut = { From = 0.8, Step = 0.035, Time = 0.13 },
+	Sweep = 18.4, -- o raio da porta aberta em volta da dobradiça, com folga para o boneco: quem está no caminho é posto para fora dele
+	Slide = 15, -- studs por segundo em que a tela leva o próprio boneco
+
+	-- a furadeira (o tatuzão): Aside = onde ela espera com a porta aberta e para onde olha (graus); Leave = quando ela sai da frente
+	Drill = {
+		Model = "CofraoFuradeira", Aside = { -14.2, 0, 26.6 }, Turn = -78, Leave = { 0.15, 1.35 }, Hop = 0.55, Hops = 5,
+		Bit = { 0, 4.2, 0.4 }, Dial = { 0, 5.7, -3.62 }, DialTilt = 28, Sweep = 240, Spin = 900, Tremble = 0.035, Tip = { 0, 4.2, 1.2 },
+		Pitch = { 0.95, 1.7 }, -- o motor canta mais fino conforme esquenta
+		Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 2, Life = 0.9, Speed = 3, Spread = 24, Size = { 0.6, 2 }, Alpha = 0.5, Color = { 250, 250, 255 }, Rise = 5, Drag = 1.5 },
+		Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 4, Life = 0.35, Speed = 15, Spread = 55, Size = { 0.7, 0 }, Alpha = 0, Color = { 255, 196, 80 }, Glow = 1, Rise = -20, Drag = 2 },
+		Steam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.8, Speed = 9, Spread = 70, Size = { 1.2, 3.6 }, Alpha = 0.25, Color = { 235, 248, 255 }, Rise = 6, Drag = 2 },
+		Every = { Smoke = 0.28, Spark = 0.16 },
+	},
+	-- a luz dourada que sai do cofre e as moedas que rolam (sem elas nos gráficos leves e no menos movimento)
+	Gold = { Color = { 255, 212, 120 }, At = { 0, 8, 37 }, Range = 44, Bright = 2.6, Rest = 0.7 },
+	Coins = { Count = 12, Size = { 0.24, 1.7 }, Color = { 255, 200, 61 }, From = 34, Wide = 4.5, Speed = { 13, 24 }, Slow = 1.25, Spread = { -30, 14 }, Fall = 0.35 },
+
+	-- a cena da porta, só para quem está nela. Cada tomada: At -> To = a câmera; Look -> Then = para onde olha; Lens = a lente (graus)
+	Scene = {
+		Blend = 0.3, Out = 0.45, Skips = 2, -- pulou Skips vezes: não passa mais nesta visita
+		Shots = {
+			{ For = 1.35, At = { -4.6, 9.4, 14.5 }, To = { -3.4, 8.8, 16.6 }, Look = { 0.6, 8, 29 }, Then = { 0.2, 8, 29 }, Lens = 46 },
+			{ For = 1.85, At = { -10.5, 5.6, 10.5 }, To = { -8.8, 4.6, 12.4 }, Look = { 1.6, 7.4, 33 }, Then = { 0.8, 7, 33 }, Lens = 60 },
+		},
+	},
+	-- a cena do tubo: o caminho no meio do vidro ("L" = reto até ali; "Q" = curva, puxada pelo primeiro ponto, até o segundo)
+	Tube = {
+		Path = {
+			{ "L", 16, 3.2, 58 }, { "L", 16, 8.6, 58 }, { "Q", 16, 12.4, 58, 20, 12.4, 58 }, { "L", 28, 12.4, 58 }, { "Q", 33, 12.4, 58, 33, 12.2, 52.5 },
+			{ "L", 33, 8.4, 20 }, { "L", 33, 8, 14 }, { "L", 33, 8, -1 },
+		},
+		-- Suck = o tempo em que o ralo puxa do lugar onde a pessoa estava; Behind e Ahead = a câmera, em fração do caminho; Lens = de, até
+		Suck = 0.42, From = { 7.5, 7, 48.5 }, Behind = 0.13, Ahead = 0.05, Lens = { 62, 92 }, Roll = 2.5,
+		-- cuspido: a câmera parada na praça, por After
+		Out = { At = { 42.5, 3.6, -29 }, Look = { 32.6, 6.4, -9 }, Lens = 58, After = 0.95 }, Fade = 0.16,
+		Hold = 0.35, -- a tela dele dá o voo por até tanto, até o corpo voltar a ser dela
+	},
+
+	-- as pilhas de cada um: Out = de quanto em quanto sai cada camada; Fly = o voo até o malote; Wait = sem a confirmação do servidor, volta
+	Pile = { Out = 0.05, Fly = 0.22, Wait = 1.5, Pop = 0.35, Wave = 0.03, Sum = { W = 210, H = 50, Up = 5.4, Hold = 1.2, Fade = 0.3 } },
+	Mountain = 4, -- as camadas da montanha do fundo
+	Pig = { Every = 13, Drop = 9.4, Time = 1.1, Back = 1.6 }, -- o porco do telhado engole uma moeda de vez em quando
+	-- a placa pendurada na porta da rua, com o banco descansando (o tamanho, os dois textos e até onde se lê)
+	Sign = { At = { 0, 11.9, -0.4 }, Size = { 9.4, 3.3, 0.4 }, Rim = 0.34, Color = { 26, 40, 82 }, Gold = { 255, 196, 64 }, Chain = 3.2, Distance = 170, PixelsPerStud = 40 },
+	Near = 230, Tick = 0.25, -- mais longe que Near da câmera, só um passo a cada Tick
+}
+
+-- o som da furadeira é um laço (ainda sem arquivo: fica o motor da esteira, mais fino); o cuspe do tubo usa o do trampolim
+Config.Sounds.CofraoFura = ""
+Config.Sounds.CofraoSpit = Config.Sounds.Boing
+Config.FX.Shake.CofraoSpit = 0.2
+-- O EXPRESSO COCHILO, o trem abandonado do Deserto (builder/trem.py, Shared/TrainRules, Game/Train, TrainFX). Os lugares são lidos do mapa
+-- (Workspace.Trem); aqui só as contas. Medidas no frame de cada porta: a origem no meio do vão, Z ao longo do trem.
+Config.Train = {
+	-- a PORTA NA CARA: quem é perseguido atravessa uma porta entre vagões e ela fecha atrás dele
+	Slam = {
+		PerChase = 2, -- no máximo tantas por perseguição
+		Rest = 20, -- (s) cada porta descansa
+		Fall = 2, -- (s) o policial no chão, vendo estrelinhas (o mesmo tombo da casca de banana)
+		Hold = 2.4, -- (s) fechada; depois abre sozinha
+		Close = 0.14, Open = 0.7, -- (s) o tempo de bater e o de abrir
+		Forget = 8, -- (s) sem ninguém atrás: a perseguição acabou e a próxima começa do zero
+		Reach = 40, -- (studs) só bate se tem policial ou segurança vindo atrás a até isto
+		Past = 2.4, -- (studs) a pessoa já saiu do vão
+		Wait = 1.5, -- (s) para sair do vão e ele ficar livre; passou disso, a porta esquece
+		Doorway = 1.8, -- (studs) o vão: com gente aqui a porta não fecha
+		Bump = 3.6, -- (studs) o policial a até isto da porta fechada deu de cara nela
+		Half = 3.3, High = 7, -- (studs) a meia largura e a meia altura do vão, com folga
+		Jump = 16, -- (studs) um passo maior que isto é teleporte
+	},
+	-- o trem ACORDA quando alguém perseguido entra: a pálpebra abre, o farol acende, apito, fumaça, balanço, e o tatu pula
+	Wake = {
+		Time = 10, Rest = 15, -- (s) acordado, e o descanso até poder acordar de novo
+		Lift = 0.5, Drop = 3, Blink = 4.6, -- (s) a pálpebra: abre de susto, cai devagar no fim, e a piscada no meio
+		Rock = 1.1, Beat = 0.8, -- (graus, vezes por segundo) o balanço dos vagões
+		Flicker = 1.6, Dim = 0.25, -- (vezes por segundo, parte da luz) as lâmpadas de dentro
+		Hop = 2.4, Air = 0.7, -- (studs, s) o pulo do condutor
+		Beam = { Range = 60, Brightness = 5, Angle = 46 }, -- o farol aceso
+		Puffs = 9, -- as baforadas da chaminé enquanto está acordado
+	},
+	Snore = { Every = { 7, 11 }, Far = 170 }, -- (s) dormindo, um "Z" de vapor de vez em quando, para quem está a até tantos studs
+	Show = { Far = 260, Swing = 110 }, -- (studs) até onde a tela mexe no trem, e até onde os vagões balançam
+}
+-- os sons do trem: sem ID, mudos (o apito, a porta batendo e o tombo de quem deu de cara nela)
+for _, name in { "TremApito", "TremPorta", "TremTombo" } do
+	(Config.Sounds :: any)[name] = ""
+end
 
 return Config

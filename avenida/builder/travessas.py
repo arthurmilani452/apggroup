@@ -77,7 +77,7 @@ TRAVESSAS = {
     5: dict(x=1046.5, ends={1: 140.0, -1: 78.0}, name=("Rua do Troco", "STREET_TROCO"), tree=("ArvoreRedonda", 1.0, 1.3)),
     6: dict(x=1290.0, ends={1: 140.0, -1: 140.0}, name=("Beco do Boleto", "STREET_BOLETO"), tree=("ArvoreRedonda", 1.0, 1.3)),
 }
-OPEN = common.MAP["ActiveZones"]  # as zonas abertas: a travessa de uma zona fechada (a 6) é só o desenho do chão, atrás do muro
+OPEN = common.MAP["ActiveZones"]  # as zonas abertas: a travessa de uma zona fechada é só o desenho do chão, atrás do muro
 # O canto do Banco Cofrão, no fim da zona 6 do lado -Z (frentes do banco): nada fixo no terreno dele (x de lot, |z| de deep) nem, na calçada, na
 # boca da praça dele (x de gate)
 BANK = dict(zone=6, side=-1, lot=(1345.0, 1470.0), deep=(35.0, 156.0), gate=(1368.0, 1416.0))
@@ -90,7 +90,8 @@ SIDE_CROSS = 33.6  # |z| do meio da faixa de pedestre da boca da travessa
 # bocas e umas das outras. drains: a boca de lobo (x, lado), perto de uma esquina · water: o meio do fio de água que corre para ela · bumps: a
 # lombada, com o DEVAGAR de cada lado · patches: (remendo ou trinca, x, z, giro)
 ROADSIDE = dict(
-    manholes=((144.308, -9.0), (420.605, 9.0), (669.784, 9.0), (918.479, -9.0), (1113.274, 9.0)),
+    manholes=((144.308, -9.0), (420.605, 9.0), (669.784, 9.0), (918.479, -9.0), (1113.274, 9.0),
+              (1335.0, 9.0)),
     drains=((237.0, -1), (421.5, 1), (575.5, 1), (901.5, -1), (1071.0, 1)),
     water=((227.0, -1), (431.5, 1), (911.5, -1)),
     bumps=(119.5, 344.5, 619.5, 819.5, 1144.5),
@@ -443,6 +444,9 @@ def _heart(m, n, x, z, side, y0):
         decor.street_lamp(m, x, z, side, y0=y0, lit=False, glow=(70, 72, 90), pole=(64, 66, 78))
         for d, color in ((9.4, (255, 72, 176)), (8.6, H(ZONES[4]["corner"][0]))):
             C(m, "NeonRing", x, y0 + (0.03 if d > 9 else 0.06), z, 0.06, d, color, "Neon" if d > 9 else "Concrete", exact=True, shadow=False)
+    elif n == 6:
+        import financeiro
+        financeiro.money_tree(m, x, z, y0)
     else:
         props.nobre_fountain(m, x, z, (255, 200, 61), y0=y0)
     paint = dict(zip(("wood", "metal"), ruas.BENCH[n])) if n in ruas.BENCH else {}
@@ -502,8 +506,11 @@ def build(ids):
     """[Model Travessa<n>]: as travessas."""
     out = []
     for n in sorted(TRAVESSAS):
+        state = common.RNG.getstate()
         m = Inst("Model", f"Travessa{n}", attributes={"Zone": n})
         for side in (1, -1):
             travessa(m, n, side, ids)
+        if n == 6:  # a zona 6 abriu depois das outras: o que os ajudantes sorteiam nela não embaralha o resto da avenida
+            common.RNG.setstate(state)
         out.append(m)
     return out

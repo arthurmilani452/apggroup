@@ -15,6 +15,7 @@ sys.path.insert(0, HERE)
 
 import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
 import bmesh  # noqa: E402
+import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import LojinhasKit as k  # noqa: E402
@@ -31,7 +32,7 @@ VIEW = (0.35, 0.25, -1.4)
 def olhinho(q, label, p, r, olhar=(0.0, 0.0), rot=(0, 0, 0), oval=1.15, palpebra=None, cai=28, torto=0):
     """Um olho de brinquedo grudado em p, olhando para -Z do frame: a bola, a pupila, o brilho e a pálpebra."""
     g = Q(q, p, rot, label=label)
-    g.dome(label, BRANCO, r, r * 0.42, rot=(-90, 0, 0), scale=(1, 1, oval), segments=12, rings=2)
+    g.dome(label, BRANCO, r, r * 0.42, rot=(-90, 0, 0), scale=(1, 1, oval), segments=12, rings=2, base=True)
     x, y = olhar[0] * r, olhar[1] * r
     g.dome(label, TINTA, r * 0.6, r * 0.2, pos=(x, y, -r * 0.31), rot=(-90, 0, 0), scale=(1, 1, 1.12), segments=10, rings=1)
     g.dome(label, BRANCO, r * 0.2, r * 0.07, pos=(x - r * 0.2, y + r * 0.26, -r * 0.43), rot=(-90, 0, 0), segments=6, rings=1)
@@ -44,12 +45,12 @@ def redondo(r, y, x=0.0, z=0.0, n=16):
     return [(x + r * math.cos(2 * math.pi * i / n), y, z + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
-def shape_soltas(bm, faces, meio):
-    """Faces soltas (cada uma com os pontos dela), viradas para longe do `meio`: a pedra lapidada."""
+def shape_soltas(bm, faces, meio, para_dentro=False):
+    """Faces soltas (cada uma com os pontos dela), viradas para longe do `meio` (ou para ele): a pedra lapidada."""
     for f in faces:
         face = bm.faces.new([bm.verts.new(p) for p in f])
         face.normal_update()
-        if face.normal.dot(face.calc_center_median() - Vector(meio)) < 0:
+        if (face.normal.dot(face.calc_center_median() - Vector(meio)) < 0) != para_dentro:
             face.normal_flip()
 
 
@@ -76,11 +77,11 @@ def lapida(q, label, cores, voltas, meio, topo=None, material="", semente=3):
 
 
 def shape_coroa(bm, r, h, pontas, abre=1.12):
-    """A coroa: a cinta e as pontas, por fora e por dentro."""
+    """A coroa: a cinta e as pontas, por fora e por dentro (as duas paredes se encontram na beirada de cima)."""
     n = pontas * 2
-    for f, fora in ((1.0, True), (0.9, False)):
+    cima = [bm.verts.new((r * abre * math.cos(2 * math.pi * i / n), h if i % 2 == 0 else h * 0.45, r * abre * math.sin(2 * math.pi * i / n))) for i in range(n)]
+    for f, fora in ((1.0, True), (0.86, False)):
         baixo = [bm.verts.new((r * f * math.cos(2 * math.pi * i / n), 0, r * f * math.sin(2 * math.pi * i / n))) for i in range(n)]
-        cima = [bm.verts.new((r * f * abre * math.cos(2 * math.pi * i / n), h if i % 2 == 0 else h * 0.45, r * f * abre * math.sin(2 * math.pi * i / n))) for i in range(n)]
         for i in range(n):
             j = (i + 1) % n
             face = bm.faces.new((baixo[i], baixo[j], cima[j], cima[i]))
@@ -97,9 +98,9 @@ def coroa(q, label, r, h, pontas=5, pedra=None):
         q.sphere(label, pedra or VERMELHO, r * 0.17, pos=(r * 1.14 * math.cos(a), h * 1.04, r * 1.14 * math.sin(a)), segments=5, rings=3)
 
 
-def brilho(q, label, x, y, z, r):
-    """A estrelinha de quatro pontas."""
-    q.aberta(label, BRANCO, shape_figura, pos=(x, y, z), pontos=estrela(r, 0.3, 4), alto=0.05, **NEON)
+def brilho(q, label, p, r, giro=0):
+    """A estrelinha de quatro pontas, encostada na pedra."""
+    q.aberta(label, BRANCO, shape_figura, pos=p, rot=(0, giro, 0), pontos=estrela(r, 0.3, 4), alto=0.05, costas=True, **NEON)
 
 
 # ------------------------------------------------------------------------------------------------------------------------- os achados
@@ -119,7 +120,7 @@ def meia_da_sorte():
     g.aberta("Meia", TINTA, shape_piso, pontos=redondo(0.16, 0.0, n=12))
     # o remendo com o trevo de quatro folhas
     g = Q(q, (-0.25, 0.14, -0.21), (0, 0, 10))
-    g.aberta("Meia", C("FFD23F"), shape_figura, pontos=ret(0.29, 0.29, 0.05, 1), alto=0.025)
+    g.aberta("Meia", C("FFD23F"), shape_figura, pos=(0, 0, 0.09), pontos=ret(0.29, 0.29, 0.05, 1), alto=0.115)
     for i in range(4):
         a = math.radians(45 + 90 * i)
         g.aberta("Meia", verde, shape_figura, pos=(0.062 * math.cos(a), 0.015 + 0.062 * math.sin(a), -0.02), rot=(0, 0, 45 + 90 * i), pontos=[(-0.05, 0.0), (0.0, -0.05), (0.045, -0.055), (0.065, -0.02), (0.045, 0.0), (0.065, 0.02), (0.045, 0.055), (0.0, 0.05)], alto=0.022)
@@ -169,7 +170,7 @@ def caneca_do_chefe():
 def dentadura_de_ouro():
     """A dentadura de corda: gengiva rosa, dentes de ouro (e um de diamante), olhos arregalados e sapato."""
     m = Peca("AchadoDentaduraDeOuro", 1200, view=VIEW)
-    q = Q(m, (0.05, 0.0, -0.08))
+    q = Q(m, (0.05, 0.0, -0.11))
     gengiva, escuro = C("FF6F91"), C("8E2342")
     arco = [(0.47 * math.sin(math.radians(a)), -0.1 - 0.5 * math.cos(math.radians(a))) for a in range(-90, 91, 20)]
     contorno = [(0.47, 0.04)] + arco[::-1] + [(-0.47, 0.04)]
@@ -200,7 +201,7 @@ def dentadura_de_ouro():
 def pato_real():
     """O pato de borracha que é rei: máscara, coroa torta e o manto vermelho de gola fofa."""
     m = Peca("AchadoPatoReal", 1200, view=VIEW)
-    q = Q(m, (0.02, 0, -0.38), scale=(0.96, 0.96, 0.9))
+    q = Q(m, (0.02, 0, -0.395), scale=(0.96, 0.96, 0.9))
     amarelo, bico = C("FFD02E"), LARANJA
     q.sphere("Pato", amarelo, 1.0, pos=(-0.06, -0.3, 0), scale=(0.5, 0.31, 0.38), segments=12, rings=7)
     q.limb("Pato", amarelo, (-0.36, -0.24, 0), (-0.6, 0.06, 0.02), 0.2, 0.05, segments=8, rings=1)
@@ -227,7 +228,7 @@ def pato_real():
 def peruca_do_prefeito():
     """A peruca do prefeito no cabide: o topete ruivo de comercial de xampu, os óculos, o bigode combinando e a faixa."""
     m = Peca("AchadoPerucaDoPrefeito", 1200, view=VIEW)
-    q = Q(m, (0, -0.03, -0.38), scale=(0.96, 0.96, 0.88))
+    q = Q(m, (0, -0.03, -0.35), scale=(0.96, 0.96, 0.88))
     ruivo, claro, madeira = C("D9601C"), C("EE7E30"), C("F3CFA0")
     q.aberta("Peruca", C("8A4B24"), k.shape_torno, perfil=[(0.3, -0.62), (0.3, -0.56), (0.16, -0.5), (0.1, -0.42)], seg=14, base=True, **WOOD)
     # a faixa de autoridade no pescoço
@@ -239,7 +240,7 @@ def peruca_do_prefeito():
     for s in (-1, 1):
         # os óculos redondos e o bigode
         q.torus("Peruca", TINTA, 0.105, 0.02, pos=(s * 0.13, -0.01, -0.325), rot=(90, 0, s * 8), segments=12, tube_segments=4)
-        q.dome("Peruca", BRANCO, 0.1, 0.02, pos=(s * 0.13, -0.01, -0.31), rot=(-90, 0, 0), segments=12, rings=1)
+        q.dome("Peruca", BRANCO, 0.1, 0.02, pos=(s * 0.13, -0.01, -0.31), rot=(-90, 0, 0), segments=12, rings=1, base=True)
         q.dome("Peruca", TINTA, 0.045, 0.016, pos=(s * 0.115, -0.02, -0.327), rot=(-90, 0, 0), segments=8, rings=1)
         q.tube("Peruca", ruivo, [(s * 0.015, -0.2, -0.33), (s * 0.12, -0.225, -0.33), (s * 0.24, -0.16, -0.25)], [0.045, 0.06, 0.015], segments=6, cap_rings=1)
         # as costeletas
@@ -317,32 +318,93 @@ def ovo_frito_de_cristal():
     for s in (-1, 1):
         q.dome("Ovo", TINTA, 0.042, 0.02, pos=(s * 0.095, 0.04, -0.388), rot=(-90, 0, 0), scale=(1, 1, 1.35), segments=9, rings=2)
         q.dome("Ovo", BRANCO, 0.015, 0.008, pos=(s * 0.095 + 0.012, 0.06, -0.405), rot=(-90, 0, 0), segments=6, rings=1)
-        q.aberta("Ovo", C("FF8A5C"), shape_figura, pos=(s * 0.165, -0.035, -0.388), pontos=roda(0.034, 8, oval=0.75), alto=0.004, beira=False)
+        q.aberta("Ovo", C("FF8A5C"), shape_figura, pos=(s * 0.165, -0.035, -0.388), pontos=roda(0.034, 8, oval=0.75), alto=0.012, beira=False)
     sorriso = [(-0.075, 0.0), (-0.04, -0.02), (0.0, -0.026), (0.04, -0.02), (0.075, 0.0), (0.05, -0.055), (0.0, -0.075), (-0.05, -0.055)]
-    q.aberta("Ovo", C("8A2A1A"), shape_figura, pos=(0, -0.03, -0.388), pontos=sorriso, alto=0.005, beira=False)
-    brilho(q, "Ovo", 0.4, 0.33, -0.15, 0.13)
-    brilho(q, "Ovo", -0.45, -0.3, -0.14, 0.09)
+    q.aberta("Ovo", C("8A2A1A"), shape_figura, pos=(0, -0.03, -0.388), pontos=sorriso, alto=0.013, beira=False)
+    brilho(q, "Ovo", (0.4, 0.33, -0.15), 0.13)
+    brilho(q, "Ovo", (-0.45, -0.3, -0.14), 0.09)
     return m
 
 
+def morde(voltas, c, r):
+    """A pedra das voltas com uma mordida (a bola de raio `r` em `c`): as faces da casca e as de dentro da mordida, cada uma com os pontos dela."""
+    objetos = []
+    for bola in (False, True):
+        bm = bmesh.new()
+        if bola:
+            bmesh.ops.create_icosphere(bm, subdivisions=3, radius=r)
+            bmesh.ops.translate(bm, vec=c, verts=bm.verts)
+        else:
+            aneis = [[bm.verts.new(p) for p in v] for v in voltas]
+            bm.faces.new(aneis[0])
+            for x, y in zip(aneis, aneis[1:]):
+                for i in range(len(x)):
+                    j = (i + 1) % len(x)
+                    for f in ([(x[i], x[j], y[0])] if len(y) == 1 else [(x[i], x[j], y[i]), (x[j], y[j], y[i])]):
+                        bm.faces.new(f)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        malha = bpy.data.meshes.new("morde")
+        bm.to_mesh(malha)
+        bm.free()
+        objetos.append(bpy.data.objects.new("morde", malha))
+        bpy.context.scene.collection.objects.link(objetos[-1])
+    corpo, bola = objetos
+    corta = corpo.modifiers.new("morde", "BOOLEAN")
+    corta.operation, corta.solver, corta.object = "DIFFERENCE", "EXACT", bola
+    pronto = corpo.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    malha = pronto.to_mesh()
+    casca, dentro = [], []
+    for p in malha.polygons:
+        lado = Vector(c) - p.center
+        fundo = abs(lado.length - r) < 0.05 * r and p.normal.dot(lado) > 0.8 * lado.length
+        (dentro if fundo else casca).append([tuple(malha.vertices[i].co) for i in p.vertices])
+    pronto.to_mesh_clear()
+    for o in objetos:
+        malha = o.data
+        bpy.data.objects.remove(o)
+        bpy.data.meshes.remove(malha)
+    return casca, dentro
+
+
 def coxinha_de_diamante():
-    """A coxinha de diamante: a gota lapidada, de ponta torta e máscara de ouro, no guardanapo do pires dourado."""
+    """A coxinha de diamante: a gota lapidada, de ponta torta e máscara de ouro, com uma mordida que mostra o recheio de topázio."""
     m = Peca("AchadoCoxinhaDeDiamante", 1200, view=VIEW)
     m.sharp = FACETA
-    q = Q(m, (0, 0.01, -0.39), scale=(0.95, 0.95, 0.9))
-    azul = (C("A9ECFF"), C("6FD3FF"), C("DDF8FF"), C("8CE0FF"))
+    q = Q(m, (0, 0.01, -0.415), scale=(0.95, 0.95, 0.9))
     n = 12
+    perfil = [(0.22, -0.55), (0.37, -0.42), (0.42, -0.22), (0.385, -0.02), (0.255, 0.16), (0.13, 0.32), (0.065, 0.47)]
+    torto = [0, 0, 0, 0, 0, -0.01, -0.03]
+    voltas = [[(x + r * math.cos(2 * math.pi * (i + (j % 2) / 2) / n), y, r * math.sin(2 * math.pi * (i + (j % 2) / 2) / n)) for i in range(n)] for j, ((r, y), x) in enumerate(zip(perfil, torto))]
+    mordida = (0.2, 0.26, -0.17)
+    casca, dentro = morde(voltas + [[(-0.08, 0.63, 0)]], mordida, 0.2)
+    sorte = random.Random(5)
 
-    def volta(r, y, meio, x=0.0):
-        return [(x + r * math.cos(2 * math.pi * (i + meio) / n), y, r * math.sin(2 * math.pi * (i + meio) / n)) for i in range(n)]
-    lapida(q, "Coxinha", azul, [volta(0.22, -0.55, 0), volta(0.37, -0.42, 0.5), volta(0.42, -0.22, 0), volta(0.385, -0.02, 0.5), volta(0.255, 0.16, 0), volta(0.13, 0.32, 0.5, -0.01), volta(0.065, 0.47, 0, -0.03), [(-0.08, 0.63, 0)]],
-           (0, -0.15, 0))
+    def pinta(faces, cores):
+        tons, antes = {}, None
+        for f in faces:
+            antes = sorte.choice([c for c in cores if c != antes] or cores)
+            tons.setdefault(antes, []).append(f)
+        return tons
+    for cor, faces in pinta(casca, (C("DFF7FF"), C("8FDCFF"), C("FFFFFF"), C("BCEBFF"), C("DAD8FF"))).items():
+        q.aberta("Coxinha", cor, shape_soltas, faces=faces, meio=(0, -0.15, 0))
+    # o recheio: a massa clara na beirada e o frango no meio (as faces olham para a mordida)
+    massa, frango = [], []
+    for f in dentro:
+        x, y, z = (sum(p[i] for p in f) / len(f) for i in range(3))
+        (massa if math.hypot(x, z) > no_torno(perfil, y) - 0.055 else frango).append(f)
+    for faces, cores in ((massa, (C("FFF0C2"),)), (frango, (C("FF9A2E"), C("FFBE55"), C("EE7A22")))):
+        for cor, grupo in pinta(faces, cores).items():
+            q.aberta("Coxinha", cor, shape_soltas, faces=grupo, meio=mordida, para_dentro=True)
     # o pires de ouro e o guardanapo de pontas
     q.aberta("Coxinha", OURO, k.shape_torno, perfil=[(0.2, -0.655), (0.3, -0.645), (0.46, -0.57), (0.45, -0.555), (0.3, -0.6), (0.0, -0.6)], seg=16, base=True, **METAL)
-    q.aberta("Coxinha", BRANCO, shape_soltas, faces=[((0.0, -0.575, 0.0), *(tuple((r * math.cos(math.radians(a)), y, r * math.sin(math.radians(a)))) for r, y, a in ((0.3, -0.575, 45 * i - 22.5), (0.47, -0.5, 45 * i), (0.3, -0.575, 45 * i + 22.5)))) for i in range(8)], meio=(0, -2, 0))
+    cima, baixo = ([(r * math.cos(math.pi * i / 8), y - desce, r * math.sin(math.pi * i / 8)) for i in range(16) for r, y in [((0.47, -0.5), (0.3, -0.575))[i % 2]]] for desce in (0.0, 0.016))
+    for volta, y, lado in ((cima, -0.575, -2), (baixo, -0.591, 2)):
+        q.aberta("Coxinha", BRANCO, shape_soltas, faces=[((0.0, y, 0.0), volta[i - 1], volta[i], volta[i + 1]) for i in range(0, 16, 2)], meio=(0, lado, 0))
+    q.aberta("Coxinha", BRANCO, shape_soltas, faces=[(cima[i - 1], cima[i], baixo[i], baixo[i - 1]) for i in range(16)], meio=(0, -0.54, 0))
+
     # a máscara de ouro e os olhos de quem sabe o quanto vale
     def casco(graus, y, fora=0.03):
-        r = no_torno([(0.37, -0.42), (0.42, -0.22), (0.385, -0.02), (0.255, 0.16)], y) + fora
+        r = no_torno(perfil, y) + fora
         return (r * math.sin(math.radians(graus)), y, -r * math.cos(math.radians(graus)))
     angulos = [-84, -56, -30, -9, 9, 30, 56, 84]
     baixo, cima = [-0.06, -0.2, -0.23, -0.16, -0.16, -0.23, -0.2, -0.06], [0.0, 0.05, 0.05, -0.01, -0.01, 0.05, 0.05, 0.0]
@@ -350,9 +412,9 @@ def coxinha_de_diamante():
     for s in (-1, 1):
         olhinho(q, "Coxinha", casco(s * 26, -0.085, 0.03), 0.105, (-s * 0.1, -0.05), rot=(12, -s * 26, 0), palpebra=OURO2, cai=26, torto=s * 10)
     sorriso = [(-0.09, 0.02), (-0.05, -0.012), (0.0, -0.022), (0.05, -0.012), (0.1, 0.035), (0.06, -0.045), (0.0, -0.06), (-0.055, -0.045)]
-    q.aberta("Coxinha", TINTA, shape_figura, pos=(0, -0.3, -0.405), rot=(-8, 0, 0), pontos=sorriso, alto=0.012, beira=False)
-    brilho(q, "Coxinha", 0.33, 0.34, -0.12, 0.13)
-    brilho(q, "Coxinha", -0.4, 0.2, -0.16, 0.08)
+    q.aberta("Coxinha", TINTA, shape_figura, pos=(0, -0.3, -0.37), rot=(-8, 0, 0), pontos=sorriso, alto=0.047)
+    brilho(q, "Coxinha", (-0.24, 0.2, -0.13), 0.13, 35)
+    brilho(q, "Coxinha", (0.37, -0.36, -0.23), 0.09, -35)
     return m
 
 
@@ -384,16 +446,16 @@ def gazua_martelo():
 
 
 def gazua_estetoscopio():
-    """O estetoscópio: a pata segura o disco (que encosta na mala, em -Z) e o tubo sobe até as orelhas dele."""
+    """O disco do estetoscópio, que encosta na mala (em -Z), com o toco da borracha atrás: a borracha até as orelhas é da tela, que mexe com ele."""
     m = Peca("GazuaEstetoscopio", 500, view=(1.0, 0.4, -1.2))
     q = Q(m)
-    q.lathe("Gazua", ACO, [(0.0, 0.0), (0.1, 0.0), (0.19, 0.06), (0.2, 0.12), (0.17, 0.15)], pos=(0, 0, -0.18), rot=(-90, 0, 0), segments=12, **METAL)
-    q.dome("Gazua", OURO, 0.15, 0.02, pos=(0, 0, -0.33), rot=(-90, 0, 0), segments=12, rings=1, **METAL)
-    tubo = [(0, 0.0, -0.18), (0.0, 0.1, -0.02), (0.05, 0.3, 0.02), (0.14, 0.6, 0.06), (0.1, 0.9, 0.12), (-0.08, 1.02, 0.12)]
-    q.tube("Gazua", VERMELHO, tubo, 0.045, segments=6, cap_rings=1)
-    for pts in ([(-0.08, 1.02, 0.12), (0.06, 1.12, 0.2), (0.14, 1.24, 0.36)], [(-0.08, 1.02, 0.12), (-0.24, 1.1, 0.1), (-0.4, 1.2, 0.1)]):
-        q.tube("Gazua", ACO, pts, 0.032, segments=5, cap_rings=1, **METAL)
-        q.sphere("Gazua", TINTA, 0.065, pos=pts[-1], segments=7, rings=4)
+    borracha = C("37C6A8")
+    q.lathe("Gazua", ACO, [(0.0, 0.0), (0.12, 0.0), (0.25, 0.07), (0.27, 0.13), (0.23, 0.17)], pos=(0, 0, -0.17), rot=(-90, 0, 0), segments=14, **METAL)
+    q.dome("Gazua", CREME, 0.205, 0.03, pos=(0, 0, -0.335), rot=(-90, 0, 0), segments=14, rings=1)
+    q.torus("Gazua", OURO, 0.215, 0.032, pos=(0, 0, -0.335), rot=(90, 0, 0), segments=14, tube_segments=4, **METAL)
+    # o cabo curto na palma e o toco da borracha
+    q.tube("Gazua", ACO2, [(0, 0, -0.2), (0, 0, -0.02), (0, 0.02, 0.08)], [0.1, 0.075, 0.07], segments=8, cap_rings=1, **METAL)
+    q.tube("Gazua", borracha, [(0, 0.02, 0.05), (0, 0.04, 0.2), (0, 0.12, 0.32)], 0.055, segments=7, cap_rings=1)
     return m
 
 

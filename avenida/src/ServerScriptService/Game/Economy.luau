@@ -420,7 +420,7 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 	end
 	if kind == "Treadmill" then
 		-- o único lugar que escreve a velocidade: a da esteira (ou a do começo, para quem ainda não fez a primeira entrega: o Newcomer) mais a do
-		-- skate (a fuga); com o malote, vezes o SpeedMult da Carry
+		-- skate (a fuga); com o malote, vezes o SpeedMult da Carry; correndo com a capivara, a que o Race diz
 		local speed = Formulas.WalkSpeed(TreadmillRules.LevelOf(data))
 		if Registry.Newcomer then
 			speed = Registry.Newcomer.Speed(player, speed)
@@ -430,7 +430,8 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 		local free = speed * (if Registry.Store and Registry.Store.SpeedTimes then Registry.Store.SpeedTimes(player) else 1)
 		character:SetAttribute("BaseWalkSpeed", speed)
 		character:SetAttribute("FreeWalkSpeed", free)
-		humanoid.WalkSpeed = (if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult) * Pace.Of(character)
+		local race = if Registry.Race then Registry.Race.Speed(player) else nil -- na corrida só valem as pernas (e 0 até a vez dele de sair)
+		humanoid.WalkSpeed = race or (if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult) * Pace.Of(character)
 	elseif kind == "Stamina" then
 		local maxStamina = Formulas.MaxStamina(data.Stamina)
 		character:SetAttribute("MaxStamina", maxStamina)

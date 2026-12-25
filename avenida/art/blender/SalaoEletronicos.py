@@ -26,10 +26,10 @@ VIEW = (0.55, 0.5, -1.0)
 COUNTER_TRIS, FLOOR_TRIS, ROOM_TRIS = 3200, 1200, 3500  # a cota de cada modelo no jogo
 SPARE = 700  # o desenho pode passar da cota nisto: é o que o lighten tira do que ninguém vê
 
-SHELL, SHELL_D = rgb(236, 232, 250), rgb(206, 198, 234)  # o corpo do controle
+SHELL, SHELL_D = rgb(252, 250, 255), rgb(216, 208, 242)  # o corpo do controle
 VIOLET, INK, INK_L = rgb(122, 86, 220), rgb(40, 35, 64), rgb(66, 58, 104)
 CORAL, YELLOW, AQUA, LIME, WHITE = rgb(255, 98, 130), rgb(255, 202, 64), rgb(66, 206, 220), rgb(146, 222, 96), rgb(250, 250, 252)
-GLOW, GLOW_S = rgb(56, 178, 196), rgb(36, 122, 142)  # a luz fina: um ciano manso, que não estoura (GLOW_S: a do chão e a das paredes)
+GLOW, GLOW_S = rgb(50, 158, 176), rgb(34, 112, 132)  # o Neon só em fio fino, num ciano manso, para nada estourar (GLOW_S: o do chão e o das paredes)
 
 
 # ---------------------------------------------------------------------------
@@ -203,7 +203,7 @@ def cove(w, label, color, a, b, y0, y1, r, steps=4):
     w.faces(label, color, [[(a, ya, za), (b, ya, za), (b, yb, zb), (a, yb, zb)] for (za, ya), (zb, yb) in zip(pts, pts[1:])])
 
 
-def panel(w, color, x0, x1, y0, y1, r=0.9, h=0.12, label="Painel", steps=2):
+def panel(w, color, x0, x1, y0, y1, r=0.9, h=0.1, label="Painel", steps=2):
     """Painel de parede de cantos redondos, em relevo."""
     plate(w, label, color, soft(rect(x1 - x0, y1 - y0, (x0 + x1) / 2, (y0 + y1) / 2), r, steps), 0.0, h, r=min(0.1, h))
 
@@ -218,7 +218,7 @@ def rib(k, label, color, z, half, y0, y1, r, wide, deep, steps=3):
 
 
 def half_column(w, label, color, x, r, y1, n=6, bands=(), light=None):
-    """Meia coluna redonda encostada na parede, com pé e capitel; bands: as alturas dos aros de luz."""
+    """Meia coluna redonda encostada na parede, com pé e capitel; bands: as alturas dos fios de luz."""
     prof = [(r * 1.4, 0), (r * 1.4, 0.6), (r * 1.04, 1.1), (r, y1 - 1.9), (r * 1.12, y1 - 1.3), (r * 1.55, y1)]
 
     def row(q, y):
@@ -227,17 +227,42 @@ def half_column(w, label, color, x, r, y1, n=6, bands=(), light=None):
         return [[a[i], a[i + 1], b[i + 1], b[i]] for a, b in zip(rows, rows[1:]) for i in range(n)]
     w.faces(label, color, wrap([row(q, y) for q, y in prof]))
     for y in bands:
-        w.faces("Neon", light, wrap([row(r + 0.07, y - 0.2), row(r + 0.07, y + 0.2)]), NEON)
+        w.faces("Neon", light, wrap([row(r + 0.07, y - 0.08), row(r + 0.07, y + 0.08)]), NEON)
 
 
-def ring(k, x, z, y, r, w, h, label, color, light, n=28):
-    """Anel de luz pendurado do teto: a cinta e, embaixo, a faixa acesa."""
+def ring(k, x, z, y, r, w, h, label, color, band, light, n=24):
+    """Anel pendurado do teto: a cinta e, embaixo, a faixa de cor cheia com um fio de luz no meio."""
     def loop(q, yy):
         return [(x + q * math.cos(2 * math.pi * i / n), yy, z + q * math.sin(2 * math.pi * i / n)) for i in range(n)]
-    out = [loop(r + w / 2, y + h), loop(r + w / 2, y), loop(r + w * 0.2, y - 0.08)]
-    into = [loop(r - w * 0.2, y - 0.08), loop(r - w / 2, y), loop(r - w / 2, y + h)]
+    out = [loop(r + w / 2, y + h), loop(r + w / 2, y), loop(r + w * 0.32, y - 0.1)]
+    into = [loop(r - w * 0.32, y - 0.1), loop(r - w / 2, y), loop(r - w / 2, y + h)]
+    line = [loop(r + 0.08, y - 0.12), loop(r - 0.08, y - 0.12)]
     k.faces(label, color, skin(out) + skin(into))
-    k.faces("Neon", light, skin([out[-1], into[0]]), NEON)
+    k.faces("Faixa", band, skin([out[-1], line[0]]) + skin([line[1], into[0]]))
+    k.faces("Neon", light, skin(line), NEON)
+
+
+def at_y(outline, y):
+    """O contorno (x, z) numa altura, na ordem das faces que olham para fora quando os anéis descem (skin)."""
+    return [(x, y, z) for x, z in ccw(outline)]
+
+
+def hood(k, label, color, x, z, y, top, w=7.6, d=4.3, r=0.95, mat=""):
+    """A capa de uma luminária do forro (a da fachada, 6,5 x 3,1 até 17,43): esconde o painel aceso dela; fica o corpo de cor cheia."""
+    o = soft(rect(w, d, x, z), r, 2)
+    k.faces(label, color, skin([at_y(o, top), at_y(o, y + 0.24), at_y(inset(ccw(o), 0.26), y)]) + [at_y(inset(ccw(o), 0.26), y)], mat)
+
+
+def shade(k, label, color, z, y0, y1, w, d, r, light, mat="", slats=5):
+    """A cúpula da luz do caixa (a Pendant do shops.py, em (0, 15,9, z)): quem entra vê a cúpula e a boca acesa, não a lâmpada; as aletas
+    escondem o resto."""
+    o = ccw(soft(rect(w, d, 0, z), r, 2))
+    k.faces(label, color, skin([at_y(o, y1), at_y(o, y0 + 0.16), at_y(inset(o, 0.12), y0)]) + skin([at_y(inset(o, 0.3), y0), at_y(inset(o, 0.34), y1)]), mat)
+    k.faces("Neon", light, skin([at_y(inset(o, 0.12), y0), at_y(inset(o, 0.3), y0)]), NEON)
+    for i in range(slats):
+        zz, half = z + d * ((i + 1) / (slats + 1) - 0.5), w / 2 - 0.34
+        for s in (-1, 1):
+            k.faces(label, color, [[(-half * s, y0 + 0.1, zz), (half * s, y0 + 0.1, zz), (half * s, y0 + 1.1, zz), (-half * s, y0 + 1.1, zz)][::-1]], mat)
 
 
 # ---------------------------------------------------------------------------
@@ -245,22 +270,25 @@ def ring(k, x, z, y, r, w, h, label, color, light, n=28):
 # ---------------------------------------------------------------------------
 FRONT = 25.0  # a frente do Counter (z)
 FACE = 0.24  # a frente do controle, para fora dela; o que tem relevo vai até 0,58
-SEAM, BACK = -3.7, -7.3  # a emenda das duas metades do controle e as costas
+SEAM, BACK = -3.4, -6.55  # a emenda das duas metades do controle e as costas: logo atrás, a partir de z 31,6, é o lugar do atendente (Crowd)
+FLAT = 10.5  # até aqui, dos dois lados do caixa, o tampo é reto: no lado -x do modelo o ladrão sobe na cena do roubo (RobActsBig)
+PADS = 12.2  # o meio dos dois pratos (o do direcional e o dos botões)
 
 
 def body_outline():
-    """A silhueta do controle: o vale do caixa no meio, os dois ombros e as alças que descem até o chão."""
-    return rounded(mirror([(8.4, 1.3, 0.9), (10.3, 0.0, 0.7), (15.2, 0.0, 1.3), (16.75, 3.6, 4.0), (15.7, 7.5, 3.0), (11.2, 8.55, 4.0),
-                           (6.9, 7.9, 1.3), (5.5, 6.3, 0.9)]), 17)
+    """A silhueta do controle: o tampo reto com o caixa no meio, os dois ombros e as alças que descem até o chão."""
+    o = rounded(mirror([(8.4, 1.3, 0.9), (10.3, 0.0, 0.7), (15.1, 0.0, 1.3), (16.66, 3.6, 4.0), (15.95, 7.3, 2.3), (14.0, 8.75, 2.4), (12.15, 8.2, 1.2),
+                        (FLAT + 0.35, 6.3, 0.5)]), 17)
+    return [(max(-16.48, min(16.48, x)), y) for x, y in o]
 
 
 def body_radii(outline):
-    """O tamanho da borda redonda em cada ponto: pequena no vale do caixa e no arco de baixo (o Counter encosta ali), grande nos ombros e nas alças."""
+    """O tamanho da borda redonda em cada ponto: pequena no tampo e no arco de baixo (o Counter encosta ali), grande nos ombros e nas alças."""
     out = []
     for x, y in outline:
         x = abs(x)
         big = ease(1.15, 2.0, (x - 13.0) / 2.5)
-        r = ease(0.2, big, (x - 5.6) / 2.4) if y > 4 else ease(0.2, big, (x - 9.8) / 3.5) * ease(0.35, 1.0, y / 1.8)
+        r = ease(0.25, big, (x - FLAT - 0.3) / 2.2) if y > 4 else ease(0.2, big, (x - 9.8) / 3.5) * ease(0.35, 1.0, y / 1.8)
         out.append(max(0.18, r))
     return out
 
@@ -297,7 +325,7 @@ def counter():
     f.box("Emenda", INK, (28.3, 1.5, 6.1), pos=(0, 0.75, -3.0))
     f.box("Neon", GLOW_S, (17.4, 0.16, 0.12), pos=(0, 0.34, 0.08), mat=NEON)
     # o berço do caixa registrador: a borracha que abraça a quina do balcão
-    f.box("Borracha", INK_L, (9.8, 0.3, 6.6), pos=(0, 6.17, -2.9), r=0.12)
+    f.box("Borracha", INK_L, (9.4, 0.3, 6.3), pos=(0, 6.17, -3.0), r=0.12)
 
     # a máscara, os olhos (os manches) olhando para o caixa e a boca de luz, de canto
     mask = rounded(mirror([(0, 3.1, 0.6), (1.5, 2.6, 0.5), (3.2, 2.05, 1.2), (5.6, 2.2, 1.2), (6.7, 3.5, 1.2), (7.6, 5.6, 0.35), (5.2, 5.5, 1.0),
@@ -317,28 +345,28 @@ def counter():
     f.tube("Neon", GLOW, [(x, y, FACE + 0.06) for x, y in smile], 0.14, seg=6, mat=NEON)
 
     # o direcional, no prato dele
-    for x in (-10.7, 10.7):
-        f.lathe("Prato", SHELL_D, [(2.62, 0.0), (2.44, 0.13), (2.2, 0.02), (0, 0.02)], pos=(x, 4.5, FACE), rot=(90, 0, 0), seg=24)
-    q = f.at((-10.7, 4.5, 0))
-    a, b = 0.62, 1.78
+    for x in (-PADS, PADS):
+        f.lathe("Prato", SHELL_D, [(2.4, 0.0), (2.24, 0.13), (2.02, 0.02), (0, 0.02)], pos=(x, 4.5, FACE), rot=(90, 0, 0), seg=24)
+    q = f.at((-PADS, 4.5, 0))
+    a, b = 0.57, 1.64
     cross = rounded([(x, y, c) for i in range(4) for x, y, c in [turned(p, i) for p in ((a, -a, 0), (b, -a, 0.26), (b, a, 0.26))]], 50)
     plate(q, "Mascara", INK, cross, FACE, FACE + 0.32, r=0.1)
     for i in range(4):
-        q.at((0, 0, 0), (0, 0, 90 * i)).decal("Destaque", CORAL, [(1.55, 0), (1.12, 0.3), (1.12, -0.3)], FACE + 0.325)
+        q.at((0, 0, 0), (0, 0, 90 * i)).decal("Destaque", CORAL, [(1.43, 0), (1.03, 0.28), (1.03, -0.28)], FACE + 0.325)
 
     # os quatro botões, cada um com um desenho nosso: a máscara, o chinelo, o raio e o saco de dinheiro
-    q = f.at((10.7, 4.5, 0))
+    q = f.at((PADS, 4.5, 0))
     for i, (c, draw) in enumerate(((YELLOW, sign_mask), (AQUA, sign_flip), (CORAL, sign_bolt), (LIME, sign_bag))):
         t = math.radians(90 + 90 * i)
-        x, y = 1.42 * math.cos(t), 1.42 * math.sin(t)
-        q.lathe("Botao", c, [(0.86, 0.02), (0.86, 0.19), (0.73, 0.28), (0.0, 0.3)], pos=(x, y, FACE), rot=(90, 0, 0), seg=16)
-        draw(q.at((x, y, FACE + 0.305)), INK, c)
+        x, y = 1.31 * math.cos(t), 1.31 * math.sin(t)
+        q.lathe("Botao", c, [(0.8, 0.02), (0.8, 0.19), (0.68, 0.28), (0.0, 0.3)], pos=(x, y, FACE), rot=(90, 0, 0), seg=16)
+        draw(q.at((x, y, FACE + 0.305), k=0.93), INK, c)
 
     # em cima dos ombros: o botão de ombro na frente e o gatilho atrás
     top = sorted((p for p in o if p[1] > 6.4 and p[0] > 0), key=lambda p: p[0])
-    way = along(top, 7.4, 14.9, 7)
+    way = along(top, FLAT + 1.2, 15.5, 6)
     for s in (-1, 1):
-        for label, c, za, zb, tall in (("Destaque", CORAL, -0.75, -3.0, 0.42), ("Costas", VIOLET, -4.2, -7.0, 0.9)):
+        for label, c, za, zb, tall in (("Destaque", CORAL, -0.75, -2.8, 0.42), ("Costas", VIOLET, -3.9, -6.3, 0.85)):
             shoulder(f, label, c, [((s * x, y), (s * nx, ny)) for (x, y), (nx, ny) in way], za, zb, tall)
 
     battery(k.at((0, 0, FRONT - BACK)))
@@ -406,18 +434,18 @@ def sign_flip(k, ink, back):
 
 def battery(k):
     """As costas: a tampa das pilhas não fecha mais e está presa com fita; por cima dela aparecem as pilhas."""
-    plate(k, "Emenda", INK, soft(rect(9.6, 4.1, 0, 3.5), 0.5, 2), 0.0, 0.05, r=0.05)
+    plate(k, "Emenda", INK, soft(rect(8.4, 4.1, 0, 3.5), 0.5, 2), 0.0, 0.05, r=0.05)
     for y, s in ((4.72, 1), (3.35, -1)):
         q = k.at((0, y, 0.08))
-        q.cyl("Pilha", AQUA, 5.7, 0.62, pos=(0.9 * s, 0, 0), axis="X", seg=10)
-        q.cyl("Emenda", INK_L, 1.9, 0.62, pos=(-2.9 * s, 0, 0), axis="X", seg=10)
-        q.cyl("Tampa", SHELL_D, 0.34, 0.27, pos=(3.92 * s, 0, 0), axis="X", seg=8)
-    q = k.at((0.25, 2.75, 0.62), (-4, 0, -6))
-    plate(q, "Tampa", rgb(150, 116, 240), soft(rect(8.7, 2.7), 0.45, 2), -0.4, 0.12, r=0.12)
+        q.cyl("Pilha", AQUA, 4.9, 0.62, pos=(0.8 * s, 0, 0), axis="X", seg=10)
+        q.cyl("Emenda", INK_L, 1.7, 0.62, pos=(-2.5 * s, 0, 0), axis="X", seg=10)
+        q.cyl("Tampa", SHELL_D, 0.34, 0.27, pos=(3.4 * s, 0, 0), axis="X", seg=8)
+    q = k.at((0.2, 2.75, 0.62), (-4, 0, -6))
+    plate(q, "Tampa", rgb(150, 116, 240), soft(rect(7.6, 2.7), 0.45, 2), -0.4, 0.12, r=0.12)
     for i in range(4):  # o friso do polegar
         trail(q, "Emenda", INK, [(-0.75 + i * 0.5, -0.75), (-0.75 + i * 0.5, 0.35 - 0.25 * abs(i - 1.5))], 0.17, 0.13)
-    for line in ([(-6.9, 1.75, 0.02), (-4.45, 2.55, 0.03), (-3.95, 2.72, 0.8), (-1.9, 3.35, 0.72)],
-                 [(6.9, 2.95, 0.02), (4.75, 2.3, 0.03), (4.2, 2.14, 0.82), (2.2, 1.55, 0.86)]):
+    for line in ([(-6.3, 1.85, 0.02), (-3.95, 2.6, 0.03), (-3.5, 2.75, 0.8), (-1.6, 3.35, 0.72)],
+                 [(6.3, 2.9, 0.02), (4.3, 2.28, 0.03), (3.75, 2.12, 0.82), (1.9, 1.55, 0.86)]):
         tape(k, line, 0.86)
     for x in (-13.2, 13.2):
         for y in (1.6, 5.6):
@@ -478,18 +506,20 @@ def floor():
 # as paredes e o teto
 # ---------------------------------------------------------------------------
 WALL, COVE, RIB, CASE = rgb(118, 102, 188), rgb(98, 84, 164), rgb(158, 138, 236), rgb(86, 75, 140)
-DEEP, TEAL, ROSE = rgb(74, 60, 150), rgb(34, 112, 132), rgb(168, 56, 92)  # os hexágonos acesos da parede
+DEEP, TEAL, ROSE = rgb(96, 74, 206), rgb(52, 160, 178), rgb(224, 82, 124)  # as cores cheias dos hexágonos e do anel (sem Neon: peça grande não acende)
+ROSE_S = rgb(150, 50, 84)  # o fio de luz rosa da cúpula do caixa
 CEIL = 17.8
+WALLS = (-42.0, 42.0, 2.0, 51.5)  # as paredes por dentro (x0, x1, z0, z1); o que é raso (até 0,1) passa por trás dos móveis encostados nelas
+LAMPS = ((-24, 11.6), (0, 11.6), (24, 11.6), (-24, 24.4))  # as luminárias que a FachadaEletronicos põe no forro
 
 
 def hexes(w, cells, size, cx, cy, tones):
-    """Os painéis hexagonais da parede: cells = [(coluna, fileira, tom)]; tones = [(cor, aceso)]."""
+    """Os painéis hexagonais da parede: cells = [(coluna, fileira, tom)]; tones = as cores."""
     wide = math.sqrt(3) * size
     for i, j, t in cells:
         x, y = cx + wide * (i + (0.5 if j % 2 else 0)), cy + 1.5 * size * j
-        color, lit = tones[t]
         shape = [(x + (size - 0.12) * math.sin(math.pi / 3 * a), y + (size - 0.12) * math.cos(math.pi / 3 * a)) for a in range(6)]
-        plate(w, "Neon" if lit else "Painel", color, shape, 0.0, 0.4, r=0.2, mat=NEON if lit else "")
+        plate(w, "Painel", tones[t], shape, 0.0, 0.4, r=0.2)
 
 
 def circuit(w, points, lit):
@@ -503,53 +533,59 @@ def circuit(w, points, lit):
 def room():
     m = model("SalaoEletronicos", ROOM_TRIS)
     k = Kit(m)
-    x0, x1, z0, z1 = HALL
-    w = frames(k, HALL)
-    # a sanca curva em volta de tudo
+    x0, x1, z0, z1 = WALLS
+    w = frames(k, WALLS)
+    # a sanca curva em volta de tudo e o friso dela, que para no relógio em cima da porta
     for side, a, b in (("right", z0, z1), ("left", -z1, -z0), ("back", x0, x1), ("front", x0, x1)):
-        cove(w[side], "Sanca", COVE, a, b, 16.05, CEIL, 1.7)
-        trail(w[side], "Trilha", RIB, [(a, 15.98), (b, 15.98)], 0.42, 0.0, 0.2)
-    # as costelas: duas descem em meias colunas, as outras ficam só no teto; entre elas, o forro em placas
-    for z, low in ((8.0, True), (15.9, False), (35.3, True), (47.2, False)):
-        rib(k, "Trilha", RIB, z, 41.9, 15.6 if low else 16.2, CEIL, 2.2, 0.8, 0.8)
+        cove(w[side], "Sanca", COVE, a, b, 16.55, CEIL, 1.6)
+        for c, d in ((a, -2.0), (2.0, b)) if side == "front" else ((a, b),):
+            trail(w[side], "Trilha", RIB, [(c, 16.42), (d, 16.42)], 0.42, 0.0, 0.2)
+    # as costelas: uma desce em meias colunas, as outras ficam só no teto; entre elas, o forro em placas
+    for z, low in ((8.0, False), (15.9, False), (35.3, True), (47.2, False)):
+        rib(k, "Trilha", RIB, z, x1, 15.6 if low else 16.5, CEIL, 2.2 if low else 1.2, 0.8, 0.8)
         for side, sg in (("right", 1), ("left", -1)):
             if low:
-                half_column(w[side], "Trilha", RIB, z * sg, 1.0, 16.4, bands=(3.2, 11.6), light=GLOW_S)
+                half_column(w[side], "Trilha", RIB, z * sg, 0.9, 16.4, bands=(3.2, 11.6), light=GLOW_S)
+    k.faces("Capa", COVE, [[(x, CEIL, z) for x, z in ccw(rect(x1 - x0, z1 - z0, 0, (z0 + z1) / 2))]])
     for a, b in ((3.9, 7.0), (9.0, 14.9), (16.9, 34.3), (36.3, 46.2)):
         for c, d in ((-39.8, -13.2), (-12.8, 12.8), (13.2, 39.8)):
-            k.faces("Forro", CASE, [[(x, CEIL - 0.03, z) for x, z in soft(rect(d - c, b - a, (c + d) / 2, (a + b) / 2), 1.2, 2)]])
-    # os anéis de luz em volta da luminária do caixa
-    ring(k, 0, 28, 16.75, 9.0, 1.0, 0.5, "Trilha", RIB, GLOW, n=28)
-    ring(k, 0, 28, 17.1, 6.0, 0.7, 0.4, "Trilha", RIB, ROSE, n=24)
+            k.faces("Forro", CASE, [[(x, CEIL - 0.05, z) for x, z in soft(rect(d - c, b - a, (c + d) / 2, (a + b) / 2), 1.2, 2)]])
+    # em volta da luz do caixa, o anel e a cúpula; nas luminárias do forro, uma capa com dois fios de luz
+    ring(k, 0, 28, 16.75, 9.0, 1.3, 0.5, "Trilha", RIB, TEAL, GLOW_S)
+    shade(k, "Capa", COVE, 28, 14.75, 17.0, 8.6, 5.0, 1.2, ROSE_S)
+    for x in (-3.4, 3.4):
+        k.wire("Trilha", RIB, [(x, 16.9, 28), (x, CEIL, 28)], 0.09, seg=4)
+    for x, z in LAMPS:
+        hood(k, "Capa", COVE, x, z, 16.95, CEIL)
+        for s in (-1, 1):
+            k.faces("Neon", GLOW_S, [[(px, 16.94, pz) for px, pz in ccw(rect(5.0, 0.16, x, z + 0.75 * s))]], NEON)
     # os painéis das paredes
     for side, sg in (("right", 1), ("left", -1)):
-        for a, b, top in ((2.5, 6.4, 13.0), (26.3, 33.7, 13.0), (36.9, 43.8, 14.2), (44.1, 51.0, 14.2)):
+        for a, b, top in ((2.5, 9.7, 13.0), (26.3, 33.7, 13.0), (36.9, 43.8, 14.2), (44.1, 51.0, 14.2)):
             panel(w[side], WALL, *sorted((a * sg, b * sg)), 1.25, top)
-    for a, b, lo, hi in ((-41.5, -35.6, 1.25, 15.6), (-35.3, -29.5, 1.25, 15.6), (-29.2, -23.4, 1.25, 15.6), (-12.6, -6.6, 1.25, 15.6), (-6.3, -0.3, 1.25, 15.6),
-                         (0.3, 15.6, 12.4, 15.6), (16.0, 22.2, 1.25, 15.6), (22.5, 28.7, 1.25, 15.6), (29.0, 35.2, 1.25, 15.6), (35.5, 41.5, 1.25, 15.6)):
-        panel(w["back"], WALL, a, b, lo, hi)
+    for a, b in ((-41.6, -35.6), (-35.3, -29.5), (-29.2, -23.4), (-12.6, -6.6), (-6.3, -0.3), (16.0, 22.2), (22.5, 28.7), (29.0, 35.2), (35.5, 41.6)):
+        panel(w["back"], WALL, a, b, 1.25, 15.6)
+    panel(w["back"], WALL, 0.3, 15.6, 12.4, 15.6)
     for s in (-1, 1):
         for a, b, lo, hi in ((9.0, 15.4, 1.25, 12.6), (9.0, 24.6, 13.0, 15.7), (25.0, 41.0, 13.0, 15.7)):
             panel(w["front"], WALL, *sorted((a * s, b * s)), lo, hi)
         # ao lado da porta, duas trilhas
         for pts, lit in (([(10.6, 1.5), (10.6, 4.6), (12.6, 6.6), (12.6, 10.6)], False), ([(12.4, 1.5), (12.4, 3.2), (14.0, 4.8), (14.0, 8.4)], True)):
-            circuit(w["front"].at((0, 0, 0.12)), [(x * s, y) for x, y in pts], lit)
-    # no fundo dos lados, os hexágonos acesos e as trilhas que saem deles
-    tones = [(COVE, False), (VIOLET, False), (DEEP, True), (TEAL, True), (ROSE, True)]
+            circuit(w["front"].at((0, 0, 0.1)), [(x * s, y) for x, y in pts], lit)
+    # no fundo dos lados, os hexágonos coloridos e as trilhas que saem deles
+    tones = [COVE, VIOLET, DEEP, TEAL, ROSE]
     cells = [(0, 0, 0), (1, 0, 3), (-1, 1, 1), (0, 1, 2), (1, 1, 0), (0, 2, 4), (1, 2, 1), (2, 2, 3), (0, 3, 0), (1, 3, 2)]
     for side, sg in (("right", 1), ("left", -1)):
-        q = w[side].at((0, 0, 0.12))
+        q = w[side].at((0, 0, 0.1))
         hexes(q, [(i if sg > 0 else -i - (1 if j % 2 else 0), j, t) for i, j, t in cells], 1.75, 42.2 * sg, 4.3, tones)
         for pts, lit in (([(39.0, 8.6), (39.0, 11.2), (40.2, 12.4), (40.2, 13.4)], True), ([(48.4, 8.4), (49.6, 9.6), (49.6, 13.2)], False)):
             circuit(q, [(x * sg, y) for x, y in pts], lit)
     # a divisória: o circuito que sobe de trás do balcão e se abre para os lados
-    q = w["back"].at((0, 0, 0.12))
+    q = w["back"].at((0, 0, 0.1))
     lines = [[(-2.0, 1.5), (-2.0, 12.6), (-4.4, 15.0)], [(-4.0, 1.5), (-4.0, 6.4), (-6.4, 8.8), (-6.4, 13.4)],
-             [(-6.0, 1.5), (-6.0, 4.4), (-9.2, 7.6), (-9.2, 11.4)], [(-8.0, 1.5), (-8.0, 2.4), (-11.2, 5.6), (-11.2, 14.4)],
-             [(17.6, 1.5), (17.6, 12.0), (20.2, 14.6), (24.4, 14.6)], [(19.6, 1.5), (19.6, 10.4), (22.2, 13.0), (33.0, 13.0), (34.6, 14.6)],
-             [(21.6, 1.5), (21.6, 9.0), (23.6, 11.0)], [(38.2, 1.5), (38.2, 8.2), (39.8, 9.8), (39.8, 14.4)],
-             [(-25.2, 1.5), (-25.2, 5.0), (-27.0, 6.8), (-38.2, 6.8), (-39.8, 8.4), (-39.8, 13.6)], [(-27.4, 1.5), (-27.4, 4.6), (-35.0, 4.6)],
-             [(-25.6, 9.4), (-25.6, 12.6), (-27.4, 14.4), (-36.0, 14.4)]]
+             [(-8.0, 1.5), (-8.0, 2.4), (-11.2, 5.6), (-11.2, 14.4)], [(17.6, 1.5), (17.6, 12.0), (20.2, 14.6), (24.4, 14.6)],
+             [(19.6, 1.5), (19.6, 10.4), (22.2, 13.0), (33.0, 13.0), (34.6, 14.6)], [(38.2, 1.5), (38.2, 8.2), (39.8, 9.8), (39.8, 14.4)],
+             [(-25.2, 1.5), (-25.2, 5.0), (-27.0, 6.8), (-38.2, 6.8), (-39.8, 8.4), (-39.8, 13.6)]]
     for i, pts in enumerate(lines):
         circuit(q, pts, i % 3 == 1)
     return m

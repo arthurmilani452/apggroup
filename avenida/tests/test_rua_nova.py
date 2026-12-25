@@ -38,10 +38,11 @@ MODELS = {
     "RuaFaixa": (PIECE, {"Tinta"}), "RuaFaixaRua": (200, {"Tinta"}), "RuaFaixaGasta": (PIECE, {"Tinta", "Gasto"}), "RuaFaixaRuaGasta": (200, {"Tinta", "Gasto"}),
     "RuaSeta": (160, {"Tinta"}), "RuaDevagar": (PIECE, {"NomePt", "NomeEn"}),
 }
-# o que a peça ocupa no chão: (X de, X até, Z de, Z até, o alto), com a Pivot na origem. No meio-fio, o rejunte passa 0,14 da ponta, por dentro da pedra
-# do vizinho, e a sarjeta começa em -1,50: 0,05 para dentro do asfalto, por baixo da beirada dele, que para em -1,45 (|z| = 23,00 no mapa)
+# o que a peça ocupa no chão: (X de, X até, Z de, Z até, o alto), com a Pivot na origem. No meio-fio, o rejunte passa 0,14 da ponta (0,10 nos
+# dois pedaços que o mapa estica), por dentro da pedra do vizinho, e a sarjeta começa em -1,50: 0,05 para dentro do asfalto, por baixo da beirada dele, que
+# para em -1,45 (|z| = 23,00 no mapa)
 PLACE = {
-    "RuaMeioFio": (-10.14, 10.14, -1.50, 0.49, 0.457), "RuaMeioFioCurto": (-2.64, 2.64, -1.50, 0.49, 0.45),
+    "RuaMeioFio": (-10.1, 10.1, -1.50, 0.49, 0.457), "RuaMeioFioCurto": (-2.6, 2.6, -1.50, 0.49, 0.45),
     "RuaMeioFioQuina": (-0.05, 7.50, -7.50, 0.05, 0.45), "RuaRampa": (-3.14, 3.14, -1.50, 1.94, 0.45), "RuaBocaLobo": (-2.64, 2.64, -1.50, 0.64, 1.22),
     "RuaAgua": (-6.7, 6.6, -0.86, 0.05, 0.495), "RuaBueiro": (-1.4, 1.4, -1.4, 1.4, 0.155), "RuaLombada": (-1.5, 1.5, -23.0, 23.0, 0.457),
     "RuaTachao": (-0.23, 0.23, -0.25, 0.25, 0.16), "RuaRemendo1": (-2.95, 2.95, -1.9, 1.9, 0.05), "RuaRemendo2": (-1.87, 1.87, -1.5, 1.5, 0.05),
@@ -52,7 +53,7 @@ PLACE = {
 }
 FLAT = {"Tinta", "NomePt", "NomeEn", "Remendo", "Rolo", "Piche", "Trinca", "Gasto"}  # o que é pintado, colado ou aberto no chão
 ZONES = {"bairro": (112, 114, 124), "praia": (147, 143, 138), "deserto": (132, 110, 96), "neon": (110, 107, 147), "nobre": (128, 128, 139),
-         "financeiro": (109, 114, 132)}  # a cor do meio de cada imagem: a do asfalto da quina e a base do remendo
+         "financeiro": (107, 112, 130)}  # a cor do meio de cada imagem: a do asfalto da quina e a base do remendo
 
 
 def label(part):
@@ -65,10 +66,10 @@ def built():
     return {m.name: m for m in importlib.import_module("RuaNova").build()}
 
 
-def faces(name, spot=(0.0, 0.0), turn=0.0):
-    """[(rótulo, pontos)] do modelo (sem a Pivot) no lugar do mapa: a Pivot em spot = (x, z) e o giro em graus."""
-    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-    return [(g["label"], [(v.co.x * c + v.co.z * s + spot[0], v.co.y, v.co.z * c - v.co.x * s + spot[1]) for v in f.verts])
+def faces(name, spot=(0.0, 0.0), turn=0.0, stretch=1.0):
+    """[(rótulo, pontos)] do modelo (sem a Pivot) no lugar do mapa: a Pivot em spot = (x, z), o giro em graus e quanto ele estica no comprimento."""
+    c, s, k = math.cos(math.radians(turn)), math.sin(math.radians(turn)), stretch
+    return [(g["label"], [(v.co.x * k * c + v.co.z * s + spot[0], v.co.y, v.co.z * c - v.co.x * k * s + spot[1]) for v in f.verts])
             for g in built()[name].groups.values() if g["label"] != "Pivot" for f in g["bm"].faces]
 
 
@@ -155,19 +156,20 @@ def test_every_curb_piece_ends_in_the_same_cut(kind):
 
 @pytest.mark.parametrize("kind", ["", "Neon", "Nobre"])
 def test_no_gap_in_a_run_of_curb(kind):
-    """Uma carreira montada como no mapa (o pedaço de 20, a rampa, a boca de lobo, o curto, a quina e a travessa) com o asfalto parando em |z| = 23,00 e a
-    calçada começando em 24,90: de nenhum olho de quem anda na rua ou na calçada se vê um buraco ou o verso de uma face (que o Roblox não desenha)."""
+    """Uma carreira montada como no mapa (o pedaço de 20, a rampa, a boca de lobo, o curto, a quina e a travessa, na medida e esticados como o
+    builder/travessas.py faz) com o asfalto parando em |z| = 23,00, a calçada começando em 24,90 e o gramado da zona passando por baixo de tudo em y = 0:
+    de nenhum olho de quem anda na rua ou na calçada se vê um buraco, o gramado ou o verso de uma face (que o Roblox não desenha)."""
     pytest.importorskip("bpy")
     from mathutils import Vector
 
     # a origem é o meio da curva: a avenida corre no X, com o meio-fio em z = -6, e a travessa no Z, em x = 6
     at, joints = 0.0, [0.0]
-    long, short = (f"RuaMeioFio{kind}", 20.0), (f"RuaMeioFioCurto{kind}", 5.0)
-    row = [short, ("RuaBocaLobo", 5.0), ("RuaRampa", 6.0), long, short, long]
-    placed = [(f"RuaMeioFioQuina{kind}", (0.0, 0.0), 0.0), (short[0], (6.0, 2.5), -90.0), (long[0], (6.0, 15.0), -90.0)]
-    for name, size in row:
-        placed.append((name, (at - size / 2, -6.0), 0.0))
-        at -= size
+    long, short = f"RuaMeioFio{kind}", f"RuaMeioFioCurto{kind}"
+    row = [(short, 5.0, 1.5), ("RuaBocaLobo", 5.0, 1.0), ("RuaRampa", 6.0, 1.0), (long, 20.0, 2.4), (short, 5.0, 1.0), (long, 20.0, 1.0)]
+    placed = [(f"RuaMeioFioQuina{kind}", (0.0, 0.0), 0.0, 1.0), (short, (6.0, 2.5), -90.0, 1.0), (long, (6.0, 35.0), -90.0, 3.0)]
+    for name, size, stretch in row:
+        placed.append((name, (at - size * stretch / 2, -6.0), 0.0, stretch))
+        at -= size * stretch
         joints.append(at)
 
     def slab(x0, x1, z0, z1, y):
@@ -175,9 +177,11 @@ def test_no_gap_in_a_run_of_curb(kind):
         ring = [(x0, z0), (x0, z1), (x1, z1), (x1, z0)]
         sides = [[(ax, y, az), (ax, y - 1, az), (bx, y - 1, bz), (bx, y, bz)] for (ax, az), (bx, bz) in zip(ring, ring[1:] + ring[:1])]
         return [[(x, y, z) for x, z in ring], *sides]
-    soup = [face for name, spot, turn in placed for _, face in faces(name, spot, turn)]
-    soup += slab(-90, 60, -60, -7.45, 0.12) + slab(7.45, 60, -7.45, 60, 0.12)  # o asfalto da avenida e o da travessa
-    soup += slab(-90, 0, -5.55, 60, 0.30) + slab(0, 5.55, 0, 60, 0.30)  # a calçada das duas
+    soup = [face for name, spot, turn, stretch in placed for _, face in faces(name, spot, turn, stretch)]
+    soup += slab(-120, 60, -60, -7.45, 0.12) + slab(7.45, 60, -7.45, 60, 0.12)  # o asfalto da avenida e o da travessa
+    soup += slab(-120, 0, -5.55, 60, 0.30) + slab(0, 5.55, 0, 60, 0.30)  # a calçada das duas
+    grass = len(soup)
+    soup.append([(-120, 0, -60), (-120, 0, 60), (60, 0, 60), (60, 0, -60)])
     tree, rng, holes, backs, total = tree_of(soup), random.Random(3), [], [], 40000
     for i in range(total):
         # um ponto do meio-fio (um em cada três, bem em cima de uma junta) e o olho de quem está em pé, no carro ou no pulo
@@ -192,8 +196,8 @@ def test_no_gap_in_a_run_of_curb(kind):
         way, far, high = rng.uniform(0, 2 * math.pi), rng.uniform(0.6, 22), rng.uniform(1.0, 11)
         eye = Vector((x + far * math.cos(way), high, z + far * math.sin(way)))
         look = (Vector((x, 0.12, z)) - eye).normalized()
-        hit, normal, _, _ = tree.ray_cast(eye, look)
-        if hit is None:
+        hit, normal, index, _ = tree.ray_cast(eye, look)
+        if hit is None or index == grass:
             holes.append((round(x, 2), round(z, 2), tuple(round(c, 1) for c in eye)))
         elif look.dot(normal) > 0.02:
             backs.append((tuple(round(c, 2) for c in hit), tuple(round(c, 1) for c in eye)))
