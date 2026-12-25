@@ -306,7 +306,8 @@ SCREENS = r"""
 		table.sort(list, function(a, b) return a.DisplayOrder < b.DisplayOrder end)
 		local tree = { class = "Folder", name = name, children = {} }
 		for _, g in list do for _, child in tidy(dump(g)).children or {} do table.insert(tree.children, child) end end
-		out.shots[name] = { w = c.view.X, h = c.view.Y, lang = Locale.Language(), tree = tree }
+		local v = read(c) -- o que o mundo diz nesta hora: a foto de estudo escreve o mesmo na placa e nos painéis
+		out.shots[name] = { w = c.view.X, h = c.view.Y, lang = Locale.Language(), tree = tree, world = { sign = v.Sign, start = { v.Start or "", v.StartSmall or "" }, finish = { v.Finish or "", v.FinishSmall or "" } } }
 	end
 	-- a lista de mudanças de um texto entre duas horas, para comparar duas telas
 	local function changes(c, key, from, to)
@@ -481,6 +482,7 @@ SCREENS = r"""
 			hold(0.35)
 			r.result = { phone.now.Digits, RR.Watch(bia:GetAttribute("RaceTime"), "pt"), phone.now.Under, phone.now.Extra, phone.now.Color, phone.gui.AvenidaHud.Enabled, bia:GetAttribute("HandsBusy") == nil, phone.now.Finish }
 			shot("cel_resultado", phone)
+			shot("pc_olhando", late) -- quem só assiste: a tela de sempre, e o tempo de quem passou no pórtico
 		end
 	end)
 	r.done = { phone.now.Digits == nil, phone.bottom == 0 }
@@ -660,7 +662,7 @@ def check(result):
     row([x[0] for x in g] == ["3", "1", "0", "0"] and g[1][1] > g[0][1] + 3 and g[1][1] > g[2][1] + 3 and abs(g[2][1] - g[3][1]) < 0.2 and r["star"] == 1, "a capivara sobe a bandeira do 3 até o 1 e desce no JÁ!", [g, r["star"]])
     row(all(r["died"]) and all(r["quit"]), "quem morre ou desiste no meio tem a tela inteira de volta na hora, sem aviso", [r["died"], r["quit"]])
     row(r["english"] == ["RACE IN", "TAP ON GO!", "3", "FINISH"], "em inglês também", r["english"])
-    row(len(result["shots"]) == 16, f"{len(result['shots'])} telas desenhadas")
+    row(len(result["shots"]) == 17, f"{len(result['shots'])} telas desenhadas")
     return lines, bad
 
 
