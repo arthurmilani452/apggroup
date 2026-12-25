@@ -875,6 +875,8 @@ return {
 		NATAL_TODAY = "Você já abriu o presente de hoje. Volte amanhã!",
 		NATAL_OVER = "O Natal acabou. Até o ano que vem!",
 		NATAL_TUTORIAL = "Termine o primeiro golpe para ganhar presente",
+		-- o Expresso Cochilo, o trem do Deserto (Game/Train)
+		TRAIN_SLAM = "Porta na cara!",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -1745,5 +1747,7 @@ return {
 		NATAL_TODAY = "You already opened today's gift. Come back tomorrow!",
 		NATAL_OVER = "Christmas is over. See you next year!",
 		NATAL_TUTORIAL = "Finish your first heist to get a gift",
+		-- the Snooze Express, the desert train (Game/Train)
+		TRAIN_SLAM = "Door slam!",
 	},
 }
