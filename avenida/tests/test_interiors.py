@@ -1,7 +1,7 @@
 """Interior das 5 lojas (fase 3, Tasks 9 e 18): o leiaute (avenida/builder/interiors.py), a versão em blocos e as Hitboxes
 que o shops.py monta a partir dele, as vitrines que se veem da calçada, os lugares dos itens das vitrines (LootSpot, a
-tabela interiors.LOOT e o módulo gerado Shared/LootSpots.luau) e os modelos Interior<ShopId> do Blender
-(avenida/art/blender/Interiores.py, out/models.json).
+tabela interiors.LOOT e o módulo gerado Shared/LootSpots.luau) e os modelos Dentro<ShopId> do Blender
+(avenida/art/blender/Interiores.py, out/models.json). O balcão, o piso, as paredes e o teto ficam no test_balcoes.py.
 
 Task 18: o leiaute está em studs da loja de verdade (a da Task 16c: 88 x 72, ou 88 x 54 no Quiosque; paredes de 18), com os
 três ambientes; a âncora do interior não tem escala. u em X a partir do centro da loja, d a partir da frente (a calçada)
@@ -34,11 +34,11 @@ CEILING = shops.H - 0.05  # o forro do teto do modelo da fachada (Task 17): nada
 # o conteúdo mínimo de cada loja (a tabela da Task 9, mais o que a Task 18 pede: chapas e cartazes de preço na
 # Pastelaria, o carrinho de compras no Posto, o espelho e as almofadas de joia na Joalheria)
 MIN_CONTENT = {
-    "Pastelaria": {"Balcao": 1, "VitrinePasteis": 1, "Fritadeira": 1, "Mesa": 3, "Banquinho": 6, "Cardapio": 1, "Chapa": 1,
+    "Pastelaria": {"VitrinePasteis": 1, "Fritadeira": 1, "Mesa": 3, "Banquinho": 6, "Cardapio": 1, "Chapa": 1,
                    "CartazPreco": 2},
-    "Quiosque": {"BalcaoPalha": 1, "Cocos": 1, "CadeiraSalvaVidas": 1, "Prancha": 3, "Boia": 1, "Isopor": 1},
-    "Posto": {"Geladeira": 2, "PrateleiraSalgadinho": 2, "BalcaoCaixa": 1, "PilhaPneus": 1, "Barril": 2, "CarrinhoCompras": 1},
-    "Eletronicos": {"PrateleiraTV": 3, "BalcaoVidro": 1, "ExpositorCelulares": 1, "ExpositorVideogame": 1},
+    "Quiosque": {"Cocos": 1, "CadeiraSalvaVidas": 1, "Prancha": 3, "Boia": 1, "Isopor": 1},
+    "Posto": {"Geladeira": 2, "PrateleiraSalgadinho": 2, "PilhaPneus": 1, "Barril": 2, "CarrinhoCompras": 1},
+    "Eletronicos": {"PrateleiraTV": 3, "ExpositorCelulares": 1, "ExpositorVideogame": 1},
     "Joalheria": {"VitrineJoias": 2, "Coluna": 2, "TapeteVermelho": 1, "CofreGrande": 1, "Espelho": 1, "AlmofadaJoias": 1},
 }
 MIN_ITEMS = 25  # itens por loja, fora os pedestais dos itens das vitrines (Task 18)
@@ -266,19 +266,6 @@ def test_layout_keeps_gameplay_clear(built):
     assert len(_gameplay("Joalheria", models["Joalheria"])["lasers"]) == 4
 
 
-def test_counter_dress_wraps_the_counter(built):
-    """O enfeite do balcão (Balcao*) embrulha o Counter de blocos por inteiro e fica logo abaixo do caixa (o balcão e o
-    caixa estão nas alturas do interior, Task 16c)."""
-    models, _ = built
-    for sid, shop in models.items():
-        dress = [it for it in interiors.LAYOUT[sid] if interiors.wraps_counter(sid, it)]
-        assert len(dress) == 1 and dress[0]["name"].startswith("Balcao"), sid
-        b = interiors.box(dress[0])
-        counter, register = _shop_box(sid, _kid(shop, "Counter")), _shop_box(sid, _kid(shop, "Register"))
-        assert b[0] < counter[0] and counter[1] < b[1] and b[4] < counter[4] and counter[5] < b[5], (sid, b, counter)
-        assert counter[3] < b[3] <= register[2] + EPS, (sid, counter[3], b[3], register[2])
-
-
 def test_partition_clear_of_the_interior(built):
     """A divisória da sala dos fundos (Task 16c) não atravessa nenhum item do interior, nem os postos de segurança e os
     lasers: cada item fica inteiro num ambiente."""
@@ -305,7 +292,7 @@ def test_gameplay_objects_stay_out_of_the_interior(built):
     for sid, shop in models.items():
         names = {c.name for c in shop.children}
         assert set(GAMEPLAY) <= names, sid
-        interior = _kid(shop, f"Interior{sid}")
+        interior = _kid(shop, f"Dentro{sid}")
         inside = {p.name for p in _walk(interior)}
         assert not (inside & {*GAMEPLAY, "LootSpot", "LootItem", "Cameras", "Lasers", "Window0", "Window1"}), \
             (sid, inside & set(GAMEPLAY))
@@ -316,13 +303,13 @@ def test_gameplay_objects_stay_out_of_the_interior(built):
 # ---------------------------------------------------------------- a âncora, os blocos e as Hitboxes
 
 def test_interior_anchor_per_shop(built):
-    """A âncora Interior<ShopId>, sem escala (Task 18: o modelo vem no tamanho da loja), com o vidro transparente, uma
-    Hitbox do tamanho de cada item que colide e a versão em blocos de cada item dentro da caixa dele (menos o enfeite do
-    balcão, que é o próprio Counter); nada da âncora colide, toca ou entra em consulta, fora as Hitboxes."""
+    """A âncora Dentro<ShopId>, sem escala (Task 18: o modelo vem no tamanho da loja), com o vidro transparente, uma
+    Hitbox do tamanho de cada item que colide e a versão em blocos de cada item dentro da caixa dele; nada da âncora
+    colide, toca ou entra em consulta, fora as Hitboxes."""
     models, anchors = built
     for sid, shop in models.items():
         s, xc = shops.SIDE[sid], shops.center_x(sid)
-        name = f"Interior{sid}"
+        name = f"Dentro{sid}"
         holder = _kid(shop, name)
         assert holder.cls == "Model" and holder.attributes["Model3D"] == name, sid
         assert "Model3DScale" not in holder.attributes, sid
@@ -354,10 +341,7 @@ def test_interior_anchor_per_shop(built):
             want = interiors.box(it)
             inside = [b for b in blocks if all(want[2 * k] - EPS <= _shop_box(sid, b)[2 * k] and
                                                _shop_box(sid, b)[2 * k + 1] <= want[2 * k + 1] + EPS for k in range(3))]
-            if interiors.wraps_counter(sid, it):
-                assert not blocks, (sid, it["name"])
-            else:
-                assert inside, (sid, it["name"])
+            assert inside, (sid, it["name"])
 
 
 def test_interior_hitboxes_follow_the_model(built):
@@ -367,7 +351,7 @@ def test_interior_hitboxes_follow_the_model(built):
     models, _ = built
     for sid, shop in models.items():
         s = shops.SIDE[sid]
-        holder = _kid(shop, f"Interior{sid}")
+        holder = _kid(shop, f"Dentro{sid}")
         k = holder.attributes.get("Model3DScale", 1)
         cf = _kid(holder, "Anchor").props["CFrame"]
         hits = [_extent(h) for h in holder.children if h.name == "Hitbox"]
@@ -391,13 +375,13 @@ def _models_json():
 
 
 def test_interior_models_match_layout():
-    """Em models.json, cada Interior<ShopId>: peça Pivot, até 12.000 triângulos (Task 18), peças
+    """Em models.json, cada Dentro<ShopId>: peça Pivot, até 12.000 triângulos (Task 18), peças
     <Rótulo>_<RRGGBB>[_<Material>] com Neon (joias, telas, luzes e o anel de cada raridade, na cor dela), todo vidro com o
     rótulo Vidro (a âncora deixa transparente), e a caixa dentro das paredes da loja de verdade."""
     stats = _models_json()
     for sid in common.SHOPS:
-        row = stats.get(f"Interior{sid}")
-        assert row is not None, f"Interior{sid} não está no models.json (rode o build_all.py Interiores)"
+        row = stats.get(f"Dentro{sid}")
+        assert row is not None, f"Dentro{sid} não está no models.json (rode o build_all.py Interiores)"
         assert row.get("pivot") is True and "Pivot" in row["parts"], sid
         assert row["limit"] == 12000 and row["triangles"] <= 12000, (sid, row["triangles"])
         painted = [p for p in row["parts"] if p != "Pivot"]
@@ -679,7 +663,7 @@ def test_layout_has_window_displays(built):
     models, _ = built
     for sid, shop in models.items():
         s, xc = shops.SIDE[sid], shops.center_x(sid)
-        holder = _kid(shop, f"Interior{sid}")
+        holder = _kid(shop, f"Dentro{sid}")
         inner = {id(p) for p in _walk(holder)}
         opaque = [p for p in _walk(shop) if "CFrame" in p.props and id(p) not in inner and p.props.get("Transparency", 0) < 0.45]
         windows = [c for c in _shell(shop) if c.name.startswith("Window")]
@@ -726,7 +710,7 @@ def test_interior_items_drawn_inside_their_boxes():
     vidro; todo vidro tem o rótulo Vidro; cada pedestal tem o vidro e o anel de Neon na cor da raridade."""
     models = _blender_interiors()
     for sid in common.SHOPS:
-        m = models[f"Interior{sid}"]
+        m = models[f"Dentro{sid}"]
         s = shops.SIDE[sid]
         drawn = m.items
         assert [d["item"] for d in drawn] == interiors.LAYOUT[sid], sid
@@ -756,7 +740,7 @@ def test_interior_models_built_from_this_layout():
     models = _blender_interiors()
     stats = _models_json()
     for sid in common.SHOPS:
-        now, row = models[f"Interior{sid}"].stats(), stats[f"Interior{sid}"]
+        now, row = models[f"Dentro{sid}"].stats(), stats[f"Dentro{sid}"]
         assert now["triangles"] == row["drawn"], row["name"]
         for key in ("parts", "part_centers", "min", "max"):
             assert now[key] == row[key], (sid, key)

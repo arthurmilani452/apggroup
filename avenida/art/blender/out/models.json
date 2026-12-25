@@ -3108,20 +3108,21 @@
   "script": "Rua.py"
  },
  {
-  "name": "InteriorEletronicos",
-  "triangles": 10040,
+  "name": "DentroEletronicos",
+  "triangles": 9502,
   "limit": 12000,
   "parts": [
    "Back_595D67",
+   "Base_1A1A24",
    "Base_464858_Metal",
    "Board_242432",
+   "Body_242434",
    "Box_BE8E5A",
    "Box_CC9C64",
    "Box_D6AA70",
    "Bulb_FFD68C_Neon",
    "Cabinet_1C1E28_Metal",
    "Console_FAFAFA",
-   "Counter_242434",
    "Cup_FF68B0",
    "Dock_808694",
    "Glow_3C96FF_Neon",
@@ -3135,28 +3136,26 @@
    "Leaf_40A856",
    "Led_5AFF8C_Neon",
    "Neck_808694_Metal",
-   "Neon_2EE6D6_Neon",
-   "Neon_FF68B0_Neon",
+   "Neon_9E58FF_Neon",
    "Pad_E63832",
    "Panel_1C1A24",
    "Paper_241846",
    "PhoneScreen_3A80EC_Neon",
-   "PhoneScreen_9E58FF_Neon",
-   "PhoneScreen_FFCE3C_Neon",
    "Phone_3A80EC",
-   "Phone_3C3C4C",
    "Phone_FFC43A",
    "Pivot",
+   "Play_FFCE3C_Neon",
    "Screen_243296_Neon",
    "Screen_283CA0_Neon",
    "Screen_283CAA_Neon",
+   "Screen_2EE6D6_Neon",
    "Screen_7828A0_Neon",
+   "Screen_FF68B0_Neon",
    "Side_343444_Metal",
    "Soil_5A3C28",
    "Spike_FFC43A_Metal",
    "Tag_FFCE3C",
    "Tape_E8CE96",
-   "Top_1A1A24",
    "Trim_2EE6D6",
    "Trim_9E58FF",
    "Unit_303442_Metal",
@@ -3170,6 +3169,11 @@
     4.5,
     66.0
    ],
+   "Base_1A1A24": [
+    0.0,
+    8.95,
+    35.725
+   ],
    "Base_464858_Metal": [
     1.5,
     3.992,
@@ -3179,6 +3183,11 @@
     -31.0,
     8.0,
     51.29
+   ],
+   "Body_242434": [
+    3.0,
+    2.225,
+    51.15
    ],
    "Box_BE8E5A": [
     -2.05,
@@ -3209,11 +3218,6 @@
     5.8,
     8.345,
     35.87
-   ],
-   "Counter_242434": [
-    3.0,
-    2.912,
-    44.458
    ],
    "Cup_FF68B0": [
     2.915,
@@ -3280,15 +3284,10 @@
     5.055,
     41.4
    ],
-   "Neon_2EE6D6_Neon": [
-    -0.033,
-    7.5,
-    33.972
-   ],
-   "Neon_FF68B0_Neon": [
-    0.033,
-    7.56,
-    34.666
+   "Neon_9E58FF_Neon": [
+    0.596,
+    6.116,
+    34.01
    ],
    "Pad_E63832": [
     -24.09,
@@ -3310,25 +3309,10 @@
     5.24,
     12.22
    ],
-   "PhoneScreen_9E58FF_Neon": [
-    0.596,
-    6.116,
-    34.01
-   ],
-   "PhoneScreen_FFCE3C_Neon": [
-    -4.259,
-    8.07,
-    34.976
-   ],
    "Phone_3A80EC": [
     16.4,
     5.267,
     11.267
-   ],
-   "Phone_3C3C4C": [
-    0.0,
-    3.2,
-    24.76
    ],
    "Phone_FFC43A": [
     14.8,
@@ -3339,6 +3323,11 @@
     0.0,
     0.0,
     0.0
+   ],
+   "Play_FFCE3C_Neon": [
+    -4.259,
+    8.07,
+    34.976
    ],
    "Screen_243296_Neon": [
     -14.0,
@@ -3355,10 +3344,20 @@
     14.1,
     42.48
    ],
+   "Screen_2EE6D6_Neon": [
+    -0.033,
+    7.5,
+    33.972
+   ],
    "Screen_7828A0_Neon": [
     24.0,
     14.1,
     42.48
+   ],
+   "Screen_FF68B0_Neon": [
+    0.033,
+    7.77,
+    34.666
    ],
    "Side_343444_Metal": [
     0.0,
@@ -3385,11 +3384,6 @@
     3.75,
     62.75
    ],
-   "Top_1A1A24": [
-    0.0,
-    8.95,
-    35.725
-   ],
    "Trim_2EE6D6": [
     3.133,
     5.356,
@@ -3407,8 +3401,8 @@
    ],
    "Vidro_B0E2F8_Glass": [
     3.0,
-    5.467,
-    44.38
+    6.7,
+    51.15
    ],
    "Vidro_FFECAA_Glass": [
     33.0,
@@ -3443,15 +3437,16 @@
   ],
   "longest": 84.0,
   "pivot": true,
-  "drawn": 10636,
+  "drawn": 10092,
   "script": "Interiores.py"
  },
  {
-  "name": "InteriorJoalheria",
-  "triangles": 11186,
+  "name": "DentroJoalheria",
+  "triangles": 10850,
   "limit": 12000,
   "parts": [
    "Back_3E231C",
+   "Back_F6F6F2_Marble",
    "Band_FAFAFA_Marble",
    "Base_28603A",
    "Body_707A8E_Metal",
@@ -3462,7 +3457,6 @@
    "Bust_6E32AA",
    "Canvas_AADCFF",
    "Carpet_C41E2E_Fabric",
-   "Counter_F6F6F2_Marble",
    "Crystal_D6F4FF_Neon",
    "Cushion_6E32AA_Fabric",
    "Cushion_AA203A_Fabric",
@@ -3487,7 +3481,6 @@
    "Keys_50FF8C_Neon",
    "Mirror_D6E8F6_Metal",
    "Panel_1C1A24",
-   "Panel_247040",
    "Pivot",
    "RingBox_961E3C",
    "Scallop_82182E",
@@ -3499,6 +3492,7 @@
    "Sun_FAFAFA",
    "Tape_E8CE96",
    "Tick_1A1A24",
+   "Topiary_247040",
    "Topiary_40A856",
    "Trim_FFC43A",
    "Velvet_247040_Fabric",
@@ -3510,6 +3504,11 @@
     41.95,
     4.5,
     63.5
+   ],
+   "Back_F6F6F2_Marble": [
+    0.0,
+    5.333,
+    33.894
    ],
    "Band_FAFAFA_Marble": [
     0.0,
@@ -3560,11 +3559,6 @@
     0.0,
     0.054,
     13.0
-   ],
-   "Counter_F6F6F2_Marble": [
-    0.0,
-    5.333,
-    33.894
    ],
    "Crystal_D6F4FF_Neon": [
     0.0,
@@ -3686,11 +3680,6 @@
     10.5,
     55.24
    ],
-   "Panel_247040": [
-    0.465,
-    8.47,
-    34.975
-   ],
    "Pivot": [
     0.0,
     0.0,
@@ -3746,6 +3735,11 @@
     8.95,
     35.15
    ],
+   "Topiary_247040": [
+    0.465,
+    8.47,
+    34.975
+   ],
    "Topiary_40A856": [
     0.0,
     2.15,
@@ -3794,17 +3788,18 @@
   ],
   "longest": 84.0,
   "pivot": true,
-  "drawn": 11904,
+  "drawn": 11564,
   "script": "Interiores.py"
  },
  {
-  "name": "InteriorPastelaria",
-  "triangles": 11268,
+  "name": "DentroPastelaria",
+  "triangles": 10893,
   "limit": 12000,
   "parts": [
    "Back_754B2B",
    "Back_FFD68C_Neon",
    "Base_282A36",
+   "Base_E63832",
    "Board_2C4036",
    "Box_BE8E5A",
    "Box_CC9C64",
@@ -3815,7 +3810,6 @@
    "Can_965A32",
    "Canvas_78C8FF",
    "Cord_1A1A24",
-   "Counter_E63832",
    "Coxinha_E8963C",
    "Coxinha_FF8E30",
    "Crate_DEB070",
@@ -3832,7 +3826,6 @@
    "Glow_B254FF_Neon",
    "Glow_FFC024_Neon",
    "Kibe_B06034",
-   "Kick_A82228",
    "Leg_808694_Metal",
    "Light_D6F4FF_Neon",
    "Neon_FFCE3C_Neon",
@@ -3842,6 +3835,7 @@
    "Pastel_F0AC46",
    "Pivot",
    "Plate_1A1A24_Metal",
+   "Plate_FAFAFA",
    "Shelf_C4C8D2_Metal",
    "Sign_FFBE46_Neon",
    "Soil_5A3C28",
@@ -3850,8 +3844,7 @@
    "Tank_3C6EC8_Metal",
    "Tank_E63832_Metal",
    "Tape_E8CE96",
-   "Tile_FAFAFA",
-   "Top_FFEEC8",
+   "Trim_FFEEC8",
    "Vidro_B0E2F8_Glass",
    "Vidro_FFECAA_Glass",
    "Word_FF68B0_Neon"
@@ -3871,6 +3864,11 @@
     1.567,
     2.453,
     25.533
+   ],
+   "Base_E63832": [
+    0.56,
+    8.3,
+    35.943
    ],
    "Board_2C4036": [
     6.925,
@@ -3921,11 +3919,6 @@
     4.327,
     8.975,
     36.118
-   ],
-   "Counter_E63832": [
-    0.56,
-    8.3,
-    35.943
    ],
    "Coxinha_E8963C": [
     20.933,
@@ -4007,11 +4000,6 @@
     6.767,
     4.0
    ],
-   "Kick_A82228": [
-    0.0,
-    0.4,
-    24.8
-   ],
    "Leg_808694_Metal": [
     19.667,
     2.817,
@@ -4044,7 +4032,7 @@
    ],
    "Pastel_F0AC46": [
     0.0,
-    7.853,
+    9.265,
     28.629
    ],
    "Pivot": [
@@ -4056,6 +4044,11 @@
     21.0,
     3.82,
     38.333
+   ],
+   "Plate_FAFAFA": [
+    0.506,
+    8.345,
+    36.073
    ],
    "Shelf_C4C8D2_Metal": [
     2.292,
@@ -4097,12 +4090,7 @@
     3.75,
     63.25
    ],
-   "Tile_FAFAFA": [
-    0.506,
-    8.345,
-    36.073
-   ],
-   "Top_FFEEC8": [
+   "Trim_FFEEC8": [
     -0.533,
     4.9,
     35.267
@@ -4145,16 +4133,22 @@
   ],
   "longest": 84.0,
   "pivot": true,
-  "drawn": 11992,
+  "drawn": 11612,
   "script": "Interiores.py"
  },
  {
-  "name": "InteriorPosto",
-  "triangles": 11173,
+  "name": "DentroPosto",
+  "triangles": 10853,
   "limit": 12000,
   "parts": [
    "Back_3C4250",
    "Back_595D67",
+   "Bag_9E58FF",
+   "Base_1A1A24",
+   "Base_46A054",
+   "Bottle_56BA4A",
+   "Bottle_E63832",
+   "Bottle_FF68B0",
    "Box_BE8E5A",
    "Box_CC9C64",
    "Box_D6AA70",
@@ -4163,22 +4157,14 @@
    "Bush_247040",
    "Bush_40A856",
    "Cabinet_965A3C",
-   "Candy_2EE6D6",
-   "Candy_3A80EC",
-   "Candy_56BA4A",
-   "Candy_9E58FF",
-   "Candy_E63832",
-   "Candy_FF68B0",
-   "Candy_FF8E30",
+   "Can_FF8E30",
    "Coffee_5A321E",
-   "Counter_46A054",
    "Door_AA6C4A",
    "Floor_D6E0EC_Metal",
    "Glow_3C96FF_Neon",
    "Glow_46E15F_Neon",
    "Glow_B254FF_Neon",
    "Glow_FFC024_Neon",
-   "Kick_1A1A24",
    "Lid_C4C8D2",
    "Light_D6F4FF_Neon",
    "Machine_32343E_Metal",
@@ -4187,6 +4173,7 @@
    "Panel_96DCFF_Neon",
    "Paper_FFFAEC",
    "Pivot",
+   "Popsicle_2EE6D6",
    "Pot_C86E50",
    "PriceTag_FFCE3C_Neon",
    "Rib_2B60B1",
@@ -4197,10 +4184,11 @@
    "Spike_FFC43A_Metal",
    "Spout_C4C8D2_Metal",
    "Steam_FAFAFA_Neon",
+   "Step_FAFAFA",
    "Stick_DEB070",
-   "Stripe_FFCE3C",
+   "Stripe_3A80EC",
    "Tape_E8CE96",
-   "Top_FAFAFA",
+   "Trim_FFCE3C",
    "Vidro_B0E2F8_Glass",
    "Vidro_FFECAA_Glass"
   ],
@@ -4214,6 +4202,36 @@
     41.95,
     4.5,
     64.0
+   ],
+   "Bag_9E58FF": [
+    0.0,
+    5.003,
+    16.217
+   ],
+   "Base_1A1A24": [
+    -0.058,
+    8.95,
+    36.042
+   ],
+   "Base_46A054": [
+    0.0,
+    8.3,
+    35.725
+   ],
+   "Bottle_56BA4A": [
+    0.0,
+    5.202,
+    34.998
+   ],
+   "Bottle_E63832": [
+    0.0,
+    5.325,
+    35.949
+   ],
+   "Bottle_FF68B0": [
+    0.642,
+    5.727,
+    34.998
    ],
    "Box_BE8E5A": [
     -8.8,
@@ -4255,37 +4273,7 @@
     1.8,
     10.0
    ],
-   "Candy_2EE6D6": [
-    -10.465,
-    3.2,
-    26.25
-   ],
-   "Candy_3A80EC": [
-    0.0,
-    7.0,
-    36.224
-   ],
-   "Candy_56BA4A": [
-    0.0,
-    5.202,
-    34.998
-   ],
-   "Candy_9E58FF": [
-    0.0,
-    5.003,
-    16.217
-   ],
-   "Candy_E63832": [
-    0.0,
-    5.325,
-    35.949
-   ],
-   "Candy_FF68B0": [
-    0.642,
-    5.727,
-    34.998
-   ],
-   "Candy_FF8E30": [
+   "Can_FF8E30": [
     -0.677,
     5.493,
     34.973
@@ -4294,11 +4282,6 @@
     -39.6,
     4.05,
     11.4
-   ],
-   "Counter_46A054": [
-    0.0,
-    8.3,
-    35.725
    ],
    "Door_AA6C4A": [
     -38.03,
@@ -4329,11 +4312,6 @@
     8.0,
     2.512,
     66.4
-   ],
-   "Kick_1A1A24": [
-    -0.058,
-    8.95,
-    36.042
    ],
    "Lid_C4C8D2": [
     -25.833,
@@ -4374,6 +4352,11 @@
     0.0,
     0.0,
     0.0
+   ],
+   "Popsicle_2EE6D6": [
+    -23.541,
+    4.333,
+    27.333
    ],
    "Pot_C86E50": [
     39.5,
@@ -4425,25 +4408,30 @@
     11.971,
     56.24
    ],
+   "Step_FAFAFA": [
+    0.0,
+    8.175,
+    33.695
+   ],
    "Stick_DEB070": [
     -26.933,
     0.733,
     25.413
    ],
-   "Stripe_FFCE3C": [
-    1.027,
-    5.127,
-    35.9
+   "Stripe_3A80EC": [
+    0.0,
+    7.0,
+    36.224
    ],
    "Tape_E8CE96": [
     -10.386,
     3.75,
     67.5
    ],
-   "Top_FAFAFA": [
-    0.0,
-    8.175,
-    33.695
+   "Trim_FFCE3C": [
+    1.027,
+    5.127,
+    35.9
    ],
    "Vidro_B0E2F8_Glass": [
     -2.29,
@@ -4478,17 +4466,17 @@
   ],
   "longest": 84.0,
   "pivot": true,
-  "drawn": 11892,
+  "drawn": 11564,
   "script": "Interiores.py"
  },
  {
-  "name": "InteriorQuiosque",
-  "triangles": 10690,
+  "name": "DentroQuiosque",
+  "triangles": 10281,
   "limit": 12000,
   "parts": [
    "Back_754B2B",
-   "Bamboo_C8BA60",
    "Base_28CEC4",
+   "Base_DEB070",
    "Board_144650",
    "Box_BE8E5A",
    "Box_CC9C64",
@@ -4499,7 +4487,6 @@
    "Coco_56BA4A",
    "Coco_78502D",
    "Coco_FF8E30_Neon",
-   "Counter_DEB070",
    "Drink_784628",
    "Fin_1A1A24",
    "Glow_3C96FF_Neon",
@@ -4518,17 +4505,17 @@
    "Pivot",
    "Pole_808694_Metal",
    "Pot_E6C896",
+   "Sand_E4BE70",
    "Shelf_C4C8D2_Metal",
    "Soil_5A3C28",
+   "Sole_FF8E30",
    "Spike_FFC43A_Metal",
-   "Star_FF8E30",
-   "Straw_E4BE70",
    "Straw_FF68B0",
    "Straw_FFCE3C",
    "Stripe_3A80EC",
    "Tap_E63832",
    "Tape_E8CE96",
-   "Top_A86C3E",
+   "Trim_A86C3E",
    "Trunk_966E46",
    "Umbrella_2EE6D6",
    "Vidro_B0E2F8_Glass",
@@ -4543,15 +4530,15 @@
     4.5,
     45.0
    ],
-   "Bamboo_C8BA60": [
-    0.0,
-    1.5,
-    18.57
-   ],
    "Base_28CEC4": [
     1.972,
     8.3,
     26.897
+   ],
+   "Base_DEB070": [
+    -3.375,
+    6.75,
+    26.975
    ],
    "Board_144650": [
     16.3,
@@ -4602,11 +4589,6 @@
     16.6,
     7.45,
     4.28
-   ],
-   "Counter_DEB070": [
-    -3.375,
-    6.75,
-    26.975
    ],
    "Drink_784628": [
     5.55,
@@ -4698,6 +4680,11 @@
     0.8,
     4.0
    ],
+   "Sand_E4BE70": [
+    -10.53,
+    6.773,
+    28.5
+   ],
    "Shelf_C4C8D2_Metal": [
     5.0,
     3.18,
@@ -4708,20 +4695,15 @@
     1.6,
     4.0
    ],
+   "Sole_FF8E30": [
+    -0.15,
+    6.63,
+    34.475
+   ],
    "Spike_FFC43A_Metal": [
     32.0,
     9.497,
     45.5
-   ],
-   "Star_FF8E30": [
-    -0.15,
-    6.63,
-    34.415
-   ],
-   "Straw_E4BE70": [
-    -10.53,
-    6.773,
-    28.5
    ],
    "Straw_FF68B0": [
     -0.053,
@@ -4748,7 +4730,7 @@
     3.75,
     45.5
    ],
-   "Top_A86C3E": [
+   "Trim_A86C3E": [
     0.1,
     4.88,
     26.25
@@ -4811,7 +4793,7 @@
   ],
   "longest": 85.0,
   "pivot": true,
-  "drawn": 11330,
+  "drawn": 10866,
   "script": "Interiores.py"
  },
  {
