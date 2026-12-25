@@ -23,6 +23,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Vulcao", "Arvores", "Carros", "Rua", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "EsteirasNovas", "EsteirasNovas2", "EsteirasNovas3", "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "Museu",
            # as entradas das zonas e o tapume do fim da avenida (letras 3D por idioma: Letras3D.py)
            "Entradas",
+           # a zona 6 por fora: o Banco Cofrão, o porco, o nome, a praça e a rua dele (a entrada, o poste, o vaso e as torres)
+           "Cofrao",
            # a rua de cada zona: os postes, o que cruza a avenida no alto e a peça única de cada uma
            "RuaZonas",
            # peças da farda dos seguranças (parte C, Task 7): a Pivot no ponto onde cada uma encosta no membro do R15

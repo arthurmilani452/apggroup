@@ -24,6 +24,8 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             # as entradas das zonas (Entradas.py): em cima da rua, vistas a mais de 40 studs. As duas primeiras aparecem juntas no pior lugar
             # da avenida para o celular: o alívio é mais forte nelas, menos no nome (Model.crisp)
             "ArcoBairro": 140, "ArcoPraia": 140, "ArcoDeserto": 60, "ArcoNeon": 60, "ArcoNobre": 60, "ArcoObra": 60,
+            # o Banco Cofrão (Cofrao.py): na porta e nas colunas se encosta; o porco e o nome ficam a mais de 40 studs de quem está na praça
+            "CofraoPredio": 15, "CofraoPraca": 15, "CofraoPorco": 45, "CofraoNome": 45, "ArcoFinanceiro": 60, "TorreFinanceira": 50,
             "Helicoptero": None,  # a cena de abertura chega bem perto, e é uma cópia só
             "CarroForte": 25,  # a turma bate nele de perto; também é uma cópia só
             # os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, a mais de 35 studs de quem passa na rua
