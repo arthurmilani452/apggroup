@@ -233,3 +233,27 @@ def test_the_podium_fits_on_the_sidewalk(ws):
     for item in _walk(_kids(ws)["Map"]):
         if _name(item) == "Lane" and item.get("class") == "Part" and abs(_pos(item)[0] - x) < _size(item)[0] / 2 + 8:
             assert abs(_pos(item)[2] - z) > high[2] - low[2], "pedestre por dentro do pódio"
+
+
+def test_the_van_has_room_to_brake(ws):
+    """A perua (Config.FX.Race.Start.Van) vem pelo meio da pista, para atravessada atrás da fila e sai numa curva: nada parado no caminho (a viatura da
+    calçada fica de fora). A câmera, na frente da fila, também não passa por dentro de nada."""
+    spot = LOOK[LOOK.index("Start = {"):LOOK.index("Podium = {")]
+    van = re.search(r"Van = \{.*", spot).group(0)
+    row = rows()["PeruaCorrida"]
+    (stop_x, stop_z), radius, coming, wide, long, tall = _list(van, "Stop"), _number(van, "Radius"), _number(van, "From"), row["max"][0], row["max"][2], row["max"][1]
+    seen = _seen(ws)
+
+    def free(x0, x1, z0, z1, top, low=0.9):
+        center, half = ((x0 + x1) / 2, (z0 + z1) / 2), ((x1 - x0) / 2, (z1 - z0) / 2)
+        return sorted({_name(p) for p, pts in seen if min(q[1] for q in pts) < top and max(q[1] for q in pts) > low and _hits_rect(p, pts, center, FLAT, half)})
+
+    x = FROM + stop_x
+    assert free(x - wide - 0.5, x + coming, stop_z - wide - 0.5, stop_z + wide + 0.5, tall + 0.3) == []  # a chegada, reta
+    turning = math.hypot(wide, long) + 0.3
+    assert free(x - wide - 0.5, x + turning, stop_z - turning, stop_z + turning, tall + 0.3) == []  # a freada, girando
+    assert free(x + radius, x + coming, stop_z + radius - wide - 0.3, stop_z + radius + wide + 0.3, tall + 0.3) == []  # e a saída
+    eye = re.search(r"Eye = \{.*", spot).group(0)
+    assert free(FROM + _number(eye, "Far") - 0.6, FROM + _number(eye, "Near") + 0.6, -19, 19, _number(eye, "Y") + 1) == []
+    row_x = FROM + GRID["Behind"]
+    assert free(row_x, x, -19, 19, 9) == []  # nada entre a fila e a perua

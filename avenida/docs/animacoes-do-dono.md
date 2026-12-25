@@ -235,6 +235,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `TremPorta` | A porta do vagão batendo na cara do policial | no meio da porta | até 1 s |
 | `RodaPulo` | A roda-gigante da Praia: o pulo da cabine, o guarda-sol abrindo | no meio do corpo de quem pula | até 1,5 s |
 | `RodaPouso` | O fim do voo de guarda-sol: a areia (ou a água) espirrando | no chão, onde a pessoa pousa | até 2 s |
+| `CorridaPerua` | A largada da corrida: a perua velha freando atravessada atrás da fila. O seu entra no lugar da poeira dos pneus | no meio da perua, no chão, com a frente dela para a calçada | até 1,5 s |
 | `CorridaFita` | A chegada da corrida: a fita arrebentando no peito de quem cruza. O seu entra no lugar do confete; a cena passa em câmera lenta | no rasgo da fita, na altura do peito, com a frente para onde a pessoa corre | até 0,9 s |
 | `CorridaPodio` | O pódio da corrida: a medalha de ouro acabou de chegar no peito de quem ganhou. O seu entra no lugar do confete | em cima da cabeça do 1º lugar, com a frente para a rua | até 2,5 s |
 | `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |

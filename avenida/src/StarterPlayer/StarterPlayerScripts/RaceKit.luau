@@ -20,7 +20,7 @@ local GREEN, YELLOW, GOLD, NIGHT = { 34, 178, 88 }, { 255, 214, 40 }, { 255, 198
 local WHITE, INK, BLUE, RED = { 255, 252, 244 }, { 30, 30, 42 }, { 36, 104, 232 }, { 236, 58, 62 }
 local FUR, FUR_D, CREAM = { 200, 130, 74 }, { 126, 78, 50 }, { 252, 206, 146 }
 local FEATHER, FEATHER_D, FEATHER_L, KHAKI, STEEL = { 158, 166, 200 }, { 118, 126, 176 }, { 208, 214, 238 }, { 222, 180, 104 }, { 212, 222, 240 }
-local BRONZE = { 214, 128, 62 }
+local BRONZE, ORANGE, CREAM_W, SKY = { 214, 128, 62 }, { 255, 124, 48 }, { 255, 240, 208 }, { 150, 214, 245 }
 RaceKit.Green, RaceKit.Yellow, RaceKit.Gold, RaceKit.Night = GREEN, YELLOW, GOLD, NIGHT
 RaceKit.White, RaceKit.Ink, RaceKit.Blue, RaceKit.Red = WHITE, INK, BLUE, RED
 
@@ -64,6 +64,16 @@ local function stand(): { Block }
 end
 
 local BLOCKS: { [string]: { Block } } = {
+	-- a perua velha: a frente é o -Z e a porta de correr fica do lado +X
+	PeruaCorrida = {
+		{ "Corpo", { 7.4, 3, 14.6 }, { 0, 2.7, 0 }, ORANGE }, { "Corpo", { 7.2, 3.3, 13.8 }, { 0, 5.4, 0.2 }, CREAM_W }, { "Corpo", { 6.6, 0.5, 12.6 }, { 0, 7.1, 0.2 }, ORANGE },
+		{ "Vidro", { 7.3, 1.5, 11.4 }, { 0, 5.3, 0.9 }, SKY }, { "Escuro", { 6.9, 1.9, 0.3 }, { 0, 5.2, -6.8 }, INK },
+		{ "Farol", { 1.2, 1.2, 1.2 }, { -2.3, 2.9, -7 }, WHITE, "Ball" }, { "Farol", { 1.2, 1.2, 1.2 }, { 2.3, 2.9, -7 }, WHITE, "Ball" }, { "Cromo", { 7.5, 0.6, 0.6 }, { 0, 1.3, -7.2 }, STEEL },
+		{ "Dentro", { 0.2, 4.6, 3 }, { 3.66, 3.7, -1.1 }, NIGHT }, { "PortaLado", { 0.24, 4.8, 3.2 }, { 3.72, 3.7, -1.1 }, ORANGE }, { "PortaLado", { 0.26, 1.4, 2.4 }, { 3.74, 5.2, -1.1 }, SKY },
+		{ "Couro", { 2.4, 1, 2.6 }, { -1, 7.8, -2.4 }, FUR_D }, { "Couro", { 2.8, 0.9, 2.2 }, { 1, 7.8, 1.8 }, RED },
+		{ "RodaF", { 1, 2.56, 2.56 }, { -3.2, 1.28, -4.5 }, INK, "Cylinder" }, { "RodaF", { 1, 2.56, 2.56 }, { 3.2, 1.28, -4.5 }, INK, "Cylinder" },
+		{ "RodaT", { 1, 2.56, 2.56 }, { -3.2, 1.28, 4.5 }, INK, "Cylinder" }, { "RodaT", { 1, 2.56, 2.56 }, { 3.2, 1.28, 4.5 }, INK, "Cylinder" },
+	},
 	Podio = stand(), MedalhaOuro = medal(GOLD), MedalhaPrata = medal(STEEL), MedalhaBronze = medal(BRONZE), TenisOuro = sneakers(GOLD),
 	CapivaraJuiza = {
 		{ "Corpo", { 2.9, 2.9, 2.9 }, { 0, 1.75, 0.1 }, FUR, "Ball" }, { "Corpo", { 2.1, 2.1, 2.1 }, { 0, 1.7, -0.55 }, WHITE, "Ball" },
