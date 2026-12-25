@@ -251,7 +251,7 @@ def test_config_and_wiring():
     ids = dict(re.findall(r"^\t(\w+) = (\d+),", config.split("Config.Models = {")[1].split("\n}")[0], re.M))
     assert set(MODELS) <= set(ids), sorted(set(MODELS) - set(ids))
     systems = re.findall(r'"(\w+)"', re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", _read("ServerScriptService", "Main.server.luau")).group(1))
-    assert systems[:3] == ["Models", "Natal", "Swaps"] and systems.index("TerrainBuilder") > 2, systems
+    assert systems[:4] == ["Models", "Natal", "PlazaMonth", "Swaps"] and systems.index("TerrainBuilder") > 3, systems
     data = _read("ServerScriptService", "Game", "Data.luau")
     assert "Natal = { Day = 0, Count = 0 }" in re.search(r"local function defaultData\(\)(.*?)\nend\n", data, re.S).group(1)
     colors = re.search(r"^Config\.Terrain = \{(.*?)\n\}", config, re.S | re.M).group(1)

@@ -26,10 +26,12 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "ArcoBairro": 140, "ArcoPraia": 140, "ArcoDeserto": 60, "ArcoNeon": 60, "ArcoNobre": 60, "ArcoObra": 60,
             "Helicoptero": None,  # a cena de abertura chega bem perto, e é uma cópia só
             "CarroForte": 25,  # a turma bate nele de perto; também é uma cópia só
+            # a corrida (Corrida.py): só existe enquanto ela dura, uma cópia de cada, e as cenas chegam bem perto
+            "CapivaraJuiza": None, "PeruaCorrida": 15, "Podio": None, "FitaChegada": None, "Garrafinha": None, "CronometroPlaca": 15,
             # os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, a mais de 35 studs de quem passa na rua
             "LetreiroPastelaria": 45, "LetreiroQuiosque": 45, "LetreiroPosto": 45, "LetreiroEletronicos": 45, "LetreiroJoalheria": 45,
             # por dentro e de pertinho: lojas, museu, bases
-            "Interior": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,
+            "Dentro": 15, "Balcao": 15, "Piso": 15, "Salao": 15, "Vivo": 15, "Fachada": 15, "PortaLoja": 15, "MuseuPredio": 15, "FerroVelho": 15, "Casa1": 15, "Casa2": 15,
             "Casa3": 15, "Casa4": 15, "CasaDentro": 15, "Cofre": 15, "Farm": 15, "Esteira": 15,
             # as lojinhas novas: os itens do pedestal e os móveis (a MesaSorvete antes da Mesa, que é a montanha)
             "PaoFrances": None, "BoloMorango": None, "SonhoOuro": None, "Picole": None, "MilkShake": None, "SorveteDiamante": None,
@@ -38,9 +40,12 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "MesaSorvete": 15, "EstanteBrinquedos": 15, "TremBrinquedo": 15, "Fliperama": 15, "MaquinaGarra": 15, "RelogioPendulo": 15,
             "Maquina": 15,  # as de dinheiro da base (a MaquinaGarra vem antes)
             "BalcaoRelojoeiro": 15,
+            "Sala": 15, "Mesao": 15, "Vivo": 15,  # as lojinhas por dentro (o Mesao também antes da Mesa)
             # atrás das cercas e no horizonte
             "CasinhaBairro": 50, "Mansao": 50, "Predio": 50, "Montanha": 100, "Mesa": 100, "Morro": 100, "Vulcao": 100,
             "TorreHorizonte": 100}
+# o balcão, o piso e o salão das lojas grandes (Salao*.py): por dentro e de pertinho, como o Interior
+DISTANCE |= {part + shop: 15 for shop in ("Eletronicos", "Joalheria", "Quiosque") for part in ("Balcao", "Piso", "Salao")}
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 

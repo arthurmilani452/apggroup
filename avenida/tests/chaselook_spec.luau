@@ -8,6 +8,8 @@ return function(t)
 	t.eq(L.Tension(nil), 0, "sem ninguém atrás, nada")
 	t.eq(L.Tension(S.Far + 5), 0, "longe, nada")
 	t.eq(L.Tension(S.Close - 3), 1, "colado, tudo")
+	-- o policial mais rápido leva 2 s para vir de Far até a pessoa, e quem já leva o cassetete vê a tela inteira batendo
+	t.check(S.Far >= 2 * Config.Police.Speed[5] and S.Far < Config.Police.ChaseRadius and S.Close > Config.Police.Reach, "a tela avisa a tempo, e tudo aceso antes do cassetete")
 	local last = -1
 	for d = 60, 0, -3 do
 		local now = L.Tension(d)

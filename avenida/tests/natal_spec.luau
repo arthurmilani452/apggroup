@@ -189,7 +189,7 @@ return function(t)
 		{ "Casa3", "Sofa", "3465B6" }, { "Casa4", "Piso", "F0ECE4" },
 		{ "Coqueiro", "Folha", "54B042" }, { "PalmeiraImperial", "Folha", "54B042" }, { "PlantaPraia", "Folha", "54B042" },
 		{ "Cacto", "Corpo", "54B042" }, { "BolaMato", "Mato", "B49060" },
-		{ "InteriorJoalheria", "Leaf", "54B042" }, { "InteriorPastelaria", "Bush", "54B042" }, { "ItemCoco", "Folha", "54B042" },
+		{ "DentroJoalheria", "Leaf", "54B042" }, { "DentroPastelaria", "Bush", "54B042" }, { "ItemCoco", "Folha", "54B042" },
 		{ "Pombo", "Corpo", "969CA0" }, { "TacoMadeira", "Body", "845836" }, { "CasaVila1", "Laje", "AA5C42" },
 		{ "QuiosquePraia", "Palha", "CCA056" }, { "MontanhaNeve1", "Rock", "808080" }, { "NaoExiste", "Telhado", "C83C32" },
 	}
@@ -372,5 +372,5 @@ return function(t)
 	-- o save: o campo novo entra nos saves antigos (o fill do Data.luau completa pelo defaultData)
 	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Game/Data.luau"), "Natal = { Day = 0, Count = 0 }", 1, true) ~= nil, "defaultData tem o Natal")
 	-- a ordem: depois do Models (os modelos prontos), antes do Swaps (que troca as âncoras)
-	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Main.server.luau"), '"Models", "Natal", "Swaps"', 1, true) ~= nil, "Main liga o Natal entre o Models e o Swaps")
+	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Main.server.luau"), '"Models", "Natal", "PlazaMonth", "Swaps"', 1, true) ~= nil, "Main liga o Natal entre o Models e o Swaps (com a Praça do mês, que é igual, no meio)")
 end

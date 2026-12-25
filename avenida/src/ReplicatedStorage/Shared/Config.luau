@@ -702,15 +702,15 @@ Config.RobberyFX.Scene = {
 -- longe de quem abriu; aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s; o segurança que empurra a
 -- porta fechada fica parado PushDelay s; a da loja do tutorial abre sozinha quando quem está começando chega a TutorialReach
 -- (mais longe que o E: ele vem correndo a Start.Speed e bateria no vidro)
-Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 10, PushDelay = 0.8, TutorialReach = 20 }
+Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 10, PushDelay = 0.8, TutorialReach = 24 }
 
 -- Seguranças (7.3). Damage 0 = só grita (pasteleiro)
 Config.Guards = {
 	Pasteleiro = { Health = 25, Damage = 0, Cooldown = 1, Speed = 8 },
-	SalvaVidas = { Health = 32, Damage = 15, Cooldown = 1.4, Speed = 12 },
-	Posto = { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 15 },
-	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 16 },
-	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 17 },
+	SalvaVidas = { Health = 32, Damage = 15, Cooldown = 1.4, Speed = 13 },
+	Posto = { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 18 },
+	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 21 },
+	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 23 },
 }
 Config.GuardAI = {
 	ChaseRadius = 40,
@@ -730,22 +730,23 @@ Config.GuardAI = {
 -- Polícia (parte C; plano 2026-12-18-avenida-fase3-parteC-policia): policiais a pé nas calçadas das zonas 2 a 5, que
 -- perseguem quem carrega malote ou item. PerZone = quantos por zona (nenhum na 1, a do tutorial); Max = teto no servidor;
 -- Speed = WalkSpeed por zona (C-1: quem foge precisa de esteira alta, ver PoliceRules.LevelToEscape); Health, Damage e
--- Cooldown do cassetete; ChaseRadius = até onde enxerga quem carrega; Near = a que distância "está perto" (zera a
--- desistência); GiveUpAfter = desiste depois de tanto tempo sem chegar perto (s); DownTime = nocauteado, fica fora (s);
+-- Cooldown do cassetete e Reach = até onde ele alcança (studs; o dos seguranças das lojas é o GuardAI.AttackReach); ChaseRadius = até onde
+-- enxerga quem carrega; Near = a que distância "está perto" (zera a desistência); GiveUpAfter = desiste depois de tanto tempo sem chegar perto (s); DownTime = nocauteado, fica fora (s);
 -- Reinforce = quantos policiais livres de uma zona vizinha vêm quando o alarme toca; WakeCheck = de quanto em quanto tempo
 -- confere se há jogador na zona ou nas vizinhas (C-5, patrulha parada) (s)
 Config.Police = {
 	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2 },
 	Max = 8,
-	Speed = { [2] = 13, [3] = 15, [4] = 17, [5] = 19 },
+	Speed = { [2] = 14, [3] = 18, [4] = 22, [5] = 26, [6] = 30 }, -- a zona 6 abre depois (ela ainda não tem PerZone)
 	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 4 chinelos, no Deserto com 3 tacos, na
 	-- Neon com 3 pés de cabra); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria: 5 na Praia, 4 no Deserto e na Neon, 3 no
 	-- Bairro Nobre). A fuga com estes números está no tests/policefuga_spec
 	Health = { [2] = 32, [3] = 44, [4] = 60, [5] = 80 },
 	Damage = { [2] = 20, [3] = 25, [4] = 25, [5] = 34 },
 	Cooldown = 1.2,
-	ChaseRadius = 50,
-	Near = 8,
+	Reach = 6,
+	ChaseRadius = 60,
+	Near = 10,
 	GiveUpAfter = 15,
 	DownTime = 20,
 	Reinforce = 1,
@@ -758,21 +759,21 @@ Config.Police = {
 	--   Jump = com os pés mais altos que isto passa por cima (studs); Almost = passou a menos disto sem pegar: QUASE!; Down = cara no chão
 	--   quando erra e Up = quando pega (s); Start = só depois de tanto tempo de perseguição; Rest = o descanso de cada policial (de, até) e
 	--   Breath = o respiro de cada jogador entre um bote e outro (s); Trip e Boost = a velocidade de quem tropeçou e de quem escapou por pouco
-	Dive = { Warn = 0.45, Speed = 36, Fly = { 0.36, 0.6 }, Extra = 0.06, Front = 2.2, Back = 1.6, Reach = 1.7, Jump = 2, Almost = 7,
-		Down = 2, Up = 0.8, Start = 1.5, Rest = { 6, 9 }, Breath = 4.5, Trip = { Mult = 0.45, Time = 0.9 }, Boost = { Mult = 1.25, Time = 1 } },
+	Dive = { Warn = 0.45, Speed = 50, Fly = { 0.36, 0.6 }, Extra = 0.06, Front = 2.2, Back = 1.6, Reach = 1.7, Jump = 2, Almost = 9,
+		Down = 2, Up = 0.7, Start = 1, Rest = { 5, 8 }, Breath = 4.5, Trip = { Mult = 0.3, Time = 0.9 }, Boost = { Mult = 1.25, Time = 1 } },
 	-- Cut, o cerco: com dois atrás da mesma pessoa, o mais perto persegue e o outro vai para onde ela vai passar (até Lead s na frente, mais
 	--   Ahead studs); com ela a Brace studs, para de braços abertos no caminho, feito goleiro (dá para passar do lado). Se já ficou para
 	--   trás, corre ao lado dela (Side studs), fechando a rua. Direct = a esta distância parte direto, se ela não passou dele mais que Beside
 	--   studs; Slow = pessoa mais devagar que isto não tem para onde cortar; Keep = não troca de papel antes disso (s); Street = até que |z|
 	--   ele vai; Wait = no alarme, o segundo espera na rua, tantos studs antes da porta, do lado da praça
-	Cut = { Lead = 2.6, Ahead = 5, Brace = 22, Side = 9, Direct = 8, Beside = 3, Slow = 5, Keep = 2, Street = 33.5, Wait = 42 },
+	Cut = { Lead = 2.6, Ahead = 5, Brace = 22, Side = 10, Direct = 11, Beside = 4, Slow = 5, Keep = 2.5, Street = 33.5, Wait = 46 },
 	-- Car, a viatura do posto (a que já fica parada na rua): vem de sirene depois de After s de perseguição, ou de Rich s com malote de valor
 	--   (raridade em Rarity ou um golpe grande), e atravessa parte da pista na frente da pessoa. Speed = na reta (studs/s); Out e In = sair da
 	--   vaga e a derrapada de atravessar (s); Stay = parada na rua (s); Rest = o descanso dela (s); Ahead = a que distância da pessoa
 	--   (mais perto, mais longe) e Gap = quanto ela ainda tem de faltar quando a viatura para (studs); Lane = a faixa em que anda e Mid = o
 	--   mais longe do meio que ela para (|z|); Edge = longe do começo e do fim da zona; Clear = a folga em volta dela
-	Car = { After = 12, Rich = 5, Rarity = { Epico = true, Lendario = true }, Speed = 52, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
-		Ahead = { 46, 100 }, Gap = 24, Lane = 6, Mid = 10.2, Edge = 14, Clear = 1.2 },
+	Car = { After = 10, Rich = 4, Rarity = { Epico = true, Lendario = true }, Speed = 68, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
+		Ahead = { 56, 128 }, Gap = 32, Lane = 6, Mid = 10.2, Edge = 14, Clear = 1.2 },
 	-- quem desiste para com as mãos no joelho, bufando (s); Mark = até onde se vê o "!" do bote (studs) e a altura dele em cima da cabeça. Moods =
 	-- o desenhinho (Config.Mood) de cada momento, e MoodGap = o respiro de cada policial entre um e outro (s): ninguém da rua fala com texto
 	Pant = 3.2,
@@ -789,7 +790,7 @@ Config.Police = {
 	--   referência), Rx e Ry = a distância do meio da tela (fração), Hints = quantas vezes escreve DESVIE!;
 	--   ele não tapa o cartão da rota (Card, px) nem o que mora na tela (HudLayout): se bater, sai pelo lado mais curto; Tip = quanto a
 	--   setinha de fora passa do prato (vezes a metade dele)
-	Screen = { Far = 42, Close = 9, Ease = 0.5, Width = 0.3, Bright = 0.12, Dim = 0.88, LowBright = 0.5, Still = 0.62, Beat = { 1.05, 0.42 }, LowBeat = 1.4, Fov = 6, Step = 0.16,
+	Screen = { Far = 52, Close = 11, Ease = 0.5, Width = 0.3, Bright = 0.12, Dim = 0.88, LowBright = 0.5, Still = 0.62, Beat = { 1.05, 0.42 }, LowBeat = 1.4, Fov = 6, Step = 0.16,
 		Heart = 0.35, DisplayOrder = -1, Arrow = { Size = 84, Rx = 0.3, Ry = 0.3, Tip = 1.5, Hints = 3, Card = 86 } },
 	-- o que se vê e se ouve do bote (StarterPlayerScripts/PoliceFX): Bubble = o tamanho do "!" na escala da tela; Bang = o lado dele (px); Whistle =
 	--   o volume do apito; Slow, SlowTime, SlowFov = a câmera lenta do "QUASE!" (quanto da velocidade das animações fica, por quantos s, e
@@ -890,7 +891,7 @@ Config.Armored.Look = {
 Config.Escape = {
 	Smoke = { Price = 2500, Max = 3, Cloud = 6, Radius = 25, After = 4 },
 	Banana = { Price = 800, Max = 3, Slip = 2, Life = 20, OnGround = 2, Trigger = 1.5 },
-	Skate = { Price = 60000, Bonus = 3, FallTime = 3 },
+	Skate = { Price = 60000, Bonus = 6, FallTime = 3 },
 	Hide = { Max = 20, Grace = 1.5, Cooldown = 30, Seen = 8, Step = 4, PerZone = { 4, 6 }, Zones = { 2, 3, 4, 5 } },
 	Sewer = { Travel = 2, Cooldown = 30, MinPerZone = 2 },
 	Cold = { Time = 10, Radius = 15 },
@@ -1094,12 +1095,14 @@ Config.Upgrades = {
 }
 
 -- Esteira de velocidade de cada base (parte D, D-2; regras no Shared/TreadmillRules): WalkSpeed = Base + Per por nível, até
--- MaxLevel; o nível n pede NeedBase × NeedGrowth^n de barra; correndo na esteira a barra enche FillPerSecond por segundo vezes
+-- MaxLevel; Kmh = quantos km/h a tela mostra para cada stud/s (40 no nível 0, +1 por nível, 120 no 80: TreadmillRules.Shown);
+-- o nível n pede NeedBase × NeedGrowth^n de barra; correndo na esteira a barra enche FillPerSecond por segundo vezes
 -- a Rate do tier; Tiers = as esteiras 1 a 5, compradas no painel da base (Price; a 1 vem com a base). O servidor (Game/Treadmill)
 -- olha a cada CheckEvery quem está na própria esteira; andando = Humanoid.MoveDirection de pelo menos MinMove (Task 6)
 Config.Treadmill = {
 	Base = 16,
-	Per = 0.2,
+	Per = 0.4, -- era 0.2 (16 a 32): a diferença quase não se sentia
+	Kmh = 2.5,
 	MaxLevel = 80,
 	NeedBase = 30,
 	NeedGrowth = 1.08,
@@ -1401,8 +1404,8 @@ Config.UI = {
 	-- embaixo, o dinheiro, a velocidade e as armas. O fôlego só aparece machucado; peças e decodificadores, quando mudam
 	Hud = {
 		Margin = 10, Gap = 6,
-		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, -- o dinheiro no canto de baixo à esquerda e a velocidade em cima dele
-		Touch = { W = 238, StatsH = 76, Bag = 46, MoneyH = 42, Shoe = 36, SpeedH = 32, Step = 82, Drop = 2 }, -- no toque, os mesmos dois, menores; Step e Drop: os botões
+		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, UnitH = 21, -- o dinheiro no canto de baixo à esquerda e a velocidade em cima dele (UnitH = o "km/h")
+		Touch = { W = 238, StatsH = 76, Bag = 46, MoneyH = 42, Shoe = 36, SpeedH = 32, UnitH = 18, Step = 82, Drop = 2 }, -- no toque, os mesmos dois, menores; Step e Drop: os botões
 		Stick = { Small = 94, Big = 190 }, -- (px) do pé da tela até o alto do direcional do Roblox: no toque, o dinheiro fica em cima dele
 		AboveThumbs = 102, -- (px) com o celular em pé, a pilha de baixo passa por cima do direcional e do pulo do Roblox
 		TurboGap = 8, -- "TURBO", depois do número da velocidade
@@ -1442,7 +1445,7 @@ Config.UI = {
 		-- a cor por ação (o ActionKey do prompt); o que não está aqui é azul
 		Colors = {
 			PROMPT_ROB = "Red", PROMPT_STEAL = "Red", PROMPT_MUSEUM = "Red", PROMPT_GRAB = "Orange", PROMPT_PICKUP = "Orange", PROMPT_COLLECT = "Green",
-			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", PROMPT_HACK = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink",
+			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", PROMPT_HACK = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink", PLAZA_PROMPT = "Pink",
 			PROMPT_ENTER = "Green", PROMPT_RAID = "Red", PROMPT_LEAVE = "Teal",
 		},
 	},
@@ -1638,6 +1641,28 @@ Config.FX.Escape = {
 	-- borda e desce mais Sink studs, para a pessoa sumir lá dentro
 	Hide = { From = 3.4, Arc = 2.6, Lixeira = { From = 4.4, Arc = 3.6, Sink = 2.4 } },
 }
+-- Sentir a corrida (StarterPlayerScripts/SpeedFeel e Lens; contas no Shared/SpeedLook), só na tela de quem corre. From e Full são a velocidade de
+-- verdade do corpo em studs/s (× Config.Treadmill.Kmh = km/h): em From começa, em Full está inteiro. Up e Down = quanto demora para chegar e sair (s)
+--   Lens: a câmera abre até Open graus correndo; Max = o teto da soma de tudo (corrida, perseguição e o empurrão do nível)
+--   Wind: os riscos de vento, só na beirada. Count (Touch no celular) = quantos; Near (vento fraco, forte) e Far = de onde até onde cada um anda, em parte do
+--     caminho do meio até a borda; Long = o comprimento, em parte do lado menor da tela; Thick = a grossura (px); Life = quanto dura cada um, fraco e forte (s);
+--     Alpha = o quanto aparece no máximo; White = quanto a cor da esteira clareia, do mais fino ao mais grosso; Tip = a parte do risco que é a ponta,
+--     sumindo; Middle = no alto e no pé da tela, esta parte do meio fica livre; Pad = a folga em volta dos botões (px)
+--   Push: subiu de nível, por Time s a câmera abre mais Open graus e venta (só efeito: a velocidade de verdade não muda); New = na esteira nova
+--   Lean: o corpo inclina para a frente até Angle graus; Waist = a parte dele que é da cintura
+--   Dust: a poeirinha do pé: na arrancada (de menos de Slow a mais de Go da velocidade dele em até Time s) e na freada; Rest = no máximo uma a cada tantos s
+Config.FX.Speed = {
+	Lens = { From = 14, Full = 48, Open = 10, Max = 18, Up = 0.35, Down = 0.5 },
+	Wind = { From = 28, Full = 48, Up = 0.4, Down = 0.25, Count = 26, Touch = 16, Near = { 0.8, 0.64 }, Far = 0.96, Long = { 0.2, 0.42 }, Thick = { 2, 6 }, Life = { 0.55, 0.26 },
+		Alpha = 0.9, White = { 0.8, 0.3 }, Tip = 0.3, Middle = 0.42, Pad = 12, DisplayOrder = -2, Check = 0.25 },
+	Push = { Time = 2, Rise = 0.18, Open = 5, Wind = 0.7, New = { Open = 8, Wind = 1 } },
+	Lean = { From = 18, Full = 48, Angle = 10, Waist = 0.4, Up = 0.25, Down = 0.2 },
+	Dust = { Slow = 0.25, Go = 0.6, Time = 0.45, Rest = 0.9, Min = 12,
+		Start = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.5, Speed = 8, Spread = 26, Size = { 0.5, 1.6 }, Alpha = 0.5,
+			Color = { 222, 214, 200 }, Glow = 0, Rise = 1.5, Drag = 4 },
+		Brake = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 10, Life = 0.6, Speed = 10, Spread = 34, Size = { 0.6, 2 }, Alpha = 0.45,
+			Color = { 222, 214, 200 }, Glow = 0, Rise = 1.2, Drag = 5 } },
+}
 -- A esteira na tela (TreadmillFX e TreadmillRun; contas no Shared/TreadmillLook): as luzes dos trilhos (Lamps de cada lado, a LampEdge
 -- da ponta e LampUp acima da lona), as setas que rolam (somem a ArrowFade studs da ponta), a corrida (Toward = o cosseno do ângulo
 -- até o painel que ainda conta como correr; Pull traz para o meio), a barra da tela e a festa de cada nível. LeaveTip = nas Times
@@ -1645,6 +1670,8 @@ Config.FX.Escape = {
 Config.FX.Treadmill = {
 	Far = 110, LowFar = 50, Scan = 0.2, Lamps = 6, LampEdge = 0.75, LampUp = 0.05, LampIn = 0.24, LampSize = { 0.8, 0.14, 0.3 }, LampOff = { 58, 62, 78 },
 	Arrows = 5, ArrowEdge = 0.35, ArrowFade = 1.2, ArrowAlpha = 0.1, ArrowSize = { 2.2, 0.05, 0.46 }, ArrowAngle = 32,
+	-- a lona e as pernas NA TELA: do que passa da corrida sem treino, só a parte Share, até Max studs/s (mais que isso, as setas e os pés viram borrão)
+	Roll = { Share = 0.5, Max = 40 },
 	-- as peças que se mexem: Spin = radianos por segundo, Fast = vezes isso correndo, Axis = em que x gira o enfeite de cada esteira (o
 	-- mesmo spin_axes do models.json), Bob = quanto sobe; Glint = brilhos por segundo a mais em cada esteira
 	Move = { Spin = 1.1, Fast = 2.6, Bob = 0.45, BobRate = 2.4, Blink = 2, BlinkAlpha = 0.35, Flame = 22, Axis = { [5] = -5.95, [9] = -7.1, [10] = -6.8, [11] = -5.8, [12] = -5.7, [14] = -7.9 }, Glint = 0.45 },
@@ -1652,7 +1679,7 @@ Config.FX.Treadmill = {
 	-- subiu, já corre: Rest = até quanto de direcional conta como solto; Feet = a que altura da lona (studs) ainda é "com o pé nela"; Turn = vira
 	-- sozinho para o painel (Rate por segundo, até Dead graus); Hop = pular fora: a velocidade para o lado, por quanto tempo, e o que é "no meio"
 	Rest = 0.2, Feet = 0.7, Turn = { Rate = 12, Dead = 1.5 }, Hop = { Speed = 13, Time = 0.45, Middle = 0.35 }, LeaveTip = { Time = 6, Times = 3 },
-	Ring = { Size = 15, Time = 0.6 }, Burst = 26, NewBurst = 60, UpTime = 1.5, NewTime = 2.6, Punch = 6,
+	Ring = { Size = 15, Time = 0.6 }, Burst = 26, NewBurst = 60, UpTime = 1.5, NewTime = 2.6,
 	-- o passo, na conta do "+10/passo" da etiqueta: o que a barra enche em Every s, vezes Points (só para o número ser bonito)
 	Step = { Every = 0.4, Points = 25 },
 	-- a placa de melhorar o treino, em cima do palco, do lado do caminho do portão e virada para quem sai dele (no frame da esteira, que olha
@@ -2130,7 +2157,7 @@ Config.Tutorial = {
 -- corre mais, e as notas que caíram do saco na fuga marcam o caminho até a loja do tutorial: ele já nasce virado para elas. O servidor decide a
 -- velocidade e paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
 Config.Start = {
-	Speed = 30, -- a velocidade até a primeira entrega (a da esteira no nível 70, de 80); com o malote, menos 25% como sempre
+	Speed = 36, -- a velocidade até a primeira entrega (a da esteira no nível 50, de 80: 90 km/h); com o malote, menos 25% como sempre
 	Steps = 3, -- até este passo do tutorial (o 3 acaba na primeira entrega)
 	NoteSteps = 2, -- as notas ficam no chão até este passo: do 3 em diante ele volta para casa
 	Notes = 20, Value = 2, -- quantas, e quanto vale cada uma: 40 no total, menos que o primeiro roubo (60)
@@ -2586,7 +2613,7 @@ Config.Animations = {
 		RunAbove = 10, -- desta velocidade para cima corre (Run); entre as duas anda (Walk)
 		WalkRef = 7, -- velocidade em que o Walk toca em 1x (o passo casa com o chão, como no Animate do Roblox)
 		RunRef = 14, -- velocidade em que o Run toca em 1x
-		MinRate = 0.6, MaxRate = 1.5, -- limites da velocidade da animação
+		MinRate = 0.6, MaxRate = 2.2, -- limites da velocidade da animação (o policial mais rápido corre a 30)
 		Hysteresis = 0.5, -- folga (studs/s) para trocar de pose: perto de um limite não fica piscando entre duas
 		Fade = 0.2, -- troca de uma para outra (s)
 	},
@@ -2613,6 +2640,14 @@ Config.BodyAnim = { Far = 130, FarLow = 70, PreloadTime = 6 }
 -- Com ID, o servidor carrega o modelo (InsertService) em ReplicatedStorage > Models3D com esse nome e o jogo
 -- troca as peças por ele. Preenchido por tools/roblox_assets.py --kind model; o ID tem de ser do dono do jogo (o grupo).
 Config.Models = {
+	AchadoCanecaDoChefe = 0,
+	AchadoChuleEngarrafado = 0,
+	AchadoCoxinhaDeDiamante = 0,
+	AchadoDentaduraDeOuro = 0,
+	AchadoMeiaDaSorte = 0,
+	AchadoOvoFritoDeCristal = 0,
+	AchadoPatoReal = 0,
+	AchadoPerucaDoPrefeito = 0,
 	Andaime2 = 101984181022125,
 	Andaime3 = 134313944598019,
 	AnelChao = 126239065416864,
@@ -2637,6 +2672,7 @@ Config.Models = {
 	Avental = 102854892950354,
 	Balanco = 98555808759576,
 	Balaustrada = 113487400152508,
+	BalcaoEletronicos = 0,
 	BalcaoRelojoeiro = 98919181743909,
 	Banca = 93802380321724,
 	Banco = 108211065874825,
@@ -2651,6 +2687,8 @@ Config.Models = {
 	BoloMorango = 87631792158720,
 	BombaFumaca = 84138354911833,
 	BonecoNeve = 103414555252265,
+	BonecoOlindaLadrao = 0, -- Praça do mês, Carnaval (art/blender/PracaMes.py)
+	BonecoOlindaPolicial = 0,
 	Cachorro = 100005246990168,
 	Cacto = 138211133684625,
 	CactoChapeu = 127720645470811,
@@ -2776,6 +2814,9 @@ Config.Models = {
 	FornoPadaria = 122423440786975,
 	FreezerSorvete = 97380946959605,
 	Gato = 133641704114857,
+	GazuaEstetoscopio = 0,
+	GazuaFerro = 0,
+	GazuaMartelo = 0,
 	Geringonca = 94953730455320,
 	Golfinho = 77034306272927,
 	GorroNatal = 137448512464907,
@@ -2788,11 +2829,32 @@ Config.Models = {
 	Holograma1 = 102541950196873,
 	Holograma2 = 127893222519355,
 	Holograma3 = 96634440020441,
-	InteriorEletronicos = 93406713310144,
-	InteriorJoalheria = 111710060305854,
-	InteriorPastelaria = 139831488859392,
-	InteriorPosto = 130666935563394,
-	InteriorQuiosque = 123633585521663,
+	-- as lojas grandes por dentro (builder/interiors.py): os móveis, o balcão, o piso, as paredes com o teto e a peça que se mexe
+	DentroEletronicos = 0,
+	DentroJoalheria = 0,
+	DentroPastelaria = 0,
+	DentroPosto = 0,
+	DentroQuiosque = 0,
+	BalcaoEletronicos = 0,
+	BalcaoJoalheria = 0,
+	BalcaoPastelaria = 0,
+	BalcaoPosto = 0,
+	BalcaoQuiosque = 0,
+	PisoEletronicos = 0,
+	PisoJoalheria = 0,
+	PisoPastelaria = 0,
+	PisoPosto = 0,
+	PisoQuiosque = 0,
+	SalaoEletronicos = 0,
+	SalaoJoalheria = 0,
+	SalaoPastelaria = 0,
+	SalaoPosto = 0,
+	SalaoQuiosque = 0,
+	VivoJoalheria = 0,
+	VivoPastelaria = 0,
+	VivoPosto = 0,
+	VivoQuiosque = 0,
+	-- fim das lojas grandes por dentro
 	ItemAnelPrata = 101246812726574,
 	ItemBoiaFlamingo = 116151778759536,
 	ItemCaldoCana = 130971227022442,
@@ -2837,6 +2899,11 @@ Config.Models = {
 	LuaSoco = 85456537239588,
 	LuaTaco = 120171137614296,
 	Macarico = 116346323727201,
+	MalaBancada = 0,
+	MalaComum = 0,
+	MalaEpica = 0,
+	MalaLendaria = 0,
+	MalaRara = 0,
 	Malote = 106617581517663,
 	Mansao = 104052089547672,
 	Maquina1 = 86325634004076,
@@ -2855,6 +2922,7 @@ Config.Models = {
 	Maquina8 = 99087438332134,
 	Maquina9 = 133851399412389,
 	MaquinaGarra = 131027379545929,
+	MascaraPenas = 0, -- o prêmio do Carnaval, de vestir (Shared/Costume)
 	Mesa = 130844633209182,
 	MesaSorvete = 100138244071620,
 	MilkShake = 96676647815127,
@@ -2923,6 +2991,7 @@ Config.Models = {
 	PilhaGrana2 = 80602822243667,
 	PilhaGrana3 = 73297693074472,
 	Pinheiro = 138213117433106,
+	PisoEletronicos = 0,
 	Pistola = 118461033566476,
 	PlacaRua = 89770152939494,
 	PlacaVelha = 139167619450365,
@@ -2966,7 +3035,9 @@ Config.Models = {
 	RodaGigante = 128605075184123,
 	SacoAreia = 123652645904783,
 	SacoRasgado = 88045745315889,
+	SalaoEletronicos = 0,
 	Semaforo = 136669977910617,
+	Serpentina = 0, -- Praça do mês, Carnaval
 	Skate = 80115282675239,
 	SolaCarimbo = 120804962394163,
 	SonhoOuro = 126513022115787,
@@ -2999,6 +3070,7 @@ Config.Models = {
 	TravaVazia = 129952656753608,
 	Trave = 124665154223167,
 	TremBrinquedo = 140103307276508,
+	TrioEletrico = 0, -- Praça do mês, Carnaval
 	TufoFlores = 134317653790218,
 	UrsoGigante = 127985395629115,
 	VaraPesca = 106078648964488,
@@ -3016,6 +3088,24 @@ Config.Models = {
 	VovoSaia = 106848206601916,
 	VovoXale = 121612663392114,
 	Vulcao = 79549723127454,
+	-- as lojinhas por dentro (art/blender/Sala<Loja>.py): a sala, o balcão e o que se mexe de cada uma. 0 = ainda não enviado: ficam os blocos
+	SalaPadaria = 0,
+	MesaoPadaria = 0,
+	VivoPadaria = 0,
+	SalaSorveteria = 0,
+	MesaoSorveteria = 0,
+	VivoSorveteria = 0,
+	SalaBrinquedos = 0,
+	MesaoBrinquedos = 0,
+	VivoBrinquedos = 0,
+	SalaArcade = 0,
+	MesaoArcade = 0,
+	VivoArcade = 0,
+	SalaRelojoaria = 0,
+	MesaoRelojoaria = 0,
+	VivoRelojoaria = 0,
+	VivoRelojoaria2 = 0,
+	ZeGazua = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -3476,6 +3566,7 @@ Config.Analytics = {
 	TopNow = "top10_geral", -- ranking: entrou no Top 10 dos mais ricos
 	TopWeek = "top10_semana", -- ranking: entrou no Top 10 de quem mais ganhou na semana
 	NatalGift = "natal_presente", -- Natal: abriu o presente do dia (valor: o número do presente)
+	PlazaGift = "praca_presente", -- Praça do mês: pegou o presente do dia (valor: quantos dias diferentes neste tema; campo: theme)
 	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
 	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
 }
@@ -3552,6 +3643,53 @@ Config.Natal = {
 	-- a neve que cai (na tela, StarterPlayerScripts/Weather): em todas as zonas e na praça, menos no Vulcão; os campos são os do
 	-- Config.Weather (a da Montanha Nevada, mais leve)
 	Weather = { Kind = "Neve", Rate = 45, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
+}
+
+---------------------------------------------------------------------
+-- PRAÇA DO MÊS: depois do Natal, o lugar da árvore ganha um tema por mês e um presentinho por dia (Game/PlazaMonth; as contas no
+-- Shared/PlazaMonthRules; na tela, StarterPlayerScripts/PlazaMonth). Sem tema valendo, a praça é a de sempre, com o chafariz. O cenário é
+-- o do tema que vale quando o servidor LIGA e fica até ele fechar; o presente segue a data certa.
+---------------------------------------------------------------------
+Config.PlazaMonth = {
+	Test = nil :: string?, -- o Id de um tema: vale fora da data (só testes e fotos; no Natal, nem assim). Nunca publicar ligado
+	UtcOffset = -3, -- o tema e o dia do presente viram à meia-noite de Brasília
+	Tick = 5, -- de quanto em quanto tempo o servidor confere se o dia (ou o tema) virou (s)
+	FarmSeconds = 180, -- o dinheiro do presente, pela regra do Natal: tantos segundos da renda da máquina do jogador
+	Days = 3, -- no 3º dia diferente do mesmo tema, o prêmio dele (Prize) fica para sempre
+	Hold = 0.5, PromptDistance = 12, Rate = 2, -- segurar E (s), alcance do prompt (studs) e pedidos por segundo por jogador
+	GiverAt = { 0, 1.3, 8.2 }, -- o ponto do presente, o mesmo do Ladrão Noel: quem dá está ali no modelo do palco, de frente para o disco de nascer
+	PromptUp = 2.6, -- o prompt fica no peito dele (studs acima do pé)
+	-- os temas, na ordem do calendário. From e To: { ano, mês, dia } de Brasília, os dois dias valem inteiros. O Id leva o ano: ano que vem é
+	-- outro Id, e a conta dos 3 dias recomeça (o prêmio já ganho fica). Um tema nunca encosta em outro nem no Natal: o praca_mes_spec confere.
+	--   Stage  o modelo que entra no lugar do chafariz, com o bicho que dá o presente em GiverAt (as Hitboxes do chafariz ficam embaixo dele)
+	--   Hits   a colisão do palco: { x, y, z, sx, sy, sz } no frame do modelo (y = 0 no pé do chafariz); com um 7º número = 1, cilindro em pé
+	--   Beat   as batidas por minuto; Movers: as peças que se mexem no ritmo, rótulo = { Pivot, Axis (iguais ao models.json), Turn (graus) ou
+	--          Slide (studs) para cada lado, Beats (batidas de cada vaivém), Phase (0 a 1) }
+	--   Lights as luzes de noite, como as da árvore; Scene: os enfeites em volta, no máximo 8: { modelo, x, y, z, giro em graus, escala }
+	--   Gifts  o presente do dia n (na roda): Money = vezes o dinheiro acima, e uma ferramenta da fuga; Prize: o enfeite do 3º dia (Config.Store)
+	--   PlazaSound  o som de fundo da praça (sem a água do chafariz); Music: a música no palco, a chave no AssetIds ("" = nenhuma ainda)
+	Themes = {
+		{
+			Id = "Carnaval2027", From = { 2027, 2, 9 }, To = { 2027, 2, 28 },
+			Name = "PLAZA_CARNAVAL", Giver = "PLAZA_CARNAVAL_GIVER",
+			Stage = "TrioEletrico",
+			Hits = {} :: { { number } },
+			Beat = 104,
+			Movers = {} :: { [string]: any },
+			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = {} :: { { number } } },
+			Scene = {} :: { { any } },
+			Gifts = { { Money = 1, Banana = 1 }, { Money = 1, Smoke = 1 } },
+			Prize = "Penas",
+			PlazaSound = "som_bairro", Music = "",
+		},
+		-- RASCUNHO dos próximos (só a ideia: sem modelo, nada disto existe no jogo). Cada um entra aqui em cima, na ordem, quando a arte ficar pronta:
+		-- PÁSCOA, 8 de março a 4 de abril (a Páscoa é dia 28): um ovo gigante com porta de cofre, e o tatu de orelhas de pano escondendo os ovos
+		-- FESTA JUNINA, 1 a 30 de junho: a fogueira com o caldeirão de quentão de mentira, bandeirinhas de nota e o gato na sanfona
+		-- FÉRIAS, 1 a 31 de julho: a piscina de plástico roubada, a capivara na boia e o pombo de salva-vidas
+		-- FOLCLORE, 1 a 31 de agosto: o redemoinho do Saci levando os malotes, com o Boitatá de lanterna
+		-- DIA DAS BRUXAS com cara de Brasil, 10 a 31 de outubro (31 é também o Dia do Saci): a moranga gigante mascarada e o morcego que vende pipoca
+		-- NATAL, de 1º de dezembro a 6 de janeiro: não é um tema daqui; é só pôr as datas novas no Config.Natal
+	} :: { any },
 }
 
 ---------------------------------------------------------------------
@@ -3691,9 +3829,9 @@ Config.Home.Worlds = {
 		Lamp = { 255, 116, 220 }, Sound = "som_neon", Volume = 0.6, Speed = 1, Muffle = { -14, -4 },
 	},
 	{ -- MANSÃO DO PATRÃO: noite dourada, com a avenida acesa lá embaixo
-		Clock = 22.8, Brightness = 1.7, Ambient = { 156, 126, 92 }, Outdoor = { 112, 98, 104 }, Shift = { 255, 204, 124 },
+		Clock = 22.8, Brightness = 1.1, Ambient = { 76, 66, 78 }, Outdoor = { 72, 66, 86 }, Shift = { 255, 204, 124 },
 		Air = { Density = 0.26, Haze = 1, Glare = 0, Offset = 0.05, Color = { 78, 80, 132 }, Decay = { 38, 34, 72 } },
-		Grade = { Tint = { 255, 247, 228 }, Saturation = 0.28, Contrast = 0.18, Brightness = 0.02 }, Bloom = 1,
+		Grade = { Tint = { 255, 247, 228 }, Saturation = 0.28, Contrast = 0.18, Brightness = 0 }, Bloom = 0.5,
 		Lamp = { 255, 214, 140 }, Sound = "som_praca", Volume = 0.55, Speed = 0.95, Muffle = { -10, -3 },
 	},
 }
@@ -3749,6 +3887,7 @@ Config.UI.Missions = {
 -- (lugar 72045209584971), a do jogo no ar: nunca inventar um. Os de Id 0 esperam o dono criar o item no Roblox: é só pôr o número aqui.
 -- Price é só o preço escrito enquanto o Roblox não responde: quem manda é o preço do item lá.
 -- Kind: "Pass" (uma vez, para sempre), "Product" (cada compra), "Free" (de todo mundo), "Gift" (só vem dentro de outro) e "Page" (na página do jogo).
+-- "Prize": ninguém compra; é de quem ganhou no jogo (a Praça do mês: data.Plaza.Own) e só aparece para essa pessoa.
 -- Type: "Dance" | "Outfit" | "Trail" (o que a pessoa escolhe usar). Gives: o que vem junto. Rob / Farm: quantas vezes o roubo e a máquina rendem.
 ---------------------------------------------------------------------
 Config.Store = {
@@ -3759,7 +3898,7 @@ Config.Store = {
 	},
 	-- as cartelas que abrem uma escolha: tudo do Type, na ordem
 	Groups = {
-		Outfits = { "Vovo", "Ninja", "Caramelo" },
+		Outfits = { "Vovo", "Ninja", "Caramelo", "Penas" },
 		Dances = { "Britadeira", "Sanfona", "Pombo", "Posto" },
 		Trails = { "Rabiola", "Troco" },
 	} :: { [string]: { string } },
@@ -3787,6 +3926,7 @@ Config.Store = {
 		Caramelo = { Kind = "Pass", Id = 2133172509, Price = 69, Type = "Outfit" },
 		Rabiola = { Kind = "Pass", Id = 2132804177, Price = 39, Type = "Trail" },
 		Troco = { Kind = "Pass", Id = 2133332564, Price = 39, Type = "Trail" },
+		Penas = { Kind = "Prize", Type = "Outfit" }, -- a máscara de penas: três dias diferentes no Carnaval da praça
 	} :: { [string]: any },
 	-- a roda de danças (DanceWheel): a ordem em volta; no meio, a do VIP. Every: o respiro entre duas (s)
 	Wheel = { Order = { "Ventilador", "Britadeira", "Sanfona", "Varal", "Pombo", "Posto" }, Vip = "Dono", Every = 1.2, Button = "H" },
@@ -3848,6 +3988,130 @@ Config.Store = {
 		Volume = 0.45, -- o estouro dos foguetes (o som já é baixo e toca uma vez por foguete)
 		Banner = 5, -- o cartaz com o nome de quem deu a festa fica tantos segundos
 	},
+}
+
+---------------------------------------------------------------------
+-- O BANCO COFRÃO, na zona 6 (Shared/CofraoRules, Game/Cofrao, builder/cofrao.py, StarterPlayerScripts/CofraoScreen e CofraoWorld): um golpe
+-- do servidor inteiro. Só existe com a zona 6 aberta (Config.Map.ActiveZones): antes disso não há prédio, golpe nem linha no celular.
+-- A conta do dinheiro, na escada das zonas 1 a 5 (o tests/cofrao_spec refaz):
+--   o caixa da loja grande de cada zona: 60, 300, 1.500, 8.000 e 40.000, umas 5 vezes a de antes   -> o caixa da zona 6 seria Register = 200.000
+--   por minuto de roubo (ida, segurar e volta, na velocidade de quem está naquela zona): 59, 213, 890, 4.260 e 19.500, umas 4,3 vezes a de
+--   antes -> a zona 6 pede uns 83.000 por minuto. O Banco abre a cada 5,6 minutos (Reopen e mais o golpe): com as 14 pilhas (Full, três
+--   caixas) dá 107.000 por minuto; quem pega o de sempre, três de cada quatro, 80.000. Metade das pilhas é o básico (Money, o do celular)
+-- Reopen = depois que a porta fecha (s): no simulador de horas (conta nossa, não medida com gente) o jogo inteiro segue no tamanho de hoje
+-- O lugar: o canto do fim da zona, com a rua passando reta do lado. Side = o lado da rua (-1: o esquerdo de quem sai da praça central); Back = da
+-- porta da frente até o fim da zona (studs, pela avenida); Deep = a porta fica tantos studs mais longe do meio da rua que o caixa das lojas
+-- (Route.ShopZ); Turn = quantos graus a frente vira para quem chega da praça (0 seria de frente para a rua). Half e Depth = a meia largura e o
+-- fundo do prédio. É a mesma conta do builder/cofrao.py (door_place), que o tests/test_cofrao.py confere
+---------------------------------------------------------------------
+Config.BigHeists.Cofrao = {
+	Zone = 6, Side = -1, Back = 93, Deep = 16, Turn = 45, Half = 42, Depth = 66, Weapon = "TacoAluminio",
+	Register = 200000, Full = 600000, Money = 300000, Reopen = 300, Hold = 1.2, PromptDistance = 9,
+	Drops = { -- como na loja da zona 6 que estava no papel
+		{ Kind = "Decoder", Id = "Epico", Chance = 0.15, Count = 1 },
+		{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 8 },
+		{ Kind = "Piston", Id = "Blindado", Chance = 0.05, Count = 1 },
+	},
+}
+
+-- O golpe. Lugares no quadro do prédio, { X, Y, Z } em studs: a origem é a soleira da porta da frente, X para a direita, a frente é -Z; o
+-- piso do saguão é Y = 0 e o da praça, Plaza. Tempos em segundos
+Config.Cofrao = {
+	Id = "Cofrao", Tick = 0.1, Resync = 1, -- o laço do servidor; e de quanto em quanto tempo ele repete os números para a tela
+	-- a furadeira: Seconds com uma pessoa; cada uma a mais soma Helper, até Most vezes. Ajuda quem está de pé a até Near studs da porta; sem
+	-- ninguém ali ela espera Alone e vai embora
+	Drill = { Seconds = 20, Helper = 0.5, Most = 2.5, Near = 10, Alone = 20 },
+	-- o calor: ferve em Boil; o ESFRIAR vale do amarelo (Yellow) em diante; fervendo, engasga Stall. Slack = a rede atrasa: a tela já mostrou
+	-- tudo vermelho e o toque ainda vale por esse tempo
+	Heat = { Boil = 7, Yellow = 0.5, Red = 0.8, Stall = 3, Slack = 0.25 },
+	Scene = 3.2, Open = 12, Closing = 2.4, -- a porta abrindo, o relógio do cofre e a porta fechando
+	-- a porta redonda: o meio dela, a dobradiça e quanto abre (graus). Swing = em que parte da cena ela gira
+	Door = { At = { 0, 8, 32 }, Foot = { 0, 0, 30 }, Radius = 7.8, Hinge = { 8.6, 0, 30 }, Angle = 110, Swing = { 0.5, 1 }, Pins = 12, Slide = 0.95 },
+	DrillAt = { 0, 0, 27 }, ClockAt = { 0, 13, 63 },
+	-- as pilhas: cada pessoa vê e pega as suas, passando por cima (a Reach studs do meio). Bag = em quantos tamanhos o malote cresce
+	Reach = 3, High = 12, Bag = 5,
+	Values = { Nota = 30000, Moeda = 42000, Ouro = 70000 },
+	Models = { Nota = "CofraoPilhaNota", Moeda = "CofraoPilhaMoeda", Ouro = "CofraoPilhaOuro" },
+	Piles = {
+		{ "Nota", -7, 38.5 }, { "Moeda", -14.5, 41 }, { "Nota", -7, 45 }, { "Moeda", -15, 48.5 }, { "Nota", -7.5, 52 }, { "Moeda", -14.5, 56 }, { "Ouro", -7, 59.5 },
+		{ "Nota", 7, 38.5 }, { "Moeda", 14.5, 39.5 }, { "Nota", 7.5, 45 }, { "Moeda", 15.5, 46 }, { "Nota", 7.5, 51.5 }, { "Ouro", 14, 52.3 }, { "Ouro", 8, 59 },
+	},
+	-- as salas, { X menor, X maior, Z menor, Z maior }: o cofre (com o vão da porta), o saguão e a salinha do bueiro
+	Vault = { -20.5, 20.5, 31, 64.5 }, Lobby = { -26, 26, 0, 31 }, Room = { -40.5, -26.5, 7.5, 30.5 }, Plaza = -1.2,
+	-- o tubo: engole em In (Pipe = a altura em que a pessoa espera, dentro do cano), cospe em Out, na fachada (Clear studs para fora), com Up studs/s
+	-- para cima, e ela cai em Land, na praça, cada uma num lugar (Spread studs para o lado). Seconds = a viagem; Gap = o respiro entre duas pessoas
+	Tube = { In = { 16, 0, 58 }, Pipe = 9, Out = { 33, 8, -1 }, Clear = 1.8, Up = 30, Land = { 33, -1.2, -17 }, Spread = 4, Seconds = 1.6, Gap = 0.35 },
+	-- o bueiro: o da rua pede a arma Weapon comprada; o de dentro é livre. Wait = o respiro entre duas viagens
+	Sewer = { Weapon = "PeDeCabra", Street = { -38.5, -1.2, -8 }, Room = { -34, 0, 14 }, Wait = 4 },
+	-- os dois robôs: percebem quem fura depois de Notice; quem veio pelo bueiro (da salinha sem passar na frente deles, Front = o Z do balcão),
+	-- só depois de Sneak
+	Robots = {
+		Kind = "RoboCofrao", Notice = 0.8, Sneak = 9, Front = 21,
+		-- a tela que é a cara dele, no tronco do R15 de 2 x 1,6 x 1 (o TELA do art/blender/CofraoDentro.py): o meio, o tamanho e quanto deita
+		-- (graus). Faces = a imagem de cada humor (Shared/AssetIds, os .png de art/cofrao); sem o ID, uma cara de peças
+		Screen = { At = { 0, 1.4, -1.15 }, Size = { 1.9, 1.14 }, Tilt = 4, PixelsPerStud = 90, Distance = 120 },
+		Faces = { Calm = "cofrao_calmo", Angry = "cofrao_bravo", Denied = "cofrao_negado" },
+		-- as peças do Blender que ele veste (o "attach" do models.json): Part = o membro (Sides: um de cada lado, o ponto é o do direito e o
+		-- esquerdo é o espelho dele); Size = o tamanho do membro em que a peça foi desenhada; Yaw = o giro (graus)
+		Wear = {
+			{ Model = "CofraoRoboCorpo", Part = "UpperTorso", Size = { 2, 1.6, 1 }, Offset = { 0, 0, 0 } },
+			{ Model = "CofraoRoboBase", Part = "LowerTorso", Size = { 2, 0.4, 1 }, Offset = { 0, 0, 0 } },
+			{ Model = "CofraoRoboBraco", Part = "UpperArm", Size = { 1, 1.24, 1 }, Offset = { 0.42, 0, 0 }, Sides = true },
+			{ Model = "CofraoRoboBraco", Part = "LowerArm", Size = { 1, 1.12, 1 }, Offset = { 0.42, 0, 0 }, Sides = true },
+			{ Model = "CofraoRoboMao", Part = "Hand", Size = { 1, 0.3, 1 }, Offset = { 0.42, 0, 0 }, Sides = true },
+			{ Model = "CofraoRoboPerna", Part = "UpperLeg", Size = { 1, 1.36, 1 }, Offset = { 0.24, 0, 0 }, Sides = true },
+			{ Model = "CofraoRoboPerna", Part = "LowerLeg", Size = { 1, 1.3, 1 }, Offset = { 0.24, 0, 0 }, Sides = true },
+			{ Model = "CofraoRoboPe", Part = "Foot", Size = { 1, 0.3, 1 }, Offset = { 0.24, 0, 0 }, Yaw = -10, Sides = true },
+		},
+	},
+	AskRate = 12, -- pedidos ao remoto Cofrao por segundo por jogador (o ESFRIAR e as pilhas)
+	Event = "banco_cofrao", -- no Analytics: quantas pilhas cada um levou
+}
+-- três tacadas de alumínio e ele reinicia em Down segundos (o segurança de carne e osso fica 20): dois juntos, é melhor não ficar parado
+Config.Guards.RoboCofrao = { Health = 120, Damage = 20, Cooldown = 1.6, Speed = 15, Down = 12 }
+-- o corpo (GuardBody, Outfit Robot): o caixa eletrônico que ganhou pernas, com a máscara de aba e o chinelo
+Config.GuardLook.Kinds.RoboCofrao = {
+	Outfit = "Robot", Shirt = { 46, 104, 226 }, Pants = { 26, 40, 82 }, Gloves = { 255, 206, 34 }, Hat = { 26, 40, 82 },
+	Panel = { 242, 235, 220 }, Screen = { 16, 24, 54 }, Steel = { 176, 186, 200 }, Bill = { 88, 176, 104 }, Sock = { 250, 250, 250 }, Slipper = { 34, 160, 92 },
+}
+Config.UI.Prompt.Colors.PROMPT_COFRAO = "Red"
+
+-- MALAS TRANCADAS (Shared/MalaRules, Game/Malas, StarterPlayerScripts/MalaBench, MalaPanel, MalaScene e MalaHand)
+---------------------------------------------------------------------
+-- Às vezes o roubo dá uma mala fechada: ela vem com o malote e fica na oficina do Zé Gazua, dentro da casa, até abrir. O tempo corre com a
+-- pessoa no jogo ou fora dele. Só se consegue roubando: nem mala, nem tempo, nem chance estão à venda.
+-- Chance = de um roubo dar mala; Pity = entregas sem mala até a próxima ser certa; Slots = lugares na bancada (sem lugar, ninguém sorteia).
+-- Zones = o peso de cada mala (na ordem do Order) pela zona do roubo; Big = os golpes grandes, que sempre dão (o ShopId ou o Kind do malote).
+-- Start = as do começo: a entrega número At dá essa mala, que na primeira vez abre em Time (s).
+-- Kinds: Time = quanto leva (s); Minutes = o prêmio, em minutos da máquina de dinheiro da pessoa; Floor = o piso, em caixas da loja grande da
+-- zona da arma dela; Find = a chance de um achado. Find em Finds = os oito, dois por raridade; FindMinutes e FindFloor = o prêmio do achado
+-- novo, uma vez na vida; Twice = sem achado para dar, tanto do dinheiro a mais.
+-- A CONTA (24/12, simulador de horas, não medida com gente): com estes minutos zerar o jogo fica de 0,2 a 1,9% mais curto, no pior jeito de
+-- jogar (uma hora por dia, enchendo a bancada no Museu do Sol). Com 2/6/15/40 passava de 5%. Mudou um número? Refaça a conta
+Config.Malas = {
+	Order = { "Comum", "Rara", "Epica", "Lendaria" },
+	Slots = 3, Chance = 1 / 8, Pity = 12,
+	Zones = { { 75, 24, 1, 0 }, { 62, 32, 5, 1 }, { 50, 38, 10, 2 }, { 40, 40, 16, 4 }, { 30, 42, 21, 7 } },
+	Big = { MuseuSol = { 0, 40, 45, 15 }, Cofrao = { 0, 0, 60, 40 } } :: { [string]: { number } },
+	Start = { { At = 2, Kind = "Comum", Time = 180 }, { At = 5, Kind = "Rara" } } :: { { At: number, Kind: string, Time: number? } },
+	Kinds = {
+		Comum = { Locks = 1, Time = 1800, Minutes = 1, Floor = 0.5, Find = 0.15, FindMinutes = 0.5, FindFloor = 0.25 },
+		Rara = { Locks = 2, Time = 7200, Minutes = 3, Floor = 1, Find = 0.35, FindMinutes = 1, FindFloor = 0.5 },
+		Epica = { Locks = 3, Time = 21600, Minutes = 8, Floor = 2, Find = 0.7, FindMinutes = 2, FindFloor = 1 },
+		Lendaria = { Locks = 3, Time = 43200, Minutes = 20, Floor = 4, Find = 1, FindMinutes = 3, FindFloor = 1.5 },
+	} :: { [string]: any },
+	Finds = {
+		{ Id = "MeiaDaSorte", Kind = "Comum" }, { Id = "CanecaDoChefe", Kind = "Comum" },
+		{ Id = "DentaduraDeOuro", Kind = "Rara" }, { Id = "PatoReal", Kind = "Rara" },
+		{ Id = "PerucaDoPrefeito", Kind = "Epica" }, { Id = "ChuleEngarrafado", Kind = "Epica" },
+		{ Id = "OvoFritoDeCristal", Kind = "Lendaria" }, { Id = "CoxinhaDeDiamante", Kind = "Lendaria" },
+	},
+	Twice = 0.5,
+	Reach = 13, -- até tantos studs da bancada o servidor deixa abrir (a tela oferece a menos: Prompt)
+	Prompt = 9,
+	PromptAt = { 3.4, -0.6 }, -- o ponto do botão no frame da bancada: a altura e o quanto na frente
+	Rate = 3, -- pedidos por segundo por jogador
+	Event = "mala_aberta", EventGot = "mala_guardada", EventFind = "achado", -- Analytics (campos: kind; o achado, find)
 }
 
 return Config

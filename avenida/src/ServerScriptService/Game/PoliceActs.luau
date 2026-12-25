@@ -33,7 +33,7 @@ local PoliceActs = {}
 
 local P = Config.Police
 local D, C = P.Dive, P.Cut
-local TOP = 70 -- (studs/s) mais que isto entre dois passos é teleporte, não corrida
+local TOP = 120 -- (studs/s) mais que isto entre dois passos é teleporte, não corrida (no máximo da esteira, com o turbo pago, são 96)
 local LEVEL = 3 -- (studs) só se joga em quem está no mesmo chão
 
 type Track = { X: number, Z: number, VX: number, VZ: number, At: number }

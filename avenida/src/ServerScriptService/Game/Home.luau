@@ -560,6 +560,11 @@ function Home.InsideOf(player: Player): number?
 	return if system then system.InsideOf(player) else nil
 end
 
+-- o frame do salão de uma base (Shared/HomeLayout)
+function Home.Frame(index: number): CFrame?
+	return if rooms[index] then rooms[index].frame else nil
+end
+
 function Home.OnPlayerRemoving(player: Player)
 	if system then
 		system.Forget(player)

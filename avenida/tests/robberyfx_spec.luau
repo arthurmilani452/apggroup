@@ -53,7 +53,7 @@ return function(t)
 	end
 	t.check(not R.Walked(nil, 10, S.Nudge), "parada não corta a cena")
 	t.check(not R.Walked(10, 10 + S.Nudge - 0.01, S.Nudge) and R.Walked(10, 10 + S.Nudge, S.Nudge), "um toque no direcional não corta, andar corta")
-	t.check(S.Nudge < S.Wait and S.Danger > Config.GuardAI.AttackReach, "o toque é mais curto que a espera, e a câmera volta antes de o policial alcançar")
+	t.check(S.Nudge < S.Wait and S.Danger > math.max(Config.GuardAI.AttackReach, Config.Police.Reach), "o toque é mais curto que a espera, e a câmera volta antes de o policial alcançar")
 
 	-------------------------------------------------------------------
 	-- RobberyRules.Quarter

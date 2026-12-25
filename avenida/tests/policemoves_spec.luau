@@ -23,7 +23,12 @@ return function(t)
 	near(D.Down, 2, 0.01, "quem erra fica 2 s no chão")
 	t.check(D.Breath >= 4, "há respiro entre um bote e outro")
 	t.check(D.Trip.Mult < 1 and D.Trip.Time <= 1 and D.Boost.Mult > 1 and D.Boost.Mult <= 1.25, "o tropeço e o arranque são curtos e pequenos")
-	t.check(D.Speed * D.Fly[1] > Config.GuardAI.AttackReach + D.Reach, "o bote é de longe: nunca no lugar do cassetete")
+	t.check(D.Speed * D.Fly[1] > P.Reach + D.Reach, "o bote é de longe: nunca no lugar do cassetete")
+	-- mais rápido que a corrida: a dele, a de quem leva o malote no máximo da esteira e a de quem não leva nada
+	local top = R.Speed(6)
+	for _, v in { top, Config.Carry.SpeedMult * (Config.Treadmill.Base + Config.Treadmill.Per * Config.Treadmill.MaxLevel), Config.Treadmill.Base + Config.Treadmill.Per * Config.Treadmill.MaxLevel } do
+		t.check(D.Speed > v, ("o voo passa de %d studs/s"):format(v))
+	end
 
 	-- Meet: o encontro
 	near(M.Meet(0, 0, 10, 0, 0, 0, 20), 0.5, 1e-6, "parado: distância sobre velocidade")
@@ -157,6 +162,8 @@ return function(t)
 	-- a viatura
 	t.check(not M.WantsCar(V.After - 0.1, false) and M.WantsCar(V.After, false), "perseguição longa chama a viatura")
 	t.check(M.WantsCar(V.Rich, true) and not M.WantsCar(V.Rich - 0.1, true), "malote valioso chama antes")
+	t.check(V.Speed >= 2.5 * R.Speed(5), "ela passa voando por quem foge, na zona mais rápida")
+	t.check(V.Gap / R.Speed(5) >= 1.2, ("quando ela para, quem vem ainda tem tempo de escolher o lado (%.1f s)"):format(V.Gap / R.Speed(5)))
 	for zone = 2, 5 do
 		local x0 = Config.Map.AvenueStartX + Config.Map.ZoneLength * (zone - 1)
 		for _, park in { { X = x0 + 60, Z = 19.11, Yaw = 90 }, { X = x0 + 180, Z = -19.11, Yaw = 270 } } do

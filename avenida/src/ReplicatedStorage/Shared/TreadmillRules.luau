@@ -7,6 +7,8 @@
 	  TreadmillRules.Need(level)          barra para ir de level a level + 1 (o nível n pede NeedBase × NeedGrowth^n, então
 	                                      Need(level) = NeedBase × NeedGrowth^(level + 1)); nil no máximo
 	  TreadmillRules.Speed(level)         WalkSpeed = Base + Per × level, com o nível entre 0 e MaxLevel
+	  TreadmillRules.Shown(speed)         a velocidade que as telas mostram: km/h inteiros (WalkSpeed × Kmh; cada nível dá +1). Toda tela que
+	                                      mostra velocidade passa por aqui
 	  TreadmillRules.Add(state, amount)   soma amount na barra de state ({ Level, Bar }) e sobe quantos níveis couberem;
 	                                      devolve quantos subiu. No máximo a barra fica vazia; quantidade ruim não faz nada
 	  TreadmillRules.TierPrice(tier)      preço da esteira tier (0 na 1); nil se não existe
@@ -14,7 +16,7 @@
 	  TreadmillRules.TierOf(data)         o tier do save (1 se falta ou está estragado)
 	  TreadmillRules.LevelOf(data)        o nível do save (0 se falta ou está estragado)
 	  TreadmillRules.Migrate(data)        D-1: quem tinha a melhoria Velocidade (data.Speed = s > 0) ganha 10 × s níveis da
-	                                      esteira (a mesma velocidade: 10 × 0,2 = 2 = 1 nível antigo) e Speed vai a 0. Só com
+	                                      esteira (nunca mais devagar que antes: 10 × 0,4 = 4, e 1 nível antigo dava 2) e Speed vai a 0. Só com
 	                                      Speed > 0: rodar de novo não muda nada. Devolve true se migrou.
 	  TreadmillRules.Running(move, onBelt, isOwner)
 	                                      a barra enche agora? Só o dono (isOwner == true), em cima da lona (onBelt == true) e
@@ -31,7 +33,7 @@ local Config = require(script.Parent.Config)
 local TreadmillRules = {}
 
 local T = Config.Treadmill
-local LEVELS_PER_OLD_SPEED = 10 -- D-1: 1 nível da Velocidade antiga (+2) = 10 níveis da esteira (+0,2 cada)
+local LEVELS_PER_OLD_SPEED = 10 -- D-1: 1 nível da Velocidade antiga (+2) = 10 níveis da esteira (que na época davam +0,2 cada)
 
 local function finite(x: any): boolean
 	return type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge
@@ -54,8 +56,15 @@ function TreadmillRules.Need(level: number): number?
 end
 
 function TreadmillRules.Speed(level: number): number
-	-- arredonda nos centésimos: 16 + 0,2 × 1 dá 16,2 (e não 16,200000000000003 na tela)
+	-- arredonda nos centésimos: 16 + 0,4 × 1 dá 16,4 (e não 16,400000000000002)
 	return math.floor((T.Base + T.Per * cleanLevel(level)) * 100 + 0.5) / 100
+end
+
+function TreadmillRules.Shown(speed: number): number
+	if not finite(speed) or speed <= 0 then
+		return 0
+	end
+	return math.floor(speed * T.Kmh + 0.5)
 end
 
 function TreadmillRules.Add(state: { Level: number, Bar: number }, amount: number): number

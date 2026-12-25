@@ -2,7 +2,8 @@
 	ModelCull (ModuleScript em StarterPlayer > StarterPlayerScripts): tira geometria de longe, só da tela de cada um. O jogo não usa
 	streaming: todo celular guarda e desenha o mapa inteiro. Os modelos 3D longe da câmera saem do mapa, só nesta tela, e voltam
 	quando ela chega perto.
-	  • sempre: o miúdo (flor, arbusto, cone, pedra: até Config.Details.Size studs) a mais de Config.Details.ModelCullRange;
+	  • sempre: o miúdo (flor, arbusto, cone, pedra: até Config.Details.Size studs) a mais de Config.Details.ModelCullRange, e o que fica
+	    dentro de uma loja ou de um vagão (o atributo CullAt da âncora: a quantos studs ele aparece), que da rua ninguém vê de longe;
 	  • com "gráficos baixos" (o atributo LowGfx do jogador), qualquer modelo mais longe que CullRules.Range (Config.LowGfx: 300 studs,
 	    ou SizeFactor vezes o tamanho dele; revisão final da parte A, I3), e a casca quase invisível das lojas e das portas
 	    (CullRules.Shell: as peças em blocos que colidem a WallModelAlpha, 0,98, e seguram tiro no servidor) fica com
@@ -46,6 +47,7 @@ type Entry = {
 	x: number,
 	z: number,
 	size: number?, -- o maior lado do modelo (studs); nil até o modelo aparecer
+	at: number?, -- o CullAt da âncora: o que é de dentro só aparece a até aqui
 	hidden: boolean,
 	clone: Instance?, -- o clone fora do mapa (Parent = nil) enquanto escondida
 	shells: { BasePart }?, -- a casca quase invisível (achada uma vez, depois da troca)
@@ -88,6 +90,7 @@ local function consider(inst: Instance)
 		x = p.X,
 		z = p.Z,
 		size = nil,
+		at = inst:GetAttribute("CullAt") :: any,
 		hidden = false,
 		clone = nil,
 		shells = nil,
@@ -155,7 +158,7 @@ local function visit(e: Entry, eye: Vector3)
 		end
 	end
 	setShells(e, low)
-	local rule = CullRules.Rule(e.size, low)
+	local rule = CullRules.Rule(e.size, low, e.at)
 	if rule and CullRules.Hidden(e.x - eye.X, e.z - eye.Z, e.size, e.hidden, rule) then
 		-- escondendo agora, ou o modelo chegou atrasado numa âncora já escondida
 		if not e.hidden or (e.clone == nil and anchor:FindFirstChild("Model3D") ~= nil) then

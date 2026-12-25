@@ -63,6 +63,7 @@ type Shop = {
 	model: Model,
 	register: BasePart?,
 	backDoor: BasePart?,
+	prey: (() -> { Player })?, -- de quem os seguranças daqui vão atrás (o Banco Cofrão); nil = a regra das lojas (alarme, quem bateu)
 	extras: number, -- contador só para dar nome
 	pendingExtras: number, -- reforços sendo montados (o corpo R15 pode demorar um pouco)
 	cameras: { Camera },
@@ -245,7 +246,7 @@ local function knockGuard(guard: Guard)
 	guard.slipUntil = nil
 	guard.attacker = nil
 	guard.waypoints = nil
-	guard.downUntil = now + (if guard.extra then Config.GuardAI.ExtraDownDelay else Config.GuardAI.DownTime)
+	guard.downUntil = now + (if guard.extra then Config.GuardAI.ExtraDownDelay else Config.Guards[guard.kind].Down or Config.GuardAI.DownTime)
 	guard.model:SetAttribute("Knocked", true)
 	guard.model:SetAttribute("Chasing", false)
 	GuardBody.SetPose(guard.anim, nil, 1) -- tonto não anda nem respira: as estrelas mostram
@@ -433,6 +434,11 @@ local function validTarget(guard: Guard, player: Player): BasePart?
 end
 
 local function pickTarget(guard: Guard, now: number, alarm: boolean): (Player?, BasePart?)
+	local shop = shops[guard.shopId]
+	local prey = if shop and shop.prey then shop.prey() else nil
+	if prey then
+		guard.attacker = nil -- quem manda é a lista: quem só bateu nele não conta
+	end
 	local attacker = guard.attacker
 	if attacker then
 		local root = if now < guard.attackerUntil then validTarget(guard, attacker) else nil
@@ -441,11 +447,11 @@ local function pickTarget(guard: Guard, now: number, alarm: boolean): (Player?, 
 		end
 		guard.attacker = nil
 	end
-	if not alarm then
+	if not alarm and not prey then
 		return nil, nil
 	end
 	local best, bestRoot, bestDist = nil, nil, Config.GuardAI.ChaseRadius
-	for _, player in Players:GetPlayers() do
+	for _, player in prey or Players:GetPlayers() do
 		local root = validTarget(guard, player)
 		if root then
 			local dist = (root.Position - guard.root.Position).Magnitude
@@ -780,7 +786,7 @@ function Guards.OnPlayerRemoving(player: Player)
 	Chase.OnPlayerRemoving(player)
 end
 
-local function setupShop(model: Model)
+local function setupShop(model: Model, prey: (() -> { Player })?)
 	local id = model:GetAttribute("ShopId")
 	if type(id) ~= "string" then
 		return
@@ -792,6 +798,7 @@ local function setupShop(model: Model)
 		model = model,
 		register = if register and register:IsA("BasePart") then register else nil,
 		backDoor = if door and door:IsA("BasePart") then door else nil,
+		prey = prey,
 		extras = 0,
 		pendingExtras = 0,
 		cameras = {},
@@ -804,7 +811,9 @@ local function setupShop(model: Model)
 		for _, post in posts:GetChildren() do
 			local kind = post:GetAttribute("Kind")
 			if post:IsA("BasePart") and type(kind) == "string" then
-				local cf = spawnCFrame(post.Position.X, post.Position.Y - post.Size.Y / 2, post.Position.Z, shop.register and shop.register.Position)
+				-- olha para o caixa, ou para onde o posto dele olha (atributo Facing: os robôs do Banco recebem quem entra)
+				local face = if post:GetAttribute("Facing") == true then post.Position + post.CFrame.LookVector else shop.register and shop.register.Position
+				local cf = spawnCFrame(post.Position.X, post.Position.Y - post.Size.Y / 2, post.Position.Z, face)
 				local name = id .. "_" .. post.Name
 				-- o corpo R15 é pedido ao Roblox (pode ceder): cada um na sua thread, sem segurar o resto
 				task.spawn(function()
@@ -850,6 +859,10 @@ local function setupShop(model: Model)
 		end
 	end
 end
+
+-- um lugar fora de Workspace.Shops com seguranças nos GuardPosts dele (o Banco Cofrão). prey = quem eles podem pegar agora: só esses, com ou
+-- sem alarme, e só enquanto estiverem na lista
+Guards.AddShop = setupShop
 
 -- um passo do laço único: todos os seguranças (IA e animação) e as câmeras. Seguranças que ainda estão sendo
 -- montados só entram no laço quando nascem (spawnGuard põe em `guards` no fim).

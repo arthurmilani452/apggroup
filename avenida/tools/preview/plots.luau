@@ -225,7 +225,7 @@ local function poseScreen(gui: any, tread: any)
 		end))
 	end
 	local speed = rules.Speed(tread.Level)
-	local value = if speed % 1 == 0 then string.format("%d", speed) else (string.gsub(string.format("%.1f", speed), "%.", ","))
+	local value = if rules.Shown then tostring(rules.Shown(speed)) elseif speed % 1 == 0 then string.format("%d", speed) else (string.gsub(string.format("%.1f", speed), "%.", ",")) -- km/h; as versões antigas, a WalkSpeed
 	local name = if sources.TreadmillLook then strings.pt["TREAD_NAME_" .. load("TreadmillLook").Stage(tread.Level)] else ""
 	panel.Title.Text = fill(strings.pt.TREADMILL_TITLE, { name = name, tier = tread.Tier, level = tread.Level })
 	bar.Speed.Text = fill(if rules.Need(tread.Level) == nil then strings.pt.TREADMILL_SPEED_MAX else strings.pt.TREADMILL_SPEED, { speed = value })

@@ -112,6 +112,13 @@ function HomeRules.Solids(level: number): { Box }
 	for _, at in HomeLayout.Heroes.At do
 		box("Hero", at[1] - half, at[1] + half, 0, C.Hero[2], at[2] - half, at[2] + half)
 	end
+	-- a bancada das malas: inteira até em cima, para ninguém subir no lugar do Zé Gazua
+	local bench = HomeLayout.Malas
+	local turn, deep = math.rad(bench.Yaw), bench.Size[3] / 2
+	table.insert(list, {
+		Name = "Bench", Size = bench.Size, Yaw = bench.Yaw,
+		At = { bench.X + math.sin(turn) * deep, bench.Size[2] / 2, bench.Z + math.cos(turn) * deep },
+	})
 	for _, b in furniture(level) do
 		box("Solid", b[1], b[2], b[3], b[4], b[5], b[6])
 	end

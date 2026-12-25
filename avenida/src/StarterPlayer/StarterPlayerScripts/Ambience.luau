@@ -159,7 +159,7 @@ end
 
 -- confere a zona e o botão; só mexe quando um dos dois muda
 local function step()
-	local id = if room then room.Id else AmbienceRules.SoundId(Config, AssetIds, ZoneLight.Current(), Workspace:GetAttribute("Natal") == true)
+	local id = if room then room.Id else AmbienceRules.SoundId(Config, AssetIds, ZoneLight.Current(), Workspace:GetAttribute("Natal") == true, Workspace:GetAttribute("Plaza"))
 	local volume = AmbienceRules.Volume(Config, isOff()) * (if room then room.Volume else 1)
 	for _, slot in slots do
 		local s = slot.Sound

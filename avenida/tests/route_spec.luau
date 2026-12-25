@@ -70,6 +70,25 @@ return function(t)
 	-- na calçada, encostado na vitrine, a seta não manda voltar para a porta
 	t.eq(R.Path(p(170, 34), p(60, 0), doors)[2].X, 60)
 
+	-- um prédio de canto (o Banco Cofrão), virado na rua: de lá de dentro sai primeiro pela porta dele, e de fora vai reto da calçada até ela
+	local k = math.sqrt(0.5)
+	local gate = { X = 1152, Z = -68, Out = { X = -k, Z = k }, Half = 42, Depth = 66 }
+	local corner = { X = gate.X, Z = -C.Lane, Gate = gate }
+	local function inside(u, w) -- um ponto do quadro do prédio: u para a direita da porta, w para dentro
+		return p(gate.X - k * u + k * w, gate.Z - k * u - k * w)
+	end
+	for _, spot in { { 0, 50 }, { -34, 14 }, { 18, 60 }, { -18, 60 }, { 20, 8 } } do
+		local away = R.Path(inside(spot[1], spot[2]), p(60, 0), { corner })
+		t.check(away[2].X == gate.X and away[2].Z == gate.Z, "sai pela porta da frente")
+		t.check(away[3].X == gate.X and away[3].Z == -C.Lane, "e segue até a calçada")
+	end
+	local plaza = inside(33, -17) -- onde o tubo cospe
+	t.eq(R.Path(plaza, p(60, 0), { corner })[2].Z, -C.Lane, "da praça, direto para a calçada")
+	local come = R.Path(p(400, 0), gate, { corner })
+	t.check(#come == 3 and come[2].X == gate.X and come[2].Z == -C.Lane, "chega pela calçada")
+	local visit = R.Path(p(400, 0), inside(0, 27), { corner })
+	t.check(visit[2].Z == -C.Lane and visit[3].X == gate.X and visit[3].Z == gate.Z and #visit == 4, "e entra pela porta")
+
 	-- dentro da mesma loja: direto ao caixa
 	local direct = R.Path(p(188, 51), p(195, 63), doors)
 	t.eq(#direct, 2)
