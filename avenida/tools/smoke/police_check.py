@@ -349,8 +349,14 @@ if officer and PO then
 		pivot(swing, spot2 or spot)
 		r.swapPre = waitFor(chasing, 5)
 		PO.OnHit(officer, swing)
-		task.wait(0.6)
-		r.swapTo = (officer.Humanoid.WalkToPoint - (spot2 or spot)).Magnitude
+		-- o destino muda na hora; logo depois pode vir o primeiro passo do caminho calculado (a 8 studs dele: aqui o corpo não anda, e a IA o
+		-- acha travado). Por isso vale o mais perto do agressor nesse tempo, e não a leitura do fim
+		local tHitBy = os.clock()
+		r.swapTo = 1e9
+		while os.clock() - tHitBy < 0.6 do
+			task.wait()
+			r.swapTo = math.min(r.swapTo, (officer.Humanoid.WalkToPoint - (spot2 or spot)).Magnitude)
+		end
 		r.swapFirst = (officer.Humanoid.WalkToPoint - spot).Magnitude
 		PO.Source = nil
 		for _, f in { first, swing } do

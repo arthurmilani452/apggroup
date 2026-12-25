@@ -163,7 +163,7 @@ local function dives()
 	local m = list(2)[1]
 	local root = m.HumanoidRootPart
 	local who = fake("Bote", root.Position + Vector3.new(11.5, 0, 0), { Kind = "shop", Amount = 300, ShopId = "Pastelaria" })
-	-- a pessoa anda na frente dele, sempre na mesma distância, em linha reta pela rua, até ele se jogar
+	-- a pessoa anda na frente dele, em linha reta pela rua, até ele se jogar
 	local function until_(what, secs, each)
 		local t = os.clock()
 		while m:GetAttribute("Act") ~= what and os.clock() - t < secs do
@@ -178,10 +178,17 @@ local function dives()
 		if x < 262 then x = 425 root.CFrame = CFrame.new(425 + 11.5, root.Position.Y, 0) end
 		put(who, Vector3.new(x, root.Position.Y, 0))
 	end
+	-- até o aviso, sempre a 11,5 studs dele. Ele leva até 0,2 s (um passo da IA) para sair correndo: se ela já fosse na frente nesse tempo, abria
+	-- para 14, e o bote só alcança 13,8 (Config.Police.Dive.Fly): com os dois na mesma velocidade ele nunca se jogava, e isto falhava às vezes
+	local function lead()
+		local x = root.Position.X - 11.5
+		if x < 262 then x = 425 root.CFrame = CFrame.new(425 + 11.5, root.Position.Y, 0) end
+		put(who, Vector3.new(x, root.Position.Y, 0))
+	end
 	root.CFrame = CFrame.new(430, root.Position.Y, 0)
 	put(who, Vector3.new(418.5, root.Position.Y, 0))
 	local t0 = os.clock()
-	z.ready = until_("Ready", 12, flee)
+	z.ready = until_("Ready", 12, lead)
 	z.after = os.clock() - t0
 	z.readyFor = m:GetAttribute("ActFor") == who.UserId
 	local tReady = os.clock()
@@ -203,7 +210,7 @@ local function dives()
 	local function again()
 		root.CFrame = CFrame.new(430, root.Position.Y, 0)
 		put(who, Vector3.new(418.5, root.Position.Y, 0))
-		return until_("Ready", 14, flee) and until_("Fly", 2, flee)
+		return until_("Ready", 14, lead) and until_("Fly", 2, flee)
 	end
 	z.fly2 = again()
 	local side = 0
