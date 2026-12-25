@@ -29,7 +29,7 @@ import common  # noqa: E402
 import world  # noqa: E402
 import zipline  # noqa: E402
 from rbxlx import Content, Inst, Token, write_place  # noqa: E402
-from test_builder import VIEW_RADIUS, _flat_tree, _zone_centres, terrain_columns  # noqa: E402
+from test_builder import MESH_CAP, VIEW_CAP, VIEW_RADIUS, _flat_tree, _zone_centres, terrain_columns  # noqa: E402
 from test_blender_models import PENDING_MODELS, rows  # noqa: E402
 from test_preview_swaps import load_export  # noqa: E402
 
@@ -422,7 +422,7 @@ def test_worldlife_handles_the_sea():
 def test_sea_triangle_budget(mapa):
     """R-A16d com os bichos do mar: a vista da Praia (as âncoras a até VIEW_RADIUS do meio da zona 2; as bases ficam mais
     longe) mais os clones da tela (de cada lado, o cardume inteiro e o golfinho) continua até 600.000, e a malha guardada
-    (os modelos diferentes, as casas e o resto das bases que o PlotBuilder põe, mais o Peixe e o Golfinho) até 600.000: o mesmo teto do
+    (os modelos diferentes, as casas e o resto das bases que o PlotBuilder põe, mais o Peixe e o Golfinho) até o MESH_CAP: o mesmo teto do
     test_builder.test_swap_triangle_budget desde o pacote de 24/12 (cada zona com a sua rua, os arcos e os letreiros são modelos novos)."""
     _, anchors, _ = mapa
     stats = rows()
@@ -433,13 +433,13 @@ def test_sea_triangle_budget(mapa):
     view = sum(stats[name]["triangles"] for name, (x, _, z), _, _ in anchors if name not in PENDING_MODELS and math.hypot(x - cx, z - cz) <= VIEW_RADIUS)
     school = _numbers(_config_leaps()["Peixe"], "School")[0]
     clones = 2 * (school * stats["Peixe"]["triangles"] + stats["Golfinho"]["triangles"])
-    assert view + clones <= 600000, (view, clones)
+    assert view + clones <= VIEW_CAP, (view, clones)
     used = {name for name, *_ in anchors}
     runtime = [f"Casa{n}" for n in range(1, 5)] + [f"{kind}{n}" for kind in ("Cerca", "Portao") for n in range(1, 4)] + ["Farm"] \
         + [name for kind in ("Esteira", "Maquina")  # uma de cada por base (ModelNames.ServerOnly)
            for name in sorted((f"{kind}{n}" for n in range(1, 16)), key=lambda name: -stats[name]["triangles"])[:7]]
     unique = sum(stats[n]["triangles"] for n in used | set(runtime) if n in stats)
-    assert unique + stats["Peixe"]["triangles"] + stats["Golfinho"]["triangles"] <= 600000, unique
+    assert unique + stats["Peixe"]["triangles"] + stats["Golfinho"]["triangles"] <= MESH_CAP, unique
 
 
 # ---------------------------------------------------------------------------- a prévia

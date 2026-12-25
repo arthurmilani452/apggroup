@@ -266,6 +266,7 @@ RAIO, VAO = 7.8, 7.0  # o disco e o vão da parede
 PINOS = [105 + 30 * k for k in range(12)]  # o ângulo de cada tranca (graus, no plano XY): no relógio de quem está no saguão, 1 é o primeiro
 PINO_F, PINO_R, CURSO = 0.92, 0.5, 0.95  # a frente do eixo dos pinos, a grossura e quanto recolhem
 PONTA = 8.8  # até onde vai a ponta do pino com a porta trancada
+PE = 0.13  # a folga do pé da porta com o piso
 ALCA = 3.7  # a altura das duas alças da dobradiça, para cima e para baixo do meio
 
 
@@ -354,8 +355,8 @@ def avesso(m):
 
 
 def sapata(m):
-    """O pé do disco: fecha o vão reto da soleira e corre rente ao piso."""
-    w, y0 = 3.86, 0.07 - MEIO[1]
+    """O pé do disco: fecha o vão reto da soleira e passa rente por cima do tapete e do aro da moeda do piso (0,1)."""
+    w, y0 = 3.86, PE - MEIO[1]
     pts = [(-w, y0), (-w, y0 + 1.3), (-w + 0.5, y0 + 1.75), (w - 0.5, y0 + 1.75), (w, y0 + 1.3), (w, y0)]
     frente = [(0.965 * x, y0 + 0.92 * (y - y0)) for x, y in pts]
     m.linhas("Disco", STEEL_DARK, [[(x, y, -f) for x, y in line] for line, f in ((pts, 0.02), (pts, 0.92), (frente, 1.12))], ciclo=True, tampa=True, vivo=(2,), **METAL)
@@ -486,8 +487,8 @@ def parede():
         aro("Fio", GOLD, [(9.5, 0.24), (9.6, 0.34), (9.86, 0.34), (10.0, 0.0)], **METAL)
         with m.em((0, 8, 0)):
             for a in PINOS:
-                if a in (15, 345, 255, 285):
-                    continue  # duas entram na dobradiça e duas na soleira
+                if a % 360 in (15, 345, 255, 285):
+                    continue  # duas entram na dobradiça (a argola ali barrava a porta) e duas na soleira
                 with m.raio(a):  # a argola em que a tranca entra
                     arco = [(0.86, 0.3), (0.86, 1.05), (0.6, 1.55), (0.0, 1.78), (-0.6, 1.55), (-0.86, 1.05), (-0.86, 0.3)]
                     m.prism("Argola", STEEL_LIGHT, arco, 0.62, pos=(0, 0, -8.42), plane="XY", bevel=0.13, **METAL)
@@ -685,13 +686,13 @@ def montanha():
     for k in range(1, 5):
         m.separate(f"Monte{k}")
     with m.em((0, 0, 61.6)):
-        def morro(label, r, h, y, n, fundo=0.62):
-            m.dome(label, GOLD_DARK, r, h, pos=(0, y, 0), scale=(1, 1, fundo), segments=n, rings=3, **METAL)
+        def morro(label, r, h, y, n, fundo=0.62, x=0):
+            m.dome(label, GOLD_DARK, r, h, pos=(x, y, 0), scale=(1, 1, fundo), segments=n, rings=3, **METAL)
 
-        def em_volta(label, r, y, itens, fundo=0.62):
+        def em_volta(label, r, y, itens, fundo=0.62, x=0):
             for tipo, a, sobe, giro, tomba in itens:
                 t = math.radians(a)
-                pos = (r * math.cos(t), y + sobe, -fundo * r * math.sin(t))
+                pos = (x + r * math.cos(t), y + sobe, -fundo * r * math.sin(t))
                 if tipo == "m":
                     with m.em(pos, (0, a, 0)):
                         m.moedao(label, (0, 0, 0), (0, giro, -tomba), r=0.62, h=0.2)
@@ -702,9 +703,9 @@ def montanha():
                     with m.em(pos, (tomba, giro, 0)):
                         m.barra_ouro(label, (0, 0, 0), 0, w=1.9, d=0.76, h=0.56)
 
-        morro("Monte1", 6.4, 2.1, 0, 18)
-        em_volta("Monte1", 6.0, 0, (("n", 34, 0, 20, 0), ("n", 62, 0, -8, 0), ("b", 98, 0, 4, 0), ("n", 128, 0, 14, 0), ("m", 48, 0.1, 0, 14), ("m", 80, 0.05, 0, 20), ("m", 114, 0.1, 0, 12),
-                                    ("m", 146, 0.1, 0, 22), ("m", 14, 0.1, 0, 18), ("n", 164, 0, -30, 0)))
+        morro("Monte1", 5.8, 2.1, 0, 18, x=0.3)  # a base fica entre as duas pilhas de ouro de pegar, em x = -7 e x = 8
+        em_volta("Monte1", 5.5, 0, (("n", 34, 0, 20, 0), ("n", 62, 0, -8, 0), ("b", 98, 0, 4, 0), ("n", 128, 0, 14, 0), ("m", 48, 0.1, 0, 14), ("m", 80, 0.05, 0, 20), ("m", 114, 0.1, 0, 12),
+                                    ("m", 146, 0.1, 0, 22), ("m", 14, 0.1, 0, 18)), x=0.3)
         em_volta("Monte1", 4.7, 1.0, (("m", 40, 0, 0, 30), ("m", 66, 0.1, 0, 34), ("m", 92, 0.05, 0, 30), ("m", 122, 0.1, 0, 34), ("m", 150, 0, 0, 30)))
         morro("Monte2", 4.4, 2.0, 1.5, 15)
         em_volta("Monte2", 3.9, 1.9, (("b", 46, 0, 40, 0), ("n", 80, 0, 6, 0), ("n", 112, 0, -14, 0), ("b", 140, 0, -38, 0), ("m", 62, 0.5, 0, 34), ("m", 96, 0.6, 0, 30), ("m", 128, 0.5, 0, 36),
@@ -1028,7 +1029,7 @@ def saguao():
     for x, z, comprimento in BALCOES:
         with m.em((x, 0, z)):
             balcao(m, comprimento)
-    with m.em((-18.0, 0, 23.3)):
+    with m.em((-19.0, 0, 22.9)):
         jabuti(m)
     with m.em((20.4, 0, 11.4)):
         galinha(m)
@@ -1256,8 +1257,12 @@ def lustre(m):
                     m.giro("Cobre" if k % 2 else "Ouro", COBRE if k % 2 else GOLD, [(0, -0.1), (0.7, -0.1), (0.7, 0.1), (0, 0.1)], 7, **METAL)
 
 
+GUICHE = 2.5  # meia largura do arco do guichê
+
+
 def balcao(m, comprimento):
-    """O balcão de pontas redondas, com o vidro e a boca de atender. A frente é -Z."""
+    """O balcão de pontas redondas, com um vidro de cada lado e, no meio, o arco do guichê, sem vidro nenhum: é por ele que se vê quem atende. A
+    frente é -Z."""
     a = comprimento / 2 - 1.2
 
     def volta(d):
@@ -1281,13 +1286,12 @@ def balcao(m, comprimento):
             m.giro("Ouro", GOLD, [(0.42, 0.12), (0.4, 0.3), (0, 0.3)], 9, **METAL)
             for x in (-0.15, 0.15):
                 m.linhas("Preto", INK, [[(x + 0.08 * math.cos(math.pi * k / 3), 0.16 * math.sin(math.pi * k / 3), -0.315) for k in range(6)]] * 2, ciclo=True, tampa=True, para=(0, 0, -1))
-    # o vidro, com a boca de atender no meio
-    furo = [(-0.95, 3.4), (-0.95, 4.5)] + [(x, 4.5 + y) for x, y in meia_volta(0.95, 180, 0, 6)][1:-1] + [(0.95, 4.5), (0.95, 3.4)]
-    fora = [(a, 3.4), (a, 6.6), (a - 0.24, 7.1), (a - 0.7, 7.3), (-a + 0.7, 7.3), (-a + 0.24, 7.1), (-a, 6.6), (-a, 3.4)]
-    for lado in (1, -1):
-        m.cru("Vidro", VIDRO, [[(x, y, 0.05 * lado) for x, y in furo + fora]], (0, 0, lado), **GLASS)
-    m.sweep("Ouro", GOLD, [(x, y, 0) for x, y in fora], 0.15, segments=5, caps=False, **METAL)
-    m.sweep("Ouro", GOLD, [(x, y, 0) for x, y in furo], 0.1, segments=4, caps=False, **METAL)
+    for s in (1, -1):  # os vidros, até y = 7,3 (o builder/cofrao.py segura quem tenta pular até 7,4)
+        fora = [(s * x, y) for x, y in ((a, 3.4), (a, 6.6), (a - 0.24, 7.1), (a - 0.7, 7.3), (GUICHE, 7.3))]
+        for lado in (1, -1):
+            m.cru("Vidro", VIDRO, [[(x, y, 0.05 * lado) for x, y in fora + [(s * GUICHE, 3.4)]]], (0, 0, lado), **GLASS)
+        m.sweep("Ouro", GOLD, [(x, y, 0) for x, y in fora], 0.15, segments=4, caps=False, **METAL)
+    m.sweep("Ouro", GOLD, [(-GUICHE, 3.3, 0)] + [(x, 5.9 + y, 0) for x, y in meia_volta(GUICHE, 180, 0, 8)] + [(GUICHE, 3.3, 0)], 0.22, segments=5, caps=False, **METAL)
 
 
 JABUTI, JABUTI_ESCURO, CASCO = c(150, 176, 92), c(112, 138, 66), c(142, 92, 48)
@@ -1327,9 +1331,9 @@ def jabuti(m):
     m.sweep("Jabuti", JABUTI, [(-1.15, 4.9, 0), (-1.6, 4.2, -0.6), (-1.12, 4.35, -1.8)], [0.34, 0.32, 0.32], segments=6)
     m.lathe("Madeira", MADEIRA, [(0.34, 0), (0.34, 0.24), (0.13, 0.36), (0.13, 0.76), (0.25, 0.92), (0, 1.12)], pos=(-1.1, 3.94, -2.1), segments=7)
     for s in (1, -1):
-        m.sweep("Jabuti", JABUTI, [(s * 0.6, 3.0, -0.4), (s * 0.8, 2.8, -1.2), (s * 0.82, 2.0, -1.4)], [0.36, 0.34, 0.38], segments=6)
+        m.sweep("Jabuti", JABUTI, [(s * 0.6, 3.05, -0.1), (s * 0.86, 2.7, -0.7), (s * 0.88, 1.8, -0.66)], [0.38, 0.36, 0.4], segments=6)
     # a papelada que falta carimbar
-    with m.em((2.9, 3.4, -2.0)):
+    with m.em((3.5, 3.4, -1.5)):
         for k, (dx, giro, cor) in enumerate(((0, 4, WHITE), (0.1, -9, PALE), (-0.06, 12, WHITE), (0.12, -4, PINK_LIGHT), (0.26, 10, WHITE))):
             folha = lp.rounded_outline([(-0.68, -0.5), (0.68, -0.5), (0.68, 0.5), (-0.68, 0.5)], 0.1, 1)
             with m.em((dx, 0.4 * k, 0), (0, giro, 0)):
@@ -1411,9 +1415,7 @@ def espera(m):
             m.box("Gravata", RED, (0.72, 0.2, 0.08), pos=(0, 0.3, 0), bevel=0.0)
     # a maleta, no lugar vazio
     with m.em((-1.35, 2.42, -0.1), (0, 12, 0)):
-        for lado in (0, 180):
-            with m.em(rot=(0, lado, 0)):
-                m.almofada("Maleta", MALETA, 1.5, 1.05, 0.27, r=0.24, chanfro=0.08, passos=2)
+        m.almofada("Maleta", MALETA, 1.5, 1.05, 0.5, r=0.24, chanfro=0.1, pos=(0, 0, 0.23), passos=2)  # as costas dela, no encosto, ninguém vê
         m.sweep("Maleta", MALETA, [(-0.3, 0.5, 0), (-0.24, 0.72, 0), (0.24, 0.72, 0), (0.3, 0.5, 0)], 0.07, segments=4, caps=False)
         m.box("Ouro", GOLD, (0.3, 0.2, 0.08), pos=(0, 0.16, -0.28), bevel=0.0, **METAL)
 

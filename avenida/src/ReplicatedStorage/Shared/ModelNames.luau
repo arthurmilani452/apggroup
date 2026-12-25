@@ -8,14 +8,19 @@
 	  ModelNames.FitScale(maior, alvo)      -> fator para o maior lado do modelo virar o alvo (1 se não der)
 	  ModelNames.FitSizes(config)           -> { [nome do modelo] = maior lado em studs } das peças que cada um troca
 	  ModelNames.ServerOnly(nome)           -> fica só no servidor (ServerStorage > Models3D)? As esteiras (Esteira<n> e EsteiraNova<n>), as
-	                                           máquinas de dinheiro (Maquina1 a Maquina15) dos níveis: cada tela recebe só as que estão nas bases; e o
-	                                           povo da rua (PedCorpo, PedVo...): a tela recebe os corpos já montados (PedestrianBodies)
+	                                           máquinas de dinheiro (Maquina1 a Maquina15) dos níveis: cada tela recebe só as que estão nas bases; o
+	                                           povo da rua (PedCorpo, PedVo...): a tela recebe os corpos já montados (PedestrianBodies); e o miolo
+	                                           do Banco Cofrão (o cofre por dentro, a montanha, o relógio, as pilhas, a furadeira e as peças dos
+	                                           robôs): quem o entrega, quando o golpe existe, é o servidor do golpe
 	  ModelNames.Retry(try, cfg, sleep)     -> (ok, resultado): chama try() até dar certo, no máximo 1 + cfg.Retries vezes,
 	                                           com sleep(cfg.RetryDelay), sleep(2 x RetryDelay)... entre elas (o LoadAsset do
 	                                           Models, com cfg = Config.ModelsLoad e sleep = task.wait)
 ]]
 
 local ModelNames = {}
+
+-- o miolo do Banco Cofrão (com o CofraoPilha... e o CofraoRobo...). O saguão, a parede, a porta e o tubo se veem da rua: vão para todos
+local BANK = { CofraoSala = true, CofraoMontanha = true, CofraoRelogio = true, CofraoFuradeira = true }
 
 function ModelNames.Parse(name: string): (string?, string?)
 	local hex, material = string.match(name, "_(%x%x%x%x%x%x)_(%a+)$")
@@ -28,7 +33,7 @@ end
 
 function ModelNames.ServerOnly(name: string): boolean
 	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
-		or string.match(name, "^Ped%u") ~= nil
+		or string.match(name, "^Ped%u") ~= nil or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil
 end
 
 function ModelNames.FitScale(longest: number, target: number): number

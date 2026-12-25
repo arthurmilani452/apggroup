@@ -29,7 +29,7 @@ IDS = ["Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria"]
 GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mailbox", 123), ("Bench", 112),  # Padaria
         ("Ruazinha", 107), ("House", 107), ("Mailbox", 110), ("PicketFence", 101), ("PicketFence", 113),  # a casinha de trás: a ruazinha
         ("BeachHut", 314), ("Palm", 295), ("Palm", 301), ("Palm", 308), ("Palm", 319), ("Sandcastle", 292),  # Sorveteria
-        ("Bin", 619), ("StreetLamp", 615),  # Brinquedos: a lixeira e o poste que ficariam bem na frente da porta
+        ("Bin", 619),  # Brinquedos
         ("ParkedCar", 822), ("ParkedCar", 828), ("ParkedCar", 841), ("ParkedCar", 848),  # Arcade
         ("ParkingLine", 819), ("ParkingLine", 825), ("ParkingLine", 832), ("ParkingLine", 838), ("ParkingLine", 845), ("ParkingLine", 851),
         ("Bench", 1110),  # Relojoaria

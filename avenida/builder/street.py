@@ -72,8 +72,8 @@ LOOKS = {"STREET_PASTEL": ((188, 44, 42), (255, 236, 196), (255, 240, 206), "han
          # as travessas (travessas.TRAVESSAS): a letra da zona, noutra cor, para a esquina ler de longe que são duas ruas
          "STREET_FIADO": ((24, 104, 72), (255, 236, 196), (255, 240, 206), "hand"),
          "STREET_CANGA": ((196, 52, 104), (255, 250, 240), (255, 255, 255), "hand"),
-         "STREET_SEM_SOMBRA": ((178, 78, 30), (236, 206, 156), (255, 236, 176), "hand"),
-         "STREET_APAGAO": ((20, 20, 34), (120, 92, 220), (255, 214, 92), "fat"),
+         "STREET_SEM_SOMBRA": ((146, 60, 24), (236, 206, 156), (255, 236, 176), "hand"),
+         "STREET_APAGAO": ((20, 20, 34), (144, 118, 238), (255, 214, 92), "fat"),
          "STREET_TROCO": ((22, 74, 58), (255, 200, 58), (255, 222, 130), "fat"),
          "STREET_BOLETO": ((92, 40, 112), (255, 196, 64), (255, 236, 190), "fat")}
 PLAIN = LOOKS["STREET_PASTEL"]  # uma rua sem visual próprio

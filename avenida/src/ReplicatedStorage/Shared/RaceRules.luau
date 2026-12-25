@@ -21,10 +21,12 @@
 	            RaceRules.Bottles(start)       - as garrafinhas desta corrida: { { Id, X, Z } }
 	            RaceRules.Marks()              - o X das passagens (a divisa de cada zona), para o fantasma
 	  O corredor: RaceRules.New(speed, go, x, z, now)
+	            RaceRules.From(now, go)        - a partir de quando o servidor olha onde ele está (a perua acabou de levá-lo)
 	            RaceRules.See(r, x, z, now, bottles) - o servidor olhou: { Bottle?, Finish?, Out? }. Nunca aceita mais do que as pernas dele dão
-	            RaceRules.Push(r, press, now)  - o toque da arrancada: "hit", "early", "late"; nil = já usou a chance dele
+	            RaceRules.Push(r, press, now, ping?) - o toque da arrancada: "hit", "early", "late"; nil = já usou a chance dele
 	            RaceRules.Times(r, now)        - o empurrão de agora (1 = nenhum)
 	            RaceRules.Joined(r)            - correu o bastante para valer a participação?
+	            RaceRules.Back(r)              - desistiu agora: a perua o leva de volta para onde o pegou?
 	            RaceRules.Waiting(list, now)   - ainda vem alguém correndo de verdade?
 	            RaceRules.Rank(list)           - dá os lugares, por quem cruzou primeiro; devolve quantos ganharam lugar agora
 	  O prêmio: RaceRules.Prize(place, beat, runs) - em minutos da máquina (place nil = participou; runs = quantas ele já correu hoje)
@@ -205,6 +207,12 @@ function RaceRules.New(speed: number, go: number, x: number, z: number, now: num
 	return { Speed = speed, Go = go, X = x, Z = z, At = now, Ran = 0, Best = 0, Moved = go, Boosts = {}, Taken = {}, Pressed = false, Splits = {} }
 end
 
+-- a perua leva a pessoa, mas uma posição antiga ainda pode chegar do aparelho dela (num celular lento, por mais de um segundo): até perto da vez dele
+-- ninguém confere onde ele está. Na vez, quem não estiver na linha está fora
+function RaceRules.From(now: number, go: number): number
+	return math.max(now + C.Settle, go - C.Settle)
+end
+
 function RaceRules.Times(r: Runner, now: number): number
 	local best = 1
 	for _, b in r.Boosts do
@@ -303,14 +311,15 @@ function RaceRules.See(r: Runner, x: number, z: number, now: number, bottles: { 
 	return seen
 end
 
-function RaceRules.Push(r: Runner, press: any, now: number): string?
+function RaceRules.Push(r: Runner, press: any, now: number, ping: any): string?
 	if r.Pressed or r.Out or r.Time then
 		return nil
 	end
 	r.Pressed = true
 	local D = C.Dash
-	-- a hora do toque quem diz é a tela da pessoa; ela só vale se o aviso chegou logo depois
-	if not finite(press) or press > now + 0.1 or now - press > D.Lag or press > r.Go + D.Late then
+	-- a hora do toque quem diz é a tela da pessoa; ela só vale se o aviso chegou logo depois. Rede lenta: vale o ping que o servidor mediu
+	local lag = if finite(ping) then math.clamp(ping + 0.1, D.Lag, D.Most) else D.Lag
+	if not finite(press) or press > now + 0.1 or now - press > lag or press > r.Go + D.Late then
 		return "late"
 	elseif press < r.Go - D.Early then
 		return "early"
@@ -321,6 +330,11 @@ end
 
 function RaceRules.Joined(r: Runner): boolean
 	return r.Best >= LONG * C.Prize.JoinPart
+end
+
+-- quem desiste sem ter corrido de verdade volta para onde estava: a perua não é carona para o fim da avenida
+function RaceRules.Back(r: Runner): boolean
+	return not RaceRules.Joined(r)
 end
 
 function RaceRules.Waiting(list: { Runner }, now: number): boolean
