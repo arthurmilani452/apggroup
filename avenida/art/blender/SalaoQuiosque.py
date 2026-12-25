@@ -20,24 +20,25 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import lowpoly as lp  # noqa: E402  (o bpy antes do mathutils)
 from CasaDentroA import Kit, oval, rect, soft  # noqa: E402
-from SalaoEletronicos import COUNTER_TRIS, FLOOR_TRIS, ROOM_TRIS, clip, frames, inset, model, plate, skin, trail  # noqa: E402
+from SalaoEletronicos import COUNTER_TRIS, FLOOR_TRIS, NEON, ROOM_TRIS, clip, frames, inset, model, plate, skin, trail  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 rgb = lp.rgb
 LIVE_TRIS = 900  # a cota do que se mexe, que nunca some de longe
 
-# poucas cores, repetidas de propósito: cada uma vira uma MeshPart (até 18 por modelo)
-BAMBOO, BAMBOO_L, NODE = rgb(214, 178, 96), rgb(250, 220, 146), rgb(166, 116, 56)
-STRAW, STRAW_L, STRAW_D = rgb(232, 188, 100), BAMBOO_L, NODE
-ROPE, ROPE_D = rgb(252, 234, 178), rgb(186, 150, 98)
-WOOD, WOOD_L, WOOD_D = rgb(158, 104, 66), rgb(188, 134, 84), rgb(92, 58, 40)
-SAND, SAND_L, SAND_D = rgb(226, 184, 116), rgb(242, 208, 144), WOOD_L
-CORAL, YELLOW, WHITE, INK = rgb(250, 104, 82), rgb(255, 204, 60), rgb(250, 248, 240), rgb(42, 36, 48)
-SEA, SEA_L, SEA_D = rgb(18, 122, 138), rgb(48, 164, 168), rgb(10, 84, 108)
-DUSK = STRAW_L, rgb(255, 170, 96), CORAL, rgb(168, 84, 118)  # o céu do fim de tarde, do horizonte para cima
-SUN, HILL = ROPE, rgb(112, 74, 122)
-SHARK, MOUTH = rgb(70, 124, 176), rgb(150, 30, 44)
-LEAF, LEAF_L, LEAF_D, COCO, HUSK = rgb(92, 168, 74), rgb(150, 204, 96), rgb(58, 122, 62), rgb(112, 180, 72), rgb(122, 78, 48)
+# poucas cores, repetidas de propósito: cada uma vira uma MeshPart (até 18 por modelo). Tons de fim de tarde: na sombra eles escurecem e saturam,
+# por isso aqui são claros e puxados para o mel, nunca para o mostarda
+WOOD, WOOD_L, WOOD_D = rgb(162, 106, 74), rgb(194, 138, 96), rgb(74, 48, 46)
+BAMBOO, BAMBOO_L, NODE = rgb(232, 186, 122), rgb(253, 224, 168), WOOD
+STRAW, STRAW_L, STRAW_D = rgb(238, 190, 124), BAMBOO_L, rgb(216, 162, 100)
+ROPE, ROPE_D = rgb(255, 243, 210), rgb(196, 152, 108)
+SAND, SAND_L, SAND_D = rgb(248, 218, 168), rgb(252, 226, 182), rgb(226, 186, 136)
+CORAL, YELLOW, WHITE, INK = rgb(255, 148, 124), rgb(255, 212, 104), rgb(255, 249, 238), rgb(42, 36, 48)
+SEA, SEA_L, SEA_D = rgb(48, 146, 162), rgb(98, 194, 190), rgb(28, 108, 134)
+DUSK = rgb(255, 224, 160), rgb(255, 190, 130), CORAL, rgb(186, 116, 150)  # o céu do fim de tarde, do horizonte para cima
+SUN, HILL = rgb(222, 136, 66), rgb(126, 90, 138)  # o sol é Neon: em cor média, para brilhar sem estourar
+SHARK, MOUTH = rgb(96, 146, 192), rgb(178, 48, 64)
+LEAF, LEAF_L, LEAF_D, COCO, HUSK = rgb(112, 182, 92), rgb(168, 214, 120), rgb(76, 142, 78), rgb(152, 206, 106), rgb(130, 86, 56)
 
 
 def half(k, label, color, profile, x=0.0, z=0.0, n=4, a0=0.0, a1=180.0, mat=""):
@@ -68,10 +69,16 @@ def rope(k, points, w=0.3, z0=0.0, z1=0.18, step=0.62):
         t += step
 
 
-def lashing(k, x, y, z0, z1, s=0.62, w=0.24):
-    """O nó em cruz que prende a corda no bambu."""
-    for i, a in enumerate((1, -1)):
-        trail(k, "Corda", ROPE, [(x - s * a, y - s), (x + s * a, y + s)], w, z0, z1 + 0.05 * i)
+def coil(k, x, z, y, r, turns=3, w=0.26, n=4):
+    """As voltas da corda que amarram um bambu, uma em cima da outra, meio de lado."""
+    arc = [math.radians(180 - 180 * i / n) for i in range(n + 1)]
+    for t in range(turns):
+        low = y + w * (t - turns / 2)
+
+        def row(q, up):
+            return [(x + (r + q) * math.cos(a), low + up - 0.08 * math.cos(a), z + (r + q) * math.sin(a)) for a in arc]
+        a, b = row(0.15, 0.03), row(0.06, w)
+        k.faces("Corda", ROPE, [[a[i], a[i + 1], b[i + 1], b[i]] for i in range(n)])
 
 
 def fringe(k, label, color, top, drop, step, z0=0.0, z1=0.12, jag=0.22, seed=1):
@@ -105,7 +112,8 @@ def fringe(k, label, color, top, drop, step, z0=0.0, z1=0.12, jag=0.22, seed=1):
 FRONT = 18.75  # a frente do Counter (z)
 TOP = 4.7  # o tampo: 0,03 acima do Counter
 MID, WIDE = -2.2, 2.72  # o meio e a meia largura do pranchão (Z para fora do balcão)
-CANES = (-10.0, 8.3)  # de onde até onde vai o bambu, na frente: dali para a direita é a boca do tubarão
+CANES, PITCH, THICK = (-9.95, 7.5), 1.1633, 0.57  # de onde até onde vai o bambu, na frente (dali para a direita é a boca do tubarão), o passo e o raio
+BACK = -0.24  # o meio dos bambus da frente: a corda e a saia de palha ainda cabem na frente deles, dentro dos 0,6
 
 
 def board_outline():
@@ -131,11 +139,12 @@ def surfboard(f):
     # de baixo para cima: anel anti-horário visto de cima, no plano (X, Z), fica horário; por isso o skin vai do de cima para o de baixo
     f.faces("Prancha", CORAL, skin([top, lip, wide, low, under]))
     f.faces("Friso", SEA_L, skin([line, top]))
+    f.flat("Friso", SEA_L, [(-12.2, MID - 0.13), (9.0, MID - 0.13), (9.0, MID + 0.13), (-12.2, MID + 0.13)], TOP + 0.012)
     half_n = len(o) // 2
     for loop, turn in ((line, 1), (under, -1)):  # o tampo e o fundo em tiras de uma beirada à outra: a ponta sobe sem entortar o resto
         a, b = loop[:half_n + 1], [loop[0]] + loop[:half_n - 1:-1]
         strips = [[a[0], a[1], b[1]]] + [[a[i], a[i + 1], b[i + 1], b[i]] for i in range(1, half_n)]
-        f.faces("Prancha", YELLOW if turn > 0 else CORAL, [q[::-turn] for q in strips])
+        f.faces("Prancha", WHITE if turn > 0 else CORAL, [q[::-turn] for q in strips])
 
 
 def counter():
@@ -143,39 +152,54 @@ def counter():
     k = Kit(m)
     f = k.at((0, 0, FRONT), (0, 180, 0))  # de frente para quem entra: X para a direita dele, Z para fora
     rng = random.Random(8)
-    # o bambu: a frente e o lado esquerdo de quem entra (o direito é o tubarão) e, sem os nós, as costas
+    # o fundo escuro, atrás de tudo: o Counter que colide é invisível e ninguém pode ver através do bambu
+    f.quad("Fundo", WOOD_D, 20.4, TOP - 0.4, pos=(0, (TOP - 0.4) / 2, -4.1))
+    f.quad("Fundo", WOOD_D, 20.4, TOP - 0.4, pos=(0, (TOP - 0.4) / 2, -4.12), rot=(0, 180, 0))
+    # o bambu: a frente, o lado esquerdo de quem entra (o direito é o tubarão) e as costas
     a, b = CANES
-    n = 20
+    n = round((b - a) / PITCH)
     for i in range(n + 1):
         x = a + (b - a) * i / n
         tone, up = (i * 7 // 3) % 2, rng.uniform(-0.25, 0.25)
-        cane(f, x, -0.2, 0.0, TOP - 0.4, 0.46, (0.55 + up, 1.95 - up * 0.8), tone, a0=-90 if i == n else 0, a1=250 if i == 0 else 180)
-        half(f, ("Bambu", "BambuClaro")[tone], (BAMBOO, BAMBOO_L)[tone], [(0.46, 0.0), (0.46, TOP - 0.4)], x, -4.3, 3, 180, 360)
+        cane(f, x, BACK, 0.0, TOP - 0.4, THICK, (0.36 + 0.5 * abs(up), 1.75 + 0.8 * up), tone, n=5, a1=250 if i == 0 else 180)
+        half(f, ("Bambu", "BambuClaro")[tone], (BAMBOO, BAMBOO_L)[tone], [(THICK, 0.0), (THICK, TOP - 0.4)], x, -4.12, 3, 180, 360)
+    for x, h, seed in ((8.62, 1.75, 1), (9.72, 1.0, 2)):  # os dois que o tubarão quebrou
+        broken(f, x, BACK, h, THICK, seed)
     side = f.at((a, 0, 0), (0, -90, 0))  # x daqui é Z do balcão
-    for i in range(4):
-        cane(side, -1.05 - 0.8 * i, 0.0, 0.0, TOP - 0.4, 0.46, (0.7 + 0.3 * (i % 2), 2.2 - 0.3 * (i % 2)), i % 2)
-    # as duas cordas e os nós em cruz
-    for y in (1.18, 2.72):
-        rope(f, [(a - 0.3, y), (b + 0.3, y)], 0.3, 0.2, 0.4)
-        rope(side, [(-4.4, y), (-0.1, y)], 0.3, 0.38, 0.55)
-        for x in (-8.2, -3.6, 1.0, 5.6):
-            lashing(f, x, y, 0.28, 0.5)
+    for i in range(3):
+        cane(side, -1.15 - 1.16 * i, 0.0, 0.0, TOP - 0.4, THICK, (0.7 + 0.3 * (i % 2), 2.2 - 0.3 * (i % 2)), i % 2, n=5)
+    # as duas cordas esticadas e as voltas que amarram, de quatro em quatro bambus
+    for y in (0.98, 2.5):
+        rope(f, [(a - 0.4, y), (b + 0.45, y)], 0.27, 0.2, 0.42)
+        rope(side, [(-4.4, y), (-0.1, y)], 0.27, 0.42, 0.66)
+        for i in (1, 5, 9, 13):
+            coil(f, a + (b - a) * i / n, BACK, y, THICK)
     # a saia de palha, em duas camadas
-    for label, color, y, drop, step, z, seed in (("PalhaEscura", STRAW_D, TOP - 0.45, 1.5, 0.62, 0.42, 3), ("Palha", STRAW_L, TOP - 0.35, 1.0, 0.56, 0.52, 5)):
-        fringe(f, label, color, [(a - 0.45, y), (b + 0.35, y)], drop, step, 0.12, z, seed=seed)
-        fringe(side, label, color, [(-4.7, y), (0.35, y)], drop, step, 0.3, z + 0.15, seed=seed + 1)
+    for label, color, y, drop, z0, z1, seed in (("PalhaEscura", STRAW_D, TOP - 0.42, 1.4, 0.34, 0.47, 3), ("Palha", STRAW_L, TOP - 0.4, 0.95, 0.42, 0.58, 5)):
+        fringe(f, label, color, [(a - 0.6, y), (b + 0.5, y)], drop, 0.6, z0, z1, seed=seed)
+        fringe(side, label, color, [(-4.7, y), (0.35, y)], drop, 0.6, z0 + 0.22, z1 + 0.24, seed=seed + 1)
     surfboard(f)
     shark(f)
     coconut(f.at((-10.0, TOP - 0.02, -1.7), (0, 14, 0)))
     return m
 
 
+def broken(k, x, z, h, r, seed, n=5):
+    """Um bambu quebrado: a ponta lascada."""
+    rng = random.Random(seed)
+    arc = [math.pi * (1 - 2 * i / (2 * n)) for i in range(2 * n)]
+    low = [(x + r * math.cos(a), 0.0, z + r * math.sin(a)) for a in arc]
+    top = [(p[0], h + rng.uniform(-0.3, 0.35) + 0.35 * (i % 2), p[2]) for i, p in enumerate(low)]
+    k.faces("Bambu", BAMBOO, [[low[i], low[(i + 1) % (2 * n)], top[(i + 1) % (2 * n)], top[i]] for i in range(2 * n)])
+    k.faces("No", NODE, [[(x, h - 0.35, z), top[i], top[(i + 1) % (2 * n)]] for i in range(2 * n)])
+
+
 # --------------------------------------------------------------------------- o tubarão
 #  (X, Y, para onde o corpo vai, meia altura, meia largura): da areia até a ponta do focinho
-SPINE = [(11.25, -0.1, 90, 1.68, 1.95), (11.25, 2.3, 90, 1.68, 2.2), (11.2, 4.3, 95, 1.72, 2.3), (10.85, 5.9, 122, 1.72, 2.3), (10.05, 6.85, 158, 1.55, 2.2),
-         (8.9, 7.1, 184, 1.25, 1.95), (7.85, 6.88, 196, 0.85, 1.4), (7.1, 6.55, 205, 0.34, 0.6)]
-JAW = [(10.7, 2.35, 168, 1.25, 2.0), (9.7, 2.72, 160, 0.95, 1.8), (8.85, 3.06, 156, 0.66, 1.35), (8.3, 3.32, 154, 0.26, 0.6)]
-AROUND = 12
+SPINE = [(11.15, 0.0, 90, 1.62, 1.85), (11.17, 1.5, 90, 1.72, 2.12), (11.15, 3.0, 92, 1.76, 2.3), (11.0, 4.45, 99, 1.78, 2.38), (10.65, 5.75, 118, 1.8, 2.4),
+         (10.02, 6.6, 146, 1.7, 2.32), (9.15, 7.02, 172, 1.46, 2.12), (8.25, 6.98, 188, 1.12, 1.74), (7.5, 6.76, 198, 0.74, 1.2), (6.95, 6.5, 205, 0.3, 0.5)]
+JAW = [(11.0, 2.3, 170, 1.05, 1.8), (10.45, 2.42, 166, 1.16, 2.0), (9.75, 2.62, 160, 1.02, 1.9), (8.9, 2.98, 155, 0.72, 1.5), (8.25, 3.3, 152, 0.3, 0.75)]
+AROUND = 14
 
 
 def body_ring(x, y, turn, a, b, n=AROUND):
@@ -192,53 +216,62 @@ def body_ring(x, y, turn, a, b, n=AROUND):
 
 
 def shark(f):
-    rings = [body_ring(*r) for r in SPINE]
+    rings = [[Vector(p) for p in body_ring(*r)] for r in SPINE]
     n = AROUND
 
-    def quads(rows, i, js):
-        return [[rows[i][j % n], rows[i][(j + 1) % n], rows[i + 1][(j + 1) % n], rows[i + 1][j % n]] for j in js]
-    back, belly = list(range(-4, 4)), list(range(4, 8))
-    blue, mask, white = [], [], []
+    def on(u, j, out=0.0):
+        """O ponto da pele no anel u (com fração) e na volta j, um pouco para fora."""
+        i, w = min(int(u), len(rings) - 2), u - min(int(u), len(rings) - 2)
+        g, v = math.floor(j), j - math.floor(j)
+        a, b = (rings[q][g % n].lerp(rings[q][(g + 1) % n], v) for q in (i, i + 1))
+        p = a.lerp(b, w)
+        c = Vector(SPINE[i][:2]).lerp(Vector(SPINE[i + 1][:2]), w)
+        return tuple(p + (p - Vector((c.x, c.y, MID))).normalized() * out)
+
+    def quads(i, js):
+        a, b = rings[i], rings[i + 1]
+        return [[b[j % n], b[(j + 1) % n], a[(j + 1) % n], a[j % n]] for j in js]
+    back, belly = range(-5, 5), range(5, 9)
     for i in range(len(rings) - 1):
-        (mask if i == 4 else blue).extend(quads(rings, i, back))
-        white.extend(quads(rings, i, belly))
-    blue.append(rings[-1])
-    f.faces("Tubarao", SHARK, [q[::-1] for q in blue])
-    f.faces("Mascara", INK, [q[::-1] for q in mask])
-    f.faces("Barriga", WHITE, [q[::-1] for q in white])
+        f.faces(*(("Mascara", INK) if i == 5 else ("Tubarao", SHARK)), quads(i, back))
+        # por baixo: a barriga branca, o céu da boca vermelho e, na ponta, o focinho
+        f.faces(*(("Barriga", WHITE) if i < 3 else ("Boca", MOUTH) if i < 7 else ("Tubarao", SHARK)), quads(i, belly))
+    f.faces("Tubarao", SHARK, [rings[-1][::-1]])
+    # a queixada, por baixo da prancha: por cima dela, a língua
     jaw = [body_ring(*r, n=10) for r in JAW]
-    low = [[a[j], a[(j + 1) % 10], b[(j + 1) % 10], b[j]] for a, b in zip(jaw, jaw[1:]) for j in range(10)]
-    up = {0, 1, 8, 9}  # o lado de cima da queixada é a língua
-    f.faces("Barriga", WHITE, [q[::-1] for i, q in enumerate(low) if i % 10 not in up] + [jaw[-1][::-1]])
-    f.faces("Boca", MOUTH, [q[::-1] for i, q in enumerate(low) if i % 10 in up])
-    # o fundo da boca, na curva do pescoço
-    f.faces("Boca", MOUTH, [[(9.75, 3.2, MID + s * 1.75), (9.6, 5.6, MID + s * 1.75), (9.6, 5.6, MID), (9.75, 3.2, MID)][::s] for s in (1, -1)])
-    # os dentes: em cima e embaixo, dos dois lados e no bico
+    low = [[b[j], b[(j + 1) % 10], a[(j + 1) % 10], a[j]] for a, b in zip(jaw, jaw[1:]) for j in range(10)]
+    up = {0, 1, 8, 9}
+    f.faces("Barriga", WHITE, [q for i, q in enumerate(low) if i % 10 not in up] + [jaw[-1][::-1]])
+    f.faces("Boca", MOUTH, [q for i, q in enumerate(low) if i % 10 in up])
+    # os dentes: na beirada da boca, em cima, e na queixada
     for s in (1, -1):
-        for x, y, z in ((9.75, 5.62, 1.86), (9.15, 5.72, 1.72), (8.55, 5.86, 1.5), (7.98, 6.0, 1.12), (7.5, 6.12, 0.62)):
-            tooth(f, (x, y, MID + s * z), 0.33, -0.78)
-        for x, y, z in ((9.55, 3.62, 1.62), (8.95, 3.68, 1.32), (8.45, 3.7, 0.8)):
-            tooth(f, (x, y, MID + s * z), 0.28, 0.56)
+        for u in (4.55, 5.1, 5.6, 6.1, 6.6):
+            tooth(f, on(u, 5 * s), 0.34, -0.86)
+        tooth(f, on(7.0, 5.7 * s), 0.3, -0.72)
+        for x, y, z in ((9.55, 3.6, 1.62), (8.95, 3.66, 1.36), (8.42, 3.62, 0.82)):
+            tooth(f, (x, y, MID + s * z), 0.28, 0.5)
         # os olhos, de vilão, e as guelras
-        eye = f.at((9.42, 7.5, MID + s * 2.0), (-20, 0 if s > 0 else 180, 0))
-        eye.ball("Olho", WHITE, 0.66, scale=(1, 0.92, 0.42), seg=9, rings=4)
-        eye.decal("Mascara", INK, oval(0.27, 0.3, 8, -0.2 * s, -0.04), 0.3)
-        eye.at((0.05 * s, 0.42, 0.2), (0, 0, 20 * s)).box("Mascara", INK, (1.35, 0.5, 0.4), r=0.12)
-        g = f.at((11.4, 3.5, MID + s * 2.33), (0, 0 if s > 0 else 180, 0))
-        for i in range(3):
-            trail(g, "Mascara", INK, [((0.02 + 0.42 * i) * s, -0.62), ((0.16 + 0.42 * i) * s, 0.0), ((0.02 + 0.42 * i) * s, 0.62)], 0.14, 0.0)
+        eye = f.at((9.55, 7.42, MID + s * 2.02), (-20, 0 if s > 0 else 180, 0))
+        eye.ball("Olho", WHITE, 0.7, scale=(1, 0.94, 0.42), seg=12, rings=5)
+        eye.decal("Mascara", INK, oval(0.29, 0.33, 12, -0.18 * s, -0.08), 0.32)
+        eye.decal("Olho", WHITE, oval(0.09, 0.1, 6, -0.1 * s, 0.06), 0.335)
+        eye.at((0.04 * s, 0.5, 0.2), (0, 0, 20 * s)).box("Mascara", INK, (1.5, 0.36, 0.44), r=0.14)
+        for j in (1.75, 2.35, 2.95):
+            for a, b in ((2.35, 2.95), (2.95, 3.5)):
+                lines = [on(u, (j + q + 0.35 * abs(u - 2.95)) * s, 0.025) for u, q in ((a, -0.09), (a, 0.09), (b, 0.09), (b, -0.09))]
+                f.faces("Mascara", INK, [lines[::-s]])
     # as barbatanas: a das costas, a do lado de quem entra
     fin = [(11.2, 8.0), (11.55, 6.6), (12.3, 5.2), (12.62, 5.6), (12.55, 7.4), (12.92, 9.7), (12.2, 9.35)]
     f.slab("Tubarao", SHARK, fin, 0.62, pos=(0, 0, MID), r=0.16)
-    flipper = [(10.75, 2.75), (11.75, 2.85), (12.55, 1.75), (12.8, 0.35), (12.0, 0.75), (11.1, 1.65)]
-    f.at((0, 0, 0.12)).slab("Tubarao", SHARK, flipper, 0.42, r=0.13)
+    flipper = [(10.75, 2.55), (11.75, 2.65), (12.55, 1.65), (12.8, 0.35), (12.0, 0.7), (11.1, 1.5)]
+    f.at((0, 0, 0.16)).slab("Tubarao", SHARK, flipper, 0.42, r=0.13)
     # a areia que ele levantou e as tábuas que arrebentou
     n = 14
     mound = [[(11.05 + 1.9 * q * math.cos(2 * math.pi * i / n) * (1 + 0.06 * (i % 3)), y, MID + 2.7 * q * math.sin(2 * math.pi * i / n) * (1 - 0.05 * (i % 2)))
               for i in range(n)] for q, y in ((0.94, 0.0), (0.86, 0.42), (0.6, 0.75))]
     f.faces("Areia", SAND_L, [q[::-1] for q in skin(mound)] + [mound[-1][::-1]])
-    for x, z, a, b, size in ((9.5, 0.1, 30, -16, 1.6), (12.35, -0.3, -20, 14, 1.5), (12.3, -3.7, -16, 160, 1.6)):
-        f.at((x, 0.86, z), (0, b, a)).box("Tabua", WOOD, (0.62, size, 0.2), r=0.06)
+    for x, z, a, b, size in ((12.35, -0.3, -20, 14, 1.5), (12.3, -3.7, -16, 160, 1.6)):
+        f.at((x, 0.86, z), (0, b, a)).box("Tabua", WOOD_L, (0.62, size, 0.2), r=0.06)
 
 
 def tooth(k, at, r, h):
@@ -251,8 +284,8 @@ def tooth(k, at, r, h):
 
 def coconut(k):
     """O coco gelado, com canudo e guarda-solzinho."""
-    k.lathe("Coco", COCO, [(0.0, 0.0), (0.62, 0.02), (1.08, 0.55), (1.12, 1.05), (0.9, 1.6), (0.66, 1.82)], seg=10)
-    k.lathe("Polpa", WHITE, [(0.66, 1.82), (0.56, 1.88), (0.5, 1.7), (0.0, 1.62)], seg=10)
+    k.lathe("Coco", COCO, [(0.0, 0.0), (0.62, 0.02), (1.08, 0.55), (1.12, 1.05), (0.9, 1.6), (0.66, 1.82)], seg=12)
+    k.lathe("Polpa", WHITE, [(0.66, 1.82), (0.56, 1.88), (0.5, 1.7), (0.0, 1.62)], seg=12)
     k.tube("Canudo", CORAL, [(0.18, 1.5, 0.1), (0.46, 2.75, 0.14), (1.02, 3.02, 0.16)], 0.085, seg=5)
     k.wire("Canudo", WOOD, [(-0.2, 1.5, 0.0), (-0.74, 3.05, 0.1)], 0.04, seg=3)
     p = k.at((-0.76, 3.1, 0.1), (0, 0, 20))
@@ -314,7 +347,7 @@ def banana(k, g, i):
 # ---------------------------------------------------------------------------
 HALL = (-42.4, 42.4, 1.6, 36.6)  # a areia, de parede a parede
 PASS = (-23.0, -13.0)  # a passagem do cofre na divisória, em -x
-BASE_Y, WET_Y, DECK_Y, FEET_Y, MAT_Y = 0.05, 0.065, 0.1, 0.108, 0.118  # as linhas do piso da fachada vão até 0,032
+BASE_Y, WET_Y, DECK_Y, FEET_Y, MAT_Y = 0.05, 0.065, 0.1, 0.12, 0.112  # as linhas do piso da fachada vão até 0,032
 ROW = 1.94
 
 
@@ -343,28 +376,38 @@ def floor():
     for s in (1, -1):
         for cx, cz, rx, rz, seed in ((22.0 * s, 4.6, 5.2, 3.4, 1), (20.6 * s, 34.4, 6.2, 2.6, 2)):
             k.flat("Areia", SAND, clip(puddle(cx, cz, rx, rz, seed + (s > 0) * 5), HALL), DECK_Y + 0.012)
-        for i in range(9):  # as ondinhas que o vento deixou na areia
-            x, z, half_w = (26.5 + 12.5 * rng.random()) * s, 3.2 + 3.7 * i, rng.uniform(1.6, 3.0)
-            pts = [(x + half_w * (j / 3 - 1), -z + 0.24 * math.sin(j * 1.7 + i)) for j in range(7)]
-            trail(up, "Onda", SAND_D, pts, 0.17)
-    # a esteira na frente do balcão, com a franja nas pontas
-    cx, cz, wide, deep = 0.0, 13.2, 13.0, 5.6
-    k.flat("Esteira", STRAW, rect(wide, deep, cx, cz), MAT_Y)
-    for z in (-0.36, -0.22, 0.22, 0.36):
-        k.flat("Coral", CORAL, rect(wide, 0.34, cx, cz + deep * z), MAT_Y + 0.012)
-    for s in (1, -1):
-        for i in range(9):
-            z, x = cz + deep * ((i + 0.5) / 9 - 0.5), cx + s * wide / 2
-            k.flat("Esteira", STRAW, [(x, z - 0.24), (x + 0.85 * s, z), (x, z + 0.24)], MAT_Y)
+        for i in range(5):  # as ondinhas que o vento deixou na areia, de três em três
+            x, z = (29.0 + 7.5 * rng.random()) * s, 5.2 + 6.3 * i
+            for j, half_w in enumerate((1.5, 2.3, 1.7)):
+                pts = [(x + 0.5 * j + half_w * (q / 2 - 1), -z + 0.78 * (j - 1) + 0.2 * math.cos(math.pi * q)) for q in range(5)]
+                trail(up, "Onda", SAND_D, pts, 0.24)
+    towel(k.at((0.0, 0, 13.3), (0, 5, 0)))
     # as pegadas: um pé de chinelo, outro descalço, da areia até o balcão
     for i in range(9):
         t = i / 8
         x, z = -29.0 + 15.6 * t, 25.8 - 6.4 * t + 1.6 * math.sin(3.0 * t)
         step(k, x, z, 68 - 34 * t, 1 if i % 2 else -1)
-    for x, z, r, a in ((31.5, 9.4, 1.0, 10), (-31.0, 31.4, 0.9, 40), (39.2, 26.2, 0.8, 0)):
-        k.flat("Coral", CORAL, [(x + q * math.cos(u), z + q * math.sin(u)) for q, u in
-                                ((r if i % 2 == 0 else r * 0.46, math.radians(a + 36 * i)) for i in range(10))], FEET_Y)
     return m
+
+
+def towel(k):
+    """A toalha de praia, com a máscara do ladrão estampada: quem entra lê de pé (para cima é o fundo da loja)."""
+    wide, deep = 11.6, 5.4
+    y, up = MAT_Y, MAT_Y + 0.011
+    k.flat("Toalha", CORAL, soft(rect(wide, deep), 0.3, 2), y)
+    for s in (1, -1):
+        for x, w in ((4.75, 0.7), (3.75, 0.36)):
+            k.flat("Areia", SAND, rect(w, deep, x * s, 0), up)
+        for i in range(9):
+            z = deep * 0.94 * ((i + 0.5) / 9 - 0.5)
+            k.flat("Toalha", CORAL, [(s * wide / 2, z - 0.17), (s * (wide / 2 + 0.62), z), (s * wide / 2, z + 0.17)], y)
+    # x cresce para a esquerda de quem entra: o desenho é igual dos dois lados
+    mask = [(0.0, 0.62), (0.9, 1.35), (2.0, 1.4), (2.75, 0.75), (3.05, -0.1), (2.6, -1.0), (1.6, -1.3), (0.75, -0.95), (0.0, -0.25)]
+    k.flat("Vao", WOOD_D, mask + [(-x, z) for x, z in mask[-2:0:-1]], up)
+    for s in (1, -1):
+        eye = [(1.5 + 0.86 * math.cos(a), 0.06 + 0.56 * math.sin(a)) for a in (2 * math.pi * i / 12 for i in range(12))]
+        k.flat("Areia", SAND, [(s * x, z + 0.24 * (x - 1.5)) for x, z in eye], up + 0.008)
+        k.flat("Vao", WOOD_D, [(s * 1.42 - 0.12 + x, 0.0 + z) for x, z in oval(0.27, 0.36, 8)], up + 0.016)
 
 
 def step(k, x, z, turn, side):
@@ -437,9 +480,10 @@ def pole(w, a, b, y, r=0.28, z=0.1, knots=5.5, n=3):
 
 
 def post(w, x, y1, r=0.52, tie=True, n=3):
+    """Um poste de bambu encostado na parede, amarrado no corrimão."""
     cane(w, x, 0.1, 0.1, y1, r, (2.3, 7.4, 12.0), int(abs(x)) % 2, n)
     if tie:
-        lashing(w, x, RAIL, 0.55, 0.78, 0.62, 0.26)
+        coil(w, x, 0.1, RAIL, r, 2, 0.3, n)
 
 
 def view(w, a, b, phase, step=4.2):
@@ -458,20 +502,21 @@ def view(w, a, b, phase, step=4.2):
 
 
 def sunset(w, x, r):
-    """O sol entrando no mar e o rastro dele na água."""
-    n = 14
-    w.decal("Sol", SUN, [(x + r * math.cos(math.pi * i / n), SEALINE + r * math.sin(math.pi * i / n)) for i in range(n + 1)], SKIN + 0.03)
-    for i, (d, half_w, y) in enumerate(((0.0, 0.92, 8.25), (0.05, 0.7, 7.7), (-0.06, 0.8, 7.05), (0.04, 0.52, 6.5))):
-        w.decal("Sol", SUN, soft(rect(2 * r * half_w, 0.24, x + r * d, y), 0.12, 1), SKIN + 0.03)
+    """O sol entrando no mar, a claridade em volta e o rastro dele na água."""
+    n = 16
+    for label, color, q, z, mat in (("Ceu0", DUSK[0], r + 1.4, 0.02, ""), ("Sol", SUN, r, 0.04, NEON)):
+        w.decal(label, color, [(x + q * math.cos(math.pi * i / n), SEALINE + q * math.sin(math.pi * i / n)) for i in range(n + 1)], SKIN + z, mat)
+    for d, half_w, y in ((0.0, 0.92, 8.2), (0.05, 0.7, 7.55), (-0.06, 0.8, 6.85), (0.04, 0.5, 6.25)):
+        w.decal("Sol", SUN, soft(rect(2 * r * half_w, 0.2, x + r * d, y), 0.1, 1), SKIN + 0.04, NEON)
 
 
 def cloud(w, x, y, s):
     """Uma nuvem comprida, de barriga reta, acesa pelo sol."""
-    pts = [(2.9, 0.0)]
-    for cx, r in ((2.0, 0.62), (0.5, 1.12), (-1.3, 0.78)):
-        pts += [(cx + r * math.cos(math.radians(t)), 0.16 + r * math.sin(math.radians(t))) for t in (15, 60, 105, 150)]
-    pts.append((-2.6, 0.0))
-    w.decal("Nuvem", SUN, [(x + s * px, y + s * py) for px, py in pts], SKIN + 0.05)
+    pts = [(3.5, 0.0)]
+    for cx, r, a, b in ((2.5, 0.55, 0, 115), (0.7, 1.05, 25, 150), (-1.35, 0.72, 45, 150), (-2.75, 0.42, 60, 180)):
+        pts += [(cx + 1.25 * r * math.cos(math.radians(a + (b - a) * i / 4)), 0.1 + r * math.sin(math.radians(a + (b - a) * i / 4))) for i in range(5)]
+    pts.append((-3.4, 0.0))
+    w.decal("Ceu0", DUSK[0], [(x + s * px, y + s * py) for px, py in pts], SKIN + 0.05)
 
 
 def island(w, x, r, lean=1):
@@ -493,34 +538,35 @@ def eave(w, points, seed, dark=True):
 
 
 def thatch(k):
-    """O teto de palha: as fiadas de pontas viradas para quem entra e, por cima delas, os caibros de bambu."""
+    """O teto de palha: as fiadas de feixes (a sombra de cada fiada e os vãos em ponta entre um feixe e outro) e, por baixo, os caibros e as ripas."""
     x0, x1, z0, z1 = WALLS
-    k.faces("Teto", STRAW_D, [[(x0, roof(a), a), (x1, roof(a), a), (x1, roof(b), b), (x0, roof(b), b)] for a, b in ((z0, FALL), (FALL, z1))])
+    k.faces("Palha", STRAW, [[(x0, roof(a), a), (x1, roof(a), a), (x1, roof(b), b), (x0, roof(b), b)] for a, b in ((z0, FALL), (FALL, z1))])
     rng = random.Random(4)
-    step, z, r = 2.5, z0 + 0.4, 0
-    while z < z1 - 1:
-        size = 3.5
-        loops = []
-        n = int((x1 - x0) / step)
+    n, z, r = 32, z0 + 1.2, 0
+    while z < z1 - 1.5:
+        loops = [[(x0, roof(z) - 0.03, z), (x1, roof(z) - 0.03, z), (x1, roof(z + 0.3) - 0.03, z + 0.3), (x0, roof(z + 0.3) - 0.03, z + 0.3)]]
         for i in range(n):
-            a = x0 + (x1 - x0) * (i + 0.5 * (r % 2)) / n
-            b = min(x1, a + (x1 - x0) / n)
-            m, tip = (a + b) / 2 + rng.uniform(-0.4, 0.4), min(z1 - 0.1, z + size * rng.uniform(0.8, 1.05))
-            loops.append([(a, roof(z) - 0.03, z), (b, roof(z) - 0.03, z), (m, roof(tip) - 0.3, tip)])
-        k.faces("Palha", STRAW, loops)
-        z, r = z + 3.1, r + 1
-    n, q = 3, 0.42
-    for i, x in enumerate((-39.0, -28.0, -16.8, -5.7, 5.7, 16.8, 28.0, 39.0)):
-        def loop(z, r):
-            return [(x + r * math.cos(math.pi * j / n), roof(z) - 0.12 - r * math.sin(math.pi * j / n), z) for j in range(n + 1)]
+            x, w = x0 + (x1 - x0) * (i + 0.25 + 0.5 * (r % 2) + rng.uniform(-0.12, 0.12)) / n, rng.uniform(0.34, 0.6)
+            tip = min(z1 - 0.1, z + rng.uniform(1.7, 2.9))
+            loops.append([(x - w, roof(z) - 0.03, z + 0.2), (x + w, roof(z) - 0.03, z + 0.2), (x + rng.uniform(-0.3, 0.3), roof(tip) - 0.03, tip)])
+        k.faces("Teto", STRAW_D, loops)
+        z, r = z + 3.3, r + 1
 
-        def tube(label, color, r, a, b):
-            u, v = loop(a, r), loop(b, r)
-            k.faces(label, color, [[v[j], v[j + 1], u[j + 1], u[j]] for j in range(n)])
+    def beam(a, b, r, drop, label, color, n=3):
+        """Meio bambu deitado no teto, do ponto a ao b (x, z), que mostra só a barriga."""
+        (xa, za), (xb, zb) = a, b
+        long = math.hypot(xb - xa, zb - za)
+        ox, oz = -(zb - za) / long, (xb - xa) / long  # para o lado
+        rows = [[(x + ox * r * math.cos(t), roof(z) - drop - r * math.sin(t), z + oz * r * math.cos(t)) for t in (math.pi * j / n for j in range(n + 1))]
+                for x, z in (a, b)]
+        k.faces(label, color, [[rows[0][j], rows[0][j + 1], rows[1][j + 1], rows[1][j]] for j in range(n)])
+    for z in (9.4, 16.8, 30.2):
+        beam((x0, z), (x1, z), 0.3, 0.42, "BambuClaro", BAMBOO_L)
+    for i, x in enumerate((-34.0, -20.6, -7.2, 7.2, 20.6, 34.0)):
         for a, b in ((z0, FALL), (FALL, z1)):
-            tube(("Bambu", "BambuClaro")[i % 2], (BAMBOO, BAMBOO_L)[i % 2], q, a, b)
-        for z in (5.0 + i % 3, 12.5 + i % 2, 20.0 - i % 3, 27.5 + i % 2):
-            tube("No", NODE, q + 0.06, z - 0.1, z + 0.1)
+            beam((x, a), (x, b), 0.52, 0.12, "Bambu", BAMBOO)
+        for z in (4.4 + 1.3 * (i % 3), 13.0 - i % 2, 21.0 - i % 2, 26.6 + i % 3):
+            beam((x, z - 0.12), (x, z + 0.12), 0.59, 0.12, "No", NODE)
 
 
 def basket(k, z):
@@ -558,16 +604,16 @@ def oar(w, x, y, turn):
 def crab(w, x, y):
     """O siri mascarado em cima do corrimão, com o pé de chinelo que falta."""
     k = w.at((x, y, 0.62), (0, 0, 0), 0.88)
-    k.ball("Siri", CORAL, 1.0, pos=(0, 0.62, 0), scale=(1.08, 0.62, 0.56), seg=10, rings=5)
-    k.lathe("Mascara", INK, [(1.0, -0.1), (1.05, 0.0), (1.02, 0.12)], pos=(0, 0.72, 0), scale=(1.06, 1.3, 0.56), seg=10)
+    k.ball("Siri", CORAL, 1.0, pos=(0, 0.62, 0), scale=(1.08, 0.62, 0.56), seg=9, rings=4)
+    k.lathe("Vao", WOOD_D, [(1.03, -0.12), (1.02, 0.14)], pos=(0, 0.72, 0), scale=(1.06, 1.3, 0.56), seg=9)
     for s in (-1, 1):
         k.ball("Olho", WHITE, 0.25, pos=(0.36 * s, 1.02, 0.5), scale=(1, 1.1, 0.6), seg=7, rings=3)
-        k.decal("Mascara", INK, oval(0.11, 0.13, 6, 0.36 * s + 0.06, 1.05), 0.66)
+        k.decal("Vao", WOOD_D, oval(0.11, 0.13, 6, 0.36 * s + 0.06, 1.05), 0.66)
         for i in range(3):  # as perninhas
             a = k.at((0.72 * s, 0.4, 0.1), (0, 0, -s * (12 + 26 * i)))
             a.faces("Siri", CORAL, [[(0, -0.1, 0.1), (0.85 * s, -0.28, 0.12), (0, 0.12, 0.1)][::s]])
-    k.tube("Siri", CORAL, [(0.8, 0.8, 0.05), (1.4, 1.1, 0.1), (1.3, 1.75, 0.1)], [0.16, 0.17, 0.2], seg=5)
-    k.tube("Siri", CORAL, [(-0.8, 0.75, 0.05), (-1.35, 0.75, 0.15), (-1.5, 1.2, 0.2)], [0.16, 0.17, 0.2], seg=5)
+    k.tube("Siri", CORAL, [(0.8, 0.8, 0.05), (1.4, 1.1, 0.1), (1.3, 1.75, 0.1)], [0.16, 0.17, 0.2], seg=4)
+    k.tube("Siri", CORAL, [(-0.8, 0.75, 0.05), (-1.35, 0.75, 0.15), (-1.5, 1.2, 0.2)], [0.16, 0.17, 0.2], seg=4)
     for cx, cy, a in ((1.25, 1.95, 8), (-1.55, 1.45, 14)):
         c = k.at((cx, cy, 0.12), (0, 0, a))
         c.slab("Siri", CORAL, [(-0.12, -0.2), (0.2, -0.2), (0.42, 0.2), (0.3, 0.72), (0.1, 0.36), (-0.22, 0.7), (-0.36, 0.2)], 0.34, r=0.08)
@@ -593,9 +639,9 @@ def room():
         wall_planks(q, a, b, low, (WOOD, WOOD_L), WOOD_D, 3 + i)
     for a, b in ((-x1, PASS[0]), (PASS[1], -8.2), (-1.8, -x0)):  # o corrimão para na geladeira
         pole(q, a, b, RAIL)
-    sunset(q, 1.0, 5.0)
+    sunset(q, 0.0, 6.2)
     island(q, 30.0, 4.4)
-    for x, y, s in ((-32.5, 13.4, 1.25), (-7.6, 12.6, 1.0), (13.6, 13.2, 1.2), (24.5, 14.0, 1.05)):
+    for x, y, s in ((-32.5, 12.4, 1.25), (13.6, 12.4, 1.2)):
         cloud(q, x, y, s)
     for x in (-41.75, PASS[0] - 0.75, PASS[1] + 0.75, 14.3, 41.75):
         post(q, x, LOW)
@@ -609,7 +655,7 @@ def room():
         pole(q, a, b, RAIL)
     for x in (2.25, 19.55, 26.0):
         post(q, x, roof(x))
-    cloud(q, 13.0, 12.8, 1.3)
+    cloud(q, 13.0, 12.4, 1.3)
     oar(q, 30.9, 10.6, 40)
     oar(q, 30.9, 10.6, -40)
     eave(q, top, 13)
@@ -621,7 +667,7 @@ def room():
     for x in (2.25, 13.95, 27.0):
         post(q, -x, roof(x))
     island(q, -31.6, 4.0, -1)
-    cloud(q, -21.0, 12.6, 1.25)
+    cloud(q, -21.0, 12.2, 1.25)
     crab(q, -16.25, RAIL + 0.26)
     eave(q, [(-x, y) for x, y in reversed(top)], 15)
     # a frente: tábuas de cima a baixo, menos na porta e nas vitrines
@@ -641,16 +687,16 @@ def room():
 
 
 def mat(w, x, y, wide, tall):
-    """Uma esteira de palha trançada, pendurada numa vara de bambu."""
+    """Uma esteira de palha pendurada numa vara de bambu: as varetas deitadas, os fios que as prendem e as duas barras de coral."""
     a, b, c, d = x - wide / 2, x + wide / 2, y - tall / 2, y + tall / 2
     w.decal("Palha", STRAW, rect(wide, tall, x, y), SKIN + 0.05)
-    nx, ny = 7, 5
-    for i in range(nx):
-        for j in range(ny):
-            if (i + j) % 2:
-                w.decal("PalhaClara", STRAW_L, rect(wide / nx, tall / ny, a + wide * (i + 0.5) / nx, c + tall * (j + 0.5) / ny), SKIN + 0.07)
+    n = 9
+    for i in range(1, n):
+        w.decal("Teto", STRAW_D, rect(wide, 0.13, x, c + tall * i / n), SKIN + 0.065)
+    for q in (-0.3, 0.3):
+        w.decal("BambuClaro", BAMBOO_L, rect(0.2, tall, x + wide * q, y), SKIN + 0.08)
     for y in (c, d):
-        trail(w, "Coral", CORAL, [(a, y), (b, y)], 0.34, SKIN + 0.05, SKIN + 0.14)
+        trail(w, "Coral", CORAL, [(a, y), (b, y)], 0.4, SKIN + 0.05, SKIN + 0.15)
     pole(w, a - 0.6, b + 0.6, d + 0.4, 0.26, 0.12, 4.4)
 
 
