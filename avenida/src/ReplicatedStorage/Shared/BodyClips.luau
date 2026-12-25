@@ -1555,6 +1555,68 @@ Clips.ChineloDance = {
 	},
 }
 
+---------------------------------------------------------------------
+-- A Roda das Frutas (StarterPlayerScripts/WheelRide): sentado na cabine e pendurado no guarda-sol
+---------------------------------------------------------------------
+
+-- largado na meia fruta: os braços abertos na beirada, os pés para fora balançando um de cada vez e a cabeça passeando pela vista
+Clips.WheelSit = {
+	Length = 4,
+	Looped = true,
+	Priority = RIDING,
+	In = 0.3,
+	Out = 0.25,
+	Keys = {
+		{ T = 0, Pose = {
+			Root = { 12, 0, 0, 0, 0.36, 0.3 }, Waist = { -6, 0, 0 }, Neck = { -4, 26, 2 },
+			RightShoulder = { 0, 22, 66 }, RightElbow = { 16, 0, 0 }, LeftShoulder = { 0, -22, -66 }, LeftElbow = { 16, 0, 0 },
+			RightHip = { 82, 0, 8 }, RightKnee = { -34, 0, 0 }, RightAnkle = { 8, 0, 0 }, LeftHip = { 82, 0, -8 }, LeftKnee = { -8, 0, 0 }, LeftAnkle = { 14, 0, 0 },
+		} },
+		{ T = 1, Ease = "Spline", Pose = {
+			Root = { 12, 0, 1.5, 0, 0.38, 0.3 }, Waist = { -7, 0, 0 }, Neck = { 2, 0, 0 },
+			RightKnee = { -21, 0, 0 }, RightAnkle = { 11, 0, 0 }, LeftKnee = { -21, 0, 0 }, LeftAnkle = { 11, 0, 0 },
+		} },
+		{ T = 2, Ease = "Spline", Pose = {
+			Root = { 12, 0, 0, 0, 0.36, 0.3 }, Waist = { -6, 0, 0 }, Neck = { -4, -26, -2 },
+			RightKnee = { -8, 0, 0 }, RightAnkle = { 14, 0, 0 }, LeftKnee = { -34, 0, 0 }, LeftAnkle = { 8, 0, 0 },
+		} },
+		{ T = 3, Ease = "Spline", Pose = {
+			Root = { 12, 0, -1.5, 0, 0.38, 0.3 }, Waist = { -7, 0, 0 }, Neck = { 2, 0, 0 },
+			RightKnee = { -21, 0, 0 }, RightAnkle = { 11, 0, 0 }, LeftKnee = { -21, 0, 0 }, LeftAnkle = { 11, 0, 0 },
+		} },
+		{ T = 4, Ease = "Spline", Pose = {
+			Root = { 12, 0, 0, 0, 0.36, 0.3 }, Waist = { -6, 0, 0 }, Neck = { -4, 26, 2 },
+			RightShoulder = { 0, 22, 66 }, RightElbow = { 16, 0, 0 }, LeftShoulder = { 0, -22, -66 }, LeftElbow = { 16, 0, 0 },
+			RightHip = { 82, 0, 8 }, RightKnee = { -34, 0, 0 }, RightAnkle = { 8, 0, 0 }, LeftHip = { 82, 0, -8 }, LeftKnee = { -8, 0, 0 }, LeftAnkle = { 14, 0, 0 },
+		} },
+	},
+}
+
+-- as duas mãos no cabo, lá em cima, e as pernas pedalando devagar no vento
+Clips.ParasolFly = {
+	Length = 1.4,
+	Looped = true,
+	Priority = RIDING,
+	In = 0.2,
+	Out = 0.25,
+	Keys = {
+		{ T = 0, Pose = {
+			Root = { -12, 0, 2, 0, 0, 0 }, Waist = { -4, 0, 0 }, Neck = { 16, 0, 0 },
+			RightShoulder = { 160, 0, -22 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 160, 0, 22 }, LeftElbow = { 30, 0, 0 },
+			RightHip = { 34, 0, 5 }, RightKnee = { -30, 0, 0 }, RightAnkle = { -10, 0, 0 }, LeftHip = { -14, 0, -5 }, LeftKnee = { -52, 0, 0 }, LeftAnkle = { -22, 0, 0 },
+		} },
+		{ T = 0.7, Ease = "Spline", Pose = {
+			Root = { -12, 0, -2, 0, 0.08, 0 },
+			RightHip = { -14, 0, 5 }, RightKnee = { -52, 0, 0 }, RightAnkle = { -22, 0, 0 }, LeftHip = { 34, 0, -5 }, LeftKnee = { -30, 0, 0 }, LeftAnkle = { -10, 0, 0 },
+		} },
+		{ T = 1.4, Ease = "Spline", Pose = {
+			Root = { -12, 0, 2, 0, 0, 0 }, Waist = { -4, 0, 0 }, Neck = { 16, 0, 0 },
+			RightShoulder = { 160, 0, -22 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 160, 0, 22 }, LeftElbow = { 30, 0, 0 },
+			RightHip = { 34, 0, 5 }, RightKnee = { -30, 0, 0 }, RightAnkle = { -10, 0, 0 }, LeftHip = { -14, 0, -5 }, LeftKnee = { -52, 0, 0 }, LeftAnkle = { -22, 0, 0 },
+		} },
+	},
+}
+
 local EASES: { [string]: (number) -> number } = {
 	Linear = function(u)
 		return u
