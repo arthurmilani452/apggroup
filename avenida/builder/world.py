@@ -2964,4 +2964,6 @@ def build_world(asset_ids=None):
     neon_chao.build(m, asset_ids or {})
     import carros  # os carros parados no tamanho do boneco, com o mapa inteiro montado (não sorteia); importa world
     carros.grow([m, plots, shop_folder, heists, small, posts])
-    return [m, plots, zones, shop_folder, heists, small, posts]
+    import trem  # o Expresso Cochilo, no fundo do Deserto: por último, tira só o enfeite do terreno dele (não sorteia)
+    train = trem.build(m)
+    return [m, plots, zones, shop_folder, heists, small, posts, train]

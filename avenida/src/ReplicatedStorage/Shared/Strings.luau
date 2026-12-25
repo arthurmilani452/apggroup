@@ -980,6 +980,8 @@ return {
 		RACE_NO_INVADING = "Saia da base dos outros para correr!",
 		RACE_NO_BUSY = "Termine o que está fazendo para correr!",
 		RACE_FAST = "Essa não valeu: você pulou um pedaço da rua!",
+		-- o Expresso Cochilo, o trem do Deserto (Game/Train)
+		TRAIN_SLAM = "Porta na cara!",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -1954,5 +1956,7 @@ return {
 		RACE_NO_INVADING = "Leave the other player's base to race!",
 		RACE_NO_BUSY = "Finish what you're doing to race!",
 		RACE_FAST = "That one didn't count: you skipped a piece of the street!",
+		-- the Snooze Express, the desert train (Game/Train)
+		TRAIN_SLAM = "Door slam!",
 	},
 }

@@ -69,6 +69,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Pedestres",
            # o portão das bases: as duas folhas que abrem e o cadeado mascarado
            "Portoes",
+           # o Expresso Cochilo, o trem abandonado do Deserto: por fora, por dentro, a porta que bate, o condutor, o trilho e as dunas
+           "Trem",
            # as lojas grandes por dentro: o balcão, o piso e o que veste as paredes e o teto de cada uma
            "SalaoEletronicos",
            # a rua nova: o meio-fio com sarjeta, a quina, a rampa, a boca de lobo, a tampa do bueiro, a lombada, os remendos e a tinta
