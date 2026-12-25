@@ -1184,3 +1184,12 @@ task.spawn(function()
 		warn("[ClientMain] MazeFX falhou:", err)
 	end
 end)
+-- a VINGANÇA: o cartaz de PROCURADO, o do portão do marcado, o carimbo no malote e a foto no mural (sem ela, o extra continua valendo)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RevengeFX")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] RevengeFX falhou:", err)
+	end
+end)

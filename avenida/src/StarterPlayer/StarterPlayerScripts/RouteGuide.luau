@@ -62,13 +62,17 @@ function RouteGuide.Name(goal: string): string
 		return Locale.T("ROUTE_BASE")
 	elseif goal == "JunkShop" then
 		return Locale.T("ROUTE_JUNKSHOP")
+	elseif string.match(goal, "^Plot%d+$") then -- a vingança
+		local plots = Workspace:FindFirstChild("Plots")
+		local plot = plots and plots:FindFirstChild(goal)
+		return Locale.T("REVENGE_ROUTE", { name = tostring(plot and plot:GetAttribute("OwnerName") or "") })
 	end
 	return Locale.T("SHOP_" .. goal)
 end
 
 function RouteGuide.Icon(goal: string): string
 	local heist = HeistBook.Find(goal)
-	return if heist then heist.Icon elseif goal == "Base" then "casa" else "pecas"
+	return if heist then heist.Icon elseif goal == "Base" then "casa" elseif goal ~= "JunkShop" then (if AssetIds.vinganca then "vinganca" else "casa") else "pecas"
 end
 
 function RouteGuide.StateOf(heist: HeistBook.Heist): (string, number?, number?)

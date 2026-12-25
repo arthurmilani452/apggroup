@@ -5,6 +5,7 @@
 	(tools/preview/mala.py) desenham as mesmas peças.
 	  • MalaLook.Get(name) -> { { Label, Shape, Color, At = { x, y, z }, Size = { x, y, z }, Turn = { x, y, z } em graus, Material? } } ou nil
 	Shape: "Ball" (esticada pelo Size), "Block" ou "Cylinder" (deitado em X, como o do Roblox).
+	As três peças da VINGANÇA (RevengeWorld) moram aqui também: é o mesmo jeito de montar.
 ]]
 local MalaLook = {}
 
@@ -452,6 +453,56 @@ built.MalaBolada = function(put)
 		put.Box(0xFFF1C9, { v[1], v[2], v[3] }, { 0.26, 0.32, 0.73 }, { 0, v[4], 0 })
 	end
 	put.Rod(GOLD, { 0.1, 1.02, -0.05 }, "Y", 0.1, 0.44, METAL)
+end
+
+---------------------------------------------------------------------
+-- As três peças da VINGANÇA (art/blender/Vinganca.py; quem usa é o RevengeWorld). A origem do cartaz e da marca é o meio das costas, e a do
+-- carimbo o meio da borracha, com o cabo para cima
+---------------------------------------------------------------------
+
+built.CartazProcurado = function(put)
+	put.On("Madeira")
+	for i, v in { { -0.78, 0.02, 0.78, 2.94, 0xB07A44 }, { 0, -0.03, 0.76, 3.02, 0xC08A52 }, { 0.78, 0.04, 0.78, 2.9, 0xA8713C } } do
+		put.Pad(v[5], { v[1], v[2], -0.09 }, { v[3], v[4], if i == 2 then 0.18 else 0.16 }, 0.1, true, true)
+	end
+	put.On("Papel")
+	put.Pad(0xD9BC82, { 0.06, -0.04, -0.195 }, { 2.02, 2.62, 0.04 }, 0.1, true, true) -- a folha de baixo, torta
+	put.Pad(0xF6E6C0, { 0, 0.05, -0.23 }, { 2, 2.5, 0.04 }, 0.1, true, false)
+	for i = 0, 5 do -- a beirada rasgada
+		put.Box(0xF6E6C0, { -0.83 + i * 0.332, -1.2 - 0.03 * (i % 2), -0.23 }, { 0.235, 0.235, 0.038 }, { 0, 0, 45 })
+	end
+	put.On("Foto")
+	put.Box(0xCFA672, { 0, 0.29, -0.254 }, { 1.12, 1.12, 0.02 })
+	put.On("Prego")
+	for _, s in { -1, 1 } do
+		put.Rod(0x6E7688, { s * 0.84, 1.16, -0.27 }, "Z", 0.08, 0.2, METAL)
+		put.Ball(0xC9D1E4, { s * 0.84, 1.16, -0.31 }, { 0.19, 0.19, 0.09 }, nil, METAL)
+	end
+end
+
+built.CarimboGigante = function(put)
+	put.On("Sola") -- a borracha
+	put.Pad(0x2B2D48, { 0, 0.09, 0 }, { 2.1, 0.18, 1.24 }, 0.05, true, true)
+	put.On("Base") -- a cor do carimbo da pessoa
+	put.Pad(0xB0703A, { 0, 0.42, 0 }, { 2.3, 0.5, 1.4 }, 0.16, true, true)
+	put.Pad(0xB0703A, { 0, 0.78, 0 }, { 1.5, 0.3, 1 }, 0.14, true, false)
+	put.On("Cabo")
+	put.Rod(0xFFC634, { 0, 0.98, 0 }, "Y", 0.14, 0.66, METAL)
+	put.Rod(0x8A5230, { 0, 1.28, 0 }, "Y", 0.6, 0.42)
+	put.Ball(0x9C6038, { 0, 1.62, 0 }, { 0.62, 0.34, 0.62 })
+	put.Ball(0xA9683C, { 0, 2.1, 0 }, { 0.98, 1, 0.98 })
+	put.Ball(0xD79A68, { -0.2, 2.34, -0.26 }, { 0.3, 0.22, 0.2 })
+end
+
+built.MarcaCarimbo = function(put)
+	put.On("Papel")
+	put.Rod(0xF6E6C0, { 0, 0, -0.04 }, "Z", 0.08, 2.3)
+	put.On("Tinta") -- o anel, na cor do carimbo da pessoa
+	put.Rod(0xB0703A, { 0, 0, -0.055 }, "Z", 0.1, 2.14)
+	put.On("Papel")
+	put.Rod(0xF6E6C0, { 0, 0, -0.075 }, "Z", 0.1, 1.86)
+	put.On("Prego")
+	put.Ball(0xC9D1E4, { 0, 1.0, -0.13 }, { 0.2, 0.2, 0.1 }, nil, METAL)
 end
 
 local done: { [string]: { Piece } } = {}

@@ -2761,6 +2761,7 @@ Config.Models = {
 	CarameloPata = 123444119086759,
 	CarameloRabo = 75065571701622,
 	Caranguejo = 108188531677871,
+	CarimboGigante = 0,
 	CarroForte = 78249103190144,
 	CarroHatch = 113927635450494,
 	CarroPicape = 125937435099647,
@@ -2769,6 +2770,7 @@ Config.Models = {
 	CarroVoador = 86392364717475,
 	Carrossel = 114606294565927,
 	Cartaz = 103995202042663,
+	CartazProcurado = 0,
 	CartuchoRaro = 101734841518379,
 	Casa1 = 87849829099867,
 	Casa2 = 87914692071629,
@@ -2983,6 +2985,7 @@ Config.Models = {
 	Maquina8 = 99087438332134,
 	Maquina9 = 133851399412389,
 	MaquinaGarra = 131027379545929,
+	MarcaCarimbo = 0,
 	MascaraPenas = 123815706342345,
 	MedalhaBronze = 102799880627093,
 	MedalhaOuro = 89745448343192,
@@ -4590,8 +4593,9 @@ Config.MazeLook = {
 -- O extra viaja no malote (m.Revenge) e só entra na entrega em casa. Contra combinação de amigos: ele nunca passa do que o ladrão levou nem de
 -- Minutes minutos da máquina de dinheiro dela; cada marcado paga uma vez a cada Hours horas, e são PerDay por dia (o dia de Brasília). Max =
 -- quantos marcados ao mesmo tempo. Ninguém paga nada, e nada disto está à venda.
--- A CONTA (25/12, sim2.py, não medida com gente): o pior jeito de jogar (cinco vinganças no teto todo dia) são 40 minutos da máquina por dia. Mudou
--- um número? Refaça a conta
+-- A CONTA (25/12, simulada, não medida com gente): contra alguém do mesmo tamanho (leva 40% do cofre dele, e metade a mais), uma vingança por hora de
+-- jogo encurta o caminho até o fim em 0,6%, e as cinco do dia em duas horas, 1,4%; o pior caso, as cinco no teto dos 8 minutos, 2,9%. Mudou um
+-- número? Refaça a conta (o teto da casa é 3%, somando tudo)
 -- Stamps = o carimbo que fica no portão do ladrão, pela conta de vinganças da vida: a partir de At
 Config.Revenge = {
 	Hours = 24, Share = 0.5, Minutes = 8, PerDay = 5, Max = 5,
@@ -4605,5 +4609,44 @@ Config.Revenge = {
 	Warn = 3, -- quem invadiu fica sabendo tantos segundos depois do roubo: o aviso do próprio roubo passa antes
 	Event = "vinganca", -- Analytics: valor = o extra; campo: o carimbo
 }
+-- a cara dela (StarterPlayerScripts/RevengeFX, na tela; RevengeWorld, no portão e no malote). Só o que se vê: nada daqui muda prêmio nem regra.
+-- Cores em {r, g, b} de 0 a 255
+Config.RevengeLook = {
+	Every = 0.25, -- (s) de quanto em quanto se olha quem é o marcado, o portão dele e os malotes
+	-- o cartaz na tela, em px da tela de referência (1280 x 720): a madeira W x H, o papel (Paper: x, y, largura e altura nela) e o botão embaixo
+	-- dele (Button: a altura). Depois da TV velha ele espera a tela ficar livre até Wait s; cai em Fall s, os pregos entram em Nails, fica Stay s
+	-- parado e sai em Out s (com o dedo no botão, espera soltar até Hold s). Grace = um toque só fecha depois disto
+	Card = {
+		W = 500, H = 646, Paper = { 24, 20, 452, 512 }, Button = 88, DisplayOrder = 24, Tilt = -1.6,
+		Tv = 0.35, TvMax = 4.5, Wait = 45, Fall = 0.26, Nails = { 0.3, 0.48 }, Stay = 2.4, Out = 0.24, Hold = 1.5, Grace = 0.45,
+		Wood = { { 190, 132, 76 }, { 174, 117, 64 }, { 197, 141, 84 }, { 181, 124, 70 } }, Grain = { 122, 76, 40 },
+		Sheet = { { 250, 236, 202 }, { 232, 206, 152 } }, Ink = { 84, 44, 26 }, Red = { 206, 42, 52 }, Pay = { 36, 134, 66 },
+		Photo = { { 226, 194, 146 }, { 182, 138, 90 } },
+	},
+	-- o retrato: a cabeça e os ombros do boneco de verdade. Pose em graus; Top e Chest = a folga acima da cabeça e quanto de peito entra (em cabeças)
+	Face = { Lens = 24, Top = 0.42, Chest = 1.15, Pose = { Neck = { -4, 9, 5 }, RightShoulder = { 8, 0, 10 }, LeftShoulder = { 8, 0, -10 } }, Tint = { 255, 236, 206 } },
+	-- no portão do ladrão, no quadro da âncora dele (+Z = a rua): de qual lado e em que altura fica cada peça, pelo nível da cerca. O cartaz à
+	-- direita de quem chega... e o carimbo à esquerda, os dois longe das folhas do portão, que abrem até 4,35 studs do meio. Nível 0 = sem cerca:
+	-- uma estaca de madeira segura os dois
+	Gate = {
+		Far = 110, Near = 45, -- (studs) mais longe que Far não há peça; o retrato só existe a até Near
+		Spots = {
+			[0] = { X = 5.6, Y = 2.7, Z = 0.12 },
+			[1] = { X = 5.6, Y = 2.15, Z = 0.42 },
+			[2] = { X = 5.6, Y = 4.7, Z = 0.4 },
+			[3] = { X = 5.5, Y = 4.9, Z = 0.97 },
+		},
+		Tilt = 3, Pane = { 2, 2.6, 0.27 }, -- a folha escrita: largura, altura e a que distância das costas da madeira
+		SealTilt = -7, SealPane = { 1.72, 1.72, 0.16 }, SealY = 0.15, Stake = { 0.34, 4.6 },
+	},
+	-- o carimbo gigante batendo no malote: vem de From studs atrás em In s, para Hold s e vai embora em Out s. Card = o recado que fica colado
+	Slam = { Far = 110, From = 4.6, In = 0.17, Hold = 0.15, Out = 0.3, Size = 1.15, Lift = 0.22, Wait = 2, Card = { 2.1, 1.1 }, CardTilt = 7 },
+	-- entrou na casa do marcado: estala os dedos (o clipe Estalo), com a pancada da música
+	Enter = { Wait = 5, Cracks = { 0.36, 0.62 }, Hit = 0.86, Lens = 4, LensTime = 0.3 },
+}
+Config.Animations.Estalo = "" -- estalando os dedos na casa de quem roubou ele (sem ID, toca o clipe do RevengeFX)
+Config.Sounds.Juros = Config.Sounds.Hit_TacoMadeira -- a batida do carimbo no malote
+Config.FX.Shake.Juros = 0.3
+Config.UI.Delivery.RevengeH = 92 -- a tábua "VINGANÇA +$X" no pé do cartão da entrega
 
 return Config

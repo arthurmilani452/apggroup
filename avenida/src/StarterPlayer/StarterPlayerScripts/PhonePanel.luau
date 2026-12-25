@@ -10,6 +10,7 @@
 	  PhonePanel.Update(snapshot)   - recebe o State (Weapons, Missions); com a aba MISSÕES aberta, refaz os papéis quando algo neles muda
 	  PhonePanel.OnTake             - função chamada ao tocar em PEGAR: recebe o número da missão ou "Kit" (só pede; quem paga é o servidor)
 	  PhonePanel.BaseTag            - função que diz o que a etiqueta da foto "Minha base" mostra (o tempo da mala: Malas.Tag), ou nil
+	  PhonePanel.Wanted / Portrait  - a foto de quem roubou a pessoa, a primeira da fila (RevengeFX)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,6 +32,9 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local PhonePanel = {}
 PhonePanel.OnTake = nil :: ((number | string) -> ())?
 PhonePanel.BaseTag = nil :: (() -> string?)?
+-- a vingança (o RevengeFX põe): quem está marcado e no servidor agora, e o retrato de verdade dele
+PhonePanel.Wanted = nil :: (() -> { Id: number, Name: string, Took: number, Plot: number }?)?
+PhonePanel.Portrait = nil :: ((Instance, number, { [string]: any }) -> GuiObject)?
 
 local C = UI.Colors
 local S = Config.UI.Phone
@@ -95,6 +99,27 @@ local function build(list: Instance, goal: string, order: number): Tile
 	return tile
 end
 
+-- a foto de quem roubou a pessoa vem primeiro, com "+50%". O mural não cresce: se ela abrisse mais uma fila, a foto do ferro-velho dá o lugar
+local function wantedFirst(list: Instance, tiles: { Tile }, wanted: any)
+	local tile = build(list, "Plot" .. wanted.Plot, 0) :: any
+	tile.Wanted = true
+	tile.Shot.Visible = false
+	UI.create("Frame", {
+		Name = "Wall", Position = at(SHOT[1], SHOT[2]), Size = at(SHOT[3], SHOT[4]), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 4, Parent = tile.Button,
+	}, { UI.create("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#E2C292"), Color3.fromHex("#B68A5A")), Rotation = 90 }) })
+	if PhonePanel.Portrait then
+		PhonePanel.Portrait(tile.Button, wanted.Id, { Position = at(SHOT[1], SHOT[2]), Size = at(SHOT[3], SHOT[4]), ZIndex = 4 })
+	end
+	UI.label({
+		Name = "Prize", Position = at(18, 209), Size = at(208, 42), Text = Locale.T("REVENGE_TOOK", { amount = PanelKit.Full(wanted.Took) }), Font = UI.TitleFont, TextColor3 = C.Danger, StrokeThickness = 3, ZIndex = 6, Parent = tile.Button,
+	})
+	table.insert(tiles, 1, tile)
+	if (#tiles - 1) % S.NarrowCols == 0 or (#tiles - 1) % S.Cols == 0 then
+		local last = table.remove(tiles) :: Tile
+		last.Button:Destroy()
+	end
+end
+
 local function refresh(tiles: { Tile })
 	local marked = RouteGuide.Marked()
 	local pick = if RouteGuide.Playing()
@@ -126,6 +151,9 @@ local function refresh(tiles: { Tile })
 		tile.Act.Visible, tile.Shade.Visible, tile.Ring.Visible = mine or not open, not open and not mine, mine
 		tile.Tag.Visible = open and not mine and pick ~= nil and pick.Id == tile.Goal -- a etiqueta é só da sugestão
 		local count = if tile.Goal == "Base" and PhonePanel.BaseTag then PhonePanel.BaseTag() else nil -- e, na da base, o tempo da mala
+		if (tile :: any).Wanted and not mine then -- a de quem me roubou: quanto a mais ela paga
+			count = Locale.T("REVENGE_TAG", { n = math.floor(Config.Revenge.Share * 100 + 0.5) })
+		end
 		if count then
 			(tile.Tag:FindFirstChild("TagText") :: TextLabel).Text, tile.Tag.Visible = count, true
 		end
@@ -196,6 +224,10 @@ local function heists(open: PanelKit.PanelShell)
 	end
 	table.insert(tiles, build(list, "Base", #tiles))
 	table.insert(tiles, build(list, "JunkShop", #tiles))
+	local wanted = PhonePanel.Wanted and PhonePanel.Wanted()
+	if wanted then
+		wantedFirst(list, tiles, wanted)
+	end
 
 	local function place()
 		local wide = open.Room()
