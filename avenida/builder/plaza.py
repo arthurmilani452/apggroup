@@ -67,7 +67,7 @@ PLANTER = dict(y0=0.25, r=29.5, angles=(45, 225), d=7.0, h=1.0)
 #   gold             onde começa o friso de ouro em volta do mármore do chafariz; spawn = (x, z, raio) do aro em volta do disco da estrela
 #   lights           quantas luzinhas na linha de barro (acendem de noite)
 PISO = dict(levels=(0.10, 0.15, 0.20, 0.25, 0.30), curb=(43.2, 45.1), curb_top=0.24, stone=7.5, joint=0.07,
-            exits={0: 30.0, **{a: 7.0 for a in (90, 120, 150, 180, 210, 240, 270)}}, walk=(31.7, 42.6), bands=3, band=1.5, waves=24, amp=1.0, shore=0.35, smooth=8,
+            exits={0: 30.0, **{a: 7.0 for a in (90, 120, 150, 180, 210, 240, 270)}}, walk=(31.7, 42.6), bands=3, band=1.5, waves=18, amp=1.2, shore=0.35, smooth=12,
             star=(15.6, 31.0), long=30.3, short=27.0, valley=20.5, gold=15.0, spawn=(0.0, 28.0, 5.05), lights=24, tris=9000)
 # o banco em arco, que segue a volta da praça: radius o raio do meio do assento, half meia largura (graus), seat a altura do assento e back a do encosto
 #   box: a Hitbox (largura, altura, fundo) e shift o quanto ela recua do meio do assento. Nos vãos entre os caminhos: angles (o de 135 graus é do Barão

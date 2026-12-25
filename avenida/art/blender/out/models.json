@@ -77984,7 +77984,7 @@
  },
  {
   "name": "PisoPraca",
-  "triangles": 6653,
+  "triangles": 7513,
   "limit": 9000,
   "parts": [
    "Areia_E9D6B4_Concrete",
@@ -78096,7 +78096,7 @@
   ],
   "longest": 90.3,
   "pivot": true,
-  "drawn": 7182,
+  "drawn": 7518,
   "script": "PracaNova.py"
  }
 ]

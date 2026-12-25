@@ -42,15 +42,22 @@ def at(r, a, y):
 
 
 def ring(m, label, color, inner, outer, y, n, material=ROUGH, a0=0.0, a1=360.0):
-    """Um anel deitado: inner e outer são raios (números) ou contas do ângulo; y é a altura, ou (a de dentro, a de fora)."""
+    """Um anel deitado: inner e outer são raios (números) ou contas do ângulo; y é a altura, ou (a de dentro, a de fora); n é o número de
+    pedaços iguais, ou a lista dos ângulos (bends)."""
     f = inner if callable(inner) else lambda a: inner
     g = outer if callable(outer) else lambda a: outer
     y0, y1 = y if isinstance(y, tuple) else (y, y)
-    faces = []
-    for k in range(n):
-        a, b = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n
-        faces.append(up([at(f(a), a, y0), at(g(a), a, y1), at(g(b), b, y1), at(f(b), b, y0)]))
+    spots = n if isinstance(n, list) else [a0 + (a1 - a0) * k / n for k in range(n + 1)]
+    faces = [up([at(f(a), a, y0), at(g(a), a, y1), at(g(b), b, y1), at(f(b), b, y0)]) for a, b in zip(spots, spots[1:])]
     mesh_of(m, label, color, faces, material)
+
+
+def bends(waves, steps, slope):
+    """Os ângulos de uma volta inteira com `waves` ondas de `steps` pontos, repartidos pela dobra: a onda (de inclinação máxima `slope`) vira o
+    mesmo tanto em cada ponto, com mais pontos nas cristas e menos onde ela vai quase reta. Com pontos iguais a crista ficava com quina."""
+    half, top = steps // 2, math.atan(slope)
+    turn = [math.degrees(math.acos(max(-1.0, min(1.0, math.tan(top * (1 - 2 * k / half)) / slope)))) for k in range(half)]
+    return [(360 * w + side + t) / waves for w in range(waves) for side in (0, 180) for t in turn] + [360.0]
 
 
 def arc(r, a0, a1, y, n):
@@ -115,7 +122,7 @@ def piso():
         c = inner + P["shore"] + amp + half + pitch * k
         curves += [edge(c, -1), edge(c, 1)]
     curves.append(outer)
-    n = waves * P["smooth"]
+    n = bends(waves, P["smooth"], amp * waves / ((inner + outer) / 2))
     for k, (f, g) in enumerate(zip(curves, curves[1:])):
         dark = k % 2 == 1
         ring(m, "Onda" if dark else "Calcadao", WAVE if dark else CREAM, f, g, y_walk, n)
