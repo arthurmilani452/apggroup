@@ -26,7 +26,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 EXTRA_SYSTEMS = ("Revenge",)
-CLIENTS = ("RevengeFX", "DeliveryCard", "PhonePanel", "RouteGuide", "Wayfinder")
+CLIENTS = ("RevengeFX", "DeliveryCard", "PhonePanel", "RouteGuide", "Wayfinder", "RateCard", "FeedbackPanel", "StoreOffer")
 
 
 def server_script():
@@ -220,6 +220,7 @@ def screen_script():
     shared = [(n, casa_cena_check.slim(t)) for n, t in screens_check.shared_sources()]
     tools = screens_check.PRELUDE
     tools = tools[tools.index("local images = {}"):tools.index("local panels = playerGui.AvenidaPanels")]
+    tools = screens_check.swap(tools, 'local model = o:FindFirstChildOfClass("Model")', 'local model = o:FindFirstChildWhichIsA("Model")', "PRELUDE")  # o retrato mora num WorldModel
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(shared),
         "local GAME_SOURCES = " + game_check.lua_list(game),
@@ -227,7 +228,7 @@ def screen_script():
         "local WANTED = { " + ", ".join(f'"{n}"' for n in casa_cena_check.MODELS) + " }",
         casa_cena_check.stand_ins(), museum_check.HEAD, casa_cena_check.STAGE,
         "local prompts = _G.Tela.ProximityPromptService\nfor _, name in { 'PromptTriggered', 'PromptButtonHoldBegan', 'PromptButtonHoldEnded', 'PromptShown', 'PromptHidden' } do prompts[name] = signal() end\n_G.Tela.ContextActionService = { BindActionAtPriority = function() end, BindAction = function() end, UnbindAction = function() end }",
-        "local remotes = {} for _, name in { 'State', 'Event', 'Notify', 'Rate' } do remotes[name] = { OnClientEvent = signal(), FireServer = function(_, ...) table.insert(remotes.sent, { name, ... }) end } end remotes.sent = {}\n_G.Tela.Remotes = { WaitForChild = function(_, name) return remotes[name] end }",
+        "local remotes = {} for _, name in { 'State', 'Event', 'Notify', 'Rate' } do remotes[name] = { OnClientEvent = signal(), FireServer = function(_, ...) table.insert(remotes.sent, { name, ... }) end } end remotes.sent = {}\n_G.Tela.Remotes = { WaitForChild = function(_, name) return remotes[name] end, FindFirstChild = function(_, name) return remotes[name] end }",
         casa_cena_check.PALCO, "local AssetIds = require(Shared.AssetIds)\nlocal Locale = require(Shared.Locale)", tools, SCREEN,
     ])
 
@@ -368,7 +369,7 @@ run("portao", function()
 		end
 		local pb, pf = around(poster.Pane)
 		local sb, sf = around(seal.Pane)
-		table.insert(r.niveis, { level = level, papel = xyz and nil, x = a.X, y = a.Y, z = a.Z, sx = b.X, sy = b.Y, sz = b.Z, rua = a.LookVector.Z, atras = { pb, sb }, frente = { pf, sf }, estaca = poster:FindFirstChild("Stake") ~= nil,
+		table.insert(r.niveis, { level = level, x = a.X, y = a.Y, z = a.Z, sx = b.X, sy = b.Y, sz = b.Z, rua = a.LookVector.Z, atras = { pb, sb }, frente = { pf, sf }, estaca = poster:FindFirstChild("Stake") ~= nil,
 			texto = { poster.Pane.Paint.Title.Text, poster.Pane.Paint.Who.Text, poster.Pane.Paint.Pays.Text, seal.Pane.Paint.Text.Text }, luz = poster.Pane.Paint.LightInfluence })
 	end
 	local dyed = folderOf("RevengeSeal").MarcaCarimbo:FindFirstChild("Tinta")
@@ -458,8 +459,13 @@ run("entrada", function()
 	player:SetAttribute("HomeIn", 2)
 	r.estala = untilTrue(function() return table.find(played, "Estalo") ~= nil end, 3)
 	task.wait(0.36)
-	local arm = me.RightUpperArm.CFrame:ToObjectSpace(me.UpperTorso.CFrame)
-	r.braco = math.floor(math.deg(math.acos(math.clamp(me.RightUpperArm.CFrame.YVector:Dot(me.UpperTorso.CFrame.YVector), -1, 1))))
+	r.braco = 0 -- (sem física aqui para levar o corpo: a conta é a da junta que a tela escreveu)
+	for _, j in me:GetDescendants() do
+		if (j:IsA("Motor6D") or j:IsA("AnimationConstraint")) and j.Name == "RightShoulder" then
+			local _, turn = j.Transform:ToAxisAngle()
+			r.braco = math.floor(math.deg(math.abs(turn)))
+		end
+	end
 	task.wait(1.2)
 	r.vezes = #played
 	BodyAnim.Play = real
@@ -469,6 +475,7 @@ end)
 -- 6) o mural e a entrega
 run("mural", function()
 	put_()
+	RouteGuide.Update({ Tutorial = 99 }) -- (o tutorial já acabou: senão o mural só explica)
 	view = Vector2.new(812, 375)
 	Phone.Show("Heists")
 	task.wait(1.4)
@@ -501,7 +508,6 @@ run("entrega", function()
 	local column = Instance.new("Frame")
 	column.Name, column.BackgroundTransparency, column.Size, column.Position, column.AnchorPoint, column.Parent = "Column", 1, UDim2.fromOffset(640, 400), UDim2.new(0.5, 0, 0, 100), Vector2.new(0.5, 0), host
 	UIKit.autoScale(column)
-	local function money(n) return Format_(n) end
 	Card.Show(column, 1, { amount = 200, drops = {}, revenge = { Extra = 100, Count = 5, Stamp = 2, New = true, Name = "Mr Binho" }, trophy = { item = "Coroa", have = 3, all = 12 } }, function(n) return tostring(math.floor(n)) end)
 	task.wait(1.4)
 	local card = column.Delivery
@@ -513,6 +519,95 @@ run("entrega", function()
 	Card.Show(column, 1, { amount = 200, drops = {} }, function(n) return tostring(math.floor(n)) end)
 	task.wait(1)
 	r.semLinha = column:FindFirstChild("Delivery") ~= nil and column.Delivery:FindFirstChild("Revenge") == nil
+	host:Destroy()
+end)
+-- 7) a nota rápida: espera a tela ficar livre, avisa que apareceu, some sozinha, e a nota baixa oferece o painel com ela marcada
+local Rate, RATE = require(Client.RateCard), Config.UI.Rate
+run("nota", function()
+	put(base(1) * CFrame.new(0, FLOOR + standing, 60))
+	camera.CameraType = Enum.CameraType.Custom
+	local function card() return playerGui:FindFirstChild("AvenidaRate") end
+	local function said(what) local n = 0 for _, one in remotes.sent do if one[1] == "Rate" and one[2] == what then n += 1 end end return n end
+	local function last() local one = remotes.sent[#remotes.sent] return one and one[1] == "Rate" and { one[2], one[3] } or nil end
+	local host = Instance.new("ScreenGui")
+	host.Name, host.Parent = "FakeColumn", playerGui
+	local column = Instance.new("Frame")
+	column.Name, column.BackgroundTransparency, column.Size, column.Parent = "Column", 1, UDim2.fromOffset(640, 400), host
+	UIKit.autoScale(column)
+	Rate.Start(column)
+	r.notaNao = { Rate.Delivered({ amount = 10 }), Rate.Delivered({ amount = 10, rate = false }), card() == nil }
+	-- espera o cartão da entrega sair
+	view = Vector2.new(812, 375)
+	Card.Show(column, 1, { amount = 200, drops = {} }, function(n) return tostring(math.floor(n)) end)
+	r.notaSim = { Rate.Delivered({ amount = 10, rate = true }), Rate.Delivered({ amount = 10, rate = true }) }
+	task.wait(1.6)
+	r.notaEspera = { card() == nil, said("Seen") }
+	local gone = untilTrue(function() return column:FindFirstChild("Delivery") == nil end, 8)
+	local came = untilTrue(function() return card() ~= nil end, 4)
+	r.notaVeio = { gone, came, said("Seen") }
+	task.wait(1)
+	r.notaTexto = card().Rate.Title.Text
+	local screen = require(Client.Hud).Screen()
+	r.notaTela = { screen.W, screen.H, screen.Scale, card().Rate.Position.X.Offset, card().Rate.Position.Y.Offset, card().Rate.Size.X.Offset * screen.Scale, card().Rate.Size.Y.Offset * screen.Scale }
+	shot("nota-celular", card())
+	-- a oferta da loja espera a nota sair
+	press[card().Rate.Stars.Star5]()
+	task.wait(0.35)
+	r.notaCinco = { last(), said("Stars") }
+	press[card().Rate.Stars.Star1]() -- a segunda batida não vale
+	task.wait(0.75)
+	r.notaValeu = { card().Rate.Title.Text, card().Rate:FindFirstChild("More") == nil, said("Stars") }
+	shot("nota-valeu", card())
+	r.notaFoi = untilTrue(function() return card() == nil end, 3)
+	-- nota baixa: O QUE FALTA?
+	Rate.Show()
+	task.wait(0.8)
+	press[card().Rate.Stars.Star2]()
+	task.wait(1.1)
+	r.notaFalta = { last(), card().Rate:FindFirstChild("More") ~= nil and card().Rate.More:FindFirstChildWhichIsA("TextLabel", true).Text, card().Rate:FindFirstChild("Stars") == nil }
+	shot("nota-falta", card())
+	press[card().Rate.More]()
+	task.wait(1)
+	local panel = playerGui.AvenidaPanels
+	local lit = 0
+	for i = 1, 5 do
+		local star = panel:FindFirstChild("Star" .. i, true)
+		if star and star.Picture.ImageColor3 == Color3.new(1, 1, 1) then lit += 1 end
+	end
+	r.notaPainel = { card() == nil, #panel:GetChildren() > 0, lit }
+	shot("nota-painel", panel)
+	PanelKit.CloseCurrent()
+	task.wait(0.6)
+	-- ninguém tocou: some sozinha em 12 s, e sai na hora se a polícia começa a perseguir
+	local t = os.clock()
+	Rate.Show()
+	r.notaSozinha = { untilTrue(function() return card() == nil end, 16), math.floor((os.clock() - t) * 10) / 10 }
+	Rate.Show()
+	task.wait(0.8)
+	player:SetAttribute("Chased", true)
+	r.notaFuga = untilTrue(function() return card() == nil end, 1)
+	r.notaPreso = { Rate.Delivered({ amount = 10, rate = true }) }
+	task.wait(1.2)
+	r.notaPreso[2] = card() == nil
+	player:SetAttribute("Chased", nil)
+	r.notaPreso[3] = untilTrue(function() return card() ~= nil end, 3)
+	Rate.Close()
+	task.wait(0.5)
+	me:SetAttribute("Carrying", 1)
+	Rate.Show()
+	r.notaMalote = untilTrue(function() return card() == nil end, 1)
+	me:SetAttribute("Carrying", nil)
+	player:SetAttribute("LessMotion", true)
+	Rate.Show()
+	r.notaCalma = card().Rate.Position == UDim2.fromOffset(r.notaTela[4], r.notaTela[5])
+	Rate.Close()
+	r.notaCalma2 = card() == nil
+	player:SetAttribute("LessMotion", nil)
+	view = Vector2.new(1280, 720)
+	Rate.Show()
+	task.wait(1)
+	shot("nota-pc", card())
+	Rate.Close()
 	host:Destroy()
 end)
 beat:Disconnect()
@@ -557,6 +652,16 @@ def check_screen(result):
     row(get("altura") == n[2] and n[1] is True, f"o mural não cresce: {m[1]} fotos com ele, {n[0]} sem ({get('altura')} e {n[2]} px)")
     row(get("muralRota") == "Plot2", f"tocar nela marca a rota ({get('muralRota')})")
     row(get("linha") == ["VINGANÇA +$100", "CARIMBO DE FERRO!", "5", True, get("linha") and get("linha")[4]] and get("linha2") == "FALTAM 9 PARA O CARIMBO DE OURO" and get("semLinha") is True, f"a tábua da vingança na entrega, junto com a da estante ({get('linha')}, {get('linha2')})")
+    row(get("notaNao") == [False, False, True] and get("notaSim") == [True, False], f"a nota só vem quando o servidor diz que é a hora, uma de cada vez ({get('notaNao')}, {get('notaSim')})")
+    row(get("notaEspera") == [True, 0] and get("notaVeio") == [True, True, 1] and get("notaTexto") == "TÁ GOSTANDO?", f"espera o cartão da entrega sair, e só então avisa que apareceu ({get('notaEspera')}, {get('notaVeio')}, {get('notaTexto')})")
+    x = get("notaTela") or [812, 375, 1, 0, 0, 0, 0]
+    row(x[3] >= 0 and x[4] >= 0 and x[4] + x[6] <= x[1] and x[3] + x[5] <= x[0] / 2 - 20 * x[2], f"cabe na tela do celular, do lado do boneco ({x})")
+    row(get("notaCinco") == [["Stars", 5], 1] and get("notaValeu") == ["VALEU!", True, 1] and get("notaFoi") is True, f"5 estrelas: manda uma vez só, VALEU!, e some ({get('notaCinco')}, {get('notaValeu')}, {get('notaFoi')})")
+    row(get("notaFalta") == [["Stars", 2], "O QUE FALTA?", True] and get("notaPainel") == [True, True, 2], f"2 estrelas: O QUE FALTA? abre o painel da opinião com a nota marcada ({get('notaFalta')}, {get('notaPainel')})")
+    z = get("notaSozinha") or [False, 0]
+    row(z[0] is True and 11.5 <= z[1] <= 13.2, f"ninguém tocou: some sozinha em 12 s ({z})")
+    row(get("notaFuga") is True and get("notaMalote") is True and get("notaPreso") == [True, True, True], f"sai na hora se começa perseguição ou roubo, e espera acabar para entrar ({get('notaFuga')}, {get('notaMalote')}, {get('notaPreso')})")
+    row(get("notaCalma") is True and get("notaCalma2") is True, f"menos movimento: aparece e some no lugar, sem deslizar ({get('notaCalma')}, {get('notaCalma2')})")
     errors = [q["text"][:240] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(RevengeFX|RateCard|FX|PhonePanel|DeliveryCard)\]", q["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:4] if errors else ''}")
     return lines, bad[0]
