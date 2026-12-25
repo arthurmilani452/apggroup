@@ -2160,7 +2160,8 @@ Config.Tutorial = {
 	ZoneCheck = 0.5, -- de quanto em quanto tempo o servidor confere se o jogador entrou na zona 1 (passo 1) (s)
 	Zone1 = "Zone1", -- peça de Workspace.Zones que conta como "chegou na Pastelaria"
 	TargetShop = "Pastelaria", -- passos 1 e 2: o caixa dessa loja
-	WeaponId = "Chinelo", -- passo 5: a arma a comprar
+	WeaponId = "Chinelo", -- passo 5: a arma a comprar (qualquer outra também serve: StartRules.Armed)
+	Enough = 5, -- a partir desta entrega o passo 5 vale como feito
 	FarmLevel = 2, -- passo 4 vale como feito a partir deste nível de Farm
 	-- pílula no topo
 	PillW = 400, PillH = 46, PillWProgress = 520, ProgressW = 150, Gap = 6,
