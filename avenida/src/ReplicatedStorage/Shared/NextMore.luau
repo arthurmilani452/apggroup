@@ -1,8 +1,7 @@
 --[[
 	NextMore (ModuleScript em ReplicatedStorage > Shared): os papelzinhos das novidades para a linha do PRÓXIMO PRÊMIO (NextRules.Prize), sem serviços
-	do Roblox (o Lune testa: nextmore_spec). Quem os põe na fila é o NextSources, na tela; o do cartão do ladrão mora no CardRules.Line.
-	  NextMore.Gang(bando, snap, passo)  - o próximo baú da semana da quadrilha (`bando` = o GangPanel.State). Quando o bando já chegou no baú e só faltam
-	                                       os pontos da própria pessoa, é isso que a linha conta
+	do Roblox (o Lune testa: nextmore_spec). Quem os põe na fila é o NextSources, na tela. O do cartão do ladrão mora no CardRules.Line, e o do baú da
+	quadrilha no GangRules.Prize (o próprio GangPanel o liga).
 	  NextMore.Code(snap, passo)         - a senha do dia que ela ainda não abriu: quanto vale a próxima tentativa; a barra são os cofres abertos até o marco
 	  NextMore.Tunnel(snap, passo, agora) - a obra que está andando, a parada que ficou pronta ou, sem obra, a próxima que dá para mandar cavar
 	Cada uma devolve nil quando não há o que mostrar. Os segundos são de jogo de verdade, no passo da pessoa; a obra do túnel anda sozinha.
@@ -10,39 +9,14 @@
 
 local Config = require(script.Parent.Config)
 local CodeRules = require(script.Parent.CodeRules)
-local GangRules = require(script.Parent.GangRules)
 local MissionRules = require(script.Parent.MissionRules)
 local NextRules = require(script.Parent.NextRules)
 local TunnelRules = require(script.Parent.TunnelRules)
 
 local NextMore = {}
 
-local G = Config.Gang
-
 local function number(value: any): number
 	return if type(value) == "number" and value == value and math.abs(value) < math.huge then value else 0
-end
-
-function NextMore.Gang(gang: any, snap: any, x: NextRules.Pace): NextRules.Prize?
-	if type(gang) ~= "table" or gang.Id == nil or type(gang.Points) ~= "number" then
-		return nil
-	end
-	local mine, level = number(gang.Mine), GangRules.Level(gang.Points)
-	local need, left = GangRules.Next(gang.Points)
-	local have, goal = 0, 0
-	if level > number(gang.Took) and mine < G.MinPoints then -- o baú já abriu para o bando: falta a parte dela
-		left, have, goal = G.MinPoints - mine, mine, G.MinPoints
-	elseif need then
-		local from = if level > 0 then G.Chest[level].Points else 0
-		have, goal = gang.Points - from, need - from
-	else
-		return nil -- os cinco baús da semana já foram
-	end
-	local each = math.max(1, GangRules.Points("Shop", MissionRules.Zone(if type(snap) == "table" then snap.Weapons else nil)))
-	return {
-		Id = "Gang" .. level .. (if goal == G.MinPoints then "Mine" else ""), Icon = "BauQuadrilha", Color = "Purple", Key = if left == 1 then "NEXT_GANG" else "NEXT_GANGS", N = left,
-		Have = have, Need = goal, Seconds = math.ceil(left / each) * x.Trip,
-	}
 end
 
 function NextMore.Code(snap: any, _x: NextRules.Pace): NextRules.Prize?

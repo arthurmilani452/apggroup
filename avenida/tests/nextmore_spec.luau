@@ -1,4 +1,4 @@
--- As novidades na linha do PRÓXIMO PRÊMIO (Shared/NextMore): o baú da quadrilha, a senha do dia e a obra do túnel. O que falta é o de verdade
+-- As novidades na linha do PRÓXIMO PRÊMIO (Shared/NextMore): a senha do dia e a obra do túnel. O que falta é o de verdade
 return function(t)
 	local Config = t.require("ReplicatedStorage/Shared/Config")
 	local AssetIds = t.require("ReplicatedStorage/Shared/AssetIds")
@@ -6,7 +6,7 @@ return function(t)
 	local More = t.require("ReplicatedStorage/Shared/NextMore")
 	local Rules = t.require("ReplicatedStorage/Shared/NextRules")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
-	local G, T = Config.Gang, Config.Tunnel
+	local T = Config.Tunnel
 	local PACE = { Trip = 90, Take = 1200, Rate = 20 }
 	local NOW = 1800000000
 
@@ -17,26 +17,6 @@ return function(t)
 		end
 		return s
 	end
-
-	---------------------------------------------------------------------
-	-- A quadrilha
-	---------------------------------------------------------------------
-	t.check(More.Gang(nil, snap(), PACE) == nil, "sem quadrilha, nada")
-	t.check(More.Gang({ Need = 1, Left = 5 }, snap(), PACE) == nil, "ainda não montou")
-	t.check(More.Gang({ Id = "a" }, snap(), PACE) == nil, "a ficha ainda não chegou")
-	local one: any = More.Gang({ Id = "a", Points = 0, Mine = 0, Took = 0 }, snap(), PACE)
-	t.eq(one.Key .. " " .. one.N .. " " .. one.Have .. "/" .. one.Need, "NEXT_GANGS 25 0/25", "faltam 25 para o primeiro baú")
-	t.eq(one.Seconds, 13 * PACE.Trip, "13 roubos na praia, a 2 pontos cada")
-	one = More.Gang({ Id = "a", Points = 24, Mine = 20, Took = 0 }, snap(), PACE)
-	t.eq(one.Key .. " " .. one.N, "NEXT_GANG 1", "falta um só")
-	t.eq(one.Seconds, PACE.Trip, "um roubo")
-	one = More.Gang({ Id = "a", Points = 40, Mine = 2, Took = 0 }, snap(), PACE)
-	t.eq(one.N .. " " .. one.Have .. "/" .. one.Need, (G.MinPoints - 2) .. " 2/" .. G.MinPoints, "o bando já chegou: falta a parte dela")
-	one = More.Gang({ Id = "a", Points = 40, Mine = 12, Took = 1 }, snap(), PACE)
-	t.eq(one.N .. " " .. one.Have .. "/" .. one.Need, "30 15/45", "do primeiro baú (25) ao segundo (70)")
-	local last = G.Chest[#G.Chest].Points
-	t.check(More.Gang({ Id = "a", Points = last, Mine = 12, Took = #G.Chest }, snap(), PACE) == nil, "abriu os cinco: acabou por esta semana")
-	t.check(More.Gang({ Id = "a", Points = last, Mine = 1, Took = 0 }, snap(), PACE) ~= nil, "o bando abriu os cinco, mas ela ainda tem o que buscar")
 
 	---------------------------------------------------------------------
 	-- A senha do dia
@@ -85,7 +65,7 @@ return function(t)
 	for lang, list in Strings :: any do
 		if type(list) == "table" and list.NEXT_CODE then
 			for _, text in {
-				string.gsub(list.NEXT_GANG, "{n}", "1"), string.gsub(list.NEXT_GANGS, "{n}", "170"), string.gsub(list.NEXT_CODE, "{money}", "$999.999"),
+				string.gsub(list.NEXT_CODE, "{money}", "$999.999"),
 				string.gsub(list.NEXT_TUNNEL, "{time}", clocks[1]), string.gsub(string.gsub(list.NEXT_MONEY, "{money}", "$999.999"), "{name}", list.NEXT_TUNNEL_NAME .. " 6"),
 				string.gsub(list.NEXT_DONE, "{name}", list.NEXT_TUNNEL_NAME .. " 6"),
 			} :: { any } do
@@ -95,10 +75,11 @@ return function(t)
 			end
 		end
 	end
-	for _, icon in { "BauQuadrilha", "SenhaDoDia", "tunel" } do
+	for _, icon in { "SenhaDoDia", "tunel" } do
 		t.check(AssetIds[icon] ~= nil, icon .. " não está na lista de desenhos")
 	end
 	-- na fila com os outros, o mais perto ganha
-	local pick = Rules.Pick({ More.Code(snap({ Code = code() }), PACE) :: any, More.Gang({ Id = "a", Points = 0, Mine = 0, Took = 0 }, snap(), PACE) :: any }, {}, 100, nil)
-	t.eq(pick and pick.Id, "Code9", "a senha do dia sai antes do baú")
+	local dig: any = More.Tunnel(snap({ Tunnel = { Level = 1, Digging = NOW + 600 } }), PACE, NOW)
+	local pick = Rules.Pick({ dig, More.Code(snap({ Code = code() }), PACE) :: any }, {}, 100, nil)
+	t.eq(pick and pick.Id, "Code9", "a senha do dia sai antes da obra")
 end

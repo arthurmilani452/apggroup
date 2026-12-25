@@ -1259,7 +1259,7 @@ task.spawn(function()
 		local NextPrize = require(script.Parent:WaitForChild("NextPrize")) :: any
 		NextPrize.Start({ Open = requestOpen })
 		NextPrize.Update(latestState);
-		(require(script.Parent:WaitForChild("NextSources")) :: any).Start(NextPrize) -- a quadrilha, o cartão, a senha do dia e o túnel
+		(require(script.Parent:WaitForChild("NextSources")) :: any).Start(NextPrize) -- o cartão, a senha do dia e o túnel
 		Remotes:WaitForChild("State").OnClientEvent:Connect(NextPrize.Update)
 		Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
 			if kind == "Delivered" then
