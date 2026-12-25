@@ -33,7 +33,7 @@ HOLDERS = {"Bush": set(nature.BUSHES), "Flowers": {"Flores"}, "FlowerBed": {"Can
 NATURE_BLOCKS = {"Bush", "BedBush", "PlanterBush", "Hedge", "HedgeArch", "Rock", "Flower", "FlowerLeaves", "ArchFlower"}
 # quantas âncoras de cada modelo o mapa tem pelo menos
 # (os dois arcos de cerca viva soltos no gramado do Bairro Nobre saíram: os arcos floridos de lá são os do labirinto, test_labirinto.py)
-AT_LEAST = {"Arbusto": 35, "Flores": 50, "Canteiro": 30, "CercaViva": 55, "Vaso": 3, "Pedra": 15, "PedraDeserto": 15}
+AT_LEAST = {"Arbusto": 35, "Flores": 50, "Canteiro": 12, "CercaViva": 55, "Vaso": 3, "Pedra": 15, "PedraDeserto": 15}
 DESERT = common.MAP["AvenueStartX"] + 2 * common.MAP["ZoneLength"], common.MAP["AvenueStartX"] + 3 * common.MAP["ZoneLength"]
 
 

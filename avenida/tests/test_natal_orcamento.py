@@ -62,4 +62,4 @@ def test_christmas_and_the_big_ones_fit_the_phone_too(tmp_path):
         christmas = tris + hats * stats["GorroNatal"] + (plaza if math.hypot(x, z) <= tb.VIEW_RADIUS + far else 0)
         robo = boss if math.hypot(x - at, z) <= tb.VIEW_RADIUS else 0  # o carro-forte passa por toda a avenida
         assert christmas + max(robo, stats["CarroForte"]) <= tb.VIEW_CAP, (zone, christmas, robo, stats["CarroForte"], x, z)
-    assert tb._budget_numbers(ws)["pior"][0] - busy["pior"][0] >= 15000  # o que o miúdo devolve
+    assert tb._budget_numbers(ws)["pior"][0] - busy["pior"][0] >= 13000  # o que o miúdo devolve (com a praça limpa, em 25/12, sobrou menos miúdo)

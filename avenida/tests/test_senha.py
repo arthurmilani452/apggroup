@@ -105,16 +105,16 @@ def test_the_pig_draws_nothing_at_random():
 
 def test_it_took_the_place_of_two_benches(ws):
     """Saíram dois bancos: o do lugar dele (Config.DailyCode.Place) e o da frente do painel TOP DA SEMANA, que paga os triângulos do porco (com o
-    Natal, a vista mais cheia do mapa passava do teto); nem os outros nem as floreiras mudaram."""
+    Natal, a vista mais cheia do mapa passava do teto); os outros continuam nos vãos deles (em arco, na praça nova), e não há mais floreira."""
     deco = _kids(_kids(ws)["Map"])["PlazaDecor"]
     at = {}
     for m in deco:
-        if m.get("class") == "Model" and _attrs(m).get("Model3D") in ("Banco", "CanteiroPraca"):
+        if m.get("class") == "Model" and _attrs(m).get("Model3D") in ("Banco", "BancoPraca", "CanteiroPraca"):
             x, _, z = _pos(_kids(m)["Anchor"])
             at.setdefault(_attrs(m)["Model3D"], []).append((round(math.degrees(math.atan2(z, x))) % 360, round(math.hypot(x, z), 1)))
     assert (porco.ANGLE, porco.RADIUS) == (135, 36.2)
-    assert sorted(at["Banco"]) == [(a, 36.2) for a in (105, 165, 195, 225, 255)]
-    assert sorted(at["CanteiroPraca"]) == [(45, 29.5), (225, 29.5)]
+    assert set(at) == {"BancoPraca"}
+    assert sorted(at["BancoPraca"]) == [(a, plaza.BANCO["radius"]) for a in (105, 165, 195, 225, 255)]
 
 
 def test_the_pig_looks_at_the_middle(pig):
@@ -258,10 +258,9 @@ def test_the_christmas_lights_pass_over_the_hat():
 
 # ---------------------------------------------------------------------------- os números copiados
 
-def test_coins_stay_out_of_the_flowers():
-    """As moedas do espirro não caem dentro dos canteiros: a conta do servidor (Config.DailyCode.Rain.Beds) é a do montador (world.build_plaza)."""
-    world = _read("builder", "world.py")
-    first, every, r, w, d = (float(v) for v in re.search(
-        r"a = ([\d.]+) \+ (\d+) \* k\n +r = math\.radians\(a\)\n +decor\.flowerbed\(deco, (\d+) \* math\.cos\(r\), \d+ \* math\.sin\(r\), ([\d.]+), ([\d.]+),", world).groups())
-    beds = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"Beds = \{(.*?)\}", CODE).group(1))}
-    assert (beds["First"], beds["Every"], beds["Radius"], beds["Wide"], beds["Deep"]) == (first, every, r, w, d)
+def test_no_flower_bed_on_the_plaza(ws):
+    """A praça nova não tem canteiro nem floreira (o dono pediu sem flor e sem arbusto): as moedas do espirro caem em qualquer ponto livre do piso."""
+    deco = _kids(_kids(ws)["Map"])["PlazaDecor"]
+    beds = [m for m in _walk(deco) if m.get("class") == "Model" and _attrs(m).get("Model3D") in ("Canteiro", "CanteiroPraca", "Flores", "Arbusto1", "Arbusto2", "Arbusto3")]
+    assert beds == [] and "Beds" not in CODE
+

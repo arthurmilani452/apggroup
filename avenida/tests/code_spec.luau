@@ -918,19 +918,6 @@ return function(t)
 	t.eq(table.concat(words, " "), "0 2 2 0 0 1 - 0", "o que já se sabe de cada desenho")
 	t.eq(next(Rules.Known({})), nil, "sem palpite, nada")
 
-	-- onde as moedas podem cair: no meio do canteiro não, no raio claro da frente do porco sim
-	do
-		local function at(degrees, r)
-			return r * math.cos(math.rad(degrees)), r * math.sin(math.rad(degrees))
-		end
-		for k = 0, 7 do
-			t.check(Rules.InBed(at(22.5 + 45 * k, 22)), "o canteiro " .. k)
-			t.check(Rules.InBed(at(22.5 + 45 * k + 9, 22)), "a ponta dele")
-			t.check(not Rules.InBed(at(45 * k, 22)), "entre dois canteiros")
-			t.check(not Rules.InBed(at(22.5 + 45 * k, 26)), "atrás dele")
-		end
-	end
-
 	-- os porquinhos em cima do cofre da casa: os que ela ganhou e, depois do primeiro, a sombra dos que faltam
 	do
 		local function shelf(best)

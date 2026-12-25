@@ -27,12 +27,15 @@ from decor import B, C, D  # noqa: E402
 from rbxlx import CF, Inst, Int  # noqa: E402
 from test_blender_models import BLENDER, _edge_points, _in_hitbox, _islands, _walk_inst, rows  # noqa: E402
 from test_builder import CONFIG, _attrs, _corners, _flag, _kids, _name, _parts, _pos, _size, _walk, _workspace  # noqa: E402
-from test_construcoes import _anchor_box, _color, _geom, _isolated, _parts_of  # noqa: E402
+from test_construcoes import PART_CLASSES, _anchor_box, _color, _geom, _isolated, _parts_of  # noqa: E402
 
 TOP = world.TOP
 JX, JZ = plaza.JUNK["at"]
 HOLDERS = {"FerroVelho": "JunkShop", "Chafariz": "PlazaFountain", "EstatuaMascote": "MascotStatue", "CanteiroPraca": "PlazaPlanter"}
-COUNT = {"FerroVelho": 1, "Chafariz": 1, "EstatuaMascote": 1, "CanteiroPraca": 2}
+COUNT = {"FerroVelho": 1, "Chafariz": 1, "EstatuaMascote": 1}  # (as duas floreiras redondas saíram: a praça sem flor e sem arbusto, 25/12)
+# a praça nova (25/12): os blocos que o piso e os bancos novos mostram até o modelo chegar, e o que saiu dela
+NOVOS = {"PavingRing", "BenchSeat", "BenchBack", "BenchLeg"}
+SAIU_MODELO, SAIU_PECA = {"FlowerBed", "Bush", "Bench"}, {"PlazaSpoke", "Planter", "PlanterSoil"}
 
 
 @pytest.fixture(scope="module")
@@ -67,7 +70,7 @@ def _anchors_of(mp):
 # ---------------------------------------------------------------------------- o mapa
 
 def test_plaza_and_junkyard_are_anchors(mapa):
-    """O Ferro-Velho (o Map.JunkShop), o chafariz, a estátua e as 2 floreiras redondas da praça são âncoras dos modelos
+    """O Ferro-Velho (o Map.JunkShop), o chafariz e a estátua são âncoras dos modelos
     deles; só as Hitboxes colidem (CanTouch desligado, CanQuery ligado) e nenhum bloco colide. Nenhuma peça em blocos do
     chafariz, da floreira ou da estátua fica solta, fora da âncora."""
     ws, _ = mapa
@@ -339,14 +342,24 @@ def _top_jet(geom):
 def test_plaza_blocks_stay_and_only_hitboxes_collide():
     """R-A9: a praça põe os mesmos blocos de antes (nome, lugar, tamanho e cor), menos o jato e o borrifo do alto do chafariz
     (a estátua fica ali) e mais os blocos da estátua (Statue*); os blocos das âncoras da Task 26 não colidem. O que colide
-    (Hitboxes e peças sólidas) é o mesmo de antes, mais a Hitbox da pilha de carros amassados (plaza.PILE)."""
+    (Hitboxes e peças sólidas) é o mesmo de antes, mais a Hitbox da pilha de carros amassados (plaza.PILE).
+    Na praça nova (25/12) saíram os canteiros, as floreiras com o arbusto, os raios claros e os bancos retos, e entraram o piso
+    (PavingRing, que não colide) e os bancos em arco: o chão que se pisa é o de sempre, os cinco cilindros, agora invisíveis."""
     RNG.seed(11)
     got = _isolated(world.build_plaza)
     RNG.seed(11)
     want = _isolated(_old_plaza)
 
+    def stayed(parent):  # as peças, sem o que saiu da praça nova nem o que entrou nela
+        for child in parent.children:
+            if child.name in SAIU_MODELO and child.cls == "Model" or child.name in SAIU_PECA | NOVOS:
+                continue
+            if child.cls in PART_CLASSES:
+                yield child
+            yield from stayed(child)
+
     def visible(parent):
-        return [p for p in _parts_of(parent) if p.name not in ("Hitbox", "Anchor")]
+        return [p for p in stayed(parent) if p.name not in ("Hitbox", "Anchor")]
 
     disc = [m for m in _walk_inst(got) if m.cls == "Model" and m.attributes.get("Model3D") == "DiscoNascer"]  # o disco do Spawn (Task 4)
     assert len(disc) == 1
@@ -362,12 +375,32 @@ def test_plaza_blocks_stay_and_only_hitboxes_collide():
         assert not [p.name for p in _parts_of(m) if p.name not in ("Hitbox", "Anchor") and p.props.get("CanCollide") is not False]
 
     def solid(parent):
-        return [_geom(p)[1:] for p in _parts_of(parent) if p.props.get("CanCollide", True) is not False]
+        return [_geom(p)[1:] for p in stayed(parent) if p.props.get("CanCollide", True) is not False]
 
     (px, pz), (sx, sy, sz) = plaza.PILE["center"], plaza.PILE["size"]
     pile = common.box("Hitbox", JX + px, TOP + sy / 2, JZ + pz, sx, sy, sz, (255, 255, 255))
     del common.BOXES[-1]
     assert sorted(solid(got)) == sorted(solid(want) + [_geom(pile)[1:]])
+
+    # o piso novo: a âncora no meio da praça, e os cinco cilindros de sempre só colidem
+    floor = [m for m in _walk_inst(got) if m.cls == "Model" and m.attributes.get("Model3D") == "PisoPraca"]
+    assert len(floor) == 1 and next(p for p in floor[0].children if p.name == "Anchor").props["CFrame"].p == (0, 0, 0)
+    assert not [p for p in _parts_of(floor[0]) if p.props.get("CanCollide", True) is not False and p.name != "Anchor"]
+    ground = [p for p in _parts_of(got) if p.name in ("PlazaFloor", "PlazaRing", "PlazaInner", "PlazaCenter")]
+    assert len(ground) == 5 and all(p.props["Transparency"] == 1 and p.props.get("CanCollide", True) is not False for p in ground)
+    tops = sorted({round(p.props["CFrame"].p[1] + p.props["Size"].x / 2, 3) for p in ground})
+    assert tops == pytest.approx(plaza.PISO["levels"]), "o piso desenhado tem a altura do que se pisa"
+    # os bancos em arco: de frente para o chafariz, um em cada vão, e só a caixa do assento colide
+    benches = [m for m in _walk_inst(got) if m.cls == "Model" and m.attributes.get("Model3D") == "BancoPraca"]
+    where = []
+    for m in benches:
+        cf = next(p for p in m.children if p.name == "Anchor").props["CFrame"]
+        where.append(round(math.degrees(math.atan2(cf.p[2], cf.p[0]))) % 360)
+        assert math.hypot(cf.p[0], cf.p[2]) == pytest.approx(plaza.BANCO["radius"], abs=0.01) and cf.p[1] == plaza.PISO["levels"][2]
+        front = (cf.r[2], cf.r[8])  # para onde aponta o +Z do modelo
+        assert front[0] * -cf.p[0] + front[1] * -cf.p[2] == pytest.approx(plaza.BANCO["radius"], abs=0.01)
+        assert [p.name for p in _parts_of(m) if p.props.get("CanCollide", True) is not False] == ["Hitbox"]
+    assert sorted(where) == sorted(plaza.BANCO["angles"])
 
 
 def test_junkshop_keeps_the_gameplay_counter():

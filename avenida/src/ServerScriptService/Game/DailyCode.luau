@@ -375,7 +375,7 @@ local function rain(player: Player, coins: { number }, gold: number, got: (amoun
 	local points = NoteRules.Spread({
 		X = front.X, Z = front.Z, Count = #coins, Inner = R.Inner, Outer = R.Outer, Gap = R.Gap, Seed = player.UserId % 97,
 		Free = function(x: number, z: number): boolean
-			if at:PointToObjectSpace(Vector3.new(x, at.Y, z)).Z > -R.Clear or Rules.InBed(x, z) then
+			if at:PointToObjectSpace(Vector3.new(x, at.Y, z)).Z > -R.Clear then
 				return false
 			end
 			local hit = workspace:Raycast(Vector3.new(x, at.Y + 12, z), Vector3.new(0, -16, 0), params)

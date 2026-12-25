@@ -65,7 +65,7 @@ Tudo é plano, num terreno de grama. A praça fica no centro, as bases em volta 
 
 | Parte | Medidas |
 |---|---|
-| **Praça** | Círculo de raio 45 studs no ponto (0, 0, 0). Tem o ponto de nascimento, o **Ferro-Velho** (balcão da loja), uma placa com o nome do jogo e um chafariz. É **zona segura** para quem está sem malote. Quem carrega malote pode ser acertado ali também (seção 10). |
+| **Praça** | Círculo de raio 45 studs no ponto (0, 0, 0). Tem o ponto de nascimento, o **Ferro-Velho** (balcão da loja), uma placa com o nome do jogo e um chafariz. O piso é de calçadão, com a rosa dos ventos no meio, e o gramado em volta fica sem flor nem arbusto solto. É **zona segura** para quem está sem malote. Quem carrega malote pode ser acertado ali também (seção 10). |
 | **Bases** | 7 terrenos de 60 × 70 studs, em meia-lua a 140 studs do centro da praça, no lado oposto à avenida (ângulos de 90° a 270°, de 30° em 30°). Cada um tem um caminho até a praça e a frente virada para ela. |
 | **Avenida** | Começa na borda da praça e vai pelo eixo +X por 1.600 studs. A pista tem 36 studs de largura. Cada uma das 8 zonas ocupa 200 studs de comprimento por 240 de largura, com o bioma dos dois lados da pista e o estabelecimento ao lado dela. |
 

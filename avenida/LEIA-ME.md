@@ -697,6 +697,11 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: aparece um cartãozinho no canto, sem travar nada. Tocou, ele agradece e, se você quiser, abre a caixa de opinião. Ele aparece no máximo duas vezes na vida de cada conta.
 - Se falhar: diga o que você estava fazendo quando ele apareceu.
 
+**108. A praça nova**
+- Faça: ande por toda a praça, suba o meio-fio, encoste nos bancos e siga um caminho até uma base. Volte de noite.
+- Deve: o chão tem as ondas do calçadão e a rosa dos ventos, com a ponta dourada para a avenida, e nenhuma flor nem arbusto solto. Ninguém tropeça nem afunda. Cinco bancos em arco olham para o chafariz (ou para a árvore, no Natal). De noite acendem as luzinhas em volta do piso.
+- Se falhar: mande um print do lugar onde o pé afundou ou ficou no ar.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta` (a porta da casa), `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia` (as travas da porta, uma por vaga de pistão), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
