@@ -61538,7 +61538,7 @@
  },
  {
   "name": "RodaFrutas",
-  "triangles": 4940,
+  "triangles": 4938,
   "limit": 5900,
   "parts": [
    "Lampada_FFD668",
@@ -61646,7 +61646,7 @@
     ]
    }
   },
-  "drawn": 5636,
+  "drawn": 5520,
   "script": "RodaFrutas.py"
  },
  {
