@@ -4583,4 +4583,43 @@ Config.MazeLook = {
 	},
 }
 
+---------------------------------------------------------------------
+-- QUADRILHAS (Shared/GangRules, Game/Gangs, StarterPlayerScripts/GangPanel, GangBadge, GangMarks e GangFX)
+---------------------------------------------------------------------
+-- Até Size amigos somam pontos a semana inteira para abrir o baú da quadrilha, e as melhores aparecem no painel da praça. O nome é a junção de duas
+-- palavras prontas (nunca texto livre: é jogo de criança): First[i] .. Second[i], os textos em GANG_A_<id> e GANG_B_<id>. Os ids destas listas ficam
+-- gravados na ficha de cada bando: acrescente à vontade, nunca tire nem troque um.
+-- PONTOS por entrega, iguais para rico e pobre: a zona da loja (1 a Zones), ou o número do golpe (Points; Big = o ShopId ou o Kind do malote).
+-- BAÚ: Points = os pontos do bando na semana; Minutes = o prêmio de cada pessoa, em minutos da máquina de dinheiro dela; Floor = o piso, em caixas
+-- da loja grande da zona da arma dela (a mesma conta das malas). O teto é a máquina no último nível. MinPoints = os pontos da própria pessoa na
+-- semana para ganhar do baú; Near = faltando até tantos pontos, o avisinho.
+-- A CONTA (25/12, simulador de horas, não medida com gente) está no relatório da frente: mudou um número, refaça
+Config.Gang = {
+	Store = "Quadrilhas_v1", -- DataStore, uma chave por bando: nunca mude o nome depois de publicar
+	WeekPrefix = "QuadrilhasSemana_v1_", -- mais a chave da semana: um OrderedDataStore por semana
+	Size = 6,
+	MinDelivered = 3, -- monta um bando quem já fez tantas entregas na vida
+	First = { "Bonde", "Turma", "Primos", "Sindicato", "Firma", "Galera", "Clube", "Liga", "Confraria", "Time", "Trupe", "Esquadrao", "Irmandade", "Cla" },
+	Second = {
+		"Pastel", "Capivara", "Bueiro", "Madrugada", "Caramelo", "Coxinha", "Chinelo", "Pombo", "Gambiarra", "Fundao", "Boleto", "Pantufa", "Bigode", "Pacoca",
+		"Tatu", "Troco", "Soneca", "Carnaval",
+	},
+	Emblems = { "Pombo", "Capivara", "Tatu", "Gato", "Coxinha", "Mascara", "Chave", "Raio", "Colher", "Porco", "Coroa", "Caveira" },
+	Colors = { "FF4B3E", "FF8A1F", "FFC21A", "35B85A", "1FA2FF", "7A5CFF", "FF5FA8", "39415F" },
+	Points = { Museum = 6, Bank = 10, Armored = 5, Invasion = 3, Revenge = 4, Jail = 2, Robot = 10 } :: { [string]: number },
+	Zones = 5,
+	Big = { MuseuSol = "Museum", Cofrao = "Bank" } :: { [string]: string },
+	Chest = {
+		{ Points = 25, Minutes = 3, Floor = 1 }, { Points = 70, Minutes = 5, Floor = 1.4 }, { Points = 150, Minutes = 8, Floor = 2 },
+		{ Points = 280, Minutes = 12, Floor = 2.6 }, { Points = 450, Minutes = 20, Floor = 4 },
+	},
+	MinPoints = 5, Near = 5,
+	InviteEvery = 30, InviteLife = 60, -- (s) um convite por pessoa a cada tanto; e até quando ele vale
+	Tick = 5, WriteEvery = 60, ReadEvery = 150, -- (s) o laço; gravar os pontos (e reler o bando); reler o placar da semana
+	Grace = 75, -- (s) depois da virada, até a última máquina ter gravado a semana que acabou
+	Top = 10,
+	Rate = 4, -- pedidos por segundo por jogador
+	Event = { New = "quadrilha_criada", Join = "quadrilha_entrou", Chest = "quadrilha_bau" }, -- Analytics (o valor do baú é o nível)
+}
+
 return Config
