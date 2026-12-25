@@ -645,6 +645,58 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: cada uma tem a sua sala, o seu balcão e uma coisa se mexendo. O caixa e as vitrines ficam no mesmo lugar de antes, e nenhuma parede fica transparente.
 - Se falhar: diga a loja e mande um print.
 
+### U. O começo e as sete novidades (ainda não publicado)
+
+**98. O começo** (com uma conta que nunca jogou, no celular)
+- Faça: siga só o que a tela mandar, por uns 5 minutos.
+- Deve: depois da primeira entrega e da primeira compra, a seta leva ao cofre dentro da casa; depois à vitrine da Pastelaria; e o jogo só manda comprar o Chinelo quando o dinheiro dá. Uns 2 minutos e meio depois do começo ele já está na mão.
+- Se falhar: diga em que minuto ficou sem saber o que fazer e o que a tela dizia.
+
+**99. A linha do próximo prêmio**
+- Faça: olhe o canto de baixo, em cima da velocidade, enquanto anda, corre na esteira e entrega.
+- Deve: aparece um prêmio só, o que está mais perto, com a barra enchendo. O dinheiro e a velocidade continuam à vista, e a linha some durante os roubos e as cenas.
+- Se falhar: mande um print e diga o que ela prometia.
+
+**100. A cela do Sargento Bigode**
+- Faça: roube, deixe a polícia derrubar você na rua e jogue o desafio. Repita três ou quatro vezes.
+- Deve: a tela escurece e você acorda na cela, com 15 segundos e um botão só. Escapou: sai de um bueiro perto da base com metade do roubo. Não deu: o Sargento lambe a sua cara e tudo fica como era antes. O desafio nunca é igual duas vezes seguidas.
+- Se falhar: diga qual foi o desafio (colher, serrote ou chave) e o que aconteceu com o dinheiro.
+
+**101. A vingança** (2 jogadores)
+- Faça: um rouba o cofre da casa do outro. A vítima aperta IR ATRÁS no cartaz, invade a casa do ladrão e entrega o malote em casa.
+- Deve: o cartaz cai com a cara do ladrão, a rota leva até a casa dele e a entrega paga 50% a mais, com o carimbo. No mesmo dia, invadir a mesma pessoa de novo paga só o normal, e a tela não promete extra.
+- Se falhar: diga quem era a vítima e quanto entrou.
+
+**102. A senha do dia**
+- Faça: na praça, segure E no porco-cofre e tente abrir. Depois saia do jogo, volte e segure E de novo.
+- Deve: verde é o desenho certo no lugar certo, amarelo é o certo no lugar errado. Abriu: ele espirra as moedas e você pega andando. Quem já jogou hoje vê o cartão do dia, e a foto do cartão não entrega a senha.
+- Se falhar: diga em que tentativa estava e mande um print da tela.
+
+**103. O Delegado Robô** (só aos sábados, de meia em meia hora, das 9h02 às 22h32 de Brasília)
+- Faça: espere o aviso do minuto antes e vá para a avenida com mais gente. Bata nele e saia dos lugares marcados no chão.
+- Deve: ele cai do céu e bate continência. Depois da pisada o pé fica preso e a portinha das costas abre: ali vale por 3. Quando ele cai, vem o dinheiro e uma peça, e o cartão mostra quantas faltam. Ninguém é preso nem perde dinheiro na briga.
+- Se falhar: diga com quantas pessoas estava, quanto durou e em que parte parou.
+
+**104. O cartão do ladrão** (2 jogadores)
+- Faça: roube uma loja e saia pela porta. Depois o outro rouba a mesma loja. Abra o mural dos golpes e a aba MEU CARTÃO.
+- Deve: o cartão voa e gruda na plaquinha da porta, com o seu nome. Quando o outro rouba, o dele fica por cima e você recebe um aviso. A aba mostra as 12 portas e o que falta para cada desenho.
+- Se falhar: diga a loja e o que a plaquinha mostrava.
+
+**105. A quadrilha** (2 amigos, cada um com 3 entregas)
+- Faça: um monta o bando na aba QUADRILHA e chama o outro. Os dois entregam alguns roubos.
+- Deve: o convite chega como um cartãozinho com ACEITAR e AGORA NÃO. A bandeira sobe no portão, os pontos somam e o baú abre com a cena. Vocês não conseguem mais bater um no outro nem invadir a casa um do outro.
+- Se falhar: diga o nome do bando e quem não recebeu o quê.
+
+**106. O túnel** (casa de tijolo ou mansão)
+- Faça: no salão, aperte E no alçapão, mande cavar a primeira parada e volte quando a obra acabar. Viaje.
+- Deve: o preço e o tempo aparecem antes de pagar, e a obra continua com você fora do jogo. A viagem dura menos de 3 segundos e só leva na ida. Com malote ou com a polícia atrás, ele não leva.
+- Se falhar: diga a parada e onde você foi parar.
+
+**107. As cinco estrelas**
+- Faça: jogue uns 6 minutos e espere um momento calmo.
+- Deve: aparece um cartãozinho no canto, sem travar nada. Tocou, ele agradece e, se você quiser, abre a caixa de opinião. Ele aparece no máximo duas vezes na vida de cada conta.
+- Se falhar: diga o que você estava fazendo quando ele apareceu.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta` (a porta da casa), `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia` (as travas da porta, uma por vaga de pistão), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
