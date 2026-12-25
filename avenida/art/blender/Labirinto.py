@@ -13,7 +13,7 @@ clara em cima e escura embaixo: o volume aparece até na sombra do prédio ao la
   MadameEstatua a poodle esnobe da pracinha do meio (e o pombo que rouba a pérola dela)
   PlacaMadame   a placa pendurada no arco da frente
   CaminhoNobre, CanteiroNobre   o caminho de pedra clara da calçada até o arco e os canteiros dos lados
-  QuepePerdido  a piada do corredor: por aqui passou um policial perdido
+  QuepePerdido  a piada, em cima de um pilar: o guarda que nunca achou a saída, só com o quepe e os olhos de fora
 Rodar: python3 avenida/art/blender/build_all.py Labirinto"""
 import math
 import os
@@ -84,10 +84,10 @@ def junta(m, rotulo, cor, faces, normais=None):
 
 
 # ------------------------------------------------------------------------------------------------- a folhagem
-def tufos(m, pontos, normais, tris, sobe=0.2, afunda=0.17, seed=0, claro=None, chao=None, torto=0.12, vale=None, simples=(), pula=(), tons=None):
+def tufos(m, pontos, normais, tris, sobe=0.2, afunda=0.17, seed=0, claro=None, chao=None, torto=0.12, vale=None, simples=(), pula=(), tons=None, meia=0.4):
     """A folhagem em cima de uma malha simples (pontos, normais para fora, triângulos): cada ponto vira uma bolota que sobe `sobe` e cada
-    triângulo vira o vale entre três delas, `afunda` para dentro. claro(p, n): de 0 (sombra) a 2 (sol), o tom da bolota; embaixo dela fica uma
-    meia-lua um tom mais escura. vale(k): o vale k não entorta (a emenda das pontas). simples: as bolotas de um andar só (as do chão e as pequenas).
+    triângulo vira o vale entre três delas, `afunda` para dentro. claro(p, n): de 0 (sombra) a 2 (sol), o tom da bolota; embaixo de uma parte delas
+    (meia) fica uma meia-lua um tom mais escura: em todas, parecia escama. vale(k): o vale k não entorta (a emenda das pontas). simples: as bolotas de um andar só (as do chão e as pequenas).
     Devolve [(pico, normal, tom)], para pendurar as folhinhas."""
     rng = random.Random(seed)
     claro = claro or (lambda p, n: 1.0 + 0.9 * n.y)
@@ -139,13 +139,14 @@ def tufos(m, pontos, normais, tris, sobe=0.2, afunda=0.17, seed=0, claro=None, c
             faces[t].append(pts)
             normas[t].append(ns)
 
+        sombra = rng.random() < meia
         for f, g in pares:
             if baixa:
                 poe(tom, [pico, vales[f], vales[g]], [n, fora(vales[f], 0.62), fora(vales[g], 0.62)])
                 continue
             poe(tom, [pico, meio[f], meio[g]], [n, fora(meio[f], 0.4), fora(meio[g], 0.4)])
             d = ((vales[f] + vales[g]) / 2 - P[a]).normalized()
-            t = max(0, tom - 1) if cima is not None and d.dot(cima) < -0.55 else tom
+            t = max(0, tom - 1) if sombra and cima is not None and d.dot(cima) < -0.55 else tom
             poe(t, [meio[f], vales[f], vales[g]], [fora(meio[f], 0.4), fora(vales[f], 0.66), fora(vales[g], 0.66)])
             poe(t, [meio[f], vales[g], meio[g]], [fora(meio[f], 0.4), fora(vales[g], 0.66), fora(meio[g], 0.4)])
     for tom, lista in faces.items():
@@ -208,7 +209,7 @@ _borda = random.Random(17)
 BORDA = [(_borda.uniform(-0.45, 0.2), _borda.uniform(-0.02, 0.02)) for _ in range(FILAS)]  # o torto da última bolota de cada fila (dx, ds)
 
 
-def sebe(m, passos, seed, colunas=5, raminhos=16):
+def sebe(m, passos, seed, colunas=5, raminhos=21):
     """A cerca de `passos` passos da grade no X, aberta nas pontas: as bolotas de uma ponta entram no vão das do trecho vizinho, e o torto das
     que tocam a emenda é o mesmo em todo trecho (e o mesmo ao contrário, na outra ponta: a peça serve virada de costas)."""
     rng = random.Random(seed * 7 + 3)
@@ -225,7 +226,7 @@ def sebe(m, passos, seed, colunas=5, raminhos=16):
                 elif c in (0, nc):
                     jx, js = -BORDA[FILAS - 1 - r][0], -BORDA[FILAS - 1 - r][1]
                 else:
-                    jx, js = rng.uniform(-0.5, 0.5), rng.uniform(-0.026, 0.026)
+                    jx, js = rng.uniform(-0.72, 0.72), rng.uniform(-0.036, 0.036)
             z, y, nz, ny = secao((r + 0.5) / FILAS + js)
             if r < 0 or r == FILAS:
                 y -= 1.2
@@ -380,8 +381,9 @@ def arco():
     enfeita(m, picos, random.Random(4), 18, 1.4, 0.8, 2.1, 0.4)
     rng = random.Random(12)
     for lado in (-1, 1):  # as rosas em cachos, dos dois lados
-        for x, y, r, cor in ((-5.8, 2.1, 0.55, ROSA), (-4.75, 2.9, 0.42, BRANCA), (-5.5, 5.2, 0.62, ROSA), (-5.0, 7.6, 0.46, BRANCA), (-3.7, 9.1, 0.62, ROSA),
-                             (4.1, 9.3, 0.46, BRANCA), (5.1, 7.7, 0.64, ROSA), (5.6, 4.4, 0.55, ROSA), (4.7, 3.5, 0.42, BRANCA)):
+        for x, y, r, cor in ((-5.8, 2.1, 0.62, ROSA), (-4.75, 3.0, 0.5, BRANCA), (-5.5, 5.2, 0.78, ROSA), (-5.0, 7.3, 0.6, BRANCA), (-4.3, 8.7, 0.9, ROSA),
+                             (-2.9, 9.95, 0.62, BRANCA), (-1.5, 10.5, 0.9, ROSA), (0.1, 10.9, 0.62, BRANCA), (1.7, 10.4, 0.88, ROSA), (3.1, 9.8, 0.62, BRANCA),
+                             (4.4, 8.6, 0.9, ROSA), (5.1, 7.2, 0.58, BRANCA), (5.6, 5.0, 0.78, ROSA), (4.7, 3.6, 0.5, BRANCA), (5.7, 2.2, 0.62, ROSA)):
             flor(m, cor, (x * -lado, y, lado * 1.62), (rng.uniform(-0.3, 0.3), 0.18, lado), r, dupla=cor is ROSA, gira=x)
     m.pivot()
     return m
@@ -438,13 +440,13 @@ def mascara(m, centro, raios, alto, gordo, olhos=0.42, olha=(0.0, -0.1), no=1, a
         m.sphere("Pano", PANO, 1.0, (ox, y + e * 0.95, oz), (0, 0, lado * -14), (e * 1.12, e * 0.48, e * 0.68), segments=8, rings=4)
     nx, nz = x + no * rx * 0.82, z + rz * 0.68  # o nó, atrás e de lado, com as duas pontas caídas
     m.sphere("Pano", PANO, 0.2 * rx + 0.05, (nx, y, nz), segments=7, rings=5)
-    for desce, comp, abre in ((-0.35, 0.72, 0.75), (-0.78, 0.62, 0.3)):
+    for desce, comp, abre in ((-0.35, 0.56, 0.7), (-0.72, 0.5, 0.3)):
         p0, p1 = Vector((nx, y, nz)), Vector((nx + no * comp * rx * abre, y + desce * rx, nz + comp * rx * 0.8))
-        m.tube("Pano", PANO, [p0, (p0 + p1) / 2 + Vector((0, 0.1 * rx, 0)), p1], [0.08 * rx, 0.15 * rx, 0.13 * rx], 5, 1)
+        m.tube("Pano", PANO, [p0, (p0 + p1) / 2 + Vector((0, 0.1 * rx, 0)), p1], [0.08 * rx, 0.14 * rx, 0.11 * rx], 5, 1)
 
 
 def claro_do_bicho(p, n):
-    return 1.0 + 0.95 * n.y
+    return 1.42 + 0.85 * n.y  # um tom acima da cerca: o bicho aparece de longe
 
 
 def pombo():
@@ -505,24 +507,24 @@ PEDRA, PEDRA_R, PEDRA_S = lp.rgb(246, 236, 212), lp.rgb(240, 214, 196), lp.rgb(2
 TERRA = lp.rgb(120, 84, 62)
 
 
-def pompom(m, centro, raios, seed, tons=CACHO, sub=1, relevo=0.1, claro=None, giro=(0, 0, 0)):
-    """O pompom da poodle (ou a bola de folha do canteiro): uma icosfera de cachinhos."""
+def pompom(m, centro, raios, seed, tons=CACHO, relevo=0.13, claro=None, liso=False):
+    """O pompom da poodle (ou a bola de folha do canteiro): doze cachos redondos numa bola. liso: os pequenos, de um andar só."""
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)
     bm.verts.ensure_lookup_table()
     pontos, normais = [v.co.copy() for v in bm.verts], [v.co.copy() for v in bm.verts]
     tris = [tuple(v.index for v in f.verts) for f in bm.faces]
     bm.free()
-    onde = lp.place(centro, giro, raios)
+    onde = lp.place(centro, (0, 0, 0), raios)
     media = sum(raios) / 3
-    return tufos(m, [onde @ p for p in pontos], normais, tris, relevo * media, relevo * 1.5 * media, seed, claro or (lambda p, n: 1.25 + 0.8 * n.y),
-                 None, 0.06 * media, simples=True, tons=tons)
+    return tufos(m, [onde @ p for p in pontos], normais, tris, relevo * media, relevo * 0.4 * media, seed, claro or (lambda p, n: 1.25 + 0.8 * n.y),
+                 None, 0.05 * media, simples=liso or (), tons=tons)
 
 
 def madame():
     """A estátua da Madame: a poodle de mármore na almofada, de olho fechado, focinho para o alto e a patinha mole, com o colar de pérolas de
     ouro. A piada: no topete dela, um pombo mascarado fugindo com uma pérola no bico."""
-    m = lp.Model("MadameEstatua", limit=LIMITES["MadameEstatua"], view=(0.55, 0.05, -1.5), sharp=lp.ORGANIC_ANGLE)
+    m = Folhagem("MadameEstatua", limit=LIMITES["MadameEstatua"], view=(0.55, 0.05, -1.5), sharp=lp.ORGANIC_ANGLE)
     # o pedestal redondo, com o anel de ouro
     m.lathe("Marmore", MARMORE, [(0, 0), (2.55, 0), (2.55, 0.38), (2.35, 0.55), (1.95, 0.62), (1.78, 0.95), (1.62, 1.3), (1.62, 2.55), (1.78, 2.85), (2.12, 3.0),
                                  (2.2, 3.18), (2.12, 3.38), (0, 3.38)], segments=15)
@@ -544,13 +546,13 @@ def madame():
     # a pata esquerda no chão, a direita no ar, mole de desprezo
     m.tube("Marmore", MARMORE, [(-0.55, 6.1, -0.95), (-0.58, 5.2, -1.15), (-0.58, 4.2, -1.2)], [0.3, 0.24, 0.24], 7, 1)
     m.sphere("Marmore", MARMORE, 0.32, (-0.58, 4.18, -1.38), scale=(1, 0.7, 1.35), segments=7, rings=4)
-    pompom(m, (-0.58, 4.72, -1.17), (0.44, 0.38, 0.44), 5, sub=0)
+    pompom(m, (-0.58, 4.72, -1.17), (0.44, 0.38, 0.44), 5, liso=True)
     m.tube("Marmore", MARMORE, [(0.55, 6.1, -0.95), (0.62, 5.75, -1.75), (0.64, 5.95, -2.2), (0.64, 5.62, -2.62)], [0.3, 0.25, 0.22, 0.2], 7, 1)
     m.sphere("Marmore", MARMORE, 0.27, (0.64, 5.42, -2.74), scale=(1, 1.3, 0.8), segments=7, rings=4)
-    pompom(m, (0.63, 5.82, -1.95), (0.42, 0.42, 0.42), 6, sub=0)
+    pompom(m, (0.63, 5.82, -1.95), (0.42, 0.42, 0.42), 6, liso=True)
     # o rabo em pé
     m.tube("Marmore", MARMORE, [(0, 5.1, 1.85), (0, 5.7, 2.2), (0, 6.35, 2.3)], [0.2, 0.15, 0.14], 6, 1)
-    tubao(m, [(0, 6.45, 2.32), (0, 6.95, 2.34)], [0.56, 0.56], 7, 6, 0.0, 0, (True, True), 0.18, 0.08, None, lambda p, n: 1.25 + 0.8 * n.y, 0.04, CACHO)
+    tubao(m, [(0, 6.45, 2.32), (0, 6.95, 2.34)], [0.5, 0.5], 7, 5, 0.5, 0, (True, True), 0.15, 0.04, None, lambda p, n: 1.25 + 0.8 * n.y, 0.04, CACHO)
     # a cabeça: focinho fino para o alto, olho fechado com cílio
     m.sphere("Marmore", MARMORE, 1.0, (0, 8.75, -0.55), scale=(0.82, 0.8, 0.86), segments=12, rings=7)
     m.tube("Marmore", MARMORE, [(0, 8.68, -1.0), (0, 8.95, -1.75), (0, 9.2, -2.35)], [0.46, 0.33, 0.27], 9, 2)
@@ -562,7 +564,7 @@ def madame():
         for k in (2, 3, 4):
             x, y, z = olho[k]
             m.tube("Pano", PANO, [(x, y, z), (x + lado * 0.12, y - 0.13, z - 0.08)], [0.035, 0.012], 3, 0)
-        tubao(m, [(lado * 0.86, 9.05, -0.38), (lado * 1.06, 8.5, -0.36), (lado * 1.14, 7.95, -0.34)], [0.34, 0.5, 0.46], 9 + lado, 6, 0.0, 0, (True, True), 0.18, 0.08, None,
+        tubao(m, [(lado * 0.86, 9.05, -0.38), (lado * 1.06, 8.5, -0.36), (lado * 1.14, 7.95, -0.34)], [0.3, 0.44, 0.42], 9 + lado, 5, 0.45, 0, (True, True), 0.14, 0.04, None,
               lambda p, n: 1.25 + 0.8 * n.y, 0.04, CACHO)
     pompom(m, (0, 9.95, -0.3), (0.98, 0.86, 0.95), 14)
     # o colar: pérolas e o pingente
@@ -626,7 +628,7 @@ def laje(faces, x0, x1, z0, z1, y0, y1, chanfro=0.09):
     faces.append(t[::-1])
     for k in range(4):
         j = (k + 1) % 4
-        faces.append([b[j], b[k], t[k], t[j]][::-1] if False else [b[k], t[k], t[j], b[j]])
+        faces.append([b[k], t[k], t[j], b[j]])
 
 
 def caminho():
@@ -681,7 +683,7 @@ def canteiro():
     # o vaso de ouro com a bola podada, na barriga de fora
     for x, z in ((1.15, -1.9), (-1.15, 1.9)):
         m.lathe("Ouro", OURO, [(0.3, 0.3), (0.34, 0.42), (0.56, 0.95), (0.62, 1.0), (0.56, 1.08)], (x, 0, z), segments=10)
-        pompom(m, (x, 1.75, z), (0.82, 0.8, 0.82), 23, None, 1, 0.09, lambda p, n: 1.05 + 0.95 * n.y)
+        pompom(m, (x, 1.78, z), (0.84, 0.82, 0.84), 23, None, 0.13, lambda p, n: 1.05 + 0.95 * n.y)
     m.pivot()
     return m
 
@@ -693,34 +695,56 @@ def _gira2(pts):
 
 
 def quepe():
-    """A piada do corredor: o quepe que um policial perdido deixou para trás, com a rosquinha mordida dentro."""
-    m = lp.Model("QuepePerdido", limit=LIMITES["QuepePerdido"], view=(0.6, 0.7, -1.2), sharp=lp.ORGANIC_ANGLE)
-    AZUL, AZUL_E = lp.rgb(58, 84, 170), lp.rgb(40, 58, 122)
-    m.lathe("Azul", AZUL, [(0, 0), (0.78, 0.0), (0.84, 0.1), (1.12, 0.62), (1.05, 0.78), (0, 0.9)], (0, 0.05, 0), (0, 0, 9), segments=14)
-    m.torus("AzulEscuro", AZUL_E, 0.84, 0.1, (0.0, 0.16, 0), (0, 0, 9), segments=14, tube_segments=5)
-    m.sphere("AzulEscuro", AZUL_E, 1.0, (0.0, 0.1, -0.82), (14, 0, 9), (0.7, 0.07, 0.5), segments=12, rings=4)
-    m.sphere("Ouro", OURO, 0.2, (0, 0.48, -0.93), (30, 0, 9), (1, 1.1, 0.4), segments=6, rings=4)
-    m.torus("Rosquinha", lp.rgb(222, 160, 96), 0.36, 0.17, (1.75, 0.2, -0.35), (0, 20, 8), segments=12, tube_segments=6)
-    m.torus("Cobertura", ROSA, 0.36, 0.175, (1.75, 0.27, -0.35), (0, 20, 8), scale=(1.0, 0.72, 1.0), segments=12, tube_segments=6)
-    for x, z in ((2.5, 0.2), (2.75, -0.5), (1.5, 0.45)):
-        m.sphere("Rosquinha", lp.rgb(222, 160, 96), 0.08, (x, 0.07, z), segments=5, rings=3)
+    """A piada: o guarda que nunca achou a saída. Só dá para ver o quepe torto, os olhos arregalados numa brecha da copa, as luvas agarradas na
+    folhagem e a rosquinha mordida que sobrou. Fica em cima de um pilar (y = 0 é a copa dele)."""
+    m = Folhagem("QuepePerdido", limit=LIMITES["QuepePerdido"], view=(0.5, 0.3, -1.4), sharp=lp.ORGANIC_ANGLE)
+    AZUL, AZUL_E, LUVA = lp.rgb(58, 84, 170), lp.rgb(40, 58, 122), lp.rgb(255, 250, 240)
+    m.sphere("Pano", PANO, 1.0, (0, 0.62, -0.42), scale=(0.98, 0.52, 0.62), segments=10, rings=5)  # a brecha escura
+    for lado in (-1, 1):
+        m.sphere("Olho", OLHO, 0.31, (lado * 0.36, 0.68, -0.86), scale=(1, 1.12, 0.7), segments=9, rings=5)
+        m.sphere("Pano", PANO, 0.12, (lado * 0.36 + 0.07, 0.63, -1.06), scale=(1, 1.15, 0.6), segments=6, rings=3)
+        m.sphere("Luva", LUVA, 0.3, (lado * 1.12, 0.12, -0.92), (0, lado * -20, 0), (1.05, 0.72, 0.9), segments=7, rings=4)
+        for k in (-1, 0, 1):
+            m.sphere("Luva", LUVA, 0.13, (lado * 1.12 + k * 0.2, -0.04, -1.14), (20, 0, 0), (0.8, 1.35, 0.8), segments=5, rings=3)
+    # as folhas que ele abriu com as mãos
+    folhas = random.Random(5)
+    for x, y, z, n in ((-0.95, 0.5, -0.7, (-0.7, 0.5, -0.6)), (0.95, 0.5, -0.7, (0.7, 0.5, -0.6)), (-0.4, 0.12, -1.0, (-0.2, 0.3, -1)), (0.45, 0.12, -1.0, (0.2, 0.3, -1)),
+                       (-1.2, 0.35, 0.1, (-1, 0.5, 0)), (1.2, 0.35, 0.2, (1, 0.5, 0.1))):
+        raminho(m, 2, (x, y, z), n, 0.62, folhas, 3, 0.4)
+    # o quepe, torto
+    giro, centro = (-6, 0, 11), (0.06, 1.02, -0.18)
+    m.lathe("Azul", AZUL, [(0.86, 0.0), (0.9, 0.3), (1.22, 0.66), (1.16, 0.84), (0.5, 1.0), (0, 1.02)], centro, giro, segments=12)
+    m.torus("AzulEscuro", AZUL_E, 0.92, 0.1, (0.05, 1.18, -0.18), giro, segments=12, tube_segments=4)
+    m.sphere("AzulEscuro", AZUL_E, 1.0, (0.0, 1.06, -1.0), (16, 0, 11), (0.76, 0.07, 0.5), segments=10, rings=3)
+    m.sphere("Ouro", OURO, 0.23, (-0.02, 1.52, -1.2), (24, 0, 11), (1, 1.1, 0.4), segments=7, rings=4)
+    # a rosquinha mordida, espetada num galho
+    m.tube("Rosquinha", lp.rgb(222, 160, 96), [(1.62 + 0.34 * math.cos(math.radians(a)), 0.62 + 0.34 * math.sin(math.radians(a)), -0.35) for a in range(-20, 261, 40)],
+           [0.13] + [0.17] * 6 + [0.13], 5, 0)
+    m.tube("Cobertura", ROSA, [(1.62 + 0.34 * math.cos(math.radians(a)), 0.62 + 0.34 * math.sin(math.radians(a)), -0.44) for a in range(-5, 246, 50)],
+           [0.09] + [0.14] * 4 + [0.09], 6, 0)
     m.pivot()
     return m
 
 
 # o máximo de triângulos de cada peça como desenhada (juntas, até 9.000 no Roblox: a cota do contrato)
-LIMITES = {"SebeReta": 720, "SebeLonga": 1400, "SebeFalsa": 800, "SebeQuina": 640, "SebeArco": 1750, "PodaPombo": 1650, "PodaGato": 1650,
+LIMITES = {"SebeReta": 720, "SebeLonga": 1400, "SebeFalsa": 800, "SebeQuina": 640, "SebeArco": 2000, "PodaPombo": 1650, "PodaGato": 1650,
            "PodaCapivara": 1650,
            # fora da cota: uma de cada no mapa, ou o jardim da frente
-           "MadameEstatua": 3400, "PlacaMadame": 950, "CaminhoNobre": 260, "CanteiroNobre": 1300, "QuepePerdido": 620}
+           "MadameEstatua": 3800, "PlacaMadame": 950, "CaminhoNobre": 260, "CanteiroNobre": 1400, "QuepePerdido": 1000}
 
 
-def build():
-    amarela = ((-1, 1.5, 3.35, 0.44), (-1, 2.25, 2.75, 0.32), (-1, 0.75, 2.6, 0.27), (1, -1.5, 3.35, 0.44), (1, -2.25, 2.75, 0.32), (1, -0.75, 2.6, 0.27))
-    return [cerca("SebeReta", 1, 11, flores=((-1, 1.6, 3.4, BRANCA), (1, -2.4, 2.6, ROSA))),
-            cerca("SebeLonga", 2, 23, flores=((-1, -6.2, 3.0, ROSA), (-1, 4.8, 3.9, BRANCA), (1, 7.0, 2.7, BRANCA))),
-            cerca("SebeFalsa", 1, 37, amarela=amarela), quina(), arco(), pombo(), gato(), capivara(),
-            madame(), placa(), caminho(), canteiro(), quepe()]
+AMARELAS = ((-1, 1.5, 3.35, 0.44), (-1, 2.25, 2.75, 0.32), (-1, 0.75, 2.6, 0.27), (1, -1.5, 3.35, 0.44), (1, -2.25, 2.75, 0.32), (1, -0.75, 2.6, 0.27))
+PECAS = {
+    "SebeReta": lambda: cerca("SebeReta", 1, 11, flores=((-1, 1.6, 3.4, BRANCA), (1, -2.4, 2.6, ROSA))),
+    "SebeLonga": lambda: cerca("SebeLonga", 2, 23, flores=((-1, -6.2, 3.0, ROSA), (-1, 4.8, 3.9, BRANCA), (1, 7.0, 2.7, BRANCA))),
+    "SebeFalsa": lambda: cerca("SebeFalsa", 1, 37, amarela=AMARELAS),
+    "SebeQuina": quina, "SebeArco": arco, "PodaPombo": pombo, "PodaGato": gato, "PodaCapivara": capivara,
+    "MadameEstatua": madame, "PlacaMadame": placa, "CaminhoNobre": caminho, "CanteiroNobre": canteiro, "QuepePerdido": quepe,
+}
+
+
+def build(nomes=None):
+    return [faz() for nome, faz in PECAS.items() if not nomes or nome in nomes]
 
 
 if __name__ == "__main__":
