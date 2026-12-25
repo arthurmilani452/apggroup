@@ -76,7 +76,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # a Roda das Frutas da Praia: a roda, as seis cabines, a base, o siri da alavanca e o guarda-sol de quem pula
            "RodaFrutas",
            # a mala trancada: a bancada, o Zé Gazua e as quatro malas; os oito achados e as ferramentas dele
-           "Malas", "MalasAchados"]
+           "Malas", "MalasAchados",
+           # as lojas grandes por dentro: o balcão, o piso, as paredes e o teto e a peça que se mexe (builder/interiors.py: ROOM_LIMITS)
+           "SalaoPosto"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
