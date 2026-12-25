@@ -9,9 +9,12 @@ O nome novo (dono, 25/12) entra junto com a versão do jogo que troca o letreiro
 Em inglês: `[BETA] Rob the Avenue`. O nome conta o que se faz, como os jogos grandes do Roblox. O letreiro, o carregamento e as capas seguem a língua da
 pessoa. Trocar de nome muitas vezes atrapalha quem procura o jogo: este é para ficar.
 
-## Descrição (cole esta: português e inglês juntos)
+## Descrição (cole esta: português e inglês juntos; tire as duas linhas de Natal depois de 6 de janeiro)
 
 ```
+🎄 NATAL: neve na avenida e um presente por dia do Ladrão Noel, até 6 de janeiro!
+🎄 CHRISTMAS: snow on the avenue and a daily gift from Robber Claus, until January 6!
+
 🚨 BETA: o jogo ainda está crescendo. Pode ter erro, e muita coisa vai mudar.
 
 Roube a avenida inteira, fuja e fique rico!
@@ -77,13 +80,6 @@ ROB, RUN AND GET RICH!
 Found a bug or have an idea? Use the Feedback button in the game.
 ```
 
-### Linha de Natal (ponha no começo e tire depois de 6 de janeiro)
-
-```
-🎄 NATAL: neve na avenida e um presente por dia do Ladrão Noel, até 6 de janeiro!
-🎄 CHRISTMAS: snow on the avenue and a daily gift from Robber Claus, until January 6!
-```
-
 ## Gênero
 
 **Ação > Ação em mundo aberto** (Action > Open World Action): o que mais se faz é roubar e fugir pela avenida.
@@ -93,22 +89,17 @@ Segunda opção: **Simulação > Tycoon**, pela base e pela farm. O Roblox só d
 
 | Onde | Arquivo | O que mostra |
 | --- | --- | --- |
-| Ícone (512 x 512) | `icone_pt.png` | o ladrão rindo com o saco de dinheiro, luz da polícia atrás e o nome embaixo |
-| Ícone em inglês | `icone_en.png` | o mesmo com ROB THE AVENUE |
-| Ícone de antes, sem o nome | `icone.png` | o ladrão rindo com o saco de dinheiro |
-| Guardado | `icone_beta.png` | o de antes com o carimbo BETA |
-| Página, 1ª (até 6 de janeiro) | `pagina_noel_pt.png` | personagem grande: o Ladrão Noel foge com o presentão, o policial atrás, neve e o nome |
-| A mesma em inglês | `pagina_noel_en.png` | com ROB THE AVENUE |
-| A de antes | `pagina_noel.png` | a mesma cena com NATAL! no lugar do nome |
-| Página, 2ª | `pagina_golpe.png` | o golpe na joalheria: laser, alarme e a gaveta do caixa |
-| Página, 3ª | `pagina_invasao.png` | personagem grande: o vizinho foge com o diamante e o dono leva um susto |
-| Página, 4ª | `pagina_roubo.png` | personagem grande: o ladrão com o saco, o policial atrás e o +$1.000.000 |
-| Página, 1ª depois de 6 de janeiro | `pagina_roubo_pt.png` | a mesma cena com o nome |
-| A mesma em inglês | `pagina_roubo_en.png` | com ROB THE AVENUE |
-| Anúncio, de noite | `pagina_fuga.png` | a fuga: polícia atrás, avenida e o nome |
-| A mesma em inglês | `pagina_fuga_en.png` | com ROB THE AVENUE |
-| Guardada | `pagina_base.png` | a primeira base: cheia, com três vizinhos levando o dinheiro |
-| Tela de carregamento | `capa_carregando.png` | sem texto; no jogo é a imagem `capa_carregando` do AssetIds |
+| Ícone (512 x 512) | `novas/icone_pt.png` | o ladrão de corpo de blocos com o saco de dinheiro, o letreiro da avenida e a luz da polícia atrás |
+| Ícone em inglês | `novas/icone_en.png` | o mesmo com ROB THE AVENUE |
+| Página, 1ª (até 6 de janeiro) | `novas/capa_natal_pt.png` | a praça com neve, a árvore acesa e o ladrão com o saco de presentes |
+| Página, 2ª (a 1ª depois de 6 de janeiro) | `novas/capa_fuga_pt.png` | a fuga: o ladrão corre na frente do letreiro, três policiais e a viatura atrás |
+| Página, 3ª | `novas/capa_salto_pt.png` | o assalto: ele salta para fora da joalheria com o diamante |
+| Página, 4ª | `novas/capa_casa_pt.png` | a casa: ele em cima do dinheiro, com a máquina jogando notas |
+| As mesmas em inglês | `novas/capa_*_en.png` | com ROB THE AVENUE |
+| Anúncio (16:9) | as quatro capas | o Roblox mostra todas por igual e deixa desligar as que renderem menos |
+| Tela de carregamento | `entrada/entrada_*.png` | a foto do letreiro com as letras apagadas, e as letras acesas soltas |
+| Guardado | `novas/icone_sem.png` | o ícone sem o nome |
+| Guardadas, com o nome antigo ou o desenho antigo | `icone*.png`, `pagina_*.png`, `capa_carregando.png` | as de antes de 25/12 |
 
 São desenhos feitos com os nossos modelos, não fotos do jogo. O Roblox pede que a página mostre o que o jogador encontra, então vale pôr também 2 ou 3 fotos tiradas dentro do jogo depois delas.
 
@@ -122,6 +113,20 @@ São desenhos feitos com os nossos modelos, não fotos do jogo. O Roblox pede qu
 Dá para fazer nome, descrição, ícone e imagens pela Open Cloud, a API que já usamos para publicar. A chave precisa das permissões `universe.place:write` (nome e descrição) e `asset:write` (ícone e imagens). Nada foi enviado.
 
 ## Refazer as imagens
+
+As novas (`novas/`) saem do mapa do jogo pelo Cycles; as pastas que o `novas.py` precisa estão escritas no começo dele:
+
+```bash
+python3 novas.py icone|fuga|salto|casa|natal|entrada pt en
+```
+
+As imagens do carregamento saem das fotos `novas/entrada_*.png` (rode de avenida/):
+
+```bash
+python3 art/capa/entrada.py art/capa/novas art/capa/entrada
+```
+
+As antigas:
 
 ```bash
 python3 capa.py

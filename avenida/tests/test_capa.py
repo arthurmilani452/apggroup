@@ -24,9 +24,14 @@ TAMANHOS = {
     "pagina_noel_en.png": (1920, 1080),
     "capa_carregando.png": (1920, 1080),
 }
+# as de 25/12: o mapa do jogo no Cycles, com o nome novo; são as que vão para a página e para o anúncio
+NOVAS = {
+    **{f"novas/icone_{n}.png": (512, 512) for n in ("pt", "en", "sem")},
+    **{f"novas/capa_{c}_{n}.png": (1920, 1080) for c in ("fuga", "salto", "casa", "natal") for n in ("pt", "en")},
+}
 
 
-@pytest.mark.parametrize("nome,tamanho", TAMANHOS.items())
+@pytest.mark.parametrize("nome,tamanho", {**TAMANHOS, **NOVAS}.items())
 def test_imagem(nome, tamanho):
     arquivo = CAPA / nome
     assert arquivo.stat().st_size < 8_000_000
@@ -40,21 +45,22 @@ def test_pagina_descreve_o_beta_nas_duas_linguas():
     texto = (CAPA / "pagina.md").read_text(encoding="utf-8")
     assert "**[BETA] Roube a Avenida**" in texto and "`[BETA] Rob the Avenue`" in texto
     assert "Avenida do Assalto" not in texto and "Heist Avenue" not in texto  # o nome de antes não sobra em lugar nenhum da página
-    blocos = re.findall(r"```\n(.*?)```", texto, re.S)
-    assert len(blocos) == 4
-    juntos, portugues, ingles, natal = blocos
-    # o Roblox corta em 1000 (e conta cada emoji como duas letras): a de colar vai junto com a linha de Natal
-    assert all(len(b.encode("utf-16-le")) // 2 <= 1000 for b in (natal + "\n" + juntos, portugues, ingles))
+    blocos = [b for tipo, b in re.findall(r"^```(\w*)\n(.*?)^```", texto, re.S | re.M) if not tipo]
+    assert len(blocos) == 3
+    juntos, portugues, ingles = blocos
+    # o Roblox corta em 1000 (e conta cada emoji como duas letras): a de colar já leva a linha de Natal
+    assert all(len(b.strip().encode("utf-16-le")) // 2 <= 1000 for b in blocos)
     assert "BETA" in juntos and "ainda está crescendo" in juntos and "still growing" in juntos
     assert "BETA" in portugues and "BETA" in ingles
-    assert "6 de janeiro" in natal and "January 6" in natal
+    assert "6 de janeiro" in juntos and "January 6" in juntos
 
 
 def test_pagina_cita_so_arquivos_que_existem():
     texto = (CAPA / "pagina.md").read_text(encoding="utf-8")
-    citados = set(re.findall(r"`(\w+\.png)`", texto))
-    assert citados == set(TAMANHOS)
-    assert all((CAPA / nome).is_file() for nome in citados)
+    citados = re.findall(r"`([\w/*]+\.png)`", texto)
+    achados = {f.relative_to(CAPA).as_posix() for nome in citados for f in CAPA.glob(nome)}
+    assert all(any(CAPA.glob(nome)) for nome in citados)  # nenhum nome sem arquivo
+    assert achados >= {*TAMANHOS, *NOVAS}  # e nenhuma imagem fora da lista
 
 
 def test_a_letra_leva_a_licenca():
