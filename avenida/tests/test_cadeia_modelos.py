@@ -179,7 +179,7 @@ def test_cell_labels_and_moving_parts():
 
 
 def test_cell_room():
-    """Por dentro 12 x 12 x 9, livre no meio; a porta fica do lado -Z e o corredor vai até -12, com o lugar do Sargento vazio."""
+    """Por dentro 12 x 12 x 9, livre no meio; a porta fica do lado -Z e a parede do fundo do corredor em -12, com o lugar do Sargento vazio."""
     m = build("Cela")
     wall = [p for p in points(m, "Parede", "Teto") if p.z > -5.8]
     assert not [p for p in wall if abs(p.x) < 5.7 and p.z < 5.2 and 0.4 < p.y < 8.3], "a parede entra na cela"
@@ -187,18 +187,60 @@ def test_cell_room():
     assert near((lo[0], hi[0]), (-6.2, 6.2), 0.25) and 9 <= hi[1] <= 9.7, (lo, hi)
     door = box(points(m, "Grade"))
     assert door[0][2] >= -7 and door[1][2] <= -5.9 and door[0][1] >= -0.05 and door[1][1] <= 8.2, door
-    lo, hi = box(points(m, "Corredor"))
-    assert abs(lo[2] + 12) <= 0.1 and hi[2] <= -6, (lo, hi)
+    end = {round(f.calc_center_median().z, 2) for g in m.groups.values() if g["label"] == "Corredor" for f in g["bm"].faces if f.normal.z > 0.99 and f.calc_area() > 20}
+    assert end == {-12.0} and box(points(m, "Corredor"))[1][2] <= -6, end
     assert not [p for p in points(m, "Corredor") if abs(p.x - 0.15) < 1.6 and -11.4 < p.z < -6.7 and 0.05 < p.y < 5], "o Sargento dorme ali"
+
+
+def test_no_void_behind_the_hall():
+    """A parede do fundo só tem o lado de dentro: a câmera que chega e que foge olha através dela, de longe. Nem numa tela de celular comprida nem
+    numa de tablet aparece o vazio em volta do corredor."""
+    pytest.importorskip("bpy")
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    m = build("Cela")
+    pts, polys, normals = [], [], []
+    for g in m.groups.values():
+        for f in g["bm"].faces if g["label"] not in ("Pivot", "Grade", "Luminaria", "Lampada") else ():
+            polys.append(list(range(len(pts), len(pts) + len(f.verts))))
+            pts += [v.co.copy() for v in f.verts]
+            normals.append(f.normal.copy())
+    tree = BVHTree.FromPolygons(pts, polys)
+
+    def seen(eye, way):
+        for _ in range(12):
+            hit, _, i, _ = tree.ray_cast(eye, way)
+            if hit is None or way.dot(normals[i]) < 0:
+                return hit is not None
+            eye = hit + way * 0.002  # o verso não é desenhado: o olhar segue
+        return False
+    for eye, target, fov in (((1.6, 5.5, -21.6), (0.2, 3.9, -6), 38), ((-1.41, 3.81, -18.4), (0.3, 3.4, -6), 41), ((1.5, 5.2, -20.6), (0.4, 4.2, -6), 38)):
+        front = (Vector(target) - Vector(eye)).normalized()
+        right = front.cross(Vector((0, 1, 0))).normalized()
+        up = right.cross(front)
+        for aspect in (4 / 3, 16 / 9, 19.5 / 9):
+            tall = math.tan(math.radians(fov if aspect > 1.5 else fov * 1.3) / 2)
+            rays = [(front + right * (u / 20 * tall * aspect) + up * (v / 20 * tall)).normalized() for u in range(-19, 20, 2) for v in range(-19, 20, 2)]
+            void = sum(not seen(Vector(eye), way) for way in rays)
+            assert void <= 0.005 * len(rays), (eye, aspect, void, len(rays))
 
 
 def test_loose_tile():
     """O ladrilho: 2,2 x 2,2 em (3, 0, 1), rente ao chão e um tico torto (é o solto), com o buraco de terra embaixo e nada em cima."""
     m = build("Cela")
+    import bmesh
+    from mathutils import Vector
+
     lo, hi = box(points(m, "Ladrilho"))
     assert near(lo[0:1] + lo[2:], (1.9, -0.1), 0.06) and near(hi[0:1] + hi[2:], (4.1, 2.1), 0.06) and abs(hi[1] - 0.06) <= 0.05, (lo, hi)
     hole = box(points(m, "Buraco"))
-    assert hole[0][1] <= -1.5 and hole[1][1] <= 0.1 and hole[0][0] >= 1.4 and hole[1][0] <= 4.6, hole
+    assert hole[0][1] <= -1.5 and hole[1][1] <= -0.15 and hole[0][0] >= 1.2 and hole[1][0] <= 4.8, hole  # a beirada passa por baixo das lajes em volta
+    rim = [f for g in m.groups.values() if g["label"] == "Buraco" for f in g["bm"].faces]
+    for sx in (-1, 1):
+        for sz in (-1, 1):  # nos quatro cantos do vão (o buraco é redondo, o ladrilho é quadrado) há terra, e não o vazio
+            x, z = 3 + sx * 1.18, 1 + sz * 1.18
+            assert any(bmesh.geometry.intersect_face_point(f, Vector((x, f.calc_center_median().y, z))) for f in rim if f.normal.y > 0.5), (x, z)
     over = [p for p in points(m) if 1.9 < p.x < 4.1 and -0.1 < p.z < 2.1 and 0.15 < p.y < 7]
     assert not over, over[:3]
     flower = box(points(build("TampaFlor")))

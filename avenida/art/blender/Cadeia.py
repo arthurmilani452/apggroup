@@ -49,6 +49,7 @@ RISCOS = ((4.2, 2.5, 5.9), (2.9, 2.5))  # o meio da pedra lisa dos risquinhos (o
 POSTER = (4.15, 6.35, 5.84)
 POMBO = (-0.43, 4.33, 6.62)  # o pé do pombo no peitoril (olha para -Z)
 LUZ = (0.0, 6.7, -9.4)  # a lâmpada do corredor
+FIM = -24.25  # a parede do fundo do corredor fica em z = -12 e só tem o lado de dentro: a câmera que olha de trás dela ainda vê piso, parede e teto até aqui
 BARROTES = 6  # as barras da porta: poucas e gordas, com lugar para a vara passar e para ver o cachorro
 VIEW = (0.5, 0.35, -1.4)
 
@@ -233,6 +234,11 @@ def pombo(m):
         p, n = on_ball(cc, ch, (s * 0.36, 0.06, -1), 0.048)
         q.dome("Pombo", TINTA, 0.042, 0.02, pos=p, rot=aim(n), segments=6, rings=1)
     q.limb("Pombo", LARANJA, (0, 0.72, -0.35), (0, 0.67, -0.5), 0.07, 0.02, segments=5, rings=1)
+    # de costas (a cena do serrote é vista da rua) ele continua mascarado: a fita, o nó e as duas pontas
+    q.aberta("Pombo", TINTA, shape_retalho, frente=[[on_ball(cc, ch, (math.sin(math.radians(a)), lat, -math.cos(math.radians(a))), 0.014)[0] for a in range(90, 271, 36)] for lat in (-0.06, 0.26)], para=(0, 0, 1))
+    q.dome("Pombo", TINTA, 0.065, 0.06, pos=(0, 0.815, 0.14), rot=(90, 0, 0), segments=6, rings=1)
+    for s in (-1, 1):
+        q.prism("Pombo", TINTA, [(0, 0.03), (s * 0.24, -0.13), (s * 0.13, -0.24)], 0.03, (0, 0.81, 0.17), (-14, 0, 0), plane="XY")
 
 
 def shape_x(bm, tam, larg, alto):
@@ -283,7 +289,7 @@ def piso(m):
 
     def volta(r, y, torto=0.0, n=12):
         return [(r * (1 + torto * math.sin(3.1 * i)) * math.cos(2 * math.pi * (i + 0.5) / n), y, r * (1 + torto * math.sin(2.3 * i)) * math.sin(2 * math.pi * (i + 0.5) / n)) for i in range(n)]
-    for cor, aneis in ((TERRA, [volta(1.62, -0.19), volta(1.12, -0.24, 0.05), volta(1.0, -0.7, 0.07)]), (TERRA2, [volta(1.0, -0.7, 0.07), volta(0.96, -1.5, 0.06)]),
+    for cor, aneis in ((TERRA, [volta(1.78, -0.19), volta(1.12, -0.24, 0.05), volta(1.0, -0.7, 0.07)]), (TERRA2, [volta(1.0, -0.7, 0.07), volta(0.96, -1.5, 0.06)]),
                        (TERRA3, [volta(0.96, -1.5, 0.06), volta(0.86, -2.7, 0.04)])):
         g.aberta("Buraco", cor, shape_aneis, aneis=aneis, dentro=True)
     g.aberta("Buraco", C("1C100E"), shape_piso, pontos=volta(0.86, -2.7, 0.04))
@@ -342,7 +348,11 @@ def beliche(m):
     for andar, (y, cores) in enumerate(zip((1.36, 5.36), listras)):
         bloco(q, "Beliche", MOSTARDA, (0.2, 0.46, z1 - z0 - 0.1), (x1, y + 0.12, zm), r=0.08)
         q.box("Beliche", MOSTARDA, (0.2, 0.46, z1 - z0 - 0.1), (x0, y + 0.12, zm))
-        q.box("Beliche", MADEIRA2, (x1 - x0, 0.12, z1 - z0 - 0.3), (xm, y, zm))
+        plano(q, "Beliche", cores[0], [[(x0, y + 0.1, z0 + 0.17), (x1, y + 0.1, z0 + 0.17), (x1, y + 0.1, z1 - 0.17), (x0, y + 0.1, z1 - 0.17)]], (0, -1, 0))  # o pano de baixo do colchão
+        for i in range(5 * andar):  # as ripas do de cima, que quem está deitado embaixo passa a noite contando
+            z = z0 + 0.8 + i * (z1 - z0 - 1.6) / 4
+            for cantos, para in (([(-0.18, -0.06), (0.18, -0.06)], (0, -1, 0)), ([(-0.18, -0.06), (-0.18, 0.1)], (0, 0, -1))):
+                plano(q, "Beliche", MOSTARDA, [[(x0, y + v, z + w) for w, v in cantos] + [(x1, y + v, z + w) for w, v in cantos[::-1]]], para)
         colchao(Q(q, (xm + 0.02, y + 0.1, zm)), "Beliche", cores, z1 - z0 - 0.35, x1 - x0 - 0.12, 0.8)
         fofo(q, "Beliche", BRANCO, (1.95, 0.66, 1.2), (xm, y + 1.08, z1 - 0.95), (-14, 6 - 14 * andar, 0), k=2.7, n=3 - andar)
     # os remendos da beirada, virados para a cela
@@ -509,15 +519,15 @@ def corredor(m):
     procurando, o filtro de barro no banquinho e a tigela do Sargento."""
     q = Q(m, label="Corredor")
     lado, z0, z1 = DENTRO + 0.2, -6.75, -12.0
-    # o piso xadrez
-    n, fundo = 8, 3
-    dx, dz = 2 * lado / n, (z0 - z1) / fundo
-    for par, cor in enumerate((C("D8604A"), C("FFE7C2"))):
-        plano(q, "Corredor", cor, [[(-lado + dx * i, 0, z1 + dz * j), (-lado + dx * (i + 1), 0, z1 + dz * j), (-lado + dx * (i + 1), 0, z1 + dz * (j + 1)), (-lado + dx * i, 0, z1 + dz * (j + 1))]
-                                   for i in range(n) for j in range(fundo) if (i + j) % 2 == par], (0, 1, 0))
+    # o piso xadrez: o vermelhão por cima do creme
+    n, fundo = 8, round((z0 - FIM) / 1.75)
+    dx, dz = 2 * lado / n, (FIM - z0) / fundo
+    plano(q, "Corredor", C("FFE7C2"), [[(-lado, 0, z0), (lado, 0, z0), (lado, 0, FIM), (-lado, 0, FIM)]], (0, 1, 0))
+    plano(q, "Corredor", C("D8604A"), [[(-lado + dx * i, 0.015, z0 + dz * j), (-lado + dx * (i + 1), 0.015, z0 + dz * j), (-lado + dx * (i + 1), 0.015, z0 + dz * (j + 1)), (-lado + dx * i, 0.015, z0 + dz * (j + 1))]
+                                       for i in range(n) for j in range(fundo) if (i + j) % 2 == 0], (0, 1, 0))
     # as paredes: a tinta a óleo embaixo, o creme em cima, o friso e o rodapé de madeira (só a face de dentro, como o resto)
     meio = 3.7
-    for a, b, para in (((-lado, z1), (lado, z1), (0, 0, 1)), ((-lado, z0), (-lado, z1), (1, 0, 0)), ((lado, z1), (lado, z0), (-1, 0, 0))):
+    for a, b, para in (((-lado, z1), (lado, z1), (0, 0, 1)), ((-lado, z0), (-lado, FIM), (1, 0, 0)), ((lado, FIM), (lado, z0), (-1, 0, 0))):
         for cor, y0, y1, sai in ((C("2FA79B"), 0, meio, 0), (C("FFEFD0"), meio, ALTO + 0.1, 0), (C("1D7A72"), meio - 0.1, meio + 0.1, 0.02), (MADEIRA2, 0.0, 0.5, 0.02)):
             dx_, dz_ = para[0] * sai, para[2] * sai
             plano(q, "Corredor", cor, [[(a[0] + dx_, y0, a[1] + dz_), (b[0] + dx_, y0, b[1] + dz_), (b[0] + dx_, y1, b[1] + dz_), (a[0] + dx_, y1, a[1] + dz_)]], para)
@@ -559,13 +569,13 @@ def grade(m):
     q = Q(m, (0, 0, GRADE_Z), label="Grade")
     xs = [-vx + 0.56 + (2 * vx - 1.12) * i / (BARROTES - 1) for i in range(BARROTES)]
     for x in xs:
-        q.cylinder("Grade", FERRO, vy - 0.12, 0.19, (x, vy / 2 + 0.02, 0), segments=8, **METAL)
+        q.aberta("Grade", FERRO, k.shape_torno, pos=(x, 0, 0), perfil=[(0.19, 0.08), (0.19, vy - 0.04)], seg=8, base=True, topo=False, **METAL)
         q.aberta("Grade", FERRO2, k.shape_torno, pos=(x, 0.02, 0), perfil=[(0.22, 0.0), (0.28, 0.12), (0.2, 0.26)], seg=8, topo=False, **METAL)
     for y in (0.62, 3.55, 7.25):
         bloco(q, "Grade", FERRO2, (2 * vx - 0.12, 0.42, 0.32), (0, y, 0), r=0.1, material="Metal")
         for i, x in enumerate(xs):
             for s in (-1, 1):
-                q.dome("Grade", ACO2, 0.11, 0.07, pos=(x, y, s * 0.15), rot=(s * 90, 0, 0), segments=6, rings=1, **METAL)
+                q.dome("Grade", ACO2, 0.115, 0.07, pos=(x, y, s * 0.15), rot=(s * 90, 0, 0), segments=5, rings=1, **METAL)
     # a fechadura: o olho fechado é o do cachorro que devia tomar conta dela
     g = Q(q, ((xs[-1] + xs[-2]) / 2 + 0.05, 3.55, 0.0))
     bloco(g, "Grade", OURO, (1.2, 1.36, 0.42), r=0.16, segments=2)
@@ -580,7 +590,7 @@ def teto(m):
     q = Q(m, label="Teto")
     lado = DENTRO + 0.2
     plano(q, "Teto", C("6A74AC"), [[(-lado, ALTO, lado), (lado, ALTO, lado), (lado, ALTO, -6.9), (-lado, ALTO, -6.9)]], (0, -1, 0))
-    plano(q, "Teto", C("E9D3AC"), [[(-lado, ALTO, -6.9), (lado, ALTO, -6.9), (lado, ALTO, -12.0), (-lado, ALTO, -12.0)]], (0, -1, 0))
+    plano(q, "Teto", C("E9D3AC"), [[(-lado, ALTO, -6.9), (lado, ALTO, -6.9), (lado, ALTO, FIM), (-lado, ALTO, FIM)]], (0, -1, 0))
     for z in (-2.9, 2.2):
         bloco(q, "Teto", MADEIRA2, (2 * lado - 0.1, 0.62, 0.8), (0, ALTO - 0.12, z), r=0.14, material="Wood")
 
@@ -672,7 +682,7 @@ def sargento():
     q.aberta("Corpo", VERMELHO, shape_aneis, aneis=[volta(-0.7, 0.86, 1.13, 0.83, 14), volta(-0.74, 0.96, 1.14, 0.92, 14), volta(-0.92, 0.93, 1.14, 0.89, 14), volta(-0.96, 0.78, 1.14, 0.76, 14)])
     for s in (-1, 1):
         # a coxa gorda e o pé de trás, com os dedos
-        q.sphere("Corpo", PELAGEM, 1.0, pos=(s * 0.84, 0.56, 1.16), rot=(0, s * 8, 0), scale=(0.36, 0.56, 0.68), segments=11, rings=7)
+        q.sphere("Corpo", PELAGEM, 1.0, pos=(s * 0.84, 0.56, 1.16), rot=(0, s * 8, 0), scale=(0.36, 0.56, 0.68), segments=10, rings=7)
         fofo(q, "Corpo", PELAGEM3, (0.46, 0.36, 0.86), (s * 0.95, 0.18, 0.62), (0, s * 8, 0), k=2.6, n=3)
         # a manga curta da farda, a pata da frente esticada e os dedos
         om, oh = (s * 0.86, 0.7, -0.42), (0.33, 0.5, 0.5)
@@ -705,8 +715,10 @@ def sargento():
     fofo(h, "Cabeca", PELAGEM2, (0.92, 0.4, 0.8), (0, 0.42, -1.6), k=2.8, n=3)
     for s in (-1, 1):
         h.limb("Cabeca", BRANCO, (s * 0.25, 0.46, -1.98), (s * 0.27, 0.72, -2.06), 0.095, 0.035, segments=6, rings=1)
-    # a língua que escapou de um lado
-    h.tube("Cabeca", C("FF7F92"), [(0.44, 0.58, -1.86), (0.52, 0.48, -2.02), (0.54, 0.3, -2.05)], [0.12, 0.14, 0.1], segments=7, cap_rings=1)
+    # a língua que escapou de um lado: larga, mole, com o risco no meio
+    g = Q(h, (0.52, 0.5, -1.99), (9, 0, 9))
+    g.sphere("Cabeca", C("FF7F92"), 1.0, pos=(0, -0.05, 0), scale=(0.155, 0.27, 0.1), segments=9, rings=6)
+    g.dome("Cabeca", C("E0566F"), 0.03, 0.02, pos=(0, -0.05, -0.092), rot=(-90, 0, 0), scale=(1, 1, 5.2), segments=6, rings=1)
     # a ruga gorda em cima do nariz e o nariz
     h.tube("Cabeca", PELAGEM2, [(-0.42, 1.3, -1.6), (-0.2, 1.36, -1.8), (0.0, 1.35, -1.85), (0.2, 1.36, -1.8), (0.42, 1.3, -1.6)], [0.07, 0.12, 0.13, 0.12, 0.07], segments=7, cap_rings=1)
     h.sphere("Cabeca", TINTA, 1.0, pos=(0, 1.14, -1.92), rot=(-8, 0, 0), scale=(0.29, 0.19, 0.18), segments=11, rings=7)
@@ -716,14 +728,14 @@ def sargento():
         c = (s * OLHO_C[0], OLHO_C[1], OLHO_C[2])
         # o olho, que só aparece quando a pálpebra sobe: ele acorda bravo
         h.dome("Cabeca", BRANCO, OLHO_H[0], OLHO_H[2], pos=c, rot=(-90, 0, 0), scale=(1, 1, OLHO_H[1] / OLHO_H[0]), segments=14, rings=3)
-        d = (-s * 0.1, 0.02, -1)
+        d = (-s * 0.1, 0.07, -1)
         r = OLHO_H[0] * 0.56
         p, n = on_ball(c, OLHO_H, d, -0.04)  # rente à bola: a pálpebra fechada passa por cima dela sem encostar
         h.dome("Cabeca", TINTA, r, 0.056, pos=p, rot=aim(n), segments=12, rings=2)
         g, gn = on_ball(c, OLHO_H, (d[0] - 0.2, d[1] + 0.22, -1), 0.006)
         h.dome("Cabeca", BRANCO, 0.36 * r, 0.018, pos=g, rot=aim(gn), segments=6, rings=1)
         # a linha onde as pálpebras se encontram: um sorriso virado para baixo
-        linha = lambda a: -34 * math.cos(math.radians(a)) + 4  # noqa: E731
+        linha = lambda a: -23 * math.cos(math.radians(a)) + 5  # noqa: E731
         lados = [-90 + 22.5 * i for i in range(9)]
         h.aberta("Cabeca", PELAGEM, shape_casca, c=c, h=OLHO_H, lados=lados, altos=[lambda a: -88, lambda a: (linha(a) - 88) / 2, lambda a: linha(a) + 2], fora=0.03, dobra=0.0)
         g = Q(h, label=label)
@@ -735,7 +747,7 @@ def sargento():
             lo, la = math.radians(a), math.radians(linha(a) - 1)
             e = 0.06
             cilio.append((c[0] + (OLHO_H[0] + e) * math.sin(lo) * math.cos(la), c[1] + (OLHO_H[1] + e) * math.sin(la), c[2] - (OLHO_H[2] + e) * math.cos(lo) * math.cos(la)))
-        g.tube(label, BIGODE, cilio, [0.014, 0.03, 0.038, 0.042, 0.038, 0.03, 0.014], segments=4, cap_rings=1)
+        g.tube(label, BIGODE, cilio, [0.016, 0.034, 0.044, 0.048, 0.044, 0.034, 0.016], segments=4, cap_rings=1)
         # a sobrancelha de quem manda, brava até dormindo
         h.tube("Cabeca", BIGODE, [(s * 0.17, 1.76, -1.72), (s * 0.44, 1.9, -1.68), (s * 0.76, 1.86, -1.42)], [0.07, 0.11, 0.045], segments=6, cap_rings=1)
     # o bigodão: cada lado sai de baixo do nariz, deita em cima da papada e enrola na ponta
@@ -756,7 +768,7 @@ def sargento():
     g.label = "Quepe"
     g.aberta("Quepe", FARDA2, k.shape_torno, perfil=[(0.68, -0.14), (0.7, 0.0), (0.69, 0.36)], seg=16, topo=False, scale=(1, 1, 0.96))
     g.aberta("Quepe", FARDA, k.shape_torno, pos=(0, 0.18, 0.0), rot=(8, 0, 0), perfil=[(0.7, -0.03), (0.84, 0.1), (0.94, 0.28), (0.88, 0.41), (0.0, 0.46)], seg=16, scale=(1, 1, 0.96))
-    g.torus("Quepe", OURO, 0.715, 0.035, pos=(0, 0.17, 0), scale=(1, 1, 0.96), segments=16, tube_segments=4, **METAL)
+    g.torus("Quepe", OURO, 0.715, 0.038, pos=(0, 0.17, 0), scale=(1, 1, 0.96), segments=16, tube_segments=3, **METAL)
     # a pala preta: a meia-lua que desce
     aba = [[(r * math.sin(math.radians(a)), y - 0.1 * (1 - math.cos(math.radians(a))), -r * 0.96 * math.cos(math.radians(a)) - e * math.cos(math.radians(a)) ** 2) for a in range(-72, 73, 18)]
            for r, y, e in ((0.68, 0.12, 0.0), (0.72, 0.07, 0.2), (0.74, -0.02, 0.36))]
