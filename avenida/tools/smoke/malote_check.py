@@ -32,7 +32,7 @@ def client_source(name):
 
 
 def build_script():
-    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Registry", "Models", "Pace", "Carry")]
+    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Registry", "Models", "Pace", "Indoors", "Carry")]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
