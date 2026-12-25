@@ -18,7 +18,7 @@ import os
 import re
 
 import common
-from common import CYL, part
+from common import BOXES, CYL, part
 from decor import FACE_FRONT, FONT_FAT, SIZING_PPS
 from placas import _spins
 from rbxlx import CF, Color, Inst, Int, Token, UDim2
@@ -81,6 +81,12 @@ class _Pig:
         wx, wz = at(x, z)
         p = part(name, size, CF(wx, FLOOR + y, wz, _turned(*turn)), color, material, shape=shape, collide=False, CanTouch=False, CanQuery=False,
                  CastShadow=max(size) >= 2, **kw)
+        # para o teste de cintilação: o ovo é redondo (não tem face reta), e a peça reta entra na conta com o giro dela
+        spot = BOXES[-1]
+        if children:
+            BOXES[-1] = (*spot[:4], "round")
+        elif spot[4] == "other" and not turn[0] and not turn[2]:
+            BOXES[-1] = (*spot[:3], TURN + turn[1], None)
         for child in children:
             p.add(child)
         self.m.add(p)
@@ -119,8 +125,9 @@ def build():
     p.disc("Pedestal", 4.84, 0.1, 0, 0.75, 0, GOLD, material="Metal")
     p.egg("Pedestal", (4.6, 1.0, 4.4), 0, 1.02, 0.05, VELVET)
     w, h = PLATE["size"]
-    for name, dx, dh, color, z in (("Placa", w + 0.16, h + 0.16, GOLD, -2.42), ("Placa", w, h, CREAM, -2.45)):  # de cantos redondos: um miolo e duas pontas
-        p.put(name, (dx - dh, dh, 0.12), 0, PLATE["y"], z, color, (0, 0, 0))
+    # de cantos redondos: um miolo e duas pontas (o da frente 0,02 mais curto: as pontas dos dois, dentro das bolinhas, não ficam no mesmo plano)
+    for name, dx, dh, color, z, less in (("Placa", w + 0.16, h + 0.16, GOLD, -2.42, 0), ("Placa", w, h, CREAM, -2.45, 0.02)):
+        p.put(name, (dx - dh - less, dh, 0.12), 0, PLATE["y"], z, color, (0, 0, 0))
         for k in (-1, 1):
             p.disc(name, dh, 0.12, k * (dx - dh) / 2, PLATE["y"], z, color, facing=True)
     text = p.put("PlacaTexto", (w - 0.2, h, 0.05), 0, PLATE["y"], PLATE["front"] + 0.025, CREAM, (0, 0, 0), transparency=1)
@@ -136,8 +143,8 @@ def build():
     # a barriga: o disco com o aro dourado, a moldura comprida e as quatro janelas
     p.egg("Barriga", (4.84, 3.0, 1.3), 0, 2.98, -1.12, GOLD)
     p.egg("Barriga", (4.62, 2.8, 1.5), 0, 2.98, -1.14, CHINA)
-    for size, color, z, deep in ((1.42, GOLD, -1.56, 0.66), (1.24, NAVY, -1.6, 0.66)):
-        p.put("Barriga", (3.08, size, deep), 0, WINDOWS["y"], z, color, (0, 0, 0))
+    for size, color, z, deep, wide in ((1.42, GOLD, -1.56, 0.66, 3.08), (1.24, NAVY, -1.6, 0.66, 3.06)):
+        p.put("Barriga", (wide, size, deep), 0, WINDOWS["y"], z, color, (0, 0, 0))
         for k in (-1, 1):
             p.disc("Barriga", size, deep, k * 1.54, WINDOWS["y"], z, color, facing=True)
     for i, x in enumerate(WINDOWS["x"], 1):

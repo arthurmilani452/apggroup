@@ -65053,7 +65053,9 @@ task.spawn(function()
 	if not ok then
 		warn("[ClientMain] CodeGame falhou:", err)
 	end
-	ok, err = pcall(function() -- os porquinhos que ela ganhou, em cima do cofre da casa
+end)
+task.spawn(function() -- os porquinhos que ela ganhou, em cima do cofre da casa
+	local ok, err = pcall(function()
 		(require(script.Parent:WaitForChild("CodeHome")) :: any).Start()
 	end)
 	if not ok then
@@ -132339,7 +132341,7 @@ return ZoneTitle
             <bool name="CastShadow">false</bool>
             <Color3uint8 name="Color3uint8">16774878</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>1.78</X><Y>0.6</Y><Z>0.12</Z></Vector3>
+            <Vector3 name="size"><X>1.76</X><Y>0.6</Y><Z>0.12</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
@@ -132768,7 +132770,7 @@ return ZoneTitle
             <bool name="CastShadow">true</bool>
             <Color3uint8 name="Color3uint8">2042454</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>3.08</X><Y>1.24</Y><Z>0.66</Z></Vector3>
+            <Vector3 name="size"><X>3.06</X><Y>1.24</Y><Z>0.66</Z></Vector3>
             <token name="TopSurface">0</token>
           </Properties>
         </Item>
