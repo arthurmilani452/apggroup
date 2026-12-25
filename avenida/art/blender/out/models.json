@@ -53604,12 +53604,12 @@
   "part_centers": {
    "Agua_71828F": [
     -0.05,
-    0.029,
+    0.037,
     -0.63
    ],
    "Brilho_E6F1F8": [
     0.05,
-    0.035,
+    0.042,
     -0.595
    ],
    "Papel_FF8A70": [
@@ -53667,7 +53667,7 @@
   "part_centers": {
    "Agua_71828F": [
     -0.11,
-    0.029,
+    0.037,
     -0.265
    ],
    "Bicho_8A82A0": [
@@ -53677,7 +53677,7 @@
    ],
    "Brilho_E6F1F8": [
     -1.025,
-    0.04,
+    0.046,
     -0.558
    ],
    "Escuro_16141E": [
@@ -54110,7 +54110,7 @@
  },
  {
   "name": "RuaMeioFio",
-  "triangles": 192,
+  "triangles": 198,
   "limit": 220,
   "parts": [
    "Pedra_FAF8F2",
@@ -54130,7 +54130,7 @@
     0.0
    ],
    "Racha_8E90A0": [
-    2.86,
+    2.767,
     0.273,
     -0.053
    ],
@@ -54141,12 +54141,12 @@
    ]
   },
   "min": [
-   -10.14,
+   -10.1,
    -0.05,
    -1.5
   ],
   "max": [
-   10.14,
+   10.1,
    0.457,
    0.49
   ],
@@ -54156,18 +54156,18 @@
    -0.505
   ],
   "size": [
-   20.28,
+   20.2,
    0.507,
    1.99
   ],
-  "longest": 20.28,
+  "longest": 20.2,
   "pivot": true,
-  "drawn": 192,
+  "drawn": 198,
   "script": "RuaNova.py"
  },
  {
   "name": "RuaMeioFioCurto",
-  "triangles": 60,
+  "triangles": 66,
   "limit": 220,
   "parts": [
    "Pedra_FAF8F2",
@@ -54192,12 +54192,12 @@
    ]
   },
   "min": [
-   -2.64,
+   -2.6,
    -0.05,
    -1.5
   ],
   "max": [
-   2.64,
+   2.6,
    0.45,
    0.49
   ],
@@ -54207,18 +54207,18 @@
    -0.505
   ],
   "size": [
-   5.28,
+   5.2,
    0.5,
    1.99
   ],
-  "longest": 5.28,
+  "longest": 5.2,
   "pivot": true,
-  "drawn": 60,
+  "drawn": 66,
   "script": "RuaNova.py"
  },
  {
   "name": "RuaMeioFioCurtoNeon",
-  "triangles": 64,
+  "triangles": 70,
   "limit": 220,
   "parts": [
    "Friso_2A8699_Neon",
@@ -54249,12 +54249,12 @@
    ]
   },
   "min": [
-   -2.64,
+   -2.6,
    -0.05,
    -1.5
   ],
   "max": [
-   2.64,
+   2.6,
    0.45,
    0.49
   ],
@@ -54264,18 +54264,18 @@
    -0.505
   ],
   "size": [
-   5.28,
+   5.2,
    0.5,
    1.99
   ],
-  "longest": 5.28,
+  "longest": 5.2,
   "pivot": true,
-  "drawn": 64,
+  "drawn": 70,
   "script": "RuaNova.py"
  },
  {
   "name": "RuaMeioFioCurtoNobre",
-  "triangles": 64,
+  "triangles": 70,
   "limit": 220,
   "parts": [
    "Filete_FFC440_Metal",
@@ -54306,12 +54306,12 @@
    ]
   },
   "min": [
-   -2.64,
+   -2.6,
    -0.05,
    -1.5
   ],
   "max": [
-   2.64,
+   2.6,
    0.45,
    0.49
   ],
@@ -54321,18 +54321,18 @@
    -0.505
   ],
   "size": [
-   5.28,
+   5.2,
    0.5,
    1.99
   ],
-  "longest": 5.28,
+  "longest": 5.2,
   "pivot": true,
-  "drawn": 64,
+  "drawn": 70,
   "script": "RuaNova.py"
  },
  {
   "name": "RuaMeioFioNeon",
-  "triangles": 154,
+  "triangles": 160,
   "limit": 220,
   "parts": [
    "Friso_2A8699_Neon",
@@ -54363,12 +54363,12 @@
    ]
   },
   "min": [
-   -10.14,
+   -10.1,
    -0.05,
    -1.5
   ],
   "max": [
-   10.14,
+   10.1,
    0.45,
    0.49
   ],
@@ -54378,18 +54378,18 @@
    -0.505
   ],
   "size": [
-   20.28,
+   20.2,
    0.5,
    1.99
   ],
-  "longest": 20.28,
+  "longest": 20.2,
   "pivot": true,
-  "drawn": 154,
+  "drawn": 160,
   "script": "RuaNova.py"
  },
  {
   "name": "RuaMeioFioNobre",
-  "triangles": 149,
+  "triangles": 155,
   "limit": 220,
   "parts": [
    "Filete_FFC440_Metal",
@@ -54420,12 +54420,12 @@
    ]
   },
   "min": [
-   -10.14,
+   -10.1,
    -0.05,
    -1.5
   ],
   "max": [
-   10.14,
+   10.1,
    0.45,
    0.49
   ],
@@ -54435,13 +54435,13 @@
    -0.505
   ],
   "size": [
-   20.28,
+   20.2,
    0.5,
    1.99
   ],
-  "longest": 20.28,
+  "longest": 20.2,
   "pivot": true,
-  "drawn": 154,
+  "drawn": 160,
   "script": "RuaNova.py"
  },
  {
@@ -54559,7 +54559,7 @@
    ],
    "Sarjeta_AEB0BA_Concrete": [
     3.737,
-    0.044,
+    0.059,
     -3.737
    ]
   },
@@ -54634,7 +54634,7 @@
    ],
    "Sarjeta_AEB0BA_Concrete": [
     3.737,
-    0.044,
+    0.059,
     -3.737
    ]
   },
