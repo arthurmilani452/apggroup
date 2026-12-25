@@ -3016,6 +3016,12 @@ Config.Models = {
 	VovoSaia = 106848206601916,
 	VovoXale = 121612663392114,
 	Vulcao = 79549723127454,
+	-- a corrida (art/blender/Corrida.py): 0 = ainda não enviado
+	PorticoLargada = 0,
+	PorticoChegada = 0,
+	Podio = 0,
+	CronometroPlaca = 0,
+	CapivaraJuiza = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que

@@ -62,7 +62,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o povo da rua: as peças do corpo, que todos dividem, e o modelo de cada pessoa (soldado no R15)
            "Pedestres",
            # o portão das bases: as duas folhas que abrem e o cadeado mascarado
-           "Portoes"]
+           "Portoes",
+           # a corrida: os pórticos infláveis, o pódio, a capivara juíza, o cronômetro da praça e as peças da festa
+           "Corrida"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
