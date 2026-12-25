@@ -8,6 +8,8 @@
   GambaSucata   o gambá que vende: origem no chão entre os pés, frente para -Z, cada peça que se mexe num rótulo (Corpo, Cabeca, Oculos, BracoE no
                 lado +X, BracoD e Rabo), com os pontos de giro na plaza.GAMBA
   GambaSucataPerto  o mesmo boneco (mesmos rótulos, juntas e tamanho) com mais lados, para a cena da loja e o painel
+  LojaSucata    o ônibus por dentro, só para a cena da loja (StarterPlayerScripts/JunkScene), no quadro dele: a entrada à esquerda, a catraca (rótulo
+                Catraca), o balcão feito da frente de um carro, as armas (Arma1 a Arma6), as lâmpadas (Lampadas) e a alça que balança (PegaMao)
 
 Rodar: python3 avenida/art/blender/build_all.py FerroVelho"""
 import math
@@ -680,6 +682,198 @@ def gamba(perto=False):
     return m
 
 
+# -------------------------------------------------------------------------------------------------------------------------- o ônibus por dentro
+
+SALA, BORRACHA, BORRACHA2, CEU = C("FFF6E2"), C("3B4064"), C("555B86"), C("BFEBFF")
+MATO, NUVEM, MANGA = C("7FD36B"), C("FFFFFF"), C("FF9A4D")
+LOJA_X, LOJA_Z, LOJA_Y = 8.0, (-5.0, 7.5), 8.5  # a metade do comprimento, o fundo e a beirada da casca (passa da boca, Z = 4: a câmera recuada não vê a ponta), a altura
+CURVA = 1.6  # o canto redondo entre a parede do fundo e o teto
+AR_LOJA = [((-3.5, 4.4, 8.5), (0.2, 6.2, 13.4))]  # por onde a câmera da cena passa: dali não se vê o verso de nada
+ARMAS_LOJA = ((-.75, 5.8, 9, .98), (.4, 5.9, -8, .96), (1.45, 6.05, 6, .9), (4.5, 6.6, -7, .76), (5.45, 5.95, 6, .94), (6.62, 5.45, 10, .68))  # x, y, giro, tamanho
+
+
+def secao_loja(passos=5):
+    """A parede do fundo e o teto, do chão até a boca: (z, y)."""
+    zc, yc = LOJA_Z[0] + CURVA, LOJA_Y - CURVA
+    return [(zc - CURVA * math.cos(math.radians(90 * i / passos)), yc + CURVA * math.sin(math.radians(90 * i / passos))) for i in range(passos + 1)]
+
+
+def shape_costela(bm, x, linha, larg, alto):
+    """Uma costela do teto: a fita que acompanha a seção (z, y), saindo `alto` para dentro da sala."""
+    pts = [Vector((x, y, z)) for z, y in linha]
+    frente, tras = [], []
+    for i, p in enumerate(pts):
+        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        n = Vector((0, -d.z, d.y))  # para dentro: da parede para +Z, do teto para baixo
+        frente.append([bm.verts.new(p + n * alto + Vector((s * larg * .32, 0, 0))) for s in (-1, 1)])
+        tras.append([bm.verts.new(p + Vector((s * larg * .5, 0, 0))) for s in (-1, 1)])
+    for i in range(len(pts) - 1):
+        a, b, c, d = frente[i], frente[i + 1], tras[i], tras[i + 1]
+        bm.faces.new((a[0], a[1], b[1], b[0]))
+        bm.faces.new((c[0], a[0], b[0], d[0]))
+        bm.faces.new((a[1], c[1], d[1], b[1]))
+    bm.normal_update()
+
+
+def janela_loja(q, w, h):
+    """Uma janela de ônibus, de frente para +Z: a borracha, o vidro com a rua clara lá fora e a barra do vidro de correr."""
+    q.aberta("Janela", ESCURO, k.shape_moldura, fora=k.ret(-w / 2 - .22, w / 2 + .22, -h / 2 - .22, h / 2 + .22, .62, 3), dentro=k.ret(-w / 2, w / 2, -h / 2, h / 2, .42, 3), w0=0, w1=.2, borda=.3, costas=False)
+    q.aberta("Vidro", CEU, k.shape_leque, (0, 0, .03), pontos=[(u, v, 0) for u, v in k.ret(-w / 2 - .02, w / 2 + .02, -h / 2 - .02, h / 2 + .02, .42, 3)], para=(0, 0, 1), **NEON)
+    morro = [(-w / 2, -h / 2 + .1), (-w / 2, -h * .2), (-w * .3, -h * .1), (-w * .1, -h * .2), (w * .12, -h * .27), (w * .34, -h * .14), (w / 2, -h * .2), (w / 2, -h / 2 + .1)]
+    q.aberta("Mato", MATO, k.shape_leque, (0, 0, .05), pontos=[(u, v, 0) for u, v in morro], para=(0, 0, 1), **NEON)
+    for u, v, r in ((-.2, .1, .3), (.12, .16, .4), (.42, .09, .27)):
+        q.dome("Nuvem", NUVEM, r, .04, (u + w * .08, v + h * .1, .03), (90, 0, 0), (1, 1, .7), segments=9, rings=1, **NEON)
+    q.box("Janela", ACO, (w, .12, .12), (0, h * .24, .12), bevel=.04, **METAL)
+
+
+def poltrona(q):
+    """Um assento de ônibus de frente para +Z: a almofada gordinha, o encosto com a capa do alto e a alça amarela."""
+    q.slab("Banco", TURQ, lp.rounded_outline([(-.86, -.72), (.86, -.72), (.86, .72), (-.86, .72)], .34, 3), .5, (0, 1.55, 0), plane="XZ", bevel=.17, segments=2)
+    q.slab("Banco", TURQ, lp.rounded_outline([(-.84, -1.1), (.84, -1.1), (.84, 1.1), (-.84, 1.1)], .42, 3), .46, (0, 2.8, -.72), (-8, 0, 0), plane="XY", bevel=.17, segments=2)
+    q.slab("Capa", LARANJA, lp.rounded_outline([(-.7, -.34), (.7, -.34), (.7, .42), (-.7, .42)], .26, 2), .2, (0, 3.42, -.62), (-8, 0, 0), plane="XY", bevel=.08, segments=1)
+    q.tube("Ferro", AMARELO, [(-.52, 3.86, -.9), (-.44, 4.2, -.96), (0, 4.28, -.98), (.44, 4.2, -.96), (.52, 3.86, -.9)], .085, segments=6, cap_rings=1)
+    q.aberta("Pe", ACO2, k.shape_torno, (0, 0, 0), perfil=[(.5, 0), (.2, .16), (.17, 1.4)], seg=9, topo=False, **METAL)
+
+
+def catraca(m):
+    """A catraca de ônibus: a caixa vermelha com o pé e, girando em volta dela, os três braços (o rótulo Catraca)."""
+    q = Q(m, (-4.4, 0, 1.5))
+    q.aberta("CatracaPe", ACO2, k.shape_torno, perfil=[(.72, 0), (.7, .12), (.4, .22), (.3, .5), (.3, 1.1)], seg=14, topo=False, **METAL)
+    q.aberta("CatracaPe", VERMELHO, k.shape_torno, perfil=[(.3, 1.02), (.52, 1.12), (.56, 1.3), (.56, 2.86), (.5, 3.04), (.34, 3.1)], seg=16, topo=False)
+    q.aberta("CatracaPe", AMARELO, k.shape_torno, perfil=[(.57, 2.02), (.6, 2.08), (.6, 2.3), (.57, 2.36)], seg=16, topo=False)
+    q.dome("CatracaPe", ACO, .42, .3, (0, 3.06, 0), segments=14, rings=3, **METAL)
+    m.spin("Catraca", (-4.4, 0, 1.5), (0, 1, 0))
+    for a in (0, 120, 240):
+        g = Q(m, (-4.4, 0, 1.5), (0, a - 32, 0), label="Catraca")
+        g.tube("Catraca", ACO, [(.4, 2.62, 0), (1.5, 2.62, 0), (1.78, 2.5, 0), (1.88, 2.2, 0), (1.88, 1.8, 0), (1.78, 1.5, 0), (1.5, 1.38, 0), (.4, 1.38, 0)], .115, segments=7, cap_rings=1, **METAL)
+
+
+def balcao_loja(m):
+    """O balcão: a frente de um carro velho, de farol arregalado e sorriso na grade, com o tampo por cima."""
+    q = Q(m, (3.0, 0, -.6))
+    q.slab("Carro", VERMELHO, lp.rounded_outline([(-3.42, .62), (3.42, .62), (3.42, 2.98), (-3.42, 2.98)], [.4, .4, .95, .95], 4), 1.5, (0, 0, -.1), plane="XY", bevel=.3, segments=2)
+    for s in (-1, 1):  # as rodas, o farol com a pálpebra e a seta
+        q.cylinder("Roda", PNEU, .72, .82, (s * 2.72, .8, -.12), axis="X", segments=16)
+        g = Q(q, (s * 2.28, 2.0, .6))
+        g.aberta("Farol", ACO, k.shape_torno, (0, 0, 0), (90, 0, 0), perfil=[(.74, -.1), (.76, .1), (.68, .2), (.56, .2)], seg=18, topo=False, **METAL)
+        g.dome("Luz", LUZ, .58, .2, (0, 0, .14), (90, 0, 0), segments=18, rings=2, **NEON)
+        g.dome("Olho", ESCURO, .2, .06, (s * -.12, -.06, .3), (90, 0, 0), segments=11, rings=1)
+        g.aberta("Palpebra", LARANJA2, k.shape_grade, linhas=[[(r * math.cos(math.radians(t)), r * math.sin(math.radians(t)), z) for t in range(18 - s * 7, 163 - s * 7, 18)]
+                                                             for r, z in ((.8, .06), (.76, .3), (.42, .42))], para=(0, .3, 1))
+        q.dome("Seta", MANGA, .2, .1, (s * 3.1, 1.28, .62), (90, 0, 0), segments=10, rings=1, **NEON)
+    boca = [(-1.36, 2.2), (-1.44, 1.98), (-1.1, 1.62), (-.55, 1.4), (0, 1.34), (.55, 1.4), (1.1, 1.62), (1.44, 1.98), (1.36, 2.2), (.6, 2.02), (0, 1.97), (-.6, 2.02)]
+    q.aberta("Grade", ESCURO, k.shape_placa, (0, 0, .62), contorno=boca, fundo=.08, costas=False)
+    for t in (.3, .68):
+        q.tube("Grade", ACO, [(x, 1.98 - .64 * t - (.34 - .34 * abs(x / 1.3) ** 2) * (1 - .25 * t) + .28, .74) for x in (-1.25, -.85, -.4, 0, .4, .85, 1.25)], .055, segments=5, cap_rings=1, **METAL)
+    for x in (-.9, -.45, 0, .45, .9):
+        a = abs(x) / 1.44
+        q.limb("Grade", ACO, (x, 1.36 + .5 * a * a, .72), (x, 1.98 + .14 * a * a, .72), .06, segments=5, rings=1, **METAL)
+    q.tube("Parachoque", ACO, [(-3.62, .86, .35), (-3.5, .86, .74), (-3.1, .86, .92), (0, .86, 1.0), (3.1, .86, .92), (3.5, .86, .74), (3.62, .86, .35)], .25, segments=9, cap_rings=2, **METAL)
+    for s in (-1, 1):
+        q.limb("Parachoque", ACO, (s * 1.3, .62, 1.1), (s * 1.3, 1.2, 1.06), .2, segments=9, rings=2, **METAL)
+    # o tampo de madeira, com a beirada amarela, e a campainha
+    q.slab("Tampo", MADEIRA, lp.rounded_outline([(-3.75, -1.02), (3.75, -1.02), (3.75, 1.02), (-3.75, 1.02)], .7, 4), .3, (0, 3.05, 0), plane="XZ", bevel=.09, segments=2)
+    q.tube("Friso", AMARELO, [(-3.7, 3.04, -.1), (-3.68, 3.04, .5), (-3.4, 3.04, .93), (-3.0, 3.04, 1.04), (3.0, 3.04, 1.04), (3.4, 3.04, .93), (3.68, 3.04, .5), (3.7, 3.04, -.1)], .1, segments=6, cap_rings=1)
+    g = Q(q, (2.7, 3.2, .3))
+    g.cylinder("Campainha", ESCURO, .12, .46, (0, .06, 0), segments=14)
+    g.dome("Prato", ACO, .38, .32, (0, .12, 0), segments=14, rings=3, **METAL)
+    g.sphere("Campainha", VERMELHO, .1, (0, .48, 0), segments=8, rings=5)
+
+
+def painel_loja(m):
+    """O painel no fundo, com as seis armas (Arma1 a Arma6, na ordem do Config.Weapons), cada uma no seu gancho."""
+    q = Q(m, (0, 0, LOJA_Z[0]))
+    fora, dentro = k.ret(-1.75, 7.8, 3.55, 7.85, .75, 4), k.ret(-1.55, 7.6, 3.75, 7.65, .58, 4)
+    q.aberta("Painel", PAINEL, k.shape_leque, (0, 0, .16), pontos=[(u, v, 0) for u, v in dentro], para=(0, 0, 1))
+    q.aberta("Moldura", AMARELO, k.shape_moldura, fora=fora, dentro=dentro, w0=0, w1=.34, borda=.35, costas=False)
+    for i, (x, y, giro, e) in enumerate(ARMAS_LOJA):
+        label = "Arma%d" % (i + 1)
+        m.separate(label)
+        ARMAS[i](Q(m, (x, y, LOJA_Z[0] + .62), (0, 0, giro), e, label=label), label)
+        q.cylinder("Gancho", LATAO, .5, .1, (x, y + .2, .36), axis="Z", segments=7, **METAL)
+
+
+def loja():
+    """O ônibus por dentro, maior que por fora (de propósito). Só existe durante a cena (StarterPlayerScripts/JunkScene): a câmera fica em (-1,5, 5,2,
+    11). Origem no chão, no meio; a entrada é na parede da esquerda e a boca, em Z = 4, é aberta."""
+    m = Peca("LojaSucata", 12000, view=(-.12, .14, 1.2))
+    for label in ("Lampadas", "Alca"):  # as lâmpadas acendem na cena (o farol do carro, da mesma cor, não)
+        m.separate(label)
+    q = Q(m)
+    (z0, z1), sec = LOJA_Z, secao_loja()
+    X = LOJA_X
+    # ---- a casca, virada para dentro: o rodapé, a chapa turquesa, a parede creme que vira teto, o chão de borracha e as duas pontas
+    for r, cor, linha in (("Rodape", TURQ2, [(z0, 0), (z0, .4)]), ("Saia", TURQ, [(z0, .4), (z0, 3.2)]), ("Parede", CREME, [(z0, 3.2), sec[0]]), ("Teto", SALA, sec + [(z1, LOJA_Y)])):
+        q.aberta(r, cor, k.shape_grade, linhas=[[(-X, y, z), (X, y, z)] for z, y in linha], para=(0, -.2, 1))
+    q.aberta("Chao", BORRACHA, k.shape_leque, pontos=[(-X, 0, z0), (X, 0, z0), (X, 0, z1), (-X, 0, z1)], para=(0, 1, 0))
+    for i in range(17):  # os frisos da borracha
+        z = z0 + .55 + .72 * i
+        q.aberta("Friso2", BORRACHA2, k.shape_grade, linhas=[[(-X, 0, z - .13), (X, 0, z - .13)], [(-X, .05, z - .07), (X, .05, z - .07)], [(-X, .05, z + .07), (X, .05, z + .07)], [(-X, 0, z + .13), (X, 0, z + .13)]], para=(0, 1, 0))
+    q.aberta("Faixa", AMARELO, k.shape_leque, (0, .062, 0), pontos=[(-1.1, 0, .98), (X, 0, .98), (X, 0, 1.3), (-1.1, 0, 1.3)], para=(0, 1, 0))
+    q.tube("Friso", AMARELO, [(-X, 3.22, z0 + .02), (X, 3.22, z0 + .02)], .11, segments=6, cap_rings=1)
+    for s in (-1, 1):
+        borda = [(z, y) for z, y in sec if y > 3.3] + [(z1, LOJA_Y)]
+        porta = s < 0
+        # a parede da ponta: da esquerda tem o vão da porta (Z de 0 a 3)
+        for r, cor, y0, y1 in (("Rodape", TURQ2, 0, .4), ("Saia", TURQ, .4, 3.2)):
+            for a, b in ((z0, .05), (2.95, z1)) if porta else ((z0, z1),):
+                q.aberta(r, cor, k.shape_leque, pontos=[(s * X, y0, a), (s * X, y0, b), (s * X, y1, b), (s * X, y1, a)], para=(-s, 0, 0))
+        if porta:
+            q.aberta("Parede", CREME, k.shape_leque, pontos=[(s * X, 3.2, z0), (s * X, 3.2, .05), (s * X, LOJA_Y, .05)] + [(s * X, y, z) for z, y in reversed(sec)], para=(-s, 0, 0))
+            q.aberta("Parede", CREME, k.shape_leque, pontos=[(s * X, 6.9, .05), (s * X, 6.9, 2.95), (s * X, LOJA_Y, 2.95), (s * X, LOJA_Y, .05)], para=(-s, 0, 0))
+            q.aberta("Parede", CREME, k.shape_leque, pontos=[(s * X, 3.2, 2.95), (s * X, 3.2, z1), (s * X, LOJA_Y, z1), (s * X, LOJA_Y, 2.95)], para=(-s, 0, 0))
+        else:
+            q.aberta("Parede", CREME, k.shape_leque, pontos=[(s * X, 3.2, z0), (s * X, 3.2, z1), (s * X, LOJA_Y, z1)] + [(s * X, y, z) for z, y in reversed(sec)], para=(-s, 0, 0))
+        q.tube("Friso", AMARELO, [(s * (X - .02), 3.22, z0), (s * (X - .02), 3.22, .0 if porta else z1)], .11, segments=6, cap_rings=1)
+    # ---- a entrada: a rua clara lá fora, a moldura redonda e o degrau
+    q.aberta("Rua", C("FFF3C9"), k.shape_leque, (-X - .25, 0, 0), pontos=[(0, -.1, -.8), (0, -.1, 3.05), (0, 7.2, 3.05), (0, 7.2, -.8)], para=(1, 0, 0), **NEON)
+    q.tube("Porta", AMARELO, [(-X, 0, .05), (-X, 6.3, .05), (-X, 6.75, .22), (-X, 6.95, .65), (-X, 6.95, 2.35), (-X, 6.75, 2.78), (-X, 6.3, 2.95), (-X, 0, 2.95)], .2, segments=7, cap_rings=1)
+    q.slab("Degrau", ACO, lp.rounded_outline([(-X - .2, .1), (-X + 1.0, .1), (-X + 1.0, 2.9), (-X - .2, 2.9)], [.05, .4, .4, .05], 3), .5, (0, .25, 0), plane="XZ", bevel=.1, segments=2, **METAL)
+    # ---- as costelas do teto
+    for x in (-5.05, -2.35, .35, 3.05, 5.75):  # em cima do painel das armas elas começam no alto dele
+        q.aberta("Costela", CREME, shape_costela, x=x, linha=([(z0, 3.3)] + sec if x < -2 else sec[3:]) + [(-.5, LOJA_Y), (z1, LOJA_Y)], larg=.44, alto=.13)
+    # ---- as janelas, os bancos debaixo delas e as calotas na parede da direita
+    for x in (-6.35, -3.75):
+        janela_loja(Q(m, (x, 5.25, z0)), 1.95, 2.5)
+        poltrona(Q(m, (x + .1, 0, z0 + 1.35)))
+    janela_loja(Q(m, (X, 5.3, -1.2), (0, -90, 0)), 2.7, 2.5)
+    # ---- os pneus com o cone em cima
+    for i in range(2):
+        q.aberta("Pneu", PNEU, k.shape_torno, (7.0 + .06 * i, .92 * i, 1.35), perfil=[(.5, .06), (.72, .0), (.92, .24), (.92, .68), (.72, .92), (.5, .86)], seg=16, topo=False)
+    q.aberta("Cone", LARANJA, k.shape_torno, (7.05, 1.84, 1.35), perfil=[(.74, 0), (.74, .1), (.46, .14), (.12, 1.5), (0, 1.54)], seg=14)
+    q.aberta("Cone", BRANCO, k.shape_torno, (7.05, 1.84, 1.35), perfil=[(.385, .52), (.3, .9)], seg=14, topo=False)
+    # ---- os canos do teto, as alças paradas e a que balança (PegaMao: gira em volta do alto dela)
+    q.tube("Cano", ACO, [(-X, 7.75, 1.1), (X, 7.75, 1.1)], .1, segments=8, cap_rings=1, **METAL)
+    for x in (-5.35, 0, 5.35):
+        q.cylinder("Cano", ACO, .75, .07, (x, 8.12, 1.1), segments=7, **METAL)
+    for x, label in ((-6.3, "Alca"), (-4.4, "PegaMao"), (-2.5, "Alca")):
+        if label == "PegaMao":
+            m.spin(label, (x, 7.86, 1.1), (0, 0, 1))
+        g = Q(m, (x, 7.75, 1.1), label=label)
+        g.slab(label, ESCURO, lp.rounded_outline([(-.13, -.72), (.13, -.72), (.13, .13), (-.13, .13)], .06, 1), .26, plane="XY", bevel=.04, segments=1)
+        g.torus(label, AMARELO, .33, .075, (0, -1.02, 0), (90, 0, 0), segments=16, tube_segments=6)
+    # ---- o banco do cobrador, atrás do gambá, e o caixote em que ele sobe
+    g = Q(m, (2.6, 0, z0 + 1.05))
+    g.slab("Banco", LARANJA, lp.rounded_outline([(-1.0, -1.25), (1.0, -1.25), (1.0, 1.25), (-1.0, 1.25)], .5, 3), .42, (0, 4.0, -.3), plane="XY", bevel=.16, segments=2)
+    g.slab("Banco", LARANJA, lp.rounded_outline([(-.95, -.7), (.95, -.7), (.95, .7), (-.95, .7)], .36, 3), .42, (0, 2.5, .3), plane="XZ", bevel=.15, segments=1)
+    g.aberta("Pe", ACO2, k.shape_torno, (0, 0, .2), perfil=[(.6, 0), (.22, .18), (.2, 2.3)], seg=10, topo=False, **METAL)
+    q.box("Caixote", MADEIRA2, (2.3, 1.2, 1.5), (2.6, .6, -2.6), bevel=.08)
+    # ---- o varal de lâmpadas
+    apoio = [(-X, 8.25), (-2.7, 8.35), (2.7, 8.35), (X, 8.25)]  # alto: as lâmpadas não passam na frente das armas
+    for (xa, ya), (xb, yb) in zip(apoio, apoio[1:]):
+        def fio(t, xa=xa, xb=xb, ya=ya, yb=yb):
+            return (xa + (xb - xa) * t, ya + (yb - ya) * t - 1.6 * t * (1 - t), -1.3)
+        q.tube("Varal", ESCURO, [fio(i / 8) for i in range(9)], .035, segments=3, cap_rings=1)
+        for i in range(5):
+            x, y, z = fio((i + .5) / 5)
+            q.cylinder("Varal", ESCURO, .2, .1, (x, y - .1, z), segments=6)
+            q.sphere("Lampadas", LUZ, .2, (x, y - .34, z), scale=(1, 1.2, 1), segments=9, rings=6, **NEON)
+    catraca(m)
+    balcao_loja(m)
+    painel_loja(m)
+    return m
+
+
 # ------------------------------------------------------------------------------------------------------------------------------------------- os modelos
 
 
@@ -699,7 +893,7 @@ def onibus():
 
 
 def build():
-    return [onibus(), gamba(), gamba(perto=True)]
+    return [onibus(), gamba(), gamba(perto=True), loja()]
 
 
 if __name__ == "__main__":

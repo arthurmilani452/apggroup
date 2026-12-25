@@ -77852,7 +77852,7 @@
  },
  {
   "name": "GambaSucata",
-  "triangles": 2786,
+  "triangles": 2785,
   "limit": 3300,
   "parts": [
    "BracoD_2FA9A2",
@@ -78434,6 +78434,371 @@
    }
   },
   "drawn": 6935,
+  "script": "FerroVelho.py"
+ },
+ {
+  "name": "LojaSucata",
+  "triangles": 9864,
+  "limit": 12000,
+  "parts": [
+   "Alca_20243A",
+   "Alca_FFC531",
+   "Arma1_2FB457",
+   "Arma1_8BE45E",
+   "Arma1_FFC531",
+   "Arma2_E0A565",
+   "Arma2_E8433F",
+   "Arma3_D3DBE8_Metal",
+   "Arma3_E8433F",
+   "Arma4_20243A",
+   "Arma4_7C88A4_Metal",
+   "Arma4_B06F3A",
+   "Arma4_F5713C",
+   "Arma5_20243A",
+   "Arma5_D3DBE8_Metal",
+   "Arma5_E8433F",
+   "Arma5_FFC531",
+   "Arma6_20243A",
+   "Arma6_3E8EE6",
+   "Arma6_A9E0F5",
+   "Arma6_F5713C",
+   "Caixote_B06F3A",
+   "Capa_F5713C",
+   "CatracaPe_E8433F",
+   "Catraca_D3DBE8_Metal",
+   "Chao_3B4064",
+   "Cone_FFFFFF",
+   "Degrau_D3DBE8_Metal",
+   "Faixa_FFC531",
+   "Friso2_555B86",
+   "Gancho_E2A334_Metal",
+   "Janela_20243A",
+   "Lampadas_FFE8A0_Neon",
+   "Luz_FFE8A0_Neon",
+   "Mato_7FD36B_Neon",
+   "Nuvem_FFFFFF_Neon",
+   "Painel_4F62B8",
+   "Palpebra_C9502A",
+   "Parede_FFEFD0",
+   "Pe_7C88A4_Metal",
+   "PegaMao_20243A",
+   "PegaMao_FFC531",
+   "Pivot",
+   "Pneu_33374A",
+   "Rodape_1E7C80",
+   "Rua_FFF3C9_Neon",
+   "Saia_2FA9A2",
+   "Seta_FF9A4D_Neon",
+   "Tampo_E0A565",
+   "Teto_FFF6E2",
+   "Vidro_BFEBFF_Neon"
+  ],
+  "part_centers": {
+   "Alca_20243A": [
+    -4.4,
+    7.455,
+    1.1
+   ],
+   "Alca_FFC531": [
+    -4.4,
+    6.73,
+    1.1
+   ],
+   "Arma1_2FB457": [
+    -0.809,
+    5.803,
+    -4.346
+   ],
+   "Arma1_8BE45E": [
+    -0.801,
+    5.802,
+    -4.183
+   ],
+   "Arma1_FFC531": [
+    -0.739,
+    6.052,
+    -4.023
+   ],
+   "Arma2_E0A565": [
+    0.456,
+    5.83,
+    -4.38
+   ],
+   "Arma2_E8433F": [
+    0.24,
+    4.771,
+    -4.38
+   ],
+   "Arma3_D3DBE8_Metal": [
+    1.618,
+    5.719,
+    -4.38
+   ],
+   "Arma3_E8433F": [
+    1.463,
+    6.095,
+    -4.38
+   ],
+   "Arma4_20243A": [
+    4.416,
+    5.914,
+    -4.38
+   ],
+   "Arma4_7C88A4_Metal": [
+    4.547,
+    6.985,
+    -4.062
+   ],
+   "Arma4_B06F3A": [
+    4.625,
+    6.598,
+    -4.38
+   ],
+   "Arma4_F5713C": [
+    4.599,
+    7.288,
+    -4.221
+   ],
+   "Arma5_20243A": [
+    5.592,
+    4.76,
+    -4.38
+   ],
+   "Arma5_D3DBE8_Metal": [
+    5.326,
+    6.372,
+    -4.38
+   ],
+   "Arma5_E8433F": [
+    5.405,
+    6.279,
+    -4.38
+   ],
+   "Arma5_FFC531": [
+    5.44,
+    5.943,
+    -4.38
+   ],
+   "Arma6_20243A": [
+    6.685,
+    4.914,
+    -4.38
+   ],
+   "Arma6_3E8EE6": [
+    7.136,
+    5.675,
+    -4.38
+   ],
+   "Arma6_A9E0F5": [
+    7.06,
+    6.213,
+    -4.38
+   ],
+   "Arma6_F5713C": [
+    7.772,
+    5.766,
+    -4.386
+   ],
+   "Caixote_B06F3A": [
+    2.6,
+    0.6,
+    -2.6
+   ],
+   "Capa_F5713C": [
+    0.42,
+    3.545,
+    -1.194
+   ],
+   "CatracaPe_E8433F": [
+    0.73,
+    2.2,
+    0.305
+   ],
+   "Catraca_D3DBE8_Metal": [
+    -4.433,
+    2.0,
+    1.061
+   ],
+   "Chao_3B4064": [
+    0.0,
+    0.0,
+    1.25
+   ],
+   "Cone_FFFFFF": [
+    7.05,
+    2.55,
+    1.35
+   ],
+   "Degrau_D3DBE8_Metal": [
+    -0.05,
+    4.247,
+    -1.02
+   ],
+   "Faixa_FFC531": [
+    -0.035,
+    3.825,
+    1.25
+   ],
+   "Friso2_555B86": [
+    0.0,
+    0.025,
+    1.31
+   ],
+   "Gancho_E2A334_Metal": [
+    2.935,
+    6.23,
+    -4.64
+   ],
+   "Janela_20243A": [
+    0.0,
+    4.853,
+    -2.315
+   ],
+   "Lampadas_FFE8A0_Neon": [
+    0.0,
+    7.713,
+    -1.294
+   ],
+   "Luz_FFE8A0_Neon": [
+    3.0,
+    2.0,
+    0.24
+   ],
+   "Mato_7FD36B_Neon": [
+    0.312,
+    4.575,
+    -2.4
+   ],
+   "Nuvem_FFFFFF_Neon": [
+    0.647,
+    5.685,
+    -2.632
+   ],
+   "Painel_4F62B8": [
+    3.025,
+    5.7,
+    -4.84
+   ],
+   "Palpebra_C9502A": [
+    3.0,
+    2.437,
+    0.24
+   ],
+   "Parede_FFEFD0": [
+    0.0,
+    5.85,
+    1.25
+   ],
+   "Pe_7C88A4_Metal": [
+    -1.76,
+    1.15,
+    -1.059
+   ],
+   "PegaMao_20243A": [
+    -4.4,
+    7.455,
+    1.1
+   ],
+   "PegaMao_FFC531": [
+    -4.4,
+    6.73,
+    1.1
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pneu_33374A": [
+    3.95,
+    0.91,
+    0.365
+   ],
+   "Rodape_1E7C80": [
+    0.0,
+    0.2,
+    1.25
+   ],
+   "Rua_FFF3C9_Neon": [
+    -8.25,
+    3.55,
+    1.125
+   ],
+   "Saia_2FA9A2": [
+    0.0,
+    2.149,
+    1.25
+   ],
+   "Seta_FF9A4D_Neon": [
+    3.0,
+    1.28,
+    0.07
+   ],
+   "Tampo_E0A565": [
+    3.0,
+    3.05,
+    -0.6
+   ],
+   "Teto_FFF6E2": [
+    0.0,
+    7.7,
+    1.25
+   ],
+   "Vidro_BFEBFF_Neon": [
+    0.312,
+    5.275,
+    -2.4
+   ]
+  },
+  "min": [
+   -8.25,
+   -0.2,
+   -5.11
+  ],
+  "max": [
+   8.415,
+   8.5,
+   7.61
+  ],
+  "center": [
+   0.082,
+   4.15,
+   1.25
+  ],
+  "size": [
+   16.665,
+   8.7,
+   12.72
+  ],
+  "longest": 16.665,
+  "pivot": true,
+  "spin_axes": {
+   "Catraca": {
+    "point": [
+     -4.4,
+     0.0,
+     1.5
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "PegaMao": {
+    "point": [
+     -4.4,
+     7.86,
+     1.1
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 10063,
   "script": "FerroVelho.py"
  },
  {
