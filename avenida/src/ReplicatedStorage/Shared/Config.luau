@@ -4700,7 +4700,8 @@ Config.Robo.Look = {
 		Head = { { 3.3, 47, 4.6, -15.5, 0, 0, 0, 48 }, { 5.4, 45.5, 4, -17, 0, 0, 0, 44 } },
 		Cut = 3.3, HeadUp = 1.4, Chase = 0.72, -- Chase: na entrada, quanto da subida até ele a câmera olha (1 = bem no meio dele)
 		EnterTime = 4.5, DownTime = 5.4, Late = 1.4, -- quem chega mais que Late depois do começo vê da rua mesmo
-		Title = { From = 2.5, To = 4.35 }, Reach = 120, -- só para quem está a até Reach dele
+		Title = { From = 2.5, To = 4.35, Y = 0.74 }, -- o letreiro da entrada; Y = a altura na tela (embaixo, para não tapar a cara dele na continência)
+		Reach = 120, -- só para quem está a até Reach dele
 	},
 	Card = { W = 520, H = 250, Hold = 7, Order = 12, Slot = 76, Gap = 12 },
 	-- no salão da casa, à direita de quem entra: o MINI DELEGADO (ou, enquanto faltam peças, o espantalho com as que já vieram). Turn = para onde olha
