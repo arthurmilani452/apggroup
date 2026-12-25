@@ -267,13 +267,24 @@ return function(t)
 	end
 
 	-- o relógio na tela
-	t.eq(M.Clock(12 * HOUR), "12h", "12h")
-	t.eq(M.Clock(5 * HOUR + 7 * 60 + 40), "5h 08min", "horas: arredonda para cima, nunca mostra zero antes da hora")
+	t.eq(M.Clock(12 * HOUR), "12:00:00", "12 horas")
+	t.eq(M.Clock(1 * HOUR + 42 * 60 + 9.2), "1:42:10", "horas, minutos e segundos: arredonda para cima, nunca mostra zero antes da hora")
+	t.eq(M.Clock(HOUR), "1:00:00", "uma hora")
+	t.eq(M.Clock(HOUR - 1), "59:59", "menos de uma hora: sem o zero na frente")
 	t.eq(M.Clock(29 * 60 + 41), "29:41", "minutos e segundos")
 	t.eq(M.Clock(5), "0:05", "os últimos segundos")
 	t.eq(M.Clock(0.2), "0:01", "quase")
 	t.eq(M.Clock(-4), "0:00", "pronta")
 	t.eq(M.Clock(nil), "0:00", "torto")
+
+	-- a placa da bancada: um número só, o da mala que abre primeiro
+	local function board(list)
+		local one = M.Next(box({ List = list }))
+		return if one then one.Kind .. " " .. one.Slot else "nenhuma"
+	end
+	t.eq(board({}), "nenhuma", "bancada vazia")
+	t.eq(board({ { Slot = 1, Kind = "Lendaria", Ready = T0 + 900 }, { Slot = 2, Kind = "Comum", Ready = T0 + 60 }, { Slot = 3, Kind = "Rara", Ready = T0 + 70 } }), "Comum 2", "a que abre primeiro")
+	t.eq(board({ { Slot = 3, Kind = "Rara", Ready = T0 }, { Slot = 1, Kind = "Epica", Ready = T0 } }), "Epica 1", "empate: a do primeiro lugar")
 
 	-- o servidor, com o perfil e os envios de mentira --------------------------------------------------------------------------
 	local Malas = t.require("ServerScriptService/Game/Malas")

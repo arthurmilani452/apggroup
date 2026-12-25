@@ -685,7 +685,7 @@ function SCENES.Epica(t, s, o)
 		s.Moves["Cadeado" .. n] = lock("Epica", n, t - hour, s.Case)
 		local p = v3(MalaPose.Locks.Epica[n]) + V(0, -0.2, -0.2)
 		sparks(d, p, t - hour, 10, 1.4, { 0xFFB3E6, 0xFFFFFF, 0xFF4FC3 }, 100 + 20 * n, 0.45)
-		flash(s, p, t - hour, 0.18, 0.42, 0xFFD6F5, 1, 0.16)
+		flash(s, p, t - hour, 0.18, 0.42, 0xFFD6F5, 1, 0.07) -- (o clarão da tela é só o da tampa: menos pisca-pisca)
 		if t >= hour then
 			glint(d, p + V(0, 0, -0.3), 1.2 * (1 - ramp(t - hour, 0, 0.28)), 0xFFFFFF, 0.1 + 0.9 * ramp(t - hour, 0.1, 0.28), 30 * n + t * 60)
 		end

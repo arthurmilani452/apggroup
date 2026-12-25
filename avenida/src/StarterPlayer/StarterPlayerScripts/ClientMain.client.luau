@@ -401,6 +401,16 @@ if not phoneLoaded then
 	warn("[ClientMain] PhonePanel falhou ao carregar:", PhonePanel)
 	PhonePanel = { Toggle = function() end, Show = function() end, Update = function() end }
 end
+-- MALAS TRANCADAS (Config.Malas): a bancada do Zé Gazua, a mala na mão, o painel e a cena de abrir
+local malasLoaded, Malas = pcall(function()
+	return require(script.Parent:WaitForChild("Malas"))
+end)
+if not malasLoaded then
+	warn("[ClientMain] Malas falhou ao carregar:", Malas)
+	Malas = { Start = function() end, SetSnapshot = function() end, Delivered = function() end }
+end
+NightCard.Extra = Malas.NightNote -- a linha da mala destrancada no cartão do cofre da noite
+PhonePanel.BaseTag = Malas.Tag -- o tempo dela na foto "Minha base" do mural
 -- a loja de Robux e o que ela mostra na tela de todos (a festa, as danças, os rastros), a oferta na hora certa e a roda de danças
 local storeLoaded, StorePanel = pcall(function()
 	return require(script.Parent:WaitForChild("StorePanel"))
@@ -455,6 +465,14 @@ if escapeFxLoaded then
 else
 	warn("[ClientMain] EscapeFX falhou ao carregar:", EscapeFX)
 	EscapeFX = { Start = function() end, On = function() end }
+end
+-- o trem do Deserto na tela (a porta que bate, o farol que acorda, a parede que some da frente): se falhar, ele fica parado
+local trainFxLoaded, TrainFX = pcall(function()
+	return require(script.Parent:WaitForChild("TrainFX"))
+end)
+if not trainFxLoaded then
+	warn("[ClientMain] TrainFX falhou ao carregar:", TrainFX)
+	TrainFX = { Start = function() end, On = function() end }
 end
 -- as cenas curtas que reagem ao jogo (melhorou a base, foto da delegacia, câmera de segurança, o povo, o boneco vivo…): puro enfeite
 local scenesLoaded, Scenes = pcall(function()
@@ -526,6 +544,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
 	NightCard.SetSnapshot(snapshot) -- com dinheiro no cofre da noite, o cartão entra na fila
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
+	pcall(Malas.SetSnapshot, snapshot) -- quanto cada mala trancada pagaria agora
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
 	pcall(SpeedFeel.Update, snapshot) -- a cor do vento é a da esteira
@@ -803,6 +822,7 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			toast(Locale.T("DELIVERED_TOAST", { amount = moneyText(amount) }), "good", true)
 			toastDrops(data.drops)
 		end
+		pcall(Malas.Delivered, data) -- a mala trancada foi para a bancada do Zé Gazua
 		StoreOffer.Delivered(amount) -- uma entrega boa: daqui a pouco, "e se valesse o dobro?"
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
@@ -826,6 +846,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		EscapeFX.On(data)
 	elseif kind == "PoliceMove" then
 		PoliceFX.On(data)
+	elseif kind == "TrainSlam" then
+		TrainFX.On(data)
 	elseif kind == "FirstDelivery" then
 		DeliveryCard.HoldForOrbit()
 		-- 2 s girando em volta da casa enquanto o dinheiro cai (não roda com nocaute, malote ou alarme)
@@ -949,6 +971,7 @@ for name, start in
 		ZoneLight = ZoneLight.Start,
 		FX = FX.Start,
 		WorldLife = WorldLife.Start,
+		TrainFX = TrainFX.Start,
 		NightLights = NightLights.Start,
 		Pedestrians = Pedestrians.Start,
 		Critters = function()
@@ -989,6 +1012,9 @@ for name, start in
 		MintFX = MintFX.Start,
 		BaseNear = BaseNear.Start,
 		TrophyShelf = TrophyShelf.Start,
+		Malas = function()
+			Malas.Start(Hud.News)
+		end,
 		GoldLook = GoldLook.Start,
 		DoorFX = DoorFX.Start,
 		HomeInside = Home.Inside,

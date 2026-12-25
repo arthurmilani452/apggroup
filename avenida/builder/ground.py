@@ -4,7 +4,8 @@ Chão em xadrez: uma camada visual fina por cima do Terreno (o Terreno continua 
 Cada região é uma peça de 0,1 de espessura com o topo 0,05 acima do chão (TERRAIN["Top"]), sem colisão, toque nem consulta
 (a linha de visão e o raycast do chão continuam vendo o Terreno), com uma Texture de 16 studs por ladrilho (2 x 2
 quadrados de 8) na face de cima. Fica de fora tudo que é água: os lagos e o mar da Praia. Região sem ID de imagem não
-ganha peça (sem imagem enviada, o chão continua só o Terreno).
+ganha peça (sem imagem enviada, o chão continua só o Terreno). O Centro Financeiro, que abriu, trocou o piso cinza da obra pela grama
+aparada (IMAGES).
 """
 from common import GAP, MAP, TERRAIN, box
 from rbxlx import Content, Inst, Token
@@ -20,6 +21,8 @@ TONES = {
     "montanha": ((244, 248, 255), (222, 232, 246)),
     "vulcao": ((64, 46, 44), (52, 38, 36)),
 }
+# a região que usa outra imagem no lugar do xadrez dela: (imagem, a cor da peça embaixo), a primeira que já foi enviada
+IMAGES = {"financeiro": (("gramado_financeiro", (92, 170, 90)), ("xadrez_nobre", TONES["nobre"][0]))}
 ZONE_KEYS = ["bairro", "praia", "deserto", "neon", "nobre", "financeiro", "montanha", "vulcao"]  # zona 1 a 8
 WEST = -260  # muro oeste: o chão do lado oeste (praça e bases) vai daqui até o começo da avenida
 SIDE = 271  # muros dos lados (|z|)
@@ -69,14 +72,14 @@ def regions():
 
 
 def layer(asset_ids):
-    """Folder `Checker` com uma peça por região que tem imagem em asset_ids["xadrez_<chave>"]."""
+    """Folder `Checker` com uma peça por região que tem imagem em asset_ids["xadrez_<chave>"] (ou a dela em IMAGES)."""
     folder = Inst("Folder", "Checker")
     cy = TERRAIN["Top"] + 0.05 - THICK / 2
     for n, (key, x0, x1, z0, z1) in enumerate(regions()):
-        url = asset_ids.get(f"xadrez_{key}")
+        choices = (*IMAGES.get(key, ()), (f"xadrez_{key}", TONES[key][0]))
+        url, light = next(((asset_ids[name], tone) for name, tone in choices if asset_ids.get(name)), (None, None))
         if not url:
             continue
-        light = TONES[key][0]
         p = box(f"Checker_{key}_{n}", (x0 + x1) / 2, cy, (z0 + z1) / 2, x1 - x0, THICK, z1 - z0, light,
                 collide=False, CanTouch=False, CanQuery=False, CastShadow=False)
         p.add(Inst("Texture", "Xadrez", Face=Token(1), StudsPerTileU=float(TILE), StudsPerTileV=float(TILE), Texture=Content(url)))

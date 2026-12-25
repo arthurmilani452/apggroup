@@ -5,11 +5,12 @@ Roda um script Luau num servidor do Roblox pela Open Cloud (Luau Execution) e de
     python3 avenida/tools/smoke/luau_exec.py <script.luau>
 
 A chave da API não aparece aqui: o proxy de rede da sessão põe o cabeçalho. Nunca imprima cabeçalhos.
-A sessão roda a versão PUBLICADA do lugar e não roda os scripts dele (só o script enviado); a física não roda,
+A sessão roda a versão PUBLICADA do lugar (ou a do número em AVENIDA_VERSAO, para conferir uma versão salva antes de publicar) e não roda os scripts dele (só o script enviado); a física não roda,
 então use raycast/ReadVoxels como verdade de colisão.
 """
 import base64
 import json
+import os
 import re
 import sys
 import time
@@ -51,7 +52,9 @@ def pack(script):
 
 def run(script, timeout="120s", wait=180):
     """Cria a tarefa, espera terminar e devolve (estado, resultados, erro, logs)."""
-    url = f"{BASE}/universes/{UNIVERSE}/places/{PLACE}/luau-execution-session-tasks"
+    version = os.environ.get("AVENIDA_VERSAO", "")  # uma versão salva (ainda não publicada) do lugar; vazio = a publicada
+    place = f"{BASE}/universes/{UNIVERSE}/places/{PLACE}" + (f"/versions/{int(version)}" if version else "")
+    url = f"{place}/luau-execution-session-tasks"
     r = requests.post(url, json={"script": pack(script), "timeout": timeout}, timeout=60)
     if r.status_code >= 300:
         raise RuntimeError(f"criar tarefa: HTTP {r.status_code}: {r.text[:500]}")

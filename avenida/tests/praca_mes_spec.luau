@@ -109,6 +109,43 @@ return function(t)
 	t.eq(tostring(Rules.Ahead(C, 0)) .. tostring(Rules.Ahead(C, at(2027, 2, 28, 23))) .. tostring(Rules.Ahead(C, at(2030, 1, 1))), "truetruefalse", "até o último dia do último tema")
 	t.eq(tostring(Rules.Ahead(test, at(2030, 1, 1))) .. tostring(Rules.Ahead(over, 0)), "truefalse", "com o Test, sempre; só com rascunho, nunca")
 
+	-- os modelos que o servidor nem carrega: fora da época, nada da praça do mês ocupa o mapa nem a memória do celular
+	local ALL = "GiganteLadrao GigantePolicial MascaraPenas Serpentina TrioEletrico"
+	local pieces = { Penas = { Head = "MascaraPenas" }, Vovo = { Head = "VovoCabelo" } }
+	local function asleep(now, cfg)
+		local list = {}
+		for name in Rules.Asleep(cfg or C, N, pieces, now) do
+			table.insert(list, name)
+		end
+		table.sort(list)
+		return table.concat(list, " ")
+	end
+	t.eq(asleep(at(2027, 1, 20)), ALL, "entre o Natal e o Carnaval: tudo de fora, a máscara também (ninguém tem ainda)")
+	t.eq(asleep(N.From + 60), ALL, "no Natal também")
+	t.eq(asleep(at(2027, 2, 8, 23, 59, 59)), ALL, "até um segundo antes")
+	t.eq(asleep(at(2027, 2, 9)), "", "do primeiro ao último segundo, tudo dentro")
+	t.eq(asleep(at(2027, 2, 28, 23, 59, 59)), "", "o último segundo")
+	t.eq(asleep(at(2027, 3, 1)), "GiganteLadrao GigantePolicial Serpentina TrioEletrico", "depois sai tudo; só fica a máscara, que é de quem ganhou")
+	t.eq(asleep(at(2030, 1, 1)), "GiganteLadrao GigantePolicial Serpentina TrioEletrico", "e em qualquer ano depois")
+	local forced = table.clone(C)
+	forced.Test = "Carnaval2027"
+	t.eq(asleep(at(2027, 1, 20), forced), "", "com o Test, tudo dentro")
+	t.eq(asleep(N.From + 60, forced), "GiganteLadrao GigantePolicial Serpentina TrioEletrico", "no Natal o Test não monta a praça")
+	local two = table.clone(C)
+	two.Themes = {
+		theme("A", { 2027, 5, 1 }, { 2027, 5, 9 }, { Stage = "PalcoA", Scene = { { "Fita", 0, 0, 0 }, { "BonecoA", 0, 0, 0 } }, Prize = "Penas" }),
+		theme("B", { 2027, 6, 1 }, { 2027, 6, 9 }, { Stage = "PalcoB", Scene = { { "Fita", 0, 0, 0 } }, Prize = "Nada" }),
+		theme("Rascunho", { 2027, 7, 1 }, { 2027, 7, 9 }, { Stage = false }),
+	}
+	t.eq(asleep(at(2027, 5, 2), two), "PalcoB", "a peça que dois temas usam fica se um deles vale")
+	t.eq(asleep(at(2027, 6, 2), two), "BonecoA PalcoA", "o tema velho sai quando o novo entra")
+	t.eq(asleep(at(2027, 5, 20), two), "BonecoA Fita PalcoA PalcoB", "no meio dos dois, nenhum")
+	two.Themes = { theme("A", { 2027, 5, 1 }, { 2027, 5, 9 }, { Prize = "Penas" }), theme("B", { 2028, 5, 1 }, { 2028, 5, 9 }, { Prize = "Penas" }) }
+	t.eq(asleep(at(2027, 8, 1), two), "Palco", "o mesmo prêmio em dois anos: acordou no primeiro, não dorme mais")
+	local models = t.readFile("avenida/src/ServerScriptService/Game/Models.luau")
+	t.check(string.find(models, "PlazaMonthRules.Asleep(Config.PlazaMonth, Config.Natal, Costume.Pieces, os.time())", 1, true) ~= nil
+		and string.find(models, "if not asleep[name] then", 1, true) ~= nil, "o Models não carrega o que dorme")
+
 	-- o calendário de verdade não tem erro, e o Check acha os de um errado
 	local function wrongs(cfg, natal)
 		return table.concat(Rules.Check(cfg, natal or N), " | ")
@@ -252,6 +289,42 @@ return function(t)
 	t.eq(AmbienceRules.Key(Config, 0, false, "NaoExiste"), Config.Ambience.Zones[0], "tema que a tela não conhece")
 	t.eq(AmbienceRules.Key(Config, 1, false, "Carnaval2027"), Config.Ambience.Zones[1], "só na praça")
 	t.eq(AmbienceRules.Key(Config, 0, true, nil), N.PlazaSound, "o Natal como era")
+
+	---------------------------------------------------------------------
+	-- a banda no ritmo: quanto cada peça sai do lugar, pelas batidas da música
+	---------------------------------------------------------------------
+	local function moved(move, beats)
+		return math.floor(Rules.Motion(move, beats) * 100 + 0.5) / 100
+	end
+	local sway = { Turn = 6, Beats = 4, Move = "Sway" }
+	t.eq(moved(sway, 0) .. " " .. moved(sway, 1) .. " " .. moved(sway, 2) .. " " .. moved(sway, 3) .. " " .. moved(sway, 4), "0 6 0 -6 0", "Sway balança para os dois lados")
+	local up = { Turn = 10, Beats = 1, Move = "Up" }
+	t.eq(moved(up, 7) .. " " .. moved(up, 7.5) .. " " .. moved(up, 8), "0 10 0", "Up: desenhado já encostado, sai do lugar no meio e encosta no tempo")
+	local down = { Turn = 50, Beats = 2, Move = "Down" }
+	t.eq(moved(down, 0) .. " " .. moved(down, 1) .. " " .. moved(down, 2), "50 0 50", "Down: desenhado no alto, bate no tempo")
+	local kick = { Slide = 0.2, Beats = 1, Move = "Kick" }
+	t.eq(moved(kick, 3) .. " " .. moved(kick, 3.5) .. " " .. moved(kick, 3.99), "0.2 0.05 0", "Kick: o pulo do alto-falante, no tempo")
+	t.eq(moved({ Turn = 6, Beats = 4, Move = "Sway", Phase = 0.25 }, 0), 6, "Phase adianta a volta")
+	for _, row in C.Themes do
+		t.check(row.Beat > 40 and row.Beat < 200, row.Id .. ": batidas por minuto")
+		for label, move in row.Movers do
+			t.check(({ Sway = true, Up = true, Down = true, Kick = true })[move.Move] == true, label .. ": um jeito de se mexer que existe")
+			t.check((move.Turn == nil) ~= (move.Slide == nil), label .. ": gira ou desliza, um dos dois")
+			local worst, seam = 0, 0
+			for i = 0, 400 do
+				worst = math.max(worst, math.abs(Rules.Motion(move, i / 50)))
+				seam = math.max(seam, if move.Move == "Kick" then 0 else math.abs(Rules.Motion(move, i / 50 + 0.001) - Rules.Motion(move, i / 50)))
+			end
+			local most = math.abs(move.Turn or move.Slide)
+			t.check(worst <= most + 1e-6 and worst > most * 0.9, label .. ": nunca passa do que o Config diz")
+			t.check(seam < most * 0.05, label .. ": sem pulo no meio")
+		end
+		for _, hit in row.Hits do
+			t.check(#hit == 6 or #hit == 7 and hit[7] == 1 and hit[4] == hit[6], row.Id .. ": colisão { x, y, z, sx, sy, sz[, 1 = cilindro em pé] }")
+			t.check(hit[2] - hit[5] / 2 >= 0.99, row.Id .. ": em cima da base (o chão do palco continua liso)")
+			t.check(math.sqrt((math.abs(hit[1]) + hit[4] / 2) ^ 2 + (math.abs(hit[3]) + hit[6] / 2) ^ 2) <= 11.05, row.Id .. ": dentro do lugar do chafariz")
+		end
+	end
 
 	---------------------------------------------------------------------
 	-- textos, modelos e a lista de enfeites

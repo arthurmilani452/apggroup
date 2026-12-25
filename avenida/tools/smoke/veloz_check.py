@@ -203,8 +203,12 @@ local ok, err = pcall(function()
 	player:SetAttribute("HomeIn", 1) frames(1)
 	r.home = { shown(), camera.FieldOfView }
 	player:SetAttribute("HomeIn", nil) frames(1)
-	-- 7) dentro de uma loja, de uma lojinha e do Museu do mapa publicado
+	-- 7) dentro de uma loja e de uma lojinha do mapa publicado, e do Museu (o cabeçalho das conferências tira o dele do lugar: aqui, uma sala)
 	r.shop = {}
+	local big, museum, rooms, hall = Instance.new("Folder"), Instance.new("Model"), Instance.new("Folder"), Instance.new("Part")
+	big.Name, museum.Name, rooms.Name = "BigHeists", "MuseuSol", "Rooms"
+	hall.Anchored, hall.CanCollide, hall.Size, hall.CFrame = true, false, Vector3.new(40, 20, 40), CFrame.new(560, 12, -60)
+	hall.Parent, rooms.Parent, museum.Parent, big.Parent = rooms, museum, big, Workspace
 	for _, name in { "Shops", "SmallShops", "BigHeists" } do
 		local shops, inside = Workspace:FindFirstChild(name), nil
 		for _, shop in if shops then shops:GetChildren() else {} do
@@ -219,6 +223,7 @@ local ok, err = pcall(function()
 			frames(1)
 		end
 	end
+	big:Destroy()
 	-- 8) a perseguição e a corrida se somam
 	local folder = Instance.new("Folder")
 	folder.Name, folder.Parent = "Police", Workspace
