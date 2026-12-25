@@ -225,20 +225,25 @@ def test_the_shop_names_show_from_the_middle_of_the_road(roots, mapa):
 # ---------------------------------------------------------------------------- o lugar enxuto
 
 def test_the_lean_place_only_drops_blocks_nobody_reaches():
-    """O enxuga.lean tira do arquivo do lugar só a versão em blocos do que fica atrás dos muros e já tem o modelo no ar: nenhuma âncora, nenhuma
-    Hitbox, nada que colide e nada da área de jogo."""
+    """O enxuga.lean tira do arquivo do lugar só a versão em blocos do que já tem o modelo no ar e fica atrás dos muros, ou é miudeza em que
+    ninguém esbarra (enxuga.MIUDO): nenhuma âncora, nenhuma Hitbox, nada que colide e mais nada da área de jogo."""
     common.reset()
     roots = world.build_world(build.read_asset_ids())
-    before = {id(p): p for r in roots for p in _walk(r)}
-    gone = enxuga.lean(roots)
-    after = {id(p) for r in roots for p in _walk(r)}
-    out = [p for k, p in before.items() if k not in after]
-    assert len(out) >= gone > 900
     live = enxuga.live_models()
-    for p in out:
-        assert p.name not in enxuga.KEEP and (p.cls not in enxuga.PARTS or p.props.get("CanCollide") is False), p.name
-        if p.cls in enxuga.PARTS and "CFrame" in p.props:
-            x, _, z = p.props["CFrame"].p
-            assert enxuga.out_of_reach(x, z) or enxuga.out_of_reach(x + math.copysign(30, x), z + math.copysign(30, z)), (p.name, x, z)
-    lost = [m for m in before.values() if m.cls == "Model" and m.attributes.get("Model3D") and not any(c.name == "Anchor" for c in m.children)]
-    assert not lost and live
+    holders = [(m, list(_walk(m))) for r in roots for m in _walk(r) if m.cls == "Model" and m.attributes.get("Model3D")]
+    before = sum(1 for r in roots for _ in _walk(r))
+    gone = enxuga.lean(roots)
+    assert gone > 1800
+    left, taken = 0, 0
+    for m, kids in holders:
+        ghost, now = next(c for c in m.children if c.name == "Anchor"), {id(c) for c in _walk(m)}  # toda âncora fica
+        out = [c for c in kids if id(c) not in now]
+        taken += len(out)
+        if not out:
+            left += 1
+            continue
+        name, (x, _, z) = m.attributes["Model3D"], ghost.props["CFrame"].p
+        assert name in live, name  # sem o modelo no ar, os blocos são o que se vê
+        assert all(c.name not in enxuga.KEEP and c.props.get("CanCollide") is False for c in out if c.cls in enxuga.PARTS), name
+        assert enxuga.out_of_reach(x, z) or (name in enxuga.MIUDO and not any(c.name == "Hitbox" for c in kids)), (name, x, z)
+    assert before - sum(1 for r in roots for _ in _walk(r)) == taken and left > 800  # nada mais saiu do mapa

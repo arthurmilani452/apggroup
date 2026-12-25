@@ -567,7 +567,7 @@ def backroom(q, bank):
     q.cyl(m, "BucketRim", (-29.2, 1.8, 10.2), 0.24, 2.3, STEEL3, "Metal")
     q.rod(m, "Mop", (-29.1, 1.0, 10.1), (-28.0, 7.4, 8.7), 0.28, wood)
     q.ball(m, "MopHead", (-29.1, 1.9, 10.1), 1.3, CREAM)
-    box, bin_ = Inst("Model", "FuseBox"), Inst("Model", "Bin")
+    box, bin_ = Inst("Model", "FuseBox"), Inst("Model", "OfficeBin")
     m.add(box)
     m.add(bin_)
     q.anchor(box, "CaixaLuz", (-32.6, 2.2, 7.8), ry=180)
