@@ -271,6 +271,7 @@ local function releaseVisuals(state: Carrier)
 	local character = state.character
 	if character.Parent then
 		character:SetAttribute("Carrying", 0)
+		character:SetAttribute("Mala", nil)
 		local humanoid = humanoidOf(character)
 		local base = character:GetAttribute("FreeWalkSpeed") or baseSpeed(character) -- sem o malote o turbo da loja volta a valer (Economy)
 		if humanoid and type(base) == "number" then
@@ -401,6 +402,7 @@ local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
 		model:SetAttribute("Item", m.Item)
 		model:SetAttribute("Rarity", m.Rarity)
 	end
+	model:SetAttribute("Mala", m.Mala) -- a mala trancada, deitada ao lado (MalaHand)
 
 	local light = Instance.new("PointLight")
 	light.Color = GOLD
@@ -543,6 +545,12 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	record.PickedAt = record.PickedAt or os.clock()
 	record.PickPos = record.PickPos or root.Position
 	record.CarrierId = player.UserId -- quem leva agora (analytics do fim da invasão)
+	if m.PickedAt == nil and Registry.Malas then -- roubo novo (o malote pego do chão já traz a hora): às vezes vem uma mala trancada junto
+		local ok, err = pcall(Registry.Malas.Roll, player, record)
+		if not ok then
+			warn("[Carry] Malas.Roll falhou:", err)
+		end
+	end
 
 	local state: Carrier = {
 		m = record,
@@ -557,6 +565,8 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	humanoid:UnequipTools() -- a arma vai para a mochila
 	humanoid.WalkSpeed = carrySpeed(character, humanoid)
 	character:SetAttribute("Carrying", record.Amount)
+	character:SetAttribute("MalaFrom", nil)
+	character:SetAttribute("Mala", record.Mala) -- a mala vai na mão esquerda: cada tela a desenha (MalaHand)
 	state.bag = attachBack(character, record)
 
 	-- enquanto carrega, ferramenta que aparecer no personagem volta para a mochila
@@ -686,6 +696,14 @@ local function deliver(player: Player, state: Carrier)
 		if m.Kind == "loot" then
 			payload.item, payload.rarity, payload.shine = m.Item, m.Rarity, ShineRules.Of(m.Shine)
 			payload.trophy = if Registry.Trophies then Registry.Trophies.OnDelivered(player, m.Item, m.Shine) else nil -- a primeira vez vai para a estante
+		end
+		if Registry.Malas then -- a mala trancada vai para a bancada do Zé Gazua
+			local kept, got = pcall(Registry.Malas.OnDelivered, player, m)
+			if kept then
+				payload.mala = got
+			else
+				warn("[Carry] Malas.OnDelivered falhou:", got)
+			end
 		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then

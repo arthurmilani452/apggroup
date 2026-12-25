@@ -31,6 +31,7 @@ Remotes.Rebirth = make("RemoteFunction", "Rebirth") -- jogador -> servidor: ("St
 Remotes.NightVault = make("RemoteFunction", "NightVault") -- jogador -> servidor: () -> (ok, quanto?) pegar o cofre da noite
 Remotes.TreadmillPlay = make("RemoteEvent", "TreadmillPlay") -- jogador -> servidor: (número do jogo, hora do toque, valor) um toque no mini-jogo da esteira (o TreadmillReferee confere)
 Remotes.Escape = make("RemoteFunction", "Escape") -- jogador -> servidor: ("Smoke" | "Banana" | "Skate" | "Leave") -> (ok, reasonKey?) a fuga
+Remotes.Malas = make("RemoteFunction", "Malas") -- jogador -> servidor: (lugar na bancada) -> (ok, prêmio | reasonKey?) abrir uma mala trancada
 Remotes.Missions = make("RemoteFunction", "Missions") -- jogador -> servidor: (1 a 3 | "Kit" | "Card") -> (ok, { items, stamp? }?) o prêmio das missões
 Remotes.Cofrao = make("RemoteEvent", "Cofrao") -- jogador -> servidor: ("Cool") esfriar a furadeira | ("Grab", i) passou por uma pilha do Banco Cofrão
 

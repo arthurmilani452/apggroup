@@ -121,6 +121,7 @@ function Economy.Snapshot(player: Player): any
 		Rebirth = if Registry.Rebirth then Registry.Rebirth.State(player) else nil, -- { Count }: só com a ficha limpa ligada
 		Missions = if Registry.Missions then Registry.Missions.State(player) else nil, -- { Left, Kit, List }: as missões do dia, depois do tutorial
 		Card = if Registry.Missions then Registry.Missions.Card(player) else nil, -- { Stamp, Income }: só quando pode carimbar hoje
+		Malas = if Registry.Malas then Registry.Malas.State(player) else nil, -- { Worth }: quanto cada mala trancada pagaria agora
 	}
 end
 

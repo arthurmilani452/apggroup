@@ -42,6 +42,8 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Cofrao (o golpe do Banco Cofrão, na zona 6) depois do Shops, do Guards e do Escape: o alarme, os robôs e o par de bueiros são deles.
 -- Store (a loja de Robux) depois do Escape, de quem pinta o skate, e do Economy, que manda o que o jogador tem.
 local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "NightVault", "Trophies", "Rebirth", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Cofrao", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
+-- Malas (as malas trancadas e a bancada do Zé Gazua) depois do Home: o botão dela fica dentro de cada casa.
+table.insert(SYSTEMS, "Malas")
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

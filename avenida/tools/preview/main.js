@@ -1858,7 +1858,7 @@ window.quadro = async (f) => {
 //   models: [ { name, at: [x, y, z, r00..r22], scale: um número ou [x, y, z], alpha?: de 0 (some) a 1, flat?: cor chapada, moves: { rótulo: [x, y, z] ou os 12 números, no
 //   quadro do modelo }, colors, alphas (como nas âncoras; valem as do primeiro quadro) } ], puffs: [ { at, size, color, alpha, glow } ],
 //   tris: { v: [x, y, z, ...], c: [r, g, b, a, ...] } (de 0 a 1, um por vértice: o rastro e o adesivo das armas, sem luz),
-//   luz: a deste quadro, se não for a do filme } ] }
+//   luz: a deste quadro, se não for a do filme; escuro: de 0 a 1, o quanto a luz do lugar apaga neste quadro } ] }
 const film = { frames: [], group: new THREE.Group(), models: new Map(), mats: new Map(), lit: false };
 const roundGeos = new Map(); // as peças do boneco são sempre as mesmas: uma geometria por tamanho
 function roundGeo(p) {
@@ -2032,7 +2032,10 @@ window.frame = (i) => {
 		film.lit = L;
 		setLighting({ pos: new THREE.Vector3(...L.pos), target: new THREE.Vector3(...L.target), zone: L.zone });
 		bloom.strength *= 0.55; // de perto, a tela acesa do caixa ocuparia a foto toda com o brilho
+		film.day = [sun.intensity, hemi.intensity, scene.environmentIntensity];
 	}
+	const dark = 1 - (f.escuro || 0); // a cena que apaga o lugar (mala.py): o sol e a luz do ambiente mais fracos neste quadro
+	[sun.intensity, hemi.intensity, scene.environmentIntensity] = film.day.map((v) => v * dark);
 	renderFrame();
 	renderer.getContext().finish();
 	return true;

@@ -2640,6 +2640,14 @@ Config.BodyAnim = { Far = 130, FarLow = 70, PreloadTime = 6 }
 -- Com ID, o servidor carrega o modelo (InsertService) em ReplicatedStorage > Models3D com esse nome e o jogo
 -- troca as peças por ele. Preenchido por tools/roblox_assets.py --kind model; o ID tem de ser do dono do jogo (o grupo).
 Config.Models = {
+	AchadoCanecaDoChefe = 0,
+	AchadoChuleEngarrafado = 0,
+	AchadoCoxinhaDeDiamante = 0,
+	AchadoDentaduraDeOuro = 0,
+	AchadoMeiaDaSorte = 0,
+	AchadoOvoFritoDeCristal = 0,
+	AchadoPatoReal = 0,
+	AchadoPerucaDoPrefeito = 0,
 	Andaime2 = 101984181022125,
 	Andaime3 = 134313944598019,
 	AnelChao = 126239065416864,
@@ -2804,6 +2812,9 @@ Config.Models = {
 	FornoPadaria = 122423440786975,
 	FreezerSorvete = 97380946959605,
 	Gato = 133641704114857,
+	GazuaEstetoscopio = 0,
+	GazuaFerro = 0,
+	GazuaMartelo = 0,
 	Geringonca = 94953730455320,
 	Golfinho = 77034306272927,
 	GorroNatal = 137448512464907,
@@ -2865,6 +2876,11 @@ Config.Models = {
 	LuaSoco = 85456537239588,
 	LuaTaco = 120171137614296,
 	Macarico = 116346323727201,
+	MalaBancada = 0,
+	MalaComum = 0,
+	MalaEpica = 0,
+	MalaLendaria = 0,
+	MalaRara = 0,
 	Malote = 106617581517663,
 	Mansao = 104052089547672,
 	Maquina1 = 86325634004076,
@@ -3063,6 +3079,7 @@ Config.Models = {
 	MesaoRelojoaria = 0,
 	VivoRelojoaria = 0,
 	VivoRelojoaria2 = 0,
+	ZeGazua = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -3982,5 +3999,43 @@ Config.GuardLook.Kinds.RoboCofrao = {
 	Panel = { 242, 235, 220 }, Screen = { 16, 24, 54 }, Steel = { 176, 186, 200 }, Bill = { 88, 176, 104 }, Sock = { 250, 250, 250 }, Slipper = { 34, 160, 92 },
 }
 Config.UI.Prompt.Colors.PROMPT_COFRAO = "Red"
+
+-- MALAS TRANCADAS (Shared/MalaRules, Game/Malas, StarterPlayerScripts/MalaBench, MalaPanel, MalaScene e MalaHand)
+---------------------------------------------------------------------
+-- Às vezes o roubo dá uma mala fechada: ela vem com o malote e fica na oficina do Zé Gazua, dentro da casa, até abrir. O tempo corre com a
+-- pessoa no jogo ou fora dele. Só se consegue roubando: nem mala, nem tempo, nem chance estão à venda.
+-- Chance = de um roubo dar mala; Pity = entregas sem mala até a próxima ser certa; Slots = lugares na bancada (sem lugar, ninguém sorteia).
+-- Zones = o peso de cada mala (na ordem do Order) pela zona do roubo; Big = os golpes grandes, que sempre dão (o ShopId ou o Kind do malote).
+-- Start = as do começo: a entrega número At dá essa mala, que na primeira vez abre em Time (s).
+-- Kinds: Time = quanto leva (s); Minutes = o prêmio, em minutos da máquina de dinheiro da pessoa; Floor = o piso, em caixas da loja grande da
+-- zona da arma dela; Find = a chance de um achado. Find em Finds = os oito, dois por raridade; FindMinutes e FindFloor = o prêmio do achado
+-- novo, uma vez na vida; Twice = sem achado para dar, tanto do dinheiro a mais.
+-- A CONTA (24/12, simulador de horas, não medida com gente): com estes minutos zerar o jogo fica de 0,2 a 1,9% mais curto, no pior jeito de
+-- jogar (uma hora por dia, enchendo a bancada no Museu do Sol). Com 2/6/15/40 passava de 5%. Mudou um número? Refaça a conta
+Config.Malas = {
+	Order = { "Comum", "Rara", "Epica", "Lendaria" },
+	Slots = 3, Chance = 1 / 8, Pity = 12,
+	Zones = { { 75, 24, 1, 0 }, { 62, 32, 5, 1 }, { 50, 38, 10, 2 }, { 40, 40, 16, 4 }, { 30, 42, 21, 7 } },
+	Big = { MuseuSol = { 0, 40, 45, 15 }, Cofrao = { 0, 0, 60, 40 } } :: { [string]: { number } },
+	Start = { { At = 2, Kind = "Comum", Time = 180 }, { At = 5, Kind = "Rara" } } :: { { At: number, Kind: string, Time: number? } },
+	Kinds = {
+		Comum = { Locks = 1, Time = 1800, Minutes = 1, Floor = 0.5, Find = 0.15, FindMinutes = 0.5, FindFloor = 0.25 },
+		Rara = { Locks = 2, Time = 7200, Minutes = 3, Floor = 1, Find = 0.35, FindMinutes = 1, FindFloor = 0.5 },
+		Epica = { Locks = 3, Time = 21600, Minutes = 8, Floor = 2, Find = 0.7, FindMinutes = 2, FindFloor = 1 },
+		Lendaria = { Locks = 3, Time = 43200, Minutes = 20, Floor = 4, Find = 1, FindMinutes = 3, FindFloor = 1.5 },
+	} :: { [string]: any },
+	Finds = {
+		{ Id = "MeiaDaSorte", Kind = "Comum" }, { Id = "CanecaDoChefe", Kind = "Comum" },
+		{ Id = "DentaduraDeOuro", Kind = "Rara" }, { Id = "PatoReal", Kind = "Rara" },
+		{ Id = "PerucaDoPrefeito", Kind = "Epica" }, { Id = "ChuleEngarrafado", Kind = "Epica" },
+		{ Id = "OvoFritoDeCristal", Kind = "Lendaria" }, { Id = "CoxinhaDeDiamante", Kind = "Lendaria" },
+	},
+	Twice = 0.5,
+	Reach = 13, -- até tantos studs da bancada o servidor deixa abrir (a tela oferece a menos: Prompt)
+	Prompt = 9,
+	PromptAt = { 3.4, -0.6 }, -- o ponto do botão no frame da bancada: a altura e o quanto na frente
+	Rate = 3, -- pedidos por segundo por jogador
+	Event = "mala_aberta", EventGot = "mala_guardada", EventFind = "achado", -- Analytics (campos: kind; o achado, find)
+}
 
 return Config

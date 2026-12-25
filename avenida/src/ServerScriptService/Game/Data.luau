@@ -76,6 +76,9 @@ local function defaultData()
 		Rebirth = { Count = 0, Left = 0 }, -- ficha limpa (RebirthRules): quantas vezes e o dinheiro que ficou para trás (o ranking continua contando)
 		Missions = { Day = 0, List = {}, Kit = false }, -- as missões do dia: List = { { Kind, Goal, Have, Paid } } (Shared/MissionRules)
 		Card = { Day = 0, Stamp = 0 }, -- o cartão de 7 carimbos: o dia do último e quantos já tem
+		-- malas trancadas (MalaRules): List = { { Slot, Kind, Ready } } na bancada (Ready = o segundo Unix em que abre), as entregas seguidas sem
+		-- mala, quantas das duas do começo já ganhou e os achados
+		Malas = { List = {}, Dry = 0, Given = 0, Found = {} },
 	}
 end
 
