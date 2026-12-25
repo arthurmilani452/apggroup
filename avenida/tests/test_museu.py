@@ -71,7 +71,7 @@ def _inside(x, z, slack=0.0):
 
 def test_museum_is_its_own_folder(mapa):
     ws, folder, model, _ = mapa
-    assert [_name(i) for i in folder.findall("Item")] == ["MuseuSol"]
+    assert [_name(i) for i in folder.findall("Item")] == ["MuseuSol", "Cofrao"], "os dois golpes grandes, cada um na pasta dele"
     assert _attrs(model)["ShopId"] == "MuseuSol" and _attrs(model)["Zone"] == 3
     shop_folder = next(i for i in ws.findall("Item") if _name(i) == "Shops")
     assert {_name(i) for i in shop_folder.findall("Item")} == set(common.SHOPS), "o museu não é loja"

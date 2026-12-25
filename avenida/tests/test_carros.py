@@ -31,6 +31,7 @@ PARKED = sorted((name, round(estica.X(x)), round(estica.Z(z))) for name, x, z in
           ("CarroHatch", 61, 28), ("CarroHatch", 114, -69), ("CarroHatch", 1001, -74), ("CarroPicape", 87, -28), ("CarroPicape", 114, 69),
           ("CarroPicape", 512, 39), ("CarroPicape", 891, 65), ("CarroSeda", 198, -57), ("CarroSeda", 942, -101), ("CarroVelho", 624, -44)])
 LEFT = ("CarroPicape", round(estica.X(512)), round(estica.Z(39)))  # e o que não coube no tamanho novo (entre as bombas do posto)
+BINS = 15 + 4  # as lixeiras da rua, todas esconderijo: as das zonas 2 a 5 e as 4 do Centro Financeiro
 
 
 def _walk(inst, path=()):
@@ -106,7 +107,7 @@ def test_every_bin_grew_and_stays_on_the_sidewalk(lugar):
     indoor = [m for root in tudo.children if root.name == "BigHeists" for m in _models(root, "Lixeira", "LixeiraEsconde")]
     assert all(abs(_pos(_child(m, "Anchor"))[2]) > world.WALK1 for m in indoor), "lixeira de dentro de prédio na rua"
     for m in _models(tudo, "Lixeira", "LixeiraEsconde"):
-        if m in indoor:
+        if any(m is i for i in indoor):
             continue
         name = m.attributes["Model3D"]
         s = m.attributes["Model3DScale"]
@@ -121,7 +122,7 @@ def test_every_bin_grew_and_stays_on_the_sidewalk(lugar):
         for (dx, dz), reach in doors:
             assert math.hypot(dx - x, dz - z) > reach + r + 2 * world.WALK["body"], (name, x)
         count[name] += 1
-    assert count["LixeiraEsconde"] == 15 and sum(count.values()) == 15, count
+    assert count["LixeiraEsconde"] == BINS and sum(count.values()) == BINS, count
 
 
 def test_the_way_out_of_the_bin_is_clear(lugar):
@@ -134,7 +135,7 @@ def test_the_way_out_of_the_bin_is_clear(lugar):
     assert radius + 1.0 < ring < radius + 1.0 + 2.0
     spots = [_pos(p) for p, path in _walk(tudo) if path and path[-1] == "Hideouts" and p.attributes.get("Kind") == "Lixeira"]
     bins = [(_pos(_child(m, "Anchor")), m) for m in _models(tudo, "LixeiraEsconde")]
-    assert len(spots) == len(bins) == 15
+    assert len(spots) == len(bins) == BINS
     for x, y, z in spots:
         ((ax, ay, az), _), = [b for b in bins if math.hypot(b[0][0] - x, b[0][2] - z) < 0.01]
         assert ay + 1.0 < y < ay + 2.5

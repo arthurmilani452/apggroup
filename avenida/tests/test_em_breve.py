@@ -11,6 +11,7 @@ import math
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -18,13 +19,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
+import build  # noqa: E402
 import common  # noqa: E402
 import em_breve  # noqa: E402
 import estica  # noqa: E402
 import lawn  # noqa: E402
+import world  # noqa: E402
 from test_blender_models import rows, seen  # noqa: E402
 from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs, _flag, _kids, _name, _pos, _prop, _size,  # noqa: E402
-                          _walk, _workspace, _zone_centres)
+                          _walk, _zone_centres)
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 CONFIG = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "Config.luau")
@@ -41,7 +44,7 @@ BEFORE = {0: 555722, 1: 592690, 2: 423506, 3: 391080, 4: 403284, 5: 335686, 6: 2
 BEFORE_PARTS = 9538
 EMPTY_MAX = 0.30  # o chão sem nada (num raio de 20 studs) de cada praça, no máximo
 SEE = 20.0
-WALKWAY = 19.51  # o |z| das pistas dos pedestres das calçadas
+WALKWAY = world.LANE_Z  # o |z| das pistas dos pedestres das calçadas
 HOLDERS = ("EmBreve", "EmBreveCerca", "SoonPortal")  # os Models que esta tarefa põe (praça, cerca de obra e o tapume)
 HOARDING = "ArcoObra"  # o tapume NOVAS ZONAS (#91): o modelo espera o envio (ID 0) e tem o teste dele (test_entradas)
 MODELS = ("ArvoreAlta", "ArvoreFlorida", "TufoFlores", "Toco", "Canteiro", "Pedra1", "Pedra2", "Pedra3", "PocaLava", "Cavalete", "Cone", HOARDING)
@@ -50,18 +53,20 @@ TREES = ("ArvoreAlta", "ArvoreFlorida")
 
 @pytest.fixture(scope="module")
 def mapa(tmp_path_factory):
-    """O Workspace gerado e, do mesmo mapa (antes de qualquer outro teste gerar outro), o chão sem nada de cada praça (as peças em blocos
-    e as âncoras do mapa pronto, pela mesma conta do gramado: lawn._Index) e as âncoras do mapa."""
-    ws = _workspace(tmp_path_factory.mktemp("embreve"))
+    """O Workspace gerado, com todos os blocos (o arquivo do lugar sai sem os de trás do muro da obra: builder/enxuga.py), e, do mesmo mapa
+    (antes de qualquer outro teste gerar outro), o chão sem nada de cada praça (as peças em blocos e as âncoras do mapa pronto, pela mesma
+    conta do gramado: lawn._Index) e as âncoras do mapa."""
+    out = build.build(str(tmp_path_factory.mktemp("embreve") / "m.rbxlx"), whole=True)
+    ws = next(i for i in ET.parse(out).getroot().findall("Item") if i.get("class") == "Workspace")
     index = lawn._Index()
     empty = {}
     for n in ZONES:
         x0 = X0 + (n - 1) * ZL
         total = free = 0
         for i in range(int((ZL - 12) // 4) + 1):
-            for j in range(int((240 - 28) // 4) + 1):
+            for j in range(int((em_breve.Z_HI - em_breve.Z_LO) // 4) + 1):
                 for side in (-1, 1):
-                    x, z = x0 + 6 + 4 * i, side * (28 + 4 * j)
+                    x, z = x0 + 6 + 4 * i, side * (em_breve.Z_LO + 4 * j)
                     total += 1
                     free += not index.hit(x, z, SEE)
         empty[n] = free / total
@@ -133,7 +138,7 @@ def test_barrier_still_blocks_zone_7(mapa):
 def test_nothing_new_blocks_the_avenue_or_the_lanes(mapa):
     """Nada novo atrapalha: das peças desta tarefa só a Hitbox do tronco das árvores colide (redonda, até 1,6 x a escala de diâmetro, sem
     toque); o tapume não tem peça sólida e fica fora das pistas dos pedestres (os pilares a mais de 4 studs delas); e toda peça da praça
-    fica a mais de 24 da avenida."""
+    fica depois da calçada."""
     ws, _, _ = mapa
     models, nodes = soon_models(ws)
     assert models
@@ -147,8 +152,8 @@ def test_nothing_new_blocks_the_avenue_or_the_lanes(mapa):
             assert kids.count("Hitbox") == 1, (name, kids)
         else:
             assert "Hitbox" not in kids, (name, kids)
-        if name != HOARDING:  # (a âncora do tapume fica em z = 0 e os pilares, em 25)
-            assert abs(z) >= 24.0, (name, x, z)
+        if name != HOARDING:  # (a âncora do tapume fica em z = 0 e os pilares, na beira de fora da calçada)
+            assert abs(z) >= world.WALK1, (name, x, z)
     portal = next(m for m in _walk(_map(ws)) if m.get("class") == "Model" and _name(m) == "SoonPortal")
     for p in _walk(portal):
         if p.get("class") in PART_CLASSES:
@@ -170,8 +175,9 @@ def test_portal_sign_key_exists_in_pt_and_en():
 # ---------------------------------------------------------------------------------------------------- as praças
 
 def test_plazas_are_mostly_filled(mapa):
-    """Cada praça das zonas 7 e 8 tem no máximo 30% do chão sem nada num raio de 20 studs (uma grade de 4 x 4 de x = zona + 6 a zona + 194
-    e |z| de 28 a 240; "nada" = nenhuma peça em blocos do mapa pronto nem âncora a menos de 20 studs: lawn._Index)."""
+    """Cada praça das zonas 7 e 8 tem no máximo 30% do chão sem nada num raio de 20 studs (uma grade de 4 x 4, de 6 studs depois do começo da
+    zona a 6 antes do fim dela e |z| de em_breve.Z_LO a Z_HI; "nada" = nenhuma peça em blocos do mapa pronto nem âncora a menos de 20 studs:
+    lawn._Index)."""
     _, empty, _ = mapa
     for n in ZONES:
         assert empty[n] <= EMPTY_MAX, (n, round(empty[n], 3))
@@ -292,8 +298,6 @@ def test_em_breve_costs_cover_the_models():
 def test_task5_draws_nothing_from_the_map_seed():
     """A praça e o portal não mexem no RNG do mapa: o tipo, o giro, o tamanho e as cores saem do embaralhado fixo do lugar (enfeites.mix) e
     os blocos levam cor exata; o mapa sai igual duas vezes e as mesmas peças saem nos mesmos lugares."""
-    import world
-
     def spots():
         common.reset()
         world.build_world({})

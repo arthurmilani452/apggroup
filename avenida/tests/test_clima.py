@@ -120,7 +120,7 @@ def test_o_pastel_queimado_passa_ao_lado_do_letreiro():
     x0, y0, z0 = (float(v) for v in re.search(r"At = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}", stove).groups())
     a, b, c, d = (float(v) for v in re.search(r"To = \{ X = \{ ([\d.]+), ([\d.]+) \}, Z = \{ (-?[\d.]+), ([\d.]+) \}", burnt).groups())
     time, half = number(r"\bTime", burnt), number("Size", burnt) / 2
-    near = [q for q in every_box() if q[1] > 130 and q[0] < 240 and q[3] > 12 and q[2] < 45 and q[6] > 17]
+    near = [q for q in every_box() if q[1] > 130 and q[0] < 240 and q[3] > 12 and q[2] < estica.Z(45) and q[6] > 17]
     assert any("Placa" in q[4] or "Sign" in q[4] for q in near), "o letreiro está na conta"
     gx, gy, gz = (float(v) for v in re.search(r"Pastelaria = \{ Roof = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}, Board", CONFIG).groups())
     near.append((gx - 6.6, gx + 6.6, gz - 6.6, gz + 6.6, "o boneco inflável", gy, gy + 15))

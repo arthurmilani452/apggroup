@@ -12,6 +12,7 @@ import os
 import re
 import sys
 import unicodedata
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -27,7 +28,7 @@ import travessas  # noqa: E402
 import world  # noqa: E402
 from decor import FLOOR, SIDEWALK, D  # noqa: E402
 from test_blender_models import BLENDER, _edge_points, _in_hitbox, _islands, rows  # noqa: E402
-from test_builder import CONFIG, PART_CLASSES, _attrs, _box, _corners, _flag, _kids, _name, _parts, _pos, _prop, _size, _walk, _workspace  # noqa: E402
+from test_builder import CONFIG, PART_CLASSES, _attrs, _box, _corners, _flag, _kids, _name, _parts, _pos, _prop, _size, _walk  # noqa: E402
 from test_construcoes import _anchor_box, _color, _geom, _isolated, _parts_of  # noqa: E402
 
 ART_DIR = os.path.join(HERE, "..", "art", "obras")
@@ -48,8 +49,10 @@ OLD_NAMES = {"Column", "FloorSlab", "ScPlank", "ScPole", "ScRail", "CraneBase", 
 
 @pytest.fixture(scope="module")
 def mapa(tmp_path_factory):
-    """O Map gerado e as âncoras (common.ANCHORS) dele."""
-    ws = _workspace(tmp_path_factory.mktemp("obras"))
+    """O Map gerado, com todos os blocos (o arquivo do lugar sai sem os de trás do muro da obra: builder/enxuga.py), e as âncoras
+    (common.ANCHORS) dele."""
+    out = build.build(str(tmp_path_factory.mktemp("obras") / "m.rbxlx"), whole=True)
+    ws = next(i for i in ET.parse(out).getroot().findall("Item") if i.get("class") == "Workspace")
     return _kids(ws)["Map"], list(common.ANCHORS)
 
 
@@ -150,6 +153,11 @@ def test_variants_follow_the_blocks(mapa):
                 continue
             seen.add(attrs["Model3D"])
             assert _yaw(_ghost(m)) == pytest.approx(0.0 if gz > 0 else 180.0, abs=1e-6), (n, holder, gz)
+    # o andaime de cada altura que o sorteio pode dar: nas zonas fechadas de hoje só sai o de 12 (os de 18 eram os da zona 6, que abriu)
+    for h in obras.SCAFFOLD["heights"]:
+        m, = [c for c in _isolated(lambda p: world.scaffold(p, 0, 0, obras.SCAFFOLD["w"], obras.SCAFFOLD["d"], h, 1)).children if "Model3D" in c.attributes]
+        assert max(c.props["Size"].y for c in m.children if c.name == "ScPole") == h and m.attributes["Model3D"] == f"Andaime{obras.scaffold_levels(h)}", h
+        seen.add(m.attributes["Model3D"])
     assert {"MonteTerra", "Andaime2", "Andaime3"} <= seen and len([s for s in seen if s.startswith("PredioObra")]) >= 2, seen
 
 
@@ -442,7 +450,7 @@ def test_helpers_draw_the_same_random_numbers(seed):
     """Cada ajudante das obras sorteia o mesmo que a versão em blocos de antes, na mesma ordem (o mapa é semeado: sortear a
     mais ou a menos muda o que vem depois na zona), o tapume novo também (os 2 postes, como a placa de antes) e o operário
     não sorteia nada."""
-    for name, new, old in CASES + [("tapume", lambda p: world.soon_sign(p, 1118, 44, 1, 6), lambda p: _old_soon_sign(p, 1118, 44, 1))]:
+    for name, new, old in CASES + [("tapume", lambda p: world.soon_sign(p, 1118, 44, 1, CLOSED[0]), lambda p: _old_soon_sign(p, 1118, 44, 1))]:
         a, b = _same_draws(new, old, seed)
         assert a == b, name
     a, b = _same_draws(lambda p: world.worker(p, 0, FLOOR, 0, 0, obras.WORKER_LOOKS[0]), lambda p: None, seed)
@@ -492,7 +500,7 @@ def test_hoarding_blocks():
 
 BUILDERS = {
     "Guindaste": lambda m: world.crane(m, 0, 0, h=obras.CRANE["h"]),
-    "Tapume": lambda m: world.soon_sign(m, 0, 0, 1, 6),
+    "Tapume": lambda m: world.soon_sign(m, 0, 0, 1, CLOSED[0]),
     "Operario": lambda m: world.worker(m, 0, 0, 0, 0, obras.WORKER_LOOKS[0]),
     "Cone": lambda m: world.cone(m, 0, 0, 0.0),
     "Cavalete": lambda m: world.barrier_board(m, -obras.CAVALETE["at"], 0, 0.0),

@@ -29,9 +29,11 @@ MODELS = [a["model"] for a in placas.ARCHES.values()] + [placas.SOON["model"]]
 SEEN_TRIS = 7700  # o que uma pessoa vê de cada um, no máximo (são o marco da zona: de um lugar se veem um ou dois de perto)
 PAIR_TRIS = 7190  # as entradas 1 e 2 somadas: do pior lugar da avenida (x = 135) se veem as duas, e com a festa de Natal só sobra isto no celular
 PARTS_MAX = 54  # as MeshParts de cada um (as cores somadas por rótulo)
-ROAD, FREE = 18.0, 11.5  # em cima da pista (|z| até 18) nada fica a menos disto do chão
-# o lugar de sempre (o x da planta da rua estreita, levado para a da larga: builder/estica.py)
-X = {n: estica.X(x) for n, x in {1: 47.0, 2: 245.0, 3: 445.0, 4: 645.0, 5: 845.0, 6: 1045.0}.items()}
+# em cima da pista (|z| até 18) nada fica a menos disto do chão. No desenho dos modelos, feito para a rua estreita: no mapa os dois crescem com o arco
+# (de 25 para dentro, nada a menos de 16)
+ROAD, FREE = 18.0, 11.5
+# o lugar de cada um: no começo da zona dele, ARCH_IN para dentro
+X = {n: common.MAP["AvenueStartX"] + common.MAP["ZoneLength"] * (n - 1) + world.ARCH_IN for n in range(1, common.MAP["ActiveZones"] + 1)}
 PILLAR = 26.0  # |z| dos pilares no desenho dos modelos (a rua estreita): no mapa eles caem em estica.Z(PILLAR), e o arco inteiro cresce junto
 WIDE = {6}  # os que já foram desenhados na medida da rua larga: o modelo não cresce
 SOLID = {1: (4.6, 22.0), 6: (3.8, 14.5)}  # a Hitbox de cada pilar (largura, altura) antes de crescer; as outras entradas: (3.6, 17)
@@ -76,13 +78,15 @@ def desenho():
 # ---------------------------------------------------------------------------------------------------- os modelos
 
 def test_models_stats():
-    """models.json: os seis do Entradas.py, com a Pivot, os pés no chão, leves para o que são (o que uma pessoa vê e quantas peças) e o nome nos
-    dois idiomas. A linha deles existe no Config.Models (0 enquanto espera o envio: ficam os blocos de reserva)."""
+    """models.json: os seis do Entradas.py e o do Centro Financeiro (Cofrao.py), com a Pivot, os pés no chão, leves para o que são (o que uma
+    pessoa vê e quantas peças) e o nome nos dois idiomas. A linha deles existe no Config.Models (0 enquanto espera o envio: ficam os blocos de
+    reserva)."""
     stats, config = rows(), _read(os.path.join(SHARED, "Config.luau"))
     ids = dict(re.findall(r"^\t(\w+) = (\d+),", config.split("Config.Models = {")[1].split("\n}")[0], re.M))
     for name in MODELS:
         row = stats[name]
-        assert row["script"] == "Entradas.py" and row["pivot"] is True and "Pivot" in row["parts"], name
+        script = "Cofrao.py" if name == "ArcoFinanceiro" else "Entradas.py"
+        assert row["script"] == script and row["pivot"] is True and "Pivot" in row["parts"], name
         assert seen(row) <= SEEN_TRIS and len(row["parts"]) <= PARTS_MAX, (name, seen(row), len(row["parts"]))
         assert row["min"][1] <= 0.05 and row["size"][1] > 28 and row["size"][2] > 50, (name, row["min"], row["size"])
         assert set(row["languages"]) == {"Pt", "En"} and min(row["languages"].values()) > 500, (name, row["languages"])
@@ -141,7 +145,7 @@ def test_phrases_exist_in_both_languages():
             keys.append(key)
             assert texts["pt"][key] == pt, key
             assert texts["en"][key] != pt and texts["en"][key], key
-    assert len(keys) == len(set(keys)) == 14
+    assert len(keys) == len(set(keys)) == 16  # (as 2 do Centro Financeiro são as mais novas)
     assert set(placas.PAINTED) - {"_"} == set(MODELS)
 
 
@@ -168,12 +172,12 @@ def _parts(m):
 
 
 def test_arches_stand_where_they_always_did(mapa):
-    """Os seis no lugar de sempre (o x da âncora), com as mesmas duas Hitboxes nos pilares, logo depois da calçada, e mais nada que colida; o
-    modelo e as Hitboxes crescem igual, do desenho (PILLAR) até lá; a âncora leva as peças que se mexem do modelo (Pivot_ e Axis_) e o nome em
-    inglês escondido por padrão (a tela de cada um troca)."""
+    """Uma por zona aberta, no lugar de sempre (o x da âncora), com as mesmas duas Hitboxes nos pilares, logo depois da calçada, e mais nada
+    que colida; o modelo e as Hitboxes crescem igual, do desenho (PILLAR) até lá; a âncora leva as peças que se mexem do modelo (Pivot_ e
+    Axis_) e o nome em inglês escondido por padrão (a tela de cada um troca)."""
     stats, side = rows(), estica.Z(PILLAR)
     g = side / PILLAR
-    assert side > world.WALK1
+    assert side > world.WALK1 and set(placas.ARCHES) == set(X)
     for n, a in placas.ARCHES.items():
         m = mapa[f"ZoneArch{n}"]
         at = m.attributes
@@ -182,7 +186,7 @@ def test_arches_stand_where_they_always_did(mapa):
         assert kids["Anchor"].props["CFrame"].p == pytest.approx((X[n], decor.FLOOR, 0)), n
         solid = [p for p in _parts(m) if p.props.get("CanCollide", True)]
         assert sorted(p.name for p in solid) == ["Hitbox", "Hitbox"], n
-        assert at["Model3DScale"] == pytest.approx(1.0 if n in WIDE else g), n
+        assert at.get("Model3DScale", 1.0) == pytest.approx(1.0 if n in WIDE else g), n
         wide, tall = SOLID.get(n, (3.6, 17.0))
         w, h = wide * g, tall * g + 0.05
         for p in solid:
