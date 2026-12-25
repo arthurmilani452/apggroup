@@ -143,15 +143,15 @@ return function(t)
 	end
 	one = save({ Day = TODAY })
 	t.eq(try(one, "1234", "4321"), "1111|1|false|false|0+0", "errou a primeira: nenhum prêmio ainda")
-	t.eq(try(one, "1234", "4321"), "SAME", "a mesma de novo não gasta tentativa")
+	t.eq(try(one, "1234", "4321"), "Same", "a mesma de novo não gasta tentativa")
 	t.eq(#one.Tries, 1, "e não entra na lista")
 	t.eq(try(one, "1234", "1235"), "2220|2|false|false|0+0", "quase")
 	t.eq(try(one, "1234", "1234"), "2222|3|true|true|10+0", "abriu na terceira: dez minutos")
 	t.eq(show(one), TODAY .. "|4321,1235,1234|true|1|0", "um cofre aberto")
-	t.eq(try(one, "1234", "1235"), "OVER", "quem abriu não tenta de novo")
-	t.eq(try(one, "1234", "1234"), "OVER", "nem acerta duas vezes")
+	t.eq(try(one, "1234", "1235"), "Over", "quem abriu não tenta de novo")
+	t.eq(try(one, "1234", "1234"), "Over", "nem acerta duas vezes")
 	t.eq(one.Total, 1, "nem soma duas vezes")
-	t.eq(try(save({ Day = TODAY - 1 }), "1234", "1234"), "DAY", "a senha é de outro dia: a tela pede de novo")
+	t.eq(try(save({ Day = TODAY - 1 }), "1234", "1234"), "Day", "a senha é de outro dia: a tela pede de novo")
 	for n, guess in { "1234", "1235", "1236", "1237", "1238", "1243" } do
 		local s = save({ Day = TODAY })
 		for k = 1, n - 1 do
@@ -173,7 +173,7 @@ return function(t)
 	end
 	t.eq(try(one, "8765", "1243"), "0000|6|false|true|1+0", "acabaram as seis: o minuto de consolo")
 	t.eq(show(one), TODAY .. "|1234,1235,1236,1237,1238,1243|false|9|2", "errar não tira nada do que ela já tem")
-	t.eq(try(one, "8765", "8765"), "OVER", "e acabou por hoje")
+	t.eq(try(one, "8765", "8765"), "Over", "e acabou por hoje")
 
 	---------------------------------------------------------------------
 	-- os marcos: cada um uma vez, e faltar um dia não zera nada
@@ -567,6 +567,22 @@ return function(t)
 		s.tick(100)
 		t.eq(p.profile.Data.Wallet, prize, "sair depois não paga de novo")
 		t.eq(table.concat(s.done, " "), "Ana:1:false:0 Ana:2:true:" .. prize, "o que os outros sistemas ficam sabendo")
+	end
+	do -- pegou todas: grava na hora, sem esperar o tempo da chuva, e uma vez só
+		local net = cloud()
+		local s = server(net, 27)
+		local p = s.join("Ana")
+		s.sys.Try(p, TODAY, list(net.data[Rules.Key(TODAY)].Code))
+		s.tick(C.Rain.Delay)
+		for i, coin in s.rains[1].coins do
+			t.eq(s.paid, 0, "ainda tem moeda no chão")
+			p.profile.Data.Wallet += coin
+			s.rains[1].got(coin)
+			t.eq(s.paid, if i == #s.rains[1].coins then 1 else 0, "a última moeda grava o save")
+		end
+		s.tick(C.Rain.Seconds + 5)
+		s.sys.OnPlayerRemoving(p)
+		t.eq(p.profile.Data.Wallet .. ":" .. #s.gave .. ":" .. s.paid, 12 * 60 * INCOME .. ":0:1", "e nada mais sai depois")
 	end
 	do -- sai no meio: recebe na saída, e a chuva não sai para quem já foi
 		local net = cloud()

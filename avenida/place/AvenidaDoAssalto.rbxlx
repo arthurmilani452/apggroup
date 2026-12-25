@@ -4386,7 +4386,7 @@ return ClimaRules
 	  CodeRules.Start(save, day)             -> arruma o save e, se o dia é novo, zera os palpites. Os cofres abertos nunca zeram
 	  CodeRules.Try(save, day, code, guess)  -> anota a tentativa no save de uma vez, sem esperar nada no meio, e devolve o que ela valeu:
 	                                            { Marks, N, Won, Over, Near, Minutes, Extra, Mark?, Pig? } (Extra = os minutos dos marcos; Pig = o
-	                                            porquinho que ela acabou de ganhar). Não valeu: nil e o motivo ("DAY", "OVER", "SAME")
+	                                            porquinho que ela acabou de ganhar). Não valeu: nil e o motivo ("Day", "Over", "Same")
 	  CodeRules.Next(total) / Pig(total)     -> o próximo marco { At, Left, Minutes, Pig? }, ou nil / o melhor porquinho que ela já tem, ou nil
 	  CodeRules.Money(minutes, income, zone) -> dólares inteiros: minutos da máquina dela, com piso pela zona da arma
 	  CodeRules.State(save, day, code, now, world) -> tudo que a tela pode saber. A senha só entra depois do fim. Não mexe no save
@@ -4540,11 +4540,11 @@ end
 
 function CodeRules.Try(save: Save, day: number, code: string, guess: string): (Result?, string?)
 	if save.Day ~= day then
-		return nil, "DAY"
+		return nil, "Day"
 	elseif save.Won or #save.Tries >= C.Tries then
-		return nil, "OVER"
+		return nil, "Over"
 	elseif table.find(save.Tries, guess) then
-		return nil, "SAME"
+		return nil, "Same"
 	end
 	table.insert(save.Tries, guess)
 	local marks, n = CodeRules.Mark(code, guess), #save.Tries
@@ -39252,6 +39252,9 @@ function DailyCode.Make(deps: Deps)
 			end
 			local ok, rained = pcall(deps.Rain, player, coins, gold, function(amount)
 				debt.Left = math.max(0, debt.Left - amount)
+				if debt.Left <= 0 then
+					settle(player, debt) -- pegou a última: grava já
+				end
 			end)
 			if not ok then
 				DailyCode.Warn("[DailyCode] a chuva de moedas falhou:", rained)
@@ -39295,7 +39298,7 @@ function DailyCode.Make(deps: Deps)
 		Rules.Start(data.Code, mine.Day)
 		local result, reason = Rules.Try(data.Code, mine.Day, mine.Code :: string, guess)
 		if not result then
-			return no(if reason == "SAME" then "CODE_SAME" else nil)
+			return no(if reason == "Same" then "CODE_SAME" else nil)
 		end
 		mine.Used = true
 		local money = 0
@@ -64969,6 +64972,20 @@ task.spawn(function()
 		warn("[ClientMain] MazeFX falhou:", err)
 	end
 end)
+-- a SENHA DO DIA do Barão Toucinho: o porco vivo da praça e a tela dele (sem ela, o porco fica parado e o botão dele não abre nada)
+task.spawn(function()
+	local ok, err = pcall(function()
+		local code = require(script.Parent:WaitForChild("CodeGame")) :: any
+		Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
+			code.SetSnapshot(if type(snapshot) == "table" then snapshot.Code else nil)
+		end)
+		code.SetSnapshot(if type(latestState) == "table" then latestState.Code else nil)
+		code.Start(toast)
+	end)
+	if not ok then
+		warn("[ClientMain] CodeGame falhou:", err)
+	end
+end)
 ]]></string>
         </Properties>
       </Item>
@@ -65882,7 +65899,7 @@ local NUMBERS = { [K.One] = 1, [K.Two] = 2, [K.Three] = 3, [K.Four] = 4, [K.Five
 local ERASE = { [K.Backspace] = true, [K.Delete] = true, [K.ButtonX] = true }
 local TRY = { [K.Return] = true, [K.KeypadEnter] = true, [K.ButtonY] = true }
 local KEEP = { AvenidaCode = true, AvenidaCinema = true, AvenidaAlarmEdge = true }
-local TONE = { [0] = 0.72, [1] = 1, [2] = 1.26 } -- a cor também se ouve; e cada janela sobe um pouco
+local RISE, TONE = 0.16, { [0] = -0.05, [1] = 0, [2] = 0.1 } -- cada janela soa mais aguda que a de antes, e a cor também se ouve (menos que um degrau)
 
 type Open = {
 	gui: ScreenGui, screen: any,
@@ -66325,7 +66342,10 @@ local function answer(o: Open, list: { number }, reply: any)
 	for i, mark in result.Marks do
 		o.screen.Flip(i, list[i], mark)
 		CodePig.Flip(i, list[i], mark)
-		FX.Sound("Grab_Comum", nil, 0.8, TONE[mark] + i * 0.09)
+		FX.Sound("Grab_Comum", nil, 0.8, 0.8 + i * RISE + TONE[mark])
+		if mark == 2 then -- o verde brilha
+			FX.Sound("Grab_Raro", nil, 0.3, 0.9 + i * RISE)
+		end
 		task.wait(S.Flip)
 		if o.ended then
 			return
@@ -66465,7 +66485,7 @@ return CodeGame
 	  CodePig.Rest()              para a cena agora e volta ao lugar
 	  CodePig.Hold(act, t)        parado no segundo t (as conferências e as fotos)
 	As peças são achadas pelo nome do rótulo (Barriga, OrelhaE, Cartola...), na versão em blocos e no modelo do Blender: quando a troca acontece
-	(o atributo Swapped da âncora), ele junta tudo de novo. O ponto e o eixo de cada uma são os atributos Pivot_ e Axis_ da âncora.
+	(o atributo Swapped do Model), ele junta tudo de novo. O ponto e o eixo de cada uma são os atributos Pivot_ e Axis_ do mesmo Model.
 	Parado ele não custa nada: só mexe quando a câmera está a menos de Config.DailyCode.Life.Near, e com gráficos leves só nas cenas da tela.
 ]]
 
@@ -66523,7 +66543,7 @@ local function gather(foot: BasePart)
 	table.clear(pieces)
 	table.clear(pivots)
 	for _, label in LABELS do
-		local point, axis = foot:GetAttribute("Pivot_" .. label), foot:GetAttribute("Axis_" .. label)
+		local point, axis = model:GetAttribute("Pivot_" .. label), model:GetAttribute("Axis_" .. label)
 		if typeof(point) == "Vector3" and typeof(axis) == "Vector3" then
 			local side = if math.abs(axis.Y) > 0.9 then Vector3.xAxis else Vector3.yAxis
 			pivots[label] = CFrame.lookAlong(point, axis, side) -- o -Z daqui é o eixo
@@ -66765,14 +66785,14 @@ function CodePig.Start()
 	local map = Workspace:WaitForChild("Map", 60)
 	local model = map and (map:FindFirstChild("BaraoToucinho", true) or map:WaitForChild("BaraoToucinho", 30))
 	local foot = model and model:WaitForChild("Anchor", 20)
-	if not (foot and foot:IsA("BasePart")) then
+	if not (model and foot and foot:IsA("BasePart")) then
 		return
 	end
 	build(foot)
 	anchor = foot
 	gather(foot)
 	-- o modelo do Blender entra depois, no lugar das peças (Game/Swaps)
-	foot:GetAttributeChangedSignal("Swapped"):Connect(function()
+	model:GetAttributeChangedSignal("Swapped"):Connect(function()
 		stop()
 		task.wait(0.2)
 		gather(foot)
@@ -67246,14 +67266,14 @@ local INK = Color3.fromRGB(38, 34, 62)
 
 -- as peças de cada um, em centésimos do quadrado: x, y (o meio), largura, altura, canto, giro, cor. Todas ganham o contorno grosso
 local SHAPES: { [string]: { { any } } } = {
-	Coxinha = { { 50, 62, 66, 56, 28, 0, "E9983C" }, { 50, 36, 40, 44, 20, 0, "E9983C" }, { 50, 16, 13, 22, 6, 0, "FFF1D2" }, { 38, 62, 10, 22, 5, 14, "FFC777", true } },
-	Pastel = { { 50, 50, 84, 58, 10, 0, "F4BE55" }, { 50, 50, 62, 36, 6, 0, "FFDD8C", true }, { 36, 48, 14, 10, 5, 0, "FFF3CC", true }, { 60, 56, 18, 11, 5, 0, "FFF3CC", true } },
-	Pombo = { { 46, 62, 62, 46, 23, -8, "8FA0C4" }, { 68, 34, 34, 34, 17, 0, "A9B8DA" }, { 88, 38, 16, 9, 4, 10, "FFB03A" }, { 74, 30, 9, 9, 5, 0, "26223E", true }, { 38, 62, 34, 22, 11, -14, "6E7FA8", true } },
-	Diamante = { { 50, 52, 54, 54, 6, 45, "5FD8F5" }, { 50, 32, 74, 18, 6, 0, "A8EFFF" }, { 50, 56, 20, 34, 6, 45, "D6F8FF", true } },
-	Chave = { { 30, 50, 44, 44, 22, 0, "FFC634" }, { 30, 50, 17, 17, 9, 0, "FFF6DE" }, { 70, 50, 44, 13, 5, 0, "FFC634" }, { 78, 61, 11, 18, 4, 0, "FFC634" }, { 90, 60, 11, 15, 4, 0, "FFC634" } },
-	Colher = { { 50, 68, 13, 56, 6, 0, "B9C6DC" }, { 50, 28, 40, 46, 20, 0, "D3DDEE" }, { 44, 26, 13, 22, 7, 8, "FFFFFF", true } },
-	Mascara = { { 50, 48, 88, 38, 17, 0, "3A3358" }, { 29, 48, 23, 19, 9, 8, "FFFFFF", true }, { 71, 48, 23, 19, 9, -8, "FFFFFF", true }, { 50, 64, 22, 9, 4, 0, "3A3358", true } },
-	Nota = { { 50, 50, 88, 52, 8, 0, "58C472" }, { 50, 50, 70, 36, 6, 0, "8FE3A2", true }, { 50, 50, 28, 28, 14, 0, "2F8F4C", true } },
+	Coxinha = { { 50, 62, 66, 56, 28, 0, "e9983c" }, { 50, 36, 40, 44, 20, 0, "e9983c" }, { 50, 16, 13, 22, 6, 0, "fff1d2" }, { 38, 62, 10, 22, 5, 14, "ffc777", true } },
+	Pastel = { { 50, 50, 84, 58, 10, 0, "f4be55" }, { 50, 50, 62, 36, 6, 0, "ffdd8c", true }, { 36, 48, 14, 10, 5, 0, "fff3cc", true }, { 60, 56, 18, 11, 5, 0, "fff3cc", true } },
+	Pombo = { { 46, 62, 62, 46, 23, -8, "8fa0c4" }, { 68, 34, 34, 34, 17, 0, "a9b8da" }, { 88, 38, 16, 9, 4, 10, "ffb03a" }, { 74, 30, 9, 9, 5, 0, "26223e", true }, { 38, 62, 34, 22, 11, -14, "6e7fa8", true } },
+	Diamante = { { 50, 52, 54, 54, 6, 45, "5fd8f5" }, { 50, 32, 74, 18, 6, 0, "a8efff" }, { 50, 56, 20, 34, 6, 45, "d6f8ff", true } },
+	Chave = { { 30, 50, 44, 44, 22, 0, "ffc634" }, { 30, 50, 17, 17, 9, 0, "fff6de" }, { 70, 50, 44, 13, 5, 0, "ffc634" }, { 78, 61, 11, 18, 4, 0, "ffc634" }, { 90, 60, 11, 15, 4, 0, "ffc634" } },
+	Colher = { { 50, 68, 13, 56, 6, 0, "b9c6dc" }, { 50, 28, 40, 46, 20, 0, "d3ddee" }, { 44, 26, 13, 22, 7, 8, "ffffff", true } },
+	Mascara = { { 50, 48, 88, 38, 17, 0, "3a3358" }, { 29, 48, 23, 19, 9, 8, "ffffff", true }, { 71, 48, 23, 19, 9, -8, "ffffff", true }, { 50, 64, 22, 9, 4, 0, "3a3358", true } },
+	Nota = { { 50, 50, 88, 52, 8, 0, "58c472" }, { 50, 50, 70, 36, 6, 0, "8fe3a2", true }, { 50, 50, 28, 28, 14, 0, "2f8f4c", true } },
 }
 
 function CodeSign.Tint(mark: number?): Color3

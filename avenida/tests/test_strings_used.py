@@ -287,6 +287,7 @@ def prefix_rules():
         "MISSION_NAME_": mission_kinds(),
         # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
         "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria"],
+        "CODE_PIG_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),  # o porquinho de cada marco da senha do dia
         "ACHADO_": malas_finds(),
         "ACHADO_SAY_": malas_finds(),
     }

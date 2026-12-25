@@ -253,6 +253,9 @@ function DailyCode.Make(deps: Deps)
 			end
 			local ok, rained = pcall(deps.Rain, player, coins, gold, function(amount)
 				debt.Left = math.max(0, debt.Left - amount)
+				if debt.Left <= 0 then
+					settle(player, debt) -- pegou a última: grava já
+				end
 			end)
 			if not ok then
 				DailyCode.Warn("[DailyCode] a chuva de moedas falhou:", rained)
@@ -296,7 +299,7 @@ function DailyCode.Make(deps: Deps)
 		Rules.Start(data.Code, mine.Day)
 		local result, reason = Rules.Try(data.Code, mine.Day, mine.Code :: string, guess)
 		if not result then
-			return no(if reason == "SAME" then "CODE_SAME" else nil)
+			return no(if reason == "Same" then "CODE_SAME" else nil)
 		end
 		mine.Used = true
 		local money = 0

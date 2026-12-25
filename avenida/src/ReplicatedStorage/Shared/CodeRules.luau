@@ -16,7 +16,7 @@
 	  CodeRules.Start(save, day)             -> arruma o save e, se o dia é novo, zera os palpites. Os cofres abertos nunca zeram
 	  CodeRules.Try(save, day, code, guess)  -> anota a tentativa no save de uma vez, sem esperar nada no meio, e devolve o que ela valeu:
 	                                            { Marks, N, Won, Over, Near, Minutes, Extra, Mark?, Pig? } (Extra = os minutos dos marcos; Pig = o
-	                                            porquinho que ela acabou de ganhar). Não valeu: nil e o motivo ("DAY", "OVER", "SAME")
+	                                            porquinho que ela acabou de ganhar). Não valeu: nil e o motivo ("Day", "Over", "Same")
 	  CodeRules.Next(total) / Pig(total)     -> o próximo marco { At, Left, Minutes, Pig? }, ou nil / o melhor porquinho que ela já tem, ou nil
 	  CodeRules.Money(minutes, income, zone) -> dólares inteiros: minutos da máquina dela, com piso pela zona da arma
 	  CodeRules.State(save, day, code, now, world) -> tudo que a tela pode saber. A senha só entra depois do fim. Não mexe no save
@@ -170,11 +170,11 @@ end
 
 function CodeRules.Try(save: Save, day: number, code: string, guess: string): (Result?, string?)
 	if save.Day ~= day then
-		return nil, "DAY"
+		return nil, "Day"
 	elseif save.Won or #save.Tries >= C.Tries then
-		return nil, "OVER"
+		return nil, "Over"
 	elseif table.find(save.Tries, guess) then
-		return nil, "SAME"
+		return nil, "Same"
 	end
 	table.insert(save.Tries, guess)
 	local marks, n = CodeRules.Mark(code, guess), #save.Tries
