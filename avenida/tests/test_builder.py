@@ -2249,7 +2249,8 @@ def test_mountains_are_anchors(tmp_path):
     MontanhaPedra<k> ou MontanhaNeve<k> (k pela largura/altura mais perto; Neve se tem ponta), Morro (as de grama) e Mesa,
     escala w / 100, girada para a largura do modelo (X) cruzar a cumeeira e o ombro ficar do lado do ombro em blocos. A
     âncora e o modelo inteiro (a caixa do models.json, escalada e girada) ficam fora dos muros, sem Hitbox. Nenhuma âncora
-    dentro de outra (os morros em volta do vulcão continuam blocos dentro da âncora Vulcao)."""
+    dentro de outra (os morros em volta do vulcão continuam blocos dentro da âncora Vulcao), menos o vendedor do Ferro-Velho, que
+    a cena da loja procura dentro do Map.JunkShop: o Swaps troca cada uma por conta própria (tests/swapinner_spec.luau)."""
     ws = _workspace(tmp_path)
     stats = _models_json()
     loose = []
@@ -2266,7 +2267,8 @@ def test_mountains_are_anchors(tmp_path):
     assert loose == [], loose[:10]
     for m in _anchored(ws):
         inner = [i for i in _walk(m) if i is not m and i.get("class") == "Model" and "Model3D" in _attrs(i)]
-        assert inner == [], (_attrs(m)["Model3D"], [_attrs(i)["Model3D"] for i in inner])
+        nested = [("OnibusSucata", "Vendor", "GambaSucata")] if _name(m) == "JunkShop" else []
+        assert [(_attrs(m)["Model3D"], _name(i), _attrs(i)["Model3D"]) for i in inner] == nested, _name(m)
 
     holders = [m for m in _anchored(sky) if _attrs(m)["Model3D"] in MOUNTAIN_NAMES]
     used = {}
