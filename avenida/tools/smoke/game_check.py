@@ -571,12 +571,14 @@ end
 
 -- 3) os seguranças nascem em outras threads
 local posts = 0
-local shopsFolder = Workspace:FindFirstChild("Shops")
-for _, shop in if shopsFolder then shopsFolder:GetChildren() else {{}} do
-	local folder = shop:FindFirstChild("GuardPosts")
-	for _, post in if folder then folder:GetChildren() else {{}} do
-		if post:IsA("BasePart") and type(post:GetAttribute("Kind")) == "string" then
-			posts += 1
+for _, where in {{ "Shops", "BigHeists" }} do -- as lojas e o Banco da zona 6
+	local shopsFolder = Workspace:FindFirstChild(where)
+	for _, shop in if shopsFolder then shopsFolder:GetChildren() else {{}} do
+		local folder = shop:FindFirstChild("GuardPosts")
+		for _, post in if folder then folder:GetChildren() else {{}} do
+			if post:IsA("BasePart") and type(post:GetAttribute("Kind")) == "string" then
+				posts += 1
+			end
 		end
 	end
 end
@@ -2336,8 +2338,14 @@ do
 	local CullRules = require(Shared.CullRules)
 	local t = {{ blocks = 0, leftover = 0, meshes = 0, anchors = #anchors, expected = 0, sent = 0, swapped = 0, unswapped = {{}}, missing = {{}}, missingCount = 0, noId = 0, badClone = {{}}, badSolid = {{}}, hitboxes = 0, models = 0, noHitbox = {{}}, families = 0 }}
 	local seenNames = {{}}
+	local ModelNames, onServer = require(Shared.ModelNames), game:GetService("ServerStorage"):FindFirstChild("Models3D")
+	t.kept = 0
 	for _, a in anchors do
 		local name = a:GetAttribute("Model3D")
+		if ModelNames.ServerOnly(name) and onServer and onServer:FindFirstChild(name) and not (models3D and models3D:FindFirstChild(name)) then
+			t.kept += 1 -- o miolo do Banco Cofrão: fica guardado no servidor e só é trocado durante o golpe (Game/Cofrao)
+			continue
+		end
 		local sent = models3D ~= nil and models3D:FindFirstChild(name) ~= nil
 		local id = Config.Models[name]
 		local wanted = type(id) == "number" and id > 0 -- tem ID no Config.Models (0 = não enviado): o Models.Init tinha de ter carregado
@@ -2771,6 +2779,8 @@ def swap_rows(sw, family_count, row, info):
         f"{sw['expected'] - sw['missingCount']} de {sw['expected']} âncoras)"
         + (f"; faltam: {sw['missing']}" if sw["missingCount"] else "")
         + ("; nenhuma âncora com ID em Config.Models: nada conferido" if not sw["expected"] else ""))
+    if sw.get("kept"):
+        info(f"trocas: {sw['kept']} âncoras do miolo do Banco esperam o golpe começar (o modelo fica guardado no servidor)")
     row(sw["sent"] > 0 and sw["swapped"] == sw["sent"],
         f"trocas: {sw['swapped']} de {sw['sent']} âncoras com modelo enviado trocadas (Swapped) depois do Models.Init e do "
         f"Swaps.Init, {sw['models']} modelos diferentes" + (f"; sem troca: {sw['unswapped']}" if sw["unswapped"] else "")
@@ -3081,10 +3091,10 @@ def check(result):
         f"ninguém persegue (desliga: {ch.get('off')})")
     po = p.get("police") or {}
     z = po.get("zones") or {}
-    row(po.get("exists") is True and po.get("total") == 7 and z.get("2") == 1 and all(z.get(k) == 2 for k in ("3", "4", "5"))
+    row(po.get("exists") is True and po.get("total") == 9 and z.get("2") == 1 and all(z.get(k) == 2 for k in ("3", "4", "5", "6"))
         and z.get("1") is None and po.get("unsafe") == 0 and po.get("bad") == 0,
         f"Polícia: {po.get('total')} policiais (zona 2: {z.get('2')}, 3: {z.get('3')}, 4: {z.get('4')}, 5: {z.get('5')}, "
-        f"zona 1: {z.get('1')}), {po.get('unsafe')} em lugar seguro, {po.get('bad')} sem IsGuard/Kind Policial")
+        f"6: {z.get('6')}, zona 1: {z.get('1')}), {po.get('unsafe')} em lugar seguro, {po.get('bad')} sem IsGuard/Kind Policial")
     row(po.get("spot") is True and po.get("chasing") is True and po.get("chased") is True and po.get("attacker") is True,
         f"Polícia persegue o carregador a 30 studs na zona 3 (Chasing {po.get('chasing')}, Chased {po.get('chased')}); "
         f"quem bate nele vira o alvo ({po.get('attacker')})")
