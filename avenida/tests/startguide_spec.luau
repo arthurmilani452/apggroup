@@ -81,11 +81,15 @@ return function(t)
 			t.check(type(AssetIds[got.Icon]) == "string" and AssetIds[got.Icon] ~= "", "desenho " .. got.Icon)
 		end
 	end
-	for _, key in { "TUT_VAULT", "TUT_ROB", "TUT_LOOT" } do
-		for _, language in { "pt", "en" } do
+	for _, language in { "pt", "en" } do
+		for _, key in { "TUT_ROB", "TUT_LOOT" } do
 			local _, spaces = Strings[language][key]:gsub(" ", "")
 			t.check(spaces <= 3 and utf8.len(Strings[language][key]) <= 18, key .. ": curto, cabe na pílula do progresso")
 		end
+		-- o cofre conta quanto já tem lá: é o que faz a pessoa querer ir. Nele a pílula não mostra o progresso, e o texto fica com o lugar dele
+		local vault = Strings[language].TUT_VAULT
+		t.check(vault:find("{money}", 1, true) ~= nil, "TUT_VAULT diz quanto tem no cofre")
+		t.check(utf8.len((vault:gsub("{money}", "$1.200"))) <= 32, "TUT_VAULT cabe na pílula sem o progresso")
 	end
 
 	-- qual item da vitrine: o que vale mais, fora o Lendário (tem a tranca) e o que já saiu

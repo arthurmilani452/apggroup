@@ -642,7 +642,7 @@ return {
 		TUT_4 = "Melhore a máquina de dinheiro",
 		TUT_5 = "Compre o Chinelo",
 		-- o guia do começo, entre uma compra e outra (Shared/StartRules.Guide)
-		TUT_VAULT = "Esvazie o cofre!",
+		TUT_VAULT = "Seu cofre tem {money}: pegue!",
 		TUT_LOOT = "Roube a vitrine!",
 		TUT_ROB = "Roube de novo!",
 		TITLE_TAGLINE = "Roube, fuja e fique rico!",
@@ -1670,7 +1670,7 @@ return {
 		TUT_3 = "Take it home!",
 		TUT_4 = "Upgrade the money machine",
 		TUT_5 = "Buy the Flip-Flop",
-		TUT_VAULT = "Empty your vault!",
+		TUT_VAULT = "Your vault has {money}: grab it!",
 		TUT_LOOT = "Rob the display!",
 		TUT_ROB = "Rob it again!",
 		TITLE_TAGLINE = "Rob, run and get rich!",

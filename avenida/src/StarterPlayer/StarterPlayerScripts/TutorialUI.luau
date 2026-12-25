@@ -2,7 +2,8 @@
 	TutorialUI (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	O tutorial na tela (GDD 12 e 13.3, regra 6): uma pílula no topo "n/5  texto" (no máximo 4 palavras) e uma seta no mundo
 	do jogador até o alvo (Wayfinder: setas douradas andando na calçada e um marco em cima do alvo). No passo 4, em casa e com o dinheiro da
-	máquina, a seta do mundo dá lugar a uma de tela, pulando sobre o botão Base. O passo 5 mostra o progresso "$320 / $500" e o que se compra com ele.
+	máquina, a seta do mundo dá lugar a uma de tela, pulando sobre o botão Base. O passo 5 mostra o progresso "$320 / $500" e o que se compra com ele;
+	quando a seta é a do cofre, a pílula conta quanto tem lá (o número sobe sozinho) e o desenho da ponta é o cofre.
 	Some no passo 6. O servidor decide o passo (Game/Tutorial); para onde a seta leva dentro dele é o StartRules.Guide: esvaziar o cofre, roubar
 	a vitrine, comprar. Dentro da casa o marco fica no cofre, ou na saída.
 	  • TutorialUI.Start(onVisible)   - cria tudo; onVisible(visible, height) avisa o ClientMain para descer os avisos
@@ -22,6 +23,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
@@ -39,6 +41,7 @@ local T = Config.Tutorial
 local C = UI.Colors
 local player = Players.LocalPlayer
 local DONE = T.Steps + 1
+local PRIZE = "chinelo" -- o desenho do que o passo 5 compra
 
 local step = 0 -- 0 = ainda não sei (sem State); 1..5 passo; 6 terminou
 local wallet, vault, delivered = 0, 0, 0
@@ -95,14 +98,20 @@ local function render(popped: boolean)
 	if not show then
 		return
 	end
-	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(if step == 1 and byNotes then "TUT_1_NOTES" elseif lead then lead.Text else "TUT_" .. step)
-	local withProgress = step == T.Steps
+	local key = if step == 1 and byNotes then "TUT_1_NOTES" elseif lead then lead.Text else "TUT_" .. step
+	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(key, { money = money(math.floor(vault)) })
+	local toVault = lead ~= nil and lead.Goal == "Vault"
+	local withProgress = step == T.Steps and not toVault
 	progress.Visible = withProgress
 	if prizeIcon then
-		prizeIcon.Visible = withProgress
+		prizeIcon.Visible = withProgress or toVault
+		prizeIcon.Image = AssetIds[if toVault and lead then lead.Icon else PRIZE] or ""
 	end
 	label.TextXAlignment = if withProgress then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-	if withProgress then
+	if toVault then
+		frame.Size = UDim2.fromOffset(T.PillWProgress, T.PillH)
+		label.Size = UDim2.new(1, -(T.PrizeSize * 0.8 + 28), 1, -18)
+	elseif withProgress then
 		local price = (Config.Weapons[T.WeaponId] or { Price = 0 }).Price
 		progress.Text = money(math.min(wallet, price)) .. " / " .. money(price)
 		frame.Size = UDim2.fromOffset(T.PillWProgress, T.PillH)
@@ -408,7 +417,7 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 		Parent = frame,
 	})
 	-- o que se compra com esse dinheiro, saindo pela ponta da placa
-	prizeIcon = Toy.Image(frame, "Prize", "chinelo", {
+	prizeIcon = Toy.Image(frame, "Prize", PRIZE, {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -T.PrizeSize * 0.3, 0.5, -3), Size = UDim2.fromOffset(T.PrizeSize, T.PrizeSize), Rotation = 8, ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 3,
 	}) :: ImageLabel
 	buildUiArrow(screen)
