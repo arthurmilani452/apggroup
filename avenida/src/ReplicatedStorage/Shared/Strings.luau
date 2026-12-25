@@ -299,6 +299,8 @@ return {
 		MISSION_CALL = "Deu bom! Pega ${amount}",
 		MISSION_LATE = "A VÓ GUARDOU!",
 		MISSION_LATE_SUB = "De ontem:",
+		MISSIONS_NEWS = "MISSÕES DO DIA!", -- o aviso de quem acabou o tutorial
+		MISSIONS_NEWS_SUB = "Cada uma paga ${amount}",
 		MISSIONS_KIT = "Fez as 3?\nKit malandro:",
 		MISSIONS_KIT_PAID = "Kit malandro:\njá é seu!",
 		MISSIONS_KIT_NAME = "Kit malandro",
@@ -1330,6 +1332,8 @@ return {
 		MISSION_CALL = "Nailed it! Take ${amount}",
 		MISSION_LATE = "GRANDMA KEPT IT!",
 		MISSION_LATE_SUB = "Yesterday:",
+		MISSIONS_NEWS = "DAILY MISSIONS!",
+		MISSIONS_NEWS_SUB = "Each one pays ${amount}",
 		MISSIONS_KIT = "Did all 3?\nTrickster kit:",
 		MISSIONS_KIT_PAID = "Trickster kit:\nall yours!",
 		MISSIONS_KIT_NAME = "Trickster kit",

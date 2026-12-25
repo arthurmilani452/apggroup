@@ -1,7 +1,8 @@
 --[[
 	Missions (ModuleScript em StarterPlayer > StarterPlayerScripts): as missões do dia e o cartão de 7 carimbos na tela do jogador. Pede os
 	prêmios ao servidor (é ele quem confere, paga e vira o dia), avisa quando uma missão fica pronta ou quando o prêmio de ontem ficou
-	guardado, e abre o cartão uma vez por dia. O desenho é do MissionBoard; a hora de cada um aparecer, do ScreenTurn.
+	guardado, conta uma vez que elas existem para quem acabou de sair do tutorial, e abre o cartão uma vez por dia. O desenho é do
+	MissionBoard; a hora de cada um aparecer, do ScreenTurn.
 	  Missions.Start({ Host, Order, Open })   Host = a coluna dos avisos; Order() = o próximo lugar nela; Open() abre o mural nas MISSÕES
 	  Missions.SetSnapshot(snapshot)          guarda State.Missions e State.Card (só existe quando dá para carimbar hoje)
 	  Missions.On(kind, data)                 os eventos "MissionDone" { Kind, Goal, Money, Icon } e "MissionLate" { items } (já pago)
@@ -11,7 +12,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
@@ -35,6 +38,7 @@ end
 local openBoard: () -> () = function() end
 local missions: any = nil -- State.Missions
 local stamps: any = nil -- State.Card
+local learning = false -- estava no tutorial até o State anterior (MissionRules.News)
 local queue: { any } = {} -- os avisos esperando a vez: { Kind, Data }
 local asking: { [number | string]: boolean } = {}
 local board: any = nil -- o cartão aberto
@@ -64,6 +68,14 @@ local function notice(entry: any)
 		MissionBoard.Notice(column, order(), { Icon = "malote", Title = Locale.T("MISSION_LATE"), Text = Locale.T("MISSION_LATE_SUB"), Items = NatalScreenRules.Items(entry.Data.items) })
 		party()
 		return
+	elseif entry.Kind == "MissionNews" then
+		if missions and missions.List[1] then
+			MissionBoard.Notice(column, order(), {
+				Icon = "celular", Title = Locale.T("MISSIONS_NEWS"), Text = Locale.T("MISSIONS_NEWS_SUB", { amount = PanelKit.Full(missions.List[1].Money) }), Press = openBoard,
+			})
+			UISound.Play("LevelUp")
+		end
+		return
 	end
 	local mission = entry.Data
 	MissionBoard.Notice(column, order(), {
@@ -91,7 +103,7 @@ local function pump()
 			calm = if ScreenTurn.Free(host) then calm + WAIT else 0
 			if calm > 0 and #queue > 0 then
 				local entry = table.remove(queue, 1)
-				if entry.Kind == "MissionLate" or not paid(entry.Data.Kind) then -- já pegou pelo mural: o aviso não faz mais falta
+				if entry.Kind ~= "MissionDone" or not paid(entry.Data.Kind) then -- já pegou pelo mural: o aviso não faz mais falta
 					local ok, err = pcall(notice, entry)
 					if not ok then
 						warn("[Missions] o aviso falhou:", err)
@@ -115,7 +127,12 @@ function Missions.SetSnapshot(snapshot: any)
 	local state = if type(snapshot) == "table" then snapshot else {}
 	missions = if type(state.Missions) == "table" then state.Missions else nil
 	stamps = if type(state.Card) == "table" then state.Card else nil
-	if stamps then
+	local news = false
+	learning, news = MissionRules.News(learning, tonumber(state.Tutorial), Config.Tutorial.Steps, missions)
+	if news then
+		table.insert(queue, { Kind = "MissionNews" })
+	end
+	if stamps or news then
 		pump()
 	end
 end

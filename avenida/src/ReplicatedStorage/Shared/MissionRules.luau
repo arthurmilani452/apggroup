@@ -15,6 +15,9 @@
 	  MissionRules.Kit(state)                        -> "wait" | "ready" (as três prontas) | "paid"
 	  MissionRules.Owed(cfg, state)                  -> o que ficou pronto e ninguém pegou, num prêmio só, ou nil (a virada do dia)
 	  MissionRules.Waiting(state)                    -> tem prêmio esperando? (State.Missions; o "!" do celular e a aba que abre primeiro)
+	  MissionRules.News(learning, step, steps, missions) -> (ainda estava no tutorial?, é hora de contar que as missões abriram?) A cada State,
+	                                                    com a resposta anterior: a hora vem uma vez, com a lista já na tela, e só para quem
+	                                                    saiu do tutorial agora
 	  MissionRules.Money(seconds, income)            -> o prêmio em dinheiro: tantos segundos da renda da máquina da pessoa
 	  MissionRules.Give(cfg, tools, profile, prize, income) -> soma o prêmio { Seconds, Smoke, Banana, Parts, Decoder } no save de uma vez,
 	                                                    sem esperar nada no meio, e devolve o que entrou: { Money, Smoke, Banana, Parts,
@@ -223,6 +226,14 @@ function MissionRules.Waiting(state: any): boolean
 		end
 	end
 	return state.Kit == "ready"
+end
+
+function MissionRules.News(learning: boolean, step: number?, steps: number, missions: any): (boolean, boolean)
+	if step and step <= steps then
+		return true, false
+	end
+	local now = learning and step ~= nil and missions ~= nil
+	return learning and not now, now
 end
 
 function MissionRules.Money(seconds: number, income: number): number
