@@ -30,9 +30,9 @@ local HomeLayout = {
 	-- os porquinhos da senha do dia (Config.DailyCode.Marks), em pé no tampo do cofre, de frente para a porta: Y = o tampo; Scale = vezes o tamanho do
 	-- modelo Porquinho (1,2 x 1,8 x 1,2); Yaw em graus
 	Pigs = {
-		Prata = { X = -2.15, Y = 7.84, Z = -39.3, Scale = 1.12, Yaw = 168 },
+		Prata = { X = -2.15, Y = 7.84, Z = -39.3, Scale = 1.12, Yaw = 192 },
 		Ouro = { X = 0, Y = 7.84, Z = -39.3, Scale = 1.35, Yaw = 180 },
-		Bronze = { X = 2.15, Y = 7.84, Z = -39.3, Scale = 1.12, Yaw = 192 },
+		Bronze = { X = 2.15, Y = 7.84, Z = -39.3, Scale = 1.12, Yaw = 168 },
 	},
 	-- a máquina de dinheiro (Built.Mint), do lado direito: o frame dela no piso; Yaw em graus (a frente dela, +X, olha para o caminho do meio) e
 	-- Scale = vezes o tamanho do modelo
