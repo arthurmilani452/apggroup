@@ -472,8 +472,8 @@ def salto(lingua="pt", tam=(1920, 1080)):
     parede, face = na_parede(q, 0.622, 0.572)  # o alarme em cima da porta
     for raio, de, ate, cor in ((1.55, -0.10, 0.26, "343642"), (1.32, 0.20, 0.46, "C9CCD6")):
         e.tubo("base do alarme", [mapa.P(*(parede + face * k)) for k in (de, ate)], raio, tintas.tinta(cor, "metal"), frente=(0, 0, 1), pontas=(0.06, 0.06))
-    bola(parede + face * 0.50, 1.08, tintas.tinta("FF2818", brilho=2.6, forca_luz=6.0))
-    mapa.lampada(tuple(parede + face * 3.4 + Vector((0, 0.4, 0))), 2200, VERMELHO, 0.6)
+    bola(parede + face * 0.50, 1.08, tintas.tinta("F01A0E", brilho=1.2, forca_luz=5.0))
+    mapa.painel(tuple(parede + face * 5 + Vector((0, -2.5, 0))), tuple(parede), 260, VERMELHO, 2.0)
     pose = {"Root": (-12, 0, 0), "Waist": (-8, 10, -5), "Neck": (14, -12, 4), "RightHip": (88, 0, 12), "RightKnee": (-26, 0, 0), "RightAnkle": (16, 0, 0),
             "LeftHip": (-12, 0, -12), "LeftKnee": (-62, 0, 0), "LeftAnkle": (-30, 0, 0)}
     pos = q.chao(0.272, 7.9, 1.25)
@@ -487,7 +487,7 @@ def salto(lingua="pt", tam=(1920, 1080)):
     joia = diamante(Matrix.Translation(mao + Vector((0, 0.36, 0))) @ Matrix.Rotation(math.radians(q.encara(mao, 12)), 4, "Y") @ giro(-24, 0, 7), 0.56)
     voa = bloco.notas([(q.lugar(0.60, 0.33, 11), (25, 200, 30), 0.9, 0.35, 1.0, 1), (q.lugar(0.70, 0.17, 8.0), (-30, 150, 10), 0.9, 0.35, 1.0, 2),
                        (q.lugar(0.50, 0.17, 10), (-55, 170, -20), 0.9, 0.35, 1.0, 3), (q.lugar(0.93, 0.27, 7.5), (15, 215, -28), 0.9, 0.35, 1.0, 4),
-                       (q.lugar(0.80, 0.36, 14), (-20, 190, 40), 0.9, 0.35, 1.0, 6), (q.lugar(0.415, 0.80, 9.5), (20, 160, -24), 0.9, 0.35, 1.0, 7),
+                       (q.lugar(0.80, 0.36, 14), (-20, 190, 40), 0.9, 0.35, 1.0, 6), (q.lugar(0.345, 0.86, 9.5), (-24, 196, 20), 0.8, 0.30, 1.0, 2),
                        (q.lugar(0.86, 0.055, 4.6), (-38, 200, 16), 0.8, 0.35, 1.0, 8)])
     # o sol na esquerda e, do lado da loja, o dourado da porta com um resto do vermelho do alarme
     luz_do_boneco(q, a, 420, 3000, 0, junto=voa)
@@ -527,6 +527,8 @@ def casa(lingua="pt", tam=(1920, 1080)):
     mapa.modelo("Casa4", (-162, 0.1, 0), 90, 1, True, jeitos={"Vidro": vidraca()})
     mapa.modelo("Porta", (-162.4, 3.5, 0), 90, 1, True)
     mapa.letras(lingua, (-163.2, 17.0, 0.0), 180, 0.55)
+    # o trilho de ferro que segura as letras no telhado
+    e.tubo("trilho", [mapa.P(-161.95, 17.02, z) for z in (-13.4, 13.4)], 0.27, tintas.tinta("2C2E3C", "ferro"), pontas=(0.1, 0.1))
     mapa.sol((-0.90, 0.24, 0.42), 3.2, LARANJA, 4)
     # a esteira do cofre de um lado e, do outro, o canhão da máquina de dinheiro
     est = q.chao(0.060, 14.5, 0.1)
@@ -544,10 +546,10 @@ def casa(lingua="pt", tam=(1920, 1080)):
     pose = {"Waist": (5, 8, 0), "Neck": (-2, -10, 5), "RightHip": (58, 0, 14), "RightKnee": (-66, 0, 0), "RightAnkle": (8, 0, 0),
             "LeftHip": (-4, 0, -9), "LeftKnee": (-3, 0, 0), "LeftAnkle": (4, 0, 9)}
     w = onde(pose, tuple(pos), yaw, tomba)
-    pose = maos(pose, tuple(pos), yaw, tomba, q.lugar(0.112, 0.80, 6.6), w @ Vector((-2.0, 5.30, -0.25)), cot_d=(1, -0.6, 0.2), cot_e=(-1.0, -0.4, 0.2))
+    pose = maos(pose, tuple(pos), yaw, tomba, q.lugar(0.112, 0.80, 6.6), w @ Vector((-0.98, -0.20, -0.34)), cot_d=(1, -0.6, 0.2), cot_e=(-1.0, 0.1, 0.5))
     a = bloco.ladrao(pose, olha=(0.2, 0), boca="riso")
     a.poe(tuple(pos), yaw, tomba=tomba)
-    leque = grana.leque(a.ponto("RightHand", (0, 0.0, 0)), q.r, q.u, 6, 84, 98)
+    leque = grana.leque(a.ponto("RightHand", (0, 0.12, 0)), q.r, q.u, 6, 84, 98, longe=0.64)
     # o pé levantado pisa numa pilha de maços
     sola, chao_ = a.ponto("RightFoot", (0, -0.178, -0.13)), a.ponto("LeftFoot", (0, -0.178, -0.13))
     grana.pilha((sola.x, alto(sola.x, sola.z) - 0.35, sola.z), sola.y, yaw)
@@ -566,7 +568,7 @@ def casa(lingua="pt", tam=(1920, 1080)):
     doura()
     # a luz do monte e a das notas no ar: quente, da frente, sem pegar nele
     topo = Vector((pe.x, 1.4, pe.z))
-    mapa.painel(tuple(topo - q.r * 3.2 + Vector((0, 6.0, 0)) - q.f * 4.5), tuple(topo), 900, (255, 214, 160), 3, menos=a.objs)
+    mapa.painel(tuple(topo - q.r * 3.2 + Vector((0, 6.0, 0)) - q.f * 4.5), tuple(topo), 900, (255, 214, 160), 3, menos=[*a.objs, *leque])
     meio = boca.lerp(fim, 0.5) + Vector((0, 2.5, 0))
     mapa.painel(tuple(meio - q.f * 7 + Vector((0, 3, 0))), tuple(meio), 900, (255, 226, 180), 3, so=voa)
     q.aponta(2.5, tuple(a.ponto("Head")))
@@ -589,7 +591,7 @@ def natal(lingua="pt", tam=(1920, 1080)):
     m = mapa.monta(arq, q.olho, q.mira, q.campo, tam, x=(-60, 1100), z=(-230, 230), lingua=lingua, sem=some, arco={"sem": mapa.SO_NOME, "move": fora})
     mapa.luz_do_letreiro(m, move=fora)
     mapa.sol((0.80, 0.20, -0.50), 3.0, LARANJA, 4)
-    pos = q.chao(0.212, 8.9, 0.42)
+    pos = q.chao(0.208, 9.4, 0.42)
     anda = (q.olho - pos).normalized()
     lado = Vector((-anda.z, 0, anda.x)).normalized()
     passos = []
@@ -600,19 +602,22 @@ def natal(lingua="pt", tam=(1920, 1080)):
     pose = {"Root": (-8, 0, 2), "Waist": (-8, 6, 3), "Neck": (10, -8, -3), "RightHip": (52, 0, 6), "RightKnee": (-44, 0, 0), "RightAnkle": (-4, 0, 0),
             "LeftHip": (-24, 0, -5), "LeftKnee": (-34, 0, 0), "LeftAnkle": (-22, 0, 0)}
     yaw, tomba = q.encara(pos, 10), (0, -3)
-    pose = {**pose, "RightShoulder": (34, 0, 20), "RightElbow": (70, 0, 0)}  # o presente na palma, na frente do ombro
-    pose = maos(pose, tuple(pos), yaw, tomba, None, q.lugar(0.330, 0.430, 8.2), cot_e=(-0.4, -1.0, 0.1))
+    pose = {**pose, "RightShoulder": (46, 0, 44), "RightElbow": (116, 0, 0)}  # o presente equilibrado na mão, do lado da cabeça
+    pose = maos(pose, tuple(pos), yaw, tomba, None, q.lugar(0.322, 0.432, 8.7), cot_e=(-0.4, -1.0, 0.1))
     a = bloco.ladrao(pose, olha=(0.3, 0), boca="malandro", gorro="natal")
     a.poe(tuple(pos), yaw, tomba=tomba)
     saco(a, q, 1.75, (-0.56, -0.78, -0.24), lado="Left", vira=-14, corda=False, pano=("B3202C", "7A1420"), cifrao="FFC83D")
     mao = a.ponto("RightHand", (0, 0.10, 0)) + Vector((0, 0.44, 0))
-    caixas = grana.presente(Matrix.Translation(mao) @ Matrix.Rotation(math.radians(q.encara(mao, 28)), 4, "Y") @ giro(0, 0, 6), 1.25, 1.05, 1.25)
+    caixas = grana.presente(Matrix.Translation(mao) @ Matrix.Rotation(math.radians(q.encara(mao, 28)), 4, "Y") @ giro(0, 0, 6), 1.16, 0.98, 1.16)
     for x, fundo, k, cor, fita, y in ((0.47, 12.5, 1.5, "2BA24C", "FFF4E4", 20), (0.56, 17.0, 1.7, "8A5BE0", "FFC83D", -30),
                                       (0.40, 19.0, 1.9, "E8303E", "FFF4E4", 45)):
         p = q.chao(x, fundo, 0.44)
         caixas += grana.presente(Matrix.Translation(p) @ Matrix.Rotation(math.radians(y), 4, "Y") @ giro(6, 0, -5), k, k * 0.85, k, cor, fita)
     grana.flocos(q, 420, livre=(0.44, 0.42, 0.99, 0.84))
     luz_do_boneco(q, a, 400, 2600, 0, lado=-1, junto=caixas[:12])
+    for o in bpy.data.objects:  # o poste não vira uma bola branca espelhada na letra
+        if o.type == "LIGHT" and o.data.type == "POINT":
+            o.visible_glossy = False
     q.aponta(3.0, tuple(a.ponto("Head")))
     return q
 

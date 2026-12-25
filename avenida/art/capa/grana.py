@@ -1,6 +1,6 @@
 """
-O dinheiro e os presentes das capas: a moeda, o maço, o monte onde o ladrão sobe, o leque na mão, o diamante e a caixa de presente. Tudo nas coordenadas do
-Roblox (Y para cima). As notas soltas são as do bloco.py.
+O dinheiro e o Natal das capas: a moeda, o maço, a pilha, o monte onde o ladrão sobe, o leque na mão, a caixa de presente e a neve. Tudo nas coordenadas
+do Roblox (Y para cima). As notas soltas são as do bloco.py.
 """
 import math
 import os
@@ -64,7 +64,7 @@ def _caixa(w, h, d, m=None):
 
 def moeda(raio=0.30):
     """A malha da moeda de ouro: a beirada alta e o cifrão gordo em relevo dos dois lados, deitada (a face para o Y)."""
-    ouro, h = tintas.tinta("FFC43A", "ouro"), raio * 0.15
+    ouro, h = tintas.tinta("FFD048", "ouro"), raio * 0.15
     perfil = [(0.0, -h * 0.62), (raio * 0.76, -h * 0.62), (raio * 0.81, -h), (raio * 0.94, -h), (raio, -h * 0.66), (raio, h * 0.66), (raio * 0.94, h),
               (raio * 0.81, h), (raio * 0.76, h * 0.62), (0.0, h * 0.62)]
     v, t = bloco.revolve(perfil, 40)
@@ -125,7 +125,7 @@ def pilha(base, topo, yaw=0.0, semente=2):
             _poe("maço", ms[int(rng.integers(4))], gira @ Matrix.Translation((rng.uniform(-.05, .05), 0, lado)) @ giro(0, rng.uniform(-2, 2), 0))
 
 
-def monte(centro, raio=4.5, alto=2.4, semente=4, macos=70, soltas=22, achata=1.0, livre=(), so_altura=False):
+def monte(centro, raio=4.5, alto=2.4, semente=4, macos=70, soltas=12, achata=1.0, livre=(), so_altura=False):
     """O morro de dinheiro: por baixo o ouro, por cima as moedas, os maços e umas notas soltas. Devolve a função da altura no ponto (x, z) do mapa.
     livre: os (x, z, raio) sem maço nem nota solta (os pés de quem está em cima); so_altura: só a função, sem fazer nada."""
     rng = np.random.default_rng(semente)
@@ -185,7 +185,7 @@ def monte(centro, raio=4.5, alto=2.4, semente=4, macos=70, soltas=22, achata=1.0
         r, a = 0.25 + 0.95 * math.sqrt(rng.random()), rng.uniform(0, 2 * math.pi)
         x, z = cx + raio * r * math.cos(a), cz + raio * achata * r * math.sin(a)
         if cabe(x, z):
-            bloco.nota((x, h(x, z) + 0.24, z), deita(x, z, 0, 10).to_3x3().to_4x4() @ giro(-90, 0, 0), 0.5, 0.2, 1.0, 40 + k)
+            bloco.nota((x, h(x, z) + 0.36, z), deita(x, z, 0, 10).to_3x3().to_4x4() @ giro(-90, 0, 0), 0.5, 0.2, 1.0, 40 + k)
     return h
 
 
