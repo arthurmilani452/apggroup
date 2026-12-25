@@ -106,7 +106,7 @@ def test_wet_asphalt_in_the_neon_city(mapa):
     mp, _, _ = mapa
     pieces = sorted((p for p in mp.children if p.name == "Avenue"), key=lambda p: _pos(p)[0])
     spans = [(_pos(p)[0] - _size(p)[0] / 2, _pos(p)[0] + _size(p)[0] / 2) for p in pieces]
-    cuts = [world.zone_x0(n) for n in range(1, 7)] + [world.X0 + common.MAP["AvenueLength"]]
+    cuts = [world.zone_x0(n) for n in range(1, common.MAP["ActiveZones"] + 2)] + [world.X0 + common.MAP["AvenueLength"]]
     assert cuts[3:5] == [*ZONE4]
     assert [(round(a, 3), round(b, 3)) for a, b in spans] == list(zip(cuts, cuts[1:])), spans
     for p, (a, b) in zip(pieces, spans):
@@ -724,13 +724,14 @@ def test_neon_anchors_only_hitboxes_collide(mapa):
 
 def test_flying_cars_fit_the_view_budget(mapa):
     """R-A16b com os carros voadores (só na tela, fora do common.ANCHORS): a vista da Cidade Neon (as âncoras a até 300 do
-    centro da zona e as bases a até 300) mais um CarroVoador por rota fica abaixo de 450.000 triângulos."""
+    centro da zona e as bases a até 300) mais um CarroVoador por rota fica abaixo dos 600.000 triângulos do test_leve (eram 450.000,
+    com a Arcade e a Relojoaria quase vazias por dentro)."""
     _, anchors, _ = mapa
     stats = rows()
     cx = (ZONE4[0] + ZONE4[1]) / 2
     view = sum(stats[n]["triangles"] for n, (x, _, z), _, _ in anchors if n not in PENDING_MODELS and math.hypot(x - cx, z) <= 300)
     view += len(neon.SKY_ROUTES) * stats["CarroVoador"]["triangles"]
-    assert view <= 450000, view
+    assert view <= 600000, view
 
 
 # ---------------------------------------------------------------------------- a tabela e os modelos do Blender

@@ -191,10 +191,21 @@ def far_pine(m, x, z, s, snow=False):
     return t
 
 
-def tower(m, x, z, w, d, h, body, band=None, band_mat="Neon", ry=0.0):
+# as torres de vidro do Centro Financeiro (a parede, o vidro e o telhado): as vizinhas nunca são da mesma cor
+GLASS_TOWERS = (
+    ((236, 226, 206), (120, 178, 226), (214, 160, 58)),  # pedra clara com vidro azul e telhado dourado
+    ((104, 90, 172), (186, 176, 238), (62, 52, 110)),  # roxa
+    ((52, 112, 96), (142, 208, 178), (220, 168, 62)),  # verde-dinheiro
+    ((46, 62, 108), (150, 198, 236), (30, 40, 74)),  # azul-marinho
+    ((204, 112, 90), (250, 212, 178), (110, 62, 66)),  # tijolo
+)
+
+
+def tower(m, x, z, w, d, h, body, band=None, band_mat="Neon", ry=0.0, roof=None):
     """Prédio distante: corpo e algumas faixas (neon na Cidade Neon, vidro no Centro Financeiro). Âncora sem Hitbox
     (Task 11): as de vidro o PredioFinanceiro<k> (altura/largura mais perto), as outras o TorreHorizonte; escala pela altura,
-    frente para a pista, Color_Parede = o corpo e Color_Faixa = a primeira faixa de neon."""
+    frente para a pista, Color_Parede = o corpo, Color_Faixa = a primeira faixa de neon e, nas de vidro, Color_Janela = o vidro e
+    Color_Telhado = `roof`."""
     t = Inst("Model", "SkyTower")
     m.add(t)
     y0 = TOP - RNG.uniform(0.6, 3.0)
@@ -207,10 +218,11 @@ def tower(m, x, z, w, d, h, body, band=None, band_mat="Neon", ry=0.0):
             bh = RNG.choice((2.0, 3.0, 4.0) if glass else (0.8, 1.2, 2.0))
             c = RNG.choice(band) if isinstance(band, list) else band
             _sk(t, "FarTowerBand", x, TOP + h * f, z, w + 0.4, bh, d + 0.4, c, band_mat, ry=ry, exact=True)
-            if not glass:
-                colors.setdefault("Faixa", c)
+            colors.setdefault("Janela" if glass else "Faixa", c)
+    if roof:
+        colors["Telhado"] = roof
     if RNG.random() < 0.5:
-        _sk(t, "FarTowerTop", x, y0 + h + 2, z, w * 0.5, 4, d * 0.5, tuple(int(c * 0.8) for c in body), "Metal", ry=ry)
+        _sk(t, "FarTowerTop", x, y0 + h + 2, z, w * 0.5, 4, d * 0.5, roof or tuple(int(c * 0.8) for c in body), "Metal", ry=ry)
     name = buildings.tower_model("glass", w, h) if band_mat == "Glass" else "TorreHorizonte"
     anchor(t, name, x, y0, z, ry=0 if z > 0 else 180, scale=h / buildings.MODELS[name]["body"][1], colors=colors)
     return t
@@ -343,10 +355,11 @@ def side_band(m, side):
     for k in range(2):
         w = RNG.uniform(120, 160)
         mountain(m, zx(5, 0.2 + k * 0.5, 0.3 + k * 0.5), s * _clear(w), w, RNG.uniform(50, 75), (50, 110, 60), mat="Grass")
-    # 6 Centro Financeiro: prédios de vidro
+    # 6 Centro Financeiro: prédios de vidro, cada um de uma cor
     for k in range(7):
+        body, glass, roof = GLASS_TOWERS[(k + (0 if s < 0 else 2)) % len(GLASS_TOWERS)]
         tower(m, X0 + ZL * 5 + 18 + k * 34 + RNG.uniform(-4, 4), s * (EDGE + RNG.uniform(30, 140)), RNG.uniform(22, 34), RNG.uniform(22, 34),
-              RNG.uniform(90, 200), (134, 152, 186), band=(170, 215, 245), band_mat="Glass")
+              RNG.uniform(90, 200), body, band=glass, band_mat="Glass", roof=roof)
     # 7 Montanha Nevada: pinheiros e montanhas com neve
     for k in range(7):
         far_pine(m, X0 + ZL * 6 + 18 + k * 34 + RNG.uniform(-6, 6), s * _out(sc := RNG.uniform(2.0, 2.8)), sc, snow=True)

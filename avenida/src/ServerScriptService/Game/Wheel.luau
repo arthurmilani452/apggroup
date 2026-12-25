@@ -292,7 +292,7 @@ local function bodyOf(place: Place, player: any): Body?
 		Knocked = character:GetAttribute("Knocked") == true,
 		Moved = ride ~= nil and (at - ride.at).Magnitude > AWAY,
 		Carrying = (carry ~= nil and carry.IsCarrying(player) == true) or (tonumber(character:GetAttribute("Carrying")) or 0) > 0,
-		Chased = isPlayer(player) and player:GetAttribute("Chased") == true,
+		Chased = player:GetAttribute("Chased") == true,
 		Invading = ride == nil and invading(player),
 		Far = (at - place.board).Magnitude,
 		X = at.X,
@@ -472,7 +472,7 @@ local function open(model: Model): any
 			end
 		end,
 		Notify = function(player, key, tone)
-			if isPlayer(player) and player.Parent and Registry.Remotes then
+			if player.Parent then
 				Registry.Remotes.NotifyPlayer(player, key, nil, tone)
 			end
 		end,

@@ -4477,6 +4477,8 @@ Config.Train = {
 		Wait = 1.5, -- (s) para sair do vão e ele ficar livre; passou disso, a porta esquece
 		Doorway = 1.8, -- (studs) o vão: com gente aqui a porta não fecha
 		Bump = 3.6, -- (studs) o policial a até isto da porta fechada deu de cara nela
+		Back = 3.2, Shove = 0.16, -- (studs, s) o baque o joga até isto da porta: no tombo o pé vai 2,73 studs à frente dele, e não a atravessa
+		Lane = 1.2, -- (studs) quanto ele pode cair fora do meio do corredor (mais que isto tem móvel)
 		Half = 3.3, High = 7, -- (studs) a meia largura e a meia altura do vão, com folga
 		Jump = 16, -- (studs) um passo maior que isto é teleporte
 	},

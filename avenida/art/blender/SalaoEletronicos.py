@@ -5,7 +5,7 @@
   PisoEletronicos: placas hexagonais escuras; um corredor mais claro, com um fio de luz de cada lado, leva da porta ao controle.
   SalaoEletronicos: painéis de cantos redondos, trilhas de circuito, colunas e costelas que atravessam o teto, e os anéis de luz do caixa.
 
-O frame é o da âncora Interior<Loja> (builder/interiors.py): a origem no chão, no meio da frente da loja; z cresce para o fundo e x = s·u.
+O frame é o das âncoras da loja (builder/interiors.py): a origem no chão, no meio da frente da loja; z cresce para o fundo e x = s·u.
 O balcão que colide (Counter do shops.py) fica todo por dentro do modelo; a frente passa dele no máximo 0,6 (ali fica o boneco no roubo).
 O caixa registrador continua em cima dele. As ajudas daqui (loft, plate, trail...) servem também às outras lojas (SalaoJoalheria e SalaoQuiosque).
 

@@ -71421,12 +71421,12 @@
  },
  {
   "name": "BalcaoQuiosque",
-  "triangles": 2678,
+  "triangles": 2956,
   "limit": 3900,
   "parts": [
    "Areia_FCE2B6",
-   "BambuClaro_FDE0A8",
-   "Bambu_E8BA7A",
+   "BambuClaro_FFDEB0",
+   "Bambu_EEB884",
    "Boca_B23040",
    "Coco_98CE6A",
    "Corda_FFF3D2",
@@ -71434,7 +71434,7 @@
    "Fundo_4A302E",
    "Mascara_2A2430",
    "No_A26A4A",
-   "PalhaEscura_D8A264",
+   "PalhaEscura_DE9C70",
    "Pivot",
    "Prancha_FF947C",
    "Prancha_FFD468",
@@ -71449,13 +71449,13 @@
     0.375,
     20.95
    ],
-   "BambuClaro_FDE0A8": [
+   "BambuClaro_FFDEB0": [
     1.35,
     2.15,
     20.81
    ],
-   "Bambu_E8BA7A": [
-    0.115,
+   "Bambu_EEB884": [
+    0.062,
     2.15,
     20.896
    ],
@@ -71470,9 +71470,9 @@
     20.45
    ],
    "Corda_FFF3D2": [
-    1.33,
+    0.255,
     1.755,
-    20.71
+    20.9
    ],
    "Friso_62C2BE": [
     0.715,
@@ -71490,11 +71490,11 @@
     20.95
    ],
    "No_A26A4A": [
-    0.216,
+    0.132,
     4.012,
-    20.61
+    20.893
    ],
-   "PalhaEscura_D8A264": [
+   "PalhaEscura_DE9C70": [
     1.33,
     3.427,
     20.865
@@ -71525,9 +71525,9 @@
     20.761
    ],
    "Trama_C4986C": [
-    1.566,
+    0.401,
     1.74,
-    20.664
+    20.93
    ],
    "Tubarao_6092C0": [
     -9.872,
@@ -71557,7 +71557,7 @@
   ],
   "longest": 25.87,
   "pivot": true,
-  "drawn": 2690,
+  "drawn": 2968,
   "script": "SalaoQuiosque.py"
  },
  {
@@ -71640,8 +71640,8 @@
   "triangles": 3438,
   "limit": 4200,
   "parts": [
-   "BambuClaro_FDE0A8",
-   "Bambu_E8BA7A",
+   "BambuClaro_FFDEB0",
+   "Bambu_EEB884",
    "Ceu0_FFE0A0",
    "Ceu1_FFBE82",
    "Ceu2_FF947C",
@@ -71654,19 +71654,19 @@
    "Morro_7E5A8A",
    "MuretaB_C28A60",
    "No_A26A4A",
-   "Palha_EEBE7C",
+   "Palha_F4BA8E",
    "Pivot",
    "Sol_965628_Neon",
-   "Teto_D8A264",
+   "Teto_DE9C70",
    "Vao_4A302E"
   ],
   "part_centers": {
-   "BambuClaro_FDE0A8": [
+   "BambuClaro_FFDEB0": [
     0.0,
     8.65,
     19.085
    ],
-   "Bambu_E8BA7A": [
+   "Bambu_EEB884": [
     0.0,
     8.65,
     19.085
@@ -71731,7 +71731,7 @@
     9.075,
     19.085
    ],
-   "Palha_EEBE7C": [
+   "Palha_F4BA8E": [
     0.0,
     11.65,
     19.085
@@ -71746,7 +71746,7 @@
     10.475,
     36.53
    ],
-   "Teto_D8A264": [
+   "Teto_DE9C70": [
     0.0,
     12.006,
     19.085
@@ -71784,11 +71784,11 @@
  },
  {
   "name": "VivoQuiosque",
-  "triangles": 726,
+  "triangles": 725,
   "limit": 1050,
   "parts": [
    "Haste_A26A4A",
-   "Haste_E8BA7A",
+   "Haste_EEB884",
    "Leque_2A2430",
    "Leque_4C8E4E",
    "Leque_70B65C",
@@ -71803,7 +71803,7 @@
     16.81,
     13.0
    ],
-   "Haste_E8BA7A": [
+   "Haste_EEB884": [
     0.0,
     16.75,
     12.99
