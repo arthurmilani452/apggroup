@@ -73624,5 +73624,1429 @@
   "pivot": true,
   "drawn": 497,
   "script": "Cadeia.py"
+ },
+ {
+  "name": "Alcapao",
+  "triangles": 2681,
+  "limit": 3000,
+  "parts": [
+   "Escada_D9A45C_Wood",
+   "Escada_EBC07C_Wood",
+   "Escada_FFF4E2",
+   "Lanterna_59617A_Metal",
+   "Lanterna_FFD978_Neon",
+   "Moldura_1A0F0B",
+   "Moldura_59617A_Metal",
+   "Moldura_5E351F",
+   "Moldura_9AA0B4",
+   "Moldura_A0663A",
+   "Moldura_A96A33_Wood",
+   "Moldura_B06F36_Wood",
+   "Moldura_B9773A_Wood",
+   "Moldura_C98B49_Wood",
+   "Moldura_CC935C",
+   "Moldura_E8BE84_Wood",
+   "Moldura_FF7A1F_Neon",
+   "Moldura_FFC634_Metal",
+   "Pivot",
+   "Placa_1D2140",
+   "Placa_24263A",
+   "Placa_A0663A",
+   "Placa_A96A33_Wood",
+   "Placa_DCE4F2_Metal",
+   "Placa_FFC931",
+   "Tampa_1D2140",
+   "Tampa_24263A",
+   "Tampa_59617A_Metal",
+   "Tampa_8A4A28",
+   "Tampa_A96A33_Wood",
+   "Tampa_B06F36_Wood",
+   "Tampa_B9773A_Wood",
+   "Tampa_C07F40_Wood",
+   "Tampa_C98B49_Wood",
+   "Tampa_D98F62",
+   "Tampa_DCE4F2_Metal",
+   "Tampa_FFC931",
+   "Tampa_FFF4E2"
+  ],
+  "part_centers": {
+   "Escada_D9A45C_Wood": [
+    1.325,
+    0.77,
+    0.0
+   ],
+   "Escada_EBC07C_Wood": [
+    1.321,
+    0.8,
+    0.0
+   ],
+   "Escada_FFF4E2": [
+    1.348,
+    0.8,
+    0.0
+   ],
+   "Lanterna_59617A_Metal": [
+    -2.433,
+    2.839,
+    -1.68
+   ],
+   "Lanterna_FFD978_Neon": [
+    -2.435,
+    2.67,
+    -1.68
+   ],
+   "Moldura_1A0F0B": [
+    -0.004,
+    0.05,
+    -0.033
+   ],
+   "Moldura_59617A_Metal": [
+    -0.245,
+    1.772,
+    -0.203
+   ],
+   "Moldura_5E351F": [
+    -0.005,
+    0.155,
+    -0.038
+   ],
+   "Moldura_9AA0B4": [
+    0.017,
+    0.32,
+    -0.046
+   ],
+   "Moldura_A0663A": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "Moldura_A96A33_Wood": [
+    0.0,
+    0.21,
+    1.929
+   ],
+   "Moldura_B06F36_Wood": [
+    1.944,
+    0.25,
+    -0.0
+   ],
+   "Moldura_B9773A_Wood": [
+    -0.0,
+    0.21,
+    -1.945
+   ],
+   "Moldura_C98B49_Wood": [
+    -1.93,
+    0.25,
+    0.0
+   ],
+   "Moldura_CC935C": [
+    -0.206,
+    0.308,
+    0.135
+   ],
+   "Moldura_E8BE84_Wood": [
+    0.0,
+    0.217,
+    0.0
+   ],
+   "Moldura_FF7A1F_Neon": [
+    1.366,
+    3.29,
+    -2.4
+   ],
+   "Moldura_FFC634_Metal": [
+    0.006,
+    0.555,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_1D2140": [
+    0.0,
+    1.72,
+    -2.198
+   ],
+   "Placa_24263A": [
+    0.0,
+    2.06,
+    -2.31
+   ],
+   "Placa_A0663A": [
+    0.011,
+    0.13,
+    -2.56
+   ],
+   "Placa_A96A33_Wood": [
+    0.007,
+    1.425,
+    -2.505
+   ],
+   "Placa_DCE4F2_Metal": [
+    -0.004,
+    2.06,
+    -2.193
+   ],
+   "Placa_FFC931": [
+    0.0,
+    2.06,
+    -2.21
+   ],
+   "Tampa_1D2140": [
+    0.0,
+    0.448,
+    0.0
+   ],
+   "Tampa_24263A": [
+    0.33,
+    0.591,
+    0.575
+   ],
+   "Tampa_59617A_Metal": [
+    0.0,
+    0.7,
+    0.0
+   ],
+   "Tampa_8A4A28": [
+    0.24,
+    0.712,
+    0.0
+   ],
+   "Tampa_A96A33_Wood": [
+    -0.79,
+    0.575,
+    -0.075
+   ],
+   "Tampa_B06F36_Wood": [
+    0.79,
+    0.575,
+    -0.075
+   ],
+   "Tampa_B9773A_Wood": [
+    -1.58,
+    0.575,
+    -0.09
+   ],
+   "Tampa_C07F40_Wood": [
+    1.58,
+    0.575,
+    -0.09
+   ],
+   "Tampa_C98B49_Wood": [
+    0.0,
+    0.575,
+    -0.09
+   ],
+   "Tampa_D98F62": [
+    -0.19,
+    0.716,
+    0.07
+   ],
+   "Tampa_DCE4F2_Metal": [
+    0.005,
+    0.608,
+    -0.374
+   ],
+   "Tampa_FFC931": [
+    -0.25,
+    0.587,
+    0.634
+   ],
+   "Tampa_FFF4E2": [
+    0.0,
+    0.859,
+    1.666
+   ]
+  },
+  "min": [
+   -2.757,
+   -0.15,
+   -2.844
+  ],
+  "max": [
+   2.25,
+   3.584,
+   2.25
+  ],
+  "center": [
+   -0.253,
+   1.717,
+   -0.297
+  ],
+  "size": [
+   5.007,
+   3.734,
+   5.094
+  ],
+  "longest": 5.094,
+  "pivot": true,
+  "spin_axes": {
+   "Lanterna": {
+    "point": [
+     -2.44,
+     3.3,
+     -1.68
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     0.5,
+     -2.05
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "slide_axes": {
+   "Escada": {
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "distance": 1.6
+   }
+  },
+  "drawn": 2963,
+  "script": "Tunel.py"
+ },
+ {
+  "name": "Carrinho",
+  "triangles": 1385,
+  "limit": 1500,
+  "parts": [
+   "Caixa_24263A",
+   "Caixa_3C4358_Metal",
+   "Caixa_3F63B8",
+   "Caixa_4A3230",
+   "Caixa_8E1F1A",
+   "Caixa_AEB7CC_Metal",
+   "Caixa_E0452F",
+   "Caixa_FFC634",
+   "Caixa_FFF3B0_Neon",
+   "Caixa_FFFFFF",
+   "Pivot",
+   "RodaF_3C4358_Metal",
+   "RodaF_8E97AE_Metal",
+   "RodaF_FFC634_Metal",
+   "RodaT_3C4358_Metal",
+   "RodaT_8E97AE_Metal",
+   "RodaT_FFC634_Metal"
+  ],
+  "part_centers": {
+   "Caixa_24263A": [
+    0.0,
+    1.155,
+    -1.546
+   ],
+   "Caixa_3C4358_Metal": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "Caixa_3F63B8": [
+    0.0,
+    1.36,
+    0.926
+   ],
+   "Caixa_4A3230": [
+    0.0,
+    1.32,
+    0.0
+   ],
+   "Caixa_8E1F1A": [
+    0.0,
+    1.58,
+    -1.642
+   ],
+   "Caixa_AEB7CC_Metal": [
+    0.0,
+    1.127,
+    0.0
+   ],
+   "Caixa_E0452F": [
+    0.0,
+    1.19,
+    0.0
+   ],
+   "Caixa_FFC634": [
+    0.0,
+    1.21,
+    0.0
+   ],
+   "Caixa_FFF3B0_Neon": [
+    0.0,
+    1.265,
+    -1.685
+   ],
+   "Caixa_FFFFFF": [
+    0.0,
+    1.257,
+    -1.545
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RodaF_3C4358_Metal": [
+    0.0,
+    0.4,
+    -1.0
+   ],
+   "RodaF_8E97AE_Metal": [
+    0.0,
+    0.4,
+    -1.0
+   ],
+   "RodaF_FFC634_Metal": [
+    0.0,
+    0.4,
+    -1.0
+   ],
+   "RodaT_3C4358_Metal": [
+    0.0,
+    0.4,
+    1.0
+   ],
+   "RodaT_8E97AE_Metal": [
+    0.0,
+    0.4,
+    1.0
+   ],
+   "RodaT_FFC634_Metal": [
+    0.0,
+    0.4,
+    1.0
+   ]
+  },
+  "min": [
+   -1.176,
+   -0.07,
+   -1.8
+  ],
+  "max": [
+   1.176,
+   1.88,
+   1.8
+  ],
+  "center": [
+   0.0,
+   0.905,
+   0.0
+  ],
+  "size": [
+   2.352,
+   1.95,
+   3.6
+  ],
+  "longest": 3.6,
+  "pivot": true,
+  "spin_axes": {
+   "RodaF": {
+    "point": [
+     0.0,
+     0.4,
+     -1.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RodaT": {
+    "point": [
+     0.0,
+     0.4,
+     1.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1483,
+  "script": "Tunel.py"
+ },
+ {
+  "name": "CarrinhoOuro",
+  "triangles": 1401,
+  "limit": 1500,
+  "parts": [
+   "Caixa_24263A",
+   "Caixa_3C4358_Metal",
+   "Caixa_4FC3FF",
+   "Caixa_6A2440",
+   "Caixa_C4224A",
+   "Caixa_C9760E",
+   "Caixa_E08E1E_Metal",
+   "Caixa_FF4F7B",
+   "Caixa_FFC634_Metal",
+   "Caixa_FFE27A_Metal",
+   "Caixa_FFF3B0_Neon",
+   "Caixa_FFF4E2_Metal",
+   "Caixa_FFFFFF",
+   "Pivot",
+   "RodaF_3C4358_Metal",
+   "RodaF_E0314F_Metal",
+   "RodaF_FFC634_Metal",
+   "RodaT_3C4358_Metal",
+   "RodaT_E0314F_Metal",
+   "RodaT_FFC634_Metal"
+  ],
+  "part_centers": {
+   "Caixa_24263A": [
+    0.0,
+    1.155,
+    -1.546
+   ],
+   "Caixa_3C4358_Metal": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "Caixa_4FC3FF": [
+    0.0,
+    2.36,
+    -1.577
+   ],
+   "Caixa_6A2440": [
+    0.0,
+    1.32,
+    0.0
+   ],
+   "Caixa_C4224A": [
+    0.0,
+    1.358,
+    0.926
+   ],
+   "Caixa_C9760E": [
+    0.0,
+    1.58,
+    -1.642
+   ],
+   "Caixa_E08E1E_Metal": [
+    0.0,
+    2.06,
+    -1.5
+   ],
+   "Caixa_FF4F7B": [
+    0.0,
+    2.36,
+    -1.524
+   ],
+   "Caixa_FFC634_Metal": [
+    0.0,
+    1.19,
+    0.0
+   ],
+   "Caixa_FFE27A_Metal": [
+    0.0,
+    1.365,
+    0.0
+   ],
+   "Caixa_FFF3B0_Neon": [
+    0.0,
+    1.265,
+    -1.685
+   ],
+   "Caixa_FFF4E2_Metal": [
+    0.0,
+    1.21,
+    0.0
+   ],
+   "Caixa_FFFFFF": [
+    0.0,
+    1.257,
+    -1.545
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RodaF_3C4358_Metal": [
+    0.0,
+    0.4,
+    -1.0
+   ],
+   "RodaF_E0314F_Metal": [
+    0.0,
+    0.4,
+    -1.0
+   ],
+   "RodaF_FFC634_Metal": [
+    0.0,
+    0.4,
+    -1.0
+   ],
+   "RodaT_3C4358_Metal": [
+    0.0,
+    0.4,
+    1.0
+   ],
+   "RodaT_E0314F_Metal": [
+    0.0,
+    0.4,
+    1.0
+   ],
+   "RodaT_FFC634_Metal": [
+    0.0,
+    0.4,
+    1.0
+   ]
+  },
+  "min": [
+   -1.18,
+   -0.07,
+   -1.84
+  ],
+  "max": [
+   1.18,
+   2.45,
+   1.8
+  ],
+  "center": [
+   0.0,
+   1.19,
+   -0.02
+  ],
+  "size": [
+   2.36,
+   2.52,
+   3.64
+  ],
+  "longest": 3.64,
+  "pivot": true,
+  "spin_axes": {
+   "RodaF": {
+    "point": [
+     0.0,
+     0.4,
+     -1.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RodaT": {
+    "point": [
+     0.0,
+     0.4,
+     1.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1499,
+  "script": "Tunel.py"
+ },
+ {
+  "name": "DoutorTatu",
+  "triangles": 3718,
+  "limit": 4000,
+  "parts": [
+   "BracoD_E08E1E",
+   "BracoD_E3A47F",
+   "BracoD_E4E8F4",
+   "BracoD_FFC24A",
+   "BracoD_FFFFFF",
+   "BracoE_E08E1E",
+   "BracoE_E3A47F",
+   "BracoE_E4E8F4",
+   "BracoE_FFC24A",
+   "BracoE_FFFFFF",
+   "Cabeca_5A2A33",
+   "Cabeca_5A3324",
+   "Cabeca_7A1F33",
+   "Cabeca_8A4529",
+   "Cabeca_B5673A",
+   "Cabeca_D28B57",
+   "Cabeca_E3A47F",
+   "Cabeca_F28A78",
+   "Cabeca_F28AA0",
+   "Cabeca_F5A7A0",
+   "Cabeca_F7CDB0",
+   "Cabeca_FFB52E",
+   "Cabeca_FFF4E2",
+   "Cabeca_FFFFFF",
+   "Capacete_24263A",
+   "Capacete_F2A512",
+   "Capacete_FFC421",
+   "Capacete_FFDB6A",
+   "Capacete_FFF6C4_Neon",
+   "Corpo_24263A",
+   "Corpo_3F63B8",
+   "Corpo_6B4020",
+   "Corpo_8A4529",
+   "Corpo_8A5426",
+   "Corpo_B5673A",
+   "Corpo_C98A4B",
+   "Corpo_D28B57",
+   "Corpo_D9541A",
+   "Corpo_E8433F",
+   "Corpo_F7CDB0",
+   "Corpo_FF7424",
+   "Corpo_FFC634_Metal",
+   "Corpo_FFD84A",
+   "Corpo_FFF36B",
+   "Corpo_FFFFFF",
+   "Oculos_24263A",
+   "Oculos_A6DDF5",
+   "Oculos_D9F4FF",
+   "Oculos_E23B2E",
+   "Oculos_FFFFFF",
+   "Pa_59617A_Metal",
+   "Pa_D9A45C_Wood",
+   "Pa_DCE4F2_Metal",
+   "Pa_E8452F",
+   "Pivot",
+   "Rabo_8A4529",
+   "Rabo_B5673A",
+   "Rabo_D28B57"
+  ],
+  "part_centers": {
+   "BracoD_E08E1E": [
+    0.845,
+    1.004,
+    -0.283
+   ],
+   "BracoD_E3A47F": [
+    0.78,
+    1.114,
+    -0.19
+   ],
+   "BracoD_E4E8F4": [
+    0.745,
+    1.2,
+    -0.1
+   ],
+   "BracoD_FFC24A": [
+    0.852,
+    0.911,
+    -0.37
+   ],
+   "BracoD_FFFFFF": [
+    0.67,
+    1.33,
+    -0.07
+   ],
+   "BracoE_E08E1E": [
+    -0.845,
+    1.004,
+    -0.283
+   ],
+   "BracoE_E3A47F": [
+    -0.771,
+    1.114,
+    -0.182
+   ],
+   "BracoE_E4E8F4": [
+    -0.745,
+    1.2,
+    -0.1
+   ],
+   "BracoE_FFC24A": [
+    -0.857,
+    0.911,
+    -0.37
+   ],
+   "BracoE_FFFFFF": [
+    -0.67,
+    1.33,
+    -0.07
+   ],
+   "Cabeca_5A2A33": [
+    0.0,
+    1.735,
+    -1.16
+   ],
+   "Cabeca_5A3324": [
+    0.0,
+    1.893,
+    -0.269
+   ],
+   "Cabeca_7A1F33": [
+    0.0,
+    1.475,
+    -0.7
+   ],
+   "Cabeca_8A4529": [
+    0.0,
+    1.882,
+    0.262
+   ],
+   "Cabeca_B5673A": [
+    0.0,
+    1.891,
+    -0.201
+   ],
+   "Cabeca_D28B57": [
+    0.0,
+    1.884,
+    -0.249
+   ],
+   "Cabeca_E3A47F": [
+    0.0,
+    1.966,
+    -0.332
+   ],
+   "Cabeca_F28A78": [
+    0.0,
+    1.63,
+    -0.42
+   ],
+   "Cabeca_F28AA0": [
+    0.576,
+    2.013,
+    0.155
+   ],
+   "Cabeca_F5A7A0": [
+    0.0,
+    2.193,
+    -0.082
+   ],
+   "Cabeca_F7CDB0": [
+    0.005,
+    1.544,
+    -0.722
+   ],
+   "Cabeca_FFB52E": [
+    0.62,
+    1.98,
+    -0.16
+   ],
+   "Cabeca_FFF4E2": [
+    0.659,
+    1.951,
+    -0.506
+   ],
+   "Cabeca_FFFFFF": [
+    0.0,
+    1.596,
+    -1.117
+   ],
+   "Capacete_24263A": [
+    -0.002,
+    2.232,
+    -0.639
+   ],
+   "Capacete_F2A512": [
+    -0.0,
+    2.115,
+    -0.071
+   ],
+   "Capacete_FFC421": [
+    0.006,
+    2.337,
+    0.019
+   ],
+   "Capacete_FFDB6A": [
+    -0.014,
+    2.434,
+    -0.005
+   ],
+   "Capacete_FFF6C4_Neon": [
+    -0.005,
+    2.231,
+    -0.695
+   ],
+   "Corpo_24263A": [
+    0.0,
+    0.35,
+    -0.184
+   ],
+   "Corpo_3F63B8": [
+    0.009,
+    0.6,
+    0.04
+   ],
+   "Corpo_6B4020": [
+    0.009,
+    0.665,
+    -0.06
+   ],
+   "Corpo_8A4529": [
+    0.0,
+    1.048,
+    0.263
+   ],
+   "Corpo_8A5426": [
+    0.0,
+    0.26,
+    -0.12
+   ],
+   "Corpo_B5673A": [
+    0.0,
+    1.047,
+    0.311
+   ],
+   "Corpo_C98A4B": [
+    0.008,
+    0.48,
+    0.04
+   ],
+   "Corpo_D28B57": [
+    0.0,
+    1.097,
+    0.309
+   ],
+   "Corpo_D9541A": [
+    0.0,
+    1.071,
+    -0.509
+   ],
+   "Corpo_E8433F": [
+    0.0,
+    1.174,
+    -0.579
+   ],
+   "Corpo_F7CDB0": [
+    0.0,
+    0.96,
+    -0.089
+   ],
+   "Corpo_FF7424": [
+    0.0,
+    1.074,
+    -0.28
+   ],
+   "Corpo_FFC634_Metal": [
+    0.0,
+    0.66,
+    -0.64
+   ],
+   "Corpo_FFD84A": [
+    0.4,
+    0.62,
+    -0.53
+   ],
+   "Corpo_FFF36B": [
+    0.0,
+    0.969,
+    -0.283
+   ],
+   "Corpo_FFFFFF": [
+    0.0,
+    1.414,
+    -0.5
+   ],
+   "Oculos_24263A": [
+    0.003,
+    1.86,
+    -0.74
+   ],
+   "Oculos_A6DDF5": [
+    0.0,
+    1.86,
+    -0.672
+   ],
+   "Oculos_D9F4FF": [
+    0.0,
+    1.86,
+    -0.649
+   ],
+   "Oculos_E23B2E": [
+    0.001,
+    1.86,
+    -0.335
+   ],
+   "Oculos_FFFFFF": [
+    -0.009,
+    1.846,
+    -0.705
+   ],
+   "Pa_59617A_Metal": [
+    0.865,
+    0.56,
+    -0.36
+   ],
+   "Pa_D9A45C_Wood": [
+    0.86,
+    1.18,
+    -0.363
+   ],
+   "Pa_DCE4F2_Metal": [
+    0.86,
+    0.23,
+    -0.375
+   ],
+   "Pa_E8452F": [
+    0.86,
+    1.962,
+    -0.36
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_8A4529": [
+    0.0,
+    0.426,
+    0.989
+   ],
+   "Rabo_B5673A": [
+    0.0,
+    0.472,
+    0.633
+   ],
+   "Rabo_D28B57": [
+    0.0,
+    0.59,
+    1.168
+   ]
+  },
+  "min": [
+   -1.033,
+   -0.05,
+   -1.271
+  ],
+  "max": [
+   1.13,
+   2.72,
+   1.301
+  ],
+  "center": [
+   0.048,
+   1.335,
+   0.015
+  ],
+  "size": [
+   2.163,
+   2.77,
+   2.572
+  ],
+  "longest": 2.77,
+  "pivot": true,
+  "spin_axes": {
+   "BracoD": {
+    "point": [
+     0.64,
+     1.34,
+     -0.06
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "BracoE": {
+    "point": [
+     -0.64,
+     1.34,
+     -0.06
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cabeca": {
+    "point": [
+     0.0,
+     1.5,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Capacete": {
+    "point": [
+     0.0,
+     2.1,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.6,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Oculos": {
+    "point": [
+     0.0,
+     1.86,
+     -0.5
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Pa": {
+    "point": [
+     0.64,
+     1.34,
+     -0.06
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Rabo": {
+    "point": [
+     0.0,
+     0.92,
+     0.5
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 3994,
+  "script": "Tunel.py"
+ },
+ {
+  "name": "MapaLinhas",
+  "triangles": 335,
+  "limit": 800,
+  "parts": [
+   "Pivot",
+   "Tabua_A96A33_Wood",
+   "Tabua_B9773A_Wood",
+   "Tabua_C07F40_Wood",
+   "Tabua_C98B49_Wood",
+   "Tabua_DCE4F2_Metal",
+   "Tabua_FFE9BE"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua_A96A33_Wood": [
+    0.03,
+    -0.021,
+    -0.065
+   ],
+   "Tabua_B9773A_Wood": [
+    0.0,
+    0.975,
+    0.0
+   ],
+   "Tabua_C07F40_Wood": [
+    0.0,
+    -0.325,
+    0.0
+   ],
+   "Tabua_C98B49_Wood": [
+    0.03,
+    0.325,
+    0.0
+   ],
+   "Tabua_DCE4F2_Metal": [
+    0.004,
+    0.02,
+    0.101
+   ],
+   "Tabua_FFE9BE": [
+    0.007,
+    -0.001,
+    0.094
+   ]
+  },
+  "min": [
+   -2.27,
+   -1.293,
+   -0.21
+  ],
+  "max": [
+   2.33,
+   1.293,
+   0.123
+  ],
+  "center": [
+   0.03,
+   0.0,
+   -0.044
+  ],
+  "size": [
+   4.6,
+   2.585,
+   0.333
+  ],
+  "longest": 4.6,
+  "pivot": true,
+  "drawn": 338,
+  "script": "Tunel.py"
+ },
+ {
+  "name": "TunelTrecho",
+  "triangles": 2288,
+  "limit": 2500,
+  "parts": [
+   "Lampiao_59617A_Metal",
+   "Lampiao_FFD978_Neon",
+   "Pivot",
+   "Terra_24263A",
+   "Terra_27B9EC_Neon",
+   "Terra_55E3FF_Neon",
+   "Terra_59617A_Metal",
+   "Terra_5E351F",
+   "Terra_7C4829",
+   "Terra_8E94AC",
+   "Terra_A0663A",
+   "Terra_A5AAC0",
+   "Terra_A8F4FF_Neon",
+   "Terra_A96A33_Wood",
+   "Terra_B06F36_Wood",
+   "Terra_C79A6A",
+   "Terra_C98B49_Wood",
+   "Terra_CC935C",
+   "Terra_E253B4_Neon",
+   "Terra_E8BE84_Wood",
+   "Terra_F58E8E",
+   "Terra_FF7BD5_Neon",
+   "Terra_FFB8EC_Neon",
+   "Terra_FFF4E2",
+   "Terra_FFFFFF",
+   "Trilho_A96A33_Wood",
+   "Trilho_B06F36_Wood",
+   "Trilho_B9773A_Wood",
+   "Trilho_B9C3D8_Metal",
+   "Trilho_C07F40_Wood",
+   "Trilho_C98B49_Wood"
+  ],
+  "part_centers": {
+   "Lampiao_59617A_Metal": [
+    -1.892,
+    3.663,
+    0.0
+   ],
+   "Lampiao_FFD978_Neon": [
+    -1.894,
+    3.452,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Terra_24263A": [
+    2.58,
+    3.23,
+    3.94
+   ],
+   "Terra_27B9EC_Neon": [
+    -2.938,
+    1.881,
+    4.71
+   ],
+   "Terra_55E3FF_Neon": [
+    -2.938,
+    1.881,
+    4.721
+   ],
+   "Terra_59617A_Metal": [
+    0.0,
+    3.9,
+    0.0
+   ],
+   "Terra_5E351F": [
+    0.0,
+    0.04,
+    0.0
+   ],
+   "Terra_7C4829": [
+    -0.017,
+    3.043,
+    0.0
+   ],
+   "Terra_8E94AC": [
+    0.009,
+    2.82,
+    -0.329
+   ],
+   "Terra_A0663A": [
+    0.001,
+    3.71,
+    0.0
+   ],
+   "Terra_A5AAC0": [
+    -0.16,
+    2.932,
+    -0.576
+   ],
+   "Terra_A8F4FF_Neon": [
+    -2.938,
+    1.881,
+    4.721
+   ],
+   "Terra_A96A33_Wood": [
+    0.0,
+    2.215,
+    0.0
+   ],
+   "Terra_B06F36_Wood": [
+    0.0,
+    3.875,
+    0.0
+   ],
+   "Terra_C79A6A": [
+    -0.019,
+    5.557,
+    0.159
+   ],
+   "Terra_C98B49_Wood": [
+    0.0,
+    4.53,
+    0.0
+   ],
+   "Terra_CC935C": [
+    0.019,
+    3.42,
+    0.0
+   ],
+   "Terra_E253B4_Neon": [
+    2.96,
+    1.554,
+    -4.564
+   ],
+   "Terra_E8BE84_Wood": [
+    0.0,
+    4.53,
+    0.0
+   ],
+   "Terra_F58E8E": [
+    3.103,
+    2.854,
+    3.734
+   ],
+   "Terra_FF7BD5_Neon": [
+    2.944,
+    1.554,
+    -4.564
+   ],
+   "Terra_FFB8EC_Neon": [
+    2.96,
+    1.554,
+    -4.564
+   ],
+   "Terra_FFF4E2": [
+    -3.2,
+    2.6,
+    -2.2
+   ],
+   "Terra_FFFFFF": [
+    2.523,
+    3.24,
+    4.078
+   ],
+   "Trilho_A96A33_Wood": [
+    0.04,
+    0.07,
+    -3.0
+   ],
+   "Trilho_B06F36_Wood": [
+    -0.04,
+    0.07,
+    1.0
+   ],
+   "Trilho_B9773A_Wood": [
+    0.0,
+    0.07,
+    -0.039
+   ],
+   "Trilho_B9C3D8_Metal": [
+    0.0,
+    0.24,
+    0.0
+   ],
+   "Trilho_C07F40_Wood": [
+    0.04,
+    0.07,
+    3.0
+   ],
+   "Trilho_C98B49_Wood": [
+    0.0,
+    0.07,
+    -1.0
+   ]
+  },
+  "min": [
+   -3.766,
+   -0.643,
+   -6.0
+  ],
+  "max": [
+   3.818,
+   6.326,
+   6.0
+  ],
+  "center": [
+   0.026,
+   2.842,
+   0.0
+  ],
+  "size": [
+   7.584,
+   6.969,
+   12.0
+  ],
+  "longest": 12.0,
+  "pivot": true,
+  "spin_axes": {
+   "Lampiao": {
+    "point": [
+     -1.9,
+     4.2,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 2494,
+  "script": "Tunel.py"
  }
 ]

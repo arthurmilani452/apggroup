@@ -98,7 +98,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "SalaRelojoaria", "SalaArcade",
            "SalaoQuiosque",
            # a Delegacia da Avenida (Shared/JailLook): a cela, o Sargento Bigode e as ferramentas da fuga
-           "Cadeia"]
+           "Cadeia",
+           # o túnel da casa (Shared/TunnelLook): o alçapão, o Doutor Tatu, o carrinho de mina, o trecho e a tábua do mapa
+           "Tunel"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
