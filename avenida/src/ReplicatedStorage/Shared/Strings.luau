@@ -1387,6 +1387,10 @@ return {
 		RANKING_TITLE_GANGS = "QUADRILHAS DA SEMANA",
 		GANG_BOARD_EMPTY = "Nenhuma ainda. Monte a sua no celular!",
 		GANG_BOARD_VALUE = "{n} pts",
+		-- os nomes que só existiam desenhados em português (frente do inglês)
+		ZONE_7 = "7 · MONTANHA NEVADA",
+		ZONE_8 = "8 · VULCÃO",
+		-- fim dos nomes desenhados
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -1508,7 +1512,7 @@ return {
 		MUG_TALL = "height: {n} coxinhas",
 		CRIME_Coxinha = "stole 1 coxinha, still hot",
 		CRIME_PastelQueijo = "ran off dripping cheese",
-		CRIME_PastelGigante = "kidnapped a giant pastel",
+		CRIME_PastelGigante = "kidnapped a giant pastry",
 		CRIME_CaldoCana = "unpaid sugarcane juice",
 		CRIME_TachoOuro = "took the fryer, oil and all",
 		CRIME_Coco = "cold coconut, cold blood",
@@ -2022,7 +2026,7 @@ return {
 		HUD_TURBO = "TURBO",
 		HUD_KMH = "km/h",
 		START_TURBO_END = "Turbo's over! Train on the treadmill to run this fast again.",
-		TUT_2 = "Hold E: register",
+		TUT_2 = "Hold E at the register",
 		TUT_3 = "Take it home!",
 		TUT_4 = "Upgrade the money machine",
 		TUT_5 = "Buy the Flip-Flop",
@@ -2524,7 +2528,7 @@ return {
 		JAIL_NEW_SPOON = "NEW SPOON: {name}! +1 SECOND",
 		-- the ROBO-SHERIFF, the Saturday boss (Game/Robo; on screen, RoboFight and RoboScene)
 		ROBO_NAME = "ROBO-SHERIFF",
-		ROBO_JOKE = "made of scrap and bad mood",
+		ROBO_JOKE = "made of scrap metal and a bad mood",
 		ROBO_SOON = "The ROBO-SHERIFF is coming! In 1 minute he drops on the avenue, right by the plaza.",
 		ROBO_CLOCK = "Robo-Sheriff",
 		ROBO_BOARD_WEEK = "SATURDAY: ROBO-SHERIFF",
@@ -2549,7 +2553,7 @@ return {
 		ROBO_NEXT_WEEK = "more next Saturday",
 		ROBO_MINI = "MINI SHERIFF",
 		ROBO_CHEST = "SHERIFF",
-		ROBO_FINE = "FINE",
+		ROBO_FINE = "TICKET",
 		ROBO_DOOR = "DO NOT\nOPEN",
 		-- the DAILY CODE (Game/DailyCode; on screen, CodeGame and CodeScreen): BARON BACON, the piggy-bank in the plaza
 		PROMPT_CODE = "Try the code",
@@ -2734,7 +2738,7 @@ return {
 		GANG_KICK_SAY = "The points stay with the gang.",
 		GANG_SEAT = "OPEN",
 		GANG_BOSS = "BOSS",
-		GANG_INVITE = "{name} CALLED YOU",
+		GANG_INVITE = "{name} INVITED YOU",
 		GANG_YES = "ACCEPT",
 		GANG_NO = "NOT NOW",
 		GANG_CHEST = "CHEST {n} OPEN!",
@@ -2767,5 +2771,9 @@ return {
 		RANKING_TITLE_GANGS = "GANGS OF THE WEEK",
 		GANG_BOARD_EMPTY = "None yet. Start yours on the phone!",
 		GANG_BOARD_VALUE = "{n} pts",
+		-- os nomes que só existiam desenhados em português (frente do inglês)
+		ZONE_7 = "7 · SNOWY MOUNTAIN",
+		ZONE_8 = "8 · VOLCANO",
+		-- fim dos nomes desenhados
 	},
 }

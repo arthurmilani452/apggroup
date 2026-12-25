@@ -159,7 +159,7 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	if not profile.CanSave and not RunService:IsStudio() then
-		player:Kick(Locale.T("SAVE_FAILED_KICK"))
+		player:Kick(Locale.For(player, "SAVE_FAILED_KICK"))
 		return
 	end
 	if Registry.Economy then
@@ -187,7 +187,7 @@ local function onPlayerAdded(player: Player)
 	if plots then
 		local ok, plotIndex = step("Plots.Assign", plots.Assign, player)
 		if ok and not plotIndex then
-			player:Kick(Locale.T("SERVER_FULL")) -- só quando não sobrou terreno (não num erro)
+			player:Kick(Locale.For(player, "SERVER_FULL")) -- só quando não sobrou terreno (não num erro)
 			return
 		end
 		if not ok then

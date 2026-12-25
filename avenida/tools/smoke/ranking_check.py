@@ -122,7 +122,7 @@ local function fake(id, name)
 end
 local function stat(p)
 	local list = p.Holder:FindFirstChild("leaderstats")
-	local v = list and list:FindFirstChild("Dinheiro")
+	local v = list and list:FindFirstChild(C.StatName)
 	return if v and v:IsA("IntValue") then v.Value else -1
 end
 local function board(name)
@@ -369,7 +369,7 @@ def check(result):
     row(not broken, f"os {len(result['inits'])} sistemas ligam {broken or ''}")
     row(not r.get("err"), f"a conferência inteira correu {r.get('err') or ''}")
     row(r.get("folder") is True, "ReplicatedStorage.Ranking existe")
-    row(r.get("statStart") == 40 and r.get("statMoney") == 9e12 + 40, f"leaderstats.Dinheiro = carteira + cofre e muda com o dinheiro ({r.get('statStart')}, {r.get('statMoney')})")
+    row(r.get("statStart") == 40 and r.get("statMoney") == 9e12 + 40, f"a coluna da lista de jogadores = carteira + cofre e muda com o dinheiro ({r.get('statStart')}, {r.get('statMoney')})")
     c = r.get("collect") or {}
     row(r.get("notEarned") == 0 and c.get("moved") == 40 and c.get("earned") == 0 and c.get("stat") == 9e12 + 40,
         f"recolher o cofre não é ganho, e a lista não muda ({c})")
