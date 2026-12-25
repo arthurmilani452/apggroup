@@ -766,14 +766,14 @@ Config.Police = {
 	--   trás, corre ao lado dela (Side studs), fechando a rua. Direct = a esta distância parte direto, se ela não passou dele mais que Beside
 	--   studs; Slow = pessoa mais devagar que isto não tem para onde cortar; Keep = não troca de papel antes disso (s); Street = até que |z|
 	--   ele vai; Wait = no alarme, o segundo espera na rua, tantos studs antes da porta, do lado da praça
-	Cut = { Lead = 2.6, Ahead = 5, Brace = 22, Side = 10, Direct = 11, Beside = 4, Slow = 5, Keep = 2.5, Street = 22.5, Wait = 46 },
+	Cut = { Lead = 2.6, Ahead = 5, Brace = 22, Side = 10, Direct = 11, Beside = 4, Slow = 5, Keep = 2.5, Street = 33.5, Wait = 46 },
 	-- Car, a viatura do posto (a que já fica parada na rua): vem de sirene depois de After s de perseguição, ou de Rich s com malote de valor
 	--   (raridade em Rarity ou um golpe grande), e atravessa parte da pista na frente da pessoa. Speed = na reta (studs/s); Out e In = sair da
 	--   vaga e a derrapada de atravessar (s); Stay = parada na rua (s); Rest = o descanso dela (s); Ahead = a que distância da pessoa
 	--   (mais perto, mais longe) e Gap = quanto ela ainda tem de faltar quando a viatura para (studs); Lane = a faixa em que anda e Mid = o
 	--   mais longe do meio que ela para (|z|); Edge = longe do começo e do fim da zona; Clear = a folga em volta dela
 	Car = { After = 10, Rich = 4, Rarity = { Epico = true, Lendario = true }, Speed = 68, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
-		Ahead = { 56, 128 }, Gap = 32, Lane = 6, Mid = 4.2, Edge = 14, Clear = 1.2 },
+		Ahead = { 56, 128 }, Gap = 32, Lane = 6, Mid = 10.2, Edge = 14, Clear = 1.2 },
 	-- quem desiste para com as mãos no joelho, bufando (s); Mark = até onde se vê o "!" do bote (studs) e a altura dele em cima da cabeça. Moods =
 	-- o desenhinho (Config.Mood) de cada momento, e MoodGap = o respiro de cada policial entre um e outro (s): ninguém da rua fala com texto
 	Pant = 3.2,
@@ -832,8 +832,8 @@ Config.Armored = {
 	Warn = 30, Counter = 60, -- o aviso curto, tanto antes de ele sair; o contador do canto, só no último minuto até ele parar
 	Size = { Long = 13.5, Wide = 6.6, High = 7.8 }, -- a caixa dele: é onde se bate
 	-- o caminho: sai pelo meio do portão, vem pela mão dele (Z = -Lane), encosta na baia da praça e volta pela outra mão, dando a volta com raio Turn
-	Path = { Gate = 1054, Clear = 1030, Merge = 990, Lane = 5, Mouth = 75, Bay = 50, BayZ = 8, Park = 35.5, Turn = 6.5 },
-	Speed = { Gate = 7, GateLong = 40, Road = 20, Turn = 10, Home = 32, Up = 10, Down = 14, Crawl = 2.5, Push = 8 },
+	Path = { Gate = 1254, Clear = 1230, Merge = 1190, Lane = 5, Mouth = 75, Bay = 50, BayZ = 8, Park = 35.5, Turn = 6.5 },
+	Speed = { Gate = 7, GateLong = 40, Road = 24, Turn = 10, Home = 32, Up = 10, Down = 14, Crawl = 2.5, Push = 8 },
 	-- gente na frente (Half para cada lado): ele freia a tempo, anda quase parado a Long dela e buzina; depois de Patience, segue devagar e a tela de cada um
 	-- põe o próprio boneco de lado (Slide studs/s). Nunca derruba nem machuca
 	Ahead = { Long = 8, Half = 4.4, Patience = 3, Slide = 26 },
@@ -871,7 +871,7 @@ Config.Armored.Look = {
 	Smoke = { Gap = 0.35, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 1.1, Speed = 5, Spread = 24, Size = { 0.7, 2.6 }, Alpha = 0.35, Color = { 90, 94, 110 }, Glow = 0, Rise = 7, Drag = 2 },
 	Crumbs = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 8, Life = 0.6, Speed = 8, Spread = 60, Size = { 0.35, 0.1 }, Alpha = 0, Color = { 240, 178, 84 }, Glow = 0.1, Rise = -30, Drag = 1 },
 	-- o portão: o tapume enrola para cima como porta de garagem (só na tela), os cones saem da frente
-	Gate = { X = 1043, W = 11.6, H = 9.6, Post = 0.55, Time = 1.1, Shut = 1030, Back = 975, Cones = 6, ConeStep = 4.2, Hop = 2.4, Far = 340, Dark = { 16, 16, 26 }, Frame = { 255, 200, 61 }, Band = { 40, 40, 48 } },
+	Gate = { X = 1243, W = 11.6, H = 9.6, Post = 0.55, Time = 1.1, Shut = 1230, Back = 1175, Cones = 6, ConeStep = 4.2, Hop = 2.4, Far = 340, Dark = { 16, 16, 26 }, Frame = { 255, 200, 61 }, Band = { 40, 40, 48 } },
 	Crown = { Size = 1.9, Up = 1.35, TagW = 200, TagH = 50, TagUp = 2.2 },
 }
 
@@ -2222,20 +2222,20 @@ Config.Cutscenes = {
 		LogoY = 0.31, LogoRotation = -4, PulseEvery = 1.4, PulseAmount = 0.07,
 		Stamp = { X = 578, Y = 34, W = 142, H = 54, Rotation = 12 }, -- o selo BETA no logo (o centro dele; a tela de carregamento tem o mesmo)
 		Gold = { 255, 200, 61 },
-		-- os dois voos passam por cima dos arcos das zonas (até 38,4 de altura) e longe dos letreiros gigantes das lojas (test_letreiros.py)
+		-- os dois voos passam por cima dos arcos das zonas (até 54,7 de altura) e longe dos letreiros gigantes das lojas (test_letreiros.py)
 		-- voo longo (primeira vez, ~9 s): praça -> avenida até a zona 5 -> volta -> desce até o terreno do jogador
 		Long = {
 			{ Pos = { -70, 46, -90 }, Look = { 40, 8, 0 }, Time = 0 },
-			{ Pos = { 260, 44, 0 }, Look = { 520, 12, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
-			{ Pos = { 980, 44, 0 }, Look = { 1180, 14, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
-			{ Pos = { 760, 90, 70 }, Look = { 220, 6, 0 }, Time = 2.2, Style = "Sine", Dir = "InOut" },
+			{ Pos = { 300, 60, 0 }, Look = { 640, 14, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
+			{ Pos = { 1180, 60, 0 }, Look = { 1420, 14, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
+			{ Pos = { 920, 100, 80 }, Look = { 220, 6, 0 }, Time = 2.2, Style = "Sine", Dir = "InOut" },
 		},
 		LongLand = { Time = 2.4, Back = 70, Up = 34 }, -- último trecho: até o terreno (recuado e acima, olhando a base)
 		LongNoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } }, -- sem terreno ainda: olha a praça
 		-- voo curto (depois da primeira vez): vai e volta devagar pela avenida atrás do logo
 		Short = {
-			From = { Pos = { 70, 44, -50 }, Look = { 320, 10, 0 } },
-			To = { Pos = { 540, 44, 30 }, Look = { 900, 10, 0 } },
+			From = { Pos = { 70, 60, -61 }, Look = { 360, 10, 0 } },
+			To = { Pos = { 660, 60, 41 }, Look = { 1100, 10, 0 } },
 			Time = 16,
 		},
 	},
@@ -2463,34 +2463,34 @@ Config.Opening = {
 	Shots = {
 		{ -- a saída: o alarme tocando, e ele pula por cima da câmera com o saco, as notas voando
 			Id = "saida", Time = 1.9, Still = 1.36, Verb = "OPENING_ROB", Word = 0.98, Shop = "Joalheria", Alarm = 0, Wail = 1, Shake = 0.05,
-			Lamps = { { 985, 13, 20 }, { 1005, 13, 20 }, { 995, 12, 36 } },
+			Lamps = { { 1185, 13, 31 }, { 1205, 13, 31 }, { 1195, 12, 47 } },
 			Sounds = { { 0, "Heist" }, { 1, "Boing" } },
 			Camera = {
-				{ 0, { 998, 1.5, 11.6 }, { 995, 5.2, 26 }, 60, 6 },
-				{ 0.85, { 997.2, 1.2, 11.8 }, { 995, 6.4, 22 }, 64, 3 },
-				{ 1.35, { 996.8, 1, 11.8 }, { 994.9, 11.5, 17.5 }, 76, -2 },
-				{ 1.9, { 996.4, 0.9, 11.8 }, { 994.8, 14.5, 12.4 }, 84, -7 },
+				{ 0, { 1198, 1.5, 22.6 }, { 1195, 5.2, 37 }, 60, 6 },
+				{ 0.85, { 1197.2, 1.2, 22.8 }, { 1195, 6.4, 33 }, 64, 3 },
+				{ 1.35, { 1196.8, 1, 22.8 }, { 1194.9, 11.5, 28.5 }, 76, -2 },
+				{ 1.9, { 1196.4, 0.9, 22.8 }, { 1194.8, 14.5, 23.4 }, 84, -7 },
 			},
-			Actors = { { Who = "Robber", Path = { { 0, 996, 0.3, 37 }, { 0.85, 995.3, 0.3, 22.4 }, { 1.9, 994.8, 0.12, 4 } }, Hop = { { 0.98, 1.92, 5.2 } },
+			Actors = { { Who = "Robber", Path = { { 0, 1196, 0.3, 48 }, { 0.85, 1195.3, 0.3, 33.4 }, { 1.9, 1194.8, 0.12, 15 } }, Hop = { { 0.98, 1.92, 5.2 } },
 				Clips = { { Name = "Leap", T = 0.94, Seconds = 0.92 } } } },
 			Cash = { { Who = "Robber", From = 0.05, To = 1.9, Every = 0.055, Life = 1.7, At = { { 0, 4.2, 1.4 } }, Up = 13, Back = 9, Wide = 9, Fall = 5.5, Floor = 0.36 } },
 		},
 		{ -- a perseguição: a câmera corre ao lado, e duas viaturas entram derrapando
 			Id = "fuga", Time = 2.5, Still = 1.45, Verb = "OPENING_RUN", Wail = 1, Shake = 0.07,
 			Camera = {
-				{ 0, { 955, 2.4, -9.4 }, { 966, 4.6, 2.4 }, 56, 4 },
-				{ 1.25, { 931.5, 2.8, -9.4 }, { 942.6, 4.4, 1.9 }, 54, 0 },
-				{ 2.5, { 906.6, 3.2, -9.6 }, { 918, 4.2, 1.9 }, 52, -3 },
+				{ 0, { 1155, 2.4, -9.4 }, { 1166, 4.6, 2.4 }, 56, 4 },
+				{ 1.25, { 1131.5, 2.8, -9.4 }, { 1142.6, 4.4, 1.9 }, 54, 0 },
+				{ 2.5, { 1106.6, 3.2, -9.6 }, { 1118, 4.2, 1.9 }, 52, -3 },
 			},
 			Actors = {
-				{ Who = "Robber", Path = { { 0, 962, 0.12, 1 }, { 1.25, 938, 0.12, -1.2 }, { 2.5, 914, 0.12, 0.6 } } },
-				{ Who = "Cop1", Path = { { 0, 974, 0.12, 4.2 }, { 2.5, 924.5, 0.12, 4.2 } } },
-				{ Who = "Cop2", Path = { { 0, 977.5, 0.12, -1 }, { 2.5, 928, 0.12, -1.4 } } },
-				{ Who = "Cop3", Path = { { 0, 981, 0.12, 2 }, { 2.5, 932, 0.12, 1.6 } } },
+				{ Who = "Robber", Path = { { 0, 1162, 0.12, 1 }, { 1.25, 1138, 0.12, -1.2 }, { 2.5, 1114, 0.12, 0.6 } } },
+				{ Who = "Cop1", Path = { { 0, 1174, 0.12, 4.2 }, { 2.5, 1124.5, 0.12, 4.2 } } },
+				{ Who = "Cop2", Path = { { 0, 1177.5, 0.12, -1 }, { 2.5, 1128, 0.12, -1.4 } } },
+				{ Who = "Cop3", Path = { { 0, 1181, 0.12, 2 }, { 2.5, 1132, 0.12, 1.6 } } },
 			},
 			Props = {
-				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 997, 0.12, 6.5, 62 }, { 0.7, 975, 0.12, 12, 58 }, { 1.4, 954, 0.12, 11.4, 80 }, { 2.5, 930.5, 0.12, 10.4, 92 } } },
-				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1016, 0.12, -2, 98 }, { 0.8, 991, 0.12, -7, 128 }, { 1.6, 965, 0.12, -6.2, 104 }, { 2.5, 941, 0.12, -6, 90 } } },
+				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1197, 0.12, 6.5, 62 }, { 0.7, 1175, 0.12, 12, 58 }, { 1.4, 1154, 0.12, 11.4, 80 }, { 2.5, 1130.5, 0.12, 10.4, 92 } } },
+				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1216, 0.12, -2, 98 }, { 0.8, 1191, 0.12, -7, 128 }, { 1.6, 1165, 0.12, -6.2, 104 }, { 2.5, 1141, 0.12, -6, 90 } } },
 			},
 			Smoke = {
 				{ Who = "Viatura1", From = 0, To = 1.8, Every = 0.045, Life = 0.7, At = { { -2.7, 0.2, 4.3 }, { 2.7, 0.2, 4.3 } }, Size = { 0.9, 2.8 }, Wide = 1.8, Rise = 1.1 },
@@ -2501,19 +2501,19 @@ Config.Opening = {
 		{ -- a casca de banana: ele joga, a viatura da frente roda e para na cara da câmera
 			Id = "casca", Time = 1.9, Still = 0.62, Light = "Viatura1", Wail = 1, Shake = 0.06, Sounds = { { 0.5, "Slip" }, { 1.5, "Hit_PeDeCabra" } },
 			Camera = {
-				{ 0, { 919.5, 1.15, -11.5 }, { 930.5, 4, 1.5 }, 52, -3 },
-				{ 0.8, { 918.8, 1.2, -12 }, { 928.5, 3.6, 0 }, 52, 2 },
-				{ 1.9, { 918, 1.6, -12.6 }, { 924.6, 3, -4 }, 54, 5 },
+				{ 0, { 1119.5, 1.15, -11.5 }, { 1130.5, 4, 1.5 }, 52, -3 },
+				{ 0.8, { 1118.8, 1.2, -12 }, { 1128.5, 3.6, 0 }, 52, 2 },
+				{ 1.9, { 1118, 1.6, -12.6 }, { 1124.6, 3, -4 }, 54, 5 },
 			},
 			Actors = {
-				{ Who = "Robber", Path = { { 0, 935, 0.12, 1.6 }, { 1.9, 899, 0.12, 4 } } },
-				{ Who = "Cop1", Path = { { 0, 953, 0.12, 7.8 }, { 1.9, 933, 0.12, 8.6 } } },
-				{ Who = "Cop2", Path = { { 0, 958, 0.12, 9 }, { 1.9, 938, 0.12, 5 } } },
+				{ Who = "Robber", Path = { { 0, 1135, 0.12, 1.6 }, { 1.9, 1099, 0.12, 4 } } },
+				{ Who = "Cop1", Path = { { 0, 1153, 0.12, 7.8 }, { 1.9, 1133, 0.12, 8.6 } } },
+				{ Who = "Cop2", Path = { { 0, 1158, 0.12, 9 }, { 1.9, 1138, 0.12, 5 } } },
 			},
 			Props = {
-				{ Model = "CascaBanana", Path = { { 0, 935.4, 4.6, 1.6, 0 }, { 0.2, 935.6, 3.2, 1.1, 90 }, { 0.36, 934.4, 0.12, 0.8, 160 }, { 0.52, 934.4, 0.12, 0.8, 160 }, { 0.86, 927, 5.4, -5, 600 }, { 1.25, 919, 0.12, -15, 900 } } },
-				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 958, 0.12, 2.2, 90 }, { 0.5, 937, 0.12, 1.2, 90 }, { 0.95, 931.6, 0.12, -0.4, 340 }, { 1.35, 929.4, 0.12, -2.2, 640 }, { 1.65, 928.8, 0.12, -2.8, 742 }, { 1.9, 928.8, 0.12, -2.8, 745 } } },
-				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 982, 0.12, -3, 92 }, { 0.8, 963, 0.12, -3.8, 104 }, { 1.4, 953, 0.12, -1.8, 140 }, { 1.9, 951, 0.12, -1.2, 150 } } },
+				{ Model = "CascaBanana", Path = { { 0, 1135.4, 4.6, 1.6, 0 }, { 0.2, 1135.6, 3.2, 1.1, 90 }, { 0.36, 1134.4, 0.12, 0.8, 160 }, { 0.52, 1134.4, 0.12, 0.8, 160 }, { 0.86, 1127, 5.4, -5, 600 }, { 1.25, 1119, 0.12, -15, 900 } } },
+				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1158, 0.12, 2.2, 90 }, { 0.5, 1137, 0.12, 1.2, 90 }, { 0.95, 1131.6, 0.12, -0.4, 340 }, { 1.35, 1129.4, 0.12, -2.2, 640 }, { 1.65, 1128.8, 0.12, -2.8, 742 }, { 1.9, 1128.8, 0.12, -2.8, 745 } } },
+				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1182, 0.12, -3, 92 }, { 0.8, 1163, 0.12, -3.8, 104 }, { 1.4, 1153, 0.12, -1.8, 140 }, { 1.9, 1151, 0.12, -1.2, 150 } } },
 			},
 			Smoke = {
 				{ Who = "Viatura1", From = 0.48, To = 1.42, Every = 0.03, Life = 0.42, At = { { -3, 0.1, 4.9 }, { 3, 0.1, -4.9 } }, Size = { 0.6, 1.6 }, Wide = 1.6, Rise = 0.4 },
@@ -2523,20 +2523,20 @@ Config.Opening = {
 			Sparks = { { Who = "Viatura1", From = 0.5, To = 1.5, Every = 0.02, Life = 0.4, At = { { -2.9, 0.3, -5.8 } }, Speed = 15, Up = 13, Size = 0.9 } },
 		},
 		{ -- o helicóptero: a câmera desce com ele, o círculo de luz caça, e o ladrão some no bueiro da avenida
-			Id = "helicoptero", Time = 2.8, Still = 0.75, Wail = 0.5, Shake = 0.04, Star = { 916, 6 },
+			Id = "helicoptero", Time = 2.8, Still = 0.75, Wail = 0.5, Shake = 0.04, Star = { 1116, 6 },
 			Sounds = { { 1.52, "SewerIn" } },
 			Camera = {
-				{ 0, { 964, 46, -30 }, { 936, 20, -5 }, 52, -6 },
-				{ 1.1, { 948, 36, -24 }, { 922, 12, 1 }, 50, -3 },
-				{ 1.9, { 925, 11, -4 }, { 913.4, 2, 8.6 }, 40, 2 },
-				{ 2.8, { 923, 9, -2 }, { 913.3, 0.8, 9 }, 37, 4 },
+				{ 0, { 1164, 46, -30 }, { 1136, 20, -5 }, 52, -6 },
+				{ 1.1, { 1148, 36, -24 }, { 1122, 12, 1 }, 50, -3 },
+				{ 1.9, { 1125, 11, -4 }, { 1113.4, 2, 8.6 }, 40, 2 },
+				{ 2.8, { 1123, 9, -2 }, { 1113.3, 0.8, 9 }, 37, 4 },
 			},
-			Actors = { { Who = "Robber", Path = { { 0, 938, 0.12, -6 }, { 0.65, 925.5, 0.12, 0.5 }, { 1.1, 919.5, 0.12, 7 }, { 1.5, 913.4, 0.12, 9 }, { 2.22, 913.3, 0.12, 9 }, { 2.23, 913.3, -40, 9 } },
+			Actors = { { Who = "Robber", Path = { { 0, 1138, 0.12, -6 }, { 0.65, 1125.5, 0.12, 0.5 }, { 1.1, 1119.5, 0.12, 7 }, { 1.5, 1113.4, 0.12, 9 }, { 2.22, 1113.3, 0.12, 9 }, { 2.23, 1113.3, -40, 9 } },
 				Clips = { { Name = "SewerDown", T = 1.5, Seconds = 0.72 } } } },
-			Props = { { Id = "Helicoptero", Model = "Helicoptero", Optional = true, Siren = true, Turn = 180, Tilt = { -9, -6 }, Path = { { 0, 944, 26, -10, 74 }, { 1.2, 931, 25, -2, 60 }, { 2.8, 917, 26, 3, 40 } },
+			Props = { { Id = "Helicoptero", Model = "Helicoptero", Optional = true, Siren = true, Turn = 180, Tilt = { -9, -6 }, Path = { { 0, 1144, 26, -10, 74 }, { 1.2, 1131, 25, -2, 60 }, { 2.8, 1117, 26, 3, 40 } },
 				Spin = { { "Rotor", { 0, 6.35, 0.2 }, "y", 3.1 }, { "RotorCauda", { 0, 5.05, -9.7 }, "x", 4.3 } } } },
-			Beam = { Who = "Helicoptero", At = { 0, 0.6, 2.9 }, Wide = 5, Path = { { 0, 931, 0.2, -11 }, { 0.6, 926, 0.2, 0 }, { 1.05, 915, 0.2, 1 }, { 1.6, 908, 0.2, 12 }, { 2.2, 917, 0.2, 13 }, { 2.8, 912.6, 0.2, 8 } } },
-			Lid = { At = { 913.27, 0.24, 9 }, Keys = { { 0, 0, 0, 0, 0, 0, 0 }, { 1.26, 0, 0, 0, 0, 0, 0 }, { 1.46, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.1, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.34, 0, 0, 0, 0, 0, 0 } } },
+			Beam = { Who = "Helicoptero", At = { 0, 0.6, 2.9 }, Wide = 5, Path = { { 0, 1131, 0.2, -11 }, { 0.6, 1126, 0.2, 0 }, { 1.05, 1115, 0.2, 1 }, { 1.6, 1108, 0.2, 12 }, { 2.2, 1117, 0.2, 13 }, { 2.8, 1112.6, 0.2, 8 } } },
+			Lid = { At = { 1113.27, 0.24, 9 }, Keys = { { 0, 0, 0, 0, 0, 0, 0 }, { 1.26, 0, 0, 0, 0, 0, 0 }, { 1.46, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.1, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.34, 0, 0, 0, 0, 0, 0 } } },
 		},
 		{ -- o bueiro da base: ele espia de tampa na cabeça, a viatura passa reto na cara da câmera, e ele pula para fora
 			Id = "bueiro", Time = 2.4, Still = 0.5, Base = true, Wail = { { 0, 0.3, 1.04 }, { 0.8, 0.7, 1.05 }, { 1.2, 1, 1 }, { 1.45, 0.6, 0.94 }, { 2.4, 0.2, 0.93 } }, Star = { 0, 46 }, Sounds = { { 1.42, "HideIn" } },
@@ -3197,8 +3197,8 @@ Config.Clima = {
 		Keep = { Lasers = true, LootItems = true, CashRegister = true, Doors = true, Alarm = true, FechadoSign = true }, -- quem mexe nestes é outro módulo
 		Candle = { Model = "VelaGarrafa", Near = 170, Flame = 3.62, Range = 20, Brightness = 2.1, Color = { 255, 164, 70 }, Pop = 0.45, Floor = 0.2 },
 		Candles = {
-			{ 215.2, 21.4 }, { 405.5, -21.6 }, { 607.6, 21.6 }, { 807.6, -21.6 }, { 974.3, 21.4 },
-			{ 108.6, -25 }, { 264.1, -25 }, { 494.1, -25 }, { 696.7, 25.2 }, { 896.8, -25.2 },
+			{ 215.2, 32.4 }, { 485.5, -32.6 }, { 727.6, 32.6 }, { 967.6, -32.6 }, { 1174.3, 32.4 },
+			{ 108.6, -36 }, { 304.1, -36 }, { 614.1, -36 }, { 816.7, 36.2 }, { 1096.8, -36.2 },
 		},
 		Torch = { Model = "ItemCelular", Scale = 0.36, People = 6, Near = 130, Range = 50, Angle = 66, Brightness = 3.4, Color = { 255, 244, 214 }, Own = 11, Shaft = { Long = 16, Wide = 9, Alpha = 0.84 } },
 	},
@@ -3209,9 +3209,9 @@ Config.Clima = {
 		Light = { Tint = { 255, 238, 204 }, Saturation = 0.02, Bloom = 0.5, SunRays = 0, Density = 0.56, Haze = 2.4, Air = { 238, 214, 168 }, Decay = { 206, 164, 104 } },
 		Sight = 20, Lost = 8,
 		Smoke = { Rate = 7, Low = 0.4, Box = { 96, 7, 96 }, Up = 4.5, Size = { 9, 17 }, Life = { 5, 8 }, Speed = { 0.4, 1.4 }, Alpha = 0.72, Color = { 250, 236, 206 } },
-		Stove = { At = { 164, 19.6, 36 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
+		Stove = { At = { 164, 19.6, 47 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
 		Burnt = {
-			Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, To = { X = { 138, 166 }, Z = { -9, 9 } }, Time = 1.5,
+			Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, To = { X = { 138, 166 }, Z = { -12, 12 } }, Time = 1.5,
 			Color = { 112, 60, 28 }, -- a massa torrada; Paint troca as cores do modelo: a borda de garfo virou carvão e a barquinha pegou fuligem
 			Paint = { E8A03C = { 112, 60, 28 }, FAC86E = { 34, 23, 20 }, E2342E = { 176, 40, 34 }, FAFAFA = { 150, 142, 138 } },
 			Smoke = { Rate = 14, Size = { 1.1, 3.4 }, Life = { 0.6, 1.1 }, Speed = { 0.2, 1 }, Alpha = 0.45, Color = { 74, 60, 50 } }, -- o rastro no ar
@@ -3223,12 +3223,12 @@ Config.Clima = {
 	Dinheiro = {
 		Light = { Tint = { 247, 255, 234 }, Saturation = 0.34 },
 		Trips = 1, Least = 60, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
-		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1036, Half = 9.5 },
+		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1236, Half = 13 },
 		Chopper = {
 			Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Rotor = 900,
 			-- o caminho (ClimaRules.Height): por cima do arco de cada zona (High na distância Flat dele, descendo em Ramp studs) e, na zona Under.Zone, por
 			-- baixo dos carros voadores. Ele só para longe dos arcos
-			Arch = { High = 52, Flat = 12, Ramp = 38 }, Under = { Zone = 4, High = 26.5 },
+			Arch = { High = 68.5, Flat = 12, Ramp = 61 }, Under = { Zone = 4, High = 26.5 },
 		},
 		-- as notas de enfeite que caem do saco (Low = quantas nos gráficos leves): somem antes de encostar no chão, para ninguém confundir com as de
 		-- pegar, e encolhem perto da câmera (de Clear[2] a Clear[1] studs), para nenhuma passar na frente da tela
@@ -3547,8 +3547,8 @@ Config.Natal = {
 	-- os enfeites da praça: modelo, x, y, z, giro em graus, escala. Ângulo na praça: x = r cos(a), z = r sin(a); a avenida está em 0
 	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Os varais descem do alto da árvore até os postes de
 	-- jardim (30, 105, 135, 165, 195, 255, 300 e 330 graus); as bengalas, em par na boca de cada caminho das bases (raio 46,5, a 5,2 do
-	-- eixo), com o gancho (o -X do modelo) para dentro do caminho; os bonecos de neve no gramado do lado da avenida (raio 52, 45 e
-	-- 315 graus), de frente para a árvore. No gramado o pé fica em -0,15, como as árvores e os postes do gerador
+	-- eixo), com o gancho (o -X do modelo) para dentro do caminho; os bonecos de neve no gramado do lado da avenida (raio 52, 62 e
+	-- 298 graus, ao lado dos painéis do ranking), de frente para a árvore. No gramado o pé fica em -0,15, como as árvores e os postes do gerador
 	Scene = {
 		{ "VaralNatal", 0, 0.3, 0, -42, 1 }, { "VaralNatal", 0, 0.3, 0, -105, 1 }, { "VaralNatal", 0, 0.3, 0, -135, 1 }, { "VaralNatal", 0, 0.3, 0, -165, 1 },
 		{ "VaralNatal", 0, 0.3, 0, 165, 1 }, { "VaralNatal", 0, 0.3, 0, 105, 1 }, { "VaralNatal", 0, 0.3, 0, 75, 1 }, { "VaralNatal", 0, 0.3, 0, 135, 1 },
@@ -3559,7 +3559,7 @@ Config.Natal = {
 		{ "BengalaDoce", -37.67, -0.15, -27.75, 60, 1 }, { "BengalaDoce", -42.87, -0.15, -18.75, -120, 1 },
 		{ "BengalaDoce", -18.75, -0.15, -42.87, 30, 1 }, { "BengalaDoce", -27.75, -0.15, -37.67, -150, 1 },
 		{ "BengalaDoce", 5.2, -0.15, -46.5, 0, 1 }, { "BengalaDoce", -5.2, -0.15, -46.5, 180, 1 },
-		{ "BonecoNeve", 36.77, -0.15, 36.77, 45, 1 }, { "BonecoNeve", 36.77, -0.15, -36.77, 135, 1 },
+		{ "BonecoNeve", 24.41, -0.15, 45.91, 28, 1 }, { "BonecoNeve", 24.41, -0.15, -45.91, 152, 1 },
 	} :: { { any } },
 	-- a árvore de noite: luzes quentes em volta dela (as lâmpadas de Neon brilham, mas não iluminam). Acendem e apagam com os postes
 	-- (o atributo NightLight; StarterPlayerScripts/NightLights), e com gráficos baixos ficam apagadas. Cada uma: x, y, z
