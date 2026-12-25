@@ -459,15 +459,24 @@ BUMPER = dict(key="POSTO_PARACHOQUE", text="SE ESTOU DEVAGAR, É O MALOTE", u=0.
 #   shell    as calhas do forro mais fracas e mais quentes, e a parede e o teto de dentro um tom mais escuros;
 #   inside   o que acende nos móveis (Dentro<ShopId>): a geladeira brilha um pouco, sempre menos que o balcão;
 #   pendant  a cor da lâmpada em cima do caixa (a luz que ela faz continua a mesma);
-#   beams    a luz que o balcão joga no chão: uma mancha por farol (u, d), com a imagem da poça de luz dos postes, e uma luz fraca na frente
+#   beams    a luz que o balcão joga no chão: uma mancha por farol (u, d), com a imagem da poça de luz dos postes
 MOOD = dict(
     Posto=dict(
         shell={"Luminaria": (146, 112, 72), "Teto": (150, 142, 130), "Forro": (216, 194, 156)},
         inside={"Light": (92, 116, 124), "Panel_96DCFF": (74, 118, 138)},
         pendant=(196, 146, 88),
-        beams=dict(at=((-12.7, 18.9), (12.7, 18.9)), size=(9.0, 10.4), y=0.21, color=(255, 214, 150), alpha=0.58,
-                   light=dict(at=(0.0, 7.5, 19.0), color=(255, 206, 140), range=20.0, brightness=1.1)),
+        beams=dict(at=((-12.7, 18.9), (12.7, 18.9)), size=(9.0, 10.4), y=0.21, color=(255, 214, 150), alpha=0.58),
     ),
+)
+
+# a luz da frente do balcão, uma só por loja e sem sombra: (u, y, d) na frente dele, a cor, o alcance e a força. A loja com None fica só com a luz de
+# cima do caixa. (Quiosque e Joalheria: o lugar da luz delas é aqui)
+COUNTER_LIGHT = dict(
+    Pastelaria=None,
+    Quiosque=None,
+    Posto=dict(at=(0.0, 7.5, 19.0), color=(255, 206, 140), range=20.0, brightness=1.1),
+    Eletronicos=dict(at=(0.0, 12.0, 13.5), color=(255, 248, 240), range=26.0, brightness=1.9),
+    Joalheria=None,
 )
 
 

@@ -198,7 +198,7 @@ def test_ceiling_lamps_are_weaker_and_warmer_than_the_counter(built):
 
 def test_headlights_throw_two_warm_patches_on_the_floor():
     """Os faróis do Posto fazem duas manchas no chão, na frente do para-choque e embaixo de cada farol: a imagem da poça de luz que o jogo já tem, numa
-    peça invisível que não colide nem é consultada, logo acima do piso; e uma luz só, sem sombra."""
+    peça invisível que não colide nem é consultada, logo acima do piso."""
     shops.ASSET_IDS["poca_luz"] = "rbxassetid://1"
     try:
         holder = _kid(shops.build_shop("Posto"), "BalcaoPosto")
@@ -215,8 +215,26 @@ def test_headlights_throw_two_warm_patches_on_the_floor():
     assert middles == pytest.approx([-12.7, 12.7], abs=0.01)
     for i in images:
         assert -1e-6 <= i.props["Position"].v[2] and i.props["Position"].v[2] + i.props["Size"].v[2] <= 1 + 1e-6 and 0.3 <= i.props["ImageTransparency"] <= 0.8
-    lights = [q for q in _walk(holder) if q.cls in ("PointLight", "SpotLight", "SurfaceLight")]
-    assert len(lights) == 1 and lights[0].props["Shadows"] is False and lights[0].props["Brightness"] <= 1.6
+
+
+def test_each_counter_has_at_most_one_light_of_its_own(built):
+    """A luz da frente do balcão (interiors.COUNTER_LIGHT): no máximo uma por loja, sem sombra, em cima do salão e na frente do balcão, fraca (força até 2,
+    alcance até 28), numa peça fantasma que não atrapalha ninguém."""
+    models, _ = built
+    assert set(interiors.COUNTER_LIGHT) == set(shops.SIDE)
+    for sid, lamp in interiors.COUNTER_LIGHT.items():
+        holder = _kid(models[sid], f"Balcao{sid}")
+        lights = [q for q in _walk(holder) if q.cls in ("PointLight", "SpotLight", "SurfaceLight")]
+        assert len(lights) == (1 if lamp else 0), sid
+        if not lamp:
+            continue
+        light, ghost = lights[0], _kid(holder, "BalcaoLuz")
+        assert light in ghost.children and light.props["Shadows"] is False, sid
+        assert light.props["Brightness"] == pytest.approx(lamp["brightness"]) and 0 < lamp["brightness"] <= 2 and light.props["Range"] == lamp["range"] <= 28, sid
+        assert ghost.props["Transparency"] == 1 and all(ghost.props[k] is False for k in ("CanCollide", "CanTouch", "CanQuery")), sid
+        u0, u1, y0, y1, d0, d1 = _shop_box(sid, ghost)
+        assert (u0 + u1) / 2 == pytest.approx(lamp["at"][0], abs=1e-6) and (d0 + d1) / 2 == pytest.approx(lamp["at"][2], abs=1e-6), sid
+        assert 5 <= y0 < y1 <= CEILING and shops.scale(sid) < d0 < d1 < interiors.counter(sid)["d0"], sid
 
 
 # ---------------------------------------------------------------- quem usa o balcão: o atendente e o ladrão

@@ -755,18 +755,19 @@ def _counter_model(shop, model, shop_id, xc):
         su, sy, sd = b["size"]
         decor.sign(model, "Parachoque", xc + b["u"], FLOOR_TOP + b["y"] + sy / 2, s * (EDGE + b["d"]), su, sy, sd, b["color"], b["text"], b["ink"],
                    ry=0 if s > 0 else 180, key=b["key"], shadow=False)
+    lamp = interiors.COUNTER_LIGHT[shop_id]
+    if lamp:  # uma peça fantasma com a luz, como a ItemLight das vitrines
+        u, y, d = lamp["at"]
+        ghost = common.ghost(model, "BalcaoLuz", xc + u, FLOOR_TOP + y, s * (EDGE + d), 0.2, 0.2, 0.2, CastShadow=False)
+        decor.light(ghost, lamp["color"], lamp["range"], lamp["brightness"])
     if interiors.mood(shop_id, "beams"):
         _beams(model, shop_id, xc)
 
 
 def _beams(model, shop_id, xc):
     """A luz que o balcão joga no chão (interiors.MOOD: beams): uma peça invisível deitada com uma imagem por farol (a poça de luz dos postes,
-    ruas.POOL, mas acesa o dia todo) e uma luz sem sombra na frente deles, numa peça fantasma (como a ItemLight das vitrines)."""
+    ruas.POOL, mas acesa o dia todo)."""
     b, s = interiors.mood(shop_id, "beams"), SIDE[shop_id]
-    lamp = b["light"]
-    u, y, d = lamp["at"]
-    ghost = common.ghost(model, "FarolLuz", xc + u, FLOOR_TOP + y, s * (EDGE + d), 0.2, 0.2, 0.2, CastShadow=False)
-    decor.light(ghost, lamp["color"], lamp["range"], lamp["brightness"])
     url = ASSET_IDS.get(ruas.POOL["image"])
     if not url:
         return
