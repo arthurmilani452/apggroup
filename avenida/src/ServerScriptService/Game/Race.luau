@@ -3,7 +3,8 @@
 	o fim da avenida, e todo mundo corre de volta até a boca da praça só com as pernas. Aqui se decide quem larga, quem chegou, o tempo, o empurrão,
 	a garrafinha, o prêmio e o recorde; os pórticos, a capivara, as cenas e os números são da tela de cada um (RaceScreen, RaceScene, RaceFX).
 	  Race.Step(now)           - um passo (o laço chama; a conferência ao vivo também)
-	  Race.Join(player)        - o CORRER do cartão: guarda o lugar dele na perua. Race.Leave(player) - desistiu (antes ou no meio)
+	  Race.Join(player)        - o CORRER do cartão: guarda o lugar dele na perua. Race.Leave(player) - desistiu (antes ou no meio); quem ainda não
+	                             correu de verdade a perua devolve para onde o pegou
 	  Race.Push(player, press) - o toque da arrancada, na hora que a tela dele diz (o servidor confere)
 	  Race.IsRacing(player)    - está correndo? A polícia e os seguranças não o veem, ninguém bate nele nem ele em ninguém, e ele não rouba nada
 	                             (perguntam: Escape, Combat, Carry, Shops, Loot, Museum, Cofrao, Invasion, Zipline)
@@ -32,7 +33,7 @@ local C = Config.Race
 local LATE = 3 -- o servidor só acordou tanto depois da hora (s): a perua não sai mais nesta volta
 local KEEP = 3600 -- o recorde fica guardado mais isto depois da meia-noite (s): um servidor com o relógio atrasado não o perde
 
-type Seat = { player: any, character: Model, root: BasePart, humanoid: Humanoid, r: RaceRules.Runner, done: boolean }
+type Seat = { player: any, character: Model, root: BasePart, humanoid: Humanoid, r: RaceRules.Runner, done: boolean, from: CFrame } -- from = onde a perua o pegou
 type Run = {
 	start: number, seats: { Seat }, runners: { RaceRules.Runner }, bottles: { RaceRules.Bottle },
 	last: number?, -- a hora da última chegada
@@ -277,18 +278,23 @@ local function floorAt(x: number, z: number, ignore: { Instance }): number
 	return if hit then hit.Position.Y else 0
 end
 
+-- a perua leva a pessoa (pivot = o quadro novo do boneco)
+local function ride(player: any, character: Model, root: BasePart, pivot: CFrame)
+	local from = root.Position
+	character:PivotTo(pivot)
+	root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+	if Registry.Carry then
+		Registry.Carry.Shift(player, root.Position - from) -- quem mexeu nele foi o jogo
+	end
+end
+
 -- põe a pessoa em pé no lugar dela, olhando para a praça
 local function stand(player: any, character: Model, root: BasePart, humanoid: Humanoid, x: number, z: number, ignore: { Instance })
 	humanoid.Sit = false
 	humanoid:UnequipTools()
 	local up = floorAt(x, z, ignore) + (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight) + root.Size.Y / 2 + 0.05
 	local at = Vector3.new(x, up, z)
-	local from = root.Position
-	character:PivotTo(CFrame.lookAt(at, at - Vector3.xAxis) * root.CFrame:ToObjectSpace(character:GetPivot()))
-	root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
-	if Registry.Carry then
-		Registry.Carry.Shift(player, at - from) -- quem mexeu nele foi o jogo
-	end
+	ride(player, character, root, CFrame.lookAt(at, at - Vector3.xAxis) * root.CFrame:ToObjectSpace(character:GetPivot()))
 end
 
 local function begin(start: number, now: number)
@@ -338,9 +344,10 @@ local function begin(start: number, now: number)
 		if character and root and humanoid then
 			local x, z = RaceRules.Spot(i, #list)
 			local go = RaceRules.Go(start) + waits[i]
+			local from = character:GetPivot()
 			stand(player, character, root, humanoid, x, z, ignore)
-			local r = RaceRules.New(item.speed, go, x, z, now)
-			local seat: Seat = { player = player, character = character, root = root, humanoid = humanoid, r = r, done = false }
+			local r = RaceRules.New(item.speed, go, x, z, RaceRules.From(now, go))
+			local seat: Seat = { player = player, character = character, root = root, humanoid = humanoid, r = r, done = false, from = from }
 			seats[player] = seat
 			table.insert(new.seats, seat)
 			table.insert(new.runners, r)
@@ -512,6 +519,10 @@ function Race.Leave(player: any)
 	player:SetAttribute("RaceIn", nil)
 	local seat = seats[player]
 	if seat and run then
+		local character, root = bodyOf(player)
+		if RaceRules.Back(seat.r) and character == seat.character and root then
+			ride(player, seat.character, root, seat.from)
+		end
 		drop(run, seat, "left")
 	end
 end
@@ -519,7 +530,10 @@ end
 function Race.Push(player: any, press: any)
 	local seat = seats[player]
 	local now = Race.Now()
-	local result = if seat then RaceRules.Push(seat.r, press, now) else nil
+	local measured, ping = pcall(function()
+		return player:GetNetworkPing() -- quem mede é o servidor: a tela não escolhe o atraso dela
+	end)
+	local result = if seat then RaceRules.Push(seat.r, press, now, if measured then ping else nil) else nil
 	if not seat or not result then
 		return
 	end
