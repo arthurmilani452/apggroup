@@ -110,7 +110,10 @@ São desenhos feitos com os nossos modelos, não fotos do jogo. O Roblox pede qu
 3. Imagens da página: no mesmo lugar, Miniaturas. Há uma aba para a página do jogo e outra para a página inicial.
 4. Gênero: Configurações de publicação > Detalhes do jogo.
 
-Dá para fazer nome, descrição, ícone e imagens pela Open Cloud, a API que já usamos para publicar. A chave precisa das permissões `universe.place:write` (nome e descrição) e `asset:write` (ícone e imagens). Nada foi enviado.
+Dá para fazer nome, descrição, ícone e imagens pela Open Cloud, a API que já usamos para publicar. A chave precisa das permissões `universe.place:write` (nome e descrição) e `asset:write` na conta dona do jogo (ícone e imagens; a do grupo não vale para isso).
+
+**Estado em 25/12/2026, 23h14 UTC:** nome e descrição trocados. O ícone e as quatro capas em português foram enviados como uso aberto e aprovados: ícone 91035607261421, Natal 89983341906978, fuga 121985942819694, salto 87428145065939 e casa 119444054748035. Falta ligá-los na página: a chave só tem `asset:write` no grupo.
+Os nomes em inglês e em espanhol são traduções escritas à mão no painel (Localização) e não mudam sozinhos: trocar lá por `[BETA] Rob the Avenue` e `[BETA] Roba la Avenida`.
 
 ## Refazer as imagens
 
