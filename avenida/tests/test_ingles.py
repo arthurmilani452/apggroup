@@ -256,7 +256,7 @@ def test_houses_with_words_have_the_english_over_them():
 
 KIT = os.path.join(HERE, "..", "art", "kit")
 UMA_FOTO_SO = {  # a foto que serve para as duas línguas, e por quê
-    "arcade": "o nome é igual nas duas", "base": "não aparece letreiro nenhum", "junkshop": "o prédio vai mudar: a foto nova sai com ele, nas duas línguas",
+    "arcade": "o nome é igual nas duas", "base": "não aparece letreiro nenhum",
 }
 
 
