@@ -97,6 +97,7 @@ ZW = MAP["ZoneWidth"]
 X0 = MAP["AvenueStartX"]
 HALF = ZW // 2
 ROAD_HALF = MAP["AvenueWidth"] // 2
+LONGEST = 2048  # o maior tamanho de uma peça no Roblox, em cada eixo
 EDGE = 271  # limite do mundo dos lados (muros invisíveis); o muro do oeste fica em ground.WEST
 WALK0, WALK1 = travessas.WALK0, travessas.WALK1  # calçada: |z| de 24,9 a 34,95 (as lojas começam em 35)
 LAMP_Z = travessas.SERVICE  # os postes, no meio da faixa de serviço da calçada (travessas.py)
@@ -107,6 +108,10 @@ PAVING = "ladrilho_calcada"  # a imagem do ladrilho liso (art/checker/ladrilho.p
 LAMP_X = {1: sorted([estica.X(X0 + 20 + 40.0 * k) for k in range(30)] + [278.5, 380.0, 534.0, 860.0, 1063.5, 1307.5]),
           -1: sorted([estica.X(X0 + 10 + 40.0 * k) for k in range(25)] + [244.5, 414.0, 534.0, 894.0, 1063.5]
                      + [1255.0, 1310.0, 1336.0, 1362.0, 1422.0, 1462.0])}
+# O nome de uma lojinha é baixo: um poste até uns 37 studs antes dela risca o nome para quem vem da praça pelo meio da pista (test_estica). Os que caíam
+# ali foram para o vão entre as lojas (o x de antes -> o de agora); na frente da porta não fica nenhum (small_shops.clear)
+FOR_THE_NAMES = {-1: {95.0: 76.0, 295.0: 278.5, 615.0: 634.5, 1095.0: 1112.5}, 1: {825.0: 841.5}}
+LAMP_X = {side: sorted(FOR_THE_NAMES[side].get(x, x) for x in xs) for side, xs in LAMP_X.items()}
 ASSET_IDS = {}  # as imagens enviadas (Shared/AssetIds) do build_world em andamento: os telões da Cidade Neon (Task 21)
 
 
@@ -1567,6 +1572,9 @@ def build_main_arch(m):
 
 # ------------------------------------------------------------------ avenida
 
+ARCH_IN = 2.0  # os arcos ficam este tanto para dentro da zona deles: a loja do fim da zona de antes tem beiral e letreiro
+
+
 def zone_of(x):
     """A zona (1 a 8) de um x da avenida."""
     return min(MAP["ZoneCount"], int((x - X0) // ZL) + 1)
@@ -1659,7 +1667,7 @@ def road_life(ave):
     for name, x, z, ry in [q for q in R["patches"] if q[1] < BARRIER_X]:
         T.patch(ave, zone_of(x), name, x, z, ry)
     for x, side in R["water"]:
-        T.water(ave, x, side * T.CURB, 0.0 if side > 0 else 180.0)
+        T.water(ave, zone_of(x), x, side * T.CURB, 0.0 if side > 0 else 180.0)
 
 
 def build_avenue(m, asset_ids=None):
@@ -1683,7 +1691,7 @@ def build_avenue(m, asset_ids=None):
             for k in (-1, 1):
                 T.sidewalk(ave, look, a, b, k, ids)
             if n == 4:
-                walk_neon(ave, max(a, zone_x0(4) + 3), min(b, zone_x0(5) - 3))  # longe dos pilares das entradas
+                walk_neon(ave, max(a, zone_x0(4) + ARCH_IN + 3), min(b, zone_x0(5) - 3))  # longe dos pilares das entradas
     crossings = [shops.center_x(sid) for sid in SHOPS]
     dashes(ave, crossings)
     for cx in crossings:  # a faixa de pedestre na porta de cada loja
@@ -1706,7 +1714,7 @@ def build_avenue(m, asset_ids=None):
         m.add(street)
     # as entradas das zonas abertas, da 2 em diante (placas.py)
     for n in range(2, shut):
-        placas.zone_entrance(m, n, zone_x0(n))
+        placas.zone_entrance(m, n, zone_x0(n) + ARCH_IN)
     wet_puddles(ave)
 
 
@@ -2238,8 +2246,10 @@ def build_edges(m):
     """Muros invisíveis no limite do mundo e a barreira sólida no fim da última zona aberta (os enfeites dela não colidem)."""
     west, east = ground.WEST, X0 + MAP["AvenueLength"] + 55
     mid, long = (west + east) / 2, east - west + 2
+    # os do norte e do sul, em dois pedaços: uma peça do Roblox vai só até 2.048 studs (LONGEST), e o que passa ficaria sem muro
     walls = [
-        ("EdgeN", (mid, 40, -EDGE), (long, 80, 2)), ("EdgeS", (mid, 40, EDGE), (long, 80, 2)),
+        ("EdgeN", (mid - long / 4, 40, -EDGE), (long / 2, 80, 2)), ("EdgeN2", (mid + long / 4, 40, -EDGE), (long / 2, 80, 2)),
+        ("EdgeS", (mid - long / 4, 40, EDGE), (long / 2, 80, 2)), ("EdgeS2", (mid + long / 4, 40, EDGE), (long / 2, 80, 2)),
         ("EdgeW", (west, 40, 0), (2, 80, 2 * EDGE)), ("EdgeE", (east, 40, 0), (2, 80, 2 * EDGE)),
     ]
     for name, (cx, cy, cz), (sx, sy, sz) in walls:
@@ -2850,7 +2860,10 @@ def _pet_lane(lane, cells, floor_cells, lamps):
         return merged
 
     marks = {side: spans(side) for side in (1, -1)}
-    side = min((1, -1), key=lambda k: (sum(hi - lo for lo, hi in marks[k]), -k))  # empate: +1
+    if lane.attributes.get("Zone") == 0:
+        side = min((1, -1), key=lambda k: (sum(hi - lo for lo, hi in marks[k]), -k))  # empate: +1
+    else:
+        side = 1 if cz * nz > 0 else -1  # na calçada, o lado das lojas: longe da pista dos carros e dos postes
     # arredondado para fora (a ponta da pista fica dentro do trecho que chega nela)
     return side, ";".join(f"{math.floor(lo * 100) / 100:.2f}:{math.ceil(hi * 100) / 100:.2f}" for lo, hi in marks[side])
 
@@ -2892,10 +2905,11 @@ def build_world(asset_ids=None):
     ASSET_IDS.clear()
     ASSET_IDS.update(asset_ids or {})
     # chão reserva, embaixo de onde fica o terreno: aparece no modo de edição do Studio (o terreno nasce no Play) e segura
-    # os jogadores se o terreno falhar; o TerrainBuilder apaga quando monta o terreno sem erro
+    # os jogadores se o terreno falhar; o TerrainBuilder apaga (a pasta) quando monta o terreno sem erro. Dois pedaços (LONGEST)
     x0, x1, half = TERRAIN["Extent"]
-    fb = box("FallbackGround", (x0 + x1) / 2, TERRAIN["FallbackTop"] - 1, 0, x1 - x0, 2, 2 * half, (95, 150, 80), "Grass", CastShadow=False)
-    fb.attributes["EditOnly"] = True
+    fb, long = Inst("Folder", "FallbackGround", attributes={"EditOnly": True}), (x1 - x0) / 2
+    for k in (0, 1):
+        fb.add(box("FallbackGround", x0 + long * (k + 0.5), TERRAIN["FallbackTop"] - 1, 0, long, 2, 2 * half, (95, 150, 80), "Grass", CastShadow=False))
     m.add(fb)
     # cada parte que sorteia começa da sua semente (common.reseed): mudar uma não embaralha as outras
     reseed(PART_SEEDS["plaza"])
