@@ -4623,7 +4623,7 @@ Config.Gang = {
 }
 -- as medidas da tela dela (GangPanel), em pixels de referência: a tela deitada e, com Tall, a em pé
 Config.UI.Gang = {
-	Top = 18, TopTall = 34, Row = 78, RowTall = 104, Left = 292, Flag = 232, FlagTall = 330, Seat = 118, SeatTall = 150, Foot = 78,
+	Top = 18, TopTall = 34, Row = 78, RowTall = 104, Left = 292, Flag = 204, FlagTall = 330, Seat = 106, SeatTall = 150, Foot = 78, FootTall = 96,
 	Card = { W = 440, H = 176, Button = 66, Life = 30 }, -- o cartãozinho de convite (Life: quanto fica na tela, em s)
 }
 

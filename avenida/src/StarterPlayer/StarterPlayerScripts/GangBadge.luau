@@ -140,7 +140,8 @@ end
 ---------------------------------------------------------------------
 -- A bandeira: o pano é uma fila de tiras; cada uma sobe e desce um pouco depois da vizinha, e clareia ou escurece conforme a dobra
 ---------------------------------------------------------------------
-local STRIPS = 18
+local STRIPS = 34
+local BEAT = 1 / 30 -- s entre um desenho e o outro
 local WAVE, SPEED = 0.055, 3.2 -- a altura da onda (em partes da altura do pano) e a pressa dela
 
 function GangBadge.Flag(parent: Instance, props: { [string]: any }): (Frame, (look: any, crown: boolean?) -> ())
@@ -182,9 +183,14 @@ function GangBadge.Flag(parent: Instance, props: { [string]: any }): (Frame, (lo
 	local clock = 0.6
 	draw(clock)
 	if not UI.lessMotion() then
+		local since = 0
 		local beat = RunService.Heartbeat:Connect(function(dt: number)
-			clock += dt
-			draw(clock)
+			since += dt
+			if since >= BEAT then
+				clock += since
+				since = 0
+				draw(clock)
+			end
 		end)
 		flag.Destroying:Once(function()
 			beat:Disconnect()
