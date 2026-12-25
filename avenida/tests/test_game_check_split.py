@@ -103,7 +103,8 @@ def test_the_specs_split_when_they_do_not_fit(monkeypatch):
 
 
 def test_slim_does_not_change_the_code(tmp_path):
-    """O corte de comentários e recuo dá o mesmo bytecode, com os mesmos números de linha, em todo fonte do jogo e em todo spec."""
+    """O corte de comentários e recuo (e o aperto dos fontes enormes) dá o mesmo bytecode, com os mesmos números de linha, em todo fonte do jogo
+    e em todo spec."""
     lune = shutil.which("lune") or next((p for p in [os.path.expanduser("~/.local/bin/lune")] if os.path.exists(p)), None)
     if not lune:
         pytest.skip("lune não instalado")
@@ -113,17 +114,30 @@ def test_slim_does_not_change_the_code(tmp_path):
             for name in files:
                 if name.endswith(".luau"):
                     text = game_check.read(os.path.join(base, name))
-                    texts[os.path.join(base, name)] = [text, game_check.slim(text)]
-    assert len(texts) > 100 and sum(len(b) for _, b in texts.values()) < 0.8 * sum(len(a) for a, _ in texts.values())
+                    texts[os.path.join(base, name)] = [text, game_check.slim(text), game_check.tight(text)]
+    assert len(texts) > 100 and sum(len(b) for _, b, _ in texts.values()) < 0.8 * sum(len(a) for a, _, _ in texts.values())
     (tmp_path / "textos.json").write_text(json.dumps(texts), encoding="utf-8")
     (tmp_path / "compara.luau").write_text(
         'local fs, luau, serde, process = require("@lune/fs"), require("@lune/luau"), require("@lune/serde"), require("@lune/process")\n'
         'local options = { optimizationLevel = 1, debugLevel = 1, coverageLevel = 0 }\n'
         'for name, pair in serde.decode("json", fs.readFile(process.args[1])) do\n'
-        '\tif luau.compile(pair[1], options) ~= luau.compile(pair[2], options) then print("MUDOU", name) end\n'
+        '\tlocal whole = luau.compile(pair[1], options)\n'
+        '\tif whole ~= luau.compile(pair[2], options) or whole ~= luau.compile(pair[3], options) then print("MUDOU", name) end\n'
         'end\nprint("fim")\n', encoding="utf-8")
     out = subprocess.run([lune, "run", str(tmp_path / "compara.luau"), str(tmp_path / "textos.json")], capture_output=True, text=True)
     assert out.returncode == 0 and out.stdout.strip() == "fim", out.stdout[-2000:] + out.stderr[-2000:]
+
+
+def test_a_huge_source_goes_tight_and_fits_the_source_limit():
+    """Um script não escreve um Source de 200 mil letras ou mais: o Config vai apertado, com folga, e o que ainda não couber é avisado aqui."""
+    config = dict(game_check.modules(game_check.SHARED))["Config"]
+    assert len(game_check.tight(config)) < 0.95 * game_check.SOURCE_LIMIT
+    assert game_check.tight('local a: Array<number> = { 1, b = "x = { y }" } -- sai\nlocal c = a == b\n') == \
+        'local a: Array<number> ={1,b="x = { y }"}\nlocal c=a==b\n'
+    listed = game_check.lua_list([("Config", config), ("Pequeno", "local a = { 1, 2 }\n")])
+    assert "Config.Feedback={StoreName=" in listed and "local a = { 1, 2 }" in listed
+    with pytest.raises(SystemExit):
+        game_check.lua_list([("Enorme", "local a = 1\n" * 20_000)])
 
 
 def test_the_specs_script_carries_what_the_specs_read():

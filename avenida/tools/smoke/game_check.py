@@ -168,6 +168,8 @@ GAME_PREFIX = "avenida/src/ServerScriptService/Game/"
 SIZE_LIMIT = 2_400_000  # bytes de um script como ele é; ele vai compactado (luau_exec.pack, perto de um terço)
 SENT_LIMIT = 1_000_000  # bytes do que vai pela rede; o limite do Open Cloud é 1_048_576, a margem é de propósito
 SPECS_LIMIT = 1_700_000  # bytes de uma corrida de specs: acima disto eles se dividem, para cada corrida acabar logo
+SOURCE_LIMIT = 200_000  # letras que o Roblox aceita quando um script escreve o Source de outro (no lugar publicado esse limite não existe)
+SOURCE_BIG = 150_000  # daqui para cima o fonte vai apertado (tight)
 
 
 def spec_texts():
@@ -355,9 +357,34 @@ def slim(text, indent=False):
     return "".join(out)
 
 
+def tight(text):
+    """O slim sem os espaços em volta de = , { e }: para o fonte que está chegando no limite do Source (o Config). Os textos entre aspas e o
+    número das linhas ficam iguais, e o código compilado também (tests/test_game_check_split.py)."""
+    out, at = [], 0
+    text = slim(text)
+
+    def squeeze(piece):
+        piece = re.sub(r"[ \t]*([,{}])[ \t]*", r"\1", piece)
+        # antes do = só quando não vira outro sinal (Array<number> = {} não pode virar >=)
+        return re.sub(r"(?<==)[ \t]+", "", re.sub(r"(?<=[\w)\]}])[ \t]+(?==)", "", piece))
+
+    for m in TOKENS.finditer(text):
+        out += [squeeze(text[at:m.start()]), m.group(0)]
+        at = m.end()
+    return "".join(out + [squeeze(text[at:])])
+
+
 def lua_list(items, indented=()):
-    """{ { "nome", [=[fonte]=] }, ... }, com os fontes emagrecidos; os de indented ficam com o recuo."""
-    return "{\n" + "".join(f"\t{{ {json.dumps(name)}, {long_string(slim(src, name in indented))} }},\n" for name, src in items) + "}"
+    """{ { "nome", [=[fonte]=] }, ... }, com os fontes emagrecidos; os de indented ficam com o recuo (menos os enormes, que vão apertados)."""
+    out = []
+    for name, src in items:
+        text = slim(src, name in indented)
+        if len(text) >= SOURCE_BIG:
+            text = tight(src)
+        if len(text) >= SOURCE_LIMIT:
+            raise SystemExit(f"{name}: {len(text)} letras mesmo apertado; o Source aceita até {SOURCE_LIMIT}. Divida o módulo.")
+        out.append(f"\t{{ {json.dumps(name)}, {long_string(text)} }},\n")
+    return "{\n" + "".join(out) + "}"
 
 
 def hitbox_families():
