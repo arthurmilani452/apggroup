@@ -24,7 +24,7 @@ LoadingRules.Cover = { LogoY = 0.2, Shade = 0.5 }
 
 LoadingRules.Text = {
 	pt = {
-		GAME_NAME = "AVENIDA DO ASSALTO",
+		GAME_NAME = "ROUBE A AVENIDA",
 		STAMP = "BETA",
 		LOADING = "CARREGANDO",
 		TIP = "DICA",
@@ -39,7 +39,7 @@ LoadingRules.Text = {
 		},
 	},
 	en = {
-		GAME_NAME = "HEIST AVENUE",
+		GAME_NAME = "ROB THE AVENUE",
 		STAMP = "BETA",
 		LOADING = "LOADING",
 		TIP = "TIP",

@@ -274,7 +274,7 @@ def overlay(photo, f, frame, sign):
         s = FIX["mark"]["Wide" if w > h else "Tall"] * min(S["Max"], max(S["Min"], min(w / S["RefW"], h / S["RefH"])))
         mark = Image.new("RGBA", (int(760 * s), int(400 * s)), (0, 0, 0, 0))
         pen = ImageDraw.Draw(mark)
-        for text, y, size, fill in (("AVENIDA", 60, 112, "#FFC83D"), ("DO ASSALTO", 161, 98, "#FFC83D"), ("ESSA É A SUA BASE", 251, 58, "#FFFFFF")):
+        for text, y, size, fill in (("ROUBE A", 60, 112, "#FFC83D"), ("AVENIDA", 161, 98, "#FFC83D"), ("ESSA É A SUA BASE", 251, 58, "#FFFFFF")):
             word(pen, text, 380 * s, (y + 60) * s, size * s, fill=fill)
         mark = mark.rotate(4, resample=Image.BICUBIC)
         layer.alpha_composite(mark, (int(w / 2 - 380 * s), int(bar + 4 - 60 * s)))

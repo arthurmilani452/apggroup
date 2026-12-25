@@ -349,7 +349,7 @@ def street_sign(parent, x, z, name, y0=SIDEWALK, ry=0.0):
         lines = [Inst("TextLabel", label, Position=UDim2(pad, 0, y, 0), Size=UDim2(1 - 2 * pad, 0, size, 0),
                       BackgroundTransparency=1.0, Text=text, TextScaled=True, Font=Token(font),
                       TextColor3=Color.rgb(*ink), attributes={"TextKey": k})
-                 for label, y, size, text, k in (("Top", 0.0, top, "AVENIDA DO ASSALTO", "GAME_NAME"),
+                 for label, y, size, text, k in (("Top", 0.0, top, "ROUBE A AVENIDA", "GAME_NAME"),
                                                  ("Name", top, 1 - top, *name))]
         board.add(Inst("SurfaceGui", gui, Face=Token(face), SizingMode=Token(SIZING_PPS), PixelsPerStud=24.0, LightInfluence=0.0,
                        AutoLocalize=False, children=lines))

@@ -155,7 +155,7 @@ DESENHADO = {  # script -> (as frases em português que ele desenha, onde está 
                         "NÃO CONTE À VÓ", "CLUBE DO ASSALTO", "POLÍCIA NÃO ENTRA", "GOLPE"}, "CasasIngles.py: CasaDentro1En e CasaDentro2En vão por cima"),
     "CasaDentroB.py": ({"LAR DOCE", "GOLPE"}, "CasasIngles.py: CasaDentro3En vai por cima (a placa PARE também)"),
     "Cofrao.py": ({"CENTRO FINANCEIRO", "BANCO", "COFRÃO"}, DUAS_LINGUAS),
-    "Entradas.py": ({"DESERTO", "BAIRRO", "PRAIA", "BAIRRO NOBRE", "AVENIDA", "DO ASSALTO", "CIDADE", "NOVAS", "ZONAS"}, DUAS_LINGUAS),
+    "Entradas.py": ({"DESERTO", "BAIRRO", "PRAIA", "BAIRRO NOBRE", "ROUBE A", "AVENIDA", "CIDADE", "NOVAS", "ZONAS"}, DUAS_LINGUAS),
     "Fardas.py": ({"POLÍCIA"}, "só na folha de conferir: no jogo o colete é o texto GUARD_VEST_POLICE"),
     "FerroVelho.py": ({"FERRO-VELHO"}, DUAS_LINGUAS),
     "Letreiros.py": ({"PASTEL", "& CIA", "POSTO", "ESTRADA", "ELETRO", "JOALHERIA", "ESTRELA", "MARÉ", "FIADO", "SÓ", "AMANHÃ"}, DUAS_LINGUAS),

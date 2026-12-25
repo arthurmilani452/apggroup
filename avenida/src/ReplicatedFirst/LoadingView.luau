@@ -228,7 +228,8 @@ function LoadingView.Build(parent: Instance, options: Options): any
 	local function scaled(target: GuiObject)
 		table.insert(scales, make("UIScale", { Parent = target }))
 	end
-	local word, rest = string.match(text.GAME_NAME, "^(%S+)%s+(.+)$")
+	-- a última palavra fica sozinha embaixo: "ROUBE A" / "AVENIDA"
+	local word, rest = string.match(text.GAME_NAME, "^(.+)%s+(%S+)$")
 	logo = box({ Name = "Logo", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, L.Y), Size = UDim2.fromOffset(L.W, L.H), Rotation = L.Rotation, BackgroundTransparency = 1, ZIndex = 20, Parent = front })
 	label({ Name = "Line1", Size = UDim2.fromOffset(L.W, 120), Text = word or text.GAME_NAME, TextColor3 = GOLD, ZIndex = 20, Parent = logo }, 8)
 	label({ Name = "Line2", Position = UDim2.fromOffset(0, 112), Size = UDim2.fromOffset(L.W, 98), Text = rest or "", TextColor3 = GOLD, ZIndex = 20, Parent = logo }, 7)

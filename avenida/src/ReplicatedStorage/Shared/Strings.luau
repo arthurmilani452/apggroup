@@ -2,7 +2,7 @@
 -- {nome} é trocado pelo valor (Locale.T("CHAVE", { nome = "Fulano" })). Toda chave existe em pt e en.
 return {
 	pt = {
-		GAME_NAME = "AVENIDA DO ASSALTO",
+		GAME_NAME = "ROUBE A AVENIDA",
 		PLAY = "JOGAR",
 		SKIP = "PULAR",
 		SAVE_FAILED_KICK = "Não foi possível carregar seu progresso (os servidores do Roblox estão ocupados). Seu progresso está seguro, entre de novo!",
@@ -1414,7 +1414,7 @@ return {
 		-- fim dos nomes desenhados
 	},
 	en = {
-		GAME_NAME = "HEIST AVENUE",
+		GAME_NAME = "ROB THE AVENUE",
 		PLAY = "PLAY",
 		SKIP = "SKIP",
 		SAVE_FAILED_KICK = "Couldn't load your save (Roblox servers are busy). Your progress is safe, please rejoin!",

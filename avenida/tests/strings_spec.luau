@@ -2,8 +2,8 @@ return function(t)
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
 	for key in Strings.pt do t.check(Strings.en[key] ~= nil, "falta en." .. key) end
 	for key in Strings.en do t.check(Strings.pt[key] ~= nil, "falta pt." .. key) end
-	t.eq(Strings.pt.GAME_NAME, "AVENIDA DO ASSALTO", "nome pt")
-	t.eq(Strings.en.GAME_NAME, "HEIST AVENUE", "nome en")
+	t.eq(Strings.pt.GAME_NAME, "ROUBE A AVENIDA", "nome pt")
+	t.eq(Strings.en.GAME_NAME, "ROB THE AVENUE", "nome en")
 
 	-- a trava do inglês: texto igual nos dois idiomas é tradução esquecida, a não ser que o motivo esteja aqui
 	local same: { [string]: string } = {}

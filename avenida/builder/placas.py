@@ -148,7 +148,7 @@ def zone_entrance(parent, n, x, y0=FLOOR):
             D(m, "Pillar", x, y0 + 0.05 + h / 2, k * HALF, wide, h, wide, a["pillar"], exact=True)
         D(m, "Beam", x, y0 + h - 1.0 * g, 0, wide / 2, 1.4 * g, 2 * HALF - wide - 0.1, a["pillar"], exact=True)
     if n == 1:  # a boca da avenida: o nome do jogo em cima e a zona pendurada embaixo
-        _only_blocks(sign(m, "Title", x, y0 + 26.4 * g, 0, 48 * g, 7.6 * g, 1.0, (24, 30, 62), "AVENIDA DO ASSALTO", (255, 212, 56), ry=90, key="GAME_NAME", back=True))
+        _only_blocks(sign(m, "Title", x, y0 + 26.4 * g, 0, 48 * g, 7.6 * g, 1.0, (24, 30, 62), "ROUBE A AVENIDA", (255, 212, 56), ry=90, key="GAME_NAME", back=True))
     board = (y0 + 16.9, 62.0, 8.6) if a.get("coins") else (y0 + (15.4 if n == 1 else a["h"] + 3.4) * g, 24 * g, 5.0 * g)
     _only_blocks(sign(m, "Sign", x, board[0], 0, board[1], board[2], 0.8, a["board"], a["name"], a["ink"], ry=90, key=a["key"], back=True))
     grow = a.get("grow", GROW)

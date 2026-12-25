@@ -130,12 +130,12 @@ def ceu_de_natal():
     e.sol((-0.7, -1.0, 1.0), 2.1, (255, 236, 226), 12)
 
 
-def pagina_natal():
+def pagina_natal(lingua="pt"):
     """A fuga com neve, gorro e presentes: para usar até 6 de janeiro."""
-    return pagina_fuga(True)
+    return pagina_fuga(True, lingua)
 
 
-def pagina_fuga(natal=False):
+def pagina_fuga(natal=False, lingua="pt"):
     T = (1920, 1080)
     e.nova_cena()
     rnd = random.Random(11)
@@ -182,7 +182,7 @@ def pagina_fuga(natal=False):
     for f in neve:
         im.alpha_composite(a.macio(f, 1.6))
     im = a.vivo(im)
-    im.alpha_composite(logo(850, "esq"), (36, 22))
+    im.alpha_composite(logo(800, "esq", lingua), (30, 18))
     return im
 
 
@@ -420,11 +420,15 @@ def camadas(nome, tamanho, amostras, grupos, amostras_frente=None):
 # o logo
 # ---------------------------------------------------------------------------------------------------------------------
 
-def logo(larg=1000, beta="dir"):
-    """AVENIDA DO ASSALTO em letras 3D da Bangers, com contorno de tinta, sombra dura e o carimbo BETA. Fica guardado em CAPA_TMP."""
-    p = os.path.join(TMP, "logo.png")
+# o nome nas duas línguas: a primeira linha amarela, a segunda branca, como no letreiro da praça (Entradas.py)
+NOME = {"pt": ("ROUBE A", "AVENIDA"), "en": ("ROB THE", "AVENUE")}
+
+
+def logo(larg=1000, beta="dir", lingua="pt"):
+    """ROUBE A AVENIDA (ou ROB THE AVENUE) em letras 3D da Bangers, com contorno de tinta, sombra dura e o carimbo BETA. Fica guardado em CAPA_TMP."""
+    p = os.path.join(TMP, f"logo_{lingua}.png")
     if not os.path.exists(p):
-        subprocess.run([sys.executable, os.path.abspath(__file__), "logo"], check=True)
+        subprocess.run([sys.executable, os.path.abspath(__file__), f"logo_{lingua}"], check=True)
     im = Image.open(p)
     if beta:
         q = a.carimbo("BETA", 300, giro=7, cor=(255, 92, 84), cor2=(222, 24, 52), letra=(255, 255, 255), brilho=(255, 140, 120))
@@ -435,21 +439,27 @@ def logo(larg=1000, beta="dir"):
     return im.resize((larg, int(im.height * larg / im.width)), Image.LANCZOS)
 
 
-def fazer_logo():
-    T = (2000, 1100)
+def fazer_logo(lingua="pt"):
+    T = (2000, 1240)
     e.nova_cena()
     base = M((0, 0, 0), (0, 0, 0))
-    for txt, tam, z, x, cor, lado, fundo in (("AVENIDA", 3.1, 0.92, -0.1, ((255, 142, 0), (255, 226, 50)), (196, 62, 0), 0.40), ("DO ASSALTO", 2.2, -0.98, 0.14, ((255, 214, 196), (255, 255, 252)), (214, 10, 40), 0.36)):
+    um, dois = NOME[lingua]
+    # (texto, tamanho da letra, altura, x, largura do bloco, cor da frente, cor do lado, fundo, arco)
+    for txt, tam, z, x, bloco, cor, lado, fundo, arco in (
+        (um, 2.95, 1.12, -0.34, 9.5, ((255, 142, 0), (255, 226, 50)), (196, 62, 0), 0.40, 1),
+        (dois, 3.05, -1.06, 0.10, 10.6, ((255, 214, 196), (255, 255, 252)), (214, 10, 40), 0.40, -1)):
         n = len(txt)
-        # letra por letra, num arco leve e cada uma um pouco girada
+        # letra por letra, num arco leve e cada uma um pouco girada; o bloco inteiro fecha na largura pedida
         import bpy
         larguras = []
         for ch in txt:
             o = e.texto("medida", ch if ch != " " else "I", tam, 0.01, mat((0, 0, 0)), chanfro=0)
             bpy.context.view_layer.update()
-            larguras.append(o.dimensions.x * (1.0 if ch != " " else 0.75))
+            larguras.append(o.dimensions.x * (1.0 if ch != " " else 0.72))
             bpy.data.objects.remove(o)
         vao = tam * 0.045
+        estica = bloco / (sum(larguras) + vao * (n - 1))
+        larguras, vao = [v * estica for v in larguras], vao * estica
         total = sum(larguras) + vao * (n - 1)
         px = x - total / 2
         for i, ch in enumerate(txt):
@@ -458,22 +468,41 @@ def fazer_logo():
             if ch == " ":
                 continue
             t = (cx - x) / (total / 2)
-            cresce = 1 + 0.14 * abs(t) ** 1.5 if txt == "AVENIDA" else 1.0
-            zz = z + (0.10 * (1 - t * t) if txt == "AVENIDA" else -0.05 * (1 - t * t))
-            pos = M((cx, 0, zz), (90, -t * (3 if txt == "AVENIDA" else -2), 0), (1, cresce, 1))
+            cresce = 1 + 0.12 * abs(t) ** 1.5
+            zz = z + arco * 0.09 * (1 - t * t)
+            pos = M((cx, 0, zz), (90, -t * (3 if arco > 0 else -2), 0), (estica, cresce, 1))
             e.texto("frente", ch, tam, fundo * 0.35, e.degrade(*cor, 0.3, 0.6, 0.12), base @ M((0, -fundo * 0.9, 0)) @ pos, chanfro=0.055)
             e.texto("lado", ch, tam, fundo, mat(lado, 1.0), base @ pos, chanfro=0.075)
     e.ceu([(0, (0, 0, 0)), (1, (0, 0, 0))], ambiente=(230, 220, 235), forca=0.7)
     e.painel((-4, -7, 7), (0, 0, 0.5), 720, (255, 246, 230), 3)
     e.painel((5, -5, -3), (0, 0, 0), 260, (255, 220, 200), 4)
-    e.camera((-2.2, -21, -5.2), (0, 0, -0.08), lente=88, giro=0)
-    im = camada("logo", T, 96, True)
+    e.camera((-2.2, -21, -5.2), (0, 0, -0.02), lente=66, giro=0)
+    im = camada(f"logo_{lingua}", T, 96, True)
     out = Image.new("RGBA", T, (0, 0, 0, 0))
     out = a.montar(out, im, contorno=30, sombra=(6, 26))
     # luz de cima para baixo nas letras
     out = out.rotate(4, Image.BICUBIC, expand=True)
-    out.crop(out.getbbox()).save(os.path.join(TMP, "logo.png"))
+    out.crop(out.getbbox()).save(os.path.join(TMP, f"logo_{lingua}.png"))
     return out
+
+
+def icone_nome(lingua="pt"):
+    """O ícone com o nome do jogo embaixo: a cena sobe um pouco para o logo não tapar o rosto."""
+    global MONTAR
+    antes, MONTAR = MONTAR, True  # a camada do ladrão é a mesma do ícone sem nome
+    frente = camada("icone", (1024, 1024), 96, True)
+    MONTAR = antes
+    sobe, T = 36, 1024
+    alta = Image.new("RGBA", (T, T), (0, 0, 0, 0))
+    alta.paste(frente.crop((0, sobe, T, T)), (0, 0))
+    alta.paste(frente.crop((0, T - 6, T, T)).resize((T, sobe)), (0, T - sobe))  # as pernas seguem até a borda
+    im = a.vivo(a.montar(a.fundo_sirene((T, T)), alta, contorno=15, sombra=(0, 14)))
+    chao = Image.new("L", (1, T), 0)  # o pé da imagem escurece: o nome assenta nele e as pernas não aparecem entre as letras
+    chao.putdata([int(235 * max(0.0, (y - 800) / (T - 800)) ** 1.3) for y in range(T)])
+    im.alpha_composite(a.chapa((T, T), a.TINTA, chao.resize((T, T))))
+    nome = logo(990, None, lingua)
+    im.alpha_composite(nome, ((T - nome.width) // 2, T - nome.height - 8))
+    return im
 
 
 def icone_beta():
@@ -484,10 +513,13 @@ def icone_beta():
     return im
 
 
-CENAS = {"icone": (icone, (512, 512)), "icone_beta": (icone_beta, (512, 512)), "pagina_fuga": (pagina_fuga, (1920, 1080)), "pagina_golpe": (pagina_golpe, (1920, 1080)),
+CENAS = {"icone": (icone, (512, 512)), "icone_beta": (icone_beta, (512, 512)),
+         "icone_pt": (icone_nome, (512, 512)), "icone_en": (lambda: icone_nome("en"), (512, 512)),
+         "pagina_fuga": (pagina_fuga, (1920, 1080)), "pagina_golpe": (pagina_golpe, (1920, 1080)),
          "pagina_base": (pagina_base, (1920, 1080)), "pagina_natal": (pagina_natal, (1920, 1080)),
+         "pagina_fuga_en": (lambda: pagina_fuga(lingua="en"), (1920, 1080)),
          "capa_carregando": (capa_carregando, (1920, 1080))}
-FEITOS_AQUI = {"logo": fazer_logo}  # peças que as cenas pedem sozinhas (não viram arquivo da pasta)
+FEITOS_AQUI = {"logo_pt": fazer_logo, "logo_en": lambda: fazer_logo("en")}  # peças que as cenas pedem sozinhas (não viram arquivo da pasta)
 
 
 def main(nomes):

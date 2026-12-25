@@ -1,5 +1,5 @@
 --[[
-	AVENIDA DO ASSALTO - script principal do servidor (Script "Main" em ServerScriptService).
+	ROUBE A AVENIDA - script principal do servidor (Script "Main" em ServerScriptService).
 	Liga os módulos da pasta "Game" e cuida da entrada/saída dos jogadores.
 	Pra ajustar o jogo, mexa em ReplicatedStorage > Shared > Config.
 ]]

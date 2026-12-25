@@ -1100,9 +1100,9 @@ function Cutscenes.Title(onPlay: () -> ())
 		})
 		content = group
 
-		-- logo: GAME_NAME dividido na primeira palavra ("AVENIDA" / "DO ASSALTO")
+		-- logo: a última palavra do GAME_NAME fica sozinha embaixo ("ROUBE A" / "AVENIDA")
 		local name = Locale.T("GAME_NAME")
-		local word, rest = string.match(name, "^(%S+)%s+(.+)$")
+		local word, rest = string.match(name, "^(.+)%s+(%S+)$")
 		local line1, line2 = word or name, rest or ""
 		local gold = Color3.fromRGB(TC.Gold[1], TC.Gold[2], TC.Gold[3])
 		local logo = UI.create("Frame", {

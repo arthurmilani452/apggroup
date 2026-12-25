@@ -393,8 +393,8 @@ def arco_bairro():
     def pulo(i):
         return (0.16 * (-1) ** i, 1.6 * (-1) ** i)
 
-    linhas = {"Pt": (("AVENIDA", 6.7, (-5.2, 28.75), 24.5, 1.0), ("DO ASSALTO", 5.3, (0.4, 21.75), 33, 1.0)),
-              "En": (("HEIST", 7.0, (-6.6, 28.75), 24, 1.12), ("AVENUE", 5.4, (0.4, 21.7), 32, 1.28))}
+    linhas = {"Pt": (("ROUBE A", 6.3, (-5.4, 28.95), 24.0, 1.0), ("AVENIDA", 6.3, (0.4, 21.95), 33, 1.3)),
+              "En": (("ROB THE", 6.3, (-5.4, 28.95), 24.0, 1.0), ("AVENUE", 6.3, (0.4, 21.95), 33, 1.4))}
     for lingua, (um, dois) in linhas.items():
         r = "Nome" + lingua
         a = L.escreve(um[0], "Bangers-Regular", um[1], pos=um[2], largura=um[3], estica=um[4], tol=0.03, pulo=pulo, espaco=1.04)
@@ -406,7 +406,7 @@ def arco_bairro():
     for u, giro, base, comp in ((-11.5, 3, 25.0, 13.5), (-3.2, -2, 25.4, 14.2), (6.0, 2, 25.0, 13.4), (13.6, -4, 21.6, 7.4)):
         tabua(m, "Escora", WOOD_D, u, base, 0.86, comp, 1.05, 0.34, 90 + giro, bisel=0)
     tabua(m, "Escora", WOOD_D, -7.6, 28.6, 0.66, 9.6, 0.9, 0.3, 38, bisel=0)
-    for u, v, larg, alt, giro, cor in ((1.6, 28.7, 5.2, 3.3, -9, TEAL), (9.6, 23.2, 4.6, 2.5, 7, CORAL), (-8.6, 22.9, 4.2, 2.4, -6, SUN)):
+    for u, v, larg, alt, giro, cor in ((-1.7, 28.9, 4.6, 3.0, -9, TEAL), (9.6, 23.2, 4.6, 2.5, 7, CORAL), (-8.6, 22.9, 4.2, 2.4, -6, SUN)):
         chapa(m, "Remendo", cor, bilhete(larg, alt, 0.28, 1), 0.94, 1.12, 0.0, (u, v), giro, costas=True)
     # a placa de boteco, pintada à mão, pendurada nas tábuas
     bu, bv, bw, bh = 2.2, 14.95, 24.6, 5.0

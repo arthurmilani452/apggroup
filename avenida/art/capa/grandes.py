@@ -2,7 +2,7 @@
 Capas de personagem grande: dois bonecos por imagem, cabeça maior que o corpo, dia claro e fundo limpo, para o rosto e a cena lerem
 no tamanho do celular. São a pagina_roubo.png, a pagina_invasao.png e a pagina_noel.png; o resto da pasta sai do capa.py, de onde vêm as peças.
 
-    CAPA_TMP=pasta python3 grandes.py [--rascunho] roubo|invasao|natal
+    CAPA_TMP=pasta python3 grandes.py [--rascunho] [--montar] [--nome=pt|en] roubo|invasao|natal
 """
 import math
 import os
@@ -47,6 +47,15 @@ def valor(txt, alto, giro=0, de=(196, 255, 90), para=(24, 190, 60)):
     im.paste(a._img(g_), (0, 0), m)
     im = im.rotate(giro, Image.BICUBIC, expand=True); im = im.crop(im.getbbox())
     return im.resize((im.width // q, im.height // q), Image.LANCZOS)
+
+
+NOME = None  # "pt" ou "en": a capa sai com o nome do jogo no lugar da frase
+
+
+def com_nome(im, larg, lado):
+    v = k.logo(larg, "esq" if lado == "esq" else "dir", NOME)
+    im.alpha_composite(v, (26 if lado == "esq" else 1920 - v.width - 26, 14))
+    return im
 
 
 def diamante(m):
@@ -99,6 +108,8 @@ def roubo():
     e.camera((0.35, -7.7, 2.3), (0.35, 0, 3.75), lente=27, giro=-4, foco=(1.7, 0, 3.8), abertura=1.4)
     fundo, f2, f1 = k.camadas("roubo", T, 40, [pol, lad + n.objs])
     im = a.vivo(a.cena(fundo, [(f2, 11), (f1, 14)], fuga=(0.5, 0.55), forca=0.05, vinheta=0.12), 1.2, 0.2)
+    if NOME:
+        return com_nome(im, 760, "esq")
     v = valor("+$1.000.000", 172, 6)
     im.alpha_composite(v, (36, 14))
     return im
@@ -166,6 +177,8 @@ def natal():
     neve.putalpha(ImageChops.multiply(neve.getchannel("A"), limpo))
     im.alpha_composite(a.macio(neve, 1.6))
     im = a.vivo(im, 1.2, 0.2)
+    if NOME:
+        return com_nome(im, 760, "dir")
     v = valor("NATAL!", 190, -5, (255, 120, 100), (214, 16, 44))
     im.alpha_composite(v, (1920 - v.width - 60, 16))
     return im
@@ -174,8 +187,13 @@ def natal():
 if __name__ == "__main__":
     ar = sys.argv[1:]
     k.RASCUNHO = "--rascunho" in ar
+    k.MONTAR = "--montar" in ar  # só o acabamento, com as camadas que já estão em CAPA_TMP
+    NOME = next((x.split("=")[1] for x in ar if x.startswith("--nome=")), None)
     nome = [x for x in ar if not x.startswith("--")][0]
     im = {"roubo": roubo, "invasao": invasao, "natal": natal}[nome]().convert("RGB")
-    p = os.path.join(k.TMP, f"r_pagina_{nome}.png") if k.RASCUNHO else os.path.join(HERE, ("pagina_noel.png" if nome == "natal" else f"pagina_{nome}.png"))
+    arquivo = "pagina_noel.png" if nome == "natal" else f"pagina_{nome}.png"
+    if NOME:
+        arquivo = arquivo.replace(".png", f"_{NOME}.png")
+    p = os.path.join(k.TMP, f"r_pagina_{nome}.png") if k.RASCUNHO else os.path.join(HERE, arquivo)
     im.save(p, optimize=True)
     print("gravado", p)

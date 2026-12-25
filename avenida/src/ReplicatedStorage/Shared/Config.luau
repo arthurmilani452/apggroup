@@ -1,11 +1,11 @@
 --[[
 	Config (ModuleScript em ReplicatedStorage > Shared)
-	TODOS os números do Avenida do Assalto ficam aqui. Pra ajustar o jogo, mexa só neste arquivo.
+	TODOS os números do Roube a Avenida ficam aqui. Pra ajustar o jogo, mexa só neste arquivo.
 ]]
 
 local Config = {}
 
-Config.GameName = "AVENIDA DO ASSALTO"
+Config.GameName = "ROUBE A AVENIDA"
 Config.Feedback = { StoreName = "Feedback_v1", Interval = 600, MaxChars = 300, CallsPerSecond = 1 } -- botão de opinião (nunca mude o nome: tools/feedback/ler.py lê esse DataStore)
 Config.DataStoreName = "AvenidaDoAssalto_v1" -- nunca mude depois de lançar (apaga o progresso de todo mundo)
 
@@ -2708,7 +2708,7 @@ Config.Models = {
 	Arbusto2 = 100776506616883,
 	Arbusto3 = 129733376462582,
 	ArbustoEsconde = 130641578184060,
-	ArcoBairro = 103977611567571,
+	ArcoBairro = 0,
 	ArcoCercaViva = 133417181534416,
 	ArcoDeserto = 91184983977789,
 	ArcoFinanceiro = 117513003302754,
