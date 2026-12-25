@@ -159,8 +159,18 @@ def _color(item):
     return int(_prop(item, "Color3uint8").text)
 
 
+_BUILT = {}
+
+
 def _workspace(tmp_path):
-    root = ET.parse(build.build(str(tmp_path / "m.rbxlx"))).getroot()
+    """O Workspace do lugar montado, lido de novo a cada chamada: cada teste mexe na cópia dele. Montar leva uns 8 s de processador e sai
+    sempre igual, então só a primeira chamada de cada processo monta (ou lê o arquivo de AVENIDA_MAPA, que a rodada inteira monta uma vez
+    no começo). Quem troca uma função ou um número do gerador (monkeypatch) chama o build.build direto, nunca esta."""
+    if "place" not in _BUILT:
+        ready = os.environ.get("AVENIDA_MAPA")
+        with open(ready or build.build(str(tmp_path / "m.rbxlx")), "rb") as f:
+            _BUILT["place"] = f.read()
+    root = ET.fromstring(_BUILT["place"])
     return next(i for i in root.findall("Item") if i.get("class") == "Workspace")
 
 
