@@ -17,6 +17,7 @@ import build  # noqa: E402
 import carros  # noqa: E402
 import common  # noqa: E402
 import decor  # noqa: E402
+import estica  # noqa: E402
 import hideouts  # noqa: E402
 import props  # noqa: E402
 import world  # noqa: E402
@@ -25,10 +26,12 @@ from rbxlx import Inst  # noqa: E402
 AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
 BODY = 5.3  # a altura do boneco (R15), em studs
 CARS = ("CarroHatch", "CarroSeda", "CarroPicape")
-# os carros do mapa, de antes: (modelo, x, z), e o que não coube no tamanho novo (entre as bombas do posto)
-PARKED = [("CarroHatch", 61, 28), ("CarroHatch", 114, -69), ("CarroHatch", 1001, -74), ("CarroPicape", 87, -28), ("CarroPicape", 114, 69),
-          ("CarroPicape", 512, 39), ("CarroPicape", 891, 65), ("CarroSeda", 198, -57), ("CarroSeda", 942, -101), ("CarroVelho", 624, -44)]
-LEFT = ("CarroPicape", 512, 39)
+# os carros do mapa, de antes de crescer: (modelo, x, z) na planta da rua estreita, levados para a da rua larga (builder/estica.py)
+PARKED = sorted((name, round(estica.X(x)), round(estica.Z(z))) for name, x, z in [
+          ("CarroHatch", 61, 28), ("CarroHatch", 114, -69), ("CarroHatch", 1001, -74), ("CarroPicape", 87, -28), ("CarroPicape", 114, 69),
+          ("CarroPicape", 512, 39), ("CarroPicape", 891, 65), ("CarroSeda", 198, -57), ("CarroSeda", 942, -101), ("CarroVelho", 624, -44)])
+LEFT = ("CarroPicape", round(estica.X(512)), round(estica.Z(39)))  # e o que não coube no tamanho novo (entre as bombas do posto)
+BINS = 15 + 4  # as lixeiras da rua, todas esconderijo: as das zonas 2 a 5 e as 4 do Centro Financeiro
 
 
 def _walk(inst, path=()):
@@ -94,14 +97,18 @@ def test_sizes_match_the_player():
 # ------------------------------------------------------------------ as lixeiras
 
 def test_every_bin_grew_and_stays_on_the_sidewalk(lugar):
-    """Toda lixeira do mapa cresceu (a do esconderijo 2,2, a comum 1,7), com a colisão junto, inteira em cima da calçada, fora da pista dos
-    pedestres e longe das portas."""
+    """Toda lixeira da rua cresceu (a do esconderijo 2,2, a comum 1,7), com a colisão junto, inteira em cima da calçada, entre o meio-fio e a
+    pista dos pedestres, e longe das portas. (A do Banco é móvel da sala dos fundos, dentro do prédio.)"""
     tudo, _ = lugar
     rows, count = _stats(), collections.Counter()
     shops = next(c for c in tudo.children if c.name == "Shops")
     doors = world._door_reaches(shops)
     assert doors
+    indoor = [m for root in tudo.children if root.name == "BigHeists" for m in _models(root, "Lixeira", "LixeiraEsconde")]
+    assert all(abs(_pos(_child(m, "Anchor"))[2]) > world.WALK1 for m in indoor), "lixeira de dentro de prédio na rua"
     for m in _models(tudo, "Lixeira", "LixeiraEsconde"):
+        if any(m is i for i in indoor):
+            continue
         name = m.attributes["Model3D"]
         s = m.attributes["Model3DScale"]
         assert s == {"Lixeira": props.BIN_SCALE, "LixeiraEsconde": props.BIN_HIDE}[name]
@@ -110,12 +117,12 @@ def test_every_bin_grew_and_stays_on_the_sidewalk(lugar):
         high, r = _size(hit)[0], _size(hit)[2] / 2  # um cilindro em pé: o eixo dele é o X
         wide = max(rows[name]["max"][0], -rows[name]["min"][0]) * s
         assert y == pytest.approx(decor.SIDEWALK) and abs(wide - r) < 0.15 and high == pytest.approx(1.7 * s)
-        assert abs(z) + wide <= world.WALK1 + 1e-6, "não entra no gramado nem na parede"
-        assert abs(z) - r >= world.LANE_Z + world.WALK["body"] + world.WALK["slack"], "não entra na pista dos pedestres"
+        assert abs(z) - wide >= world.WALK0 - 1e-6 and abs(z) + wide <= world.WALK1 + 1e-6, "não entra na rua, no gramado nem na parede"
+        assert abs(z) + r <= world.LANE_Z - world.WALK["body"] - world.WALK["slack"], "não entra na pista dos pedestres"
         for (dx, dz), reach in doors:
             assert math.hypot(dx - x, dz - z) > reach + r + 2 * world.WALK["body"], (name, x)
         count[name] += 1
-    assert count["LixeiraEsconde"] == 15 and sum(count.values()) == 15, count
+    assert count["LixeiraEsconde"] == BINS and sum(count.values()) == BINS, count
 
 
 def test_the_way_out_of_the_bin_is_clear(lugar):
@@ -128,7 +135,7 @@ def test_the_way_out_of_the_bin_is_clear(lugar):
     assert radius + 1.0 < ring < radius + 1.0 + 2.0
     spots = [_pos(p) for p, path in _walk(tudo) if path and path[-1] == "Hideouts" and p.attributes.get("Kind") == "Lixeira"]
     bins = [(_pos(_child(m, "Anchor")), m) for m in _models(tudo, "LixeiraEsconde")]
-    assert len(spots) == len(bins) == 15
+    assert len(spots) == len(bins) == BINS
     for x, y, z in spots:
         ((ax, ay, az), _), = [b for b in bins if math.hypot(b[0][0] - x, b[0][2] - z) < 0.01]
         assert ay + 1.0 < y < ay + 2.5
