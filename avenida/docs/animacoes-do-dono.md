@@ -210,11 +210,11 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Hack_Choque` | Item Lendário: o choque de quem errou | na tomada | até 0,6 s |
 | `Hack_Trofeu` | Item Lendário: o item subindo e, depois, levantado para a câmera | no meio do item | até 1 s |
 | `MalaPop` | A mala trancada saltando do caixa (ou da pilha do banco) para a mão de quem roubou | de onde ela sai | até 0,5 s |
-| `MalaLand` | Nas quatro cenas de abrir: a mala cai no meio do tapete da bancada | no tampo, embaixo da mala | até 0,5 s |
-| `MalaTap` | Mala Comum: a batidinha do martelo do Zé | no tampo, embaixo da mala | até 0,3 s |
+| `MalaLand` | Nas cinco cenas de abrir: a mala cai no meio do tapete da bancada | no tampo, embaixo da mala | até 0,5 s |
+| `MalaTap` | Mala Comum e do Amanhã: a batidinha do martelo do Zé | no tampo, embaixo da mala | até 0,3 s |
 | `MalaLock` | Um cadeado estourando: um na Comum, dois na Rara, três na Épica | no tampo, embaixo da mala | até 0,6 s |
-| `MalaLid` | Mala Comum e Rara: a tampa abrindo | no tampo, embaixo da mala | até 1 s |
-| `MalaPrize` | Mala Comum, Rara e Épica: o prêmio chegando na mão | no tampo, embaixo da mala | até 1 s |
+| `MalaLid` | Mala Comum, Rara e do Amanhã: a tampa abrindo | no tampo, embaixo da mala | até 1 s |
+| `MalaPrize` | Mala Comum, Rara, Épica e do Amanhã: o prêmio chegando na mão | no tampo, embaixo da mala | até 1 s |
 | `MalaLeak` | Mala Rara: a luz azul vazando pela fresta | no tampo, embaixo da mala | até 1 s |
 | `MalaShake` | Mala Rara: a mala dando uma tremida | no tampo, embaixo da mala | até 0,3 s |
 | `MalaClick` | Mala Rara e Lendária: o clique da gazua no cadeado | no tampo, embaixo da mala | até 0,3 s |
@@ -232,6 +232,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `MalaFall` | Mala Lendária: a pessoa caindo sentada com o clarão | no tampo, embaixo da mala | até 0,6 s |
 | `MalaGlory` | Mala Lendária: o prêmio erguido para a câmera | no tampo, embaixo da mala | até 1,5 s |
 | `MalaClap` | Mala Lendária: a palma do Zé, no fim | no tampo, embaixo da mala | até 0,3 s |
+| `MalaWake` | Mala do Amanhã: a martelada acorda a lua que dorme na tranca, e ela sobe | no tampo, embaixo da mala | até 0,6 s |
 | `TunelTerra` | O túnel da casa: a terra voando do buraco enquanto o Doutor Tatu cava. Toca a cada pazada (três) e a cada espirro lá de baixo (dois) | no meio do buraco, no chão, com a frente para a pessoa. O monte de terra fica na frente, no lado **+X** (uns 2,5 studs para o lado e 2,4 para a frente) | até 0,8 s |
 | `TunelFaisca` | A viagem no túnel: a faísca das rodas na freada. Toca três vezes, uma atrás da outra | embaixo do carrinho, no trilho, com a frente para onde ele corre | até 0,5 s |
 | `TunelTremor` | O fim da viagem no túnel: as pedrinhas e a poeira dançando em volta da tampa do bueiro, logo antes de ela pular (a tampa pulando é o `SewerBurst`) | no meio da tampa, no chão | até 0,6 s |

@@ -5148,7 +5148,7 @@ Config.UI.Gang = {
 -- por pessoa. Ela abre 12 h depois, com a pessoa fora, e nunca no mesmo dia: quem joga de manhã espera a virada de Brasília; antes das Dawn horas
 -- ainda é "a noite de ontem". O achado de dentro é escolhido na hora em que ela é dada (o primeiro que falta em Finds: os mais engraçados na
 -- frente, os de cristal por último, para não gastar o melhor da coleção) e aparece desde já na tela: não há sorteio, é uma promessa.
--- A CONTA (25/12, simulador de horas, não medida com gente): está no relatório da frente. Mudou um número? Refaça
+-- A CONTA (25/12, simulador de horas, não medida com gente): ter tudo fica no máximo 0,4% mais curto (docs/decisoes-e-pendencias.md)
 Config.Malas.Extra = { "Amanha" } -- as que não saem do sorteio (o número delas no atributo do terreno vem depois das quatro)
 Config.Malas.Kinds.Amanha = { Locks = 1, Time = 43200, Minutes = 8, Floor = 2, Find = 1, FindMinutes = 1, FindFloor = 0.5 }
 Config.Models.MalaAmanha = 0
