@@ -5,6 +5,7 @@
 	  • TunnelPose.Idle(relógio, como está, olhar?) -> Pose      a rotina: cavando, esperando em cima da tampa, festejando ou escondido
 	  • TunnelPose.Depart(t, cavando?) -> Pose                   alguém embarcou há t segundos: ele sai da frente, abre a tampa e fecha
 	  • TunnelPose.Ride(t, de onde, quadril) -> Ride             a viagem inteira: a câmera, o boneco, o carrinho, o aceno, a freada
+	  • TunnelPose.Sparks(t, freada, u) / Rumble(t) -> { peças soltas }   as faíscas e o vento do carrinho; as pedrinhas em volta da tampa da rua
 	  • TunnelPose.Clods(relógio) -> { peças soltas }            a terra que voa da pá e do buraco (e, de vez em quando, um osso ou uma bota)
 	  • TunnelPose.Site(o quanto da obra, relógio) -> { ... }    o monte de terra, que cresce com a obra, e o cone
 	  • TunnelPose.Joints(caixa) -> Joints                       as juntas, medidas nas caixas dos rótulos: valem no modelo do Blender e nos blocos
@@ -174,7 +175,7 @@ end
 -- viagem para -Z); o da tampa do bueiro (a origem no asfalto, e -Z para onde a pessoa vai olhar)
 ---------------------------------------------------------------------
 
-local RIDE = { Hall = 0.62, Street = 2.2, Long = 2.6, Fast = 116, Sign = 9.5 }
+local RIDE = { Hall = 0.62, Street = 2.2, Long = 2.6, End = 2.95, Fast = 116, Sign = 9.5 } -- Long = o servidor devolve a pessoa; End = a câmera já é dela
 TunnelPose.RideTimes = RIDE
 TunnelPose.Piece = 12 -- o comprimento de um TunelTrecho
 -- os sons, na hora deles: { segundo, som, volume, velocidade }
@@ -215,16 +216,19 @@ local function far(u: number): number
 end
 TunnelPose.Far = far(1)
 
--- from = onde a pessoa estava, no quadro do alçapão (no chão); hips = a altura do quadril dela em pé
-function TunnelPose.Ride(t: number, from: Vector3, hips: number): Ride
+-- from = onde a pessoa estava, no quadro do alçapão (no chão; de longe, conta como se estivesse na beirada); hips = a altura do quadril dela em pé;
+-- zoom = a que distância a câmera dela fica: na rua, a cena acaba onde a câmera do jogo começa
+function TunnelPose.Ride(t: number, from: Vector3, hips: number, zoom: number?): Ride
 	if t < RIDE.Hall then -- pula no buraco, e a câmera mergulha atrás
 		local crouch, fly = hump(t, 0.02, 0.24), ramp(t, 0.17, RIDE.Hall)
 		local hole = Vector3.new(0.35, 0, 0.35)
+		local flat = Vector3.new(from.X, 0, math.max(from.Z, 1.2))
+		from = if flat.Magnitude > 4.2 then flat.Unit * 4.2 else flat
 		local y = 1.9 * math.sin(math.pi * math.min(1, fly * 1.5)) - 11 * math.max(0, fly - 0.52) ^ 1.3 * 2.2
 		local at = from:Lerp(hole, smooth(math.min(1, fly * 1.7))) + Vector3.new(0, y - 0.35 * crouch, 0)
 		local dive = smooth(ramp(t, 0.3, RIDE.Hall))
-		local eye = Vector3.new(-3.5, 3.4, 6.6):Lerp(Vector3.new(0.1, 1.7, 1.7), dive)
-		local aim = Vector3.new(0.2, 2.2, 0.4):Lerp(Vector3.new(0.34, -2, 0.1), dive)
+		local eye = Vector3.new(-5.2, 4.6, 7.6):Lerp(Vector3.new(-0.3, 3.1, 2.5), dive)
+		local aim = Vector3.new(0.3, 2.3, 0.9):Lerp(Vector3.new(0.34, -2, 0.2), dive)
 		return {
 			Phase = "Hall", Camera = CFrame.lookAt(eye, aim), Fov = mix(56, 74, dive), Floor = CFrame.new(at) * turn(0, 8 * (1 - fly), 0),
 			Body = if fly > 0 then blend(CROUCH, HANDS_UP, smooth(math.min(1, fly * 3))) else blend(STAND_UP, CROUCH, crouch), Spin = 0, Brake = 0, Flash = 0, U = 0,
@@ -245,22 +249,25 @@ function TunnelPose.Ride(t: number, from: Vector3, hips: number): Ride
 			body[name] = v
 		end
 		local lens = 66 + 20 * smooth(ramp(u, 0, 0.3)) - 22 * smooth(brake)
-		local eye = Vector3.new(1.5 * math.sin(u * 4.2), 4.75 - 0.25 * brake, -s + 6.9 - 1.4 * smooth(ramp(u, 0, 0.4)))
-		local mid = -RIDE.Fast * 0.45
+		-- a câmera vai um pouco para a direita dele: o túnel, o tatu e a placa aparecem pelo lado
+		local aside = smooth(ramp(u, 0.68, 0.88)) -- na chegada ela sai de trás da cabeça dele: a placa da parada aparece inteira
+		local eye = Vector3.new(1.0 + 0.45 * math.sin(u * 5) + 1.35 * aside, 4.3 + 0.35 * brake, -s + 6.9 - 1.2 * smooth(ramp(u, 0, 0.4)) + 0.6 * brake)
+		local stop = -far(1) - RIDE.Sign + 3.6
 		return {
-			Phase = "Tunnel", Camera = CFrame.lookAt(eye, Vector3.new(-0.3 * math.sin(u * 4.2), 2.7 + 0.5 * brake, -s - 9)) * turn(0, 0, 4.5 * math.sin(u * 5.6) * (1 - brake)), Fov = lens,
+			Phase = "Tunnel", Camera = CFrame.lookAt(eye, Vector3.new(0.5 - 0.3 * math.sin(u * 5) + 0.1 * aside, 2.9 + 0.45 * brake, -s - 9)) * turn(0, 0, 4.5 * math.sin(u * 5.6) * (1 - brake)), Fov = lens,
 			Floor = cart * CFrame.new(0, 1.02 - hips, 0.62), Body = body, Cart = cart, Spin = s / 0.4, Brake = brake * (1 - ramp(u, 0.96, 1)), Flash = 0.5 * (1 - ramp(u, 0, 0.1)), U = u,
-			-- o Doutor Tatu, na beira do trilho, acenando com a pá
-			Guide = CFrame.new(2.15, 0, mid) * turn(0, math.deg(math.atan2(-2.15, math.max(-6, (-s + 1) - mid))) + 180, 0),
+			-- o Doutor Tatu espera embaixo da placa, acenando com a pá
+			Guide = CFrame.new(2.2, 0, stop) * turn(0, math.deg(math.atan2(-2.2, -s - stop)) + 180, 0),
 			Wave = { ADx = 152 + 10 * math.sin(t * 16), ADz = 10, AEx = 140 + 24 * math.sin(t * 19), AEz = 16, HX = 6, Y = 0.35 * math.abs(math.sin(t * 10)), Tail = 24 * math.sin(t * 14) },
-			Sign = CFrame.new(0, 3.5, -far(1) - RIDE.Sign),
+			Sign = CFrame.new(0.2, 3.9, -far(1) - RIDE.Sign),
 		}
 	end
-	local k = ramp(t, RIDE.Street, RIDE.Long + 0.35)
-	local low, home = Vector3.new(2.6, 1.7, 6.4), Vector3.new(0, 6.4, 11.5)
-	local w = smooth(ramp(k, 0.45, 1))
+	-- a rua: de perto e de baixo, a tampa pula com ele, e a câmera sobe para o lugar dela
+	local head = Vector3.new(0, hips + 2.5, 0)
+	local home = head + Vector3.new(0, 0.34, 1).Unit * (zoom or 12)
+	local w = smooth(ramp(t, RIDE.Long + 0.02, RIDE.End))
 	return {
-		Phase = "Street", Camera = CFrame.lookAt(low:Lerp(home, w), Vector3.new(0, 1.1, 0):Lerp(Vector3.new(0, 3, 0), w)), Fov = mix(64, 70, w), Spin = 0, Brake = 0, Flash = 0.85 * (1 - ramp(t, RIDE.Street, RIDE.Street + 0.22)), U = 1,
+		Phase = "Street", Camera = CFrame.lookAt(Vector3.new(2.7, 1.6, 6.8):Lerp(home, w), Vector3.new(0, 1.5, 0):Lerp(head, w)), Fov = mix(64, 70, w), Spin = 0, Brake = 0, Flash = 0.85 * (1 - ramp(t, RIDE.Street, RIDE.Street + 0.22)), U = 1,
 	}
 end
 
@@ -287,6 +294,28 @@ function TunnelPose.Sparks(t: number, brake: number, u: number): { Extra }
 			local z = 14 - 34 * ((t * 2.7 + MalaPose.Hash(i * 3)) % 1)
 			table.insert(out, { Shape = "Cylinder", At = CFrame.new(math.cos(a) * 2.7, 2.9 + math.sin(a) * 2.1, -z) * turn(0, 90, 0), Size = Vector3.new(4.5, 0.05, 0.05), Color = 0xFFE9C4, Material = "Neon", Alpha = 1 - 0.45 * rush })
 		end
+	end
+	return out
+end
+
+-- na rua, antes de a tampa pular: as pedrinhas dançam em volta dela e a poeira sai pela beirada. No quadro da tampa
+function TunnelPose.Rumble(t: number): { Extra }
+	local out: { Extra } = {}
+	local fade = 1 - ramp(t, RIDE.Long, RIDE.Long + 0.2)
+	for i = 1, if fade > 0 then 14 else 0 do
+		local a, r = i * 2.4, MalaPose.Hash(i * 3)
+		local hop = math.abs(math.sin(t * (17 + 6 * r) + i))
+		table.insert(out, {
+			Shape = "Ball", At = CFrame.new(math.cos(a) * (1.75 + 0.5 * r), 0.08 + 0.55 * hop * (0.4 + r), math.sin(a) * (1.75 + 0.5 * r)), Size = Vector3.one * (0.12 + 0.14 * r) * fade,
+			Color = if i % 3 == 0 then 0x8A8EA3 else 0x8A5530,
+		})
+	end
+	for i = 1, if fade > 0 then 7 else 0 do
+		local a, u = i * 0.9, (t * 2.6 + MalaPose.Hash(i * 11)) % 1
+		table.insert(out, {
+			Shape = "Ball", At = CFrame.new(math.cos(a) * (1.4 + 1.1 * u), 0.2 + 0.7 * u, math.sin(a) * (1.4 + 1.1 * u)), Size = Vector3.one * (0.35 + 0.6 * u) * fade, Color = 0xCDB79A,
+			Alpha = 0.45 + 0.55 * u,
+		})
 	end
 	return out
 end

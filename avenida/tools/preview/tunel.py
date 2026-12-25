@@ -114,7 +114,7 @@ def main(args):
                           written(lid, [ux, uy - 0.03, uz - uh * 0.12, uw * 0.86, uh * 0.46], count, CREAM, True)]
         for row in data["rows"]:
             if row.get("sign") and not texts:
-                texts.append(written(mul(bench, row["sign"]), [0, 0, 0, 5, 0.9], mala.say("TUNNEL_STOP_%d" % stop), 0xFFFFFF))
+                texts.append(written(mul(bench, row["sign"]), [0, 0, 0, 4.4, 0.86], mala.say("TUNNEL_STOP_%d" % stop), 0xFFFFFF))
         world["texts"] = [*world.get("texts", []), *texts]
         most = max(len(f["lights"]) for f in frames)
         for f in frames:

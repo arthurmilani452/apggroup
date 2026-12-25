@@ -13,7 +13,8 @@
 	  Tunnel.State(player)           - { Level, Digging, Saves = { segundos que cada parada poupa }, Wait? } para o State; a obra vai também no atributo
 	                                   Tunnel do terreno (TunnelRules.Encode), que quem visita vê
 	  Tunnel.Make(deps)              - as mesmas regras com o perfil, o relógio e o corpo de fora (o spec do Lune usa falsos)
-	Para as telas: Remotes.Event "TunnelRide" { UserId, Model, Plot, Stop, Seconds } na partida e "TunnelEnd" { Stop, Arrived } para quem viajou.
+	Para as telas: Remotes.Event "TunnelRide" { UserId, Model, Plot, Stop, Seconds, To = o alto da tampa } na partida e "TunnelEnd" { Stop, Arrived }
+	para quem viajou.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -231,7 +232,9 @@ local function go(player: Player, stop: number, may: () -> boolean): boolean
 		end,
 	})
 	if ok then
-		Registry.Remotes.Event:FireAllClients("TunnelRide", { UserId = player.UserId, Model = player.Character, Plot = plot, Stop = stop, Seconds = C.Ride })
+		Registry.Remotes.Event:FireAllClients("TunnelRide", {
+			UserId = player.UserId, Model = player.Character, Plot = plot, Stop = stop, Seconds = C.Ride, To = mouth.Position + Vector3.new(0, mouth.Size.Y / 2, 0),
+		})
 	end
 	return ok
 end

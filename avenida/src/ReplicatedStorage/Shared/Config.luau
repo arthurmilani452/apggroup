@@ -4604,7 +4604,7 @@ Config.Tunnel = {
 	},
 	Rest = 20, Safe = 3,
 	Ride = 2.6, -- (s) a viagem: some no alçapão, aparece no bueiro
-	Jump = 1.3, -- (s) a hora da viagem em que o corpo muda de lugar; nesse instante o servidor confere tudo outra vez
+	Jump = 2.1, -- (s) a hora da viagem em que o corpo muda de lugar; nesse instante o servidor confere tudo outra vez, e a tela, no fim do túnel, troca a luz
 	Mouth = { 45, 0 }, -- onde a rua das casas encontra a avenida: a conta do "CHEGA X s ANTES" vai a pé por ali
 	Reach = 11, -- até tantos studs do alçapão o servidor deixa cavar e viajar (a tela oferece a menos: Prompt)
 	Prompt = 7.5,

@@ -292,6 +292,10 @@ end
 built.TunelTrecho = function(put)
 	put.On("Terra")
 	put.Box(SOIL, { 0, -0.32, 0 }, { 8, 0.6, 12.04 })
+	for _, s in { -1, 1 } do -- por fora, a terra é maciça: nenhuma fresta mostra o céu
+		put.Box(HOLE, { s * 6, 3, 0 }, { 0.6, 13, 12.04 })
+	end
+	put.Box(HOLE, { 0, 8.9, 0 }, { 12.6, 0.6, 12.04 })
 	-- as paredes: rolos de terra em volta, um pouco para dentro, um pouco para fora
 	for i = 0, 10 do
 		local a = math.rad(-14 + i * 20.8)
@@ -305,6 +309,13 @@ built.TunelTrecho = function(put)
 	end
 	for _, v in { { -3.05, 2.3, 4.9, 28, 0x55E3FF }, { -2.95, 2.0, 4.5, 58, 0x8FF0FF }, { 3.05, 1.6, -5.0, -34, 0xFF7BD5 }, { 2.95, 1.35, -4.6, -64, 0xFFA3E4 } } do
 		put.Ball(v[5], { v[1], v[2], v[3] }, { 0.32, 1.0, 0.32 }, { 0, 0, v[4] }, NEON)
+	end
+	-- torrões e raízes: a parede não é lisa
+	for i, v in { { -3.35, 1.3, 1.6, 1.5 }, { 3.4, 4.3, 3.6, 1.4 }, { -3.0, 4.7, -3.4, 1.3 }, { 3.35, 1.0, -1.4, 1.5 }, { -1.2, 6.1, 2.4, 1.6 }, { 1.9, 5.9, -2.2, 1.4 }, { -3.3, 3.0, -0.9, 1.1 } } do
+		put.Ball(({ CLAY, EARTH, 0x7A4828 })[i % 3 + 1], { v[1], v[2], v[3] }, { v[4], v[4] * 0.86, v[4] * 1.5 })
+	end
+	for i, v in { { -2.3, 5.6, 3.9, 24 }, { 2.5, 5.3, 1.9, -30 }, { 0.6, 6.0, -4.6, 8 } } do
+		put.Ball(0xC99A62, { v[1], v[2], v[3] }, { 0.17, 1.2 + 0.25 * i, 0.17 }, { 14, 0, v[4] })
 	end
 	put.Rod(CREAM, { 3.12, 3.7, 0.9 }, "Z", 0.9, 0.17)
 	for _, z in { 0.4, 1.4 } do

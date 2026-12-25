@@ -178,9 +178,9 @@ if ask.mode == "viagem" then
 			table.insert(row.lights, { lamp.X, lamp.Y, lamp.Z, 0xFFE9B0, 22, 1.8 })
 			-- a placa da parada
 			local sign = stage * r.Sign
-			put(row, "Cylinder", sign * CFrame.Angles(0, math.rad(90), 0), Vector3.new(0.3, 4.2, 4.2), colors[ask.stop], "SmoothPlastic", 0, true)
-			put(row, "Cylinder", sign * CFrame.new(0, 0, 0.12) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(0.3, 3.3, 3.3), 0xFFF4E2, "SmoothPlastic", 0, true)
-			put(row, "Block", sign * CFrame.new(0, 0, 0.24), Vector3.new(5.6, 1.2, 0.3), 0x20264F, "SmoothPlastic", 0, true)
+			put(row, "Cylinder", sign * CFrame.Angles(0, math.rad(90), 0), Vector3.new(0.3, 3.5, 3.5), colors[ask.stop], "SmoothPlastic", 0, true)
+			put(row, "Cylinder", sign * CFrame.new(0, 0, 0.12) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(0.3, 2.7, 2.7), 0xFFF4E2, "SmoothPlastic", 0, true)
+			put(row, "Block", sign * CFrame.new(0, 0, 0.24), Vector3.new(4.9, 1.1, 0.3), 0x20264F, "SmoothPlastic", 0, true)
 			row.sign = nums(sign * CFrame.new(0, 0, 0.45))
 		else
 			row.alone = true
