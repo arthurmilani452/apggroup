@@ -5,8 +5,8 @@
 	  CodePig.Ready()             ele está no mapa?
 	  CodePig.Frame()             o pé dele, com a frente (-Z) para o meio da praça
 	  CodePig.SetState(state)     o CodeRules.State: a plaquinha (o "!" de quem ainda não jogou hoje, ou quanto falta para a senha nova) e as janelas
-	  CodePig.Paint(i, sign?, mark?)   a janela i; sem desenho, o "?"
-	  CodePig.Flip(i, sign, mark) ela vira como plaquinha (Config.DailyCode.Scene.Flip s)
+	  CodePig.Paint(i, sign?, mark?)   a janela i; sem desenho, o "?"; só com a cor, um "certo"
+	  CodePig.Flip(i, sign?, mark?) ela vira como plaquinha (Config.DailyCode.Scene.Flip s)
 	  CodePig.Act(act, done?)     "Laugh", "Gulp" ou "Sneeze" (as contas no CodeRules.Pose); done() uma vez, no fim, também se ele for cortado
 	  CodePig.Rest()              para a cena agora e volta ao lugar
 	  CodePig.Hold(act, t)        parado no segundo t (as conferências e as fotos)
@@ -211,9 +211,10 @@ function CodePig.Paint(i: number, sign: number?, mark: number?)
 		window.Sign:Destroy()
 		window.Sign = nil
 	end
-	window.Ask.Visible = sign == nil
-	window.Card.BackgroundColor3 = if sign then CodeSign.Tint(mark) else rgb(L.Glass[1], L.Glass[2], L.Glass[3])
-	if sign then
+	local shown = sign ~= nil or mark ~= nil -- só a cor, sem o desenho: um "certo"
+	window.Ask.Visible = not shown
+	window.Card.BackgroundColor3 = if shown then CodeSign.Tint(mark) else rgb(L.Glass[1], L.Glass[2], L.Glass[3])
+	if shown then
 		window.Sign = CodeSign.Draw(window.Card, sign, { ZIndex = 2 })
 	end
 end
@@ -233,14 +234,15 @@ function CodePig.Flip(i: number, sign: number?, mark: number?)
 	task.delay(half, function()
 		if window.Turn == turn then
 			CodePig.Paint(i, sign, mark)
-			TweenService:Create(window.Card, TweenInfo.new(half, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, 1) }):Play()
 		end
+		TweenService:Create(window.Card, TweenInfo.new(half, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, 1) }):Play()
 	end)
 end
 
 -- de quem não está com a tela aberta: "?" até acabar, e a senha depois do fim (ela já sabe)
 local function rest(state: Rules.State?)
-	for i = 1, C.Slots do
+	for i, window in windows do
+		window.Turn += 1 -- fechou a tela com uma janela virando: ela não pinta por cima
 		local code = state and state.Over and state.Code
 		CodePig.Paint(i, if code then tonumber(string.sub(code, i, i)) else nil, if code then (if (state :: Rules.State).Won then 2 else 0) else nil)
 	end
