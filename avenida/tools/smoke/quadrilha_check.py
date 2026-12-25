@@ -456,6 +456,27 @@ local ok, err = pcall(function()
 	turn()
 	r.back = { gui.Title.Text, gui.Row1.PlayerName.Text .. " " .. gui.Row1.Value.Text, gui.Row1.Size == size, gui.Row1:FindFirstChild("GangBadge") == nil, gui.Row2.Visible }
 	task.cancel(watch)
+	-- para o estudo: o painel cheio, antes, no meio e depois da virada
+	local function picture(name) out.shots[name] = { w = 513, h = 385, lang = "pt", tree = round(dump(gui)) } end
+	local many, bands = {}, {}
+	for i, name in { "Bia_Relampago", "Duda", "Zeca", "ninafujona", "Caio", "TéoVeloz", "LiaDoPastel", "pipoca22", "Rafa", "Juju_BR" } do
+		many[i] = { Id = i, Name = name, Value = 482100 // (i * i) }
+	end
+	for i, look in { "Primos,Capivara,Capivara,5", "Bonde,Pastel,Pombo,1", "Turma,Bueiro,Gato,3", "Firma,Madrugada,Coroa,6", "Sindicato,Caramelo,Raio,2", "Galera,Coxinha,Coxinha,4", "Cla,Tatu,Tatu,7", "Liga,Bigode,Mascara,8", "Time,Chinelo,Porco,1", "Trupe,Soneca,Caveira,5" } do
+		bands[i] = { Id = "b" .. i, Look = look, Value = 460 - i * i * 4 }
+	end
+	publish("Week", many)
+	publish("Gangs", bands)
+	data:SetAttribute("Crown", "b1")
+	player:SetAttribute("Gang", "b1")
+	picture("painel_ladroes")
+	task.spawn(turn)
+	task.wait(0.52)
+	picture("painel_virando")
+	task.wait(1.4)
+	picture("painel_quadrilhas")
+	data:SetAttribute("Crown", "g2")
+	player:SetAttribute("Gang", "g2")
 
 	-- 2) a bandeira no portão, com cada cerca, e o emblema na placa
 	Workspace.Plots:Destroy()
