@@ -61,6 +61,7 @@ table.insert(SYSTEMS, "Robo")
 table.insert(SYSTEMS, "DailyCode")
 table.insert(SYSTEMS, "Cards") -- o cartão do ladrão: a marca de quem roubou por último na porta de cada loja. O Shops, o Hacker, a Missions, o Escape e o Carry o avisam
 table.insert(SYSTEMS, "Gangs") -- as quadrilhas: depois do Ranking, que cria a pasta onde o painel da praça lê
+table.insert(SYSTEMS, "Tomorrow") -- o amanhã: a mala da terceira entrega (o Carry chama) e os dias de quem volta
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -161,6 +162,9 @@ local function onPlayerAdded(player: Player)
 	if not profile.CanSave and not RunService:IsStudio() then
 		player:Kick(Locale.T("SAVE_FAILED_KICK"))
 		return
+	end
+	if Registry.Tomorrow then
+		step("Tomorrow.OnLoaded", Registry.Tomorrow.OnLoaded, player) -- é um dia novo para ele? Antes da Economy, que troca o LastSeen
 	end
 	if Registry.Economy then
 		step("Economy.OnLoaded", Registry.Economy.OnLoaded, player) -- farm offline (antes de qualquer save mexer no LastSeen)

@@ -5141,4 +5141,27 @@ Config.UI.Gang = {
 	Card = { W = 440, H = 176, Button = 66, Life = 30 }, -- o cartãozinho de convite (Life: quanto fica na tela, em s)
 }
 
+---------------------------------------------------------------------
+-- O AMANHÃ (Shared/TomorrowRules, Game/Tomorrow, StarterPlayerScripts/Tomorrow e TomorrowCard): sair do jogo já sabendo o que se ganha voltando
+---------------------------------------------------------------------
+-- A MALA DO AMANHÃ: quem faz a entrega número At da vida (ou a próxima, se já passou dela) ganha uma mala certa na oficina do Zé Gazua, uma vez
+-- por pessoa. Ela abre 12 h depois, com a pessoa fora, e nunca no mesmo dia: quem joga de manhã espera a virada de Brasília; antes das Dawn horas
+-- ainda é "a noite de ontem". O achado de dentro é escolhido na hora em que ela é dada (o primeiro que falta em Finds: os mais engraçados na
+-- frente, os de cristal por último, para não gastar o melhor da coleção) e aparece desde já na tela: não há sorteio, é uma promessa.
+-- A CONTA (25/12, simulador de horas, não medida com gente): está no relatório da frente. Mudou um número? Refaça
+Config.Malas.Extra = { "Amanha" } -- as que não saem do sorteio (o número delas no atributo do terreno vem depois das quatro)
+Config.Malas.Kinds.Amanha = { Locks = 1, Time = 43200, Minutes = 8, Floor = 2, Find = 1, FindMinutes = 1, FindFloor = 0.5 }
+Config.Models.MalaAmanha = 0
+Config.Tomorrow = {
+	At = 3, Kind = "Amanha", Dawn = 5,
+	Finds = { "PatoReal", "DentaduraDeOuro", "CanecaDoChefe", "MeiaDaSorte", "PerucaDoPrefeito", "ChuleEngarrafado", "CoxinhaDeDiamante", "OvoFritoDeCristal" },
+	-- o bilhete: aparece sozinho uma vez por entrada, depois de uma entrega, com After segundos de jogo. Settle = a tela tem de estar livre por tanto
+	-- tempo; Wait = até quando ele espera por isso (s; depois fica para a próxima entrega); Stay = quanto fica
+	Note = { After = 480, Stay = 5, Settle = 0.8, Wait = 25, Tick = 0.25 },
+	Gift = { Stay = 9, Wait = 60 }, -- o cartão da mala do amanhã, na hora em que ela é dada: quanto fica (dá para fechar antes) e até quando espera a tela livre
+	-- a volta: Gap = depois do primeiro cartão, quanto o próximo espera (s) se a pessoa não for até ele pela linha do próximo prêmio
+	Back = { Gap = 75, Hello = 4.5, Wait = 40 },
+	Event = "mala_do_amanha", EventBack = "voltou", -- Analytics (o valor de "voltou" é o dia da pessoa)
+}
+
 return Config

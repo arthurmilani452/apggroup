@@ -1,8 +1,10 @@
 --[[
 	MalaRules: as contas das malas trancadas (Config.Malas), sem Roblox (o Lune testa). Quem sorteia, guarda, abre e paga é o servidor
 	(Game/Malas); a tela só mostra. A mala viaja no registro do malote (o `m` do Game/Carry): m.Mala = "Rara".
-	`state` é o campo Malas do save: { List = { { Slot, Kind, Ready } }, Dry, Given, Found = { [achado] = true } }; Ready = o segundo Unix em
-	que ela abre (o relógio do servidor: o tempo corre com a pessoa fora). `rand` devolve um número de 0 a 1 (o teste usa um falso).
+	`state` é o campo Malas do save: { List = { { Slot, Kind, Ready, Find? } }, Dry, Given, Found = { [achado] = true } }; Ready = o segundo Unix
+	em que ela abre (o relógio do servidor: o tempo corre com a pessoa fora). `rand` devolve um número de 0 a 1 (o teste usa um falso).
+	Só a mala do amanhã (Config.Malas.Extra) tem Find, o achado prometido, e só ela espera na mão do Zé (Slot 0) quando a bancada está cheia: desce
+	sozinha para o primeiro lugar que vagar.
 	  MalaRules.Clean(state)                            - o que veio do save, sem nada torto (sempre uma tabela nova e completa)
 	  MalaRules.Once(golpes, m, agora)                  - é o primeiro malote deste golpe? Só ele sorteia. `golpes` = { [lugar] = até quando }, um por
 	                                                      pessoa (na memória do servidor). O golpe acaba quando o malote chega em casa (Home) ou
@@ -14,11 +16,13 @@
 	  MalaRules.Back(state, m)                          - ela sumiu e ninguém ficou com ela: a conta de quem a ganhou volta (m.MalaStart, m.MalaDry)
 	  MalaRules.Deliver(state, m, userId, agora)        - o malote chegou em casa: guarda a mala no primeiro lugar livre e devolve
 	                                                      { Kind, Slot, Ready, Time } ({ Kind, Full = true } se não coube), ou nil sem mala
+	  MalaRules.Give(state, mala, hora, achado?)        - dá uma que não veio de roubo (a do amanhã): { Kind, Slot, Ready, Find? }
 	  MalaRules.Open(state, lugar, agora, renda, zona, rand) - abre: { Kind, Slot, Money, Extra, Find?, New, Rich, All } ou (nil, motivo)
 	  MalaRules.Free(state) / At(state, lugar)          - o primeiro lugar livre; a mala de um lugar
 	  MalaRules.Money(mala, renda, zona) / FindMoney(raridade, renda, zona)   - quanto vale a mala, e o prêmio de um achado novo (dólares inteiros)
 	  MalaRules.Zone(armas)                             - a zona da arma dela (a mesma conta das missões do dia)
-	  MalaRules.Best(achados, mala)                     - os que ela pode trazer agora: os mais raros que faltam, até a raridade dela
+	  MalaRules.Best(achados, mala, menos?)             - os que ela pode trazer agora: os mais raros que faltam, até a raridade dela (menos = os prometidos)
+	  MalaRules.Promised(state)                         - { [achado] = true }: os que uma mala da bancada já prometeu
 	  MalaRules.Golden(achados) / Count(achados)        - tem os oito?; quantos tem
 	  MalaRules.Encode(state) / Decode(texto)           - o que aparece na bancada, num atributo do terreno (quem visita também vê)
 	  MalaRules.Next(state)                             - a que abre primeiro (ou a que já abriu): é dela o número na placa da bancada
@@ -31,15 +35,21 @@ local ShopBook = require(script.Parent.ShopBook)
 
 local MalaRules = {}
 
-export type Mala = { Slot: number, Kind: string, Ready: number }
+export type Mala = { Slot: number, Kind: string, Ready: number, Find: string? }
 export type State = { List: { Mala }, Dry: number, Given: number, Found: { [string]: boolean } }
 export type Draw = { Kind: string, Start: number?, Dry: number } -- Dry = quantas entregas sem mala havia antes desta
-export type Got = { Kind: string, Slot: number?, Ready: number?, Time: number?, Full: boolean? }
+export type Got = { Kind: string, Slot: number?, Ready: number?, Time: number?, Full: boolean?, Find: string? }
 export type Prize = { Kind: string, Slot: number, Money: number, Extra: number, Find: string?, New: boolean, Rich: boolean, All: boolean }
 
 local C = Config.Malas
 local RANK: { [string]: number } = {}
-for i, kind in C.Order do
+local KINDS: { string } = table.clone(C.Order) -- as do sorteio e, depois delas, as que só o jogo dá
+local EXTRA: { [string]: boolean } = {}
+for _, kind in C.Extra do
+	table.insert(KINDS, kind)
+	EXTRA[kind] = true
+end
+for i, kind in KINDS do
 	RANK[kind] = i
 end
 local FIND: { [string]: number } = {} -- o lugar de cada achado na lista (e o gancho dele no painel)
@@ -47,6 +57,7 @@ for i, find in C.Finds do
 	FIND[find.Id] = i
 end
 MalaRules.Rank = RANK
+MalaRules.Kinds = KINDS
 MalaRules.Hook = FIND
 
 -- um número de verdade; o resto (nil, texto, NaN, infinito) vira `other`
@@ -80,6 +91,15 @@ function MalaRules.At(state: State, slot: any): (Mala?, number?)
 	return nil, nil
 end
 
+-- a que esperava na mão do Zé desce para o lugar que vagou
+local function seat(state: State)
+	local held = MalaRules.At(state, 0)
+	local slot = if held then MalaRules.Free(state) else nil
+	if held and slot then
+		held.Slot = slot
+	end
+end
+
 function MalaRules.Clean(raw: any): State
 	local box = if type(raw) == "table" then raw else {}
 	local state: State = {
@@ -93,15 +113,29 @@ function MalaRules.Clean(raw: any): State
 			state.Found[find.Id] = true
 		end
 	end
-	for _, one in if type(box.List) == "table" then box.List else {} do
-		if #state.List < C.Slots and type(one) == "table" and C.Kinds[one.Kind] then
-			-- sem lugar, ou com o de outra: vai para o primeiro livre. Hora estragada: já pode abrir
-			local slot = number(one.Slot, 0)
-			if slot < 1 or slot > C.Slots or slot % 1 ~= 0 or MalaRules.At(state, slot) then
-				slot = MalaRules.Free(state) :: number
-			end
-			table.insert(state.List, { Slot = slot, Kind = one.Kind, Ready = number(one.Ready, 0) })
+	local held = {}
+	local function add(one: any)
+		-- sem lugar, ou com o de outra: vai para o primeiro livre (a do amanhã, com a bancada cheia, para a mão do Zé). Hora estragada: já pode abrir
+		local extra = EXTRA[one.Kind]
+		local slot: number? = number(one.Slot, 0)
+		if slot < 1 or slot > C.Slots or slot % 1 ~= 0 or MalaRules.At(state, slot) then
+			slot = MalaRules.Free(state) or (if extra and not MalaRules.At(state, 0) then 0 else nil)
 		end
+		if slot then
+			table.insert(state.List, { Slot = slot, Kind = one.Kind, Ready = number(one.Ready, 0), Find = if extra and FIND[one.Find] then one.Find else nil })
+		end
+	end
+	for _, one in if type(box.List) == "table" then box.List else {} do
+		if type(one) == "table" and C.Kinds[one.Kind] then
+			if EXTRA[one.Kind] and one.Slot == 0 then
+				table.insert(held, one) -- as outras escolhem primeiro
+			else
+				add(one)
+			end
+		end
+	end
+	for _, one in held do
+		add(one)
 	end
 	return state
 end
@@ -212,6 +246,12 @@ function MalaRules.Deliver(state: State, m: any, userId: number, now: number): G
 	return { Kind = m.Mala, Slot = slot, Ready = now + time, Time = time }
 end
 
+function MalaRules.Give(state: State, kind: string, ready: number, find: string?): Got
+	local slot = MalaRules.Free(state) or 0
+	table.insert(state.List, { Slot = slot, Kind = kind, Ready = ready, Find = find })
+	return { Kind = kind, Slot = slot, Ready = ready, Find = find }
+end
+
 ---------------------------------------------------------------------
 -- Quanto vale e o que sai
 ---------------------------------------------------------------------
@@ -242,11 +282,21 @@ function MalaRules.FindMoney(kind: string, income: number, zone: number): number
 	return worth(def.FindMinutes, def.FindFloor, income, zone)
 end
 
-function MalaRules.Best(found: any, kind: string): { { Id: string, Kind: string } }
+function MalaRules.Promised(state: State): { [string]: boolean }
+	local set = {}
+	for _, one in state.List do
+		if one.Find then
+			set[one.Find] = true
+		end
+	end
+	return set
+end
+
+function MalaRules.Best(found: any, kind: string, but: { [string]: boolean }?): { { Id: string, Kind: string } }
 	local list = {}
 	for rank = RANK[kind] or 0, 1, -1 do
 		for _, find in C.Finds do
-			if find.Kind == C.Order[rank] and not (type(found) == "table" and found[find.Id]) then
+			if find.Kind == C.Order[rank] and not (type(found) == "table" and found[find.Id]) and not (but and but[find.Id]) then
 				table.insert(list, find)
 			end
 		end
@@ -279,9 +329,11 @@ function MalaRules.Open(state: State, slot: any, now: number, income: number, zo
 		return nil, "MALA_WAIT"
 	end
 	table.remove(state.List, index)
+	seat(state)
 	local prize: Prize = { Kind = one.Kind, Slot = one.Slot, Money = MalaRules.Money(one.Kind, income, zone), Extra = 0, Find = nil, New = false, Rich = false, All = false }
 	if rand() < C.Kinds[one.Kind].Find then
-		local best = MalaRules.Best(state.Found, one.Kind)
+		local promised = if one.Find and not state.Found[one.Find] then C.Finds[FIND[one.Find]] else nil
+		local best = if promised then { promised } else MalaRules.Best(state.Found, one.Kind, MalaRules.Promised(state))
 		if #best > 0 then
 			local find = best[math.min(#best, 1 + math.floor(rand() * #best))]
 			state.Found[find.Id] = true
@@ -298,12 +350,14 @@ end
 -- O texto do terreno e o relógio
 ---------------------------------------------------------------------
 
--- "1:2:1798100000;3:4:1798143200|01000010": lugar, mala (na ordem do Order) e a hora de cada uma; depois, um algarismo por achado
+-- "1:2:1798100000;3:5:1798143200:4|01000010": lugar (0 = na mão do Zé), mala (na ordem do Kinds), a hora e, na do amanhã, o número do achado
+-- prometido; depois, um algarismo por achado
 function MalaRules.Encode(state: any): string
 	local clean = MalaRules.Clean(state)
 	local malas, finds = {}, {}
 	for _, one in clean.List do
-		table.insert(malas, one.Slot .. ":" .. RANK[one.Kind] .. ":" .. string.format("%d", math.max(0, math.floor(one.Ready))))
+		local promise = if one.Find then ":" .. FIND[one.Find] else ""
+		table.insert(malas, one.Slot .. ":" .. RANK[one.Kind] .. ":" .. string.format("%d", math.max(0, math.floor(one.Ready))) .. promise)
 	end
 	for i, find in C.Finds do
 		finds[i] = if clean.Found[find.Id] then "1" else "0"
@@ -314,10 +368,11 @@ end
 function MalaRules.Decode(text: any): State
 	local state: State = { List = {}, Dry = 0, Given = 0, Found = {} }
 	local malas, finds = string.match(if type(text) == "string" then text else "", "^([%d:;]*)|(%d*)$")
-	for slot, rank, ready in string.gmatch(malas or "", "(%d+):(%d+):(%d+)") do
-		local kind, place = C.Order[tonumber(rank) :: number], tonumber(slot) :: number
-		if kind and place >= 1 and place <= C.Slots and not MalaRules.At(state, place) then
-			table.insert(state.List, { Slot = place, Kind = kind, Ready = tonumber(ready) :: number })
+	for slot, rank, ready, promise in string.gmatch(malas or "", "(%d+):(%d+):(%d+):?(%d*)") do
+		local kind, place = KINDS[tonumber(rank) :: number], tonumber(slot) :: number
+		if kind and place >= (if EXTRA[kind] then 0 else 1) and place <= C.Slots and not MalaRules.At(state, place) then
+			local find = if EXTRA[kind] then C.Finds[tonumber(promise) or 0] else nil
+			table.insert(state.List, { Slot = place, Kind = kind, Ready = tonumber(ready) :: number, Find = if find then find.Id else nil })
 		end
 	end
 	table.sort(state.List, function(a, b)

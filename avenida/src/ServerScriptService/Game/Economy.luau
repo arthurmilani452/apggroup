@@ -127,6 +127,7 @@ function Economy.Snapshot(player: Player): any
 		Revenge = if Registry.Revenge then Registry.Revenge.State(player) else nil, -- { Count, List }: quem está marcado e desde quando paga
 		Code = if Registry.DailyCode then Registry.DailyCode.State(player) else nil, -- a senha do dia (CodeRules.State): as cores, nunca a senha antes do fim
 		Mark = if Registry.Cards then Registry.Cards.State(player) else nil, -- { Style, Own, Have, Zones }: o cartão do ladrão
+		Tomorrow = if Registry.Tomorrow then Registry.Tomorrow.State(player) else nil, -- { Days, Back, Gift, Night, Turn }: o que ele ganha voltando amanhã
 	}
 end
 
