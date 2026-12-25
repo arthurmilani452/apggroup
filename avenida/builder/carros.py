@@ -19,8 +19,10 @@ STEP = 0.25  # de quanto em quanto se procura o lugar
 TURNS = ((0.0, 6.0), (90.0, 2.0))  # (giro a mais, até quantos studs do lugar de hoje): como estava; e atravessado
 HEIGHT = 3.75  # a altura do carro mais alto, na escala 1 (models.json)
 SEED = 112  # a semente dos tons das peças em blocos (common.reseed; veja common.PART_SEEDS)
-# o chão que não é lugar de carro parado: a pista e a pintura dela, a calçada, o meio-fio e as ruazinhas das casinhas
-STREET = {"Avenue", "Apron", "Sidewalk", "Curb", "CurbRound", "Zebra", "Lane"}
+# o chão que não é lugar de carro parado: a pista e a pintura dela, a calçada, o meio-fio, as ruazinhas das casinhas e a travessa inteira, com o fim
+# dela (travessas.py)
+STREET = {"Avenue", "Apron", "Sidewalk", "Curb", "CurbRound", "Zebra", "Lane", "SideStreet", "CornerWalk", "SquareRing", "SquareEdge", "SquareFloor",
+          "SquareWalk", "SandDrift", "DirtRoad", "DirtTip", "SeaDeckTip"}
 GROUND = STREET | {"Ruazinha", "Manhole"}
 
 

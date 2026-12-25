@@ -324,7 +324,7 @@ def crosswalk(parent, n, x, z, ry, side_street=False):
     """A faixa de pedestre: a da avenida (RuaFaixa, de sarjeta a sarjeta) ou a da boca da travessa (RuaFaixaRua); a gasta nas zonas mais batidas."""
     m = Inst("Model", "Crosswalk")
     strip, _ = _bits(m, x, z, ry)
-    count, wide, half, deep = (3, 2.8, 6.2, 7.0) if side_street else (8, 3.4, 22.4, 9.0)
+    count, wide, half, deep = (4, 2.2, 6.2, 7.0) if side_street else (11, 2.8, 22.4, 9.0)  # as listras do modelo (art/blender/RuaNova.py)
     step = (2 * half - wide) / (count - 1)
     for i in range(count):
         strip("Zebra", 0, -half + wide / 2 + step * i, ROAD + 0.025, deep, 0.05, wide, (245, 245, 240))
@@ -515,7 +515,10 @@ def _dust(m, n, x, side, end, ids):
         ry, u = (4.0, -5.0, 9.0)[i] * turn, (0.0, 0.8, -0.9)[i]
         z, top, wide = side * (a - 1.0 + step * (i + 0.5)), 0.08 - 0.04 * i, 12.6 - 2.4 * i
         kw = dict(exact=True, shadow=False)
-        D(m, "DirtRoad", x + u, top - 0.15, z, wide, 0.3, step + 5.0, DIRT[i], "Ground", ry=ry, **kw)
+        D(m, "DirtRoad", x + u, top - 0.15, z, wide, 0.3, step + 1.0, DIRT[i], "Ground", ry=ry, **kw)
+        # a ponta de cada pedaço é redonda: a estrada faz a curva e acaba sem canto
+        tip = frame(x + u, z, ry)(0.0, side * (step + 1.0) / 2)
+        C(m, "DirtTip", tip[0], top - 0.16, tip[1], 0.3, wide - 0.1, DIRT[i], "Ground", **kw)
         if i < 2:  # os dois trilhos de roda, mais escuros
             L = frame(x + u, z, ry)
             for k in (-1, 1):
