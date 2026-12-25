@@ -91,7 +91,7 @@ function StartRules.Trail(from: Point, to: Point): { Point }
 		local side = if i < C.Notes - 1 then C.Sway * math.sin(i * math.pi / 2) else 0
 		for _, near in { d - gap / 2, d + gap / 2 } do
 			local _, _, vx, vz = RouteRules.At(path, near)
-			if not (vx and vz) or ux * vx + uz * vz < 0.98 then
+			if not (vx and vz) or ux * vx + uz * vz < 0.985 then -- mais de 10 graus: é curva (a boca da avenida tem 11)
 				side = 0
 			end
 		end

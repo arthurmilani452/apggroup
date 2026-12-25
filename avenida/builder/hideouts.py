@@ -96,7 +96,8 @@ def build_hideouts(m, solid, walkways, police_folder):
     parts = world._walk_parts([m, police_folder, *solid])
     ground = world.FLOOR
     # o que o arbusto não pode encostar: o que passa do degrau, e as pistas dos pedestres
-    obstacles = _around(shape for p, shape, _ in parts if shape[-1] > ground + world.WALK["step"] and shape[-2] < ground + 6.0)
+    sand = [world._walk_shape(p) for p in next(c for c in m.children if c.name == "Critters").children if p.name == "Areia"]  # dos caranguejos
+    obstacles = _around([shape for p, shape, _ in parts if shape[-1] > ground + world.WALK["step"] and shape[-2] < ground + 6.0] + sand)
     roofs = _around(shape for p, shape, _ in parts if ground + 6.0 <= shape[-2] < ground + SKY)
     lanes = _around(world._walk_shape(p) for p in walkways.children)
     doors = [(shops.center_x(sid), shops.SIDE[sid]) for sid in common.SHOPS]

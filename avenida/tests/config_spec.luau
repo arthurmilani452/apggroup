@@ -93,10 +93,10 @@ return function(t)
 	}, "Invasion")
 	-- 7.1 / 7.2 Estabelecimentos ligados (Start, Hold, Money, Reopen) e alarme de 30 s
 	pin(C.Shops.Pastelaria, { Start = 150, Hold = 3, Money = 60, Reopen = 20, Weapon = "Soco" }, "Shops.Pastelaria")
-	pin(C.Shops.Quiosque, { Start = 350, Hold = 4, Money = 300, Reopen = 40, Weapon = "Chinelo" }, "Shops.Quiosque")
-	pin(C.Shops.Posto, { Start = 550, Hold = 6, Money = 1500, Reopen = 60, Weapon = "TacoMadeira" }, "Shops.Posto")
-	pin(C.Shops.Eletronicos, { Start = 750, Hold = 8, Money = 8000, Reopen = 90, Weapon = "PeDeCabra" }, "Shops.Eletronicos")
-	pin(C.Shops.Joalheria, { Start = 950, Hold = 10, Money = 40000, Reopen = 120 }, "Shops.Joalheria")
+	pin(C.Shops.Quiosque, { Start = 430, Hold = 4, Money = 300, Reopen = 40, Weapon = "Chinelo" }, "Shops.Quiosque")
+	pin(C.Shops.Posto, { Start = 670, Hold = 6, Money = 1500, Reopen = 60, Weapon = "TacoMadeira" }, "Shops.Posto")
+	pin(C.Shops.Eletronicos, { Start = 910, Hold = 8, Money = 8000, Reopen = 90, Weapon = "PeDeCabra" }, "Shops.Eletronicos")
+	pin(C.Shops.Joalheria, { Start = 1150, Hold = 10, Money = 40000, Reopen = 120 }, "Shops.Joalheria")
 	t.check(type(C.Alarm) == "table", "Config.Alarm existe")
 	t.eq(C.Alarm and C.Alarm.Duration, 30, "Alarm.Duration")
 	-- "dentro do cercado" exige passar da face de dentro do cercado por pelo menos 1,5 stud (portão por fora não conta)
@@ -136,5 +136,5 @@ return function(t)
 	end
 	pin(C.Upgrades.Stamina, { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4 }, "Upgrades.Stamina")
 	-- 4 Mapa
-	pin(C.Map, { PlazaRadius = 45, PlotWidth = 60, PlotDepth = 70, PlotCount = 7, AvenueLength = 1600, AvenueWidth = 36, ZoneLength = 200, ZoneWidth = 240, ZoneCount = 8, ActiveZones = 5 }, "Map")
+	pin(C.Map, { PlazaRadius = 45, PlotWidth = 60, PlotDepth = 70, PlotCount = 7, AvenueLength = 1920, AvenueWidth = 48, ZoneLength = 240, ZoneWidth = 262, ZoneCount = 8, ActiveZones = 5 }, "Map")
 end
