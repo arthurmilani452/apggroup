@@ -65,7 +65,9 @@ DISTANCE |= {"CofraoPorta": None, "CofraoFuradeira": None, "CofraoPilha": None, 
              "CofraoParede": 15, "CofraoTubo": 15, "CofraoRelogio": 15}
 # ---- fim do Banco Cofrão por dentro
 # ---- o cartão e a quadrilha (Desenhos.py): já nascem leves
-DISTANCE |= {"PisoPraca": None, "BancoPraca": 15, "CaminhoPraca": None}  # a praça nova (PracaNova.py): o chão já nasce leve, e a junta das pedras é menor que a tolerância
+# a praça nova (PracaNova.py): o chão já nasce leve, e a junta das pedras é menor que a tolerância. O PisoPraca vem antes de tudo (vale o primeiro
+# começo de nome que bate, e há um "Piso" das lojas): sem isso as ondas do calçadão perdiam pontos e ficavam com quina
+DISTANCE = {"PisoPraca": None} | DISTANCE | {"BancoPraca": 15, "CaminhoPraca": None}
 DISTANCE |= {"PlacaCartao": None, "BandeiraQuadrilha": None}
 # ---- fim do cartão e da quadrilha
 DISTANCE |= {"CartazProcurado": None, "CarimboGigante": None, "MarcaCarimbo": None}  # a vingança (Vinganca.py): no portão se chega de pertinho
