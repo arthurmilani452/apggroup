@@ -270,7 +270,7 @@ local ok, err = xpcall(function()
 	local moved, clear = 0, true
 	for p, was in home do
 		moved += 1
-		if math.abs(p.Position.Z) < 4.6 and p.Position.X > 1037.9 then clear = false end
+		if math.abs(p.Position.Z) < 4.6 and p.Position.X > L.Gate.X - 5.1 then clear = false end
 	end
 	r.cones = { moved, clear }
 	local gap = 0

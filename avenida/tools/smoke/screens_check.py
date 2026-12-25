@@ -691,7 +691,8 @@ task.spawn(function() ok, err = pcall(function()
 	-- o cabeçalho tira o museu do lugar: aqui basta o pedestal dele, onde a rota chega
 	local big, museum, pedestal = Instance.new("Folder"), Instance.new("Model"), Instance.new("Part")
 	big.Name, museum.Name, pedestal.Name = "BigHeists", "MuseuSol", "Register"
-	pedestal.Anchored, pedestal.CFrame = true, CFrame.new(560, 3, -41)
+	local sun = HeistBook.Find("MuseuSol").At
+	pedestal.Anchored, pedestal.CFrame = true, CFrame.new(sun.X, 3, sun.Z)
 	pedestal.Parent, museum.Parent, big.Parent = museum, big, Workspace
 	-- as lojinhas: a pasta que o mapa novo traz, só com o caixa de cada uma
 	local little = Workspace:FindFirstChild("SmallShops") or Instance.new("Folder")
