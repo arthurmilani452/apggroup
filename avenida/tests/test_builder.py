@@ -1611,7 +1611,7 @@ def test_open_front_doors_leave_the_shop_free(tmp_path):
     para fora) deixam a passagem da porta com pelo menos 14 studs, não tapam a linha da câmera da revelação até o caixa e,
     mesmo se colidissem, os seguranças ainda chegam ao caixa, às vitrines, aos fundos e ao ponto do reforço."""
     assert _door_config() == {"Swing": 0.4, "Angle": 95, "AutoClose": 20, "AutoCloseRadius": 10, "PushDelay": 0.8,
-                              "TutorialReach": 20}  # a do tutorial abre de longe para quem chega correndo (o começo)
+                              "TutorialReach": 24}  # a do tutorial abre de longe para quem chega correndo (o começo, a 36 studs/s)
     ws = _workspace(tmp_path)
     for sid, shop in _kids(_kids(ws)["Shops"]).items():
         u0, u1, _, d0, d1 = _door_gap(shop)
@@ -2373,7 +2373,7 @@ def test_neon_blade_signs_stay_blocks(tmp_path):
     mp = _kids(ws)["Map"]
     towers = [h for h in _anchored(mp, {"NeonTower"})]
     blades = [(p, holder) for p, holder in _anchor_of(mp) if _name(p) == "BladeSign"]
-    assert len(blades) >= 4, len(blades)
+    assert len(blades) == 2, len(blades)  # eram 6: desde 25/12, no máximo um letreiro forte por fachada (builder/neon_chao.py)
     for p, holder in blades:
         assert holder is not None and _attrs(holder)["Model3D"] == "LetreiroNeon", _pos(p)
         assert p.find("Item[@class='SurfaceGui']") is not None

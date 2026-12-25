@@ -333,10 +333,11 @@ def test_block_sign_leaves_with_the_blocks(mapa):
 
 
 def test_part_count_per_shop(mapa):
-    """Cada lojinha tem no máximo 46 peças, com a base da lâmpada de alarme (o mapa inteiro tem teto, test_part_budget)."""
+    """Cada lojinha tem no máximo 56 peças, com a base da lâmpada de alarme (o mapa inteiro tem teto, test_part_budget). Eram 46: a sala, o
+    balcão e o que se mexe entraram em três âncoras, cada uma com o ponto dela, a versão em blocos e o que colide."""
     _, _, models, _ = mapa
     counts = {sid: sum(1 for p in _walk(models[sid]) if p.get("class") in PART_CLASSES) for sid in IDS}
-    assert max(counts.values()) <= 46, counts
+    assert max(counts.values()) <= 56, counts
 
 
 def test_models_follow_the_contract():
@@ -344,7 +345,7 @@ def test_models_follow_the_contract():
     from test_blender_models import rows
     stats = rows()
     names = small.max_triangles()
-    assert len(names) == 5 * 7
+    assert len(names) == 5 * 7 + sum(len(small.rooms(sid)) for sid in IDS)
     for name, limit in names.items():
         if name in stats:
             assert stats[name]["triangles"] <= limit, (name, stats[name]["triangles"], limit)
@@ -368,3 +369,97 @@ def test_moving_parts_match_the_models(mapa):
         if name in stats:
             moving = set(stats[name].get("spin_axes") or {}) - {"Item"}
             assert moving == set(small.MOVES.get(name, ({},))[0]), (name, moving)
+
+
+# ---------------------------------------------------------------------------------------------------- a sala, o balcão e o que se mexe
+
+QUOTA = dict(Sala=5500, Mesao=1500, Vivo=900)  # triângulos por loja (o Vivo é a soma dos que ela tiver)
+COUNTER = ((0.0, 1.45, small.REGISTER_D), (8.0, 2.9, 3.0))  # o balcão que colide: centro (u, y, d) e tamanho, os de sempre
+TOP = ((0.0, 3.05, small.REGISTER_D), (8.6, 0.3, 3.2))  # e o tampo dele
+
+
+def _rooms(shop):
+    """{nome do modelo: o Model} das âncoras de dentro da lojinha (Sala, Mesao e Vivo)."""
+    out = {}
+    for m in shop.findall("Item"):
+        name = _attrs(m).get("Model3D", "") if m.get("class") == "Model" else ""
+        if name.startswith(tuple(QUOTA)):
+            out[name] = m
+    return out
+
+
+def _frame(sid, lo, hi):
+    """(centro, tamanho) de uma caixa do mundo no frame da loja (u, y, d)."""
+    s = small.SHOPS[sid]["side"]
+    c = [(a + b) / 2 for a, b in zip(lo, hi)]
+    return (s * (c[0] - small.center_x(sid)), c[1] - small.Y0, s * c[2] - small.EDGE), tuple(b - a for a, b in zip(lo, hi))
+
+
+def _same(box, want):
+    return all(abs(a - b) < 1e-6 for got, exp in zip(box, want) for a, b in zip(got, exp))
+
+
+def test_room_counter_and_mover_have_their_own_anchors(mapa):
+    """Cada lojinha tem a Sala, o Mesao e o Vivo, todos com a origem no piso, no meio da parede da frente, olhando a rua. Os dois primeiros
+    só aparecem de perto (CullAt) e não têm peça que se mexe; o que se mexe fica no Vivo, que nunca some."""
+    _, _, models, _ = mapa
+    for sid in IDS:
+        s = small.SHOPS[sid]["side"]
+        rooms = _rooms(models[sid])
+        assert set(rooms) == set(small.rooms(sid)) and {f"{k}{sid}" for k in QUOTA} <= set(rooms), (sid, set(rooms))
+        for kind, most in QUOTA.items():
+            limits = [t for name, t in small.max_triangles().items() if name.startswith(kind + sid)]
+            assert limits and sum(limits) == most, (sid, kind, limits)
+        for name, model in rooms.items():
+            attrs, ghost = _attrs(model), _child(model, "Anchor")
+            assert _pos(ghost) == pytest.approx((small.center_x(sid), small.Y0, s * small.EDGE)), name
+            assert float(_prop(ghost, "CFrame").find("R22").text) == pytest.approx(s), name
+            moving = {k[6:] for k in attrs if k.startswith("Pivot_")}
+            # a vitrine do balcão da Padaria: vidro quase limpo, porque a graça são os bolos lá atrás
+            assert attrs["Alpha_Vidro"] == (0.8 if name == "MesaoPadaria" else interiors.GLASS_ALPHA["Vidro"]), name
+            if name.startswith("Vivo"):
+                assert "CullAt" not in attrs and moving and "Spin" in attrs, name
+                assert attrs["Spin"].split(":")[0] in moving, name
+            else:
+                assert attrs["CullAt"] == interiors.CULL_AT and not moving, name
+
+
+def test_blocks_inside_leave_with_the_model(mapa):
+    """Sem o modelo, cada âncora de dentro mostra os blocos dela (o tapete, o tampo, a frente do balcão...); com ele, o Swaps apaga todos
+    os que não colidem. Nada fora do lugar: o que colide na Sala encosta numa parede (até 2,6 para dentro) e deixa 3,5 studs livres em volta
+    do balcão e dos pedestais; no Mesao, só o tampo de sempre; no Vivo, nada."""
+    _, _, models, _ = mapa
+    for sid in IDS:
+        stands = [(u, d) for _, u, d in small.SPOTS]
+        assert len(_rooms(models[sid])) >= len(QUOTA), sid
+        for name, model in _rooms(models[sid]).items():
+            blocks = [b for b in _parts(model) if b[0] != "Anchor"]
+            assert any(n != "Hitbox" for n, *_ in blocks), (name, "sem versão em blocos")
+            solids = [(n, *_frame(sid, lo, hi)) for n, solid, lo, hi in blocks if solid]
+            if name.startswith("Vivo"):
+                assert solids == [], name
+            elif name.startswith("Mesao"):
+                assert [n for n, *_ in solids] == ["CounterTop"] and _same(solids[0][1:], TOP), solids
+            for n, (u, y, d), (w, h, dp) in solids if name.startswith("Sala") else ():
+                inside = small.W / 2 - small.T - (abs(u) - w / 2), small.DEPTH - small.T - (d - dp / 2), d + dp / 2 - small.T / 2
+                assert min(inside) <= 2.6 + 1e-6, (name, n, inside)
+                assert abs(u) + w / 2 <= small.W / 2 - small.T + 0.01 and y + h / 2 <= small.H - small.T + 0.01 and d + dp / 2 <= small.DEPTH - small.T + 0.01
+                if y - h / 2 < 6.5:  # da altura da cabeça para baixo
+                    gaps = [math.hypot(max(abs(u - a) - w / 2, 0), max(abs(d - b) - dp / 2, 0)) - small.PEDESTAL["d"] / 2 for a, b in stands]
+                    gaps.append(math.hypot(max(abs(u) - w / 2 - 4, 0), max(abs(d - small.REGISTER_D) - dp / 2 - 1.5, 0)))
+                    assert min(gaps) >= 3.5 - 1e-6, (name, n, gaps)
+                    assert abs(u) - w / 2 >= 5.0 or d - dp / 2 > small.REGISTER_D, (name, n, "no corredor da porta")
+
+
+def test_counter_keeps_its_place_and_its_body(mapa):
+    """O balcão de verdade (Counter, direto na loja: o atendente procura por ele) não muda de lugar, de tamanho nem de colisão. Quem se vê é
+    o bloco do Mesao, que sai quando o balcão do Blender chega; o Counter fica quase invisível, como a casca das lojas, e segura tiro."""
+    _, _, models, _ = mapa
+    alpha = float(re.search(r"WallModelAlpha = ([\d.]+)", _config()).group(1))
+    for sid in IDS:
+        counter = _child(models[sid], "Counter")
+        _, solid, lo, hi = next(p for p in _parts(models[sid]) if p[0] == "Counter")
+        assert solid and _same(_frame(sid, lo, hi), COUNTER) and float(_prop(counter, "Transparency").text) == pytest.approx(alpha)
+        front = next(p for p in _parts(_rooms(models[sid])[f"Mesao{sid}"]) if p[0] == "Front")
+        assert not front[1] and _same(_frame(sid, front[2], front[3]), COUNTER), sid
+        assert "Rug" not in {_name(i) for i in models[sid].findall("Item")}, "o tapete em blocos sai com a sala"

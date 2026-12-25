@@ -244,7 +244,7 @@ class Exporter:
         frame.alpha = transparency
         return frame
 
-    def gui(self, gui, part_frame, pool=False):
+    def gui(self, gui, part_frame, pool=False, shine=False):
         props = props_of(gui)
         face = int(props["Face"].text) if "Face" in props else 5
         p, r, size = part_frame
@@ -269,8 +269,7 @@ class Exporter:
             if lab.get("class") == "ImageLabel":
                 image = props_of(lab).get("Image")
                 url = image.find("url").text if image is not None and image.find("url") is not None else None
-                always = self.images.get(url) == "poca_luz" and not pool  # a dos faróis do Posto (shops._beams) fica acesa de dia também
-                if url in self.images and (pool or always):  # a poça de luz do poste (NightPool): só nas fotos de noite, por cima do asfalto
+                if url in self.images and pool:  # a poça de luz do poste (NightPool): só nas fotos de noite, por cima do asfalto
                     look = props_of(lab)
                     pps = num(props.get("PixelsPerStud"), 50.0)
                     (px, py), (sx, sy) = udim2(look.get("Position"), (0, 0, 0, 0), w, h, pps), udim2(look.get("Size"), (1, 0, 1, 0), w, h, pps)
@@ -278,7 +277,9 @@ class Exporter:
                     at = [center[i] + (px + sx / 2 - w / 2) * ru[i] + (h / 2 - (py + sy / 2)) * rv[i] for i in range(3)]
                     self.pools.append(dict(c=[round(x, 3) for x in at], u=[round(x, 5) for x in ru], v=[round(x, 5) for x in rv],
                                            w=round(sx, 3), h=round(sy, 3), image=self.images[url], color=color3(look.get("ImageColor3")),
-                                           alpha=round(1 - num(look.get("ImageTransparency"), 0), 3), **({"day": 1} if always else {})))
+                                           alpha=round(1 - num(look.get("ImageTransparency"), 0), 3)))
+                    if shine:  # os reflexos e as poças da Cidade Neon (builder/neon_chao.py): de dia também, uma por cima da outra (ZOffset)
+                        self.pools[-1].update(always=1, turn=num(look.get("Rotation"), 0), order=num(props.get("ZOffset"), 0))
                 elif url in self.images:
                     self.pictures.append(dict(c=[round(x, 3) for x in center], u=[round(x, 5) for x in rot(r, u)],
                                               v=[round(x, 5) for x in rot(r, v)], w=round(w, 3), h=round(h, 3), image=self.images[url]))
@@ -390,6 +391,11 @@ class Exporter:
         self.checker.append(dict(key=key, x=[round(p[0] - size[0] / 2, 3), round(p[0] + size[0] / 2, 3)],
                                  z=[round(p[2] - size[2] / 2, 3), round(p[2] + size[2] / 2, 3)], top=round(p[1] + size[1] / 2, 3),
                                  depth=round(size[1], 3), tile=[num(tp.get("StudsPerTileU"), 2), num(tp.get("StudsPerTileV"), 2)]))
+        url = tp["Texture"].find("url").text if "Texture" in tp and tp["Texture"].find("url") is not None else None
+        image = self.images.get(url)
+        if image and image != f"xadrez_{key}":  # a região com outro desenho (o calçadão molhado da Cidade Neon, builder/neon_chao.py)
+            self.checker[-1].update(image=image, tint=color3(tp.get("Color3")) if "Color3" in tp else 0xFFFFFF, base=color3(props.get("Color3uint8")),
+                                    alpha=round(1 - num(tp.get("Transparency"), 0), 3))
 
     def texture(self, item, part_frame):
         """Texture na face de cima (Top) de uma peça: o retângulo da face, a repetição e a tinta. Só a face de cima (é a
@@ -486,8 +492,9 @@ class Exporter:
                 self.lights.append([*row, 1])
         elif cls == "SurfaceGui" and frame is not None:
             only_block = self.model and attributes(props).get("BlockOnly") is True  # a troca pelo modelo tira (Swaps.Apply)
+            shine = attributes(props).get("Shine") is True
             if not only_block and (props.get("Enabled") is None or props["Enabled"].text != "false"):  # desligada não aparece (como no Roblox)
-                self.gui(item, frame)
+                self.gui(item, frame, pool=shine, shine=shine)
             elif attributes(props).get("NightPool") is True:
                 self.gui(item, frame, pool=True)
             return

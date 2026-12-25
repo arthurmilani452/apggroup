@@ -840,7 +840,7 @@ def desenho_esteira(desenho, pasta):
     tx, ty = (W - tw) // 2, 96
     draw.text((W / 2, ty - 22), "o aviso, a cada nível novo", font=pen("sub", 40), fill=sheet.APAGADO, anchor="md")
     draw.rounded_rectangle((tx, ty, tx + tw, ty + th), radius=round(10 * K), fill=painel, outline=verde, width=round(3 * K))
-    texto((W / 2, ty + th / 2), _fill(t["TREADMILL_LEVEL_UP"], per="0,2"), pen("title", 50), sheet.BRANCO, "mm")
+    texto((W / 2, ty + th / 2), _fill(t["TREADMILL_LEVEL_UP"], per="1"), pen("title", 50), sheet.BRANCO, "mm")
     # a linha Esteira do painel MINHA BASE (Config.UI.Panel.Base: 84 de altura, ícone 56, coluna do botão 160, botão 38)
     rw, rh = round(640 * K), round(84 * K)
     rx, ry = (W - rw) // 2, 330
@@ -1096,7 +1096,7 @@ def desenho_resumo(desenho, pasta):
         ("31", "Estoque", f"{por} roubos por loja a cada {rodada // 60} min"),
         ("32", "Relógio", "chip no topo: tempo e estoque"),
         ("33", "Itens", f"26 itens; Lendário em {chance}% das rodadas"),
-        ("34", "Esteira", f"substitui a Velocidade: {nivel} níveis, de 16 a 32"),
+        ("34", "Esteira", f"substitui a Velocidade: {nivel} níveis, de 40 a 120 km/h"),
         ("35", "ASSALTO!", "soco de câmera e volta no primeiro roubo"),
         ("36", "Caixa", "braços, gaveta, notas e anel ao segurar E"),
         ("37", "Alarme", "farol, luzes vermelhas e borda da tela"),

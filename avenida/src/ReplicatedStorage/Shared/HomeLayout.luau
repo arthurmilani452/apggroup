@@ -24,6 +24,9 @@ local HomeLayout = {
 	Shelf = { X = -24.4, Z = -20, Yaw = 90 },
 	-- os três troféus que mais valem, em pedestais com redoma e luz: { x, z }, o do meio é o mais caro. Top = a altura do tampo
 	Heroes = { Top = 3.2, At = { { -15, -27.5 }, { -13, -20 }, { -15, -12.5 } } },
+	-- a oficina do Zé Gazua (as malas trancadas; o modelo MalaBancada), à esquerda de quem entra: a origem no piso, no meio da frente dela, que olha para
+	-- o meio do salão, um pouco virada para a porta. Size = { largura, altura, fundo } do que segura o corpo
+	Malas = { X = -10, Z = -5.6, Yaw = -100, Size = { 8.1, 11.7, 3.5 } },
 	-- a máquina de dinheiro (Built.Mint), do lado direito: o frame dela no piso; Yaw em graus (a frente dela, +X, olha para o caminho do meio) e
 	-- Scale = vezes o tamanho do modelo
 	Machine = { X = 18.2, Z = -23.5, Yaw = 180, Scale = 0.76 },
@@ -122,15 +125,14 @@ local HomeLayout = {
 			{ -10.4, 1.6, -32, 17, 1.5, 255, 236, 200 }, -- Luz_Palco1
 			{ 10.4, 1.6, -32, 17, 1.5, 255, 236, 200 }, -- Luz_Palco2
 		},
-		[4] = { -- a mansão do patrão
-			{ 0, 14.6, -19, 60, 2, 255, 242, 224 }, -- Luz_Lustre
-			{ -24.6, 10, -6.3, 34, 1.4, 255, 230, 192 }, -- Luz_Arandela1
-			{ -24.6, 10, -33, 34, 1.4, 255, 230, 192 }, -- Luz_Arandela2
-			{ 12.2, 15.2, -14.6, 40, 1.9, 255, 230, 192 }, -- Luz_Maquina
-			{ -11, 4.4, -32, 30, 1.3, 255, 230, 192 }, -- Luz_Escada1
-			{ 11, 4.4, -32, 30, 1.3, 255, 230, 192 }, -- Luz_Escada2
-			{ 0, 12, -5, 40, 1.2, 255, 242, 224 }, -- a entrada (sem peça)
-			{ 16, 12, -7, 34, 0.9, 255, 242, 224 }, -- o canto da banheira (sem peça)
+		[4] = { -- a mansão do patrão: noite de verdade, com a luz só em volta do lustre, das arandelas e do cofre (o dono: "tá muito iluminada")
+			{ 0, 14.6, -19, 40, 0.95, 255, 230, 190 }, -- Luz_Lustre
+			{ -24.6, 10, -6.3, 18, 0.9, 255, 206, 146 }, -- Luz_Arandela1
+			{ -24.6, 10, -33, 18, 0.9, 255, 206, 146 }, -- Luz_Arandela2
+			{ 12.2, 15.2, -14.6, 25, 0.85, 255, 220, 172 }, -- Luz_Maquina
+			{ -11, 4.4, -32, 14, 0.9, 255, 206, 146 }, -- Luz_Escada1
+			{ 11, 4.4, -32, 14, 0.9, 255, 206, 146 }, -- Luz_Escada2
+			{ 0, 9, -29, 16, 1.1, 255, 226, 180 }, -- a frente do cofre (sem peça): ele continua sendo o que mais aparece
 		},
 	},
 	-- o que se mexe, pelo começo do nome da peça: o ponto e o eixo, { x, y, z, ax, ay, az } (Balanca_: o gancho; Gira_: o meio). As Pisca_ não precisam

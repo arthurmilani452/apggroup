@@ -128,7 +128,7 @@ return function(t)
 	local Z = Config.ZoneTitle
 	for lang, texts in Strings do
 		if type(texts) == "table" and texts.ZONE_1 then
-			for zone = 1, 5 do
+			for zone = 1, Config.Map.ActiveZones do
 				t.check(type(texts["ZONE_" .. zone]) == "string" and Z.Colors[zone] ~= nil, lang .. ": zona " .. zone)
 				local joke = texts["ZONE_JOKE_" .. zone]
 				t.check(type(joke) == "string" and utf8.len(joke) <= 52, lang .. ": frase da zona " .. zone)

@@ -17,7 +17,7 @@ from rbxlx import Color, Inst, Token
 from swap import anchor, hitbox
 
 ID, ZONE = "MuseuSol", 3
-X, Z = 560.0, -32.0  # a origem do prédio
+X, Z = 680.0, -43.0  # a origem do prédio
 BUILDING, RELIC = "MuseuPredio", "MuseuReliquia"
 RELIC_AT = (0.0, 7.95, -9.0)
 RELIC_RPM = 6

@@ -145,11 +145,12 @@ def modules(folder):
 
 
 def systems():
-    """A lista SYSTEMS do Main.server.luau, na ordem em que o Main liga."""
-    m = re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", read(MAIN))
+    """A lista SYSTEMS do Main.server.luau, na ordem em que o Main liga (com os que entram depois, um por linha: table.insert)."""
+    text = read(MAIN)
+    m = re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", text)
     if not m:
         raise SystemExit("Main.server.luau: lista SYSTEMS não achada (atualize o game_check.py)")
-    return re.findall(r'"(\w+)"', m.group(1))
+    return re.findall(r'"(\w+)"', m.group(1)) + re.findall(r'^table\.insert\(SYSTEMS, "(\w+)"\)', text, re.M)
 
 
 def default_data():
@@ -2981,9 +2982,9 @@ def check(result):
     row(tr.get("guest") is True,
         f"esteira: quem sobe na de outra pessoa lê de quem ela é, um aviso só (TREAD_OTHER, {tr.get('guests')} em 2 passos)")
     up_bar = tr.get("upBar")
-    row(tr.get("upLevel") == 1 and isinstance(up_bar, (int, float)) and 0 < up_bar < 1 and tr.get("upBase") == 16.2
-        and abs((tr.get("upWalk") or 0) - 16.2) < 1e-3 and tr.get("upAttr") == 1 and tr.get("events") == 1 and tr.get("eventTo") is True
-        and tr.get("eventLevel") == 1 and tr.get("eventSpeed") == 16.2,
+    row(tr.get("upLevel") == 1 and isinstance(up_bar, (int, float)) and 0 < up_bar < 1 and tr.get("upBase") == 16.4
+        and abs((tr.get("upWalk") or 0) - 16.4) < 1e-3 and tr.get("upAttr") == 1 and tr.get("events") == 1 and tr.get("eventTo") is True
+        and tr.get("eventLevel") == 1 and tr.get("eventSpeed") == 16.4,
         f"esteira: nível novo no save (nível {tr.get('upLevel')}, sobra {up_bar}), velocidade no personagem pelo "
         f"Economy.applyMovement (BaseWalkSpeed {tr.get('upBase')}, WalkSpeed {tr.get('upWalk')}), atributo Level da tela "
         f"{tr.get('upAttr')} e o Event \"TreadmillLevel\" só para ele ({tr.get('events')} vez: nível {tr.get('eventLevel')}, "

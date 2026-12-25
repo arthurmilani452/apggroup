@@ -2,7 +2,7 @@
 	Pedestres nas calçadas (Task 34, spec A.5): as contas puras do Shared/WalkPlan (a tela, StarterPlayerScripts/Pedestrians, só
 	mostra) e as pistas do lugar gerado (as peças fantasmas Lane da pasta Workspace.Map.Walkways, do world.build_walkways):
 	- "pista do pedestre só na calçada": toda pista das zonas 1 a 5 tem as duas pontas em cima de uma placa da calçada (o pé
-	  inteiro nela), com 18 < |z| < 24, na mesma linha ao longo da avenida e dentro da caixa da zona dela; toda pista da praça (zona
+	  inteiro nela), com 24,9 < |z| < 34,95, na mesma linha ao longo da avenida e dentro da caixa da zona dela; toda pista da praça (zona
 	  0) fica dentro da praça, no chão dela, longe do chafariz, do balcão do Ferro-Velho e do Spawn. Nunca na pista dos carros,
 	  dentro de loja ou na água;
 	- Lanes: o segmento do meio da peça, ao longo do lado maior, no chão (o fundo da peça);
@@ -365,7 +365,7 @@ return function(t)
 			table.insert(slabs, { x0 = c.X - size.X / 2, x1 = c.X + size.X / 2, z0 = c.Z - size.Z / 2, z1 = c.Z + size.Z / 2, top = c.Y + size.Y / 2 })
 		end
 	end
-	t.check(#slabs > 50, "as placas da calçada")
+	t.check(#slabs >= 2 * 2 * Config.Map.ActiveZones, "as placas da calçada: em cada zona, duas de cada lado (a travessa corta a calçada)")
 	local zoneX = {}
 	for _, box in ws:FindFirstChild("Zones"):GetChildren() do
 		local n = box:GetAttribute("Zone")
@@ -402,7 +402,7 @@ return function(t)
 		t.check(len >= 8, where .. ": pista de pelo menos 8 studs")
 		if z >= 1 then
 			for _, p in { a, b } do
-				t.check(math.abs(p[3]) > 18 and math.abs(p[3]) < 24, where .. ": 18 < |z| < 24")
+				t.check(math.abs(p[3]) > 24.9 and math.abs(p[3]) < 34.95, where .. ": 24,9 < |z| < 34,95")
 				t.check(onSidewalk(p), where .. ": a ponta em cima de uma placa da calçada (o pé inteiro nela)")
 				local zx = zoneX[z]
 				t.check(zx and p[1] >= zx[1] - 0.01 and p[1] <= zx[2] + 0.01, where .. ": dentro da caixa da zona")

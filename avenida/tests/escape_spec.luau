@@ -14,7 +14,8 @@ return function(t)
 	-- números
 	t.eq(E.Smoke.Price, 2500, "preço da fumaça"); t.eq(E.Smoke.Max, 3, "fumaça: no máximo 3")
 	t.eq(E.Banana.Price, 800, "preço da banana"); t.eq(E.Banana.Max, 3, "banana: no máximo 3")
-	t.eq(E.Skate.Price, 60000, "preço do skate"); t.eq(E.Skate.Bonus, 3, "bônus do skate")
+	t.eq(E.Skate.Price, 60000, "preço do skate"); t.eq(E.Skate.Bonus, 6, "bônus do skate")
+	t.eq(E.Skate.Bonus / Config.Treadmill.Per, 15, "o skate vale 15 níveis da esteira, como sempre valeu")
 
 	-- estado
 	t.eq(R.State({}, 100), nil, "sem nada: sem estado")
@@ -66,12 +67,12 @@ return function(t)
 	ok, key = R.CanBanana(0, true); no(ok, key, "BANANA_NOT_HERE", "na praça ou numa base")
 
 	-- skate
-	t.eq(R.SkateBonus(true, nil, false, 10), 3, "de skate: +3")
+	t.eq(R.SkateBonus(true, nil, false, 10), 6, "de skate: +6")
 	t.eq(R.SkateBonus(false, nil, false, 10), 0, "desligado: 0")
 	t.eq(R.SkateBonus(true, nil, true, 10), 0, "dentro da base: 0")
-	t.eq(R.SkateBonus(true, 13, false, 12.9), 0, "caído: 0"); t.eq(R.SkateBonus(true, 13, false, 13), 3, "levantou: +3")
+	t.eq(R.SkateBonus(true, 13, false, 12.9), 0, "caído: 0"); t.eq(R.SkateBonus(true, 13, false, 13), 6, "levantou: +6")
 	-- a conta de referência da spec: de skate e sem treino, foge da zona 2 e não da 3
-	local carry = Config.Carry.SpeedMult * (Config.Treadmill.Base + 3)
+	local carry = Config.Carry.SpeedMult * (Config.Treadmill.Base + E.Skate.Bonus)
 	t.check(carry > Config.Police.Speed[2] and carry < Config.Police.Speed[3], "skate foge da zona 2, não da 3")
 
 	-- escapou: 15 s desde o uso sem ninguém perseguir depois dele
