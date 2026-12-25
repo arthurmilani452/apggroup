@@ -462,6 +462,37 @@ local ok, err = xpcall(function()
 	task.wait(1.4)
 	r.apart[8] = card() == nil
 	r.apart[9] = wait(6, function() return card() ~= nil end)
+	-- a mala do amanhã que chega com o bilhete na tela espera ele sair, e a que chega com ele ainda esperando passa na frente: nunca os dois juntos
+	local stay, read = T.Gift.Stay, T.Gift.Read
+	T.Gift.Stay, T.Gift.Read = 1, 0.5
+	local function cards() -- o que está na tela agora, com os nomes
+		local names = {}
+		for _, g in playerGui:GetChildren() do if g.Name == "AvenidaAmanha" then for _, c in g:GetChildren() do if c:IsA("TextButton") then table.insert(names, c.Name) end end end end
+		return table.concat(names, "+")
+	end
+	local function film(seconds, over) -- o que passou pela tela, em ordem, até o `over` dizer que chega
+		local seen, till = {}, os.clock() + seconds
+		repeat
+			task.wait(0.05)
+			local names = cards()
+			if names ~= "" and seen[#seen] ~= names then table.insert(seen, names) end
+		until os.clock() >= till or over(seen[#seen], names == "")
+		return table.concat(seen, " > ")
+	end
+	W.Tomorrow.Delivered(gift)
+	r.film = { film(12, function(last) return last == "Case" end) }
+	enter("pc")
+	W.send(state())
+	T.Note.Apart = 1
+	body:SetAttribute("Carrying", 300) -- já saiu para o próximo assalto
+	r.film[2] = W.Tomorrow.Note()
+	task.wait(0.5)
+	W.Tomorrow.Delivered(gift)
+	body:SetAttribute("Carrying", nil)
+	-- ela vem e vai (um aviso de quem acabou de entrar pode tirá-la um instante: ela volta); na entrega seguinte, agora sim, ele
+	r.film[3] = film(30, function(last, empty) return last == "Case" and empty and W.Tomorrow.Note() end)
+	r.film[4] = film(15, function(last) return last == "Note" end)
+	T.Gift.Stay, T.Gift.Read = stay, read
 	T.Note.Apart = 0 -- daqui em diante as telas vêm uma atrás da outra
 
 	---------------------------------------------------------------------
@@ -660,6 +691,7 @@ def check_screen(result):
     row(get("note") == [False, True, True, True, True, True, True], f"o bilhete: cedo não, depois uma vez só, e a linha do próximo prêmio dá lugar ({get('note')})")
     row(4.4 <= (get("stay") or 0) <= 6.2, f"fica 5 segundos e sai sozinho ({get('stay')})")
     row(get("apart") == [True] * 10, f"e não encosta em outro cartão: nem no minuto depois da mala do amanhã, nem junto ou logo atrás da oferta da loja e da nota rápida, nem na frente dos prêmios da volta ({get('apart')})")
+    row(get("film") == ["Note > Case", True, "Case", "Note"], f"a mala do amanhã e o bilhete nunca estão juntos: com ele na tela ela espera; com ele na fila ela passa na frente, e ele fica para a próxima entrega ({get('film')})")
     n = get("noteWords") or []
     row(n[:1] == ["AMANHÃ"] and len(n) == 7, f"no máximo três coisas, cada uma com o resto dela ({n})")
     row(len(get("strip") or []) == 6 and all(s[1] for s in get("strip")), f"a faixa no pé do quadro de missões cabe nas seis telas ({get('strip')})")

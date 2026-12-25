@@ -156,7 +156,7 @@ return function(t)
 		["StarterPlayer/StarterPlayerScripts/Malas.luau"] = { "Malas.Gate.May()", "Malas.Gate.Open(nil)" },
 		["StarterPlayer/StarterPlayerScripts/MissionBoard.luau"] = { "MissionBoard.Foot" },
 		["StarterPlayer/StarterPlayerScripts/TomorrowCard.luau"] = { '"AvenidaAmanha"', "ScreenTurn.Left(TomorrowCard.Name)" },
-		["StarterPlayer/StarterPlayerScripts/Tomorrow.luau"] = { "ScreenTurn.Rested()", "Rules.Idle(queue, order()" },
+		["StarterPlayer/StarterPlayerScripts/Tomorrow.luau"] = { "ScreenTurn.Rested()", "Rules.Idle(queue, order()", "not gui:FindFirstChild(TomorrowCard.Name)", "given ~= before" },
 		["StarterPlayer/StarterPlayerScripts/StoreOffer.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" },
 		["StarterPlayer/StarterPlayerScripts/RateCard.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" },
 		["StarterPlayer/StarterPlayerScripts/NextSources.luau"] = { "tomorrow.Prizes" },
