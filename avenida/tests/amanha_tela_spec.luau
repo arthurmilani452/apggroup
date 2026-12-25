@@ -153,7 +153,7 @@ return function(t)
 	for name, words in {
 		["NightCard.luau"] = { "NightCard.Gate.May()", "gate.First()", "gate.Open(shell.Panel)" }, ["Missions.luau"] = { "gate.May()", "gate.Calm()", "gate.Open(board.Panel)" },
 		["Natal.luau"] = { "Natal.Gate.May()", "Natal.Gate.Open(nil)" }, ["Malas.luau"] = { "Malas.Gate.May()", "Malas.Gate.Open(nil)" }, ["MissionBoard.luau"] = { "MissionBoard.Foot" },
-		["TomorrowCard.luau"] = { '"AvenidaAmanha"', "ScreenTurn.Left(TomorrowCard.Name)" }, ["Tomorrow.luau"] = { "ScreenTurn.Rested()", "Rules.Idle(queue, order()" },
+		["TomorrowCard.luau"] = { '"AvenidaAmanha"', "ScreenTurn.Left(TomorrowCard.Name)" }, ["Tomorrow.luau"] = { "ScreenTurn.Rested()", "Rules.Idle(queue, order()", "not gui:FindFirstChild(TomorrowCard.Name)", "given ~= before" },
 		["StoreOffer.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" }, ["RateCard.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" }, ["NextSources.luau"] = { "tomorrow.Prizes" },
 	} do
 		local text = code(name)
