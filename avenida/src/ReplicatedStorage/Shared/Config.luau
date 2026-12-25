@@ -1644,17 +1644,17 @@ Config.FX.Escape = {
 -- Sentir a corrida (StarterPlayerScripts/SpeedFeel e Lens; contas no Shared/SpeedLook), só na tela de quem corre. From e Full são a velocidade de
 -- verdade do corpo em studs/s (× Config.Treadmill.Kmh = km/h): em From começa, em Full está inteiro. Up e Down = quanto demora para chegar e sair (s)
 --   Lens: a câmera abre até Open graus correndo; Max = o teto da soma de tudo (corrida, perseguição e o empurrão do nível)
---   Wind: os riscos de vento, só na beirada. Count (Touch no celular) = quantos; Near e Far = de onde até onde cada um anda, em parte do caminho do
---     meio até a borda; Long = o comprimento, em parte do lado menor da tela; Thick = a grossura (px); Life = quanto dura cada um, fraco e forte (s);
---     Alpha = o quanto aparece no máximo; White = quanto a cor da esteira clareia; Middle = no alto e no pé da tela, esta parte do meio fica livre;
---     Pad = a folga em volta dos botões (px)
+--   Wind: os riscos de vento, só na beirada. Count (Touch no celular) = quantos; Near (vento fraco, forte) e Far = de onde até onde cada um anda, em parte do
+--     caminho do meio até a borda; Long = o comprimento, em parte do lado menor da tela; Thick = a grossura (px); Life = quanto dura cada um, fraco e forte (s);
+--     Alpha = o quanto aparece no máximo; White = quanto a cor da esteira clareia, do mais fino ao mais grosso; Tip = a parte do risco que é a ponta,
+--     sumindo; Middle = no alto e no pé da tela, esta parte do meio fica livre; Pad = a folga em volta dos botões (px)
 --   Push: subiu de nível, por Time s a câmera abre mais Open graus e venta (só efeito: a velocidade de verdade não muda); New = na esteira nova
 --   Lean: o corpo inclina para a frente até Angle graus; Waist = a parte dele que é da cintura
 --   Dust: a poeirinha do pé: na arrancada (de menos de Slow a mais de Go da velocidade dele em até Time s) e na freada; Rest = no máximo uma a cada tantos s
 Config.FX.Speed = {
 	Lens = { From = 14, Full = 48, Open = 10, Max = 18, Up = 0.35, Down = 0.5 },
-	Wind = { From = 28, Full = 48, Up = 0.4, Down = 0.25, Count = 18, Touch = 11, Near = 0.74, Far = 1.02, Long = { 0.1, 0.22 }, Thick = { 2, 4 }, Life = { 0.55, 0.26 },
-		Alpha = 0.62, White = 0.55, Middle = 0.42, Pad = 12, DisplayOrder = -2, Check = 0.25 },
+	Wind = { From = 28, Full = 48, Up = 0.4, Down = 0.25, Count = 26, Touch = 16, Near = { 0.8, 0.64 }, Far = 0.96, Long = { 0.2, 0.42 }, Thick = { 2, 6 }, Life = { 0.55, 0.26 },
+		Alpha = 0.9, White = { 0.8, 0.3 }, Tip = 0.3, Middle = 0.42, Pad = 12, DisplayOrder = -2, Check = 0.25 },
 	Push = { Time = 2, Rise = 0.18, Open = 5, Wind = 0.7, New = { Open = 8, Wind = 1 } },
 	Lean = { From = 18, Full = 48, Angle = 10, Waist = 0.4, Up = 0.25, Down = 0.2 },
 	Dust = { Slow = 0.25, Go = 0.6, Time = 0.45, Rest = 0.9, Min = 12,

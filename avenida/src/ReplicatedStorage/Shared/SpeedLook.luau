@@ -6,10 +6,11 @@
 	  SpeedLook.Wind(v)                      a força do vento (0 a 1): nada até 70 km/h, tudo a 120
 	  SpeedLook.Ease(now, goal, dt, up, down)  anda até goal sem degrau, igual a qualquer número de quadros por segundo
 	  SpeedLook.Push(age)                    o empurrãozinho de um nível novo, age s depois (0 a 1)
-	  SpeedLook.Tint(level)                  a cor do vento: a da esteira desse nível, clareada
-	  SpeedLook.Keep(tela)                   os lugares que o vento não pega (HudLayout.Screen): os botões, o dinheiro, o ataque e a fuga
+	  SpeedLook.Tint(level, seed)            a cor de um risco: a da esteira desse nível, clareada (os finos quase brancos, os grossos mais da cor dela)
+	  SpeedLook.Keep(tela)                   os lugares que o vento não pega (HudLayout.Screen): os botões, o dinheiro, o ataque, a fuga e os dedos
 	  SpeedLook.Ways(w, h, rects)            os ângulos (rad, a partir do meio da tela) em que um risco cabe sem passar atrás desses lugares
-	  SpeedLook.Streak(way, seed, u, w, h)   um risco no ponto u (0 a 1) da vida dele: x, y do meio (px), o comprimento e a força. seed (0 a 1) = a sorte dele
+	  SpeedLook.Streak(way, seed, u, w, h, wind)   um risco no ponto u (0 a 1) da vida dele: x, y do meio (px), o comprimento e a força. seed (0 a 1) = a
+	                                       sorte dele; quanto mais forte o vento, mais para dentro da tela ele começa
 	  SpeedLook.Lean(v)                      quanto o corpo inclina para a frente (rad)
 	  SpeedLook.Feet()                       a memória de um par de pés
 	  SpeedLook.Foot(feet, v, full, ground, now)   "Start" na arrancada, "Brake" na freada, ou nil. full = a velocidade dele correndo; now em segundos
@@ -25,7 +26,7 @@ export type Feet = { Slow: number?, Fast: number?, Rest: number }
 
 local S = Config.FX.Speed
 local W = S.Wind
-local FAN = 72 -- quantos ângulos são experimentados em volta da tela
+local FAN = 120 -- quantos ângulos são experimentados em volta da tela
 
 -- 0 em from (ou com número ruim), 1 em full
 local function share(v: number, def: any): number
@@ -71,11 +72,12 @@ function SpeedLook.Push(age: number): number
 	return (1 - (age - P.Rise) / (P.Time - P.Rise)) ^ 1.5
 end
 
-function SpeedLook.Tint(level: number): { number }
+function SpeedLook.Tint(level: number, seed: number): { number }
 	local color = Config.Treadmill.Stages[TreadmillLook.Stage(level)].Color
+	local white = W.White[1] + (W.White[2] - W.White[1]) * math.clamp(seed, 0, 1)
 	local out = {}
 	for i = 1, 3 do
-		out[i] = color[i] + (255 - color[i]) * W.White
+		out[i] = color[i] + (255 - color[i]) * white
 	end
 	return out
 end
@@ -89,6 +91,7 @@ function SpeedLook.Keep(s: HudLayout.Screen): { HudLayout.Rect }
 	local list = { at.Menu, at.Stats, HudLayout.EscapeRect(s, 3) }
 	if s.Touch then
 		table.insert(list, HudLayout.Attack(s))
+		table.insert(list, HudLayout.Thumbs(s))
 	end
 	return list
 end
@@ -106,7 +109,7 @@ function SpeedLook.Ways(w: number, h: number, rects: { HudLayout.Rect }): { numb
 		local c, s, long = math.cos(way), math.sin(way), reach(way, w, h)
 		local free = math.abs(c * long) >= w / 2 * W.Middle
 		for k = 0, 6 do
-			local r = long * (W.Near + (1.1 - W.Near) * k / 6)
+			local r = long * (W.Near[2] + (1.1 - W.Near[2]) * k / 6)
 			local x, y = w / 2 + c * r, h / 2 + s * r
 			for _, box in rects do
 				if x > box.X - W.Pad and x < box.X + box.W + W.Pad and y > box.Y - W.Pad and y < box.Y + box.H + W.Pad then
@@ -121,11 +124,12 @@ function SpeedLook.Ways(w: number, h: number, rects: { HudLayout.Rect }): { numb
 	return ways
 end
 
-function SpeedLook.Streak(way: number, seed: number, u: number, w: number, h: number): (number, number, number, number)
+function SpeedLook.Streak(way: number, seed: number, u: number, w: number, h: number, wind: number): (number, number, number, number)
 	local rim = reach(way, w, h)
+	local near = W.Near[1] + (W.Near[2] - W.Near[1]) * math.clamp(wind, 0, 1)
 	local long = math.min(w, h) * (W.Long[1] + (W.Long[2] - W.Long[1]) * seed)
-	local r = rim * (W.Near + (W.Far - W.Near) * u) + long / 2 -- a ponta de dentro é que anda de Near a Far
-	return w / 2 + math.cos(way) * r, h / 2 + math.sin(way) * r, long, math.sin(math.pi * math.clamp(u, 0, 1))
+	local r = rim * (near + (W.Far - near) * u) + long / 2 -- a ponta de dentro é que anda de Near a Far
+	return w / 2 + math.cos(way) * r, h / 2 + math.sin(way) * r, long, math.min(1, 1.7 * math.sin(math.pi * math.clamp(u, 0, 1)))
 end
 
 ---------------------------------------------------------------------

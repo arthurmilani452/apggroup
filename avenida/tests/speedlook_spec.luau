@@ -56,14 +56,15 @@ return function(t)
 	end
 	t.check(P.New.Open > P.Open and P.New.Wind >= P.Wind, "a esteira nova empurra mais")
 
-	-- a cor do vento é a da esteira, clareada
+	-- a cor do vento é a da esteira, clareada: os riscos finos quase brancos, os grossos com a cor dela
 	for stage, row in Config.Treadmill.Stages do
-		local c = L.Tint(row.Level)
+		local thin, thick = L.Tint(row.Level, 0), L.Tint(row.Level, 1)
 		for i = 1, 3 do
-			t.check(c[i] >= row.Color[i] - 1e-6 and c[i] <= 255, "a cor da esteira " .. stage .. " clareada")
+			t.check(thick[i] >= row.Color[i] - 1e-6 and thin[i] >= thick[i] and thin[i] <= 255, "a cor da esteira " .. stage .. " clareada")
+			t.check(math.abs(thick[i] - row.Color[i]) <= 0.4 * 255, "no risco grosso dá para reconhecer a cor da esteira " .. stage)
 		end
 	end
-	t.check(table.concat(L.Tint(0), ",") ~= table.concat(L.Tint(17), ","), "cada esteira, uma cor")
+	t.check(table.concat(L.Tint(0, 1), ",") ~= table.concat(L.Tint(17, 1), ","), "cada esteira, uma cor")
 
 	-- os riscos: só na beirada e fora dos botões
 	local SCREENS = {
@@ -74,22 +75,26 @@ return function(t)
 		tablet = { W = 1180, H = 820, Touch = true, Scale = 0.9, Inset = 36, Menu = 3, Small = 2, Dock = 80, DockW = 470 },
 	}
 	local W = S.Wind
-	t.check(W.Near >= 0.7, "o risco nunca entra no meio da tela")
+	t.check(W.Near[2] >= 0.62 and W.Near[1] > W.Near[2], "o risco nunca entra no meio da tela, e entra mais com o vento forte")
 	for name, s in SCREENS do
 		local rects = L.Keep(s)
-		t.check(#rects >= (if s.Touch then 4 else 3), name .. ": guarda o lugar dos botões e do dinheiro")
+		t.check(#rects >= (if s.Touch then 5 else 3), name .. ": guarda o lugar dos botões e do dinheiro")
+		if s.Touch then -- o canto de baixo à esquerda é do direcional: nenhum risco ali, nem perto do pulo
+			rects = table.clone(rects)
+			table.insert(rects, { X = -400, Y = s.H - 90, W = s.W + 800, H = 600 })
+		end
 		local ways = L.Ways(s.W, s.H, rects)
 		t.check(#ways >= 10, ("%s: sobram lugares para o vento (%d)"):format(name, #ways))
 		local left, right = 0, 0
 		for _, a in ways do
 			if math.cos(a) > 0 then right += 1 else left += 1 end
-			for k = 0, 4 do
+			for k = 0, 9 do
 				for _, seed in { 0, 0.5, 1 } do
-					local x, y, long, see = L.Streak(a, seed, k / 4, s.W, s.H)
+					local x, y, long, see = L.Streak(a, seed, k % 5 / 4, s.W, s.H, if k < 5 then 1 else 0.1)
 					local dx, dy = math.cos(a), math.sin(a)
 					local inner = { x - dx * long / 2, y - dy * long / 2 }
 					local rim = math.max(math.abs(inner[1] - s.W / 2) / (s.W / 2), math.abs(inner[2] - s.H / 2) / (s.H / 2))
-					t.check(rim >= W.Near - 1e-6, ("%s: a ponta de dentro fica na beirada (%.2f)"):format(name, rim))
+					t.check(rim >= W.Near[2] - 1e-6, ("%s: a ponta de dentro fica na beirada (%.2f)"):format(name, rim))
 					t.check(see >= 0 and see <= 1 and long > 0, "a força do risco vai de 0 a 1")
 					for _, r in rects do
 						for _, at in { inner, { x, y } } do
@@ -101,7 +106,12 @@ return function(t)
 		end
 		t.check(left >= 2 and right >= 2, ("%s: vento dos dois lados (%d e %d)"):format(name, left, right))
 	end
-	t.check(select(4, L.Streak(0, 0.3, 0, 1280, 720)) < 0.05 and select(4, L.Streak(0, 0.3, 1, 1280, 720)) < 0.05 and select(4, L.Streak(0, 0.3, 0.5, 1280, 720)) > 0.8, "cada risco nasce e some sem piscar")
+	local function see(u: number): number
+		return select(4, L.Streak(0, 0.3, u, 1280, 720, 1)) :: number
+	end
+	t.check(see(0) < 0.05 and see(1) < 0.05 and see(0.5) > 0.8 and see(0.08) < 0.6, "cada risco nasce e some sem piscar")
+	-- mais rápido, o risco começa mais para dentro
+	t.check(select(1, L.Streak(0, 0.3, 0, 1280, 720, 1)) < select(1, L.Streak(0, 0.3, 0, 1280, 720, 0.2)), "o vento forte entra mais na tela")
 
 	-- a inclinada: para a frente, pouca, e nada andando devagar
 	t.eq(L.Lean(0), 0); t.eq(L.Lean(R.Speed(0)), 0, "sem treino corre reto")
