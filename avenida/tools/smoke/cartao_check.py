@@ -83,7 +83,7 @@ STAGE = cenas_check.WORLD[:cenas_check.WORLD.index("local Config = require(Share
 DUMP = r"""local press = setmetatable({}, { __mode = "k" })
 local TextService = game:GetService("TextService")
 local AssetIds = require(Shared.AssetIds)
-local PICTURES = { "MarcaMoldura", "DonoDaRua", "MeuCartao" }
+local PICTURES = { "MarcaMoldura", "DonoDaRua", "MeuCartao", "Quadrilha" }
 for _, style in require(Shared.Config).Card.Styles do table.insert(PICTURES, "Marca" .. style.Id) end
 for _, name in PICTURES do AssetIds[name] = if ARTE then "estudo://" .. name else "" end -- só neste teste: com todas ou sem nenhuma
 """ + cenas_check._tree() + "\nout.shots = {}\nlocal tidy = round\n"
@@ -478,6 +478,24 @@ local ok, err = xpcall(function()
 		task.wait(settle)
 	end
 	Locale.Set("pt")
+	-- o mural com as quatro placas (a da quadrilha é do GangPanel): cabem, na ordem, sem encostar uma na outra nem no X
+	require(Client.MissionBoard).Add("Gang", "GANG_TITLE", "GANG_TAB", "Quadrilha")
+	r.four = {}
+	for _, s in { { "quatro_celular", 812, 375, "Missions" }, { "quatro_empe", 390, 844, "Heists" }, { "quatro_pc", 1280, 720, "Card" }, { "quatro_tablet", 1024, 768, "Missions" }, { "quatro_menor", 640, 320, "Card" } } do
+		screen(s[2], s[3])
+		Phone.Show(s[4])
+		task.wait(0.8)
+		shot(s[1])
+		local bar, x, fits = find("Tabs"), Config.UI.Missions.TabSide - 1, true
+		for _, name in { "TabHeists", "TabMissions", "TabCard", "TabGang" } do
+			local tab = bar:FindFirstChild(name)
+			fits = fits and tab ~= nil and tab.Position.X.Offset >= x
+			x = if tab then tab.Position.X.Offset + tab.Size.X.Offset + 1 else x
+		end
+		table.insert(r.four, { s[1], fits, x <= bar.Parent.Size.X.Offset - Config.UI.Missions.TabSide + 6 })
+		Phone.Toggle()
+		task.wait(settle)
+	end
 	screen(1280, 720)
 
 	-- 10) as 12: dono da avenida, a moldura dourada em todas e o servidor inteiro sabendo
@@ -598,6 +616,8 @@ def check(result):
     row(d[0] == 0 and near(d[1], -0.35, 0.01) and d[2] == 4 and str(d[3]).startswith("1 ") and g("modelGone") == 9, f"chegou o modelo: saem os blocos e o cartão fica na face lisa dele ({d})")
     row(g("modelSwing") == [True, True], "o modelo balança junto e volta ao lugar")
     row(g("tab") == [True] * 4, "o mural com as três placas")
+    four = g("four") or []
+    row(len(four) == 5 and all(f[1] and f[2] for f in four), f"o mural com as quatro placas cabe nos cinco tamanhos, em ordem e longe do X ({four})")
     row(g("cells") == ["USANDO", "USAR", "FALTAM 3", "FALTA 1", "FALTAM 41", "SUA MARCA: 3 DE 12 PORTAS", "Já vem com você"], f"os 12: {g('cells')}")
     t = g("strip") or [None] * 4
     row(t[3] is True and str(t[2]).startswith("+$"), f"a tira: {t[0]} / {t[1]} {t[2]}")
