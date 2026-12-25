@@ -41,6 +41,11 @@ local function whole(n: any): number
 	return if type(n) == "number" and n == n and n > 0 and n < 2 ^ 53 then math.floor(n) else 0
 end
 
+-- o UserId; 0 = não é um. No teste com vários jogadores do Studio ele é negativo (-1, -2), e vale também
+local function idOf(n: any): number
+	return if type(n) == "number" and n == n and math.abs(n) < 2 ^ 53 then math.floor(n) else 0
+end
+
 ---------------------------------------------------------------------
 -- A semana
 ---------------------------------------------------------------------
@@ -206,7 +211,7 @@ function GangRules.Clean(raw: any): Gang?
 	end
 	local look: Look = { A = l.A, B = l.B, Emblem = l.Emblem, Color = math.max(1, whole(l.Color)) }
 	local gang: Gang = {
-		Id = raw.Id, Look = look, Boss = whole(raw.Boss), Since = whole(raw.Since), Members = {},
+		Id = raw.Id, Look = look, Boss = idOf(raw.Boss), Since = whole(raw.Since), Members = {},
 		Week = if type(raw.Week) == "string" then raw.Week else "", By = cleanBy(raw.By),
 		Last = { Week = "", By = {} },
 	}
@@ -214,8 +219,8 @@ function GangRules.Clean(raw: any): Gang?
 		gang.Last = { Week = raw.Last.Week, By = cleanBy(raw.Last.By) }
 	end
 	for _, m in if type(raw.Members) == "table" then raw.Members else {} do
-		if type(m) == "table" and whole(m.Id) > 0 and not GangRules.Member(gang, m.Id) and #gang.Members < C.Size then
-			table.insert(gang.Members, { Id = m.Id, Name = if type(m.Name) == "string" then m.Name else "", At = whole(m.At) })
+		if type(m) == "table" and idOf(m.Id) ~= 0 and not GangRules.Member(gang, m.Id) and #gang.Members < C.Size then
+			table.insert(gang.Members, { Id = idOf(m.Id), Name = if type(m.Name) == "string" then m.Name else "", At = whole(m.At) })
 		end
 	end
 	table.sort(gang.Members, function(a, b) -- do mais antigo para o mais novo

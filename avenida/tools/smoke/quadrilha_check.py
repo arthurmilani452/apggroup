@@ -6,6 +6,7 @@ Confere as QUADRILHAS num servidor do Roblox de verdade (Open Cloud, Luau Execut
     python3 avenida/tools/smoke/quadrilha_check.py --telas      # só as telas (com --dump <a.json> guarda as árvores, para desenhar o estudo)
     python3 avenida/tools/smoke/quadrilha_check.py --mundo      # o painel da praça que vira, o remendo no malote, a bandeira no portão e a placa
     python3 avenida/tools/smoke/quadrilha_check.py --cenas      # o toque no alto e o baú abrindo, com bonecos de verdade de vários tamanhos
+    python3 avenida/tools/smoke/quadrilha_check.py --servidor   # o Gangs.Init de verdade com o Carry, o Economy, o Combat e a Invasion: a entrega vira ponto
     python3 avenida/tools/smoke/quadrilha_check.py --script     # só imprime o script Luau que seria enviado
 
 Telas: o mesmo motor do screens_check, com o Game/Gangs de verdade do outro lado: cada botão da tela faz o pedido ao servidor, e a tela mostra o que ele
@@ -32,6 +33,9 @@ WORLD_MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "GangB
 WORLD_GAME = ("Carry", "PlotBuilder", "Models", "Registry", "Remotes", "Data", "RateLimit")
 SCENE_MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "ScreenTurn", "GangBadge", "GangFX")
 SCENE_GAME = ("Models", "Registry")
+SERVER = ("Models", "Plots", "Bonus", "Economy", "Carry", "Ranking", "Combat", "Invasion", "Gangs")
+# as portas para as contas que só o Roblox chama (o golpe, a porta da casa): entram só no texto enviado
+DOORS = {"Combat": "Combat.Check = { CanHit = canHitPlayer }", "Invasion": "Invasion.Check = { Blocked = blockedBy, State = stateOf, Door = onDoorTriggered }"}
 REAL = ("Malote", "Cerca1", "Cerca2", "Cerca3", "Portao1", "Portao2", "Portao3", "ItemCoxinha")  # os modelos de verdade que esta conferência carrega
 
 
@@ -62,7 +66,24 @@ def game_sources(names):
     return [(n, t) for n, t in sorted(texts.items()) if n in seen]
 
 
+def build_server():
+    order = [s for s in game_check.systems() if s in SERVER]
+    if set(order) != set(SERVER):
+        raise SystemExit("o Main.server.luau não liga todos os sistemas que as quadrilhas usam")
+    sources = dict(game_sources(SERVER + ranking_check.ALWAYS))
+    for name, door in DOORS.items():
+        sources[name] = screens_check.swap(sources[name], f"\nreturn {name}\n", f"\n{door}\n\nreturn {name}\n", name)
+    return "\n".join([
+        "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
+        "local GAME_SOURCES = " + game_check.lua_list(sorted(sources.items())),
+        "local SYSTEMS = { " + ", ".join(json.dumps(s) for s in order) + " }",
+        museum_check.HEAD, game_check.default_data(), SERVIDOR.replace("--FAKES--", fakes()),
+    ])
+
+
 def build_script(part):
+    if part == "servidor":
+        return build_server()
     body, modules, game = SCRIPTS[part]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
@@ -799,8 +820,237 @@ def check_cenas(result):
     return lines, bad
 
 
+SERVIDOR = r"""
+local ok, err = pcall(function()
+	r.wrong = {}
+	local t = {
+		eq = function(got, want, why) if got ~= want then table.insert(r.wrong, why) end end,
+		check = function(good, why) if not good then table.insert(r.wrong, why) end end,
+	}
+	local Config = require(Shared.Config)
+	for name in table.clone(Config.Models) do Config.Models[name] = nil end
+	local Formulas, Rules, Gangs = require(Shared.Formulas), require(Shared.GangRules), require(GameFolder.Gangs)
+	local C = Config.Gang
+	C.Tick, C.WriteEvery, C.ReadEvery = 0.5, 2, 3 -- o mesmo laço, sem esperar um minuto
+--FAKES--
+	local c = cloud() -- a nuvem de mentira: NENHUM DataStore de verdade é aberto daqui
+	c.now = os.time()
+	local Registry = require(GameFolder.Registry)
+	local real = require(GameFolder.Remotes)
+	local remote = ReplicatedStorage.Remotes:FindFirstChild("Gangs")
+	r.remote = remote and remote.ClassName
+	local sent, notices, saved, logs = {}, {}, {}, {}
+	local rec = { FireClient = function() end, FireAllClients = function() end }
+	Registry.Remotes = setmetatable({
+		Gangs = {}, Buy = {}, State = rec, Effect = rec, Alarm = rec, Notify = rec, NotifyAll = function() end,
+		Event = { FireClient = function(_, who, kind, data) table.insert(sent, { p = who, kind = kind, data = data }) end },
+		NotifyPlayer = function(who, key) table.insert(notices, { who, key }) end,
+	}, { __index = real })
+	Registry.Data = setmetatable({ Get = function(p) return p.profile end, Save = function(p) table.insert(saved, p.UserId) end }, { __index = require(GameFolder.Data) })
+	Registry.RateLimit = require(GameFolder.RateLimit)
+	Registry.Analytics = { Log = function(_, name, value) table.insert(logs, tostring(name) .. ":" .. tostring(value)) end }
+	local online, holders = {}, Instance.new("Folder")
+	holders.Parent = ServerScriptService
+	local nowhere = { GetAsync = function() return nil end, SetAsync = function() end, RemoveAsync = function() end, UpdateAsync = function(_, _, fn) return fn(nil) end,
+		GetSortedAsync = function() return { GetCurrentPage = function() return {} end } end }
+	for _, name in SYSTEMS do
+		local good, why = pcall(function()
+			local system = require(GameFolder[name])
+			Registry[name] = system
+			if name == "Ranking" then
+				system.StoreSuffix, system.Open = "_check", function() return nowhere end
+				system.Source = function() return online end
+				system.StatParent = function(p) return p.Holder end
+			elseif name == "Gangs" then
+				system.Source = function() return online end
+				system.Open, system.OpenBoard = c.Store, c.Board
+			end
+			system.Init()
+		end)
+		table.insert(out.inits, { name = name, ok = good, err = if good then false else tostring(why) })
+	end
+	local Carry, Combat, Invasion = Registry.Carry, Registry.Combat, Registry.Invasion
+	local ask = Registry.Remotes.Gangs.OnServerInvoke
+	local realPlots = Registry.Plots
+	Registry.Plots = setmetatable({
+		Of = function(p) return p.plot or realPlots.Of(p) end, -- p.plot = {}: "chegou em casa"
+		IsInside = function(p, plot, strict) return p.plot ~= nil or realPlots.IsInside(p, plot, strict) end,
+	}, { __index = realPlots })
+
+	local noop = { Connect = function() return { Disconnect = function() end } end }
+	local function person(id, name, gangData)
+		local attrs = {}
+		local data = defaultData()
+		data.Tutorial, data.Stats.Delivered, data.Farm, data.PlayTime = Config.Tutorial.Steps + 1, 5, 5, 1e6
+		if gangData then data.Gang = gangData end
+		local rig = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		rig.Name, rig.Parent = name, Workspace
+		rig.HumanoidRootPart.Anchored = true
+		rig:PivotTo(CFrame.new(id * -5, 60, 300))
+		local p = { Name = name, DisplayName = name, UserId = id, Parent = Players, CharacterRemoving = noop, Character = rig, attrs = attrs, profile = { Data = data, CanSave = true, Final = false }, Holder = Instance.new("Folder"),
+			GetAttribute = function(_, k) return attrs[k] end, SetAttribute = function(_, k, v) attrs[k] = v end, FindFirstChild = function() return nil end, FindFirstChildOfClass = function() return nil end, IsA = function() return false end }
+		p.Holder.Name, p.Holder.Parent = name, holders
+		table.insert(online, p)
+		Registry.Gangs.OnLoaded(p)
+		return p
+	end
+	local function last(p, kind)
+		for i = #sent, 1, -1 do if sent[i].p == p and sent[i].kind == kind then return sent[i].data end end
+		return nil
+	end
+	local function waitFor(fn, secs) local t0 = os.clock() while not fn() and os.clock() - t0 < secs do task.wait(0.1) end return fn() end
+	local function deliver(p, bag)
+		local had = Registry.Gangs.State(p).Mine
+		Carry.Give(p, bag)
+		p.plot = {}
+		waitFor(function() return not Carry.IsCarrying(p) end, 5)
+		p.plot = nil
+		return Registry.Gangs.State(p).Mine - had
+	end
+
+	-- 1) o pedido da tela, a marca no jogador e o convite
+	local ana, bia, caio = person(-101, "AnaCheck"), person(-102, "BiaCheck"), person(-103, "CaioCheck")
+	local good, why = ask(ana, "Create", "Bonde", "Pastel", "Pombo", 3)
+	r.create = { good, why or "", ana.attrs.GangLook or "", ana.attrs.Gang == ana.profile.Data.Gang.Id and ana.attrs.Gang ~= "" }
+	good, why = ask(ana, "Invite", bia.UserId)
+	r.invite = { good, why or "", (last(bia, "GangInvite") or {}).Name or "" }
+	good, why = ask(bia, "Answer", true)
+	r.answer = { good, why or "", #(last(ana, "GangJoined") or { Here = {} }).Here, Registry.Gangs.Same(ana, bia), Registry.Gangs.Same(ana, caio) }
+
+	-- 2) uma entrega de verdade vira ponto: a zona de cada loja do jogo
+	r.pastel = deliver(ana, { Kind = "loot", Amount = 750, ShopId = "Pastelaria", Item = "Coxinha", Rarity = "Raro" })
+	r.shops = {}
+	for _, list in { Config.Shops, Config.SmallShops } do
+		for id, shop in list do
+			if type(shop) == "table" and shop.Zone and shop.Enabled ~= false then
+				table.insert(r.shops, { id, shop.Zone, Registry.Gangs.Delivered(caio, { Kind = "shop", ShopId = id }) })
+			end
+		end
+	end
+	good, why = ask(caio, "Create", "Turma", "Capivara", "Gato", 2)
+	r.other = { good, why or "" }
+	for _, one in r.shops do one[3] = Registry.Gangs.Delivered(caio, { Kind = "shop", ShopId = one[1] }) end
+	r.big = { Registry.Gangs.Delivered(caio, { Kind = "loot", ShopId = "MuseuSol" }), Registry.Gangs.Delivered(caio, { Kind = "loot", ShopId = "Cofrao" }), Registry.Gangs.Delivered(caio, { Kind = "invasion" }) }
+
+	-- 3) o baú: 25 pontos do bando, e só para quem fez 5
+	local before = ana.profile.Data.Wallet
+	for _ = 1, 3 do Registry.Gangs.Score(ana, "Robot") end
+	r.opened = waitFor(function() return last(ana, "GangChest") ~= nil end, 4)
+	r.chest = last(ana, "GangChest")
+	r.paid = ana.profile.Data.Wallet - before
+	r.worth = Rules.Money(1, Formulas.FarmIncome(5), 1)
+	r.early = last(bia, "GangChest") ~= nil
+	Registry.Gangs.Score(bia, "Armored")
+	r.late = waitFor(function() return last(bia, "GangChest") ~= nil end, 4)
+	task.wait(1.2)
+	local count = 0
+	for _, e in sent do if e.kind == "GangChest" and e.p == ana then count += 1 end end
+	r.once = { count, ana.profile.Data.Wallet - before - r.paid }
+	r.saved = table.find(saved, ana.UserId) ~= nil
+	r.logs = table.concat(logs, " ")
+
+	-- 4) a gravação do laço e o painel da praça, e outra máquina com alguém do mesmo bando
+	local id = ana.profile.Data.Gang.Id
+	local total = 1 + 30 + 5
+	r.written = waitFor(function()
+		local got = c.data[id]
+		return got ~= nil and Rules.Of(got, Rules.Week(os.time())) == total
+	end, 6)
+	local folder = ReplicatedStorage:FindFirstChild("Ranking")
+	r.board = waitFor(function()
+		local text = folder and folder:GetAttribute("Gangs")
+		for _, row in if type(text) == "string" then HttpService:JSONDecode(text) else {} do
+			if row.Id == id and row.Value == total and row.Look == ana.attrs.GangLook then return true end
+		end
+		return false
+	end, 8)
+	r.crown = folder and folder:GetAttribute("Crown")
+	local s = server(c)
+	good, why = ask(ana, "Invite", caio.UserId)
+	r.has = why
+	local duda = s.join(4) -- na outra máquina, montada pelo mesmo código
+	local dudaIn = false
+	-- quem está lá entra pela ficha: o convite só vale no mesmo servidor
+	duda.profile.Data.Gang.Id = id
+	c.Store("Quadrilhas_v1"):UpdateAsync(id, function(gang) Rules.Join(gang, 4, "Duda", os.time()) return gang end)
+	s.sys.OnLoaded(duda)
+	dudaIn = waitFor(function() local st = s.sys.State(duda) return st and st.Id == id and st.Points == total end, 4)
+	r.duda = dudaIn
+	s.sys.Score(duda, "Bank")
+	c.now = os.time() + 90
+	s.sys.Tick()
+	r.sum = waitFor(function() return Registry.Gangs.State(ana).Points == total + 10 end, 8)
+	r.members = #Registry.Gangs.State(ana).Members
+
+	-- 5) quem é do bando não se bate nem se invade
+	local function hit(a, b) return Combat.Check.CanHit(a, a.Character, a.Character.HumanoidRootPart, b) end
+	bia.Character:PivotTo(ana.Character:GetPivot() * CFrame.new(0, 0, -3))
+	caio.Character:PivotTo(ana.Character:GetPivot() * CFrame.new(2, 0, -3))
+	r.hit = { hit(ana, bia), hit(ana, caio), hit(caio, ana) }
+	local index = realPlots.Assign(bia)
+	r.plot = index or 0
+	if index then
+		local st = Invasion.Check.State(index)
+		local now = Workspace:GetServerTimeNow()
+		r.blocked = { tostring(Invasion.Check.Blocked(st, now, ana)), tostring(Invasion.Check.Blocked(st, now, caio)) }
+		realPlots.Release(bia)
+	end
+
+	-- 6) saiu com pontos ainda não gravados: vão na saída
+	Registry.Gangs.Score(ana, "Museum")
+	table.remove(online, 1)
+	Registry.Gangs.OnPlayerRemoving(ana)
+	r.leave = waitFor(function() return Rules.By(c.data[id], Rules.Week(os.time()))[tostring(ana.UserId)] == 1 + 30 + 6 end, 5)
+	r.stores = "só os de mentira"
+	for _, p in { ana, bia, caio } do p.Character:Destroy() end
+end)
+if not ok then out.fatal = tostring(err) end
+return HttpService:JSONEncode(out)
+"""
+
+
+def check_servidor(result):
+    r = result["r"]
+    lines, bad = [], 0
+
+    def row(ok, text, got=None):
+        nonlocal bad
+        bad += 0 if ok else 1
+        lines.append(("ok    " if ok else "FALHOU ") + text + ("" if ok else f" (veio {json.dumps(got, ensure_ascii=False)[:600]})"))
+
+    row(not result.get("fatal"), "o roteiro do servidor foi até o fim", result.get("fatal"))
+    down = [i for i in result["inits"] if not i["ok"]]
+    row(len(result["inits"]) == len(SERVER) and not down, "todos os sistemas ligam, com o Gangs.Init de verdade", down)
+    row(not r.get("wrong"), "os nomes dos DataStores são os do contrato (e só os de mentira foram abertos)", r.get("wrong"))
+    row(r.get("remote") == "RemoteFunction", "o remote Gangs existe", r.get("remote"))
+    row(r.get("create") == [True, "", "Bonde,Pastel,Pombo,3", True], "a tela pede, o servidor monta o bando e marca a pessoa", r.get("create"))
+    row(r.get("invite") == [True, "", "AnaCheck"], "o convite chega com o nome de quem chamou", r.get("invite"))
+    row(r.get("answer") == [True, "", 2, True, False], "aceitou: os dois são do mesmo bando, e quem está fora não é", r.get("answer"))
+    row(r.get("pastel") == 1, "uma entrega de verdade do Carry (Pastelaria, zona 1) vale 1 ponto", r.get("pastel"))
+    shops = r.get("shops") or []
+    row(len(shops) >= 10 and all(q[1] == q[2] for q in shops), f"cada loja aberta do jogo ({len(shops)}) vale a zona dela, de 1 a 5", [q for q in shops if q[1] != q[2]] or len(shops))
+    row(r.get("big") == [6, 10, 3], "o Museu vale 6, o Banco 10 e a invasão 3", r.get("big"))
+    chest = r.get("chest") or {}
+    row(r.get("opened") is True and chest.get("Level") == 1 and chest.get("Next") == 70, "com 25 pontos o baú 1 abre na hora", chest)
+    row((r.get("paid") or 0) > 0 and abs(r["paid"] - r["worth"]) < 1 and abs(chest.get("Money", 0) - r["paid"]) < 1, "e paga na carteira os 3 minutos da máquina", [r.get("paid"), r.get("worth"), chest.get("Money")])
+    row(r.get("early") is False and r.get("late") is True, "quem tinha menos de 5 pontos só ganha depois de fazer os 5", [r.get("early"), r.get("late")])
+    row(r.get("once") == [1, 0], "o mesmo baú não paga duas vezes", r.get("once"))
+    row(r.get("saved") is True, "o save é pedido logo depois de pagar")
+    row(r.get("written") is True, "o laço grava os pontos do bando")
+    row(r.get("board") is True and r.get("crown") == "", "o painel da praça recebe o bando com os pontos", [r.get("board"), r.get("crown")])
+    row(r.get("has") == "GANG_HAS", "quem já tem bando não pode ser chamado", r.get("has"))
+    row(r.get("duda") is True and r.get("sum") is True and r.get("members") == 3, "outra máquina soma no mesmo bando e a primeira vê", [r.get("duda"), r.get("sum"), r.get("members")])
+    row(r.get("hit") == [False, True, True], "quem é do bando não se bate; os outros sim", r.get("hit"))
+    blocked = r.get("blocked") or ["", ""]
+    row(blocked[0] == "GANG_FRIEND" and blocked[1] != "GANG_FRIEND", "a casa de quem é do bando não se invade", [r.get("plot"), blocked])
+    row(r.get("leave") is True, "saiu do jogo: os pontos que faltavam são gravados na saída")
+    errors = [q["text"] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Gangs|Carry|Combat|Invasion|Economy|Ranking)", q["text"])]
+    row(not errors, "o Output fica sem erro nem aviso nosso", errors[:6])
+    return lines, bad
+
+
 SCRIPTS = {"telas": (TELAS, MODULES, GAME), "mundo": (MUNDO, WORLD_MODULES, WORLD_GAME), "cenas": (CENAS, SCENE_MODULES, SCENE_GAME)}
-PARTS = {"telas": check_telas, "mundo": check_mundo, "cenas": check_cenas}
+PARTS = {"telas": check_telas, "mundo": check_mundo, "cenas": check_cenas, "servidor": check_servidor}
 
 
 def main():
