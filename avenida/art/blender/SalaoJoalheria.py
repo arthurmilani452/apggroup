@@ -552,7 +552,7 @@ def swag(w, x0, x1, y, drop, rows=3, n=10):
 
 def round_cove(k, x, z, r):
     """A sanca redonda do lustre: a moldura de ouro com um fio de luz e, por dentro, o forro de veludo."""
-    n = 24
+    n = 22
 
     def loop(q, y):
         return [(x + q * math.cos(2 * math.pi * i / n), y, z + q * math.sin(2 * math.pi * i / n)) for i in range(n)]

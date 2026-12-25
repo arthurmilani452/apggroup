@@ -72,7 +72,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # as lojinhas por dentro: a sala, o balcão e o que se mexe de cada uma (builder/small_shops.ROOMS)
            "SalaPadaria",
            # a Roda das Frutas da Praia: a roda, as seis cabines, a base, o siri da alavanca e o guarda-sol de quem pula
-           "RodaFrutas"]
+           "RodaFrutas",
+           # a Joalheria e o Quiosque por dentro: o balcão que é a cara da loja, o piso, as paredes e o teto e a peça que gira
+           "SalaoJoalheria"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
