@@ -255,8 +255,16 @@ function Invasion.ShieldLeft(player: Player): number
 	return math.max(0, Inv.NewbieShield - data.PlayTimeNow(player))
 end
 
+-- é a casa de alguém do bando dela? (Game/Gangs)
+local function friend(player: Player, st: State): boolean
+	return Registry.Gangs ~= nil and Registry.Gangs.Same(player, st.owner)
+end
+
 -- nil = pode invadir; senão a chave do aviso
-local function blockedBy(st: State, now: number): string?
+local function blockedBy(st: State, now: number, player: Player): string?
+	if friend(player, st) then
+		return "GANG_FRIEND"
+	end
 	if Invasion.ShieldLeft(st.owner) > 0 then
 		return "BASE_SHIELD"
 	end
@@ -519,7 +527,7 @@ function Invasion.DamageGate(plotIndex: number, amount: number, attacker: Player
 	if now < g.OpenUntil then
 		return -- já está aberto
 	end
-	local why = blockedBy(st, now)
+	local why = blockedBy(st, now, attacker)
 	if why then
 		notifyLimited(attacker, why, nil, "bad")
 		return
@@ -598,6 +606,10 @@ local function onDoorTriggered(index: number, player: Player)
 		return
 	end
 	if (root.Position - point).Magnitude > Inv.StayRadius then
+		return
+	end
+	if friend(player, st) then
+		notifyLimited(player, "GANG_FRIEND", nil, "bad")
 		return
 	end
 	local now = serverNow()
@@ -774,7 +786,7 @@ local function vaultCheck(index: number, player: Player): (State?, any, number)
 	if not Registry.Plots.IsInside(player, plot) or (root.Position - vault.Position).Magnitude > Inv.PromptDistance + Inv.DistanceSlack then
 		return nil, nil, 0
 	end
-	local why = blockedBy(st, serverNow())
+	local why = blockedBy(st, serverNow(), player)
 	if why then
 		notifyLimited(player, why, nil, "bad")
 		return nil, nil, 0

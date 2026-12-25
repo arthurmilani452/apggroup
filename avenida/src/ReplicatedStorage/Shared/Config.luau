@@ -1505,7 +1505,7 @@ Config.UI = {
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
 	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 250, HideH = 40, HideY = 16 },
-	Settings = { W = 720, H = 574, RowH = 92, RowGap = 12, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (4 linhas: gráficos, som, setas e movimento; embaixo, o botão da opinião)
+	Settings = { W = 720, H = 618, RowH = 84, RowGap = 8, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (5 linhas: gráficos, som, setas, movimento e convites; embaixo, o botão da opinião)
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
@@ -4212,7 +4212,7 @@ Config.Missions = {
 }
 -- as medidas das telas delas (MissionBoard), em pixels de referência
 Config.UI.Missions = {
-	Tab = 86, TabOff = 66, TabGap = 6, TabSide = 68, -- as placas das abas: a aberta e a outra; TabSide = a folga dos lados quando são três (o X do painel)
+	Tab = 86, TabOff = 66, TabGap = 6, TabSide = 68, -- as placas das abas: a aberta e as outras; TabSide = a folga dos lados quando são três ou mais (o X do painel)
 	Top = 18, TopTall = 30, Gap = 13, GapTall = 22, Strip = 76, StripTall = 126, StripReady = 186, RowMax = 290, Take = 74,
 	Notice = { W = 424, H = 86, Pad = 9, Life = 7 },
 	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)
@@ -5081,6 +5081,57 @@ Config.Card = {
 		MuseuSol = { 6.6, 4.7, 1.72 },
 		Cofrao = { 12.95, 4.9, 7, 28 },
 	} :: { [string]: { number } },
+}
+
+---------------------------------------------------------------------
+-- QUADRILHAS (Shared/GangRules, Game/Gangs, StarterPlayerScripts/GangPanel, GangBadge, GangMarks e GangFX)
+---------------------------------------------------------------------
+-- Até Size amigos somam pontos a semana inteira para abrir o baú da quadrilha, e as melhores aparecem no painel da praça. O nome é a junção de duas
+-- palavras prontas (nunca texto livre: é jogo de criança): First[i] .. Second[i], os textos em GANG_A_<id> e GANG_B_<id>. Os ids destas listas ficam
+-- gravados na ficha de cada bando: acrescente à vontade, nunca tire nem troque um.
+-- PONTOS por entrega, iguais para rico e pobre: a zona da loja (1 a Zones), ou o número do golpe (Points; Big = o ShopId ou o Kind do malote).
+-- BAÚ: Points = os pontos do bando na semana; Minutes = o prêmio de cada pessoa, em minutos da máquina de dinheiro dela; Floor = o piso, em caixas
+-- da loja grande da zona da arma dela (a mesma conta das malas). O teto é a máquina no último nível. MinPoints = os pontos da própria pessoa na
+-- semana para ganhar do baú; Near = faltando até tantos pontos, o avisinho.
+-- A CONTA (25/12, simulador de horas, não medida com gente) está no relatório da frente: mudou um número, refaça
+Config.Gang = {
+	Store = "Quadrilhas_v1", -- DataStore, uma chave por bando: nunca mude o nome depois de publicar
+	WeekPrefix = "QuadrilhasSemana_v1_", -- mais a chave da semana: um OrderedDataStore por semana
+	Size = 6,
+	MinDelivered = 3, -- monta um bando quem já fez tantas entregas na vida
+	First = { "Bonde", "Turma", "Primos", "Sindicato", "Firma", "Galera", "Clube", "Liga", "Confraria", "Time", "Trupe", "Esquadrao", "Irmandade", "Cla" },
+	Second = {
+		"Pastel", "Capivara", "Bueiro", "Madrugada", "Caramelo", "Coxinha", "Chinelo", "Pombo", "Gambiarra", "Fundao", "Boleto", "Pantufa", "Bigode", "Pacoca",
+		"Tatu", "Troco", "Soneca", "Carnaval",
+	},
+	Emblems = { "Pombo", "Capivara", "Tatu", "Gato", "Coxinha", "Mascara", "Chave", "Raio", "Colher", "Porco", "Coroa", "Caveira" },
+	Colors = { "#FF4B3E", "#FF8A1F", "#FFC21A", "#35B85A", "#1FA2FF", "#7A5CFF", "#FF5FA8", "#39415F" },
+	Points = { Museum = 6, Bank = 10, Armored = 5, Invasion = 3, Revenge = 4, Jail = 2, Robot = 10 } :: { [string]: number },
+	Zones = 5,
+	Big = { MuseuSol = "Museum", Cofrao = "Bank" } :: { [string]: string },
+	Chest = {
+		{ Points = 25, Minutes = 3, Floor = 1 }, { Points = 70, Minutes = 5, Floor = 1.4 }, { Points = 150, Minutes = 8, Floor = 2 },
+		{ Points = 280, Minutes = 12, Floor = 2.6 }, { Points = 450, Minutes = 20, Floor = 4 },
+	},
+	MinPoints = 5, Near = 5,
+	InviteEvery = 30, InviteLife = 60, -- (s) um convite por pessoa a cada tanto; e até quando ele vale
+	Tick = 5, WriteEvery = 60, ReadEvery = 150, -- (s) o laço; gravar os pontos (e reler o bando); reler o placar da semana
+	Grace = 75, -- (s) depois da virada, até a última máquina ter gravado a semana que acabou
+	Top = 10,
+	Flip = 12, -- s de cada página do painel da semana, na praça (RankingBoards)
+	-- a bandeira no pilar do portão da base (GangMarks), em studs: Gate = o vão do portão; Top = o alto do pano; Wave = { altura, aperto, pressa } da
+	-- onda; Move = até onde o pano se mexe; Far e PatchFar = até onde se vê o emblema dela e o do malote
+	Flag = { Gate = 8, Pole = 10.4, Top = 10, Cloth = { 4.6, 3.1 }, Strips = 10, Badge = 2.5, Wave = { 0.2, 1.25, 3 }, Move = 120, Far = 260, PatchFar = 110 },
+	-- as duas cenas (GangFX, contas no Shared/GangActs): quantas moedas voam do baú e quantos bonecos no toque, e com gráficos baixos; Wait = até quando a
+	-- cena espera a tela ficar livre (s; depois vira aviso); Card, a altura do quadrinho e a largura dele por quantidade de gente; Stage = o palco do baú
+	Fx = { Coins = 16, LowCoins = 6, Bodies = 6, LowBodies = 3, Wait = 25, Still = 2.4, DisplayOrder = 19, Card = { H = 330, W = { 380, 460, 520, 580, 640, 680 } }, Stage = { 640, 560 } },
+	Rate = 4, -- pedidos por segundo por jogador
+	Event = { New = "quadrilha_criada", Join = "quadrilha_entrou", Chest = "quadrilha_bau" }, -- Analytics (o valor do baú é o nível)
+}
+-- as medidas da tela dela (GangPanel), em pixels de referência: a tela deitada e, com Tall, a em pé
+Config.UI.Gang = {
+	Top = 18, TopTall = 34, Row = 78, RowTall = 104, Left = 292, Flag = 204, FlagTall = 330, Seat = 106, SeatTall = 136, Foot = 78, FootTall = 96,
+	Card = { W = 440, H = 176, Button = 66, Life = 30 }, -- o cartãozinho de convite (Life: quanto fica na tela, em s)
 }
 
 return Config

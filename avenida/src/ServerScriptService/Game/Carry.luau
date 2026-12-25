@@ -813,6 +813,9 @@ local function deliver(player: Player, state: Carrier)
 	if Registry.Cards then -- de noite, a que veio de uma loja conta para o desenho Gato
 		Registry.Cards.Delivered(player, m)
 	end
+	if Registry.Gangs then -- os pontos da quadrilha: o que foi roubado, nunca quanto valeu
+		Registry.Gangs.Delivered(player, m)
+	end
 	if Registry.Economy then
 		Registry.Economy.Push(player)
 	end

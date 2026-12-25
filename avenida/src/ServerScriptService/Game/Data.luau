@@ -93,6 +93,8 @@ local function defaultData()
 		Code = { Day = 0, Tries = {}, Won = false, Total = 0, Marks = 0 },
 		-- o cartão do ladrão (CardRules): o desenho que ele usa, os que já ganhou, os contadores dos feitos, e os prêmios de zona do dia Day (um lugar por zona)
 		Mark = { Style = "Pombo", Own = {}, Counts = {}, Day = 0, Zones = 0 },
+		-- a quadrilha (GangRules): o bando, a semana dos Points (o que ela fez por ele), até que baú já recebeu nela e se desligou os convites
+		Gang = { Id = "", Week = "", Points = 0, Took = 0, NoInvite = false },
 	}
 end
 

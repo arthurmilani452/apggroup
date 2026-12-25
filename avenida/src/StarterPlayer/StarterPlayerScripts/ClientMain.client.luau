@@ -1328,3 +1328,36 @@ task.spawn(function()
 		warn("[ClientMain] CardFX falhou:", err)
 	end
 end)
+-- a quadrilha: a aba dela no mural dos golpes, o cartão de convite e os avisos (quem decide é o Game/Gangs)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("GangPanel")) :: any).Start({
+			Host = toastHost,
+			Order = function()
+				toastCount += 1
+				return toastCount
+			end,
+		})
+	end)
+	if not ok then
+		warn("[ClientMain] GangPanel falhou:", err)
+	end
+end)
+-- a marca dela no mundo: o remendo no malote, a bandeira no portão e o emblema na placa da base
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("GangMarks")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] GangMarks falhou:", err)
+	end
+end)
+-- e as duas cenas dela: o toque no alto quando alguém entra, e o baú da semana abrindo
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("GangFX")) :: any).Start({ Host = toastHost })
+	end)
+	if not ok then
+		warn("[ClientMain] GangFX falhou:", err)
+	end
+end)

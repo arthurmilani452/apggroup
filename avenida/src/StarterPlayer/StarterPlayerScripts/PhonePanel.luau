@@ -43,6 +43,7 @@ PhonePanel.BaseTag = nil :: (() -> string?)?
 -- a vingança (o RevengeFX põe): quem está marcado e no servidor agora, e o retrato de verdade dele
 PhonePanel.Wanted = nil :: (() -> { Id: number, Name: string, Took: number, Plot: number }?)?
 PhonePanel.Portrait = nil :: ((Instance, number, { [string]: any }) -> GuiObject)?
+PhonePanel.Pages = {} :: { [string]: (open: any) -> () } -- as outras abas do mural: a QUADRILHA (GangPanel)
 
 local C = UI.Colors
 local S = Config.UI.Phone
@@ -357,6 +358,8 @@ function PhonePanel.Toggle(tab: string?)
 					return called and ok == true, if called then key else nil
 				end,
 			})
+		elseif PhonePanel.Pages[name] then
+			PhonePanel.Pages[name](open)
 		else
 			heists(open)
 		end

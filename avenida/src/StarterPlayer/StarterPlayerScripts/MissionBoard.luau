@@ -10,6 +10,9 @@
 	  MissionBoard.Card(state, take)               o cartão. state = { Stamp, Income }; take() pede o carimbo de hoje, também ao fechar no X.
 	                                               Devolve o painel com Stamped(): o carimbo cai, e o cartão fecha sozinho
 	  MissionBoard.Badge(parent, size)             a bolinha vermelha com "!"
+	  MissionBoard.Add(aba, texto, curto?, desenho?)  mais uma placa no alto do mural (a página dela fica em PhonePanel.Pages); curto = o nome dela
+	                                               fechada, quando as placas passam de três; desenho = o que ela mostra com o celular em pé
+	  MissionBoard.Words, Tape e Follow            o texto no papel, a fita crepe e o refazer quando a tela gira, para as outras páginas do mural
 	O nome de cada missão (MISSION_NAME_<tipo>) vai numa fita crepe, de canetão; o que fazer (MISSION_<tipo>), no papel.
 ]]
 
@@ -37,7 +40,11 @@ local PIN = { "#FF3B4A", "#FFC927", "#2F8DF0" }
 local TAPE, MARKER, INK_RED = Color3.fromHex("#FFEDA6"), Enum.Font.PermanentMarker, Color3.fromHex("#E0263A") -- a fita crepe, o canetão e a tinta do carimbo
 local TEETH = 4 -- os dentes de cada ponta da fita
 local TICK = 5 -- s entre as voltas do relógio das novas
-local TABS = { { "Heists", "PHONE_TITLE" }, { "Missions", "MISSIONS_TITLE" }, { "Card", "MARK_TITLE", "MARK_TAB" } } -- o último: o nome curto, com o celular em pé
+-- cada aba: o nome dela, o texto da placa, o texto curto (fechada, quando são muitas) e o desenho (Shared/AssetIds) da placa bem pequena
+local TABS: { { any } } = {
+	{ "Heists", "PHONE_TITLE", nil, "celular" }, { "Missions", "MISSIONS_TITLE", nil, "malote" }, { "Card", "MARK_TITLE", "MARK_TAB", "MeuCartao" },
+}
+local MANY = 3 -- mais placas que isso: as fechadas usam o nome curto
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
 
 type Box = { X: number, Y: number, W: number, H: number }
@@ -105,9 +112,16 @@ function MissionBoard.Badge(parent: Instance, size: number): Frame
 	return badge
 end
 
+MissionBoard.Words, MissionBoard.Tape, MissionBoard.Follow = words, tape, follow
+
 ---------------------------------------------------------------------
--- As abas: as placas penduradas no alto. A aberta é a grande, laranja; as outras são menores, na cor da moldura. As três encolhem juntas até caber
+-- As abas: as placas penduradas no alto. A aberta é a grande, laranja; as outras são menores, na cor da moldura. De três em diante elas encolhem
+-- juntas até caber, sem passar por baixo do X; com mais de três, as fechadas usam o nome curto e, no celular em pé, só o desenho
 ---------------------------------------------------------------------
+function MissionBoard.Add(name: string, key: string, short: string?, icon: string?)
+	table.insert(TABS, { name, key, short, icon })
+end
+
 function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string) -> (), card: boolean?)
 	local title = open.Panel.TitlePlate
 	title.Visible = false
@@ -116,46 +130,57 @@ function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string)
 		old:Destroy()
 	end
 	local bar = UI.create("Frame", { Name = "Tabs", Size = UDim2.fromScale(1, 0), BackgroundTransparency = 1, ZIndex = 8, Parent = open.Panel })
-	local made = {}
-	local tabs, sum, k = {}, 0, 1
-	for _, tab in TABS do
-		if tab[1] ~= "Card" or card then
-			local tall = if tab[1] == on then S.Tab else S.TabOff
-			local text = Locale.T(if open.Panel.Size.X.Offset < Config.UI.Phone.NarrowW then tab[3] or tab[2] else tab[2])
-			sum += TextService:GetTextSize(text, tall * 0.66, UI.TitleFont, Vector2.new(4000, 400)).X + tall * 1.24 -- a mesma conta do Toy.Sign
-			table.insert(tabs, { tab[1], text })
-		end
-	end
-	if #tabs > 2 then
-		k = math.min(1, (open.Panel.Size.X.Offset - 2 * S.TabSide - S.TabGap * (#tabs - 1)) / sum) -- sem passar por baixo do X
-	end
-	for _, tab in tabs do
-		local mine = tab[1] == on
-		local button = UI.bare({ Name = "Tab" .. tab[1], AnchorPoint = Vector2.new(0, 0.5), ZIndex = if mine then 2 else 1, Parent = bar }, "", function()
-			if not mine then
-				pick(tab[1])
+	local function draw()
+		bar:ClearAllChildren()
+		local tabs = {}
+		for _, tab in TABS do
+			if tab[1] ~= "Card" or card then
+				table.insert(tabs, tab)
 			end
-		end)
-		local plate = Toy.Sign(button, tab[2], if mine then ORANGE else PURPLE, UDim2.fromScale(0.5, 0.5), math.floor((if mine then S.Tab else S.TabOff) * k), 400, 1)
-		button.Size = UDim2.fromOffset(plate.Size.X.Offset, S.Tab)
-		if tab[1] == "Missions" and ready and not mine then
-			MissionBoard.Badge(plate, 40).Position = UDim2.new(1, -8, 0, 6)
 		end
-		table.insert(made, button)
-	end
-	local function place()
-		local wide = S.TabGap * (#made - 1)
-		for _, button in made do
-			wide += button.Size.X.Offset
+		local wide = open.Panel.Size.X.Offset
+		local narrow, many = wide < Config.UI.Phone.NarrowW, #tabs > MANY
+		local plates, sum = {}, 0
+		for i, tab in tabs do
+			local mine = tab[1] == on
+			local tall = if mine then S.Tab else S.TabOff
+			local image = if narrow and many and not mine and tab[4] then AssetIds[tab[4]] else nil
+			image = if image ~= "" then image else nil -- sem ID ainda: fica o nome curto
+			local text = if image then "" else Locale.T(if tab[3] and (narrow or (many and not mine)) then tab[3] else tab[2])
+			sum += (if image then 0 else TextService:GetTextSize(text, tall * 0.66, UI.TitleFont, Vector2.new(4000, 400)).X) + tall * 1.24 -- a mesma conta do Toy.Sign
+			plates[i] = { Name = tab[1], Mine = mine, Tall = tall, Text = text, Image = image }
 		end
-		local x = (open.Panel.Size.X.Offset - wide) / 2
+		local k = if #tabs > 2 then math.min(1, (wide - 2 * S.TabSide - S.TabGap * (#tabs - 1)) / sum) else 1
+		local made, total = {}, S.TabGap * (#tabs - 1)
+		for i, p in plates do
+			local button = UI.bare({ Name = "Tab" .. p.Name, AnchorPoint = Vector2.new(0, 0.5), ZIndex = if p.Mine then 2 else 1, Parent = bar }, "", function()
+				if not p.Mine then
+					pick(p.Name)
+				end
+			end)
+			local tall = math.floor(p.Tall * k)
+			local plate = Toy.Sign(button, p.Text, if p.Mine then ORANGE else PURPLE, UDim2.fromScale(0.5, 0.5), tall, 400, 1)
+			if p.Image then
+				UI.create("ImageLabel", {
+					Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(tall * 0.86, tall * 0.86), BackgroundTransparency = 1, Image = p.Image, ScaleType = Enum.ScaleType.Fit,
+					ZIndex = 4, Parent = plate,
+				})
+			end
+			button.Size = UDim2.fromOffset(plate.Size.X.Offset, S.Tab)
+			if p.Name == "Missions" and ready and not p.Mine then
+				MissionBoard.Badge(plate, 40).Position = UDim2.new(1, -8, 0, 6)
+			end
+			made[i] = button
+			total += button.Size.X.Offset
+		end
+		local x = (wide - total) / 2
 		for _, button in made do
 			button.Position = UDim2.fromOffset(math.floor(x), title.Position.Y.Offset)
 			x += button.Size.X.Offset + S.TabGap
 		end
 	end
-	place()
-	follow(open, bar, place)
+	draw()
+	follow(open, bar, draw)
 end
 
 ---------------------------------------------------------------------

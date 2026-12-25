@@ -60,6 +60,7 @@ table.insert(SYSTEMS, "Robo")
 -- DailyCode (a senha do dia: o porco-cofre da praça) depois do NoteRain, que solta as moedas, do Plots e do Economy, com quem fala.
 table.insert(SYSTEMS, "DailyCode")
 table.insert(SYSTEMS, "Cards") -- o cartão do ladrão: a marca de quem roubou por último na porta de cada loja. O Shops, o Hacker, a Missions, o Escape e o Carry o avisam
+table.insert(SYSTEMS, "Gangs") -- as quadrilhas: depois do Ranking, que cria a pasta onde o painel da praça lê
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -176,6 +177,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if Registry.Store then
 		task.spawn(step, "Store.OnLoaded", Registry.Store.OnLoaded, player) -- pergunta ao Roblox: não segura a entrada
+	end
+	if Registry.Gangs then
+		Registry.Gangs.OnLoaded(player) -- a ficha do bando vem em outra thread
 	end
 	player:SetAttribute("Loaded", true)
 
