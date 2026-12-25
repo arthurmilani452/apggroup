@@ -1,5 +1,5 @@
 {
- "_": "Onde fica o que se escreve à mão em cada arco, de frente para quem chega: u para a direita, v para cima (do chão do arco), w para fora; larg, alt e giro em graus. plaquinha: o papelão, com texto dos dois lados; costas: o que se lê por trás, de quem volta com o malote (um texto por item). Lida por art/blender/Entradas.py (o papelão) e por builder/placas.py (os textos); a do ArcoFinanceiro repete o ARCO_FRASES do Cofrao.py.",
+ "_": "Onde fica o que se escreve à mão em cada arco, de frente para quem chega: u para a direita, v para cima (do chão do arco), w para fora; larg, alt e giro em graus. plaquinha: o papelão, com texto dos dois lados (letra: quanto só a escrita anda para a direita e em que parte da largura ela cabe, onde uma peça do arco tapa a beirada); costas: o que se lê por trás, de quem volta com o malote (um texto por item). Lida por art/blender/Entradas.py (o papelão) e por builder/placas.py (os textos); a do ArcoFinanceiro repete o ARCO_FRASES do Cofrao.py.",
  "ArcoBairro": {
   "plaquinha": {
    "u": 20.4,
@@ -7,7 +7,11 @@
    "w": 1.6,
    "larg": 8.6,
    "alt": 5.0,
-   "giro": -4
+   "giro": -4,
+   "letra": [
+    0.5,
+    0.92
+   ]
   },
   "costas": [
    {

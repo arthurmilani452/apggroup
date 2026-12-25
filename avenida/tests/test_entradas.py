@@ -9,6 +9,7 @@ import re
 import sys
 
 import pytest
+from PIL import ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -36,6 +37,7 @@ ROAD, FREE = 18.0, 11.5
 X = {n: common.MAP["AvenueStartX"] + common.MAP["ZoneLength"] * (n - 1) + {2: -2.0, 3: 3.0}.get(n, 2.0) for n in range(1, common.MAP["ActiveZones"] + 1)}
 PILLAR = 26.0  # |z| dos pilares no desenho dos modelos (a rua estreita): no mapa eles caem em estica.Z(PILLAR), e o arco inteiro cresce junto
 WIDE = {6}  # os que já foram desenhados na medida da rua larga: o modelo não cresce
+NAME_EDGE = 17.55  # no desenho do Bairro: até que u o nome tapa a tábua do cachorro, da câmera do carregamento (medido na foto)
 SOLID = {1: (4.6, 22.0), 6: (3.8, 14.5)}  # a Hitbox de cada pilar (largura, altura) antes de crescer; as outras entradas: (3.6, 17)
 
 
@@ -165,6 +167,21 @@ def test_phrases_are_big_enough_to_read(language):
             lines = texts[key].split("\n")
             size = min(q["alt"] * 0.86 / len(lines), q["larg"] * 0.9 / (0.62 * max(len(s) for s in lines)))
             assert size * 0.72 >= least, (key, language, round(size * 0.72, 2))
+
+
+@pytest.mark.parametrize("language", ["pt", "en"])
+def test_dog_note_is_clear_of_the_name(mapa, language):
+    """A plaquinha do cachorro fica meio atrás do nome: da câmera em que o jogo começa (a da foto do carregamento), o último A de AVENIDA, com a chapa
+    dele, tapa a tábua até NAME_EDGE. No tamanho que o TextScaled do Roblox dá à letra de pincel (medido lá: a linha é a altura inteira da fonte), as
+    duas linhas que ficam na altura do nome começam depois disso, e nenhuma chega na beirada da direita."""
+    font = ImageFont.truetype(os.path.join(BLENDER, "fontes", "PermanentMarker-Regular.ttf"), 1000)
+    note = next(p for p in _parts(mapa["ZoneArch1"]) if p.name == "Note")
+    g, q = estica.Z(PILLAR) / PILLAR, placas.PAINTED["ArcoBairro"]["plaquinha"]
+    at, wide, tall = note.props["CFrame"].p[2] / g, note.props["Size"].x / g, note.props["Size"].y / g
+    lines = [font.getlength(s) / sum(font.getmetrics()) for s in _strings()[language]["ARCH1_NOTE"].split("\n")]
+    line = min(tall / len(lines), wide / max(lines))
+    assert len(lines) == 3 and min(at - w * line / 2 for w in lines[:2]) > NAME_EDGE + 0.2, language
+    assert at + max(lines) * line / 2 < q["u"] + q["larg"] / 2 - 0.3, language
 
 
 # ---------------------------------------------------------------------------------------------------- no mapa
