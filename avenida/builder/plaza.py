@@ -128,3 +128,36 @@ def hover_attribute(name):
         return None
     label, amp = HOVER[name]
     return f"{label}:{amp:g}"
+
+
+# ---- o Ferro-Velho de agora: o ônibus velho que virou loja (art/blender/FerroVelho.py), no frame da mesma âncora (JUNK, no topo da praça, sem giro):
+# +Z é a praça, -X é a cara do ônibus. O barraco de antes (MODELS["FerroVelho"], ali em cima) saiu do mapa; os números dele ficam porque o Praca.py
+# ainda sabe desenhá-lo.
+RETIRED = ("FerroVelho",)
+SHOP_FRONT = 0.35  # o z da lateral do ônibus que olha para a praça
+SHOP_WINDOW = dict(x=(-3.4, 6.4), y=(3.45, 7.9))  # o vão da loja nessa lateral
+# o balcão: um pedaço da lateral deitado. O PromptPoint (o ponto do aviso de comprar, no quadro da peça) fica no mesmo lugar do mundo de sempre
+COUNTER = dict(center=(1.6, 1.6, 1.5), size=(10.0, 3.2, 2.4), prompt=(-1.6, 2.6, 1.4))
+# a porta dobrável, na ponta esquerda: PortaA é a folha da esquerda de quem olha, PortaB a da direita; cada uma gira em Y na borda de fora dela
+DOOR = dict(x=(-6.9, -4.2), y=(0.95, 7.35), hinges=dict(PortaA=(-6.85, 0.95, 0.42), PortaB=(-4.25, 0.95, 0.42)), axis=(0.0, 1.0, 0.0),
+            step=((-6.75, 0.0, 0.35), (-4.35, 0.55, 1.55)))
+# o guindaste de agora: a torre no teto, a ponta da lança e o ímã (o meio, a altura do prato e o que ele carrega), por cima da pilha
+SHOP_CRANE = dict(base=(3.1, 10.05, -4.7), tip=(8.5, 16.4, -2.3))
+SHOP_MAGNET = dict(at=(8.5, -2.3), top=8.6, bottom=5.7)
+# drawn: quantos triângulos o desenho pode ter antes do que ninguém vê sair (o que vale no jogo é o `tris`)
+MODELS |= {
+    "OnibusSucata": dict(
+        box=((-9.52, 0.0, -7.22), (9.714, 16.741, 2.9)),
+        # o ônibus é uma caixa só, da cara à traseira e até o teto: fecha também o vão da porta e a loja atrás do balcão (ninguém anda para dentro
+        # do ônibus de verdade). Na frente dela, só o balcão
+        solids=[(-1.25, 4.95, -3.45, 16.4, 9.9, 7.7, False),
+                (*COUNTER["center"], *COUNTER["size"], False),
+                (PILE["center"][0], PILE["size"][1] / 2, PILE["center"][1], *PILE["size"], False)],
+        colors=(), loose=("Ima", "Degrau"), tall=1.05, tris=9000, drawn=9900, text=[],
+        top=((-3.6, 3.2, 0.3), (6.8, 9.0, 3.0))),  # em cima do balcão: a balança, a campainha e o toldo ficam fora das Hitboxes
+}
+SPIN["OnibusSucata"] = {"Ima": ((SHOP_MAGNET["at"][0], SHOP_CRANE["tip"][1], SHOP_MAGNET["at"][1]), (0.0, 1.0, 0.0)),
+                        **{leaf: (point, DOOR["axis"]) for leaf, point in DOOR["hinges"].items()}}
+RPM["OnibusSucata"] = ("Ima", 2.0)
+HOVER["OnibusSucata"] = ("Ima", 0.4)
+ALPHAS["OnibusSucata"] = {"NomeEn": 1.0}  # o nome em letras 3D nos dois idiomas: a tela (WorldSigns) mostra o da pessoa

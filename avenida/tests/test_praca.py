@@ -1,12 +1,14 @@
-"""Praça e Ferro-Velho em 3D (fase 3, Task 26; spec A.9 item 1): o Ferro-Velho (balcão de sucata, ímã gigante num guindaste,
-pilha de carros amassados e placa), o chafariz de 3 níveis com água, a estátua dourada do mascote (personagem original: um
+"""Praça e Ferro-Velho em 3D (fase 3, Task 26; spec A.9 item 1): o Ferro-Velho (desde 25/12 um ônibus velho que virou loja, o
+OnibusSucata do art/blender/FerroVelho.py: o balcão de compra, a porta dobrável, o guindaste com o ímã, a pilha de carros amassados e o
+nome em letras 3D nos dois idiomas), o chafariz de 3 níveis com água, a estátua dourada do mascote (personagem original: um
 ladrãozinho de desenho com o malote) e os canteiros redondos viram âncoras dos modelos do Blender (art/blender/Praca.py; as
 medidas em builder/plaza.py), no lugar e no tamanho dos blocos de hoje, sorteando o mesmo que antes.
 
 O balcão de compra é coisa de jogo: o Model Map.JunkShop e o Attachment PromptPoint na peça Counter (o Economy põe o prompt
 nele, o JunkShop da tela mede a distância até ele, o TutorialUI aponta para ele) ficam com o mesmo nome e no mesmo lugar.
 
-Os números do models.json saem do build_all.py (python3 avenida/art/blender/build_all.py Praca)."""
+Os números do models.json saem do build_all.py (python3 avenida/art/blender/build_all.py Praca, e FerroVelho)."""
+import importlib
 import math
 import os
 import re
@@ -27,12 +29,17 @@ from decor import B, C, D  # noqa: E402
 from rbxlx import CF, Inst, Int  # noqa: E402
 from test_blender_models import BLENDER, _edge_points, _in_hitbox, _islands, _walk_inst, rows  # noqa: E402
 from test_builder import CONFIG, _attrs, _corners, _flag, _kids, _name, _parts, _pos, _size, _walk, _workspace  # noqa: E402
+from test_cadeia_modelos import check_solid  # noqa: E402
 from test_construcoes import _anchor_box, _color, _geom, _isolated, _parts_of  # noqa: E402
 
 TOP = world.TOP
 JX, JZ = plaza.JUNK["at"]
-HOLDERS = {"FerroVelho": "JunkShop", "Chafariz": "PlazaFountain", "EstatuaMascote": "MascotStatue", "CanteiroPraca": "PlazaPlanter"}
-COUNT = {"FerroVelho": 1, "Chafariz": 1, "EstatuaMascote": 1, "CanteiroPraca": 2}
+# os modelos que estão no mapa (o barraco de antes, FerroVelho, continua na tabela só para o Praca.py) e o arquivo de cada um
+LIVE = {name: spec for name, spec in plaza.MODELS.items() if name not in plaza.RETIRED}
+SCRIPT = {"OnibusSucata": "FerroVelho"}
+WAITING = {"OnibusSucata"}  # sem ID enquanto esperam o envio: o mapa mostra os blocos
+HOLDERS = {"OnibusSucata": "JunkShop", "Chafariz": "PlazaFountain", "EstatuaMascote": "MascotStatue", "CanteiroPraca": "PlazaPlanter"}
+COUNT = {"OnibusSucata": 1, "Chafariz": 1, "EstatuaMascote": 1, "CanteiroPraca": 2}
 
 
 @pytest.fixture(scope="module")
@@ -74,7 +81,7 @@ def test_plaza_and_junkyard_are_anchors(mapa):
     mp = _kids(ws)["Map"]
     found = _anchors_of(mp)
     assert {k: len(v) for k, v in found.items()} == COUNT
-    assert found["FerroVelho"][0] is _kids(mp)["JunkShop"]
+    assert found["OnibusSucata"][0] is _kids(mp)["JunkShop"]
     for name, models in found.items():
         for m in models:
             assert _name(m) == HOLDERS[name], (name, _name(m))
@@ -118,19 +125,22 @@ def test_statue_stands_on_the_fountain_facing_the_spawn(mapa):
 
 
 def test_junkshop_counter_keeps_its_gameplay_place(mapa):
-    """O balcão de compra não muda: o Map.JunkShop com a peça Counter no lugar e no tamanho de antes e o Attachment
-    PromptPoint nela (o único do Ferro-Velho), na mesma posição; a placa continua com o texto do jogo (TextKey
-    SIGN_JUNKSHOP) e a lâmpada com a luz. Na frente do balcão (até o alcance do prompt) não há Hitbox."""
+    """O balcão de compra fica no lugar: o Attachment PromptPoint (o único do Ferro-Velho) está no mesmo ponto do mundo de sempre. A peça
+    Counter dele encurtou de 13 para 10 e foi 1,6 para a direita, para a porta do ônibus caber do lado (o deslocamento do ponto na peça
+    compensa). O nome em blocos continua com o texto do jogo (TextKey SIGN_JUNKSHOP) e a lâmpada com a luz. Na frente do balcão (até o
+    alcance do prompt) não há Hitbox, nem na frente da porta."""
     ws, _ = mapa
     junk = _kids(_kids(ws)["Map"])["JunkShop"]
     counters = [p for p in junk.findall("Item") if _name(p) == "Counter"]
     assert len(counters) == 1
     counter = counters[0]
-    assert _pos(counter) == pytest.approx((JX, TOP + 1.6, JZ + 1.5)) and _size(counter) == pytest.approx((13, 3.2, 2.4))
+    assert _pos(counter) == pytest.approx((JX + 1.6, TOP + 1.6, JZ + 1.5)) and _size(counter) == pytest.approx((10, 3.2, 2.4))
     points = [i for i in _walk(junk) if i.get("class") == "Attachment" and _name(i) == "PromptPoint"]
     assert len(points) == 1 and points[0] in counter.findall("Item")
     cf = points[0].find("Properties/CoordinateFrame[@name='CFrame']")
-    assert [float(cf.find(c).text) for c in "XYZ"] == pytest.approx([0, 2.6, 1.4])
+    offset = [float(cf.find(c).text) for c in "XYZ"]
+    assert offset == pytest.approx([-1.6, 2.6, 1.4])
+    assert [a + b for a, b in zip(_pos(counter), offset)] == pytest.approx([JX, TOP + 4.2, JZ + 2.9])  # o ponto de sempre
     keys = [_attrs(i).get("TextKey") for i in _walk(junk) if i.get("class") == "TextLabel"]
     assert "SIGN_JUNKSHOP" in keys
     assert any(i.get("class") == "PointLight" for i in _walk(junk))
@@ -139,6 +149,10 @@ def test_junkshop_counter_keeps_its_gameplay_place(mapa):
     front = ((JX - 6.5, JX + 6.5), (JZ + 2.75, JZ + 2.7 + reach))  # x e z na frente do balcão, até o alcance do prompt
     bad = [(_pos(h), _size(h)) for h in _parts(_kids(ws)["Map"]) if _name(h) == "Hitbox" and _overlaps(_xz_box(h), front, 6.0)]
     assert bad == [], ("Hitbox na frente do balcão", bad)
+    (x0, x1), _ = plaza.DOOR["x"], plaza.DOOR["y"]
+    door = ((JX + x0, JX + x1), (JZ + 0.5, JZ + 0.5 + reach))
+    bad = [(_pos(h), _size(h)) for h in _parts(_kids(ws)["Map"]) if _name(h) == "Hitbox" and _overlaps(_xz_box(h), door, 6.0)]
+    assert bad == [], ("Hitbox na frente da porta", bad)
 
 
 def test_magnet_bobs_and_turns(mapa):
@@ -146,12 +160,34 @@ def test_magnet_bobs_and_turns(mapa):
     mexe as âncoras com Hover e Spin no mesmo rótulo): Pivot_Ima e Axis_Ima no topo do cabo, para cima."""
     ws, _ = mapa
     attrs = _attrs(_kids(_kids(ws)["Map"])["JunkShop"])
-    assert attrs["Hover"] == plaza.hover_attribute("FerroVelho") == "Ima:0.4"
-    assert attrs["Spin"] == plaza.spin_attribute("FerroVelho") == "Ima:2"
-    point, axis = plaza.SPIN["FerroVelho"]["Ima"]
+    assert attrs["Hover"] == plaza.hover_attribute("OnibusSucata") == "Ima:0.4"
+    assert attrs["Spin"] == plaza.spin_attribute("OnibusSucata") == "Ima:2"
+    point, axis = plaza.SPIN["OnibusSucata"]["Ima"]
     assert attrs["Pivot_Ima"] == pytest.approx(point) and attrs["Axis_Ima"] == pytest.approx(axis)
     life = open(os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts", "WorldLife.luau"), encoding="utf-8").read()
     assert "\tHover = {" in life and 'GetAttribute("Spin")' in life
+
+
+def test_bus_door_and_name(mapa):
+    """A porta dobrável do ônibus: cada folha (PortaA e PortaB) vira um Model com o pivô na dobradiça da borda de fora dela, em pé (a cena de
+    entrar dobra as duas). O nome em letras 3D existe nos dois idiomas (NomeEn escondido até a tela trocar), acende à noite, e as lâmpadas do
+    trilho correm; o nome em blocos some com a troca (BlockOnly)."""
+    ws, _ = mapa
+    junk = _kids(_kids(ws)["Map"])["JunkShop"]
+    attrs = _attrs(junk)
+    (x0, x1), (y0, _) = plaza.DOOR["x"], plaza.DOOR["y"]
+    for leaf, edge in (("PortaA", x0), ("PortaB", x1)):
+        x, y, z = attrs["Pivot_" + leaf]
+        assert abs(x - edge) <= 0.1 and y == pytest.approx(y0) and abs(z - plaza.SHOP_FRONT) <= 0.15, leaf
+        assert attrs["Axis_" + leaf] == pytest.approx((0, 1, 0))
+    assert attrs["Alpha_NomeEn"] == 1 and attrs["NightGlow"] == "NomePt,NomeEn" and attrs["NightSign"] is True
+    assert attrs["Blink"] == "LampA,LampB,LampC" and attrs["BlinkMode"] == "corre"
+    row = rows()["OnibusSucata"]
+    labels = {p.split("_")[0] for p in row["parts"]}
+    assert {"PortaA", "PortaB", "Degrau", "Ima", "Carros", "NomePt", "NomeEn", "LampA", "LampB", "LampC"} <= labels
+    assert set(row["languages"]) == {"Pt", "En"} and not [n for n in labels if n.endswith(("Pt", "En")) and n not in ("NomePt", "NomeEn")]
+    guis = [i for i in _walk(junk) if i.get("class") == "SurfaceGui"]
+    assert guis and all(_attrs(g).get("BlockOnly") is True for g in guis)
 
 
 def test_spawn_and_the_way_out_stay_clear(mapa):
@@ -176,22 +212,23 @@ def test_spawn_and_the_way_out_stay_clear(mapa):
 
 
 def test_task26_anchors_stay_lean(mapa):
-    """A praça é a vista mais cheia (R-A16c): os modelos novos dela somam até 15.000 triângulos no mapa (a malha das 2
-    floreiras é a mesma), e cada um fica no limite dele."""
+    """A praça é a vista mais cheia (R-A16c): os modelos dela somam até 18.000 triângulos no mapa (a malha das 2 floreiras é a mesma), e cada
+    um fica no limite dele. Eram 15.000 com o barraco (limite 6.000); o ônibus que entrou no lugar dele tem limite de 9.000."""
     _, anchors = mapa
     stats = rows()
-    total = sum(stats[name]["triangles"] for name, *_ in anchors if name in plaza.MODELS)
-    assert total <= 15000, total
-    for name, spec in plaza.MODELS.items():
+    total = sum(stats[name]["triangles"] for name, *_ in anchors if name in LIVE)
+    assert total <= 18000, total
+    for name, spec in LIVE.items():
         assert stats[name]["triangles"] <= spec["tris"], name
 
 
 def test_plaza_models_uploaded():
-    """Cada modelo da Task 26 tem ID no Config.Models (o Models carrega, o Swaps troca)."""
+    """Cada modelo da praça tem ID no Config.Models (o Models carrega, o Swaps troca); o que espera o envio tem a linha com 0."""
     config = open(CONFIG, encoding="utf-8").read()
     models = dict(re.findall(r"^\t(\w+) = (\d+),$", config.split("Config.Models = {")[1].split("\n}")[0], re.M))
-    for name in plaza.MODELS:
-        assert int(models.get(name, 0)) > 0, f"{name} sem ID no Config.Models"
+    for name in LIVE:
+        assert name in models, f"{name} sem linha no Config.Models"
+        assert int(models[name]) > 0 or name in WAITING, f"{name} sem ID no Config.Models"
 
 
 # ---------------------------------------------------------------------------- os ajudantes: o sorteio, os blocos e as Hitboxes
@@ -338,15 +375,19 @@ def _top_jet(geom):
 
 def test_plaza_blocks_stay_and_only_hitboxes_collide():
     """R-A9: a praça põe os mesmos blocos de antes (nome, lugar, tamanho e cor), menos o jato e o borrifo do alto do chafariz
-    (a estátua fica ali) e mais os blocos da estátua (Statue*); os blocos das âncoras da Task 26 não colidem. O que colide
-    (Hitboxes e peças sólidas) é o mesmo de antes, mais a Hitbox da pilha de carros amassados (plaza.PILE)."""
+    (a estátua fica ali), mais os blocos da estátua (Statue*) e com o ônibus no lugar do barraco do Ferro-Velho; os blocos das âncoras não
+    colidem. O que colide (Hitboxes e peças sólidas) é o mesmo de antes fora do Ferro-Velho; nele, o ônibus inteiro numa caixa só (no
+    lugar do fundo e dos lados do barraco), o balcão encurtado e a pilha de carros. Saíram os dois postes do toldo: o da esquerda ficaria
+    na frente da porta."""
     RNG.seed(11)
     got = _isolated(world.build_plaza)
     RNG.seed(11)
     want = _isolated(_old_plaza)
+    bus, shack = (next(m for m in _walk_inst(side) if m.cls == "Model" and m.name == "JunkShop") for side in (got, want))
+    shop = {id(p) for m in (bus, shack) for p in _parts_of(m)}
 
     def visible(parent):
-        return [p for p in _parts_of(parent) if p.name not in ("Hitbox", "Anchor")]
+        return [p for p in _parts_of(parent) if p.name not in ("Hitbox", "Anchor") and id(p) not in shop]
 
     disc = [m for m in _walk_inst(got) if m.cls == "Model" and m.attributes.get("Model3D") == "DiscoNascer"]  # o disco do Spawn (Task 4)
     assert len(disc) == 1
@@ -356,30 +397,32 @@ def test_plaza_blocks_stay_and_only_hitboxes_collide():
     assert blocks == before
     assert len([p for p in visible(want) if _top_jet(_geom(p))]) == 2
     assert {p.name for p in visible(got) if p.name.startswith("Statue")} >= {"StatueBase", "StatueBody", "StatueHead", "StatueBag"}
-    anchored = [m for m in _walk_inst(got) if m.cls == "Model" and m.attributes.get("Model3D") in plaza.MODELS]
+    anchored = [m for m in _walk_inst(got) if m.cls == "Model" and m.attributes.get("Model3D") in LIVE]
     assert sorted(m.attributes["Model3D"] for m in anchored) == sorted(n for n, k in COUNT.items() for _ in range(k))
     for m in anchored:
         assert not [p.name for p in _parts_of(m) if p.name not in ("Hitbox", "Anchor") and p.props.get("CanCollide") is not False]
 
-    def solid(parent):
-        return [_geom(p)[1:] for p in _parts_of(parent) if p.props.get("CanCollide", True) is not False]
+    def solid(parent, inside=False):
+        return [_geom(p)[1:] for p in _parts_of(parent) if p.props.get("CanCollide", True) is not False and (id(p) in shop) == inside]
 
+    assert sorted(solid(got)) == sorted(solid(want))
     (px, pz), (sx, sy, sz) = plaza.PILE["center"], plaza.PILE["size"]
-    pile = common.box("Hitbox", JX + px, TOP + sy / 2, JZ + pz, sx, sy, sz, (255, 255, 255))
-    del common.BOXES[-1]
-    assert sorted(solid(got)) == sorted(solid(want) + [_geom(pile)[1:]])
+    boxes = [(-1.25, 4.95, -3.45, 16.4, 9.9, 7.7), (1.6, 1.6, 1.5, 10, 3.2, 2.4), (px, sy / 2, pz, sx, sy, sz)]
+    parts = [common.box("Hitbox", JX + x, TOP + y, JZ + z, *size, (255, 255, 255)) for x, y, z, *size in boxes]
+    del common.BOXES[-len(parts):]
+    assert sorted(solid(got, True)) == sorted(_geom(p)[1:] for p in parts)
 
 
 def test_junkshop_keeps_the_gameplay_counter():
-    """No ajudante: a peça Counter fica direto no Model JunkShop (o Map.JunkShop), no lugar e no tamanho de antes, com o
-    PromptPoint; a âncora do FerroVelho é o próprio JunkShop, no pé do barraco e sem giro (a frente para +Z)."""
+    """No ajudante: a peça Counter fica direto no Model JunkShop (o Map.JunkShop), com o PromptPoint; a âncora do OnibusSucata é o próprio
+    JunkShop, no lugar do barraco de antes e sem giro (a frente para +Z)."""
     got = _isolated(world.build_junkshop)
     shop = next(m for m in got.children if m.name == "JunkShop")
-    assert shop.attributes["Model3D"] == "FerroVelho"
+    assert shop.attributes["Model3D"] == "OnibusSucata"
     counter = next(p for p in shop.children if p.name == "Counter")
-    assert counter.props["CFrame"].p == pytest.approx((JX, TOP + 1.6, JZ + 1.5))
+    assert counter.props["CFrame"].p == pytest.approx((JX + 1.6, TOP + 1.6, JZ + 1.5))
     point = next(a for a in counter.children if a.name == "PromptPoint")
-    assert point.cls == "Attachment" and point.props["CFrame"].p == pytest.approx((0, 2.6, 1.4))
+    assert point.cls == "Attachment" and point.props["CFrame"].p == pytest.approx((-1.6, 2.6, 1.4))
     ghost = next(p for p in shop.children if p.name == "Anchor").props["CFrame"]
     assert ghost.p == pytest.approx((JX, TOP, JZ)) and ghost.r[0] == pytest.approx(1)
 
@@ -387,7 +430,7 @@ def test_junkshop_keeps_the_gameplay_counter():
 # ---------------------------------------------------------------------------- a tabela e os modelos do Blender
 
 BUILDERS = {
-    "FerroVelho": world.build_junkshop,
+    "OnibusSucata": world.build_junkshop,
     "Chafariz": lambda m: world.plaza_fountain(m, plaza.FOUNTAIN["top"]),
     "EstatuaMascote": lambda m: world.mascot_statue(m, 0, 0, 0, plaza.STATUE["ry"]),
     "CanteiroPraca": lambda m: world.plaza_planter(m, 0, 0),
@@ -397,7 +440,7 @@ BUILDERS = {
 def test_plaza_block_boxes_are_todays_builders():
     """As caixas de plaza.MODELS são as da versão em blocos de hoje, no frame da âncora (o modelo fica no lugar e no tamanho
     dela), e as Hitboxes da tabela são as que o ajudante põe."""
-    assert set(BUILDERS) == set(plaza.MODELS)
+    assert set(BUILDERS) == set(LIVE)
     for name, build in BUILDERS.items():
         ms = [m for m in _walk_inst(_isolated(build)) if m.cls == "Model" and m.attributes.get("Model3D") == name]
         assert len(ms) == 1, name
@@ -422,20 +465,20 @@ WALK = 6.0  # até esta altura o jogador anda e esbarra: o que o modelo tem ali 
 
 
 def test_plaza_models_stats():
-    """models.json: os modelos da Task 26 (plaza.MODELS) do Praca.py, com a Pivot no chão, até o limite de triângulos, peças
+    """models.json: os modelos da praça (plaza.MODELS, menos o barraco aposentado) do Praca.py e do FerroVelho.py, com a Pivot no chão, até o limite de triângulos, peças
     <Rótulo>_<RRGGBB>[_<Material>], os rótulos que a âncora repinta, gira ou deixa transparente (o ímã numa peça só dele), a
     pegada (x e z) da versão em blocos e a altura até `tall` vezes a dos blocos; o Praca está no build_all."""
     sys.path.insert(0, BLENDER)
     import build_all
 
-    assert "Praca" in build_all.SCRIPTS
+    assert {"Praca", "FerroVelho"} <= set(build_all.SCRIPTS)
     stats = rows()
-    for name, spec in plaza.MODELS.items():
-        row = stats.get(name)
-        assert row is not None, f"{name} não está no models.json (rode o build_all.py Praca)"
-        assert row.get("script") == "Praca.py", f"{name}: script {row.get('script')}"
+    for name, spec in LIVE.items():
+        row, script = stats.get(name), SCRIPT.get(name, "Praca")
+        assert row is not None, f"{name} não está no models.json (rode o build_all.py {script})"
+        assert row.get("script") == script + ".py", f"{name}: script {row.get('script')}"
         assert row.get("pivot") is True and "Pivot" in row["parts"], f"{name}: sem a peça Pivot"
-        assert row["limit"] == spec["tris"] and row["triangles"] <= spec["tris"], (name, row["triangles"], spec["tris"])
+        assert row["limit"] == spec.get("drawn", spec["tris"]) and row["triangles"] <= spec["tris"], (name, row["triangles"], spec["tris"])
         painted = [p for p in row["parts"] if p != "Pivot"]
         assert len(painted) >= 3 and all(len(p.split("_")) in (2, 3) for p in painted), f"{name}: peças {painted}"
         assert -0.15 <= row["min"][1] <= 0.05 + 1e-9, f"{name}: fundo em y = {row['min'][1]} (tem de ser o chão)"
@@ -450,26 +493,35 @@ def test_plaza_models_stats():
             for got, w, side in ((row["min"][axis], blo[axis], "min"), (row["max"][axis], bhi[axis], "max")):
                 assert abs(got - w) <= slack, f"{name}: {side}[{'xyz'[axis]}] = {got} (blocos {w}, folga {slack:.2f})"
         assert 0.8 * bhi[1] <= row["max"][1] <= spec["tall"] * bhi[1] + 0.3, f"{name}: altura {row['max'][1]} (blocos {bhi[1]})"
-    got = stats["FerroVelho"].get("spin_axes", {})
-    for label, (point, axis) in plaza.SPIN["FerroVelho"].items():
-        assert got[label]["point"] == pytest.approx(list(point), abs=1e-3) and got[label]["axis"] == pytest.approx(list(axis))
+    for name in LIVE:
+        got = stats[name].get("spin_axes", {})
+        assert set(got) == set(plaza.SPIN.get(name, {})), name
+        for label, (point, axis) in plaza.SPIN.get(name, {}).items():
+            assert got[label]["point"] == pytest.approx(list(point), abs=1e-3) and got[label]["axis"] == pytest.approx(list(axis)), (name, label)
     gold = [p for p in stats["EstatuaMascote"]["parts"] if p != "Pivot"]
     assert all(p.endswith("_Metal") for p in gold), gold  # a estátua é toda de metal dourado
     assert any(p.startswith("Agua_") and p.endswith("_Glass") for p in stats["Chafariz"]["parts"])
 
 
-def _praca():
+def _praca(*scripts):
+    """Os modelos do mapa recém-desenhados: os dos scripts pedidos ou, sem nenhum, os da praça inteira."""
     pytest.importorskip("bpy")
     sys.path.insert(0, BLENDER)
-    import Praca
-    return {m.name: m for m in Praca.build()}
+    return {m.name: m for script in scripts or ("Praca", "FerroVelho") for m in importlib.import_module(script).build() if m.name in LIVE}
+
+
+def test_junkshop_shows_no_back_faces():
+    """O ônibus tem formas abertas onde ninguém vê (atrás do que encosta): quase nenhum raio, de lugar nenhum em volta, dá no verso de uma
+    face (o Roblox não desenha o verso: ali apareceria um buraco)."""
+    for name, m in _praca("FerroVelho").items():
+        check_solid(name, m)
 
 
 def test_plaza_shells_closed_and_facing_out():
-    """Toda forma dos modelos da Task 26 é fechada (sem aresta solta) e com as faces para fora (volume positivo): o Roblox
-    não desenha o verso."""
-    built = _praca()
-    assert set(built) == set(plaza.MODELS)
+    """Toda forma dos modelos do Praca.py é fechada (sem aresta solta) e com as faces para fora (volume positivo): o Roblox não desenha o
+    verso. (O ônibus tem formas abertas atrás: test_junkshop_shows_no_back_faces.)"""
+    built = _praca("Praca")
+    assert set(built) == set(LIVE) - set(SCRIPT)
     bad = []
     for m in built.values():
         for g in m.groups.values():
@@ -493,13 +545,16 @@ def test_plaza_shells_closed_and_facing_out():
 def test_plaza_models_fit_their_hitboxes():
     """Review Focus 3: o que o modelo tem na altura de quem anda (do chão, acima de 0,8, até WALK) fica dentro de uma Hitbox
     (0,35 de folga), menos os rótulos `loose` (o que nos blocos também não colidia: a borda do chafariz e a água caindo, as
-    flores da floreira, a sucata, os pneus, os tambores e os caixotes do Ferro-Velho); e cada Hitbox chega no modelo (nada de
-    parede invisível)."""
+    flores da floreira, o degrau e o ímã do Ferro-Velho) e o que fica em cima do balcão dele (`top`: a balança e o toldo); e cada
+    Hitbox chega no modelo (nada de parede invisível)."""
     built = _praca()
-    for name, spec in plaza.MODELS.items():
+    for name, spec in LIVE.items():
         boxes = plaza.solid_boxes(name)
         cos = [c for g in built[name].groups.values() if g["label"] != "Pivot" and g["label"] not in spec["loose"]
                for c in _edge_points(g["bm"])]
+        if "top" in spec:
+            lo, hi = spec["top"]
+            cos = [c for c in cos if not all(lo[k] <= c[k] <= hi[k] for k in range(3))]
         if boxes:
             out = [(round(c.x, 2), round(c.y, 2), round(c.z, 2)) for c in cos if 0.8 < c.y <= WALK
                    and not any(_in_hitbox(c, b, 0.35, 0.3) for b in boxes)]
@@ -511,10 +566,10 @@ def test_plaza_models_fit_their_hitboxes():
 def test_magnet_turns_about_its_cable():
     """O ímã (com o cabo) é peça só dele (nenhuma outra na mesma MeshPart), com o centro da caixa no eixo do Pivot_Ima (gira
     sem sair do lugar), pendurado entre o alto da pilha de carros e o carrinho do guindaste."""
-    m = _praca()["FerroVelho"]
+    m = _praca("FerroVelho")["OnibusSucata"]
     from mathutils import Vector  # (o mathutils só existe depois do bpy)
 
-    for label, (point, axis) in plaza.SPIN["FerroVelho"].items():
+    for label, (point, axis) in ((k, v) for k, v in plaza.SPIN["OnibusSucata"].items() if k == "Ima"):
         groups = [g for g in m.groups.values() if g["label"] == label]
         assert groups and all(g["labels"] == {label} for g in groups), label
         p, a = Vector(point), Vector(axis)
@@ -523,37 +578,12 @@ def test_magnet_turns_about_its_cable():
         hi = Vector([max(c[i] for c in cos) for i in range(3)])
         off = (lo + hi) / 2 - p
         assert (off - a * off.dot(a)).length <= 0.15, (label, tuple(off))
-        amp = float(plaza.HOVER["FerroVelho"][1])
+        amp = float(plaza.HOVER["OnibusSucata"][1])
         assert lo.y - amp > plaza.PILE["size"][1] + 0.5 and hi.y <= p.y + 0.05, (lo.y, hi.y)
-        reach = max(math.hypot(c.x - p.x, c.z - p.z) for c in cos)  # o raio que o ímã varre girando
-        assert p.x - reach > 7.5 + 0.05, ("o ímã girando bate no toldo (de 15 de largura)", p.x - reach)
+        reach = max(math.hypot(c.x - p.x, c.z - p.z) for c in cos)  # o raio que o ímã varre girando (do prato para baixo: acima dele é só o cabo)
+        near = [(g["label"], tuple(round(x, 2) for x in c)) for g in m.groups.values() if g["label"] not in ("Ima", "Pivot")
+                for c in _edge_points(g["bm"])
+                if lo.y - amp <= c.y <= plaza.SHOP_MAGNET["top"] + amp and math.hypot(c.x - p.x, c.z - p.z) < reach + 0.05]
+        assert near == [], ("o ímã girando bate no ônibus", near[:5])
     for g in m.groups.values():
         assert not (g["labels"] & {"Ima"}) or g["labels"] == {"Ima"}, g["labels"]
-
-
-def test_junk_sign_text_face_sits_behind_the_block_face():
-    """Raios de fora para dentro numa grade sobre a área do texto FERRO-VELHO (o SurfaceGui da peça Title em blocos, que o
-    Swaps deixa transparente): o primeiro que o raio acerta no modelo é a face da placa, 0,1 atrás da face da peça em blocos,
-    em toda a área (nem buraco, nem nada na frente do texto)."""
-    built = _praca()
-    from mathutils import Vector  # (o mathutils só existe depois do bpy)
-    from mathutils.bvhtree import BVHTree
-
-    for name, spec in plaza.MODELS.items():
-        trees = [BVHTree.FromBMesh(g["bm"]) for k, g in built[name].groups.items() if k[0] != "Pivot"]
-        for axis, face, inward, (u0, u1), (v0, v1) in spec["text"]:
-            n = 0 if axis == "x" else 2
-            other = 2 if axis == "x" else 0
-            for i in range(9):
-                for j in range(5):
-                    p = [0.0, 0.0, 0.0]
-                    p[other] = u0 + 0.25 + (u1 - u0 - 0.5) * i / 8
-                    p[1] = v0 + 0.25 + (v1 - v0 - 0.5) * j / 4
-                    p[n] = face - inward * 1.0
-                    d = [0.0, 0.0, 0.0]
-                    d[n] = float(inward)
-                    hits = [h[0][n] for h in (t.ray_cast(Vector(p), Vector(d), 3.0) for t in trees) if h[0] is not None]
-                    assert hits, f"{name}: sem face do modelo atrás do texto em {p}"
-                    first = min(hits) if inward > 0 else max(hits)
-                    assert abs(first - (face + inward * 0.1)) <= 0.01, f"{name}: face em {first:.3f} sob o texto em {p}"
-    assert plaza.MODELS["FerroVelho"]["text"], "a placa do Ferro-Velho tem a área do texto"

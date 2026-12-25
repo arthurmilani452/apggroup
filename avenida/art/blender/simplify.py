@@ -74,6 +74,7 @@ DISTANCE |= {"DelegadoRobo": 15, "MiniDelegado": None, "Rosquinha": None, "Burac
 DISTANCE |= {"Cela": 15, "SargentoBigode": None, "ColherPau": None, "ColherFerro": None, "ColherOuro": None, "ColherDiamante": None, "Serrote": None,
              "VaraAnzol": None, "ChaveDelegacia": None, "TampaFlor": None, "Alcapao": 15, "DoutorTatu": None, "Carrinho": None, "TunelTrecho": 15,
              "MapaLinhas": None}
+DISTANCE |= {"OnibusSucata": 20}  # o Ferro-Velho (FerroVelho.py): do balcão para fora
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 

@@ -3289,6 +3289,9 @@ Config.Models = {
 	PecaBateria = 0,
 	PecaPezinho = 0,
 	-- fim do Delegado Robô
+	-- ---- o Ferro-Velho (FerroVelho.py): o ônibus que virou loja
+	OnibusSucata = 0,
+	-- ---- fim do Ferro-Velho
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que

@@ -35,7 +35,7 @@ LetreiroNeon e os outdoors na âncora Outdoor (os dois sorteando o mesmo de ante
 as rotas dos carros voadores (SkyRoutes). O que se mexe é da Vida no mapa (StarterPlayerScripts/WorldLife).
 Task 26 (fase 3, praça e Ferro-Velho; medidas em plaza.py, modelos em art/blender/Praca.py): o chafariz da praça (Chafariz, 3
 níveis, com o atributo Fountain), a estátua dourada do mascote em cima dele (EstatuaMascote), as 2 floreiras redondas
-(CanteiroPraca) e o Ferro-Velho (o Map.JunkShop é a âncora do FerroVelho: o balcão de compra, a peça Counter com o PromptPoint,
+(CanteiroPraca) e o Ferro-Velho (o Map.JunkShop é a âncora do OnibusSucata: o balcão de compra, a peça Counter com o PromptPoint,
 fica com o nome e no lugar) viram âncoras dos modelos do Blender, sorteando o mesmo que os blocos de antes.
 Task 27 (fase 3, bases em 3D; medidas em bases.py, modelo em art/blender/Bases.py): as linhas pintadas em volta de cada base
 (a âncora LinhasBase, na cor da base, e as faixas em blocos) e a âncora Treadmill da esteira de velocidade (o PlotBuilder monta).
@@ -1538,42 +1538,85 @@ def plaza_planter(parent, x, z):
 
 
 def build_junkshop(m):
-    """Ferro-Velho: balcão com toldo listrado, placa e sucata; o ProximityPrompt vai no Attachment PromptPoint.
-    Task 26: o Map.JunkShop é a âncora do modelo FerroVelho (plaza.py: o barraco, o balcão, o toldo, a placa, o guindaste com o
-    ímã gigante e a pilha de carros amassados), no pé do barraco e sem giro. Os blocos ficam (o reserva sem modelo) e não
-    colidem: só as Hitboxes (o fundo, os lados, o balcão e os postes, os blocos que colidiam, e a pilha de carros). O balcão de
-    compra é coisa de jogo: a peça Counter com o PromptPoint fica com o nome e no lugar (o Economy, o JunkShop da tela e o
-    TutorialUI acham o PromptPoint dentro do Map.JunkShop). O ímã balança e gira (Hover e Spin, a Vida no mapa). Sorteia o
-    mesmo que os blocos de antes (na semente da praça, depois dela)."""
+    """O Ferro-Velho: um ônibus velho que virou loja, com a lateral aberta para a praça (o modelo OnibusSucata, art/blender/FerroVelho.py; as medidas
+    em plaza.py). O Map.JunkShop é a âncora dele, em JUNK["at"], sem giro (a frente para +Z, de onde se nasce). O balcão de compra é coisa de jogo: a
+    peça Counter com o PromptPoint fica com o nome, e o ponto no mesmo lugar do mundo de sempre (o Economy, o JunkShop da tela e o TutorialUI o acham
+    dentro do Map.JunkShop). Os blocos são a reserva sem modelo e não colidem: só as Hitboxes. O ímã balança e gira (Hover e Spin), as lâmpadas do
+    letreiro correm (Blink) e o nome acende à noite (NightGlow). Sorteia o mesmo que o barraco de antes (na semente da praça, depois dela)."""
+    placas.skip_colors(20)
     shop = Inst("Model", "JunkShop")
-    cx, cz = plaza_spec.JUNK["at"]  # de costas para a borda da praça, a frente (+Z) para quem nasce
-    D(shop, "Back", cx, TOP + 4.05, cz - 3.5, 14, 7.9, 0.8, (110, 105, 100), "CorrodedMetal")
-    for k in (-1, 1):
-        D(shop, "Side", cx + k * 6.4, TOP + 4.2, cz - 0.9, 0.8, 7.8, 5.4, (110, 105, 100), "CorrodedMetal")
-    counter = D(shop, "Counter", cx, TOP + 1.6, cz + 1.5, 13, 3.2, 2.4, (90, 70, 55), "WoodPlanks")
-    counter.add(Inst("Attachment", "PromptPoint", CFrame=CF(0, 2.6, 1.4)))
-    D(shop, "CounterTop", cx, TOP + 3.3, cz + 1.5, 13.2, 0.2, 2.8, (200, 60, 50))
-    decor.awning(shop, cx, TOP + 8.1, cz + 0.6, 15, 7.4, [(200, 60, 50), (250, 245, 235)], ry=180, rise=1.6)
-    for k in (-1, 1):
-        D(shop, "AwningPost", cx + k * 7.2, TOP + 4.0, cz + 4.0, 0.5, 8.0, 0.5, (70, 70, 80), "Metal", shadow=False)
-    sign(shop, "Title", cx, TOP + 11.4, cz - 2.6, 13, 2.6, 0.4, (40, 40, 48), "FERRO-VELHO", (255, 200, 61), ry=180, key="SIGN_JUNKSHOP", shadow=True)
-    D(shop, "TitleFrame", cx, TOP + 11.4, cz - 2.95, 13.8, 3.2, 0.3, (255, 200, 61), "Metal", exact=True, shadow=True)
-    for k in (-1, 1):
-        D(shop, "TitleLeg", cx + k * 5, TOP + 8.9, cz - 3.5, 0.6, 1.8, 0.6, (70, 70, 80), "Metal")
-    D(shop, "Lamp", cx, TOP + 7.6, cz - 0.5, 2.4, 0.3, 1.0, (255, 226, 150), "Neon", exact=True)
-    decor.light(shop.children[-1], (255, 214, 150), 18.0, 1.0)
-    # sucata em cima e ao lado do balcão
-    D(shop, "Scrap", cx - 3, TOP + 3.85, cz + 1.4, 2, 0.9, 1.6, (150, 90, 60), "CorrodedMetal", ry=12)
-    C(shop, "ScrapPiston", cx + 2.5, TOP + 3.95, cz + 1.5, 1.0, 1.2, (170, 170, 180), "Metal")
-    for k in range(3):
-        C(shop, "Barrel", cx + 9 + (k % 2) * 2.4, TOP + 1.1 + (k // 2) * 2.2, cz - 1.2, 2.2, 2, (200, 70, 50), "CorrodedMetal")
-    for k in range(3):
-        C(shop, "Tire", cx + 9.8, TOP + 0.3 + k * 0.62, cz + 2.6, 0.6, 2.6, (40, 40, 44), "Slate", shadow=False)
-    D(shop, "Crate", cx - 9, TOP + 1.2, cz - 1, 2.4, 2.4, 2.4, (150, 105, 65), "WoodPlanks", ry=8)
-    D(shop, "Crate", cx - 9.2, TOP + 3.55, cz - 1.1, 1.6, 2.3, 1.6, (160, 115, 70), "WoodPlanks", ry=22)
-    D(shop, "ScrapSheet", cx - 9.5, TOP + 1.1, cz + 2.3, 3.2, 2.0, 0.3, (120, 125, 135), "CorrodedMetal", ry=-15)
-    props.structure_anchor(shop, m, "FerroVelho", cx, TOP, cz, spec=plaza_spec)
-    shop.attributes["Hover"] = plaza_spec.hover_attribute("FerroVelho")
+    cx, cz = plaza_spec.JUNK["at"]
+    orange, cream, teal, teal2 = (245, 113, 60), (255, 239, 208), (47, 169, 162), (30, 124, 128)
+    yellow, dark, steel, red = (255, 197, 49), (32, 36, 58), (170, 180, 200), (232, 67, 63)
+    blue, green, pink, glass = (62, 142, 230), (47, 180, 87), (255, 143, 180), (169, 224, 245)
+
+    def block(name, x, y, z, sx, sy, sz, color, mat="SmoothPlastic", **kw):
+        return D(shop, name, cx + x, TOP + y, cz + z, sx, sy, sz, color, mat, exact=True, **kw)
+
+    def tube(name, x, y, z, h, d, color, axis="y", **kw):
+        return C(shop, name, cx + x, TOP + y, cz + z, h, d, color, axis=axis, exact=True, **kw)
+
+    def pole(name, a, b, d, color):
+        return decor.rod(shop, name, *((cx + x, TOP + y, cz + z) for x, y, z in (a, b)), d, color, exact=True)
+
+    # o ônibus: a saia verde, o corpo creme com o vão da loja, o teto redondo e a cara cansada para -X
+    block("BusBottom", -0.85, 1.95, -3.45, 15.5, 2.7, 7.5, teal)
+    block("BusBack", -0.85, 5.85, -5.15, 15.5, 5.1, 4.1, cream)
+    block("BusFront", -6.1, 5.85, -1.4, 5.0, 5.1, 3.4, cream)
+    block("BusPost", 6.65, 5.85, -1.4, 0.5, 5.1, 3.4, cream)
+    block("BusPanel", 1.4, 5.85, -3.05, 10.0, 5.1, 0.1, (79, 98, 184))
+    block("BusRoof", -0.85, 9.22, -3.45, 15.3, 1.66, 5.9, orange)
+    for z in (-0.5, -6.4):
+        tube("BusRoofEdge", -0.85, 9.2, z, 15.5, 1.64, orange, axis="x")
+    block("BusNose", -9.0, 5.85, -3.45, 0.8, 5.1, 5.9, cream)
+    block("BusChin", -9.0, 1.95, -3.45, 0.8, 2.7, 5.9, teal)
+    for z in (-0.5, -6.4):
+        tube("BusCorner", -8.6, 5.85, z, 5.1, 1.6, cream)
+        tube("BusCorner", -8.6, 1.95, z, 2.7, 1.6, teal)
+    block("BusGlass", -9.38, 6.6, -3.45, 0.1, 2.5, 4.9, glass)
+    for z in (-1.75, -5.15):
+        tube("BusEye", -9.4, 3.7, z, 0.2, 1.5, (255, 243, 184), axis="x")
+        tube("BusPupil", -9.46, 3.6, z, 0.12, 0.6, dark, axis="x")
+    tube("BusBumper", -9.2, 1.4, -3.45, 5.6, 0.55, steel, axis="z")
+    tube("BusWheel", -7.9, 1.0, 0.35, 0.7, 2.0, dark, axis="z")
+    tube("BusHub", -7.9, 1.0, 0.45, 0.6, 1.0, steel, axis="z")
+    # a porta com o degrau
+    block("BusDoor", -5.55, 4.15, 0.34, 2.7, 6.4, 0.2, yellow)
+    for x in (-6.2, -4.9):
+        block("BusDoorGlass", x, 5.0, 0.42, 0.85, 3.4, 0.1, glass)
+    block("BusStep", -5.55, 0.28, 0.95, 2.4, 0.5, 1.2, steel)
+    # o balcão (a peça do jogo), o tampo e os três capôs de toldo
+    counter = D(shop, "Counter", cx + plaza_spec.COUNTER["center"][0], TOP + plaza_spec.COUNTER["center"][1], cz + plaza_spec.COUNTER["center"][2],
+                *plaza_spec.COUNTER["size"], teal2, exact=True)
+    counter.add(Inst("Attachment", "PromptPoint", CFrame=CF(*plaza_spec.COUNTER["prompt"])))
+    block("CounterTop", 1.6, 3.3, 1.55, 10.3, 0.25, 2.7, cream)
+    for x, color, ry in ((-1.72, blue, 2), (1.62, yellow, -2), (4.92, green, 2)):
+        block("Hood", x, 8.25, 1.4, 3.1, 0.22, 2.3, color, ry=ry)
+    # as armas no painel e a luz quente em cima delas
+    block("Tool", -2.3, 5.8, -2.9, 1.2, 2.6, 0.2, green)
+    pole("Tool", (-0.6, 4.2, -2.7), (-0.9, 7.3, -2.7), 0.6, (224, 165, 101))
+    pole("Tool", (0.9, 4.2, -2.75), (0.6, 7.2, -2.75), 0.35, red)
+    pole("Tool", (2.4, 7.1, -2.7), (5.6, 7.4, -2.7), 0.55, (211, 219, 232))
+    decor.light(block("Lamp", 1.5, 7.95, -1.3, 5.0, 0.3, 0.6, (255, 226, 150), "Neon"), (255, 206, 138), 18.0, 1.2)
+    # o nome, só enquanto o modelo não chega (ele já traz o nome em letras 3D)
+    for gui in sign(shop, "Title", cx - 1.05, TOP + 11.2, cz + 0.5, 13.8, 2.6, 0.4, dark, "FERRO-VELHO", (255, 210, 63), ry=180, key="SIGN_JUNKSHOP",
+                    shadow=True).children:
+        gui.attributes["BlockOnly"] = True
+    block("TitleFrame", -1.05, 11.2, 0.3, 14.4, 3.2, 0.3, orange, shadow=True)
+    # o guindaste, o ímã com o carrinho e a pilha de carros amassados
+    base, tip = plaza_spec.SHOP_CRANE["base"], plaza_spec.SHOP_CRANE["tip"]
+    tube("CraneBase", base[0], base[1] + 0.3, base[2], 0.9, 2.4, steel)
+    pole("Crane", base, tip, 1.0, yellow)
+    x, z = plaza_spec.SHOP_MAGNET["at"]
+    tube("CraneCable", x, 12.5, z, 7.8, 0.18, dark)
+    tube("Magnet", x, 8.05, z, 0.9, 2.3, red)
+    block("MagnetCar", x, 6.4, z, 1.7, 1.2, 2.1, pink, ry=25)
+    (px, pz), (_, _, _) = plaza_spec.PILE["center"], plaza_spec.PILE["size"]
+    for k, (color, ry) in enumerate(((blue, 4), (yellow, -7), (red, 6))):
+        block("PileCar", px + 0.4, 0.56 + 1.14 * k, pz, 2.5, 1.08, 2.7, color, ry=ry)
+    props.structure_anchor(shop, m, "OnibusSucata", cx, TOP, cz, spec=plaza_spec)
+    shop.attributes.update(Hover=plaza_spec.hover_attribute("OnibusSucata"), Blink="LampA,LampB,LampC", BlinkMode="corre", NightGlow="NomePt,NomeEn",
+                           NightSign=True, NightTone=0.6, CullMoves=True)  # CullMoves: com gráficos leves ele some de longe, mesmo com o ímã que gira (CullRules)
 
 
 def build_main_arch(m):
