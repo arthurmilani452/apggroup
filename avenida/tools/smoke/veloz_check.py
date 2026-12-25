@@ -203,18 +203,21 @@ local ok, err = pcall(function()
 	player:SetAttribute("HomeIn", 1) frames(1)
 	r.home = { shown(), camera.FieldOfView }
 	player:SetAttribute("HomeIn", nil) frames(1)
-	-- 7) dentro de uma loja do mapa publicado
-	local shops, inside = Workspace:FindFirstChild("Shops"), nil
-	for _, shop in if shops then shops:GetChildren() else {} do
-		if shop:FindFirstChild("Rooms") then inside = shop break end
-	end
-	if inside then
-		local back = hrp.CFrame
-		me:PivotTo(require(Client.ShopAlarmEdge).Box(inside).CFrame)
-		frames(1)
-		r.shop = { inside.Name, shown() }
-		me:PivotTo(back)
-		frames(1)
+	-- 7) dentro de uma loja, de uma lojinha e do Museu do mapa publicado
+	r.shop = {}
+	for _, name in { "Shops", "SmallShops", "BigHeists" } do
+		local shops, inside = Workspace:FindFirstChild(name), nil
+		for _, shop in if shops then shops:GetChildren() else {} do
+			if shop:FindFirstChild("Rooms") then inside = shop break end
+		end
+		if inside then
+			local back = hrp.CFrame
+			me:PivotTo(require(Client.ShopAlarmEdge).Box(inside).CFrame)
+			frames(1)
+			table.insert(r.shop, { inside.Name, shown() })
+			me:PivotTo(back)
+			frames(1)
+		end
 	end
 	-- 8) a perseguição e a corrida se somam
 	local folder = Instance.new("Folder")
@@ -402,8 +405,8 @@ def check(result):
     row(abs(a[0] - 38) < 0.01 and a[1] == 0 and 79 <= b[0] <= 81 and b[1] is True, f"uma cena manda na câmera ({f(a[0])}) e no vento ({a[1]}); depois a corrida volta ({f(b[0])})")
     a = r.get("home") or [9, 0]
     row(a[0] == 0, f"dentro de casa o vento some ({a[0]} riscos)")
-    a = r.get("shop")
-    row(bool(a) and a[1] == 0, f"dentro de uma loja também ({a})")
+    a = r.get("shop") or []
+    row(len(a) == 3 and all(x[1] == 0 for x in a), f"dentro de uma loja, de uma lojinha e do Museu também ({a})")
     row(84 <= (r.get("both") or 0) <= 88 and 79 <= (r.get("alone") or 0) <= 81, f"a perseguição soma na corrida ({f(r.get('both'))}) e sai sozinha ({f(r.get('alone'))})")
     a = r.get("stop") or {}
     row(70 < (r.get("easing") or 0) < 80 and abs((a.get("fov") or 0) - 70) < 0.01 and a.get("wind") is False and abs(a.get("waist") or 0) < 0.3 and a.get("dust") == 1,
