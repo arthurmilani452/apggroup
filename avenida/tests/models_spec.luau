@@ -72,6 +72,20 @@ return function(t)
 	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x", "EsteiraNova", "EsteiraNova1x", "Maquina", "MaquinaGarra", "Farm" } do
 		t.eq(MN.ServerOnly(name), false, name)
 	end
+	-- o Banco Cofrão: o miolo não pesa no celular de quem está longe; o que se vê da rua (o saguão, a parede, a porta e o tubo) vai para todos
+	local street = { CofraoSaguao = true, CofraoParede = true, CofraoPorta = true, CofraoTubo = true }
+	local inner = 0
+	for name in t.require("ReplicatedStorage/Shared/Config").Models do
+		if string.sub(name, 1, 6) == "Cofrao" and (street[name] or string.match(name, "^CofraoRobo") or string.match(name, "^CofraoPilha") or
+			table.find({ "CofraoSala", "CofraoMontanha", "CofraoRelogio", "CofraoFuradeira" }, name)) then
+			t.eq(MN.ServerOnly(name), street[name] ~= true, name)
+			inner += if street[name] then 0 else 1
+		end
+	end
+	t.eq(inner, 13, "as peças do miolo do Banco no Config.Models")
+	for _, name in { "CofraoPredio", "CofraoPraca", "CofraoPorco", "CofraoNome", "CofraoRobo", "CofraoPilha", "CofraoSalao" } do
+		t.eq(MN.ServerOnly(name), false, name)
+	end
 	t.check(src:find("ModelNames.ServerOnly(name)", 1, true) ~= nil, "o Models separa pelo ModelNames.ServerOnly")
 	t.check(src:find("ModelNames.Retry(function()", 1, true) ~= nil and src:find("Config.ModelsLoad, task.wait)", 1, true) ~= nil,
 		"o Models carrega pelo ModelNames.Retry")

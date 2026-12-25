@@ -160,11 +160,10 @@ local function strip(stage: any)
 	end
 	local prize = stage.prize
 	local find: string? = prize.Find
-	local camera = workspace.CurrentCamera
-	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+	local view = UI.viewport()
 	local bar = view.Y * Config.Cutscenes.BarFrac
 	local upright = view.X < view.Y
-	local h = math.floor(math.clamp(bar * 0.84, 24, view.X * 0.92 / 13)) -- o nome mais comprido e o maior dinheiro dão umas 13 alturas
+	local h = math.floor(math.min(math.max(bar * 0.84, 24), view.X * 0.92 / 13)) -- o nome mais comprido e o maior dinheiro dão umas 13 alturas
 	local gui = UI.create("ScreenGui", { Name = GUI, ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = Config.Cutscenes.DisplayOrder + 1, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
 	local host = UI.create("Frame", {
 		Name = "MalaPrize", AnchorPoint = Vector2.new(0.5, 0.5), Position = if stage.over or stage.calm then UDim2.fromScale(0.5, 0.79) else UDim2.new(0.5, 0, 1, if upright then -bar - h * 0.7 else -bar / 2), Size = UDim2.fromOffset(0, h),
@@ -373,10 +372,10 @@ local function finish(stage: Stage, skipped: boolean)
 	if skipped then -- os sons que ainda viriam se resumem ao do prêmio
 		FX.Sound(if kind == "Lendaria" then "Grab_Lendario" else "Grab_Raro", stage.frame.Position)
 	end
+	pcall(MalaBench.Cut, nil) -- primeiro a oficina volta ao serviço; o que vem depois é enfeite
 	local ok, err = pcall(function()
 		strip(stage)
 		dismiss(stage, (if stage.calm or skipped then STAY.Still else STAY.Film) + (if prize.All then 2.5 else 0)) -- os oito: a festa cabe inteira
-		MalaBench.Cut(nil)
 		if not here then
 			return
 		end
@@ -432,8 +431,7 @@ local function play(bench: MalaBench.Bench, scene: MalaBench.Scene, kind: string
 		begin = os.clock(), played = 0, state = nil, stamp = 0, over = false, calm = still, flash = nil, strip = nil, gui = nil,
 	}
 	local actor = if still then nil else actorOf()
-	local camera = workspace.CurrentCamera
-	local view = if camera then camera.ViewportSize else Vector2.new(16, 9)
+	local view = UI.viewport()
 	local rig: any = nil
 	if actor then
 		rig = actor.rig

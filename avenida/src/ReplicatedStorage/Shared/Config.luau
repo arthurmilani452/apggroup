@@ -1337,6 +1337,8 @@ Config.Terrain = {
 		Material = "LeafyGrass",
 		Blend = 2,
 		Road = { Half = 39 }, -- pista, guias e calçadas (|z| até 35) nas zonas de Grass, com folga
+		-- a travessa da zona de Grass (a Rua do Fiado, builder/travessas.py): X do meio, meia largura e até que |z| vai, com folga
+		Streets = { { X = 261.5, Half = 20, To = 172 } },
 		Plaza = { Radius = 50 }, -- 16 lados em volta da praça (raio da praça 45)
 		Path = { Width = 20, Inside = 4 }, -- caminho de 8 + bordas de pedra (9,3) + folga de voxel e de mistura
 		Pads = { -- no referencial da base (U: tangente, W: frente); são o Walk, o HousePad, o FarmPad, a mesa do plano e o palco da esteira
@@ -2158,7 +2160,8 @@ Config.Tutorial = {
 	ZoneCheck = 0.5, -- de quanto em quanto tempo o servidor confere se o jogador entrou na zona 1 (passo 1) (s)
 	Zone1 = "Zone1", -- peça de Workspace.Zones que conta como "chegou na Pastelaria"
 	TargetShop = "Pastelaria", -- passos 1 e 2: o caixa dessa loja
-	WeaponId = "Chinelo", -- passo 5: a arma a comprar
+	WeaponId = "Chinelo", -- passo 5: a arma a comprar (qualquer outra também serve: StartRules.Armed)
+	Enough = 5, -- a partir desta entrega o passo 5 vale como feito
 	FarmLevel = 2, -- passo 4 vale como feito a partir deste nível de Farm
 	-- pílula no topo
 	PillW = 400, PillH = 46, PillWProgress = 520, ProgressW = 150, Gap = 6,
@@ -2778,6 +2781,25 @@ Config.Models = {
 	Cone = 128025120667946,
 	Coqueiro = 124554006443349,
 	Coroa = 77664084348668,
+	-- o Banco Cofrão por dentro e as peças do robô (art/blender/CofraoDentro.py): 0 até o envio
+	CofraoFuradeira = 0,
+	CofraoMontanha = 0,
+	CofraoParede = 0,
+	CofraoPilhaMoeda = 0,
+	CofraoPilhaNota = 0,
+	CofraoPilhaOuro = 0,
+	CofraoPorta = 0,
+	CofraoRelogio = 0,
+	CofraoRoboBase = 0,
+	CofraoRoboBraco = 0,
+	CofraoRoboCorpo = 0,
+	CofraoRoboMao = 0,
+	CofraoRoboPe = 0,
+	CofraoRoboPerna = 0,
+	CofraoSaguao = 0,
+	CofraoSala = 0,
+	CofraoTubo = 0,
+	-- fim do Banco Cofrão por dentro
 	DecodComum = 71382025447570,
 	DecodEpico = 106020176464774,
 	DecodRaro = 118703709393379,
