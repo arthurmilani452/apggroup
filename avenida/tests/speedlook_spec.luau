@@ -1,7 +1,7 @@
 --[[
 	speedlook_spec: as contas do que se sente correndo (Shared/SpeedLook; a tela é o StarterPlayerScripts/SpeedFeel e a câmera, o Lens).
-	  - a câmera abre com a velocidade de verdade do corpo: 70 parado, ~80 a 48 studs/s, e nunca passa do teto (o turbo pago corre a 96);
-	  - o vento: nada até 70 km/h, mais forte a cada nível, no máximo a 120 km/h;
+	  - a câmera abre com a velocidade de verdade do corpo: 70 parado, ~84 a 72 studs/s, e nunca passa do teto (o turbo pago corre a 144);
+	  - o vento: nada até o nível 4, um fiozinho no 5 (90 km/h), mais forte a cada nível, no máximo a 240 km/h;
 	  - os riscos ficam na beirada, nunca no meio da tela nem em cima dos botões, em toda tela (computador, celular deitado e em pé, tablet);
 	  - o empurrãozinho de 2 s de cada nível: sobe depressa, some no fim, e é maior na esteira nova;
 	  - a arrancada e a freada: uma poeirinha em cada, nunca andando igual, no ar ou parado.
@@ -17,7 +17,7 @@ return function(t)
 	-- a câmera
 	t.eq(L.Lens(0), 0, "parado a câmera não abre"); t.eq(L.Lens(-5), 0); t.eq(L.Lens(0 / 0), 0, "número ruim não mexe na câmera")
 	t.check(L.Lens(R.Speed(0)) <= 1.5, "sem treino, quase nada")
-	t.check(math.abs(70 + L.Lens(TOP) - 80) <= 1, ("no máximo da esteira a câmera chega perto de 80 (%.1f)"):format(70 + L.Lens(TOP)))
+	t.check(math.abs(70 + L.Lens(TOP) - 84) <= 1, ("no máximo da esteira a câmera chega perto de 84 (%.1f)"):format(70 + L.Lens(TOP)))
 	t.eq(L.Lens(TOP * 2), L.Lens(TOP), "o turbo pago não abre mais que isso")
 	for level = 1, Config.Treadmill.MaxLevel do
 		t.check(L.Lens(R.Speed(level)) > L.Lens(R.Speed(level - 1)), "cada nível abre um pouco mais: " .. level)
@@ -27,10 +27,13 @@ return function(t)
 	t.eq(L.Sum({ A = most, B = 50 }), S.Lens.Max, "a soma para no teto"); t.eq(L.Sum({}), 0); t.eq(L.Sum({ Chase = 3, Speed = 4 }), 7, "as partes se somam")
 
 	-- o vento
-	local seventy = 70 / Config.Treadmill.Kmh
-	t.eq(L.Wind(0), 0); t.eq(L.Wind(seventy), 0, "a 70 km/h ainda não venta"); t.check(L.Wind(seventy + 1) > 0, "passou de 70 km/h, começa")
+	t.eq(L.Wind(0), 0); t.eq(L.Wind(R.Speed(4)), 0, "no nível 4 ainda não venta")
+	t.check(L.Wind(R.Speed(5)) >= 0.1 and L.Wind(R.Speed(5)) <= 0.2, "no nível 5 (90 km/h) já dá para ver um fiozinho")
+	for level = 6, Config.Treadmill.MaxLevel do
+		t.check(L.Wind(R.Speed(level)) > L.Wind(R.Speed(level - 1)), "cada nível venta um pouco mais: " .. level)
+	end
 	t.check(L.Wind(TOP * Config.Carry.SpeedMult) > 0.2 and L.Wind(TOP * Config.Carry.SpeedMult) < 0.8, "com o malote, no máximo da esteira, venta menos")
-	t.eq(L.Wind(TOP), 1, "a 120 km/h, tudo"); t.eq(L.Wind(TOP * 2), 1)
+	t.eq(L.Wind(TOP), 1, "a 240 km/h, tudo"); t.eq(L.Wind(TOP * 2), 1)
 	t.check(L.Wind(40) > L.Wind(36) and L.Wind(36) > L.Wind(30), "mais rápido, mais vento")
 
 	-- a subida e a descida suaves, no mesmo tempo em qualquer celular

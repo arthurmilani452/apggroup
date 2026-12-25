@@ -1250,3 +1250,12 @@ O dono pediu a rua "mais larga e mais estendida, tudo muito bem feito na 3d", o 
 - **Decisão PK8: a roda-gigante da Praia tem passeio de graça**, com vista da avenida e pulo de guarda-sol. Não sobe quem está com malote ou sendo perseguido: não serve de esconderijo.
 - **Peso:** a vista mais pesada continua a da praça para a avenida, do tamanho da que já estava no ar. O mapa inteiro cresceu 27%. Os tetos dos testes subiram junto e estão escritos em `tests/test_leve.py`.
 - **Praça do mês:** o tema de Carnaval está no código e só aparece de 9 a 28 de fevereiro de 2027. Antes disso faltam a tela do presente e enviar 5 modelos.
+
+## Mais velocidade (25/12/2026, ainda não publicada)
+
+Pedido do dono, depois de jogar a versão no ar: a velocidade continuava pouca. A avenida tinha acabado de crescer, então a corrida nova parecia igual à antiga. As contas ficam nos mesmos lugares (`TreadmillRules`, `PoliceRules`, `PoliceMoves`, `SpeedLook`).
+
+- **Decisão VM1: tudo uma vez e meia mais rápido.** A corrida vai de 80 a 240 km/h, +2 km/h por nível (24 a 72 no código; antes 16 a 48). Uma conta só para toda tela: `TreadmillRules.Shown` (velocidade × 10/3). A barra, os preços e o ritmo da esteira não mudaram.
+- **Decisão VM2: quem é novo começa a 147 km/h** (44 no código; antes 36) e fica assim até a primeira entrega. Depois cai para 80, com o aviso que já existia: "O turbo acabou! Treine na esteira para correr assim de novo."
+- **Decisão VM3: a polícia sobe junto e o nível para escapar não muda** (7, 21, 34, 47 e 61). Ela corre a 70, 90, 110, 130 e 150 km/h nas zonas 2 a 6 (21, 27, 33, 39 e 45 no código).
+- **Decisão VM4: um golpe por vez.** Enquanto um policial está no ar no bote, e até 0,3 s depois de ele cair, o cassetete do outro espera (`Config.Police.Dive.Clear`). Sem isso, na velocidade nova, desviar do bote de um era cair no cassetete do outro.

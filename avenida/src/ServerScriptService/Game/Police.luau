@@ -810,11 +810,12 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		o.wasBusy = true
 		o.goal = nil
 		o.pantUntil = nil
-		o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone)
+		local hedges = maze ~= nil and maze.Inside(o.root.Position) -- entre as cercas do labirinto ele freia nas esquinas e o braço alcança menos
+		o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone) * (if hedges then Config.Maze.Run else 1)
 		if hunt then
 			PoliceActs.Lost(o, hunt.Ask == true)
 			if hunt.Slow then
-				o.humanoid.WalkSpeed *= Config.Maze.Pace
+				o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone) * Config.Maze.Pace
 			end
 			if hunt.Goal then
 				moveToward(o, hunt.Goal, now)
@@ -824,7 +825,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 			return
 		end
 		local dist = (targetRoot.Position - o.root.Position).Magnitude
-		if dist <= P.Reach and now >= o.nextAttack and clearLine(o.root.Position, targetRoot.Position, target.Character) then
+		if dist <= (if hedges then Config.Maze.Reach else P.Reach) and now >= o.nextAttack and not PoliceActs.Truce(target.UserId, now) and clearLine(o.root.Position, targetRoot.Position, target.Character) then
 			-- só no passo do golpe ele para; na espera do próximo (Cooldown) segue o alvo, senão quem anda mais devagar abre
 			-- uma distância a cada golpe e quase nunca é nocauteado
 			stand(o)

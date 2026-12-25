@@ -14,7 +14,7 @@ return function(t)
 	-- números
 	t.eq(E.Smoke.Price, 2500, "preço da fumaça"); t.eq(E.Smoke.Max, 3, "fumaça: no máximo 3")
 	t.eq(E.Banana.Price, 800, "preço da banana"); t.eq(E.Banana.Max, 3, "banana: no máximo 3")
-	t.eq(E.Skate.Price, 60000, "preço do skate"); t.eq(E.Skate.Bonus, 6, "bônus do skate")
+	t.eq(E.Skate.Price, 60000, "preço do skate"); t.eq(E.Skate.Bonus, 9, "bônus do skate")
 	t.eq(E.Skate.Bonus / Config.Treadmill.Per, 15, "o skate vale 15 níveis da esteira, como sempre valeu")
 
 	-- estado
@@ -24,7 +24,7 @@ return function(t)
 	t.eq(R.State({ VanishUntil = 105, ColdUntil = 115 }, 114.9), "cold", "rastro frio")
 	t.eq(R.State({ VanishUntil = 105, ColdUntil = 115 }, 115), nil, "acabou o rastro frio")
 	t.eq(R.PickRadius("vanished"), 0, "sumido: ninguém escolhe")
-	t.eq(R.PickRadius("cold"), 15, "rastro frio: só de perto")
+	t.eq(R.PickRadius("cold"), 22.5, "rastro frio: só de perto")
 	t.eq(R.PickRadius(nil), Config.Police.ChaseRadius, "normal: o raio da polícia")
 
 	-- fumaça: 6 de nuvem + 4 sumido, e mais 10 de rastro frio; esconderijo: 1,5 de folga e 10 de rastro frio
@@ -57,8 +57,8 @@ return function(t)
 	ok, key = hide({ Hidden = true }); no(ok, key, "HIDE_ALREADY", "já escondido")
 	ok, key = hide({ CooldownUntil = 60 }); no(ok, key, "HIDE_WAIT", "na espera")
 	t.eq((hide({ CooldownUntil = 50 })), true, "a espera acabou")
-	ok, key = hide({ SeenDist = 8 }); no(ok, key, "HIDE_SEEN", "policial a 8 studs vê")
-	t.eq((hide({ SeenDist = 8.1 })), true, "a 8,1 não vê")
+	ok, key = hide({ SeenDist = 12 }); no(ok, key, "HIDE_SEEN", "policial a 12 studs vê")
+	t.eq((hide({ SeenDist = 12.1 })), true, "a 12,1 não vê")
 	ok, key = hide({ Occupied = true }); no(ok, key, "HIDE_BUSY", "tem alguém")
 
 	-- banana
@@ -67,10 +67,10 @@ return function(t)
 	ok, key = R.CanBanana(0, true); no(ok, key, "BANANA_NOT_HERE", "na praça ou numa base")
 
 	-- skate
-	t.eq(R.SkateBonus(true, nil, false, 10), 6, "de skate: +6")
+	t.eq(R.SkateBonus(true, nil, false, 10), 9, "de skate: +9")
 	t.eq(R.SkateBonus(false, nil, false, 10), 0, "desligado: 0")
 	t.eq(R.SkateBonus(true, nil, true, 10), 0, "dentro da base: 0")
-	t.eq(R.SkateBonus(true, 13, false, 12.9), 0, "caído: 0"); t.eq(R.SkateBonus(true, 13, false, 13), 6, "levantou: +6")
+	t.eq(R.SkateBonus(true, 13, false, 12.9), 0, "caído: 0"); t.eq(R.SkateBonus(true, 13, false, 13), 9, "levantou: +9")
 	-- a conta de referência da spec: de skate e sem treino, foge da zona 2 e não da 3
 	local carry = Config.Carry.SpeedMult * (Config.Treadmill.Base + E.Skate.Bonus)
 	t.check(carry > Config.Police.Speed[2] and carry < Config.Police.Speed[3], "skate foge da zona 2, não da 3")

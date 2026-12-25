@@ -216,7 +216,7 @@ return function(t)
 		ela está; "regras" = como ficou; "falsa" = como ficou, e a pessoa usa a cerca falsa quando passa por uma
 	]]
 	local AI, P = Config.GuardAI, Config.Police
-	local REACH, SPEED = P.Reach, PR.Speed(5)
+	local SPEED = PR.Speed(5)
 	local DT = 1 / 30
 	local function run(seed: number, pace: number, how: string, gap: number)
 		rng = seed * 7919 + 17
@@ -226,6 +226,7 @@ return function(t)
 		local me = { u = c03u, w = maze.Half + 1, cell = cell(-1, 3), came = nil :: number?, goal = cell(0, 3) }
 		local cop = { u = c03u + rand(-3, 3), w = maze.Half + 1 + gap, speed = SPEED, gu = nil :: number?, gw = nil :: number?, state = nil :: any, near = 0, nextHit = 0, lost = false, asks = 0 }
 		local open = how == "rua"
+		local reach, quick = if open then P.Reach else M.Reach, if open then SPEED else SPEED * M.Run
 		local hits, lostTime, nextTick, now = 0, 0, 0, 0
 		while now < 45 do
 			now += DT
@@ -297,12 +298,12 @@ return function(t)
 				if PR.GiveUp(cop.near, now) then
 					return { hits = hits, gone = now }
 				end
-				cop.speed = if order and order.Slow then SPEED * M.Pace else SPEED
+				cop.speed = if order and order.Slow then SPEED * M.Pace else quick
 				local tu, tw = me.u, me.w
 				if order then
 					lostTime += AI.Tick
 					tu, tw = if order.Goal then order.Goal.U else cop.u, if order.Goal then order.Goal.W else cop.w
-				elseif dist <= REACH and now >= cop.nextHit and (open or R.Sees(maze, cop.u, cop.w, me.u, me.w)) then
+				elseif dist <= reach and now >= cop.nextHit and (open or R.Sees(maze, cop.u, cop.w, me.u, me.w)) then
 					hits += 1
 					cop.nextHit = now + P.Cooldown
 					if hits >= 3 then
@@ -353,7 +354,7 @@ return function(t)
 	end
 	local show = process.env.AVENIDA_TABELA == "1"
 	local result = {}
-	for _, pace in { 22, 25, 28 } do
+	for _, pace in { 33, 37.5, 42 } do
 		for _, how in { "rua", "sabe", "regras", "falsa" } do
 			local r = tally(pace, how)
 			result[how .. pace] = r
@@ -363,7 +364,7 @@ return function(t)
 			end
 		end
 	end
-	for _, pace in { 22, 25 } do -- quem é mais lento que o policial do Bairro Nobre (26)
+	for _, pace in { 33, 37.5 } do -- quem é mais lento que o policial do Bairro Nobre (39)
 		local street, knows, rules, trick = result["rua" .. pace], result["sabe" .. pace], result["regras" .. pace], result["falsa" .. pace]
 		t.check(street.byGap[1] + street.byGap[2] < 0.05, "na rua, com ele perto, quem é mais lento é pego")
 		t.check(knows.free < 0.05, "e no labirinto também, se ele soubesse sempre onde ela está")

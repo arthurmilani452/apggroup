@@ -37,10 +37,11 @@ return function(t)
 
 	-- a velocidade: sobe até a do começo, nunca diminui a de ninguém, e volta a ser a da esteira
 	t.eq(S.Speed(F.WalkSpeed(0), save(0)), C.Speed)
-	t.eq(S.Speed(F.WalkSpeed(80), save(0)), 48, "quem já corre mais continua correndo mais")
-	t.eq(S.Speed(F.WalkSpeed(0), save(4, 1)), 16, "depois da entrega, a de sempre")
-	t.eq(S.Speed(F.WalkSpeed(0), nil), 16)
-	t.check(C.Speed > F.WalkSpeed(40) and C.Speed < F.WalkSpeed(Config.Treadmill.MaxLevel), "um gosto da esteira boa, sem passar da melhor")
+	t.eq(S.Speed(F.WalkSpeed(80), save(0)), 72, "quem já corre mais continua correndo mais")
+	t.eq(S.Speed(F.WalkSpeed(0), save(4, 1)), 24, "depois da entrega, a de sempre")
+	t.eq(S.Speed(F.WalkSpeed(0), nil), 24)
+	t.check(C.Speed > F.WalkSpeed(30) and C.Speed < F.WalkSpeed(Config.Treadmill.MaxLevel), "um gosto da esteira boa, sem passar da melhor")
+	t.check(C.Speed > 36 and C.Speed > 1.5 * F.WalkSpeed(0), "e corre mais que na versão de 24/12 (36), bem acima de quem ainda não treinou: a queda se sente")
 
 	-- as notas: só nos passos 1 e 2 e enquanto sobra alguma
 	t.check(S.Notes(save(0)) and S.Notes(save(1)) and S.Notes(save(2, 0, 5)), "aparecem até o caixa")

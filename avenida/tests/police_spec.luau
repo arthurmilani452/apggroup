@@ -25,8 +25,8 @@ return function(t)
 		all += P.PerZone[zone] or 0
 	end
 	t.check(all <= P.Max, "o teto do servidor deixa a última zona sem polícia")
-	t.eq(P.Speed[2], 14, "Speed 2"); t.eq(P.Speed[3], 18, "Speed 3"); t.eq(P.Speed[4], 22, "Speed 4"); t.eq(P.Speed[5], 26, "Speed 5")
-	t.eq(P.Speed[6], 30, "Speed 6")
+	t.eq(P.Speed[2], 21, "Speed 2"); t.eq(P.Speed[3], 27, "Speed 3"); t.eq(P.Speed[4], 33, "Speed 4"); t.eq(P.Speed[5], 39, "Speed 5")
+	t.eq(P.Speed[6], 45, "Speed 6")
 	t.eq(P.Cooldown, 1.2, "Cooldown")
 	-- a briga: com a arma da zona, o policial cai com poucas pancadas; e ele deixa a pessoa (fôlego sem melhoria) tonta com poucas também
 	local breath = Config.Upgrades.Stamina.Base
@@ -37,10 +37,10 @@ return function(t)
 		t.check(math.ceil(R.Health(zone) / Config.Weapons.Soco.Damage) <= (if zone == 6 then 20 else 16), ("zona %d: nem no soco vira novela"):format(zone))
 	end
 	t.eq(P.Health[1], nil, "zona 1 não tem policial")
-	t.eq(P.ChaseRadius, 60, "ChaseRadius"); t.eq(P.Near, 10, "Near"); t.eq(P.GiveUpAfter, 15, "GiveUpAfter")
+	t.eq(P.ChaseRadius, 90, "ChaseRadius"); t.eq(P.Near, 15, "Near"); t.eq(P.GiveUpAfter, 15, "GiveUpAfter")
 	t.eq(P.DownTime, 20, "DownTime"); t.eq(P.Reinforce, 1, "Reinforce"); t.eq(P.WakeCheck, 2, "WakeCheck")
-	t.eq(R.Speed(4), 22, "Speed(4)")
-	t.check(P.Reach > Config.GuardAI.AttackReach and P.Reach < P.Near, "o cassetete alcança um pouco mais que a mão do segurança: na corrida nova, 0,2 s são 5 studs")
+	t.eq(R.Speed(4), 33, "Speed(4)")
+	t.check(P.Reach > Config.GuardAI.AttackReach and P.Reach < P.Near, "o cassetete alcança um pouco mais que a mão do segurança: na corrida nova, 0,2 s são de 4 a 9 studs")
 
 	-- zona
 	local start = M.AvenueStartX

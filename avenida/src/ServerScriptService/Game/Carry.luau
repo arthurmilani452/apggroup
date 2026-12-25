@@ -67,7 +67,7 @@ end
 local function carrySpeed(character: Model, humanoid: Humanoid?): number
 	local base = character:GetAttribute("BaseWalkSpeed")
 	if type(base) ~= "number" then
-		base = if humanoid then humanoid.WalkSpeed else 16
+		base = if humanoid then humanoid.WalkSpeed else Config.Treadmill.Base
 	end
 	return base * Config.Carry.SpeedMult
 end

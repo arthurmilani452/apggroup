@@ -2,7 +2,7 @@
 	SpeedFeel (ModuleScript em StarterPlayer > StarterPlayerScripts): o que se sente correndo, só na tela de quem corre. Nada daqui muda a velocidade
 	de verdade (quem escreve é o Economy.applyMovement); as contas são do Shared/SpeedLook e os números, do Config.FX.Speed:
 	  • a câmera abre com a velocidade do corpo (a parte "Speed" do Lens);
-	  • acima de 70 km/h, riscos de vento finos na beirada, na cor da esteira: nunca no meio da tela, nem em cima dos botões e do dinheiro;
+	  • a partir de 90 km/h (nível 5 da esteira), riscos de vento finos na beirada, na cor da esteira: nunca no meio da tela, nem em cima dos botões e do dinheiro;
 	  • o corpo inclina para a frente, e o pé levanta uma poeirinha na arrancada e na freada (os modelos Arrancada e Freada do dono, se houver);
 	  • cada nível da esteira dá um empurrãozinho de 2 s na câmera e no vento; a esteira nova, um maior.
 	"Menos movimento": sem câmera, sem vento e sem inclinar. "Gráficos leves": nada daqui, só o número do canto. Numa cena, com um painel aberto, dentro de

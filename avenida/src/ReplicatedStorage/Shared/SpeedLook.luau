@@ -3,7 +3,7 @@
 	testado no Lune (tests/speedlook_spec); os números são do Config.FX.Speed. v = a velocidade de verdade do corpo, em studs/s.
 	  SpeedLook.Lens(v)                      graus que a câmera abre
 	  SpeedLook.Sum(shares)                  a soma do que cada parte pede ({ nome = graus }), até o teto
-	  SpeedLook.Wind(v)                      a força do vento (0 a 1): nada até 70 km/h, tudo a 120
+	  SpeedLook.Wind(v)                      a força do vento (0 a 1): nada abaixo de 90 km/h, um fiozinho aí (nível 5 da esteira), tudo a 240
 	  SpeedLook.Ease(now, goal, dt, up, down)  anda até goal sem degrau, igual a qualquer número de quadros por segundo
 	  SpeedLook.Push(age)                    o empurrãozinho de um nível novo, age s depois (0 a 1)
 	  SpeedLook.Tint(level, seed)            a cor de um risco: a da esteira desse nível, clareada (os finos quase brancos, os grossos mais da cor dela)
@@ -49,7 +49,8 @@ function SpeedLook.Sum(shares: { [string]: number }): number
 end
 
 function SpeedLook.Wind(v: number): number
-	return share(v, W)
+	local x = share(v, W)
+	return if x > 0 then W.Least + (1 - W.Least) * x else 0
 end
 
 function SpeedLook.Lean(v: number): number

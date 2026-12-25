@@ -71,9 +71,9 @@ return function(t)
 	t.eq(Config.Analytics.PoliceRecovered, "policia_recuperou", "evento da polícia")
 
 	-- velocidade máxima entrega: a trava real (Check) usa a velocidade do carregador (base x SpeedMult) e não pode
-	-- pegar quem corre a 48 de base (a esteira no máximo) com malote (+ lag), mas pega quem passa muito do teto
+	-- pegar quem corre a 72 de base (a esteira no máximo) com malote (+ lag), mas pega quem passa muito do teto
 	local top = (Config.Treadmill.Base + Config.Treadmill.Per * Config.Treadmill.MaxLevel) * Config.Carry.SpeedMult
-	t.eq(top, 36, "o carregador mais rápido, sem skate")
+	t.eq(top, 54, "o carregador mais rápido, sem skate")
 	local function run(rate, ticks, dt)
 		local tr, x, now = { Strikes = 0 }, 0, 0
 		CR.Check(tr, at(x), now, top)
