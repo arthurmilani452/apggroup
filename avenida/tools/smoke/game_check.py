@@ -145,11 +145,12 @@ def modules(folder):
 
 
 def systems():
-    """A lista SYSTEMS do Main.server.luau, na ordem em que o Main liga."""
-    m = re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", read(MAIN))
+    """A lista SYSTEMS do Main.server.luau, na ordem em que o Main liga (com os que entram depois, um por linha: table.insert)."""
+    text = read(MAIN)
+    m = re.search(r"local SYSTEMS: \{ string \} = \{([^}]*)\}", text)
     if not m:
         raise SystemExit("Main.server.luau: lista SYSTEMS não achada (atualize o game_check.py)")
-    return re.findall(r'"(\w+)"', m.group(1))
+    return re.findall(r'"(\w+)"', m.group(1)) + re.findall(r'^table\.insert\(SYSTEMS, "(\w+)"\)', text, re.M)
 
 
 def default_data():

@@ -775,12 +775,12 @@ async function pictureLayer(list) {
 	}
 }
 
-// As poças de luz dos postes (SurfaceGui com NightPool, builder/ruas.py), só de noite: a imagem de art/checker deitada no asfalto, sem
+// As poças de luz dos postes (SurfaceGui com NightPool, builder/ruas.py), só de noite, e a dos faróis do Posto (always), sempre: a imagem de art/checker deitada no asfalto, sem
 // luz do ambiente (LightInfluence 0) e tingida pela ImageColor3, com o alfa dela vezes o do ImageLabel
 async function poolLayer(list) {
 	const loader = new THREE.TextureLoader(), basis = new THREE.Matrix4(), mats = new Map();
 	for (const f of list) {
-		if (!NIGHT && !f.always) continue; // (always: os reflexos e as poças da Cidade Neon ficam acesos de dia também)
+		if (!NIGHT && !f.always) continue; // (always: os reflexos e as poças da Cidade Neon e os faróis do Posto ficam acesos de dia também)
 		const key = `${f.image}|${f.color}|${f.alpha}`;
 		if (!mats.has(key)) {
 			const t = await loader.loadAsync(`/checker/${f.image}.png`);

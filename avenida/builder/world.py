@@ -2948,7 +2948,7 @@ def build_world(asset_ids=None):
         plots.add(build_plot(i, ang))
     zones = Inst("Folder", "Zones")
     build_zone_parts(zones)
-    shop_folder = shops.build_shops()
+    shop_folder = shops.build_shops(asset_ids)
     heists = museum.build()  # o Museu do Sol, no terreno vazio do Deserto (não sorteia)
     cofrao.grow(heists)  # o Banco Cofrão, no fim da zona 6: só entra quando ela abrir (Config.Map.ActiveZones; não sorteia)
     small = small_shops.build(m)  # as cinco lojinhas: tira só o enfeite do terreno delas (não sorteia)
@@ -2961,8 +2961,9 @@ def build_world(asset_ids=None):
     hideouts.build_hideouts(m, [shop_folder, heists, small], walkways, posts)
     m.add(ruas.build(asset_ids or {}))  # a rua de cada zona e a noite: por último, no que sobrou livre (não sorteia)
     import neon_chao  # o chão molhado da Cidade Neon, os letreiros por quarteirão e o beco: com a zona toda montada (não sorteia)
-    if neon_chao.ON_NEW_STREET:  # na junção: os lugares dele ainda são da rua de antes (a frente do chão molhado acerta e liga)
-        neon_chao.build(m, asset_ids or {})
+    neon_chao.build(m, asset_ids or {})
     import carros  # os carros parados no tamanho do boneco, com o mapa inteiro montado (não sorteia); importa world
     carros.grow([m, plots, shop_folder, heists, small, posts])
-    return [m, plots, zones, shop_folder, heists, small, posts]
+    import trem  # o Expresso Cochilo, no fundo do Deserto: por último, tira só o enfeite do terreno dele (não sorteia)
+    train = trem.build(m)
+    return [m, plots, zones, shop_folder, heists, small, posts, train]

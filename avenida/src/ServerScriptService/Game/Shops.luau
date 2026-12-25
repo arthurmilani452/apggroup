@@ -192,6 +192,9 @@ local function onHoldBegan(station: Station, player: Player)
 	if station.holder and station.holder ~= player and station.holder.Parent then
 		return -- outro jogador já está no caixa
 	end
+	if Registry.Race and Registry.Race.IsRacing(player) then
+		return -- na corrida não se rouba
+	end
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "RobBegin", Config.Robbery.RateLimit) then
 		return
 	end

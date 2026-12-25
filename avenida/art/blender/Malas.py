@@ -1,6 +1,10 @@
 """A mala trancada: a oficina do ZÉ GAZUA, o guaxinim chaveiro, dentro da casa da pessoa. Frente para -Z, a peça Pivot na origem.
 
-  ZeGazua       o guaxinim mascarado de lanterna na testa e avental cheio de ferramenta, em pé no carrinho de rolimã (Banquinho). A origem é o chão,
+  MalaBancada   a oficina: o tampo (y = 2,9) com o lugar das três malas (LUGARES), a Placa de lâmpadas na frente (PLACA: a contagem, lisa e fosca), a
+                Gaveta que abre (GAVETA) e, atrás, o painel com os oito ganchos dos achados (GANCHOS) e o Letreiro com o nome (LETREIRO). O painel é
+                o próprio Zé: em cima a cara, de orelha em pé, e nas costas o rabo.
+  ZeGazua       o guaxinim mascarado de lanterna na testa e avental cheio de ferramenta, em pé nos caixotes do carrinho de rolimã (Banquinho), que o
+                levantam por cima das malas (CAIXOTE). A origem é o chão,
                 no meio dele; a frente dele não passa de z = -0,8 (a mala fica logo ali). As juntas (o models.json grava o ponto): Corpo, Cabeca, OlhoE,
                 OlhoD, OrelhaE, OrelhaD, BracoE, BracoD, Rabo e Lanterna. E é a esquerda dele (-X), D a direita (+X). Os olhos, as orelhas e a
                 Lanterna vão com a Cabeca.
@@ -63,11 +67,11 @@ class Q:
         """Uma forma que já nasce virada para o lado certo (sem a parte que se enterra em outra)."""
         k.junta(self.m, self.label or label, color, shape, self.at @ lp.place(pos, rot, scale), material, **kw)
 
-    def dome(self, label, color, r, h=None, pos=(0, 0, 0), rot=(0, 0, 0), scale=None, segments=10, rings=3, material=""):
-        """A cúpula sem o fundo, que fica enterrado."""
+    def dome(self, label, color, r, h=None, pos=(0, 0, 0), rot=(0, 0, 0), scale=None, segments=10, rings=3, material="", base=False):
+        """A cúpula sem o fundo, que fica enterrado (base: com ele, na que sobra para fora de uma superfície redonda)."""
         h = r if h is None else h
         arco = [(r * math.cos(math.pi / 2 * i / rings), h * math.sin(math.pi / 2 * i / rings)) for i in range(rings)] + [(0, h)]
-        self.aberta(label, color, k.shape_torno, pos, rot, scale, material, perfil=arco, seg=segments)
+        self.aberta(label, color, k.shape_torno, pos, rot, scale, material, perfil=arco, seg=segments, base=base)
 
     def limb(self, label, color, a, b, r, r2=None, segments=6, rings=2, material=""):
         """Cápsula de um ponto ao outro, afinando."""
@@ -169,7 +173,7 @@ def shape_pano(bm, frente, grossura=0.04, para=(0, 0, -1)):
 PELO, PELO2, MASCARA = C("9AA6CC"), C("7C88B4"), C("2B2D48")
 AVENTAL, AVENTAL2, COURO = C("F0503C"), C("C93628"), C("B9773A")
 CABECA = ((0, 4.02, 0.14), (1.0, 0.78, 0.68))  # o centro e os meios-eixos, antes de subir no caixote
-CAIXOTE = 0.15  # quanto o caixote levanta o Zé: a cara tem de passar por cima da mala
+CAIXOTE = 1.6  # quanto os caixotes levantam o Zé: atrás das malas ele tem de aparecer da cintura para cima
 JUNTAS = {  # rótulo: (o ponto da junta, o eixo), antes de subir no caixote
     "Corpo": ((0, 1.3, 0.05), (1, 0, 0)), "Cabeca": ((0, 3.32, 0.1), (1, 0, 0)),
     "OlhoE": ((-0.41, 4.14, -0.44), (1, 0, 0)), "OlhoD": ((0.41, 4.14, -0.44), (1, 0, 0)),
@@ -221,19 +225,21 @@ def ze_gazua():
     m.separate("Banquinho")
     q = Q(m)
 
-    # o carrinho de rolimã com o caixote em cima
+    # o carrinho de rolimã com dois caixotes empilhados: ele é baixinho e quer ser visto por cima das malas
+    pe, meio = 1.23 + CAIXOTE, 1.74
     q.box("Banquinho", C("C98A4B"), (1.7, 0.14, 1.0), (0, 0.42, 0.06), bevel=0.05, **WOOD)
-    q.box("Banquinho", C("FFC93D"), (1.36, 0.72 + CAIXOTE, 0.86), (0, 0.87 + CAIXOTE / 2, 0.06), bevel=0.12)
-    q.box("Banquinho", TINTA, (0.62, 0.17, 0.9), (0, 1.1, 0.06))
+    q.box("Banquinho", C("C98A4B"), (1.46, meio - 0.49, 0.94), (0, (meio + 0.49) / 2, 0.06), rot=(0, -3, 0), bevel=0.07, **WOOD)
+    q.box("Banquinho", C("FFC93D"), (1.36, pe - meio, 0.86), (0, (pe + meio) / 2, 0.06), rot=(0, 4, 0), bevel=0.12)
+    q.box("Banquinho", TINTA, (0.62, 0.2, 0.9), (0, pe - 0.36, 0.06), rot=(0, 4, 0))
     for x in (-0.58, 0.58):
         for z in (-0.4, 0.52):
-            q.cylinder("Banquinho", ACO2, 0.17, 0.24, (x, 0.24, z), axis="Z", segments=9, **METAL)
+            q.cylinder("Banquinho", ACO2, 0.17, 0.24, (x, 0.24, z), axis="Z", segments=8, **METAL)
     q = Q(m, (0, CAIXOTE, 0))
 
     # as pernas curtas, as patas escuras e a barriga listrada de ladrão
     for s in (-1, 1):
         q.limb("Corpo", PELO, (s * 0.32, 1.45, 0.06), (s * 0.36, 1.95, 0.08), 0.24, 0.3, segments=8, rings=1)
-        q.dome("Corpo", MASCARA, 0.27, 0.27, pos=(s * 0.36, 1.23, -0.12), scale=(0.95, 1, 1.4), segments=9, rings=3)
+        q.dome("Corpo", MASCARA, 0.27, 0.27, pos=(s * 0.36, 1.23, -0.12), scale=(0.95, 1, 1.4), segments=9, rings=3, base=True)
     corpo = [(0.0, 1.5), (0.5, 1.58), (0.7, 1.84), (0.76, 2.1), (0.745, 2.32), (0.7, 2.54), (0.63, 2.76), (0.54, 2.98), (0.44, 3.2), (0.3, 3.42)]
     q.aberta("Corpo", PELO, k.shape_torno, scale=(1, 1, 0.72), perfil=corpo[:4], seg=14, topo=False)
     for i in range(6):
@@ -336,7 +342,7 @@ def ze_gazua():
     q.aberta("Lanterna", LARANJA, k.shape_torno, pos=(c[0], c[1] + 0.32, c[2]), rot=(8, 0, 0), scale=(0.93, 1, 0.66), perfil=fita, seg=18, topo=False)
     g = Q(q, (0, 4.63, -0.46), (4, 0, 0), label="Lanterna")
     g.cylinder("Lanterna", TINTA, 0.22, 0.215, (0, 0, -0.01), axis="Z", segments=12)
-    g.torus("Lanterna", ACO, 0.2, 0.06, pos=(0, 0, -0.14), rot=(90, 0, 0), segments=14, tube_segments=5, **METAL)
+    g.torus("Lanterna", ACO, 0.2, 0.06, pos=(0, 0, -0.14), rot=(90, 0, 0), segments=12, tube_segments=5, **METAL)
     g.dome("Lanterna", C("FFEB8A"), 0.18, 0.1, pos=(0, 0, -0.13), rot=(-90, 0, 0), segments=11, rings=2, **NEON)
     return m
 
@@ -350,7 +356,8 @@ def anel(w, d, r, y, n=3):
 
 
 def anel_forro(w, d, r, y):
-    return anel(w, d, max(r - 0.06, 0.03), y, 1)
+    """A volta do forro, de canto chanfrado: miúdo o bastante para o canto redondo da beirada não deixar vão."""
+    return anel(w, d, max(0.58 * (r - 0.054), 0.03), y, 1)
 
 
 def shape_beira(bm, fora, dentro, cima):
@@ -371,14 +378,16 @@ def shape_piso(bm, pontos, cima=True):
         bmesh.ops.reverse_faces(bm, faces=[f])
 
 
-def shape_figura(bm, pontos, alto, beira=True):
-    """Um desenho chato [(x, y), ...] numa parede que olha para -Z, `alto` para fora, com a beirada (ou só a face)."""
+def shape_figura(bm, pontos, alto, beira=True, costas=False):
+    """Um desenho chato [(x, y), ...] numa parede que olha para -Z, `alto` para fora, com a beirada (ou só a face) e, no solto, as costas."""
     b = [bm.verts.new((x, y, -alto)) for x, y in pontos]
+    a = [bm.verts.new((x * 1.02, y * 1.02, 0.0)) for x, y in pontos] if beira or costas else []
     if beira:
-        a = [bm.verts.new((x * 1.02, y * 1.02, 0.0)) for x, y in pontos]
         for i in range(len(a)):
             j = (i + 1) % len(a)
             bm.faces.new((a[i], a[j], b[j], b[i]))
+    if costas:
+        bm.faces.new(a[::-1])
     f = bm.faces.new(b)
     bm.normal_update()
     if f.normal.z > 0:
@@ -452,14 +461,14 @@ class Mala:
         a, b = self.frente(y - 0.08), self.frente(y + 0.08)
         self.q.aberta(label, cor, shape_figura, pos=(x, y, self.frente(y)), rot=(math.degrees(math.atan2(b - a, 0.16)), 0, giro), material=material, pontos=contorno, alto=fora)
 
-    def quina(self, label, cor, y0, y1, aba0, aba1, fora=0.04, material=""):
+    def quina(self, label, cor, y0, y1, aba0, aba1, fora=0.04, material="", barriga=0.5):
         """As quatro cantoneiras: um pedaço de couro ou de aço abraçando cada canto entre y0 e y1. A aba (quanto entra nas paredes) muda de y0 para y1;
-        a beirada encosta na parede e o meio estufa."""
+        a beirada encosta na parede e a `barriga` (onde, de y0 a y1: a dobra da parede, para ela não furar o couro) estufa."""
         for i, (sx, sz) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
             linhas = []
-            for t in (0, 0.5, 1):
+            for t in (0, barriga, 1):
                 y = y0 + (y1 - y0) * t
-                f = fora if t == 0.5 else 0.012
+                f = fora if t == barriga else 0.012
                 w, d = self.corte(y)
                 pts, rente = ([Vector(p) for p in anel(w + 2 * e, d + 2 * e, self.canto + e, y)] for e in (f, 0.008))
                 aba = aba0 + (aba1 - aba0) * (t if aba0 < aba1 else t ** 2)
@@ -604,8 +613,8 @@ def mala_rara():
     z = a.frente(0.35, 0.05)
     q.aberta("Corpo", ACO, k.shape_torno, pos=(0, 0.33, z + 0.05), rot=(-90, 0, 0), perfil=[(0.205, 0.0), (0.2, 0.07), (0.145, 0.092)], seg=12, topo=False, **METAL)
     q.aberta("Corpo", BRANCO, shape_figura, pos=(0, 0.33, z - 0.045), pontos=roda(0.15, 12), alto=0.0, beira=False)
-    q.aberta("Corpo", C("FF6B5A"), shape_figura, pos=(0, 0.33, z - 0.05), pontos=[(0.0, 0.0), (0.135, 0.03), (0.125, 0.07), (0.09, 0.11), (0.05, 0.13)], alto=0.0, beira=False)
-    q.aberta("Corpo", TINTA, shape_figura, pos=(0, 0.33, z - 0.055), rot=(0, 0, -42), pontos=[(-0.024, -0.03), (0.024, -0.03), (0.0, 0.13)], alto=0.012)
+    q.aberta("Corpo", C("FF6B5A"), shape_figura, pos=(0, 0.33, z - 0.057), pontos=[(0.0, 0.0), (0.135, 0.03), (0.125, 0.07), (0.09, 0.11), (0.05, 0.13)], alto=0.0, beira=False)
+    q.aberta("Corpo", TINTA, shape_figura, pos=(0, 0.33, z - 0.06), rot=(0, 0, -42), pontos=[(-0.024, -0.03), (0.024, -0.03), (0.0, 0.13)], alto=0.012)
     # o aviso de perigo colado na tampa
     a.adesivo("Tampa", C("FFD23F"), lp.rounded_outline([(-0.13, -0.1), (0.13, -0.1), (0, 0.13)], 0.03, 1), 0.0, 0.87, 8, 0.06)
     a.adesivo("Tampa", TINTA, [(-0.016, -0.03), (0.016, -0.03), (0.022, 0.065), (-0.022, 0.065)], 0.0, 0.87, 8, 0.068)
@@ -649,10 +658,10 @@ def mala_epica():
              0.24, roxo, C("2A0F52"), C("E06BFF"))
     m, q = a.m, a.q
     m.separate("Corrente")
-    a.quina("Corpo", escuro, 0.09, 0.4, 0.18, 0.0)
+    a.quina("Corpo", escuro, 0.09, 0.4, 0.18, 0.0, barriga=0.29)
     for s in (-1, 1):
         # os chifrinhos dos cantos de cima
-        q.limb("Tampa", CREME, (s * 0.84, 0.97, -0.08), (s * 1.03, 1.27, -0.12), 0.13, 0.02, segments=7, rings=1)
+        q.limb("Tampa", CREME, (s * 0.93, 1.03, -0.08), (s * 1.09, 1.28, -0.12), 0.13, 0.02, segments=7, rings=1)
         # os olhos de fera
         g = Q(q, (s * 0.22, 0.95, a.frente(0.95) + 0.03), (16, s * -4, s * 14), label="Tampa")
         g.dome("Tampa", C("FFE14D"), 0.18, 0.09, rot=(-90, 0, 0), scale=(1, 1, 0.66), segments=12, rings=2)
@@ -715,8 +724,9 @@ def mala_lendaria():
 
 MADEIRA, MADEIRA2, MADEIRA3 = C("D98A46"), C("A65E2C"), C("F0B068")
 LUGARES = ((-2.7, 2.9, 0.9), (0.0, 2.9, 0.9), (2.7, 2.9, 0.9))  # onde cada mala fica
-GANCHOS = [(x, y, 3.0) for y in (7.3, 5.6) for x in (-3, -1, 1, 3)]  # o meio das costas de cada achado
-PLACA = ((0.0, 1.52, -0.14), (4.1, 1.16))  # o meio da face lisa da placa (olha para -Z) e o tamanho dela
+GANCHOS = [(x, y, 3.0) for y in (9.0, 7.4) for x in (-3, -1, 1, 3)]  # o meio das costas de cada achado: acima da cabeça do Zé, que não tapa nenhum
+PLACA = ((0.0, 1.52, -0.14), (4.1, 1.16))  # o meio da face lisa da placa de lâmpadas (olha para -Z; a contagem) e o tamanho dela
+LETREIRO = ((0.0, 10.4, 2.84), (4.7, 0.84))  # o mesmo do letreiro de cima (o nome da oficina)
 GAVETA = 0.85  # quanto a gaveta abre
 
 
@@ -730,10 +740,10 @@ def chave(q, label, cor, alto, r, material="Metal"):
 
 def mala_bancada():
     """A oficina: o tampo de madeira com os três tapetinhos das malas, em cima de um cofre e de um gaveteiro de oficina; a placa na frente; atrás, o painel
-    com os oito pratos dos achados, a fileira de chaves e as duas luminárias."""
+    com os oito pratos dos achados, a fileira de chaves e, em cima, o letreiro com a cara do dono."""
     m = Peca("MalaBancada", 5000, view=(0.55, 0.4, -1.4))
     m.slide("Gaveta", (0, 0, -1), GAVETA)
-    for label in ("Placa", "Painel", "Tampo", "Moldura"):
+    for label in ("Placa", "Letreiro", "Painel", "Tampo", "Moldura"):
         m.separate(label)
     q = Q(m)
 
@@ -750,7 +760,7 @@ def mala_bancada():
     # a frente: as tábuas escuras e a placa com as lâmpadas em volta
     for i in range(3):
         q.aberta("Tampo", MADEIRA2, shape_figura, pos=(0, 0.55 + 0.78 * i, 0.3), pontos=ret(4.9, 0.72), alto=0.16, **WOOD)
-    q.aberta("Tampo", C("5E3318"), shape_figura, pos=(0, 1.4, 0.26), pontos=ret(4.9, 2.5), alto=0.0, beira=False)
+    q.aberta("Tampo", C("5E3318"), shape_figura, pos=(0, 1.4, 0.3), pontos=ret(4.9, 2.5), alto=0.04, beira=False, costas=True)
     (px, py, pz), (pw, ph) = PLACA
     q.aberta("Placa", C("232B52"), shape_figura, pos=(px, py, pz + 0.16), pontos=ret(pw + 0.12, ph + 0.12, 0.16, 3), alto=0.16)
     q.loop("Moldura", OURO, [(px + a, py + b, pz + 0.06) for a, b in ret(pw + 0.2, ph + 0.2, 0.2, 3)], 0.1, 0.13, normal=(0, 0, -1), segments=6, **METAL)
@@ -796,33 +806,52 @@ def mala_bancada():
     chave(Q(g, (0.44, y0 + 0.32, z0 - 0.62), (0, 0, 8)), "Gaveta", OURO, 0.46, 0.1)
 
     # o painel: a chapa, as ripas de trás, a moldura e os pés
-    q.box("Painel", C("2C5F78"), (7.5, 5.5, 0.1), (0, 5.4, 3.12), bevel=0.02)
+    q.box("Painel", C("2C5F78"), (7.5, 7.3, 0.1), (0, 6.3, 3.12), bevel=0.02)
     for s in (-1, 1):
-        q.box("Moldura", MADEIRA, (0.34, 8.3, 0.3), (s * 3.83, 4.15, 3.06), bevel=0.09, segments=2, **WOOD)
-        q.dome("Moldura", OURO, 0.15, 0.15, pos=(s * 3.83, 8.28, 3.05), segments=10, rings=2, **METAL)
-        q.aberta("Painel", MADEIRA2, shape_figura, pos=(0, 5.4, 3.165), rot=(0, 180, s * 35), pontos=ret(8.6, 0.24), alto=0.03, **WOOD)
-    q.box("Moldura", MADEIRA, (7.4, 0.32, 0.3), (0, 8.14, 3.06), bevel=0.09, segments=2, **WOOD)
+        q.box("Moldura", MADEIRA, (0.34, 10.2, 0.3), (s * 3.83, 5.1, 3.06), bevel=0.09, segments=2, **WOOD)
     q.box("Moldura", MADEIRA, (7.4, 0.3, 0.3), (0, 2.68, 3.06), bevel=0.09, segments=2, **WOOD)
+    # nas costas, o rabo dele, gordo e listrado: o painel é o próprio Zé. Cada anel é a esquerda, o meio (que desce, e a listra fica roliça) e a direita
+    rabo = [(-0.35, 9.8, 0.56), (-0.02, 9.0, 0.76), (0.3, 8.1, 0.94), (0.42, 7.1, 1.06), (0.25, 6.1, 1.1), (-0.2, 5.15, 1.04), (-0.8, 4.35, 0.88), (-1.75, 3.75, 0.0)]
+    aneis = []
+    for i, (x, y, meia) in enumerate(rabo):
+        (x0, y0, _), (x1, y1, _) = rabo[max(i - 1, 0)], rabo[min(i + 1, len(rabo) - 1)]
+        desce = Vector((x1 - x0, y1 - y0)).normalized() if i else Vector((0, -1))
+        lado = Vector((-desce.y, desce.x))
+        aneis.append((Vector((x, y)) + lado * meia, Vector((x, y)) + desce * 0.22 * meia * min(i, 1), Vector((x, y)) - lado * meia, lado))
+    for i, (a, b) in enumerate(zip(aneis, aneis[1:])):
+        if i < len(rabo) - 2:
+            volta = [a[0], (a[0] + b[0]) / 2 + a[3] * 0.1, b[0], b[1], b[2], (a[2] + b[2]) / 2 - a[3] * 0.1, a[2], a[1]]
+        else:  # a ponta redonda
+            meia = rabo[i][2]
+            volta = [a[0], (a[0] + b[1]) / 2 + a[3] * 0.36 * meia, b[1] + a[3] * 0.26 * meia, b[1] - a[3] * 0.26 * meia, (a[2] + b[1]) / 2 - a[3] * 0.36 * meia, a[2], a[1]]
+        meio = (a[1] + b[1]) / 2
+        q.aberta("Painel", (MASCARA, PELO)[i % 2], shape_figura, pos=(-meio.x, meio.y, 3.165), rot=(0, 180, 0), pontos=[tuple(p - meio) for p in volta], alto=0.07)
     # os oito pratos com o gancho dourado
     for x, y, z in GANCHOS:
         q.aberta("Prato", OURO2, shape_figura, pos=(x, y, 3.07), pontos=roda(0.77, 18), alto=0.055, **METAL)
         q.aberta("Prato", C("1B3A52"), shape_figura, pos=(x, y, 3.0), pontos=roda(0.68, 18), alto=0.0, beira=False)
         q.tube("Gancho", OURO, [(x, y + 0.02, 3.02), (x, y - 0.03, 2.86), (x, y + 0.02, 2.76), (x, y + 0.13, 2.74)], 0.045, segments=5, cap_rings=1, **METAL)
         q.dome("Gancho", OURO, 0.13, 0.05, pos=(x, y + 0.02, 3.0), rot=(-90, 0, 0), segments=8, rings=1, **METAL)
-    # a fileira de chaves grandes
-    q.box("Moldura", MADEIRA3, (6.9, 0.2, 0.08), (0, 4.52, 3.05), bevel=0.03, **WOOD)
-    for x, cor, alto, r, giro in ((-3.0, OURO, 1.2, 0.24, 5), (-1.75, C("FF7A59"), 1.0, 0.2, -5), (0.0, ACO, 1.1, 0.22, 3), (1.75, C("4FC3E8"), 1.15, 0.2, 5), (3.0, OURO, 1.0, 0.24, -5)):
-        q.limb("Gancho", OURO2, (x, 4.52, 3.03), (x, 4.55, 2.88), 0.04, segments=5, rings=1, **METAL)
-        chave(Q(q, (x, 4.6, 2.93), (0, 0, giro)), "Chave", cor, alto, r)
-    # as duas luminárias em cima, viradas para os achados
-    def aro(r, y):
-        return [(r * math.cos(2 * math.pi * i / 12), y, r * math.sin(2 * math.pi * i / 12)) for i in range(12)]
+    # a fileira de chaves grandes, com o meio livre para a cara dele
+    q.box("Moldura", MADEIRA3, (6.9, 0.2, 0.08), (0, 6.26, 3.05), bevel=0.03, **WOOD)
+    for x, cor, alto, r, giro in ((-3.05, OURO, 1.3, 0.26, 5), (-1.95, C("FF7A59"), 1.05, 0.21, -5), (1.95, C("4FC3E8"), 1.2, 0.21, 5), (3.05, ACO, 1.1, 0.25, -5)):
+        q.limb("Gancho", OURO2, (x, 6.26, 3.03), (x, 6.29, 2.88), 0.04, segments=5, rings=1, **METAL)
+        chave(Q(q, (x, 6.34, 2.93), (0, 0, giro)), "Chave", cor, alto, r)
+
+    # o letreiro: a testa do Zé, de orelha em pé, com o nome da oficina no meio
+    (px, py, pz), (pw, ph) = LETREIRO
+    q.slab("Testa", PELO, ret(8.1, 1.2, 0.42, 3), 0.3, pos=(0, py, 3.05), plane="XY", bevel=0.09, segments=1)
+    q.aberta("Letreiro", C("FFF1D6"), shape_figura, pos=(px, py, pz + 0.12), pontos=ret(pw + 0.1, ph + 0.06, 0.2, 3), alto=0.12)
     for s in (-1, 1):
-        q.tube("Moldura", OURO2, [(s * 2.0, 8.2, 3.0), (s * 2.0, 8.62, 2.72), (s * 2.0, 8.66, 2.3), (s * 2.0, 8.46, 2.0)], 0.06, segments=5, cap_rings=1, **METAL)
-        g = Q(q, (s * 2.0, 8.46, 1.98), (-26, 0, 0))
-        g.aberta("Moldura", VERMELHO, shape_aneis, aneis=[aro(0.46, -0.36), aro(0.32, -0.08), aro(0.12, 0.05)], tampa1=True)
-        g.aberta("Moldura", CREME, shape_aneis, aneis=[aro(0.44, -0.36), aro(0.16, -0.05)], tampa1=True, dentro=True)
-        g.sphere("Lampada", C("FFE9A0"), 0.17, pos=(0, -0.27, 0), segments=8, rings=5, **NEON)
+        g = Q(q, (s * 3.2, py + 0.02, 2.9))
+        g.aberta("Testa", MASCARA, shape_figura, pontos=[(x * s, y) for x, y in ((-0.66, -0.1), (-0.5, -0.38), (-0.1, -0.5), (0.36, -0.42), (0.64, -0.12), (0.6, 0.24), (0.3, 0.44), (-0.16, 0.42), (-0.52, 0.24))], alto=0.05)
+        g.dome("Testa", BRANCO, 0.33, 0.14, pos=(-s * 0.06, 0.0, -0.05), rot=(-90, 0, 0), segments=14, rings=2)
+        g.dome("Testa", TINTA, 0.2, 0.06, pos=(-s * 0.13, -0.07, -0.155), rot=(-90, 0, 0), segments=11, rings=1)
+        g.dome("Testa", BRANCO, 0.07, 0.03, pos=(-s * 0.13 - 0.06, 0.03, -0.2), rot=(-90, 0, 0), segments=7, rings=1)
+        orelha = [(-0.52, -0.1), (0.52, -0.1), (0.56, 0.22), (0.42, 0.56), (0.12, 0.74), (-0.2, 0.68), (-0.46, 0.38)]
+        g = Q(q, (s * 3.2, py + 0.56, 3.05), (0, 0, -s * 14))
+        g.slab("Testa", PELO, [(x * s, y) for x, y in orelha], 0.26, plane="XY", bevel=0.08, segments=1)
+        g.aberta("Testa", MASCARA, shape_figura, pos=(0, 0.04, -0.12), pontos=[(x * s * 0.62, y * 0.68) for x, y in orelha], alto=0.03)
     return m
 
 

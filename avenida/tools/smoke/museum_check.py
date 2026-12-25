@@ -332,7 +332,11 @@ def check(result):
     m = r.get("relic") or {}
     want = {k: v for k, v in blender_centers().items() if k != "Pivot"}
     got = r.get("pieces") or {}
-    off = max((abs(got.get(k, [1e9] * 3)[i] - (v[i] + (560, 0, -32)[i])) for k, v in want.items() for i in range(3)), default=1e9)
+    game_check.museum_tree()  # põe a pasta do gerador no caminho
+    import museum
+
+    origin = (museum.X, 0, museum.Z)  # onde o gerador põe o prédio
+    off = max((abs(got.get(k, [1e9] * 3)[i] - (v[i] + origin[i])) for k, v in want.items() for i in range(3)), default=1e9)
     row(set(got) == set(want) and off < 0.1, f"o prédio 3D está em pé, com a frente para a rua: as {len(want)} peças caem onde o Blender as fez (maior desvio {round(off, 3)})")
     row(m.get("group") is True and 7 < m.get("y", 0) < 10 and m.get("sx", 9) < 5, f"a máscara 3D está em cima do pedestal e gira inteira ({m})")
     row(r.get("way") is True, f"o caminho da calçada ao pedestal está livre {r.get('wayHit') or ''}")

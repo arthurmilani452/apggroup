@@ -388,7 +388,7 @@ def test_each_part_draws_from_its_own_seed(monkeypatch, part):
         return rows, varied
 
     normal, shifted = build(False), build(True)
-    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops", "BigHeists", "SmallShops", "Police"]
+    assert [f.name for f in normal[0]] == [f.name for f in shifted[0]] == ["Map", "Plots", "Zones", "Shops", "BigHeists", "SmallShops", "Police", "Trem"]
     rows0, varied0 = flat(*normal)
     rows1, varied1 = flat(*shifted)
     assert varied0 and varied1 and varied0 != varied1, part  # a parte foi achada e o sorteio a mais mudou ela
@@ -2373,7 +2373,7 @@ def test_neon_blade_signs_stay_blocks(tmp_path):
     mp = _kids(ws)["Map"]
     towers = [h for h in _anchored(mp, {"NeonTower"})]
     blades = [(p, holder) for p, holder in _anchor_of(mp) if _name(p) == "BladeSign"]
-    assert len(blades) >= 4, len(blades)
+    assert len(blades) == 2, len(blades)  # eram 6: desde 25/12, no máximo um letreiro forte por fachada (builder/neon_chao.py)
     for p, holder in blades:
         assert holder is not None and _attrs(holder)["Model3D"] == "LetreiroNeon", _pos(p)
         assert p.find("Item[@class='SurfaceGui']") is not None

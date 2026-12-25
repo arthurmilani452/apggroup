@@ -7,6 +7,8 @@
 	  • ScreenIndex(t, count, every, off)  -> a imagem da vez (1 a count; 0 sem imagem): troca a cada `every` s
 	  • Hover(t, amp, period, phase)       -> quanto o holograma está acima do meio (studs, de -amp a amp)
 	  • SpinAngle(t, rpm)                  -> o giro (radianos) depois de t s no rpm
+	  • SpinPhase(index, degrees?)         -> de onde a peça sai na volta (radianos): cada uma de um ponto, menos quem tem o atributo
+	                                          SpinPhase, que sai dali (em graus; 0 é como foi desenhada)
 	  • SkyYaw(t, phaseDeg, swingDeg, period) -> o giro do holofote em volta do Y (radianos): vai e volta swing de cada lado
 	  • SkyDir(yaw, tiltDeg)               -> x, y, z: o feixe tilt graus da vertical, para -Z girado yaw em volta do Y
 	  • Night(clock)                       -> 0 de dia, 1 de noite (o ClockTime do Lighting), aos poucos no fim de tarde e
@@ -115,6 +117,10 @@ end
 
 function WorldLifeRules.SpinAngle(t: number, rpm: number): number
 	return t * rpm * 2 * math.pi / 60
+end
+
+function WorldLifeRules.SpinPhase(index: number, degrees: any): number
+	return if type(degrees) == "number" then math.rad(degrees) else index * 2.4
 end
 
 function WorldLifeRules.SkyYaw(t: number, phaseDeg: number, swingDeg: number, period: number): number

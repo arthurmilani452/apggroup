@@ -10,7 +10,7 @@ return function(t)
 		t.check(h.Danger >= 1 and h.Danger <= Config.Stars.Max, "perigo de 1 a 5")
 		t.check(h.At.X > 0 and Config.Weapons[h.Weapon] ~= nil, h.Id .. " tem lugar e arma")
 	end
-	t.eq(table.concat(ids, " "), "Pastelaria Quiosque MuseuSol Posto Eletronicos Joalheria")
+	t.eq(table.concat(ids, " "), "Pastelaria Quiosque MuseuSol Posto Eletronicos Joalheria Cofrao")
 	for id, shop in Config.Shops do
 		t.eq(HB.Find(id) ~= nil, shop.Enabled == true, id .. " na lista só se está aberta no jogo")
 	end
@@ -55,7 +55,8 @@ return function(t)
 	t.eq(pick({ Soco = 1, Chinelo = 1 }, { Quiosque = true }), "Pastelaria")
 	t.eq(pick({ Soco = 1, TacoMadeira = 1 }), "Posto")
 	t.eq(pick({ Soco = 1, TacoMadeira = 1 }, { Posto = true }), "MuseuSol")
-	t.eq(pick({ Pistola = 1 }), "Joalheria")
+	t.eq(pick({ Pistola = 1 }), "Cofrao", "o maior de todos: o Banco")
+	t.eq(pick({ Pistola = 1 }, { Cofrao = true }), "Joalheria", "enquanto o Banco não reabre")
 	t.eq(pick(nil), "Pastelaria", "sem State, o primeiro")
 	local all = {}
 	for _, id in ids do

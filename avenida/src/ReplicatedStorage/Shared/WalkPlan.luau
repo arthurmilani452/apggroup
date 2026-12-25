@@ -2,7 +2,7 @@
 	WalkPlan (ModuleScript em ReplicatedStorage > Shared): as contas dos pedestres das calçadas (Task 34, spec A.5). Puro (sem
 	serviços do Roblox; testado no Lune, avenida/tests/walkplan_spec.luau). Quem mostra é a tela de cada jogador
 	(StarterPlayerScripts/Pedestrians); as pistas são as peças fantasmas Lane da pasta Workspace.Map.Walkways (o gerador,
-	world.build_walkways), cada uma com o atributo Zone (0 na praça, 1 a 5 nas zonas).
+	world.build_walkways), cada uma com o atributo Zone (0 na praça, 1 a 6 nas zonas).
 	  WalkPlan.Lanes(parts) -> { Lane }
 	      cada peça { Pos = {x, y, z}, Size = {x, y, z}, Yaw (radianos, o giro em Y do CFrame), Zone } vira a pista do meio
 	      dela, ao longo do lado maior (X ou Z), no chão (o fundo da peça): Lane = { A = {x, y, z}, B = {x, y, z}, Zone }; o PetSide

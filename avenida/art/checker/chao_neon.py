@@ -130,11 +130,11 @@ def reflexo():
     xx, yy = grid(w, h)
     u, v = (xx / w - 0.5) * 2, yy / h
     sway = 0.07 * v * ripple(v, 3, ((5, 1.0), (9, 0.8), (17, 0.5)))
-    wide = 0.13 + 0.09 * v + 0.035 * ripple(v, 8, ((11, 1.0), (23, 0.9), (41, 0.7)))
-    core = np.exp(-(((u - sway) / wide) ** 2))
-    halo = np.exp(-((u / (0.36 + 0.16 * v)) ** 2)) * 0.26
+    wide = 0.15 + 0.13 * v + 0.045 * ripple(v, 8, ((11, 1.0), (23, 0.9), (41, 0.7)))
+    core = np.exp(-(((u - sway) / wide) ** 2)) * 0.80
+    halo = np.exp(-((u / (0.40 + 0.16 * v)) ** 2)) * 0.28
     gaps = ripple(v, 14, ((13, 1.0), (27, 1.0), (47, 0.8), (71, 0.5)))  # as ondas: perto da parede o risco é inteiro, longe ele falha
-    cut = 1 - smooth(v, 0.05, 0.75) * smooth(-gaps, -0.05, 0.45) * 0.85
+    cut = 1 - (0.25 + 0.75 * smooth(v, 0.0, 0.60)) * smooth(-gaps, -0.05, 0.45) * 0.85
     side = np.clip(1 - np.abs(u), 0, 1) ** 0.5
     return white((core * cut + halo) * side * smooth(v, 0.0, 0.02) * (1 - smooth(v, 0.0, 1.0)) ** 0.9)
 
@@ -156,7 +156,7 @@ def faixas():
         wide = half * (0.9 + 1.1 * v) * (1 + 0.30 * ripple(v, 60 + k, ((13, 1.0), (29, 0.8))))
         d = (u - at - sway) / wide
         gaps = ripple(v, 80 + k, ((15, 1.0), (31, 1.0), (57, 0.8)))
-        cut = 1 - smooth(v / far, 0.10, 0.80) * smooth(-gaps, -0.05, 0.45) * 0.85
+        cut = 1 - (0.20 + 0.80 * smooth(v / far, 0.0, 0.70)) * smooth(-gaps, -0.05, 0.45) * 0.85
         line = np.exp(-(d ** 2)) * cut + np.exp(-((d / 3.6) ** 2)) * 0.18
         out += line * power * (1 - smooth(v / far, 0.0, 1.0)) ** 0.9
     sides = smooth(1 - np.abs(u), 0.0, 0.06)

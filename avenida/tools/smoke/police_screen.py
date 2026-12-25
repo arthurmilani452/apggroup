@@ -92,7 +92,7 @@ car.Name = "Viatura_3"
 local rest = {}
 for i, name in { "Lataria", "Roda", "Hitbox" } do
 	local p = Instance.new("Part")
-	p.Name, p.Anchored, p.CFrame, p.Parent = name, true, CFrame.new(500 + i, i * 0.7, 14.87) * CFrame.Angles(0, math.rad(90 + i), 0.1 * i), car
+	p.Name, p.Anchored, p.CFrame, p.Parent = name, true, CFrame.new(500 + i, i * 0.7, 19.11) * CFrame.Angles(0, math.rad(90 + i), 0.1 * i), car
 	rest[p] = p.CFrame
 end
 car.Parent = folder
@@ -267,16 +267,17 @@ local ok, err = pcall(function()
 	player:SetAttribute("LessMotion", nil)
 	frames(0.1) -- a câmera volta a abrir (o laço do Lens)
 	-- 9) a viatura: anda pela tela e cada peça volta exatamente para onde estava; a Hitbox não é da tela
-	for k, v in { ParkX = 501, ParkZ = 14.87, ParkYaw = 90, RideX = 560, RideZ = -5.5, RideYaw = 0 } do car:SetAttribute(k, v) end
+	local lane = Config.Police.Car.Mid -- ela para atravessada no meio de uma das mãos da rua (o Config.Map diz a largura)
+	for k, v in { ParkX = 501, ParkZ = 19.11, ParkYaw = 90, RideX = 560, RideZ = -lane, RideYaw = 0 } do car:SetAttribute(k, v) end
 	local PM = require(Shared.PoliceMoves)
-	local plan = PM.CarPlan({ X = 501, Z = 14.87, Yaw = 90 }, { X = 560, Z = -5.5, Yaw = 0 })
+	local plan = PM.CarPlan({ X = 501, Z = 19.11, Yaw = 90 }, { X = 560, Z = -lane, Yaw = 0 })
 	local count = step:Count()
 	-- chegou no meio da viagem: a saída foi há Arrive + 2 s
 	car:SetAttribute("RideAt", Workspace:GetServerTimeNow() - plan.Arrive - 2)
 	task.wait()
 	step:Fire(1 / 60)
 	local shell = car.Lataria
-	r.ride = { moved = (shell.Position - Vector3.new(560, shell.Position.Y, -5.5)).Magnitude, hitbox = car.Hitbox.CFrame == rest[car.Hitbox], siren = played.Siren, count = step:Count() - count }
+	r.ride = { moved = (shell.Position - Vector3.new(560, shell.Position.Y, -lane)).Magnitude, hitbox = car.Hitbox.CFrame == rest[car.Hitbox], siren = played.Siren, count = step:Count() - count }
 	car:SetAttribute("RideAt", Workspace:GetServerTimeNow() - plan.Home + 0.25)
 	task.wait()
 	step:Fire(1 / 60)
