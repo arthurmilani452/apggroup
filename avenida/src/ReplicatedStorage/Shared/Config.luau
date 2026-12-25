@@ -4598,7 +4598,7 @@ Config.Jail = {
 	At = { 60, 640, -900 }, Apart = 80, Most = 7,
 	-- as colheres, pelo número de fugas da vida: cada uma dá More segundos a mais
 	Spoons = {
-		{ Id = "Pau", Need = 0, More = 0 }, { Id = "Ferro", Need = 5, More = 1 }, { Id = "Ouro", Need = 15, More = 2 }, { Id = "Diamante", Need = 40, More = 3 },
+		{ Id = "Pau", Name = "JAIL_SPOON_PAU", Need = 0, More = 0 }, { Id = "Ferro", Name = "JAIL_SPOON_FERRO", Need = 5, More = 1 }, { Id = "Ouro", Name = "JAIL_SPOON_OURO", Need = 15, More = 2 }, { Id = "Diamante", Name = "JAIL_SPOON_DIAMANTE", Need = 40, More = 3 },
 	},
 	Kinds = { "Dig", "Saw", "Key" },
 	-- os toques: Gap = o menor intervalo entre dois (12 por segundo); Ahead = a folga do relógio de quem joga; Behind = o quanto a rede pode atrasar
