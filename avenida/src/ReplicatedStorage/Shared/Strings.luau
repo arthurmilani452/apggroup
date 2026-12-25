@@ -833,6 +833,13 @@ return {
 		STREET_MALOTE = "Av. do Malote",
 		STREET_FAZ_ME_RIR = "Av. do Faz-Me-Rir",
 		STREET_BOLETO = "Beco do Boleto",
+		-- as travessas das zonas 1 a 5 (builder/travessas.py) e o aviso pintado antes da lombada
+		STREET_FIADO = "Rua do Fiado",
+		STREET_CANGA = "Beco da Canga",
+		STREET_SEM_SOMBRA = "Rua Sem Sombra",
+		STREET_APAGAO = "Beco do Apagão",
+		STREET_TROCO = "Rua do Troco",
+		STREET_SLOW = "DEVAGAR",
 		-- as plaquinhas escritas à mão da rua (builder/ruas.py)
 		STREET_LOST_FLIP = "PROCURA-SE\nO OUTRO PÉ",
 		STREET_SHADE = "ALUGA-SE\nSOMBRA",
@@ -1816,6 +1823,13 @@ return {
 		STREET_MALOTE = "Loot Bag Ave.",
 		STREET_FAZ_ME_RIR = "Cha-Ching Ave.",
 		STREET_BOLETO = "Past-Due Alley",
+		-- the side streets of zones 1 to 5 (builder/travessas.py) and the painted warning before the speed bump
+		STREET_FIADO = "IOU Street",
+		STREET_CANGA = "Beach Towel Alley",
+		STREET_SEM_SOMBRA = "No-Shade Street",
+		STREET_APAGAO = "Blackout Alley",
+		STREET_TROCO = "Loose Change Lane",
+		STREET_SLOW = "SLOW",
 		-- hand-painted street boards (builder/ruas.py)
 		STREET_LOST_FLIP = "LOST: ONE\nFLIP, NO FLOP",
 		STREET_SHADE = "SHADE\nFOR RENT",
