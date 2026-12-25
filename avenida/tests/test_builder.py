@@ -2715,7 +2715,7 @@ import props  # noqa: E402
 from rbxlx import Inst  # noqa: E402
 
 # o Model em blocos de cada marco -> o modelo do Blender (landmarks.MODELS)
-LANDMARKS = {"ClockTower": "TorreRelogio", "FerrisWheel": "RodaGigante", "Windmill": "Moinho", "NeonSpire": "TorreNeon",
+LANDMARKS = {"ClockTower": "TorreRelogio", "Windmill": "Moinho", "NeonSpire": "TorreNeon",  # (a roda-gigante: tests/test_roda.py)
              "Obelisk": "Obelisco", "GasPylon": "TotemPosto"}
 # as peças em blocos dos marcos (o "TowerRoof" também é o telhado da torre do salva-vidas da Praia: fica de fora)
 LANDMARK_BLOCKS = {
@@ -2743,8 +2743,8 @@ def _check_hitboxes(holder, want, scale=1.0):
 
 
 def test_landmarks_are_anchors(tmp_path):
-    """Os 6 marcos das zonas são âncoras do modelo deles (landmarks.MODELS), cada um uma vez, com a Anchor no chão: só as
-    Hitboxes da base (landmarks.solid_boxes) colidem; a roda e as pás têm Spin = "<rótulo>:<rpm>" e o relógio Clock = true;
+    """Os 5 marcos das zonas são âncoras do modelo deles (landmarks.MODELS), cada um uma vez, com a Anchor no chão: só as
+    Hitboxes da base (landmarks.solid_boxes) colidem; as pás têm Spin = "<rótulo>:<rpm>" e o relógio Clock = true;
     cada peça que se mexe tem Pivot_<Rótulo> e Axis_<Rótulo> (o landmarks.SPIN, que o models.json também grava); a água do
     chafariz, Alpha_. Nenhuma peça em blocos de marco fica fora da âncora."""
     ws = _workspace(tmp_path)
@@ -2775,7 +2775,7 @@ def test_landmarks_are_anchors(tmp_path):
         for part, (point, axis) in spins.items():
             assert attrs[f"Pivot_{part}"] == pytest.approx(point, abs=1e-4), (model, part)
             assert attrs[f"Axis_{part}"] == pytest.approx(axis, abs=1e-6), (model, part)
-        assert attrs.get("Spin") == {"RodaGigante": "Roda:0.5", "Moinho": "Pas:3"}.get(model), (model, attrs.get("Spin"))
+        assert attrs.get("Spin") == {"Moinho": "Pas:3"}.get(model), (model, attrs.get("Spin"))
         assert attrs.get("Clock") is (True if model == "TorreRelogio" else None), (model, attrs.get("Clock"))
         alphas = {k[6:]: v for k, v in attrs.items() if k.startswith("Alpha_")}
         assert alphas == landmarks.ALPHAS.get(model, {}), (model, alphas)

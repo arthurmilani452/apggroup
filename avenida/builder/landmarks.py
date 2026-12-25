@@ -1,12 +1,12 @@
 """
 Marcos das zonas (fase 3, Task 13): as medidas dos modelos do Blender (art/blender/Marcos.py) num lugar só, para o
-desenho, o gerador (props.py) e os testes baterem.
+desenho, o gerador (props.py) e os testes baterem. A roda-gigante da Praia tem as dela no builder/fruit_wheel.py.
 
-Cada marco é desenhado na escala 1, no frame da âncora do marco em blocos de hoje (props.clock_tower, ferris_wheel,
-windmill, neon_spire, obelisk e gas_pylon na origem com giro 0): chão em y = 0 (o FLOOR do mapa), centro em x = z = 0,
+Cada marco é desenhado na escala 1, no frame da âncora do marco em blocos de hoje (props.clock_tower, windmill,
+neon_spire, obelisk e gas_pylon na origem com giro 0): chão em y = 0 (o FLOOR do mapa), centro em x = z = 0,
 frente para -Z.
   MODELS[nome]["solids"]  as caixas que colidem, as Hitboxes da base: (cx, cy, cz, sx, sy, sz, redondo); redondo = cilindro
-                          em pé de diâmetro sx. Só a base (o que se esbarra andando); a roda, as pás e o alto não colidem.
+                          em pé de diâmetro sx. Só a base (o que se esbarra andando); as pás e o alto não colidem.
   SPIN[nome]              as peças que se mexem: rótulo -> (ponto, eixo), no frame do modelo na escala 1. O Marcos.py desenha
                           cada uma como peças só dela (<Rótulo>_<RRGGBB>[_<Material>]) e o models.json grava "spin_axes"
                           igual; o gerador grava na âncora Pivot_<Rótulo> (o ponto) e Axis_<Rótulo> (o eixo), e o Swaps
@@ -34,11 +34,6 @@ CLOCK_D = 3.6  # meia largura da casa do relógio (a face dos mostradores)
 HAND_D = {"Ponteiro": 3.9, "PonteiroMin": 4.02}  # onde fica cada ponteiro (distância do centro da torre)
 CLOCK_FACES = (("", (0.0, -1.0)), ("2", (-1.0, 0.0)), ("3", (0.0, 1.0)), ("4", (1.0, 0.0)))  # sufixo, normal (x, z)
 
-# roda-gigante: o eixo a 22 do chão (r + 5 dos blocos), o aro de 17 e as cápsulas por fora dele; a plataforma de 25,5 x 1,2
-# x 9 (a base em blocos); os 4 pés (cavaletes) saem de sapatas em cima da plataforma
-WHEEL = dict(hub=22.0, r=17.0, pod_r=19.0, pod=1.55, pods=12, deck=(25.5, 1.2, 9.0), foot=(10.2, 3.0), foot_size=(2.0, 1.6, 2.0),
-             leg_top_z=1.5, leg=0.45)
-
 # moinho (cata-vento de fazenda): torre de 4 pernas das sapatas (FOOT) até o topo (TOP, TOP_HALF), roda de pás de frente
 # para -Z no alto
 MILL = dict(foot=3.0, pad=(1.3, 0.6), top=20.0, top_half=0.7, leg=0.22, rotor=(0.0, 22.4, -2.0), rotor_r=4.4)
@@ -59,19 +54,6 @@ def _leg_box(foot_x, foot_z, foot_half, y_foot, top_x, top_y, r, y0, y1):
     return ((lo + hi) / 2, (y0 + y1) / 2, foot_z, hi - lo, y1 - y0, 2 * foot_half, False)
 
 
-def _wheel_solids():
-    w = WHEEL
-    dw, dh, dd = w["deck"]
-    fx, fz = w["foot"]
-    fs = w["foot_size"]
-    out = [(0.0, dh / 2, 0.0, dw, dh, dd, False)]
-    for kx in (-1, 1):
-        for kz in (-1, 1):
-            cx, cy, cz, sx, sy, sz, _ = _leg_box(fx, fz, fs[0] / 2, dh + fs[1], 0.0, w["hub"], w["leg"], dh, 6.0)
-            out.append((kx * cx, cy, kz * cz, sx, sy, sz, False))
-    return out
-
-
 def _mill_solids():
     m = MILL
     out = []
@@ -86,7 +68,6 @@ def _mill_solids():
 
 MODELS = {
     "TorreRelogio": dict(block="clock_tower", solids=[(0.0, 1.0, 0.0, 9.0, 2.0, 9.0, False), (0.0, 13.0, 0.0, 7.0, 22.0, 7.0, False)]),
-    "RodaGigante": dict(block="ferris_wheel", solids=_wheel_solids()),
     "Moinho": dict(block="windmill", solids=_mill_solids()),
     "TorreNeon": dict(block="neon_spire", solids=[
         (0.0, SPIRE["podium"][1] / 2, 0.0, SPIRE["podium"][0], SPIRE["podium"][1], SPIRE["podium"][0], False),
@@ -113,10 +94,9 @@ def _clock_hands():
 
 SPIN = {
     "TorreRelogio": _clock_hands(),
-    "RodaGigante": {"Roda": ((0.0, WHEEL["hub"], 0.0), (0.0, 0.0, 1.0))},
     "Moinho": {"Pas": (MILL["rotor"], (0.0, 0.0, 1.0))},
 }
-RPM = {"RodaGigante": ("Roda", 0.5), "Moinho": ("Pas", 3.0)}
+RPM = {"Moinho": ("Pas", 3.0)}
 CLOCK = ("TorreRelogio",)
 ALPHAS = {"Obelisco": {"Agua": 0.3, "Jato": 0.35}}
 
