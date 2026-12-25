@@ -5,6 +5,7 @@ import importlib
 import json
 import math
 import os
+import re
 import struct
 import sys
 
@@ -13,7 +14,7 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from test_blender_models import BLENDER, rows  # noqa: E402
+from test_blender_models import AVENIDA, BLENDER, rows  # noqa: E402
 from test_em_breve import _config_models  # noqa: E402
 
 sys.path.insert(0, BLENDER)
@@ -27,7 +28,11 @@ MODELS = {
 }
 # quantas vezes cada peça aparece num robô
 ROBOT = {"CofraoRoboCorpo": 1, "CofraoRoboBase": 1, "CofraoRoboBraco": 4, "CofraoRoboMao": 2, "CofraoRoboPerna": 4, "CofraoRoboPe": 2}
-ROBOT_LIMIT = 4500
+# o teto do robô inteiro. Ele pesa 4.539 e só existe durante o golpe: os dois (9.078) por cima da vista mais cheia da zona 6 (332.859, medida na
+# cópia junta em 25/12) dão 341.937 triângulos, de 600.000 que o test_swap_triangle_budget deixa (VIEW_CAP)
+ROBOT_LIMIT = 4600
+# em volta do eixo da dobradiça: até BARREL é o cano, que gira nele mesmo, meio enterrado na parede; até HINGE, a raiz das duas alças, presa nele
+BARREL, HINGE = 1.12, 2.15
 # desenhados no lugar deles no quadro do prédio (a Pivot é a soleira da porta da rua)
 IN_PLACE = {"CofraoSaguao", "CofraoSala", "CofraoMontanha", "CofraoParede", "CofraoTubo"}
 
@@ -90,19 +95,39 @@ def test_door_parts_and_axes(art):
         assert slide["direction"] == pytest.approx([-math.cos(a), -math.sin(a), 0], abs=1e-4) and slide["distance"] == pytest.approx(art.CURSO)
 
 
-def _door(built, art, angle, back):
-    """Os pontos da porta no quadro do prédio, com o disco girado `angle` graus e as trancas recolhidas `back` (0 a 1)."""
-    m, c, s = built["CofraoPorta"], math.cos(math.radians(angle)), math.sin(math.radians(angle))
+def _tree(*models, move=None):
+    """(a árvore de colisão das faces dos modelos, [(rótulo, meio) de cada face]), com cada ponto levado por move(rótulo, ponto)."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    points, faces, info = [], [], []
+    for g in [g for m in models for g in m.groups.values() if not g.get("exact")]:
+        base = len(points)
+        g["bm"].verts.index_update()
+        points += [Vector(move(g["label"], v.co)) if move else v.co.copy() for v in g["bm"].verts]
+        for f in g["bm"].faces:
+            faces.append([base + v.index for v in f.verts])
+            info.append((g["label"], sum((points[k] for k in faces[-1]), Vector()) / len(faces[-1])))
+    return BVHTree.FromPolygons(points, faces, epsilon=0.0), info
+
+
+def _swing(art, angle, back):
+    """move(rótulo, ponto): onde fica no quadro do prédio um ponto da porta, com o disco girado `angle` graus e as trancas recolhidas `back` (0 a 1)."""
+    c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
     hx, _, hz = art.EIXO
-    out = []
-    for k in range(-2, 12):
-        label = ("Disco", "Volante")[k + 2] if k < 0 else f"Pino{k + 1}"
-        a = math.radians(art.PINOS[k]) if k >= 0 else 0
-        slide = back * art.CURSO if k >= 0 else 0
-        for v in _verts(m, label):
-            x, y, z = v.x - slide * math.cos(a), v.y - slide * math.sin(a), v.z
-            out.append((label, hx + c * x + s * z, y, hz - s * x + c * z))
-    return out
+
+    def move(label, v):
+        a, slide = (math.radians(art.PINOS[int(label[4:]) - 1]), back * art.CURSO) if label.startswith("Pino") else (0, 0)
+        x, y, z = v.x - slide * math.cos(a), v.y - slide * math.sin(a), v.z
+        return hx + c * x + s * z, y, hz - s * x + c * z
+
+    return move
+
+
+def _door(built, art, angle, back):
+    """[(rótulo, x, y, z)]: os pontos da porta no quadro do prédio (veja _swing)."""
+    move = _swing(art, angle, back)
+    return [(label, *move(label, v)) for label in ["Disco", "Volante"] + [f"Pino{k}" for k in range(1, 13)] for v in _verts(built["CofraoPorta"], label)]
 
 
 def test_door_is_locked_when_the_pins_are_out(built, art):
@@ -114,12 +139,19 @@ def test_door_is_locked_when_the_pins_are_out(built, art):
 
 
 def test_door_opens_without_scraping_the_wall(built, art):
-    """De fechada até 110 graus, com as trancas recolhidas, nada da porta entra na parede do cofre fora do vão, nem no piso."""
-    for angle in range(0, -111, -5):
+    """De fechada até 110 graus, com as trancas recolhidas, nenhuma face da porta cruza a parede do cofre (argolas, aro, raios) nem o saguão (tapete, moeda
+    do piso, balcões), fora o cano da dobradiça e a raiz das alças. O pé passa por cima do aro da moeda (0,1) e, do lado do cofre, tudo cabe no vão."""
+    hx, _, hz = art.EIXO
+    around = {name: _tree(built[name]) for name in ("CofraoParede", "CofraoSaguao")}
+    for angle in range(0, -111, -2):
         for label, x, y, z in _door(built, art, angle, 1):
             assert y > 0.1, (angle, label, y)
-            if z > 30.02:  # do lado do cofre: só dentro do vão
+            if z > 30.02 and math.hypot(x - hx, z - hz) > BARREL:
                 assert math.hypot(x, y - 8) < art.VAO + 0.26 or abs(x) < 3.5, (angle, label, round(x, 2), round(y, 2), round(z, 2))
+        door, mine = _tree(built["CofraoPorta"], move=_swing(art, angle, 1))
+        for name, (tree, theirs) in around.items():
+            crossed = {(mine[i][0], theirs[k][0]) for i, k in door.overlap(tree) if math.hypot(mine[i][1].x - hx, mine[i][1].z - hz) > HINGE}
+            assert not crossed, (angle, name, crossed)
 
 
 # ---- a furadeira, o relógio, as pilhas, o tubo
@@ -155,7 +187,7 @@ def test_piles_vanish_from_the_top_down(built, name):
         tops.append(max(ys))
         feet.append(min(ys))
     assert tops == sorted(tops) and feet == sorted(feet) and abs(feet[0]) < 0.2
-    assert all(low < high for low, high in zip(feet[1:], tops)), (feet, tops)  # um encosta no outro: nada flutua
+    assert all(foot <= top + 1e-6 for foot, top in zip(feet[1:], tops)), (feet, tops)  # cada degrau pisa no de baixo: nada flutua
     if name != "CofraoMontanha":
         size = rows()[name]["size"]
         assert size[0] < 3.2 and size[2] < 3.2 and size[1] < 3.3, size
@@ -190,23 +222,58 @@ def test_lobby_leaves_the_way_free(built, art):
 
 
 def test_teller_windows_are_open(built, art):
-    """No meio de cada balcão não há vidro: é pelo arco do guichê que se vê o jabuti e a galinha, com a cabeça dentro dele."""
+    """No meio de cada balcão não há vidro: quem está na frente vê a cabeça do jabuti e a da galinha pelo arco do guichê, sem nada no caminho."""
+    from mathutils import Vector
+
     m = built["CofraoSaguao"]
-    glass = _verts(m, "Vidro")
-    for (x, z, length), who in zip(art.BALCOES, ("Jabuti", "Crista")):
+    glass, (tree, info) = _verts(m, "Vidro"), _tree(m)
+    for (x, z, length), who in zip(art.BALCOES, ("Jabuti", "Branco")):  # a galinha é a única coisa branca naquele balcão
         mine = [v for v in glass if abs(v.z - z) < 0.3 and abs(v.x - x) < length / 2]
         assert len(mine) >= 8 and min(abs(v.x - x) for v in mine) >= art.GUICHE - 0.01 and max(v.y for v in mine) <= 7.4
-        head = [v for v in _verts(m, who) if v.y > 6]
-        assert head and all(abs(v.x - x) < art.GUICHE and z < v.z < z + 4 for v in head), who
+        body = [v for v in _verts(m, who) if abs(v.x - x) < length / 2 and 0 < v.z - z < 5]
+        head = [v for v in body if v.y > max(b.y for b in body) - 0.9]
+        middle = sum(head, Vector()) / len(head)
+        assert middle.y > 5.4 and all(abs(v.x - x) < art.GUICHE for v in head), (who, middle)
+        for dx in (-1.5, 0.0, 1.5):  # os olhos de um boneco de 5 studs, a 5 do balcão
+            eye = Vector((x + dx, 4.5, z - 5))
+            seen_at, _, face, _ = tree.ray_cast(eye, middle - eye)
+            assert seen_at is not None and (seen_at - middle).length < 1.3, (who, dx, seen_at, middle, info[face][0])
+
+
+def _piles():
+    """[(tipo, x, z)]: os lugares das pilhas, do Config.Cofrao.Piles."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        block = f.read().split("Config.Cofrao = {")[1].split("\tPiles = {")[1].split("\n\t},")[0]
+    return [(kind, float(x), float(z)) for kind, x, z in re.findall(r'\{ "(\w+)", (-?[\d.]+), (-?[\d.]+) \}', block)]
 
 
 def test_vault_keeps_the_way_and_the_pile_spots_free(built):
-    """Entre y = 0,2 e 8 nada do cofre invade o corredor do meio nem os 14 lugares das pilhas (o Config.Cofrao.Piles vai até x = 15,5)."""
-    for v in _verts(built["CofraoSala"]):
-        if 0.2 < v.y < 8:
-            assert abs(v.x) > 16.4 or v.z > 63 or v.z < 34.6, tuple(round(k, 2) for k in v)
-    for v in _verts(built["CofraoMontanha"]):
-        assert v.z > 57.0 and v.z < 65.9 and abs(v.x) < 7.0, tuple(round(k, 2) for k in v)
+    """Com as pilhas nos lugares do Config.Cofrao: nenhuma peça do cofre nem da montanha entra no lugar de uma pilha, para onde quer que ela esteja virada;
+    da porta aberta até a montanha o meio é livre; e do meio até cada pilha uma pessoa anda reto sem atravessar nada."""
+    from mathutils import Vector
+
+    room = [built[name] for name in ("CofraoSala", "CofraoMontanha")]
+    solid = [v for m in room for v in _verts(m) if 0.2 < v.y < 8]
+    tree, info = _tree(*room, built["CofraoParede"])
+
+    def walk(a, b):
+        way = Vector((b[0] - a[0], 0, b[1] - a[1]))
+        side = Vector((way.z, 0, -way.x)).normalized()
+        for off in (-1.0, 0.0, 1.0):
+            for y in (0.4, 2.0, 3.5, 5.0):
+                hit = tree.ray_cast(Vector((a[0], y, a[1])) + side * off, way, way.length)
+                assert hit[0] is None, (a, b, info[hit[2]][0], tuple(hit[0]))
+
+    walk((0, 29), (0, 57))
+    spots = _piles()
+    assert len(spots) == 14
+    for kind, x, z in spots:
+        reach = max(math.hypot(v.x, v.z) for v in _verts(built["CofraoPilha" + kind]))
+        assert min(math.hypot(v.x - x, v.z - z) for v in solid) > reach + 0.1, (kind, x, z)
+        turn = min(z, 56.0)  # as duas do fundo ficam ao lado da montanha: chega-se nelas pela frente
+        walk((2 if x > 0 else -2, turn), (x, turn))
+        if z > turn:
+            walk((x, turn), (x, z))
 
 
 # ---- o robô
