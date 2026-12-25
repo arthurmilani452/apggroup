@@ -169,10 +169,14 @@ return function(t)
 	local cull = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ModelCull.luau")
 	t.check(cull:find('GetAttributeChangedSignal("LowGfx")', 1, true) ~= nil, "liga e desliga ao vivo")
 	t.check(cull:find("CullRules.Rule(e.size, low, e.at, next(crowd) ~= nil)", 1, true) ~= nil, "a regra de cada um (o miúdo, sempre) é do CullRules")
-	for file, who in { RoboFight = "Robo", ArmoredTruck = "CarroForte" } do
-		local source = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/" .. file .. ".luau")
+	-- (os dois caminhos por inteiro: o game_check embute no script os arquivos que acha assim)
+	local big = {
+		Robo = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/RoboFight.luau"),
+		CarroForte = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ArmoredTruck.luau"),
+	}
+	for who, source in big do
 		local on, off = source:find(`ModelCull.Crowd("{who}", true)`, 1, true), source:find(`ModelCull.Crowd("{who}", false)`, 1, true)
-		t.check(on ~= nil and off ~= nil, file .. " avisa quando entra na rua e quando sai")
+		t.check(on ~= nil and off ~= nil, who .. " avisa quando entra na rua e quando sai")
 	end
 	t.check(cull:find("CullRules.Hidden(", 1, true) ~= nil and cull:find("CullRules.Cullable(", 1, true) ~= nil, "as contas são do CullRules")
 	t.check(cull:find("CanCollide =", 1, true) == nil and cull:find("CanQuery =", 1, true) == nil, "nunca mexe na colisão")
