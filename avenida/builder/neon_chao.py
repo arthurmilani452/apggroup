@@ -9,39 +9,40 @@ O chão molhado da Cidade Neon (zona 4; 25/12). O dono: "chão molhado refletind
                  cor do letreiro dela, que somem para o lado da rua (a imagem é branca, a tela tinge).
   puddles()      as poças grandes, com a cidade e o céu rosa dentro. O Game/Puddles lê a peça PocaNeon (o lugar, o giro e o atributo
                  Water, os meios-eixos da água): é nela que o policial escorrega.
-  alley()        o beco atrás do Arcade: a barraquinha que estava na calçada, os fios de lâmpada e o vapor do bueiro.
+  alley()        o beco atrás do Arcade, na esquina do Beco do Apagão (a travessa da zona, travessas.py): a barraquinha que estava na calçada, virada
+                 para quem passa na travessa, os fios de lâmpada e o vapor do bueiro.
 Imagem ainda sem ID: o chão usa a pedra em ondas da Praia tingida, e o reflexo e a poça usam a luz redonda dos postes. Nada fica
 invisível e nada muda de lugar quando o ID chega.
 
 Roda no fim do build_world, com a zona montada: tira, muda de lugar e pinta o que já está lá, e não sorteia com o RNG do mapa.
-As origens são as constantes daqui de cima, uma por peça, nas coordenadas de hoje; o reflexo sai do lugar de cada prédio.
+As origens são as constantes daqui de cima, uma por peça, na planta de agora (a rua larga, estica.py); o reflexo sai do lugar de cada prédio.
 """
 import common
 import props
+import travessas
 import world
 from common import CF, RNG, box, reseed
 from decor import frame
 from rbxlx import Color, Color8, Content, Inst, Token, UDim2, V3
 
-ON_NEW_STREET = False  # vira True quando os lugares deste arquivo forem os da rua larga (estica.X e Z)
 ZONE = 4
 SEED = 1225
 FLOOR_Y = 0.0  # o topo do calçadão (a peça Checker_neon)
 
 # ------------------------------------------------------------------ as origens: (x, z) ou (x, z, giro)
-SPLIT = 740.8  # do lado do Arcade: até este x o quarteirão rosa, daqui em diante o âmbar
-PUDDLES = (  # logo atrás da calçada e nas passagens entre os prédios, por onde se foge da rua
-    (682.0, 35.5, 10.0), (747.0, 34.0, -8.0), (785.0, 36.0, 12.0), (829.0, 57.0, 20.0), (736.0, 79.0, -8.0),
-    (690.0, -36.0, 12.0), (742.0, -50.0, 6.0), (652.5, -37.0, -14.0),
+SPLIT = travessas.TRAVESSAS[ZONE]["x"]  # do lado do Arcade: até a travessa o quarteirão rosa, dali em diante o âmbar
+PUDDLES = (  # logo atrás da calçada, por onde se foge da rua; uma no asfalto de cada braço da travessa, longe da boca; e uma atrás do beco
+    (802.0, 46.5, 10.0), (877.0, 57.0, 4.0), (914.0, 47.0, -8.0), (945.0, 47.0, 12.0), (850.0, 98.0, -8.0),
+    (772.5, -48.0, -14.0), (810.0, -47.0, 12.0), (877.0, -59.0, -6.0),
 )
-STALL = (728.4, 66.6)  # a barraquinha do beco (a da calçada mais perto dele muda para cá)
-ALLEY = (714.8, 56.0, 180.0)  # o pé da parede dos fundos do Arcade, olhando para o beco
-STEAM = (738.4, 60.6)
-LIGHTS = (((732.3, 12.6, 56.2), (719.2, 12.2, 64.4), 1), ((732.3, 12.6, 56.2), (748.0, 12.8, 84.4), 2))  # (de, até, trechos)
+STALL = (852.0, 81.0, -90.0)  # a barraquinha do beco (a da calçada mais perto dele muda para cá), virada para a travessa
+ALLEY = (834.8, 67.0, 180.0)  # o pé da parede dos fundos do Arcade, olhando para o beco
+STEAM = (857.4, 71.4)
+LIGHTS = (((852.3, 12.6, 67.2), (839.2, 12.2, 74.6), 1), ((852.3, 12.6, 67.2), (839.2, 12.8, 92.6), 2))  # (de, até, trechos)
 WALL_GLOWS = (  # a luz que sai de lado das lojas: (x, z, giro, largura, comprimento, cor, força)
-    (732.9, 37.0, -90.0, 7.0, 13.0, (255, 190, 104), 0.62),
-    (696.7, 45.0, 90.0, 7.0, 13.0, (255, 190, 104), 0.62),
-    (750.9, -57.0, 90.0, 62.0, 13.0, (255, 92, 180), 0.7),
+    (852.9, 48.0, -90.0, 7.0, 9.4, (255, 190, 104), 0.62),
+    (816.7, 56.0, 90.0, 7.0, 13.0, (255, 190, 104), 0.62),
+    (910.9, -68.0, 90.0, 62.0, 13.0, (255, 92, 180), 0.7),
 )
 
 # ------------------------------------------------------------------ as cores: três e um destaque por quarteirão
@@ -69,7 +70,7 @@ BLOCK_PARTS = {
 SIGN_TEXT = ("BladeSign", "StallSign")  # as letras destes são da cor do neon
 LOOSE = ("NeonSignPost", "NeonSign", "Crate")
 HOLO_BLOCK = {1: "ciano", 2: "ambar", 3: "rosa"}  # cada holograma é de uma cor só (neon.HOLO): ele mora no quarteirão dela
-FRONT_ROW = 122.0  # |z| da fachada até onde vai a fileira da frente
+FRONT_ROW = 133.0  # |z| da fachada até onde vai a fileira da frente
 IN_FRONT = 15.0  # outdoor a menos disto da fachada de um prédio com letreiro disputa com ele: sai
 
 # ------------------------------------------------------------------ o chão e as folhas de luz
@@ -80,7 +81,7 @@ PUDDLE = dict(image="poca_neon", size=(13.4, 9.2), water=(0.40, 0.39), y=0.06, p
 # as faixas: a força de cada uma e a largura (em studs; a da fachada é a do prédio, a do telão é a parte da largura dele)
 SHINE = dict(y=0.12, reach=36.0, least=5.0, pps=10.0, front=0.70, screen=(0.85, 0.36), blade=(0.85, 5.5), corner=(0.60, 4.4))
 SHEET = dict(thick=0.02, distance=260.0)
-SIDEWALK_END = 24.3  # |z| onde o calçadão começa (a calçada acaba em world.WALK1)
+SIDEWALK_END = world.WALK1 + 0.35  # |z| onde o calçadão começa
 LEDGE = 0.7  # quanto as lajes do prédio saem da parede: a luz nasce no pé delas
 BULBS = ((255, 214, 128), (255, 150, 196))
 
@@ -300,6 +301,11 @@ def reflections(out, zone, ids):
             sheet(out, "Reflexo", x, z, turn, wide, long, FLOOR_Y + SHINE["y"], pictures, 1, SHINE["pps"])
 
 
+def ground_y(x):
+    """O topo do chão onde uma poça mora: o asfalto da travessa ou o calçadão."""
+    return travessas.ROAD if abs(x - travessas.TRAVESSAS[ZONE]["x"]) < travessas.HALF else FLOOR_Y
+
+
 def puddles(out, ids):
     """As poças grandes: a peça PocaNeon é a folha da imagem e o que o servidor lê (Water = os meios-eixos da água, no X e no Z dela)."""
     w, d = PUDDLE["size"]
@@ -314,17 +320,17 @@ def puddles(out, ids):
         # os prédios de dentro da poça ficam do lado dos prédios de verdade: a borda de cima da imagem é a de longe da rua
         ry = turn + (0.0 if z > 0 else 180.0)
         sx, sz = frame(x, z, ry)(0, d / 2)
-        sheet(out, "PocaNeon", sx, sz, ry, w, d, FLOOR_Y + PUDDLE["y"], pictures, 0, PUDDLE["pps"],
+        sheet(out, "PocaNeon", sx, sz, ry, w, d, ground_y(x) + PUDDLE["y"], pictures, 0, PUDDLE["pps"],
               dict(Zone=ZONE, Water=V3(d * PUDDLE["water"][1], 0.0, w * PUDDLE["water"][0])))
 
 
 # ------------------------------------------------------------------ 5. o beco
 
 def alley(out, zone):
-    # a barraquinha: a da calçada mais perto do beco, do mesmo lado
-    stall = min((h for h in _group(zone, "FoodStall") if _spot(h)[2] > 0), key=lambda h: abs(_spot(h)[0] - STALL[0]))
-    x, _, z = _spot(stall)
-    _move(stall, STALL[0] - x, 0.0, STALL[1] - z)
+    # a barraquinha: a da calçada mais perto do beco, do mesmo lado, sai de lá e entra aqui (a cor é a do quarteirão, paint)
+    old = min((h for h in _group(zone, "FoodStall") if _spot(h)[2] > 0), key=lambda h: abs(_spot(h)[0] - STALL[0]))
+    _remove(zone, old)
+    props.food_stall(zone, *STALL, BLOCKS["rosa"]["neon"])
     for a, b, runs in LIGHTS:
         props.string_lights(out, a, b, BULBS, sag=1.7, bulbs=4 * runs)
     steam = common.ghost(out, "BecoVapor", STEAM[0], FLOOR_Y + 0.06, STEAM[1], 1.6, 0.04, 1.6, CastShadow=False)
