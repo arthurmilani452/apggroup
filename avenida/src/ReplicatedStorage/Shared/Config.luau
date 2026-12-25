@@ -761,13 +761,13 @@ Config.Police = {
 	--   Breath = o respiro de cada jogador entre um bote e outro (s); Clear = com um no ar, o cassetete dos outros espera até tantos s depois
 	--   de ele cair (um golpe por vez); Trip e Boost = a velocidade de quem tropeçou e de quem escapou por pouco
 	Dive = { Warn = 0.45, Speed = 75, Fly = { 0.36, 0.66 }, Extra = 0.06, Front = 2.8, Back = 2, Reach = 2.5, Jump = 2, Almost = 13,
-		Down = 2, Up = 0.7, Start = 0.4, Rest = { 5, 8 }, Breath = 4.5, Clear = 0.3, Trip = { Mult = 0.35, Time = 0.9 }, Boost = { Mult = 1.25, Time = 1 } },
+		Down = 2, Up = 0.7, Start = 0.4, Rest = { 5, 8 }, Breath = 4.5, Clear = 0.4, Trip = { Mult = 0.3, Time = 0.9 }, Boost = { Mult = 1.25, Time = 1 } },
 	-- Cut, o cerco: com dois atrás da mesma pessoa, o mais perto persegue e o outro vai para onde ela vai passar (até Lead s na frente, mais
 	--   Ahead studs); com ela a Brace studs, para de braços abertos no caminho, feito goleiro (dá para passar do lado). Se já ficou para
 	--   trás, corre ao lado dela (Side studs), fechando a rua. Direct = a esta distância parte direto, se ela não passou dele mais que Beside
 	--   studs; Slow = pessoa mais devagar que isto não tem para onde cortar; Keep = não troca de papel antes disso (s); Street = até que |z|
 	--   ele vai; Wait = no alarme, o segundo espera na rua, tantos studs antes da porta, do lado da praça
-	Cut = { Lead = 2.4, Ahead = 11, Brace = 26, Side = 16, Direct = 10, Beside = 6, Slow = 7.5, Keep = 2.5, Street = 33.5, Wait = 69 },
+	Cut = { Lead = 2.6, Ahead = 7.5, Brace = 33, Side = 15, Direct = 16.5, Beside = 6, Slow = 7.5, Keep = 2.5, Street = 33.5, Wait = 69 },
 	-- Car, a viatura do posto (a que já fica parada na rua): vem de sirene depois de After s de perseguição, ou de Rich s com malote de valor
 	--   (raridade em Rarity ou um golpe grande), e atravessa parte da pista na frente da pessoa. Speed = na reta (studs/s); Out e In = sair da
 	--   vaga e a derrapada de atravessar (s); Stay = parada na rua (s); Rest = o descanso dela (s); Ahead = a que distância da pessoa
@@ -4561,9 +4561,9 @@ Config.Maze = {
 	Patience = 0.5, -- sem ver a pessoa, o policial desiste nesta parte do Config.Police.GiveUpAfter (15 s: aqui, 7,5 s desde que a viu pela última vez)
 	Look = 0.8, -- (s) chegou onde a viu e ela não está à vista: para e olha para os lados
 	Pace = 0.7, -- perdido, anda nesta parte da velocidade dele
-	-- as cercas não cresceram com a corrida nova: lá dentro, vendo a pessoa, ele corre nesta parte da velocidade (freia nas esquinas) e o cassetete
-	-- alcança o que sempre alcançou (studs). Sem isto o labirinto quase não despistava mais
-	Run = 0.9, Reach = 6,
+	-- as cercas não cresceram com a corrida nova. Sem estes dois o labirinto quase não despistava mais
+	Run = 0.9, -- lá dentro, vendo a pessoa, ele corre nesta parte da velocidade dele: freia nas esquinas
+	Reach = 6, -- (studs) e o cassetete alcança lá dentro o que sempre alcançou
 	Ask = 2.4, -- (s) entre dois "?" do mesmo policial
 	Body = 1.2, -- (studs) a folga do corpo dele até a cerca
 }
