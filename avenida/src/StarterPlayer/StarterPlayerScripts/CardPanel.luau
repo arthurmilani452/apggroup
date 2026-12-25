@@ -4,7 +4,7 @@
 	    zona; a cor da pessoa onde a marca é dela; dourada a zona inteira dela) e a tira do próximo prêmio: tocar nela traça a rota até a porta que falta;
 	  • os 12 desenhos: tocar num que é dela usa na hora (quem confere é o servidor, Remotes.Mark); tocar num que falta mostra o feito.
 	Nada aqui se compra.
-	  CardPanel.Mount(open, info, act)  a página, no miolo do mural. info = { Mark = State.Mark, Farm = State.Farm }; act = { Go = traça a rota até uma
+	  CardPanel.Mount(open, info, act)  a página, no miolo do mural. info = { Mark, Farm, Weapons }, do State; act = { Go = traça a rota até uma
 	                                    porta e fecha o mural, Pick = pede o desenho ao servidor: devolve ok e a chave do aviso }. Devolve a função
 	                                    update(info), para o State novo (nada é refeito debaixo do dedo)
 	  CardPanel.Focus                   o desenho para mostrar ao abrir (o aviso de cartão novo), ou nil
@@ -153,7 +153,7 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 	local money = words(button, "Money", "", 27, tx, 43, 10, { Font = UI.TitleFont, TextXAlignment = LEFT, StrokeThickness = 2.5, TextColor3 = C.Buy })
 	return function(owners: { [string]: any }, info: any)
 		local day = CardRules.Day(os.time())
-		local next = CardRules.Next(owners :: any, player.UserId, { Day = day, Zones = info.Mark.Zones }, day)
+		local next = CardRules.Next(owners :: any, player.UserId, { Day = day, Zones = info.Mark.Zones }, day, info.Weapons)
 		if not next then
 			target = nil
 			top.Text, low.Text, low.TextColor3, money.Visible = Locale.T("MARK_ALL_YOURS"), Locale.T("MARK_OWN", { where = Locale.T("MARK_ZONE_0") }), C.Action, false

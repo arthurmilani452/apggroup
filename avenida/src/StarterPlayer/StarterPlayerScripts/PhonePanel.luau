@@ -53,7 +53,7 @@ local weapons: any = nil
 local missions: any = nil -- State.Missions; sem ele (tutorial, servidor antigo) o celular é só os golpes, sem abas
 local shell: PanelKit.PanelShell? = nil
 local redraw: (() -> ())? = nil -- só com a aba MISSÕES aberta
-local card: any = nil -- { Mark = State.Mark, Farm }: o cartão do ladrão; sem ele, sem a aba
+local card: any = nil -- { Mark = State.Mark, Farm, Weapons }: o cartão do ladrão; sem ele, sem a aba
 local recard: ((any) -> ())? = nil -- só com a aba MEU CARTÃO aberta
 local turn: ((string) -> ())? = nil -- troca a aba do mural aberto
 
@@ -224,7 +224,7 @@ function PhonePanel.Update(snapshot: any)
 		if redraw and missions and (before == nil or mark(before) ~= mark(missions)) then
 			redraw()
 		end
-		card = if cardLoaded and type(snapshot.Mark) == "table" then { Mark = snapshot.Mark, Farm = snapshot.Farm } else nil
+		card = if cardLoaded and type(snapshot.Mark) == "table" then { Mark = snapshot.Mark, Farm = snapshot.Farm, Weapons = snapshot.Weapons } else nil
 		if recard and card then
 			recard(card)
 		end

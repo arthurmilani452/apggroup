@@ -10,7 +10,8 @@
 	              CardRules.Put(owners, porta, quem) - cola o cartão: { Before = de quem era (só se era de outro), Zone = a zona que ficou inteira dele,
 	                                               Avenue = tem as 12?, Marks = quantas ele tem }; nil = essa porta não existe
 	              CardRules.Count(owners, userId, zona?) / King(owners, zona?) - quantas são dele / quem tem todas (nil = ninguém)
-	              CardRules.Next(owners, userId, mark, dia) - o próximo prêmio mais perto: { Zone? , Avenue, Left, Ids = as portas que faltam }
+	              CardRules.Next(owners, userId, mark, dia, armas?) - o próximo prêmio mais perto: { Zone? , Avenue, Left, Ids = as portas que faltam }.
+	                                               armas = as da pessoa: ele fica entre as zonas que elas encaram
 	  Os prêmios: CardRules.Pay(mark, dia, zona | "Avenue", renda) - marca e devolve o dinheiro; nil = já veio hoje
 	              CardRules.Paid(mark, dia, zona | "Avenue") / Day(agora) - já veio? / o dia de Brasília
 	  Os desenhos: CardRules.Style(id)           - a linha do Config.Card.Styles
@@ -20,6 +21,8 @@
 	              CardRules.Bump(mark, conta, n) - soma num contador do Mark.Counts; devolve quanto ficou. Counts() = os que existem
 	  A saída:    CardRules.When(porta, x, z)    - "throw" (já do lado de fora, perto: o cartão voa), "stick" (saiu longe: só aparece) ou nil (lá dentro)
 	  A tela:     CardRules.State(data, dia)     - o que vai no State: { Style, Own, Have, Zones }
+	              CardRules.Line(owners, userId, snap, dia, renda, volta) - o papelzinho para a linha do próximo prêmio (NextRules.Prize), com o State
+	                                               em snap e volta = os segundos de um roubo: "Falta 1 porta: +$3.6K"; nil = os de hoje já vieram
 ]]
 local Config = require(script.Parent.Config)
 local HeistBook = require(script.Parent.HeistBook)
@@ -214,9 +217,20 @@ function CardRules.Pay(mark: any, day: number, what: number | string, income: nu
 	return CardRules.Worth(what, income)
 end
 
--- o que falta menos entre os prêmios que ainda não vieram hoje. Empate: onde a pessoa já tem marca, e depois a zona mais perto da praça. Com tudo
+-- a arma dela encara todas as portas da zona? (sem saber as armas: sim)
+local function ready(zone: number, weapons: any?): boolean
+	for _, id in CardRules.Zone(zone) do
+		if weapons and not HeistBook.Ready(HeistBook.Find(id) :: HeistBook.Heist, weapons) then
+			return false
+		end
+	end
+	return true
+end
+
+-- o que falta menos entre os prêmios que ainda não vieram hoje e que a arma da pessoa encara. Empate: onde ela já tem marca, e depois a zona mais perto
+-- da praça. Nenhum assim: a primeira zona adiante. Se o que falta para a zona é o mesmo que falta para as 12, é o da avenida, que é maior. Com tudo
 -- pago, a rua inteira continua sendo o alvo
-function CardRules.Next(owners: Owners, userId: number, mark: any, day: number): Next?
+function CardRules.Next(owners: Owners, userId: number, mark: any, day: number, weapons: any?): Next?
 	local function missing(zone: number?): { string }
 		local ids = {}
 		for _, door in doors do
@@ -230,15 +244,17 @@ function CardRules.Next(owners: Owners, userId: number, mark: any, day: number):
 	if #all == 0 then
 		return nil
 	end
-	local best: Next?, most = nil, -1
+	local best: Next?, most, near = nil, -1, false
 	for _, zone in zoneList do
 		local ids = missing(zone)
-		local mine = CardRules.Total(zone) - #ids
-		if #ids > 0 and not CardRules.Paid(mark, day, zone) and (not best or #ids < best.Left or (#ids == best.Left and mine > most)) then
-			best, most = { Zone = zone, Avenue = false, Left = #ids, Ids = ids }, mine
+		if #ids > 0 and not CardRules.Paid(mark, day, zone) then
+			local mine, can = CardRules.Total(zone) - #ids, ready(zone, weapons)
+			if not best or (can and (not near or #ids < best.Left or (#ids == best.Left and mine > most))) then
+				best, most, near = { Zone = zone, Avenue = false, Left = #ids, Ids = ids }, mine, can
+			end
 		end
 	end
-	if best and (best.Left <= #all or CardRules.Paid(mark, day, "Avenue")) then
+	if best and (best.Left < #all or CardRules.Paid(mark, day, "Avenue")) then
 		return best
 	end
 	return { Zone = nil, Avenue = true, Left = #all, Ids = all }
@@ -369,6 +385,23 @@ function CardRules.State(data: any, day: number): { Style: string, Own: { [strin
 		end
 	end
 	return { Style = CardRules.Current(mark), Own = own, Have = have, Zones = marked(mark, day) }
+end
+
+function CardRules.Line(owners: Owners, userId: number, snap: any, day: number, income: number, trip: number): any
+	if type(tableOf(snap).Mark) ~= "table" then
+		return nil
+	end
+	local mark = { Day = day, Zones = snap.Mark.Zones }
+	local nxt = CardRules.Next(owners, userId, mark, day, snap.Weapons)
+	local what: number | string = if nxt then nxt.Zone or "Avenue" else "Avenue"
+	if not nxt or CardRules.Paid(mark, day, what) then
+		return nil
+	end
+	local total = CardRules.Total(nxt.Zone)
+	return {
+		Id = "Mark" .. what, Color = "Blue", Key = if nxt.Left == 1 then "MARK_LINE_ONE" else "MARK_LINE_MANY", N = nxt.Left, Money = CardRules.Worth(what, income),
+		Have = total - nxt.Left, Need = total, Seconds = nxt.Left * trip, Ids = nxt.Ids,
+	}
 end
 
 return CardRules

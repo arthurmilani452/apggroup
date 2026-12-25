@@ -10,6 +10,7 @@
 	  CardFX.Owners()                       quem tem cada porta agora: { [porta] = { UserId, Name, Style } } (o CardPanel usa)
 	  CardFX.King()                         o UserId de quem tem as 12 (0 = ninguém)
 	  CardFX.Target(portas)                 a porta para onde a rota leva: a primeira que está aberta agora; sem nenhuma aberta, a primeira
+	  CardFX.Prize(x)                       o papelzinho para a linha do próximo prêmio: NextPrize.Source("Cartao", CardFX.Prize). x = { Snapshot, Pace }
 	  CardFX.Shows()                        o que está na rua agora: { { Id, Drawn, Flying, Visible, Parts } } (as conferências usam)
 	Gráficos leves: sem risco de luz nem poeira, e a plaquinha some mais cedo. Menos movimento: o cartão aparece no lugar, sem voar nem balançar.
 	Quem decide de quem é a porta é o servidor (Game/Cards); aqui só se mostra.
@@ -25,6 +26,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local CardRules = require(Shared:WaitForChild("CardRules"))
 local Config = require(Shared:WaitForChild("Config"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
@@ -156,6 +158,16 @@ function CardFX.Target(ids: { string }): string
 		end
 	end
 	return ids[1]
+end
+
+function CardFX.Prize(x: any): any
+	local snap = x.Snapshot
+	local income = Formulas.FarmIncome(if type(snap) == "table" then snap.Farm or 1 else 1)
+	local prize = CardRules.Line(CardFX.Owners(), player.UserId, snap, CardRules.Day(os.time()), income, x.Pace.Trip)
+	if prize then
+		prize.Icon = RouteGuide.Icon(CardFX.Target(prize.Ids)) -- o desenho da loja que falta
+	end
+	return prize
 end
 
 ---------------------------------------------------------------------
@@ -550,7 +562,7 @@ local says: { [string]: (any) -> () } = {}
 
 function says.Stuck(data)
 	local count = Locale.T("MARK_COUNT", { n = data.Marks, total = data.Total })
-	local mine = { Style = styleNow(), Name = player.DisplayName, Color = C.Blue, Title = count, Text = "", Gold = CardFX.King() == player.UserId, Life = LOOK.Life } :: any
+	local mine = { Style = styleNow(), Name = player.DisplayName, Color = C.Blue, Title = count, Text = RouteGuide.Name(data.Shop), Gold = CardFX.King() == player.UserId, Life = LOOK.Life } :: any
 	local next = data.Next
 	if data.Avenue or data.Zone then
 		mine.Title = Locale.T("MARK_OWNER", { where = Locale.T("MARK_ZONE_" .. tostring(if data.Avenue then 0 else data.Zone)) })
@@ -562,11 +574,9 @@ function says.Stuck(data)
 		mine.Text = if next.Left == 1
 			then Locale.T("MARK_NEXT_ONE", { shop = RouteGuide.Name(next.Ids[1]) })
 			else Locale.T("MARK_NEXT_MANY", { where = Locale.T("MARK_ZONE_" .. tostring(next.Zone or 0)), n = next.Left })
-		mine.Money = next.Money
+		mine.Money = next.Money -- nil = os prêmios de hoje já vieram: mostra o que falta, sem prometer dinheiro
 	elseif data.Marks >= data.Total then
 		mine.Text = Locale.T("MARK_ALL_YOURS")
-	else
-		mine.Text = Locale.T("MARK_ALL_PAID")
 	end
 	mine.Press = if next then route(CardFX.Target(next.Ids)) else open
 	notice(mine)

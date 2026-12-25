@@ -448,6 +448,9 @@ local ok, err = xpcall(function()
 	r.cells = { cellText("Pombo"), cellText("Coxinha"), cellText("Fantasma"), cellText("Capivara"), cellText("Fogo"), find("Count").Text, find("Deed").Text }
 	local bar = find("Primary")
 	r.strip = { bar:FindFirstChild("Text").Text, bar.Where.Text, bar.Money.Text, bar.Money.Visible }
+	-- o mesmo prêmio, no papelzinho da linha do próximo prêmio (NextPrize.Source): o texto, o desenho da loja que falta e quanto já encheu
+	local line = CardFX.Prize({ Snapshot = snapshot(), Pace = { Trip = 60 } })
+	r.line = { Locale.T(line.Key, { n = line.N, money = "$" .. line.Money }), line.Icon, line.Have, line.Need, line.Money == CardRules.Worth(2, Formulas.FarmIncome(save.Farm)), CardFX.Prize({ Pace = { Trip = 60 } }) == nil }
 	-- o toque num que falta: o cartão grande mostra o feito e o servidor nem fica sabendo
 	press[find("Card_Fantasma")]()
 	task.wait(Config.Card.Panel.Flip + 0.2)
@@ -598,6 +601,8 @@ def check(result):
     row(g("cells") == ["USANDO", "USAR", "FALTAM 3", "FALTA 1", "FALTAM 41", "SUA MARCA: 3 DE 12 PORTAS", "Já vem com você"], f"os 12: {g('cells')}")
     t = g("strip") or [None] * 4
     row(t[3] is True and str(t[2]).startswith("+$"), f"a tira: {t[0]} / {t[1]} {t[2]}")
+    n = g("line") or [None] * 6
+    row(str(n[0]).startswith("Falta 1 porta: +$") and n[1:] == ["quiosque", 1, 2, True, True], f"o papelzinho para a linha do próximo prêmio ({n})")
     k = g("locked") or [None] * 3
     row(k == [0, "Fuja da polícia 10 vezes", True], f"o que falta mostra o feito, sem pedir nada ({k})")
     u = g("pick") or [None] * 8
