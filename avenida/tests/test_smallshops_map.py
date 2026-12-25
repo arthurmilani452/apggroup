@@ -4,6 +4,7 @@ import math
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 from collections import Counter
 
 import pytest
@@ -22,7 +23,7 @@ import shops  # noqa: E402
 import small_shops as small  # noqa: E402
 import trampolines  # noqa: E402
 import world  # noqa: E402
-from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _prop, _size, _walk, _workspace  # noqa: E402
+from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _prop, _size, _walk  # noqa: E402
 
 IDS = ["Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria"]
 # o enfeite que estava nos cinco terrenos, e nada além dele: (nome, x do meio)
@@ -43,8 +44,8 @@ SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
 
 @pytest.fixture(scope="module")
 def mapa(tmp_path_factory):
-    ws = _workspace(tmp_path_factory.mktemp("lojinhas"))
-    anchors = list(common.ANCHORS)
+    out = build.build(str(tmp_path_factory.mktemp("lojinhas") / "m.rbxlx"))  # monta aqui: a lista das âncoras tem de ser a deste mapa
+    ws, anchors = next(i for i in ET.parse(out).getroot().findall("Item") if i.get("class") == "Workspace"), list(common.ANCHORS)
     folder = next(i for i in ws.findall("Item") if _name(i) == "SmallShops")
     return ws, folder, {_name(i): i for i in folder.findall("Item")}, anchors
 
