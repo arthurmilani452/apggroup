@@ -352,47 +352,6 @@ def _movida(me, nomes, moves):
     return me
 
 
-def _asas_abertas(me, nomes, abre=74.0, vira=35.0):
-    """O pombo do letreiro da pastelaria com as asas abertas para fora: no modelo elas se cruzam em cima da cabeça e, da praça, viram orelhas de coelho."""
-    me = me.copy()
-    v = np.empty(len(me.vertices) * 3, np.float32)
-    me.vertices.foreach_get("co", v)
-    v = v.reshape(-1, 3)
-    q = np.empty(len(me.polygons), np.int32)
-    me.polygons.foreach_get("material_index", q)
-    t = np.empty(len(me.loops), np.int32)
-    me.loops.foreach_get("vertex_index", t)
-    t = t.reshape(-1, 3)
-    pecas = {cor: np.unique(t[np.isin(q, [i for i, (r, h, *_r) in enumerate(nomes) if r == "Pombo" and h == cor])])
-             for cor in ("D6DEEC", "FAFAF7", "A2B0CE", "5C668A")}
-    corpo = v[pecas["D6DEEC"]].mean(axis=0)
-    eixo = (v[pecas["FAFAF7"]].mean(axis=0) - corpo) * (1, 1, 0)  # do corpo para os olhos, deitado
-    eixo = Vector(eixo).normalized()
-    lado = eixo.cross(Vector((0, 0, 1)))
-    ilha = malhas._ilhas(v, t)
-    soltas = {i: np.where(ilha == i)[0] for i in np.unique(ilha[np.concatenate([pecas["A2B0CE"], pecas["5C668A"]])])}
-    asas = [p for p in soltas.values() if v[p, 2].max() - v[p, 2].min() > 10]  # a asa inteira; as pontas escuras são ilhas soltas por cima dela
-    juntas = []
-    for p in asas:
-        z = v[p, 2]
-        juntas.append(Vector(v[p][z < z.min() + 0.14 * (z.max() - z.min())].mean(axis=0)))
-    # a ponta escura é da asa em que ela está encostada
-    donos = {k: [p] for k, p in enumerate(asas)}
-    for p in soltas.values():
-        if not any(p is a for a in asas) and v[p, 2].mean() > corpo[2] + 6:
-            perto = [np.linalg.norm(v[a][:, None] - v[p][None, ::3], axis=2).min(axis=0).mean() for a in asas]
-            donos[int(np.argmin(perto))].append(p)
-    for k, ps in donos.items():
-        s = 1 if (juntas[k] - Vector(corpo)).dot(lado) > 0 else -1
-        g = Matrix.Translation(juntas[k]) @ Matrix.Rotation(math.radians(s * abre), 4, eixo) @ Matrix.Rotation(math.radians(s * vira), 4, "Z") @ \
-            Matrix.Translation(-juntas[k])
-        g, p = np.array(g), np.concatenate(ps)
-        v[p] = v[p] @ g[:3, :3].T + g[:3, 3]
-    me.vertices.foreach_set("co", v.ravel())
-    me.update()
-    return me
-
-
 def modelo(nome, pos=(0, 0, 0), yaw=0.0, escala=1.0, cheia=False, cores=None, alfas=None, acesas=None, moves=None, neve=None, rot=None, tilt=0.0, jeitos=None,
            sem=()):
     """Põe um modelo do jogo na cena (coordenadas do Roblox). acesas: {rótulo: (hex ou None = a cor da peça, brilho, luz)}; jeitos: {rótulo: material pronto
@@ -400,8 +359,6 @@ def modelo(nome, pos=(0, 0, 0), yaw=0.0, escala=1.0, cheia=False, cores=None, al
     me, nomes = malhas.malha(nome, cheia, {*sem, *(r for r, a in (alfas or {}).items() if a >= 0.999)})
     if moves:
         me = _movida(me, nomes, moves)
-    if nome == "LetreiroPastelaria":
-        me = _asas_abertas(me, nomes)
     o = bpy.data.objects.new(nome, me)
     o.matrix_world = _pose({"pos": pos, "yaw": yaw, "scale": escala, "rot": rot, "tilt": tilt})
     bpy.context.scene.collection.objects.link(o)
