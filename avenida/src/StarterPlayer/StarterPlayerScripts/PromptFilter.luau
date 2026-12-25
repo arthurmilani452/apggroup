@@ -57,7 +57,7 @@ local function plotOf(prompt: ProximityPrompt): Instance?
 end
 
 local function visibleForMe(prompt: ProximityPrompt): boolean
-	if focus and prompt ~= focus then
+	if focus and prompt ~= focus or player:GetAttribute("Racing") == true then -- quem está na corrida só corre
 		return false
 	end
 	local who = prompt:GetAttribute("For")
@@ -245,6 +245,7 @@ function PromptFilter.Start()
 		end
 	end)
 	player:GetAttributeChangedSignal("HidePlace"):Connect(reevaluateAll) -- entrou ou saiu de um esconderijo: "Esconder" ou "Sair"
+	player:GetAttributeChangedSignal("Racing"):Connect(reevaluateAll) -- largou ou acabou a corrida
 	player:GetAttributeChangedSignal("Tutorial"):Connect(reevaluateAll) -- terminou o tutorial: a loja dele pode estar FECHADA
 	-- a cada segundo: a loja reabre sozinha quando o relógio passa do Cooldown; e terrenos que chegaram depois
 	task.spawn(function()

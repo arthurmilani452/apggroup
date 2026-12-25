@@ -12,6 +12,9 @@
 	vão deitados no alto (sobra largura e os recados do meio ficam embaixo deles), as armas sobem para cima do direcional e do pulo, e o dinheiro
 	fica em cima das armas.
 	  HudLayout.Attack(tela) -> o quadrado do botão de atacar (só no toque), em cima do pulo do Roblox
+	  HudLayout.Race(tela)   -> o cartão da corrida (o último minuto): no toque, na ponta direita da faixa da barra do Roblox (o lugar do relógio do
+	                            canto, que sai); no computador, embaixo à direita, em cima dos botões da fuga (o alto é da lista de jogadores)
+	  HudLayout.RaceWatch(tela) -> a altura do cronômetro da corrida, no alto do meio
 	  HudLayout.Thumbs(tela) -> a faixa do pé da tela em que os dedos moram (só no toque)
 	  HudLayout.Escape(tela) -> os botões da fuga: o recuo da direita e o de baixo, em pixels, e se ficam um em cima do outro (celular em pé: ali o
 	                            boneco enche o meio da tela); HudLayout.EscapeRect(tela, quantos) é o lugar que eles ocupam
@@ -110,6 +113,20 @@ function HudLayout.Attack(s: Screen): Rect
 	local A = Config.UI.Attack
 	local at = if compact(s) then A.Small else A.Big
 	return rect(s.W - at.Right - at.Px, s.H - at.Bottom - at.Px, at.Px, at.Px)
+end
+
+function HudLayout.Race(s: Screen): Rect
+	local R = Config.UI.Race
+	local right = s.W - L.Margin * s.Scale
+	local k = if s.Touch then math.min(s.Scale, (s.Inset - 2 * R.Drop) / R.H, (right - R.Free) / R.W) else s.Scale
+	local w, h = R.W * k, R.H * k
+	local top = if s.Touch then R.Drop else HudLayout.EscapeRect(s, 3).Y - R.Gap * k - h
+	return rect(right - w, top, w, h)
+end
+
+function HudLayout.RaceWatch(s: Screen): number
+	local top = Config.UI.Race.Watch
+	return if s.W >= top.Wide then top.Top else s.Inset + top.Top
 end
 
 -- a faixa do pé da tela em que os dedos moram no toque: o direcional e o pulo do Roblox

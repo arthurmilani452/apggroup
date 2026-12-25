@@ -1062,11 +1062,12 @@ end
 local alarmShift = 0
 local tutorialShift = 0
 local routeHeight = 0 -- antes da escala: virar o celular muda a escala
+local raceBottom = 0 -- até onde desce o cronômetro da corrida (px)
 local function layoutTop()
 	local base = math.max(Hud.CenterTop(), UI.TOP_INSET + T.Margin + alarmShift)
 	pcall(TutorialUI.SetTop, base)
 	pcall(RouteGuide.SetTop, base)
-	toastHost.Position = UDim2.new(0.5, 0, 0, base + math.max(tutorialShift, routeHeight * UI.currentScale()))
+	toastHost.Position = UDim2.new(0.5, 0, 0, math.max(base + math.max(tutorialShift, routeHeight * UI.currentScale()), raceBottom))
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTop) -- virou o celular
 
@@ -1119,5 +1120,26 @@ task.spawn(function()
 	end)
 	if not ok then
 		warn("[ClientMain] PuddleFX falhou:", err)
+	end
+end)
+
+-- a corrida da avenida: as contagens na tela, os pórticos e a placa da praça (eles mesmos ouvem o Event; quem decide é o Game/Race)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RaceScreen")) :: any).Start(function(bottom: number)
+			raceBottom = bottom
+			layoutTop()
+		end)
+	end)
+	if not ok then
+		warn("[ClientMain] RaceScreen falhou:", err)
+	end
+end)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RaceFX")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] RaceFX falhou:", err)
 	end
 end)

@@ -60,6 +60,7 @@ function ScreenTurn.Busy(): { [string]: boolean }
 		Carrying = (tonumber(flag("Carrying")) or 0) > 0,
 		Hidden = flag("Hidden") == true,
 		Holding = heldAt ~= nil and os.clock() - heldAt < HOLD,
+		Racing = player:GetAttribute("Racing") == true,
 		Dead = character == nil or (humanoid ~= nil and humanoid.Health <= 0),
 	}
 end
