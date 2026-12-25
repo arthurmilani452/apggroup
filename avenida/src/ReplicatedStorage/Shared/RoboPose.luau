@@ -271,8 +271,15 @@ local function siren(act: any, t: number): (Pose, Extra)
 end
 
 -- a entrada: some no céu, cai feito bala, amassa o chão, abre os braços, acende a sirene e bate uma continência torta
-RoboPose.Enter = { Drop = 0.95, Land = 1.7, Rise = 2.25, Lit = 2.75, Salute = 3.35, Bonk = 3.62, High = 190 }
+RoboPose.Enter = { Drop = 0.95, Land = 1.7, Rise = 2.25, Lit = 2.75, Salute = 3.35, Bonk = 3.62, High = 130 }
 local E = RoboPose.Enter
+-- o bigode torto: solta de um lado e fica pendurado pela outra ponta (HANG studs do meio), sem tapar os olhos
+local HANG = 3.5
+local function crooked(out: Pose, turn: number)
+	local a = math.rad(turn)
+	add(out, "Bigode", 0, 0, turn, -HANG * (1 - math.cos(a)), HANG * math.sin(a), 0)
+end
+
 local function enter(t: number, post: { number }?): (Pose, Extra)
 	local out = play({ { E.Land - 0.12, BALL }, { E.Land, CROUCH, "In" }, { E.Land + 0.16, pose({ Quadril = { -4, 0, 0, 0, -5.1, 0.6 } }, CROUCH), "Out" }, { E.Rise, CROUCH }, { E.Rise + 0.5, OPEN, "Back" }, { E.Salute - 0.25, OPEN }, { E.Salute + 0.1, SALUTE, "Back" }, { C.Enter - 0.45, SALUTE }, { C.Enter, STAND } }, t)
 	out = table.clone(out)
@@ -282,7 +289,7 @@ local function enter(t: number, post: { number }?): (Pose, Extra)
 		local since = t - E.Bonk
 		local wobble = math.exp(-since * 5) * math.cos(since * 24)
 		add(out, "Cabeca", 0, 0, 9 * wobble)
-		add(out, "Bigode", 0, 0, -30 * smooth(since / 0.16) - 8 * wobble * smooth(since / 0.1))
+		crooked(out, -30 * smooth(since / 0.16) - 8 * wobble * smooth(since / 0.1))
 	end
 	local held = out.Cassetete
 	if held and post then
@@ -292,10 +299,19 @@ local function enter(t: number, post: { number }?): (Pose, Extra)
 	return out, { Door = 0, Lit = if t < E.Lit then 0 else 0.6 + 0.4 * math.cos((t - E.Lit) * 12), Loose = false }
 end
 
--- a queda: o choque, os braços caem, a cabeça dá três voltas, ele tomba de costas em câmera lenta, e a cabeça vai embora a pé
--- (Pace = studs por segundo dela; Dive = o pulo no bueiro). No fim da fase, o que sobrou do corpo afunda no asfalto
-RoboPose.Down = { Limp = 0.7, Spin = 1.9, Tip = 1.55, Land = 2.95, Pop = 3.15, Ground = 4, Walk = 4.7, Pace = 4.2, Side = 6.5, Back = 21, Most = 3.4, Dive = 0.7, Sink = 1.4 }
+-- a queda: o choque (aos pulinhos, ele volta para o meio da arena), os braços caem, a cabeça dá três voltas, ele tomba de costas em câmera
+-- lenta, e a cabeça vai embora a pé (Pace = studs por segundo dela; Dive = o pulo no bueiro). No fim da fase, o que sobrou do corpo afunda no asfalto
+RoboPose.Down = { Hops = 1.05, Hop = 3.4, Limp = 0.75, Spin = 1.8, Tip = 1.5, Land = 2.75, Pop = 2.9, Ground = 3.55, Walk = 3.85, Pace = 5, Side = 6.5, Back = 21, Most = 3.4, Dive = 0.6, Sink = 1.4 }
 local Q = RoboPose.Down
+
+-- de onde ele estava até o meio da arena, de frente para a praça, em três pulinhos de choque: é lá que a turma e a câmera olham
+-- -> x, z, giro (radianos) e a altura do pulo
+function RoboPose.Stagger(t: number, x: number, z: number, yaw: number): (number, number, number, number)
+	local k = math.clamp(t / Q.Hops, 0, 1)
+	local much = smooth(k)
+	local turn = (math.pi / 2 - yaw + math.pi) % (math.pi * 2) - math.pi
+	return x + (C.At[1] - x) * much, z + (C.At[2] - z) * much, yaw + turn * much, Q.Hop * math.abs(math.sin(k * math.pi * 3)) * (1 - 0.5 * k)
+end
 
 -- quanto tempo a cabeça anda até o bueiro (exit = onde ele fica, no quadro do robô), a distância e o giro dela (graus)
 function RoboPose.Trip(exit: { number }?): (number, number, number)
@@ -317,7 +333,7 @@ local function down(t: number, exit: { number }?): (Pose, Extra)
 	if bump > 0 then
 		add(out, "Root", -7 * math.exp(-bump * 5) * math.abs(math.sin(bump * 9)))
 	end
-	add(out, "Bigode", 0, 0, -26 * smooth(t / 0.4))
+	crooked(out, -26 * smooth(t / 0.4))
 	local loose = t >= Q.Pop
 	if loose then
 		-- sai do pescoço (deitado, a uns 18 studs do calcanhar), faz um arco, cai em pé do lado e vai embora rebolando
@@ -391,7 +407,7 @@ function RoboPose.At(state: State): (Pose, Extra)
 		add(out, "Cabeca", 0, 0, math.sin(clock * 27) * 0.5 * mad)
 	end
 	if mad > 1 then
-		add(out, "Bigode", 0, 0, -20)
+		crooked(out, -20)
 	end
 	local hop = state.Hop
 	if hop and hop >= 0 and hop < 0.34 then -- levou na portinha: um pulinho

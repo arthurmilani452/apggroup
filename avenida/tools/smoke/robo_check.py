@@ -349,7 +349,9 @@ local ok, err = xpcall(function()
 		local name = gui and gui:FindFirstChild("RoboTitle", true)
 		if name and name.Visible then title = true end
 		if t > 0.7 then scene("entrada_sombra") end
+		if t > 0.32 then scene("entrada_chao") end
 		if t > 1.42 then scene("entrada_caindo") end
+		if t > 1.56 then scene("entrada_perto") end
 		if t > 1.75 then scene("entrada_pouso") end
 		if t > 2.7 then scene("entrada_bracos") end
 		if t > 3.7 then scene("entrada_continencia") keep("entrada", gui) end
@@ -497,16 +499,16 @@ local ok, err = xpcall(function()
 		for _, f in fx:GetChildren() do if f.Name == "Peca" then flew = true end end
 		if me.Gui:FindFirstChild("AvenidaRoboBalao") then balloon = true keep("balao", me.Gui.AvenidaRoboBalao) end
 		if t > 1.3 then scene("queda_giro") end
-		if t > 2.5 then scene("queda_tombando") end
-		if t > 3.35 then scene("queda_chao") end
-		if t > 4.2 then scene("queda_peca") end
-		if t > 5.3 then scene("queda_cabeca") end
-		if t > 6.2 then scene("queda_vai") end
+		if t > 2.35 then scene("queda_tombando") end
+		if t > 3.1 then scene("queda_chao") end
+		if t > 3.75 then scene("queda_corte") end
+		if t > 4.6 then scene("queda_cabeca") end
+		if t > 6.6 then scene("queda_peca") end
 		local live2 = Fight.Live()
 		if live2 and t > 5 then low = math.min(low, live2.Body.At.Cabeca.Position.Y) end
 		card = card or me.Gui:FindFirstChild("AvenidaRoboCard")
 		if card and card.Parent then r.cardFrom, r.cardTo = r.cardFrom or t, t end
-		if card and card.Parent and not out.shots.cartao and t > 7.4 then keep("cartao", card) end
+		if card and card.Parent and not out.shots.cartao and t > 10.5 then keep("cartao", card) end
 	end
 	put(friend, 104, -14, 118, 0) put(me, 103, 6, 118, 0)
 	r.fell = until_(9, function() return Scene.On() == nil end)
@@ -656,7 +658,7 @@ def check(result):
     row((get("down") or [False])[0] and get("fell") and get("back", [0, False, False])[1:] == [True, True], f"a queda passa e devolve a câmera ({get('down')}, {get('back')})")
     show = get("show") or [False] * 4
     row(show[0] and show[1] and show[3], f"a peça voa para a mão, a cabeça promete voltar e o cartão aparece ({show})")
-    row(5.2 < (get("cardFrom") or 0) < 6.5 and 11.5 < (get("cardTo") or 0) < 14, f"o cartão espera a cena acabar e fica uns 7 s ({get('cardFrom')} a {get('cardTo')} s)")
+    row(7 < (get("cardFrom") or 0) < 8.5 and 13.5 < (get("cardTo") or 0) < 16, f"o cartão espera a cena acabar e fica uns 7 s ({get('cardFrom')} a {get('cardTo')} s)")
     row(show[2] < -5, f"a cabeça some no bueiro ({show[2]})")
     prize = get("prize") or {}
     mine, his = prize.get("me") or {}, prize.get("friend") or {}

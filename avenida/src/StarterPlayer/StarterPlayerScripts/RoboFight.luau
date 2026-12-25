@@ -165,7 +165,7 @@ local function fallMark(t: Live): Mark
 	end
 	function mark.Draw(now: number)
 		local k = math.clamp((now - t.Start) / (land - t.Start), 0, 1)
-		local wide = (F.From + (F.To - F.From) * k * k) * 2
+		local wide = (F.From + (F.To - F.From) * k ^ 1.4) * 2
 		local clear = 1 - F.Dark * (0.35 + 0.65 * k) * math.clamp((mark.Until - now) / 0.3, 0, 1)
 		for _, ring in rings do
 			ring.Part.Size = Vector3.new(0.05, wide * ring.Share, wide * ring.Share)
@@ -395,8 +395,9 @@ local function donuts(t: Live, now: number)
 		end
 	end
 	for _, one in t.Lying do
-		if now < one.Till then
-			local shrink = math.clamp((one.Till - now) / 0.4, 0, 1) -- na hora de sumir, afunda
+		local till = if t.Phase == "fight" then one.Till else math.min(one.Till, t.Since + 0.5) -- acabou a briga, some do caminho da cena
+		if now < till then
+			local shrink = math.clamp((till - now) / 0.4, 0, 1) -- na hora de sumir, afunda
 			table.insert(list, CFrame.new(0, (shrink - 1) * 1.8, 0) * donutAt(one.X, floorOf(one.Z), one.Z, 1, 0, 0, one.Id))
 		end
 	end
@@ -730,7 +731,6 @@ local function moments(t: Live, now: number)
 		if since >= E.Land and once(t, "land") then
 			t.Landed = true
 			crack(t.Home, t.Base.Position)
-			flatten(t)
 			say("Land", t.Base.Position)
 			say("Crash", t.Base.Position)
 			shake(t.Base.Position, 1, 0.8, 240)
@@ -843,15 +843,13 @@ end
 
 local function pose(t: Live, now: number, dt: number)
 	local a = t.Act
-	local x, z, yaw = t.X, t.Z, t.Yaw
+	local x, z, yaw, lift = t.X, t.Z, t.Yaw, 0
 	if a and t.Phase == "fight" then
 		x, z, yaw = RoboRules.At(a, now)
 	elseif t.Phase == "down" then
-		-- cai sempre de frente para a praça: é de lá que a turma e a câmera olham
-		local k = math.clamp((now - t.Since) / 1.1, 0, 1)
-		yaw += RoboRules.Turn(yaw, math.pi / 2) * k * k * (3 - 2 * k)
+		x, z, yaw, lift = RoboPose.Stagger(now - t.Since, x, z, yaw)
 	end
-	local base = CFrame.new(x, L.Road, z) * CFrame.Angles(0, yaw, 0)
+	local base = CFrame.new(x, L.Road + lift, z) * CFrame.Angles(0, yaw, 0)
 	t.Base = base
 	local still = UI.lessMotion()
 	if not still then
@@ -860,7 +858,7 @@ local function pose(t: Live, now: number, dt: number)
 	local want = if a then 0 else lookAt(t)
 	t.Look += (want - t.Look) * (1 - math.exp(-6 * dt))
 	if t.Phase == "down" and not t.Exit then
-		local out = (CFrame.new(x, L.Road, z) * CFrame.Angles(0, math.pi / 2, 0)):PointToObjectSpace(Vector3.new(L.Manhole[1], L.Road, L.Manhole[2]))
+		local out = (CFrame.new(CENTER) * CFrame.Angles(0, math.pi / 2, 0)):PointToObjectSpace(Vector3.new(L.Manhole[1], L.Road, L.Manhole[2]))
 		t.Exit = { out.X, out.Z }
 	end
 	local joints, extra = RoboPose.At({
@@ -896,10 +894,10 @@ local function begin(model: Model): Live
 	}
 	live = t
 	read(t, true)
+	flatten(t) -- (antes da sombra: ela aparece no asfalto liso)
 	if t.Phase ~= "enter" then -- chegou no meio: a rachadura já está lá
 		t.Landed = true
 		crack(t.Home, Vector3.new(C.At[1], L.Road, C.At[2]))
-		flatten(t)
 	end
 	return t
 end

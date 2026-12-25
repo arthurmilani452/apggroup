@@ -461,13 +461,31 @@ return function(t)
 		t.check((whole(at("down", C.Down), "o fim").Tronco * p(joints.Tronco.At)).Y < -4, "o corpo afundou")
 		t.check(not select(2, Pose.At(at("down", Q.Pop - 0.05))).Loose and select(2, Pose.At(at("down", Q.Pop + 0.05))).Loose, "a cabeça se solta depois do tombo")
 	end
-	-- a viagem da cabeça cabe na fase, de onde quer que ele caia (a arena e o bueiro)
-	for x = -C.Stomp.Roam, C.Stomp.Roam, 2 do
-		for z = -C.Stomp.Roam, C.Stomp.Roam, 2 do
-			local seconds = Pose.Trip({ z - C.Look.Manhole[2], C.Look.Manhole[1] - C.At[1] - x })
-			t.check(Q.Walk + seconds + Q.Dive < C.Down - Q.Sink, "o passeio da cabeça")
+	-- a queda é sempre no meio da arena, de frente para a praça, de onde quer que ele estivesse: chega aos pulinhos, sem nunca furar o chão
+	for x = -C.Stomp.Roam, C.Stomp.Roam, 11 do
+		for z = -C.Stomp.Roam, C.Stomp.Roam, 11 do
+			for yaw = -7, 7, 1.7 do
+				local x0, z0, yaw0, lift0 = Pose.Stagger(0, C.At[1] + x, C.At[2] + z, yaw)
+				t.check(x0 == C.At[1] + x and z0 == C.At[2] + z and yaw0 == yaw and lift0 == 0, "começa onde ele estava")
+				local x1, z1, yaw1, lift1 = Pose.Stagger(Q.Hops, C.At[1] + x, C.At[2] + z, yaw)
+				t.check(math.abs(x1 - C.At[1]) < 1e-6 and math.abs(z1 - C.At[2]) < 1e-6 and math.abs(math.sin((yaw1 - math.pi / 2) / 2)) < 1e-6 and lift1 < 1e-6, "acaba no meio, de frente para a praça")
+				t.check(math.abs(yaw1 - yaw) <= math.pi + 1e-6, "vira pelo lado mais curto")
+				for second = 0, Q.Hops, 0.05 do
+					local _, _, _, lift = Pose.Stagger(second, C.At[1] + x, C.At[2] + z, yaw)
+					t.check(lift >= 0 and lift <= Q.Hop, "o pulinho")
+				end
+			end
 		end
 	end
+	t.check(Q.Hops < Q.Tip, "já está no meio quando começa a tombar")
+	-- a cena da queda mostra a cabeça ir embora até o pulo no bueiro
+	local home = Pose.Trip({ C.At[2] - C.Look.Manhole[2], C.Look.Manhole[1] - C.At[1] })
+	t.check(Q.Walk + home + Q.Dive * 0.5 <= C.Look.Scenes.DownTime, `a cena acaba depois de ela chegar: {Q.Walk + home}`)
+	-- o bigode torto fica pendurado pela outra ponta: ela não sai do lugar, e a solta desce (não tapa os olhos)
+	local tilt = Pose.At({ Phase = "down", T = 0.45, Clock = 0 }).Bigode
+	local turn = math.rad(tilt[3])
+	local heldX, heldY = tilt[4] - 3.5 * math.cos(turn), tilt[5] - 3.5 * math.sin(turn)
+	t.check(math.abs(heldX + 3.5) < 0.05 and math.abs(heldY) < 0.05 and tilt[5] + 3.5 * math.sin(turn) < -2, `o bigode pendurado: {heldX}, {heldY}`)
 	-- cada som novo tem um que já existe para tocar no lugar
 	for what, sound in C.Look.Sounds do
 		local other = Config.Sounds[sound[2]]

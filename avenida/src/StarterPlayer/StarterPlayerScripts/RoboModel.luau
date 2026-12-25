@@ -269,10 +269,11 @@ end
 
 local SOURCE = { "Sirene", "", "Bigode", "Bateria", "PeE" } -- de que junta do corpo sai cada peça (o distintivo tem desenho próprio)
 
-function RoboModel.Piece(parent: Instance, index: number): Set
+function RoboModel.Piece(parent: Instance, index: number, wide: number?): Set -- wide = o lado maior dela (studs; sem ele, 2)
 	local set = newSet(parent, "Peca")
 	local made = FX.Made("Peca" .. Config.Robo.Parts[index])
 	if made then
+		made:ScaleTo(made:GetScale() * (wide or 2) / 2)
 		made.WorldPivot = CFrame.new(made:GetBoundingBox().Position)
 		gather(set, made)
 		return set
@@ -294,7 +295,7 @@ function RoboModel.Piece(parent: Instance, index: number): Set
 		low, high = low:Min(at - half), high:Max(at + half)
 	end
 	local span = high - low
-	local k = 2 / math.max(span.X, span.Y, span.Z)
+	local k = (wide or 2) / math.max(span.X, span.Y, span.Z)
 	local middle = (low + high) / 2
 	for _, p in list do
 		local part = solid(set.Home, p, k)

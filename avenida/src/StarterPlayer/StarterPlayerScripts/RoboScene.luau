@@ -153,9 +153,9 @@ local function play(name: string, from: number, seconds: number, eye: (number) -
 end
 
 -- os quadros-chave no lugar certo: { segundo, câmera x y z, olha x y z, lente }
-local function keyed(keys: { { number } }, t: number, origin: Vector3, side: number): (Vector3, Vector3, number)
+local function keyed(keys: { { number } }, t: number, origin: Vector3): (Vector3, Vector3, number)
 	local v = OpeningRules.Curve(keys, t, 7, true)
-	return origin + Vector3.new(v[1], v[2], v[3] * side), origin + Vector3.new(v[4], v[5], v[6] * side), v[7]
+	return origin + Vector3.new(v[1], v[2], v[3]), origin + Vector3.new(v[4], v[5], v[6]), v[7]
 end
 
 local function jolt(since: number, power: number, time: number): Vector3 -- a câmera sente a pancada
@@ -215,12 +215,13 @@ local function enter(t: RoboFight.Live)
 	end
 	local from = t.Since
 	local filming = play("Enter", from, V.EnterTime, function(at: number): (CFrame, number)
-		local eye, look, lens = keyed(V.Enter, at, CENTER, 1)
+		local eye, look, lens = keyed(V.Enter, at, CENTER)
 		local fall = at - E.Drop
-		if fall > 0 and at < E.Land then -- na descida, a câmera vem junto com ele
+		if fall > 0 and at < E.Land then -- na descida, a câmera vem junto com ele, sempre um pouco abaixo: dá para ver o chão chegando
 			local k = fall / (E.Land - E.Drop)
-			local high = E.High * (1 - k * k) + 12
-			look = Vector3.new(CENTER.X, math.max(look.Y, math.min(high, look.Y + 60 * (1 - k))), CENTER.Z)
+			local far = Vector3.new(CENTER.X - eye.X, 0, CENTER.Z - eye.Z).Magnitude
+			local up = math.atan2(E.High * (1 - k * k) + 12 - eye.Y, far)
+			look = Vector3.new(CENTER.X, eye.Y + far * math.tan(up * V.Chase), CENTER.Z)
 		end
 		local bump = jolt(at - E.Land, 1.5, 0.7) + jolt(at - E.Bonk, 0.3, 0.3)
 		return CFrame.lookAt(eye + bump, look + bump * 0.5), lens
@@ -251,15 +252,13 @@ end
 ---------------------------------------------------------------------
 
 local function down(t: RoboFight.Live)
-	local from = t.Since
-	local origin = Vector3.new(t.X, L.Road, t.Z)
-	local side = if t.Z > 0 then -1 else 1 -- a câmera fica do lado da rua que tem mais espaço
-	play("Down", from, V.DownTime, function(at: number): (CFrame, number)
-		local eye, look, lens = keyed(V.Down, at, origin, side)
-		local k = math.clamp((at - Q.Pop - 0.5) / 0.9, 0, 1)
-		if k > 0 then -- a cabeça vai embora: a câmera acompanha
-			look = look:Lerp(RoboModel.Spot(t.Body, "Cabeca", 0, 19, 0), k * k * (3 - 2 * k))
+	play("Down", t.Since, V.DownTime, function(at: number): (CFrame, number)
+		if at >= V.Cut then -- o corte: de frente para a cabeça, que vem embora a pé e some no bueiro
+			local eye, _, lens = keyed(V.Head, at, CENTER)
+			local head = RoboModel.Spot(t.Body, "Cabeca", 0, 18.5, 0)
+			return CFrame.lookAt(eye, Vector3.new(head.X, math.clamp(head.Y, 1.5, 6) + V.HeadUp, head.Z)), lens
 		end
+		local eye, look, lens = keyed(V.Down, at, CENTER)
 		local bump = jolt(at - Q.Land, 1, 0.6)
 		return CFrame.lookAt(eye + bump, look + bump * 0.5), lens
 	end, function(_: ScreenGui)
@@ -303,11 +302,11 @@ local function stepFlight()
 	end
 end
 
-local function send(index: number, from: Vector3, wait: number)
+local function send(index: number, from: Vector3)
 	if flight then
 		flight.Set.Home:Destroy()
 	end
-	flight = { Set = RoboModel.Piece(FX.Folder(), index), From = from, At = os.clock() + wait, Shone = false }
+	flight = { Set = RoboModel.Piece(FX.Folder(), index, 3.2), From = from, At = os.clock(), Shone = false }
 end
 
 ---------------------------------------------------------------------
@@ -405,18 +404,14 @@ local function prize(data: any)
 	end
 	local from = if t then t.Since else RoboFight.Now()
 	local part = tonumber(data.Part)
-	if won and t and part then
-		local chest = Vector3.new(t.X, L.Road + 3, t.Z) + Vector3.new(12, 0, 0) -- ele cai de costas para longe da praça: o peito fica ali
-		send(part, chest, math.max(0, Q.Land + 0.35 - (RoboFight.Now() - from)))
-	end
-	-- o cartão espera a cena acabar (ou o PULAR)
-	local least = if won then (if part then Q.Land + 2.1 else Q.Land + 0.6) else 1.6
-	local last = RoboFight.Now() + 12
+	-- primeiro a cena (ou o PULAR) e ele no chão; depois a peça sobe girando do peito dele até a mão; e só então o cartão
+	local least, last = if won then Q.Land + 0.3 else 1.6, RoboFight.Now() + 12
 	while RoboFight.Now() < last and (RoboFight.Now() - from < least or on ~= nil or Cutscenes.Busy()) do
-		if on == nil and won and RoboFight.Now() - from > 0.6 and RoboFight.Now() - from < least and not flight then
-			break -- pulou a cena e não tem peça voando: já pode
-		end
-		task.wait(0.1)
+		task.wait(0.05)
+	end
+	if won and part then
+		send(part, CENTER + Vector3.new(12, 3, 0)) -- ele cai de costas para longe da praça: o peito fica ali
+		task.wait(FLY + 0.35)
 	end
 	RoboScene.Card(data)
 end
