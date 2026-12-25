@@ -37,7 +37,7 @@ def _clips():
 
 def test_guide_lists_every_animation():
     clips = _clips()
-    assert len(clips) == 41
+    assert len(clips) == 43
     rows = dict(re.findall(r"^\| `(\w+)` \| (.*) \|$", _section(1), re.M))
     assert set(rows) == set(clips)
     config = _read(SHARED, "Config.luau")
@@ -119,7 +119,8 @@ def poses(tmp_path_factory):
 def test_no_pose_is_buried_or_flying(poses):
     """As poses no boneco padrão: nada enterrado (menos quem está no bueiro), e só quem pula sai do chão."""
     jumps = ("SewerUp", "HideJump", "HideOut", "SkateOn", "SkateFall", "Escaped", "Slip", "VipPose", "Leap", "Dive", "DiveDown",
-             "RollLand", "CheerPunch", "KneeSlide", "ChineloDance")
+             "RollLand", "CheerPunch", "KneeSlide", "ChineloDance",
+             "WheelSit", "ParasolFly")  # sentado na cabine da roda e pendurado no guarda-sol: ninguém pisa no chão
     for pose in poses:
         if pose["clip"] in ("SewerDown", "SewerPeek"):
             continue
