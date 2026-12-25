@@ -51,6 +51,7 @@ FLOATS |= {"Bandeirinhas"}  # a rua de cada zona (RuaZonas.py): atravessa a aven
 FLOATS |= {"TremPalpebra", "TremTouca", "TremZ", "TremPorta", "TremTatu"}
 FLOATS |= {"TravaLendario"}  # a tranca da vitrine do Lendário: em cima do tampo, passando da beirada
 FLOATS |= {"RodaFrutas", "SiriRoda", "GuardaSolVoo"}  # a Roda das Frutas (RodaFrutas.py): no alto, no tablado e no ar
+FLOATS |= {"VivoJoalheria", "VivoQuiosque"}  # a bailarina em cima do porta-joias e o ventilador no teto de palha (SalaoJoalheria.py, SalaoQuiosque.py)
 FLOATS_PREFIX = ("Item", "Placa", "CasaDentro", "Cabine")
 # modelos em ladeira ou na beira da água (medido no mapa: o chão desce de 0,4 a 7 studs em volta): também se veem por baixo
 FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNeve2", "MontanhaPedra1", "Morro", "Vulcao"}
@@ -73,6 +74,7 @@ FLOATS |= {"CapivaraJuiza", "PomboFotografo", "FitaChegada", "Garrafinha", "Teni
 FLOATS |= {"CofraoSaguao", "CofraoSala", "CofraoMontanha", "CofraoParede", "CofraoPorta", "CofraoTubo", "CofraoRelogio", "CofraoFuradeira",
            "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro"}
 # ---- fim do Banco Cofrão por dentro
+FLOATS |= {"GatoBandido"}  # o beco (Beco.py): em cima do ar-condicionado, visto da calçada
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O

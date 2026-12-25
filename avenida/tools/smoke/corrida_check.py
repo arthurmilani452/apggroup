@@ -223,6 +223,13 @@ local ok, err = xpcall(function()
 		for _, limb in p.Character:GetChildren() do if limb:IsA("BasePart") and limb.Transparency < 1 then low = math.min(low, limb.Position.Y - limb.Size.Y / 2) end end
 		r.line[i] = { near(at(p).X, x, 0.01) and near(at(p).Z, z, 0.01), root.CFrame.LookVector.X, low - TOP, walk(p), p:GetAttribute("Racing") == true, p:GetAttribute("RaceIn") == nil }
 	end
+	-- a rede: por mais de um segundo o servidor ainda lê a posição antiga do aparelho do lento (a perua acabou de levá-lo). Não é trapaça
+	local spot = slow.Character:GetPivot()
+	slow.Character:PivotTo(CFrame.new(300, TOP + 3, 0))
+	advance(start + 1.6)
+	slow.Character:PivotTo(spot)
+	advance(start + 2)
+	r.stale = { slow:GetAttribute("Racing") == true, said(slow, "RACE_FAST"), #got(slow, "RaceOut") }
 	local waits = RR.Waits({ TR.Speed(0), TR.Speed(10), TR.Speed(80) })
 	r.waits = {}
 	for i, p in runners do r.waits[i] = near(p:GetAttribute("RaceGo"), RR.Go(start) + waits[i], 1e-3) end
@@ -299,10 +306,12 @@ local ok, err = xpcall(function()
 	events, notes = {}, {}
 	advance(RR.Go(start) - 1)
 	rusher.Character:PivotTo(CFrame.new(C.From - 60, TOP + 3, 0)) -- antes do JÁ!
+	local his = rusher:GetAttribute("RaceGo")
 	advance(RR.Go(start) + 1)
-	r.rusher = { rusher:GetAttribute("Racing") == nil, said(rusher, "RACE_FAST") }
 	jump.Character:PivotTo(CFrame.new(C.To - 3, TOP + 3, 0))
 	speeder.legs, fair.legs, fair.stop = 2.5, 1, C.To - 5
+	advance(his)
+	r.rusher = { rusher:GetAttribute("Racing") == nil, said(rusher, "RACE_FAST") } -- na vez dele já está fora: não chegou a correr
 	advance(RR.Over(start) - 5)
 	r.cheats = {}
 	for i, p in { jump, speeder, rusher } do
@@ -315,9 +324,21 @@ local ok, err = xpcall(function()
 	start = nextStart()
 	advance(start - 30)
 	local quit, dead, bored, asleep, ends = person("Saiu", 10), person("Caiu", 10), person("Desistiu", 10), person("Dormiu", 10), person("Chegou", 50)
+	local hitch = person("Caroneiro", 10) -- entrou só para a perua o levar até o fim da avenida
+	hitch.Character:PivotTo(CFrame.new(120, TOP + 3, 7))
 	for _, p in people do Race.Join(p) end
 	events, notes = {}, {}
 	advance(start + 1)
+	local taken = at(hitch).X
+	advance(start + 3)
+	Race.Leave(hitch)
+	r.hitch = { taken > C.From, (at(hitch) - Vector3.new(120, TOP + 3, 7)).Magnitude < 0.01, hitch:GetAttribute("Racing") == nil, walk(hitch) == TR.Speed(10), (got(hitch, "RaceOut")[1] or {}).Why, hitch.profile.Data.Race.Runs }
+	-- a arrancada com a rede lenta: vale o ping que o servidor mede, não o que a tela diz
+	asleep.GetNetworkPing = function() return 0.4 end
+	advance(RR.Go(start) + 0.5)
+	Race.Push(asleep, RR.Go(start) + 0.05)
+	Race.Push(quit, RR.Go(start) + 0.05)
+	r.ping = { got(asleep, "RaceDash")[1].Result, got(quit, "RaceDash")[1].Result }
 	for _, p in { quit, dead, bored, ends } do p.legs = 1 end
 	ends.stop = C.To - 5
 	advance(RR.Go(start) + 8)
@@ -327,7 +348,9 @@ local ok, err = xpcall(function()
 	dead.Character.Parent = Workspace
 	oldBody:Destroy()
 	Race.Leave(bored)
+	bored.legs = 0
 	advance(clock + 0.3)
+	r.bored = (at(bored) - Vector3.new(300, TOP + 3, 0)).Magnitude < 0.01 -- correu um pedacinho e desistiu: também volta
 	r.left = { dead:GetAttribute("Racing") == nil, (got(dead, "RaceOut")[1] or {}).Why, bored:GetAttribute("Racing") == nil, (got(bored, "RaceOut")[1] or {}).Why, walk(bored) == TR.Speed(10),
 		dead.profile.Data.Wallet + bored.profile.Data.Wallet == 2000 }
 	local crossed, done = nil, nil
@@ -441,6 +464,7 @@ def check(result):
     row(r["late"] == [1, True, True, True], "quem ficou com a polícia atrás depois de apertar fica de fora, com o aviso, onde estava", r["late"])
     row(all(x[0] and x[1] < -0.999 and -0.1 < x[2] < 0.6 and x[3] == 0 and x[4] and x[5] for x in r["line"]),
         "na linha: cada um no lugar dele, virado para a praça, de pé no chão e parado", r["line"])
+    row(r["stale"] == [True, 0, 0], "uma posição antiga que ainda chega do aparelho dele logo depois da perua não tira ninguém da corrida", r["stale"])
     row(all(r["waits"]) and r["wait"][0] == 0 and 0 < r["wait"][1] < r["wait"][2] <= 14, f"a largada por vez: {r['wait']} s de espera", r["waits"])
     row(r["told"] == [1, 3, True, 0], "a tela de cada corredor recebe a largada com os três (e sem fantasma, porque não está sozinho)", r["told"])
     o = r["others"]
@@ -470,6 +494,9 @@ def check(result):
     row(r["rusher"] == [True, 1] and all(x == [True, True, True, 1, True, True] for x in r["cheats"]),
         "quem pula para a chegada, corre demais ou sai antes da vez: fora, sem tempo, sem prêmio, com um aviso, e a velocidade dele volta", [r["rusher"], r["cheats"]])
     row(r["fair"][0] == 1 and near(r["fair"][1], r["fair"][2] + 1.1, 0.4), "e o honesto do lado chega em primeiro", r["fair"])
+    row(r["hitch"] == [True, True, True, True, "left", 0] and r["bored"],
+        "desistir antes do JÁ! (ou logo depois) devolve a pessoa para onde a perua a pegou: não é carona", [r["hitch"], r["bored"]])
+    row(r["ping"] == ["hit", "late"], "arrancada: num celular lento vale o ping que o servidor mede; numa rede boa, 0,25 s", r["ping"])
     row(r["left"] == [True, "died", True, "left", True, True], "quem morre ou desiste no meio sai na hora, sem prêmio, e volta ao normal", r["left"])
     w = r["waited"]
     row(w[0] and near(w[1], 1.5, 0.3) and w[2] and w[3], "quem dormiu na linha não segura o pódio de quem chegou, e ainda pode correr até o limite", w)

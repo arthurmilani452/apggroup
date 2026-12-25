@@ -64,6 +64,9 @@ SERVER = r"""
 		return waitFor(function() return not Carry.IsCarrying(p) end, 5)
 	end
 	local function mark(p) return p.Character:GetAttribute("Mala") end
+	local function rob(p, place) task.wait(0.3) street(p) return if Carry.Give(p, { Kind = "shop", Amount = 60, ShopId = place }) then mark(p) or "nada" else "sem malote" end
+	Carry.PlayerOf = function(id) for _, p in people do if p.UserId == id then return p end end return nil end
+	local Book = require(Shared.ShopBook)
 
 	-- 1) um botão em cada casa, só para o dono, no meio da frente da bancada; e a bancada segura o corpo
 	local L2 = L.Malas
@@ -97,9 +100,29 @@ SERVER = r"""
 	press(beto, bag:FindFirstChild("Prompt", true))
 	r.picked = { mark(beto), beto.Character:GetAttribute("MalaFrom") == nil, mark(ana) == nil }
 	r.betoGot = { bring(beto, b), got[#got] and got[#got].mala, #beto.profile.Data.Malas.List, beto.profile.Data.Malas.Given }
-	-- a Ana tenta de novo: a do começo ainda é dela, abre em 3 minutos, no primeiro lugar
-	street(ana)
-	Carry.Give(ana, { Kind = "shop", Amount = 60, ShopId = "Pastelaria" })
+	-- ela já contou na mão da Ana: com outra conta levando a garantida, a mesma não vem de novo
+	r.counted = d.Malas.Given
+	-- o segundo malote do mesmo roubo não sorteia, nem com a devida na conta; entregue o malote, o roubo seguinte sorteia. A polícia levou: a vez volta
+	d.Malas.Dry = 99
+	r.same = { rob(ana, "Pastelaria"), bring(ana, a), rob(ana, "Pastelaria") ~= "nada", d.Malas.Dry }
+	Carry.Drop(ana, "police")
+	table.insert(r.same, d.Malas.Dry)
+	-- a do começo que some sem ninguém ficar com ela (a polícia, o tempo no chão) ainda vem
+	local function novice() d.Malas, d.Stats.Delivered = { List = {}, Dry = 0, Given = 0, Found = {} }, 1 end
+	novice()
+	r.back = { rob(ana, Book.InZone(1)), d.Malas.Given }
+	Carry.Drop(ana, "police")
+	table.insert(r.back, d.Malas.Given)
+	local long = Config.Carry.DropTime
+	Config.Carry.DropTime = 1
+	table.insert(r.back, rob(ana, Book.InZone(2)))
+	Carry.Drop(ana, "knocked")
+	table.insert(r.back, d.Malas.Given)
+	task.wait(1.5)
+	Config.Carry.DropTime = long
+	table.insert(r.back, d.Malas.Given)
+	-- entregue, abre em 3 minutos, no primeiro lugar
+	rob(ana, Book.InZone(3))
 	local start = os.time()
 	r.home = { bring(ana, a) }
 	local note = got[#got].mala
@@ -147,7 +170,8 @@ SERVER = r"""
 		local seen = {}
 		for _ = 1, times do
 			local record = table.clone(m)
-			local kind = Malas.Roll(ana, record) or "nada"
+			nextId -= 1
+			local kind = Malas.Roll({ UserId = nextId, profile = ana.profile }, record) or "nada" -- cada sorteio, um golpe
 			seen[kind] = (seen[kind] or 0) + 1
 			if (record.Mala or "nada") ~= kind then seen.errado = true end
 		end
@@ -158,11 +182,20 @@ SERVER = r"""
 	r.museum, r.bank = rolls({ Kind = "shop", ShopId = "MuseuSol", Amount = 1100 }, 200), rolls({ Kind = "shop", ShopId = "Cofrao", Amount = 9000, Load = 1 }, 200)
 	r.raid = rolls({ Kind = "invasion", Amount = 500, VictimId = 1 }, 200)
 	d.Malas = { List = {}, Dry = 0, Given = 2, Found = {} }
-	street(ana)
-	Carry.Give(ana, { Kind = "shop", Amount = 9000, ShopId = "Cofrao", Load = 0.5 })
-	local had = mark(ana)
+	local had = rob(ana, "MuseuSol")
 	Carry.Drop(ana, "police")
-	r.police = { had ~= nil, mark(ana) == nil, #d.Malas.List }
+	r.police = { had ~= "nada", mark(ana) == nil, #d.Malas.List }
+	-- o Banco: perdeu o malote lá dentro e pegou outra pilha. A mala é uma só, e continua no malote que caiu
+	r.pile = { rob(ana, "Cofrao") }
+	Carry.Drop(ana, "knocked")
+	bag = bagOnFloor("shop")
+	table.insert(r.pile, rob(ana, "Cofrao"))
+	bring(ana, a)
+	table.insert(r.pile, #d.Malas.List)
+	put(ana, CFrame.new(bag:GetPivot().Position + Vector3.new(0, 2.6, 2)))
+	press(ana, bag:FindFirstChild("Prompt", true))
+	table.insert(r.pile, mark(ana) == r.pile[1] and bring(ana, a) and #d.Malas.List)
+	d.Malas = { List = {}, Dry = 0, Given = 2, Found = {} }
 	for n = 1, 4 do -- três cabem; a quarta foi ganha com um lugar vago e chegou depois de ele encher
 		street(ana)
 		if n == 4 then d.Malas.List[3] = nil end
@@ -199,8 +232,14 @@ SERVER = r"""
 	d.Malas = nil
 	r.old = { open(ana, 1)[1], Malas.State(ana) ~= nil, Malas.Roll(ana, { Kind = "shop", ShopId = "Cofrao", Amount = 1 }) ~= nil }
 	d.Malas = { List = "x", Dry = "y", Given = 0 / 0, Found = { Nada = true } }
-	r.broken = { open(ana, 1)[1], Malas.Roll(ana, { Kind = "shop", ShopId = "Cofrao", Amount = 1 }) ~= nil }
-	-- 8) quem sai leva as malas: o terreno fica sem nada
+	r.broken = { open(ana, 1)[1], Malas.Roll(ana, { Kind = "shop", ShopId = Book.InZone(4), Amount = 1 }) ~= nil, d.Malas.Given }
+	-- 8) sai do jogo com a própria mala na mão: ela não fica no chão, e a do começo ainda vem. O terreno fica sem nada
+	novice()
+	r.left = { rob(ana, Book.InZone(5)), d.Malas.Given }
+	for _, one in Workspace.Drops:GetChildren() do one:Destroy() end
+	Carry.OnPlayerRemoving(ana)
+	bag = bagOnFloor("shop")
+	r.left[3], r.left[4] = d.Malas.Given, bag ~= nil and bag:GetAttribute("Mala") == nil
 	Plots.Release(ana)
 	r.gone = plot:GetAttribute("Malas")
 	register:Destroy()
@@ -229,6 +268,9 @@ def check_server(result):
     row(get("dropped") == [True, "Comum"] and get("picked") == ["Comum", True, True], f"o malote cai com ela, e quem pega leva ({get('dropped')}, {get('picked')})")
     g = get("betoGot") or [False, None, 0, 9]
     row(g[0] is True and (g[1] or {}).get("Kind") == "Comum" and (g[1] or {}).get("Time") == 1800 and g[2] == 1 and g[3] == 0, f"com o Beto ela leva a meia hora de sempre, e a do começo dele continua guardada ({g})")
+    row(get("counted") == 1, f"a garantida conta na hora em que é dada: outra conta leva, e a mesma não vem de novo ({get('counted')})")
+    row(get("same") == ["nada", True, True, 0, 100], f"o segundo malote do mesmo roubo não sorteia; entregue o malote, sorteia; a polícia levou, a vez volta ({get('same')})")
+    row(get("back") == ["Comum", 1, 0, "Comum", 1, 0], f"a do começo que some sem ninguém ficar com ela ainda vem ({get('back')})")
     row(get("home") == [True] and get("kept") == ["Comum", 1, 180, True, True, True, 1], f"a do começo da Ana abre em 3 minutos, no primeiro lugar da bancada ({get('kept')})")
     w = get("tell") or {}
     row(len(w) == 4 and 0 < w["Comum"] < w["Rara"] < w["Epica"] < w["Lendaria"], f"o State diz quanto cada uma pagaria ({w})")
@@ -244,11 +286,14 @@ def check_server(result):
     row(set(k) == {"Epica", "Lendaria"} and sum(k.values()) == 200, f"o Banco sempre dá uma das duas melhores ({k})")
     row(get("raid") == {"nada": 200}, f"a invasão de casa nunca ({get('raid')})")
     row(get("police") == [True, True, 0], f"a polícia pegou: a mala some ({get('police')})")
+    k = get("pile") or [None] * 4
+    row(k[0] in ("Epica", "Lendaria") and k[1:] == ["nada", 0, 1], f"o Banco dá uma mala por golpe: a segunda pilha, com outro malote, não traz outra ({k})")
     f = get("full") or [0, False, {}, {}]
     row(f[0] == 3 and f[1] is True and (f[2] or {}).get("Full") is True and f[3] == {"nada": 20}, f"cabem três; a que chega com a bancada cheia fica de fora, e cheia não se ganha outra ({f})")
     row(get("finds") == [8, 1, 1, 1, True], f"os oito achados, um de cada, a bancada dourada no último, e a nona paga mais ({get('finds')})")
     row(get("locked") == [False, True, 1], f"save que não grava: não abre, não sorteia, não some nada ({get('locked')})")
-    row(get("old") == [False, True, True] and get("broken") == [False, True], f"save antigo e estragado seguem jogando ({get('old')}, {get('broken')})")
+    row(get("old") == [False, True, True] and get("broken") == [False, True, 1], f"save antigo e estragado seguem jogando ({get('old')}, {get('broken')})")
+    row(get("left") == ["Comum", 1, 0, True], f"sair do jogo com a mala na mão: ela não fica no chão, e a do começo ainda vem ({get('left')})")
     row(get("gone") is None, f"quem sai leva as malas ({get('gone')})")
     errors = [q["text"][:240] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Home|Plots|Malas|Carry|Economy|Combat|PlotBuilder)\]", q["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:4] if errors else ''}")
