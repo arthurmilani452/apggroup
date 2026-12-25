@@ -4594,7 +4594,6 @@ Config.Jail = {
 	Fold = 5, -- a cela se desmonta tanto depois que a pessoa saiu
 	Vanish = 6, -- saiu do bueiro: tanto tempo sem a polícia ver
 	Out = 0.9, -- brotando do bueiro: parada, enquanto a tampa pula
-	Protect = 2, -- quem não escapou volta para onde caiu, com a mesma proteção de quem levanta do nocaute
 	-- o lugar: longe da rua e do salão das casas, uma cela por pessoa, uma do lado da outra
 	At = { 60, 640, -900 }, Apart = 80, Most = 7,
 	-- as colheres, pelo número de fugas da vida: cada uma dá More segundos a mais

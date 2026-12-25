@@ -216,9 +216,10 @@ end
 -- Sumido e rastro frio
 ---------------------------------------------------------------------
 
--- correndo com a capivara (Game/Race) ou na roda-gigante (Game/Wheel): ninguém o procura, e ele não usa nada da fuga
+-- correndo com a capivara (Game/Race), na roda-gigante (Game/Wheel) ou na cadeia (Game/Jail): ninguém o procura, e ele não usa nada da fuga
 local function racing(player: any): boolean
 	return (Registry.Race ~= nil and Registry.Race.IsRacing(player)) or (Registry.Wheel ~= nil and Registry.Wheel.IsRiding(player))
+		or (Registry.Jail ~= nil and Registry.Jail.IsJailed(player))
 end
 
 function Escape.IsHidden(player: any): boolean
@@ -253,6 +254,11 @@ end
 local function extend(s: State, vanish: number, cold: number)
 	local new = EscapeRules.Extend(s, vanish, cold)
 	s.VanishUntil, s.ColdUntil = new.VanishUntil, new.ColdUntil
+end
+
+-- some da polícia e dos seguranças por tantos segundos (quem acabou de fugir da cadeia)
+function Escape.Vanish(player: any, seconds: number)
+	extend(stateOf(player), os.clock() + seconds, os.clock() + seconds)
 end
 
 -- larga o roubo que estava segurando e faz a polícia e os seguranças esquecerem dele
