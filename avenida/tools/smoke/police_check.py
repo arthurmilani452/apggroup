@@ -475,7 +475,7 @@ def check(result):
         row(r.get("gave") == r.get("wantGave") and r.get("gave", 0) >= 3 and r.get("carrying") is True,
             f"os carregadores falsos pegam o malote de verdade (Carry.Give {r.get('gave')}/{r.get('wantGave')}, carregando {r.get('carrying')})")
         row(r.get("chasing") is True and r.get("chased") is True and r.get("walkTo", 99) < 3
-            and r.get("walkSpeed") == r.get("wantSpeed") == 15,
+            and r.get("walkSpeed") == r.get("wantSpeed") == 18,
             f"[decisão] um carregador falso a 30 studs é perseguido: Chasing {r.get('chasing')}, Chased dele {r.get('chased')}, "
             f"WalkToPoint a {round(r.get('walkTo', 99), 1)} studs dele, WalkSpeed {r.get('walkSpeed')} (zona 3: {r.get('wantSpeed')})")
         row(r.get("knocked") is True and r.get("stamina") == 0,

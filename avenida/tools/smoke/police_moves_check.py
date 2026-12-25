@@ -162,7 +162,8 @@ local function dives()
 	r.dive = z
 	local m = list(2)[1]
 	local root = m.HumanoidRootPart
-	local who = fake("Bote", root.Position + Vector3.new(11.5, 0, 0), { Kind = "shop", Amount = 300, ShopId = "Pastelaria" })
+	local gap = (D.Fly[1] + D.Fly[2]) / 2 * (D.Speed - P.Speed[2]) -- no meio da distância de onde ele se joga
+	local who = fake("Bote", root.Position + Vector3.new(gap, 0, 0), { Kind = "shop", Amount = 300, ShopId = "Pastelaria" })
 	-- a pessoa anda na frente dele, em linha reta pela rua, até ele se jogar
 	local function until_(what, secs, each)
 		local t = os.clock()
@@ -174,19 +175,19 @@ local function dives()
 	end
 	local function flee()
 		local p = posOf(who)
-		local x = p.X - 13 * dt
-		if x < 262 then x = 425 root.CFrame = CFrame.new(425 + 11.5, root.Position.Y, 0) end
+		local x = p.X - P.Speed[2] * dt
+		if x < 262 then x = 425 root.CFrame = CFrame.new(425 + gap, root.Position.Y, 0) end
 		put(who, Vector3.new(x, root.Position.Y, 0))
 	end
-	-- até o aviso, sempre a 11,5 studs dele. Ele leva até 0,2 s (um passo da IA) para sair correndo: se ela já fosse na frente nesse tempo, abria
-	-- para 14, e o bote só alcança 13,8 (Config.Police.Dive.Fly): com os dois na mesma velocidade ele nunca se jogava, e isto falhava às vezes
+	-- até o aviso, sempre a `gap` studs dele. Ele leva até 0,2 s (um passo da IA) para sair correndo: se ela já fosse na frente nesse tempo, a
+	-- distância passava do alcance do bote (Config.Police.Dive.Fly); com os dois na mesma velocidade ele nunca se jogava, e isto falhava às vezes
 	local function lead()
-		local x = root.Position.X - 11.5
-		if x < 262 then x = 425 root.CFrame = CFrame.new(425 + 11.5, root.Position.Y, 0) end
+		local x = root.Position.X - gap
+		if x < 262 then x = 425 root.CFrame = CFrame.new(425 + gap, root.Position.Y, 0) end
 		put(who, Vector3.new(x, root.Position.Y, 0))
 	end
 	root.CFrame = CFrame.new(430, root.Position.Y, 0)
-	put(who, Vector3.new(418.5, root.Position.Y, 0))
+	put(who, Vector3.new(430 - gap, root.Position.Y, 0))
 	local t0 = os.clock()
 	z.ready = until_("Ready", 12, lead)
 	z.after = os.clock() - t0
@@ -209,12 +210,12 @@ local function dives()
 	-- vira na hora do voo: ele cai de cara
 	local function again()
 		root.CFrame = CFrame.new(430, root.Position.Y, 0)
-		put(who, Vector3.new(418.5, root.Position.Y, 0))
+		put(who, Vector3.new(430 - gap, root.Position.Y, 0))
 		return until_("Ready", 14, lead) and until_("Fly", 2, flee)
 	end
 	z.fly2 = again()
 	local side = 0
-	z.down2 = until_("Down", 2, function() side = math.min(6, side + 13 * dt) flee() local p = posOf(who) put(who, Vector3.new(p.X, p.Y, side)) end)
+	z.down2 = until_("Down", 2, function() side = math.min(6, side + P.Speed[2] * dt) flee() local p = posOf(who) put(who, Vector3.new(p.X, p.Y, side)) end)
 	z.miss = m:GetAttribute("ActTime")
 	z.almost = who.Character:GetAttribute("Pace")
 	local tDown = os.clock()
@@ -255,7 +256,7 @@ local function siege()
 	local box = car and car:FindFirstChild("Hitbox")
 	z.car = box ~= nil
 	local home = box and box.CFrame
-	local speed, dir, x = 15, -1, 622
+	local speed, dir, x = P.Speed[3], -1, 622
 	local t0, seen = nil, {}
 	local start = os.clock()
 	while os.clock() - start < 42 do
@@ -339,7 +340,7 @@ local function rich()
 	local start = os.clock()
 	while os.clock() - start < 26 and not (car and car:GetAttribute("RideAt")) do
 		task.wait()
-		x += dir * 17 * dt
+		x += dir * P.Speed[4] * dt
 		if x < 660 then dir = 1 elseif x > 832 then dir = -1 end
 		put(who, Vector3.new(x, y, 0))
 		if who.attrs.Chased and not t0 then t0 = os.clock() end
@@ -387,7 +388,7 @@ for zone = 2, 5 do
 		for x = x0 + 70, x0 + 190, 15 do
 			for _, line in { -8, 0, 8 } do
 				all += 1
-				local spots = PM.CarSpots(park, { X = x, Z = line, VX = -15, VZ = 0 }, zone)
+				local spots = PM.CarSpots(park, { X = x, Z = line, VX = -P.Speed[zone], VZ = 0 }, zone)
 				local ok = false
 				for k, spot in spots do
 					if k > 5 then break end
@@ -443,11 +444,11 @@ def check(result):
         return round(v, digits) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
 
     z = r.get("dive") or {}
-    row(z.get("ready") is True and z.get("readyFor") is True and 1.4 <= (z.get("after") or 0) <= 12,
+    row(z.get("ready") is True and z.get("readyFor") is True and 0.9 <= (z.get("after") or 0) <= 12,
         f"o bote só vem depois de um tempo de perseguição (avisou {n(z.get('after'))} s depois, olhando para quem foge: {z.get('readyFor')})")
-    row(z.get("fly") is True and 0.4 <= (z.get("warn") or 0) <= 0.75 and z.get("flySpeed") == 36,
+    row(z.get("fly") is True and 0.4 <= (z.get("warn") or 0) <= 0.75 and z.get("flySpeed") == 50,
         f"o aviso dura {n(z.get('warn'))} s e só então ele se joga (a {n(z.get('flySpeed'))} studs/s)")
-    row(z.get("down") is True and z.get("trip") == 0.45 and z.get("up") == 0.8 and z.get("anchored") is True,
+    row(z.get("down") is True and z.get("trip") == 0.3 and z.get("up") == 0.7 and z.get("anchored") is True,
         f"seguiu reto: pega, a pessoa tropeça (velocidade x {z.get('trip')}) e ele levanta logo ({z.get('up')} s)")
     row(z.get("keeps") is True and z.get("breath") == 1e6 and z.get("tripEnds") is True and z.get("chased") is True,
         f"o bote não tira o malote ({z.get('keeps')}) nem fôlego ({z.get('breath')}), o tropeço passa ({z.get('tripEnds')}) e, com ele no chão, a perseguição continua ({z.get('chased')})")
@@ -462,7 +463,7 @@ def check(result):
         f"o cerco: com os dois atrás da mesma pessoa, um vai nela ({round(100 * z.get('lead', 0) / both)}% do tempo) e o outro corre para a frente dela "
         f"({round(100 * z.get('ahead', 0) / both)}%); os dois na mesma linha só em {round(100 * z.get('behind', 0) / both)}%")
     row(z.get("dives", 0) >= 1 and z.get("two") == 1, f"nunca dois botes juntos na mesma pessoa ({z.get('dives')} botes, no máximo {z.get('two')} por vez)")
-    row(z.get("car") is True and 11.5 <= (z.get("called") or 0) <= 24 and (z.get("front") or 0) >= 24,
+    row(z.get("car") is True and 9.5 <= (z.get("called") or 0) <= 22 and (z.get("front") or 0) >= 32,
         f"perseguição comprida chama a viatura do posto ({n(z.get('called'), 1)} s depois, {n(z.get('front'), 0)} studs na frente de quem foge, em {[n(v, 1) for v in z.get('spot') or []]})")
     row(z.get("stayed") is True and not z.get("runsOver") and 9 <= (z.get("left") or 0) <= 11.5 and z.get("back") is True,
         f"ela não atropela (colidiu andando: {z.get('runsOver') or False}), fecha por {n(z.get('left'), 1)} s e volta exatamente para a vaga ({z.get('back')})")
@@ -470,7 +471,7 @@ def check(result):
     row(z.get("freed") is True, f"quem saiu do jogo solta os dois ({z.get('freed')})")
 
     z = r.get("rich") or {}
-    row(z.get("carrying") is True and 4.5 <= (z.get("called") or 0) <= 17, f"malote valioso chama a viatura mais cedo ({n(z.get('called'), 1)} s)")
+    row(z.get("carrying") is True and 3.5 <= (z.get("called") or 0) <= 16, f"malote valioso chama a viatura mais cedo ({n(z.get('called'), 1)} s)")
     row(z.get("soft") is True and z.get("shut") is True, f"com alguém bem no lugar, ela não fecha em cima da pessoa ({z.get('soft')}); saiu, fechou ({z.get('shut')})")
     row((r.get("tutorial") or {}).get("quiet") is True, "quem está no tutorial não é perseguido, não leva bote nem viatura")
     spots = r.get("spots") or {}

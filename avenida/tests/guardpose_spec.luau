@@ -55,11 +55,17 @@ return function(t)
 	t.eq((GuardPose.Pick(A, 0, false, "Run")), "Idle", "correndo e parou de vez")
 	t.eq((GuardPose.Pick(A, 15, true, "Run")), nil, "tonto não toca nada, com qualquer pose de antes")
 
-	-- cada segurança na velocidade do Config: o pasteleiro (8) anda, os outros (12 a 17) correm
+	-- cada segurança na velocidade do Config: o pasteleiro (8) anda, os outros (13 a 23) correm
 	for kind, def in Config.Guards do
 		pose, rate = GuardPose.Pick(A, def.Speed, false)
 		t.eq(pose, if kind == "Pasteleiro" then "Walk" else "Run", "pose de " .. kind)
-		t.check(rate > 0.8 and rate < 1.3, "animação de " .. kind .. " perto de 1x: " .. rate)
+		t.check(rate > 0.8 and rate < 1.7, "a animação de " .. kind .. " não vira correria de desenho: " .. rate)
+	end
+	-- e a polícia, a mais rápida de todos: o passo acompanha o corpo, sem bater no teto (o pé escorregaria no chão)
+	for zone, speed in Config.Police.Speed do
+		pose, rate = GuardPose.Pick(A, speed, false)
+		t.eq(pose, if speed < A.RunAbove then "Walk" else "Run", "o policial da zona " .. zone .. " corre")
+		t.check(math.abs(rate - speed / A.RunRef) < 1e-9, "zona " .. zone .. ": o passo casa com o chão")
 	end
 
 	-- visual: todo tipo de segurança tem roupa e cores válidas

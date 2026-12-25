@@ -1,0 +1,160 @@
+--[[
+	SpeedLook (ModuleScript em ReplicatedStorage > Shared): as contas do que se sente correndo (StarterPlayerScripts/SpeedFeel e Lens). Puro,
+	testado no Lune (tests/speedlook_spec); os números são do Config.FX.Speed. v = a velocidade de verdade do corpo, em studs/s.
+	  SpeedLook.Lens(v)                      graus que a câmera abre
+	  SpeedLook.Sum(shares)                  a soma do que cada parte pede ({ nome = graus }), até o teto
+	  SpeedLook.Wind(v)                      a força do vento (0 a 1): nada até 70 km/h, tudo a 120
+	  SpeedLook.Ease(now, goal, dt, up, down)  anda até goal sem degrau, igual a qualquer número de quadros por segundo
+	  SpeedLook.Push(age)                    o empurrãozinho de um nível novo, age s depois (0 a 1)
+	  SpeedLook.Tint(level)                  a cor do vento: a da esteira desse nível, clareada
+	  SpeedLook.Keep(tela)                   os lugares que o vento não pega (HudLayout.Screen): os botões, o dinheiro, o ataque e a fuga
+	  SpeedLook.Ways(w, h, rects)            os ângulos (rad, a partir do meio da tela) em que um risco cabe sem passar atrás desses lugares
+	  SpeedLook.Streak(way, seed, u, w, h)   um risco no ponto u (0 a 1) da vida dele: x, y do meio (px), o comprimento e a força. seed (0 a 1) = a sorte dele
+	  SpeedLook.Lean(v)                      quanto o corpo inclina para a frente (rad)
+	  SpeedLook.Feet()                       a memória de um par de pés
+	  SpeedLook.Foot(feet, v, full, ground, now)   "Start" na arrancada, "Brake" na freada, ou nil. full = a velocidade dele correndo; now em segundos
+]]
+
+local Config = require(script.Parent.Config)
+local HudLayout = require(script.Parent.HudLayout)
+local TreadmillLook = require(script.Parent.TreadmillLook)
+
+local SpeedLook = {}
+
+export type Feet = { Slow: number?, Fast: number?, Rest: number }
+
+local S = Config.FX.Speed
+local W = S.Wind
+local FAN = 72 -- quantos ângulos são experimentados em volta da tela
+
+-- 0 em from (ou com número ruim), 1 em full
+local function share(v: number, def: any): number
+	if type(v) ~= "number" or v ~= v then
+		return 0
+	end
+	return math.clamp((v - def.From) / (def.Full - def.From), 0, 1)
+end
+
+function SpeedLook.Lens(v: number): number
+	return S.Lens.Open * share(v, S.Lens)
+end
+
+function SpeedLook.Sum(shares: { [string]: number }): number
+	local sum = 0
+	for _, degrees in shares do
+		sum += degrees
+	end
+	return math.clamp(sum, 0, S.Lens.Max)
+end
+
+function SpeedLook.Wind(v: number): number
+	return share(v, W)
+end
+
+function SpeedLook.Lean(v: number): number
+	return math.rad(S.Lean.Angle) * share(v, S.Lean)
+end
+
+function SpeedLook.Ease(now: number, goal: number, dt: number, up: number, down: number): number
+	local time = if goal > now then up else down
+	local value = goal + (now - goal) * math.exp(-math.max(0, dt) * 3 / time) -- em `time` s faltam 5%
+	return if math.abs(value - goal) < 0.002 then goal else value
+end
+
+function SpeedLook.Push(age: number): number
+	local P = S.Push
+	if age <= 0 or age >= P.Time then
+		return 0
+	elseif age < P.Rise then
+		return age / P.Rise
+	end
+	return (1 - (age - P.Rise) / (P.Time - P.Rise)) ^ 1.5
+end
+
+function SpeedLook.Tint(level: number): { number }
+	local color = Config.Treadmill.Stages[TreadmillLook.Stage(level)].Color
+	local out = {}
+	for i = 1, 3 do
+		out[i] = color[i] + (255 - color[i]) * W.White
+	end
+	return out
+end
+
+---------------------------------------------------------------------
+-- Os riscos
+---------------------------------------------------------------------
+
+function SpeedLook.Keep(s: HudLayout.Screen): { HudLayout.Rect }
+	local at = HudLayout.Of(s)
+	local list = { at.Menu, at.Stats, HudLayout.EscapeRect(s, 3) }
+	if s.Touch then
+		table.insert(list, HudLayout.Attack(s))
+	end
+	return list
+end
+
+-- do meio da tela até a borda, nesse ângulo (px)
+local function reach(way: number, w: number, h: number): number
+	local c, s = math.abs(math.cos(way)), math.abs(math.sin(way))
+	return math.min(if c > 1e-6 then w / 2 / c else math.huge, if s > 1e-6 then h / 2 / s else math.huge)
+end
+
+function SpeedLook.Ways(w: number, h: number, rects: { HudLayout.Rect }): { number }
+	local ways = {}
+	for i = 0, FAN - 1 do
+		local way = (i + 0.5) / FAN * 2 * math.pi
+		local c, s, long = math.cos(way), math.sin(way), reach(way, w, h)
+		local free = math.abs(c * long) >= w / 2 * W.Middle
+		for k = 0, 6 do
+			local r = long * (W.Near + (1.1 - W.Near) * k / 6)
+			local x, y = w / 2 + c * r, h / 2 + s * r
+			for _, box in rects do
+				if x > box.X - W.Pad and x < box.X + box.W + W.Pad and y > box.Y - W.Pad and y < box.Y + box.H + W.Pad then
+					free = false
+				end
+			end
+		end
+		if free then
+			table.insert(ways, way)
+		end
+	end
+	return ways
+end
+
+function SpeedLook.Streak(way: number, seed: number, u: number, w: number, h: number): (number, number, number, number)
+	local rim = reach(way, w, h)
+	local long = math.min(w, h) * (W.Long[1] + (W.Long[2] - W.Long[1]) * seed)
+	local r = rim * (W.Near + (W.Far - W.Near) * u) + long / 2 -- a ponta de dentro é que anda de Near a Far
+	return w / 2 + math.cos(way) * r, h / 2 + math.sin(way) * r, long, math.sin(math.pi * math.clamp(u, 0, 1))
+end
+
+---------------------------------------------------------------------
+-- Os pés
+---------------------------------------------------------------------
+
+function SpeedLook.Feet(): Feet
+	return { Slow = nil, Fast = nil, Rest = -math.huge }
+end
+
+function SpeedLook.Foot(feet: Feet, v: number, full: number, ground: boolean, now: number): string?
+	local D = S.Dust
+	local slow, fast = v <= full * D.Slow, v >= full * D.Go and v >= D.Min
+	local what = nil
+	if fast and feet.Slow and now - feet.Slow <= D.Time then
+		what = "Start"
+	elseif slow and feet.Fast and now - feet.Fast <= D.Time then
+		what = "Brake"
+	end
+	if slow then
+		feet.Slow, feet.Fast = now, nil
+	elseif fast then
+		feet.Fast, feet.Slow = now, nil
+	end
+	if not what or not ground or now - feet.Rest < D.Rest then
+		return nil
+	end
+	feet.Rest = now
+	return what
+end
+
+return SpeedLook

@@ -9,12 +9,12 @@
 	  • avisa o servidor (remoto TreadmillRun): true na hora e a cada Refresh segundos, false quando para. Quem enche a barra e sobe o
 	    nível é o servidor, que confere que ele está mesmo em cima da lona dele;
 	  • a animação de correr do personagem (parado no mundo, o Roblox acha que ele está parado): toca a dele mesmo;
-	  • a barra embaixo da tela enquanto ele está na esteira: a velocidade de agora, bem grande, e a do próximo nível; o nome da esteira, o
+	  • a barra embaixo da tela enquanto ele está na esteira: a velocidade de agora em km/h, bem grande, e a do próximo nível; o nome da esteira, o
 	    nível, quanto falta e qual é a próxima esteira a liberar;
 	  • em volta de quem corre não tem texto nenhum (pedido do dono, 24/12): o ganho é a barra enchendo;
 	  • a placa de melhorar o treino ao lado da própria esteira (só o dono vê): quanto treina agora e depois, o preço e o botão, que faz a
 	    mesma compra do painel da base; com dinheiro para comprar, um "!" pula em cima dela;
-	  • a festa de cada nível (Level): o letreiro com a velocidade nova; quando chega uma esteira nova, maior e com confete.
+	  • a festa de cada nível (Level): o letreiro "+1 km/h"; quando chega uma esteira nova, o nome dela, maior e com confete.
 	  TreadmillRun.Start(screenGui)
 	  TreadmillRun.Update(snapshot)   o State novo (o dinheiro e a esteira comprada: a placa)
 	  TreadmillRun.Level(data)   o Event "TreadmillLevel" { level, speed, from, stage? }
@@ -72,10 +72,6 @@ local track: AnimationTrack? = nil
 local trackOf: Animator? = nil
 local snapshot: any = nil
 local sign: any = nil -- a BaseSign da própria esteira, com o Model dela
-
-local function speedText(speed: number): string
-	return Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", if Locale.Language() == "pt" then "," else ".")
-end
 
 local function nameOf(stage: number): string
 	return Locale.T("TREAD_NAME_" .. stage)
@@ -201,7 +197,7 @@ local function animate(character: Model, humanoid: Humanoid, on: boolean)
 	if not mine.IsPlaying then
 		mine:Play(0.15)
 	end
-	mine:AdjustSpeed(humanoid.WalkSpeed / Config.Treadmill.Base)
+	mine:AdjustSpeed(TreadmillLook.Roll(humanoid.WalkSpeed) / Config.Treadmill.Base) -- as pernas andam com a lona
 end
 
 local function tell(on: boolean)
@@ -294,8 +290,8 @@ local function show(standing: boolean)
 	c.title.Text = UI.upper(nameOf(TreadmillLook.Stage(level)))
 	c.title.TextColor3 = rgb
 	c.level.Text = tostring(level)
-	c.speed.Text = speedText(TreadmillRules.Speed(level))
-	c.after.Text = if TreadmillRules.Need(level) == nil then Locale.T("TREAD_SPEED_TOP") else Locale.T("TREAD_AFTER", { next = speedText(TreadmillRules.Speed(level + 1)) })
+	c.speed.Text = Locale.T("TREADMILL_SPEED", { speed = TreadmillRules.Shown(TreadmillRules.Speed(level)) })
+	c.after.Text = if TreadmillRules.Need(level) == nil then "" else Locale.T("TREAD_AFTER", { next = TreadmillRules.Shown(TreadmillRules.Speed(level + 1)) }) -- no máximo, quem diz é o Goal
 	local stage, at = TreadmillLook.Next(level)
 	local need = TreadmillRules.Need(level)
 	c.points.Text = if need then Format.Short(TreadmillLook.Points(tonumber(m:GetAttribute("Bar")) or 0)) .. " / " .. Format.Short(TreadmillLook.Points(need)) else ""
@@ -304,7 +300,7 @@ local function show(standing: boolean)
 		elseif runs <= S.LeaveTip.Times and os.clock() - runSince < S.LeaveTip.Time then Locale.T("TREAD_LEAVE")
 		elseif stage then Locale.T("TREAD_GOAL", { name = nameOf(stage), level = at })
 		else Locale.T("TREAD_MAX")
-	c.goal.Text, c.after.Text = UI.upper(c.goal.Text), UI.upper(c.after.Text)
+	c.goal.Text = UI.upper(c.goal.Text)
 	c.goal.TextColor3 = if running then C.White else C.Action
 	local progress = TreadmillRules.Progress(level, tonumber(m:GetAttribute("Bar")) or 0)
 	-- a geleia usa a cor da esteira bem viva (as velhas são desbotadas)
@@ -333,9 +329,9 @@ local function build(screen: ScreenGui)
 	-- embaixo do tubo: o tênis, a velocidade de agora e a do próximo nível; do outro lado, a esteira que vem depois
 	local foot = 28 + B.Tube + 2
 	UI.icon({ Name = "Icon", Position = UDim2.fromOffset(x, foot - 1), Size = UDim2.fromOffset(28, 28), ZIndex = 8, Parent = frame }, AssetIds.tenis or AssetIds.esteira, "")
-	local speed = text("Speed", x + 32, foot, 50, 24, { StrokeThickness = 3, TextColor3 = Color3.fromHex("#5FE1FF"), TextXAlignment = Enum.TextXAlignment.Left })
-	local after = text("After", x + 84, foot, 92, 24, { TextColor3 = C.Gain, StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Left })
-	local goal = text("Goal", x + 178, foot + 1, B.W - x - 190, 22, { StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Right })
+	local speed = text("Speed", x + 32, foot, 104, 24, { StrokeThickness = 3, TextColor3 = Color3.fromHex("#5FE1FF"), TextXAlignment = Enum.TextXAlignment.Left })
+	local after = text("After", x + 138, foot, 62, 24, { TextColor3 = C.Gain, StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Left })
+	local goal = text("Goal", x + 204, foot + 1, B.W - x - 216, 22, { StrokeThickness = 3, TextXAlignment = Enum.TextXAlignment.Right })
 	card = { frame = frame, title = title, level = level, medal = medal, speed = speed, after = after, goal = goal, fill = fill, arrows = arrows, points = points, last = 0 }
 	place()
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
@@ -343,7 +339,7 @@ end
 
 function TreadmillRun.Level(data: any)
 	local level = math.floor(tonumber(data.level) or 0)
-	local speed, from = tonumber(data.speed) or TreadmillRules.Speed(level), tonumber(data.from) or TreadmillRules.Speed(level - 1)
+	local now, before = TreadmillRules.Shown(tonumber(data.speed) or TreadmillRules.Speed(level)), TreadmillRules.Shown(tonumber(data.from) or TreadmillRules.Speed(level - 1))
 	local stage = tonumber(data.stage)
 	FX.Sound(if stage then "Legendary" else "LevelUp") -- só o dono recebe o Event: sem posição
 	local screen = gui
@@ -355,16 +351,13 @@ function TreadmillRun.Level(data: any)
 		old:Destroy()
 	end
 	local time = if stage then S.NewTime else S.UpTime
-	local size = if stage then 92 else 76
-	local holder, fade = UI.burst(screen, "TreadmillUp", if stage then nameOf(stage) .. "!" else Locale.T("TREAD_UP", { level = level }), size, 0.27)
+	local size = if stage then 92 else 84
+	local holder, fade = UI.burst(screen, "TreadmillUp", if stage then nameOf(stage) .. "!" else Locale.T("TREAD_UP", { n = now - before }), size, 0.27)
 	UI.label({
 		Name = "Speed", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, math.floor(size * 0.8)), Size = UDim2.new(1, 0, 0, 44), Font = UI.TitleFont, TextColor3 = C.Gain, StrokeThickness = 4,
-		Text = if stage
-			then Locale.T("TREAD_NEW_SUB", { now = speedText(speed) })
-			else Locale.T("TREAD_NOW_NEXT", { now = speedText(from), next = speedText(speed) }),
+		Text = if stage then Locale.T("TREAD_NEW_SUB", { now = now }) else Locale.T("TREAD_UP_SUB", { level = level, now = now }),
 		Parent = holder,
 	})
-	Juice.Punch(if stage then S.Punch else S.Punch / 2, 0.12)
 	if stage then
 		local row = Config.Treadmill.Stages[stage]
 		Juice.Confetti(screen, 80, row and { Color3.fromRGB(row.Color[1], row.Color[2], row.Color[3]), Color3.fromRGB(row.Belt[1], row.Belt[2], row.Belt[3]), C.White })
@@ -445,7 +438,7 @@ local function step(dt: number)
 	local arrows = card and card.arrows
 	if on and arrows and not UI.lessMotion() then
 		local tile = arrows.TileSize.X.Offset
-		arrows.Position = UDim2.fromOffset(-tile + (os.clock() * humanoid.WalkSpeed * B.Belt) % tile, 0)
+		arrows.Position = UDim2.fromOffset(-tile + (os.clock() * TreadmillLook.Roll(humanoid.WalkSpeed) * B.Belt) % tile, 0)
 	end
 	local changed = on ~= running
 	tell(on)
