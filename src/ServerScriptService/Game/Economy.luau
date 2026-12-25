@@ -332,6 +332,9 @@ end
 ---------------------------------------------------------------------
 -- Game passes
 ---------------------------------------------------------------------
+-- Esperas (segundos) entre as conferências de um pass recém-comprado
+local PASS_CHECK_DELAYS = { 2, 4, 8, 15, 30, 60 }
+
 local function onPassOwned(player: Player, name: string)
 	passes[player] = passes[player] or {}
 	passes[player][name] = true
@@ -808,24 +811,34 @@ function Economy.Init()
 		end
 		for name, id in Config.GamePasses do
 			if id and id > 0 and id == passId then
-				-- confere com o Roblox antes de liberar (se o Roblox estiver fora do ar, confia no evento do servidor)
+				-- confere com o Roblox antes de liberar (se o Roblox estiver fora do ar, confia no evento do servidor).
+				-- A resposta pode demorar para atualizar depois da compra: tenta de novo por ~2 minutos.
 				task.spawn(function()
-					local owns = true
-					for attempt = 1, 2 do
+					for attempt = 0, #PASS_CHECK_DELAYS do
+						if attempt > 0 then
+							task.wait(PASS_CHECK_DELAYS[attempt])
+						end
+						if not player.Parent or Economy.HasPass(player, name) then
+							return
+						end
 						local ok, result = pcall(function()
 							return MarketplaceService:UserOwnsGamePassAsync(player.UserId, id)
 						end)
-						owns = not ok or result == true
-						if owns then
-							break
+						if not player.Parent then
+							return
 						end
-						task.wait(2)
+						if not ok or result == true then
+							onPassOwned(player, name)
+							local info = Config.GamePassInfo[name]
+							Registry.Remotes.Notify(player, "Thank you! " .. (if info then info.Name else name) .. " unlocked!", "rare")
+							return
+						end
+						if attempt == 1 then
+							Registry.Remotes.Notify(player, "Confirming your purchase with Roblox...", "info")
+						end
 					end
-					if owns and player.Parent then
-						onPassOwned(player, name)
-						local info = Config.GamePassInfo[name]
-						Registry.Remotes.Notify(player, "Thank you! " .. (if info then info.Name else name) .. " unlocked!", "rare")
-					end
+					warn(("[Economy] pass %s bought by %d was not confirmed"):format(name, player.UserId))
+					Registry.Remotes.Notify(player, "Roblox is still confirming your purchase. Rejoin the game to get it!", "info")
 				end)
 			end
 		end
