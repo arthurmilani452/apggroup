@@ -74,8 +74,9 @@ def encolhe(cantos, d):
     return out
 
 
-def shape_pedra(bm, cantos, fundo, r=0.35, passos=2, liso=False, borda=0.3, barriga=0.07):
-    """Uma pedra gordinha que sai da parede: os cantos (u, v) em w = 0, a beirada redonda até w = fundo e o meio estufado (liso: chato, para escrever)."""
+def shape_pedra(bm, cantos, fundo, r=0.35, passos=2, liso=False, borda=0.3, barriga=0.07, costas=False):
+    """Uma pedra gordinha que sai da parede: os cantos (u, v) em w = 0, a beirada redonda até w = fundo e o meio estufado (liso: chato, para escrever).
+    costas: fecha também o lado de w = 0, na que sai do lugar."""
     if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(cantos, cantos[1:] + cantos[:1])) < 0:
         cantos = cantos[::-1]
     aneis = []
@@ -86,6 +87,8 @@ def shape_pedra(bm, cantos, fundo, r=0.35, passos=2, liso=False, borda=0.3, barr
         for i in range(n):
             j = (i + 1) % n
             bm.faces.new((a[i], a[j], b[j], b[i]))
+    if costas:
+        bm.faces.new(aneis[0][::-1])
     if liso:
         bm.faces.new(aneis[-1])
         return
@@ -251,7 +254,7 @@ def ladrilho(q, label, fundo=0.3, x=True):
     g = Q(q, (0, -fundo + 0.05, 0), (-90, 0, 0), label=label)
     meia = LADO / 2
     cantos = [(-meia, -meia), (meia, -meia), (meia, meia), (-meia, meia)]
-    g.aberta(label, BARRO, shape_pedra, cantos=cantos, fundo=fundo, r=0.34, passos=3, liso=True)
+    g.aberta(label, BARRO, shape_pedra, cantos=cantos, fundo=fundo, r=0.34, passos=3, liso=True, costas=True)
     if x:
         g.aberta(label, CREME, shape_x, (0.03, -0.02, fundo + 0.012), (0, 0, 4), tam=0.6, larg=0.2, alto=0.0)
     rachado = [(0.36, 1.0), (0.44, 0.76), (0.62, 0.7), (0.72, 0.46), (1.0, 0.36), (0.78, 0.55), (0.68, 0.79), (0.5, 0.84)]
@@ -286,8 +289,8 @@ def piso(m):
     g.aberta("Buraco", C("1C100E"), shape_piso, pontos=volta(0.86, -2.7, 0.04))
     ladrilho(Q(m, LADRILHO, (0.0, 4, 1.2)), "Ladrilho")
     # a terra que escapa pela fresta: quem olha entende que ele está solto
-    for x, z, r in ((-1.25, 0.72, 0.15), (-1.3, 0.4, 0.09), (0.62, 1.27, 0.13), (1.28, -0.86, 0.11)):
-        Q(m, LADRILHO).dome("Piso", TERRA, r, r * 0.6, pos=(x, -0.02, z), segments=7, rings=1)
+    for x, z, r in ((-1.25, 0.72, 0.15), (0.62, 1.27, 0.13), (1.28, -0.86, 0.11)):
+        Q(m, LADRILHO).dome("Piso", TERRA, r, r * 0.6, pos=(x, -0.02, z), segments=6, rings=1)
 
 
 def colchao(q, label, cores, comp, larg, alto, cai=0.12, faixas=7):
@@ -430,7 +433,13 @@ def poster(m):
     us, vs = (-1, -0.3, 0.3, 0.55, 0.8, 1), (-1, -0.8, -0.55, -0.2, 1)
     papel = [[folha(u, v) for u in us] for v in vs]
     q.aberta("Poster", C("FFE7AE"), shape_retalho, frente=papel, para=(0, 0, -1))
-    q.aberta("Poster", C("F2F0E8"), shape_retalho, frente=[[(a, b, c + 0.02) for a, b, c in linha] for linha in papel], para=(0, 0, 1))
+
+    def costas(u, v):
+        """O verso, um tico atrás do papel: ele acompanha a volta do canto."""
+        p = Vector(folha(u, v))
+        n = (p - Vector(folha(u - 0.02, v))).cross(Vector(folha(u, v + 0.02)) - p).normalized()
+        return tuple(p - n * 0.02)
+    q.aberta("Poster", C("F2F0E8"), shape_retalho, frente=[[costas(u, v) for u in us] for v in vs], para=(0, 0, 1))
 
     def fig(cor, pontos, camada, material=""):
         q.aberta("Poster", cor, shape_figura, pos=(0, 0, -0.045 - 0.007 * camada), pontos=[(-u, v) for u, v in pontos], alto=0.0, beira=False, material=material)
@@ -671,6 +680,7 @@ def sargento():
         q.limb("Corpo", PELAGEM, (s * 0.88, 0.3, -0.6), (s * 0.8, 0.24, -1.6), 0.25, 0.22, segments=9, rings=1)
         for d, z in ((-0.17, -1.72), (0.0, -1.8), (0.17, -1.72)):
             q.dome("Corpo", PELAGEM3, 1.0, 1.0, pos=(s * 0.78 + d, 0.02, z), scale=(0.135, 0.28, 0.3), segments=8, rings=3)
+        q.aberta("Corpo", PELAGEM3, shape_plano, pontos=[[(s * 0.78 + x, 0.022, z) for x, z in ((-0.3, -1.72), (-0.1, -2.08), (0.1, -2.08), (0.3, -1.72), (0.17, -1.43), (-0.17, -1.43))]], para=(0, -1, 0))  # a sola: ele pula
         # as três divisas de sargento, de ouro, na manga
         for j in range(3):
             fita = []
@@ -751,7 +761,7 @@ def sargento():
     aba = [[(r * math.sin(math.radians(a)), y - 0.1 * (1 - math.cos(math.radians(a))), -r * 0.96 * math.cos(math.radians(a)) - e * math.cos(math.radians(a)) ** 2) for a in range(-72, 73, 18)]
            for r, y, e in ((0.68, 0.12, 0.0), (0.72, 0.07, 0.2), (0.74, -0.02, 0.36))]
     g.aberta("Quepe", TINTA, shape_retalho, frente=aba, para=(0, 1, -0.4), material="Metal")
-    g.aberta("Quepe", C("10122A"), shape_retalho, frente=[[(x, y - 0.045, z) for x, y, z in linha] for linha in aba], para=(0, -1, 0.4))
+    g.aberta("Quepe", C("10122A"), shape_retalho, frente=[[(x, y - (0.045 if i < 2 and 0 < j < len(linha) - 1 else 0.0), z) for j, (x, y, z) in enumerate(linha)] for i, linha in enumerate(aba)], para=(0, -1, 0.4))
     # o distintivo
     g = Q(g, (0, 0.42, -0.86), (14, 0, 0))
     g.prism("Quepe", OURO, estrela(0.27, 0.52), 0.1, (0, 0, 0), plane="XY", material="Metal")
@@ -958,7 +968,7 @@ def tampa_flor():
     m = Peca("TampaFlor", 400, view=(0.4, 0.6, 1.4))
     q = Q(m)
     ladrilho(q, "Corpo", x=False)
-    q.dome("Corpo", TERRA, 0.4, 0.2, pos=(0.02, 0.05, 0.03), scale=(1.1, 1, 0.95), segments=8, rings=2)
+    q.dome("Corpo", TERRA, 0.4, 0.2, pos=(0.02, 0.05, 0.03), scale=(1.1, 1, 0.95), segments=7, rings=2)
     pts, rs = curve([(0, 0.15, 0.02), (0.07, 0.5, 0.0), (0.0, 0.84, 0.0), (0.0, FLOR - 0.02, 0.0)], [0.062, 0.055, 0.05, 0.05], 2)
     q.tube("Corpo", C("3FAE5A"), pts, rs, segments=4, cap_rings=1)
     for s, y, g in ((-1, 0.42, 62), (1, 0.54, -52)):
@@ -966,7 +976,7 @@ def tampa_flor():
     g = Q(q, (0, FLOR, 0), (-8, 180, 0))  # a cara olha para +Z, um pouco para cima
     for i in range(8):
         g.add("Corpo", C("FF7FB0") if i % 2 else C("FFB3D2"), shape_petala, lp.place((0, 0, 0.02 if i % 2 else 0.05), (0, 0, 45 * i)), comp=0.58, larg=0.21, alto=0.06)
-    g.dome("Corpo", C("FFD23F"), 0.27, 0.17, pos=(0, 0, -0.02), rot=(-90, 0, 0), segments=10, rings=3)
+    g.dome("Corpo", C("FFD23F"), 0.27, 0.17, pos=(0, 0, -0.02), rot=(-90, 0, 0), segments=9, rings=3)
     g.dome("Corpo", C("3FAE5A"), 0.17, 0.09, pos=(0, 0, 0.06), rot=(90, 0, 0), segments=6, rings=1)
     cc, ch = (0, 0, -0.02), (0.27, 0.27, 0.17)
     linha = lambda a, lat, f: tuple(on_ball(cc, ch, (math.sin(math.radians(a)), lat, -max(math.cos(math.radians(a)), 0.02) * 0.9), f)[0])  # noqa: E731

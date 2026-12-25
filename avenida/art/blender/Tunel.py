@@ -162,7 +162,7 @@ def alcapao():
     # ---- a placa: dois paus fincados, o quadro amarelo parafusado e o visor escuro
     (x, y, z), (w, h) = PLACA_T
     for s in (-1, 1):
-        q.tube("Placa", TABUAS[1], [(s * 1.6, 0.0, -2.5), (s * 1.62, 1.6, -2.52), (s * 1.6, 2.86, -2.5)], [0.15, 0.14, 0.14], segments=7, cap_rings=1, **WOOD)
+        q.tube("Placa", TABUAS[1], [(s * 1.6, 0.15, -2.5), (s * 1.62, 1.6, -2.52), (s * 1.6, 2.86, -2.5)], [0.15, 0.14, 0.14], segments=7, cap_rings=1, **WOOD)
         q.dome("Placa", TERRA, 0.36, 0.26, pos=(s * 1.62, 0.0, -2.56), scale=(1, 1, 0.8), segments=9, rings=2)
     g = Q(q, (x, y, z), (0, 180, 0), label="Placa")  # as figuras olham para -Z: aqui viram para +Z
     g.prism("Placa", TINTA, ret(w + 0.2, h + 0.18, 0.3, 3), 0.17, (0, 0, 0.1), plane="XY", bevel=0.03)
@@ -193,7 +193,7 @@ CAB_T = ((0.0, 1.84, -0.06), (0.56, 0.44, 0.5))  # a bola da cabeça
 LENTES = ((-0.29, 1.86, -0.54), (0.29, 1.86, -0.54))
 JUNTAS_T = {  # rótulo: (o ponto da junta, o eixo)
     "Corpo": ((0, 0.6, 0), (1, 0, 0)), "Cabeca": ((0, 1.5, 0.0), (1, 0, 0)), "Capacete": ((0, 2.1, 0), (1, 0, 0)), "Oculos": ((0, 1.86, -0.5), (1, 0, 0)),
-    "BracoE": ((-0.64, 1.34, -0.06), (1, 0, 0)), "BracoD": ((0.64, 1.34, -0.06), (1, 0, 0)), "Pa": ((0.64, 1.34, -0.06), (1, 0, 0)), "Rabo": ((0, 0.92, 0.5), (0, 1, 0))}
+    "BracoE": ((-0.64, 1.34, -0.06), (1, 0, 0)), "BracoD": ((0.64, 1.34, -0.06), (1, 0, 0)), "Pa": ((0.64, 1.34, -0.06), (1, 0, 0)), "Rabo": ((0, 0.5, 0.54), (0, 1, 0))}
 
 
 def placa_no_ovo(q, label, cor, c, h, lons, lats, fora, para):
@@ -214,7 +214,7 @@ def doutor_tatu():
 
     # ---- as botas e a calça
     for s in (-1, 1):
-        q.aberta("Corpo", TINTA, shape_aneis, aneis=[[(s * 0.33 + 0.28 * math.sin(2 * math.pi * i / 12), y, -0.12 - 0.41 * math.cos(2 * math.pi * i / 12)) for i in range(12)] for y in (0.0, 0.11)], tampa0=True, tampa1=True)
+        q.aberta("Corpo", TINTA, shape_aneis, aneis=[[(s * 0.33 + 0.28 * math.sin(2 * math.pi * i / 10), y, -0.12 - 0.41 * math.cos(2 * math.pi * i / 10)) for i in range(10)] for y in (0.0, 0.11)], tampa0=True, tampa1=True)
         fofo(q, "Corpo", BOTA, (0.53, 0.42, 0.78), (s * 0.33, 0.26, -0.12), k=2.8, n=3, molda=lambda x, y, z: (x, y * (1.0 if z < 0.05 else 1.18), z))
         q.aberta("Corpo", C("C98A4B"), k.shape_torno, pos=(s * 0.33, 0.46, 0.04), perfil=[(0.21, -0.06), (0.26, 0.01), (0.2, 0.1)], seg=9, topo=False)
         q.aberta("Corpo", CALCA, k.shape_torno, pos=(s * 0.3, 0.5, 0.04), perfil=[(0.2, 0.0), (0.29, 0.2)], seg=9, topo=False)
@@ -253,7 +253,7 @@ def doutor_tatu():
     q.prism("Corpo", VERMELHO, [(-0.08, 0.06), (0.08, 0.06), (0.05, -0.07), (-0.05, -0.07)], 0.08, (0, 1.4, -0.57), (-16, 0, 0), plane="XY")
     q.prism("Corpo", VERMELHO, [(-0.045, 0.0), (0.045, 0.0), (0.105, -0.36), (0.0, -0.46), (-0.105, -0.36)], 0.06, (0, 1.34, -0.6), (2, 0, 0), plane="XY")
     # ---- o cinto, com a fivela e a trena
-    q.aberta("Corpo", C("6B4020"), k.shape_torno, pos=(0, 0.66, -0.06), scale=(1, 1, 0.9), perfil=[(0.58, -0.09), (0.64, -0.05), (0.645, 0.06), (0.6, 0.1)], seg=13, topo=False)
+    q.aberta("Corpo", C("6B4020"), k.shape_torno, pos=(0, 0.66, -0.06), scale=(1, 1, 0.9), perfil=[(0.58, -0.09), (0.64, -0.05), (0.645, 0.06), (0.6, 0.1)], seg=12, topo=False)
     q.box("Corpo", OURO, (0.24, 0.2, 0.07), (0, 0.66, -0.64), bevel=0.03, segments=1, **METAL)
     q.cylinder("Corpo", C("FFD84A"), 0.16, 0.17, (0.4, 0.62, -0.53), rot=(0, -34, 0), axis="Z", segments=10)
     q.cylinder("Corpo", TINTA, 0.18, 0.08, (0.405, 0.62, -0.54), rot=(0, -34, 0), axis="Z", segments=7)
@@ -286,7 +286,7 @@ def doutor_tatu():
         linhas = []  # três plaquinhas em cima do focinho, uma mordendo a outra
         for z in (z0, z1):
             e = math.sqrt(max(0.0, 1 - ((z - fc[2]) / fh[2]) ** 2))
-            linhas.append([(fc[0] + (fh[0] * e + f) * math.sin(math.radians(t)), fc[1] + (fh[1] * e + f) * math.cos(math.radians(t)) + 0.105 * (z - fc[2]) * -1, z) for t in (-58, -30, 0, 30, 58)])
+            linhas.append([(fc[0] + (fh[0] * e + fo) * math.sin(math.radians(t)), fc[1] + (fh[1] * e + fo) * math.cos(math.radians(t)) + 0.105 * (z - fc[2]) * -1, z) for t, fo in ((-60, -0.02), (-30, f), (0, f), (30, f), (60, -0.02))])  # a beirada entra na pele
         q.aberta("Cabeca", cor, shape_retalho, frente=linhas, para=(0, 1, 0))
     q.dome("Cabeca", PELE2, 0.225, 0.4, pos=(0, 1.6, -0.76), rot=(-86, 0, 0), scale=(1.1, 1, 0.8), segments=11, rings=2)
     q.sphere("Cabeca", C("5A2A33"), 1.0, pos=(0, 1.735, -1.16), scale=(0.15, 0.115, 0.1), segments=8, rings=5)
@@ -313,6 +313,7 @@ def doutor_tatu():
     for s, (x, y, z) in zip((-1, 1), LENTES):
         g = Q(q, (x, y, z), (-90, s * -7, 0), label="Oculos")
         g.torus("Oculos", C("E23B2E"), 0.265, 0.054, pos=(0, 0.1, 0), segments=14, tube_segments=4)
+        g.aberta("Oculos", TINTA, shape_piso, pontos=[(0.265 * math.cos(math.pi * i / 4), 0.09, -0.265 * math.sin(math.pi * i / 4)) for i in range(8)], cima=False)  # de trás não se vê através da lente
         g.aberta("Oculos", C("D9F4FF"), k.shape_torno, perfil=[(0.25, 0.09), (0.2, 0.135)], seg=14, topo=False)
         g.aberta("Oculos", C("A6DDF5"), k.shape_torno, perfil=[(0.2, 0.135), (0.155, 0.125)], seg=14, topo=False)
         g.dome("Oculos", BRANCO, 0.165, 0.085, pos=(0, 0.12, 0), segments=13, rings=2)
@@ -325,6 +326,7 @@ def doutor_tatu():
     # ---- o capacete amarelo, com o friso, a aba, a lanterna e o tranco de um dia de trabalho
     g = Q(q, (0, 2.14, 0.02), (-7, 0, 3), label="Capacete")
     g.aberta("Capacete", C("FFC421"), k.shape_torno, perfil=[(0.62, 0.0), (0.6, 0.18), (0.48, 0.34), (0.26, 0.445), (0.0, 0.475)], seg=15)
+    g.aberta("Capacete", TINTA, shape_piso, pontos=[(0.61 * math.cos(2 * math.pi * i / 15), 0.02, -0.61 * math.sin(2 * math.pi * i / 15)) for i in range(15)], cima=False)  # o forro: de baixo não se vê o céu
     aba = [[(r * math.sin(math.radians(a)), y - 0.03 * math.cos(math.radians(a)), -r * 1.02 * math.cos(math.radians(a)) - e * max(0.0, math.cos(math.radians(a))) ** 2) for a in range(0, 360, 24)] for r, y, e in ((0.6, 0.03, 0.0), (0.71, -0.01, 0.17), (0.7, -0.05, 0.165), (0.6, -0.03, 0.0))]
     g.aberta("Capacete", C("F2A512"), shape_aneis, aneis=aba)
     for x, w in ((0.0, 0.085), (-0.27, 0.055), (0.27, 0.055)):
@@ -340,7 +342,7 @@ def doutor_tatu():
     g.aberta("Pa", FERRO, k.shape_torno, perfil=[(0.06, 0.42), (0.1, 0.46), (0.085, 0.66), (0.055, 0.7)], seg=7, topo=False, **METAL)
     larg = [(0.23, 0.46, 0.0), (0.27, 0.36, -0.03), (0.25, 0.18, -0.04), (0.16, 0.05, -0.02), (0.02, 0.0, 0.0)]
     for lado in (-1, 1):
-        linhas = [[(w * u, y, z - 0.09 * u * u + lado * 0.018 + 0.05) for u in (-1, -0.5, 0, 0.5, 1)] for w, y, z in larg]
+        linhas = [[(w * u, y, z - 0.09 * u * u + lado * (0.02 if abs(u) < 1 and 0 < i < 4 else 0.0) + 0.05) for u in (-1, -0.5, 0, 0.5, 1)] for i, (w, y, z) in enumerate(larg)]  # as duas faces se encontram na beirada
         g.aberta("Pa", ACO, shape_retalho, frente=linhas, para=(0, 0, lado), **METAL)
     return m
 
