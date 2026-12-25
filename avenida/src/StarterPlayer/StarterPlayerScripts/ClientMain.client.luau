@@ -1166,3 +1166,12 @@ task.spawn(function()
 		warn("[ClientMain] WheelRide falhou:", err)
 	end
 end)
+-- o labirinto do Bairro Nobre: a cerca falsa que sacode e a cerca que não tapa a câmera (sem ele no mapa, nada roda)
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("MazeFX")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] MazeFX falhou:", err)
+	end
+end)

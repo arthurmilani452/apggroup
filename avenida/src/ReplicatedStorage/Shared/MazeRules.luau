@@ -19,7 +19,7 @@
 	  Wander(maze, cell, came?, left) -> number      a próxima cela de quem anda em voltas, com a mão na cerca
 	  Hunt(maze, s?, id, me, prey, now, cfg) -> (Hunt?, Order?)   um passo de quem persegue: Order nil = está vendo a pessoa (ou o labirinto não tem nada
 	                                                 com isso); senão, para onde ir sem saber onde ela está, quando sai o "?" e quando desiste
-	  Hides(maze, u, w, eyeU, eyeW, eyeY, headY, top) -> { number }   as cercas (o número em Walls) entre a câmera e a cabeça
+	  Hides(screens, u, w, y, eyeU, eyeW, eyeY) -> { number }   as peças da lista que ficam entre a câmera (eye) e a pessoa: tapam a tela dela
 ]]
 
 local MazeRules = {}
@@ -28,6 +28,8 @@ local MazeRules = {}
 export type Wall = { U0: number, U1: number, W0: number, W1: number, False: boolean }
 export type Maze = { N: number, Side: number, Pitch: number, Thick: number, Half: number, Open: { { number } }, Walls: { Wall }, Exits: { number } }
 export type Point = { U: number, W: number }
+-- uma peça alta: a caixa dela no chão e de que altura até que altura ela tapa
+export type Screen = { U0: number, U1: number, W0: number, W1: number, Low: number, Top: number }
 export type Hunt = { Id: number, U: number, W: number, Last: number, Cell: number?, Came: number?, Next: number?, Look: number, Ask: number }
 export type Order = { Goal: Point?, Slow: boolean?, Ask: boolean?, Quit: boolean? }
 
@@ -150,6 +152,9 @@ end
 
 -- a parte (0 a 1) da reta em que ela entra e sai da caixa; nil = não encosta
 local function cross(u1: number, w1: number, u2: number, w2: number, wall: Wall, pad: number): (number?, number?)
+	if math.max(u1, u2) < wall.U0 - pad or math.min(u1, u2) > wall.U1 + pad or math.max(w1, w2) < wall.W0 - pad or math.min(w1, w2) > wall.W1 + pad then
+		return nil, nil -- quase sempre está longe
+	end
 	local a, b = 0, 1
 	for _, axis in { { u1, u2 - u1, wall.U0 - pad, wall.U1 + pad }, { w1, w2 - w1, wall.W0 - pad, wall.W1 + pad } } do
 		local from, delta, low, high = axis[1], axis[2], axis[3], axis[4]
@@ -377,12 +382,15 @@ end
 -- A câmera
 ---------------------------------------------------------------------
 
-function MazeRules.Hides(maze: Maze, u: number, w: number, eyeU: number, eyeW: number, eyeY: number, headY: number, top: number): { number }
+function MazeRules.Hides(screens: { Screen }, u: number, w: number, y: number, eyeU: number, eyeW: number, eyeY: number): { number }
 	local list = {}
-	for i, wall in maze.Walls do
-		local a, b = cross(u, w, eyeU, eyeW, wall, 0)
-		if a and b and math.min(headY + (eyeY - headY) * a, headY + (eyeY - headY) * b) < top then
-			table.insert(list, i)
+	for i, screen in screens do
+		local a, b = cross(u, w, eyeU, eyeW, screen :: any, 0)
+		if a and b then
+			local from, to = y + (eyeY - y) * a, y + (eyeY - y) * b
+			if math.min(from, to) < screen.Top and math.max(from, to) > screen.Low then
+				table.insert(list, i)
+			end
 		end
 	end
 	return list

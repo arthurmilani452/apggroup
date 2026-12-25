@@ -131,6 +131,27 @@ return function(t)
 	end
 	t.check(not R.Sees(maze, 0, 8, 0, -8), "a estátua da Madame também tapa")
 
+	-- a câmera: a do Roblox, 12,5 studs atrás e um pouco acima de quem corre --------------------------------------------------------------------
+	do
+		local screens = {}
+		for _, wall in maze.Walls do
+			table.insert(screens, { U0 = wall.U0, U1 = wall.U1, W0 = wall.W0, W1 = wall.W1, Low = 0, Top = 6.3 })
+		end
+		local u, w = R.Center(maze, cell(5, 1))
+		local function hides(du: number, dw: number, pitch: number): { number }
+			local back = 12.5 * math.cos(math.rad(pitch))
+			return R.Hides(screens, u, w, 3, u + du * back, w + dw * back, 4.5 + 12.5 * math.sin(math.rad(pitch)))
+		end
+		local front, behind = hides(0, 1, 20), hides(0, -1, 20)
+		t.check(#front == 1 and screens[front[1]].W0 > w, "a cerca entre a câmera e a pessoa fica transparente, e só ela")
+		t.check(#behind == 1 and screens[behind[1]].W1 < w, "olhando do outro lado, a outra")
+		t.eq(#hides(-1, 0, 20), 0, "com a câmera no corredor, nenhuma")
+		t.eq(#hides(0, 1, 60), 0, "nem com a câmera bem de cima")
+		screens = { { U0 = u - 2, U1 = u + 2, W0 = w + 3, W1 = w + 6, Low = 6, Top = 10 } }
+		t.eq(#hides(0, 1, 10), 0, "o bicho em cima do pilar só some quando a vista passa por ele")
+		t.eq(#hides(0, 1, 50), 1, "e some")
+	end
+
 	-- a busca -------------------------------------------------------------------------------------------------------------------------------
 	local cfg = { GiveUp = Config.Police.GiveUpAfter * M.Patience, Look = M.Look, Ask = M.Ask, Body = BODY, Left = false }
 	t.check(cfg.GiveUp >= 5 and cfg.GiveUp <= 9, "perdeu a pessoa: fica alguns segundos procurando e desiste")
