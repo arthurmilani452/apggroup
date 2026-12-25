@@ -4612,13 +4612,15 @@ Config.DailyCode = {
 	Scene = { Flip = 0.18, Read = 0.3, Laugh = 0.9, Gulp = 0.9, Sneeze = 3, Atchim = 1.55, Hat = 1.1 },
 	-- a câmera na barriga dele, em studs no quadro do porco: de que altura até que altura ele tem de aparecer (Low, High), meia largura (Side), de onde
 	-- se mede a distância (Front = o plano das janelas) e a lente. Que parte da altura da tela é dele, do alto (Roof) até onde começam as teclas
-	-- (Floor): Wide deitada, Tall em pé; e no cartão do dia, Card e TallCard, com ele Aside para a esquerda (parte da largura). Tempos em segundos.
+	-- (Floor): Wide deitada, Tall em pé; e no cartão do dia, Card (no pedaço livre da esquerda) e TallCard. Side = a metade da largura dele, com folga;
+	-- Least = o mais baixo que a câmera desce; Far = o mais longe que ela vai (depois disso é o meio da praça). Tempos em segundos.
 	-- Push = o tranco do espirro: a câmera recua, sobe e olha para baixo (graus), e aparece a chuva de moedas. Behind = o que mora atrás dele e
-	-- nasceria do chapéu (o poste do jardim): some só na tela de quem está jogando; meia largura e de onde até onde, para trás
+	-- nasceria do chapéu (o poste do jardim): some só na tela de quem está jogando; meia largura e de onde até onde, para trás. Close = com o cartão
+	-- aberto, a moeda a menos disto da câmera também some
 	View = {
-		Low = 1.7, High = 6.95, Side = 2.9, Front = -1.95, Lens = 46, Blend = 0.5, Out = 0.45, Turn = 0.6, Aside = 0.27,
-		Wide = { Roof = 0.02, Floor = 0.635 }, Tall = { Roof = 0.33, Floor = 0.66 }, Card = { Roof = 0.1, Floor = 0.8 }, TallCard = { Roof = 0.07, Floor = 0.4 },
-		Push = { Back = 7.5, Up = 3.4, Tilt = 11, Time = 0.45 }, Behind = { Wide = 2.5, From = 2.7, To = 9 },
+		Low = 1.7, High = 6.95, Side = 2.7, Front = -1.95, Lens = 46, Least = 2.2, Far = 20, Blend = 0.5, Out = 0.45, Turn = 0.6,
+		Wide = { Roof = 0.02, Floor = 0.635 }, Tall = { Roof = 0.33, Floor = 0.66 }, Card = { Roof = 0.06, Floor = 0.86 }, TallCard = { Roof = 0.07, Floor = 0.4 },
+		Push = { Back = 7.5, Up = 3.4, Tilt = 11, Time = 0.45 }, Behind = { Wide = 2.5, From = 2.7, To = 9 }, Close = 7,
 	},
 	-- a tela (CodeScreen), na referência de 1280 x 720: a tecla, a vaga, o vão, o quadradinho dos palpites, a coluna da direita, os botões, a folga da
 	-- beirada e o cartão do dia. Note = quanto o recado fica (s); Wait = quanto espera a resposta do servidor (s); Word = a letra do ATCHIM
@@ -4638,7 +4640,7 @@ Config.DailyCode = {
 	Look = {
 		Tile = { 255, 248, 230 }, Marks = { { 150, 158, 184 }, { 255, 200, 46 }, { 74, 204, 98 } }, Glass = { 39, 52, 107 }, Ask = { 255, 214, 92 },
 		Cheek = { At = { 1.3, 4.36, -1.5 }, Size = { 1.7, 1.55, 1.5 }, Color = { 255, 176, 194 } },
-		Sweat = { At = { 1.62, 5.35, -1.3 }, Fall = 0.75, Size = { 0.24, 0.36, 0.2 }, Color = { 120, 205, 255 } },
+		Sweat = { At = { 1.24, 5.6, -1.42 }, Fall = 0.75, Size = { 0.34, 0.52, 0.28 }, Color = { 120, 205, 255 } },
 	},
 	-- as moedas no chão (Game/NoteRain): Coins = quantas quem abriu ganha; Gold = as douradas, só quando ganhou um marco (o dinheiro dele); Lost = as de
 	-- quem não abriu; Seconds = quanto ficam no chão (o que ela não pegar vai para a carteira do mesmo jeito). Onde caem, em studs: em volta de um
@@ -4649,6 +4651,8 @@ Config.DailyCode = {
 		Ahead = 9, Inner = 1, Outer = 10.5, Gap = 2.5, Clear = 4.4, Flat = 0.9,
 		Beds = { First = 22.5, Every = 45, Radius = 22, Wide = 7.5, Deep = 3.2, Edge = 0.7 },
 	},
+	-- a cor de cada porquinho do salão (HomeLayout.Pigs), e a da sombra dos que ainda faltam
+	Pigs = { Bronze = { 190, 112, 52 }, Prata = { 205, 215, 232 }, Ouro = { 255, 198, 52 }, Shadow = { 38, 44, 74 } },
 	-- a moeda do porquinho, que cai no chão (a cara dela: um disco gordo com o focinho em relevo); a dos marcos é cor-de-rosa
 	Coin = {
 		Size = 1.9,

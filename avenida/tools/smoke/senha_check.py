@@ -29,6 +29,8 @@ CLIENT = ("CodeGame", "NoteRain")
 SERVER = ("Registry", "Models", "Swaps", "RateLimit", "NoteRain", "DailyCode")
 FAKE_STORE = ('game:GetService("DataStoreService")', "(_G.Tela.Store :: any)")
 SIGNS = ("Coxinha", "Pastel", "Pombo", "Diamante", "Chave", "Colher", "Mascara", "Nota")
+# o salão de mentira, para os porquinhos em cima do cofre (CodeHome): só o sinal e o quadro dele
+HALL = "return { Changed = _G.Tela.HomeChanged, Frame = function() return _G.Tela.HomeFrame end, Now = function() return nil end }"
 LABELS = ("Corpo", "Barriga", "OrelhaE", "OrelhaD", "OlhoE", "OlhoD", "Focinho", "Cartola", "Monoculo", "Rabo", "Placa", "Janela1", "Janela2", "Janela3", "Janela4")
 
 
@@ -74,7 +76,7 @@ def build_script():
     icons = [n for n in screens_check.icons_without_id() if not n.startswith("Senha")]
     if "--desenhos" in sys.argv:
         icons += ["Senha" + n for n in SIGNS]
-    client = [(n, cofrao_ui_check.client_source(n)) for n in names]
+    client = [(n, cofrao_ui_check.client_source(n)) for n in (*names, "CodeHome") if n != "HomeInside"] + [("HomeInside", HALL)]
     for name, text in sources + client:
         if "GetDataStore(" in text.replace("_G.Tela.Store :: any):GetDataStore(", ""):
             raise SystemExit(f"o {name} ainda fala com o DataStore de verdade: nada foi enviado")
@@ -164,6 +166,7 @@ _G.Tela = {
 	StarterGui = { SetCoreGuiEnabled = function() end, SetCore = function() end },
 }
 local T = _G.Tela
+T.HomeChanged, T.HomeFrame = signal(), CFrame.new(300, 260, 300) * CFrame.Angles(0, math.rad(37), 0)
 local serverRemote = {} -- o Game/DailyCode põe o OnServerInvoke aqui
 local mute = false -- a rede caiu: o servidor não responde
 local asks = 0
@@ -366,18 +369,18 @@ local ok, err = xpcall(function()
 		local tree = { class = "ScreenGui", name = "Tela", children = {} }
 		local belly = { class = "Frame", name = "Barriga", pos = { 0, 0, 0, 0 }, size = { 1, 0, 1, 0 }, z = 1, children = {} }
 		for i = 1, C.Slots do
-			local half = C.Life.Window / 2
-			local a_, b_ = onScreen(Vector3.new(C.Windows[i] + half, C.Life.WindowY + half, -2)), onScreen(Vector3.new(C.Windows[i] - half, C.Life.WindowY - half, -2))
-			local card = FX.Folder():FindFirstChild("CodeWindow" .. i).Gui.Card
+			local glass = FX.Folder():FindFirstChild("CodeWindow" .. i) -- (na cena, ela balança com a barriga)
+			local half, card = glass.Size.X / 2, glass.Gui.Card
+			local a_, b_ = onScreen(frame:PointToObjectSpace((glass.CFrame * CFrame.new(half, half, 0)).Position)), onScreen(frame:PointToObjectSpace((glass.CFrame * CFrame.new(-half, -half, 0)).Position))
 			table.insert(belly.children, { class = "Frame", name = "Janela" .. i, pos = { a_[1], 0, a_[2], 0 }, size = { b_[1] - a_[1], 0, b_[2] - a_[2], 0 }, z = 1,
-				children = { thin(round(dump(card)), (b_[2] - a_[2]) * view.Y / (C.Life.Window * 120)) } })
+				children = { thin(round(dump(card)), (b_[2] - a_[2]) * view.Y / (half * 240)) } })
 		end
-		if not act then table.insert(tree.children, belly) end
+		table.insert(tree.children, belly)
 		for i, g in guis do table.insert(tree.children, { class = "Frame", name = g.Name, pos = { 0, 0, 0, 0 }, size = { 1, 0, 1, 0 }, z = i + 1, children = round(dump(g)).children or {} }) end
 		local function solids(from, most)
 			local rows = {}
 			for _, d in if from then from:GetDescendants() else {} do
-				if d:IsA("BasePart") and d.Transparency < 1 and #rows < most then
+				if d:IsA("BasePart") and d.Transparency < 1 and d.LocalTransparencyModifier < 1 and #rows < most then
 					local mesh = d:FindFirstChildOfClass("SpecialMesh")
 					local kind = if mesh and mesh.MeshType == Enum.MeshType.Sphere then 6 elseif d:IsA("Part") and d.Shape == Enum.PartType.Cylinder then 2 elseif d:IsA("Part") and d.Shape == Enum.PartType.Ball then 0 else 1
 					table.insert(rows, { kind, { frame:ToObjectSpace(d.CFrame):GetComponents() }, { d.Size.X, d.Size.Y, d.Size.Z }, tonumber(d.Color:ToHex(), 16), d.Material.Name, d.Transparency })
@@ -658,6 +661,54 @@ local ok, err = xpcall(function()
 	r.home3 = settled()
 	r.warned = {}
 	Pig.Rest()
+
+	-- 11) os porquinhos em cima do cofre da casa: nada, a coleção começando, tudo, e o modelo do Blender no lugar das peças
+	local Layout = require(Shared.HomeLayout)
+	local plot = Workspace:WaitForChild("Plots"):WaitForChild("Plot1")
+	local before = plot:GetAttribute("CodePig")
+	plot:SetAttribute("CodePig", nil)
+	require(Client.CodeHome).Start()
+	local function shelf()
+		local list, hall = {}, Workspace:FindFirstChild("AvenidaCodeHome")
+		for _, one in if hall then hall:GetChildren() else {} do
+			local low, high, color, front, count = math.huge, -math.huge, nil, nil, 0
+			for _, d in one:GetDescendants() do
+				if d:IsA("BasePart") then
+					local at = T.HomeFrame:PointToObjectSpace(d.Position)
+					local half = if d.Shape == Enum.PartType.Cylinder then d.Size.X / 2 else d.Size.Y / 2
+					low, high, count = math.min(low, at.Y - half), math.max(high, at.Y + half), count + 1
+					if string.match(d.Name, "^Corpo") then color = d.Color:ToHex() end
+					if string.match(d.Name, "^Claro") or string.match(d.Name, "^Focinho") then front = at.Z - T.HomeFrame:PointToObjectSpace(one:GetPivot().Position).Z end
+				end
+			end
+			list[one.Name] = { low - Layout.Pigs[one.Name].Y, high - low, color, front, count }
+		end
+		return if hall then list else "sem pasta"
+	end
+	local function hex(c) return Color3.fromRGB(c[1], c[2], c[3]):ToHex() end
+	T.HomeChanged:Fire(1, true)
+	task.wait(0.1)
+	r.pigs = { next(shelf()) == nil }
+	plot:SetAttribute("CodePig", "Bronze")
+	task.wait(0.1)
+	r.pigs[2] = shelf()
+	plot:SetAttribute("CodePig", "Ouro")
+	local small = Instance.new("Model")
+	small.Name = "Porquinho"
+	for _, row in { { "Corpo_FFC634_Metal", 0, 0.9, 0, 1.7 }, { "Focinho_E9A0B4", 0, 1.1, -0.5, 0.2 }, { "Pivot", 0, 0, 0, 0.05 } } do
+		local part = Instance.new("Part")
+		part.Name, part.Anchored, part.Size, part.CFrame, part.Parent = row[1], true, Vector3.one * row[5], CFrame.new(5, 5, 5) * CFrame.new(row[2], row[3], row[4]), small
+	end
+	small.Parent = models
+	T.HomeChanged:Fire(1, false)
+	task.wait(0.1)
+	r.pigs[3] = shelf()
+	T.HomeChanged:Fire(1, true)
+	task.wait(0.1)
+	r.pigs[4] = shelf()
+	r.pigs[5] = { hex(C.Pigs.Bronze), hex(C.Pigs.Prata), hex(C.Pigs.Ouro), hex(C.Pigs.Shadow) }
+	T.HomeChanged:Fire(1, false)
+	plot:SetAttribute("CodePig", before)
 end, debug.traceback)
 if pump then pump:Disconnect() end
 if not ok then out.err = tostring(err) end
@@ -755,7 +806,7 @@ def check(result):
     ca = pick("calm", 2)
     row(near(ca[0], 0, 0.02), f"com menos movimento o corpo não treme ({ca})")
     g = pick("gift", 5)
-    row(g[0] is True and g[1] == "7 COFRES ABERTOS!" and g[2] == "PORQUINHO DE BRONZE NO SEU SALÃO" and (g[3] or 0) >= 1 and g[4] == 2, f"o marco dos 7: o porquinho de bronze ({g})")
+    row(g[0] is True and g[1] == "7 COFRES ABERTOS!" and g[2] == "PORQUINHO DE BRONZE\nNO SEU SALÃO" and (g[3] or 0) >= 1 and g[4] == 2, f"o marco dos 7: o porquinho de bronze ({g})")
     row(pick("knocked", 1)[0] is True, "uma pancada no meio devolve tudo")
     re_ = pick("refused", 3)
     row(all(bool(v) and v[0] is True and v[1] for v in re_), f"no tutorial, com malote ou perseguido, nem abre, e diz por quê ({re_})")
@@ -764,7 +815,14 @@ def check(result):
     mo = get("model") or {}
     still = [k for k in ("Barriga", "OrelhaE", "OrelhaD", "OlhoE", "OlhoD", "Focinho", "Cartola", "Rabo") if mo.get(k, 0) < 0.02]
     row(not still and near(get("pedestal"), 0, 0.001) and near(mo.get("Placa"), 0, 0.001), f"no modelo todas as peças do contrato mexem, e o pedestal e a plaquinha ficam (paradas: {still}; pedestal {get('pedestal')})")
-    noise = [m["text"][:260] for m in result.get("logs", []) if re.search(r"DailyCode|Code(Game|Pig|Screen|Sign|Rules)|ClientCheck|\[FX\]|Cutscenes|NoteRain", m["text"]) and "de mentira" not in m["text"]]
+    h = pick("pigs", 5)
+    tint = h[4] or [None] * 4
+    a, b = h[1] if isinstance(h[1], dict) else {}, h[3] if isinstance(h[3], dict) else {}
+    row(h[0] is True and h[2] == "sem pasta", "o salão sem porquinho não tem nada em cima do cofre, e fora do salão tudo some")
+    row(sorted(a) == ["Bronze", "Ouro", "Prata"] and [a[n][2] for n in ("Bronze", "Prata", "Ouro")] == [tint[0], tint[3], tint[3]], f"com o de bronze, os outros dois são sombra ({ {n: v[2] for n, v in a.items()} })")
+    row(bool(a) and all(near(v[0], 0, 0.03) and 1.8 < v[1] < 2.6 and (v[3] or 0) > 0.3 and v[4] == 16 for v in a.values()), f"em peças: em pé no tampo, virados para a porta ({a})")
+    row(sorted(b) == ["Bronze", "Ouro", "Prata"] and [b[n][2] for n in ("Bronze", "Prata", "Ouro")] == tint[:3] and all(near(v[0], 0.05, 0.05) and (v[3] or 0) > 0.3 and v[4] == 2 for v in b.values()), f"com o de ouro, os três na cor deles, no modelo do Blender ({b})")
+    noise = [m["text"][:260] for m in result.get("logs", []) if re.search(r"DailyCode|Code(Game|Pig|Screen|Sign|Rules|Home)|ClientCheck|\[FX\]|Cutscenes|NoteRain", m["text"]) and "de mentira" not in m["text"]]
     row(not noise, f"nenhum erro nem aviso dos nossos módulos {noise[:4] if noise else ''}")
     return lines, bad
 

@@ -843,17 +843,33 @@ return function(t)
 		t.eq(next((Rules.Pose("Nada", 0.3))), nil, "cena que não existe: parado")
 	end
 
-	-- a câmera: a faixa do porco cai inteira em cima das teclas (ou do lado do cartão), no celular deitado, no computador e em pé
-	for _, screen in { { 812, 375 }, { 1280, 720 }, { 1920, 1080 }, { 667, 375 }, { 1024, 768 }, { 375, 812 }, { 768, 1024 } } do
-		local tall = screen[2] > screen[1]
-		for _, room in if tall then { C.View.Tall, C.View.TallCard } else { C.View.Wide, C.View.Card } do
-			local eye, far, half = Rules.Shot(screen[1] / screen[2], room)
-			local function down(y) -- a altura y do porco, em partes da tela, do alto
-				return (1 - (y - eye) / half) / 2
+	-- a câmera, na conta de verdade (a perspectiva): a faixa do porco cai inteira em cima das teclas, ou no pedaço livre ao lado do cartão (free = a parte da
+	-- largura que sobra), no celular deitado, no computador e em pé; sem encostar nele nem no meio da praça, e nunca rente ao chão
+	for _, screen in { { 812, 375, 0.4 }, { 1280, 720, 0.36 }, { 1920, 1080, 0.36 }, { 667, 375, 0.33 }, { 1024, 768, 0.36 }, { 390, 844 }, { 375, 812 }, { 768, 1024 } } do
+		local aspect, free = screen[1] / screen[2], screen[3]
+		local name = screen[1] .. "x" .. screen[2]
+		for k, room in if free then { C.View.Wide, C.View.Card } else { C.View.Tall, C.View.TallCard } do
+			local side = if k == 2 then free else nil
+			local eye, far, turn, tilt = Rules.Shot(aspect, room, side)
+			local lens = math.tan(math.rad(C.View.Lens / 2))
+			local function seen(x, y) -- onde o ponto da frente dele aparece: de 0 a 1, da esquerda e do alto
+				local right, up, ahead = -x, y - eye, far
+				right, ahead = right * math.cos(turn) - ahead * math.sin(turn), ahead * math.cos(turn) + right * math.sin(turn)
+				up, ahead = up * math.cos(tilt) + ahead * math.sin(tilt), ahead * math.cos(tilt) - up * math.sin(tilt)
+				return 0.5 + right / ahead / lens / aspect / 2, 0.5 - up / ahead / lens / 2
 			end
-			t.check(down(C.View.High) >= room.Roof - 0.001 and down(C.View.Low) <= room.Floor + 0.001, "o porco cabe em " .. screen[1] .. "x" .. screen[2])
-			t.check(half * screen[1] / screen[2] >= C.View.Side - 0.001, "e de lado também")
-			t.check(far > 6 and far < 20, "sem encostar nele nem no chafariz: " .. far)
+			for _, x in { -2.53, 0, 2.53 } do
+				local left, top = seen(x, C.View.High)
+				local _, low = seen(x, C.View.Low)
+				t.check(left > 0 and left < (side or 1), name .. ": de lado ele cabe: " .. left)
+				if x == 0 or not side then
+					t.check(top >= room.Roof - 0.001 and low <= room.Floor + 0.001, name .. ": em pé ele cabe: " .. top .. " a " .. low)
+				end
+			end
+			t.check(far > 6 and far <= C.View.Far, name .. ": nem em cima dele nem no meio da praça: " .. far)
+			t.check(eye > 2, name .. ": a câmera não fica rente ao chão: " .. eye)
+			t.check(tilt >= 0 and tilt < math.rad(16), name .. ": quase de frente para as janelas")
+			t.check((turn > 0) == (side ~= nil), name .. ": só vira de lado para dar lugar ao cartão")
 		end
 	end
 
@@ -876,6 +892,39 @@ return function(t)
 			t.check(not Rules.InBed(at(45 * k, 22)), "entre dois canteiros")
 			t.check(not Rules.InBed(at(22.5 + 45 * k, 26)), "atrás dele")
 		end
+	end
+
+	-- os porquinhos em cima do cofre da casa: os que ela ganhou e, depois do primeiro, a sombra dos que faltam
+	do
+		local function shelf(best)
+			local words = {}
+			for _, one in Rules.Shelf(best) do
+				table.insert(words, one.Pig .. (if one.Got then "+" else "-"))
+			end
+			return table.concat(words, " ")
+		end
+		t.eq(shelf(nil), "", "sem marco, nada em cima do cofre")
+		t.eq(shelf("Nada"), "", "nome que não existe: nada")
+		t.eq(shelf("Bronze"), "Bronze+ Prata- Ouro-", "com 7 cofres")
+		t.eq(shelf("Prata"), "Bronze+ Prata+ Ouro-", "com 30")
+		t.eq(shelf("Ouro"), "Bronze+ Prata+ Ouro+", "com 60")
+		local Layout = t.require("ReplicatedStorage/Shared/HomeLayout")
+		local top = Layout.Stage.Top + 3.35 * Layout.Vault.Scale -- o tampo do cofre (o modelo Cofre: 3,35 do pé ao tampo, com o pé do HomeInside)
+		local half, deep = 1.6 * Layout.Vault.Scale, 1.2 * Layout.Vault.Scale
+		local places = {}
+		for _, one in Rules.Shelf("Ouro") do
+			local at = Layout.Pigs[one.Pig]
+			local wide = 0.6 * at.Scale
+			t.check(math.abs(at.Y - top) < 0.03, one.Pig .. ": em pé no tampo do cofre")
+			t.check(math.abs(at.X - Layout.Vault.X) + wide < half and math.abs(at.Z - Layout.Vault.Z) + wide < deep, one.Pig .. ": inteiro em cima dele")
+			t.check(at.Y + 1.76 * at.Scale < Layout.Room.H - 6, one.Pig .. ": longe do teto")
+			for _, other in places do
+				t.check(math.abs(at.X - other[1]) > wide + other[2] + 0.2, one.Pig .. ": sem encostar no vizinho")
+			end
+			table.insert(places, { at.X, wide })
+			t.eq(#C.Pigs[one.Pig], 3, one.Pig .. ": tem a cor dele")
+		end
+		t.check(Layout.Pigs.Ouro.X == Layout.Vault.X and Layout.Pigs.Ouro.Scale > Layout.Pigs.Prata.Scale, "o de ouro é o do meio, e o maior")
 	end
 
 	-- o campo do save, no padrão do Data, e quem liga o quê

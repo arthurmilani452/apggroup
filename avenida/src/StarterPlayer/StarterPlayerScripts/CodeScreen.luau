@@ -82,6 +82,14 @@ local function words(parent: Instance, name: string, x: number, y: number, w: nu
 	return UI.label(all)
 end
 
+-- o botão com folga dos dois lados do texto (a letra é larga)
+local function press(props: { [string]: any }, text: string, act: () -> ()): (TextButton, TextLabel)
+	local button, label = UI.button(props, text, act)
+	label.Size -= UDim2.fromOffset(26, 4)
+	label.Position += UDim2.fromOffset(13, 2)
+	return button, label
+end
+
 -- os cofres abertos e o próximo prêmio: a barra vai do marco que passou ao que vem
 local function progress(state: Rules.State): (number, string)
 	local goal = state.Next
@@ -113,7 +121,7 @@ function CodeScreen.Build(gui: ScreenGui, acts: { [string]: (...any) -> () }): a
 	local handle: any = {}
 	local root = UI.create("Frame", { Name = "Code", BackgroundTransparency = 1, Skin = false, Parent = gui })
 	local scale = UI.autoScale(root)
-	local W, H, tall = 1280, 720, false
+	local W, H, tall, free = 1280, 720, false, 0.36
 
 	-- embaixo: as teclas, as vagas e os dois botões
 	local bottom = UI.create("Frame", { Name = "Bottom", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Skin = false, ZIndex = 3, Parent = root })
@@ -140,8 +148,8 @@ function CodeScreen.Build(gui: ScreenGui, acts: { [string]: (...any) -> () }): a
 			acts.Slot(i)
 		end)
 	end
-	local erase = UI.button({ Name = "Erase", Size = UDim2.fromOffset(M.Erase, 80), BackgroundColor3 = VELVET, ZIndex = 3, Parent = bottom }, Locale.T("CODE_ERASE"), acts.Erase)
-	local try, tryText = UI.button({ Name = "Try", Size = UDim2.fromOffset(M.Try, 92), BackgroundColor3 = C.Buy, ZIndex = 3, Parent = bottom }, Locale.T("CODE_TRY"), acts.Try)
+	local erase = press({ Name = "Erase", Size = UDim2.fromOffset(M.Erase, 80), BackgroundColor3 = VELVET, ZIndex = 3, Parent = bottom }, Locale.T("CODE_ERASE"), acts.Erase)
+	local try, tryText = press({ Name = "Try", Size = UDim2.fromOffset(M.Try, 92), BackgroundColor3 = C.Buy, ZIndex = 3, Parent = bottom }, Locale.T("CODE_TRY"), acts.Try)
 
 	-- o recado
 	local note = UI.create("Frame", { Name = "Note", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(100, 46), BackgroundColor3 = NAVY_DEEP, BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, ZIndex = 5, Skin = false, Parent = bottom }, { UI.corner(23) })
@@ -179,7 +187,7 @@ function CodeScreen.Build(gui: ScreenGui, acts: { [string]: (...any) -> () }): a
 
 	local exit = UI.bare({ Name = "Close", AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(80, 80), ZIndex = 20, Parent = root }, if AssetIds.toy_xis then "" else "X", acts.Close)
 	Toy.Image(exit, "X", "toy_xis", { Size = UDim2.fromScale(1, 1), ZIndex = 21 })
-	local skip = UI.button({ Name = "Skip", AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(196, 80), BackgroundColor3 = C.Gray, Visible = false, ZIndex = 20, Parent = root }, Locale.T("TITLE_SKIP"), acts.Skip)
+	local skip = press({ Name = "Skip", AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(196, 80), BackgroundColor3 = C.Gray, Visible = false, ZIndex = 20, Parent = root }, Locale.T("TITLE_SKIP"), acts.Skip)
 	local card: Frame? = nil
 	local fitCard: (() -> ())? = nil
 	local staged, carded = false, false
@@ -331,6 +339,11 @@ function CodeScreen.Build(gui: ScreenGui, acts: { [string]: (...any) -> () }): a
 		end
 	end
 
+	-- a parte da largura da tela que sobra para o porco, à esquerda do cartão
+	function handle.Free(): number
+		return free
+	end
+
 	function handle.First(): GuiObject
 		local done = card and card:FindFirstChild("Done", true)
 		return if done and done:IsA("GuiObject") then done else keys[1]
@@ -352,7 +365,7 @@ function CodeScreen.Build(gui: ScreenGui, acts: { [string]: (...any) -> () }): a
 		Toy.Plate(paper, BLUE, 1)
 		Toy.Sign(paper, Locale.T("CODE_TITLE"), BLUE, UDim2.fromOffset(cw / 2, 6), 74, cw - 80, 12)
 		-- os quadradinhos, sem os desenhos: dá para mostrar para os amigos sem contar a senha
-		local foot = ch - 190
+		local foot = ch - 206
 		local head, room = 62, foot - 62 - 14
 		local count = math.max(1, #state.Tries)
 		local side = math.min(74, room / count - 8)
@@ -409,24 +422,26 @@ function CodeScreen.Build(gui: ScreenGui, acts: { [string]: (...any) -> () }): a
 		story.Position, story.Size = UDim2.fromOffset(x, head + math.max(0, (room - y) / 2)), UDim2.fromOffset(wide, y)
 		-- embaixo: o que vem amanhã
 		box(paper, "Line", 36, foot, cw - 72, 4, BLUE, 2, 10).BackgroundTransparency = 0.6
-		words(paper, "Total", 40, foot + 16, 70, 58, SceneKit.Money(state.Total), { TextColor3 = GOLD, StrokeThickness = 4, ZIndex = 11 })
-		UI.label({ Name = "TotalName", Position = UDim2.fromOffset(120, foot + 16), Size = UDim2.fromOffset(cw / 2 - 130, 24), Text = Locale.T("CODE_TOTAL"), Font = UI.NumberFont, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = INK, StrokeThickness = 0, ZIndex = 11, Parent = paper })
+		words(paper, "Total", 40, foot + 14, 70, 58, SceneKit.Money(state.Total), { TextColor3 = GOLD, StrokeThickness = 4, ZIndex = 11 })
+		UI.label({ Name = "TotalName", Position = UDim2.fromOffset(120, foot + 12), Size = UDim2.fromOffset(cw / 2 - 130, 24), Text = Locale.T("CODE_TOTAL"), Font = UI.NumberFont, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = INK, StrokeThickness = 0, ZIndex = 11, Parent = paper })
 		local share, text = progress(state)
-		local _, pour = Toy.Tube(paper, { Name = "Bar", Position = UDim2.fromOffset(118, foot + 44), Size = UDim2.fromOffset(cw / 2 - 130, 30), ZIndex = 11 }, C.Gain)
+		local _, pour = Toy.Tube(paper, { Name = "Bar", Position = UDim2.fromOffset(118, foot + 38), Size = UDim2.fromOffset(cw / 2 - 130, 30), ZIndex = 11 }, C.Gain)
 		pour(share)
-		UI.label({ Name = "Left", Position = UDim2.fromOffset(36, foot + 80), Size = UDim2.fromOffset(cw / 2 - 40, 26), Text = text, Font = UI.NumberFont, TextColor3 = BLUE, StrokeThickness = 0, ZIndex = 11, Parent = paper })
+		UI.label({ Name = "Left", Position = UDim2.fromOffset(118, foot + 72), Size = UDim2.fromOffset(cw / 2 - 130, 50), Text = text, TextWrapped = true, Font = UI.NumberFont, TextColor3 = BLUE, StrokeThickness = 0, ZIndex = 11, Parent = paper })
 		local h, m = Rules.Clock(state.Left)
-		words(paper, "Fresh", cw / 2 + 10, foot + 18, cw / 2 - 46, 36, Locale.T("CODE_NEW_IN", { h = h, m = m }), { TextColor3 = INK, StrokeThickness = 0, ZIndex = 11 })
+		words(paper, "Fresh", cw / 2 + 10, foot + 22, cw / 2 - 46, 36, Locale.T("CODE_NEW_IN", { h = h, m = m }), { TextColor3 = INK, StrokeThickness = 0, ZIndex = 11 })
 		local many = world(state)
 		if many then
-			UI.label({ Name = "World", Position = UDim2.fromOffset(cw / 2 + 10, foot + 60), Size = UDim2.fromOffset(cw / 2 - 46, 26), Text = many, Font = UI.NumberFont, TextColor3 = INK, StrokeThickness = 0, ZIndex = 11, Parent = paper })
+			UI.label({ Name = "World", Position = UDim2.fromOffset(cw / 2 + 10, foot + 66), Size = UDim2.fromOffset(cw / 2 - 46, 26), Text = many, Font = UI.NumberFont, TextColor3 = INK, StrokeThickness = 0, ZIndex = 11, Parent = paper })
 		end
-		UI.button({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 22), Size = UDim2.fromOffset(360, 82), BackgroundColor3 = if money then C.Buy else C.Blue, ZIndex = 13, Parent = paper }, Locale.T(if money then "CODE_COINS" else "CODE_BYE"), acts.Done)
+		press({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 26), Size = UDim2.fromOffset(390, if tall then 98 else 84), BackgroundColor3 = if money then C.Buy else C.Blue, ZIndex = 13, Parent = paper }, Locale.T(if money then "CODE_COINS" else "CODE_BYE"), acts.Done)
 		fitCard = function()
 			local k = math.min(1, (W - 24) / cw, (H - 90) / ch)
 			local fit = paper:FindFirstChild("Fit") :: UIScale? or UI.create("UIScale", { Name = "Fit", Parent = paper })
 			fit.Scale = k
-			paper.Position = if tall then UDim2.fromOffset(W / 2, H - M.Edge - 24 - ch * k / 2) else UDim2.fromOffset(math.min(W * 0.675, W - cw * k / 2 - 20), H / 2)
+			local middle = if tall then W / 2 else math.min(W * 0.675, W - cw * k / 2 - 20)
+			paper.Position = UDim2.fromOffset(middle, if tall then H - M.Edge - 24 - ch * k / 2 else H / 2)
+			free = (middle - cw * k / 2 - 10) / W
 		end
 		fitCard()
 	end

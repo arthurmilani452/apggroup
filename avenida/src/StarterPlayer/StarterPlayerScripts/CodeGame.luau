@@ -103,21 +103,20 @@ local function shot(o: Open): (CFrame?, number?)
 	local tall = aspect < 1
 	local calm = UI.lessMotion()
 	local u = if o.carded then (if calm then 1 else smooth((os.clock() - o.carded) / V.Turn)) else 0
-	local eye, far = Rules.Shot(aspect, if tall then V.Tall else V.Wide)
+	local eye, far, turn, tilt = Rules.Shot(aspect, if tall then V.Tall else V.Wide)
 	if u > 0 then -- o cartão entra de um lado: o porco vai para o outro (em pé, ele sobe)
-		local eye2, far2 = Rules.Shot(aspect, if tall then V.TallCard else V.Card)
-		eye, far = eye + (eye2 - eye) * u, far + (far2 - far) * u
+		local eye2, far2, turn2, tilt2 = Rules.Shot(aspect, if tall then V.TallCard else V.Card, if tall then nil else o.screen.Free())
+		eye, far, turn, tilt = eye + (eye2 - eye) * u, far + (far2 - far) * u, turn + (turn2 - turn) * u, tilt + (tilt2 - tilt) * u
 	end
-	local turn = if tall then 0 else math.atan(2 * V.Aside * math.tan(math.rad(V.Lens / 2)) * aspect) * u
 	local x, y, push = 0, 0, 0
 	if o.boom and not calm then -- o tranco do espirro: treme, e recua até aparecer a chuva de moedas (e o cartão a traz de volta)
 		local t = os.clock() - o.boom
 		local much = 0.22 * math.exp(-5.5 * t)
 		x, y = much * math.sin(t * 47), much * math.cos(t * 39)
-		push = smooth(t / V.Push.Time) * (1 - u)
+		push = smooth(t / V.Push.Time) * (1 - u) * math.clamp((V.Far - far) / V.Push.Back, 0, 1) -- (em pé ela já está longe)
 	end
 	local at = CFrame.new(x, eye + y + V.Push.Up * push, V.Front - far - V.Push.Back * push) * CFrame.Angles(0, math.pi - turn, 0) -- de frente para ele
-		* CFrame.Angles(-math.rad(V.Push.Tilt) * push, 0, 0)
+		* CFrame.Angles(-tilt - math.rad(V.Push.Tilt) * push, 0, 0)
 	return CodePig.Frame() * at, V.Lens
 end
 
@@ -165,12 +164,24 @@ local function veil(o: Open)
 			local character = other.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local at = if root and root:IsA("BasePart") then frame:PointToObjectSpace(root.Position) else nil
-			if character and (other == player or (at and math.abs(at.X) < 6 and at.Z < 2 and at.Z > -16)) then
+			if character and (other == player or (at and math.abs(at.X) < 6 and at.Z < 2 and at.Z > V.Front - V.Far)) then
 				for _, d in character:GetDescendants() do
 					if d:IsA("BasePart") or d:IsA("Decal") or (d:IsA("BillboardGui") and (d.Enabled or o.hidden[d] ~= nil)) then
 						o.hidden[d] = true
 					end
 				end
+			end
+		end
+	end
+	-- com o cartão aberto, a moeda que caiu colada na câmera vira um prato gigante na frente dele
+	local rain = o.carded and Workspace:FindFirstChild("AvenidaNoteRain")
+	local eye = Workspace.CurrentCamera.CFrame.Position
+	for _, coin in if rain then rain:GetChildren() else {} do
+		local body = coin:FindFirstChildWhichIsA("BasePart")
+		local close = body ~= nil and (body.Position - eye).Magnitude < V.Close
+		for _, d in if coin:IsA("Model") then coin:GetDescendants() else {} do
+			if d:IsA("BasePart") and (close or o.hidden[d] ~= nil) then
+				o.hidden[d] = close
 			end
 		end
 	end

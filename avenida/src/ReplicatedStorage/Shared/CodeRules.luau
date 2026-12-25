@@ -18,11 +18,12 @@
 	                                            { Marks, N, Won, Over, Near, Minutes, Extra, Mark?, Pig? } (Extra = os minutos dos marcos; Pig = o
 	                                            porquinho que ela acabou de ganhar). Não valeu: nil e o motivo ("Day", "Over", "Same")
 	  CodeRules.Next(total) / Pig(total)     -> o próximo marco { At, Left, Minutes, Pig? }, ou nil / o melhor porquinho que ela já tem, ou nil
+	  CodeRules.Shelf(best)                  -> os porquinhos em cima do cofre da casa, na ordem dos marcos: { Pig, Got }; Got = false é a sombra do que falta
 	  CodeRules.Money(minutes, income, zone) -> dólares inteiros: minutos da máquina dela, com piso pela zona da arma
 	  CodeRules.State(save, day, code, now, world) -> tudo que a tela pode saber. A senha só entra depois do fim. Não mexe no save
 	  CodeRules.InBed(x, z)                  -> o ponto da praça cai dentro de um canteiro? (as moedas do espirro não caem nas flores)
 	  CodeRules.Known(tries)                 -> o que já se sabe de cada desenho: a melhor cor que ele teve (as teclas mostram)
-	  CodeRules.Shot(aspect, room)           -> a câmera na barriga do porco: altura, distância e a meia altura do que ela vê, no quadro dele
+	  CodeRules.Shot(aspect, room, free?)    -> a câmera na barriga do porco: altura, distância, e quanto ela vira de lado e para baixo (radianos), no quadro dele
 	  CodeRules.Pose(act, t, calm)           -> o porco no segundo t de Blink, Twitch, Laugh, Gulp ou Sneeze: quanto cada peça gira (graus, no eixo dela) e
 	                                            anda (x, y, z; a frente é -Z), quanto as bochechas encheram e onde está a gota de suor (de 0 a 1)
 	  CodeRules.Length(act)                  -> quanto dura
@@ -220,6 +221,19 @@ function CodeRules.Pig(total: number): string?
 	return best
 end
 
+-- best = o melhor porquinho dela (CodeRules.Pig). Sem nenhum, nada; depois do primeiro, os que faltam viram sombra: é a coleção começando
+function CodeRules.Shelf(best: string?): { { Pig: string, Got: boolean } }
+	local list, got = {}, false
+	for i = #C.Marks, 1, -1 do
+		local pig = C.Marks[i].Pig
+		if pig then
+			got = got or pig == best
+			table.insert(list, 1, { Pig = pig, Got = got })
+		end
+	end
+	return if got then list else {}
+end
+
 -- o caixa da loja grande da zona; zona sem loja aberta (o Centro Financeiro) vale a de antes dela
 local CASH: { number } = {}
 for _, shop in Config.Shops do
@@ -276,12 +290,25 @@ function CodeRules.Known(tries: { Row }): { [number]: number }
 	return best
 end
 
--- a faixa do porco que tem de aparecer (View.Low a View.High) cabe entre o alto da tela e onde começam as teclas (room = partes da altura da tela)
-function CodeRules.Shot(aspect: number, room: { Roof: number, Floor: number }): (number, number, number)
+-- A faixa do porco que tem de aparecer (View.Low a View.High) cabe entre o alto da tela e onde começam as teclas (room = partes da altura da tela). free = a
+-- parte da largura que sobra para ele, da esquerda, com o cartão aberto do lado: a câmera vira até ele ficar no meio desse pedaço, e recua até caber
+function CodeRules.Shot(aspect: number, room: { Roof: number, Floor: number }, free: number?): (number, number, number, number)
 	local V = C.View
-	local half = math.max((V.High - V.Low) / (2 * (room.Floor - room.Roof)), V.Side / aspect)
-	local eye = (V.High + V.Low) / 2 - half * (1 - (room.Roof + room.Floor))
-	return eye, half / math.tan(math.rad(V.Lens / 2)), half
+	local lens = math.tan(math.rad(V.Lens / 2))
+	local tall, middle = V.High - V.Low, (V.High + V.Low) / 2
+	local turn, far = 0, V.Side / (lens * aspect)
+	if free then
+		local a, b = math.atan(lens * aspect), math.atan(lens * aspect * (1 - 2 * free))
+		turn, far = (a + b) / 2, V.Side / math.tan((a - b) / 2)
+	end
+	far = math.max(far, tall / (2 * (room.Floor - room.Roof)) / lens / math.cos(turn))
+	local eye = middle - far * math.cos(turn) * lens * (1 - (room.Roof + room.Floor))
+	if eye >= V.Least then
+		return eye, far, turn, 0
+	end
+	-- ficaria rente ao chão (em pé, com o cartão): fica na altura do meio dele e olha para baixo
+	local top, low = math.atan(lens * (1 - 2 * room.Roof)), math.atan(lens * (1 - 2 * room.Floor))
+	return middle, math.max(far, tall / 2 / math.tan((top - low) / 2)), turn, (top + low) / 2
 end
 
 ---------------------------------------------------------------------

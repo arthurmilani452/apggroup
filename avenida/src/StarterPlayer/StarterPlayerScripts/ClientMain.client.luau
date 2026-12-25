@@ -1197,4 +1197,10 @@ task.spawn(function()
 	if not ok then
 		warn("[ClientMain] CodeGame falhou:", err)
 	end
+	ok, err = pcall(function() -- os porquinhos que ela ganhou, em cima do cofre da casa
+		(require(script.Parent:WaitForChild("CodeHome")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] CodeHome falhou:", err)
+	end
 end)

@@ -27,6 +27,13 @@ local HomeLayout = {
 	-- a oficina do Zé Gazua (as malas trancadas; o modelo MalaBancada), à esquerda de quem entra: a origem no piso, no meio da frente dela, que olha para
 	-- o meio do salão, um pouco virada para a porta. Size = { largura, altura, fundo } do que segura o corpo
 	Malas = { X = -9.6, Z = -5.6, Yaw = -94, Size = { 8.1, 11.7, 3.5 } }, -- medido nos modelos: livra as quatro casas por 0,4 (na 3 fica o mastro da rede)
+	-- os porquinhos da senha do dia (Config.DailyCode.Marks), em pé no tampo do cofre, de frente para a porta: Y = o tampo; Scale = vezes o tamanho do
+	-- modelo Porquinho (1,2 x 1,8 x 1,2); Yaw em graus
+	Pigs = {
+		Prata = { X = -2.15, Y = 7.84, Z = -39.3, Scale = 1.12, Yaw = 168 },
+		Ouro = { X = 0, Y = 7.84, Z = -39.3, Scale = 1.35, Yaw = 180 },
+		Bronze = { X = 2.15, Y = 7.84, Z = -39.3, Scale = 1.12, Yaw = 192 },
+	},
 	-- a máquina de dinheiro (Built.Mint), do lado direito: o frame dela no piso; Yaw em graus (a frente dela, +X, olha para o caminho do meio) e
 	-- Scale = vezes o tamanho do modelo
 	Machine = { X = 18.2, Z = -23.5, Yaw = 180, Scale = 0.76 },
