@@ -8,7 +8,8 @@
 	  Cards.Delivered(player, m)       - a entrega na base (Carry): a que veio de uma loja, de noite, conta para o Gato
 	  Cards.Pick(player, desenho)      - o pedido da tela (Remotes.Mark): ok, a chave do aviso. Os cartões dela que já estão na rua trocam junto
 	  Cards.State(player)              - o que a tela mostra (Economy.Snapshot): { Style, Own, Have, Zones }
-	  Cards.Next(player)               - o prêmio mais perto: { Zone? , Avenue, Left, Ids, Money } (nil = as 12 já são dela)
+	  Cards.Next(player)               - o prêmio mais perto: { Zone? , Avenue, Left, Ids, Money? } (nil = as 12 já são dela; sem Money = os de hoje
+	                                     já vieram todos)
 	  Cards.Make(deps)                 - tudo isto com o relógio, as pessoas e os envios de fora (o cards_spec usa uns de mentira)
 	A tela lê os atributos: em Workspace.Map.CardSpots.<porta>, Owner (o UserId), OwnerName, Style e, por último, Stick (a hora do servidor em que o
 	cartão gruda: no futuro, ele está voando); na pasta, King (quem tem as 12: a moldura dourada; 0 = ninguém). Os recados vão pelo Event "Card":
@@ -214,9 +215,14 @@ function Cards.Make(deps: Deps)
 
 	function system.Next(player: any): any
 		local data = dataOf(player)
-		local nxt: any = if data then CardRules.Next(owners, player.UserId, data.Mark, CardRules.Day(deps.Now())) else nil
-		if nxt then
-			nxt.Money = CardRules.Worth(nxt.Zone or "Avenue", Formulas.FarmIncome(data.Farm or 1))
+		if not data then
+			return nil
+		end
+		local day = CardRules.Day(deps.Now())
+		local nxt: any = CardRules.Next(owners, player.UserId, data.Mark, day, data.Weapons)
+		local what = if nxt then nxt.Zone or "Avenue" else nil
+		if what and not CardRules.Paid(data.Mark, day, what) then -- já veio hoje: a tela não promete outro
+			nxt.Money = CardRules.Worth(what, Formulas.FarmIncome(data.Farm or 1))
 		end
 		return nxt
 	end

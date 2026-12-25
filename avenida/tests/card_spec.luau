@@ -179,6 +179,40 @@ return function(t)
 			R.Put(owners, door.Id, ANA)
 		end
 		eq(R.Next(owners, 1, mark(), 100), nil, "a rua inteira é dela")
+		-- a última porta fecha a zona e a avenida juntas: na tela vai o prêmio maior, que está à mesma distância
+		R.Put(owners, "Quiosque", BIA)
+		nxt = R.Next(owners, 1, mark(), 100) :: any
+		eq({ nxt.Zone, nxt.Avenue, nxt.Left, nxt.Ids }, { nil, true, 1, { "Quiosque" } }, "falta uma porta para as 12")
+		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 256 }), 100) :: any
+		eq({ nxt.Zone, nxt.Left }, { 2, 1 }, "a avenida já veio hoje: o que falta é o da Praia")
+	end)
+
+	part("o próximo prêmio é um que a arma dela encara", function()
+		local owners, soco, taco = {}, { Soco = 1 }, { Soco = 1, Chinelo = 1, TacoMadeira = 1, TacoAluminio = 1 }
+		local nxt = R.Next(owners, 1, mark(), 100, soco) :: any
+		eq({ nxt.Zone, nxt.Left }, { 1, 2 }, "quem está começando vai para o Bairro, e não para o Banco")
+		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 1 }), 100, soco) :: any
+		eq({ nxt.Zone, nxt.Left }, { 2, 2 }, "o Bairro já veio hoje: a primeira zona adiante, a Praia")
+		nxt = R.Next(owners, 1, mark(), 100, taco) :: any
+		eq({ nxt.Zone, nxt.Left }, { 6, 1 }, "com a arma do Banco na mão, uma porta só")
+		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 63 }), 100, soco) :: any
+		eq({ nxt.Avenue, nxt.Left }, { true, 12 }, "com as zonas pagas, a rua inteira continua o alvo")
+	end)
+
+	part("a linha do próximo prêmio: só o que ainda paga hoje", function()
+		local owners = {}
+		R.Put(owners, "Pastelaria", ANA)
+		local snap = { Mark = { Zones = 0 }, Weapons = { Soco = 1 } }
+		local line = R.Line(owners, 1, snap, 100, 30, 60) :: any
+		eq({ line.Id, line.Key, line.N, line.Have, line.Need, line.Seconds }, { "Mark1", "MARK_LINE_ONE", 1, 1, 2, 60 }, "falta a Padaria")
+		eq(line.Money, R.Worth(1, 30), "o mesmo prêmio que o servidor paga")
+		eq(line.Ids, { "Padaria" })
+		line = R.Line({}, 1, snap, 100, 30, 60) :: any
+		eq({ line.Id, line.Key, line.N, line.Have, line.Seconds }, { "Mark1", "MARK_LINE_MANY", 2, 0, 120 })
+		line = R.Line(owners, 1, { Mark = { Zones = 63 }, Weapons = { Soco = 1 } }, 100, 30, 60) :: any
+		eq({ line.Id, line.N, line.Need }, { "MarkAvenue", 11, 12 })
+		eq(R.Line(owners, 1, { Mark = { Zones = 319 } }, 100, 30, 60), nil, "os prêmios de hoje já vieram: a linha não promete nada")
+		eq(R.Line(owners, 1, {}, 100, 30, 60), nil, "servidor antigo, sem o cartão")
 	end)
 
 	part("os 12 desenhos, cada um com o feito dele", function()

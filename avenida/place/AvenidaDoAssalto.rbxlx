@@ -4173,7 +4173,8 @@ return CardLook
 	              CardRules.Put(owners, porta, quem) - cola o cartão: { Before = de quem era (só se era de outro), Zone = a zona que ficou inteira dele,
 	                                               Avenue = tem as 12?, Marks = quantas ele tem }; nil = essa porta não existe
 	              CardRules.Count(owners, userId, zona?) / King(owners, zona?) - quantas são dele / quem tem todas (nil = ninguém)
-	              CardRules.Next(owners, userId, mark, dia) - o próximo prêmio mais perto: { Zone? , Avenue, Left, Ids = as portas que faltam }
+	              CardRules.Next(owners, userId, mark, dia, armas?) - o próximo prêmio mais perto: { Zone? , Avenue, Left, Ids = as portas que faltam }.
+	                                               armas = as da pessoa: ele fica entre as zonas que elas encaram
 	  Os prêmios: CardRules.Pay(mark, dia, zona | "Avenue", renda) - marca e devolve o dinheiro; nil = já veio hoje
 	              CardRules.Paid(mark, dia, zona | "Avenue") / Day(agora) - já veio? / o dia de Brasília
 	  Os desenhos: CardRules.Style(id)           - a linha do Config.Card.Styles
@@ -4183,6 +4184,8 @@ return CardLook
 	              CardRules.Bump(mark, conta, n) - soma num contador do Mark.Counts; devolve quanto ficou. Counts() = os que existem
 	  A saída:    CardRules.When(porta, x, z)    - "throw" (já do lado de fora, perto: o cartão voa), "stick" (saiu longe: só aparece) ou nil (lá dentro)
 	  A tela:     CardRules.State(data, dia)     - o que vai no State: { Style, Own, Have, Zones }
+	              CardRules.Line(owners, userId, snap, dia, renda, volta) - o papelzinho para a linha do próximo prêmio (NextRules.Prize), com o State
+	                                               em snap e volta = os segundos de um roubo: "Falta 1 porta: +$3.6K"; nil = os de hoje já vieram
 ]]
 local Config = require(script.Parent.Config)
 local HeistBook = require(script.Parent.HeistBook)
@@ -4377,9 +4380,20 @@ function CardRules.Pay(mark: any, day: number, what: number | string, income: nu
 	return CardRules.Worth(what, income)
 end
 
--- o que falta menos entre os prêmios que ainda não vieram hoje. Empate: onde a pessoa já tem marca, e depois a zona mais perto da praça. Com tudo
+-- a arma dela encara todas as portas da zona? (sem saber as armas: sim)
+local function ready(zone: number, weapons: any?): boolean
+	for _, id in CardRules.Zone(zone) do
+		if weapons and not HeistBook.Ready(HeistBook.Find(id) :: HeistBook.Heist, weapons) then
+			return false
+		end
+	end
+	return true
+end
+
+-- o que falta menos entre os prêmios que ainda não vieram hoje e que a arma da pessoa encara. Empate: onde ela já tem marca, e depois a zona mais perto
+-- da praça. Nenhum assim: a primeira zona adiante. Se o que falta para a zona é o mesmo que falta para as 12, é o da avenida, que é maior. Com tudo
 -- pago, a rua inteira continua sendo o alvo
-function CardRules.Next(owners: Owners, userId: number, mark: any, day: number): Next?
+function CardRules.Next(owners: Owners, userId: number, mark: any, day: number, weapons: any?): Next?
 	local function missing(zone: number?): { string }
 		local ids = {}
 		for _, door in doors do
@@ -4393,15 +4407,17 @@ function CardRules.Next(owners: Owners, userId: number, mark: any, day: number):
 	if #all == 0 then
 		return nil
 	end
-	local best: Next?, most = nil, -1
+	local best: Next?, most, near = nil, -1, false
 	for _, zone in zoneList do
 		local ids = missing(zone)
-		local mine = CardRules.Total(zone) - #ids
-		if #ids > 0 and not CardRules.Paid(mark, day, zone) and (not best or #ids < best.Left or (#ids == best.Left and mine > most)) then
-			best, most = { Zone = zone, Avenue = false, Left = #ids, Ids = ids }, mine
+		if #ids > 0 and not CardRules.Paid(mark, day, zone) then
+			local mine, can = CardRules.Total(zone) - #ids, ready(zone, weapons)
+			if not best or (can and (not near or #ids < best.Left or (#ids == best.Left and mine > most))) then
+				best, most, near = { Zone = zone, Avenue = false, Left = #ids, Ids = ids }, mine, can
+			end
 		end
 	end
-	if best and (best.Left <= #all or CardRules.Paid(mark, day, "Avenue")) then
+	if best and (best.Left < #all or CardRules.Paid(mark, day, "Avenue")) then
 		return best
 	end
 	return { Zone = nil, Avenue = true, Left = #all, Ids = all }
@@ -4532,6 +4548,23 @@ function CardRules.State(data: any, day: number): { Style: string, Own: { [strin
 		end
 	end
 	return { Style = CardRules.Current(mark), Own = own, Have = have, Zones = marked(mark, day) }
+end
+
+function CardRules.Line(owners: Owners, userId: number, snap: any, day: number, income: number, trip: number): any
+	if type(tableOf(snap).Mark) ~= "table" then
+		return nil
+	end
+	local mark = { Day = day, Zones = snap.Mark.Zones }
+	local nxt = CardRules.Next(owners, userId, mark, day, snap.Weapons)
+	local what: number | string = if nxt then nxt.Zone or "Avenue" else "Avenue"
+	if not nxt or CardRules.Paid(mark, day, what) then
+		return nil
+	end
+	local total = CardRules.Total(nxt.Zone)
+	return {
+		Id = "Mark" .. what, Color = "Blue", Key = if nxt.Left == 1 then "MARK_LINE_ONE" else "MARK_LINE_MANY", N = nxt.Left, Money = CardRules.Worth(what, income),
+		Have = total - nxt.Left, Need = total, Seconds = nxt.Left * trip, Ids = nxt.Ids,
+	}
 end
 
 return CardRules
@@ -29616,6 +29649,8 @@ return {
 		MARK_COUNT = "SUA MARCA: {n} DE {total} PORTAS",
 		MARK_NEXT_ONE = "Só mais uma: {shop}",
 		MARK_NEXT_MANY = "DONO {where}: faltam {n}",
+		MARK_LINE_ONE = "Falta 1 porta: +{money}", -- a linha do próximo prêmio (CardFX.Prize)
+		MARK_LINE_MANY = "Faltam {n} portas: +{money}",
 		MARK_OWN = "DONO {where}",
 		MARK_OWNER = "VOCÊ É DONO {where}!",
 		MARK_AVENUE_ALL = "{name} é DONO DA AVENIDA: as 12 portas!",
@@ -29630,9 +29665,7 @@ return {
 		MARK_USING = "USANDO",
 		MARK_USE = "USAR",
 		MARK_LOCKED = "Esse cartão ainda não é seu!",
-		MARK_PAID = "PAGO HOJE",
 		MARK_ALL_YOURS = "A avenida é toda sua!",
-		MARK_ALL_PAID = "Prêmios de hoje: todos seus!",
 		PROMPT_MARK = "Meu cartão",
 		MARK_ZONE_0 = "DA AVENIDA",
 		MARK_ZONE_1 = "DO BAIRRO",
@@ -30706,6 +30739,8 @@ return {
 		MARK_COUNT = "YOUR MARK: {n} OF {total} DOORS",
 		MARK_NEXT_ONE = "One more: {shop}",
 		MARK_NEXT_MANY = "OWN {where}: {n} to go",
+		MARK_LINE_ONE = "1 door to go: +{money}",
+		MARK_LINE_MANY = "{n} doors to go: +{money}",
 		MARK_OWN = "OWN {where}",
 		MARK_OWNER = "YOU OWN {where}!",
 		MARK_AVENUE_ALL = "{name} OWNS THE AVENUE: all 12 doors!",
@@ -30720,9 +30755,7 @@ return {
 		MARK_USING = "IN USE",
 		MARK_USE = "USE",
 		MARK_LOCKED = "That card isn't yours yet!",
-		MARK_PAID = "PAID TODAY",
 		MARK_ALL_YOURS = "The whole avenue is yours!",
-		MARK_ALL_PAID = "Today's prizes: all yours!",
 		PROMPT_MARK = "My card",
 		MARK_ZONE_0 = "THE AVENUE",
 		MARK_ZONE_1 = "THE SUBURB",
@@ -36265,7 +36298,8 @@ return Bonus
 	  Cards.Delivered(player, m)       - a entrega na base (Carry): a que veio de uma loja, de noite, conta para o Gato
 	  Cards.Pick(player, desenho)      - o pedido da tela (Remotes.Mark): ok, a chave do aviso. Os cartões dela que já estão na rua trocam junto
 	  Cards.State(player)              - o que a tela mostra (Economy.Snapshot): { Style, Own, Have, Zones }
-	  Cards.Next(player)               - o prêmio mais perto: { Zone? , Avenue, Left, Ids, Money } (nil = as 12 já são dela)
+	  Cards.Next(player)               - o prêmio mais perto: { Zone? , Avenue, Left, Ids, Money? } (nil = as 12 já são dela; sem Money = os de hoje
+	                                     já vieram todos)
 	  Cards.Make(deps)                 - tudo isto com o relógio, as pessoas e os envios de fora (o cards_spec usa uns de mentira)
 	A tela lê os atributos: em Workspace.Map.CardSpots.<porta>, Owner (o UserId), OwnerName, Style e, por último, Stick (a hora do servidor em que o
 	cartão gruda: no futuro, ele está voando); na pasta, King (quem tem as 12: a moldura dourada; 0 = ninguém). Os recados vão pelo Event "Card":
@@ -36471,9 +36505,14 @@ function Cards.Make(deps: Deps)
 
 	function system.Next(player: any): any
 		local data = dataOf(player)
-		local nxt: any = if data then CardRules.Next(owners, player.UserId, data.Mark, CardRules.Day(deps.Now())) else nil
-		if nxt then
-			nxt.Money = CardRules.Worth(nxt.Zone or "Avenue", Formulas.FarmIncome(data.Farm or 1))
+		if not data then
+			return nil
+		end
+		local day = CardRules.Day(deps.Now())
+		local nxt: any = CardRules.Next(owners, player.UserId, data.Mark, day, data.Weapons)
+		local what = if nxt then nxt.Zone or "Avenue" else nil
+		if what and not CardRules.Paid(data.Mark, day, what) then -- já veio hoje: a tela não promete outro
+			nxt.Money = CardRules.Worth(what, Formulas.FarmIncome(data.Farm or 1))
 		end
 		return nxt
 	end
@@ -63563,6 +63602,7 @@ return CardArt
 	  CardFX.Owners()                       quem tem cada porta agora: { [porta] = { UserId, Name, Style } } (o CardPanel usa)
 	  CardFX.King()                         o UserId de quem tem as 12 (0 = ninguém)
 	  CardFX.Target(portas)                 a porta para onde a rota leva: a primeira que está aberta agora; sem nenhuma aberta, a primeira
+	  CardFX.Prize(x)                       o papelzinho para a linha do próximo prêmio: NextPrize.Source("Cartao", CardFX.Prize). x = { Snapshot, Pace }
 	  CardFX.Shows()                        o que está na rua agora: { { Id, Drawn, Flying, Visible, Parts } } (as conferências usam)
 	Gráficos leves: sem risco de luz nem poeira, e a plaquinha some mais cedo. Menos movimento: o cartão aparece no lugar, sem voar nem balançar.
 	Quem decide de quem é a porta é o servidor (Game/Cards); aqui só se mostra.
@@ -63578,6 +63618,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local CardRules = require(Shared:WaitForChild("CardRules"))
 local Config = require(Shared:WaitForChild("Config"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
@@ -63709,6 +63750,16 @@ function CardFX.Target(ids: { string }): string
 		end
 	end
 	return ids[1]
+end
+
+function CardFX.Prize(x: any): any
+	local snap = x.Snapshot
+	local income = Formulas.FarmIncome(if type(snap) == "table" then snap.Farm or 1 else 1)
+	local prize = CardRules.Line(CardFX.Owners(), player.UserId, snap, CardRules.Day(os.time()), income, x.Pace.Trip)
+	if prize then
+		prize.Icon = RouteGuide.Icon(CardFX.Target(prize.Ids)) -- o desenho da loja que falta
+	end
+	return prize
 end
 
 ---------------------------------------------------------------------
@@ -64103,7 +64154,7 @@ local says: { [string]: (any) -> () } = {}
 
 function says.Stuck(data)
 	local count = Locale.T("MARK_COUNT", { n = data.Marks, total = data.Total })
-	local mine = { Style = styleNow(), Name = player.DisplayName, Color = C.Blue, Title = count, Text = "", Gold = CardFX.King() == player.UserId, Life = LOOK.Life } :: any
+	local mine = { Style = styleNow(), Name = player.DisplayName, Color = C.Blue, Title = count, Text = RouteGuide.Name(data.Shop), Gold = CardFX.King() == player.UserId, Life = LOOK.Life } :: any
 	local next = data.Next
 	if data.Avenue or data.Zone then
 		mine.Title = Locale.T("MARK_OWNER", { where = Locale.T("MARK_ZONE_" .. tostring(if data.Avenue then 0 else data.Zone)) })
@@ -64115,11 +64166,9 @@ function says.Stuck(data)
 		mine.Text = if next.Left == 1
 			then Locale.T("MARK_NEXT_ONE", { shop = RouteGuide.Name(next.Ids[1]) })
 			else Locale.T("MARK_NEXT_MANY", { where = Locale.T("MARK_ZONE_" .. tostring(next.Zone or 0)), n = next.Left })
-		mine.Money = next.Money
+		mine.Money = next.Money -- nil = os prêmios de hoje já vieram: mostra o que falta, sem prometer dinheiro
 	elseif data.Marks >= data.Total then
 		mine.Text = Locale.T("MARK_ALL_YOURS")
-	else
-		mine.Text = Locale.T("MARK_ALL_PAID")
 	end
 	mine.Press = if next then route(CardFX.Target(next.Ids)) else open
 	notice(mine)
@@ -64279,7 +64328,7 @@ return CardFX
 	    zona; a cor da pessoa onde a marca é dela; dourada a zona inteira dela) e a tira do próximo prêmio: tocar nela traça a rota até a porta que falta;
 	  • os 12 desenhos: tocar num que é dela usa na hora (quem confere é o servidor, Remotes.Mark); tocar num que falta mostra o feito.
 	Nada aqui se compra.
-	  CardPanel.Mount(open, info, act)  a página, no miolo do mural. info = { Mark = State.Mark, Farm = State.Farm }; act = { Go = traça a rota até uma
+	  CardPanel.Mount(open, info, act)  a página, no miolo do mural. info = { Mark, Farm, Weapons }, do State; act = { Go = traça a rota até uma
 	                                    porta e fecha o mural, Pick = pede o desenho ao servidor: devolve ok e a chave do aviso }. Devolve a função
 	                                    update(info), para o State novo (nada é refeito debaixo do dedo)
 	  CardPanel.Focus                   o desenho para mostrar ao abrir (o aviso de cartão novo), ou nil
@@ -64428,7 +64477,7 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 	local money = words(button, "Money", "", 27, tx, 43, 10, { Font = UI.TitleFont, TextXAlignment = LEFT, StrokeThickness = 2.5, TextColor3 = C.Buy })
 	return function(owners: { [string]: any }, info: any)
 		local day = CardRules.Day(os.time())
-		local next = CardRules.Next(owners :: any, player.UserId, { Day = day, Zones = info.Mark.Zones }, day)
+		local next = CardRules.Next(owners :: any, player.UserId, { Day = day, Zones = info.Mark.Zones }, day, info.Weapons)
 		if not next then
 			target = nil
 			top.Text, low.Text, low.TextColor3, money.Visible = Locale.T("MARK_ALL_YOURS"), Locale.T("MARK_OWN", { where = Locale.T("MARK_ZONE_0") }), C.Action, false
@@ -91778,7 +91827,7 @@ local weapons: any = nil
 local missions: any = nil -- State.Missions; sem ele (tutorial, servidor antigo) o celular é só os golpes, sem abas
 local shell: PanelKit.PanelShell? = nil
 local redraw: (() -> ())? = nil -- só com a aba MISSÕES aberta
-local card: any = nil -- { Mark = State.Mark, Farm }: o cartão do ladrão; sem ele, sem a aba
+local card: any = nil -- { Mark = State.Mark, Farm, Weapons }: o cartão do ladrão; sem ele, sem a aba
 local recard: ((any) -> ())? = nil -- só com a aba MEU CARTÃO aberta
 local turn: ((string) -> ())? = nil -- troca a aba do mural aberto
 
@@ -91924,7 +91973,7 @@ function PhonePanel.Update(snapshot: any)
 		if redraw and missions and (before == nil or mark(before) ~= mark(missions)) then
 			redraw()
 		end
-		card = if cardLoaded and type(snapshot.Mark) == "table" then { Mark = snapshot.Mark, Farm = snapshot.Farm } else nil
+		card = if cardLoaded and type(snapshot.Mark) == "table" then { Mark = snapshot.Mark, Farm = snapshot.Farm, Weapons = snapshot.Weapons } else nil
 		if recard and card then
 			recard(card)
 		end
