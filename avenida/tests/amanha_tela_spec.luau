@@ -62,6 +62,22 @@ return function(t)
 		t.eq(table.concat(said, " "), string.format("Night0 Stamp%d Mala%d Noel%d", 12 + gap, 24 + 2 * gap, 36 + 3 * gap), "um por vez")
 	end
 
+	do -- sem o cofre nem o carimbo, quem diz "VOCÊ VOLTOU!" é um cartão pequeno: a mala e o Noel esperam por ele, e quem não tem nada também o vê
+		local q = R.Queue(true)
+		for _, list in { { "Mala", "Noel" }, { "Noel" }, { "Wanted" }, {} } do
+			t.eq(R.Small(R.Next(q, list, 0)), true, "cartão pequeno com " .. #list)
+			t.eq(R.Over(q, list, 0, true), false, "a chegada não acaba antes do VOCÊ VOLTOU!, com " .. #list)
+		end
+		t.eq(R.Small(R.Next(q, { "Stamp", "Noel" }, 0)), false, "com o carimbo, é ele quem diz")
+		t.eq(R.May(q, { "Mala", "Noel" }, "Mala", 0, true), false, "o aviso da mala espera o cartão")
+		t.eq(R.May(q, { "Noel" }, "Noel", 0, true), false, "o do Noel também")
+		t.eq(R.May(q, { "Night", "Noel" }, "Night", 0, true), true, "o cofre da noite não: é ele quem diz")
+		t.eq(R.May(q, { "Noel" }, "Noel", 130, false), true, "a tela não ficou livre a tempo: passou a hora de saudar, e o aviso sai")
+		R.Came(q, "Hello", 5)
+		t.eq(R.Over(q, {}, 4 + gap, false), false, "o respiro do cartão pequeno")
+		t.eq(R.Over(q, {}, 5 + gap, false), true, "e a chegada acaba")
+	end
+
 	-- onde ficam: dentro da tela, fora do meio, e nunca em cima do que se toca ou se lê -----------------------------------------------
 	local cards = {
 		bilhete = { U.Note.W, U.Peek + U.Note.Head + 3 * U.Note.Row + U.Note.Foot }, mala = { U.Case.W, U.Peek + U.Case.H }, volta = { U.Hello.W, U.Peek + U.Hello.H + U.Hello.Line + 12 },

@@ -191,7 +191,7 @@ end
 -- O que cada linha diz
 ---------------------------------------------------------------------
 
-local function when(at: number): string
+local function when(at: number, short: boolean?): string -- short = na faixa, que já diz AMANHÃ no começo: só a hora
 	local now = Workspace:GetServerTimeNow()
 	local moment = math.floor(at)
 	local offset = (DateTime.fromUnixTimestamp(moment) :: any):ToLocalTime()
@@ -201,7 +201,7 @@ local function when(at: number): string
 		shift += if DateTime.fromUniversalTime(offset.Year, offset.Month, offset.Day).UnixTimestamp > DateTime.fromUniversalTime(utc.Year, utc.Month, utc.Day).UnixTimestamp then 86400 else -86400
 	end
 	local w = Rules.When(at, now, shift, Locale.Language())
-	return Locale.T(w.Key, { time = w.Time })
+	return if short and w.Key == "TOMORROW_NEXT" then w.Time else Locale.T(w.Key, { time = w.Time })
 end
 
 -- { título, o resto, a figura na janelinha }
@@ -302,6 +302,15 @@ end
 -- A faixa no pé do quadro de missões: só a figura e o número de cada uma
 ---------------------------------------------------------------------
 
+local function brief(line: Rules.Line): string -- (o prêmio inteiro está escrito no bilhete)
+	if line.Id == "Gift" then
+		return PrizeWords.Line({ NatalScreenRules.Items((line.Gift :: Rules.Gift).Items)[1] })
+	elseif line.Id == "Night" then
+		return Locale.T("TOMORROW_UP_TO", { money = PrizeWords.Money(math.floor(line.Money :: number)) })
+	end
+	return when(line.At :: number, true)
+end
+
 function TomorrowCard.Strip(panel: GuiObject, lines: { Rules.Line }, tall: boolean?): Frame
 	local S = U.Strip
 	local w, h = panel.Size.X.Offset - 2 * S.Side, if tall then S.HTall else S.H
@@ -314,14 +323,13 @@ function TomorrowCard.Strip(panel: GuiObject, lines: { Rules.Line }, tall: boole
 	})
 	local count = #lines
 	for i, line in lines do
-		local _, more, draw = tell(line)
-		local words = if line.Id == "Mala" then when(line.At :: number) elseif line.Id == "Night" then Locale.T("TOMORROW_UP_TO", { money = PrizeWords.Money(math.floor(line.Money :: number)) }) else more
+		local _, _, draw = tell(line)
 		local size = if tall then 38 else 46
 		local step = if tall then (h - 16) / count else (w - head - 14) / count
 		local x, y = if tall then head + size / 2 + 6 else head + (i - 1) * step + size / 2 + 2, if tall then 8 + (i - 0.5) * step else h / 2 - 1
 		draw(window(bar, line.Id, x, y, size))
 		local from, letters = x + size / 2 + 9, if tall then 30 else 27
-		text(bar, line.Id .. "Text", words, from, y - letters / 2, if tall then w - from - 14 else step - size - 18, letters)
+		text(bar, line.Id .. "Text", brief(line), from, y - letters / 2, if tall then w - from - 14 else step - size - 18, letters)
 	end
 	return bar
 end

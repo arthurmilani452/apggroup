@@ -40,7 +40,7 @@ local bornAt = os.clock()
 local parts: { [string]: any } = {}
 local latest: any = nil
 local queue = Rules.Queue(false)
-local known = false -- já chegou um State: sabe se o dia é novo
+local known, back = false, false -- já chegou um State: sabe se o dia é novo; e é a primeira entrada dele
 local noted, waiting = false, false -- o bilhete já apareceu nesta entrada; alguém dos dois cartões está esperando a tela
 
 -- chama a função de uma das partes, se ela existe (a que não carregou é uma tabela vazia)
@@ -102,7 +102,7 @@ end
 local function gate(id: string): any
 	return {
 		May = function(): boolean
-			return not queue.On or Rules.May(queue, order(), id, os.clock())
+			return not queue.On or Rules.May(queue, order(), id, os.clock(), greets())
 		end,
 		-- os avisos pequenos (a missão que ficou guardada): só depois do primeiro
 		Calm = function(): boolean
@@ -150,7 +150,7 @@ local function arrive()
 		task.wait(TICK)
 		local list, now, clear = order(), os.clock(), free()
 		local id = Rules.Next(queue, list, now)
-		if greets() and id ~= "Night" and id ~= "Stamp" then
+		if greets() and Rules.Small(id) then
 			calm = if clear then calm + TICK else 0
 			if calm >= T.Note.Settle then
 				local ok, err = pcall(hello, id)
@@ -165,8 +165,8 @@ local function arrive()
 		head = id
 		if id and stuck >= T.Back.Wait then
 			came(id)
-		elseif id == nil and now >= queue.Free then
-			queue.On = false -- todos já vieram: daqui em diante é um dia como os outros
+		elseif Rules.Over(queue, list, now, greets()) then
+			queue.On = false
 		end
 	end
 end
@@ -199,7 +199,9 @@ end
 local function prize(id: string, now: number): any
 	local one: any = { Id = id, Key = "NEXT_DONE", Have = 1, Need = 1, Seconds = 0, Ready = true }
 	local function call() -- tocou: a vez é dele, e o cartão se abre
-		came(id)
+		if not greets() then -- (o primeiro já vem sozinho, com o "VOCÊ VOLTOU!")
+			came(id)
+		end
 	end
 	if id == "Night" then
 		one.Icon, one.Color, one.What, one.Go = "cofre", "Purple", { "NEXT_NIGHT_NAME" }, call
@@ -222,17 +224,13 @@ local function prize(id: string, now: number): any
 	return one
 end
 
--- na volta, na ordem dela e na frente do resto. Num dia qualquer, só o presente do Noel, se a pessoa ainda não foi buscar
-function Tomorrow.Prizes(x: any): { any }?
-	local on = queue.On
-	if on and queue.First == nil then
-		return nil -- primeiro, o cartão
-	end
+-- na visita da volta, na ordem dela e na frente do resto. Num dia qualquer, só o presente do Noel, se a pessoa ainda não foi buscar
+function Tomorrow.Prizes(x: any): { any }
 	local out = {}
 	for i, id in order() do
-		local one = if on or id == "Noel" then prize(id, x.Now) else nil
+		local one = if back or id == "Noel" then prize(id, x.Now) else nil
 		if one then
-			one.Seconds = if on then i - 10 else 0
+			one.Seconds = if back then (i - 10) * 1000 else 0 -- bem longe um do outro: a linha só troca quando a diferença é clara
 			table.insert(out, one)
 		end
 	end
@@ -306,8 +304,8 @@ function Tomorrow.SetSnapshot(snapshot: any)
 	latest = if type(snapshot) == "table" then snapshot else nil
 	local mine = latest and latest.Tomorrow
 	if type(mine) == "table" and not known then
-		known = true
-		queue = Rules.Queue(mine.Back == true)
+		known, back = true, mine.Back == true
+		queue = Rules.Queue(back)
 		if queue.On then
 			task.spawn(arrive)
 		end

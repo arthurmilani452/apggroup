@@ -12,8 +12,9 @@
 	  TomorrowRules.When(hora, agora, fuso, lingua)   - { Key, Time }: a chave do texto ("hoje às", "amanhã às") e a hora no relógio da pessoa
 	  TomorrowRules.Show(jaViu, segundos, quantas)    - o bilhete pode aparecer sozinho?
 	  TomorrowRules.Arrival(espera)                   - a ordem da chegada: { "Night", "Stamp", "Mala", "Noel", "Wanted" } só com o que há
-	  TomorrowRules.Queue(dia novo?) / Next(fila, ordem, agora) / May(fila, ordem, id, agora) / Came(fila, id, agora)
+	  TomorrowRules.Queue(dia novo?) / Next(fila, ordem, agora) / May(fila, ordem, id, agora, saudando) / Came(fila, id, agora)
 	                                                  - a vez de cada um abrir sozinho: um por vez, com um respiro entre eles
+	  TomorrowRules.Small(id) / Over(fila, ordem, agora, saudando)   - quem dá o "VOCÊ VOLTOU!" é o cartão pequeno? / a chegada acabou?
 ]]
 
 local Config = require(script.Parent.Config)
@@ -197,8 +198,22 @@ function TomorrowRules.Next(queue: Queue, order: { string }, now: number): strin
 	return nil
 end
 
-function TomorrowRules.May(queue: Queue, order: { string }, id: string, now: number): boolean
-	return not queue.On or queue.Came[id] == true or table.find(order, id) == nil or TomorrowRules.Next(queue, order, now) == id
+-- o cofre da noite e o carimbo se abrem com o "VOCÊ VOLTOU!" em cima; sem nenhum dos dois, quem diz isso é um cartão pequeno
+function TomorrowRules.Small(id: string?): boolean
+	return id ~= "Night" and id ~= "Stamp"
+end
+
+-- greeting = o "VOCÊ VOLTOU!" ainda não saiu: a mala e o Noel esperam por ele
+function TomorrowRules.May(queue: Queue, order: { string }, id: string, now: number, greeting: boolean?): boolean
+	if not queue.On or queue.Came[id] == true or table.find(order, id) == nil then
+		return true
+	end
+	return not (greeting and TomorrowRules.Small(id)) and TomorrowRules.Next(queue, order, now) == id
+end
+
+-- todos já vieram: daqui em diante é um dia como os outros. Quem não tinha nada esperando também ouve o "VOCÊ VOLTOU!" antes
+function TomorrowRules.Over(queue: Queue, order: { string }, now: number, greeting: boolean?): boolean
+	return not greeting and now >= queue.Free and TomorrowRules.Next(queue, order, now) == nil
 end
 
 -- apareceu (de novo ao fechar: a espera do próximo conta dali)
