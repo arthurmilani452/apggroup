@@ -1,5 +1,5 @@
 --[[
-	Police: policiais a pé nas calçadas das zonas 2 a 5 (parte C, Task 4; plano 2026-12-18-avenida-fase3-parteC-policia).
+	Police: policiais a pé nas calçadas das zonas 2 a 6 (parte C, Task 4; plano 2026-12-18-avenida-fase3-parteC-policia).
 	- Um modelo por policial, Workspace.Police.Officer_<zona>_<n>, com IsGuard (contorno vermelho, combate e efeitos como o
 	  segurança), IsPolice, Kind = "Policial", Zone, Health, Knocked e Chasing. Quantos: Config.Police.PerZone, no máximo Max.
 	  Nenhum na zona 1 (a do tutorial), na praça ou nas bases (PoliceRules.Safe). O corpo é o do GuardBody.

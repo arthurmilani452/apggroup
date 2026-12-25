@@ -107,7 +107,11 @@ MOVES = {
 # balcão que se vê (o Counter e o tampo continuam colidindo onde sempre estiveram); Vivo<Loja> é o que se mexe, a única que não some de longe.
 ROOM_LIMITS = dict(Sala=5500, Mesao=1500, Vivo=900)  # triângulos por lojinha (quem tem dois Vivos divide os 900)
 COUNTER_ALPHA = 0.98  # Config.Combat.WallModelAlpha: quase invisível, como a casca das lojas, e segura tiro
-CLEAR_GLASS = {"MesaoPadaria": {"Vidro": 0.8}}  # a vitrine do balcão: vidro quase limpo, para os bolos aparecerem
+# {modelo: {Rótulo: transparência}} de quem não usa só o vidro de sempre (interiors.GLASS_ALPHA)
+ROOM_ALPHA = {
+    "MesaoPadaria": {"Vidro": 0.8},  # a vitrine do balcão: vidro quase limpo, para os bolos aparecerem
+    "SalaRelojoaria": {**interiors.GLASS_ALPHA, "AvisoEn": 1.0},  # a plaquinha do cuco: em português até a tela ler o idioma (WorldSigns)
+}
 # Por lojinha:
 #   solids  o que colide, encostado na parede (até 2,6 para dentro), que é também a versão em blocos: (nome, centro (u, y, d), tamanho, cor)
 #   vivo    {modelo: o giro}. rpm: voltas por minuto; label, at e axis: o rótulo, o ponto e o eixo da peça que gira, enquanto o modelo não está
@@ -121,23 +125,29 @@ ROOMS = {
         vivo={"VivoPadaria": dict(rpm=12, label="Helice", at=(0.0, 9.9, 11.4), axis=(0.0, 1.0, 0.0),
                                   block=("cyl", (0, 9.9, 11.4), (0.2, 8.0), WOOD))}),
     "Sorveteria": dict(
-        solids=(),
-        vivo={"VivoSorveteria": dict(rpm=10, label="Espiral", at=(13.0, 5.0, 20.0), axis=(0.0, 1.0, 0.0),
-                                     block=("cyl", (15.4, 5.2, 20.0), (1.6, 1.4), (255, 250, 240)))}),
+        solids=(("Freezer", (15.7, 1.8, 17.1), (2.6, 3.6, 6.0), (255, 253, 246)), ("Penguin", (15.5, 4.6, 18.2), (2.2, 2.0, 2.6), (70, 88, 154)),
+                ("Stools", (-15.7, 1.3, 17.7), (2.6, 2.6, 8.6), (255, 180, 188)), ("Backs", (-16.25, 4.3, 17.7), (1.5, 3.4, 8.6), (255, 127, 166)),
+                ("Machine", (5.2, 4.7, 25.7), (3.4, 9.4, 2.6), (47, 201, 187)), ("Sundae", (0.0, 7.6, 26.35), (6.0, 7.6, 1.3), (165, 235, 221))),
+        vivo={"VivoSorveteria": dict(rpm=10, label="Espiral", at=(5.2, 4.0, 25.4), axis=(0.0, 1.0, 0.0),
+                                     block=("cyl", (5.2, 4.0, 24.2), (1.6, 1.0), (255, 250, 240)))}),
     "Brinquedos": dict(
-        solids=(),
-        vivo={"VivoBrinquedos": dict(rpm=2.5, label="Trem", at=(0.0, 9.6, 13.8), axis=(0.0, 1.0, 0.0),
+        solids=(("Bear", (12.9, 3.9, 25.7), (5.4, 4.6, 2.6), (190, 126, 76)), ("BearHead", (12.9, 7.8, 25.8), (4.2, 3.2, 2.4), (190, 126, 76)),
+                ("Rings", (-15.7, 2.1, 20.4), (2.6, 4.2, 2.6), (76, 142, 220))),
+        vivo={"VivoBrinquedos": dict(rpm=2.5, label="Trem", at=(0.0, 9.55, 13.8), axis=(0.0, 1.0, 0.0),
                                      block=("box", (0, 10.0, 25.2), (6.0, 1.4, 1.4), (230, 60, 70)))}),
     "Arcade": dict(
-        solids=(),
-        vivo={"VivoArcade": dict(rpm=4, label="Globo", at=(0.0, 9.8, 11.0), axis=(0.0, 1.0, 0.0),
-                                 block=("ball", (0, 9.8, 11.0), 3.0, (214, 220, 240)))}),
+        solids=(("RaceCar", (15.7, 1.5, 18.4), (2.6, 3.0, 5.2), (224, 70, 143)), ("RaceScreen", (15.7, 3.9, 21.45), (2.6, 7.8, 1.5), (122, 116, 210)),
+                ("DancePad", (-15.7, 0.3, 18.0), (2.6, 0.6, 3.8), (122, 116, 210)), ("DanceScreen", (-15.7, 3.9, 21.05), (2.6, 7.8, 2.1), (122, 59, 146)),
+                ("Rocket", (6.05, 4.6, 25.7), (3.4, 9.2, 2.6), (255, 240, 220)), ("Fish", (-6.05, 3.8, 25.7), (4.2, 7.6, 2.6), (53, 194, 207))),
+        vivo={"VivoArcade": dict(rpm=4, label="Globo", at=(0.0, 10.25, 11.0), axis=(0.0, 1.0, 0.0),
+                                 block=("ball", (0, 10.25, 11.0), 2.8, (214, 220, 240)))}),
     "Relojoaria": dict(
-        solids=(),
-        vivo={"VivoRelojoaria": dict(rpm=2, share=450, label="Engrenagem", at=(-3.0, 11.2, 12.0), axis=(0.0, 1.0, 0.0),
-                                     block=("cyl", (-3.0, 11.2, 12.0), (0.5, 7.0), (206, 162, 70))),
-              "VivoRelojoaria2": dict(rpm=-3, share=450, label="Engrenagem", at=(3.0, 11.2, 12.0), axis=(0.0, 1.0, 0.0),
-                                      block=("cyl", (2.9, 11.2, 12.0), (0.5, 4.6), (226, 186, 96)))}),
+        solids=(("Armchair", (-15.7, 2.6, 18.2), (2.6, 5.2, 4.0), (207, 63, 85)), ("SideTable", (-15.9, 1.05, 14.6), (2.0, 2.1, 1.9), (116, 70, 41))),
+        # as duas engrenagens têm 15 e 10 dentes: as voltas ficam na razão 2 para -3, senão um dente atravessa o outro
+        vivo={"VivoRelojoaria": dict(rpm=2, share=450, label="Engrenagem", at=(3.1, 10.7, 12.4), axis=(0.0, 1.0, 0.0),
+                                     block=("cyl", (3.1, 10.7, 12.4), (0.5, 7.0), (206, 162, 70))),
+              "VivoRelojoaria2": dict(rpm=-3, share=450, label="Engrenagem", at=(-4.9, 10.7, 12.4), axis=(0.0, 1.0, 0.0),
+                                      block=("cyl", (-4.9, 10.7, 12.4), (0.5, 4.6), (226, 186, 96)))}),
 }
 _MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender", "out", "models.json")
 
@@ -340,7 +350,7 @@ def _mark(model, sid, spec, face):
 def _swap(model, name, at, face, colors=None):
     """Marca `model` para trocar pelo modelo `name` do Blender, com o vidro transparente e as peças que se mexem (MOVES)."""
     parts, moves = MOVES.get(name, (None, {}))
-    anchor(model, name, *at, ry=face, colors=colors, alphas=CLEAR_GLASS.get(name, interiors.GLASS_ALPHA), parts=parts)
+    anchor(model, name, *at, ry=face, colors=colors, alphas=ROOM_ALPHA.get(name, interiors.GLASS_ALPHA), parts=parts)
     model.attributes.update(moves)
 
 

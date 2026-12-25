@@ -2948,7 +2948,7 @@ def build_world(asset_ids=None):
         plots.add(build_plot(i, ang))
     zones = Inst("Folder", "Zones")
     build_zone_parts(zones)
-    shop_folder = shops.build_shops()
+    shop_folder = shops.build_shops(asset_ids)
     heists = museum.build()  # o Museu do Sol, no terreno vazio do Deserto (não sorteia)
     cofrao.grow(heists)  # o Banco Cofrão, no fim da zona 6: só entra quando ela abrir (Config.Map.ActiveZones; não sorteia)
     small = small_shops.build(m)  # as cinco lojinhas: tira só o enfeite do terreno delas (não sorteia)

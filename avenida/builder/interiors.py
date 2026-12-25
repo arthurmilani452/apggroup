@@ -392,7 +392,7 @@ def _both(*boxes):
 COUNTER_BOXES = dict(
     Pastelaria=_both((14.0, 16.4, 0.0, 6.2, 25.6, 31.0)),
     Quiosque=_both((10.5, 12.4, 0.0, 4.6, 19.0, 23.2)),
-    Posto=_both((14.0, 16.4, 0.0, 6.0, 25.0, 31.0), (12.7, 14.4, 0.0, 14.0, 31.0, 33.5)),  # as rodas e as portas da cabine
+    Posto=_both((14.0, 15.6, 0.0, 6.0, 25.0, 31.0), (12.7, 15.6, 0.0, 14.0, 31.0, 33.5)),  # as rodas e as portas da cabine
     Eletronicos=_both((14.0, 16.4, 0.0, 6.2, 25.4, 31.0)),
     Joalheria=_both((14.0, 15.4, 0.0, 6.2, 25.0, 31.0)),
 )
@@ -452,6 +452,37 @@ LIVE = dict(
 # a frase do para-choque do caminhão: a tábua fica colada na frente do para-choque do modelo, que a troca deixa invisível (só a frase aparece)
 BUMPER = dict(key="POSTO_PARACHOQUE", text="SE ESTOU DEVAGAR, É O MALOTE", u=0.0, y=0.75, d=24.45, size=(23.0, 1.3, 0.1), color=(246, 244, 236),
               ink=(196, 44, 40))
+
+
+# a luz de cada loja (o dono, duas vezes: lugar iluminado demais). A casca é a Fachada<ShopId>, que já está no ar: o desenho dela não muda, só a cor que
+# a âncora manda pintar depois da troca (Color_<Rótulo>).
+#   shell    as calhas do forro mais fracas e mais quentes, e a parede e o teto de dentro um tom mais escuros;
+#   inside   o que acende nos móveis (Dentro<ShopId>): a geladeira brilha um pouco, sempre menos que o balcão;
+#   pendant  a cor da lâmpada em cima do caixa (a luz que ela faz continua a mesma);
+#   beams    a luz que o balcão joga no chão: uma mancha por farol (u, d), com a imagem da poça de luz dos postes
+MOOD = dict(
+    Posto=dict(
+        shell={"Luminaria": (146, 112, 72), "Teto": (150, 142, 130), "Forro": (216, 194, 156)},
+        inside={"Light": (92, 116, 124), "Panel_96DCFF": (74, 118, 138)},
+        pendant=(196, 146, 88),
+        beams=dict(at=((-12.7, 18.9), (12.7, 18.9)), size=(9.0, 10.4), y=0.21, color=(255, 214, 150), alpha=0.58),
+    ),
+)
+
+# a luz da frente do balcão, uma só por loja e sem sombra: (u, y, d) na frente dele, a cor, o alcance e a força. A loja com None fica só com a luz de
+# cima do caixa. (Quiosque e Joalheria: o lugar da luz delas é aqui)
+COUNTER_LIGHT = dict(
+    Pastelaria=None,
+    Quiosque=None,
+    Posto=dict(at=(0.0, 7.5, 19.0), color=(255, 206, 140), range=20.0, brightness=1.1),
+    Eletronicos=dict(at=(0.0, 12.0, 13.5), color=(255, 248, 240), range=26.0, brightness=1.9),
+    Joalheria=None,
+)
+
+
+def mood(shop_id, key):
+    """A parte `key` da luz da loja (MOOD), ou None: a loja fica como a fachada e os móveis a desenharam."""
+    return MOOD.get(shop_id, {}).get(key)
 
 
 def max_triangles():

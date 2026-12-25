@@ -34,7 +34,7 @@ Config.Map = {
 	ZoneLength = 240,
 	ZoneWidth = 262,
 	ZoneCount = 8,
-	ActiveZones = 5, -- no teste, só as zonas 1 a 5 funcionam
+	ActiveZones = 6, -- as zonas abertas: a Montanha Nevada e o Vulcão ainda estão em obra
 }
 
 ---------------------------------------------------------------------
@@ -727,7 +727,7 @@ Config.GuardAI = {
 	AgentRadius = 2, -- tamanho do segurança para o PathfindingService (studs)
 	AgentHeight = 6, -- o corpo R15 tem até ~5,7 de altura (o da Joalheria, maior); o chapéu não colide
 }
--- Polícia (parte C; plano 2026-12-18-avenida-fase3-parteC-policia): policiais a pé nas calçadas das zonas 2 a 5, que
+-- Polícia (parte C; plano 2026-12-18-avenida-fase3-parteC-policia): policiais a pé nas calçadas das zonas 2 a 6, que
 -- perseguem quem carrega malote ou item. PerZone = quantos por zona (nenhum na 1, a do tutorial); Max = teto no servidor;
 -- Speed = WalkSpeed por zona (C-1: quem foge precisa de esteira alta, ver PoliceRules.LevelToEscape); Health, Damage e
 -- Cooldown do cassetete e Reach = até onde ele alcança (studs; o dos seguranças das lojas é o GuardAI.AttackReach); ChaseRadius = até onde
@@ -735,14 +735,14 @@ Config.GuardAI = {
 -- Reinforce = quantos policiais livres de uma zona vizinha vêm quando o alarme toca; WakeCheck = de quanto em quanto tempo
 -- confere se há jogador na zona ou nas vizinhas (C-5, patrulha parada) (s)
 Config.Police = {
-	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2 },
-	Max = 8,
-	Speed = { [2] = 14, [3] = 18, [4] = 22, [5] = 26, [6] = 30 }, -- a zona 6 abre depois (ela ainda não tem PerZone)
+	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2, [6] = 2 },
+	Max = 9,
+	Speed = { [2] = 14, [3] = 18, [4] = 22, [5] = 26, [6] = 30 },
 	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 4 chinelos, no Deserto com 3 tacos, na
-	-- Neon com 3 pés de cabra); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria: 5 na Praia, 4 no Deserto e na Neon, 3 no
-	-- Bairro Nobre). A fuga com estes números está no tests/policefuga_spec
-	Health = { [2] = 32, [3] = 44, [4] = 60, [5] = 80 },
-	Damage = { [2] = 20, [3] = 25, [4] = 25, [5] = 34 },
+	-- Neon com 3 pés de cabra e no Centro Financeiro com 3 tacos de alumínio); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria:
+	-- 5 na Praia, 4 no Deserto e na Neon, 3 no Bairro Nobre e no Centro Financeiro). A fuga com estes números está no tests/policefuga_spec
+	Health = { [2] = 32, [3] = 44, [4] = 60, [5] = 80, [6] = 100 },
+	Damage = { [2] = 20, [3] = 25, [4] = 25, [5] = 34, [6] = 40 },
 	Cooldown = 1.2,
 	Reach = 6,
 	ChaseRadius = 60,
@@ -772,8 +772,8 @@ Config.Police = {
 	--   vaga e a derrapada de atravessar (s); Stay = parada na rua (s); Rest = o descanso dela (s); Ahead = a que distância da pessoa
 	--   (mais perto, mais longe) e Gap = quanto ela ainda tem de faltar quando a viatura para (studs); Lane = a faixa em que anda e Mid = o
 	--   mais longe do meio que ela para (|z|); Edge = longe do começo e do fim da zona; Clear = a folga em volta dela
-	Car = { After = 10, Rich = 4, Rarity = { Epico = true, Lendario = true }, Speed = 68, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
-		Ahead = { 56, 128 }, Gap = 32, Lane = 6, Mid = 10.2, Edge = 14, Clear = 1.2 },
+	Car = { After = 10, Rich = 4, Rarity = { Epico = true, Lendario = true }, Speed = 76, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
+		Ahead = { 56, 128 }, Gap = 36, Lane = 6, Mid = 10.2, Edge = 14, Clear = 1.2 },
 	-- quem desiste para com as mãos no joelho, bufando (s); Mark = até onde se vê o "!" do bote (studs) e a altura dele em cima da cabeça. Moods =
 	-- o desenhinho (Config.Mood) de cada momento, e MoodGap = o respiro de cada policial entre um e outro (s): ninguém da rua fala com texto
 	Pant = 3.2,
@@ -781,7 +781,7 @@ Config.Police = {
 	Moods = { Start = "Susto", Chase = "Bravo", Cut = "Bravo", Miss = "Suor", Caught = "Algema", Quit = "Suor" },
 	MoodGap = 5,
 	-- o jeito de cada um (o corpo, no GuardLook.Kinds): quem fica em cada zona, na ordem do número dele
-	Crew = { [2] = { "Novato" }, [3] = { "Coxinha", "Magrela" }, [4] = { "Lurdinha", "Bigode" }, [5] = { "Bigode", "Coxinha" } },
+	Crew = { [2] = { "Novato" }, [3] = { "Coxinha", "Magrela" }, [4] = { "Lurdinha", "Bigode" }, [5] = { "Bigode", "Coxinha" }, [6] = { "Lurdinha", "Magrela" } },
 	-- a tela de quem é perseguido (StarterPlayerScripts/ChaseScreen; contas no Shared/ChaseLook): Far e Close = longe disso não há tensão e
 	--   mais perto que isso ela é toda (studs); Ease = segundos para subir ou descer inteira; a beirada, azul de um lado e vermelha do outro:
 	--   Width = a grossura (fração do lado menor), Bright e Dim = a transparência no pico e no vale (LowBright com "gráficos leves"), Still =
@@ -832,8 +832,8 @@ Config.Armored = {
 	Warn = 30, Counter = 60, -- o aviso curto, tanto antes de ele sair; o contador do canto, só no último minuto até ele parar
 	Size = { Long = 13.5, Wide = 6.6, High = 7.8 }, -- a caixa dele: é onde se bate
 	-- o caminho: sai pelo meio do portão, vem pela mão dele (Z = -Lane), encosta na baia da praça e volta pela outra mão, dando a volta com raio Turn
-	Path = { Gate = 1254, Clear = 1230, Merge = 1190, Lane = 5, Mouth = 75, Bay = 50, BayZ = 8, Park = 35.5, Turn = 6.5 },
-	Speed = { Gate = 7, GateLong = 40, Road = 24, Turn = 10, Home = 32, Up = 10, Down = 14, Crawl = 2.5, Push = 8 },
+	Path = { Gate = 1494, Clear = 1470, Merge = 1430, Lane = 5, Mouth = 75, Bay = 50, BayZ = 8, Park = 35.5, Turn = 6.5 },
+	Speed = { Gate = 7, GateLong = 40, Road = 28, Turn = 10, Home = 38, Up = 10, Down = 14, Crawl = 2.5, Push = 8 },
 	-- gente na frente (Half para cada lado): ele freia a tempo, anda quase parado a Long dela e buzina; depois de Patience, segue devagar e a tela de cada um
 	-- põe o próprio boneco de lado (Slide studs/s). Nunca derruba nem machuca
 	Ahead = { Long = 8, Half = 4.4, Patience = 3, Slide = 26 },
@@ -871,7 +871,7 @@ Config.Armored.Look = {
 	Smoke = { Gap = 0.35, Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 1.1, Speed = 5, Spread = 24, Size = { 0.7, 2.6 }, Alpha = 0.35, Color = { 90, 94, 110 }, Glow = 0, Rise = 7, Drag = 2 },
 	Crumbs = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 8, Life = 0.6, Speed = 8, Spread = 60, Size = { 0.35, 0.1 }, Alpha = 0, Color = { 240, 178, 84 }, Glow = 0.1, Rise = -30, Drag = 1 },
 	-- o portão: o tapume enrola para cima como porta de garagem (só na tela), os cones saem da frente
-	Gate = { X = 1243, W = 11.6, H = 9.6, Post = 0.55, Time = 1.1, Shut = 1230, Back = 1175, Cones = 6, ConeStep = 4.2, Hop = 2.4, Far = 340, Dark = { 16, 16, 26 }, Frame = { 255, 200, 61 }, Band = { 40, 40, 48 } },
+	Gate = { X = 1483, W = 11.6, H = 9.6, Post = 0.55, Time = 1.1, Shut = 1470, Back = 1415, Cones = 6, ConeStep = 4.2, Hop = 2.4, Far = 340, Dark = { 16, 16, 26 }, Frame = { 255, 200, 61 }, Band = { 40, 40, 48 } },
 	Crown = { Size = 1.9, Up = 1.35, TagW = 200, TagH = 50, TagUp = 2.2 },
 }
 
@@ -892,7 +892,7 @@ Config.Escape = {
 	Smoke = { Price = 2500, Max = 3, Cloud = 6, Radius = 25, After = 4 },
 	Banana = { Price = 800, Max = 3, Slip = 2, Life = 20, OnGround = 2, Trigger = 1.5 },
 	Skate = { Price = 60000, Bonus = 6, FallTime = 3 },
-	Hide = { Max = 20, Grace = 1.5, Cooldown = 30, Seen = 8, Step = 4, PerZone = { 4, 6 }, Zones = { 2, 3, 4, 5 } },
+	Hide = { Max = 20, Grace = 1.5, Cooldown = 30, Seen = 8, Step = 4, PerZone = { 4, 6 }, Zones = { 2, 3, 4, 5, 6 } },
 	Sewer = { Travel = 2, Cooldown = 30, MinPerZone = 2 },
 	Cold = { Time = 10, Radius = 15 },
 	EscapedAfter = 15,
@@ -1305,7 +1305,6 @@ Config.Terrain = {
 		Ground = { 226, 146, 72 },
 		Sandstone = { 196, 112, 76 },
 		Asphalt = { 38, 38, 50 },
-		Limestone = { 122, 130, 148 },
 		Snow = { 240, 245, 255 },
 		Rock = { 140, 152, 172 },
 		Basalt = { 58, 40, 40 },
@@ -1320,7 +1319,7 @@ Config.Terrain = {
 		{ Floor = "Ground", Patch = "Sandstone", Patches = 14, Hill = "Sandstone" },
 		{ Floor = "Asphalt" },
 		{ Floor = "LeafyGrass", Hill = "LeafyGrass" }, -- gramado aparado (sem grama animada)
-		{ Floor = "Limestone" }, -- pedra cinza lisa (o Concrete do Roblox arredonda a altura)
+		{ Floor = "LeafyGrass" }, -- gramado aparado, como o do Bairro Nobre
 		{ Floor = "Snow", Patch = "Rock", Patches = 8, Hill = "Snow" },
 		{ Floor = "Mud", Patch = "CrackedLava", Patches = 8, Hill = "Basalt" }, -- chão escuro liso (Basalt é ondulado)
 	},
@@ -1545,11 +1544,12 @@ Config.Sounds = {
 
 -- Som de fundo de cada lugar (StarterPlayerScripts/Ambience, Task 23): um laço por zona, só na tela de cada jogador. Zones é pelo
 -- NÚMERO da zona (o do ZoneLight.Current(): 0 = praça, depois a ordem do Config.Zones: 1 Bairro, 2 Praia, 3 Deserto, 4 Cidade Neon,
--- 5 Bairro Nobre) e dá a chave som_<nome> do Shared/AssetIds (os arquivos de avenida/art/sons, feitos pelo make.py de lá). Zona
+-- 5 Bairro Nobre, 6 Centro Financeiro, com a rua e a buzina de longe do Bairro) e dá a chave som_<nome> do Shared/AssetIds (os arquivos de
+-- avenida/art/sons, feitos pelo make.py de lá). Zona
 -- sem entrada (as que estão em obra) ou som ainda sem ID = silêncio. Volume (0 a 1) baixo de propósito, embaixo dos efeitos
 -- (Config.Sounds.Volume); Fade = a troca de um som para o outro (s), e o botão "Som de fundo" dos Ajustes (atributo AmbienceOff do
 -- jogador) desce a 0 e volta no mesmo tempo. Os números ficam escritos ([1] = ...) para a tabela não misturar lista e dicionário.
-Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = "som_bairro", [2] = "som_praia", [3] = "som_deserto", [4] = "som_neon", [5] = "som_nobre" } }
+Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = "som_bairro", [2] = "som_praia", [3] = "som_deserto", [4] = "som_neon", [5] = "som_nobre", [6] = "som_bairro" } }
 
 -- Efeitos na tela (Remotes.Effect). Cores em {r, g, b}.
 Config.FX = {
@@ -2223,7 +2223,7 @@ Config.Cutscenes = {
 		Stamp = { X = 578, Y = 34, W = 142, H = 54, Rotation = 12 }, -- o selo BETA no logo (o centro dele; a tela de carregamento tem o mesmo)
 		Gold = { 255, 200, 61 },
 		-- os dois voos passam por cima dos arcos das zonas (até 54,7 de altura) e longe dos letreiros gigantes das lojas (test_letreiros.py)
-		-- voo longo (primeira vez, ~9 s): praça -> avenida até a zona 5 -> volta -> desce até o terreno do jogador
+		-- voo longo (primeira vez, ~9 s): praça -> avenida até o fim -> volta -> desce até o terreno do jogador
 		Long = {
 			{ Pos = { -70, 46, -90 }, Look = { 40, 8, 0 }, Time = 0 },
 			{ Pos = { 300, 60, 0 }, Look = { 640, 14, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
@@ -2425,7 +2425,7 @@ Config.Cheer = {
 Config.ZoneTitle = {
 	Check = 0.4, In = 0.22, Hold = 1.5, Out = 0.3, Y = 0.36, W = 760, DisplayOrder = 21,
 	Name = 92, Joke = 30, Tip = 24, Tilt = -3, Paper = { 246, 238, 206 }, Ink = { 44, 34, 52 },
-	Colors = { { 120, 214, 98 }, { 74, 208, 236 }, { 255, 176, 70 }, { 238, 96, 214 }, { 255, 214, 84 } },
+	Colors = { { 120, 214, 98 }, { 74, 208, 236 }, { 255, 176, 70 }, { 238, 96, 214 }, { 255, 214, 84 }, { 116, 186, 255 } },
 }
 
 -- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): a fuga da polícia que passa uma vez, para quem entra
@@ -2746,6 +2746,19 @@ Config.Models = {
 	ChineloPerdido = 132528007929520,
 	CoberturaPosto = 89349889825753,
 	Cofre = 106528985791173,
+	-- o Banco Cofrão por fora e a rua dele (art/blender/Cofrao.py): 0 até o envio
+	ArcoFinanceiro = 0,
+	CofraoNome = 0,
+	CofraoPorco = 0,
+	CofraoPraca = 0,
+	CofraoPredio = 0,
+	PosteFinanceiro = 0,
+	TorreFinanceira1 = 0,
+	TorreFinanceira2 = 0,
+	TorreFinanceira3 = 0,
+	TorreFinanceira4 = 0,
+	VasoFinanceiro = 0,
+	-- fim do Banco Cofrão por fora
 	ColeteFBI = 113513466322845,
 	ColetePolicia = 109002263793712,
 	Cone = 128025120667946,
@@ -3130,6 +3143,12 @@ Config.Models = {
 	VivoRelojoaria = 0,
 	VivoRelojoaria2 = 0,
 	ZeGazua = 0,
+	-- a corrida (art/blender/Corrida.py): 0 = ainda não enviado
+	PorticoLargada = 0,
+	PorticoChegada = 0,
+	Podio = 0,
+	CronometroPlaca = 0,
+	CapivaraJuiza = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -3311,7 +3330,7 @@ Config.Clima = {
 	Dinheiro = {
 		Light = { Tint = { 247, 255, 234 }, Saturation = 0.34 },
 		Trips = 1, Least = 60, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
-		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1236, Half = 13 },
+		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1476, Half = 13 },
 		Chopper = {
 			Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Rotor = 900,
 			-- o caminho (ClimaRules.Height): por cima do arco de cada zona (High na distância Flat dele, descendo em Ramp studs) e, na zona Under.Zone, por
@@ -3339,16 +3358,17 @@ Config.Race = {
 	Stall = 10, -- quem não sai do lugar por tanto tempo não segura mais o pódio dos outros
 	Podium = { Wait = 1.5, Time = 5, Near = 90 }, -- quanto depois da última chegada, quanto dura, e até onde a pessoa ainda está "ali" para ver a cena
 	Fold = 2, -- os pórticos murcham
-	-- o percurso, pelo X do mundo: do fim da zona 5 até a boca da praça, pelo meio da pista
-	From = 1225, To = 62,
+	-- o percurso, pelo X do mundo: do fim da zona 5 até a boca da praça, pelo meio da pista. A linha é onde o pórtico inflável pisa: nestes dois
+	-- lugares os pés dele cabem na calçada sem nenhum poste, placa ou banco atravessando a perna (test_corrida.py confere)
+	From = 1219.5, To = 76,
 	Grid = { Behind = 4, Gap = 4.6, PerRow = 9, Back = 5 }, -- os lugares atrás da linha: um do lado do outro
 	-- LARGADA POR VEZ: quem corre mais espera Share da diferença para o mais lento, nunca mais que Most
 	Handicap = { Share = 0.6, Most = 14 },
 	-- ARRANCADA: um toque só, em volta do JÁ! de cada um (Early antes, Late depois: 0,35 s ao todo). Lag = quanto a rede pode atrasar o aviso
 	Dash = { Early = 0.1, Late = 0.25, Times = 1.25, Seconds = 3, Lag = 0.7 },
-	-- GARRAFINHAS: três fileiras por zona (Rows = em que parte da zona), cada uma em PerRow das faixas (Lanes, no Z). Cada um pega as suas. Reach é
-	-- menos que meia faixa: correr reto pelo meio não pega nenhuma, tem de mirar
-	Bottle = { Rows = { 0.2, 0.5, 0.8 }, Lanes = { -15, -9, -3, 3, 9, 15 }, PerRow = 3, Reach = 2.8, Times = 1.2, Seconds = 2.5 },
+	-- GARRAFINHAS: três fileiras por zona (Rows = em que parte da zona), cada uma em PerRow das faixas (Lanes, no Z; longe das viaturas paradas). Cada
+	-- um pega as suas. Reach é menos que meia faixa: correr reto pelo meio não pega nenhuma, tem de mirar
+	Bottle = { Rows = { 0.25, 0.5, 0.75 }, Lanes = { -12.5, -7.5, -2.5, 2.5, 7.5, 12.5 }, PerRow = 3, Reach = 2.4, Times = 1.2, Seconds = 2.5 },
 	-- a conferência do servidor: olha a cada Check; Slack = quanto alguém pode aparecer à frente do que as pernas dele dão (mais que isso, a corrida
 	-- dele não vale); Loose = a folga na linha de chegada
 	Check = 0.1, Slack = 30, Loose = 2,
@@ -3374,6 +3394,7 @@ Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 12, Speed = { 4, 6.
 -- número: Config.Pedestrians.Outfits é quantas são.
 --   Wear    o que se veste em cada parte: { peça do Body, cor da pessoa, peça soldada por cima, cor dela... }; a pessoa troca o que for diferente
 --   Turn    as peças que dão meia-volta no lado esquerdo
+--   Often   quem aparece mais numa zona, e quantas vezes mais que os outros: { [zona] = { Id = vezes } }
 --   People  Id, Name (só para as fotos), Model, Zones (as zonas dela; sem Zones anda em todas), Scale = { altura, largura }, Head = tamanho da cabeça, Colors,
 --           Wear, Scream = a boca do modelo dela (as outras trocam pela Susto do Body), Ball = a bola é uma peça solta, Clerk = também atende em loja
 --           (o Crowd) e Extras = a reserva em peças: { rótulo que começa pelo membro, forma, tamanho, onde (no quadro do membro), cor, giro, material };
@@ -3423,6 +3444,7 @@ Config.PedestrianLook = {
 		Shin = { "Canela", "Pants" },
 		Foot = { "Tenis", "Shoes", "Sola", "Sole" },
 	},
+	Often = { [6] = { Executivo = 3 } }, -- o Centro Financeiro é de quem anda de terno
 	People = {
 		{ -- anda em todas
 			Id = "Vo", Name = "Vó Cida", Model = "PedVo", Scale = { 0.84, 0.94 }, Head = 0.98, Clerk = true,
@@ -3519,7 +3541,7 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Madame", Name = "Dona Vivi", Model = "PedMadame", Zones = { 5 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true,
+			Id = "Madame", Name = "Dona Vivi", Model = "PedMadame", Zones = { 5, 6 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true,
 			Colors = { Skin = { 232, 182, 148 }, Shirt = { 18, 140, 110 }, Pants = { 18, 140, 110 }, Gloves = { 252, 246, 238 }, Shoes = { 240, 66, 74 } },
 			Wear = { Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
 			Extras = {
@@ -4053,7 +4075,7 @@ Config.Store = {
 
 ---------------------------------------------------------------------
 -- O BANCO COFRÃO, na zona 6 (Shared/CofraoRules, Game/Cofrao, builder/cofrao.py, StarterPlayerScripts/CofraoScreen e CofraoWorld): um golpe
--- do servidor inteiro. Só existe com a zona 6 aberta (Config.Map.ActiveZones): antes disso não há prédio, golpe nem linha no celular.
+-- do servidor inteiro. Só existe com a zona 6 aberta (Config.Map.ActiveZones): sem ela não há prédio, golpe nem linha no celular.
 -- A conta do dinheiro, na escada das zonas 1 a 5 (o tests/cofrao_spec refaz):
 --   o caixa da loja grande de cada zona: 60, 300, 1.500, 8.000 e 40.000, umas 5 vezes a de antes   -> o caixa da zona 6 seria Register = 200.000
 --   por minuto de roubo (ida, segurar e volta, na velocidade de quem está naquela zona): 59, 213, 890, 4.260 e 19.500, umas 4,3 vezes a de
@@ -4152,7 +4174,7 @@ Config.UI.Prompt.Colors.PROMPT_COFRAO = "Red"
 Config.Malas = {
 	Order = { "Comum", "Rara", "Epica", "Lendaria" },
 	Slots = 3, Chance = 1 / 8, Pity = 12,
-	Zones = { { 75, 24, 1, 0 }, { 62, 32, 5, 1 }, { 50, 38, 10, 2 }, { 40, 40, 16, 4 }, { 30, 42, 21, 7 } },
+	Zones = { { 75, 24, 1, 0 }, { 62, 32, 5, 1 }, { 50, 38, 10, 2 }, { 40, 40, 16, 4 }, { 30, 42, 21, 7 }, { 30, 42, 21, 7 } }, -- (na 6 só há o Banco, que é dos Big)
 	Big = { MuseuSol = { 0, 40, 45, 15 }, Cofrao = { 0, 0, 60, 40 } } :: { [string]: { number } },
 	Start = { { At = 2, Kind = "Comum", Time = 180 }, { At = 5, Kind = "Rara" } } :: { { At: number, Kind: string, Time: number? } },
 	Kinds = {
