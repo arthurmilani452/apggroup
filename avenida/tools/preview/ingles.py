@@ -41,7 +41,7 @@ def convert(data, words):
     for swap in data["swaps"]:
         alphas = swap["alphas"]
         for label in [k for k in alphas if k.endswith("En")]:
-            alphas[label] = 0.0
+            del alphas[label]  # (transparência 0 escrita na lista tiraria o brilho da noite: main.js, dye)
             alphas[label[:-2] + "Pt"] = 1.0
         if swap.get("covers"):
             sibling, labels = swap["covers"].split(":")
