@@ -117,7 +117,7 @@ def test_the_giver_stands_on_the_tree_base():
 
 def test_the_scene_follows_the_plan():
     """As contas: 8 varais no meio da árvore, nos ângulos dos postes; 14 bengalas em par (raio 46,5 no eixo de cada caminho das bases, a
-    5,2 dele), o gancho (-X do modelo) para dentro; 2 bonecos no raio 52, a 45 e 315 graus, de frente para a árvore."""
+    5,2 dele), o gancho (-X do modelo) para dentro; 2 bonecos no raio 52, a 62 e 298 graus, de frente para a árvore."""
     scene = _scene()
     assert {k: len(v) for k, v in scene.items()} == {"VaralNatal": 8, "BengalaDoce": 14, "BonecoNeve": 2}
     # o +X do modelo girado de t graus aponta para o ângulo -t da praça (x = r cos a, z = r sen a)
