@@ -24,6 +24,9 @@ local HomeLayout = {
 	Shelf = { X = -24.4, Z = -20, Yaw = 90 },
 	-- os três troféus que mais valem, em pedestais com redoma e luz: { x, z }, o do meio é o mais caro. Top = a altura do tampo
 	Heroes = { Top = 3.2, At = { { -15, -27.5 }, { -13, -20 }, { -15, -12.5 } } },
+	-- a oficina do Zé Gazua (as malas trancadas; o modelo MalaBancada), à esquerda de quem entra: a origem no piso, no meio da frente dela, que olha para
+	-- o meio do salão, um pouco virada para a porta. Size = { largura, altura, fundo } do que segura o corpo
+	Malas = { X = -10, Z = -5.6, Yaw = -100, Size = { 8, 8.4, 3.4 } },
 	-- a máquina de dinheiro (Built.Mint), do lado direito: o frame dela no piso; Yaw em graus (a frente dela, +X, olha para o caminho do meio) e
 	-- Scale = vezes o tamanho do modelo
 	Machine = { X = 18.2, Z = -23.5, Yaw = 180, Scale = 0.76 },

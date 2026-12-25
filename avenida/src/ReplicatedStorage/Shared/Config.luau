@@ -3901,6 +3901,7 @@ Config.Malas = {
 	Twice = 0.5,
 	Reach = 13, -- até tantos studs da bancada o servidor deixa abrir (a tela oferece a menos: Prompt)
 	Prompt = 9,
+	PromptAt = { 3.4, -0.6 }, -- o ponto do botão no frame da bancada: a altura e o quanto na frente
 	Rate = 3, -- pedidos por segundo por jogador
 	Event = "mala_aberta", EventGot = "mala_guardada", EventFind = "achado", -- Analytics (campos: kind; o achado, find)
 }

@@ -274,4 +274,134 @@ return function(t)
 	t.eq(M.Clock(0.2), "0:01", "quase")
 	t.eq(M.Clock(-4), "0:00", "pronta")
 	t.eq(M.Clock(nil), "0:00", "torto")
+
+	-- o servidor, com o perfil e os envios de mentira --------------------------------------------------------------------------
+	local Malas = t.require("ServerScriptService/Game/Malas")
+	Malas.Warn = function() end
+	local function world(over)
+		local w: any = { log = {}, allow = true, near = true, bonus = 1, now = T0, rolls = {} }
+		w.data = { Wallet = 100, Farm = 1, Weapons = { Soco = 1 }, Stats = { Delivered = 10 }, Malas = { List = {}, Dry = 0, Given = 2, Found = {} } }
+		for k, v in over or {} do
+			w.data[k] = v
+		end
+		w.profile = { Data = w.data, CanSave = true, Final = false }
+		w.system = Malas.Make({
+			Profile = function() return w.profile end,
+			Allow = function() return w.allow end,
+			Near = function() return w.near end,
+			Now = function() return w.now end,
+			Rand = function() return table.remove(w.rolls, 1) or error("sorteio a mais") end,
+			Pay = function(_, amount) return amount * w.bonus end,
+			Kept = function(_, got)
+				table.insert(w.log, "guardou " .. got.Kind .. got.Slot)
+				if w.broken then error("caiu") end
+			end,
+			Done = function(_, out)
+				table.insert(w.log, "abriu " .. out.Kind .. " " .. out.Money + out.Extra)
+				if w.broken then error("caiu") end
+			end,
+		})
+		function w.open(slot, ...)
+			w.rolls = { ... }
+			local ok, out = w.system.Open({ UserId = 1 }, slot)
+			return if ok then "sim " .. out.Money .. " " .. tostring(out.Find) else "nao " .. tostring(out)
+		end
+		return w
+	end
+	local P = { UserId = 1 }
+	-- do roubo até a bancada: a mala viaja no registro do malote
+	local w = world()
+	w.rolls = { 0, 0.8 }
+	local m = bag()
+	t.eq(w.system.Roll(P, m), "Rara", "saiu uma rara")
+	t.eq(m.Mala .. " " .. tostring(m.MalaStart) .. " " .. m.MalaFor, "Rara nil 1", "escrita no malote")
+	got = w.system.OnDelivered(P, m)
+	t.eq(got.Kind .. got.Slot .. " " .. got.Ready - T0, "Rara1 7200", "na bancada")
+	t.eq(w.data.Malas.List[1].Kind, "Rara", "no save")
+	t.eq(table.concat(w.log, ","), "guardou Rara1", "o jogo fica sabendo")
+	t.eq(w.system.OnDelivered(P, bag()), nil, "entrega sem mala: nada para contar")
+	t.eq(w.data.Malas.Dry, 1, "mas conta no save")
+	w.rolls = {}
+	t.eq(w.system.Roll(P, { Kind = "invasion", Amount = 5 }), nil, "invasão")
+	-- abrir: a hora, o lugar, a distância e a taxa
+	t.eq(w.open(1), "nao MALA_WAIT", "antes da hora")
+	w.now = T0 + 7200
+	w.near = false
+	t.eq(w.open(1), "nao MALA_FAR", "da rua não abre")
+	w.near, w.allow = true, false
+	t.eq(w.open(1), "nao nil", "pedidos demais")
+	w.allow = true
+	t.eq(w.open(2), "nao MALA_NONE", "lugar vazio")
+	t.eq(w.open("1"), "nao MALA_NONE", "texto no lugar do número")
+	w.bonus = 2
+	t.eq(w.open(1, 0.9), "sim 720 nil", "3 minutos da máquina 1, em dobro com o passe")
+	t.eq(w.data.Wallet, 820, "na carteira")
+	t.eq(#w.data.Malas.List, 0, "a mala foi embora")
+	t.eq(w.open(1), "nao MALA_NONE", "dois pedidos juntos: só o primeiro acha")
+	t.eq(w.data.Wallet, 820, "e paga uma vez")
+	-- com achado: o prêmio dele cai junto, uma vez
+	w = world({ Malas = { List = { { Slot = 2, Kind = "Epica", Ready = T0 }, { Slot = 3, Kind = "Lendaria", Ready = T0 } }, Dry = 0, Given = 2, Found = {} } })
+	t.eq(w.open(2, 0.6, 0.9), "sim 960 ChuleEngarrafado", "a roxa")
+	t.eq(w.data.Wallet, 100 + 960 + M.FindMoney("Epica", 2, 1), "dinheiro e o prêmio do achado")
+	t.eq(w.data.Malas.Found.ChuleEngarrafado, true, "no gancho")
+	-- o depois quebrado não desfaz nem repete
+	w.broken = true
+	t.eq(w.open(3, 0.2, 0.2), "sim 2400 OvoFritoDeCristal", "abre mesmo com o placar caído")
+	t.eq(w.open(3), "nao MALA_NONE", "e não repete")
+	m = bag(nil, { Mala = "Comum" })
+	t.eq(w.system.OnDelivered(P, m).Slot, 1, "guardar também não depende do depois")
+	-- quem não salva: não sorteia, não guarda, não abre
+	for _, bad in { { CanSave = false }, { Final = true } } :: { any } do
+		w = world({ Malas = { List = { { Slot = 1, Kind = "Rara", Ready = 0 } }, Dry = 99, Given = 2, Found = {} } })
+		for k, v in bad do w.profile[k] = v end
+		m = bag()
+		t.eq(tostring(w.system.Roll(P, m)) .. tostring(m.Mala), "nilnil", "perfil que não salva: sem mala")
+		t.eq(w.system.OnDelivered(P, bag(nil, { Mala = "Rara" })), nil, "nem guarda")
+		t.eq(w.open(1), "nao nil", "nem abre")
+		t.eq(w.system.State(P), nil, "nem State")
+		t.eq(#w.data.Malas.List, 1, "e o save fica como estava")
+	end
+	w = world()
+	w.profile = nil
+	t.eq(w.system.Roll(P, bag()), nil, "sem perfil")
+	-- save antigo (sem o campo) e estragado: funciona do mesmo jeito
+	w = world({ Malas = "lixo", Stats = { Delivered = 300 } })
+	m = bag("Joalheria")
+	t.eq(w.system.Roll(P, m), "Comum", "quem já joga há tempo ganha a primeira")
+	t.eq(w.system.OnDelivered(P, m).Ready - T0, 180, "que abre em 3 minutos")
+	t.eq(w.data.Malas.Given, 1, "e o save fica certo")
+	-- o que cada mala paga, para o painel (com o bônus dela)
+	w.bonus = 2
+	local worth = w.system.State(P).Worth
+	t.eq(worth.Comum .. " " .. worth.Lendaria, "240 4800", "o painel mostra o que vai cair")
+
+	-- onde entra no jogo -----------------------------------------------------------------------------------------------------------
+	local function code(path)
+		return (string.gsub(t.readFile("avenida/src/" .. path), "%-%-[^\n]*", ""))
+	end
+	local function has(path, text, msg)
+		t.check(string.find(code(path), text, 1, true) ~= nil, msg)
+	end
+	local carry = code("ServerScriptService/Game/Carry.luau")
+	local give = string.match(carry, "function Carry%.Give.-\nend\n")
+	t.check(string.find(give, "Registry.Malas.Roll", 1, true) ~= nil, "o Carry.Give sorteia (caixa, vitrine, museu e os golpes que vierem)")
+	t.check(string.find(give, "m.PickedAt == nil", 1, true) ~= nil, "só no roubo: malote pego do chão não sorteia de novo")
+	t.check(string.find(string.match(carry, "local function deliver%(.-\nend\n"), "Registry.Malas.OnDelivered, player, m", 1, true) ~= nil, "a entrega guarda")
+	t.check(string.find(string.match(carry, "local function releaseVisuals.-\nend\n"), 'SetAttribute("Mala", nil)', 1, true) ~= nil, "sem malote, sem mala na mão")
+	t.check(string.find(string.match(carry, "local function spawnDropped.-\nend\n"), 'SetAttribute("Mala", m.Mala)', 1, true) ~= nil, "no chão, ela aparece ao lado do malote")
+	has("ServerScriptService/Game/Data.luau", "Malas = { List = {}, Dry = 0, Given = 0, Found = {} }", "o campo novo tem padrão no save")
+	has("ServerScriptService/Game/Plots.luau", 'plot:SetAttribute("Malas", MalaRules.Encode(data.Malas))', "quem visita vê a bancada")
+	has("ServerScriptService/Game/Plots.luau", 'table.insert(SIGN_ATTRIBUTES, "Malas")', "terreno vazio não fica com a bancada de quem saiu")
+	has("ServerScriptService/Main.server.luau", '"Malas"', "o Main liga as malas")
+	has("ServerScriptService/Game/Remotes.luau", 'Remotes.Malas = make("RemoteFunction", "Malas")', "o pedido de abrir")
+	-- a ficha limpa não mexe nelas, e a invasão nem sabe que existem
+	for _, field in t.require("ReplicatedStorage/Shared/RebirthRules").Reset do
+		t.check(field ~= "Malas", "a ficha limpa não zera as malas")
+	end
+	has("ServerScriptService/Game/Malas.luau", "Kind", "o módulo existe")
+	t.check(string.find(code("ServerScriptService/Game/Invasion.luau"), "Mala", 1, true) == nil, "a invasão não conhece as malas")
+	-- nada à venda
+	for id in Config.Store.Items do
+		t.check(string.find(string.lower(id), "mala") == nil or string.find(string.lower(id), "malandro") ~= nil, "nenhuma mala na loja de Robux: " .. id)
+	end
 end
