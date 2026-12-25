@@ -107,6 +107,7 @@ MOVES = {
 # balcão que se vê (o Counter e o tampo continuam colidindo onde sempre estiveram); Vivo<Loja> é o que se mexe, a única que não some de longe.
 ROOM_LIMITS = dict(Sala=5500, Mesao=1500, Vivo=900)  # triângulos por lojinha (quem tem dois Vivos divide os 900)
 COUNTER_ALPHA = 0.98  # Config.Combat.WallModelAlpha: quase invisível, como a casca das lojas, e segura tiro
+CLEAR_GLASS = {"MesaoPadaria": {"Vidro": 0.8}}  # a vitrine do balcão: vidro quase limpo, para os bolos aparecerem
 # Por lojinha:
 #   solids  o que colide, encostado na parede (até 2,6 para dentro), que é também a versão em blocos: (nome, centro (u, y, d), tamanho, cor)
 #   vivo    {modelo: o giro}. rpm: voltas por minuto; label, at e axis: o rótulo, o ponto e o eixo da peça que gira, enquanto o modelo não está
@@ -115,10 +116,10 @@ COUNTER_ALPHA = 0.98  # Config.Combat.WallModelAlpha: quase invisível, como a c
 WOOD = (178, 118, 66)
 ROOMS = {
     "Padaria": dict(
-        solids=(("Shelf", (-16.15, 6.8, 15.0), (1.7, 0.4, 24.0), WOOD), ("Shelf", (-4.65, 6.8, 26.15), (21.3, 0.4, 1.7), WOOD),
+        solids=(("Shelf", (-16.15, 6.8, 15.0), (1.7, 0.4, 24.0), WOOD), ("Shelf", (-5.2, 6.8, 26.15), (20.2, 0.4, 1.7), WOOD),
                 ("Shelf", (16.15, 6.8, 11.75), (1.7, 0.4, 17.5), WOOD), ("Sacks", (15.8, 1.5, 20.0), (2.4, 3.0, 4.6), (240, 232, 212))),
-        vivo={"VivoPadaria": dict(rpm=12, label="Helice", at=(0.0, 10.2, 12.0), axis=(0.0, 1.0, 0.0),
-                                  block=("cyl", (0, 10.2, 12.0), (0.2, 8.0), WOOD))}),
+        vivo={"VivoPadaria": dict(rpm=12, label="Helice", at=(0.0, 9.9, 11.4), axis=(0.0, 1.0, 0.0),
+                                  block=("cyl", (0, 9.9, 11.4), (0.2, 8.0), WOOD))}),
     "Sorveteria": dict(
         solids=(),
         vivo={"VivoSorveteria": dict(rpm=10, label="Espiral", at=(13.0, 5.0, 20.0), axis=(0.0, 1.0, 0.0),
@@ -339,7 +340,7 @@ def _mark(model, sid, spec, face):
 def _swap(model, name, at, face, colors=None):
     """Marca `model` para trocar pelo modelo `name` do Blender, com o vidro transparente e as peças que se mexem (MOVES)."""
     parts, moves = MOVES.get(name, (None, {}))
-    anchor(model, name, *at, ry=face, colors=colors, alphas=interiors.GLASS_ALPHA, parts=parts)
+    anchor(model, name, *at, ry=face, colors=colors, alphas=CLEAR_GLASS.get(name, interiors.GLASS_ALPHA), parts=parts)
     model.attributes.update(moves)
 
 

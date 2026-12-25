@@ -415,7 +415,8 @@ def test_room_counter_and_mover_have_their_own_anchors(mapa):
             assert _pos(ghost) == pytest.approx((small.center_x(sid), small.Y0, s * small.EDGE)), name
             assert float(_prop(ghost, "CFrame").find("R22").text) == pytest.approx(s), name
             moving = {k[6:] for k in attrs if k.startswith("Pivot_")}
-            assert attrs["Alpha_Vidro"] == interiors.GLASS_ALPHA["Vidro"], name
+            # a vitrine do balcão da Padaria: vidro quase limpo, porque a graça são os bolos lá atrás
+            assert attrs["Alpha_Vidro"] == (0.8 if name == "MesaoPadaria" else interiors.GLASS_ALPHA["Vidro"]), name
             if name.startswith("Vivo"):
                 assert "CullAt" not in attrs and moving and "Spin" in attrs, name
                 assert attrs["Spin"].split(":")[0] in moving, name

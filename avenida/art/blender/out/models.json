@@ -55157,5 +55157,328 @@
   "pivot": true,
   "drawn": 148,
   "script": "RuaNova.py"
+ },
+ {
+  "name": "MesaoPadaria",
+  "triangles": 1486,
+  "limit": 1800,
+  "parts": [
+   "Azul_3470B8",
+   "Chocolate_683C2A",
+   "Cobre_D87A48_Metal",
+   "Crosta_BC6628",
+   "Crosta_DA8A3A",
+   "Latao_E0AC48_Metal",
+   "Madeira_BE7E46",
+   "Mascara_262430",
+   "Miolo_FFDEA4",
+   "Palha_E2B87A",
+   "Pano_FFFDF5",
+   "Pivot",
+   "Vermelho_D63A34",
+   "Vidro_C4E2EE_Glass",
+   "Viga_805030"
+  ],
+  "part_centers": {
+   "Azul_3470B8": [
+    0.0,
+    2.035,
+    14.82
+   ],
+   "Chocolate_683C2A": [
+    -0.0,
+    1.69,
+    13.722
+   ],
+   "Cobre_D87A48_Metal": [
+    -2.254,
+    4.394,
+    15.351
+   ],
+   "Crosta_BC6628": [
+    3.618,
+    4.202,
+    15.191
+   ],
+   "Crosta_DA8A3A": [
+    -0.204,
+    3.042,
+    14.507
+   ],
+   "Latao_E0AC48_Metal": [
+    -1.731,
+    3.327,
+    14.521
+   ],
+   "Madeira_BE7E46": [
+    0.0,
+    2.07,
+    14.818
+   ],
+   "Mascara_262430": [
+    3.159,
+    4.429,
+    14.606
+   ],
+   "Miolo_FFDEA4": [
+    -0.011,
+    3.037,
+    14.095
+   ],
+   "Palha_E2B87A": [
+    0.476,
+    2.26,
+    14.539
+   ],
+   "Pano_FFFDF5": [
+    -0.101,
+    3.031,
+    13.938
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Vermelho_D63A34": [
+    -0.0,
+    2.24,
+    13.684
+   ],
+   "Vidro_C4E2EE_Glass": [
+    0.0,
+    2.02,
+    13.4
+   ],
+   "Viga_805030": [
+    0.178,
+    3.45,
+    14.95
+   ]
+  },
+  "min": [
+   -5.25,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   5.25,
+   5.415,
+   16.6
+  ],
+  "center": [
+   0.0,
+   2.682,
+   8.275
+  ],
+  "size": [
+   10.5,
+   5.465,
+   16.65
+  ],
+  "longest": 16.65,
+  "pivot": true,
+  "drawn": 1504,
+  "script": "SalaPadaria.py"
+ },
+ {
+  "name": "SalaPadaria",
+  "triangles": 5498,
+  "limit": 6600,
+  "parts": [
+   "Azul_3470B8",
+   "Azulejo_FFFDF5",
+   "Cobre_D87A48_Metal",
+   "Crosta_BC6628",
+   "Crosta_DA8A3A",
+   "Madeira_BE7E46",
+   "Miolo_FFDEA4",
+   "Palha_E2B87A",
+   "Piso2_D9AE7C",
+   "Piso_C49466",
+   "Pivot",
+   "Reboco_FFE2AC",
+   "Rejunte_BACCDE",
+   "Terra2_E28A60",
+   "Terra_C86C48",
+   "Viga_805030"
+  ],
+  "part_centers": {
+   "Azul_3470B8": [
+    0.0,
+    4.7,
+    13.8
+   ],
+   "Azulejo_FFFDF5": [
+    0.0,
+    4.793,
+    13.8
+   ],
+   "Cobre_D87A48_Metal": [
+    1.545,
+    10.292,
+    18.185
+   ],
+   "Crosta_BC6628": [
+    -0.005,
+    5.47,
+    15.279
+   ],
+   "Crosta_DA8A3A": [
+    0.035,
+    5.201,
+    15.265
+   ],
+   "Madeira_BE7E46": [
+    -0.014,
+    5.21,
+    13.81
+   ],
+   "Miolo_FFDEA4": [
+    0.0,
+    6.08,
+    13.8
+   ],
+   "Palha_E2B87A": [
+    -0.017,
+    7.666,
+    15.04
+   ],
+   "Piso2_D9AE7C": [
+    0.0,
+    0.06,
+    13.775
+   ],
+   "Piso_C49466": [
+    0.0,
+    0.03,
+    13.6
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Reboco_FFE2AC": [
+    0.0,
+    6.014,
+    13.8
+   ],
+   "Rejunte_BACCDE": [
+    -0.01,
+    1.94,
+    13.8
+   ],
+   "Terra2_E28A60": [
+    0.0,
+    6.335,
+    14.385
+   ],
+   "Terra_C86C48": [
+    0.0,
+    5.247,
+    14.635
+   ],
+   "Viga_805030": [
+    0.0,
+    8.605,
+    13.8
+   ]
+  },
+  "min": [
+   -17.027,
+   -0.08,
+   -0.05
+  ],
+  "max": [
+   17.0,
+   12.0,
+   27.02
+  ],
+  "center": [
+   -0.014,
+   5.96,
+   13.485
+  ],
+  "size": [
+   34.027,
+   12.08,
+   27.07
+  ],
+  "longest": 34.027,
+  "pivot": true,
+  "drawn": 5563,
+  "script": "SalaPadaria.py"
+ },
+ {
+  "name": "VivoPadaria",
+  "triangles": 639,
+  "limit": 1080,
+  "parts": [
+   "Helice_BE7E46",
+   "Helice_E0AC48_Metal",
+   "Helice_ECB060_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Helice_BE7E46": [
+    0.0,
+    9.92,
+    11.4
+   ],
+   "Helice_E0AC48_Metal": [
+    0.0,
+    10.265,
+    11.4
+   ],
+   "Helice_ECB060_Neon": [
+    0.0,
+    9.22,
+    11.4
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -4.067,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   4.067,
+   11.05,
+   15.467
+  ],
+  "center": [
+   0.0,
+   5.5,
+   7.708
+  ],
+  "size": [
+   8.133,
+   11.1,
+   15.517
+  ],
+  "longest": 15.517,
+  "pivot": true,
+  "spin_axes": {
+   "Helice": {
+    "point": [
+     0.0,
+     9.9,
+     11.4
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 824,
+  "script": "SalaPadaria.py"
  }
 ]
