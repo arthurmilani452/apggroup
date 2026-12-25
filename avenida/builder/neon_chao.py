@@ -38,9 +38,9 @@ ALLEY = (714.8, 56.0, 180.0)  # o pé da parede dos fundos do Arcade, olhando pa
 STEAM = (738.4, 60.6)
 LIGHTS = (((732.3, 12.6, 56.2), (719.2, 12.2, 64.4), 1), ((732.3, 12.6, 56.2), (748.0, 12.8, 84.4), 2))  # (de, até, trechos)
 WALL_GLOWS = (  # a luz que sai de lado das lojas: (x, z, giro, largura, comprimento, cor, força)
-    (732.9, 37.0, -90.0, 7.0, 13.0, (255, 190, 104), 0.9),
-    (696.7, 45.0, 90.0, 7.0, 13.0, (255, 190, 104), 0.9),
-    (750.9, -57.0, 90.0, 62.0, 13.0, (255, 92, 180), 0.8),
+    (732.9, 37.0, -90.0, 7.0, 13.0, (255, 190, 104), 0.62),
+    (696.7, 45.0, 90.0, 7.0, 13.0, (255, 190, 104), 0.62),
+    (750.9, -57.0, 90.0, 62.0, 13.0, (255, 92, 180), 0.7),
 )
 
 # ------------------------------------------------------------------ as cores: três e um destaque por quarteirão
@@ -77,7 +77,7 @@ SPARE = dict(image="calcadao_ondas", tile=(10.0, 5.0), tint=(176, 160, 236), alp
 SPARE_GLOW = "poca_luz"  # sem o ID dos reflexos e da poça: a luz redonda dos postes
 PUDDLE = dict(image="poca_neon", size=(13.4, 9.2), water=(0.40, 0.39), y=0.06, pps=40.0)
 # as faixas: a força de cada uma e a largura (em studs; a da fachada é a do prédio, a do telão é a parte da largura dele)
-SHINE = dict(y=0.12, reach=36.0, least=5.0, pps=10.0, front=0.80, screen=(1.0, 0.34), blade=(1.0, 5.0), corner=(0.85, 3.6))
+SHINE = dict(y=0.12, reach=36.0, least=5.0, pps=10.0, front=0.70, screen=(0.85, 0.36), blade=(0.85, 5.5), corner=(0.60, 4.4))
 SHEET = dict(thick=0.02, distance=260.0)
 SIDEWALK_END = 24.3  # |z| onde o calçadão começa (a calçada acaba em world.WALK1)
 LEDGE = 0.7  # quanto as lajes do prédio saem da parede: a luz nasce no pé delas
