@@ -4604,9 +4604,21 @@ Config.DailyCode = {
 		{ At = 60, Minutes = 60, Pig = "Ouro" },
 	} :: { { At: number, Minutes: number, Pig: string? } },
 	Fast = 3, -- quem abre em até tantas aparece num aviso curto para o servidor
-	Hold = 0.3, PromptDistance = 11, Rate = 4, -- segurar o botão (s), de quantos studs ele aparece, e pedidos por segundo por jogador
+	Hold = 0.3, PromptDistance = 11, PromptUp = 3.4, PromptAhead = 2.6, Rate = 4, -- segurar o botão (s), de quantos studs ele aparece, onde (altura e à frente), e pedidos por segundo por jogador
 	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
 	Event = "senha_do_dia", -- no Analytics: em qual tentativa abriu (0 = não abriu)
+	-- a cena, em segundos: Flip = cada janela vira; Read = a pausa para ler as cores; Laugh = ele ri de quem errou; Gulp = engole seco (foi quase);
+	-- Sneeze = o espirro inteiro, e Atchim = em que ponto dele as moedas saem. Numa tela só, sem esperar o servidor: ele já respondeu
+	Scene = { Flip = 0.18, Read = 0.3, Laugh = 0.9, Gulp = 0.9, Sneeze = 3, Atchim = 1.55 },
+	-- as moedas no chão (Game/NoteRain): Coins = quantas quem abriu ganha; Gold = as douradas, só quando ganhou um marco (o dinheiro dele); Lost = as de
+	-- quem não abriu; Seconds = quanto ficam no chão (o que ela não pegar vai para a carteira do mesmo jeito). Onde caem, em studs: em volta de um
+	-- ponto Ahead à frente do porco, de Inner a Outer, a Gap uma da outra, nunca a menos de Clear dele nem em cima de nada mais alto que Flat. From = o focinho
+	Rain = { Coins = 18, Gold = 5, Lost = 4, Seconds = 25, Ahead = 9, Inner = 1, Outer = 10.5, Gap = 2.5, Clear = 4.4, Flat = 0.9, From = { 0, 4.6, -2.9 }, Delay = 0, LostDelay = 0 },
 }
+do -- quando as moedas saem do focinho, contando da resposta do servidor: as quatro janelas viram, ela lê, e ele espirra (ou ri)
+	local S, R = Config.DailyCode.Scene, Config.DailyCode.Rain
+	R.Delay = Config.DailyCode.Slots * S.Flip + S.Read + S.Atchim
+	R.LostDelay = Config.DailyCode.Slots * S.Flip + S.Read + S.Laugh
+end
 
 return Config

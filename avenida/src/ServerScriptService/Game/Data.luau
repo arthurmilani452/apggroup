@@ -82,6 +82,8 @@ local function defaultData()
 		-- mala, quantas das duas do começo já ganhou e os achados
 		Malas = { List = {}, Dry = 0, Given = 0, Found = {} },
 		Race = { Day = 0, Runs = 0, Best = 0 }, -- a corrida da avenida (RaceRules): quantas ele já correu no dia Day e o melhor tempo dele (0 = nenhum)
+		-- a senha do dia (CodeRules): Tries = os palpites do dia Day ("1352"), se abriu, quantos cofres já abriu na vida e quantos marcos já recebeu
+		Code = { Day = 0, Tries = {}, Won = false, Total = 0, Marks = 0 },
 	}
 end
 
