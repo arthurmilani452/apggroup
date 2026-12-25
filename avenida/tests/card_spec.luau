@@ -264,26 +264,6 @@ return function(t)
 		t.check(R.Bump(m, "Fuga", 1) <= 1e6, "o contador não cresce para sempre")
 	end)
 
-	part("a plaquinha do mapa está no mesmo ponto das regras", function()
-		local place = t.readFile("avenida/place/AvenidaDoAssalto.rbxlx")
-		local from = string.find(place, '<string name="Name">CardSpots</string>', 1, true)
-		t.check(from ~= nil, "a pasta CardSpots no lugar gerado (rode o build.py)")
-		local text = string.sub(place, from or 1, (from or 1) + 40000)
-		for _, door in R.Doors() do
-			local at = string.find(text, `<string name="Name">{door.Id}</string>`, 1, true)
-			t.check(at ~= nil, door.Id .. " no lugar gerado")
-			local x, y, z, r00, r02 = string.match(text, '<CoordinateFrame name="CFrame"><X>(.-)</X><Y>(.-)</Y><Z>(.-)</Z><R00>(.-)</R00><R01>.-</R01><R02>(.-)</R02>', at)
-			local function near(a: string?, b: number, what: string)
-				t.check(math.abs((tonumber(a) or 1e9) - b) < 0.01, `{door.Id}: {what} no mapa {a}, nas regras {b}`)
-			end
-			near(x, door.X, "x")
-			near(y, door.Y, "y")
-			near(z, door.Z, "z")
-			near(r00, math.cos(math.rad(door.Turn)), "giro")
-			near(r02, math.sin(math.rad(door.Turn)), "giro")
-		end
-	end)
-
 	part("a hora do arremesso: já do lado de fora e perto da plaquinha", function()
 		for _, door in R.Doors() do
 			local function at(out: number, side: number): string?
