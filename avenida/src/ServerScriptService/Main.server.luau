@@ -254,6 +254,16 @@ end)
 
 -- Salva quando o servidor fecha
 game:BindToClose(function()
+	-- quem ainda deve dinheiro a alguém paga antes (a senha do dia: as moedas no chão); nenhum pode esperar nada
+	for _, name in SYSTEMS do
+		local system = Registry[name]
+		if system and type(system.OnClosing) == "function" then
+			local ok, err = pcall(system.OnClosing)
+			if not ok then
+				warn("[Main] " .. name .. ".OnClosing falhou:", err)
+			end
+		end
+	end
 	local pending = 0
 	for _, player in Players:GetPlayers() do
 		pending += 1
