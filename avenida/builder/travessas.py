@@ -346,16 +346,13 @@ def bump(parent, x):
 
 
 def slow(parent, x, z, ry):
-    """DEVAGAR pintado na pista (RuaDevagar; SLOW para quem joga em inglês): lê-se andando para a frente (-Z) da peça."""
-    m = Inst("Model", "SlowPaint")
+    """DEVAGAR pintado na pista (SLOW para quem joga em inglês), numa peça só, com o texto na face de cima: lê-se andando para a frente (-Z) dela."""
     # na face de cima, o Roblox põe o X da tela no Z da peça e o Y dela no -X (medido: rua_check.py); por isso a chapa vai girada 90 graus
-    p = D(m, "SlowText", x, ROAD + 0.02, z, 5.0, 0.04, 9.8, PAINT, ry=ry + 90.0, exact=True, shadow=False, transparency=1)
+    p = D(parent, "SlowText", x, ROAD + 0.02, z, 5.0, 0.04, 9.8, PAINT, ry=ry + 90.0, exact=True, shadow=False, transparency=1)
     label = Inst("TextLabel", "Text", Size=UDim2(1, 0, 1, 0), BackgroundTransparency=1.0, Text="DEVAGAR", TextScaled=True, Font=Token(decor.FONT_BLACK),
                  TextColor3=Color.rgb(*PAINT), attributes={"TextKey": "STREET_SLOW"})
     p.add(Inst("SurfaceGui", "Gui", Face=Token(1), SizingMode=Token(decor.SIZING_PPS), PixelsPerStud=24.0, LightInfluence=1.0, AutoLocalize=False,
-               attributes={"BlockOnly": True}, children=[label]))
-    anchor(m, "RuaDevagar", x, ROAD, z, ry=ry, alphas={"NomeEn": 1.0})
-    parent.add(m)
+               children=[label]))
 
 
 def arrow(parent, x, z, ry):
@@ -383,15 +380,6 @@ def patch(parent, n, name, x, z, ry):
         disc("RoadPatchGrass", 0.4, 0, ROAD + 0.2, 0.4, 0.9, H("56B84E"), "Grass")
     paint = ("Trinca",) if crack else ("Remendo", "Piche") if name == "RuaRemendo2" else ("Remendo", "Rolo", "Piche")  # o 2 é o que não tem rolo
     anchor(m, name, x, ROAD, z, ry=ry, colors={k: colors[k] for k in paint})
-    parent.add(m)
-
-
-def stud(parent, x, z):
-    """O tachão amarelo (RuaTachao)."""
-    m = Inst("Model", "RoadStud")
-    strip, _ = _bits(m, x, z, 0.0)
-    strip("Stud", 0, 0, ROAD + 0.08, 0.46, 0.16, 0.5, H("FFCB2E"))
-    anchor(m, "RuaTachao", x, ROAD, z)
     parent.add(m)
 
 
@@ -579,17 +567,17 @@ def _marble(m, n, x, side, end, ids):
     """Bairro Nobre: um largo de mármore, de canto reto: o grande com o chafariz, o pequeno com um arco de cerca viva no fundo."""
     import props
     zone, z, big = ZONES[n], side * end, side > 0
-    wide, deep = (33.0, 27.0) if big else (25.0, 17.0)
+    wide, deep = (31.0, 27.0) if big else (25.0, 17.0)
     edge = end - deep / 2 - 0.8
     _road(m, n, x, side, edge + 0.4, edge, edge + 0.4, ids)
     kw = dict(exact=True, shadow=False, solid=True)
-    for name, w, d, (_, top), color in (("SquareRing", wide + 1.6, deep + 1.6, SQUARE["ring"], zone["corner"][1]),
-                                        ("SquareFloor", wide, deep, SQUARE["floor"], zone["corner"][0])):
-        D(m, name, x, (top + FLOOR) / 2, z, w, top - FLOOR, d, color, "Marble", **kw)
+    for name, w, d, (_, top), thick, color in (("SquareRing", wide + 1.6, deep + 1.6, SQUARE["ring"], 0.6, zone["corner"][1]),
+                                               ("SquareFloor", wide, deep, SQUARE["floor"], 0.15, zone["corner"][0])):
+        D(m, name, x, top - thick / 2, z, w, thick, d, color, "Marble", **kw)
     if big:
         _disc(m, "SquareHeart", x, z, SQUARE["heart"][0], SQUARE["heart"][1], H("D8B25E"), "Marble")
         props.nobre_fountain(m, x, z, (255, 200, 61), y0=SEAT)
-        for u, ry in ((-12.6, -90.0), (12.6, 90.0)):
+        for u, ry in ((-12.0, -90.0), (12.0, 90.0)):
             _bench(m, n, x + u, z, ry)
     else:
         props.topiary_arch(m, x, side * (end + 5.6), 0.0 if side > 0 else 180.0, y0=SEAT)
@@ -648,14 +636,12 @@ def travessa(m, n, side, ids):
 
 
 def build(ids):
-    """[Model Travessa<n>]: as travessas."""
-    out = []
+    """[Model Travessa<n>]: as travessas. O que os ajudantes sorteiam nelas (o tom de um banco, de um poste) não embaralha o resto da avenida."""
+    out, state = [], common.RNG.getstate()
     for n in sorted(TRAVESSAS):
-        state = common.RNG.getstate()
         m = Inst("Model", f"Travessa{n}", attributes={"Zone": n})
         for side in (1, -1):
             travessa(m, n, side, ids)
-        if n == 6:  # a zona 6 abriu depois das outras: o que os ajudantes sorteiam nela não embaralha o resto da avenida
-            common.RNG.setstate(state)
         out.append(m)
+    common.RNG.setstate(state)
     return out

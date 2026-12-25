@@ -1572,7 +1572,14 @@ def build_main_arch(m):
 
 # ------------------------------------------------------------------ avenida
 
-ARCH_IN = 2.0  # os arcos ficam este tanto para dentro da zona deles: a loja do fim da zona de antes tem beiral e letreiro
+# O arco de cada zona fica perto da linha dela, mais para lá ou para cá conforme o que tem em volta: o 2, antes da linha (o pilar não tapa o nome da
+# Gela Coco, que vem logo depois); os outros, um pouco para dentro (a loja do fim da zona de antes tem beiral e letreiro)
+ARCH_IN = {2: -2.0, 3: 3.0}
+
+
+def arch_x(n):
+    """O x do arco da zona n."""
+    return zone_x0(n) + ARCH_IN.get(n, 2.0)
 
 
 def zone_of(x):
@@ -1604,16 +1611,11 @@ def curbs(ave, n, a, b, closed):
 
 
 def road_lines(ave, n, a, b):
-    """A linha da borda (a da zona, ruas.GROUND) num trecho da avenida, rente à sarjeta. Na Cidade Neon ela é de neon ciano, com um halo
-    translúcido por baixo."""
-    G = ruas.GROUND.get(n)
+    """A linha da borda (a da zona, ruas.GROUND) num trecho da avenida, rente à sarjeta; na Cidade Neon, de neon ciano."""
+    G, neon = ruas.GROUND.get(n), n == 4
     for k in (-1, 1):
-        neon = n == 4
         D(ave, "LaneLine", (a + b) / 2, ROAD + 0.025, k * travessas.LINE, b - a, 0.05, 0.5, (46, 230, 214) if neon else G["line"] if G else (240, 240, 235),
           "Neon" if neon else "SmoothPlastic", exact=True, shadow=False)
-        if neon:
-            D(ave, "LaneGlow", (a + b) / 2, ROAD + 0.02, k * (travessas.LINE - 0.45), b - a - 0.1, 0.02, 1.3, (46, 230, 214), "Neon", exact=True,
-              shadow=False, transparency=0.7)
 
 
 def walk_neon(ave, a, b):
@@ -1626,6 +1628,25 @@ def walk_neon(ave, a, b):
             if c0 - x > 1:
                 D(ave, "WalkNeon", (x + c0) / 2, SIDEWALK - 0.15, k * (WALK1 + 0.15), c0 - x, 0.5, 0.3, (163, 91, 255), "Neon", exact=True, shadow=False)
             x = c1
+
+
+# As faixas brancas tracejadas que separam as duas pistas de cada mão: |z|, de quanto em quanto, o comprimento e a largura de cada traço (mais finas
+# que a amarela do meio), e a cor (na Cidade Neon, um branco azulado, que não acende)
+LANES = dict(z=12.0, every=30.0, long=9.0, wide=0.4, color=(238, 236, 228), neon=(178, 214, 240))
+
+
+def lanes(ave, crossings):
+    """As faixas tracejadas entre as pistas, até a barreira: param nas esquinas, nas faixas de pedestre e na lombada, e pulam os remendos."""
+    L, half = LANES, LANES["long"] / 2
+    busy = [(x, decor.CROSSWALK_HALF + 1.5) for x in crossings] + [(x, travessas.MOUTH - 0.5) for x, _ in travessas.mouths()]
+    busy += [(x, 3.5) for x in travessas.ROADSIDE["bumps"]]
+    for i in range(int((BARRIER_X - X0 - 6.0 - 2 * half) / L["every"]) + 1):
+        x = X0 + 6.0 + half + i * L["every"]
+        if any(abs(x - at) < half + free for at, free in busy):
+            continue
+        for k in (-1, 1):
+            if all(abs(x - px) > half + 5.5 or abs(k * L["z"] - pz) > 3.0 for _, px, pz, _ in travessas.ROADSIDE["patches"]):
+                D(ave, "LaneDash", x, ROAD + 0.025, k * L["z"], L["long"], 0.05, L["wide"], L["neon" if zone_of(x) == 4 else "color"], exact=True, shadow=False)
 
 
 def dashes(ave, crossings):
@@ -1649,8 +1670,9 @@ def dashes(ave, crossings):
 
 
 def road_life(ave):
-    """O que a pista tem de perto (travessas.ROADSIDE): os bueiros, as lombadas com o DEVAGAR de cada lado, as setas, os tachões, os remendos, as
-    trincas e o fio de água da sarjeta. Nada colide."""
+    """O que a pista tem de perto (travessas.ROADSIDE): os bueiros, as lombadas com o DEVAGAR antes delas (na pista de dentro, onde os carros
+    andam), as setas (na de fora), os remendos, as trincas e o fio de água da sarjeta. Nada colide."""
+    inner, outer = LANES["z"] / 2, (LANES["z"] + travessas.ASPHALT) / 2
     R, T = travessas.ROADSIDE, travessas
     for x, z in [q for q in R["manholes"] if q[0] < BARRIER_X]:
         rim = T.manhole(ave, zone_of(x), x, z)
@@ -1659,11 +1681,10 @@ def road_life(ave):
     for x in [q for q in R["bumps"] if q < BARRIER_X]:
         T.bump(ave, x)
         for k in (-1, 1):  # o trânsito anda pela direita: do lado +Z para +X
-            T.slow(ave, x - k * 13.0, k * 11.0, T.facing(k, 0))
-            T.stud(ave, x - k * 5.0, 0.0)
+            T.slow(ave, x - k * 13.0, k * inner, T.facing(k, 0))
     for sid in SHOPS:
         for k in (-1, 1):
-            T.arrow(ave, shops.center_x(sid) - k * 16.0, k * 11.0, T.facing(k, 0))
+            T.arrow(ave, shops.center_x(sid) - k * 16.0, k * outer, T.facing(k, 0))
     for name, x, z, ry in [q for q in R["patches"] if q[1] < BARRIER_X]:
         T.patch(ave, zone_of(x), name, x, z, ry)
     for x, side in R["water"]:
@@ -1691,9 +1712,10 @@ def build_avenue(m, asset_ids=None):
             for k in (-1, 1):
                 T.sidewalk(ave, look, a, b, k, ids)
             if n == 4:
-                walk_neon(ave, max(a, zone_x0(4) + ARCH_IN + 3), min(b, zone_x0(5) - 3))  # longe dos pilares das entradas
+                walk_neon(ave, max(a, arch_x(4) + 3), min(b, zone_x0(5) - 3))  # longe dos pilares das entradas
     crossings = [shops.center_x(sid) for sid in SHOPS]
     dashes(ave, crossings)
+    lanes(ave, crossings)
     for cx in crossings:  # a faixa de pedestre na porta de cada loja
         T.crosswalk(ave, zone_of(cx), cx, 0.0, 0.0)
     road_life(ave)
@@ -1714,7 +1736,7 @@ def build_avenue(m, asset_ids=None):
         m.add(street)
     # as entradas das zonas abertas, da 2 em diante (placas.py)
     for n in range(2, shut):
-        placas.zone_entrance(m, n, zone_x0(n) + ARCH_IN)
+        placas.zone_entrance(m, n, arch_x(n))
     wet_puddles(ave)
 
 
@@ -1746,8 +1768,9 @@ def wet_puddles(ave):
     x0, x1 = zone_x0(4), zone_x0(5)
     crossings = [shops.center_x(sid) for sid in SHOPS if x0 < shops.center_x(sid) < x1]
     # o que a pista tem: os bueiros e a pintura (cada um pelo círculo em volta dele) e a boca da travessa
-    flat = {"RoadManhole": decor.MANHOLE_D / 2, "SlowPaint": 5.6, "RoadArrow": 4.3, "RoadPatch": 3.8, "RoadStud": 0.5, "SpeedBump": 2.0}
+    flat = {"RoadManhole": decor.MANHOLE_D / 2, "RoadArrow": 4.3, "RoadPatch": 3.8, "SpeedBump": 2.0}
     marks = [(c.props["CFrame"].p, flat[p.name]) for p in ave.children if p.name in flat for c in p.children if c.name == "Anchor"]
+    marks += [(p.props["CFrame"].p, 5.6) for p in ave.children if p.name == "SlowText"]
     placed = []
     for _ in range(400):
         if len(placed) == P["count"]:
@@ -1760,7 +1783,7 @@ def wet_puddles(ave):
             continue
         if any(math.hypot(x - q[0], z - q[2]) < near + r + 0.5 for q, near in marks) or any(abs(x - q) < 2.0 + r for q in travessas.ROADSIDE["bumps"]):
             continue
-        if any(abs(x - q) < travessas.MOUTH + r for q, _ in travessas.mouths()):
+        if any(abs(x - q) < travessas.MOUTH + r for q, _ in travessas.mouths()) or abs(abs(z) - LANES["z"]) < r + LANES["wide"]:
             continue
         if any(math.hypot(x - px, z - pz) < r + pr + 1.0 for px, pz, pr in placed):
             continue
@@ -1920,12 +1943,12 @@ def street_plan(pl):
 
 
 def neon_strings(m, n):
-    """Os varais de neon da Cidade Neon cruzando a pista em zigue-zague, de poste a poste: cada poste do lado +Z ao vizinho de antes e ao de
-    depois do lado -Z."""
+    """Os varais de neon da Cidade Neon cruzando a pista em zigue-zague, de poste a poste: cada poste do lado +Z ao vizinho de antes do lado -Z e,
+    um sim, um não, ao de depois também."""
     x0, cols, top = zone_x0(n), ZONE_COLORS[4][1:] + [(255, 200, 61)], SIDEWALK + 12.9
     right, left = ([x for x in lamp_xs(side) if x0 < x < x0 + ZL] for side in (1, -1))
-    for xa in right:
-        before, after = [x for x in left if x < xa], [x for x in left if x > xa]
+    for i, xa in enumerate(right):
+        before, after = [x for x in left if x < xa], [x for x in left if x > xa and i % 2 == 0]
         if before:
             props.string_lights(m, (xa, top, LAMP_Z), (before[-1], top, -LAMP_Z), cols)
         if after:
@@ -2909,7 +2932,9 @@ def build_world(asset_ids=None):
     x0, x1, half = TERRAIN["Extent"]
     fb, long = Inst("Folder", "FallbackGround", attributes={"EditOnly": True}), (x1 - x0) / 2
     for k in (0, 1):
-        fb.add(box("FallbackGround", x0 + long * (k + 0.5), TERRAIN["FallbackTop"] - 1, 0, long, 2, 2 * half, (95, 150, 80), "Grass", CastShadow=False))
+        piece = box("FallbackGround", x0 + long * (k + 0.5), TERRAIN["FallbackTop"] - 1, 0, long, 2, 2 * half, (95, 150, 80), "Grass", CastShadow=False)
+        piece.attributes["EditOnly"] = True
+        fb.add(piece)
     m.add(fb)
     # cada parte que sorteia começa da sua semente (common.reseed): mudar uma não embaralha as outras
     reseed(PART_SEEDS["plaza"])
