@@ -3208,6 +3208,16 @@ Config.Models = {
 	Podio = 0,
 	CronometroPlaca = 0,
 	CapivaraJuiza = 0,
+	PorticoMurcho = 0,
+	PorticoMurchoChegada = 0,
+	FitaChegada = 0,
+	MedalhaOuro = 0,
+	MedalhaPrata = 0,
+	MedalhaBronze = 0,
+	Garrafinha = 0,
+	TenisOuro = 0,
+	PeruaCorrida = 0,
+	PomboFotografo = 0,
 	-- a Roda das Frutas (art/blender/RodaFrutas.py, builder/fruit_wheel.py): a roda, o deck, o siri, as seis cabines e o guarda-sol de quem pula.
 	-- 0 = ainda não enviado: ficam os blocos
 	RodaFrutas = 0,
