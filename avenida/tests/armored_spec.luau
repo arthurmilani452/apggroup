@@ -17,7 +17,7 @@ return function(t)
 		t.check(at % 300 >= 60 and at % 300 <= 240, "não cai em cima da rodada das lojas")
 	end
 
-	-- o caminho: contínuo, na mão certa, sem encostar nas viaturas (|Z| 12,1), no meio-fio (18) nem no chafariz (raio 11)
+	-- o caminho: contínuo, na mão certa, sem encostar nas viaturas (|Z| 15,8), no meio-fio (24) nem no chafariz (raio 11)
 	local park, last = A.ParkAt(), A.End()
 	local half = C.Size.Wide / 2
 	local px, pz = A.At(0)
@@ -30,7 +30,7 @@ return function(t)
 		for _, corner in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
 			local cx = x + ux * corner[1] * C.Size.Long / 2 - uz * corner[2] * half
 			local cz = z + uz * corner[1] * C.Size.Long / 2 + ux * corner[2] * half
-			-- na avenida, longe das viaturas; na praça a traseira abre na meia-volta, sem chegar nos painéis do ranking (X 40,5 a 42,5, |Z| 13,3)
+			-- na avenida, longe das viaturas; na praça a traseira abre na meia-volta, sem chegar perto dos painéis do ranking
 			t.check(math.abs(cz) < (if cx > 46 then 12 elseif cx > 39.5 then 13 else 13.6), string.format("dentro da rua em %.0f (%.1f, %.1f)", s / 2, cx, cz))
 			t.check(math.sqrt(cx * cx + cz * cz) > 13, "longe do chafariz")
 			t.check(cx > 23.4 or math.abs(cz) < 4.2 or math.abs(cz) > 12.6, string.format("fora dos canteiros (%.1f, %.1f)", cx, cz))
@@ -91,6 +91,47 @@ return function(t)
 	local slow, _, over = ride(function(run) return if run.S > 300 and run.S < 330 then 3 else nil end)
 	t.check(slow > parked + 2 and slow < parked + 12 and over, "alguém na frente atrasa pouco: " .. slow)
 	t.check((ride(function() return 3 end)) ~= nil, "mesmo com gente o caminho inteiro ele chega")
+	-- quem fica o tempo todo na frente (ou anda de costas logo fora do alcance do freio, ou entra e sai) não segura ele na rua: Out s depois de sair
+	-- ele já sumiu, porque a corrida vem em seguida (Config.Race). E a pausa da praça continua inteira
+	t.check(C.Offset + C.Out <= 430, "o teto, no relógio")
+	t.check(gone < C.Out - 60, "sem ninguém na frente o teto nem aparece")
+	local tick = 0
+	for name, block in {
+		parado = function() return 3 end,
+		["de costas"] = function() return C.Ahead.Long + 0.4 end,
+		["entra e sai"] = function()
+			tick += 1
+			return if tick % 45 < 25 then 2 else nil
+		end,
+		["na volta"] = function(run) return if run.Phase == "leave" then 1 else nil end,
+		["bem na chegada"] = function(run) return if run.S > park - 60 and run.S < park then 0 else nil end,
+	} do
+		local came, went, over2 = ride(block)
+		t.check(came and went and over2 and over2 <= C.Out, string.format("%s: some em %s", name, tostring(over2)))
+		t.check(math.abs(went - came - C.Stay) < 0.3, name .. ": a pausa do pastel não encolhe")
+	end
+	-- estourado no último segundo da pausa, com gente na frente na ida e na volta
+	do
+		local run, now, last2 = A.New(0), 0, nil
+		while now < 400 and not last2 do
+			now += 0.1
+			local what = A.Tick(run, 0.1, now, 3)
+			if run.Phase == "parked" and now - run.Since >= C.Stay - 0.15 then
+				run.Phase, run.Since = "cash", now
+			end
+			last2 = if what == "gone" then now else nil
+		end
+		t.check(last2 and last2 <= C.Out, "estourado no fim: some em " .. tostring(last2))
+	end
+	-- servidor engasgado (o passo anda menos que o relógio): na hora do teto ele some onde estiver
+	do
+		local run, now, last2 = A.New(0), 0, nil
+		while now < 400 and not last2 do
+			now += 0.5
+			last2 = if A.Tick(run, 0.1, now, nil) == "gone" then now else nil
+		end
+		t.check(last2 and last2 <= C.Out + 0.5, "engasgado: some em " .. tostring(last2))
+	end
 
 	-- a pancadaria: um sozinho, com qualquer arma, dá conta dentro da pausa; com 7 dura uns 30 a 45 s
 	local function fight(list, uptime, phase)

@@ -1,6 +1,7 @@
 """
 Leiaute do interior das 5 lojas (fase 3, Tasks 9 e 18): a fonte única para o gerador (shops.py: a versão em blocos, as
-Hitboxes e os lugares dos itens) e para o Blender (avenida/art/blender/Interiores.py: os modelos Interior<ShopId>).
+Hitboxes e os lugares dos itens) e para o Blender (avenida/art/blender/Interiores.py: os modelos Dentro<ShopId>). O balcão,
+o piso, as paredes e o teto são outras âncoras no mesmo lugar (ROOM, no fim deste arquivo): Balcao, Piso, Salao e Vivo<ShopId>.
 
 Task 18: medidas em studs da loja de verdade, a da Task 16c (88 x 72 e paredes de 18; o Quiosque, 88 x 54), com os três
 ambientes (shops.py: o salão até d = 34, ou 25,5 no Quiosque; as vitrines até a divisória, PARTITION_D; a sala dos fundos
@@ -15,8 +16,7 @@ até a parede do fundo). A âncora do interior não tem escala. Em coordenadas d
 
 Onde fica cada coisa (os testes em avenida/tests/test_interiors.py conferem):
   - dentro das paredes (|u| até 42, ou 42,5 no Quiosque; d da parede da frente à do fundo) e do chão ao forro (17,95);
-  - o balcão (Counter) e o caixa (Register) do gerador, como na Task 16c; o Balcao* de cada loja é o enfeite que embrulha o
-    balcão de blocos (0,4 maior em volta, topo logo abaixo do caixa): não colide (quem colide é o Counter) e não tem bloco;
+  - o balcão (Counter) e o caixa (Register) do gerador, como na Task 16c: ficam fora do leiaute (counter() dá as medidas);
   - nada que colide a menos de 1,5 do balcão, a menos de 2 de um posto de segurança, num corredor de 6 da porta até o
     balcão, na frente da porta dos fundos, em cima de um laser da Joalheria, nem no vão da divisória; e nada (nem enfeite)
     onde as folhas da porta da frente abrem (Task 19), nem nas câmeras dos Eletrônicos;
@@ -56,12 +56,6 @@ PEDESTAL_LENDARIO = dict(size=(6.8, 10.4, 6.8), top=4.4, case=(4.4, 5.0))
 
 K = 4 / 3  # as lojas da Task 16c (S2): os itens desenhados na Task 9 ficam K vezes maiores nelas
 
-# o enfeite do balcão: embrulha o Counter de blocos (shops._fvbox; no Quiosque u ±10,5, d 18,75 a 23,25, topo 4,667, e o
-# caixa a partir de 4,744; nas outras, K vezes isso: u ±14, d 25 a 31, topo 6,222, e o caixa a partir de 6,326) com 0,4
-# a mais de cada lado no Quiosque e 0,4·K nas outras (o enfeite da frente cabe aí), e o tampo logo abaixo do caixa
-COUNTER_DRESS = dict(Quiosque=dict(u=0.0, d=21.0, size=(21.8, 4.72, 5.3)))
-BIG_DRESS = dict(u=0.0, d=28.0, size=(21.8 * K, 6.29, 5.3 * K))
-
 
 def item(name, u, d, size, y=0.0, solid=True, face="front"):
     return {"name": name, "u": float(u), "d": float(d), "y": float(y), "size": tuple(float(v) for v in size),
@@ -71,16 +65,6 @@ def item(name, u, d, size, y=0.0, solid=True, face="front"):
 def big(*size):
     """Um item da Task 9 na loja da Task 16c: K vezes maior."""
     return tuple(v * K for v in size)
-
-
-def dress(shop_id):
-    """O enfeite do balcão da loja: {u, d, size}."""
-    return COUNTER_DRESS.get(shop_id, BIG_DRESS)
-
-
-def _dress(shop_id, name):
-    c = dress(shop_id)
-    return item(name, c["u"], c["d"], c["size"], solid=False)
 
 
 def _windows(left, right, wall, k=K):
@@ -225,7 +209,6 @@ LAYOUT = {
     # (chapa, fritadeira, bancada) atrás do balcão, a geladeira, o cardápio na divisória e os pastéis gigantes nos pedestais;
     # fundos: o tacho de ouro, farinha, botijões, caixas e a despensa
     "Pastelaria": [
-        _dress("Pastelaria", "Balcao"),
         *_windows("VitrinePasteis", "VitrineSalgados", 2.0),
         *_table(-31, 12.5), *_table(-31, 25), *_table(31, 12.5), *_table(31, 25),
         item("Planta", -39.5, 4.5, (3, 5.5, 3)), item("Planta", 39.5, 4.5, (3, 5.5, 3)),
@@ -252,7 +235,6 @@ LAYOUT = {
     # salão: a cadeira do salva-vidas, pranchas na parede, carrinho de cocos, espreguiçadeiras e guarda-sol; vitrines: as
     # pranchas nos pedestais, óculos e a rede de pesca; fundos: o coco dourado, isopor, caixas e a estante de praia
     "Quiosque": [
-        _dress("Quiosque", "BalcaoPalha"),
         *_windows("VitrineCocos", "VitrinePranchas", 1.5, k=1),
         item("CadeiraSalvaVidas", -12, 15, (4.5, 11.6, 4.4)),
         *[_side("Prancha", -41.7, d, (1.6, 10, 3.2)) for d in (9, 13, 17)],
@@ -284,7 +266,6 @@ LAYOUT = {
     # cheias nas paredes, pneus, barris, o óleo na divisória e os pneus cromados nos pedestais; fundos: o galão dourado e o
     # estoque (a geladeira alta, caixas e a estante)
     "Posto": [
-        _dress("Posto", "BalcaoCaixa"),
         *_windows("VitrineBebidas", "VitrineSalgadinhos", 2.0),
         _side("PrateleiraSalgadinho", -33, 19, big(3.6, 6.5, 9)),
         _side("PrateleiraSalgadinho", 33, 19, big(3.6, 6.5, 9)),
@@ -313,7 +294,6 @@ LAYOUT = {
     # pendurados, notebooks, a parede de fones e as TVs na divisória, celulares e videogames nos pedestais; fundos: o
     # notebook de ouro, o rack de servidor, caixas e a estante
     "Eletronicos": [
-        _dress("Eletronicos", "BalcaoVidro"),
         *_windows("VitrineTVs", "VitrineGames", 2.0),
         _side("PrateleiraTV", -40.2, 18, (3.6, 11.9, 15.6)),
         _side("PrateleiraTV", 40.2, 18, (3.6, 11.9, 15.6)),
@@ -345,7 +325,6 @@ LAYOUT = {
     # poltrona; vitrines: o lustre e a galeria dos pedestais (anéis, colares e a coroa no meio), a cortina de veludo;
     # fundos: o diamante, o cofre gigante, a estante de estojos e caixas
     "Joalheria": [
-        _dress("Joalheria", "BalcaoMarmore"),
         *_windows("VitrineColares", "VitrineAneis", 2.0),
         item("TapeteVermelho", 0, 13, (10.667, 0.107, 20), solid=False),
         item("Coluna", -38, 26.25, (4.533, 17.867, 4.533)),  # a da Task 9 (3,4 x 13,4) vezes K, até o forro
@@ -380,11 +359,143 @@ def box(it):
     return it["u"] - su / 2, it["u"] + su / 2, it["y"], it["y"] + sy, it["d"] - sd / 2, it["d"] + sd / 2
 
 
-def wraps_counter(shop_id, it):
-    """O item embrulha o balcão de blocos (o enfeite Balcao*): a versão em blocos dele é o próprio Counter."""
-    c = dress(shop_id)
-    return (it["name"].startswith("Balcao") and (it["u"], it["d"]) == (c["u"], c["d"])
-            and it["size"] == tuple(float(v) for v in c["size"]))
+# ---- o balcão, o piso, as paredes e o teto de cada loja (o dono, 24/12: "bem mais feitas"). No ponto e no giro da âncora do interior, uma
+# âncora por modelo, para cada um mudar sozinho:
+#   Dentro<ShopId>  o LAYOUT de cima: as vitrines, os pedestais e os móveis (Interiores.py);
+#   Balcao<ShopId>  o balcão que é a cara da loja (a frente do caminhão, a barraca de feira...). Quem colide é o Counter de sempre, que ficou
+#                   invisível: o modelo pode ter roda, vão e canto redondo. Na frente ele passa do Counter no máximo COUNTER_FRONT (é ali que fica o
+#                   boneco na cena do caixa); dos lados e atrás, até COUNTER_AROUND, e o que é grosso ali colide (COUNTER_BOXES);
+#   Piso<ShopId>    o desenho do piso, da parede da frente à divisória, em relevo baixo (até FLOOR_RELIEF: o pé não tropeça);
+#   Salao<ShopId>   o que veste as paredes e o teto. Abaixo de WALK só sai até WALL_REACH da parede; nada bate nas luminárias do forro;
+#   Vivo<ShopId>    a peça que se mexe, uma por loja no máximo (LIVE). Sem CullAt (quem tem Pivot_ nunca some), então é leve.
+# Os desenhos: avenida/art/blender/Salao<ShopId>.py, um arquivo por loja com os três (ou quatro) modelos.
+ROOM_LIMITS = dict(Balcao=3200, Piso=1200, Salao=3500, Vivo=900)  # triângulos no jogo, por modelo
+COUNTER_FRONT, COUNTER_AROUND = 0.6, 2.5
+FLOOR_RELIEF = 0.14
+WALK, WALL_REACH = 9.0, 1.3
+
+
+def counter(shop_id):
+    """O balcão de blocos (shops._fvbox) em coordenadas da loja: u de -u a u, d de d0 a d1, o topo dele e a base do caixa (register)."""
+    if shop_id == "Quiosque":
+        return dict(u=10.5, d0=18.75, d1=23.25, top=4.6667, register=4.7444)
+    return dict(u=14.0, d0=25.0, d1=31.0, top=6.2222, register=6.3259)
+
+
+def _both(*boxes):
+    """As caixas (u0, u1, y0, y1, d0, d1) e as mesmas do outro lado do balcão."""
+    return [*boxes, *((-b[1], -b[0], *b[2:]) for b in boxes)]
+
+
+# o que colide em volta do Counter (u0, u1, y0, y1, d0, d1). Atrás, os lugares do atendente que aparece com o alarme ficam vazios
+# (CrowdRules.Spots: 1,5 atrás do balcão, a 5,6, 8,2 e 10,8 do meio)
+COUNTER_BOXES = dict(
+    Pastelaria=_both((14.0, 16.4, 0.0, 6.2, 25.6, 31.0)),
+    Quiosque=_both((10.5, 12.4, 0.0, 4.6, 19.0, 23.2)),
+    Posto=_both((14.0, 15.6, 0.0, 6.0, 25.0, 31.0), (12.7, 15.6, 0.0, 14.0, 31.0, 33.5)),  # as rodas e as portas da cabine
+    Eletronicos=_both((14.0, 16.4, 0.0, 6.2, 25.4, 31.0)),
+    Joalheria=_both((14.0, 15.4, 0.0, 6.2, 25.0, 31.0)),
+)
+
+
+def block(name, u, y, d, size, color, mat="SmoothPlastic"):
+    """Um bloco da versão em blocos: u e d no meio, y embaixo, como os itens do leiaute."""
+    return dict(name=name, u=float(u), y=float(y), d=float(d), size=tuple(float(v) for v in size), color=color, mat=mat)
+
+
+# a versão em blocos (sem os modelos): poucos, a mesma ideia de longe. O balcão ainda leva a cópia do Counter (shops._counter)
+ROOM_BLOCKS = dict(
+    Pastelaria=dict(
+        Balcao=[block("Toldo", 0, 14.0, 28, (30, 0.8, 6.4), (232, 62, 54)), block("Roda", -9.4, 0, 24.7, (5, 5, 0.5), (150, 92, 52), "Wood"),
+                block("Roda", 9.4, 0, 24.7, (5, 5, 0.5), (150, 92, 52), "Wood")],
+        Piso=[block("Ladrilho", 0, 0.05, 28, (83.8, 0.05, 51.8), (250, 206, 92))],
+        Salao=[block("Azulejo", -41.8, 0.1, 28, (0.3, 6.6, 51.6), (250, 246, 232)), block("Azulejo", 41.8, 0.1, 28, (0.3, 6.6, 51.6), (250, 246, 232)),
+               block("Varal", 0, 15.8, 18, (83.6, 0.2, 0.2), (255, 214, 130), "Neon")],
+        Vivo=[block("Volante", -12.75, 6.55, 25.2, (3, 3, 0.4), (255, 200, 60))],
+    ),
+    Quiosque=dict(
+        Balcao=[block("Bambu", 0, 0.4, 18.5, (21, 3.6, 0.4), (214, 182, 104), "Wood")],
+        Piso=[block("Areia", 0, 0.05, 19, (84.6, 0.05, 34.8), (244, 220, 160), "Sand")],
+        Salao=[block("Viga", 0, 16.4, 13, (84.6, 0.8, 0.8), (150, 104, 60), "Wood")],
+        Vivo=[block("Leque", 0, 15.2, 13, (9, 0.2, 1.6), (96, 172, 84))],
+    ),
+    Posto=dict(
+        Balcao=[block("Grade", 0, 2.7, 24.9, (12.4, 2.9, 0.4), (70, 74, 88), "Metal"), block("Farol", -10.1, 3.0, 24.9, (2.4, 2.4, 0.4), (255, 232, 176), "Neon"),
+                block("Farol", 10.1, 3.0, 24.9, (2.4, 2.4, 0.4), (255, 232, 176), "Neon"), block("Cabine", 0, 13.4, 32.2, (28.4, 1.4, 2.6), (232, 84, 52))],
+        Piso=[block("Concreto", 0, 0.05, 29.2, (83.8, 0.05, 54.1), (188, 190, 188), "Concrete")],
+        Salao=[block("Telha", -41.8, 0.1, 29.2, (0.3, 6.6, 54), (70, 152, 116), "Metal"), block("Telha", 41.8, 0.1, 29.2, (0.3, 6.6, 54), (70, 152, 116), "Metal"),
+               block("Trelica", 0, 16.0, 18, (83.6, 1.2, 0.5), (250, 190, 64), "Metal")],
+        Vivo=[block("Pombo", 9.0, 6.3, 27.4, (1.8, 2.4, 1.8), (146, 158, 184))],
+    ),
+    Eletronicos=dict(
+        Balcao=[block("Punho", -15.2, 0, 28, (2.4, 6, 5), (206, 198, 234)), block("Punho", 15.2, 0, 28, (2.4, 6, 5), (206, 198, 234))],
+        Piso=[block("Placas", 0, 0.05, 26.7, (83.8, 0.05, 49.2), (62, 56, 92))],
+        Salao=[block("Sanca", 0, 16.3, 28, (30, 0.4, 0.4), (66, 206, 220), "Neon")],
+    ),
+    Joalheria=dict(
+        Balcao=[block("Tampa", 0, 6.3, 32.4, (28, 7, 0.6), (176, 58, 92), "Fabric"), block("Fecho", 0, 2.6, 24.8, (2.6, 2.2, 0.4), (255, 200, 61), "Metal")],
+        Piso=[block("Marmore", 0, 0.05, 28, (83.8, 0.05, 51.8), (244, 240, 234), "Marble")],
+        Salao=[block("Friso", 0, 15.8, 53.8, (60, 0.8, 0.4), (255, 200, 61), "Metal")],
+        Vivo=[block("Bailarina", 10.4, 6.3, 29, (1.6, 3.4, 1.6), (150, 160, 184))],
+    ),
+)
+
+# a peça viva de cada loja: {rótulo: (ponto, eixo)} no frame do modelo e os atributos que a Vida no mapa lê (WorldLife: Spin = "rótulo:rpm",
+# Sway = "rótulo:graus"). Só o balanço e o giro lento: nada de girar sem parar na cara de quem joga
+LIVE = dict(
+    Pastelaria=dict(parts={"Volante": ((-12.75, 8.05, 25.2), (0.0, 0.0, 1.0))}, moves=dict(Spin="Volante:5")),
+    Quiosque=dict(parts={"Leque": ((0.0, 15.4, 13.0), (0.0, 1.0, 0.0))}, moves=dict(Spin="Leque:8")),
+    Posto=dict(parts={"Cabeca": ((9.0, 7.9, 27.4), (0.0, 0.0, 1.0))}, moves=dict(Sway="Cabeca:7")),
+    Joalheria=dict(parts={"Bailarina": ((-10.4, 6.5, 29.0), (0.0, 1.0, 0.0))}, moves=dict(Spin="Bailarina:3")),
+)
+
+# a frase do para-choque do caminhão: a tábua fica colada na frente do para-choque do modelo, que a troca deixa invisível (só a frase aparece)
+BUMPER = dict(key="POSTO_PARACHOQUE", text="SE ESTOU DEVAGAR, É O MALOTE", u=0.0, y=0.75, d=24.45, size=(23.0, 1.3, 0.1), color=(246, 244, 236),
+              ink=(196, 44, 40))
+
+
+# a luz de cada loja (o dono, duas vezes: lugar iluminado demais). A casca é a Fachada<ShopId>, que já está no ar: o desenho dela não muda, só a cor que
+# a âncora manda pintar depois da troca (Color_<Rótulo>).
+#   shell    as calhas do forro mais fracas e mais quentes, e a parede e o teto de dentro um tom mais escuros;
+#   inside   o que acende nos móveis (Dentro<ShopId>): a geladeira brilha um pouco, sempre menos que o balcão;
+#   pendant  a cor da lâmpada em cima do caixa (a luz que ela faz continua a mesma);
+#   beams    a luz que o balcão joga no chão: uma mancha por farol (u, d), com a imagem da poça de luz dos postes
+MOOD = dict(
+    Pastelaria=dict(
+        shell={"Lampada_FFDEA0": (150, 104, 56), "Teto": (164, 138, 104), "Forro": (222, 184, 118)},
+        inside={"Back_FFD68C": (140, 96, 48), "Light": (92, 108, 114), "Panel_FAFAFA": (112, 104, 92)},
+        pendant=(214, 160, 92),
+    ),
+    Posto=dict(
+        shell={"Luminaria": (146, 112, 72), "Teto": (150, 142, 130), "Forro": (216, 194, 156)},
+        inside={"Light": (92, 116, 124), "Panel_96DCFF": (74, 118, 138)},
+        pendant=(196, 146, 88),
+        beams=dict(at=((-12.7, 18.9), (12.7, 18.9)), size=(9.0, 10.4), y=0.21, color=(255, 214, 150), alpha=0.58),
+    ),
+)
+
+# a luz da frente do balcão, uma só por loja e sem sombra: (u, y, d) na frente dele, a cor, o alcance e a força. A loja com None fica só com a luz de
+# cima do caixa. (Quiosque e Joalheria: o lugar da luz delas é aqui)
+COUNTER_LIGHT = dict(
+    Pastelaria=None,
+    Quiosque=None,
+    Posto=dict(at=(0.0, 7.5, 19.0), color=(255, 206, 140), range=20.0, brightness=1.1),
+    Eletronicos=dict(at=(0.0, 12.0, 13.5), color=(255, 248, 240), range=26.0, brightness=1.9),
+    Joalheria=None,
+)
+
+
+def mood(shop_id, key):
+    """A parte `key` da luz da loja (MOOD), ou None: a loja fica como a fachada e os móveis a desenharam."""
+    return MOOD.get(shop_id, {}).get(key)
+
+
+def max_triangles():
+    """{modelo: o máximo de triângulos dele} de todas as âncoras do interior."""
+    out = {f"Dentro{sid}": 12000 for sid in LAYOUT}
+    for sid in LAYOUT:
+        out.update({kind + sid: n for kind, n in ROOM_LIMITS.items() if kind != "Vivo" or sid in LIVE})
+    return out
 
 
 def spot_row(r):

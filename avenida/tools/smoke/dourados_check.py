@@ -212,7 +212,8 @@ local ok, err = xpcall(function()
 	for s, inst in shops.Pastelaria do if inst:GetAttribute("Item") == "Coxinha" then slot = s end end
 	local item = shops.Pastelaria[slot]
 	local before, lampBefore = look(item), { lamp(item).Color:ToHex(), lamp(item).Range, lamp(item).Brightness }
-	camera.CFrame = CFrame.lookAt(Vector3.new(130, 8, 10), Vector3.new(156, 20, 31))
+	local roof = Config.Loot.Shine.Street.Spots.Pastelaria.Roof -- o letreiro dela, visto da rua
+	camera.CFrame = CFrame.lookAt(Vector3.new(roof[1] - 26, 8, 10), Vector3.new(roof[1], 20, Config.Map.AvenueWidth / 2 + 13))
 	r.forced = Loot.Shine("Pastelaria", slot, "Ouro")
 	r.opens = until_(1, function() return show("Pastelaria") ~= nil end)
 	local seen = { 99, 0, 0 } -- enquanto enche: o menor, o maior e quantos quadros com tamanhos diferentes

@@ -189,7 +189,7 @@ return function(t)
 		{ "Casa3", "Sofa", "3465B6" }, { "Casa4", "Piso", "F0ECE4" },
 		{ "Coqueiro", "Folha", "54B042" }, { "PalmeiraImperial", "Folha", "54B042" }, { "PlantaPraia", "Folha", "54B042" },
 		{ "Cacto", "Corpo", "54B042" }, { "BolaMato", "Mato", "B49060" },
-		{ "InteriorJoalheria", "Leaf", "54B042" }, { "InteriorPastelaria", "Bush", "54B042" }, { "ItemCoco", "Folha", "54B042" },
+		{ "DentroJoalheria", "Leaf", "54B042" }, { "DentroPastelaria", "Bush", "54B042" }, { "ItemCoco", "Folha", "54B042" },
 		{ "Pombo", "Corpo", "969CA0" }, { "TacoMadeira", "Body", "845836" }, { "CasaVila1", "Laje", "AA5C42" },
 		{ "QuiosquePraia", "Palha", "CCA056" }, { "MontanhaNeve1", "Rock", "808080" }, { "NaoExiste", "Telhado", "C83C32" },
 	}

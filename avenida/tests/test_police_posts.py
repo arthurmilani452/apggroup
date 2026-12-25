@@ -1,6 +1,6 @@
 """Postos policiais e viaturas no mapa (fase 3, parte C, Task 3).
 
-Workspace.Police tem, para cada zona com polícia (2 a 5, nenhuma na 1 nem na praça): o Post_<zona>, uma peça fantasma no chão da
+Workspace.Police tem, para cada zona com polícia (2 a 6, nenhuma na 1 nem na praça): o Post_<zona>, uma peça fantasma no chão da
 calçada, com o atributo Zone, a até 3 studs de uma pista (Map.Walkways) da mesma zona; e a Viatura_<zona>, a âncora de troca
 Viatura na rua junto do meio-fio, com Model3D, Anchor fantasma e Hitbox que colide, que não cobre nenhuma pista (o pedestre não
 bate). O corpo de blocos leva duas peças Giroflex de 0,5 stud (atributo Color 1 ou 2) no teto; a tela as pisca (WorldLife, atributo
@@ -21,9 +21,10 @@ sys.path.insert(0, os.path.join(AVENIDA, "builder"))
 sys.path.insert(0, HERE)
 
 import build  # noqa: E402
+import common  # noqa: E402
 from test_builder import _attrs, _box, _flag, _kids, _lanes, _name, _prop, _seg_point, _walk  # noqa: E402
 
-ZONES = (2, 3, 4, 5)
+ZONES = (2, 3, 4, 5, 6)
 SCALE = 1.45  # quantas vezes o modelo do Blender: builder/police.py, Config.Police.Post.Scale e Config.Opening.Scale
 _WS = {}
 
@@ -46,7 +47,7 @@ def _police(tmp_path):
     return _kids(kids["Police"])
 
 
-def test_four_posts_with_zone(tmp_path):
+def test_five_posts_with_zone(tmp_path):
     police = _police(tmp_path)
     posts = {n: p for n, p in police.items() if n.startswith("Post_")}
     assert sorted(posts) == [f"Post_{z}" for z in ZONES]
@@ -66,6 +67,21 @@ def test_post_next_to_lane_of_its_zone(tmp_path):
         px, _, pz = _box(police[f"Post_{z}"])[0]
         near = [_seg_point(a, b, px, pz) for _, a, b, zone in lanes if zone == z]
         assert near and min(near) <= 3.0, (z, min(near, default=None))
+
+
+def test_zone_6_post_is_by_the_arch_and_out_of_the_way(tmp_path):
+    """O posto do Centro Financeiro fica logo depois do arco, do lado +Z (longe da praça do Banco), e a viatura parada na mão certa: para +X, a
+    direita de quem chega, como os carros daquele lado. Entre ela e o começo da esquina da travessa sobram mais de 4 studs, e ela não tapa a pista."""
+    import travessas
+    police = _police(tmp_path)
+    px, _, pz = _box(police["Post_6"])[0]
+    p, axes, half = _box(_kids(police["Viatura_6"])["Hitbox"])
+    assert 1248 < px < 1290 and pz > 24 and p[2] > 0, (px, pz)
+    ry = _prop(_kids(police["Viatura_6"])["Anchor"], "CFrame")
+    assert float(ry.find("R02").text) == pytest.approx(1.0)  # a frente (+Z do modelo) olha para +X
+    corner = travessas.TRAVESSAS[6]["x"] - travessas.MOUTH
+    assert corner - (p[0] + half[2]) > 4.0 and p[0] - half[2] > 1245 + 4.0, p  # depois do arco e antes da esquina
+    assert p[2] - half[0] > 14.0  # o meio da rua fica livre
 
 
 def _rect(item):
@@ -102,10 +118,10 @@ def test_car_anchor_and_hitbox_clear_of_lanes(tmp_path):
             for k in range(n + 1):
                 x, zz = a[0] + (b[0] - a[0]) * k / n, a[2] + (b[2] - a[2]) * k / n
                 assert not _inside(rect, x, zz, pad=1.0), (z, a, b)
-        # o carro está na rua (|z| menor que a calçada) e perto do posto da zona
+        # o carro está na rua (|z| menor que a meia pista) e perto do posto da zona
         cx, _, cz = _box(hit)[0]
         px, _, pz = _box(police[f"Post_{z}"])[0]
-        assert abs(cz) < 18.0 and math.hypot(cx - px, cz - pz) < 25.0, (z, cx, cz, px, pz)
+        assert abs(cz) < common.MAP["AvenueWidth"] / 2 and math.hypot(cx - px, cz - pz) < 25.0, (z, cx, cz, px, pz)
         assert (cz > 0) == (pz > 0)
 
 

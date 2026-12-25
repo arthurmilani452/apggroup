@@ -4,7 +4,9 @@
 	abrir (Shared/MalaActs) são poses; Frames diz para onde vai cada rótulo do modelo. Quem desenha: MalaBench (a bancada) e MalaScene (a cena).
 	Tudo no frame da bancada: a origem no chão, no meio da frente; a frente = -Z (o lado da pessoa), X para a direita, Y para cima.
 	  • MalaPose.Idle(relógio, esperando, prontas, olhar?) -> (Pose, ferramenta?)     a rotina: qual mala ele cutuca agora, e como
-	  • MalaPose.Mix(a, b, w) -> Pose
+	  • MalaPose.Hide(relógio) -> Pose                    escondido embaixo da bancada, só com as orelhas de fora (a casa está sendo roubada)
+	  • MalaPose.Rattle(relógio, n) -> CFrame             a mala destrancada dá um pulinho no tampo de vez em quando
+	  • MalaPose.Mix(a, b, w) -> Pose;  MalaPose.Mirror(a) -> Pose    a mesma pose do outro lado (a mala à esquerda dele)
 	  • MalaPose.Frames(pose, ferramenta?) -> { At, Moves = { [rótulo] = CFrame }, Tool?, Extra = { peças soltas: pálpebra, bolha do ronco, borracha } }
 	  • MalaPose.Slot(n) -> CFrame                        a base da mala daquele lugar, no tampo
 	  • MalaPose.Hook(n) -> CFrame                        o meio do achado naquele gancho
@@ -16,26 +18,29 @@ export type Pose = { [string]: number }
 export type Look = { X: number, Z: number, W: number, Since: number } -- a pessoa: onde está (frame da bancada), o peso do olhar e há quanto tempo chegou
 export type Extra = { Shape: string, At: CFrame, Size: Vector3, Color: number, Material: string?, Alpha: number? }
 
--- as medidas dos modelos (art/blender/Malas.py): tests/test_malas_modelo.py confere com o models.json quando eles existem
+-- as medidas dos modelos (art/blender/Malas.py): tests/test_malas_poses.py confere com o models.json quando eles existem
 MalaPose.Top = 2.9 -- o tampo
 MalaPose.Slots = { -2.7, 0, 2.7 }
 MalaPose.SlotZ = 0.9
 MalaPose.Stand = 2.1 -- o z do Zé, atrás do tampo
-MalaPose.Lift = 0.72 -- o caixote a mais em cima do carrinho: a cara dele passa por cima da mala
-MalaPose.Hooks = { X = { -3, -1, 1, 3 }, Y = { 7.3, 5.6 }, Z = 3.0 }
-MalaPose.Joints = {
-	Corpo = { 0, 1.3, 0.05 }, Cabeca = { 0, 3.32, 0.1 }, OlhoE = { -0.41, 4.14, -0.44 }, OlhoD = { 0.41, 4.14, -0.44 },
-	OrelhaE = { -0.64, 4.58, 0.12 }, OrelhaD = { 0.64, 4.58, 0.12 }, BracoE = { -0.6, 3.1, 0.06 }, BracoD = { 0.6, 3.1, 0.06 },
-	Rabo = { -0.35, 1.8, 0.4 }, Lanterna = { 0, 4.62, -0.42 },
+MalaPose.Station = 1.35 -- ele trabalha no vão entre duas malas (x = -1,35 ou 1,35), da cintura para cima à vista
+MalaPose.Hooks = { X = { -3, -1, 1, 3 }, Y = { 9.0, 7.4 }, Z = 3.0 }
+MalaPose.Board = { 0, 1.52, -0.14, 4.1, 1.16 } -- o meio da face da Placa (a contagem) e o tamanho dela
+MalaPose.Sign = { 0, 10.4, 2.84, 4.7, 0.84 } -- o mesmo do Letreiro (o nome da oficina)
+MalaPose.Joints = { -- ele já vem em cima dos caixotes: a sola fica na altura do tampo
+	Corpo = { 0, 2.9, 0.05 }, Cabeca = { 0, 4.92, 0.1 }, OlhoE = { -0.41, 5.74, -0.44 }, OlhoD = { 0.41, 5.74, -0.44 },
+	OrelhaE = { -0.68, 6.13, 0.12 }, OrelhaD = { 0.68, 6.13, 0.12 }, BracoE = { -0.6, 4.7, 0.06 }, BracoD = { 0.6, 4.7, 0.06 },
+	Rabo = { -0.35, 3.4, 0.4 }, Lanterna = { 0, 6.22, -0.42 },
 }
 MalaPose.Parent = {
 	Cabeca = "Corpo", BracoE = "Corpo", BracoD = "Corpo", Rabo = "Corpo", OlhoE = "Cabeca", OlhoD = "Cabeca", OrelhaE = "Cabeca", OrelhaD = "Cabeca", Lanterna = "Cabeca",
 }
-MalaPose.Fist = { 0.8, 3.12, -0.56 } -- o meio da pata fechada (a direita; a esquerda tem o x trocado)
-MalaPose.Hinge = { Comum = { 0.645, 0.42 }, Rara = { 0.685, 0.4 }, Epica = { 0.685, 0.44 }, Lendaria = { 0.625, 0.43 } } -- { y, z } da dobradiça
-MalaPose.Locks = { -- o alto do arco de cada cadeado
-	Comum = { { 0, 0.76, -0.53 } }, Rara = { { 0.58, 0.8, -0.51 }, { -0.58, 0.8, -0.51 } },
-	Epica = { { 0.72, 0.62, -0.56 }, { 0, 0.62, -0.58 }, { -0.72, 0.62, -0.56 } }, Lendaria = { { 0.7, 0.74, -0.57 }, { 0, 0.74, -0.59 }, { -0.7, 0.74, -0.57 } },
+MalaPose.Fist = { 0.82, 4.72, -0.49, 12 } -- o meio da pata fechada e o giro dela (a direita; a esquerda tem o x e o giro trocados)
+MalaPose.Hinge = { Comum = { 0.645, 0.39 }, Rara = { 0.645, 0.36 }, Epica = { 0.685, 0.39 }, Lendaria = { 0.625, 0.385 } } -- { y, z } da dobradiça
+MalaPose.Grip = { Comum = 1.32, Rara = 1.36, Epica = 1.36, Lendaria = 1.44 } -- a altura do meio da alça
+MalaPose.Locks = { -- o alto do arco de cada cadeado (1 = a esquerda de quem olha, +X)
+	Comum = { { 0, 0.685, -0.478 } }, Rara = { { 0.6, 0.73, -0.44 }, { -0.6, 0.73, -0.44 } },
+	Epica = { { 0.8, 0.725, -0.482 }, { 0, 0.725, -0.482 }, { -0.8, 0.725, -0.482 } }, Lendaria = { { 0.72, 0.66, -0.475 }, { 0, 0.66, -0.475 }, { -0.72, 0.66, -0.475 } },
 }
 
 local LID, INK, TUBE = 0x5E6592, 0x2B2D48, 0x37C6A8
@@ -93,6 +98,18 @@ function MalaPose.Mix(a: Pose, b: Pose, w: number): Pose
 	return out
 end
 
+local SWAP = { ADx = "AEx", ADy = "AEy", ADz = "AEz", AEx = "ADx", AEy = "ADy", AEz = "ADz", EE = "ED", ED = "EE" }
+local FLIP = { ADy = true, ADz = true, AEy = true, AEz = true, EE = true, ED = true, HY = true, HZ = true, Tilt = true, Turn = true, X = true }
+
+function MalaPose.Mirror(a: Pose): Pose
+	local out: Pose = {}
+	for k, v in a do
+		out[SWAP[k] or k] = if FLIP[k] then -v else v
+	end
+	out.Left = 1 - (a.Left or 0) -- a ferramenta passa para a outra pata
+	return out
+end
+
 function MalaPose.Box(look: any, boxes: any?, name: string): (Vector3, Vector3)
 	local known = boxes and boxes[name]
 	if known then
@@ -118,16 +135,17 @@ end
 local CYCLE = 8
 MalaPose.Cycle = CYCLE
 
--- o que muda de um serviço para o outro, com u = os segundos dentro dele
+-- o que muda de um serviço para o outro, com u = os segundos dentro dele. Desenhado com a mala à DIREITA dele (+X); para a da esquerda, o Mirror
 local JOBS: { [string]: (number) -> (Pose, string?) } = {
-	-- escuta com o estetoscópio, a orelha em pé, a cabeça de lado; no fim, "hum!"
+	-- escuta com o estetoscópio na tampa, a cabeça de lado; muda o disco de lugar e, no fim, "hum!"
 	Ouvir = function(u: number): (Pose, string?)
-		local tick = math.sin(u * 5.2)
-		local hum = hump(u, 4.6, 5.4)
+		local tick, hum = math.sin(u * 5.2), hump(u, 5.6, 6.5)
+		local lift = hump(u, 2.5, 3.2) + hum -- tira o disco da tampa
+		local side = smooth(ramp(u, 2.6, 3.1))
 		return {
-			X = 0.5, Lean = -9 + 6 * hum, Tilt = 4, HX = 1 + 9 * hum, HY = 8 + 9 * math.sin(u * 0.9), HZ = -17 + 2.5 * tick,
-			EE = 6 + 7 * math.max(0, tick), ED = -16 - 14 * hump(u, 1.8, 2.2) - 20 * hum,
-			ADx = -10 + 3 * tick, ADy = 24, AEx = 40 * smooth(ramp(u, 0, 0.5)), AEy = -8, Tail = 6 * math.sin(u * 2.2),
+			X = 0.09 - 0.12 * side, Lean = -21.6 + 8 * lift, Turn = -13.6 + 5 * side, Tilt = 13.6 - 6 * lift, HX = 3 + 9 * hum + 1.5 * tick, HY = -20 + 8 * math.sin(u * 0.9), HZ = -20 + 3 * tick + 16 * hum,
+			EE = 12 + 10 * hump(u, 1.8, 2.2) + 16 * hum, ED = -6 - 7 * math.max(0, tick),
+			ADx = -34.9 + 26 * lift, ADy = -6 + 9 * side, ADz = 30 - 6 * side, AEx = 52 * smooth(ramp(u, 0, 0.5)) - 20 * hum, AEy = -22, Tail = 6 * math.sin(u * 2.2),
 		}, "GazuaEstetoscopio"
 	end,
 	-- cutuca a fresta com a gazua, a língua de fora de tanta atenção; de vez em quando ela escapa
@@ -135,11 +153,11 @@ local JOBS: { [string]: (number) -> (Pose, string?) } = {
 		local work = math.sin(u * 11) * (0.5 + 0.5 * math.sin(u * 1.7))
 		local slip = hump(u, 3.4, 3.75)
 		return {
-			X = 0.4, Lean = -10 + 10 * slip, HX = -3 + 12 * slip, HY = 6 + 4 * math.sin(u * 1.3), HZ = 9 + 3 * work,
-			EE = 8 * slip, ED = -8 * slip, ADx = -4 + 26 * slip + 3 * work, ADy = 18 + 5 * work, ADz = 5 * work, AEx = -12, AEy = -26 + 3 * work, Tail = 9 * math.sin(u * 3.1),
+			X = 0.19, Lean = -16.6 + 11 * slip, Turn = -2 * work, Tilt = 11.3 - 9 * slip, HX = -2 + 13 * slip, HY = -24 + 4 * math.sin(u * 1.3), HZ = -12 - 3 * work,
+			EE = 8 + 10 * slip, ED = -8 - 10 * slip, ADx = -15.2 + 40 * slip + 2 * work, ADy = 14.3 + 5 * work, ADz = -2.9 + 6 * work, AEx = -14, AEy = -30 + 3 * work, Tail = 9 * math.sin(u * 3.1),
 		}, "GazuaFerro"
 	end,
-	-- marteladinhas de leve, três de cada vez, e olha para ver se abriu
+	-- marteladinhas de leve na tampa, três de cada vez, e olha para ver se abriu
 	Martelo = function(u: number): (Pose, string?)
 		local v = u % 2.6
 		local n = math.min(2, math.floor(v / 0.42))
@@ -147,8 +165,8 @@ local JOBS: { [string]: (number) -> (Pose, string?) } = {
 		local up = if v < 1.26 then (if w < 0.55 then smooth(w / 0.55) else 1 - ((w - 0.55) / 0.45) ^ 3) else 0
 		local peek = smooth(ramp(v, 1.35, 1.6)) * (1 - smooth(ramp(v, 2.3, 2.6)))
 		return {
-			X = 0.5, Lean = -7 + 5 * up - 8 * peek, HX = 1 + 7 * up - 9 * peek, HZ = 6 - 18 * peek, HY = 6 + 12 * peek,
-			EE = 10 * up + 10 * peek, ED = -10 * up - 10 * peek, ADx = -6 + 62 * up, ADy = 10, AEx = -8, AEy = -20, Tail = 5 * math.sin(u * 2.6),
+			X = 0.16 + 0.12 * peek, Lean = -8.1 + 5 * up - 14 * peek, Turn = -9 - 6 * peek, Tilt = 3.9, HX = -6 + 7 * up - 10 * peek, HZ = -8 - 14 * peek, HY = -18 - 8 * peek,
+			EE = 10 * up + 10 * peek, ED = -10 * up - 10 * peek, ADx = -43.5 + 66 * up + 22 * peek, ADy = 2.8, ADz = 10.7, AEx = -10, AEy = -22, Tail = 5 * math.sin(u * 2.6),
 		}, "GazuaMartelo"
 	end,
 	-- cochila em pé: a cabeça vai caindo, a bolha do ronco enche e esvazia, estoura e ele acorda assustado
@@ -157,30 +175,30 @@ local JOBS: { [string]: (number) -> (Pose, string?) } = {
 		local breath = 0.5 - 0.5 * math.cos((u - 1) * 2 * math.pi / 2.2)
 		local wake = ramp(u, 5.5, 5.62) * (1 - smooth(ramp(u, 6.2, 6.8)))
 		return {
-			X = 0.9 * sleep, Lean = -5 * sleep - 2 * breath * sleep + 8 * wake, HX = -9 * sleep - 5 * breath * sleep + 10 * wake, HZ = 13 * sleep, HY = 26 * wake * math.sin((u - 5.5) * 9),
-			EE = 24 * sleep - 16 * wake, ED = -24 * sleep + 16 * wake, AEx = -26 * sleep + 60 * wake, ADx = -26 * sleep + 60 * wake, AEy = -14 * sleep, ADy = 14 * sleep,
+			X = 0.1 * sleep, Lean = -6 * sleep - 2 * breath * sleep + 8 * wake, HX = -9 * sleep - 5 * breath * sleep + 10 * wake, HZ = -13 * sleep, HY = 26 * wake * math.sin((u - 5.5) * 9),
+			EE = 24 * sleep - 16 * wake, ED = -24 * sleep + 16 * wake, AEx = -40 * sleep + 60 * wake, ADx = -40 * sleep + 60 * wake, AEy = -24 * sleep, ADy = 24 * sleep,
 			Tail = -6 * sleep + 14 * wake * math.sin(u * 20), Lids = if sleep > 0.55 then 1 else 0, Bubble = sleep * (0.25 + 0.75 * breath) * ramp(u, 1.2, 1.8), Y = 0.1 * wake,
 		}, nil
 	end,
-	-- a mala abriu: ele apresenta o serviço, de braço aberto, dando pulinho
+	-- a mala abriu: ele apresenta o serviço, um braço para ela e o outro para o alto, dando pulinho
 	Pronta = function(u: number): (Pose, string?)
 		local hop = math.abs(math.sin(u * 4.2)) * (0.5 + 0.5 * math.sin(u * 0.8))
 		return {
-			X = 0.95, Y = 0.22 * hop, Tilt = 4 * math.sin(u * 4.2), HX = 6, HY = 16, HZ = 7 * math.sin(u * 4.2),
-			EE = 9 * hop, ED = -9 * hop, AEx = 58 + 10 * hop, AEy = 34, ADx = 70 + 14 * hop, ADy = -26, Tail = 14 * math.sin(u * 8.4),
+			X = 0, Y = 0.24 * hop, Tilt = -4 * math.sin(u * 4.2), HX = 6, HY = -10, HZ = 7 * math.sin(u * 4.2),
+			EE = 9 * hop, ED = -9 * hop, ADx = -6 + 10 * hop, ADy = -50, AEx = 96 + 16 * hop, AEy = 12, Tail = 14 * math.sin(u * 8.4),
 		}, nil
 	end,
-	-- sem mala nenhuma: tamborila no tampo e olha para os lados, esperando serviço
+	-- sem mala nenhuma: roda a gazua na pata, assobia e olha para os lados, esperando serviço
 	Espera = function(u: number): (Pose, string?)
-		local tap = math.max(0, math.sin(u * 9))
+		local tap = math.max(0, math.sin(u * 6))
 		return {
-			Lean = -4, HX = 5, HY = 30 * math.sin(u * 0.85), HZ = 5 * math.sin(u * 0.6), EE = 8 * hump(u, 2, 2.3), ED = -8 * hump(u, 4, 4.3),
-			ADx = -16 + 14 * tap, ADy = 4, AEx = -16 + 14 * math.max(0, math.sin(u * 9 + 2)), AEy = -4, Tail = 10 * math.sin(u * 1.7),
-		}, nil
+			Lean = 2, HX = 6, HY = 30 * math.sin(u * 0.85), HZ = 6 * math.sin(u * 1.7), EE = 8 * hump(u, 2, 2.3), ED = -8 * hump(u, 4, 4.3), Y = 0.06 * tap,
+			ADx = 22, ADy = 8, Spin = -(u * 420) % 360, AEx = -46, AEy = -32, Tail = 10 * math.sin(u * 1.7),
+		}, "GazuaFerro"
 	end,
 }
 
--- o serviço da vez: { nome, lugar }
+-- o serviço da vez: { nome, lugar } (lugar 0 = nenhuma mala)
 local function job(n: number, waiting: { number }, ready: { number }): (string, number)
 	local pick = hash(n)
 	if #ready > 0 and (#waiting == 0 or n % 2 == 0) then
@@ -189,28 +207,44 @@ local function job(n: number, waiting: { number }, ready: { number }): (string, 
 		local slot = waiting[n % #waiting + 1]
 		return if pick < 0.34 then "Ouvir" elseif pick < 0.62 then "Gazua" elseif pick < 0.86 then "Martelo" else "Cochilo", slot
 	end
-	return if pick < 0.55 then "Cochilo" else "Espera", 2
+	return if pick < 0.55 then "Cochilo" else "Espera", 0
 end
 MalaPose.Job = job
+
+-- onde ele fica para cuidar daquela mala, e se ela está à direita dele: a do meio, ora de um lado, ora do outro
+local function station(n: number, slot: number): (number, boolean)
+	if slot == 0 then
+		return 0, true
+	end
+	local right = if slot == 2 then hash(n * 1.7) < 0.5 else slot == 3
+	return if slot == 2 and right or slot == 1 then -MalaPose.Station else MalaPose.Station, right
+end
+
+-- o serviço n no segundo u dele, já no lugar
+local function serve(n: number, u: number, waiting: { number }, ready: { number }): (Pose, string?)
+	local name, slot = job(n, waiting, ready)
+	local x, right = station(n, slot)
+	local pose, tool = JOBS[name](u)
+	if not right then
+		pose = MalaPose.Mirror(pose)
+	end
+	pose.X = (pose.X or 0) + x
+	return pose, tool
+end
 
 function MalaPose.Idle(clock: number, waiting: { number }, ready: { number }, look: Look?): (Pose, string?)
 	local n = math.floor(clock / CYCLE)
 	local u = clock - n * CYCLE
-	local name, slot = job(n, waiting, ready)
-	local before, from = job(n - 1, waiting, ready)
-	local pose, tool = JOBS[name](math.max(0, u - 0.9))
+	local pose, tool = serve(n, math.max(0, u - 0.9), waiting, ready)
 	-- de um serviço para o outro: recolhe, rola o carrinho até a outra mala e começa
-	local move = smooth(ramp(u, 0.12, 0.95))
-	local a, b = MalaPose.Slots[from], MalaPose.Slots[slot]
-	local old = JOBS[before](CYCLE - 0.9)
+	local old = serve(n - 1, CYCLE - 0.9, waiting, ready)
+	local a, b = old.X, pose.X
 	pose = MalaPose.Mix(old, pose, smooth(ramp(u, 0.45, 1.1)))
-	-- na mala da ponta direita ele fica do lado de dentro da bancada
-	local side = if slot == 3 then -1 else 1
-	pose.X = (pose.X or 0) * side + a + (b - a) * move
+	pose.X = a + (b - a) * smooth(ramp(u, 0.12, 0.95))
 	local rush = (b - a) * hump(u, 0.12, 0.95)
 	pose.Tilt = (pose.Tilt or 0) + 3.2 * rush
 	pose.Tail = (pose.Tail or 0) + 9 * rush
-	if u < 0.6 then
+	if u < 1 then
 		tool = nil
 	end
 	-- pisca de vez em quando
@@ -232,15 +266,29 @@ function MalaPose.Idle(clock: number, waiting: { number }, ready: { number }, lo
 	return pose, tool
 end
 
+-- as orelhas tremendo na beirada do tampo; de vez em quando os olhos sobem para espiar e somem de novo
+function MalaPose.Hide(clock: number): Pose
+	local peek = hump(clock % 5.3, 3.2, 4.4)
+	return {
+		Y = -3.3 + 0.95 * peek + 0.02 * math.sin(clock * 60), HX = -4 + 6 * peek, HY = 24 * math.sin(clock * 5.1) * peek,
+		EE = 10 + 5 * math.sin(clock * 47), ED = -10 + 5 * math.sin(clock * 43), ADx = 88, ADy = 26, AEx = 88, AEy = -26,
+	}
+end
+
+function MalaPose.Rattle(clock: number, n: number): CFrame
+	local u = (clock + n * 0.9) % 2.7
+	return CFrame.new(0, 0.2 * hump(u, 0, 0.26) + 0.08 * hump(u, 0.26, 0.42), 0) * turn(0, 0, 5 * math.sin(u * 44) * (1 - ramp(u, 0, 0.45)))
+end
+
 ---------------------------------------------------------------------
 -- Da pose para as peças
 ---------------------------------------------------------------------
 
--- como cada ferramenta fica na pata (graus) e em qual
-local HOLD: { [string]: { any } } = {
-	GazuaEstetoscopio = { "BracoD", 0, 0, 0 }, GazuaFerro = { "BracoD", -118, 0, 0 }, GazuaMartelo = { "BracoD", -34, 0, 0 },
-}
+-- como cada ferramenta fica na pata (graus): na direita, ou na esquerda com Left = 1
+local HOLD: { [string]: { number } } = { GazuaEstetoscopio = { 0, 0, 0 }, GazuaFerro = { -118, 0, 0 }, GazuaMartelo = { -34, 0, 0 } }
 MalaPose.Hold = HOLD
+
+local UP = MalaPose.Joints.OlhoD[2] - 4.14 -- as peças soltas do rosto foram medidas com o Zé fora dos caixotes
 
 local function pivot(p: { number }, spin: CFrame): CFrame
 	return CFrame.new(p[1], p[2], p[3]) * spin * CFrame.new(-p[1], -p[2], -p[3])
@@ -260,43 +308,42 @@ export type Ze = { At: CFrame, Moves: { [string]: CFrame }, Tool: CFrame?, Fists
 function MalaPose.Frames(p: Pose, tool: string?): Ze
 	local J = MalaPose.Joints
 	local at = CFrame.new(p.X or 0, 0, MalaPose.Stand + (p.Z or 0)) * turn(0, p.Yaw, 0)
-	local up = MalaPose.Lift + (p.Y or 0)
-	local body = CFrame.new(0, up, 0) * pivot(J.Corpo, turn(p.Lean, p.Turn, p.Tilt))
-	local head = body * pivot(J.Cabeca, turn(p.HX, p.HY, p.HZ))
+	local body = CFrame.new(0, p.Y or 0, 0) * pivot(J.Corpo, turn(p.Lean, p.Turn, p.Tilt))
+	local head = body * CFrame.new(0, -(p.Sink or 0), 0) * pivot(J.Cabeca, turn(p.HX, p.HY, p.HZ)) -- Sink = a cabeça encolhida entre os ombros
+	local cart = CFrame.new(0, 0, -(p.Z or 0)) -- o carrinho só anda de lado: não inclina, não pula e não vai com ele para cima do tampo
+	if p.Yaw then
+		cart = turn(0, -p.Yaw, 0) * cart
+	end
 	local moves = {
-		Corpo = body, Cabeca = head, Lanterna = head, OlhoE = head, OlhoD = head, Banquinho = CFrame.new(0, math.min(0, up), 0), -- (escondido, o carrinho desce junto)
+		Corpo = body, Cabeca = head, Lanterna = head, OlhoE = head, OlhoD = head, Banquinho = cart,
 		OrelhaE = head * pivot(J.OrelhaE, turn(p.EX, 0, p.EE)), OrelhaD = head * pivot(J.OrelhaD, turn(p.EX, 0, p.ED)),
 		BracoE = body * pivot(J.BracoE, turn(p.AEx, p.AEy, p.AEz)), BracoD = body * pivot(J.BracoD, turn(p.ADx, p.ADy, p.ADz)),
 		Rabo = body * pivot(J.Rabo, turn(0, 0, p.Tail)),
 	}
 	local F = MalaPose.Fist
-	local fists = { E = at * moves.BracoE * CFrame.new(-F[1], F[2], F[3]), D = at * moves.BracoD * CFrame.new(F[1], F[2], F[3]) }
+	local fists = { E = at * moves.BracoE * CFrame.new(-F[1], F[2], F[3]) * turn(0, -F[4], 0), D = at * moves.BracoD * CFrame.new(F[1], F[2], F[3]) * turn(0, F[4], 0) }
 	local extra: { Extra } = {}
-	if up > 0.05 then -- o caixote a mais, embaixo das patas
-		local h = math.min(up, MalaPose.Lift)
-		table.insert(extra, { Shape = "Block", At = at * CFrame.new(0, 1.22 + h / 2, 0.06), Size = Vector3.new(1.16, h, 0.78), Color = 0xC98A4B, Material = "Wood" })
-	end
 	local face = at * head
 	if (p.Lids or 0) > 0.5 then -- a pálpebra fechada, com o cílio
 		for _, s in { -1, 1 } do
-			table.insert(extra, { Shape = "Ball", At = face * CFrame.new(s * 0.41, 4.14, -0.5), Size = Vector3.new(0.68, 0.74, 0.54), Color = LID })
-			table.insert(extra, { Shape = "Block", At = face * CFrame.new(s * 0.41, 4.03, -0.755) * turn(0, s * -8, s * -5), Size = Vector3.new(0.44, 0.06, 0.05), Color = INK })
+			table.insert(extra, { Shape = "Ball", At = face * CFrame.new(s * 0.41, 4.14 + UP, -0.5), Size = Vector3.new(0.68, 0.74, 0.54), Color = LID })
+			table.insert(extra, { Shape = "Block", At = face * CFrame.new(s * 0.41, 4.03 + UP, -0.755) * turn(0, s * -8, s * -5), Size = Vector3.new(0.44, 0.06, 0.05), Color = INK })
 		end
 	end
 	local bubble = p.Bubble or 0
 	if bubble > 0.05 then -- a bolha do ronco, na ponta do nariz
 		local size = 0.16 + 0.62 * bubble
-		local center = face * Vector3.new(0.16 + size * 0.32, 3.84 - size * 0.1, -0.78 - size * 0.42)
+		local center = face * Vector3.new(0.16 + size * 0.32, 3.84 + UP - size * 0.1, -0.78 - size * 0.42)
 		table.insert(extra, { Shape = "Ball", At = CFrame.new(center), Size = Vector3.one * size, Color = 0xCDF0FF, Alpha = 0.45 })
 		table.insert(extra, { Shape = "Ball", At = CFrame.new(center + Vector3.new(-size * 0.18, size * 0.2, -size * 0.36)), Size = Vector3.one * size * 0.2, Color = 0xFFFFFF, Alpha = 0.1 })
 	end
 	local held: CFrame? = nil
 	if tool and HOLD[tool] then
-		local h = HOLD[tool]
-		held = (if h[1] == "BracoD" then fists.D else fists.E) * turn(h[2], h[3], h[4])
+		local h, left = HOLD[tool], (p.Left or 0) > 0.5
+		held = (if left then fists.E else fists.D) * turn(h[1] + (p.Spin or 0), if left then -h[2] else h[2], if left then -h[3] else h[3])
 		if tool == "GazuaEstetoscopio" then -- a borracha: das duas orelhas até o disco
 			local disc = (held :: CFrame) * Vector3.new(0, 0.02, 0.1)
-			local chin = face * Vector3.new(0.1, 3.3, -0.72)
+			local chin = face * Vector3.new(0, 3.3 + UP, -0.72)
 			local last = chin
 			for i = 1, 5 do
 				local u = i / 5
@@ -305,9 +352,9 @@ function MalaPose.Frames(p: Pose, tool: string?): Ze
 				last = at2
 			end
 			for _, s in { -1, 1 } do
-				local mid = face * Vector3.new(s * 0.86, 3.62, -0.42)
+				local mid = face * Vector3.new(s * 0.86, 3.62 + UP, -0.42)
 				table.insert(extra, rod(chin, mid, 0.09, TUBE))
-				table.insert(extra, rod(mid, face * Vector3.new(s * 0.86, 4.42, 0.06), 0.09, TUBE))
+				table.insert(extra, rod(mid, face * Vector3.new(s * 0.86, 4.42 + UP, 0.06), 0.09, TUBE))
 			end
 		end
 	end

@@ -22,6 +22,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
+local ShopBook = require(Shared:WaitForChild("ShopBook"))
 local SpeedLook = require(Shared:WaitForChild("SpeedLook"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
@@ -90,7 +91,7 @@ local function indoors(at: Vector3): boolean
 	if player:GetAttribute("HomeIn") ~= nil then
 		return true
 	end
-	for _, name in { "Shops", "SmallShops" } do
+	for _, name in ShopBook.FOLDERS do -- as lojas, as lojinhas, o Museu e o Banco
 		local folder = Workspace:FindFirstChild(name)
 		for _, shop in if folder then folder:GetChildren() else {} do
 			if shop:IsA("Model") and shop:FindFirstChild("Rooms") and RobberyRules.Inside(ShopAlarmEdge.Box(shop), at) then

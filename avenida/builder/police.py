@@ -1,6 +1,6 @@
 """
 Postos policiais e viaturas paradas (fase 3, parte C, Task 3), a pasta Workspace.Police:
-  Post_<zona>     peça fantasma no chão da calçada, com o atributo Zone (2 a 5: a zona 1, a do tutorial, e a praça não têm
+  Post_<zona>     peça fantasma no chão da calçada, com o atributo Zone (2 a 6: a zona 1, a do tutorial, e a praça não têm
                   polícia), no meio de uma pista dos pedestres (Map.Walkways) da zona, num trecho que o gerador já deixou livre de
                   porta, poste e móvel (a pista só existe onde nada atrapalha). É de onde o Game/Police faz a patrulha.
   Viatura_<zona>  a âncora de troca Viatura na rua junto do meio-fio, ao lado do posto: Model3D, Anchor fantasma e Hitbox que
@@ -19,7 +19,9 @@ from decor import D, DL, frame
 from rbxlx import Inst
 from swap import anchor, hitbox
 
-ZONES = (2, 3, 4, 5)
+ZONES = (2, 3, 4, 5, 6)
+# (x, lado) de onde se procura o lugar do posto, no lugar do meio da zona: no Centro Financeiro, logo depois do arco e do outro lado da rua do Banco
+PREFER = {6: (1260.0, 1)}
 CAR_S = 1.45  # a escala da viatura: o teto na altura da cabeça do boneco (a mesma do Config.Police.Post.Scale e da cena de abertura)
 BODY_W, BODY_L = 4.54 * CAR_S, 9.3 * CAR_S  # a carroceria (largura, comprimento): a do modelo do Blender, 6,6 por 13,5 studs
 BODY_H = 4.2 * CAR_S  # do chão ao alto do giroflex: 6,1 studs
@@ -27,6 +29,7 @@ CURB = travessas.ASPHALT  # a beira do asfalto; a viatura fica encostada nela
 GAP = 0.6  # folga entre a viatura e a sarjeta (studs)
 LANE_MIN = 14.0  # só pistas com pelo menos isso de comprimento hospedam o posto (a viatura fica ao lado, com folga)
 STEP = 4.0  # de quanto em quanto se tenta um lugar ao longo da pista
+CORNER = 4.0  # longe disto da curva da esquina de uma travessa: ninguém para carro na boca da rua
 WIDTH = 0.5  # a folga extra (studs) de cada lado ao conferir a viatura com o mapa
 
 NAVY, WHITE, GLASS, WHEEL = (28, 46, 108), (240, 242, 248), (60, 85, 120), (34, 34, 40)
@@ -93,7 +96,7 @@ def _body(m, x, z, ry, y0):
 
 
 def build_police(m, shop_folder, walkways):
-    """A pasta Police: um posto e uma viatura por zona com polícia (2 a 5), do mapa `m`, das lojas e das pistas já montados."""
+    """A pasta Police: um posto e uma viatura por zona com polícia (2 a 6), do mapa `m`, das lojas e das pistas já montados."""
     folder = Inst("Folder", "Police")
     spans = _lane_spans(walkways)
     parts = world._walk_parts([m, shop_folder])
@@ -103,17 +106,17 @@ def build_police(m, shop_folder, walkways):
     obstacles = [shape for p, shape, _ in parts
                  if (shape[-1] > y0 + world.WALK["step"] and shape[-2] < y0 + BODY_H) or p.name in ("Zebra", "Manhole", "ArrowShaft", "SlowText", "Bump")]
     for zone in ZONES:
-        center = world.zone_x0(zone) + world.ZL / 2
+        center, only = PREFER.get(zone, (world.zone_x0(zone) + world.ZL / 2, 0))
         # as pistas de cada lado, as mais perto do meio da zona primeiro; em cada uma, os lugares do meio para as pontas
         spots = []
         for z, (cx, cz), (ux, uz), length, ground in _lane_spans(walkways):
-            if z != zone or length < LANE_MIN:
+            if z != zone or length < LANE_MIN or cz * only < 0:
                 continue
             k = 0
             while abs(k) * STEP <= length / 2 - 2.0 + 1e-9:
                 spots.append((abs(cx + ux * k * STEP - center), cx + ux * k * STEP, cz + uz * k * STEP, ground))
                 k = -k if k > 0 else -k + 1
-        spots.sort()
+        spots = sorted(s for s in spots if all(abs(s[1] - x) >= travessas.MOUTH + CORNER + BODY_L / 2 for x, _ in travessas.mouths()))
         for _, px, pz, ground in spots:
             side = 1 if pz > 0 else -1
             cz = side * (CURB - GAP - BODY_W / 2)

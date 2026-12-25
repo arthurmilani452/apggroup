@@ -96,6 +96,11 @@ local function isKnocked(player: Player): boolean
 	return player.Character ~= nil and player.Character:GetAttribute("Knocked") == true
 end
 
+-- correndo com a capivara (Game/Race): não invade nada
+local function racing(player: any): boolean
+	return Registry.Race ~= nil and Registry.Race.IsRacing(player)
+end
+
 local function isCarrying(player: Player): boolean
 	local carry = Registry.Carry
 	return carry ~= nil and carry.IsCarrying(player)
@@ -583,7 +588,7 @@ local function onDoorTriggered(index: number, player: Player)
 	end
 	local data, ownerData = dataOf(player), dataOf(st.owner)
 	local door, point, root = builtPart(index, "Door"), doorPoint(index), rootOf(player)
-	if not (data and ownerData and door and point and root) or isKnocked(player) then
+	if not (data and ownerData and door and point and root) or isKnocked(player) or racing(player) then
 		return
 	end
 	if isCarrying(player) then
@@ -757,7 +762,7 @@ local function vaultCheck(index: number, player: Player): (State?, any, number)
 	end
 	local plot, vault, root = plotModel(index), builtPart(index, "Vault"), rootOf(player)
 	local ownerData = dataOf(st.owner)
-	if not (plot and vault and root and ownerData and dataOf(player)) or isKnocked(player) then
+	if not (plot and vault and root and ownerData and dataOf(player)) or isKnocked(player) or racing(player) then
 		return nil, nil, 0
 	end
 	if isCarrying(player) then

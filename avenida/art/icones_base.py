@@ -3,8 +3,8 @@
 ajustes e opiniao), o Museu do Sol na lista de golpes (museu) e os itens da fuga (fumaca, casca_banana e skate: os próprios
 modelos do mapa, do blender/Fuga.py, arredondados só na foto), as cinco lojinhas (a fachada e o marco do mapa, do
 blender/Lojinhas.py), o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py), o carro-forte (carro_forte) e as missões do
-dia (vitrine, colchao, caramelo e coxinha: o pastel gigante e o vira-lata são os do mapa) e os seis desenhinhos em cima da cabeça de quem está na rua
-(mood_susto, mood_grito, mood_celular, mood_bravo, mood_suor e mood_algema, do módulo Mood). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
+dia (vitrine, colchao, caramelo e coxinha: o pastel gigante e o vira-lata são os do mapa) e os sete desenhinhos em cima da cabeça de quem está na rua
+(mood_susto, mood_grito, mood_celular, mood_bravo, mood_suor, mood_algema e mood_pergunta, do módulo Mood). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
 fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo do mapa. Saída:
 avenida/art/icons/<nome>.png, 512 × 512. Os mood_ aparecem com uns 40 pixels: poucas formas e o contorno mais grosso.
 
@@ -1036,6 +1036,18 @@ def mood_algema():
     return m
 
 
+def mood_pergunta():
+    """Perdeu a pessoa de vista (o labirinto do Bairro Nobre): a interrogação gorda e uma pequena do lado."""
+    m = lp.Model("mood_pergunta", limit=9999, view=(0.2, 0.12, -1.25), sharp=math.radians(60))
+    for cor, x, y, k, torto in ((ROSA, 0.55, 0.0, 1.0, -7), (lp.rgb(255, 196, 16), -2.75, 1.7, 0.46, 13)):
+        base = lp.place((x, y, 0), (0, 0, torto))
+        gancho = [(1.42 * math.cos(math.radians(a)), 1.95 + 1.36 * math.sin(math.radians(a))) for a in range(172, -51, -12)] + [(0.3, 0.42), (0.02, -0.18), (0.0, -0.75)]
+        # (quem olha está do lado -Z: o x cresce para a esquerda dele, por isso o menos)
+        m.tube("Gancho", cor, [tuple(base @ Vector((-px * k, py * k, 0))) for px, py in gancho], 0.82 * k, segments=28, cap_rings=8)
+        m.sphere("Ponto", cor, 1.0 * k, tuple(base @ Vector((0, -2.75 * k, 0))), segments=36, rings=22)
+    return m
+
+
 ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "tenis": tenis, "folego": folego, "celular": celular, "ajustes": ajustes,
          "opiniao": opiniao, "museu": museu, "fumaca": item_da_fuga(Fuga.bomba_fumaca, (0.55, 0.35, -1.2)),
          "casca_banana": item_da_fuga(Fuga.casca_banana, (0.5, 0.75, -1.2)), "skate": item_da_fuga(Fuga.skate, (1.25, 0.85, -0.75)),
@@ -1048,7 +1060,7 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "vitrine": vitrine, "colchao": colchao, "caramelo": item_da_fuga(Bichinhos.cachorro, (0.5, 0.22, -1.25)),
          "coxinha": coxinha, "vigia": vigia,
          "mood_susto": mood_susto, "mood_grito": mood_grito, "mood_celular": mood_celular, "mood_bravo": mood_bravo, "mood_suor": mood_suor,
-         "mood_algema": mood_algema}
+         "mood_algema": mood_algema, "mood_pergunta": mood_pergunta}
 
 
 def render(model, path, edge=EDGE):

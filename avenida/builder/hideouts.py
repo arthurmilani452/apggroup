@@ -1,5 +1,5 @@
 """
-Esconderijos e bueiros da fuga (plano 2026-12-22-avenida-fuga, Task 5; Config.Escape.Hide e Sewer), nas zonas 2 a 5:
+Esconderijos e bueiros da fuga (plano 2026-12-22-avenida-fuga, Task 5; Config.Escape.Hide e Sewer), nas zonas 2 a 6:
   Map.Hideouts  Hideout_<n>: peça fantasma no meio de cada lixeira da calçada e de arbustos novos no gramado de fora dela, com os
                 atributos Zone e Kind ("Lixeira" | "Arbusto") e o HidePrompt.
   Map.Sewers    Sewer_<n>: peça fantasma em cima de cada bueiro da pista, com o atributo Zone e o SewerPrompt. Cada zona tinha um
@@ -19,7 +19,7 @@ import world
 from rbxlx import Inst
 from swap import anchor
 
-ZONES = (2, 3, 4, 5)
+ZONES = (2, 3, 4, 5, 6)
 PER_ZONE = (4, 6)  # Config.Escape.Hide.PerZone
 BUSHES = 2  # arbustos novos por zona
 BUSH_D = 4.2  # o arbusto grande da praça: alto o bastante para esconder alguém
@@ -96,11 +96,13 @@ def build_hideouts(m, solid, walkways, police_folder):
     parts = world._walk_parts([m, police_folder, *solid])
     ground = world.FLOOR
     # o que o arbusto não pode encostar: o que passa do degrau, e as pistas dos pedestres
-    obstacles = _around(shape for p, shape, _ in parts if shape[-1] > ground + world.WALK["step"] and shape[-2] < ground + 6.0)
+    sand = [world._walk_shape(p) for p in next(c for c in m.children if c.name == "Critters").children if p.name == "Areia"]  # dos caranguejos
+    obstacles = _around([shape for p, shape, _ in parts if shape[-1] > ground + world.WALK["step"] and shape[-2] < ground + 6.0] + sand)
     roofs = _around(shape for p, shape, _ in parts if ground + 6.0 <= shape[-2] < ground + SKY)
     lanes = _around(world._walk_shape(p) for p in walkways.children)
     doors = [(shops.center_x(sid), shops.SIDE[sid]) for sid in common.SHOPS]
     small = [(small_shops.center_x(sid), spec["side"]) for sid, spec in small_shops.SHOPS.items()]
+    bank = travessas.BANK  # a praça do Banco Cofrão é baixa e livre: o arbusto não nasce nela
     hides, sewers, deco = Inst("Folder", "Hideouts"), Inst("Folder", "Sewers"), Inst("Model", "HideoutDecor")
     street = next(c for c in m.children if c.name == "StreetLife")
     ave = next(c for c in m.children if c.name == "AvenueDecor")
@@ -119,7 +121,8 @@ def build_hideouts(m, solid, walkways, police_folder):
                  if _circle_free(obstacles, x, z, BUSH_FREE) and _circle_free(lanes, x, z, BUSH_FREE)
                  and _circle_free(roofs, x, z, BUSH_FREE)
                  and all(side * z < 0 or abs(x - cx) >= DOOR_FREE for cx, side in doors + small)
-                 and all(abs(x - cx) >= travessas.MOUTH + BUSH_FREE for cx, _ in travessas.mouths())]
+                 and all(abs(x - cx) >= travessas.MOUTH + BUSH_FREE for cx, _ in travessas.mouths())
+                 and not (z * bank["side"] > 0 and bank["lot"][0] - BUSH_FREE < x < bank["lot"][1] + BUSH_FREE)]
         for _ in range(BUSHES):  # o lugar mais longe dos esconderijos que já existem (empate: o primeiro da lista)
             best, best_d = None, APART
             for x, z in spots:

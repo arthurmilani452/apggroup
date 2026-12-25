@@ -2,8 +2,9 @@
 """
 Lê o .rbxlx gerado e escreve um JSON com o que aparece na tela, para a prévia em three.js (render.mjs).
 
-    python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json [--sem-bases] [--natal]
+    python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json [--sem-bases] [--natal] [--praca=<Id>]
 
+--praca: a praça com um tema da Praça do mês (Config.PlazaMonth.Themes, ex.: Carnaval2027), pelo praca_mes.luau.
 --natal: o mapa com o evento de Natal ligado (a data não importa), pelo Config.Natal e pelo NatalRules embutidos (natal.luau).
 
 O JSON tem:
@@ -269,7 +270,8 @@ class Exporter:
             if lab.get("class") == "ImageLabel":
                 image = props_of(lab).get("Image")
                 url = image.find("url").text if image is not None and image.find("url") is not None else None
-                if url in self.images and pool:  # a poça de luz do poste (NightPool): só nas fotos de noite, por cima do asfalto
+                always = self.images.get(url) == "poca_luz" and not pool  # a poça dos faróis do Posto: sem NightPool, acesa de dia também
+                if url in self.images and (pool or always):  # a poça de luz do poste (NightPool): só nas fotos de noite, por cima do asfalto
                     look = props_of(lab)
                     pps = num(props.get("PixelsPerStud"), 50.0)
                     (px, py), (sx, sy) = udim2(look.get("Position"), (0, 0, 0, 0), w, h, pps), udim2(look.get("Size"), (1, 0, 1, 0), w, h, pps)
@@ -280,6 +282,8 @@ class Exporter:
                                            alpha=round(1 - num(look.get("ImageTransparency"), 0), 3)))
                     if shine:  # os reflexos e as poças da Cidade Neon (builder/neon_chao.py): de dia também, uma por cima da outra (ZOffset)
                         self.pools[-1].update(always=1, turn=num(look.get("Rotation"), 0), order=num(props.get("ZOffset"), 0))
+                    elif always:  # a dos faróis do Posto (builder/shops.py): de dia também
+                        self.pools[-1]["always"] = 1
                 elif url in self.images:
                     self.pictures.append(dict(c=[round(x, 3) for x in center], u=[round(x, 5) for x in rot(r, u)],
                                               v=[round(x, 5) for x in rot(r, v)], w=round(w, 3), h=round(h, 3), image=self.images[url]))
@@ -729,16 +733,7 @@ def dress(data, xmas, roofs):
     for k, shop in roofs.items():  # os telhados em bloco das lojas dos bairros nevados
         if shop in xmas["roofs"]:
             data["parts"][k][16] = (xmas["roof"][0] << 16) + (xmas["roof"][1] << 8) + xmas["roof"][2]
-    statue = {s["model"] for s in data["swaps"] if s["name"] == "EstatuaMascote"}
-    data["swaps"] = [s for s in data["swaps"] if s["model"] not in statue]
-    keep = [k for k, p in enumerate(data["parts"]) if not (len(p) > 20 and p[20] in statue)]
-    moved = {old: new for new, old in enumerate(keep)}  # os glows apontam para o número da peça
-    data["parts"] = [data["parts"][k] for k in keep]
-    data["glows"] = [moved[k] for k in data["glows"] if k in moved]
-    for s in data["swaps"]:
-        if s["name"] == "Chafariz":
-            s.update(name="ArvoreNatal", alphas={}, colors={})
-    data["life"]["jets"] = []
+    empty_plaza(data, "ArvoreNatal")
     for k, (name, x, y, z, yaw, scale) in enumerate(xmas["scene"]):
         data["swaps"].append(dict(name=name, model=f"Workspace/Map/Natal/{k}", pos=[x, y, z], yaw=yaw, scale=scale, colors={}, alphas={}))
     tint = xmas["tint"] or {}
@@ -753,6 +748,37 @@ def dress(data, xmas, roofs):
     data["weather"] = xmas["weather"]
     if data["critters"]:
         data["critters"]["hats"] = xmas["hats"]
+
+
+def plaza_month(root, data, theme):
+    """Veste a praça com um tema da Praça do mês, como o Game/PlazaMonth faz no servidor: o palco no lugar do chafariz (sem a estátua
+    nem os jatos d'água), os enfeites e as luzes dele."""
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    with tempfile.TemporaryDirectory() as tmp:
+        config, out = os.path.join(tmp, "Config.luau"), os.path.join(tmp, "praca.json")
+        with open(config, "w", encoding="utf-8") as f:
+            f.write(module_source(root, "Config"))
+        subprocess.run([lune, "run", os.path.join(HERE, "praca_mes.luau"), config, theme, out], check=True)
+        with open(out, encoding="utf-8") as f:
+            month = json.load(f)
+    empty_plaza(data, month["stage"])
+    for k, (name, x, y, z, yaw, scale) in enumerate(month["scene"]):
+        data["swaps"].append(dict(name=name, model=f"Workspace/Map/PlazaMonth/{k}", pos=[x, y, z], yaw=yaw, scale=scale, colors={}, alphas={}))
+    data["lights"].extend(month["lights"])
+
+
+def empty_plaza(data, stage):
+    """O modelo `stage` no lugar do chafariz da cena já exportada, sem a estátua nem os jatos d'água."""
+    statue = {s["model"] for s in data["swaps"] if s["name"] == "EstatuaMascote"}
+    data["swaps"] = [s for s in data["swaps"] if s["model"] not in statue]
+    keep = [k for k, p in enumerate(data["parts"]) if not (len(p) > 20 and p[20] in statue)]
+    moved = {old: new for new, old in enumerate(keep)}  # os glows apontam para o número da peça
+    data["parts"] = [data["parts"][k] for k in keep]
+    data["glows"] = [moved[k] for k in data["glows"] if k in moved]
+    for s in data["swaps"]:
+        if s["name"] == "Chafariz":
+            s.update(name=stage, alphas={}, colors={})
+    data["life"]["jets"] = []
 
 
 def lighting(root, images=None):
@@ -773,7 +799,7 @@ def lighting(root, images=None):
     return out
 
 
-def export(place, out_path, bases=True, xmas=False):
+def export(place, out_path, bases=True, xmas=False, month=None):
     root = ET.parse(place).getroot()
     ws = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
     ex = Exporter()
@@ -802,6 +828,8 @@ def export(place, out_path, bases=True, xmas=False):
                 sirens=ex.sirens, posts=ex.posts, robbery=dict(shops=ex.robbery, config=robbery_config(root)))
     if xmas:
         dress(data, natal(root, data["swaps"]), ex.roofs)
+    if month:
+        plaza_month(root, data, month)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
     cols = len(ground["cells"]) if ground else 0
@@ -809,7 +837,8 @@ def export(place, out_path, bases=True, xmas=False):
 
 
 if __name__ == "__main__":
-    argv = [a for a in sys.argv[1:] if a not in ("--sem-bases", "--natal")]
+    argv = [a for a in sys.argv[1:] if a not in ("--sem-bases", "--natal") and not a.startswith("--praca=")]
     if len(argv) != 2:
-        sys.exit("uso: export.py <lugar.rbxlx> <saida.json> [--sem-bases] [--natal]")
-    export(argv[0], argv[1], bases="--sem-bases" not in sys.argv, xmas="--natal" in sys.argv)
+        sys.exit("uso: export.py <lugar.rbxlx> <saida.json> [--sem-bases] [--natal] [--praca=<Id>]")
+    export(argv[0], argv[1], bases="--sem-bases" not in sys.argv, xmas="--natal" in sys.argv,
+           month=next((a[len("--praca="):] for a in sys.argv if a.startswith("--praca=")), None))

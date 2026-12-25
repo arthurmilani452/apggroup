@@ -16,13 +16,16 @@ local INK, WHITE, CREAM, GOLD, STEEL = 0x2B2D48, 0xFFFFFF, 0xFFF4E2, 0xFFC634, 0
 -- { rótulo } e as três formas, cada uma pelo meio dela
 local function maker(): ({ Piece }, any)
 	local out: { Piece } = {}
-	local label = "Corpo"
+	local label, lift = "Corpo", 0
 	local put = {}
 	local function add(shape: string, color: number, at: { number }, size: { number }, turn: { number }?, material: string?)
-		table.insert(out, { Label = label, Shape = shape, Color = color, At = at, Size = size, Turn = turn or { 0, 0, 0 }, Material = material })
+		table.insert(out, { Label = label, Shape = shape, Color = color, At = { at[1], at[2] + lift, at[3] }, Size = size, Turn = turn or { 0, 0, 0 }, Material = material })
 	end
 	function put.On(name: string)
 		label = name
+	end
+	function put.Up(y: number) -- daqui em diante, tudo mais alto
+		lift = y
 	end
 	function put.Ball(color: number, at: { number }, size: { number }, turn: { number }?, material: string?)
 		add("Ball", color, at, size, turn, material)
@@ -109,7 +112,7 @@ built.MalaComum = function(put)
 	end
 	put.On("Corpo")
 	put.Box(0xF0503C, { 0.02, 0.2, -0.5 }, { 0.42, 0.26, 0.06 }, { 0, 0, 9 })
-	lock(put, 1, 0, -0.53, 0.76, 0xE8B04A, 0xFFD77A)
+	lock(put, 1, 0, -0.52, 0.685, 0xE8B04A, 0xFFD77A)
 end
 
 built.MalaRara = function(put)
@@ -120,15 +123,17 @@ built.MalaRara = function(put)
 	end
 	put.On("Tampa")
 	put.Rod(0xDCE4F2, { 0, 0.9, -0.44 }, "X", 1.6, 0.09, METAL)
-	lock(put, 1, 0.58, -0.51, 0.8, 0xDCE4F2, 0x8CC4FF)
-	lock(put, 2, -0.58, -0.51, 0.8, 0xDCE4F2, 0x8CC4FF)
+	lock(put, 1, 0.6, -0.5, 0.73, 0xDCE4F2, 0x8CC4FF)
+	lock(put, 2, -0.6, -0.5, 0.73, 0xDCE4F2, 0x8CC4FF)
 end
 
--- os elos da corrente da Épica: { x, y, giro }, os mesmos lugares que a cena arrebenta um por um
-MalaLook.Links = {
-	{ -0.95, 1.08, 40 }, { -0.66, 0.93, 28 }, { -0.32, 0.72, 34 }, { 0, 0.5, 34 }, { 0.32, 0.36, 28 }, { 0.66, 0.22, 24 }, { 0.97, 0.1, 22 },
-	{ 0.95, 1.08, -40 }, { 0.66, 0.93, -28 }, { 0.32, 0.72, -34 }, { -0.32, 0.36, -28 }, { -0.66, 0.22, -24 }, { -0.97, 0.1, -22 },
-}
+-- os elos das duas correntes da Épica: { x, y, z, de frente? }, de cima para baixo, os mesmos lugares que a cena arrebenta um por um
+MalaLook.Links = {}
+for _, x in { 0.5, -0.5 } do
+	for i, v in { { 1.14, -0.12 }, { 1.02, -0.36 }, { 0.79, -0.5 }, { 0.52, -0.52 }, { 0.24, -0.48 } } do
+		table.insert(MalaLook.Links, { x, v[1], v[2], if i % 2 == 1 then 1 else 0 })
+	end
+end
 
 built.MalaEpica = function(put)
 	case(put, { 0x8A45E8, 0x4B1F96, 0xA264F5, 0xFF4FC3, 0xE06BFF }, 2.0, 0.66, 1.14, 0.88)
@@ -143,12 +148,12 @@ built.MalaEpica = function(put)
 	end
 	put.On("Corrente")
 	for _, v in MalaLook.Links do
-		put.Rod(STEEL, { v[1], v[2], -0.5 }, "Z", 0.1, 0.26, METAL, 0.26)
-		put.Rod(0x8A45E8, { v[1], v[2], -0.51 }, "Z", 0.1, 0.12)
+		put.Rod(STEEL, { v[1], v[2], v[3] - 0.03 }, "Z", 0.1, if v[4] == 1 then 0.3 else 0.16, METAL, 0.32)
+		put.Rod(0x4B1F96, { v[1], v[2], v[3] - 0.045 }, "Z", 0.1, if v[4] == 1 then 0.14 else 0.05, nil, 0.16)
 	end
-	lock(put, 1, 0.72, -0.56, 0.62, 0xFF4FC3, 0xFFB3E6)
-	lock(put, 2, 0, -0.58, 0.62, 0xFF4FC3, 0xFFB3E6)
-	lock(put, 3, -0.72, -0.56, 0.62, 0xFF4FC3, 0xFFB3E6)
+	lock(put, 1, 0.8, -0.54, 0.725, 0xFFC634, 0xFF4FC3)
+	lock(put, 2, 0, -0.54, 0.725, 0xFFC634, 0xFF4FC3)
+	lock(put, 3, -0.8, -0.54, 0.725, 0xFFC634, 0xFF4FC3)
 end
 
 built.MalaLendaria = function(put)
@@ -168,9 +173,9 @@ built.MalaLendaria = function(put)
 	for _, x in { -0.35, 0.35 } do
 		put.Ball(0xFFF0A0, { x, 0.16, -0.5 }, { 0.14, 0.14, 0.1 }, nil, METAL)
 	end
-	lock(put, 1, 0.7, -0.57, 0.74, 0xFFC634, 0xE8264F)
-	lock(put, 2, 0, -0.59, 0.74, 0xFFC634, 0xE8264F)
-	lock(put, 3, -0.7, -0.57, 0.74, 0xFFC634, 0xE8264F)
+	lock(put, 1, 0.72, -0.54, 0.66, 0xFFC634, 0xE8264F)
+	lock(put, 2, 0, -0.54, 0.66, 0xFFC634, 0xE8264F)
+	lock(put, 3, -0.72, -0.54, 0.66, 0xFFC634, 0xE8264F)
 end
 
 ---------------------------------------------------------------------
@@ -180,13 +185,15 @@ end
 built.ZeGazua = function(put)
 	local FUR, APRON, STRAP = 0x9AA6CC, 0xF0503C, 0xC93628
 	put.On("Banquinho")
-	put.Pad(0xFFC93D, { 0, 0.87, 0.06 }, { 1.4, 0.72, 0.86 }, 0.14, true, true)
-	put.Box(0xC98A4B, { 0, 0.42, 0.06 }, { 1.7, 0.16, 1.0 })
+	put.Box(0xC98A4B, { 0, 0.42, 0.06 }, { 1.7, 0.16, 1.0 }, nil, "Wood")
+	put.Box(0xD98A46, { 0, 1.12, 0.06 }, { 1.46, 1.25, 0.94 }, { 0, -3, 0 }, "Wood")
+	put.Pad(0xFFC93D, { 0, 2.28, 0.06 }, { 1.4, 1.1, 0.86 }, 0.14, true, true)
 	for _, x in { -0.58, 0.58 } do
-		for _, z in { -0.36, 0.48 } do
+		for _, z in { -0.4, 0.52 } do
 			put.Rod(STEEL, { x, 0.2, z }, "Z", 0.24, 0.38, METAL)
 		end
 	end
+	put.Up(1.6) -- em cima dos caixotes
 	put.On("Corpo")
 	for _, s in { -1, 1 } do
 		put.Ball(INK, { s * 0.36, 1.38, -0.12 }, { 0.56, 0.38, 0.78 })
@@ -253,7 +260,7 @@ built.ZeGazua = function(put)
 end
 
 ---------------------------------------------------------------------
--- A bancada (largura 8, fundo 3,4, o tampo em 2,9) e as ferramentas (a origem na pega, o cabo em Y, a ponta para cima)
+-- A bancada (largura 8, fundo 3,5, altura 11,7, o tampo em 2,9) e as ferramentas (a origem na pega, o cabo em Y, a ponta para cima)
 ---------------------------------------------------------------------
 
 built.MalaBancada = function(put)
@@ -271,35 +278,46 @@ built.MalaBancada = function(put)
 		put.Box(RED, { x, 2.9, 0.92 }, { 2.3, 0.06, 1.1 }, nil, "Fabric")
 		put.Rod(GOLD, { x, 2.91, 0.36 }, "X", 2.36, 0.08, METAL)
 	end
+	-- dos lados, a porta do cofre e as gavetas; no meio, a placa com a moldura dourada
+	put.Pad(0x1FA79A, { 3.0, 1.38, 0.17 }, { 1.36, 2.0, 0.16 }, 0.2, true, true)
+	put.Rod(STEEL, { 3.0, 1.72, 0.05 }, "Z", 0.14, 0.56, METAL)
+	put.Ball(GOLD, { 3.0, 0.98, 0.04 }, { 0.34, 0.34, 0.2 }, nil, METAL)
 	put.On("Gaveta")
-	for _, x in { -2.3, 0, 2.3 } do
-		put.Pad(0xE0A562, { x, 1.95, 0.17 }, { 2.0, 0.86, 0.14 }, 0.14, true, true)
-		put.Pad(0xE0A562, { x, 0.92, 0.17 }, { 2.0, 0.86, 0.14 }, 0.14, true, true)
-		for _, y in { 1.95, 0.92 } do
-			put.Ball(GOLD, { x, y, 0.06 }, { 0.26, 0.26, 0.24 }, nil, METAL)
-		end
+	for _, y in { 0.72, 1.38, 2.04 } do
+		put.Pad(0xE5413B, { -3.0, y, 0.17 }, { 1.36, 0.58, 0.16 }, 0.12, true, true)
+		put.Rod(STEEL, { -3.0, y + 0.04, 0.02 }, "X", 0.7, 0.1, METAL)
 	end
-	put.On("Painel")
-	put.Pad(0x4FA39B, { 0, 5.7, 3.24 }, { 7.6, 5.2, 0.2 }, 0.5, true, false)
-	put.Box(DARK, { 0, 1.55, 3.24 }, { 7.2, 3.1, 0.18 }, nil, "Wood")
-	for _, s in { -1, 1 } do
-		put.Rod(DARK, { s * 3.8, 4.1, 3.24 }, "Y", 8.2, 0.34)
-		put.Ball(GOLD, { s * 3.8, 8.24, 3.24 }, { 0.46, 0.46, 0.46 }, nil, METAL)
-	end
-	put.Rod(DARK, { 0, 8.2, 3.24 }, "X", 7.6, 0.34)
-	for _, y in { 5.6, 7.3 } do
-		for _, x in { -3, -1, 1, 3 } do
-			put.Rod(0x3B8079, { x, y, 3.12 }, "Z", 0.06, 1.42)
-			put.Rod(GOLD, { x, y + 0.5, 3.0 }, "Z", 0.26, 0.12, METAL)
-			put.Ball(GOLD, { x, y + 0.52, 2.86 }, { 0.17, 0.2, 0.17 }, nil, METAL)
-		end
-	end
+	put.On("Moldura")
+	put.Pad(GOLD, { 0, 1.52, 0.02 }, { 4.4, 1.46, 0.2 }, 0.26, true, true, METAL)
 	put.On("Placa")
-	put.Pad(0xF0503C, { 0, 8.98, 3.2 }, { 6.6, 1.5, 0.2 }, 0.4, true, true)
-	put.Pad(0xFFF1C9, { 0, 8.98, 3.1 }, { 6.2, 1.14, 0.14 }, 0.3, true, true)
+	put.Pad(0x232B52, { 0, 1.52, -0.08 }, { 4.14, 1.2, 0.12 }, 0.2, true, true)
+	put.On("Painel")
+	put.Box(0x2C5F78, { 0, 6.3, 3.14 }, { 7.5, 7.3, 0.12 })
+	put.On("Moldura")
 	for _, s in { -1, 1 } do
-		put.Rod(GOLD, { s * 3.0, 8.98, 3.0 }, "Z", 0.1, 0.24, METAL)
+		put.Rod(WOOD, { s * 3.83, 5.1, 3.08 }, "Y", 10.2, 0.36)
 	end
+	put.Rod(WOOD, { 0, 2.68, 3.08 }, "X", 7.5, 0.3)
+	put.Rod(DARK, { 0, 6.26, 3.04 }, "X", 6.9, 0.16)
+	for _, y in { 7.4, 9.0 } do -- os oito pratos com o gancho
+		for _, x in { -3, -1, 1, 3 } do
+			put.Rod(0xE08E1E, { x, y, 3.05 }, "Z", 0.06, 1.54, METAL)
+			put.Rod(0x1B3A52, { x, y, 3.03 }, "Z", 0.08, 1.36)
+			put.Ball(GOLD, { x, y + 0.05, 2.9 }, { 0.17, 0.17, 0.24 }, nil, METAL)
+		end
+	end
+	-- o letreiro: a testa do Zé, de orelha em pé, com o nome da oficina no meio
+	put.On("Testa")
+	put.Pad(0x9AA6CC, { 0, 10.4, 3.05 }, { 8.1, 1.2, 0.3 }, 0.42, true, true)
+	for _, s in { -1, 1 } do
+		put.Ball(0x9AA6CC, { s * 3.2, 11.25, 3.05 }, { 1.05, 0.95, 0.28 }, { 0, 0, s * -14 })
+		put.Ball(INK, { s * 3.2, 11.2, 2.95 }, { 0.62, 0.6, 0.16 }, { 0, 0, s * -14 })
+		put.Ball(INK, { s * 3.2, 10.42, 2.9 }, { 1.3, 0.96, 0.18 }, { 0, 0, s * -12 })
+		put.Ball(WHITE, { s * 3.12, 10.42, 2.84 }, { 0.62, 0.62, 0.22 })
+		put.Ball(INK, { s * 3.04, 10.36, 2.75 }, { 0.36, 0.36, 0.12 })
+	end
+	put.On("Letreiro")
+	put.Pad(CREAM, { 0, 10.4, 2.9 }, { 4.8, 0.9, 0.12 }, 0.2, true, true)
 end
 
 built.GazuaFerro = function(put)

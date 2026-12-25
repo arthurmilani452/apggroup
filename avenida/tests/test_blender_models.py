@@ -14,6 +14,8 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "builder"))
+import cofrao  # noqa: E402
+import interiors  # noqa: E402
 import small_shops  # noqa: E402
 
 AVENIDA = os.path.normpath(os.path.join(HERE, ".."))
@@ -41,9 +43,9 @@ def rows():
         return {row["name"]: row for row in json.load(f)}
 
 
-# modelos de âncora ainda sem linha no models.json: hoje, os das lojinhas (a lista esvazia sozinha quando eles chegam; o
-# test_builder.py conta cada um pelo máximo do contrato)
-PENDING_MODELS = frozenset(small_shops.max_triangles()) - set(rows())
+# modelos de âncora ainda sem linha no models.json: os das lojinhas e os das lojas grandes por dentro (a lista esvazia sozinha quando
+# eles chegam; o test_builder.py conta cada um pelo máximo do contrato)
+PENDING_MODELS = frozenset({**small_shops.max_triangles(), **interiors.max_triangles(), **cofrao.max_triangles()}) - set(rows())
 
 
 def seen(row):
@@ -896,13 +898,12 @@ def test_boat_hulls_fit_their_hitboxes():
 
 
 # Task 13: marcos das zonas (art/blender/Marcos.py; as medidas em builder/landmarks.py). Cada um no frame da âncora do marco
-# em blocos de hoje (o props.clock_tower, ferris_wheel, windmill, neon_spire, obelisk e gas_pylon na origem, giro 0, chão em
+# em blocos de hoje (o props.clock_tower, windmill, neon_spire, obelisk e gas_pylon na origem, giro 0, chão em
 # y = 0): a caixa (min, max) das peças visíveis em blocos; até 4.000 triângulos. As peças que se mexem saem com rótulo
-# próprio (Ponteiro e PonteiroMin no relógio, Roda na roda-gigante, Pas no moinho) e o models.json grava o centro de giro
+# próprio (Ponteiro e PonteiroMin no relógio, Pas no moinho) e o models.json grava o centro de giro
 # delas ("spin_axes": rótulo -> ponto e eixo, landmarks.SPIN).
 LANDMARK_BOXES = {
     "TorreRelogio": ((-4.5, 0.0, -4.5), (4.5, 38.3, 4.5)),
-    "RodaGigante": ((-18.5, 0.0, -4.5), (18.5, 39.338, 4.5)),
     "Moinho": ((-4.5, -0.039, -3.516), (4.5, 26.9, 5.4)),
     "TorreNeon": ((-7.7, 0.0, -7.7), (7.7, 106.72, 7.7)),
     "Obelisco": ((-10.0, 0.0, -10.0), (10.0, 39.4, 10.0)),
@@ -928,7 +929,6 @@ def test_landmark_block_boxes_are_todays_builders():
 
     builders = {
         "TorreRelogio": lambda m: props.clock_tower(m, 0, 0, 0, y0=0),
-        "RodaGigante": lambda m: props.ferris_wheel(m, 0, 0, 0, y0=0),
         "Moinho": lambda m: props.windmill(m, 0, 0, 0, y0=0),
         "TorreNeon": lambda m: props.neon_spire(m, 0, 0, y0=0),
         "Obelisco": lambda m: props.obelisk(m, 0, 0, y0=0),
@@ -979,10 +979,10 @@ def test_landmark_spin_axes():
     esses mesmos números na âncora (Pivot_/Axis_) e o Swaps põe o pivô do Model de cada peça que se mexe ali."""
     landmarks = _landmarks()
     stats = rows()
-    assert set(landmarks.SPIN) == {"TorreRelogio", "RodaGigante", "Moinho"}
-    assert set(landmarks.SPIN["RodaGigante"]) == {"Roda"} and set(landmarks.SPIN["Moinho"]) == {"Pas"}
+    assert set(landmarks.SPIN) == {"TorreRelogio", "Moinho"}
+    assert set(landmarks.SPIN["Moinho"]) == {"Pas"}
     assert {"Ponteiro", "PonteiroMin"} <= set(landmarks.SPIN["TorreRelogio"])
-    assert landmarks.spin_attribute("RodaGigante") == "Roda:0.5" and landmarks.spin_attribute("Moinho") == "Pas:3"
+    assert landmarks.spin_attribute("Moinho") == "Pas:3"
     for name in LANDMARK_BOXES:
         row = stats[name]
         want = landmarks.SPIN.get(name, {})
@@ -998,8 +998,8 @@ def test_landmark_spin_axes():
 
 
 def test_landmark_moving_parts_turn_about_their_axis():
-    """Cada peça que se mexe é só dela (nenhuma outra peça na mesma MeshPart) e gira em volta do eixo do spin_axes: a roda
-    e as pás com o centro da caixa no eixo; os ponteiros desenhados apontando para as 12, rentes ao mostrador, o dos
+    """Cada peça que se mexe é só dela (nenhuma outra peça na mesma MeshPart) e gira em volta do eixo do spin_axes: as pás
+    com o centro da caixa no eixo; os ponteiros desenhados apontando para as 12, rentes ao mostrador, o dos
     minutos mais comprido que o das horas."""
     pytest.importorskip("bpy")
     sys.path.insert(0, BLENDER)
@@ -1846,7 +1846,7 @@ def test_door_model_open_and_closed_leave_the_shop_free():
     """A porta do Blender em cada loja, fechada e aberta (Config.ShopDoors.Angle pela dobradiça, para dentro e para fora,
     girando no eixo Y como o ShopDoors): nenhum triângulo opaco (o vidro não conta) na linha da câmera da revelação até o
     caixa (do começo e do fim do movimento) e, aberta, nenhum vértice da fachada (Fachada<ShopId>) nem do interior
-    (Interior<ShopId>) dentro da folha."""
+    (Dentro<ShopId>) dentro da folha."""
     import bmesh
     from mathutils import Vector
 
@@ -1865,7 +1865,7 @@ def test_door_model_open_and_closed_leave_the_shop_free():
         lines = [(Vector((s * a[0], a[1], a[2])), Vector((s * b[0], b[1], b[2])), name)
                  for a, b, name in _sight_lines(shops, sid, shop)[:2]]
         # o resto da loja no frame da fachada (x = s·u, y acima do piso, z = d)
-        solid = [(name, v.co.copy()) for name in (f"Fachada{sid}", f"Interior{sid}") for g in others[name].groups.values()
+        solid = [(name, v.co.copy()) for name in (f"Fachada{sid}", f"Dentro{sid}") for g in others[name].groups.values()
                  if g["label"] != "Pivot" for v in g["bm"].verts]
         for anchor, _ in _door_leaves(shop):
             cf = anchor.props["CFrame"]

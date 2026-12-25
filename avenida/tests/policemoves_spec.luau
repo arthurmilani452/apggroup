@@ -88,7 +88,7 @@ return function(t)
 		return "?"
 	end
 	local straight, dodged, jumped, tried = 0, 0, 0, 0
-	for zone = 2, 5 do
+	for zone = 2, Config.Map.ActiveZones do
 		for a = 0, 7 do
 			local angle = a / 8 * 2 * math.pi
 			for dist = 6, 44, 2 do
@@ -127,54 +127,63 @@ return function(t)
 	t.eq(M.Lead({ { Id = "a", Dist = 20 }, { Id = "b", Dist = 10 } }, nil), "b", "o mais perto persegue")
 	t.eq(M.Lead({ { Id = "a", Dist = 12 }, { Id = "b", Dist = 10 } }, "a"), "a", "quem já estava com ela só perde para alguém bem mais perto")
 	t.eq(M.Lead({ { Id = "a", Dist = 16 }, { Id = "b", Dist = 10 } }, "a"), "b", "bem mais perto: troca")
-	local runner = { X = 545, Z = 6, VX = -15.15, VZ = 0 } -- fugindo para casa no Deserto (zona 3)
-	local x, z, how = M.Cut(500, -10, runner, 15, 3, 1)
+	-- os lugares são contados do começo da zona e do meio-fio: a mesma prova vale na rua de qualquer tamanho
+	local MAP = Config.Map
+	local CURB = MAP.AvenueWidth / 2
+	local PARK = CURB - 4.89 -- a vaga da viatura, encostada na sarjeta (builder/police.py)
+	local function on(zone: number, x: number): number
+		return MAP.AvenueStartX + MAP.ZoneLength * (zone - 1) + x
+	end
+	local runner = { X = on(3, 100), Z = 6, VX = -15.15, VZ = 0 } -- fugindo para casa no Deserto (zona 3)
+	local x, z, how = M.Cut(on(3, 55), -10, runner, 15, 3, 1)
 	t.eq(how, "front", "na frente dela: corta o caminho")
-	t.check(x < runner.X - 10 and x > 445, ("o ponto do corte fica na frente dela e na zona (%.0f)"):format(x))
+	t.check(x < runner.X - 10 and x > on(3, 0), ("o ponto do corte fica na frente dela e na zona (%.0f)"):format(x))
 	near(z, runner.Z, 0.5, "na linha em que ela corre")
-	t.eq(select(3, M.Cut(530, 4, runner, 15, 3, 1)), "brace", "ela está chegando: espera de braços abertos")
-	local bx, bz = M.Cut(530, 4, runner, 15, 3, 1)
-	t.check(bx == 530 and bz == 4, "parado no lugar")
-	local sx, sz, side = M.Cut(565, 6, runner, 15, 3, 1)
+	t.eq(select(3, M.Cut(on(3, 85), 4, runner, 15, 3, 1)), "brace", "ela está chegando: espera de braços abertos")
+	local bx, bz = M.Cut(on(3, 85), 4, runner, 15, 3, 1)
+	t.check(bx == on(3, 85) and bz == 4, "parado no lugar")
+	local sx, sz, side = M.Cut(on(3, 120), 6, runner, 15, 3, 1)
 	t.eq(side, "side", "atrás dela: corre ao lado")
 	-- mesmo encostado nela, quem ficou para trás não entra na linha do outro (era assim que os dois corriam juntos)
-	t.eq(select(3, M.Cut(550, 6, runner, 15, 3, 1)), "side", "5 studs atrás: ainda ao lado")
-	t.eq(select(3, M.Cut(547, 12, runner, 15, 3, 1)), "direct", "ombro a ombro: vai nela")
+	t.eq(select(3, M.Cut(on(3, 105), 6, runner, 15, 3, 1)), "side", "5 studs atrás: ainda ao lado")
+	t.eq(select(3, M.Cut(on(3, 102), 12, runner, 15, 3, 1)), "direct", "ombro a ombro: vai nela")
 	t.check(sx < runner.X and math.abs(sz - runner.Z) >= C.Side - 0.1, "adiantado e aberto para o lado")
-	local other = select(2, M.Cut(565, 6, runner, 15, 3, -1))
+	local other = select(2, M.Cut(on(3, 120), 6, runner, 15, 3, -1))
 	t.check((other - runner.Z) * (sz - runner.Z) < 0, "o número dele escolhe o lado quando está bem atrás")
-	t.eq(select(3, M.Cut(500, -10, { X = 545, Z = 6, VX = 0, VZ = 0 }, 15, 3, 1)), "direct", "parada: os dois vão nela")
-	t.eq(select(3, M.Cut(500, -10, { X = 545, Z = 40, VX = -15, VZ = 0 }, 15, 3, 1)), "direct", "dentro da loja: vai nela")
-	for zone = 2, 5 do
-		local x0 = Config.Map.AvenueStartX + Config.Map.ZoneLength * (zone - 1)
-		for px = 2, 198, 14 do
+	t.eq(select(3, M.Cut(on(3, 55), -10, { X = on(3, 100), Z = 6, VX = 0, VZ = 0 }, 15, 3, 1)), "direct", "parada: os dois vão nela")
+	t.eq(select(3, M.Cut(on(3, 55), -10, { X = on(3, 100), Z = CURB + 22, VX = -15, VZ = 0 }, 15, 3, 1)), "direct", "dentro da loja: vai nela")
+	for zone = 2, MAP.ActiveZones do
+		local x0 = on(zone, 0)
+		for px = 2, MAP.ZoneLength - 2, 14 do
 			for _, vx in { -20, 20 } do
-				for ox = 2, 198, 28 do
-					local gx, gz = M.Cut(x0 + ox, 15, { X = x0 + px, Z = -18, VX = vx, VZ = 6 }, 15, zone, 1)
-					t.check(gx >= x0 and gx <= x0 + Config.Map.ZoneLength and math.abs(gz) <= C.Street, ("zona %d: o corte fica na rua e na zona (%.0f, %.0f)"):format(zone, gx, gz))
+				for ox = 2, MAP.ZoneLength - 2, 28 do
+					local gx, gz = M.Cut(x0 + ox, 15, { X = x0 + px, Z = -CURB, VX = vx, VZ = 6 }, 15, zone, 1)
+					t.check(gx >= x0 and gx <= x0 + MAP.ZoneLength and math.abs(gz) <= C.Street, ("zona %d: o corte fica na rua e na zona (%.0f, %.0f)"):format(zone, gx, gz))
 				end
 			end
 		end
 	end
-	local wx, wz = M.Wait(545, 24, 3)
-	t.check(wx == 545 - C.Wait and math.abs(wz) <= V.Lane, "no alarme o segundo espera na rua, do lado da praça")
+	t.check(C.Street >= CURB + 4, "o cerco também fecha a calçada") -- a rua cresceu? o Cut.Street cresce junto
+	local wx, wz = M.Wait(on(3, 100), CURB + 6, 3)
+	t.check(wx == on(3, 100) - C.Wait and math.abs(wz) <= V.Lane, "no alarme o segundo espera na rua, do lado da praça")
 
 	-- a viatura
 	t.check(not M.WantsCar(V.After - 0.1, false) and M.WantsCar(V.After, false), "perseguição longa chama a viatura")
 	t.check(M.WantsCar(V.Rich, true) and not M.WantsCar(V.Rich - 0.1, true), "malote valioso chama antes")
-	t.check(V.Speed >= 2.5 * R.Speed(5), "ela passa voando por quem foge, na zona mais rápida")
-	t.check(V.Gap / R.Speed(5) >= 1.2, ("quando ela para, quem vem ainda tem tempo de escolher o lado (%.1f s)"):format(V.Gap / R.Speed(5)))
-	for zone = 2, 5 do
-		local x0 = Config.Map.AvenueStartX + Config.Map.ZoneLength * (zone - 1)
-		for _, park in { { X = x0 + 60, Z = 14.11, Yaw = 90 }, { X = x0 + 150, Z = -14.11, Yaw = 270 } } do
+	local fast = R.Speed(MAP.ActiveZones)
+	t.check(V.Speed >= 2.5 * fast, "ela passa voando por quem foge, na zona mais rápida")
+	t.check(V.Gap / fast >= 1.2, ("quando ela para, quem vem ainda tem tempo de escolher o lado (%.1f s)"):format(V.Gap / fast))
+	for zone = 2, MAP.ActiveZones do
+		local x0 = on(zone, 0)
+		for _, park in { { X = x0 + 60, Z = PARK, Yaw = 90 }, { X = x0 + MAP.ZoneLength - 60, Z = -PARK, Yaw = 270 } } do
 			local found = 0
-			for px = 20, 190, 10 do
+			for px = 20, MAP.ZoneLength - 10, 10 do
 				local prey = { X = x0 + px, Z = 8, VX = -(R.Speed(zone) + 0.1), VZ = 0 }
 				for _, spot in M.CarSpots(park, prey, zone) do
 					found += 1
 					t.check(spot.X < prey.X and spot.X > x0, "na frente dela, na mesma zona")
 					t.check(math.abs(spot.Z) <= V.Mid, "no meio da pista: sobra passagem dos dois lados")
-					local free = Config.Map.AvenueWidth / 2 - math.abs(spot.Z) - 9.3 * Config.Police.Post.Scale / 2
+					local free = CURB - math.abs(spot.Z) - 9.3 * Config.Police.Post.Scale / 2
 					t.check(free >= 7, ("sobra pelo menos 7 studs de pista de cada lado, fora a calçada (%.1f)"):format(free))
 					local plan = M.CarPlan(park, spot)
 					local reach = (prey.X - spot.X) / math.abs(prey.VX)
@@ -184,8 +193,8 @@ return function(t)
 			t.check(found >= 6, ("zona %d: há lugar para a viatura (%d)"):format(zone, found))
 		end
 	end
-	local park, spot = { X = 460, Z = 14.87, Yaw = 90 }, { X = 540, Z = 4, Yaw = 180 }
-	for _, goal in { spot, { X = 400, Z = -4, Yaw = 0 }, { X = 462, Z = 0, Yaw = 0 } } do
+	local park, spot = { X = on(3, 15), Z = PARK, Yaw = 90 }, { X = on(3, 95), Z = V.Mid, Yaw = 180 }
+	for _, goal in { spot, { X = on(3, -45), Z = -V.Mid, Yaw = 0 }, { X = on(3, 17), Z = 0, Yaw = 0 } } do
 		local plan = M.CarPlan(park, goal)
 		local px, pz, pyaw = M.CarAt(plan, 0)
 		t.check(px == park.X and pz == park.Z and pyaw == park.Yaw, "começa na vaga")
@@ -197,7 +206,7 @@ return function(t)
 			local step = flat(cx - lastX, cz - lastZ)
 			top = math.max(top, step / 0.02)
 			t.check(math.abs((yaw - lastYaw + 180) % 360 - 180) < 12, ("vira sem pular (%.0f em %.2f s)"):format(yaw - lastYaw, at))
-			t.check(math.abs(cz) <= 14.9, "não sobe na calçada")
+			t.check(math.abs(cz) <= PARK + 0.1, "não sobe na calçada")
 			if phase == "stay" then
 				t.check(cx == goal.X and cz == goal.Z, "parada no lugar")
 			end
@@ -214,7 +223,7 @@ return function(t)
 
 	-- a turma: cada zona com a sua, todos com corpo, e cada momento com o seu desenhinho (ninguém fala com texto)
 	local crew = {}
-	for zone = 2, 5 do
+	for zone = 2, MAP.ActiveZones do
 		for n = 1, P.PerZone[zone] do
 			crew[M.Crew(zone, n)] = true
 		end
