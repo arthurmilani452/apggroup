@@ -4,6 +4,7 @@ Confere a CORRIDA DO CAMBURÃO na tela de cada um (StarterPlayerScripts/RaceScre
 
     python3 avenida/tools/smoke/corrida_tela_check.py                 # confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/corrida_tela_check.py --contas        # só as contagens (ou --cenas: só as cenas)
+    python3 avenida/tools/smoke/corrida_tela_check.py --cenas --modelos  # as cenas com os modelos de verdade, carregados pelos IDs do Config
     python3 avenida/tools/smoke/corrida_tela_check.py --dump ui.json  # também grava a árvore das telas (a foto de estudo é desenhada dela)
     python3 avenida/tools/smoke/corrida_tela_check.py --script        # só escreve o script
 
@@ -30,6 +31,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 MODELS = ("PorticoLargada", "PorticoChegada", "CapivaraJuiza", "CronometroPlaca")  # os que ganham dublê na segunda volta
+REAL = ("PorticoLargada", "PorticoChegada", "CapivaraJuiza", "PomboFotografo", "PeruaCorrida", "Podio", "MedalhaOuro", "MedalhaPrata", "MedalhaBronze", "TenisOuro", "FitaChegada")
 MARK = "	-- 1) quem entra e quem não entra"  # daqui para cima, no corrida_check: os dublês, os corredores e o relógio
 
 
@@ -62,6 +64,14 @@ def templates():
     return "{ " + ", ".join(out) + " }"
 
 
+def box(name):
+    """A caixa do modelo no desenho do Blender (models.json): { menor canto, maior canto, quantas peças }."""
+    with open(os.path.join(game_check.AVENIDA, "art", "blender", "out", "models.json"), encoding="utf-8") as f:
+        row = next(r for r in json.load(f) if r["name"] == name)
+    corners = ", ".join("Vector3.new(" + ", ".join(str(v) for v in row[k]) + ")" for k in ("min", "max"))
+    return "{ " + corners + f", {sum(1 for p in row['part_centers'] if p != 'Pivot')} }}"
+
+
 def build_script(what):
     sources = dict(corrida_check.game_sources())
     wanted = dict(game_check.modules(game_check.GAME))
@@ -79,6 +89,8 @@ def build_script(what):
         game_check.default_data(),
         museum_check.HEAD.replace(', Workspace:FindFirstChild("BigHeists")', ""), museum_check.build_node_source(), DUMP,
         "local SCENES = " + ("true" if what == "cenas" else "false"),
+        "local REAL_MODELS = " + ("true" if what == "cenas" and "--modelos" in sys.argv else "false"),
+        "local REAL = { " + ", ".join(f"{n} = {box(n)}" for n in REAL) + " }",
         server[:server.index(MARK)] + RIG + (SCENES if what == "cenas" else LAPS), "return answer_(out)",
     ])
 
@@ -115,8 +127,10 @@ RIG = r"""
 	local camera = Instance.new("Camera")
 	camera.CameraType, camera.Parent = Enum.CameraType.Custom, Workspace
 	Workspace.CurrentCamera = camera
-	for name in table.clone(Config.Models) do Config.Models[name] = nil end
+	for name in table.clone(Config.Models) do if not (REAL_MODELS and REAL[name]) then Config.Models[name] = nil end end
 	require(GameFolder.Models).Init()
+	-- o rótulo de uma peça: o modelo do Blender traz a cor no nome (Corpo_FF7C30)
+	local function named(d, label) return (string.match(d.Name, "^(.-)_%x%x%x%x%x%x") or d.Name) == label end
 	local Locale = require(Shared.Locale)
 	Locale.Set("pt")
 	local screens = {}
@@ -698,6 +712,24 @@ SCENES = r"""
 	local go = RR.Go(start)
 	local bia, zeca, leo = person("Bia_Relampago", 10), person("Zeca_Pipoca", 10), person("Leo_Foguete", 10)
 	local phone, pc, third = screen(bia, { w = 812, h = 375, touch = true }), screen(zeca, { w = 1280, h = 720 }), screen(leo, { w = 1280, h = 720 })
+	if REAL_MODELS then -- cada peça do tamanho e no lugar do desenho do Blender, de pé e virada para o lado certo
+		_G.Tela, r.real = phone.tela, {}
+		local Kit = require(ReplicatedStorage["Tela_" .. bia.Name].RaceKit)
+		for name, want in REAL do
+			local set = Kit.Build(name, CFrame.new(0, 900, 0) * CFrame.Angles(0, 1, 0), Workspace)
+			Kit.Rest(set)
+			local lo, hi, mesh = Vector3.one * -0.05, Vector3.one * 0.05, 0 -- (a caixa do desenho conta a peça da origem)
+			for _, piece in set.Pieces do
+				local cf, half = set.At:ToObjectSpace(piece.Part.CFrame), piece.Part.Size / 2
+				local reach = cf.RightVector:Abs() * half.X + cf.UpVector:Abs() * half.Y + cf.LookVector:Abs() * half.Z
+				lo, hi = lo:Min(cf.Position - reach), hi:Max(cf.Position + reach)
+				mesh += if piece.Part:IsA("MeshPart") then 1 else 0
+			end
+			local off = (lo - want[1]):Abs():Max((hi - want[2]):Abs())
+			r.real[name] = { math.max(off.X, off.Y, off.Z), mesh, want[3], tostring(lo), tostring(hi) }
+			for _, part in set.Parts do part:Destroy() end
+		end
+	end
 	run(start - 30)
 	for _, p in { bia, zeca, leo } do Race.Join(p) end
 
@@ -707,21 +739,30 @@ SCENES = r"""
 		local s = state(c)
 		return s.On == "" and s.Type == "Custom" and s.Keys and s.Touch and s.Prompts and s.Body == 0 and s.Shadow and not s.Stage and s.Lens == 70 and not s.Over and s.Look[1] < -0.9, s
 	end
+	local shut, leaves_ = 0, 0 -- onde fica a porta fechada, no quadro da perua
+	_G.Tela = phone.tela
+	local parked = require(ReplicatedStorage["Tela_" .. bia.Name].RaceKit).Build("PeruaCorrida", CFrame.identity, Workspace)
+	for _, piece in parked.Pieces do
+		if piece.Label == "PortaLado" then shut, leaves_ = shut + piece.Rel.Z, leaves_ + 1 end
+		piece.Part:Destroy()
+	end
+	shut /= leaves_
 	local function row(c) -- a fila de cópias desta tela, da esquerda para a direita, os nomes acesos e a perua
 		local stage = c.fx:FindFirstChild("CenaCorrida")
 		local v = { Row = {}, Names = {}, Van = {}, Door = 0 }
-		local wheels, door
-		for _, d in if stage then stage:GetChildren() else {} do
+		local axle, wheels, door, leaves, side = Vector3.zero, 0, Vector3.zero, 0, nil :: Vector3?
+		for _, d in if stage then stage:GetDescendants() else {} do
 			if d.Name == "Statue" then table.insert(v.Row, { d.HumanoidRootPart.Position.X - C.From, d.HumanoidRootPart.Position.Z, d.HumanoidRootPart.Position.Y - F.Road })
 			elseif d:IsA("BillboardGui") and d.Enabled then table.insert(v.Names, d.Who.Text .. " " .. d.Time.Text)
-			elseif d.Name == "Dentro" then wheels = d
-			elseif d.Name == "PortaLado" then door = d end
+			elseif named(d, "RodaF") or named(d, "RodaT") then axle, wheels, side = axle + d.Position, wheels + 1, d.CFrame.RightVector
+			elseif named(d, "PortaLado") then door, leaves = door + d.Position, leaves + 1 end
 		end
 		table.sort(v.Row, function(a, b) return a[2] < b[2] end)
 		table.sort(v.Names)
-		if wheels and door then
-			v.Van = { wheels.Position.X - C.From, wheels.Position.Z, wheels.CFrame.RightVector.X }
-			v.Door = math.abs(door.Position.Z - wheels.Position.Z) + math.abs(door.Position.X - wheels.Position.X)
+		if side then -- o meio das rodas é o meio da perua; a porta, quanto ela correu para trás
+			axle /= wheels
+			v.Van = { axle.X - C.From, axle.Z, side.X }
+			v.Door = math.abs((door / leaves - axle):Dot(side:Cross(Vector3.yAxis)) - shut)
 		end
 		return v
 	end
@@ -768,7 +809,7 @@ SCENES = r"""
 	local stage = phone.fx.CenaCorrida
 	local function tape() -- até onde vai a ponta de cada metade, e quanto dela sobrou
 		local list = {}
-		for _, d in stage:GetChildren() do if d.Name == "FitaD" and d.Size.Y > 0.9 then table.insert(list, { d.CFrame:PointToWorldSpace(Vector3.new(-d.Size.X / 2, 0, 0)).X - C.To, d.Size.X }) end end
+		for _, d in stage:GetDescendants() do if named(d, "FitaD") and d.Size.Y > 0.9 then table.insert(list, { d.CFrame:PointToWorldSpace(Vector3.new(-d.Size.X / 2, 0, 0)).X - C.To, d.Size.X }) end end
 		return list[1]
 	end
 	local head = {}
@@ -781,7 +822,7 @@ SCENES = r"""
 	r.finish.burst = { #stage:GetChildren(), phone.gui.AvenidaCinema.Flash.BackgroundTransparency, heard_(phone, "Boing") }
 	run(crossed + 1.1) look()
 	r.finish.head, r.finish.cam, r.finish.pigeon = head, state(phone), 0
-	for _, d in phone.fx:GetDescendants() do if d.Name == "Flash" and d:IsA("BasePart") then r.finish.pigeon = d.Position.Y end end
+	for _, d in phone.fx:GetDescendants() do if named(d, "Flash") and d:IsA("BasePart") then r.finish.pigeon = d.Position.Y end end
 	run(crossed + F.Finish.Time + 0.7)
 	r.finish.back, r.finish.last = back(phone)
 	hold(0.5)
@@ -816,13 +857,14 @@ SCENES = r"""
 		local cast = home and home:FindFirstChild("Gente")
 		local v = { Up = home ~= nil, High = 0, People = {}, Medals = 0, Names = {}, Props = {}, Bits = 0 }
 		for _, d in if home then home:GetDescendants() else {} do
-			if d:IsA("BasePart") and d.Name == "Boia" then v.High = math.max(v.High, d.Size.Y) end
+			if d:IsA("BasePart") and named(d, "Boia") then v.High = math.max(v.High, d.Size.Y) end
 		end
-		for _, d in if cast then cast:GetChildren() else {} do
-			if d.Name == "Statue" then
+		for _, d in if cast then cast:GetDescendants() else {} do
+			if d:FindFirstAncestor("Statue") then continue -- (o que a cópia veste não conta)
+			elseif d.Name == "Statue" then
 				local q = d.HumanoidRootPart.Position
 				table.insert(v.People, { q.X, q.Y, q.Z })
-			elseif d.Name == "Medalha" and d.Transparency < 1 then v.Medals += 1
+			elseif named(d, "Medalha") and d:IsA("BasePart") and d.Transparency < 1 then v.Medals += 1
 			elseif d.Name == "Confete" then v.Bits += 1
 			elseif d:IsA("BillboardGui") then table.insert(v.Names, d.Who.Text .. " " .. d.Time.Text)
 			elseif string.sub(d.Name, 1, 5) == "Danca" then table.insert(v.Props, d.Name) end
@@ -988,17 +1030,21 @@ def check_scenes(result):
         row(False, "a conferência das cenas não terminou: " + r["serverErr"])
         row(not r.get("wrong"), "", r.get("wrong"))
         return lines, bad
+    if "--modelos" in sys.argv:
+        real = r.get("real") or {}
+        wrong = {n: real.get(n) for n in REAL if n not in real or real[n][1] != real[n][2] or real[n][0] > 0.12}
+        row(not wrong, f"as {len(REAL)} peças de verdade chegaram, inteiras, do tamanho e no lugar do desenho", wrong)
     row(not r["wrong"], f"cenas, em {r['frames']} quadros: fora delas a pessoa anda, a câmera é a dela, o boneco aparece e não sobra peça na rua", r["wrong"])
     b = r["start"]
     s = b["first"]
     row(s["On"] == "Start" and s["Type"] == "Scriptable" and s["Skip"] and s["Body"] == 1 and not s["Keys"] and b["late"] < 0.3 and 0 < s["At"][0] - r["from"] < 5 and s["Look"][0] > 0.9,
         "a largada começa na tela de quem corre, com o PULAR, olhando para a perua que chega", b)
     far, stop = b["far"], b["stop"]
-    row(far["Van"][0] > 40 and not far["Names"] and far["Door"] < 0.4 and 14 < stop["Van"][0] < 18 and stop["Van"][2] < -0.99 and stop["Door"] > 2.8, "a perua vem de longe, para atravessada atrás da fila e abre a porta", [far, stop])
+    row(far["Van"][0] > 40 and not far["Names"] and far["Door"] < 0.4 and 17.6 < stop["Van"][0] < 21.7 and stop["Van"][2] < -0.99 and stop["Door"] > 2.8, "a perua vem de longe, para atravessada atrás da fila e abre a porta", [far, stop])
     q = b["row"]
     row([round(v[1], 1) for v in q["Row"]] == [-4.6, 0, 4.6] and all(abs(v[0] - 4) < 0.6 and 1.5 < v[2] < 3.4 for v in q["Row"]) and len(q["Names"]) == 3 and all(re.fullmatch(r"\S+ \d+ km/h", n) for n in q["Names"]),
         "cada um pulou para o lugar dele, com o nome e a velocidade", q)
-    row(-7 < b["cam"]["At"][0] - r["from"] < -5 and b["cam"]["At"][1] < 3 and b["cam"]["Look"][0] > 0.9, "a câmera passa baixa na frente da fila", b["cam"])
+    row(-8 < b["cam"]["At"][0] - r["from"] < -5 and b["cam"]["At"][1] < 3 and b["cam"]["Look"][0] > 0.9, "a câmera passa baixa na frente da fila", b["cam"])
     e = b["behind"]
     row(e["On"] == "Start" and e["At"][0] - r["from"] > 6 and e["Look"][0] < -0.7 and not b["gone"]["Names"] and not b["gone"]["Van"], "depois do corte, por trás da pessoa, com a avenida na frente", [e, b["gone"]])
     row(max(abs(x - y) for x, y in zip(b["last"]["At"], b["after"]["At"])) < 1.2 and b["last"]["On"] == "Start", "ela chega na câmera do jogo sem salto", [b["last"], b["after"]])

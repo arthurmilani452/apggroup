@@ -271,8 +271,9 @@ return function(t)
 			local x, y, _, lx, ly, _, lens = Cut.Row(2, row[1], row[2], B)
 			local far, tilt = R.Grid.Behind - x, math.atan2(ly - y, lx - x)
 			local half = math.tan(math.rad(lens / 2)) * (1 - 2 * Config.Cutscenes.BarFrac)
-			t.check(math.tan(math.atan2(5.3 + B.Tag.Up + B.Tag.H / 2 - y - 0.6, far) - tilt) < half, "o nome saiu por cima")
-			t.check(-math.tan(math.atan2(0.2 - y, far) - tilt) < half, "os pés saíram por baixo")
+			near(lx, R.Grid.Behind, 0.01, "olha para quem está na fila")
+			t.check(math.tan(math.atan2(4.62 + B.Tag.Up + B.Tag.H / 2 - y, far) - tilt) < half * 0.95, "o nome saiu por cima")
+			t.check(-math.tan(math.atan2(-y, far) - tilt) < half * 0.95, "os pés saíram por baixo")
 		end
 	end)
 end

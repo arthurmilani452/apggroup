@@ -3540,16 +3540,17 @@ Config.FX.Race = {
 	-- studs atrás e freia de lado no Stop { x, z }, com a porta para a fila (Skid = em que parte do caminho ela começa a virar; Rock = quanto pende no
 	-- tranco, em graus); Door = { quando abre, em quanto tempo, quando fecha } e Slide = quanto a porta corre; no Out ela sai numa curva de Radius studs,
 	-- com Push de aceleração. Hop = cada um pula da porta (Gate, no quadro da perua) para o lugar dele: At = o primeiro, Each = quanto o último espera por
-	-- ele, Time = o voo, High = a altura. Eye = a câmera baixa na frente da fila: de Near (vendo a perua) para Far, em Back { quando, quanto demora }; a
-	-- partir do Go ela desliza de uma ponta à outra (com um só, Span para cada lado), Look = a altura do alvo e Lens = a lente { na perua, na fila }. Cut =
-	-- o corte para trás da pessoa: a câmera sai do Shoulder (contado da câmera do jogo) e chega nela. Most e Low = quantas cópias, no máximo. Tag = o
-	-- nome e a velocidade em cima da cabeça, numa plaquinha escura (Plate = quanto ela deixa ver através)
+	-- ele, Time = o voo, High = a altura. Eye = a câmera baixa na frente da fila: de Near (vendo a perua) para Far, em Back { quando, quanto demora },
+	-- olhando para o Row, onde a fila fica (o Behind do Config.Race.Grid); a partir do Go ela desliza de uma ponta à outra (com um só, Span para cada lado),
+	-- Look = a altura do alvo e Lens = a lente { na perua, na fila }. Cut = o corte para trás da pessoa: a câmera sai do Shoulder (contado da câmera do
+	-- jogo) e chega nela. Most e Low = quantas cópias, no máximo. Tag = o nome e a velocidade em cima da cabeça, numa plaquinha escura (Plate = quanto ela
+	-- deixa ver através)
 	Start = {
 		Time = 3.6, Late = 1.4, Cut = 2.8, Most = 8, Low = 3,
 		Van = { From = 74, In = 0.95, Stop = { 20, -2 }, Skid = 0.45, Rock = 5, Door = { 0.92, 0.14, 1.9 }, Slide = 3, Out = 2.05, Radius = 10, Push = 110 },
 		Hop = { At = 1, Each = 0.45, Time = 0.42, High = 2.4, Gate = { 3.4, 1.3, -1.1 } },
-		Eye = { Near = 3, Far = -6, Back = { 0.9, 0.5 }, Go = 1.3, Span = 2.4, Y = 2.2, Look = { 3.6, 3.75 }, Lens = { 56, 52 } },
-		Shoulder = { 4.5, -2.6, -7 }, Tag = { W = 3.9, H = 1.7, Up = 2.2, Far = 90, Plate = 0.25 },
+		Eye = { Near = 3, Far = -7.2, Row = 4, Back = { 0.9, 0.5 }, Go = 1.3, Span = 2.4, Y = 2.2, Look = { 3.6, 3.75 }, Lens = { 56, 52 } },
+		Shoulder = { 4.5, -2.6, -7 }, Tag = { W = 3.9, H = 1.7, Up = 2.2, Far = 90, Plate = 0.12 },
 	},
 	-- O PÓDIO (RaceScene; as contas no Shared/RaceCut): em segundos desde o aviso do servidor e em studs, no quadro do desenho dele (a frente é o -Z).
 	-- At = o meio dele no chão da calçada da praça, de frente para a rua; Time = a cena de quem assiste (acaba antes de ele murchar) e Late = até quando

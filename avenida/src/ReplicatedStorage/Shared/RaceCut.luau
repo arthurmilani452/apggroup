@@ -82,7 +82,7 @@ function RaceCut.Row(t: number, from: number, to: number, def: any): (number, nu
 	local x = E.Near + (E.Far - E.Near) * back
 	local z = middle + half * (2 * smooth((t - E.Go) / (def.Cut - E.Go)) - 1)
 	-- o alvo: a perua; depois, quem está bem na frente da câmera
-	return x, E.Y, z, stop[1] + (E.Far + 10 - stop[1]) * back, E.Look[1] + (E.Look[2] - E.Look[1]) * back, stop[2] + (z - stop[2]) * back, E.Lens[1] + (E.Lens[2] - E.Lens[1]) * back
+	return x, E.Y, z, stop[1] + (E.Row - stop[1]) * back, E.Look[1] + (E.Look[2] - E.Look[1]) * back, stop[2] + (z - stop[2]) * back, E.Lens[1] + (E.Lens[2] - E.Lens[1]) * back
 end
 
 ---------------------------------------------------------------------
