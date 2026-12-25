@@ -3,7 +3,7 @@
 	testado no Lune (tests/speedlook_spec); os números são do Config.FX.Speed. v = a velocidade de verdade do corpo, em studs/s.
 	  SpeedLook.Lens(v)                      graus que a câmera abre
 	  SpeedLook.Sum(shares)                  a soma do que cada parte pede ({ nome = graus }), até o teto
-	  SpeedLook.Wind(v)                      a força do vento (0 a 1): nada até 70 km/h, tudo a 120
+	  SpeedLook.Wind(v)                      a força do vento (0 a 1): nada abaixo de 90 km/h, um fiozinho aí (nível 5 da esteira), tudo a 240
 	  SpeedLook.Ease(now, goal, dt, up, down)  anda até goal sem degrau, igual a qualquer número de quadros por segundo
 	  SpeedLook.Push(age)                    o empurrãozinho de um nível novo, age s depois (0 a 1)
 	  SpeedLook.Tint(level, seed)            a cor de um risco: a da esteira desse nível, clareada (os finos quase brancos, os grossos mais da cor dela)
@@ -12,6 +12,8 @@
 	  SpeedLook.Streak(way, seed, u, w, h, wind)   um risco no ponto u (0 a 1) da vida dele: x, y do meio (px), o comprimento e a força. seed (0 a 1) = a
 	                                       sorte dele; quanto mais forte o vento, mais para dentro da tela ele começa
 	  SpeedLook.Lean(v)                      quanto o corpo inclina para a frente (rad)
+	  SpeedLook.Legs(v)                      o ritmo da animação de corrida de quem anda a v: a conta do Roblox, que depois cresce devagar e tem teto
+	  SpeedLook.Step(level) -> number?       qual efeito do pé esse nível da esteira ganhou (1 no 10, 2 no 20...); antes do primeiro, nil
 	  SpeedLook.Feet()                       a memória de um par de pés
 	  SpeedLook.Foot(feet, v, full, ground, now)   "Start" na arrancada, "Brake" na freada, ou nil. full = a velocidade dele correndo; now em segundos
 ]]
@@ -49,7 +51,8 @@ function SpeedLook.Sum(shares: { [string]: number }): number
 end
 
 function SpeedLook.Wind(v: number): number
-	return share(v, W)
+	local x = share(v, W)
+	return if x > 0 then W.Least + (1 - W.Least) * x else 0
 end
 
 function SpeedLook.Lean(v: number): number
@@ -136,6 +139,17 @@ end
 ---------------------------------------------------------------------
 -- Os pés
 ---------------------------------------------------------------------
+
+function SpeedLook.Legs(v: number): number
+	local L = S.Legs
+	local rate = math.max(0, if type(v) == "number" and v == v then v else 0) * L.Rate
+	return math.min(if rate > L.Full then L.Full + (rate - L.Full) * L.Share else rate, L.Max)
+end
+
+function SpeedLook.Step(level: any): number?
+	local n = math.min(math.floor((tonumber(level) or 0) / S.Steps.Every), #S.Steps.List)
+	return if n >= 1 then n else nil
+end
 
 function SpeedLook.Feet(): Feet
 	return { Slow = nil, Fast = nil, Rest = -math.huge }

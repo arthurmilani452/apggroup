@@ -111,7 +111,7 @@ def build(out_path=None, whole=False):
     sss = Inst("ServerScriptService", "ServerScriptService", children=scripts("ServerScriptService"))
     starter_player = Inst(
         "StarterPlayer", "StarterPlayer",
-        CharacterWalkSpeed=16.0,
+        CharacterWalkSpeed=24.0,  # a da esteira no nível 0 (Config.Treadmill.Base), até o servidor escrever a de cada um
         EnableMouseLockOption=True,
         children=[Inst("StarterPlayerScripts", "StarterPlayerScripts", children=scripts("StarterPlayer", "StarterPlayerScripts"))],
     )

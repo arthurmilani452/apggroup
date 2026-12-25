@@ -368,7 +368,7 @@ local ok, err = xpcall(function()
 	local weak = person("Fraco", 0)
 	for _, p in people do Race.Join(p) end
 	advance(start + 1)
-	weak.legs = 0.7
+	weak.legs = 0.47 -- a 47% do nível 0 a pista leva 101 s: passa do limite
 	advance(RR.Over(start) - 0.2)
 	r.stillOn = { asleep:GetAttribute("Racing") == true, weak:GetAttribute("Racing") == true }
 	local where = at(weak)
@@ -382,18 +382,18 @@ local ok, err = xpcall(function()
 
 	-- 9) sozinho corre contra o fantasma do recorde de hoje; o recorde melhor de outro servidor chega no último minuto e não é apagado
 	start = nextStart()
-	store.data[day] = { Time = 22.5, Id = 77, Splits = { 4.6, 9.3, 14.1, 18.6 } }
+	store.data[day] = { Time = 15, Id = 77, Splits = { 3.1, 6.2, 9.4, 12.4 } } -- melhor que o do nível 80 (15,8 s)
 	local solo = person("Sozinho", 80)
 	solo.profile.Data.Race = { Day = RR.Day(clock), Runs = 3, Best = 60 }
 	events = {}
 	advance(start - 40)
 	task.wait(0.1)
-	r.pulled = { Workspace:GetAttribute("RaceRecord") == 22.5 }
+	r.pulled = { Workspace:GetAttribute("RaceRecord") == 15 }
 	Race.Join(solo)
 	advance(start + 0.2)
 	solo.legs, solo.stop = 1, C.To - 5
 	local ghost = (got(solo, "RaceStart")[1] or {}).Ghost
-	r.ghost = ghost ~= nil and ghost.Time == 22.5 and #ghost.Splits == 4
+	r.ghost = ghost ~= nil and ghost.Time == 15 and #ghost.Splits == 4
 	advance(RR.Over(start) - 20)
 	task.wait(0.1)
 	advance(clock + 1.2)
@@ -473,8 +473,8 @@ def check(result):
         "a polícia não o vê, golpe não o acerta, ele não pega malote nem usa a fumaça; quem não corre continua normal", o)
     row(r["turbo"][0] == r["turbo"][1] and r["held"] == 0, "nem o turbo da loja faz alguém sair antes da vez", [r["turbo"], r["held"]])
     row(all(0 <= x <= 0.11 for x in r["opened"]), "cada um pode andar na hora exata dele (no passo seguinte, no pior caso)", r["opened"])
-    row(r["still"] == [True, 0] and near(r["dash"][0], 20, 0.01) and r["dash"][1:] == ["hit", "early", True] and near(r["after"], 16, 0.01),
-        "arrancada: no JÁ! dá 125% por 3 s (16 vira 20 e volta); antes da vez queima a chance", [r["still"], r["dash"], r["after"]])
+    row(r["still"] == [True, 0] and near(r["dash"][0], 30, 0.01) and r["dash"][1:] == ["hit", "early", True] and near(r["after"], 24, 0.01),
+        "arrancada: no JÁ! dá 125% por 3 s (24 vira 30 e volta); antes da vez queima a chance", [r["still"], r["dash"], r["after"]])
     row(all(near(a, b, 0.01) for a, b in zip(r["speeds"][:3], r["speeds"][3:])), "correndo, cada um tem a velocidade da esteira (sem o turbo)", r["speeds"])
     row(near(r["bottle"][0], r["bottle"][1], 0.01), "a garrafinha dá 120%", r["bottle"])
     f = r["finish"]
@@ -484,7 +484,7 @@ def check(result):
     row(sorted(x["Place"] for x in f) == [1, 2, 3] and all(x["Paid"] == r["money"][x["Place"] - 1] == x["Ranked"] == x["Event"]["Money"] for x in f),
         f"o prêmio é o do lugar, uma vez só, e conta no ranking: {r['money']}", [[x["Place"], x["Paid"], x["Ranked"]] for x in f])
     row(all(x["Save"]["Runs"] == 1 and x["Save"]["Best"] == x["Time"] and x["Medal"] == x["Place"] for x in f), "o save guarda a corrida e o melhor tempo; a medalha é a do lugar", f)
-    row(near(f[2]["Walk"], r["turbo"][1], 0.01) and near(f[0]["Walk"], 16, 0.01), "ao cruzar, tudo volta ao normal (o turbo também)", [x["Walk"] for x in f])
+    row(near(f[2]["Walk"], r["turbo"][1], 0.01) and near(f[0]["Walk"], 24, 0.01), "ao cruzar, tudo volta ao normal (o turbo também)", [x["Walk"] for x in f])
     k = r["record"]
     row(k["Shown"] == k["Best"] == k["Store"] and k["Id"] and k["Splits"] == 4 and k["Name"] == "CorridaRecorde" and k["Until"] >= 3600 and k["King"] and k["Other"],
         f"o recorde de hoje ({k['Shown']} s) é de quem o fez (tênis dourado), foi para os outros servidores e some sozinho depois da meia-noite", k)
@@ -507,7 +507,7 @@ def check(result):
     row(r["closed"], "e a corrida acaba dentro do tempo dela")
     row(r["pulled"] == [True] and r["ghost"], "o recorde melhor de outro servidor chega antes da largada, e quem corre sozinho tem o fantasma dele", [r["pulled"], r["ghost"]])
     s = r["solo"]
-    row(s[0] == 1 and s[1] == s[2] and s[3] == 22.5 == s[4] and s[5] == 4 and s[6], "a 4ª corrida do dia paga um quarto, com o bônus de bater o próprio tempo; um tempo pior não apaga o recorde", s)
+    row(s[0] == 1 and s[1] == s[2] and s[3] == 15 == s[4] and s[5] == 4 and s[6], "a 4ª corrida do dia paga um quarto, com o bônus de bater o próprio tempo; um tempo pior não apaga o recorde", s)
     row(r["midnight"], "à meia-noite de Brasília o recorde zera")
     row(all(r["offline"]), "com o MemoryStore fora do ar vale o recorde deste servidor", r["offline"])
     row(r["nobody"] and all(r["stuck"]), "sem ninguém, nada acontece; e se o servidor engasga na hora, a perua não sai atrasada", [r["nobody"], r["stuck"]])

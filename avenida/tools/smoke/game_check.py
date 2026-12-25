@@ -3043,9 +3043,9 @@ def check(result):
     row(tr.get("guest") is True,
         f"esteira: quem sobe na de outra pessoa lê de quem ela é, um aviso só (TREAD_OTHER, {tr.get('guests')} em 2 passos)")
     up_bar = tr.get("upBar")
-    row(tr.get("upLevel") == 1 and isinstance(up_bar, (int, float)) and 0 < up_bar < 1 and tr.get("upBase") == 16.4
-        and abs((tr.get("upWalk") or 0) - 16.4) < 1e-3 and tr.get("upAttr") == 1 and tr.get("events") == 1 and tr.get("eventTo") is True
-        and tr.get("eventLevel") == 1 and tr.get("eventSpeed") == 16.4,
+    row(tr.get("upLevel") == 1 and isinstance(up_bar, (int, float)) and 0 < up_bar < 1 and tr.get("upBase") == 24.6
+        and abs((tr.get("upWalk") or 0) - 24.6) < 1e-3 and tr.get("upAttr") == 1 and tr.get("events") == 1 and tr.get("eventTo") is True
+        and tr.get("eventLevel") == 1 and tr.get("eventSpeed") == 24.6,
         f"esteira: nível novo no save (nível {tr.get('upLevel')}, sobra {up_bar}), velocidade no personagem pelo "
         f"Economy.applyMovement (BaseWalkSpeed {tr.get('upBase')}, WalkSpeed {tr.get('upWalk')}), atributo Level da tela "
         f"{tr.get('upAttr')} e o Event \"TreadmillLevel\" só para ele ({tr.get('events')} vez: nível {tr.get('eventLevel')}, "
@@ -3070,7 +3070,7 @@ def check(result):
         f"começo: correndo o caminho ele pega todas (faltaram {st.get('left')}) e recebe ${st.get('paid')} de ${total}; voltando por cima, nada de novo (${st.get('again')})")
     row(st.get("carryTrail") is True and st.get("carryTurbo") is True and abs((st.get("carryWalk") or 0) - fast * 0.75) < 1e-3,
         f"começo: com o malote as notas somem e o turbo continua (WalkSpeed {st.get('carryWalk')})")
-    row(st.get("endTurbo") is True and st.get("endWalk") == st.get("endBase") and 16 <= (st.get("endWalk") or 0) < 17 and st.get("endPaid") == total
+    row(st.get("endTurbo") is True and st.get("endWalk") == st.get("endBase") and 24 <= (st.get("endWalk") or 0) < 25 and st.get("endPaid") == total
         and (st.get("endFaces") or 0) < -0.99,
         f"começo: na primeira entrega o turbo acaba na hora (WalkSpeed {st.get('endWalk')}), nota nenhuma paga mais (${st.get('endPaid')}) e ele nasce virado para a casa ({st.get('endFaces')})")
     row(st.get("quiet") == 0, f"começo: o aviso do fim do turbo não vai para quem já saiu ({st.get('quiet')})")

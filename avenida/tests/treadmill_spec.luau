@@ -3,8 +3,8 @@
 	do plano 2026-12-17-avenida-fase3-parteD-roubo).
 	  - Config.Treadmill com os números da D-2 e a melhoria Velocidade (Config.Upgrades.Speed) fora (D-1);
 	  - Need: o nível n pede 30 × 1,08^n de barra (Need(level) = o que falta de level a level + 1; nil no máximo);
-	  - Speed: 16 + 0,4 por nível, até o nível 80 (48; era 0,2 e 32: quase não se sentia, o dono pediu mais em 24/12);
-	  - Shown: a velocidade na tela, em km/h inteiros (× Kmh): 40 no nível 0, +1 a cada nível, 120 no 80;
+	  - Speed: 24 + 0,6 por nível, até o nível 80 (72; era 16 + 0,4, até 48: a avenida cresceu e o dono pediu mais de novo em 25/12);
+	  - Shown: a velocidade na tela, em km/h inteiros (× Kmh): 80 no nível 0, +2 a cada nível, 240 no 80;
 	  - Add: sobe quantos níveis couberem e guarda a sobra; no máximo a barra fica vazia; quantidade ruim não faz nada;
 	  - as 80 levas de barra dão de 12 a 14 h na esteira 5 e de 50 a 56 h na 1 ("não pode ser fácil");
 	  - TierPrice / Rate dos tiers 1 a 5 e a compra do próximo tier pelo PurchaseRules (tipo "Treadmill");
@@ -29,7 +29,7 @@ return function(t)
 	-- Config (D-1, D-2)
 	local T = Config.Treadmill
 	t.check(T ~= nil, "Config.Treadmill existe")
-	t.eq(T.Base, 16, "Base"); t.eq(T.Per, 0.4, "Per"); t.eq(T.MaxLevel, 80, "MaxLevel"); t.eq(T.Kmh, 2.5, "Kmh")
+	t.eq(T.Base, 24, "Base"); t.eq(T.Per, 0.6, "Per"); t.eq(T.MaxLevel, 80, "MaxLevel"); t.check(near(T.Kmh, 10 / 3), "Kmh")
 	t.eq(T.NeedBase, 30, "NeedBase"); t.eq(T.NeedGrowth, 1.08, "NeedGrowth"); t.eq(T.FillPerSecond, 1, "FillPerSecond")
 	t.eq(#T.Tiers, 5, "5 esteiras")
 	local prices, rates = { 0, 25000, 250000, 2500000, 25000000 }, { 1, 1.5, 2, 3, 4 }
@@ -66,18 +66,19 @@ return function(t)
 	t.check(total > 185000 and total < 195000, ("≈ 190 mil de barra no total (veio %.0f)"):format(total))
 
 	-- Speed
-	t.eq(R.Speed(0), 16, "nível 0 = 16"); t.eq(R.Speed(1), 16.4, "+0,4 por nível"); t.eq(R.Speed(5), 18, "nível 5 = 18")
-	t.eq(R.Speed(60), 40, "nível 60 = 40"); t.eq(R.Speed(80), 48, "nível 80 = 48"); t.eq(R.Speed(200), 48, "não passa de 48")
-	t.eq(R.Speed(-3), 16, "nível negativo conta como 0"); t.eq(R.Speed(0 / 0), 16, "NaN conta como 0")
-	t.eq(R.Speed(nil :: any), 16, "sem nível conta como 0")
-	t.eq(F.WalkSpeed(0), 16, "Formulas.WalkSpeed usa a esteira"); t.eq(F.WalkSpeed(80), 48)
+	t.eq(R.Speed(0), 24, "nível 0 = 24"); t.eq(R.Speed(1), 24.6, "+0,6 por nível"); t.eq(R.Speed(5), 27, "nível 5 = 27")
+	t.eq(R.Speed(60), 60, "nível 60 = 60"); t.eq(R.Speed(80), 72, "nível 80 = 72"); t.eq(R.Speed(200), 72, "não passa de 72")
+	t.eq(R.Speed(-3), 24, "nível negativo conta como 0"); t.eq(R.Speed(0 / 0), 24, "NaN conta como 0")
+	t.eq(R.Speed(nil :: any), 24, "sem nível conta como 0")
+	t.eq(F.WalkSpeed(0), 24, "Formulas.WalkSpeed usa a esteira"); t.eq(F.WalkSpeed(80), 72)
 
-	-- Shown: o número da tela, em km/h (WalkSpeed × 2,5), sempre inteiro
-	t.eq(R.Shown(R.Speed(0)), 40, "nível 0 = 40 km/h"); t.eq(R.Shown(R.Speed(80)), 120, "nível 80 = 120 km/h")
+	-- Shown: o número da tela, em km/h (WalkSpeed × 10/3), sempre inteiro
+	t.eq(R.Shown(R.Speed(0)), 80, "nível 0 = 80 km/h"); t.eq(R.Shown(R.Speed(80)), 240, "nível 80 = 240 km/h")
 	for level = 1, 80 do
-		t.eq(R.Shown(R.Speed(level)) - R.Shown(R.Speed(level - 1)), 1, "o nível " .. level .. " dá +1 km/h na tela")
+		t.eq(R.Shown(R.Speed(level)) - R.Shown(R.Speed(level - 1)), 2, "o nível " .. level .. " dá +2 km/h na tela")
 	end
-	t.eq(R.Shown(R.Speed(7) * Config.Carry.SpeedMult), 35, "com o malote, menos 25%: 35,25 vira 35")
+	t.eq(R.Shown(R.Speed(6) * Config.Carry.SpeedMult), 69, "com o malote, menos 25%: 92 vira 69")
+	t.eq(R.Shown(24.7), 82, "82,33 vira 82: o quebrado não aparece")
 	for _, bad in { -1, 0 / 0, math.huge, "16" :: any, nil :: any } do
 		t.eq(R.Shown(bad), 0, "velocidade estragada mostra 0: " .. tostring(bad))
 	end
@@ -144,8 +145,8 @@ return function(t)
 	R.Migrate(old)
 	t.eq(old.Treadmill and old.Treadmill.Level, 60, "Speed 6 vira Treadmill.Level 60")
 	t.eq(old.Speed, 0, "e Speed vai a 0")
-	t.eq(R.Speed(60), 40, "e corre mais que antes (a Velocidade 6 dava 16 + 2 × 6 = 28)")
-	t.eq(F.WalkSpeed(old.Treadmill.Level), 40, "Formulas.WalkSpeed também")
+	t.eq(R.Speed(60), 60, "e corre mais que antes (a Velocidade 6 dava 16 + 2 × 6 = 28)")
+	t.eq(F.WalkSpeed(old.Treadmill.Level), 60, "Formulas.WalkSpeed também")
 	t.eq(old.Treadmill.Tier, 1, "começa na esteira 1"); t.eq(old.Treadmill.Bar, 0, "com a barra vazia")
 	R.Migrate(old)
 	t.eq(old.Treadmill.Level, 60, "rodar de novo não soma (só com Speed > 0)")

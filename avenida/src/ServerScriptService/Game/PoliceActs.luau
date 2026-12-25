@@ -16,6 +16,7 @@
 	  PoliceActs.Measure(people, now)       no começo de cada passo da IA: a velocidade de cada pessoa
 	  PoliceActs.Roles(officers, now)       quem persegue de perto e quem corta
 	  PoliceActs.Goal(o, player, root, now) para onde ele corre agora (nil = já está ocupado: começou um bote ou espera de braços abertos)
+	  PoliceActs.Truce(userId, now)         um se jogou nela agora: o cassetete dos outros espera (PoliceMoves.Truce)
 	  PoliceActs.Lost(o, ask)               perdeu a pessoa de vista no labirinto (Maze): larga o cerco; ask = sai o "?" agora
 	  PoliceActs.AlarmSpot(o, officers, shopId, spot) para onde corre no alarme
 	  PoliceActs.Quit(o, now), PoliceActs.Resting(o, now), PoliceActs.Stop(o), PoliceActs.Forget(userId)
@@ -35,7 +36,7 @@ local PoliceActs = {}
 
 local P = Config.Police
 local D, C = P.Dive, P.Cut
-local TOP = 120 -- (studs/s) mais que isto entre dois passos é teleporte, não corrida (no máximo da esteira, com o turbo pago, são 96)
+local TOP = 180 -- (studs/s) mais que isto entre dois passos é teleporte, não corrida (no máximo da esteira, com o turbo pago, são 144)
 local LEVEL = 3 -- (studs) só se joga em quem está no mesmo chão
 
 type Track = { X: number, Z: number, VX: number, VZ: number, At: number }
@@ -45,6 +46,7 @@ local rng = Random.new()
 local tracks: { [number]: Track } = {}
 local leads: { [any]: { Id: string, At: number } } = {} -- UserId (perseguição) ou id da loja (alarme) -> quem fica com a parte de perto
 local breath: { [number]: number } = {} -- UserId -> até quando ninguém mais se joga nela
+local thrown: { [number]: { At: number, Fly: number } } = {} -- UserId -> o último bote em cima dela: quando foi avisado e quanto ele voa
 
 function PoliceActs.Init(parts: any)
 	kit = parts
@@ -111,8 +113,15 @@ function PoliceActs.Measure(people: { PoliceRules.Person }, now: number)
 			tracks[id] = nil
 			leads[id] = nil
 			breath[id] = nil
+			thrown[id] = nil
 		end
 	end
+end
+
+-- um golpe por vez: com um policial no ar, ninguém mais bate nela até ela se recompor
+function PoliceActs.Truce(id: number, now: number): boolean
+	local one = thrown[id]
+	return one ~= nil and PoliceMoves.Truce(now, one.At, one.Fly)
 end
 
 -- onde a pessoa está e para onde vai, da última medida (a viatura usa: PoliceCar)
@@ -275,6 +284,7 @@ local function tryDive(o: any, player: any, targetRoot: BasePart, t: Track, stil
 	o.dive = dive
 	o.diveRest = now + rng:NextNumber(D.Rest[1], D.Rest[2])
 	breath[id] = now + ahead + D.Breath
+	thrown[id] = { At = now, Fly = fly :: number }
 	act(o, "Ready", id, D.Warn)
 	task.spawn(function()
 		local ok, err = pcall(runDive, o, dive)
@@ -396,6 +406,7 @@ end
 function PoliceActs.Forget(id: number)
 	tracks[id] = nil
 	leads[id] = nil
+	thrown[id] = nil
 end
 
 return PoliceActs

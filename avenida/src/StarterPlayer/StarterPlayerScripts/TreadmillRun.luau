@@ -14,7 +14,7 @@
 	  • em volta de quem corre não tem texto nenhum (pedido do dono, 24/12): o ganho é a barra enchendo;
 	  • a placa de melhorar o treino ao lado da própria esteira (só o dono vê): quanto treina agora e depois, o preço e o botão, que faz a
 	    mesma compra do painel da base; com dinheiro para comprar, um "!" pula em cima dela;
-	  • a festa de cada nível (Level): o letreiro "+1 km/h"; quando chega uma esteira nova, o nome dela, maior e com confete.
+	  • a festa de cada nível (Level): o letreiro "+2 km/h"; quando chega uma esteira nova, o nome dela, maior e com confete.
 	  TreadmillRun.Start(screenGui)
 	  TreadmillRun.Update(snapshot)   o State novo (o dinheiro e a esteira comprada: a placa)
 	  TreadmillRun.Level(data)   o Event "TreadmillLevel" { level, speed, from, stage? }
@@ -32,6 +32,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
+local SpeedLook = require(Shared:WaitForChild("SpeedLook"))
 local TreadmillLook = require(Shared:WaitForChild("TreadmillLook"))
 local TreadmillPlay = require(Shared:WaitForChild("TreadmillPlay"))
 local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
@@ -197,7 +198,7 @@ local function animate(character: Model, humanoid: Humanoid, on: boolean)
 	if not mine.IsPlaying then
 		mine:Play(0.15)
 	end
-	mine:AdjustSpeed(TreadmillLook.Roll(humanoid.WalkSpeed) / Config.Treadmill.Base) -- as pernas andam com a lona
+	mine:AdjustSpeed(SpeedLook.Legs(TreadmillLook.Roll(humanoid.WalkSpeed))) -- as pernas andam com a lona
 end
 
 local function tell(on: boolean)

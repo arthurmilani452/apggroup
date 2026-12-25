@@ -62,6 +62,7 @@ table.insert(SYSTEMS, "DailyCode")
 table.insert(SYSTEMS, "Cards") -- o cartão do ladrão: a marca de quem roubou por último na porta de cada loja. O Shops, o Hacker, a Missions, o Escape e o Carry o avisam
 table.insert(SYSTEMS, "Gangs") -- as quadrilhas: depois do Ranking, que cria a pasta onde o painel da praça lê
 table.insert(SYSTEMS, "Tomorrow") -- o amanhã: a mala da terceira entrega (o Carry chama) e os dias de quem volta
+table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -122,6 +123,7 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("Carrying", 0)
 	character:SetAttribute("FreeWalkSpeed", free)
 	character:SetAttribute("BaseWalkSpeed", baseSpeed)
+	character:SetAttribute("SpeedLevel", if type(data.Treadmill) == "table" then data.Treadmill.Level else 0) -- o efeito do pé (Stride)
 	character:SetAttribute("Plot", if plots then plots.IndexOf(player) or 0 else 0)
 	if plots then
 		plots.TeleportHome(player)

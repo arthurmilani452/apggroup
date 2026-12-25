@@ -103,10 +103,10 @@ return function(t)
 	t.check(type(C.Plots.FenceInside) == "number" and C.Plots.FenceInside >= 1.5, "Plots.FenceInside >= 1.5")
 	-- 7.3 Seguranças, câmeras e lasers
 	pin(C.Guards.Pasteleiro, { Damage = 0 }, "Guards.Pasteleiro")
-	pin(C.Guards.SalvaVidas, { Health = 32, Damage = 15, Cooldown = 1.4, Speed = 13 }, "Guards.SalvaVidas")
-	pin(C.Guards.Posto, { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 18 }, "Guards.Posto")
-	pin(C.Guards.Eletronicos, { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 21 }, "Guards.Eletronicos")
-	pin(C.Guards.Joalheria, { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 23 }, "Guards.Joalheria")
+	pin(C.Guards.SalvaVidas, { Health = 32, Damage = 15, Cooldown = 1.4, Speed = 19.5 }, "Guards.SalvaVidas")
+	pin(C.Guards.Posto, { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 27 }, "Guards.Posto")
+	pin(C.Guards.Eletronicos, { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 31.5 }, "Guards.Eletronicos")
+	pin(C.Guards.Joalheria, { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 34.5 }, "Guards.Joalheria")
 	pin(C.GuardAI, { ChaseRadius = 40, LeashRadius = 60, DownTime = 20 }, "GuardAI")
 	pin(C.Cameras, { SeeTime = 2, MaxExtra = 2 }, "Cameras")
 	pin(C.Lasers, { Period = 2, Damage = 15 }, "Lasers")
@@ -130,7 +130,7 @@ return function(t)
 	-- 11 Personagem
 	-- a Velocidade saiu (parte D, D-1): a esteira dá a velocidade (D-2)
 	t.eq(C.Upgrades.Speed, nil, "Upgrades.Speed saiu")
-	pin(C.Treadmill, { Base = 16, Per = 0.4, Kmh = 2.5, MaxLevel = 80, NeedBase = 30, NeedGrowth = 1.08, FillPerSecond = 1 }, "Treadmill")
+	pin(C.Treadmill, { Base = 24, Per = 0.6, Kmh = 10 / 3, MaxLevel = 80, NeedBase = 30, NeedGrowth = 1.08, FillPerSecond = 1 }, "Treadmill")
 	for i, row in { { Price = 0, Rate = 1 }, { Price = 25000, Rate = 1.5 }, { Price = 250000, Rate = 2 }, { Price = 2500000, Rate = 3 }, { Price = 25000000, Rate = 4 } } do
 		pin(C.Treadmill.Tiers[i], row, "Treadmill.Tiers[" .. i .. "]")
 	end

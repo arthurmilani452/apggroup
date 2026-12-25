@@ -75,8 +75,8 @@ return function(t)
 		local last = M.AvenueStartX + 5 * M.ZoneLength
 		t.check(C.From < last - 20 and C.From > last - 40, "a largada é no fim da zona 5")
 		t.check(C.To > M.AvenueStartX + 20 and C.To < M.AvenueStartX + 40, "a chegada é na boca da praça")
-		near(R.Run(SLOW), 71.1, 0.1, "nível 0")
-		near(R.Run(FAST), 23.7, 0.1, "nível 80")
+		near(R.Run(SLOW), 47.4, 0.1, "nível 0")
+		near(R.Run(FAST), 15.8, 0.1, "nível 80")
 		t.check(R.Run(SLOW) + 12 < C.Limit, "dá para chegar no nível 0 mesmo perdendo uns segundos")
 		t.check(R.Run(FAST) + C.Handicap.Most + 30 < C.Limit)
 	end)
@@ -98,12 +98,12 @@ return function(t)
 		t.eq(middle, 0, "sozinho, no meio")
 	end)
 
-	part("a largada por vez: o mais lento sai no JÁ!, o mais rápido espera um pedaço da diferença, e nunca mais que 14 s", function()
-		local speeds = { 16, 20, 24, 32, 48 }
+	part("a largada por vez: o mais lento sai no JÁ!, o mais rápido espera um pedaço da diferença, e nunca mais que 9,3 s", function()
+		local speeds = { 24, 30, 36, 48, 72 }
 		local waits = R.Waits(speeds)
 		t.eq(waits[1], 0)
 		for i = 2, #speeds do
-			local lead = R.Run(16) - R.Run(speeds[i])
+			local lead = R.Run(speeds[1]) - R.Run(speeds[i])
 			t.check(waits[i] >= waits[i - 1] and waits[i] <= C.Handicap.Most, "quem corre mais espera mais")
 			t.check(math.abs(waits[i] - math.min(C.Handicap.Most, lead * C.Handicap.Share)) < 0.1, "0,6 da diferença")
 			t.check(waits[i] < lead, "a esteira continua valendo: correndo igual, o mais rápido ainda chega na frente")
@@ -115,7 +115,7 @@ return function(t)
 			t.eq(w, 0, "iguais saem juntos")
 		end
 		-- a ordem da lista não muda nada
-		local back = R.Waits({ 48, 16, 24 })
+		local back = R.Waits({ 72, 24, 36 })
 		t.eq(back[1], waits[5])
 		t.eq(back[2], 0)
 		t.eq(back[3], waits[3])
@@ -477,7 +477,7 @@ return function(t)
 	part("a arrancada e as garrafinhas valem a pena para o iniciante, sem passar na frente da esteira", function()
 		local start = BASE + 450
 		local gain = {}
-		for _, speed in { SLOW, 24, FAST } do
+		for _, speed in { SLOW, T.Speed(40), FAST } do
 			local plain = race(start, { Speed = speed })
 			local good = race(start, { Speed = speed, Smart = true, Dash = true })
 			local dash = race(start, { Speed = speed, Dash = true })
@@ -485,7 +485,7 @@ return function(t)
 			t.check(good.Time < dash.Time, "as garrafinhas ajudam")
 			gain[speed] = plain.Time - good.Time
 			t.check(good.Time > R.Run(speed) / math.max(C.Dash.Times, C.Bottle.Times), "nunca mais que o empurrão")
-			t.check(good.Time > R.Fastest() and R.Fastest() > 15, "o tempo mínimo que se aceita")
+			t.check(good.Time > R.Fastest() and R.Fastest() > 10, "o tempo mínimo que se aceita")
 		end
 		t.check(gain[SLOW] > gain[FAST], "o iniciante ganha mais segundos")
 		-- um nível 20 que joga bem passa um nível 40 distraído; o nível 80 distraído ainda chega antes do nível 0 que joga bem
@@ -543,7 +543,7 @@ return function(t)
 		local little = race(start, { Speed = 20, Cheat = 1.02 })
 		near(little.Time or 0, (LONG - C.Loose) / 20, 0.2, "o tempo oficial é o das pernas")
 		local before = R.New(16, go + 10, C.From, 0, go)
-		t.eq(R.See(before, C.From - 45, 0, go + 3, {}).Out, "fast", "sair antes da vez")
+		t.eq(R.See(before, C.From - 1.5 * C.Slack, 0, go + 3, {}).Out, "fast", "sair antes da vez")
 		-- a rede engasgou 3 s e ele reapareceu mais à frente: correndo certo, não acontece nada
 		local lag = R.New(48, go, C.From, 0, go)
 		R.See(lag, C.From - 48, 0, go + 1, {})

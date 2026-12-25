@@ -8,7 +8,7 @@
 	  lonas) diz em cima de qual lona ele está. Correndo (a tela dele avisa; subiu, já corre sozinho) em cima da PRÓPRIA lona
 	  (TreadmillRules.Running), a barra enche TreadmillRules.Fill(tier, dt); cada nível novo vai para o save
 	  (data.Treadmill; o Main salva a cada 60 s e na saída), a velocidade para o personagem (Economy.applyMovement) e o Event
-	  "TreadmillLevel" { level, speed } para a tela dele (o aviso "+1 km/h"). Os outros podem subir na lona de
+	  "TreadmillLevel" { level, speed } para a tela dele (o aviso "+2 km/h"). Os outros podem subir na lona de
 	  alguém, mas só o dono enche a barra (e só o dono faz a lona dele rolar).
 	- Quem corre: a tela do jogador avisa pelo remoto TreadmillRun (true na hora e a cada segundo, false quando para), porque o
 	  Humanoid.MoveDirection de um jogador não chega direito ao servidor. O aviso só vale por RunFresh segundos e não basta: o

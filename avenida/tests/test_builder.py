@@ -1242,14 +1242,14 @@ def test_police_check_rows_offline():
                 "logs": [], "r": {
                     "want": 7, "total": 7, "zones": {"2": 1, "3": 2, "4": 2, "5": 2}, "perZone": {"2": 1, "3": 2, "4": 2, "5": 2}, "unsafe": 0, "bad": 0,
                     "hasOfficer": True, "spot": True, "err": False, "gave": 3, "wantGave": 3, "carrying": True,
-                    "chasing": True, "chased": True, "walkTo": 0, "walkSpeed": 18, "wantSpeed": 18,
+                    "chasing": True, "chased": True, "walkTo": 0, "walkSpeed": 27, "wantSpeed": 27,
                     "knocked": True, "stamina": 0,
                     "after": {"carrying": False, "attr": 0, "floor": 0, "note": "POLICE_RECOVERED",
                               "log": {"ev": "policia_recuperou", "v": 300}},
                     "released": True, "plazaPre": True, "plazaGaveUp": True, "plazaChased": True, "backPost": 0,
                     "tutorialIgnored": True, "tutorialControl": True,
                     "preVanish": True, "vanished": True, "rechased": True, "removed": True,
-                    "cdSwung": True, "cdStill": True, "cdToTarget": 0, "cdToSelf": 4, "cdSpeed": 18,
+                    "cdSwung": True, "cdStill": True, "cdToTarget": 0, "cdToSelf": 4, "cdSpeed": 27,
                     "hitPre": True, "hitGaveUp": True, "hitSecs": 16.1,
                     "swapPre": True, "swapTo": 0, "swapFirst": 60,
                     "mirrorZone": 3, "laneChase": True, "laneZ": 19.5, "homeZ": 19.5,
@@ -1672,7 +1672,7 @@ def test_open_front_doors_leave_the_shop_free(tmp_path):
     para fora) deixam a passagem da porta com pelo menos 14 studs, não tapam a linha da câmera da revelação até o caixa e,
     mesmo se colidissem, os seguranças ainda chegam ao caixa, às vitrines, aos fundos e ao ponto do reforço."""
     assert _door_config() == {"Swing": 0.4, "Angle": 95, "AutoClose": 20, "AutoCloseRadius": 10, "PushDelay": 0.8,
-                              "TutorialReach": 24}  # a do tutorial abre de longe para quem chega correndo (o começo, a 36 studs/s)
+                              "TutorialReach": 30}  # a do tutorial abre de longe para quem chega correndo (o começo, a 44 studs/s)
     ws = _workspace(tmp_path)
     for sid, shop in _kids(_kids(ws)["Shops"]).items():
         u0, u1, _, d0, d1 = _door_gap(shop)

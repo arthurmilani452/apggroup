@@ -17,6 +17,10 @@ return function(t)
 
 	local DT = 1 / 30
 	local LAG = 0.15 -- quanto a tela do celular vê o policial atrasado e o servidor vê a pessoa atrasada, somados
+	-- a pessoa da prova foi medida com a corrida começando em 16: ela desviava de quem chegava a 17 studs, pouco mais de 1 s antes. Com todo mundo
+	-- mais rápido ela olha o mesmo TEMPO à frente, e não a mesma distância. Os tempos dela (a rede, reagir, o desvio) continuam os mesmos
+	local FAST = Config.Treadmill.Base / 16
+	local SEE, FRONT = 17 * FAST, 6 * FAST
 	-- a rua, do mapa de agora ou da rua larga: o meio-fio, até onde o policial vai (a calçada), a parede e o quanto a zona é mais comprida que 200
 	local CURB, SIDE, WALL, LONG = 18, 22.5, 26, 1
 
@@ -52,6 +56,7 @@ return function(t)
 		end
 		local breath, dives, caught, near, hits = 0, 0, 0, 0, 0
 		local lead, leadAt = nil, -99
+		local thrownAt, thrownFly = nil :: number?, nil :: number?
 		local nextTick = rand(0, AI.Tick)
 		local now = 0
 		while now < 70 do
@@ -61,14 +66,14 @@ return function(t)
 			for _, o in officers do
 				local dx, dz = me.x - o.x, me.z - o.z
 				local d = math.sqrt(dx * dx + dz * dz)
-				if d < 17 and o.down < now then
-					local w = (17 - d) / 17 * 1.6
+				if d < SEE and o.down < now then
+					local w = (SEE - d) / SEE * 1.6
 					hx += dx / math.max(d, 0.1) * w
-					hz += dz / math.max(d, 0.1) * w + (if dx > 0 and math.abs(dz) < 6 then (if me.z > 0 then -1 else 1) * w else 0) -- vem de frente: contorna
+					hz += dz / math.max(d, 0.1) * w + (if dx > 0 and math.abs(dz) < FRONT then (if me.z > 0 then -1 else 1) * w else 0) -- vem de frente: contorna
 				end
 			end
-			if math.abs(me.z) > WALL - 6 then
-				hz -= math.sign(me.z) * (math.abs(me.z) - (WALL - 6)) / 6 * 1.5
+			if math.abs(me.z) > WALL - FRONT then
+				hz -= math.sign(me.z) * (math.abs(me.z) - (WALL - FRONT)) / FRONT * 1.5
 			end
 			me.up = 0
 			local g = me.dodge
@@ -171,7 +176,7 @@ return function(t)
 								continue -- no aviso: só corre
 							end
 							o.gx, o.gz = me.x, me.z
-							if o.dist <= P.Reach and now >= o.nextHit then
+							if o.dist <= P.Reach and now >= o.nextHit and not M.Truce(now, thrownAt, thrownFly) then
 								o.nextHit = now + P.Cooldown
 								o.gx, o.gz = o.x, o.z
 								me.stamina -= R.Damage(zone)
@@ -189,6 +194,7 @@ return function(t)
 								local fly = M.FlyTime(o.x, o.z, if how == "brace" then 0 else o.speed, aim)
 								if M.CanDive(now, o.since, o.rest, breath, fly) then
 									o.dive = { aim = aim, at = now + D.Warn, still = how == "brace" }
+									thrownAt, thrownFly = now, fly
 									o.rest, breath = now + rand(D.Rest[1], D.Rest[2]), now + D.Warn + (fly :: number) + D.Breath
 									dives += 1
 									if rand(0, 1) < skill then
@@ -199,7 +205,7 @@ return function(t)
 										if lx * me.vx + lz * me.vz > 0 then
 											lx, lz = -lx, -lz
 										end
-										if (me.z + lz * 6 > WALL - 2) or (me.z + lz * 6 < -(WALL - 2)) then
+										if (me.z + lz * FRONT > WALL - 2) or (me.z + lz * FRONT < -(WALL - 2)) then
 											lx, lz = -lx, -lz
 										end
 										me.dodge = { from = from, to = from + 0.45, jump = jump, x = lx - 0.35, z = lz }

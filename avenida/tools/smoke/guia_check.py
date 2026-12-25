@@ -57,7 +57,7 @@ local ok, err = pcall(function()
 		items[rarity] = item
 	end
 	local HOME, INSIDE, STREET, AWAY = CFrame.new(0, 5, 20), CFrame.new(0, 201, -6), CFrame.new(40, 5, 0), CFrame.new(300, 5, 0)
-	body:SetAttribute("BaseWalkSpeed", 16)
+	body:SetAttribute("BaseWalkSpeed", 24)
 	body:SetAttribute("MaxStamina", 100) body:SetAttribute("Stamina", 100)
 
 	local C: any, made = nil, 0

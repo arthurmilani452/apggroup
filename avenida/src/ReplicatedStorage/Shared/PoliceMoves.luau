@@ -10,6 +10,7 @@
 	  PoliceMoves.CanDive(now, since, ownRest, hisRest, fly) -> true = pode avisar agora
 	  PoliceMoves.Launch(ox, oz, aim, now)                 -> dx, dz, s: a direção (unitária) e a duração do voo
 	  PoliceMoves.Miss(ox, oz, dx, dz, tx, tz)             -> a distância da pessoa ao corpo esticado no ar
+	  PoliceMoves.Truce(now, warned, fly)                  -> true = um se jogou nela agora: ninguém mais bate até ela se recompor
 	  PoliceMoves.Landed(miss, up)                         -> "caught" | "almost" | nil (up = os pés dela acima dos dele, em studs)
 	O cerco (Cut):
 	  PoliceMoves.Lead(list, keep)                         -> o Id de quem persegue de perto, entre { Id, Dist } da mesma pessoa
@@ -97,6 +98,12 @@ end
 
 function PoliceMoves.CanDive(now: number, since: number, ownRest: number, hisRest: number, fly: number?): boolean
 	return fly ~= nil and fly >= D.Fly[1] and fly <= D.Fly[2] and now - since >= D.Start and now >= ownRest and now >= hisRest
+end
+
+-- um golpe por vez: do momento em que ele sai do chão até Clear s depois de cair, o cassetete dos outros espera. Com todo mundo mais rápido, quem
+-- desviava do bote de um era alcançado pelo outro no mesmo segundo, e desviar não valia a pena
+function PoliceMoves.Truce(now: number, warned: number?, fly: number?): boolean
+	return warned ~= nil and fly ~= nil and now >= warned + D.Warn and now < warned + D.Warn + fly + D.Clear
 end
 
 function PoliceMoves.Launch(ox: number, oz: number, aim: Aim, now: number): (number, number, number)

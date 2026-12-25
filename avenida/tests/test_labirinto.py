@@ -88,7 +88,8 @@ def test_o_servidor_le_a_mesma_grade(mapa):
     assert x0 <= lab.L(-lab.MEIO, 0)[0] and lab.L(lab.MEIO, 0)[0] <= x0 + common.MAP["ZoneLength"], "cabe na zona 5: é a polícia dela que entra"
     with open(os.path.join(SHARED, "Config.luau"), encoding="utf-8") as f:
         bloco = f.read().split("Config.Maze = {")[1].split("\n}")[0]
-    assert set(re.findall(r"^\t(\w+) =", bloco, re.M)) == {"Patience", "Look", "Pace", "Ask", "Body"}
+    # Run e Reach são do policial (a parte da velocidade dele e o braço do cassetete lá dentro), não medidas do lugar
+    assert set(re.findall(r"^\t(\w+) =", bloco, re.M)) == {"Patience", "Look", "Pace", "Run", "Reach", "Ask", "Body"}
 
 
 def test_medidas_do_blender_e_do_mapa_sao_as_mesmas():
