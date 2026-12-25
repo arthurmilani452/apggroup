@@ -54,19 +54,36 @@ JUNTAS = {
 # chão; "Raiz": o robô inteiro, em volta da origem (rx, ry, rz, dx, dy, dz). O que gira com X positivo: braço e perna vão para a frente, tronco e
 # cabeça vão para trás; Z positivo tomba para a esquerda dele e abre o braço direito; a Portinha abre com Y negativo.
 POSES = {
-    "parado": {"Tronco": (0, 5, 0), "Cabeca": (2, 6, -3), "Bigode": (0, 0, 2), "OmbroE": (10, 0, -10), "AntebracoE": (14, 0, 0), "OmbroD": (6, 0, 8), "AntebracoD": (6, 0, 0)},
-    "pisada": {"Sobe": 0.1, "Quadril": (4, 6, 9), "Tronco": (3, -8, 5), "Cabeca": (-10, 14, -6), "Bigode": (0, 0, -5), "OmbroE": (30, 0, -62), "AntebracoE": (30, 0, -20), "OmbroD": (-24, 0, 58),
-               "AntebracoD": (46, 0, 10), "CoxaE": (74, 0, -14), "CanelaE": (-52, 0, 4), "PeE": (-16, 0, 0), "CoxaD": (-3, 0, -9), "CanelaD": (0, 0, 0), "PeD": (-1, 0, 0), "PortaSolta": (0, 0, -16)},
-    "preso": {"Sobe": -0.1, "Quadril": (-8, 14, -7), "Tronco": (-22, 12, -4), "Cabeca": (-4, 14, 10), "Bigode": (0, 0, 7), "OmbroE": (38, 0, 8), "AntebracoE": (24, 0, 12), "OmbroD": (44, 0, 26),
-              "AntebracoD": (30, 0, -30), "CoxaE": (22, 0, 2), "CanelaE": (-12, 0, 0), "PeE": (4, -10, 4), "CoxaD": (-2, 0, 12), "CanelaD": (-8, 0, -2), "PeD": (14, -8, -2), "Portinha": (0, -122, 0), "PortaSolta": (12, 0, -6)},
-    "bravo": {"Sobe": -0.1, "Quadril": (-6, 0, 0), "Tronco": (-14, -4, 0), "Cabeca": (4, 8, 7), "Bigode": (0, 0, 17), "OmbroE": (34, 0, -52), "AntebracoE": (52, 0, 26), "OmbroD": (28, 0, 74),
-              "AntebracoD": (30, 0, 44), "CoxaE": (14, 0, -13), "CanelaE": (-10, 0, 4), "PeE": (2, 0, 9), "CoxaD": (12, 0, 13), "CanelaD": (-10, 0, -4), "PeD": (4, 0, -9)},
-    "caindo": {"Sobe": 14, "Quadril": (8, 0, 3), "Tronco": (6, 0, 4), "Cabeca": (-16, 6, -5), "Bigode": (0, 0, -3), "OmbroE": (12, 0, -116), "AntebracoE": (20, 0, -20), "OmbroD": (8, 0, 124),
-               "AntebracoD": (24, 0, 26), "CoxaE": (54, 0, -14), "CanelaE": (-64, 0, 0), "PeE": (24, 0, 0), "CoxaD": (30, 0, 14), "CanelaD": (-44, 0, 0), "PeD": (26, 0, 0), "PortaSolta": (0, 0, -40)},
-    "continencia": {"Quadril": (2, 0, -3), "Tronco": (6, -5, 0), "Cabeca": (3, 2, -13), "Bigode": (0, 0, 15), "OmbroE": (-6, 0, -9), "AntebracoE": (4, 0, 0), "OmbroD": (16, 0, 92), "AntebracoD": (38, 0, 122),
-                    "CoxaE": (0, 0, 0), "CoxaD": (0, 0, 0), "PortaSolta": (0, 0, 0)},
-    "caido": {"Raiz": (84, 0, 0, 0, 5.2, 4), "Quadril": (6, 0, 4), "Tronco": (-4, 0, 3), "OmbroE": (30, 0, -86), "AntebracoE": (30, 0, -10), "OmbroD": (14, 0, 98), "AntebracoD": (30, 0, 8), "CoxaE": (46, 0, -20),
-              "CanelaE": (-70, 0, 0), "PeE": (30, 0, 10), "CoxaD": (18, 0, 22), "CanelaD": (-26, 0, 0), "PeD": (-24, 0, -10), "Portinha": (0, 0, 0)},
+    "parado": {"Sobe": -0.12, "Quadril": (0, 3, 1), "Tronco": (-1, 4, -2), "Cabeca": (1, 5, -2), "Bigode": (0, 0, 2), "OmbroE": (8, 0, -12),
+        "AntebracoE": (12, 0, 0), "OmbroD": (4, 0, 8), "AntebracoD": (6, 0, 0), "CoxaE": (14.7, 0, -4), "CanelaE": (-0.5, 0, 0), "PeE": (-14.5, 6, 2.9),
+        "CoxaD": (-6.9, 0, 0.9), "CanelaD": (-0.5, 0, 0), "PeD": (6.9, -15.1, -2)},
+    "pisada": {"Sobe": 0.1, "Quadril": (8, 0, -14), "Tronco": (6, 6, 18), "Cabeca": (-18, 8, -10), "Bigode": (0, 0, -6), "OmbroE": (-5.6, -4.5, -78),
+        "AntebracoE": (18.5, 11.7, -44.7), "OmbroD": (-14.3, -9.3, 71), "AntebracoD": (29.2, -2.1, 12.8), "Cassetete": (-33, -10.8, -86.8),
+        "CoxaE": (99.4, 0, -16.2), "CanelaE": (-44.1, 0, 0), "PeE": (-41.2, -6.5, 9), "CoxaD": (15.4, 0, 14.9), "CanelaD": (-43.9, 0, 0),
+        "PeD": (21, -4.1, 0.2), "PortaSolta": (0, 0, -26)},
+    "preso": {"Sobe": -1.15, "Quadril": (-6, 10, 6), "Tronco": (-18, 12, 5), "Cabeca": (0, 12, 12), "Bigode": (0, 0, 8), "Portinha": (0, -118, 0),
+        "OmbroE": (63.7, -27.1, 0.5), "AntebracoE": (-15, -15.3, 27.4), "OmbroD": (17.7, 18.9, 36.5), "AntebracoD": (-2.7, 6.6, -9.5),
+        "Cassetete": (-53.1, -63, -91.5), "CoxaE": (29.7, 0, -6.1), "CanelaE": (-0.5, 0, 0), "PeE": (-18, -8.9, 4.8), "CoxaD": (0.6, 0, 6.5),
+        "CanelaD": (-32.2, 0, 0), "PeD": (31.8, -26.6, -12.8), "PortaSolta": (10, 0, -10)},
+    "bravo": {"Sobe": -0.55, "Quadril": (-8, 0, 0), "Tronco": (-12, -4, 2), "Cabeca": (3, 6, 8), "Bigode": (0, 0, 17), "OmbroE": (2.7, -17.8, -76.9),
+        "AntebracoE": (20.8, 22.2, -74.6), "OmbroD": (-11.8, -5.9, 78.3), "AntebracoD": (35.7, -18.8, 63), "Cassetete": (-44.4, -26.7, -121.1),
+        "CoxaE": (35.7, 0, -11.6), "CanelaE": (-20.5, 0, 0), "PeE": (-9.2, 8.4, 10.4), "CoxaD": (24.5, 0, 12.3), "CanelaD": (-31.1, 0, 0),
+        "PeD": (12.1, -10.2, -12)},
+    "caindo": {"Sobe": 14.0, "Quadril": (10, 0, 4), "Tronco": (6, 0, 4), "Cabeca": (-18, 6, -5), "Bigode": (0, 0, -3), "OmbroE": (-9.5, 0.5, -103.8),
+        "AntebracoE": (-2.1, 27.3, -49.5), "OmbroD": (-6.2, 5.7, 90.1), "AntebracoD": (-6.5, -12, 14.3), "Cassetete": (-33.9, -13.8, -94.4),
+        "CoxaE": (43.5, 0, -30.3), "CanelaE": (-0.5, 0, 0), "PeE": (-26.4, -7.1, 11.1), "CoxaD": (12.3, 0, 21.4), "CanelaD": (-2.7, 0, 0),
+        "PeD": (-5.8, -8, -13.6), "PortaSolta": (0, 0, -44)},
+    "aterrissa": {"Sobe": -1.7, "Quadril": (-14, 0, 0), "Tronco": (-18, 0, 0), "Cabeca": (20, 0, 0), "Bigode": (0, 0, 0), "OmbroE": (31.7, -33.2, -40.5),
+        "AntebracoE": (-0.7, -7.5, 16.1), "OmbroD": (31.7, 33.2, 40.5), "AntebracoD": (-10.1, 9.6, -13), "Cassetete": (-44.7, -67.7, -79.3),
+        "CoxaE": (74.6, 0, -27.4), "CanelaE": (-50.7, 0, 0), "PeE": (-11.7, -4.2, 13.1), "CoxaD": (74.6, 0, 27.4), "CanelaD": (-50.7, 0, 0),
+        "PeD": (-11.7, 4.2, -13.1), "PortaSolta": (0, 0, -20)},
+    "continencia": {"Sobe": -0.08, "Quadril": (1, 0, 2), "Tronco": (4, -4, 2), "Cabeca": (2, 2, -13), "Bigode": (0, 0, 15), "OmbroE": (-4, 0, -6),
+        "AntebracoE": (0, 0, 0), "OmbroD": (9.3, 36.8, 88.3), "AntebracoD": (65.5, 4.4, 29.1), "Cassetete": (-50, -30, -128.1), "CoxaE": (12.3, 0, 0.3),
+        "CanelaE": (-23.3, 0, 0), "PeE": (10.3, 8.1, -2.3), "CoxaD": (1.5, 0, -4.5), "CanelaD": (-2.7, 0, 0), "PeD": (0.6, -8.2, 2.5)},
+    "caido": {"Raiz": (86, 0, 0, 0, 4.79, 4), "Quadril": (4, 0, 3), "Tronco": (-3, 0, 3), "Cabeca": (6, 14, 8), "Bigode": (0, 0, 12),
+        "OmbroE": (-20, 15.3, -61.4), "AntebracoE": (2.8, 2.4, -6.1), "OmbroD": (-21, -17.9, 67.7), "AntebracoD": (-12, -29.4, 31.6),
+        "Cassetete": (-32.7, -9.5, -83.7), "CoxaE": (58, 0, -20), "CanelaE": (-74, 0, 0), "PeE": (24, 0, 10), "CoxaD": (30, 0, 22), "CanelaD": (-34, 0, 0),
+        "PeD": (-14, 0, -10)},
 }
 EIXOS = {"Bigode": (0, 0, 1), "PortaSolta": (0, 0, 1), "Sirene": (0, 1, 0), "Portinha": (0, 1, 0), "Cabeca": (0, 1, 0)}
 
@@ -278,7 +295,7 @@ def cabeca(m):
     # os olhos: o casulo da lata, o aro cromado, a bola, a pupila e a pálpebra de lata, caída para o meio
     for s, r, y, desce in ((-1, 1.8, 19.75, 0.2), (1, 1.52, 19.6, 0.3)):
         x = s * 2.3
-        cupula(m, e, AZUL, r * 1.12, 2.4, pos=(x, y, -5.35), rot=(90, 0, 0), seg=12, rings=3)
+        casca(Sub(m, (x, y, -5.35), (90, 0, 0)), e, [volta((0, h, 0), 12, w, w) for h, w in ((0.0, r * 1.12), (1.2, r * 0.97), (2.1, r * 0.55))], lambda i, q: AZUL)
         aro(m, e, ACO, r * 1.16, r * 0.2, 0.3, pos=(x, y, -5.6), rot=(-90, 0, 0), seg=15, material="Metal")
         olho(Sub(m, (x, y, -5.45)), e, r * 0.99, (-s * 0.14, -0.1), desce, s * 13, seg=15)
     # as sobrancelhas: os limpadores, encostados no vidro
@@ -398,7 +415,8 @@ def tronco(m):
 
     # o relógio de ponto: faltam cinco para as seis, e o cartão está de língua de fora
     r = Sub(m, (-0.6, 13.05, frente(0.6, 13.1)[0].z - 0.1), (-2, 0, 3))
-    fofo(r, e, OURO, (3.5, 4.1, 1.3), k=5.5, n=3)
+    arco = [(1.92 * math.cos(math.pi * i / 8), 0.42 + 1.92 * math.sin(math.pi * i / 8)) for i in range(9)]
+    r.slab(e, OURO, [(-1.72, -2.0), (1.72, -2.0)] + arco, 1.3, plane="XY", bevel=0.2, segments=1)
     cupula(r, e, CREME, 1.4, 0.05, pos=(0, 0.42, -0.72), rot=(-90, 0, 0), seg=16, rings=1)
     aro(r, e, TINTA, 1.56, 0.24, 0.3, pos=(0, 0.42, -0.84), rot=(-90, 0, 0), seg=16)
     for a in range(0, 360, 90):
@@ -451,8 +469,8 @@ def costas(m):
 
     e = "Portinha"
     g = Sub(m, (0.05, 12.8, JUNTAS[e][1][2] + 0.34), label=e)
-    fofo(g, e, C("8FE3CF"), (4.4, 4.2, 0.66), k=7, n=3)
-    fofo(g, e, BRANCO, (3.6, 3.4, 0.34), (0, 0, -0.26), k=8, n=2)
+    g.slab(e, C("8FE3CF"), lp.rounded_outline(CANTOS(4.4, 4.2), 0.62, 2), 0.7, plane="XY", bevel=0.2, segments=1)
+    g.slab(e, BRANCO, lp.rounded_outline(CANTOS(3.5, 3.3), 0.3, 1), 0.3, pos=(0, 0, -0.34), plane="XY")
     g.tube(e, ACO, [(1.62, 1.1, 0.25), (1.62, 0.95, 0.66), (1.62, -0.35, 0.66), (1.62, -0.5, 0.25)], 0.19, segments=5, cap_rings=0, **METAL)
     for y in (-1.35, 1.35):
         g.cylinder(e, ACO, 0.8, 0.28, pos=(-2.1, y, -0.1), segments=7, **METAL)
@@ -471,7 +489,7 @@ def costas(m):
     fofo(b, e, C("8CFF3C"), (2.9, 2.3, 1.7), k=6, n=3, material="Neon")
     fofo(b, e, TINTA, (3.05, 0.55, 1.85), (0, 1.12, 0), k=6, n=2)
     for s, cor in ((-1, VERMELHO), (1, AZUL)):  # os dois polos, com a garra do cabo
-        fofo(b, e, cor, (0.7, 0.5, 0.75), (s * 0.85, 1.5, 0.12), k=3.5, n=2)
+        b.cylinder(e, cor, 0.5, 0.36, pos=(s * 0.85, 1.5, 0.12), segments=8)
         b.tube(e, cor, [(s * 0.85, 1.6, 0.0), (s * 1.05, 1.75, -0.6), (s * 1.5, 1.3, -1.0)], 0.14, segments=4, cap_rings=0)
     # a cara de susto, olhando para trás (+Z)
     cara = Sub(b, (0, -0.1, 0.84), (0, 180, 0))
@@ -492,13 +510,13 @@ def pombo(m, pos, giro):
         fofo(p, e, asa, (0.55, 1.05, 2.0), (s * 0.95, 0.85, 0.35), (8, 0, s * 8), k=2.3, n=2)
     fofo(p, e, asa, (0.95, 0.32, 1.4), (0, 0.95, 1.6), (16, 0, 0), k=3, n=2)
     c = Sub(p, (0, 1.42, -0.85), (24, 0, 8))  # a cabeça enfiada no peito, tombada
-    c.torus(e, C("46C4AA"), 0.5, 0.28, pos=(0, -0.3, 0.16), segments=9, tube_segments=4)
+    casca(c, e, [volta((0, y, 0.16), 9, r, r) for r, y in ((0.62, -0.58), (0.8, -0.32), (0.6, -0.02))], lambda i, q: C("46C4AA"), centros=[(0, -0.3, 0.16)] * 3)
     c.sphere(e, pena, 0.68, pos=(0, 0.12, 0), segments=10, rings=6)
     cupula(c, e, TINTA, 0.62, 0.34, pos=(0, 0.14, -0.44), rot=(-90, 0, 0), scale=(1.08, 1, 0.52), seg=11, rings=2)
     c.lathe(e, OURO, [(0.0, 0.0), (0.2, 0.02), (0.0, 0.56)], pos=(0, -0.14, -0.6), rot=(-108, 0, 0), segments=6)
     for s in (-1, 1):  # o olho fechado: um arco claro
         c.tube(e, CREME, [(s * 0.14, 0.18, -0.77), (s * 0.27, 0.09, -0.75), (s * 0.42, 0.18, -0.67)], 0.055, segments=4, cap_rings=0)
-    c.torus(e, BRANCO, 0.54, 0.16, pos=(0, 0.42, 0.06), rot=(8, 0, 0), segments=9, tube_segments=4)
+    casca(Sub(c, (0, 0.42, 0.06), (8, 0, 0)), e, [volta((0, y, 0), 9, r, r) for r, y in ((0.6, -0.17), (0.73, 0.0), (0.56, 0.17))], lambda i, q: BRANCO, centros=[(0, 0, 0)] * 3)
     c.tube(e, VERMELHO, [(0, 0.42, 0.06), (0.05, 0.85, 0.14), (0.42, 1.12, 0.3), (0.86, 0.86, 0.42)], [0.55, 0.43, 0.26, 0.1], segments=8, cap_rings=1)
     c.sphere(e, BRANCO, 0.25, pos=(0.96, 0.72, 0.44), segments=7, rings=4)
 
@@ -519,16 +537,17 @@ def paralama(m, s, cor):
 
 
 def escape(m, s):
-    """O cano de escape de caminhão que sai das costas (a fumaça nasce na boca dele: ESCAPE)."""
-    x, y, z = ESCAPE[0] * s, ESCAPE[1], ESCAPE[2]
-    torto = 0.5 if s > 0 else 0.0
-    m.tube("Tronco", ACO, [(s * 2.9, 11.6, 3.6), (s * 3.75, 12.1, 4.45), (x, 13.2, 4.5), (x, 16.6, 4.4), (x + torto, y, z)], [0.42, 0.44, 0.44, 0.44, 0.58], segments=8, cap_rings=0, **METAL)
-    casca(m, "Tronco", [volta((x, h, 4.45), 9, r, r) for h, r in ((13.7, 0.45), (13.85, 0.68), (15.6, 0.68), (15.75, 0.45))], lambda i, q: LATA, centros=[(x, 14.7, 4.45)] * 4)
-    boca = Sub(m, (x + torto * 1.03, y + 0.04, z), (6, 0, -torto * 28))
-    cupula(boca, "Tronco", TINTA, 0.42, 0.02, seg=8, rings=1)
+    """O cano de escape de caminhão que sai das costas (a fumaça nasce na boca dele: ESCAPE). O da direita levou uma batida e ficou torto."""
+    x, z = s * 3.95, 4.45
+    m.tube("Tronco", ACO, [(s * 2.9, 11.6, 3.6), (s * 3.75, 12.1, 4.4), (x, 13.2, z), (x, 16.9, z)], 0.44, segments=8, cap_rings=0, **METAL)
+    casca(m, "Tronco", [volta((x, h, z), 9, r, r) for h, r in ((13.7, 0.45), (13.85, 0.68), (15.6, 0.68), (15.75, 0.45))], lambda i, q: LATA, centros=[(x, 14.7, z)] * 4)
+    boca = Sub(m, (x, 16.8, z), (12, 0, -26 if s > 0 else 5))
+    casca(boca, "Tronco", [volta((0, h, 0), 9, r, r) for r, h in ((0.45, -0.15), (0.47, 0.75), (0.7, 1.42), (0.62, 1.5))], lambda i, q: ACO, centros=[(0, 0.6, 0)] * 4, material="Metal")
+    casca(boca, "Tronco", [volta((0, h, 0), 9, r, r) for r, h in ((0.62, 1.5), (0.5, 1.2))], lambda i, q: TINTA, centros=[volta((0, 1.4, 0), 9, 9, 9)] * 2)
+    cupula(boca, "Tronco", TINTA, 0.5, 0.02, pos=(0, 1.2, 0), seg=9, rings=1)
 
 
-ESCAPE = (3.95, 18.3, 4.5)  # a boca do cano, de cada lado, no Tronco
+ESCAPE = {"E": (-4.08, 18.24, 4.76), "D": (4.6, 18.12, 4.73)}  # a boca de cada cano, no Tronco
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- os braços
@@ -557,7 +576,7 @@ def lancador(m, a, comp):
     q = Sub(a, (0, comp, 0))
     perfil = [(1.0, -0.12), (1.4, 0.0), (1.42, 0.5), (1.8, 0.95), (1.8, 1.25)]
     casca(q, e, [volta((0, y, 0), 13, r, r) for r, y in perfil], lambda i, _: ACO, centros=[(0, 0.5, 0)] * 5, pontas=((0, -0.14, 0), None), material="Metal")
-    rosca(q, e, 1.62, 0.8, pos=(0, 1.6, 0), seg=19, granulado=13)
+    rosca(q, e, 1.62, 0.8, pos=(0, 1.6, 0), seg=19, granulado=12)
     cupula(q, e, TINTA, 1.1, 0.02, pos=(0, 1.35, 0), seg=10, rings=1)
     rosca(q, e, 0.5, 0.3, pos=(0, 1.75, 0), cobertura=CHOCO, seg=9, simples=True)
     # o espeto de reserva, do lado de fora do antebraço
@@ -603,11 +622,9 @@ POSTE = ((8.85, 6.75, -2.15), (-17, -38, -6))  # o meio da mão fechada e a incl
 def quadril(m):
     """A cintura: o pneuzinho, o cinto da polícia com a fivela e as algemas."""
     e = "Quadril"
-    fofo(m, e, AZUL, (6.5, 3.0, 4.9), (0, 8.35, 0.2), k=3.0, n=4)
-    tira(m, e, lambda p: p.y > 9.25)  # dentro do cinto e do pneu
-    aneis = [volta((0, y, 0.2), 20, 3.3 + f, 2.52 + f, 2.5) for y, f in ((8.2, -0.15), (8.3, 0.1), (9.2, 0.14))]
-    casca(m, e, aneis, lambda i, q: TINTA, centros=[(0, 8.8, 0.2)] * 3)
-    m.torus(e, PNEU, 3.5, 0.92, pos=(0, 9.95, 0.2), scale=(1, 1, 0.84), segments=22, tube_segments=6)
+    casca(m, e, [volta((0, y, 0.2), 20, rx, rz, 2.5) for y, rx, rz in ((7.02, 1.9, 1.4), (7.4, 2.8, 2.1), (8.3, 3.3, 2.5))], lambda i, q: AZUL, centros=[(0, 8.3, 0.2)] * 3, pontas=((0, 6.9, 0.2), None))
+    casca(m, e, [volta((0, y, 0.2), 20, 3.3 + f, 2.5 + f, 2.5) for y, f in ((8.2, -0.05), (8.3, 0.12), (9.2, 0.16))], lambda i, q: TINTA, centros=[(0, 8.8, 0.2)] * 3)
+    casca(m, e, [volta((0, 9.95 + y, 0.2), 22, 3.5 + r, 2.94 + r) for r, y in ((-0.1, -0.92), (0.66, -0.62), (0.92, 0.0), (0.66, 0.62), (-0.1, 0.92))], lambda i, q: PNEU, centros=[(0, 9.95, 0.2)] * 5)
     for q in range(11):  # os sulcos do pneu
         a = 2 * math.pi * (q + 0.5) / 11
         m.box(e, TINTA, (0.3, 1.0, 0.24), pos=(4.37 * math.sin(a), 9.95, 0.2 - 4.37 * 0.84 * math.cos(a)), rot=(0, -math.degrees(math.atan2(math.sin(a) * 0.84, math.cos(a))), 0))
@@ -648,7 +665,7 @@ def perna(m, s):
     t.tube(coxa, ACO, [(1.12 * math.cos(math.pi * i / 4), 0.5 + (comp - 1.0) * i / n, 1.12 * math.sin(math.pi * i / 4)) for i in range(n + 1)], 0.27, segments=5, cap_rings=1, **METAL)
     q = no_eixo(m, b, c)
     comp = (c - b).length
-    q.sphere(canela, AZUL, 0.98, segments=10, rings=6)
+    q.sphere(canela, AZUL, 0.98, segments=10, rings=5)
     parafuso(m, canela, OURO, b + Vector((0, 0, -0.9)), (0, 0.1, -1), 0.5)
     perfil = [(0.74, 0.55), (0.94, 1.0), (1.2, 1.62), (1.52, comp - 0.12)]
     casca(q, canela, [volta((0, y, 0), 13, r, r) for r, y in perfil], lambda i, _: BRANCO if i == 1 else LARANJA, centros=[(0, 1.4, 0)] * 4)
@@ -692,7 +709,7 @@ def fusca(m, s):
     if s < 0:
         # as pintas e as anteninhas da joaninha
         cima = Pele(m, e).mira(tuple(f.at @ Vector((0, 9, 0))), (0, -1, 0), 5)
-        for u, v, r in ((0.0, 2.35, 0.42), (0.62, -2.45, 0.4), (-0.62, -2.7, 0.36), (1.45, -2.0, 0.38)):
+        for u, v, r in ((0.1, 2.98, 0.4), (0.62, -2.45, 0.4), (-0.62, -2.7, 0.36), (1.45, -2.0, 0.38)):
             chapa(m, e, TINTA, lambda a, b, u=u, v=v: cima(u + a, v + b), Malas.roda(r, 8), fora=0.06, miolo=None)
         for x in (-1, 1):
             f.tube(e, TINTA, [(x * 0.35, 1.8, -2.75), (x * 0.5, 2.6, -3.0), (x * 0.95, 2.85, -3.2)], 0.08, segments=4, cap_rings=0)
@@ -720,6 +737,12 @@ def aro(m, label, cor, r, larga, fundo, pos=(0, 0, 0), rot=(0, 0, 0), seg=14, ma
 
 ESCUDO = [(0, -1.1), (0.66, -0.62), (0.9, 0.05), (0.84, 0.76), (0.42, 0.66), (0, 0.95), (-0.42, 0.66), (-0.84, 0.76), (-0.9, 0.05), (-0.66, -0.62)]
 
+
+
+def CANTOS(w, h):
+    return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+
+
 LIMITE = 15000
 QUINA = math.radians(76)  # o tubo de cinco lados ainda sai redondo
 
@@ -729,6 +752,19 @@ def tira(m, label, onde):
         if label in g["labels"]:
             fora = [f for f in g["bm"].faces if onde(f.calc_center_median())]
             bmesh.ops.delete(g["bm"], geom=fora, context="FACES")
+
+
+def pezinhos(m):
+    """Os pés de chinelo que a cabeça guarda dentro do pescoço: só aparecem na queda, quando ela se solta e vai embora a pé."""
+    e = "Cabeca"
+    sola = [(-0.32, 0.75), (0.32, 0.75), (0.4, 0.1), (0.52, -0.75), (0.3, -1.2), (-0.3, -1.2), (-0.52, -0.75), (-0.4, 0.1)]
+    for s in (-1, 1):
+        f = Sub(m, (s * 0.88, 15.05, 0.0), (0, -s * 7, 0))
+        f.slab(e, CREME, sola, 0.18, pos=(0, 0.09, 0), plane="XZ")
+        cupula(f, e, ACO, 0.44, 0.5, pos=(0, 0.17, -0.2), scale=(0.92, 1, 1.9), seg=7, rings=2, material="Metal")
+        for x in (-1, 1):  # as tiras do chinelo
+            f.tube(e, VERMELHO, [(x * 0.46, 0.2, 0.05), (0, 0.66, -0.5), (0, 0.3, -1.02)], 0.1, segments=4, cap_rings=0)
+        f.tube(e, ACO, [(0, 0.4, 0.2), (0, 1.75, 0.2)], 0.2, segments=6, cap_rings=0, **METAL)
 
 
 def delegado():
@@ -743,6 +779,7 @@ def delegado():
         escape(m, s)
     pombo(m, (-7.2, 17.05, 0.1), 28)
     cabeca(m)
+    pezinhos(m)
     bigode(m)
     sirene(m)
     lancador(m, *braco(m, -1, AZUL, BRANCO))
