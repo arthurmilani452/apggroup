@@ -64724,5 +64724,328 @@
   },
   "drawn": 13422,
   "script": "PracaMes.py"
+ },
+ {
+  "name": "SalaBrinquedos",
+  "triangles": 5492,
+  "limit": 6600,
+  "parts": [
+   "Amarelo_FAC63E",
+   "Azul_4C8EDC",
+   "Ceu_B6E4FC",
+   "Faia_EEC894",
+   "Grama2_9CD494",
+   "Grama_70B27E",
+   "Mel_F6D6A6",
+   "Nuvem_F8FCFF",
+   "Pivot",
+   "Sol_F2B246_Neon",
+   "Tinta_282634",
+   "Trilho_CE9E68",
+   "Urso_BE7E4C",
+   "Verde_60B66C",
+   "Vermelho_E24A42"
+  ],
+  "part_centers": {
+   "Amarelo_FAC63E": [
+    0.0,
+    5.98,
+    13.525
+   ],
+   "Azul_4C8EDC": [
+    0.06,
+    4.95,
+    13.81
+   ],
+   "Ceu_B6E4FC": [
+    0.0,
+    5.98,
+    13.8
+   ],
+   "Faia_EEC894": [
+    0.0,
+    4.835,
+    13.81
+   ],
+   "Grama2_9CD494": [
+    0.0,
+    0.043,
+    13.6
+   ],
+   "Grama_70B27E": [
+    0.0,
+    0.043,
+    13.6
+   ],
+   "Mel_F6D6A6": [
+    11.962,
+    5.856,
+    24.961
+   ],
+   "Nuvem_F8FCFF": [
+    0.0,
+    6.04,
+    13.88
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sol_F2B246_Neon": [
+    0.0,
+    11.485,
+    13.8
+   ],
+   "Tinta_282634": [
+    0.047,
+    8.631,
+    12.97
+   ],
+   "Trilho_CE9E68": [
+    0.0,
+    9.4,
+    13.8
+   ],
+   "Urso_BE7E4C": [
+    12.228,
+    5.816,
+    25.526
+   ],
+   "Verde_60B66C": [
+    -0.275,
+    4.713,
+    13.535
+   ],
+   "Vermelho_E24A42": [
+    0.06,
+    5.035,
+    13.81
+   ]
+  },
+  "min": [
+   -17.0,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   17.0,
+   12.0,
+   27.039
+  ],
+  "center": [
+   0.0,
+   5.975,
+   13.494
+  ],
+  "size": [
+   34.0,
+   12.05,
+   27.089
+  ],
+  "longest": 34.0,
+  "pivot": true,
+  "drawn": 5513,
+  "script": "SalaBrinquedos.py"
+ },
+ {
+  "name": "MesaoBrinquedos",
+  "triangles": 1487,
+  "limit": 1800,
+  "parts": [
+   "Amarelo_FAC63E",
+   "Azul_4C8EDC",
+   "Castelo_FFF0D6",
+   "Guaxinim_B2B6C6",
+   "Mola_CE9E68",
+   "Nuvem_F8FCFF",
+   "Pedra_EEC894",
+   "Pele_F6D6A6",
+   "Pivot",
+   "Tinta_282634",
+   "Verde_60B66C",
+   "Vermelho_E24A42"
+  ],
+  "part_centers": {
+   "Amarelo_FAC63E": [
+    0.0,
+    5.157,
+    14.928
+   ],
+   "Azul_4C8EDC": [
+    0.0,
+    4.455,
+    14.838
+   ],
+   "Castelo_FFF0D6": [
+    -0.021,
+    1.8,
+    14.815
+   ],
+   "Guaxinim_B2B6C6": [
+    2.681,
+    6.144,
+    14.994
+   ],
+   "Mola_CE9E68": [
+    1.307,
+    3.649,
+    14.436
+   ],
+   "Nuvem_F8FCFF": [
+    0.333,
+    3.761,
+    14.618
+   ],
+   "Pedra_EEC894": [
+    0.0,
+    1.525,
+    15.04
+   ],
+   "Pele_F6D6A6": [
+    -2.727,
+    5.137,
+    14.822
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_282634": [
+    0.298,
+    3.292,
+    14.706
+   ],
+   "Verde_60B66C": [
+    -2.744,
+    3.278,
+    14.85
+   ],
+   "Vermelho_E24A42": [
+    -0.022,
+    3.708,
+    14.474
+   ]
+  },
+  "min": [
+   -5.5,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   5.455,
+   7.417,
+   16.62
+  ],
+  "center": [
+   -0.022,
+   3.683,
+   8.285
+  ],
+  "size": [
+   10.955,
+   7.467,
+   16.67
+  ],
+  "longest": 16.67,
+  "pivot": true,
+  "drawn": 1504,
+  "script": "SalaBrinquedos.py"
+ },
+ {
+  "name": "VivoBrinquedos",
+  "triangles": 864,
+  "limit": 1080,
+  "parts": [
+   "Pivot",
+   "Trem_282634",
+   "Trem_4C8EDC",
+   "Trem_60B66C",
+   "Trem_E24A42",
+   "Trem_EEC894",
+   "Trem_F8FCFF",
+   "Trem_FAC63E"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Trem_282634": [
+    2.503,
+    10.669,
+    24.621
+   ],
+   "Trem_4C8EDC": [
+    4.309,
+    10.798,
+    24.605
+   ],
+   "Trem_60B66C": [
+    0.931,
+    10.703,
+    25.209
+   ],
+   "Trem_E24A42": [
+    5.449,
+    10.75,
+    24.084
+   ],
+   "Trem_EEC894": [
+    0.739,
+    11.259,
+    25.223
+   ],
+   "Trem_F8FCFF": [
+    2.238,
+    11.103,
+    24.605
+   ],
+   "Trem_FAC63E": [
+    2.096,
+    10.555,
+    24.571
+   ]
+  },
+  "min": [
+   -1.754,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   6.552,
+   11.817,
+   26.136
+  ],
+  "center": [
+   2.399,
+   5.883,
+   13.043
+  ],
+  "size": [
+   8.306,
+   11.867,
+   26.186
+  ],
+  "longest": 26.186,
+  "pivot": true,
+  "spin_axes": {
+   "Trem": {
+    "point": [
+     0.0,
+     9.55,
+     13.8
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 868,
+  "script": "SalaBrinquedos.py"
  }
 ]
