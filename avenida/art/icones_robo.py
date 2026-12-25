@@ -37,7 +37,7 @@ ICONS = {
     "peca_distintivo": base.item_da_fuga(Robo.peca_distintivo, (-0.3, 0.14, -1.4)),
     "peca_bigode": base.item_da_fuga(Robo.peca_bigode, (-0.3, 0.16, -1.4)),
     "peca_bateria": base.item_da_fuga(Robo.peca_bateria, (-0.38, 0.3, -1.4)),
-    "peca_pezinho": base.item_da_fuga(Robo.peca_pezinho, (-0.85, 0.42, -1.3)),
+    "peca_pezinho": base.item_da_fuga(Robo.peca_pezinho, (-0.52, 0.4, -1.4)),
 }
 
 
