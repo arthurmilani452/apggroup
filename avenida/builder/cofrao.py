@@ -46,6 +46,7 @@ WARM, COOL = (255, 214, 150), (214, 232, 255)
 
 HALF, DEEP = 42.0, 66.0  # a casca: a meia largura e o fundo
 FRONT_R, REAR_R = 13.0, 18.0  # os cantos redondos da frente e do fundo
+WALL = (0.25, 1.5)  # a colisão da parede da frente: a pele do modelo vai de z = 0 a 1,6, onde o saguão começa
 COLUMNS, COLUMN_W = (-25.8, -14.2, 14.2, 25.8), -4.6
 DOOR_AT, DOOR_R, HINGE = (0.0, 8.0, 32.0), 7.8, (8.6, 0.0, 30.0)
 DOOR_ANGLE = 110.0
@@ -55,8 +56,9 @@ DRILL_AT, CLOCK_AT = (0.0, 0.0, 27.0), (0.0, 13.0, 63.0)
 TUBE_IN, TUBE_OUT = (16.0, 0.0, 58.0), (33.0, 8.0, -1.0)
 STREET_SEWER, ROOM_SEWER = (-33.0, PLAZA, -22.0), (-34.0, 0.0, 14.0)
 POSTS = ((-11.0, 13.0), (11.0, 13.0))
-PIG_AT, PIG_PARTS = (0.0, 40.0, 26.0), {"Moeda": ((0.0, 20.0, 1.6), (0.0, 1.0, 0.0)), "Orelhas": ((0.0, 17.6, -3.4), (1.0, 0.0, 0.0)),
-                                       "Olhos": ((0.0, 12.9, -9.0), (1.0, 0.0, 0.0))}
+# o que se mexe no porco, como o Cofrao.py desenha: a moeda desce pela fenda; as orelhas e os olhos giram de lado a lado
+PIG_AT, PIG_PARTS = (0.0, 40.0, 26.0), {"Moeda": ((0.0, 20.0, 1.6), (0.0, 1.0, 0.0)), "Orelhas": ((0.0, 16.4, -2.6), (1.0, 0.0, 0.0)),
+                                       "Olhos": ((0.0, 12.813, -8.551), (1.0, 0.0, 0.0))}
 #   os balcões do saguão, (u, w, largura, fundo): o da esquerda esconde a passagem da salinha de quem está no salão
 COUNTERS = ((-19.0, 20.6, 14.0, 2.4), (20.4, 8.6, 11.0, 2.4))
 COUNTER_H, COUNTER_GLASS = 3.4, 7.4
@@ -170,15 +172,15 @@ def hall(q, bank):
     for s in (-1, 1):
         def side(a, b):
             return (s * a, s * b) if s > 0 else (s * b, s * a)
-        q.solid(m, "Front", side(7.3, 16.5), (low, top), (0.25, 1.25), STONE)
-        q.solid(m, "Front", side(16.5, 23.5), (low, 2.1), (0.25, 1.25), STONE)
-        q.solid(m, "Front", side(16.5, 23.5), (15.3, top), (0.25, 1.25), STONE)
-        q.solid(m, "Front", side(23.5, 29.0), (low, top), (0.25, 1.25), STONE)
+        q.solid(m, "Front", side(7.3, 16.5), (low, top), WALL, STONE)
+        q.solid(m, "Front", side(16.5, 23.5), (low, 2.1), WALL, STONE)
+        q.solid(m, "Front", side(16.5, 23.5), (15.3, top), WALL, STONE)
+        q.solid(m, "Front", side(23.5, 29.0), (low, top), WALL, STONE)
         q.solid(m, "Side", side(40.95, 41.95), (low, top), (FRONT_R, DEEP - REAR_R), STONE)
         q.solid(m, "Roof", side(28.7, 41.4), (20.1, 21.0), (FRONT_R + 0.1, DEEP - REAR_R - 0.1), STONE3)
         for cw, r, cu in ((FRONT_R, FRONT_R, HALF - FRONT_R), (DEEP - REAR_R, REAR_R, HALF - REAR_R)):
             q.cyl(m, "Roof", (s * cu, 20.5, cw), 0.9, 2 * r - 1.2, STONE3, collide=True, CanQuery=True)
-    q.solid(m, "Front", (-7.3, 7.3), (15.5, top), (0.25, 1.25), STONE)
+    q.solid(m, "Front", (-7.3, 7.3), (15.5, top), WALL, STONE)
     q.solid(m, "Rear", (-HALF + REAR_R, HALF - REAR_R), (low, top), (DEEP - 1.05, DEEP - 0.05), STONE)
     for cu, cw, nu, nw, k, length, ry, less in corners():
         q.box(m, "Corner", (cu + nu * (k - 0.55), (low + top) / 2, cw + nw * (k - 0.55)), (length, top - low - less, 1.0), STONE, ry=ry, collide=True, CanQuery=True)
@@ -191,9 +193,9 @@ def hall(q, bank):
     q.solid(m, "CeilingVault", (-20.9, 20.9), (16.1, 17.1), (34.0, 64.8), STEEL)
     q.solid(m, "CeilingRoom", (-39.9, -27.0), (12.0, 13.0), (7.4, 30.6), STONE2)
     # o saguão: os lados, com a passagem da salinha na esquerda
-    q.solid(m, "WallR", (26.1, 27.1), (-0.5, top), (1.25, 30.05), STONE)
+    q.solid(m, "WallR", (26.1, 27.1), (-0.5, top), (WALL[1], 30.05), STONE)
     for a, b, color, mat in ((-26.6, -26.1, STONE, "SmoothPlastic"), (-27.1, -26.6, BRICK, "Brick")):  # do lado da salinha é tijolo
-        q.solid(m, "WallL", (a, b), (-0.5, top), (1.25, 23.0), color, mat)
+        q.solid(m, "WallL", (a, b), (-0.5, top), (WALL[1], 23.0), color, mat)
         q.solid(m, "WallL", (a, b), (-0.5, top), (29.0, 30.05), color, mat)
         q.solid(m, "WallL", (a, b), (11.0, top), (23.0, 29.0), color, mat)
     # a salinha do bueiro, de tijolo
@@ -252,7 +254,7 @@ def shell(q, bank):
         q.cyl(m, "ColumnTop", (u, 17.15, COLUMN_W), 0.95, 6.2, STONE)
     # o pórtico, o frontão do nome e a cornija
     q.box(m, "Portico", (0.0, 18.85, -3.4), (60.8, 2.5, 9.2), STONE)
-    q.box(m, "PorticoBand", (0.0, 18.6, -3.45), (61.4, 0.6, 9.9), GOLD)
+    q.box(m, "PorticoBand", (0.0, 18.6, -3.65), (61.4, 0.6, 9.5), GOLD)
     q.box(m, "Gable", (0.0, 25.1, -3.4), (30.0, 10.0, 6.4), NAVY)
     for s in (-1, 1):
         base = ((0.0, 0.0, -float(s)), (0.0, 1.0, 0.0), (-float(s), 0.0, 0.0))
@@ -282,15 +284,16 @@ def shell(q, bank):
             q.box(m, "Window", (s * (HALF + 0.1), 9.3, w), (0.6, 12.0, 5.6), GLASS2)
     # nos cantos da frente: a boca do tubo e a moeda com o focinho
     x, y = TUBE_OUT[0], TUBE_OUT[1]
-    q.cyl(m, "TubeRim", (x, y, 0.9), 3.6, 9.0, GOLD, axis="z")
-    q.cyl(m, "TubeHole", (x, y, -0.88), 0.1, 6.8, INK, axis="z")
+    q.cyl(m, "TubeRim", (x, y, 1.1), 3.0, 9.0, GOLD, axis="z")
+    q.ring(m, "TubeRing", (x, y, -0.85), 4.05, 1.3, GOLD, 16)
+    q.cyl(m, "TubeHole", (x, y, -0.4), 0.1, 7.2, INK, axis="z")
     q.cyl(m, "Badge", (-x, y, 1.4), 4.2, 9.4, GOLD, axis="z")
     _snout(q, m, (-x, y, -0.7), 2.2, 0.4)
 
     # o que segura: janelas, o alto da porta, colunas (e o vão atrás delas, onde ninguém pode ficar preso), a rampa e o telhado
     for s in (-1, 1):
-        q.hit(m, (s * 20.0, 8.7, 0.75), (7.0, 13.2, 1.0))
-    q.hit(m, (0.0, 13.75, 0.75), (14.6, 3.5, 1.0))
+        q.hit(m, (s * 20.0, 8.7, sum(WALL) / 2), (7.0, 13.2, WALL[1] - WALL[0]))
+    q.hit(m, (0.0, 13.75, sum(WALL) / 2), (14.6, 3.5, WALL[1] - WALL[0]))
     for u in COLUMNS:
         q.hit(m, (u, 8.2, COLUMN_W), (6.4, 18.8, 6.4), round_=True)
         q.hit(m, (u, 8.2, COLUMN_W / 2 + 0.1), (5.4, 18.8, -COLUMN_W + 0.3))
@@ -301,6 +304,7 @@ def shell(q, bank):
     q.hit(m, (0.0, 29.2, 26.0), (54.0, 16.0, 40.0))
     q.hit(m, (0.0, 38.35, 26.0), (29.6, 3.3, 29.6), round_=True)
     q.anchor(m, "CofraoPredio")
+    m.attributes.update(NightGlow="Lampada,Janela", NightSign=True, NightTone=0.85)  # uma peça só de cada: fora do sorteio das janelas da rua
 
     plaza = Inst("Model", "Plaza")
     bank.add(plaza)
@@ -318,8 +322,8 @@ def shell(q, bank):
     board = decor.sign(name, "Board", x, y, z, 26.0, 8.4, 0.3, NAVY, "Banco Cofrão", GOLD, ry=q.ry, key="SHOP_Cofrao", font=decor.FONT_FAT)
     for gui in board.children:
         gui.attributes["BlockOnly"] = True  # o modelo já traz o nome em letras 3D
-    q.anchor(name, "CofraoNome", alphas={"LetrasEn": 1, "ContornoEn": 1})
-    name.attributes.update(NightGlow="LetrasPt,LetrasEn", NightSign=True, NightTone=0.6)
+    q.anchor(name, "CofraoNome", alphas={"NomeEn": 1, "ContornoEn": 1})
+    name.attributes.update(NightGlow="NomePt,NomeEn", NightSign=True, NightTone=0.6)
     return m
 
 
@@ -368,8 +372,8 @@ def lobby(q, bank):
     q.cyl(m, "FloorCoin", (0.0, 0.04, 14.0), 0.06, 8.6, GOLD)
     for s in (-1, 1):
         q.cyl(m, "FloorCoin", (s * 1.8, 0.06, 14.0), 0.06, 2.4, GOLD2)
-        q.box(m, "Skirting", (s * 26.0, 0.7, 12.1), (0.2, 1.4, 21.4), NAVY)
-        q.box(m, "Rail", (s * 25.98, 1.6, 12.1), (0.26, 0.3, 21.4), GOLD)
+        q.box(m, "Skirting", (s * 26.0, 0.7, 12.2), (0.2, 1.4, 21.2), NAVY)
+        q.box(m, "Rail", (s * 25.98, 1.6, 12.2), (0.26, 0.3, 21.2), GOLD)
     for u, w, sx, sz in COUNTERS:
         long = sx - sz
         q.box(m, "Counter", (u, COUNTER_H / 2 - 0.2, w), (long, COUNTER_H - 0.4, sz), NAVY)
