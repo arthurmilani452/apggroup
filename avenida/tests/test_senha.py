@@ -103,8 +103,9 @@ def test_the_pig_draws_nothing_at_random():
 
 # ---------------------------------------------------------------------------- o lugar
 
-def test_it_took_the_place_of_one_bench(ws):
-    """Saiu um banco só, o do lugar dele (Config.DailyCode.Place); nem os outros nem as floreiras mudaram."""
+def test_it_took_the_place_of_two_benches(ws):
+    """Saíram dois bancos: o do lugar dele (Config.DailyCode.Place) e o da frente do painel TOP DA SEMANA, que paga os triângulos do porco (com o
+    Natal, a vista mais cheia do mapa passava do teto); nem os outros nem as floreiras mudaram."""
     deco = _kids(_kids(ws)["Map"])["PlazaDecor"]
     at = {}
     for m in deco:
@@ -112,7 +113,7 @@ def test_it_took_the_place_of_one_bench(ws):
             x, _, z = _pos(_kids(m)["Anchor"])
             at.setdefault(_attrs(m)["Model3D"], []).append((round(math.degrees(math.atan2(z, x))) % 360, round(math.hypot(x, z), 1)))
     assert (porco.ANGLE, porco.RADIUS) == (135, 36.2)
-    assert sorted(at["Banco"]) == [(a, 36.2) for a in (45, 105, 165, 195, 225, 255)]
+    assert sorted(at["Banco"]) == [(a, 36.2) for a in (105, 165, 195, 225, 255)]
     assert sorted(at["CanteiroPraca"]) == [(45, 29.5), (225, 29.5)]
 
 

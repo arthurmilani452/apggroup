@@ -36,6 +36,7 @@ ANGLE, RADIUS = _place()
 FLOOR = 0.25 if RADIUS < 28.5 else 0.2  # o piso ali: o de pedra do meio (raio 31) ou o anel claro de fora
 TURN = 90.0 - ANGLE  # a frente (-Z) olha para o meio da praça
 AT = (RADIUS * math.cos(math.radians(ANGLE)), RADIUS * math.sin(math.radians(ANGLE)))
+GONE = (ANGLE, 45.0)  # os bancos da praça que saíram: o do lugar dele e o da frente do TOP DA SEMANA, para o mapa não ficar mais pesado
 WIDE, TALL = 5.0, 6.5
 # as janelas, no quadro do porco: o meio de cada uma (na ordem de quem olha), a altura, o lado e o plano da frente. Iguais nas duas versões
 WINDOWS = dict(x=(1.5375, 0.5125, -0.5125, -1.5375), y=3.0, side=0.95, front=-1.95)

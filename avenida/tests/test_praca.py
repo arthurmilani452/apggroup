@@ -283,8 +283,8 @@ def _old_plaza(m):
         decor.flowerbed(deco, 22 * math.cos(r), 22 * math.sin(r), 7.5, 3.2, ry=90 - a, y0=0.25)
     for a in (105, 135, 165, 195, 255, 45, 225):
         r = math.radians(a)
-        # o de 135 graus deu lugar ao Barão Toucinho (porco.py): sorteia o de sempre, mas não aparece
-        decor.bench(deco if a != 135 else Inst("Model", "Out"), 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
+        # o de 135 graus deu lugar ao Barão Toucinho (porco.py), e o de 45 pagou o peso dele: sorteiam o de sempre, mas não aparecem
+        decor.bench(deco if a not in (135, 45) else Inst("Model", "Out"), 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
     for a in plaza.LAMPS:
         r = math.radians(a)
         decor.garden_lamp(deco, 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5)

@@ -1451,7 +1451,7 @@ def build_plaza(m):
     # bancos e postes nos vãos entre os caminhos das bases (os caminhos saem a 90, 120, ..., 270 graus)
     for a in (105, 135, 165, 195, 255, 45, 225):
         r = math.radians(a)
-        if a == porco.ANGLE:  # o banco dali saiu: é o canto do Barão Toucinho (Config.DailyCode.Place)
+        if a in porco.GONE:  # um deu o lugar ao Barão Toucinho (Config.DailyCode.Place), e o outro, os triângulos
             drawn_and_dropped(lambda: decor.bench(Inst("Model", "Out"), 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2))
             continue
         decor.bench(deco, 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
