@@ -447,6 +447,20 @@ return function(t)
 	for _, field in t.require("ReplicatedStorage/Shared/RebirthRules").Reset do
 		t.check(field ~= "Revenge", "a ficha limpa não apaga os carimbos")
 	end
+	-- o lugar das duas peças no portão: fora do alcance das folhas abertas (o quanto elas chegam do meio, por nível da cerca), sem entrar no chão, e
+	-- o título do cartaz entre os dois pregos
+	do
+		local Gate = Config.RevengeLook.Gate
+		local HALF, TALL = 1.2, 1.55 -- a meia largura (torto) e a meia altura da maior das duas
+		for level, leaf in { [0] = 0, 4.35, 4.35, 4 } do
+			local where = Gate.Spots[level]
+			t.check(where.X - HALF >= leaf, "a folha do portão não bate no cartaz, nível " .. level)
+			t.check(where.Y - TALL >= 0.5, "nem entra no canteiro, nível " .. level)
+			t.check(where.Z > 0, "do lado da rua, nível " .. level)
+		end
+		local Slam = Config.RevengeLook.Slam
+		t.check(Slam.Cover <= 0.7 and Slam.In + Slam.Hold + Slam.Out < 1, "o recado cabe no malote, e o carimbo gigante sai logo da frente")
+	end
 	-- nada à venda
 	for id in Config.Store.Items do
 		t.check(string.find(string.lower(id), "ving") == nil and string.find(string.lower(id), "reveng") == nil, "nada de vingança na loja de Robux: " .. id)

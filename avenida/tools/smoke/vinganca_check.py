@@ -221,6 +221,7 @@ def screen_script():
     tools = screens_check.PRELUDE
     tools = tools[tools.index("local images = {}"):tools.index("local panels = playerGui.AvenidaPanels")]
     tools = screens_check.swap(tools, 'local model = o:FindFirstChildOfClass("Model")', 'local model = o:FindFirstChildWhichIsA("Model")', "PRELUDE")  # o retrato mora num WorldModel
+    tools = screens_check.swap(tools, "n.color, n.w, n.mode, n.on = hex(o.Color), o.Thickness, o.ApplyStrokeMode.Name,", "n.color, n.w, n.mode, n.alpha, n.on = hex(o.Color), o.Thickness, o.ApplyStrokeMode.Name, 1 - o.Transparency,", "PRELUDE")  # a marca de café é um anel quase invisível
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(shared),
         "local GAME_SOURCES = " + game_check.lua_list(game),
@@ -242,6 +243,14 @@ PanelKit.Init(playerGui, function() end)
 out.shots = {}
 local function now() return Workspace:GetServerTimeNow() end
 local function shot(name, from) out.shots[name] = { w = view.X, h = view.Y, lang = Locale.Language(), tree = round(dump(from)) } end
+local function display(w, h, touch) -- o tamanho da tela, e se é de toque (o celular) ou não (o computador)
+	view = Vector2.new(w, h)
+	local input = _G.Tela.UserInputService
+	input.TouchEnabled, input.KeyboardEnabled, input.MouseEnabled = touch, not touch, not touch
+end
+local function sheet(name, part) -- a folha escrita de uma peça do mundo, do tamanho dela em pixels
+	out.shots[name] = { w = part.Size.X * part.Paint.PixelsPerStud, h = part.Size.Y * part.Paint.PixelsPerStud, lang = Locale.Language(), tree = round(dump(part.Paint)) }
+end
 local function hard(folder) local n, bad_ = 0, 0 for _, d in folder:GetDescendants() do if d:IsA("BasePart") then n += 1 if d.CanCollide or d.CanTouch or d.CanQuery then bad_ += 1 end end end return { n, bad_ } end
 for i in plots do plots[i]:SetAttribute("Index", i) end
 plots[1]:SetAttribute("OwnerName", "Ana") plots[2]:SetAttribute("OwnerName", "Mr Binho")
@@ -332,12 +341,12 @@ run("toque", function()
 	r.calmo = { playerGui.SceneWanted.Board.Position.Y.Scale == 0.5, playerGui.SceneWanted.Board.Nail2.Visible }
 	Revenge.Close()
 	player:SetAttribute("LessMotion", nil)
-	view = Vector2.new(1280, 720)
+	display(1280, 720, false)
 	Revenge.Show(data)
 	task.wait(1.1)
 	shot("cartaz-pc", playerGui.SceneWanted)
 	Revenge.Close()
-	view = Vector2.new(812, 375)
+	display(812, 375, true)
 end)
 -- 3) o portão do marcado: o papel pregado, só para quem quer vingança; e a marca, para todos. Nos quatro níveis de cerca
 run("portao", function()
@@ -372,6 +381,8 @@ run("portao", function()
 		table.insert(r.niveis, { level = level, x = a.X, y = a.Y, z = a.Z, sx = b.X, sy = b.Y, sz = b.Z, rua = a.LookVector.Z, atras = { pb, sb }, frente = { pf, sf }, estaca = poster:FindFirstChild("Stake") ~= nil,
 			texto = { poster.Pane.Paint.Title.Text, poster.Pane.Paint.Who.Text, poster.Pane.Paint.Pays.Text, seal.Pane.Paint.Text.Text }, luz = poster.Pane.Paint.LightInfluence })
 	end
+	sheet("folha-cartaz", folderOf("RevengePoster").Pane)
+	sheet("folha-marca", folderOf("RevengeSeal").Pane)
 	local dyed = folderOf("RevengeSeal").MarcaCarimbo:FindFirstChild("Tinta")
 	r.ouro = dyed and dyed.Color == Color3.fromRGB(255, 200, 61)
 	r.retratoPerto = folderOf("RevengePoster").Pane.Paint.Photo:FindFirstChild("Portrait") ~= nil
@@ -410,7 +421,7 @@ run("malote", function()
 		if rig then
 			seen = true
 			local sole = rig:FindFirstChild("Sola")
-			if sole then closest = math.min(closest, (sole.Position - (sack.CFrame * CFrame.new(0, 0, 0.7)).Position).Magnitude) end
+			if sole then closest = math.min(closest, (sole.Position - (sack.CFrame * CFrame.new(0, -LOOK.Slam.Drop, 0.7)).Position).Magnitude) end
 		end
 	end
 	me:SetAttribute("Juros", 2)
@@ -418,8 +429,10 @@ run("malote", function()
 	task.wait(0.7)
 	watch = nil
 	local card = bag.JurosCard
+	sheet("folha-malote", card)
 	r.carimbo = { seen, math.floor(closest * 100) / 100, folderOf("CarimboGigante") == nil }
 	r.recado = { card.Paint.Text.Text, card.Massless, card.Anchored, card.CanCollide, (me.UpperTorso.CFrame:PointToObjectSpace(card.Position)).Z > 1.9, card.CFrame.LookVector:Dot(me.UpperTorso.CFrame.ZVector) > 0.99 }
+	r.cabe = { math.floor(card.Size.X * 100) / 100, sack.Size.X }
 	-- a pessoa anda: o recado vai junto
 	local rel = sack.CFrame:ToObjectSpace(card.CFrame)
 	me:PivotTo(me:GetPivot() * CFrame.new(4, 0, -7))
@@ -603,11 +616,14 @@ run("nota", function()
 	Rate.Close()
 	r.notaCalma2 = card() == nil
 	player:SetAttribute("LessMotion", nil)
-	view = Vector2.new(1280, 720)
+	display(1280, 720, false)
 	Rate.Show()
 	task.wait(1)
+	local wide = card().Rate
+	r.notaPc = { math.floor(wide.AbsolutePosition.X), math.floor(wide.AbsolutePosition.Y), math.floor(wide.AbsoluteSize.X), math.floor(wide.AbsoluteSize.Y) }
 	shot("nota-pc", card())
 	Rate.Close()
+	display(812, 375, true)
 	host:Destroy()
 end)
 beat:Disconnect()
@@ -645,6 +661,8 @@ def check_screen(result):
     c = get("carimbo") or [False, 9, False]
     row(get("bateu") is True and c[0] is True and c[1] < 0.6 and c[2] is True, f"o carimbo encosta no malote e vai embora ({get('bateu')}, {c})")
     row(get("recado") == ["COM JUROS!", True, False, False, True, True] and get("junto") is True, f"o recado fica colado, virado para trás, e anda junto ({get('recado')}, {get('junto')})")
+    k = get("cabe") or [9, 0]
+    row(0.5 * k[1] <= k[0] <= k[1], f"o recado cabe na largura do malote ({k})")
     row(get("semBatida") == [False, True], f"menos movimento: só o recado ({get('semBatida')})")
     row(get("outraCasa") is True and get("estala") is True and get("vezes") == 1 and (get("braco") or 0) > 45, f"estala os dedos só na casa do marcado, uma vez ({get('outraCasa')}, {get('estala')}, {get('vezes')}, braço a {get('braco')}°)")
     m, n = get("mural") or [None] * 8, get("muralSem") or [0, False, 0]
@@ -656,6 +674,8 @@ def check_screen(result):
     row(get("notaEspera") == [True, 0] and get("notaVeio") == [True, True, 1] and get("notaTexto") == "TÁ GOSTANDO?", f"espera o cartão da entrega sair, e só então avisa que apareceu ({get('notaEspera')}, {get('notaVeio')}, {get('notaTexto')})")
     x = get("notaTela") or [812, 375, 1, 0, 0, 0, 0]
     row(x[3] >= 0 and x[4] >= 0 and x[4] + x[6] <= x[1] and x[3] + x[5] <= x[0] / 2 - 20 * x[2], f"cabe na tela do celular, do lado do boneco ({x})")
+    x = get("notaPc") or [0, 0, 0, 0]
+    row(x[0] >= 640 + 200 and x[1] >= 360 and x[0] + x[2] <= 1280 and x[1] + x[3] <= 720 - 100, f"no computador fica embaixo à direita, em cima dos botões da fuga ({x})")
     row(get("notaCinco") == [["Stars", 5], 1] and get("notaValeu") == ["VALEU!", True, 1] and get("notaFoi") is True, f"5 estrelas: manda uma vez só, VALEU!, e some ({get('notaCinco')}, {get('notaValeu')}, {get('notaFoi')})")
     row(get("notaFalta") == [["Stars", 2], "O QUE FALTA?", True] and get("notaPainel") == [True, True, 2], f"2 estrelas: O QUE FALTA? abre o painel da opinião com a nota marcada ({get('notaFalta')}, {get('notaPainel')})")
     z = get("notaSozinha") or [False, 0]

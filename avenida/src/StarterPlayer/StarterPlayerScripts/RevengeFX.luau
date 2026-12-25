@@ -167,7 +167,7 @@ function RevengeFX.Build(parent: Instance, data: any, go: (() -> ())?): (Frame, 
 	UI.create("Frame", { Name = "Cup", Position = UDim2.fromOffset(at[3] - 128, at[4] - 236), Size = UDim2.fromOffset(112, 112), BackgroundTransparency = 1, ZIndex = 4, Parent = paper }, {
 		UI.corner(56), UI.create("UIStroke", { Color = rgb(C.Grain), Thickness = 7, Transparency = 0.84 }),
 	})
-	write(paper, "Title", 12, 72, T("REVENGE_WANTED"), C.Ink, { Font = UI.TitleFont })
+	write(paper, "Title", 12, 72, T("REVENGE_WANTED"), C.Ink, { Font = UI.TitleFont, Position = UDim2.fromOffset(46, 12), Size = UDim2.new(1, -92, 0, 72) }) -- (entre os dois pregos)
 	local photo = UI.create("Frame", {
 		Name = "Photo", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 90), Size = UDim2.fromOffset(196, 186), Rotation = 1.6, BackgroundColor3 = Color3.new(1, 1, 1), Skin = false, ZIndex = 4, Parent = paper,
 	}, { UI.border(rgb(C.Ink), 5), UI.create("UIGradient", { Color = ColorSequence.new(rgb(C.Photo[1]), rgb(C.Photo[2])), Rotation = 90 }) })

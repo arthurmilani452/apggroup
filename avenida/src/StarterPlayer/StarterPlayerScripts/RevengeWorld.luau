@@ -158,7 +158,7 @@ local function poster(plot: Instance, one: Rules.Live, gate: CFrame, level: numb
 	build(made.Folder, "CartazProcurado", at)
 	local card = L.Card
 	local gui = pane(made.Folder, at * CFrame.new(0, 0, -G.Pane[3]), G.Pane[1], G.Pane[2])
-	write(gui, "Title", 0.03, 0.15, T("REVENGE_WANTED"), rgb(card.Ink))
+	write(gui, "Title", 0.04, 0.13, T("REVENGE_WANTED"), rgb(card.Ink), nil, { Position = UDim2.fromScale(0.155, 0.04), Size = UDim2.fromScale(0.69, 0.13) }) -- (entre os dois pregos)
 	local photo = UI.create("Frame", { Name = "Photo", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.185), Size = UDim2.fromScale(0.56, 0.43), BackgroundColor3 = rgb(card.Photo[1]), BorderSizePixel = 0, Parent = gui }, {
 		UI.border(rgb(card.Ink), 4),
 	})
@@ -178,7 +178,7 @@ local function seal(plot: Instance, tier: number, gate: CFrame, level: number, k
 	local at = spot(gate, level, -1, G.SealY, G.SealTilt)
 	paint(build(made.Folder, "MarcaCarimbo", at), "Tinta", tier)
 	local gui = pane(made.Folder, at * CFrame.new(0, 0, -G.SealPane[3]), G.SealPane[1], G.SealPane[2])
-	local ink = rgb(STAMPS[tier].Color):Lerp(rgb(L.Card.Ink), 0.45) -- a cor do carimbo, escura o bastante para se ler no papel
+	local ink = rgb(STAMPS[tier].Color):Lerp(rgb(L.Card.Ink), S.Dark) -- a cor do carimbo, escura o bastante para se ler no papel
 	write(gui, "Text", 0.2, 0.6, T("REVENGE_SEAL"), ink, nil, { TextWrapped = true })
 end
 
@@ -233,29 +233,31 @@ end
 -- O carimbo no malote
 ---------------------------------------------------------------------
 
--- o lado de fora do malote: no meio dele, com o Y saindo das costas da pessoa (um pouco para cima)
-local function outside(bag: Model, torso: BasePart): (CFrame, Vector3)
+-- o lado de fora do malote: na barriga dele, com o -Z saindo das costas da pessoa, e a largura que se vê dali
+local function outside(bag: Model, torso: BasePart): (CFrame, number)
 	local cf, size = bag:GetBoundingBox()
-	local back = torso.CFrame.ZVector
-	local reach = (math.abs(cf.XVector:Dot(back)) * size.X + math.abs(cf.YVector:Dot(back)) * size.Y + math.abs(cf.ZVector:Dot(back)) * size.Z) / 2
-	return CFrame.lookAlong(cf.Position + back * reach, back, torso.CFrame.YVector), size
+	local function reach(axis: Vector3): number
+		return math.abs(cf.XVector:Dot(axis)) * size.X + math.abs(cf.YVector:Dot(axis)) * size.Y + math.abs(cf.ZVector:Dot(axis)) * size.Z
+	end
+	local back, up = torso.CFrame.ZVector, torso.CFrame.YVector
+	return CFrame.lookAlong(cf.Position + back * (reach(back) / 2) - up * S.Drop, back, up), reach(torso.CFrame.XVector)
 end
 
 -- o recado que fica: um cartão de papel colado no malote, que vai embora junto com ele
-local function label(bag: Model, face: CFrame, size: Vector3, tier: number)
+local function label(bag: Model, face: CFrame, wide: number, tier: number)
 	local part = bag.PrimaryPart or bag:FindFirstChildWhichIsA("BasePart", true)
 	if not part or bag:FindFirstChild("JurosCard") then
 		return
 	end
-	local k = math.clamp(math.max(size.X, size.Y) / S.Card[1] * 0.85, 0.6, 1.1)
+	local k = math.clamp(wide * S.Cover / S.Card[1], 0.5, 1.1)
 	local card = FX.Block(bag, Vector3.new(S.Card[1] * k, S.Card[2] * k, 0.06), L.Card.Sheet[1])
 	card.Name, card.CFrame = "JurosCard", face * CFrame.new(0, 0, -0.02) * CFrame.Angles(0, 0, math.rad(S.CardTilt))
 	card.Massless, card.Anchored = true, false
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0, weld.Part1, weld.Parent = part, card, card
-	local ink = rgb(STAMPS[tier].Color):Lerp(rgb(L.Card.Ink), 0.35)
+	local ink = rgb(STAMPS[tier].Color):Lerp(rgb(L.Card.Ink), S.Dark)
 	local gui = UI.create("SurfaceGui", { Name = "Paint", Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = PPS, LightInfluence = 1, MaxDistance = S.Far, Parent = card })
-	UI.create("Frame", { Name = "Rim", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -22, 1, -22), BackgroundTransparency = 1, Parent = gui }, { UI.corner(16), UI.border(ink, 9) })
+	UI.create("Frame", { Name = "Rim", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -22, 1, -22), BackgroundTransparency = 1, Parent = gui }, { UI.corner(16), UI.border(rgb(STAMPS[tier].Color):Lerp(rgb(L.Card.Ink), 0.2), 11) })
 	write(gui, "Text", 0.2, 0.6, T("REVENGE_BAG"), ink, nil, { Position = UDim2.fromScale(0.13, 0.2), Size = UDim2.fromScale(0.74, 0.6) })
 end
 
@@ -270,11 +272,11 @@ function RevengeWorld.Slam(character: Model, tier: number)
 	local t0, hit = os.clock(), false
 	while bag.Parent == character do
 		local t = if rig then os.clock() - t0 else S.In
-		local face, size = outside(bag, torso)
+		local face, wide = outside(bag, torso)
 		if t >= S.In and not hit then
 			hit = true
 			FX.Play("Juros", face.Position, { Color = STAMPS[tier].Color })
-			label(bag, face, size, tier)
+			label(bag, face, wide, tier)
 		end
 		local gone = (t - S.In - S.Hold) / S.Out
 		if not rig or gone >= 1 then

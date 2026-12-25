@@ -108,7 +108,8 @@ local function wantedFirst(list: Instance, tiles: { Tile }, wanted: any)
 		Name = "Wall", Position = at(SHOT[1], SHOT[2]), Size = at(SHOT[3], SHOT[4]), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 4, Parent = tile.Button,
 	}, { UI.create("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#E2C292"), Color3.fromHex("#B68A5A")), Rotation = 90 }) })
 	if PhonePanel.Portrait then
-		PhonePanel.Portrait(tile.Button, wanted.Id, { Position = at(SHOT[1], SHOT[2]), Size = at(SHOT[3], SHOT[4]), ZIndex = 4 })
+		-- (um pouco para a direita: o "+50%" fica do lado da cara, não em cima dela)
+		PhonePanel.Portrait(tile.Button, wanted.Id, { Position = at(SHOT[1] + 56, SHOT[2]), Size = at(SHOT[3] - 56, SHOT[4]), ZIndex = 4 })
 	end
 	UI.label({
 		Name = "Prize", Position = at(18, 209), Size = at(208, 42), Text = Locale.T("REVENGE_TOOK", { amount = PanelKit.Full(wanted.Took) }), Font = UI.TitleFont, TextColor3 = C.Danger, StrokeThickness = 3, ZIndex = 6, Parent = tile.Button,

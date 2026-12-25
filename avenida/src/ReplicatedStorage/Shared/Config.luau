@@ -4640,7 +4640,8 @@ Config.RevengeLook = {
 		SealTilt = -7, SealPane = { 1.72, 1.72, 0.16 }, SealY = 0.15, Stake = { 0.34, 4.6 },
 	},
 	-- o carimbo gigante batendo no malote: vem de From studs atrás em In s, para Hold s e vai embora em Out s. Card = o recado que fica colado
-	Slam = { Far = 110, From = 4.6, In = 0.17, Hold = 0.15, Out = 0.3, Size = 1.15, Lift = 0.22, Wait = 2, Card = { 2.1, 1.1 }, CardTilt = 7 },
+	-- (Cover = a largura dele, em parte da caixa do malote, que o saco inclinado não enche; Drop = studs abaixo do meio, na barriga do saco); Dark = quanto a tinta escurece para se ler
+	Slam = { Far = 110, From = 4.6, In = 0.17, Hold = 0.15, Out = 0.3, Size = 1.15, Lift = 0.22, Wait = 2, Card = { 2.1, 1.1 }, CardTilt = 7, Cover = 0.6, Drop = 0.45, Dark = 0.7 },
 	-- entrou na casa do marcado: estala os dedos (o clipe Estalo), com a pancada da música
 	Enter = { Wait = 5, Cracks = { 0.36, 0.62 }, Hit = 0.86, Lens = 4, LensTime = 0.3 },
 }

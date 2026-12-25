@@ -34,7 +34,7 @@ local RateCard = {}
 local C = UI.Colors
 local R = Config.UI.Rate
 local NAME = "AvenidaRate" -- (as cenas de filme escondem as telas "Avenida...", e a oferta da loja espera esta sair)
-local SOCKET = Color3.fromRGB(92, 44, 160) -- a estrela ainda apagada
+local SOCKET, HOLE = Color3.fromRGB(26, 10, 52), 0.42 -- a estrela ainda apagada: um buraco escuro no papel, no formato dela
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -159,7 +159,7 @@ function RateCard.Show()
 		for k = 1, n do -- acendem uma depois da outra
 			task.delay((k - 1) * R.Pop, function()
 				if pictures[k].Parent then
-					pictures[k].ImageColor3 = C.White
+					pictures[k].ImageColor3, pictures[k].ImageTransparency = C.White, 0
 					UI.pulse(pictures[k], 0.35)
 				end
 			end)
@@ -173,7 +173,7 @@ function RateCard.Show()
 		end)
 		pictures[i] = UI.create("ImageLabel", {
 			Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.94, 0.94), Rotation = (i - 3) * 4, BackgroundTransparency = 1, Image = AssetIds.kit_i_estrela or "",
-			ImageColor3 = SOCKET, ScaleType = Enum.ScaleType.Fit, ZIndex = 6, Parent = button,
+			ImageColor3 = SOCKET, ImageTransparency = HOLE, ScaleType = Enum.ScaleType.Fit, ZIndex = 6, Parent = button,
 		})
 	end
 

@@ -105,7 +105,7 @@ def cartaz():
     q.aberta("Papel", PAPEL2, beirada, pos=(0.05, -0.03, -0.17), rot=(0, 0, -2.4), pontos=velha, alto=0.026, miolo=0.58)
 
     # o papel: a beirada de baixo rasgada, os lados ondulados, e o canto da direita que enrolou
-    dobra_a, dobra_b = (1.0, -0.74), (0.55, -1.2)
+    dobra_a, dobra_b = (1.0, -0.88), (0.7, -1.2)  # (pequena: o "+50%" da folha do jogo passa do lado dela)
     folha = [(-0.98, -1.12), (-0.84, -1.22), (-0.7, -1.13), (-0.5, -1.25), (-0.32, -1.15), (-0.1, -1.24), (0.1, -1.14), (0.34, -1.23), dobra_b, dobra_a,
              (1.01, -0.2), (0.985, 0.5), (1.0, 1.2), (0.93, 1.285), (0.2, 1.3), (-0.5, 1.285), (-0.93, 1.3), (-1.0, 1.22), (-0.985, 0.4), (-1.0, -0.3), (-0.89, -0.36), (-1.0, -0.45)]
     q.aberta("Papel", PAPEL, shape_figura, pos=(0, 0, -0.196), pontos=folha, alto=0.034)
@@ -118,7 +118,7 @@ def cartaz():
         nx, ny = nx / n, ny / n
         if nx > 0:
             nx, ny = -nx, -ny
-        linhas = [(0.0, 0.0, 0.0), (0.05, 0.1, 0.07), (0.17, 0.125, 0.2), (0.27, 0.07, 0.34)]  # para dentro, para a frente e quanto a ponta afina
+        linhas = [(0.0, 0.0, 0.0), (0.035, 0.075, 0.07), (0.12, 0.095, 0.2), (0.19, 0.055, 0.34)]  # para dentro, para a frente e quanto a ponta afina
         for lado, fundo in ((1, 0.0), (-1, 0.016)):  # o direito e o avesso, com a grossura do papel no meio: de lado também se vê
             voltas = []
             for d, z, fino in linhas:
@@ -148,23 +148,23 @@ def carimbo():
     m = Peca("CarimboGigante", 900, view=(0.62, 0.42, -1.3))
     q = Q(m)
 
-    def volta(w, d, r, y, passos=3):
-        return [(x, y, z) for x, z in lp.rounded_outline([(-w / 2, d / 2), (w / 2, d / 2), (w / 2, -d / 2), (-w / 2, -d / 2)], r, passos)]
+    def volta(dentro, y):
+        """O contorno da base, `dentro` studs para dentro dela em toda a volta: assim os cantos encolhem por igual e a luz corre lisa neles."""
+        w, d, r = 1.15 - dentro, 0.7 - dentro, 0.46 - dentro
+        return [(x, y, z) for x, z in lp.rounded_outline([(-w, d), (w, d), (w, -d), (-w, -d)], r, 3)]
 
     # a borracha, molhada de tinta
-    q.aberta("Sola", BORRACHA, shape_aneis, aneis=[volta(2.02, 1.16, 0.2, 0.0), volta(2.1, 1.24, 0.24, 0.05), volta(2.1, 1.24, 0.24, 0.19)], tampa0=True)
-    # a base gordinha, em dois degraus
-    q.aberta("Base", TINTA, shape_aneis, tampa0=False, tampa1=True, aneis=[
-        volta(2.16, 1.26, 0.28, 0.17), volta(2.3, 1.4, 0.34, 0.25), volta(2.3, 1.4, 0.34, 0.5), volta(2.16, 1.26, 0.3, 0.62), volta(1.66, 1.02, 0.3, 0.68),
-        volta(1.6, 0.98, 0.3, 0.84), volta(1.3, 0.8, 0.26, 0.93),
-    ])
+    q.aberta("Sola", BORRACHA, shape_aneis, aneis=[volta(0.13, 0.0), volta(0.1, 0.19)], tampa0=True)
+    # a base gordinha, em dois degraus macios
+    q.aberta("Base", TINTA, shape_aneis, tampa0=False, tampa1=True, aneis=[volta(*v) for v in (
+        (0.06, 0.17), (0.0, 0.25), (0.0, 0.48), (0.05, 0.6), (0.1, 0.64), (0.145, 0.652), (0.18, 0.694), (0.19, 0.814), (0.23, 0.874), (0.28, 0.896))])
     for s in (-1, 1):  # a estrela de ouro, na frente e atrás
         g = Q(q, (0, 0.385, -0.695 * s), (0, 0 if s > 0 else 180, 0))
         g.aberta("Enfeite", OURO, shape_figura, pontos=[(x, -y) for x, y in reversed([(px, -py) for px, py in estrela(0.17, 0.5)])], alto=0.045)
     # o anel de latão que prende o cabo
     q.lathe("Virola", OURO, [(0.4, 0.9), (0.43, 0.95), (0.42, 1.03), (0.3, 1.07)], segments=14, **METAL)
     # o cabo torneado: o pescoço, a volta escura e a bola de segurar
-    q.lathe("Cabo", CABO, [(0.24, 1.04), (0.2, 1.16), (0.205, 1.32), (0.29, 1.47)], segments=14)
+    q.lathe("Cabo", CABO, [(0.24, 1.04), (0.195, 1.2), (0.29, 1.47)], segments=14)
     q.lathe("Cabo", CABO2, [(0.29, 1.47), (0.335, 1.55), (0.29, 1.63)], segments=14)
     q.lathe("Cabo", CABO, [(0.29, 1.63), (0.23, 1.74), (0.33, 1.9), (0.46, 2.08), (0.5, 2.27), (0.44, 2.46), (0.27, 2.6), (0.0, 2.645)], segments=14)
     return m
