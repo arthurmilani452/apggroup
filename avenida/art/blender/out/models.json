@@ -68878,5 +68878,445 @@
   },
   "drawn": 917,
   "script": "SalaoJoalheria.py"
+ },
+ {
+  "name": "BalcaoPastelaria",
+  "triangles": 3116,
+  "limit": 3400,
+  "parts": [
+   "Barra_FFC83C",
+   "Botijao_5C82B0",
+   "Cana_96B04A",
+   "Escuro_2C262C",
+   "Ferro_423E4A",
+   "Latao_F4BE54_Metal",
+   "Luz_D69248_Neon",
+   "Madeira_CE8E52",
+   "Miolo_ECE8A4",
+   "Oleo_E29C2C",
+   "Pano_E63832",
+   "Pastel_F0AC46",
+   "Pivot",
+   "Tabua_962228",
+   "Tampo_FFEEC8",
+   "Tostado_CE7E32",
+   "Vidro_D6EEF4",
+   "Xadrez_FAFAFA"
+  ],
+  "part_centers": {
+   "Barra_FFC83C": [
+    -0.535,
+    7.82,
+    28.37
+   ],
+   "Botijao_5C82B0": [
+    15.4,
+    1.28,
+    28.4
+   ],
+   "Cana_96B04A": [
+    -15.384,
+    3.857,
+    28.3
+   ],
+   "Escuro_2C262C": [
+    -1.44,
+    2.91,
+    28.435
+   ],
+   "Ferro_423E4A": [
+    2.295,
+    2.963,
+    27.035
+   ],
+   "Latao_F4BE54_Metal": [
+    0.74,
+    5.776,
+    27.2
+   ],
+   "Luz_D69248_Neon": [
+    -7.775,
+    9.28,
+    27.55
+   ],
+   "Madeira_CE8E52": [
+    -0.785,
+    8.06,
+    27.94
+   ],
+   "Miolo_ECE8A4": [
+    -15.384,
+    5.606,
+    28.3
+   ],
+   "Oleo_E29C2C": [
+    15.4,
+    4.52,
+    28.4
+   ],
+   "Pano_E63832": [
+    0.0,
+    9.726,
+    28.37
+   ],
+   "Pastel_F0AC46": [
+    2.838,
+    4.762,
+    26.95
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua_962228": [
+    0.0,
+    2.19,
+    28.115
+   ],
+   "Tampo_FFEEC8": [
+    0.0,
+    7.555,
+    28.0
+   ],
+   "Tostado_CE7E32": [
+    2.813,
+    4.654,
+    27.075
+   ],
+   "Vidro_D6EEF4": [
+    -7.775,
+    8.12,
+    27.655
+   ],
+   "Xadrez_FAFAFA": [
+    0.0,
+    10.461,
+    28.385
+   ]
+  },
+  "min": [
+   -16.45,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   16.46,
+   17.722,
+   32.3
+  ],
+  "center": [
+   0.005,
+   8.836,
+   16.125
+  ],
+  "size": [
+   32.91,
+   17.772,
+   32.35
+  ],
+  "longest": 32.91,
+  "pivot": true,
+  "drawn": 3328,
+  "script": "SalaoPastelaria.py"
+ },
+ {
+  "name": "PisoPastelaria",
+  "triangles": 1054,
+  "limit": 1200,
+  "parts": [
+   "Barra_5C2A2A",
+   "Florzinha_E6D4AA",
+   "Ladrilho_CC9648",
+   "Pivot",
+   "Tijolo_9E3E30"
+  ],
+  "part_centers": {
+   "Barra_5C2A2A": [
+    0.0,
+    0.07,
+    28.025
+   ],
+   "Florzinha_E6D4AA": [
+    0.0,
+    0.135,
+    28.025
+   ],
+   "Ladrilho_CC9648": [
+    0.0,
+    0.097,
+    28.025
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tijolo_9E3E30": [
+    0.0,
+    0.102,
+    28.025
+   ]
+  },
+  "min": [
+   -41.92,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   41.92,
+   0.135,
+   53.95
+  ],
+  "center": [
+   0.0,
+   0.043,
+   26.95
+  ],
+  "size": [
+   83.84,
+   0.185,
+   54.0
+  ],
+  "longest": 83.84,
+  "pivot": true,
+  "drawn": 1054,
+  "script": "SalaoPastelaria.py"
+ },
+ {
+  "name": "SalaoPastelaria",
+  "triangles": 3485,
+  "limit": 3700,
+  "parts": [
+   "Amarelo_FFC83C",
+   "Azulejo_ECE0C4",
+   "Branco_FAFAFA",
+   "Caldo_C4D662",
+   "Carne_805032",
+   "Ceu_96C4D2",
+   "Escuro_2C262C",
+   "Garrafa_2C7046",
+   "Lampada_D69248_Neon",
+   "Lona_F2D69E",
+   "Madeira_CE8E52",
+   "Pano_E63832",
+   "Pastel_F0AC46",
+   "Pivot",
+   "Rejunte_B2A084",
+   "Tostado_CE7E32",
+   "Verde_5C9878"
+  ],
+  "part_centers": {
+   "Amarelo_FFC83C": [
+    0.0,
+    11.2,
+    28.059
+   ],
+   "Azulejo_ECE0C4": [
+    0.0,
+    5.505,
+    28.14
+   ],
+   "Branco_FAFAFA": [
+    -41.31,
+    9.78,
+    45.388
+   ],
+   "Caldo_C4D662": [
+    -41.51,
+    9.24,
+    26.25
+   ],
+   "Carne_805032": [
+    0.04,
+    9.25,
+    36.271
+   ],
+   "Ceu_96C4D2": [
+    0.0,
+    10.2,
+    27.15
+   ],
+   "Escuro_2C262C": [
+    -5.143,
+    13.58,
+    27.257
+   ],
+   "Garrafa_2C7046": [
+    -0.393,
+    14.72,
+    42.586
+   ],
+   "Lampada_D69248_Neon": [
+    0.031,
+    15.488,
+    26.983
+   ],
+   "Lona_F2D69E": [
+    0.0,
+    11.99,
+    28.145
+   ],
+   "Madeira_CE8E52": [
+    0.0,
+    8.97,
+    28.155
+   ],
+   "Pano_E63832": [
+    0.0,
+    9.5,
+    30.19
+   ],
+   "Pastel_F0AC46": [
+    0.0,
+    9.765,
+    27.099
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rejunte_B2A084": [
+    0.0,
+    2.74,
+    28.13
+   ],
+   "Tostado_CE7E32": [
+    0.0,
+    9.894,
+    27.093
+   ],
+   "Verde_5C9878": [
+    0.0,
+    6.543,
+    28.14
+   ]
+  },
+  "min": [
+   -41.92,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   41.92,
+   17.94,
+   53.98
+  ],
+  "center": [
+   0.0,
+   8.945,
+   26.965
+  ],
+  "size": [
+   83.84,
+   17.99,
+   54.03
+  ],
+  "longest": 83.84,
+  "pivot": true,
+  "drawn": 3515,
+  "script": "SalaoPastelaria.py"
+ },
+ {
+  "name": "VivoPastelaria",
+  "triangles": 841,
+  "limit": 1000,
+  "parts": [
+   "Aco_B0B8C6_Metal",
+   "Caldo_C4D662",
+   "Cana_96B04A",
+   "Corpo_46A258",
+   "Miolo_ECE8A4",
+   "Pivot",
+   "Vidro_D6EEF4",
+   "Volante_E63832",
+   "Volante_FFC83C"
+  ],
+  "part_centers": {
+   "Aco_B0B8C6_Metal": [
+    -12.216,
+    7.87,
+    26.95
+   ],
+   "Caldo_C4D662": [
+    -10.77,
+    6.595,
+    25.95
+   ],
+   "Cana_96B04A": [
+    -14.787,
+    8.753,
+    27.2
+   ],
+   "Corpo_46A258": [
+    -12.75,
+    7.82,
+    27.25
+   ],
+   "Miolo_ECE8A4": [
+    -15.414,
+    9.002,
+    27.228
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Vidro_D6EEF4": [
+    -10.77,
+    6.83,
+    25.95
+   ],
+   "Volante_E63832": [
+    -12.737,
+    8.398,
+    24.96
+   ],
+   "Volante_FFC83C": [
+    -12.75,
+    8.05,
+    25.18
+   ]
+  },
+  "min": [
+   -16.51,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   0.05,
+   9.671,
+   28.9
+  ],
+  "center": [
+   -8.23,
+   4.81,
+   14.425
+  ],
+  "size": [
+   16.56,
+   9.721,
+   28.95
+  ],
+  "longest": 28.95,
+  "pivot": true,
+  "spin_axes": {
+   "Volante": {
+    "point": [
+     -12.75,
+     8.05,
+     25.2
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 923,
+  "script": "SalaoPastelaria.py"
  }
 ]
