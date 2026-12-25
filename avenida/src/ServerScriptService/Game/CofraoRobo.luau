@@ -1,8 +1,9 @@
 --[[
 	CofraoRobo: o corpo dos dois robôs do Banco Cofrão, o caixa eletrônico que ganhou pernas (Config.GuardLook.Kinds.RoboCofrao, Outfit "Robot").
 	O GuardBody monta o R15 de sempre, que é quem anda, bate e cai, e chama daqui: os membros e a cabeça somem e cada um veste a peça dele do
-	Blender (Config.Cofrao.Robots.Wear, Models3D.CofraoRobo*). A peça que não chegou é feita aqui, no mesmo jeito: corpo azul de canto redondo,
-	monocelha franzida, boca cheia de nota, braço de mola, luva de lavar louça e meia com chinelo.
+	Blender (Config.Cofrao.Robots.Wear, CofraoRobo* no ServerStorage.Models3D: só o robô já vestido vai para as telas). A peça que não chegou é
+	feita aqui, no mesmo jeito: corpo azul de canto redondo, monocelha franzida, boca cheia de nota, braço de mola, luva de lavar louça e meia
+	com chinelo.
 	A cara é a tela: três imagens (Config.Cofrao.Robots.Faces no Shared/AssetIds), uma por humor; sem elas, três caras desenhadas com quadros.
 	O humor segue o que o Guards já escreve no modelo: Knocked = "cartão recusado", Chasing = bravo, o resto = de plantão. O servidor só
 	liga e desliga as três, então quem entra depois vê a certa.
@@ -10,6 +11,7 @@
 	  CofraoRobo.Mood(model): string                 "Calm" | "Angry" | "Denied"
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local AssetIds: any = require(ReplicatedStorage.Shared.AssetIds)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -100,7 +102,7 @@ local function screen(model: Model, folder: Instance, torso: BasePart, look: any
 	local faces: { [string]: GuiObject } = {}
 	for mood, icon in R.Faces do
 		local id = AssetIds[icon]
-		if id then
+		if id and id ~= "" then -- (vazio: a imagem ainda não foi enviada)
 			local image = Instance.new("ImageLabel")
 			image.Image, image.BackgroundTransparency = id, 1
 			image.Size = UDim2.fromScale(1, 1)
@@ -246,10 +248,21 @@ local function make(folder: Instance, limb: BasePart, row: any, side: number, lo
 	})
 end
 
+-- a peça do Blender: a do servidor ou, importada à mão no Studio, a de todos
+local function blender(name: string): Instance?
+	for _, place in { ServerStorage, ReplicatedStorage } :: { Instance } do
+		local models = place:FindFirstChild("Models3D")
+		local found = models and models:FindFirstChild(name)
+		if found then
+			return found
+		end
+	end
+	return nil
+end
+
 function CofraoRobo.Dress(model: Model, folder: Instance, look: any, tools: Tools)
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
 	for _, row in R.Wear do
-		local template = models and models:FindFirstChild(row.Model)
+		local template = blender(row.Model)
 		for _, side in if row.Sides then { "Right", "Left" } else { "" } do
 			local limb = model:FindFirstChild(side .. row.Part) or (row.Part == "UpperTorso" and model:FindFirstChild("Torso")) -- Torso: o corpo de reserva
 			if not (limb and limb:IsA("BasePart")) then

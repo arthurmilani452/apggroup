@@ -69,7 +69,7 @@ SALT = {"kind": 200, "ry": 210, "scale": 220, "color": 230, "color2": 240}
 
 # a cerca de obra: o cavalete (o meio da tábua vermelha e branca fica no meio do modelo) e o cone
 FENCE = dict(step=7.0, back=15.0, cones=11.5)
-SHARE = {7: 0.30, 8: 0.32}  # quanto das peças de cada zona (o resto era da 6, que abriu; a 7 já tinha os pinheiros)
+SHARE = {7: 0.34, 8: 0.32}  # quanto das peças de cada zona (o resto era da 6, que abriu; a 7 já tinha os pinheiros)
 PORTAL_PARTS = 17  # o que o primeiro portal gastava das duas cotas: as praças foram montadas com esta conta, e ela fica para nada mudar de lugar
 TRIS_CAP = 34000  # e os triângulos que a praça e o portal podem gastar juntos (o mapa dentro dos muros tem até 1.200.000 e sobrou pouco)
 PORTAL_TRIS = 588

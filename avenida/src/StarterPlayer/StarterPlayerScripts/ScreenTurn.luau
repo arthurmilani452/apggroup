@@ -48,11 +48,12 @@ function ScreenTurn.Busy(): { [string]: boolean }
 	end
 	local step = tonumber(player:GetAttribute("Tutorial"))
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local bank = gui:FindFirstChild("AvenidaCofrao") -- furando ou com o cofre do Banco aberto: é um golpe, como o do Museu
 	return {
 		Title = gui:FindFirstChild("AvenidaTitle") ~= nil,
 		Cinema = gui:FindFirstChild("AvenidaCinema") ~= nil,
 		Comic = gui:FindFirstChild("AvenidaComic") ~= nil,
-		Museum = gui:FindFirstChild("AvenidaMuseum") ~= nil,
+		Museum = gui:FindFirstChild("AvenidaMuseum") ~= nil or (bank ~= nil and bank:GetAttribute("Playing") == true),
 		Tutorial = step ~= nil and step <= Config.Tutorial.Steps,
 		Chased = player:GetAttribute("Chased") == true,
 		Knocked = flag("Knocked") == true,
@@ -60,6 +61,7 @@ function ScreenTurn.Busy(): { [string]: boolean }
 		Carrying = (tonumber(flag("Carrying")) or 0) > 0,
 		Hidden = flag("Hidden") == true,
 		Holding = heldAt ~= nil and os.clock() - heldAt < HOLD,
+		Racing = player:GetAttribute("Racing") == true,
 		Dead = character == nil or (humanoid ~= nil and humanoid.Health <= 0),
 	}
 end

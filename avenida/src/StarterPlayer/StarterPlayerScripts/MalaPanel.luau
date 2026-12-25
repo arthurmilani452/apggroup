@@ -144,19 +144,19 @@ function MalaPanel.Open(snapshot: any, open: (number) -> ())
 		local x, wide = if narrow then side + 26 else 14, if narrow then w - side - 40 else w - 28
 		if not one then
 			card.Rim(KRAFT)
-			local shape = put(MalaModel.Picture(host, "MalaComum", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if hint then -34 else -14), Size = UDim2.fromOffset(math.min(w, h) * 0.52, math.min(w, h) * 0.52), ZIndex = 6 }, VACANT))
-			if narrow then
-				shape.Position = UDim2.new(0, 14 + side / 2, 0.5, 0)
-			end
+			local size = if narrow then side * 0.8 else w * 0.56
+			put(MalaModel.Picture(host, "MalaComum", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = if narrow then UDim2.new(0, 14 + side / 2, 0.5, 0) else UDim2.new(0.5, 0, 0.5, if hint then -34 else -14), Size = UDim2.fromOffset(size, size), ZIndex = 6,
+			}, VACANT))
 			local spot = put(say(host, "Vacant", Locale.T("MALA_SPOT"), 7, true))
 			local how = if hint then put(say(host, "How", Locale.T("MALA_HOW"), 7)) else nil
 			if narrow then
-				spot.Position, spot.Size = UDim2.fromOffset(x, if how then 26 else h / 2 - 18), UDim2.fromOffset(wide, 36)
+				spot.Position, spot.Size = UDim2.fromOffset(x, h / 2 - (if how then 62 else 18)), UDim2.fromOffset(wide, 36)
 			else
 				spot.Position, spot.Size = UDim2.new(0, 14, 1, if how then -104 else -66), UDim2.new(1, -28, 0, 34)
 			end
 			if how then
-				how.Position, how.Size = if narrow then UDim2.fromOffset(x, 70) else UDim2.new(0, 16, 1, -68), if narrow then UDim2.fromOffset(wide, 60) else UDim2.new(1, -32, 0, 56)
+				how.Position, how.Size = if narrow then UDim2.fromOffset(x, h / 2 - 18) else UDim2.new(0, 16, 1, -68), if narrow then UDim2.fromOffset(wide, 60) else UDim2.new(1, -32, 0, 56)
 			end
 			return
 		end

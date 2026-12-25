@@ -32,8 +32,8 @@ PARTS_MAX = 54  # as MeshParts de cada um (as cores somadas por rótulo)
 # em cima da pista (|z| até 18) nada fica a menos disto do chão. No desenho dos modelos, feito para a rua estreita: no mapa os dois crescem com o arco
 # (de 25 para dentro, nada a menos de 16)
 ROAD, FREE = 18.0, 11.5
-# o lugar de cada um: no começo da zona dele, ARCH_IN para dentro
-X = {n: common.MAP["AvenueStartX"] + common.MAP["ZoneLength"] * (n - 1) + world.ARCH_IN for n in range(1, common.MAP["ActiveZones"] + 1)}
+# o lugar de cada um: no começo da zona dele, 2 para dentro; o da Praia fica 2 para fora e o do Deserto 3 para dentro (world.ARCH_IN)
+X = {n: common.MAP["AvenueStartX"] + common.MAP["ZoneLength"] * (n - 1) + {2: -2.0, 3: 3.0}.get(n, 2.0) for n in range(1, common.MAP["ActiveZones"] + 1)}
 PILLAR = 26.0  # |z| dos pilares no desenho dos modelos (a rua estreita): no mapa eles caem em estica.Z(PILLAR), e o arco inteiro cresce junto
 WIDE = {6}  # os que já foram desenhados na medida da rua larga: o modelo não cresce
 SOLID = {1: (4.6, 22.0), 6: (3.8, 14.5)}  # a Hitbox de cada pilar (largura, altura) antes de crescer; as outras entradas: (3.6, 17)

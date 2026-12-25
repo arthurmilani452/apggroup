@@ -29,9 +29,9 @@ NatalScreenRules.Hats = {
 	Gato = { Scale = 0.5, At = { 0, 1.44, -0.42 }, Tilt = 12 },
 }
 
--- o que faz o cartão e o aviso esperarem: as telas cheias, o tutorial, um roubo ou fuga acontecendo, segurar um botão e morrer
+-- o que faz o cartão e o aviso esperarem: as telas cheias, o tutorial, um roubo ou fuga acontecendo, segurar um botão, morrer e a corrida
 NatalScreenRules.Blocks = {
-	"Title", "Cinema", "Comic", "Museum", "Tutorial", "Chased", "Knocked", "Alarm", "Carrying", "Hidden", "Holding", "Dead",
+	"Title", "Cinema", "Comic", "Museum", "Tutorial", "Chased", "Knocked", "Alarm", "Carrying", "Hidden", "Holding", "Dead", "Racing",
 }
 
 local ICON: { [string]: string } = { Money = "malote", Smoke = "fumaca", Banana = "casca_banana", Parts = "pecas" }

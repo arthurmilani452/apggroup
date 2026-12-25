@@ -19,6 +19,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MissionRules = require(Shared:WaitForChild("MissionRules"))
+local RaceRules = require(Shared:WaitForChild("RaceRules"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -186,6 +187,9 @@ end
 -- a página dos golpes
 local function heists(open: PanelKit.PanelShell)
 	local list = PanelKit.Scroller({ Name = "Tiles", Position = UDim2.fromOffset(-10, if missions then 0 else -14), Size = UDim2.new(1, 20, 1, if missions then 10 else 24), ZIndex = 3, Parent = open.Body }, { UI.create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingTop = UDim.new(0, 16), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }) })
+	-- quanto falta para a corrida da avenida: a mesma conta da placa da praça
+	local raceH = Config.UI.Race.PhoneH
+	local race = UI.label({ Name = "Race", Size = UDim2.new(1, 0, 0, raceH - 6), Text = "", Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3, ZIndex = 4, Parent = list })
 	local tiles: { Tile } = {}
 	for _, heist in HeistBook.All() do -- as grandes, o museu e as lojinhas, do que paga menos ao que paga mais (a lista rola)
 		table.insert(tiles, build(list, heist.Id, #tiles))
@@ -199,7 +203,7 @@ local function heists(open: PanelKit.PanelShell)
 		local cols, k = if narrow then S.NarrowCols else S.Cols, if narrow then S.NarrowPhoto else S.Photo
 		local w, h, slot = math.floor(PAPER.X * k), math.floor(PAPER.Y * k), wide / cols
 		for i, tile in tiles do
-			tile.Button.Position = UDim2.fromOffset(math.floor(slot * ((i - 1) % cols) + (slot - w) / 2), (i - 1) // cols * (h + S.Gap))
+			tile.Button.Position = UDim2.fromOffset(math.floor(slot * ((i - 1) % cols) + (slot - w) / 2), raceH + (i - 1) // cols * (h + S.Gap))
 			tile.Button.Size = UDim2.fromOffset(w, h)
 		end
 	end
@@ -210,6 +214,8 @@ local function heists(open: PanelKit.PanelShell)
 	end)
 
 	local function update()
+		local now = workspace:GetServerTimeNow()
+		race.Text = `{Locale.T("RACE_IN")} {RaceRules.Clock(RaceRules.Eta(now, RaceRules.Next(now)))}`
 		refresh(tiles)
 	end
 	for i, tile in tiles do
