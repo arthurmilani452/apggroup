@@ -17,12 +17,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
-from CasaDentroA import Kit, along, ccw, cushion, dark, letters, lump, oval, rect, soft  # noqa: E402,F401
+from CasaDentroA import Kit, ccw, lump, oval, rect, soft  # noqa: E402,F401  (as salas pegam as formas daqui)
 from mathutils import Vector  # noqa: E402
 
 NEON, METAL, GLASS = "Neon", "Metal", "Glass"
-X, Z0, Z1, H = 17.0, 0.6, 27.0, 12.0  # a sala por dentro
-DOOR, WINDOW = (5.0, 10.0), (6.5, 16.5, 3.0, 10.0)  # a porta (meia largura, altura) e a vitrine (|x| de, até, y de, até)
+X, Z0, Z1 = 17.0, 0.6, 27.0  # a sala por dentro: meia largura, a parede da porta e a do fundo
 COUNTER = (0.0, 3.2, 15.0)  # o meio do tampo do balcão
 ROOM_TRIS, COUNTER_TRIS, ALIVE_TRIS = 5500, 1500, 900  # a cota de cada modelo no Roblox
 SLACK = 1.06  # dá para desenhar um pouco acima da cota: o lighten ainda tira as faces que ninguém vê
@@ -61,12 +60,8 @@ def model(name, quota):
 
 
 def wall(k, side):
+    """O pincel de uma parede (veja o cabeçalho)."""
     return k.at(*WALLS[side])
-
-
-def mix(a, b, t):
-    """A cor entre a e b."""
-    return tuple(int(round(p + (q - p) * t)) for p, q in zip(a, b))
 
 
 def grid(k, label, color, rows, mat="", closed=False, colors=None):
