@@ -2491,6 +2491,7 @@ Config.ZoneTitle = {
 --   Swap = a nuvem que troca o ator pelo boneco de verdade (o From da fumaça dela é o mesmo)
 Config.Opening = {
 	Prepare = 4, TitleStay = 6, Late = 5, Clock = 19.4, Ease = 2.5, DisplayOrder = 29, Bar = 0.06, Caption = { Size = 30, Fade = 0.25 },
+	Theme = { Volume = 0.6, Fade = 0.6, Ring = 4 }, -- a música (art/sons/entrada.py): Fade = some em tanto tempo (s) para quem pula; Ring = até quando o último acorde pode soar
 	Siren = 0.3, Glow = { Range = 24, Brightness = 3 }, Fill = { Color = { 255, 233, 207 }, Range = 28, Brightness = 1.2 },
 	Flood = { Color = { 255, 222, 190 }, Range = 38, Brightness = 2.2, At = { { 29, 15, -12 }, { 29, 15, 12 } } }, -- os refletores do letreiro: o sol se põe atrás dele
 	Cops = 3, Bag = { Scale = 1.45, At = { 0, -1.18, 1.45 } }, Cover = 0.07, Eye = { Back = 12.5, Up = 1.5, Tilt = 15 },

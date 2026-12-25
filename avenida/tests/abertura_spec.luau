@@ -36,6 +36,11 @@ return function(t)
 		t.check(at[1] < 40 and at[1] > O.Shots[1].Camera[1][2][1] and at[2] > 8 and at[2] < 20, "na frente do letreiro e fora da vista")
 		t.check((47 - at[1]) ^ 2 + (20 - at[2]) ^ 2 + at[3] ^ 2 < F.Range ^ 2, "a luz chega até o meio do nome")
 	end
+	-- a música: mais baixa que o som cheio, some depressa para quem pula, e o último acorde (1,55 s depois do fim da cena) cabe no prazo
+	local M = O.Theme
+	t.check(M.Volume >= 0.3 and M.Volume <= 0.8, "a música não passa por cima dos efeitos")
+	t.check(M.Fade >= 0.3 and M.Fade <= 1, "quem pula para de ouvir em menos de 1 s, sem estalo")
+	t.check(M.Ring >= 2 and M.Ring <= 6, "o último acorde acaba de soar e o som sai da memória")
 	-- o aviso de criar o boneco sai no primeiro quadro na base, antes do prazo em que o servidor cria sozinho (2 = a tela de carregamento saindo)
 	local spawn = R.Start(O.Shots, "bueiro")
 	t.check(TC.LoadWait + O.Prepare + 2 + spawn < Config.Plots.TitleTimeout, "o boneco só nasce na base")

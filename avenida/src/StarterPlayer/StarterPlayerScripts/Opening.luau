@@ -23,17 +23,22 @@
 	                                         jogo em tanto tempo; sem eles, na hora)
 	"Menos movimento": cada quadro vira uma imagem parada, sem tremida. "Gráficos leves": um policial a menos, metade da fumaça, das
 	faíscas e das notas, e sem as luzes do giroflex e do farol. O modelo que falta (o do helicóptero, até ser enviado) só não aparece.
+	A música (AssetIds.som_entrada_tema, feita em art/sons/entrada.py para cair nos quadros) começa com o Play e some se a pessoa pular; no
+	fim da cena o último acorde soa até acabar. Sem o ID, ou com o "Som de fundo" desligado, a cena segue só com os efeitos.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Rules = require(Shared:WaitForChild("OpeningRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
@@ -563,11 +568,16 @@ function Opening.Prepare(budget: number, lens: number?): any?
 	local faces = stock(O.Pool.Cash, "NotaFace", Vector3.new(w * 0.62, h * 1.5, d * 0.62), Color3.fromRGB(216, 247, 200))
 	local lid, hole = sewer(folder)
 	local aim = searchlight(folder, lowGfx)
+	-- a música fica fora da pasta da cena: o último acorde passa um pouco do fim dela
+	local theme: Sound?, sung = nil, false
+	if AssetIds.som_entrada_tema and player:GetAttribute("AmbienceOff") ~= true then
+		theme = UI.create("Sound", { Name = "OpeningTheme", SoundId = AssetIds.som_entrada_tema, Volume = O.Theme.Volume, Parent = SoundService })
+	end
 
 	-- o que ainda está baixando chega antes da primeira imagem, se der tempo
 	local loaded = false
 	task.spawn(function()
-		pcall(ContentProvider.PreloadAsync, ContentProvider, { folder })
+		pcall(ContentProvider.PreloadAsync, ContentProvider, { folder :: Instance, theme :: any })
 		loaded = true
 	end)
 	while not loaded and os.clock() < deadline do
@@ -654,6 +664,28 @@ function Opening.Prepare(budget: number, lens: number?): any?
 				siren:Destroy()
 				siren = nil
 			end
+		end
+	end
+
+	-- a música entra no segundo em que a cena está: se ainda estava baixando, começa atrasada, mas no lugar certo
+	local function sing(now: number)
+		if theme and not sung and theme.IsLoaded then
+			sung = true
+			if now < theme.TimeLength then
+				theme.TimePosition = now
+				theme:Play()
+			end
+		end
+	end
+
+	-- a cena acabou (o último acorde soa até o fim) ou a pessoa pulou (a música some)
+	local function hush(over: boolean)
+		if theme then
+			if not over then
+				TweenService:Create(theme, TweenInfo.new(O.Theme.Fade), { Volume = 0 }):Play()
+			end
+			Debris:AddItem(theme, if over then O.Theme.Ring else O.Theme.Fade)
+			theme = nil
 		end
 	end
 
@@ -890,6 +922,7 @@ function Opening.Prepare(budget: number, lens: number?): any?
 				return
 			end
 			local now = os.clock() - started
+			sing(now)
 			local index, t = Rules.At(O.Shots, now)
 			if not index then
 				index, t = last, final.Time + now - total -- acabou: a última imagem fica
@@ -912,6 +945,7 @@ function Opening.Prepare(budget: number, lens: number?): any?
 			connection:Disconnect()
 		end
 		wail(0, 1)
+		hush(seconds ~= nil)
 		for _, back in undo do
 			pcall(back)
 		end

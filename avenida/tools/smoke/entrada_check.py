@@ -227,6 +227,9 @@ local function capture(name, gui, size)
 	view = size
 	out.shots[name] = { w = size.X, h = size.Y, lang = Locale.Language(), tree = round(dump(gui)) }
 end
+-- enquanto a música não foi enviada, um som nosso de 3 s faz as vezes dela (no servidor nada toca: o TimePosition fica onde o Play começou)
+if not AssetIds.som_entrada_tema then AssetIds.som_entrada_tema = AssetIds.som_golpe_voo end
+local function theme() return SoundService:FindFirstChild("OpeningTheme") end
 local function sirens() local n = 0 for _, d in SoundService:GetChildren() do if d.Name == "SirenLoop" then n += 1 end end return n end
 local plots = Workspace.Plots
 local plot = plots.Plot3
@@ -322,7 +325,7 @@ for _, name in { "OwnerSign", "DetailSign" } do
 end
 local STAR = { casca = "Viatura1" } -- na casca, a graça é a viatura; nos outros, o ladrão
 
-r.runs = {}
+r.runs, r.volume = {}, O.Theme.Volume
 local ok, err = pcall(function()
 	ZoneLight.Start()
 	NightLights.Start()
@@ -339,8 +342,12 @@ local ok, err = pcall(function()
 		local smoke = if mode == "normal" or mode == "fraco" then roll() else nil
 		local before, doors, night = camera.FieldOfView, doorParts(), NightLights.IsNight()
 		local began = os.clock()
+		attributes:SetAttribute("AmbienceOff", if mode == "fraco" then true else nil)
 		local scene = Opening.Prepare(12)
+		attributes:SetAttribute("AmbienceOff", nil)
 		local one = { made = scene ~= nil, took = os.clock() - began, actors = {}, frames = {}, bad = {} }
+		local song = theme()
+		one.song = song and { song.SoundId == AssetIds.som_entrada_tema, song.Volume, song.IsLoaded, song.IsPlaying }
 		r.runs[mode] = one
 		if scene then
 			local low = mode == "fraco"
@@ -456,10 +463,17 @@ local ok, err = pcall(function()
 				task.wait(0.4)
 				table.insert(one.ease, far(Lighting.ClockTime, O.Clock))
 				task.wait(0.6)
+				one.ring = song and song.Parent ~= nil and song.Volume -- o último acorde ainda soa, no mesmo volume
+				task.wait(math.max(0, O.Theme.Ring - 1) + 0.3)
 			end
 			scene.Clear()
 			scene.Clear()
 			task.wait(0.1)
+			if mode ~= "normal" then
+				one.fading = song and song.Volume
+				task.wait(O.Theme.Fade + 0.2)
+			end
+			one.songLeft = theme() ~= nil or (song ~= nil and song.Parent ~= nil)
 			local away = 0
 			for d, cf in doors do if (d.CFrame.Position - cf.Position).Magnitude > 0.01 then away += 1 end end
 			one.after = { folder = Workspace:FindFirstChild("OpeningScene") ~= nil or Workspace:FindFirstChild("LuzDoLetreiro") ~= nil, gui = playerGui:FindFirstChild("EntradaCena") ~= nil, doors = away, siren = sirens(), fov = math.abs(camera.FieldOfView - before) < 0.01,
@@ -487,7 +501,7 @@ local Shots, Prepare = table.clone(O.Shots), Opening.Prepare
 local LATE, CHAR = O.Late, TC.CharWait
 O.TitleStay = 1.5
 
-r.titles = {}
+r.titles, r.volume = {}, O.Theme.Volume
 -- base = a cena começa num pedaço curto do helicóptero e vai direto para a base (as corridas que só querem a base não passam a avenida toda);
 -- arrive = quanto depois do aviso ao servidor o boneco nasce
 local quick = table.clone(Shots[5])
@@ -565,6 +579,9 @@ local function title(name, opts)
 		local cena = playerGui:FindFirstChild("EntradaCena") ~= nil
 		if attributes:GetAttribute("TitleStage") and not one.readyAt then one.readyAt, one.sceneAtReady, one.photo = now, cena, photo() end
 		if cena and not one.sceneAt then one.sceneAt = now end
+		local song = theme()
+		if song and song.IsPlaying and not one.songAt then one.songAt, one.songFrom = now, song.TimePosition end
+		if song and not cena and one.sceneEnd and now > one.sceneEnd + 0.15 then one.songAfter = math.min(one.songAfter or 1, song.Volume) end
 		if attributes:GetAttribute("Landed") == true and not one.landedAt then one.landedAt = now end
 		if one.sceneAt and not cena and not one.sceneEnd then
 			one.sceneEnd = now
@@ -800,6 +817,14 @@ def check_quadros(result):
                 bad += tell(lines, good, f"as hélices giram no eixo delas e o giroflex pisca{label} {angles} {tail}")
         elif mode == "normal":
             bad += tell(lines, False, "o helicóptero apareceu")
+        song = one.get("song")
+        if mode == "fraco":
+            bad += tell(lines, not song, "com o \"Som de fundo\" desligado, a cena não tem música")
+        else:
+            full = lambda v: v is not None and abs(v - r["volume"]) < 0.01  # o Roblox guarda o volume com menos casas
+            good = song and song[0] and full(song[1]) and song[2] and not song[3] and not one.get("songLeft")
+            good = good and (full(one.get("ring")) if mode == "normal" else (one.get("fading") or 0) < r["volume"] - 0.01)
+            bad += tell(lines, bool(good), f"a música chega com a cena, calada até o Play; {'no fim, o último acorde soa até acabar' if mode == 'normal' else 'cortada, some aos poucos'}, e o som sai da memória{label} {song} {one.get('ring')} {one.get('fading')}")
         a = one["after"]
         bad += tell(lines, not (a["folder"] or a["gui"] or a["doors"] or a["siren"] or a["signs"]) and a["fov"] and a["clock"] and a["night"], f"no fim volta tudo: porta, plaquinhas, hora, luzes, lente e som{label} {a}")
     errors = [e for e in output_errors(result) if "de propósito" not in e]
@@ -859,6 +884,12 @@ def check_titulo(result):
     bad += tell(lines, when < 0.62 and high < 9 and side < 3, f"no JOGAR, a câmera passa por baixo do letreiro ({when:.2f} s depois, a {high:.1f} do chão e {side:.1f} do meio)")
     one = titles.get("voltaParada") or {}
     bad += tell(lines, one.get("plays") == 1 and in_photo(one.get("photo")) and not one.get("under") and one["left"] == 0 and one["camera"] == "Custom", "com menos movimento, o letreiro fica parado e o JOGAR entra direto")
+    seen = {k: v for k, v in titles.items() if v.get("sceneAt")}
+    out = {k: (v.get("songAt"), v["sceneAt"], v.get("songFrom")) for k, v in seen.items() if not v.get("songAt") or v["songAt"] - v["sceneAt"] > 0.25 or v["songFrom"] > 0.2}
+    bad += tell(lines, len(seen) >= 12 and not out, f"a música começa junto com a cena, no segundo certo, nas {len(seen)} entradas com cena {out or ''}")
+    mute = {k: titles.get(k, {}).get("songAfter", 0) for k in ("pular", "pularNaBase", "noMeio")}
+    rest = titles.get("primeira", {}).get("songAfter")
+    bad += tell(lines, all(v < r["volume"] - 0.01 for v in mute.values()) and rest is not None and abs(rest - r["volume"]) < 0.01, f"quem pula (ou cai num erro) para de ouvir; quem vê até o fim ouve o último acorde {mute} {rest}")
     loose = {k: v["loose"] for k, v in titles.items() if v.get("loose")}
     bad += tell(lines, len(titles) == 15 and not loose, f"a câmera nunca fica solta durante o título, nem se o Roblox a soltar no meio {loose or ''}")
     errors = [e for e in output_errors(result) if "de propósito" not in e and "sem terreno para mostrar" not in e]
