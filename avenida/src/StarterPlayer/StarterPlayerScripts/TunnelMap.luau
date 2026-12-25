@@ -37,7 +37,7 @@ local DOTS = 9 -- os pontinhos de cada pedaço que falta cavar
 local K = {
 	W = 1130, H = 616, TallH = 1400, NarrowW = 760, Gap = 12,
 	Card = 172, Button = 74, Node = 70, Rim = 9, Side = 92, Line = 20, Dot = 11,
-	Wide = { 0.6, 0.6, 0.4, 0.4, 0.6, 0.6, 0.4 }, -- a casa e as seis paradas, deitado: a altura de cada uma, em partes da tábua
+	Wide = { 0.585, 0.585, 0.415, 0.415, 0.585, 0.585, 0.415 }, -- a casa e as seis paradas, deitado: a altura de cada uma, em partes da tábua
 	Tall = { 0.13, 0.13, 0.25, 0.25, 0.13, 0.13, 0.25 }, -- em pé: o quanto para a direita
 }
 
@@ -293,11 +293,11 @@ function TunnelMap.Open(snapshot: any, acts: Acts, new: number?)
 		for stop = 1, LAST do
 			local at, ready, nextOne = spots[stop + 1], stop <= open, stop == coming
 			local color, chosen = tone(stop), stop == picked
-			local size = if chosen then node + (if tall then 6 else 12) else node
+			local size = if chosen then node + 6 else node
 			local up = not tall and K.Wide[stop + 1] < 0.5
-			round(board, "Edge", at, size + 2 * K.Rim + (if chosen then 22 else 6), INK, 7, if ready or nextOne then 0 else 0.35)
+			round(board, "Edge", at, size + 2 * K.Rim + (if chosen then 20 else 6), INK, 7, if ready or nextOne then 0 else 0.35)
 			if chosen then
-				round(board, "Halo", at, size + 2 * K.Rim + 15, GOLD, 7)
+				round(board, "Halo", at, size + 2 * K.Rim + 14, GOLD, 7)
 				round(board, "Edge", at, size + 2 * K.Rim + 4, INK, 7)
 			end
 			round(board, "Ring", at, size + 2 * K.Rim, if ready then color else CREAM, 7, if ready then 0 elseif nextOne then 0.05 else 0.45)
@@ -324,7 +324,7 @@ function TunnelMap.Open(snapshot: any, acts: Acts, new: number?)
 				PanelKit.Sticker(button, "Lock", "kit_i_cadeado", UDim2.fromScale(0.5, 0.5), size * 0.74, 9).ImageTransparency = if nextOne then 0 else 0.4
 			end
 			local note = if ready then (if tall then Locale.T("TUNNEL_SAVES", { n = saves[stop] or 0 }) else nil) elseif nextOne and digging then (if tall then Locale.T("TUNNEL_BUSY") else nil) else PanelKit.Money(T.Stops[stop].Price)
-			words(at, up, size, nameOf(stop), note, if ready or nextOne then 0 else 0.35, if ready then CREAM else GOLD)
+			words(at, up, if chosen then size + 14 else size, nameOf(stop), note, if ready or nextOne then 0 else 0.35, if ready then CREAM else GOLD)
 		end
 		-- o recado dele, num papel preso na tábua
 		local paper = UI.create("Frame", {

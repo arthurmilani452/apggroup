@@ -126,15 +126,41 @@ return function(t)
 				t.check(finite(f.At), "pose em ordem")
 				for label, cf in f.Moves do t.check(finite(cf), "junta em ordem: " .. label) end
 				for label, cf in f.Hatch do t.check(finite(cf), "alçapão em ordem: " .. label) end
-				t.check(math.abs(p.X) < 2 and math.abs(p.Z) < 2, "o tatu fica no quadro dele")
+				if state.Hidden or state.Digging then
+					t.check(math.abs(p.X) < 2 and math.abs(p.Z) < 2, "o tatu fica no buraco dele")
+				end
 				if state.Hidden then
 					t.check(p.Y < -1.6 and p.Lid < 20, "casa roubada: só os óculos na fresta")
 				elseif state.Digging then
 					t.check(p.Lid == Pose.Open and p.Y < -0.7, "cavando: a tampa em pé e ele dentro do buraco (" .. n .. ")")
 				else
-					t.check(p.Lid == 0 and p.Y >= 0.6, "sem obra: em pé em cima da tampa fechada")
+					t.check(p.Lid == 0 and p.Y >= 0 and p.Y < 0.9 and p.X == Pose.Stand[1] and p.Z == Pose.Stand[2], "sem obra: em pé no chão, do lado da tampa fechada")
 				end
 			end
+		end
+	end
+	-- onde ele espera: fora da moldura, fora da faixa livre e dos móveis, longe da parede, e sem tapar a placa para quem chega pela frente
+	do
+		local size, mid = MalaPose.Box(only(nil), nil, "DoutorTatu")
+		local frame, frameMid = MalaPose.Box(only("Moldura"), nil, "Alcapao")
+		local half = size.X / 2 + math.abs(mid.X)
+		local left, right = Pose.Stand[1] - half, Pose.Stand[1] + half
+		t.check(left > frameMid.X + frame.X / 2 - 0.1, "ele não pisa na moldura (" .. left .. " e " .. frameMid.X + frame.X / 2 .. ")")
+		local sign = Pose.Sign[1] + Pose.Sign[4] / 2
+		for _, from in { { 0, 5 }, { 0, 14 }, { 1.5, 7 }, { -4, 9 } } do -- os olhos de quem chega e a câmera atrás dele
+			local f = (from[2] - Pose.Stand[2] - 0.6) / (from[2] - Pose.Sign[3])
+			t.check(from[1] + (sign - from[1]) * f < left + 0.1, "de " .. from[1] .. ", " .. from[2] .. " a placa aparece inteira")
+		end
+		local L = Layout.Tunnel
+		local at = (CFrame.new(L.X, 0, L.Z) * CFrame.Angles(0, math.rad(L.Yaw), 0) * CFrame.new(Pose.Stand[1], 0, Pose.Stand[2])).Position
+		t.check(at.Z + half < Layout.Room.Z1 - 1, "longe da parede da porta (" .. at.Z + half .. ")")
+		for level = C.House, Layout.Levels do
+			for k, s in Layout.Solids[level] do
+				t.check(s[3] > 3 or at.X + half < s[1] or at.X - half > s[2] or at.Z + half < s[5] or at.Z - half > s[6], "casa " .. level .. ": ele fora do móvel " .. k)
+			end
+		end
+		for k, s in Layout.Clear do
+			t.check(at.X + half < s.X0 or at.X - half > s.X1 or at.Z + half < s.Z0 or at.Z - half > s.Z1, "ele fora da faixa livre " .. k)
 		end
 	end
 	local a, b = Pose.Idle(1234.5, STATES[1]), Pose.Idle(1234.5, STATES[1])
@@ -153,12 +179,12 @@ return function(t)
 	local small, big = Pose.Site(0), Pose.Site(1)
 	t.eq(#small, #big, "o monte cresce sem peça nova")
 	t.check(big[1].Size.X > small[1].Size.X * 1.5, "o monte cresce com a obra")
-	-- alguém embarca: a tampa abre e termina fechada, com ele em cima
+	-- alguém embarca: a tampa abre e termina fechada, com ele no lugar de esperar
 	local open = 0
 	for i = 0, 26 do open = math.max(open, Pose.Depart(i / 10).Lid) end
 	t.check(open > 85, "no embarque a tampa abre")
 	local last = Pose.Depart(C.Ride)
-	t.check(math.abs(last.Lid) < 1 and last.Y > 0.6, "e no fim está fechada, com ele em cima")
+	t.check(math.abs(last.Lid) < 1 and math.abs(last.Y) < 0.1 and last.X == Pose.Stand[1], "e no fim está fechada, com ele do lado")
 
 	-- a viagem -------------------------------------------------------------------------------------------------------------------------------------
 	local R = Pose.RideTimes

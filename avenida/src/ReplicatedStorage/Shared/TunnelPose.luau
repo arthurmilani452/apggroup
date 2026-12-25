@@ -2,7 +2,7 @@
 	TunnelPose: onde fica cada pedaço da obra do Doutor Tatu (Config.Tunnel) em cada instante. Puro: só CFrame e Vector3 (o Lune testa com o
 	@lune/roblox). Uma pose é uma lista de números (graus e studs), como as do MalaPose. Quem desenha: TunnelHole (o alçapão do salão) e TunnelRide (a
 	viagem). Tudo no quadro do alçapão: a origem no piso, no meio dele; a frente = +Z (o lado da pessoa), X para a direita de quem olha dali, Y para cima.
-	  • TunnelPose.Idle(relógio, como está, olhar?) -> Pose      a rotina: cavando, esperando em cima da tampa, festejando ou escondido
+	  • TunnelPose.Idle(relógio, como está, olhar?) -> Pose      a rotina: cavando, esperando do lado da tampa, festejando ou escondido
 	  • TunnelPose.Depart(t, cavando?) -> Pose                   alguém embarcou há t segundos: ele sai da frente, abre a tampa e fecha
 	  • TunnelPose.Ride(t, de onde, quadril) -> Ride             a viagem inteira: a câmera, o boneco, o carrinho, o aceno, a freada
 	  • TunnelPose.Sparks(t, freada, u) / Rumble(t) -> { peças soltas }   as faíscas e o vento do carrinho; as pedrinhas em volta da tampa da rua
@@ -31,14 +31,13 @@ local RELEASE = 0.47 -- quanto depois de começar a pazada a terra sai da pá
 local BURSTS = { 5.2, 5.9 } -- lá de baixo, a terra espirra sozinha
 local HIGH, DEEP = -0.94, -3.1 -- a sola do tatu, no buraco: da cintura para cima à vista, e sumido
 local SPOT = { 0.12, 0.5 } -- onde ele cava: x e z
-local LIDTOP = 0.68 -- em cima da tampa fechada
-local STAND = { 1.2, 0.35 } -- onde ele espera em cima dela: do lado, para não tapar a placa
+local STAND = { 3.45, 0.5 } -- onde ele espera: no chão, do lado da tampa e perto do mapa da parede (em cima da tampa ele taparia a placa)
 local OPEN = 90 -- a tampa aberta fica em pé, na frente da placa: a contagem passa para a face de baixo dela
 local PILE = Vector3.new(-2.5, 0, 2.35) -- o monte de terra
 local CONE = Vector3.new(2.55, 0, 2.5)
 local G = 34
 
-TunnelPose.Cycle, TunnelPose.Open, TunnelPose.Pile = CYCLE, OPEN, PILE
+TunnelPose.Cycle, TunnelPose.Open, TunnelPose.Pile, TunnelPose.Stand = CYCLE, OPEN, PILE, STAND
 -- o que está escrito, em dois quadros: { x, y, z do meio, largura, altura }. Sign = na placa em pé, virado para +Z; Lid = na face de baixo da tampa, no
 -- quadro dela fechada (aberta, ela fica em pé virada para a pessoa, com a dobradiça embaixo). São os das peças simples: Boards mede os do modelo
 TunnelPose.Sign = { 0, 2.06, -2.2, 3.84, 1.74 }
@@ -91,13 +90,13 @@ local function dig(clock: number): Pose
 	return p
 end
 
--- em cima da tampa: apoiado na pá, olha o relógio, dá um pulinho
+-- do lado da tampa: apoiado na pá, olha o relógio, dá um pulinho
 local WAIT = 8.4
 local function wait_(clock: number, level: number): Pose
 	local u, n = clock % WAIT, math.floor(clock / WAIT)
 	local breath = math.sin(clock * 2.1)
 	local p: Pose = {
-		X = STAND[1], Z = STAND[2], Y = LIDTOP, Yaw = -10 + 6 * math.sin(clock * 0.5), Lean = 1.5 * breath, ADx = 14, ADz = 8, AEx = 6 + 3 * breath, AEz = 10,
+		X = STAND[1], Z = STAND[2], Y = 0, Yaw = -14 + 6 * math.sin(clock * 0.5), Lean = 1.5 * breath, ADx = 14, ADz = 8, AEx = 6 + 3 * breath, AEz = 10,
 		HX = 2 * breath, HY = 16 * math.sin(clock * 0.62), Lid = 0, Lamp = 2.4 * math.sin(clock * 1.6), Tail = 10 * math.sin(clock * 2.6), Steps = 0,
 	}
 	local watch, hop = hump(u, 2.2, 4.0), hump(u, 5.6, 5.95)
@@ -106,7 +105,7 @@ local function wait_(clock: number, level: number): Pose
 		p.AEx, p.AEz, p.HX, p.HY = mix(p.AEx, 96, w), mix(10, -30, w), mix(p.HX, -16, w), mix(p.HY, 24, w)
 	end
 	if hash(n) > 0.35 and hop > 0 then
-		p.Y = LIDTOP + 0.42 * hop
+		p.Y = 0.42 * hop
 		p.AEz, p.ADz = 10 + 38 * hop, 8 + 24 * hop
 	end
 	if level == 0 then -- ainda sem obra: chama o freguês com a mão
@@ -122,7 +121,7 @@ local function party(clock: number): Pose
 	local u = clock % 0.9
 	local up = hump(u, 0.12, 0.66)
 	return {
-		X = STAND[1], Z = STAND[2], Y = LIDTOP + 0.8 * up, Yaw = 22 * math.sin(clock * 3.5), Lean = -5 * up, ADx = 150 + 14 * math.sin(clock * 13), ADz = 14, AEx = 160 + 12 * math.sin(clock * 15),
+		X = STAND[1], Z = STAND[2], Y = 0.8 * up, Yaw = 22 * math.sin(clock * 3.5), Lean = -5 * up, ADx = 150 + 14 * math.sin(clock * 13), ADz = 14, AEx = 160 + 12 * math.sin(clock * 15),
 		AEz = 18, HX = 10 * up, Lid = 0, Lamp = 6 * math.sin(clock * 5), Tail = 30 * math.sin(clock * 12), Steps = 0,
 	}
 end
@@ -154,17 +153,16 @@ function TunnelPose.Idle(clock: number, state: State, look: Look?): Pose
 	return p
 end
 
--- t segundos desde o embarque: ele pula para o lado, a tampa abre, a pessoa desce, ele bate continência e a tampa cai
+-- t segundos desde o embarque: ele dá um pulo, a tampa abre, a pessoa desce, ele bate continência e a tampa cai
 function TunnelPose.Depart(t: number, digging: boolean?): Pose
 	if digging then -- a tampa já está aberta: ele mergulha na frente
 		return { X = SPOT[1], Z = SPOT[2], Y = mix(HIGH, DEEP, ramp(t, 0, 0.16)), Lid = OPEN, Lamp = 14 * math.sin(t * 14) * (1 - ramp(t, 0.6, 2.4)), Steps = 1 }
 	end
-	local out, back = smooth(ramp(t, 0, 0.26)), smooth(ramp(t, 2.2, 2.6))
-	local away = out * (1 - back)
+	local turned = smooth(ramp(t, 0, 0.26)) * (1 - smooth(ramp(t, 2.2, 2.6))) -- vira para quem embarca
 	local open = smooth(ramp(t, 0.06, 0.3)) * (1 - ramp(t, 1.85, 2.15) ^ 2)
 	local salute = math.min(ramp(t, 0.36, 0.56), 1 - ramp(t, 1.6, 1.85))
 	return {
-		X = mix(STAND[1], 2.95, away), Z = mix(STAND[2], 0.5, away), Y = LIDTOP * (1 - away) + 1.1 * (hump(t, 0, 0.26) + hump(t, 2.2, 2.6)), Yaw = mix(-10, -74, away),
+		X = STAND[1], Z = STAND[2], Y = 0.5 * (hump(t, 0, 0.26) + hump(t, 2.2, 2.6)), Yaw = mix(-14, -74, turned),
 		ADx = 14, ADz = 8, AEx = mix(8, 150, salute), AEz = mix(10, -34, salute), HX = -14 * salute, Lid = OPEN * open + 7 * hump(t, 2.15, 2.4), Lamp = 11 * math.sin(t * 9) * (1 - ramp(t, 1, 2.6)),
 		Tail = 16 * math.sin(t * 9), Steps = open,
 	}

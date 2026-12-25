@@ -3,7 +3,7 @@
 	HomeLayout.Tunnel). Só desenho, nesta tela: a obra vem do atributo Tunnel do terreno (TunnelRules.Decode), que quem visita também vê; o tempo é o do
 	servidor. As poses são do TunnelPose.
 	  • cavando: a tampa em pé com a parada e o tempo que falta, o tatu jogando terra, o monte que cresce com a obra, a lanterna balançando;
-	  • parado, ele espera em cima da tampa e acena para quem chega; pronta, faz festa e a placa fica verde; as seis, capacete e placa de ouro;
+	  • parado, ele espera do lado da tampa e acena para quem chega; pronta, faz festa e a placa fica verde; as seis, capacete e placa de ouro;
 	  • com a casa sendo roubada ele se esconde lá dentro: só os óculos na fresta;
 	  • na parede da porta, a tábua com o mapa das linhas: a cada parada que fica pronta, a linha cresce (TunnelMap.Paper);
 	  • menos movimento: parado numa pose, com a placa certa. Gráficos leves: metade dos quadros e sem as luzes.

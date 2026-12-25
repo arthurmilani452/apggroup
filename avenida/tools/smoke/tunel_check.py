@@ -652,7 +652,7 @@ def check_world(result):
     p = get("pecas") or [0, 1]
     row(get("vazio") is True and get("nasceu") is True and p[0] > 60 and p[1] == 0 and near(get("lugar"), 0, 0.01), f"o alçapão só existe com a pessoa em casa, no lugar dele, e nenhuma das {p[0]} peças segura ninguém nem cai")
     z = get("zero") or [["", ""], 0]
-    row(z[0][:2] == ["OBRAS DOUTOR TATU", "PRAZO É PRAZO (MAIS OU MENOS)"] and z[1] > 0.6, f"sem obra: a placa dele, e ele em pé em cima da tampa ({z})")
+    row(z[0][:2] == ["OBRAS DOUTOR TATU", "PRAZO É PRAZO (MAIS OU MENOS)"] and -0.1 < z[1] < 0.9, f"sem obra: a placa dele, e ele em pé no chão, do lado da tampa ({z})")
     b = get("tabua") or [["", ""]] + [[9, 9, 9]] * 4
     row(b[0] == ["0/6", "BAIRRO  $150K"] and near(b[1][0], 7, 0.05) and -0.8 < b[1][2] < -0.3 and b[2] == [0, 0, -1] and b[3][0] > 4.1 and b[4][0] < 9.8 and b[4][1] < 5 and b[4][2] <= 0, f"a tábua do mapa fica na parede da porta, virada para a sala, sem tocar na porta nem no quadro de cima, com a próxima parada e o preço ({b})")
     row(get("tabuaObra") == [["2/6", "CAVANDO: DESERTO"], True] and get("tabuaPronta") == ["3/6", "CIDADE NEON  $5M"] and get("tabuaCheia") == ["6/6", "LINHA COMPLETA"], f"a tábua cresce quando a obra acaba, e não se pinta de novo à toa ({get('tabuaObra')}, {get('tabuaPronta')}, {get('tabuaCheia')})")
