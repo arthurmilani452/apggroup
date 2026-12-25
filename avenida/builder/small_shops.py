@@ -8,12 +8,16 @@ Cada Model <Id> (atributos ShopId e Zone) tem:
   Movel1/2    os dois móveis, encostados na parede do fundo
   Pedestal    três, com o anel na cor da raridade; LootItems: os itens (Comum, Raro, Épico), girando, como nas lojas grandes
   Counter, Register, FechadoSign, Alarm, FrontDoor/Center, Rooms/SalesFloor: os nomes que o servidor e a tela já usam
+  Sala, Mesao, Vivo   por dentro (ROOMS): as âncoras das paredes, do teto e do piso, do balcão que se vê e do que se mexe
 O mapa inteiro tem teto de peças (test_part_budget), e cada peça a mais aqui vale por cinco: a luz de cada item fica num Attachment da
 âncora dele, a da sala fica no telhado, e os vidros vão até o vão da porta.
 O frame de dentro é (u, y, d): u para a direita de quem sai da loja, y a partir do piso, d da parede da frente para o fundo.
 Nada aqui sorteia. O mapa é montado inteiro antes, e só depois sai o enfeite que tinha o pé no terreno (clear): nenhum outro objeto
 muda de lugar.
 """
+import json
+import os
+
 import common
 import decor
 import interiors
@@ -98,6 +102,59 @@ MOVES = {
     "RelogioPendulo": ({"Pendulo": ((0.0, 5.3, -0.15), (0.0, 0.0, 1.0))}, dict(Sway="Pendulo:9")),
 }
 
+# ---- Por dentro (o contrato das lojinhas por dentro). Três âncoras por lojinha, todas com a origem no piso, no meio da parede da frente (x = u,
+# z = d para o fundo, y para cima, como a Fachada): Sala<Loja> são as paredes por dentro, o teto, o piso e o que fica encostado; Mesao<Loja> é o
+# balcão que se vê (o Counter e o tampo continuam colidindo onde sempre estiveram); Vivo<Loja> é o que se mexe, a única que não some de longe.
+ROOM_LIMITS = dict(Sala=5500, Mesao=1500, Vivo=900)  # triângulos por lojinha (quem tem dois Vivos divide os 900)
+COUNTER_ALPHA = 0.98  # Config.Combat.WallModelAlpha: quase invisível, como a casca das lojas, e segura tiro
+# Por lojinha:
+#   solids  o que colide, encostado na parede (até 2,6 para dentro), que é também a versão em blocos: (nome, centro (u, y, d), tamanho, cor)
+#   vivo    {modelo: o giro}. rpm: voltas por minuto; label, at e axis: o rótulo, o ponto e o eixo da peça que gira, enquanto o modelo não está
+#           no models.json (depois vale o spin_axes de lá: _spin_of); block: a versão em blocos, (forma, centro, tamanho, cor), com a forma
+#           "cyl" (em pé: altura e diâmetro), "ball" (diâmetro) ou "box"
+WOOD = (178, 118, 66)
+ROOMS = {
+    "Padaria": dict(
+        solids=(("Shelf", (-16.15, 6.8, 15.0), (1.7, 0.4, 24.0), WOOD), ("Shelf", (-4.65, 6.8, 26.15), (21.3, 0.4, 1.7), WOOD),
+                ("Shelf", (16.15, 6.8, 11.75), (1.7, 0.4, 17.5), WOOD), ("Sacks", (15.8, 1.5, 20.0), (2.4, 3.0, 4.6), (240, 232, 212))),
+        vivo={"VivoPadaria": dict(rpm=12, label="Helice", at=(0.0, 10.2, 12.0), axis=(0.0, 1.0, 0.0),
+                                  block=("cyl", (0, 10.2, 12.0), (0.2, 8.0), WOOD))}),
+    "Sorveteria": dict(
+        solids=(),
+        vivo={"VivoSorveteria": dict(rpm=10, label="Espiral", at=(13.0, 5.0, 20.0), axis=(0.0, 1.0, 0.0),
+                                     block=("cyl", (15.4, 5.2, 20.0), (1.6, 1.4), (255, 250, 240)))}),
+    "Brinquedos": dict(
+        solids=(),
+        vivo={"VivoBrinquedos": dict(rpm=2.5, label="Trem", at=(0.0, 9.6, 13.8), axis=(0.0, 1.0, 0.0),
+                                     block=("box", (0, 10.0, 25.2), (6.0, 1.4, 1.4), (230, 60, 70)))}),
+    "Arcade": dict(
+        solids=(),
+        vivo={"VivoArcade": dict(rpm=4, label="Globo", at=(0.0, 9.8, 11.0), axis=(0.0, 1.0, 0.0),
+                                 block=("ball", (0, 9.8, 11.0), 3.0, (214, 220, 240)))}),
+    "Relojoaria": dict(
+        solids=(),
+        vivo={"VivoRelojoaria": dict(rpm=2, share=450, label="Engrenagem", at=(-3.0, 11.2, 12.0), axis=(0.0, 1.0, 0.0),
+                                     block=("cyl", (-3.0, 11.2, 12.0), (0.5, 7.0), (206, 162, 70))),
+              "VivoRelojoaria2": dict(rpm=-3, share=450, label="Engrenagem", at=(3.0, 11.2, 12.0), axis=(0.0, 1.0, 0.0),
+                                      block=("cyl", (2.9, 11.2, 12.0), (0.5, 4.6), (226, 186, 96)))}),
+}
+_MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender", "out", "models.json")
+
+
+def _spin_of(name, spec):
+    """({rótulo: (ponto, eixo)}, os atributos da âncora) do Vivo `name`: o spin_axes do models.json ou, sem o modelo, o da tabela ROOMS."""
+    rows = {}
+    if os.path.exists(_MODELS):
+        with open(_MODELS, encoding="utf-8") as f:
+            rows = {row["name"]: row for row in json.load(f)}
+    axes = (rows.get(name) or {}).get("spin_axes")
+    parts = {k: (tuple(v["point"]), tuple(v["axis"])) for k, v in axes.items()} if axes else {spec["label"]: (spec["at"], spec["axis"])}
+    first = spec["label"] if spec["label"] in parts else next(iter(parts))
+    return parts, dict(Spin=f"{first}:{spec['rpm']}")
+
+
+MOVES.update({name: _spin_of(name, spec) for room in ROOMS.values() for name, spec in room["vivo"].items()})
+
 # O enfeite que sai do terreno (clear): o que tem o pé no prédio, com esta folga, e o móvel da calçada na frente do vão da porta
 CLEAR = dict(margin=1.0, door=5.5, walk=22.0)
 HOME = ("House", "Mailbox", "PicketFence", "Hedge")  # o que é de uma casinha do Bairro, e o terreno dela a partir da porta:
@@ -116,12 +173,20 @@ def footprint(sid):
     return center_x(sid), SHOPS[sid]["side"] * (EDGE + (DEPTH - PORCH) / 2), W, DEPTH + PORCH
 
 
+def rooms(sid):
+    """{modelo: o máximo de triângulos} do que fica por dentro da lojinha: a Sala, o Mesao e o Vivo."""
+    out = {f"{kind}{sid}": ROOM_LIMITS[kind] for kind in ("Sala", "Mesao")}
+    out.update({name: spec.get("share", ROOM_LIMITS["Vivo"]) for name, spec in ROOMS[sid]["vivo"].items()})
+    return out
+
+
 def model_names(sid):
     """{modelo do Blender: o máximo de triângulos dele} da lojinha."""
     spec = SHOPS[sid]
     out = {f"Telhado{sid}": LIMITS["Telhado"], f"Fachada{sid}": LIMITS["Fachada"]}
     out.update({name: LIMITS["Movel"] for name, _, _ in spec["furniture"]})
     out.update({name: LIMITS["Item"] for name, _ in spec["items"]})
+    out.update(rooms(sid))
     return out
 
 
@@ -278,6 +343,33 @@ def _swap(model, name, at, face, colors=None):
     model.attributes.update(moves)
 
 
+def _rooms(shop, sid, spec, at, block, face):
+    """Por dentro: a Sala, o Mesao e cada Vivo, com a versão em blocos de cada um (o que não colide sai quando o modelo chega)."""
+    room = Inst("Model", "Sala")
+    shop.add(room)
+    decor.C(room, "Rug", *at(0, 0.04, 8), 0.12, 9.0, spec["trim"], exact=True, shadow=False)
+    for name, centre, size, color in ROOMS[sid]["solids"]:
+        block(room, name, *centre, size, color)
+    table = Inst("Model", "Mesao")
+    shop.add(table)
+    block(table, "Front", 0, 1.45, REGISTER_D, (8, 2.9, 3), spec["counter"], collide=False, CanTouch=False, CanQuery=False)
+    block(table, "CounterTop", 0, 3.05, REGISTER_D, (8.6, 0.3, 3.2), spec["trim"])
+    for model, kind in ((room, "Sala"), (table, "Mesao")):
+        _swap(model, f"{kind}{sid}", at(0, 0, 0), face)
+        model.attributes["CullAt"] = interiors.CULL_AT  # da rua, de longe, ninguém vê lá dentro (ModelCull)
+    for name, move in ROOMS[sid]["vivo"].items():
+        mover = Inst("Model", name)
+        shop.add(mover)
+        kind, centre, size, color = move["block"]
+        if kind == "box":
+            decor.D(mover, "Mover", *at(*centre), *size, color, ry=face, exact=True)
+        elif kind == "ball":
+            decor.B(mover, "Mover", *at(*centre), size, color, exact=True)
+        else:
+            decor.C(mover, "Mover", *at(*centre), *size, color, exact=True)
+        _swap(mover, name, at(0, 0, 0), face)
+
+
 def build_shop(sid):
     spec = SHOPS[sid]
     face = 0 if spec["side"] > 0 else 180
@@ -356,9 +448,10 @@ def build_shop(sid):
         loot.attributes["Spin"] = interiors.item_spin_attribute()
     shop.add(items)
 
-    decor.C(shop, "Rug", *at(0, 0.04, 8), 0.12, 9.0, spec["trim"], exact=True, shadow=False)
-    block(shop, "Counter", 0, 1.45, REGISTER_D, (8, 2.9, 3), spec["counter"])
-    block(shop, "CounterTop", 0, 3.05, REGISTER_D, (8.6, 0.3, 3.2), spec["trim"])
+    _rooms(shop, sid, spec, at, block, face)
+    # o balcão que colide, direto na loja (o atendente da cena do roubo procura por ele): quem se vê é o do Mesao
+    block(shop, "Counter", 0, 1.45, REGISTER_D, (8, 2.9, 3), spec["counter"], transparency=COUNTER_ALPHA, CastShadow=False)
+    common.BOXES[-1] = (*common.BOXES[-1][:4], "invisible")
     register = block(shop, "Register", 0, 3.2 + 0.8, REGISTER_D, (2.8, 1.6, 2), (255, 200, 61))
     register.attributes["ShopId"] = sid
 
