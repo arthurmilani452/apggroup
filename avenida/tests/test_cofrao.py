@@ -54,6 +54,14 @@ def _walk(inst):
         yield from _walk(child)
 
 
+@pytest.fixture(scope="module", autouse=True)
+def pools():
+    """Com a imagem da poça de luz, como no mapa de verdade: sem ela o Banco sai sem as duas poças, e a conta dependia de quem rodou antes."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(cofrao.shops.ASSET_IDS, cofrao.ruas.POOL["image"], "rbxassetid://1")
+        yield
+
+
 @pytest.fixture(scope="module")
 def bank():
     """O prédio no quadro dele: a soleira na origem, sem giro."""
@@ -151,12 +159,17 @@ def _reaches(part):
 
 
 def test_the_avenue_stays_free(opened_map):
-    """A rua passa reta do lado do Banco: nenhuma peça dele, à vista ou de colisão, entra na calçada, e nenhuma passa do fim da zona."""
+    """A rua passa reta do lado do Banco: nenhuma peça dele, à vista ou de colisão, entra na calçada, e nenhuma passa do fim da zona. Só a poça de
+    luz dos dois postes, que é um desenho (a peça não se vê nem segura ninguém), cobre a calçada, e ela acaba no meio-fio."""
     model, edge = opened_map
     end = common.MAP["AvenueStartX"] + 6 * common.MAP["ZoneLength"]
+    pools = [p for p in _parts(model) if p.name == "MarkPool"]
+    assert len(pools) == len(cofrao.MARKS) == 2
+    for p in pools:
+        assert p.props["Transparency"] == 1 and p.props["CanCollide"] is False and p.props["CanQuery"] is False
     for p in _parts(model):
         low, high = _reaches(p)
-        assert high[2] <= -edge + 1e-3, (p.name, "na calçada", high[2])
+        assert high[2] <= -(common.MAP["AvenueWidth"] / 2 if p in pools else edge) + 1e-3, (p.name, "na calçada", high[2])
         assert high[0] <= end and low[0] >= end - 240 / 2 - 30, (p.name, low[0], high[0])
 
 
