@@ -513,7 +513,7 @@ def _dust(m, n, x, side, end, ids):
     step = (end - a) / count
     for i in range(count):
         ry, u = (4.0, -5.0, 9.0)[i] * turn, (0.0, 0.8, -0.9)[i]
-        z, top, wide = side * (a - 1.0 + step * (i + 0.5)), 0.10 - 0.04 * i, 12.6 - 2.4 * i  # (o xadrez da areia fica em 0)
+        z, top, wide = side * (a - 1.0 + step * (i + 0.5)), 0.11 - 0.025 * i, 12.6 - 2.4 * i  # (o xadrez da areia fica em 0: nada a menos de 0,05 dele)
         kw = dict(exact=True, shadow=False)
         D(m, "DirtRoad", x + u, top - 0.15, z, wide, 0.3, step + 1.0, DIRT[i], "Ground", ry=ry, **kw)
         # a ponta de cada pedaço é redonda: a estrada faz a curva e acaba sem canto
