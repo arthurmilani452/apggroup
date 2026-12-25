@@ -1047,6 +1047,10 @@ return {
 		REVENGE_SEAL = "DEVOLVIDO COM JUROS",
 		REVENGE_PAID = "VINGANÇA +${amount}",
 		REVENGE_NEW = "CARIMBO DE {stamp}!",
+		-- a nota rápida (o cartãozinho de 5 estrelas, uma vez na vida)
+		RATE_ASK = "TÁ GOSTANDO?",
+		RATE_THANKS = "VALEU!",
+		RATE_MORE = "O QUE FALTA?",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -2088,5 +2092,9 @@ return {
 		REVENGE_SEAL = "PAID BACK WITH INTEREST",
 		REVENGE_PAID = "REVENGE +${amount}",
 		REVENGE_NEW = "{stamp} STAMP!",
+		-- a nota rápida (o cartãozinho de 5 estrelas, uma vez na vida)
+		RATE_ASK = "HAVING FUN?",
+		RATE_THANKS = "THANKS!",
+		RATE_MORE = "WHAT'S MISSING?",
 	},
 }

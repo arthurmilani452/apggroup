@@ -3,7 +3,7 @@
 	Painel "Opinião" (abre pelo botão do HUD), no molde dos outros painéis (PanelKit.Shell): o ladrãozinho pergunta e muda de cara
 	com a nota, 5 estrelas grandes, um campo de texto (até Config.Feedback.MaxChars letras) e ENVIAR. Manda ao servidor pelo remoto SendFeedback; o servidor
 	confere tudo de novo. Mostra "Valeu pela opinião!" ou o motivo do erro num aviso.
-	  • FeedbackPanel.Open()
+	  • FeedbackPanel.Open(estrelas?)   estrelas = já marcadas (a nota rápida, no "O QUE FALTA?")
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +22,7 @@ local F = Config.UI.Feedback
 local MAX_CHARS = Config.Feedback.MaxChars
 local FACES = { "cara_1", "cara_2", "cara_3", "cara_3", "cara_4" } -- a cara do ladrãozinho em cada nota
 
-function FeedbackPanel.Open()
+function FeedbackPanel.Open(marked: any?)
 	local shell = PanelKit.Shell({
 		Name = "Feedback",
 		Width = F.W,
@@ -45,7 +45,7 @@ function FeedbackPanel.Open()
 	UI.create("UITextSizeConstraint", { MaxTextSize = 30, Parent = speech })
 
 	-- estrelas: tocar na N acende de 1 a N
-	local stars = 0
+	local stars = if type(marked) == "number" and marked % 1 == 0 and marked >= 1 and marked <= 5 then marked else 0
 	local starButtons: { TextButton } = {}
 	local rowWidth = 5 * F.StarSize + 4 * F.StarGap
 	local starRow = UI.create("Frame", {

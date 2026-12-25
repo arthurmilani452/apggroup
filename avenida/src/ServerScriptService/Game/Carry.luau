@@ -743,6 +743,10 @@ local function deliver(player: Player, state: Carrier)
 				warn("[Carry] Revenge.OnDelivered falhou:", got)
 			end
 		end
+		if Registry.Feedback and Registry.Feedback.Ask then -- a nota rápida: esta entrega é a hora de perguntar? (quase sempre não)
+			local fine, got = pcall(Registry.Feedback.Ask, player, amount)
+			payload.rate = if fine then got else nil
+		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then
 			Registry.Remotes.Event:FireClient(player, "FirstDelivery", {})

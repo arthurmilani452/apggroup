@@ -441,6 +441,14 @@ if not offerLoaded then
 	warn("[ClientMain] StoreOffer falhou ao carregar:", StoreOffer)
 	StoreOffer = { Start = function() end, Update = function() end, Delivered = function() end }
 end
+-- a NOTA RÁPIDA (Config.UI.Rate): o cartãozinho de 5 estrelas, uma vez na vida
+local rateLoaded, RateCard = pcall(function()
+	return require(script.Parent:WaitForChild("RateCard"))
+end)
+if not rateLoaded then
+	warn("[ClientMain] RateCard falhou ao carregar:", RateCard)
+	RateCard = { Start = function() end, Delivered = function(_: any): any end }
+end
 local wheelLoaded, DanceWheel = pcall(function()
 	return require(script.Parent:WaitForChild("DanceWheel"))
 end)
@@ -673,6 +681,7 @@ local toastHost = UI.create("Frame", {
 	}),
 })
 UI.autoScale(toastHost)
+RateCard.Start(toastHost) -- a nota rápida espera o cartão grande da entrega sair daqui
 
 local toastCount = 0
 -- keep = true: aviso importante (o "+$" da entrega) que só sai por último quando passa do limite
@@ -831,7 +840,9 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			toastDrops(data.drops)
 		end
 		pcall(Malas.Delivered, data) -- a mala trancada foi para a bancada do Zé Gazua
-		StoreOffer.Delivered(amount) -- uma entrega boa: daqui a pouco, "e se valesse o dobro?"
+		if not RateCard.Delivered(data) then -- a hora da nota rápida: a oferta da loja fica para outra entrega
+			StoreOffer.Delivered(amount) -- uma entrega boa: daqui a pouco, "e se valesse o dobro?"
+		end
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
 	elseif kind == "NatalGift" then

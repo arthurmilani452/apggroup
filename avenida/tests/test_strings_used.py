@@ -289,6 +289,8 @@ def prefix_rules():
         "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria"],
         "ACHADO_": malas_finds(),
         "ACHADO_SAY_": malas_finds(),
+        # a vingança: o nome de cada carimbo do portão
+        "REVENGE_STAMP_": re.findall(r'\{ Id = "(\w+)", At = ', _config_block("Revenge")),
     }
 
 

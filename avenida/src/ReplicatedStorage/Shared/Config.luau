@@ -4649,4 +4649,20 @@ Config.Sounds.Juros = Config.Sounds.Hit_TacoMadeira -- a batida do carimbo no ma
 Config.FX.Shake.Juros = 0.3
 Config.UI.Delivery.RevengeH = 92 -- a tábua "VINGANÇA +$X" no pé do cartão da entrega
 
+---------------------------------------------------------------------
+-- A NOTA RÁPIDA (o cartãozinho de 5 estrelas: Shared/RateRules, Game/Feedback e StarterPlayerScripts/RateCard)
+---------------------------------------------------------------------
+-- Aparece uma vez na vida, depois de After segundos de jogo (somando as visitas) e logo depois de uma entrega boa; se a pessoa não ligar, volta só mais
+-- uma, na próxima visita. A nota vai para o mesmo lugar da opinião. Sem prêmio por nota: a opinião tem de ser sincera.
+-- Wait = a tela está ocupada: ele tenta por tantos segundos e deixa para a próxima entrega; Stay = some sozinho; Arm = o dedo que já estava ali não vota;
+-- Lit = a nota acesa antes do "VALEU!"; Bye = quanto o "VALEU!" fica; Low = até esta nota ele pergunta o que falta, por More s; Hold = quanto o servidor
+-- espera o texto antes de guardar só a nota.
+-- Medidas em px da tela de referência: Star = o lado de cada estrela (no toque cresce até o tamanho do dedo), Head = a linha do título, Peek = quanto a
+-- cabeça do ladrãozinho passa do papel, Face = o tamanho dela, Body = a folga do meio da tela (o boneco), no celular deitado
+Config.UI.Rate = {
+	After = 360, Wait = 25, Settle = 0.6, Tick = 0.25, Stay = 12, Arm = 0.5, Lit = 0.55, Bye = 1.3, Low = 3, More = 6, Hold = 300, UseRate = 4,
+	Star = 58, Pad = 8, Head = 44, Peek = 22, Foot = 10, Face = 84, Gap = 8, Margin = 20, Body = 62,
+	In = 0.42, Out = 0.24, Pop = 0.05,
+}
+
 return Config

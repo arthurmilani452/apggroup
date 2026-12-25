@@ -8,26 +8,55 @@
 	FeedbackRules.Clean) de até 300 letras, uma opinião
 	a cada 600 s por jogador (guardado na memória do servidor). Falha do DataStore (ou Studio sem acesso à API)
 	devolve o motivo FEEDBACK_FAIL; nunca dá erro no jogo.
+	A NOTA RÁPIDA (o cartãozinho de 5 estrelas; as contas no Shared/RateRules) vai para o mesmo lugar, no mesmo formato, com o texto vazio:
+	  Feedback.Ask(player, valor)      - o Carry chama em cada entrega: true = esta é a hora (vai no aviso "Delivered" e a tela espera a vez dela)
+	  remoto Rate ("Seen")             - o cartão apareceu: o Rated do save anda, e nesta visita não volta
+	  remoto Rate ("Stars", n)         - a nota. 4 e 5 vão na hora; até 3, ela espera Config.UI.Rate.Hold s pelo texto do painel (uma opinião só, e não
+	                                     duas); sem texto, ou se a pessoa sai do jogo, vai a nota sozinha
+	  Feedback.OnPlayerRemoving(player)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local RateRules = require(ReplicatedStorage.Shared.RateRules)
 local Rules = require(ReplicatedStorage.Shared.FeedbackRules)
 local Registry = require(script.Parent.Registry)
 
 local Feedback = {}
+
+local Rate = Config.UI.Rate
 
 export type Deps = {
 	Store: { SetAsync: (any, string, any) -> any }?,
 	Now: () -> number,
 	PlaceVersion: number,
 	Log: ((...any) -> ())?, -- avisos de falha (padrão: warn)
+	-- a nota rápida (sem isto ela não pergunta nada): o save de quem está jogando, o tempo de jogo somado nas visitas e a espera
+	Save: ((player: any) -> any)?,
+	PlayTime: ((player: any) -> number)?,
+	Later: ((seconds: number, fn: () -> ()) -> any)?,
 }
+
+-- esta visita da pessoa: as entregas, se o servidor perguntou, se o cartão apareceu, se ela respondeu e a nota que espera o texto
+type Visit = RateRules.Visit & { Asked: boolean?, Seen: boolean?, Done: boolean?, Held: number? }
 
 function Feedback.Make(deps: Deps)
 	local lastSent: { [number]: number } = {} -- UserId -> instante da última opinião (só na memória)
+	local visits: { [any]: Visit } = {}
 	local system = {}
+
+	local function saveOf(player: any): any
+		return if deps.Save then deps.Save(player) else nil
+	end
+
+	-- já deu a opinião: o cartãozinho não aparece mais
+	local function answered(player: any)
+		local save = saveOf(player)
+		if save then
+			save.Rated = 2
+		end
+	end
 
 	function system.Submit(player: any, stars: any, text: any): (boolean, string?)
 		if type(player) ~= "table" and typeof(player) ~= "Instance" then
@@ -67,7 +96,71 @@ function Feedback.Make(deps: Deps)
 			log("[Feedback] gravar falhou:", err)
 			return false, "FEEDBACK_FAIL"
 		end
+		answered(player)
+		local visit = visits[player]
+		if visit then
+			visit.Held = nil -- a opinião do painel vale pela nota que esperava o texto
+		end
 		return true, nil
+	end
+
+	-- a nota que esperava o texto vai sozinha
+	local function flush(player: any, visit: Visit)
+		local stars = visit.Held
+		if stars then
+			visit.Held = nil
+			system.Submit(player, stars, "")
+		end
+	end
+
+	function system.Ask(player: any, amount: any): boolean?
+		local save = saveOf(player)
+		if not save then
+			return nil
+		end
+		local visit: Visit = visits[player] or { Count = 0, Sum = 0 }
+		visits[player] = visit
+		local good = RateRules.Good(visit, amount)
+		if visit.Seen or not RateRules.Asks(save.Rated, if deps.PlayTime then deps.PlayTime(player) else 0, good) then
+			return nil
+		end
+		visit.Asked = true
+		return true
+	end
+
+	function system.Seen(player: any)
+		local visit, save = visits[player], saveOf(player)
+		if visit and save and visit.Asked and not visit.Seen then
+			visit.Seen = true
+			save.Rated = RateRules.Seen(save.Rated)
+		end
+	end
+
+	function system.Stars(player: any, stars: any)
+		local visit = visits[player]
+		if not visit or not visit.Seen or visit.Done or not Rules.Validate(stars, "") then
+			return
+		end
+		visit.Done = true
+		answered(player)
+		if stars > Rate.Low then
+			system.Submit(player, stars, "")
+			return
+		end
+		visit.Held = stars
+		if deps.Later then
+			deps.Later(Rate.Hold, function()
+				flush(player, visit)
+			end)
+		end
+	end
+
+	function system.Leave(player: any)
+		local visit = visits[player]
+		visits[player] = nil
+		if visit then
+			flush(player, visit)
+		end
 	end
 
 	return system
@@ -87,8 +180,30 @@ function Feedback.Init()
 		Store = store,
 		Now = os.time,
 		PlaceVersion = game.PlaceVersion,
+		Save = function(player)
+			local profile = Registry.Data.Get(player)
+			return if profile and profile.CanSave and not profile.Final then profile.Data else nil
+		end,
+		PlayTime = function(player)
+			return Registry.Data.PlayTimeNow(player)
+		end,
+		Later = task.delay,
 	})
 	Feedback.Submit = system.Submit
+	Feedback.Ask = system.Ask
+	Feedback.OnPlayerRemoving = function(player: Player)
+		task.spawn(system.Leave, player) -- gravar espera o Roblox: não segura a saída (e o save) dos outros sistemas
+	end
+	Registry.Remotes.Rate.OnServerEvent:Connect(function(player: Player, what: any, stars: any)
+		if not Registry.RateLimit.Allow(player, "Rate", Rate.UseRate) then
+			return
+		end
+		if what == "Seen" then
+			system.Seen(player)
+		elseif what == "Stars" then
+			system.Stars(player, stars)
+		end
+	end)
 	Registry.Remotes.SendFeedback.OnServerInvoke = function(player: Player, stars: any, text: any): (boolean, string?)
 		-- clique duplo (ou de novo logo depois de uma recusa): "espere um segundo", não o "espere uns minutos" do FEEDBACK_WAIT,
 		-- que é só para quem já mandou uma opinião
