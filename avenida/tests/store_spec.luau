@@ -573,4 +573,30 @@ return function(t)
 	t.eq(w.asks, 0, "sem ID, sem pergunta")
 	t.eq(ask(ana, "Buy", "Vip"), "false:STORE_SOON", "nem venda")
 	t.check(w.sys.Receipt({ PlayerId = 1, ProductId = 0, PurchaseId = "x" }) == false, "nem recibo")
+
+	---------------------------------------------------------------------
+	-- o prêmio do jogo (Kind "Prize", a Praça do mês): ninguém compra, é de quem o save diz
+	---------------------------------------------------------------------
+	w = world({ cfg = T })
+	ana, rui = w.join(1, { Plaza = { Own = { Penas = true, Money = true } } }), w.join(2)
+	w.sys.OnLoaded(ana)
+	w.sys.OnLoaded(rui)
+	t.check(w.sys.Has(ana, "Penas") and not w.sys.Has(ana, "Money") and not w.sys.Has(rui, "Penas"), "na entrada, o que ele já ganhou; um passe nunca vem do save")
+	t.eq(tostring(w.sys.State(ana).Outfit) .. ask(ana, "Wear", "Penas") .. tostring(w.sys.State(ana).Outfit), "niltrue:nilPenas", "veste quando quiser")
+	t.eq(ask(ana, "Wear", "Penas") .. tostring(w.sys.State(ana).Outfit), "true:nilnil", "e tira")
+	t.eq(ask(rui, "Wear", "Penas") .. " " .. ask(rui, "Buy", "Penas"), "false:STORE_NOT_YOURS false:STORE_SOON", "quem não ganhou não veste nem compra")
+	t.eq(#w.prompts, 0, "nenhuma janela de compra")
+	local before = w.dressed
+	w.sys.Win(rui, "Penas")
+	t.check(w.sys.State(rui).Outfit == "Penas" and w.dressed > before and w.sys.State(rui).Own.Penas, "ganhou agora: já sai com ela")
+	w = world({ cfg = T })
+	ana = w.join(1)
+	pass(ana, "Vovo")
+	t.eq(w.sys.State(ana).Outfit, "Vovo", "comprou a da vovó")
+	w.sys.Win(ana, "Penas")
+	t.check(w.sys.State(ana).Outfit == "Vovo" and w.sys.Has(ana, "Penas"), "quem está com outra fantasia continua com ela, e o prêmio é dele")
+	w.sys.Win(ana, "Money")
+	w.sys.Win(ana, "NaoExiste")
+	w.sys.Win({ UserId = 99 }, "Penas")
+	t.check(not w.sys.Has(ana, "Money"), "só prêmio se ganha assim")
 end

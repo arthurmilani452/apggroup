@@ -118,7 +118,7 @@ local clockAt: { number } = {}
 do
 	local s, v, t = 0, 0, 0
 	while s < PARK do
-		if #clockAt <= s then
+		while #clockAt <= s do -- a mais de 20 studs/s, um passo de 0,05 s anda mais de 1 stud
 			table.insert(clockAt, t)
 		end
 		s, v = drive(s, v, cruise(s), 0.05)

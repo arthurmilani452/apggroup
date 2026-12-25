@@ -15,6 +15,7 @@ trem, -X o lado da rua, y = 0 a areia. As medidas que o mapa e o desenho dividem
   Pontos               as peças fantasma que o servidor e a tela leem: Carro1..5 (o volume de dentro), Fumaca, Olho, Apito
   Trilho, Duna         o caminho que o deserto está comendo
 
+Os blocos de baixo levam no começo do nome o rótulo que a tela lê (Casca_, Lente, Palpebra, Corpo...): sem os modelos o trem acorda e abre a vista igual.
 Nada aqui sorteia: o mapa é montado inteiro antes, e só depois sai o enfeite que tinha o pé no terreno (clear), como nas lojinhas.
 """
 import json
@@ -30,7 +31,7 @@ from rbxlx import Inst
 from swap import anchor, hitbox
 
 # A origem: onde fica o bico do limpa-trilhos (x, z) e o giro do trem (90 = a locomotiva olha para casa, -X). Trocar aqui leva o trem inteiro.
-ORIGIN = dict(x=470.0, z=-112.0, ry=90.0)
+ORIGIN = dict(x=583.0, z=-123.0, ry=90.0)
 
 with open(os.path.join(common.ROOT, "art", "blender", "trem.json"), encoding="utf-8") as _f:
     M = json.load(_f)
@@ -53,7 +54,8 @@ DEEP = 1.5  # o quanto o piso desce na areia: ninguém passa por baixo
 SHIN = 0.5  # a grossura das paredes
 STRIP = 2.25  # a meia largura do corredor livre
 RAIL_X, RAIL_H = 2.95, 3.6  # os gradis das passagens
-CLEAR = dict(side=13.0, front=26.0, back=12.0)  # o terreno que se limpa: para os lados, na frente do bico e atrás da rampa
+LAMP = dict(color=(255, 206, 140), range=15.0, brightness=0.45)  # a lâmpada velha de cada ponta do vagão: penumbra, não holofote
+CLEAR = dict(side=13.0, front=17.5, back=11.0)  # o terreno que se limpa: para os lados, na frente do bico (até a calçada da travessa) e atrás da rampa
 
 # as cores da versão em blocos (as dos modelos)
 IRON, GOLD, CREAM = (62, 70, 94), (240, 180, 66), (250, 232, 194)
@@ -76,15 +78,19 @@ FURNITURE = {
                   (-IN, -2.3, -1.2, 5.2, 1.7), (2.3, IN, 7.8, 11.0, 1.8), (-IN, -2.4, -12.5, -10.3, 3.0)),
 }
 
-# as dunas que o vento encostou: (x, z a partir do bico, giro, (largura, altura, comprimento) em escala)
+# as dunas que o vento encostou: (lado, z a partir do bico, giro, (largura, altura, comprimento) em escala). Lado -1 é o da rua: a areia sobe até a
+# roda e some no chão para fora; do outro lado, a mesma duna virada. Nenhuma na frente das saídas. As duas últimas atravessam o trilho nas pontas
+CREST = 4.9  # a crista encosta na cara das rodas
 DUNES = (
-    (-5.9, 12.0, 4, (1.0, 0.95, 0.9)), (5.8, 8.0, -5, (1.1, 1.25, 1.1)), (5.9, 25.0, 6, (0.9, 0.9, 0.8)), (-5.8, 46.0, -4, (1.0, 1.0, 1.0)), (-5.7, 63.5, 5, (0.9, 0.75, 0.7)),
-    (5.9, 53.0, 3, (1.2, 1.35, 1.3)), (-5.9, 75.8, -3, (1.0, 0.85, 0.75)), (-5.8, 96.5, 4, (1.0, 1.05, 0.85)), (5.9, 88.0, -4, (1.2, 1.3, 1.5)),
-    (-5.9, 110.0, 3, (1.0, 1.05, 1.0)), (-5.8, 126.5, -5, (0.95, 0.8, 0.9)), (5.8, 118.0, 4, (1.2, 1.2, 1.4)), (-5.8, 146.0, 4, (1.1, 1.2, 1.2)), (5.8, 151.0, -3, (1.1, 1.3, 1.3)),
-    (2.2, -9.0, 74, (1.1, 0.62, 0.75)), (-3.0, -19.0, 96, (1.2, 0.5, 0.9)), (0.5, LENGTH + 7.0, 88, (1.1, 0.55, 0.8)),
+    (-1, 11.4, 3, (1.0, 1.0, 0.86)), (1, 9.5, -4, (1.1, 1.1, 1.0)), (1, 22.0, 5, (0.8, 0.7, 0.6)),
+    (-1, 46.5, -3, (0.9, 0.95, 1.0)), (-1, 62.0, 4, (0.8, 0.7, 0.75)), (1, 52.0, 3, (1.2, 1.2, 1.5)),
+    (-1, 75.6, -3, (0.9, 0.8, 0.66)), (-1, 96.4, 4, (0.95, 0.95, 0.72)), (1, 87.0, -3, (1.2, 1.25, 1.8)),
+    (-1, 111.0, 3, (1.0, 1.05, 1.05)), (-1, 126.6, -4, (0.8, 0.75, 0.8)), (1, 119.0, 4, (1.2, 1.15, 1.5)),
+    (-1, 146.5, 3, (1.05, 1.15, 1.2)), (1, 150.0, -3, (1.1, 1.2, 1.4)),
+    (0, -9.0, 84, (0.8, 0.62, 1.05)), (0, LENGTH + 4.4, 93, (1.0, 0.6, 1.1)),
 )
-TRACK = 20.0  # o comprimento de um pedaço de trilho
-TRACKS = tuple(-14.0 + TRACK * k for k in range(10))  # do que some na areia, na frente, ao que some atrás
+TRACK, TRACK_SCALE = 19.9, 0.995  # o comprimento de um pedaço de trilho (o modelo tem 20): os dez vão da calçada da travessa à divisa com a zona 4
+TRACKS = tuple(-CLEAR["front"] + TRACK * (k + 0.5) for k in range(10))
 
 
 def at(x, y, z):
@@ -187,13 +193,13 @@ def build_loco(folder):
     block(loco, "Deck", 0, 3.3, c - 4.4, (10.0, 0.6, 20.6), WINE)
     block(loco, "Under", 0, 1.4, c - 3.2, (8.2, 3.1, 18.2), IRON)
     block(loco, "Catcher", 0, 1.4, c - 15.2, (8.4, 2.6, 3.4), WINE)
-    block(loco, "CabFloor", 0, FLOOR - 0.35, mid, (2 * OUT, 0.7, half), WOOD)
-    block(loco, "CabRoof", 0, WALL + 0.9, mid, (2 * OUT + 1.0, 0.9, half + 1.4), WINE)
-    block(loco, "CabFront", 0, (FLOOR + WALL) / 2 + 0.2, c + CAB0 + 0.2, (2 * OUT - 0.2, WALL - FLOOR + 0.4, 0.4), CREAM)
+    block(loco, "Baixo_Cabine", 0, FLOOR - 0.35, mid, (2 * OUT, 0.7, half), WOOD)
+    block(loco, "Casca_Teto", 0, WALL + 0.9, mid, (2 * OUT + 1.0, 0.9, half + 1.4), WINE)
+    block(loco, "Casca_Frente", 0, (FLOOR + WALL) / 2 + 0.2, c + CAB0 + 0.2, (2 * OUT - 0.2, WALL - FLOOR + 0.4, 0.4), CREAM)
     for s in (-1, 1):
         for z in (CAB0 + 0.35, STEP0 + 0.1, STEP1 - 0.1, CAB1 - 0.35):
-            block(loco, "CabPost", s * (OUT - 0.25), (FLOOR + WALL) / 2 + 0.2, c + z, (0.5, WALL - FLOOR + 0.4, 0.6), CREAM)
-        block(loco, "CabSide", s * (OUT - 0.25), FLOOR + 1.75, c + (CAB0 + STEP0) / 2 + 0.2, (0.36, 3.4, STEP0 - CAB0 - 0.8), GREEN)
+            block(loco, "Casca_Coluna", s * (OUT - 0.25), (FLOOR + WALL) / 2 + 0.2, c + z, (0.5, WALL - FLOOR + 0.4, 0.6), CREAM)
+        block(loco, "Casca_Lado", s * (OUT - 0.25), FLOOR + 1.75, c + (CAB0 + STEP0) / 2 + 0.2, (0.36, 3.4, STEP0 - CAB0 - 0.8), GREEN)
         block(loco, "Step", s * (OUT + 1.35), 0.6, c + (STEP0 + STEP1) / 2, (2.7, 1.2, STEP1 - STEP0), PLANK)
     put(loco, "TremLoco", 0, 0, c, alphas={"NomeEn": 1.0})
 
@@ -222,26 +228,26 @@ def build_car(folder, i):
     z0, z1 = z - CAR / 2, z + CAR / 2
     closed = name in LOOK
     side_door = name == "TremRestaurante"
-    block(car, "Floor", 0, FLOOR - 0.3, z, (2 * OUT, 0.6, CAR), WOOD)
+    block(car, "Baixo_Piso", 0, FLOOR - 0.3, z, (2 * OUT, 0.6, CAR), WOOD)
     for s in (-1, 1):
         for k in (-1, 1):
-            block(car, "Bogie", s * (OUT - 0.9), 0.55, z + k * (CAR / 2 - 5.4), (0.8, 1.6, 6.4), IRON)
+            block(car, "Baixo_Truque", s * (OUT - 0.9), 0.55, z + k * (CAR / 2 - 5.4), (0.8, 1.6, 6.4), IRON)
     if closed:
         wall, band, roof = LOOK[name]
-        block(car, "Roof", 0, WALL + 0.75, z, (2 * OUT + 1.1, 1.0, CAR + 1.0), roof)
-        block(car, "RoofTop", 0, WALL + 1.6, z, (2 * OUT - 2.4, 0.7, CAR + 0.8), roof)
+        block(car, "Casca_Teto", 0, WALL + 0.75, z, (2 * OUT + 1.1, 1.0, CAR + 1.0), roof)
+        block(car, "Casca_Cume", 0, WALL + 1.6, z, (2 * OUT - 2.4, 0.7, CAR + 0.8), roof)
         for s in (-1, 1):
             x = s * (OUT - 0.25)
-            block(car, "Band", x, 10.0, z, (0.5, 1.8, CAR - 0.1), band)
+            block(car, "Casca_Faixa", x, 10.0, z, (0.5, 1.8, CAR - 0.1), band)
             spans = ((z0 + 0.1, z + SIDE0 - 0.3), (z + SIDE1 + 0.3, z1 - 0.1)) if side_door and s < 0 else ((z0 + 0.1, z1 - 0.1),)
             for a, b in spans:
-                block(car, "Skirt", x, (FLOOR + 5.2) / 2, (a + b) / 2, (0.46, 5.2 - FLOOR, b - a), wall)
+                block(car, "Casca_Saia", x, (FLOOR + 5.2) / 2, (a + b) / 2, (0.46, 5.2 - FLOOR, b - a), wall)
             posts = [z0 + 1.6, z1 - 1.6] + ([z - 3.6, z + 3.6] if side_door and s < 0 else [z])
             for p in posts:
-                block(car, "Pier", x, 7.15, p, (0.42, 4.1, 2.6 if p != z else 9.0), wall)
+                block(car, "Casca_Pilar", x, 7.15, p, (0.42, 4.1, 2.6 if p != z else 9.0), wall)
         for q in (z0 + 0.2, z1 - 0.2):
             for s in (-1, 1):
-                block(car, "End", s * (DOOR_W / 2 + (OUT - DOOR_W / 2) / 2 - 0.1), (FLOOR + 9.0) / 2, q, (OUT - DOOR_W / 2 - 0.4, 9.0 - FLOOR, 0.36), wall)
+                block(car, "Casca_Ponta", s * (DOOR_W / 2 + (OUT - DOOR_W / 2) / 2 - 0.1), (FLOOR + 9.0) / 2, q, (OUT - DOOR_W / 2 - 0.4, 9.0 - FLOOR, 0.36), wall)
     else:
         for s in (-1, 1):
             block(car, "Rail", s * (OUT - 0.3), FLOOR + 1.75, z, (0.4, 3.3, CAR), PLANK)
@@ -279,10 +285,10 @@ def build_car(folder, i):
         for x0, x1, a, b, h in FURNITURE[name]:
             block(room, "Block", (x0 + x1) / 2, FLOOR + h * 0.45, z + (a + b) / 2, (x1 - x0 - 0.3, h * 0.9, b - a - 0.3), band)
         block(room, "Rug", 0, FLOOR + 0.06, z, (3.4, 0.12, CAR - 2.0), roof)
-        spot = put(room, INSIDE[i - 1], 0, 0, z, alphas=interiors.GLASS_ALPHA)
+        spot = put(room, INSIDE[i - 1], 0, 0, z, alphas={**interiors.GLASS_ALPHA, "Bulbo": 0.55})  # o bulbo não é Vidro: não some com a janela
         for q in (-7.4, 7.4):  # as duas lâmpadas do teto: a tela pisca quando o trem acorda
-            lamp = Inst("Attachment", "Lampada", CFrame=CF(0, 10.2, q))
-            decor.light(lamp, (255, 214, 150), 17.0, 0.9)
+            lamp = Inst("Attachment", "Lampada", CFrame=CF(0, 9.8, q))
+            decor.light(lamp, LAMP["color"], LAMP["range"], LAMP["brightness"])
             spot.add(lamp)
     return car
 
@@ -322,7 +328,8 @@ def build_extras(folder):
     x, y, z = M["farol"]
     eye = Inst("Model", "Farol")
     folder.add(eye)
-    decor.B(eye, "Lamp", *at(x, y, c + z + 0.6), 3.0, (255, 236, 176), exact=True, shadow=False)
+    decor.B(eye, "Lente", *at(x, y, c + z + 0.6), 3.0, (255, 236, 176), exact=True, shadow=False)
+    decor.B(eye, "Palpebra", *at(x, y + 0.75, c + z + 0.75), 3.1, GREEN, exact=True, shadow=False)
     put(eye, "TremPalpebra", x, y, c + z, parts={"Palpebra": ((0, 0, 0), (1, 0, 0))})
     x, y, z = M["chamine"]
     cap = Inst("Model", "Touca")
@@ -333,8 +340,8 @@ def build_extras(folder):
     x, y, z = M["tatu"]
     boss = Inst("Model", "Tatu")
     folder.add(boss)
-    decor.B(boss, "Body", *at(x + 0.6, y + 1.4, c + z), 3.0, (52, 78, 150), exact=True, shadow=False)
-    decor.B(boss, "Head", *at(x + 0.2, y + 3.4, c + z), 2.4, (176, 136, 112), exact=True, shadow=False)
+    decor.B(boss, "Corpo", *at(x + 0.6, y + 1.4, c + z), 3.0, (52, 78, 150), exact=True, shadow=False)
+    decor.B(boss, "Cabeca", *at(x + 0.2, y + 3.4, c + z), 2.4, (176, 136, 112), exact=True, shadow=False)
     put(boss, "TremTatu", x, y, c + z, turn=90.0, alphas={"Bolha": 0.45})
 
     dots = Inst("Model", "Pontos")
@@ -356,13 +363,13 @@ def build_ground(folder):
         folder.add(rail)
         for s in (-1, 1):
             block(rail, "Rail", s * 4.1, 0.3, z, (0.5, 0.5, TRACK - 0.02 * (k % 2)), IRON)
-        put(rail, "TremTrilho", 0, 0, z)
-    for x, z, turn, scale in DUNES:
+        put(rail, "TremTrilho", 0, 0, z, scale=(1.0, 1.0, TRACK_SCALE))
+    for side, z, turn, scale in DUNES:
         dune = Inst("Model", "Duna")
         folder.add(dune)
         d = 6.4 * scale[1]
-        decor.B(dune, "Sand", *at(x, -0.3 * d, z), d, SAND, exact=True, shadow=False)
-        put(dune, "TremDuna", x, 0, z, turn=turn, scale=scale)
+        decor.B(dune, "Sand", *at(side * (CREST + 0.8), -0.34 * d, z), d, SAND, exact=True, shadow=False)
+        put(dune, "TremDuna", side * CREST, 0, z, turn=turn + (180 if side > 0 else 0), scale=scale)
 
 
 def build(m):

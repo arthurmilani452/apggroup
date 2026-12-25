@@ -4,7 +4,7 @@
 	  - Config.Police com os números do plano;
 	  - ZoneAt: 0 na praça, nas bases e no mar de trás; 1 a ActiveZones pela faixa em X, com |z| <= Config.Terrain.Edge.Side (o mundo todo entre os muros);
 	  - Safe: praça e tudo com ZoneAt == 0; a calçada da zona 3 não é segura;
-	  - LevelToEscape (C-1): nível de esteira que passa a velocidade da polícia: 7, 21, 34 e 47 nas zonas 2 a 5;
+	  - LevelToEscape (C-1): nível de esteira que passa a velocidade da polícia: 7, 21, 34 e 47 nas zonas 2 a 5 (e 61 na 6, que abre depois);
 	  - Pick: tutorial, lugar seguro, agressor, alarme, mais perto, fora da zona e alvo mantido;
 	  - GiveUp (15 s) e Reinforce (a zona e 1 livre da vizinha, a de baixo primeiro).
 ]]
@@ -20,7 +20,8 @@ return function(t)
 	t.eq(P.PerZone[4], 2, "PerZone 4"); t.eq(P.PerZone[5], 2, "PerZone 5")
 	t.check(P.PerZone[1] == nil, "nenhum policial na zona 1 (tutorial)")
 	t.eq(P.Max, 8, "Max")
-	t.eq(P.Speed[2], 13, "Speed 2"); t.eq(P.Speed[3], 15, "Speed 3"); t.eq(P.Speed[4], 17, "Speed 4"); t.eq(P.Speed[5], 19, "Speed 5")
+	t.eq(P.Speed[2], 14, "Speed 2"); t.eq(P.Speed[3], 18, "Speed 3"); t.eq(P.Speed[4], 22, "Speed 4"); t.eq(P.Speed[5], 26, "Speed 5")
+	t.eq(P.Speed[6], 30, "Speed 6: a zona 6 abre depois"); t.check(P.PerZone[6] == nil, "e ainda não tem policial lá")
 	t.eq(P.Cooldown, 1.2, "Cooldown")
 	-- a briga: com a arma da zona, o policial cai com poucas pancadas; e ele deixa a pessoa (fôlego sem melhoria) tonta com poucas também
 	local breath = Config.Upgrades.Stamina.Base
@@ -31,9 +32,10 @@ return function(t)
 		t.check(math.ceil(R.Health(zone) / Config.Weapons.Soco.Damage) <= 16, ("zona %d: nem no soco vira novela"):format(zone))
 	end
 	t.eq(P.Health[1], nil, "zona 1 não tem policial")
-	t.eq(P.ChaseRadius, 50, "ChaseRadius"); t.eq(P.Near, 8, "Near"); t.eq(P.GiveUpAfter, 15, "GiveUpAfter")
+	t.eq(P.ChaseRadius, 60, "ChaseRadius"); t.eq(P.Near, 10, "Near"); t.eq(P.GiveUpAfter, 15, "GiveUpAfter")
 	t.eq(P.DownTime, 20, "DownTime"); t.eq(P.Reinforce, 1, "Reinforce"); t.eq(P.WakeCheck, 2, "WakeCheck")
-	t.eq(R.Speed(4), 17, "Speed(4)")
+	t.eq(R.Speed(4), 22, "Speed(4)")
+	t.check(P.Reach > Config.GuardAI.AttackReach and P.Reach < P.Near, "o cassetete alcança um pouco mais que a mão do segurança: na corrida nova, 0,2 s são 5 studs")
 
 	-- zona
 	local start = M.AvenueStartX
@@ -64,7 +66,8 @@ return function(t)
 	t.eq(R.LevelToEscape(3), 21, "esteira para fugir da zona 3")
 	t.eq(R.LevelToEscape(4), 34, "esteira para fugir da zona 4")
 	t.eq(R.LevelToEscape(5), 47, "esteira para fugir da zona 5")
-	for z = 2, 5 do
+	t.eq(R.LevelToEscape(6), 61, "esteira para fugir da zona 6, quando ela abrir")
+	for z = 2, 6 do
 		local L = R.LevelToEscape(z)
 		local T = Config.Treadmill
 		t.check(Config.Carry.SpeedMult * (T.Base + T.Per * L) > R.Speed(z), "no nível " .. L .. " passa a polícia da zona " .. z)

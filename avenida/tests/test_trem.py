@@ -20,7 +20,7 @@ from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _pro
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
 STATS = os.path.join(HERE, "..", "art", "blender", "out", "models.json")
 # o enfeite que estava no terreno, e nada além dele: (nome, x, z)
-GONE = [("Rock", 480, -118), ("Rock", 606, -120), ("Tumbleweed", 506, -101), ("Tumbleweed", 517, -117)]
+GONE = [("Rock", 600, -129), ("Rock", 726, -131), ("Tumbleweed", 625, -112), ("Tumbleweed", 637, -128)]
 QUOTA = {"TremLoco": 6000, "TremCorreio": 3500, "TremRestaurante": 3500, "TremLeito": 3500, "TremCarga": 3500, "TremTatu": 2500, "TremTrilho": 800}
 MOVING = 900  # âncora que se mexe: leve
 
@@ -106,6 +106,38 @@ def test_nothing_else_stands_on_the_lot(mapa):
             if max(size) < 60 and pos[1] + size[1] / 2 > 0.6 and abs(_local(pos)[0]) < 7.5 and -3 < _local(pos)[2] < trem.LENGTH + 3:
                 bad.append((_name(p), [round(v, 1) for v in pos]))
     assert bad == [], bad[:10]
+
+
+def test_the_train_fits_between_the_side_street_and_the_next_zone(mapa):
+    """O trilho começa na beira da calçada da travessa do Deserto e acaba antes da divisa com a zona 4: nada do trem pisa no que é dos outros."""
+    import travessas
+
+    street = travessas.TRAVESSAS[3]
+    first, last = street["x"] + travessas.MOUTH, common.MAP["AvenueStartX"] + 3 * common.MAP["ZoneLength"]
+    assert trem.ORIGIN["ry"] == 90.0, "a conta abaixo é ao longo do X"
+    for p in _walk(mapa[1]):
+        if p.get("class") in PART_CLASSES:
+            r, half = _turn(p), [v / 2 for v in _size(p)]
+            reach = sum(abs(r[0][j]) * half[j] for j in range(3))
+            x = _pos(p)[0]
+            assert first <= x - reach and x + reach <= last, (_name(p), round(x - reach, 2), round(x + reach, 2))
+    # e os modelos também (a areia e os trilhos passam da caixa em blocos)
+    with open(STATS, encoding="utf-8") as f:
+        stats = {r["name"]: r for r in json.load(f)}
+    common.reset()
+    trem.build(common.Inst("Folder", "Map"))
+    rows = list(common.ANCHORS)
+    common.reset()
+    assert len(rows) > 30
+    for name, (x, _, _), ry, scale in rows:
+        stretch, turn = scale if isinstance(scale, (tuple, list)) else (scale,) * 3, math.radians(ry)
+        low, high = stats[name]["min"], stats[name]["max"]
+        ends = [x + a * stretch[0] * math.cos(turn) + c * stretch[2] * math.sin(turn) for a in (low[0], high[0]) for c in (low[2], high[2])]
+        assert first <= min(ends) and max(ends) <= last, (name, round(min(ends), 2), round(max(ends), 2))
+    # a pracinha do fim da travessa fica inteira livre
+    for z in trem.TRACKS:
+        px, _, pz = trem.at(0, 0, z - trem.TRACK / 2)
+        assert math.dist((px, pz - 6.3), (street["x"], -street["ends"][-1])) > travessas.SQUARE["ring"][0]
 
 
 def test_one_origin_moves_the_whole_train(monkeypatch):

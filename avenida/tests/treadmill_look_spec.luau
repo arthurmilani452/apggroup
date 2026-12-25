@@ -148,6 +148,26 @@ return function(t: any)
 		T.near(Look.Arrows(0)[1].alpha, 1, 1e-6)
 	end)
 
+	T.test("treadmill look: a lona e as pernas correm mais a cada nível, sem virar um borrão", function()
+		local Rules = t.require("ReplicatedStorage/Shared/TreadmillRules")
+		local last = 0
+		for level = 0, Config.Treadmill.MaxLevel do
+			local roll = Look.Roll(Rules.Speed(level))
+			T.ok(roll > last, "o nível " .. level .. " rola mais que o anterior")
+			last = roll
+		end
+		T.eq(Look.Roll(Config.Treadmill.Base), Config.Treadmill.Base) -- sem treino, a lona anda como a pessoa
+		T.ok(last / Config.Treadmill.Base <= 2.1, "no nível mais alto as pernas não passam de 2,1 vezes: " .. last / Config.Treadmill.Base)
+		-- de um quadro para o outro (60 por segundo) a seta anda menos de 40% do vão até a próxima: senão o olho a vê rolar para o outro lado
+		local gap = (belt.X1 - belt.X0 - 2 * FX.ArrowEdge) / FX.Arrows
+		T.ok(last / 60 < gap * 0.4, "seta anda " .. last / 60 .. " por quadro, o vão é " .. gap)
+		T.eq(Look.Roll(500), Look.Roll(1e6)) -- com o turbo pago e o que mais vier, há um teto
+		T.ok(Look.Roll(500) / 60 < gap * 0.45, "nem no teto")
+		T.eq(Look.Roll(0), 0)
+		T.eq(Look.Roll(-3), 0)
+		T.eq(Look.Roll(0 / 0), 0)
+	end)
+
 	T.test("treadmill look: solto ou para o painel, corre; para o lado e para trás, sai andando", function()
 		T.eq(Look.Wish(0, 0), "Rest")
 		T.eq(Look.Wish(FX.Rest - 0.01, -1), "Rest") -- o dedo encostado no direcional sem empurrar
