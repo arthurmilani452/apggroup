@@ -109,7 +109,7 @@ return function(t)
 		{ name = "Mansao", x = 450, z = -60, size = 48.5, attrs = { Model3D = "Mansao" } },
 		{ name = "Guindaste", x = 440, z = 60, size = 70.8, attrs = { Model3D = "Guindaste" } },
 		{ name = "Montanha", x = 1500, z = 300, size = 333, attrs = { Model3D = "MontanhaNeve1" } },
-		{ name = "RodaGigante", x = 900, z = 0, size = 60, attrs = { Model3D = "RodaGigante", Pivot_Roda = true } },
+		{ name = "RodaFrutas", x = 900, z = 0, size = 60, attrs = { Model3D = "RodaFrutas", Pivot_Roda = true } },
 		{ name = "SemModelo", x = 10, z = 0, size = nil, attrs = {} },
 	}
 	local hiddenNow = {}
@@ -123,7 +123,7 @@ return function(t)
 	t.check(hiddenNow.Mansao, "a mansão (48,5 de tamanho, abaixo de 300 / SizeFactor) a 454 some")
 	t.check(not hiddenNow.Guindaste, "o guindaste (70,8 de tamanho) a 444 aparece")
 	t.check(not hiddenNow.Montanha, "a montanha longe aparece")
-	t.check(not hiddenNow.RodaGigante, "a roda-gigante (peça que se mexe) nunca some")
+	t.check(not hiddenNow.RodaFrutas, "a roda-gigante (peça que se mexe) nunca some")
 	t.check(not hiddenNow.SemModelo, "o que não é âncora não entra")
 
 	-- o miúdo das esteiras e das máquinas (Perto_): some a partir de Far, com folga para não piscar na beira; nos gráficos leves, antes

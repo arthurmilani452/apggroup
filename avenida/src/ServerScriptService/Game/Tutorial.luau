@@ -5,7 +5,7 @@
 	  2 Segure E no caixa    -> "RegisterDone" (o roubo terminou: o malote está nas costas)
 	  3 Leve para casa!      -> "Delivered" (primeira entrega)
 	  4 Melhore a farm       -> "Bought" com kind "Farm" (Farm >= Config.Tutorial.FarmLevel)
-	  5 Compre o Chinelo     -> "Bought" com kind "Weapon" e id "Chinelo" (ou já tem)
+	  5 Compre o Chinelo     -> "Bought" com kind "Weapon" (o Chinelo ou qualquer outra) ou a entrega Config.Tutorial.Enough (StartRules.Armed)
 	O atributo `Tutorial` do jogador espelha o valor (a tela lê no título); a tela recebe Event("Tutorial", {step}).
 	Quem já fez as coisas pula os passos cumpridos (ex.: Farm >= 2 pula o 4).
 	  Tutorial.Step(player): number        - passo atual (1..6; jogador novo = 1)
@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local StartRules = require(ReplicatedStorage.Shared.StartRules)
 local GameFolder = script.Parent
 local Registry = require(GameFolder.Registry)
 
@@ -51,7 +52,7 @@ local function met(data: any, step: number): boolean
 	elseif step == 4 then
 		return (tonumber(data.Farm) or 1) >= T.FarmLevel
 	elseif step == 5 then
-		return type(data.Weapons) == "table" and data.Weapons[T.WeaponId] ~= nil
+		return StartRules.Armed(data)
 	end
 	return false
 end

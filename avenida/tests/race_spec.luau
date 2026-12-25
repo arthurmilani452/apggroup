@@ -38,16 +38,21 @@ return function(t)
 	-- os três eventos do relógio, com tudo que cada um põe na tela: o aviso, a duração e a sobra. Os números vêm do Config
 	part("a corrida, o clima maluco e o carro-forte nunca se encostam", function()
 		local F, W = Config.Armored, Config.Clima
-		-- quanto o carro-forte fica na rua, do portão até sumir (a viagem inteira, passo a passo, sem ninguém na frente)
-		local run, trip = A.New(0), 0
-		repeat
-			trip += 0.1
-		until A.Tick(run, 0.1, trip, nil) == "gone" or trip > 400
-		t.check(trip < 260, "o carro-forte some: " .. trip)
+		-- quanto o carro-forte fica na rua, do portão até sumir (a viagem inteira, passo a passo)
+		local function trip(gap: number?): number
+			local run, now = A.New(0), 0
+			repeat
+				now += 0.1
+			until A.Tick(run, 0.1, now, gap) == "gone" or now > 700
+			return now
+		end
+		-- com alguém na frente dele o caminho inteiro, ele ainda some antes de a perua chegar: ninguém segura o carro-forte até a largada
+		t.check(trip(3) <= F.Out, "o teto do carro-forte: " .. trip(3))
+		t.check(F.Offset + F.Out + 20 <= C.Offset, "20 s de folga")
 		local spans = {
 			{ "corrida", C.Offset - C.Card, C.Offset + C.Line + C.Count + C.Limit + C.Podium.Wait + C.Podium.Time + C.Fold },
 			{ "clima", W.Offset - W.Warn, W.Offset + W.Long },
-			{ "carro-forte", F.Offset - F.Warn, F.Offset + trip },
+			{ "carro-forte", F.Offset - F.Warn, F.Offset + trip(nil) },
 		}
 		t.eq(spans[1][3], C.Offset + R.Long(), "o Long conta tudo: a cena, o 3, 2, 1, os 90 s, o pódio e o murchar")
 		for i, one in spans do
@@ -199,6 +204,20 @@ return function(t)
 		t.eq(press(go - 0.2), "early")
 		t.eq(press(go + 0.3), "late")
 		t.eq(press(go + 0.1, go + 2), "late", "aviso que chega tarde demais não vale: ninguém volta no tempo")
+		-- numa rede boa o aviso chega em C.Dash.Lag; no celular lento vale o ping que o servidor mede (nunca o que a tela diz), até C.Dash.Most
+		local function lag(late: number, ping: number?): string?
+			return R.Push(R.New(20, go, C.From, 0, go - 3), go + 0.1, go + 0.1 + late, ping)
+		end
+		t.eq(C.Dash.Lag, 0.25)
+		t.eq(lag(0.24), "hit")
+		t.eq(lag(0.3), "late", "sem ping medido, a folga é a da rede boa")
+		t.eq(lag(0.3, 0.05), "late", "ping bom não explica aviso atrasado")
+		t.eq(lag(0.45, 0.4), "hit", "celular lento não perde a arrancada")
+		t.eq(lag(0.6, 5), "hit")
+		t.eq(lag(C.Dash.Most + 0.05, 5), "late", "nem com a pior rede passa disso")
+		for _, bad in { 0 / 0, math.huge, -3, "x" } :: { any } do
+			t.eq(lag(0.3, bad), "late", "ping estranho não vale nada")
+		end
 		t.eq(press(go + 0.1, go - 1), "late", "nem do futuro")
 		t.eq(press(0 / 0), "late")
 		local _, r = press(go)
@@ -387,6 +406,45 @@ return function(t)
 		-- lugar que não é número (o personagem sumiu no meio) não quebra nem dá prêmio
 		R.See(lag, 0 / 0, 0, go + 4.1, {})
 		t.check(lag.Out == nil and lag.Time == nil and lag.X == lag.X)
+	end)
+
+	part("a perua levou, e uma posição antiga ainda chega do aparelho da pessoa: não é trapaça", function()
+		local start = BASE + 450
+		local go = R.Go(start)
+		local x, z = R.Spot(1, 1)
+		-- quem estava na praça, numa loja ou no meio da rua, com a rede de um celular bom e a de um ruim
+		for _, old in { -60, 0, 62, 600, 1100, 1190 } do
+			for _, slow in { 0.1, 0.5, 1.5, 3 } do
+				local r = R.New(20, go, x, z, R.From(start, go))
+				local now, at = start, x
+				while now < R.Over(start) and not r.Time and not r.Out do
+					now += C.Check
+					at -= if now > go then 20 * math.min(C.Check, now - go) else 0
+					R.See(r, if now - start <= slow then old else at, z, now, {})
+				end
+				t.eq(r.Out, nil, string.format("estava em %d, %.1f s de atraso", old, slow))
+				near(r.Time or 0, (LONG + C.Grid.Behind) / 20, 0.11, "e o tempo é o de sempre")
+				t.check(#r.Splits == #R.Marks() and r.Splits[1] > 5, "as passagens também")
+			end
+		end
+		-- quem sai depois dos outros: a espera dele é maior, a folga também
+		t.check(R.From(start, go + 14) >= start + C.Settle and R.From(start, go + 14) < go + 14, "olha antes da vez dele")
+		t.check(R.From(start, go) >= start + C.Settle and R.From(start, go) < go, "pelo menos a folga da casa")
+		-- a folga não ajuda quem sai antes: na vez dele, longe da linha, está fora
+		local sly = R.New(20, go, x, z, R.From(start, go))
+		R.See(sly, x - 200, z, go - 0.2, {})
+		t.eq(sly.Out, "fast")
+	end)
+
+	part("desistir antes de correr leva a pessoa de volta: a perua não é carona", function()
+		local start = BASE + 450
+		local go = R.Go(start)
+		local r = R.New(16, go, C.From + 4, 0, start)
+		t.eq(R.Back(r), true, "na largada, antes do JÁ!")
+		R.See(r, C.From - 40, 0, go + 3, {})
+		t.eq(R.Back(r), true, "logo depois do JÁ! também")
+		R.See(r, C.From - LONG * C.Prize.JoinPart - 1, 0, go + 40, {})
+		t.eq(R.Back(r), false, "quem já correu de verdade fica onde chegou com as próprias pernas")
 	end)
 
 	part("a ordem é a de quem cruza primeiro; empate, a de quem correu mais rápido", function()

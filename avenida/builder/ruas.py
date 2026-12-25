@@ -84,7 +84,7 @@ SWAY = dict(Bandeirinhas=3.0, VaralRoupa="Roupa:9")  # graus (a Vida no mapa bal
 
 LAUNDRY = dict(half=4.0, top=4.7)  # o varal de roupa: meia distância entre os paus e a altura da corda
 # As peças únicas: (modelo, zona, lado, x, z, giro a mais em graus, escala). A frente (-Z do modelo) olha a pista.
-PHONE_Z = 26.4  # a faixa de serviço da calçada (travessas.SERVICE)
+PHONE_Z = 26.1  # a faixa de serviço da calçada (travessas.SERVICE), com a cúpula fora do caminho dos pedestres
 ONES = (
     ("Orelhao", 1, 1, 101.0, PHONE_Z, 0.0, 1.0),
     ("VaralRoupa", 1, -1, 178.5, 40.0, 0.0, 1.1),
@@ -310,6 +310,14 @@ def tree_blocks(m, model, x, z, y0, s):
     if model == "ArvoreRedonda":
         C(m, "Trunk", x, y0 + 2.5 * s, z, 5.0 * s, 1.3 * s, (110, 76, 48), "Wood", **kw)
         B(m, "Leaves", x, y0 + 7.0 * s, z, 7.4 * s, (84, 182, 68), "LeafyGrass", **kw)
+    elif model == "ArvoreAlta":
+        C(m, "Trunk", x, y0 + 3.8 * s, z, 7.6 * s, 1.2 * s, (132, 88, 54), "Wood", **kw)
+        B(m, "Leaves", x, y0 + 9.4 * s, z, 6.2 * s, (69, 144, 54), "LeafyGrass", **kw)
+        B(m, "Leaves", x, y0 + 12.6 * s, z, 4.4 * s, (84, 176, 66), "LeafyGrass", **kw)
+    elif model == "ArvoreFlorida":
+        C(m, "Trunk", x, y0 + 2.4 * s, z, 4.8 * s, 1.3 * s, (132, 88, 54), "Wood", **kw)
+        B(m, "Leaves", x, y0 + 7.3 * s, z, 8.2 * s, (255, 150, 200), "LeafyGrass", **kw)
+        B(m, "Leaves", x, y0 + 9.3 * s, z, 4.6 * s, (255, 180, 240), "LeafyGrass", **kw)
     elif model == "Coqueiro":
         C(m, "Trunk", x, y0 + 5.0 * s, z, 10.0 * s, 1.0 * s, (176, 128, 80), "Wood", **kw)
         C(m, "Leaves", x, y0 + 10.6 * s, z, 0.9 * s, 9.0 * s, (66, 174, 72), "LeafyGrass", **kw)

@@ -53,11 +53,17 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             # a mala trancada (Malas.py e MalasAchados.py): a câmera da cena chega de pertinho (a MalaBancada antes das malas)
             "MalaBancada": 15, "MalaComum": None, "MalaRara": None, "MalaEpica": None, "MalaLendaria": None, "ZeGazua": None, "Achado": None,
             "Gazua": None,
+            "GatoBandido": 15, "BecoArcade": 15, "PlacaMolhado": None,  # o beco (Beco.py): a pessoa passa do lado
             # atrás das cercas e no horizonte
             "CasinhaBairro": 50, "Mansao": 50, "Predio": 50, "Montanha": 100, "Mesa": 100, "Morro": 100, "Vulcao": 100,
             "TorreHorizonte": 100}
 # o balcão, o piso e o salão das lojas grandes (Salao*.py): por dentro e de pertinho, como o Interior
 DISTANCE |= {part + shop: 15 for shop in ("Eletronicos", "Joalheria", "Quiosque") for part in ("Balcao", "Piso", "Salao")}
+# ---- o Banco Cofrão por dentro (CofraoDentro.py): a porta passa rente à câmera na cena do assalto e as pilhas se pegam na mão; o resto é de
+# pertinho, como as lojas
+DISTANCE |= {"CofraoPorta": None, "CofraoFuradeira": None, "CofraoPilha": None, "CofraoSaguao": 15, "CofraoSala": 15, "CofraoMontanha": 15,
+             "CofraoParede": 15, "CofraoTubo": 15, "CofraoRelogio": 15}
+# ---- fim do Banco Cofrão por dentro
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 
