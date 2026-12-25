@@ -313,14 +313,14 @@ def test_neon_manholes_steam(mapa):
 # ---------------------------------------------------------------------------- barraquinhas
 
 def test_food_stalls_off_the_paths(mapa):
-    """4 barraquinhas de lanche (BarracaLanche) na Cidade Neon, viradas para a pista, logo depois da calçada (desde 25/12 uma delas mora no
-    beco do Arcade, virada para a travessa: builder/neon_chao.py): só a Hitbox (o
+    """As barraquinhas de lanche (BarracaLanche) da Cidade Neon, viradas para a pista, logo depois da calçada (o gerador põe 4; desde 25/12
+    ficam 2, para haver menos letreiro: uma na calçada e a do beco do Arcade, virada para a travessa: builder/neon_chao.py): só a Hitbox (o
     balcão) colide; a Hitbox fica fora da pista e da calçada (a 1 stud dela), fora da frente das faixas de pedestre (com 2 de
     folga), longe das lojas e dos pilares dos arcos, e não encosta em nada que colide; o letreiro LANCHES é do jogo (a
     chave NEON_SNACKS), Color_Toldo e Color_Neon repintam o toldo e o neon, e Blink pisca o neon."""
     mp, _, _ = mapa
     stalls = _anchors(_zone4(mp), {"BarracaLanche"})
-    assert len(stalls) == neon.STALL_COUNT
+    assert neon.STALL_COUNT == 4 and len(stalls) == 2
     solid = []
     for p in _walk(mp):
         if p.cls in PART_CLASSES and p.props.get("CanCollide", True) is not False and p.name != "Anchor":
