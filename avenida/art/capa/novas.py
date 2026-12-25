@@ -7,6 +7,8 @@ aceso, no fim de tarde. Nada é colado por cima: o nome é o letreiro.
     bash .../bl.sh novas.py entrada pt en    as fotos da tela de carregamento (normal e neve, apagado e aceso)
     ... --estudo                             pequena e com poucas amostras, em CAPA_TMP
 
+Antes, no ambiente: CAPA_MAPA = a pasta dos JSON do tools/preview/export.py (d, n, d_en e n_en) e CAPA_TMP = onde ficam as malhas prontas e a luz crua.
+
 Tudo nas coordenadas do Roblox (Y para cima; a avenida segue o +X). Quem olha para o letreiro olha para o +X, com o +Z na direita.
 """
 import math
