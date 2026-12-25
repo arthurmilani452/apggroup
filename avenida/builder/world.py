@@ -2919,6 +2919,7 @@ def open_map(m, boulevard, decos, pl):
     (x0, x1), (z0, z1), side = (travessas.BANK[k] for k in ("lot", "deep", "side"))
     pl.reserve((x0 + x1) / 2, side * (z0 + z1) / 2, x1 - x0, z1 - z0)
     contas.feche()
+    reseed(PART_SEEDS["boardwalk"])
     for x, side in walks:
         props.boardwalk(beach_deco, x, side * (WALK1 + 0.25), side * (TERRAIN["Shore"] - ground.BEACH_DRY - 0.05))
 

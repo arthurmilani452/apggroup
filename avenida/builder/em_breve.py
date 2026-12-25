@@ -200,7 +200,7 @@ def fill(parent, pl, zone, x0, budget, tris):
     EmBreve com as peças (já em `parent`) e quantas peças em blocos e triângulos gastou. Passou dos `tris` do que o modelo escolhido pesa, o lugar
     leva o tipo mais leve do tema da zona."""
     holder = Inst("Model", "EmBreve")
-    index = lawn._Index()
+    index = lawn._Index(until=x0 + ZL)
     pts = _grid(x0)
     gap = [_nearest(index, x, z) for x, z in pts]  # a folga de cada ponto da grade até o que já existe
     # onde uma peça nova pode cair: a grade, longe da pista, das lojas e do que o mapa já tem
@@ -261,7 +261,7 @@ def fence_sites(parent, pl, zone, budget=60):
     """A cerca de obra colorida na frente do prédio em obra de cada zona (o lado da avenida): 3 cavaletes vermelhos e brancos lado a
     lado e um cone em cada ponta, onde o mapa está livre. Devolve o Model Cerca (já em `parent`) e quantas peças e triângulos gastou."""
     holder = Inst("Model", "EmBreveCerca")
-    index = lawn._Index()
+    index = lawn._Index(until=X0 + zone * ZL)
     spent = weight = 0
     for name, (ax, _, az), _, _ in list(ANCHORS):
         if not name.startswith("PredioObra") or X0 + (zone - 1) * ZL > ax or ax >= X0 + zone * ZL:
