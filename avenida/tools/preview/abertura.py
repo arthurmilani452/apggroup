@@ -5,10 +5,10 @@ Fotos de estudo da cena de abertura (Config.Opening): o mapa da prévia, com a c
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/abertura.py mapa.json <pasta> [quadro:segundo ...]     # sem nada: dois instantes de cada quadro
         [--tamanho=390x844] [--hora=21] [--folha=folha.jpg] [--limpa]
-    --hora = a hora do dia na base (no jogo é a da vez); --folha = junta todas numa folha só; --limpa = sem as palavras por cima
+    --hora = outra hora do dia (a do jogo é a do Config.Opening.Clock); --folha = junta todas numa folha só; --limpa = sem nada por cima
 
 É ESTUDO DE COMPOSIÇÃO: os bonecos são de peças redondas (no jogo é o próprio avatar de quem joga, de máscara, e os policiais do mapa), a luz é
-a da prévia e as palavras são desenhadas por cima. As contas são as do jogo (abertura.luau lê o OpeningRules e o Config; as poses são as do
+a da prévia e a legenda, as faixas e o nome do dono são desenhados por cima. As contas são as do jogo (abertura.luau lê o OpeningRules e o Config; as poses são as do
 BodyClips). A prova é no Roblox.
 """
 import json
@@ -25,9 +25,9 @@ AVENIDA = os.path.abspath(os.path.join(HERE, "..", ".."))
 ROOT = os.path.dirname(AVENIDA)
 LUNE = os.path.expanduser("~/.local/bin/lune")
 FONT = os.path.join(AVENIDA, "art", "capa", "Bangers-Regular.ttf")  # parente da LuckiestGuy do jogo, que é do Roblox
+TEXT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"  # a legenda, no lugar da FredokaOne do jogo
 
-SHOTS = ["1:0.6", "1:1.4", "2:0.7", "2:1.7", "3:0.45", "3:1.6", "4:0.6", "4:1.75", "5:0.5", "5:1.75", "6:1.6", "6:3.45"]
-WORDS = {"OPENING_ROB": "ROUBE!", "OPENING_RUN": "FUJA!"}
+SHOTS = ["1:0", "1:1.2", "2:0.7", "2:1.6", "3:0.7", "3:1.5", "4:0.6", "4:1.6", "5:0.6", "5:2.5", "6:0.5", "6:1.9", "7:1.35", "7:3.05"]
 SKIN, SHOE, INK, WHITE = "F0C088", "3A2A28", "14182C", "FFFFFF"
 HIP = 3.1  # do chão ao meio do boneco R15 padrão
 ROBBER = dict(shirt="F4F1E6", pants="3B3F5E", stripe="2B2F4A")
@@ -252,15 +252,6 @@ def overlay(photo, f, frame, sign):
                 edge = max(0, 1 - i / 10, 1 - (63 - i) / 10, 1 - j / 13, 1 - (63 - j) / 13)
                 glow.putpixel((i, j), int(150 * min(1, edge)))
         layer.paste(Image.new("RGBA", photo.size, (255, 40, 40, 255)), (0, 0), glow.resize(photo.size, Image.BILINEAR))
-    if f.get("verb"):
-        burst = Image.open(os.path.join(AVENIDA, "art", "kit", "kit_estouro.png")).convert("RGBA")
-        bw = int(330 * k)
-        burst = burst.resize((bw, int(burst.height * bw / burst.width)), Image.LANCZOS)
-        tag = Image.new("RGBA", (bw, burst.height), (0, 0, 0, 0))
-        tag.alpha_composite(burst)
-        word(ImageDraw.Draw(tag), WORDS[f["verb"]], bw / 2, burst.height / 2, 78 * k)
-        tag = tag.rotate(4, resample=Image.BICUBIC, expand=True)
-        layer.alpha_composite(tag, (int(w / 2 - tag.width / 2), int(h * FIX["wordY"] - tag.height / 2)))
     if f["base"]:  # o nome do dono na moldura de neon (o WorldSigns põe no jogo)
         x, y = project(photo, frame, sign)
         if 0 < y < h:
@@ -269,18 +260,10 @@ def overlay(photo, f, frame, sign):
     bar = int(h * FIX["bar"])
     draw.rectangle((0, 0, w, bar), fill=(0, 0, 0, 255))
     draw.rectangle((0, h - bar, w, h), fill=(0, 0, 0, 255))
-    if f["logo"]:  # o logo do título no lugar em que o Cutscenes o põe: menor (Mark), logo abaixo da faixa, com a frase embaixo
+    if f.get("caption"):  # a legenda, logo acima da faixa de baixo
         S = FIX["scale"]
-        s = FIX["mark"]["Wide" if w > h else "Tall"] * min(S["Max"], max(S["Min"], min(w / S["RefW"], h / S["RefH"])))
-        mark = Image.new("RGBA", (int(760 * s), int(400 * s)), (0, 0, 0, 0))
-        pen = ImageDraw.Draw(mark)
-        # as contas do Config.Cutscenes.Title: ROUBE A à esquerda, em ouro; AVENIDA maior, branca com o lado vermelho
-        for text, x, y, size, fill in (("ROUBE A", 252, 53, 100, "#FFC83D"), ("AVENIDA", 310, 160, 124, "#FF3455"), ("AVENIDA", 310, 166, 124, "#FF3455"),
-                                       ("ESSA É A SUA BASE", 310, 258, 56, "#FFFFFF")):
-            word(pen, text, (x + 70) * s, (y + 60) * s, size * s, fill=fill)
-        pen.text((380 * s, 220 * s), "AVENIDA", font=ImageFont.truetype(FONT, int(124 * s)), fill="#FFFFFF", anchor="mm")
-        mark = mark.rotate(4, resample=Image.BICUBIC)
-        layer.alpha_composite(mark, (int(w / 2 - 380 * s), int(bar + 4 - 60 * s)))
+        size = FIX["caption"]["Size"] * min(S["Max"], max(S["Min"], min(w / S["RefW"], h / S["RefH"])))
+        draw.text((w / 2, h - bar - 6 - size * 0.9), f["caption"], font=ImageFont.truetype(TEXT, int(size * 0.86)), fill="#FFFFFF", anchor="mm", stroke_width=max(1, int(size * 0.08)), stroke_fill="#14102A")
     photo = photo.convert("RGBA")
     photo.alpha_composite(layer)
     return photo.convert("RGB")
@@ -328,7 +311,7 @@ def main(args):
         for ask, f in zip(asks, frames):
             row = frame_of(f, [next(posed) for _ in f["actors"]], sizes, home)
             row["name"] = "%s_%s" % (f["id"], ask.split(":")[1])
-            clock = options.get("--hora") if f["base"] else str(FIX["clock"])
+            clock = options.get("--hora") or str(FIX["clock"])
             groups.setdefault(clock, []).append(row)
             files.append((os.path.join(out, row["name"] + ".png"), f, row))
         for clock, rows in groups.items():

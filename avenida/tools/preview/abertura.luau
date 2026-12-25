@@ -14,7 +14,7 @@ local serde = require("@lune/serde")
 local function shared(name: string): any
 	return luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/" .. name .. ".luau"))()
 end
-local Rules, Config = shared("OpeningRules"), shared("Config")
+local Rules, Config, Strings = shared("OpeningRules"), shared("Config"), shared("Strings")
 local O = Config.Opening
 
 local out = {}
@@ -26,11 +26,11 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		look = Rules.Aim(pos, look, shot.Star, fov, aspect)
 	end
 	local row: any = {
-		id = shot.Id, t = t, pos = pos, look = look, fov = fov, roll = roll, base = shot.Base == true, verb = if t < (shot.Word or O.Word) then shot.Verb else nil,
+		id = shot.Id, t = t, pos = pos, look = look, fov = fov, roll = roll, base = shot.Base == true,
 		alarm = shot.Alarm ~= nil and t >= shot.Alarm, lamps = shot.Lamps, first = math.floor(t / O.Siren) % 2 == 0,
 		actors = {}, props = {}, puffs = Rules.Puffs(shot, t), sparks = Rules.Sparks(shot, t), cash = Rules.Cash(shot, t),
 		lid = if shot.Lid then { Rules.Lid(shot.Lid, t) } else nil, hole = if shot.Lid then shot.Lid.At else nil,
-		logo = shot.Logo ~= nil and t >= shot.Logo[1] and t < shot.Logo[2],
+		caption = if shot.Caption and t >= shot.Caption[1] and t < shot.Caption[2] then Strings.pt.OPENING_BASE else nil,
 	}
 	local swapped = shot.Swap ~= nil and t >= shot.Swap + O.Cover -- daqui em diante é o boneco de verdade: sem a máscara e sem o saco
 	for _, actor in shot.Actors do
@@ -60,5 +60,5 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 	end
 	table.insert(out, row)
 end
-local fixed = { clock = O.Clock, bar = O.Bar, wordY = O.WordY, bag = O.Bag, note = O.Note, fill = O.Fill, glow = O.Glow, mark = O.Mark, scale = Config.UI.Scale }
+local fixed = { clock = O.Clock, bar = O.Bar, bag = O.Bag, note = O.Note, fill = O.Fill, glow = O.Glow, caption = O.Caption, scale = Config.UI.Scale }
 fs.writeFile(process.args[2], serde.encode("json", { fixos = fixed, quadros = out }))

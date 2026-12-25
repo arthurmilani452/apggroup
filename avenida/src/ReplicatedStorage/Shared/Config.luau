@@ -91,7 +91,7 @@ Config.Pistons = {
 -- SERVIDOR DOS TERRENOS (GDD 5, 10)
 ---------------------------------------------------------------------
 Config.Plots = {
-	TitleTimeout = 20, -- espera pelo TitleDone antes de criar o personagem (s)
+	TitleTimeout = 24, -- espera pelo TitleDone antes de criar o personagem (s): passa da hora em que a abertura chega na base
 	TitleDoneRate = 2, -- pedidos TitleDone por segundo por jogador
 	SpawnLift = 3, -- o personagem nasce tantos studs acima do ponto Spawn
 	ReloadDelay = 2, -- se o Humanoid morrer (botão Reset), recria o personagem depois disso (s)
@@ -2263,26 +2263,15 @@ Config.Cutscenes = {
 		CharWait = 10, -- espera o personagem existir para devolver a câmera (s)
 		Watchdog = 1, -- se a câmera ficar Scriptable sem cutscene, devolve a cada tanto (s)
 		OwnGuiPrefix = "Avenida", -- o título esconde só as telas do jogo com este começo de nome (as do Roblox, não)
-		LogoY = 0.31, LogoRotation = -4, PulseEvery = 1.4, PulseAmount = 0.07,
-		Line1 = { X = 0, Y = 0, W = 505, H = 106 }, Line2 = { X = 0, Y = 94, W = 620, H = 132 }, Side = 6, -- as duas linhas do nome e o lado vermelho da de baixo
-		Stamp = { X = 550, Y = 46, W = 138, H = 52, Rotation = 12 }, -- o selo BETA (o centro dele). A tela de carregamento tem os mesmos (carregando_spec)
-		Gold = { 255, 200, 61 },
-		-- os dois voos passam por cima dos arcos das zonas (até 54,7 de altura) e longe dos letreiros gigantes das lojas (test_letreiros.py)
-		-- voo longo (primeira vez, ~9 s): praça -> avenida até o fim -> volta -> desce até o terreno do jogador
-		Long = {
-			{ Pos = { -70, 58, -90 }, Look = { 40, 8, 0 }, Time = 0 },
-			{ Pos = { 300, 60, 0 }, Look = { 640, 14, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
-			{ Pos = { 1180, 60, 0 }, Look = { 1420, 14, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
-			{ Pos = { 920, 100, 80 }, Look = { 220, 6, 0 }, Time = 2.2, Style = "Sine", Dir = "InOut" },
-		},
-		LongLand = { Time = 2.4, Back = 70, Up = 34 }, -- último trecho: até o terreno (recuado e acima, olhando a base)
-		LongNoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } }, -- sem terreno ainda: olha a praça
-		-- voo curto (depois da primeira vez): vai e volta devagar pela avenida atrás do logo
-		Short = {
-			From = { Pos = { 70, 60, -61 }, Look = { 360, 10, 0 } },
-			To = { Pos = { 660, 60, 41 }, Look = { 1100, 10, 0 } },
-			Time = 16,
-		},
+		-- a vista é o primeiro quadro da abertura (a mesma da tela de carregamento): o letreiro aceso. Ela vai até Drift e volta a cada Every s; no
+		-- JOGAR segue o voo daquele quadro, do segundo Dive.From em diante, entrando nele em Dive.Blend s; o corte para o jogo espera pelo menos
+		-- Dive.Least s (ela já passou por baixo do letreiro)
+		Drift = { Pos = { 13, 4.1, -2.2 }, Look = { 46.2, 18.9, 0.5 }, Every = 14 },
+		Dive = { From = 0.75, Blend = 0.25, Least = 0.7 },
+		Play = { Y = 0.87, W = 300, H = 84 }, PulseEvery = 1.4, PulseAmount = 0.05,
+		Beta = { Right = 18, Top = 14, W = 90, H = 28, Size = 20, Clear = 0.25 }, -- no mesmo lugar da tela de carregamento (carregando_spec)
+		-- quem pula a abertura no meio vê a base de cima (recuado e acima dela) até o boneco nascer; sem terreno ainda, a praça
+		Land = { Back = 70, Up = 34 }, NoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } },
 	},
 	-- primeira entrega: gira em volta da casa (Seconds) enquanto o dinheiro cai
 	Orbit = { Seconds = 2, Radius = 36, Height = 24, Turn = 150, LookUp = 3 },
@@ -2474,20 +2463,21 @@ Config.ZoneTitle = {
 }
 
 -- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): a fuga da polícia que passa uma vez, para quem entra
--- pela primeira vez (Tutorial = 0). Rouba a joalheria, foge pela avenida, some no bueiro, sai na frente da própria base e a câmera desce até
--- virar a do jogo, sem corte e sem JOGAR. Tudo só na tela dele, no mapa de verdade.
+-- pela primeira vez (Tutorial = 0). Começa na imagem da tela de carregamento (o letreiro aceso), passa por baixo dele, atravessa a avenida,
+-- rouba a joalheria, foge, some no bueiro, sai na frente da própria base e a câmera dá a volta até virar a do jogo, sem corte e sem JOGAR.
+-- Tudo só na tela dele, no mapa de verdade. O nome do jogo é o próprio letreiro: nada de logo por cima, nem palavra grande, nem clarão.
 -- Prepare = o máximo que espera montar os bonecos (s; ainda debaixo da tela de carregamento); TitleStay = se a cena falhar no meio, o título
 --   de sempre fecha sozinho depois de tanto (s); Late = depois do fim, quanto a última imagem ainda espera o boneco nascer (s);
--- Clock = a hora do dia dos quadros da avenida (na base já é a do jogo: ele passou a noite no esgoto); Bar = as faixas pretas (parte da altura);
---   Flash = o clarão entre dois quadros; Word = quanto a palavra fica (s) e WordY = a altura dela;
+-- Clock = a hora do dia da cena inteira (e do título), e Ease = em quanto tempo a luz volta à hora do jogo depois do fim (s); Bar = as faixas
+--   pretas (parte da altura); Caption = a legenda: o tamanho da letra e quanto leva para entrar e sair (s);
 -- Siren = de quanto em quanto tempo o giroflex troca de lado, e Glow = a luz dele; Fill = a luz que anda com ele na avenida;
 -- Cops = os policiais; Bag = o saco nas costas (tamanho, e o lugar do fundo dele no tronco); Cover = a nuvem da troca cobre o boneco em tanto (s);
 -- Eye = a câmera do Roblox atrás de quem acabou de nascer (Back studs, Up acima do meio do boneco, Tilt graus para baixo): a cena acaba nela.
 -- Shots = os quadros, na ordem:
---   Time (s); Verb = a palavra grande (Word = quanto ela fica neste quadro); Still = o segundo mostrado com "menos movimento" (tudo parado);
+--   Time (s); Still = o segundo mostrado com "menos movimento" (tudo parado); Caption = { de, até }: a hora da legenda ("Essa é a sua base");
 --   Shake = a tremida (studs); Light = em quem a luz da avenida fica (sem ele: no ladrão); Shop = a loja com a porta aberta desde o começo
 --   Base = as posições são do terreno da pessoa (x = direita e -z = a casa, para quem chega pela praça), e não do mundo
---   Join = emenda no quadro anterior sem clarão (a mesma câmera segue andando)
+--   Join = emenda no quadro anterior sem corte (a mesma câmera segue andando)
 --   Camera = { { segundo, posição, alvo, lente, tombo }, ... }, uma curva só; Star = quem não pode sair da tela em pé ({ x, z })
 --   Actors: Path = { segundo, x, y, z, giro? }; Hop = { de, até, altura } no ar; Clips = Shared/BodyClips
 --   Props = os modelos do Blender que entram só na cena: Path com o giro no fim (90 = anda para -X), Turn = o giro que deixa a frente do modelo
@@ -2496,15 +2486,15 @@ Config.ZoneTitle = {
 --   Smoke, Sparks e Cash = a fumaça dos pneus, as faíscas e as notas que caem do saco: Who = de quem saem (as contas no OpeningRules)
 --   Lid = a tampa do bueiro; Beam = o farol do helicóptero: Who e At = de onde sai, Path = por onde o círculo de luz passa, Wide = o raio dele
 --   Wail = o volume da sirene (vezes o de sempre), ou { { segundo, volume, tom }, ... }; Alarm = desde que segundo a borda vermelha pulsa, e
---     Lamps = as luzes vermelhas dele; Land = nos últimos segundos a câmera vai virando a do jogo; Logo = { de, até };
+--     Lamps = as luzes vermelhas dele; Land = nos últimos segundos a câmera vai virando a do jogo;
 --   Swap = a nuvem que troca o ator pelo boneco de verdade (o From da fumaça dela é o mesmo)
 Config.Opening = {
-	Prepare = 4, TitleStay = 8, Late = 5, Clock = 19.4, DisplayOrder = 29, Bar = 0.06, Flash = 0.16, Word = 1.35, WordY = 0.2,
+	Prepare = 4, TitleStay = 6, Late = 5, Clock = 19.4, Ease = 2.5, DisplayOrder = 29, Bar = 0.06, Caption = { Size = 30, Fade = 0.25 },
 	Siren = 0.3, Glow = { Range = 24, Brightness = 3 }, Fill = { Color = { 255, 233, 207 }, Range = 28, Brightness = 1.2 },
 	Cops = 3, Bag = { Scale = 1.45, At = { 0, -1.18, 1.45 } }, Cover = 0.07, Eye = { Back = 12.5, Up = 1.5, Tilt = 15 },
 	Scale = { Viatura = 1.45 }, -- quantas vezes o modelo do Blender (a viatura, no tamanho do mapa: Police.Post.Scale); o resto fica como veio
 	Pool = { Puffs = 66, Sparks = 22, Cash = 32 }, -- quantas nuvens, faíscas e notas a cena tem guardadas ("gráficos leves": metade)
-	Note = { 1.5, 0.09, 0.8 }, Mark = { Wide = 0.64, Tall = 0.8 }, -- o tamanho do logo na cena: deitado, a placa com o nome (e a estrela dela) fica livre embaixo dele
+	Note = { 1.5, 0.09, 0.8 },
 	Shots = {
 		{ -- o letreiro: a imagem da tela de carregamento, agora viva; a câmera passa por baixo dele e atravessa a avenida inteira num fôlego
 			Id = "letreiro", Time = 2.7, Still = 0, Wail = { { 0, 0, 1 }, { 1.6, 0, 1 }, { 2.7, 0.8, 1 } }, Shake = 0.03,
@@ -2535,11 +2525,11 @@ Config.Opening = {
 			Cash = { { Who = "Robber", From = 0.2, To = 1.85, Every = 0.055, Life = 1.6, At = { { 0, 4.2, 1.4 } }, Up = 13, Back = 9, Wide = 9, Fall = 5.5, Floor = 0.36 } },
 		},
 		{ -- a perseguição: a câmera corre ao lado, e duas viaturas entram derrapando
-			Id = "fuga", Time = 2.2, Still = 1.45, Wail = 1, Shake = 0.07,
+			Id = "fuga", Time = 1.9, Still = 1.45, Wail = 1, Shake = 0.07,
 			Camera = {
 				{ 0, { 1155, 2.4, -9.4 }, { 1166, 4.6, 2.4 }, 56, 4 },
 				{ 1.1, { 1134.5, 2.75, -9.4 }, { 1145.6, 4.4, 1.9 }, 54, 0 },
-				{ 2.2, { 1112.6, 3.1, -9.5 }, { 1124, 4.2, 1.9 }, 52, -3 },
+				{ 1.9, { 1118.6, 3, -9.5 }, { 1130, 4.25, 1.9 }, 52, -2 },
 			},
 			Actors = {
 				{ Who = "Robber", Path = { { 0, 1162, 0.12, 1 }, { 1.25, 1138, 0.12, -1.2 }, { 2.5, 1114, 0.12, 0.6 } } },
@@ -2555,7 +2545,7 @@ Config.Opening = {
 				{ Who = "Viatura1", From = 0, To = 1.8, Every = 0.045, Life = 0.7, At = { { -2.7, 0.2, 4.3 }, { 2.7, 0.2, 4.3 } }, Size = { 0.9, 2.8 }, Wide = 1.8, Rise = 1.1 },
 				{ Who = "Viatura2", From = 0, To = 1.9, Every = 0.045, Life = 0.7, At = { { -2.7, 0.2, 4.3 }, { 2.7, 0.2, 4.3 } }, Size = { 0.9, 2.8 }, Wide = 1.8, Rise = 1.1 },
 			},
-			Cash = { { Who = "Robber", From = 0, To = 2.2, Every = 0.14, Life = 1.4, At = { { 0, 4.2, 1.4 } }, Up = 9, Back = 6, Wide = 5, Fall = 5.5, Floor = 0.2 } },
+			Cash = { { Who = "Robber", From = 0, To = 1.9, Every = 0.14, Life = 1.4, At = { { 0, 4.2, 1.4 } }, Up = 9, Back = 6, Wide = 5, Fall = 5.5, Floor = 0.2 } },
 		},
 		{ -- a casca de banana: ele joga, a viatura da frente roda e para na cara da câmera
 			Id = "casca", Time = 1.9, Still = 0.62, Light = "Viatura1", Wail = 1, Shake = 0.06, Sounds = { { 0.5, "Slip" }, { 1.5, "Hit_PeDeCabra" } },
@@ -2607,8 +2597,8 @@ Config.Opening = {
 			Camera = {
 				{ 0, { 1.6, 2, 57.6 }, { 0, 2.5, 46 }, 32, 2 },
 				{ 1.15, { 1.4, 2.1, 57.4 }, { 0, 2.6, 46 }, 31, 0 },
-				{ 1.6, { 1.8, 2.4, 58.4 }, { 0, 4.4, 45 }, 48, -1 },
-				{ 2.4, { 2, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
+				{ 1.6, { 1.5, 2.4, 58.4 }, { 0, 4.4, 45 }, 48, -1 },
+				{ 2.4, { 0.6, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
 			},
 			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 46, 180 }, { 1.72, 0, 0, 46, 180 }, { 2.05, 0, 0, 45.4, 340 }, { 2.4, 0, 0, 40.5, 360 } },
 				Clips = { { Name = "SewerPeek", T = 0, Seconds = 1.4 }, { Name = "SewerUp", T = 1.4, Seconds = 0.86 } } } },
@@ -2619,7 +2609,7 @@ Config.Opening = {
 		},
 		{ -- a base: a câmera entra atrás dele, bem perto do chão; ele se vira e comemora com a casa acesa atrás, ela sobe dando a volta, ele gira e, no meio
 		  -- do giro, já é a pessoa. A volta acaba nas costas dele: já é o jogo, com a praça e o letreiro aceso lá na frente
-			Id = "base", Time = 3.1, Still = 1.35, Base = true, Join = true, Land = 0.5, Swap = 2.08, Logo = { 0.5, 2.3 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 0.95, "LevelUp" }, { 1.92, "Throw" }, { 2.08, "Tchaching" } },
+			Id = "base", Time = 3.1, Still = 1.35, Base = true, Join = true, Land = 0.5, Swap = 2.08, Caption = { 0.6, 2.7 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 0.95, "LevelUp" }, { 1.92, "Throw" }, { 2.08, "Tchaching" } },
 			Camera = {
 				{ 0, { 0.6, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
 				{ 0.7, { 2.2, 3.2, 40.6 }, { 0, 5, 24 }, 54, 0 },
@@ -2658,7 +2648,8 @@ Config.Animations = {
 	-- (docs/animacoes-do-dono.md diz como fazer)
 	ThrowSmoke = "", DropBanana = "", Slip = "", SkateOn = "", SkateRide = "", SkateFall = "",
 	HideJump = "", HideOut = "", SewerDown = "", SewerUp = "", Escaped = "",
-	Leap = "", SewerPeek = "", -- a cena de abertura: o salto por cima da câmera e a espiada com a tampa do bueiro na cabeça
+	-- a cena de abertura: o salto por cima da câmera, a espiada com a tampa do bueiro na cabeça e o policial de braços abertos ("sumiu!")
+	Leap = "", SewerPeek = "", Shrug = "",
 	VipPose = "", -- a pose de quem tem o passe VIP
 	HomeKey = "", HomeSneak = "", -- entrando em casa: a chave e o empurrão na porta; de quem invade, pé ante pé com a lanterna (laço)
 	-- a perseguição da polícia: o aviso do bote, o voo, a cara no chão, os braços abertos, o bufar de quem desiste e o tropeço de quem foge

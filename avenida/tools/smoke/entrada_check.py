@@ -392,19 +392,16 @@ local ok, err = pcall(function()
 				clock += shot.Time
 			end
 			one.edge = playerGui.EntradaCena.Alarme.Visible
-			-- a foto da tela da cena, no meio da palavra
-			if mode == "normal" then
-				for i, shot in O.Shots do
-					for kind, size in if shot.Verb then { pc = WIDE, celular = Vector2.new(844, 390), empe = TALL, tablet = Vector2.new(1024, 768) } else {} do
-						view = size
-						scene.Frame(if i == 1 then 2 else 1, 0, 50) -- vai e volta: o quadro entra de novo, com a palavra dele
-						scene.Frame(i, 0, 50)
-						task.wait(0.5)
-						scene.Frame(i, 0.6, 50.33)
-						capture("cena_" .. shot.Id .. "_" .. kind, playerGui.EntradaCena, size)
-					end
-				end
-				view = WIDE
+			one.words = 0 -- nada escrito por cima da cena: nem logo, nem palavra grande
+			for _, d in playerGui.EntradaCena:GetDescendants() do if d:IsA("TextLabel") or d:IsA("ImageLabel") then one.words += 1 end end
+			if mode == "normal" then -- a saída de sempre: a luz anda do fim de tarde até a hora do jogo, sem pular
+				local cycle = ZoneLight.CycleClock()
+				local function far(a, b) return math.abs((a - b + 12) % 24 - 12) end
+				scene.Clear(0.8)
+				one.ease = { far(Lighting.ClockTime, O.Clock), far(cycle, O.Clock) }
+				task.wait(0.4)
+				table.insert(one.ease, far(Lighting.ClockTime, O.Clock))
+				task.wait(0.6)
 			end
 			scene.Clear()
 			scene.Clear()
@@ -422,7 +419,6 @@ end)
 
 TITULO = r"""
 local spawnAt = plot.Anchors.Spawn.WorldCFrame * CFrame.new(0, Config.Plots.SpawnLift or 3, 0) * CFrame.Angles(0, math.pi, 0) -- quem é novo nasce virado para a rua (Plots.TeleportHome)
-local signTop = plot.Anchors.Sign.WorldPosition + Vector3.new(0, 5.75, 0) -- a ponta da estrela em cima da moldura de neon do nome
 local away = me:GetPivot()
 local binds = {}
 _G.Tela.RunService.BindToRenderStep = function(_, name, _, fn) binds[name] = frame:Connect(fn) end
@@ -438,7 +434,14 @@ O.TitleStay = 1.5
 r.titles = {}
 -- base = a cena começa num pedaço curto do helicóptero e vai direto para a base (as corridas que só querem a base não passam a avenida toda);
 -- arrive = quanto depois do aviso ao servidor o boneco nasce
-local quick = table.clone(Shots[4])
+local quick = table.clone(Shots[5])
+-- a câmera está na foto da tela de carregamento (o primeiro quadro da abertura)? devolve a que distância e a quantos graus
+local function photo()
+	local from, to, wide = Rules.Camera(O.Shots[1], 0, attributes:GetAttribute("LessMotion") == true)
+	local want = CFrame.lookAt(Vector3.new(table.unpack(from)), Vector3.new(table.unpack(to)))
+	return { (camera.CFrame.Position - want.Position).Magnitude, math.deg(math.acos(math.clamp(camera.CFrame.LookVector:Dot(want.LookVector), -1, 1))),
+		math.abs(camera.FieldOfView - Rules.Fov(wide, view.X / view.Y)), math.abs(Lighting.ClockTime - O.Clock) }
+end
 quick.Time = 0.3
 local function title(name, opts)
 	view = opts.view or WIDE
@@ -452,7 +455,7 @@ local function title(name, opts)
 	attributes:SetAttribute("LoadingGone", true)
 	O.Late, TC.CharWait = opts.late or LATE, opts.charWait or CHAR
 	table.clear(O.Shots)
-	for _, shot in if opts.base then { quick, Shots[5], Shots[6] } else Shots do table.insert(O.Shots, shot) end
+	for _, shot in if opts.base then { quick, Shots[6], Shots[7] } else Shots do table.insert(O.Shots, shot) end
 	player.Character = nil
 	me:PivotTo(away)
 	_G.Andar, _G.Tela.GuiService.TouchControlsEnabled, _G.Tela.ProximityPromptService.Enabled = true, true, true
@@ -466,13 +469,13 @@ local function title(name, opts)
 			return scene
 		end
 	end
-	if opts.breakLogo then -- quebra no instante em que o logo está saindo aos poucos
+	if opts.breakCaption then -- quebra no instante em que a legenda está saindo aos poucos
 		Opening.Prepare = function(...)
 			local scene = Prepare(...)
 			local real = scene.Frame
 			scene.Frame = function(i, t, now)
 				local shot = O.Shots[i]
-				if shot.Logo and t > shot.Logo[2] + 0.1 then error("quebrou de propósito") end
+				if shot.Caption and t > shot.Caption[2] + 0.1 then error("quebrou de propósito") end
 				return real(i, t, now)
 			end
 			return scene
@@ -500,7 +503,7 @@ local function title(name, opts)
 	while os.clock() - began < 32 and quiet < 0.35 do
 		local now = os.clock() - began
 		local cena = playerGui:FindFirstChild("EntradaCena") ~= nil
-		if attributes:GetAttribute("TitleStage") and not one.readyAt then one.readyAt, one.sceneAtReady = now, cena end
+		if attributes:GetAttribute("TitleStage") and not one.readyAt then one.readyAt, one.sceneAtReady, one.photo = now, cena, photo() end
 		if cena and not one.sceneAt then one.sceneAt = now end
 		if attributes:GetAttribute("Landed") == true and not one.landedAt then one.landedAt = now end
 		if one.sceneAt and not cena and not one.sceneEnd then
@@ -514,16 +517,23 @@ local function title(name, opts)
 		if gui.Parent and content.Visible and content.GroupTransparency < 0.5 then
 			if content.Play.Visible then
 				if one.readyAt then one.button, one.buttonEnd = one.button or now, now end -- antes disso a tela de carregamento ainda está por cima
+				if one.readyAt and not one.sign then one.sign = photo() end -- a primeira vez que ele aparece: por trás, o letreiro
 			elseif cena then
-				one.logoAt = one.logoAt or now
-				one.logoEnd = now
-				if now - one.logoAt > 0.6 and not one.mark then -- o logo e a frase, contra a placa do nome que está no mundo
-					local logo = content.Logo
-					local scale = logo:FindFirstChildWhichIsA("UIScale").Scale
-					local _, y = onScreen(signTop)
-					one.mark = { logo.Position.Y.Scale * view.Y + logo.Position.Y.Offset + 280 * scale, (1 - y) / 2 * view.Y, 620 * scale / view.X, logo.Base.Visible and logo.Base.Text or "" }
-					capture("base_" .. name, gui, view)
-				end
+				one.over = (one.over or 0) + 1 -- o JOGAR e o beta não aparecem por cima da cena
+			end
+		end
+		if pressed and opts.playAt and camera.CameraType == Enum.CameraType.Scriptable and camera.CFrame.Position.X > 47 and not one.under then
+			one.under = { now - opts.playAt, camera.CFrame.Position.Y, math.abs(camera.CFrame.Position.Z) }
+		end
+		local said = gui.Parent and gui:FindFirstChild("Legenda")
+		if said and said.GroupTransparency < 0.5 then
+			one.saidAt = one.saidAt or now
+			one.saidEnd = now
+			if now - one.saidAt > 0.5 and not one.said then -- a legenda, dentro da tela e acima da faixa de baixo
+				local scale = said:FindFirstChildWhichIsA("UIScale").Scale
+				local low = said.Position.Y.Scale * view.Y + said.Position.Y.Offset
+				one.said = { low, (1 - O.Bar) * view.Y, said.Size.X.Offset * scale / view.X, said.Texto.Text, said.Texto.TextSize * scale }
+				capture("base_" .. name, gui, view)
 			end
 		end
 		if cena and one.plays > 0 then
@@ -565,9 +575,10 @@ local ok, err = pcall(function()
 	title("quebrada", { tutorial = 0, arrive = 0.3, broken = true, playAt = 3 })
 	title("noMeio", { tutorial = 0, arrive = 0.3, breakAt = 3 })
 	title("noMeioDaBase", { tutorial = 0, arrive = 0.8, base = true, breakAt = 3 })
-	title("comOLogo", { tutorial = 0, arrive = 0.8, base = true, breakLogo = true })
+	title("comALegenda", { tutorial = 0, arrive = 0.8, base = true, breakCaption = true })
 	title("semTerreno", { tutorial = 0, arrive = 0.3, base = true, plotless = true })
 	title("volta", { tutorial = 6, arrive = 0.3, playAt = 2 })
+	title("voltaParada", { tutorial = 6, arrive = 0.3, playAt = 2, still = true })
 
 	-- as fotos do título de quem já jogou
 	attributes:SetAttribute("Plot", 3)
@@ -653,12 +664,17 @@ def check_tela(result):
 
 
 # quando quem importa está no quadro (fora daí ele ainda não entrou, já pulou por cima da câmera ou está dentro do bueiro)
-ON_SCREEN = {"saida": ((0.15, 1.5),), "fuga": ((0, 9),), "casca": ((0.35, 9),), "helicoptero": ((0, 2.05),), "bueiro": ((0, 0.9), (1.65, 9)), "base": ((0, 2.44),)}
-ON_FOOT = {"saida": ((0, 0.95),), "fuga": ((0, 9),), "casca": ((0, 9),), "helicoptero": ((0, 1.45),), "bueiro": (), "base": ((0, 2.44),)}
+ON_SCREEN = {"letreiro": (), "saida": ((0.6, 1.5),), "fuga": ((0, 9),), "casca": ((0.35, 9),), "helicoptero": ((0, 2.05),), "bueiro": ((0, 0.9), (1.65, 9)), "base": ((0, 2.07),)}
+ON_FOOT = {"letreiro": (), "saida": ((0, 1.2),), "fuga": ((0, 9),), "casca": ((0, 9),), "helicoptero": ((0, 1.45),), "bueiro": (), "base": ((0, 2.07),)}
 
 
 def during(windows, f):
     return any(a <= f["t"] <= b for a, b in windows[f["shot"]])
+
+
+def in_photo(got):
+    """A câmera na foto da tela de carregamento: a menos de 0,1 stud e meio grau, com a mesma lente e a mesma hora."""
+    return bool(got) and got[0] < 0.1 and got[1] < 0.5 and got[2] < 0.1 and got[3] < 0.01
 
 
 def check_quadros(result):
@@ -683,7 +699,7 @@ def check_quadros(result):
         bad += tell(lines, one["lights"] <= (3 if mode == "fraco" else 14), f"{one['lights']} luzes na cena{label}")
         bad += tell(lines, one["doors"] > 0 and abs(one["clock"] - 19.4) < 0.01 and one["night"], f"porta aberta, fim de tarde e as luzes da rua acesas{label}")
         bad += tell(lines, one["quiet"] == [False, True, True], f"das plaquinhas do mundo, só a do nome fica{label} {one['quiet']}")
-        inside = [f for f in frames if mode == "parado" or during(ON_SCREEN, f)]
+        inside = [f for f in frames if (mode == "parado" and f["shot"] != "letreiro") or during(ON_SCREEN, f)]
         off = [f for f in inside if not f["star"] or any(abs(f[k][0]) > 0.92 or abs(f[k][1]) > 0.9 or f[k][2] <= 0 for k in ("largo", "empe"))]
         bad += tell(lines, not off, f"quem importa dentro da imagem, deitada e em pé ({len(inside)} instantes){label} " + "; ".join(f"{f['shot']} {f['t']:.2f} {f['largo'][:3]} {f['empe'][:3]}" for f in off[:4]))
         hidden = [f for f in inside if f.get("blocked")]
@@ -698,12 +714,17 @@ def check_quadros(result):
         lost = [f for f in frames if f["clouds"] != f["want"]]
         most = max(f["clouds"] for f in frames)
         bad += tell(lines, not lost and most > 0, f"toda a fumaça das contas está no mundo (até {most} nuvens){label} " + "; ".join(f"{f['shot']} {f['t']:.2f} {f['clouds']} de {f['want']}" for f in lost[:4]))
-        calls = all(f["siren"] == 1 for f in frames if f["shot"] != "base") and all(f["siren"] == 0 for f in frames if f["shot"] == "base" and f["t"] > 0.85)
-        bad += tell(lines, calls, f"uma sirene só, da joalheria até ele entrar na base{label}")
+        calls = all(f["siren"] == 1 for f in frames if f["shot"] not in ("letreiro", "base")) and all(f["siren"] == 0 for f in frames if f["shot"] == "base" and f["t"] > 0.85)
+        calls = calls and all(f["siren"] == 0 for f in frames if f["shot"] == "letreiro" and f["t"] < 1.5)
+        bad += tell(lines, calls, f"no letreiro, silêncio; da joalheria até ele entrar na base, uma sirene só{label}")
+        bad += tell(lines, one["words"] == 0, f"nada escrito por cima da cena{label}")
         bad += tell(lines, one["plot"] == (2 if mode == "semPolicia" else 3) and abs(one["spot"][0]) < 0.01 and abs(one["spot"][1]) < 0.01 and abs(one["spot"][2] - 46) < 0.01,
                     f"ele sai do bueiro na frente {'do primeiro terreno livre' if mode == 'semPolicia' else 'do terreno da pessoa'}{label} {one.get('plot')} {one['spot']}")
-        dusk = [f for f in frames if (abs(f["clock"] - 19.4) < 0.01) == (f["shot"] in ("bueiro", "base"))]
-        bad += tell(lines, not dusk, f"na base a hora já é a do jogo{label}")
+        dusk = [f for f in frames if abs(f["clock"] - 19.4) > 0.01]
+        bad += tell(lines, not dusk, f"é fim de tarde do começo ao fim da cena{label}")
+        if mode == "normal":
+            start, way, half = one["ease"]
+            bad += tell(lines, start < 0.05 * way + 0.02 and 0.15 * way < half < 0.95 * way, f"depois dela, a luz anda aos poucos até a hora do jogo ({start:.2f} h no começo, {half:.2f} no meio, de {way:.2f})")
         if one.get("turn"):
             angles, tail = ([round(a[k] % 360) for a in one["turn"]] for k in (0, 1))
             if mode == "parado":
@@ -740,16 +761,17 @@ def check_titulo(result):
         bad += tell(lines, one["veiled"] > 20 and one.get("locked", 1) == 0 and not one.get("hud"), f"{label}: até lá o boneco de verdade fica escondido e parado, e as telas do jogo fora ({one['veiled']} quadros)")
         if name != "parada":
             shown = one.get("shownAt", 0) - one["sceneAt"] - one["base"]
-            bad += tell(lines, 4.8 < shown < 5.3, f"{label}: ele aparece dentro da nuvem de fumaça ({shown:.2f} s depois do primeiro quadro da base)")
+            bad += tell(lines, 4.45 < shown < 4.8, f"{label}: ele aparece dentro da nuvem de fumaça ({shown:.2f} s depois do primeiro quadro da base)")
             bad += tell(lines, abs(one.get("landedAt", 0) - one.get("shownAt", 9)) < 0.12, f"{label}: as notas do caminho podem acender assim que ele aparece")
             gap, turn, lens = one.get("eye") or (99, 99, 0)
             bad += tell(lines, gap < 0.15 and turn < 0.5 and abs(lens - 70) < 0.5, f"{label}: a cena acaba na câmera do Roblox (a {gap:.2f} studs e {turn:.2f} graus dela, lente {lens:.0f})")
-            bad += tell(lines, 1.2 < one.get("logoEnd", 0) - one.get("logoAt", 9) < 2, f"{label}: o logo fica um instante e sai ({one.get('logoEnd', 0) - one.get('logoAt', 9):.1f} s)")
-        low, sign, wide, words = one.get("mark") or (9e9, 0, 9, "")
-        bad += tell(lines, low < sign - 4 and wide < 0.9 and words == "ESSA É A SUA BASE", f"{label}: logo e frase não encostam na placa do nome (acabam em {low:.0f}, a estrela dela começa em {sign:.0f}) e cabem na largura ({wide:.0%})")
+            bad += tell(lines, 1.6 < one.get("saidEnd", 0) - one.get("saidAt", 9) < 2.6, f"{label}: a legenda fica um instante e sai ({one.get('saidEnd', 0) - one.get('saidAt', 9):.1f} s)")
+        low, bar, wide, words, size = one.get("said") or (9e9, 0, 9, "", 0)
+        bad += tell(lines, low < bar and wide < 0.95 and words == "Essa é a sua base" and size >= 16, f"{label}: a legenda fica acima da faixa ({low:.0f} de {bar:.0f}), cabe na largura ({wide:.0%}) e dá para ler ({size:.0f} px)")
+        bad += tell(lines, in_photo(one["photo"]) and not one.get("over"), f"{label}: começa na imagem da tela de carregamento, e nem o JOGAR nem o beta aparecem na cena")
     one = titles.get("atrasado") or {}
     late = one.get("sceneEnd", 0) - one.get("bornAt", 0)
-    bad += tell(lines, one.get("plays") == 1 and not one.get("button") and 0.6 < late < 1.3 and one["left"] == 0 and one["free"] and one["body"] == 0, f"boneco atrasado: a última imagem espera por ele, e só então vem a nuvem ({late:.2f} s depois de ele nascer)")
+    bad += tell(lines, one.get("plays") == 1 and not one.get("button") and 0.4 < late < 0.8 and one["left"] == 0 and one["free"] and one["body"] == 0, f"boneco atrasado: a última imagem espera por ele, e só então vem a nuvem ({late:.2f} s depois de ele nascer)")
     one = titles.get("nunca") or {}
     held = one.get("sceneEnd", 0) - one.get("sceneAt", 0) - one.get("total", 0)
     bad += tell(lines, one.get("plays") == 1 and 1.9 < held < 2.6 and one["left"] == 0 and one["free"] and one["camera"] == "Custom", f"boneco que não nasce: ninguém fica preso (a cena espera {held:.1f} s, prazo de teste 2)")
@@ -758,15 +780,21 @@ def check_titulo(result):
     one = titles.get("pularNaBase") or {}
     bad += tell(lines, one.get("plays") == 1 and one.get("left") == 0 and one["veiled"] > 20 and one["free"] and one["body"] == 0 and one["endAt"] - one["sceneAt"] < 5, "Pular já na base: o servidor não é avisado de novo e o boneco aparece")
     one = titles.get("quebrada") or {}
-    bad += tell(lines, one.get("plays") == 1 and not one.get("sceneAt") and one["readyAt"] < 0.5 and one.get("button") and one["left"] == 0 and one["body"] == 0, "abertura que não monta: o voo de antes, com o JOGAR")
-    for name, label in {"noMeio": "erro na avenida", "noMeioDaBase": "erro já na base", "comOLogo": "erro com o logo saindo", "semTerreno": "nenhum terreno para mostrar"}.items():
+    bad += tell(lines, one.get("plays") == 1 and not one.get("sceneAt") and one["readyAt"] < 0.5 and one.get("button") and one["left"] == 0 and one["body"] == 0, "abertura que não monta: o letreiro com o JOGAR")
+    for name, label in {"noMeio": "erro na avenida", "noMeioDaBase": "erro já na base", "comALegenda": "erro com a legenda saindo", "semTerreno": "nenhum terreno para mostrar"}.items():
         one = titles.get(name) or {}
         good = one.get("plays") == 1 and one.get("sceneEnd") and one.get("button", 0) >= one["sceneEnd"] - 0.05 and one["buttonEnd"] - one["button"] > 1 and one["left"] == 0 and one["free"] and one["body"] == 0 and one["camera"] == "Custom" and one["endAt"] - one["sceneEnd"] < 4.5
-        bad += tell(lines, bool(good), f"{label}: cai no logo com o JOGAR, que sai sozinho {'' if good else one}")
+        good = good and in_photo(one.get("sign"))
+        bad += tell(lines, bool(good), f"{label}: cai no letreiro com o JOGAR, que sai sozinho {'' if good else one}")
     one = titles.get("volta") or {}
-    bad += tell(lines, one.get("plays") == 1 and not one.get("sceneAt") and one["readyAt"] < 0.5 and one.get("button") and one["left"] == 0 and one["screen"], f"quem já jogou: título de sempre, pronto em {one.get('readyAt', 9):.2f} s")
+    bad += tell(lines, one.get("plays") == 1 and not one.get("sceneAt") and one["readyAt"] < 0.5 and one.get("button") and one["left"] == 0 and one["screen"], f"quem já jogou: o letreiro com o JOGAR, pronto em {one.get('readyAt', 9):.2f} s")
+    bad += tell(lines, in_photo(one.get("photo")), f"e ele começa na mesma imagem da tela de carregamento {one.get('photo')}")
+    when, high, side = one.get("under") or (9, 99, 99)
+    bad += tell(lines, when < 0.62 and high < 9 and side < 3, f"no JOGAR, a câmera passa por baixo do letreiro ({when:.2f} s depois, a {high:.1f} do chão e {side:.1f} do meio)")
+    one = titles.get("voltaParada") or {}
+    bad += tell(lines, one.get("plays") == 1 and in_photo(one.get("photo")) and not one.get("under") and one["left"] == 0 and one["camera"] == "Custom", "com menos movimento, o letreiro fica parado e o JOGAR entra direto")
     loose = {k: v["loose"] for k, v in titles.items() if v.get("loose")}
-    bad += tell(lines, len(titles) == 14 and not loose, f"a câmera nunca fica solta durante o título, nem se o Roblox a soltar no meio {loose or ''}")
+    bad += tell(lines, len(titles) == 15 and not loose, f"a câmera nunca fica solta durante o título, nem se o Roblox a soltar no meio {loose or ''}")
     errors = [e for e in output_errors(result) if "de propósito" not in e and "sem terreno para mostrar" not in e]
     bad += tell(lines, not errors, "nada de erro na saída" + "".join("\n        " + e for e in errors[:6]))
     return lines, bad

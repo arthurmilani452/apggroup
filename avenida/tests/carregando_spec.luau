@@ -1,4 +1,4 @@
--- A tela de carregamento (ReplicatedFirst/LoadingRules): nunca prende, a barra só anda para a frente, os textos são os do jogo
+-- A tela de carregamento (ReplicatedFirst/LoadingRules): nunca prende, as letras só acendem para a frente, a foto casa com a abertura, os textos são os do jogo
 return function(t)
 	local R = t.require("ReplicatedFirst/LoadingRules")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
@@ -52,7 +52,7 @@ return function(t)
 		local text = R.Text[lang]
 		t.eq(text.GAME_NAME, Strings[lang].GAME_NAME)
 		t.eq(text.STAMP, Strings[lang].TITLE_STAMP)
-		t.check(#text.LOADING > 0 and #text.TIP > 0)
+		t.check(#text.TIP > 0)
 		t.check(#text.TIPS >= 6, "dicas")
 		for _, tip in text.TIPS do
 			t.check(utf8.len(tip) <= 72, "dica curta: " .. tip)
@@ -66,23 +66,77 @@ return function(t)
 	t.eq(R.Tip(0, 7, 6), 7)
 	t.eq(R.Tip(L.TipTime + 0.1, 7, 6), 1, "volta para a primeira")
 
-	-- a escala é a das telas do jogo, e o logo e o selo ficam onde ficam os do título (a troca não dá pulo)
+	-- as letras do letreiro são a barra: nenhuma no começo, uma a uma, e a última só com tudo pronto
+	for _, count in { 12, 13 } do
+		t.eq(R.Lit(0, count), 0)
+		t.eq(R.Lit(1, count), count)
+		local before = 0
+		for i = 0, 999 do
+			local lit = R.Lit(i / 1000, count)
+			t.check(lit >= before and lit - before <= 1 and lit < count, "uma de cada vez")
+			before = lit
+		end
+		t.eq(before, count - 1)
+	end
+	-- cada letra acende como lâmpada: falha uma vez e firma; com "menos movimento", sobe direto
+	t.eq(R.Glow(-0.1), 0)
+	t.eq(R.Glow(9), 1)
+	t.check(R.Glow(0.03) > R.Glow(0.1) and R.Glow(0.1) < R.Glow(0.3), "pisca uma vez")
+	local before = 0
+	for i = 0, 30 do
+		local k = R.Glow(i / 60, true)
+		t.check(k >= before and k <= 1, "sem piscar")
+		before = k
+	end
+	t.eq(before, 1)
+
+	-- cada letra do nome tem o seu lugar na foto, na ordem de ler (a de cima antes da de baixo) e dentro dela
+	local Letters = t.require("ReplicatedFirst/LoadingLetters")
+	for _, lang in { "pt", "en" } do
+		local name = string.gsub(R.Text[lang].GAME_NAME, " ", "")
+		t.eq(#Letters[lang], utf8.len(name), "uma peça por letra de " .. name)
+		local row, x = 0, -1
+		for i, k in Letters[lang] do
+			t.check(k[1] == row or k[1] == row + 1, "a linha da letra " .. i)
+			if k[1] ~= row then
+				row, x = k[1], -1
+			end
+			t.check(k[2] > x and k[2] + k[4] < 1 and k[3] > 0 and k[3] + k[5] < 0.6, "a letra " .. i .. " está na placa")
+			x = k[2]
+		end
+		t.eq(row, 1, "duas linhas")
+	end
+
+	-- a foto é o primeiro quadro da abertura, com a mesma lente: na tela, uma cobre a outra ponto por ponto
+	local Opening = t.require("ReplicatedStorage/Shared/OpeningRules")
+	local _, _, lens = Opening.Camera(Config.Opening.Shots[1], 0)
+	t.eq(R.Lens, lens, "a lente da foto")
+	for _, v in { { 1280, 720 }, { 844, 390 }, { 1024, 768 }, { 2560, 1080 }, { 390, 844 } } do
+		local w, h = R.Frame(v[1], v[2], Letters.Aspect)
+		local open = math.tan(math.rad(Opening.Fov(lens, v[1] / v[2]) / 2))
+		local size = v[2] * math.tan(math.rad(lens / 2)) / open -- a altura da foto na lente do jogo
+		t.check(w / h > Letters.Aspect - 1e-6 and w / h < Letters.Aspect + 1e-6, "sem esticar")
+		if size * Letters.Aspect >= v[1] then
+			t.check(math.abs(h - size) < 1e-6, `a foto casa com a cena em {v[1]}x{v[2]}`)
+		else
+			t.check(w >= v[1] - 1e-6, "tela larga demais: a foto cresce até cobrir")
+		end
+	end
+	-- e a época dela é a do mapa
+	t.eq(R.Snow.From, Config.Natal.From)
+	t.eq(R.Snow.Until, Config.Natal.Until)
+	t.eq(R.Season(R.Snow.From), "neve")
+	t.eq(R.Season(R.Snow.From - 1), "normal")
+	t.eq(R.Season(R.Snow.Until), "normal")
+	t.eq(R.Image("pt", "neve", 2), "entrada_pt_neve_2")
+	t.eq(R.Image("en", "neve", "letras"), "entrada_en_letras")
+
+	-- a escala é a das telas do jogo, e o aviso de beta fica onde fica o do título (a troca não dá pulo)
 	local S = Config.UI.Scale
 	for _, v in { { 1280, 720 }, { 844, 390 }, { 390, 844 }, { 1024, 768 }, { 3840, 2160 } } do
 		t.eq(R.Scale(v[1], v[2]), math.clamp(math.min(v[1] / S.RefW, v[2] / S.RefH), S.Min, S.Max))
-		t.check(R.BarWidth(v[1], v[2]) * R.Scale(v[1], v[2]) <= v[1] - 30, "a barra cabe em " .. v[1])
-		t.check(R.BarWidth(v[1], v[2]) >= 480, "e não some")
 	end
-	t.eq(R.Logo.Y, Config.Cutscenes.Title.LogoY)
-	t.eq(R.Logo.Rotation, Config.Cutscenes.Title.LogoRotation)
-	t.check(R.Cover.LogoY < R.Logo.Y and R.Cover.LogoY >= 0.16, "com a capa o logo sobe, sem sair da tela")
-	for _, part in { "Stamp", "Line1", "Line2" } do
-		for k, v in Config.Cutscenes.Title[part] do
-			t.eq(R.Logo[part][k], v, "o logo do título: " .. part .. "." .. k)
-		end
+	for k, v in Config.Cutscenes.Title.Beta do
+		t.eq(R.Beta[k], v, "o aviso de beta: " .. k)
 	end
-	t.eq(R.Logo.Side, Config.Cutscenes.Title.Side)
-	local K, one, two = R.Logo.Stamp, R.Logo.Line1, R.Logo.Line2
-	t.check(K.X - K.W / 2 >= one.X + one.W - 26 and K.X + K.W / 2 <= R.Logo.W, "o selo fica do lado de ROUBE A, dentro do logo")
-	t.check(two.H > one.H and two.Y + two.H + R.Logo.Side <= R.Logo.H + 4, "AVENIDA é a palavra grande")
 end

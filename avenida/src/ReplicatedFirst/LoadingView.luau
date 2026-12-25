@@ -157,9 +157,10 @@ function LoadingView.Build(parent: Instance, options: Options): any
 		Name = "Texto", Size = UDim2.fromScale(1, 1), Font = Enum.Font.FredokaOne, TextSize = 25, TextWrapped = true, RichText = true, TextColor3 = WHITE,
 		TextYAlignment = Enum.TextYAlignment.Bottom, Text = "", ZIndex = 20, Parent = foot,
 	}, { make("UIStroke", { Color = INK, Thickness = 2, Transparency = 0.35, LineJoinMode = Enum.LineJoinMode.Round }) })
+	local B = Rules.Beta
 	local beta = clear("TextLabel", {
-		Name = "Beta", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 14), Size = UDim2.fromOffset(90, 28), Font = Enum.Font.FredokaOne, TextSize = 20, TextColor3 = WHITE,
-		TextTransparency = 0.25, TextXAlignment = Enum.TextXAlignment.Right, Text = text.STAMP, ZIndex = 20, Parent = front,
+		Name = "Beta", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -B.Right, 0, B.Top), Size = UDim2.fromOffset(B.W, B.H), Font = Enum.Font.FredokaOne, TextSize = B.Size, TextColor3 = WHITE,
+		TextTransparency = B.Clear, TextXAlignment = Enum.TextXAlignment.Right, Text = text.STAMP, ZIndex = 20, Parent = front,
 	}, { make("UIScale", {}) })
 	table.insert(scales, beta:FindFirstChildOfClass("UIScale"))
 

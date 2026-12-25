@@ -20,7 +20,8 @@
 	por quadro e nenhuma varredura do mapa depois da primeira. As luzes e janelas entram numa lista quando aparecem.
 	  • NightLights.Start()
 	  • NightLights.IsNight() -> se é noite agora
-	  • NightLights.Hold(noite?) - a cena de abertura é de noitinha: segura as luzes acesas (true) ou apagadas (false); nil devolve ao relógio
+	  • NightLights.Hold(noite?, depois?) - a cena de abertura é de noitinha: segura as luzes acesas (true) ou apagadas (false); nil devolve ao
+	    relógio (com `depois`, só daqui a tantos segundos)
 ]]
 
 local Players = game:GetService("Players")
@@ -49,6 +50,7 @@ local seen: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local night = false
 local started = false
 local held: boolean? = nil -- a noite da cena de abertura (nil: a do relógio)
+local asked = 0 -- o último pedido de segurar ou soltar vale; o que estava marcado para depois e foi trocado, não
 local dark = false -- o apagão do clima maluco: nenhum poste, janela ou letreiro acende
 
 function NightLights.IsNight(): boolean
@@ -197,7 +199,17 @@ local function check()
 	end
 end
 
-function NightLights.Hold(on: boolean?)
+function NightLights.Hold(on: boolean?, after: number?)
+	asked += 1
+	local mine = asked
+	if after and after > 0 then
+		task.delay(after, function()
+			if mine == asked then
+				NightLights.Hold(on)
+			end
+		end)
+		return
+	end
 	held = on
 	if started and CFG.NightLights then
 		check()

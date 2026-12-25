@@ -80,6 +80,7 @@ O golpe acerta na hora do clique. Por isso, deixe a batida bem no começo (até 
 |---|---|---|
 | `Leap` | O salto por cima da câmera com o saco nas costas. Só o corpo: a cena é que leva o boneco para o alto | 0,84 s |
 | `SewerPeek` | Só a cabeça para fora do bueiro, com a tampa em cima: olha para os dois lados, leva um susto e some. O corpo fica uns 4 studs para baixo | 1,4 s |
+| `Shrug` | O policial que chega tarde: olha para o bueiro fechado e abre os braços, "sumiu!" | 1,3 s |
 
 **Loja de Robux**
 

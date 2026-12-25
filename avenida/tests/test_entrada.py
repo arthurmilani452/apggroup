@@ -33,8 +33,8 @@ def first(tmp_path_factory):
 
 def test_carregamento_no_replicatedfirst(first):
     kinds = {name: item.get("class") for name, item in first.items()}
-    assert kinds == {"Loading": "LocalScript", "LoadingRules": "ModuleScript", "LoadingView": "ModuleScript", "LoadingImages": "ModuleScript"}
-    for name, file in {"Loading": "Loading.client.luau", "LoadingRules": "LoadingRules.luau", "LoadingView": "LoadingView.luau"}.items():
+    assert kinds == {"Loading": "LocalScript", "LoadingRules": "ModuleScript", "LoadingView": "ModuleScript", "LoadingLetters": "ModuleScript", "LoadingImages": "ModuleScript"}
+    for name, file in {"Loading": "Loading.client.luau", **{n: n + ".luau" for n in ("LoadingRules", "LoadingView", "LoadingLetters")}}.items():
         assert prop(first[name], "Source").strip() == read("src", "ReplicatedFirst", file).strip()
 
 
@@ -43,14 +43,22 @@ def test_imagens_do_carregamento_sao_as_do_assetids(first):
     ids = dict(re.findall(r'(\w+) = "(rbxassetid://\d+)"', read("src", "ReplicatedStorage", "Shared", "AssetIds.luau")))
     got = dict(re.findall(r'(\w+) = "(rbxassetid://\d+)"', prop(first["LoadingImages"], "Source")))
     assert got == {k: ids[k] for k in build.LOADING_IMAGES if k in ids}
-    assert {"kit_i_malote", "kit_i_casa", "kit_aro", "kit_lisa", "kit_pontos", "kit_raios"} <= set(got)
 
 
 def test_imagem_sem_id_fica_de_fora():
-    with_all = prop_source(build.loading_images({"kit_aro": "rbxassetid://1", "capa_carregando": "rbxassetid://2", "outra": "rbxassetid://3"}))
-    assert 'capa_carregando = "rbxassetid://2"' in with_all and "outra" not in with_all
-    without = prop_source(build.loading_images({"kit_aro": "rbxassetid://1"}))
-    assert "capa_carregando" not in without.split("return", 1)[1]
+    """Sem a foto do letreiro (ou sem uma parte dela), a tela se vira com o nome em texto."""
+    some = prop_source(build.loading_images({"entrada_pt_neve_1": "rbxassetid://1", "outra": "rbxassetid://3"}))
+    assert 'entrada_pt_neve_1 = "rbxassetid://1"' in some and "outra" not in some
+    assert "rbxassetid" not in prop_source(build.loading_images({})).split("return", 1)[1]
+
+
+def test_as_imagens_pedidas_sao_as_que_a_tela_procura():
+    """O build leva a foto (duas metades, com e sem neve) e as letras de cada língua: os nomes do LoadingRules.Image, e nenhum a mais."""
+    rules = read("src", "ReplicatedFirst", "LoadingRules.luau")
+    assert "`entrada_{lang}_letras`" in rules and "`entrada_{lang}_{season}_{part}`" in rules
+    langs, seasons = re.findall(r"^\t(pt|en) = \{$", rules, flags=re.M), set(re.findall(r'"(neve|normal)"', rules))
+    want = {f"entrada_{lang}_{part}" for lang in langs for part in ["letras"] + [f"{s}_{n}" for s in seasons for n in (1, 2)]}
+    assert set(build.LOADING_IMAGES) == want and len(want) == 10
 
 
 def prop_source(inst):
@@ -88,6 +96,15 @@ def test_modelos_da_cena_existem():
     assert len(asked) >= 6
     for name in asked + ["Siren"]:
         assert re.search(r"\b" + name + r" = \"rbxassetid://\d+\"", sounds), name
+
+
+def test_nada_de_logo_por_cima_do_letreiro():
+    """O nome do jogo na entrada é o letreiro da avenida: nem a cena nem o título desenham logo, palavra grande ou clarão."""
+    cut = read("src", "StarterPlayer", "StarterPlayerScripts", "Cutscenes.luau").split("function Cutscenes.Title(", 1)[1]
+    scene = read("src", "StarterPlayer", "StarterPlayerScripts", "Opening.luau")
+    for code in (cut, scene):
+        assert "UI.burst" not in code and "GAME_NAME" not in code and '"Logo"' not in code and "Clarao" not in code
+    assert "OpeningRules.Camera(shot, 0)" in cut  # a vista do título é o primeiro quadro da abertura
 
 
 def test_ninguem_fica_preso_no_titulo():

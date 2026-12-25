@@ -24,6 +24,8 @@ LoadingRules.Limits = {
 
 -- a câmera da foto (art/capa/entrada.py): a primeira do quadro "letreiro" da cena de abertura (Config.Opening) e a do título
 LoadingRules.Lens = 70
+-- o aviso de beta no canto: o do título (Config.Cutscenes.Title.Beta) fica no mesmo lugar
+LoadingRules.Beta = { Right = 18, Top = 14, W = 90, H = 28, Size = 20, Clear = 0.25 }
 -- a foto com neve vale nos mesmos dias do Config.Natal
 LoadingRules.Snow = { From = 1797994800, Until = 1799290800 }
 

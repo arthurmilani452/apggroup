@@ -11,7 +11,8 @@
 	"Gráficos baixos": desliga o Bloom e o SunRays.
 	  • ZoneLight.Start()
 	  • ZoneLight.Current() -> número da zona onde o jogador está agora (0 = praça)
-	  • ZoneLight.Hold(hora?) - a cena de abertura é sempre no mesmo fim de tarde: segura a ClockTime nessa hora; nil devolve ao ciclo
+	  • ZoneLight.Hold(hora?, segundos?) - a abertura e o título são sempre no mesmo fim de tarde: segura a ClockTime nessa hora; nil devolve ao
+	    ciclo, de uma vez ou, com os segundos, andando até a hora dele pelo caminho mais curto (a luz não pula no meio de uma imagem)
 	  • ZoneLight.Mood(luz?, segundos?) - o clima maluco (Config.Clima.<tipo>.Light) por cima da luz de qualquer zona; nil devolve tudo ao que era
 	  • ZoneLight.Rest(true)  - dentro de casa quem manda na luz é o HomeInside: a da zona (e a do clima maluco) para onde está; Rest(false) volta
 	    para a de agora lá fora
@@ -38,6 +39,7 @@ local fixedClock: number? = nil -- a hora da zona com FixedClock em que o jogado
 local blend = 0 -- 0 = a hora do ciclo, 1 = a hora fixa da zona (anda em ZoneFade s)
 local fixedHold = L.ClockTime -- a última hora fixa (a volta da zona ainda mistura com ela)
 local held: number? = nil -- a hora da cena de abertura (nil: a do ciclo)
+local letting: { from: number, time: number, at: number }? = nil -- e a volta dela ao ciclo, aos poucos
 local mood: { [string]: any } = {} -- o clima maluco: só o que ele muda (vazio: nada)
 local moodBlend, moodClock = 0, 0 -- a hora dele e o quanto dela já entrou (anda em Config.Clima.Fade s)
 local natural: { [string]: any }? = nil -- o que só ele mexe (a sombra, a força do sol e a cor do ar), como era antes do primeiro
@@ -182,6 +184,14 @@ local function stepClock(dt: number)
 	if moodBlend > 0 then
 		clock = DayCycle.Mix(clock, moodClock, moodBlend * moodBlend * (3 - 2 * moodBlend))
 	end
+	if letting then
+		letting.at += dt
+		local k = math.min(1, letting.at / letting.time)
+		clock = DayCycle.Mix(letting.from, clock, k * k * (3 - 2 * k))
+		if k >= 1 then
+			letting = nil
+		end
+	end
 	Lighting.ClockTime = clock
 	applySky(clock)
 end
@@ -190,7 +200,11 @@ function ZoneLight.Current(): number
 	return math.max(current, 0)
 end
 
-function ZoneLight.Hold(clock: number?)
+function ZoneLight.Hold(clock: number?, seconds: number?)
+	if clock == nil and held == nil then
+		return -- já solta (ou voltando)
+	end
+	letting = if clock == nil and held and seconds and seconds > 0 then { from = held, time = seconds, at = 0 } else nil
 	held = clock
 	stepClock(0)
 end

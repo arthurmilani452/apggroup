@@ -1,23 +1,27 @@
 --[[
 	Opening (ModuleScript em StarterPlayer > StarterPlayerScripts): a cena de abertura, uma vez só, para quem entra pela primeira vez
-	(Config.Opening; as contas no Shared/OpeningRules; quem chama, e cuida do Pular, do logo, do boneco de verdade e dos prazos, é o
-	Cutscenes.Title). A fuga da polícia em seis quadros e 15 s: sai da joalheria com o saco, foge pela avenida, a casca de banana roda uma
-	viatura, o helicóptero caça, ele some no bueiro, sai na frente da própria base, e a câmera desce até virar a do jogo.
+	(Config.Opening; as contas no Shared/OpeningRules; quem chama, e cuida do Pular, da legenda, do boneco de verdade e dos prazos, é o
+	Cutscenes.Title). A fuga da polícia: a câmera da tela de carregamento passa por baixo do letreiro aceso e atravessa a avenida, ele sai da
+	joalheria com o saco, foge, a casca de banana roda uma viatura, o helicóptero caça, ele some no bueiro, sai na frente da própria base,
+	comemora, e a câmera dá a volta até virar a do jogo. É sempre no mesmo fim de tarde; a hora de verdade volta aos poucos depois do fim.
 	Só na tela deste jogador: nada vai ao servidor por aqui e nada muda no save. Os atores são cópias (o avatar de quem joga, com a máscara de
 	ladrão, e os policiais do mapa) guardadas numa pasta própria; o mapa é o de verdade, só com a porta da joalheria aberta enquanto dura.
-	  local scene = Opening.Prepare(prazo)   monta tudo (espera até `prazo` s); nil = não deu, e o título segue como era
+	  Opening.Dusk(ligado, segundos?)        o fim de tarde da cena e do título: segura a hora e as luzes acesas; desligado, as duas voltam ao
+	                                         jogo, na hora ou em tantos segundos
+	  local scene = Opening.Prepare(prazo, lente?)  monta tudo (espera até `prazo` s); nil = não deu, e o título segue sem ela. lente = a do jogo
 	  scene.Mount(PlayerGui)                 a tela da cena e a câmera no primeiro quadro
 	  scene.Play(hooks)                      toca até o fim. hooks (todos podem faltar):
 	      Base()                 começou o primeiro quadro na base da pessoa
-	      Logo(ligado)           a hora do logo, e a de ele sair
+	      Caption(ligado)        a hora da legenda, e a de ela sair
 	      Here() -> boolean      o boneco de verdade já está na base? Só então a nuvem de fumaça abre, em cima do ator...
 	      Reveal()               ...e, atrás dela, o ator some: é a hora de o boneco aparecer
 	      Eye() -> CFrame?       a câmera do jogo neste instante: os últimos Land segundos do último quadro pousam nela
 	      Wait(passou) -> boolean  a cena acabou há `passou` s: ainda espera o boneco? A última imagem fica na tela
 	      Done(erro?)            acabou (erro = parou no meio); avisa uma vez
 	  scene.Frame(quadro, segundo)           põe tudo no lugar daquele instante (é o que o Play faz a cada quadro)
-	  scene.Clear()                          desfaz tudo; pode chamar a qualquer hora, quantas vezes for
-	"Menos movimento": cada quadro vira uma imagem parada, sem clarão nem tremida. "Gráficos leves": um policial a menos, metade da fumaça, das
+	  scene.Clear(segundos?)                 desfaz tudo; pode chamar a qualquer hora, quantas vezes for (segundos = a luz volta à hora do
+	                                         jogo em tanto tempo; sem eles, na hora)
+	"Menos movimento": cada quadro vira uma imagem parada, sem tremida. "Gráficos leves": um policial a menos, metade da fumaça, das
 	faíscas e das notas, e sem as luzes do giroflex e do farol. O modelo que falta (o do helicóptero, até ser enviado) só não aparece.
 ]]
 
@@ -31,7 +35,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local Locale = require(Shared:WaitForChild("Locale"))
 local Rules = require(Shared:WaitForChild("OpeningRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -63,7 +66,7 @@ type Prop = {
 }
 type Stock = { parts: { BasePart }, used: number }
 type Hooks = {
-	Base: (() -> ())?, Logo: ((boolean) -> ())?, Here: (() -> boolean)?, Reveal: (() -> ())?, Eye: (() -> CFrame?)?,
+	Base: (() -> ())?, Caption: ((boolean) -> ())?, Here: (() -> boolean)?, Reveal: (() -> ())?, Eye: (() -> CFrame?)?,
 	Wait: ((number) -> boolean)?, Done: ((string?) -> ())?,
 }
 
@@ -415,7 +418,12 @@ local TURN: { [string]: (number) -> CFrame } = {
 	end,
 }
 
-function Opening.Prepare(budget: number): any?
+function Opening.Dusk(on: boolean, seconds: number?)
+	pcall(ZoneLight.Hold, if on then O.Clock else nil, seconds)
+	pcall(NightLights.Hold, if on then true else nil, if on then nil else (seconds or 0) / 2)
+end
+
+function Opening.Prepare(budget: number, lens: number?): any?
 	local deadline = os.clock() + budget
 	local lowGfx = player:GetAttribute("LowGfx") == true
 	local still = UI.lessMotion()
@@ -544,18 +552,16 @@ function Opening.Prepare(budget: number): any?
 	local scene: any = { Folder = folder, Actors = actors, Props = props }
 	local hooks: Hooks = {}
 	local home: CFrame? = nil -- o terreno, a partir do primeiro quadro na base
-	local gui: ScreenGui?, alarm: Frame?, flash: Frame? = nil, nil, nil
-	local word: Frame?, fadeWord: ((number) -> ())? = nil, nil
+	local gui: ScreenGui?, alarm: Frame? = nil, nil
 	local current, cleared = 0, false
 	local undo: { () -> () } = {}
 	local siren: Sound?, loud = nil, 0
 	local played: { [number]: boolean } = {}
 	local camera = Workspace.CurrentCamera
-	local oldFov = if camera then camera.FieldOfView else 70
+	local oldFov = lens or (if camera then camera.FieldOfView else 70)
 	local connection: RBXScriptConnection? = nil
-	local flashAt = -1
 	local late: number? = nil -- quanto a troca atrasou, à espera do boneco de verdade (nil = ainda não foi)
-	local revealed, logoOn = false, false
+	local revealed, captionOn = false, false
 
 	-- correndo ou parado, na velocidade do passo dele
 	local function pose(actor: Actor, speed: number)
@@ -623,17 +629,14 @@ function Opening.Prepare(budget: number): any?
 		end
 	end
 
-	-- troca de quadro: quem não aparece neste espera lá em cima, os clipes do anterior param, a palavra troca
-	local function enter(index: number, now: number)
+	-- troca de quadro: quem não aparece neste espera lá em cima e os clipes do anterior param
+	local function enter(index: number)
 		local shot = O.Shots[index]
 		if shot.Base and not home then
 			home = plotFrame()
 			if not home then
 				error("ainda sem terreno para mostrar", 0)
 			end
-			-- na base a hora já é a do jogo: a câmera pousa nele sem a luz pular
-			pcall(ZoneLight.Hold, nil)
-			pcall(NightLights.Hold, nil)
 			if hooks.Base then
 				hooks.Base()
 			end
@@ -655,16 +658,6 @@ function Opening.Prepare(budget: number): any?
 		hole:PivotTo(AWAY)
 		fill.CFrame = AWAY
 		aim()
-		if index > 1 and not shot.Join and not still then
-			flashAt = now
-		end
-		if word then
-			word:Destroy()
-			word, fadeWord = nil, nil
-		end
-		if gui and shot.Verb then
-			word, fadeWord = UI.burst(gui, "Verbo", Locale.T(shot.Verb), 68, O.WordY)
-		end
 	end
 
 	-- a hora em que o ator dá lugar ao boneco de verdade: a nuvem espera ele chegar. Devolve o segundo da fumaça
@@ -721,7 +714,7 @@ function Opening.Prepare(budget: number): any?
 		local shot = O.Shots[index]
 		local clock = now or t
 		if index ~= current then
-			enter(index, clock)
+			enter(index)
 		end
 		local at = if still then shot.Still else t
 		local base = if shot.Base and home then home else CFrame.identity
@@ -750,7 +743,7 @@ function Opening.Prepare(budget: number): any?
 			part.Size = Vector3.new(0.16, 0.16, 1.5) * p[7]
 			part.CFrame = base * CFrame.lookAt(from, from + Vector3.new(p[4], p[5], p[6]))
 		end)
-		local bills = Rules.Cash(shot, at, lowGfx)
+		local bills = Rules.Cash(shot, if shot.Swap then cloud else at, lowGfx) -- as da troca esperam o boneco junto com a nuvem
 		local function bill(part: BasePart, p: any)
 			part.CFrame = base * CFrame.new(p[1], p[2], p[3]) * CFrame.Angles(0, math.rad(p[5]), 0) * CFrame.Angles(math.rad(p[4]), 0, math.rad(p[6]))
 		end
@@ -778,15 +771,11 @@ function Opening.Prepare(budget: number): any?
 		end
 		local call = if type(shot.Wail) == "table" then Rules.Curve(shot.Wail, t, 2) else { shot.Wail or 0, 1 } -- volume e tom
 		wail(call[1], call[2])
-		if fadeWord and t >= (shot.Word or O.Word) then
-			fadeWord(0.2)
-			fadeWord = nil
-		end
-		local logo = shot.Logo ~= nil and (still or (t >= shot.Logo[1] and t < shot.Logo[2]))
-		if logo ~= logoOn then
-			logoOn = logo
-			if hooks.Logo then
-				hooks.Logo(logo)
+		local caption = shot.Caption ~= nil and (still or (t >= shot.Caption[1] and t < shot.Caption[2]))
+		if caption ~= captionOn then
+			captionOn = caption
+			if hooks.Caption then
+				hooks.Caption(caption)
 			end
 		end
 
@@ -801,10 +790,6 @@ function Opening.Prepare(budget: number): any?
 			for _, edge in alarm:GetChildren() do
 				(edge :: Frame).BackgroundTransparency = 1 - 0.75 * glow
 			end
-		end
-		if flash then
-			local k = if flashAt < 0 then 1 else (clock - flashAt) / O.Flash
-			flash.BackgroundTransparency = if k >= 1 or k < 0 then 1 else 0.15 + 0.85 * k
 		end
 
 		local eye = Workspace.CurrentCamera
@@ -846,7 +831,6 @@ function Opening.Prepare(budget: number): any?
 			})
 		end
 		alarm = edges
-		flash = UI.create("Frame", { Name = "Clarao", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 9, Parent = screen })
 		local shops = Workspace:FindFirstChild("Shops")
 		for _, shot in O.Shots do
 			if shot.Shop then
@@ -854,8 +838,7 @@ function Opening.Prepare(budget: number): any?
 			end
 		end
 		table.insert(undo, hushSigns())
-		ZoneLight.Hold(O.Clock)
-		NightLights.Hold(true)
+		Opening.Dusk(true)
 		scene.Frame(1, 0)
 	end
 
@@ -892,7 +875,7 @@ function Opening.Prepare(budget: number): any?
 		end)
 	end
 
-	function scene.Clear()
+	function scene.Clear(seconds: number?)
 		if cleared then
 			return
 		end
@@ -904,8 +887,7 @@ function Opening.Prepare(budget: number): any?
 		for _, back in undo do
 			pcall(back)
 		end
-		pcall(ZoneLight.Hold, nil)
-		pcall(NightLights.Hold, nil)
+		Opening.Dusk(false, seconds)
 		for _, actor in actors do
 			for _, stop in actor.stops do
 				pcall(stop)

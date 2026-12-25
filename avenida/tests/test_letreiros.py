@@ -153,31 +153,31 @@ def _along(a, b, step=0.5):
     return [tuple(p + (q - p) * i / n for p, q in zip(a, b)) for i in range(n + 1)]
 
 
-def _flights():
-    """Os voos da tela de título (Config.Cutscenes.Title): {nome: [pontos da câmera]}."""
-    text = open(CONFIG, encoding="utf-8").read()
-    title = text.split("Title = {", 1)[1]
-    point = r"Pos = \{ ([-\d.]+), ([-\d.]+), ([-\d.]+) \}"
-    long = re.search(r"\n\t\tLong = \{(.*?)\n\t\t\},", title, re.S).group(1)
-    short = re.search(r"\n\t\tShort = \{(.*?)\n\t\t\},", title, re.S).group(1)
-    return {name: [tuple(map(float, p)) for p in re.findall(point, block)] for name, block in (("Long", long), ("Short", short))}
+def _flight():
+    """O voo da abertura pela avenida (Config.Opening, do letreiro até a porta da joalheria): os pontos da câmera, em ordem. É também o da tela
+    de título quando a pessoa aperta JOGAR. Entre um ponto e outro a curva do OpeningRules nunca passa do ponto: a caixa dos dois a contém."""
+    text = open(CONFIG, encoding="utf-8").read().split("Config.Opening = {", 1)[1]
+    points = []
+    for shot in ("letreiro", "saida"):
+        block = text.split(f'Id = "{shot}"', 1)[1].split("Camera = {", 1)[1].split("\n\t\t\t},", 1)[0]
+        points += [tuple(map(float, p)) for p in re.findall(r"\{ [\d.]+, \{ ([-\d.]+), ([-\d.]+), ([-\d.]+) \}", block)]
+    return points
 
 
 def test_signs_stay_clear_of_the_zip_line_trampolines_and_cameras(placas):
     stats = rows()
     boxes = {shop_id: _world_box(placa, stats[letreiros.model_name(shop_id)]) for shop_id, placa in placas.items()}
     cable = zipline.cable()
-    flights = _flights()
-    assert len(flights["Long"]) == 4 and len(flights["Short"]) == 2, flights
+    flight = _flight()
+    assert len(flight) >= 10 and flight[0][0] < 47 and max(p[0] for p in flight) > 1190, flight
     for shop_id, box in boxes.items():
         assert min(_gap(p, box) for p in _along(cable["start"], cable["end"])) >= 40, shop_id
         # os trampolins ficam a trampolines.MIN_CLEAR das paredes da loja (test_builder), e o letreiro quase não passa delas
         cx, cz, w, d = shops.footprint(shop_id)
         out = max(cx - w / 2 - box[0][0], box[1][0] - cx - w / 2, cz - d / 2 - box[0][2], box[1][2] - cz - d / 2)
         assert trampolines.MIN_CLEAR - out >= 25, (shop_id, out)
-        for name, points in flights.items():  # a câmera da tela de título voa por cima da avenida
-            for a, b in zip(points, points[1:]):
-                assert min(_gap(p, box) for p in _along(a, b)) >= 6, (shop_id, name, a, b)
+        for a, b in zip(flight, flight[1:]):  # a câmera da abertura e do título passa pela avenida, por baixo deles
+            assert min(_gap(p, box) for p in _along(a, b, 2)) >= 6, (shop_id, a, b)
 
 
 def _walk(inst):
@@ -199,21 +199,19 @@ def test_robbery_scenes_stay_under_the_roof():
         assert shops.FLOOR_TOP + 5 + orbit <= shops.ROOF_TOP - 5, shop_id  # (o meio do boneco fica a 3 do chão, e a cena mira 2 acima)
 
 
-def test_title_camera_flies_over_the_zone_arches():
-    """Em cima da rua, de um pilar ao outro, a câmera da tela de título passa pelo menos 4 acima do arco mais alto. Na rua de 48 os arcos cresceram
-    (placas.GROW) e o mais alto, o do Deserto, foi de 38,4 para uns 54,6 studs."""
-    stats = rows()
-    tops = {n: arcos.FLOOR + a.get("grow", arcos.GROW) * stats[a["model"]]["max"][1] for n, a in arcos.ARCHES.items()}
-    last = world.arch_x(max(n for n in arcos.ARCHES if n <= common.MAP["ActiveZones"])) + 8
-    assert 50 < max(tops.values()) < 56, tops
-    seen = 0
-    for name, points in _flights().items():
-        for a, b in zip(points, points[1:]):
-            for x, y, z in _along(a, b):
-                if abs(z) <= arcos.HALF + 8 and 40 <= x <= last:
-                    seen += 1
-                    assert y >= max(tops.values()) + 4, (name, x, y, z)
-    assert seen > 100
+def test_opening_camera_flies_under_the_zone_arches():
+    """A câmera da abertura (e a do título, no JOGAR) atravessa a avenida por baixo dos letreiros das zonas: no meio da rua e baixa. O vão deles
+    é livre até 11,5 studs no desenho, em qualquer largura da pista (test_entradas.test_road_stays_free), e cresce com o arco."""
+    flight = _flight()
+    passed = 0
+    for n, arch in arcos.ARCHES.items():
+        x = world.arch_x(n)
+        for a, b in zip(flight, flight[1:]):
+            if a[0] <= x <= b[0]:
+                passed += 1
+                assert max(a[1], b[1]) <= arcos.FLOOR + 11.5 * arch.get("grow", arcos.GROW) - 3, (n, a, b)
+                assert max(abs(a[2]), abs(b[2])) <= 4, (n, a, b)
+    assert passed == 5  # a joalheria fica na zona 5: o arco da 6 fica depois dela
 
 
 def test_name_is_whole_from_the_street(placas):

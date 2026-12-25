@@ -1,12 +1,12 @@
 --[[
 	Cutscenes (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Cutscenes do GDD 13.5, todas com a câmera em Scriptable, faixas pretas (letterbox) e botão Pular:
-	  • Cutscenes.Title(onPlay)       - tela de título: câmera voando pela avenida atrás do logo + botão JOGAR.
-	      Primeira vez (atributo Tutorial = 0): a cena de abertura (o Opening, 15 s, com o Pular), que acaba na base do jogador com a câmera
-	      já na do jogo: sem JOGAR, o tutorial começa ali. O boneco de verdade nasce atrás dela, escondido e parado, até ela dar a vez.
-	      Se ela parar no meio: o logo com o JOGAR em cima da base (sai sozinho em Config.Opening.TitleStay s). Se não der para montar:
-	      voo longo, praça -> fim da avenida -> volta -> desce até o terreno (~9 s).
-	      Depois: voo curto (vai e volta devagar pela avenida). JOGAR / Pular funcionam a qualquer momento.
+	  • Cutscenes.Title(onPlay)       - tela de título: o letreiro da praça aceso no fim de tarde, com o botão JOGAR. É a mesma imagem da tela de
+	      carregamento, agora viva: uma vira a outra no lugar. O letreiro é o nome do jogo; não há logo por cima.
+	      Primeira vez (atributo Tutorial = 0): dali mesmo começa a cena de abertura (o Opening, com o Pular), que acaba na base do jogador com
+	      a câmera já na do jogo: sem JOGAR, o tutorial começa ali. O boneco de verdade nasce atrás dela, escondido e parado, até ela dar a vez.
+	      Se ela parar no meio ou não der para montar: o letreiro com o JOGAR (no meio, sai sozinho em Config.Opening.TitleStay s).
+	      Depois: o letreiro com o JOGAR; ao apertar, a câmera passa por baixo dele até o boneco nascer.
 	      onPlay() é chamado UMA vez, quando o servidor já pode criar o boneco (o ClientMain manda o TitleDone): ao sair ou, na abertura,
 	      no primeiro quadro na base. Se algo falhar, ou se passar Config.Cutscenes.Title.Timeout sem clique, sai sozinho: o jogador nunca
 	      fica preso no título.
@@ -42,7 +42,7 @@ local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local HeistRules = require(Shared:WaitForChild("HeistRules"))
 local CutRules = require(Shared:WaitForChild("CutRules"))
 local OpeningRules = require(Shared:WaitForChild("OpeningRules"))
--- a cena de abertura é um extra: se o módulo dela falhar, o título segue com o voo de antes
+-- a cena de abertura é um extra: se o módulo dela falhar, o título segue sem ela
 local openingLoaded, Opening = pcall(function()
 	return require(script.Parent:WaitForChild("Opening")) :: any
 end)
@@ -72,16 +72,6 @@ end
 
 local function hold()
 	heldAt = os.clock()
-end
-
-local function enumItem(enum: any, name: string?, default: any): any
-	if not name then
-		return default
-	end
-	local ok, value = pcall(function()
-		return enum[name]
-	end)
-	return if ok and value then value else default
 end
 
 local function playerGui(): PlayerGui
@@ -174,7 +164,7 @@ function Cutscenes.Busy(): boolean
 end
 
 -- faixas pretas em cima e embaixo (entram deslizando)
-local function buildBars(gui: Instance): (Frame, Frame)
+local function buildBars(gui: Instance, height: number?): (Frame, Frame)
 	local info = TweenInfo.new(CC.BarTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	local top = UI.create("Frame", {
 		Name = "BarTop",
@@ -193,7 +183,7 @@ local function buildBars(gui: Instance): (Frame, Frame)
 		Parent = gui,
 	})
 	for _, bar in { top, bottom } do
-		TweenService:Create(bar, info, { Size = UDim2.new(1, 0, CC.BarFrac, 0) }):Play()
+		TweenService:Create(bar, info, { Size = UDim2.new(1, 0, height or CC.BarFrac, 0) }):Play()
 	end
 	return top, bottom
 end
@@ -911,8 +901,6 @@ function Cutscenes.Title(onPlay: () -> ())
 
 	local finished = false
 	local told = false -- o servidor já sabe que pode criar o boneco
-	local flightToken = 0
-	local currentTween: Tween? = nil
 	local gui: ScreenGui? = nil
 	local content: CanvasGroup? = nil
 	local bars: { Frame }? = nil
@@ -921,39 +909,72 @@ function Cutscenes.Title(onPlay: () -> ())
 	local scene: any = nil -- a cena de abertura, enquanto existe
 	local double: Double? = nil -- e o boneco de verdade, atrás dela
 	local deadline = os.clock() + TC.Timeout
+	local lens = if workspace.CurrentCamera then workspace.CurrentCamera.FieldOfView else 70 -- a lente do jogo, devolvida na saída
+	local signAt: number? = nil -- a vista do letreiro está no ar desde quando (nil: quem manda na câmera é a cena)
+	local divedAt: number? = nil -- quando o JOGAR a mandou passar por baixo dele
 
 	-- a câmera está no lugar e a tela montada: a tela de carregamento pode sair
 	local function ready()
 		player:SetAttribute("TitleStage", "Pronto")
 	end
 
-	local function stopFlight()
-		flightToken += 1
-		if currentTween then
-			currentTween:Cancel()
-			currentTween = nil
-		end
+	-- a tela de carregamento ainda está na frente
+	local function curtain(): boolean
+		return playerGui():FindFirstChild("EntradaCarregando") ~= nil and player:GetAttribute("LoadingGone") ~= true
 	end
 
-	-- a vista da base: o terreno do jogador (ou a praça, se ainda não há terreno)
+	-- a vista do título é a foto da tela de carregamento, viva (o primeiro quadro da abertura: o letreiro aceso no fim de tarde). Ela respira de
+	-- leve e, no JOGAR, passa por baixo do letreiro e segue pela avenida até o boneco nascer
+	local function sign()
+		local camera = workspace.CurrentCamera
+		if not signAt or not camera then
+			return
+		end
+		if curtain() then
+			signAt = os.clock() -- atrás da foto fica parada, igual a ela
+		end
+		local shot, D = Config.Opening.Shots[1], TC.Drift
+		local now, still = os.clock(), UI.lessMotion()
+		local from, to, wide = OpeningRules.Camera(shot, 0)
+		local k = if still then 0 else 0.5 - 0.5 * math.cos((now - signAt) / D.Every * math.pi * 2)
+		local at, look = v3(from):Lerp(v3(D.Pos), k), v3(to):Lerp(v3(D.Look), k)
+		if divedAt and not still then
+			local under, ahead, open = OpeningRules.Camera(shot, TC.Dive.From + now - divedAt)
+			local by = math.min(1, (now - divedAt) / TC.Dive.Blend)
+			by = by * by * (3 - 2 * by)
+			at, look, wide = at:Lerp(v3(under), by), look:Lerp(v3(ahead), by), wide + (open - wide) * by
+		end
+		local size = UI.viewport()
+		camera.CFrame = CFrame.lookAt(at, look)
+		camera.FieldOfView = OpeningRules.Fov(wide, if size.Y > 0 then size.X / size.Y else 16 / 9)
+	end
+
+	local function showSign()
+		if openingLoaded then
+			Opening.Dusk(true)
+		end
+		signAt = os.clock()
+		sign()
+	end
+
+	-- quem pula a abertura no meio: a base vista de cima até o boneco nascer (ou a praça, se ainda não há terreno)
 	local function landing(): CFrame
 		local model = plotModel(nil)
 		if model then
 			local at = plotCenter(model)
 			local toPlaza = Vector3.new(-at.X, 0, -at.Z)
 			local back = if toPlaza.Magnitude > 1 then toPlaza.Unit else Vector3.new(1, 0, 0)
-			local L = TC.LongLand
-			return CFrame.lookAt(at + back * L.Back + Vector3.new(0, L.Up, 0), at + Vector3.new(0, 4, 0))
+			return CFrame.lookAt(at + back * TC.Land.Back + Vector3.new(0, TC.Land.Up, 0), at + Vector3.new(0, 4, 0))
 		end
-		return CFrame.lookAt(v3(TC.LongNoPlot.Pos), v3(TC.LongNoPlot.Look))
+		return CFrame.lookAt(v3(TC.NoPlot.Pos), v3(TC.NoPlot.Look))
 	end
 
-	-- tira a cena de abertura e deixa a câmera na base (stay: onde a cena a deixou, que já é a do jogo)
+	-- tira a cena de abertura e deixa a câmera na base (stay: onde a cena a deixou, que já é a do jogo; a luz volta à hora dele aos poucos)
 	local function endScene(stay: boolean?)
 		if scene then
 			local old = scene
 			scene = nil
-			pcall(old.Clear)
+			pcall(old.Clear, if stay then Config.Opening.Ease else nil)
 			local camera = workspace.CurrentCamera
 			if camera and not stay then
 				camera.CFrame = landing()
@@ -982,15 +1003,25 @@ function Cutscenes.Title(onPlay: () -> ())
 		table.clear(hidden)
 	end
 
-	-- espera o personagem e só então devolve a câmera (o servidor cria o personagem depois do TitleDone); from = de onde a cena a entrega
+	-- espera o personagem (e a câmera passar por baixo do letreiro) e só então a devolve: o servidor cria o personagem depois do TitleDone;
+	-- from = de onde a cena a entrega
 	local function releaseCamera(from: CFrame?)
 		task.spawn(function()
 			local started = os.clock()
-			while os.clock() - started < TC.CharWait and not hasCharacter() do
+			local least = if divedAt and not UI.lessMotion() then TC.Dive.Least else 0
+			while os.clock() - started < TC.CharWait and (os.clock() - started < least or not hasCharacter()) do
 				hold()
-				task.wait(0.1)
+				task.wait()
+			end
+			signAt = nil
+			if not from and openingLoaded then
+				Opening.Dusk(false) -- num corte, a luz troca junto com a imagem
 			end
 			pcall(restoreCamera)
+			local camera = workspace.CurrentCamera
+			if camera then
+				camera.FieldOfView = lens
+			end
 			if double then
 				double.Free()
 			end
@@ -1011,9 +1042,11 @@ function Cutscenes.Title(onPlay: () -> ())
 			return
 		end
 		finished = true
-		stopFlight()
 		local camera = workspace.CurrentCamera
 		local from = if landed and camera then camera.CFrame else nil
+		if signAt then
+			divedAt = os.clock()
+		end
 		pcall(endScene, landed)
 		ready()
 		tell()
@@ -1051,7 +1084,7 @@ function Cutscenes.Title(onPlay: () -> ())
 		RunService.Heartbeat:Connect(function()
 			hold()
 			local camera = workspace.CurrentCamera
-			if not finished and camera and camera.CameraType ~= Enum.CameraType.Scriptable then
+			if (not finished or divedAt) and camera and camera.CameraType ~= Enum.CameraType.Scriptable then
 				camera.CameraType = Enum.CameraType.Scriptable
 			end
 		end)
@@ -1060,11 +1093,11 @@ function Cutscenes.Title(onPlay: () -> ())
 	local setupOk, setupErr = pcall(function()
 		local pg = playerGui()
 		local camera = workspace.CurrentCamera
-		local first = TC.Long[1]
 		if camera then
 			camera.CameraType = Enum.CameraType.Scriptable
-			camera.CFrame = CFrame.lookAt(v3(first.Pos), v3(first.Look))
 		end
+		showSign()
+		table.insert(conns, RunService.RenderStepped:Connect(sign))
 
 		local screen = UI.create("ScreenGui", {
 			Name = "AvenidaTitle",
@@ -1089,9 +1122,10 @@ function Cutscenes.Title(onPlay: () -> ())
 		end
 		table.insert(conns, pg.ChildAdded:Connect(hideOther))
 
-		local topBar, bottomBar = buildBars(screen)
+		local topBar, bottomBar = buildBars(screen, 0)
 		bars = { topBar, bottomBar }
 
+		-- o nome do jogo é o letreiro: por cima dele, só o JOGAR e o aviso de beta, no mesmo lugar em que a tela de carregamento o deixou
 		local group = UI.create("CanvasGroup", {
 			Name = "Content",
 			BackgroundTransparency = 1,
@@ -1099,97 +1133,31 @@ function Cutscenes.Title(onPlay: () -> ())
 			Parent = screen,
 		})
 		content = group
-
-		-- logo: a última palavra do GAME_NAME fica sozinha embaixo ("ROUBE A" / "AVENIDA")
-		local name = Locale.T("GAME_NAME")
-		local word, rest = string.match(name, "^(.+)%s+(%S+)$")
-		local line1, line2 = word or name, rest or ""
-		local gold = Color3.fromRGB(TC.Gold[1], TC.Gold[2], TC.Gold[3])
-		local logo = UI.create("Frame", {
-			Name = "Logo",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundTransparency = 1,
-			Position = UDim2.fromScale(0.5, TC.LogoY),
-			Rotation = TC.LogoRotation,
-			Size = UDim2.fromOffset(620, 230),
-			Parent = group,
-		})
-		UI.autoScale(logo)
-		local function line(id: string, at: any, down: number, said: string, color: Color3, thickness: number)
-			UI.label({
-				Name = id,
-				Position = UDim2.fromOffset(at.X, at.Y + down),
-				Size = UDim2.fromOffset(at.W, at.H),
-				Text = said,
-				TextColor3 = color,
-				StrokeThickness = thickness,
-				Parent = logo,
-			})
-		end
-		line("Line1", TC.Line1, 0, line1, gold, 8)
-		line("Line2Back", TC.Line2, 0, line2, C.Red, 8)
-		line("Line2Side", TC.Line2, TC.Side, line2, C.Red, 8)
-		line("Line2", TC.Line2, 0, line2, Color3.new(1, 1, 1), 0)
-		local K = TC.Stamp
-		local stamp = UI.create("Frame", {
-			Name = "Stamp",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(K.X, K.Y),
-			Size = UDim2.fromOffset(K.W, K.H),
-			Rotation = K.Rotation,
-			BackgroundColor3 = C.Red,
-			ZIndex = 2,
-			Skin = false,
-			Parent = logo,
-		}, { UI.corner(14), UI.border(C.Dark, 5) })
-		UI.label({
-			Name = "Text",
-			Position = UDim2.fromOffset(8, 4),
-			Size = UDim2.new(1, -16, 1, -8),
-			Text = Locale.T("TITLE_STAMP"),
-			Font = UI.TitleFont,
-			StrokeThickness = 3,
-			ZIndex = 3,
-			Parent = stamp,
-		})
-		local tagline = UI.label({
-			Name = "Tagline",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.53),
-			Size = UDim2.fromOffset(520, 36),
-			Text = Locale.T("TITLE_TAGLINE"),
-			StrokeThickness = 2.5,
-			Parent = group,
-		})
-		UI.autoScale(tagline)
-
 		local playButton = UI.button({
 			Name = "Play",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.69),
-			Size = UDim2.fromOffset(320, 88),
+			Position = UDim2.fromScale(0.5, TC.Play.Y),
+			Size = UDim2.fromOffset(TC.Play.W, TC.Play.H),
 			BackgroundColor3 = C.Green,
 			Parent = group,
 		}, Locale.T("PLAY"), finish)
 		UI.autoScale(playButton)
-
-		skipButton(group, finish)
+		local B = TC.Beta
 		local beta = UI.label({
 			Name = "Beta",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 20, 1, -14),
-			Size = UDim2.fromOffset(300, 52), -- duas linhas: no celular em pé, uma só passaria por baixo do Pular
-			Text = Locale.T("TITLE_BETA"),
-			TextWrapped = true,
-			TextYAlignment = Enum.TextYAlignment.Bottom,
-			TextColor3 = C.TextSoft,
-			StrokeThickness = 1.5,
-			TextXAlignment = Enum.TextXAlignment.Left,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -B.Right, 0, B.Top),
+			Size = UDim2.fromOffset(B.W, B.H),
+			Text = Locale.T("TITLE_STAMP"),
+			TextScaled = false,
+			TextSize = B.Size,
+			TextTransparency = B.Clear,
+			StrokeThickness = 0,
+			TextXAlignment = Enum.TextXAlignment.Right,
 			Parent = group,
 		})
 		UI.autoScale(beta)
 
-		UI.popIn(logo)
 		task.spawn(function()
 			while not finished and playButton.Parent do
 				UI.pulse(playButton, TC.PulseAmount)
@@ -1211,123 +1179,77 @@ function Cutscenes.Title(onPlay: () -> ())
 		finish()
 	end)
 
-	-- o voo (em outra thread; JOGAR cancela a qualquer momento)
-	local function flyTo(token: number, target: CFrame, time: number, style: string?, dir: string?): boolean
-		local camera = workspace.CurrentCamera
-		if finished or token ~= flightToken or not camera then
-			return false
-		end
-		local info = TweenInfo.new(
-			time,
-			enumItem(Enum.EasingStyle, style, Enum.EasingStyle.Sine),
-			enumItem(Enum.EasingDirection, dir, Enum.EasingDirection.InOut)
-		)
-		local tween = TweenService:Create(camera, info, { CFrame = target })
-		currentTween = tween
-		tween:Play()
-		local state = tween.Completed:Wait()
-		if currentTween == tween then
-			currentTween = nil
-		end
-		return state == Enum.PlaybackState.Completed and not finished and token == flightToken
-	end
-
-	-- vai e volta devagar entre dois CFrames até alguém chamar stopFlight
-	local function loop(token: number, from: CFrame, to: CFrame, time: number)
-		local camera = workspace.CurrentCamera
-		if finished or token ~= flightToken or not camera then
-			return
-		end
-		camera.CFrame = from
-		local tween = TweenService:Create(camera, TweenInfo.new(time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = to })
-		currentTween = tween
-		tween:Play()
-	end
-
 	-- a primeira vez: a cena de abertura, que acaba na base com a câmera do jogo. false = não deu para montar
-	local function playOpening(token: number): boolean
+	local function playOpening(): boolean
 		if not openingLoaded or not content or not gui then
 			return false
 		end
 		local O = Config.Opening
 		local group, screen = content, gui :: ScreenGui
-		local ok, made = pcall(Opening.Prepare, O.Prepare)
+		local ok, made = pcall(Opening.Prepare, O.Prepare, lens)
 		if not ok then
 			warn("[Cutscenes] a abertura não montou:", made)
 		end
 		if not ok or not made then
 			return false
 		end
-		if finished or token ~= flightToken then
+		if finished then
 			pcall(made.Clear)
 			return true
 		end
 		scene = made
+		signAt = nil
 		local mounted, mountErr = pcall(made.Mount, playerGui())
 		if not mounted then
 			warn("[Cutscenes] a abertura não montou:", mountErr)
 			endScene()
+			showSign()
 			return false
 		end
 		local behind = backstage()
 		double = behind
 
-		-- por cima da cena, só o logo na hora dele: menor, no alto, com a frase da base embaixo (e faixas mais finas que as do título)
-		local logo = group:FindFirstChild("Logo") :: Frame
-		local line = UI.label({
-			Name = "Base",
-			Position = UDim2.fromOffset(0, 222),
-			Size = UDim2.fromOffset(620, 58),
-			Text = Locale.T("OPENING_BASE"),
-			Font = UI.TitleFont,
-			StrokeThickness = 5,
-			Parent = logo,
-		})
-		local fading: Tween? = nil -- o logo saindo
-		local function look(filming: boolean)
-			if fading then
-				fading:Cancel()
-			end
-			group.Visible, group.GroupTransparency, line.Visible = not filming, 0, filming
-			for _, child in group:GetChildren() do
-				if child:IsA("GuiObject") and child ~= logo then
-					child.Visible = not filming
-				end
-			end
-			logo.AnchorPoint = Vector2.new(0.5, if filming then 0 else 0.5)
-			logo.Position = if filming then UDim2.new(0.5, 0, O.Bar, 4) else UDim2.fromScale(0.5, TC.LogoY)
-			local view = UI.viewport()
-			UI.autoScale(logo, if not filming then 1 elseif view.X > view.Y then O.Mark.Wide else O.Mark.Tall)
+		-- na cena não há nada por cima: só as faixas, o Pular e, no fim, a legenda da base
+		local function film(on: boolean)
+			group.Visible = not on
 			for _, bar in bars or {} do
-				TweenService:Create(bar, TweenInfo.new(CC.BarTime), { Size = UDim2.new(1, 0, if filming then O.Bar else CC.BarFrac, 0) }):Play()
+				TweenService:Create(bar, TweenInfo.new(CC.BarTime), { Size = UDim2.new(1, 0, if on then O.Bar else 0, 0) }):Play()
 			end
 		end
-		look(true)
+		group.Visible = false
+		local K = O.Caption
+		local caption = UI.create("CanvasGroup", {
+			Name = "Legenda",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1 - O.Bar, -6),
+			Size = UDim2.fromOffset(640, K.Size + 24),
+			BackgroundTransparency = 1,
+			GroupTransparency = 1,
+			ZIndex = 4,
+			Parent = screen,
+		}, {
+			UI.label({ Name = "Texto", Size = UDim2.fromScale(1, 1), Text = Locale.T("OPENING_BASE"), TextScaled = false, TextSize = K.Size, StrokeThickness = 2.5 }),
+		})
+		UI.autoScale(caption)
 		local skip = skipButton(screen, finish)
 		ready()
 		-- o relógio só anda com a tela de carregamento saindo da frente
 		local waited = 0
-		while playerGui():FindFirstChild("EntradaCarregando") and player:GetAttribute("LoadingGone") ~= true and waited < 2 and not finished do
+		while curtain() and waited < 2 and not finished do
 			waited += task.wait()
 		end
 		if finished then
 			return true
 		end
+		film(true)
 		deadline = os.clock() + OpeningRules.Total(O.Shots) + O.Late + 2
 		made.Play({
 			Base = function()
 				behind.Hold()
 				tell()
 			end,
-			Logo = function(on: boolean)
-				if on then
-					group.Visible = true
-					UI.popIn(logo)
-				else
-					local out = TweenService:Create(group, TweenInfo.new(0.3), { GroupTransparency = 1 })
-					fading = out
-					out:Play()
-				end
+			Caption = function(on: boolean)
+				TweenService:Create(caption, TweenInfo.new(K.Fade), { GroupTransparency = if on then 0 else 1 }):Play()
 			end,
 			Here = behind.Here,
 			Reveal = behind.Show,
@@ -1345,11 +1267,10 @@ function Cutscenes.Title(onPlay: () -> ())
 				end
 				warn("[Cutscenes] a abertura parou:", failed)
 				endScene()
-				look(false)
-				UI.popIn(logo)
+				caption:Destroy()
+				film(false)
+				showSign()
 				deadline = os.clock() + O.TitleStay
-				local land = landing()
-				loop(token, land, land * CFrame.new(8, 2, 0), TC.Short.Time / 2)
 			end,
 		})
 		return true
@@ -1357,50 +1278,24 @@ function Cutscenes.Title(onPlay: () -> ())
 
 	task.spawn(function()
 		local ok, err = pcall(function()
-			local token = flightToken
 			local waited = 0
 			while player:GetAttribute("Loaded") ~= true and waited < TC.LoadWait and not finished do
 				waited += task.wait(0.1)
 			end
-			if finished or token ~= flightToken then
+			if finished then
 				return
 			end
-			local first = OpeningRules.Wants(player:GetAttribute("Loaded"), player:GetAttribute("Tutorial"))
-			if first and playOpening(token) then
+			if OpeningRules.Wants(player:GetAttribute("Loaded"), player:GetAttribute("Tutorial")) and playOpening() then
 				return
 			end
 			ready()
-			if finished or token ~= flightToken then
-				return
-			end
-			if first then
-				for i = 2, #TC.Long do
-					local p = TC.Long[i]
-					if not flyTo(token, CFrame.lookAt(v3(p.Pos), v3(p.Look)), p.Time, p.Style, p.Dir) then
-						return
-					end
-				end
-				local land = landing()
-				if not flyTo(token, land, TC.LongLand.Time, "Sine", "InOut") then
-					return
-				end
-				-- chegou na base: fica pairando de leve até o jogador clicar
-				loop(token, land, land * CFrame.new(8, 2, 0), TC.Short.Time / 2)
-			else
-				local S = TC.Short
-				loop(
-					token,
-					CFrame.lookAt(v3(S.From.Pos), v3(S.From.Look)),
-					CFrame.lookAt(v3(S.To.Pos), v3(S.To.Look)),
-					S.Time
-				)
-			end
 		end)
 		if not ok then
-			warn("[Cutscenes] voo falhou:", err)
+			warn("[Cutscenes] a abertura falhou:", err)
 			endScene()
 			if content and not finished then
 				content.Visible = true
+				showSign()
 			end
 			ready()
 		end
