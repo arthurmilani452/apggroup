@@ -3535,6 +3535,29 @@ Config.FX.Race = {
 		-- devagar (Slow) e as cores
 		Bits = { Count = 34, Low = 12, Size = { 0.34, 0.5, 0.06 }, Side = 17, Up = { 9, 20 }, Fall = 26, Slow = 0.75, Colors = { { 236, 58, 62 }, { 255, 252, 244 }, { 255, 214, 40 }, { 34, 178, 88 }, { 36, 104, 232 } } },
 	},
+	-- O PÓDIO (RaceScene; as contas no Shared/RaceCut): em segundos desde o aviso do servidor e em studs, no quadro do desenho dele (a frente é o -Z).
+	-- At = o meio dele no chão da calçada da praça, de frente para a rua; Time = a cena de quem assiste (acaba antes de ele murchar) e Late = até quando
+	-- ela ainda pode começar; Steps = o tampo do degrau do 1º, do 2º e do 3º { para o lado, altura }; Up = em quanto tempo ele enche e Over = quanto passa
+	-- do ponto; Medal = a hora da medalha de cada lugar (a do 1º por último), Drop = em quanto tempo ela desce de High studs até o peito, e Mix = quanto
+	-- a pessoa leva para começar a dançar; Judge = a capivara: Hop (metade do pulo, s), Behind e Above (atrás do degrau e acima do tampo) e, depois da última
+	-- medalha, Go segundos até o lugar dela em Side; Pigeon = onde o pombo fica, e a hora da foto; Hide = quem passa nesta caixa some só durante a cena
+	-- { para cada lado, para trás, para a frente }; Tag = o nome e o tempo em cima da cabeça
+	Podium = {
+		At = { 65.5, 0.12, -37.4 }, Time = 4.8, Late = 1.4, Steps = { { 0, 3.84 }, { 4.68, 2.56 }, { -4.68, 1.28 } }, Up = 0.8, Over = 1.5, Flat = 0.04,
+		Medal = { 2.25, 1.6, 0.95 }, Drop = 0.26, High = 3, Mix = 0.22,
+		Judge = { Hop = 0.32, Behind = 3.9, Above = 2.3, Go = 0.8, Side = { 9.4, -1.2 } },
+		Pigeon = { Side = { -7.6, -6.4 }, Photo = 3.5 },
+		Hide = { 15, 7, 22 }, Tag = { W = 5.2, H = 1.7, Up = 1.9, Far = 130 }, Ring = { Color = { 255, 222, 96 }, Time = 0.5, Grow = 2 },
+		-- a câmera: { segundo, olho x y z, alvo x y z, lente }, contada do At, com o x e o z da rua: começa embaixo, sobe com ele e dá a volta pela frente
+		Eye = {
+			{ 0, 6.4, 2.4, 15.2, 0.6, 3.6, 0, 56 },
+			{ 0.9, 5.8, 4.4, 15.4, 0.8, 5, 0, 54 },
+			{ 2.25, 0.4, 5.6, 15, 0, 6, 0, 54 },
+			{ 3.5, -3.6, 5.2, 16.6, -0.2, 5.9, 0, 54 },
+			{ 4.8, -4.6, 4.9, 17.4, 0, 5.9, 0, 55 },
+		},
+		Bits = { Count = 40, Low = 14, Size = { 0.34, 0.5, 0.06 }, Side = 9, Up = { 9, 19 }, Fall = 17, Slow = 0.8, Colors = { { 255, 214, 40 }, { 255, 252, 244 }, { 34, 178, 88 }, { 36, 104, 232 }, { 236, 58, 62 } } },
+	},
 }
 
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador

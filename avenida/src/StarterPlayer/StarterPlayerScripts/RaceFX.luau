@@ -12,6 +12,8 @@
 	  RaceFX.Start()      - monta e liga (a corrida que já está valendo aparece como está: quem entrou agora vê a conta certa)
 	  RaceFX.Step(now, t) - um passo: a hora do servidor e a daqui (o quadro chama; a conferência também)
 	  RaceFX.Judge()      - onde a capivara está e o quadro dela (as cenas perguntam), ou nil
+	  RaceFX.Guest        - Judge e Pigeon: enquanto uma cena precisa do bicho, a função dela diz onde ele fica, a pose e o pulinho (nil = o de sempre)
+A medalha e o tênis dourado que cada um veste são do RaceWear (ligado aqui).
 ]]
 
 local Players = game:GetService("Players")
@@ -25,10 +27,14 @@ local Locale = require(Shared:WaitForChild("Locale"))
 local RaceRules = require(Shared:WaitForChild("RaceRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local RaceKit = require(script.Parent:WaitForChild("RaceKit"))
+local RaceWear = require(script.Parent:WaitForChild("RaceWear"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local RaceFX = {}
+
+export type Guest = (number) -> (CFrame?, string, number?)
+RaceFX.Guest = {} :: { Judge: Guest?, Pigeon: Guest? }
 
 local R = Config.Race
 local F = Config.FX.Race
@@ -135,23 +141,6 @@ local function spin(arch: Arch)
 	move(arch.Fan)
 end
 
-local function pose(arch: Arch, air: number, lean: number)
-	local set = arch.Set
-	local tilt = set.At * CFrame.Angles(lean, 0, 0)
-	for i, piece in set.Pieces do
-		local rel = piece.Rel
-		if STIFF[piece.Label] then
-			set.Frames[i] = set.At * rel
-		else
-			set.Frames[i] = tilt * (CFrame.new(rel.X, rel.Y * air, rel.Z) * rel.Rotation)
-			if piece.Label ~= "Placar" then
-				piece.Part.Size = piece.Size * (Vector3.one + piece.Up * (air - 1))
-			end
-		end
-	end
-	move(set)
-end
-
 -- o que o painel da largada diz: a conta de quem está olhando (a mesma do meio da tela dele); quem só assiste vê a dos primeiros
 local function startWords(now: number, at: number): (string, Color3, string)
 	local go = if player:GetAttribute("Racing") == true then tonumber(player:GetAttribute("RaceGo")) else nil
@@ -182,7 +171,7 @@ local function stepArches(now: number, at: number, over: number?, dt: number)
 	for i, arch in arches do
 		local new = arch.Air < 0
 		if arch.Air ~= air or shaky then
-			pose(arch, air, if shaky then math.sin(now * 9 + i) * F.Sway * (1 - math.min(1, air * 0.9)) else 0)
+			RaceKit.Blow(arch.Set, air, if shaky then math.sin(now * 9 + i) * F.Sway * (1 - math.min(1, air * 0.9)) else 0, STIFF)
 			arch.Air = air
 		end
 		if new or not still and near(arch.Set.At.Position) then
@@ -231,8 +220,21 @@ local function act(figure: RaceKit.Figure, home: CFrame, name: string, dt: numbe
 	end
 end
 
+-- a cena que pediu o bicho manda nele; true = já foi
+local function lent(guest: Guest?, figure: RaceKit.Figure, now: number, dt: number): boolean
+	if not guest then
+		return false
+	end
+	local home, name, rise = guest(now)
+	if not home then
+		return false
+	end
+	act(figure, home, name, dt, rise)
+	return true
+end
+
 local function stepJudge(now: number, at: number, dt: number)
-	if judge then
+	if judge and not lent(RaceFX.Guest.Judge, judge, now, dt) then
 		local name, atStart = judgePose(now, at)
 		local home = Vector3.new(if atStart then R.From - F.Judge.Start else R.To - F.Judge.Finish, F.Road, -F.Judge.Side)
 		act(judge, CFrame.lookAt(home, home + Vector3.new(1, 0, 0.45)), name, dt, if name == "Cheer" then math.abs(math.sin(now * 7)) * F.Judge.Hop else nil) -- de olho em quem vem
@@ -242,7 +244,7 @@ end
 -- a foto sai na mesma hora em que a fita arrebenta na cena de quem cruzou (Finish.Snap)
 local function stepPigeon(now: number, dt: number)
 	local p = pigeon
-	if not p then
+	if not p or lent(RaceFX.Guest.Pigeon, p, now, dt) then
 		return
 	end
 	local P = F.Pigeon
@@ -461,6 +463,7 @@ function RaceFX.Start()
 		return
 	end
 	started = true
+	RaceWear.Start()
 	local map = Workspace:WaitForChild("Map", 60)
 	if map then
 		map:WaitForChild("CronometroPlaca", 30)

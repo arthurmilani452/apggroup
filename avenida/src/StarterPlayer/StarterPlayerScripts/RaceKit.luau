@@ -4,6 +4,7 @@
 	  RaceKit.Build(name, at, parent, blocks?)  - as peças, cada uma com o lugar dela no quadro do desenho (blocks: as de quem não está na lista daqui)
 	  RaceKit.Move(set)                         - leva todas para onde set.Frames manda, de uma vez
 	  RaceKit.Rest(set)                         - e com todas no lugar do desenho, em cima do set.At
+	  RaceKit.Blow(set, air, lean?, stiff?)     - o inflável com `air` de ar (1 = cheio), pendendo `lean` (rad); stiff = os rótulos que não são de ar
 	  RaceKit.Figure(name, parent)              - um bicho com juntas: a CapivaraJuiza ou o PomboFotografo
 	  RaceKit.Act(figure, at, pose, mix, rise?) - põe o bicho em `at`, indo para a pose; mix = quanto do caminho até ela anda agora (1 = de uma vez)
 ]]
@@ -19,6 +20,7 @@ local GREEN, YELLOW, GOLD, NIGHT = { 34, 178, 88 }, { 255, 214, 40 }, { 255, 198
 local WHITE, INK, BLUE, RED = { 255, 252, 244 }, { 30, 30, 42 }, { 36, 104, 232 }, { 236, 58, 62 }
 local FUR, FUR_D, CREAM = { 200, 130, 74 }, { 126, 78, 50 }, { 252, 206, 146 }
 local FEATHER, FEATHER_D, FEATHER_L, KHAKI, STEEL = { 158, 166, 200 }, { 118, 126, 176 }, { 208, 214, 238 }, { 222, 180, 104 }, { 212, 222, 240 }
+local BRONZE = { 214, 128, 62 }
 RaceKit.Green, RaceKit.Yellow, RaceKit.Gold, RaceKit.Night = GREEN, YELLOW, GOLD, NIGHT
 RaceKit.White, RaceKit.Ink, RaceKit.Blue, RaceKit.Red = WHITE, INK, BLUE, RED
 
@@ -29,7 +31,40 @@ export type Set = { At: CFrame, Pieces: { Piece }, Parts: { BasePart }, Frames: 
 export type Figure = { Set: Set, Name: string, Pose: string, Now: { [string]: Vector3 }, Rise: number }
 
 local UPRIGHT = { 0, 0, 90 } -- o cilindro nasce deitado no X
+
+-- uma medalha: a fita em V, da nuca ao peito, e o disco na ponta
+local function medal(color: { number }): { Block }
+	return {
+		{ "Fita", { 0.24, 1.15, 0.08 }, { -0.36, -0.42, -0.54 }, GREEN, nil, { 0, 0, 30 } }, { "Fita", { 0.24, 1.15, 0.08 }, { 0.36, -0.42, -0.54 }, GREEN, nil, { 0, 0, -30 } },
+		{ "Medalha", { 0.16, 0.86, 0.86 }, { 0, -1.12, -0.62 }, color, "Cylinder", { 0, 90, 0 } }, { "Medalha", { 0.2, 0.5, 0.5 }, { 0, -1.12, -0.64 }, WHITE, "Cylinder", { 0, 90, 0 } },
+	}
+end
+
+-- um par de tênis: o cano, o bico redondo e a sola branca; a origem é o chão, no meio dos dois pés
+local function sneakers(color: { number }): { Block }
+	local list: { Block } = {}
+	for _, side in { -1, 1 } do
+		local label = if side < 0 then "PeE" else "PeD"
+		table.insert(list, { label, { 1.2, 0.24, 1.8 }, { 0.5 * side, 0.12, -0.2 }, WHITE })
+		table.insert(list, { label, { 1.12, 0.6, 1.1 }, { 0.5 * side, 0.52, 0.1 }, color })
+		table.insert(list, { label, { 1.1, 0.7, 1.1 }, { 0.5 * side, 0.4, -0.6 }, color, "Ball" })
+	end
+	return list
+end
+
+-- os três degraus do pódio, com a beirada de cima da cor de cada lugar
+local function stand(): { Block }
+	local list: { Block } = {}
+	for _, step in { { 0, 3.84, GOLD }, { 4.68, 2.56, STEEL }, { -4.68, 1.28, BRONZE } } do
+		local x, high = step[1] :: number, step[2] :: number
+		table.insert(list, { "Boia", { 4.6, high - 0.3, 4.6 }, { x, (high - 0.3) / 2, 0 }, BLUE })
+		table.insert(list, { "Tampo", { 4.7, 0.5, 4.7 }, { x, high - 0.25, 0 }, step[3] })
+	end
+	return list
+end
+
 local BLOCKS: { [string]: { Block } } = {
+	Podio = stand(), MedalhaOuro = medal(GOLD), MedalhaPrata = medal(STEEL), MedalhaBronze = medal(BRONZE), TenisOuro = sneakers(GOLD),
 	CapivaraJuiza = {
 		{ "Corpo", { 2.9, 2.9, 2.9 }, { 0, 1.75, 0.1 }, FUR, "Ball" }, { "Corpo", { 2.1, 2.1, 2.1 }, { 0, 1.7, -0.55 }, WHITE, "Ball" },
 		{ "Cabeca", { 2.3, 2.3, 2.3 }, { 0, 3.9, 0 }, FUR, "Ball" }, { "Cabeca", { 1.5, 1.5, 1.5 }, { 0, 3.5, -1 }, FUR_D, "Ball" }, { "Cabeca", { 2.36, 0.6, 0.9 }, { 0, 4.25, -0.75 }, INK },
@@ -125,6 +160,20 @@ end
 function RaceKit.Rest(set: Set)
 	for i, piece in set.Pieces do
 		set.Frames[i] = set.At * piece.Rel
+	end
+	RaceKit.Move(set)
+end
+
+function RaceKit.Blow(set: Set, air: number, lean: number?, stiff: { [string]: boolean }?)
+	local tilt = set.At * CFrame.Angles(lean or 0, 0, 0)
+	for i, piece in set.Pieces do
+		local rel = piece.Rel
+		if stiff and stiff[piece.Label] then
+			set.Frames[i] = set.At * rel
+		else
+			set.Frames[i] = tilt * (CFrame.new(rel.X, rel.Y * air, rel.Z) * rel.Rotation)
+			piece.Part.Size = piece.Size * (Vector3.one + piece.Up * (air - 1)) -- (quem não tem lado de cima, como o painel, não muda)
+		end
 	end
 	RaceKit.Move(set)
 end

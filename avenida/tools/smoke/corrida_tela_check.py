@@ -670,7 +670,7 @@ SCENES = r"""
 	-- as cenas: uma corrida curta com três pessoas, e outra com quem corre sozinho
 	---------------------------------------------------------------------
 	local RaceCut, SceneClips = require(Shared.RaceCut), require(Shared.RaceClips)
-	local F = Config.FX.Race
+	local F, R_ = Config.FX.Race, Config.Race
 	Race.Step(clock)
 	-- o que uma cena prende e tem de devolver, agora, nesta tela
 	local function state(c)
@@ -690,7 +690,9 @@ SCENES = r"""
 		return s.On == "" and s.Type == "Custom" and s.Keys and s.Touch and s.Prompts and s.Body == 0 and s.Shadow and s.Hud and not s.Stage and s.Lens == 70 and not s.Over
 			and c.p:GetAttribute("HandsBusy") == nil and s.Look[1] < -0.9, s
 	end
-	local function skip(c) press[c.gui.AvenidaCinema.Skip]() end
+	local function skip(c) -- (a tela da cena de antes ainda pode estar saindo: as faixas somem no relógio de verdade)
+		for _, gui in c.gui:GetChildren() do if gui.Name == "AvenidaCinema" then press[gui.Skip]() end end
+	end
 	local start = nextStart()
 	local go = RR.Go(start)
 	local bia, zeca, leo = person("Bia_Relampago", 10), person("Zeca_Pipoca", 10), person("Leo_Foguete", 10)
@@ -758,7 +760,98 @@ SCENES = r"""
 	old:Destroy()
 	run(clock + 0.7)
 	r.fall[2], r.fall[3] = back(third)
+
+	-- o pódio. O Zeca está com a polícia atrás: vê tudo na rua, sem a câmera sair dele; a Bia vê a cena inteira; o Leo pula
+	local P = F.Podium
+	local function stand(c) -- o que está montado nesta tela: as cópias, as peças de medalha que aparecem, os nomes e o objeto da dança
+		local home = c.fx:FindFirstChild("PodioCorrida")
+		local cast = home and home:FindFirstChild("Gente")
+		local v = { Up = home ~= nil, High = 0, People = {}, Medals = 0, Names = {}, Props = {}, Bits = 0 }
+		for _, d in if home then home:GetDescendants() else {} do
+			if d:IsA("BasePart") and d.Name == "Boia" then v.High = math.max(v.High, d.Size.Y) end
+		end
+		for _, d in if cast then cast:GetChildren() else {} do
+			if d.Name == "Statue" then
+				local q = d.HumanoidRootPart.Position
+				table.insert(v.People, { q.X, q.Y, q.Z })
+			elseif d.Name == "Medalha" and d.Transparency < 1 then v.Medals += 1
+			elseif d.Name == "Confete" then v.Bits += 1
+			elseif d:IsA("BillboardGui") then table.insert(v.Names, d.Who.Text .. " " .. d.Time.Text)
+			elseif string.sub(d.Name, 1, 5) == "Danca" then table.insert(v.Props, d.Name) end
+		end
+		table.sort(v.People, function(a, b) return a[1] < b[1] end)
+		table.sort(v.Names)
+		return v
+	end
+	local function judgeAt(c) -- a capivara, contada do meio do pódio
+		local at_ = c.FX.Judge()
+		return { at_.X - P.At[1], at_.Y - P.At[2], at_.Z - P.At[3] }
+	end
+	zeca:SetAttribute("Chased", true)
+	phone.heard:Fire("Dance", { Model = leo.Character, Id = "Pombo" }) -- a última dança do Leo é a que ele faz
+	local t0 = until_(phone, "RacePodium", 6)
+	local ups = heard_(phone, "LevelUp") -- o som do recorde, na chegada, é o mesmo
+	run(t0 + 0.06)
+	r.podium = { small = stand(phone) }
+	run(t0 + 0.2)
+	r.podium.first, r.podium.others, r.podium.pc = state(phone), { state(pc).On, state(pc).Type, state(third).On }, stand(pc).Up
+	skip(third)
+	run(t0 + 0.4)
+	r.podium.skipped = { state(third).On, stand(third).Up, #stand(third).People }
+	run(t0 + P.Medal[3] + 0.05)
+	r.podium.bronze = { stand(phone).Medals, judgeAt(phone) }
+	run(t0 + P.Medal[2] + 0.05)
+	r.podium.silver = { stand(phone).Medals, judgeAt(phone) }
+	run(t0 + P.Medal[1] + 0.3)
+	r.podium.gold, r.podium.pcGold = stand(phone), stand(pc)
+	r.podium.sounds = { heard_(phone, "Tchaching"), heard_(phone, "LevelUp") - ups }
+	run(t0 + 3.7)
+	r.podium.late, r.podium.side, r.podium.cam = stand(phone), judgeAt(phone), state(phone)
+	shot("cel_podio", phone)
+	run(t0 + R_.Podium.Time - 0.05)
+	r.podium.still_ = state(phone).On
+	run(t0 + R_.Podium.Time + 0.5)
+	r.podium.back, r.podium.last = back(phone)
+	r.podium.others2 = { (back(pc)), (back(third)) }
+	r.podium.fold = stand(phone)
+	zeca:SetAttribute("Chased", nil)
+
+	-- o que se veste, no corpo de verdade: a medalha de cada um e o tênis de quem tem o recorde
+	local function worn(p)
+		local list = {}
+		for _, box in p.Character:GetChildren() do
+			if box.Name == "CorridaWear" then
+				for _, set in box:GetChildren() do
+					local n, far = 0, 0
+					for _, d in set:GetDescendants() do
+						if d:IsA("BasePart") then
+							n += 1
+							local weld = d:FindFirstChildOfClass("Weld")
+							if weld and weld.Part0 and weld.Part0.Parent == p.Character and not d.Anchored and d.Massless and not d.CanCollide then
+								far = math.max(far, (weld.C0.Position).Magnitude)
+							else
+								far = 99
+							end
+						end
+					end
+					table.insert(list, set.Name .. (if n > 0 and far < 2.4 then "" else " solto"))
+				end
+			end
+		end
+		table.sort(list)
+		return list
+	end
+	hold(0.8)
+	r.wear = { worn(bia), worn(zeca), worn(leo), { bia:GetAttribute("Medal"), zeca:GetAttribute("Medal"), leo:GetAttribute("Medal"), bia:GetAttribute("RaceKing") } }
+	old = leo.Character
+	leo.Character = bones:Clone()
+	leo.Character.Parent = Workspace
+	leo.Character:PivotTo(CFrame.new(C.To - 9, TOP + 3, 0))
+	old:Destroy()
+	hold(0.8)
+	r.wear[5] = worn(leo)
 	run(start + RR.Long() + 1)
+	r.podium.gone = { stand(phone).Up, stand(pc).Up, stand(third).Up }
 
 	-- a segunda volta, sozinho: menos movimento não tem cena; um erro no meio devolve tudo
 	start = nextStart()
@@ -770,6 +863,11 @@ SCENES = r"""
 	bia.legs, bia.stop = 1, C.To - 9
 	until_(phone, "RaceFinish", 80)
 	r.still = { state(phone).On, state(phone).Type, phone.gui:FindFirstChild("AvenidaCinema") == nil, phone.now.Digits == RR.Watch(bia:GetAttribute("RaceTime"), "pt") }
+	hold(0.8)
+	r.wear[6] = { worn(bia), worn(zeca) } -- começou outra corrida: as medalhas da anterior saíram, e o tênis fica com quem tem o recorde
+	t0 = until_(phone, "RacePodium", 6)
+	run(t0 + 0.1)
+	r.alone = { state(phone).On, stand(phone), judgeAt(phone), state(pc).On, #stand(pc).People }
 	run(start + RR.Long() + 1)
 	bia:SetAttribute("LessMotion", nil)
 	start = nextStart()
@@ -785,6 +883,15 @@ SCENES = r"""
 	run(clock + 0.7)
 	RaceCut.Chest = plain
 	r.broken[2], r.broken[3] = back(phone)
+	t0 = until_(phone, "RacePodium", 6)
+	run(t0 + 0.3)
+	r.broken[4] = state(phone).On
+	plain = RaceCut.Eye
+	RaceCut.Eye = function() error("de propósito", 0) end
+	run(t0 + 1)
+	RaceCut.Eye = plain
+	r.broken[5], r.broken[6] = back(phone)
+	r.broken[7] = #stand(phone).People
 	run(start + RR.Long() + 1)
 	r.wrong, r.frames = wrong, frames
 end, debug.traceback)
@@ -824,7 +931,27 @@ def check_scenes(result):
     row(k[0] == "Finish" and k[1] == 1 and k[2:5] == ["", "Custom", True] and k[5] and k[7] == 0, "o PULAR devolve tudo na hora; quem estava parado no meio do palco só some durante a cena", k)
     row(r["fall"][0] == "Finish" and r["fall"][1], "quem cai no meio da cena acorda com tudo solto", r["fall"])
     row(r["still"] == ["", "Custom", True, True], "com menos movimento não tem cena: só o resultado", r["still"])
+    p = r["podium"]
+    s, g = p["first"], p["gold"]
+    row(s["On"] == "Podium" and s["Type"] == "Scriptable" and s["Skip"] and not s["Keys"] and s["Body"] == 1 and p["others"] == ["", "Custom", "Podium"] and p["pc"],
+        "o pódio começa para quem correu; quem está com a polícia atrás vê o pódio na rua, com a câmera dele", [s, p["others"], p["pc"]])
+    row(p["skipped"] == ["", True, 3], "quem pula tem a câmera de volta e o pódio continua na rua", p["skipped"])
+    row(p["bronze"][0] == 2 and p["silver"][0] == 4 and g["Medals"] == 6 and p["pcGold"]["Medals"] == 6 and p["sounds"] == [3, 1], "a medalha do 3º, do 2º e do 1º, cada uma na hora dela, nas duas telas", [p["bronze"], p["silver"], g["Medals"], p["sounds"]])
+    b, v = p["bronze"][1], p["silver"][1]
+    row(abs(b[0] - 4.68) < 0.3 and b[1] > 3 and b[2] < -3 and abs(v[0] + 4.68) < 0.3 and v[1] > 4.2 and v[2] < -3 and p["side"][0] < -9 and p["side"][2] > 1, "a capivara pula por trás de quem recebe e depois fica do lado", [b, v, p["side"]])
+    h = [q[1] for q in g["People"]]
+    row(len(h) == 3 and h[1] - h[0] > 1 and h[0] - h[2] > 1 and [n.split(" ")[0].strip("!") for n in g["Names"]] == ["Bia_Relampago", "Leo_Foguete", "Zeca_Pipoca"] and all(":" in n for n in g["Names"]) and p["late"]["Bits"] == 40 and "DancaVaral" in p["late"]["Props"],
+        "cada um no degrau dele, com o nome e o tempo, dançando com o objeto da dança, e o confete", [g, p["late"]])
+    row(0 < p["small"]["High"] < 2 and p["gold"]["High"] > 3 and p["cam"]["On"] == "Podium" and p["still_"] == "", f"o pódio enche do chão e a câmera volta antes de ele murchar", [p["small"]["High"], p["still_"]])
+    row(p["back"] and p["others2"] == [True, True] and p["fold"]["Up"] and not p["fold"]["People"] and p["gone"] == [False, False, False], "no fim: tudo de volta, as cópias somem, o pódio murcha e não sobra nada", [p["last"], p["others2"], p["fold"], p["gone"]])
+    w = r["wear"]
+    row(w[3] == [1, 2, 3, True] and set(w[0]) == {"MedalhaOuro", "TenisOuro"} and set(w[1]) == {"MedalhaPrata"} and set(w[2]) == {"MedalhaBronze"} and set(w[4]) == {"MedalhaBronze"},
+        "no corpo de verdade: a medalha de cada um, o tênis dourado de quem tem o recorde, também depois de renascer", w)
+    row(set(w[5][0]) == {"TenisOuro"} and not w[5][1], "na corrida seguinte as medalhas saem e o tênis fica", w[5])
+    a = r["alone"]
+    row(a[0] == "" and a[1]["Up"] and len(a[1]["People"]) == 1 and a[1]["Medals"] == 2 and a[1]["Bits"] == 0 and a[2][0] < -9 and a[3] == "" and a[4] == 1, "sozinho e com menos movimento: o pódio pronto, com a medalha, parado e sem câmera", a)
     row(r["broken"][0] == "Finish" and r["broken"][1], "um erro no meio da cena também devolve tudo", r["broken"])
+    row(r["broken"][3] == "Podium" and r["broken"][4] and r["broken"][6] == 1, "no pódio também, e ele continua na rua", r["broken"])
     return lines, bad
 
 
