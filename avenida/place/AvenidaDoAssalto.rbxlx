@@ -33978,9 +33978,10 @@ end
 
 function WheelRides.CanJump(ring: Ring, id: any, now: number, C: any): boolean
 	local rider = ring.Riders[id]
-	if not rider or rider.Stage == "up" then
+	if not rider then
 		return false
 	end
+	-- só o lugar da cabine conta (e não a etapa, que o Step só troca no passo seguinte): a tela mostra o PULA! no instante em que a roda para
 	local past = WheelRides.PodAngle(WheelRides.Turn(ring.Plan, now, C), rider.Pod, ring.Pods) - 90
 	return past >= -0.5 and past <= C.Past
 end
@@ -107592,6 +107593,7 @@ local SPRAY = { Texture = SMOKE, Count = 18, Life = 0.8, Speed = 17, Spread = 40
 local PUFF = { Texture = SMOKE, Count = 8, Life = 0.45, Speed = 9, Spread = 180, Size = { 0.6, 1.8 }, Alpha = 0.35, Color = { 255, 250, 240 }, Glow = 0.1, Rise = 2, Drag = 3 }
 local GRIP = CFrame.new(F.Grip[1], F.Grip[2], F.Grip[3]) * CFrame.Angles(math.rad(-6), 0, 0) -- o guarda-sol nas mãos de quem voa
 local AGAIN = 0.6 -- apertou o PULA! e o servidor não respondeu: o botão volta
+local EARLY = 4 -- graus: o PULA! some antes do fim do prazo (C.Past), para o último toque ainda chegar a tempo no servidor
 local FAULTS = 10 -- tantos quadros com erro: desiste de desenhar
 
 type Piece = { part: BasePart, offset: CFrame }
@@ -107778,7 +107780,7 @@ local function topStep(rider: Rider?, now: number, turn: number)
 		end
 	end
 	local clock = os.clock()
-	showButton(clock >= rider.ready and past > -0.5 and past < W.Past and clock - askedAt > AGAIN and not Cutscenes.Busy())
+	showButton(clock >= rider.ready and past > -0.5 and past < W.Past - EARLY and clock - askedAt > AGAIN and not Cutscenes.Busy())
 end
 
 ---------------------------------------------------------------------
@@ -154643,7 +154645,7 @@ NADA!</string>
               <string name="Name">Anchor</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>558.4</X><Y>-0.15</Y><Z>-120</Z><R00>0.829038</R00><R01>0</R01><R02>0.559193</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.559193</R20><R21>0</R21><R22>0.829038</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>563.4</X><Y>-0.15</Y><Z>-120</Z><R00>0.829038</R00><R01>0</R01><R02>0.559193</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-0.559193</R20><R21>0</R21><R22>0.829038</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
@@ -228397,7 +228399,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="8910">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGUMRz/eNj8D8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGUMRz/eNj8D8MAAAAQ29sb3JfUGFyZWRlD+3sbD/j4mI/z85OPwwAAABDb2xvcl9KYW5lbGEP8fDwPrOyMj/j4mI/DQAAAENvbG9yX1RlbGhhZG8P19ZWP6GgID/p6Gg+</BinaryString>
           </Properties>
           <Item class="Part" referent="8911">
             <Properties>
@@ -228420,7 +228422,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="8912">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGCsPuxJ926j8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGCsPuxJ926j8MAAAAQ29sb3JfUGFyZWRlD9HQ0D61tLQ+rawsPwwAAABDb2xvcl9KYW5lbGEPu7o6P7GwMD/v7m4/DQAAAENvbG9yX1RlbGhhZG8P+fh4PtHQUD7d3Nw+</BinaryString>
           </Properties>
           <Item class="Part" referent="8913">
             <Properties>
@@ -228443,7 +228445,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="8914">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGQA6V7vQI7T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGQA6V7vQI7T8MAAAAQ29sb3JfUGFyZWRlD9HQUD7h4OA+wcDAPgwAAABDb2xvcl9KYW5lbGEPj44OP9HQUD+zsjI/DQAAAENvbG9yX1RlbGhhZG8P3dxcP6moKD/5+Hg+</BinaryString>
           </Properties>
           <Item class="Part" referent="8915">
             <Properties>
@@ -228466,7 +228468,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="8916">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGf3EL0i9j8z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGf3EL0i9j8z8MAAAAQ29sb3JfUGFyZWRlD7m4OD75+Hg+2djYPgwAAABDb2xvcl9KYW5lbGEPl5YWP8fGRj/t7Gw/DQAAAENvbG9yX1RlbGhhZG8P8fDwPaGgID6VlJQ+</BinaryString>
           </Properties>
           <Item class="Part" referent="8917">
             <Properties>
@@ -228489,7 +228491,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="8918">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGdrs4Yub+8z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMgwAAABNb2RlbDNEU2NhbGUGdrs4Yub+8z8MAAAAQ29sb3JfUGFyZWRlD83MTD/h4OA+tbS0PgwAAABDb2xvcl9KYW5lbGEP+/p6P9XUVD+zsjI/DQAAAENvbG9yX1RlbGhhZG8P3dzcPvn4eD6FhIQ+</BinaryString>
           </Properties>
           <Item class="Part" referent="8919">
             <Properties>
@@ -228512,7 +228514,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="8920">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGQ4BypH2x+T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGQ4BypH2x+T8MAAAAQ29sb3JfUGFyZWRlD+3sbD/j4mI/z85OPwwAAABDb2xvcl9KYW5lbGEP8fDwPrOyMj/j4mI/DQAAAENvbG9yX1RlbGhhZG8P19ZWP6GgID/p6Gg+</BinaryString>
           </Properties>
           <Item class="Part" referent="8921">
             <Properties>
@@ -228535,7 +228537,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="8922">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGjbmCCZlj8z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGjbmCCZlj8z8MAAAAQ29sb3JfUGFyZWRlD9HQ0D61tLQ+rawsPwwAAABDb2xvcl9KYW5lbGEPu7o6P7GwMD/v7m4/DQAAAENvbG9yX1RlbGhhZG8P+fh4PtHQUD7d3Nw+</BinaryString>
           </Properties>
           <Item class="Part" referent="8923">
             <Properties>
@@ -230360,7 +230362,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="9076">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGKGiMlurL9z8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGKGiMlurL9z8MAAAAQ29sb3JfUGFyZWRlD9HQUD7h4OA+wcDAPgwAAABDb2xvcl9KYW5lbGEPj44OP9HQUD+zsjI/DQAAAENvbG9yX1RlbGhhZG8P3dxcP6moKD/5+Hg+</BinaryString>
           </Properties>
           <Item class="Part" referent="9077">
             <Properties>
@@ -230383,7 +230385,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="9078">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUG2rVPMp3p8T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUG2rVPMp3p8T8MAAAAQ29sb3JfUGFyZWRlD7m4OD75+Hg+2djYPgwAAABDb2xvcl9KYW5lbGEPl5YWP8fGRj/t7Gw/DQAAAENvbG9yX1RlbGhhZG8P8fDwPaGgID6VlJQ+</BinaryString>
           </Properties>
           <Item class="Part" referent="9079">
             <Properties>
@@ -230406,7 +230408,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="9080">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGIbnNf32k9D8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGIbnNf32k9D8MAAAAQ29sb3JfUGFyZWRlD83MTD/h4OA+tbS0PgwAAABDb2xvcl9KYW5lbGEP+/p6P9XUVD+zsjI/DQAAAENvbG9yX1RlbGhhZG8P3dzcPvn4eD6FhIQ+</BinaryString>
           </Properties>
           <Item class="Part" referent="9081">
             <Properties>
@@ -230429,7 +230431,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="9082">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGsYLu6s7w8j8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGsYLu6s7w8j8MAAAAQ29sb3JfUGFyZWRlD+3sbD/j4mI/z85OPwwAAABDb2xvcl9KYW5lbGEP8fDwPrOyMj/j4mI/DQAAAENvbG9yX1RlbGhhZG8P19ZWP6GgID/p6Gg+</BinaryString>
           </Properties>
           <Item class="Part" referent="9083">
             <Properties>
@@ -230452,7 +230454,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="9084">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGO35yHzXe7T8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGO35yHzXe7T8MAAAAQ29sb3JfUGFyZWRlD9HQ0D61tLQ+rawsPwwAAABDb2xvcl9KYW5lbGEPu7o6P7GwMD/v7m4/DQAAAENvbG9yX1RlbGhhZG8P+fh4PtHQUD7d3Nw+</BinaryString>
           </Properties>
           <Item class="Part" referent="9085">
             <Properties>
@@ -230475,7 +230477,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="9086">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGk9Rf0l9x8D8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGk9Rf0l9x8D8MAAAAQ29sb3JfUGFyZWRlD9HQUD7h4OA+wcDAPgwAAABDb2xvcl9KYW5lbGEPj44OP9HQUD+zsjI/DQAAAENvbG9yX1RlbGhhZG8P3dxcP6moKD/5+Hg+</BinaryString>
           </Properties>
           <Item class="Part" referent="9087">
             <Properties>
@@ -230498,7 +230500,7 @@ VOLTO JÁ!</string>
         <Item class="Model" referent="9088">
           <Properties>
             <string name="Name">SkyTower</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGWxQ5KyzV8j8MAAAAQ29sb3JfUGFyZWRlD4eGBj+ZmBg/u7o6Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAhEAAABQcmVkaW9GaW5hbmNlaXJvMQwAAABNb2RlbDNEU2NhbGUGWxQ5KyzV8j8MAAAAQ29sb3JfUGFyZWRlD7m4OD75+Hg+2djYPgwAAABDb2xvcl9KYW5lbGEPl5YWP8fGRj/t7Gw/DQAAAENvbG9yX1RlbGhhZG8P8fDwPaGgID6VlJQ+</BinaryString>
           </Properties>
           <Item class="Part" referent="9089">
             <Properties>
@@ -232231,8 +232233,7 @@ VOLTO JÁ!</string>
             <bool name="CanQuery">false</bool>
             <bool name="CanTouch">false</bool>
             <bool name="CastShadow">false</bool>
-            <Color3uint8 name="Color3uint8">4623430</Color3uint8>
-            <Color3 name="Color3uint8"><R>0.588235</R><G>0.854902</G><B>0.423529</B></Color3>
+            <Color3uint8 name="Color3uint8">9886316</Color3uint8>
             <token name="Material">272</token>
             <Vector3 name="size"><X>240</X><Y>0.12</Y><Z>542</Z></Vector3>
             <token name="TopSurface">0</token>
@@ -240408,13 +240409,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1025.025</X><Y>2.5</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1025.1</X><Y>2.5</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>32.55</X><Y>5</Y><Z>2.4</Z></Vector3>
+              <Vector3 name="size"><X>32.4</X><Y>5</Y><Z>2.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240423,14 +240424,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1025.025</X><Y>5</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1025.1</X><Y>5</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>32.45</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>32.3</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240440,11 +240441,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1025.025</X><Y>10</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1025.1</X><Y>10</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>32.55</X><Y>20</Y><Z>2.4</Z></Vector3>
+            <Vector3 name="size"><X>32.4</X><Y>20</Y><Z>2.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -240499,13 +240500,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1062.775</X><Y>2.5</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1062.7</X><Y>2.5</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>22.15</X><Y>5</Y><Z>2.4</Z></Vector3>
+              <Vector3 name="size"><X>22</X><Y>5</Y><Z>2.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240514,14 +240515,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1062.775</X><Y>5</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1062.7</X><Y>5</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>22.05</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>21.9</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240531,11 +240532,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1062.775</X><Y>10</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1062.7</X><Y>10</Y><Z>-101.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>22.15</X><Y>20</Y><Z>2.4</Z></Vector3>
+            <Vector3 name="size"><X>22</X><Y>20</Y><Z>2.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -240573,7 +240574,7 @@ DONO DA RUA</string>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>13.1</X><Y>5</Y><Z>2.4</Z></Vector3>
+              <Vector3 name="size"><X>12.8</X><Y>5</Y><Z>2.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240589,7 +240590,7 @@ DONO DA RUA</string>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>13</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>12.7</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240603,7 +240604,7 @@ DONO DA RUA</string>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>13.1</X><Y>20</Y><Z>2.4</Z></Vector3>
+            <Vector3 name="size"><X>12.8</X><Y>20</Y><Z>2.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -240641,7 +240642,7 @@ DONO DA RUA</string>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>13.1</X><Y>5</Y><Z>2.4</Z></Vector3>
+              <Vector3 name="size"><X>12.8</X><Y>5</Y><Z>2.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240657,7 +240658,7 @@ DONO DA RUA</string>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>13</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>12.7</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240671,7 +240672,7 @@ DONO DA RUA</string>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>13.1</X><Y>20</Y><Z>2.4</Z></Vector3>
+            <Vector3 name="size"><X>12.8</X><Y>20</Y><Z>2.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -240703,13 +240704,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1015.975</X><Y>2.5</Y><Z>-122.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1015.9</X><Y>2.5</Y><Z>-122.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>11.75</X><Y>5</Y><Z>2.4</Z></Vector3>
+              <Vector3 name="size"><X>11.6</X><Y>5</Y><Z>2.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240718,14 +240719,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1015.975</X><Y>5</Y><Z>-122.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1015.9</X><Y>5</Y><Z>-122.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>11.65</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>11.5</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240735,11 +240736,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1015.975</X><Y>10</Y><Z>-122.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1015.9</X><Y>10</Y><Z>-122.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>11.75</X><Y>20</Y><Z>2.4</Z></Vector3>
+            <Vector3 name="size"><X>11.6</X><Y>20</Y><Z>2.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -240953,13 +240954,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1066.625</X><Y>2.5</Y><Z>-143.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1066.7</X><Y>2.5</Y><Z>-143.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>11.75</X><Y>5</Y><Z>2.4</Z></Vector3>
+              <Vector3 name="size"><X>11.6</X><Y>5</Y><Z>2.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240968,14 +240969,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1066.625</X><Y>5</Y><Z>-143.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1066.7</X><Y>5</Y><Z>-143.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>11.65</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>11.5</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -240985,11 +240986,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1066.625</X><Y>10</Y><Z>-143.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1066.7</X><Y>10</Y><Z>-143.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>11.75</X><Y>20</Y><Z>2.4</Z></Vector3>
+            <Vector3 name="size"><X>11.6</X><Y>20</Y><Z>2.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241027,7 +241028,7 @@ DONO DA RUA</string>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>13.1</X><Y>5</Y><Z>2.4</Z></Vector3>
+              <Vector3 name="size"><X>12.8</X><Y>5</Y><Z>2.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241043,7 +241044,7 @@ DONO DA RUA</string>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>13</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>12.7</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241057,7 +241058,7 @@ DONO DA RUA</string>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>13.1</X><Y>20</Y><Z>2.4</Z></Vector3>
+            <Vector3 name="size"><X>12.8</X><Y>20</Y><Z>2.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241095,7 +241096,7 @@ DONO DA RUA</string>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>13.1</X><Y>5</Y><Z>2.4</Z></Vector3>
+              <Vector3 name="size"><X>12.8</X><Y>5</Y><Z>2.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241111,7 +241112,7 @@ DONO DA RUA</string>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>13</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>12.7</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241125,7 +241126,7 @@ DONO DA RUA</string>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>13.1</X><Y>20</Y><Z>2.4</Z></Vector3>
+            <Vector3 name="size"><X>12.8</X><Y>20</Y><Z>2.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241163,7 +241164,7 @@ DONO DA RUA</string>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>65.1</X><Y>5</Y><Z>2.4</Z></Vector3>
+              <Vector3 name="size"><X>64.8</X><Y>5</Y><Z>2.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241179,7 +241180,7 @@ DONO DA RUA</string>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>65</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>64.7</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241193,7 +241194,7 @@ DONO DA RUA</string>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>65.1</X><Y>20</Y><Z>2.4</Z></Vector3>
+            <Vector3 name="size"><X>64.8</X><Y>20</Y><Z>2.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241271,13 +241272,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1010.1</X><Y>2.5</Y><Z>-116.725</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1010.1</X><Y>2.5</Y><Z>-116.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>32.55</Z></Vector3>
+              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>32.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241286,14 +241287,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1010.1</X><Y>5</Y><Z>-116.725</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1010.1</X><Y>5</Y><Z>-116.8</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>32.45</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>32.3</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241303,11 +241304,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1010.1</X><Y>10</Y><Z>-116.725</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1010.1</X><Y>10</Y><Z>-116.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>32.55</Z></Vector3>
+            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>32.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241362,13 +241363,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1010.1</X><Y>2.5</Y><Z>-154.475</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1010.1</X><Y>2.5</Y><Z>-154.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>22.15</Z></Vector3>
+              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>22</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241377,14 +241378,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1010.1</X><Y>5</Y><Z>-154.475</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1010.1</X><Y>5</Y><Z>-154.4</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>22.05</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>21.9</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241394,11 +241395,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1010.1</X><Y>10</Y><Z>-154.475</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1010.1</X><Y>10</Y><Z>-154.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>22.15</Z></Vector3>
+            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>22</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241430,13 +241431,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1020.5</X><Y>2.5</Y><Z>-137.525</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1020.5</X><Y>2.5</Y><Z>-137.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>11.75</Z></Vector3>
+              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>11.6</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241445,14 +241446,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1020.5</X><Y>5</Y><Z>-137.525</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1020.5</X><Y>5</Y><Z>-137.6</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>11.65</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>11.5</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241462,11 +241463,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1020.5</X><Y>10</Y><Z>-137.525</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1020.5</X><Y>10</Y><Z>-137.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>11.75</Z></Vector3>
+            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>11.6</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241504,7 +241505,7 @@ DONO DA RUA</string>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>23.5</Z></Vector3>
+              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>23.2</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241520,7 +241521,7 @@ DONO DA RUA</string>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>23.4</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>23.1</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241534,7 +241535,7 @@ DONO DA RUA</string>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>23.5</Z></Vector3>
+            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>23.2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241566,13 +241567,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1041.3</X><Y>2.5</Y><Z>-107.675</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1041.3</X><Y>2.5</Y><Z>-107.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>11.75</Z></Vector3>
+              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>11.6</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241581,14 +241582,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1041.3</X><Y>5</Y><Z>-107.675</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1041.3</X><Y>5</Y><Z>-107.6</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>11.65</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>11.5</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241598,11 +241599,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1041.3</X><Y>10</Y><Z>-107.675</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1041.3</X><Y>10</Y><Z>-107.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>11.75</Z></Vector3>
+            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>11.6</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241634,13 +241635,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1041.3</X><Y>2.5</Y><Z>-158.325</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1041.3</X><Y>2.5</Y><Z>-158.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>11.75</Z></Vector3>
+              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>11.6</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241649,14 +241650,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1041.3</X><Y>5</Y><Z>-158.325</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1041.3</X><Y>5</Y><Z>-158.4</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>11.65</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>11.5</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241666,11 +241667,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1041.3</X><Y>10</Y><Z>-158.325</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1041.3</X><Y>10</Y><Z>-158.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>11.75</Z></Vector3>
+            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>11.6</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241708,7 +241709,7 @@ DONO DA RUA</string>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>23.5</Z></Vector3>
+              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>23.2</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241724,7 +241725,7 @@ DONO DA RUA</string>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>23.4</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>23.1</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241738,7 +241739,7 @@ DONO DA RUA</string>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>23.5</Z></Vector3>
+            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>23.2</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241770,13 +241771,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1062.1</X><Y>2.5</Y><Z>-128.475</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1062.1</X><Y>2.5</Y><Z>-128.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>11.75</Z></Vector3>
+              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>11.6</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241785,14 +241786,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1062.1</X><Y>5</Y><Z>-128.475</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1062.1</X><Y>5</Y><Z>-128.4</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>11.65</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>11.5</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241802,11 +241803,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1062.1</X><Y>10</Y><Z>-128.475</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1062.1</X><Y>10</Y><Z>-128.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>11.75</Z></Vector3>
+            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>11.6</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241838,13 +241839,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1072.5</X><Y>2.5</Y><Z>-111.525</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1072.5</X><Y>2.5</Y><Z>-111.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>22.15</Z></Vector3>
+              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>22</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241853,14 +241854,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1072.5</X><Y>5</Y><Z>-111.525</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1072.5</X><Y>5</Y><Z>-111.6</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>22.05</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>21.9</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241870,11 +241871,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1072.5</X><Y>10</Y><Z>-111.525</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1072.5</X><Y>10</Y><Z>-111.6</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>22.15</Z></Vector3>
+            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>22</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -241906,13 +241907,13 @@ DONO DA RUA</string>
               <string name="Name">Hedge</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1072.5</X><Y>2.5</Y><Z>-149.275</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1072.5</X><Y>2.5</Y><Z>-149.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">5286476</Color3uint8>
               <token name="Material">1280</token>
-              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>32.55</Z></Vector3>
+              <Vector3 name="size"><X>2.4</X><Y>4.96</Y><Z>32.4</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241921,14 +241922,14 @@ DONO DA RUA</string>
               <string name="Name">HedgeTop</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1072.5</X><Y>5</Y><Z>-149.275</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1072.5</X><Y>5</Y><Z>-149.2</Z><R00>0</R00><R01>0</R01><R02>1</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>-1</R20><R21>0</R21><R22>0</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
               <Color3uint8 name="Color3uint8">8046164</Color3uint8>
               <token name="Material">1280</token>
               <token name="shape">2</token>
-              <Vector3 name="size"><X>32.45</X><Y>2.3</Y><Z>2.3</Z></Vector3>
+              <Vector3 name="size"><X>32.3</X><Y>2.3</Y><Z>2.3</Z></Vector3>
               <token name="TopSurface">0</token>
             </Properties>
           </Item>
@@ -241938,11 +241939,11 @@ DONO DA RUA</string>
             <string name="Name">Hitbox</string>
             <bool name="Anchored">true</bool>
             <token name="BottomSurface">0</token>
-            <CoordinateFrame name="CFrame"><X>1072.5</X><Y>10</Y><Z>-149.275</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+            <CoordinateFrame name="CFrame"><X>1072.5</X><Y>10</Y><Z>-149.2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
             <bool name="CanTouch">false</bool>
             <Color3uint8 name="Color3uint8">16777215</Color3uint8>
             <token name="Material">272</token>
-            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>32.55</Z></Vector3>
+            <Vector3 name="size"><X>2.4</X><Y>20</Y><Z>32.4</Z></Vector3>
             <token name="TopSurface">0</token>
             <float name="Transparency">1</float>
           </Properties>
@@ -267776,7 +267777,7 @@ DONO DA RUA</string>
               <string name="Name">Bailarina</string>
               <bool name="Anchored">true</bool>
               <token name="BottomSurface">0</token>
-              <CoordinateFrame name="CFrame"><X>1205.4</X><Y>8.2</Y><Z>64</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+              <CoordinateFrame name="CFrame"><X>1184.6</X><Y>8.2</Y><Z>64</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
               <bool name="CanCollide">false</bool>
               <bool name="CanQuery">false</bool>
               <bool name="CanTouch">false</bool>
