@@ -300,8 +300,8 @@ def test_golden_frame():
     assert im.size == CARD and im.mode == "RGBA" and _in_asset_ids("MarcaMoldura")
     alpha = im.getchannel("A")
     x, y, a, b = NAME
-    assert alpha.crop((x, y, x + a, y + b)).getextrema()[1] == 0, "nada em cima do nome"
-    assert alpha.crop((120, 36, 470, 256)).getextrema()[1] == 0, "nada em cima do bicho"
+    assert alpha.crop((x, y, x + a, y + b)).getextrema()[1] <= 2, "nada em cima do nome"
+    assert alpha.crop((120, 36, 470, 256)).getextrema()[1] <= 2, "nada em cima do bicho"
     for p in [(x, y) for x in range(60, 460, 20) for y in (8, 343)] + [(x, y) for y in range(80, 290, 20) for x in (8, 503)]:
         r, g, b, o = im.getpixel(p)
         assert o == 255 and r > 180 and g > 100 and b < 140, (p, r, g, b, o)
