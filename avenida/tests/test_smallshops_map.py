@@ -138,6 +138,7 @@ def test_lots_are_empty(mapa):
     ws, folder, _, anchors = mapa
     mine = {id(i) for i in _walk(folder)}
     names = set(small.max_triangles()) | {kind for side in small.SIDES.values() for kind, _, _ in side}  # e os detalhes das paredes dela
+    names.add("BecoArcade")  # a origem dela é o pé da parede dos fundos da Arcade: ela veste essa parede por fora (medida no teste de baixo)
     for sid in IDS:
         cx, cz, w, d = small.footprint(sid)
         near = [(n, p) for n, p, _, _ in anchors if n not in names and _hits(p, p, (cx, cz, w + 2, d + 1))]
@@ -161,6 +162,32 @@ def test_lots_are_empty(mapa):
     # a faixa de neon da beira da calçada da Cidade Neon encosta na beira do piso
     hits = [h for h in hits if h[1] != "WalkNeon"]
     assert hits == []
+
+
+def test_the_alley_kit_stays_outside_the_arcade():
+    """A BecoArcade (builder/neon_chao.py) é a única âncora de fora aceita no terreno de uma lojinha: é o rodapé, a moldura e o cano da
+    parede de FORA da própria Arcade. A medida, no desenho inteiro dela (cada aresta, de meio em meio stud): nada passa da grossura da parede
+    para dentro da sala, e tudo fica a mais de 15 studs da porta."""
+    pytest.importorskip("bpy")
+    blender = os.path.join(HERE, "..", "art", "blender")
+    if blender not in sys.path:
+        sys.path.insert(0, blender)
+    import Beco
+    import neon_chao
+
+    cx, back = small.center_x("Arcade"), small.EDGE + small.DEPTH
+    assert small.SHOPS["Arcade"]["side"] == 1 and neon_chao.ALLEY == (cx, back, 180)
+    deepest, nearest = 0.0, math.inf
+    for group in Beco.beco_arcade().groups.values():
+        for edge in group["bm"].edges:
+            a, b = (tuple(v.co) for v in edge.verts)
+            steps = max(1, math.ceil(math.dist(a, b) / 0.5))
+            for k in range(steps + 1):
+                x, z = (cx - (a[i] + (b[i] - a[i]) * k / steps) if i == 0 else back - (a[i] + (b[i] - a[i]) * k / steps) for i in (0, 2))
+                deepest = max(deepest, min(small.W / 2 - abs(x - cx), back - z, z - small.EDGE))  # quanto entrou, da face de fora mais perto
+                nearest = min(nearest, math.hypot(x - cx, z - small.EDGE))
+    assert deepest < small.T, deepest
+    assert nearest > 15, nearest
 
 
 def test_lots_keep_their_distance():

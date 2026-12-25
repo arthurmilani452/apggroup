@@ -428,5 +428,6 @@ def test_preview_shows_the_wet_floor(tmp_path):
     assert floor["image"] == "chao_neon" and floor["tile"] == [16, 16] and floor["alpha"] == 1
     shine = [p for p in data["pools"] if p.get("always")]
     assert sum(p["image"] == "poca_neon" for p in shine) == 8 and all(p["order"] == 0 for p in shine if p["image"] == "poca_neon")
-    assert {p["image"] for p in shine} == set(PICTURES) - {"chao_neon"}
-    assert not any(p.get("always") for p in data["pools"] if p["image"] == "poca_luz")
+    # de dia também só o que tem Shine: as folhas daqui e a luz dos balcões das lojas (shops.py); a luz redonda dos postes apaga
+    assert {p["image"] for p in shine} - {"poca_luz"} == set(PICTURES) - {"chao_neon"}
+    assert any(not p.get("always") for p in data["pools"] if p["image"] == "poca_luz")
