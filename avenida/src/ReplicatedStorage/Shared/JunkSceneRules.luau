@@ -52,7 +52,7 @@ local OUT, IN, NEXT, STILL = 0.85, 2.05, 0.65, 0.3 -- (s) a rua; lá dentro; as 
 local POP = 0.78 -- lá dentro: a hora em que o gambá pula de trás do balcão
 local SETTLE = 0.45 -- (s) o painel abriu: ele baixa os braços e se apoia no balcão
 local CROUCH = -3.9 -- agachado: do caixote (1,2), o alto da cabeça (4,7) fica bem abaixo do tampo (3,2)
-local THIRD = 120 -- a catraca: um terço de volta por pessoa
+local THIRD, REST = 120, -30 -- a catraca: um terço de volta por pessoa; parada, nenhuma alça fica no caminho da porta nem de quem já passou
 local FOLD = 84
 local WEAPONS = 6
 -- a câmera lá dentro: { olho, para onde olha }: começa recuada, chega ao lugar do cenário e se aproxima devagar
@@ -203,7 +203,7 @@ local function street(t: number, where: Where): Frame
 	local pose = blend(blend(stride(far * u, 1), TUCK, smooth(ramp(t, RUN, RUN + 0.1))), SLIM, smooth(ramp(t, RUN + 0.06, RUN + 0.19)))
 	return {
 		Phase = "Out", Camera = CFrame.lookAt(eye, look) * turn(0, 0, mix(-5, 0, near_)), Fov = mix(58, LENS, near_), Flash = ramp(t, OUT - 0.16, OUT) ^ 2, Floor = CFrame.new(at) * turn(0, yaw, 0), Body = pose,
-		Door = ramp(t, 0.05, 0.43), Gate = 0, Lamps = 0, Strap = 0, Seller = { Y = CROUCH, G = 1 }, Glint = table.create(WEAPONS, 0),
+		Door = ramp(t, 0.05, 0.43), Gate = REST, Lamps = 0, Strap = 0, Seller = { Y = CROUCH, G = 1 }, Glint = table.create(WEAPONS, 0),
 	}
 end
 
@@ -270,21 +270,21 @@ end
 
 local function inside(kind: string, t: number, where: Where): Frame
 	local gate = where.Gate
-	local x, z, y, yaw, body, spin = SPOT.X, SPOT.Z, 0, FACING, STAND, THIRD
+	local x, z, y, yaw, body, spin = SPOT.X, SPOT.Z, 0, FACING, STAND, REST + THIRD
 	local strap, light, glint = 0, 1, table.create(WEAPONS, 0)
 	if kind == "First" then
-		local side = gate.Z + 0.98 -- passa do lado de cá do pé da catraca
+		local side = gate.Z + 2 -- passa do lado de cá do pé da catraca, entre a alça que ela empurra e a que vem atrás
 		local far
-		x, z, far = walk({ { 0, -7.6, side - 0.3 }, { 0.34, gate.X - 1.05, side }, { 0.66, gate.X + 1.05, side }, { POP + 0.1, -2.35, 1.55 }, { POP + 0.32, -2.6, 1.6 }, { 1.4, -2.6, 1.6 }, { 1.75, SPOT.X, SPOT.Z } }, t)
+		x, z, far = walk({ { 0, -7.6, 1.9 }, { 0.2, gate.X - 1.8, side }, { 0.62, gate.X + 1.4, side - 0.15 }, { POP + 0.1, -2.35, 1.55 }, { POP + 0.32, -2.6, 1.6 }, { 1.4, -2.6, 1.6 }, { 1.75, SPOT.X, SPOT.Z } }, t)
 		yaw = mix(-90, FACING, smooth(ramp(t, 0.68, POP + 0.12)))
 		y = 0.6 * (1 - ramp(t, 0, 0.13)) ^ 2 + 0.55 * hump(t, POP + 0.02, POP + 0.3)
 		body = blend(stride(far, 0.72), TUCK, 0.5 * (1 - ramp(t, 0, 0.16)))
-		body = blend(body, PUSH, 0.9 * smooth(ramp(t, 0.26, 0.36)) * (1 - smooth(ramp(t, 0.6, 0.72))))
+		body = blend(body, PUSH, 0.9 * smooth(ramp(t, 0.16, 0.28)) * (1 - smooth(ramp(t, 0.56, 0.68))))
 		body = blend(body, STAND, smooth(ramp(t, POP - 0.02, POP + 0.06)))
 		body = blend(body, SCARE, smooth(ramp(t, POP, POP + 0.08)) * (1 - smooth(ramp(t, POP + 0.3, POP + 0.6))))
 		local hi = smooth(ramp(t, 1.5, 1.64)) * (1 - smooth(ramp(t, 1.86, IN))) -- "e aí!"
 		body = blend(body, { RightShoulder = { 158, 0, 16 + 18 * math.sin(t * 19) }, RightElbow = { 22, 0, 0 }, LeftShoulder = { 0, 0, -6 }, LeftElbow = { 12, 0, 0 } }, hi)
-		spin = THIRD * smooth(ramp(t, 0.34, 0.64)) + 7 * hump(t, 0.62, 0.74) -- passa do ponto e volta: clac-clac
+		spin = REST + THIRD * smooth(ramp(t, 0.2, 0.76)) + 7 * hump(t, 0.74, 0.86) -- passa do ponto e volta: clac-clac
 		strap = 15 * math.exp(-1.5 * t) * math.sin(t * 8 + 0.9) * (1 - ramp(t, 1.6, IN))
 		light = lamps(t)
 		for i = 1, WEAPONS do

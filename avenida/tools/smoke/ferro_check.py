@@ -83,13 +83,13 @@ local ok, err = xpcall(function()
 		GambaSucata = { { "Corpo_9A92AC", { 1.766, 2.98, 1.544 }, { 0, 1.49, -0.097 } }, { "Cabeca_FFF3E2", { 2.689, 2.095, 2.53 }, { 0.086, 3.708, -0.487 } }, { "Oculos_E2A334", { 1.94, 1.081, 0.944 }, { 0, 4.213, -0.394 } },
 			{ "BracoE_9A92AC", { 0.6, 1.4, 0.6 }, { 0.8, 2.05, 0 } }, { "BracoE_2FA9A2", { 0.7, 0.75, 0.7 }, { 0.98, 1.09, -0.25 } }, { "BracoD_9A92AC", { 0.6, 1.4, 0.6 }, { -0.8, 2.05, 0 } },
 			{ "BracoD_2FA9A2", { 0.7, 0.75, 0.7 }, { -0.98, 1.09, -0.25 } }, { "Rabo_F79AA6", { 2.201, 3.426, 0.865 }, { -1.032, 2.228, 0.629 } } },
-		LojaSucata = { { "Casca_FFEFD0", { 16, 0.4, 9 }, { 0, -0.2, -0.5 } }, { "Casca_4F62B8", { 16, 8.5, 0.4 }, { 0, 4.25, -5.2 } }, { "Casca_F5713C", { 16, 0.4, 9 }, { 0, 8.7, -0.5 } },
-			{ "CatracaPe_7C88A4_Metal", { 0.6, 2.8, 0.6 }, { -4.4, 1.4, 1.5 } }, { "Catraca_D3DBE8_Metal", { 0.2, 0.2, 1.7 }, { -4.4, 3, 0.75 } }, { "Catraca_D3DBE8_Metal", { 1.5, 0.2, 0.2 }, { -3.75, 3, 1.87 } },
-			{ "Catraca_D3DBE8_Metal", { 1.5, 0.2, 0.2 }, { -5.05, 3, 1.87 } }, { "Balcao_2FA9A2", { 7, 3.2, 1.2 }, { 3, 1.6, -0.6 } }, { "Lampadas_FFE8A0_Neon", { 0.7, 0.7, 0.7 }, { -3, 7.6, 0 } },
-			{ "Lampadas_FFE8A0_Neon", { 0.7, 0.7, 0.7 }, { 3, 7.6, 0 } }, { "PegaMao_20243A", { 0.5, 1.4, 0.3 }, { -2, 7.4, 1 } }, { "PegaMao_20243A", { 0.5, 1.4, 0.3 }, { 0, 7.4, 1 } } },
+		LojaSucata = { { "Parede_FFEFD0", { 16, 5.3, 12.5 }, { 0, 5.85, 1.25 } }, { "Saia_2FA9A2", { 16, 3.5, 12.5 }, { 0, 2.15, 1.25 } }, { "Teto_FFF6E2", { 16, 1.6, 12.5 }, { 0, 7.7, 1.25 } }, { "Chao_3B4064", { 16, 0.1, 12.5 }, { 0, 0, 1.25 } },
+			{ "CatracaPe_E8433F", { 11.38, 3.16, 3.51 }, { 0.73, 2.2, 0.305 } }, { "Catraca_D3DBE8_Metal", { 3.481, 1.447, 3.088 }, { -4.433, 2, 1.061 } }, { "Tampo_E0A565", { 7.5, 0.3, 2.04 }, { 3, 3.05, -0.6 } },
+			{ "Lampadas_FFE8A0_Neon", { 15.334, 0.786, 0.388 }, { 0, 7.713, -1.294 } }, { "Luz_FFE8A0_Neon", { 5.7, 1.16, 0.3 }, { 3, 2, 0.24 } }, { "PegaMao_20243A", { 0.26, 0.85, 0.26 }, { -4.4, 7.455, 1.1 } }, { "PegaMao_FFC531", { 0.81, 0.81, 0.15 }, { -4.4, 6.73, 1.1 } },
+			{ "Arma1_2FB457", { 1.565, 2.928, 0.736 }, { -0.809, 5.803, -4.106 } }, { "Arma2_E0A565", { 1.117, 3.474, 0.84 }, { 0.456, 5.831, -4.38 } }, { "Arma3_E8433F", { 1.105, 3.059, 0.288 }, { 1.483, 6, -4.38 } },
+			{ "Arma4_B06F3A", { 1.398, 2.507, 0.727 }, { 4.614, 6.599, -4.248 } }, { "Arma5_D3DBE8_Metal", { 0.951, 3.406, 0.751 }, { 5.398, 5.877, -4.38 } }, { "Arma6_3E8EE6", { 2.238, 2.115, 0.6 }, { 7.296, 5.379, -4.386 } } },
 	}
 	BOXES.GambaSucataPerto = BOXES.GambaSucata -- o mesmo boneco, mais redondo: os mesmos rótulos e a mesma caixa
-	for i = 1, 6 do table.insert(BOXES.LojaSucata, { "Arma" .. i .. "_E0A565", { 0.9, 2.4, 0.3 }, { -5 + 2 * (i - 1), 5.6, -4.8 } }) end
 	local function boxes(name, pivot)
 		local model = Instance.new("Model")
 		model.Name = name
@@ -323,7 +323,10 @@ local ok, err = xpcall(function()
 				if folder then
 					for _, d in folder:GetDescendants() do if d:IsA("PointLight") and d.Enabled then rec.lights += 1 end end
 					local arm = piece(folder.LojaSucata, "CatracaPe") and piece(folder.LojaSucata, "Catraca")
-					if arm then rec.gate = math.max(rec.gate, math.abs((room:PointToObjectSpace(arm.Position) - Vector3.new(-4.4, 3, 0.75)).Magnitude)) end
+					if arm then
+						rec.arm = rec.arm or arm.CFrame.LookVector
+						rec.gate = math.max(rec.gate, math.deg(math.acos(math.clamp(rec.arm:Dot(arm.CFrame.LookVector), -1, 1))))
+					end
 					local head = piece(peek.stage.Seller.Model, "Cabeca")
 					if home then table.insert(rec.seller, math.round(room:PointToObjectSpace(head.Position).Y * 100) / 100) end
 					if folder:FindFirstChild("Statue") then rec.bodies += 1 end
@@ -749,7 +752,7 @@ def check(result):
     row(a.get("open") is True and 2.75 <= a.get("took", 9) <= 3.0, f"a primeira vez: do E ao painel em menos de 3 s ({a.get('took')} s)")
     row(a.get("out", 0) > 20 and a.get("inside", 0) > 60 and a.get("fold", 0) > 60, f"a rua e lá dentro, com a porta dobrando ({a.get('out')} e {a.get('inside')} quadros, {a.get('fold')} graus)")
     row(0 < a.get("hid", 0) <= a.get("out", 0) + 1 and a.get("bodies", 0) >= a.get("inside", 1), f"o corpo some só na rua, e a cópia faz a cena ({a.get('hid')} quadros)")
-    row(a.get("gate", 0) > 0.5, f"a catraca gira ({a.get('gate')})")
+    row(110 < a.get("gate", 0) < 130, f"a catraca gira um terço de volta ({a.get('gate')} graus)")
     row(a.get("duck", 0) < -3.5 and abs(get("deVolta") or 9) < 0.2, f"no mapa ele se esconde atrás do balcão enquanto a pessoa entra, e depois volta ({a.get('duck')}, {get('deVolta')})")
     j = get("pulo") or [9, 0, 0]
     row(j[0] < 2 and j[1] > 4.6 and j[2] > 4.6, f"o gambá sai de trás do balcão e fica em pé (a cabeça: {j})")

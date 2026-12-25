@@ -91,7 +91,8 @@ return function(t)
 	near((first.Floor.Position - c.From).Magnitude, 0, 1e-3, "a cópia sai de onde a pessoa está")
 	local far = Rules.Frame("First", 0, ctx(nil, Vector3.new(9, 0, 12))).Floor.Position
 	t.check((far - Vector3.new(-5.55, 0, 3)).Magnitude < 9.5, "quem está longe da porta começa mais perto dela: a corrida cabe no tempo")
-	local clicks, lastGate = 0, 0
+	local clicks, rest = 0, Rules.Frame("First", 0, c).Gate
+	local lastGate = rest
 	for i = 0, math.floor(Rules.Length("First", true) / STEP) do
 		local now = i * STEP
 		local f = Rules.Frame("First", now, c)
@@ -108,7 +109,7 @@ return function(t)
 			lastGate = f.Gate
 			if math.abs(f.Floor.Position.X - c.Gate.X) < 0.15 then
 				clicks += 1
-				t.check(f.Gate > 25 and f.Gate < 105, "a catraca gira com a pessoa passando: " .. f.Gate)
+				t.check(f.Gate - rest > 25 and f.Gate - rest < 105, "a catraca gira com a pessoa passando: " .. f.Gate - rest)
 				t.check(math.abs(f.Floor.Position.Z - c.Gate.Z) > 0.6, "a pessoa não atravessa o pé da catraca")
 			end
 			local head = 4.7 + Rules.Seller.Y + f.Seller.Y
@@ -119,7 +120,25 @@ return function(t)
 		end
 	end
 	t.check(clicks > 0, "a pessoa passa pela catraca")
-	near(lastGate, 120, 1.5, "um terço de volta")
+	near(lastGate - rest, 120, 1.5, "um terço de volta")
+	-- a catraca do desenho: três alças, de 0,4 a 1,88 do eixo, na altura do quadril. Nenhuma atravessa a pessoa, nem o pé dela
+	local out = Rules.Times.Out
+	for i = 0, 206 do
+		local f = Rules.Frame("First", out + i / 100, c)
+		local function gap(x: number, z: number, thick: number): number
+			local at = f.Floor:PointToObjectSpace(Vector3.new(x, 0, z))
+			local dx, dz = math.abs(at.X) - 1, math.abs(at.Z) - 0.5
+			return math.sqrt(math.max(dx, 0) ^ 2 + math.max(dz, 0) ^ 2) + math.min(math.max(dx, dz), 0) - thick
+		end
+		for k = 0, 2 do
+			local a = math.rad(120 * k - 32 + f.Gate)
+			for r = 0.4, 1.9, 0.1 do
+				local free = gap(c.Gate.X + math.min(r, 1.88) * math.cos(a), c.Gate.Z - math.min(r, 1.88) * math.sin(a), 0.115)
+				t.check(free > 0.1, string.format("%.2f s: a alça %d da catraca longe do corpo (%.2f)", i / 100, k, free))
+			end
+		end
+		t.check(gap(c.Gate.X, c.Gate.Z, 0.56) > 0.1, "o pé da catraca longe do corpo")
+	end
 	local rise = Rules.Frame("First", out + pop + 0.2, c).Seller
 	t.check(rise.Y > -0.3, "surge de repente")
 	near(rise.G, 1, 1e-6, "surge com os óculos no rosto")
