@@ -4618,12 +4618,13 @@ Config.Gang = {
 	Tick = 5, WriteEvery = 60, ReadEvery = 150, -- (s) o laço; gravar os pontos (e reler o bando); reler o placar da semana
 	Grace = 75, -- (s) depois da virada, até a última máquina ter gravado a semana que acabou
 	Top = 10,
+	Flip = 12, -- s de cada página do painel da semana, na praça (RankingBoards)
 	Rate = 4, -- pedidos por segundo por jogador
 	Event = { New = "quadrilha_criada", Join = "quadrilha_entrou", Chest = "quadrilha_bau" }, -- Analytics (o valor do baú é o nível)
 }
 -- as medidas da tela dela (GangPanel), em pixels de referência: a tela deitada e, com Tall, a em pé
 Config.UI.Gang = {
-	Top = 18, TopTall = 34, Row = 78, RowTall = 104, Left = 292, Flag = 204, FlagTall = 330, Seat = 106, SeatTall = 150, Foot = 78, FootTall = 96,
+	Top = 18, TopTall = 34, Row = 78, RowTall = 104, Left = 292, Flag = 204, FlagTall = 330, Seat = 106, SeatTall = 136, Foot = 78, FootTall = 96,
 	Card = { W = 440, H = 176, Button = 66, Life = 30 }, -- o cartãozinho de convite (Life: quanto fica na tela, em s)
 }
 
