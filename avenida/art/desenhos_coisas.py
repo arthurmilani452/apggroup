@@ -417,3 +417,42 @@ def diamante_com_cara(m):
     cara(m, (-0.4, 0.2, 2.12), 0.92, "feliz", olha=(0.3, 0.1), abre=0.52, raio=0.36)
     brilho_de_pedra(m, 1.7, 1.5, 2.3, 0.66)
     brilho_de_pedra(m, -1.9, -0.95, 1.6, 0.36)
+
+
+def garfo(m, aco=ACO, claro=ACO_CLARO):
+    """O garfo em pé, com o meio dele na origem."""
+    m.tube("Cabo", aco, [(0, 1.0, 0), (0, 0.4, 0), (0, -1.6, 0.04), (0, -2.5, 0.02)], [0.2, 0.17, 0.27, 0.33], segments=24, cap_rings=6)
+    m.fofo("Cabo", aco, arredonda([(-0.62, 1.42), (0.62, 1.42), (0.3, 0.8), (-0.3, 0.8)], [0.1, 0.1, 0.3, 0.3]), r=0.2, alto=0.17, passo=0.09)
+    for x in (-0.48, -0.16, 0.16, 0.48):
+        m.tube("Dente", aco, [(x, 1.35, 0), (x * 1.06, 2.5, 0.04)], [0.13, 0.1], segments=16, cap_rings=4)
+    m.tube("Friso", claro, [(0, -1.7, 0.27), (0, -2.4, 0.33)], [0.07, 0.13], segments=14)
+
+
+def coxinha_de_brasao(m):
+    """A coxinha mascarada na frente de dois garfos cruzados: a bandeira pirata da lanchonete."""
+    for s, z in ((-1, -1.5), (1, -1.95)):
+        with m.em((0, -0.15, z), (0, 0, s * 47), 1.14):
+            garfo(m, C(122, 132, 162), ACO)  # mais escuros: a coxinha é que aparece primeiro
+    coxinha(m, mordida=False, farelos=80)
+    c, h = (0, -0.42, 0), (1.5, 1.6, 1.5)
+    m.add("Mascara", NOITE, shape_faixa, c=c, h=h, y0=0.08, y1=0.54, fora=0.03, seg=72)
+    for s in (-1, 1):
+        olho(m, c, tuple(v + 0.04 for v in h), (s * 0.5, 0.31, 0.9), 0.42, olha=(-0.35, 0.05))
+    m.tube("Boca", TINTA, [(-0.46, -0.66, 1.47), (-0.12, -0.84, 1.52), (0.24, -0.8, 1.52), (0.56, -0.54, 1.43)], [0.06, 0.09, 0.09, 0.07], segments=12)
+
+
+def colheres_de_brasao(m):
+    """As duas colheres cruzadas de quem sai da cadeia cavando."""
+    for s, z in ((1, -0.55), (-1, 0.55)):
+        with m.em((0, -0.1, z), (0, 0, s * 42)):
+            with m.em((0, 0.3, 0)):
+                colher(m)
+
+
+def mascara_de_brasao(m):
+    """A máscara com os olhos acesos no escuro."""
+    mascara(m, cor=C(236, 240, 252), faixa=C(150, 162, 190), pupila=False, olho_cor=TINTA)
+    for s in (-1, 1):
+        x = s * 1.16 + 0.06
+        m.dome("Bola", BRANCO, 0.42, 0.2, (x, 0.0, 0.42 - 0.09 * x * x), rot=(90, 0, 0), segments=34, rings=10)
+        m.dome("Pupila", TINTA, 0.22, 0.08, (x + 0.1, 0.02, 0.58 - 0.09 * x * x), rot=(90, 0, 0), segments=26, rings=6)

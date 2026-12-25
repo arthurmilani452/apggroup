@@ -8,6 +8,20 @@ from desenhos_base import *  # noqa: F401,F403
 from desenhos_base import BRANCO, C, NOITE, OURO, TINTA, aim, arredonda, curva, macio, no_da_mascara, olho, on_ball, shape_faixa
 
 
+def cabeca_de_pombo(m, mascara=True):
+    """A cabeça, com o meio dela na origem: a máscara, os olhões e o bico com a carninha branca em cima."""
+    cab, h = (0, 0, 0), (0.84, 0.8, 0.84)
+    m.sphere("Cabeca", C(118, 132, 184), 1.0, cab, scale=h, segments=44, rings=28)
+    if mascara:
+        m.add("Mascara", NOITE, shape_faixa, c=cab, h=h, y0=-0.2, y1=0.42, fora=0.05)
+        no_da_mascara(m, (0, 0.08, -0.9), lado=-1)
+    for s in (-1, 1):
+        olho(m, cab, tuple(v + 0.05 for v in h), (s * 0.56, 0.12, 0.84), 0.38, olha=(-0.25, 0.05), branco=C(255, 236, 190) if not mascara else BRANCO)
+    with m.em((0, -0.22, 0.76), (96, 0, 0)):
+        m.lathe("Bico", C(255, 190, 40), macio([(0.0, -0.25), (0.27, -0.2), (0.24, 0.1), (0.13, 0.42), (0.0, 0.56)]), segments=30)
+    m.sphere("Cera", BRANCO, 0.2, (0, -0.03, 0.82), scale=(1.15, 0.7, 0.9), segments=22, rings=14)
+
+
 def pombo(m, mascara=True):
     corpo, asa, escura = C(150, 164, 206), C(186, 198, 232), C(84, 94, 142)
     verde, roxo, pe = C(46, 188, 156), C(148, 96, 206), C(255, 112, 138)
@@ -19,17 +33,8 @@ def pombo(m, mascara=True):
     # o pescoço de óleo: roxo embaixo, verde em cima
     m.sphere("Peito", roxo, 0.8, (0, 1.86, 0.5), scale=(1.0, 0.86, 0.92), segments=36, rings=22)
     m.sphere("Pescoco", verde, 0.72, (0, 2.3, 0.56), scale=(1.0, 0.8, 0.96), segments=36, rings=22)
-    cab, h = (0, 3.0, 0.62), (0.84, 0.8, 0.84)
-    m.sphere("Cabeca", C(118, 132, 184), 1.0, cab, scale=h, segments=44, rings=28)
-    if mascara:
-        m.add("Mascara", NOITE, shape_faixa, c=cab, h=h, y0=-0.2, y1=0.42, fora=0.05)
-        no_da_mascara(m, (0, cab[1] + 0.08, cab[2] - 0.9), lado=-1)
-    for s in (-1, 1):
-        olho(m, cab, tuple(v + 0.05 for v in h), (s * 0.56, 0.12, 0.84), 0.38, olha=(-0.25, 0.05), branco=C(255, 236, 190) if not mascara else BRANCO)
-    # o bico, com a carninha branca em cima
-    with m.em((0, 2.78, 1.38), (96, 0, 0)):
-        m.lathe("Bico", C(255, 190, 40), macio([(0.0, -0.25), (0.27, -0.2), (0.24, 0.1), (0.13, 0.42), (0.0, 0.56)]), segments=30)
-    m.sphere("Cera", BRANCO, 0.2, (0, 2.97, 1.44), scale=(1.15, 0.7, 0.9), segments=22, rings=14)
+    with m.em((0, 3.0, 0.62)):
+        cabeca_de_pombo(m, mascara)
     # as asas, com as duas listras de pombo de praça
     for s in (-1, 1):
         with m.em((s * 0.94, 1.5, -0.12), (-14, s * 8, s * 6)):
@@ -61,7 +66,7 @@ def bigodes(m, p, lado, comp=0.9, cor=BRANCO):
         m.tube("Bigode", cor, [(x, y + 0.1 * g / 22, z), (x + lado * comp * math.cos(a), y + comp * math.sin(a), z - 0.15)], [0.055, 0.025], segments=8)
 
 
-def gato(m, mascara=True, pelo=C(250, 148, 52), listra=C(206, 92, 28), creme=C(255, 238, 208), pano=C(44, 34, 78), corpo=True):
+def gato(m, mascara=True, pelo=C(250, 148, 52), listra=C(206, 92, 28), creme=C(255, 238, 208), pano=C(44, 34, 78), corpo=True, ponta=True):
     """O gato do beco, da cabeça até o peito, com cara de quem não fez nada."""
     c, h = (0, 2.55, 0), (1.62, 1.3, 1.25)
     if corpo:
@@ -86,7 +91,8 @@ def gato(m, mascara=True, pelo=C(250, 148, 52), listra=C(206, 92, 28), creme=C(2
         def alto(a):
             return 0.09 + 0.2 * math.exp(-((abs(math.degrees((a + math.pi) % (2 * math.pi) - math.pi)) - 27) / 26) ** 2)
         m.add("Mascara", pano, shape_faixa, c=c, h=h, y0=lambda a: 0.14 - alto(a), y1=lambda a: 0.14 + alto(a), fora=0.07, seg=96)
-        no_da_mascara(m, (1.6, 2.7, -0.35), 1, pano, 1.1)
+        if ponta:
+            no_da_mascara(m, (1.6, 2.7, -0.35), 1, pano, 1.1)
     for s in (-1, 1):
         olho(m, c, tuple(v + 0.07 for v in h), (s * 0.62, 0.17, 0.95), 0.42, olha=(0.55, 0.0), cor=TINTA, branco=C(232, 255, 170), pupila=0.5)
     m.sphere("Nariz", C(255, 120, 150), 0.17, (0, 2.34, 1.42), scale=(1.25, 0.8, 0.8), segments=22, rings=14)
@@ -95,7 +101,7 @@ def gato(m, mascara=True, pelo=C(250, 148, 52), listra=C(206, 92, 28), creme=C(2
     m.fofo("Dente", BRANCO, arredonda([(0.2, 2.02), (0.38, 2.04), (0.28, 1.8)], 0.03), r=0.05, pos=(0, 0, 1.36), passo=0.05)
 
 
-def capivara(m, mascara=True, pelo=C(182, 118, 66), escuro=C(134, 80, 44), claro=C(214, 156, 98), laranja=True, pano=NOITE, corpo=True):
+def capivara(m, mascara=True, pelo=C(182, 118, 66), escuro=C(134, 80, 44), claro=C(214, 156, 98), laranja=True, pano=NOITE, corpo=True, ponta=True):
     """A capivara de praça: a calma em pessoa, com uma laranja na cabeça."""
     c, h = (0, 2.6, -0.2), (1.3, 1.12, 1.35)
     if corpo:
@@ -116,7 +122,8 @@ def capivara(m, mascara=True, pelo=C(182, 118, 66), escuro=C(134, 80, 44), claro
         m.box("Dente", BRANCO, (0.24, 0.32, 0.14), (s * 0.135, 1.86, 1.72), bevel=0.05, segments=3)
     if mascara:
         m.add("Mascara", pano, shape_faixa, c=c, h=h, y0=0.12, y1=0.66, fora=0.06, seg=72)
-        no_da_mascara(m, (1.2, 3.02, -0.7), 1, pano, 1.0)
+        if ponta:
+            no_da_mascara(m, (1.2, 3.02, -0.7), 1, pano, 1.0)
     for s in (-1, 1):  # os olhos quase fechados de sono
         olho(m, c, tuple(v + 0.06 for v in h), (s * 0.74, 0.44, 0.78), 0.36, olha=(0, -0.3), pupila=0.62)
         p, n = on_ball(c, tuple(v + 0.09 for v in h), (s * 0.74, 0.5, 0.78), -0.05)
@@ -130,7 +137,7 @@ def capivara(m, mascara=True, pelo=C(182, 118, 66), escuro=C(134, 80, 44), claro
             m.tube("Luz", BRANCO, [(-0.32, 0.12, 0.4), (-0.22, 0.28, 0.38)], 0.055, segments=10, **{"material": "Neon"})
 
 
-def porco(m, mascara=True, pele=C(255, 150, 178), claro=C(255, 196, 212), escuro=C(220, 84, 124), pano=NOITE, gravata=C(40, 176, 92), corpo=True):
+def porco(m, mascara=True, pele=C(255, 150, 178), claro=C(255, 196, 212), escuro=C(220, 84, 124), pano=NOITE, gravata=C(40, 176, 92), corpo=True, ponta=True):
     """O porco do Banco: o focinhão, a máscara e a gravata."""
     c, h = (0, 2.5, 0), (1.66, 1.42, 1.3)
     if corpo:
@@ -144,7 +151,8 @@ def porco(m, mascara=True, pele=C(255, 150, 178), claro=C(255, 196, 212), escuro
         m.sphere("Bochecha", C(255, 118, 154), 0.3, tuple(on_ball(c, h, (s * 1.05, -0.38, 0.72), -0.03)[0]), scale=(1, 0.75, 0.6), segments=24, rings=14)
     if mascara:
         m.add("Mascara", pano, shape_faixa, c=c, h=h, y0=0.08, y1=0.56, fora=0.06, seg=72)
-        no_da_mascara(m, (1.6, 2.94, -0.4), 1, pano, 1.1)
+        if ponta:
+            no_da_mascara(m, (1.6, 2.94, -0.4), 1, pano, 1.1)
     for s in (-1, 1):
         olho(m, c, tuple(v + 0.06 for v in h), (s * 0.58, 0.34, 0.9), 0.4, olha=(-0.3 if s > 0 else 0.3, -0.25))
     with m.em((0, 2.12, 1.24), (84, 0, 0)):
@@ -238,3 +246,49 @@ def fantasma(m, mascara=True, pano_=C(240, 246, 255), pano=NOITE, saco=True):
             m.lathe("Saco", C(214, 160, 92), macio([(0.0, -1.0), (0.9, -0.95), (1.15, -0.3), (0.85, 0.4), (0.34, 0.75), (0.3, 0.9), (0.55, 1.2), (0.0, 1.05)]), segments=44)
             m.torus("Corda", C(140, 84, 36), 0.32, 0.11, (0, 0.8, 0), segments=28, tube_segments=12)
             m.fofo("Moeda", OURO, [(0.42 * math.cos(math.pi * k / 20), 0.42 * math.sin(math.pi * k / 20)) for k in range(40)], r=0.1, pos=(-0.12, -0.25, 1.06), passo=0.08)
+
+
+def pombo_de_brasao(m):
+    """O pombo com pose de águia de moeda: as asas abertas, o rabo em leque e o olho na sua batata frita."""
+    corpo, asa, escura = C(172, 184, 220), C(206, 216, 242), C(98, 108, 156)
+
+    def pena(rotulo, cor, comp, larg, z):
+        m.fofo(rotulo, cor, arredonda([(0.0, -larg * 0.5), (comp * 0.82, -larg), (comp, 0.0), (comp * 0.82, larg), (0.0, larg * 0.5)], larg * 0.9), r=larg * 0.85, alto=0.2, pos=(0, 0, z), passo=0.09)
+    for s in (-1, 1):
+        for k, (g, comp) in enumerate(((58, 2.5), (35, 2.62), (12, 2.45), (-11, 2.1), (-34, 1.7))):  # as penas grandes, abertas como dedos
+            with m.em((s * 0.5, 0.35, -0.5 - 0.07 * k), (0, 0, g if s > 0 else 180 - g)):
+                pena("Pena", asa if k % 2 == 0 else corpo, comp, 0.34, 0)
+        for k, (g, comp) in enumerate(((46, 1.42), (18, 1.5), (-10, 1.3))):  # as de cima, curtas, com a listra do pombo de praça
+            with m.em((s * 0.5, 0.35, -0.2 - 0.05 * k), (0, 0, g if s > 0 else 180 - g)):
+                pena("Cobre", escura if k == 1 else corpo, comp, 0.36, 0)
+    for k, g in enumerate((-126, -108, -90, -72, -54)):  # o rabo
+        with m.em((0, -0.95, -0.5 - 0.05 * abs(k - 2)), (0, 0, g)):
+            pena("Rabo", asa if k % 2 == 0 else escura, 1.5 if k == 2 else 1.4, 0.26, 0)
+    m.sphere("Corpo", corpo, 1.0, (0, -0.3, 0), scale=(0.95, 1.36, 0.78), segments=44, rings=28)
+    m.sphere("Peito", BRANCO, 1.0, (0, -0.42, 0.18), scale=(0.7, 1.02, 0.7), segments=40, rings=24)
+    m.sphere("Pescoco", escura, 1.0, (0, 0.66, 0.06), scale=(0.78, 0.42, 0.72), segments=36, rings=22)
+    for s in (-1, 1):
+        for a in (-26, 0, 26):  # os pés, abertos
+            x = math.radians(a - 90)
+            m.tube("Pe", asa, [(s * 0.62, -1.42, 0.35), (s * 0.7 + 0.42 * math.cos(x), -1.42 + 0.42 * math.sin(x), 0.5)], 0.11, segments=12)
+    with m.em((0, 1.42, 0.12), (0, -32, 0), 1.12):
+        cabeca_de_pombo(m)
+
+
+def tatu_de_brasao(m):
+    """O tatu de lado, com o casco de cintas inteiro e a cara de quem já está quase do outro lado do muro."""
+    casco, junta_, pele = C(196, 142, 96), C(120, 78, 52), C(244, 190, 158)
+    for x, z in ((-0.95, -0.4), (0.9, -0.4), (-1.05, 0.55), (0.85, 0.6)):  # as pernas curtas, com as unhas de cavar
+        m.tube("Perna", pele, [(x, -0.7, z), (x + 0.04, -1.35, z + 0.06)], [0.42, 0.36], segments=20, cap_rings=6)
+        for k in (-1, 0, 1):
+            m.tube("Garra", BRANCO, [(x + 0.1 + 0.2 * k, -1.52, z + 0.26), (x + 0.16 + 0.24 * k, -1.72, z + 0.36)], [0.12, 0.07], segments=10)
+    m.tube("Rabo", pele, curva([(-1.6, -0.35, 0), (-2.2, -0.62, 0.05), (-2.75, -0.42, 0.1), (-3.0, 0.1, 0.12)], 5, False), [0.42 - 0.018 * k for k in range(16)], segments=20)
+    with m.em((-0.1, 0.0, 0), (0, 0, 90)):
+        h = (1.42, 1.95, 1.2)
+        m.sphere("Casco", junta_, 1.0, scale=h, segments=60, rings=36)
+        for k in range(7):
+            y = -0.93 + 0.27 * k
+            m.add("Casco", casco, shape_faixa, c=(0, 0, 0), h=h, y0=y, y1=min(0.98, y + 0.215), fora=0.09, seg=72)
+    with m.em((1.62, 0.12, 0.62), (0, 44, 0), 1.02):
+        with m.em((0, -2.95, -0.42)):
+            tatu(m, corpo=False, capacete=False)
