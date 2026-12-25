@@ -2687,8 +2687,6 @@ Config.Models = {
 	BoloMorango = 87631792158720,
 	BombaFumaca = 84138354911833,
 	BonecoNeve = 103414555252265,
-	BonecoOlindaLadrao = 0, -- Praça do mês, Carnaval (art/blender/PracaMes.py)
-	BonecoOlindaPolicial = 0,
 	Cachorro = 100005246990168,
 	Cacto = 138211133684625,
 	CactoChapeu = 127720645470811,
@@ -2831,6 +2829,8 @@ Config.Models = {
 	GazuaFerro = 0,
 	GazuaMartelo = 0,
 	Geringonca = 94953730455320,
+	GiganteLadrao = 0, -- Praça do mês, Carnaval (art/blender/PracaMes.py)
+	GigantePolicial = 0,
 	Golfinho = 77034306272927,
 	GorroNatal = 137448512464907,
 	Gota = 134773736340047,
@@ -3747,8 +3747,9 @@ Config.PlazaMonth = {
 	--   Stage  o modelo que entra no lugar do chafariz, com o bicho que dá o presente em GiverAt (as Hitboxes do chafariz ficam embaixo dele)
 	--   Hits   a colisão do palco: { x, y, z, sx, sy, sz } no frame do modelo (y = 0 no pé do chafariz); com um 7º número = 1, cilindro em pé
 	--   Beat   as batidas por minuto; Movers: as peças que se mexem no ritmo, rótulo = { Pivot, Axis (iguais ao models.json), Turn (graus) ou
-	--          Slide (studs) para cada lado, Beats (batidas de cada vaivém), Phase (0 a 1) }
-	--   Lights as luzes de noite, como as da árvore; Scene: os enfeites em volta, no máximo 8: { modelo, x, y, z, giro em graus, escala }
+	--          Slide (studs), Move (o jeito: PlazaMonthRules.Motion), Beats (batidas de cada vaivém), Phase (0 a 1) }
+	--   Lights as luzes de noite, como as da árvore; Scene: os enfeites em volta, no máximo 8: { modelo, x, y, z, giro em graus, escala[,
+	--          largura e altura da colisão, um cilindro em pé] }
 	--   Gifts  o presente do dia n (na roda): Money = vezes o dinheiro acima, e uma ferramenta da fuga; Prize: o enfeite do 3º dia (Config.Store)
 	--   PlazaSound  o som de fundo da praça (sem a água do chafariz); Music: a música no palco, a chave no AssetIds ("" = nenhuma ainda)
 	Themes = {
@@ -3756,11 +3757,30 @@ Config.PlazaMonth = {
 			Id = "Carnaval2027", From = { 2027, 2, 9 }, To = { 2027, 2, 28 },
 			Name = "PLAZA_CARNAVAL", Giver = "PLAZA_CARNAVAL_GIVER",
 			Stage = "TrioEletrico",
-			Hits = {} :: { { number } },
+			-- a carroceria (dá para subir no palco e dançar com a banda), a frente, a cabine, a caixa em cima dela e a torre; de pé: a capivara,
+			-- o surdo dela, o pombo, o gato e o mastro
+			Hits = {
+				{ -2.75, 3.4, 0, 13.4, 4.8, 7.7 }, { 7.05, 3.3, 0, 6.4, 4.6, 7 }, { 6.5, 7.3, 0, 5.4, 3.4, 6.5 }, { 6.5, 10.25, 0, 3.8, 2.6, 5 }, { -7.35, 9.75, 0, 3.5, 7.8, 5.9 },
+				{ 0, 3.2, 7.3, 3, 4.4, 3, 1 }, { 0, 2.35, 9.35, 2.5, 2.7, 2.5, 1 }, { -3.45, 8, 1.5, 2.5, 4.4, 2.5, 1 }, { 2.5, 7.9, 1.75, 2.4, 4.2, 2.4, 1 }, { 0, 7.8, 0, 0.9, 4, 0.9, 1 },
+			} :: { { number } },
 			Beat = 104,
-			Movers = {} :: { [string]: any },
-			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = {} :: { { number } } },
-			Scene = {} :: { { any } },
+			Movers = {
+				Globo = { Pivot = { 0, 6.15, 0 }, Axis = { 0, 0, 1 }, Turn = 2.5, Move = "Sway", Beats = 8 },
+				CaixaF = { Pivot = { 0, 5.75, 0 }, Axis = { 0, 0, 1 }, Slide = 0.16, Move = "Kick", Beats = 1 },
+				CaixaT = { Pivot = { 0, 5.75, 0 }, Axis = { 0, 0, 1 }, Slide = -0.16, Move = "Kick", Beats = 1 },
+				Pombo = { Pivot = { -3.45, 5.75, 1.5 }, Axis = { 0, 0, 1 }, Turn = 6, Move = "Sway", Beats = 4 },
+				GatoBraco = { Pivot = { 3.2004, 7.92, 1.9243 }, Axis = { 0, 1, 0 }, Turn = 18, Move = "Up", Beats = 1 },
+				CapivaraBraco = { Pivot = { 1.1, 3.75, 7.55 }, Axis = { 0.528, -0.737, 0.423 }, Turn = 58, Move = "Down", Beats = 2 },
+				CapivaraCabeca = { Pivot = { 0, 4.3, 7.45 }, Axis = { 1, 0, 0 }, Turn = 5, Move = "Sway", Beats = 4, Phase = 0.25 },
+			} :: { [string]: any },
+			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = { { 0, 8, 15 }, { 15, 7, 2 }, { -14, 9, 0 }, { 0, 8, -14 } } :: { { number } } },
+			-- seis postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
+			-- gigantes de Olinda no gramado, um de cada lado, de frente para a avenida
+			Scene = {
+				{ "Serpentina", 30.915, 0.2, 27.836, 0, 1.071 }, { "Serpentina", 20.8, 0.2, 36.027, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
+				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", 10.767, 0.2, -40.183, 60, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
+				{ "GiganteLadrao", 36.77, 0, 36.77, -90, 1, 4, 9 }, { "GigantePolicial", 36.77, 0, -36.77, -90, 1, 4, 9 },
+			} :: { { any } },
 			Gifts = { { Money = 1, Banana = 1 }, { Money = 1, Smoke = 1 } },
 			Prize = "Penas",
 			PlazaSound = "som_bairro", Music = "",
