@@ -1029,6 +1029,11 @@ return {
 		WHEEL_JUMP = "PULA!",
 		-- o labirinto do Bairro Nobre (builder/labirinto.py): a placa do arco da frente
 		MAZE_SIGN = "JARDIM DA MADAME",
+		-- a VINGANÇA (Game/Revenge; na tela, o RevengeFX)
+		REVENGE_STAMP_Madeira = "MADEIRA",
+		REVENGE_STAMP_Ferro = "FERRO",
+		REVENGE_STAMP_Ouro = "OURO",
+		REVENGE_STAMP_Fogo = "FOGO",
 	},
 	en = {
 		GAME_NAME = "HEIST AVENUE",
@@ -2052,5 +2057,10 @@ return {
 		WHEEL_JUMP = "JUMP!",
 		-- the hedge maze in the Uptown zone (builder/labirinto.py): the sign on the front arch
 		MAZE_SIGN = "MADAME'S GARDEN",
+		-- REVENGE (Game/Revenge; on screen, RevengeFX)
+		REVENGE_STAMP_Madeira = "WOOD",
+		REVENGE_STAMP_Ferro = "IRON",
+		REVENGE_STAMP_Ouro = "GOLD",
+		REVENGE_STAMP_Fogo = "FIRE",
 	},
 }

@@ -4583,4 +4583,27 @@ Config.MazeLook = {
 	},
 }
 
+---------------------------------------------------------------------
+-- A VINGANÇA (as contas no Shared/RevengeRules; Game/Revenge manda; StarterPlayerScripts/RevengeFX desenha)
+---------------------------------------------------------------------
+-- Levaram dinheiro do cofre da pessoa? O ladrão fica marcado por Hours horas, e invadir ele de volta paga o normal mais Share, criado pelo jogo.
+-- O extra viaja no malote (m.Revenge) e só entra na entrega em casa. Contra combinação de amigos: ele nunca passa do que o ladrão levou nem de
+-- Minutes minutos da máquina de dinheiro dela; cada marcado paga uma vez a cada Hours horas, e são PerDay por dia (o dia de Brasília). Max =
+-- quantos marcados ao mesmo tempo. Ninguém paga nada, e nada disto está à venda.
+-- A CONTA (25/12, sim2.py, não medida com gente): o pior jeito de jogar (cinco vinganças no teto todo dia) são 40 minutos da máquina por dia. Mudou
+-- um número? Refaça a conta
+-- Stamps = o carimbo que fica no portão do ladrão, pela conta de vinganças da vida: a partir de At
+Config.Revenge = {
+	Hours = 24, Share = 0.5, Minutes = 8, PerDay = 5, Max = 5,
+	Stamps = {
+		{ Id = "Madeira", At = 1, Color = { 176, 112, 58 } },
+		{ Id = "Ferro", At = 5, Color = { 150, 166, 188 } },
+		{ Id = "Ouro", At = 15, Color = { 255, 200, 61 } },
+		{ Id = "Fogo", At = 40, Color = { 255, 98, 28 } },
+	},
+	GateStay = 600, -- quanto o carimbo "DEVOLVIDO COM JUROS" fica no portão do ladrão, para todo mundo ver (s)
+	Warn = 3, -- quem invadiu fica sabendo tantos segundos depois do roubo: o aviso do próprio roubo passa antes
+	Event = "vinganca", -- Analytics: valor = o extra; campo: o carimbo
+}
+
 return Config
