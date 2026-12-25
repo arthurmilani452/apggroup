@@ -41,6 +41,7 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 -- Clima (o clima maluco de cada 10 minutos) depois do NoteRain, que solta as notas da chuva de dinheiro; os Guards e a Police perguntam a ele.
 -- Store (a loja de Robux) depois do Escape, de quem pinta o skate, e do Economy, que manda o que o jogador tem.
 local SYSTEMS: { string } = { "Models", "Natal", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "NightVault", "Trophies", "Rebirth", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
+table.insert(SYSTEMS, "Puddles") -- as poças da Cidade Neon em que o policial escorrega, depois da Police, que deita e levanta ele
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

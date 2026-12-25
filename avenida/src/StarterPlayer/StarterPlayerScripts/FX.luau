@@ -1849,6 +1849,90 @@ handlers.VipPose = function(_, _, _, fancy, at)
 end
 
 ---------------------------------------------------------------------
+-- As poças da Cidade Neon (Config.Puddles): o espirro do pé de quem corre (PuddleStep) e o do policial que caiu (PuddleSplash)
+---------------------------------------------------------------------
+
+-- um anel que abre na água e some
+local function ripple(pos: Vector3, wide: number, wait: number)
+	local cfg = Config.Puddles.Splash
+	local p = prop(folder(), Vector3.new(wide, 0.02, wide), cfg.Light)
+	p.Name = "PuddleRing"
+	p.Transparency = 1
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.04, 0))
+	Debris:AddItem(p, wait + cfg.RingTime + 0.5)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 30
+	gui.LightInfluence = 0
+	local ring = Instance.new("Frame")
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromScale(0.5, 0.5)
+	ring.Size = UDim2.fromScale(0.08, 0.08)
+	ring.BackgroundTransparency = 1
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = ring
+	local line = Instance.new("UIStroke")
+	line.Color = rgb(cfg.Light)
+	line.Thickness = 6
+	line.Transparency = 1
+	line.Parent = ring
+	ring.Parent = gui
+	gui.Parent = p
+	task.delay(wait, function()
+		line.Transparency = 1 - cfg.RingAlpha
+		local open = TweenInfo.new(cfg.RingTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(ring, open, { Size = UDim2.fromScale(0.94, 0.94) }):Play()
+		TweenService:Create(line, open, { Transparency = 1, Thickness = 3 }):Play()
+	end)
+end
+
+-- `pos` é a água embaixo do pé (ou das costas): os anéis, as gotas em coroa (umas altas, outras baixas) e, no tombo, os jatos de borrifo em volta
+handlers.PuddleSplash = function(pos, _, _, fancy, _, name)
+	if not fancy then
+		return -- gráficos baixos, ou o modelo do VFX Studio tocou
+	end
+	local cfg = Config.Puddles.Splash
+	local fell = name ~= "PuddleStep"
+	local power = if fell then Config.Puddles.Fall else Config.Puddles.Step
+	ripple(pos, cfg.Ring * math.sqrt(power), 0)
+	if fell then
+		ripple(pos, cfg.Ring * 0.7, 0.16)
+	end
+	if calm() then
+		return
+	end
+	local count, share = math.ceil(cfg.Drops * power), 0.5 + 0.5 * power
+	local first = math.random() * math.pi * 2
+	for i = 1, count do
+		local a = first + (i + math.random() * 0.5) / count * math.pi * 2
+		local thick = cfg.Size[1] + (cfg.Size[2] - cfg.Size[1]) * math.random() * share
+		local out = (cfg.Out[1] + (cfg.Out[2] - cfg.Out[1]) * math.random()) * share
+		local up = (cfg.Up[1] + (cfg.Up[2] - cfg.Up[1]) * math.random()) * share * (if i % 2 == 0 then 1 else 0.55)
+		local drop = prop(folder(), Vector3.new(thick, thick * cfg.Long, thick), if i % 3 == 0 then cfg.Light else cfg.Color)
+		drop.Name = "PuddleDrop"
+		drop.Transparency = cfg.Alpha
+		local round = Instance.new("SpecialMesh") -- a bola do Roblox não estica; esta estica
+		round.MeshType = Enum.MeshType.Sphere
+		round.Parent = drop
+		local way = Vector3.new(math.cos(a), 0, math.sin(a))
+		local speed = way * out + Vector3.new(0, up, 0)
+		local from = CFrame.lookAlong(pos + way * cfg.From * power + Vector3.new(0, 0.2, 0), speed) * CFrame.Angles(math.pi / 2, 0, 0)
+		FX.Toss(drop, from, speed, Vector3.zero, cfg.Life, pos.Y)
+	end
+	if fell then
+		local lift = math.rad(cfg.Tilt)
+		for i = 1, cfg.Spray do
+			local a = i / cfg.Spray * math.pi * 2
+			local way = Vector3.new(math.cos(a), 0, math.sin(a))
+			FX.Puff(CFrame.lookAlong(pos + way * cfg.From * 0.8 + Vector3.new(0, 0.3, 0), way * math.cos(lift) + Vector3.new(0, math.sin(lift), 0)), cfg.Mist)
+		end
+	end
+end
+handlers.PuddleStep = handlers.PuddleSplash
+
+---------------------------------------------------------------------
 -- Entrada
 ---------------------------------------------------------------------
 local NO_TEMPLATE = { SkateTrail = true } -- fica ligado: o handler cuida do modelo do VFX Studio
