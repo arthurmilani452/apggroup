@@ -45,7 +45,7 @@ local DUST = { Texture = SMOKE, Count = 12, Life = 0.6, Speed = 13, Spread = 70,
 local POP = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 10, Life = 0.4, Speed = 9, Spread = 180, Size = { 0.35, 0 }, Alpha = 0, Color = { 190, 230, 255 }, Glow = 0.6, Rise = -14, Drag = 2 }
 
 type Piece = { part: BasePart, rest: CFrame, label: string, color: Color3, size: Vector3 }
-type Group = { models: { Instance }, pieces: { Piece }, stale: boolean, hidden: { [string]: number } }
+type Group = { models: { Instance }, pieces: { Piece }, known: { [BasePart]: Piece }, stale: boolean, hidden: { [string]: number } }
 type Car = { room: BasePart, floor: CFrame, box: Rules.Box, body: Group, lamps: { { light: Light, bright: number } }, rocked: boolean }
 type Door = { model: Instance, plane: CFrame, leaves: Group, slamAt: number?, rang: boolean, moved: boolean, bonkAt: number, clear: boolean }
 
@@ -53,6 +53,7 @@ local top: Instance? = nil
 local cars: { Car } = {}
 local doors: { Door } = {}
 local eye: Group, cap: Group, boss: Group
+local groups: { Group } = {} -- todos
 local eyeAt, smokeAt, whistleAt = CFrame.identity, CFrame.identity, CFrame.identity
 local bossAt = CFrame.identity
 local beam: SpotLight? = nil
@@ -72,7 +73,7 @@ end
 ---------------------------------------------------------------------
 
 local function group(...: Instance?): Group
-	local g: Group = { models = {}, pieces = {}, stale = true, hidden = {} }
+	local g: Group = { models = {}, pieces = {}, known = setmetatable({}, { __mode = "k" }) :: any, stale = true, hidden = {} }
 	for _, model in { ... } do
 		if model then
 			table.insert(g.models, model)
@@ -83,10 +84,12 @@ local function group(...: Instance?): Group
 			end
 		end
 	end
+	table.insert(groups, g)
 	return g
 end
 
--- acha as peças de novo, se mudaram. Só com o grupo parado no lugar: é daqui que sai o lugar de descanso de cada uma
+-- acha as peças de novo, se mudaram. O lugar de descanso (e a cor) de cada uma é o de quando ela apareceu: a que o ModelCull tirou da tela no
+-- meio do balanço volta reta e acesa
 local function fresh(g: Group)
 	if not g.stale then
 		return
@@ -96,9 +99,15 @@ local function fresh(g: Group)
 	for _, model in g.models do
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") and not SKIP[d.Name] then
-				local label = string.match(d.Name, "^(%a+)") or d.Name
-				table.insert(g.pieces, { part = d, rest = d.CFrame, label = label, color = d.Color, size = d.Size })
-				d.LocalTransparencyModifier = g.hidden[label] or 0
+				local piece = g.known[d]
+				if piece then
+					d.CFrame, d.Color = piece.rest, piece.color
+				else
+					piece = { part = d, rest = d.CFrame, label = string.match(d.Name, "^(%a+)") or d.Name, color = d.Color, size = d.Size }
+					g.known[d] = piece
+				end
+				table.insert(g.pieces, piece)
+				d.LocalTransparencyModifier = g.hidden[piece.label] or 0
 			end
 		end
 	end
@@ -198,12 +207,6 @@ local function wakeStep(age: number, near: boolean)
 	local low, less = flag("LowGfx"), flag("LessMotion")
 	if not awake then
 		awake = true
-		for _, g in { eye, cap, boss } do
-			fresh(g)
-		end
-		for _, car in cars do
-			fresh(car.body)
-		end
 		hide(boss, "Bolha", 1)
 		if age < 1 then
 			FX.Puff(bossAt * CFrame.new(0.4, 2.8, -2.6), POP) -- a bolha estourou de susto
@@ -322,7 +325,6 @@ local function snore(now: number, camera: Vector3)
 end
 
 local function bubble(now: number)
-	fresh(boss)
 	for _, piece in boss.pieces do
 		if piece.label == "Bolha" then
 			local breath = 0.5 - 0.5 * math.cos(now * 2 * math.pi / 4.2)
@@ -341,9 +343,6 @@ local function doorStep(door: Door, now: number)
 	local shut = Rules.Leaf(age, S)
 	if shut <= 0 and not door.moved then
 		return
-	end
-	if not door.moved then
-		fresh(door.leaves)
 	end
 	door.moved = shut > 0
 	local push = 0
@@ -431,7 +430,6 @@ local function viewStep(camera: Vector3, head: Vector3)
 	end
 	inCar = true
 	for _, car in cars do
-		fresh(car.body)
 		local from, to = spot(car.floor, camera), spot(car.floor, head)
 		local off = if Rules.Blocks(from, to, car.box) then 1 else 0
 		hide(car.body, "Casca", off)
@@ -482,6 +480,9 @@ local function step()
 			clearView()
 		end
 		return
+	end
+	for _, g in groups do
+		fresh(g)
 	end
 	for _, door in doors do
 		doorStep(door, now)
