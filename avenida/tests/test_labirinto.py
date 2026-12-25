@@ -232,6 +232,38 @@ def test_modelos_na_cota_e_registrados(mapa):
             assert any(p.get("class") in PART_CLASSES and _name(p) not in ("Anchor", "Hitbox", "Passagem") for p in _walk(m)), _name(m)  # tem a versão em blocos
 
 
+def test_a_tela_conhece_toda_peca_alta(mapa):
+    """O que passa da cabeça de quem corre está no Config.MazeLook.Tall (o MazeFX deixa transparente o que fica entre a câmera e a pessoa), com uma
+    caixa do tamanho do modelo: nem maior que ele, nem tão pequena que ele continue tapando a tela."""
+    with open(os.path.join(SHARED, "Config.luau"), encoding="utf-8") as f:
+        bloco = f.read().split("Config.MazeLook = {")[1].split("\n\tTall = {")[1].split("\n\t},")[0]
+    caixas = {}
+    for nome, corpo in re.findall(r"(\w+) = \{((?:[^{}]|\{[^{}]*\})*)\}", bloco):
+        caixas[nome] = {k: [float(x) for x in re.findall(r"-?[\d.]+", v)] for k, v in re.findall(r"(\w+) = (-?[\d.]+|\{[^{}]*\})", corpo)}
+    with open(os.path.join(ART, "out", "models.json"), encoding="utf-8") as f:
+        medidas = {r["name"]: (r["min"], r["max"]) for r in json.load(f) if r["script"] == "Labirinto.py"}
+    altas = set()
+    for m in _walk(mapa[2]):
+        nome = _attrs(m).get("Model3D") if m.get("class") == "Model" else None
+        if nome not in medidas or nome == "PlacaMadame":  # a placa fica por fora do arco, no alto
+            continue
+        escala = _attrs(m).get("Model3DScale", 1.0)
+        pe = _pos(next(p for p in m.findall("Item") if _name(p) == "Anchor"))[1]
+        baixo, topo = (pe + medidas[nome][k][1] * escala for k in (0, 1))
+        if topo <= 5:
+            continue
+        altas.add(nome)
+        c = caixas[nome]
+        assert 0.8 * topo <= max(c.get("Bow", [0, 0])[1], c.get("Top", [lab.ALTA + 0.3])[0]) <= topo + 0.1, (nome, topo)
+        assert abs(c.get("Low", [0])[0] - baixo) <= 1.2, (nome, baixo)
+        ao_longo = max(c.get("Posts", [0])) * lab.PASSO + c.get("Long", [0])[0] * lab.PASSO / 2 + c.get("Extra", [0])[0]
+        de_lado = c.get("Wide", [lab.GROSSA / 2 + 0.3])[0]
+        for eixo, meio in ((0, ao_longo), (2, de_lado)):
+            curto, longo = sorted((-medidas[nome][0][eixo] * escala, medidas[nome][1][eixo] * escala))  # (o rabo do gato sobra só de um lado)
+            assert 0.6 * curto <= meio <= longo + 0.1, (nome, eixo, meio, curto, longo)
+    assert altas == set(caixas), "peça alta sem caixa, ou caixa sem peça"
+
+
 def test_a_grade_tem_o_que_o_dono_pediu():
     """Três entradas em arco e duas cercas falsas, cada uma com a flor amarela dos dois lados."""
     texto = "".join(lab.GRADE)

@@ -12,7 +12,7 @@
 	farol da sirene sem luz).
 	Nomes: Siren, Pistons, Decoder, Dizzy, Swing, Hit_<arma|Guard>, Throw, Tracer, Shout, CameraSpot, Laser, CashRain, BagGlow, Bounce, Flip,
 	Notas (e, só com som e o modelo do VFX Studio, Tchaching e Gaveta). Da fuga (F-7; quem pede é o EscapeFX): Smoke, Slip, HideShake,
-	SewerBurst e SkateTrail.
+	SewerBurst e SkateTrail. Do labirinto (quem pede é o MazeFX): HedgeShake.
 	Corpo (F-7, o BodyAnim toca): Swing é o golpe de outro jogador (quem ataca já viu o seu na hora do clique); o Hit_Guard faz o
 	segurança mais perto bater; o Dizzy balança o segurança tonto (o dos jogadores segue o atributo Knocked, no BodyAnim).
 	Armas: Swing, Throw, Tracer e Hit_<arma> passam antes pelo FX.Weapon (WeaponFX.On, que o ClientMain põe aqui): ele desenha o de cada
@@ -1552,8 +1552,8 @@ end
 
 local shaking: { [Instance]: boolean } = setmetatable({}, weak) :: any
 -- a lixeira ou o arbusto treme a partir de `wait` s; na lixeira, a tampa (as peças Lid_ do modelo) abre já e bate em `hold` s, junto com o
--- tremor. Com menos movimento, só a tampa abre e fecha
-local function rattle(model: Model, wait: number, hold: number)
+-- tremor. Com menos movimento, só a tampa abre e fecha. turn = para onde ela balança (o eixo é o X dele); sem ele, o do mundo
+local function rattle(model: Model, wait: number, hold: number, turn: CFrame?)
 	if shaking[model] then
 		return
 	end
@@ -1561,7 +1561,7 @@ local function rattle(model: Model, wait: number, hold: number)
 	local cfg = X.HideShake
 	local rest = model:GetPivot()
 	local box, size = model:GetBoundingBox()
-	local foot = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0))
+	local foot = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0)) * (turn or CFrame.identity)
 	local from = foot:ToObjectSpace(rest)
 	local angle = if calm() then 0 else math.rad(cfg.Angle)
 	local hinge = CFrame.new(Vector3.new(table.unpack(cfg.Lid.Hinge)) * model:GetScale())
@@ -1604,6 +1604,32 @@ function FX.OpenLid(at: any, kind: string?, seconds: number)
 	end
 end
 
+-- as folhas que saltam em volta de `pos` e caem `down` studs abaixo dele
+local function leaves(pos: Vector3, down: number)
+	local cfg = X.HideShake
+	for i = 1, cfg.Leaves do
+		local leaf = prop(folder(), Vector3.new(0.55, 0.09, 0.32), cfg.Leaf[i % #cfg.Leaf + 1], Enum.PartType.Ball)
+		local a = i / cfg.Leaves * math.pi * 2 + math.random()
+		local out = 5 + math.random() * 5
+		FX.Toss(leaf, CFrame.new(pos + Vector3.new(math.cos(a), 0.6, math.sin(a))), Vector3.new(math.cos(a) * out, 14 + math.random() * 8, math.sin(a) * out), Vector3.new(6, 8, 3), 0.9, pos.Y - down)
+	end
+end
+
+-- alguém atravessou uma cerca falsa do labirinto (MazeFX): ela treme, solta folhas e faz barulho. `at` = a Passagem dela; extra.At = onde a pessoa está
+handlers.HedgeShake = function(pos, part, extra, fancy)
+	local where = extra and extra.At
+	where = if typeof(where) == "Vector3" then where else pos
+	FX.Sound("HideIn", where)
+	local model = if calm() or lowGfx() then nil else hideoutModel(pos, part, "SebeFalsa")
+	if model then
+		local along = part and part.Size.Z > part.Size.X -- ela balança para os lados do corredor, e não no comprido dela
+		rattle(model, 0, X.HideShake.Lid.Pop, if part then part.CFrame.Rotation * CFrame.Angles(0, if along then math.pi / 2 else 0, 0) else nil)
+	end
+	if fancy then
+		leaves(where, 2.9)
+	end
+end
+
 -- alguém entrou ou saiu: a lixeira (ou o arbusto) treme e solta folhas ou poeira. `at` = a peça do esconderijo; extra.kind
 handlers.HideShake = function(pos, part, extra, fancy)
 	if not fancy and not lowGfx() then
@@ -1620,12 +1646,7 @@ handlers.HideShake = function(pos, part, extra, fancy)
 		return
 	end
 	if kind == "Arbusto" then
-		for i = 1, cfg.Leaves do
-			local leaf = prop(folder(), Vector3.new(0.55, 0.09, 0.32), cfg.Leaf[i % #cfg.Leaf + 1], Enum.PartType.Ball)
-			local a = i / cfg.Leaves * math.pi * 2 + math.random()
-			local out = 5 + math.random() * 5
-			FX.Toss(leaf, CFrame.new(pos + Vector3.new(math.cos(a), 0.6, math.sin(a))), Vector3.new(math.cos(a) * out, 14 + math.random() * 8, math.sin(a) * out), Vector3.new(6, 8, 3), 0.9, pos.Y - 1.4)
-		end
+		leaves(pos, 1.4)
 	else
 		local dust = burst(pos + Vector3.new(0, 1.2, 0), rgb(cfg.Dust), 2.2, cfg.Leaves, 7, 0.9) -- na boca da lixeira
 		dust.LightEmission = 0

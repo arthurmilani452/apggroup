@@ -4511,5 +4511,25 @@ Config.Maze = {
 }
 Config.Police.Moods.Lost = "Pergunta" -- perdeu a pessoa de vista: o desenhinho de "?"
 Config.Mood.Icons.Pergunta = "mood_pergunta"
+-- na tela (StarterPlayerScripts/MazeFX)
+Config.MazeLook = {
+	Fade = 0.85, -- a transparência da peça que fica entre a câmera e a pessoa
+	Rate = 9, -- a pressa com que ela some e volta (por segundo)
+	Near = 40, -- (studs) com a câmera até esta distância das cercas de fora o laço roda
+	Rest = 0.5, -- (s) mais longe que isso, uma olhada a cada tanto
+	Leaves = 0.3, -- (studs) quanto a folhagem passa da medida da cerca
+	Brush = { 0.4, 1.2 }, -- (studs) encostou assim perto das folhas da cerca falsa, ela já sacode; só sacode de novo para quem se afastou mais que o segundo
+	-- as peças altas, pelo nome do modelo: Long = o comprimento, em passos da grade; Posts = onde ficam os pilares (em passos, do meio); Extra e Wide =
+	-- a sobra na ponta e a meia largura; Low e Top = de que altura a que altura ela tapa (sem elas, do chão ao alto da cerca); Bow = o mesmo para a
+	-- volta do arco, de um pilar ao outro
+	Tall = {
+		SebeReta = { Long = 1 }, SebeLonga = { Long = 2 }, SebeFalsa = { Long = 1 },
+		SebeQuina = { Extra = 1.5, Wide = 1.5 },
+		SebeArco = { Posts = { -0.5, 0.5 }, Extra = 1.6, Wide = 1.6, Top = 9, Bow = { 8.6, 12.4 } },
+		PodaPombo = { Extra = 1.6, Wide = 1.6, Low = 5.9, Top = 10.5 }, PodaGato = { Extra = 1.6, Wide = 1.6, Low = 5.9, Top = 10.5 },
+		PodaCapivara = { Extra = 1.6, Wide = 1.6, Low = 5.9, Top = 10.5 }, QuepePerdido = { Extra = 1.5, Wide = 1.4, Low = 6.3, Top = 8.6 },
+		MadameEstatua = { Extra = 2, Wide = 2, Top = 10 },
+	},
+}
 
 return Config
