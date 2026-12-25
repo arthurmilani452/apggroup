@@ -68,6 +68,8 @@ DISTANCE |= {"CofraoPorta": None, "CofraoFuradeira": None, "CofraoPilha": None, 
 DISTANCE |= {"PlacaCartao": None, "BandeiraQuadrilha": None}
 # ---- fim do cartão e da quadrilha
 DISTANCE |= {"CartazProcurado": None, "CarimboGigante": None, "MarcaCarimbo": None}  # a vingança (Vinganca.py): no portão se chega de pertinho
+# o Delegado Robô (Robo.py): um só, visto de 15 a 40 studs, com a cena de entrada chegando perto; o resto já nasce leve e se vê de pertinho
+DISTANCE |= {"DelegadoRobo": 15, "MiniDelegado": None, "Rosquinha": None, "BuracoPe": None, "Rachadura": None, "Peca": None}
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 

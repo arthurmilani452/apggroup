@@ -339,6 +339,14 @@ local AssetIds: { [string]: string } = {
 	xadrez_nobre = "rbxassetid://70597137355933",
 	xadrez_praia = "rbxassetid://114728677761757",
 	xadrez_vulcao = "rbxassetid://113357843953747",
+	-- o Delegado Robô (art/icones_robo.py): "" = ainda não enviado
+	robo = "",
+	peca_sirene = "",
+	peca_distintivo = "",
+	peca_bigode = "",
+	peca_bateria = "",
+	peca_pezinho = "",
+	-- fim do Delegado Robô
 }
 
 return AssetIds

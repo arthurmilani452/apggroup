@@ -100,7 +100,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # a senha do dia, o cartão do ladrão e a quadrilha: o Barão Toucinho com a miniatura dele, a placa do cartão e a bandeira
            "Toucinho", "Desenhos",
            # a vingança: o cartaz de procurado, o carimbo gigante e a marca que fica no portão
-           "Vinganca"]
+           "Vinganca",
+           # o Delegado Robô, o chefão de sábado: ele, a rosquinha, o buraco e a rachadura, as cinco peças e o mini que elas montam
+           "Robo"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
