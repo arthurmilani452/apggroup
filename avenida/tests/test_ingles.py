@@ -216,20 +216,30 @@ def test_english_models_are_only_for_who_reads_english(lugar):
         assert set(old) <= drawn, (place, "a letra antiga mudou de rótulo", drawn)
 
 
-def test_old_letters_weigh_what_the_view_budget_supposes():
-    """A conta dos triângulos por vista (test_builder) supõe que o nome em inglês entra no lugar da letra antiga: o peso dela é o do FBX que está
-    no jogo, com os rótulos que o Covers esconde."""
+def _fbx(name):
+    """{rótulo: (triângulos, a altura mais baixa, a mais alta)} de um FBX, em studs."""
     bpy = pytest.importorskip("bpy")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(BLENDER, "out", name + ".fbx"))
+    out = {}
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH":
+            label, high = o.name.split("_")[0], [(o.matrix_world @ v.co).z * 100 for v in o.data.vertices]
+            weigh, low, top = out.get(label, (0, math.inf, -math.inf))
+            out[label] = (weigh + sum(len(face.vertices) - 2 for face in o.data.polygons), min(low, *high), max(top, *high))
+    return out
+
+
+def test_new_letters_take_the_place_of_the_old_ones():
+    """A conta dos triângulos por vista (test_builder) supõe que o nome em inglês entra no lugar da letra antiga: o peso dela é o do FBX que está
+    no jogo, com os rótulos que o Covers esconde. E o nome novo fica na altura do antigo (a caixa do modelo desce ao chão só por causa do pivô)."""
     assert set(nomes_ingles.OLD) == set(nomes_ingles.COVERS)
     for place, (sibling, old) in nomes_ingles.COVERS.items():
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.ops.import_scene.fbx(filepath=os.path.join(BLENDER, "out", ("MuseuPredio" if place == "Museu" else sibling + place) + ".fbx"))
-        weigh = {}
-        for o in bpy.context.scene.objects:
-            if o.type == "MESH":
-                label = o.name.split("_")[0]
-                weigh[label] = weigh.get(label, 0) + sum(len(face.vertices) - 2 for face in o.data.polygons)
-        assert sum(weigh[label] for label in old) == nomes_ingles.OLD[place], (place, {label: weigh.get(label) for label in old})
+        was, now = _fbx("MuseuPredio" if place == "Museu" else sibling + place), _fbx(nomes_ingles.model_name(place))
+        assert sum(was[label][0] for label in old) == nomes_ingles.OLD[place], (place, {label: was.get(label) for label in old})
+        low, top = min(was[label][1] for label in old), max(was[label][2] for label in old)
+        for label, (_, bottom, high) in now.items():
+            assert label == "Pivot" or low - 0.8 < bottom and high < top + 0.8, (place, label, "fora do lugar da letra antiga", bottom, high, low, top)
     assert nomes_ingles.replaced("NomeMuseuEn") == nomes_ingles.OLD["Museu"] and nomes_ingles.replaced("MuseuPredio") == nomes_ingles.replaced(None) == 0
 
 
