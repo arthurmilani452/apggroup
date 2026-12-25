@@ -51,6 +51,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Estante",
            # as peças de ouro da ficha limpa (o renascer), soldadas no R15 como as fardas, e o carimbo
            "Ouros",
+           # o Banco Cofrão por dentro: a porta redonda do cofre, o saguão, o cofre, a furadeira, as pilhas e as peças do robô (soldadas no R15)
+           "CofraoDentro",
            # a casa por dentro (Shared/HomeLayout): os níveis 1 e 2, o barraco do malandro e a casinha da vó
            "CasaDentroA",
            # as três fantasias da loja de Robux (Shared/Costume): cada peça com a Pivot no centro do membro
@@ -61,22 +63,35 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Clima",
            # a casa por dentro (Shared/HomeLayout): os níveis 3 e 4, o pedestal dos troféus e as pilhas de dinheiro
            "CasaDentroB",
+           # a mala trancada, na casa: a bancada, o Zé Gazua e as quatro malas; os oito achados e as ferramentas dele
+           "Malas", "MalasAchados",
            # as peças dos golpes: as luas, a estrela, o anel do chão, a poeira, o raio, o passarinho e a sola
            "GolpesPecas",
            # o povo da rua: as peças do corpo, que todos dividem, e o modelo de cada pessoa (soldado no R15)
            "Pedestres",
            # o portão das bases: as duas folhas que abrem e o cadeado mascarado
            "Portoes",
+           # o Expresso Cochilo, o trem abandonado do Deserto: por fora, por dentro, a porta que bate, o condutor, o trilho e as dunas
+           "Trem",
            # as lojas grandes por dentro: o balcão, o piso e o que veste as paredes e o teto de cada uma
            "SalaoEletronicos",
            # a rua nova: o meio-fio com sarjeta, a quina, a rampa, a boca de lobo, a tampa do bueiro, a lombada, os remendos e a tinta
            "RuaNova",
            # as lojinhas por dentro: a sala, o balcão e o que se mexe de cada uma (builder/small_shops.ROOMS)
-           "SalaPadaria",
+           "SalaPadaria", "SalaBrinquedos",
            # a Roda das Frutas da Praia: a roda, as seis cabines, a base, o siri da alavanca e o guarda-sol de quem pula
            "RodaFrutas",
            # a mala trancada: a bancada, o Zé Gazua e as quatro malas; os oito achados e as ferramentas dele
            "Malas", "MalasAchados",
+           # as lojas grandes por dentro: o balcão, o piso, as paredes e o teto e a peça que se mexe (builder/interiors.py: ROOM_LIMITS)
+           "SalaoPosto",
+           # a corrida: os pórticos infláveis, o pódio, a capivara juíza, o cronômetro da praça e as peças da festa
+           "Corrida",
+           "Portoes",
+           # a Praça do mês: o trio elétrico do Carnaval, os dois bonecos gigantes, a serpentina dos postes e a máscara de penas
+           "PracaMes",
+           # o jardim da Madame, no Bairro Nobre: a cerca viva do labirinto, os bichos podados, a estátua e o caminho
+           "Labirinto",
            # as outras duas lojinhas do mesmo pincel da Sorveteria (SalasPincel.py): dentro de um relógio e o fliperama de 1989
            "SalaRelojoaria", "SalaArcade"]
 

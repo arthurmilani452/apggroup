@@ -16,6 +16,7 @@
 	  HomeInside.Prepare(base, nível)            monta escondido, enquanto a porta abre (o HomeScene chama)
 	  HomeInside.Now() -> base?                  em qual salão a tela está
 	  HomeInside.Lantern(boneco, onde)           a lanterna de quem invade, na mão dele: { move(), drop() } (o HomeScene usa na porta da rua)
+	  HomeInside.Dim(k)                          a cena da mala apaga o salão: de 0 (aceso) a 1; a luz da própria cena continua. Trocou de salão, acende
 	  Para outro módulo mostrar o salão com a pessoa na rua (a cena da máquina de dinheiro nova):
 	  HomeInside.Show(base, nível?) -> bool      põe na tela o salão dessa base, com o cofre, os troféus e a luz dele; false = não deu (a pessoa está dentro
 	                                             de outra casa). Quem chama termina com o Hide; esquecido, ele sai sozinho em Inside.Borrow segundos
@@ -76,6 +77,7 @@ local kept: Room? = nil -- o último montado, guardado fora do mundo: voltar par
 local veiled: { [Player]: boolean } = {} -- quem está em outra casa e não aparece aqui
 local saved: { [Instance]: { [string]: any } } = {} -- a luz de antes de entrar
 local zoomBefore: number? = nil
+local shade = 0 -- o quanto a cena da mala apagou o salão (HomeInside.Dim)
 local routeGui: ScreenGui? = nil
 local started = false
 
@@ -677,6 +679,13 @@ local function set(instance: Instance?, props: { [string]: any })
 	end
 end
 
+-- a luz do dia e a do ambiente lá dentro, com o que a cena da mala apagou
+local function daylight(target: Room)
+	local look: any = if target.raid then I.Raid else Config.Home.Worlds[target.level]
+	local black = Color3.new()
+	set(Lighting, { Ambient = rgb(look.Ambient):Lerp(black, shade), OutdoorAmbient = rgb(look.Outdoor):Lerp(black, shade), Brightness = look.Brightness * (1 - shade) })
+end
+
 local function world(target: Room)
 	local W = Config.Home.Worlds[target.level]
 	local look: any = if target.raid then I.Raid else W
@@ -685,7 +694,8 @@ local function world(target: Room)
 	ZoneLight.Hold(look.Clock)
 	Weather.Hush(true)
 	NightLights.Hold(false)
-	set(Lighting, { Ambient = rgb(look.Ambient), OutdoorAmbient = rgb(look.Outdoor), Brightness = look.Brightness, ColorShift_Top = rgb(look.Shift) })
+	daylight(target)
+	set(Lighting, { ColorShift_Top = rgb(look.Shift) })
 	set(Lighting:FindFirstChildWhichIsA("Atmosphere"), {
 		Density = air.Density, Haze = air.Haze, Glare = air.Glare, Offset = air.Offset, Color = rgb(air.Color), Decay = rgb(air.Decay),
 	})
@@ -743,7 +753,7 @@ local function light(one: Blinker, on: boolean)
 end
 
 local function dress(target: Room)
-	local low, dim = lowGfx(), if target.raid then I.Raid.Dim else 1
+	local low, dim = lowGfx(), (if target.raid then I.Raid.Dim else 1) * (1 - shade)
 	for i, one in target.lamps do
 		one.light.Enabled = i <= (if low then I.LowLamps else I.Lamps)
 		one.light.Brightness = one.bright * dim
@@ -754,7 +764,7 @@ local function dress(target: Room)
 	end
 	light(target.bulbs, not target.raid)
 	for _, one in target.dusk do -- de madrugada o céu pintado escurece e o neon da casa cai
-		one.part.Color = if target.raid then one.night else one.day
+		one.part.Color = if target.raid then one.night else one.day:Lerp(one.night, shade)
 	end
 end
 
@@ -904,7 +914,7 @@ end
 
 local function close()
 	local old = room
-	room, borrowed = nil, nil
+	room, borrowed, shade = nil, nil, 0
 	if not old then
 		return
 	end
@@ -997,6 +1007,15 @@ function HomeInside.Hide()
 		if not ok then
 			warn("[HomeInside]", err)
 		end
+	end
+end
+
+function HomeInside.Dim(k: number)
+	k = math.clamp(k, 0, 1)
+	if room and k ~= shade then
+		shade = k
+		daylight(room)
+		dress(room)
 	end
 end
 

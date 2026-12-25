@@ -23,6 +23,7 @@
 	  Escape.StateOf(player)              (sumido, raio de escolha ou nil)
 	  Escape.IsHidden(player), Escape.OnSkate(player), Escape.SpeedBonus(player)
 	  Escape.Reveal(player)               acaba com o sumiço e o rastro frio
+	  Escape.Settle(player)               a corrida vai levar a pessoa: sai do esconderijo e do skate, larga o que segurava, ninguém mais a procura
 	  Escape.OnHit(player)                o Combat avisa: tomou um golpe
 ]]
 
@@ -215,12 +216,20 @@ end
 -- Sumido e rastro frio
 ---------------------------------------------------------------------
 
+-- correndo com a capivara (Game/Race): ninguém o procura, e ele só usa as pernas
+local function racing(player: any): boolean
+	return Registry.Race ~= nil and Registry.Race.IsRacing(player)
+end
+
 function Escape.IsHidden(player: any): boolean
 	local s = states[player]
 	return s ~= nil and s.hidden ~= nil
 end
 
 function Escape.StateOf(player: any): (boolean, number?)
+	if racing(player) then
+		return true, nil
+	end
 	local s = states[player]
 	if not s then
 		return false, nil
@@ -784,10 +793,19 @@ function Escape.Leave(player: any, reason: string?)
 	end
 end
 
+function Escape.Settle(player: any)
+	local s = states[player]
+	if s then
+		Escape.Leave(player)
+		skateOff(player, s, true)
+	end
+	slipAway(player)
+end
+
 function Escape.Enter(player: any, part: BasePart): (boolean, string?)
 	local place = places[part]
 	local root, character = rootOf(player)
-	if not place or not root or not character then
+	if not place or not root or not character or racing(player) then
 		return false, nil
 	end
 	local s = stateOf(player)
@@ -929,8 +947,8 @@ function Escape.Use(player: any, action: string): (boolean, string?)
 	end
 	local root, character = rootOf(player)
 	local own = saved(player)
-	if not root or not character or not own then
-		return false, nil
+	if not root or not character or not own or racing(player) then
+		return false, nil -- na corrida é só com as pernas
 	end
 	local s = stateOf(player)
 	local count = if action == "Skate" then 1 else (tonumber(own[action]) or 0)

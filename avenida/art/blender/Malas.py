@@ -30,7 +30,7 @@ from EsteirasNovas import curve  # noqa: E402
 from LojinhasKit import C  # noqa: E402
 from Natal import Enfeite  # noqa: E402
 
-NEON, METAL, FABRIC, WOOD = dict(material="Neon"), dict(material="Metal"), dict(material="Fabric"), dict(material="Wood")
+NEON, METAL, WOOD = dict(material="Neon"), dict(material="Metal"), dict(material="Wood")
 VIEW = (0.5, 0.35, -1.4)
 
 TINTA, BRANCO, CREME = C("24263A"), C("FFFFFF"), C("FFF4E2")
@@ -170,7 +170,7 @@ def shape_pano(bm, frente, grossura=0.04, para=(0, 0, -1)):
 
 # -------------------------------------------------------------------------------------------------------------------------- o Zé Gazua
 
-PELO, PELO2, MASCARA = C("9AA6CC"), C("7C88B4"), C("2B2D48")
+PELO, MASCARA = C("9AA6CC"), C("2B2D48")
 AVENTAL, AVENTAL2, COURO = C("F0503C"), C("C93628"), C("B9773A")
 CABECA = ((0, 4.02, 0.14), (1.0, 0.78, 0.68))  # o centro e os meios-eixos, antes de subir no caixote
 CAIXOTE = 1.6  # quanto os caixotes levantam o Zé: atrás das malas ele tem de aparecer da cintura para cima
@@ -461,14 +461,14 @@ class Mala:
         a, b = self.frente(y - 0.08), self.frente(y + 0.08)
         self.q.aberta(label, cor, shape_figura, pos=(x, y, self.frente(y)), rot=(math.degrees(math.atan2(b - a, 0.16)), 0, giro), material=material, pontos=contorno, alto=fora)
 
-    def quina(self, label, cor, y0, y1, aba0, aba1, fora=0.04, material=""):
+    def quina(self, label, cor, y0, y1, aba0, aba1, fora=0.04, material="", barriga=0.5):
         """As quatro cantoneiras: um pedaço de couro ou de aço abraçando cada canto entre y0 e y1. A aba (quanto entra nas paredes) muda de y0 para y1;
-        a beirada encosta na parede e o meio estufa."""
+        a beirada encosta na parede e a `barriga` (onde, de y0 a y1: a dobra da parede, para ela não furar o couro) estufa."""
         for i, (sx, sz) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
             linhas = []
-            for t in (0, 0.5, 1):
+            for t in (0, barriga, 1):
                 y = y0 + (y1 - y0) * t
-                f = fora if t == 0.5 else 0.012
+                f = fora if t == barriga else 0.012
                 w, d = self.corte(y)
                 pts, rente = ([Vector(p) for p in anel(w + 2 * e, d + 2 * e, self.canto + e, y)] for e in (f, 0.008))
                 aba = aba0 + (aba1 - aba0) * (t if aba0 < aba1 else t ** 2)
@@ -613,8 +613,8 @@ def mala_rara():
     z = a.frente(0.35, 0.05)
     q.aberta("Corpo", ACO, k.shape_torno, pos=(0, 0.33, z + 0.05), rot=(-90, 0, 0), perfil=[(0.205, 0.0), (0.2, 0.07), (0.145, 0.092)], seg=12, topo=False, **METAL)
     q.aberta("Corpo", BRANCO, shape_figura, pos=(0, 0.33, z - 0.045), pontos=roda(0.15, 12), alto=0.0, beira=False)
-    q.aberta("Corpo", C("FF6B5A"), shape_figura, pos=(0, 0.33, z - 0.05), pontos=[(0.0, 0.0), (0.135, 0.03), (0.125, 0.07), (0.09, 0.11), (0.05, 0.13)], alto=0.0, beira=False)
-    q.aberta("Corpo", TINTA, shape_figura, pos=(0, 0.33, z - 0.055), rot=(0, 0, -42), pontos=[(-0.024, -0.03), (0.024, -0.03), (0.0, 0.13)], alto=0.012)
+    q.aberta("Corpo", C("FF6B5A"), shape_figura, pos=(0, 0.33, z - 0.057), pontos=[(0.0, 0.0), (0.135, 0.03), (0.125, 0.07), (0.09, 0.11), (0.05, 0.13)], alto=0.0, beira=False)
+    q.aberta("Corpo", TINTA, shape_figura, pos=(0, 0.33, z - 0.06), rot=(0, 0, -42), pontos=[(-0.024, -0.03), (0.024, -0.03), (0.0, 0.13)], alto=0.012)
     # o aviso de perigo colado na tampa
     a.adesivo("Tampa", C("FFD23F"), lp.rounded_outline([(-0.13, -0.1), (0.13, -0.1), (0, 0.13)], 0.03, 1), 0.0, 0.87, 8, 0.06)
     a.adesivo("Tampa", TINTA, [(-0.016, -0.03), (0.016, -0.03), (0.022, 0.065), (-0.022, 0.065)], 0.0, 0.87, 8, 0.068)
@@ -658,7 +658,7 @@ def mala_epica():
              0.24, roxo, C("2A0F52"), C("E06BFF"))
     m, q = a.m, a.q
     m.separate("Corrente")
-    a.quina("Corpo", escuro, 0.09, 0.4, 0.18, 0.0)
+    a.quina("Corpo", escuro, 0.09, 0.4, 0.18, 0.0, barriga=0.29)
     for s in (-1, 1):
         # os chifrinhos dos cantos de cima
         q.limb("Tampa", CREME, (s * 0.93, 1.03, -0.08), (s * 1.09, 1.28, -0.12), 0.13, 0.02, segments=7, rings=1)
@@ -810,8 +810,9 @@ def mala_bancada():
     for s in (-1, 1):
         q.box("Moldura", MADEIRA, (0.34, 10.2, 0.3), (s * 3.83, 5.1, 3.06), bevel=0.09, segments=2, **WOOD)
     q.box("Moldura", MADEIRA, (7.4, 0.3, 0.3), (0, 2.68, 3.06), bevel=0.09, segments=2, **WOOD)
-    # nas costas, o rabo dele, gordo e listrado: o painel é o próprio Zé. Cada anel é a esquerda, o meio (que desce, e a listra fica roliça) e a direita
-    rabo = [(-0.35, 9.8, 0.56), (-0.02, 9.0, 0.76), (0.3, 8.1, 0.94), (0.42, 7.1, 1.06), (0.25, 6.1, 1.1), (-0.2, 5.15, 1.04), (-0.8, 4.35, 0.88), (-1.75, 3.75, 0.0)]
+    # nas costas, o rabo dele, gordo e listrado, saindo da trave: o painel é o próprio Zé. Cada anel é a esquerda, o meio (que desce, e a listra
+    # fica roliça) e a direita
+    rabo = [(-0.35, 10.06, 0.56), (-0.02, 9.0, 0.76), (0.3, 8.1, 0.94), (0.42, 7.1, 1.06), (0.25, 6.1, 1.1), (-0.2, 5.15, 1.04), (-0.8, 4.35, 0.88), (-1.75, 3.75, 0.0)]
     aneis = []
     for i, (x, y, meia) in enumerate(rabo):
         (x0, y0, _), (x1, y1, _) = rabo[max(i - 1, 0)], rabo[min(i + 1, len(rabo) - 1)]

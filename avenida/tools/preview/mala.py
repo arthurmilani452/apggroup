@@ -4,7 +4,8 @@ Fotos e filme de estudo da oficina do Zé Gazua (a bancada das malas trancadas, 
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/mala.py mapa.json <pasta> [--nivel=2] [--malas=Rara,Lendaria*,-] [--achados=PatoReal,...] [--servicos=Ouvir,Gazua,Martelo]
-        [--cam=x,y,z:x,y,z[:lente]] [--pessoa=x,z] [--ouro] [--tamanho=960x540] [--blocos]     a bancada (um serviço por foto; * = destrancada, - = vaga; a câmera no frame da bancada)
+        [--cam=x,y,z:x,y,z[:lente]] [--pessoa=x,z] [--ouro] [--tamanho=960x540] [--blocos]     a bancada (um serviço por foto; * = destrancada, - = vaga, Rara:6130 = faltam
+        6130 segundos; a câmera no frame da bancada)
     python3 avenida/tools/preview/mala.py mapa.json <pasta> <Comum|Rara|Epica|Lendaria> [segundo ...] [--lugar=2] [--achado=CoxinhaDeDiamante] [--colunas=4]
         [--valor=12400] [--menos] [--leve] [--tarja] [--filme] [--fps=24] [--trecho=a:b] [--partes=3]      a cena de abrir: a folha dos instantes, ou o filme com os sons do jogo
 --blocos = as peças simples do MalaLook mesmo com o modelo pronto. É ESTUDO DE COMPOSIÇÃO: o boneco é de peças redondas (no jogo é o avatar de quem
@@ -28,6 +29,8 @@ import roubo  # noqa: E402
 HERE, ROOT, mul, place = abertura.HERE, abertura.ROOT, abertura.mul, abertura.place
 GOLD = {"Corpo": "FFC634", "Painel": "E9A21C", "Gaveta": "FFDA66"}
 TINT = {"Comum": "#D08A45", "Rara": "#2F9BFF", "Epica": "#A24BFF", "Lendaria": "#FFB82E"}  # as cores do MalaPanel
+LIGHT = {"Comum": 0xFFD9A8, "Rara": 0xA9DBFF, "Epica": 0xE3C4FF, "Lendaria": 0xFFE27A}  # e as do número na placa (MalaBench)
+LEFT = {"Comum": 1094, "Rara": 6130, "Epica": 17405, "Lendaria": 41022}
 
 
 def made():
@@ -89,12 +92,22 @@ def frame_of(row, data, level, model, sizes, bench, cam, boxes, extra):
     return dict(cam=cam, parts=parts, models=models, puffs=[], lights=lamps, tris=shafts(row["shafts"], bench, cam[:3]), escuro=row.get("dim") or 0)
 
 
+def say(key):
+    """O texto do Strings (português)."""
+    with open(os.path.join(ROOT, "avenida/src/ReplicatedStorage/Shared/Strings.luau"), encoding="utf-8") as f:
+        return re.search(r"\b%s = \"([^\"]+)\"" % key, f.read()).group(1)
+
+
+def written(bench, spot, text, color):
+    """Um escrito da bancada, virado para quem chega (MalaBench: o letreiro e a placa)."""
+    x, y, z, w, h = spot
+    at = mul(bench, place(x, y, z - 0.05))
+    return dict(c=at[:3], u=[-at[3], -at[6], -at[9]], v=[at[4], at[7], at[10]], w=w * 0.92, h=h * 0.84, text=text, color=color, font=32)
+
+
 def strip(im, kind, find, value, k):
     """A tarjinha do prêmio, dentro da faixa de baixo: o nome dele e o dinheiro (no jogo, o MalaScene). k = o quanto ela já subiu."""
-    with open(os.path.join(ROOT, "avenida/src/ReplicatedStorage/Shared/Strings.luau"), encoding="utf-8") as f:
-        text = f.read()
-    key = ("ACHADO_" + find) if find else ("MALA_NAME_" + kind)
-    name = re.search(r"\b%s = \"([^\"]+)\"" % key, text).group(1)
+    name = say(("ACHADO_" + find) if find else ("MALA_NAME_" + kind))
     bar = im.height * 0.11
     font = ImageFont.truetype(abertura.FONT, round(bar * 0.56))
     d = ImageDraw.Draw(im)
@@ -140,7 +153,8 @@ def main(args):
     malas = []
     for i, name in enumerate(opts.get("malas", "Comum,Rara,Epica").split(",")):
         if name not in ("", "-"):
-            malas.append(dict(Slot=i + 1, Kind=name.rstrip("*"), Ready=name.endswith("*") or None))
+            one, _, left = name.rstrip("*").partition(":")
+            malas.append(dict(Slot=i + 1, Kind=one, Ready=name.endswith("*") or None, Left=float(left or LEFT[one])))
     ask = dict(made=list(boxes), boxes=boxes, malas=malas, found=[v for v in opts.get("achados", "").split(",") if v], golden="ouro" in opts)
     film, fps = "filme" in opts, float(opts.get("fps", 24))
     if kind:
@@ -162,6 +176,11 @@ def main(args):
         bench = place(M["X"], 0, M["Z"], 0, M["Yaw"])
         world = casa.scene_of(base, hall, dict(level=level, kind="Own", model=model))
         lamps, world["lights"] = world["lights"], []  # as lâmpadas do salão vão em cada quadro: a cena apaga elas
+        count = data["count"]
+        world["texts"] = [*world.get("texts", []), written(bench, data["sign"], say("MALA_SIGN_NAME"), 0xD8362A)]
+        if not kind:  # na cena, a placa fica apagada
+            color = {"MALA_DONE": 0x8CF59A, "MALA_SIGN_JOB": 0xFFF1D6}.get(count.get("Key")) or LIGHT[count["Kind"]]
+            world["texts"].append(written(bench, data["board"], count.get("Text") or say(count["Key"]), color))
         frames = []
         for row in data["rows"]:
             if "cam" in opts or not row.get("cam"):

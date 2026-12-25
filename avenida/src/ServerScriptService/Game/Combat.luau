@@ -191,6 +191,11 @@ function Combat.Knock(player: Player, by: string?)
 	task.delay(Config.Combat.KnockTime, getUp, player, character, serial)
 end
 
+-- correndo com a capivara (Game/Race): não leva golpe nem bate
+local function racing(player: any): boolean
+	return Registry.Race ~= nil and Registry.Race.IsRacing(player)
+end
+
 -- Tira fôlego de um jogador (attacker = nil: ambiente/segurança). Nocauteado ou protegido não toma dano.
 function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?, by: string?): boolean
 	if type(amount) ~= "number" or amount ~= amount or amount <= 0 then
@@ -208,8 +213,8 @@ function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?, 
 		return false
 	end
 	local escape = Registry.Escape
-	if escape and escape.IsHidden(victim) then
-		return false -- escondido: ninguém o acerta
+	if (escape and escape.IsHidden(victim)) or racing(victim) then
+		return false -- escondido ou correndo com a capivara: ninguém o acerta
 	end
 	local stamina = math.max(0, num(character, "Stamina", 0) - amount)
 	character:SetAttribute("Stamina", stamina)
@@ -438,11 +443,11 @@ local function combatantOf(player: Player, character: Model, root: BasePart): an
 	}
 end
 
--- o golpe pode acertar este jogador? (nocauteado, protegido, a praça sem malote e quem corre na própria esteira não levam)
+-- o golpe pode acertar este jogador? (nocauteado, protegido, a praça sem malote e quem corre, na própria esteira ou na corrida, não levam)
 local function canHitPlayer(attacker: Player, attackerCharacter: Model, attackerRoot: BasePart, victim: Player): boolean
 	local character = victim.Character
 	local root = rootOf(character)
-	if not (character and root) then
+	if not (character and root) or racing(victim) then
 		return false
 	end
 	return CombatRules.CanHit(combatantOf(attacker, attackerCharacter, attackerRoot), combatantOf(victim, character, root), serverNow())
@@ -670,6 +675,9 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 	end
 	if Registry.Escape and (Registry.Escape.IsHidden(player) or Registry.Escape.OnSkate(player)) then
 		return -- escondido ou em cima do skate não se bate
+	end
+	if racing(player) then
+		return -- na corrida não se bate em ninguém
 	end
 	if Registry.Treadmill and Registry.Treadmill.Training(player) then
 		return -- correndo na própria esteira não se bate (e ninguém bate nele: CombatRules.CanHit)

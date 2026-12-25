@@ -9,6 +9,7 @@
 	  PhonePanel.Show(aba)          - abre nela, ou passa para ela se já estiver aberto
 	  PhonePanel.Update(snapshot)   - recebe o State (Weapons, Missions); com a aba MISSÕES aberta, refaz os papéis quando algo neles muda
 	  PhonePanel.OnTake             - função chamada ao tocar em PEGAR: recebe o número da missão ou "Kit" (só pede; quem paga é o servidor)
+	  PhonePanel.BaseTag            - função que diz o que a etiqueta da foto "Minha base" mostra (o tempo da mala: Malas.Tag), ou nil
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +29,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local PhonePanel = {}
 PhonePanel.OnTake = nil :: ((number | string) -> ())?
+PhonePanel.BaseTag = nil :: (() -> string?)?
 
 local C = UI.Colors
 local S = Config.UI.Phone
@@ -122,6 +124,10 @@ local function refresh(tiles: { Tile })
 		tile.Act.TextColor3 = if mine then C.Action else C.White
 		tile.Act.Visible, tile.Shade.Visible, tile.Ring.Visible = mine or not open, not open and not mine, mine
 		tile.Tag.Visible = open and not mine and pick ~= nil and pick.Id == tile.Goal -- a etiqueta é só da sugestão
+		local count = if tile.Goal == "Base" and PhonePanel.BaseTag then PhonePanel.BaseTag() else nil -- e, na da base, o tempo da mala
+		if count then
+			(tile.Tag:FindFirstChild("TagText") :: TextLabel).Text, tile.Tag.Visible = count, true
+		end
 		tile.Button:SetAttribute("State", if open or mine then nil else "gray")
 	end
 end

@@ -2,8 +2,8 @@
 Zonas em obras caprichadas (fase 3, Task 33; spec A.9 item 9): as medidas dos modelos do Blender (art/blender/Obras.py) num
 lugar só, para o desenho, o gerador (world.construction e build_edges, pelo props.structure_anchor) e os testes.
 
-As zonas fechadas (Config.ActiveZones até Config.ZoneCount: 6 Centro Financeiro, 7 Montanha Nevada e 8 Vulcão) ficam atrás da
-barreira do fim da zona 5; o canteiro de cada uma (world.construction) e os cones e cavaletes da frente da barreira viram
+As zonas fechadas (depois de Config.ActiveZones até Config.ZoneCount: 7 Montanha Nevada e 8 Vulcão) ficam atrás da
+barreira do fim da zona 6; o canteiro de cada uma (world.construction) e os cones e cavaletes da frente da barreira viram
 âncoras. Cada modelo é desenhado na escala 1, no frame da âncora da versão em blocos (o pé em y = 0, a peça Pivot na origem):
   Guindaste    o guindaste de torre (world.crane) com a torre de H de altura (CRANE["h"]): a base de concreto, a torre de
                treliça amarela, a cabine, a lança para +X com o carrinho, o cabo, o gancho e a viga pendurada, a contralança
@@ -28,8 +28,8 @@ barreira do fim da zona 5; o canteiro de cada uma (world.construction) e os cone
                na cor sorteada, a terra clara de EARTH) em cima da camada de baixo mais escura (Camada, a âncora repinta
                com EARTH_LAYER da mesma cor), as pedras cinza, a pá fincada e o carrinho de mão com terra
 
-Revisão da Task 33: a barreira do fim da zona 5 também é tapume. Na face dela do lado da zona 5 (a que o jogador vê da pista),
-as artes das 3 zonas fechadas ficam lado a lado embaixo do tapume NOVAS ZONAS (BARRIER_ART, barrier_art).
+Revisão da Task 33: a barreira do fim da avenida também é tapume. Na face dela do lado da zona aberta (a que o jogador vê da pista),
+as artes das zonas fechadas ficam lado a lado embaixo do tapume NOVAS ZONAS (BARRIER_ART, barrier_art).
 
 MODELS[nome]:
   box     a caixa (min, max) da versão em blocos na escala 1, no frame da âncora (o modelo fica nela)
@@ -72,11 +72,11 @@ SCAFFOLD = dict(w=12.0, d=8.0, heights=(12.0, 18.0), worker=(2.0, -1.5))
 SKELETON = dict(w=20.0, floor=8.0, heights=(24.0, 32.0, 40.0))
 
 # a arte do tapume de cada zona fechada (art/obras/make.py; o ID no Shared/AssetIds)
-ART = {6: "tapume_financeiro", 7: "tapume_montanha", 8: "tapume_vulcao"}
-# as artes na face da barreira do lado da zona 5 (world.build_edges): a largura de cada chapa (a altura é a da proporção da
+ART = {7: "tapume_montanha", 8: "tapume_vulcao"}
+# as artes na face da barreira do lado da zona aberta (world.build_edges): a largura de cada chapa (a altura é a da proporção da
 # arte, 2,5 por 1), o vão entre elas, o alto delas (embaixo da tábua EM BREVE do tapume, que começa em 10,3: placas.hoarding), quanto a
-# face da frente delas fica na frente da face da barreira (bx - 1) e a grossura. As 3 cabem dentro da pista (z de -23,7 a 23,7): longe das
-# pistas dos pedestres das calçadas (|z| 29, com 1,05 de folga)
+# face da frente delas fica na frente da face da barreira (bx - 1) e a grossura. Cabem dentro da pista (com três, z de -23,7 a 23,7): longe
+# das pistas dos pedestres das calçadas
 BARRIER_ART = dict(w=15.6, gap=0.3, top=8.6, front=0.8, depth=0.2)
 
 # a terra do monte de terra (world.dirt: a cor dos blocos, que vira Color_Terra) e quanto mais escura é a camada de baixo
@@ -93,8 +93,8 @@ def art_ratio():
 
 
 def barrier_art(bx):
-    """As chapas das artes na face da barreira (em x = bx) do lado da zona 5: [(x, y, z, largura, altura, zona)], na ordem das
-    zonas, da esquerda para a direita de quem olha a barreira da pista (para +X, a direita é +Z), com o meio da do meio em z = 0."""
+    """As chapas das artes na face da barreira (em x = bx) do lado da zona aberta: [(x, y, z, largura, altura, zona)], na ordem das
+    zonas, da esquerda para a direita de quem olha a barreira da pista (para +X, a direita é +Z), com o meio de todas em z = 0."""
     A = BARRIER_ART
     w, h = A["w"], A["w"] / art_ratio()
     zones = sorted(ART)

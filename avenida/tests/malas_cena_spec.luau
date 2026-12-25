@@ -131,9 +131,47 @@ return function(t)
 		t.check(first.PrizeScale < 0.6 and math.abs(last.PrizeScale - 1) < 1e-3, kind .. ": o prêmio nasce pequeno dentro da mala e termina inteiro")
 		t.check(first.Prize.Position.Magnitude < 1, kind .. ": o prêmio começa dentro da mala")
 		t.check(last.Prize.Position.Y > -1 and last.Prize.Position.X > 0.4, kind .. ": o prêmio termina com a pessoa")
-		-- parado (menos movimento): só a tampa e o prêmio
+		-- parado (menos movimento): só a tampa e o prêmio, mais curto que qualquer cena e sem nada que pisque
+		t.check(Acts.CalmLength < Acts.Length.Comum, "menos movimento: a cena curta")
+		local risen = -1
+		for step = 0, 28 do
+			local calm = Acts.Calm(kind, Acts.CalmLength * step / 28)
+			t.check(finite(calm.Prize) and finite(calm.Case), kind .. ": sem cinema, números em ordem")
+			for _, name in { "Glare", "Tint", "Dim", "Draw", "Camera", "Fov", "Body", "Ze" } do
+				t.eq(calm[name], nil, kind .. ": menos movimento não tem " .. name)
+			end
+			t.check(calm.Prize.Position.Y >= risen, kind .. ": o prêmio só sobe, não balança")
+			risen = calm.Prize.Position.Y
+		end
 		local calm = Acts.Calm(kind, Acts.CalmLength)
-		t.check(finite(calm.Prize) and calm.PrizeScale > 0.99 and calm.Moves.Tampa ~= nil, kind .. ": sem cinema, a tampa abre e o prêmio aparece")
+		t.check(calm.PrizeScale > 0.99 and calm.Moves.Tampa ~= nil and calm.Moves.Brilho == nil, kind .. ": sem cinema, a tampa abre e o prêmio aparece")
+		-- com a cena inteira, o clarão não pode virar pisca-pisca: até três em qualquer segundo (a regra das fotos sensíveis)
+		local peaks, low, high, rising = {}, 0, 0, true
+		for step = 0, math.floor(len * 120) do
+			local now = step / 120
+			local glare = Acts.At(kind, now, { Slot = 2, Rig = RIG, Home = HOME, Prize = prize }).Glare
+			if rising then
+				high = math.max(high, glare)
+				if high - low >= 0.1 and high - glare >= 0.1 then
+					table.insert(peaks, now)
+					rising, low = false, glare
+				elseif glare < low then
+					low, high = glare, glare
+				end
+			else
+				low = math.min(low, glare)
+				if glare - low >= 0.1 then
+					rising, high = true, glare
+				end
+			end
+		end
+		for i, at in peaks do
+			local count = 0
+			for j = i, #peaks do
+				count += if peaks[j] - at <= 1 then 1 else 0
+			end
+			t.check(count <= 3, string.format("%s: %d clarões no segundo a partir de %.2f", kind, count, at))
+		end
 	end
 	-- a escolhida pula para o meio, e a do meio pula para o lugar dela
 	local s = Acts.At("Rara", 0.6, { Slot = 3, Rig = RIG, Home = HOME, Prize = prize })

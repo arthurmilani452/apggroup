@@ -1,0 +1,20 @@
+{
+ "_": "As medidas que o desenho (art/blender/Trem.py) e o mapa (builder/trem.py) dividem, em studs. Tudo parte da areia (y = 0).",
+ "piso": 2.0,
+ "dentro": 4.5,
+ "fora": 5.0,
+ "parede": 10.9,
+ "cume": 12.9,
+ "porta": [5.0, 8.0],
+ "vao": 2.6,
+ "loco": 36.0,
+ "vagao": 29.5,
+ "rampa": 5.0,
+ "cabine": [6.0, 18.0],
+ "degrau_loco": [10.6, 16.8],
+ "porta_lado": [-2.6, 2.6],
+ "farol": [0.0, 11.3, -15.3],
+ "chamine": [0.0, 15.3, -10.6],
+ "apito": [0.0, 13.2, 0.4],
+ "tatu": [-6.3, 1.35, 9.0]
+}

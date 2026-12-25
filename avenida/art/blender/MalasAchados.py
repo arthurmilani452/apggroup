@@ -318,9 +318,9 @@ def ovo_frito_de_cristal():
     for s in (-1, 1):
         q.dome("Ovo", TINTA, 0.042, 0.02, pos=(s * 0.095, 0.04, -0.388), rot=(-90, 0, 0), scale=(1, 1, 1.35), segments=9, rings=2)
         q.dome("Ovo", BRANCO, 0.015, 0.008, pos=(s * 0.095 + 0.012, 0.06, -0.405), rot=(-90, 0, 0), segments=6, rings=1)
-        q.aberta("Ovo", C("FF8A5C"), shape_figura, pos=(s * 0.165, -0.035, -0.388), pontos=roda(0.034, 8, oval=0.75), alto=0.004, beira=False)
+        q.aberta("Ovo", C("FF8A5C"), shape_figura, pos=(s * 0.165, -0.035, -0.388), pontos=roda(0.034, 8, oval=0.75), alto=0.012, beira=False)
     sorriso = [(-0.075, 0.0), (-0.04, -0.02), (0.0, -0.026), (0.04, -0.02), (0.075, 0.0), (0.05, -0.055), (0.0, -0.075), (-0.05, -0.055)]
-    q.aberta("Ovo", C("8A2A1A"), shape_figura, pos=(0, -0.03, -0.388), pontos=sorriso, alto=0.005, beira=False)
+    q.aberta("Ovo", C("8A2A1A"), shape_figura, pos=(0, -0.03, -0.388), pontos=sorriso, alto=0.013, beira=False)
     brilho(q, "Ovo", (0.4, 0.33, -0.15), 0.13)
     brilho(q, "Ovo", (-0.45, -0.3, -0.14), 0.09)
     return m
