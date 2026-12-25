@@ -49,7 +49,8 @@ local gui: ScreenGui? = nil
 local streaks: { Streak } = {}
 local ways: { number } = {}
 local waysFor = "" -- a tela de quando os ângulos foram contados
-local level, painted = 0, -1 -- o nível da esteira e o da cor de agora
+local turn = 0 -- de que ângulo nasce o próximo: a volta anda pela razão de ouro, e os riscos se espalham sem amontoar
+local level = 0 -- o da esteira: a cor dos riscos que nascerem
 local open, wind, lean = 0, 0, 0
 local quiet, lookAt = false, 0 -- o vento está calado aqui? e quando olhar de novo
 local feet = SpeedLook.Feet()
@@ -124,13 +125,13 @@ local function build()
 		local frame = UI.create("Frame", {
 			Name = "Streak", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, Active = false, Visible = false, Skin = false, Parent = g,
 		}, {
-			UI.create("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 0) }) }),
+			UI.create("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(W.Tip, 0), NumberSequenceKeypoint.new(1, 0) }) }),
 		})
 		streaks[i] = { frame = frame, way = 0, seed = 0, born = 0, life = 0 }
 	end
 end
 
--- os ângulos livres da tela de agora (os botões mudam de lugar quando ela muda) e a cor da esteira
+-- os ângulos livres da tela de agora (os botões mudam de lugar quando ela muda)
 local function survey()
 	local s = Hud.Screen()
 	local key = ("%d %d %.2f %s %d"):format(s.W, s.H, s.Scale, tostring(s.Touch), s.Dock)
@@ -138,13 +139,6 @@ local function survey()
 		waysFor, ways = key, SpeedLook.Ways(s.W, s.H, SpeedLook.Keep(s))
 		for _, one in streaks do
 			one.life = 0 -- virou o celular no meio da corrida: os riscos do lugar antigo podiam cair em cima de um botão
-		end
-	end
-	if painted ~= level then
-		painted = level
-		local c = SpeedLook.Tint(level)
-		for _, one in streaks do
-			one.frame.BackgroundColor3 = Color3.fromRGB(c[1], c[2], c[3])
 		end
 	end
 end
@@ -171,14 +165,17 @@ local function blow(g: ScreenGui, now: number)
 				one.frame.Visible = false
 				continue
 			end
-			one.way, one.seed = ways[random:NextInteger(1, #ways)], random:NextNumber()
+			turn = (turn + 0.618034) % 1
+			one.way, one.seed = ways[1 + math.floor(turn * #ways)], random:NextNumber()
+			local c = SpeedLook.Tint(level, one.seed)
+			one.frame.BackgroundColor3 = Color3.fromRGB(c[1], c[2], c[3])
 			one.life = (W.Life[1] + (W.Life[2] - W.Life[1]) * wind) * (0.8 + 0.4 * random:NextNumber())
 			one.born = now + (if fresh then random:NextNumber() * one.life * 0.6 else 0) -- os primeiros não nascem todos juntos
 		end
 		local u = (now - one.born) / one.life
 		one.frame.Visible = u > 0
 		if u > 0 then
-			local x, y, long, see = SpeedLook.Streak(one.way, one.seed, u, w, h)
+			local x, y, long, see = SpeedLook.Streak(one.way, one.seed, u, w, h, wind)
 			one.frame.Position = UDim2.fromOffset(x, y)
 			one.frame.Size = UDim2.fromOffset(long, (W.Thick[1] + (W.Thick[2] - W.Thick[1]) * one.seed) * thick)
 			one.frame.Rotation = math.deg(one.way)

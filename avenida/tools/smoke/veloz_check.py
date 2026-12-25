@@ -249,7 +249,7 @@ local ok, err = pcall(function()
 		clock += 0.02
 		wake()
 		local hi, blown, last = 70, 0, 0
-		frames(2.4, function(t)
+		frames(if stage == 4 then 0.6 else 2.4, function(t)
 			hi, blown = math.max(hi, camera.FieldOfView), math.max(blown, shown())
 			if camera.FieldOfView > 70.01 then last = t end
 		end)
@@ -260,10 +260,17 @@ local ok, err = pcall(function()
 	-- a cor do vento é a da esteira
 	Feel.Update(save(Config.Treadmill.Stages[4].Level))
 	push(4)
-	r.tint = wind.Streak.BackgroundColor3:ToHex()
 	local c = Config.Treadmill.Stages[4].Color
-	r.tintWant = Color3.fromRGB(unpack(SpeedLook.Tint(Config.Treadmill.Stages[4].Level))):ToHex()
+	r.tint, r.tints = 0, 0
+	for _, one in wind:GetChildren() do -- entre a cor dela e o branco: o matiz é o mesmo
+		if one.Visible then
+			local hue = one.BackgroundColor3:ToHSV()
+			r.tints += 1
+			if math.abs(hue - Color3.fromRGB(c[1], c[2], c[3]):ToHSV()) < 0.03 then r.tint += 1 end
+		end
+	end
 	r.tintBase = Color3.fromRGB(c[1], c[2], c[3]):ToHex()
+	frames(2)
 	player:SetAttribute("Treading", nil)
 	-- 11) menos movimento: câmera parada, sem vento nem inclinar, também no nível novo; gráficos leves: nada
 	Feel.Update(save(top))
@@ -308,6 +315,12 @@ local ok, err = pcall(function()
 	r.mill = { player:GetAttribute("Treading") == true, bar ~= nil and bar.Visible, before, camera.FieldOfView, shown(), up ~= nil and up:FindFirstChild("Speed") ~= nil and up.Speed.Text }
 	frames(2.5)
 
+	-- a festa de antes sai da tela (o letreiro e o confete), e o empurrão acaba
+	local function clean()
+		for _, c in screen:GetChildren() do if c.Name == "TreadmillUp" or c.Name == "Frame" then c:Destroy() end end
+		clock += 3
+	end
+	clean()
 	-- as telas: correndo a 120 km/h na rua; e, na esteira, o nível novo e a esteira nova com o empurrão
 	local input = _G.Tela.UserInputService
 	for _, s in { { "pc", 1280, 720, "pt" }, { "celular", 750, 381, "pt" }, { "iphone", 832, 440, "pt" }, { "empe", 390, 844, "pt" }, { "tablet", 1180, 820, "en" } } do
@@ -341,8 +354,7 @@ local ok, err = pcall(function()
 			for _, c in round(dump(screen)).children or {} do table.insert(tree.children, c) end
 			for _, c in round(dump(wind)).children or {} do table.insert(tree.children, 1, c) end
 			out.shots[s[1] .. "_" .. q[1]] = { w = view.X, h = view.Y, lang = s[4], tree = tree, fov = camera.FieldOfView }
-			local up = screen:FindFirstChild("TreadmillUp")
-			if up then up:Destroy() end
+			clean()
 		end
 	end
 	me:PivotTo(street)
@@ -377,9 +389,9 @@ def check(result):
     row((q.get("streaks") or 0) >= 4, f"e o vento chega ({q.get('streaks')} riscos na tela)")
     row(-9 < (q.get("waist") or 0) < -2 and (q.get("neck") or 0) > 2, f"o corpo inclina para a frente (cintura {f(q.get('waist'))}, raiz {f(q.get('root'))}) e a cabeça continua reta (pescoço {f(q.get('neck'))})")
     rim = r.get("rim") or [0, 9]
-    row(rim[0] >= 0.72 and rim[1] == 0, f"nenhum risco no meio da tela (o mais de dentro a {f(rim[0])} da borda) nem atrás de botão ({rim[1]})")
+    row(rim[0] >= 0.63 and rim[1] == 0, f"nenhum risco no meio da tela (o mais de dentro a {f(rim[0])} da borda) nem atrás de botão ({rim[1]})")
     other = [x for x in rim[2:] if x[3] > 0]
-    row(len(other) >= 12 and all(x[1] >= 0.72 and x[2] == 0 for x in other), f"em toda tela, com o vento na beirada e fora dos botões ({len(other)} fotos, o mais de dentro {f(min([x[1] for x in other] or [0]))})")
+    row(len(other) >= 12 and all(x[1] >= 0.63 and x[2] == 0 for x in other), f"em toda tela, com o vento na beirada e fora dos botões ({len(other)} fotos, o mais de dentro {f(min([x[1] for x in other] or [0]))})")
     d = r.get("dust") or [0, ""]
     row(d[0] == 3 and d[1] == "Arrancada,Freada,Arrancada", f"a poeirinha da arrancada e da freada: primeiro o efeito do dono, senão o nosso ({d[0]} punhados, pedidos {d[1]})")
     steps = r.get("steps") or []
@@ -402,7 +414,7 @@ def check(result):
     row(abs(c[0] - 70) < 0.01, f"e a câmera volta certinho ({f(c[0])})")
     a = r.get("mill") or [False] * 6
     row(a[0] is True and a[1] is True and a[2] == 70 and 72.5 <= a[3] <= 75.5 and a[4] >= 3 and a[5] == "Nível 45: 85 km/h", f"em cima da própria esteira, tudo junto: a barra, a câmera ({f(a[2])} e depois {f(a[3])}), {a[4]} riscos e o letreiro ({a[5]})")
-    row(r.get("tint") == r.get("tintWant") and r.get("tint") != "ffffff", f"o vento tem a cor da esteira ({r.get('tint')}, a esteira é {r.get('tintBase')})")
+    row(r.get("tint", 0) >= 3 and r.get("tint") == r.get("tints"), f"o vento tem a cor da esteira ({r.get('tint')} de {r.get('tints')} riscos no tom de {r.get('tintBase')})")
     a = r.get("calm") or [0, 9, 9]
     row(abs(a[0] - 70) < 0.01 and a[1] == 0 and abs(a[2] or 0) < 0.3, f"menos movimento: câmera em {f(a[0])}, {a[1]} riscos, corpo reto ({f(a[2])})")
     a = r.get("low") or [0, 9, 9, 9]

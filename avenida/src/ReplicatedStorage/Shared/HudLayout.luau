@@ -12,6 +12,7 @@
 	vão deitados no alto (sobra largura e os recados do meio ficam embaixo deles), as armas sobem para cima do direcional e do pulo, e o dinheiro
 	fica em cima das armas.
 	  HudLayout.Attack(tela) -> o quadrado do botão de atacar (só no toque), em cima do pulo do Roblox
+	  HudLayout.Thumbs(tela) -> a faixa do pé da tela em que os dedos moram (só no toque)
 	  HudLayout.Escape(tela) -> os botões da fuga: o recuo da direita e o de baixo, em pixels, e se ficam um em cima do outro (celular em pé: ali o
 	                            boneco enche o meio da tela); HudLayout.EscapeRect(tela, quantos) é o lugar que eles ocupam
 ]]
@@ -109,6 +110,12 @@ function HudLayout.Attack(s: Screen): Rect
 	local A = Config.UI.Attack
 	local at = if compact(s) then A.Small else A.Big
 	return rect(s.W - at.Right - at.Px, s.H - at.Bottom - at.Px, at.Px, at.Px)
+end
+
+-- a faixa do pé da tela em que os dedos moram no toque: o direcional e o pulo do Roblox
+function HudLayout.Thumbs(s: Screen): Rect
+	local high = if compact(s) then L.Stick.Small else L.Stick.Big
+	return rect(0, s.H - high, s.W, high)
 end
 
 function HudLayout.Escape(s: Screen): (number, number, boolean)

@@ -352,9 +352,13 @@ function TreadmillRun.Level(data: any)
 	end
 	local time = if stage then S.NewTime else S.UpTime
 	local size = if stage then 92 else 84
-	local holder, fade = UI.burst(screen, "TreadmillUp", if stage then nameOf(stage) .. "!" else Locale.T("TREAD_UP", { n = now - before }), size, 0.27)
+	local holder, fade = UI.burst(screen, "TreadmillUp", if stage then nameOf(stage) .. "!" else Locale.T("TREAD_UP", { n = now - before }), size, 0.24)
+	local star = holder:FindFirstChild("Burst")
+	if stage and star and star:IsA("ImageLabel") then -- o nome da esteira é comprido: o estouro abre para os lados
+		star.ScaleType, star.Size = Enum.ScaleType.Stretch, UDim2.fromOffset(size * 8.4, size * 3.3)
+	end
 	UI.label({
-		Name = "Speed", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, math.floor(size * 0.8)), Size = UDim2.new(1, 0, 0, 44), Font = UI.TitleFont, TextColor3 = C.Gain, StrokeThickness = 4,
+		Name = "Speed", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, math.floor(size * 0.7)), Size = UDim2.new(1, 0, 0, 44), Font = UI.TitleFont, TextColor3 = C.Gain, StrokeThickness = 4,
 		Text = if stage then Locale.T("TREAD_NEW_SUB", { now = now }) else Locale.T("TREAD_UP_SUB", { level = level, now = now }),
 		Parent = holder,
 	})
