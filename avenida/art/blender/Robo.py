@@ -38,6 +38,7 @@ OURO, VERMELHO, LARANJA, VIDRO = C("FFC634"), C("E8433F"), C("FF7A22"), C("A9E1F
 PIACAVA, PIACAVA2, MADEIRA = C("4A2C26"), C("7A4A34"), C("E0A458")
 ROSA, MASSA, CHOCO = C("FF7DB4"), C("F0B468"), C("6E4030")
 FERRO, LUZ, CIMENTO = C("30384E"), C("FFD696"), C("A8AAB6")  # as cores do PosteRua: é um poste da avenida mesmo
+ASFALTO, QUEBRADO, TERRA, FUNDO = C("70727C"), C("A2A4B4"), C("7A5446"), C("1B1926")
 
 # Quem carrega quem e onde gira: {rótulo: (o pai, o ponto no quadro do modelo)}. A peça gira em volta do ponto e leva os filhos.
 JUNTAS = {
@@ -50,6 +51,7 @@ JUNTAS = {
     "CoxaD": ("Quadril", (2.7, 7.9, 0.2)), "CanelaD": ("CoxaD", (3.1, 5.6, 0.0)), "PeD": ("CanelaD", (3.4, 3.1, 0.3)),
     "PortaSolta": ("Quadril", (-3.6, 9.2, 0.3)),
 }
+EIXOS = {"Bigode": (0, 0, 1), "PortaSolta": (0, 0, 1), "Sirene": (0, 1, 0), "Portinha": (0, 1, 0), "Cabeca": (0, 1, 0)}
 # As poses das fotos: {rótulo: (rx, ry, rz)} em graus, a conta do CFrame.Angles do Roblox, somadas à pose do modelo. "Sobe": studs que ele inteiro sai do
 # chão; "Raiz": o robô inteiro, em volta da origem (rx, ry, rz, dx, dy, dz). O que gira com X positivo: braço e perna vão para a frente, tronco e
 # cabeça vão para trás; Z positivo tomba para a esquerda dele e abre o braço direito; a Portinha abre com Y negativo.
@@ -85,10 +87,15 @@ POSES = {
         "Cassetete": (-32.7, -9.5, -83.7), "CoxaE": (58, 0, -20), "CanelaE": (-74, 0, 0), "PeE": (24, 0, 10), "CoxaD": (30, 0, 22), "CanelaD": (-34, 0, 0),
         "PeD": (-14, 0, -10)},
 }
-EIXOS = {"Bigode": (0, 0, 1), "PortaSolta": (0, 0, 1), "Sirene": (0, 1, 0), "Portinha": (0, 1, 0), "Cabeca": (0, 1, 0)}
+POSTE = ((8.85, 6.75, -2.15), (-17, -38, -6))  # o meio da mão fechada e a inclinação do poste parado
+ESCAPE = {"E": (-4.08, 18.24, 4.76), "D": (4.6, 18.12, 4.73)}  # a boca de cada cano, no Tronco
+BOCA = (-9.17, 5.7, -1.95)  # o meio da rosquinha na ponta do canhão (a Rosquinheira), de onde sai cada tiro
+ESCUDO = [(0, -1.1), (0.66, -0.62), (0.9, 0.05), (0.84, 0.76), (0.42, 0.66), (0, 0.95), (-0.42, 0.66), (-0.84, 0.76), (-0.9, 0.05), (-0.66, -0.62)]
+QUINA = math.radians(76)  # o tubo de cinco lados ainda sai redondo
+LIMITE = 15000
 
 
-# ------------------------------------------------------------------------------------------------------------------------------ ajudantes
+# ------------------------------------------------------------------------------------------------------------------------------------------ ajudantes
 def amassos(*lista):
     """A lataria batida: cada amasso é (onde, alcance, fundo, para onde a lata foi)."""
     lista = [(Vector(c), r, f, Vector(d).normalized()) for c, r, f, d in lista]
@@ -131,6 +138,18 @@ class Pele:
         lado = lado.normalized() if lado.length > 0.1 else Vector((-1, 0, 0))
         alto, a = lado.cross(para), math.radians(giro)
         return lambda u, v: self.toca(Vector(de) + lado * (u * math.cos(a) - v * math.sin(a)) + alto * (u * math.sin(a) + v * math.cos(a)), para)
+
+
+def tira(m, label, onde):
+    """Tira o que nunca aparece: as faces deste rótulo (o que já foi desenhado dele) com o meio em `onde`."""
+    for g in m.groups.values():
+        if label in g["labels"]:
+            fora = [f for f in g["bm"].faces if onde(f.calc_center_median())]
+            bmesh.ops.delete(g["bm"], geom=fora, context="FACES")
+
+
+def cantos(w, h):
+    return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
 
 
 def manta(m, label, cor, grade, fora=0.08, beira=0.12, material=""):
@@ -212,14 +231,25 @@ def parafuso(m, label, cor, p, n, r, material="Metal"):
     casca(s, label, [volta((0, y, 0), 6, q, q) for q, y in ((r, -0.12), (r, r * 0.4), (r * 0.8, r * 0.55))], lambda i, q: cor, centros=[(0, 0, 0)] * 3, pontas=(None, (0, r * 0.62, 0)), material=material)
 
 
-def roda(m, label, pos, lado, r, larga, borracha=TINTA, faixa=None, seg=8, avesso=False):
-    """Um pneu com a calota para o lado `lado` (-1 ou 1) do eixo X. O tamanho: raio r, metade da largura `larga`. avesso: com o lado de dentro;
-    faixa: o pneu grande do ombro, de faixa branca e calota funda."""
+def cupula(m, label, cor, r, h, pos=(0, 0, 0), rot=(0, 0, 0), scale=None, seg=12, rings=2, material=""):
+    """A meia bola sem o fundo (que fica enterrado), o topo em +Y."""
+    s = Sub(m, pos, rot, scale=scale)
+    arco = [math.pi / 2 * i / rings for i in range(rings)]
+    casca(s, label, [volta((0, h * math.sin(a), 0), seg, r * math.cos(a), r * math.cos(a)) for a in arco], lambda i, q: cor, centros=[(0, -h, 0)] * rings, pontas=(None, (0, h, 0)), material=material)
+
+
+def aro(m, label, cor, r, larga, fundo, pos=(0, 0, 0), rot=(0, 0, 0), seg=14, material=""):
+    """O aro de um farol ou de um relógio, a frente para +Y: por fora r, `larga` de borda, `fundo` para trás (a de dentro encosta no vidro)."""
+    casca(Sub(m, pos, rot), label, [volta((0, y, 0), seg, q, q) for q, y in ((r, -fundo), (r * 0.97, 0.0), (r - larga * 0.4, 0.05), (r - larga, -fundo * 0.35))], lambda i, q: cor,
+          centros=[(0, -9, 0)] * 4, material=material)
+
+
+def roda(m, label, pos, lado, r, larga, borracha=TINTA, seg=8):
+    """Um pneu com a calota para o lado `lado` (-1 ou 1) do eixo X. O tamanho: raio r, metade da largura `larga`. O lado de dentro fica aberto, na lata."""
     s = Sub(m, pos, (0, 0, -lado * 90))
-    pneu = [(r * 0.92, -larga), (r, -larga * 0.5), (r, larga * 0.5), (r * 0.86, larga), (r * 0.64, larga * 0.96)] if faixa or avesso else [(r * 0.96, -larga), (r, larga * 0.4), (r * 0.86, larga), (r * 0.6, larga * 0.94)]
-    casca(s, label, [volta((0, y, 0), seg, q, q) for q, y in pneu], lambda i, _: faixa if faixa and i == 3 else borracha, centros=[(0, 0, 0)] * len(pneu), pontas=((0, -larga * 0.9, 0) if avesso else None, None))
-    dentro = [pneu[-1]] + ([(r * 0.52, larga * 0.72), (r * 0.24, larga * 0.98)] if faixa else [])
-    casca(s, label, [volta((0, y, 0), seg, q, q) for q, y in dentro], lambda i, _: ACO, centros=[(0, 0, 0)] * len(dentro), pontas=(None, (0, larga * 1.12, 0)), material="Metal")
+    pneu = [(r * 0.96, -larga), (r, larga * 0.4), (r * 0.86, larga), (r * 0.6, larga * 0.94)]
+    casca(s, label, [volta((0, y, 0), seg, q, q) for q, y in pneu], lambda i, _: borracha, centros=[(0, 0, 0)] * len(pneu))
+    casca(s, label, [volta((0, larga * 0.94, 0), seg, r * 0.6, r * 0.6)], lambda i, _: ACO, centros=[(0, 0, 0)], pontas=(None, (0, larga * 1.12, 0)), material="Metal")
 
 
 def estrela(r, dentro=0.5, pontas=5):
@@ -257,7 +287,7 @@ def no_eixo(m, a, b, label=None):
     return Sub(m, tuple(a), aim(Vector(b) - Vector(a)), label=label)
 
 
-# ------------------------------------------------------------------------------------------------------------------------------- a cabeça
+# ------------------------------------------------------------------------------------------------------------------------------------------- a cabeça
 def cabeca(m):
     """A viatura batida: o capô é a testa, os faróis são os olhos (um veio de outro carro e é maior), o limpador de para-brisa é a sobrancelha, a grade
     é a boca, com um dente de ouro, e o para-choque é o queixo."""
@@ -272,7 +302,7 @@ def cabeca(m):
     def tinta(i, q):
         a, b = aneis[i][q], aneis[i][(q + 1) % n]
         if i == 0:
-            return TINTA
+            return AZUL2
         return BRANCO if i >= 5 or (1 < i < 4 and abs(a[0] + b[0]) > 8.0 and -2.6 < (a[2] + b[2]) / 2 < 1.8) else AZUL
     casca(m, e, aneis, tinta, centros=[(0, y, 0) for y, *_ in linhas], pontas=((0, 16.5, -0.5), molda(0, 22.8, 0.25)))
     pele = Pele(m, e)
@@ -343,6 +373,19 @@ def cabeca(m):
         m.cylinder(e, TINTA, 0.7, 0.42, pos=(x, 22.55, 0.2), segments=6)
 
 
+def pezinhos(m):
+    """Os pés de chinelo que a cabeça guarda dentro do pescoço: só aparecem na queda, quando ela se solta e vai embora a pé."""
+    e = "Cabeca"
+    sola = [(-0.32, 0.75), (0.32, 0.75), (0.4, 0.1), (0.52, -0.75), (0.3, -1.2), (-0.3, -1.2), (-0.52, -0.75), (-0.4, 0.1)]
+    for s in (-1, 1):
+        f = Sub(m, (s * 0.88, 15.05, 0.0), (0, -s * 7, 0))
+        f.slab(e, CREME, sola, 0.18, pos=(0, 0.09, 0), plane="XZ")
+        cupula(f, e, ACO, 0.44, 0.5, pos=(0, 0.17, -0.2), scale=(0.92, 1, 1.9), seg=7, rings=2, material="Metal")
+        for x in (-1, 1):  # as tiras do chinelo
+            f.tube(e, VERMELHO, [(x * 0.46, 0.2, 0.05), (0, 0.66, -0.5), (0, 0.3, -1.02)], 0.1, segments=4, cap_rings=0)
+        f.tube(e, ACO, [(0, 0.4, 0.2), (0, 1.75, 0.2)], 0.2, segments=6, cap_rings=0, **METAL)
+
+
 def olho(q, label, r, olha, desce, tomba, seg=14, tampa=AZUL):
     """O farol de olho, a frente para -Z: a bola, a pupila com dois brilhos e a pálpebra de lata (desce: quanto do olho ela tapa; tomba: graus)."""
     de_frente = (-90, 0, 0)
@@ -355,13 +398,12 @@ def olho(q, label, r, olha, desce, tomba, seg=14, tampa=AZUL):
         q.add(label, tampa, lp.shape_dome, lp.place((0, r * (1 - 2 * desce), 0.0), (0, 0, tomba)) @ Matrix.Diagonal((1.0, 1.0, 0.66, 1.0)), radius=r * 1.1, height=r * 2 * desce + 0.1 * r, segments=seg, rings=2)
 
 
-def bigode(m):
+def bigode(m, tufos=8, leve=False):
     """A vassoura de piaçava da rua: o pau em dois pedaços pregado no meio e os tufos, que caem, abrem e enrolam na ponta."""
     e = "Bigode"
     pau = curva([(0.0, 18.72, -6.8), (1.7, 18.45, -7.0), (3.3, 17.98, -6.8), (4.7, 17.62, -6.2)], 2)
     for s in (-1, 1):
-        m.tube(e, MADEIRA, [(s * x, y, z) for x, y, z in pau[::2]], [0.44, 0.46, 0.4, 0.3], segments=6, cap_rings=1)
-        tufos = 8
+        m.tube(e, MADEIRA, [(s * x, y, z) for x, y, z in pau[::3 if leve else 2]], [0.46, 0.44, 0.3] if leve else [0.44, 0.46, 0.4, 0.3], segments=5 if leve else 6, cap_rings=1)
         for i in range(tufos):
             t = i / (tufos - 1)
             f = t * (len(pau) - 1.001)
@@ -372,24 +414,45 @@ def bigode(m):
             d0, d1 = (Vector((math.sin(math.radians(g)), -math.cos(math.radians(g)), 0)) for g in (g0, g1))
             meio = p + d0 * comp * 0.62 + Vector((0, 0, -0.16))
             pts = [p + d0 * 0.1, p + d0 * comp * 0.34 + Vector((0, 0, -0.12)), meio, meio + d1 * comp * 0.72 + Vector((0, 0, 0.05 + 0.2 * t))]
-            aneis = Malas.voltas([(s * q.x, q.y, q.z) for q in pts], [0.42, 0.56, 0.54, 0.16], 5)
+            raios = [0.42, 0.56, 0.54, 0.16]
+            if leve:
+                gordo = 8 / tufos * 0.95
+                pts, raios = [pts[0], pts[2], pts[3]], [0.44 * gordo, 0.6 * gordo, 0.18]
+            aneis = Malas.voltas([(s * q.x, q.y, q.z) for q in pts], raios, 5)
             fim = pts[-1] + (pts[-1] - pts[-2]).normalized() * 0.16
             casca(m, e, aneis, lambda i_, q, i=i: PIACAVA if i % 2 == 0 else PIACAVA2, pontas=(None, (s * fim.x, fim.y, fim.z)))
-    fofo(m, e, ACO, (0.7, 1.15, 0.62), (0, 18.6, -7.1), k=5, n=2, material="Metal")
+    if leve:
+        m.box(e, ACO, (0.72, 1.15, 0.7), pos=(0, 18.6, -7.0), **METAL)
+    else:
+        fofo(m, e, ACO, (0.7, 1.15, 0.62), (0, 18.6, -7.1), k=5, n=2, material="Metal")
 
 
-def sirene(m):
-    """O giroflex: gira em volta do meio, com a luz vermelha de um lado e a azul do outro."""
+def sirene(m, seg=13, leve=False, cara=False):
+    """O giroflex: gira em volta do meio, com a luz vermelha de um lado e a azul do outro. leve: sem o cromado de baixo; cara: a sirene de bolso, que
+    acorda berrando."""
     e = "Sirene"
-    m.box(e, TINTA, (5.6, 0.5, 2.2), pos=(0, 22.98, 0.2), bevel=0.2)
+    if leve and not cara:
+        casca(m, e, [volta((0, y, 0.2), 8, 2.8 * f, 1.1 * f, 5) for y, f in ((22.73, 0.94), (23.0, 1.0), (23.23, 0.94))], lambda i, q: TINTA, centros=[(0, 23, 0.2)] * 3, pontas=(None, (0, 23.24, 0.2)))
+    else:
+        m.box(e, TINTA, (5.6, 0.5, 2.2), pos=(0, 22.98, 0.2), bevel=0.2)
     for s, cor in ((-1, C("FF2828")), (1, C("285AFF"))):
-        perfil = [(1.02, 23.15), (1.0, 23.4), (0.84, 23.74), (0.5, 23.94)]
-        casca(m, e, [volta((s * 1.62, y, 0.2), 13, r, r) for r, y in perfil], lambda i, q: cor, centros=[(s * 1.62, 23.1, 0.2)] * 4, pontas=(None, (s * 1.62, 24.0, 0.2)), material="Neon")
-        casca(m, e, [volta((s * 1.62, y, 0.2), 13, r, r) for r, y in ((1.2, 23.1), (1.18, 23.3), (0.98, 23.36))], lambda i, q: ACO, centros=[(s * 1.62, 22.5, 0.2)] * 3, material="Metal")
-    fofo(m, e, ACO, (0.95, 0.85, 1.6), (0, 23.4, 0.2), k=3.5, n=2, material="Metal")
+        perfil = [(1.02, 23.15), (0.96, 23.55), (0.62, 23.88)] if leve else [(1.02, 23.15), (1.0, 23.4), (0.84, 23.74), (0.5, 23.94)]
+        casca(m, e, [volta((s * 1.62, y, 0.2), seg, r, r) for r, y in perfil], lambda i, q: cor, centros=[(s * 1.62, 23.1, 0.2)] * len(perfil), pontas=(None, (s * 1.62, 24.0, 0.2)), material="Neon")
+        if not leve or cara:
+            casca(m, e, [volta((s * 1.62, y, 0.2), seg, r, r) for r, y in ((1.2, 23.1), (1.18, 23.3), (0.98, 23.36))], lambda i, q: ACO, centros=[(s * 1.62, 22.5, 0.2)] * 3, material="Metal")
+        if cara:
+            o = Sub(m, (s * 1.62, 23.55, -0.7), (12, 0, 0))
+            cupula(o, e, CREME, 0.46, 0.24, rot=(-90, 0, 0), scale=(1.3, 1, 0.98), seg=11, rings=1)
+            cupula(o, e, TINTA, 0.2, 0.07, pos=(-s * 0.1, -0.02, -0.2), rot=(-90, 0, 0), scale=(1.35, 1, 1), seg=8, rings=1)
+    if leve and not cara:
+        m.box(e, ACO, (0.8, 0.8, 1.4), pos=(0, 23.4, 0.2), bevel=0.0, **METAL)
+    else:
+        fofo(m, e, ACO, (0.95, 0.85, 1.6), (0, 23.4, 0.2), k=3.5, n=2, material="Metal")
+    if cara:
+        cupula(m, e, TINTA, 0.34, 0.06, pos=(0, 23.42, -0.6), rot=(-90, 0, 0), scale=(0.9, 1, 1.1), seg=9, rings=1)
 
 
-# -------------------------------------------------------------------------------------------------------------------------------- o tronco
+# ------------------------------------------------------------------------------------------------------------------------------------------- o tronco
 def tronco(m):
     """O peitão: a lataria azul com o capô branco na frente, o relógio de ponto, o distintivo, a multa, o remendo, os paralamas dos ombros, os dois
     canos de escape atrás e o pombo dormindo."""
@@ -469,8 +532,8 @@ def costas(m):
 
     e = "Portinha"
     g = Sub(m, (0.05, 12.8, JUNTAS[e][1][2] + 0.34), label=e)
-    g.slab(e, C("8FE3CF"), lp.rounded_outline(CANTOS(4.4, 4.2), 0.62, 2), 0.7, plane="XY", bevel=0.2, segments=1)
-    g.slab(e, BRANCO, lp.rounded_outline(CANTOS(3.5, 3.3), 0.3, 1), 0.3, pos=(0, 0, -0.34), plane="XY")
+    g.slab(e, C("8FE3CF"), lp.rounded_outline(cantos(4.4, 4.2), 0.62, 2), 0.7, plane="XY", bevel=0.2, segments=1)
+    g.slab(e, BRANCO, lp.rounded_outline(cantos(3.5, 3.3), 0.3, 1), 0.3, pos=(0, 0, -0.34), plane="XY")
     g.tube(e, ACO, [(1.62, 1.1, 0.25), (1.62, 0.95, 0.66), (1.62, -0.35, 0.66), (1.62, -0.5, 0.25)], 0.19, segments=5, cap_rings=0, **METAL)
     for y in (-1.35, 1.35):
         g.cylinder(e, ACO, 0.8, 0.28, pos=(-2.1, y, -0.1), segments=7, **METAL)
@@ -483,15 +546,18 @@ def costas(m):
         cupula(p, e, BRANCO, 0.11, 0.05, pos=(s * 0.19, 0.46, 0.29), rot=(90, 0, 0), seg=6, rings=1)
         p.box(e, OURO, (0.42, 0.18, 0.3), pos=(s * 0.25, -0.8, 0.12))
     g.tube(e, OURO, [(-1.4, -1.32, 0.34), (-0.95, -1.56, 0.42), (-0.45, -1.42, 0.44), (-0.12, -1.02, 0.36)], [0.09, 0.22, 0.22, 0.08], segments=5, cap_rings=1)
+    bateria(m)
 
+
+def bateria(m):
+    """A bateria de carro que move o robô, com cara de susto: ela olha para trás (+Z), de dentro da porta da geladeira."""
     e = "Bateria"
-    b = Sub(m, (0, 12.72, 2.75), label=e)
+    b = Sub(m, (0, 12.72, 2.75))
     fofo(b, e, C("8CFF3C"), (2.9, 2.3, 1.7), k=6, n=3, material="Neon")
     fofo(b, e, TINTA, (3.05, 0.55, 1.85), (0, 1.12, 0), k=6, n=2)
     for s, cor in ((-1, VERMELHO), (1, AZUL)):  # os dois polos, com a garra do cabo
         b.cylinder(e, cor, 0.5, 0.36, pos=(s * 0.85, 1.5, 0.12), segments=8)
         b.tube(e, cor, [(s * 0.85, 1.6, 0.0), (s * 1.05, 1.75, -0.6), (s * 1.5, 1.3, -1.0)], 0.14, segments=4, cap_rings=0)
-    # a cara de susto, olhando para trás (+Z)
     cara = Sub(b, (0, -0.1, 0.84), (0, 180, 0))
     for s in (-1, 1):
         cupula(cara, e, CREME, 0.48, 0.2, pos=(s * 0.6, 0.22, 0), rot=(-90, 0, 0), scale=(1, 1, 1.15), seg=11, rings=2)
@@ -522,18 +588,17 @@ def pombo(m, pos, giro):
 
 
 def paralama(m, s, cor):
-    """O paralama do ombro: o arco de lata por cima do pneu, fechado por baixo (de lá de baixo todo mundo vê o avesso)."""
+    """O paralama do ombro, gordo como o de um fusca: um arco estufado por cima do pneu, com as duas pontas redondas, fechado por baixo (de lá de baixo
+    todo mundo vê o avesso)."""
     x, y, z = s * 7.1, 14.3, 0.2
-    corte = [(-1.3, 2.32), (-1.22, 2.64), (-0.55, 2.86), (0.65, 2.86), (1.38, 2.66), (1.5, 2.3), (0.1, 2.34)]
-    aneis, centros, n = [], [], 9
-    molda = amassos(((x + s * 1.4, y + 1.9, z - 1.8), 1.7, 0.5, (-s, -0.8, 0.6))) if s > 0 else amassos()
-    for i in range(n + 1):
-        t = i / n
-        a = math.radians(-14 + 208 * t)
-        f = 0.9 if i in (0, n) else 1.0  # a ponta encolhe: canto redondo
-        aneis.append([molda(x + s * (0.1 + (u - 0.1) * f), y + (2.55 + (r - 2.55) * f) * math.sin(a), z - (2.55 + (r - 2.55) * f) * math.cos(a)) for u, r in corte])
-        centros.append((x + s * 0.1, y + 2.58 * math.sin(a), z - 2.58 * math.cos(a)))
-    casca(m, "Tronco", aneis, lambda i, q: cor, centros=centros, pontas=(centros[0], centros[-1]))
+    gordo = [(0.1 + 1.62 * math.cos(math.pi * i / 5), 2.0 + 1.08 * math.sin(math.pi * i / 5)) for i in range(6)] + [(0.1, 2.3)]  # (para fora, longe do eixo)
+    molda = amassos(((x + s * 1.3, y + 2.1, z - 1.9), 1.5, 0.35, (-s, -0.8, 0.6))) if s > 0 else amassos()
+
+    def ponto(a, u, r):
+        return molda(x + s * u, y + r * math.sin(math.radians(a)), z - r * math.cos(math.radians(a)))
+    voltas = ((-7, 0.5), (6, 0.84), (28, 1.0), (59, 1.0), (90, 1.0), (121, 1.0), (152, 1.0), (174, 0.84), (187, 0.5))  # (graus, da frente para trás; quanto da grossura)
+    casca(m, "Tronco", [[ponto(a, 0.1 + (u - 0.1) * f, 2.42 + (r - 2.42) * f) for u, r in gordo] for a, f in voltas], lambda i, q: cor,
+          centros=[ponto(a, 0.1, 2.6) for a, _ in voltas], pontas=(ponto(-13, 0.1, 2.4), ponto(193, 0.1, 2.4)))
 
 
 def escape(m, s):
@@ -547,17 +612,22 @@ def escape(m, s):
     cupula(boca, "Tronco", TINTA, 0.5, 0.02, pos=(0, 1.2, 0), seg=9, rings=1)
 
 
-ESCAPE = {"E": (-4.08, 18.24, 4.76), "D": (4.6, 18.12, 4.73)}  # a boca de cada cano, no Tronco
+# ------------------------------------------------------------------------------------------------------------------------------------------ os braços
+def pneu_do_ombro(m, label, pos, lado):
+    """O pneu gordo do ombro: redondo de qualquer lado (ele tomba junto com o braço), de faixa branca e calota funda."""
+    s = Sub(m, pos, (0, 0, -lado * 90))
+    pneu = [(1.8, -0.8), (2.14, -0.28), (2.14, 0.28), (1.92, 0.7), (1.7, 0.88), (1.36, 0.98)]
+    casca(s, label, [volta((0, y, 0), 14, q, q) for q, y in pneu], lambda i, _: BRANCO if i == 3 else PNEU, centros=[(0, 0, 0)] * 6, pontas=((0, -0.9, 0), None))
+    casca(s, label, [volta((0, y, 0), 14, q, q) for q, y in (pneu[-1], (1.12, 0.7), (0.52, 0.94))], lambda i, _: ACO, centros=[(0, 0, 0)] * 3, pontas=(None, (0, 1.06, 0)), material="Metal")
 
 
-# ------------------------------------------------------------------------------------------------------------------------------- os braços
 def braco(m, s, cor, faixa):
     """O ombro de pneu, o braço curto e o antebraço gordo. Devolve o pincel do antebraço (a origem no cotovelo, o +Y para o punho) e o comprimento."""
     lado = "E" if s < 0 else "D"
     ombro, ante = "Ombro" + lado, "Antebraco" + lado
     p, cot = JUNTAS[ombro][1], Vector(JUNTAS[ante][1])
     pulso = Vector(JUNTAS["Rosquinheira" if s < 0 else "Cassetete"][1])
-    roda(m, ombro, p, s, 2.16, 0.95, PNEU, BRANCO, seg=15, avesso=True)
+    pneu_do_ombro(m, ombro, p, s)
     parafuso(m, ombro, OURO, (p[0] + s * 0.98, p[1], p[2]), (s, 0, 0), 0.6)
     m.tube(ombro, cor, [(s * 7.55, 13.4, 0.25), (s * 8.1, 11.9, 0.45), tuple(cot)], [0.95, 1.04, 0.95], segments=10, cap_rings=1)
     a = no_eixo(m, cot, pulso)
@@ -615,10 +685,7 @@ def poste(m):
     fofo(t, e, LUZ, (2.0, 0.7, 1.15), (0.1, -0.24, 0), k=3.0, n=2, material="Neon")
 
 
-POSTE = ((8.85, 6.75, -2.15), (-17, -38, -6))  # o meio da mão fechada e a inclinação do poste parado
-
-
-# ------------------------------------------------------------------------------------------------------------------------- da cintura para baixo
+# ------------------------------------------------------------------------------------------------------------------------------ da cintura para baixo
 def quadril(m):
     """A cintura: o pneuzinho, o cinto da polícia com a fivela e as algemas."""
     e = "Quadril"
@@ -722,51 +789,7 @@ def fusca(m, s):
             c.torus(e, ACO, 0.52, 0.19, pos=(x * 0.58, 0, 0.85), rot=(90, 0, 0), segments=9, tube_segments=3, **METAL)
 
 
-def cupula(m, label, cor, r, h, pos=(0, 0, 0), rot=(0, 0, 0), scale=None, seg=12, rings=2, material=""):
-    """A meia bola sem o fundo (que fica enterrado), o topo em +Y."""
-    s = Sub(m, pos, rot, scale=scale)
-    arco = [math.pi / 2 * i / rings for i in range(rings)]
-    casca(s, label, [volta((0, h * math.sin(a), 0), seg, r * math.cos(a), r * math.cos(a)) for a in arco], lambda i, q: cor, centros=[(0, -h, 0)] * rings, pontas=(None, (0, h, 0)), material=material)
-
-
-def aro(m, label, cor, r, larga, fundo, pos=(0, 0, 0), rot=(0, 0, 0), seg=14, material=""):
-    """O aro de um farol ou de um relógio, a frente para +Y: por fora r, `larga` de borda, `fundo` para trás (a de dentro encosta no vidro)."""
-    casca(Sub(m, pos, rot), label, [volta((0, y, 0), seg, q, q) for q, y in ((r, -fundo), (r * 0.97, 0.0), (r - larga * 0.4, 0.05), (r - larga, -fundo * 0.35))], lambda i, q: cor,
-          centros=[(0, -9, 0)] * 4, material=material)
-
-
-ESCUDO = [(0, -1.1), (0.66, -0.62), (0.9, 0.05), (0.84, 0.76), (0.42, 0.66), (0, 0.95), (-0.42, 0.66), (-0.84, 0.76), (-0.9, 0.05), (-0.66, -0.62)]
-
-
-
-def CANTOS(w, h):
-    return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
-
-
-LIMITE = 15000
-QUINA = math.radians(76)  # o tubo de cinco lados ainda sai redondo
-
-def tira(m, label, onde):
-    """Tira o que nunca aparece: as faces deste rótulo (o que já foi desenhado dele) com o meio em `onde`."""
-    for g in m.groups.values():
-        if label in g["labels"]:
-            fora = [f for f in g["bm"].faces if onde(f.calc_center_median())]
-            bmesh.ops.delete(g["bm"], geom=fora, context="FACES")
-
-
-def pezinhos(m):
-    """Os pés de chinelo que a cabeça guarda dentro do pescoço: só aparecem na queda, quando ela se solta e vai embora a pé."""
-    e = "Cabeca"
-    sola = [(-0.32, 0.75), (0.32, 0.75), (0.4, 0.1), (0.52, -0.75), (0.3, -1.2), (-0.3, -1.2), (-0.52, -0.75), (-0.4, 0.1)]
-    for s in (-1, 1):
-        f = Sub(m, (s * 0.88, 15.05, 0.0), (0, -s * 7, 0))
-        f.slab(e, CREME, sola, 0.18, pos=(0, 0.09, 0), plane="XZ")
-        cupula(f, e, ACO, 0.44, 0.5, pos=(0, 0.17, -0.2), scale=(0.92, 1, 1.9), seg=7, rings=2, material="Metal")
-        for x in (-1, 1):  # as tiras do chinelo
-            f.tube(e, VERMELHO, [(x * 0.46, 0.2, 0.05), (0, 0.66, -0.5), (0, 0.3, -1.02)], 0.1, segments=4, cap_rings=0)
-        f.tube(e, ACO, [(0, 0.4, 0.2), (0, 1.75, 0.2)], 0.2, segments=6, cap_rings=0, **METAL)
-
-
+# ------------------------------------------------------------------------------------------------------------------------------------- o robô inteiro
 def delegado():
     m = Malas.Peca("DelegadoRobo", LIMITE, view=(-0.55, 0.12, -1.4))
     m.sharp = QUINA
@@ -793,8 +816,348 @@ def delegado():
     return m
 
 
+# --------------------------------------------------------------------------------------------------------------------------------- o que fica no chão
+def placa(m, label, pos, giro, tomba, contorno, alto):
+    """Um pedaço de asfalto arrancado: por cima a cor da rua, na grossura a pedra clara. O -Z dele aponta para fora do buraco e fica no alto (tomba)."""
+    s = Sub(Sub(m, pos, (0, giro, 0)), rot=(tomba, 0, 0))
+    n = len(contorno)
+    cx, cz = sum(p[0] for p in contorno) / n, sum(p[1] for p in contorno) / n
+    aneis = [[(cx + (x - cx) * f, y, cz + (z - cz) * f) for x, z in contorno] for f, y in ((0.86, 0.0), (1.0, alto * 0.72), (0.9, alto))]
+    casca(s, label, aneis, lambda i, q: QUEBRADO if i == 0 else ASFALTO, centros=[(cx, alto / 2, cz)] * 3, pontas=((cx, 0.0, cz), (cx, alto, cz)))
+    return s
+
+
+def placas(m, label, n, rx, rz, tamanho, tomba, sorte, vira=0.0, fundo=0.0):
+    """A coroa de placas em volta do buraco, cada uma de um tamanho. Devolve os pincéis delas."""
+    rnd = random.Random(sorte)
+    out = []
+    for i in range(n):
+        a = 2 * math.pi * (i + rnd.uniform(-0.12, 0.12)) / n + vira
+        w, comp = tamanho * rnd.uniform(0.85, 1.2), tamanho * rnd.uniform(0.7, 1.15)
+        contorno = [(-w * 0.42, 0.3), (w * 0.4, 0.22), (w * 0.62, -comp * 0.62), (w * rnd.uniform(-0.2, 0.25), -comp), (-w * 0.6, -comp * 0.7)]
+        out.append(placa(m, label, (rx * math.sin(a), fundo, -rz * math.cos(a)), -math.degrees(a) + rnd.uniform(-9, 9), tomba * rnd.uniform(0.7, 1.25), contorno, 0.5))
+    return out
+
+
+def poco(m, label, n, rx, rz, sorte, topo=0.12, fundo=0.03, dentro=0.76):
+    """O escuro do buraco: a beirada de terra desce para o fundo, que fica um tico acima da pista (a pista do mapa é inteira: nada pode ficar embaixo dela)."""
+    rnd = random.Random(sorte)
+    r = [rnd.uniform(0.92, 1.08) for _ in range(n)]
+    fora = [(x * f, topo, z * f) for (x, _, z), f in zip(volta((0, 0, 0), n, rx, rz), r)]
+    casca(m, label, [fora, [(x * dentro, fundo, z * dentro) for x, _, z in fora]], lambda i, q: TERRA, centros=[(0, -9, 0)] * 2)
+    casca(m, label, [[(x * dentro, fundo, z * dentro) for x, _, z in fora]], lambda i, q: FUNDO, centros=[(0, -9, 0)], pontas=(None, (0, fundo, 0)))
+
+
+def buraco():
+    """O buraco da pisada, comprido como o fusquinha que afundou nele: a Pivot no meio, no alto da pista, o -Z para onde o robô olha."""
+    m = Malas.Peca("BuracoPe", 500, view=(-0.6, 0.75, -1.2))
+    poco(m, "Buraco", 14, 3.5, 4.7, 5)
+    ps = placas(m, "Lasca", 10, 3.35, 4.45, 2.3, 27, 8)
+    placas(m, "Lasca", 4, 4.9, 6.1, 1.1, 12, 21, 0.5)
+    ps[3].box("Tinta", OURO, (0.62, 0.1, 1.5), pos=(0.05, 0.5, -0.95), rot=(0, 8, 0))  # um pedaço da faixa amarela veio junto
+    return m
+
+
+def risco(m, label, cor, pts, larguras, y=0.09):
+    """Um risco no chão, em zigue-zague, com uma largura em cada ponto (0: fecha em ponta)."""
+    bm = bmesh.new()
+    lados = []
+    for i, (p, w) in enumerate(zip(pts, larguras)):
+        a, b = Vector(pts[max(i - 1, 0)]), Vector(pts[min(i + 1, len(pts) - 1)])
+        t = (b - a).normalized()
+        n = Vector((-t.y, t.x)) * w / 2
+        lados.append([bm.verts.new((p[0] + n.x, y, p[1] + n.y)), bm.verts.new((p[0] - n.x, y, p[1] - n.y))] if w else [bm.verts.new((p[0], y, p[1]))])
+    for a, b in zip(lados, lados[1:]):
+        f = bm.faces.new((a + b[::-1]) if len(a) == 2 else (a + b))
+        f.normal_update()
+        if f.normal.y < 0:
+            f.normal_flip()
+    cola(m, label, cor, "", bm)
+
+
+def rachadura():
+    """A rachadura redonda de quando ele cai do céu: a teia no asfalto, com o afundado no meio e umas placas levantadas. A Pivot no alto da pista."""
+    m = Malas.Peca("Rachadura", 300, view=(-0.5, 1.2, -1.0))
+    poco(m, "Buraco", 11, 3.3, 3.3, 4, topo=0.16)
+    rnd = random.Random(12)
+    n, raios = 9, []
+    for i in range(n):
+        a = 2 * math.pi * (i + rnd.uniform(-0.2, 0.2)) / n
+        longe = rnd.uniform(9.6, 12.4)
+        pts = [(2.9 * math.sin(a), -2.9 * math.cos(a))]
+        for k, r in enumerate((5.4, 7.9, longe)):
+            b = a + (0.13 if (k + i) % 2 else -0.13) * (1.15 - 0.2 * k)
+            pts.append((r * math.sin(b), -r * math.cos(b)))
+        raios.append(pts)
+        risco(m, "Racha", FUNDO, pts, (0.95, 0.62, 0.42, 0))
+        c = Vector(pts[2])
+        d = (Vector(pts[3]) - c).normalized()
+        d = Matrix.Rotation(0.75 if i % 2 else -0.75, 2) @ d
+        risco(m, "Racha", FUNDO, [tuple(c - d * 0.1), tuple(c + d * rnd.uniform(1.6, 2.6))], (0.34, 0))
+    for k, fora in ((1, (2, 6)), (2, (0, 4, 7))):  # os anéis da teia, com falhas
+        for i in range(n):
+            if i in fora:
+                continue
+            a, b = Vector(raios[i][k]), Vector(raios[(i + 1) % n][k])
+            meio = (a + b) / 2
+            meio = meio * ((a.length + b.length) / 2 / meio.length) * rnd.uniform(0.93, 1.07)
+            risco(m, "Racha", FUNDO, [tuple(a), tuple(meio), tuple(b)], (0.14, 0.4 - 0.08 * k, 0.12))
+    placas(m, "Lasca", 4, 3.5, 3.5, 2.1, 20, 6, 0.6)
+    return m
+
+
+# ---------------------------------------------------------------------------------------------------------- a rosquinha e as peças que a pessoa junta
+def rosquinha():
+    """A rosquinha gigante que cai e sai rolando: deitada, com o meio na origem; em pé, ela roda em volta do Y dela."""
+    m = Malas.Peca("Rosquinha", 400, view=(-0.4, 0.9, -1.2))
+    rosca(m, "Rosquinha", 1.54, 0.86, seg=18, granulado=11, cores=(BRANCO, OURO, C("5AC8FF")), sorte=5)
+    return m
+
+
+def peca(nome, view):
+    """Uma das cinco peças do MINI DELEGADO, com uns 2 studs, o meio na origem e a cara para -Z."""
+    return Malas.Peca(nome, 350, view=view)
+
+
+def peca_sirene():
+    m = peca("PecaSirene", (-0.5, 0.45, -1.4))
+    q = 0.42
+    sirene(Sub(m, (0, -23.35 * q * 1.4, -0.2 * q), scale=(q, q * 1.4, q)), seg=9, leve=True, cara=True)
+    return m
+
+
+def bigodinho(q, e, mini=False):
+    """O bigodão de bolso (2,7 de largo): dois chifres de piaçava com as mechas ao comprido e a ponta enrolada, uns fios soltos embaixo e o cabo da
+    vassoura por cima. mini: só os chifres, que o nariz junta no meio."""
+    for s in (-1, 1):
+        pts = [(s * x, y, z) for x, y, z in ((0.03, 0.05, -0.04), (0.34, 0.02, -0.13), (0.72, -0.13, -0.12), (1.05, -0.1, -0.05), (1.29, 0.13, 0.01), (1.22, 0.44, 0.04))]
+        aneis = [[tuple(Vector(c) + (Vector(p) - Vector(c)) * (0.76 if i % 2 else 1.06)) for i, p in enumerate(a)] for a, c in zip(Malas.voltas(pts, [0.2, 0.33, 0.33, 0.25, 0.15, 0.06], 8), pts)]
+        casca(q, e, aneis, lambda i, k: PIACAVA if (k + 1) // 2 % 2 else PIACAVA2, pontas=(None if mini else (0, 0.05, 0), (s * 1.12, 0.52, 0.05)))
+        if mini:
+            continue
+        for i in range(3):
+            x, y = 0.2 + 0.27 * i, (-0.2, -0.29, -0.33)[i]
+            casca(q, e, [volta((s * x, y, -0.12), 4, 0.14, 0.12)], lambda i_, k, i=i: PIACAVA if i % 2 else PIACAVA2, centros=[(s * x, 0, -0.1)], pontas=(None, (s * (x + 0.05 + 0.07 * i), y - 0.24, -0.16)))
+        q.tube(e, MADEIRA, [(0, 0.3, -0.1), (s * 0.5, 0.27, -0.12), (s * 0.86, 0.14, -0.08)], [0.13, 0.12, 0.09], segments=5, cap_rings=1)
+    if not mini:
+        q.box(e, ACO, (0.24, 0.5, 0.34), pos=(0, 0.16, -0.2), bevel=0.05, **METAL)
+
+
+def peca_bigode():
+    m = peca("PecaBigode", (-0.35, 0.2, -1.4))
+    bigodinho(Sub(m, (0, 0.05, 0.05)), "Bigode")
+    return m
+
+
+def pilha(q, e, mini=False):
+    """A bateria de bolso (2 de largo), a cara para -Z, de mãos ao alto: os braços são os cabos e as mãos, as garras de chupeta. mini: a das costas do
+    mini, sem os braços e sem o que fica dentro dele."""
+    casca(q, e, [volta((0, y, 0), 12, 0.98 * f, 0.58 * f, 4.5) for y, f in ((-0.86, 0.88), (-0.72, 1.0), (0.5, 1.0))], lambda i, k: None if mini and 4 <= k <= 7 else C("8CFF3C"), centros=[(0, -0.2, 0)] * 3,
+          pontas=(None if mini else (0, -0.88, 0), None), material="Neon")
+    casca(q, e, [volta((0, y, 0), 12, 1.04 * f, 0.64 * f, 4.5) for y, f in ((0.44, 1.0), (0.76, 0.97))], lambda i, k: TINTA, centros=[(0, 0.6, 0)] * 2, pontas=(None, (0, 0.82, 0)))
+    for s, cor in ((-1, VERMELHO), (1, AZUL)):
+        casca(q, e, [volta((s * 0.5, y, 0), 6, r, r) for y, r in ((0.7, 0.25), (1.02, 0.22))], lambda i, k: cor, centros=[(s * 0.5, 0.6, 0)] * 2, pontas=(None, (s * 0.5, 1.05, 0)))
+        if not mini:
+            q.tube(e, cor, [(s * 0.9, 0.0, -0.05), (s * 1.32, 0.1, -0.12), (s * 1.36, 0.62, -0.16)], 0.085, segments=4, cap_rings=0)
+            for g in (-1, 1):
+                q.tube(e, ACO, [(s * 1.36 + g * 0.04, 0.54, -0.16), (s * 1.36 + g * 0.17, 1.02, -0.16)], [0.11, 0.05], segments=3, cap_rings=0, **METAL)
+        cupula(q, e, CREME, 0.33, 0.13, pos=(s * 0.4, 0.0, -0.57), rot=(-90, 0, 0), scale=(1, 1, 1.15), seg=9, rings=1 if mini else 2)
+        cupula(q, e, TINTA, 0.13, 0.05, pos=(s * 0.36, 0.0, -0.66 if mini else -0.68), rot=(-90, 0, 0), seg=6, rings=1)
+        q.tube(e, TINTA, [(s * 0.22, 0.47, -0.6), (s * 0.62, 0.35, -0.6)], 0.06, segments=3, cap_rings=0)
+    cupula(q, e, TINTA, 0.17, 0.05, pos=(0, -0.45, -0.57), rot=(-90, 0, 0), scale=(1.2, 1, 0.95), seg=8, rings=1)
+
+
+def peca_bateria():
+    m = peca("PecaBateria", (-0.5, 0.35, -1.4))
+    pilha(m, "Bateria")
+    return m
+
+
+def cara_distintivo(q, e):
+    """O distintivo com a cara do dono: a estrela na testa, o olho desconfiado e o bigode."""
+    q.slab(e, OURO, ESCUDO, 0.42, plane="XY", bevel=0.1, segments=1, **METAL)
+    q.slab(e, AZUL, [(x * 0.8, y * 0.8) for x, y in ESCUDO], 0.12, pos=(0, 0, -0.2), plane="XY")
+    q.slab(e, CREME, estrela(0.32), 0.16, pos=(0, 0.42, -0.26), plane="XY")
+    for s in (-1, 1):
+        cupula(q, e, CREME, 0.21, 0.13, pos=(s * 0.27, 0.0, -0.24), rot=(-90, 0, 0), scale=(1, 1, 1.1), seg=11, rings=1)
+        cupula(q, e, TINTA, 0.1, 0.05, pos=(s * 0.23, -0.02, -0.325), rot=(-90, 0, 0), seg=8, rings=1)
+        q.box(e, TINTA, (0.36, 0.1, 0.1), pos=(s * 0.27, 0.19, -0.32), rot=(0, 0, s * 14))
+        q.tube(e, PIACAVA, [(0, -0.26, -0.33), (s * 0.24, -0.33, -0.36), (s * 0.5, -0.24, -0.31), (s * 0.62, -0.04, -0.27)], [0.11, 0.145, 0.1, 0.03], segments=5, cap_rings=1)
+
+
+def peca_distintivo():
+    m = peca("PecaDistintivo", (-0.45, 0.2, -1.4))
+    cara_distintivo(Sub(m, scale=(1.0,) * 3), "Distintivo")
+    return m
+
+
+def fusquinha(q, e, mini=False):
+    """O pé de bolso, a joaninha de olho apertado. mini: sem as antenas, o fundo e o teto, que o chão e o cone escondem."""
+    cor, n = C("F2403C"), 10
+    linhas = [(0.5, 1.3, -3.0, 2.9), (1.1, 1.68, -3.5, 3.4), (1.9, 1.44, -2.9, 2.9), (2.15, 1.34, -1.5, 2.3), (2.82, 1.06, -0.9, 1.5)]
+    if mini:
+        linhas.pop(2)
+    aneis = [volta((0, y, (z0 + z1) / 2), n, rx, (z1 - z0) / 2, 2.3) for y, rx, z0, z1 in linhas]
+    casca(q, e, aneis, lambda i, k: VIDRO if i == len(linhas) - 2 and k not in (1, 3, 6, 8) else cor, centros=[(0, 1.4, 0)] * len(linhas), pontas=(None if mini else (0, 0.45, 0), None))
+    if not mini:
+        casca(q, e, aneis[-1:], lambda i, k: cor, centros=[(0, 1.4, 0)], pontas=(None, (0, 3.1, 0.35)))
+    for x in (-1, 1):
+        for z in (-2.05, 2.1):
+            s = Sub(q, (x * 1.55, 0.88, z), (0, 0, -x * 90))
+            casca(s, e, [volta((0, y, 0), 6, r, r) for r, y in ((0.88, -0.3), (0.8, 0.42))], lambda i, k: TINTA, centros=[(0, 0, 0)] * 2, pontas=(None, None) if mini else (None, (0, 0.44, 0)))
+            cupula(s, e, ACO, 0.8 if mini else 0.52, 0.1, pos=(0, 0.42, 0), seg=6, rings=1, material="Metal")
+        o = Sub(q, (x * 1.0, 1.72, -3.12), (-12, -x * 10, 0))
+        for h, giro in ((0.12, -90), (1.3, 90))[:1 if mini else 2]:  # o aro e o copo de trás
+            cupula(o, e, ACO, 0.9, h, pos=(0, 0, 0.1), rot=(giro, 0, 0), seg=8, rings=1, material="Metal")
+        cupula(o, e, C("FF8A74"), 0.72, 0.3, rot=(-90, 0, 0), seg=7, rings=1)
+        for y in (-1, 1):  # > <
+            o.tube(e, TINTA, [(x * 0.36, y * 0.38, -0.18), (-x * 0.28, 0.0, -0.33)], 0.13, segments=3, cap_rings=0)
+        if not mini:
+            q.tube(e, TINTA, [(x * 0.35, 1.85, -2.6), (x * 0.72, 3.0, -3.1)], [0.1, 0.22], segments=3, cap_rings=0)
+    q.tube(e, ACO, [(-1.3, 1.02, -3.4), (-0.45, 0.7, -3.66), (0.45, 1.02, -3.66), (1.3, 0.7, -3.4)], 0.2, segments=3, cap_rings=0, **METAL)
+
+
+def peca_pezinho():
+    m = peca("PecaPezinho", (-0.8, 0.45, -1.3))
+    q = 0.29
+    fusquinha(Sub(m, (0, -1.6 * q, 0.05), scale=(q,) * 3), "Pezinho")
+    return m
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------ o mini delegado
+# As juntas do mini, em studs, com os mesmos nomes do grande. O Tronco é o corpo inteiro, com as pernas e o pé de chinelo: ele não gira. As cinco peças que a
+# pessoa junta têm rótulo próprio (Sirene, Distintivo, Bigode, Bateria e Pezinho): dá para esconder a que ainda falta.
+JUNTAS_MINI = {
+    "Tronco": (None, (0, 0.55, 0)), "Cabeca": ("Tronco", (0, 1.2, 0)), "Bigode": ("Cabeca", (0, 1.58, -0.78)), "Sirene": ("Cabeca", (0, 2.34, 0.04)),
+    "Distintivo": ("Tronco", (0, 0.88, -0.42)), "Bateria": ("Tronco", (0, 0.88, 0.38)), "Pezinho": ("Tronco", (-0.3, 0.3, 0)),
+    "OmbroE": ("Tronco", (-0.44, 1.08, 0)), "AntebracoE": ("OmbroE", (-0.66, 0.74, 0)),
+    "OmbroD": ("Tronco", (0.44, 1.08, 0)), "AntebracoD": ("OmbroD", (0.68, 0.74, 0)),
+}
+POSES_MINI = {
+    "guarda": {"Cabeca": (0, 6, 3), "Bigode": (0, 0, 3), "OmbroE": (10, 0, -6), "OmbroD": (6, 0, 4), "AntebracoD": (-14, 0, 0)},
+    "continencia": {"Cabeca": (3, 0, -9), "Bigode": (0, 0, 6), "OmbroE": (4, 0, -4), "OmbroD": (4.8, 11.2, 63.1), "AntebracoD": (59.7, -14, 69.3)},
+}
+
+
+def cabeca_mini(m):
+    """A cabeça do pai, em ponto pequeno e gorducho: o mesmo carro batido, com o olho grande demais para a cara."""
+    e, n = "Cabeca", 14
+    linhas = ((11.6, 5.0, -4.6, 3.8, 2.8), (12.6, 7.0, -6.7, 5.2, 3.3), (15.2, 7.7, -7.6, 5.8, 3.5), (18.6, 7.1, -6.0, 5.4, 3.3), (20.0, 6.5, -4.2, 4.9, 3.2), (22.8, 5.7, -3.2, 4.2, 3.0), (23.9, 4.4, -2.1, 3.2, 2.6))
+    molda = amassos(((-6.8, 15.5, 4.6), 3.4, 0.9, (1, 0, -0.7)))
+    aneis = [[molda(*p) for p in volta((0, y, (z0 + z1) / 2), n, rx, (z1 - z0) / 2, q)] for y, rx, z0, z1, q in linhas]
+
+    def tinta(i, q):
+        a, b = aneis[i][q], aneis[i][(q + 1) % n]
+        return BRANCO if i >= 4 or (i == 2 and abs(a[0] + b[0]) > 11 and abs(a[2] + b[2]) < 7) else AZUL2 if i == 0 else AZUL
+    casca(m, e, aneis, tinta, centros=[(0, y, 0) for y, *_ in linhas], pontas=((0, 11.4, -0.4), molda(0, 24.1, 0.4)))
+    pele = Pele(m, e)
+    frente, tras = pele.mira((0, 0, -20), (0, 0, 1)), pele.mira((0, 0, 20), (0, 0, -1))
+    janela(m, e, VIDRO, frente, 4.7, 1.0, nu=4, nv=1, afina=0.07, onde=(0, 21.7), fora=0.14)
+    janela(m, e, VIDRO, tras, 4.0, 0.95, nu=2, nv=1, afina=0.08, onde=(0, 21.5), fora=0.14)
+    for s in (-1, 1):
+        lado = pele.mira((s * 20, 0, 0), (-s, 0, 0))
+        janela(m, e, VIDRO, lambda u, v: lado(-s * (2.2 - u if u < 3.5 else -1.3 - (u - 3.5) * 0.45), v), 3.5, 0.95, nu=2, nv=1, onde=(3.5, 21.4), fora=0.14)
+        p, q = tras(-s * 5.0, 17.6)
+        cupula(m, e, VERMELHO, 1.0, 0.5, pos=tuple(p), rot=aim(q), seg=7, rings=1)
+    # os olhos: o casulo, o aro, a bola, a pupila com o brilho e a pálpebra de lata, séria
+    for s, r, desce in ((-1, 2.75, 0.17), (1, 2.4, 0.21)):
+        x, y = s * 3.25, 18.35
+        o = Sub(m, (x, y, -6.9), (-90, 0, 0))
+        casca(o, e, [volta((0, h, 0), 12, w, w) for h, w in ((-2.6, r * 0.8), (0.0, r * 1.12))], lambda i, q: AZUL)
+        casca(o, e, [volta((0, h, 0), 12, w, w) for h, w in ((-0.1, r * 1.14), (0.16, r * 0.92))], lambda i, q: ACO, centros=[(0, -9, 0)] * 2, material="Metal")
+        cupula(o, e, CREME, r * 0.98, r * 0.46, seg=12, rings=2)
+        o = Sub(m, (x - s * 0.16 * r, y, -6.9))
+        cupula(o, e, TINTA, r * 0.54, r * 0.17, pos=(0, 0, -r * 0.37), rot=(-90, 0, 0), scale=(1, 1, 1.12), seg=10, rings=1)
+        cupula(o, e, CREME, r * 0.17, r * 0.05, pos=(-0.18 * r, 0.2 * r, -r * 0.5), rot=(-90, 0, 0), seg=6, rings=1)
+        m.add(e, AZUL2, lp.shape_dome, lp.place((x, y + r * (1 - 2 * desce), -6.9), (0, 0, s * 13)) @ Matrix.Diagonal((1.0, 1.0, 0.64, 1.0)), radius=r * 1.12, height=r * 2 * desce + 0.12 * r, segments=10, rings=2)
+        # as rodas (a da frente é a bochecha) e a orelha de retrovisor
+        q = Sub(m, (s * 7.2, 13.0, 0), (0, 0, -s * 90))
+        casca(q, e, [volta((0, h, -4.3), 8, t, t) for t, h in ((2.1, -0.5), (2.1, 0.5), (1.3, 0.95))], lambda i, k: TINTA, centros=[(0, 0, -4.3)] * 3)
+        cupula(q, e, ACO, 1.3, 0.25, pos=(0, 0.95, -4.3), seg=8, rings=1, material="Metal")
+        casca(q, e, [volta((0, h, 3.4), 8, t, t) for t, h in ((2.0, -0.6), (1.9, 0.5))], lambda i, k: TINTA, centros=[(0, 0, 3.4)] * 2)
+        cupula(q, e, ACO, 1.9, 0.3, pos=(0, 0.5, 3.4), seg=8, rings=1, material="Metal")
+        cai = 1.5 if s < 0 else 0.0
+        m.tube(e, TINTA, [(s * 6.2, 20.6, -3.4), (s * 8.4, 21.0 - cai, -3.6)], 0.24, segments=3, cap_rings=0)
+        m.sphere(e, AZUL, 1.0, pos=(s * 8.9, 21.0 - cai * 1.2, -3.7), rot=(0, s * 14, s * (10 + cai * 24)), scale=(0.9, 1.35, 0.66), segments=7, rings=3)
+    cupula(m, e, VERMELHO, 1.3, 1.5, pos=(0, 16.7, -8.0), rot=(-90, 0, 0), scale=(1.1, 1, 0.95), seg=10, rings=2)
+    # a boca, com o dente de ouro, e o queixo de para-choque
+    janela(m, e, TINTA, frente, 2.9, 0.62, nu=2, nv=1, fora=0.1, onde=(0, 13.9))
+    p, q = frente(0.5, 14.0)
+    m.box(e, OURO, (0.95, 0.95, 0.4), pos=tuple(p + q * 0.12))
+    m.tube(e, ACO, [tuple(p + q * 0.35) for p, q in (frente(u, 12.6 + 0.02 * u * u) for u in (-5.6, -2.2, 2.2, 5.6))], [0.5, 0.68, 0.68, 0.5], segments=5, cap_rings=0, **METAL)
+
+
+def corpo_mini(m):
+    """A barriguinha de lata, as pernas de cone, o chinelo de um lado (do outro, o fusquinha que a pessoa achou) e as peças no lugar delas."""
+    e, n = "Tronco", 12
+    linhas = ((4.9, 2.6, 2.3), (5.8, 4.2, 3.7), (6.9, 4.7, 4.1), (9.6, 4.6, 4.0), (12.3, 3.2, 2.8))
+    casca(m, e, [volta((0, y, 0), n, rx, rz, 2.3) for y, rx, rz in linhas], lambda i, q: TINTA if i == 1 else BRANCO if i == 2 and q in (10, 11, 0, 1) else AZUL2 if i == 0 else AZUL,
+          centros=[(0, 8.5, 0)] * 5, pontas=((0, 4.7, 0), None))
+    m.box(e, OURO, (1.7, 1.2, 0.5), pos=(0, 6.35, -4.0), rot=(-22, 0, 0), **METAL)
+    for s, pe in ((-1, 2.7), (1, 2.3)):
+        x = s * 2.75
+        casca(m, e, [volta((x, y, 0), 9, r, r) for y, r in ((5.5, 1.1), (3.9, 1.5), (pe, 1.95))], lambda i, q: LARANJA if i else BRANCO, centros=[(x, 4.5, 0)] * 3)
+    f = Sub(m, (2.85, 0, 0), (0, -9, 0))  # o chinelo
+    casca(f, e, [volta((0, y, 0.2), 6, 0.62, 0.62) for y in (0.9, 3.4)], lambda i, k: ACO, material="Metal")
+    f.slab(e, CREME, [(x * 2.3, z * 2.5) for x, z in ((-0.32, 0.75), (0.32, 0.75), (0.42, 0.1), (0.54, -0.75), (0.3, -1.2), (-0.3, -1.2), (-0.54, -0.75), (-0.42, 0.1))], 0.5, pos=(0, 0.25, 0), plane="XZ")
+    cupula(f, e, ACO, 1.05, 1.25, pos=(0, 0.48, -0.5), scale=(0.95, 1, 1.9), seg=8, rings=2, material="Metal")
+    for x in (-1, 1):
+        f.tube(e, VERMELHO, [(x * 1.12, 0.5, 0.2), (0, 1.75, -1.3), (0, 0.6, -2.6)], 0.25, segments=3, cap_rings=0)
+    fusquinha(Sub(m, (-3.0, 0, -0.7), (0, 7, 0), scale=(0.95,) * 3), "Pezinho", mini=True)
+    d = Sub(m, (0, 9.15, -4.2), (4, 0, 0), scale=(1.75,) * 3)
+    for cor, desenho, z, material in ((OURO, ESCUDO, 0.0, "Metal"), (AZUL, estrela(0.58), -0.2, "")):
+        casca(d, "Distintivo", [[(x * f, y * f, z + h) for x, y in desenho] for f, h in ((1.0, 0.2), (1.0, -0.08), (0.86, -0.18))[0 if z == 0 else 1:]], lambda i, k: cor, centros=[(0, 0, 0.4)] * (3 if z == 0 else 2),
+              pontas=(None, (0, 0, z - 0.2)), material=material)
+    pilha(Sub(m, (0, 8.7, 4.6), (0, 180, 0), scale=(2.35,) * 3), "Bateria", mini=True)
+
+
+def bracos_mini(m):
+    """O braço da continência, de luva de borracha, e o da rosquinha."""
+    for s, cor, faixa in ((-1, AZUL, BRANCO), (1, BRANCO, AZUL)):
+        lado = "E" if s < 0 else "D"
+        o, a = (Vector(JUNTAS_MINI[r + lado][1]) * 10 for r in ("Ombro", "Antebraco"))
+        m.sphere("Ombro" + lado, cor, 1.5, pos=tuple(o), segments=8, rings=4)
+        tira(m, "Ombro" + lado, lambda p: abs(p.x) < 3.9)
+        q = no_eixo(m, o, a)
+        casca(q, "Ombro" + lado, [volta((0, y, 0), 7, r, r) for r, y in ((0.85, 0.5), (0.95, (a - o).length))], lambda i, k: cor)
+        e = "Antebraco" + lado
+        q = no_eixo(m, a, a + (Vector((0.6, -3.1, -1.5)) if s > 0 else Vector((-0.9, -1.7, -2.6))))
+        cupula(q, e, ACO, 1.08, 1.08, pos=(0, 0.35, 0), rot=(180, 0, 0), seg=7, rings=2, material="Metal")
+        casca(q, e, [volta((0, y, 0), 9, r, r) for r, y in ((0.9, 0.4), (1.4, 1.0), (1.45, 1.9), (1.15, 2.9))], lambda i, k: faixa if i == 1 else cor, centros=[(0, 1.6, 0)] * 4)
+        if s > 0:  # a mão aberta: os dedos juntos no +Y, a palma para dentro, o dedão para a frente
+            luva = C("FFC81E")
+            h = Sub(q, (0, 3.0, 0), (0, 90, 0))
+            casca(h, e, [volta((0, y, 0), 9, r, r) for r, y in ((1.5, -0.5), (0.9, 0.3))], lambda i, k: luva, centros=[(0, 0, 0)] * 2, pontas=((0, -0.4, 0), None))
+            casca(h, e, [volta((0, y, 0), 8, x, z, 2.6) for y, x, z in ((0.1, 0.9, 0.55), (1.0, 1.2, 0.6), (1.8, 1.12, 0.5))], lambda i, k: luva, centros=[(0, 1, 0)] * 3, pontas=(None, (0, 2.0, 0)))
+            for x, y0, x1, alto in ((-0.8, 1.5, -0.92, 3.0), (-0.27, 1.6, -0.3, 3.45), (0.27, 1.6, 0.3, 3.55), (0.8, 1.5, 0.92, 3.2), (0.85, 0.5, 1.9, 1.8)):
+                g = no_eixo(h, (x, y0, 0), (x1, alto, 0))
+                comp = math.hypot(x1 - x, alto - y0)
+                casca(g, e, [volta((0, y, 0), 5, 0.36, 0.42) for y in (0, comp * 0.78)], lambda i, k: luva, pontas=(None, (0, comp, 0)))
+        else:
+            rosca(q, e, 1.42, 0.8, pos=(0, 3.5, 0), seg=10, simples=True, granulado=3)
+
+
+def mini():
+    """O MINI DELEGADO, que as cinco peças montam: 2,6 studs, de guarda no salão da casa, com o braço direito pronto para a continência."""
+    m = Malas.Peca("MiniDelegado", 2500, view=(-0.5, 0.2, -1.4))
+    m.sharp = QUINA
+    for label, (_, ponto) in JUNTAS_MINI.items():
+        m.spin(label, ponto, EIXOS.get(label, (1, 0, 0)))
+    corpo_mini(m)
+    bracos_mini(m)
+    cabeca_mini(m)
+    bigodinho(Sub(m, (0, 15.4, -7.7), scale=(6.6,) * 3), "Bigode", mini=True)
+    q = 1.5
+    sirene(Sub(m, (0, 26 - 24 * q, 0.4 - 0.2 * q), scale=(q,) * 3), seg=8, leve=True)
+    for g in m.groups.values():  # foi desenhado em décimos de stud
+        if g["label"] != "Pivot":
+            for v in g["bm"].verts:
+                v.co *= 0.1
+    return m
+
+
 def build():
-    return [delegado()]
+    return [delegado(), rosquinha(), buraco(), rachadura(), peca_sirene(), peca_distintivo(), peca_bigode(), peca_bateria(), peca_pezinho(), mini()]
 
 
 if __name__ == "__main__":
