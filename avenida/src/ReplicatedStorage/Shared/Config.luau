@@ -4172,7 +4172,7 @@ Config.Malas = {
 	Prompt = 9,
 	PromptAt = { 3.4, -0.6 }, -- o ponto do botão no frame da bancada: a altura e o quanto na frente
 	Rate = 3, -- pedidos por segundo por jogador
-	Event = "mala_aberta", EventGot = "mala_guardada", EventFind = "achado", -- Analytics (campos: kind; o achado, find)
+	Event = "mala_aberta", EventGot = "mala_guardada", -- Analytics (campos: mala e, na aberta, o achado)
 }
 
 -- As poças da Cidade Neon (builder/neon_chao.py; as contas no Shared/PuddleRules, o servidor no Game/Puddles, a tela no PuddleFX): o policial
