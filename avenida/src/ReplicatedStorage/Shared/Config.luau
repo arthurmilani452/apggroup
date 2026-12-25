@@ -3143,6 +3143,12 @@ Config.Models = {
 	VivoRelojoaria = 0,
 	VivoRelojoaria2 = 0,
 	ZeGazua = 0,
+	-- a corrida (art/blender/Corrida.py): 0 = ainda não enviado
+	PorticoLargada = 0,
+	PorticoChegada = 0,
+	Podio = 0,
+	CronometroPlaca = 0,
+	CapivaraJuiza = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que

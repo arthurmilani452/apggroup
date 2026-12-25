@@ -64,6 +64,8 @@ FLOATS |= {"CofraoPorco", "CofraoNome", "CofraoPredio", "CofraoPraca"}
 FLOATS |= {"ZeGazua", "MalaComum", "MalaRara", "MalaEpica", "MalaLendaria", "GazuaFerro", "GazuaMartelo", "GazuaEstetoscopio",
            "AchadoMeiaDaSorte", "AchadoCanecaDoChefe", "AchadoDentaduraDeOuro", "AchadoPatoReal", "AchadoPerucaDoPrefeito",
            "AchadoChuleEngarrafado", "AchadoOvoFritoDeCristal", "AchadoCoxinhaDeDiamante"}
+# a corrida (Corrida.py): a capivara pula e levanta o pé, o tênis corre no pé de gente, a fita e o pombo ficam no ar, a garrafinha boia na pista
+FLOATS |= {"CapivaraJuiza", "PomboFotografo", "FitaChegada", "Garrafinha", "TenisOuro"}
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O

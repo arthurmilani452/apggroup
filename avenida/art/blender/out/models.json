@@ -59685,5 +59685,968 @@
   },
   "drawn": 774,
   "script": "SalaoPosto.py"
+ },
+ {
+  "name": "CapivaraJuiza",
+  "triangles": 4401,
+  "limit": 5000,
+  "parts": [
+   "Apito_1E1E2A",
+   "Apito_EC3A3E",
+   "Apito_FFC62E",
+   "Bandeira_1E1E2A",
+   "Bandeira_ECB060",
+   "Bandeira_FFC62E",
+   "Bandeira_FFFCF4",
+   "BracoD_7E4E32",
+   "BracoD_C8824A",
+   "BracoD_FFD628",
+   "BracoE_7E4E32",
+   "BracoE_C8824A",
+   "BracoE_FFD628",
+   "Cabeca_1C9E54",
+   "Cabeca_1E1E2A",
+   "Cabeca_54342C",
+   "Cabeca_C8824A",
+   "Cabeca_FF8A76",
+   "Cabeca_FFCE2C",
+   "Cabeca_FFFCF4",
+   "Corpo_1E1E2A",
+   "Corpo_7E4E32",
+   "Corpo_C8824A",
+   "Corpo_FCCE92",
+   "Corpo_FFC62E",
+   "Corpo_FFFCF4",
+   "OrelhaD_7E4E32",
+   "OrelhaD_FF8A76",
+   "OrelhaE_7E4E32",
+   "OrelhaE_FF8A76",
+   "PeD_7E4E32",
+   "PeD_C8824A",
+   "PeE_7E4E32",
+   "PeE_C8824A",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Apito_1E1E2A": [
+    0.0,
+    1.84,
+    -1.66
+   ],
+   "Apito_EC3A3E": [
+    -0.035,
+    1.84,
+    -1.764
+   ],
+   "Apito_FFC62E": [
+    0.041,
+    2.11,
+    -1.569
+   ],
+   "Bandeira_1E1E2A": [
+    3.557,
+    4.606,
+    -1.007
+   ],
+   "Bandeira_ECB060": [
+    2.381,
+    4.182,
+    -0.817
+   ],
+   "Bandeira_FFC62E": [
+    2.41,
+    4.216,
+    -0.841
+   ],
+   "Bandeira_FFFCF4": [
+    3.558,
+    4.564,
+    -1.007
+   ],
+   "BracoD_7E4E32": [
+    2.134,
+    3.277,
+    -0.694
+   ],
+   "BracoD_C8824A": [
+    1.54,
+    2.64,
+    -0.193
+   ],
+   "BracoD_FFD628": [
+    2.145,
+    2.893,
+    -0.486
+   ],
+   "BracoE_7E4E32": [
+    -1.965,
+    0.943,
+    -0.475
+   ],
+   "BracoE_C8824A": [
+    -1.49,
+    1.999,
+    -0.072
+   ],
+   "BracoE_FFD628": [
+    -2.022,
+    1.428,
+    -0.247
+   ],
+   "Cabeca_1C9E54": [
+    0.015,
+    5.038,
+    -0.529
+   ],
+   "Cabeca_1E1E2A": [
+    0.0,
+    4.268,
+    -0.294
+   ],
+   "Cabeca_54342C": [
+    0.0,
+    3.9,
+    -1.74
+   ],
+   "Cabeca_C8824A": [
+    0.0,
+    3.815,
+    -0.39
+   ],
+   "Cabeca_FF8A76": [
+    0.0,
+    3.36,
+    -1.12
+   ],
+   "Cabeca_FFCE2C": [
+    0.006,
+    4.999,
+    0.265
+   ],
+   "Cabeca_FFFCF4": [
+    0.0,
+    4.101,
+    -1.232
+   ],
+   "Corpo_1E1E2A": [
+    0.0,
+    1.915,
+    -0.18
+   ],
+   "Corpo_7E4E32": [
+    -0.0,
+    1.08,
+    -1.46
+   ],
+   "Corpo_C8824A": [
+    0.0,
+    1.695,
+    0.1
+   ],
+   "Corpo_FCCE92": [
+    0.0,
+    0.94,
+    -0.8
+   ],
+   "Corpo_FFC62E": [
+    0.0,
+    2.504,
+    -0.809
+   ],
+   "Corpo_FFFCF4": [
+    0.0,
+    2.195,
+    -0.16
+   ],
+   "OrelhaD_7E4E32": [
+    1.12,
+    4.86,
+    0.5
+   ],
+   "OrelhaD_FF8A76": [
+    1.121,
+    4.863,
+    0.378
+   ],
+   "OrelhaE_7E4E32": [
+    -1.12,
+    4.86,
+    0.5
+   ],
+   "OrelhaE_FF8A76": [
+    -1.121,
+    4.863,
+    0.378
+   ],
+   "PeD_7E4E32": [
+    0.737,
+    0.31,
+    -0.301
+   ],
+   "PeD_C8824A": [
+    0.64,
+    0.93,
+    0.02
+   ],
+   "PeE_7E4E32": [
+    -0.737,
+    0.31,
+    -0.301
+   ],
+   "PeE_C8824A": [
+    -0.64,
+    0.93,
+    0.02
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.383,
+   -0.05,
+   -2.148
+  ],
+  "max": [
+   4.669,
+   5.854,
+   1.497
+  ],
+  "center": [
+   1.143,
+   2.902,
+   -0.325
+  ],
+  "size": [
+   7.052,
+   5.904,
+   3.646
+  ],
+  "longest": 7.052,
+  "pivot": true,
+  "spin_axes": {
+   "Apito": {
+    "point": [
+     0.0,
+     2.0,
+     -1.4
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Bandeira": {
+    "point": [
+     2.16,
+     3.3,
+     -0.62
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "BracoD": {
+    "point": [
+     1.14,
+     2.58,
+     0.02
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "BracoE": {
+    "point": [
+     -1.14,
+     2.58,
+     0.02
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cabeca": {
+    "point": [
+     0.0,
+     2.92,
+     0.05
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "OrelhaD": {
+    "point": [
+     0.98,
+     4.66,
+     0.5
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "OrelhaE": {
+    "point": [
+     -0.98,
+     4.66,
+     0.5
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "PeD": {
+    "point": [
+     0.62,
+     1.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "PeE": {
+    "point": [
+     -0.62,
+     1.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 4704,
+  "script": "Corrida.py"
+ },
+ {
+  "name": "CronometroPlaca",
+  "triangles": 2220,
+  "limit": 2500,
+  "parts": [
+   "AsaD_96A0CC",
+   "AsaD_E4EAFC",
+   "AsaE_96A0CC",
+   "AsaE_E4EAFC",
+   "Boca_1E1E2A",
+   "Botao_EC3A3E",
+   "Caixa_1E1E2A",
+   "Caixa_FFD628",
+   "Caixa_FFFCF4",
+   "Moldura_22B258",
+   "Mostrador_FFF6D6",
+   "Olhos_1E1E2A",
+   "Olhos_FFFCF4",
+   "Painel_18182E",
+   "PeD_2468E8",
+   "PeD_FFD628",
+   "PeD_FFFCF4",
+   "PeE_2468E8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "AsaD_96A0CC": [
+    1.66,
+    5.576,
+    1.31
+   ],
+   "AsaD_E4EAFC": [
+    1.937,
+    6.013,
+    1.66
+   ],
+   "AsaE_96A0CC": [
+    -1.66,
+    5.576,
+    1.31
+   ],
+   "AsaE_E4EAFC": [
+    -1.937,
+    6.013,
+    1.66
+   ],
+   "Boca_1E1E2A": [
+    0.03,
+    2.133,
+    -0.831
+   ],
+   "Botao_EC3A3E": [
+    0.0,
+    7.35,
+    0.0
+   ],
+   "Caixa_1E1E2A": [
+    0.0,
+    3.95,
+    0.145
+   ],
+   "Caixa_FFD628": [
+    0.0,
+    3.849,
+    0.0
+   ],
+   "Caixa_FFFCF4": [
+    0.0,
+    3.385,
+    -0.377
+   ],
+   "Moldura_22B258": [
+    0.0,
+    3.66,
+    0.0
+   ],
+   "Mostrador_FFF6D6": [
+    0.0,
+    3.95,
+    0.0
+   ],
+   "Olhos_1E1E2A": [
+    0.0,
+    5.658,
+    -0.837
+   ],
+   "Olhos_FFFCF4": [
+    0.0,
+    5.53,
+    -1.077
+   ],
+   "Painel_18182E": [
+    0.0,
+    3.66,
+    0.0
+   ],
+   "PeD_2468E8": [
+    1.256,
+    0.72,
+    -0.377
+   ],
+   "PeD_FFD628": [
+    1.289,
+    0.826,
+    -0.561
+   ],
+   "PeD_FFFCF4": [
+    1.262,
+    0.447,
+    -0.377
+   ],
+   "PeE_2468E8": [
+    -1.256,
+    0.72,
+    -0.377
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.841,
+   -0.05,
+   -1.605
+  ],
+  "max": [
+   2.841,
+   7.63,
+   2.445
+  ],
+  "center": [
+   0.0,
+   3.79,
+   0.42
+  ],
+  "size": [
+   5.681,
+   7.68,
+   4.05
+  ],
+  "longest": 7.68,
+  "pivot": true,
+  "spin_axes": {
+   "AsaD": {
+    "point": [
+     1.42,
+     5.22,
+     1.02
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "AsaE": {
+    "point": [
+     -1.42,
+     5.22,
+     1.02
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "PeD": {
+    "point": [
+     1.06,
+     0.0,
+     0.55
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "slide_axes": {
+   "Botao": {
+    "direction": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "distance": 0.3
+   }
+  },
+  "drawn": 2384,
+  "script": "Corrida.py"
+ },
+ {
+  "name": "Podio",
+  "triangles": 2422,
+  "limit": 2500,
+  "parts": [
+   "Boia_CEDAF0",
+   "Boia_E28A46",
+   "Boia_FFC62E",
+   "Costura_92A0C4",
+   "Costura_AA582A",
+   "Costura_E29218",
+   "Numero_1E1E2A",
+   "Pivot",
+   "Rodela_FFFCF4",
+   "Tampo_E8F0FF",
+   "Tampo_FAB274",
+   "Tampo_FFE070"
+  ],
+  "part_centers": {
+   "Boia_CEDAF0": [
+    4.68,
+    1.28,
+    0.0
+   ],
+   "Boia_E28A46": [
+    -4.68,
+    0.64,
+    0.0
+   ],
+   "Boia_FFC62E": [
+    0.0,
+    1.92,
+    0.0
+   ],
+   "Costura_92A0C4": [
+    4.68,
+    1.884,
+    0.0
+   ],
+   "Costura_AA582A": [
+    -4.68,
+    1.244,
+    0.0
+   ],
+   "Costura_E29218": [
+    0.0,
+    2.524,
+    0.0
+   ],
+   "Numero_1E1E2A": [
+    0.076,
+    2.064,
+    -0.151
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rodela_FFFCF4": [
+    0.19,
+    1.913,
+    -2.415
+   ],
+   "Tampo_E8F0FF": [
+    4.68,
+    2.585,
+    0.0
+   ],
+   "Tampo_FAB274": [
+    -4.68,
+    1.305,
+    0.0
+   ],
+   "Tampo_FFE070": [
+    0.0,
+    3.865,
+    0.0
+   ]
+  },
+  "min": [
+   -7.02,
+   -0.05,
+   -2.66
+  ],
+  "max": [
+   7.02,
+   3.91,
+   2.358
+  ],
+  "center": [
+   0.0,
+   1.93,
+   -0.151
+  ],
+  "size": [
+   14.04,
+   3.96,
+   5.018
+  ],
+  "longest": 14.04,
+  "pivot": true,
+  "drawn": 2440,
+  "script": "Corrida.py"
+ },
+ {
+  "name": "PorticoChegada",
+  "triangles": 5943,
+  "limit": 7000,
+  "parts": [
+   "Brilho_FFEEA0",
+   "Coroa_22B258",
+   "Coroa_3C8CF0",
+   "Coroa_EC3A3E",
+   "Gorro_42466C",
+   "Gorro_686EA2",
+   "Helice_FFD628",
+   "Helice_FFFCF4",
+   "Mangueira_3C3E54",
+   "Mascara_1E1E2A",
+   "Olho_1E1E2A",
+   "Olho_FFFCF4",
+   "Painel_18182E",
+   "Pivot",
+   "Rosto_F09668",
+   "Rosto_FFBE8E",
+   "Tubo_262636",
+   "Tubo_E29218",
+   "Tubo_FFC62E",
+   "Tubo_FFFCF4",
+   "Ventilador_FFD628"
+  ],
+  "part_centers": {
+   "Brilho_FFEEA0": [
+    0.061,
+    22.533,
+    0.085
+   ],
+   "Coroa_22B258": [
+    0.797,
+    30.893,
+    -0.653
+   ],
+   "Coroa_3C8CF0": [
+    2.211,
+    30.669,
+    2.071
+   ],
+   "Coroa_EC3A3E": [
+    13.998,
+    15.971,
+    1.709
+   ],
+   "Gorro_42466C": [
+    0.0,
+    28.291,
+    -0.02
+   ],
+   "Gorro_686EA2": [
+    0.0,
+    26.754,
+    -0.032
+   ],
+   "Helice_FFD628": [
+    27.318,
+    2.07,
+    6.27
+   ],
+   "Helice_FFFCF4": [
+    27.499,
+    2.191,
+    6.1
+   ],
+   "Mangueira_3C3E54": [
+    27.3,
+    1.76,
+    3.35
+   ],
+   "Mascara_1E1E2A": [
+    0.0,
+    13.319,
+    1.365
+   ],
+   "Olho_1E1E2A": [
+    0.0,
+    25.084,
+    -3.812
+   ],
+   "Olho_FFFCF4": [
+    0.0,
+    25.352,
+    -3.564
+   ],
+   "Painel_18182E": [
+    0.0,
+    20.266,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rosto_F09668": [
+    0.0,
+    23.815,
+    -3.693
+   ],
+   "Rosto_FFBE8E": [
+    -0.0,
+    23.933,
+    0.0
+   ],
+   "Tubo_262636": [
+    0.0,
+    12.869,
+    0.0
+   ],
+   "Tubo_E29218": [
+    0.0,
+    18.921,
+    0.0
+   ],
+   "Tubo_FFC62E": [
+    0.0,
+    16.068,
+    -0.055
+   ],
+   "Tubo_FFFCF4": [
+    0.0,
+    11.473,
+    -0.017
+   ],
+   "Ventilador_FFD628": [
+    27.3,
+    2.07,
+    6.12
+   ]
+  },
+  "min": [
+   -29.72,
+   -0.05,
+   -4.562
+  ],
+  "max": [
+   29.72,
+   31.65,
+   6.59
+  ],
+  "center": [
+   0.0,
+   15.8,
+   1.014
+  ],
+  "size": [
+   59.44,
+   31.7,
+   11.152
+  ],
+  "longest": 59.44,
+  "pivot": true,
+  "spin_axes": {
+   "Helice": {
+    "point": [
+     27.3,
+     2.07,
+     6.1
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 6312,
+  "script": "Corrida.py"
+ },
+ {
+  "name": "PorticoLargada",
+  "triangles": 5807,
+  "limit": 7000,
+  "parts": [
+   "Helice_FFD628",
+   "Helice_FFFCF4",
+   "Mangueira_3C3E54",
+   "Mascara_1E1E2A",
+   "Olho_1E1E2A",
+   "Olho_FFFCF4",
+   "Painel_18182E",
+   "Pivot",
+   "Rosto_F09668",
+   "Rosto_FFBE8E",
+   "Sola_FFFCF4",
+   "Tenis_2468E8",
+   "Tubo_108042",
+   "Tubo_22B258",
+   "Tubo_FFD628"
+  ],
+  "part_centers": {
+   "Helice_FFD628": [
+    27.318,
+    2.07,
+    6.27
+   ],
+   "Helice_FFFCF4": [
+    27.499,
+    2.191,
+    6.1
+   ],
+   "Mangueira_3C3E54": [
+    27.3,
+    1.76,
+    3.35
+   ],
+   "Mascara_1E1E2A": [
+    11.01,
+    13.319,
+    1.365
+   ],
+   "Olho_1E1E2A": [
+    0.0,
+    25.583,
+    -3.142
+   ],
+   "Olho_FFFCF4": [
+    0.0,
+    25.352,
+    -3.564
+   ],
+   "Painel_18182E": [
+    0.0,
+    20.266,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rosto_F09668": [
+    0.0,
+    23.815,
+    -3.693
+   ],
+   "Rosto_FFBE8E": [
+    -0.0,
+    23.933,
+    0.0
+   ],
+   "Sola_FFFCF4": [
+    0.0,
+    1.035,
+    -0.55
+   ],
+   "Tenis_2468E8": [
+    0.0,
+    2.07,
+    1.395
+   ],
+   "Tubo_108042": [
+    0.0,
+    14.434,
+    0.0
+   ],
+   "Tubo_22B258": [
+    0.0,
+    15.014,
+    -0.175
+   ],
+   "Tubo_FFD628": [
+    0.0,
+    13.808,
+    1.319
+   ]
+  },
+  "min": [
+   -29.72,
+   -0.05,
+   -4.562
+  ],
+  "max": [
+   29.72,
+   29.568,
+   6.59
+  ],
+  "center": [
+   0.0,
+   14.759,
+   1.014
+  ],
+  "size": [
+   59.44,
+   29.618,
+   11.152
+  ],
+  "longest": 59.44,
+  "pivot": true,
+  "spin_axes": {
+   "Helice": {
+    "point": [
+     27.3,
+     2.07,
+     6.1
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 6128,
+  "script": "Corrida.py"
  }
 ]

@@ -78,7 +78,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # a mala trancada: a bancada, o Zé Gazua e as quatro malas; os oito achados e as ferramentas dele
            "Malas", "MalasAchados",
            # as lojas grandes por dentro: o balcão, o piso, as paredes e o teto e a peça que se mexe (builder/interiors.py: ROOM_LIMITS)
-           "SalaoPosto"]
+           "SalaoPosto",
+           # a corrida: os pórticos infláveis, o pódio, a capivara juíza, o cronômetro da praça e as peças da festa
+           "Corrida"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
