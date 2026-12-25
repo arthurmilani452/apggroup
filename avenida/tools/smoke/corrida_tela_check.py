@@ -3,6 +3,7 @@
 Confere a CORRIDA DO CAMBURÃO na tela de cada um (StarterPlayerScripts/RaceScreen e RaceFX) num servidor do Roblox de verdade (Open Cloud).
 
     python3 avenida/tools/smoke/corrida_tela_check.py                 # confere (sai com 1 se algo falhar)
+    python3 avenida/tools/smoke/corrida_tela_check.py --contas        # só as contagens (ou --cenas: só as cenas)
     python3 avenida/tools/smoke/corrida_tela_check.py --dump ui.json  # também grava a árvore das telas (a foto de estudo é desenhada dela)
     python3 avenida/tools/smoke/corrida_tela_check.py --script        # só escreve o script
 
@@ -10,6 +11,8 @@ O servidor é o Game/Race de verdade, com os corredores e o relógio de mentira 
 tamanho de tela e as suas mãos (dois celulares com toque, um computador com teclado e quem entra no meio da corrida): a placa, o cartão, o 3, 2, 1 e o
 cronômetro têm de mostrar o mesmo segundo para todos, com um aviso grande de cada vez, e o resto da tela tem de voltar por qualquer motivo que a corrida
 acabe. Na segunda volta os pórticos, a capivara e a placa usam dublês com os rótulos dos modelos do Blender.
+AS CENAS (RaceScene) rodam num servidor à parte: cada uma tem de começar, acabar e devolver a câmera, os controles, o boneco e a tela, também com o
+PULAR, com a pessoa caindo no meio, com um erro no meio e com "menos movimento".
 Não exercitado: o dedo num botão, o som e o desenho na tela de um aparelho de verdade.
 """
 import json
@@ -27,6 +30,9 @@ import screens_check  # noqa: E402
 
 MODELS = ("PorticoLargada", "PorticoChegada", "CapivaraJuiza", "CronometroPlaca")  # os que ganham dublê na segunda volta
 MARK = "	-- 1) quem entra e quem não entra"  # daqui para cima, no corrida_check: os dublês, os corredores e o relógio
+
+
+PARTS = ("contas", "cenas")
 
 
 def client_source(name):
@@ -55,12 +61,12 @@ def templates():
     return "{ " + ", ".join(out) + " }"
 
 
-def build_script():
+def build_script(what):
     sources = dict(corrida_check.game_sources())
     wanted = dict(game_check.modules(game_check.GAME))
     for name in ("Models", "Swaps"):
         sources[name] = wanted[name]
-    names = screens_check.with_needs(("RaceScreen", "RaceFX", "WeaponBar", "AttackInput"))
+    names = screens_check.with_needs(("RaceScreen", "RaceFX", "RaceScene", "WeaponBar", "AttackInput"))
     server = corrida_check.SERVER
     assert server.count(MARK) == 1, "o corrida_check.py mudou de lugar o começo da parte 1"
     return "\n".join([
@@ -71,28 +77,34 @@ def build_script():
         "local TEMPLATES = " + templates(),
         game_check.default_data(),
         museum_check.HEAD.replace(', Workspace:FindFirstChild("BigHeists")', ""), museum_check.build_node_source(), DUMP,
-        server[:server.index(MARK)] + SCREENS, "return answer_(out)",
+        "local SCENES = " + ("true" if what == "cenas" else "false"),
+        server[:server.index(MARK)] + RIG + (SCENES if what == "cenas" else LAPS), "return answer_(out)",
     ])
 
 
 # a árvore da tela em JSON (a do screens_check); press = a função que cada botão recebeu
 DUMP = "local press = setmetatable({}, { __mode = \"k\" })\nlocal TextService = game:GetService(\"TextService\")\nlocal AssetIds = require(Shared.AssetIds)\n" + cenas_check._tree() + "\nout.shots = {}\nlocal tidy = round\n"
 
-SCREENS = r"""
+RIG = r"""
 	---------------------------------------------------------------------
 	-- as telas: cada pessoa com a cópia dela dos módulos, o tamanho de tela e as mãos
 	---------------------------------------------------------------------
 	local lap = 1 -- a volta da vez
 	local function signal()
-		local s = { list = {} }
+		local s = { list = {}, waiting = {} }
 		function s:Connect(fn)
 			local key = {}
 			s.list[key] = fn
 			return { Disconnect = function() s.list[key] = nil end }
 		end
 		s.Once = s.Connect
-		function s:Fire(...) for _, fn in table.clone(s.list) do fn(...) end end
-		function s:Wait() return 0 end
+		function s:Fire(...)
+			local asleep = s.waiting
+			s.waiting = {}
+			for _, fn in table.clone(s.list) do fn(...) end
+			for _, thread in asleep do task.spawn(thread, ...) end
+		end
+		function s:Wait() table.insert(s.waiting, coroutine.running()) return coroutine.yield() end
 		return s
 	end
 	for _, name in { "Map", "Plots", "Shops", "Pedestrians" } do -- o lugar publicado sai da frente (só nesta sessão de teste)
@@ -108,13 +120,23 @@ SCREENS = r"""
 	Locale.Set("pt")
 	local screens = {}
 	local plainFire = Registry.Remotes.Event.FireClient
+	-- a câmera desta sessão é uma só: cada tela guarda a dela de um quadro para o outro
+	local function eyes(c, fn)
+		_G.Tela = c.tela
+		camera.CameraType, camera.FieldOfView, camera.CFrame = c.cam[1], c.cam[2], c.cam[3]
+		fn()
+		c.cam = { camera.CameraType, camera.FieldOfView, camera.CFrame }
+	end
 	Registry.Remotes.Event.FireClient = function(self, who, kind, data)
 		plainFire(self, who, kind, data)
 		local c = who.screen
 		if not c then return end
-		if kind == "RaceStart" then camera.CFrame = CFrame.lookAt(Vector3.new(500, 60, 90), Vector3.new(900, 0, 0)) end -- a câmera de antes, olhando para outro lado
-		c.heard:Fire(kind, HttpService:JSONDecode(HttpService:JSONEncode(data))) -- pela rede vai uma cópia
-		if kind == "RaceStart" then c.face = { camera.CFrame.LookVector.X, camera.CFrame.Position.X - at(who).X } end
+		eyes(c, function()
+			if kind == "RaceStart" then camera.CFrame = CFrame.lookAt(Vector3.new(500, 60, 90), Vector3.new(900, 0, 0)) end -- a câmera de antes, olhando para outro lado
+			c.told[kind] = clock
+			c.heard:Fire(kind, HttpService:JSONDecode(HttpService:JSONEncode(data))) -- pela rede vai uma cópia
+			if kind == "RaceStart" then c.face = { camera.CFrame.LookVector.X, camera.CFrame.Position.X - at(who).X } end
+		end)
 	end
 	local snapshot = { Wallet = 8000, Vault = 1250, VaultCap = 20000, Income = 32, House = 2, Fence = 1, Farm = 3, Treadmill = { Tier = 1, Level = 10, Bar = 10 }, Stamina = 2, Pistons = { Ferro = 1 },
 		Decoders = { Comum = 3, Raro = 1 }, Parts = 14, Blueprints = {}, Weapons = { Soco = 1, Chinelo = 2, TacoMadeira = 1 }, Escape = { Smoke = 2, Banana = 0, Skate = false }, Security = 3,
@@ -123,12 +145,19 @@ SCREENS = r"""
 	local function screen(p, o)
 		local gui, bag = Instance.new("Folder"), Instance.new("Folder")
 		gui.Name, gui.Parent = "Tela_" .. p.Name, game:GetService("StarterGui")
-		local c = { p = p, gui = gui, beat = signal(), heard = signal(), view = Vector2.new(o.w, o.h), asked = {}, toasts = {}, sounds = {}, binds = {}, bottom = 0, bottoms = 0, trail = {}, touch = o.touch == true }
+		local c = { p = p, gui = gui, beat = signal(), heard = signal(), view = Vector2.new(o.w, o.h), asked = {}, toasts = {}, sounds = {}, binds = {}, bottom = 0, bottoms = 0, trail = {}, touch = o.touch == true,
+			cam = { Enum.CameraType.Custom, 70, CFrame.lookAt(Vector3.new(0, 10, 0), Vector3.new(-10, 6, 0)) }, told = {}, steps = {}, ran = -math.huge }
 		p.WaitForChild = function(_, name) return if name == "Backpack" then bag else gui end
 		p.FindFirstChild = p.WaitForChild
 		p.FindFirstChildOfClass = function(_, class) return if class == "Backpack" then bag else nil end
 		p.CharacterAdded = signal()
 		p:SetAttribute("Tutorial", Config.Tutorial.Steps + 1)
+		-- os controles do Roblox (PlayerModule): um dublê que só conta se estão ligados
+		local keys = Instance.new("ModuleScript")
+		keys.Name = "PlayerModule"
+		keys.Source = "local keys = { On = true } function keys:Enable() keys.On = true end function keys:Disable() keys.On = false end return { GetControls = function() return keys end }"
+		keys.Parent = gui
+		c.keys = require(keys):GetControls()
 		local remotes = { Event = { OnClientEvent = c.heard }, Race = { FireServer = function(_, what, value)
 			table.insert(c.asked, what)
 			if what == "Dash" then Race.Push(p, value) else Race[what](p) end
@@ -141,9 +170,10 @@ SCREENS = r"""
 			Players = { LocalPlayer = p, GetPlayers = function() return table.clone(people) end, PlayerAdded = signal(), PlayerRemoving = signal(),
 				GetPlayerFromCharacter = function(_, m) for _, q in people do if q.Character == m then return q end end return nil end,
 				GetPlayerByUserId = function(_, id) for _, q in people do if q.UserId == id then return q end end return nil end },
-			GuiService = { ReducedMotionEnabled = false, SelectedObject = nil, GetGuiInset = function() return Vector2.new(0, 58) end, IsTenFootInterface = function() return false end, GetPropertyChangedSignal = function() return signal() end },
+			GuiService = { ReducedMotionEnabled = false, SelectedObject = nil, TouchControlsEnabled = true, GetGuiInset = function() return Vector2.new(0, 58) end, IsTenFootInterface = function() return false end, GetPropertyChangedSignal = function() return signal() end },
 			UserInputService = c.input,
-			RunService = { RenderStepped = signal(), Heartbeat = c.beat, PreSimulation = signal(), PreRender = signal(), IsClient = function() return true end, BindToRenderStep = function() end, UnbindFromRenderStep = function() end },
+			RunService = { RenderStepped = signal(), Heartbeat = c.beat, PreSimulation = signal(), PreRender = signal(), IsClient = function() return true end,
+				BindToRenderStep = function(_, name, order, fn) c.steps[name] = { order, fn } end, UnbindFromRenderStep = function(_, name) c.steps[name] = nil end },
 			ContextActionService = { BindActionAtPriority = function(_, name, fn, _, _, ...) c.binds[name] = { fn, { ... } } end, BindAction = function(_, name, fn) c.binds[name] = { fn, {} } end, UnbindAction = function(_, name) c.binds[name] = nil end },
 			ProximityPromptService = { Enabled = true, PromptTriggered = signal(), PromptButtonHoldBegan = signal(), PromptButtonHoldEnded = signal(), PromptShown = signal(), PromptHidden = signal() },
 			StarterGui = { SetCoreGuiEnabled = function() end },
@@ -200,6 +230,9 @@ SCREENS = r"""
 		c.FX.Now = c.Screen.Now
 		c.Screen.Start(function(px) c.bottom, c.bottoms = px, c.bottoms + 1 end)
 		c.FX.Start()
+		c.M, c.Scene = M, require(M.RaceScene)
+		c.Scene.Now = c.Screen.Now
+		if SCENES then c.Scene.Start() end
 		p.screen = c
 		table.insert(screens, c)
 		return c
@@ -247,9 +280,29 @@ SCREENS = r"""
 		_G.Tela = c.tela
 		for _, q in screens do if q ~= c then q.map.Parent = nil end end
 		c.map.Parent = Workspace
-		local eye = c.eye or if c.p.Character and c.p.Character.Parent then at(c.p) else Vector3.new(0, 10, 0)
-		camera.CFrame = CFrame.lookAt(eye + Vector3.new(14, 8, 0), eye)
-		c.beat:Fire(1 / 60)
+		eyes(c, function()
+			local CAMERA = Enum.RenderPriority.Camera.Value
+			local order = {}
+			for _, step in c.steps do table.insert(order, step) end
+			table.sort(order, function(a, b) return a[1] < b[1] end)
+			for _, step in order do if step[1] < CAMERA then step[2](1 / 60) end end
+			-- a câmera do Roblox, por alto: 14 studs atrás do boneco, olhando para onde ela já olhava
+			local body = c.p.Character
+			local eye = c.eye or if body and body.Parent then at(c.p) + Vector3.new(0, 1.5, 0) else Vector3.new(0, 10, 0)
+			if c.eye then
+				camera.CFrame = CFrame.lookAt(eye + Vector3.new(14, 8, 0), eye)
+			elseif camera.CameraType == Enum.CameraType.Custom then
+				camera.CFrame = CFrame.new(eye) * camera.CFrame.Rotation * CFrame.new(0, 0, 14)
+			end
+			for _, step in order do if step[1] >= CAMERA then step[2](1 / 60) end end
+			c.tela.RunService.RenderStepped:Fire(1 / 60)
+			c.beat:Fire(1 / 60)
+		end)
+	end
+	-- os bonecos desta sessão são um só para todas as telas: a cena de uma esconde o de quem está no palco dela
+	local function anyScene()
+		for _, c in screens do if c.Scene.On() then return true end end
+		return false
 	end
 	local function judge(c)
 		local v = read(c)
@@ -262,13 +315,24 @@ SCREENS = r"""
 		local big = (if v.Number then 1 else 0) + (if v.Big ~= "" then 1 else 0) + (if v.Card then 1 else 0)
 		if big > 1 then fail(c, "dois avisos grandes ao mesmo tempo") end
 		local racing = c.p:GetAttribute("Racing") == true
+		if racing or c.Scene.On() then c.ran = clock end
+		local free = clock - c.ran > Config.UI.Race.Back + 0.15 -- a corrida (e a cena dela) já acabou, e a espera curta também
 		for _, name in NAMES do
 			local on = c.gui[name].Enabled
-			if racing and on then fail(c, name .. " na frente de quem corre") end
-			if not racing and not on and not (name == "AvenidaClock" and v.Card and c.touch) then fail(c, name .. " não voltou") end
+			if (racing or c.Scene.On()) and on then fail(c, name .. " na frente de quem corre") end
+			if free and not on and not (name == "AvenidaClock" and v.Card and c.touch) then fail(c, name .. " não voltou") end
 		end
 		if c.gui.AvenidaRoute.Enabled then fail(c, "a rota, que estava escondida, apareceu") end
-		if (c.p:GetAttribute("HandsBusy") == true) ~= racing then fail(c, "as armas ficaram " .. (if racing then "soltas" else "presas")) end
+		local busy = c.p:GetAttribute("HandsBusy") == true
+		if racing and not busy or free and busy then fail(c, "as armas ficaram " .. (if racing then "soltas" else "presas")) end
+		-- fora de uma cena a pessoa anda, a câmera é a dela e o boneco aparece
+		if not c.Scene.On() then
+			local body = c.p.Character
+			if not c.keys.On or not c.tela.GuiService.TouchControlsEnabled or not c.tela.ProximityPromptService.Enabled then fail(c, "os controles ficaram presos") end
+			if c.cam[1] ~= Enum.CameraType.Custom then fail(c, "a câmera não voltou") end
+			if not anyScene() and body and body.Parent and body.Head.LocalTransparencyModifier ~= 0 then fail(c, "o boneco ficou escondido") end
+			if c.fx:FindFirstChild("CenaCorrida") then fail(c, "sobrou peça da cena na rua") end
+		end
 		for _, key in { "Sign", "Card", "Number", "Digits", "Start", "Finish", "Line", "Big" } do
 			local list = c.trail[key]
 			if not list then list = {} c.trail[key] = list end
@@ -316,6 +380,9 @@ SCREENS = r"""
 		return table.concat(list, " ")
 	end
 
+"""
+
+LAPS = r"""
 	---------------------------------------------------------------------
 	-- a primeira volta: em blocos
 	---------------------------------------------------------------------
@@ -479,6 +546,7 @@ SCREENS = r"""
 		if veloz:GetAttribute("RaceTime") and not r.first then r.first = { late.now.Finish, late.now.FinishSmall, RR.Watch(veloz:GetAttribute("RaceTime"), "pt"), (select(2, late.FX.Judge())) } end
 		if bia:GetAttribute("RaceTime") and not crossed then
 			crossed = true
+			run(clock + Config.UI.Race.Back + 0.2)
 			hold(0.35)
 			r.result = { phone.now.Digits, RR.Watch(bia:GetAttribute("RaceTime"), "pt"), phone.now.Under, phone.now.Extra, phone.now.Color, phone.gui.AvenidaHud.Enabled, bia:GetAttribute("HandsBusy") == nil, phone.now.Finish }
 			shot("cel_resultado", phone)
@@ -563,10 +631,10 @@ SCREENS = r"""
 	zeca.Character = bones:Clone()
 	zeca.Character.Parent = Workspace
 	old:Destroy()
-	run(clock + 0.3)
+	run(clock + 0.6)
 	r.died = { zeca:GetAttribute("Racing") == nil, pc.gui.AvenidaHud.Enabled, zeca:GetAttribute("HandsBusy") == nil, pc.now.Big == "" and pc.now.Digits == nil }
 	Race.Leave(bia)
-	run(clock + 0.2)
+	run(clock + 0.6)
 	r.quit = { phone.gui.AvenidaHud.Enabled, bia:GetAttribute("HandsBusy") == nil, phone.now.Digits == nil }
 	veloz.stop = C.To - 12
 	run(start + RR.Long())
@@ -597,7 +665,167 @@ end, debug.traceback)
 r.serverErr = if ok then false else tostring(err)
 """
 
+SCENES = r"""
+	---------------------------------------------------------------------
+	-- as cenas: uma corrida curta com três pessoas, e outra com quem corre sozinho
+	---------------------------------------------------------------------
+	local RaceCut, SceneClips = require(Shared.RaceCut), require(Shared.RaceClips)
+	local F = Config.FX.Race
+	Race.Step(clock)
+	-- o que uma cena prende e tem de devolver, agora, nesta tela
+	local function state(c)
+		local body = c.p.Character
+		local cinema = c.gui:FindFirstChild("AvenidaCinema")
+		local stage = c.fx:FindFirstChild("CenaCorrida")
+		return {
+			On = c.Scene.On() or "", Type = c.cam[1].Name, Keys = c.keys.On, Touch = c.tela.GuiService.TouchControlsEnabled, Prompts = c.tela.ProximityPromptService.Enabled,
+			Body = body.Head.LocalTransparencyModifier, Shadow = body.Head.CastShadow, Hud = c.gui.AvenidaHud.Enabled, Stage = stage ~= nil, Lens = c.cam[2],
+			Skip = cinema ~= nil and cinema:FindFirstChild("Skip") ~= nil, Statue = stage ~= nil and stage:FindFirstChild("Statue") ~= nil,
+			Look = { c.cam[3].LookVector.X, c.cam[3].LookVector.Z }, At = { c.cam[3].Position.X, c.cam[3].Position.Y, c.cam[3].Position.Z },
+			Over = c.gui.AvenidaRace.DisplayOrder > Config.Cutscenes.DisplayOrder,
+		}
+	end
+	local function back(c) -- tudo de volta?
+		local s = state(c)
+		return s.On == "" and s.Type == "Custom" and s.Keys and s.Touch and s.Prompts and s.Body == 0 and s.Shadow and s.Hud and not s.Stage and s.Lens == 70 and not s.Over
+			and c.p:GetAttribute("HandsBusy") == nil and s.Look[1] < -0.9, s
+	end
+	local function skip(c) press[c.gui.AvenidaCinema.Skip]() end
+	local start = nextStart()
+	local go = RR.Go(start)
+	local bia, zeca, leo = person("Bia_Relampago", 10), person("Zeca_Pipoca", 10), person("Leo_Foguete", 10)
+	local phone, pc, third = screen(bia, { w = 812, h = 375, touch = true }), screen(zeca, { w = 1280, h = 720 }), screen(leo, { w = 1280, h = 720 })
+	run(start - 30)
+	for _, p in { bia, zeca, leo } do Race.Join(p) end
+	run(go + 0.2)
+	-- a Bia na frente, o Zeca e o Leo atrás
+	for i, p in { bia, zeca, leo } do
+		p.legs = 1
+		p.stop = C.To - 9
+	end
+	zeca.legs, leo.legs = 0.9, 0.82
+	local seen = {}
+	local function until_(c, kind, limit) -- anda até o aviso chegar nesta tela
+		c.told[kind] = nil
+		local to = clock + limit
+		while clock < to and not c.told[kind] do run(clock + 0.1) end
+		return c.told[kind]
+	end
+
+	-- a chegada: só na tela de quem cruza
+	local crossed = until_(phone, "RaceFinish", 80)
+	r.finish = { first = state(phone), others = { state(pc).On, state(third).On }, card = { phone.now.Digits, RR.Watch(bia:GetAttribute("RaceTime"), "pt") } }
+	local stage = phone.fx.CenaCorrida
+	local function tape() -- até onde vai a ponta de cada metade, e quanto dela sobrou
+		local list = {}
+		for _, d in stage:GetChildren() do if d.Name == "FitaD" and d.Size.Y > 0.9 then table.insert(list, { d.CFrame:PointToWorldSpace(Vector3.new(-d.Size.X / 2, 0, 0)).X - C.To, d.Size.X }) end end
+		return list[1]
+	end
+	local head = {}
+	local function look() table.insert(head, { stage.Statue.Head.Position.X, stage.Statue.Head.Position.Y, tape(), clock - crossed }) end
+	look()
+	run(crossed + 0.4) look()
+	r.finish.bits = #stage:GetChildren()
+	shot("cel_chegada", phone)
+	run(crossed + 0.6) look()
+	r.finish.burst = { #stage:GetChildren(), phone.gui.AvenidaCinema.Flash.BackgroundTransparency, heard_(phone, "Boing") }
+	run(crossed + 1.1) look()
+	r.finish.head, r.finish.cam, r.finish.pigeon = head, state(phone), 0
+	for _, d in phone.fx:GetDescendants() do if d.Name == "Flash" and d:IsA("BasePart") then r.finish.pigeon = d.Position.Y end end
+	run(crossed + F.Finish.Time + 0.7)
+	r.finish.back, r.finish.last = back(phone)
+	hold(0.5)
+	r.finish.gui = phone.gui:FindFirstChild("AvenidaCinema") == nil
+
+	-- o PULAR: devolve tudo na hora. A Bia, parada na chegada, não aparece no meio da cena do Zeca (e volta depois)
+	bia.Character:PivotTo(CFrame.new(C.To - 12, at(bia).Y, 0))
+	until_(pc, "RaceFinish", 30)
+	r.skip = { state(pc).On, bia.Character.Head.LocalTransparencyModifier }
+	skip(pc)
+	run(clock + 0.1)
+	r.skip[3], r.skip[4], r.skip[5] = state(pc).On, state(pc).Type, state(pc).Keys
+	run(clock + 0.5)
+	r.skip[6], r.skip[7] = back(pc)
+	r.skip[8] = bia.Character.Head.LocalTransparencyModifier
+
+	-- a pessoa cai no meio da cena: o corpo novo já nasce solto
+	until_(third, "RaceFinish", 30)
+	r.fall = { state(third).On }
+	local old = leo.Character
+	leo.Character = bones:Clone()
+	leo.Character.Parent = Workspace
+	leo.Character:PivotTo(CFrame.new(C.To - 9, TOP + 3, 0))
+	old:Destroy()
+	run(clock + 0.7)
+	r.fall[2], r.fall[3] = back(third)
+	run(start + RR.Long() + 1)
+
+	-- a segunda volta, sozinho: menos movimento não tem cena; um erro no meio devolve tudo
+	start = nextStart()
+	go = RR.Go(start)
+	bia:SetAttribute("LessMotion", true)
+	run(start - 30)
+	Race.Join(bia)
+	run(go + 0.2)
+	bia.legs, bia.stop = 1, C.To - 9
+	until_(phone, "RaceFinish", 80)
+	r.still = { state(phone).On, state(phone).Type, phone.gui:FindFirstChild("AvenidaCinema") == nil, phone.now.Digits == RR.Watch(bia:GetAttribute("RaceTime"), "pt") }
+	run(start + RR.Long() + 1)
+	bia:SetAttribute("LessMotion", nil)
+	start = nextStart()
+	go = RR.Go(start)
+	run(start - 30)
+	Race.Join(bia)
+	run(go + 0.2)
+	local plain = RaceCut.Chest
+	bia.legs, bia.stop = 1, C.To - 9
+	until_(phone, "RaceFinish", 80)
+	r.broken = { state(phone).On }
+	RaceCut.Chest = function() error("de propósito", 0) end
+	run(clock + 0.7)
+	RaceCut.Chest = plain
+	r.broken[2], r.broken[3] = back(phone)
+	run(start + RR.Long() + 1)
+	r.wrong, r.frames = wrong, frames
+end, debug.traceback)
+r.serverErr = if ok then false else tostring(err)
+"""
+
 OURS = ("[Race", "[Hud]", "[UIKit]", "[FX]", "[Swaps]", "[WeaponBar]", "[AttackInput]", *corrida_check.OURS)
+
+
+def check_scenes(result):
+    lines, bad = [], 0
+
+    def row(ok, text, got=None):
+        nonlocal bad
+        bad += 0 if ok else 1
+        lines.append(("ok    " if ok else "FALHOU ") + text + ("" if ok or got is None else f" (veio {json.dumps(got, ensure_ascii=False)[:1200]})"))
+
+    r = result["r"]
+    if r.get("serverErr"):
+        row(False, "a conferência das cenas não terminou: " + r["serverErr"])
+        row(not r.get("wrong"), "", r.get("wrong"))
+        return lines, bad
+    row(not r["wrong"], f"cenas, em {r['frames']} quadros: fora delas a pessoa anda, a câmera é a dela, o boneco aparece e não sobra peça na rua", r["wrong"])
+    f = r["finish"]
+    s = f["first"]
+    row(s["On"] == "Finish" and s["Type"] == "Scriptable" and s["Skip"] and s["Statue"] and s["Over"] and f["others"] == ["", ""], "a chegada começa só na tela de quem cruzou, com o PULAR, e o resultado fica por cima das faixas", f)
+    row(not s["Keys"] and not s["Touch"] and not s["Prompts"] and s["Body"] == 1 and not s["Shadow"] and not s["Hud"], "enquanto ela passa, o boneco de verdade fica parado e escondido, e o resto da tela também", s)
+    row(f["card"][0] == f["card"][1], f"o tempo no alto é o do servidor ({f['card'][0]})", f["card"])
+    h = f["head"]
+    row(all(a[0] > b[0] for a, b in zip(h, h[1:])) and h[0][0] - h[-1][0] < 9, "o corpo passa a linha em câmera lenta, sempre para a frente", h)
+    row(abs(h[0][2][0]) < 0.3 and h[1][2][0] < -1.6 and h[1][2][1] > 25 and h[3][2][1] < 14, "a fita estica no peito e, quando arrebenta, cada metade encolhe para a perna do pórtico", h)
+    row(f["burst"][0] - f["bits"] == 34 and f["burst"][1] < 0.95 and f["burst"][2] == 1, "na hora do rasgo: o confete, o clarão da foto e o som, uma vez", [f["bits"], f["burst"]])
+    c = f["cam"]
+    row(c["At"][0] < 60 and c["Look"][0] > 0.8 and f["pigeon"] > 1, "a câmera abre para trás, de frente para o pórtico, com o pombo do lado", [c, f["pigeon"]])
+    row(f["back"] and f["gui"], "depois de 1,4 s: a câmera atrás dele, olhando para onde olhava, os controles, o boneco e a tela de volta", [f["last"], f["gui"]])
+    k = r["skip"]
+    row(k[0] == "Finish" and k[1] == 1 and k[2:5] == ["", "Custom", True] and k[5] and k[7] == 0, "o PULAR devolve tudo na hora; quem estava parado no meio do palco só some durante a cena", k)
+    row(r["fall"][0] == "Finish" and r["fall"][1], "quem cai no meio da cena acorda com tudo solto", r["fall"])
+    row(r["still"] == ["", "Custom", True, True], "com menos movimento não tem cena: só o resultado", r["still"])
+    row(r["broken"][0] == "Finish" and r["broken"][1], "um erro no meio da cena também devolve tudo", r["broken"])
+    return lines, bad
 
 
 def check(result):
@@ -667,26 +895,31 @@ def check(result):
 
 
 def main():
-    script = build_script()
+    parts = [p for p in PARTS if f"--{p}" in sys.argv] or PARTS
+    scripts = {p: build_script(p) for p in parts}
     if "--script" in sys.argv:
-        print(script)
+        print("\n".join(scripts.values()))
         return 0
-    lines, over = game_check.sized([("da tela da corrida", script)])
+    lines, over = game_check.sized([(f"da tela da corrida ({p})", scripts[p]) for p in parts])
     print("\n".join(lines))
     if over:
         return 1
-    result = game_check.run_one("da tela da corrida", script, "240s")
-    if result is None:
-        return 1
+    total, bad, shots = 0, 0, {}
+    for part in parts:
+        result = game_check.run_one(f"da tela da corrida ({part})", scripts[part], "240s")
+        if result is None:
+            return 1
+        shots.update(result["shots"])
+        lines, failed = (check if part == "contas" else check_scenes)(result)
+        # o erro de propósito da última volta das cenas é o único que pode aparecer no Output
+        errors = [x for x in result["logs"] if (x["kind"] == "MessageError" or any(t in x["text"] for t in OURS)) and "de propósito" not in x["text"]]
+        print("\n".join(lines))
+        print(("ok    " if not errors else "FALHOU ") + f"o Output fica sem erro nem aviso do jogo ({len(result['logs'])} linhas) " + "; ".join(x["text"][:300] for x in errors[:5]))
+        total, bad = total + len(lines) + 1, bad + failed + (1 if errors else 0)
     if "--dump" in sys.argv:
         with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
-            json.dump({"shots": result["shots"]}, f, ensure_ascii=False)
-    lines, bad = check(result)
-    errors = [x for x in result["logs"] if x["kind"] == "MessageError" or any(t in x["text"] for t in OURS)]
-    print("\n".join(lines))
-    print(("ok    " if not errors else "FALHOU ") + f"o Output fica sem erro nem aviso do jogo ({len(result['logs'])} linhas) " + "; ".join(x["text"][:300] for x in errors[:5]))
-    bad += 1 if errors else 0
-    print(f"\n{len(lines) + 1 - bad} ok, {bad} falharam")
+            json.dump({"shots": shots}, f, ensure_ascii=False)
+    print(f"\n{total - bad} ok, {bad} falharam")
     return 1 if bad else 0
 
 

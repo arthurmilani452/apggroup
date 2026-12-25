@@ -29,7 +29,7 @@ def _read(*path):
 
 
 CONFIG = _read("src", "ReplicatedStorage", "Shared", "Config.luau")
-SCREEN = _read("src", "StarterPlayer", "StarterPlayerScripts", "RaceFX.luau")
+KIT = _read("src", "StarterPlayer", "StarterPlayerScripts", "RaceKit.luau")
 
 
 def _block(name):
@@ -172,21 +172,34 @@ def test_the_panel_and_the_fan_are_where_blender_drew_them():
         assert row["spin_axes"]["Helice"]["point"] == pytest.approx(fan, abs=0.01), name
 
 
-def test_the_judge_moves_like_blender_drew_it():
-    """As juntas e as poses da capivara no RaceFX são as do art/blender/Corrida.py."""
+@pytest.mark.parametrize("name, joints, poses, names", [
+    ("CapivaraJuiza", "JUNTAS", "POSES", {"Wait": "esperando", "3": "tres", "2": "dois", "1": "um", "0": "ja", "Cheer": "comemorando"}),
+    ("PomboFotografo", "JUNTAS_POMBO", "POSES_POMBO", {"Wait": "esperando", "Aim": "mirando", "Click": "clique", "Cheer": "comemorando"}),
+])
+def test_the_animals_move_like_blender_drew_them(name, joints, poses, names):
+    """As juntas e as poses da capivara e do pombo no RaceKit são as do art/blender/Corrida.py."""
     art = ast.parse(_read("art", "blender", "Corrida.py"))
     drawn = {n.targets[0].id: n.value for n in art.body if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)}
-    joints, poses = ast.literal_eval(drawn["JUNTAS"]), ast.literal_eval(drawn["POSES"])
-    text = re.search(r"local JOINTS = \{\n(.*?)\n\}\n", SCREEN, re.S).group(1)
+    joints, poses = ast.literal_eval(drawn[joints]), ast.literal_eval(drawn[poses])
+    figure = re.search(rf"\n\t{name} = \{{\n(\t\tJoints = .*?)\n\t\}},\n", KIT, re.S).group(1)
+    text = re.search(r"Joints = \{\n(.*?)\n\t\t\}", figure, re.S).group(1)
     mine = {n: (None if h == "nil" else h.strip('"'), tuple(float(v) for v in p.split(","))) for n, h, p in re.findall(r'\{ "(\w+)", (nil|"\w+"), Vector3\.new\(([^)]+)\) \}', text)}
     assert mine == {k: (h, tuple(float(v) for v in p)) for k, (h, p) in joints.items()}
     order = list(mine)
     assert all(h is None or order.index(h) < order.index(k) for k, (h, _) in mine.items())  # quem segura vem antes
-    text = re.search(r"local POSES: [^\n]+ = \{\n(.*?)\n\}\n", SCREEN, re.S).group(1)
-    names = {"Wait": "esperando", "3": "tres", "2": "dois", "1": "um", "0": "ja", "Cheer": "comemorando"}
+    text = re.search(r"Poses = \{\n(.*?)\n\t\t\}", figure, re.S).group(1)
     found = {}
-    for key, body in re.findall(r'\n?\t\[?"?(\w+)"?\]? = \{(.*?)\n?\t?\},(?=\n\t\[?"?\w+"?\]? = \{|\Z)', text, re.S):
+    for key, body in re.findall(r'\n?\t\t\t\[?"?(\w+)"?\]? = \{(.*?)\n?(?:\t\t\t)?\},(?=\n\t\t\t\[?"?\w+"?\]? = \{|\Z)', text, re.S):
         found[key] = {k: tuple(float(v) for v in p.split(",")) for k, p in re.findall(r"(\w+) = \{ ([-\d., ]+) \}", body)}
         rise = re.search(r"Rise = ([\d.]+)", body)
         assert float(rise.group(1) if rise else 0) == poses[names[key]].get("Sobe", 0), key
     assert {names[k]: v for k, v in found.items()} == {k: {j: tuple(float(a) for a in v) for j, v in p.items() if j != "Sobe"} for k, p in poses.items()}
+
+
+def test_the_tape_goes_from_leg_to_leg():
+    """A cena da chegada estica a fita que o Blender desenhou: cada metade presa na perna do pórtico, uma encostada na outra no meio da pista."""
+    row, finish = rows()["FitaChegada"], re.search(r"\bFinish = \{(.*)", LOOK, re.S).group(1)
+    half, post = _number(finish, "Half"), _number(finish, "Post")
+    for name, side in (("FitaE", -1), ("FitaD", 1)):
+        assert row["spin_axes"][name]["point"] == pytest.approx((side * half, post, 0), abs=0.01), name
+    assert row["max"][0] == pytest.approx(half, abs=0.05) and rows()["PorticoChegada"]["max"][0] > half > ARCH["Inside"]

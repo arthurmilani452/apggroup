@@ -3513,6 +3513,7 @@ Config.UI.Race = {
 	Dash = { Early = 3, Size = 104, NameH = 26, Icon = 0.84, Keys = { "Space", "ButtonA" } },
 	Hide = { "AvenidaHud", "AvenidaClock", "AvenidaRoute", "AvenidaTutorial" }, -- as telas que somem durante a corrida
 	PhoneH = 38, -- a linha da corrida em cima dos golpes, no celular do jogo
+	Back = 0.35, -- a corrida da pessoa acabou: quanto o resto da tela ainda espera para voltar (s). A cena da chegada começa antes disso
 }
 -- A corrida no mundo (StarterPlayerScripts/RaceFX): tudo montado na tela de cada um, só enquanto a corrida vale
 Config.FX.Race = {
@@ -3523,8 +3524,29 @@ Config.FX.Race = {
 	Sway = 0.07, -- o balanço enquanto enche (rad)
 	Sign = { Tap = 5, Flap = 19, Wing = 0.5, Foot = 0.3, Button = 0.3 }, -- a placa da praça: o pé bate no último minuto; as asas, nos 10 s finais
 	-- a capivara juíza: do lado da pista (Side), Start studs na frente de quem larga e, Stay segundos depois do começo, na chegada; Cheer = a festa por quem chega
-	Judge = { Side = 20.6, Start = 7, Finish = 3, Stay = 23, Cheer = 2.4, Down = 0.8, Quick = 15 },
+	Judge = { Side = 20.6, Start = 7, Finish = 3, Stay = 23, Cheer = 2.4, Down = 0.8, Quick = 15, Hop = 0.9 },
 	Bottle = { Ring = 3, Drops = 7, Blue = { 74, 168, 255 }, Glow = { 80, 249, 148 } }, -- a garrafinha: a rodela no chão e as gotas quando se pega
+	-- o pombo fotógrafo: do outro lado da chegada, Ahead studs depois da linha. Click = quanto dura o clique; Cheer = até quando ele pula depois da foto
+	Pigeon = { Ahead = 9, Side = 17.5, Click = 0.25, Cheer = 1.9, Hop = 0.6, Range = 30, Flash = { Color = { 255, 250, 232 }, Brightness = 9, Time = 0.3 } },
+	-- A CENA DA CHEGADA (RaceScene; as contas no Shared/RaceCut), em segundos e studs. A fita arrebenta no Snap, e a foto do pombo sai junto.
+	-- Push e Free = quanto o peito anda por segundo empurrando a fita e depois dela; Chest = do meio do corpo até o peito; Half e Post = o tamanho de
+	-- cada metade da fita e a altura dela na perna do pórtico, e Lift = quanto o peito levanta o meio dela; Shrink e Whip = quanto cada metade encolhe e
+	-- chicoteia; Hide = quem está parado nesta faixa da rua some só durante a cena; White = o clarão branco na tela { quanto cobre, quanto dura };
+	-- Slow = até quando o corpo de verdade ainda anda para a frente, freando (quem vem atrás não bate nele)
+	Finish = {
+		Time = 1.4, Snap = 0.5, Push = 5.2, Free = 7.5, Chest = 0.85, Half = 25.25, Post = 3, Lift = 0.7, Slow = 0.45, Shrink = 0.62, Whip = 0.5, Hide = 9, White = { 0.45, 0.3 },
+		-- a câmera: { segundo, olho x y z, alvo x y z, lente }; o x é contado da linha, para o lado de onde se vem. De perto do peito para longe, até
+		-- caberem o painel com o tempo, a capivara e o pombo
+		Eye = {
+			{ 0, -9.2, 2.5, 4.6, -0.4, 3.5, 0, 50 },
+			{ 0.5, -10.6, 2.3, 4.2, -2.6, 3.5, 0, 48 },
+			{ 1.05, -29.5, 3.2, 5, -2.6, 10.9, -1.4, 60 },
+			{ 1.4, -31, 3.4, 5.2, -2.4, 11.5, -1.6, 60 },
+		},
+		-- o confete que sai do rasgo: quantos (gráficos baixos: Low), o tamanho, a velocidade para os lados, a de subir, a queda, o quanto o tempo corre
+		-- devagar (Slow) e as cores
+		Bits = { Count = 34, Low = 12, Size = { 0.34, 0.5, 0.06 }, Side = 17, Up = { 9, 20 }, Fall = 26, Slow = 0.75, Colors = { { 236, 58, 62 }, { 255, 252, 244 }, { 255, 214, 40 }, { 34, 178, 88 }, { 36, 104, 232 } } },
+	},
 }
 
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador

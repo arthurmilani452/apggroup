@@ -8,6 +8,7 @@
 	  • Correndo: o próprio tempo no alto e, embaixo, pequeno, o tempo a bater. Nos 15 segundos finais do limite, vermelho e para trás
 	  • Chegou: o número para no tempo que o servidor marcou e vira o resultado (o lugar, o dinheiro e, se for, o recorde); some sozinho
 	Enquanto a pessoa corre, o resto da tela some (Config.UI.Race.Hide), e volta por qualquer motivo que a corrida dela acabe.
+	As cenas são do RaceScene: ele põe em RaceScreen.After[aviso] o que tem de vir depois da parte daqui (na largada, a câmera já virada para a rua).
 	  RaceScreen.Start(onBottom)  - monta e liga tudo; onBottom(px) = até onde o cronômetro desce (os avisos do alto ficam embaixo dele)
 	  RaceScreen.Step(now)        - um passo (o quadro chama; a conferência também)
 	  RaceScreen.Now()            - a hora do servidor (a conferência troca)
@@ -39,6 +40,8 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local RaceScreen = {}
 
+RaceScreen.After = {} :: { [string]: (any) -> () } -- por nome do aviso do servidor (RaceStart, RaceFinish, RacePodium)
+
 local R = Config.UI.Race
 local W, K, D = R.Watch, R.Count, R.Dash
 local C = UI.Colors
@@ -69,6 +72,7 @@ local pushed, freed = false, false
 local bound = false -- as teclas da arrancada estão presas
 local hidden: { [ScreenGui]: boolean } = {}
 local curtained = false -- o resto da tela está guardado (e as armas também)
+local ranAt = -math.huge -- a última hora em que ele estava correndo
 local cornerOff = false
 
 function RaceScreen.Now(): number
@@ -500,7 +504,10 @@ function RaceScreen.Step(now: number)
 		end
 	end
 	paintCard(shown)
-	curtain(racing) -- depois do cartão: ele devolve o relógio do canto, e quem larga já o guarda
+	if racing then
+		ranAt = now
+	end
+	curtain(racing or now - ranAt < R.Back) -- depois do cartão: ele devolve o relógio do canto, e quem larga já o guarda
 	paintCount(shown, now, go)
 	paintWatch(shown, now, racing)
 	local open = pushable(now)
@@ -519,6 +526,13 @@ local function face()
 	if root and camera and camera.CameraType == Enum.CameraType.Custom then
 		local head = root.Position + Vector3.new(0, 1.5, 0)
 		camera.CFrame = CFrame.lookAt(head + AIM, head)
+	end
+end
+
+-- o resultado em cima das faixas pretas de uma cena (on), ou no lugar de sempre
+function RaceScreen.Lift(on: boolean)
+	if gui then
+		gui.DisplayOrder = if on then Config.Cutscenes.DisplayOrder + 1 else R.Order
 	end
 end
 
@@ -589,9 +603,15 @@ function RaceScreen.Start(bottomChanged: ((number) -> ())?)
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	remote = remotes:WaitForChild("Race") :: RemoteEvent
 	remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
-		local fn = heard[kind]
-		if fn and type(data) == "table" then
+		if type(data) ~= "table" then
+			return
+		end
+		local fn, after = heard[kind], RaceScreen.After[kind]
+		if fn then
 			fn(data)
+		end
+		if after then
+			task.spawn(after, data) -- uma cena que falha não leva a tela junto
 		end
 	end)
 	UserInputService.InputBegan:Connect(function(input, taken)
