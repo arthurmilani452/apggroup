@@ -28,6 +28,7 @@ STEP = 1e-3
 LIFT = 2e-3
 # rótulos que as âncoras deixam translúcidos (Alpha_<Rótulo>): dá para ver através
 SEE_THROUGH = {"Vidro", "Agua", "Jato", "Rede", "Holo", "Feixe", "Seta"}
+SEE_THROUGH |= {"Bulbo", "Bolha"}  # o trem do Deserto (builder/trem.py): a lâmpada, com o fio dentro, e a bolha do nariz do condutor
 
 # materiais que não escondem nada: o vidro e o campo de força deixam ver, e nenhum dos três segura a luz. A face encostada no globo
 # aceso de um poste não se vê, mas sem ela o sol passava e abria um risco claro no meio da sombra
