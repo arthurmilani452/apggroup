@@ -30,7 +30,12 @@ X0, ZL = MAP["AvenueStartX"], MAP["ZoneLength"]
 VIEW_RADIUS = 300  # a vista do celular (o test_swap_triangle_budget)
 # a praça e o meio de cada zona: as vistas das cotas (a regra E3 da parte E contava do centro de cada zona). O teto de verdade, do pior
 # ponto da avenida, é o do test_builder.test_swap_triangle_budget; mudar estas vistas sorteia o gramado de novo, então elas ficam
-VIEWS = {0: (0.0, 0.0), **{n: (X0 + (n - 0.5) * ZL, 0.0) for n in range(1, MAP["ZoneCount"] + 1)}}
+def views(zl):
+    """As vistas das cotas com zonas de `zl` studs (o estica.planta_velha monta as de antes)."""
+    return {0: (0.0, 0.0), **{n: (X0 + (n - 0.5) * zl, 0.0) for n in range(1, MAP["ZoneCount"] + 1)}}
+
+
+VIEWS = views(ZL)
 
 # o que cada modelo custa no orçamento: triângulos (o do models.json; o test_lawn_scatter confere que são os mesmos)
 # e peças em blocos (a Anchor, a Hitbox, o tronco e as copas; ver as funções abaixo)
@@ -70,10 +75,12 @@ GAP = 0.8  # folga entre duas peças do gramado
 TREE_APART = {"same": 16.0, "other": 9.0}  # distância mínima entre árvores do mesmo tipo e de tipos diferentes
 TRIES = 3000
 
-# a barreira do fim da zona 5 (x = 1045, 14 de altura): dois jogadores, um em cima do outro, subiam num tronco a 4 ou 5 studs dela e
-# pulavam para a zona 6. Nenhuma árvore do gramado fica a menos de BARRIER_CLEAR dela do lado da zona 5 (static_blocked com tree=True)
-BARRIER_X = X0 + 5 * ZL
+# a barreira do fim da zona 6 (x = 1485, 14 de altura): dois jogadores, um em cima do outro, subiam num tronco a 4 ou 5 studs dela e
+# pulavam para a zona fechada. Nenhuma árvore fica a menos de BARRIER_CLEAR dela do lado da zona aberta (static_blocked com tree=True; na planta
+# de antes, em que o gramado é sorteado, ela ainda está no fim da zona 5: nada muda de lugar)
+BARRIER_X = X0 + MAP["ActiveZones"] * ZL
 BARRIER_CLEAR = 15.0
+STREET = 37.0  # |z| até onde vai a rua: a pista, a calçada (até 34,95) e a frente das lojas (a partir de 35), com 2 de folga
 
 BLOSSOMS = [(255, 150, 200), (250, 240, 245), (255, 205, 130), (205, 170, 255)]  # a copa da árvore florida: rosa, branca, pêssego, lilás
 BARK = (112, 78, 50)
@@ -185,11 +192,11 @@ def _rect_dist(x, z, cx, cz, hx, hz):
 def static_blocked(x, z, r, tree=False):
     """O que o mapa guarda sem sorteio (as lojas, a avenida, a praça, os terrenos das bases e os caminhos deles), para o pé de raio
     r em (x, z): True se não pode ficar. Os gramados também conferem o que o bioma deles já pôs (o Placer e o Keepout). tree: o pé é o
-    de uma árvore (o tronco colide), que também não fica perto da barreira do fim da zona 5 (BARRIER_CLEAR, do lado da zona 5)."""
+    de uma árvore (o tronco colide), que também não fica perto da barreira (BARRIER_CLEAR, do lado da zona aberta)."""
     import shops
     if tree and BARRIER_X - BARRIER_CLEAR - r < x < BARRIER_X:
         return True
-    if x > X0 - 8 and abs(z) < MAP["AvenueWidth"] / 2 + 8 + r:  # a pista, as calçadas e a boca da avenida
+    if x > X0 - 8 and abs(z) < STREET + r:  # a pista, as calçadas e a boca da avenida
         return True
     if math.hypot(x, z) < MAP["PlazaRadius"] + 2 + r:
         return True
@@ -262,7 +269,7 @@ def place(parent, name, x, z, ry, s, y0=FLOOR, leaf=None, holder=None):
 def eligible(x, z, kind, s):
     """Se uma árvore redonda do decor.tree pode ser trocada: de gramado (as bases e as zonas 1 e 5, dentro dos muros, a 30 ou mais da avenida),
     sem pinheiro e sem a árvore da casa na árvore (s >= 2)."""
-    return not (kind == "pine" or s >= 2.0 or abs(z) < 30 or abs(z) > 255 or not -255 < x < 1700 or site_of(x, z) is None)
+    return not (kind == "pine" or s >= 2.0 or abs(z) < 30 or abs(z) > 255 or not -255 < x < 1700 or site_of(x, z) is None)  # (na planta de antes)
 
 
 def variant_for(x, z, kind, s):
@@ -404,9 +411,14 @@ def free_area(boxes, own):
     return out
 
 
-# onde cada gramado sorteia: as bases a oeste da avenida (dentro dos muros), as zonas 1 e 5 (atrás das calçadas, |z| de 28 a 245)
-SITE_BOUNDS = {
-    "bases": (-254.0, X0 - 5.0, -254.0, 254.0),
-    "zona1": (X0 + 4.0, X0 + ZL - 4.0, -245.0, 245.0),
-    "zona5": (X0 + 4 * ZL + 4.0, X0 + 5 * ZL - 4.0, -245.0, 245.0),
-}
+def site_bounds(zl, far):
+    """Onde cada gramado sorteia: as bases a oeste da avenida (dentro dos muros), as zonas 1 e 5 (atrás das calçadas, até |z| = far), com
+    zonas de `zl` studs (o estica.planta_velha monta as de antes: é nelas que o gramado sorteia)."""
+    return {
+        "bases": (-254.0, X0 - 5.0, -254.0, 254.0),
+        "zona1": (X0 + 4.0, X0 + zl - 4.0, -far, far),
+        "zona5": (X0 + 4 * zl + 4.0, X0 + 5 * zl - 4.0, -far, far),
+    }
+
+
+SITE_BOUNDS = site_bounds(ZL, 256.0)

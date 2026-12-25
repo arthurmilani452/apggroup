@@ -25,9 +25,19 @@ return function(t)
 	t.check(not S.Fresh(nil), "sem save, a velocidade de sempre")
 	t.check(S.Fresh({}), "save sem os campos = jogador novo")
 
+	-- o último passo: qualquer arma serve, e depois de algumas entregas ele acaba sozinho (senão a polícia nunca viria atrás de quem pula o Chinelo)
+	local function armed(weapons, delivered)
+		return S.Armed({ Tutorial = 5, Weapons = weapons, Stats = { Delivered = delivered or 1 } })
+	end
+	t.check(not armed({ Soco = 1 }), "só o soco: ainda falta comprar")
+	t.check(armed({ Soco = 1, Chinelo = 1 }) and armed({ Soco = 1, TacoMadeira = 1 }), "o Chinelo ou qualquer outra")
+	t.check(not armed({ Soco = 1, Inventada = 1 }), "arma que não existe não conta")
+	t.check(not armed({ Soco = 1 }, T.Enough - 1) and armed({ Soco = 1 }, T.Enough), "na entrega Enough o passo acaba")
+	t.check(not S.Armed(nil) and not S.Armed({}) and not S.Armed(7), "save estranho não termina nada")
+
 	-- a velocidade: sobe até a do começo, nunca diminui a de ninguém, e volta a ser a da esteira
 	t.eq(S.Speed(F.WalkSpeed(0), save(0)), C.Speed)
-	t.eq(S.Speed(F.WalkSpeed(80), save(0)), 32, "quem já corre mais continua correndo mais")
+	t.eq(S.Speed(F.WalkSpeed(80), save(0)), 48, "quem já corre mais continua correndo mais")
 	t.eq(S.Speed(F.WalkSpeed(0), save(4, 1)), 16, "depois da entrega, a de sempre")
 	t.eq(S.Speed(F.WalkSpeed(0), nil), 16)
 	t.check(C.Speed > F.WalkSpeed(40) and C.Speed < F.WalkSpeed(Config.Treadmill.MaxLevel), "um gosto da esteira boa, sem passar da melhor")

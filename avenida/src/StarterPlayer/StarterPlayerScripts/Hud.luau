@@ -17,6 +17,7 @@
 	  Hud.Ledge()           - (px) onde acaba a pilha do meio de baixo
 	  Hud.Place()           - põe tudo no lugar (a tela mudou de tamanho)
 	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
+	  Hud.News(sim)         - o "!" da Base também acende com uma mala destrancada em casa (Malas)
 	  Hud.Stacked()         - os botões grandes estão um embaixo do outro (tela deitada) ou lado a lado
 	  Hud.CenterTop()       - onde começa o topo do meio (com o celular em pé, embaixo dos botões)
 	  Hud.SetStockHidden(b) - com o malote na mão as lojas somem do canto
@@ -28,6 +29,7 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -67,6 +69,7 @@ local COUNTERS = { "Comum", "Raro", "Epico", "Parts" } -- a ordem das fichas
 -- ícone de cada ficha: nome do arquivo em avenida/art/icons (chave de AssetIds)
 local COUNTER_ICON = { Comum = "decod_comum", Raro = "decod_raro", Epico = "decod_epico", Parts = "pecas" }
 local SPEED = Color3.fromHex("#5FE1FF")
+local ROLL, FAR = 0.35, 5 -- (s) a virada do número da velocidade; mais que FAR km/h de uma vez, ele corre em vez de virar
 
 local screen: ScreenGui? = nil
 local stats: Frame? = nil
@@ -76,9 +79,10 @@ local walletLabel: TextLabel? = nil
 local partyTag: TextLabel? = nil -- "2x 4:32", na malinha, enquanto dura a FESTA 2x
 local speedFrame: Frame? = nil
 local speedIcon: GuiObject? = nil
-local speedLabel: TextLabel? = nil
+local speedLabel: TextLabel? = nil -- em km/h (TreadmillRules.Shown)
+local speedUnit: TextLabel? = nil
 local turboTag: TextLabel? = nil -- do lado do número: "TURBO", o do começo (até a primeira entrega), ou "2x 9:41", o comprado, com o tempo que resta
-local lastSpeed: number? = nil
+local lastSpeed: number? = nil -- o que está escrito, em km/h
 local breath: Frame? = nil
 local breathFill: ((number, Color3?, number?) -> ())? = nil
 local breathText: TextLabel? = nil
@@ -92,6 +96,7 @@ local leftColumn: Frame? = nil
 local menus: { [string]: TextButton } = {}
 local badge: Frame? = nil
 local phoneBadge: Frame? = nil
+local upgrade, news = false, false -- por que o "!" da Base acende: dá para melhorar alguma coisa; tem mala destrancada em casa
 local lastWallet: number? = nil
 local lastCounts: { [string]: number } = {}
 local characterConns: { RBXScriptConnection } = {}
@@ -159,8 +164,8 @@ end
 -- a velocidade em cima e o dinheiro embaixo, no canto (no toque, menores)
 local function arrange()
 	local host, wallet, speed = stats, walletFrame, speedFrame
-	local bag, shoe, amount, value, tag = walletIcon, speedIcon, walletLabel, speedLabel, turboTag
-	if not (host and wallet and speed and bag and shoe and amount and value and tag) then
+	local bag, shoe, amount, value, unit, tag = walletIcon, speedIcon, walletLabel, speedLabel, speedUnit, turboTag
+	if not (host and wallet and speed and bag and shoe and amount and value and unit and tag) then
 		return
 	end
 	local function seat(icon: GuiObject, label: TextLabel, box: number, size: number, letters: number, w: number)
@@ -173,7 +178,9 @@ local function arrange()
 	seat(bag, amount, Z.Bag, Z.Bag, Z.MoneyH, Z.W - Z.Bag - 4)
 	local number, word = wide(value.Text, Z.SpeedH) + 4, Z.SpeedH - 8
 	seat(shoe, value, Z.Bag, Z.Shoe, Z.SpeedH, number)
-	tag.Position, tag.Size = UDim2.new(0, Z.Bag + 4 + number + L.TurboGap, 0.5, 0), UDim2.fromOffset(wide(tag.Text, word) + 4, word)
+	local after = wide(unit.Text, Z.UnitH) + 4
+	unit.Position, unit.Size = UDim2.new(0, Z.Bag + 4 + number, 0.5, (Z.SpeedH - Z.UnitH) * 0.36), UDim2.fromOffset(after, Z.UnitH) -- na linha do pé do número
+	tag.Position, tag.Size = UDim2.new(0, Z.Bag + 4 + number + after + L.TurboGap, 0.5, 0), UDim2.fromOffset(wide(tag.Text, word) + 4, word)
 end
 
 -- o recado do canto cabe na faixa do topo: na altura dela e entre os botões do Roblox e a beirada (celular em pé)
@@ -289,6 +296,9 @@ local function refreshTurbo()
 	local character = player.Character
 	local paused = left ~= nil and character ~= nil and (tonumber(character:GetAttribute("Carrying")) or 0) > 0
 	label.TextColor3 = if on and not paused then C.Gold else SPEED
+	if speedUnit then
+		speedUnit.TextColor3 = label.TextColor3
+	end
 	tag.Text = if left then "2x " .. Format.Time(left) else Locale.T("HUD_TURBO")
 	tag.TextColor3 = if paused then C.Off else C.Orange
 	local new = on and not tag.Visible
@@ -299,18 +309,48 @@ local function refreshTurbo()
 	end
 end
 
--- a velocidade de verdade do personagem (a da esteira e a do skate; o malote pesa à parte); antes de ele nascer, a do save
+-- o número vira como o do painel de um carro: o velho sai por cima e o novo chega por baixo
+local function roll(label: TextLabel, old: string)
+	local home, way = label.Position, UDim2.fromOffset(0, label.Size.Y.Offset * 0.8)
+	local ghost = label:Clone()
+	ghost.Name, ghost.Text, ghost.Parent = "Old", old, label.Parent
+	local info = TweenInfo.new(ROLL, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	for text, move in { [label] = { From = home + way, To = home, Fade = 0 }, [ghost] = { From = home, To = home - way, Fade = 1 } } do
+		local stroke = text:FindFirstChildOfClass("UIStroke")
+		text.Position, text.TextTransparency = move.From, 1 - move.Fade
+		TweenService:Create(text, info, { Position = move.To, TextTransparency = move.Fade }):Play()
+		if stroke then
+			stroke.Transparency = 1 - move.Fade
+			TweenService:Create(stroke, info, { Transparency = move.Fade }):Play()
+		end
+	end
+	task.delay(ROLL, ghost.Destroy, ghost)
+end
+
+-- a velocidade de verdade do personagem (a da esteira e a do skate; o malote pesa à parte), em km/h; antes de ele nascer, a do save. De nível em
+-- nível o número vira; de longe (o skate, o turbo do começo) ele corre até o novo
 local function refreshSpeed(speed: number?)
 	local label = speedLabel
-	if not label or not speed then
+	local now, last = if speed then TreadmillRules.Shown(speed) else nil, lastSpeed
+	if not label or not now or now == last then
 		return
 	end
-	label.Text = Format.Number(speed, if speed % 1 == 0 then 0 else 1, "", if Locale.Language() == "pt" then "," else ".")
-	arrange()
-	if lastSpeed and speed > lastSpeed then
+	lastSpeed = now
+	local function paint(n: number)
+		label.Text = tostring(math.floor(n + 0.5))
+		arrange()
+	end
+	if last and math.abs(now - last) > FAR then
+		UI.countTo(label, last, now, 0.6, paint)
+	else
+		UI.countTo(label, now, now, 0, paint) -- para a conta que estava correndo
+		if last and not UI.lessMotion() then
+			roll(label, tostring(last))
+		end
+	end
+	if last and now > last then
 		UI.pulse(label, 0.25)
 	end
-	lastSpeed = speed
 end
 
 -- a FESTA 2x: quanto falta, pelo relógio do servidor
@@ -424,6 +464,9 @@ local function buildStats(root: Instance)
 		Text = "", TextColor3 = C.Action, Visible = false, ZIndex = 4, Parent = walletIcon,
 	})
 	speedFrame, speedIcon, speedLabel = line("Speed", AssetIds.tenis or AssetIds.esteira, "", -6, SPEED, 3.5) -- treina na esteira
+	speedUnit = UI.label({
+		Name = "Unit", AnchorPoint = Vector2.new(0, 0.5), Font = UI.TitleFont, StrokeThickness = 3, Text = Locale.T("HUD_KMH"), TextColor3 = SPEED, TextXAlignment = Enum.TextXAlignment.Left, Parent = speedFrame,
+	})
 	turboTag = UI.label({
 		Name = "Turbo", AnchorPoint = Vector2.new(0, 0.5), Rotation = -4, Font = UI.TitleFont, StrokeThickness = 3, Text = Locale.T("HUD_TURBO"), TextColor3 = C.Orange, TextXAlignment = Enum.TextXAlignment.Left, Visible = false,
 		ZIndex = 2, Parent = speedFrame,
@@ -623,6 +666,13 @@ function Hud.SetStockHidden(hidden: boolean)
 	end
 end
 
+function Hud.News(on: boolean)
+	news = on
+	if badge then
+		badge.Visible = upgrade or news
+	end
+end
+
 -- (AbsolutePosition, AbsoluteSize) do botão Base, ou nil se o HUD ainda não existe / está escondido
 function Hud.BaseRect(): (Vector2?, Vector2?)
 	local button = menus.Base
@@ -699,7 +749,8 @@ function Hud.Update(snapshot: { [string]: any })
 			local ok, valid = pcall(PurchaseRules.Validate, snapshot, kind, nil)
 			can = can or (ok and valid == true)
 		end
-		badge.Visible = can
+		upgrade = can
+		badge.Visible = can or news
 	end
 	if phoneBadge then
 		phoneBadge.Visible = MissionRules.Waiting(snapshot.Missions)

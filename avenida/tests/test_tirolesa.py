@@ -30,6 +30,7 @@ import buildings  # noqa: E402
 import common  # noqa: E402
 import shops  # noqa: E402
 import trampolines  # noqa: E402
+import world  # noqa: E402
 import zipline as zp  # noqa: E402
 from test_builder import (PART_CLASSES, PENDING_MODELS, _attrs, _box, _corners, _flag, _kids, _name, _parts, _pos, _prop, _size,  # noqa: E402
                           _walk, terrain_columns)
@@ -125,7 +126,7 @@ def test_mound_is_free_and_away_from_bases_and_shops(tmp_path):
         assert _gap(mx + r * math.cos(a), mz + r * math.sin(a)) >= zp.MIN_CLEAR
     x0 = common.MAP["AvenueStartX"]
     assert x0 + 4 <= mx - r and mx + r <= x0 + common.MAP["ZoneLength"] - 4
-    assert abs(mz) + r <= 260 - 4
+    assert abs(mz) + r <= world.EDGE - 4
 
 
 def test_mound_on_terrain(tmp_path):

@@ -12,6 +12,7 @@ import os
 import re
 import sys
 import unicodedata
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -21,16 +22,19 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
 import build  # noqa: E402
 import common  # noqa: E402
+import estica  # noqa: E402
 import obras  # noqa: E402
+import travessas  # noqa: E402
 import world  # noqa: E402
 from decor import FLOOR, SIDEWALK, D  # noqa: E402
 from test_blender_models import BLENDER, _edge_points, _in_hitbox, _islands, rows  # noqa: E402
-from test_builder import CONFIG, PART_CLASSES, _attrs, _box, _corners, _flag, _kids, _name, _parts, _pos, _prop, _size, _walk, _workspace  # noqa: E402
+from test_builder import CONFIG, PART_CLASSES, _attrs, _box, _corners, _flag, _kids, _name, _parts, _pos, _prop, _size, _walk  # noqa: E402
 from test_construcoes import _anchor_box, _color, _geom, _isolated, _parts_of  # noqa: E402
 
 ART_DIR = os.path.join(HERE, "..", "art", "obras")
 ART_SIZE = (1000, 400)  # a imagem da arte: 2,5 por 1, como a chapa (obras.TAPUME["art"]: 24 x 9,6)
-CLOSED = (6, 7, 8)  # as zonas fechadas do teste (Config.ActiveZones = 5, Config.ZoneCount = 8)
+ROAD_HALF = common.MAP["AvenueWidth"] / 2  # a meia pista, do meio à guia
+CLOSED = (7, 8)  # as zonas fechadas do teste (Config.ActiveZones = 6, Config.ZoneCount = 8)
 
 # o Model em blocos de cada peça do canteiro -> os modelos da âncora dele, e quantos cada zona fechada tem (os lugares que o
 # construction sorteia: 2 de cada, um de cada lado)
@@ -45,8 +49,10 @@ OLD_NAMES = {"Column", "FloorSlab", "ScPlank", "ScPole", "ScRail", "CraneBase", 
 
 @pytest.fixture(scope="module")
 def mapa(tmp_path_factory):
-    """O Map gerado e as âncoras (common.ANCHORS) dele."""
-    ws = _workspace(tmp_path_factory.mktemp("obras"))
+    """O Map gerado, com todos os blocos (o arquivo do lugar sai sem os de trás do muro da obra: builder/enxuga.py), e as âncoras
+    (common.ANCHORS) dele."""
+    out = build.build(str(tmp_path_factory.mktemp("obras") / "m.rbxlx"), whole=True)
+    ws = next(i for i in ET.parse(out).getroot().findall("Item") if i.get("class") == "Workspace")
     return _kids(ws)["Map"], list(common.ANCHORS)
 
 
@@ -147,6 +153,11 @@ def test_variants_follow_the_blocks(mapa):
                 continue
             seen.add(attrs["Model3D"])
             assert _yaw(_ghost(m)) == pytest.approx(0.0 if gz > 0 else 180.0, abs=1e-6), (n, holder, gz)
+    # o andaime de cada altura que o sorteio pode dar: nas zonas fechadas de hoje só sai o de 12 (os de 18 eram os da zona 6, que abriu)
+    for h in obras.SCAFFOLD["heights"]:
+        m, = [c for c in _isolated(lambda p: world.scaffold(p, 0, 0, obras.SCAFFOLD["w"], obras.SCAFFOLD["d"], h, 1)).children if "Model3D" in c.attributes]
+        assert max(c.props["Size"].y for c in m.children if c.name == "ScPole") == h and m.attributes["Model3D"] == f"Andaime{obras.scaffold_levels(h)}", h
+        seen.add(m.attributes["Model3D"])
     assert {"MonteTerra", "Andaime2", "Andaime3"} <= seen and len([s for s in seen if s.startswith("PredioObra")]) >= 2, seen
 
 
@@ -278,8 +289,8 @@ def _overlap(a, b, eps=0.02):
 
 
 def test_barrier_shows_the_coming_zones(mapa):
-    """Revisão da Task 33: a barreira do fim da zona 5 é o tapume que o jogador vê da pista. Na face dela do lado da zona 5
-    (o Model BarrierArt), as artes das zonas fechadas (obras.ART: 6, 7 e 8, as mesmas imagens) ficam lado a lado, na ordem
+    """Revisão da Task 33: a barreira do fim da zona 6 é o tapume que o jogador vê da pista. Na face dela do lado da zona 6
+    (o Model BarrierArt), as artes das zonas fechadas (obras.ART: 7 e 8, as mesmas imagens) ficam lado a lado, na ordem
     em que as zonas vêm, da esquerda para a direita de quem olha da pista (para +X, a direita é +Z): a frente da chapa (o
     SurfaceGui na Front) olha a zona 5 (-X) e a direita da imagem é +Z (não fica espelhada). Visíveis, sem colisão, do
     tamanho de obras.BARRIER_ART na proporção da arte, na frente da barreira e das faixas, dentro da pista (longe das pistas
@@ -306,7 +317,7 @@ def test_barrier_shows_the_coming_zones(mapa):
         gui = p.find("Item[@class='SurfaceGui']")
         assert int(_prop(gui, "Face").text) == 5, "a arte fica na Front"
         _, axes, _ = _box(p)
-        assert [-a for a in axes[2]] == pytest.approx([-1, 0, 0], abs=1e-6), "a frente não olha a zona 5"
+        assert [-a for a in axes[2]] == pytest.approx([-1, 0, 0], abs=1e-6), "a frente não olha a zona 6"
         assert [-a for a in axes[0]] == pytest.approx([0, 0, 1], abs=1e-6), "a imagem fica espelhada"
         t = _prop(p, "Transparency")
         assert (t is None or float(t.text) == 0) and not _flag(p, "CanCollide")
@@ -314,16 +325,16 @@ def test_barrier_shows_the_coming_zones(mapa):
         assert (sx, sy) == pytest.approx((w, w / obras.art_ratio()))
         lo, hi = _aabb(p)
         assert front - 0.5 <= hi[0] <= front - 0.05, (hi[0], front)
-        assert -18 <= lo[2] and hi[2] <= 18, (lo[2], hi[2])
+        assert -ROAD_HALF <= lo[2] and hi[2] <= ROAD_HALF, (lo[2], hi[2])
         assert world.ROAD + 1.0 <= lo[1] and hi[1] < low, (lo[1], hi[1], low)
     for a, b in zip(arts, arts[1:]):
         assert _aabb(a)[1][2] < _aabb(b)[0][2], "as artes se cobrem"
 
 
 def test_barrier_cones_and_sawhorses_are_anchors(mapa):
-    """Os 9 cones na pista e os 2 cavaletes na calçada da frente da barreira (BarrierCones) são âncoras Cone e Cavalete, no
-    lugar dos blocos (o cone no meio do pé, o cavalete no meio da caixa dele, obras.CAVALETE["at"]); nada sobra solto e
-    nada colide (como os blocos: enfeite)."""
+    """Os 9 cones na pista (de ponta a ponta dela, abertos na mesma conta em que ela alargou) e os 2 cavaletes no meio da faixa de
+    andar da calçada, na frente da barreira (BarrierCones), são âncoras Cone e Cavalete, no lugar dos blocos (o cone no meio do pé,
+    o cavalete no meio da caixa dele, obras.CAVALETE["at"]); nada sobra solto e nada colide (como os blocos: enfeite)."""
     mp, _ = mapa
     obra = _kids(mp)["BarrierCones"]
     kids = obra.findall("Item")
@@ -331,8 +342,9 @@ def test_barrier_cones_and_sawhorses_are_anchors(mapa):
     cones = sorted(_pos(_ghost(k)) for k in kids if _attrs(k)["Model3D"] == "Cone")
     saws = sorted(_pos(_ghost(k)) for k in kids if _attrs(k)["Model3D"] == "Cavalete")
     bx = world.BARRIER_X
-    want_cones = sorted((bx - 5, world.ROAD - 0.03, k * 4.2) for k in range(-4, 5))
-    want_saws = sorted((bx - 8 + obras.CAVALETE["at"], SIDEWALK, k * 21.4) for k in (-1, 1))
+    step, walk = 4.2 * common.MAP["AvenueWidth"] / estica.MAPA["AvenueWidth"], (travessas.SPLIT + travessas.WALK1) / 2
+    want_cones = sorted((bx - 5, world.ROAD - 0.03, k * step) for k in range(-4, 5))
+    want_saws = sorted((bx - 8 + obras.CAVALETE["at"], SIDEWALK, k * walk) for k in (-1, 1))
     assert [v for p in cones for v in p] == pytest.approx([v for p in want_cones for v in p])
     assert [v for p in saws for v in p] == pytest.approx([v for p in want_saws for v in p])
     assert not any(_flag(p, "CanCollide") for p in _parts(obra)) and not any(_name(p) == "Hitbox" for p in _parts(obra))
@@ -438,7 +450,7 @@ def test_helpers_draw_the_same_random_numbers(seed):
     """Cada ajudante das obras sorteia o mesmo que a versão em blocos de antes, na mesma ordem (o mapa é semeado: sortear a
     mais ou a menos muda o que vem depois na zona), o tapume novo também (os 2 postes, como a placa de antes) e o operário
     não sorteia nada."""
-    for name, new, old in CASES + [("tapume", lambda p: world.soon_sign(p, 1118, 44, 1, 6), lambda p: _old_soon_sign(p, 1118, 44, 1))]:
+    for name, new, old in CASES + [("tapume", lambda p: world.soon_sign(p, 1118, 44, 1, CLOSED[0]), lambda p: _old_soon_sign(p, 1118, 44, 1))]:
         a, b = _same_draws(new, old, seed)
         assert a == b, name
     a, b = _same_draws(lambda p: world.worker(p, 0, FLOOR, 0, 0, obras.WORKER_LOOKS[0]), lambda p: None, seed)
@@ -488,7 +500,7 @@ def test_hoarding_blocks():
 
 BUILDERS = {
     "Guindaste": lambda m: world.crane(m, 0, 0, h=obras.CRANE["h"]),
-    "Tapume": lambda m: world.soon_sign(m, 0, 0, 1, 6),
+    "Tapume": lambda m: world.soon_sign(m, 0, 0, 1, CLOSED[0]),
     "Operario": lambda m: world.worker(m, 0, 0, 0, 0, obras.WORKER_LOOKS[0]),
     "Cone": lambda m: world.cone(m, 0, 0, 0.0),
     "Cavalete": lambda m: world.barrier_board(m, -obras.CAVALETE["at"], 0, 0.0),

@@ -20,7 +20,7 @@ local BODY = 1.0 -- o raio do corpo do pedestre (world.WALK["body"])
 local HEAD = 4.0 -- até esta altura acima do chão o que estiver em cima do lugar atrapalha o bicho (world.CRITTERS["head"])
 local MODELS = "avenida/art/blender/out/models.json"
 local GAP = 0.1 -- a folga entre o bicho e o dono, de lado
-local WALK0, WALK1 = 18.9, 23.95 -- a calçada: |z| do meio-fio até a frente das lojas (world.WALK0 e WALK1)
+local WALK0, WALK1 = 24.9, 34.95 -- a calçada: |z| do meio-fio até a frente das lojas (travessas.WALK0 e WALK1)
 local PET_HEIGHT = 2.2 -- até esta altura acima do chão o que estiver no caminho bate no bicho (world.CRITTERS["pet"]["height"])
 local FLAT = 0.06 -- o que fica até isso acima do chão o bicho pisa por cima (world.CRITTERS["flat"])
 
@@ -465,7 +465,7 @@ return function(t)
 		end
 	end
 	local flocks, sands = CR.Areas(flockParts), CR.Areas(sandParts)
-	t.check(#flocks >= 3, ("pelo menos 3 bandos de pombos na praça (%d)"):format(#flocks))
+	t.check(#flocks >= 4, ("pelo menos 3 bandos de pombos na praça e um no Centro Financeiro (%d)"):format(#flocks))
 	t.check(#sands >= 2, ("pelo menos 2 trechos de areia com caranguejos (%d)"):format(#sands))
 
 	-- a caixa alinhada (x, z) e a altura de cada peça que aparece ou colide (e do Spawn): o que atrapalha um bicho
@@ -516,17 +516,26 @@ return function(t)
 		})
 	end
 	t.check(#lanes > 20, "as pistas dos pedestres (Map.Walkways)")
+	local suits = 0 -- os bandos do Centro Financeiro (a zona 6): na grama aparada, fora da praça
 	for i, area in flocks do
 		local where = ("bando %d (%.1f, %.1f)"):format(i, area.X, area.Z)
 		local corner = math.sqrt(area.HalfX ^ 2 + area.HalfZ ^ 2)
-		t.check(math.sqrt(area.X ^ 2 + area.Z ^ 2) + corner <= plazaR - 1, where .. ": dentro da praça")
-		t.check(area.Y >= 0.1 and area.Y <= 0.31, where .. ": no chão da praça")
+		local x6 = Config.Map.AvenueStartX + 5 * Config.Map.ZoneLength
+		local suit = area.X - area.HalfX > x6 and area.X + area.HalfX < x6 + Config.Map.ZoneLength
+		if suit then
+			suits += 1
+			t.check(near(area.Y, Config.Terrain.Top + 0.05, 1e-3), where .. ": na grama da zona 6 (o topo da camada do chão)")
+			t.check(math.abs(area.Z) - area.HalfZ > 35, where .. ": fora da calçada")
+		else
+			t.check(math.sqrt(area.X ^ 2 + area.Z ^ 2) + corner <= plazaR - 1, where .. ": dentro da praça")
+			t.check(area.Y >= 0.1 and area.Y <= 0.31, where .. ": no chão da praça")
+		end
 		t.check(math.min(area.HalfX, area.HalfZ) >= P.Body + P.Wander + 0.5, where .. ": cabe o bando")
 		local over = blockers(area, 0.5)
 		t.check(#over == 0, where .. ": sem nada em cima (" .. table.concat(over, ", ") .. ")")
 		local gap = math.huge
 		for _, lane in lanes do
-			if lane.Zone == 0 then
+			if lane.Zone == (if suit then 6 else 0) then
 				for k = 0, 200 do
 					local a, b = lane.A, lane.B
 					gap = math.min(gap, pointArea(area, a[1] + (b[1] - a[1]) * k / 200, a[3] + (b[3] - a[3]) * k / 200))
@@ -535,6 +544,7 @@ return function(t)
 		end
 		t.check(gap >= BODY + 1, ("%s: longe das pistas dos pedestres (%.2f)"):format(where, gap))
 	end
+	t.check(suits == 1, ("um bando de pombos no Centro Financeiro (%d)"):format(suits))
 
 	-- os trechos de areia: na Praia, areia de terreno (Sand, sem água, no topo do chão), sem nada em cima
 	local TP = t.require("ReplicatedStorage/Shared/TerrainPlan")

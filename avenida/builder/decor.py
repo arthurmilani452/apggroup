@@ -209,7 +209,8 @@ def rod(parent, name, p0, p1, d, color, mat="SmoothPlastic", solid=False, shadow
 # ------------------------------------------------------------------ árvores: poucas, longe de onde se corre, só o tronco colide
 TREE_MODELS = ("ArvoreRedonda", "Pinheiro", "Coqueiro", "Cacto")
 TREE_MAX = 80  # dentro dos muros (Config.Terrain.Edge)
-TREE_WALLS = (-260, 1700, 260)  # oeste, leste, lado
+TREE_WALLS = (-260, 2020, 271)  # oeste, leste, lado
+TREE_STREET = 35  # |z| de onde a rua acaba (a pista e as calçadas; as lojas começam aqui)
 TREE_CLEAR = 6  # folga até a pista, a praça, os caminhos das bases, as lojas e os lagos
 TREE_QUOTA = 8  # por zona da avenida (o fundo das bases tem 16): o corte espalha em vez de esvaziar uma ponta
 
@@ -238,7 +239,7 @@ def tree_spot_ok(x, z):
     region = _tree_region(x)
     if sum(1 for p in placed if _tree_region(p[0]) == region) >= (16 if region < 0 else TREE_QUOTA):
         return False
-    if x >= MAP["AvenueStartX"] and _rect_dist(x, z, (45 + east) / 2, 0, (east - 45) / 2, 24) < TREE_CLEAR:
+    if x >= MAP["AvenueStartX"] and _rect_dist(x, z, (45 + east) / 2, 0, (east - 45) / 2, TREE_STREET) < TREE_CLEAR:
         return False
     if math.hypot(x, z) < MAP["PlazaRadius"] + TREE_CLEAR:
         return False
@@ -542,30 +543,6 @@ def mailbox(parent, x, z, ry, y0=FLOOR, color=(200, 60, 50)):
 ZEBRA_W, ZEBRA_GAP = 2.4, 1.2  # largura de cada listra e vão entre elas (no Z, atravessando a pista)
 CROSSWALK_HALF = 4.5  # meio comprimento das listras (no X, o sentido da pista)
 MANHOLE_D, MANHOLE_HOLE = 2.8, 2.2  # diâmetro do aro e do fundo escuro do bueiro
-
-
-def crosswalk(parent, x, half=CROSSWALK_HALF, road_top=0.12, road_half=18):
-    """Faixa de pedestre atravessando a pista em x: listras brancas largas, simétricas, fora da faixa central amarela (0,6
-    de largura, com 0,6 de folga) e antes das faixas da borda (z = road_half - 2,2, com 0,5 de largura)."""
-    zc = 0.3 + 0.6 + ZEBRA_W / 2
-    while zc + ZEBRA_W / 2 <= road_half - 2.5:
-        for s in (-1, 1):
-            D(parent, "Zebra", x, road_top + 0.025, s * zc, half * 2, 0.05, ZEBRA_W, (245, 245, 240), ry=0, exact=True, shadow=False)
-        zc += ZEBRA_W + ZEBRA_GAP
-
-
-def manhole(parent, x, z, road_top=0.12, exact=False):
-    """Bueiro redondo com grade: o aro claro (Manhole, o cilindro de sempre, que sorteia a cor como antes), o fundo
-    escuro um pouco mais alto (ManholeHole) e 5 barras paralelas por cima (ManholeBar), do comprimento que cabe no fundo.
-    As alturas sobem de 0,03 em 0,03 (sem cintilar); nada colide. Devolve o aro (a Cidade Neon põe nele o vapor, Task 21)."""
-    rim = C(parent, "Manhole", x, road_top + 0.02, z, 0.04, MANHOLE_D, (160, 162, 170), shadow=False, exact=exact)
-    C(parent, "ManholeHole", x, road_top + 0.05, z, 0.04, MANHOLE_HOLE, (34, 34, 40), exact=True, shadow=False)
-    r, w = MANHOLE_HOLE / 2, 0.22
-    for k in range(-2, 3):
-        off = k * 0.42
-        length = 2 * math.sqrt(r * r - (abs(off) + w / 2) ** 2)
-        D(parent, "ManholeBar", x + off, road_top + 0.08, z, w, 0.04, length, (128, 132, 144), exact=True, shadow=False)
-    return rim
 
 
 # ------------------------------------------------------------------ toldo

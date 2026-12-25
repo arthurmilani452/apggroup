@@ -41,7 +41,7 @@ return function(t)
 		t.eq(small.Reopen, big.Reopen)
 		t.eq(small.Weapon, big.Weapon)
 		t.check(small.Side == 1 or small.Side == -1)
-		t.check(small.Start > 200 * (zone - 1) and small.Start < 200 * zone, id .. " dentro da zona")
+		t.check(small.Start > Config.Map.ZoneLength * (zone - 1) and small.Start < Config.Map.ZoneLength * zone, id .. " dentro da zona")
 	end
 	t.eq(SS.PerRound, 2, "2 roubos por rodada")
 	t.check(SS.PromptDistance < Config.Robbery.PromptDistance, "alcance menor: o prédio é pequeno")
@@ -183,7 +183,7 @@ return function(t)
 	t.check(LootRules.Restore(state, "Arcade", 3, 3), "a polícia devolve")
 	t.eq(LootRules.Value(Config.SmallShops.Arcade.Money, "Epico"), 17600)
 
-	-- o celular: os onze golpes em ordem de prêmio; a lista de antes e a sugestão continuam só com os golpes de antes
+	-- o celular: os doze golpes em ordem de prêmio; a lista de antes e a sugestão continuam só com os golpes de antes
 	local list, names = HeistBook.All(), {}
 	for i, h in list do
 		names[i] = h.Id
@@ -191,8 +191,8 @@ return function(t)
 		t.eq(h.Folder, ShopBook.Folder(h.Id))
 		t.eq(h.Small == true, Config.SmallShops[h.Id] ~= nil)
 	end
-	t.eq(table.concat(names, " "), "Padaria Pastelaria Sorveteria Quiosque Brinquedos MuseuSol Posto Arcade Eletronicos Relojoaria Joalheria")
-	t.eq(#HeistBook.List(), 6)
+	t.eq(table.concat(names, " "), "Padaria Pastelaria Sorveteria Quiosque Brinquedos MuseuSol Posto Arcade Eletronicos Relojoaria Joalheria Cofrao")
+	t.eq(#HeistBook.List(), 7, "as cinco lojas grandes, o Museu e o Banco")
 	-- cada golpe tem o seu desenho, e o desenho existe no Roblox
 	local AssetIds = t.require("ReplicatedStorage/Shared/AssetIds")
 	local seen = {}
@@ -218,9 +218,9 @@ return function(t)
 	end
 
 	-- a rota: entra e sai pela porta da lojinha; de fora dela, ninguém é mandado para a porta errada
-	t.eq(#RouteRules.Doors(), 6)
+	t.eq(#RouteRules.Doors(), 7)
 	local doors = RouteRules.AllDoors()
-	t.eq(#doors, 11)
+	t.eq(#doors, 12)
 	local lane = Config.Route.Lane
 	for _, id in ids do
 		local at = HeistBook.Find(id).At
@@ -232,11 +232,11 @@ return function(t)
 		local out = RouteRules.Path({ X = at.X + 14, Z = at.Z }, { X = 60, Z = 0 }, doors)
 		t.eq(out[2].X, at.X, id .. ": sai pela porta")
 	end
-	t.eq(RouteRules.Path({ X = 575, Z = -45 }, { X = 100, Z = 0 }, doors)[2].X, 560, "o Museu continua saindo pela porta dele")
-	t.eq(RouteRules.Path({ X = 210, Z = 60 }, HeistBook.Find("Quiosque").At, doors)[2].X, 195)
+	t.eq(RouteRules.Path({ X = 695, Z = -56 }, { X = 100, Z = 0 }, doors)[2].X, 680, "o Museu continua saindo pela porta dele")
+	t.eq(RouteRules.Path({ X = 210, Z = 71 }, HeistBook.Find("Quiosque").At, doors)[2].X, 195)
 	-- quem está atrás do prédio, a 30 studs da porta da lojinha, não está dentro dela
 	local far = HeistBook.Find("Brinquedos").At
-	t.eq(RouteRules.Path({ X = far.X - 30, Z = -45 }, { X = 60, Z = 0 }, doors)[2].X, far.X - 30)
+	t.eq(RouteRules.Path({ X = far.X - 30, Z = -56 }, { X = 60, Z = 0 }, doors)[2].X, far.X - 30)
 
 	-- os nomes na tela, nas duas línguas
 	for _, id in ids do

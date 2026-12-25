@@ -10,7 +10,7 @@ return function(t)
 		run()
 	end
 
-	part("a cada 10 minutos, 2 minutos de clima, longe do carro-forte e da hora de as lojas encherem", function()
+	part("a cada 10 minutos, 2 minutos de clima, entre a corrida e o carro-forte", function()
 		t.eq(C.Every, 600)
 		t.eq(C.Long, 120)
 		for n = 0, 3 do
@@ -21,8 +21,8 @@ return function(t)
 			t.eq(at, start)
 			t.eq((R.At(start + C.Long - 0.1)), kind)
 			t.eq((R.At(start + C.Long)), nil)
-			-- o carro-forte sai em 150 (mod 600) e some até 350; as lojas enchem nos múltiplos de 300
-			t.check(start % 600 - C.Counter >= 350 and (start + C.Long) % 600 < 600 and start % 300 + C.Long < 300)
+			-- o carro-forte sai em 150 (mod 600) e some até 350; o clima acaba antes do aviso do seguinte (a corrida, no meio, é com o race_spec)
+			t.check(start % 600 - C.Counter >= 350 and (start + C.Long) % 600 <= Config.Armored.Offset - Config.Armored.Warn)
 		end
 	end)
 
@@ -113,7 +113,7 @@ return function(t)
 	end)
 
 	part("as notas caem na avenida, perto da pessoa e longe umas das outras, em qualquer ponto dela", function()
-		for x = -120, 1200, 37 do
+		for x = -120, Config.Map.AvenueStartX + Config.Map.ZoneLength * Config.Map.ActiveZones + 155, 37 do
 			for seed = 0, 200, 23 do
 				local points = R.Spots(x, seed)
 				t.eq(#points, M.Notes, "x " .. x)
@@ -139,15 +139,17 @@ return function(t)
 			end
 		end
 		local clear = K.Arch.Flat + K.Arch.Ramp
-		for x = -60, 1200 do
+		local last = Map.AvenueStartX + Map.ActiveZones * Map.ZoneLength -- o fim da avenida aberta
+		local under = Map.AvenueStartX + (K.Under.Zone - 1) * Map.ZoneLength -- o começo da zona dos carros voadores
+		for x = -60, last + 155 do
 			t.check(math.abs(R.Height(x + 1) - R.Height(x)) <= 1.05, "degrau em " .. x)
 			for _, now in { x - 200, x - 30, x, x + 30, x + 200 } do
 				local at = R.Hover(x, now)
 				for zone = 0, Map.ActiveZones do
 					t.check(math.abs(at - Map.AvenueStartX - zone * Map.ZoneLength) >= clear, "parou perto do arco, com a pessoa em " .. x)
 				end
-				t.eq(R.Height(at), if at > 645 and at < 845 then K.Under.High else K.High, "altura parado")
-				if x > Map.AvenueStartX and x < 900 then
+				t.eq(R.Height(at), if at > under and at < under + Map.ZoneLength then K.Under.High else K.High, "altura parado")
+				if x > Map.AvenueStartX and x < last - 145 then
 					t.check(at - x >= -K.Ahead and at - x <= 2 * clear + K.Ahead / 2, "longe da pessoa em " .. x .. ": " .. at)
 				end
 			end

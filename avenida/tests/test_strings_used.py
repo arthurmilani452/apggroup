@@ -219,6 +219,21 @@ def climates():
     return sorted(set(re.findall(r'"(\w+)"', m.group(1))))
 
 
+def malas_finds():
+    """Os oito achados das malas (Config.Malas.Finds)."""
+    text = open(CONFIG, encoding="utf-8").read()
+    ids = re.findall(r'\{ Id = "(\w+)", Kind = ', text[text.index("Config.Malas = {"):])
+    assert len(ids) == 8, "os achados do Config.Malas não achados"
+    return ids
+
+
+def shelves():
+    """As prateleiras da estante: um prêmio por zona com vitrines em Config.Trophies (o TrophyRules conta o mesmo pelos itens)."""
+    text = open(CONFIG, encoding="utf-8").read()
+    prize = re.search(r"\bPrize = \{([^}]*)\}", text[text.index("Config.Trophies = {"):]).group(1)
+    return [str(n) for n in range(1, len(prize.split(",")) + 1)]
+
+
 def prefix_rules():
     weapons = config_ids("Weapons", True)
     shops = config_ids("Shops", True) + config_ids("SmallShops", True)
@@ -250,9 +265,9 @@ def prefix_rules():
         # como cada máquina de dinheiro abre (MintLook.Need): pelo nível dela ou pelas entregas
         "MINT_NEED_": ["Level", "Delivered"],
         "MINT_OPEN_": ["Level", "Delivered"],
-        # a estante de relíquias: uma prateleira (e um enfeite) por zona
-        "SHELF_TAB_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
-        "SHELF_DECO_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        # a estante de relíquias: uma prateleira (e um enfeite) por zona com vitrines (a do Banco Cofrão não tem)
+        "SHELF_TAB_": shelves(),
+        "SHELF_DECO_": shelves(),
         # a ficha limpa: o que vai e o que fica (as listas LOSE e KEEP da tela) e uma peça de ouro por vez
         "REBIRTH_ITEM_": rebirth_lists(),
         "REBIRTH_PIECE_": [str(n) for n in range(1, config_number("Rebirth", "Max") + 1)],
@@ -270,6 +285,10 @@ def prefix_rules():
         "MUSEUM_SYMBOL_": [str(n) for n in range(1, museum_symbols() + 1)],
         "MISSION_": mission_kinds(),
         "MISSION_NAME_": mission_kinds(),
+        # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
+        "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria"],
+        "ACHADO_": malas_finds(),
+        "ACHADO_SAY_": malas_finds(),
     }
 
 

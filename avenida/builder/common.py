@@ -20,10 +20,10 @@ RNG = random.Random(SEED)
 # Números do mapa. Têm de bater com Config.Map / Config.Shops / Config.Zones (o pytest confere).
 MAP = dict(
     PlazaRadius=45, PlotRadius=160, PlotWidth=60, PlotDepth=70, PlotAngles=[90, 120, 150, 180, 210, 240, 270],
-    AvenueStartX=45, AvenueLength=1600, AvenueWidth=36, ZoneLength=200, ZoneWidth=240, ZoneCount=8,
+    AvenueStartX=45, AvenueLength=1920, AvenueWidth=48, ZoneLength=240, ZoneWidth=262, ZoneCount=8, ActiveZones=6,
 )
 # estabelecimentos construídos no teste: id -> (zona, distância a partir da praça)
-SHOPS = dict(Pastelaria=(1, 150), Quiosque=(2, 350), Posto=(3, 550), Eletronicos=(4, 750), Joalheria=(5, 950))
+SHOPS = dict(Pastelaria=(1, 150), Quiosque=(2, 430), Posto=(3, 670), Eletronicos=(4, 910), Joalheria=(5, 1150))
 # paletas por zona (Config.Zones[i].Colors)
 ZONE_COLORS = {
     1: [(96, 170, 80), (245, 232, 200), (200, 60, 50)],
@@ -40,8 +40,8 @@ ZONE_COLORS = {
 # chão (0,1 abaixo do FLOOR das peças), nível da água, fim da areia da praia, até onde vai o mar e os lagos retangulares
 # (x, z, tamanho em x, tamanho em z; os dois do lado da praça saíram na Task 19b: world.PLAZA_LAWNS). Extent = (oeste,
 # leste, meia largura) do chão; FallbackTop = topo do chão reserva (FallbackGround, só no modo de edição).
-TERRAIN = dict(Top=-0.05, WaterTop=-0.8, Shore=80, Far=600, Ponds=[],
-               Extent=(-272, 1712, 272), FallbackTop=-0.5)
+TERRAIN = dict(Top=-0.05, WaterTop=-0.8, Shore=92, Far=600, Ponds=[],
+               Extent=(-272, 2032, 284), FallbackTop=-0.5)
 
 # Materiais (Enum.Material.*.Value)
 M = {

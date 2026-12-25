@@ -22,8 +22,10 @@ import test_builder as tb  # noqa: E402
 LOW = 0.35  # a loja fica na calçada e a grama do lado é mais baixa: até isto abaixo do pé do modelo ainda aparece
 # peças do mapa com tudo trocado: os blocos que ficam mais as dos modelos (eram 17.588 na versão 13). As entradas das zonas (#91) somam 163 e os
 # letreiros das lojas grandes (#93) 173, uma por cor e com as letras em duas línguas (a tela desenha só uma): o teto vai de 12.000 a 12.400. Os portões que abrem (#106), uma peça a
-# mais em cada um dos dois primeiros: 12.450
-PARTS_IN_GAME_CAP = 12450
+# mais em cada um dos dois primeiros: 12.450. As lojas grandes por dentro (interiors.ROOM_LIMITS: 19 modelos, o balcão, o piso, as paredes e o teto e a
+# peça viva de cada loja, uma peça por cor, com o máximo de cores de cada um no test_balcoes.py) somam 250, e as cinco lojinhas por dentro (a sala,
+# o balcão e o que se mexe, umas 32 cores em cada uma no lugar das paredes lisas) somam 150: 12.850
+PARTS_IN_GAME_CAP = 12850
 
 
 def _rows():

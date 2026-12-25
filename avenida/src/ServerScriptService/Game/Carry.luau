@@ -6,7 +6,9 @@
 	- Entrega ao entrar no próprio terreno, depois de conferir o tempo mínimo de corrida (MinDeliveryTime).
 	- Registro do malote: { Kind = "shop" | "invasion" | "loot", Amount, ShopId?, VictimId?, Item?, Rarity?, Slot?, Round?
 	  (o lugar e a rodada da vitrine: a polícia devolve o item), Shine? ("Ouro" ou "ArcoIris": o acabamento, que vai até a
-	  entrega; o modelo das costas e do chão leva o atributo e a etiqueta Shine), PickedAt (os.clock), PickPos }.
+	  entrega; o modelo das costas e do chão leva o atributo e a etiqueta Shine), Load? (0 a 1: o peso do saco quando não é o do
+	  valor), PickedAt (os.clock), PickPos }.
+	- Carry.Add soma no malote das costas (o Banco Cofrão: cada pilha entra no mesmo saco, que cresce).
 	- Nocaute dado pela polícia (Drop "police"): nada fica no chão. Assalto some; invasão volta para o cofre da vítima; item volta
 	  para a vitrine se a rodada é a mesma (CarryRules.OnPolice; Loot.Restore).
 	Tudo corre no mesmo thread sem yield entre conferir e mudar o estado, então não há corrida entre dois pedidos.
@@ -20,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local BagRules = require(ReplicatedStorage.Shared.BagRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local CarryRules = require(ReplicatedStorage.Shared.CarryRules)
+local CofraoRules = require(ReplicatedStorage.Shared.CofraoRules)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Rng = require(ReplicatedStorage.Shared.Rng)
 local ShineRules = require(ReplicatedStorage.Shared.ShineRules)
@@ -85,6 +88,14 @@ local function dataOf(player: Player): any?
 	return if profile then profile.Data else nil
 end
 
+-- o quanto o malote pesa, de 0 a 1: pelo valor, ou o que o golpe disser (Load: o do Banco Cofrão cresce a cada pilha)
+local function weightOf(m: any): number
+	if type(m) == "table" and type(m.Load) == "number" then
+		return math.clamp(m.Load, 0, 1)
+	end
+	return BagRules.Weight(type(m) == "table" and m.Amount)
+end
+
 -- malote (modelo): peças marrons com tiras douradas. Devolve (modelo, corpo).
 -- Item roubado (Kind "loot"): clone do modelo dele (ShopBook.ItemModel) com o lado mais comprido em Config.Carry.ItemBackSize.
 -- Sem modelo (ou sem peça): nil e quem chama usa o malote.
@@ -130,7 +141,7 @@ local function makeBag(anchored: boolean, m: any?, torso: Vector3?): (Model, Bas
 		if template and template:IsA("Model") then
 			model = template:Clone()
 			body = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
-			model:ScaleTo(model:GetScale() * BagRules.Scale(BagRules.Weight(type(m) == "table" and m.Amount), torso))
+			model:ScaleTo(model:GetScale() * BagRules.Scale(weightOf(m), torso))
 		end
 	end
 	if not model or not body then
@@ -213,7 +224,7 @@ local function attachBack(character: Model, m: any?): Instance?
 		return nil
 	end
 	local model, body = makeBag(false, m, torso.Size)
-	local weight = BagRules.Weight(type(m) == "table" and m.Amount)
+	local weight = weightOf(m)
 	local seat: any
 	if model:GetAttribute("Load") == "Item" then
 		local mid, size = boxOf(model)
@@ -261,6 +272,7 @@ local function releaseVisuals(state: Carrier)
 	local character = state.character
 	if character.Parent then
 		character:SetAttribute("Carrying", 0)
+		character:SetAttribute("Mala", nil)
 		local humanoid = humanoidOf(character)
 		local base = character:GetAttribute("FreeWalkSpeed") or baseSpeed(character) -- sem o malote o turbo da loja volta a valer (Economy)
 		if humanoid and type(base) == "number" then
@@ -324,12 +336,23 @@ local function destroyDropped(d: Dropped)
 	d.model:Destroy()
 end
 
+-- o malote sumiu e ninguém ficou com a mala trancada dele: o Game/Malas devolve a vez a quem a ganhou
+local function loseMala(m: any, owner: Player?)
+	if m.Mala and Registry.Malas then
+		local ok, err = pcall(Registry.Malas.Gone, m, owner)
+		if not ok then
+			warn("[Carry] Malas.Gone falhou:", err)
+		end
+	end
+end
+
 -- o tempo acabou: invasão volta para o cofre da vítima; assalto some
 local function expireDropped(d: Dropped)
 	if d.done then
 		return
 	end
 	destroyDropped(d)
+	loseMala(d.m)
 	if CarryRules.OnExpire(d.m) == "return_to_vault" then
 		-- se a vítima já saiu do servidor o dinheiro se perde (o save dela já foi gravado sem ele)
 		local victim = if d.m.VictimId then Players:GetPlayerByUserId(d.m.VictimId) else nil
@@ -354,6 +377,14 @@ local function onPickup(d: Dropped, player: Player)
 	end
 	local blockedUntil = d.blocked[player.UserId]
 	if blockedUntil and os.clock() < blockedUntil then
+		return
+	end
+	-- o malote do Banco Cofrão pede no chão o mesmo que pede lá dentro: senão era só alguém derrubar um para a conta nova
+	local may, missing = CofraoRules.MayPick(d.m, dataOf(player))
+	if not may then
+		if missing then
+			notify(player, missing, nil, "bad")
+		end
 		return
 	end
 	local action = CarryRules.OnPickup(d.m, player.UserId)
@@ -383,7 +414,7 @@ local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
 	local model, body = makeBag(true, m)
 	model.Name = "MaloteDrop"
 	-- o DropLift é do saco do tamanho 1: o maior sobe na mesma medida, para não entrar no chão
-	local lift = if model:GetAttribute("Load") == "Sack" then Config.Carry.DropLift * (BagRules.Scale(BagRules.Weight(m.Amount)) - 1) else 0
+	local lift = if model:GetAttribute("Load") == "Sack" then Config.Carry.DropLift * (BagRules.Scale(weightOf(m)) - 1) else 0
 	model:PivotTo(CFrame.new(groundPosition(at) + Vector3.new(0, lift, 0)))
 	model:SetAttribute("Amount", m.Amount)
 	model:SetAttribute("Kind", m.Kind)
@@ -391,6 +422,7 @@ local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
 		model:SetAttribute("Item", m.Item)
 		model:SetAttribute("Rarity", m.Rarity)
 	end
+	model:SetAttribute("Mala", m.Mala) -- a mala trancada, deitada ao lado (MalaHand)
 
 	local light = Instance.new("PointLight")
 	light.Color = GOLD
@@ -486,6 +518,7 @@ function Carry.Drop(player: Player, reason: string)
 	local at = if root and root.Parent then root.Position else state.lastPos
 	releaseVisuals(state)
 	if reason == "police" then
+		loseMala(state.m)
 		policeRecover(player, state.m)
 		return
 	end
@@ -524,6 +557,12 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	if Registry.Zipline and Registry.Zipline.IsRiding(player) then
 		return false, "ZIPLINE_RIDING"
 	end
+	if Registry.Race and Registry.Race.IsRacing(player) then
+		return false, nil -- na corrida (Game/Race) ninguém leva nada: todo roubo termina aqui, então isto fecha todos
+	end
+	if Registry.Wheel and Registry.Wheel.IsRiding(player) then
+		return false, "WHEEL_RIDING" -- nem sentado na roda-gigante, nem no ar de guarda-sol
+	end
 	-- sem a velocidade base o -25% seria aplicado em cima da velocidade já reduzida a cada passo do laço
 	if baseSpeed(character) == nil then
 		character:SetAttribute("BaseWalkSpeed", humanoid.WalkSpeed)
@@ -533,6 +572,12 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	record.PickedAt = record.PickedAt or os.clock()
 	record.PickPos = record.PickPos or root.Position
 	record.CarrierId = player.UserId -- quem leva agora (analytics do fim da invasão)
+	if m.PickedAt == nil and Registry.Malas then -- roubo novo (o malote pego do chão já traz a hora): às vezes vem uma mala trancada junto
+		local ok, err = pcall(Registry.Malas.Roll, player, record)
+		if not ok then
+			warn("[Carry] Malas.Roll falhou:", err)
+		end
+	end
 
 	local state: Carrier = {
 		m = record,
@@ -547,6 +592,8 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	humanoid:UnequipTools() -- a arma vai para a mochila
 	humanoid.WalkSpeed = carrySpeed(character, humanoid)
 	character:SetAttribute("Carrying", record.Amount)
+	character:SetAttribute("MalaFrom", nil)
+	character:SetAttribute("Mala", record.Mala) -- a mala vai na mão esquerda: cada tela a desenha (MalaHand)
 	state.bag = attachBack(character, record)
 
 	-- enquanto carrega, ferramenta que aparecer no personagem volta para a mochila
@@ -584,6 +631,24 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 		Registry.Remotes.Effect:FireAllClients("BagGlow", character)
 	end
 	return true, nil
+end
+
+-- Soma `amount` no malote que já está nas costas. load = o peso novo (0 a 1): o saco só é trocado quando ele muda. false = não tem malote
+function Carry.Add(player: Player, amount: number, load: number?): boolean
+	local state = carriers[player]
+	if not state or type(amount) ~= "number" or not (amount > 0 and amount < math.huge) then
+		return false
+	end
+	state.m.Amount += amount
+	if load ~= nil and load ~= state.m.Load then
+		state.m.Load = load
+		if state.bag then
+			state.bag:Destroy() -- antes do novo: a tela (BagLife) larga um e pega o outro
+		end
+		state.bag = attachBack(state.character, state.m)
+	end
+	state.character:SetAttribute("Carrying", state.m.Amount) -- por último: é ele que acende o brilho (FX) no saco novo
+	return true
 end
 
 local function mergeDrops(data: any, out: any): boolean
@@ -658,6 +723,14 @@ local function deliver(player: Player, state: Carrier)
 		if m.Kind == "loot" then
 			payload.item, payload.rarity, payload.shine = m.Item, m.Rarity, ShineRules.Of(m.Shine)
 			payload.trophy = if Registry.Trophies then Registry.Trophies.OnDelivered(player, m.Item, m.Shine) else nil -- a primeira vez vai para a estante
+		end
+		if Registry.Malas then -- a mala trancada vai para a bancada do Zé Gazua
+			local kept, got = pcall(Registry.Malas.OnDelivered, player, m)
+			if kept then
+				payload.mala = got
+			else
+				warn("[Carry] Malas.OnDelivered falhou:", got)
+			end
 		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then
@@ -754,6 +827,10 @@ function Carry.Shift(player: Player, delta: Vector3)
 end
 
 function Carry.OnPlayerRemoving(player: Player)
+	local m = Carry.Get(player)
+	if m and m.MalaFor == player.UserId then
+		loseMala(m, player) -- saiu do jogo com a própria mala na mão: ela não fica no chão, e na volta ele ainda a ganha
+	end
 	Carry.Drop(player, "left")
 end
 

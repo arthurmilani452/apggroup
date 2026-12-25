@@ -19,9 +19,11 @@
 	  Escape.Use(player, action)          (ok, chave do motivo)
 	  Escape.Enter(player, place)         entra no esconderijo ou bueiro `place` (a peça), ou sai, se já está nele
 	  Escape.Leave(player, reason?)       sai do esconderijo agora
+	  Escape.AddPair(a, b, opts)          dois bueiros que dão um no outro, fora da lista da zona (o Banco Cofrão: a praça e a salinha)
 	  Escape.StateOf(player)              (sumido, raio de escolha ou nil)
 	  Escape.IsHidden(player), Escape.OnSkate(player), Escape.SpeedBonus(player)
 	  Escape.Reveal(player)               acaba com o sumiço e o rastro frio
+	  Escape.Settle(player)               a corrida vai levar a pessoa: sai do esconderijo e do skate, larga o que segurava, ninguém mais a procura
 	  Escape.OnHit(player)                o Combat avisa: tomou um golpe
 ]]
 
@@ -42,7 +44,10 @@ local RING = 3.8 -- a que distância do meio do esconderijo o jogador pode sair 
 local COP_NEAR = 40 -- só foge do lado de um policial a até isto (studs)
 local CHASE_GRACE = 1 -- (s) o Chased leva um passo da IA para apagar: até lá não conta como "voltou a perseguir"
 
-type Place = { part: BasePart, kind: string, zone: number, prompt: ProximityPrompt?, occupant: any? }
+type Place = {
+	part: BasePart, kind: string, zone: number, prompt: ProximityPrompt?, occupant: any?,
+	pair: Place?, wait: number?, check: ((any, BasePart) -> (boolean, string?))?, -- só nos bueiros de dois em dois (AddPair)
+}
 
 type Hidden = {
 	place: Place,
@@ -63,6 +68,7 @@ type State = {
 	hidden: Hidden?,
 	waits: { [BasePart]: number }, -- esconderijo -> quando pode de novo
 	sewerWait: number?,
+	pairWait: number?, -- o mesmo, dos bueiros de dois em dois
 	skateOn: boolean,
 	skateFallen: number?,
 	skateModel: Instance?,
@@ -210,12 +216,20 @@ end
 -- Sumido e rastro frio
 ---------------------------------------------------------------------
 
+-- correndo com a capivara (Game/Race) ou na roda-gigante (Game/Wheel): ninguém o procura, e ele não usa nada da fuga
+local function racing(player: any): boolean
+	return (Registry.Race ~= nil and Registry.Race.IsRacing(player)) or (Registry.Wheel ~= nil and Registry.Wheel.IsRiding(player))
+end
+
 function Escape.IsHidden(player: any): boolean
 	local s = states[player]
 	return s ~= nil and s.hidden ~= nil
 end
 
 function Escape.StateOf(player: any): (boolean, number?)
+	if racing(player) then
+		return true, nil
+	end
 	local s = states[player]
 	if not s then
 		return false, nil
@@ -748,7 +762,9 @@ function Escape.Leave(player: any, reason: string?)
 	if s.usedAt then
 		s.usedAt = now -- os segundos sem ninguém atrás contam da saída
 	end
-	if h.place.kind == "sewer" then
+	if h.place.pair then
+		s.pairWait = now + (h.place.wait or 0)
+	elseif h.place.kind == "sewer" then
 		s.sewerWait = now + E.Sewer.Cooldown
 	else
 		s.waits[h.place.part] = now + E.Hide.Cooldown
@@ -777,10 +793,19 @@ function Escape.Leave(player: any, reason: string?)
 	end
 end
 
+function Escape.Settle(player: any)
+	local s = states[player]
+	if s then
+		Escape.Leave(player)
+		skateOff(player, s, true)
+	end
+	slipAway(player)
+end
+
 function Escape.Enter(player: any, part: BasePart): (boolean, string?)
 	local place = places[part]
 	local root, character = rootOf(player)
-	if not place or not root or not character then
+	if not place or not root or not character or racing(player) then
 		return false, nil
 	end
 	local s = stateOf(player)
@@ -793,9 +818,18 @@ function Escape.Enter(player: any, part: BasePart): (boolean, string?)
 	if (root.Position - part.Position).Magnitude > reach or (root.Anchored and isPlayer(player)) then
 		return false, nil
 	end
+	if place.check then
+		local may, why = place.check(player, part)
+		if not may then
+			if why then
+				notify(player, why, nil, "bad")
+			end
+			return false, why
+		end
+	end
 	local now = os.clock()
 	local sewer = place.kind == "sewer"
-	local wait = if sewer then s.sewerWait else s.waits[part]
+	local wait = if place.pair then s.pairWait elseif sewer then s.sewerWait else s.waits[part]
 	local ok, reason = EscapeRules.CanHide({
 		Knocked = knocked(character),
 		Hidden = s.hidden ~= nil,
@@ -807,7 +841,7 @@ function Escape.Enter(player: any, part: BasePart): (boolean, string?)
 		notify(player, reason :: string, { s = if wait then math.ceil(math.max(0, wait - now)) else 0 }, "bad")
 		return false, reason
 	end
-	local exit: Place? = nil
+	local exit: Place? = place.pair
 	if sewer then
 		local list, points, entry = {}, {}, 1
 		for _, other in places do
@@ -852,13 +886,13 @@ function Escape.Enter(player: any, part: BasePart): (boolean, string?)
 		conns = {},
 	}
 	s.hidden = h
-	if not sewer then
+	if not exit then
 		place.occupant = player
 	end
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = true
 	character:SetAttribute("Hidden", true)
-	player:SetAttribute("HidePlace", part.Name)
+	player:SetAttribute("HidePlace", if place.pair then nil else part.Name) -- sem nome, a tela não mostra o SAIR (EscapeBar)
 	hideLook(h)
 	carryTo(player, h, CFrame.new(part.Position.X, root.Position.Y, part.Position.Z) * root.CFrame.Rotation)
 	if exit then
@@ -913,8 +947,8 @@ function Escape.Use(player: any, action: string): (boolean, string?)
 	end
 	local root, character = rootOf(player)
 	local own = saved(player)
-	if not root or not character or not own then
-		return false, nil
+	if not root or not character or not own or racing(player) then
+		return false, nil -- na corrida é só com as pernas
 	end
 	local s = stateOf(player)
 	local count = if action == "Skate" then 1 else (tonumber(own[action]) or 0)
@@ -1004,6 +1038,17 @@ function Escape.AddPlace(part: Instance, kind: string)
 			end
 			Escape.Enter(player, part)
 		end)
+	end
+end
+
+-- opts.Wait = o respiro entre duas viagens (s); opts.Check(player, part) = pode descer por aqui? (se não, a chave do aviso)
+function Escape.AddPair(a: BasePart, b: BasePart, opts: { Wait: number, Check: ((any, BasePart) -> (boolean, string?))? })
+	Escape.AddPlace(a, "pair")
+	Escape.AddPlace(b, "pair")
+	local one, two = places[a], places[b]
+	one.pair, two.pair = two, one
+	for _, place in { one, two } do
+		place.wait, place.check = opts.Wait, opts.Check
 	end
 end
 

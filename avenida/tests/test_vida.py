@@ -24,10 +24,12 @@ import beach  # noqa: E402
 import boats  # noqa: E402
 import build  # noqa: E402
 import common  # noqa: E402
-import landmarks  # noqa: E402
+import fruit_wheel  # noqa: E402
+import interiors  # noqa: E402
 import letreiros  # noqa: E402
 import neon  # noqa: E402
 import plaza  # noqa: E402
+import small_shops  # noqa: E402
 import world  # noqa: E402
 from rbxlx import Inst  # noqa: E402
 from test_blender_models import rows  # noqa: E402
@@ -166,7 +168,7 @@ def test_gulls_fly_over_the_sea(mapa):
     reach = _config_numbers(gulls, "Spread")[0] + max(_config_numbers(gulls, "Radius"))
     height = _config_numbers(gulls, "Height")[0] + _config_numbers(gulls, "Bob")[0]
     x0 = world.zone_x0(2)
-    wheel = next(pos for name, pos, *_ in anchors if name == "RodaGigante")
+    wheel = next(pos for name, pos, *_ in anchors if name == "RodaBase")
     shore = common.TERRAIN["Shore"]
     sides = set()
     for p in spots:
@@ -175,9 +177,9 @@ def test_gulls_fly_over_the_sea(mapa):
         assert p.props["CanTouch"] is False
         assert x0 < x < x0 + world.ZL and abs(z) - reach > shore - 10 and abs(z) + reach < world.EDGE, (x, z)
         assert 20 < y - height and y + height < 50, y
-        # a roda-gigante: o aro (raio WHEEL["pod_r"] + a cápsula) em volta do eixo, e os pés no chão
+        # a roda-gigante: o aro com as cabines penduradas (até 4 studs para fora dele) em volta do eixo, e os pés no chão
         gap = math.hypot(x - wheel[0], z - wheel[2])
-        assert gap > reach + landmarks.WHEEL["pod_r"] + 3, (x, z, wheel)
+        assert gap > reach + fruit_wheel.WHEEL["r"] + 4 + 3, (x, z, wheel)
         sides.add(z > 0)
     assert sides == {True, False}
 
@@ -237,7 +239,10 @@ def test_life_attributes_match_the_moving_parts(mapa):
                 label, number = piece.split(":")
                 seen.add(key)
                 assert f"Pivot_{label}" in a and f"Axis_{label}" in a, (model, key)
-                assert any(p.startswith(label + "_") for p in stats[model]["parts"]), (model, label)
+                if model not in stats:  # desenhado e enviado depois (o contrato das lojas por dentro): a âncora já declara a peça, e o test_balcoes confere o rótulo
+                    assert model in interiors.max_triangles() or model in small_shops.max_triangles(), model
+                else:
+                    assert any(p.startswith(label + "_") for p in stats[model]["parts"]), (model, label)
                 assert 0 < float(number) <= (10 if key == "Spin" else 15), (model, value)
         if "Hover" in a:
             assert a["Hover"].split(":")[0] == a["Spin"].split(":")[0], model

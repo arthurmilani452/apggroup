@@ -116,11 +116,13 @@ function Economy.Snapshot(player: Player): any
 		PlotIndex = if Registry.Plots then Registry.Plots.IndexOf(player) or 0 else 0,
 		Store = if Registry.Store and Registry.Store.State then Registry.Store.State(player) else nil, -- { Vip, Skate, Style, Owed }
 		Natal = if Registry.Natal and Registry.Natal.State then Registry.Natal.State(player) else nil, -- { Count, Ready, NextAt }: só com o evento
+		Plaza = if Registry.PlazaMonth and Registry.PlazaMonth.State then Registry.PlazaMonth.State(player) else nil, -- { Theme, Count, Of, Ready, NextAt, Mine, Reach }: só com um tema valendo
 		Trophies = if Registry.Trophies then Registry.Trophies.State(player) else nil, -- os troféus num texto (TrophyRules.Encode)
 		Night = if Registry.NightVault then Registry.NightVault.State(player) else nil, -- { Money, Away }: só com o cofre da noite esperando
 		Rebirth = if Registry.Rebirth then Registry.Rebirth.State(player) else nil, -- { Count }: só com a ficha limpa ligada
 		Missions = if Registry.Missions then Registry.Missions.State(player) else nil, -- { Left, Kit, List }: as missões do dia, depois do tutorial
 		Card = if Registry.Missions then Registry.Missions.Card(player) else nil, -- { Stamp, Income }: só quando pode carimbar hoje
+		Malas = if Registry.Malas then Registry.Malas.State(player) else nil, -- { Worth }: quanto cada mala trancada pagaria agora
 	}
 end
 
@@ -418,7 +420,7 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 	end
 	if kind == "Treadmill" then
 		-- o único lugar que escreve a velocidade: a da esteira (ou a do começo, para quem ainda não fez a primeira entrega: o Newcomer) mais a do
-		-- skate (a fuga); com o malote, vezes o SpeedMult da Carry
+		-- skate (a fuga); com o malote, vezes o SpeedMult da Carry; correndo com a capivara, a que o Race diz
 		local speed = Formulas.WalkSpeed(TreadmillRules.LevelOf(data))
 		if Registry.Newcomer then
 			speed = Registry.Newcomer.Speed(player, speed)
@@ -428,7 +430,8 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 		local free = speed * (if Registry.Store and Registry.Store.SpeedTimes then Registry.Store.SpeedTimes(player) else 1)
 		character:SetAttribute("BaseWalkSpeed", speed)
 		character:SetAttribute("FreeWalkSpeed", free)
-		humanoid.WalkSpeed = (if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult) * Pace.Of(character)
+		local race = if Registry.Race then Registry.Race.Speed(player) else nil -- na corrida só valem as pernas (e 0 até a vez dele de sair)
+		humanoid.WalkSpeed = race or (if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult) * Pace.Of(character)
 	elseif kind == "Stamina" then
 		local maxStamina = Formulas.MaxStamina(data.Stamina)
 		character:SetAttribute("MaxStamina", maxStamina)

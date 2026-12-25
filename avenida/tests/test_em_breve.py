@@ -1,8 +1,8 @@
-"""Parte E, Task 5: as zonas 6 a 8 ("Em breve") bonitas sem abrir.
+"""Parte E, Task 5: as zonas 7 e 8 ("Em breve") bonitas sem abrir (a 6, o Centro Financeiro, abriu: test_financeiro.py).
 
-A barreira do fim da zona 5 continua sólida de um muro ao outro (os policiais a usam de borda, e a PoliceRules.ZoneAt trata o que passa
-da zona 5 como zona 0); na frente dela vem o tapume NOVAS ZONAS (placas.hoarding, conferido no test_entradas), e as praças das zonas 6, 7 e 8
-ganham canteiros, árvores, tufos, tocos, pedras, poças de lava e a cerca de obra, tudo com os modelos que o mapa já tem (builder/em_breve.py).
+A barreira do fim da zona 6 continua sólida de um muro ao outro (os policiais a usam de borda, e a PoliceRules.ZoneAt trata o que passa
+da zona 6 como zona 0); na frente dela vem o tapume NOVAS ZONAS (placas.hoarding, conferido no test_entradas), e as praças das zonas 7 e 8
+ganham árvores, tufos, tocos, pedras, poças de lava e a cerca de obra, tudo com os modelos que o mapa já tem (builder/em_breve.py).
 Nada para roubar lá: nenhuma loja, item, prompt nem polícia.
 
 O orçamento do celular (600.000 triângulos por vista e 10.000 peças) sobrou pouco: esta é a última tarefa de conteúdo e usa no máximo 80%
@@ -11,6 +11,7 @@ import math
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -18,18 +19,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
+import build  # noqa: E402
 import common  # noqa: E402
 import em_breve  # noqa: E402
+import estica  # noqa: E402
 import lawn  # noqa: E402
-from test_blender_models import rows, seen  # noqa: E402
+import world  # noqa: E402
+from test_blender_models import PENDING_MODELS, rows, seen  # noqa: E402
 from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs, _flag, _kids, _name, _pos, _prop, _size,  # noqa: E402
-                          _walk, _workspace, _zone_centres)
+                          _walk, _zone_centres)
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 CONFIG = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "Config.luau")
 STRINGS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "Strings.luau")
-X0, ZL, BARRIER_X, EDGE = common.MAP["AvenueStartX"], common.MAP["ZoneLength"], common.MAP["AvenueStartX"] + 5 * common.MAP["ZoneLength"], 260
-ZONES = (6, 7, 8)
+X0, ZL, OPEN = common.MAP["AvenueStartX"], common.MAP["ZoneLength"], common.MAP["ActiveZones"]
+BARRIER_X, EDGE = X0 + OPEN * ZL, estica.Z(260)  # a barreira, no fim da última zona aberta, e os muros (os 260 da planta da rua estreita)
+ZONES = (7, 8)
 # A parte do orçamento desta tarefa (regra E5 do ledger da parte E: .superpowers/sdd/2026-12-21-avenida-fase3-parteE-acabamento/progress.md):
 # a última tarefa de conteúdo usa até 80% do que sobrava, antes dela, de cada vista (do centro de cada zona, como a conta era então) e das
 # peças. O "antes" está congelado: os números que este teste tirava da conta viva quando a parte E fechou (aea68a5; no ledger, 9.538
@@ -39,7 +44,7 @@ BEFORE = {0: 555722, 1: 592690, 2: 423506, 3: 391080, 4: 403284, 5: 335686, 6: 2
 BEFORE_PARTS = 9538
 EMPTY_MAX = 0.30  # o chão sem nada (num raio de 20 studs) de cada praça, no máximo
 SEE = 20.0
-WALKWAY = 19.51  # o |z| das pistas dos pedestres das calçadas
+WALKWAY = world.LANE_Z  # o |z| das pistas dos pedestres das calçadas
 HOLDERS = ("EmBreve", "EmBreveCerca", "SoonPortal")  # os Models que esta tarefa põe (praça, cerca de obra e o tapume)
 HOARDING = "ArcoObra"  # o tapume NOVAS ZONAS (#91): o modelo espera o envio (ID 0) e tem o teste dele (test_entradas)
 MODELS = ("ArvoreAlta", "ArvoreFlorida", "TufoFlores", "Toco", "Canteiro", "Pedra1", "Pedra2", "Pedra3", "PocaLava", "Cavalete", "Cone", HOARDING)
@@ -48,18 +53,20 @@ TREES = ("ArvoreAlta", "ArvoreFlorida")
 
 @pytest.fixture(scope="module")
 def mapa(tmp_path_factory):
-    """O Workspace gerado e, do mesmo mapa (antes de qualquer outro teste gerar outro), o chão sem nada de cada praça (as peças em blocos
-    e as âncoras do mapa pronto, pela mesma conta do gramado: lawn._Index) e as âncoras do mapa."""
-    ws = _workspace(tmp_path_factory.mktemp("embreve"))
+    """O Workspace gerado, com todos os blocos (o arquivo do lugar sai sem os de trás do muro da obra: builder/enxuga.py), e, do mesmo mapa
+    (antes de qualquer outro teste gerar outro), o chão sem nada de cada praça (as peças em blocos e as âncoras do mapa pronto, pela mesma
+    conta do gramado: lawn._Index) e as âncoras do mapa."""
+    out = build.build(str(tmp_path_factory.mktemp("embreve") / "m.rbxlx"), whole=True)
+    ws = next(i for i in ET.parse(out).getroot().findall("Item") if i.get("class") == "Workspace")
     index = lawn._Index()
     empty = {}
     for n in ZONES:
         x0 = X0 + (n - 1) * ZL
         total = free = 0
         for i in range(int((ZL - 12) // 4) + 1):
-            for j in range(int((240 - 28) // 4) + 1):
+            for j in range(int((em_breve.Z_HI - em_breve.Z_LO) // 4) + 1):
                 for side in (-1, 1):
-                    x, z = x0 + 6 + 4 * i, side * (28 + 4 * j)
+                    x, z = x0 + 6 + 4 * i, side * (em_breve.Z_LO + 4 * j)
                     total += 1
                     free += not index.hit(x, z, SEE)
         empty[n] = free / total
@@ -106,23 +113,24 @@ def _config_models():
 
 # ---------------------------------------------------------------------------------------------------- a barreira
 
-def test_barrier_still_blocks_zone_6(mapa):
-    """A barreira continua fechando a avenida do mesmo jeito que antes: a mesma peça Barrier em x = BARRIER_X, sólida, 2 x 14 de altura
-    e de um muro ao outro (520 de largura: a mesma dos muros EdgeN e EdgeS), e é a única peça sólida dela (o portal e a cerca não
-    fecham nem abrem nada). A polícia segue usando-a de borda: só as zonas 1 a 5 funcionam, e a PoliceRules.ZoneAt trata o que passa
-    da zona 5 como zona 0."""
+def test_barrier_still_blocks_zone_7(mapa):
+    """A barreira continua fechando a avenida do mesmo jeito que antes, agora no fim da zona 6: a mesma peça Barrier em x = BARRIER_X, sólida,
+    2 x 14 de altura e de um muro ao outro (a mesma largura dos muros EdgeN e EdgeS), e é a única peça sólida dela (o portal e a cerca não
+    fecham nem abrem nada). A polícia segue usando-a de borda: só as zonas 1 a 6 funcionam, e a PoliceRules.ZoneAt trata o que passa
+    da zona 6 como zona 0."""
     ws, _, _ = mapa
     kids = _kids(_map(ws))
     barrier = kids["Barrier"]
     bx, by, bz = _pos(barrier)
-    assert (bx, by, bz) == (BARRIER_X, 7, 0) and bx == 1045, (bx, by, bz)
+    assert OPEN + 1 == ZONES[0], OPEN  # a primeira fechada é a 7
+    assert (bx, by, bz) == (BARRIER_X, 7, 0) and bx == estica.X(45 + OPEN * 200), (bx, by, bz)  # (45 + 200 por zona: a planta da rua estreita)
     assert _size(barrier) == (2, 14, 2 * EDGE), _size(barrier)
     assert _prop(barrier, "CanCollide") is None  # sólida (o padrão)
     edges = {n: _pos(kids[n]) for n in ("EdgeN", "EdgeS")}
     assert edges["EdgeN"][2] == -EDGE and edges["EdgeS"][2] == EDGE and bz == (edges["EdgeN"][2] + edges["EdgeS"][2]) / 2  # no meio dos muros
     assert bz - _size(barrier)[2] / 2 <= -EDGE and bz + _size(barrier)[2] / 2 >= EDGE  # de um muro ao outro, sem fresta
     config = open(CONFIG, encoding="utf-8").read()
-    assert re.search(r"\bActiveZones = 5\b", config), "só as zonas 1 a 5 funcionam (a polícia usa a barreira de borda)"
+    assert re.search(rf"\bActiveZones = {OPEN}\b", config), "só as zonas 1 a 6 funcionam (a polícia usa a barreira de borda)"
     zone_at = open(os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "PoliceRules.luau"), encoding="utf-8").read()
     assert "if zone > MAP.ActiveZones then" in zone_at and "return 0" in zone_at
 
@@ -130,7 +138,7 @@ def test_barrier_still_blocks_zone_6(mapa):
 def test_nothing_new_blocks_the_avenue_or_the_lanes(mapa):
     """Nada novo atrapalha: das peças desta tarefa só a Hitbox do tronco das árvores colide (redonda, até 1,6 x a escala de diâmetro, sem
     toque); o tapume não tem peça sólida e fica fora das pistas dos pedestres (os pilares a mais de 4 studs delas); e toda peça da praça
-    fica a mais de 24 da avenida."""
+    fica depois da calçada."""
     ws, _, _ = mapa
     models, nodes = soon_models(ws)
     assert models
@@ -144,8 +152,8 @@ def test_nothing_new_blocks_the_avenue_or_the_lanes(mapa):
             assert kids.count("Hitbox") == 1, (name, kids)
         else:
             assert "Hitbox" not in kids, (name, kids)
-        if name != HOARDING:  # (a âncora do tapume fica em z = 0 e os pilares, em 25)
-            assert abs(z) >= 24.0, (name, x, z)
+        if name != HOARDING:  # (a âncora do tapume fica em z = 0 e os pilares, na beira de fora da calçada)
+            assert abs(z) >= world.WALK1, (name, x, z)
     portal = next(m for m in _walk(_map(ws)) if m.get("class") == "Model" and _name(m) == "SoonPortal")
     for p in _walk(portal):
         if p.get("class") in PART_CLASSES:
@@ -167,17 +175,17 @@ def test_portal_sign_key_exists_in_pt_and_en():
 # ---------------------------------------------------------------------------------------------------- as praças
 
 def test_plazas_are_mostly_filled(mapa):
-    """Cada praça das zonas 6 a 8 tem no máximo 30% do chão sem nada num raio de 20 studs (uma grade de 4 x 4 de x = zona + 6 a zona + 194
-    e |z| de 28 a 240; "nada" = nenhuma peça em blocos do mapa pronto nem âncora a menos de 20 studs: lawn._Index)."""
+    """Cada praça das zonas 7 e 8 tem no máximo 30% do chão sem nada num raio de 20 studs (uma grade de 4 x 4, de 6 studs depois do começo da
+    zona a 6 antes do fim dela e |z| de em_breve.Z_LO a Z_HI; "nada" = nenhuma peça em blocos do mapa pronto nem âncora a menos de 20 studs:
+    lawn._Index)."""
     _, empty, _ = mapa
     for n in ZONES:
         assert empty[n] <= EMPTY_MAX, (n, round(empty[n], 3))
 
 
 def test_each_plaza_has_its_theme(mapa):
-    """O que cada praça ganhou, no tema dela: o Centro Financeiro, canteiros e árvores (altas e floridas) e tufos; a Montanha Nevada,
-    árvores de folha escura, tocos e pedras; o Vulcão, as poças de lava (a Task 3), pedras e tocos; e a cerca de obra (cavaletes e cones)
-    na frente dos prédios em obra das três."""
+    """O que cada praça ganhou, no tema dela: a Montanha Nevada, árvores de folha escura, tocos e pedras; o Vulcão, as poças de lava (a
+    Task 3), pedras e tocos; e a cerca de obra (cavaletes e cones) na frente dos prédios em obra das duas."""
     ws, _, _ = mapa
     models, _ = soon_models(ws)
     zone = lambda x: int((x - X0) // ZL) + 1  # noqa: E731
@@ -186,9 +194,7 @@ def test_each_plaza_has_its_theme(mapa):
         if zone(x) in count:
             count[zone(x)][name] = count[zone(x)].get(name, 0) + 1
     assert sum(len(v) for v in count.values()) and set(count) == set(ZONES)
-    c6, c7, c8 = count[6], count[7], count[8]
-    assert c6.get("Canteiro", 0) >= 2 and c6.get("ArvoreAlta", 0) + c6.get("ArvoreFlorida", 0) >= 3, c6
-    assert c6.get("ArvoreAlta", 0) >= 1 and c6.get("ArvoreFlorida", 0) >= 1 and c6.get("TufoFlores", 0) >= 1, c6
+    c7, c8 = count[7], count[8]
     assert c7.get("ArvoreAlta", 0) + c7.get("ArvoreFlorida", 0) >= 2 and c7.get("Toco", 0) >= 2, c7
     assert sum(c7.get(n, 0) for n in ("Pedra1", "Pedra2", "Pedra3")) >= 2, c7
     assert c8.get("PocaLava", 0) >= 5 and sum(c8.get(n, 0) for n in ("Pedra1", "Pedra2", "Pedra3")) >= 4, c8
@@ -226,7 +232,7 @@ def test_blocks_stay_under_every_model(mapa):
     ws, _, _ = mapa
     ids, stats = _config_models(), rows()
     models, _ = soon_models(ws)
-    assert len(models) >= 80, len(models)
+    assert len(models) >= 40, len(models)
     for m, name, _ in models:
         assert name in MODELS, name
         assert name in ids and (int(ids[name]) > 0 or name == HOARDING) and name in stats, name
@@ -234,10 +240,10 @@ def test_blocks_stay_under_every_model(mapa):
         assert visible, (name, [_name(k) for k in m.findall("Item")])
 
 
-def test_nothing_to_rob_in_zones_6_to_8(mapa):
-    """Nada para roubar lá: nenhuma loja, item, prompt ou polícia nas zonas 6 a 8 (x a partir da barreira): nenhum ProximityPrompt nem
+def test_nothing_to_rob_in_zones_7_and_8(mapa):
+    """Nada para roubar lá: nenhuma loja, item, prompt ou polícia nas zonas 7 e 8 (x a partir da barreira): nenhum ProximityPrompt nem
     ClickDetector depois da barreira (o prompt fica dentro de uma peça: a conta é pela posição da peça dele), nenhuma peça da pasta Shops
-    nem da polícia passando da zona 5, e as peças novas são só os modelos de enfeite (MODELS)."""
+    nem da polícia passando da zona 6, e as peças novas são só os modelos de enfeite (MODELS)."""
     ws, _, anchors = mapa
     root = _kids(ws)
 
@@ -274,7 +280,7 @@ def test_em_breve_stays_inside_the_budget(mapa):
     for n, base in BEFORE.items():
         assert delta[n] <= SOON_SHARE * (VIEW_CAP - base) + 1e-6, (n, delta[n], SOON_SHARE * (VIEW_CAP - base))
     assert parts <= SOON_SHARE * (PART_CAP - BEFORE_PARTS), (parts, SOON_SHARE * (PART_CAP - BEFORE_PARTS))
-    assert parts <= em_breve.PARTS_CAP + 1e-6 and delta[6] > 0 and delta[8] > 0
+    assert parts <= em_breve.PARTS_CAP + 1e-6 and delta[7] > 0 and delta[8] > 0
 
 
 def test_em_breve_costs_cover_the_models():
@@ -292,8 +298,6 @@ def test_em_breve_costs_cover_the_models():
 def test_task5_draws_nothing_from_the_map_seed():
     """A praça e o portal não mexem no RNG do mapa: o tipo, o giro, o tamanho e as cores saem do embaralhado fixo do lugar (enfeites.mix) e
     os blocos levam cor exata; o mapa sai igual duas vezes e as mesmas peças saem nos mesmos lugares."""
-    import world
-
     def spots():
         common.reset()
         world.build_world({})
@@ -301,8 +305,8 @@ def test_task5_draws_nothing_from_the_map_seed():
                       for n, p, ry, s in common.ANCHORS if p[0] >= BARRIER_X)
 
     state = common.RNG.getstate()
-    em_breve._pick(6, 3, True)
-    em_breve._look("ArvoreAlta", 6, 1100.0, 60.0)
+    em_breve._pick(7, 3, True)
+    em_breve._look("ArvoreAlta", 7, 1540.0, 60.0)
     assert common.RNG.getstate() == state
     first, second = spots(), spots()
     assert first == second and len(first) >= 100, len(first)
@@ -332,13 +336,13 @@ def test_lava_pool_blocks_match_the_anchor(mapa):
 
 def test_anchor_colors_name_the_model_parts(mapa):
     """Cada cor que uma âncora do mapa repinta (atributo Color_<Rótulo>) é de um rótulo que o modelo dela tem (o Swaps não acha a peça de
-    um rótulo que não existe): a ArvoreFlorida das praças das zonas 6 a 8 levava Color_FolhaClara, que ela não tem."""
+    um rótulo que não existe): a ArvoreFlorida das praças das zonas fechadas levava Color_FolhaClara, que ela não tem."""
     ws, _, _ = mapa
     stats = rows()
     bad = set()
     for m in _walk(ws):
         attrs = _attrs(m)
-        if m.get("class") == "Model" and "Model3D" in attrs:
+        if m.get("class") == "Model" and "Model3D" in attrs and attrs["Model3D"] not in PENDING_MODELS:  # (sem linha ainda: a frente dele confere)
             labels = {p.split("_")[0] for p in stats[attrs["Model3D"]]["parts"]}
             bad |= {(attrs["Model3D"], k, _name(m)) for k in attrs if k.startswith("Color_") and k[6:] not in labels}
     assert bad == set(), sorted(bad)

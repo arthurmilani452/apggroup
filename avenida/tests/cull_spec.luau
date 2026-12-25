@@ -30,6 +30,17 @@ return function(t)
 	t.eq(Rules.Range(4, D), D.ModelCullRange, "todo miúdo na mesma distância")
 	t.check(Rules.Hidden(D.ModelCullRange + D.CullMargin + 1, 0, 2, false, D) and not Rules.Hidden(D.ModelCullRange, 0, 2, true, D), "some e volta")
 
+	-- o que fica DENTRO de uma loja ou de um vagão (o atributo CullAt da âncora): só aparece de perto, com qualquer gráfico
+	local room = Rules.Rule(80, false, 150)
+	t.check(room ~= nil and Rules.Range(80, room) == 150, "a sala de 80 studs some a 150, e não a 6 vezes o tamanho dela")
+	t.eq(room.CullMargin, D.CullMargin, "com a mesma folga do miúdo")
+	t.eq(Rules.Rule(80, true, 150), room, "e com gráficos baixos, igual")
+	t.eq(Rules.Rule(80, false, 150), room, "a mesma tabela toda vez: o laço não cria lixo")
+	t.check(Rules.Rule(80, false, 90) ~= room, "outra distância, outra conta")
+	t.eq(Rules.Rule(80, false, 0), nil, "CullAt zero: não vale")
+	t.eq(Rules.Rule(80, false, 0 / 0), nil, "CullAt NaN: não vale")
+	t.check(Rules.Hidden(0, 150 + room.CullMargin + 1, 80, false, room) and not Rules.Hidden(0, 150, 80, true, room), "some e volta")
+
 	-- com histerese: aparece a até Range, some só depois de Range + CullMargin
 	local R, M = L.ModelCullRange, L.CullMargin
 	t.check(not Rules.Hidden(R - 1, 0, 5, false, L), "perto: aparece")
@@ -98,7 +109,7 @@ return function(t)
 		{ name = "Mansao", x = 450, z = -60, size = 48.5, attrs = { Model3D = "Mansao" } },
 		{ name = "Guindaste", x = 440, z = 60, size = 70.8, attrs = { Model3D = "Guindaste" } },
 		{ name = "Montanha", x = 1500, z = 300, size = 333, attrs = { Model3D = "MontanhaNeve1" } },
-		{ name = "RodaGigante", x = 900, z = 0, size = 60, attrs = { Model3D = "RodaGigante", Pivot_Roda = true } },
+		{ name = "RodaFrutas", x = 900, z = 0, size = 60, attrs = { Model3D = "RodaFrutas", Pivot_Roda = true } },
 		{ name = "SemModelo", x = 10, z = 0, size = nil, attrs = {} },
 	}
 	local hiddenNow = {}
@@ -112,7 +123,7 @@ return function(t)
 	t.check(hiddenNow.Mansao, "a mansão (48,5 de tamanho, abaixo de 300 / SizeFactor) a 454 some")
 	t.check(not hiddenNow.Guindaste, "o guindaste (70,8 de tamanho) a 444 aparece")
 	t.check(not hiddenNow.Montanha, "a montanha longe aparece")
-	t.check(not hiddenNow.RodaGigante, "a roda-gigante (peça que se mexe) nunca some")
+	t.check(not hiddenNow.RodaFrutas, "a roda-gigante (peça que se mexe) nunca some")
 	t.check(not hiddenNow.SemModelo, "o que não é âncora não entra")
 
 	-- o miúdo das esteiras e das máquinas (Perto_): some a partir de Far, com folga para não piscar na beira; nos gráficos leves, antes
@@ -146,7 +157,7 @@ return function(t)
 	t.check(main:find("ModelCull = ModelCull.Start,", 1, true) ~= nil, "o ModelCull liga com os outros do mundo na tela")
 	local cull = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ModelCull.luau")
 	t.check(cull:find('GetAttributeChangedSignal("LowGfx")', 1, true) ~= nil, "liga e desliga ao vivo")
-	t.check(cull:find("CullRules.Rule(e.size, low)", 1, true) ~= nil, "a regra de cada um (o miúdo, sempre) é do CullRules")
+	t.check(cull:find("CullRules.Rule(e.size, low, e.at)", 1, true) ~= nil, "a regra de cada um (o miúdo, sempre) é do CullRules")
 	t.check(cull:find("CullRules.Hidden(", 1, true) ~= nil and cull:find("CullRules.Cullable(", 1, true) ~= nil, "as contas são do CullRules")
 	t.check(cull:find("CanCollide =", 1, true) == nil and cull:find("CanQuery =", 1, true) == nil, "nunca mexe na colisão")
 	t.check(cull:find(".Transparency =", 1, true) == nil, "nunca mexe na Transparency (a do servidor)")
