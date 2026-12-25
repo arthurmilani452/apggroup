@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 import common  # noqa: E402
 import shops  # noqa: E402
 import small_shops as small  # noqa: E402
-from test_builder import PART_CLASSES, _config, _flag, _name, _pos, _prop, _size, _walk, _workspace  # noqa: E402
+from test_builder import PART_CLASSES, _attrs, _config, _name, _pos, _prop, _size, _walk, _workspace  # noqa: E402
 
 MODELS = os.path.join(HERE, "..", "art", "blender", "out", "models.json")
 RING = 7.3  # do meio da boia até o tijolo, no tamanho do desenho (ShineStreet.BRICKS)
@@ -42,14 +42,17 @@ def _models():
 def caixas(tmp_path_factory):
     """[(nome, canto menor, canto maior)] de tudo o que se vê no mapa: as peças e as âncoras com a caixa do modelo delas."""
     ws = _workspace(tmp_path_factory.mktemp("dourados"))
-    out = []
+    out, models = [], _models()
+    # os blocos de reserva de uma âncora saem do jogo quando o modelo dela chega: quem conta é a caixa do modelo, logo abaixo
+    spare = {p for m in _walk(ws) if m.get("class") == "Model" and _attrs(m).get("Model3D") in models for p in _walk(m)}
     for p in _walk(ws):
-        if p.get("class") not in PART_CLASSES or _flag(p, "EditOnly") or float(getattr(_prop(p, "Transparency"), "text", None) or 0) >= 1:
+        if p.get("class") not in PART_CLASSES or p in spare or _attrs(p).get("EditOnly") \
+                or float(getattr(_prop(p, "Transparency"), "text", None) or 0) >= 1:
             continue
         c, s, r = _pos(p), _size(p), _prop(p, "CFrame")
         half = [sum(abs(float(r.find(f"R{i}{j}").text)) * s[j] / 2 for j in range(3)) for i in range(3)]
         out.append((_name(p), [c[k] - half[k] for k in range(3)], [c[k] + half[k] for k in range(3)]))
-    models = _models()
+    assert len(out) > 500, "as peças soltas do mapa têm de entrar na conta"
     for name, (x, y, z), yaw, scale in common.ANCHORS:
         m = models.get(name)
         if m is None:

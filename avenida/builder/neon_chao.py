@@ -364,15 +364,14 @@ def _plain(parent, name, at, size, color, ry=ALLEY[2]):
 
 
 def arcade_walls(out):
-    """O BecoArcade: o rodapé, os pilares, a moldura, o cano, a lâmpada, as patas do gato e a grelha; por baixo, os blocos."""
+    """O BecoArcade: o rodapé, os pilares, a moldura, o cano, a lâmpada, as patas do gato e a grelha; por baixo, os blocos. Tudo do lado de
+    fora da parede da loja (test_smallshops_map.py mede)."""
     (hw, hd), top = (small_shops.W / 2, small_shops.DEPTH - 0.7), small_shops.H - small_shops.T + small_shops.Y0
     m = Inst("Model", "BecoParede")
     for name, v, h, d, color in (("Rodape", 1.0, 1.86, 0.42, KIT["skirt"]), ("Moldura", top - 0.42, 0.6, 0.36, KIT["trim"])):
-        gap = common.GAP
-        _plain(m, name, _wall_at(-0.5, v, gap + d / 2), (2 * hw - 1.0, h, d), color)
-        _plain(m, name, _wall_at(hw + gap + d / 2, v, -hd / 2 - 0.5), (d, h, hd - 1.0), color)
-    x, _, z = _wall_at(hw - 0.3, 0, -0.3)
-    decor.C(m, "Coluna", x, 0.06 + (top - 0.16) / 2, z, top - 0.16, 1.5, KIT["trim"], exact=True, shadow=False)
+        out_by = common.GAP + d
+        _plain(m, name, _wall_at(out_by / 2, v, out_by - d / 2), (2 * hw + out_by, h, d), color)  # a dos fundos passa da esquina
+        _plain(m, name, _wall_at(hw + out_by - d / 2, v, -hd / 2), (d, h, hd), color)
     x, _, z = _wall_at(-7.2, 0, 0.56)
     decor.C(m, "Cano", x, 5.9, z, 11.4, 0.76, KIT["pipe"], exact=True, shadow=False)
     decor.B(m, "Lampada", *_wall_at(*BULB), 0.95, KIT["lamp"], "Neon", exact=True)

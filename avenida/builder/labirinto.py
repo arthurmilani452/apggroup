@@ -217,7 +217,7 @@ def cercas(pai):
             if primeira:
                 bu, bw, comp = _medida(deitado, i, j, quantos)
                 sx, sz = _caixa(deitado, comp)
-                _bloco(m, "Hedge", bu, bw, 2.5, sx, 5.0, sz, FOLHA)
+                _bloco(m, "Hedge", bu, bw, 2.5, sx, 5.0 if deitado else 4.96, sz, FOLHA)  # (as que se cruzam não ficam da mesma altura: cintila)
                 x, z = L(bu, bw)
                 C(m, "HedgeTop", x, 5.0, z, comp - 0.1, GROSSA - 0.1, FOLHA_CLARA, "Grass", axis="x" if deitado else "z", exact=True)
                 hitbox(pai, x, MURO / 2, z, sx, MURO, sz, ry=ORIGEM[2])
@@ -232,7 +232,7 @@ def falsas(pai):
         u, w = no(i, j + 0.5) if deitado else no(i + 0.5, j)
         m = _peca(pai, "SebeFalsa", "SebeFalsa", u, w, _giro(deitado, i, j))
         sx, sz = _caixa(deitado, PASSO)
-        _bloco(m, "Hedge", u, w, 2.5, sx, 5.0, sz, FOLHA)
+        _bloco(m, "Hedge", u, w, 2.5, sx, 4.92 if deitado else 4.88, sz, FOLHA)
         for lado in (-1, 1):  # a flor amarela, dos dois lados
             fu, fw = (u + 1.5 * lado, w + 1.25 * lado) if deitado else (u + 1.25 * lado, w - 1.5 * lado)
             x, z = L(fu, fw)

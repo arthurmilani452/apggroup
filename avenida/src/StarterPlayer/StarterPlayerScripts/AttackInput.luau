@@ -59,7 +59,7 @@ local function canAttackNow(): boolean
 	if not character or not rootOf() then
 		return false
 	end
-	return character:GetAttribute("Knocked") ~= true and (tonumber(character:GetAttribute("Carrying")) or 0) <= 0
+	return character:GetAttribute("Knocked") ~= true and (tonumber(character:GetAttribute("Carrying")) or 0) <= 0 and player:GetAttribute("Racing") ~= true
 end
 
 local function equippedTool(): Tool?
@@ -228,6 +228,7 @@ function AttackInput.Start(gui: ScreenGui)
 		if player.Character then
 			watchCharacter(player.Character)
 		end
+		player:GetAttributeChangedSignal("Racing"):Connect(refresh) -- na corrida ninguém bate em ninguém
 	end
 
 	Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)

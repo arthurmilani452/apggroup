@@ -513,7 +513,7 @@ def _dust(m, n, x, side, end, ids):
     step = (end - a) / count
     for i in range(count):
         ry, u = (4.0, -5.0, 9.0)[i] * turn, (0.0, 0.8, -0.9)[i]
-        z, top, wide = side * (a - 1.0 + step * (i + 0.5)), 0.08 - 0.04 * i, 12.6 - 2.4 * i
+        z, top, wide = side * (a - 1.0 + step * (i + 0.5)), 0.10 - 0.04 * i, 12.6 - 2.4 * i  # (o xadrez da areia fica em 0)
         kw = dict(exact=True, shadow=False)
         D(m, "DirtRoad", x + u, top - 0.15, z, wide, 0.3, step + 1.0, DIRT[i], "Ground", ry=ry, **kw)
         # a ponta de cada pedaço é redonda: a estrada faz a curva e acaba sem canto
@@ -523,7 +523,7 @@ def _dust(m, n, x, side, end, ids):
             L = frame(x + u, z, ry)
             for k in (-1, 1):
                 px, pz = L(k * 2.7, 0.0)
-                D(m, "DirtRut", px, top - 0.125, pz, 1.2, 0.3, step + 3.0, tuple(round(c * 0.86) for c in DIRT[i]), "Ground", ry=ry, **kw)
+                D(m, "DirtRut", px, top - 0.135, pz, 1.2, 0.3, step + 3.0, tuple(round(c * 0.86) for c in DIRT[i]), "Ground", ry=ry, **kw)
     old = {"Bola": OLD_WOOD, "Pilar": tuple(round(c * 0.8) for c in OLD_WOOD), "Ripa": OLD_WOOD, "Trilho": tuple(round(c * 0.72) for c in OLD_WOOD)}
     k = -turn
     for i, (w, tilt, out) in enumerate(((9.0, 2.0, 0.0), (20.0, -7.0, 0.7), (37.0, 11.0, -0.8))[:count]):  # falta um pedaço no meio, e o último já caiu

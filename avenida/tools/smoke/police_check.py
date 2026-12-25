@@ -163,6 +163,8 @@ for _, m in list() do
 	if m:GetAttribute("IsGuard") ~= true or m:GetAttribute("Kind") ~= "Policial" then bad += 1 end
 end
 r.total, r.zones, r.unsafe, r.bad = #list(), zones, unsafe, bad
+r.perZone = {}
+for zone, n in P.PerZone do r.perZone[tostring(zone)] = n end
 
 -- nada de Remotes de verdade a partir daqui: um gravador (avisos e logs do Carry)
 local noop = { Connect = function() return { Disconnect = function() end } end }
@@ -463,8 +465,9 @@ def check(result):
     row(not broken, f"os {len(result['inits'])} sistemas da polícia ligam (Init sem erro) {broken or ''}")
     r = result["r"]
     zones = r.get("zones") or {}
-    row(r.get("total") == r.get("want") == 7 and zones == {"2": 1, "3": 2, "4": 2, "5": 2} and "1" not in zones,
-        f"os 7 policiais existem (zona 2: 1, 3: 2, 4: 2, 5: 2) e nenhum na zona 1 (total {r.get('total')}, zonas {zones})")
+    want = r.get("perZone") or {}
+    row(r.get("total") == r.get("want") == sum(want.values()) and zones == want and "1" not in zones,
+        f"os {r.get('want')} policiais existem (por zona, {want}) e nenhum na zona 1 (total {r.get('total')}, zonas {zones})")
     row(r.get("unsafe") == 0 and r.get("bad") == 0 and r.get("total", 0) > 0,
         f"nenhum nasce na praça ou numa base, e todos são IsGuard/IsPolice Kind Policial (em lugar seguro {r.get('unsafe')}, "
         f"fora do molde {r.get('bad')})")

@@ -10,7 +10,8 @@ O molde do museum_check: os módulos de verdade de avenida/src no lugar dos do l
 ancorado) entregues pelo Cofrao.Source. O golpe corre inteiro pelo código do jogo: Cofrao.Begin e Cofrao.Ask (o que o prompt e o remoto chamam),
 Shops (alarme, Robbed), Carry (malote, peso, entrega e pagamento), Guards com o corpo dos robôs (GuardBody, CofraoRobo) e Escape (o par de bueiros).
 Junto com quem pode levar dinheiro vão uma conta recém-criada e uma pessoa sem a arma do golpe: ajudam a furar e não levam nada, nem do chão. (O
-Triggered de um prompt não se dispara de script: o roteiro ganha uma porta para o "Pegar" do malote caído.)
+Triggered de um prompt não se dispara de script: o roteiro ganha uma porta para o "Pegar" do malote caído.) Os modelos do miolo são de mentira,
+uma peça por rótulo: aqui interessa por onde eles passam (do ServerStorage para as telas quando o golpe começa, e de volta quando ele acaba).
 A furadeira, a cena, o cofre e a porta correm no tempo de verdade; só a espera de reabrir é adiantada (o relógio que o Cofrao.Step recebe).
 A FÍSICA NÃO RODA: os robôs "perseguem" pelo estado da IA, e o voo do tubo é a conta do CofraoRules.Launch (tests/cofrao_spec). As telas ficam
 no cofrao_ui_check.py.
@@ -80,6 +81,33 @@ local Config = require(Shared.Config)
 local C, B = Config.Cofrao, Config.BigHeists.Cofrao
 for name in table.clone(Config.Models) do -- só o malote (o models_check confere todos)
 	if name ~= "Malote" then Config.Models[name] = nil end
+end
+-- o miolo do Blender, onde o Models o deixa
+local store = game:GetService("ServerStorage"):FindFirstChild("Models3D")
+if store then store:Destroy() end
+store = Instance.new("Folder")
+store.Name, store.Parent = "Models3D", game:GetService("ServerStorage")
+local function template(name, ...)
+	local m = Instance.new("Model")
+	m.Name = name
+	for i, label in { "Pivot", ... } do
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = label, true, Vector3.one, CFrame.new(0, i - 1, 0), m
+	end
+	m.Parent = store
+end
+template("CofraoSala", "Gaveta_B0BAC8")
+template("CofraoRelogio", "Aro_FFC440", "Ponteiro_E23A3E")
+template("CofraoMontanha", "Monte1_FFC440", "Monte4_FFC440")
+template("CofraoFuradeira", "Casco_F07C28", "Broca_B0BAC8")
+template("CofraoPilhaNota", "Monte1_58B068", "Monte3_58B068")
+template("CofraoRoboPe", "Chinelo_22A05C")
+-- os que estão com as telas agora
+local function lent()
+	local list = {}
+	for _, m in ReplicatedStorage.Models3D:GetChildren() do if string.match(m.Name, "^Cofrao") then table.insert(list, m.Name) end end
+	table.sort(list)
+	return list
 end
 local Registry = require(GameFolder.Registry)
 Registry.Remotes = require(GameFolder.Remotes)
@@ -200,6 +228,13 @@ local ok, err = pcall(function()
 		r.looks[i] = { mood = mood(bot), parts = #bot.Uniform:GetChildren(), shown = shown, x = at.X, y = at.Y, z = at.Z, look = look.Z,
 			health = bot:GetAttribute("Health") }
 	end
+	r.feet = {}
+	for i = 1, 2 do
+		local n = 0
+		for _, d in robot(i).Uniform:GetDescendants() do if d.Name == "Chinelo_22A05C" then n += 1 end end
+		r.feet[i] = n
+	end
+	r.lent = { lent() }
 	r.shut = { ray(0, 8, 20, 0, 8, 50), ray(4, 3, 20, 4, 3, 50), ray(0, 3, -20, 0, 3, 25) } -- o vão fechado; a porta da frente livre
 
 	-- 1) começar: de longe, tonto e com malote não; perto, sim
@@ -221,10 +256,17 @@ local ok, err = pcall(function()
 	task.wait(1.1) -- o limite de pedidos enche de novo
 	Cofrao.Begin(a)
 	local t0 = os.clock()
+	r.lent[2] = lent()
+	template("CofraoPilhaOuro", "Monte1_FFC440") -- um asset que demorou
 	r.began = { state("State"), state("Crew"), register:GetAttribute("Closed"), math.abs(state("Rate") - 1 / C.Drill.Seconds) < 1e-6 }
 	Cofrao.Begin(b)
 	Cofrao.Ask(a, "Cool") -- ainda no verde: não muda nada
 	r.cold = state("Heat")
+
+	task.wait(0.3)
+	r.lent[3] = lent()
+	r.swapped = {}
+	for _, name in { "VaultRoom", "Clock", "Mountain" } do table.insert(r.swapped, model[name]:GetAttribute("Swapped") == true and model[name]:FindFirstChild("Model3D") ~= nil) end
 
 	-- 2) os robôs: só quem fura, ou carrega
 	r.notice = { hunted(a) }
@@ -308,6 +350,7 @@ local ok, err = pcall(function()
 	r.sceneSecs = tOpen - tOpening
 	task.wait(0.15)
 	r.open = { model.DoorBlock.CanCollide, model.DoorLeaf.CanCollide, ray(0, 4, 20, 0, 4, 50) == nil, a.attrs.CofraoMask, register:GetAttribute("Closed") }
+	r.lent[4] = lent()
 
 	-- 8) as pilhas: A passa por todas
 	local sizes = {}
@@ -393,6 +436,8 @@ local ok, err = pcall(function()
 	r.path = { ray(C.Tube.Out[1], C.Tube.Out[2], C.Tube.Out[3] - 1, C.Tube.Land[1], 2, C.Tube.Land[3]) == nil }
 	waitFor(function() return state("State") == "Closed" end, 5)
 	r.closed = { state("State"), register:GetAttribute("ReopenAt") - clock(), register:GetAttribute("Closed") }
+	task.wait(0.15)
+	r.lent[5] = lent()
 	task.wait(1.2)
 	r.lostOut = {}
 	for _, d in Workspace.Drops:GetChildren() do table.insert(r.lostOut, frame:PointToObjectSpace(d:GetPivot().Position).Z) end
@@ -459,12 +504,17 @@ local ok, err = pcall(function()
 	local tSneak = os.clock()
 	task.wait(1.5)
 	r.sneak = { state("State"), hunted(s) }
+	r.lent[6] = lent()
 	waitFor(function() Cofrao.Ask(s, "Cool") task.wait(0.15) return hunted(s) end, 12)
 	r.sneakSecs = os.clock() - tSneak
 	-- 13) saiu do jogo no meio, e ninguém voltou: a furadeira vai embora
 	gone(s)
 	r.reset = waitFor(function() return state("State") == "Ready" end, 4)
 	r.resetOpen = register:GetAttribute("Closed") == false
+	task.wait(0.15)
+	r.lent[7] = lent() -- o golpe que acabou no meio
+	r.kept = { #store:GetChildren(), 0 }
+	for _, d in model:GetDescendants() do if d.Name == "Model3D" then r.kept[2] += 1 end end
 	-- a saída pelo bueiro de dentro é livre
 	local f = fake("Cofrao_F", C.Sewer.Room[1], C.Sewer.Room[3] + 2)
 	r.free = Escape.Enter(f, room)
@@ -521,10 +571,18 @@ def check(result):
         f"os dois robôs têm o corpo de caixa eletrônico, sem o boneco aparecendo, e a cara de plantão ({looks})")
     row(all(abs(abs(k.get("x", 0)) - 11) < 0.5 and abs(k.get("z", 0) - 13) < 0.5 and 2 < k.get("y", 0) < 4 and k.get("look", 1) < -0.9 for k in looks),
         "cada um no seu posto, no piso do saguão, olhando para quem entra")
+    row(r.get("feet") == [2, 2], f"os robôs vestem a peça do Blender que está no servidor ({r.get('feet')})")
     shut = r.get("shut") or []
     row(shut[:2] == ["DoorBlock", "DoorBlock"] and len(shut) == 2, f"fechada, a porta redonda segura; a da frente é livre ({shut})")
     row(r.get("empty") == 0 and r.get("far") is True and r.get("dizzy") is True and r.get("busy") is True, f"não começa de longe, tonto nem com malote ({r.get('far')}, {r.get('dizzy')}, {r.get('busy')})")
     row(r.get("began") == ["Drilling", 1, True, True], f"segurar na porta põe a furadeira e o prompt some ({r.get('began')})")
+    ln = (r.get("lent") or []) + [None] * 7
+    five = ["CofraoFuradeira", "CofraoMontanha", "CofraoPilhaNota", "CofraoRelogio", "CofraoSala"]
+    six = sorted(five + ["CofraoPilhaOuro"])
+    row(ln[0] in ([], {}) and ln[1] == five and ln[2] == six, f"sem golpe o miolo do Blender fica no servidor; começou, vai para as telas já com a furadeira, e o que atrasou vai atrás ({ln[:3]})")
+    row(r.get("swapped") == [True, True, True], f"e o cofre, o relógio e a montanha de blocos viram os de verdade ({r.get('swapped')})")
+    row(ln[3] == six and ln[4] in ([], {}) and ln[5] == six and ln[6] in ([], {}) and r.get("kept") == [7, 3],
+        f"fechou, as cópias saem; no golpe seguinte voltam, e o que acaba no meio também não deixa nenhuma ({ln[3:7]}, {r.get('kept')})")
     row(near(r.get("cold"), 0, 0.2), f"ESFRIAR no verde não atrapalha ({r.get('cold')})")
     row(r.get("notice") == [False, True, False, False, True, False],
         f"os robôs percebem quem fura, não ligam para quem só passeia, e pegam quem carrega no saguão, não na praça ({r.get('notice')})")
