@@ -333,10 +333,10 @@ return function(t)
 	-- os textos
 	---------------------------------------------------------------------
 	for lang, texts in Strings do
-		for _, sign in C.Signs do
-			t.check(type(texts["CODE_SIGN_" .. sign]) == "string", lang .. ": falta o nome do desenho " .. sign)
+		for _, pig in { "Bronze", "Prata", "Ouro" } do
+			t.check(type(texts["CODE_PIG_" .. pig]) == "string", lang .. ": falta o porquinho de " .. pig)
 		end
-		for _, key in { "CODE_NAME", "PROMPT_CODE", "PROMPT_CODE_NAME", "CODE_LEFT_ONE", "CODE_LEFT", "CODE_NEW_IN", "CODE_WORLD", "CODE_WORLD_ONE", "CODE_OPENED_IN", "CODE_FAST" } do
+		for _, key in { "PROMPT_CODE", "PROMPT_CODE_NAME", "CODE_LEFT_ONE", "CODE_LEFT", "CODE_NEW_IN", "CODE_WORLD", "CODE_WORLD_ONE", "CODE_OPENED_IN", "CODE_FAST" } do
 			t.check(type(texts[key]) == "string", lang .. ": falta " .. key)
 		end
 	end
@@ -786,6 +786,68 @@ return function(t)
 		t.eq(net.writes, writes, "sem ninguém novo, não grava")
 	end
 	t.check(#warned > 0, "as falhas do DataStore avisam no log")
+
+	-- o porco se mexendo: toda cena começa e acaba com ele parado no lugar, sem pulo no meio, e a cartola volta para a cabeça
+	do
+		local function size(pose)
+			local most = 0
+			for _, v in pose do
+				most = math.max(most, math.abs(((v[1] + 180) % 360) - 180) / 40, math.abs(v[2]), math.abs(v[3]), math.abs(v[4]))
+			end
+			return most
+		end
+		for _, act in { "Blink", "Twitch", "Laugh", "Gulp", "Sneeze" } do
+			for _, calm in { false, true } do
+				local long = Rules.Length(act)
+				t.check(long > 0 and long <= 3, act .. " cabe em 3 s")
+				for _, at in { 0, long, long + 1 } do
+					local pose, cheeks, sweat = Rules.Pose(act, at, calm)
+					t.check(size(pose) < 0.01 and cheeks < 0.01 and sweat < 0.01, act .. " parado em " .. at)
+				end
+				local old = Rules.Pose(act, 0, calm)
+				for k = 1, 60 * long do
+					local pose = Rules.Pose(act, k / 60, calm)
+					for label, v in pose do
+						local was = old[label] or { 0, 0, 0, 0 }
+						t.check(math.abs(v[3] - was[3]) < 0.4 and math.abs(v[4] - was[4]) < 0.45, act .. ": " .. label .. " não pula de um quadro para o outro")
+						t.check(v[1] == v[1] and v[2] == v[2], "número de verdade")
+					end
+					old = pose
+				end
+			end
+		end
+		local high, cheek = 0, 0
+		for k = 0, 180 do
+			local pose, cheeks = Rules.Pose("Sneeze", k / 60)
+			high, cheek = math.max(high, pose.Cartola[3]), math.max(cheek, cheeks)
+			t.check(pose.Cartola[3] >= -0.02, "a cartola nunca entra na cabeça")
+		end
+		t.check(high > 2 and high < 3.2, "a cartola voa alto: " .. high)
+		t.check(cheek > 0.95, "a bochecha enche inteira")
+		t.eq(next((Rules.Pose("Nada", 0.3))), nil, "cena que não existe: parado")
+	end
+
+	-- a câmera: a faixa do porco cai inteira em cima das teclas (ou do lado do cartão), no celular deitado, no computador e em pé
+	for _, screen in { { 812, 375 }, { 1280, 720 }, { 1920, 1080 }, { 667, 375 }, { 1024, 768 }, { 375, 812 }, { 768, 1024 } } do
+		local tall = screen[2] > screen[1]
+		for _, room in if tall then { C.View.Tall, C.View.TallCard } else { C.View.Wide, C.View.Card } do
+			local eye, far, half = Rules.Shot(screen[1] / screen[2], room)
+			local function down(y) -- a altura y do porco, em partes da tela, do alto
+				return (1 - (y - eye) / half) / 2
+			end
+			t.check(down(C.View.High) >= room.Roof - 0.001 and down(C.View.Low) <= room.Floor + 0.001, "o porco cabe em " .. screen[1] .. "x" .. screen[2])
+			t.check(half * screen[1] / screen[2] >= C.View.Side - 0.001, "e de lado também")
+			t.check(far > 6 and far < 20, "sem encostar nele nem no chafariz: " .. far)
+		end
+	end
+
+	-- as teclas mostram a melhor cor de cada desenho
+	local known, words = Rules.Known({ { Guess = "1234", Marks = { 0, 1, 2, 0 } }, { Guess = "2568", Marks = { 2, 0, 1, 0 } } }), {}
+	for sign = 1, #C.Signs do
+		words[sign] = tostring(known[sign] or "-")
+	end
+	t.eq(table.concat(words, " "), "0 2 2 0 0 1 - 0", "o que já se sabe de cada desenho")
+	t.eq(next(Rules.Known({})), nil, "sem palpite, nada")
 
 	-- onde as moedas podem cair: no meio do canteiro não, no raio claro da frente do porco sim
 	do

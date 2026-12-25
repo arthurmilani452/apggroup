@@ -104,20 +104,21 @@ def test_the_pig_draws_nothing_at_random():
 # ---------------------------------------------------------------------------- o lugar
 
 def test_it_took_the_place_of_one_bench(ws):
-    """Saiu um banco só, o de 45 graus; a floreira que tapava o canto foi para trás dele, e nenhum outro mudou."""
+    """Saiu um banco só, o do lugar dele (Config.DailyCode.Place); nem os outros nem as floreiras mudaram."""
     deco = _kids(_kids(ws)["Map"])["PlazaDecor"]
     at = {}
     for m in deco:
         if m.get("class") == "Model" and _attrs(m).get("Model3D") in ("Banco", "CanteiroPraca"):
             x, _, z = _pos(_kids(m)["Anchor"])
             at.setdefault(_attrs(m)["Model3D"], []).append((round(math.degrees(math.atan2(z, x))) % 360, round(math.hypot(x, z), 1)))
-    assert sorted(at["Banco"]) == [(a, 36.2) for a in (105, 135, 165, 195, 225, 255)]
-    assert sorted(at["CanteiroPraca"]) == [(45, plaza.PLANTER["back"][45][0]), (225, 29.5)]
+    assert (porco.ANGLE, porco.RADIUS) == (135, 36.2)
+    assert sorted(at["Banco"]) == [(a, 36.2) for a in (45, 105, 165, 195, 225, 255)]
+    assert sorted(at["CanteiroPraca"]) == [(45, 29.5), (225, 29.5)]
 
 
 def test_the_pig_looks_at_the_middle(pig):
     x, _, z = _pos(_kids(pig)["Anchor"])
-    assert (x, z) == pytest.approx(porco.AT, abs=0.01) and x > 0 and z > 0  # do lado da avenida (+X), oposto ao Ferro-Velho (-Z)
+    assert (x, z) == pytest.approx(porco.AT, abs=0.01) and z > 0  # do lado oposto ao Ferro-Velho (-Z)
     r = math.radians(porco.TURN)
     front = (-math.sin(r), -math.cos(r))
     assert front[0] * -x + front[1] * -z == pytest.approx(math.hypot(x, z), abs=0.01)
@@ -150,6 +151,66 @@ def test_nobody_trips_on_the_pig(ws, pig):
         d = (x - at[0], 0.0, z - at[2])
         gap = math.hypot(*(max(0.0, abs(sum(d[k] * axes[i][k] for k in range(3))) - (size[i] if i == 0 or _name(p) == "Pombos" else 0)) for i in (0, 2)))
         assert gap > half + 1, (_name(p), at, round(gap, 2))
+
+
+# o porco de quem olha, em três cilindros em pé (raio, até que altura): o corpo, a cabeça com as orelhas e a cartola
+SHAPE = ((2.55, 4.6), (1.95, 6.0), (0.95, 6.5))
+GRID = [k / 4.5 - 1 for k in range(10)]
+
+
+def _covered(eye, points):
+    """Quantos dos pontos o porco tampa de quem olha de eye."""
+    out = 0
+    for p in points:
+        d = [p[k] - eye[k] for k in range(3)]
+        ox, oz = eye[0] - porco.AT[0], eye[2] - porco.AT[1]
+        a, b = d[0] ** 2 + d[2] ** 2, ox * d[0] + oz * d[2]
+        for r, top in SHAPE:
+            disc = b * b - a * (ox ** 2 + oz ** 2 - r * r)
+            if disc > 0:
+                t0, t1 = max(0.0, (-b - math.sqrt(disc)) / a), min(1.0, (-b + math.sqrt(disc)) / a)
+                if t0 < t1 and min(eye[1] + d[1] * t0, eye[1] + d[1] * t1) < porco.FLOOR + top:
+                    out += 1
+                    break
+    return out
+
+
+def test_the_pig_hides_no_board_and_no_junkyard(ws):
+    """Quem vem de qualquer base e atravessa a praça até a avenida, com a câmera do jogo atrás do boneco (12,5 studs, 18 graus para baixo), vê os dois
+    painéis do ranking e o Ferro-Velho: o porco não entra na frente de nenhum (nem um vigésimo de um painel, em ponto nenhum do caminho)."""
+    targets, worst = {}, {}
+    for board in _kids(_kids(_kids(ws)["Map"])["Ranking"]).values():
+        screen = _kids(board)["Screen"] if "Screen" in _kids(board) else next(p for p in _walk(board) if _name(p) == "Screen")
+        at, axes, size = _box(screen)
+        targets[_name(board)] = [tuple(at[k] + u * axes[0][k] * size[0] + v * axes[1][k] * size[1] for k in range(3)) for u in GRID for v in GRID]
+    x0, z0 = plaza.JUNK["at"]
+    targets["FerroVelho"] = [(x0 + u, h, z0 + 3.5) for u in (-6.5, -3, 0, 3, 6.5) for h in (1.5, 5, 8, 12)]
+    assert set(targets) == {"Board_Now", "Board_Week", "FerroVelho"}
+    for base in range(90, 271, 30):
+        a = math.radians(base)
+        side = 1 if base <= 180 else -1
+        way = [(r * math.cos(a), r * math.sin(a)) for r in (75, 45)] + ([(-9, 14 * side), (6, 14.5 * side)] if 120 < base < 240 else []) + [(46, 5 * side)]
+        for (x1, z1), (x2, z2) in zip(way, way[1:]):
+            far = math.hypot(x2 - x1, z2 - z1)
+            dx, dz = (x2 - x1) / far, (z2 - z1) / far
+            for k in range(int(far)):
+                eye = (x1 + dx * (k - 11.9), 4.7 + 3.9, z1 + dz * (k - 11.9))
+                for name, points in targets.items():
+                    ahead = [p for p in points if (p[0] - eye[0]) * dx + (p[2] - eye[2]) * dz > 0.63 * math.hypot(p[0] - eye[0], p[2] - eye[2])]
+                    worst[name, base] = max(worst.get((name, base), (0,)), (_covered(eye, ahead) / len(points), round(eye[0]), round(eye[2])))
+    assert len(worst) == 21 and max(worst.values())[0] < 0.05, sorted(worst.items(), key=lambda kv: kv[1])[-3:]
+
+
+def test_there_is_room_to_pass_on_both_sides(ws, pig):
+    """Quatro studs livres de cada lado dele, da altura do pé à da cabeça: nada que segure quem passa."""
+    mine, half = {id(p) for p in _walk(pig)}, porco.WIDE / 2
+    solid = [_box(p) for p, _ in _blocking(ws) if id(p) not in mine]
+    for side in (-1, 1):
+        for out in (0.5, 1.5, 2.5, 3.5, 4.0):
+            for deep in (-2.5, -1.25, 0, 1.25, 2.5):
+                x, z = porco.at(side * (half + out), deep)
+                for box in solid:
+                    assert not _segment_hits_obb((x, 0.6, z), (x, 6.0, z), *box), (side, out, box[0])
 
 
 def test_who_is_born_sees_the_pig(ws, pig):

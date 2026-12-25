@@ -2,8 +2,9 @@
 O BARÃO TOUCINHO, o porquinho-cofre de porcelana da praça (a Senha do dia, Config.DailyCode): a única peça dela que mora no mapa. Sentado numa almofada
 de veludo, de cartola e monóculo, com as quatro janelinhas da senha na barriga e a plaquinha no pedestal.
 
-Ele fica na ponta do raio claro de 45 graus, olhando para o chafariz: é o canto do banco que ficava mais perto da avenida, do lado oposto ao Ferro-Velho.
-O banco saiu, e a floreira que tapava aquele canto foi para trás dele (plaza.PLANTER["back"]), de fundo.
+Ele fica no lugar de um banco da roda, na ponta do raio claro de 135 graus, olhando para o chafariz: do lado oposto ao Ferro-Velho e para trás, porque nos
+bancos mais perto da avenida ele tampava os painéis do ranking de quem vem das bases (test_senha.py faz a conta). O lugar é o Config.DailyCode.Place: mudou
+lá, muda aqui, e o banco daquele ângulo sai sozinho (world.build_plaza).
 
 É uma âncora de troca do modelo BaraoToucinho (art/blender/Toucinho.py), com a versão redonda em peças por baixo: cada peça leva o nome do rótulo dela no
 modelo (Barriga, OrelhaE, OlhoD, Cartola...), porque quem dá vida a ele (StarterPlayerScripts/CodePig) mexe os dois pelo mesmo nome. O que a tela escreve
@@ -13,15 +14,27 @@ Nada aqui sorteia: o lugar é fixo e as cores exatas. Entra logo depois da corri
 mapa pronto) desviam sozinhos.
 """
 import math
+import os
+import re
 
+import common
 from common import CYL, part
 from decor import FACE_FRONT, FONT_FAT, SIZING_PPS
 from placas import _spins
 from rbxlx import CF, Color, Inst, Int, Token, UDim2
 from swap import anchor, hitbox
 
-ANGLE, RADIUS, FLOOR = 45.0, 29.5, 0.25  # onde na praça (graus, studs) e a altura do piso ali
-TURN = 45.0  # a frente (-Z) olha para o meio da praça
+
+def _place():
+    """Onde na praça: o Config.DailyCode.Place (graus e studs, do meio dela)."""
+    with open(os.path.join(common.ROOT, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        code = re.search(r"\nConfig\.DailyCode = \{\n(.*?)\n\}", f.read(), re.S).group(1)
+    return tuple(float(v) for v in re.search(r"\tPlace = \{ Angle = ([\d.]+), Radius = ([\d.]+) \}", code).groups())
+
+
+ANGLE, RADIUS = _place()
+FLOOR = 0.25 if RADIUS < 28.5 else 0.2  # o piso ali: o de pedra do meio (raio 31) ou o anel claro de fora
+TURN = 90.0 - ANGLE  # a frente (-Z) olha para o meio da praça
 AT = (RADIUS * math.cos(math.radians(ANGLE)), RADIUS * math.sin(math.radians(ANGLE)))
 WIDE, TALL = 5.0, 6.5
 # as janelas, no quadro do porco: o meio de cada uma (na ordem de quem olha), a altura, o lado e o plano da frente. Iguais nas duas versões

@@ -1451,7 +1451,7 @@ def build_plaza(m):
     # bancos e postes nos vãos entre os caminhos das bases (os caminhos saem a 90, 120, ..., 270 graus)
     for a in (105, 135, 165, 195, 255, 45, 225):
         r = math.radians(a)
-        if a == porco.ANGLE:  # o banco dali saiu: é o canto do Barão Toucinho (porco.py)
+        if a == porco.ANGLE:  # o banco dali saiu: é o canto do Barão Toucinho (Config.DailyCode.Place)
             drawn_and_dropped(lambda: decor.bench(Inst("Model", "Out"), 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2))
             continue
         decor.bench(deco, 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
@@ -1461,9 +1461,8 @@ def build_plaza(m):
     # duas floreiras redondas (âncoras do modelo CanteiroPraca)
     for a in plaza_spec.PLANTER["angles"]:
         r = math.radians(a)
-        far, y0 = plaza_spec.PLANTER["back"].get(a, (plaza_spec.PLANTER["r"], plaza_spec.PLANTER["y0"]))
-        x, z = far * math.cos(r), far * math.sin(r)
-        plaza_planter(deco, x, z, y0)
+        x, z = plaza_spec.PLANTER["r"] * math.cos(r), plaza_spec.PLANTER["r"] * math.sin(r)
+        plaza_planter(deco, x, z)
         decor.bush(deco, x, z, 1.3, 4.2)  # a praça é onde se corre: sem árvore, só um arbusto grande
     m.add(deco)
     # ponto de nascimento: o Spawn (o lugar e o tamanho de sempre) e o disco da estrela em cima (a âncora DiscoNascer, parte E, Task 4)
@@ -1527,13 +1526,14 @@ def mascot_statue(parent, x, y0, z, ry):
     return props.structure_anchor(m, parent, "EstatuaMascote", x, y0, z, ry=ry, spec=plaza_spec)
 
 
-def plaza_planter(parent, x, z, y0=plaza_spec.PLANTER["y0"]):
+def plaza_planter(parent, x, z):
     """Floreira redonda da praça: o vaso de concreto e a terra (o arbusto grande de cima é a âncora de sempre, decor.bush, que
     vem depois, fora daqui). Âncora do modelo CanteiroPraca (plaza.py); só a Hitbox (o vaso, o bloco que colidia) colide.
     Sorteia o mesmo que os blocos de antes."""
     m = Inst("Model", "PlazaPlanter")
+    y0 = plaza_spec.PLANTER["y0"]
     C(m, "Planter", x, y0 + 0.5, z, 1.0, 7, (190, 184, 176), "Concrete")
-    C(m, "PlanterSoil", x, y0 + 1.03, z, 0.06, 6.2, (95, 70, 50), "Ground")
+    C(m, "PlanterSoil", x, 1.28, z, 0.06, 6.2, (95, 70, 50), "Ground")
     return props.structure_anchor(m, parent, "CanteiroPraca", x, y0, z, spec=plaza_spec)
 
 

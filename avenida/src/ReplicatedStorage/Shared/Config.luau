@@ -4608,8 +4608,35 @@ Config.DailyCode = {
 	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
 	Event = "senha_do_dia", -- no Analytics: em qual tentativa abriu (0 = não abriu)
 	-- a cena, em segundos: Flip = cada janela vira; Read = a pausa para ler as cores; Laugh = ele ri de quem errou; Gulp = engole seco (foi quase);
-	-- Sneeze = o espirro inteiro, e Atchim = em que ponto dele as moedas saem. Numa tela só, sem esperar o servidor: ele já respondeu
-	Scene = { Flip = 0.18, Read = 0.3, Laugh = 0.9, Gulp = 0.9, Sneeze = 3, Atchim = 1.55 },
+	-- Sneeze = o espirro inteiro, Atchim = em que ponto dele as moedas saem, e Hat = quanto a cartola fica no ar. O servidor já respondeu: é só mostrar
+	Scene = { Flip = 0.18, Read = 0.3, Laugh = 0.9, Gulp = 0.9, Sneeze = 3, Atchim = 1.55, Hat = 1.1 },
+	-- a câmera na barriga dele, em studs no quadro do porco: de que altura até que altura ele tem de aparecer (Low, High), meia largura (Side), de onde
+	-- se mede a distância (Front = o plano das janelas) e a lente. Que parte da altura da tela é dele, do alto (Roof) até onde começam as teclas
+	-- (Floor): Wide deitada, Tall em pé; e no cartão do dia, Card e TallCard, com ele Aside para a esquerda (parte da largura). Tempos em segundos
+	View = {
+		Low = 1.7, High = 6.95, Side = 2.9, Front = -1.95, Lens = 46, Blend = 0.5, Out = 0.45, Turn = 0.6, Aside = 0.27,
+		Wide = { Roof = 0.02, Floor = 0.635 }, Tall = { Roof = 0.33, Floor = 0.66 }, Card = { Roof = 0.1, Floor = 0.8 }, TallCard = { Roof = 0.07, Floor = 0.4 },
+	},
+	-- a tela (CodeScreen), na referência de 1280 x 720: a tecla, a vaga, o vão, o quadradinho dos palpites, a coluna da direita, os botões, a folga da
+	-- beirada e o cartão do dia. Note = quanto o recado fica (s); Wait = quanto espera a resposta do servidor (s); Word = a letra do ATCHIM
+	UI = { DisplayOrder = 26, Key = 106, Slot = 98, Gap = 12, Small = 46, Side = 256, Erase = 158, Try = 206, Edge = 14, Card = { 780, 590 }, Note = 2.4, Wait = 8, Word = 74 },
+	-- o sopro do espirro (FX.Puff)
+	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 26, Life = 0.7, Speed = 26, Spread = 34, Size = { 0.5, 2.6 }, Alpha = 0.25, Color = { 240, 246, 255 }, Glow = 0.2, Rise = 1, Drag = 4 },
+	-- onde ele mora: o ângulo na praça (0 = a avenida, 90 = o disco de nascer; os caminhos das bases vão de 90 a 270, de 30 em 30) e o raio, de frente para o
+	-- meio. É o lugar de um banco da roda (os bancos: 45, 105, 135, 165, 195, 225 e 255, raio 36,2), e o daquele ângulo sai. Quem lê é o montador do mapa
+	-- (builder/porco.py): mudou aqui, monte o lugar de novo. Em 45 e 105 ele tampa os painéis do ranking de quem vem das bases
+	Place = { Angle = 135, Radius = 36.2 },
+	-- as janelas na barriga dele: o meio de cada uma, da esquerda para a direita de quem olha (o builder/porco.py, WINDOWS)
+	Windows = { 1.5375, 0.5125, -0.5125, -1.5375 },
+	-- o porco parado na praça (CodePig): de quanto em quanto tempo pisca (s), de que distância da câmera, e as medidas das janelas. Foot = o que é
+	-- "Corpo" e fica abaixo disto é o pedestal: não balança com ele
+	Life = { Every = { 2.2, 4.6 }, Near = 90, Window = 0.88, WindowY = 3, Foot = 1 },
+	-- as cores: a plaquinha sem resposta, a cinza, a amarela e a verde, o vidro da janela e o "?"; e as bochechas e a gota de suor, no quadro do porco
+	Look = {
+		Tile = { 255, 248, 230 }, Marks = { { 150, 158, 184 }, { 255, 200, 46 }, { 74, 204, 98 } }, Glass = { 39, 52, 107 }, Ask = { 255, 214, 92 },
+		Cheek = { At = { 1.3, 4.36, -1.5 }, Size = { 1.7, 1.55, 1.5 }, Color = { 255, 176, 194 } },
+		Sweat = { At = { 1.62, 5.35, -1.3 }, Fall = 0.75, Size = { 0.24, 0.36, 0.2 }, Color = { 120, 205, 255 } },
+	},
 	-- as moedas no chão (Game/NoteRain): Coins = quantas quem abriu ganha; Gold = as douradas, só quando ganhou um marco (o dinheiro dele); Lost = as de
 	-- quem não abriu; Seconds = quanto ficam no chão (o que ela não pegar vai para a carteira do mesmo jeito). Onde caem, em studs: em volta de um
 	-- ponto Ahead à frente do porco, de Inner a Outer, a Gap uma da outra, nunca a menos de Clear dele nem em cima de nada mais alto que Flat. From = o focinho

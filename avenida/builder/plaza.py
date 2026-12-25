@@ -54,9 +54,8 @@ PILE = dict(center=(7.35, -2.1), size=(4.0, 3.4, 3.0))
 MAGNET = dict(at=(9.6, -2.1), cable_top=14.9, top=9.0, bottom=6.3)
 # os postes da borda da praça (graus; raio 41,6): longe do Ferro-Velho e dos painéis do ranking
 LAMPS = (105, 135, 165, 195, 255, 42, 60, 285, 225)
-# as 2 floreiras redondas: o pé, o raio na praça, os ângulos e o tamanho (diâmetro, altura). back = a que foi mais para fora, {ângulo: (raio, pé)}: a de
-# 45 graus ficou de fundo para o Barão Toucinho (porco.py), no lugar do banco que saiu
-PLANTER = dict(y0=0.25, r=29.5, angles=(45, 225), d=7.0, h=1.0, back={45: (37.2, 0.2)})
+# as 2 floreiras redondas: o pé, o raio na praça, os ângulos e o tamanho (diâmetro, altura)
+PLANTER = dict(y0=0.25, r=29.5, angles=(45, 225), d=7.0, h=1.0)
 
 STRUCTURE_TRIS = 4000
 
