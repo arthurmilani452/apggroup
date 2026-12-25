@@ -3310,6 +3310,11 @@ Config.Models = {
 	NomeRelojoariaEn = 0,
 	NomeSorveteriaEn = 0,
 	-- fim dos nomes em inglês
+	-- a mala do AMANHÃ (art/blender/MalaAmanha.py): 0 = ainda não enviado, e aí ela aparece em peças (Shared/MalaLook)
+	MalaAmanha = 0,
+	MalaEtiqueta = 0,
+	LuaAmanha = 0, -- a lua sozinha, para as telas: dormindo (o bilhete) e acordada (a volta)
+	LuaAcordada = 0,
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -5192,10 +5197,6 @@ Config.FX.Shake.LojaEntrar = 0 -- a cena tem a câmera dela: o efeito não treme
 -- A CONTA (25/12, simulador de horas, não medida com gente): ter tudo fica no máximo 0,4% mais curto (docs/decisoes-e-pendencias.md)
 Config.Malas.Extra = { "Amanha" } -- as que não saem do sorteio (o número delas no atributo do terreno vem depois das quatro)
 Config.Malas.Kinds.Amanha = { Locks = 1, Time = 43200, Minutes = 8, Floor = 2, Find = 1, FindMinutes = 1, FindFloor = 0.5 }
-Config.Models.MalaAmanha = 0
-Config.Models.MalaEtiqueta = 0
-Config.Models.LuaAmanha = 0 -- a lua sozinha, para as telas: dormindo (o bilhete) e acordada (a volta)
-Config.Models.LuaAcordada = 0
 Config.Tomorrow = {
 	At = 3, Kind = "Amanha", Dawn = 5,
 	Finds = { "PatoReal", "DentaduraDeOuro", "CanecaDoChefe", "MeiaDaSorte", "PerucaDoPrefeito", "ChuleEngarrafado", "CoxinhaDeDiamante", "OvoFritoDeCristal" },

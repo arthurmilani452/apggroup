@@ -4,6 +4,7 @@ Tudo roda com respostas falsas (FakeHttp); nenhum teste fala com a Open Cloud.
 """
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -269,6 +270,16 @@ def test_upload_models_skips_nonzero(tmp_path):
     assert json.loads(sent[0][1])["assetType"] == "Model"
     assert "Content-Type: model/fbx" in sent[1][0]
     assert ra.parse_config_models(config.read_text()) == {"Chinelo": 555, "TacoMadeira": 888}
+
+
+def test_every_model_number_lives_in_the_block_the_tool_reads():
+    """Um `Config.Models.X = 0` solto, fora da tabela, roda depois dela: o número que o envio grava lá dentro voltaria a ser 0 no jogo."""
+    src = os.path.join(REPO, "avenida", "src")
+    for folder, _, names in os.walk(src):
+        for name in names:
+            if name.endswith(".luau"):
+                with open(os.path.join(folder, name), encoding="utf-8") as f:
+                    assert not re.findall(r"(?m)^\s*Config\.Models\.\w+ = .*$", f.read()), name
 
 
 # ---------------------------------------------------------------------------
