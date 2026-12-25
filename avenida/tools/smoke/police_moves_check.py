@@ -80,7 +80,9 @@ local function list(zone)
 	table.sort(res, function(a, b) return a.Name < b.Name end)
 	return res
 end
-waitFor(function() return #list() >= 7 end, 20)
+r.want = 0
+for _, n in P.PerZone do r.want += n end -- a zona do Banco trouxe mais dois
+waitFor(function() return #list() >= r.want end, 20)
 r.total = #list()
 
 -- 1) cada um com o seu jeito
@@ -444,7 +446,7 @@ def check(result):
     broken = [i for i in result["inits"] if not i["ok"]]
     row(result["base"]["ok"] and not broken, f"os módulos ligam ({len(result['inits'])} sistemas, com problema: {broken or 'nenhum'})")
     row(r.get("done") == 4 and not r.get("errs"), f"as quatro cenas chegaram ao fim ({r.get('done')}, erros: {r.get('errs') or 'nenhum'})")
-    row(r.get("total") == 7 and r.get("crewOk") is True, f"os 7 policiais, cada um com o seu jeito: {r.get('who')}")
+    row(r.get("total") == r.get("want") and r.get("crewOk") is True, f"os {r.get('want')} policiais, cada um com o seu jeito: {r.get('who')}")
 
     def n(v, digits=2):
         return round(v, digits) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
