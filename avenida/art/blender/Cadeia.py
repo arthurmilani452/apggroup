@@ -172,8 +172,10 @@ def paredes(m):
 
     # a janela em arco: o batente de pedras claras, o peitoril e a grossura da parede
     meio_arco, r1, r2 = 6.28, a, 2.62
-    vao = [(-a, base), (a, base)] + [(r1 * math.cos(math.radians(t)), meio_arco + r1 * math.sin(math.radians(t))) for t in range(0, 181, 36)]
-    q.aberta("Parede", C("5D679F"), shape_aneis, aneis=[[(u, v, 0.02) for u, v in vao], [(u, v, -0.9) for u, v in vao]], dentro=True)
+    arco = lambda r, w: [(r * math.cos(math.radians(t)), meio_arco + r * math.sin(math.radians(t)), w) for t in range(0, 181, 18)]  # noqa: E731
+    q.aberta("Parede", C("5D679F"), shape_aneis, aneis=[[(-a, base, w), (a, base, w)] + arco(r1, w) for w in (0.02, -0.9)], dentro=True)
+    q.aberta("Parede", MASSA, shape_retalho, frente=[arco(r1, 0.01), arco(2.5, 0.01)], para=(0, 0, 1))  # a massa entre as pedras do arco
+    r1 = r1 / math.cos(math.radians(18))  # a pedra do arco é reta embaixo: ela encosta na curva pelo meio, sem tapar o redondo
     for i in range(5):
         t0, t1 = math.radians(36 * i + 1.6), math.radians(36 * (i + 1) - 1.6)
         fora_r = r2 + (0.16 if i == 2 else 0)
@@ -337,7 +339,7 @@ def beliche(m):
     xm, zm = (x0 + x1) / 2, (z0 + z1) / 2
     for x in (x0, x1):
         for z in (z0, z1):
-            q.cylinder("Beliche", MOSTARDA, 7.5, 0.17, (x, 3.8, z), segments=8)
+            q.aberta("Beliche", MOSTARDA, k.shape_torno, pos=(x, 0, z), perfil=[(0.17, 0.05), (0.17, 7.55)], seg=9, topo=False)
             q.dome("Beliche", OURO, 0.27, 0.42, pos=(x, 7.5, z), segments=8, rings=2, base=True, **METAL)
     for z in (z0, z1):  # a cabeceira e os pés: duas travessas em cada andar
         for y0, y1 in ((1.75, 3.35), (5.75, 7.2)):
