@@ -96,7 +96,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "SalaoJoalheria",
            # as outras duas lojinhas do mesmo pincel da Sorveteria (SalasPincel.py): dentro de um relógio e o fliperama de 1989
            "SalaRelojoaria", "SalaArcade",
-           "SalaoQuiosque"]
+           "SalaoQuiosque",
+           # o Delegado Robô, o chefão de sábado: ele, a rosquinha, o buraco e a rachadura, as cinco peças e o mini que elas montam
+           "Robo"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

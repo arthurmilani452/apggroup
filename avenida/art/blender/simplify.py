@@ -64,6 +64,8 @@ DISTANCE |= {part + shop: 15 for shop in ("Eletronicos", "Joalheria", "Quiosque"
 DISTANCE |= {"CofraoPorta": None, "CofraoFuradeira": None, "CofraoPilha": None, "CofraoSaguao": 15, "CofraoSala": 15, "CofraoMontanha": 15,
              "CofraoParede": 15, "CofraoTubo": 15, "CofraoRelogio": 15}
 # ---- fim do Banco Cofrão por dentro
+# o Delegado Robô (Robo.py): um só, visto de 15 a 40 studs, com a cena de entrada chegando perto; o resto já nasce leve e se vê de pertinho
+DISTANCE |= {"DelegadoRobo": 15, "MiniDelegado": None, "Rosquinha": None, "BuracoPe": None, "Rachadura": None, "Peca": None}
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 

@@ -3251,6 +3251,18 @@ Config.Models = {
 	VovoXale = 121612663392114,
 	Vulcao = 79549723127454,
 	ZeGazua = 73943633002515,
+	-- o Delegado Robô (art/blender/Robo.py): 0 = ainda não enviado (o jogo mostra a versão em blocos)
+	DelegadoRobo = 0,
+	Rosquinha = 0,
+	BuracoPe = 0,
+	Rachadura = 0,
+	MiniDelegado = 0,
+	PecaSirene = 0,
+	PecaDistintivo = 0,
+	PecaBigode = 0,
+	PecaBateria = 0,
+	PecaPezinho = 0,
+	-- fim do Delegado Robô
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
