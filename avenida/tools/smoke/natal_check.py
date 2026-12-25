@@ -523,8 +523,12 @@ def check(result):
         f"fora do período o Init não muda nada no mapa ({off['size']} letras iguais antes e depois), sem atributo, pasta nem prompt")
     row(off["snapshot"] and off["claim"] == "false:nil" and off["wallet"] == 100 and off["sent"] == 0, f"fora do período o State não tem o Natal e o pedido não paga ({off['claim']})")
     plain = {k: v["now"] for k, v in off["hedge"].items()}
-    row(plain == born["CercaViva"] and all(v["now"] == v["born"] for v in off["facade"].values()) and off["fountain"] and off["jets"] == 24,
-        f"fora do período as cores são as de hoje e o chafariz jorra ({plain})")
+    # a fachada da Pastelaria: a cor de cada peça é a do atributo Color_ da âncora (o teto e a lâmpada têm a deles) ou a do modelo
+    shell = next(c for t in map_trees() for s in t.children if s.name == "Pastelaria" for c in s.children if c.name == "Shell").attributes
+    front = {k: next((hex_of(shell[c]) for c in (f"Color_{k}", f"Color_{k}_{v['born']}") if c in shell), v["born"]) for k, v in off["facade"].items()}
+    wrong = {k: v["now"] for k, v in off["facade"].items() if v["now"] != front[k]}
+    row(plain == born["CercaViva"] and not wrong and off["fountain"] and off["jets"] == 24,
+        f"fora do período as cores são as de hoje e o chafariz jorra ({plain}; {len(front)} cores na fachada" + (f", erradas {wrong}; {off['jets']} jatos" if wrong or off["jets"] != 24 else "") + ")")
 
     on = r["on"]
     row(on["attribute"], "com o evento, Workspace.Natal = true")

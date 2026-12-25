@@ -190,6 +190,10 @@ local function areasOf(name)
 end
 local flocks, sands = areasOf("Pombos"), areasOf("Areia")
 out.flocks, out.sands = #flocks, #sands
+out.near = 0 -- os bandos que a câmera da praça alcança; o do Centro Financeiro só aparece para quem chega lá
+for _, a in flocks do
+	out.near += if math.sqrt(a.X ^ 2 + a.Z ^ 2) <= C.Range then 1 else 0
+end
 
 -- os pedestres de mentira: 12 parados nas pistas da zona 1 (o check mexe neles)
 local parts = {}
@@ -382,6 +386,23 @@ root.CFrame = CFrame.new(0, -500, 0)
 task.wait(P.ReturnAfter + P.Landing + 1.5)
 out.landed = pigeons(snap())
 
+-- 3b) os bandos de longe: a câmera chega perto e eles aparecem, no chão do lugar deles
+out.far = {}
+for i, a in flocks do
+	if math.sqrt(a.X ^ 2 + a.Z ^ 2) > C.Range then
+		camera.CFrame = CFrame.new(a.X, 8, a.Z + 30)
+		task.wait(1.0)
+		local far = { n = 0, bad = 0 }
+		for _, row in pigeons(snap()) do
+			if row.flock == i then
+				far.n += 1
+				far.bad += if row.d < 1 and math.abs(row.h) < 0.3 then 0 else 1
+			end
+		end
+		table.insert(out.far, far)
+	end
+end
+
 -- 4) a câmera na Praia: os caranguejos
 local sum = { x = 0, z = 0 }
 for _, a in sands do
@@ -570,19 +591,19 @@ def check(out):
 
     row(out["start"]["ok"], "Critters.Start sem erro" + (f" ({out['start']['err']})" if out["start"]["err"] else ""))
     row(out["flocks"] >= 3 and out["sands"] >= 2, f"{out['flocks']} bandos e {out['sands']} trechos de areia no Map.Critters")
-    b = out["blocks"]
-    row(b["pombo"]["n"] == out["flocks"] * out["perFlock"] and b["pombo"]["mesh"] == 0,
-        f"sem Models3D: {b['pombo']['n']} pombos de blocos (PerFlock {out['perFlock']} x {out['flocks']})")
+    b, birds = out["blocks"], out["near"] * out["perFlock"]
+    row(out["near"] >= 3 and b["pombo"]["n"] == birds and b["pombo"]["mesh"] == 0,
+        f"sem Models3D: {b['pombo']['n']} pombos de blocos (PerFlock {out['perFlock']} x {out['near']} bandos perto da praça)")
     row(all(s["solid"] == 0 and s["loose"] == 0 for s in b.values()), "os de blocos: nada colide, entra em consulta ou toca; tudo ancorado")
     row(all(v is True for v in out["loaded"].values()), "os 4 modelos carregam pelo Config.Models: " + json.dumps(out["loaded"]))
     r = out["real"]
-    row(r["pombo"]["n"] == out["flocks"] * out["perFlock"] and r["pombo"]["mesh"] == r["pombo"]["n"] and r["pombo"]["pivot"] == 0,
+    row(r["pombo"]["n"] == birds and r["pombo"]["mesh"] == r["pombo"]["n"] and r["pombo"]["pivot"] == 0,
         f"em Retry ({out['retry']} s) os blocos viram o modelo: {r['pombo']['mesh']} de {r['pombo']['n']} pombos com MeshParts, sem Pivot")
     row(r["cachorro"]["mesh"] == r["cachorro"]["n"] >= 1 and r["gato"]["mesh"] == r["gato"]["n"] >= 1,
         f"os bichos dos pedestres também ({r['cachorro']['n']} cachorros, {r['gato']['n']} gatos)")
     row(all(s["solid"] == 0 and s["loose"] == 0 for s in r.values()), "os modelos: nada colide, entra em consulta ou toca; tudo ancorado")
     g = out["ground"]
-    row(len(g) == out["flocks"] * out["perFlock"] and all(p["d"] < 1.0 and abs(p["h"]) < 0.3 for p in g),
+    row(len(g) == birds and all(p["d"] < 1.0 and abs(p["h"]) < 0.3 for p in g),
         f"no chão, cada pombo no lugar do bando dele (pior: {max((p['d'] for p in g), default=0):.2f} fora, "
         f"{max((abs(p['h']) for p in g), default=0):.2f} de altura)")
     up = [p for p in out["scared"] if p["flock"] == 1 or p["h"] > 3]
@@ -593,6 +614,8 @@ def check(out):
     land = out["landed"]
     row(all(p["d"] < 1.0 and abs(p["h"]) < 0.3 for p in land) and len(land) == len(g),
         "o jogador sai: o bando pousa de novo no lugar dele")
+    row(len(out["far"]) == out["flocks"] - out["near"] and all(f["n"] == out["perFlock"] and f["bad"] == 0 for f in out["far"]),
+        f"os bandos de longe aparecem quando a câmera chega, no chão do lugar deles ({[f['n'] for f in out['far']]})")
     cr = out["crabs"]
     row(len(cr) == out["sands"] * out["perArea"], f"na Praia: {len(cr)} caranguejos (PerArea {out['perArea']} x {out['sands']})")
     row(all(c["d"] < 0.6 and abs(c["h"]) < 0.3 and c["solid"] == 0 for c in cr),
@@ -619,7 +642,7 @@ def check(out):
         "o gorro chega: " + ", ".join(f"{k} {h['on']} de {h['n']}" for k, h in sorted(hats.items())) + "; nada colide, tudo ancorado, sem Pivot")
     row(all(h["off"] < 0.01 and h["turn"] < 1e-3 and abs(h["wide"] - h["scale"]) < 0.01 for h in hats.values()),
         "na cabeça, com o giro e o tamanho dela, e andando junto (pior: " + ", ".join(f"{k} {h['off']:.4f}" for k, h in sorted(hats.items())) + " studs)")
-    row(out["hatsLow"]["Pombo"]["on"] == 0 and out["hatsLow"]["Pombo"]["n"] > 0 and out["hatsBack"]["Pombo"]["on"] == out["hatsBack"]["Pombo"]["n"] == out["allPigeons"]
+    row(out["hatsLow"]["Pombo"]["on"] == 0 and out["hatsLow"]["Pombo"]["n"] > 0 and out["hatsBack"]["Pombo"]["on"] == out["hatsBack"]["Pombo"]["n"] == birds
         and all(h["on"] == 0 and h["n"] > 0 for h in out["hatsOver"].values()),
         f"gráficos baixos: sem gorro; de volta: {out['hatsBack']['Pombo']['on']}; o evento acaba: sem gorro")
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))

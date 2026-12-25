@@ -6,7 +6,7 @@ Luau Execution).
     python3 avenida/tools/smoke/placas_check.py            # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/placas_check.py --script   # só imprime o script Luau que seria enviado
 
-A sessão não tem cliente e os modelos ainda não têm ID. O script monta, longe do mapa publicado, os cinco arcos e o tapume como o gerador faz agora
+A sessão não tem cliente e os modelos ainda não têm ID. O script monta, longe do mapa publicado, os seis arcos e o tapume como o gerador faz agora
 e, no lugar de cada modelo do Blender, um de mentira com os nomes e os lugares das peças do models.json (MeshParts vazias). Roda o Swaps, o
 WorldSigns (duas vezes: uma tela em português e outra em inglês), o WorldLife e o NightLights de verdade, com um jogador e uma câmera de mentira. Confere:
   1. sem o modelo: os blocos aparecem, com o nome da zona escrito e a colisão só nos dois pilares;
@@ -49,7 +49,7 @@ def swapped(path, pairs):
 
 
 def tree():
-    """As seis entradas montadas agora pelo gerador, numa pasta, e a tabela {nome da âncora: modelo}."""
+    """As sete entradas (seis arcos e o tapume) montadas agora pelo gerador, numa pasta, e a tabela {nome da âncora: modelo}."""
     sys.path.insert(0, os.path.join(game_check.AVENIDA, "builder"))
     import placas
     from rbxlx import Inst
@@ -57,7 +57,7 @@ def tree():
     root = Inst("Folder", "PlacasTest")
     for n in placas.ARCHES:
         placas.zone_entrance(root, n, FAR + STEP * n, y0=UP)
-    placas.hoarding(root, FAR + STEP * 6 + placas.SOON["x"], y0=UP)
+    placas.hoarding(root, FAR + STEP * (len(placas.ARCHES) + 1) + placas.SOON["x"], y0=UP)
     names = {f"ZoneArch{n}": a["model"] for n, a in placas.ARCHES.items()}
     names["SoonArch"] = placas.SOON["model"]
     return root, names
@@ -97,8 +97,9 @@ def build_script():
         "local TREE = " + game_check.lua_inst(root),
         "local MODEL_OF = { " + ", ".join(f"{a} = {json.dumps(m)}" for a, m in names.items()) + " }",
         "local TEMPLATES = " + templates(names),
-        # entre os pilares a rua e as calçadas ficam livres até |z| = FREE; PILLAR é o meio de cada pilar
-        f"local FREE, PILLAR = {int(travessas.WALK1)}, {placas.HALF:g}",
+        # entre os pilares a rua e as calçadas ficam livres até |z| = FREE (o pé de um arco pode pegar até 1 stud da beira de fora da calçada, que tem
+        # 10); PILLAR é o meio de cada pilar
+        f"local FREE, PILLAR = {int(travessas.WALK1) - 1}, {placas.HALF:g}",
         museum_check.HEAD, museum_check.build_node_source(), BODY,
     ])
 
@@ -108,7 +109,7 @@ local Client = makeFolder(ReplicatedStorage, "PlacasClient", CLIENT_SOURCES)
 local Locale, Strings, Config = require(Shared.Locale), require(Shared.Strings), require(Shared.Config)
 local Swaps = require(GameFolder.Swaps)
 local root = buildNode(TREE, Workspace)
-local ARCHES = { "ZoneArch1", "ZoneArch2", "ZoneArch3", "ZoneArch4", "ZoneArch5", "SoonArch" }
+local ARCHES = { "ZoneArch1", "ZoneArch2", "ZoneArch3", "ZoneArch4", "ZoneArch5", "ZoneArch6", "SoonArch" }
 local LATE = "ZoneArch4" -- o modelo deste chega depois
 
 local function arch(name) return root:FindFirstChild(name, true) end
@@ -350,7 +351,7 @@ def check(result):
             for part, alpha in s["meshes"].items():
                 label = part.split("_")[0]
                 want = 0
-                if label.startswith(("Nome", "Pisca")):
+                if label.startswith(("Nome", "Pisca", "Contorno")):
                     seen += 1
                     want = 0 if label.endswith(language) else 1
                 if abs(alpha - want) > 1e-3:
@@ -399,7 +400,7 @@ def check(result):
     row(all(p["alpha"] == (0 if n.split("_")[0].endswith("En") else 1) for k in tones for n, p in r["night"][k]["names"].items()), "aceso só no idioma da pessoa")
     # 7. a rua
     road = r["road"]
-    row(all(not s["blocked"] for s in road.values()), f"a rua e as calçadas livres: {sum(s['rays'] for s in road.values())} raios passam pelas seis entradas"
+    row(all(not s["blocked"] for s in road.values()), f"a rua e as calçadas livres: {sum(s['rays'] for s in road.values())} raios passam pelas {len(road)} entradas"
         + "".join(f"; {k}: {s['blocked'][:3]}" for k, s in road.items() if s["blocked"]))
     row(all(s["pillars"] == (0 if k == "SoonArch" else 8) for k, s in road.items()), "os raios nos pilares batem na Hitbox")
     # 8. o registro
