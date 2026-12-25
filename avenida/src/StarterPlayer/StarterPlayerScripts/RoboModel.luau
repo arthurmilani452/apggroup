@@ -7,7 +7,9 @@
 	  RoboModel.Spot(body, joint, x, y, z) -> Vector3      um ponto do desenho, onde ele está agora
 	  RoboModel.Loose(body, joint) -> Model?               a peça se solta: some do corpo e vem numa cópia
 	  RoboModel.Donut(parent) -> Set / RoboModel.Move(set, at)   a rosquinha gigante
-	  RoboModel.Piece(parent, index) -> Set                a peça do MINI DELEGADO (1 a 5), com o meio em 0
+	  RoboModel.Piece(parent, index, wide?) -> Set         a peça do MINI DELEGADO (1 a 5), com o meio em 0
+	  RoboModel.Shade(set)                                 ela vira só uma sombra: é a que falta
+	  RoboModel.Rows(parent, pieces) -> Set                um desenho solto do RoboBody (a base e o espantalho do salão), em studs de verdade
 	  RoboModel.Picture(parent, index, props, got) -> GuiObject  ela num quadro da tela; got = false: só a sombra dela
 ]]
 
@@ -90,13 +92,14 @@ function RoboModel.Build(parent: Instance, scale: number?, mini: boolean?): Body
 	local home = Instance.new("Folder")
 	home.Name = "DelegadoRobo"
 	local body: Body = { Home = home, Pieces = {}, Parts = {}, Frames = {}, Joints = RoboBody.Joints, Made = false, Scale = k, Gone = {}, At = {}, Lit = "", Light = nil }
-	local made = FX.Made(L.Model)
+	local small = if mini then FX.Made(L.Mini) else nil -- o MINI DELEGADO tem desenho próprio, mais leve; sem ele, é o grande encolhido
+	local made = small or FX.Made(L.Model)
 	if made then
 		body.Made = true
 		if next(L.Joints) then
 			body.Joints = L.Joints
 		end
-		made:ScaleTo(made:GetScale() * k)
+		made:ScaleTo(made:GetScale() * (if small then k * Config.Robo.Height / math.max(small:GetExtentsSize().Y, 0.1) else k))
 		local origin = made:GetPivot()
 		for _, part in made:GetDescendants() do
 			if part:IsA("BasePart") then
@@ -306,6 +309,27 @@ function RoboModel.Piece(parent: Instance, index: number, wide: number?): Set --
 		end
 		table.insert(set.Parts, part)
 		table.insert(set.Rels, CFrame.new((rel.Position - middle) * k) * rel.Rotation)
+	end
+	return set
+end
+
+function RoboModel.Shade(set: Set)
+	for _, part in set.Parts do
+		part.Color, part.Material, part.CastShadow = Color3.fromRGB(34, 38, 62), Enum.Material.SmoothPlastic, false
+		if part:IsA("MeshPart") then
+			part.TextureID = ""
+		end
+	end
+end
+
+function RoboModel.Rows(parent: Instance, pieces: { RoboBody.Piece }): Set
+	local set = newSet(parent, "Base")
+	for _, p in pieces do
+		local part = solid(set.Home, p, 1)
+		part.CastShadow = math.max(p.Size[1], p.Size[2], p.Size[3]) > 0.7
+		part.CFrame = AWAY
+		table.insert(set.Parts, part)
+		table.insert(set.Rels, relOf(p))
 	end
 	return set
 end

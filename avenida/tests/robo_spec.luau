@@ -486,6 +486,33 @@ return function(t)
 	local turn = math.rad(tilt[3])
 	local heldX, heldY = tilt[4] - 3.5 * math.cos(turn), tilt[5] - 3.5 * math.sin(turn)
 	t.check(math.abs(heldX + 3.5) < 0.05 and math.abs(heldY) < 0.05 and tilt[5] + 3.5 * math.sin(turn) < -2, `o bigode pendurado: {heldX}, {heldY}`)
+	-- o MINI DELEGADO, de guarda no salão da casa: leva um susto e bate continência para quem chega; no resto do tempo fica em pé, seguindo com a cabeça
+	local H = C.Look.Home
+	for _, joints in { Body.Joints, C.Look.Joints } do
+		for second = -0.2, H.Salute + 0.4, 0.05 do
+			local frames = Pose.Solve(Pose.Mini(second, second, 20, H.Salute), joints)
+			for joint, frame in frames do
+				t.check(frame.Position.Magnitude < 60, `o mini, {joint}, {second}`)
+			end
+			t.check(frames.PeE.Position.Y > -0.05 and frames.PeD.Position.Y > -0.05, "os pés do mini não furam o chão")
+		end
+	end
+	local rest, there, later = Pose.Mini(-1, 0, 0, H.Salute), Pose.Mini(H.Salute * 0.6, 0, 0, H.Salute), Pose.Mini(H.Salute + 0.01, 0, 0, H.Salute)
+	t.check(rest.Cassetete == nil and later.Cassetete == nil and math.abs(rest.OmbroD[1] - later.OmbroD[1]) < 0.01, "o mini em pé, antes e depois")
+	t.check(there.OmbroD[1] > 90 and there.AntebracoD[1] > 90 and there.Cassetete ~= nil, "a continência do mini")
+	t.check(Pose.Mini(0.13, 0, 0, H.Salute).Root[5] > 1 and Pose.Mini(0.5, 0, 0, H.Salute).Root[5] < 0.01, "o susto é um pulinho só")
+	t.check(select(2, Pose.Mini(1, 0, 0, H.Salute)).Lit > 0.4 and select(2, Pose.Mini(-1, 0, 0, H.Salute)).Lit < 0.4, "a sirene dele só pisca na continência")
+	t.check(Pose.Mini(-1, 0, 170, H.Salute).Cabeca[2] <= 60 and Pose.Mini(-1, 0, -170, H.Salute).Cabeca[2] >= -60, "a cabeça não dá a volta")
+	-- o espantalho que guarda as peças enquanto não são as cinco: um lugar para cada uma, tudo em cima da base
+	t.eq(#Body.Perch, #C.Parts, "um lugar para cada peça")
+	for i, spot in Body.Perch do
+		t.check(math.abs(spot[1]) < 1.1 and spot[2] > 0.2 and spot[2] < 3.3 and math.abs(spot[3]) < 1.1 and spot[7] >= 0.45 and spot[7] <= 1.2, `o lugar da peça {C.Parts[i]}`)
+	end
+	for _, list in { Body.Plinth, Body.Stand } do
+		for _, piece in list do
+			t.check(math.abs(piece.At[1]) < 1.4 and math.abs(piece.At[3]) < 1.4 and piece.At[2] > 0 and piece.At[2] < 3, "o espantalho é pequeno")
+		end
+	end
 	-- cada som novo tem um que já existe para tocar no lugar
 	for what, sound in C.Look.Sounds do
 		local other = Config.Sounds[sound[2]]

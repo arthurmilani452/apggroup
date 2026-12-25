@@ -12,6 +12,8 @@
 	                                       do poste na continência, quando o desenho dele nasce noutra direção) }. extra = { Door (graus da portinha), Lit (0 a 1, a sirene acesa), Loose }
 	  RoboPose.Solve(pose, joints) -> { [junta] = CFrame }   leva cada peça de onde ela foi desenhada (em pé) para onde ela está
 	  RoboPose.Mix(a, b, k)                do jeito da pose `a` ao da `b`
+	  RoboPose.Mini(t, clock, look, hold)  o MINI DELEGADO de guarda: t = segundos desde que a pessoa chegou (ele dá um pulinho e bate continência por
+	                                       `hold` segundos); no resto do tempo fica em pé, seguindo a pessoa com a cabeça (look, em graus)
 	  RoboPose.Poses                       as poses paradas (em pé, a pisada, preso, a continência...), para fotos e para quem desenha o modelo
 ]]
 local Config = require(script.Parent.Config)
@@ -417,6 +419,20 @@ function RoboPose.At(state: State): (Pose, Extra)
 		add(out, "Cabeca", 12 * k)
 	end
 	return out, extra
+end
+
+function RoboPose.Mini(t: number, clock: number, look: number, hold: number): (Pose, Extra)
+	local on = t >= 0 and t < hold
+	local out = table.clone(if on then play({ { 0.2, STAND }, { 0.5, SALUTE, "Back" }, { hold - 0.4, SALUTE }, { hold, STAND } }, t) else STAND)
+	local turn = math.clamp(look, -70, 70)
+	add(out, "Cabeca", 0, turn * 0.8, 0)
+	add(out, "Tronco", math.sin(clock * 2.6) * 1.6, turn * 0.15, 0)
+	add(out, "Root", 0, 0, 0, 0, if on and t < 0.28 then 3 * math.sin(t / 0.28 * math.pi) else 0, 0)
+	if on and t > 0.52 then -- ele também se acerta na testa
+		local since = t - 0.52
+		add(out, "Cabeca", 0, 0, 8 * math.exp(-since * 5) * math.cos(since * 24))
+	end
+	return out, { Door = 0, Lit = if on then 1 else 0.3, Loose = false }
 end
 
 ---------------------------------------------------------------------

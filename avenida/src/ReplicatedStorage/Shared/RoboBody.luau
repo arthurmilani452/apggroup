@@ -9,6 +9,9 @@
 	  RoboBody.Donut   - a rosquinha gigante, deitada, com o meio em 0: as mesmas linhas, sem Joint
 	  RoboBody.Badge   - o distintivo, uma das peças do MINI DELEGADO
 	  RoboBody.Texts   - o que está escrito nele: { Joint, Key ou Text, At, Rot, W, H, Color, Back? }
+	  RoboBody.Plinth  - no salão da casa: a base redonda do MINI DELEGADO, em studs de verdade, no chão, com a frente para -Z
+	  RoboBody.Stand   - em cima dela, enquanto faltam peças: o espantalho de delegado (cabo de vassoura, balde, lata de tinta e luvas de borracha)
+	  RoboBody.Perch   - onde cada uma das cinco peças fica no espantalho: { x, y, z, rx, ry, rz, o lado maior dela }
 ]]
 
 local RoboBody = {}
@@ -297,6 +300,42 @@ for i = 0, 4 do -- as cinco pontas, com uma bolinha em cada
 end
 table.insert(badge, { Shape = "Tube", Size = { 0.4, 1.15, 1.15 }, At = { 0, 0, -0.04 }, Rot = { 0, 90, 0 }, Color = BLUE })
 table.insert(badge, { Shape = "Egg", Size = { 0.95, 0.34, 0.24 }, At = { 0, -0.06, -0.22 }, Color = BRUSH })
+
+-- o canto do MINI DELEGADO no salão da casa: a base, o espantalho que espera as peças e o lugar de cada uma (em studs de verdade)
+local UP = { 0, 0, 90 }
+RoboBody.Plinth = {
+	{ Shape = "Tube", Size = { 0.1, 2.3, 2.3 }, At = { 0, 0.05, 0 }, Rot = UP, Color = GOLD },
+	{ Shape = "Tube", Size = { 0.24, 2.1, 2.1 }, At = { 0, 0.12, 0 }, Rot = UP, Color = NAVY },
+} :: { Piece }
+local WOOD = { 206, 150, 92 }
+local stand: { Piece } = {
+	{ Shape = "Tube", Size = { 2.4, 0.16, 0.16 }, At = { 0, 1.3, 0 }, Rot = UP, Color = WOOD }, -- o cabo de vassoura
+	{ Shape = "Tube", Size = { 0.96, 1.1, 1.1 }, At = { 0, 1.36, 0 }, Rot = UP, Color = BLUE }, -- a lata de tinta
+	{ Shape = "Tube", Size = { 0.1, 1.2, 1.2 }, At = { 0, 0.9, 0 }, Rot = UP, Color = STEEL, Mat = "Metal" },
+	{ Shape = "Tube", Size = { 0.1, 1.2, 1.2 }, At = { 0, 1.84, 0 }, Rot = UP, Color = STEEL, Mat = "Metal" },
+	{ Shape = "Tube", Size = { 2.5, 0.14, 0.14 }, At = { 0, 1.66, 0.05 }, Color = WOOD }, -- os braços
+	{ Shape = "Tube", Size = { 0.74, 0.96, 0.96 }, At = { 0, 2.32, 0 }, Rot = UP, Color = STEEL, Mat = "Metal" }, -- o balde na cabeça
+	{ Shape = "Tube", Size = { 0.12, 1.08, 1.08 }, At = { 0, 1.99, 0 }, Rot = UP, Color = GREY, Mat = "Metal" },
+	{ Shape = "Egg", Size = { 0.92, 0.2, 0.92 }, At = { 0, 2.68, 0 }, Color = STEEL, Mat = "Metal" },
+}
+RoboBody.Stand = stand
+for side = -1, 1, 2 do
+	table.insert(stand, { Shape = "Egg", Size = { 0.34, 0.38, 0.16 }, At = { side * 0.2, 2.44, -0.43 }, Color = WHITE }) -- os olhos pintados no balde
+	table.insert(stand, { Shape = "Egg", Size = { 0.15, 0.19, 0.08 }, At = { side * 0.15, 2.42, -0.51 }, Color = { 26, 26, 36 } })
+	table.insert(stand, { Shape = "Egg", Size = { 0.4, 0.13, 0.14 }, At = { side * 0.21, 2.62, -0.44 }, Rot = { 0, 0, side * 16 }, Color = NAVY })
+	table.insert(stand, { Shape = "Tube", Size = { 0.2, 0.3, 0.3 }, At = { side * 1.1, 1.66, 0.05 }, Color = YELLOW }) -- as luvas de borracha
+	table.insert(stand, { Shape = "Egg", Size = { 0.32, 0.4, 0.2 }, At = { side * 1.24, 1.5, 0.05 }, Color = YELLOW })
+	for finger = -1, 1 do
+		table.insert(stand, { Shape = "Egg", Size = { 0.11, 0.32, 0.11 }, At = { side * 1.24 + finger * 0.1, 1.28, 0.05 }, Rot = { 0, 0, finger * 12 }, Color = YELLOW })
+	end
+end
+RoboBody.Perch = {
+	{ 0, 2.9, 0, 0, 0, 0, 1 }, -- a sirene, em cima do balde
+	{ 0, 1.52, -0.6, 0, 0, 0, 0.56 }, -- o distintivo, no peito
+	{ 0, 2.14, -0.52, 0, 0, 0, 1.1 }, -- o bigode, embaixo dos olhos
+	{ 0, 1.06, -0.62, 0, 180, 0, 0.5 }, -- a bateria, na barriga
+	{ -0.62, 0.5, -0.4, 0, 24, 0, 1.05 }, -- o pezinho, no chão
+}
 
 -- o que está escrito: a chapa aponta para -Z antes do giro
 RoboBody.Texts = {

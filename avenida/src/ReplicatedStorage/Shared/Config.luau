@@ -4688,8 +4688,9 @@ Config.Robo.Look = {
 		Title = { From = 2.5, To = 4.35 }, Reach = 120, -- só para quem está a até Reach dele
 	},
 	Card = { W = 520, H = 250, Hold = 7, Order = 12, Slot = 76, Gap = 12 },
-	-- na sala da casa: o cantinho da entrada, onde o MINI DELEGADO vai sendo montado. High = a altura dele
-	Home = { X = 6.6, Z = -3.2, Turn = 128, High = 2.6, Salute = 2.4, Near = 13 },
+	-- no salão da casa, à direita de quem entra: o MINI DELEGADO (ou, enquanto faltam peças, o espantalho com as que já vieram). Turn = para onde olha
+	-- (graus); High = a altura dele; quem chega a até Near ganha a continência, por Salute segundos, e outra só depois de Again
+	Home = { X = 6.6, Z = -3.2, Turn = 128, High = 2.6, Salute = 2.4, Near = 13, Again = 10, Sign = { 0, 0.34, -1.3, 1.9, 0.5 } },
 }
 Config.FX.Shake.RoboCaught, Config.FX.Shake.RoboAte = 0, 0 -- a tremida destes é a da briga (RoboFight)
 for _, sound in Config.Robo.Look.Sounds do

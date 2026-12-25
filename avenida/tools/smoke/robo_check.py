@@ -46,7 +46,7 @@ def server_source(text):
 
 
 def build_script(real=False):
-    names = screens_check.with_needs(("RoboFight", "RoboScene"))
+    names = screens_check.with_needs(("RoboFight", "RoboScene", "RoboMini"))
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list([(n, server_source(t)) for n, t in game_check.modules(game_check.GAME) if n in SERVER]),
@@ -140,7 +140,7 @@ _G.Tela = {
 	StarterGui = { SetCoreGuiEnabled = function() end },
 	Remotes = { WaitForChild = function(_, name) return remotes[name] or { FireServer = function() end, OnClientEvent = signal() } end }, Zone = 0,
 	Pedestrians = { Each = function() end, Face = function() end },
-	HomeInside = { Frame = function() return nil end, Prepare = function() end, Show = function() return false end, Hide = function() end, Shown = function() return false end, Changed = signal() }, HomeScene = { Busy = function() return false end },
+	HomeInside = { Frame = function() return nil end, Prepare = function() end, Show = function() return false end, Hide = function() end, Shown = function() return false end, Now = function() return nil end, Changed = signal() }, HomeScene = { Busy = function() return false end },
 }
 local oldCamera = Workspace.CurrentCamera
 local camera = Instance.new("Camera")
@@ -245,11 +245,11 @@ local ok, err = xpcall(function()
 	local function hitFrom(p, weapon) attack:Fire(p, weapon) end
 
 	-- o desenho de um instante, para as fotos: cada peça que a tela pôs na rua
-	local function scene(name, extra)
+	local function scene(name, extra, root)
 		if out.scenes[name] then return end
 		local list = {}
-		for _, d in fx:GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 0.98 and d.LocalTransparencyModifier < 0.98 and d.Position.Y > -30 and d.Position.Y < 400 then
+		for _, d in (root or fx):GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.98 and d.LocalTransparencyModifier < 0.98 and d.Position.Y > -30 and d.Position.Y < 1400 then
 				local x, y, z, a, b, c2, d2, e, f, g, h, i = d.CFrame:GetComponents()
 				local mesh = d:FindFirstChildOfClass("SpecialMesh")
 				local shape = if mesh and mesh.MeshType == Enum.MeshType.Sphere then 0 elseif d:IsA("WedgePart") then 3 elseif d:IsA("Part") and d.Shape == Enum.PartType.Cylinder then 2 elseif d:IsA("Part") and d.Shape == Enum.PartType.Ball then 0 else 1
@@ -481,6 +481,7 @@ local ok, err = xpcall(function()
 	end
 	cost, frames, worst = 0, 0, 0
 	local fightFrom, puffsFrom = clock, puffs
+	closeUntil = clock + 7 -- eu bato o bastante para valer o prêmio; os golpes eu levo depois
 	r.won = until_(C.Long + 5, function() return phase() == "down" end)
 	r.seconds, r.puffs = clock - fightFrom, (puffs - puffsFrom) / (clock - fightFrom)
 	watch = nil
@@ -614,6 +615,74 @@ local ok, err = xpcall(function()
 	Fake.GetPlayers = everyone
 	until_(0.3, function() return false end)
 	r.free = { Fight.Live() == nil, controls.On, camera.CameraType == Enum.CameraType.Custom }
+
+	-- 9) o canto do MINI DELEGADO no salão da casa (o salão é um lugar vazio no céu): sem peça, com três, com quatro e com as cinco
+	me:SetAttribute("LowGfx", false)
+	me:SetAttribute("LessMotion", false)
+	local Mini, inside, hall, open_ = require(Client.RoboMini), _G.Tela.HomeInside, CFrame.new(400, 900, 0) * CFrame.Angles(0, 0.7, 0), false
+	inside.Frame = function() return hall end
+	inside.Shown = function() return open_ end
+	local plots = Workspace:FindFirstChild("Plots")
+	local made = plots == nil or plots:FindFirstChild("Plot1") == nil
+	if not plots then plots = Instance.new("Folder") plots.Name, plots.Parent = "Plots", Workspace end
+	if made then local one = Instance.new("Model") one.Name, one.Parent = "Plot1", plots end
+	local home = plots.Plot1
+	Mini.Start()
+	local function stand_(x, z) me.Character:PivotTo(hall * CFrame.new(x, 3, z)) end
+	local function visit(parts)
+		if open_ then open_ = false inside.Changed:Fire(1, false) end
+		home:SetAttribute("RoboParts", parts)
+		stand_(0, -30)
+		open_ = true
+		inside.Changed:Fire(1, true)
+		until_(0.2, function() return false end)
+		local folder = Workspace:FindFirstChild("AvenidaRoboMini")
+		local found = { Text = nil, Parts = 0, Lost = 0, Dark = 0 }
+		if folder then
+			local spot_ = Mini.Now().Frame.Position
+			for _, d in folder:GetDescendants() do
+				if d:IsA("BasePart") then
+					found.Parts += 1
+					if (d.Position - spot_).Magnitude > 4.2 or d.Position.Y < spot_.Y - 0.1 then found.Lost += 1 end
+					if d.Color == Color3.fromRGB(34, 38, 62) then found.Dark += 1 end
+				elseif d:IsA("TextLabel") then found.Text = d.Text end
+			end
+		end
+		return found
+	end
+	local function salutes() return heard[L.Sounds.Salute[1]] or heard[L.Sounds.Salute[2]] or 0 end
+	r.mini = { visit(0), visit(3), visit(4), visit(5) }
+	local body = Mini.Now().Body
+	local function arm() return math.deg((Mini.Now().Body.At.OmbroD.Rotation * Vector3.new(0, -1, 0)):Angle(Vector3.new(0, -1, 0))) end -- quanto o braço subiu
+	local rest, was = arm(), salutes()
+	stand_(0, -5) -- entrou
+	until_(L.Home.Salute * 0.6, function() return false end)
+	local up = arm()
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = CFrame.lookAt((hall * CFrame.new(-1.5, 6.4, 4.5)).Position, (hall * CFrame.new(3.6, 1.6, -6)).Position)
+	scene("mini", { hall = { hall:GetComponents() } }, Workspace.AvenidaRoboMini)
+	until_(L.Home.Salute, function() return false end)
+	local down_ = arm()
+	stand_(0, -30) -- foi até o cofre e voltou logo: outra continência não
+	until_(1, function() return false end)
+	stand_(0, -5)
+	until_(1, function() return false end)
+	r.salute = { rest, up, down_, salutes() - was, #body.Pieces }
+	cost, frames, worst = 0, 0, 0
+	until_(2, function() return false end)
+	r.miniCost = { cost / math.max(frames, 1) * 1000, worst * 1000 }
+	visit(3)
+	stand_(0, -5)
+	until_(0.15, function() return false end)
+	scene("espantalho", { hall = { hall:GetComponents() } }, Workspace.AvenidaRoboMini)
+	home:SetAttribute("RoboParts", 4) -- a peça de hoje chegou com o salão na tela
+	until_(0.2, function() return false end)
+	r.grew = Mini.Now().Sign.Text
+	open_ = false
+	inside.Changed:Fire(1, false)
+	r.gone = { Workspace:FindFirstChild("AvenidaRoboMini") == nil, Mini.Now() == nil }
+	home:SetAttribute("RoboParts", nil)
+	if made then home:Destroy() end
 end, function(e) return tostring(e) .. " " .. debug.traceback() end)
 r.err = if ok then false else tostring(err)
 if pump then pump:Disconnect() end
@@ -689,6 +758,14 @@ def check(result):
     row(get("left") and half[0] is False and half[1] > 0 and half[2] and half[3] == 4 and half[4] is False and half[5] < 0.5 < (get("puffs") or 0), f"não deu tempo: ele vai embora, paga metade, sem peça e sem cena; com gráficos leves, só a poeira das pancadas ({half}, antes {get('puffs')} por segundo)")
     row(get("end_") == [True, True, True] and (get("litter") if get("litter") is not None else 9) <= 0, f"e não sobra nada ({get('end_')}, {get('litter')}, {get('names2')})")
     row(get("empty") and get("free") == [True, True, True], f"o servidor esvaziou no meio da entrada: ele some e solta quem ficou ({get('free')})")
+    mini = get("mini") or [{}, {}, {}, {}]
+    row(mini[0].get("Parts") == 0 and all(m.get("Parts", 0) > 25 and m.get("Lost") == 0 for m in mini[1:]), f"no salão da casa: sem peça não há nada; depois o espantalho com as peças, tudo no lugar ({mini})")
+    row([m.get("Text") for m in mini[1:]] == ["FALTAM 2 PEÇAS", "FALTA 1 PEÇA!", "MINI DELEGADO"] and mini[1].get("Dark", 0) > mini[2].get("Dark", 0) > 0 == mini[3].get("Dark"), f"a plaquinha diz quantas faltam, e as que faltam são sombras ({[m.get('Text') for m in mini]})")
+    salute = get("salute") or [0, 0, 0, 0, 0]
+    row(salute[1] - salute[0] > 60 and abs(salute[2] - salute[0]) < 12 and salute[3] == 1, f"o MINI DELEGADO bate continência para quem entra, uma vez só ({salute})")
+    cost = get("miniCost") or [9, 9]
+    row(cost[0] < 1.2, f"o mini custa {cost[0]:.2f} ms por quadro (o pior {cost[1]:.2f})")
+    row(get("grew") == "FALTA 1 PEÇA!" and get("gone") == [True, True], f"a peça que chega com o salão na tela aparece na hora; saiu, some tudo ({get('grew')}, {get('gone')})")
     noise = [m["text"][:300] for m in result.get("logs", []) if m["kind"] == "MessageError" or OURS.search(m["text"])]
     row(not noise, f"nenhum erro nem aviso dos nossos módulos {noise[:4] if noise else ''}")
     return lines, bad
