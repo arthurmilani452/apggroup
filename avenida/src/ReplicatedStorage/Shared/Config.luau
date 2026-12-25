@@ -2125,6 +2125,22 @@ Config.Trampoline = { Height = 30, CarryHeight = 8, Cooldown = 0.5, Reach = 7, D
 -- e outra; a raiz fica Hang studs abaixo do cabo (o builder/zipline.py tem o mesmo); Rate toques no prompt por segundo
 Config.Zipline = { Time = 6, Cooldown = 2, Drop = 0.4, Ease = 0.6, Hang = 4.5, Rate = 2 }
 
+-- A Roda das Frutas (a roda-gigante da Praia): Shared/WheelRides faz as contas; no servidor, o Game/Wheel; na tela, o StarterPlayerScripts/WheelRide.
+-- O tamanho dela vem do mapa (builder/fruit_wheel.py: os atributos do modelo FruitWheel). Graus, studs e segundos
+Config.Wheel = {
+	Idle = 3, -- vazia, o ritmo de sempre: uma volta em 2 minutos (graus/s)
+	Cruise = 16.5, Ramp = 15, -- com gente: a subida até o alto leva uns 12 s; a arrancada e a freada (graus/s²)
+	Lead = 0.25, -- o servidor avisa cada mudança do giro este tanto antes de ela valer: dá tempo de chegar em todas as telas
+	Load = 1.2, Unload = 0.9, -- a cabine espera embaixo enquanto a pessoa senta, e enquanto sai
+	Top = 7, -- parada lá em cima: a cena da avenida e o tempo de apertar o PULA!
+	Past = 50, -- o PULA! ainda vale até tantos graus depois do alto
+	Cooldown = 2, Rate = 2, Slack = 4, -- entre uma volta e outra; toques no prompt por segundo; a folga na distância do prompt
+	Swing = { Push = 2.8, Spring = 14, Drag = 1.1, Max = 1.8 }, -- o balanço da cabine: até Max graus (elas quase se encostam)
+	-- o voo de guarda-sol: Speed para a frente, caindo Fall por segundo, depois de um pulinho (Hop, com Gravity até o guarda-sol segurar); vira Turn
+	-- graus/s. O servidor confere com folga: Slack studs de distância, High de altura e Late segundos
+	Fly = { Speed = 34, Fall = 9, Hop = 14, Gravity = 40, Turn = 90, Slack = 24, High = 9, Late = 2.5 },
+}
+
 -- Placas no mundo (BillboardGui local)
 Config.Signs = {
 	Tick = 0.5, -- de quanto em quanto tempo os textos mudam (s)
