@@ -460,7 +460,7 @@ def check(result):
         f"o bote só vem depois de um tempo de perseguição (avisou {n(z.get('after'))} s depois, olhando para quem foge: {z.get('readyFor')})")
     row(z.get("fly") is True and 0.4 <= (z.get("warn") or 0) <= 0.75 and z.get("flySpeed") == 75,
         f"o aviso dura {n(z.get('warn'))} s e só então ele se joga (a {n(z.get('flySpeed'))} studs/s)")
-    row(z.get("down") is True and z.get("trip") == 0.35 and z.get("up") == 0.7 and z.get("anchored") is True,
+    row(z.get("down") is True and z.get("trip") == 0.3 and z.get("up") == 0.7 and z.get("anchored") is True,
         f"seguiu reto: pega, a pessoa tropeça (velocidade x {z.get('trip')}) e ele levanta logo ({z.get('up')} s)")
     row(z.get("keeps") is True and z.get("breath") == 1e6 and z.get("tripEnds") is True and z.get("chased") is True,
         f"o bote não tira o malote ({z.get('keeps')}) nem fôlego ({z.get('breath')}), o tropeço passa ({z.get('tripEnds')}) e, com ele no chão, a perseguição continua ({z.get('chased')})")
