@@ -3,8 +3,9 @@ trinca e tinta). Chão em y = 0, peça Pivot na origem, a frente (-Z) para a pis
 
 NO MEIO-FIO (a Pivot em y = 0 do mundo e em |z| = 24,45, o meio da pedra; X ao longo da rua). Todos têm o mesmo perfil nas pontas, com meia junta
 de cada lado: um encosta no outro e a emenda sai igual às do meio (só o rejunte passa da ponta, por dentro da pedra do vizinho).
-  RuaMeioFio        20 studs, quatro pedras de 5: a face inclinada, o alto redondo (y = 0,45), a sarjeta funda (y = 0,02), a lasca, o gasto do pneu e
-                    uma pedra rachada
+  RuaMeioFio        20 studs, quatro pedras de 5: a face inclinada, o alto redondo (y = 0,45), a sarjeta funda (y = 0,03), a lasca, o gasto do pneu e
+                    uma pedra rachada. Para encher a avenida com poucas peças o mapa estica este (até umas 2,6 vezes) e o curto: a junta, a lasca e
+                    a rachadura deles nascem mais finas no X (TIGHT) e chegam lá na medida das da quina, da rampa e da boca de lobo, que não esticam
   RuaMeioFioCurto   uma pedra só (5 studs), para fechar a conta de um trecho
   RuaMeioFioQuina   a esquina: um quarto de volta. A Pivot é o MEIO da curva, a 6 studs do meio da pedra. Uma ponta em (0, -6), a outra em (6, 0).
                     Ela cobre sozinha o quadrado de 7,45 (0 a 7,45 no X, -7,45 a 0 no Z): a ponta de asfalto, a sarjeta, a pedra e, por dentro da
@@ -54,10 +55,12 @@ IRON, STEEL, RELIEF, GOLD = H("30384E"), H("4E5870"), H("A3ABBE"), H("FFC440")
 # ------------------------------------------------------------------------------------------------- as medidas do meio-fio
 # o corte, visto de lado: (z, y), da pista (-Z) para a calçada; a origem é o meio da pedra (|z| = 24,45 no mundo)
 CURB = [(-0.44, -0.01), (-0.35, 0.30), (-0.27, 0.41), (-0.13, 0.45), (0.33, 0.45), (0.49, 0.28)]  # a última mergulha na calçada
-GUTTER = [(-1.50, 0.11), (-0.74, 0.03), (-0.34, 0.018)]  # sai de dentro da beirada do asfalto, desce até o fundo e entra por baixo da pedra
-JOINT, CUT, DEEP, TUCK = 0.035, 0.09, 0.06, 0.14  # meia junta, a beirada redonda da ponta da pedra, quanto ela afunda e quanto o rejunte entra no vizinho
+GUTTER = [(-1.50, 0.11), (-0.74, 0.036), (-0.34, 0.026)]  # sai de dentro da beirada do asfalto, desce até o fundo e entra por baixo da pedra
+JOINT, CUT, DEEP = 0.035, 0.09, 0.06  # meia junta, a beirada redonda da ponta da pedra e quanto ela afunda
+TUCK = 0.14  # quanto o rejunte entra por dentro da pedra do vizinho (nos dois pedaços que esticam, 0,10)
 LAP = 0.02  # quanto a sarjeta e o friso passam da ponta
-DIP = (0.01, 0.04, 0.04)  # quanto cada ponto da sarjeta afunda na ponta (a junta do concreto)
+DIP = (0.01, 0.024, 0.018)  # quanto cada ponto da sarjeta afunda na ponta (a junta do concreto): nunca até y = 0, onde passa o gramado da zona
+TIGHT = {20.0: 0.42, 5.0: 0.65}  # quanto da junta, da lasca e do resto fica no X dos dois pedaços que o mapa estica, o de 20 e o curto
 BED = DEEP + 0.004  # a que fundura fica o rejunte: rente à ponta da pedra, sem fresta entre os dois
 LENGTH, STONE, RADIUS = 20.0, 5.0, 6.0  # o pedaço inteiro, cada pedra e o raio da quina (no meio da pedra)
 CROSSING = 46.0  # o asfalto, de sarjeta a sarjeta
@@ -212,17 +215,21 @@ def stone(m, a, b, path=straight, bites=(0.0, 0.0), inner=(), color=STONE_COLOR,
     shell(m, "Pedra", color, rows)
 
 
-def mortar(m, spans, path=straight):
-    """O rejunte, da cor da sarjeta: aparece no fundo das juntas e atrás acaba um fio acima da calçada, para não abrir buraco."""
+def mortar(m, spans, path=straight, caps=False):
+    """O rejunte, da cor da sarjeta: aparece no fundo das juntas e atrás acaba um fio abaixo da calçada, para não abrir buraco."""
     low = [p for i, p in enumerate(sunk(CURB, BED)) if i in (0, 1, 3)] + [(0.47, WALK - 0.004)]
     for a, b in spans:
         shell(m, "Sarjeta", GUTTER_COLOR, [[path(x, z, y) for z, y in low] for x in (a, b)])
+        if caps:  # as duas pontas fechadas: onde o meio-fio acaba sem vizinho não se vê a pedra oca
+            for x, way in ((a, -1), (b, 1)):
+                loop = [*low, (0.47, low[0][1])]
+                mesh_of(m, "Sarjeta", GUTTER_COLOR, [facing([path(x, *loop[k]) for k in (0, i, i + 1)], (way, 0, 0)) for i in range(1, len(loop) - 1)])
 
 
-def gutter(m, xs, path=straight):
+def gutter(m, xs, path=straight, tight=1.0):
     """A sarjeta, com uma linha em cada x. Nas pontas ela afunda (DIP) e entra um tico por baixo da do pedaço do lado: não abre fresta. Devolve a
     beirada do lado do asfalto."""
-    rows = [(xs[0] - LAP, 1), *((x, 0) for x in xs[1:-1]), (xs[-1] + LAP, 1)]
+    rows = [(xs[0] - LAP * tight, 1), *((x, 0) for x in xs[1:-1]), (xs[-1] + LAP * tight, 1)]
     rows = [[path(x, z, y - dip * end) for (z, y), dip in zip(GUTTER, DIP)] for x, end in rows]
     shell(m, "Sarjeta", GUTTER_COLOR, rows)
     return [row[0] for row in rows]
@@ -240,7 +247,7 @@ def water(m, shore, threads=(), foot=-0.40):
     """A água no fundo da sarjeta, da cor da pedra molhada: shore = (x, até que z ela chega[, até onde ela entra por trás]). A beirada mergulha no
     concreto e nas pontas ela some. threads = os fios de brilho, cada um uma lista de (x, quanto do caminho entre a margem e a pedra, largura)."""
     rows = [(x, z, back[0] if back else foot) for x, z, *back in shore]
-    level = 0.05
+    level = 0.057
     shell(m, "Agua", WATER, [[(x, min(bed(max(z, -1.4)) - 0.012, level), z), (x, level, back)] for x, z, back in rows])
 
     def on(x, t):
@@ -274,11 +281,11 @@ def worn(m, columns):
     shell(m, "Sarjeta", GUTTER_COLOR, [[straight(x, *at(min(max(s, low), high))) for s in (low, *marks[1:3], high)] for x, low, high in columns])
 
 
-def cracked(m, x):
+def cracked(m, x, tight):
     """A pedra rachada: a linha que sobe a face e atravessa o alto, a partir de x."""
     at, marks = skin(0.007)
     line = [(0.0, 0.10, 0.0), (0.14, marks[1], 0.035), (0.04, marks[2], 0.05), (0.20, marks[3], 0.06), (0.10, marks[3] + 0.2, 0.045), (0.32, marks[4] - 0.02, 0.0)]
-    rows = [[straight(x + dx + side * w / 2, *at(s)) for side in ((-1, 1) if w else (0,))] for dx, s, w in line]
+    rows = [[straight(x + (dx + side * w / 2) * tight, *at(s)) for side in ((-1, 1) if w else (0,))] for dx, s, w in line]
     mesh_of(m, "Racha", SPLIT, [facing([*a, *b[::-1]], (0, 0.7, -0.7)) for a, b in zip(rows, rows[1:])])
 
 
@@ -303,18 +310,19 @@ def trim(m, zone, xs, path=straight):
 
 def meio_fio(length=LENGTH, zone=""):
     m = curb_model(f"RuaMeioFio{'Curto' if length < LENGTH else ''}{zone}", CURB_TRIS)
-    half = length / 2
-    cuts = [-half + STONE * k for k in range(round(length / STONE) + 1)]
-    chips = ((0.0, 0.05), (0.02, 0.22), (0.04, 0.0), (0.16, 0.0)) if length > STONE else ((0.0, 0.14),)
+    half, k = length / 2, TIGHT[length]
+    cuts = [-half + STONE * i for i in range(round(length / STONE) + 1)]
+    chips = ((0.0, 0.05), (0.02, 0.22), (0.04, 0.0), (0.16, 0.0)) if length > STONE else ((0.0, 0.10),)
     for (a, b), bites in zip(zip(cuts, cuts[1:]), chips):
-        stone(m, a, b, bites=(0.0, 0.0) if zone else bites)
-    mortar(m, [(-half - TUCK, half + TUCK)])
-    gutter(m, (-half, -half + 0.07, half - 0.07, half))
+        stone(m, a, b, bites=(0.0, 0.0) if zone else tuple(bite * k for bite in bites), joint=JOINT * k, cut=CUT * k)
+    mortar(m, [(-half - 0.10, half + 0.10)], caps=True)
+    gutter(m, (-half, -half + 0.07 * k, half - 0.07 * k, half), tight=k)
     if zone:
-        trim(m, zone, (-half - LAP, half + LAP))
+        trim(m, zone, (-half - LAP * k, half + LAP * k))
     elif length > STONE:
-        worn(m, [(-7.6, 0.40, 0.49), (-7.38, 0.25, 0.57), (-6.95, 0.15, 0.60), (-6.6, 0.23, 0.55), (-6.2, 0.13, 0.60), (-5.9, 0.27, 0.56), (-5.74, 0.40, 0.48)])
-        cracked(m, 2.7)
+        rub = [(-0.93, 0.40, 0.49), (-0.71, 0.25, 0.57), (-0.28, 0.15, 0.60), (0.07, 0.23, 0.55), (0.47, 0.13, 0.60), (0.77, 0.27, 0.56), (0.93, 0.40, 0.48)]
+        worn(m, [(-6.6 + x * k, low, high) for x, low, high in rub])
+        cracked(m, 2.7, k)
     m.pivot()
     return m
 
@@ -330,7 +338,7 @@ def quina(zone=""):
         stone(m, 0, whole / 2, around, (0.0, 0.12), inner=(step, 2 * step))
         stone(m, whole / 2, whole, around, (0.03, 0.0), inner=(4 * step, 5 * step))
         low = [p for i, p in enumerate(sunk(CURB, BED)) if i in (0, 1, 4)] + [(0.47, WALK - 0.004)]
-        shell(m, "Sarjeta", GUTTER_COLOR, [[around(whole / 2 + d, z, y) for z, y in low] for d in (-0.32, 0.12)])
+        shell(m, "Sarjeta", GUTTER_COLOR, [[around(whole / 2 + d, z, y) for z, y in low] for d in (-0.32, 0.32)])
     edge = gutter(m, [step * k for k in range(7)], around)
     # o que falta para o quadrado de 7,45: o asfalto por fora da curva, um fio abaixo da pista e colado na beirada da sarjeta...
     tip = (RADIUS - EDGE, ROAD - 0.005, EDGE - RADIUS)
@@ -389,7 +397,7 @@ def rampa():
         shell(m, "Pedra", STONE_COLOR, order([[drop(side * x, z, y, t) for z, y in pts] for x, pts, t in ends]))
         ends = [(half + LAP, 0.0, 1), (half - 0.07, 0.0, 0), *((x, t, 0) for x, t in melt[:-1]), (flat - 0.3, 1.0, 0.3)]  # acaba por baixo do azul
         shell(m, "Sarjeta", GUTTER_COLOR, order([[drop(side * x, z, y - dip * end, t if i else 0.0) for i, ((z, y), dip) in enumerate(zip(GUTTER, DIP))] for x, t, end in ends]))
-        mortar(m, [sorted((side * (half - 0.1), side * (half + TUCK)))])
+        mortar(m, [sorted((side * (half - 0.32), side * (half + TUCK)))])
     # a rampa azul com a cadeira de rodas
     front = EDGE - 0.03  # a beirada passa por cima da do asfalto e dobra para dentro dela
     shell(m, "Azul", BLUE, [[(x, y, z) for z, y in ((front, 0.08), (front + 0.01, slope(front)), (0.45, slope(0.45)), (0.6, 0.28))] for x in (-flat, flat)])
@@ -431,7 +439,7 @@ def boca_lobo():
     for side in (-1, 1):
         rows = [[(side * x, y, z) for z, y in pts] for x, pts in ((half - JOINT, sunk(CURB, DEEP)), (half - JOINT - CUT, CURB), (1.9, CURB))]
         shell(m, "Pedra", STONE_COLOR, rows if side < 0 else rows[::-1])
-        mortar(m, [sorted((side * (half - 0.1), side * (half + TUCK)))])
+        mortar(m, [sorted((side * (half - 0.32), side * (half + TUCK)))])
     gutter(m, (-half, -half + 0.07, half - 0.07, half))
     # a caixa de concreto: a boca por dentro, a cara, a quina redonda e o tampo que desce até a calçada
     def lean(y):

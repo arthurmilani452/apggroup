@@ -20,7 +20,7 @@ RNG = random.Random(SEED)
 # Números do mapa. Têm de bater com Config.Map / Config.Shops / Config.Zones (o pytest confere).
 MAP = dict(
     PlazaRadius=45, PlotRadius=160, PlotWidth=60, PlotDepth=70, PlotAngles=[90, 120, 150, 180, 210, 240, 270],
-    AvenueStartX=45, AvenueLength=1920, AvenueWidth=48, ZoneLength=240, ZoneWidth=262, ZoneCount=8, ActiveZones=5,
+    AvenueStartX=45, AvenueLength=1920, AvenueWidth=48, ZoneLength=240, ZoneWidth=262, ZoneCount=8, ActiveZones=6,
 )
 # estabelecimentos construídos no teste: id -> (zona, distância a partir da praça)
 SHOPS = dict(Pastelaria=(1, 150), Quiosque=(2, 430), Posto=(3, 670), Eletronicos=(4, 910), Joalheria=(5, 1150))

@@ -75,8 +75,9 @@ GAP = 0.8  # folga entre duas peças do gramado
 TREE_APART = {"same": 16.0, "other": 9.0}  # distância mínima entre árvores do mesmo tipo e de tipos diferentes
 TRIES = 3000
 
-# a barreira do fim da zona 5 (x = 1245, 14 de altura): dois jogadores, um em cima do outro, subiam num tronco a 4 ou 5 studs dela e
-# pulavam para a zona 6. Nenhuma árvore do gramado fica a menos de BARRIER_CLEAR dela do lado da zona 5 (static_blocked com tree=True)
+# a barreira do fim da zona 6 (x = 1485, 14 de altura): dois jogadores, um em cima do outro, subiam num tronco a 4 ou 5 studs dela e
+# pulavam para a zona fechada. Nenhuma árvore fica a menos de BARRIER_CLEAR dela do lado da zona aberta (static_blocked com tree=True; na planta
+# de antes, em que o gramado é sorteado, ela ainda está no fim da zona 5: nada muda de lugar)
 BARRIER_X = X0 + MAP["ActiveZones"] * ZL
 BARRIER_CLEAR = 15.0
 STREET = 37.0  # |z| até onde vai a rua: a pista, a calçada (até 34,95) e a frente das lojas (a partir de 35), com 2 de folga
@@ -191,7 +192,7 @@ def _rect_dist(x, z, cx, cz, hx, hz):
 def static_blocked(x, z, r, tree=False):
     """O que o mapa guarda sem sorteio (as lojas, a avenida, a praça, os terrenos das bases e os caminhos deles), para o pé de raio
     r em (x, z): True se não pode ficar. Os gramados também conferem o que o bioma deles já pôs (o Placer e o Keepout). tree: o pé é o
-    de uma árvore (o tronco colide), que também não fica perto da barreira do fim da zona 5 (BARRIER_CLEAR, do lado da zona 5)."""
+    de uma árvore (o tronco colide), que também não fica perto da barreira (BARRIER_CLEAR, do lado da zona aberta)."""
     import shops
     if tree and BARRIER_X - BARRIER_CLEAR - r < x < BARRIER_X:
         return True
