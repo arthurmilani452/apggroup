@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
 import common  # noqa: E402
 import decor  # noqa: E402
+import estica  # noqa: E402
 import neon  # noqa: E402
 import placas  # noqa: E402
 import world  # noqa: E402
@@ -29,7 +30,11 @@ SEEN_TRIS = 7700  # o que uma pessoa vê de cada um, no máximo (são o marco da
 PAIR_TRIS = 7190  # as entradas 1 e 2 somadas: do pior lugar da avenida (x = 135) se veem as duas, e com a festa de Natal só sobra isto no celular
 PARTS_MAX = 54  # as MeshParts de cada um (as cores somadas por rótulo)
 ROAD, FREE = 18.0, 11.5  # em cima da pista (|z| até 18) nada fica a menos disto do chão
-X = {1: 47.0, 2: 245.0, 3: 445.0, 4: 645.0, 5: 845.0}  # o lugar de sempre
+# o lugar de sempre (o x da planta da rua estreita, levado para a da larga: builder/estica.py)
+X = {n: estica.X(x) for n, x in {1: 47.0, 2: 245.0, 3: 445.0, 4: 645.0, 5: 845.0, 6: 1045.0}.items()}
+PILLAR = 26.0  # |z| dos pilares no desenho dos modelos (a rua estreita): no mapa eles caem em estica.Z(PILLAR), e o arco inteiro cresce junto
+WIDE = {6}  # os que já foram desenhados na medida da rua larga: o modelo não cresce
+SOLID = {1: (4.6, 22.0), 6: (3.8, 14.5)}  # a Hitbox de cada pilar (largura, altura) antes de crescer; as outras entradas: (3.6, 17)
 
 
 def _read(path):
@@ -163,9 +168,12 @@ def _parts(m):
 
 
 def test_arches_stand_where_they_always_did(mapa):
-    """Os cinco no lugar de sempre (o x da âncora), com as mesmas duas Hitboxes nos pilares (z = -26 e 26) e mais nada que colida; a âncora leva as
-    peças que se mexem do modelo (Pivot_ e Axis_) e o nome em inglês escondido por padrão (a tela de cada um troca)."""
-    stats = rows()
+    """Os seis no lugar de sempre (o x da âncora), com as mesmas duas Hitboxes nos pilares, logo depois da calçada, e mais nada que colida; o
+    modelo e as Hitboxes crescem igual, do desenho (PILLAR) até lá; a âncora leva as peças que se mexem do modelo (Pivot_ e Axis_) e o nome em
+    inglês escondido por padrão (a tela de cada um troca)."""
+    stats, side = rows(), estica.Z(PILLAR)
+    g = side / PILLAR
+    assert side > world.WALK1
     for n, a in placas.ARCHES.items():
         m = mapa[f"ZoneArch{n}"]
         at = m.attributes
@@ -174,10 +182,12 @@ def test_arches_stand_where_they_always_did(mapa):
         assert kids["Anchor"].props["CFrame"].p == pytest.approx((X[n], decor.FLOOR, 0)), n
         solid = [p for p in _parts(m) if p.props.get("CanCollide", True)]
         assert sorted(p.name for p in solid) == ["Hitbox", "Hitbox"], n
-        w, h = (4.6, 22.05) if n == 1 else (3.6, 17.05)
+        assert at["Model3DScale"] == pytest.approx(1.0 if n in WIDE else g), n
+        wide, tall = SOLID.get(n, (3.6, 17.0))
+        w, h = wide * g, tall * g + 0.05
         for p in solid:
             s = p.props["Size"]
-            assert (s.x, s.y, s.z) == pytest.approx((w, h, w)) and abs(p.props["CFrame"].p[2]) == pytest.approx(26.0), n
+            assert (s.x, s.y, s.z) == pytest.approx((w, h, w)) and abs(p.props["CFrame"].p[2]) == pytest.approx(side), n
             assert p.props["CFrame"].p[1] == pytest.approx(decor.FLOOR + h / 2), n
         row = stats[a["model"]]
         assert {k[6:] for k in at if k.startswith("Pivot_")} == set(row["spin_axes"]), n

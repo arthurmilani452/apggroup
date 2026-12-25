@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
 import common  # noqa: E402
 import em_breve  # noqa: E402
+import estica  # noqa: E402
 import lawn  # noqa: E402
 from test_blender_models import rows, seen  # noqa: E402
 from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs, _flag, _kids, _name, _pos, _prop, _size,  # noqa: E402
@@ -28,7 +29,8 @@ from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs,
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 CONFIG = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "Config.luau")
 STRINGS = os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "Strings.luau")
-X0, ZL, BARRIER_X, EDGE = common.MAP["AvenueStartX"], common.MAP["ZoneLength"], common.MAP["AvenueStartX"] + 6 * common.MAP["ZoneLength"], 271
+X0, ZL, OPEN = common.MAP["AvenueStartX"], common.MAP["ZoneLength"], common.MAP["ActiveZones"]
+BARRIER_X, EDGE = X0 + OPEN * ZL, estica.Z(260)  # a barreira, no fim da última zona aberta, e os muros (os 260 da planta da rua estreita)
 ZONES = (7, 8)
 # A parte do orçamento desta tarefa (regra E5 do ledger da parte E: .superpowers/sdd/2026-12-21-avenida-fase3-parteE-acabamento/progress.md):
 # a última tarefa de conteúdo usa até 80% do que sobrava, antes dela, de cada vista (do centro de cada zona, como a conta era então) e das
@@ -115,14 +117,15 @@ def test_barrier_still_blocks_zone_7(mapa):
     kids = _kids(_map(ws))
     barrier = kids["Barrier"]
     bx, by, bz = _pos(barrier)
-    assert (bx, by, bz) == (BARRIER_X, 7, 0) and bx == 1485, (bx, by, bz)
+    assert OPEN + 1 == ZONES[0], OPEN  # a primeira fechada é a 7
+    assert (bx, by, bz) == (BARRIER_X, 7, 0) and bx == estica.X(45 + OPEN * 200), (bx, by, bz)  # (45 + 200 por zona: a planta da rua estreita)
     assert _size(barrier) == (2, 14, 2 * EDGE), _size(barrier)
     assert _prop(barrier, "CanCollide") is None  # sólida (o padrão)
     edges = {n: _pos(kids[n]) for n in ("EdgeN", "EdgeS")}
     assert edges["EdgeN"][2] == -EDGE and edges["EdgeS"][2] == EDGE and bz == (edges["EdgeN"][2] + edges["EdgeS"][2]) / 2  # no meio dos muros
     assert bz - _size(barrier)[2] / 2 <= -EDGE and bz + _size(barrier)[2] / 2 >= EDGE  # de um muro ao outro, sem fresta
     config = open(CONFIG, encoding="utf-8").read()
-    assert re.search(r"\bActiveZones = 6\b", config), "só as zonas 1 a 6 funcionam (a polícia usa a barreira de borda)"
+    assert re.search(rf"\bActiveZones = {OPEN}\b", config), "só as zonas 1 a 6 funcionam (a polícia usa a barreira de borda)"
     zone_at = open(os.path.join(ROOT, "src", "ReplicatedStorage", "Shared", "PoliceRules.luau"), encoding="utf-8").read()
     assert "if zone > MAP.ActiveZones then" in zone_at and "return 0" in zone_at
 

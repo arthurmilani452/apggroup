@@ -9,10 +9,18 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "builder"))
+
+import common  # noqa: E402
+import estica  # noqa: E402
+import placas  # noqa: E402
+
 GAME = ROOT / "src/ServerScriptService"
 SCREEN = ROOT / "src/StarterPlayer/StarterPlayerScripts"
 CONFIG = (ROOT / "src/ReplicatedStorage/Shared/Config.luau").read_text()
 CLIMA = CONFIG[CONFIG.index("Config.Clima = {"):CONFIG.index("-- Pedestres nas calçadas")]
+ROAD_HALF = common.MAP["AvenueWidth"] / 2  # a meia pista
+# x da entrada de cada zona aberta e, no fim, da barreira
+ENTRIES = [common.MAP["AvenueStartX"] + common.MAP["ZoneLength"] * k for k in range(common.MAP["ActiveZones"] + 1)]
 
 
 def test_quem_pergunta_ao_clima():
@@ -63,14 +71,14 @@ def solid():
 
 def high_boxes():
     """as caixas do mapa que passam por cima da avenida (x0, x1, z0, z1, nome, y0, y1)"""
-    return [b for b in every_box() if b[6] > 11 and b[1] > 45 and b[0] < 1046 and b[2] < 18 and b[3] > -18]
+    return [b for b in every_box() if b[6] > 11 and b[1] > ENTRIES[0] and b[0] < ENTRIES[-1] + 1 and b[2] < ROAD_HALF and b[3] > -ROAD_HALF]
 
 
 def test_as_velas_ficam_na_calcada_sem_nada_em_cima(solid):
     spots = [(float(x), float(z)) for x, z in re.findall(r"\{ ([\d.]+), (-?[\d.]+) \}", CLIMA[CLIMA.index("Candles = {"):CLIMA.index("Torch = {")])]
     assert len(spots) == 10
     for x, z in spots:
-        assert 18 < abs(z) < 30, "na calçada"
+        assert ROAD_HALF < abs(z) < estica.Z(30), "na calçada"
         inside = [n for a, b, c, d, n in solid if a - 1.3 < x < b + 1.3 and c - 1.3 < z < d + 1.3]
         assert not inside, f"a vela em {x}, {z} encosta em {inside}"
 
@@ -92,12 +100,15 @@ def test_o_helicoptero_nao_encosta_em_nada():
     wide = number("Sway", chopper) + models["SacoRasgado"]["max"][0] * number("BagScale", chopper) + 1
     over = [(n, y1) for a, b, c, d, n, y0, y1 in high_boxes() if c < wide and d > -wide]
     assert max(y1 for _, y1 in over) > 22, "os arcos do mapa"
-    tops = over + [(n, m["max"][1]) for n, m in models.items() if re.fullmatch("Arco(Bairro|Praia|Deserto|Neon|Nobre|Obra)", n)]
+    # o tamanho de cada um na rua larga (a escala da âncora dele)
+    grow = {**{a["model"]: a.get("grow", placas.GROW) for a in placas.ARCHES.values()}, placas.SOON["model"]: placas.SOON["grow"]}
+    assert set(grow) >= {"Arco" + n for n in ("Bairro", "Praia", "Deserto", "Neon", "Nobre", "Financeiro", "Obra")}
+    tops = over + [(n, models[n]["max"][1] * g) for n, g in grow.items() if n in models]
     for name, top in tops:
         assert number("High", arch) - below > top + 0.5, f"o saco encosta em {name}, que vai até {top}"
     cars = min(route[0] for route in neon.SKY_ROUTES)
     assert number("High", under) + above < cars - 1, "embaixo dos carros voadores"
-    street = [(n, y1) for a, b, c, d, n, y0, y1 in high_boxes() if c < wide and d > -wide and all(b < x - 14 or a > x + 14 for x in range(45, 1046, 200))]
+    street = [(n, y1) for a, b, c, d, n, y0, y1 in high_boxes() if c < wide and d > -wide and all(b < x - 14 or a > x + 14 for x in ENTRIES)]
     for name, top in street:
         assert number("High", under) - below > top, f"o saco encosta em {name}, no meio da zona"
 

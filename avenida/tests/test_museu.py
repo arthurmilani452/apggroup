@@ -46,6 +46,7 @@ def test_museum_script_builds_both():
 # ---------------------------------------------------------------------------------------------------- o prédio no mapa
 
 import common  # noqa: E402
+import estica  # noqa: E402
 import museum  # noqa: E402
 import shops  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _blocking, _flag, _name, _pos, _prop, _size, _walk, _workspace  # noqa: E402
@@ -152,4 +153,4 @@ def test_museum_door_faces_the_street(mapa):
     cf = _prop(center, "CFrame")
     look = [-float(cf.find(k).text) for k in ("R02", "R12", "R22")]
     x, y, z = _pos(center)
-    assert look[2] > 0.99 and -26 < z + 4 * look[2] < -18 and abs(x - museum.X) < 1
+    assert look[2] > 0.99 and estica.Z(-26) < z + 4 * look[2] < -common.MAP["AvenueWidth"] / 2 and abs(x - museum.X) < 1

@@ -21,7 +21,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
 import build  # noqa: E402
 import common  # noqa: E402
+import estica  # noqa: E402
 import obras  # noqa: E402
+import travessas  # noqa: E402
 import world  # noqa: E402
 from decor import FLOOR, SIDEWALK, D  # noqa: E402
 from test_blender_models import BLENDER, _edge_points, _in_hitbox, _islands, rows  # noqa: E402
@@ -30,6 +32,7 @@ from test_construcoes import _anchor_box, _color, _geom, _isolated, _parts_of  #
 
 ART_DIR = os.path.join(HERE, "..", "art", "obras")
 ART_SIZE = (1000, 400)  # a imagem da arte: 2,5 por 1, como a chapa (obras.TAPUME["art"]: 24 x 9,6)
+ROAD_HALF = common.MAP["AvenueWidth"] / 2  # a meia pista, do meio à guia
 CLOSED = (7, 8)  # as zonas fechadas do teste (Config.ActiveZones = 6, Config.ZoneCount = 8)
 
 # o Model em blocos de cada peça do canteiro -> os modelos da âncora dele, e quantos cada zona fechada tem (os lugares que o
@@ -314,16 +317,16 @@ def test_barrier_shows_the_coming_zones(mapa):
         assert (sx, sy) == pytest.approx((w, w / obras.art_ratio()))
         lo, hi = _aabb(p)
         assert front - 0.5 <= hi[0] <= front - 0.05, (hi[0], front)
-        assert -18 <= lo[2] and hi[2] <= 18, (lo[2], hi[2])
+        assert -ROAD_HALF <= lo[2] and hi[2] <= ROAD_HALF, (lo[2], hi[2])
         assert world.ROAD + 1.0 <= lo[1] and hi[1] < low, (lo[1], hi[1], low)
     for a, b in zip(arts, arts[1:]):
         assert _aabb(a)[1][2] < _aabb(b)[0][2], "as artes se cobrem"
 
 
 def test_barrier_cones_and_sawhorses_are_anchors(mapa):
-    """Os 9 cones na pista e os 2 cavaletes na calçada da frente da barreira (BarrierCones) são âncoras Cone e Cavalete, no
-    lugar dos blocos (o cone no meio do pé, o cavalete no meio da caixa dele, obras.CAVALETE["at"]); nada sobra solto e
-    nada colide (como os blocos: enfeite)."""
+    """Os 9 cones na pista (de ponta a ponta dela, abertos na mesma conta em que ela alargou) e os 2 cavaletes no meio da faixa de
+    andar da calçada, na frente da barreira (BarrierCones), são âncoras Cone e Cavalete, no lugar dos blocos (o cone no meio do pé,
+    o cavalete no meio da caixa dele, obras.CAVALETE["at"]); nada sobra solto e nada colide (como os blocos: enfeite)."""
     mp, _ = mapa
     obra = _kids(mp)["BarrierCones"]
     kids = obra.findall("Item")
@@ -331,8 +334,9 @@ def test_barrier_cones_and_sawhorses_are_anchors(mapa):
     cones = sorted(_pos(_ghost(k)) for k in kids if _attrs(k)["Model3D"] == "Cone")
     saws = sorted(_pos(_ghost(k)) for k in kids if _attrs(k)["Model3D"] == "Cavalete")
     bx = world.BARRIER_X
-    want_cones = sorted((bx - 5, world.ROAD - 0.03, k * 4.2) for k in range(-4, 5))
-    want_saws = sorted((bx - 8 + obras.CAVALETE["at"], SIDEWALK, k * 21.4) for k in (-1, 1))
+    step, walk = 4.2 * common.MAP["AvenueWidth"] / estica.MAPA["AvenueWidth"], (travessas.SPLIT + travessas.WALK1) / 2
+    want_cones = sorted((bx - 5, world.ROAD - 0.03, k * step) for k in range(-4, 5))
+    want_saws = sorted((bx - 8 + obras.CAVALETE["at"], SIDEWALK, k * walk) for k in (-1, 1))
     assert [v for p in cones for v in p] == pytest.approx([v for p in want_cones for v in p])
     assert [v for p in saws for v in p] == pytest.approx([v for p in want_saws for v in p])
     assert not any(_flag(p, "CanCollide") for p in _parts(obra)) and not any(_name(p) == "Hitbox" for p in _parts(obra))

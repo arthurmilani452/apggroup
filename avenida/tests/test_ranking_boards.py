@@ -9,6 +9,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "builder"))
 
 import common  # noqa: E402
+import estica  # noqa: E402
 import ranking  # noqa: E402
 from acabamento import SPAWN_AT  # noqa: E402
 from test_blender_models import rows  # noqa: E402
@@ -85,10 +86,12 @@ def test_boards_mirror_each_other_beside_the_avenue_and_do_not_hide_each_other(t
     for name, board in boards.items():
         x, _, z = _pos(_kids(board)["Screen"])
         away = math.hypot(x - SPAWN_AT[0], z - SPAWN_AT[1])
-        assert 30 <= away <= 66, (name, away)  # não colado em quem nasce, e ainda dá para ver de lá
+        # não colado em quem nasce, e ainda dá para ver de lá (a avenida abriu LADO para cada lado, e o painel do outro lado dela foi junto)
+        assert 30 <= away <= 66 + estica.LADO, (name, away)
         foot = _foot(board)
-        assert max(math.hypot(*p) for p in foot) <= common.MAP["PlazaRadius"] + 5.5, name
-        assert min(abs(p[1]) for p in foot) >= 12, name  # a pista da avenida fica livre
+        # na beira da praça: o mesmo raio de antes, sem contar o que o lado da avenida andou para fora
+        assert max(math.hypot(px, abs(pz) - estica.LADO) for px, pz in foot) <= common.MAP["PlazaRadius"] + 5.5, name
+        assert min(abs(p[1]) for p in foot) >= common.MAP["AvenueWidth"] / 2, name  # fora da pista da avenida
         angles = [math.degrees(math.atan2(pz - SPAWN_AT[1], px - SPAWN_AT[0])) for px, pz in foot]
         spans.append((min(angles), max(angles)))
         ry = math.radians(ranking.yaw(*_pos(_kids(board)["Anchor"])[::2]))
