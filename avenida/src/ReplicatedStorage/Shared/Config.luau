@@ -1534,7 +1534,7 @@ Config.Sounds = {
 	Whistle = "rbxassetid://121851081977979", Heart = "rbxassetid://107852325422895", -- a polícia: o apito do bote e o coração de quem é perseguido (golpes/apito.ogg e golpes/coracao.ogg)
 	Smoke = "rbxassetid://75625815989293", Slip = "rbxassetid://126886877050168", Skate = "rbxassetid://82720858566083", HideIn = "rbxassetid://119808900733963", SewerIn = "rbxassetid://85499368946093", Escaped = "rbxassetid://138707115717794",
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
-	Letter = "", Flight = "", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
+	Letter = "rbxassetid://90883554771419", Flight = "rbxassetid://78638503329204", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",
 	-- sons do roubo, do saque, do alarme e da esteira (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
 	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez)
@@ -2718,7 +2718,7 @@ Config.Models = {
 	Arbusto2 = 100776506616883,
 	Arbusto3 = 129733376462582,
 	ArbustoEsconde = 130641578184060,
-	ArcoBairro = 0,
+	ArcoBairro = 85739819602436,
 	ArcoCercaViva = 133417181534416,
 	ArcoDeserto = 91184983977789,
 	ArcoFinanceiro = 117513003302754,
@@ -2935,7 +2935,7 @@ Config.Models = {
 	FonteNobre = 139456656734431,
 	FornoPadaria = 122423440786975,
 	FreezerSorvete = 97380946959605,
-	Fumacinha = 0,
+	Fumacinha = 92621867581790,
 	GambaSucata = 130089079126708,
 	GambaSucataPerto = 99512220081942,
 	Garrafinha = 125437665503974,
@@ -2991,7 +2991,7 @@ Config.Models = {
 	LetreiroEletronicos = 118049882447814,
 	LetreiroJoalheria = 107807709868615,
 	LetreiroNeon = 109376867981614,
-	LetreiroPastelaria = 0,
+	LetreiroPastelaria = 118741860812536,
 	LetreiroPosto = 74752703974891,
 	LetreiroQuiosque = 131113215743305,
 	LinhasBase = 98659707675263,
