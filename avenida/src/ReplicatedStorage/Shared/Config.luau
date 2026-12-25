@@ -2136,14 +2136,16 @@ Config.Wheel = {
 	Idle = 3, -- vazia, o ritmo de sempre: uma volta em 2 minutos (graus/s)
 	Cruise = 16.5, Ramp = 15, -- com gente: a subida até o alto leva uns 12 s; a arrancada e a freada (graus/s²)
 	Lead = 0.25, -- o servidor avisa cada mudança do giro este tanto antes de ela valer: dá tempo de chegar em todas as telas
-	Load = 1.2, Unload = 0.9, -- a cabine espera embaixo enquanto a pessoa senta, e enquanto sai
+	Load = 1.2, Unload = 0.9, HopTime = 0.55, -- a cabine espera embaixo enquanto a pessoa senta, e enquanto sai; o pulinho entre o deck e o banco
 	Top = 7, -- parada lá em cima: a cena da avenida e o tempo de apertar o PULA!
 	Past = 50, -- o PULA! ainda vale até tantos graus depois do alto
 	Cooldown = 2, Rate = 2, Slack = 4, -- entre uma volta e outra; toques no prompt por segundo; a folga na distância do prompt
+	PlaceEvery = 0.25, CheckEvery = 0.1, GhostUp = 3, -- o servidor diz onde cada um está sentado; confere quem voa; a altura do Leave e do Board no deck
 	Swing = { Push = 2.8, Spring = 14, Drag = 1.1, Max = 1.8 }, -- o balanço da cabine: até Max graus (elas quase se encostam)
 	-- o voo de guarda-sol: Speed para a frente, caindo Fall por segundo, depois de um pulinho (Hop, com Gravity até o guarda-sol segurar); vira Turn
-	-- graus/s. O servidor confere com folga: Slack studs de distância, High de altura e Late segundos
-	Fly = { Speed = 34, Fall = 9, Hop = 14, Gravity = 40, Turn = 90, Slack = 24, High = 9, Late = 2.5 },
+	-- graus/s. O servidor confere com folga: Slack studs de distância, High de altura e Late segundos; pousou = chão a até Skin do pé.
+	-- Grip = o guarda-sol, a partir do HumanoidRootPart: o cabo fica nas mãos da pose ParasolFly
+	Fly = { Speed = 34, Fall = 9, Hop = 14, Gravity = 40, Turn = 90, Slack = 24, High = 9, Late = 2.5, Skin = 1.2, Grip = { 0, 2.85, -1.08 } },
 }
 
 -- Placas no mundo (BillboardGui local)
@@ -3850,11 +3852,11 @@ Config.PlazaMonth = {
 			} :: { [string]: any },
 			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = { { 0, 8, 15 }, { 15, 7, 2 }, { -14, 9, 0 }, { 0, 8, -14 } } :: { { number } } },
 			-- seis postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
-			-- gigantes de Olinda no gramado, um de cada lado, de frente para a avenida
+			-- gigantes de Olinda embaixo do arco, um de cada lado, de frente para quem vem da avenida e com os painéis do ranking nas costas
 			Scene = {
 				{ "Serpentina", 30.915, 0.2, 27.836, 0, 1.071 }, { "Serpentina", 20.8, 0.2, 36.027, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
 				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", 10.767, 0.2, -40.183, 60, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
-				{ "GiganteLadrao", 36.77, 0, 36.77, -90, 1, 4, 9 }, { "GigantePolicial", 36.77, 0, -36.77, -90, 1, 4, 9 },
+				{ "GiganteLadrao", 41.5, 0, 30.5, -90, 1, 4, 9 }, { "GigantePolicial", 41.5, 0, -30.5, -90, 1, 4, 9 },
 			} :: { { any } },
 			Gifts = { { Money = 1, Banana = 1 }, { Money = 1, Smoke = 1 } },
 			Prize = "Penas",

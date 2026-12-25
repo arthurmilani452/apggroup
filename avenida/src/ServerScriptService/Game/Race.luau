@@ -119,7 +119,7 @@ end
 -- por que esta pessoa não pode correr agora (a chave do aviso) ou nil
 local function refusal(player: any): string?
 	local data, character = dataOf(player), bodyOf(player)
-	local escape, zipline, museum = Registry.Escape, Registry.Zipline, Registry.Museum
+	local escape, zipline, museum, wheel = Registry.Escape, Registry.Zipline, Registry.Museum, Registry.Wheel
 	return RaceRules.Refuse({
 		Learning = data == nil or (tonumber(data.Tutorial) or 0) <= Config.Tutorial.Steps,
 		Down = character == nil or character:GetAttribute("Knocked") == true,
@@ -129,6 +129,7 @@ local function refusal(player: any): string?
 		Busy = seats[player] ~= nil
 			or (escape ~= nil and escape.IsHidden(player))
 			or (zipline ~= nil and zipline.IsRiding(player))
+			or (wheel ~= nil and wheel.IsRiding(player))
 			or (museum ~= nil and museum.Player() == player),
 	})
 end

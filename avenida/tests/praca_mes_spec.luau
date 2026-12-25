@@ -127,6 +127,15 @@ return function(t)
 	t.eq(asleep(at(2027, 2, 28, 23, 59, 59)), "", "o último segundo")
 	t.eq(asleep(at(2027, 3, 1)), "GiganteLadrao GigantePolicial Serpentina TrioEletrico", "depois sai tudo; só fica a máscara, que é de quem ganhou")
 	t.eq(asleep(at(2030, 1, 1)), "GiganteLadrao GigantePolicial Serpentina TrioEletrico", "e em qualquer ano depois")
+	-- com o Config que vai para o ar, a praça fica como é (a árvore até 6 de janeiro, depois o chafariz) em toda hora até a véspera do Carnaval
+	local early = nil
+	for now = N.From, at(2027, 2, 8, 23), HOUR do
+		if Rules.Theme(C, N, now) or Rules.CanClaim(C, N, nil, now) or asleep(now) ~= ALL then
+			early = early or now
+		end
+	end
+	t.eq(tostring(C.Test) .. " " .. tostring(early), "nil nil", "nem tema, nem presente, nem modelo da praça do mês antes de 9 de fevereiro")
+	t.eq(Rules.Theme(C, N, at(2027, 2, 9)).Id, "Carnaval2027", "e à meia-noite do dia 9 ele acorda")
 	local forced = table.clone(C)
 	forced.Test = "Carnaval2027"
 	t.eq(asleep(at(2027, 1, 20), forced), "", "com o Test, tudo dentro")

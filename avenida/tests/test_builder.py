@@ -159,8 +159,18 @@ def _color(item):
     return int(_prop(item, "Color3uint8").text)
 
 
+_BUILT = {}
+
+
 def _workspace(tmp_path):
-    root = ET.parse(build.build(str(tmp_path / "m.rbxlx"))).getroot()
+    """O Workspace do lugar montado, lido de novo a cada chamada: cada teste mexe na cópia dele. Montar leva uns 8 s de processador e sai
+    sempre igual, então só a primeira chamada de cada processo monta (ou lê o arquivo de AVENIDA_MAPA, que a rodada inteira monta uma vez
+    no começo). Quem troca uma função ou um número do gerador (monkeypatch) chama o build.build direto, nunca esta."""
+    if "place" not in _BUILT:
+        ready = os.environ.get("AVENIDA_MAPA")
+        with open(ready or build.build(str(tmp_path / "m.rbxlx")), "rb") as f:
+            _BUILT["place"] = f.read()
+    root = ET.fromstring(_BUILT["place"])
     return next(i for i in root.findall("Item") if i.get("class") == "Workspace")
 
 
@@ -831,6 +841,8 @@ def _lamps(ws):
 
 
 def test_avenue_lamp_every_40_studs(tmp_path):
+    """Um poste a cada 40 studs de cada lado (com 2 de folga nas esquinas). O vão vai até 60 onde não cabe um poste: na boca de uma travessa, na
+    frente de uma lojinha (o poste riscava o nome dela para quem vem da praça: world.FOR_THE_NAMES) e na boca da praça do Banco."""
     ws = _workspace(tmp_path)
     barrier = _pos(_kids(_kids(ws)["Map"])["Barrier"])[0]
     lamps = [l for l in _lamps(ws) if X0 <= l[0] <= barrier and travessas.WALK0 < abs(l[1]) < travessas.SPLIT]
@@ -839,8 +851,10 @@ def test_avenue_lamp_every_40_studs(tmp_path):
         xs = sorted(l[0] for l in lamps if l[1] * side > 0)
         assert xs, side
         assert xs[0] - X0 <= 40 and barrier - xs[-1] <= 40, (side, xs[0], xs[-1])
-        gaps = [b - a for a, b in zip(xs, xs[1:])]
-        assert max(gaps) <= 40, (side, max(gaps))
+        free = [x for x, _ in travessas.mouths()] + [small_shops.center_x(sid) for sid, q in small_shops.SHOPS.items() if q["side"] == side]
+        free += [sum(travessas.BANK["gate"]) / 2] if side == travessas.BANK["side"] else []
+        for a, b in zip(xs, xs[1:]):
+            assert b - a <= (60 if any(a < x < b for x in free) else 42), (side, a, b)
     for x, z, m in lamps:
         assert any(i.get("class") == "PointLight" for i in _walk(m)), (x, z)
         pole = _kids(m)["Pole"]

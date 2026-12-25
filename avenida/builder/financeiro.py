@@ -10,8 +10,10 @@ porta dele a vista é livre. As outras três torres ficam do outro lado da rua, 
   money_tree   a árvore de dinheiro do meio da pracinha de cada braço da travessa (travessas.py)
   PIGEONS      onde pousa o bando de pombos da zona (world.build_critters)
 """
+import functools
 import math
 
+import common
 import decor
 import props
 import ruas
@@ -55,6 +57,18 @@ BINS = ((1353.0, 1), (1433.0, 1), (1328.0, -1), (1430.0, -1))
 VASES = ((1325.0, 1), (1405.0, 1), (1453.0, -1))
 NO_FEE = (1322.0, -50.0)  # o banco sem taxa: um banco de praça sozinho no gramado
 PIGEONS = ((1321.0, -41.4),)
+
+
+def _alone(draw):
+    """A madeira do banco e a lixeira sorteiam o tom: depois do desenho o sorteio volta ao que era, e o resto do mapa sai igual."""
+    @functools.wraps(draw)
+    def run(*args):
+        state = common.RNG.getstate()
+        try:
+            return draw(*args)
+        finally:
+            common.RNG.setstate(state)
+    return run
 
 
 def _model(parent, name, model, x, y0, z, ry, scale=1.0, **kw):
@@ -215,6 +229,7 @@ def _tree(parent, x, z, s):
     ruas.tree_blocks(parent.children[-1], "ArvoreRedonda", x, z, FLOOR, s)
 
 
+@_alone
 def build(m, pl):
     """O que fica no gramado da zona 6."""
     draw = dict(TorreFinanceira1=tower_tie, TorreFinanceira2=tower_coins, TorreFinanceira3=tower_bolsa, TorreFinanceira4=tower_calculator)
@@ -231,6 +246,7 @@ def build(m, pl):
     no_fee(m)
 
 
+@_alone
 def street(m):
     """O que fica na calçada da zona 6, na faixa de serviço: a de andar fica livre."""
     props.street_sign(m, 1259.0, street_spec.SIGN_Z, street_spec.STREETS[6])

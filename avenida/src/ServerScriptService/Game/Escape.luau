@@ -216,9 +216,9 @@ end
 -- Sumido e rastro frio
 ---------------------------------------------------------------------
 
--- correndo com a capivara (Game/Race): ninguém o procura, e ele só usa as pernas
+-- correndo com a capivara (Game/Race) ou na roda-gigante (Game/Wheel): ninguém o procura, e ele não usa nada da fuga
 local function racing(player: any): boolean
-	return Registry.Race ~= nil and Registry.Race.IsRacing(player)
+	return (Registry.Race ~= nil and Registry.Race.IsRacing(player)) or (Registry.Wheel ~= nil and Registry.Wheel.IsRiding(player))
 end
 
 function Escape.IsHidden(player: any): boolean
