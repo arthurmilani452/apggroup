@@ -226,7 +226,7 @@ def icone_sem(lado=1024):
     a = bloco.ladrao(maos(CORRE, pos, yaw, tomba, q.lugar(0.28, 0.355, 5.1), q.lugar(0.90, 0.07, 3.45), cot_e=(-0.4, -0.9, 0)), (0.3, 0), "malandro")
     a.poe(pos, yaw, tomba=tomba)
     saco(a, q, 1.2, (0.72, -0.5, -0.1))
-    voa = bloco.notas([(q.lugar(0.885, 0.86, 6), (15, 60, 28), 0.9, 0.35, 1.0, 1), (q.lugar(0.13, 0.19, 4.0), (-20, 70, 40), 0.9, 0.35, 1.0, 3)])
+    voa = bloco.notas([(q.lugar(0.885, 0.86, 6), (15, 60, 28), 0.9, 0.35, 1.0, 1), (q.lugar(0.14, 0.285, 4.0), (-20, 70, 36), 0.9, 0.35, 1.0, 3)])
     luz_do_boneco(q, a, 340, 3200, 1.4, junto=voa)
     c = bloco.policia(PEGA, pele="C68C64", boca="grita")
     c.poe(tuple(q.chao(0.865, 10.2)), 78)
@@ -327,16 +327,111 @@ def fuga(lingua="pt", tam=(1920, 1080)):
     return q
 
 
+def gema(cor, brilho=0.35):
+    """Pedra preciosa: faceta lisa e funda, com um resto de luz por dentro."""
+    m, t = tintas._novo(f"gema {cor}")
+    c = e.lin(e.hexa(cor))
+    b = no(t, "BsdfPrincipled", Base_Color=c, Roughness=0.03, IOR=2.0, Coat_Weight=1.0, Coat_Roughness=0.01, Transmission_Weight=0.55, Emission_Color=c)
+    borda = no(t, "LayerWeight", Blend=0.35).outputs["Facing"]
+    t.links.new(soma(t, brilho, (borda, brilho * 1.6)), b.inputs["Emission Strength"])
+    tintas._fecha(t, b.outputs[0])
+    return m
+
+
+def bola(centro, raio, material):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=28, radius=raio)
+    me = bpy.data.meshes.new("bola")
+    bm.to_mesh(me)
+    bm.free()
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    me.materials.append(material)
+    o = bpy.data.objects.new("bola", me)
+    o.matrix_world = Matrix.Translation(mapa.P(*centro))
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def diamante(m, k=1.0):
+    """O diamante gigante da joalheria (o item lendário do jogo), com a lapidação completa e o aro de ouro. m: o lugar da ponta de baixo no mapa."""
+    aneis = [(0.95, 2.47, 0.0), (1.42, 2.17, 0.5), (1.70, 1.85, 0.0), (1.70, 1.75, 0.0), (0.98, 0.90, 0.5)]
+    vs = [(r * k * math.cos(math.radians(45 * (i + s))), y * k, r * k * math.sin(math.radians(45 * (i + s)))) for r, y, s in aneis for i in range(8)]
+    vs.append((0, 0, 0))
+    fs = [tuple(range(7, -1, -1))]
+    for n, (a, b) in enumerate(zip(aneis, aneis[1:])):
+        for i in range(8):
+            p, p2, r, r2 = n * 8 + i, n * 8 + (i + 1) % 8, n * 8 + 8 + i, n * 8 + 8 + (i + 1) % 8
+            if a[2] == b[2]:
+                fs.append((p, p2, r2, r))
+            elif a[2] < b[2]:
+                fs += [(p, p2, r), (p2, r2, r)]
+            else:
+                fs += [(p, p2, r2), (p, r2, r)]
+    fs += [(4 * 8 + i, 4 * 8 + (i + 1) % 8, 40) for i in range(8)]
+    o = e.objeto("diamante", [mapa.C @ Vector(v) for v in vs], fs, gema("6CD0FF"), mapa.C @ m @ mapa.CI, liso=False)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    aro = [(1.73 * k * math.cos(math.radians(45 * i)), 1.80 * k, 1.73 * k * math.sin(math.radians(45 * i))) for i in range(8)]
+    v, t = bloco.rolo(aro, 0.085 * k, 12, True)
+    a = e.objeto("aro", [mapa.C @ (m @ Vector(p)) for p in v], [tuple(int(i) for i in x) for x in t], tintas.tinta("FFC43A", "metal"))
+    return [o, a]
+
+
+def salto(lingua="pt", tam=(1920, 1080)):
+    """O assalto: ele pula para fora da joalheria com o diamante gigante na mão e o saco nas costas, a porta escancarada jogando luz dourada no asfalto molhado
+    e o alarme vermelho. O nome fica em pé em cima da marquise, no lugar do letreiro da loja."""
+    olho = (1199.0, 2.2, -6.0)
+    q = Quadro(olho, _mira(olho, 14.5, 96), 56, tam)
+    malhas.prepara(["Malote", "ArcoBairro", "FachadaJoalheria", "PosteNobre"])
+    some = limpa("LetreiroJoalheria", "PortaLojaFolha", "PlacaCartao", "Semaforo", "LixeiraEsconde", "Banco", "RuaSeta", "VaralLuz")
+    m = mapa.monta("d.json", q.olho, q.mira, q.campo, tam, x=(1090, 1300), z=(-60, 140), lingua=lingua, sem=some)
+    molha(m["chaos"])
+    for x, yaw in ((1187.3, 98), (1202.7, 82)):  # a porta escancarada para fora
+        mapa.modelo("PortaLojaFolha", (x, 0.2, 35.6), yaw)
+    mapa.letras(lingua, (1195.0, 19.3, 31.6), -90, 0.70)
+    mapa.sol((0.72, 0.20, 0.55), 3.0, LARANJA, 4)
+    # a luz de dentro sai pela porta; o alarme lava a fachada de vermelho, só do lado direito da foto
+    mapa.painel((1195, 7.5, 40), (1195, 2.0, 18), 9000, (255, 206, 132), 14, 11)
+    alarme = (1184.2, 14.6, 31.0)
+    bola(alarme, 0.75, tintas.tinta("FF2818", brilho=7.0, forca_luz=6.0))
+    mapa.lampada((alarme[0], alarme[1], alarme[2] - 2.2), 9000, VERMELHO, 0.5)
+    pose = {"Root": (-12, 0, 0), "Waist": (-4, 16, -4), "Neck": (10, -14, 2), "RightHip": (100, 0, 6), "RightKnee": (-88, 0, 0), "RightAnkle": (-10, 0, 0),
+            "LeftHip": (-34, 0, -8), "LeftKnee": (-58, 0, 0), "LeftAnkle": (-30, 0, 0)}
+    pos = q.chao(0.36, 8.3, 1.7)
+    yaw, tomba = q.encara(pos, 14), (0, -7)
+    pose = maos(pose, tuple(pos), yaw, tomba, q.lugar(0.165, 0.40, 6.3), q.lugar(0.475, 0.56, 7.7), cot_d=(0.6, -1.0, 0.2))
+    a = bloco.ladrao(pose, olha=(0.15, 0), boca="malandro")
+    a.poe(tuple(pos), yaw, tomba=tomba)
+    saco(a, q, 1.4, (-0.50, -0.80, -0.25), lado="Left", vira=-14, corda=False)
+    mao = a.ponto("RightHand", (0, -0.05, -0.1))
+    diamante(Matrix.Translation(mao) @ giro(-12, 25, 10), 0.72)
+    mapa.lampada(tuple(mao + Vector((0, 1.2, -0.9))), 260, (120, 214, 255), 0.4)
+    voa = bloco.notas([(q.lugar(0.60, 0.30, 9.5), (25, 200, 30), 0.9, 0.35, 1.0, 1), (q.lugar(0.70, 0.16, 8.0), (-30, 150, 10), 0.9, 0.35, 1.0, 2),
+                       (q.lugar(0.57, 0.12, 12), (-55, 170, -20), 0.9, 0.35, 1.0, 3), (q.lugar(0.93, 0.27, 7.5), (15, 215, -28), 0.9, 0.35, 1.0, 4),
+                       (q.lugar(0.055, 0.80, 7.0), (20, 160, 25), 0.9, 0.35, 1.0, 5), (q.lugar(0.80, 0.33, 14), (-20, 190, 40), 0.9, 0.35, 1.0, 6)])
+    luz_do_boneco(q, a, 420, 3000, 1.3, junto=voa)
+    q.aponta(3.0, tuple(a.ponto("Head")))
+    return q
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # as fotos da tela de carregamento (art/capa/entrada.py corta as letras do par apagado e aceso)
 # ---------------------------------------------------------------------------------------------------------------------
 
-def _perto(tris, tam, cheio=14, some=14):
-    """1 em cima das letras e na luz colada nelas, sumindo até zero de verdade a uns 56 px."""
-    im = Image.new("L", tam, 0)
+def _recorte(tris, tam):
+    """O desenho destes triângulos na foto (0 a 1, com a beirada macia)."""
+    im = Image.new("L", (tam[0] * 2, tam[1] * 2), 0)
     d = ImageDraw.Draw(im)
     for t in tris:
-        d.polygon([(float(x), float(y)) for x, y in t], fill=255)
+        d.polygon([(float(x) * 2, float(y) * 2) for x, y in t], fill=255)
+    return im.resize(tam, Image.BOX)
+
+
+def _perto(im, cheio=14, some=14):
+    """1 em cima das letras e na luz colada nelas, sumindo até zero de verdade a uns 56 px."""
     im = im.filter(ImageFilter.MaxFilter(2 * cheio + 1))
     for _ in range(3):
         im = im.filter(ImageFilter.BoxBlur(some))
@@ -346,6 +441,12 @@ def _perto(tris, tam, cheio=14, some=14):
 def entrada(lingua="pt", tempo="normal", tam=(2048, 876), amostras=96, pasta=NOVAS):
     """O par de fotos do letreiro inteiro, da câmera em que a abertura do jogo começa: o nome apagado (vidro escuro) e aceso. Fora das letras e da luz colada
     nelas as duas são a mesma foto, pixel a pixel."""
+    entrada_luz(lingua, tempo, tam, amostras)
+    entrada_revela(lingua, tempo, pasta)
+
+
+def entrada_luz(lingua, tempo, tam, amostras):
+    """A parte demorada: grava a luz crua do par e o recorte das letras e da chapa delas em CAPA_TMP/cruas."""
     malhas.prepara(mapa.CHEIAS)
     arq = ("n" if tempo == "neve" else "d") + ("_en" if lingua == "en" else "") + ".json"
     m = mapa.monta(arq, tamanho=tam, lingua=lingua, letreiro="apagado", x=(-10, 1100), z=(-230, 230), **mapa.PROVA)
@@ -354,20 +455,33 @@ def entrada(lingua="pt", tempo="normal", tam=(2048, 876), amostras=96, pasta=NOV
     mapa.camera(**mapa.PROVA)
     a = revela.render(tam, amostras)[..., :3]
     revela.guarda(a, f"entrada_{lingua}_apagado_{tempo}")
-    apagado = revela.revela(a)
-    perto = _perto(mapa.letras_na_foto(tam), tam)
-    ys, xs = np.where(perto[..., 0] > 0)
+    letra = _recorte(mapa.letras_na_foto(tam), tam)
+    letra.save(os.path.join(revela.CRUAS, f"entrada_{lingua}_{tempo}_letra.png"))
+    _recorte(mapa.letras_na_foto(tam, True), tam).save(os.path.join(revela.CRUAS, f"entrada_{lingua}_{tempo}_chapa.png"))
+    ys, xs = np.where(_perto(letra)[..., 0] > 0)
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     mapa.acende("aceso")
     mapa.luz_do_letreiro(m, pes=0)
     b = revela.render(tam, amostras, recorte=(x0 / tam[0], 1 - y1 / tam[1], x1 / tam[0], 1 - y0 / tam[1]))[..., :3]
     a[y0:y0 + b.shape[0], x0:x0 + b.shape[1]] = b
     revela.guarda(a, f"entrada_{lingua}_aceso_{tempo}")
-    p, q = np.asarray(apagado, np.float32), np.asarray(revela.revela(a), np.float32)
+
+
+def entrada_revela(lingua, tempo, pasta=NOVAS, halo=0.8, pesos=(0, 0, 0.12, 0.36, 0.52)):
+    """Da luz crua para os dois PNG. halo: o clarão quente em volta das letras acesas (a chapa azul delas quase não pega, para a letra não perder o corte)."""
+    def crua(nome):
+        return np.load(os.path.join(revela.CRUAS, nome + ".npy")).astype(np.float32)
+
+    letra, chapa = (Image.open(os.path.join(revela.CRUAS, f"entrada_{lingua}_{tempo}_{x}.png")) for x in ("letra", "chapa"))
+    perto, letra, chapa = _perto(letra), *(np.asarray(x, np.float32)[..., None] / 255 for x in (letra, chapa))
+    apagado, b = revela.revela(crua(f"entrada_{lingua}_apagado_{tempo}")), crua(f"entrada_{lingua}_aceso_{tempo}")
+    luz = revela.clarao(np.minimum(b, 1.6) * letra, 0.0, 1e-4, pesos) * np.array((1.0, 0.74, 0.46), np.float32)
+    p, q = np.asarray(apagado, np.float32), np.asarray(revela.revela(b + luz * halo * (1 - 0.8 * np.maximum(letra, chapa))), np.float32)
     aceso = Image.fromarray((p + (q - p) * perto + 0.5).astype(np.uint8))
-    for luz, im in (("apagado", apagado), ("aceso", aceso)):
-        im.save(os.path.join(pasta, f"entrada_{lingua}_{luz}_{tempo}.png"), optimize=True)
-    print("entrada", lingua, tempo, "pronta; muda só em", (int(x0), int(y0), int(x1), int(y1)), flush=True)
+    for nome, im in (("apagado", apagado), ("aceso", aceso)):
+        im.save(os.path.join(pasta, f"entrada_{lingua}_{nome}_{tempo}.png"), optimize=True)
+    muda = np.argwhere((np.asarray(aceso) != np.asarray(apagado)).any(axis=2))
+    print("entrada", lingua, tempo, "pronta; muda só em (y, x)", muda.min(axis=0), "a", muda.max(axis=0), flush=True)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

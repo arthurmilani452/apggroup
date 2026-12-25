@@ -498,7 +498,7 @@ def _acrilico(luz, vidro, mapa_, caixa, estado):
     m, t = tintas._novo(f"letra {vidro} {estado}")
     if estado == "apagado":
         base = e.lin(e.hexa(vidro))
-        b = no(t, "BsdfPrincipled", Base_Color=tuple(k * 0.13 for k in base[:3]) + (1,), Roughness=0.16, Coat_Weight=1.0, Coat_Roughness=0.05)
+        b = no(t, "BsdfPrincipled", Base_Color=tuple(k * 0.22 for k in base[:3]) + (1,), Roughness=0.16, Coat_Weight=1.0, Coat_Roughness=0.05)
         tintas._fecha(t, b.outputs[0])
         return m
     co = no(t, "SeparateXYZ", _0=no(t, "TexCoord").outputs["Object"])
@@ -580,10 +580,34 @@ def acende(estado):
         o.material_slots[i].material = m
 
 
-def letras_na_foto(tamanho):
-    """Os triângulos das letras do nome (a cara e a grossura) na foto, em pixels: [(3, 2), ...]."""
+def letras(lingua, lugar, yaw=0.0, k=1.0, estado="aceso", luz=1.0, tomba=0.0):
+    """Só as letras 3D do nome (com a chapa azul atrás), as mesmas do letreiro, em pé em `lugar`: o meio de baixo delas, na face de trás. yaw 0 = lidas de quem
+    olha para o +X, como na praça; -90 = de quem olha para o +Z. k: 1 = o tamanho da praça (48 studs de largura); luz: a que elas jogam na parede."""
+    lado = "Pt" if lingua == "pt" else "En"
+    d = malhas.tira(_separa_nome(malhas.cru("ArcoBairro", True)), lambda r: r != "Nome" + lado)
+    me = malhas.monta("Letras", d)
+    for _ in d["nomes"]:
+        me.materials.append(None)
+    v = d["v"][np.unique(d["t"])]
+    lo, hi = v.min(axis=0), v.max(axis=0)
+    o = bpy.data.objects.new("Letras", me)
+    vira = Matrix.Translation(P(*lugar)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Rotation(math.radians(tomba), 4, "Y")
+    o.matrix_world = vira @ Matrix.Scale(k * 37 / 26, 4) @ Matrix.Translation((-hi[0], -(lo[1] + hi[1]) / 2, -lo[2]))
+    bpy.context.scene.collection.objects.link(o)
+    caras = [i for i, (r, h, *_x) in enumerate(d["nomes"]) if h in LETRAS]
+    _NOME.update(o=o, nomes=d["nomes"], lado=lado, caras=caras, luz=_mapa_letras(d, caras))
+    acende(estado)
+    if luz:
+        for (x, y, z), larg, alt, energia, cor in (((-5.6, 14.0, -6.5), 34, 6, 900, (255, 190, 70)), ((-6.0, 4.5, 1.5), 44, 7, 1100, (255, 214, 160))):
+            a, b = (CI @ (vira @ (P(q * k, y * k, z * k))) for q in (x, -0.5))
+            painel(tuple(a), tuple(b), energia * luz * k * k, cor, larg * k, alt * k)
+    return o
+
+
+def letras_na_foto(tamanho, chapa=False):
+    """Os triângulos das letras do nome (a cara e a grossura; chapa: e a chapa azul de trás) na foto, em pixels: [(3, 2), ...]."""
     o, lado = _NOME["o"], _NOME["lado"]
-    quais = [i for i, (r, h, *_x) in enumerate(_NOME["nomes"]) if r == "Nome" + lado and (h in LETRAS or h in GROSSURA)]
+    quais = [i for i, (r, h, *_x) in enumerate(_NOME["nomes"]) if r == "Nome" + lado and (chapa or h in LETRAS or h in GROSSURA)]
     me = o.data
     v = np.empty(len(me.vertices) * 3, np.float32)
     me.vertices.foreach_get("co", v)
