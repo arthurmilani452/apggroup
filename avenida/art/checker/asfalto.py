@@ -124,7 +124,7 @@ def financeiro():
     for k in range(6):  # uma risca a cada 2,67 studs, com o tremido do giz
         line = np.maximum(line, np.clip(2.1 - np.abs(y - SIZE / 6 * (k + 0.5)), 0, 1))
     chalk = 0.7 + 0.26 * np.clip(noise(64, 9, 1.4), -1.4, 1.1)
-    return over(img, line * chalk, (206, 213, 232), 0.72)
+    return over(img, line * chalk, (206, 213, 232), 0.22)  # só se nota de perto: quem manda na rua são as faixas brancas da pista
 
 
 IMAGES = {"asfalto_bairro": bairro, "asfalto_praia": praia, "asfalto_deserto": deserto, "asfalto_neon": neon, "asfalto_nobre": nobre,

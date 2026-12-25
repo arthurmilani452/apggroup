@@ -52,7 +52,7 @@ PLACE = {
 }
 FLAT = {"Tinta", "NomePt", "NomeEn", "Remendo", "Rolo", "Piche", "Trinca", "Gasto"}  # o que é pintado, colado ou aberto no chão
 ZONES = {"bairro": (112, 114, 124), "praia": (147, 143, 138), "deserto": (132, 110, 96), "neon": (110, 107, 147), "nobre": (128, 128, 139),
-         "financeiro": (109, 114, 132)}  # a cor do meio de cada imagem: a do asfalto da quina e a base do remendo
+         "financeiro": (107, 112, 130)}  # a cor do meio de cada imagem: a do asfalto da quina e a base do remendo
 
 
 def label(part):
