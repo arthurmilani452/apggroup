@@ -77849,5 +77849,493 @@
   },
   "drawn": 2485,
   "script": "Tunel.py"
+ },
+ {
+  "name": "LuaAcordada",
+  "triangles": 1214,
+  "limit": 1500,
+  "parts": [
+   "Corpo_24263A",
+   "Corpo_7A2438",
+   "Corpo_F0503C",
+   "Corpo_F2C552",
+   "Corpo_FF7F8E",
+   "Corpo_FF9D8A",
+   "Corpo_FFE27A",
+   "Corpo_FFFFFF",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Corpo_24263A": [
+    -0.09,
+    0.31,
+    -0.727
+   ],
+   "Corpo_7A2438": [
+    -0.09,
+    0.184,
+    -0.716
+   ],
+   "Corpo_F0503C": [
+    0.036,
+    0.592,
+    -0.58
+   ],
+   "Corpo_F2C552": [
+    -0.013,
+    0.103,
+    -0.681
+   ],
+   "Corpo_FF7F8E": [
+    -0.09,
+    0.182,
+    -0.724
+   ],
+   "Corpo_FF9D8A": [
+    -0.09,
+    0.232,
+    -0.691
+   ],
+   "Corpo_FFE27A": [
+    -0.008,
+    0.29,
+    -0.58
+   ],
+   "Corpo_FFFFFF": [
+    0.085,
+    0.493,
+    -0.58
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.265,
+   -0.05,
+   -0.743
+  ],
+  "max": [
+   0.428,
+   0.744,
+   0.05
+  ],
+  "center": [
+   0.081,
+   0.347,
+   -0.347
+  ],
+  "size": [
+   0.693,
+   0.794,
+   0.793
+  ],
+  "longest": 0.794,
+  "pivot": true,
+  "drawn": 1429,
+  "script": "MalaAmanha.py"
+ },
+ {
+  "name": "LuaAmanha",
+  "triangles": 1178,
+  "limit": 1500,
+  "parts": [
+   "Corpo_24263A",
+   "Corpo_7A2438",
+   "Corpo_F0503C",
+   "Corpo_F2C552",
+   "Corpo_FF9D8A",
+   "Corpo_FFE27A",
+   "Corpo_FFFFFF",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Corpo_24263A": [
+    -0.09,
+    0.297,
+    -0.687
+   ],
+   "Corpo_7A2438": [
+    -0.088,
+    0.19,
+    -0.714
+   ],
+   "Corpo_F0503C": [
+    0.036,
+    0.592,
+    -0.58
+   ],
+   "Corpo_F2C552": [
+    -0.013,
+    0.103,
+    -0.681
+   ],
+   "Corpo_FF9D8A": [
+    -0.09,
+    0.232,
+    -0.691
+   ],
+   "Corpo_FFE27A": [
+    -0.008,
+    0.29,
+    -0.58
+   ],
+   "Corpo_FFFFFF": [
+    0.085,
+    0.554,
+    -0.58
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.265,
+   -0.05,
+   -0.743
+  ],
+  "max": [
+   0.428,
+   0.744,
+   0.05
+  ],
+  "center": [
+   0.081,
+   0.347,
+   -0.347
+  ],
+  "size": [
+   0.693,
+   0.794,
+   0.793
+  ],
+  "longest": 0.794,
+  "pivot": true,
+  "drawn": 1402,
+  "script": "MalaAmanha.py"
+ },
+ {
+  "name": "MalaAmanha",
+  "triangles": 1741,
+  "limit": 1800,
+  "parts": [
+   "Acordada_24263A",
+   "Acordada_7A2438",
+   "Acordada_FF7F8E",
+   "Acordada_FFFFFF",
+   "Alca_1E2766",
+   "Alca_FFC634_Metal",
+   "Brilho_FFF0B0_Neon",
+   "Cadeado1_E08E1E_Metal",
+   "Cadeado1_F0503C",
+   "Cadeado1_F2C552",
+   "Cadeado1_FF9D8A",
+   "Cadeado1_FFE27A",
+   "Cadeado1_FFFFFF",
+   "Corpo_1E2766",
+   "Corpo_35459F",
+   "Corpo_6B80EC",
+   "Corpo_7A5BE0",
+   "Corpo_E08E1E_Metal",
+   "Corpo_FFC634",
+   "Corpo_FFC634_Metal",
+   "Corpo_FFF4E2",
+   "Janela_FFC94F_Neon",
+   "Pivot",
+   "Sono_24263A",
+   "Sono_7A2438",
+   "Tampa_1E2766",
+   "Tampa_35459F",
+   "Tampa_7A5BE0",
+   "Tampa_E08E1E_Metal",
+   "Tampa_FFC634",
+   "Tampa_FFC634_Metal",
+   "Tampa_FFF4E2"
+  ],
+  "part_centers": {
+   "Acordada_24263A": [
+    -0.069,
+    0.318,
+    -0.71
+   ],
+   "Acordada_7A2438": [
+    -0.069,
+    0.207,
+    -0.7
+   ],
+   "Acordada_FF7F8E": [
+    -0.069,
+    0.205,
+    -0.707
+   ],
+   "Acordada_FFFFFF": [
+    -0.067,
+    0.32,
+    -0.7
+   ],
+   "Alca_1E2766": [
+    0.0,
+    1.651,
+    0.0
+   ],
+   "Alca_FFC634_Metal": [
+    0.0,
+    1.522,
+    0.0
+   ],
+   "Brilho_FFF0B0_Neon": [
+    0.0,
+    0.486,
+    0.0
+   ],
+   "Cadeado1_E08E1E_Metal": [
+    -0.0,
+    0.567,
+    -0.488
+   ],
+   "Cadeado1_F0503C": [
+    0.046,
+    0.562,
+    -0.58
+   ],
+   "Cadeado1_F2C552": [
+    -0.038,
+    0.145,
+    -0.681
+   ],
+   "Cadeado1_FF9D8A": [
+    -0.069,
+    0.249,
+    -0.678
+   ],
+   "Cadeado1_FFE27A": [
+    0.001,
+    0.3,
+    -0.58
+   ],
+   "Cadeado1_FFFFFF": [
+    0.086,
+    0.529,
+    -0.58
+   ],
+   "Corpo_1E2766": [
+    0.0,
+    0.22,
+    0.0
+   ],
+   "Corpo_35459F": [
+    0.0,
+    0.295,
+    0.0
+   ],
+   "Corpo_6B80EC": [
+    -0.002,
+    0.215,
+    -0.414
+   ],
+   "Corpo_7A5BE0": [
+    0.0,
+    0.37,
+    0.0
+   ],
+   "Corpo_E08E1E_Metal": [
+    0.0,
+    0.545,
+    0.395
+   ],
+   "Corpo_FFC634": [
+    -0.63,
+    0.29,
+    -0.422
+   ],
+   "Corpo_FFC634_Metal": [
+    0.0,
+    0.467,
+    0.0
+   ],
+   "Corpo_FFF4E2": [
+    0.62,
+    0.29,
+    -0.422
+   ],
+   "Janela_FFC94F_Neon": [
+    0.0,
+    0.95,
+    -0.435
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sono_24263A": [
+    -0.07,
+    0.306,
+    -0.674
+   ],
+   "Sono_7A2438": [
+    -0.067,
+    0.212,
+    -0.699
+   ],
+   "Tampa_1E2766": [
+    0.0,
+    1.168,
+    0.0
+   ],
+   "Tampa_35459F": [
+    0.0,
+    0.97,
+    0.0
+   ],
+   "Tampa_7A5BE0": [
+    0.0,
+    0.92,
+    0.0
+   ],
+   "Tampa_E08E1E_Metal": [
+    0.002,
+    0.95,
+    -0.478
+   ],
+   "Tampa_FFC634": [
+    -0.009,
+    0.921,
+    -0.418
+   ],
+   "Tampa_FFC634_Metal": [
+    0.0,
+    0.979,
+    -0.017
+   ],
+   "Tampa_FFF4E2": [
+    -0.66,
+    1.08,
+    -0.422
+   ]
+  },
+  "min": [
+   -1.061,
+   -0.05,
+   -0.723
+  ],
+  "max": [
+   1.061,
+   1.74,
+   0.447
+  ],
+  "center": [
+   0.0,
+   0.845,
+   -0.138
+  ],
+  "size": [
+   2.122,
+   1.79,
+   1.169
+  ],
+  "longest": 2.122,
+  "pivot": true,
+  "spin_axes": {
+   "Alca": {
+    "point": [
+     0.0,
+     1.37,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cadeado1": {
+    "point": [
+     0.0,
+     0.58,
+     -0.478
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     0.545,
+     0.39
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1787,
+  "script": "MalaAmanha.py"
+ },
+ {
+  "name": "MalaEtiqueta",
+  "triangles": 245,
+  "limit": 300,
+  "parts": [
+   "Corpo_E08E1E_Metal",
+   "Corpo_FFC634_Metal",
+   "Corpo_FFF4E2",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Corpo_E08E1E_Metal": [
+    0.002,
+    0.302,
+    0.037
+   ],
+   "Corpo_FFC634_Metal": [
+    0.0,
+    0.0,
+    0.025
+   ],
+   "Corpo_FFF4E2": [
+    0.0,
+    0.0,
+    -0.015
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.18,
+   -0.29,
+   -0.05
+  ],
+  "max": [
+   1.18,
+   0.427,
+   0.114
+  ],
+  "center": [
+   0.0,
+   0.069,
+   0.032
+  ],
+  "size": [
+   2.36,
+   0.717,
+   0.164
+  ],
+  "longest": 2.36,
+  "pivot": true,
+  "drawn": 248,
+  "script": "MalaAmanha.py"
  }
 ]
