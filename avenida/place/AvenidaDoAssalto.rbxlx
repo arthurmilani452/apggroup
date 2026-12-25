@@ -65326,12 +65326,10 @@ function CofraoScreen.Build(parent: Instance, onCool: () -> ()): any
 			for _, dot in dots do
 				dot.Visible = not barred
 			end
-			if barred == "COFRAO_TUTORIAL" then
-				need.Text = Locale.T("COFRAO_NEED_TUTORIAL")
-			elseif barred then
-				local weapon = Config.BigHeists[Config.Cofrao.Id].Weapon
-				need.Text = Locale.T("COFRAO_NEED", { what = Locale.T("WEAPON_" .. weapon) })
-				needIcon.Image = AssetIds[ShopView.WeaponIcons[weapon]] or needIcon.Image
+			if barred then -- no tutorial, o cadeado; sem a arma, o desenho dela
+				local weapon = if barred == "COFRAO_TUTORIAL" then nil else Config.BigHeists[Config.Cofrao.Id].Weapon
+				need.Text = if weapon then Locale.T("COFRAO_NEED", { what = Locale.T("WEAPON_" .. weapon) }) else Locale.T("COFRAO_NEED_TUTORIAL")
+				needIcon.Image = AssetIds[weapon and ShopView.WeaponIcons[weapon] or "kit_i_cadeado"] or ""
 			end
 		end
 		if changed("Mask", mask) then

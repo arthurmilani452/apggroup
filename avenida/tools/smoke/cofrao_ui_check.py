@@ -336,7 +336,10 @@ local ok, err = xpcall(function()
 		pose("pressa", "Clock", 2.4, 12, 0b10110111100101)
 		pose("tudo", "Clock", 4.4, 12, 0b11111111111111)
 		pose("falta", "Clock", 6.2, 12, 0, "COFRAO_WEAPON")
+		local icon = plate.Views.Clock.NeedIcon
+		local bat = icon.Image
 		pose("novato", "Clock", 6.2, 12, 0, "COFRAO_TUTORIAL")
+		r.icons = { bat == AssetIds.taco_aluminio, icon.Image == AssetIds.kit_i_cadeado }
 		pose("descansa", "Rest", 272)
 		gui:Destroy()
 	end
@@ -425,6 +428,15 @@ local ok, err = xpcall(function()
 		end
 		return text
 	end
+	-- o porco do telhado engole a moeda de tempos em tempos: olhada por duas voltas, enquanto o roteiro anda
+	local gold, coin = pieces(bank.Pig, "Moeda")[1], { math.huge, -math.huge }
+	task.spawn(function()
+		for _ = 1, 540 do
+			coin[1], coin[2] = math.min(coin[1], gold.CFrame.Y), math.max(coin[2], gold.CFrame.Y)
+			r.coin = coin[2] - coin[1]
+			task.wait(0.05)
+		end
+	end)
 	local function cinema() return me.Gui:FindFirstChild("AvenidaCinema") end
 	local function playing() -- a cena com a câmera, e as outras telas guardadas
 		return { cinema() ~= nil, camera.CameraType == Enum.CameraType.Scriptable, hudGui.Enabled, gui.Enabled }
@@ -791,6 +803,9 @@ def check(result):
     out = [name for name, s in spots.items() if s.get("plate") and not (s["plate"][0] >= 0 and s["plate"][2] <= s["w"] and s["plate"][1] > 0.55 * s["h"] and s["plate"][3] <= s["h"])]
     row(not out, f"e fica inteira na tela, no pé, longe do meio {out[:6]}")
     row(not [n for n, s in spots.items() if "+" in s.get("shown", "")], "nunca há duas contagens do Banco ao mesmo tempo")
+    row(pick("icons", 2) == [True, True], f"quem não pode levar vê o desenho do que falta: o taco, ou o cadeado de quem ainda está no tutorial ({get('icons')})")
+
+    row(8.5 < (get("coin") or 0) < 10.5, f"a moeda do porco do telhado cai na fenda e volta (andou {get('coin')})")
 
     # furando, no celular, em blocos
     row(pick("idle", 3) == ["", True, "Ready"], f"com a porta livre não aparece nada ({get('idle')})")
