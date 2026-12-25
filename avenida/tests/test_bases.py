@@ -539,8 +539,9 @@ def _seg_polygon(poly, a, b):
 def test_plaza_to_base_corridors_clear(tmp_path):
     """A linha reta do chafariz até a frente de cada base (o caminho de pedra) não chega a menos de CORRIDOR_CLEAR de
     nenhuma Hitbox que se esbarra andando (fundo abaixo de 6 studs): quem corre em linha reta da praça para casa não
-    engancha em nada (a pilha de carros amassados do Ferro-Velho, Task 26, raspava a linha da base de 240 graus)."""
-    hits = [i for i in _walk(_ws(tmp_path)) if i.get("class") in PART_CLASSES and _name(i) == "Hitbox" and _ys(i)[0] < 6]
+    engancha em nada (a pilha de carros amassados do Ferro-Velho, Task 26, raspava a linha da base de 240 graus). O próprio
+    caminho de pedra (topo a menos de 0,3 stud) é chão: nele se pisa."""
+    hits = [i for i in _walk(_ws(tmp_path)) if i.get("class") in PART_CLASSES and _name(i) == "Hitbox" and _ys(i)[0] < 6 and _ys(i)[1] > 0.3]
     assert len(hits) > 100
     r0 = plaza.FOUNTAIN["basin"][0] / 2 + 0.5  # a borda do chafariz (a Hitbox dele fica no meio da praça)
     r1 = common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2
