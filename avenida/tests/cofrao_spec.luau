@@ -1,0 +1,280 @@
+-- Banco Cofrão (o golpe da zona 6): a conta do dinheiro, as fases, a furadeira que esquenta, as pilhas de cada um e os lugares do prédio
+local roblox = require("@lune/roblox")
+
+return function(t)
+	t.env.CFrame, t.env.Vector3 = roblox.CFrame, roblox.Vector3 -- o BagRules faz conta com eles
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local R = t.require("ReplicatedStorage/Shared/CofraoRules")
+	local NoteRules = t.require("ReplicatedStorage/Shared/NoteRules")
+	local Drops = t.require("ReplicatedStorage/Shared/Drops")
+	local Rng = t.require("ReplicatedStorage/Shared/Rng")
+	local HeistBook = t.require("ReplicatedStorage/Shared/HeistBook")
+	local BagRules = t.require("ReplicatedStorage/Shared/BagRules")
+	local Strings = t.require("ReplicatedStorage/Shared/Strings")
+	local C, H = Config.Cofrao, Config.BigHeists.Cofrao
+
+	---------------------------------------------------------------------
+	-- O dinheiro, na mesma escada das zonas 1 a 5
+	---------------------------------------------------------------------
+	local ladder = { "Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria" }
+	local S = Config.Shops
+	local step = (S.Joalheria.Money / S.Pastelaria.Money) ^ (1 / 4)
+	t.check(math.abs(H.Register / (S.Joalheria.Money * step) - 1) < 0.03, "o caixa da zona 6 segue a escada dos caixas")
+	t.eq(H.Full, 3 * H.Register, "o golpe cheio vale três caixas")
+	t.eq(H.Money, H.Full / 2, "o básico é a metade")
+	local sum = 0
+	for _, value in R.Values do
+		sum += value
+	end
+	t.eq(sum, H.Full, "as 14 pilhas somam o golpe cheio")
+	-- por minuto: ida, segurar, 6 s de folga e a volta com o malote, na velocidade de quem está em cada zona (o nível da esteira)
+	local LEVEL = { 0, 7, 20, 34, 47 }
+	local function perMinute(money: number, start: number, hold: number, level: number): number
+		local speed = Config.Treadmill.Base + Config.Treadmill.Per * level
+		local far = Config.Map.PlotRadius + start + 35
+		return money * 60 / (far / speed + hold + 6 + far / (speed * Config.Carry.SpeedMult))
+	end
+	local rate = {}
+	for i, id in ladder do
+		rate[i] = perMinute(S[id].Money, S[id].Start, S[id].Hold, LEVEL[i])
+	end
+	local target = rate[5] * (rate[5] / rate[1]) ^ (1 / 4)
+	local cycle = (H.Reopen + C.Drill.Seconds + C.Scene + C.Open + C.Closing) / 60
+	t.check(math.abs(0.75 * H.Full / cycle / target - 1) < 0.25, "três de cada quatro pilhas: o que a zona 6 pede por minuto")
+	t.check(H.Full / cycle < 1.5 * target, "nem quem pega tudo dispara na frente da escada")
+	t.check(H.Reopen >= 240 and H.Reopen <= 300, "reabre de 4 a 5 minutos")
+	for _ = 1, 40 do
+		local out = Drops.Roll("Cofrao", Rng.new(_), { Weapons = {}, Blueprints = {} })
+		t.check(out.Parts >= 1, "a entrega sorteia os achados do Banco")
+	end
+
+	-- só aparece na lista de golpes com a zona 6 aberta
+	local listed = HeistBook.Find("Cofrao")
+	t.eq(listed ~= nil, Config.Map.ActiveZones >= H.Zone, "o Banco só está no celular quando a zona dele abre")
+	if listed then
+		t.eq(listed.At.X, Config.Map.AvenueStartX + H.Zone * Config.Map.ZoneLength - H.Back)
+		t.eq(listed.At.Z, 0)
+	end
+
+	---------------------------------------------------------------------
+	-- A furadeira
+	---------------------------------------------------------------------
+	t.eq(R.Speed(0), 0)
+	t.eq(R.Speed(1), 1)
+	t.eq(R.Speed(2), 1.5)
+	t.eq(R.Speed(4), 2.5)
+	t.eq(R.Speed(9), 2.5, "no máximo duas vezes e meia")
+
+	-- anda até `untilAt` de décimo em décimo; toca o ESFRIAR quando o calor passa de `cool` (nil = nunca)
+	local function play(run: any, from: number, untilAt: number, crew: number, cool: number?): ({ string }, number)
+		local seen, now = {}, from
+		while now < untilAt and run.Phase == "Drilling" do
+			now += 0.1
+			for _, what in R.Step(run, now, crew) do
+				table.insert(seen, what)
+			end
+			if cool and run.Heat >= cool then
+				R.Cool(run, now)
+			end
+		end
+		return seen, now
+	end
+
+	local run = R.New(0)
+	t.eq(run.Phase, "Ready")
+	t.eq(R.Start(run, 0), true)
+	t.eq(R.Start(run, 0), false, "já está furando: outro E não recomeça")
+	local seen, done = play(run, 0, 60, 1, 0.75)
+	t.eq(table.concat(seen, ","), "opening", "esfriando na hora certa não ferve nunca")
+	t.check(math.abs(done - 20) < 0.25, "sozinho: 20 segundos")
+
+	run = R.New(0)
+	R.Start(run, 0)
+	seen, done = play(run, 0, 60, 2, 0.75)
+	t.check(math.abs(done - 20 / 1.5) < 0.25, "de dois: uma vez e meia mais depressa")
+
+	run = R.New(0)
+	R.Start(run, 0)
+	seen, done = play(run, 0, 90, 1)
+	t.check(#seen >= 3 and seen[1] == "boil" and seen[#seen] == "opening", "sem ninguém tocar: ferve, engasga e termina assim mesmo")
+	t.check(done > 23 and done < 32, "ferver atrasa, nunca quebra")
+
+	-- o toque: no verde não muda nada; no amarelo e no vermelho zera; fervendo, tarde demais
+	run = R.New(0)
+	R.Start(run, 0)
+	play(run, 0, 2, 1)
+	local before = run.Heat
+	local ok, why = R.Cool(run, 2)
+	t.eq(ok, false)
+	t.eq(why, "cold")
+	t.eq(run.Heat, before, "tocar cedo não atrapalha")
+	play(run, 2, C.Heat.Boil * C.Heat.Yellow + 0.2, 1)
+	t.eq(R.Zone(run.Heat), "Yellow")
+	t.eq(R.Cool(run, 4), true)
+	t.eq(run.Heat, 0)
+	seen = play(run, 4, 4 + C.Heat.Boil + C.Heat.Slack + 0.2, 1)
+	t.eq(seen[1], "boil")
+	local p = run.Progress
+	ok, why = R.Cool(run, run.At)
+	t.eq(why, "stall")
+	play(run, run.At, run.StallUntil - 0.15, 1)
+	t.eq(run.Progress, p, "fervendo a broca não anda")
+	play(run, run.At, run.At + 1, 1)
+	t.check(run.Progress > p, "depois do engasgo ela volta sozinha, sem pedir de novo")
+
+	-- sem ninguém perto: para, espera, e quem volta continua de onde estava; ninguém volta: vai embora
+	run = R.New(0)
+	R.Start(run, 0)
+	play(run, 0, 5, 1)
+	p = run.Progress
+	seen = play(run, 5, 5 + C.Drill.Alone - 1, 0)
+	t.eq(table.concat(seen, ","), "alone")
+	t.eq(run.Progress, p, "o que já furou não volta")
+	seen = play(run, run.At, run.At + 1, 1)
+	t.eq(seen[1], "back")
+	t.check(run.Progress > p)
+	seen = play(run, run.At, run.At + C.Drill.Alone + 1, 0)
+	t.eq(table.concat(seen, ","), "alone,reset")
+	t.eq(run.Phase, "Ready")
+	t.eq(run.Progress, 0)
+
+	-- um engasgo do servidor não termina a porta nem ferve no susto
+	run = R.New(0)
+	R.Start(run, 0)
+	R.Step(run, 19, 1)
+	t.eq(run.Phase, "Drilling")
+	t.check(run.Progress < 0.1)
+
+	---------------------------------------------------------------------
+	-- As fases com hora marcada
+	---------------------------------------------------------------------
+	run = R.New(100, 30)
+	t.eq(run.Phase, "Closed")
+	t.eq(R.Start(run, 101), false, "fechado não começa")
+	t.eq(#R.Step(run, 129.9, 3), 0)
+	t.eq(R.Step(run, 130, 0)[1], "ready")
+	R.Start(run, 130)
+	run.Progress = 0.9999
+	t.eq(R.Step(run, 130.1, 1)[1], "opening")
+	t.check(math.abs(run.Until - 133.3) < 1e-6, "a cena da porta")
+	t.eq(R.Step(run, 133.3, 1)[1], "open")
+	t.check(math.abs(run.Until - 145.3) < 1e-6, "doze segundos certos, mesmo que o laço atrase")
+	t.eq(#R.Step(run, 145.2, 0), 0)
+	t.eq(R.Step(run, 145.35, 0)[1], "closing")
+	t.eq(R.Step(run, 147.8, 0)[1], "closed")
+	t.check(math.abs(run.Until - (147.7 + H.Reopen)) < 1e-6)
+	t.eq(table.concat(R.Step(run, 147.7 + H.Reopen + 5, 0), ","), "ready")
+	t.eq(R.Cool(run, 500), false)
+
+	---------------------------------------------------------------------
+	-- O que a tela completa sozinha
+	---------------------------------------------------------------------
+	run = R.New(0)
+	R.Start(run, 0)
+	R.Step(run, 0.1, 3)
+	local view = R.View(run)
+	t.eq(view.Crew, 3)
+	local progress, heat = R.At(view, 2.1)
+	for i = 2, 21 do
+		R.Step(run, i / 10, 3)
+	end
+	t.check(math.abs(progress - run.Progress) < 1e-6 and math.abs(heat - run.Heat) < 1e-6, "a tela chega no mesmo número do servidor")
+	progress, heat = R.At(view, 900)
+	t.check(progress == 1 and heat == 1, "sem notícia do servidor, para no fim do mostrador")
+	run.Heat, run.StallUntil = 1, run.At + 3
+	view = R.View(run)
+	t.eq(view.Rate, 0, "fervendo o progresso para")
+	progress, heat = R.At(view, run.At + 1.5)
+	t.check(math.abs(heat - 0.5) < 1e-6, "e o ponteiro desce no tempo do engasgo")
+	t.eq(R.Zone(0.2) .. R.Zone(C.Heat.Yellow) .. R.Zone(C.Heat.Red), "GreenYellowRed")
+
+	---------------------------------------------------------------------
+	-- As pilhas
+	---------------------------------------------------------------------
+	t.eq(#C.Piles, 14)
+	t.check(#C.Piles <= Config.NoteRain.Most, "uma marca de bits dá conta")
+	local tube = C.Tube.In
+	for i, pile in C.Piles do
+		local x, z = pile[2], pile[3]
+		t.check(C.Models[pile[1]] ~= nil and C.Values[pile[1]] ~= nil, "pilha sem modelo ou valor: " .. tostring(pile[1]))
+		t.check(R.InVault(x, 0, z) and math.abs(x) <= 17.5 and z <= 62 and z >= 37, "pilha fora do cofre: " .. i)
+		t.check(math.abs(x) >= 4.5, "o corredor do meio fica livre: " .. i)
+		t.check(math.sqrt((x - tube[1]) ^ 2 + (z - tube[3]) ^ 2) >= 5, "na boca do tubo: " .. i)
+		for j = i + 1, #C.Piles do
+			t.check(math.sqrt((x - C.Piles[j][2]) ^ 2 + (z - C.Piles[j][3]) ^ 2) >= 6, ("pilhas %d e %d coladas"):format(i, j))
+		end
+	end
+	-- a volta inteira dá tempo: nem de graça, nem impossível para quem ainda anda devagar
+	local path, at = 0, { X = 0, Z = 32 }
+	for _, i in { 1, 2, 3, 4, 5, 6, 7, 14, 13, 12, 11, 10, 9, 8 } do
+		local q = R.Points[i]
+		path += math.sqrt((q.X - at.X) ^ 2 + (q.Z - at.Z) ^ 2)
+		at = q
+	end
+	local slow = Config.Treadmill.Base * Config.Carry.SpeedMult
+	t.check(path / slow < C.Open and path / slow > 0.7 * C.Open, ("a volta das 14 leva %.1f s na velocidade mais baixa"):format(path / slow))
+
+	local mask = 0
+	local got = R.Touch(mask, { X = 0, Z = 38.5 }, { X = -14, Z = 38.5 }, C.Reach)
+	t.check(table.find(got, 1) ~= nil, "passou por cima da primeira")
+	for _, i in got do
+		mask = NoteRules.Add(mask, i)
+	end
+	t.eq(#R.Touch(mask, { X = 0, Z = 38.5 }, { X = -14, Z = 38.5 }, C.Reach), 0, "cada lugar uma vez só")
+	t.eq(#R.Touch(0, { X = 0, Z = 34 }, { X = 0, Z = 62 }, C.Reach), 0, "pelo corredor não se pega nada")
+	t.eq(R.Total(0), 0)
+	t.eq(R.Total(2 ^ 14 - 1), H.Full)
+	t.eq(R.Total(1), C.Values.Nota)
+
+	-- o malote cresce, sempre para cima, do primeiro ao último, dentro do que o saco aguenta
+	local last, size = R.Weight(C.Values.Nota)
+	t.eq(size, 1)
+	for amount = 60000, H.Full, 30000 do
+		local weight, now = R.Weight(amount)
+		t.check(weight >= last and now >= size, "o malote nunca encolhe")
+		last, size = weight, now
+	end
+	t.eq(size, C.Bag)
+	t.eq(last, 1)
+	t.check(BagRules.Scale(last) > 1.4 * BagRules.Scale((R.Weight(1))), "dá para ver que encheu")
+
+	---------------------------------------------------------------------
+	-- Os lugares, os robôs e a porta
+	---------------------------------------------------------------------
+	t.check(R.AtDoor(0, 3, 27) and R.AtDoor(-7, 3, 25), "na frente da porta")
+	t.check(not R.AtDoor(0, 3, 14) and not R.AtDoor(0, 3, 36), "longe, ou do lado de dentro, não ajuda")
+	t.check(not R.AtDoor(0, 16, 27), "nem de cima")
+	t.check(R.InVault(0, 3, 32) and R.InVault(19, 3, 63) and not R.InVault(0, 3, 29), "o vão da porta já é cofre")
+	t.check(R.InRoom(C.Sewer.Room[1], 3, C.Sewer.Room[3]) and not R.InLobby(C.Sewer.Room[1], 3, C.Sewer.Room[3]))
+	t.check(R.InLobby(0, 3, 14) and not R.InLobby(0, 3, -3), "os robôs não descem os degraus")
+	t.eq(R.Noticed(10, false, 10.5), false)
+	t.eq(R.Noticed(10, false, 11), true)
+	t.eq(R.Noticed(10, true, 15), false, "quem veio pelo bueiro ganha um tempo")
+	t.eq(R.Noticed(10, true, 10 + C.Robots.Sneak), true)
+	t.eq(R.DoorTurn("Ready", 0), 0)
+	t.eq(R.DoorTurn("Opening", C.Scene), 0)
+	t.eq(R.DoorTurn("Opening", C.Scene * 0.6), 0, "primeiro as trancas e o volante")
+	t.eq(R.DoorTurn("Opening", 0), 1)
+	t.eq(R.DoorTurn("Open", 5), 1)
+	t.eq(R.DoorTurn("Closing", C.Closing), 1)
+	t.eq(R.DoorTurn("Closing", 0.1), 0)
+	-- o tubo solta a pessoa na praça, longe do prédio
+	t.eq(C.Tube.Land[2], C.Plaza)
+	t.check(C.Tube.Land[3] - C.Tube.Spread < -12 and not R.InLobby(C.Tube.Land[1], 3, C.Tube.Land[3]))
+	t.eq(C.Sewer.Street[2], C.Plaza)
+	t.check(Config.Weapons[C.Sewer.Weapon] ~= nil and Config.Weapons[H.Weapon] ~= nil)
+	local guard = Config.Guards[C.Robots.Kind]
+	t.check(guard ~= nil and Config.GuardLook.Kinds[C.Robots.Kind] ~= nil, "o robô tem corpo e força")
+	local worst = 2 * guard.Damage / guard.Cooldown * (guard.Health / Config.Weapons.TacoAluminio.Damage) * Config.Weapons.TacoAluminio.Cooldown
+	t.check(worst < Config.Upgrades.Stamina.Base, "com o taco de alumínio dá para derrubar os dois sozinho")
+
+	-- os textos, nas duas línguas
+	for _, lang in { "pt", "en" } do
+		for _, key in {
+			"SHOP_Cofrao", "PROMPT_COFRAO", "COFRAO_DOOR", "COFRAO_COOL", "COFRAO_BOIL", "COFRAO_OPEN", "COFRAO_SIGN", "COFRAO_ALONE", "COFRAO_RESET", "COFRAO_TUBE",
+			"COFRAO_CROWBAR", "COFRAO_FULL", "COFRAO_DRILL", "COFRAO_CREW", "COFRAO_LEFT", "COFRAO_CLOSED",
+		} do
+			t.check(type(Strings[lang][key]) == "string" and Strings[lang][key] ~= "", lang .. "." .. key)
+		end
+	end
+end

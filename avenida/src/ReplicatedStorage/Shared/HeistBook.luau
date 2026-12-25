@@ -25,13 +25,22 @@ local ICONS = {
 }
 local R = Config.Route
 
+-- onde fica a porta dele. O golpe que fecha a avenida (Back: o Banco Cofrão) fica no meio da rua, no fim da zona dele: a mesma conta do builder/cofrao.py
+local function placeOf(def: any, small: boolean): { X: number, Z: number }
+	if def.Back then
+		return { X = Config.Map.AvenueStartX + def.Zone * Config.Map.ZoneLength - def.Back, Z = 0 }
+	end
+	return { X = def.Start + R.ShopX, Z = def.Side * (if small then Config.SmallShop.RegisterZ else R.ShopZ) }
+end
+
 local list: { Heist } = {} -- as lojas e os golpes grandes
 local all: { Heist } = {} -- e as lojinhas
 local byId: { [string]: Heist } = {}
 for _, folder in ShopBook.FOLDERS do
 	local big, small = folder == "BigHeists", folder == "SmallShops"
 	for id, def: any in (Config :: any)[folder] do
-		if big or def.Enabled then
+		-- o golpe grande de uma zona que ainda não abriu não está no mapa: fica fora da lista
+		if (big and def.Zone <= Config.Map.ActiveZones) or def.Enabled then
 			local heist: Heist = {
 				Id = id,
 				Big = big,
@@ -41,7 +50,7 @@ for _, folder in ShopBook.FOLDERS do
 				Danger = math.clamp(def.Zone, 1, Config.Stars.Max),
 				Weapon = def.Weapon,
 				Icon = ICONS[id] or "malote",
-				At = { X = def.Start + R.ShopX, Z = def.Side * (if small then Config.SmallShop.RegisterZ else R.ShopZ) },
+				At = placeOf(def, small),
 			}
 			table.insert(all, heist)
 			if not small then
