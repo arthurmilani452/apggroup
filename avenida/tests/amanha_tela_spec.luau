@@ -136,11 +136,10 @@ return function(t)
 	end
 
 	-- as ligações -------------------------------------------------------------------------------------------------------------------
-	local client = "avenida/src/StarterPlayer/StarterPlayerScripts/"
-	local function code(name: string): string
-		return (string.gsub(t.readFile(client .. name), "%-%-[^\n]*", ""))
+	local function code(path: string): string -- o caminho inteiro a partir de src: a conferência no Roblox embute os arquivos que acha escritos aqui
+		return (string.gsub(t.readFile("avenida/src/" .. path), "%-%-[^\n]*", ""))
 	end
-	local main = code("ClientMain.client.luau")
+	local main = code("StarterPlayer/StarterPlayerScripts/ClientMain.client.luau")
 	local function before(a: string, b: string, why: string)
 		local x, y = string.find(main, a, 1, true), string.find(main, b, 1, true)
 		t.check(x ~= nil and y ~= nil and (x :: number) < (y :: number), why)
@@ -151,10 +150,16 @@ return function(t)
 	before("RateCard.Delivered(data)", "Tomorrow.Note()", "a nota, uma vez na vida, na frente do bilhete")
 	before("Tomorrow.Note()", "StoreOffer.Delivered(amount)", "e a oferta da loja por último")
 	for name, words in {
-		["NightCard.luau"] = { "NightCard.Gate.May()", "gate.First()", "gate.Open(shell.Panel)" }, ["Missions.luau"] = { "gate.May()", "gate.Calm()", "gate.Open(board.Panel)" },
-		["Natal.luau"] = { "Natal.Gate.May()", "Natal.Gate.Open(nil)" }, ["Malas.luau"] = { "Malas.Gate.May()", "Malas.Gate.Open(nil)" }, ["MissionBoard.luau"] = { "MissionBoard.Foot" },
-		["TomorrowCard.luau"] = { '"AvenidaAmanha"', "ScreenTurn.Left(TomorrowCard.Name)" }, ["Tomorrow.luau"] = { "ScreenTurn.Rested()", "Rules.Idle(queue, order()" },
-		["StoreOffer.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" }, ["RateCard.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" }, ["NextSources.luau"] = { "tomorrow.Prizes" },
+		["StarterPlayer/StarterPlayerScripts/NightCard.luau"] = { "NightCard.Gate.May()", "gate.First()", "gate.Open(shell.Panel)" },
+		["StarterPlayer/StarterPlayerScripts/Missions.luau"] = { "gate.May()", "gate.Calm()", "gate.Open(board.Panel)" },
+		["StarterPlayer/StarterPlayerScripts/Natal.luau"] = { "Natal.Gate.May()", "Natal.Gate.Open(nil)" },
+		["StarterPlayer/StarterPlayerScripts/Malas.luau"] = { "Malas.Gate.May()", "Malas.Gate.Open(nil)" },
+		["StarterPlayer/StarterPlayerScripts/MissionBoard.luau"] = { "MissionBoard.Foot" },
+		["StarterPlayer/StarterPlayerScripts/TomorrowCard.luau"] = { '"AvenidaAmanha"', "ScreenTurn.Left(TomorrowCard.Name)" },
+		["StarterPlayer/StarterPlayerScripts/Tomorrow.luau"] = { "ScreenTurn.Rested()", "Rules.Idle(queue, order()" },
+		["StarterPlayer/StarterPlayerScripts/StoreOffer.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" },
+		["StarterPlayer/StarterPlayerScripts/RateCard.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" },
+		["StarterPlayer/StarterPlayerScripts/NextSources.luau"] = { "tomorrow.Prizes" },
 	} do
 		local text = code(name)
 		for _, word in words do
