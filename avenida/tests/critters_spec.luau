@@ -20,7 +20,7 @@ local BODY = 1.0 -- o raio do corpo do pedestre (world.WALK["body"])
 local HEAD = 4.0 -- até esta altura acima do chão o que estiver em cima do lugar atrapalha o bicho (world.CRITTERS["head"])
 local MODELS = "avenida/art/blender/out/models.json"
 local GAP = 0.1 -- a folga entre o bicho e o dono, de lado
-local WALK0, WALK1 = 18.9, 23.95 -- a calçada: |z| do meio-fio até a frente das lojas (world.WALK0 e WALK1)
+local WALK0, WALK1 = 24.9, 34.95 -- a calçada: |z| do meio-fio até a frente das lojas (travessas.WALK0 e WALK1)
 local PET_HEIGHT = 2.2 -- até esta altura acima do chão o que estiver no caminho bate no bicho (world.CRITTERS["pet"]["height"])
 local FLAT = 0.06 -- o que fica até isso acima do chão o bicho pisa por cima (world.CRITTERS["flat"])
 

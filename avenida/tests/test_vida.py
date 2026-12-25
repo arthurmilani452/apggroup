@@ -24,6 +24,7 @@ import beach  # noqa: E402
 import boats  # noqa: E402
 import build  # noqa: E402
 import common  # noqa: E402
+import interiors  # noqa: E402
 import landmarks  # noqa: E402
 import letreiros  # noqa: E402
 import neon  # noqa: E402
@@ -237,7 +238,10 @@ def test_life_attributes_match_the_moving_parts(mapa):
                 label, number = piece.split(":")
                 seen.add(key)
                 assert f"Pivot_{label}" in a and f"Axis_{label}" in a, (model, key)
-                assert any(p.startswith(label + "_") for p in stats[model]["parts"]), (model, label)
+                if model not in stats:  # desenhado e enviado depois (interiors.ROOM_LIMITS): a âncora já declara a peça, e o test_balcoes confere o rótulo
+                    assert model in interiors.max_triangles(), model
+                else:
+                    assert any(p.startswith(label + "_") for p in stats[model]["parts"]), (model, label)
                 assert 0 < float(number) <= (10 if key == "Spin" else 15), (model, value)
         if "Hover" in a:
             assert a["Hover"].split(":")[0] == a["Spin"].split(":")[0], model

@@ -152,6 +152,37 @@ return function(t)
 	t.check(key == "HOME_OF" and args and args.name == "Bia", "quem invade vê CASA DE <nome>")
 	t.eq((Rules.Place(9, nil, false)), "HOME_NAME_4", "nível fora da conta fica no último nome")
 
+	-- a luz que chega no chão de cada salão (o ambiente e as lâmpadas, cada uma caindo até o fim do alcance dela): a mansão é noite, e recebia o
+	-- dobro das outras casas (o dono: "tá muito iluminada"). Nunca mais clara que a manhã da vó, nem um breu com o gráfico leve
+	local function bright(level: number, count: number): number
+		local look, D, M = W[level], I.Door, I.Machine
+		local rows = {
+			{ D.At[1], D.At[2], D.At[3], D.Range, D.Brightness, look.Lamp[1], look.Lamp[2], look.Lamp[3] },
+			{ Layout.Machine.X - M.Out, M.Up, Layout.Machine.Z, M.Range, M.Brightness, M.Color[1], M.Color[2], M.Color[3] },
+		}
+		for _, row in Layout.Lights[level] do
+			table.insert(rows, row)
+		end
+		t.check(#rows <= I.Lamps, "as lâmpadas do nível " .. level .. " cabem no limite: " .. #rows)
+		local sum, spots = 0, 0
+		for x = -24, 24, 4 do
+			for z = -40, 0, 4 do
+				spots += 1
+				for i = 1, math.min(count, #rows) do
+					local r = rows[i]
+					local far = ((r[1] - x) ^ 2 + r[2] ^ 2 + (r[3] - z) ^ 2) / (r[4] * r[4])
+					sum += math.max(0, 1 - far) ^ 2 * r[5] * lum(r[6] / 255, r[7] / 255, r[8] / 255)
+				end
+			end
+		end
+		local a = look.Ambient
+		return lum(a[1] / 255, a[2] / 255, a[3] / 255) + sum / spots
+	end
+	local granny, mansion = bright(2, math.huge), bright(4, math.huge)
+	t.check(mansion < granny, string.format("a mansão à noite não é mais clara que a manhã da vó: %.2f e %.2f", mansion, granny))
+	t.check(bright(4, I.LowLamps) > 0.8, "com o gráfico leve a mansão não vira um breu")
+	t.check(W[4].Bloom <= 0.7, "o neon da mansão não lava a tela")
+
 	-- a versão em peças simples: um lugar de verdade, com lado de fora, luzes e coisas que se mexem, e nada na frente de quem anda
 	for level = 1, Layout.Levels do
 		local parts = Rooms.Parts(level)

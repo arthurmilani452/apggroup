@@ -266,6 +266,9 @@ function Shops.Robbed(player: Player, shopId: string, at: Instance)
 		first = HeistRules.FirstTime(stats.ShopsRobbed, shopId)
 		stats.ShopsRobbed[shopId] = true
 	end
+	if Registry.Malas then -- veio uma mala trancada: é daqui que ela salta para a mão
+		Registry.Malas.Popped(player, at)
+	end
 	if Registry.Remotes then
 		if player.Parent then
 			Registry.Remotes.Event:FireClient(player, "Robbed", { shopId = shopId, first = first })

@@ -7,9 +7,11 @@
 	                                       o pivô parado delas.
 	  • Range(size, cfg)                -> até onde a âncora aparece: cfg.ModelCullRange, ou cfg.SizeFactor vezes o tamanho do
 	                                       modelo (o maior lado, em studs; nil se o modelo ainda não chegou), o que for maior.
-	  • Rule(size, low)                 -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
+	  • Rule(size, low, at)             -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
 	                                       Config.Details; o resto, os do Config.LowGfx com gráficos baixos, e nil (nunca some)
-	                                       com os normais. O modelo que ainda não chegou (size nil) não é miúdo.
+	                                       com os normais. O modelo que ainda não chegou (size nil) não é miúdo. `at` = o atributo
+	                                       CullAt da âncora, do que fica DENTRO de uma loja ou de um vagão: aparece só a até `at`
+	                                       studs da câmera, com qualquer gráfico e qualquer tamanho.
 	  • Hidden(dx, dz, size, was, cfg)  -> a âncora fica escondida agora? (dx, dz) vai da câmera até a âncora, no chão; was =
 	                                       escondida antes. Com histerese: aparece a até Range, some só passando de
 	                                       Range + cfg.CullMargin; entre os dois fica como estava (não pisca na borda).
@@ -54,7 +56,18 @@ function CullRules.Range(size: number?, cfg: any): number
 	return math.max(cfg.ModelCullRange, s * cfg.SizeFactor)
 end
 
-function CullRules.Rule(size: number?, low: boolean): any?
+-- a regra de cada distância de CullAt, guardada: o laço do ModelCull pergunta por ela o tempo todo
+local rooms: { [number]: any } = {}
+
+function CullRules.Rule(size: number?, low: boolean, at: number?): any?
+	if type(at) == "number" and at > 0 then -- (NaN não é maior que zero)
+		local room = rooms[at]
+		if room == nil then
+			room = { ModelCullRange = at, SizeFactor = 0, CullMargin = Config.Details.CullMargin }
+			rooms[at] = room
+		end
+		return room
+	end
 	if type(size) == "number" and size > 0 and size <= Config.Details.Size then
 		return Config.Details
 	end

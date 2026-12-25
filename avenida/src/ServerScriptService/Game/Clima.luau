@@ -1,5 +1,5 @@
 --[[
-	Clima (servidor): o clima maluco (Config.Clima; as contas no Shared/ClimaRules). De 10 em 10 minutos, no meio do caminho entre dois carros-fortes,
+	Clima (servidor): o clima maluco (Config.Clima; as contas no Shared/ClimaRules). De 10 em 10 minutos, entre a corrida e o carro-forte seguinte,
 	o mapa muda por 2 minutos: apagão, neblina de pastel ou chuva de dinheiro. Aqui se anuncia, se avisa e se paga; a luz, a fumaça, a vela e o
 	helicóptero são da tela de cada um (StarterPlayerScripts/ClimaFX).
 	  Clima.Dark(): boolean            - é apagão? A câmera e o laser das lojas (Game/Guards) perguntam

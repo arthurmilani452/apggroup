@@ -17,7 +17,7 @@ return function(t)
 		t.check(at % 300 >= 60 and at % 300 <= 240, "não cai em cima da rodada das lojas")
 	end
 
-	-- o caminho: contínuo, na mão certa, sem encostar nas viaturas (|Z| 12,1), no meio-fio (18) nem no chafariz (raio 11)
+	-- o caminho: contínuo, na mão certa, sem encostar nas viaturas (|Z| 15,8), no meio-fio (24) nem no chafariz (raio 11)
 	local park, last = A.ParkAt(), A.End()
 	local half = C.Size.Wide / 2
 	local px, pz = A.At(0)
@@ -30,7 +30,7 @@ return function(t)
 		for _, corner in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
 			local cx = x + ux * corner[1] * C.Size.Long / 2 - uz * corner[2] * half
 			local cz = z + uz * corner[1] * C.Size.Long / 2 + ux * corner[2] * half
-			-- na avenida, longe das viaturas; na praça a traseira abre na meia-volta, sem chegar nos painéis do ranking (X 40,5 a 42,5, |Z| 13,3)
+			-- na avenida, longe das viaturas; na praça a traseira abre na meia-volta, sem chegar perto dos painéis do ranking
 			t.check(math.abs(cz) < (if cx > 46 then 12 elseif cx > 39.5 then 13 else 13.6), string.format("dentro da rua em %.0f (%.1f, %.1f)", s / 2, cx, cz))
 			t.check(math.sqrt(cx * cx + cz * cz) > 13, "longe do chafariz")
 			t.check(cx > 23.4 or math.abs(cz) < 4.2 or math.abs(cz) > 12.6, string.format("fora dos canteiros (%.1f, %.1f)", cx, cz))

@@ -32,10 +32,10 @@ import buildings
 import trampolines
 
 # o morro da tirolesa (Config.Terrain.Mound): centro e degraus (raio, superfície do topo), de fora para dentro
-MOUND = dict(x=200.0, z=212.0, tiers=((36.0, 2.0), (28.0, 6.0), (20.0, 10.0), (12.0, 14.0)), material="Grass")
+MOUND = dict(x=240.0, z=224.0, tiers=((36.0, 2.0), (28.0, 6.0), (20.0, 10.0), (12.0, 14.0)), material="Grass")
 PLATEAU = MOUND["tiers"][-1][1]  # a superfície do topo do morro (o chão da torre alta)
 SAND_TOP = -0.05  # a superfície da areia seca (TERRAIN["Top"])
-LANDING = (358.0, 62.0)  # onde o jogador cai, na areia seca da Praia (x, z): o meio do vão entre a roda-gigante e o quiosque
+LANDING = (398.0, 74.0)  # onde o jogador cai, na areia seca da Praia (x, z): logo depois do fim da travessa da Praia
 
 STAND = 3.0  # da raiz ao pé do personagem (o R15 de sempre: HipHeight 2 + meia raiz)
 HANG = 4.5  # do cabo à raiz (Config.Zipline.Hang): os braços para cima na roldana
