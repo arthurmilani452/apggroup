@@ -40,15 +40,15 @@ VOXEL = int(re.search(r"^\tVoxel = (\d+)", open(os.path.join(SHARED, "Config.lua
 def seam_ok(first, x):
     """A divisa da zona em x é medida no chão: o TerrainPlan põe o bloco da zona na grade de voxels (snap: x arredondado
     para um múltiplo de VOXEL) e o motor decide o material de cada voxel inteiro, então o material pode mudar até
-    meio voxel (2 studs) para cada lado dessa divisa na grade, e qual dos dois lados vale muda com a linha (x=245: a
-    grade fica em 244 e a areia começa em 242 numa linha e em 246 em outra). Não é erro do plano nem do motor."""
+    meio voxel (2 studs) para cada lado dessa divisa na grade, e qual dos dois lados vale muda com a linha (medido
+    com a divisa em x=245: a grade fica em 244 e a areia começa em 242 numa linha e em 246 em outra). Não é erro do plano nem do motor."""
     snapped = math.floor(x / VOXEL + 0.5) * VOXEL
     return first is not None and abs(first - snapped) <= VOXEL / 2
 
 
-# linhas (z) onde a divisa é medida: na Praia só |z| < 80 (areia seca); uma mancha pode cair numa linha, então
+# linhas (z) onde a divisa é medida: na Praia só |z| < 80 (areia seca), fora do chão da rua; uma mancha pode cair numa linha, então
 # basta 3 de 4 linhas certas
-SEAM_LINES = {True: (40, 64, -44, -68), False: (40, 150, -44, -170)}
+SEAM_LINES = {True: (51, 75, -55, -79), False: (51, 161, -55, -181)}
 BUMPY = {"Rock", "Basalt", "Slate", "CrackedLava", "Ice"}  # superfície ondulada (medido): só em manchas e morros
 BUMPY_RANGE = 1.3
 
@@ -99,19 +99,19 @@ def probes():
     for n in range(1, MAP["ZoneCount"] + 1):
         zx = x0 + zl * (n - 1)
         out.append((f"zona {n} pista", zx + 100, 0, "pad"))
-        out.append((f"zona {n} beira da pista", zx + 100, -17, "pad"))
-        out.append((f"zona {n} calçada", zx + 60, 21.5, "pad"))
+        out.append((f"zona {n} beira da pista", zx + 100, -(MAP["AvenueWidth"] / 2 - 1), "pad"))
+        out.append((f"zona {n} calçada", zx + 60, MAP["AvenueWidth"] / 2 + 5, "pad"))
         if n != 2:
             out.append((f"zona {n} longe", zx + 100, 150, "dry"))
             out.append((f"zona {n} longe sul", zx + 70, -200, "dry"))
     out += [("praia areia", beach + 100, 60, "dry"), ("praia areia sul", beach + 140, -60, "dry"),
-            ("mar raso", beach + 100, 86, "water"), ("mar fundo", beach + 100, 160, "water"),
+            ("mar raso", beach + 100, TERRAIN["Shore"] + 6, "water"), ("mar fundo", beach + 100, 160, "water"),
             ("mar fundo sul", beach + 60, -200, "water"), ("mar fora do muro", beach + 100, 400, "water")]
     for k, (px, pz, sx, sz) in enumerate(TERRAIN["Ponds"], 1):
         out.append((f"lago {k}", px, pz, "water"))
         out.append((f"lago {k} beira", px - sx / 2 - 4, pz, "dry"))
     for sid, (zone, start) in SHOPS.items():
-        out.append((f"loja {sid}", x0 + start, SIDE[sid] * 42, "pad"))
+        out.append((f"loja {sid}", x0 + start, SIDE[sid] * 53, "pad"))
     return out
 
 
@@ -154,7 +154,7 @@ for _, p in POINTS do
 	out.probes[p[1]] = probe(p[2], p[3])
 end
 for _, side in {{ -1, 1 }} do
-	for d = 70, 110, 2 do
+	for d = {TERRAIN["Shore"] - 10:g}, {TERRAIN["Shore"] + 30:g}, 2 do
 		local r = probe(BEACH_X, side * d)
 		table.insert(out.shore, {{ side * d, r.solid, r.mat, r.water }})
 	end

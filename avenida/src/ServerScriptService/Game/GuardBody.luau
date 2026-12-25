@@ -19,6 +19,7 @@
 	  (peças soldadas, sem animação). Depois de uma demora, os próximos vão direto para os blocos por
 	  Config.GuardLook.SlowRetryAfter (sem esperar o prazo de novo) e depois o R15 é tentado outra vez.
 	- ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) troca o corpo inteiro, como antes.
+	- Outfit "Robot" (os do Banco Cofrão): quem veste é o Game/CofraoRobo, com as peças soldadas daqui.
 	Contrato com Combat, Highlights e FX: "Head" e "HumanoidRootPart" são filhos diretos do modelo.
 ]]
 
@@ -156,11 +157,11 @@ end
 -- a peça `name` do Blender (o modelo `template` de Models3D) soldada no membro Config.GuardLook.Gear[name].Part: cada peça
 -- do modelo, menos a Pivot, vira uma cópia na pasta `folder` > <name>, com a Pivot no ponto Offset do membro, girada Rot, e
 -- escalada (o tamanho e o lugar no frame da Pivot, cada eixo) pelo membro de verdade / Config.GuardLook.R15. Devolve se
--- entrou alguma peça
-local function weldGear(folder: Instance, model: Model, name: string, template: Instance): boolean
-	local row = Config.GuardLook.Gear[name]
+-- entrou alguma peça. own e size = a linha e o tamanho do membro no desenho, para quem tem a sua tabela (o robô do Banco)
+local function weldGear(folder: Instance, model: Model, name: string, template: Instance, own: any?, size: { number }?): boolean
+	local row = own or Config.GuardLook.Gear[name]
 	local limb = row and model:FindFirstChild(row.Part)
-	local ref = row and Config.GuardLook.R15[row.Part]
+	local ref = size or (row and Config.GuardLook.R15[row.Part])
 	local pivot = template:FindFirstChild("Pivot", true)
 	if not (limb and limb:IsA("BasePart") and ref and pivot and pivot:IsA("BasePart")) then
 		return false
@@ -424,6 +425,10 @@ local function dress(model: Model, look: any)
 	local folder = Instance.new("Folder")
 	folder.Name = "Uniform"
 	folder.Parent = model
+	if look.Outfit == "Robot" then -- o caixa eletrônico do Banco Cofrão cobre o corpo inteiro
+		require(script.Parent.CofraoRobo).Dress(model, folder, look, { Piece = piece, Egg = egg, Gear = weldGear })
+		return
+	end
 	local worn, covered = wearGear(model, folder, look)
 	local H, T, W = head.Size, torso.Size, waist.Size
 	local dark = rgb(Config.GuardLook.Dark)
@@ -625,7 +630,7 @@ function GuardBody.BuildBlocks(name: string, kind: string, index: number): Model
 	if look.Outfit == "Chef" then
 		table.insert(parts, part("HatBand", Vector3.new(1.4, 0.5, 1.4), Vector3.new(0, 5.35, 0), hat))
 		table.insert(parts, part("HatPuff", Vector3.new(2, 1.6, 2), Vector3.new(0, 6.2, 0), hat, Enum.PartType.Ball))
-	else
+	elseif look.Outfit ~= "Robot" then
 		table.insert(parts, part("Cap", Vector3.new(1.4, 0.4, 1.4), Vector3.new(0, 5.35, 0), hat))
 		table.insert(parts, part("Badge", Vector3.new(0.5, 0.5, 0.1), Vector3.new(0.5, 3.4, -0.55), rgb(Config.GuardLook.Gold)))
 	end
@@ -643,6 +648,12 @@ function GuardBody.BuildBlocks(name: string, kind: string, index: number): Model
 	humanoid.HipHeight = 3 - root.Size.Y / 2
 	humanoid.Parent = model
 	model.PrimaryPart = root
+	if look.Outfit == "Robot" then
+		local folder = Instance.new("Folder")
+		folder.Name = "Uniform"
+		folder.Parent = model
+		require(script.Parent.CofraoRobo).Dress(model, folder, look, { Piece = piece, Egg = egg, Gear = weldGear })
+	end
 	return model
 end
 

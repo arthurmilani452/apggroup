@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Confere o começo de quem é novo do começo ao fim (Config.Start) num servidor do Roblox de verdade, no mapa publicado: o Newcomer (servidor) e o
-StartTrail (tela) de avenida/src ligados um no outro, com um boneco R15 levado pelo caminho da base 4 (a mais longe) até a Pastelaria, a 30 studs/s.
+StartTrail (tela) de avenida/src ligados um no outro, com um boneco R15 levado pelo caminho da base 4 (a mais longe) até a Pastelaria, a Config.Start.Speed.
 
     python3 avenida/tools/smoke/comeco_check.py             # confere
     python3 avenida/tools/smoke/comeco_check.py --script    # só escreve o script

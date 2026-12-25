@@ -23,6 +23,8 @@
 	  TreadmillLook.Lamps(): { { x, y, z, n } }   as luzes no frame da esteira (n = a ordem em que acende, de trás para o painel)
 	  TreadmillLook.Arrows(shift): { { x, alpha } }  as setas que rolam na lona: onde está cada uma depois de `shift` studs rolados e a
 	                                              transparência (somem nas duas pontas)
+	  TreadmillLook.Roll(speed): number           a quantos studs/s a lona e as pernas são VISTAS correndo quando a corrida é `speed`: cada nível
+	                                              rola mais que o anterior, sem virar borrão (Config.FX.Treadmill.Roll)
 	  TreadmillLook.Wish(size, toward): string    o que o direcional pede em cima da lona (size = o tamanho do MoveDirection, toward = quanto dele
 	                                              aponta para o painel): "Rest" (solto), "Run" (para o painel) ou "Leave" (para o lado ou para trás)
 	  TreadmillLook.Grip(held, out, on, feet, wish, jumped): (boolean, boolean)
@@ -152,6 +154,13 @@ function TreadmillLook.Arrows(shift: number): { { x: number, alpha: number } }
 		table.insert(list, { x = lo + along, alpha = FX.ArrowAlpha + (1 - FX.ArrowAlpha) * (1 - math.min(1, edge / FX.ArrowFade)) })
 	end
 	return list
+end
+
+function TreadmillLook.Roll(speed: number): number
+	if type(speed) ~= "number" or speed ~= speed or speed <= 0 then
+		return 0
+	end
+	return if speed <= T.Base then speed else math.min(FX.Roll.Max, T.Base + (speed - T.Base) * FX.Roll.Share)
 end
 
 function TreadmillLook.Wish(size: number, toward: number): string

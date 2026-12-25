@@ -29,6 +29,7 @@ import beach
 import boats
 import common
 import enfeites
+import fruit_wheel
 import landmarks
 import nature
 import neon
@@ -621,38 +622,11 @@ def clock_tower(parent, x, z, ry, y0=FLOOR):
     return m
 
 
-def ferris_wheel(parent, x, z, ry=0.0, y0=FLOOR, r=17.0, n=12):
-    """Roda-gigante da Praia (marco): roda no plano do X local (de frente para o seu Z local, girada ry em Y), aro de
-    neon, raios, 12 cabines coloridas penduradas, eixo e dois cavaletes. Âncora do modelo RodaGigante (desenhado com
-    r = 17; a escala da âncora é r / 17): a Roda (o aro, os raios e as cápsulas) é a peça que se mexe (Pivot_Roda,
-    Axis_Roda e Spin = "Roda:0.5"); só as Hitboxes (a plataforma e o pé de cada cavalete) colidem."""
-    m = Inst("Model", "FerrisWheel")
-    L = frame(x, z, ry)
-    hy = y0 + r + 5.0
-    cols = [(255, 90, 80), (255, 200, 61), (46, 214, 200), (255, 111, 181), (60, 150, 240), (255, 150, 60)]
-    D(m, "WheelBase", x, y0 + 0.6, z, 2 * r * 0.75, 1.2, 9, (200, 195, 185), "Concrete", ry, shadow=True)
-    for k in (-1, 1):
-        for j in (-1, 1):
-            bx, bz = L(j * r * 0.62, k * 3.2)
-            tx, tz = L(0, k * 1.4)
-            rod(m, "WheelLeg", (bx, y0 + 1.0, bz), (tx, hy, tz), 1.0, (240, 240, 245), "Metal")
-    a0, a1 = L(0, -2.2), L(0, 2.2)
-    rod(m, "WheelAxle", (a0[0], hy, a0[1]), (a1[0], hy, a1[1]), 1.6, (200, 200, 210), "Metal")
-    h0, h1 = L(0, -0.5), L(0, 0.5)
-    rod(m, "WheelHub", (h0[0], hy, h0[1]), (h1[0], hy, h1[1]), 3.2, (255, 200, 61), "Metal", exact=True)
-    pts = []
-    for k in range(n):
-        ang = 2 * math.pi * k / n
-        px, pz = L(r * math.cos(ang), 0)
-        pts.append((px, hy + r * math.sin(ang), pz))
-    for k in range(n):
-        a, b = pts[k], pts[(k + 1) % n]
-        rod(m, "WheelRim", a, b, 0.7, (255, 111, 181), "Neon", exact=True, shadow=False)
-        rod(m, "WheelSpoke", (x, hy, z), a, 0.3, (245, 245, 250), "Metal", shadow=False)
-        D(m, "Gondola", a[0], a[1] - 1.6, a[2], 3.0, 2.5, 2.6, cols[k % len(cols)], "SmoothPlastic", ry, exact=True, shadow=True)
-    _landmark(m, "RodaGigante", x, y0, z, ry, scale=r / landmarks.WHEEL["r"])
-    parent.add(m)
-    return m
+def ferris_wheel(parent, x, z, ry=0.0, y0=FLOOR):
+    """A roda-gigante da Praia (marco): a Roda das Frutas, em que dá para subir (builder/fruit_wheel.py)."""
+    for _ in range(18):  # a roda de antes sorteava o tom de 18 peças: o sorteio anda igual, e o resto da Praia fica no mesmo lugar
+        vary((0, 0, 0), RNG)
+    return fruit_wheel.build(parent, x, z, ry, y0)
 
 
 def gas_pylon(parent, x, z, ry, y0=FLOOR, arrow_dir=1):

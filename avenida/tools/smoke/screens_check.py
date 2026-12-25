@@ -691,7 +691,8 @@ task.spawn(function() ok, err = pcall(function()
 	-- o cabeçalho tira o museu do lugar: aqui basta o pedestal dele, onde a rota chega
 	local big, museum, pedestal = Instance.new("Folder"), Instance.new("Model"), Instance.new("Part")
 	big.Name, museum.Name, pedestal.Name = "BigHeists", "MuseuSol", "Register"
-	pedestal.Anchored, pedestal.CFrame = true, CFrame.new(560, 3, -41)
+	local sun = HeistBook.Find("MuseuSol").At
+	pedestal.Anchored, pedestal.CFrame = true, CFrame.new(sun.X, 3, sun.Z)
 	pedestal.Parent, museum.Parent, big.Parent = museum, big, Workspace
 	-- as lojinhas: a pasta que o mapa novo traz, só com o caixa de cada uma
 	local little = Workspace:FindFirstChild("SmallShops") or Instance.new("Folder")
@@ -830,7 +831,7 @@ task.spawn(function() ok, err = pcall(function()
 		return { math.floor(x), math.floor(y), math.ceil(x + w), math.ceil(y + h) }
 	end
 	device(1280, 720, true)
-	for k, v in { MaxStamina = 100, Stamina = 100, BaseWalkSpeed = 18.4 } do body:SetAttribute(k, v) end
+	for k, v in { MaxStamina = 100, Stamina = 100, BaseWalkSpeed = 20.8 } do body:SetAttribute(k, v) end
 	player.CharacterAdded = signal()
 	Hud.Mount(hudGui)
 	Hud.Update(rich)
@@ -1076,9 +1077,9 @@ task.spawn(function() ok, err = pcall(function()
 		r.start.on = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold, tag.Text }
 		player:SetAttribute("Turbo", nil)
 		body:SetAttribute("BaseWalkSpeed", 16)
-		task.wait()
+		task.wait(0.8) -- o número corre até o novo
 		r.start.off = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold }
-		body:SetAttribute("BaseWalkSpeed", 18.4)
+		body:SetAttribute("BaseWalkSpeed", 20.8)
 		Lesson.Notes = nil
 	end
 	lesson:Destroy()
@@ -1624,8 +1625,8 @@ def check(result):
         f"o relógio fica no canto de cima à direita, dentro da faixa dos botões do Roblox, em toda tela ({fits})")
     row("casa" in (get("lessonPill") or ""), f"no primeiro roubo a pílula do tutorial fica sozinha no meio ({get('lessonPill')})")
     st = get("start") or {}
-    row(st.get("before") == [False, False] and st.get("on") == ["30", True, True, "TURBO"] and st.get("off") == ["16", False, False],
-        f"quem é novo vê a velocidade dourada com a palavra TURBO do lado, só enquanto ela dura ({st.get('before')}, {st.get('on')}, {st.get('off')})")
+    row(st.get("before") == [False, False] and st.get("on") == ["90", True, True, "TURBO"] and st.get("off") == ["40", False, False],
+        f"quem é novo vê a velocidade dourada, em km/h, com a palavra TURBO do lado, só enquanto ela dura ({st.get('before')}, {st.get('on')}, {st.get('off')})")
     words = st.get("fits") or []
     row(len(words) == 5 and all(0 < q[0] <= min(q[1], q[4] - 4) and 0 < q[2] <= q[3] for q in words),
         f"o número acaba antes da palavra e ela cabe no lugar dela, em toda tela ({words})")

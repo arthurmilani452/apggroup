@@ -402,7 +402,7 @@ def scene_of(base, data, opts):
     spot, m = data["fixed"]["inside"]["Machine"], machine(data["fixed"]["layout"])
     corner = [m["X"] - spot["Out"], spot["Up"], m["Z"], spot["Range"], spot["Brightness"], *spot["Color"]]
     rows = [[*door["At"], door["Range"], door["Brightness"], *W["Lamp"]], corner] + data["lights"]
-    if opts["model"]:  # como o HomeInside: uma em cima do cofre e as lâmpadas (Luz_) do cenário
+    if opts["model"] and not data["real"]:  # como o HomeInside sem HomeLayout.Lights: uma em cima do cofre e as lâmpadas (Luz_) do cenário
         tone = W["Lamp"]
         rows = [*rows[:2], [0, 12, -35, 30, 1.5, *tone]]
         for part, at in (facts("CasaDentro%d" % opts["level"]).get("part_centers") or {}).items():
@@ -418,7 +418,8 @@ def scene_of(base, data, opts):
         W = dict(W, **{k: v for k, v in data["fixed"]["inside"]["Raid"].items() if k not in ("Dim", "Tint")})
     L.setdefault("Lighting", {}).update(Ambient=hexa(W["Ambient"]), OutdoorAmbient=hexa(W["Outdoor"]), Brightness=W["Brightness"], ClockTime=W["Clock"])
     L.setdefault("Atmosphere", {}).update(Color=hexa(W["Air"]["Color"]), Density=W["Air"]["Density"])
-    L.setdefault("ColorCorrectionEffect", {}).update(TintColor=hexa(W["Grade"]["Tint"]), Saturation=W["Grade"]["Saturation"], Contrast=W["Grade"]["Contrast"])
+    L.setdefault("ColorCorrectionEffect", {}).update(TintColor=hexa(W["Grade"]["Tint"]), Saturation=W["Grade"]["Saturation"], Contrast=W["Grade"]["Contrast"], Brightness=W["Grade"]["Brightness"])
+    L.setdefault("BloomEffect", {}).update(Intensity=W["Bloom"])
     out["lighting"] = L
     for k in ("terrain", "life"):
         out[k] = None

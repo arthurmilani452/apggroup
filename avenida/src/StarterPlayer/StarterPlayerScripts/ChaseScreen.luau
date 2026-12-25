@@ -8,7 +8,7 @@
 	Despistou, tudo some em Ease s. "Menos movimento": beirada parada, sem câmera nem pulo. "Gráficos leves": mais fraca e mais calma.
 	  • ChaseScreen.Start()     confere a cada Check s; os quadros só rodam durante a perseguição
 	  • ChaseScreen.Step(dt)    um quadro (a conferência chama)
-	A câmera: só mexe no FieldOfView se ele está como ela mesma deixou; no meio de uma cena ou de um soco de câmera, espera a vez dela.
+	A câmera: quem mexe no FieldOfView é o Lens, que soma a parte daqui com a da corrida e espera a vez no meio de uma cena.
 ]]
 
 local Players = game:GetService("Players")
@@ -22,6 +22,7 @@ local ChaseLook = require(Shared:WaitForChild("ChaseLook"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
+local Lens = require(script.Parent:WaitForChild("Lens"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -32,7 +33,6 @@ local A = S.Arrow
 local C = UI.Colors
 local CHECK = 0.2 -- (s) de quanto em quanto tempo procura quem persegue
 local MARGIN = 0.05 -- (fração) mais perto da beirada que isto, conta como fora da tela
-local FOV = 70 -- o do jogo
 local BLUE, RED = Color3.fromRGB(38, 96, 255), Color3.fromRGB(255, 38, 52)
 
 local player = Players.LocalPlayer
@@ -48,7 +48,6 @@ local heart: Sound? = nil
 local chasers: { BasePart } = {}
 local tension = 0
 local beat, side = 0, 1 -- a parte da batida que já passou e o lado que acende nela
-local lens: number? = nil -- o FieldOfView que esta tela deixou (nil = não mexeu)
 local steps: { sound: Sound, speed: number }? = nil
 local hints = 0
 local warned: { [Model]: number } = {} -- o aviso de bote que já contou
@@ -116,7 +115,7 @@ local function build()
 end
 
 ---------------------------------------------------------------------
--- O passo e a câmera
+-- O passo
 ---------------------------------------------------------------------
 
 local function pace(root: BasePart?, amount: number)
@@ -132,30 +131,6 @@ local function pace(root: BasePart?, amount: number)
 		local mine = steps :: { sound: Sound, speed: number }
 		mine.sound.PlaybackSpeed = mine.speed * (1 + S.Step * amount)
 	end
-end
-
-local seen, held = 0, 0 -- a última leitura do FOV e há quantos quadros ele não muda
-
-local function zoom(amount: number)
-	local camera = Workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	local now = camera.FieldOfView
-	held = if math.abs(now - seen) < 1e-3 then held + 1 else 0
-	seen = now
-	local mine = lens
-	if mine then
-		-- uma cena ou um soco de câmera está mexendo: espera. (Um soco pode passar pelo FOV normal no meio do caminho: só vale parado nele.)
-		if math.abs(now - mine) > 0.02 and (math.abs(now - FOV) > 0.02 or held < 3) then
-			return
-		end
-	elseif amount <= 0 or math.abs(now - FOV) > 0.02 then
-		return
-	end
-	local goal = FOV + S.Fov * amount
-	camera.FieldOfView = goal
-	lens = if amount > 0 then camera.FieldOfView else nil
 end
 
 ---------------------------------------------------------------------
@@ -263,12 +238,12 @@ function ChaseScreen.Step(dt: number)
 	local before = tension
 	tension = ChaseLook.Ease(tension, ChaseLook.Tension(near), dt)
 	local low, still = lowGfx(), UI.lessMotion()
-	zoom(if still then 0 else tension)
+	Lens.Set("Chase", if still then 0 else S.Fov * tension)
 	if tension <= 0 then
 		if before > 0 then
 			calm()
 		end
-		if lens == nil and #chasers == 0 and loop then
+		if #chasers == 0 and loop then
 			loop:Disconnect()
 			loop = nil
 		end

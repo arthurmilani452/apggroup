@@ -6,7 +6,9 @@
 	- Entrega ao entrar no próprio terreno, depois de conferir o tempo mínimo de corrida (MinDeliveryTime).
 	- Registro do malote: { Kind = "shop" | "invasion" | "loot", Amount, ShopId?, VictimId?, Item?, Rarity?, Slot?, Round?
 	  (o lugar e a rodada da vitrine: a polícia devolve o item), Shine? ("Ouro" ou "ArcoIris": o acabamento, que vai até a
-	  entrega; o modelo das costas e do chão leva o atributo e a etiqueta Shine), PickedAt (os.clock), PickPos }.
+	  entrega; o modelo das costas e do chão leva o atributo e a etiqueta Shine), Load? (0 a 1: o peso do saco quando não é o do
+	  valor), PickedAt (os.clock), PickPos }.
+	- Carry.Add soma no malote das costas (o Banco Cofrão: cada pilha entra no mesmo saco, que cresce).
 	- Nocaute dado pela polícia (Drop "police"): nada fica no chão. Assalto some; invasão volta para o cofre da vítima; item volta
 	  para a vitrine se a rodada é a mesma (CarryRules.OnPolice; Loot.Restore).
 	Tudo corre no mesmo thread sem yield entre conferir e mudar o estado, então não há corrida entre dois pedidos.
@@ -85,6 +87,14 @@ local function dataOf(player: Player): any?
 	return if profile then profile.Data else nil
 end
 
+-- o quanto o malote pesa, de 0 a 1: pelo valor, ou o que o golpe disser (Load: o do Banco Cofrão cresce a cada pilha)
+local function weightOf(m: any): number
+	if type(m) == "table" and type(m.Load) == "number" then
+		return math.clamp(m.Load, 0, 1)
+	end
+	return BagRules.Weight(type(m) == "table" and m.Amount)
+end
+
 -- malote (modelo): peças marrons com tiras douradas. Devolve (modelo, corpo).
 -- Item roubado (Kind "loot"): clone do modelo dele (ShopBook.ItemModel) com o lado mais comprido em Config.Carry.ItemBackSize.
 -- Sem modelo (ou sem peça): nil e quem chama usa o malote.
@@ -130,7 +140,7 @@ local function makeBag(anchored: boolean, m: any?, torso: Vector3?): (Model, Bas
 		if template and template:IsA("Model") then
 			model = template:Clone()
 			body = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
-			model:ScaleTo(model:GetScale() * BagRules.Scale(BagRules.Weight(type(m) == "table" and m.Amount), torso))
+			model:ScaleTo(model:GetScale() * BagRules.Scale(weightOf(m), torso))
 		end
 	end
 	if not model or not body then
@@ -213,7 +223,7 @@ local function attachBack(character: Model, m: any?): Instance?
 		return nil
 	end
 	local model, body = makeBag(false, m, torso.Size)
-	local weight = BagRules.Weight(type(m) == "table" and m.Amount)
+	local weight = weightOf(m)
 	local seat: any
 	if model:GetAttribute("Load") == "Item" then
 		local mid, size = boxOf(model)
@@ -384,7 +394,7 @@ local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
 	local model, body = makeBag(true, m)
 	model.Name = "MaloteDrop"
 	-- o DropLift é do saco do tamanho 1: o maior sobe na mesma medida, para não entrar no chão
-	local lift = if model:GetAttribute("Load") == "Sack" then Config.Carry.DropLift * (BagRules.Scale(BagRules.Weight(m.Amount)) - 1) else 0
+	local lift = if model:GetAttribute("Load") == "Sack" then Config.Carry.DropLift * (BagRules.Scale(weightOf(m)) - 1) else 0
 	model:PivotTo(CFrame.new(groundPosition(at) + Vector3.new(0, lift, 0)))
 	model:SetAttribute("Amount", m.Amount)
 	model:SetAttribute("Kind", m.Kind)
@@ -594,6 +604,24 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 		Registry.Remotes.Effect:FireAllClients("BagGlow", character)
 	end
 	return true, nil
+end
+
+-- Soma `amount` no malote que já está nas costas. load = o peso novo (0 a 1): o saco só é trocado quando ele muda. false = não tem malote
+function Carry.Add(player: Player, amount: number, load: number?): boolean
+	local state = carriers[player]
+	if not state or type(amount) ~= "number" or not (amount > 0 and amount < math.huge) then
+		return false
+	end
+	state.m.Amount += amount
+	if load ~= nil and load ~= state.m.Load then
+		state.m.Load = load
+		if state.bag then
+			state.bag:Destroy() -- antes do novo: a tela (BagLife) larga um e pega o outro
+		end
+		state.bag = attachBack(state.character, state.m)
+	end
+	state.character:SetAttribute("Carrying", state.m.Amount) -- por último: é ele que acende o brilho (FX) no saco novo
+	return true
 end
 
 local function mergeDrops(data: any, out: any): boolean
