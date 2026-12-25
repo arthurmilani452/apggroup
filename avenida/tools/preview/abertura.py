@@ -4,8 +4,10 @@ Fotos de estudo da cena de abertura (Config.Opening): o mapa da prévia, com a c
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/abertura.py mapa.json <pasta> [quadro:segundo ...]     # sem nada: dois instantes de cada quadro
-        [--tamanho=390x844] [--hora=21] [--folha=folha.jpg] [--limpa]
-    --hora = outra hora do dia (a do jogo é a do Config.Opening.Clock); --folha = junta todas numa folha só; --limpa = sem nada por cima
+        [--tamanho=390x844] [--hora=21] [--folha=folha.jpg] [--limpa] [--filme=20 [--parte=1/3] [--so=0-61,90]]
+    --hora = outra hora do dia (a do jogo é a do Config.Opening.Clock); --folha = junta todas numa folha só; --limpa = sem nada por cima;
+    --filme = a cena inteira, tantas imagens por segundo (00000.png, 00001.png...; --parte divide entre processos que rodam juntos,
+              e --so refaz só estas imagens)
 
 É ESTUDO DE COMPOSIÇÃO: os bonecos são de peças redondas (no jogo é o próprio avatar de quem joga, de máscara, e os policiais do mapa), a luz é
 a da prévia e a legenda, as faixas e o nome do dono são desenhados por cima. As contas são as do jogo (abertura.luau lê o OpeningRules e o Config; as poses são as do
@@ -14,6 +16,7 @@ BodyClips). A prova é no Roblox.
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -194,9 +197,10 @@ def frame_of(f, posed, sizes, home):
                 parts.append(part(5, mul(cf, place(side * k, 3.98 * k, -0.6 * k)), (1.36 * k, 0.62 * k, 0.9 * k), color, "Neon" if lit else "SmoothPlastic", 0 if lit else 0.15, radius=0.2 * k))
                 if lit:
                     lights.append([*mul(cf, place(side * k, 5.2 * k, -0.6 * k))[:3], int(color, 16), 24, 1.7])
-    for x, y, z, size, *color in f["puffs"]:
+    for x, y, z, size, yaw, tilt, *color in f["puffs"]:
         tone = "%02X%02X%02X" % tuple(color[0]) if color and color[0] else "F2EFEA"
-        parts.append(part(0, [*spot([x, y, z]), 1, 0, 0, 0, 1, 0, 0, 0, 1], (size, size, size), tone, "SmoothPlastic", 0, 0))
+        swaps.append(dict(name="Fumacinha", model="Abertura/%d" % len(swaps), pos=spot([x, y, z]), rot=mul(base, place(0, 0, 0, 0, yaw, tilt))[3:], yaw=0,
+                          scale=size, colors={"Nuvem": tone}, alphas={}, moves=[]))
     for x, y, z, vx, vy, vz, size in f["sparks"]:
         cf = facing(spot([x, y, z]), spot([x + vx, y + vy, z + vz]))
         parts.append(part(5, cf, (0.16 * size, 0.16 * size, 1.5 * size), "FFC246", "Neon", 0, 0, 0.05))
@@ -257,7 +261,7 @@ def overlay(photo, f, frame, sign):
         if 0 < y < h:
             draw.rounded_rectangle((x - 100 * k, y - 24 * k, x + 100 * k, y + 24 * k), 14 * k, fill=(30, 33, 58, 235))
             word(draw, "SEU NOME", x, y, 34 * k)
-    bar = int(h * FIX["bar"])
+    bar = int(h * FIX["bar"] * f.get("bars", 1))
     draw.rectangle((0, 0, w, bar), fill=(0, 0, 0, 255))
     draw.rectangle((0, h - bar, w, h), fill=(0, 0, 0, 255))
     if f.get("caption"):  # a legenda, logo acima da faixa de baixo
@@ -281,10 +285,30 @@ def sheet(files, out, cols):
     return page.size
 
 
+def film(fps, part, only):
+    """Os instantes do filme da cena inteira: [(número, quadro, segundo, segundo da cena)], só os de `only` ("0-61,90"), ou o pedaço `part` ("2/3")."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        block = f.read().split("Config.Opening = {", 1)[1].split("\n}\n", 1)[0]
+    times = [float(t) for t in re.findall(r'Id = "\w+", Time = ([\d.]+), Still', block)]
+    asks = []
+    for k in range(math.ceil(sum(times) * fps)):
+        t, i = k / fps, 0
+        while i < len(times) - 1 and t >= times[i]:
+            t, i = t - times[i], i + 1
+        spans = [[int(v) for v in span.split("-")] for span in (only or "").split(",") if span]
+        if not spans or any(span[0] <= k <= span[-1] for span in spans):
+            asks.append((k, i + 1, t, k / fps))
+    n, of = (int(v) for v in (part or "1/1").split("/"))
+    return asks[len(asks) * (n - 1) // of:len(asks) * n // of]
+
+
 def main(args):
     options = {a.split("=")[0]: a.partition("=")[2] for a in args if a.startswith("--")}
     args = [a for a in args if not a.startswith("--")]
     source, out, asks = os.path.abspath(args[0]), os.path.abspath(args[1]), args[2:] or SHOTS
+    reel = film(float(options["--filme"]), options.get("--parte"), options.get("--so")) if "--filme" in options else None
+    if reel:
+        asks = ["%d:%.4f" % (i, t) for _, i, t, _ in reel]
     os.makedirs(out, exist_ok=True)
     size = options.get("--tamanho") or "960x540"
     aspect = float(size.split("x")[0]) / float(size.split("x")[1])
@@ -308,9 +332,11 @@ def main(args):
                 poses.append(pose)
         posed = iter(lune("poses", poses, tmp))
         groups = {}
-        for ask, f in zip(asks, frames):
+        for n, (ask, f) in enumerate(zip(asks, frames)):
             row = frame_of(f, [next(posed) for _ in f["actors"]], sizes, home)
-            row["name"] = "%s_%s" % (f["id"], ask.split(":")[1])
+            row["name"] = "%05d" % reel[n][0] if reel else "%s_%s" % (f["id"], ask.split(":")[1])
+            if reel:  # as faixas entram quando a tela de carregamento sai
+                f["bars"] = min(1, reel[n][3] / 0.3)
             clock = options.get("--hora") or str(FIX["clock"])
             groups.setdefault(clock, []).append(row)
             files.append((os.path.join(out, row["name"] + ".png"), f, row))

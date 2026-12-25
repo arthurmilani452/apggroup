@@ -31,8 +31,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Fardas",
            # as peças da fuga: bomba de fumaça, casca de banana, skate e os dois esconderijos
            "Fuga",
-           # o helicóptero da polícia (a cena de abertura)
-           "Helicoptero",
+           # o helicóptero da polícia e o rolo de fumaça (a cena de abertura)
+           "Helicoptero", "Fumacinha",
            # o carro-forte de cada 10 minutos
            "CarroForte",
            # o painel do ranking e a coroa do primeiro lugar

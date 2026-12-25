@@ -17,7 +17,7 @@
 	  • OpeningRules.Hop(hops, t)                      - quanto o corpo está no ar; hops = { { de, até, altura }, ... }
 	  • OpeningRules.Place(shot, who, t)               - (posição, giro, studs/s) do ator ou do modelo que o quadro chama de `who`, ou nil
 	  • OpeningRules.Lid(lid, t)                       - (lugar, giro x, y, z) da tampa do bueiro
-	  • OpeningRules.Puffs(shot, t, half?)             - as nuvens de pneu e poeira vivas em t: { x, y, z, tamanho, cor? }
+	  • OpeningRules.Puffs(shot, t, half?)             - as nuvens de pneu e poeira vivas em t: { x, y, z, tamanho, giro, tombo, cor? }
 	  • OpeningRules.Sparks(shot, t, half?)            - as faíscas vivas em t: { x, y, z, vx, vy, vz, tamanho }
 	  • OpeningRules.Cash(shot, t, half?)              - as notas que voam do saco: { x, y, z, giro x, giro y, giro z }
 	                                                     half = só metade delas ("gráficos leves"), sempre as mesmas
@@ -293,6 +293,8 @@ function OpeningRules.Puffs(shot: any, t: number, half: boolean?): { any }
 			y + spec.Rise * open * (0.6 + 0.8 * pick(i, 4)) + size * 0.3,
 			z + math.sin(turn) * far,
 			size,
+			math.deg(turn) + 70 * open, -- cada rolo de um lado, e girando enquanto abre
+			360 * pick(i, 13),
 			spec.Color,
 		})
 	end)

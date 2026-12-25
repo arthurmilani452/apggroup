@@ -249,6 +249,16 @@ local function standIn()
 	m.Parent = ReplicatedStorage.Models3D
 	return m
 end
+-- o rolo de fumaça do Blender: um de mentira em duas das corridas (a cena tem de copiar ele); nas outras duas ele falta, e valem as bolas
+local function roll()
+	local m, cloud, pivot = Instance.new("Model"), Instance.new("Part"), Instance.new("Part")
+	m.Name = "Fumacinha"
+	cloud.Name, cloud.Size, cloud.Parent = "Nuvem_F2EFEA", Vector3.one, m
+	cloud:SetAttribute("Rolo", true)
+	pivot.Name, pivot.Size, pivot.Parent = "Pivot", Vector3.one * 0.1, m
+	m.Parent = ReplicatedStorage.Models3D
+	return m
+end
 -- o que tapa a vista entre a câmera e o ponto (fora a própria cena e o que é transparente)
 local function blocker(at, folder)
 	local params = RaycastParams.new()
@@ -301,6 +311,9 @@ local ok, err = pcall(function()
 		plots.Plot1:SetAttribute("Owner", if mode == "semPolicia" then 5 else 0)
 		police.Parent = if mode == "semPolicia" then nil else Workspace
 		local heli = if mode == "normal" and not Config.Models.Helicoptero then standIn() else nil
+		local real = ReplicatedStorage.Models3D:FindFirstChild("Fumacinha")
+		if real then real.Parent = nil end
+		local smoke = if mode == "normal" or mode == "fraco" then roll() else nil
 		local before, doors, night = camera.FieldOfView, doorParts(), NightLights.IsNight()
 		local began = os.clock()
 		local scene = Opening.Prepare(12)
@@ -353,8 +366,10 @@ local ok, err = pcall(function()
 					view = WIDE
 					local at = if mode == "parado" then shot.Still else t
 					if robber.root.Position.Y < 1000 then f.floor = floorUnder(robber.root, robber.lift, scene.Folder) end
-					f.clouds, f.want = 0, #Rules.Puffs(shot, at, low)
-					for _, d in scene.Folder:GetChildren() do if d.Name == "Nuvem" and d.Position.Y < 1000 then f.clouds += 1 end end
+					f.clouds, f.want, f.rolls = 0, #Rules.Puffs(shot, at, low), 0
+					for _, d in scene.Folder:GetChildren() do
+						if d.Name == "Nuvem" and d.Position.Y < 1000 then f.clouds += 1 f.rolls += if d:GetAttribute("Rolo") then 1 else 0 end
+					end
 					f.siren, f.clock = sirens(), Lighting.ClockTime
 					table.insert(one.frames, f)
 				end
@@ -413,6 +428,8 @@ local ok, err = pcall(function()
 			signs.Depois:Destroy()
 		end
 		if heli then heli:Destroy() end
+		if smoke then smoke:Destroy() end
+		if real then real.Parent = ReplicatedStorage.Models3D end
 	end
 end)
 """
@@ -711,7 +728,7 @@ def check_quadros(result):
             bad += tell(lines, not feet, f"o pé no chão do mapa{label} " + "; ".join(f"{f['shot']} {f['t']:.2f} {f.get('floor')}" for f in feet[:4]))
         chase = [f["cops"] for f in frames if f["shot"] == "fuga"]
         bad += tell(lines, min(chase) >= (1 if mode == "fraco" else 2), f"a polícia aparece na fuga o tempo todo {chase}{label}")
-        lost = [f for f in frames if f["clouds"] != f["want"]]
+        lost = [f for f in frames if f["clouds"] != f["want"] or f["rolls"] != (f["want"] if mode in ("normal", "fraco") else 0)]
         most = max(f["clouds"] for f in frames)
         bad += tell(lines, not lost and most > 0, f"toda a fumaça das contas está no mundo (até {most} nuvens){label} " + "; ".join(f"{f['shot']} {f['t']:.2f} {f['clouds']} de {f['want']}" for f in lost[:4]))
         calls = all(f["siren"] == 1 for f in frames if f["shot"] not in ("letreiro", "base")) and all(f["siren"] == 0 for f in frames if f["shot"] == "base" and f["t"] > 0.85)

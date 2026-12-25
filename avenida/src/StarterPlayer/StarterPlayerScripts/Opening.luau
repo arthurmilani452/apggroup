@@ -521,15 +521,20 @@ function Opening.Prepare(budget: number, lens: number?): any?
 	end
 
 	-- as nuvens, as faíscas e as notas (o papel e a face mais clara), guardadas para usar de novo
-	local function stock(count: number, name: string, size: Vector3, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Stock
+	local function stock(count: number, name: string, size: Vector3, color: Color3, material: Enum.Material?, mold: BasePart?): Stock
 		local parts = {}
 		for i = 1, if lowGfx then count // 2 else count do
-			parts[i] = piece(folder, name, size, color, material, shape)
+			local copy = mold and mold:Clone()
+			if copy then
+				copy.Name, copy.CFrame, copy.Color, copy.Parent = name, AWAY, color, folder
+			end
+			parts[i] = copy or piece(folder, name, size, color, material)
 		end
 		return { parts = parts, used = 0 }
 	end
 	local w, h, d = O.Note[1], O.Note[2], O.Note[3]
-	local clouds = stock(O.Pool.Puffs, "Nuvem", Vector3.one, CLOUD, nil, Enum.PartType.Ball)
+	local puff = prop("Fumacinha") -- o rolo de fumaça do Blender, uma peça só de 1 stud; sem ele, a bola
+	local clouds = stock(O.Pool.Puffs, "Nuvem", Vector3.one, CLOUD, nil, puff and puff:FindFirstChildWhichIsA("BasePart", true) or piece(folder, "Bola", Vector3.one, CLOUD, nil, Enum.PartType.Ball))
 	local sparks = stock(O.Pool.Sparks, "Faisca", Vector3.one, SPARK, Enum.Material.Neon)
 	local notes = stock(O.Pool.Cash, "Nota", Vector3.new(w, h, d), Color3.fromRGB(70, 201, 107))
 	local faces = stock(O.Pool.Cash, "NotaFace", Vector3.new(w * 0.62, h * 1.5, d * 0.62), Color3.fromRGB(216, 247, 200))
@@ -735,8 +740,8 @@ function Opening.Prepare(budget: number, lens: number?): any?
 
 		lay(clouds, Rules.Puffs(shot, cloud, lowGfx), function(part, p)
 			part.Size = Vector3.one * math.max(0.05, p[4])
-			part.CFrame = base * CFrame.new(p[1], p[2], p[3])
-			part.Color = if p[5] then rgb(p[5]) else CLOUD
+			part.CFrame = base * CFrame.new(p[1], p[2], p[3]) * CFrame.Angles(0, math.rad(p[5]), math.rad(p[6]))
+			part.Color = if p[7] then rgb(p[7]) else CLOUD
 		end)
 		lay(sparks, Rules.Sparks(shot, at, lowGfx), function(part, p)
 			local from = Vector3.new(p[1], p[2], p[3])

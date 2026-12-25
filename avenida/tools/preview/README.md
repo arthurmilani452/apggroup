@@ -233,12 +233,15 @@ e sai com 1 se algum eixo (min, max ou tamanho) diferir mais de 5% do tamanho (m
 
 `abertura.py` tira as fotos de estudo do `Config.Opening`: a mesma câmera, os mesmos atores, modelos, fumaça e luzes que o jogo põe em cada
 instante (o `abertura.luau` faz as contas com o `OpeningRules` e o `Config` de verdade; o `poses.luau`, as poses do `BodyClips`), em cima do
-mapa do `export.py`. Sem nada depois da pasta, saem dois instantes de cada quadro; `6:1.6` é o segundo 1,6 do quadro 6.
+mapa do `export.py`. Sem nada depois da pasta, saem dois instantes de cada quadro; `7:1.6` é o segundo 1,6 do quadro 7. A hora é a do
+`Config.Opening.Clock`; `--hora=` troca.
 
 ```sh
 python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json
 python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/abertura --folha=/tmp/abertura.jpg
-python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/empe 6:1.6 --tamanho=390x844 --hora=21
+python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/empe 7:1.6 --tamanho=390x844
+for p in 1 2 3; do python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/filme --filme=20 --parte=$p/3 & done; wait   # a cena inteira
+ffmpeg -framerate 20 -i /tmp/filme/%05d.png -pix_fmt yuv420p /tmp/abertura.mp4
 ```
 
 É estudo de composição: os bonecos são de peças redondas e a luz é a da prévia. Por baixo ele usa o `render.mjs --quadros=<arquivo.json>`, que
