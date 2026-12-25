@@ -122,15 +122,14 @@ local HomeLayout = {
 			{ -10.4, 1.6, -32, 17, 1.5, 255, 236, 200 }, -- Luz_Palco1
 			{ 10.4, 1.6, -32, 17, 1.5, 255, 236, 200 }, -- Luz_Palco2
 		},
-		[4] = { -- a mansão do patrão
-			{ 0, 14.6, -19, 60, 2, 255, 242, 224 }, -- Luz_Lustre
-			{ -24.6, 10, -6.3, 34, 1.4, 255, 230, 192 }, -- Luz_Arandela1
-			{ -24.6, 10, -33, 34, 1.4, 255, 230, 192 }, -- Luz_Arandela2
-			{ 12.2, 15.2, -14.6, 40, 1.9, 255, 230, 192 }, -- Luz_Maquina
-			{ -11, 4.4, -32, 30, 1.3, 255, 230, 192 }, -- Luz_Escada1
-			{ 11, 4.4, -32, 30, 1.3, 255, 230, 192 }, -- Luz_Escada2
-			{ 0, 12, -5, 40, 1.2, 255, 242, 224 }, -- a entrada (sem peça)
-			{ 16, 12, -7, 34, 0.9, 255, 242, 224 }, -- o canto da banheira (sem peça)
+		[4] = { -- a mansão do patrão: noite de verdade, com a luz só em volta do lustre, das arandelas e do cofre (o dono: "tá muito iluminada")
+			{ 0, 14.6, -19, 40, 0.95, 255, 230, 190 }, -- Luz_Lustre
+			{ -24.6, 10, -6.3, 18, 0.9, 255, 206, 146 }, -- Luz_Arandela1
+			{ -24.6, 10, -33, 18, 0.9, 255, 206, 146 }, -- Luz_Arandela2
+			{ 12.2, 15.2, -14.6, 25, 0.85, 255, 220, 172 }, -- Luz_Maquina
+			{ -11, 4.4, -32, 14, 0.9, 255, 206, 146 }, -- Luz_Escada1
+			{ 11, 4.4, -32, 14, 0.9, 255, 206, 146 }, -- Luz_Escada2
+			{ 0, 9, -29, 16, 1.1, 255, 226, 180 }, -- a frente do cofre (sem peça): ele continua sendo o que mais aparece
 		},
 	},
 	-- o que se mexe, pelo começo do nome da peça: o ponto e o eixo, { x, y, z, ax, ay, az } (Balanca_: o gancho; Gira_: o meio). As Pisca_ não precisam

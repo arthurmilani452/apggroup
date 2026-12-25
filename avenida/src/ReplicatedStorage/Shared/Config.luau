@@ -3691,9 +3691,9 @@ Config.Home.Worlds = {
 		Lamp = { 255, 116, 220 }, Sound = "som_neon", Volume = 0.6, Speed = 1, Muffle = { -14, -4 },
 	},
 	{ -- MANSÃO DO PATRÃO: noite dourada, com a avenida acesa lá embaixo
-		Clock = 22.8, Brightness = 1.7, Ambient = { 156, 126, 92 }, Outdoor = { 112, 98, 104 }, Shift = { 255, 204, 124 },
+		Clock = 22.8, Brightness = 1.1, Ambient = { 76, 66, 78 }, Outdoor = { 72, 66, 86 }, Shift = { 255, 204, 124 },
 		Air = { Density = 0.26, Haze = 1, Glare = 0, Offset = 0.05, Color = { 78, 80, 132 }, Decay = { 38, 34, 72 } },
-		Grade = { Tint = { 255, 247, 228 }, Saturation = 0.28, Contrast = 0.18, Brightness = 0.02 }, Bloom = 1,
+		Grade = { Tint = { 255, 247, 228 }, Saturation = 0.28, Contrast = 0.18, Brightness = 0 }, Bloom = 0.5,
 		Lamp = { 255, 214, 140 }, Sound = "som_praca", Volume = 0.55, Speed = 0.95, Muffle = { -10, -3 },
 	},
 }
