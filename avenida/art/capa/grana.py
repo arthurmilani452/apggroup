@@ -5,6 +5,7 @@ Roblox (Y para cima). As notas soltas são as do bloco.py.
 import math
 import os
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -176,3 +177,117 @@ def leque(mao, direita, cima, n=6, abre=78.0, meio=90.0, k=1.0, longe=0.60):
         m = Matrix((d, fora.cross(d), fora)).transposed().to_4x4()
         out.append(bloco.nota(Vector(mao) + d * longe * k + fora * (0.035 * i - 0.09), m, 0.30, 0.10, k, 20 + i))
     return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Natal: a caixa de presente, a neve no chão e a neve caindo
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _macia(nome, w, h, d, material, m, canto=0.06):
+    """Uma caixa de cantos redondos com o meio da base na origem de m."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=(0, 0, h / 2), verts=bm.verts)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(canto, h * 0.45), segments=4, profile=0.5, affect="EDGES")
+    me = bpy.data.meshes.new(nome)
+    bm.to_mesh(me)
+    bm.free()
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    me.materials.append(material)
+    return _poe(nome, me, m)
+
+
+def presente(m, w=1.2, h=1.0, d=1.2, cor="2F8BE6", fita="FFC83D", laco=1.0):
+    """A caixa de presente com a tampa, a fita em cruz e o laço de duas alças. m: a matriz (no mapa) do meio da base. Devolve os objetos."""
+    m = m if isinstance(m, Matrix) else Matrix.Translation(Vector(m))
+    papel, pano = tintas.tinta(cor, "pintado"), tintas.tinta(fita, "metal")
+    alto = h * 0.74
+    out = [_macia("caixa", w, alto, d, papel, m), _macia("tampa", w * 1.08, h - alto, d * 1.08, papel, m @ Matrix.Translation((0, alto, 0)))]
+    f = min(w, d) * 0.20
+    for a, b in ((w, f), (f, d)):  # a fita passa por cima do papel, na caixa e na tampa
+        out.append(_macia("fita", a + 0.03, alto, b + (0.03 if b > f else 0), pano, m, 0.015))
+        out.append(_macia("fita", a * (1.08 if a > f else 1) + 0.04, h - alto + 0.02, b * (1.08 if b > f else 1) + (0.04 if b > f else 0), pano,
+                          m @ Matrix.Translation((0, alto, 0)), 0.02))
+    k = 0.42 * min(w, d) * laco
+    topo = m @ Matrix.Translation((0, h + 0.02, 0)) @ giro(0, 24, 0)
+    for s in (-1, 1):
+        volta = [(0, 0.02, 0), (0.30, 0.34, 0.02), (0.78, 0.52, 0.03), (1.08, 0.34, 0.02), (0.92, 0.08, 0), (0.45, 0.02, 0), (0, 0.02, 0)]
+        p = bloco._liga([(x * k * s, y * k, z * k) for x, y, z in volta], 40)
+        v, t = bloco.rolo(p, [0.21 * k * (0.55 + 0.45 * math.sin(math.pi * i / 39)) for i in range(40)], 14, False, 0.22)
+        out.append(_poe("laco", _junta("laco", [(v, t, pano, True, None)]), topo))
+        p = bloco._liga([(0, 0.04 * k, 0), (0.36 * k * s, 0.10 * k, 0.42 * k), (0.62 * k * s, 0.02, 0.82 * k)], 16)
+        v, t = bloco.rolo(p, [0.17 * k] * 16, 14, False, 0.2)
+        out.append(_poe("ponta do laco", _junta("ponta do laco", [(v, t, pano, True, None)]), topo))
+    v, t = bloco.rolo([(-0.16 * k, 0.10 * k, 0), (0.16 * k, 0.10 * k, 0)], 0.19 * k, 16)
+    out.append(_poe("no do laco", _junta("no do laco", [(v, t, pano, True, None)]), topo))
+    return out
+
+
+def _neve_mat():
+    """Neve fofa: a sombra azulada de dentro, os montinhos e o brilho miúdo dos cristais."""
+    m, t = tintas._novo("neve do chao")
+    p = no(t, "NewGeometry").outputs["Position"]
+    b = no(t, "BsdfPrincipled", Base_Color=(0.80, 0.83, 0.93, 1), Roughness=0.62, Subsurface_Weight=0.4, Subsurface_Scale=0.35)
+    b.inputs["Subsurface Radius"].default_value = (0.35, 0.55, 1.0)
+    grao = tintas._ruido(t, 26.0, 3, 0.7, p)
+    t.links.new(tintas._relevo(t, grao, 0.35, 0.03, tintas._relevo(t, tintas._ruido(t, 1.6, 4, 0.6, p), 0.55, 0.14)), b.inputs["Normal"])
+    cristal = faixa(t, no(t, "TexVoronoi", Scale=34.0, Vector=p).outputs["Distance"], 0.0, 0.10, 1.0, 0.0)
+    t.links.new(faixa(t, cristal, 0.0, 1.0, 0.66, 0.16), b.inputs["Roughness"])
+    tintas._fecha(t, b.outputs[0])
+    return m
+
+
+def nevada(centro, lado=60.0, passo=0.16, alto=0.30, pegadas=(), montes=(), semente=3):
+    """A neve no chão: um lençol com ondas. pegadas: [(x, z, yaw)] de cada pisada; montes: [(x, z, raio, altura)] de cada montinho (o pé da árvore...)."""
+    rng = np.random.default_rng(semente)
+    n = int(lado / passo)
+    x = np.linspace(-lado / 2, lado / 2, n + 1) + centro[0]
+    z = np.linspace(-lado / 2, lado / 2, n + 1) + centro[2]
+    gx, gz = np.meshgrid(x, z)
+    y = np.full_like(gx, alto)
+    for k in range(26):
+        q, a = 2 * math.pi / rng.uniform(1.6, 14.0), rng.uniform(0, 6.28)
+        y += 0.26 / q ** 0.75 * 0.075 * np.sin(q * (gx * math.cos(a) + gz * math.sin(a)) + rng.uniform(0, 6.28))
+    for mx, mz, r, h in montes:
+        y += h * np.exp(-((gx - mx) ** 2 + (gz - mz) ** 2) / (r * r) * 1.6)
+    for px, pz, yaw in pegadas:
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        u, w = (gx - px) * c - (gz - pz) * s, (gx - px) * s + (gz - pz) * c
+        r = np.maximum(np.abs(u) / 0.52, np.abs(w) / 0.66)
+        y -= np.clip((1.12 - r) / 0.22, 0, 1) * (alto * 0.80)
+        y += 0.075 * np.exp(-((r - 1.28) / 0.17) ** 2)  # a neve empurrada na beirada
+    m = n + 1
+    i = (np.arange(n)[:, None] * m + np.arange(n)[None]).ravel()
+    fs = np.column_stack([i, i + m, i + m + 1, i + 1])
+    me = bpy.data.meshes.new("nevada")
+    vs = np.column_stack([gx.ravel(), -gz.ravel(), y.ravel() + centro[1]])  # já no Blender
+    me.vertices.add(len(vs))
+    me.vertices.foreach_set("co", vs.astype(np.float32).ravel())
+    me.loops.add(fs.size)
+    me.loops.foreach_set("vertex_index", fs.astype(np.int32).ravel())
+    me.polygons.add(len(fs))
+    me.polygons.foreach_set("loop_start", (np.arange(len(fs)) * 4).astype(np.int32))
+    me.polygons.foreach_set("use_smooth", np.ones(len(fs), bool))
+    me.update(calc_edges=True)
+    me.materials.append(_neve_mat())
+    o = bpy.data.objects.new("nevada", me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def flocos(q, n=520, perto=1.6, longe=60.0, semente=12):
+    """Neve caindo na frente da câmera do Quadro q: poucos flocos perto (grandes e fora de foco), muitos longe."""
+    rng = np.random.default_rng(semente)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
+    me = bpy.data.meshes.new("floco")
+    bm.to_mesh(me)
+    bm.free()
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    me.materials.append(tintas.tinta((236, 238, 255), brilho=0.80, forca_luz=0.0, neblina=False))
+    for _ in range(n):
+        d = perto * (longe / perto) ** rng.random() ** 0.72
+        p = q.lugar(rng.uniform(-0.03, 1.03), rng.uniform(-0.03, 1.03), d)
+        o = _poe("floco", me, Matrix.Translation(p) @ Matrix.Scale(rng.uniform(0.016, 0.040) * (1 + d / 26), 4))
+        o.visible_shadow = o.visible_diffuse = o.visible_glossy = False

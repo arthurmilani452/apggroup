@@ -20,12 +20,13 @@ from PIL import Image, ImageDraw, ImageFilter
 
 import bloco
 import estudio as e
+import grana
 import malhas
 import mapa
 import revela
 import tintas
 from bloco import giro
-from tintas import conta, faixa, no, soma
+from tintas import conta, faixa, mistura, no, soma
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NOVAS = os.path.join(HERE, "novas")
@@ -44,8 +45,14 @@ def limpa(*mais):
     return sem
 
 
+def poente(rumo=(0.985, 0.13, -0.10)):
+    """Para que lado (Roblox) o sol acabou de baixar: o clarão do céu. Vale para a próxima cena montada."""
+    tintas.SOL["rumo"] = rumo
+
+
 def rua(olho, mira, campo, tamanho, lingua="pt", arco=None, sem=(), arq="d.json", sol=-0.56, **mais):
     """A praça olhando para o letreiro e a avenida, já com a luz do letreiro e o sol baixo por trás (sol: negativo = na esquerda da foto)."""
+    poente()
     malhas.prepara(mapa.CHEIAS + ["Malote", "Quepe", "Viatura"])
     arco = {"sem": mapa.SO_NOME, **(arco or {})}
     m = mapa.monta(arq, olho, mira, campo, tamanho, x=(-60, 1100), z=(-230, 230), lingua=lingua, sem=limpa(*sem), arco=arco, **mais)
@@ -55,6 +62,22 @@ def rua(olho, mira, campo, tamanho, lingua="pt", arco=None, sem=(), arq="d.json"
     molha(m["chaos"])
     mapa.sol((0.80, 0.20, sol), 3.6, LARANJA, 4)
     return m
+
+
+def tampa_fresta(m, a=(1.2, 8.57), b=(-5.4, 6.62), larg=0.6, y=0.293):
+    """O piso da praça tem uma fresta entre dois gomos (no jogo quem tampa é o piso de peças, que está embaixo): uma tira da mesma pedra por baixo dela."""
+    pedra = next((k.material for o in m.get("PisoPraca", []) for k in o.material_slots if k.material and "E9D6B4" in k.material.name), None)
+    if pedra is None:
+        return
+    a, b = Vector((a[0], y, a[1])), Vector((b[0], y, b[1]))
+    v = Vector((b.z - a.z, 0, a.x - b.x)).normalized() * (larg / 2)
+    me = bpy.data.meshes.new("tira de piso")
+    me.from_pydata([mapa.P(*k) for k in (a + v, b + v, b - v, a - v)], [], [(0, 1, 2, 3)])
+    me.materials.append(pedra)
+    o = bpy.data.objects.new("tira de piso", me)
+    bpy.context.scene.collection.objects.link(o)
+    if (me.polygons[0].normal.z) < 0:
+        me.flip_normals()
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -110,7 +133,7 @@ def maos(pose, pos, yaw, tomba=(0, 0), direita=None, esquerda=None, cot_d=(0, -1
     return pose
 
 
-def saco(a, q, k=1.5, pescoco=(0.7, -0.6, -0.2), lado="Right", vira=0.0, palma=(0, 0.06, 0), corda=True):
+def saco(a, q, k=1.5, pescoco=(0.7, -0.6, -0.2), lado="Right", vira=0.0, palma=(0, 0.06, 0), corda=True, **pano):
     """O saco pendurado na mão, já com o boneco no lugar. pescoco: para onde o gargalo aponta na foto (direita, cima, longe); o cifrão olha para a lente."""
     y = q.rumo(*pescoco)
     mao = a.ponto(lado + "Hand", palma)
@@ -119,7 +142,7 @@ def saco(a, q, k=1.5, pescoco=(0.7, -0.6, -0.2), lado="Right", vira=0.0, palma=(
     n = Matrix.Rotation(math.radians(vira), 4, y) @ n
     x = y.cross(-n)
     m = Matrix.Translation(mao) @ Matrix((x, y, -n)).transposed().to_4x4() @ Matrix.Translation((0, -0.30 * k, 0))
-    return bloco.saco_cheio(a, a.mundo.inverted() @ m, k, corda)
+    return bloco.saco_cheio(a, a.mundo.inverted() @ m, k, corda, **pano)
 
 
 def molha(objs, seco=0.50, molhado=0.10, escala=0.16, laje=0.0):
@@ -302,7 +325,9 @@ def fuga(lingua="pt", tam=(1920, 1080)):
     """A principal: a rua molhada do fim de tarde, o ladrão fugindo para a lente com o saco, e a polícia atrás, embaixo do letreiro aceso."""
     olho = (-8.0, 2.0, 2.0)
     q = Quadro(olho, _mira(olho, 10, 11.0), 54, tam)
-    rua(q.olho, q.mira, q.campo, tam, lingua, {"sem": (*mapa.SO_NOME, "Plaquinha", "Tenis"), "move": (-6, -13.6, 0)}, sem=("LetreiroPastelaria",), sol=0.50)
+    m = rua(q.olho, q.mira, q.campo, tam, lingua, {"sem": (*mapa.SO_NOME, "Plaquinha", "Tenis"), "move": (-6, -13.6, 0)}, sem=("LetreiroPastelaria",),
+            sol=0.50)
+    tampa_fresta(m)
     pose = {"Root": (-16, 0, 0), "Waist": (-4, 14, -4), "Neck": (12, -22, 2), "RightHip": (92, 0, 4), "RightKnee": (-58, 0, 0), "RightAnkle": (18, 0, 0),
             "LeftHip": (-38, 0, -6), "LeftKnee": (-46, 0, 0), "LeftAnkle": (-34, 0, 0)}
     pos = tuple(q.chao(0.772, 6.9))
@@ -317,9 +342,9 @@ def fuga(lingua="pt", tam=(1920, 1080)):
                        (q.chao(0.455, 14, 1.0), (-40, 60, 20), 0.9, 0.35, 1.0, 7)])  # as três últimas ainda estão caindo, no rastro dele
     luz_do_boneco(q, a, 380, 3200, 1.4, lado=-1, junto=voa)
     solto = {"LeftShoulder": (-30, 0, -12), "LeftElbow": (80, 0, 0)}
-    tira(q, 0.150, 14, 0.6, "FFD6B4", (1.2, 0.98, 1.22), chave=170)
+    tira(q, 0.150, 14, 0.6, "FFD6B4", (1.2, 0.98, 1.22), chave=170, bracos=solto)
     tira(q, 0.395, 17.5, 2.6, "8C5C3C", (0.86, 1.1, 0.9), bracos=solto)
-    tira(q, 0.275, 24, 4.0, "EAB892", boca="serio", bracos={**solto, "RightShoulder": (60, 0, 12), "RightElbow": (80, 0, 0)})
+    tira(q, 0.292, 24, 4.0, "EAB892", boca="serio", bracos={**solto, "RightShoulder": (60, 0, 12), "RightElbow": (80, 0, 0)})
     viatura(q.chao(0.04, 27), -98)
     viatura(q.chao(0.51, 33), -84)
     plaquinha((35.0, 10.2, 11.3))
@@ -327,13 +352,13 @@ def fuga(lingua="pt", tam=(1920, 1080)):
     return q
 
 
-def gema(cor, brilho=0.35):
-    """Pedra preciosa: faceta lisa e funda, com um resto de luz por dentro."""
-    m, t = tintas._novo(f"gema {cor}")
-    c = e.lin(e.hexa(cor))
-    b = no(t, "BsdfPrincipled", Base_Color=c, Roughness=0.03, IOR=2.0, Coat_Weight=1.0, Coat_Roughness=0.01, Transmission_Weight=0.55, Emission_Color=c)
-    borda = no(t, "LayerWeight", Blend=0.35).outputs["Facing"]
-    t.links.new(soma(t, brilho, (borda, brilho * 1.6)), b.inputs["Emission Strength"])
+def gema(funda="1C7AE0", clara="8FE4FF", brilho=0.42):
+    """Pedra lapidada: cada faceta num tom (da funda à clara), lisa como espelho, com um resto de luz por dentro."""
+    m, t = tintas._novo(f"gema {funda}")
+    n = no(t, "NewGeometry").outputs["True Normal"]
+    f = conta(t, "FRACT", conta(t, "ABSOLUTE", soma(t, (no(t, "VectorMath", "DOT_PRODUCT", _0=n, _1=(3.1, 1.7, 2.3)).outputs[1], 1.0), 7.3)))
+    cor = mistura(t, faixa(t, f, 0.10, 0.90), e.lin(e.hexa(funda)), e.lin(e.hexa(clara)))
+    b = no(t, "BsdfPrincipled", Base_Color=cor, Roughness=0.04, IOR=1.9, Coat_Weight=1.0, Coat_Roughness=0.01, Emission_Color=cor, Emission_Strength=brilho)
     tintas._fecha(t, b.outputs[0])
     return m
 
@@ -368,7 +393,7 @@ def diamante(m, k=1.0):
             else:
                 fs += [(p, p2, r2), (p, r2, r)]
     fs += [(4 * 8 + i, 4 * 8 + (i + 1) % 8, 40) for i in range(8)]
-    o = e.objeto("diamante", [mapa.C @ Vector(v) for v in vs], fs, gema("6CD0FF"), mapa.C @ m @ mapa.CI, liso=False)
+    o = e.objeto("diamante", [mapa.C @ Vector(v) for v in vs], fs, gema(), mapa.C @ m @ mapa.CI, liso=False)
     bm = bmesh.new()
     bm.from_mesh(o.data)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -380,39 +405,147 @@ def diamante(m, k=1.0):
     return [o, a]
 
 
+def apaga_tinta(nome, *tintas_):
+    """Tira do modelo as faces pintadas com estas tintas (os brilhinhos em estrela das vitrines)."""
+    for o in [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.split(".")[0] == nome]:
+        fora = {i for i, k in enumerate(o.material_slots) if k.material and any(t in k.material.name for t in tintas_)}
+        if not fora:
+            continue
+        o.data = o.data.copy()
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in fora], context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
+
+
 def salto(lingua="pt", tam=(1920, 1080)):
     """O assalto: ele pula para fora da joalheria com o diamante gigante na mão e o saco nas costas, a porta escancarada jogando luz dourada no asfalto molhado
     e o alarme vermelho. O nome fica em pé em cima da marquise, no lugar do letreiro da loja."""
-    olho = (1199.0, 2.2, -6.0)
-    q = Quadro(olho, _mira(olho, 14.5, 96), 56, tam)
+    poente((0.55, 0.13, 0.83))
+    olho = (1203.0, 2.3, -8.0)
+    q = Quadro(olho, _mira(olho, 13.0, 87), 56, tam)
     malhas.prepara(["Malote", "ArcoBairro", "FachadaJoalheria", "PosteNobre"])
-    some = limpa("LetreiroJoalheria", "PortaLojaFolha", "PlacaCartao", "Semaforo", "LixeiraEsconde", "Banco", "RuaSeta", "VaralLuz")
-    m = mapa.monta("d.json", q.olho, q.mira, q.campo, tam, x=(1090, 1300), z=(-60, 140), lingua=lingua, sem=some)
-    molha(m["chaos"])
+    some = limpa("LetreiroJoalheria", "PortaLojaFolha", "PlacaCartao", "Semaforo", "LixeiraEsconde", "Banco", "RuaSeta", "VaralLuz", "RuaFaixa", "RuaLombada",
+                 "RuaBueiro", "PlacaRua")
+    m = mapa.monta("d.json", q.olho, q.mira, q.campo, tam, x=(1090, 1300), z=(-60, 140), lingua=lingua, sem=some, com_nuvens=False)
+    mapa.nuvens(olho, quais=[2, 3, 5, 6])
+    molha(m["chaos"], seco=0.60, molhado=0.22)
+    apaga_tinta("DentroJoalheria", "luz FAFAFA", "neon FAFAFA")
     for x, yaw in ((1187.3, 98), (1202.7, 82)):  # a porta escancarada para fora
         mapa.modelo("PortaLojaFolha", (x, 0.2, 35.6), yaw)
-    mapa.letras(lingua, (1195.0, 19.3, 31.6), -90, 0.70)
+    mapa.letras(lingua, (1194.0, 17.3, 29.6), -90, 0.68)
     mapa.sol((0.72, 0.20, 0.55), 3.0, LARANJA, 4)
-    # a luz de dentro sai pela porta; o alarme lava a fachada de vermelho, só do lado direito da foto
-    mapa.painel((1195, 7.5, 40), (1195, 2.0, 18), 9000, (255, 206, 132), 14, 11)
-    alarme = (1184.2, 14.6, 31.0)
-    bola(alarme, 0.75, tintas.tinta("FF2818", brilho=7.0, forca_luz=6.0))
-    mapa.lampada((alarme[0], alarme[1], alarme[2] - 2.2), 9000, VERMELHO, 0.5)
-    pose = {"Root": (-12, 0, 0), "Waist": (-4, 16, -4), "Neck": (10, -14, 2), "RightHip": (100, 0, 6), "RightKnee": (-88, 0, 0), "RightAnkle": (-10, 0, 0),
-            "LeftHip": (-34, 0, -8), "LeftKnee": (-58, 0, 0), "LeftAnkle": (-30, 0, 0)}
-    pos = q.chao(0.36, 8.3, 1.7)
-    yaw, tomba = q.encara(pos, 14), (0, -7)
-    pose = maos(pose, tuple(pos), yaw, tomba, q.lugar(0.165, 0.40, 6.3), q.lugar(0.475, 0.56, 7.7), cot_d=(0.6, -1.0, 0.2))
-    a = bloco.ladrao(pose, olha=(0.15, 0), boca="malandro")
+    # a luz de dentro sai pela porta e as lâmpadas do chão lavam as colunas; o alarme gira só do lado direito da foto
+    mapa.painel((1195, 7.5, 40), (1195, 1.0, 14), 17000, (255, 200, 120), 14, 11)
+    for x in (1171, 1213, 1229):
+        mapa.painel((x, 1.2, 26.5), (x, 16, 35), 1500, (255, 186, 104), 3)
+    alarme = (1176.5, 14.2, 33.6)
+    bola(alarme, 1.25, tintas.tinta("FF2818", brilho=3.2, forca_luz=6.0))
+    ferro = tintas.tinta("343642", "metal")
+    e.tubo("base do alarme", [mapa.P(alarme[0], alarme[1], alarme[2] + k) for k in (0.35, 1.2)], 1.55, ferro, frente=(0, 0, 1))
+    mapa.lampada((alarme[0], alarme[1] - 0.4, alarme[2] - 2.6), 5200, VERMELHO, 0.6)
+    pose = {"Root": (-12, 0, 0), "Waist": (-8, 10, -5), "Neck": (14, -12, 4), "RightHip": (88, 0, 12), "RightKnee": (-26, 0, 0), "RightAnkle": (16, 0, 0),
+            "LeftHip": (-26, 0, -10), "LeftKnee": (-88, 0, 0), "LeftAnkle": (-34, 0, 0)}
+    pos = q.chao(0.250, 7.9, 1.25)
+    yaw, tomba = q.encara(pos, 8), (0, -9)
+    pose = maos(pose, tuple(pos), yaw, tomba, q.lugar(0.092, 0.600, 7.5), q.lugar(0.372, 0.500, 8.3), cot_d=(0.6, -1.0, 0.0))
+    a = bloco.ladrao(pose, olha=(0.1, 0), boca="riso")
     a.poe(tuple(pos), yaw, tomba=tomba)
-    saco(a, q, 1.4, (-0.50, -0.80, -0.25), lado="Left", vira=-14, corda=False)
-    mao = a.ponto("RightHand", (0, -0.05, -0.1))
-    diamante(Matrix.Translation(mao) @ giro(-12, 25, 10), 0.72)
-    mapa.lampada(tuple(mao + Vector((0, 1.2, -0.9))), 260, (120, 214, 255), 0.4)
-    voa = bloco.notas([(q.lugar(0.60, 0.30, 9.5), (25, 200, 30), 0.9, 0.35, 1.0, 1), (q.lugar(0.70, 0.16, 8.0), (-30, 150, 10), 0.9, 0.35, 1.0, 2),
-                       (q.lugar(0.57, 0.12, 12), (-55, 170, -20), 0.9, 0.35, 1.0, 3), (q.lugar(0.93, 0.27, 7.5), (15, 215, -28), 0.9, 0.35, 1.0, 4),
-                       (q.lugar(0.055, 0.80, 7.0), (20, 160, 25), 0.9, 0.35, 1.0, 5), (q.lugar(0.80, 0.33, 14), (-20, 190, 40), 0.9, 0.35, 1.0, 6)])
-    luz_do_boneco(q, a, 420, 3000, 1.3, junto=voa)
+    saco(a, q, 1.45, (-0.66, -0.66, -0.25), lado="Left", vira=-14, corda=False)
+    mao = a.ponto("RightHand", (0, 0.02, 0))
+    diamante(Matrix.Translation(mao + Vector((0, 1.18, 0)) - q.r * 0.10) @ Matrix.Rotation(math.radians(q.encara(mao, 12)), 4, "Y") @ giro(8, 0, 9), 0.62)
+    voa = bloco.notas([(q.lugar(0.60, 0.33, 11), (25, 200, 30), 0.9, 0.35, 1.0, 1), (q.lugar(0.70, 0.17, 8.0), (-30, 150, 10), 0.9, 0.35, 1.0, 2),
+                       (q.lugar(0.50, 0.17, 10), (-55, 170, -20), 0.9, 0.35, 1.0, 3), (q.lugar(0.93, 0.27, 7.5), (15, 215, -28), 0.9, 0.35, 1.0, 4),
+                       (q.lugar(0.80, 0.36, 14), (-20, 190, 40), 0.9, 0.35, 1.0, 6)])
+    luz_do_boneco(q, a, 420, 3000, 0.9, junto=voa)
+    q.aponta(3.0, tuple(a.ponto("Head")))
+    return q
+
+
+def vidraca(claro=(255, 214, 140), fundo=(255, 142, 58), forca=1.15):
+    """Janela acesa de noite: a luz de dentro com a cortina marcando, e o vidro que espelha o céu por cima."""
+    m, t = tintas._novo("vidraca acesa")
+    p = no(t, "TexCoord").outputs["Object"]
+    pano = no(t, "TexWave", Scale=1.1, Distortion=2.0, Detail=1.0, Vector=p).outputs[1]
+    f = soma(t, (tintas._ruido(t, 0.28, 2, 0.5, p), 1.0), (pano, 0.22), -0.06)
+    f = faixa(t, f, 0.30, 0.78)
+    luz = no(t, "Emission", Color=mistura(t, f, e.lin(fundo), e.lin(claro)), Strength=faixa(t, f, 0.0, 1.0, 0.62 * forca, 1.25 * forca))
+    vidro = no(t, "BsdfPrincipled", Base_Color=(0.01, 0.01, 0.012, 1), Roughness=0.06)
+    tintas._fecha(t, no(t, "AddShader", _0=luz.outputs[0], _1=vidro.outputs[0]).outputs[0])
+    return m
+
+
+def casa(lingua="pt", tam=(1920, 1080)):
+    """Melhore a sua casa: ele em cima do monte de dinheiro, no quintal da mansão dele, com o nome aceso no telhado e o canhão da máquina de dinheiro
+    cuspindo nota."""
+    poente((-0.97, 0.13, 0.30))
+    olho = (-134.0, 2.0, 8.0)
+    q = Quadro(olho, _mira(olho, 14, 180), 60, tam)
+    malhas.prepara(["Malote", "ArcoBairro", "Casa4", "Maquina7", "Esteira9", "FonteNobre", "PosteJardim"])
+    some = limpa("Casa4", "Porta", "TravaBlindado", "TravaAco", "TravaFerro", "CaixaCorreio", "Estante", "Portao3", "PalcoEsteira")
+    m = mapa.monta("d.json", q.olho, q.mira, q.campo, tam, x=(-330, -100), z=(-150, 150), lingua=lingua, sem=some, com_lua=False)
+    molha(m["chaos"], seco=0.6, molhado=0.2)
+    mapa.modelo("Casa4", (-162, 0.1, 0), 90, 1, True, jeitos={"Vidro": vidraca()})
+    mapa.modelo("Porta", (-162.4, 3.5, 0), 90, 1, True)
+    mapa.letras(lingua, (-163.2, 17.0, 0.0), 180, 0.58)
+    mapa.sol((-0.90, 0.24, 0.42), 3.2, LARANJA, 4)
+    # o monte e ele em cima
+    pe = q.chao(0.285, 8.6)
+    alto = grana.monte(tuple(pe), 4.7, 2.3)
+    pos = Vector((pe.x, alto(pe.x, pe.z), pe.z))
+    yaw, tomba = q.encara(pos, 10), (3, 0)
+    pose = {"Waist": (5, 8, 0), "Neck": (-2, -10, 5), "RightHip": (58, 0, 14), "RightKnee": (-66, 0, 0), "RightAnkle": (8, 0, 0),
+            "LeftHip": (-4, 0, -9), "LeftKnee": (-3, 0, 0), "LeftAnkle": (4, 0, 9)}
+    w = onde(pose, tuple(pos), yaw, tomba)
+    pose = maos(pose, tuple(pos), yaw, tomba, q.lugar(0.135, 0.79, 7.4), w @ Vector((-1.22, 2.55, -0.35)), cot_d=(1, -0.6, 0.2), cot_e=(-1.0, 0.2, 0.7))
+    a = bloco.ladrao(pose, olha=(0.2, 0), boca="riso")
+    a.poe(tuple(pos), yaw, tomba=tomba)
+    leque = grana.leque(a.ponto("RightHand", (0, 0.0, 0)), q.r, q.u, 6, 84, 98)
+    luz_do_boneco(q, a, 420, 3000, 0, lado=1, junto=leque)
+    q.aponta(2.5, tuple(a.ponto("Head")))
+    return q
+
+
+def natal(lingua="pt", tam=(1920, 1080)):
+    """O Natal: a praça com neve, a árvore acesa, e o ladrão de gorro vermelho saindo de fininho com o saco de presentes, na frente do letreiro."""
+    olho = (-31.0, 2.2, 30.0)
+    q = Quadro(olho, _mira(olho, 14.5, -20), 56, tam)
+    poente((0.93, 0.13, -0.35))
+    malhas.prepara(mapa.CHEIAS + ["Malote", "ArvoreNatal", "VaralNatal"])
+    fora = (-17, -10.5, 29.5)
+    limpo = limpa("LadraoNoel", "BonecoNeve", "LetreiroPastelaria", "VaralNatal", "BengalaDoce", "BaraoToucinho")
+
+    def some(x, y, z, nome):
+        return limpo(x, y, z, nome) or (nome == "PosteJardim" and math.hypot(x - olho[0], z - olho[2]) < 12)
+
+    arq = "n_en.json" if lingua == "en" else "n.json"
+    m = mapa.monta(arq, q.olho, q.mira, q.campo, tam, x=(-60, 1100), z=(-230, 230), lingua=lingua, sem=some, arco={"sem": mapa.SO_NOME, "move": fora})
+    mapa.luz_do_letreiro(m, move=fora)
+    mapa.sol((0.80, 0.20, -0.50), 3.0, LARANJA, 4)
+    pos = q.chao(0.205, 8.0, 0.42)
+    anda = (q.olho - pos).normalized()
+    lado = Vector((-anda.z, 0, anda.x)).normalized()
+    passos = []
+    for k in range(1, 12):  # as pisadas dele, vindo da árvore
+        p = pos - Vector((anda.x, 0, anda.z)).normalized() * (1.5 * k) + lado * (0.52 if k % 2 else -0.52) + lado * (0.03 * k * k)
+        passos.append((p.x, p.z, q.encara(p) + 180))
+    grana.nevada((-6, 0.26, 12), 74, 0.17, 0.30, [(pos.x, pos.z, q.encara(pos)), *passos], [(0, 0, 12, 0.9)])
+    pose = {"Root": (-8, 0, 2), "Waist": (-8, 6, 3), "Neck": (10, -8, -3), "RightHip": (52, 0, 6), "RightKnee": (-44, 0, 0), "RightAnkle": (-4, 0, 0),
+            "LeftHip": (-24, 0, -5), "LeftKnee": (-34, 0, 0), "LeftAnkle": (-22, 0, 0)}
+    yaw, tomba = q.encara(pos, 10), (0, -3)
+    pose = maos(pose, tuple(pos), yaw, tomba, q.lugar(0.080, 0.450, 7.0), q.lugar(0.315, 0.480, 7.4), cot_d=(0.5, -1.0, 0.3), cot_e=(-0.4, -1.0, 0.1))
+    a = bloco.ladrao(pose, olha=(0.3, 0), boca="malandro", gorro="natal")
+    a.poe(tuple(pos), yaw, tomba=tomba)
+    saco(a, q, 1.75, (-0.50, -0.80, -0.30), lado="Left", vira=-14, corda=False, pano=("B3202C", "7A1420"), cifrao="FFC83D")
+    mao = a.ponto("RightHand", (0, 0.02, 0)) + Vector((0, 0.42, 0))
+    caixas = grana.presente(Matrix.Translation(mao) @ Matrix.Rotation(math.radians(q.encara(mao, 28)), 4, "Y") @ giro(0, 0, 6), 1.25, 1.05, 1.25)
+    for x, fundo, k, cor, fita, y in ((0.47, 12.5, 1.5, "2BA24C", "FFF4E4", 20), (0.56, 17.0, 1.7, "8A5BE0", "FFC83D", -30),
+                                      (0.40, 19.0, 1.9, "E8303E", "FFF4E4", 45)):
+        p = q.chao(x, fundo, 0.44)
+        caixas += grana.presente(Matrix.Translation(p) @ Matrix.Rotation(math.radians(y), 4, "Y") @ giro(6, 0, -5), k, k * 0.85, k, cor, fita)
+    grana.flocos(q, 420)
+    luz_do_boneco(q, a, 400, 2600, 0, lado=-1, junto=caixas[:12])
     q.aponta(3.0, tuple(a.ponto("Head")))
     return q
 

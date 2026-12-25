@@ -200,8 +200,18 @@ def _remenda(lp, letras):
     for k, f in novos.items():
         setattr(lp, k, f)
 
+    class Grupos(dict):
+        """Os móveis das casas procuram a malha só por (cor, material): acham a última posta nessa cor."""
+        def __missing__(self, k):
+            achou = next((q for q in reversed(self) if q[:2] == k), None)
+            if achou is None:
+                raise KeyError(k)
+            return self[achou]
+
     def join(self, label, color, material, mesh, _velho=lp.Model.join):
         self.own.add(label)  # cada rótulo na malha dele, mesmo com a cor de outro
+        if not isinstance(self.groups, Grupos):
+            self.groups = Grupos(self.groups)
         return _velho(self, label, color, material, mesh)
 
     lp.Model.join = join

@@ -524,8 +524,56 @@ def _cabeca(a, material):
     return a.malha("cabeca", poe(v, a.m["Head"]), t, material, v, uv=_uv_rosto(v))
 
 
-def ladrao(pose, olha=(0.35, 0.0), boca="esperto", saco=None, nome="Ladrao", pontas=True):
-    """O ladrão do jogo: camisa listrada, máscara, touca de lã. saco: a matriz (no espaço do tronco) e a escala do saco; None: sem."""
+def _liga(pontos, n):
+    """n pontos na linha macia que passa por todos (Catmull-Rom)."""
+    p = np.array(pontos, float)
+    p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    out = []
+    for q in np.linspace(0, len(p) - 3 - 1e-9, n):
+        i, t = int(q), q - int(q)
+        a, b, c, d = p[i:i + 4]
+        out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return np.array(out)
+
+
+def _pelucia():
+    """A pele branca do gorro: fio curto e fofo."""
+    k = ("pelucia",)
+    if k in tintas._TINTAS:
+        return tintas._TINTAS[k]
+    m, t = tintas._novo("pelucia")
+    p = no(t, "TexCoord").outputs["Object"]
+    b = no(t, "BsdfPrincipled", Base_Color=(0.88, 0.87, 0.90, 1), Roughness=1.0, Sheen_Weight=0.8, Sheen_Roughness=0.6)
+    tufo = soma(t, (tintas._ruido(t, 9.0, 4, 0.7, p, 0.8), 1.0), (tintas._ruido(t, 38.0, 3, 0.7, p, 1.2), 0.6))
+    t.links.new(tintas._relevo(t, tufo, 0.9, 0.07), b.inputs["Normal"])
+    tintas._fecha(t, b.outputs[0])
+    tintas._TINTAS[k] = m
+    return m
+
+
+def _gorro_natal(a, cab):
+    """O gorro de Natal: a barra de pelúcia, o cone de feltro dobrando para o lado e o pompom."""
+    rng = np.random.default_rng(8)
+    fases = rng.uniform(0, 6.28, 6)
+    torta = cab @ Matrix.Translation((0, 0.30, 0)) @ giro(-8, 0, 5) @ Matrix.Translation((0, -0.30, 0))
+    rb = RAIO + 0.055
+    per = [(rb - 0.02 + 0.105 * math.cos(q), 0.39 + 0.145 * math.sin(q)) for q in np.linspace(-math.pi / 2, math.pi * 1.5, 26)]
+    v, t = revolve(per, 220, lambda ang, i: 1 + 0.010 * sum(math.sin((7 + 5 * j) * ang + f + 9 * i) for j, f in enumerate(fases)) / 2)
+    a.malha("barra do gorro", poe(v, torta), t, _pelucia(), v)
+    meio = _liga([(0, 0.36, 0), (0, 0.60, 0.02), (-0.03, 0.84, 0.05), (-0.13, 1.04, 0.09), (-0.32, 1.15, 0.13), (-0.54, 1.10, 0.17), (-0.72, 0.93, 0.19),
+                  (-0.80, 0.72, 0.19)], 70)
+    grosso = np.interp(np.linspace(0, 1, 70), [0, .14, .28, .43, .57, .71, .86, 1], [rb - 0.02, rb - 0.035, 0.52, 0.40, 0.30, 0.225, 0.155, 0.10])
+    dobra_ = 1 + 0.030 * np.sin(np.linspace(0, 1, 70) * 34) * np.linspace(0.2, 1, 70)
+    v, t = rolo(meio, list(grosso * dobra_), 72)
+    a.malha("gorro", poe(v, torta), t, _pano("feltro", "C9242E", trama=44.0, forca=0.20, aspereza=0.95, brilho=0.55), v)
+    v, t = revolve([(0.21 * math.sin(q) + 1e-4, -0.21 * math.cos(q)) for q in np.linspace(0, math.pi, 26)], 60)
+    v = v * (1 + 0.05 * np.sin(v[:, :1] * 31 + 1) * np.sin(v[:, 1:2] * 29) * np.cos(v[:, 2:] * 33)) + (-0.82, 0.55, 0.19)
+    a.malha("pompom", poe(v, torta), t, _pelucia(), v)
+
+
+def ladrao(pose, olha=(0.35, 0.0), boca="esperto", saco=None, nome="Ladrao", pontas=True, gorro="touca"):
+    """O ladrão do jogo: camisa listrada, máscara, touca de lã (gorro="natal": o gorro vermelho). saco: a matriz (no espaço do tronco) e a escala do saco;
+    None: sem."""
     lista = (MARINHO, 0.52, 0.48, -0.11)
     tricot = dict(trama=17.0, forca=0.35, brilho=0.35)
     camisa = _pano("camisa listrada", CREME, lista, **tricot)
@@ -554,6 +602,9 @@ def ladrao(pose, olha=(0.35, 0.0), boca="esperto", saco=None, nome="Ladrao", pon
             pts = [(dx * q + 0.05 * math.sin(6 * q + k), 0.085 + dy * q + 0.10 * math.sin(5.5 * q + 1.7 * k), r + 0.06 + dz * q) for q in np.linspace(0, 1, 18)]
             vv, tt = rolo(pts, [0.05 + 0.10 * min(1, 2.5 * q) for q in np.linspace(0, 1, 18)], 14, False, 0.16)
             a.malha("ponta", poe(vv, cab), tt, panop, vv)
+    if gorro == "natal":
+        _gorro_natal(a, cab)
+        return a
     # a touca: a barra dobrada, canelada, e o gorro por cima caindo para trás
     la, lb = _la(MARINHO, "touca"), _la("323964", "barra da touca")
     gomo = 44
@@ -621,20 +672,20 @@ def _saco_malha(semente=5, n=264):
     return v, t, np.clip(g * 0.8 + 0.2, 0, 1) * sobe
 
 
-def saco_cheio(a, m, k=1.5, corda=True):
+def saco_cheio(a, m, k=1.5, corda=True, pano=("BE9159", "8C5B39"), cifrao="23B455"):
     """O saco de dinheiro no lugar m (no espaço do boneco): o pano franzido daqui, a corda, as notas e o cifrão do modelo do jogo. corda=False: a mão
-    fecha o gargalo inteiro (as voltas da corda e as notas furariam a mão)."""
+    fecha o gargalo inteiro (as voltas da corda e as notas furariam a mão). pano: a cor da estopa e a do remendo."""
     v, t, prega = _saco_malha()
-    a.malha("saco", poe(v * k, m), t, saco_mat(), v, prega=prega, quina=80)
+    a.malha("saco", poe(v * k, m), t, saco_mat(*pano), v, prega=prega, quina=80)
     o = mapa.modelo("Malote", escala=(k, k, k * FUNDURA / (0.9 / 1.4)), cheia=True, sem=("Bag",) if corda else ("Bag", "Rope", "Bill", "BillBand"),
-                    cores={"Sign": "23B455", "Bill": "6CD064"})
+                    cores={"Sign": cifrao, "Bill": "6CD064"})
     a.saco = a.junta_modelo(o, m)
     return o
 
 
-def saco_mat():
+def saco_mat(pano="BE9159", retalho="8C5B39"):
     """Estopa: a trama grossa, o fundo da prega mais escuro, a barriga encardida e um remendo costurado à mão."""
-    k = ("saco",)
+    k = ("saco", pano, retalho)
     if k in tintas._TINTAS:
         return tintas._TINTAS[k]
     m, t = tintas._novo("saco")
@@ -655,7 +706,7 @@ def saco_mat():
     ponto = conta(t, "MULTIPLY", ponto, frente)
     mancha = tintas._ruido(t, 2.2, 4, 0.6, rep)
     prega = tintas._atributo(t, "prega").outputs["Fac"]
-    cor = mistura(t, remendo, e.lin(e.hexa("BE9159")), e.lin(e.hexa("8C5B39")))
+    cor = mistura(t, remendo, e.lin(e.hexa(pano)), e.lin(e.hexa(retalho)))
     cor = mistura(t, ponto, cor, e.lin(e.hexa("EBDDBE")))
     tom = soma(t, 0.80, (mancha, 0.36), (prega, -0.34))
     t.links.new(no(t, "VectorMath", "SCALE", _0=cor, Scale=tom).outputs[0], b.inputs["Base Color"])
