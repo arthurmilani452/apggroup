@@ -95,6 +95,23 @@ return function(t)
 	t.eq(goal .. ":" .. left, "25:4", "faltam 4")
 	goal, left = Rules.Next(450)
 	t.eq(tostring(goal) .. ":" .. left, "nil:0", "o baú inteiro")
+	-- o próximo baú na linha do PRÓXIMO PRÊMIO: o que falta para ELA, no passo dela, e nunca pressa inventada
+	local function line(points, mine, took, zone)
+		local p = Rules.Prize({ Points = points, Mine = mine, Took = took }, zone or 2, 60)
+		return if p then ("%s %s %d %d/%d %ds"):format(p.Id, p.Key, p.N, p.Have, p.Need, p.Seconds) else "nada"
+	end
+	t.eq(Rules.Prize(nil, 2, 60), nil, "antes do estado chegar")
+	t.eq(Rules.Prize({ Need = 0, Left = 5 }, 2, 60), nil, "sem bando")
+	t.eq(line(0, 0, 0), "BauQuadrilha1 GANG_LEFT 25 0/25 780s", "13 voltas de 2 pontos")
+	t.eq(line(21, 9, 0), "BauQuadrilha1 GANG_LEFT 4 21/25 120s", "faltam 4")
+	t.eq(line(24, 9, 0, 5), "BauQuadrilha1 GANG_LEFT_ONE 1 24/25 60s", "falta 1: uma volta")
+	t.eq(line(118, 46, 2, 5), "BauQuadrilha3 GANG_LEFT 32 48/80 420s", "a barra vai de um baú ao outro")
+	t.eq(line(23, 1, 0), "BauQuadrilha1 GANG_LEFT 4 21/25 120s", "faltam 2 do bando, mas 4 dela: vale o que falta para ela")
+	t.eq(line(30, 2, 0), "BauQuadrilha1 GANG_LEFT 3 2/5 120s", "já abriu para o bando e só espera os pontos dela")
+	t.eq(line(30, 5, 1), "BauQuadrilha2 GANG_LEFT 40 5/45 1200s", "recebeu: o próximo")
+	t.eq(line(460, 1, 0), "BauQuadrilha1 GANG_LEFT 4 1/5 120s", "os cinco abertos, e ela ainda não ganhou nenhum")
+	t.eq(line(460, 80, 5), "nada", "os cinco já são dela")
+	t.eq(line(0, 0, 0, 0), "BauQuadrilha1 GANG_LEFT 25 0/25 1500s", "zona torta conta 1 ponto por volta")
 	local minutes = { 3, 5, 8, 12, 20 }
 	for level, n in minutes do
 		t.eq(Rules.Money(level, 100, 1), n * 60 * 100, "minutos da máquina no baú " .. level)

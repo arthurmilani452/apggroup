@@ -2,7 +2,8 @@
 	GangPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A QUADRILHA na tela: a terceira aba do mural dos GOLPES (montar o bando, ou o bando com os 6 lugares e o baú da semana), o cartãozinho de convite e
 	os avisos dela. Só mostra e pede (Remotes.Gangs): quem decide tudo é o Game/Gangs. As cenas são do GangFX.
-	  GangPanel.Start({ Host, Order })         liga: Host = a coluna dos avisos; Order() = o próximo lugar nela
+	  GangPanel.Start({ Host, Order })         liga: Host = a coluna dos avisos; Order() = o próximo lugar nela. Com a linha do PRÓXIMO PRÊMIO no jogo
+	                                           (NextPrize), o próximo baú entra nela sozinho
 	  GangPanel.Mount(open)                    desenha a página dentro do mural (PhonePanel.Pages.Gang)
 	  GangPanel.State()                        o último estado do servidor, ou nil
 	  GangPanel.Card(notice)                   o cartão de convite; notice = { Id, Name, Look, Members, Life }
@@ -15,9 +16,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local GangRules = require(Shared:WaitForChild("GangRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local GangBadge = require(script.Parent:WaitForChild("GangBadge"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -654,6 +657,19 @@ function GangPanel.Start(deps: { Host: GuiObject, Order: () -> number })
 		end,
 	}
 	ask(nil, "State")
+	task.spawn(function() -- a linha do PRÓXIMO PRÊMIO, no jogo que tem: o próximo baú entra na fila com os outros prêmios
+		local line = script.Parent:WaitForChild("NextPrize", 10)
+		if not line then
+			return
+		end
+		(require(line) :: any).Source("BauQuadrilha", function(x)
+			local prize = GangRules.Prize(state, MissionRules.Zone(x.Snapshot.Weapons), x.Pace.Trip)
+			if prize and (AssetIds[prize.Icon] or "") == "" then
+				prize.Icon = "presente" -- a figura do baú ainda não foi enviada
+			end
+			return prize
+		end)
+	end)
 end
 
 return GangPanel

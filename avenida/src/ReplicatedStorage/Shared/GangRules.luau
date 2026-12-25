@@ -20,6 +20,7 @@
 	  GangRules.Heal(mine, userId, ficha)     - o save e a ficha contam os mesmos pontos: vale o maior. true = falta gravar o do save na ficha
 	  GangRules.Collect(mine, userId, ficha, now) - os baús a pagar agora (cada nível uma vez), com o save já na semana certa
 	  GangRules.Place(rows, id, pontos)       - (o lugar no placar) ou (nil, quantos pontos faltam para entrar)
+	  GangRules.Prize(estado, zona, volta)    - o próximo baú como um prêmio da linha do PRÓXIMO PRÊMIO (NextRules), ou nil
 ]]
 
 local Config = require(script.Parent.Config)
@@ -158,6 +159,31 @@ function GangRules.Next(points: number): (number?, number)
 		return nil, 0
 	end
 	return chest.Points, chest.Points - points
+end
+
+-- O próximo baú para a linha do PRÓXIMO PRÊMIO. `state` = o Gangs.State; `zone` = a loja mais longe que a arma dela encara; `trip` = os segundos de uma
+-- volta dela. Conta só com ela: os amigos fazem o baú chegar antes, nunca depois. O baú se abre sozinho: aqui nunca tem Ready
+function GangRules.Prize(state: any, zone: number, trip: number): any?
+	local points = if type(state) == "table" then tonumber(state.Points) else nil
+	if not points then
+		return nil -- sem bando, ou a ficha ainda não chegou
+	end
+	local open, took = GangRules.Level(points), whole(state.Took)
+	local mine = C.MinPoints - whole(state.Mine) -- os pontos que ainda faltam dela mesma: antes deles, nenhum baú é dela
+	local level, need, left
+	if mine > 0 and open > took then -- já abriu para o bando e só espera por ela
+		level, need, left = took + 1, C.MinPoints, mine
+	elseif C.Chest[open + 1] then
+		local from = if open > 0 then C.Chest[open].Points else 0
+		level, need = open + 1, C.Chest[open + 1].Points - from
+		left = math.max(from + need - points, mine)
+	else
+		return nil -- os cinco já são dela
+	end
+	return {
+		Id = "BauQuadrilha" .. level, Icon = "BauQuadrilha", Color = "Action", Key = if left == 1 then "GANG_LEFT_ONE" else "GANG_LEFT", N = left,
+		Have = math.max(0, need - left), Need = need, Seconds = math.ceil(left / math.max(1, GangRules.Points("Shop", zone))) * trip,
+	}
 end
 
 -- o caixa da loja grande de cada zona: o piso de quem ainda tem a máquina pequena (a mesma conta das malas)
