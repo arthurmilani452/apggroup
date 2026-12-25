@@ -55480,5 +55480,1071 @@
   },
   "drawn": 824,
   "script": "SalaPadaria.py"
+ },
+ {
+  "name": "CabineAbacaxi",
+  "triangles": 518,
+  "limit": 640,
+  "parts": [
+   "Cabine_2CB0A0",
+   "Cabine_3A9E4A",
+   "Cabine_5CBE56",
+   "Cabine_CE7624",
+   "Cabine_F6B230",
+   "Cabine_FCF6E8",
+   "Cabine_FF6F5A",
+   "Cabine_FFBE3C",
+   "Cabine_FFE87A",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Cabine_2CB0A0": [
+    0.0,
+    -0.82,
+    0.036
+   ],
+   "Cabine_3A9E4A": [
+    0.0,
+    0.255,
+    0.0
+   ],
+   "Cabine_5CBE56": [
+    0.0,
+    0.75,
+    -0.05
+   ],
+   "Cabine_CE7624": [
+    0.054,
+    -4.071,
+    0.537
+   ],
+   "Cabine_F6B230": [
+    0.0,
+    -3.972,
+    0.374
+   ],
+   "Cabine_FCF6E8": [
+    -0.013,
+    -2.175,
+    0.05
+   ],
+   "Cabine_FF6F5A": [
+    0.033,
+    -5.164,
+    0.237
+   ],
+   "Cabine_FFBE3C": [
+    0.0,
+    -0.82,
+    -0.036
+   ],
+   "Cabine_FFE87A": [
+    0.0,
+    -3.647,
+    0.129
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.72,
+   -6.149,
+   -2.452
+  ],
+  "max": [
+   2.72,
+   1.6,
+   2.885
+  ],
+  "center": [
+   0.0,
+   -2.274,
+   0.216
+  ],
+  "size": [
+   5.44,
+   7.749,
+   5.337
+  ],
+  "longest": 7.749,
+  "pivot": true,
+  "spin_axes": {
+   "Cabine": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 527,
+  "script": "RodaFrutas.py"
+ },
+ {
+  "name": "CabineCaju",
+  "triangles": 496,
+  "limit": 640,
+  "parts": [
+   "Cabine_3CB078",
+   "Cabine_3EA04E",
+   "Cabine_785642",
+   "Cabine_805634",
+   "Cabine_EC3A28",
+   "Cabine_FA542C",
+   "Cabine_FCF6E8",
+   "Cabine_FF842C",
+   "Cabine_FFCE50",
+   "Cabine_FFD678",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Cabine_3CB078": [
+    0.033,
+    -5.164,
+    0.237
+   ],
+   "Cabine_3EA04E": [
+    -0.075,
+    0.594,
+    -0.004
+   ],
+   "Cabine_785642": [
+    0.037,
+    -5.504,
+    -0.877
+   ],
+   "Cabine_805634": [
+    0.104,
+    0.214,
+    0.0
+   ],
+   "Cabine_EC3A28": [
+    0.0,
+    -3.769,
+    0.179
+   ],
+   "Cabine_FA542C": [
+    0.0,
+    -0.82,
+    -0.036
+   ],
+   "Cabine_FCF6E8": [
+    -0.013,
+    -2.175,
+    0.05
+   ],
+   "Cabine_FF842C": [
+    0.0,
+    -3.711,
+    0.17
+   ],
+   "Cabine_FFCE50": [
+    0.0,
+    -0.82,
+    0.036
+   ],
+   "Cabine_FFD678": [
+    0.0,
+    -3.624,
+    0.109
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.72,
+   -6.3,
+   -2.452
+  ],
+  "max": [
+   2.72,
+   1.066,
+   2.452
+  ],
+  "center": [
+   0.0,
+   -2.617,
+   0.0
+  ],
+  "size": [
+   5.44,
+   7.366,
+   4.905
+  ],
+  "longest": 7.366,
+  "pivot": true,
+  "spin_axes": {
+   "Cabine": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 519,
+  "script": "RodaFrutas.py"
+ },
+ {
+  "name": "CabineCoco",
+  "triangles": 453,
+  "limit": 640,
+  "parts": [
+   "Cabine_60361E",
+   "Cabine_8C542E",
+   "Cabine_FCF6E8",
+   "Cabine_FF6FA0",
+   "Cabine_FFFCF2",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Cabine_60361E": [
+    0.049,
+    -5.134,
+    0.298
+   ],
+   "Cabine_8C542E": [
+    0.0,
+    -3.931,
+    0.357
+   ],
+   "Cabine_FCF6E8": [
+    0.0,
+    -1.791,
+    0.036
+   ],
+   "Cabine_FF6FA0": [
+    0.0,
+    -2.624,
+    -0.036
+   ],
+   "Cabine_FFFCF2": [
+    0.0,
+    -3.624,
+    0.109
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.72,
+   -6.044,
+   -2.452
+  ],
+  "max": [
+   2.72,
+   0.32,
+   2.656
+  ],
+  "center": [
+   0.0,
+   -2.862,
+   0.102
+  ],
+  "size": [
+   5.44,
+   6.364,
+   5.108
+  ],
+  "longest": 6.364,
+  "pivot": true,
+  "spin_axes": {
+   "Cabine": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 468,
+  "script": "RodaFrutas.py"
+ },
+ {
+  "name": "CabineLimao",
+  "triangles": 459,
+  "limit": 640,
+  "parts": [
+   "Cabine_7EC834",
+   "Cabine_BEE45C",
+   "Cabine_F4FCD2",
+   "Cabine_FCF6E8",
+   "Cabine_FFD646",
+   "Cabine_FFF078",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Cabine_7EC834": [
+    0.0,
+    -2.811,
+    0.084
+   ],
+   "Cabine_BEE45C": [
+    0.055,
+    -3.747,
+    0.644
+   ],
+   "Cabine_F4FCD2": [
+    0.0,
+    -3.629,
+    0.116
+   ],
+   "Cabine_FCF6E8": [
+    -0.013,
+    -2.175,
+    0.05
+   ],
+   "Cabine_FFD646": [
+    0.033,
+    -5.164,
+    0.237
+   ],
+   "Cabine_FFF078": [
+    0.0,
+    -0.82,
+    0.036
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.995,
+   -5.941,
+   -2.452
+  ],
+  "max": [
+   2.995,
+   0.32,
+   2.62
+  ],
+  "center": [
+   0.0,
+   -2.811,
+   0.084
+  ],
+  "size": [
+   5.99,
+   6.261,
+   5.073
+  ],
+  "longest": 6.261,
+  "pivot": true,
+  "spin_axes": {
+   "Cabine": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 471,
+  "script": "RodaFrutas.py"
+ },
+ {
+  "name": "CabineManga",
+  "triangles": 456,
+  "limit": 640,
+  "parts": [
+   "Cabine_3EA04E",
+   "Cabine_785ADC",
+   "Cabine_805634",
+   "Cabine_F0604E",
+   "Cabine_FCF6E8",
+   "Cabine_FF9236",
+   "Cabine_FF9628",
+   "Cabine_FFBE30",
+   "Cabine_FFDC68",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Cabine_3EA04E": [
+    -0.075,
+    0.594,
+    -0.004
+   ],
+   "Cabine_785ADC": [
+    0.033,
+    -5.164,
+    0.237
+   ],
+   "Cabine_805634": [
+    0.104,
+    0.214,
+    0.0
+   ],
+   "Cabine_F0604E": [
+    -0.829,
+    -5.335,
+    -0.481
+   ],
+   "Cabine_FCF6E8": [
+    0.0,
+    -1.791,
+    0.036
+   ],
+   "Cabine_FF9236": [
+    0.124,
+    -4.979,
+    -0.478
+   ],
+   "Cabine_FF9628": [
+    0.0,
+    -0.82,
+    -0.036
+   ],
+   "Cabine_FFBE30": [
+    0.0,
+    -3.945,
+    0.362
+   ],
+   "Cabine_FFDC68": [
+    0.0,
+    -3.634,
+    0.123
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.805,
+   -5.957,
+   -2.452
+  ],
+  "max": [
+   2.805,
+   1.066,
+   2.585
+  ],
+  "center": [
+   0.0,
+   -2.446,
+   0.066
+  ],
+  "size": [
+   5.61,
+   7.023,
+   5.037
+  ],
+  "longest": 7.023,
+  "pivot": true,
+  "spin_axes": {
+   "Cabine": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 490,
+  "script": "RodaFrutas.py"
+ },
+ {
+  "name": "CabineMelancia",
+  "triangles": 544,
+  "limit": 640,
+  "parts": [
+   "Cabine_1C703A",
+   "Cabine_3C1C20",
+   "Cabine_4AB24E",
+   "Cabine_E2F4C4",
+   "Cabine_F44854",
+   "Cabine_FCF6E8",
+   "Cabine_FFF0D6",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Cabine_1C703A": [
+    0.0,
+    -3.929,
+    0.482
+   ],
+   "Cabine_3C1C20": [
+    0.017,
+    -2.625,
+    1.712
+   ],
+   "Cabine_4AB24E": [
+    0.0,
+    -3.938,
+    0.359
+   ],
+   "Cabine_E2F4C4": [
+    0.0,
+    -3.323,
+    0.049
+   ],
+   "Cabine_F44854": [
+    0.0,
+    -2.502,
+    -0.036
+   ],
+   "Cabine_FCF6E8": [
+    0.0,
+    -1.791,
+    0.036
+   ],
+   "Cabine_FFF0D6": [
+    0.033,
+    -5.164,
+    0.237
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.72,
+   -5.941,
+   -2.452
+  ],
+  "max": [
+   2.72,
+   0.32,
+   2.689
+  ],
+  "center": [
+   0.0,
+   -2.811,
+   0.118
+  ],
+  "size": [
+   5.44,
+   6.261,
+   5.141
+  ],
+  "longest": 6.261,
+  "pivot": true,
+  "spin_axes": {
+   "Cabine": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 568,
+  "script": "RodaFrutas.py"
+ },
+ {
+  "name": "GuardaSolVoo",
+  "triangles": 427,
+  "limit": 600,
+  "parts": [
+   "Cabo_CE8C50_Wood",
+   "Pano_F66242",
+   "Pano_FCF6E8",
+   "Pivot",
+   "Ponta_FFC83D"
+  ],
+  "part_centers": {
+   "Cabo_CE8C50_Wood": [
+    0.003,
+    1.595,
+    0.0
+   ],
+   "Pano_F66242": [
+    0.0,
+    3.435,
+    0.0
+   ],
+   "Pano_FCF6E8": [
+    0.0,
+    3.435,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Ponta_FFC83D": [
+    0.0,
+    3.32,
+    0.0
+   ]
+  },
+  "min": [
+   -3.3,
+   -1.24,
+   -3.3
+  ],
+  "max": [
+   3.3,
+   4.76,
+   3.3
+  ],
+  "center": [
+   0.0,
+   1.76,
+   0.0
+  ],
+  "size": [
+   6.6,
+   6.0,
+   6.6
+  ],
+  "longest": 6.6,
+  "pivot": true,
+  "drawn": 464,
+  "script": "RodaFrutas.py"
+ },
+ {
+  "name": "RodaBase",
+  "triangles": 2511,
+  "limit": 3000,
+  "parts": [
+   "Chinelo_60BE52",
+   "Chinelo_F66242",
+   "Chinelo_FF6FA0",
+   "Chinelo_FFC83D",
+   "Corda_ECD096",
+   "Enfeite_4AB24E",
+   "Enfeite_7EC834",
+   "Enfeite_DCF496",
+   "Enfeite_F44854",
+   "Lampada_FFD668",
+   "Luva_FCF6E8",
+   "Mancal_167E86",
+   "Perna_20ACAA",
+   "Pivot",
+   "Regua_22242C",
+   "Tabua_965E36_Wood",
+   "Tabua_CE8C50_Wood",
+   "Tabua_F0BC76_Wood"
+  ],
+  "part_centers": {
+   "Chinelo_60BE52": [
+    11.07,
+    0.24,
+    -5.501
+   ],
+   "Chinelo_F66242": [
+    -0.09,
+    4.571,
+    -2.11
+   ],
+   "Chinelo_FF6FA0": [
+    -11.07,
+    0.24,
+    -5.501
+   ],
+   "Chinelo_FFC83D": [
+    5.753,
+    12.19,
+    -0.151
+   ],
+   "Corda_ECD096": [
+    0.0,
+    3.06,
+    -6.706
+   ],
+   "Enfeite_4AB24E": [
+    -2.5,
+    9.826,
+    -9.3
+   ],
+   "Enfeite_7EC834": [
+    2.5,
+    9.826,
+    -9.3
+   ],
+   "Enfeite_DCF496": [
+    2.504,
+    9.76,
+    -9.3
+   ],
+   "Enfeite_F44854": [
+    -2.504,
+    9.76,
+    -9.3
+   ],
+   "Lampada_FFD668": [
+    0.026,
+    9.838,
+    -9.05
+   ],
+   "Luva_FCF6E8": [
+    -0.656,
+    7.263,
+    -2.665
+   ],
+   "Mancal_167E86": [
+    0.0,
+    23.6,
+    0.0
+   ],
+   "Perna_20ACAA": [
+    0.0,
+    11.924,
+    -2.394
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Regua_22242C": [
+    -7.613,
+    3.06,
+    -10.451
+   ],
+   "Tabua_965E36_Wood": [
+    0.0,
+    4.7,
+    -7.151
+   ],
+   "Tabua_CE8C50_Wood": [
+    0.0,
+    4.79,
+    -8.091
+   ],
+   "Tabua_F0BC76_Wood": [
+    0.0,
+    1.72,
+    -7.145
+   ]
+  },
+  "min": [
+   -12.418,
+   -0.06,
+   -11.455
+  ],
+  "max": [
+   12.418,
+   24.931,
+   6.774
+  ],
+  "center": [
+   0.0,
+   12.436,
+   -2.341
+  ],
+  "size": [
+   24.835,
+   24.991,
+   18.229
+  ],
+  "longest": 24.991,
+  "pivot": true,
+  "drawn": 2682,
+  "script": "RodaFrutas.py"
+ },
+ {
+  "name": "RodaFrutas",
+  "triangles": 4921,
+  "limit": 5600,
+  "parts": [
+   "Lampada_FFD668",
+   "Pivot",
+   "Roda_CE8C50_Wood",
+   "Roda_F0BC76_Wood",
+   "Roda_F66242",
+   "Roda_FCF6E8",
+   "Roda_FF8C24",
+   "Roda_FFB646",
+   "Roda_FFC83D_Metal"
+  ],
+  "part_centers": {
+   "Lampada_FFD668": [
+    0.0,
+    23.6,
+    -0.49
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Roda_CE8C50_Wood": [
+    0.0,
+    23.6,
+    -0.094
+   ],
+   "Roda_F0BC76_Wood": [
+    0.0,
+    23.6,
+    0.0
+   ],
+   "Roda_F66242": [
+    0.022,
+    23.6,
+    -3.19
+   ],
+   "Roda_FCF6E8": [
+    0.0,
+    23.6,
+    0.0
+   ],
+   "Roda_FF8C24": [
+    0.0,
+    23.6,
+    0.0
+   ],
+   "Roda_FFB646": [
+    0.0,
+    23.6,
+    0.0
+   ],
+   "Roda_FFC83D_Metal": [
+    0.0,
+    23.6,
+    0.0
+   ]
+  },
+  "min": [
+   -17.077,
+   -0.05,
+   -3.64
+  ],
+  "max": [
+   17.12,
+   40.709,
+   3.61
+  ],
+  "center": [
+   0.022,
+   20.33,
+   -0.015
+  ],
+  "size": [
+   34.197,
+   40.759,
+   7.25
+  ],
+  "longest": 40.759,
+  "pivot": true,
+  "spin_axes": {
+   "Lampada": {
+    "point": [
+     0.0,
+     23.6,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Roda": {
+    "point": [
+     0.0,
+     23.6,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 5316,
+  "script": "RodaFrutas.py"
+ },
+ {
+  "name": "SiriRoda",
+  "triangles": 1772,
+  "limit": 2400,
+  "parts": [
+   "Alavanca_D0D6E2_Metal",
+   "Alavanca_E63030",
+   "Alavanca_FF7A4E",
+   "Barriga_FFBE8C",
+   "Boca_5C1420",
+   "Caixa_167E86",
+   "Caixa_965E36_Wood",
+   "Canudo_FF6FA0",
+   "Casco_F05436",
+   "Casco_FF7A4E",
+   "Coco_60AA4A",
+   "Dente_FFC83D_Metal",
+   "Olho_FAFAF8",
+   "Pata_CE3E2C",
+   "Pivot",
+   "Pupila_22242C",
+   "Quepe_1C3E76",
+   "Quepe_FCF6E8"
+  ],
+  "part_centers": {
+   "Alavanca_D0D6E2_Metal": [
+    -1.5,
+    0.2,
+    -0.7
+   ],
+   "Alavanca_E63030": [
+    -1.5,
+    1.7,
+    -0.93
+   ],
+   "Alavanca_FF7A4E": [
+    -1.369,
+    0.96,
+    -0.86
+   ],
+   "Barriga_FFBE8C": [
+    0.0,
+    0.98,
+    -0.24
+   ],
+   "Boca_5C1420": [
+    -0.002,
+    1.271,
+    -1.083
+   ],
+   "Caixa_167E86": [
+    -1.5,
+    -1.15,
+    -0.5
+   ],
+   "Caixa_965E36_Wood": [
+    -1.5,
+    -1.65,
+    -0.512
+   ],
+   "Canudo_FF6FA0": [
+    2.348,
+    3.11,
+    -1.222
+   ],
+   "Casco_F05436": [
+    0.0,
+    1.439,
+    0.0
+   ],
+   "Casco_FF7A4E": [
+    0.886,
+    1.78,
+    -0.318
+   ],
+   "Coco_60AA4A": [
+    2.022,
+    2.42,
+    -1.106
+   ],
+   "Dente_FFC83D_Metal": [
+    0.208,
+    2.316,
+    -0.883
+   ],
+   "Olho_FAFAF8": [
+    0.0,
+    2.42,
+    -0.515
+   ],
+   "Pata_CE3E2C": [
+    -0.001,
+    0.575,
+    0.1
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pupila_22242C": [
+    0.0,
+    2.492,
+    0.037
+   ],
+   "Quepe_1C3E76": [
+    0.148,
+    2.989,
+    0.073
+   ],
+   "Quepe_FCF6E8": [
+    0.841,
+    3.239,
+    -0.243
+   ]
+  },
+  "min": [
+   -2.058,
+   -2.2,
+   -1.637
+  ],
+  "max": [
+   2.619,
+   3.705,
+   1.104
+  ],
+  "center": [
+   0.281,
+   0.752,
+   -0.267
+  ],
+  "size": [
+   4.677,
+   5.905,
+   2.741
+  ],
+  "longest": 5.905,
+  "pivot": true,
+  "spin_axes": {
+   "Alavanca": {
+    "point": [
+     -1.5,
+     -1.05,
+     -0.5
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 2258,
+  "script": "RodaFrutas.py"
  }
 ]
