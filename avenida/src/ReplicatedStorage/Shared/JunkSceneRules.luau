@@ -5,18 +5,21 @@
 	  • lá dentro: o quadro do modelo LojaSucata (a origem no chão, no meio da sala; X de -8 a 8, o fundo em Z = -5 e a boca aberta em Z = 4).
 	O gambá tem o quadro dele (a origem entre os pés, a frente = -Z). A pose é uma lista de números (graus e studs): X, Y, Z, Yaw, Lean (para a frente),
 	Tilt (para -X), HX (olha para cima), HY (vira para -X), HZ, RX/RZ (o braço do lado +X: para a frente e para cima; para fora), LX/LZ (o outro), G (os
-	óculos: 0 = na testa, 1 = no rosto) e Tail.
+	óculos: 0 = na testa, 1 = no rosto), Tail e Fist (a joinha: de 0,5 para cima o punho fechado toma o lugar da luva).
 	  • Rules.Kind({ Calm, Ready, Still, Seen }) -> "First" | "Next" | "Still" | nil     qual cena passa; nil = a loja abre direto
 	  • Rules.Length(cena, tem porta?) -> segundos;  Rules.Times;  Rules.Beats[cena] = { { segundo, som, volume, velocidade } }
 	  • Rules.Frame(cena, t, onde) -> Frame              tudo de um instante; depois do fim, o quadro parado que fica atrás do painel
 	  • Rules.Fold(u, lado) -> graus                     a folha da porta (lado -1 = a da esquerda)
 	  • Rules.Joints(caixa, pontos?) -> Joints           as juntas, medidas nas caixas dos rótulos; pontos = os do desenho, se houver, mandam
-	  • Rules.Frames(pose, juntas) -> { [rótulo] = CFrame }
+	  • Rules.Frames(pose, juntas) -> { [rótulo] = CFrame }     "Punho" = o lugar da joinha
 	  • Rules.Gaze(ponto, cabeça) -> (graus, graus);  Rules.Chase(agora, alvo, dt, pressa) -> número       o olhar, com limite e devagar
 	  • Rules.Vendor(relógio, giro, altura, desde?, entra?) -> Pose     no mapa: respira, olha e acena para quem chegou há `desde` segundos; `entra` = os
 	    segundos desde que a pessoa foi para a porta: ele abaixa os óculos e se esconde atrás do balcão, para o susto de lá de dentro
 	  • Rules.Figure(relógio, jeito, desde, giro, altura, parado?) -> Pose     no canto do painel: "Idle", "Pick", "Bought" (joinha) e "Short" (de ombros)
 	  • Rules.Corner(tela, painel, escala) -> { W, H, X, Y }?   o lugar dele no canto do painel; nil = não cabe
+	  • Rules.Lens(caixa, juntas, tamanho) -> (câmera, lente)   a câmera desse canto: as mãos cabem inteiras em todos os jeitos
+	  • Rules.Cast(tem?) -> nome?        qual modelo faz o gambá de perto; nil = nenhum no jogo: o boneco de peças
+	  • Rules.Look.Get(nome) -> peças    o boneco de peças (Rules.Doll) e o punho da joinha (Rules.Fist), no formato do MalaLook
 ]]
 local Config = require(script.Parent.Config)
 local MalaPose = require(script.Parent.MalaPose)
@@ -38,7 +41,7 @@ export type Frame = {
 	Seller: Pose,
 	Glint: { number }, -- o brilho de cada arma da parede, da esquerda para a direita
 }
-export type Joints = { Neck: Vector3, Temple: Vector3, Down: number, Tail: Vector3, Arm: { [string]: Vector3 }, Side: { [string]: number } }
+export type Joints = { Neck: Vector3, Temple: Vector3, Down: number, Tail: Vector3, Arm: { [string]: Vector3 }, Side: { [string]: number }, Hand: Vector3 } -- Hand: a mão do lado +X
 export type Spot = { W: number, H: number, X: number, Y: number }
 type Box = (label: string) -> (Vector3?, Vector3?)
 
@@ -54,9 +57,9 @@ local WEAPONS = 6
 local EYES = {
 	{ Vector3.new(-2.9, 5.5, 13.2), Vector3.new(-1.2, 3.3, -1) },
 	{ Vector3.new(-1.5, 5.2, 11), Vector3.new(1.4, 3.4, -2) },
-	{ Vector3.new(-0.5, 5, 9.5), Vector3.new(1.7, 3.5, -2.2) },
+	{ Vector3.new(1.2, 4.75, 8.3), Vector3.new(1.85, 3.95, -2.6) },
 }
-local LENS = 50
+local LENS, CLOSE = 50, 4 -- a lente, e quanto ela fecha no gambá
 local SPOT = Vector3.new(-2.1, 0, 1.4) -- onde a pessoa fica
 local SELLER = Vector3.new(2.6, 1.2, -2.6) -- onde ele fica, em cima do caixote dele (como no mapa), virado para +Z
 local FACING = -51 -- da pessoa para ele
@@ -219,7 +222,7 @@ local function shot(kind: string, t: number, person: number, aspect: number): (C
 	local focus = mix(person + 0.7, 2.3, if kind == "First" then smooth(ramp(t, POP - 0.14, POP + 0.18)) elseif kind == "Next" then smooth(ramp(t, 0, 0.3)) else 1)
 	eye = eye:Lerp(Vector3.new(focus * 0.86, 5.2, 11.6), tall)
 	look = look:Lerp(Vector3.new(focus, 3.6, -1.6), tall)
-	return CFrame.lookAt(eye, look), LENS + 18 * tall
+	return CFrame.lookAt(eye, look), LENS + 18 * tall - CLOSE * b
 end
 
 -- as luzes do teto: pegam no tranco
@@ -233,7 +236,7 @@ end
 local function seller(kind: string, t: number): Pose
 	if kind ~= "First" then
 		local hi = if kind == "Next" then math.min(1, hump(t, 0, NEXT) * 2) else 0
-		return { Y = 0, Yaw = -10, HY = -20, HX = 4, HZ = -4 * hi, G = 0, RX = mix(30, 156, hi), RZ = mix(72, 16 + 20 * math.sin(t * 17), hi), LX = 26, LZ = 72, Tail = 14 * hi }
+		return { Y = 0, Yaw = -10, HY = -20, HX = 4, HZ = -4 * hi, G = 0, RX = mix(30, 156, hi), RZ = mix(72, 28 + 14 * math.sin(t * 17), hi), LX = 26, LZ = 72, Tail = 14 * hi }
 	end
 	local up = spring(ramp(t, POP, POP + 0.26))
 	local hand = smooth(ramp(t, 1.02, 1.18)) * (1 - smooth(ramp(t, 1.36, 1.48))) -- a mão vai aos óculos...
@@ -242,7 +245,7 @@ local function seller(kind: string, t: number): Pose
 	local bounce = hump(t, 1.42, 1.7)
 	return {
 		Y = mix(CROUCH, 0, up) + 0.16 * bounce, Yaw = -10 * up, Lean = -7 * hump(t, POP, POP + 0.4) - 4 * bounce, HY = -20 * up, HX = mix(-6, 4, open) + 14 * hump(t, 1.18, 1.5), HZ = 5 * bounce,
-		RX = mix(mix(48, 152, hand), 30, open), RZ = mix(mix(14, -14, hand), 72, open), LX = mix(48, 26, open), LZ = mix(14, 72, open), G = 1 - lift, Tail = 26 * math.sin((t - POP) * 13) * (1 - ramp(t, POP + 0.2, IN)) * up,
+		RX = mix(mix(48, 132 + 24 * lift, hand), 30, open), RZ = mix(mix(14, -8, hand), 72, open), LX = mix(48, 26, open), LZ = mix(14, 72, open), G = 1 - lift, Tail = 26 * math.sin((t - POP) * 13) * (1 - ramp(t, POP + 0.2, IN)) * up,
 	}
 end
 
@@ -306,7 +309,7 @@ function JunkSceneRules.Joints(box: Box, points: any?): Joints
 	local temple = told(points, "Temple") or face
 	local J: Joints = {
 		Neck = told(points, "Neck") or Vector3.new(face.X, (belly.Y + body.Y / 2 + face.Y - head.Y / 2) / 2, belly.Z),
-		Temple = temple, Down = 45, Tail = Vector3.new(0, 1.2, 0.6), Arm = {}, Side = {},
+		Temple = temple, Down = 45, Tail = Vector3.new(0, 1.2, 0.6), Arm = {}, Side = {}, Hand = Vector3.new(1, 1.1, 0),
 	}
 	if glass then -- da testa para o meio do rosto, um pouco abaixo
 		J.Down = math.clamp(math.deg(math.atan2(glass.Y - temple.Y, temple.Z - glass.Z)) + 8, 10, 80)
@@ -325,6 +328,9 @@ function JunkSceneRules.Joints(box: Box, points: any?): Joints
 			local side = if mid.X >= 0 then 1 else -1
 			J.Side[label] = side
 			J.Arm[label] = told(points, label) or Vector3.new(mid.X - side * (size.X / 2 - 0.25), mid.Y + size.Y / 2 - 0.28, mid.Z)
+			if side > 0 then
+				J.Hand = Vector3.new(mid.X + 0.13, mid.Y - size.Y / 2 + 0.38, mid.Z - 0.08)
+			end
 		end
 	end
 	return J
@@ -342,9 +348,80 @@ function JunkSceneRules.Frames(p: Pose, J: Joints): { [string]: CFrame }
 		local side = J.Side[label]
 		local x, z = if side > 0 then p.RX else p.LX, if side > 0 then p.RZ else p.LZ
 		moves[label] = body * about(at, turn(x, 0, side * (z or 0)))
+		if side > 0 then
+			moves.Punho = CFrame.new(moves[label] * J.Hand) * turn(0, p.Yaw, -7) -- a joinha fica sempre em pé, de frente
+		end
 	end
 	return moves
 end
+
+---------------------------------------------------------------------
+-- Quem faz o gambá, e as peças que não vêm do desenho
+---------------------------------------------------------------------
+
+-- de perto (a cena e o canto do painel): o GambaSucataPerto, mais redondo; sem ele, o do mapa; sem nenhum dos dois, nil = o boneco de peças daqui.
+-- `has(nome)` = o modelo está no jogo. No mapa quem manda é a âncora Vendor: sempre o GambaSucata, o leve
+function JunkSceneRules.Cast(has: (string) -> boolean): string?
+	return if has("GambaSucataPerto") then "GambaSucataPerto" elseif has("GambaSucata") then "GambaSucata" else nil
+end
+
+type Piece = { Label: string, Shape: string, Size: { number }, At: { number }, Turn: { number }, Color: number, Material: string? } -- o formato do MalaLook
+local FUR, NIGHT, PINK, GLOVE = 0x9A92AC, 0x33293F, 0xF79AA6, 0x2FA9A2
+
+-- a joinha: a luva do desenho é aberta; na hora da compra ela dá lugar a este punho fechado, com o polegar para cima
+local function fist(): { Piece }
+	local list: { Piece } = {}
+	local function put(at: { number }, size: { number }, tilt: number?)
+		table.insert(list, { Label = "Punho", Shape = "Ball", Size = size, At = at, Turn = { 0, 0, tilt or 0 }, Color = GLOVE })
+	end
+	put({ 0, 0, 0 }, { 0.88, 0.8, 0.7 })
+	put({ -0.12, 0.5, 0 }, { 0.3, 0.74, 0.32 }, 6)
+	put({ -0.14, 0.24, -0.06 }, { 0.42, 0.46, 0.44 })
+	for i = 0, 3 do -- os quatro dedos dobrados
+		put({ 0.03, 0.27 - 0.17 * i, -0.24 }, { 0.72 - 0.03 * i, 0.2, 0.34 })
+	end
+	return list
+end
+
+-- o boneco de peças: os mesmos rótulos, juntas e tamanho do desenho
+local function doll(): { Piece }
+	local list: { Piece } = {}
+	local function put(label: string, color: number, size: { number }, at: { number }, tilt: { number }?, shape: string?, material: string?)
+		table.insert(list, { Label = label, Shape = shape or "Ball", Size = size, At = at, Turn = tilt or { 0, 0, 0 }, Color = color, Material = material })
+	end
+	put("Corpo", FUR, { 1.7, 2.3, 1.45 }, { 0, 1.85, 0 })
+	put("Corpo", 0xFFC531, { 1.45, 1.8, 0.6 }, { 0, 1.72, -0.5 }) -- o avental e o bolso
+	put("Corpo", 0xE0901E, { 0.95, 0.5, 0.22 }, { 0, 1.5, -0.76 })
+	put("Cabeca", 0x6B627F, { 1.55, 1.5, 1.5 }, { 0, 3.65, 0 })
+	put("Cabeca", 0xFFF3E2, { 1.15, 0.95, 1.5 }, { 0, 3.4, -0.72 })
+	put("Cabeca", PINK, { 0.34, 0.3, 0.3 }, { 0, 3.55, -1.46 })
+	put("Cabeca", 0xFFCB3A, { 0.18, 0.22, 0.16 }, { 0.2, 3.1, -1.24 }) -- o dente de ouro
+	for _, s in { 1, -1 } do
+		local arm = if s > 0 then "BracoE" else "BracoD"
+		put("Corpo", 0x7A4526, { 0.62, 0.5, 0.95 }, { 0.4 * s, 0.25, -0.16 })
+		put("Corpo", 0x3D5DA8, { 0.9, 0.72, 0.72 }, { 0.38 * s, 0.75, 0.04 }, { 0, 0, 90 }, "Cylinder")
+		put("Cabeca", NIGHT, { 0.6, 0.5, 0.5 }, { 0.4 * s, 3.8, -0.56 })
+		put("Cabeca", 0xFFFFFF, { 0.3, 0.32, 0.2 }, { 0.34 * s, 3.82, -0.76 })
+		put("Cabeca", NIGHT, { 0.14, 0.17, 0.1 }, { 0.31 * s, 3.82, -0.85 })
+		put("Cabeca", NIGHT, { 0.75, 0.8, 0.25 }, { 0.85 * s, 4.3, 0.15 })
+		put("Cabeca", PINK, { 0.5, 0.55, 0.2 }, { 0.85 * s, 4.3, 0.06 })
+		put("Oculos", 0xE2A334, { 0.36, 0.8, 0.8 }, { 0.42 * s, 4.28, -0.42 }, { 55, 90, 0 }, "Cylinder", "Metal")
+		put("Oculos", 0x2E9C74, { 0.42, 0.56, 0.56 }, { 0.42 * s, 4.28, -0.42 }, { 55, 90, 0 }, "Cylinder")
+		put(arm, FUR, { 0.56, 1.3, 0.56 }, { 0.82 * s, 2.02, -0.02 }, { 8, 0, 10 * s })
+		put(arm, 0xFFEFD0, { 0.66, 0.42, 0.66 }, { 0.95 * s, 1.36, -0.12 })
+		put(arm, GLOVE, { 0.66, 0.72, 0.6 }, { s, 1.04, -0.18 })
+	end
+	put("Rabo", PINK, { 0.34, 0.95, 0.34 }, { -0.5, 0.95, 0.75 }, { 0, 0, 80 })
+	put("Rabo", PINK, { 0.32, 0.9, 0.32 }, { -1.2, 1.15, 0.75 }, { 0, 0, 55 })
+	put("Rabo", PINK, { 0.3, 0.95, 0.3 }, { -1.62, 1.85, 0.68 }, { 0, 0, 18 })
+	put("Rabo", PINK, { 0.28, 0.95, 0.28 }, { -1.8, 2.65, 0.62 }, { 0, 0, 6 })
+	return list
+end
+
+JunkSceneRules.Doll, JunkSceneRules.Fist = "GambaPecas", "GambaJoinha"
+JunkSceneRules.Look = { Get = function(name: string): { Piece }?
+	return if name == "GambaJoinha" then fist() elseif name == "GambaPecas" then doll() else nil
+end }
 
 ---------------------------------------------------------------------
 -- Vivo no mapa e no painel
@@ -375,7 +452,7 @@ function JunkSceneRules.Vendor(clock: number, yaw: number, pitch: number, since:
 	}
 	if since then
 		local w = smooth(ramp(since, 0.05, 0.28)) * (1 - smooth(ramp(since, 1.45, 1.8)))
-		p.RX, p.RZ, p.HZ = mix(p.RX, 158, w), mix(p.RZ, 12 + 20 * math.sin(since * 14), w), mix(p.HZ, -6, w)
+		p.RX, p.RZ, p.HZ = mix(p.RX, 156, w), mix(p.RZ, 27 + 14 * math.sin(since * 14), w), mix(p.HZ, -6, w)
 		p.Y += 0.06 * hump(since, 0.05, 0.4)
 	end
 	if coming then
@@ -388,6 +465,7 @@ end
 
 JunkSceneRules.Moods = { Idle = math.huge, Pick = 0.45, Bought = 1.5, Short = 1.25 } :: { [string]: number } -- quanto dura cada jeito (s)
 
+local LEAN, SHRUG = 60, 23 -- quanto o braço encostado abre; quanto o outro abre quando ele dá de ombros
 function JunkSceneRules.Figure(clock: number, mood: string, since: number, yaw: number, pitch: number, still: boolean?): Pose
 	if still then -- menos movimento: só muda de pose
 		clock, since = 0, if mood == "Idle" then 0 elseif mood == "Pick" then 9 else 0.62
@@ -395,7 +473,7 @@ function JunkSceneRules.Figure(clock: number, mood: string, since: number, yaw: 
 	local breath = if still then 0 else math.sin(clock * 1.9)
 	-- encostado: o painel fica do lado -X, com a mão na borda dele
 	local p: Pose = {
-		X = 0, Y = 0.02 + 0.02 * breath, Yaw = 14, Tilt = 4, HY = yaw - 14, HX = pitch + 1.4 * breath, HZ = 0, RX = 8 + 2 * breath, RZ = 14 + 2 * breath, LX = 24, LZ = 60 + breath, G = 0,
+		X = 0, Y = 0.02 + 0.02 * breath, Yaw = 14, Tilt = 4, HY = yaw - 14, HX = pitch + 1.4 * breath, HZ = 0, RX = 8 + 2 * breath, RZ = 14 + 2 * breath, LX = 24, LZ = LEAN + breath, G = 0,
 		Tail = if still then 0 else 10 * math.sin(clock * 1.2),
 	}
 	if mood == "Pick" then
@@ -403,13 +481,31 @@ function JunkSceneRules.Figure(clock: number, mood: string, since: number, yaw: 
 	elseif mood == "Bought" then -- joinha e um pulinho
 		local w = smooth(ramp(since, 0, 0.14)) * (1 - smooth(ramp(since, 1.2, 1.5)))
 		p.Y += if still then 0 else 0.6 * hump(since, 0.1, 0.44) + 0.25 * hump(since, 0.5, 0.76)
-		p.RX, p.RZ, p.HY, p.HX, p.Tilt, p.Yaw = mix(p.RX, 98, w), mix(p.RZ, 12, w), mix(p.HY, 0, w), mix(p.HX, 7, w), mix(p.Tilt, -3, w), mix(p.Yaw, 4, w)
+		p.RX, p.RZ, p.Fist, p.HY, p.HX, p.Tilt, p.Yaw = mix(p.RX, 100, w), mix(p.RZ, 6, w), w, mix(p.HY, 0, w), mix(p.HX, 7, w), mix(p.Tilt, -3, w), mix(p.Yaw, 4, w)
 	elseif mood == "Short" then -- de ombros: "sem dinheiro não dá"
 		local w = smooth(ramp(since, 0, 0.16)) * (1 - smooth(ramp(since, 0.95, 1.25)))
-		p.RX, p.RZ, p.LX, p.LZ = mix(p.RX, 44, w), mix(p.RZ, 50, w), mix(p.LX, 44, w), mix(p.LZ, 50, w)
+		p.RX, p.RZ, p.LX, p.LZ = mix(p.RX, 56, w), mix(p.RZ, SHRUG, w), mix(p.LX, 52, w), mix(p.LZ, 40, w)
 		p.HY, p.HX, p.HZ, p.Yaw, p.Y = mix(p.HY, if still then 0 else 9 * math.sin(since * 13), w), mix(p.HX, -5, w), 13 * w, mix(p.Yaw, 2, w), p.Y + 0.1 * w
 	end
 	return p
+end
+
+-- a câmera do canto do painel: dos óculos ao pé, com folga para o pulinho; de cada lado, até a quina da luva no jeito em que aquele braço mais abre
+-- (o do lado -X fica com a mão na borda do painel)
+function JunkSceneRules.Lens(box: Box, J: Joints, size: Vector3): (CFrame, number)
+	local far = { [-1] = size.X / 2, [1] = 1 }
+	for label, at in J.Arm do
+		local long, mid = box(label)
+		local side = J.Side[label]
+		if long and mid then
+			local a = math.rad(if side < 0 then LEAN + 1 else SHRUG)
+			local out, down = math.abs(mid.X) + long.X / 2 - math.abs(at.X), at.Y - mid.Y + long.Y / 2
+			far[side] = math.max(far[side], math.abs(at.X) + out * math.cos(a) + down * math.sin(a))
+		end
+	end
+	local tall = math.max(size.Y * 1.17, (far[-1] + far[1] + 0.1) / Config.JunkShop.Corner.Ratio)
+	local x, lens = (far[1] - far[-1]) / 2, 20
+	return CFrame.lookAt(Vector3.new(x, tall / 2 + 0.5, -tall / 2 / math.tan(math.rad(lens / 2))), Vector3.new(x, tall / 2 - 0.12, 0)), lens
 end
 
 function JunkSceneRules.Corner(viewW: number, viewH: number, panelW: number, panelH: number, scale: number): Spot?

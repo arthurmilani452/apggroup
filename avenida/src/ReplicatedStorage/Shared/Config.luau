@@ -5151,7 +5151,7 @@ Config.JunkShop = {
 	Vendor = { Range = 30, Hello = 11, Turn = 62, Up = 26, Down = 22, Rate = 5 },
 	-- no canto do painel, em pixels de referência: Free = o vão que precisa ter do lado; Lap = quanto encosta na borda; Share = da altura do painel;
 	-- Ratio = largura / altura; Foot = o pé dele, acima do pé do painel; MinPx = menor que isto na tela não vale a pena
-	Corner = { Free = 96, Lap = 12, Share = 0.56, Ratio = 0.68, Foot = 4, MinPx = 110, LowFps = 12 },
+	Corner = { Free = 96, Lap = 12, Share = 0.56, Ratio = 0.8, Foot = 4, MinPx = 110, LowFps = 12 },
 	-- a luz lá dentro: o escuro e o aceso das lâmpadas, o ar e as duas lâmpadas de verdade (com gráficos leves, nenhuma)
 	Light = { Dark = 0x2B2333, Warm = 0x9C8878, Air = 0x2A1E1C, Tint = 0xFFF4E6, Lamp = 0xFFD9A0, Power = 1.5, Range = 21, Glare = 0xFFE9C4 },
 	-- a fumacinha da porta e a poeira de quando ele pula (FX.Puff)

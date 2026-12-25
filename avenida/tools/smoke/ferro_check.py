@@ -78,15 +78,17 @@ local ok, err = xpcall(function()
 	-- os modelos em caixas: o rótulo, o tamanho e o meio de cada peça, como no desenho
 	---------------------------------------------------------------------
 	local BOXES = {
-		OnibusSucata = { { "Onibus_FFEFD0", { 15.5, 8, 7 }, { -0.85, 5, -3.45 } }, { "PortaA_FFC531", { 1.27, 6.4, 0.18 }, { -6.215, 4.15, 0.42 } }, { "PortaB_FFC531", { 1.27, 6.4, 0.18 }, { -4.885, 4.15, 0.42 } },
+		OnibusSucata = { { "Onibus_FFEFD0", { 15.5, 8, 7 }, { -0.85, 5, -3.45 } }, { "PortaA_FFC531", { 1.29, 6.34, 0.356 }, { -6.215, 4.14, 0.478 } }, { "PortaB_FFC531", { 1.29, 6.34, 0.356 }, { -4.885, 4.14, 0.478 } },
 			{ "Degrau_7C88A4_Metal", { 2.4, 0.55, 1.2 }, { -5.55, 0.275, 0.95 } } },
-		GambaSucata = { { "Corpo_8A8F9A", { 1.9, 2.7, 1.5 }, { 0, 1.5, 0 } }, { "Cabeca_E8E8EE", { 1.7, 1.6, 1.6 }, { 0, 3.7, -0.1 } }, { "Oculos_F5713C", { 1.5, 0.5, 0.5 }, { 0, 4.35, -0.72 } },
-			{ "BracoE_8A8F9A", { 0.55, 1.7, 0.55 }, { 1.15, 1.85, 0 } }, { "BracoD_8A8F9A", { 0.55, 1.7, 0.55 }, { -1.15, 1.85, 0 } }, { "Rabo_FF8FB4", { 0.4, 0.5, 1.7 }, { 0, 0.8, 1.4 } } },
+		GambaSucata = { { "Corpo_9A92AC", { 1.766, 2.98, 1.544 }, { 0, 1.49, -0.097 } }, { "Cabeca_FFF3E2", { 2.689, 2.095, 2.53 }, { 0.086, 3.708, -0.487 } }, { "Oculos_E2A334", { 1.94, 1.081, 0.944 }, { 0, 4.213, -0.394 } },
+			{ "BracoE_9A92AC", { 0.6, 1.4, 0.6 }, { 0.8, 2.05, 0 } }, { "BracoE_2FA9A2", { 0.7, 0.75, 0.7 }, { 0.98, 1.09, -0.25 } }, { "BracoD_9A92AC", { 0.6, 1.4, 0.6 }, { -0.8, 2.05, 0 } },
+			{ "BracoD_2FA9A2", { 0.7, 0.75, 0.7 }, { -0.98, 1.09, -0.25 } }, { "Rabo_F79AA6", { 2.201, 3.426, 0.865 }, { -1.032, 2.228, 0.629 } } },
 		LojaSucata = { { "Casca_FFEFD0", { 16, 0.4, 9 }, { 0, -0.2, -0.5 } }, { "Casca_4F62B8", { 16, 8.5, 0.4 }, { 0, 4.25, -5.2 } }, { "Casca_F5713C", { 16, 0.4, 9 }, { 0, 8.7, -0.5 } },
 			{ "CatracaPe_7C88A4_Metal", { 0.6, 2.8, 0.6 }, { -4.4, 1.4, 1.5 } }, { "Catraca_D3DBE8_Metal", { 0.2, 0.2, 1.7 }, { -4.4, 3, 0.75 } }, { "Catraca_D3DBE8_Metal", { 1.5, 0.2, 0.2 }, { -3.75, 3, 1.87 } },
 			{ "Catraca_D3DBE8_Metal", { 1.5, 0.2, 0.2 }, { -5.05, 3, 1.87 } }, { "Balcao_2FA9A2", { 7, 3.2, 1.2 }, { 3, 1.6, -0.6 } }, { "Lampadas_FFE8A0_Neon", { 0.7, 0.7, 0.7 }, { -3, 7.6, 0 } },
 			{ "Lampadas_FFE8A0_Neon", { 0.7, 0.7, 0.7 }, { 3, 7.6, 0 } }, { "PegaMao_20243A", { 0.5, 1.4, 0.3 }, { -2, 7.4, 1 } }, { "PegaMao_20243A", { 0.5, 1.4, 0.3 }, { 0, 7.4, 1 } } },
 	}
+	BOXES.GambaSucataPerto = BOXES.GambaSucata -- o mesmo boneco, mais redondo: os mesmos rótulos e a mesma caixa
 	for i = 1, 6 do table.insert(BOXES.LojaSucata, { "Arma" .. i .. "_E0A565", { 0.9, 2.4, 0.3 }, { -5 + 2 * (i - 1), 5.6, -4.8 } }) end
 	local function boxes(name, pivot)
 		local model = Instance.new("Model")
@@ -105,8 +107,8 @@ local ok, err = xpcall(function()
 	end
 	local store = Instance.new("Folder")
 	store.Name, store.Parent = "Models3D", ReplicatedStorage
-	local room3d, seller3d = boxes("LojaSucata", true), boxes("GambaSucata", true)
-	room3d.Parent, seller3d.Parent = store, store
+	local room3d, seller3d, near3d = boxes("LojaSucata", true), boxes("GambaSucata", true), boxes("GambaSucataPerto", true)
+	room3d.Parent, seller3d.Parent, near3d.Parent = store, store, store
 
 	-- a praça: o chão, o Ferro-Velho com o balcão, o ônibus na âncora e o vendedor na dele
 	local TOP = 1
@@ -322,7 +324,7 @@ local ok, err = xpcall(function()
 					for _, d in folder:GetDescendants() do if d:IsA("PointLight") and d.Enabled then rec.lights += 1 end end
 					local arm = piece(folder.LojaSucata, "CatracaPe") and piece(folder.LojaSucata, "Catraca")
 					if arm then rec.gate = math.max(rec.gate, math.abs((room:PointToObjectSpace(arm.Position) - Vector3.new(-4.4, 3, 0.75)).Magnitude)) end
-					local head = piece(folder.GambaSucata, "Cabeca")
+					local head = piece(peek.stage.Seller.Model, "Cabeca")
 					if home then table.insert(rec.seller, math.round(room:PointToObjectSpace(head.Position).Y * 100) / 100) end
 					if folder:FindFirstChild("Statue") then rec.bodies += 1 end
 				end
@@ -459,7 +461,21 @@ local ok, err = xpcall(function()
 	local alarm = Alarm.IsActive
 	direct("alarme", function() Alarm.IsActive = function() return true end end, function() Alarm.IsActive = alarm end)
 	direct("semloja", function() room3d.Parent = nil end, function() room3d.Parent = store end)
-	direct("semgamba", function() seller3d.Parent = nil end, function() seller3d.Parent = store end)
+
+	-- quem faz o gambá de perto, na cena e no painel: sem nenhum modelo, o boneco de peças; só o do mapa, ele; chegou o redondo, o redondo
+	r.elenco = {}
+	for _, case in { { "pecas", false, false }, { "leve", false, true }, { "redondo", true, true } } do
+		run("elenco_" .. case[1], function()
+			near3d.Parent, seller3d.Parent = if case[2] then store else nil, if case[3] then store else nil
+			Scene.Forget()
+			local rec = enter()
+			local p = Scene.Peek()
+			r.elenco[case[1]] = { p.stage.Seller.Name, #p.stage.Seller.Parts, p.figure.Rig.Name, #p.figure.Rig.Parts, rec.now, round3(rec.took), rec.seller[#rec.seller] }
+			close()
+			table.insert(r.elenco[case[1]], leftovers())
+		end)
+	end
+	near3d.Parent, seller3d.Parent = store, store
 
 	-- 6) a perseguição começa no meio, ou com o painel aberto; e outra cena passa por cima
 	run("nomeio", function()
@@ -563,11 +579,14 @@ local ok, err = xpcall(function()
 		local card = find("Card")
 		r.escolhida = card and card.Title.Text
 		press[find("Primary")]()
-		task.wait(0.1)
+		task.wait(0.3)
 		table.insert(moods, Scene.Peek().figure.Mood)
+		local function thumb() local f = Scene.Peek().figure return { f.Glove.Transparency, (f.Fist.Parts[1].Position.Y < 50) } end
+		r.joinha = { thumb() }
 		latest = snapshot({ Wallet = 10, Blueprints = { PeDeCabra = true }, Weapons = { Soco = 1, Chinelo = 2, TacoMadeira = 1, PeDeCabra = 1 } })
 		JunkShop.Update(latest)
-		task.wait(2.2)
+		task.wait(2)
+		r.joinha[2] = thumb()
 		press[find("Primary")]()
 		task.wait(0.1)
 		table.insert(moods, Scene.Peek().figure.Mood)
@@ -586,6 +605,32 @@ local ok, err = xpcall(function()
 		tool:Destroy()
 		latest = snapshot()
 		JunkShop.Update(latest)
+	end)
+
+	-- no celular em pé: o gambá de braços abertos e o PULAR, os dois inteiros na tela, um longe do outro (em pontos)
+	run("empe", function()
+		view = Vector2.new(375, 812)
+		Scene.Forget()
+		enter(function()
+			task.wait(2.5)
+			local lo, hi = Vector2.new(9999, 9999), Vector2.new(-9999, -9999)
+			local k = view.Y / 2 / math.tan(math.rad(camera.FieldOfView / 2))
+			for _, part in Scene.Peek().stage.Seller.Parts do
+				for i = 0, 7 do
+					local q = camera.CFrame:PointToObjectSpace(part.CFrame * (part.Size / 2 * Vector3.new(if i % 2 == 0 then 1 else -1, if i // 2 % 2 == 0 then 1 else -1, if i // 4 == 0 then 1 else -1)))
+					local at = view / 2 + Vector2.new(q.X, -q.Y) / -q.Z * k
+					lo, hi = lo:Min(at), hi:Max(at)
+				end
+			end
+			local cinema = gui:FindFirstChild("AvenidaCinema")
+			local skip, bar = cinema:FindFirstChild("Skip", true), cinema:FindFirstChild("BarTop", true)
+			local size = Vector2.new(skip.Size.X.Offset, skip.Size.Y.Offset) * skip:FindFirstChildWhichIsA("UIScale").Scale
+			local foot = Vector2.new(view.X * skip.Position.X.Scale + skip.Position.X.Offset, view.Y * skip.Position.Y.Scale + skip.Position.Y.Offset) + size * (Vector2.one - skip.AnchorPoint)
+			r.empe = { math.round(lo.X), math.round(lo.Y), math.round(hi.X), math.round(hi.Y), math.round(foot.X - size.X), math.round(foot.Y - size.Y), math.round(foot.X), math.round(foot.Y), math.round(bar.Size.Y.Scale * view.Y) }
+			if SHOTS then out.shots.cena = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(cinema)) } end
+		end)
+		close()
+		view = Vector2.new(1280, 720)
 	end)
 
 	-- 11) no canto do painel: cabe no computador e no celular deitado, não aparece em pé; vivo, e some com o painel
@@ -615,8 +660,6 @@ local ok, err = xpcall(function()
 			r.canto[s[1]] = one
 			if SHOTS then
 				task.wait(0.8)
-				local moves = {}
-				if f then for _, d in v:GetDescendants() do if d:IsA("BasePart") then moves[string.match(d.Name, "^[^_]+")] = { f.Rig.Rest[table.find(f.Rig.Parts, d)]:Inverse():GetComponents() } end end end
 				out.shots[s[1]] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(gui:FindFirstChild("AvenidaPanels"))), figure = if f and v.Visible then { mood = f.Mood, yaw = f.Yaw, pitch = f.Pitch } else nil }
 			end
 			close()
@@ -722,9 +765,13 @@ def check(result):
     n = get("andando") or {}
     row(n.get("took", 0) > 2.7, f"quem chegou andando não pula sem querer ({n.get('took')} s)")
     d = get("direto") or {}
-    for name in ("perseguido", "corrida", "nochao", "skate", "alarme", "semloja", "semgamba"):
+    for name in ("perseguido", "corrida", "nochao", "skate", "alarme", "semloja"):
         w = d.get(name) or [9]
         row(w[0] < 0.1 and w[1:3] == ["nada", True] and w[4] == 0 and w[5] == "nada", f"a loja abre direto ({name}): {w}")
+    e = get("elenco") or {}
+    for name, model, least in (("redondo", "GambaSucataPerto", 6), ("leve", "GambaSucata", 6), ("pecas", "GambaPecas", 25)):
+        w = e.get(name) or ["?", 0, "?", 0, None, 9, 0, "?"]
+        row(w[0] == model and w[2] == model and w[1] >= least and w[3] == w[1] and w[4] == "Hold" and 2.75 <= w[5] <= 3.05 and w[6] > 4.6 and w[7] == "nada", f"o gambá de perto ({name}): na cena e no painel é o {model} ({w})")
     row(get("nomeio") is not None and get("nomeio")[0] < 0.7 and get("nomeio")[1:] == ["nada", True, "nada"], f"a polícia chegou no meio: a cena acaba e o painel abre sem cenário ({get('nomeio')})")
     row(get("painel") == ["nada", True, "nada"], f"a polícia chegou com o painel aberto: a rua volta e o painel fica ({get('painel')})")
     row(get("outraCena") == [True, True, 0, True, "nada", True, "nada"], f"outra cena passa por cima sem briga de câmera ({get('outraCena')})")
@@ -735,8 +782,12 @@ def check(result):
     row(v.get("lights") == 0 and a.get("lights", 0) > 0 and 2.75 <= v.get("took", 9) <= 3.05 and get("leveFim") == "nada", f"gráficos leves: a cena sem luz a mais ({v.get('lights')} contra {a.get('lights')}; {get('leveFim')})")
     row(get("semdados") == [False, "nada"], f"o painel não abriu: ninguém fica preso ({get('semdados')})")
     row(get("jeitos") == ["Idle", "Bought", "Short", "Pick"] and get("pedidos") == 1, f"comprou, joinha; sem dinheiro, os ombros; escolheu, olha ({get('jeitos')}, {get('pedidos')} pedido)")
+    row(get("joinha") == [[1, True], [0, False]], f"a joinha é um punho fechado, e depois a luva volta ({get('joinha')})")
     row(get("arma") == [True, 1] and get("compraFim") == "nada", f"fechou depois de comprar: a arma nova no alto ({get('arma')}; {get('compraFim')})")
     row(get("tchau") is True, "quem comprou ganha um tchau do gambá do mapa")
+    z = get("empe") or [-1] * 9
+    row(z[0] >= 0 and z[2] <= 375 and z[1] >= z[8] and z[3] <= z[5] and z[4] >= 0 and z[6] <= 375 and z[7] <= 812 and z[7] - z[5] >= 44,
+        f"no celular em pé o gambá e o PULAR aparecem inteiros, um longe do outro (gambá {z[:4]}, PULAR {z[4:8]}, tarja {z[8]})")
     k = get("canto") or {}
     for name, w, h in SIZES:
         s = k.get(name) or [None]

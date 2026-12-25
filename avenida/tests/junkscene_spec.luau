@@ -263,7 +263,106 @@ return function(t)
 	end
 	t.check(Rules.Figure(3, "Bought", 0.5, 30, 0, false).RX > 60, "comprou: joinha")
 	local shrug = Rules.Figure(3, "Short", 0.4, 30, 0, false)
-	t.check(shrug.RZ > 25 and shrug.LZ > 25, "faltou dinheiro: dá de ombros")
+	t.check(shrug.RZ > 20 and shrug.LZ > 30 and shrug.RX > 45 and shrug.LX > 45 and math.abs(shrug.HZ) > 10, "faltou dinheiro: dá de ombros, com as mãos para a frente e a cabeça de lado")
+	t.check(Rules.Figure(3, "Bought", 0.5, 30, 0, false).Fist > 0.9 and not shrug.Fist and not Rules.Figure(3, "Idle", 0.5, 30, 0, false).Fist, "o punho da joinha só aparece na compra")
+
+	-- quem faz o gambá de perto: o redondo; sem ele, o do mapa; sem nenhum dos dois, o boneco de peças -------------------------------------
+	local function cast(...: string): string?
+		local there = {}
+		for _, name in { ... } do
+			there[name] = true
+		end
+		return Rules.Cast(function(name: string)
+			return there[name] == true
+		end)
+	end
+	t.eq(cast("LojaSucata", "GambaSucata", "GambaSucataPerto"), "GambaSucataPerto", "com os dois no jogo, o mais redondo")
+	t.eq(cast("LojaSucata", "GambaSucata"), "GambaSucata", "sem o redondo (sem número, ou não carregou), o do mapa")
+	t.eq(cast("LojaSucata"), nil, "sem nenhum dos dois, o boneco de peças")
+	local function measure(list: { any }): any -- a caixa de cada rótulo
+		local areas = {}
+		for _, p in list do
+			local half = Vector3.new(p.Size[1], p.Size[2], p.Size[3]) / 2
+			local cf = CFrame.new(p.At[1], p.At[2], p.At[3]) * CFrame.Angles(math.rad(p.Turn[1]), math.rad(p.Turn[2]), math.rad(p.Turn[3]))
+			local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+			local reach = Vector3.new(math.abs(r.X) * half.X + math.abs(u.X) * half.Y + math.abs(l.X) * half.Z, math.abs(r.Y) * half.X + math.abs(u.Y) * half.Y + math.abs(l.Y) * half.Z, math.abs(r.Z) * half.X + math.abs(u.Z) * half.Y + math.abs(l.Z) * half.Z)
+			local lo, hi, old = cf.Position - reach, cf.Position + reach, areas[p.Label]
+			areas[p.Label] = if old then { Vector3.new(math.min(lo.X, old[1].X), math.min(lo.Y, old[1].Y), math.min(lo.Z, old[1].Z)), Vector3.new(math.max(hi.X, old[2].X), math.max(hi.Y, old[2].Y), math.max(hi.Z, old[2].Z)) } else { lo, hi }
+		end
+		return areas
+	end
+	-- as caixas do desenho (GambaSucata.fbx): o tamanho e o meio de cada rótulo
+	local drawn = {
+		Corpo = { Vector3.new(1.766, 2.98, 1.544), Vector3.new(0, 1.49, -0.097) }, Cabeca = { Vector3.new(2.689, 2.095, 2.53), Vector3.new(0.086, 3.708, -0.487) },
+		Oculos = { Vector3.new(1.94, 1.081, 0.944), Vector3.new(0, 4.213, -0.394) }, BracoE = { Vector3.new(0.871, 2.034, 0.862), Vector3.new(0.907, 1.732, -0.171) },
+		BracoD = { Vector3.new(0.871, 2.034, 0.876), Vector3.new(-0.907, 1.732, -0.178) }, Rabo = { Vector3.new(2.201, 3.426, 0.865), Vector3.new(-1.032, 2.228, 0.629) },
+	}
+	local pieces, dolls = measure(Rules.Look.Get(Rules.Doll)), {}
+	for label, b in drawn do
+		local got = pieces[label]
+		t.check(got ~= nil, "o boneco de peças tem o rótulo " .. label)
+		dolls[label] = { got[2] - got[1], (got[1] + got[2]) / 2 }
+		t.check((dolls[label][2] - b[2]).Magnitude < 0.75 and (dolls[label][1] - b[1]).Magnitude < 1.2, label .. ": no lugar e do tamanho do desenho: " .. tostring(dolls[label][2]) .. ", " .. tostring(dolls[label][1]))
+	end
+	t.check(measure(Rules.Look.Get(Rules.Fist)).Punho[2].Y > 0.8, "o polegar da joinha aponta para cima")
+	t.eq(Rules.Look.Get("OutroNome"), nil, "e só esses dois")
+
+	-- na cena ele aparece inteiro em qualquer tela, do susto ao abraço: entre as duas tarjas e sem passar dos lados (no celular em pé também;
+	-- o PULAR fica dentro da tarja de baixo) ---------------------------------------------------------------------------------------------
+	local BAR = Config.Cutscenes.BarFrac * 2
+	local whole = Rules.Joints(function(label: string)
+		return drawn[label][1], drawn[label][2]
+	end, C.Joints)
+	for _, aspect in SHAPES do
+		for _, now in { out + pop + 0.24, out + 1.17, out + 1.3, out + 1.55, out + 1.7, 99 } do
+			local f = Rules.Frame("First", now, ctx(aspect))
+			local moves, home = Rules.Frames(f.Seller, whole), CFrame.new(Rules.Seller) * CFrame.Angles(0, math.pi, 0)
+			for label, b in drawn do
+				for i = 0, 7 do
+					local corner = b[2] + b[1] / 2 * Vector3.new(if i % 2 == 0 then 1 else -1, if i // 2 % 2 == 0 then 1 else -1, if i // 4 == 0 then 1 else -1)
+					local px, py = seen(f, aspect, home * (moves[label] * corner))
+					t.check(math.abs(px) < 1 and py < 1 - BAR, string.format("%.2f, %.2f s: %s inteiro na tela (%.2f, %.2f)", aspect, now, label, px, py))
+					if label == "Cabeca" or label == "Oculos" or string.find(label, "Braco") then
+						t.check(py > BAR - 1, string.format("%.2f, %.2f s: %s acima da tarja de baixo (%.2f)", aspect, now, label, py))
+					end
+				end
+			end
+		end
+	end
+
+	-- as mãos inteiras no quadro, em todos os jeitos, com o desenho ou com o boneco de peças -----------------------------------------------
+	for who, list in { desenho = drawn, pecas = dolls } do
+		local function box(label: string)
+			return list[label][1], list[label][2]
+		end
+		local G = Rules.Joints(box, C.Joints)
+		local lo, hi = Vector3.new(9, 9, 9), Vector3.new(-9, -9, -9)
+		for _, b in list do
+			lo = Vector3.new(math.min(lo.X, b[2].X - b[1].X / 2), math.min(lo.Y, b[2].Y - b[1].Y / 2), 0)
+			hi = Vector3.new(math.max(hi.X, b[2].X + b[1].X / 2), math.max(hi.Y, b[2].Y + b[1].Y / 2), 0)
+		end
+		local eye, lens = Rules.Lens(box, G, hi - lo)
+		local view = { Camera = eye, Fov = lens }
+		for _, mood in { "Idle", "Pick", "Bought", "Short" } do
+			for i = 0, 40 do
+				local pose = Rules.Figure(3 + i * 0.05, mood, i * 0.05, 30, 5, false)
+				local moves = Rules.Frames(pose, G)
+				for label, side in G.Side do
+					local up = side > 0 and (pose.Fist or 0) > 0.5
+					local hand = if up then moves.Punho.Position else moves[label] * Vector3.new(G.Hand.X * side, G.Hand.Y, G.Hand.Z)
+					local r = if up then 0.44 else 0.34 -- o punho, ou a luva
+					for _, d in { Vector3.new(r, 0, 0), Vector3.new(-r, 0, 0), Vector3.new(0, if up then 0.87 else r, 0), Vector3.new(0, -r, 0) } do
+						local px, py = seen(view, C.Corner.Ratio, hand + d)
+						t.check(math.abs(px) < 1 and math.abs(py) < 1, string.format("%s, %s: a mão de %s inteira no quadro (%.2f, %.2f)", who, mood, label, px, py))
+					end
+				end
+				local top = moves.Oculos * (list.Oculos[2] + Vector3.new(0, list.Oculos[1].Y / 2, 0))
+				local _, py = seen(view, C.Corner.Ratio, top)
+				t.check(py < 1, string.format("%s, %s: a cabeça inteira no quadro (%.2f)", who, mood, py))
+			end
+		end
+	end
+
 	local a, b = Rules.Figure(3, "Idle", 9, 30, 5, true), Rules.Figure(4.3, "Idle", 10.3, 30, 5, true)
 	for key, value in a do
 		near(value, b[key], 1e-6, "menos movimento: parado (" .. key .. ")")

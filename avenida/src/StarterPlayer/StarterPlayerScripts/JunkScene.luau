@@ -6,11 +6,12 @@
 	    os braços; um brilho corre pelas armas da parede. Nas outras vezes, só lá dentro, em 0,65 s. A loja (o painel) abre por cima, com o cenário atrás;
 	  • PULAR, tocar fora, apertar E de novo ou empurrar o controle: vai direto para o painel;
 	  • menos movimento: um clarão e o cenário parado. Gráficos leves: nenhuma luz a mais;
-	  • perseguido, correndo a corrida, alarme, outra cena na tela, ou sem os modelos LojaSucata e GambaSucata no jogo: o painel abre direto;
+	  • perseguido, correndo a corrida, alarme, outra cena na tela, ou sem o modelo LojaSucata no jogo: o painel abre direto;
 	  • fechou o painel: um clarão curto e a câmera volta; quem comprou uma arma a levanta no ar;
 	  • no mapa, o gambá (Map/JunkShop/Vendor) olha para quem está perto, respira e acena para quem chega e para quem comprou; quando a pessoa vai para a
 	    porta, ele abaixa os óculos e se esconde atrás do balcão, para o susto; longe, fica parado e não custa nada;
-	  • no painel, ele fica encostado no canto olhando a peça escolhida: joinha quando a compra dá certo, de ombros quando falta dinheiro.
+	  • no painel, ele fica encostado no canto olhando a peça escolhida: joinha quando a compra dá certo, de ombros quando falta dinheiro;
+	  • na cena e no painel ele é o GambaSucataPerto (mais redondo), o GambaSucata ou um boneco de peças, o que houver (Rules.Cast); no mapa, o da âncora.
 	Tudo o que a cena muda (a câmera, a lente, a luz, o corpo escondido, a porta) está na lista `undo` e volta no fim, na morte, em outra cena ou num erro.
 	O efeito do dono, se existir em ReplicatedStorage/VFX/LojaEntrar, toca na porta no lugar da nossa luz.
 	  JunkScene.Start()           liga o balcão, o painel e o gambá do mapa
@@ -43,10 +44,11 @@ local JunkScene = {}
 
 local C = Config.JunkShop
 local L = C.Light
-local ROOM, SELLER, GLARE = "LojaSucata", "GambaSucata", MalaModel.Color(L.Glare)
+local ROOM, GLARE = "LojaSucata", MalaModel.Color(L.Glare)
 local KEEP = { AvenidaCinema = true }
 local HOLD = "AvenidaSucata"
 local BACK = CFrame.Angles(0, math.pi, 0) -- a frente do gambá é -Z; na loja ele olha para +Z
+local GONE = CFrame.new(0, 4000, 0) -- fora do quadro
 local player = Players.LocalPlayer
 
 type Rig = MalaModel.Rig
@@ -81,9 +83,15 @@ local function shopAnchor(): (Instance?, CFrame?)
 	return shop, if spot and spot:IsA("BasePart") then spot.CFrame else nil
 end
 
-local function ready(): boolean
+local function has(name: string): boolean
 	local models = ReplicatedStorage:FindFirstChild("Models3D")
-	return models ~= nil and models:FindFirstChild(ROOM) ~= nil and models:FindFirstChild(SELLER) ~= nil
+	local model = models and models:FindFirstChild(name)
+	return model ~= nil and model:IsA("Model")
+end
+
+-- quem faz o gambá de perto: um dos dois modelos ou, sem nenhum, o boneco de peças
+local function cast(): string
+	return Rules.Cast(has) or Rules.Doll
 end
 
 -- um boneco feito de peças que já estão no mapa, no quadro da âncora delas (o mesmo formato do MalaModel: Put e Area valem)
@@ -162,12 +170,15 @@ end
 -- monta a loja por dentro, fora do mundo. Nada espera: as malhas vão carregando
 local function prepare(): Stage?
 	local _, frame = shopAnchor()
-	if stage or not (frame and ready()) then
+	if stage and not run and stage.Seller.Name ~= cast() then -- o modelo melhor chegou depois
+		scrap()
+	end
+	if stage or not (frame and has(ROOM)) then
 		return stage
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "AvenidaSucata"
-	local room, seller = MalaModel.New(ROOM, folder), MalaModel.New(SELLER, folder)
+	local room, seller = MalaModel.New(ROOM, folder), MalaModel.New(cast(), folder, Rules.Look)
 	if not (room and seller) then
 		folder:Destroy()
 		return nil
@@ -655,7 +666,7 @@ local function enter(go: () -> ())
 		r.Skip = true -- apertou E de novo no meio da cena: pula (com o painel já aberto, nada muda)
 		return
 	end
-	local kind = Rules.Kind({ Calm = free(), Ready = ready(), Still = UI.lessMotion(), Seen = seen })
+	local kind = Rules.Kind({ Calm = free(), Ready = has(ROOM), Still = UI.lessMotion(), Seen = seen })
 	local ok, on = true, false
 	if kind then
 		ok, on = pcall(film, kind, go)
@@ -676,7 +687,7 @@ end
 -- O gambá no canto do painel
 ---------------------------------------------------------------------
 
-type Figure = { Shop: any, View: ViewportFrame, Rig: Rig, Joints: Rules.Joints, Mood: string, Since: number, Yaw: number, Pitch: number, Drawn: number, Link: RBXScriptConnection?, Fit: RBXScriptConnection? }
+type Figure = { Shop: any, View: ViewportFrame, Rig: Rig, Fist: Rig?, Glove: BasePart?, Joints: Rules.Joints, Mood: string, Since: number, Yaw: number, Pitch: number, Drawn: number, Link: RBXScriptConnection?, Fit: RBXScriptConnection? }
 local figure: Figure? = nil
 
 local function dropFigure()
@@ -714,9 +725,18 @@ local function drawFigure(f: Figure, dt: number)
 	local yaw, pitch = aim(f)
 	f.Yaw = if still then yaw else Rules.Chase(f.Yaw, yaw, dt, 9)
 	f.Pitch = if still then pitch else Rules.Chase(f.Pitch, pitch, dt, 9)
-	local moves = Rules.Frames(Rules.Figure(clock, f.Mood, since, f.Yaw, f.Pitch, still), f.Joints)
+	local pose = Rules.Figure(clock, f.Mood, since, f.Yaw, f.Pitch, still)
+	local moves = Rules.Frames(pose, f.Joints)
 	for i, part in f.Rig.Parts do
 		part.CFrame = (moves[f.Rig.Labels[i]] or moves.Corpo) * f.Rig.Rest[i]
+	end
+	-- a joinha: o punho fechado no lugar da luva aberta
+	local fist, glove, up = f.Fist, f.Glove, (pose.Fist or 0) > 0.5
+	if fist and glove and up ~= (glove.Transparency > 0.5) then
+		glove.Transparency = if up then 1 else 0
+	end
+	for i, part in if fist then fist.Parts else {} do
+		part.CFrame = if up then moves.Punho * (fist :: Rig).Rest[i] else GONE
 	end
 end
 
@@ -730,44 +750,40 @@ end
 local function newFigure(s: any)
 	dropFigure()
 	local panel = s.Shell.Panel
-	if not ready() then
-		return
-	end
 	-- encostado na borda, do lado de fora: a tela dele recebe o toque para ninguém fechar a loja sem querer
 	local view: ViewportFrame = UI.create("ViewportFrame", {
 		Name = "Seller", AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1, Active = true, ZIndex = 8, Ambient = Color3.fromRGB(176, 168, 176), LightColor = Color3.fromRGB(255, 246, 228), LightDirection = Vector3.new(0.5, -0.9, 1), Parent = panel,
 	})
-	local rig = MalaModel.New(SELLER, view)
+	local rig = MalaModel.New(cast(), view, Rules.Look)
 	if not rig then
 		view:Destroy()
 		return
 	end
-	local joints = Rules.Joints(function(label: string)
+	local function box(label: string)
 		return MalaModel.Area(rig, label)
-	end, C.Joints)
-	-- o quadro: dos óculos ao pé, com folga para o pulinho, e a mão que encosta no painel (o lado -X) na beirada
-	local reach = 0
-	for label, at in joints.Arm do
-		local size = MalaModel.Area(rig, label)
-		if joints.Side[label] < 0 and size then
-			reach = math.abs(at.X) + math.max(size.Y, size.X) * 0.84
+	end
+	local joints = Rules.Joints(box, C.Joints)
+	local eye, lens = Rules.Lens(box, joints, rig.Size)
+	view.CurrentCamera = UI.create("Camera", { FieldOfView = lens, CFrame = eye, Parent = view })
+	-- a luva do lado +X (a peça mais baixa do braço) e o punho da joinha, da mesma cor
+	local glove: BasePart?, lowest = nil, math.huge
+	for i, part in rig.Parts do
+		if joints.Side[rig.Labels[i]] == 1 and rig.Rest[i].Position.Y < lowest then
+			glove, lowest = part, rig.Rest[i].Position.Y
 		end
 	end
-	local half = math.max(rig.Size.X / 2, 1)
-	reach = math.max(reach, half)
-	local tall = math.max(rig.Size.Y * 1.17, (reach + half + 0.2) / C.Corner.Ratio)
-	local lens = 20
-	view.CurrentCamera = UI.create("Camera", {
-		FieldOfView = lens, CFrame = CFrame.lookAt(Vector3.new((half - reach) / 2, tall / 2 + 0.5, -tall / 2 / math.tan(math.rad(lens / 2))), Vector3.new((half - reach) / 2, tall / 2 - 0.12, 0)), Parent = view,
-	})
-	local f: Figure = { Shop = s, View = view, Rig = rig, Joints = joints, Mood = "Idle", Since = os.clock(), Yaw = 30, Pitch = 4, Drawn = 0, Link = nil, Fit = nil }
+	local fist = MalaModel.New(Rules.Fist, view, Rules.Look)
+	for _, part in if fist and glove then fist.Parts else {} do
+		part.Color = (glove :: BasePart).Color
+	end
+	local f: Figure = { Shop = s, View = view, Rig = rig, Fist = fist, Glove = glove, Joints = joints, Mood = "Idle", Since = os.clock(), Yaw = 30, Pitch = 4, Drawn = 0, Link = nil, Fit = nil }
 	figure = f
 	local function fit()
 		local size, scale = UI.viewport(), UI.currentScale()
-		local box = Rules.Corner(size.X / scale, size.Y / scale, panel.Size.X.Offset, panel.Size.Y.Offset, scale)
-		view.Visible = box ~= nil
-		if box then
-			view.Position, view.Size = UDim2.new(0, box.X, 1, -box.Y), UDim2.fromOffset(box.W, box.H)
+		local spot = Rules.Corner(size.X / scale, size.Y / scale, panel.Size.X.Offset, panel.Size.Y.Offset, scale)
+		view.Visible = spot ~= nil
+		if spot then
+			view.Position, view.Size = UDim2.new(0, spot.X, 1, -spot.Y), UDim2.fromOffset(spot.W, spot.H)
 		end
 	end
 	fit()
