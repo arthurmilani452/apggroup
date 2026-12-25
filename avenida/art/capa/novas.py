@@ -1,0 +1,409 @@
+"""
+O ícone e as capas novas do jogo: fotos da nossa cena de verdade. O mapa (mapa.py), o ladrão e a polícia em blocos (bloco.py) e o letreiro da praça
+aceso, no fim de tarde. Nada é colado por cima: o nome é o letreiro.
+
+    bash .../bl.sh novas.py icone            os dois ícones com o nome e o ícone sem o nome
+    bash .../bl.sh novas.py fuga pt en       a capa da fuga nas duas línguas (salto, casa, natal: as outras)
+    ... --estudo                             pequena e com poucas amostras, em CAPA_TMP
+
+Tudo nas coordenadas do Roblox (Y para cima; a avenida segue o +X). Quem olha para o letreiro olha para o +X, com o +Z na direita.
+"""
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+from PIL import Image, ImageDraw, ImageFilter
+
+import bloco
+import estudio as e
+import malhas
+import mapa
+import revela
+import tintas
+from bloco import giro
+from tintas import conta, faixa, no, soma
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+NOVAS = os.path.join(HERE, "novas")
+
+LARANJA, VIOLETA, VERMELHO, AZUL = (255, 150, 80), (128, 112, 255), (255, 34, 30), (30, 84, 255)
+
+# o que sai da praça para a câmera ver a rua: o chafariz e a estátua no meio, os quadros e o relógio da corrida (têm texto), os bancos
+PRACA = ("Chafariz", "EstatuaMascote", "PainelRanking", "CronometroPlaca", "OnibusSucata", "GambaSucata", "DiscoNascer", "BaraoToucinho", "BancoPraca",
+         "PlacaRua", "Bandeirinhas", "ArcoPraia", "ArcoDeserto", "ArcoNeon", "ArcoNobre", "ArcoFinanceiro", "ArcoObra")
+
+
+def limpa(*mais):
+    """O filtro do mapa para a capa: sem os escritos, sem o que está em PRACA e sem o que vier em `mais`."""
+    def sem(x, y, z, nome):
+        return isinstance(nome, str) and (nome == "texto" or nome in PRACA or nome in mais)
+    return sem
+
+
+def rua(olho, mira, campo, tamanho, lingua="pt", arco=None, sem=(), arq="d.json", sol=-0.56, **mais):
+    """A praça olhando para o letreiro e a avenida, já com a luz do letreiro e o sol baixo por trás (sol: negativo = na esquerda da foto)."""
+    malhas.prepara(mapa.CHEIAS + ["Malote", "Quepe", "Viatura"])
+    arco = {"sem": mapa.SO_NOME, **(arco or {})}
+    m = mapa.monta(arq, olho, mira, campo, tamanho, x=(-60, 1100), z=(-230, 230), lingua=lingua, sem=limpa(*sem), arco=arco, **mais)
+    if "ArcoBairro" in m:
+        mapa.luz_do_letreiro(m, move=arco.get("move", (0, 0, 0)))
+    molha(m.get("PisoPraca", []), laje=5.0)
+    molha(m["chaos"])
+    mapa.sol((0.80, 0.20, sol), 3.6, LARANJA, 4)
+    return m
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# colocar as coisas pelo que a câmera vê
+# ---------------------------------------------------------------------------------------------------------------------
+
+class Quadro:
+    """A câmera da capa: leva um lugar da foto (0 a 1, de baixo para cima) e uma distância para o mapa."""
+
+    def __init__(self, olho, mira, campo, tamanho):
+        self.olho, self.mira, self.campo, self.tamanho = Vector(olho), Vector(mira), campo, tamanho
+        f = (self.mira - self.olho).normalized()
+        r = f.cross(Vector((0, 1, 0))).normalized()
+        self.r, self.u, self.f = r, r.cross(f), f
+        self.tv = math.tan(math.radians(campo / 2))
+        self.th = self.tv * tamanho[0] / tamanho[1]
+
+    def lugar(self, x, y, fundo):
+        """O ponto do mapa que aparece em (x, y) a `fundo` studs da lente."""
+        return self.olho + self.f * fundo + self.r * ((2 * x - 1) * self.th * fundo) + self.u * ((2 * y - 1) * self.tv * fundo)
+
+    def chao(self, x, fundo, y=0.0):
+        """O ponto do chão (altura y) que aparece na coluna x, a `fundo` studs (medidos no chão)."""
+        g = Vector((self.f.x, 0, self.f.z)).normalized()
+        p = self.olho + g * fundo + self.r * ((2 * x - 1) * self.th * fundo)
+        return Vector((p.x, y, p.z))
+
+    def encara(self, p, vira=0.0):
+        """O giro (yaw) de quem está em p e olha para a lente; vira: quantos graus o corpo vira para a direita da foto."""
+        d = self.olho - Vector(p)
+        return math.degrees(math.atan2(-d.x, -d.z)) + vira
+
+    def rumo(self, r, u, f):
+        """Uma direção dita pela foto: direita, cima e para longe da lente."""
+        return (self.r * r + self.u * u + self.f * f).normalized()
+
+    def aponta(self, borrao=0.0, foco=None):
+        mapa.camera(tuple(self.olho), tuple(self.mira), self.campo, foco=foco, borrao=borrao, altura=self.tamanho[1])
+
+
+def onde(pose, pos, yaw, tomba=(0, 0), escala=1.0):
+    """A matriz do boneco no mapa antes de ele existir (a mesma conta do Ator.poe): serve para mirar a mão."""
+    return Matrix.Translation(Vector(pos)) @ Matrix.Rotation(math.radians(yaw), 4, "Y") @ giro(tomba[0], 0, tomba[1]) @ Matrix.Scale(escala, 4) @ \
+        Matrix.Translation((0, -bloco.pisa(pose), 0))
+
+
+def maos(pose, pos, yaw, tomba=(0, 0), direita=None, esquerda=None, cot_d=(0, -1, 0.3), cot_e=(0, -1, 0.3), escala=1.0):
+    """A pose com as mãos levadas até estes pontos do mapa."""
+    w = onde(pose, pos, yaw, tomba, escala).inverted()
+    for lado, alvo, cot in (("Right", direita, cot_d), ("Left", esquerda, cot_e)):
+        if alvo is not None:
+            pose = bloco.alcanca(pose, lado, w @ Vector(alvo), cot)
+    return pose
+
+
+def saco(a, q, k=1.5, pescoco=(0.7, -0.6, -0.2), lado="Right", vira=0.0, palma=(0, 0.06, 0), corda=True):
+    """O saco pendurado na mão, já com o boneco no lugar. pescoco: para onde o gargalo aponta na foto (direita, cima, longe); o cifrão olha para a lente."""
+    y = q.rumo(*pescoco)
+    mao = a.ponto(lado + "Hand", palma)
+    v = (q.olho - (mao - y * 0.75 * k)).normalized()
+    n = (v - y * v.dot(y)).normalized()
+    n = Matrix.Rotation(math.radians(vira), 4, y) @ n
+    x = y.cross(-n)
+    m = Matrix.Translation(mao) @ Matrix((x, y, -n)).transposed().to_4x4() @ Matrix.Translation((0, -0.30 * k, 0))
+    return bloco.saco_cheio(a, a.mundo.inverted() @ m, k, corda)
+
+
+def molha(objs, seco=0.50, molhado=0.10, escala=0.16, laje=0.0):
+    """O chão depois da chuva: poças lisas que espelham o céu e a sirene, no meio do piso seco. Muda os materiais desses objetos. laje: o tamanho (studs)
+    das pedras do piso, com a junta afundada e cada pedra num tom."""
+    for m in {s.material for o in objs for s in o.material_slots if s.material}:
+        t = m.node_tree
+        for b in [n for n in t.nodes if n.type == "BSDF_PRINCIPLED"]:
+            g = no(t, "NewGeometry").outputs["Position"]
+            poca = faixa(t, tintas._ruido(t, escala, 4, 0.55, g), 0.44, 0.60)
+            t.links.new(faixa(t, poca, 0.0, 1.0, seco, molhado), b.inputs["Roughness"])
+            b.inputs["IOR"].default_value = 1.42
+            if b.inputs["Base Color"].links:
+                cor = b.inputs["Base Color"].links[0].from_socket
+            else:
+                cor = tuple(b.inputs["Base Color"].default_value)
+            tom = faixa(t, poca, 0.0, 1.0, 0.86, 0.50)  # molhado escurece
+            if laje:
+                eixo = no(t, "SeparateXYZ", _0=g)
+                fila = conta(t, "FLOOR", conta(t, "DIVIDE", eixo.outputs[0], laje))
+                anda = soma(t, eixo.outputs[1], (conta(t, "FLOORED_MODULO", fila, 2.0), laje / 2))  # uma fila sim, outra não: a junta desencontra
+                perto = conta(t, "MINIMUM", conta(t, "PINGPONG", eixo.outputs[0], laje / 2), conta(t, "PINGPONG", anda, laje / 2))
+                junta = faixa(t, perto, 0.03, 0.085, 1.0, 0.0)
+                pedra = no(t, "TexWhiteNoise", _0=no(t, "CombineXYZ", X=fila, Y=conta(t, "FLOOR", conta(t, "DIVIDE", anda, laje))).outputs[0]).outputs[0]
+                tom = conta(t, "MULTIPLY", tom, conta(t, "MULTIPLY", soma(t, 0.90, (pedra, 0.20)), soma(t, 1.0, (junta, -0.55))))
+                antes = b.inputs["Normal"].links[0].from_socket if b.inputs["Normal"].links else None
+                t.links.new(tintas._relevo(t, soma(t, (junta, -1.0), (pedra, 0.12)), 0.5, 0.05, antes), b.inputs["Normal"])
+            t.links.new(no(t, "VectorMath", "SCALE", _0=cor if not isinstance(cor, tuple) else cor[:3], Scale=tom).outputs[0], b.inputs["Base Color"])
+
+
+def viatura(pos, yaw, luz=1.0, farol=1.0):
+    """A viatura do jogo com o giroflex e os faróis acesos, e a luz deles caindo na rua."""
+    acesas = {"Giroflex": (None, 7.0, 6.0), "Lamp": ((255, 236, 190), 5.0 * farol, 3.0 * farol)}
+    o = mapa.modelo("Viatura", tuple(pos), yaw, 1.45, True, acesas=acesas)
+    m = Matrix.Translation(Vector(pos)) @ Matrix.Rotation(math.radians(yaw), 4, "Y") @ Matrix.Scale(1.45, 4)
+    for x, cor in ((-0.74, VERMELHO), (0.74, AZUL)):
+        mapa.lampada(m @ Vector((x * 1.5, 4.75, -0.6)), 2600 * luz, cor, 0.35)
+    return o
+
+
+def luz_do_boneco(q, a, chave=260.0, contorno=2200.0, sirene=1.0, fundo=420.0, lado=1, chave_cor=(255, 224, 196), alvo=None, junto=()):
+    """As luzes do boneco, que só ele recebe (junto: o que mais pega a chave e o contorno, como as notas; a sirene é só dele): a chave macia na frente (do
+    lado do sol), o contorno quente do sol, o enchimento violeta de baixo e, do outro lado, a sirene (o vermelho por trás e o azul mais de frente).
+    lado: 1 = a sirene na direita da foto."""
+    p = Vector(alvo) if alvo is not None else a.ponto("Head", (0, -0.6, 0))
+    todos, cima = [*a.objs, *junto], Vector((0, 1, 0))
+
+    def poe(r, u, f, energia, cor, tam, so=todos):
+        if energia:
+            mapa.painel(tuple(p + q.r * (r * lado) + cima * u + q.f * f), tuple(p), energia, cor, tam, so=so)
+
+    poe(-3.6, 2.8, -5.0, chave, chave_cor, 3.0)
+    poe(-4.6, 3.2, 3.8, contorno, LARANJA, 1.4)
+    poe(1.0, -2.6, -4.0, fundo * 0.4, VIOLETA, 4.0)
+    poe(4.6, 1.0, 3.4, 2000 * sirene, VERMELHO, 1.5, a.objs)
+    poe(5.6, -0.4, -0.8, 620 * sirene, AZUL, 1.5, a.objs)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# o ícone
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _mira(olho, sobe, vira=0.0):
+    """O ponto para onde olha a câmera que sobe `sobe` graus e vira `vira` para a direita, a partir do +X."""
+    a, b = math.radians(sobe), math.radians(vira)
+    return (olho[0] + 10 * math.cos(a) * math.cos(b), olho[1] + 10 * math.sin(a), olho[2] + 10 * math.cos(a) * math.sin(b))
+
+
+# correndo para a câmera, inclinado para a frente; os braços vêm das mãos
+CORRE = {"Root": (-14, 0, 0), "Waist": (-2, -8, -4), "Neck": (12, 8, -2), "RightHip": (84, 0, 6), "RightKnee": (-48, 0, 0), "RightAnkle": (16, 0, 0),
+         "LeftHip": (-42, 0, -6), "LeftKnee": (-52, 0, 0), "LeftAnkle": (-30, 0, 0)}
+
+
+def icone(lingua="pt", lado=1024):
+    """O ladrão de perto, rindo, o saco no ombro e a viatura chegando; o letreiro aceso em cima. O letreiro desce 5,6 studs para caber no quadrado."""
+    olho = (-11.5, 3.9, 0.3)
+    q = Quadro(olho, _mira(olho, 9), 52, (lado, lado))
+    arco = {"sem": (*mapa.SO_NOME, "Plaquinha", "Pipa", "Tenis"), "move": (0, -5.6, 0)}
+    rua(q.olho, q.mira, q.campo, (1024, 1024), lingua, arco, sem=("LetreiroPastelaria",), com_nuvens=False)
+    mapa.nuvens(olho, quais=[2], sobe=-7)
+    pos, yaw, tomba = (-6.25, -0.25, 0.45), 80, (0, 4)
+    a = bloco.ladrao(maos(CORRE, pos, yaw, tomba, q.lugar(0.32, 0.34, 5.0), q.lugar(0.90, 0.17, 3.6), cot_e=(-0.4, -0.9, 0)), (0.25, 0), "malandro")
+    a.poe(pos, yaw, tomba=tomba)
+    saco(a, q, 1.3, (0.7, -0.5, -0.15))
+    voa = bloco.notas([(q.lugar(0.915, 0.565, 7), (15, 60, 28), 0.9, 0.35, 1.0, 1), (q.lugar(0.10, 0.19, 4.2), (-20, 70, 40), 0.9, 0.35, 1.0, 3)])
+    luz_do_boneco(q, a, 380, 3200, 1.3, junto=voa)
+    viatura(q.chao(0.835, 17.5), -74)
+    q.aponta()
+    return q
+
+
+# o policial correndo atrás, com a mão esticada para pegar
+PEGA = {**bloco.corrida(2.2, 12, 0.9), "RightShoulder": (100, 0, 20), "RightElbow": (30, 0, 0), "LeftShoulder": (60, 0, -26), "LeftElbow": (66, 0, 0),
+        "Neck": (10, 4, 0)}
+
+
+def icone_sem(lado=1024):
+    """O ícone sem o nome: mais de perto, e atrás dele o policial gritando no lugar do letreiro."""
+    olho = (-11.2, 3.6, 0.0)
+    q = Quadro(olho, _mira(olho, 6), 47, (lado, lado))
+    rua(q.olho, q.mira, q.campo, (1024, 1024), sem=("ArcoBairro", "LetreiroPastelaria"), com_nuvens=False)
+    mapa.nuvens(olho, quais=[2], sobe=2)
+    pos, yaw, tomba = (-6.25, -0.2, 0.12), 82, (0, 4)
+    a = bloco.ladrao(maos(CORRE, pos, yaw, tomba, q.lugar(0.28, 0.355, 5.1), q.lugar(0.90, 0.07, 3.45), cot_e=(-0.4, -0.9, 0)), (0.3, 0), "malandro")
+    a.poe(pos, yaw, tomba=tomba)
+    saco(a, q, 1.2, (0.72, -0.5, -0.1))
+    voa = bloco.notas([(q.lugar(0.885, 0.86, 6), (15, 60, 28), 0.9, 0.35, 1.0, 1), (q.lugar(0.13, 0.19, 4.0), (-20, 70, 40), 0.9, 0.35, 1.0, 3)])
+    luz_do_boneco(q, a, 340, 3200, 1.4, junto=voa)
+    c = bloco.policia(PEGA, pele="C68C64", boca="grita")
+    c.poe(tuple(q.chao(0.865, 10.2)), 78)
+    luz_do_boneco(q, c, 300, 1800, 0.9)
+    viatura(q.chao(0.70, 22), -84)
+    viatura(q.chao(1.03, 19), -66)
+    q.aponta()
+    return q
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# a plaquinha do BETA, pendurada nas tábuas do letreiro (a mesma pintura da placa do bairro)
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _chapa(nome, pts, prof, material, matriz, chanfro=0.08):
+    """Um contorno com grossura para o +Z e a beirada da frente chanfrada."""
+    bm = bmesh.new()
+    f = bm.faces.new([bm.verts.new((x, y, 0)) for x, y in pts])
+    r = bmesh.ops.extrude_face_region(bm, geom=[f])
+    cima = [v for v in r["geom"] if isinstance(v, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, vec=(0, 0, prof), verts=cima)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bordas = [a for a in bm.edges if all(v in cima for v in a.verts)]
+    bmesh.ops.bevel(bm, geom=bordas, offset=chanfro, segments=3, profile=0.5, affect="EDGES", clamp_overlap=True)
+    me = bpy.data.meshes.new(nome)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(material)
+    o = bpy.data.objects.new(nome, me)
+    o.matrix_world = matriz
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def plaquinha(centro, alto=3.9, giro_=-3.0, corda=2.6, texto="BETA"):
+    """centro: o meio da placa no mapa; ela olha para o -X, como o letreiro. corda: até onde sobem os dois cordões."""
+    larg = alto * 2.5
+    lado = Matrix(((0, 0, -1), (-1, 0, 0), (0, 1, 0))).to_4x4()  # direita de quem lê = +Z do jogo, cima = Y, para fora = -X
+    m = Matrix.Translation(mapa.P(*centro)) @ lado @ Matrix.Rotation(math.radians(giro_), 4, "Z")
+
+    def bilhete(w, h, r):
+        return [(cx + r * math.cos(math.radians(a0 - 90 * k / 6)), cy + r * math.sin(math.radians(a0 - 90 * k / 6)))
+                for cx, cy, a0 in ((w / 2, h / 2, 270), (-w / 2, h / 2, 0), (-w / 2, -h / 2, 90), (w / 2, -h / 2, 180)) for k in range(7)]
+
+    k = alto / 5.0
+    vermelho, creme, azul = tintas.tinta("E23E3A", "fosco"), tintas.tinta("FFECC4", "fosco"), tintas.tinta("2C78D6", "fosco")
+    _chapa("placa", bilhete(larg, alto, 1.0 * k), 0.5 * k, vermelho, m, 0.12 * k)
+    _chapa("placa", bilhete(larg - 0.9 * k, alto - 0.9 * k, 1.0 * k), 0.12 * k, creme, m @ Matrix.Translation((0, 0, 0.5 * k)), 0.05 * k)
+    fonte = os.path.join(mapa.ART, "blender", "fontes", "Shrikhand-Regular.ttf")
+    e.texto("beta", texto, 4.5 * k, 0.03 * k, azul, m @ Matrix.Translation((0.22 * k, -0.24 * k, 0.65 * k)), 0.01, fonte=fonte)
+    e.texto("beta", texto, 4.5 * k, 0.12 * k, vermelho, m @ Matrix.Translation((-0.05 * k, 0.05 * k, 0.78 * k)), 0.035 * k, fonte=fonte)
+    pano = tintas.tinta("FFECC4", "pano")
+    for x in (-larg * 0.36, larg * 0.36):
+        e.tubo("cordao", [tuple(m @ Vector((x, alto / 2 - 0.35 * k, 0.55 * k))), tuple(m @ Vector((x * 1.01, alto / 2 + corda, 0.1)))], 0.11, pano)
+        e.tubo("no", [tuple(m @ Vector((x - 0.12, alto / 2 - 0.42 * k, 0.66 * k))), tuple(m @ Vector((x + 0.12, alto / 2 - 0.42 * k, 0.66 * k)))], 0.17, pano)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# as capas
+# ---------------------------------------------------------------------------------------------------------------------
+
+def tira(q, x, fundo, fase, pele, corpo=(1, 1, 1), boca="grita", bracos=None, vira=6, lado=-1, sirene=0.8, **luz):
+    """Um policial correndo na direção da lente, no chão da coluna x a `fundo` studs."""
+    pernas = {k: v for k, v in bloco.corrida(fase, 12, 0.95).items() if any(j in k for j in ("Hip", "Knee", "Ankle"))}
+    c = bloco.policia({**PEGA, **pernas, **(bracos or {})}, pele=pele, boca=boca, nome=f"Policial{round(x * 100)}")
+    p = tuple(q.chao(x, fundo))
+    c.poe(p, q.encara(p, vira), corpo=corpo)
+    luz_do_boneco(q, c, **{"chave": 260, "contorno": 1400, **luz}, sirene=sirene, lado=lado)
+    return c
+
+
+def fuga(lingua="pt", tam=(1920, 1080)):
+    """A principal: a rua molhada do fim de tarde, o ladrão fugindo para a lente com o saco, e a polícia atrás, embaixo do letreiro aceso."""
+    olho = (-8.0, 2.0, 2.0)
+    q = Quadro(olho, _mira(olho, 10, 11.0), 54, tam)
+    rua(q.olho, q.mira, q.campo, tam, lingua, {"sem": (*mapa.SO_NOME, "Plaquinha", "Tenis"), "move": (-6, -13.6, 0)}, sem=("LetreiroPastelaria",), sol=0.50)
+    pose = {"Root": (-16, 0, 0), "Waist": (-4, 14, -4), "Neck": (12, -22, 2), "RightHip": (92, 0, 4), "RightKnee": (-58, 0, 0), "RightAnkle": (18, 0, 0),
+            "LeftHip": (-38, 0, -6), "LeftKnee": (-46, 0, 0), "LeftAnkle": (-34, 0, 0)}
+    pos = tuple(q.chao(0.772, 6.9))
+    yaw, tomba = q.encara(pos, 16), (0, -5)
+    pose = maos(pose, pos, yaw, tomba, q.lugar(0.645, 0.305, 5.6), q.lugar(0.860, 0.505, 6.5), cot_d=(0.6, -1.0, 0.2))
+    a = bloco.ladrao(pose, olha=(-0.35, 0), boca="malandro")
+    a.poe(pos, yaw, tomba=tomba)
+    saco(a, q, 1.45, (-0.46, -0.84, -0.22), lado="Left", vira=-16, corda=False)
+    voa = bloco.notas([(q.lugar(0.955, 0.36, 6.4), (10, 40, -30), 0.9, 0.35, 1.0, 1), (q.lugar(0.655, 0.17, 8.0), (-60, 30, 20), 0.9, 0.35, 1.0, 2),
+                       (q.lugar(0.90, 0.21, 8.6), (-50, 80, 40), 0.8, 0.3, 1.0, 3), (q.lugar(0.975, 0.91, 7.0), (20, 50, 25), 0.9, 0.35, 1.0, 4),
+                       (q.chao(0.505, 10, 0.75), (-52, 20, 12), 0.9, 0.35, 1.0, 5), (q.chao(0.33, 9.6, 0.85), (-58, -30, -8), 0.9, 0.35, 1.0, 6),
+                       (q.chao(0.455, 14, 1.0), (-40, 60, 20), 0.9, 0.35, 1.0, 7)])  # as três últimas ainda estão caindo, no rastro dele
+    luz_do_boneco(q, a, 380, 3200, 1.4, lado=-1, junto=voa)
+    solto = {"LeftShoulder": (-30, 0, -12), "LeftElbow": (80, 0, 0)}
+    tira(q, 0.150, 14, 0.6, "FFD6B4", (1.2, 0.98, 1.22), chave=170)
+    tira(q, 0.395, 17.5, 2.6, "8C5C3C", (0.86, 1.1, 0.9), bracos=solto)
+    tira(q, 0.275, 24, 4.0, "EAB892", boca="serio", bracos={**solto, "RightShoulder": (60, 0, 12), "RightElbow": (80, 0, 0)})
+    viatura(q.chao(0.04, 27), -98)
+    viatura(q.chao(0.51, 33), -84)
+    plaquinha((35.0, 10.2, 11.3))
+    q.aponta(3.0, tuple(a.ponto("Head")))
+    return q
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# as fotos da tela de carregamento (art/capa/entrada.py corta as letras do par apagado e aceso)
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _perto(tris, tam, cheio=14, some=14):
+    """1 em cima das letras e na luz colada nelas, sumindo até zero de verdade a uns 56 px."""
+    im = Image.new("L", tam, 0)
+    d = ImageDraw.Draw(im)
+    for t in tris:
+        d.polygon([(float(x), float(y)) for x, y in t], fill=255)
+    im = im.filter(ImageFilter.MaxFilter(2 * cheio + 1))
+    for _ in range(3):
+        im = im.filter(ImageFilter.BoxBlur(some))
+    return np.clip(np.asarray(im, np.float32) / 255 * 1.25, 0, 1)[..., None]
+
+
+def entrada(lingua="pt", tempo="normal", tam=(2048, 876), amostras=96, pasta=NOVAS):
+    """O par de fotos do letreiro inteiro, da câmera em que a abertura do jogo começa: o nome apagado (vidro escuro) e aceso. Fora das letras e da luz colada
+    nelas as duas são a mesma foto, pixel a pixel."""
+    malhas.prepara(mapa.CHEIAS)
+    arq = ("n" if tempo == "neve" else "d") + ("_en" if lingua == "en" else "") + ".json"
+    m = mapa.monta(arq, tamanho=tam, lingua=lingua, letreiro="apagado", x=(-10, 1100), z=(-230, 230), **mapa.PROVA)
+    mapa.luz_do_letreiro(m, forca=0)
+    mapa.sol((0.80, 0.20, -0.56), 3.6, LARANJA, 4)
+    mapa.camera(**mapa.PROVA)
+    a = revela.render(tam, amostras)[..., :3]
+    revela.guarda(a, f"entrada_{lingua}_apagado_{tempo}")
+    apagado = revela.revela(a)
+    perto = _perto(mapa.letras_na_foto(tam), tam)
+    ys, xs = np.where(perto[..., 0] > 0)
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    mapa.acende("aceso")
+    mapa.luz_do_letreiro(m, pes=0)
+    b = revela.render(tam, amostras, recorte=(x0 / tam[0], 1 - y1 / tam[1], x1 / tam[0], 1 - y0 / tam[1]))[..., :3]
+    a[y0:y0 + b.shape[0], x0:x0 + b.shape[1]] = b
+    revela.guarda(a, f"entrada_{lingua}_aceso_{tempo}")
+    p, q = np.asarray(apagado, np.float32), np.asarray(revela.revela(a), np.float32)
+    aceso = Image.fromarray((p + (q - p) * perto + 0.5).astype(np.uint8))
+    for luz, im in (("apagado", apagado), ("aceso", aceso)):
+        im.save(os.path.join(pasta, f"entrada_{lingua}_{luz}_{tempo}.png"), optimize=True)
+    print("entrada", lingua, tempo, "pronta; muda só em", (int(x0), int(y0), int(x1), int(y1)), flush=True)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# fotografar
+# ---------------------------------------------------------------------------------------------------------------------
+
+# a cena, o tamanho da foto, o tamanho do arquivo e o pedaço que muda de uma língua para a outra (x0, y0, x1, y1; None = a foto inteira)
+CENAS = {"icone": (icone, (1024, 1024), (512, 512), None), "capa_fuga": (fuga, (1920, 1080), None, (0.0, 0.42, 0.68, 1.0))}
+
+
+def fotografa(nome, linguas=("pt", "en"), amostras=96, estudo=False):
+    """A foto pronta em novas/<nome>_<língua>.png. A segunda língua só refaz o pedaço do letreiro, em cima da luz crua da primeira."""
+    cena, tam, sai, pedaco = CENAS[nome]
+    pasta, base = (mapa.TMP if estudo else NOVAS), None
+    if estudo:
+        tam, amostras = tuple(k // 2 for k in tam), 14
+    for lingua in linguas:
+        cena(lingua)
+        if base is None or pedaco is None:
+            a = revela.render(tam, amostras)[..., :3]
+        else:
+            a = base.copy()
+            b = revela.render(tam, amostras, recorte=pedaco)[..., :3]
+            i, j = round(pedaco[0] * tam[0]), tam[1] - round(pedaco[3] * tam[1])
+            a[j:j + b.shape[0], i:i + b.shape[1]] = b
+        base = a
+        revela.guarda(a, f"{nome}_{lingua}")
+        revela.revela(a, os.path.join(pasta, f"{nome}_{lingua}.png"), tamanho=sai)
+        print(nome, lingua, "pronta", flush=True)
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    quais = [a_ for a_ in args if a_ in ("icone", "fuga")] or ["icone", "fuga"]
+    for q_ in quais:
+        fotografa("icone" if q_ == "icone" else "capa_" + q_, [a_ for a_ in args if a_ in ("pt", "en")] or ("pt", "en"), estudo="--estudo" in args)
+    if "icone" in quais:
+        icone_sem()
+        revela.foto(os.path.join(mapa.TMP if "--estudo" in args else NOVAS, "icone_sem.png"), (1024, 1024), 96, tamanho=(512, 512))

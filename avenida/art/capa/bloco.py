@@ -161,8 +161,8 @@ def rolo(pontos, raio, n=16, fechado=False, achata=1.0):
 
 
 def dobra(v, juntas):
-    """A coluna dobrada nas juntas [(y, meia volta, matriz do giro)], da ponta para o tronco: em volta da junta o giro vai entrando aos poucos, então o cotovelo
-    fica redondo e a parte de dentro faz a prega. Devolve os pontos e o quanto cada um está na dobra (0 a 1)."""
+    """A coluna dobrada nas juntas [(y, meia volta, matriz do giro)], da ponta para o tronco: em volta da junta o giro vai entrando aos poucos, então o
+    cotovelo fica redondo e a parte de dentro faz a prega. Devolve os pontos e o quanto cada um está na dobra (0 a 1)."""
     v, prega = v.copy(), np.zeros(len(v))
     repouso = v[:, 1].copy()
     for y, w, m in sorted(juntas, key=lambda q: q[0]):
@@ -328,7 +328,7 @@ class Folha:
         self.im.paste(Image.new(self.im.mode, self.im.size, cor), (0, 0), cam.filter(ImageFilter.GaussianBlur(1.2)))
 
     def grava(self, nome):
-        p = os.path.join(mapa.TMP, nome + ".png")
+        p = os.path.join(mapa.TMP, f"{nome}_{os.getpid()}.png")
         self.im.save(p)
         return p
 
@@ -351,6 +351,13 @@ def rosto_ladrao(olha=(0.35, 0.0), boca="esperto", nome="rosto_ladrao"):
     if boca == "esperto":  # o sorriso de lado
         f.traco([(-0.20, -0.275), (-0.08, -0.335), (0.06, -0.335), (0.19, -0.27), (0.275, -0.175)], [0.046, 0.062, 0.068, 0.060, 0.046], labio)
         f.traco([(0.225, -0.150), (0.285, -0.165), (0.325, -0.215)], [0.034, 0.044, 0.034], labio)
+    elif boca == "malandro":  # o riso torto, de quem já escapou: mais alto e mais aberto de um lado
+        f.forma([(-0.215, -0.235), (-0.09, -0.272), (0.06, -0.268), (0.20, -0.215), (0.300, -0.135), (0.292, -0.235), (0.225, -0.335), (0.115, -0.405),
+                 (-0.01, -0.405), (-0.125, -0.335)], (84, 24, 30, 255), 0.018)
+        f.forma([(-0.185, -0.246), (-0.09, -0.274), (0.06, -0.270), (0.20, -0.217), (0.284, -0.155), (0.276, -0.225), (0.19, -0.288), (0.06, -0.332),
+                 (-0.08, -0.332)], (253, 251, 246, 255), 0.012)
+        f.traco([(0.270, -0.105), (0.325, -0.125), (0.352, -0.175)], [0.030, 0.042, 0.030], labio)
+        f.traco([(-0.245, -0.262), (-0.222, -0.220), (-0.232, -0.185)], [0.028, 0.036, 0.026], labio)
     elif boca == "riso":  # rindo, com os dentes
         arco = [(-0.27, -0.215), (0.27, -0.195), (0.235, -0.32), (0.12, -0.415), (-0.02, -0.435), (-0.16, -0.395), (-0.245, -0.305)]
         f.forma(arco, (86, 26, 30, 255), 0.018)
@@ -371,9 +378,11 @@ def rosto_policia(olha=(0.0, 0.0), boca="serio", nome="rosto_policia"):
         f.traco([(k * 0.105, 0.115), (k * 0.23, 0.160), (k * 0.35, 0.195)], [0.052, 0.060, 0.038], (52, 34, 30, 255))
     if boca == "serio":
         f.traco([(-0.15, -0.30), (-0.05, -0.262), (0.05, -0.262), (0.15, -0.30)], 0.044, labio)
-    else:  # gritando "parado!"
-        f.forma([(0.155 * math.cos(t), -0.30 + 0.105 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 40)], (84, 26, 30, 255))
-        f.forma([(-0.115, -0.225), (0.115, -0.225), (0.095, -0.265), (-0.095, -0.265)], (250, 248, 242, 255), 0.01)
+    else:  # gritando "parado!": a boca abre para baixo, com os cantos caídos (com os cantos para cima parece que ele ri)
+        f.forma([(-0.085, -0.195), (0.085, -0.195), (0.165, -0.265), (0.200, -0.385), (0.150, -0.415), (0.0, -0.385), (-0.150, -0.415), (-0.200, -0.385),
+                 (-0.165, -0.265)], (84, 26, 30, 255), 0.018)
+        f.forma([(-0.090, -0.205), (0.090, -0.205), (0.135, -0.250), (-0.135, -0.250)], (250, 248, 242, 255), 0.010)
+        f.forma([(-0.085, -0.375), (-0.05, -0.335), (0.05, -0.335), (0.085, -0.375), (0.0, -0.372)], (196, 84, 80, 255), 0.012)
     return f.grava(nome)
 
 
@@ -571,23 +580,94 @@ def ladrao(pose, olha=(0.35, 0.0), boca="esperto", saco=None, nome="Ladrao", pon
     v[:, 0] += 0.05 * y ** 2
     a.malha("touca", poe(v, cab @ torta), t, la, v, quina=70)
     if saco:
-        onde, k = saco
-        o = mapa.modelo("Malote", escala=k, cheia=True, jeitos={"Bag": saco_mat()})
-        a.junta_modelo(o, a.m["UpperTorso"] @ onde)
-        a.saco = o
+        saco_cheio(a, a.m["UpperTorso"] @ saco[0], saco[1])
     return a
 
 
 def saco_na_mao(a, lado="Right", k=1.5, cai=(35, 0, 30), sobe=0.0):
     """O saco pendurado no ombro: o gargalo na mão e o fundo caindo para trás. cai: o giro dele (graus) no espaço do boneco."""
     mao = a.m[lado + "Hand"] @ Vector((0, 0.10 + sobe, 0))
-    o = mapa.modelo("Malote", escala=k, cheia=True, jeitos={"Bag": saco_mat()})
-    a.saco = a.junta_modelo(o, Matrix.Translation(mao) @ giro(*cai) @ Matrix.Translation((0, -0.42 * k, 0)))
+    saco_cheio(a, Matrix.Translation(mao) @ giro(*cai) @ Matrix.Translation((0, -0.42 * k, 0)), k)
+
+
+FUNDURA = 0.82  # o saco da capa é mais cheio que o do jogo (0,64), que vai achatado nas costas
+
+
+def _saco_malha(semente=5, n=264):
+    """O pano do Malote (as mesmas medidas) com o franzido de verdade: as pregas nascem no gargalo e somem na barriga, que fica com os calombos do dinheiro.
+    Devolve (pontos, triângulos, o quanto cada ponto está no fundo da prega)."""
+    rng = np.random.default_rng(semente)
+    perfil = [(0.02, -0.85), (0.42, -0.83), (0.62, -0.70), (0.70, -0.45), (0.68, -0.15), (0.56, 0.12), (0.36, 0.33), (0.20, 0.44), (0.19, 0.50), (0.27, 0.60),
+              (0.35, 0.72), (0.31, 0.74), (0.20, 0.62), (0.05, 0.56)]
+    perfil = [tuple(p[:2]) for p in malhas.alisa([(x, y, 0) for x, y in perfil], passo=2.0, quina=80)]
+    v, t = revolve(perfil, n)
+    y = v[:, 1]
+    ang = np.arctan2(v[:, 0], -v[:, 2])
+    sobe = np.clip((y + 0.62) / 1.02, 0, 1)
+    sobe = np.where(y > 0.47, 1.0, sobe ** 1.7)
+    ang2 = ang + 0.10 * np.sin(2.3 * y + 1.0) * (1 - sobe)  # a prega não desce reta
+    g = np.zeros(len(v))
+    for k, peso in ((7, 0.42), (11, 0.34), (17, 0.24)):
+        g += peso * (1 - 2 * np.abs(np.sin((k * ang2 + rng.uniform(0, 6.28)) / 2)) ** 0.75)  # crista redonda, fundo vivo
+    calombo = np.zeros(len(v))
+    for _ in range(9):
+        d = rng.normal(0, 1, 3)
+        d /= np.linalg.norm(d)
+        calombo += np.exp(-(((v / 0.72 - d) ** 2).sum(axis=1)) / 0.16)
+    r = 1 - 0.17 * sobe * g * np.where(y > 0.47, 1.15, 1.0) + 0.045 * (calombo - calombo.mean()) * (1 - sobe)
+    v[:, 0] *= r
+    v[:, 2] *= r * FUNDURA
+    v[:, 1] += 0.02 * g * np.where(y > 0.55, 1.6, 0.0)  # a boca franzida ondula
+    return v, t, np.clip(g * 0.8 + 0.2, 0, 1) * sobe
+
+
+def saco_cheio(a, m, k=1.5, corda=True):
+    """O saco de dinheiro no lugar m (no espaço do boneco): o pano franzido daqui, a corda, as notas e o cifrão do modelo do jogo. corda=False: a mão
+    fecha o gargalo inteiro (as voltas da corda e as notas furariam a mão)."""
+    v, t, prega = _saco_malha()
+    a.malha("saco", poe(v * k, m), t, saco_mat(), v, prega=prega, quina=80)
+    o = mapa.modelo("Malote", escala=(k, k, k * FUNDURA / (0.9 / 1.4)), cheia=True, sem=("Bag",) if corda else ("Bag", "Rope", "Bill", "BillBand"),
+                    cores={"Sign": "23B455", "Bill": "6CD064"})
+    a.saco = a.junta_modelo(o, m)
     return o
 
 
 def saco_mat():
-    return tintas.tinta("D6A86A", "lona")
+    """Estopa: a trama grossa, o fundo da prega mais escuro, a barriga encardida e um remendo costurado à mão."""
+    k = ("saco",)
+    if k in tintas._TINTAS:
+        return tintas._TINTAS[k]
+    m, t = tintas._novo("saco")
+    rep = tintas._atributo(t, "rep").outputs["Vector"]
+    b = no(t, "BsdfPrincipled", Roughness=0.92, Sheen_Weight=0.25, Sheen_Roughness=0.4)
+    eixo = no(t, "SeparateXYZ", _0=rep)
+    # o remendo: um quadrado torto na barriga, do lado da frente (-Z)
+    c, s = math.cos(math.radians(13)), math.sin(math.radians(13))
+    px, py = conta(t, "SUBTRACT", eixo.outputs[0], 0.36), conta(t, "ADD", eixo.outputs[1], 0.56)
+    u = conta(t, "DIVIDE", soma(t, (px, c), (py, s)), 0.150)
+    w = conta(t, "DIVIDE", soma(t, (py, c), (px, -s)), 0.125)
+    au, aw = conta(t, "ABSOLUTE", u), conta(t, "ABSOLUTE", w)
+    longe = conta(t, "MAXIMUM", au, aw)
+    frente = conta(t, "LESS_THAN", eixo.outputs[2], 0.0)
+    remendo = conta(t, "MULTIPLY", faixa(t, longe, 0.97, 1.0, 1.0, 0.0), frente)
+    anda = conta(t, "MULTIPLY", conta(t, "FRACT", conta(t, "MULTIPLY", conta(t, "ADD", conta(t, "MINIMUM", au, aw), 3.0), 3.2)), 1.0)
+    ponto = conta(t, "MULTIPLY", conta(t, "MULTIPLY", faixa(t, longe, 0.80, 0.83), faixa(t, longe, 0.92, 0.95, 1.0, 0.0)), conta(t, "LESS_THAN", anda, 0.55))
+    ponto = conta(t, "MULTIPLY", ponto, frente)
+    mancha = tintas._ruido(t, 2.2, 4, 0.6, rep)
+    prega = tintas._atributo(t, "prega").outputs["Fac"]
+    cor = mistura(t, remendo, e.lin(e.hexa("BE9159")), e.lin(e.hexa("8C5B39")))
+    cor = mistura(t, ponto, cor, e.lin(e.hexa("EBDDBE")))
+    tom = soma(t, 0.80, (mancha, 0.36), (prega, -0.34))
+    t.links.new(no(t, "VectorMath", "SCALE", _0=cor, Scale=tom).outputs[0], b.inputs["Base Color"])
+    fios = [no(t, "TexWave", Scale=s_, Distortion=1.2, Detail=2.0, Vector=rep) for s_ in (17.0, 17.0)]
+    fios[1].bands_direction = "Y"
+    trama = soma(t, (fios[0].outputs[1], 0.5), (fios[1].outputs[1], 0.5))
+    ruga = tintas._ruido(t, 1.0, 3, 0.6, no(t, "VectorMath", "MULTIPLY", _0=rep, _1=(3.4, 2.0, 3.4)).outputs[0], 0.8)
+    n = tintas._relevo(t, soma(t, (ruga, 0.9), (remendo, 0.22), (ponto, 0.12)), 0.6, 0.09)
+    t.links.new(tintas._relevo(t, trama, 0.35, 0.012, n), b.inputs["Normal"])
+    tintas._fecha(t, b.outputs[0])
+    tintas._TINTAS[k] = m
+    return m
 
 
 def policia(pose, pele=PELE, olha=(0, 0), boca="serio", nome="Policia"):
@@ -610,8 +690,9 @@ def policia(pose, pele=PELE, olha=(0, 0), boca="serio", nome="Policia"):
         a.malha("distintivo", poe(v + (-0.50, 0.34, -0.515), ut), t, mm, v)
     v, t = _chapinha([(-0.20, 0.035), (0.20, 0.035), (0.20, -0.035), (-0.20, -0.035)], 0.03)
     a.malha("plaqueta", poe(v + (0.48, 0.40, -0.515), ut), t, ouro, v)
-    o = mapa.modelo("Quepe", cheia=True)
-    a.junta_modelo(o, a.m["Head"] @ Matrix.Translation((0, 0.68, 0.03)) @ giro(-9, 0, 2))  # Config.GuardLook.Gear, mais para trás
+    # o quepe (Config.GuardLook.Gear) um pouco mais alto e com a aba encostada na faixa: a sombra dela não tapa os olhos
+    o = mapa.modelo("Quepe", cheia=True, moves=[{"label": "Aba", "axis": "x", "deg": 6, "pivot": (0, -0.40, -0.3), "offset": (0, 0.085, 0)}])
+    a.junta_modelo(o, a.m["Head"] @ Matrix.Translation((0, 0.73, 0.02)) @ giro(-4, 0, 2))
     return a
 
 
@@ -642,7 +723,7 @@ def _desenha_nota():
     """Dinheiro do jogo: verde, com o cifrão no meio e nada de dinheiro de verdade."""
     p = os.path.join(mapa.TMP, "nota.png")
     w, h = 1040, 496
-    fundo, claro, escuro = (150, 206, 128), (214, 240, 196), (38, 118, 62)
+    fundo, claro, escuro = (104, 186, 92), (186, 230, 160), (22, 96, 48)
     im = Image.new("RGB", (w, h), fundo)
     d = ImageDraw.Draw(im)
     d.rectangle((0, 0, w - 1, h - 1), fill=escuro)
@@ -650,7 +731,7 @@ def _desenha_nota():
     d.rounded_rectangle((34, 34, w - 35, h - 35), 40, fill=fundo, outline=escuro, width=8)
     for k in range(9):  # as ondas do papel
         pts = [(x, 60 + k * 47 + 13 * math.sin(x / 62 + k * 0.9)) for x in range(52, w - 50, 8)]
-        d.line(pts, fill=(168, 218, 146), width=7)
+        d.line(pts, fill=(124, 200, 110), width=7)
     d.ellipse((w / 2 - 176, h / 2 - 176, w / 2 + 176, h / 2 + 176), fill=claro, outline=escuro, width=10)
     f = ImageFont.truetype(os.path.join(mapa.ART, "blender", "fontes", "LilitaOne-Regular.ttf"), 320)
     d.text((w / 2, h / 2 + 4), "$", font=f, fill=escuro, anchor="mm")
@@ -669,10 +750,14 @@ def _papel():
     m, t = tintas._novo("nota")
     im = t.nodes.new("ShaderNodeTexImage")
     im.image = bpy.data.images.load(_desenha_nota(), check_existing=True)
-    t.links.new(no(t, "UVMap").outputs[0], im.inputs[0])
+    # impressa dos dois lados: por trás a imagem vira, senão o cifrão sai ao contrário
+    uv = no(t, "SeparateXYZ", _0=no(t, "UVMap").outputs[0])
+    costas = no(t, "NewGeometry").outputs["Backfacing"]
+    u = soma(t, uv.outputs[0], (costas, conta(t, "MULTIPLY_ADD", uv.outputs[0], -2.0, 1.0)))
+    t.links.new(no(t, "CombineXYZ", X=u, Y=uv.outputs[1]).outputs[0], im.inputs[0])
     b = no(t, "BsdfPrincipled", Base_Color=im.outputs[0], Roughness=0.7)
     luz = no(t, "BsdfTranslucent", Color=im.outputs[0])  # o papel contra o sol acende
-    tintas._fecha(t, no(t, "MixShader", _0=0.35, _1=b.outputs[0], _2=luz.outputs[0]).outputs[0])
+    tintas._fecha(t, no(t, "MixShader", _0=0.22, _1=b.outputs[0], _2=luz.outputs[0]).outputs[0])
     tintas._TINTAS[k] = m
     return m
 
@@ -706,6 +791,46 @@ def notas(lista):
 # ---------------------------------------------------------------------------------------------------------------------
 # poses de partida
 # ---------------------------------------------------------------------------------------------------------------------
+
+def pisa(pose):
+    """A altura da sola mais baixa nessa pose, sem fazer o boneco (o Ator.chao mede de verdade)."""
+    m = esqueleto(pose)
+    return min((m[lado + "Foot"] @ Vector((x, -0.175, z))).y for lado in ("Right", "Left") for x in (-0.44, 0.44) for z in (-0.69, 0.43))
+
+
+def alcanca(pose, lado, alvo, cotovelo=(0, -1, 0.3), palma=(0, 0.06, 0), voltas=420):
+    """O ombro e o cotovelo que levam a palma da mão até o alvo (no espaço do boneco); cotovelo: para que lado ele cai. Vai tentando até chegar."""
+    alvo, quer = Vector(alvo), Vector(cotovelo).normalized()
+    rng = np.random.default_rng(3)
+    ombro, dobra_ = lado + "Shoulder", lado + "Elbow"
+    s = 1 if lado == "Right" else -1
+
+    def erro(q):
+        p = {**pose, ombro: tuple(q[:3]), dobra_: (q[3], 0, 0)}
+        m = esqueleto(p)
+        mao, cot, topo = m[lado + "Hand"] @ Vector(palma), m[lado + "LowerArm"].translation, m[lado + "UpperArm"].translation
+        meio = (mao + topo) / 2
+        lado_ = (cot - meio)
+        cai = 1 - lado_.normalized().dot(quer) if lado_.length > 1e-3 else 0
+        return (mao - alvo).length + 0.05 * cai + 0.0004 * abs(q[1])
+
+    melhor = None
+    for q0 in ((40, 0, 12 * s, 60), (90, 0, 40 * s, 100), (130, 0, 20 * s, 80), (10, 0, 30 * s, 100)):
+        q, passo = np.array(q0, float), np.array((40.0, 30.0, 30.0, 40.0))
+        v = erro(q)
+        for k in range(voltas):
+            n = q + rng.normal(0, 1, 4) * passo
+            n[3] = min(max(n[3], 2), 142)
+            e_ = erro(n)
+            if e_ < v:
+                q, v = n, e_
+            elif k % 24 == 23:
+                passo *= 0.80
+        if melhor is None or v < melhor[1]:
+            melhor = (q, v)
+    q = melhor[0]
+    return {**pose, ombro: tuple(q[:3]), dobra_: (float(q[3]), 0, 0)}
+
 
 PARADO = {"RightShoulder": (4, 0, 7), "LeftShoulder": (4, 0, -7), "RightElbow": (12, 0, 0), "LeftElbow": (12, 0, 0)}
 

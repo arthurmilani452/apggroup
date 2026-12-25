@@ -352,6 +352,47 @@ def _movida(me, nomes, moves):
     return me
 
 
+def _asas_abertas(me, nomes, abre=74.0, vira=35.0):
+    """O pombo do letreiro da pastelaria com as asas abertas para fora: no modelo elas se cruzam em cima da cabeça e, da praça, viram orelhas de coelho."""
+    me = me.copy()
+    v = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", v)
+    v = v.reshape(-1, 3)
+    q = np.empty(len(me.polygons), np.int32)
+    me.polygons.foreach_get("material_index", q)
+    t = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", t)
+    t = t.reshape(-1, 3)
+    pecas = {cor: np.unique(t[np.isin(q, [i for i, (r, h, *_r) in enumerate(nomes) if r == "Pombo" and h == cor])])
+             for cor in ("D6DEEC", "FAFAF7", "A2B0CE", "5C668A")}
+    corpo = v[pecas["D6DEEC"]].mean(axis=0)
+    eixo = (v[pecas["FAFAF7"]].mean(axis=0) - corpo) * (1, 1, 0)  # do corpo para os olhos, deitado
+    eixo = Vector(eixo).normalized()
+    lado = eixo.cross(Vector((0, 0, 1)))
+    ilha = malhas._ilhas(v, t)
+    soltas = {i: np.where(ilha == i)[0] for i in np.unique(ilha[np.concatenate([pecas["A2B0CE"], pecas["5C668A"]])])}
+    asas = [p for p in soltas.values() if v[p, 2].max() - v[p, 2].min() > 10]  # a asa inteira; as pontas escuras são ilhas soltas por cima dela
+    juntas = []
+    for p in asas:
+        z = v[p, 2]
+        juntas.append(Vector(v[p][z < z.min() + 0.14 * (z.max() - z.min())].mean(axis=0)))
+    # a ponta escura é da asa em que ela está encostada
+    donos = {k: [p] for k, p in enumerate(asas)}
+    for p in soltas.values():
+        if not any(p is a for a in asas) and v[p, 2].mean() > corpo[2] + 6:
+            perto = [np.linalg.norm(v[a][:, None] - v[p][None, ::3], axis=2).min(axis=0).mean() for a in asas]
+            donos[int(np.argmin(perto))].append(p)
+    for k, ps in donos.items():
+        s = 1 if (juntas[k] - Vector(corpo)).dot(lado) > 0 else -1
+        g = Matrix.Translation(juntas[k]) @ Matrix.Rotation(math.radians(s * abre), 4, eixo) @ Matrix.Rotation(math.radians(s * vira), 4, "Z") @ \
+            Matrix.Translation(-juntas[k])
+        g, p = np.array(g), np.concatenate(ps)
+        v[p] = v[p] @ g[:3, :3].T + g[:3, 3]
+    me.vertices.foreach_set("co", v.ravel())
+    me.update()
+    return me
+
+
 def modelo(nome, pos=(0, 0, 0), yaw=0.0, escala=1.0, cheia=False, cores=None, alfas=None, acesas=None, moves=None, neve=None, rot=None, tilt=0.0, jeitos=None,
            sem=()):
     """Põe um modelo do jogo na cena (coordenadas do Roblox). acesas: {rótulo: (hex ou None = a cor da peça, brilho, luz)}; jeitos: {rótulo: material pronto
@@ -359,6 +400,8 @@ def modelo(nome, pos=(0, 0, 0), yaw=0.0, escala=1.0, cheia=False, cores=None, al
     me, nomes = malhas.malha(nome, cheia, {*sem, *(r for r, a in (alfas or {}).items() if a >= 0.999)})
     if moves:
         me = _movida(me, nomes, moves)
+    if nome == "LetreiroPastelaria":
+        me = _asas_abertas(me, nomes)
     o = bpy.data.objects.new(nome, me)
     o.matrix_world = _pose({"pos": pos, "yaw": yaw, "scale": escala, "rot": rot, "tilt": tilt})
     bpy.context.scene.collection.objects.link(o)
@@ -382,7 +425,7 @@ def modelo(nome, pos=(0, 0, 0), yaw=0.0, escala=1.0, cheia=False, cores=None, al
     return o
 
 
-def _modelos(d, vista, corta, cheias, sem, lingua, letreiro, neve):
+def _modelos(d, vista, corta, cheias, sem, lingua, letreiro, neve, arco):
     with open(os.path.join(ART, "blender", "out", "models.json")) as f:
         medidas = {m["name"]: m for m in json.load(f)}
     objs = {}
@@ -410,7 +453,7 @@ def _modelos(d, vista, corta, cheias, sem, lingua, letreiro, neve):
         elif s.get("glow") and nome != "ArcoBairro":
             acesas = {r: (None, 3.2, 2.6) if LAMPADAS.match(r) else (None, 0.95, 1.1) for r in s["glow"].split(",")}
         if nome == "ArcoBairro":
-            o = _letreiro(s, lingua, letreiro, neve)
+            o = _letreiro(s, lingua, letreiro, arco)
         else:
             cheia = nome in cheias and px > 60
             o = modelo(nome, s["pos"], s.get("yaw", 0), s["scale"], cheia, s.get("colors"), s.get("alphas"), acesas, s.get("moves"), s.get("snow"),
@@ -445,7 +488,7 @@ def _mapa_letras(d, slots, px=36):
     s = np.asarray(im.filter(ImageFilter.GaussianBlur(px * 0.42)), np.float32) / 255
     g = np.clip((s - 0.45) / 0.5, 0, 1) * m
     g = np.maximum(g, np.asarray(Image.fromarray((g * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)), np.float32) / 255 * (1 - m))
-    c = os.path.join(TMP, "letras_luz.png")
+    c = os.path.join(TMP, f"letras_luz_{os.getpid()}.png")  # duas oficinas ao mesmo tempo não trocam o desenho uma da outra
     Image.fromarray((np.clip(g, 0, 1) * 255).astype(np.uint8)).save(c)
     return c, (x0, x1, y0, y1)
 
@@ -492,22 +535,40 @@ def _separa_nome(d):
     return {**d, "q": q, "nomes": nomes}
 
 
-def _letreiro(s, lingua, estado, neve=False):
-    """O letreiro da praça (malha cheia), com o nome na língua pedida: estado 'aceso', 'apagado' ou 'pintado' (sem luz e sem vidro)."""
+# na capa o letreiro só diz o nome do jogo: a placa do bairro sai
+SO_NOME = ("Boteco", "Pincel", "Um", "Tampinha", "Corda", "BairroPt", "BairroEn")
+
+
+def _letreiro(s, lingua, estado, arco=None):
+    """O letreiro da praça (malha cheia), com o nome na língua pedida: estado 'aceso', 'apagado' ou 'pintado' (sem luz e sem vidro).
+    arco: {"sem": rótulos que saem, "move": (x, y, z) a mais no lugar dele}."""
     lado, outro = ("Pt", "En") if lingua == "pt" else ("En", "Pt")
-    d = malhas.tira(_separa_nome(malhas.cru("ArcoBairro", True)), lambda r: r in ("Nome" + outro, "Bairro" + outro))
+    arco = arco or {}
+    fora = {"Nome" + outro, "Bairro" + outro, *arco.get("sem", ())}
+    d = malhas.tira(_separa_nome(malhas.cru("ArcoBairro", True)), lambda r: r in fora)
     me = malhas.monta("ArcoBairro", d)
     for _ in d["nomes"]:
         me.materials.append(None)
     o = bpy.data.objects.new("ArcoBairro", me)
-    o.matrix_world = _pose(s)
+    o.matrix_world = Matrix.Translation(P(*arco.get("move", (0, 0, 0)))) @ _pose(s)
     bpy.context.scene.collection.objects.link(o)
     caras = [i for i, (r, h, *_x) in enumerate(d["nomes"]) if r == "Nome" + lado and h in LETRAS]
-    mp, caixa = _mapa_letras(d, caras)
-    for i, (rot, h, tipo, _p) in enumerate(d["nomes"]):
+    _NOME.update(o=o, nomes=d["nomes"], lado=lado, caras=caras, luz=_mapa_letras(d, caras))
+    acende(estado)
+    return o
+
+
+_NOME = {}  # o letreiro que está na cena
+GROSSURA = ("E26818", "E23E3A")  # a cor do lado das letras
+
+
+def acende(estado):
+    """Troca o nome do letreiro que está na cena para 'aceso', 'apagado' ou 'pintado'; o resto dele não muda."""
+    o, lado, caras, (mp, caixa) = _NOME["o"], _NOME["lado"], _NOME["caras"], _NOME["luz"]
+    for i, (rot, h, tipo, _p) in enumerate(_NOME["nomes"]):
         if i in caras and estado != "pintado":
             m = _acrilico(LETRAS[h], h, mp, caixa, estado)
-        elif rot == "Nome" + lado and h in ("E26818", "E23E3A"):  # a grossura da letra: a luz vaza por ela
+        elif rot == "Nome" + lado and h in GROSSURA:  # a luz vaza pela grossura da letra
             m = tinta(h, brilho=0.55, forca_luz=0.8) if estado == "aceso" else tinta(tuple(int(k * 0.34) for k in e.hexa(h)), "pintado")
         elif rot == "Nome" + lado and h == "181E3E":
             m = tinta(h, "pintado")
@@ -517,8 +578,25 @@ def _letreiro(s, lingua, estado, neve=False):
             m = tinta(h, tintas.jeito_de("ArcoBairro", rot, tipo))
         o.material_slots[i].link = "OBJECT"
         o.material_slots[i].material = m
-    o["caras"] = caras
-    return o
+
+
+def letras_na_foto(tamanho):
+    """Os triângulos das letras do nome (a cara e a grossura) na foto, em pixels: [(3, 2), ...]."""
+    o, lado = _NOME["o"], _NOME["lado"]
+    quais = [i for i, (r, h, *_x) in enumerate(_NOME["nomes"]) if r == "Nome" + lado and (h in LETRAS or h in GROSSURA)]
+    me = o.data
+    v = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", v)
+    q = np.empty(len(me.polygons), np.int32)
+    me.polygons.foreach_get("material_index", q)
+    t = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", t)
+    cam = bpy.context.scene.camera
+    m = np.array(cam.matrix_world.inverted() @ o.matrix_world)
+    p = v.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+    foco = cam.data.lens / cam.data.sensor_height * tamanho[1]
+    xy = np.column_stack([tamanho[0] / 2 + foco * p[:, 0] / -p[:, 2], tamanho[1] / 2 - foco * p[:, 1] / -p[:, 2]])
+    return xy[t.reshape(-1, 3)[np.isin(q, quais)]]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -579,11 +657,14 @@ def escrito(t, luz=None):
 TELAS = re.compile("RANKING|RACE")
 
 
-def _escritos(d, vista, relogio, sem):
+def _escritos(d, vista, relogio, sem, arco):
     objs = []
     for t in d["texts"]:
         txt = t.get("text")
         if not txt or t.get("key") == "RANKING_LOADING":
+            continue
+        if arco and arco.get("selo") and t.get("key") == "ARCH1_NOTE":  # o bilhete pregado no letreiro vira o selo
+            objs.append(escrito({**t, "text": arco["selo"], "c": [a + b for a, b in zip(t["c"], arco.get("move", (0, 0, 0)))], "h": t["h"] * 0.86}))
             continue
         if t.get("key") is None and txt == "0:00":
             t = {**t, "text": relogio}
@@ -772,8 +853,9 @@ def abre():
 
 
 def monta(arq, olho, mira, campo=70.0, tamanho=(1920, 1080), x=(-80, 900), z=(-260, 260), cheias=CHEIAS, lingua="pt", letreiro="aceso", corta=3.0, sem=None,
-          relogio="2:30", ambiente=0.6, postes=2.5, alcance=330.0, com_lua=True, com_nuvens=True):
-    """Monta o pedaço do mapa que a câmera vê. corta: o que ficar menor que isso (em pixels) não entra. sem(x, y, z, nome): tira o que devolver True."""
+          relogio="2:30", ambiente=0.6, postes=2.5, alcance=330.0, com_lua=True, com_nuvens=True, arco=None):
+    """Monta o pedaço do mapa que a câmera vê. corta: o que ficar menor que isso (em pixels) não entra. sem(x, y, z, nome): tira o que devolver True.
+    arco: o que muda no letreiro da praça ({"sem", "move", "selo"})."""
     with open(arq if os.path.isabs(arq) else os.path.join(DADOS, arq)) as f:
         d = json.load(f)
     neve = os.path.basename(arq).startswith("n")
@@ -786,11 +868,11 @@ def monta(arq, olho, mira, campo=70.0, tamanho=(1920, 1080), x=(-80, 900), z=(-2
         return not (x[0] <= px <= x[1] and z[0] <= pz <= z[1]) and nome != "texto" and not nome.startswith(("Montanha", "Morro", "Vulcao", "Predio", "Torre"))
 
     escondidas = {s["model"] for s in d["swaps"]}
-    out = _modelos(d, v, corta, set(cheias) | {"ArcoBairro"}, fora, lingua, letreiro, neve)
+    out = _modelos(d, v, corta, set(cheias) | {"ArcoBairro"}, fora, lingua, letreiro, neve, arco)
     out["blocos"] = _partes(d, escondidas, v, corta, (lambda a, b, c, p: sem(a, b, c, p)) if sem else None)
     out["terreno"] = _terreno(d, (x[0] - 60, x[1] + 500), (z[0] - 300, z[1] + 300))
     out["chaos"] = _chaos(d, v, x, (z[0] - 100, z[1] + 100), neve)
-    out["escritos"] = _escritos(d, v, relogio, fora)
+    out["escritos"] = _escritos(d, v, relogio, fora, arco)
     out["lampadas"] = _lampadas(d, v, alcance, postes, sem)
     _ceu(ambiente)
     if com_nuvens:
@@ -809,14 +891,15 @@ def quantos():
 PROVA = dict(olho=(10, 3.4, -3.5), mira=(46, 19.5, 0.6), campo=70.0)
 
 
-def luz_do_letreiro(m, forca=1.0):
-    """A luz que a letra acesa joga nas tábuas, no cachorro e na chapa, e as duas lâmpadas de baixo que lavam a madeira."""
-    o = m["ArcoBairro"][0]
-    painel((38.6, 40.5, -7), (43.5, 40.5, -7), 900 * forca, (255, 190, 70), 34, 6, menos=None)
-    painel((38.2, 31.0, 1), (43.5, 31.0, 1), 1100 * forca, (255, 214, 160), 44, 7)
-    for z_ in (-27, 27):
-        painel((33, 2.5, z_), (46, 30, z_ * 0.72), 2600 * forca, (255, 176, 98), 3)
-    return o
+def luz_do_letreiro(m, forca=1.0, move=(0, 0, 0), pes=1.0):
+    """A luz que a letra acesa joga nas tábuas, no cachorro e na chapa (forca; 0 = letras apagadas) e as duas lâmpadas de baixo que lavam a madeira (pes)."""
+    a, b, c = move
+    if forca:
+        painel((38.6 + a, 40.5 + b, -7 + c), (43.5 + a, 40.5 + b, -7 + c), 900 * forca, (255, 190, 70), 34, 6)
+        painel((38.2 + a, 31.0 + b, 1 + c), (43.5 + a, 31.0 + b, 1 + c), 1100 * forca, (255, 214, 160), 44, 7)
+    for z_ in (-27, 27) if pes else ():
+        painel((33 + a, 2.5, z_ + c), (46 + a, 30 + b, z_ * 0.72 + c), 2600 * pes, (255, 176, 98), 3)
+    return m["ArcoBairro"][0]
 
 
 def prova(caminho, tamanho=(2048, 876), amostras=128, lingua="pt", letreiro="aceso", arq="d.json"):
