@@ -47,6 +47,8 @@ FLOATS |= {"Helicoptero", "SacoRasgado"}  # voam: a cena de abertura e a chuva d
 FLOATS |= {"GorroNatal", "VaralNatal"}  # o Natal (Natal.py): na cabeça dos bichinhos e no alto da praça
 FLOATS |= {"Serpentina"}  # a Praça do mês (PracaMes.py): enrolada no alto do poste de jardim
 FLOATS |= {"Bandeirinhas"}  # a rua de cada zona (RuaZonas.py): atravessa a avenida no alto dos postes
+# o trem do Deserto (Trem.py): o farol, a touca, o "Z" de vapor e a porta ficam no alto, e o condutor pula do degrau
+FLOATS |= {"TremPalpebra", "TremTouca", "TremZ", "TremPorta", "TremTatu"}
 FLOATS |= {"TravaLendario"}  # a tranca da vitrine do Lendário: em cima do tampo, passando da beirada
 FLOATS |= {"RodaFrutas", "SiriRoda", "GuardaSolVoo"}  # a Roda das Frutas (RodaFrutas.py): no alto, no tablado e no ar
 FLOATS_PREFIX = ("Item", "Placa", "CasaDentro", "Cabine")
