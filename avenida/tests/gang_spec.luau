@@ -61,13 +61,13 @@ return function(t)
 	end
 	for id, shop in Config.Shops do
 		if shop.Enabled then
-			t.eq(worth({ Kind = "shop", ShopId = id, Amount = 1 }), shop.Zone, "o caixa vale a zona: " .. id)
-			t.eq(worth({ Kind = "loot", ShopId = id, Amount = 1e9 }), shop.Zone, "o item da vitrine também: " .. id)
+			t.eq(worth({ Kind = "shop", ShopId = id, Amount = 1 }), math.min(shop.Zone, C.Zones), "o caixa vale a zona: " .. id)
+			t.eq(worth({ Kind = "loot", ShopId = id, Amount = 1e9 }), math.min(shop.Zone, C.Zones), "o item da vitrine também: " .. id)
 		end
 	end
 	for id, shop in Config.SmallShops do
 		if shop.Enabled then
-			t.eq(worth({ Kind = "shop", ShopId = id }), shop.Zone, "a lojinha vale a zona: " .. id)
+			t.eq(worth({ Kind = "shop", ShopId = id }), math.min(shop.Zone, C.Zones), "a lojinha vale a zona: " .. id)
 		end
 	end
 	t.eq(worth({ Kind = "shop", ShopId = "MuseuSol" }), 6, "Museu")
@@ -75,6 +75,8 @@ return function(t)
 	t.eq(worth({ Kind = "invasion", VictimId = 5 }), 3, "invasão")
 	t.eq(worth({ Kind = "invasion", VictimId = 5, Revenge = 900 }), 4, "vingança")
 	t.eq(worth({ Kind = "invasion", VictimId = 5, Revenge = 0 }), 3, "sem o extra é invasão comum")
+	t.eq(worth({ Kind = "invasion", VictimId = 5, Revenge = { For = 1, Extra = 900, Done = true } }), 4, "a vingança que pagou")
+	t.eq(worth({ Kind = "invasion", VictimId = 5, Revenge = { For = 1, Extra = 900 } }), 3, "o malote da vingança de outra pessoa é invasão comum")
 	t.eq(Rules.Points("Armored"), 5, "carro-forte")
 	t.eq(Rules.Points("Jail"), 2, "fuga da cadeia")
 	t.eq(Rules.Points("Robot"), 10, "Delegado Robô")

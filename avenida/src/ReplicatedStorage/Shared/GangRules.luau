@@ -92,12 +92,20 @@ end
 -- Os pontos e os baús
 ---------------------------------------------------------------------
 
--- `m` = o registro do malote (Carry). A vingança leva o extra dela no m.Revenge
+-- a vingança leva o extra dela no m.Revenge: { For, Extra, Done }, e o Done só aparece quando ela pagou a quem entregou (ou o extra direto, em número)
+local function avenged(extra: any): boolean
+	if type(extra) == "table" then
+		return extra.Done == true
+	end
+	return extra == true or whole(extra) > 0
+end
+
+-- `m` = o registro do malote (Carry)
 function GangRules.Kind(m: any, zoneOf: (any) -> any): (string?, number?)
 	if type(m) ~= "table" then
 		return nil, nil
 	elseif m.Kind == "invasion" then
-		return if whole(m.Revenge) > 0 or m.Revenge == true then "Revenge" else "Invasion", nil
+		return if avenged(m.Revenge) then "Revenge" else "Invasion", nil
 	end
 	local big = C.Big[m.ShopId] or C.Big[m.Kind]
 	if big then
