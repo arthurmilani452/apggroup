@@ -287,9 +287,10 @@ end
 
 function WheelRides.CanJump(ring: Ring, id: any, now: number, C: any): boolean
 	local rider = ring.Riders[id]
-	if not rider or rider.Stage == "up" then
+	if not rider then
 		return false
 	end
+	-- só o lugar da cabine conta (e não a etapa, que o Step só troca no passo seguinte): a tela mostra o PULA! no instante em que a roda para
 	local past = WheelRides.PodAngle(WheelRides.Turn(ring.Plan, now, C), rider.Pod, ring.Pods) - 90
 	return past >= -0.5 and past <= C.Past
 end

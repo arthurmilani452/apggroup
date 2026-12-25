@@ -42,6 +42,7 @@ local SPRAY = { Texture = SMOKE, Count = 18, Life = 0.8, Speed = 17, Spread = 40
 local PUFF = { Texture = SMOKE, Count = 8, Life = 0.45, Speed = 9, Spread = 180, Size = { 0.6, 1.8 }, Alpha = 0.35, Color = { 255, 250, 240 }, Glow = 0.1, Rise = 2, Drag = 3 }
 local GRIP = CFrame.new(F.Grip[1], F.Grip[2], F.Grip[3]) * CFrame.Angles(math.rad(-6), 0, 0) -- o guarda-sol nas mãos de quem voa
 local AGAIN = 0.6 -- apertou o PULA! e o servidor não respondeu: o botão volta
+local EARLY = 4 -- graus: o PULA! some antes do fim do prazo (C.Past), para o último toque ainda chegar a tempo no servidor
 local FAULTS = 10 -- tantos quadros com erro: desiste de desenhar
 
 type Piece = { part: BasePart, offset: CFrame }
@@ -228,7 +229,7 @@ local function topStep(rider: Rider?, now: number, turn: number)
 		end
 	end
 	local clock = os.clock()
-	showButton(clock >= rider.ready and past > -0.5 and past < W.Past and clock - askedAt > AGAIN and not Cutscenes.Busy())
+	showButton(clock >= rider.ready and past > -0.5 and past < W.Past - EARLY and clock - askedAt > AGAIN and not Cutscenes.Busy())
 end
 
 ---------------------------------------------------------------------
