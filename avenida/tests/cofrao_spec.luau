@@ -407,6 +407,63 @@ return function(t)
 	t.eq(R.Taken(nil), 0)
 	t.eq(R.Taken(5), 2)
 
+	---------------------------------------------------------------------
+	-- Quem leva dinheiro do Banco: o tutorial terminado e a arma que ele pede (ou uma melhor). Furar, qualquer um fura
+	---------------------------------------------------------------------
+	local DONE = Config.Tutorial.Steps + 1
+	local function own(...: string): { [string]: number }
+		local list = { Soco = 1 }
+		for _, id in { ... } do
+			list[id] = 1
+		end
+		return list
+	end
+	local function ask(want: boolean, key: string?, step: any, weapons: any, what: string)
+		local ok, why = R.May({ Tutorial = step, Weapons = weapons })
+		t.eq(ok, want, what)
+		t.eq(why, key, what .. ": o motivo")
+	end
+	ask(false, "COFRAO_TUTORIAL", 0, own(), "a conta recém-criada não leva nada")
+	for step = 1, Config.Tutorial.Steps do
+		ask(false, "COFRAO_TUTORIAL", step, own("TacoAluminio", "Pistola"), "no passo " .. step .. " do tutorial, nem com a arma")
+	end
+	-- arma por arma, só com o Soco de companhia
+	local LETS = { Soco = false, Chinelo = false, TacoMadeira = false, PeDeCabra = false, Estilingue = false, TacoAluminio = true, Pistola = true, LancaRede = true, EscopetaEspuma = true, BazucaGrana = true }
+	for id, def in Config.Weapons do
+		t.check(LETS[id] ~= nil, "arma nova no jogo: diga aqui se ela abre o Banco (" .. id .. ")")
+		ask(LETS[id], if LETS[id] then nil else "COFRAO_WEAPON", DONE, own(id), id)
+		t.eq(LETS[id], def.Index >= Config.Weapons[H.Weapon].Index, id .. ": a que o golpe pede, ou uma melhor")
+	end
+	ask(false, "COFRAO_WEAPON", DONE, own("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue"), "todas as de antes juntas não valem uma")
+	ask(true, nil, DONE, own("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio"), "quem jogou até a zona 5")
+	-- save estranho não abre a porta nem derruba o servidor
+	ask(false, "COFRAO_TUTORIAL", nil, own("TacoAluminio"), "sem o passo do tutorial")
+	ask(false, "COFRAO_WEAPON", DONE, nil, "sem a lista de armas")
+	ask(false, "COFRAO_WEAPON", DONE, { TacoAluminio = 0 }, "arma no nível 0 não é arma")
+	ask(false, "COFRAO_WEAPON", DONE, "TacoAluminio", "lista torta")
+	t.eq(select("#", R.May(nil)), 2)
+	t.eq((R.May(nil)), false, "o save ainda não chegou: não leva")
+	t.eq(select(2, R.May(nil)), nil, "e não há o que dizer")
+	-- o malote do Banco que outra pessoa derrubou: a mesma pergunta. Os das lojas e das invasões seguem como sempre
+	local bag = { Kind = "shop", ShopId = C.Id, Amount = H.Full }
+	local new, bare, armed = { Tutorial = 0, Weapons = own() }, { Tutorial = DONE, Weapons = own("Estilingue") }, { Tutorial = DONE, Weapons = own(H.Weapon) }
+	for i, row in { { new, false, "COFRAO_TUTORIAL" }, { bare, false, "COFRAO_WEAPON" }, { armed, true, nil } } :: { { any } } do
+		local ok, why = R.MayPick(bag, row[1])
+		t.eq(ok, row[2], "o malote do Banco no chão, pessoa " .. i)
+		t.eq(why, row[3], "o motivo, pessoa " .. i)
+		for _, other in { { Kind = "shop", ShopId = "Joalheria", Amount = 40000 }, { Kind = "invasion", VictimId = 7, Amount = 90 }, { Kind = "loot", ShopId = "Joalheria", Item = "Coroa" } } do
+			t.eq((R.MayPick(other, row[1])), true, "o malote de sempre continua livre, pessoa " .. i)
+		end
+	end
+	-- o aviso diz o que falta pelo nome
+	for _, lang in { "pt", "en" } do
+		t.check(string.find(Strings[lang].COFRAO_WEAPON, Strings[lang]["WEAPON_" .. H.Weapon], 1, true) ~= nil, lang .. ": o aviso não diz o nome da arma que o golpe pede")
+		t.check(string.find(string.lower(Strings[lang].COFRAO_TUTORIAL), "tutorial", 1, true) ~= nil, lang .. ": o aviso não fala do tutorial")
+		for _, key in { "COFRAO_WEAPON", "COFRAO_TUTORIAL" } do
+			t.check((utf8.len(Strings[lang][key]) or 999) <= 62, lang .. "." .. key .. ": comprido demais para um aviso")
+		end
+	end
+
 	-- os textos, nas duas línguas
 	for _, lang in { "pt", "en" } do
 		for _, key in {

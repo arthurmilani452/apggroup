@@ -902,6 +902,8 @@ return {
 		COFRAO_RESET = "Ninguém ficou: a furadeira foi embora",
 		COFRAO_TUBE = "Cuspido pelo tubo! Corre para a base!",
 		COFRAO_CROWBAR = "Bueiro trancado! Abre com o Pé de Cabra, do Ferro-Velho",
+		COFRAO_WEAPON = "Para levar grana do Cofrão, compre o Taco de Alumínio!",
+		COFRAO_TUTORIAL = "O Cofrão não paga novato! Termine o tutorial: siga a seta!",
 
 		-- MALAS TRANCADAS: a oficina do Zé Gazua (Config.Malas)
 		MALA_LOOK = "VER MALAS",
@@ -1883,6 +1885,8 @@ return {
 		COFRAO_RESET = "Nobody stayed: the drill is gone",
 		COFRAO_TUBE = "Shot out of the tube! Run home!",
 		COFRAO_CROWBAR = "Locked manhole! Open it with the Crowbar, from the Junk Shop",
+		COFRAO_WEAPON = "Buy the Aluminum Bat to take cash from the Piggy Bank!",
+		COFRAO_TUTORIAL = "No cash for rookies! Finish the tutorial: follow the arrow!",
 
 		-- LOCKED CASES: Zé Gazua's workshop (Config.Malas)
 		MALA_LOOK = "SEE CASES",
