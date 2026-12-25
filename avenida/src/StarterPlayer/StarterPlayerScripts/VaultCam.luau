@@ -5,8 +5,8 @@
 	                                REC piscando, o relógio que ninguém acertou, e o boneco de verdade do ladrão enchendo os braços, reparando na
 	                                câmera e dando tchauzinho. Não tira a câmera nem o controle. Perto do próprio cofre (ou dentro da própria casa),
 	                                carregando malote ou com polícia atrás ela não aparece.
-	  VaultOpened { plot }          para quem rouba: a porta do cofre abre de verdade no mapa (só nesta tela), a luz dourada bate no rosto, saem notas e
-	                                ela fecha sozinha. O cofre é o do terreno (Built.Cofre ou Safe) ou, com a casa por dentro (Config.Home), o
+	  VaultOpened { plot }          para quem rouba e para o dono que recolhe (Game/Economy): a porta do cofre abre de verdade no mapa (só nesta
+	                                tela), a luz dourada bate no rosto, saem notas e ela fecha sozinha. O cofre é o do terreno (Built.Cofre ou Safe) ou, com a casa por dentro (Config.Home), o
 	                                modelo "Cofre" que a tela desenha no salão, no mesmo lugar do Built.Vault: não precisa avisar nada aqui.
 	  VaultCam.Build(parent, thief) -> (a TV, a imagem, o quadro(t))   monta parada (o teste e as fotos usam)
 	  VaultCam.Show(thief) -> boolean; VaultCam.Close(); VaultCam.Open(plot) -> boolean
@@ -276,7 +276,7 @@ local function shown(built: Instance, body: BasePart): Instance?
 	return nil
 end
 
--- quem rouba: a porta abre, a luz bate no rosto e ela fecha sozinha
+-- quem rouba, ou o dono que recolhe: a porta abre, a luz bate no rosto e ela fecha sozinha
 function VaultCam.Open(index: number): boolean
 	local plots = workspace:FindFirstChild("Plots")
 	local plot = plots and plots:FindFirstChild("Plot" .. index)

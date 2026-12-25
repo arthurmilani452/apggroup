@@ -261,6 +261,8 @@ function Economy.Collect(player: Player)
 	data.Wallet += amount
 	Registry.Remotes.NotifyPlayer(player, "COLLECTED", { amount = amount }, "good")
 	cashRain(player)
+	-- na tela dele a porta do cofre abre, com a luz e as notas saindo (a mesma cena de quem rouba: VaultCam)
+	Registry.Remotes.Event:FireClient(player, "VaultOpened", { plot = Registry.Plots.IndexOf(player) })
 	if Registry.Plots then
 		Registry.Plots.SetSignAttributes(player)
 	end

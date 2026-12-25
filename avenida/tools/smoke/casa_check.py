@@ -80,7 +80,7 @@ local rec = { FireClient = function() end, FireAllClients = function() end }
 local signals, notes, alarms, events = {}, {}, {}, {}
 Registry.Remotes = { Notify = rec, State = rec,
 	Alarm = { FireClient = function(_, _, on) table.insert(alarms, on) end },
-	Event = { FireClient = function(_, who, kind, data) table.insert(events, { who = who.Name, kind = kind, amount = data and data.amount }) end },
+	Event = { FireClient = function(_, who, kind, data) table.insert(events, { who = who.Name, kind = kind, amount = data and data.amount, plot = data and data.plot }) end },
 	Effect = { FireClient = function() end, FireAllClients = function(_, name, at, extra)
 		if name == "Home" then table.insert(signals, { at = os.clock(), who = at, e = extra }) end
 	end },
@@ -308,8 +308,11 @@ ON = r"""
 	r.toVault = walk(ana, hallOf(a), { 0, -35.4 }) or "livre"
 	r.atVault = { at(ana, hallOf(a))[2] - standing(ana), L.Stage.Top }
 	local had, wallet = math.floor(d.Vault), d.Wallet
+	local before = #events
 	r.collectPress = press(ana, vaultPrompt(a, "Prompt"))
 	r.collect = { had, d.Wallet - wallet, d.Vault }
+	local shown = events[before + 1]
+	r.opened = shown ~= nil and #events == before + 1 and shown.who == "Ana" and shown.kind == "VaultOpened" and shown.plot == a
 	r.around = { walk(ana, hallOf(a), { -6.4, -35.4 }) or "livre", walk(ana, hallOf(a), { -6.4, -39.5 }) or "livre", walk(ana, hallOf(a), { -6.4, -35.4 }) or "livre",
 		walk(ana, hallOf(a), { 6.4, -35.4 }) or "livre", walk(ana, hallOf(a), { 6.4, -39.5 }) or "livre" }
 	r.sideReach = sees(ana, vaultPrompt(a, "Prompt"))
@@ -700,6 +703,7 @@ def check(result, on):
         row(get("farVault") is False and get("toVault") == "livre" and near(t[0], t[1], 0.05), f"da entrada não alcança o cofre; o caminho até ele é livre e sobe no palco ({get('toVault')}, {t})")
         c = get("collect") or [0, 0, 9]
         row(get("collectPress") and c[0] >= 500 and c[1] >= c[0] and c[2] < 2, f"recolhe lá dentro ({c})")
+        row(get("opened"), "e a porta do cofre abre na tela de quem recolheu, só na dele")
         row(get("around") == ["livre"] * 5 and get("sideReach"), f"dá a volta no cofre e alcança do lado ({get('around')})")
         z = get("furniture") or []
         row(len(z) >= 4 and all(n == want for n, want in z) and z[-1][1] > 0, f"os corpos são os dos móveis de cada nível, e sem o cenário não há nenhum ({z})")
