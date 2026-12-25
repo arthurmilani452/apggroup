@@ -1238,7 +1238,7 @@ def test_police_check_rows_offline():
     def good():
         return {"base": {"ok": True, "err": False}, "inits": [{"name": "Police", "ok": True, "err": False}], "downTime": 20, "giveUp": 15,
                 "logs": [], "r": {
-                    "want": 7, "total": 7, "zones": {"2": 1, "3": 2, "4": 2, "5": 2}, "unsafe": 0, "bad": 0,
+                    "want": 7, "total": 7, "zones": {"2": 1, "3": 2, "4": 2, "5": 2}, "perZone": {"2": 1, "3": 2, "4": 2, "5": 2}, "unsafe": 0, "bad": 0,
                     "hasOfficer": True, "spot": True, "err": False, "gave": 3, "wantGave": 3, "carrying": True,
                     "chasing": True, "chased": True, "walkTo": 0, "walkSpeed": 18, "wantSpeed": 18,
                     "knocked": True, "stamina": 0,
