@@ -12,7 +12,7 @@
 	  RoboScene.On(): string?        - a cena que está passando ("Enter" ou "Down"), ou nil
 	  RoboScene.Step(now)            - um passo (o quadro chama; a conferência também)
 	  RoboScene.Card(data)           - o cartão do prêmio (o Event "Robo", Kind = "Prize")
-	  RoboScene.Title(parent)        - só o letreiro
+	  RoboScene.Title(parent, y?)    - só o letreiro (y = a altura dele na tela, de 0 a 1; sem ela, em cima)
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -170,8 +170,8 @@ end
 -- O letreiro
 ---------------------------------------------------------------------
 
-function RoboScene.Title(parent: Instance): Frame
-	local box = UI.create("Frame", { Name = "RoboTitle", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.24), Size = UDim2.fromOffset(860, 190), Rotation = Z.Tilt, BackgroundTransparency = 1, Parent = parent })
+function RoboScene.Title(parent: Instance, y: number?): Frame
+	local box = UI.create("Frame", { Name = "RoboTitle", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, y or 0.24), Size = UDim2.fromOffset(860, 190), Rotation = Z.Tilt, BackgroundTransparency = 1, Parent = parent })
 	local fit = UI.autoScale(box)
 	fit.Name = "Fit"
 	local wide = math.min(860, UI.viewport().X / fit.Scale - 28)
@@ -230,9 +230,9 @@ local function enter(t: RoboFight.Live)
 		return function(at: number)
 			local T = V.Title
 			if at >= T.From and not box then
-				box = RoboScene.Title(screen)
+				box = RoboScene.Title(screen, V.Title.Y)
 				local rest = box.Position
-				box.Position = rest - UDim2.fromScale(0, 0.35)
+				box.Position = rest + UDim2.fromScale(0, 0.45) -- sobe de baixo, sem passar na frente da cara dele
 				TweenService:Create(box, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = rest }):Play()
 			elseif box and at >= T.To then
 				box.Visible = false
@@ -369,8 +369,8 @@ function RoboScene.Card(data: any): ScreenGui
 			small = Locale.T(if again then "ROBO_RETRY" else "ROBO_NEXT_WEEK")
 		end
 	end
-	line("Left", 88 + K.Slot + 8, 32, big, if left <= 1 then UI.Colors.Gold else UI.Colors.White, 3.5)
-	line("Note", 88 + K.Slot + 40, 24, if data.Top == true then Locale.T("ROBO_TOP") else small :: string, ink, 0)
+	line("Left", 88 + K.Slot + 8, 30, big, if left <= 1 then UI.Colors.Gold else UI.Colors.White, 3.5)
+	line("Note", 88 + K.Slot + 46, 22, if data.Top == true then Locale.T("ROBO_TOP") else small :: string, ink, 0)
 	local gone = false
 	local function shut()
 		if not gone then

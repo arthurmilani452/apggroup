@@ -508,8 +508,8 @@ local ok, err = xpcall(function()
 		me.Character:PivotTo(CFrame.lookAt(Vector3.new(mx, my, mz), Vector3.new(x, my, z)))
 		if since < act_warn(act) or not act then hitFrom(me, "Soco") end
 		-- fotos
-		if act and act.Kind == "Stomp" and since > act.Warn * 0.72 and since < act.Warn then scene("pisada", { life = t.Life }) keep("briga_pisada", me.Gui) end
-		if behind and since > act.Warn + 1.6 then scene("portinha", { life = t.Life }) keep("briga_costas", me.Gui) end
+		if act and act.Kind == "Stomp" and since > act.Warn * 0.72 and since < act.Warn then scene("pisada", { life = t.Life }) keep("briga_pisada", me.Gui:FindFirstChild("AvenidaRobo")) end
+		if behind and since > act.Warn + 1.6 then scene("portinha", { life = t.Life }) keep("briga_costas", me.Gui:FindFirstChild("AvenidaRobo")) end
 		if act and act.Kind == "Donut" and since > act.Warn + 0.9 then scene("rosquinha", { life = t.Life }) end
 		if act and act.Kind == "Donut" and since > act.Warn - 0.35 and since < act.Warn then scene("rosquinha_ar") end
 		if act and act.Kind == "Siren" and since > act.Warn + 1.6 then scene("facho", { life = t.Life }) end
