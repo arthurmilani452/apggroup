@@ -40,9 +40,11 @@ PRACA = ("Chafariz", "EstatuaMascote", "PainelRanking", "CronometroPlaca", "Onib
 
 
 def limpa(*mais):
-    """O filtro do mapa para a capa: sem os escritos, sem o que está em PRACA e sem o que vier em `mais`."""
+    """O filtro do mapa para a capa: sem os escritos (o nome das lojas também), sem o que está em PRACA e sem o que vier em `mais`."""
     def sem(x, y, z, nome):
-        return isinstance(nome, str) and (nome == "texto" or nome in PRACA or nome in mais)
+        if not isinstance(nome, str):
+            return False
+        return nome == "texto" or nome in PRACA or nome in mais or (nome.startswith("Fachada") and {"Letra"})
     return sem
 
 

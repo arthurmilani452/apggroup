@@ -440,7 +440,8 @@ def _modelos(d, vista, corta, cheias, sem, lingua, letreiro, neve, arco):
         meio = Vector(tuple((lo + hi) / 2))
         g = _pose({**s, "scale": 1})
         centro = CI @ (g @ (C @ meio))
-        if sem and sem(*s["pos"], nome):
+        fora = sem(*s["pos"], nome) if sem else None  # True = o modelo inteiro; um conjunto = só estes rótulos dele
+        if fora is True:
             continue
         px = vista.ve(tuple(centro), raio)
         if px < corta:
@@ -457,7 +458,7 @@ def _modelos(d, vista, corta, cheias, sem, lingua, letreiro, neve, arco):
         else:
             cheia = nome in cheias and px > 60
             o = modelo(nome, s["pos"], s.get("yaw", 0), s["scale"], cheia, s.get("colors"), s.get("alphas"), acesas, s.get("moves"), s.get("snow"),
-                       s.get("rot"), s.get("tilt") or 0)
+                       s.get("rot"), s.get("tilt") or 0, sem=fora or ())
         o["px"] = px
         objs.setdefault(nome, []).append(o)
     return objs
@@ -878,7 +879,8 @@ def abre():
 
 def monta(arq, olho, mira, campo=70.0, tamanho=(1920, 1080), x=(-80, 900), z=(-260, 260), cheias=CHEIAS, lingua="pt", letreiro="aceso", corta=3.0, sem=None,
           relogio="2:30", ambiente=0.6, postes=2.5, alcance=330.0, com_lua=True, com_nuvens=True, arco=None):
-    """Monta o pedaço do mapa que a câmera vê. corta: o que ficar menor que isso (em pixels) não entra. sem(x, y, z, nome): tira o que devolver True.
+    """Monta o pedaço do mapa que a câmera vê. corta: o que ficar menor que isso (em pixels) não entra. sem(x, y, z, nome): tira o que devolver True
+    (num modelo, um conjunto de rótulos tira só essas peças dele).
     arco: o que muda no letreiro da praça ({"sem", "move", "selo"})."""
     with open(arq if os.path.isabs(arq) else os.path.join(DADOS, arq)) as f:
         d = json.load(f)
@@ -887,9 +889,11 @@ def monta(arq, olho, mira, campo=70.0, tamanho=(1920, 1080), x=(-80, 900), z=(-2
     v = Vista(olho, mira, campo, tamanho)
 
     def fora(px, py, pz, nome):
-        if sem is not None and sem(px, py, pz, nome):
+        tira = sem is not None and sem(px, py, pz, nome)
+        if tira is True:
             return True
-        return not (x[0] <= px <= x[1] and z[0] <= pz <= z[1]) and nome != "texto" and not nome.startswith(("Montanha", "Morro", "Vulcao", "Predio", "Torre"))
+        longe = not (x[0] <= px <= x[1] and z[0] <= pz <= z[1])
+        return longe and nome != "texto" and not nome.startswith(("Montanha", "Morro", "Vulcao", "Predio", "Torre")) or tira
 
     escondidas = {s["model"] for s in d["swaps"]}
     out = _modelos(d, v, corta, set(cheias) | {"ArcoBairro"}, fora, lingua, letreiro, neve, arco)
