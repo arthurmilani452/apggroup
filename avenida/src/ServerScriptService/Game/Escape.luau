@@ -19,6 +19,7 @@
 	  Escape.Use(player, action)          (ok, chave do motivo)
 	  Escape.Enter(player, place)         entra no esconderijo ou bueiro `place` (a peça), ou sai, se já está nele
 	  Escape.Leave(player, reason?)       sai do esconderijo agora
+	  Escape.AddPair(a, b, opts)          dois bueiros que dão um no outro, fora da lista da zona (o Banco Cofrão: a praça e a salinha)
 	  Escape.StateOf(player)              (sumido, raio de escolha ou nil)
 	  Escape.IsHidden(player), Escape.OnSkate(player), Escape.SpeedBonus(player)
 	  Escape.Reveal(player)               acaba com o sumiço e o rastro frio
@@ -42,7 +43,10 @@ local RING = 3.8 -- a que distância do meio do esconderijo o jogador pode sair 
 local COP_NEAR = 40 -- só foge do lado de um policial a até isto (studs)
 local CHASE_GRACE = 1 -- (s) o Chased leva um passo da IA para apagar: até lá não conta como "voltou a perseguir"
 
-type Place = { part: BasePart, kind: string, zone: number, prompt: ProximityPrompt?, occupant: any? }
+type Place = {
+	part: BasePart, kind: string, zone: number, prompt: ProximityPrompt?, occupant: any?,
+	pair: Place?, wait: number?, check: ((any, BasePart) -> (boolean, string?))?, -- só nos bueiros de dois em dois (AddPair)
+}
 
 type Hidden = {
 	place: Place,
@@ -63,6 +67,7 @@ type State = {
 	hidden: Hidden?,
 	waits: { [BasePart]: number }, -- esconderijo -> quando pode de novo
 	sewerWait: number?,
+	pairWait: number?, -- o mesmo, dos bueiros de dois em dois
 	skateOn: boolean,
 	skateFallen: number?,
 	skateModel: Instance?,
@@ -748,7 +753,9 @@ function Escape.Leave(player: any, reason: string?)
 	if s.usedAt then
 		s.usedAt = now -- os segundos sem ninguém atrás contam da saída
 	end
-	if h.place.kind == "sewer" then
+	if h.place.pair then
+		s.pairWait = now + (h.place.wait or 0)
+	elseif h.place.kind == "sewer" then
 		s.sewerWait = now + E.Sewer.Cooldown
 	else
 		s.waits[h.place.part] = now + E.Hide.Cooldown
@@ -793,9 +800,18 @@ function Escape.Enter(player: any, part: BasePart): (boolean, string?)
 	if (root.Position - part.Position).Magnitude > reach or (root.Anchored and isPlayer(player)) then
 		return false, nil
 	end
+	if place.check then
+		local may, why = place.check(player, part)
+		if not may then
+			if why then
+				notify(player, why, nil, "bad")
+			end
+			return false, why
+		end
+	end
 	local now = os.clock()
 	local sewer = place.kind == "sewer"
-	local wait = if sewer then s.sewerWait else s.waits[part]
+	local wait = if place.pair then s.pairWait elseif sewer then s.sewerWait else s.waits[part]
 	local ok, reason = EscapeRules.CanHide({
 		Knocked = knocked(character),
 		Hidden = s.hidden ~= nil,
@@ -807,7 +823,7 @@ function Escape.Enter(player: any, part: BasePart): (boolean, string?)
 		notify(player, reason :: string, { s = if wait then math.ceil(math.max(0, wait - now)) else 0 }, "bad")
 		return false, reason
 	end
-	local exit: Place? = nil
+	local exit: Place? = place.pair
 	if sewer then
 		local list, points, entry = {}, {}, 1
 		for _, other in places do
@@ -852,13 +868,13 @@ function Escape.Enter(player: any, part: BasePart): (boolean, string?)
 		conns = {},
 	}
 	s.hidden = h
-	if not sewer then
+	if not exit then
 		place.occupant = player
 	end
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = true
 	character:SetAttribute("Hidden", true)
-	player:SetAttribute("HidePlace", part.Name)
+	player:SetAttribute("HidePlace", if place.pair then nil else part.Name) -- sem nome, a tela não mostra o SAIR (EscapeBar)
 	hideLook(h)
 	carryTo(player, h, CFrame.new(part.Position.X, root.Position.Y, part.Position.Z) * root.CFrame.Rotation)
 	if exit then
@@ -1004,6 +1020,17 @@ function Escape.AddPlace(part: Instance, kind: string)
 			end
 			Escape.Enter(player, part)
 		end)
+	end
+end
+
+-- opts.Wait = o respiro entre duas viagens (s); opts.Check(player, part) = pode descer por aqui? (se não, a chave do aviso)
+function Escape.AddPair(a: BasePart, b: BasePart, opts: { Wait: number, Check: ((any, BasePart) -> (boolean, string?))? })
+	Escape.AddPlace(a, "pair")
+	Escape.AddPlace(b, "pair")
+	local one, two = places[a], places[b]
+	one.pair, two.pair = two, one
+	for _, place in { one, two } do
+		place.wait, place.check = opts.Wait, opts.Check
 	end
 end
 

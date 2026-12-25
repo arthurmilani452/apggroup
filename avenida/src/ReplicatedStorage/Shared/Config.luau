@@ -3877,4 +3877,90 @@ Config.Store = {
 	},
 }
 
+---------------------------------------------------------------------
+-- O BANCO COFRÃO, na zona 6 (Shared/CofraoRules, Game/Cofrao, builder/cofrao.py, StarterPlayerScripts/CofraoScreen e CofraoWorld): um golpe
+-- do servidor inteiro. Só existe com a zona 6 aberta (Config.Map.ActiveZones): antes disso não há prédio, golpe nem linha no celular.
+-- A conta do dinheiro, na escada das zonas 1 a 5 (o tests/cofrao_spec refaz):
+--   o caixa da loja grande de cada zona: 60, 300, 1.500, 8.000 e 40.000, umas 5 vezes a de antes   -> o caixa da zona 6 seria Register = 200.000
+--   por minuto de roubo (ida, segurar e volta, na velocidade de quem está naquela zona): 59, 213, 890, 4.260 e 19.500, umas 4,3 vezes a de
+--   antes -> a zona 6 pede uns 83.000 por minuto. O Banco abre a cada 5,6 minutos (Reopen e mais o golpe): com as 14 pilhas (Full, três
+--   caixas) dá 107.000 por minuto; quem pega o de sempre, três de cada quatro, 80.000. Metade das pilhas é o básico (Money, o do celular)
+-- Reopen = depois que a porta fecha (s): no simulador de horas (conta nossa, não medida com gente) o jogo inteiro segue no tamanho de hoje
+-- O lugar: o canto do fim da zona, com a rua passando reta do lado. Side = o lado da rua (-1: o esquerdo de quem sai da praça central); Back = da
+-- porta da frente até o fim da zona (studs, pela avenida); Deep = a porta fica tantos studs mais longe do meio da rua que o caixa das lojas
+-- (Route.ShopZ); Turn = quantos graus a frente vira para quem chega da praça (0 seria de frente para a rua). Half e Depth = a meia largura e o
+-- fundo do prédio. É a mesma conta do builder/cofrao.py (door_place), que o tests/test_cofrao.py confere
+---------------------------------------------------------------------
+Config.BigHeists.Cofrao = {
+	Zone = 6, Side = -1, Back = 93, Deep = 16, Turn = 45, Half = 42, Depth = 66, Weapon = "TacoAluminio",
+	Register = 200000, Full = 600000, Money = 300000, Reopen = 300, Hold = 1.2, PromptDistance = 9,
+	Drops = { -- como na loja da zona 6 que estava no papel
+		{ Kind = "Decoder", Id = "Epico", Chance = 0.15, Count = 1 },
+		{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 8 },
+		{ Kind = "Piston", Id = "Blindado", Chance = 0.05, Count = 1 },
+	},
+}
+
+-- O golpe. Lugares no quadro do prédio, { X, Y, Z } em studs: a origem é a soleira da porta da frente, X para a direita, a frente é -Z; o
+-- piso do saguão é Y = 0 e o da praça, Plaza. Tempos em segundos
+Config.Cofrao = {
+	Id = "Cofrao", Tick = 0.1, Resync = 1, -- o laço do servidor; e de quanto em quanto tempo ele repete os números para a tela
+	-- a furadeira: Seconds com uma pessoa; cada uma a mais soma Helper, até Most vezes. Ajuda quem está de pé a até Near studs da porta; sem
+	-- ninguém ali ela espera Alone e vai embora
+	Drill = { Seconds = 20, Helper = 0.5, Most = 2.5, Near = 10, Alone = 20 },
+	-- o calor: ferve em Boil; o ESFRIAR vale do amarelo (Yellow) em diante; fervendo, engasga Stall. Slack = a rede atrasa: a tela já mostrou
+	-- tudo vermelho e o toque ainda vale por esse tempo
+	Heat = { Boil = 7, Yellow = 0.5, Red = 0.8, Stall = 3, Slack = 0.25 },
+	Scene = 3.2, Open = 12, Closing = 2.4, -- a porta abrindo, o relógio do cofre e a porta fechando
+	-- a porta redonda: o meio dela, a dobradiça e quanto abre (graus). Swing = em que parte da cena ela gira
+	Door = { At = { 0, 8, 32 }, Foot = { 0, 0, 30 }, Radius = 7.8, Hinge = { 8.6, 0, 30 }, Angle = 110, Swing = { 0.5, 1 }, Pins = 12, Slide = 0.95 },
+	DrillAt = { 0, 0, 27 }, ClockAt = { 0, 13, 63 },
+	-- as pilhas: cada pessoa vê e pega as suas, passando por cima (a Reach studs do meio). Bag = em quantos tamanhos o malote cresce
+	Reach = 3, High = 12, Bag = 5,
+	Values = { Nota = 30000, Moeda = 42000, Ouro = 70000 },
+	Models = { Nota = "CofraoPilhaNota", Moeda = "CofraoPilhaMoeda", Ouro = "CofraoPilhaOuro" },
+	Piles = {
+		{ "Nota", -7, 38.5 }, { "Moeda", -14.5, 41 }, { "Nota", -7, 45 }, { "Moeda", -15, 48.5 }, { "Nota", -7.5, 52 }, { "Moeda", -14.5, 56 }, { "Ouro", -7, 59.5 },
+		{ "Nota", 7, 38.5 }, { "Moeda", 14.5, 39.5 }, { "Nota", 7.5, 45 }, { "Moeda", 15.5, 46 }, { "Nota", 7.5, 51.5 }, { "Ouro", 14, 52.3 }, { "Ouro", 8, 59 },
+	},
+	-- as salas, { X menor, X maior, Z menor, Z maior }: o cofre (com o vão da porta), o saguão e a salinha do bueiro
+	Vault = { -20.5, 20.5, 31, 64.5 }, Lobby = { -26, 26, 0, 31 }, Room = { -40.5, -26.5, 7.5, 30.5 }, Plaza = -1.2,
+	-- o tubo: engole em In (Pipe = a altura em que a pessoa espera, dentro do cano), cospe em Out, na fachada (Clear studs para fora), com Up studs/s
+	-- para cima, e ela cai em Land, na praça, cada uma num lugar (Spread studs para o lado). Seconds = a viagem; Gap = o respiro entre duas pessoas
+	Tube = { In = { 16, 0, 58 }, Pipe = 9, Out = { 33, 8, -1 }, Clear = 1.8, Up = 30, Land = { 33, -1.2, -17 }, Spread = 4, Seconds = 1.6, Gap = 0.35 },
+	-- o bueiro: o da rua pede a arma Weapon comprada; o de dentro é livre. Wait = o respiro entre duas viagens
+	Sewer = { Weapon = "PeDeCabra", Street = { -38.5, -1.2, -8 }, Room = { -34, 0, 14 }, Wait = 4 },
+	-- os dois robôs: percebem quem fura depois de Notice; quem veio pelo bueiro (da salinha sem passar na frente deles, Front = o Z do balcão),
+	-- só depois de Sneak
+	Robots = {
+		Kind = "RoboCofrao", Notice = 0.8, Sneak = 9, Front = 21,
+		-- a tela que é a cara dele, no tronco do R15 de 2 x 1,6 x 1 (o TELA do art/blender/CofraoDentro.py): o meio, o tamanho e quanto deita
+		-- (graus). Faces = a imagem de cada humor (Shared/AssetIds, os .png de art/cofrao); sem o ID, uma cara de peças
+		Screen = { At = { 0, 1.4, -1.15 }, Size = { 1.9, 1.14 }, Tilt = 4, PixelsPerStud = 90, Distance = 120 },
+		Faces = { Calm = "cofrao_calmo", Angry = "cofrao_bravo", Denied = "cofrao_negado" },
+		-- as peças do Blender que ele veste (o "attach" do models.json): Part = o membro (Sides: um de cada lado, o ponto é o do direito e o
+		-- esquerdo é o espelho dele); Size = o tamanho do membro em que a peça foi desenhada; Yaw = o giro (graus)
+		Wear = {
+			{ Model = "CofraoRoboCorpo", Part = "UpperTorso", Size = { 2, 1.6, 1 }, Offset = { 0, 0, 0 } },
+			{ Model = "CofraoRoboBase", Part = "LowerTorso", Size = { 2, 0.4, 1 }, Offset = { 0, 0, 0 } },
+			{ Model = "CofraoRoboBraco", Part = "UpperArm", Size = { 1, 1.24, 1 }, Offset = { 0.42, 0, 0 }, Sides = true },
+			{ Model = "CofraoRoboBraco", Part = "LowerArm", Size = { 1, 1.12, 1 }, Offset = { 0.42, 0, 0 }, Sides = true },
+			{ Model = "CofraoRoboMao", Part = "Hand", Size = { 1, 0.3, 1 }, Offset = { 0.42, 0, 0 }, Sides = true },
+			{ Model = "CofraoRoboPerna", Part = "UpperLeg", Size = { 1, 1.36, 1 }, Offset = { 0.24, 0, 0 }, Sides = true },
+			{ Model = "CofraoRoboPerna", Part = "LowerLeg", Size = { 1, 1.3, 1 }, Offset = { 0.24, 0, 0 }, Sides = true },
+			{ Model = "CofraoRoboPe", Part = "Foot", Size = { 1, 0.3, 1 }, Offset = { 0.24, 0, 0 }, Yaw = -10, Sides = true },
+		},
+	},
+	AskRate = 12, -- pedidos ao remoto Cofrao por segundo por jogador (o ESFRIAR e as pilhas)
+	Event = "banco_cofrao", -- no Analytics: quantas pilhas cada um levou
+}
+-- três tacadas de alumínio e ele reinicia em Down segundos (o segurança de carne e osso fica 20): dois juntos, é melhor não ficar parado
+Config.Guards.RoboCofrao = { Health = 120, Damage = 20, Cooldown = 1.6, Speed = 15, Down = 12 }
+-- o corpo (GuardBody, Outfit Robot): o caixa eletrônico que ganhou pernas, com a máscara de aba e o chinelo
+Config.GuardLook.Kinds.RoboCofrao = {
+	Outfit = "Robot", Shirt = { 46, 104, 226 }, Pants = { 26, 40, 82 }, Gloves = { 255, 206, 34 }, Hat = { 26, 40, 82 },
+	Panel = { 242, 235, 220 }, Screen = { 16, 24, 54 }, Steel = { 176, 186, 200 }, Bill = { 88, 176, 104 }, Sock = { 250, 250, 250 }, Slipper = { 34, 160, 92 },
+}
+Config.UI.Prompt.Colors.PROMPT_COFRAO = "Red"
+
 return Config

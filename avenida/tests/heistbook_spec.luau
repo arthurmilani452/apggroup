@@ -35,6 +35,13 @@ return function(t)
 	t.eq((HB.State(museum, { Now = 100, HeldBy = 7, UserId = 1 })), "busy")
 	t.eq((HB.State(museum, { Now = 100, HeldBy = 1, UserId = 1 })), "open", "sou eu")
 	t.eq((HB.State(museum, { Now = 100, HeldBy = 0, UserId = 1, Cooldown = 160 })), "wait")
+	-- o golpe do servidor inteiro (o Banco Cofrão) tem uma hora só de reabrir, a mesma para todos
+	kind, left = HB.State(museum, { Now = 100, ReopenAt = 180 })
+	t.eq(kind, "wait", "trancado para o servidor inteiro")
+	t.eq(left, 80)
+	kind, left = HB.State(museum, { Now = 100, ReopenAt = 180, Cooldown = 220 })
+	t.eq(left, 120, "e vale o que demorar mais")
+	t.eq((HB.State(museum, { Now = 200, ReopenAt = 180 })), "open")
 
 	-- a sugestão: o mais rico aberto para a arma que a pessoa tem
 	local function pick(weapons, closed)

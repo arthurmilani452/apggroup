@@ -98,6 +98,7 @@ return function(t)
 		Lifeguard = { "Hat", "Whistle", "Tube" },
 		Suit = { "Collar", "Tie" },
 		FBI = { "Collar", "Tie" },
+		Robot = { "Hat", "Gloves", "Panel", "Screen", "Steel", "Bill", "Sock", "Slipper" }, -- os do Banco Cofrão
 	}
 	local kinds = {}
 	for kind in Config.Guards do
