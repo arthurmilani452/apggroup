@@ -5,8 +5,9 @@
 	loja fechada fica escura, com a hora em que volta carimbada; a arma recomendada só aparece enquanto falta.
 	Tocar numa foto traça a rota (RouteGuide) e fecha o mural; tocar na que já está marcada para a rota. Só mostra e guia: quem decide se um
 	roubo vale é o servidor.
-	  PhonePanel.Toggle(aba?)       - abre ou fecha. Com State.Missions o mural tem duas abas: GOLPES e MISSÕES (MissionBoard)
-	  PhonePanel.Show(aba)          - abre nela, ou passa para ela se já estiver aberto
+	  PhonePanel.Toggle(aba?)       - abre ou fecha. Com State.Missions o mural tem abas: GOLPES, MISSÕES (MissionBoard) e, com State.Mark, MEU
+	                                  CARTÃO (CardPanel)
+	  PhonePanel.Show(aba, desenho?) - abre nela, ou passa para ela se já estiver aberto; desenho = o que o MEU CARTÃO mostra primeiro
 	  PhonePanel.Update(snapshot)   - recebe o State (Weapons, Missions); com a aba MISSÕES aberta, refaz os papéis quando algo neles muda
 	  PhonePanel.OnTake             - função chamada ao tocar em PEGAR: recebe o número da missão ou "Kit" (só pede; quem paga é o servidor)
 	  PhonePanel.BaseTag            - função que diz o que a etiqueta da foto "Minha base" mostra (o tempo da mala: Malas.Tag), ou nil
@@ -27,6 +28,12 @@ local RouteGuide = require(script.Parent:WaitForChild("RouteGuide"))
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
+local cardLoaded, CardPanel = pcall(function() -- o cartão do ladrão: se ele falhar, o mural continua com as outras abas
+	return require(script.Parent:WaitForChild("CardPanel")) :: any
+end)
+if not cardLoaded then
+	warn("[PhonePanel] CardPanel falhou ao carregar:", CardPanel)
+end
 
 local PhonePanel = {}
 PhonePanel.OnTake = nil :: ((number | string) -> ())?
@@ -40,6 +47,8 @@ local weapons: any = nil
 local missions: any = nil -- State.Missions; sem ele (tutorial, servidor antigo) o celular é só os golpes, sem abas
 local shell: PanelKit.PanelShell? = nil
 local redraw: (() -> ())? = nil -- só com a aba MISSÕES aberta
+local card: any = nil -- { Mark = State.Mark, Farm }: o cartão do ladrão; sem ele, sem a aba
+local recard: ((any) -> ())? = nil -- só com a aba MEU CARTÃO aberta
 local turn: ((string) -> ())? = nil -- troca a aba do mural aberto
 
 type Tile = { Goal: string, Heist: HeistBook.Heist?, Button: TextButton, Act: TextLabel, Shade: Frame, Ring: ImageLabel, Tag: Frame, Shot: ImageLabel, Weapon: Frame? }
@@ -133,18 +142,14 @@ local function refresh(tiles: { Tile })
 	end
 end
 
-local function press(tile: Tile)
-	local goal = tile.Goal
-	if RouteGuide.Marked() == goal then
-		RouteGuide.Mark(nil)
-		return
-	end
+-- traça a rota até um alvo e fecha o mural; `picture` = o desenho que voa até o cartão da rota
+local function go(goal: string, heist: HeistBook.Heist?, picture: GuiObject)
 	if not RouteGuide.Playing() then
 		PanelKit.Toast("PHONE_TUTORIAL", "info")
 		return
 	end
-	if tile.Heist then
-		local state, left = RouteGuide.StateOf(tile.Heist)
+	if heist then
+		local state, left = RouteGuide.StateOf(heist)
 		if state == "busy" then
 			PanelKit.Toast("PHONE_BUSY_TOAST")
 			return
@@ -153,12 +158,19 @@ local function press(tile: Tile)
 			return
 		end
 	end
-	local picture = tile.Shot
 	RouteGuide.Fly(RouteGuide.Icon(goal), picture.AbsolutePosition, picture.AbsoluteSize)
 	RouteGuide.Mark(goal)
 	if shell then
 		shell.Close()
 	end
+end
+
+local function press(tile: Tile)
+	if RouteGuide.Marked() == tile.Goal then
+		RouteGuide.Mark(nil)
+		return
+	end
+	go(tile.Goal, tile.Heist, tile.Shot)
 end
 
 -- o que se vê nos papéis. O State chega a toda hora (o dinheiro sobe): sem isto os botões seriam refeitos debaixo do dedo
@@ -180,6 +192,10 @@ function PhonePanel.Update(snapshot: any)
 		end
 		if redraw and missions and (before == nil or mark(before) ~= mark(missions)) then
 			redraw()
+		end
+		card = if cardLoaded and type(snapshot.Mark) == "table" then { Mark = snapshot.Mark, Farm = snapshot.Farm } else nil
+		if recard and card then
+			recard(card)
 		end
 	end
 end
@@ -244,7 +260,7 @@ local function heists(open: PanelKit.PanelShell)
 	end)
 end
 
--- tab: "Heists" ou "Missions"; sem ela, abre nas missões quando tem prêmio esperando
+-- tab: "Heists", "Missions" ou "Card"; sem ela, abre nas missões quando tem prêmio esperando
 function PhonePanel.Toggle(tab: string?)
 	if shell then
 		shell.Close()
@@ -253,17 +269,21 @@ function PhonePanel.Toggle(tab: string?)
 	local open = PanelKit.Shell({
 		Name = "Phone", Width = S.W, Height = S.H, TallHeight = S.TallH, Theme = "mural", Title = Locale.T("PHONE_TITLE"),
 		OnClose = function()
-			shell, redraw, turn = nil, nil, nil
+			shell, redraw, turn, recard = nil, nil, nil, nil
 		end,
 	})
 	shell = open
 	local function show(name: string)
 		open.Body:ClearAllChildren()
+		recard = nil
+		if name == "Card" and not card then
+			name = "Heists"
+		end
 		redraw = if name == "Missions" then function()
 			show(name)
 		end else nil
 		if missions then
-			MissionBoard.Tabs(open, name, MissionRules.Waiting(missions), show)
+			MissionBoard.Tabs(open, name, MissionRules.Waiting(missions), show, card ~= nil)
 		end
 		if name == "Missions" then
 			MissionBoard.Mount(open, missions, function(which)
@@ -271,6 +291,18 @@ function PhonePanel.Toggle(tab: string?)
 					PhonePanel.OnTake(which) -- pede ao servidor; o State novo redesenha
 				end
 			end)
+		elseif name == "Card" then
+			recard = CardPanel.Mount(open, card, {
+				Go = function(id: string, picture: GuiObject)
+					go(id, HeistBook.Find(id), picture)
+				end,
+				Pick = function(style: string): (boolean, string?)
+					local called, ok, key = pcall(function()
+						return (ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Mark") :: RemoteFunction):InvokeServer("Style", style)
+					end)
+					return called and ok == true, if called then key else nil
+				end,
+			})
 		else
 			heists(open)
 		end
@@ -279,7 +311,10 @@ function PhonePanel.Toggle(tab: string?)
 	show(if not missions then "Heists" elseif tab then tab elseif MissionRules.Waiting(missions) then "Missions" else "Heists")
 end
 
-function PhonePanel.Show(tab: string)
+function PhonePanel.Show(tab: string, style: string?)
+	if cardLoaded then
+		CardPanel.Focus = style
+	end
 	if not shell then
 		PhonePanel.Toggle(tab)
 	elseif turn and missions then

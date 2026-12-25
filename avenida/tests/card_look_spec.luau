@@ -4,8 +4,9 @@ return function(t)
 	local CardLook = t.require("ReplicatedStorage/Shared/CardLook")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
 
+	-- com o "#" na frente: sem ele a varredura dos textos (test_strings_used) toma a cor por uma chave
 	local function hex(color)
-		return type(color) == "string" and #color == 6 and string.match(color, "^%x+$") ~= nil
+		return type(color) == "string" and #color == 7 and string.match(color, "^#%x+$") ~= nil
 	end
 
 	local count = 0

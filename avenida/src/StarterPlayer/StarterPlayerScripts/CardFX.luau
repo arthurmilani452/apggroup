@@ -9,6 +9,7 @@
 	  CardFX.Start({ Host, Order, Open })   Host = a coluna dos avisos; Order() = o próximo lugar nela; Open(desenho?) abre MEU CARTÃO
 	  CardFX.Owners()                       quem tem cada porta agora: { [porta] = { UserId, Name, Style } } (o CardPanel usa)
 	  CardFX.King()                         o UserId de quem tem as 12 (0 = ninguém)
+	  CardFX.Target(portas)                 a porta para onde a rota leva: a primeira que está aberta agora; sem nenhuma aberta, a primeira
 	  CardFX.Shows()                        o que está na rua agora: { { Id, Drawn, Flying, Visible, Parts } } (as conferências usam)
 	Gráficos leves: sem risco de luz nem poeira, e a plaquinha some mais cedo. Menos movimento: o cartão aparece no lugar, sem voar nem balançar.
 	Quem decide de quem é a porta é o servidor (Game/Cards); aqui só se mostra.
@@ -24,6 +25,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local CardRules = require(Shared:WaitForChild("CardRules"))
 local Config = require(Shared:WaitForChild("Config"))
+local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local CardArt = require(script.Parent:WaitForChild("CardArt"))
@@ -144,6 +146,16 @@ end
 
 function CardFX.King(): number
 	return if spots then tonumber(spots:GetAttribute("King")) or 0 else 0
+end
+
+function CardFX.Target(ids: { string }): string
+	for _, id in ids do
+		local heist = HeistBook.Find(id)
+		if heist and RouteGuide.StateOf(heist) == "open" then
+			return id
+		end
+	end
+	return ids[1]
 end
 
 ---------------------------------------------------------------------
@@ -555,7 +567,7 @@ function says.Stuck(data)
 	else
 		mine.Text = Locale.T("MARK_ALL_PAID")
 	end
-	mine.Press = if next then route(next.Ids[1]) else open
+	mine.Press = if next then route(CardFX.Target(next.Ids)) else open
 	notice(mine)
 end
 

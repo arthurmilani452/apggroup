@@ -3,7 +3,7 @@
 	rua (um SurfaceGui). Tudo em partes do pai, então serve em qualquer tamanho; a proporção certa é a do CardLook (512 x 352).
 	  CardArt.Card(pai, { Style, Name?, Gold?, Locked?, Props? })  a cartinha: a imagem Marca<Style> do AssetIds; sem ela, o desenho de peças do
 	                                                               Shared/CardLook. Name = o que vai no lugar do nome; Gold = a moldura dourada (quem
-	                                                               tem as 12 portas); Locked = escurecida, com o cadeado. Devolve o quadro
+	                                                               tem as 12 portas); Locked = escurecida, com o cadeado no canto. Devolve o quadro
 	  CardArt.Back(pai, style)      o verso, nas cores dela (o cartão girando)
 	  CardArt.Empty(pai)            o contorno de um cartão, com um "?": a porta que ninguém marcou
 	  CardArt.Color(style)          a cor da pessoa nas bolinhas do mapa
@@ -21,8 +21,8 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local CardArt = {}
 
 local W, H = CardLook.W, CardLook.H
-local WHITE, INK = Color3.new(1, 1, 1), Color3.fromHex("2B2236")
-local GOLD = { "FFF1A6", "F2A81C" }
+local WHITE, INK = Color3.new(1, 1, 1), Color3.fromHex("#2B2236")
+local GOLD = { "#FFF1A6", "#F2A81C" }
 
 local function imageOf(name: string): string?
 	local id = AssetIds[name]
@@ -144,18 +144,18 @@ function CardArt.Card(parent: Instance, opts: { [string]: any }): Frame
 		else -- as quatro joias dos cantos
 			for i = 0, 3 do
 				local x, y = if i % 2 == 0 then 30 else W - 30, if i < 2 then 30 else H - 30
-				piece(root, "Jewel", x, y, 34, 34, Color3.fromHex("F2A81C"), 8, 70, 45)
-				piece(root, "Jewel", x, y, 22, 22, Color3.fromHex("FFF1A6"), 5, 71, 45)
+				piece(root, "Jewel", x, y, 34, 34, Color3.fromHex("#F2A81C"), 8, 70, 45)
+				piece(root, "Jewel", x, y, 22, 22, Color3.fromHex("#FFF1A6"), 5, 71, 45)
 			end
 		end
 	end
 	if opts.Locked then
 		local veil = piece(root, "Veil", W / 2, H / 2, W, H, INK, CardLook.Corner, 80)
-		veil.BackgroundTransparency = 0.42
+		veil.BackgroundTransparency = 0.5
 		local lock = imageOf("kit_i_cadeado")
 		if lock then
 			local mark = picture(veil, "Lock", lock, 1, 0)
-			mark.AnchorPoint, mark.Position, mark.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.44), UDim2.fromScale(0.42, 0.6)
+			mark.AnchorPoint, mark.Position, mark.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.86, 0.26), UDim2.fromScale(0.32, 0.46) -- no canto: dá para ver o que se vai ganhar
 			mark.ScaleType = Enum.ScaleType.Fit
 		end
 	end
@@ -183,7 +183,7 @@ function CardArt.Empty(parent: Instance): Frame
 	local line = piece(root, "Outline", W / 2, H / 2, W - 28, H - 28, WHITE, CardLook.Corner, 1)
 	line.BackgroundTransparency = 0.88
 	local stroke = Instance.new("UIStroke")
-	stroke.Color, stroke.Thickness, stroke.Transparency = Color3.fromHex("FFF1D6"), 9, 0.15
+	stroke.Color, stroke.Thickness, stroke.Transparency = Color3.fromHex("#FFF1D6"), 9, 0.15
 	stroke.Parent = line
 	local label = Instance.new("TextLabel")
 	label.Name = "Who"
@@ -193,7 +193,7 @@ function CardArt.Empty(parent: Instance): Frame
 	label.BackgroundTransparency = 1
 	label.Font = UI.TitleFont
 	label.TextScaled = true
-	label.TextColor3 = Color3.fromHex("FFF1D6")
+	label.TextColor3 = Color3.fromHex("#FFF1D6")
 	label.TextTransparency = 0.15
 	label.Text = "?"
 	label.ZIndex = 2

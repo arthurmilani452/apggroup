@@ -26,7 +26,7 @@ import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "JunkShop", "ShineFX", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "BasePanel",
-           "Wayfinder", "RouteGuide", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "WeaponBar", "AttackInput", "MuseumScreen", "NightCard", "Natal", "NightLights", "Weather")
+           "Wayfinder", "RouteGuide", "CardArt", "CardFX", "CardPanel", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "WeaponBar", "AttackInput", "MuseumScreen", "NightCard", "Natal", "NightLights", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService", "StarterGui")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
@@ -59,6 +59,9 @@ def client_source(name):
         text = swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
         text = swap(text, 'require(script.Parent:WaitForChild("BodyAnim"))', "{ Play = function() return nil end }", name)
         text = swap(text, "local camera = Workspace.CurrentCamera\n	if not camera then", "local camera = { CFrame = CFrame.new(0, 10, 0) }\n	if not camera then", name)
+    if name == "CardFX":  # o cartão do ladrão: aqui só a aba dele; a plaquinha e o arremesso são do cartao_check
+        text = swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
+        text = swap(text, 'require(script.Parent:WaitForChild("BodyAnim"))', "{ Play = function() return nil end }", name)
     if name == "Hud":  # a zona do jogador vem do ZoneLight (luz do mapa): aqui, sempre o Deserto
         text = swap(text, 'require(script.Parent:WaitForChild("ZoneLight"))', "{ Current = function() return 3 end }", name)
     if name == "AttackInput":  # aqui só interessa o botão redondo do celular

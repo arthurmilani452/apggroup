@@ -1193,8 +1193,8 @@ task.spawn(function()
 				toastCount += 1
 				return toastCount
 			end,
-			Open = function()
-				PhonePanel.Show("Card")
+			Open = function(style: string?)
+				PhonePanel.Show("Card", style)
 			end,
 		})
 	end)
