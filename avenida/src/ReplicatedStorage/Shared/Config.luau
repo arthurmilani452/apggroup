@@ -2263,7 +2263,7 @@ Config.Cutscenes = {
 		-- os dois voos passam por cima dos arcos das zonas (até 54,7 de altura) e longe dos letreiros gigantes das lojas (test_letreiros.py)
 		-- voo longo (primeira vez, ~9 s): praça -> avenida até o fim -> volta -> desce até o terreno do jogador
 		Long = {
-			{ Pos = { -70, 46, -90 }, Look = { 40, 8, 0 }, Time = 0 },
+			{ Pos = { -70, 58, -90 }, Look = { 40, 8, 0 }, Time = 0 },
 			{ Pos = { 300, 60, 0 }, Look = { 640, 14, 0 }, Time = 1.8, Style = "Quad", Dir = "In" },
 			{ Pos = { 1180, 60, 0 }, Look = { 1420, 14, 0 }, Time = 2.6, Style = "Linear", Dir = "Out" },
 			{ Pos = { 920, 100, 80 }, Look = { 220, 6, 0 }, Time = 2.2, Style = "Sine", Dir = "InOut" },

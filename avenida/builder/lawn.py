@@ -125,16 +125,16 @@ def views_of(x, z):
 class _Index:
     """As peças em blocos já postas (common.BOXES) baixas e menores que HUGE, num balde de 16 x 16: devolve se um círculo (x, z, r)
     cai em cima de alguma. Caixa: o retângulo girado; bola e cilindro (reason "round", o maior lado é a altura de um cilindro em pé):
-    o círculo do menor lado."""
+    o círculo do menor lado. `until`: só o que tem o meio até esse X (o que uma zona acha livre não pode depender da vizinha da frente)."""
     CELL = 16.0
 
-    def __init__(self, skip=()):
+    def __init__(self, skip=(), until=math.inf):
         self.cells = {}
         skipped = set()
         for lo, hi in skip:
             skipped.update(range(lo, hi))
         for i, (name, (cx, cy, cz), (sx, sy, sz), ry, reason) in enumerate(BOXES):
-            if i in skipped or (reason == "invisible" and name != "Hitbox"):
+            if i in skipped or cx > until or (reason == "invisible" and name != "Hitbox"):
                 continue
             if reason == "round":
                 if cy - max(sx, sy, sz) / 2 > LOW:
@@ -152,7 +152,7 @@ class _Index:
             self._add(shape, cx, cz, ext)
         for name, (ax, ay, az), ry, scale in ANCHORS:  # o pé de cada modelo do mapa (a caixa dele no models.json, na escala e no giro)
             box = _model_box(name)
-            if box is None or name in nature.LAWN_MODELS:
+            if box is None or ax > until or name in nature.LAWN_MODELS:
                 continue
             sx, sz = (scale[0], scale[2]) if isinstance(scale, (tuple, list)) else (scale, scale)
             (x0, y0, z0), (x1, y1, z1) = box
