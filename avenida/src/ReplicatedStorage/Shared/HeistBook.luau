@@ -16,7 +16,9 @@
 local Config = require(script.Parent.Config)
 local ShopBook = require(script.Parent.ShopBook)
 
-export type Heist = { Id: string, Big: boolean, Small: boolean, Folder: string, Money: number, Danger: number, Weapon: string, Icon: string, At: { X: number, Z: number } }
+-- Out = para onde olha a porta de um prédio de canto, virado na rua (nil: de frente para ela, como as lojas); Half e Depth, a meia largura e o fundo dele
+export type Place = { X: number, Z: number, Out: { X: number, Z: number }?, Half: number?, Depth: number? }
+export type Heist = { Id: string, Big: boolean, Small: boolean, Folder: string, Money: number, Danger: number, Weapon: string, Icon: string, At: Place }
 
 local HeistBook = {}
 
@@ -26,10 +28,15 @@ local ICONS = {
 }
 local R = Config.Route
 
--- onde fica a porta dele. O golpe que fecha a avenida (Back: o Banco Cofrão) fica no meio da rua, no fim da zona dele: a mesma conta do builder/cofrao.py
-local function placeOf(def: any, small: boolean): { X: number, Z: number }
-	if def.Back then
-		return { X = Config.Map.AvenueStartX + def.Zone * Config.Map.ZoneLength - def.Back, Z = 0 }
+-- onde fica o caixa dele. O golpe de canto (Turn: o Banco Cofrão) marca a porta da frente, no fim da zona dele e virada para quem chega: a mesma
+-- conta do builder/cofrao.py
+local function placeOf(def: any, small: boolean): Place
+	if def.Turn then
+		local a = math.rad(def.Turn)
+		return {
+			X = Config.Map.AvenueStartX + def.Zone * Config.Map.ZoneLength - def.Back, Z = def.Side * (R.ShopZ + def.Deep),
+			Out = { X = -math.sin(a), Z = -def.Side * math.cos(a) }, Half = def.Half, Depth = def.Depth,
+		}
 	end
 	return { X = def.Start + R.ShopX, Z = def.Side * (if small then Config.SmallShop.RegisterZ else R.ShopZ) }
 end

@@ -30,7 +30,7 @@ local luau = require("@lune/luau")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 local Config = luau.load(fs.readFile(process.args[1]), { debugName = "Config" })()
-print(serde.encode("json", { Cofrao = Config.Cofrao, Heist = Config.BigHeists.Cofrao, Map = Config.Map, Look = Config.GuardLook.Kinds.RoboCofrao }))
+print(serde.encode("json", { Cofrao = Config.Cofrao, Heist = Config.BigHeists.Cofrao, Map = Config.Map, Route = Config.Route, Look = Config.GuardLook.Kinds.RoboCofrao }))
 """
 # os modelos do contrato e a âncora de cada um: nome do Model -> o ponto no quadro do prédio
 ANCHORS = dict(CofraoPredio=(0, 0, 0), CofraoPraca=(0, 0, 0), CofraoNome=(0, 0, 0), CofraoPorco=(0, 40, 26), CofraoSaguao=(0, 0, 0), CofraoParede=(0, 0, 0),
@@ -76,29 +76,88 @@ def _parts(inst):
     return [i for i in _walk(inst) if i.cls in ("Part", "WedgePart")]
 
 
+def _v3(v):
+    return np.array([float(v.x), float(v.y), float(v.z)])
+
+
+def _solid(part):
+    """(o tamanho, o meio, a matriz do giro e a forma) da peça."""
+    p = part.props
+    return _v3(p["Size"]), np.array(_at(part)), np.array([float(v) for v in p["CFrame"].r]).reshape(3, 3), getattr(p.get("Shape"), "value", None)
+
+
 # ---------------------------------------------------------------------------------------------------- a hora e o lugar
 
+STREETS = {"hoje": None, "rua larga": (240, 48, 35)}  # o comprimento da zona, a largura da pista e onde a calçada acaba (None = os do gerador)
+
+
+@pytest.fixture(params=STREETS)
+def opened_map(request, monkeypatch):
+    """O que o mapa ganha com a zona 6 aberta, na rua de hoje e na rua larga: (o Model, a beira de fora da calçada)."""
+    if STREETS[request.param]:
+        length, width, edge = STREETS[request.param]
+        monkeypatch.setitem(common.MAP, "ZoneLength", length)
+        monkeypatch.setitem(common.MAP, "AvenueWidth", width)
+        monkeypatch.setattr(cofrao.shops, "EDGE", edge)
+    monkeypatch.setattr(cofrao, "active_zones", lambda path=None: 6)
+    common.reset()
+    folder = Inst("Folder", "BigHeists")
+    cofrao.grow(folder)
+    return folder.children[0], cofrao.shops.EDGE
+
+
 def test_bank_waits_for_zone_6(game):
-    """Com a zona fechada, nada do Banco no mapa; aberta, ele no meio da rua, no fim da zona, de frente para quem chega."""
+    """Com a zona fechada, nada do Banco no mapa."""
     folder = Inst("Folder", "BigHeists")
     cofrao.grow(folder)
     assert [i.name for i in folder.children] == (["Cofrao"] if game["Map"]["ActiveZones"] >= 6 else [])
-    real = cofrao.active_zones
-    cofrao.active_zones = lambda path=None: 6
-    try:
-        common.reset()
-        opened = Inst("Folder", "BigHeists")
-        cofrao.grow(opened)
-    finally:
-        cofrao.active_zones = real
-    model = opened.children[0]
-    assert model.name == "Cofrao" and model.attributes["ShopId"] == "Cofrao" and model.attributes["Zone"] == game["Heist"]["Zone"] == 6
+
+
+def test_the_corner_of_the_avenue(game, opened_map):
+    """Aberta, ele no canto do fim da zona, para fora da calçada, virado para quem chega da praça central, com a frente inteira à vista."""
+    model, edge = opened_map
+    h = game["Heist"]
+    assert model.name == "Cofrao" and model.attributes["ShopId"] == "Cofrao" and model.attributes["Zone"] == h["Zone"] == 6
     x, y, z = _at(_find(model, "Frame"))
-    place = game["Map"]["AvenueStartX"] + 6 * game["Map"]["ZoneLength"] - game["Heist"]["Back"]
-    assert (x, z) == (place, 0) and y == pytest.approx(0.30 + 1.2), "a soleira 1,2 acima da calçada"
+    end = common.MAP["AvenueStartX"] + 6 * common.MAP["ZoneLength"]
+    assert (x, z) == (end - h["Back"], h["Side"] * (edge + cofrao.WALK)) and y == pytest.approx(0.30 + 1.2), "a soleira 1,2 acima da calçada"
     look = [-float(_find(model, "Frame").props["CFrame"].r[k]) for k in (2, 5, 8)]
-    assert look == pytest.approx([-1, 0, 0], abs=1e-9), "a frente olha para a praça central"
+    a = math.radians(h["Turn"])
+    assert look == pytest.approx([-math.sin(a), 0, -h["Side"] * math.cos(a)], abs=1e-9)
+    if edge == 35:
+        assert (x, z) == (1392, -79), "o lugar combinado na rua larga"
     assert common.check_overlaps(common.BOXES) == [], "duas faces no mesmo plano cintilam"
+
+
+def test_the_phone_marks_the_same_door(game):
+    """O celular e a rota (Shared/HeistBook) fazem a mesma conta do gerador, com os números do Config."""
+    h, m = game["Heist"], game["Map"]
+    x, _, z, ry = cofrao.door_place()
+    assert (m["AvenueStartX"] + h["Zone"] * m["ZoneLength"] - h["Back"], h["Side"] * (game["Route"]["ShopZ"] + h["Deep"])) == (x, z)
+    assert (cofrao.SIDE, cofrao.BACK, cofrao.TURN, cofrao.HALF, cofrao.DEEP) == (h["Side"], h["Back"], h["Turn"], h["Half"], h["Depth"])
+    assert ry == (0 if h["Side"] > 0 else 180) + h["Side"] * h["Turn"]
+
+
+def _reaches(part):
+    """O menor e o maior X e Z da peça no mundo."""
+    size, at, r, shape = _solid(part)
+    if shape == common.CYL:
+        half = np.abs(r[:, 0]) * size[0] / 2 + np.sqrt(np.clip(1 - r[:, 0] ** 2, 0, 1)) * size[1] / 2
+    elif shape == common.BALL:
+        half = np.full(3, size.min() / 2)
+    else:
+        half = np.abs(r) @ size / 2
+    return at - half, at + half
+
+
+def test_the_avenue_stays_free(opened_map):
+    """A rua passa reta do lado do Banco: nenhuma peça dele, à vista ou de colisão, entra na calçada, e nenhuma passa do fim da zona."""
+    model, edge = opened_map
+    end = common.MAP["AvenueStartX"] + 6 * common.MAP["ZoneLength"]
+    for p in _parts(model):
+        low, high = _reaches(p)
+        assert high[2] <= -edge + 1e-3, (p.name, "na calçada", high[2])
+        assert high[0] <= end and low[0] >= end - 240 / 2 - 30, (p.name, low[0], high[0])
 
 
 def test_the_copy_never_lands_in_the_repository(tmp_path):
@@ -108,7 +167,7 @@ def test_the_copy_never_lands_in_the_repository(tmp_path):
 
 def test_measures_are_the_config_ones(game):
     c = game["Cofrao"]
-    assert cofrao.BACK == game["Heist"]["Back"] and cofrao.PLAZA == c["Plaza"]
+    assert cofrao.PLAZA == c["Plaza"]
     assert list(cofrao.HINGE) == c["Door"]["Hinge"] and list(cofrao.DOOR_AT) == c["Door"]["At"] and cofrao.DOOR_R == c["Door"]["Radius"]
     assert cofrao.DOOR_ANGLE == c["Door"]["Angle"] and len(cofrao.PINS) == c["Door"]["Pins"] and cofrao.PIN_SLIDE == c["Door"]["Slide"]
     assert list(cofrao.DRILL_AT) == c["DrillAt"] and list(cofrao.CLOCK_AT) == c["ClockAt"]
@@ -174,7 +233,7 @@ def test_robot_pieces_match_the_blender_ones(game):
 
 STEP = 0.5
 BODY, FEET = 1.0, (1.3, 2.5, 3.7, 4.8)  # o boneco: quatro bolas de raio 1 (a mais baixa começa 0,3 acima do chão)
-U, W = np.arange(-50.0, 50.01, STEP), np.arange(-47.0, 72.01, STEP)
+U, W = np.arange(-52.0, 52.01, STEP), np.arange(-52.0, 72.01, STEP)
 
 
 def _floor(w):
@@ -192,18 +251,13 @@ def _solids(bank, off=(), on=()):
     return out
 
 
-def _v3(v):
-    return np.array([float(v.x), float(v.y), float(v.z)])
-
-
 def _free(parts):
     """Em que pontos da malha o boneco cabe em pé: uma matriz [u][w]."""
     uu, ww = np.meshgrid(U, W, indexing="ij")
     free = np.ones(uu.shape, dtype=bool)
     ground = _floor(ww)
     for p in parts:
-        size, cf = _v3(p.props["size"]) if "size" in p.props else _v3(p.props["Size"]), p.props["CFrame"]
-        c, r = np.array([float(v) for v in cf.p]), np.array([float(v) for v in cf.r]).reshape(3, 3)
+        size, c, r, shape = _solid(p)
         top = c[1] + np.abs(r[1]) @ size / 2
         bottom = c[1] - np.abs(r[1]) @ size / 2
         if p.cls == "WedgePart":
@@ -213,7 +267,6 @@ def _free(parts):
             if (y - BODY > top).all() or (y + BODY < bottom).all():
                 continue
             d = np.stack([uu - c[0], y - c[1], ww - c[2]], axis=-1) @ r  # no espaço da peça
-            shape = getattr(p.props.get("shape"), "value", None)
             if shape == common.CYL:  # deitado no X dela
                 axial, radial = np.abs(d[..., 0]) - size[0] / 2, np.hypot(d[..., 1], d[..., 2]) - size[1] / 2
                 dist = np.hypot(np.maximum(axial, 0), np.maximum(radial, 0))
@@ -274,7 +327,7 @@ def test_way_in_and_the_locked_vault(game, closed):
     prédio é pela porta (tampada, ninguém chega no saguão)."""
     c = game["Cofrao"]
     free, reach = closed
-    for name, (u, w) in dict(saguao=(0, 10), furadeira=(0, 24), salinha=(-34, 20), passagem=(-26.5, 26), bueiro=(-34, 14), rua=(-33, -22), queda=(33, -17),
+    for name, (u, w) in dict(saguao=(0, 10), furadeira=(0, 24), salinha=(-34, 20), passagem=(-26.5, 26), bueiro=(-34, 14), rua=(-38.5, -8), queda=(33, -17),
                              robo1=(-11, 13), robo2=(11, 13)).items():
         assert _has(reach, u, w), name
     inside = reach & _box(c["Vault"], 3.5)
@@ -314,12 +367,37 @@ def test_landing_spots_are_on_the_plaza(game, closed):
     t = game["Cofrao"]["Tube"]
     free, reach = closed
     u, y, w = t["Land"]
-    assert y == cofrao.PLAZA and math.hypot(u, w) < 44, "a queda é na praça"
-    for k in range(-2, 3):
-        assert _has(reach, u + k * t["Spread"], w), k
+    assert y == cofrao.PLAZA
+    for k in range(-1, 2):  # os três lugares do CofraoRules.Launch
+        assert _has(reach, u + k * t["Spread"], w) and math.hypot(u + k * t["Spread"], w) < cofrao.PLAZA_R - 2, (k, "a queda é na praça")
     # e a boca do tubo não tem nada na frente
     for d in np.arange(1.0, 8.0, 0.5):
         assert _has(free, t["Out"][0], -1.0 - d - 1.0), d
+
+
+def test_whoever_the_tube_spits_walks_to_the_sidewalk(game, bank, closed):
+    """Da queda até a calçada sem sair do piso da praça: ela abre a boca do lado da rua, no mesmo piso, sem degrau nem beirada que segure."""
+    floor = np.zeros((len(U), len(W)), dtype=bool)
+    uu, ww = np.meshgrid(U, W, indexing="ij")
+    for p in _solids(bank):
+        size, c, r, shape = _solid(p)
+        if p.cls != "Part" or abs(_reaches(p)[1][1] - cofrao.PLAZA) > 0.01:
+            continue
+        if shape == common.CYL:
+            floor |= np.hypot(uu - c[0], ww - c[2]) <= size[1] / 2
+        else:
+            d = np.stack([uu - c[0], np.zeros_like(uu), ww - c[2]], axis=-1) @ r
+            floor |= (np.abs(d[..., 0]) <= size[0] / 2) & (np.abs(d[..., 2]) <= size[2] / 2)
+    t = game["Cofrao"]["Tube"]
+    walk = _reach(closed[0] & floor, *[(t["Land"][0] + k * t["Spread"], t["Land"][2]) for k in range(-1, 2)])
+    du, dw = cofrao.street()
+    for side in np.arange(-22, 22.1, 2):  # de ponta a ponta da boca, a meio passo da calçada
+        u, w = du * (cofrao.WALK - 0.5) - dw * side, dw * (cofrao.WALK - 0.5) + du * side
+        assert _has(walk, u, w), (side, u, w)
+    # e o bueiro da praça fica fora do caminho: longe da calçada (o botão não pula para quem passa) e da reta da calçada até a porta
+    u, _, w = cofrao.STREET_SEWER
+    assert cofrao.WALK - (u * du + w * dw) >= cofrao.REACH + 3, "o botão do bueiro aparece para quem passa na calçada"
+    assert abs(u * dw - w * du) >= cofrao.REACH + 7, "no caminho da porta"
 
 
 def test_prompts_and_what_the_server_looks_for(game, bank):

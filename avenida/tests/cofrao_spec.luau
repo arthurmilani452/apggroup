@@ -53,7 +53,8 @@ return function(t)
 	t.eq(listed ~= nil, Config.Map.ActiveZones >= H.Zone, "o Banco só está no celular quando a zona dele abre")
 	if listed then
 		t.eq(listed.At.X, Config.Map.AvenueStartX + H.Zone * Config.Map.ZoneLength - H.Back)
-		t.eq(listed.At.Z, 0)
+		t.eq(listed.At.Z, H.Side * (Config.Route.ShopZ + H.Deep))
+		t.check(listed.At.Out ~= nil, "a porta não olha de frente para a rua")
 	end
 
 	---------------------------------------------------------------------

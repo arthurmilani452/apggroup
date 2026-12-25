@@ -1,9 +1,10 @@
 """
-Banco Cofrão: o golpe da zona 6, que fecha a avenida (Config.BigHeists.Cofrao e Config.Cofrao; o servidor é o Game/Cofrao).
+Banco Cofrão: o golpe da zona 6, no canto do fim da avenida (Config.BigHeists.Cofrao e Config.Cofrao; o servidor é o Game/Cofrao).
 
 Fica em Workspace.BigHeists, como o Museu do Sol, e só entra no mapa quando a zona 6 abre (Config.Map.ActiveZones). Tudo é desenhado no quadro do
 prédio e posto no mundo por build(x, y, z, ry): a origem (u, y, w) é a soleira da porta da frente, u para a direita, a frente em -w; y = 0 é o piso
-do saguão e a praça fica em PLAZA (-1,2), que é o chão da zona. O Model Cofrao tem:
+do saguão e a praça fica em PLAZA (-1,2), que é a altura da calçada. No mapa (door_place) ele fica para fora da rua, virado 45 graus para quem
+chega da praça central: a avenida passa reta do lado, e a praça dele abre uma boca em leque para a calçada. O Model Cofrao tem:
   Frame       a peça fantasma na origem, com o giro: o servidor e a tela fazem as contas do Config.Cofrao em cima dela
   Hall        pisos, paredes e forros: se veem e colidem, encostados por trás dos modelos (a câmera do Roblox não atravessa o que se vê)
   Shell       CofraoPredio (o lado de fora) com as Hitboxes: colunas, janelas, a rampa dos degraus, o telhado
@@ -27,12 +28,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
 import decor  # noqa: E402
+import shops  # noqa: E402
 from common import BALL, CF, CYL  # noqa: E402
 from rbxlx import Color, Inst  # noqa: E402
 from swap import anchor, hitbox  # noqa: E402
 
 ID, ZONE = "Cofrao", 6
-BACK = 74.0  # da porta da frente até o fim da zona (Config.BigHeists.Cofrao.Back)
+# o lugar (Config.BigHeists.Cofrao): o lado da rua, da porta da frente até o fim da zona, da porta até a beira de fora da calçada, e quantos graus a
+# frente vira para quem chega (0 = de frente para a rua). MOUTH = a largura da boca da praça na calçada
+SIDE, BACK, WALK, TURN, MOUTH = -1, 93.0, 44.0, 45.0, 48.0
 PLAZA = -1.2  # o piso da praça e o chão da zona, vistos da soleira (Config.Cofrao.Plaza)
 CONFIG = os.path.join(common.ROOT, "src", "ReplicatedStorage", "Shared", "Config.luau")
 
@@ -44,7 +48,7 @@ PINK, PINK2, NAVY, BILL = (255, 150, 170), (238, 106, 138), (26, 40, 82), (88, 1
 CREAM, INK, RED, WHITE, BRICK, BRICK2 = (255, 246, 220), (58, 26, 52), (198, 44, 66), (250, 248, 242), (196, 124, 98), (170, 100, 78)
 WARM, COOL = (255, 214, 150), (214, 232, 255)
 
-HALF, DEEP = 42.0, 66.0  # a casca: a meia largura e o fundo
+HALF, DEEP, PLAZA_R = 42.0, 66.0, 44.0  # a casca: a meia largura e o fundo; e o raio da praça
 FRONT_R, REAR_R = 13.0, 18.0  # os cantos redondos da frente e do fundo
 WALL = (0.25, 1.5)  # a colisão da parede da frente: a pele do modelo vai de z = 0 a 1,6, onde o saguão começa
 COLUMNS, COLUMN_W = (-25.8, -14.2, 14.2, 25.8), -4.6
@@ -54,7 +58,8 @@ PINS = [105 + 30 * k for k in range(12)]  # o ângulo de cada tranca no plano da
 PIN_SLIDE = 0.95
 DRILL_AT, CLOCK_AT = (0.0, 0.0, 27.0), (0.0, 13.0, 63.0)
 TUBE_IN, TUBE_OUT = (16.0, 0.0, 58.0), (33.0, 8.0, -1.0)
-STREET_SEWER, ROOM_SEWER = (-33.0, PLAZA, -22.0), (-34.0, 0.0, 14.0)
+# o bueiro da praça fica na ponta dela, embaixo da moeda do focinho: à vista de quem chega, fora do caminho da calçada até a porta
+STREET_SEWER, ROOM_SEWER = (-38.5, PLAZA, -8.0), (-34.0, 0.0, 14.0)
 POSTS = ((-11.0, 13.0), (11.0, 13.0))
 # o que se mexe no porco, como o Cofrao.py desenha: a moeda desce pela fenda; as orelhas e os olhos giram de lado a lado
 PIG_AT, PIG_PARTS = (0.0, 40.0, 26.0), {"Moeda": ((0.0, 20.0, 1.6), (0.0, 1.0, 0.0)), "Orelhas": ((0.0, 16.4, -2.6), (1.0, 0.0, 0.0)),
@@ -74,8 +79,15 @@ def active_zones(path=CONFIG):
 
 
 def door_place():
-    """(x, y, z, ry) da soleira no mapa: no meio da rua, no fim da zona 6, de frente para a praça central."""
-    return common.MAP["AvenueStartX"] + ZONE * common.MAP["ZoneLength"] - BACK, decor.SIDEWALK - PLAZA, 0.0, 90.0
+    """(x, y, z, ry) da soleira no mapa: no canto do fim da zona 6, com o prédio inteiro para fora da calçada (shops.EDGE é onde ela acaba)."""
+    x = common.MAP["AvenueStartX"] + ZONE * common.MAP["ZoneLength"] - BACK
+    return x, decor.SIDEWALK - PLAZA, SIDE * (shops.EDGE + WALK), (0.0 if SIDE > 0 else 180.0) + SIDE * TURN
+
+
+def street():
+    """Para que lado da soleira fica a calçada, no quadro do prédio: (u, w), de tamanho 1."""
+    a = math.radians(TURN)
+    return SIDE * math.sin(a), -math.cos(a)
 
 
 def grow(folder):
@@ -200,7 +212,7 @@ def hall(q, bank):
         q.solid(m, "WallL", (a, b), (11.0, top), (23.0, 29.0), color, mat)
     # a salinha do bueiro, de tijolo
     q.solid(m, "RoomFront", (-40.0, -27.1), (-0.5, 12.4), (6.9, 7.9), BRICK, "Brick")
-    q.solid(m, "RoomSide", (-40.6, -39.6), (-0.5, 12.4), (7.9, 30.05), BRICK, "Brick")
+    q.solid(m, "RoomSide", (-40.4, -39.6), (-0.5, 12.4), (7.9, 30.05), BRICK, "Brick")
     q.solid(m, "RoomBack", (-40.0, -27.1), (-0.5, 12.4), (30.05, 33.95), BRICK, "Brick")
     # a parede do cofre, com o buraco de oito lados que o aro de aço cobre: azul do lado do saguão, aço do lado do cofre
     for wall, color, mat in (((30.05, 32.0), NAVY, "SmoothPlastic"), ((32.0, 33.95), STEEL, "Metal")):
@@ -308,12 +320,24 @@ def shell(q, bank):
 
     plaza = Inst("Model", "Plaza")
     bank.add(plaza)
-    q.cyl(plaza, "Coin", (0.0, PLAZA - 0.35, 0.0), 0.6, 88.0, GOLD)
-    q.cyl(plaza, "CoinFace", (0.0, PLAZA - 0.3, 0.0), 0.6, 82.0, GOLD3)
+    q.cyl(plaza, "Coin", (0.0, PLAZA - 0.35, 0.0), 0.6, 2 * PLAZA_R, GOLD)
+    q.cyl(plaza, "CoinFace", (0.0, PLAZA - 0.3, 0.0), 0.6, 2 * PLAZA_R - 6.0, GOLD3)
     q.cyl(plaza, "CoinSnout", (0.0, PLAZA - 0.27, -30.0), 0.6, 20.0, GOLD)
     for s in (-1, 1):
         q.cyl(plaza, "CoinSnout", (s * 4.0, PLAZA - 0.24, -30.0), 0.6, 5.4, GOLD2)
-    q.hit(plaza, (0.0, PLAZA - 0.5, 0.0), (88.0, 1.0, 88.0), round_=True)
+    q.hit(plaza, (0.0, PLAZA - 0.5, 0.0), (2 * PLAZA_R, 1.0, 2 * PLAZA_R), round_=True)
+    # a boca: do lado da rua a beirada da moeda abre e o piso segue reto até a calçada
+    (du, dw), ry = street(), -SIDE * TURN
+
+    def mouth(put, name, side, y, width, height, near, *look):
+        """Uma chapa da boca: `side` studs para o lado do meio dela, de `near` studs da soleira até a calçada, com o topo em y."""
+        far = (near + WALK) / 2
+        put(plaza, *name, (du * far - dw * side, y - height / 2, dw * far + du * side), (width, height, WALK - near), *look, ry=ry)
+    rim = math.sqrt((PLAZA_R - 3.0) ** 2 - (MOUTH / 2) ** 2)  # onde a boca toca na cara da moeda
+    mouth(q.box, ("Mouth",), 0.0, PLAZA + 0.02, MOUTH - 0.2, 0.6, rim, GOLD3)
+    for s in (-1, 1):
+        mouth(q.box, ("MouthRim",), s * (MOUTH / 2 + 1.4), PLAZA - 0.02, 3.0, 0.6, rim - 1.6, GOLD)
+    mouth(q.hit, (), 0.0, PLAZA, MOUTH + 5.8, 1.0, rim - 1.6)
     q.anchor(plaza, "CofraoPraca")
 
     name = Inst("Model", "Name")

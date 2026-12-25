@@ -3859,10 +3859,13 @@ Config.Store = {
 --   antes -> a zona 6 pede uns 83.000 por minuto. O Banco abre a cada 5,6 minutos (Reopen e mais o golpe): com as 14 pilhas (Full, três
 --   caixas) dá 107.000 por minuto; quem pega o de sempre, três de cada quatro, 80.000. Metade das pilhas é o básico (Money, o do celular)
 -- Reopen = depois que a porta fecha (s): no simulador de horas (conta nossa, não medida com gente) o jogo inteiro segue no tamanho de hoje
--- Back = da porta da frente até o fim da zona (studs): o Banco fecha a avenida, de frente para quem chega
+-- O lugar: o canto do fim da zona, com a rua passando reta do lado. Side = o lado da rua (-1: o esquerdo de quem sai da praça central); Back = da
+-- porta da frente até o fim da zona (studs, pela avenida); Deep = a porta fica tantos studs mais longe do meio da rua que o caixa das lojas
+-- (Route.ShopZ); Turn = quantos graus a frente vira para quem chega da praça (0 seria de frente para a rua). Half e Depth = a meia largura e o
+-- fundo do prédio. É a mesma conta do builder/cofrao.py (door_place), que o tests/test_cofrao.py confere
 ---------------------------------------------------------------------
 Config.BigHeists.Cofrao = {
-	Zone = 6, Back = 74, Weapon = "TacoAluminio",
+	Zone = 6, Side = -1, Back = 93, Deep = 16, Turn = 45, Half = 42, Depth = 66, Weapon = "TacoAluminio",
 	Register = 200000, Full = 600000, Money = 300000, Reopen = 300, Hold = 1.2, PromptDistance = 9,
 	Drops = { -- como na loja da zona 6 que estava no papel
 		{ Kind = "Decoder", Id = "Epico", Chance = 0.15, Count = 1 },
@@ -3899,7 +3902,7 @@ Config.Cofrao = {
 	-- para cima, e ela cai em Land, na praça, cada uma num lugar (Spread studs para o lado). Seconds = a viagem; Gap = o respiro entre duas pessoas
 	Tube = { In = { 16, 0, 58 }, Pipe = 9, Out = { 33, 8, -1 }, Clear = 1.8, Up = 30, Land = { 33, -1.2, -17 }, Spread = 4, Seconds = 1.6, Gap = 0.35 },
 	-- o bueiro: o da rua pede a arma Weapon comprada; o de dentro é livre. Wait = o respiro entre duas viagens
-	Sewer = { Weapon = "PeDeCabra", Street = { -33, -1.2, -22 }, Room = { -34, 0, 14 }, Wait = 4 },
+	Sewer = { Weapon = "PeDeCabra", Street = { -38.5, -1.2, -8 }, Room = { -34, 0, 14 }, Wait = 4 },
 	-- os dois robôs: percebem quem fura depois de Notice; quem veio pelo bueiro (da salinha sem passar na frente deles, Front = o Z do balcão),
 	-- só depois de Sneak
 	Robots = {

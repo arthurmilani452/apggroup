@@ -16,7 +16,7 @@ local Config = require(script.Parent.Config)
 local HeistBook = require(script.Parent.HeistBook)
 
 export type Point = { X: number, Z: number }
-export type Door = { X: number, Z: number, Reach: number? }
+export type Door = { X: number, Z: number, Reach: number?, Gate: HeistBook.Place? } -- Gate: a porta de um prédio de canto (o Banco Cofrão)
 
 local RouteRules = {}
 
@@ -39,7 +39,7 @@ end
 local function doorsOf(heists: { HeistBook.Heist }): { Door }
 	local doors = {}
 	for _, heist in heists do
-		table.insert(doors, { X = heist.At.X, Z = math.sign(heist.At.Z) * C.Lane, Reach = if heist.Small then Config.SmallShop.DoorReach else nil })
+		table.insert(doors, { X = heist.At.X, Z = math.sign(heist.At.Z) * C.Lane, Reach = if heist.Small then Config.SmallShop.DoorReach else nil, Gate = if heist.At.Out then heist.At else nil })
 	end
 	return doors
 end
@@ -52,11 +52,24 @@ function RouteRules.AllDoors(): { Door }
 	return doorsOf(HeistBook.All())
 end
 
+-- dentro de um prédio de canto? (atrás da porta dele, entre as paredes)
+local function within(gate: HeistBook.Place, p: Point): boolean
+	local out = gate.Out :: { X: number, Z: number }
+	local x, z = p.X - gate.X, p.Z - gate.Z
+	local deep, side = -(x * out.X + z * out.Z), math.abs(x * out.Z - z * out.X)
+	return deep > 1 and deep <= (gate.Depth or 0) and side <= (gate.Half or 0)
+end
+
 -- de um ponto até o caminho principal: na avenida, a calçada em frente à porta; na praça, a volta do chafariz
 local function leave(p: Point, doors: { Door }): ({ Point }, number?)
 	if p.X > C.AvenueX then
 		if math.abs(p.Z) <= C.Inside then
 			return {}, nil
+		end
+		for _, door in doors do
+			if door.Gate and within(door.Gate, p) then
+				return { point(door.Gate.X, door.Gate.Z), point(door.X, door.Z) }, nil
+			end
 		end
 		local way, near = point(p.X, math.sign(p.Z) * C.Lane), C.DoorReach
 		for _, door in doors do
@@ -119,8 +132,8 @@ function RouteRules.Path(from: Point, to: Point, doors: { Door }): { Point }
 			add(point(C.AvenueX, 0))
 		end
 	end
-	for _, p in into do
-		add(p)
+	for i = #into, 1, -1 do
+		add(into[i])
 	end
 	if between(path[#path], finish) <= 1 and #path > 1 then
 		table.remove(path)

@@ -27,7 +27,7 @@ import museum_check  # noqa: E402
 
 WANTED = ("Models", "Swaps", "Carry", "ShopStock", "Shops", "Combat", "Chase", "Guards", "Escape", "Cofrao")
 ALWAYS = ("Registry", "Remotes", "Data", "RateLimit")
-AT = (3000.0, 1.5, 0.0, 90.0)  # onde a sessão monta o Banco: longe do mapa publicado, virado como na avenida
+FAR = 3000.0  # onde a sessão monta o Banco: longe do mapa publicado, mas à mesma distância da rua e com o mesmo giro que ele tem na avenida
 
 
 def game_sources():
@@ -47,8 +47,9 @@ def bank_tree():
     import common
     from rbxlx import Inst
     folder = Inst("Folder", "BigHeists")
-    folder.add(cofrao.build(*AT))
-    ground = common.box("Ground", AT[0], AT[1] + cofrao.PLAZA - 0.5, AT[2], 300.0, 1.0, 300.0, (120, 120, 120))
+    _, y, z, ry = cofrao.door_place()
+    folder.add(cofrao.build(FAR, y, z, ry))
+    ground = common.box("Ground", FAR, y + cofrao.PLAZA - 0.5, z, 300.0, 1.0, 300.0, (120, 120, 120))
     folder.add(ground)
     return folder
 
@@ -396,6 +397,7 @@ local ok, err = pcall(function()
 
 	-- 12) o bueiro: sem o pé de cabra não; com ele, sai na salinha, e os robôs demoram a perceber
 	local street, room = model.Sewers.Street, model.Sewers.Room
+	r.street = C.Sewer.Street
 	local s = fake("Cofrao_S", C.Sewer.Street[1], C.Sewer.Street[3] - 2, C.Plaza)
 	r.noBar = { select(2, Escape.Enter(s, street)), noted(s, "COFRAO_CROWBAR") }
 	s.profile.Data.Weapons = { PeDeCabra = 1 }
@@ -533,7 +535,8 @@ def check(result):
     row(r.get("sneak") == ["Drilling", False] and near(r.get("sneakSecs"), sneak, 0.7), f"quem veio pelo bueiro só é percebido depois de {sneak:g} s ({r.get('sneak')}, {r.get('sneakSecs')})")
     row(r.get("reset") is True and r.get("resetOpen") is True, "saiu do jogo furando: a furadeira espera, vai embora e a porta fica livre")
     fr = r.get("freeAt") or [0, 0, 0]
-    row(r.get("free") is True and near(fr[0], -33, 0.6) and near(fr[1], 1.8, 0.6) and near(fr[2], -22, 0.6), f"de dentro para a rua é livre ({fr})")
+    want = r.get("street") or [0, 0, 0]
+    row(r.get("free") is True and near(fr[0], want[0], 0.6) and near(fr[1], want[1] + 3, 0.6) and near(fr[2], want[2], 0.6), f"de dentro para a rua é livre ({fr})")
     row(r.get("fall") == ["Drilling", 1] and r.get("fallReset") is True and near(r.get("reborn"), -30, 0.6), f"cair furando, ou nascer de novo no meio do tubo, não prende nada ({r.get('fall')}, {r.get('reborn')})")
     row(r.get("quiet") == [0, "Ready"], f"no fim, tudo limpo ({r.get('quiet')})")
     errors = [q for q in result["logs"] if re.search(r"\[(Cofrao|CofraoRobo|Shops|Carry|Swaps|Models|Guards|GuardBody|Escape|Combat)\]", q["text"]) or q["kind"] == "MessageError"]
