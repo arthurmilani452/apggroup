@@ -4583,4 +4583,30 @@ Config.MazeLook = {
 	},
 }
 
+---------------------------------------------------------------------
+-- A SENHA DO DIA: o BARÃO TOUCINHO, o porco-cofre da praça (as contas no Shared/CodeRules; Game/DailyCode manda; na tela, CodeGame decide, CodeScreen
+-- desenha e CodePig mexe o porco). A mesma senha para o mundo inteiro, seis tentativas por dia, e quem abre vários dias ganha mais.
+---------------------------------------------------------------------
+Config.DailyCode = {
+	-- os oito desenhos, na ordem das teclas. O save guarda os palpites de hoje pelo número daqui: nunca troque a ordem nem passe de nove
+	Signs = { "Coxinha", "Pastel", "Pombo", "Diamante", "Chave", "Colher", "Mascara", "Nota" },
+	Slots = 4, Tries = 6, -- quatro janelas na barriga, sem desenho repetido
+	-- a senha do dia mora num DataStore só dela, uma chave por dia: o primeiro servidor sorteia e grava, os outros leem. Nunca mude o nome.
+	-- Again = os intervalos entre as tentativas de ler (s); acabaram, este servidor joga com uma senha só dele e o dia não conta para o mundo.
+	-- Flush = de quanto em quanto tempo ele soma no placar do mundo quantos abriram aqui (s)
+	Store = "SenhaDoDia_v1", Again = { 2, 5, 10 }, Flush = 180,
+	-- o prêmio de quem abre na 1ª, 2ª ... 6ª, em minutos da máquina de dinheiro da pessoa; Lose = o consolo de quem não abriu; Floor = o piso de cada
+	-- minuto, em caixas da loja grande da zona da arma dela (vale para quem já tem a arma e ainda não tem a máquina)
+	Minutes = { 12, 12, 10, 8, 6, 5 }, Lose = 1, Floor = 0.25,
+	-- os COFRES ABERTOS somam para sempre (faltar um dia não zera nada): em cada marco, estes minutos a mais, e em três deles um porquinho no salão da casa
+	Marks = {
+		{ At = 3, Minutes = 5 }, { At = 7, Minutes = 10, Pig = "Bronze" }, { At = 15, Minutes = 20 }, { At = 30, Minutes = 40, Pig = "Prata" },
+		{ At = 60, Minutes = 60, Pig = "Ouro" },
+	} :: { { At: number, Minutes: number, Pig: string? } },
+	Fast = 3, -- quem abre em até tantas aparece num aviso curto para o servidor
+	Hold = 0.3, PromptDistance = 11, Rate = 4, -- segurar o botão (s), de quantos studs ele aparece, e pedidos por segundo por jogador
+	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
+	Event = "senha_do_dia", -- no Analytics: em qual tentativa abriu (0 = não abriu)
+}
+
 return Config
