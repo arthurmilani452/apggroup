@@ -1269,3 +1269,14 @@ O dono disse sim à lista das sete ("pode fazer essa lista ai") e deu a regra de
 - **Peso:** os mesmos tetos de antes. Nos gráficos leves o Barão some de longe e volta de perto.
 - **Nunca mude depois de publicar:** os nomes `SenhaDoDia_v1`, `Quadrilhas_v1` e `QuadrilhasSemana_v1_<semana>`, e as palavras das listas de nomes das quadrilhas (o save guarda o número da palavra, não o texto).
 - **Só se vê com gente jogando:** a dificuldade da cela, da senha e do robô foi acertada com jogadores simulados. Os números estão em `Config.Jail`, `Config.DailyCode` e `Config.Robo.Fight`.
+
+## A praça nova (25/12/2026, ainda não publicada)
+
+O dono pediu: "tirar uns arbusto e aquelas flores que ficam poluindo ali" e "a praça faz bem mais feita também". Só vai ao ar com o sim dele, depois das fotos.
+
+- **Decisão PN1: o que saiu.** Os oito canteiros e as duas floreiras com arbusto da praça, os dois canteiros no pé do muro de cada base e, da praça até atrás das bases, toda flor, tufo, arbusto, toco e pedra solta do gramado (`builder/world.py`, `CLEAN`). Ficam as árvores, os postes, as caixas de correio e os jardins das casas da avenida.
+- **Decisão PN2: o que entrou.** Um piso só, em 3D, com as ondas do calçadão, uma rosa dos ventos de doze pontas (a da avenida é dourada), o anel de mármore do chafariz, um meio-fio de pedra redonda e 24 luzinhas que acendem de noite; cinco bancos em arco virados para o chafariz; e um caminho de pedra até cada base. Está tudo em `art/blender/PracaNova.py`, com as medidas em `builder/plaza.py` (`PISO`, `BANCO`, `CAMINHO`).
+- **Decisão PN3: ninguém tropeça.** O que segura o pé continua sendo o mesmo de antes, no mesmo lugar e na mesma altura, só que invisível. O desenho nunca passa 0,06 stud do que se pisa.
+- **Decisão PN4: dois vãos sem banco.** O de 135 graus é do Barão Toucinho e o da frente do painel da semana fica livre: a praça respira.
+- **Peso:** o conjunto novo tem uns 23 mil triângulos, e o que saiu dava uns 41 mil. Na vista mais cheia, com a árvore de Natal e o robô, sobra lugar para o Ferro-Velho novo.
+- **Os três modelos ainda não estão no Roblox** (`Config.Models` em 0): enquanto isso aparecem anéis lisos no lugar do desenho.

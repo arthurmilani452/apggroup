@@ -57,6 +57,27 @@ LAMPS = (105, 135, 165, 195, 255, 42, 60, 285, 225)
 # as 2 floreiras redondas: o pé, o raio na praça, os ângulos e o tamanho (diâmetro, altura)
 PLANTER = dict(y0=0.25, r=29.5, angles=(45, 225), d=7.0, h=1.0)
 
+# a praça nova (25/12, pedido do dono: "a praça faz bem mais feita também"; o desenho é do art/blender/PracaNova.py). O piso é uma superfície só,
+# na altura dos cilindros que colidem (levels, de fora para dentro: o meio-fio, a linha de barro, o calçadão, a rosa dos ventos e o mármore)
+#   curb e curb_top  o meio-fio: de que raio a que raio, e o alto da pedra; stone = quantos graus cada pedra; joint = a junta (studs)
+#   exits            as saídas {graus: meia abertura do meio-fio}: a avenida (0, larga como a rua) e os sete caminhos das bases
+#   walk             o calçadão: o raio de dentro e o de fora; bands ondas escuras de band studs, waves idas e voltas na volta inteira, amp de altura,
+#                    shore de folga nas beiradas, smooth pontos por onda
+#   star             a rosa dos ventos: raio de dentro e de fora; long e short = a ponta das quatro grandes e das outras oito; valley = o fundo entre elas
+#   gold             onde começa o friso de ouro em volta do mármore do chafariz; spawn = (x, z, raio) do aro em volta do disco da estrela
+#   lights           quantas luzinhas na linha de barro (acendem de noite)
+PISO = dict(levels=(0.10, 0.15, 0.20, 0.25, 0.30), curb=(43.2, 45.1), curb_top=0.24, stone=7.5, joint=0.07,
+            exits={0: 30.0, **{a: 7.0 for a in (90, 120, 150, 180, 210, 240, 270)}}, walk=(31.7, 42.6), bands=3, band=1.5, waves=24, amp=1.0, shore=0.35, smooth=8,
+            star=(15.6, 31.0), long=30.3, short=27.0, valley=20.5, gold=15.0, spawn=(0.0, 28.0, 5.05), lights=24, tris=9000)
+# o banco em arco, que segue a volta da praça: radius o raio do meio do assento, half meia largura (graus), seat a altura do assento e back a do encosto
+#   box: a Hitbox (largura, altura, fundo) e shift o quanto ela recua do meio do assento. Nos vãos entre os caminhos: angles (o de 135 graus é do Barão
+#   Toucinho e os outros dois ficaram vazios: a praça respira)
+BANCO = dict(radius=37.4, half=6.2, seat=1.55, back=3.45, box=(7.6, 1.6, 2.0), shift=0.15, angles=(105, 165, 195, 225, 255), tris=1800)
+# o caminho da praça até o portão de cada base (o comprido é o Z do modelo; o +Z é a praça), na altura dos blocos que colidem (world.py): lajes de
+# ponta redonda no meio e o meio-fio baixo dos lados. slab = o comprido de cada fileira, joint = a junta, half = meia largura das lajes, curb = de que x
+# a que x vai a pedra do lado, stone = o comprido dela
+CAMINHO = dict(length=80.0, top=0.10, half=3.98, slab=4.0, joint=0.09, curb=(4.02, 4.72), curb_top=0.29, stone=8.0, tris=1500)
+
 STRUCTURE_TRIS = 4000
 
 MODELS = {

@@ -240,11 +240,12 @@ def test_zone8_hill_is_mountain_anchor(mapa):
 def test_bases_decor_full_again(mapa):
     """R-A16: o orçamento por vista deixa as bases com a decoração toda de volta (a Task 19b tinha tirado um tufo de flores em
     cada 2 e um arbusto de fora em cada 2): 100 tufos de flores e 58 arbustos no mapa, como antes da 19b, menos os tufos que o sorteio
-    pôs onde hoje fica o palco da esteira de cada base (9, world.clear_stages), o labirinto e o Centro Financeiro."""
+    pôs onde hoje fica o palco da esteira de cada base (9, world.clear_stages), o labirinto e o Centro Financeiro. Em 25/12 o dono pediu a
+    praça sem as flores e os arbustos soltos: os 25 tufos e os 20 arbustos do gramado em volta dela e das bases saíram (world.CLEAN)."""
     _, anchors = mapa
     names = [a[0] for a in anchors]
-    assert 78 <= names.count("Flores") <= 100 - 9, names.count("Flores")
-    assert sum(1 for n in names if n in ("Arbusto1", "Arbusto2", "Arbusto3")) == 58  # sem os da fuga (ArbustoEsconde)
+    assert 50 <= names.count("Flores") <= 100 - 9 - 25, names.count("Flores")
+    assert sum(1 for n in names if n in ("Arbusto1", "Arbusto2", "Arbusto3")) == 58 - 20  # sem os da fuga (ArbustoEsconde)
 
 
 def test_spin_and_glass_attributes(mapa):

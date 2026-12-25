@@ -2691,6 +2691,10 @@ Config.Models = {
 	AchadoOvoFritoDeCristal = 86440700649687,
 	AchadoPatoReal = 81401517960915,
 	AchadoPerucaDoPrefeito = 111728132573213,
+	-- a praça nova (art/blender/PracaNova.py): 0 = o modelo ainda não foi enviado, e o mapa mostra os blocos
+	PisoPraca = 0,
+	BancoPraca = 0,
+	CaminhoPraca = 0,
 	Alcapao = 0,
 	Andaime2 = 101984181022125,
 	Andaime3 = 134313944598019,
@@ -4991,11 +4995,9 @@ Config.DailyCode = {
 	-- as moedas no chão (Game/NoteRain): Coins = quantas quem abriu ganha; Gold = as douradas, só quando ganhou um marco (o dinheiro dele); Lost = as de
 	-- quem não abriu; Seconds = quanto ficam no chão (o que ela não pegar vai para a carteira do mesmo jeito). Onde caem, em studs: em volta de um
 	-- ponto Ahead à frente do porco, de Inner a Outer, a Gap uma da outra, nunca a menos de Clear dele nem em cima de nada mais alto que Flat. From = o focinho
-	-- Beds = os canteiros da praça (o montador, world.build_plaza): o primeiro ângulo e de quantos em quantos graus, o raio, o tamanho e a folga em volta
 	Rain = {
 		Coins = 18, Gold = 5, Lost = 4, Seconds = 25, From = { 0, 4.6, -2.9 }, Delay = 0, LostDelay = 0,
 		Ahead = 9, Inner = 1, Outer = 10.5, Gap = 2.5, Clear = 4.4, Flat = 0.9,
-		Beds = { First = 22.5, Every = 45, Radius = 22, Wide = 7.5, Deep = 3.2, Edge = 0.7 },
 	},
 	-- a cor de cada porquinho do salão (HomeLayout.Pigs), e a da sombra dos que ainda faltam
 	Pigs = { Bronze = { 190, 112, 52 }, Prata = { 205, 215, 232 }, Ouro = { 255, 198, 52 }, Shadow = { 38, 44, 74 } },

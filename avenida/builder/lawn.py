@@ -64,7 +64,8 @@ QUOTAS = {
 # é a que pesa, porque a vista dela já estava a 19.730 triângulos do teto). O test_lawn_density_achieved confere. Revisão final da parte E: as
 # duas árvores da zona 5 a menos de BARRIER_CLEAR da barreira saíram (a zona 5 ficou em 1.351 por peça; o limite dela foi de 1.300 a 1.400).
 # Com a rua larga a zona 1 foi a 6.487; na zona 5 ficaram só as árvores (12.016): o labirinto.py tira os tufos, os tocos e as moitas soltas dela.
-DENSITY = dict(goal=400, free=dict(bases=1400, zona1=6600, zona5=13000), overall=2800)
+# Na praça limpa (25/12, o dono pediu) saíram também os tufos e os tocos soltos em volta dela e das bases (world.CLEAN): o total foi a 2.815.
+DENSITY = dict(goal=400, free=dict(bases=1400, zona1=6600, zona5=13000), overall=2900)
 
 SHOP_CLEAR = 5.0  # da parede da loja até o pé da peça (o footprint do shops.py já tem 2 de folga da parede): os detalhes de parede da
 # Task 1 saem até 2,4 da parede, então sobram 2,6 deles até a borda da peça; as árvores ficam mais longe (SHOP_CLEAR_TREE: 3,6)

@@ -25,7 +25,7 @@ NIGHT_WINDOWS = frozenset({
 # existe acende. As letras dos letreiros das lojas grandes e das entradas marcam o próprio NightGlow (letreiros.py e placas.py).
 NIGHT_LABELS = {"JanelaLateral": "Vidro"}
 NIGHT_BOARDS = {**{f"Poste{zone}": "Bulb" for zone in ("Bairro", "Praia", "Deserto", "Nobre", "Financeiro")}, "Bandeirinhas": "Lampada", "PalcoEsteira": "Lampada",
-                "CofraoPraca": "Lampada", "CofraoPredio": "Lampada"}
+                "CofraoPraca": "Lampada", "CofraoPredio": "Lampada", "PisoPraca": "Lampada"}
 
 
 def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, parts=None, tilt=0.0):

@@ -1428,46 +1428,101 @@ def build_plaza(m):
     plaza.attributes["SafeZone"] = True
     m.add(plaza)
     deco = Inst("Model", "PlazaDecor")
-    # piso em anéis (cada anel um pouco mais alto que o de fora)
-    C(m, "PlazaFloor", 0, TOP - 0.5, 0, 1, R * 2, (214, 208, 198), "Concrete", solid=True, shadow=False)
-    C(deco, "PlazaRing", 0, 0.10, 0, 0.1, 86.4, (160, 120, 96), "Brick", solid=True, shadow=False)
-    C(deco, "PlazaRing", 0, 0.15, 0, 0.1, 83.6, (222, 216, 204), "Concrete", solid=True, shadow=False)
-    C(m, "PlazaInner", 0, 0.2, 0, 0.1, 62, (196, 186, 170), "Cobblestone", solid=True, shadow=False)
-    C(deco, "PlazaCenter", 0, 0.25, 0, 0.1, 30, (230, 224, 214), "Marble", solid=True, shadow=False)
+    # piso em anéis (cada anel um pouco mais alto que o de fora): estes só colidem. O que se vê é o PisoPraca (plaza_floor), na mesma altura
+    for who, name, cy, h, d, color, mat in ((m, "PlazaFloor", TOP - 0.5, 1, R * 2, (214, 208, 198), "Concrete"),
+                                            (deco, "PlazaRing", 0.10, 0.1, 86.4, (160, 120, 96), "Brick"),
+                                            (deco, "PlazaRing", 0.15, 0.1, 83.6, (222, 216, 204), "Concrete"),
+                                            (m, "PlazaInner", 0.2, 0.1, 62, (196, 186, 170), "Cobblestone"),
+                                            (deco, "PlazaCenter", 0.25, 0.1, 30, (230, 224, 214), "Marble")):
+        C(who, name, 0, cy, 0, h, d, color, mat, solid=True, shadow=False).props["Transparency"] = 1.0
     top = plaza_spec.FOUNTAIN["top"]  # 0,30: o topo do piso do meio
-    for k in range(8):  # raios claros no anel de pedra, entre os canteiros
-        a = k * 45
-        r = math.radians(a)
-        rc = 22.9
-        D(deco, "PlazaSpoke", rc * math.cos(r), 0.27, rc * math.sin(r), 15, 0.04, 1.4, (232, 226, 214), "Concrete", ry=-a, exact=False, shadow=False)
+    for k in range(8):  # (os raios claros de antes: só o sorteio da cor deles)
+        drawn_and_dropped(lambda: D(Inst("Model", "Out"), "PlazaSpoke", 0, 0, 0, 1, 1, 1, (232, 226, 214), "Concrete"))
+    plaza_floor(deco)
     # chafariz de 3 níveis (âncora do modelo Chafariz) e a estátua dourada do mascote em cima da taça
     plaza_fountain(deco, top)
     mascot_statue(deco, 0, top + plaza_spec.FOUNTAIN["cup"], 0, plaza_spec.STATUE["ry"])
-    # canteiros entre os raios
+    # (os oito canteiros saíram: o dono pediu a praça sem flor e sem arbusto; fica só o que eles sorteavam)
     for k in range(8):
         a = 22.5 + 45 * k
         r = math.radians(a)
-        decor.flowerbed(deco, 22 * math.cos(r), 22 * math.sin(r), 7.5, 3.2, ry=90 - a, y0=0.25)
+        drawn_and_dropped(lambda: decor.flowerbed(Inst("Model", "Out"), 22 * math.cos(r), 22 * math.sin(r), 7.5, 3.2, ry=90 - a, y0=0.25))
     # bancos e postes nos vãos entre os caminhos das bases (os caminhos saem a 90, 120, ..., 270 graus)
     for a in (105, 135, 165, 195, 255, 45, 225):
         r = math.radians(a)
-        if a in porco.GONE:  # um deu o lugar ao Barão Toucinho (Config.DailyCode.Place), e o outro, os triângulos
-            drawn_and_dropped(lambda: decor.bench(Inst("Model", "Out"), 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2))
-            continue
-        decor.bench(deco, 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
+        # (o banco reto de antes: só o sorteio da cor dele)
+        drawn_and_dropped(lambda: decor.bench(Inst("Model", "Out"), 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2))
+        if a in plaza_spec.BANCO["angles"]:  # o de 135 graus deu o lugar ao Barão Toucinho (Config.DailyCode.Place), e o de 45, os triângulos
+            plaza_bench(deco, a)
     for a in plaza_spec.LAMPS:
         r = math.radians(a)
         decor.garden_lamp(deco, 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5)
-    # duas floreiras redondas (âncoras do modelo CanteiroPraca)
+    # (as duas floreiras redondas com o arbusto grande também saíram)
     for a in plaza_spec.PLANTER["angles"]:
         r = math.radians(a)
         x, z = plaza_spec.PLANTER["r"] * math.cos(r), plaza_spec.PLANTER["r"] * math.sin(r)
-        plaza_planter(deco, x, z)
-        decor.bush(deco, x, z, 1.3, 4.2)  # a praça é onde se corre: sem árvore, só um arbusto grande
+        drawn_and_dropped(lambda: plaza_planter(Inst("Model", "Out"), x, z))
+        drawn_and_dropped(lambda: decor.bush(Inst("Model", "Out"), x, z, 1.3, 4.2))
     m.add(deco)
     # ponto de nascimento: o Spawn (o lugar e o tamanho de sempre) e o disco da estrela em cima (a âncora DiscoNascer, parte E, Task 4)
     acabamento.spawn_disc(m)
     build_junkshop(m)
+
+
+def plaza_floor(parent):
+    """O piso que se vê na praça (25/12, pedido do dono): âncora do modelo PisoPraca, uma superfície só na altura dos cilindros que colidem. Até o
+    modelo chegar, os mesmos anéis lisos em blocos, sem as ondas nem a rosa dos ventos. Nada aqui colide nem sorteia."""
+    P = plaza_spec.PISO
+    m = Inst("Model", "PlazaPaving")
+    anchor(m, "PisoPraca", 0, 0, 0)
+    for y, r, color in zip(P["levels"], (45.0, P["curb"][0], P["walk"][1], P["star"][1], P["star"][0]),
+                           ((214, 206, 194), (184, 96, 66), (236, 228, 212), (233, 214, 180), (246, 242, 234))):
+        C(m, "PavingRing", 0, y - 0.05, 0, 0.1, r * 2, color, "Concrete", exact=True, shadow=False)
+    parent.add(m)
+    return m
+
+
+def plaza_bench(parent, a):
+    """O banco em arco da praça, no ângulo a (graus), de frente para o chafariz: âncora do modelo BancoPraca; só a Hitbox (a caixa do assento)
+    colide. Até o modelo chegar, o assento e o encosto retos, em dois pedaços cada, e os três pés."""
+    B = plaza_spec.BANCO
+    r = math.radians(a)
+    x, z, ry, y0 = B["radius"] * math.cos(r), B["radius"] * math.sin(r), 270.0 - a, plaza_spec.PISO["levels"][2]
+    m = Inst("Model", "Bench")
+    L = frame(x, z, ry)
+    wide, high, deep = B["box"]
+    for side in (-1, 1):
+        turn = ry - side * B["half"] / 2
+        up = max(side, 0) * 0.06  # as duas metades se cruzam no meio: uma um dedo acima, para não piscar
+        decor.DL(m, "BenchSeat", L, side * wide / 4, 0.1, y0 + B["seat"] - 0.1 + up, wide / 2, 0.2, 1.6, (186, 116, 62), "WoodPlanks", turn, exact=True)
+        decor.DL(m, "BenchBack", L, side * wide / 4, -1.15, y0 + (B["seat"] + B["back"]) / 2 + 0.1 + up, wide / 2, 1.5, 0.2, (208, 138, 78), "WoodPlanks", turn, exact=True)
+    for u in (-3.1, 0.0, 3.1):
+        decor.DL(m, "BenchLeg", L, u, -0.2, y0 + B["seat"] / 2 - 0.1, 0.25, B["seat"] - 0.2, 1.7, (48, 54, 74), "Metal", ry, exact=True, shadow=False)
+    anchor(m, "BancoPraca", x, y0, z, ry=ry)
+    bx, bz = L(0, -B["shift"])
+    hitbox(m, bx, y0 + high / 2, bz, wide, high, deep, ry=ry)
+    parent.add(m)
+    return m
+
+
+def base_path(plot, th, ry):
+    """O caminho da praça até o portão da base, no ângulo th (radianos): âncora do modelo CaminhoPraca. Só colidem as três Hitbox, nas medidas dos
+    blocos de sempre (a pedra e as duas bordas); os blocos ficam até o modelo chegar. Sorteia o mesmo que antes."""
+    R, pd = MAP["PlotRadius"], MAP["PlotDepth"]
+    mid = (MAP["PlazaRadius"] + R - pd / 2) / 2
+    plen = R - pd / 2 - MAP["PlazaRadius"]
+    assert plen == plaza_spec.CAMINHO["length"], "o CaminhoPraca foi desenhado para outro comprimento"
+    px, pz = mid * math.cos(th), mid * math.sin(th)
+    m = Inst("Model", "PlazaWalk")
+    D(m, "PlazaPath", px, TOP - 0.15, pz, 8, 0.3, plen, (196, 186, 170), "Cobblestone", ry=ry, shadow=False)
+    hitbox(m, px, TOP - 0.15, pz, 8, 0.3, plen, ry=ry)
+    P = frame(px, pz, ry)
+    for k in (-1, 1):
+        bx, bz = P(k * 4.35, 0)
+        D(m, "PathBorder", bx, TOP - 0.1 + 0.09, bz, 0.6, 0.38, plen - 0.2, (150, 140, 128), "Concrete", ry=ry, shadow=False)
+        hitbox(m, bx, TOP - 0.1 + 0.09, bz, 0.6, 0.38, plen - 0.2, ry=ry)
+    anchor(m, "CaminhoPraca", px, 0, pz, ry=ry)
+    plot.add(m)
 
 
 def plaza_fountain(parent, top):
@@ -2049,15 +2104,7 @@ def build_plot(i, ang):
     build_table(yard, L, ry)
     plot.add(yard)
     plot.add(build_stage(L, ry, flag))
-    # caminho de pedra da praça até a frente do terreno, com bordas
-    mid = (MAP["PlazaRadius"] + R - pd / 2) / 2
-    plen = R - pd / 2 - MAP["PlazaRadius"]
-    px, pz = mid * math.cos(th), mid * math.sin(th)
-    D(plot, "PlazaPath", px, TOP - 0.15, pz, 8, 0.3, plen, (196, 186, 170), "Cobblestone", ry=ry, solid=True, shadow=False)
-    P = frame(px, pz, ry)
-    for k in (-1, 1):
-        bx, bz = P(k * 4.35, 0)
-        D(plot, "PathBorder", bx, TOP - 0.1 + 0.09, bz, 0.6, 0.38, plen - 0.2, (150, 140, 128), "Concrete", ry=ry, solid=True, shadow=False)
+    base_path(plot, th, ry)  # o caminho de pedra da praça até a frente do terreno
     # âncoras: Part invisível no centro do terreno, orientada como o terreno (frente = +Z local)
     # a placa (Sign) fica na frente da fachada, em cima da varanda: o telhado do Sobrado não esconde o cartão
     anchors = ghost(plot, "Anchors", x, TOP, z, 1, 0.2, 1, ry=ry)
@@ -2109,6 +2156,33 @@ def build_stage(L, ry, flag):
     return m
 
 
+def forget(inst):
+    """Tira das contas do build (BOXES, ANCHORS e os pedaços do gramado) uma peça já sorteada que sai do mapa, com tudo que está dentro dela."""
+    at = inst.props.get("CFrame")
+    if at is not None:
+        k = next(k for k, b in enumerate(BOXES) if b[0] == inst.name and all(abs(p - q) < 1e-6 for p, q in zip(b[1], at.p)))
+        del BOXES[k]
+        lawn.PIECES[:] = [(a - (a > k), b - (b > k)) for a, b in lawn.PIECES]
+        if inst.name == "Anchor":
+            ANCHORS.remove(next(a for a in ANCHORS if all(abs(p - q) < 1e-6 for p, q in zip(a[1], at.p))))
+    for child in inst.children:
+        forget(child)
+
+
+# o gramado limpo em volta da praça e das bases (dono, 25/12: "tirar uns arbusto e aquelas flores que ficam poluindo ali"): até este raio, atrás da
+# cerca viva das bases, não fica flor, tufo, arbusto, toco nem pedra solta. As árvores, os postes e os bancos ficam
+CLEAN = dict(radius=MAP["PlotRadius"] + MAP["PlotDepth"] / 2 + 10, names=("Flowers", "LawnTuft", "Bush", "LawnStump", "Rock"))
+
+
+def clear_lawn(deco):
+    """Tira o miúdo solto do gramado (CLEAN) depois de todo sorteio: o resto do mapa fica onde estava."""
+    for prop in [p for p in deco.children if p.cls == "Model" and p.name in CLEAN["names"]]:
+        if math.hypot(*small_shops._spot_of(prop)) < CLEAN["radius"]:
+            forget(prop)
+            deco.children.remove(prop)
+    lawn.PIECES[:] = [(a, b) for a, b in lawn.PIECES if b > a]
+
+
 def clear_stages(deco):
     """Tira do gramado das bases o que o sorteio pôs embaixo dos palcos da esteira (bases.STAGE): flores, tufos, arbustos; e o que é alto
     na linha de cada um até a praça (quem corre vê a fonte e a árvore). O sorteio já aconteceu, então o resto do mapa fica onde estava; as
@@ -2119,17 +2193,6 @@ def clear_stages(deco):
         th = math.radians(ang)
         ry = math.degrees(math.atan2(-math.cos(th), -math.sin(th)))
         spots.append(frame(MAP["PlotRadius"] * math.cos(th), MAP["PlotRadius"] * math.sin(th), ry)(*S["at"]))
-
-    def forget(inst):
-        at = inst.props.get("CFrame")
-        if at is not None:
-            k = next(k for k, b in enumerate(BOXES) if b[0] == inst.name and all(abs(p - q) < 1e-6 for p, q in zip(b[1], at.p)))
-            del BOXES[k]
-            lawn.PIECES[:] = [(a - (a > k), b - (b > k)) for a, b in lawn.PIECES]
-            if inst.name == "Anchor":
-                ANCHORS.remove(next(a for a in ANCHORS if all(abs(p - q) < 1e-6 for p, q in zip(a[1], at.p))))
-        for child in inst.children:
-            forget(child)
 
     def in_sight(x, z, sx, sz):
         """a distância de (x, z) até a linha reta do palco à beira da praça"""
@@ -2203,14 +2266,14 @@ def build_bases_decor(m):
         s = ko.spot(-256, 40, -256, 256, 4.5, pred=lambda x, z: math.hypot(x, z) > rh + 5)
         if s:
             decor.tree(deco, *s, FLOOR, RNG.uniform(1.2, 1.9), RNG.choice(("round", "round", "block", "pine")))
-    # na frente de cada terreno: dois canteiros e a caixa de correio (fora dos 60 x 70 e fora do caminho)
+    # na frente de cada terreno: a caixa de correio, fora dos 60 x 70 e fora do caminho (os dois canteiros de antes só sorteiam)
     for i, ang in enumerate(MAP["PlotAngles"], 1):
         th = math.radians(ang)
         ry = math.degrees(math.atan2(-math.cos(th), -math.sin(th)))
         L = frame(R * math.cos(th), R * math.sin(th), ry)
         for k in (-1, 1):
             x, z = L(k * 15, pd / 2 + 3.2)
-            decor.flowerbed(deco, x, z, 10, 2.8, ry=ry)
+            drawn_and_dropped(lambda: decor.flowerbed(Inst("Model", "Out"), x, z, 10, 2.8, ry=ry))  # sem canteiro no pé do muro (a praça limpa, 25/12)
             ko.circle(x, z, 5.5)
         x, z = L(6.6, pd / 2 + 2.4)
         decor.mailbox(deco, x, z, ry, color=bases.COLORS[i - 1])
@@ -2263,7 +2326,8 @@ def build_bases_decor(m):
     # o gramado com mais vida (parte E, Task 2; lawn.py): árvores altas e floridas, tufos de flores e tocos nos vãos, com a semente
     # própria dele (os sorteios de cima não mudam)
     lawn.scatter(deco, "bases", lawn.SITE_BOUNDS["bases"], ko.free, ko.circle)
-    clear_stages(deco)  # o lugar dos palcos da esteira, depois de todo sorteio
+    clear_lawn(deco)  # o gramado limpo e o lugar dos palcos da esteira, depois de todo sorteio
+    clear_stages(deco)
     m.add(deco)
 
 
