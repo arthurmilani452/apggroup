@@ -48,6 +48,7 @@ FLOATS |= {"GorroNatal", "VaralNatal"}  # o Natal (Natal.py): na cabeça dos bic
 FLOATS |= {"Bandeirinhas"}  # a rua de cada zona (RuaZonas.py): atravessa a avenida no alto dos postes
 FLOATS |= {"TravaLendario"}  # a tranca da vitrine do Lendário: em cima do tampo, passando da beirada
 FLOATS |= {"RodaFrutas", "SiriRoda", "GuardaSolVoo"}  # a Roda das Frutas (RodaFrutas.py): no alto, no tablado e no ar
+FLOATS |= {"VivoJoalheria", "VivoQuiosque"}  # a bailarina em cima do porta-joias e o ventilador no teto de palha (SalaoJoalheria.py, SalaoQuiosque.py)
 FLOATS_PREFIX = ("Item", "Placa", "CasaDentro", "Cabine")
 # modelos em ladeira ou na beira da água (medido no mapa: o chão desce de 0,4 a 7 studs em volta): também se veem por baixo
 FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNeve2", "MontanhaPedra1", "Morro", "RodaGigante", "Vulcao"}
