@@ -371,7 +371,7 @@ return function(t)
 				p.bag = m
 				return true
 			end,
-			GiveBack = function(_, m, rest) w.halves = (w.halves or 0) + 1; back(m, rest) end,
+			ReturnPart = function(_, m, rest) w.halves = (w.halves or 0) + 1; back(m, rest) end,
 			Recover = function(p, m, leaving)
 				w.full += 1
 				if m.Mala then w.malas += 1; w.kept = leaving end

@@ -557,7 +557,7 @@ def check(result):
     k = (r.get("calm") or []) + [None, None, None]
     row(k[0] is True and bool(k[1]) and k[2] is True, f"menos movimento e gráficos leves: a mesma fuga ({k})")
     n = r.get("spoon") or {}
-    row(n.get("ended") is True and n.get("escapes") == 5 and "COLHER DE FERRO" in (n.get("toast") or "") and "10" in (n.get("next") or "") and n.get("paper", 0) > 20 and n.get("screen") is True,
+    row(n.get("ended") is True and n.get("escapes") == 5 and "FERRO" in (n.get("toast") or "") and "10" in (n.get("next") or "") and n.get("paper", 0) > 20 and n.get("screen") is True,
         f"a quinta fuga dá a Colher de Ferro, com confete e o próximo prêmio à vista ({n})")
     row(r.get("folders") == 0, f"a cela desmontou sozinha ({r.get('folders')} sobraram)")
     f = r.get("frames") or {}

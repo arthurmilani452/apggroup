@@ -504,14 +504,15 @@ local function policeRecover(player: Player, m: any)
 	end
 end
 
--- o destino do malote que ficou com a polícia, inteiro (leaving = a pessoa está saindo do jogo: a mala dela volta para a vez dela)
+-- o malote apreendido na cadeia ficou mesmo com a polícia: o destino de sempre (leaving = a pessoa está saindo do jogo: a mala dela volta para
+-- a vez dela)
 function Carry.Recover(player: Player, m: any, leaving: boolean?)
 	loseMala(m, if leaving and m.MalaFor == player.UserId then player else nil)
 	policeRecover(player, m)
 end
 
 -- a parte do malote que volta para o dono quando quem levava fugiu da cadeia com o resto
-function Carry.GiveBack(m: any, amount: number)
+function Carry.ReturnPart(m: any, amount: number)
 	giveBack(m, amount)
 end
 
@@ -540,9 +541,10 @@ function Carry.Drop(player: Player, reason: string)
 	releaseVisuals(state)
 	if reason == "police" then
 		if Registry.Jail and Registry.Jail.Seize(player, state.m) then
-			return -- foi para a cadeia (Game/Jail): o malote fica apreendido lá, e é ela que chama o Recover ou o GiveBack
+			return -- foi para a cadeia (Game/Jail): o malote fica apreendido lá, e é ela que chama o Recover ou o ReturnPart
 		end
-		Carry.Recover(player, state.m)
+		loseMala(state.m)
+		policeRecover(player, state.m)
 		return
 	end
 	local blocked = if reason == "teleport" or reason == "timeout" then player.UserId else nil

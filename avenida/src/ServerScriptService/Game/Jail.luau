@@ -9,7 +9,7 @@
 	  Jail.Step(now)                     um passo (o laço chama; a conferência ao vivo também)
 	O malote apreendido mora em UM lugar só (session.m) e sai de lá uma vez só, por um destes caminhos:
 	  escapou     um malote novo com a metade (60% se não errou nenhuma vez), marcado Escaped e com a mala trancada; o resto volta para a vítima, ou o
-	              item para a vitrine; o dinheiro de loja some (Carry.GiveBack)
+	              item para a vitrine; o dinheiro de loja some (Carry.ReturnPart)
 	  não escapou (acabou o tempo, desistiu, saiu do jogo, trocou de corpo): o destino de sempre, inteiro (Carry.Recover)
 	Quem decide é o servidor: ele sorteia a semente, guarda os toques que valem e refaz a conta. A tela manda só a hora de cada toque.
 	Jail.Make(deps) monta as regras com o relógio, os corpos e os malotes de fora (o spec do Lune usa falsos).
@@ -44,7 +44,7 @@ export type Deps = {
 	Sewer: (player: any) -> any, -- brota do bueiro perto da base, em pé e ainda parado; devolve onde foi
 	Loose: (player: any, escaped: boolean) -> (), -- solto de verdade: anda, e (quem escapou) some da polícia por uns segundos
 	Give: (player: any, m: any) -> boolean, -- põe o malote nas costas
-	GiveBack: (player: any, m: any, rest: number) -> (), -- o resto para quem era o dono
+	ReturnPart: (player: any, m: any, rest: number) -> (), -- o resto para quem era o dono
 	Recover: (player: any, m: any, leaving: boolean) -> (), -- o destino de sempre, inteiro
 	Send: (player: any, kind: string, data: any) -> (),
 	Log: (player: any, won: boolean, fields: { [string]: string }) -> (),
@@ -225,7 +225,7 @@ function Jail.Make(deps: Deps)
 		s.step, s.at = "Rise", now + J.Out
 		local ok, given = pcall(deps.Give, s.player, half)
 		if ok and given then
-			deps.GiveBack(s.player, m, rest)
+			deps.ReturnPart(s.player, m, rest)
 		else
 			deps.Recover(s.player, m, false)
 		end
@@ -468,9 +468,9 @@ local real: Deps = {
 		-- se a conta dele deu erro no meio, o que vale é se o malote ficou nas costas
 		return Registry.Carry ~= nil and (try("devolver o malote", Registry.Carry.Give, player, m) == true or Registry.Carry.IsCarrying(player))
 	end,
-	GiveBack = function(_, m, rest)
+	ReturnPart = function(_, m, rest)
 		if Registry.Carry then
-			try("a parte da vítima", Registry.Carry.GiveBack, m, rest)
+			try("a parte da vítima", Registry.Carry.ReturnPart, m, rest)
 		end
 	end,
 	Recover = function(player, m, leaving)
