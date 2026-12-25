@@ -910,6 +910,9 @@ function Escape.Enter(player: any, part: BasePart): (boolean, string?)
 		notify(player, "HIDE_IN", { s = E.Hide.Max }, "good")
 	end
 	log(player, Config.Analytics.Hide, if exit then "Bueiro" else tostring(part:GetAttribute("Kind")))
+	if exit and Registry.Cards then -- a conta do desenho Tatu
+		Registry.Cards.Count(player, "Bueiro")
+	end
 	return true, nil
 end
 

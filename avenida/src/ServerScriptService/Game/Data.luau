@@ -82,6 +82,8 @@ local function defaultData()
 		-- mala, quantas das duas do começo já ganhou e os achados
 		Malas = { List = {}, Dry = 0, Given = 0, Found = {} },
 		Race = { Day = 0, Runs = 0, Best = 0 }, -- a corrida da avenida (RaceRules): quantas ele já correu no dia Day e o melhor tempo dele (0 = nenhum)
+		-- o cartão do ladrão (CardRules): o desenho que ele usa, os que já ganhou, os contadores dos feitos, e os prêmios de zona do dia Day (um lugar por zona)
+		Mark = { Style = "Pombo", Own = {}, Counts = {}, Day = 0, Zones = 0 },
 	}
 end
 

@@ -41,7 +41,7 @@ export type Vault = {
 }
 type Ring = { player: Player, at: number, from: Vector3? } -- o alarme da vitrine aberta: a hora, e de onde a pessoa ainda não saiu
 type Case = { vault: Vault, level: number, locks: number, popped: number, plan: { string }, index: number, touched: number, run: any, ring: Ring? }
-type Run = { player: Player, case: Case, round: HackRules.Round?, id: number, began: number, nextAt: number, lead: number, tried: boolean, hurt: any }
+type Run = { player: Player, case: Case, round: HackRules.Round?, id: number, began: number, nextAt: number, lead: number, tried: boolean, hurt: any, clean: boolean? } -- clean = abriu todas as travas, desde a primeira, sem errar
 
 local cases: { [Model]: Case } = {}
 local runs: { [Player]: Run } = {}
@@ -150,11 +150,16 @@ local function win(r: Run, now: number)
 		return
 	end
 	case.ring = { player = r.player, at = now + H.Ring, from = place(r.player) }
-	finish(r, if case.vault.Deliver(r.player) then "open" else "gone")
+	local got = case.vault.Deliver(r.player)
+	if got and r.clean and Registry.Cards then -- a conta do desenho Raio
+		Registry.Cards.Count(r.player, "Hacker")
+	end
+	finish(r, if got then "open" else "gone")
 end
 
 local function lose(r: Run, reason: string, now: number)
 	local model = r.case.vault.Model
+	r.clean = false
 	r.round, r.nextAt = nil, now + H.Retry
 	model:SetAttribute("Shock", (model:GetAttribute("Shock") or 0) + 1)
 	alarm(r.case)
@@ -195,7 +200,7 @@ function Hacker.Begin(player: Player, vault: Vault)
 	if Registry.Escape then
 		Registry.Escape.Reveal(player) -- roubar acaba com o sumiço da fumaça
 	end
-	local r: Run = { player = player, case = case, round = nil, id = 0, began = now, nextAt = now, lead = H.Plug, tried = false, hurt = lastHit(player) }
+	local r: Run = { player = player, case = case, round = nil, id = 0, began = now, nextAt = now, lead = H.Plug, tried = false, hurt = lastHit(player), clean = case.popped == 0 }
 	runs[player], case.run = r, r
 	vault.Model:SetAttribute("HeldBy", player.UserId)
 	begin(r, now)

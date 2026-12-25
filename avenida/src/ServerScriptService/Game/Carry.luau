@@ -767,6 +767,9 @@ local function deliver(player: Player, state: Carrier)
 	if Registry.Missions then -- sem o bônus: a missão pede o mesmo tanto de viagens a todo mundo
 		Registry.Missions.Delivered(player, m, math.floor(m.Amount))
 	end
+	if Registry.Cards then -- de noite, a que veio de uma loja conta para o desenho Gato
+		Registry.Cards.Delivered(player, m)
+	end
 	if Registry.Economy then
 		Registry.Economy.Push(player)
 	end
