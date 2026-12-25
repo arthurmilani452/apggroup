@@ -157,7 +157,8 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 		if not next then
 			target = nil
 			top.Text, low.Text, low.TextColor3, money.Visible = Locale.T("MARK_ALL_YOURS"), Locale.T("MARK_OWN", { where = Locale.T("MARK_ZONE_0") }), C.Action, false
-			icon.Image, arrow.Visible = AssetIds.malote or "", false
+			local crown = AssetIds.DonoDaRua -- o ícone da frente dos desenhos; sem ID, o malote
+			icon.Image, arrow.Visible = if crown and crown ~= "" then crown else AssetIds.malote or "", false
 			color(C.Gold)
 			return
 		end
@@ -210,7 +211,7 @@ local function cell(parent: Instance, id: string, x: number, y: number, w: numbe
 		if drawn ~= own then -- só quando ela ganha o cartão: o resto do tempo a cartinha é a mesma
 			drawn = own
 			spot:ClearAllChildren()
-			CardArt.Card(spot, { Style = id, Locked = not own })
+			CardArt.Card(spot, { Style = id, Locked = not own, Close = true })
 			if said then
 				said:Destroy()
 			end

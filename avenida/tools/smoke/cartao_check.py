@@ -4,6 +4,7 @@ Confere o CARTÃO DO LADRÃO (Game/Cards, CardFX, CardArt e CardPanel) num servi
 
     python3 avenida/tools/smoke/cartao_check.py                # confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/cartao_check.py --dump ui.json # também grava as árvores das telas (a foto de estudo é desenhada delas)
+    python3 avenida/tools/smoke/cartao_check.py --arte         # com um ID de mentira em cada desenho (Marca...): as telas de quando as imagens chegarem
     python3 avenida/tools/smoke/cartao_check.py --script       # só escreve o script
 
 O servidor é o Game/Cards de verdade, ligado pelo Init dele, com os 12 pontos do mapa montados pelo gerador de agora. Dois ladrões de mentira (tabela
@@ -65,7 +66,9 @@ def spots():
 
 
 def build_script():
+    arte = "--arte" in sys.argv
     return "\n".join([
+        f"local ARTE = {'true' if arte else 'false'}",
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(server_sources()),
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in needs(SCREEN)]),
@@ -77,7 +80,13 @@ def build_script():
 
 # do palco do cenas_check, só a parte do mundo (o chão, os bonecos, os serviços trocados, a câmera): as telas são ligadas aqui
 STAGE = cenas_check.WORLD[:cenas_check.WORLD.index("local Config = require(Shared.Config)")]
-DUMP = "local press = setmetatable({}, { __mode = \"k\" })\nlocal TextService = game:GetService(\"TextService\")\nlocal AssetIds = require(Shared.AssetIds)\n" + cenas_check._tree() + "\nout.shots = {}\nlocal tidy = round\n"
+DUMP = r"""local press = setmetatable({}, { __mode = "k" })
+local TextService = game:GetService("TextService")
+local AssetIds = require(Shared.AssetIds)
+local PICTURES = { "MarcaMoldura", "DonoDaRua", "MeuCartao" }
+for _, style in require(Shared.Config).Card.Styles do table.insert(PICTURES, "Marca" .. style.Id) end
+for _, name in PICTURES do AssetIds[name] = if ARTE then "estudo://" .. name else "" end -- só neste teste: com todas ou sem nenhuma
+""" + cenas_check._tree() + "\nout.shots = {}\nlocal tidy = round\n"
 
 BODY = r"""
 local ok, err = xpcall(function()
@@ -305,6 +314,7 @@ local ok, err = xpcall(function()
 	r.fly = watchFlight(zeca, "Pastelaria", 3)
 	for _, d in made("Pastelaria").Cartao:GetDescendants() do if d:IsA("TextLabel") and d.Text ~= "" then r.name = (if r.name then r.name .. " + " else "") .. d.Text end end
 	r.who = made("Pastelaria").Cartao.Botao.CardPrompt.ObjectText
+	r.picture = made("Pastelaria").Cartao.CardFront.Card:FindFirstChild("Picture") ~= nil
 	r.zeca = mail[zeca][#mail[zeca]]
 
 	-- 3) a Bia cobre: o aviso dela, e o do Zeca
@@ -402,6 +412,7 @@ local ok, err = xpcall(function()
 		local most = 0
 		local conn = RealRun.Heartbeat:Connect(function() most = math.max(most, (clone["Madeira_8A5A30"].CFrame.XVector - rest.XVector).Magnitude) end)
 		rob(zeca, "Pastelaria", 3)
+		waitFor(function() return show("Pastelaria").Flying end, 0.5) -- o voo começa um instante depois do atributo
 		waitFor(function() return not show("Pastelaria").Flying end, 2)
 		task.wait(1.6)
 		conn:Disconnect()
@@ -565,6 +576,7 @@ def check(result):
     row(f.get("arm", 0) > 30, f"o braço de quem joga se mexe ({f.get('arm', 0):.0f} graus)")
     row(f.get("camera") is True and f.get("trail") is True and f.get("left") is True and f.get("sounds") == "Throw Hit_TacoMadeira", f"a câmera não se mexe, o risco de luz aparece e nada sobra ({f.get('sounds')})")
     row(g("name") == "Zeca_Pipoca" and g("who") == "Zeca_Pipoca", f"o nome de quem roubou no cartão e no botão ({g('name')}, {g('who')})")
+    row(g("picture") is ("--arte" in sys.argv), f"{'a imagem do cartão, com o ID dela' if '--arte' in sys.argv else 'sem as imagens, o desenho de peças de tela (nada de quadrado vazio)'}")
     z = g("zeca") or {}
     row(z.get("What") == "Stuck" and z.get("Marks") == 1 and z.get("Total") == 12, f"o recado do servidor: {z.get('Marks')} de {z.get('Total')}")
     row(re.fullmatch(r"SUA MARCA: 1 DE 12 PORTAS \| Só mais uma: Padaria \+\$[\d.]+", g("mine") or ""), f"o aviso: {g('mine')} (largura {g('mineWide')})")

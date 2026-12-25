@@ -1,9 +1,10 @@
 --[[
 	CardArt (ModuleScript em StarterPlayer > StarterPlayerScripts): desenha o cartão do ladrão, na tela do celular, nos avisos e nas plaquinhas da
 	rua (um SurfaceGui). Tudo em partes do pai, então serve em qualquer tamanho; a proporção certa é a do CardLook (512 x 352).
-	  CardArt.Card(pai, { Style, Name?, Gold?, Locked?, Props? })  a cartinha: a imagem Marca<Style> do AssetIds; sem ela, o desenho de peças do
-	                                                               Shared/CardLook. Name = o que vai no lugar do nome; Gold = a moldura dourada (quem
-	                                                               tem as 12 portas); Locked = escurecida, com o cadeado no canto. Devolve o quadro
+	  CardArt.Card(pai, { Style, Name?, Gold?, Locked?, Close?, Props? })  a cartinha: a imagem Marca<Style> do AssetIds; sem ela, o desenho de peças
+	                                                               do Shared/CardLook. Name = o que vai no lugar do nome; Gold = a moldura dourada
+	                                                               (quem tem as 12 portas); Locked = escurecida, com o cadeado no canto; Close = de
+	                                                               perto: só o bicho, sem o lugar do nome (a grade dos 12). Devolve o quadro
 	  CardArt.Back(pai, style)      o verso, nas cores dela (o cartão girando)
 	  CardArt.Empty(pai)            o contorno de um cartão, com um "?": a porta que ninguém marcou
 	  CardArt.Color(style)          a cor da pessoa nas bolinhas do mapa
@@ -100,7 +101,7 @@ end
 
 function CardArt.Color(style: string): Color3
 	local look = CardLook.Cards[style] or CardLook.Cards[Config.Card.Styles[1].Id]
-	return Color3.fromHex(look.Back[2])
+	return Color3.fromHex(look.Dot or look.Back[2])
 end
 
 function CardArt.Card(parent: Instance, opts: { [string]: any }): Frame
@@ -108,7 +109,12 @@ function CardArt.Card(parent: Instance, opts: { [string]: any }): Frame
 	local root = sheet(parent, "Card", style, gold, opts.Props)
 	local image = imageOf("Marca" .. style)
 	if image then
-		picture(root, "Picture", image, 3, CardLook.Corner / H) -- por cima do fundo: enquanto ela não chega, o cartão já tem a cor dele
+		(root :: any).Rim.Size = UDim2.fromScale((W - 6) / W, (H - 6) / H) -- a imagem cobre tudo: nada de um fio branco em volta dela
+		local art = picture(root, "Picture", image, 3, CardLook.Corner / H) -- por cima do fundo: enquanto ela não chega, o cartão já tem a cor dele
+		if opts.Close then
+			local c = CardLook.Close
+			art.ImageRectOffset, art.ImageRectSize = Vector2.new(c[1], c[2]), Vector2.new(c[3], c[4])
+		end
 	else
 		local z = 3
 		for _, s in (CardLook.Cards[style] or CardLook.Cards[Config.Card.Styles[1].Id]).Shapes do

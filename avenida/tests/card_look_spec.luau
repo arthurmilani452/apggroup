@@ -27,8 +27,9 @@ return function(t)
 			continue
 		end
 		t.check(hex(look.Back[1]) and hex(look.Back[2]), id .. ": as duas cores do fundo")
-		t.check(not backs[look.Back[2]], id .. ": a cor dela nas bolinhas do mapa e so dela")
-		backs[look.Back[2]] = true
+		local dot = look.Dot or look.Back[2]
+		t.check(hex(dot) and not backs[dot], id .. ": a cor dela nas bolinhas do mapa e so dela")
+		backs[dot] = true
 		t.check(#look.Shapes >= 6 and #look.Shapes <= 50, id .. ": um desenho de verdade, mas leve (" .. #look.Shapes .. " pecas)")
 		for i, s in look.Shapes do
 			local where = id .. " peca " .. i
@@ -40,6 +41,8 @@ return function(t)
 			t.check(type(Strings[lang]["MARK_STYLE_" .. id]) == "string" and type(Strings[lang]["MARK_DEED_" .. id]) == "string", id .. ": nome e feito em " .. lang)
 		end
 	end
-	local n = CardLook.Name
+	local n, c = CardLook.Name, CardLook.Close
+	t.check(math.abs(c[3] / c[4] - CardLook.W / CardLook.H) < 0.01, "o pedaco de perto tem a proporcao do cartao")
+	t.check(c[1] >= 0 and c[2] >= 0 and c[1] + c[3] <= CardLook.W and c[2] + c[4] <= n[2] - 4, "e fica acima do lugar do nome (a etiqueta tem 4 de folga)")
 	t.check(n[1] >= CardLook.Rim and n[2] >= CardLook.Rim and n[1] + n[3] <= CardLook.W - CardLook.Rim and n[2] + n[4] <= CardLook.H - CardLook.Rim, "o lugar do nome cabe dentro da beirada")
 end

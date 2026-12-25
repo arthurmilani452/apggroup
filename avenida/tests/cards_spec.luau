@@ -281,14 +281,14 @@ return function(t)
 
 	-- onde entra --------------------------------------------------------------------------------------------------------------
 	local function has(path: string, text: string, why2: string)
-		t.check(string.find(t.readFile("avenida/src/ServerScriptService/" .. path), text, 1, true) ~= nil, path .. ": " .. why2)
+		t.check(string.find(t.readFile("avenida/src/" .. path), text, 1, true) ~= nil, path .. ": " .. why2)
 	end
-	has("Game/Shops.luau", "Registry.Cards.Robbed(player, shopId)", "o gancho único dos 12 lugares")
-	has("Game/Hacker.luau", 'Registry.Cards.Count(r.player, "Hacker")', "hacker sem erro")
-	has("Game/Missions.luau", 'Registry.Cards.Count(player, "Fuga")', "a fuga da polícia")
-	has("Game/Escape.luau", 'Registry.Cards.Count(player, "Bueiro")', "o bueiro")
-	has("Game/Carry.luau", "Registry.Cards.Delivered(player, m)", "a entrega")
-	has("Game/Data.luau", 'Mark = { Style = "Pombo", Own = {}, Counts = {}, Day = 0, Zones = 0 }', "o campo do contrato")
-	has("Game/Economy.luau", "Mark = if Registry.Cards then Registry.Cards.State(player) else nil", "o State")
-	has("Main.server.luau", 'table.insert(SYSTEMS, "Cards")', "liga sozinho")
+	has("ServerScriptService/Game/Shops.luau", "Registry.Cards.Robbed(player, shopId)", "o gancho único dos 12 lugares")
+	has("ServerScriptService/Game/Hacker.luau", 'Registry.Cards.Count(r.player, "Hacker")', "hacker sem erro")
+	has("ServerScriptService/Game/Missions.luau", 'Registry.Cards.Count(player, "Fuga")', "a fuga da polícia")
+	has("ServerScriptService/Game/Escape.luau", 'Registry.Cards.Count(player, "Bueiro")', "o bueiro")
+	has("ServerScriptService/Game/Carry.luau", "Registry.Cards.Delivered(player, m)", "a entrega")
+	has("ServerScriptService/Game/Data.luau", 'Mark = { Style = "Pombo", Own = {}, Counts = {}, Day = 0, Zones = 0 }', "o campo do contrato")
+	has("ServerScriptService/Game/Economy.luau", "Mark = if Registry.Cards then Registry.Cards.State(player) else nil", "o State")
+	has("ServerScriptService/Main.server.luau", 'table.insert(SYSTEMS, "Cards")', "liga sozinho")
 end
