@@ -54221,13 +54221,13 @@
   "triangles": 64,
   "limit": 220,
   "parts": [
-   "Friso_46E0FF_Neon",
+   "Friso_2A8699_Neon",
    "Pedra_FAF8F2",
    "Pivot",
    "Sarjeta_AEB0BA_Concrete"
   ],
   "part_centers": {
-   "Friso_46E0FF_Neon": [
+   "Friso_2A8699_Neon": [
     0.0,
     0.342,
     -0.261
@@ -54335,13 +54335,13 @@
   "triangles": 154,
   "limit": 220,
   "parts": [
-   "Friso_46E0FF_Neon",
+   "Friso_2A8699_Neon",
    "Pedra_FAF8F2",
    "Pivot",
    "Sarjeta_AEB0BA_Concrete"
   ],
   "part_centers": {
-   "Friso_46E0FF_Neon": [
+   "Friso_2A8699_Neon": [
     0.0,
     0.342,
     -0.261
@@ -54520,7 +54520,7 @@
   "parts": [
    "Asfalto_70727C_Concrete",
    "Calcada_ECE0CA",
-   "Friso_46E0FF_Neon",
+   "Friso_2A8699_Neon",
    "Pedra_FAF8F2",
    "Pivot",
    "Raio_C4523A",
@@ -54537,7 +54537,7 @@
     0.3,
     -3.05
    ],
-   "Friso_46E0FF_Neon": [
+   "Friso_2A8699_Neon": [
     3.175,
     0.342,
     -3.175
