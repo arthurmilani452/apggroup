@@ -336,12 +336,23 @@ local function destroyDropped(d: Dropped)
 	d.model:Destroy()
 end
 
+-- o malote sumiu e ninguém ficou com a mala trancada dele: o Game/Malas devolve a vez a quem a ganhou
+local function loseMala(m: any, owner: Player?)
+	if m.Mala and Registry.Malas then
+		local ok, err = pcall(Registry.Malas.Gone, m, owner)
+		if not ok then
+			warn("[Carry] Malas.Gone falhou:", err)
+		end
+	end
+end
+
 -- o tempo acabou: invasão volta para o cofre da vítima; assalto some
 local function expireDropped(d: Dropped)
 	if d.done then
 		return
 	end
 	destroyDropped(d)
+	loseMala(d.m)
 	if CarryRules.OnExpire(d.m) == "return_to_vault" then
 		-- se a vítima já saiu do servidor o dinheiro se perde (o save dela já foi gravado sem ele)
 		local victim = if d.m.VictimId then Players:GetPlayerByUserId(d.m.VictimId) else nil
@@ -507,6 +518,7 @@ function Carry.Drop(player: Player, reason: string)
 	local at = if root and root.Parent then root.Position else state.lastPos
 	releaseVisuals(state)
 	if reason == "police" then
+		loseMala(state.m)
 		policeRecover(player, state.m)
 		return
 	end
@@ -812,6 +824,10 @@ function Carry.Shift(player: Player, delta: Vector3)
 end
 
 function Carry.OnPlayerRemoving(player: Player)
+	local m = Carry.Get(player)
+	if m and m.MalaFor == player.UserId then
+		loseMala(m, player) -- saiu do jogo com a própria mala na mão: ela não fica no chão, e na volta ele ainda a ganha
+	end
 	Carry.Drop(player, "left")
 end
 
