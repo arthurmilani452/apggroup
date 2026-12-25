@@ -21,7 +21,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
+import bmesh  # noqa: E402
 from mathutils import Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import LojinhasKit as k  # noqa: E402
 from Bichinhos import aim, on_ball  # noqa: E402
@@ -51,13 +53,14 @@ VIDRO = C("FFD978")
 def lampiao(q, label, w=1.0):
     """O lampião de obra, pendurado pela argola na origem: o chapéu, o vidro aceso, as grades e o fundo."""
     g = Q(q, (0, 0, 0), scale=(w, w, w), label=label)
-    g.torus(label, FERRO, 0.13, 0.03, pos=(0, -0.08, 0), rot=(90, 0, 0), segments=9, tube_segments=4, **METAL)
+    g.torus(label, FERRO, 0.13, 0.03, pos=(0, -0.08, 0), rot=(90, 0, 0), segments=10, tube_segments=3, **METAL)
     g.aberta(label, FERRO, k.shape_torno, perfil=[(0.3, -0.4), (0.33, -0.34), (0.2, -0.24), (0.09, -0.18), (0.0, -0.15)], seg=11, base=True, **METAL)
     g.aberta(label, VIDRO, k.shape_torno, perfil=[(0.16, -0.88), (0.25, -0.72), (0.25, -0.56), (0.17, -0.38)], seg=11, topo=False, **NEON)
     g.aberta(label, FERRO, k.shape_torno, perfil=[(0.27, -1.0), (0.3, -0.94), (0.27, -0.84), (0.0, -0.84)], seg=11, base=True, **METAL)
     for i in range(4):
         a = math.radians(45 + 90 * i)
-        g.limb(label, FERRO, (0.27 * math.cos(a), -0.9, 0.27 * math.sin(a)), (0.29 * math.cos(a), -0.36, 0.29 * math.sin(a)), 0.028, segments=4, rings=1, **METAL)
+        haste = Q(g, (0.28 * math.cos(a), -0.63, 0.28 * math.sin(a)), aim(Vector((0.02 * math.cos(a), 0.54, 0.02 * math.sin(a)))), label=label)  # as pontas somem no chapéu e no fundo
+        haste.aberta(label, FERRO, k.shape_torno, perfil=[(0.03, -0.27), (0.03, 0.27)], seg=4, topo=False, **METAL)
 
 
 def tora(q, label, cor, a, b, r, corte=None, n=9):
@@ -451,6 +454,29 @@ class Trecho(Peca):
         return objetos
 
 
+def desenterra(m, terra):
+    """Tira do que está enfiado na terra (a pedra, a ponta da viga, o rabo da minhoca) o pedaço que ela esconde. De dentro do túnel ninguém vê, e a parede
+    só existe por dentro: o triângulo rende mais no que aparece. `terra` são as cores da parede e do chão."""
+    terra = {lp.hexcolor(c) for c in terra}
+    pontos, faces = [], []
+    for chave, g in m.groups.items():
+        for f in g["bm"].faces if chave[0] in terra else ():
+            for z in (-12, 0, 12):  # os vizinhos também: de longe se vê por cima da emenda
+                faces.append(range(len(pontos), len(pontos) + len(f.verts)))
+                pontos += [v.co + Vector((0, 0, z)) for v in f.verts]
+    parede = BVHTree.FromPolygons(pontos, [tuple(f) for f in faces])
+    olhos = [Vector((x, y, z)) for x in (-2.3, -0.9, 0.9, 2.3) for y in (0.3, 1.4, 2.9, 4.6) for z in (-9, -6, -4.4, -3, -1.5, 0, 1.5, 3, 4.4, 6, 9)]
+
+    def aparece(p):
+        return any(parede.ray_cast(o, (p - o).normalized(), (p - o).length - 0.02)[0] is None for o in olhos)
+    for chave, g in m.groups.items():
+        if chave[0] not in terra and g["label"] in ("Terra", "Trilho"):
+            fundo = [f for f in g["bm"].faces if not any(aparece(p) for p in [f.calc_center_median()] + [v.co for v in f.verts])]
+            bmesh.ops.delete(g["bm"], geom=fundo, context="FACES")
+    for chave in [c for c, g in m.groups.items() if not g["bm"].faces]:
+        del m.groups[chave]  # a cor que só existia enterrada
+
+
 def trecho():
     """Um pedaço de 12: a terra em camadas, redonda e torta (as duas pontas são iguais, então um emenda no outro), a escora com o lampião, os trilhos e as
     coisas que todo tatu acha cavando: pedra, cristal, osso e uma minhoca que também usa máscara."""
@@ -478,10 +504,10 @@ def trecho():
     # o chão batido, com o monte de cascalho entre os trilhos
     xs = (-3.75, -2.4, -1.4, -0.6, 0.6, 1.4, 2.4, 3.75)
     ys = (0.0, 0.0, 0.02, 0.08, 0.08, 0.02, 0.0, 0.0)
-    q.aberta("Terra", TERRA3, shape_retalho, frente=[[(x, y, -6 + 12 * j / 4) for x, y in zip(xs, ys)] for j in range(5)], para=(0, 1, 0))
+    q.aberta("Terra", TERRA3, shape_retalho, frente=[[(x, y, z) for x, y in zip(xs, ys)] for z in (-6, 6)], para=(0, 1, 0))
     for x, y, z, r, cor in ((-3.0, 0.1, -4.1, 0.75, C("8E94AC")), (-2.7, 0.0, -3.2, 0.4, C("A5AAC0")), (3.05, 0.1, 1.9, 0.7, C("8E94AC")), (2.75, 0.0, 2.8, 0.36, C("A5AAC0")), (3.3, 3.1, -3.4, 0.55, C("8E94AC")),
                             (-3.0, 4.1, 2.8, 0.5, C("A5AAC0")), (0.9, 5.85, 3.6, 0.55, C("8E94AC")), (-0.9, 5.9, -4.0, 0.42, C("A5AAC0"))):
-        q.sphere("Terra", cor, r, pos=(x, y, z), rot=(20 * x, 35 * z, 12), scale=(1, 0.8, 1.15), segments=7, rings=5)
+        q.sphere("Terra", cor, r, pos=(x, y, z), rot=(20 * x, 35 * z, 12), scale=(1, 0.8, 1.15), segments=9, rings=6)
     # os cristais acesos, de dois jeitos: cada faceta num tom
     azul, rosa = (C("55E3FF"), C("A8F4FF"), C("27B9EC")), (C("FF7BD5"), C("FFB8EC"), C("E253B4"))
     for i, (x, y, z, eixo, tons, t) in enumerate(((-3.4, 1.7, 4.5, (1, 0.35, -0.2), azul, 1.15), (-3.45, 2.15, 4.95, (1, 0.9, 0.3), azul, 0.8), (-3.35, 1.3, 5.0, (1, -0.2, 0.5), azul, 0.7),
@@ -496,12 +522,15 @@ def trecho():
         for d in (-0.11, 0.11):
             g.sphere("Terra", CREME, 0.15, pos=(0, s * 0.5, d), segments=6, rings=4)
     linha, rs = curve([(3.6, 2.5, 3.6), (2.95, 2.5, 3.7), (2.62, 2.85, 3.85), (2.58, 3.25, 3.9)], [0.22, 0.22, 0.21, 0.2], 2)
-    q.tube("Terra", C("F58E8E"), linha, rs, segments=8, cap_rings=2)
+    q.tube("Terra", C("F58E8E"), linha, rs, segments=10, cap_rings=3)
     cabeca = Q(q, (2.58, 3.22, 3.9), (0, 160, 0))
-    cabeca.aberta("Terra", TINTA, k.shape_torno, perfil=[(0.2, -0.09), (0.222, -0.06), (0.222, 0.08), (0.2, 0.11)], seg=8, topo=False)
+    cabeca.aberta("Terra", TINTA, k.shape_torno, perfil=[(0.2, -0.09), (0.222, -0.06), (0.222, 0.08), (0.2, 0.11)], seg=12, topo=False)
     for s in (-1, 1):
-        cabeca.dome("Terra", BRANCO, 0.095, 0.07, pos=(s * 0.095, 0.02, -0.185), rot=(-90, s * -20, 0), segments=8, rings=2)
-        cabeca.dome("Terra", TINTA, 0.045, 0.025, pos=(s * 0.09, 0.01, -0.248), rot=(-90, s * -20, 0), segments=6, rings=1)
+        cabeca.dome("Terra", BRANCO, 0.097, 0.085, pos=(s * 0.095, 0.02, -0.165), rot=(-90, s * -25, 0), segments=13, rings=2)
+        cabeca.dome("Terra", TINTA, 0.048, 0.026, pos=(s * 0.099, 0.012, -0.24), rot=(-90, s * -7, 0), segments=10, rings=1)
+        cabeca.dome("Terra", BRANCO, 0.016, 0.01, pos=(s * 0.099 + 0.016, 0.034, -0.2585), rot=(-90, s * -7, 0), segments=5, rings=1)
+    sorriso = [(0.204 * math.sin(math.radians(a)), -0.165 - 0.05 * math.cos(math.radians(a * 2.2)), -0.204 * math.cos(math.radians(a))) for a in (-38, -20, 0, 20, 38)]
+    cabeca.tube("Terra", TINTA, sorriso, [0.008, 0.016, 0.018, 0.016, 0.008], segments=4, cap_rings=1)
     # as raízes que furaram o teto
     for x, z, comp in ((-0.7, 2.2, 1.0), (0.6, -1.9, 0.8)):
         linha, rs = curve([(x, 6.2, z), (x + 0.12, 6.0 - comp * 0.5, z + 0.06), (x - 0.05, 6.0 - comp, z), (x + 0.12, 5.8 - comp, z + 0.05)], [0.13, 0.085, 0.05, 0.015], 2)
@@ -522,6 +551,7 @@ def trecho():
     perfil = ((-0.14, 0.14), (-0.05, 0.2), (-0.1, 0.26), (-0.1, TRILHO), (0.1, TRILHO), (0.1, 0.26), (0.05, 0.2), (0.14, 0.14))
     for s in (-1, 1):
         q.aberta("Trilho", C("B9C3D8"), shape_retalho, frente=[[(s * BITOLA + u, v, z) for u, v in perfil] for z in (-6, 6)], para=(0, 1, 0), **METAL)
+    desenterra(m, (TERRA, TERRA2, TERRA3, TERRA4))
     return m
 
 
