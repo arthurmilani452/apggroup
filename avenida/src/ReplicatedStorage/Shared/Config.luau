@@ -772,8 +772,8 @@ Config.Police = {
 	--   vaga e a derrapada de atravessar (s); Stay = parada na rua (s); Rest = o descanso dela (s); Ahead = a que distância da pessoa
 	--   (mais perto, mais longe) e Gap = quanto ela ainda tem de faltar quando a viatura para (studs); Lane = a faixa em que anda e Mid = o
 	--   mais longe do meio que ela para (|z|); Edge = longe do começo e do fim da zona; Clear = a folga em volta dela
-	Car = { After = 12, Rich = 5, Rarity = { Epico = true, Lendario = true }, Speed = 52, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
-		Ahead = { 46, 100 }, Gap = 24, Lane = 6, Mid = 4.2, Edge = 14, Clear = 1.2 },
+	Car = { After = 10, Rich = 4, Rarity = { Epico = true, Lendario = true }, Speed = 68, Out = 0.9, In = 0.8, Stay = 10, Rest = 90,
+		Ahead = { 56, 128 }, Gap = 32, Lane = 6, Mid = 4.2, Edge = 14, Clear = 1.2 },
 	-- quem desiste para com as mãos no joelho, bufando (s); Mark = até onde se vê o "!" do bote (studs) e a altura dele em cima da cabeça. Moods =
 	-- o desenhinho (Config.Mood) de cada momento, e MoodGap = o respiro de cada policial entre um e outro (s): ninguém da rua fala com texto
 	Pant = 3.2,
@@ -790,7 +790,7 @@ Config.Police = {
 	--   referência), Rx e Ry = a distância do meio da tela (fração), Hints = quantas vezes escreve DESVIE!;
 	--   ele não tapa o cartão da rota (Card, px) nem o que mora na tela (HudLayout): se bater, sai pelo lado mais curto; Tip = quanto a
 	--   setinha de fora passa do prato (vezes a metade dele)
-	Screen = { Far = 42, Close = 9, Ease = 0.5, Width = 0.3, Bright = 0.12, Dim = 0.88, LowBright = 0.5, Still = 0.62, Beat = { 1.05, 0.42 }, LowBeat = 1.4, Fov = 6, Step = 0.16,
+	Screen = { Far = 52, Close = 11, Ease = 0.5, Width = 0.3, Bright = 0.12, Dim = 0.88, LowBright = 0.5, Still = 0.62, Beat = { 1.05, 0.42 }, LowBeat = 1.4, Fov = 6, Step = 0.16,
 		Heart = 0.35, DisplayOrder = -1, Arrow = { Size = 84, Rx = 0.3, Ry = 0.3, Tip = 1.5, Hints = 3, Card = 86 } },
 	-- o que se vê e se ouve do bote (StarterPlayerScripts/PoliceFX): Bubble = o tamanho do "!" na escala da tela; Bang = o lado dele (px); Whistle =
 	--   o volume do apito; Slow, SlowTime, SlowFov = a câmera lenta do "QUASE!" (quanto da velocidade das animações fica, por quantos s, e
@@ -1641,6 +1641,28 @@ Config.FX.Escape = {
 	-- borda e desce mais Sink studs, para a pessoa sumir lá dentro
 	Hide = { From = 3.4, Arc = 2.6, Lixeira = { From = 4.4, Arc = 3.6, Sink = 2.4 } },
 }
+-- Sentir a corrida (StarterPlayerScripts/SpeedFeel e Lens; contas no Shared/SpeedLook), só na tela de quem corre. From e Full são a velocidade de
+-- verdade do corpo em studs/s (× Config.Treadmill.Kmh = km/h): em From começa, em Full está inteiro. Up e Down = quanto demora para chegar e sair (s)
+--   Lens: a câmera abre até Open graus correndo; Max = o teto da soma de tudo (corrida, perseguição e o empurrão do nível)
+--   Wind: os riscos de vento, só na beirada. Count (Touch no celular) = quantos; Near e Far = de onde até onde cada um anda, em parte do caminho do
+--     meio até a borda; Long = o comprimento, em parte do lado menor da tela; Thick = a grossura (px); Life = quanto dura cada um, fraco e forte (s);
+--     Alpha = o quanto aparece no máximo; White = quanto a cor da esteira clareia; Middle = no alto e no pé da tela, esta parte do meio fica livre;
+--     Pad = a folga em volta dos botões (px)
+--   Push: subiu de nível, por Time s a câmera abre mais Open graus e venta (só efeito: a velocidade de verdade não muda); New = na esteira nova
+--   Lean: o corpo inclina para a frente até Angle graus; Waist = a parte dele que é da cintura
+--   Dust: a poeirinha do pé: na arrancada (de menos de Slow a mais de Go da velocidade dele em até Time s) e na freada; Rest = no máximo uma a cada tantos s
+Config.FX.Speed = {
+	Lens = { From = 14, Full = 48, Open = 10, Max = 18, Up = 0.35, Down = 0.5 },
+	Wind = { From = 28, Full = 48, Up = 0.4, Down = 0.25, Count = 18, Touch = 11, Near = 0.74, Far = 1.02, Long = { 0.1, 0.22 }, Thick = { 2, 4 }, Life = { 0.55, 0.26 },
+		Alpha = 0.62, White = 0.55, Middle = 0.42, Pad = 12, DisplayOrder = -2, Check = 0.25 },
+	Push = { Time = 2, Rise = 0.18, Open = 5, Wind = 0.7, New = { Open = 8, Wind = 1 } },
+	Lean = { From = 18, Full = 48, Angle = 10, Waist = 0.4, Up = 0.25, Down = 0.2 },
+	Dust = { Slow = 0.25, Go = 0.6, Time = 0.45, Rest = 0.9, Min = 12,
+		Start = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.5, Speed = 8, Spread = 26, Size = { 0.5, 1.6 }, Alpha = 0.5,
+			Color = { 222, 214, 200 }, Glow = 0, Rise = 1.5, Drag = 4 },
+		Brake = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 10, Life = 0.6, Speed = 10, Spread = 34, Size = { 0.6, 2 }, Alpha = 0.45,
+			Color = { 222, 214, 200 }, Glow = 0, Rise = 1.2, Drag = 5 } },
+}
 -- A esteira na tela (TreadmillFX e TreadmillRun; contas no Shared/TreadmillLook): as luzes dos trilhos (Lamps de cada lado, a LampEdge
 -- da ponta e LampUp acima da lona), as setas que rolam (somem a ArrowFade studs da ponta), a corrida (Toward = o cosseno do ângulo
 -- até o painel que ainda conta como correr; Pull traz para o meio), a barra da tela e a festa de cada nível. LeaveTip = nas Times
@@ -1648,6 +1670,8 @@ Config.FX.Escape = {
 Config.FX.Treadmill = {
 	Far = 110, LowFar = 50, Scan = 0.2, Lamps = 6, LampEdge = 0.75, LampUp = 0.05, LampIn = 0.24, LampSize = { 0.8, 0.14, 0.3 }, LampOff = { 58, 62, 78 },
 	Arrows = 5, ArrowEdge = 0.35, ArrowFade = 1.2, ArrowAlpha = 0.1, ArrowSize = { 2.2, 0.05, 0.46 }, ArrowAngle = 32,
+	-- a lona e as pernas NA TELA: do que passa da corrida sem treino, só a parte Share, até Max studs/s (mais que isso, as setas e os pés viram borrão)
+	Roll = { Share = 0.5, Max = 40 },
 	-- as peças que se mexem: Spin = radianos por segundo, Fast = vezes isso correndo, Axis = em que x gira o enfeite de cada esteira (o
 	-- mesmo spin_axes do models.json), Bob = quanto sobe; Glint = brilhos por segundo a mais em cada esteira
 	Move = { Spin = 1.1, Fast = 2.6, Bob = 0.45, BobRate = 2.4, Blink = 2, BlinkAlpha = 0.35, Flame = 22, Axis = { [5] = -5.95, [9] = -7.1, [10] = -6.8, [11] = -5.8, [12] = -5.7, [14] = -7.9 }, Glint = 0.45 },

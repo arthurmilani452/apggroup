@@ -197,7 +197,7 @@ local function animate(character: Model, humanoid: Humanoid, on: boolean)
 	if not mine.IsPlaying then
 		mine:Play(0.15)
 	end
-	mine:AdjustSpeed(humanoid.WalkSpeed / Config.Treadmill.Base)
+	mine:AdjustSpeed(TreadmillLook.Roll(humanoid.WalkSpeed) / Config.Treadmill.Base) -- as pernas andam com a lona
 end
 
 local function tell(on: boolean)
@@ -438,7 +438,7 @@ local function step(dt: number)
 	local arrows = card and card.arrows
 	if on and arrows and not UI.lessMotion() then
 		local tile = arrows.TileSize.X.Offset
-		arrows.Position = UDim2.fromOffset(-tile + (os.clock() * humanoid.WalkSpeed * B.Belt) % tile, 0)
+		arrows.Position = UDim2.fromOffset(-tile + (os.clock() * TreadmillLook.Roll(humanoid.WalkSpeed) * B.Belt) % tile, 0)
 	end
 	local changed = on ~= running
 	tell(on)

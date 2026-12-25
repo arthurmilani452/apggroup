@@ -181,6 +181,7 @@ local function chasePart(name: string): any
 end
 local PoliceFX = chasePart("PoliceFX")
 local ChaseScreen = chasePart("ChaseScreen")
+local SpeedFeel = chasePart("SpeedFeel") -- o que se sente correndo: a câmera, o vento, a poeirinha e o empurrãozinho de cada nível
 -- Segurando E com cara de filme (parte D, Task 8): braços, gaveta, notas, anel e tchaching; puro enfeite: se o módulo falhar ao
 -- carregar, o roubo segue sem ele
 local robberyLoaded, RobberyFX = pcall(function()
@@ -527,6 +528,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
+	pcall(SpeedFeel.Update, snapshot) -- a cor do vento é a da esteira
 	local tutorialOk, tutorialErr = pcall(TutorialUI.Update, snapshot)
 	if not tutorialOk then
 		warn("[ClientMain] tutorial falhou:", tutorialErr)
@@ -863,6 +865,7 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 	elseif kind == "TreadmillLevel" and type(data) == "table" then
 		-- nível novo da esteira: a festa na tela; no último, também o aviso da velocidade máxima
 		local ok, err = pcall(TreadmillRun.Level, data)
+		pcall(SpeedFeel.Level, data.stage)
 		if not ok then
 			warn("[ClientMain] nível da esteira falhou:", err)
 		end
@@ -979,6 +982,7 @@ for name, start in
 		EscapeFX = EscapeFX.Start,
 		PoliceFX = PoliceFX.Start,
 		ChaseScreen = ChaseScreen.Start,
+		SpeedFeel = SpeedFeel.Start,
 		RobberyFX = RobberyFX.Start,
 		SoundFX = SoundFX.Start,
 		TreadmillFX = TreadmillFX.Start,

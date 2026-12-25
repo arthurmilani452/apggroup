@@ -8,7 +8,7 @@ import game_check
 import museum_check
 import screens_check
 
-MINE = ("PoliceFX", "ChaseScreen")
+MINE = ("PoliceFX", "Lens", "ChaseScreen")
 
 
 def source(name):
@@ -333,7 +333,7 @@ def check(result):
     row(not r.get("err"), f"a cena chegou ao fim ({r.get('err') or 'sem erro'})")
     k = r.get("kit") or {}
     row(k.get("image") == "toy_botao" and k.get("ring") == "toy_anel" and k.get("icon") == "sirene" and k.get("tip") == "toy_seta", f"a sirene é feita das peças do kit ({k})")
-    row(r.get("off") is True and r.get("taps") == 0 and r.get("loop") == 1, f"sem perseguição nada existe na tela; ela nunca pega toque ({r.get('taps')}) e só um laço roda durante a perseguição ({r.get('loop')})")
+    row(r.get("off") is True and r.get("taps") == 0 and r.get("loop") == 2, f"sem perseguição nada existe na tela; ela nunca pega toque ({r.get('taps')}) e só dois laços rodam durante a perseguição, o dela e o da câmera ({r.get('loop')})")
     far, near = r.get("farTension") or [None] * 3, r.get("nearFov") or 0
     row(far[0] is True and 70 < (far[2] or 0) < near <= 76.01, f"quanto mais perto, mais aberta a câmera (longe {f(far[2])}, perto {f(near)} graus)")
     b = r.get("beat") or {}

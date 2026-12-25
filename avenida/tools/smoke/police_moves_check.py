@@ -174,7 +174,7 @@ local function dives()
 	end
 	local function flee()
 		local p = posOf(who)
-		local x = p.X - 13 * dt
+		local x = p.X - P.Speed[2] * dt
 		if x < 262 then x = 425 root.CFrame = CFrame.new(425 + 11.5, root.Position.Y, 0) end
 		put(who, Vector3.new(x, root.Position.Y, 0))
 	end
@@ -207,7 +207,7 @@ local function dives()
 	end
 	z.fly2 = again()
 	local side = 0
-	z.down2 = until_("Down", 2, function() side = math.min(6, side + 13 * dt) flee() local p = posOf(who) put(who, Vector3.new(p.X, p.Y, side)) end)
+	z.down2 = until_("Down", 2, function() side = math.min(6, side + P.Speed[2] * dt) flee() local p = posOf(who) put(who, Vector3.new(p.X, p.Y, side)) end)
 	z.miss = m:GetAttribute("ActTime")
 	z.almost = who.Character:GetAttribute("Pace")
 	local tDown = os.clock()
@@ -248,7 +248,7 @@ local function siege()
 	local box = car and car:FindFirstChild("Hitbox")
 	z.car = box ~= nil
 	local home = box and box.CFrame
-	local speed, dir, x = 15, -1, 622
+	local speed, dir, x = P.Speed[3], -1, 622
 	local t0, seen = nil, {}
 	local start = os.clock()
 	while os.clock() - start < 42 do
@@ -332,7 +332,7 @@ local function rich()
 	local start = os.clock()
 	while os.clock() - start < 26 and not (car and car:GetAttribute("RideAt")) do
 		task.wait()
-		x += dir * 17 * dt
+		x += dir * P.Speed[4] * dt
 		if x < 660 then dir = 1 elseif x > 832 then dir = -1 end
 		put(who, Vector3.new(x, y, 0))
 		if who.attrs.Chased and not t0 then t0 = os.clock() end
@@ -380,7 +380,7 @@ for zone = 2, 5 do
 		for x = x0 + 70, x0 + 190, 15 do
 			for _, line in { -8, 0, 8 } do
 				all += 1
-				local spots = PM.CarSpots(park, { X = x, Z = line, VX = -15, VZ = 0 }, zone)
+				local spots = PM.CarSpots(park, { X = x, Z = line, VX = -P.Speed[zone], VZ = 0 }, zone)
 				local ok = false
 				for k, spot in spots do
 					if k > 5 then break end
@@ -436,9 +436,9 @@ def check(result):
         return round(v, digits) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
 
     z = r.get("dive") or {}
-    row(z.get("ready") is True and z.get("readyFor") is True and 1.4 <= (z.get("after") or 0) <= 12,
+    row(z.get("ready") is True and z.get("readyFor") is True and 0.9 <= (z.get("after") or 0) <= 12,
         f"o bote só vem depois de um tempo de perseguição (avisou {n(z.get('after'))} s depois, olhando para quem foge: {z.get('readyFor')})")
-    row(z.get("fly") is True and 0.4 <= (z.get("warn") or 0) <= 0.75 and z.get("flySpeed") == 36,
+    row(z.get("fly") is True and 0.4 <= (z.get("warn") or 0) <= 0.75 and z.get("flySpeed") == 50,
         f"o aviso dura {n(z.get('warn'))} s e só então ele se joga (a {n(z.get('flySpeed'))} studs/s)")
     row(z.get("down") is True and z.get("trip") == 0.45 and z.get("up") == 0.8 and z.get("anchored") is True,
         f"seguiu reto: pega, a pessoa tropeça (velocidade x {z.get('trip')}) e ele levanta logo ({z.get('up')} s)")
