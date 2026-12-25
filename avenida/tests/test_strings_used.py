@@ -293,6 +293,7 @@ def prefix_rules():
         "ACHADO_SAY_": malas_finds(),
         # a vingança: o nome de cada carimbo do portão
         "REVENGE_STAMP_": re.findall(r'\{ Id = "(\w+)", At = ', _config_block("Revenge")),
+        "TUNNEL_STOP_": [str(n) for n in range(1, len(re.findall(r"\{ Zone = \d+, Price = ", _config_block("Tunnel"))) + 1)],  # as paradas do túnel da casa
     }
 
 

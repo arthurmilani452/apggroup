@@ -55,6 +55,7 @@ local function maker(): ({ Piece }, any)
 	end
 	return out, put
 end
+MalaLook.Maker = maker -- o TunnelLook desenha com as mesmas formas
 
 local built: { [string]: (any) -> () } = {}
 

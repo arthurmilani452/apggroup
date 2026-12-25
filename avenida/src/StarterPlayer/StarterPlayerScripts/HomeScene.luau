@@ -37,6 +37,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
 local HomeScene = {}
+HomeScene.Quiet = false -- o túnel da casa (TunnelRide) tem a passagem dele: enquanto ela corre, a troca de lugar não pisca aqui
 
 local S = Config.Home.Scene
 local CAMERA, BODY = "AvenidaHomeCamera", "AvenidaHomeBody"
@@ -771,7 +772,7 @@ end
 
 -- entrou ou saiu sem aviso: um clarão, para o salto não aparecer seco
 local function jumped()
-	if scene then
+	if scene or HomeScene.Quiet then
 		return
 	end
 	local t0 = os.clock()

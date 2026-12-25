@@ -213,6 +213,18 @@ function terrainMeshes(T) {
 // strokeW (o contorno), textStroke (o contorno do texto) e layer (os de dentro por cima); sem bg, só o texto, como antes
 // o que é escrito à mão no jogo (Font do TextLabel) é escrito à mão aqui também: a letra em art/blender/fontes (o resto, DejaVu)
 const FACES = { 32: 'LuckiestGuy-Regular', 38: 'PermanentMarker-Regular' };
+// um escrito pode ser uma figura pronta (img = data:image/...): a folha do mapa na tábua do túnel (tunel.py)
+const PICTURES = {};
+async function loadPictures(texts) {
+	for (const t of texts) {
+		if (!t.img || PICTURES[t.img]) continue;
+		const tex = await new THREE.TextureLoader().loadAsync(t.img);
+		tex.colorSpace = THREE.SRGBColorSpace;
+		tex.anisotropy = 8;
+		PICTURES[t.img] = tex;
+	}
+}
+
 async function loadFaces(texts) {
 	for (const n of new Set(texts.map((t) => t.font))) {
 		if (FACES[n]) document.fonts.add(await new FontFace(FACES[n], `url("/fontes/${FACES[n]}.ttf")`).load());
@@ -264,7 +276,7 @@ function textMesh(t) {
 	const tex = new THREE.CanvasTexture(canvas);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	tex.anisotropy = 4;
-	const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false });
+	const mat = new THREE.MeshBasicMaterial({ map: (t.img && PICTURES[t.img]) || tex, transparent: true, depthWrite: false, toneMapped: false });
 	const mesh = new THREE.Mesh(new THREE.PlaneGeometry(t.w, t.h), mat);
 	const u = new THREE.Vector3(...t.u), v = new THREE.Vector3(...t.v);
 	const n = new THREE.Vector3().crossVectors(u, v);
@@ -1515,7 +1527,8 @@ async function load() {
 		} catch { /* a letra de sempre */ }
 	}
 	await loadFaces(DATA.texts);
-	for (const t of DATA.texts) if (t.text || t.bg !== undefined) scene.add(textMesh(t));
+	await loadPictures(DATA.texts);
+	for (const t of DATA.texts) if (t.text || t.img || t.bg !== undefined) scene.add(textMesh(t));
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 	await loadSkyTextures();
 	await checkerLayer(DATA.checker || []);
