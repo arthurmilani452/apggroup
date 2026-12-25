@@ -569,10 +569,10 @@ def gamba(perto=False):
 
     # ---- as botinas e a calça arregaçada
     for s in (-1, 1):
-        q.dome("Corpo", COURO, .3, .46, (s * .4, 0, -.16), scale=(1, 1, 1.42), segments=n(9, 15), rings=n(3, 4))
+        q.dome("Corpo", COURO, .3, .46, (s * .4, 0, -.16), scale=(1, 1, 1.42), segments=n(9, 14), rings=n(3, 4), base=True)
         q.aberta("Corpo", JEANS, k.shape_torno, (s * .37, 0, .04), perfil=[(.28, .4), (.38, 1.2)], seg=n(8, 14), topo=False)
         q.aberta("Corpo", VIDRO, k.shape_torno, (s * .38, .42, .04), perfil=n([(.31, -.07), (.33, .1), (.24, .11)], [(.3, -.07), (.34, -.01), (.33, .09), (.24, .115)]),
-                 seg=n(8, 14), topo=False)
+                 seg=n(8, 13), topo=False, base=True)
     # ---- o corpo de pera, um pouco corcunda
     corpo = [(0.0, .84), (.6, .9), (.82, 1.2), (.85, 1.55), (.78, 1.98), (.65, 2.36), (.48, 2.68), (.33, 2.98)]
     q.aberta("Corpo", PELO, k.shape_torno, scale=(1, 1, .8), perfil=corpo, seg=n(13, 18), topo=False)
@@ -619,7 +619,7 @@ def gamba(perto=False):
         g.tube(label, PELO, braco, grosso, segments=n(8, 11), cap_rings=1)
         r = Q(g, pulso, (24, 0, s * 6), (1.15, 1.15, 1.15))
         r.aberta(label, CREME, k.shape_torno, perfil=n([(.17, -.12), (.27, -.03), (.27, .12), (.12, .12)], [(.17, -.12), (.25, -.075), (.275, -.01), (.272, .07), (.235, .12), (.12, .12)]),
-                 seg=n(8, 13), topo=False)
+                 seg=n(7, 13), topo=False)
         r.sphere(label, TURQ, 1.0, (0, -.25, -.01), scale=(.19, .24, .22), segments=n(8, 12), rings=n(4, 6))
         for i, z in enumerate((-.13, .01, .14)):
             r.limb(label, TURQ, (s * .04, -.36, z), (s * -.04, -.59 + .03 * abs(i - 1), z * .9 - .03), .09, .078, segments=n(5, 7), rings=n(1, 2))
@@ -659,8 +659,8 @@ def gamba(perto=False):
         g = Q(q, (s * .64, 3.98, .06), (-6, s * -14, s * -42))
         r = Q(g, (0, .34, 0), (-90, 0, 0), (1, 1, 1.16))
         r.aberta("Cabeca", MASCARA, k.shape_torno, perfil=n([(0, -.1), (.36, 0), (.33, .08), (.24, .05)], [(0, -.11), (.3, -.06), (.36, .02), (.325, .075), (.24, .05)]),
-                 seg=n(11, 18), topo=False)
-        r.aberta("Cabeca", ROSINHA, k.shape_torno, perfil=[(.26, .06), (0, .02)], seg=n(11, 18))
+                 seg=n(10, 18), topo=False)
+        r.aberta("Cabeca", ROSINHA, k.shape_torno, perfil=[(.26, .06), (0, .02)], seg=n(10, 18))
     porca("Cabeca", .12, .05, (1.27, 4.02, -.02), (90, 0, 20))  # a porca de brinco
     # o topete e a tira de trás dos óculos
     for a, b, r in (((-.12, 4.1, .1), (-.26, 4.6, .16), .15), ((.02, 4.12, .06), (.1, 4.72, .06), .17), ((.16, 4.08, .16), (.42, 4.5, .24), .14)):
