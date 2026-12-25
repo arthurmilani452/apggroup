@@ -221,6 +221,8 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `MalaClap` | Mala Lendária: a palma do Zé, no fim | no tampo, embaixo da mala | até 0,3 s |
 | `Arrancada` | A poeirinha do pé quando alguém arranca correndo (só na tela de quem corre) | no chão, atrás do pé | até 0,5 s |
 | `Freada` | A poeirinha do pé quando quem vinha correndo para de uma vez (só na tela de quem corre) | no chão, na frente do pé | até 0,6 s |
+| `PuddleSplash` | O policial caindo na poça da Cidade Neon: a água espirrando em volta dele (ele caindo é a animação de sempre) | na água, onde ele cai | até 0,9 s |
+| `PuddleStep` | O espirrinho de cada passo de quem corre por dentro da poça | na água, no pé | até 0,5 s |
 | `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
 | `EsteiraTroca` | Chegou uma esteira nova: a festa grande | no meio da lona | até 2,5 s |
 | `Esteira_Velha` | Faísca na tomada, fumaça no motor, porca pulando fora. **Fica ligado** enquanto alguém corre | no meio da esteira, no chão | sempre ligado |
@@ -277,6 +279,7 @@ Os cadeados ficam desse lado, a uns 0,7 do tampo. Quem usa "menos movimento" nã
 Isto é conselho, o jogo não confere:
 - até **40 partículas** ao mesmo tempo por efeito; na `Smoke`, até 60, das grandes;
 - no `SkateTrail`, até 15, porque várias pessoas andam de skate juntas;
+- no `PuddleStep`, até 8, porque toca a cada passo dentro da poça;
 - imagens pequenas (256 x 256 já basta);
 - sem luz (PointLight) dentro do efeito.
 
