@@ -324,11 +324,12 @@ built.TunelTrecho = function(put)
 	end
 	-- a escora de madeira
 	for _, s in { -1, 1 } do
-		put.Rod(PLANK[2], { s * 2.95, 2.5, 0 }, "Y", 5.2, 0.46, WOOD)
+		put.Rod(PLANK[2], { s * 2.92, 2.25, 0 }, "Y", 4.6, 0.5, WOOD)
 		put.Ball(EARTH, { s * 2.95, 0.12, 0 }, { 1.1, 0.5, 1.1 })
-		put.Rod(IRON, { s * 2.95, 4.7, 0 }, "Y", 0.18, 0.54, METAL)
+		put.Rod(IRON, { s * 2.92, 3.9, 0 }, "Y", 0.2, 0.6, METAL)
+		put.Ball(PLANK[4], { s * 2.35, 3.88, 0 }, { 0.34, 1.5, 0.34 }, { 0, 0, s * 40 }, WOOD)
 	end
-	put.Rod(PLANK[3], { 0, 5.3, 0 }, "X", 6.7, 0.52, WOOD)
+	put.Rod(PLANK[3], { 0, 4.53, 0 }, "X", 6.7, 0.54, WOOD)
 
 	put.On("Trilho")
 	for i = 0, 5 do
@@ -340,7 +341,7 @@ built.TunelTrecho = function(put)
 	end
 
 	put.On("Lampiao")
-	lantern(put, -2.05, 5.05, 0, 1.3)
+	lantern(put, -1.9, 4.24, 0, 1.25)
 end
 
 ---------------------------------------------------------------------

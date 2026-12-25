@@ -177,7 +177,7 @@ local function paint(s: Stage, r: TunnelPose.Ride, t: number, hatch: CFrame, str
 				MalaModel.Put(s.pieces[i], s.Frame * CFrame.new(0, 0, -TunnelPose.Piece * k))
 			end
 			if k < first + (if low() then 1 else 4) then
-				draw.Lamp(Vector3.new(-2.05, 4.3, -TunnelPose.Piece * k), 0xFFB45A, 19, 2.4)
+				draw.Lamp(Vector3.new(-1.75, 3.5, -TunnelPose.Piece * k), 0xFFB45A, 19, 2.4)
 			end
 		end
 		draw.Part("Block", CFrame.new(0, 3, -TunnelPose.Piece * (first + count - 0.4)), Vector3.new(14, 14, 1), 0x050302)

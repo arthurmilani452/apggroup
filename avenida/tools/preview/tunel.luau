@@ -160,7 +160,7 @@ if ask.mode == "viagem" then
 			local first = TunnelPose.Slot(z)
 			for k = first, first + 5 do
 				model(row, "TunelTrecho", stage * CFrame.new(0, 0, -12 * k))
-				local lamp = stage * Vector3.new(-2.05, 4.2, -12 * k)
+				local lamp = stage * Vector3.new(-1.75, 3.5, -12 * k)
 				if k < first + 4 then
 					table.insert(row.lights, { lamp.X, lamp.Y, lamp.Z, 0xFFB45A, 19, 2.4 })
 				end

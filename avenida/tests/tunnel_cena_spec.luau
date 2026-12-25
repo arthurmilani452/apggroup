@@ -189,7 +189,8 @@ return function(t)
 						end
 					end
 				elseif r.Phase == "Tunnel" then
-					t.check(math.abs(eye.X) < 2.9 and eye.Y > 0.8 and eye.Y < 5.3, "a câmera não atravessa a terra em " .. now .. ": " .. tostring(eye))
+					-- o ar livre do pedaço de túnel do Blender (test_tunel_modelos.py): de -1,3 a 2 para os lados, até 4 de altura; em cima passa a viga
+					t.check(eye.X > -1.3 and eye.X < 2 and eye.Y > 0.8 and eye.Y < 4, "a câmera não atravessa a terra nem as vigas em " .. now .. ": " .. tostring(eye))
 					t.check(eye.Z > r.Cart.Position.Z + 2, "e vai atrás do carrinho")
 					t.check(math.abs(r.Cart.Position.X) < 0.2 and r.Cart.Position.Z >= -Pose.Far - 0.01, "o carrinho não sai do trilho nem passa da parada")
 				else
@@ -209,6 +210,7 @@ return function(t)
 	local stop = Pose.Ride(R.Street - 0.01, Vector3.new(0, 0, 3), 2, 12)
 	t.check(stop.Guide.Position.Z < stop.Cart.Position.Z - 2 and stop.Sign.Position.Z < stop.Cart.Position.Z - 5, "o tatu e a placa ficam na frente")
 	t.check(math.abs(stop.Guide.Position.X) < 2.8 and math.abs(stop.Sign.Position.X) < 1, "dentro do túnel")
+	t.check(math.abs(stop.Sign.Position.Z % Pose.Piece - 0.5) < 0.05, "a placa da parada fica pregada na viga de uma escora (" .. stop.Sign.Position.Z .. ")")
 	t.eq(Pose.Slot(0), 0, "o primeiro pedaço")
 	t.eq(Pose.Slot(-6.1), 1, "e o segundo")
 	for i = 0, 60 do
