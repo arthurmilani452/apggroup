@@ -7,16 +7,19 @@
 	  NextRules.All(snap, passo, agora) - os prêmios de hoje: as missões e o kit delas, a próxima casa, máquina e esteira, a arma seguinte, a
 	                                     prateleira da estante e o carimbo de amanhã. `snap` = o State do servidor; `agora` = o relógio dele (Unix)
 	  NextRules.Mala(mala, agora, total?) - a mala da bancada (MalaRules.Next); `total` = o tempo inteiro dela, quando a tela viu chegar
-	  NextRules.Pick(lista, memória, agora) - qual aparece: segura o mesmo pelo menos Config.NextPrize.Hold s e só troca por um que saia bem antes.
-	                                     O que ficou pronto e ninguém foi buscar dá a vez e volta depois. `memória` = uma tabela só dela, que começa {}
+	  NextRules.Closed(prêmio, snap)   - a prateleira que estava na linha fechou agora: o papelzinho dela, pronto; ou nil. (A lista já não a traz: o
+	                                     próximo prêmio é outro. Mas quem juntou quer ver a barra cheia)
+	  NextRules.Pick(lista, memória, agora, indo?) - qual aparece: segura o mesmo pelo menos Config.NextPrize.Hold s e só troca por um que saia bem
+	                                     antes. O que ficou pronto e ninguém foi buscar dá a vez e volta depois. `memória` = uma tabela só dela, que
+	                                     começa {}; `indo` = o Id do que a pessoa tocou e foi buscar: esse fica na linha até ela chegar
 	  NextRules.Fill(prêmio)           - a barra, de 0 a 1
 	O papelzinho (Prize):
 	  Id       quem é: enquanto for o mesmo, a linha não vira          Icon, Color   o desenho (AssetIds) e a cor da barra (UI.Colors)
 	  Key      o texto, com {n}, {money}, {time} e {name}              N, Money, Time   os números dele
 	  What     o nome do prêmio: { chave, número? }                    Have, Need    a barra
 	  Seconds  em quanto tempo de jogo ele sai (0 = é só pegar)        Ready         a barra encheu
-	  Go       aonde o toque leva quando está pronto: "Base" (o painel), "Vault" e "Bench" (o cofre e a bancada das malas), "JunkShop", "Missions"
-	           ou um golpe do HeistBook
+	  Go       aonde o toque leva quando está pronto: "Base" (o painel), "Vault", "Bench" e "Shelf" (o cofre, a bancada das malas e a estante),
+	           "JunkShop", "Missions" ou um golpe do HeistBook
 ]]
 
 local Config = require(script.Parent.Config)
@@ -205,6 +208,16 @@ local function shelf(list: { Prize }, snap: any, x: Pace)
 	end
 end
 
+function NextRules.Closed(prize: Prize?, snap: any): Prize?
+	local zone = if prize then tonumber(string.match(prize.Id, "^Shelf(%d+)$")) else nil
+	if not (prize and zone and type(snap) == "table" and type(snap.Trophies) == "string") or not TrophyRules.Done(TrophyRules.Decode(snap.Trophies), zone) then
+		return nil
+	end
+	return {
+		Id = prize.Id, Icon = prize.Icon, Color = prize.Color, Key = "NEXT_DONE", What = prize.What, Have = prize.Need, Need = prize.Need, Seconds = 0, Ready = true, Go = "Shelf",
+	}
+end
+
 -- o carimbo de amanhã: longe, é o que sobra quando não há nada mais perto. No Natal o cartão não corre, e o de hoje abre sozinho (Missions)
 local function card(list: { Prize }, snap: any, now: number)
 	local state = snap.Missions
@@ -249,7 +262,7 @@ function NextRules.Fill(prize: any): number
 	return if number(prize.Need) > 0 then math.clamp(number(prize.Have) / prize.Need, 0, 1) else 0
 end
 
-function NextRules.Pick(list: { Prize }, memory: Memory, now: number): Prize?
+function NextRules.Pick(list: { Prize }, memory: Memory, now: number, going: string?): Prize?
 	local rest = memory.Rest or {}
 	memory.Rest = rest
 	local current: Prize?, best: Prize?, any: Prize? = nil, nil, nil
@@ -257,6 +270,10 @@ function NextRules.Pick(list: { Prize }, memory: Memory, now: number): Prize?
 		if prize.Id == memory.Id then
 			current = prize
 		end
+	end
+	if current and current.Id == going then
+		memory.Since, memory.Ready, rest[current.Id] = now, now, nil -- o tempo dele só corre depois que ela chegar
+		return current
 	end
 	if current and current.Ready then
 		memory.Ready = memory.Ready or now

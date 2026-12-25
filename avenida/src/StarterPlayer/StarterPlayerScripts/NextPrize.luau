@@ -6,7 +6,7 @@
 	  • some com o malote na mão, em cena, com painel aberto, na perseguição, na corrida, na esteira e no tutorial (ScreenTurn);
 	  • o tempo dela só anda enquanto a linha está na tela: o PRONTO! não passa escondido. Troca de prêmio com um virar de plaquinha;
 	  • pronto: a barra enche, passa uma luz e aparece a bolinha amarela. Só então ela se toca, e o toque leva até lá: abre a tela certa, traça a rota
-	    ou, dentro de casa, aponta o cofre e a bancada das malas.
+	    ou, dentro de casa, aponta o cofre, a bancada das malas e a estante. Enquanto a pessoa vai, o prêmio não sai da linha.
 	  NextPrize.Start({ Open })         - cria a linha (depois do Hud.Mount). Open("Base") abre o painel da base
 	  NextPrize.Update(snapshot)        - cada State do servidor
 	  NextPrize.Delivered(data)         - o Event "Delivered": o tempo de uma volta e o relógio inteiro da mala que chegou
@@ -53,7 +53,8 @@ local U = Config.UI.NextPrize
 local C = UI.Colors
 local LATE = 1 -- (s) a mala só está destrancada um segundo depois: o relógio desta tela pode estar um tico adiantado (o mesmo do Malas)
 local EDGE = 8 -- a folga da plaquinha para o contorno das letras não ser cortado enquanto ela vira
-local LEAD = 60 -- (s) as setas até o cofre desistem depois disso
+local LEAD = 60 -- (s) em casa, as setas até o cofre desistem depois disso
+local PIN = { Vault = "cofre", Bench = "mala_comum", Shelf = "vitrine" } -- o que fica dentro da casa, e o desenho do marco
 local player = Players.LocalPlayer
 
 local snapshot: any = nil
@@ -129,7 +130,7 @@ local function paint(fresh: boolean)
 	p.icon.Image = AssetIds[prize.Icon] or AssetIds.presente or ""
 	p.go.Position = UDim2.new(0, shoulder() + wide + 4, 0.5, 0)
 	p.go.Visible, p.tap.Visible = prize.Ready == true, prize.Ready == true
-	p.tap.Size = UDim2.new(0, shoulder() + wide + P.Go + 8, 1, 0)
+	p.tap.Size = UDim2.new(0, shoulder() + wide + P.Go + 8, 1, P.Tap[1] + P.Tap[2])
 	local color = if prize.Ready then C.Gain else (C :: any)[prize.Color] or C.Action
 	if fresh then
 		p.fill(0, color)
@@ -203,7 +204,7 @@ end
 ---------------------------------------------------------------------
 
 local guide = Wayfinder.new("AvenidaNextFX")
-local lead: { Goal: string, Id: string, Until: number }? = nil
+local lead: { Goal: string, Id: string, Until: number? }? = nil -- Until: conta de quando ela chegou em casa
 local walking: RBXScriptConnection? = nil
 
 local function plotIndex(): number?
@@ -219,11 +220,27 @@ local function stop()
 	guide:Clear()
 end
 
--- o cofre e a bancada ficam dentro da casa: da rua, a rota marcada leva até o terreno; dali, as setas até a porta; dentro, o marco em cima do alvo
+-- onde fica cada um, para quem está dentro da casa. Da rua, todos são a porta (Wayfinder)
+local function indoor(goal: string): Attachment?
+	local index = tostring(player:GetAttribute("HomeIn"))
+	if goal == "Bench" then
+		local homes = Workspace:FindFirstChild("Homes")
+		local home = homes and homes:FindFirstChild("Home" .. index)
+		return Wayfinder.On(home and home:FindFirstChild("MalaPoint", true), 1)
+	elseif goal == "Shelf" then
+		local plots = Workspace:FindFirstChild("Plots")
+		local plot = plots and plots:FindFirstChild("Plot" .. index)
+		local shelf = plot and plot:FindFirstChild("Shelf", true)
+		return Wayfinder.On(shelf and shelf:FindFirstChild("Anchor"), 1)
+	end
+	return Wayfinder.Find("Vault", plotIndex())
+end
+
+-- o que fica dentro da casa: da rua, a rota marcada leva até o terreno; dali, as setas até a porta; dentro, o marco em cima do alvo
 local function walk()
 	local now = lead
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not now or os.clock() > now.Until or (current and current.Id ~= now.Id) or not (root and root:IsA("BasePart")) then
+	if not now or (now.Until and os.clock() > now.Until) or (current and current.Id ~= now.Id) or not (root and root:IsA("BasePart")) then
 		stop()
 		return
 	end
@@ -237,20 +254,16 @@ local function walk()
 	elseif RouteGuide.Marked() == "Base" then
 		RouteGuide.Mark(nil) -- chegou em casa: daqui para a frente é com estas setas
 	end
+	now.Until = now.Until or os.clock() + LEAD
 	local inside = place == "In"
-	local goal = Wayfinder.Find("Vault", plotIndex())
-	if inside and now.Goal == "Bench" then
-		local homes = Workspace:FindFirstChild("Homes")
-		local home = homes and homes:FindFirstChild("Home" .. tostring(player:GetAttribute("HomeIn")))
-		goal = Wayfinder.On(home and home:FindFirstChild("MalaPoint", true), 1)
-	end
+	local goal = if inside then indoor(now.Goal) else Wayfinder.Find("Vault", plotIndex())
 	if not goal then
 		guide:Hide()
 	elseif inside and ((goal.WorldPosition - root.Position) * Vector3.new(1, 0, 1)).Magnitude <= Config.Tutorial.Arrive then
 		stop()
 	else
 		guide:Show(root, goal, {
-			Color = Config.Route.Color, Icon = if now.Goal == "Bench" then "mala_comum" else "cofre", Arrive = 2, Inside = inside,
+			Color = Config.Route.Color, Icon = (PIN :: any)[now.Goal], Arrive = 2, Inside = inside,
 			Arrows = not inside and player:GetAttribute("RouteOff") ~= true,
 		})
 	end
@@ -271,9 +284,9 @@ local function go()
 		PhonePanel.Show("Missions")
 	elseif goal == "Base" and Wayfinder.Home(plotIndex()) and openPanel then
 		openPanel("Base")
-	elseif goal == "Vault" or goal == "Bench" then
+	elseif (PIN :: any)[goal] then
 		stop()
-		lead = { Goal = goal, Id = prize.Id, Until = os.clock() + LEAD }
+		lead = { Goal = goal, Id = prize.Id }
 		if not Wayfinder.Home(plotIndex()) then
 			RouteGuide.Mark("Base")
 		end
@@ -315,7 +328,7 @@ local function build(host: Frame)
 		Name = "Go", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, left + P.Min, 0.5, 0), Size = UDim2.fromOffset(P.Go, P.Go), BackgroundColor3 = C.Action, Skin = false, Visible = false, ZIndex = 4, Parent = board,
 	}, { UI.corner(P.Go), UI.border(C.Ink, 3) })
 	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.54, 0.54), Size = UDim2.fromScale(0.8, 0.8), Font = UI.TitleFont, Text = ">", TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 5, Parent = ball })
-	local tap = UI.bare({ Name = "Tap", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 6, Parent = frame }, "", function()
+	local tap = UI.bare({ Name = "Tap", Position = UDim2.fromOffset(0, -P.Tap[1]), Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 6, Parent = frame }, "", function()
 		UI.pulse(frame, 0.1)
 		go()
 	end)
@@ -331,6 +344,10 @@ local function collect(): { Rules.Prize }
 	local now = Workspace:GetServerTimeNow()
 	local pace = Rules.Pace(snapshot, trips)
 	local list = Rules.All(snapshot, pace, now)
+	local closed = Rules.Closed(current, snapshot)
+	if closed then
+		table.insert(list, closed)
+	end
 	local plots = Workspace:FindFirstChild("Plots")
 	local plot = plots and plots:FindFirstChild("Plot" .. tostring(plotIndex()))
 	local mala = MalaRules.Next(MalaRules.Decode(plot and plot:GetAttribute("Malas")))
@@ -393,7 +410,7 @@ local function look()
 	if clock - asked >= N.Tick or not shown then
 		asked = clock
 		local before = current
-		current = Rules.Pick(collect(), memory, clock)
+		current = Rules.Pick(collect(), memory, clock, if lead then lead.Id else nil)
 		if shown and current and before then
 			if current.Id ~= face and not turning then
 				flip()

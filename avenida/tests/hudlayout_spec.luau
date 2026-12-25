@@ -47,12 +47,17 @@ return function(t)
 				t.check(P(touch).Text * k >= 12, where .. ": a letra dá para ler (" .. P(touch).Text * k .. " px)")
 				t.check(prize.W <= math.max(w * 0.33, 260 * k / S.Min), where .. ": não atravessa a tela (" .. prize.W .. ")")
 			end
+			local tap = HudLayout.PrizeTap(screen) -- onde se toca nela, quando está pronta: maior que ela no celular
+			t.check(not touch or tap.H >= 44, where .. ": o dedo acerta a linha do prêmio (" .. tap.H .. " px)")
 			if touch then
 				-- os do Roblox: o direcional parado e o pulo (o TouchJump e o DynamicThumbstick do PlayerModule)
 				local small = math.min(w, h) <= E.SmallScreen
 				rects.Stick = if small then { X = 29, Y = h - 93, W = 74, H = 74 } else { X = 58, Y = h - 186, W = 148, H = 148 }
 				rects.Jump = if small then { X = w - 95, Y = h - 90, W = 70, H = 70 } else { X = w - 170, Y = h - 210, W = 120, H = 120 }
 				rects.Attack = HudLayout.Attack(screen)
+			end
+			for _, id in { "Menu", "Dock", "Stick", "Jump", "Attack", "Escape" } do -- o que também se toca
+				t.check(rects[id] == nil or dock[1] == "esteira" or not hit(tap, rects[id]), where .. ": o toque da linha do prêmio não pega o de " .. id)
 			end
 			local names = {}
 			for id, r in rects do

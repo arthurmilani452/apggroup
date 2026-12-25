@@ -184,6 +184,16 @@ return function(t)
 		t.check(string.sub(each.Id, 1, 5) ~= "Shelf" or each.Id == "Shelf2", "o bairro fechou: só a praia, que o Chinelo encara")
 	end
 	t.eq(find(Rules.All(snap({ Weapons = { Soco = 1 }, Trophies = TrophyRules.Encode(items) }), pace(), NOW), "Shelf2"), nil, "só com o soco, a praia ainda não")
+	-- a que estava na linha fechou: a lista já não a traz, mas a barra cheia aparece uma vez, e o toque leva à estante
+	local full = snap({ Trophies = TrophyRules.Encode(items) })
+	local closed = Rules.Closed(one, full)
+	t.check(closed ~= nil and closed.Id == "Shelf1" and closed.Key == "NEXT_DONE" and closed.What[1] == "NEXT_SHELF_1", "PRONTO! TROFÉU DO BAIRRO")
+	t.check(closed.Ready and closed.Seconds == 0 and closed.Have == closed.Need and closed.Go == "Shelf", "barra cheia, e o toque leva à estante")
+	t.eq(Rules.Closed(closed, full).Id, "Shelf1", "enquanto ela estiver na linha")
+	t.eq(Rules.Closed(one, snap({ Trophies = TrophyRules.Encode({ Broa = 1 }) })), nil, "faltando item, não")
+	t.eq(Rules.Closed(farm, full), nil, "os outros prêmios já dizem sozinhos que ficaram prontos")
+	t.eq(Rules.Closed(nil, full), nil, "sem linha")
+	t.eq(Rules.Closed(one, nil), nil, "nem sem o State")
 	for _, each in Rules.All(snap({ Trophies = false }), pace(), NOW) do
 		t.check(string.sub(each.Id, 1, 5) ~= "Shelf", "sem a lista da estante, ela não aparece")
 	end
@@ -235,6 +245,13 @@ return function(t)
 	Rules.Pick({ prize("B", 40) }, memory, 0)
 	t.eq(Rules.Pick({ prize("A", 0, true), prize("B", 38) }, memory, 2).Id, "B", "nem o pronto fura os " .. C.Hold .. " s")
 	t.check(C.Hold >= 12, "o combinado: segura pelo menos 12 s")
+	-- tocou nele: fica na linha até a pessoa chegar, mesmo com outro na frente e mesmo que demore
+	memory = {}
+	Rules.Pick({ prize("A", 25, true), prize("B", 400) }, memory, 0)
+	t.eq(Rules.Pick({ prize("A", 25, true), prize("B", 0, true) }, memory, C.Stay * 4, "A").Id, "A", "o que ela foi buscar não dá a vez no meio do caminho")
+	t.eq(Rules.Pick({ prize("A", 25, true), prize("B", 0, true) }, memory, C.Stay * 4 + 1).Id, "A", "chegou: ainda fica um pouco")
+	t.eq(Rules.Pick({ prize("A", 25, true), prize("B", 0, true) }, memory, C.Stay * 5 + 1).Id, "B", "e aí dá a vez")
+	t.eq(Rules.Pick({ prize("B", 0, true) }, memory, C.Stay * 5 + 2, "A").Id, "B", "pegou: o que ela foi buscar saiu da lista")
 
 	t.eq(Rules.Fill({ Have = 3, Need = 4 }), 0.75, "a barra")
 	t.eq(Rules.Fill({ Have = 9, Need = 4 }), 1, "nunca passa do fim")
@@ -253,10 +270,17 @@ return function(t)
 	use(Rules.All(snap({ Missions = missions({ mission("Caixas", 3, 0), mission("Vitrine", 2, 1), mission("Dinheiro", 99999, 0) }), Weapons = own, Blueprints = { PeDeCabra = true } }), pace(), NOW))
 	use(Rules.All(snap({ Missions = missions({ mission("Fuga", 1, 0), mission("Melhorar", 1, 0), mission("Dinheiro", 240, 240) }, "ready"), Wallet = 1e6, Weapons = own }), pace(), NOW))
 	use(Rules.All(snap({ Farm = 9, House = 3, Treadmill = { Tier = 4, Level = 0, Bar = 0 }, Vault = 9e7, Trophies = TrophyRules.Encode(items) }), pace(), NOW))
+	for zone = 1, #Config.Trophies.Prize do
+		local done = {}
+		for _, trophy in TrophyRules.Zone(zone) do
+			done[trophy.Item] = 1
+		end
+		use({ Rules.Closed({ Id = "Shelf" .. zone, Icon = "vitrine", What = { "NEXT_SHELF_" .. zone }, Need = 8 }, snap({ Trophies = TrophyRules.Encode(done) })) })
+	end
 	for _, kind in Config.Malas.Order do
 		use({ Rules.Mala({ Slot = 1, Kind = kind, Ready = NOW + 5000 }, NOW), Rules.Mala({ Slot = 1, Kind = kind, Ready = NOW - 5 }, NOW) })
 	end
-	local GOES = { Base = true, Vault = true, Bench = true, JunkShop = true, Missions = true }
+	local GOES = { Base = true, Vault = true, Bench = true, Shelf = true, JunkShop = true, Missions = true }
 	for _, lang in { "pt", "en" } do
 		local words = Strings[lang]
 		for _, each in shown do

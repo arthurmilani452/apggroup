@@ -12,6 +12,7 @@
 	vão deitados no alto (sobra largura e os recados do meio ficam embaixo deles), as armas sobem para cima do direcional e do pulo, e o dinheiro
 	fica em cima das armas.
 	  HudLayout.Prize(tela)  -> a linha do próximo prêmio (NextPrize), no lugar da velocidade: em cima do dinheiro, e pode ser mais comprida que ele
+	  HudLayout.PrizeTap(tela) -> onde se toca nela quando o prêmio está pronto: no toque, um pouco maior que ela, para o dedo acertar
 	  HudLayout.Attack(tela) -> o quadrado do botão de atacar (só no toque), em cima do pulo do Roblox
 	  HudLayout.Race(tela)   -> o cartão da corrida (o último minuto): no toque, na ponta direita da faixa da barra do Roblox (o lugar do relógio do
 	                            canto, que sai); no computador, embaixo à direita, em cima dos botões da fuga (o alto é da lista de jogadores)
@@ -116,6 +117,12 @@ function HudLayout.Prize(s: Screen): Rect
 	local Z, P = if s.Touch then L.Touch else L, if s.Touch then Config.UI.NextPrize.Touch else Config.UI.NextPrize
 	local stats, k = HudLayout.Of(s).Stats, s.Scale
 	return rect(stats.X, stats.Y + (Z.StatsH - Z.MoneyH - P.Up - P.H) * k, (Z.Bag + P.Gap + P.Max + 4 + P.Go) * k, P.H * k)
+end
+
+function HudLayout.PrizeTap(s: Screen): Rect
+	local tap = (if s.Touch then Config.UI.NextPrize.Touch else Config.UI.NextPrize).Tap
+	local at, k = HudLayout.Prize(s), s.Scale
+	return rect(at.X, at.Y - tap[1] * k, at.W, at.H + (tap[1] + tap[2]) * k)
 end
 
 function HudLayout.Attack(s: Screen): Rect

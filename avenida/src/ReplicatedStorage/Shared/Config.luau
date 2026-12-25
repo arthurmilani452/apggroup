@@ -4600,11 +4600,12 @@ Config.NextPrize = {
 }
 -- as medidas dela, em pixels de referência (Touch: no celular). Ela fica no lugar da velocidade: Up = a folga até o dinheiro; H = a altura toda; Icon = o
 -- desenho; Gap = dele até o texto; Text = a altura da letra (a do dinheiro é bem maior); Bar = a grossura da barra; Max = o texto mais comprido (passou
--- disso, a letra encolhe) e Min = a barra mais curta; Go = a bolinha de tocar. Flip (s) = o virar da plaquinha; Fill = a barra andando; Sweep = a luz que
--- passa na barra cheia; Speed = depois de mudar, a velocidade fica à mostra por tanto tempo (s); Look = de quanto em quanto ela olha a tela (s)
+-- disso, a letra encolhe) e Min = a barra mais curta; Go = a bolinha de tocar; Tap = quanto o toque passa dela, para cima e para baixo (44 px no celular).
+-- Flip (s) = o virar da plaquinha; Fill = a barra andando; Sweep = a luz que passa na barra cheia; Speed = depois de mudar, a velocidade fica à mostra
+-- por tanto tempo (s); Look = de quanto em quanto ela olha a tela (s)
 Config.UI.NextPrize = {
-	Up = 4, H = 42, Icon = 44, Gap = 4, Text = 22, Bar = 20, Max = 288, Min = 140, Go = 28, -- Max: até o cinto com as sete armas
-	Touch = { Up = 3, H = 42, Icon = 42, Gap = 4, Text = 24, Bar = 20, Max = 330, Min = 130, Go = 30 },
+	Up = 4, H = 42, Icon = 44, Gap = 4, Text = 22, Bar = 20, Max = 288, Min = 140, Go = 28, Tap = { 0, 0 }, -- Max: até o cinto com as sete armas
+	Touch = { Up = 3, H = 42, Icon = 42, Gap = 4, Text = 24, Bar = 20, Max = 330, Min = 130, Go = 30, Tap = { 26, 12 } },
 	Flip = 0.25, Fill = 0.45, Sweep = 0.6, Speed = 4, Look = 0.15,
 }
 

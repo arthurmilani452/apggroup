@@ -46,6 +46,8 @@ local ok, err = pcall(function()
 	local anchors, built = folder("Anchors", plot), folder("Built", plot)
 	part("Spawn", Vector3.new(0, 1, 20), anchors) part("Door", Vector3.new(0, 1, 5), anchors) part("Vault", Vector3.new(10, 1, 0), anchors)
 	local vault = part("Vault", Vector3.new(10, 201, 0), built)
+	local estante = folder("Shelf", built)
+	part("Anchor", Vector3.new(-20, 201, -10), estante)
 	local old = Workspace:FindFirstChild("Homes")
 	if old then old.Parent = nil end
 	local homes = folder("Homes", Workspace)
@@ -233,9 +235,15 @@ local ok, err = pcall(function()
 	r.vault = { say(), line().Tap.Visible }
 	press[line().Tap]()
 	table.insert(r.vault, C.Route.Marked())
+	N.Stay = 0.5
+	task.wait(2.2)
+	r.going = { say() } -- ela está indo: o prêmio não sai da linha, por mais que demore
 	C.Route.Mark(nil)
 	step:Fire(1 / 60)
 	table.insert(r.vault, Workspace:FindFirstChild("AvenidaNextFX") == nil) -- tirou a rota: as setas também saem
+	task.wait(2)
+	table.insert(r.going, say()) -- desistiu: dá a vez
+	N.Stay = 30
 	state(start({ Wallet = 560 }))
 	task.wait(1.6)
 	r.buy = { say() }
@@ -255,6 +263,33 @@ local ok, err = pcall(function()
 	table.insert(r.mission, tabs ~= nil and not line().Visible)
 	C.Panel.CloseCurrent()
 	task.wait(M.CloseTime + 0.4)
+	-- a prateleira: falta um item; a entrega que a fecha enche a barra, e o toque leva à estante
+	local most, last = {}, nil
+	for _, trophy in TrophyRules.Zone(1) do most[trophy.Item] = 1 last = trophy.Item end
+	most[last] = nil
+	state(start({ Wallet = 0, Trophies = TrophyRules.Encode(most) }))
+	task.wait(1.8)
+	r.shelf = { say() }
+	most[last] = 1
+	state(start({ Wallet = 0, Trophies = TrophyRules.Encode(most) }))
+	task.wait(1.2)
+	table.insert(r.shelf, say())
+	table.insert(r.shelf, math.floor(fill() * 100 + 0.5))
+	r.finger = (U.Touch.H + line().Tap.Size.Y.Offset) * C.Kit.currentScale()
+	press[line().Tap]()
+	table.insert(r.shelf, C.Route.Marked())
+	root.CFrame = HOME
+	step:Fire(1 / 60)
+	player:SetAttribute("HomeIn", 1)
+	root.CFrame = INSIDE
+	step:Fire(1 / 60)
+	fx = Workspace:FindFirstChild("AvenidaNextFX")
+	table.insert(r.shelf, fx ~= nil and fx.Pin.Enabled and fx.Pin.Adornee.Parent.Parent.Name)
+	root.CFrame = CFrame.new(-20, 201, -10)
+	step:Fire(1 / 60)
+	table.insert(r.shelf, Workspace:FindFirstChild("AvenidaNextFX") == nil)
+	player:SetAttribute("HomeIn", nil)
+	root.CFrame = STREET
 
 	---------------------------------------------------------------------
 	-- 5) um prêmio de outra parte do jogo, o que quebra e "menos movimento"
@@ -388,6 +423,10 @@ def check(result):
     row(get("vault") == ["PEGUE NO COFRE: MÁQUINA 3", True, "Base", True], f"o resto está no cofre: manda pegar, e o X da rota cancela ({get('vault')})")
     row(get("buy") == ["PRONTO! MÁQUINA 3", "Base", "Base"], f"deu para comprar: na rua traça a rota, em casa abre a Base ({get('buy')})")
     row(get("mission") == ["PRONTO! MISSÃO +$480", True], f"missão pronta: o toque abre o celular ({get('mission')})")
+    going = get("going") or ["", ""]
+    row(going[0] == "PEGUE NO COFRE: MÁQUINA 3" and going[1] and going[1] != going[0], f"enquanto a pessoa vai buscar, o prêmio fica na linha; se ela desiste, dá a vez ({going})")
+    row(get("shelf") == ["FALTA 1: TROFÉU DO BAIRRO", "PRONTO! TROFÉU DO BAIRRO", 100, "Base", "Shelf", True], f"a prateleira fechou: PRONTO!, barra cheia, e o toque leva até a estante ({get('shelf')})")
+    row((get("finger") or 0) >= 44, f"no celular o dedo tem {get('finger')} px de altura para acertar")
     row(get("source") == ["MISSÃO: QUIOSQUE", True, True], f"um prêmio de fora entra pela NextPrize.Source, e um que quebra não derruba a linha ({get('source')})")
     row((get("calm") or ["", 0])[1] == 1, f"menos movimento: troca sem virar ({get('calm')})")
     row(get("english") == "$300 TO GO: MACHINE 3", f"em inglês ({get('english')})")
