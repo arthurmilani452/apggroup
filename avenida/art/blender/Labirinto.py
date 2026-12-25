@@ -84,23 +84,23 @@ def junta(m, rotulo, cor, faces, normais=None):
 
 
 # ------------------------------------------------------------------------------------------------- a folhagem
-def tufos(m, pontos, normais, tris, sobe=0.2, afunda=0.17, seed=0, claro=None, chao=None, torto=0.12, vale=None, simples=(), pula=(), tons=None, meia=0.4):
-    """A folhagem em cima de uma malha simples (pontos, normais para fora, triângulos): cada ponto vira uma bolota que sobe `sobe` e cada
-    triângulo vira o vale entre três delas, `afunda` para dentro. claro(p, n): de 0 (sombra) a 2 (sol), o tom da bolota; embaixo de uma parte delas
-    (meia) fica uma meia-lua um tom mais escura: em todas, parecia escama. vale(k): o vale k não entorta (a emenda das pontas). simples: as bolotas de um andar só (as do chão e as pequenas).
-    Devolve [(pico, normal, tom)], para pendurar as folhinhas."""
+def tufos(m, pontos, normais, tris, sobe=0.2, afunda=0.17, seed=0, claro=None, chao=None, torto=0.12, simples=(), pula=(), tons=None, macio=0.62):
+    """A folhagem miúda em cima de uma malha simples (pontos, normais para fora, triângulos), a dos bichos e dos pompons: cada ponto vira uma
+    bolota que sobe `sobe` e cada triângulo vira o vale entre três delas, `afunda` para dentro. claro(p, n): de 0 (sombra) a 2 (sol), o tom da
+    bolota. macio: quanto a sombra passa lisa de uma bolota para a outra (0: cada uma com a sua, e o vale vira quina). simples: as bolotas de um
+    andar só. Devolve [(pico, normal, tom)], para pendurar as folhinhas."""
     rng = random.Random(seed)
     claro = claro or (lambda p, n: 1.0 + 0.9 * n.y)
     P, N = [Vector(p) for p in pontos], [Vector(n).normalized() for n in normais]
-    vales = []
-    for k, tri in enumerate(tris):
+    vales, liso = [], []
+    for tri in tris:
         c, n = sum((P[i] for i in tri), Vector()) / 3, sum((N[i] for i in tri), Vector()).normalized()
-        reto = vale is not None and vale(k)
-        lado = Vector([rng.uniform(-1, 1) for _ in range(3)]) * (0.0 if reto else torto)
-        v = c + (lado - n * lado.dot(n)) - n * (afunda * (1.0 if reto else rng.uniform(0.7, 1.3)))
+        lado = Vector([rng.uniform(-1, 1) for _ in range(3)]) * torto
+        v = c + (lado - n * lado.dot(n)) - n * (afunda * rng.uniform(0.7, 1.3))
         if chao is not None:
             v.y = max(v.y, chao)
         vales.append(v)
+        liso.append(n)
     lados = {}
     for k, tri in enumerate(tris):
         for a, b in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])):
@@ -121,39 +121,127 @@ def tufos(m, pontos, normais, tris, sobe=0.2, afunda=0.17, seed=0, claro=None, c
         tom = claro(P[a], n) + rng.uniform(-0.42, 0.42)
         tom = 0 if tom < 0.6 else (1 if tom < 1.5 else 2)
         picos.append((pico, n, tom))
-        cima = Vector((0, 1, 0)) - n * n.y  # para onde é "em cima" nesta parede
-        cima = cima.normalized() if cima.length > 0.35 else None
 
         def fora(p, quanto):
             d = p - P[a]
             d -= n * d.dot(n)
             return (n * (1 - quanto) + d.normalized() * quanto).normalized() if d.length > 1e-6 else n
 
+        def beira(k):
+            return (fora(vales[k], 0.62) * (1 - macio) + liso[k] * macio).normalized()
+
         meio = {k: P[a] + (vales[k] - P[a]) * 0.62 + n * ((alto - (vales[k] - P[a]).dot(n)) * 0.55) for par in pares for k in par}
 
-        def poe(t, pts, ns):
-            if (pts[1] - pts[0]).cross(pts[2] - pts[0]).length < 1e-5:
+        def poe(pts, ns):
+            cruz = (pts[1] - pts[0]).cross(pts[2] - pts[0])
+            if cruz.length < 1e-5:
                 return
-            if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(n) < 0:
+            if cruz.dot(n) < 0:
                 pts, ns = pts[::-1], ns[::-1]
-            faces[t].append(pts)
-            normas[t].append(ns)
+            faces[tom].append(pts)
+            normas[tom].append(ns)
 
-        sombra = rng.random() < meia
         for f, g in pares:
             if baixa:
-                poe(tom, [pico, vales[f], vales[g]], [n, fora(vales[f], 0.62), fora(vales[g], 0.62)])
+                poe([pico, vales[f], vales[g]], [n, beira(f), beira(g)])
                 continue
-            poe(tom, [pico, meio[f], meio[g]], [n, fora(meio[f], 0.4), fora(meio[g], 0.4)])
-            d = ((vales[f] + vales[g]) / 2 - P[a]).normalized()
-            t = max(0, tom - 1) if sombra and cima is not None and d.dot(cima) < -0.55 else tom
-            poe(t, [meio[f], vales[f], vales[g]], [fora(meio[f], 0.4), fora(vales[f], 0.66), fora(vales[g], 0.66)])
-            poe(t, [meio[f], vales[g], meio[g]], [fora(meio[f], 0.4), fora(vales[g], 0.66), fora(meio[g], 0.4)])
+            poe([pico, meio[f], meio[g]], [n, fora(meio[f], 0.4), fora(meio[g], 0.4)])
+            poe([meio[f], vales[f], vales[g]], [fora(meio[f], 0.4), beira(f), beira(g)])
+            poe([meio[f], vales[g], meio[g]], [fora(meio[f], 0.4), beira(g), fora(meio[g], 0.4)])
     for tom, lista in faces.items():
         if lista:
             rotulo, cor = tons[tom] if tons else (TONS[tom], FOLHA[TONS[tom]])
             junta(m, rotulo, cor, lista, normas[tom])
     return picos
+
+
+class Bola:
+    """Uma bolota da folhagem: uma esfera de verdade (centro, raio), virada para n; tom: 0 (sombra) a 2 (sol)."""
+
+    def __init__(self, centro, n, raio, tom, grande=True):
+        self.c, self.n, self.r, self.tom, self.grande = Vector(centro), Vector(n).normalized(), raio, tom, grande
+
+    @property
+    def pico(self):
+        return self.c + self.n * self.r
+
+    def tapa(self, q):
+        """Se o ponto q está debaixo desta bolota (só vale a metade da frente dela: a de trás não é desenhada)."""
+        d = q - self.c
+        return d.dot(self.n) > 0.1 * self.r and d.length < self.r * 0.985
+
+
+def bolas(m, lista, dentro, outras=(), lados=6):
+    """A folhagem como as copas das árvores do jogo: cada bolota é um pedaço de esfera, de sombra lisa, que vai do pico até onde entra numa vizinha
+    ou no miolo (dentro(p): o ponto está escondido). Onde uma passa na frente da outra o contorno sai redondo sozinho. outras: as que não são
+    desenhadas, mas contam (a emenda). Devolve [(pico, normal, tom)], para as folhinhas."""
+    faces, normas = {0: [], 1: [], 2: []}, {0: [], 1: [], 2: []}
+    todas = list(lista) + list(outras)
+    for b in lista:
+        perto = [o for o in todas if o is not b and (o.c - b.c).length < o.r + b.r]
+        eixo = Vector((0, 1, 0)) if abs(b.n.y) < 0.9 else Vector((1, 0, 0))
+        u = (eixo - b.n * eixo.dot(b.n)).normalized()
+        v = b.n.cross(u)
+
+        def em(fi, t):
+            return b.n * math.cos(fi) + (u * math.cos(t) + v * math.sin(t)) * math.sin(fi)
+
+        def beira(t):
+            """Até que ângulo do pico a bolota aparece neste rumo (e mais um tiquinho, para entrar na vizinha)."""
+            fi = 0.3
+            while fi < 2.2:
+                q = b.c + em(fi, t) * b.r
+                if q.y < -0.05 or dentro(q) or any(o.tapa(q) for o in perto):
+                    break
+                fi += 0.06
+            return fi + 0.05
+
+        n2 = lados * 2 if b.grande else 7
+        gira = (b.c.x * 1.7 + b.c.y * 2.3 + b.c.z) % 1.0
+        rumo = [gira + 2 * math.pi * k / n2 for k in range(n2)]
+        fim = [beira(t) for t in rumo]
+        pico = (b.pico, b.n)
+        ponto = lambda fi, t: (b.c + em(fi, t) * b.r, em(fi, t))
+        roda = [ponto(f, t) for f, t in zip(fim, rumo)]
+        tris = []
+        if not b.grande:
+            tris = [(pico, roda[k], roda[(k + 1) % n2]) for k in range(n2)]
+        else:
+            meio = [ponto(0.5 * (fim[2 * k] + 0.5 * (fim[2 * k - 1] + fim[2 * k + 1])) * 0.52 + 0.24 * fim[2 * k], rumo[2 * k]) for k in range(lados)]
+            for k in range(lados):
+                j = (k + 1) % lados
+                a, c, d = roda[2 * k], roda[2 * k + 1], roda[(2 * k + 2) % n2]
+                tris += [(pico, meio[k], meio[j]), (meio[k], a, c), (meio[k], c, meio[j]), (meio[j], c, d)]
+        for tri in tris:
+            pts, ns = [q[0] for q in tri], [q[1] for q in tri]
+            cruz = (pts[1] - pts[0]).cross(pts[2] - pts[0])
+            if cruz.length < 1e-5:
+                continue
+            if cruz.dot(ns[0] + ns[1] + ns[2]) < 0:
+                pts, ns = pts[::-1], ns[::-1]
+            faces[b.tom].append(pts)
+            normas[b.tom].append(ns)
+    for tom, tudo in faces.items():
+        if tudo:
+            junta(m, TONS[tom], FOLHA[TONS[tom]], tudo, normas[tom])
+    return [(b.pico, b.n, b.tom) for b in lista if b.grande]
+
+
+def espalha(rng, sorteia, quantas, longe, ja=(), tentos=60):
+    """Espalha `quantas` coisas na superfície sem amontoar: a cada vez, das `tentos` sorteadas, fica a mais longe das que já estão lá (melhor
+    candidata). sorteia() -> (ponto, resto); longe(p, resto, q, resto_q): a folga entre duas."""
+    postas = list(ja)
+    novas = []
+    for _ in range(quantas):
+        melhor, folga = None, -1e9
+        for _ in range(tentos):
+            c = sorteia()
+            f = min((longe(c, q) for q in postas), default=1e9)
+            if f > folga:
+                melhor, folga = c, f
+        postas.append(melhor)
+        novas.append(melhor)
+    return novas
 
 
 def raminho(m, tom, onde, normal, tam, rng, folhas=3, abre=0.5):
@@ -204,55 +292,111 @@ def secao(s):
     return MEIA, 0.0, 1.0, 0.0
 
 
-FILAS = 8  # par: assim o encaixe das pontas é o mesmo com a peça virada de costas
-_borda = random.Random(17)
-BORDA = [(_borda.uniform(-0.45, 0.2), _borda.uniform(-0.02, 0.02)) for _ in range(FILAS)]  # o torto da última bolota de cada fila (dx, ds)
+VOLTA = 12.55  # o comprimento da volta da seção (studs), para medir distância na superfície aberta
+# As bolotas em cima da emenda de dois trechos: (s, raio). Só a ponta +X de cada peça as desenha; a outra ponta já deixa o lugar delas
+EMENDA = ((0.07, 1.6), (0.25, 1.75), (0.43, 1.45), (0.6, 1.5), (0.78, 1.7), (0.94, 1.65))
+SALTA = 0.42  # quanto o pico de uma bolota grande passa da superfície
 
 
-def sebe(m, passos, seed, colunas=5, raminhos=21):
-    """A cerca de `passos` passos da grade no X, aberta nas pontas: as bolotas de uma ponta entram no vão das do trecho vizinho, e o torto das
-    que tocam a emenda é o mesmo em todo trecho (e o mesmo ao contrário, na outra ponta: a peça serve virada de costas)."""
+def _tom(y, ny, sorte, grande=True):
+    t = 0.62 + 0.16 * y + 0.5 * max(0.0, ny) + sorte - (0.0 if grande else 0.7)
+    return 0 if t < 0.62 else (1 if t < 1.5 else 2)
+
+
+def sebe(m, passos, seed, grandes=17, miudas=18, raminhos=15):
+    """A cerca de `passos` passos da grade no X, aberta nas pontas: um miolo escuro e as bolotas por cima, as grandes na frente e as miúdas, mais
+    escuras, no vão entre elas."""
     rng = random.Random(seed * 7 + 3)
-    comp, nc = PASSO * passos, colunas * passos
-    dx = comp / nc
-    pontos, normais, tris = [], [], []
-    larg = nc + 2  # uma bolota a mais de cada lado, que não é desenhada: só dá o vale da emenda
-    for r in range(-1, FILAS + 1):
-        for c in range(-1, nc + 1):
-            jx, js = 0.0, 0.0
-            if 0 <= r < FILAS:
-                if c in (-1, nc - 1):
-                    jx, js = BORDA[r]
-                elif c in (0, nc):
-                    jx, js = -BORDA[FILAS - 1 - r][0], -BORDA[FILAS - 1 - r][1]
-                else:
-                    jx, js = rng.uniform(-0.72, 0.72), rng.uniform(-0.036, 0.036)
-            z, y, nz, ny = secao((r + 0.5) / FILAS + js)
-            if r < 0 or r == FILAS:
-                y -= 1.2
-            pontos.append((-comp / 2 + dx * (c + (0.25 if r % 2 == 0 else 0.75)) + jx, y, z))
-            normais.append((0, ny, nz))
-    for r in range(FILAS + 1):
-        for c in range(larg - 1):
-            a, b, d, e = r * larg + c, r * larg + c + 1, (r + 1) * larg + c, (r + 1) * larg + c + 1
-            par = (r - 1) % 2 == 0  # a fila de baixo é a que começa mais à esquerda
-            tris += [(a, b, d), (b, e, d)] if par else [(a, e, d), (a, b, e)]
-    fora, pe = set(), set()
-    for i in range(len(pontos)):
-        r, c = i // larg - 1, i % larg - 1
-        if r < 0 or r == FILAS or c < 0 or c == nc:
-            fora.add(i)
-        elif r in (0, FILAS - 1) or (r not in (3, 4) and rng.random() < 0.3):
-            pe.add(i)
-    emenda = {k for k, t in enumerate(tris) if any(i in fora for i in t)}
+    comp = PASSO * passos
 
-    def claro(p, n):
-        return 0.5 + 0.17 * p.y + 0.55 * max(0.0, n.y)
+    def posta(x, sv, raio, grande=True, sorte=0.0):
+        z, y, nz, ny = secao(sv)
+        n = Vector((0, ny, nz))
+        raio = min(raio, 1.5) if ny > 0.55 else raio  # em cima ela é mais estreita: não vira cogumelo
+        return Bola(Vector((x, y, z)) + n * ((SALTA if grande else 0.12) - raio), n, raio, _tom(y, ny, sorte, grande), grande)
 
-    picos = tufos(m, pontos, normais, [t if _normal(pontos, t).dot(Vector(normais[t[0]])) > 0 else t[::-1] for t in tris], 0.25, 0.2, seed, claro,
-                  0.0, 0.16, lambda k: k in emenda, simples=pe, pula=fora)
+    def longe(a, b):
+        return math.hypot(a[0] - b[0], (a[1] - b[1]) * VOLTA) - 0.6 * (a[2] + b[2])
+
+    meu = [(comp / 2, sv, r) for sv, r in EMENDA]
+    dele = [(-comp / 2, sv, r) for sv, r in EMENDA]
+    g = espalha(rng, lambda: (rng.uniform(-comp / 2 + 0.9, comp / 2 - 0.9), rng.uniform(0.05, 0.95), rng.uniform(1.5, 1.85)), grandes * passos - len(EMENDA), longe, meu + dele)
+    p = espalha(rng, lambda: (rng.uniform(-comp / 2 + 0.3, comp / 2 - 0.3), rng.uniform(0.03, 0.97), rng.uniform(1.2, 1.4)), miudas * passos, longe, meu + dele + g)
+    lista = [posta(*q, True, rng.uniform(-0.22, 0.22)) for q in meu + g] + [posta(*q, False, rng.uniform(-0.2, 0.2)) for q in p]
+    picos = bolas(m, lista, lambda q: abs(q.x) <= comp / 2 and abs(q.z) < 0.66 and q.y < 5.0 - 0.5 * abs(q.z), [posta(*q) for q in dele])
+    # o miolo, que tapa as frestas
+    perfil = [(-0.72, 0.0), (-0.72, 4.5), (0.0, 5.15), (0.72, 4.5), (0.72, 0.0)]
+    faces = []
+    for (z0, y0), (z1, y1) in zip(perfil, perfil[1:]):
+        quad = [Vector((-comp / 2, y0, z0)), Vector((comp / 2, y0, z0)), Vector((comp / 2, y1, z1)), Vector((-comp / 2, y1, z1))]
+        fora = Vector((0, (y0 + y1) / 2 - 2.6, (z0 + z1) / 2))
+        faces.append(quad if (quad[1] - quad[0]).cross(quad[2] - quad[0]).dot(fora) > 0 else quad[::-1])
+    junta(m, "FolhaEscura", FOLHA["FolhaEscura"], faces)
     enfeita(m, picos, rng, raminhos * passos, 1.6)
-    return picos
+    return lista
+
+
+def tronco(m, caminho, raios, seed, grandes, miudas, copa=False, raio=(1.25, 1.5), claro=0.0, segmentos=6):
+    """A mesma folhagem em volta de um caminho (o pilar em pé, o arco): (as bolotas, os picos). copa: fecha a ponta de cima com uma bola redonda."""
+    rng = random.Random(seed * 13 + 5)
+    C = [Vector(p) for p in caminho]
+    soma = [0.0]
+    for p, q in zip(C, C[1:]):
+        soma.append(soma[-1] + (q - p).length)
+
+    def eixo(t):
+        """(ponto, direção, raio) a `t` studs do começo do caminho."""
+        t = max(0.0, min(soma[-1], t))
+        k = max(0, min(len(C) - 2, next((i for i in range(len(C) - 1) if soma[i + 1] >= t), len(C) - 2)))
+        f = (t - soma[k]) / (soma[k + 1] - soma[k])
+        return C[k].lerp(C[k + 1], f), (C[k + 1] - C[k]).normalized(), raios[k] + (raios[k + 1] - raios[k]) * f
+
+    def sorteia(grande):
+        def uma():
+            c, d, r = eixo(rng.uniform(0.0, soma[-1]))
+            u = Vector((0, 0, 1)) if abs(d.z) < 0.8 else Vector((1, 0, 0))
+            v = d.cross(u)
+            a = rng.uniform(0, 2 * math.pi)
+            n = u * math.cos(a) + v * math.sin(a)
+            return c + n * r, n, rng.uniform(*raio) * (1.0 if grande else 0.78)
+        return uma
+
+    def longe(a, b):
+        return (a[0] - b[0]).length - 0.55 * (a[2] + b[2])
+
+    ja = []
+    if copa:  # a bola do topo
+        ja = [(C[-1] + Vector((0, raios[-1] * 0.85, 0)), Vector((0, 1, 0)), raio[1])]
+    g = ja + espalha(rng, sorteia(True), grandes - len(ja), longe, ja)
+    p = espalha(rng, sorteia(False), miudas, longe, g)
+
+    def posta(ponto, n, r, grande):
+        y = ponto.y
+        t = 0.62 + (0.16 - claro) * y + 0.5 * max(0.0, n.y) + rng.uniform(-0.22, 0.22) - (0.0 if grande else 0.7)
+        return Bola(ponto + n * ((0.36 if grande else 0.1) - r), n, r, 0 if t < 0.62 else (1 if t < 1.5 else 2), grande)
+
+    def dentro(q):
+        for a, b, ra, rb in zip(C, C[1:], raios, raios[1:]):
+            f = max(0.0, min(1.0, (q - a).dot(b - a) / (b - a).length_squared))
+            if (q - a.lerp(b, f)).length < 0.6 * (ra + (rb - ra) * f):
+                return True
+        return False
+
+    lista = [posta(*q, True) for q in g] + [posta(*q, False) for q in p]
+    picos = bolas(m, lista, dentro)
+    m.tube("FolhaEscura", FOLHA["FolhaEscura"], C, [r * 0.7 for r in raios], segmentos, 1 if copa else 0)
+    return lista, picos
+
+
+def pele(lista, x, y, lado):
+    """(ponto, normal) da folhagem em (x, y), do lado de quem olha (-1 = -Z): onde uma flor pousa."""
+    ponto, normal = Vector((x, y, lado * 0.9)), Vector((0, 0, lado))
+    for b in lista:
+        sobra = b.r ** 2 - (x - b.c.x) ** 2 - (y - b.c.y) ** 2
+        if sobra > 0 and (b.c.z + lado * math.sqrt(sobra) - ponto.z) * lado > 0:
+            ponto = Vector((x, y, b.c.z + lado * math.sqrt(sobra)))
+            normal = (ponto - b.c).normalized()
+    return ponto, normal
 
 
 def enfeita(m, picos, rng, quantos, chao=0.0, tam=0.74, longe=1.9, cota=0.4):
@@ -306,11 +450,16 @@ def flor(m, cor, onde, normal, r, rotulo="Flor", dupla=False, gira=0.0, miolo=MI
 
 def cerca(nome, passos, seed, flores=(), amarela=()):
     m = Folhagem(nome, limit=LIMITES[nome], view=VIEW, sharp=lp.ORGANIC_ANGLE)
-    sebe(m, passos, seed)
+    lista = sebe(m, passos, seed)
+
+    def pousa(cor, lado, x, y, r, *resto, **kw):
+        onde, n = pele(lista, x, y, lado)
+        flor(m, cor, onde - n * 0.04, n + Vector((0, 0, lado * 0.5)), r, *resto, gira=x, **kw)
+
     for lado, x, y, cor in flores:
-        flor(m, cor, (x, y, lado * 1.3), (0.0, 0.15, lado), 0.34, gira=x)
+        pousa(cor, lado, x, y, 0.36)
     for lado, x, y, r in amarela:
-        flor(m, AMARELA, (x, y, lado * 1.3), (0.0, 0.15, lado), r, "FlorAmarela", gira=x, miolo=lp.rgb(240, 140, 40))
+        pousa(AMARELA, lado, x, y, r, "FlorAmarela", miolo=lp.rgb(240, 140, 40))
     m.pivot()
     return m
 
@@ -360,10 +509,10 @@ def tubao(m, caminho, raios, seed, colunas=6, dois=0.4, gira=0.0, fecha=(False, 
 def quina():
     """O pilar redondo das quinas e das pontas soltas: um palmo mais alto e mais gordo que a cerca, de copa redonda."""
     m = Folhagem("SebeQuina", limit=LIMITES["SebeQuina"], view=VIEW, sharp=lp.ORGANIC_ANGLE)
-    alturas = [(0.55, 1.4), (1.85, 1.46), (3.1, 1.46), (4.35, 1.44), (5.45, 1.24), (6.15, 0.72)]
-    picos = tubao(m, [(0, y, 0) for y, _ in alturas], [r for _, r in alturas], 31, 6, 0.7)
+    lista, picos = tronco(m, [(0, 0.0, 0), (0, 4.4, 0), (0, 5.25, 0)], [1.36, 1.38, 1.05], 31, 17, 12, True)
     enfeita(m, picos, random.Random(8), 9, 1.4, 0.7, 1.7, 0.45)
-    flor(m, ROSA, (-0.55, 3.9, -1.5), (-0.35, 0.1, -1), 0.34, gira=0.4)
+    onde, n = pele(lista, -0.5, 3.9, -1)
+    flor(m, ROSA, onde - n * 0.04, n, 0.36, gira=0.4)
     m.pivot()
     return m
 
@@ -372,19 +521,20 @@ def arco():
     """A entrada: dois pilares e o arco numa peça só, com as rosas subindo por um lado e descendo pelo outro."""
     m = Folhagem("SebeArco", limit=LIMITES["SebeArco"], view=(0.35, 0.12, -1.5), sharp=lp.ORGANIC_ANGLE)
     X, Y, B = 5.2, 7.0, 3.7  # o pilar, onde a curva começa e a altura dela
-    caminho = [(-X, y, 0) for y in (0.6, 1.95, 3.3, 4.65, 5.9)]
+    caminho = [(-X, y, 0) for y in (0.0, 1.95, 3.3, 4.65, 5.9)]
     n = 11
     caminho += [(-X * math.copysign(abs(math.cos(math.pi * k / n)) ** 0.9, math.cos(math.pi * k / n)), Y + B * math.sin(math.pi * k / n), 0) for k in range(n + 1)]
-    caminho += [(X, y, 0) for y in (5.9, 4.65, 3.3, 1.95, 0.6)]
+    caminho += [(X, y, 0) for y in (5.9, 4.65, 3.3, 1.95, 0.0)]
     raios = [1.42, 1.4, 1.36, 1.34, 1.36] + [1.4 + 0.16 * math.sin(math.pi * k / n) for k in range(n + 1)] + [1.36, 1.34, 1.36, 1.4, 1.42]
-    picos = tubao(m, caminho, raios, 41, 6, 0.24, math.pi / 6, (False, False), claro=lambda p, n: 0.62 + 0.1 * p.y + 0.5 * max(-0.3, n.y))
+    lista, picos = tronco(m, caminho[::2], raios[::2], 41, 46, 36, claro=0.08, segmentos=5)
     enfeita(m, picos, random.Random(4), 18, 1.4, 0.8, 2.1, 0.4)
     rng = random.Random(12)
     for lado in (-1, 1):  # as rosas em cachos, dos dois lados
         for x, y, r, cor in ((-5.8, 2.1, 0.62, ROSA), (-4.75, 3.0, 0.5, BRANCA), (-5.5, 5.2, 0.78, ROSA), (-5.0, 7.3, 0.6, BRANCA), (-4.3, 8.7, 0.9, ROSA),
                              (-2.9, 9.95, 0.62, BRANCA), (-1.5, 10.5, 0.9, ROSA), (0.1, 10.9, 0.62, BRANCA), (1.7, 10.4, 0.88, ROSA), (3.1, 9.8, 0.62, BRANCA),
                              (4.4, 8.6, 0.9, ROSA), (5.1, 7.2, 0.58, BRANCA), (5.6, 5.0, 0.78, ROSA), (4.7, 3.6, 0.5, BRANCA), (5.7, 2.2, 0.62, ROSA)):
-            flor(m, cor, (x * -lado, y, lado * 1.62), (rng.uniform(-0.3, 0.3), 0.18, lado), r, dupla=cor is ROSA, gira=x)
+            onde, n = pele(lista, x * -lado, y, lado)
+            flor(m, cor, onde - n * 0.05, n * 0.7 + Vector((rng.uniform(-0.3, 0.3), 0.18, lado)), r, dupla=cor is ROSA, gira=x)
     m.pivot()
     return m
 
@@ -727,7 +877,7 @@ def quepe():
 
 
 # o máximo de triângulos de cada peça como desenhada (juntas, até 9.000 no Roblox: a cota do contrato)
-LIMITES = {"SebeReta": 720, "SebeLonga": 1400, "SebeFalsa": 800, "SebeQuina": 640, "SebeArco": 2000, "PodaPombo": 1650, "PodaGato": 1650,
+LIMITES = {"SebeReta": 720, "SebeLonga": 1400, "SebeFalsa": 800, "SebeQuina": 640, "SebeArco": 2250, "PodaPombo": 1650, "PodaGato": 1650,
            "PodaCapivara": 1650,
            # fora da cota: uma de cada no mapa, ou o jardim da frente
            "MadameEstatua": 3800, "PlacaMadame": 950, "CaminhoNobre": 260, "CanteiroNobre": 1400, "QuepePerdido": 1000}

@@ -159,8 +159,18 @@ def _color(item):
     return int(_prop(item, "Color3uint8").text)
 
 
+_BUILT = {}
+
+
 def _workspace(tmp_path):
-    root = ET.parse(build.build(str(tmp_path / "m.rbxlx"))).getroot()
+    """O Workspace do lugar montado, lido de novo a cada chamada: cada teste mexe na cópia dele. Montar leva uns 8 s de processador e sai
+    sempre igual, então só a primeira chamada de cada processo monta (ou lê o arquivo de AVENIDA_MAPA, que a rodada inteira monta uma vez
+    no começo). Quem troca uma função ou um número do gerador (monkeypatch) chama o build.build direto, nunca esta."""
+    if "place" not in _BUILT:
+        ready = os.environ.get("AVENIDA_MAPA")
+        with open(ready or build.build(str(tmp_path / "m.rbxlx")), "rb") as f:
+            _BUILT["place"] = f.read()
+    root = ET.fromstring(_BUILT["place"])
     return next(i for i in root.findall("Item") if i.get("class") == "Workspace")
 
 
@@ -831,6 +841,8 @@ def _lamps(ws):
 
 
 def test_avenue_lamp_every_40_studs(tmp_path):
+    """Um poste a cada 40 studs de cada lado (com 2 de folga nas esquinas). O vão vai até 60 onde não cabe um poste: na boca de uma travessa, na
+    frente de uma lojinha (o poste riscava o nome dela para quem vem da praça: world.FOR_THE_NAMES) e na boca da praça do Banco."""
     ws = _workspace(tmp_path)
     barrier = _pos(_kids(_kids(ws)["Map"])["Barrier"])[0]
     lamps = [l for l in _lamps(ws) if X0 <= l[0] <= barrier and travessas.WALK0 < abs(l[1]) < travessas.SPLIT]
@@ -839,8 +851,10 @@ def test_avenue_lamp_every_40_studs(tmp_path):
         xs = sorted(l[0] for l in lamps if l[1] * side > 0)
         assert xs, side
         assert xs[0] - X0 <= 40 and barrier - xs[-1] <= 40, (side, xs[0], xs[-1])
-        gaps = [b - a for a, b in zip(xs, xs[1:])]
-        assert max(gaps) <= 40, (side, max(gaps))
+        free = [x for x, _ in travessas.mouths()] + [small_shops.center_x(sid) for sid, q in small_shops.SHOPS.items() if q["side"] == side]
+        free += [sum(travessas.BANK["gate"]) / 2] if side == travessas.BANK["side"] else []
+        for a, b in zip(xs, xs[1:]):
+            assert b - a <= (60 if any(a < x < b for x in free) else 42), (side, a, b)
     for x, z, m in lamps:
         assert any(i.get("class") == "PointLight" for i in _walk(m)), (x, z)
         pole = _kids(m)["Pole"]
@@ -1883,6 +1897,12 @@ def test_street_models_fit_hitbox(tmp_path):
 VIEW_RADIUS = 300  # R-A16: o que um jogador vê de uma vez (a avenida é comprida e tem névoa)
 # Os tetos do celular (R-A16d; os testes de cada família da parte E também usam estes): triângulos por vista e peças do lugar.
 VIEW_CAP, PART_CAP = 600000, 10000
+# O pacote de 25/12 (a avenida 320 studs mais comprida e mais larga, a zona 6 aberta com o Banco Cofrão, o trem, o labirinto, a roda-gigante, o beco e
+# as dez lojas por dentro) não mexe no teto da VISTA, que é o que o celular desenha a cada quadro: a pior continua abaixo dos 600.000. Sobem os dois
+# que só custam memória: o mapa todo de perto ao mesmo tempo (MAP_CAP; não acontece, a névoa e o raio cortam) e a malha guardada uma vez por
+# modelo (MESH_CAP). Uma malha do Roblox guarda de 70 a 170 bytes por triângulo (vértices repartidos ou não): 250.000 a mais são de 17 a 42 MB.
+# O que só existe de vez em quando (o Carnaval, os pórticos da corrida) fica no servidor até a hora (ModelNames.ServerOnly) e não pesa
+MAP_CAP, MESH_CAP = 1700000, 850000
 # Revisão final da parte E: a conta por vista olha do pior ponto, não só do centro de cada zona. A avenida inteira, de VIEW_STEP em
 # VIEW_STEP studs, no meio da pista e nas duas calçadas (VIEW_LANES: as pistas dos pedestres ficam em |z| 29), mais a praça e o meio de
 # cada terreno das bases. (Do centro da zona 1, x = 145, a vista dava 592.690; 10 studs a oeste, em x = 135, a base de 180 graus entra no
@@ -2058,7 +2078,8 @@ def test_swap_triangle_budget(tmp_path):
         até 500.000 (R-A16d dizia 400.000; as 7 máquinas de dinheiro e as 7 esteiras mais pesadas ao mesmo tempo somam 145.000, e só
         se as 7 bases tiverem as mais caras: a tela recebe só os modelos das bases que existem, ModelNames.ServerOnly); #91 leva a 540.000: as seis
         entradas guardam o nome em duas línguas (21.000 de letras) e a tela desenha uma só (seen_triangles). O pacote de 24/12 (cinco letreiros
-        em 3D, carro-forte, casas por dentro, estante, enfeites da rua) leva a 600.000: é memória guardada uma vez, não é desenho por quadro;
+        em 3D, carro-forte, casas por dentro, estante, enfeites da rua) levou a 600.000: é memória guardada uma vez, não é desenho por quadro. O de
+        25/12 leva (b) a 1.700.000 e (c) a 850.000 (MAP_CAP e MESH_CAP, com a conta ao lado deles);
     (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
     R-A16d (os tetos de agora): a malha guardada custa memória uma vez, não a cada quadro, e o Roblox simplifica sozinho as
     MeshParts de longe (LOD automático); o teste no celular do dono na próxima publicação decide, e os gráficos baixos
@@ -2076,8 +2097,8 @@ def test_swap_triangle_budget(tmp_path):
     numbers = _budget_numbers(ws)
     worst, inside, unique, outside = numbers["pior por zona"], numbers["dentro"], numbers["malha"], numbers["horizonte"]
     assert all(v[0] <= VIEW_CAP for v in worst.values()), numbers  # R-A16d, do pior ponto de cada vista
-    assert inside <= 1312000, numbers  # R-A16d e #91 (o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a))
-    assert unique <= 600000, numbers  # R-A16d, #91 e o pacote de 24/12
+    assert inside <= MAP_CAP, numbers  # o mapa todo de perto ao mesmo tempo, que não acontece: a vista é a conta (a)
+    assert unique <= MESH_CAP, numbers
     assert outside <= 250000, numbers
 
 

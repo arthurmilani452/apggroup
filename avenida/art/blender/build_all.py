@@ -93,7 +93,11 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o jardim da Madame, no Bairro Nobre: a cerca viva do labirinto, os bichos podados, a estátua e o caminho
            "Labirinto",
            # o beco da Cidade Neon: o que veste as paredes do Arcade, o gato do espetinho e o cavalete de piso molhado
-           "Beco"]
+           "Beco",
+           # a Joalheria e o Quiosque por dentro: o balcão que é a cara da loja, o piso, as paredes e o teto e a peça que gira
+           "SalaoJoalheria",
+           # as outras duas lojinhas do mesmo pincel da Sorveteria (SalasPincel.py): dentro de um relógio e o fliperama de 1989
+           "SalaRelojoaria", "SalaArcade"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

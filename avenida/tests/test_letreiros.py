@@ -18,8 +18,10 @@ sys.path.insert(0, os.path.join(AVENIDA, "builder"))
 
 import common  # noqa: E402
 import letreiros  # noqa: E402
+import placas as arcos  # noqa: E402
 import shops  # noqa: E402
 import trampolines  # noqa: E402
+import world  # noqa: E402
 import zipline  # noqa: E402
 from test_blender_models import rows  # noqa: E402
 
@@ -198,12 +200,20 @@ def test_robbery_scenes_stay_under_the_roof():
 
 
 def test_title_camera_flies_over_the_zone_arches():
-    """As entradas das zonas têm até 38,4 studs de altura: em cima da rua, a câmera da tela de título passa pelo menos 4 acima."""
+    """Em cima da rua, de um pilar ao outro, a câmera da tela de título passa pelo menos 4 acima do arco mais alto. Na rua de 48 os arcos cresceram
+    (placas.GROW) e o mais alto, o do Deserto, foi de 38,4 para uns 54,6 studs."""
+    stats = rows()
+    tops = {n: arcos.FLOOR + a.get("grow", arcos.GROW) * stats[a["model"]]["max"][1] for n, a in arcos.ARCHES.items()}
+    last = world.arch_x(max(n for n in arcos.ARCHES if n <= common.MAP["ActiveZones"])) + 8
+    assert 50 < max(tops.values()) < 56, tops
+    seen = 0
     for name, points in _flights().items():
         for a, b in zip(points, points[1:]):
             for x, y, z in _along(a, b):
-                if abs(z) <= 34 and 40 <= x <= 1055:
-                    assert y >= 42.4, (name, x, y, z)
+                if abs(z) <= arcos.HALF + 8 and 40 <= x <= last:
+                    seen += 1
+                    assert y >= max(tops.values()) + 4, (name, x, y, z)
+    assert seen > 100
 
 
 def test_name_is_whole_from_the_street(placas):
@@ -230,7 +240,7 @@ def test_name_is_whole_from_the_street(placas):
         front = -0.9 if "tone" in letreiros.LETREIROS[shop_id] else -0.6  # a cara reta da letra; a de tubo (Eletro Zap) tem a quina para a rua
 
         def shell(q):  # a fachada: a origem no chão da frente da loja
-            return cx + side * q[0], shops.FLOOR_TOP + q[1], side * (24 + q[2])
+            return cx + side * q[0], shops.FLOOR_TOP + q[1], side * (shops.EDGE + q[2])
 
         walls = [tree(g["bm"], shell) for g in fronts[f"Fachada{shop_id}"].groups.values() if "Pivot" not in g["labels"]]
         parts = {model.part_name(g): g["bm"] for g in model.groups.values() if "Pivot" not in g["labels"]}

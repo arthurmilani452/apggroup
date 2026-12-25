@@ -29,6 +29,7 @@ MODELS = {"TrioEletrico": (12000, 65), "GiganteLadrao": (1500, 11), "GigantePoli
           "MascaraPenas": (600, 8)}
 PLAZA_CAP = 18000  # um tema inteiro na praça: menos que o Natal (30.000), que é o mais pesado que o celular já aguentou ali
 BASE = 11  # o raio da base do chafariz: o palco não passa dela
+ROAD_HALF = 24  # a avenida, do meio até a guia
 _built = {}
 
 
@@ -298,23 +299,32 @@ def test_streamers_hug_the_garden_lamps(month, anchors):
     assert len(used) == 6
 
 
-def test_the_giants_have_room(month, anchors, ws):
-    """Os dois bonecos no gramado, um de cada lado e olhando para a avenida (+X): fora da calçada da avenida, dos caminhos das bases, do
-    disco de nascer e a 4 studs ou mais de tudo que já está no mapa."""
+def test_the_giants_have_room(month, ws):
+    """Os dois bonecos embaixo do arco da avenida, um de cada lado e olhando para quem chega (+X), na frente das costas dos painéis do
+    ranking. Ninguém tropeça neles: um stud ou mais de tudo que é sólido, fora da pista (e do corredor na beira dela), dos caminhos das
+    bases e longe do disco de nascer. E quem vem da avenida vê os dois: nada tampa a barriga nem a cabeça."""
     giants = [row for theme in month["Themes"] for row in theme["Scene"] if row[0].startswith("Gigante")]
     assert len(giants) == 2 and giants[0][3] == -giants[1][3]
     pads = [(_name(p), _pos(p)) for p in _walk(ws) if _name(p) == "SpawnLocation" or p.get("class") == "SpawnLocation"]
+    solid = [(tb._box(p), _name(p)) for p, pts in tb._blocking(ws) if max(q[1] for q in pts) > 1 and min(q[1] for q in pts) < 11]
     for name, x, y, z, turn, scale, wide, tall in giants:
         assert _front(turn) == pytest.approx((1, 0), abs=1e-6) and y == 0 and scale == 1
-        assert 45 < math.hypot(x, z) < 60, "no gramado, fora do piso da praça"
+        assert abs(z) - wide / 2 >= ROAD_HALF + 3, "a pista e três studs de calçada livres ao lado dele"
         for a in range(90, 271, 30):  # os caminhos das bases: do meio da praça para fora, com 10 de largura
             c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
             along, across = x * c + z * s, abs(-x * s + z * c)
             assert along < 0 or across > 5 + wide / 2, (name, a, across)
         for pad, (px, _, pz) in pads:
             assert math.hypot(px - x, pz - z) > 20, (name, pad)
-        d, who = min((math.hypot(ax - x, az - z), n) for n, ax, _, az, _ in anchors)
-        assert d >= 4, (name, who, d)
+        for (at, axes, half), who in solid:
+            for h in (1.2, 3, 5, 7, 9, 11):
+                d = [(x, h, z)[k] - at[k] for k in range(3)]
+                gap = math.sqrt(sum(max(0.0, abs(sum(d[k] * axis[k] for k in range(3))) - size) ** 2 for axis, size in zip(axes, half)))
+                assert gap >= wide / 2 + 1, (name, who, h, round(gap, 2), at)
+        for eye in ((80, 6, 0), (110, 6, 0), (110, 6, 12), (110, 6, -12), (160, 6, 0)):
+            for h in (3.5, 8.5):  # (um poste, com menos de 1 stud de largura, não esconde um boneco de 4)
+                hit = [who for box, who in solid if sorted(box[2])[1] >= 0.5 and tb._segment_hits_obb(eye, (x + wide / 2, h, z), *box)]
+                assert not hit, (name, eye, h, hit)
         assert abs(wide - 4) <= 1 and tall < rows()[name]["max"][1]
 
 

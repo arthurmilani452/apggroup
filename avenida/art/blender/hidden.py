@@ -28,6 +28,7 @@ STEP = 1e-3
 LIFT = 2e-3
 # rótulos que as âncoras deixam translúcidos (Alpha_<Rótulo>): dá para ver através
 SEE_THROUGH = {"Vidro", "Agua", "Jato", "Rede", "Holo", "Feixe", "Seta"}
+SEE_THROUGH |= {"Bulbo", "Bolha"}  # o trem do Deserto (builder/trem.py): a lâmpada, com o fio dentro, e a bolha do nariz do condutor
 
 # materiais que não escondem nada: o vidro e o campo de força deixam ver, e nenhum dos três segura a luz. A face encostada no globo
 # aceso de um poste não se vê, mas sem ela o sol passava e abria um risco claro no meio da sombra
@@ -51,6 +52,7 @@ FLOATS |= {"Bandeirinhas"}  # a rua de cada zona (RuaZonas.py): atravessa a aven
 FLOATS |= {"TremPalpebra", "TremTouca", "TremZ", "TremPorta", "TremTatu"}
 FLOATS |= {"TravaLendario"}  # a tranca da vitrine do Lendário: em cima do tampo, passando da beirada
 FLOATS |= {"RodaFrutas", "SiriRoda", "GuardaSolVoo"}  # a Roda das Frutas (RodaFrutas.py): no alto, no tablado e no ar
+FLOATS |= {"VivoJoalheria", "VivoQuiosque"}  # a bailarina em cima do porta-joias e o ventilador no teto de palha (SalaoJoalheria.py, SalaoQuiosque.py)
 FLOATS_PREFIX = ("Item", "Placa", "CasaDentro", "Cabine")
 # modelos em ladeira ou na beira da água (medido no mapa: o chão desce de 0,4 a 7 studs em volta): também se veem por baixo
 FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNeve2", "MontanhaPedra1", "Morro", "Vulcao"}
