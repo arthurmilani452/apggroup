@@ -560,6 +560,9 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 	if Registry.Race and Registry.Race.IsRacing(player) then
 		return false, nil -- na corrida (Game/Race) ninguém leva nada: todo roubo termina aqui, então isto fecha todos
 	end
+	if Registry.Wheel and Registry.Wheel.IsRiding(player) then
+		return false, "WHEEL_RIDING" -- nem sentado na roda-gigante, nem no ar de guarda-sol
+	end
 	-- sem a velocidade base o -25% seria aplicado em cima da velocidade já reduzida a cada passo do laço
 	if baseSpeed(character) == nil then
 		character:SetAttribute("BaseWalkSpeed", humanoid.WalkSpeed)

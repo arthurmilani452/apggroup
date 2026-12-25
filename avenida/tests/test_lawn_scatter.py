@@ -568,14 +568,14 @@ def test_lawn_scatter_gives_the_rng_back():
     lawn.reset()
 
 
-BARRIER_X = common.MAP["AvenueStartX"] + 5 * common.MAP["ZoneLength"]  # a barreira do fim da zona 5 (x = 1045, 14 de altura)
-BARRIER_CLEAR = 15.0  # nenhuma árvore do gramado a menos disso da barreira, do lado da zona 5
+BARRIER_X = common.MAP["AvenueStartX"] + 6 * common.MAP["ZoneLength"]  # a barreira do fim da zona 6 (x = 1485, 14 de altura)
+BARRIER_CLEAR = 15.0  # nenhuma árvore do gramado a menos disso da barreira, do lado da zona 6
 
 
 def test_lawn_trees_stay_off_the_barrier(mapa):
     """Revisão final da parte E: dois jogadores, um em cima do outro, subiam num tronco do gramado a 4 ou 5 studs da barreira (a de 14
-    de altura do fim da zona 5) e pulavam para a zona 6. Nenhuma árvore do gramado (nem a redonda trocada) fica do lado da zona 5 a
-    menos de BARRIER_CLEAR da barreira (x > 1030); tufo e toco podem (não colidem). O lawn.static_blocked guarda a regra para as árvores."""
+    de altura do fim da zona 5, então) e pulavam para a zona fechada. Nenhuma árvore do gramado (nem a redonda trocada) fica do lado da zona
+    aberta a menos de BARRIER_CLEAR da barreira (x > 1470); tufo e toco podem (não colidem). O lawn.static_blocked guarda a regra para as árvores."""
     ws, _, _, _ = mapa
     trees = [(n, xz) for _, n, xz, _, _ in _pieces(ws) if n in TREES] + [(n, (p[0], p[2])) for _, n, p in _replaced(ws)]
     assert trees

@@ -228,6 +228,25 @@ def test_plaza_lamps_mark_the_mouth(desenho):
         assert 39 < (lo[0] + hi[0]) / 2 < 41.5 and 27 < side * (lo[1] + hi[1]) / 2 < 29 and 1.0 < lo[2] < hi[2] < 5.0, (side, lo, hi)
 
 
+def test_builder_knows_where_the_lamps_are(desenho):
+    """O gerador acende os globos de noite, com uma poça de luz embaixo de cada um (0,05 acima do piso e da beirada, para não cintilar), e a colisão
+    das pilhas tem o lugar, a largura e a altura do desenho: ninguém fica em pé dentro do globo."""
+    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+    import cofrao
+    import swap
+
+    assert swap.NIGHT_BOARDS["CofraoPraca"] == "Lampada"
+    plaza, (wide, tall) = desenho["CofraoPraca"], cofrao.MARK_SIZE
+    for u, w in cofrao.MARKS:
+        lo, hi = _box([p for p in _verts(plaza, "Lampada") if math.hypot(p[0] - u, p[2] - w) < 3])
+        assert (lo[0] + hi[0]) / 2 == pytest.approx(u, abs=0.05) and (lo[2] + hi[2]) / 2 == pytest.approx(w, abs=0.05), (u, w, lo, hi)
+        assert hi[1] == pytest.approx(PLAZA + tall, abs=0.05), "até o topo do globo"
+        pile = max(math.hypot(p[0] - u, p[2] - w) for p in _verts(plaza) if math.hypot(p[0] - u, p[2] - w) < 3.5 and p[1] > PLAZA + 0.6)
+        assert pile == pytest.approx(wide / 2, abs=0.1), "a largura da pilha"
+    floor = [p[1] for p in _verts(plaza) if all(math.hypot(p[0] - u, p[2] - w) > wide / 2 + 0.1 for u, w in cofrao.MARKS)]  # tudo menos as pilhas
+    assert 0.05 <= PLAZA + cofrao.MARK_POOL["y"] - max(floor) <= 0.2, max(floor)
+
+
 def test_street_sewer_stays_clear(desenho):
     """O bueiro da rua (é do jogo) fica na ponta da praça: num círculo de 2,5 o piso é liso, com um dedo de folga para a tampa aparecer."""
     x, z, r = SEWER

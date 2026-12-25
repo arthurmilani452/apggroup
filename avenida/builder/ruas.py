@@ -13,7 +13,7 @@ balaustrada inteira):
   Bairro Nobre (5)  calçada de pedra clara com losango dourado, poste dourado de globo; canteiro no pé das palmeiras, dois varais de
                     luz e o vira-lata caramelo de ouro
   Financeiro (6)    calçada de pedra clara, poste de moeda com o braço de rabo de porco; o resto do bairro está no financeiro.py
-Nada muda na largura, na colisão da rua, nas faixas, nas portas, nas pistas dos pedestres nem no trânsito: o que sai sorteia o mesmo
+As medidas da rua (a pista, o meio-fio, as duas faixas da calçada e as travessas) estão no travessas.py. O que sai sorteia o mesmo
 (decor.skipped) e o que entra não sorteia, vem depois de tudo e fica fora da calçada (menos o orelhão, no lugar de um hidrante) e da
 boca das ruazinhas.
 

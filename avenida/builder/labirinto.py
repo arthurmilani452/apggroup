@@ -188,6 +188,12 @@ def _medida(deitado, i, j, quantos):
     return (*(no(i, j + meio) if deitado else no(i + meio, j)), quantos * PASSO + a + b)
 
 
+def _giro(deitado, i, j):
+    """O giro das peças de uma linha da grade: todas da mesma linha olham para o mesmo lado (as bolotas da emenda moram só na ponta +X de cada
+    peça), e uma linha sim, outra não, de costas, para o desenho não se repetir de um corredor para o outro."""
+    return (0 if deitado else 90) + 180 * ((i if deitado else j) % 2)
+
+
 def _caixa(deitado, comp):
     """(tamanho no X, no Z) de um trecho de cerca de comprimento `comp`."""
     return (comp, GROSSA) if deitado else (GROSSA, comp)
@@ -201,10 +207,10 @@ def cercas(pai):
         pecas = ["SebeLonga"] * (quantos // 2)
         if quantos % 2:
             pecas.insert(vez % (len(pecas) + 1), "SebeReta")
-        for n, modelo in enumerate(pecas):
+        for modelo in pecas:
             passos = 2 if modelo == "SebeLonga" else 1
             u, w = no(i, j + k + passos / 2) if deitado else no(i + k + passos / 2, j)
-            m = _peca(pai, "Sebe", modelo, u, w, (0 if deitado else 90) + 180 * ((vez + n) % 2))
+            m = _peca(pai, "Sebe", modelo, u, w, _giro(deitado, i, j))
             if primeira:
                 bu, bw, comp = _medida(deitado, i, j, quantos)
                 sx, sz = _caixa(deitado, comp)
@@ -221,7 +227,7 @@ def falsas(pai):
     do MazeRules (ele nem tenta passar, nem vê, nem bate através dela)."""
     for deitado, i, j, _ in trechos(FALSA):
         u, w = no(i, j + 0.5) if deitado else no(i + 0.5, j)
-        m = _peca(pai, "SebeFalsa", "SebeFalsa", u, w, 0 if deitado else 90)
+        m = _peca(pai, "SebeFalsa", "SebeFalsa", u, w, _giro(deitado, i, j))
         sx, sz = _caixa(deitado, PASSO)
         _bloco(m, "Hedge", u, w, 2.5, sx, 5.0, sz, FOLHA)
         for lado in (-1, 1):  # a flor amarela, dos dois lados

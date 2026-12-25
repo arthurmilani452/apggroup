@@ -191,9 +191,9 @@ function Combat.Knock(player: Player, by: string?)
 	task.delay(Config.Combat.KnockTime, getUp, player, character, serial)
 end
 
--- correndo com a capivara (Game/Race): não leva golpe nem bate
+-- correndo com a capivara (Game/Race) ou na roda-gigante (Game/Wheel): não leva golpe nem bate
 local function racing(player: any): boolean
-	return Registry.Race ~= nil and Registry.Race.IsRacing(player)
+	return (Registry.Race ~= nil and Registry.Race.IsRacing(player)) or (Registry.Wheel ~= nil and Registry.Wheel.IsRiding(player))
 end
 
 -- Tira fôlego de um jogador (attacker = nil: ambiente/segurança). Nocauteado ou protegido não toma dano.

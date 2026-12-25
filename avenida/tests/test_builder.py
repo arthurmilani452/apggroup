@@ -2,6 +2,7 @@ import base64
 import json
 import math
 import os
+import pickle
 import re
 import shutil
 import struct
@@ -159,8 +160,35 @@ def _color(item):
     return int(_prop(item, "Color3uint8").text)
 
 
+_BUILT = {}
+# o que a montagem deixa na memória e os testes consultam depois: sai e volta junto com o arquivo
+_LISTS = (("common", "ANCHORS"), ("common", "BOXES"), ("lawn", "PIECES"), ("lawn", "REPLACED"))
+
+
+def save_map(path):
+    """Monta a avenida em path e guarda ao lado (path + ".listas") o que a montagem deixou na memória: a rodada inteira usa os dois."""
+    build.build(path)
+    with open(path + ".listas", "wb") as f:
+        pickle.dump([list(getattr(sys.modules[module], name)) for module, name in _LISTS], f)
+
+
 def _workspace(tmp_path):
-    root = ET.parse(build.build(str(tmp_path / "m.rbxlx"))).getroot()
+    """O Workspace do lugar montado, lido de novo a cada chamada (cada teste mexe na cópia dele), com as listas do gerador como a montagem as
+    deixou. Montar leva uns 8 s de processador e sai sempre igual, então só a primeira chamada de cada processo monta (ou lê o AVENIDA_MAPA,
+    que a rodada inteira monta uma vez no começo, com save_map). Quem troca uma função ou um número do gerador (monkeypatch) chama o
+    build.build direto, nunca esta."""
+    if not _BUILT:
+        path = os.environ.get("AVENIDA_MAPA")
+        if not path:
+            path = str(tmp_path / "m.rbxlx")
+            save_map(path)
+        with open(path + ".listas", "rb") as f:
+            _BUILT["lists"] = pickle.load(f)
+        with open(path, "rb") as f:
+            _BUILT["place"] = f.read()
+    for (module, name), kept in zip(_LISTS, _BUILT["lists"]):
+        getattr(sys.modules[module], name)[:] = kept
+    root = ET.fromstring(_BUILT["place"])
     return next(i for i in root.findall("Item") if i.get("class") == "Workspace")
 
 
@@ -831,6 +859,8 @@ def _lamps(ws):
 
 
 def test_avenue_lamp_every_40_studs(tmp_path):
+    """Um poste a cada 40 studs de cada lado (com 2 de folga nas esquinas). O vão vai até 60 onde não cabe um poste: na boca de uma travessa, na
+    frente de uma lojinha (o poste riscava o nome dela para quem vem da praça: world.FOR_THE_NAMES) e na boca da praça do Banco."""
     ws = _workspace(tmp_path)
     barrier = _pos(_kids(_kids(ws)["Map"])["Barrier"])[0]
     lamps = [l for l in _lamps(ws) if X0 <= l[0] <= barrier and travessas.WALK0 < abs(l[1]) < travessas.SPLIT]
@@ -839,8 +869,10 @@ def test_avenue_lamp_every_40_studs(tmp_path):
         xs = sorted(l[0] for l in lamps if l[1] * side > 0)
         assert xs, side
         assert xs[0] - X0 <= 40 and barrier - xs[-1] <= 40, (side, xs[0], xs[-1])
-        gaps = [b - a for a, b in zip(xs, xs[1:])]
-        assert max(gaps) <= 40, (side, max(gaps))
+        free = [x for x, _ in travessas.mouths()] + [small_shops.center_x(sid) for sid, q in small_shops.SHOPS.items() if q["side"] == side]
+        free += [sum(travessas.BANK["gate"]) / 2] if side == travessas.BANK["side"] else []
+        for a, b in zip(xs, xs[1:]):
+            assert b - a <= (60 if any(a < x < b for x in free) else 42), (side, a, b)
     for x, z, m in lamps:
         assert any(i.get("class") == "PointLight" for i in _walk(m)), (x, z)
         pole = _kids(m)["Pole"]
