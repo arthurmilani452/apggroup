@@ -275,6 +275,7 @@ local ok, err = pcall(function()
 	r.offerTutorial = card()
 	player:SetAttribute("Tutorial", Config.Tutorial.Steps + 1)
 	r.offerHome = wait_(5)
+	local first = os.clock()
 	if card() then
 		r.offerWords = { offers.Offer.Say.Text, offers.Offer.What.Text, offers.Offer.Term.Text, number(face(offers.Offer.Buy)) }
 		press[offers.Offer.Buy]() task.wait()
@@ -286,10 +287,11 @@ local ok, err = pcall(function()
 	end
 	r.offerClosed = card()
 	r.offerNext = wait_(6)
+	r.offerNext[3] = math.floor((os.clock() - first) * 10) / 10 -- contado do primeiro cartão: a conferência também gasta tempo no meio
 	player:SetAttribute("Chased", true) task.wait(1)
 	r.offerChased = card()
 	-- o bilhete do amanhã na tela, e o respiro depois que ele sai (aqui, 4 s em vez de um minuto): a oferta espera
-	local note, apart = Config.Tomorrow.Note, Config.Tomorrow.Note.Apart
+	local note = Config.Tomorrow.Note
 	local other = Instance.new("ScreenGui")
 	other.Name, other.Parent, note.Apart = "AvenidaAmanha", playerGui, 4
 	player:SetAttribute("Chased", nil)
@@ -300,8 +302,9 @@ local ok, err = pcall(function()
 	task.wait(2)
 	r.offerApart[2] = card()
 	r.offerApart[3] = wait_(6)
-	note.Apart = apart
+	note.Apart = 0 -- daqui em diante só o respiro da própria oferta
 	StoreOffer.Close()
+	task.wait(0.5) -- ele sai deslizando
 	me:PivotTo(HOME + Vector3.new(300, 0, 0)) -- longe da base: agora só a entrega chama
 	O.Home = 1e6
 	for _, amount in { 1000, 1000, 1000, 9000 } do StoreOffer.Delivered(amount) end
@@ -504,12 +507,12 @@ def check(result):
     row("VipPose" in (get("wheelVip") or "") and "Dono " in (get("wheelVip") or "") and get("wheelPose") == "Pose", f"quem tem o VIP ganha a dança e continua com a pose ({get('wheelVip')}, {get('wheelPose')})")
     # a oferta
     row(get("offerTutorial") is False, f"nenhuma oferta no tutorial ({get('offerTutorial')})")
-    home, nxt = get("offerHome") or [False, 0], get("offerNext") or [False, 0]
+    home, nxt = get("offerHome") or [False, 0], get("offerNext") or [False, 0, 0]
     row(home[0] == "KIT DO LADRÃO" and get("offerClosed") is False, f"parado na base: um cartão, que fecha no X ({home}, {get('offerClosed')})")
     words = get("offerWords") or ["", "", "", ""]
     row("Robux" in words[2] and words[3] == "79" and get("offerBuy") == "Buy Kit", f"o cartão diz o que dá, por quanto tempo e que é Robux ({words}, {get('offerBuy')})")
     row(get("offerEarly") == "nada", f"o botão do preço não pega o dedo que já estava ali quando o cartão chegou ({get('offerEarly')})")
-    row(nxt[0] not in (False, "KIT DO LADRÃO") and nxt[1] >= 1.5, f"a próxima só depois do respiro, e é outra coisa ({nxt})")
+    row(nxt[0] not in (False, "KIT DO LADRÃO") and nxt[2] >= 2.8, f"a próxima só depois do respiro de 3 s, e é outra coisa ({nxt})")
     row(get("offerChased") is False and get("offerCarry") is False, f"começou a perseguição ou pegou o malote: o cartão sai na hora ({get('offerChased')}, {get('offerCarry')})")
     a = get("offerApart") or [None, None, [None, 0]]
     row(a[:2] == [False, False] and a[2][0] and 1 <= a[2][1] <= 4, f"com o bilhete do amanhã na tela a oferta espera, e não vem logo atrás dele ({a})")

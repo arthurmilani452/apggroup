@@ -449,6 +449,8 @@ local ok, err = xpcall(function()
 	task.wait(3)
 	r.note[7] = card() == nil
 	r.apart[5] = rate() == nil and require(W.M.RateCard).Delivered({ amount = 900, rate = true }) and wait(4, function() return rate() ~= nil end)
+	require(W.M.RateCard).Close()
+	wait(2, function() return rate() == nil end)
 	enter("pc")
 	W.send(state())
 	require(W.M.RateCard).Show()
