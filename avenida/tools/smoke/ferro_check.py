@@ -323,7 +323,7 @@ local ok, err = xpcall(function()
 				if folder then
 					for _, d in folder:GetDescendants() do if d:IsA("PointLight") and d.Enabled then rec.lights += 1 end end
 					local arm = piece(folder.LojaSucata, "CatracaPe") and piece(folder.LojaSucata, "Catraca")
-					if arm then
+					if arm and home then -- da rua ninguém vê a loja por dentro: ela ainda está como saiu do desenho
 						rec.arm = rec.arm or arm.CFrame.LookVector
 						rec.gate = math.max(rec.gate, math.deg(math.acos(math.clamp(rec.arm:Dot(arm.CFrame.LookVector), -1, 1))))
 					end
@@ -752,7 +752,7 @@ def check(result):
     row(a.get("open") is True and 2.75 <= a.get("took", 9) <= 3.0, f"a primeira vez: do E ao painel em menos de 3 s ({a.get('took')} s)")
     row(a.get("out", 0) > 20 and a.get("inside", 0) > 60 and a.get("fold", 0) > 60, f"a rua e lá dentro, com a porta dobrando ({a.get('out')} e {a.get('inside')} quadros, {a.get('fold')} graus)")
     row(0 < a.get("hid", 0) <= a.get("out", 0) + 1 and a.get("bodies", 0) >= a.get("inside", 1), f"o corpo some só na rua, e a cópia faz a cena ({a.get('hid')} quadros)")
-    row(110 < a.get("gate", 0) < 130, f"a catraca gira um terço de volta ({a.get('gate')} graus)")
+    row(120 <= a.get("gate", 0) <= 127.5, f"a catraca gira um terço de volta e balança um pouco no fim ({a.get('gate')} graus)")
     row(a.get("duck", 0) < -3.5 and abs(get("deVolta") or 9) < 0.2, f"no mapa ele se esconde atrás do balcão enquanto a pessoa entra, e depois volta ({a.get('duck')}, {get('deVolta')})")
     j = get("pulo") or [9, 0, 0]
     row(j[0] < 2 and j[1] > 4.6 and j[2] > 4.6, f"o gambá sai de trás do balcão e fica em pé (a cabeça: {j})")

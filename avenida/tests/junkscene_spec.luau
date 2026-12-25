@@ -349,6 +349,8 @@ return function(t)
 		local h = hands(length - 0.45 * i / 40)
 		for side, one in h do
 			t.check(one.Lift > 14 and one.Lift < 36 and (one.At.X - Rules.Seller.X) * side < -1.2, "braços abertos para cima: " .. one.Lift)
+			-- a mão (0,55 do meio para fora) livre do tampo do balcão (3,2) e das lâmpadas (7,3) do desenho
+			t.check(one.At.Y - 0.55 > 3.2 and one.At.Y + 0.55 < 7.3, "a mão não encosta no balcão nem nas lâmpadas: " .. one.At.Y)
 			sum, count = sum + one.Lift, count + 1
 		end
 		apart = math.max(apart, math.abs(h[1].Lift - h[-1].Lift))
