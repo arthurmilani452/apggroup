@@ -3315,16 +3315,17 @@ Config.Race = {
 	Stall = 10, -- quem não sai do lugar por tanto tempo não segura mais o pódio dos outros
 	Podium = { Wait = 1.5, Time = 5, Near = 90 }, -- quanto depois da última chegada, quanto dura, e até onde a pessoa ainda está "ali" para ver a cena
 	Fold = 2, -- os pórticos murcham
-	-- o percurso, pelo X do mundo: do fim da zona 5 até a boca da praça, pelo meio da pista
-	From = 1225, To = 62,
+	-- o percurso, pelo X do mundo: do fim da zona 5 até a boca da praça, pelo meio da pista. A linha é onde o pórtico inflável pisa: nestes dois
+	-- lugares os pés dele cabem na calçada sem nenhum poste, placa ou banco atravessando a perna (test_corrida.py confere)
+	From = 1219.5, To = 76,
 	Grid = { Behind = 4, Gap = 4.6, PerRow = 9, Back = 5 }, -- os lugares atrás da linha: um do lado do outro
 	-- LARGADA POR VEZ: quem corre mais espera Share da diferença para o mais lento, nunca mais que Most
 	Handicap = { Share = 0.6, Most = 14 },
 	-- ARRANCADA: um toque só, em volta do JÁ! de cada um (Early antes, Late depois: 0,35 s ao todo). Lag = quanto a rede pode atrasar o aviso
 	Dash = { Early = 0.1, Late = 0.25, Times = 1.25, Seconds = 3, Lag = 0.7 },
-	-- GARRAFINHAS: três fileiras por zona (Rows = em que parte da zona), cada uma em PerRow das faixas (Lanes, no Z). Cada um pega as suas. Reach é
-	-- menos que meia faixa: correr reto pelo meio não pega nenhuma, tem de mirar
-	Bottle = { Rows = { 0.2, 0.5, 0.8 }, Lanes = { -15, -9, -3, 3, 9, 15 }, PerRow = 3, Reach = 2.8, Times = 1.2, Seconds = 2.5 },
+	-- GARRAFINHAS: três fileiras por zona (Rows = em que parte da zona), cada uma em PerRow das faixas (Lanes, no Z; longe das viaturas paradas). Cada
+	-- um pega as suas. Reach é menos que meia faixa: correr reto pelo meio não pega nenhuma, tem de mirar
+	Bottle = { Rows = { 0.25, 0.5, 0.75 }, Lanes = { -12.5, -7.5, -2.5, 2.5, 7.5, 12.5 }, PerRow = 3, Reach = 2.4, Times = 1.2, Seconds = 2.5 },
 	-- a conferência do servidor: olha a cada Check; Slack = quanto alguém pode aparecer à frente do que as pernas dele dão (mais que isso, a corrida
 	-- dele não vale); Loose = a folga na linha de chegada
 	Check = 0.1, Slack = 30, Loose = 2,

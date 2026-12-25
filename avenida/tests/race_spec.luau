@@ -67,10 +67,11 @@ return function(t)
 
 	part("o percurso: do fim da zona 5 até a boca da praça, dentro do limite até para quem está no nível 0", function()
 		local M = Config.Map
-		t.eq(C.From, M.AvenueStartX + 5 * M.ZoneLength - 20)
-		t.check(C.To > M.AvenueStartX and C.To < M.AvenueStartX + 40, "a chegada é na boca da praça")
-		near(R.Run(SLOW), 72.7, 0.1, "nível 0")
-		near(R.Run(FAST), 24.2, 0.1, "nível 80")
+		local last = M.AvenueStartX + 5 * M.ZoneLength
+		t.check(C.From < last - 20 and C.From > last - 40, "a largada é no fim da zona 5")
+		t.check(C.To > M.AvenueStartX + 20 and C.To < M.AvenueStartX + 40, "a chegada é na boca da praça")
+		near(R.Run(SLOW), 71.5, 0.1, "nível 0")
+		near(R.Run(FAST), 23.8, 0.1, "nível 80")
 		t.check(R.Run(SLOW) + 12 < C.Limit, "dá para chegar no nível 0 mesmo perdendo uns segundos")
 		t.check(R.Run(FAST) + C.Handicap.Most + 30 < C.Limit)
 	end)
@@ -218,8 +219,8 @@ return function(t)
 		local rows, per = {}, {}
 		for i, b in list do
 			t.eq(b.Id, i)
-			t.check(b.X < C.From - 20 and b.X > C.To + 20, "longe da largada e da chegada")
-			t.check(math.abs(b.Z) <= Config.Map.AvenueWidth / 2 - 5, "na pista")
+			t.check(b.X < C.From - 30 and b.X > C.To + 25, "longe da largada e da chegada")
+			t.check(math.abs(b.Z) <= Config.Map.AvenueWidth / 2 - 11, "na pista, longe da viatura parada na beirada")
 			rows[b.X] = (rows[b.X] or 0) + 1
 			per[b.X .. " " .. b.Z] = (per[b.X .. " " .. b.Z] or 0) + 1
 			t.eq(per[b.X .. " " .. b.Z], 1, "duas no mesmo lugar")
@@ -336,21 +337,21 @@ return function(t)
 	part("a garrafinha é uma vez só para cada um, dá 120% por 2,5 s, e uma nova recomeça a conta sem somar", function()
 		local start = BASE + 450
 		local go = R.Go(start)
-		local bottles = { { Id = 1, X = 1200, Z = 0 }, { Id = 2, X = 1190, Z = 0 }, { Id = 3, X = 1190, Z = 14 } }
+		local bottles = { { Id = 1, X = 1195, Z = 0 }, { Id = 2, X = 1185, Z = 0 }, { Id = 3, X = 1185, Z = 5 } }
 		local r = R.New(20, go, C.From, 0, go)
-		t.eq(R.See(r, 1205, 0, go + 1, bottles).Bottle, nil, "ainda longe")
-		local got = R.See(r, 1199, 0.5, go + 1.3, bottles)
+		t.eq(R.See(r, 1200, 0, go + 1, bottles).Bottle, nil, "ainda longe")
+		local got = R.See(r, 1194, 0.5, go + 1.3, bottles)
 		t.eq(got.Bottle, 1)
 		near(R.Times(r, go + 1.4), C.Bottle.Times, 1e-9, "120%")
-		t.eq(R.See(r, 1199, 0.5, go + 1.4, bottles).Bottle, nil, "a mesma não vale de novo")
-		t.eq(R.See(r, 1181, 0.5, go + 2.2, bottles).Bottle, 2, "passou por ela entre um olhar e outro")
+		t.eq(R.See(r, 1194, 0.5, go + 1.4, bottles).Bottle, nil, "a mesma não vale de novo")
+		t.eq(R.See(r, 1176, 0.5, go + 2.2, bottles).Bottle, 2, "passou por ela entre um olhar e outro")
 		t.check(not r.Taken[3], "a da outra faixa ficou lá")
 		near(R.Times(r, go + 2.2 + C.Bottle.Seconds - 0.01), C.Bottle.Times, 1e-9, "a segunda recomeça os 2,5 s")
 		near(R.Times(r, go + 2.2 + C.Bottle.Seconds + 0.01), 1, 1e-9, "e acaba")
 		-- a garrafinha no meio da arrancada não piora nada
 		local d = R.New(20, go, C.From, 0, go)
 		R.Push(d, go, go)
-		R.See(d, 1199, 0, go + 1.2, bottles)
+		R.See(d, 1194, 0, go + 1.2, bottles)
 		near(R.Times(d, go + 1.3), C.Dash.Times, 1e-9, "vale o maior empurrão")
 		-- quem corre reto pelo meio da pista não pega nenhuma sem querer: tem de mirar
 		local list, line = R.Bottles(start), R.New(20, go, C.From, 0, go)
@@ -358,14 +359,14 @@ return function(t)
 		t.eq(next(line.Taken), nil, "de graça")
 		-- antes da saída dele ninguém pega nada
 		local w = R.New(20, go + 5, C.From, 0, go)
-		t.eq(R.See(w, 1200, 0, go + 1, bottles).Bottle, nil)
+		t.eq(R.See(w, 1195, 0, go + 1, bottles).Bottle, nil)
 	end)
 
 	part("quem trapaceia não ganha: pular de lugar, correr demais ou sair antes tira a pessoa da corrida", function()
 		local start = BASE + 450
 		local go = R.Go(start)
 		local jump = R.New(16, go, C.From, 0, go)
-		R.See(jump, 1200, 0, go + 1.6, {})
+		R.See(jump, C.From - 25, 0, go + 1.6, {})
 		t.eq(jump.Out, nil)
 		t.eq(R.See(jump, C.To - 5, 0, go + 2, {}).Out, "fast")
 		t.eq(jump.Time, nil, "o pulo até a chegada não vale tempo")
@@ -377,7 +378,7 @@ return function(t)
 		local little = race(start, { Speed = 20, Cheat = 1.02 })
 		near(little.Time or 0, (LONG - C.Loose) / 20, 0.2, "o tempo oficial é o das pernas")
 		local before = R.New(16, go + 10, C.From, 0, go)
-		t.eq(R.See(before, 1180, 0, go + 3, {}).Out, "fast", "sair antes da vez")
+		t.eq(R.See(before, C.From - 45, 0, go + 3, {}).Out, "fast", "sair antes da vez")
 		-- a rede engasgou 3 s e ele reapareceu mais à frente: correndo certo, não acontece nada
 		local lag = R.New(48, go, C.From, 0, go)
 		R.See(lag, C.From - 48, 0, go + 1, {})

@@ -158,8 +158,8 @@ function Museum.Tick(now: number)
 end
 
 function Museum.Begin(player: Player)
-	if run or not register then
-		return -- outro jogador já está no pedestal
+	if run or not register or (Registry.Race and Registry.Race.IsRacing(player)) then
+		return -- outro jogador já está no pedestal, ou este está na corrida
 	end
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "MuseumBegin", Config.Robbery.RateLimit) then
 		return
