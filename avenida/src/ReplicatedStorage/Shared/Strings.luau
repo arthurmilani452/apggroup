@@ -811,6 +811,8 @@ return {
 		FEEDBACK_SLOW = "Calma! Espere um segundo e tente de novo",
 		FEEDBACK_FAIL = "Não deu para enviar agora. Tente de novo mais tarde",
 		SIGN_FREE = "Terreno livre",
+		-- a frase do para-choque do caminhão que virou o balcão do Posto (builder/interiors.py: BUMPER)
+		POSTO_PARACHOQUE = "SE ESTOU DEVAGAR, É O MALOTE",
 		-- as letras no colete dos seguranças (GuardBody: TextLabel com TextKey; Config.GuardLook.Kinds.*.Letters)
 		GUARD_VEST_POLICIA = "POLÍCIA",
 		GUARD_VEST_FBI = "FBI",
@@ -1682,6 +1684,7 @@ return {
 		FEEDBACK_SLOW = "Easy! Wait a second and try again",
 		FEEDBACK_FAIL = "Could not send right now. Try again later",
 		SIGN_FREE = "Free plot",
+		POSTO_PARACHOQUE = "IF I'M SLOW, BLAME THE LOOT", -- the bumper sticker of the truck that became the gas station counter
 		GUARD_VEST_POLICIA = "POLICE",
 		GUARD_VEST_FBI = "FBI",
 		SIGN_VAULT = "Vault ${amount}",
