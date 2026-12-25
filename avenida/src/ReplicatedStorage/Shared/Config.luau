@@ -3840,11 +3840,11 @@ Config.PlazaMonth = {
 			} :: { [string]: any },
 			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = { { 0, 8, 15 }, { 15, 7, 2 }, { -14, 9, 0 }, { 0, 8, -14 } } :: { { number } } },
 			-- seis postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
-			-- gigantes de Olinda no gramado, um de cada lado, de frente para a avenida
+			-- gigantes de Olinda embaixo do arco, um de cada lado, de frente para quem vem da avenida e com os painéis do ranking nas costas
 			Scene = {
 				{ "Serpentina", 30.915, 0.2, 27.836, 0, 1.071 }, { "Serpentina", 20.8, 0.2, 36.027, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
 				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", 10.767, 0.2, -40.183, 60, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
-				{ "GiganteLadrao", 36.77, 0, 36.77, -90, 1, 4, 9 }, { "GigantePolicial", 36.77, 0, -36.77, -90, 1, 4, 9 },
+				{ "GiganteLadrao", 41.5, 0, 30.5, -90, 1, 4, 9 }, { "GigantePolicial", 41.5, 0, -30.5, -90, 1, 4, 9 },
 			} :: { { any } },
 			Gifts = { { Money = 1, Banana = 1 }, { Money = 1, Smoke = 1 } },
 			Prize = "Penas",
