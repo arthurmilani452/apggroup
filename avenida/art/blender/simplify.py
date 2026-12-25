@@ -24,6 +24,7 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             # as entradas das zonas (Entradas.py): em cima da rua, vistas a mais de 40 studs. As duas primeiras aparecem juntas no pior lugar
             # da avenida para o celular: o alívio é mais forte nelas, menos no nome (Model.crisp)
             "ArcoBairro": 140, "ArcoPraia": 140, "ArcoDeserto": 60, "ArcoNeon": 60, "ArcoNobre": 60, "ArcoObra": 60,
+            "Rua": None,  # a rua nova (RuaNova.py): já nasce leve, e o relevo de 0,03 da tinta, do remendo e da tampa é menor que a tolerância
             "Helicoptero": None,  # a cena de abertura chega bem perto, e é uma cópia só
             "CarroForte": 25,  # a turma bate nele de perto; também é uma cópia só
             # a corrida (Corrida.py): só existe enquanto ela dura, uma cópia de cada, e as cenas chegam bem perto

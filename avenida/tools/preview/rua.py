@@ -26,7 +26,7 @@ PALETTE = {
                 {"Pedra": "E6B884", "Sarjeta": "B8906C", "Racha": "7E5638", "Agua": "ECBE82", "Brilho": "F8DAA8"}, ("EAC294", "B4744A")),
     "neon": (4, ("ladrilho_calcada", 0xD0C8E8, (5, 5)), "neon", "6E6B93",
              {"Pedra": "A79CD0", "Sarjeta": "7A74A8", "Friso": "46E0FF", "Agua": "3E3A66", "Brilho": "9CEBFF"}, ("C6BEDE", "8E6CD4")),
-    "nobre": (5, ("calcada_nobre", WHITE, (5, 5.05)), "nobre", "7C7C87",
+    "nobre": (5, ("calcada_nobre", WHITE, (5, 5.05)), "nobre", "80808B",
               {"Pedra": "E4DCD6", "Sarjeta": "B4ACAC", "Filete": "FFC440", "Agua": "76767F", "Brilho": "F4F1EC"}, ("EAE4DC", "B8863C")),
     "financeiro": (6, ("ladrilho_calcada", 0xC4BCB0, (5, 5)), "financeiro", "6D7284",
                    {"Pedra": "757C94", "Sarjeta": "A0A6BA", "Racha": "444A5E", "Agua": "5A6278", "Brilho": "DCE6F4"}, ("CCC4B8", "6E6A70")),

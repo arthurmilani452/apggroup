@@ -66,7 +66,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o portão das bases: as duas folhas que abrem e o cadeado mascarado
            "Portoes",
            # as lojas grandes por dentro: o balcão, o piso e o que veste as paredes e o teto de cada uma
-           "SalaoEletronicos"]
+           "SalaoEletronicos",
+           # a rua nova: o meio-fio com sarjeta, a quina, a rampa, a boca de lobo, a tampa do bueiro, a lombada, os remendos e a tinta
+           "RuaNova"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
