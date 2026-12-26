@@ -1421,3 +1421,22 @@ O dono pediu: "a pessoa poder comprar segurança, essas coisas pra casa, cachorr
 - **Enviado em 26/12, com o sim do dono:** 38 modelos (os cinco cachorros, as seis casinhas, a caixa, o osso, o pano da calça e as roupas dos cinco seguranças), as 15 figurinhas e os dez sons (`golpes.py`: latido, rosnado, mordida, choro, ofegante, caixa_cai, caixa_bate, caixa_abre, apito_voo e maos). São todas peças novas: as da versão 415 não mudaram, então dá para voltar.
 - **Conferido no servidor do Roblox** (`tools/smoke/guardas_check.py`, 31 pontos, na versão 416): compra em ordem, casinha e cachorro na tela, rosnado, mordida, queda e volta, o segurança acordando, derrubando e jogando para fora, o malote voltando ao cofre e o dono sem mordida (a quadrilha fica nos testes de fora do Roblox). Lá não existe física e nenhum boneco anda sozinho, então a própria conferência leva o segurança até o ladrão, na velocidade e na direção que o jogo mandou.
 - **Só se vê com gente jogando:** se o preço prende sem irritar, se o ladrão acha justo, o volume dos latidos, e a cena com duas pessoas no mesmo salão.
+
+## Os presentes por tempo de jogo e os visuais raros dos cachorros (26/12/2026, na cópia de teste: ainda não publicado)
+
+O dono mostrou fotos de jogos do gênero (os doze presentes por tempo, os bichos com cristal, asa e auréola) e disse "Começar os dois". Do outro jogo vieram só as ideias: quem entrega aqui é um pombo-correio cansado, as embalagens são as da nossa avenida (saco de pão, pote de sorvete com feijão, marmita, isopor) e os bichos são os nossos cachorros redondos.
+
+- **Decisão PR1: doze presentes por dia, pelo tempo JOGADO.** De 2 minutos a 1 hora (`Config.Gifts.List`). Cair e voltar não perde nada, ficar fora não conta, e o dia vira à meia-noite de Brasília, como as missões.
+- **Decisão PR2: nada de sorte.** O que vem em cada um aparece antes, na tela. Não há roleta, giro pago nem contagem falsa: jogo de criança.
+- **Decisão PR3: não estraga o "não pode ser fácil de zerar".** O dinheiro do dia inteiro vale 6 minutos da renda da pessoa (até 10% da hora jogada), sem o bônus de 2x. O resto são ferramentas e os biscoitos de ouro.
+- **Decisão PR4: ninguém perde o que ganhou.** O que ficou pronto e não foi pego entra sozinho na virada do dia, e o pombo avisa.
+- **Decisão PR5: o relógio corre desde que a pessoa entra**, também no tutorial, mas o botão só aparece quando ele acaba. O primeiro presente costuma já estar esperando.
+- **Decisão PR6: um botão, no lugar que já estava livre ao lado da LOJA**, com o tempo do próximo embaixo e o número dos que esperam. A tela é um armário de correio com doze nichos, um para cada embalagem.
+- **Decisão VR1: cinco visuais raros, só no jeito.** Cristaldo, Santo de Casa, Bafo de Fogo, Cão-neiro e Poeira Cósmica (`Config.HomeGuards.Dog.Looks`). A força continua a do nível do cachorro.
+- **Decisão VR2: ganham-se jogando.** Custam 3, 8, 15, 24 e 36 biscoitos de ouro, e um dia inteiro de presentes dá 4: a coleção toda leva umas três semanas. Comprou, é da pessoa para sempre, e trocar é de graça. Em Robux, "pegar na hora" só com o sim do dono.
+- **Decisão VR3: quem não tem cachorro não gasta o biscoito**, e a tela avisa.
+- **Decisão VR4: a transformação acontece no quintal**, com a câmera do dono nele e todo mundo em volta vendo. Com o cachorro longe, correndo atrás de alguém, ou com "menos movimento", ele só troca numa nuvem.
+- **Nunca mude depois de publicar:** os campos `Gifts` (`Day`, `Base`, `Got`, `Count`) e `Looks` (`Cookies`, `Own`, `On`) do save, os nomes em `Looks[].Kind` e a ORDEM da lista de presentes (o save guarda um bit por posição). Presente novo entra no fim.
+- **Renascer não apaga** nem os biscoitos nem os visuais.
+- **Conferido no servidor do Roblox** (`tools/smoke/presentes_check.py`): 22 pontos no servidor (a hora, o prêmio, três pedidos juntos pagam um só, a virada do dia, a compra e a troca do visual) e 10 nas telas (seis tamanhos, duas línguas). Ali apareceu e foi consertado um defeito: o motivo da recusa se perdia antes de chegar à tela.
+- **Só se vê com gente jogando:** se o pessoal fica mais tempo por causa deles (hoje são de 4 a 5 minutos por pessoa), se o pombo atrapalha, e o peso dos cinco visuais num celular fraco.

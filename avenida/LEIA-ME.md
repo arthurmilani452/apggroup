@@ -719,6 +719,18 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: dá para passar, mas não de graça: o cachorro escorrega na casca, a fumaça faz os dois perderem você de vista, e bater neles leva tempo.
 - Se falhar: diga os níveis, a arma e se pareceu impossível ou fácil demais.
 
+### W. Os presentes e os visuais raros (na cópia de teste)
+
+**112. Os doze presentes**
+- Faça: acabe o tutorial e olhe o botão ao lado da LOJA. Jogue uns 10 minutos e vá pegando. Saia, volte e abra de novo.
+- Deve: o botão mostra quanto falta para o próximo e, quando tem algum pronto, quantos são. O pombo-correio traz a embalagem, ela abre e o prêmio cai na conta uma vez só. Quem sai e volta continua de onde parou. No fim do dia a fita avisa que amanhã tem mais.
+- Se falhar: diga qual dos doze era e o que veio.
+
+**113. O cachorro raro**
+- Faça: junte 3 biscoitos de ouro, abra GUARDAS e a galeria dos visuais raros, e pegue o Cristaldo com o seu cachorro na casinha. Depois volte ao de sempre.
+- Deve: a tela fecha, a câmera vai até ele, ele come o biscoito e se transforma, e quem está em volta também vê. Voltar ao de sempre não custa nada. A força dele continua a mesma.
+- Se falhar: diga qual visual era e onde o cachorro estava.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta` (a porta da casa), `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia` (as travas da porta, uma por vaga de pistão), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
