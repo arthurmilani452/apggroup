@@ -247,7 +247,8 @@ def pombo():
     pele(q, "Bico", queixo, lambda i, k: BOCA if 3 <= k <= 6 and i < 2 else LARANJA, pontas=(None, (0, 1.74, -1.5)))
     # os olhos de quem acordou às quatro da manhã
     for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
-        bola = olho(q, m, label, "Cabeca", cara, s * 0.31, 2.02, 0.225, 0.25, AZUL, LARANJA, olhar=(-s * 5, -2), leve=True, linha=(5, -5), seg=13, menina=0.64, pupila=0.62, brilho=((-0.36, -0.12, 0.27), (0.36, -0.52, 0.15)))
+        bola = olho(q, m, label, "Cabeca", cara, s * 0.31, 2.02, 0.225, 0.25, AZUL, LARANJA, olhar=(-s * 5, -2),
+                    leve=True, linha=(5, -5), seg=13, menina=0.64, pupila=0.62, brilho=((-0.36, -0.12, 0.27), (0.36, -0.52, 0.15)))
         cansado(q, bola, 7, 7, s, AZUL2)
     # duas penas que o quepe não segura
     for g, y in ((-24, 2.2), (16, 2.27)):
@@ -262,7 +263,8 @@ def quepe(q):
     """O quepe do carteiro, no quadro da cabeça: a cinta, o friso de ouro, a copa mais alta na frente, a aba curta e o distintivo, liso."""
     n = 14
     volta = lambda y, a, f, b, sobe=0.0: [(x, yy - sobe * z, z) for x, yy, z in deitada(y, a, f, b, n=n)]
-    pele(q, "", [volta(-0.05, 0.6, 0.59, 0.56), volta(0.08, 0.615, 0.605, 0.575), volta(0.13, 0.62, 0.61, 0.58), volta(0.3, 0.755, 0.69, 0.69, 0.12), volta(0.38, 0.735, 0.67, 0.68, 0.12), volta(0.43, 0.45, 0.4, 0.42, 0.1)],
+    pele(q, "", [volta(-0.05, 0.6, 0.59, 0.56), volta(0.08, 0.615, 0.605, 0.575), volta(0.13, 0.62, 0.61, 0.58),
+                 volta(0.3, 0.755, 0.69, 0.69, 0.12), volta(0.38, 0.735, 0.67, 0.68, 0.12), volta(0.43, 0.45, 0.4, 0.42, 0.1)],
          lambda i, k: ("", OURO, "Metal") if i == 1 else MARINHO, pontas=((0, 0.0, 0), (0, 0.43, 0.02)))
     # a aba: uma meia-lua curta, de verniz
     fora, dentro = [], []
@@ -471,7 +473,8 @@ def pac_pao():
     q.aberta("Corpo", escuro, shape_aneis, aneis=dentro, tampa1=True, dentro=True)
     # a gordura que passou do papel e o raminho de trigo carimbado
     tree = casco(m, "Corpo")
-    cola(q, "Corpo", gordura, tree, [(0.4 + 0.27 * (1 + 0.13 * math.sin(3 * a + 1)) * math.cos(a), 0.5 + 0.25 * (1 + 0.13 * math.sin(2 * a)) * math.sin(a)) for a in (2 * math.pi * i / 16 for i in range(16))])
+    cola(q, "Corpo", gordura, tree, [(0.4 + 0.27 * (1 + 0.13 * math.sin(3 * a + 1)) * math.cos(a), 0.5 + 0.25 * (1 + 0.13 * math.sin(2 * a)) * math.sin(a))
+                                     for a in (2 * math.pi * i / 16 for i in range(16))])
     cola(q, "Corpo", gordura, tree, [(0.06 + 0.1 * x, 0.27 + 0.1 * y) for x, y in roda(1, 10)])
     haste = [(-0.5, 0.36), (-0.44, 0.6), (-0.36, 0.84), (-0.27, 1.02)]
     poe = lambda x, y, f=0.024: tuple(tree.ray_cast(Vector((x, y, -9)), Vector((0, 0, 1)))[0] + Vector((0, 0, -f)))
@@ -481,7 +484,8 @@ def pac_pao():
     # a boca dobrada para a frente, de beirada em dentes: ela fica em pé quando abre
     larg = [-0.72 + 0.94 * i / 10 for i in range(11)]
     perfil = [(1.84, 0.4), (1.93, 0.2), (1.95, -0.12), (1.89, -0.44), (1.77, -0.58), (1.59, -0.62), (1.4, -0.64)]
-    frente_ = [[(x * (0.86 if i == 0 else 0.97 if i == 1 else 1), y + 0.018 * math.sin(7 * x + 9 * z) + ((0.05 if k % 2 else -0.05) if i == len(perfil) - 1 else 0), z) for k, x in enumerate(larg)] for i, (y, z) in enumerate(perfil)]
+    frente_ = [[(x * (0.86 if i == 0 else 0.97 if i == 1 else 1), y + 0.018 * math.sin(7 * x + 9 * z) + ((0.05 if k % 2 else -0.05) if i == len(perfil) - 1 else 0), z) for k, x in enumerate(larg)]
+               for i, (y, z) in enumerate(perfil)]
     q.aberta("Tampa", claro, shape_retalho, frente=frente_, para=(0, 1, -1))
     q.aberta("Tampa", escuro, shape_retalho, frente=[[(x, y - 0.022, z + 0.026) for x, y, z in f] for f in frente_], para=(0, -1, 1))
     fecha(q, "Tampa", claro, frente_, (0, -0.022, 0.026), {"1": (0, -1, -1), "e": (-1, 0, 0), "d": (1, 0, 0)})
@@ -571,7 +575,8 @@ def pac_biscoito():
     q = Q(m)
     n, azul, azul2 = 22, C("2657D0"), C("153587")
     volta = lambda r, y: redonda(r, y, n)
-    pele(q, "Corpo", [volta(0.96, 0.0), volta(1.01, 0.045), volta(1.01, 0.11), volta(0.965, 0.155), volta(0.965, 0.72)], lambda i, k: azul if i > 2 else ("Corpo", OURO, "Metal"), pontas=((0, 0, 0), None))
+    pele(q, "Corpo", [volta(0.96, 0.0), volta(1.01, 0.045), volta(1.01, 0.11), volta(0.965, 0.155), volta(0.965, 0.72)],
+         lambda i, k: azul if i > 2 else ("Corpo", OURO, "Metal"), pontas=((0, 0, 0), None))
     boca_oca(q, "Corpo", volta(0.965, 0.72), 0.2, ("Corpo", OURO, "Metal"), C("D99A28"), parede=0.06, leve=True)
     for i in range(12):  # a cinta de estrelinhas e pontos em volta
         a = 2 * math.pi * i / 12
@@ -713,9 +718,11 @@ def pac_pizza():
     no_chao(q, "Dentro", C("E9BE76"), [(x * (1 + 0.03 * math.sin(4 * i)), z) for i, (x, z) in enumerate(disco(0.86, 24))], 0.112)
     f = Q(q, (-0.2, 0.62, 0.12), (-52, 10, -8))
     lado = lambda z: 0.6 * (z + 0.86) / 1.42
-    borda = [(-lado(0.56), 0.56), (-lado(0.2), 0.2), (-lado(-0.16), -0.16), (-0.2, -0.3), (-0.14, -0.2), (-0.05, -0.17), (0.0, -0.27), (0.03, -0.13), (0.12, -0.08), (0.2, -0.13), (0.24, -0.24), (lado(-0.16), -0.16), (lado(0.2), 0.2), (lado(0.56), 0.56)]
+    borda = [(-lado(0.56), 0.56), (-lado(0.2), 0.2), (-lado(-0.16), -0.16), (-0.2, -0.3), (-0.14, -0.2), (-0.05, -0.17), (0.0, -0.27),
+             (0.03, -0.13), (0.12, -0.08), (0.2, -0.13), (0.24, -0.24), (lado(-0.16), -0.16), (lado(0.2), 0.2), (lado(0.56), 0.56)]
     camadas = ((-0.05, 1.0, C("EBB05C")), (0.02, 1.0, C("EBB05C")), (0.055, 0.99, C("FFC93C")), (0.085, 0.93, C("FFC93C")))
-    pele(f, "Dentro", [[(x * k, y, 0.1 + (z - 0.1) * k) for x, z in borda] for y, k, _ in camadas], lambda i, k: camadas[i + 1][2], pontas=((0, -0.05, 0.2), (0.0, 0.085, 0.2)), centros=[(0, y, 0.5) for y, _, _ in camadas])
+    pele(f, "Dentro", [[(x * k, y, 0.1 + (z - 0.1) * k) for x, z in borda] for y, k, _ in camadas],
+         lambda i, k: camadas[i + 1][2], pontas=((0, -0.05, 0.2), (0.0, 0.085, 0.2)), centros=[(0, y, 0.5) for y, _, _ in camadas])
     tubo(f, "Dentro", C("D98832"), [(-0.66, 0.03, 0.52), (-0.35, 0.07, 0.62), (0.0, 0.08, 0.65), (0.35, 0.07, 0.62), (0.66, 0.03, 0.52)], [0.09, 0.135, 0.14, 0.135, 0.09], 8, 1)
     for x, z, r in ((-0.24, 0.3, 0.14), (0.22, 0.26, 0.13), (0.02, 0.02, 0.11)):
         f.dome("Dentro", C("D8432F"), r, 0.04, pos=(x, 0.08, z), segments=11, rings=2)
@@ -745,30 +752,35 @@ def pac_marmita():
             k = 1 + prega * math.cos(6 * t + 0.6)
             out.append((a * k * math.copysign(abs(sx) ** 0.8, sx), y, b * k * math.copysign(abs(sz) ** 0.8, sz)))
         return out
-    aneis = [pano(0.0, 0.74, 0.54, 0), pano(0.07, 0.93, 0.7, 0), pano(0.27, 1.02, 0.79, 0.01), pano(0.49, 1.02, 0.79, 0.015), pano(0.7, 0.95, 0.73, 0.025), pano(0.89, 0.78, 0.6, 0.045), pano(1.04, 0.52, 0.42, 0.08),
+    aneis = [pano(0.0, 0.74, 0.54, 0), pano(0.07, 0.93, 0.7, 0), pano(0.27, 1.02, 0.79, 0.01),
+             pano(0.49, 1.02, 0.79, 0.015), pano(0.7, 0.95, 0.73, 0.025), pano(0.89, 0.78, 0.6, 0.045), pano(1.04, 0.52, 0.42, 0.08),
              pano(1.15, 0.26, 0.23, 0.12), pano(1.23, 0.15, 0.14, 0.1)]
     pele(q, "Tampa", aneis, lambda i, k: vermelho if (i + k) % 2 == 0 else branco, pontas=((0, 0, 0), None))
     # o nó e as duas orelhas do pano
     ovo(q, "Tampa", vermelho, (0, 1.29, -0.02), (0.22, 0.17, 0.19), (0, 0, 8), 11, 6)
     for s in (-1, 1):
-        linha = [Vector((s * 0.1, 1.3, 0.0)), Vector((s * 0.3, 1.47, 0.0)), Vector((s * 0.55, 1.62, -0.02)), Vector((s * 0.8, 1.68, -0.05)), Vector((s * 0.98, 1.62, -0.1)), Vector((s * 1.07, 1.5, -0.14))]
+        linha = [Vector((s * 0.1, 1.3, 0.0)), Vector((s * 0.3, 1.47, 0.0)), Vector((s * 0.55, 1.62, -0.02)),
+                 Vector((s * 0.8, 1.68, -0.05)), Vector((s * 0.98, 1.62, -0.1)), Vector((s * 1.07, 1.5, -0.14))]
         larg, gross = (0.09, 0.2, 0.28, 0.27, 0.17, 0.03), (0.08, 0.1, 0.1, 0.08, 0.05, 0.02)
         orelha = []
         for i, p_ in enumerate(linha):
             t = (linha[min(i + 1, 5)] - linha[max(i - 1, 0)]).normalized()
             cima_ = Vector((-t.y * s, t.x * s, 0))
-            orelha.append([tuple(p_ + Vector((0, 0, 1)) * larg[i] * math.sin(math.pi * j / 4) + cima_ * (gross[i] * math.cos(math.pi * j / 4) - 0.18 * larg[i] * math.cos(math.pi * j / 2))) for j in range(8)])
+            orelha.append([tuple(p_ + Vector((0, 0, 1)) * larg[i] * math.sin(math.pi * j / 4) + cima_ * (gross[i] * math.cos(math.pi * j / 4) - 0.18 * larg[i] * math.cos(math.pi * j / 2)))
+                           for j in range(8)])
         pele(q, "Tampa", orelha, lambda i, k: vermelho if (i + k // 2) % 2 == 0 else branco, pontas=(None, tuple(linha[-1])))
     # a marmita de alumínio
     lata, lata2 = C("C4CEDD"), C("8E9BB0")
     pt = lambda w, d, y, r=0.5: quina(w, d, y, r, 5)
-    pele(q, "Corpo", [pt(1.36, 0.9, 0.05, 0.4), pt(1.48, 1.0, 0.08, 0.44), pt(1.62, 1.12, 0.46), pt(1.75, 1.25, 0.48), pt(1.75, 1.25, 0.54), pt(1.62, 1.12, 0.54)], lata, material="Metal", pontas=((0, 0.05, 0), None),
+    pele(q, "Corpo", [pt(1.36, 0.9, 0.05, 0.4), pt(1.48, 1.0, 0.08, 0.44), pt(1.62, 1.12, 0.46), pt(1.75, 1.25, 0.48), pt(1.75, 1.25, 0.54), pt(1.62, 1.12, 0.54)],
+         lata, material="Metal", pontas=((0, 0.05, 0), None),
          centros=[(0, 0.3, 0), (0, 0.3, 0), (0, 0.6, 0), (0, 0.6, 0), (0, 0.3, 0), (0, 0.3, 0)])
     q.aberta("Corpo", lata2, shape_aneis, aneis=[pt(1.62, 1.12, 0.54), pt(1.54, 1.04, 0.4)], dentro=True, material="Metal")
     q.aberta("Dentro", C("FFF3DA"), shape_piso, pontos=pt(1.57, 1.07, 0.44))
     # o pano aberto no chão, com as pontas levantadas
     nx, nz = 9, 7
-    chao_ = [[(1.5 * (2 * i / nx - 1) * (1 - 0.05 * math.cos(math.pi * (2 * j / nz - 1))), 0.022 + 0.05 * (0.5 + 0.5 * math.sin(4.1 * i + 2.3 * j)) * (abs(2 * i / nx - 1) > 0.75 or abs(2 * j / nz - 1) > 0.75) + 0.16 * (abs(2 * i / nx - 1) * abs(2 * j / nz - 1)) ** 5,
+    chao_ = [[(1.5 * (2 * i / nx - 1) * (1 - 0.05 * math.cos(math.pi * (2 * j / nz - 1))),
+               0.022 + 0.05 * (0.5 + 0.5 * math.sin(4.1 * i + 2.3 * j)) * (abs(2 * i / nx - 1) > 0.75 or abs(2 * j / nz - 1) > 0.75) + 0.16 * (abs(2 * i / nx - 1) * abs(2 * j / nz - 1)) ** 5,
                1.24 * (2 * j / nz - 1) * (1 - 0.05 * math.cos(math.pi * (2 * i / nx - 1)))) for i in range(nx + 1)] for j in range(nz + 1)]
     m.macio([p_ for fila in chao_ for p_ in fila])
     for i in range(nx):
@@ -783,12 +795,15 @@ def pac_marmita():
     q.dome("Dentro", C("F0B93F"), 1.0, pos=(0.5, 0.43, -0.34), scale=(0.3, 0.19, 0.19), segments=11, rings=2)
     for k, (x, z, g) in enumerate(((-0.72, -0.3, 30), (-0.78, 0.0, 70), (-0.52, 0.42, 160))):
         a = math.radians(g)
-        folha_ = [[(x + u * math.cos(a) - v * 0.13 * math.sin(math.pi * (u + 0.26) / 0.52) * math.sin(a), 0.55 + 0.05 * math.sin(9 * u + k) + 0.05 * abs(v), z - u * math.sin(a) - v * 0.13 * math.sin(math.pi * (u + 0.26) / 0.52) * math.cos(a))
+        folha_ = [[(x + u * math.cos(a) - v * 0.13 * math.sin(math.pi * (u + 0.26) / 0.52) * math.sin(a),
+                    0.55 + 0.05 * math.sin(9 * u + k) + 0.05 * abs(v), z - u * math.sin(a) - v * 0.13 * math.sin(math.pi * (u + 0.26) / 0.52) * math.cos(a))
                    for u in (-0.25, -0.12, 0.0, 0.12, 0.25)] for v in (-1, 0, 1)]
         q.aberta("Dentro", C("3FA548"), shape_retalho, frente=folha_, para=(0, 1, 0))
-    clara = [(-0.16 + 0.36 * (1 + 0.12 * math.sin(3 * a + 0.6) + 0.06 * math.sin(5 * a)) * math.cos(a), -0.2 + 0.31 * (1 + 0.12 * math.sin(3 * a + 0.6)) * math.sin(a)) for a in (2 * math.pi * i / 18 for i in range(18))]
+    clara = [(-0.16 + 0.36 * (1 + 0.12 * math.sin(3 * a + 0.6) + 0.06 * math.sin(5 * a)) * math.cos(a), -0.2 + 0.31 * (1 + 0.12 * math.sin(3 * a + 0.6)) * math.sin(a))
+             for a in (2 * math.pi * i / 18 for i in range(18))]
     e = Q(q, (0, 0.7, 0), (-12, 0, -4))
-    pele(e, "Dentro", [[(x, y, z) for x, z in clara] if k == 1 else [(-0.16 + (x + 0.16) * k, y, -0.2 + (z + 0.2) * k) for x, z in clara] for y, k in ((-0.03, 0.96), (0.0, 1), (0.03, 0.9))], C("FFFDF6"), pontas=((-0.16, -0.03, -0.2), (-0.16, 0.05, -0.2)))
+    pele(e, "Dentro", [[(x, y, z) for x, z in clara] if k == 1 else [(-0.16 + (x + 0.16) * k, y, -0.2 + (z + 0.2) * k) for x, z in clara] for y, k in ((-0.03, 0.96), (0.0, 1), (0.03, 0.9))],
+         C("FFFDF6"), pontas=((-0.16, -0.03, -0.2), (-0.16, 0.05, -0.2)))
     e.dome("Dentro", C("FFB321"), 0.16, 0.13, pos=(-0.14, 0.035, -0.2), segments=12, rings=3)
     e.dome("Dentro", C("FFF3C9"), 0.034, 0.012, pos=(-0.19, 0.15, -0.26), rot=(-28, 0, 14), scale=(1.4, 1, 0.8), segments=7, rings=1)
     laco_(q, (0, 1.42, -0.02), 0.62)
@@ -895,7 +910,8 @@ def pac_fragil():
             q.aberta("Corpo", creme if i % 2 else verm, shape_retalho, frente=[de, ate], para=(0, 0, lado))
     # o adesivo da taça quebrada
     cola(q, "Corpo", verm, corpo, vira(ret(0.6, 0.72, 0.14, 4), -0.48, 0.66, 7), fora=0.02)
-    for pts in ([(-0.2, 0.28), (-0.015, 0.28), (0.05, 0.17), (-0.05, 0.1), (0.015, 0.0), (-0.04, -0.06), (-0.12, -0.02), (-0.185, 0.09)], [(0.06, 0.28), (0.2, 0.28), (0.185, 0.09), (0.12, -0.02), (0.04, -0.07), (0.085, 0.005), (0.02, 0.1), (0.12, 0.17)],
+    for pts in ([(-0.2, 0.28), (-0.015, 0.28), (0.05, 0.17), (-0.05, 0.1), (0.015, 0.0), (-0.04, -0.06), (-0.12, -0.02), (-0.185, 0.09)],
+                [(0.06, 0.28), (0.2, 0.28), (0.185, 0.09), (0.12, -0.02), (0.04, -0.07), (0.085, 0.005), (0.02, 0.1), (0.12, 0.17)],
                 [(-0.035, -0.05), (0.03, -0.06), (0.025, -0.2), (0.14, -0.25), (0.14, -0.29), (-0.14, -0.29), (-0.14, -0.25), (-0.025, -0.2)]):
         veste(q, "Corpo", creme, corpo, vira(pts, -0.48, 0.66, 7, 0.96), 0.042)
     # as setas de "este lado para cima", viradas para baixo
@@ -908,7 +924,8 @@ def pac_fragil():
         cola(q, "Corpo", C("F6BE97"), corpo, vira(ret(0.5, 0.17, 0.08, 3), 0.62, 1.0, g), fora=0.024 + 0.012 * (g > 0), simples=True)
     veste(q, "Corpo", C("DB9670"), corpo, vira(ret(0.16, 0.16, 0.03, 1), 0.62, 1.0, 38), 0.056)
     # a pegada da bota na aba da direita: a sola em três pedaços e o salto
-    for pts in ([(-0.13, 0.0), (0.13, 0.0), (0.15, 0.1), (-0.15, 0.1)], [(-0.155, 0.14), (0.155, 0.14), (0.15, 0.24), (-0.15, 0.24)], [(-0.14, 0.28), (0.14, 0.28), (0.09, 0.39), (0.0, 0.42), (-0.09, 0.39)],
+    for pts in ([(-0.13, 0.0), (0.13, 0.0), (0.15, 0.1), (-0.15, 0.1)], [(-0.155, 0.14), (0.155, 0.14), (0.15, 0.24), (-0.15, 0.24)],
+                [(-0.14, 0.28), (0.14, 0.28), (0.09, 0.39), (0.0, 0.42), (-0.09, 0.39)],
                 [(-0.11, -0.34), (0.11, -0.34), (0.12, -0.13), (-0.12, -0.13)]):
         veste(q, "Tampa2", C("7A5236"), cima, vira(pts, 0.64, 0.02, 24), 0.018, "cima")
     # o vaso remendado e a flor que desistiu
@@ -951,7 +968,8 @@ def pac_isopor():
     veste(q, "Corpo", laranja, corpo, vira(raios, -0.55, 0.52), 0.018)
     veste(q, "Corpo", amarelo, corpo, vira(roda(0.245, 18), -0.55, 0.52), 0.03)
     for s in (-1, 1):
-        veste(q, "Corpo", TINTA, corpo, vira([(0.02, 0.04), (0.19, 0.055), (0.18, -0.035), (0.12, -0.075), (0.05, -0.06)] if s > 0 else [(-0.02, 0.04), (-0.05, -0.06), (-0.12, -0.075), (-0.18, -0.035), (-0.19, 0.055)], -0.55, 0.56, -4), 0.044)
+        veste(q, "Corpo", TINTA, corpo, vira([(0.02, 0.04), (0.19, 0.055), (0.18, -0.035), (0.12, -0.075), (0.05, -0.06)] if s > 0 else
+                                             [(-0.02, 0.04), (-0.05, -0.06), (-0.12, -0.075), (-0.18, -0.035), (-0.19, 0.055)], -0.55, 0.56, -4), 0.044)
     veste(q, "Corpo", TINTA, corpo, vira([(-0.1, -0.09), (0.0, -0.125), (0.1, -0.09), (0.09, -0.12), (0.0, -0.16), (-0.09, -0.12)], -0.55, 0.52), 0.044)
     # o peixe do adesivo, com a onda embaixo
     peixe = [(0.27 * math.cos(a), 0.17 * math.sin(a)) for a in (2 * math.pi * i / 16 for i in range(16))]
@@ -984,7 +1002,8 @@ def pac_isopor():
     corpo_, barriga, nadadeira = C("FF7A3C"), C("FFE2A8"), C("F2453D")
     n = 14
     fila = [(0.0, 0.26, 0.22), (0.28, 0.36, 0.29), (0.6, 0.41, 0.32), (0.92, 0.38, 0.3), (1.16, 0.28, 0.23), (1.28, 0.17, 0.15)]
-    pele(p_, "Dentro", [[(a * math.sin(2 * math.pi * (i + 0.5) / n), y, -b * math.cos(2 * math.pi * (i + 0.5) / n)) for i in range(n)] for y, a, b in fila], lambda i, k: barriga if k in (n - 2, n - 1, 0) and i < 3 else corpo_, pontas=(None, (0, 1.31, 0)))
+    pele(p_, "Dentro", [[(a * math.sin(2 * math.pi * (i + 0.5) / n), y, -b * math.cos(2 * math.pi * (i + 0.5) / n)) for i in range(n)] for y, a, b in fila],
+         lambda i, k: barriga if k in (n - 2, n - 1, 0) and i < 3 else corpo_, pontas=(None, (0, 1.31, 0)))
     for s in (-1, 1):  # os olhos saltados, as nadadeiras para o alto e a crista
         ovo(p_, "Dentro", BRANCO, (s * 0.21, 1.02, -0.24), (0.17, 0.19, 0.15), seg=11, voltas_=5)
         p_.dome("Dentro", TINTA, 0.062, 0.03, pos=(s * 0.2, 1.03, -0.383), rot=(-90, 0, 0), segments=9, rings=1)
@@ -1040,7 +1059,8 @@ def pac_ferramenta():
         x = s * 0.055
         for lado in (-1, 1):
             tubo(q, label, aco, [(x, 1.25, lado * 0.35), (x, 1.52, lado * 0.37), (x, 1.6, lado * 0.25)], 0.05, 5, 1, False, False, "Metal")
-        pele(q, label, [[(x + s * 0.03 + 0.085 * math.cos(2 * math.pi * i / 7), 1.6 + r * math.sin(2 * math.pi * i / 7), z) for i in range(7)] for z, r in ((-0.29, 0.08), (-0.22, 0.1), (0.22, 0.1), (0.29, 0.08))], preto,
+        pele(q, label, [[(x + s * 0.03 + 0.085 * math.cos(2 * math.pi * i / 7), 1.6 + r * math.sin(2 * math.pi * i / 7), z) for i in range(7)]
+                        for z, r in ((-0.29, 0.08), (-0.22, 0.1), (0.22, 0.1), (0.29, 0.08))], preto,
              pontas=((x, 1.6, -0.32), (x, 1.6, 0.32)))
         q.box(label, amarelo, (0.19, 0.3, 0.08), pos=(s * 0.34, 0.84, -0.585), bevel=0.035, **METAL)
         t = Q(q, (s * 0.46, 1.02, 0), (180, 0, 0))
@@ -1075,17 +1095,20 @@ def pato(q):
     """O pato de borracha de capacete azul: boia, bico e cara de quem fiscaliza."""
     amarelo, bico, azul = C("FFD21F"), C("FF7F27"), C("2F6FE0")
     n = 14
-    pele(q, "Dentro", [[(a * math.sin(2 * math.pi * i / n), y + 0.2 * max(0, math.cos(2 * math.pi * i / n)) ** 3 * lev, 0.06 + b * math.cos(2 * math.pi * i / n) * (1.0 if math.cos(2 * math.pi * i / n) > 0 else 0.86)) for i in range(n)]
+    pele(q, "Dentro", [[(a * math.sin(2 * math.pi * i / n), y + 0.2 * max(0, math.cos(2 * math.pi * i / n)) ** 3 * lev,
+                         0.06 + b * math.cos(2 * math.pi * i / n) * (1.0 if math.cos(2 * math.pi * i / n) > 0 else 0.86)) for i in range(n)]
                        for y, a, b, lev in ((0.0, 0.32, 0.4, 0), (0.14, 0.46, 0.58, 0.4), (0.34, 0.47, 0.6, 1.0), (0.5, 0.34, 0.42, 0.8))], amarelo, pontas=((0, -0.03, 0), (0, 0.6, 0)))
     ovo(q, "Dentro", amarelo, (0, 0.82, -0.16), (0.34, 0.33, 0.33), seg=13, voltas_=6)
     for s in (-1, 1):
         pena(q, "Dentro", (s * 0.42, 0.34, -0.1), (s * 0.52, 0.46, 0.44), 0.15, 0.06, (0, 1, 0.2), C("F2B90F"), n=6, cima=(s, 0, 0))
         q.dome("Dentro", TINTA, 0.062, 0.03, pos=(s * 0.14, 0.86, -0.455), rot=(-90, s * -16, 0), scale=(1, 1, 1.25), segments=9, rings=1)
         q.dome("Dentro", BRANCO, 0.022, 0.012, pos=(s * 0.14 - 0.018, 0.895, -0.48), rot=(-90, s * -16, 0), segments=5, rings=1)
-    pele(q, "Dentro", [[(a * math.cos(2 * math.pi * i / 10), 0.74 + b * math.sin(2 * math.pi * i / 10), z) for i in range(10)] for z, a, b in ((-0.42, 0.13, 0.07), (-0.56, 0.17, 0.055), (-0.66, 0.13, 0.035))], bico, pontas=(None, (0, 0.74, -0.69)))
+    pele(q, "Dentro", [[(a * math.cos(2 * math.pi * i / 10), 0.74 + b * math.sin(2 * math.pi * i / 10), z) for i in range(10)]
+                       for z, a, b in ((-0.42, 0.13, 0.07), (-0.56, 0.17, 0.055), (-0.66, 0.13, 0.035))], bico, pontas=(None, (0, 0.74, -0.69)))
     # o capacete da obra
     pele(q, "Dentro", [redonda(r, y, 13, z=-0.15) for r, y in ((0.44, 0.96), (0.42, 1.01), (0.34, 1.02), (0.3, 1.17), (0.18, 1.27))], azul, pontas=((0, 0.96, -0.15), (0, 1.3, -0.15)))
-    pele(q, "Dentro", [[(x, y, z) for x, y in ((-0.05, yy - 0.05), (0.05, yy - 0.05), (0.05, yy + 0.035), (-0.05, yy + 0.035))] for yy, z in ((1.04, -0.5), (1.2, -0.38), (1.3, -0.15), (1.2, 0.08), (1.04, 0.2))], azul, pontas=((0, 1.04, -0.5), (0, 1.04, 0.2)))
+    pele(q, "Dentro", [[(x, y, z) for x, y in ((-0.05, yy - 0.05), (0.05, yy - 0.05), (0.05, yy + 0.035), (-0.05, yy + 0.035))]
+                       for yy, z in ((1.04, -0.5), (1.2, -0.38), (1.3, -0.15), (1.2, 0.08), (1.04, 0.2))], azul, pontas=((0, 1.04, -0.5), (0, 1.04, 0.2)))
 
 
 def figura_xy(w, h, z, r, n=4, cx=0.0, cy=0.0):
@@ -1159,9 +1182,11 @@ def pac_bau():
     sorte = random.Random(12)
     for x, z, y, gx, gz in ((-0.72, -0.32, 0.78, -26, 14), (-0.36, -0.44, 0.84, -36, 4), (0.08, -0.47, 0.84, -42, -6), (0.74, -0.34, 0.8, -28, -14)):
         d = Q(q, (x, y, z), (gx, sorte.uniform(0, 60), gz))
-        pele(d, "Dentro", [redonda(r, yy, 10) for r, yy in ((0.215, -0.03), (0.215, 0.03), (0.15, 0.022))], lambda i, k: ouro if i != 1 else C("FFE07A"), pontas=(None, (0, 0.022, 0)), centros=[(0, -0.5, 0)] * 3)
+        pele(d, "Dentro", [redonda(r, yy, 10) for r, yy in ((0.215, -0.03), (0.215, 0.03), (0.15, 0.022))],
+             lambda i, k: ouro if i != 1 else C("FFE07A"), pontas=(None, (0, 0.022, 0)), centros=[(0, -0.5, 0)] * 3)
     # a meia em pé: o cano, o calcanhar vermelho, o pé e o dedão furado
-    linha, raios = curve([(0.44, 2.0, 0.04), (0.44, 1.7, 0.04), (0.42, 1.4, 0.02), (0.32, 1.13, 0.0), (0.04, 1.02, -0.05), (-0.24, 1.05, -0.1), (-0.46, 1.1, -0.15)], [0.225, 0.205, 0.2, 0.25, 0.235, 0.24, 0.225], 2)
+    linha, raios = curve([(0.44, 2.0, 0.04), (0.44, 1.7, 0.04), (0.42, 1.4, 0.02), (0.32, 1.13, 0.0), (0.04, 1.02, -0.05), (-0.24, 1.05, -0.1), (-0.46, 1.1, -0.15)],
+                         [0.225, 0.205, 0.2, 0.25, 0.235, 0.24, 0.225], 2)
     aneis = voltas(linha, raios, 9)
     fim, quase = Vector(linha[-1]), Vector(linha[-2])
     t = (fim - quase).normalized()
@@ -1169,9 +1194,11 @@ def pac_bau():
     cores = (dedo, faixa, meia_, faixa, meia_, dedo, dedo, meia_, faixa, meia_, dedo, dedo, dedo, dedo)
     pele(q, "Dentro", aneis, lambda i, k: cores[min(i, len(cores) - 1)], pontas=(None, tuple(fim + t * 0.2)), centros=[tuple(sum((Vector(p_) for p_ in a_), Vector()) / 9) for a_ in aneis])
     pele(q, "Dentro", [aneis[0], [tuple(Vector(linha[0]) + (Vector(p_) - Vector(linha[0])) * 0.7) for p_ in aneis[0]]], dedo, centros=[(0.44, 0, 0.04)] * 2)
-    q.aberta("Dentro", C("0C5F62"), shape_aneis, aneis=[[tuple(Vector(linha[0]) + (Vector(p_) - Vector(linha[0])) * 0.7 + Vector((0, d_, 0))) for p_ in aneis[0]] for d_ in (0, -0.25)], tampa1=True, dentro=True)
+    q.aberta("Dentro", C("0C5F62"), shape_aneis, aneis=[[tuple(Vector(linha[0]) + (Vector(p_) - Vector(linha[0])) * 0.7 + Vector((0, d_, 0))) for p_ in aneis[0]] for d_ in (0, -0.25)],
+             tampa1=True, dentro=True)
     arv = casco(m, "Dentro", cores=[dedo, meia_, faixa])
-    cola(q, "Dentro", C("4A1210"), arv, [(-0.42 + 0.15 * k * math.cos(math.pi * i / 5), 1.09 + 0.115 * k * math.sin(math.pi * i / 5)) for i, k in enumerate((1.0, 0.9, 1.06, 0.94, 1.0, 1.08, 0.92, 1.05, 0.9, 1.04))], fora=0.026, simples=True)
+    cola(q, "Dentro", C("4A1210"), arv, [(-0.42 + 0.15 * k * math.cos(math.pi * i / 5), 1.09 + 0.115 * k * math.sin(math.pi * i / 5))
+                                         for i, k in enumerate((1.0, 0.9, 1.06, 0.94, 1.0, 1.08, 0.92, 1.05, 0.9, 1.04))], fora=0.026, simples=True)
     amarra(q, (1.24, 0.94, 0.78, 0.08), 1.56, lados="x", larg=(0.45, 0.91), n=5)  # desce pela ponta da tampa e segue até o pé
     return m
 
@@ -1199,7 +1226,8 @@ def pac_cofre():
         for sz in (-1, 1):
             pele(q, "Corpo", [redonda(r, y, 9, sx * 0.6, sz * 0.4) for r, y in ((0.13, 0.0), (0.17, 0.04), (0.15, 0.24))], casca2, pontas=((sx * 0.6, 0, sz * 0.4), None))
     # a porta: a moldura escura, o miolo claro, os rebites e, por dentro, o painel e os pinos da tranca
-    q.aberta("Tampa", casca2, shape_aneis, aneis=[figura_xy(w, h, z, r, 4, 0, y0) for w, h, z, r in ((1.4, 1.3, -0.62, 0.32), (1.46, 1.36, -0.73, 0.34), (1.4, 1.3, -0.82, 0.32), (1.2, 1.1, -0.83, 0.27))], tampa0=True)
+    q.aberta("Tampa", casca2, shape_aneis, aneis=[figura_xy(w, h, z, r, 4, 0, y0)
+                                                  for w, h, z, r in ((1.4, 1.3, -0.62, 0.32), (1.46, 1.36, -0.73, 0.34), (1.4, 1.3, -0.82, 0.32), (1.2, 1.1, -0.83, 0.27))], tampa0=True)
     q.aberta("Tampa", porta, shape_aneis, aneis=[figura_xy(w, h, z, r, 4, 0, y0) for w, h, z, r in ((1.2, 1.1, -0.83, 0.27), (1.1, 1.0, -0.86, 0.24))], tampa1=True)
     desenho(q, "Tampa", porta, ret(1.12, 1.02, 0.24, 3), (0, y0, -0.62), (0, 180, 0), fora=0.012)
     for sx in (-1, 1):
@@ -1207,7 +1235,8 @@ def pac_cofre():
             q.dome("Tampa", aro, 0.055, 0.04, pos=(sx * 0.44, y0 + sy * 0.39, -0.86), rot=(-90, 0, 0), segments=8, rings=1, **METAL)
     # o botão giratório, com os risquinhos e a pega
     d = Q(q, (0.0, y0, -0.858), (-90, 0, 0))
-    pele(d, "Tampa", [redonda(r, y, 18) for r, y in ((0.37, 0.0), (0.37, 0.05), (0.33, 0.085), (0.21, 0.085), (0.2, 0.15), (0.16, 0.18))], lambda i, k: BRANCO if i == 2 else ("Tampa", aro, "Metal"), pontas=(None, (0, 0.18, 0)), centros=[(0, -0.5, 0)] * 6)
+    pele(d, "Tampa", [redonda(r, y, 18) for r, y in ((0.37, 0.0), (0.37, 0.05), (0.33, 0.085), (0.21, 0.085), (0.2, 0.15), (0.16, 0.18))],
+         lambda i, k: BRANCO if i == 2 else ("Tampa", aro, "Metal"), pontas=(None, (0, 0.18, 0)), centros=[(0, -0.5, 0)] * 6)
     for i in range(10):
         b, w = Q(d, (0, 0.092, 0), (0, 36 * i, 0)), 0.03 if i == 0 else 0.015
         b.aberta("Tampa", C("E8372F") if i == 0 else casca2, shape_piso, pontos=[(-w, 0, 0.23), (w, 0, 0.23), (w, 0, 0.315), (-w, 0, 0.315)])
@@ -1218,7 +1247,8 @@ def pac_cofre():
     c.aberta("Dentro", aro, shape_aneis, aneis=[figura_xy(0.8, 0.74, -0.3, 0.2, 4, 0, 0.5), figura_xy(0.74, 0.68, -0.36, 0.18, 4, 0, 0.5)], tampa1=True, material="Metal")
     c.aberta("Dentro", porta, shape_aneis, aneis=[figura_xy(0.64, 0.58, -0.35, 0.15, 4, 0, 0.5), figura_xy(0.58, 0.52, -0.4, 0.13, 4, 0, 0.5)], tampa1=True)
     d = Q(c, (0.0, 0.5, -0.4), (-90, 0, 0))
-    pele(d, "Dentro", [redonda(r, y, 12) for r, y in ((0.18, 0.0), (0.17, 0.04), (0.09, 0.045), (0.08, 0.11))], lambda i, k: BRANCO if i == 1 else ("Dentro", aro, "Metal"), pontas=(None, (0, 0.11, 0)), centros=[(0, -0.5, 0)] * 4)
+    pele(d, "Dentro", [redonda(r, y, 12) for r, y in ((0.18, 0.0), (0.17, 0.04), (0.09, 0.045), (0.08, 0.11))],
+         lambda i, k: BRANCO if i == 1 else ("Dentro", aro, "Metal"), pontas=(None, (0, 0.11, 0)), centros=[(0, -0.5, 0)] * 4)
     for sx in (-1, 1):
         c.dome("Dentro", casca2, 0.09, 0.12, pos=(sx * 0.29, 0.1, -0.2), rot=(180, 0, 0), segments=8, rings=2)
     amarra(q, (1.4, 1.0, 0.5, 0.24), 2.0, lados="x", larg=(0.45, 0.86))
@@ -1276,7 +1306,8 @@ def pac_dourado():
         k = max(j for j in range(len(base)) if comp[j] <= alvo + 1e-9)
         fino.append(Vector(base[k]).lerp(Vector(base[(k + 1) % len(base)]), (alvo - comp[k]) / max(comp[k + 1] - comp[k], 1e-6)))
     q.aberta("Tampa", vinho, shape_aneis, aneis=[[(p.x * 1.03, 1.31 - 0.085 * abs(math.sin(math.pi * i / 4)), p.z * 1.03) for i, p in enumerate(fino)], [(p.x * 1.02, 1.52, p.z * 1.02) for p in fino]])
-    q.aberta("Tampa", vinho2, shape_aneis, aneis=[[(p.x * 1.02, 1.31 - 0.085 * (i % 2), p.z * 1.02) for i, p in enumerate(fino[::2])], [(p.x * 1.01, 1.51, p.z * 1.01) for p in fino[::2]]], dentro=True)
+    q.aberta("Tampa", vinho2, shape_aneis, aneis=[[(p.x * 1.02, 1.31 - 0.085 * (i % 2), p.z * 1.02) for i, p in enumerate(fino[::2])], [(p.x * 1.01, 1.51, p.z * 1.01) for p in fino[::2]]],
+             dentro=True)
     topo = [quina(w, w, y, r, 4) for w, y, r in ((2.04, 1.5, 0.37), (2.13, 1.545, 0.4), (2.13, 1.645, 0.4), (2.02, 1.7, 0.37), (1.6, 1.772, 0.3))]
     pele(q, "Tampa", topo, lambda i, k: ("Tampa", vivo, "Metal") if i < 3 else ouro, pontas=(None, (0, 1.84, 0)), centros=[(0, 1.2, 0)] * 5)
     q.aberta("Tampa", vinho2, shape_piso, pontos=quina(2.02, 2.02, 1.5, 0.36, 2), cima=False)
@@ -1288,7 +1319,8 @@ def pac_dourado():
     # o laço enorme: duas alças de cetim, duas pontas cortadas em viés, o nó e o broche
     centro, cores = Vector((0, 1.93, 0)), (vinho, vinho2, vivo)
     for s in (-1, 1):
-        linha, larg = curve([(s * 0.08, 0.02, 0), (s * 0.4, 0.4, 0), (s * 0.84, 0.63, 0), (s * 1.17, 0.5, 0), (s * 1.15, 0.16, 0), (s * 0.7, -0.03, 0), (s * 0.08, -0.05, 0)], [0.13, 0.28, 0.37, 0.39, 0.37, 0.28, 0.13], 2)
+        linha, larg = curve([(s * 0.08, 0.02, 0), (s * 0.4, 0.4, 0), (s * 0.84, 0.63, 0), (s * 1.17, 0.5, 0), (s * 1.15, 0.16, 0), (s * 0.7, -0.03, 0), (s * 0.08, -0.05, 0)],
+                            [0.13, 0.28, 0.37, 0.39, 0.37, 0.28, 0.13], 2)
         cetim(q, "Tampa", [tuple(Vector(p) + centro) for p in linha], larg, 0.03, (0, 0, s), cores)
         linha, larg = curve([(s * 0.06, -0.02, -0.1), (s * 0.4, 0.05, -0.44), (s * 0.72, -0.06, -0.8), (s * 0.86, -0.36, -1.12), (s * 0.94, -0.7, -1.2)], [0.1, 0.17, 0.21, 0.22, 0.24], 1)
         cetim(q, "Tampa", [tuple(Vector(p) + centro) for p in linha], larg, 0.025, (0.8, 0, s * -0.5), cores, 0.1)
