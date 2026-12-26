@@ -5580,4 +5580,51 @@ Config.HomeGuards = {
 	Event = "guardas", EventToss = "guarda_expulsou", EventBite = "cachorro_mordeu", -- Analytics
 }
 
+-- LADRÕES RIVAIS (Shared/RivalRules, Game/Rivals; na tela, Rivals): com o servidor vazio, até três ladrões NOSSOS moram nas casas vagas da praça. Roubam lojas,
+-- fogem com o saco (dá para alcançar, derrubar e ficar com ele) e, de vez em quando, tentam a casa de alguém. Chegou gente de verdade: vão embora.
+--   Count   quantos, por pessoas no servidor (passou da lista: nenhum). Só com alguém que já terminou a lição
+--   People  quem é quem. A ORDEM e os Ids não mudam: são os da arte (Config.RivalLook). User = o número deles no lugar do UserId (o dos jogadores é sempre positivo);
+--           Health = pancadas para cair (arma forte vale por duas: Heavy); Out = o passo de quem vai roubar (studs/s); Flee = quanto da velocidade da pessoa mais perto ele
+--           corre com o saco; Grab = o tempo no balcão; Bag = quanto o saco vale do que a loja paga; Smokes = nuvens por fuga; House e Fence = a casa dele;
+--           Spot = onde ele descansa, no quadro do palco: { x, y, z, para onde olha em graus } (a frente do palco, a praça, é -Z)
+--   Speed   os limites da fuga (studs/s), a de quando não há ninguém a Watch studs, e Free, a de quem perdeu o saco e volta de mãos abanando
+--   Stage   o palco de fora do muro (os números do builder/bases.py, STAGE; tests/test_trilhas.py confere): At e Up no quadro do terreno, Yaw em graus
+--   Way     no quadro do terreno, a linha do meio: Front = na frente do portão, From e To = de onde ele salta e onde cai por cima do portão, High = a altura do salto
+--           por cercado (sem cerca, 1, 2, 3; passa de Config.Fence.Height), Door = na frente da porta; Sway = o vaivém de quem corre na avenida (studs, a cada Wave studs)
+--   Near    escolhe uma loja a até tanto da pessoa (studs, na avenida); Clear = não entra na loja se há alguém a tanto do caixa
+--   Raid    a tentativa de roubar uma casa: After = minutos de jogo antes da primeira, Every = o intervalo (min), Vault e Income = o que leva: a menor parte entre isto do
+--           cofre e tantos segundos da renda; Least = com menos segundos de renda que isto no cofre, não vale a pena; Pry = segundos na porta (o começo e quanto cada ponto de
+--           segurança soma, até Max); In = lá dentro; Extra = quanto a mais recebe quem recupera; Dog e Guard = a chance de o bicho e o segurança pegarem ele { no nível 1,
+--           a mais por nível }; Bite = a mordida (s) e Drag, a velocidade com o cachorro na calça
+--   Tell    no máximo um aviso por pessoa a cada tanto (s), e só a quem está a até Hear studs
+Config.Rivals = {
+	On = true,
+	Count = { 3, 2, 1 },
+	Tick = 0.1,
+	Settle = { 6, 14 }, -- quem acabou de se mudar espera isto para sair pela primeira vez (s)
+	Rest = { 14, 26 }, -- descanso entre um roubo e outro (s)
+	Won = { 24, 40 }, -- o de quem conseguiu levar o saco para casa
+	Heavy = 20, -- dano de arma que vale por duas pancadas
+	Stagger = { Time = 0.45, Keep = 0.3 }, -- levou uma: perde o passo
+	Down = 3.6, Up = 0.8, Laugh = 2.2, Peek = 0.6,
+	Smoke = { Time = 0.9, Jump = 46, Range = 13, Safe = 1.2 }, -- a nuvem: some, reaparece Jump studs à frente e ninguém acerta por Safe s
+	People = {
+		{ Id = "MaoLeve", User = -101, Health = 2, Out = 20, Flee = 0.82, Grab = 4.4, Bag = 0.5, Smokes = 0, House = 2, Fence = 1, Spot = { 0, 0, -1.5, 0 } },
+		{ Id = "Fumaca", User = -102, Health = 3, Out = 18, Flee = 0.76, Grab = 5, Bag = 0.5, Smokes = 1, House = 3, Fence = 2, Spot = { 0, 0, -1.5, 0 } },
+		{ Id = "Pantufa", User = -103, Health = 4, Out = 16, Flee = 0.66, Grab = 5.8, Bag = 0.75, Smokes = 0, House = 2, Fence = 2, Spot = { 0, 0, -1.5, 0 } },
+	},
+	Speed = { Min = 16.5, Max = 54, Alone = 24, Watch = 95, Free = 1.05 },
+	Stage = { At = { 17, 56 }, Up = 0.7, Yaw = 80.72, Radius = 10 },
+	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = 1.2, Sway = 0.8, Wave = 21 },
+	Near = 330, Clear = 26,
+	Hit = { 3, 5.4, 3 }, -- a caixa invisível em que se bate (studs)
+	Bag = { Life = 25 }, -- o saco que ele largou fica no chão (s)
+	Raid = {
+		On = true, After = 8, Every = { 9, 13 }, Vault = 0.05, Income = 60, Least = 25, Pry = { 4, 0.08, 14 }, In = 3.4, Extra = 0.2,
+		Dog = { 0.6, 0.08 }, Guard = { 0.5, 0.1 }, Bite = 1.7, Drag = 0.3, Thrown = 1.25,
+	},
+	Tell = 45, Hear = 120,
+	Event = "rival_saco", EventRaid = "rival_invasao", -- Analytics
+}
+
 return Config

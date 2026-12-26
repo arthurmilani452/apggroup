@@ -3157,4 +3157,7 @@ def build_world(asset_ids=None):
     train = trem.build(m)
     import cartao  # as plaquinhas do cartão do ladrão, ao lado de cada porta: só o ponto de cada uma (não sorteia)
     m.add(cartao.build())
-    return [m, plots, zones, shop_folder, heists, small, posts, train]
+    roots = [m, plots, zones, shop_folder, heists, small, posts, train]
+    import trilhas  # por onde os ladrões rivais andam, com o mapa inteiro montado (não sorteia); importa world
+    m.add(trilhas.build(roots))
+    return roots
