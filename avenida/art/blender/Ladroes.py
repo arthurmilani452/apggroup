@@ -16,8 +16,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly as lp  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
-from Pedestres import FORE, HEAD_Y, N1, SHIN, SHORTS, SKULL, SLEEVE, TORSO, Loft, add_open, around, clear, face, limb_of, lock, loft, model, oval, patch, shape_shell, shell, skull, smile, sunk  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from Pedestres import FORE, HEAD_Y, N1, SHIN, SHORTS, SKULL, SLEEVE, TORSO, Loft, add_open, around, face, limb_of, lock, loft, model, oval, patch, shape_shell, shell, skull, smile, sunk  # noqa: E402
 
 THIEF_TRIS = 1600  # o que é só de cada um: são três, e aparecem de perto
 SACK_TRIS = 700
@@ -134,8 +134,8 @@ def lid(m, label, color, x, y, w, h, on, cut, slant=0.0, lift=0.05, n=8, grow=1.
 def wink(m, skin, x, y, w, h, on):
     """O olho fechado da pancada, por cima do outro: a pálpebra inteira (HeadPisca) e o risco dela (HeadPiscaRisco). O jogo deixa invisível e só mostra na hora;
     as cores são um tiquinho diferentes das vizinhas para as duas serem peças soltas."""
-    patch(m, "HeadPisca", skin, oval(x, y, w * 1.07, h * 1.05, 8), 0.05, where=on, rings=2, edge=0.0, middle=tuple(on(x, y, -0.3)))
-    m.sweep("HeadPiscaRisco", lp.rgb(34, 28, 38), [on(x + w * u, y + h * v, 0.05) for u, v in ((-0.8, 0.14), (0.0, -0.3), (0.8, 0.14))], 0.034, segments=3)
+    patch(m, "HeadPisca", skin, oval(x, y, w * 1.13, h * 1.15, 8), 0.08, where=on, rings=2, edge=0.03, middle=tuple(on(x, y, -0.3)))
+    m.sweep("HeadPiscaRisco", lp.rgb(34, 28, 38), [on(x + w * u, y + h * v, 0.075) for u, v in ((-0.8, 0.14), (0.0, -0.3), (0.8, 0.14))], 0.034, segments=3)
 
 
 # ---------------------------------------------------------------------------
@@ -421,7 +421,7 @@ def to_skull(gap=-0.04):
 def fumaca():
     m, who = model("LadFumaca", THIEF_TRIS, VIEW), Medida("Fumaca")
     hair, light, dark = lp.rgb(124, 58, 226), lp.rgb(178, 116, 255), lp.rgb(40, 26, 58)
-    pink, lilac = lp.rgb(255, 92, 190), lp.rgb(124, 58, 226)
+    pink, lips, lilac = lp.rgb(255, 92, 190), lp.rgb(255, 80, 178), lp.rgb(124, 58, 226)  # a boca é uma cor só dela: assim é uma peça solta, que a tela abre
     # o cabelão: uma nuvem de fumaça em volta da cabeça, mais clara em cima, onde ela se desfaz, com a ponta enrolada
     heart = (0, HEAD_Y + 0.2, 0.4)
     puffs = [((0, 5.32, -0.16), 0.56), ((0, 5.86, 0.45), 0.74), ((0, 5.2, 1.3), 0.76), ((0, 4.42, 1.72), 0.62), ((0, 3.62, 1.25), 0.68)]
@@ -430,7 +430,8 @@ def fumaca():
                   ((s * 0.8, 3.5, 0.75), 0.52), ((s * 0.98, 4.5, 1.36), 0.68)]
     hidden = {len(puffs), len(puffs) + 1}
     puffs += [((0, HEAD_Y - 0.06, -0.04), 0.76), ((0, 3.2, 0.1), 0.5)]  # o rosto e o pescoço: aqui a nuvem é aberta
-    high = {k for k, (c, _) in enumerate(puffs) if c[1] > 5.4}
+    # a metade de cima pega luz, como nuvem (só o topo claro, com a ponta, parecia uma berinjela com o cabinho)
+    high = {k for k, (c, _) in enumerate(puffs) if c[1] > 4.85}
     add_open(m, "HeadCabelo", hair, shape_cloud, middle=heart, puffs=puffs, heart=heart, keep=lambda k: k not in hidden and k not in high, mouth=min(hidden), neck=max(hidden), tuck=to_skull(), plug=(0, 3.5, 0.3))
     add_open(m, "HeadCabeloAlto", light, shape_cloud, middle=heart, puffs=puffs, heart=heart, keep=lambda k: k in high)
     lock(m, "HeadCabeloAlto", light, [(0.0, 6.4, 0.45), (0.12, 6.78, 0.45), (-0.04, 7.1, 0.44), (-0.36, 7.08, 0.42), (-0.32, 6.8, 0.4)], [0.34, 0.24, 0.18, 0.13, 0.07], 5)
@@ -450,8 +451,8 @@ def fumaca():
             wink(m, lp.rgb(180, 118, 254), 0.27, 0.1, 0.19, 0.19, on)
     # os brincões de argola, a boca pintada e a pinta
         m.torus("HeadBrinco", GOLD, 0.27, 0.052, (s * 0.86, HEAD_Y - 0.5, -0.06), (90, 0, 0), segments=7, tube_segments=3)
-    patch(m, "HeadBoca", pink, [(-0.2, -0.36), (-0.09, -0.29), (0.0, -0.32), (0.09, -0.29), (0.24, -0.31), (0.14, -0.4), (0.0, -0.42), (-0.12, -0.4)], 0.07, rings=1, edge=0.0)
-    patch(m, "HeadBoca", pink, [(-0.18, -0.38), (0.0, -0.415), (0.2, -0.36), (0.12, -0.48), (0.0, -0.51), (-0.12, -0.48)], 0.08, rings=1, edge=0.0)
+    patch(m, "HeadBoca", lips, [(-0.2, -0.36), (-0.09, -0.29), (0.0, -0.32), (0.09, -0.29), (0.24, -0.31), (0.14, -0.4), (0.0, -0.42), (-0.12, -0.4)], 0.07, rings=1, edge=0.0)
+    patch(m, "HeadBoca", lips, [(-0.18, -0.38), (0.0, -0.415), (0.2, -0.36), (0.12, -0.48), (0.0, -0.51), (-0.12, -0.48)], 0.08, rings=1, edge=0.0)
     # a blusa listrada
     body = who.loft(TORSO)
     for y in (1.86, 2.16, 2.46):
@@ -504,7 +505,7 @@ def bunny(m, who, side):
         return Vector((x + u, 0.43 + v, -0.6 - 0.38 * math.sqrt(max(0.02, d)) - g))
     middle = (x, 0.43, -0.4)
     for s in (-1, 1):
-        patch(m, foot + "Olho", INK, oval(s * 0.16, 0.09, 0.06, 0.085, 6), 0.035, where=on, rings=1, edge=0.0, middle=middle)
+        patch(m, foot + "Olho", INK, oval(s * 0.16, 0.09, 0.06, 0.085, 6), 0.035, where=on, rings=1, edge=-0.03, middle=middle)
     patch(m, foot + "Nariz", lp.rgb(240, 84, 120), oval(0, -0.02, 0.085, 0.06, 5), 0.06, where=on, rings=1, edge=0.0, middle=middle)
     patch(m, foot + "Dente", inner, [(-0.085, -0.09), (-0.08, -0.23), (0.08, -0.23), (0.085, -0.09)], 0.04, where=on, rings=1, edge=0.012, middle=middle)
 
@@ -531,7 +532,7 @@ def pantufa():
     patch(m, "TorsoPelo", hair, [(0, 2.84), (0.09, 2.96), (0.21, 3.0), (0.12, 3.13), (0, 3.07), (-0.12, 3.13), (-0.21, 3.0), (-0.09, 2.96)], 0.06, where=belly.face, rings=1, edge=0.01)
     # o roupão aberto de listras em pé: em cima ele abraça a barriga; embaixo é uma saia solta, com avesso
     coat = Loft([(1.96, 1.05, 1.02, 0, -0.18), (2.36, 1.08, 1.14, 0, -0.357), (2.7, 1.05, 1.045, 0, -0.27), (3.0, 0.96, 0.79, 0, -0.11), (3.22, 0.82, 0.57, 0, -0.01), (3.34, 0.58, 0.43, 0, 0)], 2.2)
-    skirt = Loft([(1.1, 1.12, 1.0, 0, 0.04), (1.55, 1.09, 1.02, 0, -0.06), (2.1, 1.06, 1.04, 0, -0.18)], 2.2)
+    skirt = Loft([(1.3, 1.17, 1.06, 0, 0.0), (1.68, 1.11, 1.04, 0, -0.08), (2.1, 1.06, 1.04, 0, -0.18)], 2.2)
     wide, thin = 0.118, 0.052
     steps, colors = [0.0], []
     for k in range(11):
@@ -541,13 +542,13 @@ def pantufa():
 
     def edge(y):
         """Até onde o roupão abre na altura y (graus a partir da frente)."""
-        return curve([(1.1, 34), (2.1, 47), (2.8, 46), (3.32, 26)], y)
+        return curve([(1.3, 66), (1.68, 56), (2.1, 47), (2.8, 46), (3.32, 26)], y)
 
     def row(body, y):
         a = edge(y)
         return [body.point(a + (360 - 2 * a) * v, y) for v in steps]
     striped(m, "TorsoRoupao", colors, [row(coat, y) for y in (2.0, 2.36, 2.7, 3.0, 3.22, 3.34)])
-    striped(m, "HipRoupao", colors, [row(skirt, y) for y in (1.1, 1.55, 2.1)], 0.06, (0, -0.1))
+    striped(m, "HipRoupao", colors, [row(skirt, y) for y in (1.3, 1.68, 2.1)], 0.06, (0, -0.1))
     # a gola de pelúcia, de uma ponta à outra por trás do pescoço, e a faixa desamarrada
     lapel = []
     for turn, y in ((47, 2.1), (47, 2.45), (45, 2.8), (39, 3.08), (32, 3.28), (52, 3.44), (110, 3.5), (180, 3.52), (250, 3.5), (308, 3.44), (328, 3.28), (321, 3.08), (315, 2.8), (313, 2.45), (313, 2.1)):
@@ -666,16 +667,26 @@ def sack(name, tint, wide, tall, deep, fall, ink, patches=1, slump=0.0, seed=1, 
         turn = 180 - math.degrees(x / (0.5 * (wide + deep)))
         return Vector(body.point(turn, y, g + lumpy(turn, y)))
     cy, k = -0.58 * tall, 0.42 * min(wide, tall * 0.8)
-    arc = [(k * 0.62 * math.cos(math.radians(a)), k * 0.5 + k * 0.5 * math.sin(math.radians(a))) for a in (20, 80, 140, 200, 262)]
-    path = arc + [(-u, -v) for u, v in arc[::-1]]
-    m.sweep("Cifrao", ink, [back(u, cy + v, 0.03) for u, v in path], k * 0.2, segments=4)
+    arc = [(k * 0.62 * math.cos(math.radians(a)), k * 0.5 + k * 0.5 * math.sin(math.radians(a))) for a in (14, 58, 102, 146, 190, 230, 266)]
+
+    def ribbon(path, half, thick):
+        """Uma fita baixa colada no pano: de perfil o cifrão não vira dente."""
+        flat = [Vector((u, v)) for u, v in path]
+        track = []
+        for i, p in enumerate(flat):
+            go = (flat[min(i + 1, len(flat) - 1)] - flat[max(i - 1, 0)]).normalized()
+            here = back(p.x, p.y)
+            out = (back(p.x, p.y, 0.1) - here).normalized()
+            up = back(p.x - go.y * 0.1, p.y + go.x * 0.1) - here
+            track.append((here, out, (up - out * out.dot(up)).normalized()))
+        hem(m, "Cifrao", ink, track, [(-0.05, -half), (thick, -half * 0.72), (thick, half * 0.72), (-0.05, half)], closed=False, middle=(0, cy, rows[3][4]))
+    ribbon([(u, cy + v) for u, v in arc + [(-u, -v) for u, v in arc[::-1]]], k * 0.21, 0.045)
     for v in (1, -1):
-        m.sweep("Cifrao", ink, [back(0, cy + v * k * 0.95, 0.03), back(0, cy + v * k * 1.34, 0.01)], k * 0.17, segments=4)
+        ribbon([(0, cy + v * k * 0.9), (0, cy + v * k * 1.36)], k * 0.17, 0.04)
     spots = [(wide * 0.86, -0.44 * tall, 12), (-wide * 0.8, -0.78 * tall, -18)][:patches]
     for (x, y, tilt), color in zip(spots, (lp.rgb(255, 196, 66), lp.rgb(94, 170, 235))):
         out = oval(x, y, 0.2 * min(1.2, wide), 0.18 * min(1.2, wide), 8, tilt, square=4)
         patch(m, "Remendo", color, out, 0.05, where=back, rings=1, edge=0.03, middle=(0, y, rows[3][4]))
-    m.attach("HandR", (0, 0, 0), (0.4, 0.4, 0.4))
     m.pivot()
     return m
 

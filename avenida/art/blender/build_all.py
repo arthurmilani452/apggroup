@@ -125,6 +125,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Pacotes",
            # as armas raras: oito visuais novos para as armas de sempre (a mesma força)
            "ArmasRaras",
+           # os três ladrões rivais, que moram nas casas vagas (Config.RivalLook), e o saco de cada um
+           "Ladroes",
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles"]
 

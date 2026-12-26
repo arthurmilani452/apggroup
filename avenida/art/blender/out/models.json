@@ -91273,6 +91273,873 @@
   "script": "ArmasRaras.py"
  },
  {
+  "name": "LadFumaca",
+  "triangles": 1590,
+  "limit": 1600,
+  "parts": [
+   "ArmLListra_7C3AE2",
+   "ArmRListra_7C3AE2",
+   "ForeLPulseira_FFC842",
+   "HeadBoca_FF50B2",
+   "HeadCabeloAlto_B274FF",
+   "HeadCabelo_7C3AE2",
+   "HeadFio_FFC842",
+   "HeadMascara_1E1A22",
+   "HeadMiolo_FF5CBE",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_B476FE",
+   "HeadPupila_16121A",
+   "HipBomba_464C80",
+   "HipCalca_3E2262",
+   "HipCinto_1E1A22",
+   "HipFaisca_FFCE3C_Neon",
+   "HipFivela_FFC842",
+   "HipPavio_ECD6AA",
+   "Pivot",
+   "ShinLBarra_FF5CBE",
+   "ShinRBarra_FF5CBE",
+   "TorsoListra_7C3AE2"
+  ],
+  "part_centers": {
+   "ArmLListra_7C3AE2": [
+    -0.892,
+    2.842,
+    0.0
+   ],
+   "ArmRListra_7C3AE2": [
+    0.892,
+    2.842,
+    0.0
+   ],
+   "ForeLPulseira_FFC842": [
+    -0.962,
+    2.105,
+    0.0
+   ],
+   "HeadBoca_FF50B2": [
+    0.02,
+    3.8,
+    -0.615
+   ],
+   "HeadCabeloAlto_B274FF": [
+    0.0,
+    5.776,
+    0.615
+   ],
+   "HeadCabelo_7C3AE2": [
+    0.0,
+    4.16,
+    0.929
+   ],
+   "HeadFio_FFC842": [
+    0.016,
+    4.041,
+    -0.386
+   ],
+   "HeadMascara_1E1A22": [
+    0.0,
+    4.588,
+    -0.455
+   ],
+   "HeadMiolo_FF5CBE": [
+    0.0,
+    4.891,
+    -0.612
+   ],
+   "HeadOlho_FCFAF4": [
+    0.004,
+    4.3,
+    -0.706
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.269,
+    4.278,
+    -0.808
+   ],
+   "HeadPisca_B476FE": [
+    0.27,
+    4.3,
+    -0.723
+   ],
+   "HeadPupila_16121A": [
+    0.003,
+    4.23,
+    -0.761
+   ],
+   "HipBomba_464C80": [
+    -0.0,
+    1.895,
+    -0.116
+   ],
+   "HipCalca_3E2262": [
+    0.0,
+    1.882,
+    0.0
+   ],
+   "HipCinto_1E1A22": [
+    0.0,
+    2.145,
+    0.0
+   ],
+   "HipFaisca_FFCE3C_Neon": [
+    0.0,
+    2.355,
+    -0.563
+   ],
+   "HipFivela_FFC842": [
+    0.0,
+    2.145,
+    -0.513
+   ],
+   "HipPavio_ECD6AA": [
+    0.006,
+    2.217,
+    -0.527
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ShinLBarra_FF5CBE": [
+    -0.38,
+    1.053,
+    0.0
+   ],
+   "ShinRBarra_FF5CBE": [
+    0.38,
+    1.053,
+    0.0
+   ],
+   "TorsoListra_7C3AE2": [
+    0.0,
+    2.842,
+    0.0
+   ]
+  },
+  "min": [
+   -2.095,
+   -0.05,
+   -0.889
+  ],
+  "max": [
+   2.095,
+   7.255,
+   2.34
+  ],
+  "center": [
+   0.0,
+   3.602,
+   0.725
+  ],
+  "size": [
+   4.189,
+   7.305,
+   3.229
+  ],
+  "longest": 7.305,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1590,
+  "script": "Ladroes.py"
+ },
+ {
+  "name": "LadMaoLeve",
+  "triangles": 1595,
+  "limit": 1600,
+  "parts": [
+   "ArmLListra_22A860",
+   "ArmRListra_22A860",
+   "ForeLMostrador_FFFFFC",
+   "ForeLRelogio_78C4FF",
+   "ForeLRelogio_FF5C68",
+   "ForeLRelogio_FFC842",
+   "HandLLuva_FFFFFC",
+   "HandLRisco_1E1A22",
+   "HandRLuva_FFFFFC",
+   "HandRRisco_1E1A22",
+   "HeadBarra_127444",
+   "HeadBoca_681C2C",
+   "HeadDente_FAF6E8",
+   "HeadMascara_1E1A22",
+   "HeadNariz_EC8A70",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_EEBA92",
+   "HeadPompom_FAF2DC",
+   "HeadPupila_16121A",
+   "HeadQueixo_D8A688",
+   "HeadTouca_22A860",
+   "Pivot",
+   "ShinLListra_22A860",
+   "ShinRListra_22A860",
+   "TorsoGola_22A860"
+  ],
+  "part_centers": {
+   "ArmLListra_22A860": [
+    -0.9,
+    2.808,
+    0.0
+   ],
+   "ArmRListra_22A860": [
+    0.9,
+    2.808,
+    0.0
+   ],
+   "ForeLMostrador_FFFFFC": [
+    -1.186,
+    2.18,
+    -0.05
+   ],
+   "ForeLRelogio_78C4FF": [
+    -0.955,
+    2.18,
+    -0.011
+   ],
+   "ForeLRelogio_FF5C68": [
+    -0.955,
+    2.33,
+    -0.011
+   ],
+   "ForeLRelogio_FFC842": [
+    -0.955,
+    2.03,
+    -0.011
+   ],
+   "HandLLuva_FFFFFC": [
+    -1.001,
+    1.414,
+    -0.174
+   ],
+   "HandLRisco_1E1A22": [
+    -1.428,
+    1.58,
+    0.0
+   ],
+   "HandRLuva_FFFFFC": [
+    1.001,
+    1.423,
+    -0.176
+   ],
+   "HandRRisco_1E1A22": [
+    1.409,
+    1.577,
+    0.0
+   ],
+   "HeadBarra_127444": [
+    0.0,
+    4.654,
+    0.08
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.54,
+    -0.666
+   ],
+   "HeadDente_FAF6E8": [
+    0.0,
+    3.562,
+    -0.705
+   ],
+   "HeadMascara_1E1A22": [
+    0.0,
+    4.244,
+    0.214
+   ],
+   "HeadNariz_EC8A70": [
+    -0.0,
+    4.0,
+    -0.762
+   ],
+   "HeadOlho_FCFAF4": [
+    0.013,
+    4.36,
+    -0.737
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.223,
+    4.327,
+    -0.874
+   ],
+   "HeadPisca_EEBA92": [
+    0.225,
+    4.36,
+    -0.754
+   ],
+   "HeadPompom_FAF2DC": [
+    0.27,
+    5.94,
+    0.446
+   ],
+   "HeadPupila_16121A": [
+    -0.0,
+    4.278,
+    -0.861
+   ],
+   "HeadQueixo_D8A688": [
+    0.0,
+    3.52,
+    -0.312
+   ],
+   "HeadTouca_22A860": [
+    0.0,
+    4.997,
+    0.089
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ShinLListra_22A860": [
+    -0.383,
+    0.767,
+    0.005
+   ],
+   "ShinRListra_22A860": [
+    0.383,
+    0.767,
+    0.005
+   ],
+   "TorsoGola_22A860": [
+    0.0,
+    2.86,
+    0.0
+   ]
+  },
+  "min": [
+   -1.514,
+   -0.05,
+   -1.0
+  ],
+  "max": [
+   1.494,
+   6.28,
+   1.165
+  ],
+  "center": [
+   -0.01,
+   3.115,
+   0.083
+  ],
+  "size": [
+   3.009,
+   6.33,
+   2.165
+  ],
+  "longest": 6.33,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1595,
+  "script": "Ladroes.py"
+ },
+ {
+  "name": "LadPantufa",
+  "triangles": 1599,
+  "limit": 1600,
+  "parts": [
+   "FootLCoelho_FFAAC8",
+   "FootLDente_FFFAFC",
+   "FootLNariz_F05478",
+   "FootLOlho_1E1A22",
+   "FootRCoelho_FFAAC8",
+   "FootRDente_FFFAFC",
+   "FootRNariz_F05478",
+   "FootROlho_1E1A22",
+   "ForeLPunho_FFF2DC",
+   "ForeRPunho_FFF2DC",
+   "HeadBigode_603824",
+   "HeadBoca_681C2C",
+   "HeadBorla_FFF2DC",
+   "HeadGorroListra_FFC860",
+   "HeadGorro_FF7A1C",
+   "HeadMascara_1E1A22",
+   "HeadNariz_F07868",
+   "HeadOlho_FCFAF4",
+   "HeadPalpebra_E29C80",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_E49E82",
+   "HeadPupila_16121A",
+   "HipFaixa_F04250",
+   "HipRoupao_FF7A1C",
+   "HipRoupao_FFC860",
+   "LegLCoracao_F04250",
+   "LegRCoracao_F04250",
+   "Pivot",
+   "TorsoPele_F6BC9E",
+   "TorsoPelo_603824",
+   "TorsoRegata_FAFAF6",
+   "TorsoRoupao_FF7A1C",
+   "TorsoRoupao_FFC860",
+   "TorsoUmbigo_BA6C56"
+  ],
+  "part_centers": {
+   "FootLCoelho_FFAAC8": [
+    -0.311,
+    0.683,
+    -0.192
+   ],
+   "FootLDente_FFFAFC": [
+    -0.39,
+    0.278,
+    -0.782
+   ],
+   "FootLNariz_F05478": [
+    -0.383,
+    0.423,
+    -0.837
+   ],
+   "FootLOlho_1E1A22": [
+    -0.39,
+    0.536,
+    -0.768
+   ],
+   "FootRCoelho_FFAAC8": [
+    0.469,
+    0.683,
+    -0.192
+   ],
+   "FootRDente_FFFAFC": [
+    0.39,
+    0.278,
+    -0.782
+   ],
+   "FootRNariz_F05478": [
+    0.397,
+    0.423,
+    -0.837
+   ],
+   "FootROlho_1E1A22": [
+    0.39,
+    0.536,
+    -0.768
+   ],
+   "ForeLPunho_FFF2DC": [
+    -0.961,
+    2.113,
+    0.0
+   ],
+   "ForeRPunho_FFF2DC": [
+    0.961,
+    2.113,
+    0.0
+   ],
+   "HeadBigode_603824": [
+    -0.001,
+    3.85,
+    -0.631
+   ],
+   "HeadBoca_681C2C": [
+    0.02,
+    3.7,
+    -0.556
+   ],
+   "HeadBorla_FFF2DC": [
+    1.361,
+    4.08,
+    0.004
+   ],
+   "HeadGorroListra_FFC860": [
+    0.253,
+    4.86,
+    0.092
+   ],
+   "HeadGorro_FF7A1C": [
+    0.352,
+    4.924,
+    0.089
+   ],
+   "HeadMascara_1E1A22": [
+    -0.0,
+    4.276,
+    0.001
+   ],
+   "HeadNariz_F07868": [
+    0.0,
+    4.04,
+    -0.752
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.315,
+    -0.708
+   ],
+   "HeadPalpebra_E29C80": [
+    -0.001,
+    4.405,
+    -0.693
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.254,
+    4.336,
+    -0.814
+   ],
+   "HeadPisca_E49E82": [
+    0.255,
+    4.36,
+    -0.723
+   ],
+   "HeadPupila_16121A": [
+    0.002,
+    4.255,
+    -0.793
+   ],
+   "HipFaixa_F04250": [
+    0.0,
+    1.696,
+    -0.072
+   ],
+   "HipRoupao_FF7A1C": [
+    0.0,
+    1.753,
+    0.058
+   ],
+   "HipRoupao_FFC860": [
+    0.0,
+    1.753,
+    0.272
+   ],
+   "LegLCoracao_F04250": [
+    -0.392,
+    1.442,
+    -0.402
+   ],
+   "LegRCoracao_F04250": [
+    0.392,
+    1.442,
+    -0.402
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoPele_F6BC9E": [
+    0.0,
+    2.701,
+    -0.658
+   ],
+   "TorsoPelo_603824": [
+    0.0,
+    3.077,
+    -0.705
+   ],
+   "TorsoRegata_FAFAF6": [
+    0.0,
+    2.817,
+    -0.705
+   ],
+   "TorsoRoupao_FF7A1C": [
+    0.0,
+    2.753,
+    -0.141
+   ],
+   "TorsoRoupao_FFC860": [
+    0.0,
+    2.909,
+    -0.172
+   ],
+   "TorsoUmbigo_BA6C56": [
+    0.007,
+    2.165,
+    -1.021
+   ]
+  },
+  "min": [
+   -1.217,
+   -0.05,
+   -1.196
+  ],
+  "max": [
+   1.577,
+   5.722,
+   0.879
+  ],
+  "center": [
+   0.18,
+   2.836,
+   -0.159
+  ],
+  "size": [
+   2.794,
+   5.772,
+   2.075
+  ],
+  "longest": 5.772,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1599,
+  "script": "Ladroes.py"
+ },
+ {
+  "name": "SacoFumaca",
+  "triangles": 370,
+  "limit": 700,
+  "parts": [
+   "Cifrao_702ECC",
+   "Corda_C89654",
+   "NotaFaixa_CEF8BE",
+   "Nota_4AC860",
+   "Pivot",
+   "Remendo_FFC442",
+   "Saco_E4C4FF"
+  ],
+  "part_centers": {
+   "Cifrao_702ECC": [
+    -0.056,
+    -0.899,
+    1.162
+   ],
+   "Corda_C89654": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "NotaFaixa_CEF8BE": [
+    0.095,
+    0.52,
+    0.023
+   ],
+   "Nota_4AC860": [
+    0.068,
+    0.434,
+    0.032
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Remendo_FFC442": [
+    0.585,
+    -0.682,
+    0.979
+   ],
+   "Saco_E4C4FF": [
+    -0.052,
+    -0.58,
+    0.496
+   ]
+  },
+  "min": [
+   -0.895,
+   -1.57,
+   -0.342
+  ],
+  "max": [
+   0.79,
+   0.709,
+   1.395
+  ],
+  "center": [
+   -0.052,
+   -0.43,
+   0.526
+  ],
+  "size": [
+   1.686,
+   2.279,
+   1.737
+  ],
+  "longest": 2.279,
+  "pivot": true,
+  "drawn": 416,
+  "script": "Ladroes.py"
+ },
+ {
+  "name": "SacoMaoLeve",
+  "triangles": 355,
+  "limit": 700,
+  "parts": [
+   "Cifrao_187A46",
+   "Corda_C89654",
+   "NotaFaixa_CEF8BE",
+   "Nota_4AC860",
+   "Pivot",
+   "Remendo_FFC442",
+   "Saco_C4E2B2"
+  ],
+  "part_centers": {
+   "Cifrao_187A46": [
+    0.066,
+    -1.073,
+    1.299
+   ],
+   "Corda_C89654": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "NotaFaixa_CEF8BE": [
+    0.095,
+    0.52,
+    0.023
+   ],
+   "Nota_4AC860": [
+    0.068,
+    0.434,
+    0.032
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Remendo_FFC442": [
+    0.644,
+    -0.814,
+    1.114
+   ],
+   "Saco_C4E2B2": [
+    0.091,
+    -0.73,
+    0.533
+   ]
+  },
+  "min": [
+   -0.624,
+   -1.87,
+   -0.342
+  ],
+  "max": [
+   0.805,
+   0.709,
+   1.463
+  ],
+  "center": [
+   0.091,
+   -0.58,
+   0.56
+  ],
+  "size": [
+   1.429,
+   2.579,
+   1.806
+  ],
+  "longest": 2.579,
+  "pivot": true,
+  "drawn": 416,
+  "script": "Ladroes.py"
+ },
+ {
+  "name": "SacoPantufa",
+  "triangles": 459,
+  "limit": 700,
+  "parts": [
+   "Cifrao_C45418",
+   "Corda_C89654",
+   "NotaFaixa_CEF8BE",
+   "Nota_4AC860",
+   "Pivot",
+   "Remendo_5EAAEB",
+   "Remendo_FFC442",
+   "Saco_F0C88C"
+  ],
+  "part_centers": {
+   "Cifrao_C45418": [
+    0.096,
+    -1.45,
+    2.146
+   ],
+   "Corda_C89654": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "NotaFaixa_CEF8BE": [
+    -0.035,
+    0.52,
+    0.098
+   ],
+   "Nota_4AC860": [
+    -0.026,
+    0.434,
+    0.121
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Remendo_5EAAEB": [
+    -0.91,
+    -1.95,
+    1.962
+   ],
+   "Remendo_FFC442": [
+    1.106,
+    -1.1,
+    1.875
+   ],
+   "Saco_F0C88C": [
+    0.046,
+    -1.055,
+    1.058
+   ]
+  },
+  "min": [
+   -1.274,
+   -2.52,
+   -0.342
+  ],
+  "max": [
+   1.366,
+   0.709,
+   2.475
+  ],
+  "center": [
+   0.046,
+   -0.905,
+   1.066
+  ],
+  "size": [
+   2.64,
+   3.229,
+   2.817
+  ],
+  "longest": 3.229,
+  "pivot": true,
+  "drawn": 506,
+  "script": "Ladroes.py"
+ },
+ {
   "name": "NomeBrinquedosEn",
   "triangles": 704,
   "limit": 2500,

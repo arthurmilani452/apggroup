@@ -22,11 +22,11 @@ local RivalClips = {}
 type V = { number }
 type Pose = { [string]: V }
 -- o corpo de quem se mexe e a pose que está sendo montada
-type Body = { tall: number, wide: number, toe: number, palm: number, bag: V, mouth: V, tool: V, pose: Pose }
+type Body = { tall: number, wide: number, toe: number, palm: number, grip: V, bag: V, mouth: V, tool: V, pose: Pose }
 type Fn = (b: Body, u: number) -> ()
 
 local TAU = 2 * math.pi
-local ROOT, WAIST, NECK, HIP, SHOULDER = 1.95, 2.2, 3.4, { 0.36, 1.85 }, { 0.8, 3.12 } -- as juntas do boneco (Config.PedestrianLook.Rig)
+local ROOT, WAIST, NECK, HIP, SHOULDER, WRIST = 1.95, 2.2, 3.4, { 0.36, 1.85 }, { 0.8, 3.12 }, { 0.97, 1.92 } -- as juntas do boneco (Config.PedestrianLook.Rig)
 local THIGH, SHIN, ANKLE, ARM, FORE = 0.75, 0.7, 0.4, 0.6, 0.6
 local IDLE, MOVE, ACT, HURT = 0.5, 1, 3, 4 -- quem ganha quando dois tocam juntos
 
@@ -208,14 +208,23 @@ local function aim(b: Body, side: string, m: V, grip: V?)
 	b.pose[side .. "Wrist"] = angles(mul(back(up), want))
 end
 
+-- a mão em (x, y, z) já com o que ela segura no giro `m`: quem procura o lugar é o punho, porque o meio da mão sai do lugar quando ele dobra
+local function hold(b: Body, side: string, x: number, y: number, z: number, pole: V, m: V, grip: V)
+	local k = if side == "Right" then 1 else -1
+	local off, palm = on(mul(m, back(turn(grip))), { b.grip[1] * k, b.grip[2], 0 }), b.palm
+	b.palm = 0
+	hand(b, side, x - off[1] * k, y - off[2], z - off[3], pole)
+	b.palm = palm
+	aim(b, side, m, grip)
+end
+
 -- as duas mãos no pé de cabra, com a ponta do gancho parada em `at`, no vão do portão. a = a barra, da mão para a ponta (graus acima do chão); a outra mão
 -- fica `spread` studs mais para a ponta
 local HOOK = { 0.7, 1.97 } -- do cabo até a ponta do gancho: para o lado dele e ao longo da barra
 local function lever(b: Body, at: V, a: number, spread: number, pole: V)
 	local y, z = at[2] + HOOK[1] * cos(a) - HOOK[2] * sin(a), at[3] + HOOK[1] * sin(a) + HOOK[2] * cos(a)
-	hand(b, "Right", at[1], y, z, pole)
+	hold(b, "Right", at[1], y, z, pole, turn({ a - 90, 0, 0 }), b.tool)
 	hand(b, "Left", -at[1], y + spread * sin(a), z - spread * cos(a), pole)
-	aim(b, "Right", mul(turn({ a, 0, 0 }), turn({ -90, 0, 0 })), b.tool)
 end
 
 -- a mão encostada no próprio corpo, que vai com o tronco (o ponto é do boneco em pé, x para fora)
@@ -296,12 +305,12 @@ local function gait(g: any): Fn
 	end
 end
 
--- os quadros de um laço: em cada passo, quando o pé pisa, no meio e quando sai, e dois no ar
+-- os quadros de um laço: em cada passo, cinco com o pé no chão (com menos, a sola afunda entre um e outro) e dois no ar
 local function beats(g: any): V
 	local out = {}
 	for k = 0, 2 * g.Loops - 1 do
 		local free = (0.5 - g.Duty) / 3
-		for _, at in { 0, g.Duty / 2, g.Duty, g.Duty + free, g.Duty + 2 * free } do
+		for _, at in { 0, g.Duty / 4, g.Duty / 2, 0.75 * g.Duty, g.Duty, g.Duty + free, g.Duty + 2 * free } do
 			table.insert(out, (k * 0.5 + at) / g.Loops)
 		end
 	end
@@ -313,7 +322,8 @@ end
 -- sentado no chão, tonto (o fim do Fall, o Dizzy e o começo do Up)
 ---------------------------------------------------------------------
 
-type Sit = { Root: V, Waist: V, R: V, L: V, Hands: V } -- Hands = onde as mãos apoiam (x, y, z)
+-- Hands = onde as mãos apoiam (x, y, z); Hold = o que elas fazem em vez disso
+type Sit = { Root: V, Waist: V, R: V, L: V, Hands: V, Hold: ((b: Body, a: number, c: number) -> ())? }
 
 local function dizzy(b: Body, s: Sit, w: number, k: number)
 	local a, c = math.sin(TAU * w) * k, math.cos(TAU * w) * k
@@ -324,6 +334,9 @@ local function dizzy(b: Body, s: Sit, w: number, k: number)
 	foot(b, "Left", -s.L[1], s.L[2], s.L[3], s.L[4], s.L[5])
 	hand(b, "Right", s.Hands[1], s.Hands[2], s.Hands[3], { 0.5, 0.4, 1 })
 	hand(b, "Left", s.Hands[1], s.Hands[2], s.Hands[3], { 0.5, 0.4, 1 })
+	if s.Hold then
+		s.Hold(b, a, c)
+	end
 end
 
 -- no caminho entre duas poses as juntas não sabem do chão: se a sola passou dele, o corpo sobe o que falta
@@ -419,14 +432,14 @@ STYLES.MaoLeve = {
 	end,
 	-- pendurado no pé de cabra, com um pé no portão, tremendo de força; no fim ele cede um tanto e volta
 	Pry = function(b: Body, u: number)
-		local pull, jerk = track(u, { { 0, 0 }, { 0.12, 0 }, { 0.68, 1 }, { 0.78, 1 }, { 0.9, 1.55 }, { 1, 0 } }), during(u, 0.78, 1, 0.08)
+		local pull, jerk = track(u, { { 0, 0 }, { 0.12, 0 }, { 0.68, 1 }, { 0.78, 1 }, { 0.9, 1.45 }, { 1, 0 } }), during(u, 0.78, 1, 0.08)
 		local shake = math.sin(9 * TAU * u) * during(u, 0.2, 0.8, 0.12)
-		b.pose.Root = { 9 + 17 * pull, 0, 0.8 * shake, 0, -0.2 - 0.13 * pull, 0.12 + 0.2 * pull }
+		b.pose.Root = { 9 + 15 * pull, 0, 0.8 * shake, 0, -0.2 - 0.12 * pull, 0.12 + 0.1 * pull }
 		b.pose.Waist = { -6 + 6 * pull, 1.6 * shake, 0 }
 		b.pose.Neck = { -6 + 10 * jerk, 2 * shake, 6 * pull }
 		foot(b, "Right", 0.4, 0, -0.34, 0, 14)
-		foot(b, "Left", -0.3, 1.02, -1.72, 66, 0)
-		lever(b, { 0.1, 4.6, -1.95 }, 66 - 19 * pull, 0.62, { 1, -0.5, 0.4 })
+		foot(b, "Left", -0.3, 1.02, -1.5, 66, 0)
+		lever(b, { 0.1, 4.4, -1.95 }, 66 - 17 * pull, 0.56, { 1, -0.5, 0.4 })
 	end,
 	-- encolhe as pernas compridas e esconde a cara atrás da luva (a outra não larga o saco)
 	Hit = function(b: Body, u: number)
@@ -513,7 +526,11 @@ STYLES.MaoLeve = {
 
 -- DONA FUMAÇA: baixinha, rebola em tudo e não perde a pose. Ombro a 2,37 e cabeça a 3,38
 STYLES.Fumaca = {
-	Sit = { Root = { 6, 0, 0, 0, -1.42, 0.2 }, Waist = { 2, 0, 0 }, R = { 0.34, 0.06, -1.3, 30, 4 }, L = { 0.44, 0.06, -1.24, 34, 10 }, Hands = { 1.12, 0.36, 0.3 } },
+	Sit = { Root = { 6, 0, 0, 0, -1.42, 0.2 }, Waist = { 2, 0, 0 }, R = { 0.34, 0.06, -1.3, 30, 4 }, L = { 0.44, 0.06, -1.24, 34, 10 }, Hands = { 1.12, 0.36, 0.3 },
+		Hold = function(b: Body, _: number, c: number) -- a madame desmaiada: as costas da mão na testa
+			head(b, "Right", 0.2, 4.34 + 0.03 * c, -0.72, { 0.8, -1, -0.5 }, { -30, 0, 0 })
+		end,
+	},
 	Grip = { { 1.3, 2.62, 0.02 }, { 4, 16, 0 }, { 6, 8 } },
 	-- vai saltitando para o serviço, girando o saco vazio que nem bolsinha
 	Jog = {
@@ -567,11 +584,11 @@ STYLES.Fumaca = {
 	Pry = function(b: Body, u: number)
 		local jerk = track(u, { { 0, 0 }, { 0.7, 0 }, { 0.85, 1 }, { 1, 0 } })
 		local rock = math.sin(2 * TAU * u) * during(u, 0, 0.72, 0.1)
-		b.pose.Root = { 8 + 7 * rock + 12 * jerk, 9 * rock - 16 * jerk, 5 * rock - 12 * jerk, 0.06 * rock + 0.14 * jerk, -0.2 - 0.06 * rock - 0.14 * jerk, 0.16 + 0.06 * rock + 0.12 * jerk }
-		b.pose.Waist = { 2 - 4 * rock, -5 * rock, -4 * rock + 12 * jerk }
+		b.pose.Root = { 2 + 6 * rock + 10 * jerk, 8 * rock - 12 * jerk, 5 * rock - 12 * jerk, 0.06 * rock + 0.14 * jerk, -0.16 - 0.06 * rock - 0.12 * jerk, -0.12 + 0.06 * rock + 0.1 * jerk }
+		b.pose.Waist = { -9 - 4 * rock - 2 * jerk, -6 * rock + 8 * jerk, -4 * rock + 12 * jerk }
 		b.pose.Neck = { 8 + 8 * jerk, 4, 0 }
 		stand(b, { 0.62, -0.95, 0, 16 }, { 0.52, -0.55, 0, 16 })
-		lever(b, { 0.1, 2.95, -2.35 }, 58 - 5 * rock - 17 * jerk, 0.42, { 1, -0.6, 0.2 })
+		lever(b, { 0.06, 3.28, -2.3 }, 58 - 5 * rock - 15 * jerk, 0.3, { 1, -0.6, 0.2 })
 	end,
 	-- a ofendida: a mão na bochecha, o corpo virado de lado (o saco continua no ombro)
 	Hit = function(b: Body, u: number)
@@ -655,7 +672,12 @@ STYLES.Fumaca = {
 
 -- BETO PANTUFA: a barriga chega primeiro e ele vem depois. Ombro a 3,03 e cabeça a 4,11
 STYLES.Pantufa = {
-	Sit = { Root = { 22, 0, 0, 0, -1.42, 0.3 }, Waist = { -8, 0, 0 }, R = { 0.86, 0.1, -1.5, 34, 26 }, L = { 0.86, 0.1, -1.5, 34, 26 }, Hands = { 1.36, 0.42, 0.5 } },
+	Sit = { Root = { 22, 0, 0, 0, -1.42, 0.3 }, Waist = { -8, 0, 0 }, R = { 0.86, 0.1, -1.5, 34, 26 }, L = { 0.86, 0.1, -1.5, 34, 26 }, Hands = { 1.36, 0.42, 0.5 },
+		Hold = function(b: Body, a: number, c: number) -- as duas mãos na barriga, que mexe
+			touch(b, "Right", 0.66, 2.36 + 0.05 * c, -1.24, { 1, 0, 0.3 })
+			touch(b, "Left", 0.66, 2.36 - 0.05 * a, -1.24, { 1, 0, 0.3 })
+		end,
+	},
 	Grip = { { 1.34, 3.5, 0.12 }, { -14, -26, 0 }, { 5, 4 } },
 	-- trota abaixado, esfregando as mãos; o saco vazio vai pendurado na faixa do roupão
 	Jog = {
@@ -822,7 +844,7 @@ local PLAN: { [string]: { Length: number, Count: number, Priority: number, In: n
 	Haul = { Length = 1, Count = 0, Priority = MOVE, In = 0.12, Out = 0.2, Looped = true },
 	Run = { Length = 1, Count = 0, Priority = MOVE, In = 0.12, Out = 0.2, Looped = true },
 	Grab = { Length = 2.4, Count = 36, Priority = ACT, In = 0.15, Out = 0.2, Looped = true },
-	Pry = { Length = 1.2, Count = 24, Priority = ACT, In = 0.15, Out = 0.2, Looped = true },
+	Pry = { Length = 1.2, Count = 40, Priority = ACT, In = 0.15, Out = 0.2, Looped = true },
 	Hit = { Length = 0.4, Count = 8, Priority = HURT, In = 0.04, Out = 0.14 },
 	Up = { Length = 0.8, Count = 14, Priority = HURT, In = 0.08, Out = 0.2 },
 	Dizzy = { Length = 1.6, Count = 14, Priority = HURT, In = 0.15, Out = 0.2, Looped = true },
@@ -831,7 +853,7 @@ local PLAN: { [string]: { Length: number, Count: number, Priority: number, In: n
 	Bitten = { Length = 0.8, Count = 14, Priority = ACT, In = 0.08, Out = 0.2, Looped = true },
 	Thrown = { Length = 0.6, Count = 12, Priority = HURT, In = 0.06, Out = 0.12, Looped = true },
 	Rest = { Length = 5, Count = 60, Priority = IDLE, In = 0.4, Out = 0.3, Looped = true },
-	Scare = { Length = 0.45, Count = 9, Priority = HURT, In = 0.04, Out = 0.14 },
+	Scare = { Length = 0.45, Count = 15, Priority = HURT, In = 0.04, Out = 0.14 },
 }
 local FALL, SPIN = RivalClips.FallTime, 1.6 -- a queda e uma volta da cabeça tonta (s)
 
@@ -840,11 +862,11 @@ function RivalClips.Name(id: string, kind: string): string
 end
 
 local function bodyOf(person: any): Body
-	local wide = person.Scale[2]
+	local wide, tool = person.Scale[2], person.Tool or { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }
 	return {
 		tall = person.Scale[1], wide = wide, toe = 0.67 * wide, palm = PALM[person.Id] or 0.27 * person.Scale[1],
 		bag = if person.Bag then person.Bag.Turn else { 0, 0, 0 }, mouth = if person.Bag and person.Bag.Floor then person.Bag.Floor else { 1.3, 1.8, -0.35 },
-		tool = if person.Tool then person.Tool.Turn else { -90, 0, 0 }, pose = {},
+		tool = tool.Turn, grip = { (tool.At[1] - WRIST[1]) * wide, (tool.At[2] - WRIST[2]) * person.Scale[1] }, pose = {},
 	}
 end
 
