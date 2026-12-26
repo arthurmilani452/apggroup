@@ -1063,7 +1063,7 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "mood_algema": mood_algema, "mood_pergunta": mood_pergunta}
 
 
-def render(model, path, edge=EDGE):
+def render(model, path, edge=EDGE, rim=1.5):  # rim: a força da luz de trás, que lava as tampas claras vistas de cima
     objects = model.realize()
     lp._enable_cycles()
     scene = bpy.context.scene
@@ -1097,7 +1097,7 @@ def render(model, path, edge=EDGE):
 
     vertical = Vector((0, 0, 1))
     side = vertical.cross(look).normalized()
-    for toward, energy in ((look * 0.7 + 1.2 * vertical - 0.8 * side, 3.4), (look + 1.0 * side, 1.15), (vertical - look, 1.5)):
+    for toward, energy in ((look * 0.7 + 1.2 * vertical - 0.8 * side, 3.4), (look + 1.0 * side, 1.15), (vertical - look, rim)):
         light = bpy.data.objects.new("Sol", bpy.data.lights.new("Sol", "SUN"))
         light.data.energy, light.data.angle = energy, math.radians(12)
         light.rotation_euler = toward.normalized().to_track_quat("Z", "Y").to_euler()
