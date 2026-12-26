@@ -250,6 +250,27 @@ def test_the_wink_covers_the_eye(who):
     assert lo[0] > -0.06, "o olho esquerdo continua aberto"
 
 
+def test_soft_shading():
+    """A sombra macia vai no arquivo do modelo: o cabelo é uma nuvem (e não um cristal) e os dedos da luva são redondos (e não papel amassado): quase todo
+    ponto deles tem uma normal só, virada para fora."""
+    fresh = {m.name: m for m in script().build()}
+    for name, labels in (("LadFumaca", ("HeadCabelo", "HeadCabeloAlto")), ("LadMaoLeve", ("HandRLuva", "HandLLuva"))):
+        m = fresh[name]
+        order = [m.groups[key]["label"] for key in sorted(m.groups)]
+        objects = dict(zip(order, m.realize()))
+        for label in labels:
+            mesh = objects[label].data
+            seen, along = {}, []
+            for face in mesh.polygons:
+                for k in face.loop_indices:
+                    n = mesh.corner_normals[k].vector.copy()
+                    along.append(n.dot(face.normal))
+                    seen.setdefault(mesh.loops[k].vertex_index, []).append(n)
+            assert sum(along) / len(along) > 0.75 and sum(1 for d in along if d < 0) < 0.03 * len(along), (label, "normal virada para dentro")  # só a beirada do rosto dobra
+            one = sum(1 for ns in seen.values() if all(n.dot(ns[0]) > 0.999 for n in ns))
+            assert one >= (0.75 if "Luva" in label else 0.9) * len(seen), (label, one, len(seen))
+
+
 def test_three_silhouettes():
     """De longe, um não se confunde com o outro: a altura, a largura de cada faixa do corpo e o que mais chama a atenção em cada um."""
     size, shape = {}, {}

@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly as lp  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Pedestres import FORE, HEAD_Y, N1, SHIN, SHORTS, SKULL, SLEEVE, TORSO, Loft, add_open, around, face, limb_of, lock, loft, model, oval, patch, shape_shell, shell, skull, smile, sunk  # noqa: E402
+from Pedestres import FORE, HEAD_Y, N1, SHIN, SHORTS, SKULL, SLEEVE, TORSO, Loft, Person, add_open, around, face, limb_of, lock, loft, model, oval, patch, shape_shell, shell, skull, smile, sunk  # noqa: E402
 
 THIEF_TRIS = 1600  # o que é só de cada um: são três, e aparecem de perto
 SACK_TRIS = 700
@@ -228,6 +228,46 @@ def striped(m, label, colors, rows, thick=0.0, middle=(0, 0)):
 # Mão Leve
 # ---------------------------------------------------------------------------
 
+def rounder(bm, limit=math.radians(80)):
+    """A sombra de um tubo de cinco lados: ponto -> a normal do meio das faces dele, sem as quinas de 72 graus (os dedos da luva pareciam papel amassado).
+    None = ali tem quina de verdade (a barra do punho)."""
+    def key(v):
+        return tuple(round(c, 4) for c in v)
+    bm.normal_update()
+    own = {key(v.co): v.normal.copy() for v in bm.verts if all(e.is_manifold and e.calc_face_angle(math.pi) < limit for e in v.link_edges)}
+    return lambda v: own.get(key(v))
+
+
+class Softer(Person):
+    """A pessoa com a sombra macia onde poucos triângulos deixavam quina: soft = {rótulo: ponto -> normal} (a nuvem) e rounded = os rótulos de tubo fininho
+    (a luva). As normais vão no arquivo do modelo; a silhueta e os triângulos são os mesmos."""
+
+    def __init__(self, name):
+        super().__init__(name, limit=THIEF_TRIS, view=VIEW, sharp=lp.ORGANIC_ANGLE)
+        self.attach("R15", (0, 0, 0), (2, 5, 1))  # soldado no corpo, como o model() do Pedestres faz
+        self.soft, self.rounded = {}, ()
+
+    def shade(self, group):
+        """A função ponto -> normal desse grupo, ou None (a sombra de sempre)."""
+        return self.soft.get(group["label"]) or (rounder(group["bm"]) if group["label"] in self.rounded else None)
+
+    def realize(self):
+        shades = [self.shade(self.groups[key]) for key in sorted(self.groups)]  # antes: o realize vira as malhas para os eixos do Blender
+        objects = super().realize()
+        for own, obj in zip(shades, objects):
+            if own:
+                shade_mesh(obj.data, own)
+        return objects
+
+
+def shade_mesh(mesh, own):
+    """Põe na malha (nos eixos do Blender) as normais de own(ponto do Roblox); onde ela diz None fica a que estava."""
+    turn, back = lp.ROBLOX_TO_BLENDER.to_3x3(), lp.ROBLOX_TO_BLENDER.inverted()
+    new = [own(back @ v.co) for v in mesh.vertices]
+    was = [tuple(n.vector) for n in mesh.corner_normals]
+    mesh.normals_split_custom_set([tuple(turn @ new[loop.vertex_index]) if new[loop.vertex_index] else was[k] for k, loop in enumerate(mesh.loops)])
+
+
 def glove(m, who, side):
     """A luva de desenho animado: a palma gorda, três dedos curvados para dentro, o dedão e o punho enrolado."""
     hand = "HandR" if side > 0 else "HandL"
@@ -246,7 +286,8 @@ def glove(m, who, side):
 
 
 def mao_leve():
-    m, who = model("LadMaoLeve", THIEF_TRIS, VIEW), Medida("MaoLeve")
+    m, who = Softer("LadMaoLeve"), Medida("MaoLeve")
+    m.rounded = ("HandRLuva", "HandLLuva")
     green, deep, cream, skin = lp.rgb(34, 168, 96), lp.rgb(18, 116, 68), lp.rgb(250, 242, 220), lp.rgb(238, 186, 146)
     # a touca de tricô: alta, caída para trás, com a barra dobrada de sanfona e o pompom na ponta
     line = (47, 52, 64, 80, 84)
@@ -405,6 +446,19 @@ def shape_cloud(bm, puffs, heart, keep=None, inner=0.55, mouth=None, tuck=None, 
             bm.faces.new((rim[i], rim[(i + 1) % len(rim)], middle))
 
 
+def puffy(puffs, heart, mix=0.5, near=0.16):
+    """A sombra da nuvem: ponto -> normal, tirada das bolas dela (metade a bola mais perto, metade a nuvem inteira). None = o ponto não é da nuvem."""
+    rows, middle = [(Vector(c), r) for c, r in puffs], Vector(heart)
+
+    def at(v):
+        gaps = [(v - c).length - r for c, r in rows]
+        if min(abs(g) for g in gaps) > 0.03:
+            return None
+        n = sum(((v - c).normalized() * math.exp(-(max(g, 0) / near) ** 2) for (c, _), g in zip(rows, gaps)), Vector()).normalized()
+        return (n * mix + (v - middle).normalized() * (1 - mix)).normalized()
+    return at
+
+
 def to_skull(gap=-0.04):
     """Leva um ponto de fora até a pele da cabeça (a beirada do cabelo)."""
 
@@ -419,7 +473,7 @@ def to_skull(gap=-0.04):
 
 
 def fumaca():
-    m, who = model("LadFumaca", THIEF_TRIS, VIEW), Medida("Fumaca")
+    m, who = Softer("LadFumaca"), Medida("Fumaca")
     hair, light, dark = lp.rgb(124, 58, 226), lp.rgb(178, 116, 255), lp.rgb(40, 26, 58)
     pink, lips, lilac = lp.rgb(255, 92, 190), lp.rgb(255, 80, 178), lp.rgb(124, 58, 226)  # a boca é uma cor só dela: assim é uma peça solta, que a tela abre
     # o cabelão: uma nuvem de fumaça em volta da cabeça, mais clara em cima, onde ela se desfaz, com a ponta enrolada
@@ -434,6 +488,7 @@ def fumaca():
     high = {k for k, (c, _) in enumerate(puffs) if c[1] > 4.85}
     add_open(m, "HeadCabelo", hair, shape_cloud, middle=heart, puffs=puffs, heart=heart, keep=lambda k: k not in hidden and k not in high, mouth=min(hidden), neck=max(hidden), tuck=to_skull(), plug=(0, 3.5, 0.3))
     add_open(m, "HeadCabeloAlto", light, shape_cloud, middle=heart, puffs=puffs, heart=heart, keep=lambda k: k in high)
+    m.soft = dict.fromkeys(("HeadCabelo", "HeadCabeloAlto"), puffy(puffs, heart))
     lock(m, "HeadCabeloAlto", light, [(0.0, 6.4, 0.45), (0.12, 6.78, 0.45), (-0.04, 7.1, 0.44), (-0.36, 7.08, 0.42), (-0.32, 6.8, 0.4)], [0.34, 0.24, 0.18, 0.13, 0.07], 5)
     # a máscara de gatinho: pontuda em cima, com as orelhinhas e o fio dourado
     top, low = [(0, 0.2), (18, 0.27), (44, 0.46), (62, 0.3), (78, 0.16)], [(0, -0.04), (16, -0.06), (38, -0.2), (58, -0.12), (78, 0.06)]
