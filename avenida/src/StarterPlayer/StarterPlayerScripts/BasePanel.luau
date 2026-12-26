@@ -6,6 +6,7 @@
 	  BasePanel.Open(snapshot)   - só abre com o personagem dentro do próprio terreno ou perto da própria esteira; senão avisa GO_HOME
 	  BasePanel.Update(snapshot) - chamado a cada State: recalcula textos, preços e botões
 	  BasePanel.Close()
+	Daqui também se abrem os álbuns: o visual da máquina (MintPanel), a estante (ShelfPanel) e os guardas da casa (GuardPanel).
 	Fecha sozinho se o jogador sair de lá. O servidor confere tudo de novo (Buy).
 ]]
 
@@ -23,6 +24,7 @@ local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 
 local UI = require(script.Parent:WaitForChild("UIKit"))
+local GuardPanel = require(script.Parent:WaitForChild("GuardPanel"))
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local RebirthPanel = require(script.Parent:WaitForChild("RebirthPanel"))
@@ -178,6 +180,13 @@ local function buildCard(list: Instance, order: number, def: any): RowUi
 			ShelfPanel.Open(latest)
 		end)
 	end
+	if def.Kind == "Fence" and Config.HomeGuards.On then -- quem toma conta: o cachorro do quintal e o segurança do salão
+		UI.button({
+			Name = "Guards", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Window - 17), Size = UDim2.fromOffset(B.LookW + 14, B.LookH), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 7, Parent = frame,
+		}, Locale.T("GUARDS_LOOK"), function()
+			GuardPanel.Open(latest)
+		end)
+	end
 	return { Kind = def.Kind, Gain = def.Gain, Frame = frame, Level = level, Next = nextLabel, Button = button, Price = price, Machine = machine }
 end
 
@@ -198,6 +207,7 @@ end
 
 function BasePanel.Update(snapshot: any)
 	latest = snapshot
+	GuardPanel.Update(snapshot)
 	if state then
 		refresh()
 	end

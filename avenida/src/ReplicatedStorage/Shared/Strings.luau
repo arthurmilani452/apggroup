@@ -1442,7 +1442,7 @@ return {
 		GUARDS_HIRE = "CONTRATAR",
 		GUARDS_SWAP = "TROCAR",
 		GUARDS_OUT = "LADRÕES POSTOS PARA CORRER: {n}",
-		GUARDS_NAME = "TROCAR O NOME",
+		GUARDS_NAME = "NOME",
 		GUARDS_PICK = "ESCOLHA O NOME",
 		GUARDS_FACTORY = "O DE SEMPRE", -- volta ao nome de fábrica
 		DOG_BUSY = "Agora ele está ocupado!",
@@ -2887,7 +2887,7 @@ return {
 		GUARDS_HIRE = "HIRE",
 		GUARDS_SWAP = "UPGRADE",
 		GUARDS_OUT = "THIEVES SCARED AWAY: {n}",
-		GUARDS_NAME = "CHANGE NAME",
+		GUARDS_NAME = "NAME",
 		GUARDS_PICK = "PICK A NAME",
 		GUARDS_FACTORY = "THE USUAL ONE", -- back to the factory name
 		DOG_BUSY = "He's busy right now!",

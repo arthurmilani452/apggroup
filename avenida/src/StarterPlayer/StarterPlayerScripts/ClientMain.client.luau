@@ -1084,6 +1084,11 @@ for name, start in
 		DoorFX = DoorFX.Start,
 		HomeInside = Home.Inside,
 		HomeScene = Home.Scene,
+		HomeDogs = function() -- o cachorro de cada base; a casinha vazia abre o painel dos guardas
+			require(script.Parent:WaitForChild("HomeDogs")).Start(function()
+				require(script.Parent:WaitForChild("GuardPanel")).Open(latestState)
+			end)
+		end,
 		GateFX = GateFX.Start,
 		TreadmillRun = function()
 			TreadmillRun.Start(gui)

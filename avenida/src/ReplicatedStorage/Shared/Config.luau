@@ -1524,6 +1524,17 @@ Config.UI = {
 	Shelf = { W = 900, H = 580, TallH = 1140, NarrowW = 800, Cell = 146, Cols = 7, Board = { 1024, 202 }, BoardEdge = 20, Top = 18, TabH = 58, Gap = 8, FootH = 46, FootTall = 84, Tag = 30, TagTall = 50, LetterW = 13, CardStep = 0.035 },
 	-- a ficha limpa (RebirthPanel): a foto com a fila das cinco peças de um lado; do outro, o que vai, o que fica e o que ganha; embaixo o carimbo
 	Rebirth = { W = 900, H = 640, TallH = 980, NarrowW = 800, Cell = 256, Gap = 8, Photo = 262, PhotoH = 291, Slot = 48, FootH = 74, FootTall = 150, Icon = 58, Step = 0.07 },
+	-- GUARDAS DA CASA (GuardPanel): um cartão para o cachorro e outro para o segurança; em pé, um em cima do outro. HeadH: a faixa do lugar e das bolinhas;
+	-- FootH e FootShort: do nome até o pé, com o próximo e sem ele; ArtFrac: quanto da largura o desenho pega; Colors: a cor do cartão com cada um; NameColors: os botões da lista de nomes
+	Guards = {
+		W = 980, H = 640, TallH = 1130, NarrowW = 800, Gap = 12, Head = "#FF8A1F", HeadH = 48, FootH = 172, FootShort = 146, ArtFrac = { Dog = 0.58, Guard = 0.62 }, TagW = 168, TagH = 34, Dot = 20, TubeH = 26, BarStep = 60,
+		Next = 88, ButtonH = 58, PenW = 92, PenH = 42, PickTop = 12,
+		Colors = {
+			Dog = { "#4CC8F0", "#FF7A5C", "#FFB52E", "#5B7CFF", "#9A4DFF" },
+			Guard = { "#8E9BFF", "#FF7FB8", "#38BFA7", "#FF8F3F", "#E2485A" },
+		},
+		NameColors = { "#4CC8F0", "#FF7A5C", "#35C27A", "#9A6BFF", "#FF7FB8" },
+	},
 	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
