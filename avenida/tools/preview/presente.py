@@ -6,6 +6,7 @@ Fotos e filmes de estudo da entrega do presente (Shared/GiftActs, a cena do Gift
     python3 avenida/tools/preview/presente.py mapa.json <pasta> tira [--n=12] [--tempos=0.3,0.9] [--colunas=4] [--lado=1]      uma folha com um quadro por instante
         (--lado = de 1 a 6, a GiftActs.Stages: de onde o pombo vem e de que lado fica a câmera; --icones=<pasta> = outra pasta de figurinhas, para as que ainda não estão aqui)
     python3 avenida/tools/preview/presente.py mapa.json <pasta> filme [--n=12,3,8] [--fps=30] [--tamanho=1280x720] [--partes=2]  o filme, com os sons de art/sons/entrega
+        (começa e acaba com a câmera de quem joga: --de=-0.5 --ate=6; a cena vai de 0 a 5)
 
 É ESTUDO: a pessoa é de peças redondas (no jogo é o avatar de quem joga) e a luz e a fumaça são as da prévia. As contas são as do jogo. A prova é no Roblox.
 """
@@ -35,6 +36,8 @@ PRIZES = {1: [("malote", "$900")], 2: [("fumaca", ""), ("casca_banana", "")], 3:
 SONS = os.path.join(abertura.AVENIDA, "art", "sons", "entrega")
 AWAY = place(0, 4000, 0)
 SHADE = 50  # a sombra: até tantos studs do pacote
+MINE = (0, 8.2, -17.8), (0, 4.6, -6), 70  # a câmera de quem joga, atrás da pessoa: a cena sai dela e volta para ela (nos tempos do GiftScene)
+BLEND, BACK = 0.3, 0.5
 SPOT = (2, 8, 0, 19, -30)  # a base da prévia, e o lugar e o giro no quintal dela
 
 
@@ -53,14 +56,48 @@ def clip_of(t, beats):
     return dict(base=cenas.STAND)
 
 
+class Smoke(cenas.Puffs):
+    """A fumaça do FX.Puff com cara de nuvem, cada uma virada para um lado, como a do jogo (as faíscas continuam redondas)."""
+
+    def at(self, t):
+        out, every = [], self.list
+        for i, one in enumerate(every):
+            self.list = [one]
+            out += [p if p["glow"] else dict(p, turn=2.4 * i) for p in super().at(t)]
+        self.list = every
+        return out
+
+
+def blend(a, b, u):
+    """De uma câmera (olho, alvo, lente) para outra."""
+    def ahead(eye, look, _):
+        d = [look[i] - eye[i] for i in range(3)]
+        far = math.sqrt(sum(v * v for v in d))
+        return [v / far for v in d]
+    (p, q), (c, d) = (ahead(*a), ahead(*b)), (a[0], b[0])
+    eye = [c[i] + (d[i] - c[i]) * u for i in range(3)]
+    return [*eye, *[eye[i] + 9 * (p[i] + (q[i] - p[i]) * u) for i in range(3)], a[2] + (b[2] - a[2]) * u]
+
+
+def shown(row, t, length):
+    """O que está na tela no segundo t: antes e depois da cena, só a pessoa e a câmera de quem joga."""
+    cam = row["cam"][:3], row["cam"][3:6], row["cam"][6]
+    if t < 0 or t >= length:
+        row = dict(pack=None, bits=[], rays=[])
+    u = min(1, max(0, t / BLEND)) if t < length else 1 - min(1, (t - length) / BACK)
+    return dict(row, cam=blend(MINE, cam, u if t < length else u * u * (3 - 2 * u)))
+
+
 def frame(at, row, pose, puffs, t):
     pack, models, parts = row["pack"], [], []
-    moves = {k: v if v else AWAY for k, v in pack["moves"].items()}
-    body = dict(name=pack["name"], at=mul(at, pack["at"]), scale=pack["scale"], colors={}, alphas={})
-    if pack["loose"] < 1 and pack["moves"].get("Corda"):  # a corda arrebentou e vai sumindo: outra cópia do modelo, só com ela, meio transparente
-        models += [dict(body, moves=dict(moves, Corda=AWAY)), dict(body, moves=dict(dict.fromkeys(("Corpo", "Tampa", "Tampa2", "Dentro"), AWAY), Corda=moves["Corda"]), alpha=pack["loose"])]
-    else:
-        models.append(dict(body, moves=moves))
+    if pack:
+        moves = {k: v if v else AWAY for k, v in pack["moves"].items()}
+        body = dict(name=pack["name"], at=mul(at, pack["at"]), scale=pack["scale"], colors={}, alphas={})
+        if pack["loose"] < 1 and pack["moves"].get("Corda"):  # a corda arrebentou e vai sumindo: outra cópia do modelo, só com ela, meio transparente
+            rope = dict(dict.fromkeys(("Corpo", "Tampa", "Tampa2", "Dentro"), AWAY), Corda=moves["Corda"])
+            models += [dict(body, moves=dict(moves, Corda=AWAY)), dict(body, moves=rope, alpha=pack["loose"])]
+        else:
+            models.append(dict(body, moves=moves))
     if row.get("bird"):
         models.append(dict(name="PomboCorreio", at=mul(at, row["bird"]["at"]), scale=1, moves=row["bird"]["moves"], colors={}, alphas={}))
     if row.get("rope"):
@@ -127,19 +164,21 @@ def paste(path, at, row, icons, opts):
 
 def make(data, n, times, opts, folder):
     at = spot_of(data, opts)
-    answer = abertura.lune("presente.luau", [dict(n=n, t=t, lado=int(opts.get("lado", 1))) for t in times], folder)
-    beats = answer["beats"]
+    answer = abertura.lune("presente.luau", [dict(n=n, t=min(max(t, 0), 4.99), lado=int(opts.get("lado", 1))) for t in times], folder)
+    beats, length = answer["beats"], answer["length"]
+    rows = [shown(row, t, length) for t, row in zip(times, answer["rows"])]
     poses = cenas.poses([clip_of(t, beats) for t in times], folder)
-    puffs = cenas.Puffs(5)
+    puffs = Smoke(5)
     for i in range(8):  # a poeira em roda, na batida
         a = math.radians(45 * i)
         p, q = mul(at, place(math.cos(a), 0.3, math.sin(a)))[:3], mul(at, place(2 * math.cos(a), 0.55, 2 * math.sin(a)))[:3]
         puffs.add(beats["Thud"], p, answer["puffs"]["Thud"], [b - c for b, c in zip(q, p)])
     puffs.add(beats["Burst"], mul(at, place(*answer["mouths"][n - 1]))[:3], answer["puffs"]["Burst"], [0, 1, 0])
     puffs.add(beats["Catch"], mul(at, place(0, 3.1, -5.3))[:3], answer["puffs"]["Shine"])
-    frames = [frame(at, row, pose, puffs, t) for t, row, pose in zip(times, answer["rows"], poses)]
+    puffs.add(length, mul(at, place(0, 0.8, 0))[:3], answer["puffs"]["Burst"], [0, 1, 0])  # no fim a embalagem some numa nuvem
+    frames = [frame(at, row, pose, puffs, t) for t, row, pose in zip(times, rows, poses)]
     files = guardas.shoot(data, frames, [""] * len(times), folder, opts, at)
-    for path, row in zip(files, answer["rows"]):
+    for path, row in zip(files, rows):
         paste(path, at, row, PRIZES[n], opts)
     return files, beats
 
@@ -163,14 +202,14 @@ def sounds(n, b):
 
 
 def film(data, out, opts):
-    fps = int(opts.get("fps", 30))
+    fps, start, end = int(opts.get("fps", 30)), float(opts.get("de", -0.5)), float(opts.get("ate", 6))
     for n in [int(v) for v in opts.get("n", "12,3,8").split(",")]:
         with tempfile.TemporaryDirectory() as folder:
-            files, beats = make(data, n, [i / fps for i in range(round(float(opts.get("ate", 5)) * fps))], dict(opts, tamanho=opts.get("tamanho", "1280x720")), folder)
+            files, beats = make(data, n, [start + i / fps for i in range(round((end - start) * fps))], dict(opts, tamanho=opts.get("tamanho", "1280x720")), folder)
             args, chain, cues = [], [], sounds(n, beats)
-            for i, (t, name, volume, speed) in enumerate(cues):
+            for i, (t, name, volume, speed) in enumerate(cues):  # (começo antes de zero: os sons andam junto)
                 args += ["-i", os.path.join(SONS, name + ".ogg")]
-                chain.append("[%d:a]aformat=channel_layouts=mono,asetrate=%d,aresample=48000,volume=%.2f,adelay=%d[a%d]" % (i + 1, 44100 * speed, 0.8 * volume, t * 1000, i))
+                chain.append("[%d:a]aformat=channel_layouts=mono,asetrate=%d,aresample=48000,volume=%.2f,adelay=%d[a%d]" % (i + 1, 44100 * speed, 0.8 * volume, max(0, t - start) * 1000, i))
             chain.append("".join("[a%d]" % i for i in range(len(cues))) + "amix=inputs=%d:normalize=0,alimiter=limit=0.8:level=disabled,apad[a]" % len(cues))
             path = os.path.join(out, "entrega_%02d%s.mp4" % (n, "" if opts.get("lado", "1") == "1" else "_lado%s" % opts["lado"]))
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(os.path.dirname(files[0]), "q%04d." + files[0].rsplit(".", 1)[1]), *args,
