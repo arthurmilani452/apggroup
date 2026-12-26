@@ -74,6 +74,22 @@ def piada(m):
     return max(v.co.y for g in m.groups.values() if g["label"] == "Dentro" for v in g["bm"].verts)
 
 
+def beirada(m, folga=0.06):
+    """Os pontos da tampa que chegam primeiro ao chão, seja qual for o lado em que ela caia, a partir da junta dela: o bastante para a conta não errar mais que
+    `folga`."""
+    import math
+    from mathutils import Vector
+    pts = [v.co.copy() for g in m.groups.values() if g["label"] == "Tampa" for v in g["bm"].verts]
+    lados = [Vector((x, math.cos(math.pi * i / 16), math.sin(math.pi * i / 16))).normalized() for x in (-0.7, -0.35, 0, 0.35, 0.7) for i in range(32)]
+    longe = [max(p.dot(d) for p in pts) for d in lados]
+    fica, falta = [], list(range(len(lados)))
+    while falta:  # o ponto que resolve mais lados de uma vez
+        p = max(pts, key=lambda p: (sum(p.dot(lados[i]) > longe[i] - folga for i in falta), round(p.x, 3), round(p.y, 3), round(p.z, 3)))
+        fica.append(p)
+        falta = [i for i in falta if p.dot(lados[i]) <= longe[i] - folga]
+    return fica
+
+
 def giros(lista):
     return "{ " + ", ".join('{ "%s", %s }' % (e, number(g)) for e, g in lista) + " }"
 
@@ -96,8 +112,9 @@ def write(P, models):
 	GiftLook: as medidas do pombo-correio e das doze embalagens dos presentes do dia (os modelos do art/blender/Pacotes.py). ESCRITO PELO
 	art/blender/pacotes_juntas.py: não mexa à mão. Puro: só números, no quadro do modelo (a origem no chão; a frente para -Z; a esquerda dele em -X; studs e graus).
 	  Packs[n]: Name = o modelo · Joints = onde cada rótulo gira · Open (e Open2, a segunda aba) = { eixo x, y, z, graus }: a dobradiça · Fly = a tampa voa e
-	  Rest = onde ela cai { x, y, z, graus em X, Y e Z } · Swap = a trouxa: a Tampa some e o Dentro (o pano aberto) aparece no lugar · Hook = o alto do laço da
-	  corda · Mouth = de onde sai o prêmio · Top = onde o pombo pousa · Joke = até onde a piada (o Dentro) sobe · Box = a caixa dela
+	  Rest = onde ela cai, encostada no chão { x, y, z, graus em X, Y e Z } · Rim = os cantos da tampa que voa, a partir da junta dela: nenhum passa do chão ·
+	  Swap = a trouxa: a Tampa some e o Dentro (o pano aberto) aparece no lugar · Hook = o alto do laço da corda · Mouth = de onde sai o prêmio ·
+	  Top = onde o pombo pousa · Joke = até onde a piada (o Dentro) sobe · Box = a caixa dela
 	  Bird: Joints, Fold e Salute = os giros da asa guardada e da continência, na ordem { eixo, graus } · Jaw, Lids = o bico e as pálpebras abertos · Grip = onde os pés seguram
 	  GiftLook.Get(nome) -> peças simples (como as do MalaLook), para quando o modelo não está no jogo
 ]]
@@ -121,6 +138,10 @@ local GiftLook = {}
         lines.append('\t\tName = "%s", %s,' % (nome, ", ".join(abre)))
         lines.append("\t\tHook = %s, Mouth = %s, Top = %s, Joke = %s, Box = %s," % (row(d["Hook"]), row(d["Mouth"]), number(topo(m)), number(piada(m)), row(d["Box"])))
         lines.append("\t\tJoints = %s," % juntas(P.JUNTAS[nome]))
+        if d["Rest"]:
+            x, y, z = P.JUNTAS[nome]["Tampa"][0]
+            rim = [row((p.x - x, p.y - y, p.z - z)) for p in beirada(m)]
+            lines.append("\t\tRim = {\n%s\n\t\t}," % "\n".join("\t\t\t%s," % ", ".join(rim[i:i + 6]) for i in range(0, len(rim), 6)))
         lines += ["\t\tSimple = {"] + lista(simples(shape(m), nome, d["Hook"])) + ["\t\t},", "\t},"]
     lines.append('''}
 
