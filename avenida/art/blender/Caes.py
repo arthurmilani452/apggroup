@@ -220,6 +220,16 @@ def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=
         s, _, _, _ = tree.ray_cast(p + n * 1.0, -n)
         if s is not None:
             falta = max(falta, (s - p).dot(n))
+    if leve == 2:  # de um anel só, o branco é um funil: o meio das faces também precisa ficar para fora
+        beira = [Vector((c[0] + h[0] * e.x, c[1] + h[1] * e.y, c[2] + h[2] * e.z)) for e in (eixo * math.cos(math.radians(ang)) + (ax * math.cos(a) - dn * math.sin(a)) * math.sin(math.radians(ang))
+                 for a in (2 * math.pi * i / seg for i in range(seg)))]
+        bico = Vector((c[0] + h[0] * eixo.x, c[1] + h[1] * eixo.y, c[2] + h[2] * eixo.z))
+        for i in range(seg * 4):
+            for f in (0.5, 0.6, 0.7, 0.8, 0.9, 0.97):
+                p = bico.lerp(beira[i // 4].lerp(beira[(i // 4 + 1) % seg], i % 4 / 4), f)
+                s, _, _, _ = tree.ray_cast(p + n * 1.0, -n)
+                if s is not None:
+                    falta = max(falta, (s - p).dot(n))
     c = tuple(Vector(c) + n * min(falta + 0.006, 0.07))
     calota(q, cabeca, branco, c, h, d, ang, 0.0, seg=seg, voltas_=1 if leve == 2 else 2, saia=0.09)
     up = Vector((0, 1, 0))
@@ -250,17 +260,25 @@ def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=
         return soma
     sobe = min(range(0, 15, 2), key=lambda v: (round(a_mostra(v), 3), v))
     pts = [na_bola(c, h, lon + t * k, lat + linha[1] + (linha[0] - linha[1]) * t * t + sobe, 0.042) for t in passos]
-    q.tube(label, cilio, pts, [g * (0.45 + 0.55 * (1 - t * t)) for t in passos], segments=4, cap_rings=1)
+    q.tube(label, cilio, pts, [g * (0.45 + 0.55 * (1 - t * t)) for t in passos], segments=3 if leve else 4, cap_rings=1)
     return c, h, d
 
 
-def meia_palpebra(q, label, cor, bola, desce, ang=34, col=6):
-    """O olho a meio pau (sono, desconfiança): um pedaço de pálpebra PARADO, de borda reta, `desce` graus acima do meio do olho. bola: o que olho() devolveu."""
+def meia_palpebra(q, label, cor, bola, desce, ang=34, col=6, linhas=None):
+    """O olho a meio pau (sono, desconfiança): um pedaço de pálpebra PARADO, de borda reta, `desce` graus acima do meio do olho. bola: o que olho() devolveu.
+    linhas: (graus, para fora) de cada fileira, no lugar das de costume."""
     c, h, d = bola
     lon, lat = math.degrees(math.asin(d.x)), math.degrees(math.atan2(d.y, -d.z))
     k = ang + 3
-    grade = [[na_bola(c, h, lon + k * (2 * j / col - 1), lat + v, f) for j in range(col + 1)] for v, f in ((desce, -0.01), (desce - 1, 0.038), ((desce + ang) / 2, 0.038), (ang + 4, 0.03))]
+    ponta = lambda j, f: min(f, 0.05) if linhas and j in (0, col) else f  # as pontas baixam para a testa
+    grade = [[na_bola(c, h, lon + k * (2 * j / col - 1), lat + v, ponta(j, f)) for j in range(col + 1)] for v, f in linhas or ((desce, -0.01), (desce - 1, 0.038), ((desce + ang) / 2, 0.038), (ang + 4, 0.03))]
     q.aberta(label, cor, shape_retalho, frente=grade, para=(0, 0.3, -1))
+
+
+def capuz(q, label, cor, bola):
+    """A dobra de pele em cima do olho, por trás da sobrancelha: a pálpebra aberta se guarda debaixo dela, com a linha do sono e tudo. Ela começa por baixo
+    da pálpebra fechada, para não sobrar fresta."""
+    meia_palpebra(q, label, cor, bola, 0, col=4, linhas=((36, 0.018), (58, 0.084), (76, 0.072), (92, -0.03)))
 
 
 def sobrancelha(q, tree, cor, pts, grossa, fora=0.05, label="Cabeca", seg=6, lisa=2):
@@ -401,11 +419,12 @@ def caramelo():
     for s in (-1, 1):
         h.tube("Cabeca", TINTA, [(s * 0.435, 1.352, -1.24), (s * 0.5, 1.37, -1.17), (s * 0.565, 1.47, -1.125)], [0.014, 0.026, 0.014], segments=4, cap_rings=1)
     # a garganta escura, que só aparece de boca aberta
-    h.sphere("Cabeca", BOCA, 1.0, pos=(0, 1.34, -1.18), scale=(0.3, 0.1, 0.14), segments=5, rings=4)
+    h.sphere("Cabeca", BOCA, 1.0, pos=(0, 1.34, -1.18), scale=(0.3, 0.1, 0.14), segments=5, rings=3)
     boca_fechada(h, m, "Boca", "Cabeca", (0, 1.35, -1.1), 1.327, (-1.0, -1.18, -1.36, -1.5, -1.58), (0.36, 0.38, 0.36, 0.28, 0.16), (0.16, 0.175, 0.16, 0.13, 0.085), PELO3)
     # os olhos: redondos, castanhos, pidões; uma sobrancelha em cada altura
     for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
-        olho(h, m, label, "Cabeca", cara, s * 0.315, 1.87, 0.205, 0.245, PELO, C("6B3513"), olhar=(-s * 4, 1), leve=True)
+        bola = olho(h, m, label, "Cabeca", cara, s * 0.315, 1.87, 0.205, 0.245, PELO, C("6B3513"), olhar=(-s * 4, 1), leve=True, seg=13)
+        capuz(h, "Cabeca", PELO, bola)
     sobrancelha(h, cara, PELO2, [(-0.13, 2.17), (-0.32, 2.265), (-0.54, 2.18)], 0.075, seg=5)
     sobrancelha(h, cara, PELO2, [(0.12, 2.13), (0.33, 2.205), (0.55, 2.15)], 0.075, seg=5)
     # as orelhas: a esquerda em pé, a direita dobrada na ponta
@@ -652,11 +671,14 @@ def agente():
     q.sphere("Cabeca", BOCA, 1.0, pos=(0, 2.45, -1.58), scale=(0.25, 0.09, 0.12), segments=5, rings=4)
     boca_fechada(q, m, "Boca", "Cabeca", (0, 2.46, -1.46), 2.435, (-1.36, -1.62, -1.9, -2.08, -2.17), (0.31, 0.31, 0.27, 0.21, 0.12), (0.14, 0.15, 0.13, 0.11, 0.075), CAFE)
     for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
-        bola = olho(q, m, label, "Cabeca", cara, s * 0.245, 2.985, 0.16, 0.175, NOITE, C("B5721F"), olhar=(-s * 4, -5), leve=True, seg=12, cilio=C("6A5F8A"))
-        meia_palpebra(q, "Cabeca", NOITE, bola, 9 if s < 0 else 17, col=5)
+        bola = olho(q, m, label, "Cabeca", cara, s * 0.245, 2.985, 0.16, 0.175, NOITE, C("B5721F"), olhar=(-s * 4, -5), leve=True, seg=12, cilio=C("6A5F8A"),
+                    brilho=((-0.36, 0.3, 0.32), (0.34, -0.36, 0.17)))
+        desce = 9 if s < 0 else 17
+        meia_palpebra(q, "Cabeca", NOITE, bola, desce, col=5, linhas=((desce, -0.01), (desce - 1, 0.034), (40, 0.034), (52, 0.076), (70, 0.07), (92, -0.03)))
     # uma sobrancelha séria e a outra desconfiada
-    sobrancelha(q, cara, CAFE, [(-0.07, 3.08), (-0.24, 3.13), (-0.43, 3.14)], 0.066, seg=5, fora=0.055, lisa=1)
-    sobrancelha(q, cara, CAFE, [(0.09, 3.14), (0.25, 3.235), (0.43, 3.14)], 0.066, seg=5, fora=0.05, lisa=1)
+    testa = casco(m, "Cabeca")
+    sobrancelha(q, testa, CAFE, [(-0.07, 3.08), (-0.235, 3.14), (-0.385, 3.125)], 0.066, seg=5, fora=0.035, lisa=1)
+    sobrancelha(q, testa, CAFE, [(0.09, 3.14), (0.25, 3.24), (0.39, 3.175)], 0.066, seg=5, fora=0.035, lisa=1)
     # os óculos escuros, descidos no focinho
     for s in (-1, 1):
         lente(q, "Cabeca", TINTA, PRATA, (s * 0.235, 2.775, -1.86), (-10, s * 6, s * 3), 0.215, 0.135)
@@ -693,7 +715,7 @@ def cabeca_de(q, m, suf, cx, cy, cz, esc, jeito):
     focinho = [em_pe(fy, z, a, cima, 0.09, n=12, eb=4.5) for z, a, cima in ((-0.34, 0.42, 0.28), (-0.62, 0.43, 0.27), (-0.82, 0.37, 0.22), (-0.93, 0.22, 0.13))]
     pele(f, cab, focinho, lambda i, k: BOCA if k in (0, 1, 10, 11) and i < 2 else LILAS, pontas=(None, (0, fy + 0.01, -0.97)))
     f.sphere(cab, TINTA, 1.0, pos=(0, -0.03, -0.88), rot=(-12, 0, 0), scale=(0.16, 0.115, 0.1), segments=8, rings=4)
-    f.dome(cab, BRANCO, 0.042, 0.016, pos=(-0.05, 0.05, -0.935), rot=aim((-0.3, 0.75, -0.7)), scale=(1.5, 1, 0.8), segments=6, rings=1)
+    f.dome(cab, BRANCO, 0.042, 0.018, pos=(-0.056, 0.063, -0.944), rot=aim((-0.3, 0.75, -0.7)), scale=(1.5, 1, 0.8), segments=6, rings=1)
     f.sphere(cab, BOCA, 1.0, pos=(0, -0.34, -0.5), scale=(0.28, 0.08, 0.12), segments=5, rings=3)
     m.junta(boca, P(0, -0.33, -0.42), (1, 0, 0))
     ys = -0.345
@@ -719,6 +741,8 @@ def cabeca_de(q, m, suf, cx, cy, cz, esc, jeito):
                     menina=0.62 if jeito != "boba" else 0.55, leve=2, seg=12, junto=None if not suf else cx)
         if jeito == "sono":
             meia_palpebra(q, cab, ROXO, bola, 3, col=5)
+        elif jeito == "boba":
+            capuz(q, cab, ROXO, bola)
     pts = {"brava": lambda s: [(s * 0.07, 0.235), (s * 0.24, 0.33), (s * 0.47, 0.37)], "sono": lambda s: [(s * 0.1, 0.36), (s * 0.26, 0.375), (s * 0.44, 0.27)], "boba": lambda s: [(s * 0.1, 0.38 + 0.03 * s), (s * 0.27, 0.45 + 0.03 * s), (s * 0.44, 0.36 + 0.03 * s)]}[jeito]
     for s in (-1, 1):
         sobrancelha(q, cara, ROXO2, [(cx + x * esc, cy + y * esc) for x, y in pts(s)], (0.085 if jeito == "brava" else 0.06) * esc, fora=0.05, label=cab, seg=4 if suf else 5, lisa=1)
