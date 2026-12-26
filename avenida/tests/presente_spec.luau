@@ -216,22 +216,23 @@ return function(t)
 	-- o corpo da pessoa: quadros em ordem, juntas que existem, a sola perto do chão; no estouro nenhum braço vai para a frente (tapava a caixa)
 	local Clips, Body = t.require("ReplicatedStorage/Shared/GiftClips"), t.require("ReplicatedStorage/Shared/BodyClips")
 	local known = Body.Clips.HandsUp.Keys[1].Pose
+	local above = { Waist = true, Neck = true, RightShoulder = true, RightElbow = true, LeftShoulder = true, LeftElbow = true }
 	for name, clip in Clips do
-		t.check(Body.Clips[name] == nil, name .. ": nome só daqui")
+		t.check(Body.Clips[name] == nil or Body.Clips[name] == clip, name .. ": nome só daqui") -- (a tela junta estes aos do jogo: BodyClips.Add)
 		t.eq(clip.Keys[1].T, 0, name .. ": começa no zero")
 		t.eq(clip.Keys[#clip.Keys].T, clip.Length, name .. ": acaba no fim")
 		for i, key in clip.Keys do
 			t.check(i == 1 or key.T > clip.Keys[i - 1].T, name .. ": quadros em ordem")
-			for part in known do
+			for part in if name == "GiftSee" then above else known do -- olhando o pombo chegar, só da cintura para cima
 				t.check(key.Pose[part] ~= nil, `{name}, quadro {i}: falta {part}`)
 			end
 			for part in key.Pose do
-				t.check(known[part] ~= nil, `{name}, quadro {i}: a junta {part} não existe`)
+				t.check((if name == "GiftSee" then above else known)[part] ~= nil, `{name}, quadro {i}: a junta {part} não é daqui`)
 			end
-			t.check(name ~= "GiftBack" or (key.Pose.RightShoulder[1] <= 5 and key.Pose.LeftShoulder[1] <= 5), "no estouro os braços ficam do lado do corpo")
+			t.check(name == "GiftStart" or (key.Pose.RightShoulder[1] <= 5 and key.Pose.LeftShoulder[1] <= 5), name .. ": os braços ficam do lado do corpo, fora da frente do pacote")
 		end
 	end
-	t.check(Clips.GiftStart.Length <= b.Land - b.Thud + 0.1 and Clips.GiftBack.Length <= b.Catch - b.Burst, "um movimento acaba antes do outro")
+	t.check(Clips.GiftSee.Length <= b.Thud and Clips.GiftStart.Length <= b.Land - b.Thud + 0.1 and Clips.GiftBack.Length <= b.Catch - b.Burst, "um movimento acaba antes do outro")
 	-- a poeira no jeito do FX.Puff
 	for _, key in { "Thud", "Burst", "Shine" } do
 		local p = Acts.Puffs[key]
