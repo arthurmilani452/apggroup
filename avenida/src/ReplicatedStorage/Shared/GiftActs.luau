@@ -522,7 +522,7 @@ end
 
 local SMOKE, SPARKLE = "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/sparkles_main.dds"
 GiftActs.Puffs = {
-	Thud = { Texture = SMOKE, Count = 4, Life = 0.7, Speed = 15, Spread = 14, Size = { 0.9, 2.7 }, Alpha = 0.3, Color = { 244, 232, 210 }, Glow = 0, Rise = 2, Drag = 4 }, -- cada uma das oito, em roda
+	Thud = { Texture = SMOKE, Count = 4, Life = 0.7, Speed = 15, Spread = 14, Size = { 0.9, 2.6 }, Alpha = 0.3, Color = { 244, 232, 210 }, Glow = 0, Rise = 8, Drag = 4 }, -- cada uma das oito, em roda; sobe para o chão não cortar a nuvem
 	Burst = { Texture = SMOKE, Count = 12, Life = 0.6, Speed = 13, Spread = 60, Size = { 0.7, 2.4 }, Alpha = 0.35, Color = { 255, 240, 210 }, Glow = 0.2, Rise = 3, Drag = 4 },
 	Shine = { Texture = SPARKLE, Count = 26, Life = 0.8, Speed = 15, Spread = 180, Size = { 0.7, 0 }, Alpha = 0, Color = { 255, 214, 92 }, Glow = 1, Rise = -10, Drag = 2 },
 }
