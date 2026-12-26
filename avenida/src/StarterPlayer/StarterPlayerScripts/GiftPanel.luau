@@ -186,7 +186,7 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 			look = at.Look
 			local taken, ready = look == "taken", look == "ready"
 			back.ImageColor3 = Color3.fromHex(if ready then L.Ready elseif taken then L.Taken else L.Colors[k])
-			rays.Visible, go.Visible, stamp.Visible = ready, ready, taken
+			rays.Visible, go.Visible, stamp.Visible, rays.ImageTransparency = ready, ready, taken, 0.35
 			fill.Visible, groove.Visible, mark.Visible, chips.Visible = look == "next", look == "next", not ready and not taken, not taken
 			chips.Position = UDim2.new(0, 0, 1, -(L.Sill + (if ready then 13 else 1)) * s - chips.Size.Y.Offset) -- em cima do botão, no pronto
 			pack.Image = AssetIds["pac_" .. k .. (if taken then "_aberto" else "")] or ""
@@ -204,10 +204,15 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 		cell.Clock(at)
 	end
 
-	-- pegou sem a cena: treme, estoura, o prêmio sobe, o carimbo cai
+	-- pegou sem a cena: estoura, os raios acendem e giram mais depressa, o prêmio sobe, o carimbo cai
 	function cell.Burst(items: { any })
 		still()
-		go.Visible, rays.Visible, chips.Visible = false, false, false
+		go.Visible, rays.Visible, chips.Visible = false, true, false
+		rays.ImageTransparency = 0
+		local spin = forever(rays, TweenInfo.new(3, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = rays.Rotation + 360 })
+		if spin then
+			table.insert(dance, spin)
+		end
 		UISound.Play("GiftPum")
 		pack.Image = AssetIds["pac_" .. k .. "_aberto"] or ""
 		UI.pulse(pack, 0.3)

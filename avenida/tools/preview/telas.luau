@@ -1,7 +1,7 @@
 --[[
 	As telas do jogo fora do Roblox: os módulos de StarterPlayerScripts são os de verdade; os objetos de tela, o relógio e os serviços são de mentira (só o
 	bastante para elas rodarem). Serve para conferir uma tela nova num spec do Lune e para desenhar o estudo de composição dela, sem servidor.
-	  local w = Telas(readFile, { lang = "pt" })
+	  local w = Telas(readFile, { lang = "pt" })    com motion = true os TweenService andam com o relógio (sem isso o objeto já chega no fim): para ver o movimento quadro a quadro
 	  w.client(nome) / w.shared(nome)   o módulo de verdade (w.fakes[nome] = {...} antes disso: o dublê dele)
 	  w.view = Vector2                  o tamanho da tela; w.step(dt) / w.run(segundos): o tempo
 	  w.panels                          o ScreenGui dos painéis (PanelKit.Init já foi chamado); w.make(classe, dentro de quem?): um objeto de tela
@@ -15,6 +15,78 @@ local roblox = require("@lune/roblox")
 local task = require("@lune/task")
 
 local Vector2, UDim2, Enum = roblox.Vector2, roblox.UDim2, roblox.Enum
+
+-- as curvas do TweenService, no jeito In; Out e InOut saem delas
+local function bounce(u: number): number
+	u = 1 - u
+	local v = if u < 1 / 2.75 then 7.5625 * u * u elseif u < 2 / 2.75 then 7.5625 * (u - 1.5 / 2.75) ^ 2 + 0.75 elseif u < 2.5 / 2.75 then 7.5625 * (u - 2.25 / 2.75) ^ 2 + 0.9375 else 7.5625 * (u - 2.625 / 2.75) ^ 2 + 0.984375
+	return 1 - v
+end
+local CURVES: { [string]: (number) -> number } = {
+	Linear = function(u) return u end, Quad = function(u) return u ^ 2 end, Cubic = function(u) return u ^ 3 end, Quart = function(u) return u ^ 4 end, Quint = function(u) return u ^ 5 end,
+	Sine = function(u) return 1 - math.cos(u * math.pi / 2) end, Back = function(u) return u * u * (2.70158 * u - 1.70158) end, Bounce = bounce,
+	Exponential = function(u) return if u <= 0 then 0 else 2 ^ (10 * (u - 1)) end, Circular = function(u) return 1 - math.sqrt(math.max(0, 1 - u * u)) end,
+	Elastic = function(u) return if u <= 0 or u >= 1 then u else -(2 ^ (10 * (u - 1))) * math.sin((u - 1.075) * 2 * math.pi / 0.3) end,
+}
+local function curve(info: { any }, u: number): number
+	local f = CURVES[if info[2] then info[2].Name else "Quad"]
+	local way = if info[3] then info[3].Name else "Out"
+	return if way == "In" then f(u) elseif way == "Out" then 1 - f(1 - u) elseif u < 0.5 then f(2 * u) / 2 else 1 - f(2 - 2 * u) / 2
+end
+local function mix(a: any, b: any, e: number): any
+	if type(a) == "number" then
+		return a + (b - a) * e
+	elseif type(a) == "boolean" then
+		return if e >= 1 then b else a
+	end
+	local kind = roblox.UDim2
+	if typeof(a) == "UDim2" then
+		return kind.new(mix(a.X.Scale, b.X.Scale, e), mix(a.X.Offset, b.X.Offset, e), mix(a.Y.Scale, b.Y.Scale, e), mix(a.Y.Offset, b.Y.Offset, e))
+	elseif typeof(a) == "UDim" then
+		return roblox.UDim.new(mix(a.Scale, b.Scale, e), mix(a.Offset, b.Offset, e))
+	end
+	return a:Lerp(b, math.clamp(e, 0, 1))
+end
+-- um movimento que anda com o relógio de w: w.tweens guarda os que estão correndo (w.step os empurra)
+local function moving(w: any, tween: any, object: any, info: { any }, goals: { [string]: any }): any
+	local long = math.max(1e-3, info[1] or 1)
+	function tween:Play()
+		local from = {}
+		for _, other in w.tweens do -- o último a mexer na mesma coisa fica com ela
+			if other.Object == object then
+				for key in goals do
+					other.From[key] = nil
+				end
+			end
+		end
+		for key in goals do
+			from[key] = object[key]
+		end
+		local at = w.now + (info[6] or 0)
+		w.tweens[self] = { Object = object, From = from, Step = function()
+			local turns = (w.now - at) / long
+			if turns < 0 then
+				return
+			end
+			local each = if info[5] then 2 else 1
+			local rounds = info[4] or 0
+			local over = rounds >= 0 and turns >= each * (rounds + 1)
+			local u = if over then (if info[5] then 0 else 1) else turns % each
+			local e = curve(info, if u > 1 then 2 - u else u)
+			for key, value in from do
+				object[key] = mix(value, goals[key], e)
+			end
+			if over then
+				w.tweens[self] = nil
+				self.Completed:Fire(Enum.PlaybackState.Completed)
+			end
+		end }
+	end
+	function tween:Cancel()
+		w.tweens[self] = nil
+	end
+	return tween
+end
 
 local function signal()
 	local list: { [any]: boolean } = {}
@@ -51,7 +123,7 @@ local EVENTS = { Activated = true, Destroying = true, Changed = true, AncestryCh
 	MouseEnter = true, MouseLeave = true, SelectionGained = true, SelectionLost = true, FocusLost = true, Focused = true, Event = true, MouseButton1Down = true, MouseButton1Up = true, Triggered = true }
 
 return function(readFile: (string) -> string, spec: any): any
-	local w: any = { now = 100, view = Vector2.new(1280, 720), toasts = {}, sounds = {}, calls = {}, warns = {}, fakes = {}, later = {}, answer = function() return true end }
+	local w: any = { now = 100, view = Vector2.new(1280, 720), toasts = {}, sounds = {}, calls = {}, warns = {}, fakes = {}, later = {}, tweens = {}, answer = function() return true end }
 
 	---------------------------------------------------------------- os objetos de tela
 	local plain: { [string]: any } = {} -- um de cada classe, para os valores de fábrica
@@ -279,8 +351,11 @@ return function(readFile: (string) -> string, spec: any): any
 				end
 			end
 		end },
-		TweenService = { Create = function(_, object, _, goals)
+		TweenService = { Create = function(_, object, info, goals)
 			local tween = { Completed = signal(), Cancel = function() end }
+			if spec and spec.motion then
+				return moving(w, tween, object, info, goals)
+			end
 			function tween:Play()
 				for key, value in goals do
 					object[key] = value
@@ -340,6 +415,9 @@ return function(readFile: (string) -> string, spec: any): any
 	}
 	function w.step(dt: number)
 		w.now += dt
+		for _, run in table.clone(w.tweens) do
+			run.Step()
+		end
 		local due = {}
 		for i = #w.later, 1, -1 do
 			if w.now >= w.later[i][1] then
