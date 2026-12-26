@@ -440,8 +440,9 @@ local function buildLooks(s: any, id: string)
 	for i = 0, if #list > 0 then #list else -1 do
 		local def = list[i]
 		local chip: any = { Def = def }
+		local side = if def then 1 else 0 -- a de sempre à esquerda da arma; as raras à direita, uma embaixo da outra
 		local button, caption = UI.bare({
-			Name = "Look" .. i, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, S.LookTop + i * (S.LookSize + S.LookGap)), Size = UDim2.fromOffset(S.LookSize, S.LookSize),
+			Name = "Look" .. i, AnchorPoint = Vector2.new(side, 0), Position = UDim2.new(side, 0, 0, S.LookTop + math.max(0, i - 1) * (S.LookSize + S.LookGap)), Size = UDim2.fromOffset(S.LookSize, S.LookSize),
 			Radius = S.LookSize // 2, ZIndex = 8, Parent = s.Card,
 		}, "", function()
 			pickLook(s, def, chip)
