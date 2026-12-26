@@ -271,7 +271,7 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any?)
 		Alarm = { IsActive = function() return w.alarm end },
 		PanelKit = { Full = function(n) return tostring(n) end, Money = function(n) return "$" .. n end },
 		Locale = { T = function(key) return key end },
-		UIKit = { create = plain, label = function(props) return plain("TextLabel", props) end, lessMotion = function() return w.still end, TitleFont = "gordinha", autoScale = function() end, popIn = function() end,
+		UIKit = { create = plain, label = function(props) return plain("TextLabel", props) end, lessMotion = function() return w.still end, TitleFont = "gordinha", autoScale = function() return { Scale = 1 } end, popIn = function() end,
 			popOut = function(object) object:Destroy() end },
 		SceneKit = {
 			Calm = function() return w.calm and not w.film end, Still = function() return w.still end, Low = function() return w.low end,

@@ -161,7 +161,10 @@ local function title(s: Stage)
 	for _, label in { small, name } do
 		label.TextScaled = true
 	end
-	UI.autoScale(holder)
+	local scale, camera = UI.autoScale(holder), Workspace.CurrentCamera
+	if camera then -- na tela em pé o nome comprido cabe inteiro
+		holder.Size = UDim2.fromOffset(math.min(TITLE.Size * 12, 0.92 * camera.ViewportSize.X / math.max(0.1, scale.Scale)), TITLE.Size * 1.9)
+	end
 	UI.popIn(holder)
 	table.insert(s.Score, { RareActs.Length(s.N) - 0.04, function() -- encolhe junto com as faixas da cena
 		UI.popOut(holder, TITLE.Out)
