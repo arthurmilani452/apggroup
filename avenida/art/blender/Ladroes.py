@@ -474,7 +474,7 @@ def to_skull(gap=-0.04):
 
 def fumaca():
     m, who = Softer("LadFumaca"), Medida("Fumaca")
-    hair, light, dark = lp.rgb(124, 58, 226), lp.rgb(178, 116, 255), lp.rgb(40, 26, 58)
+    hair, light = lp.rgb(124, 58, 226), lp.rgb(178, 116, 255)
     pink, lips, lilac = lp.rgb(255, 92, 190), lp.rgb(255, 80, 178), lp.rgb(124, 58, 226)  # a boca é uma cor só dela: assim é uma peça solta, que a tela abre
     # o cabelão: uma nuvem de fumaça em volta da cabeça, mais clara em cima, onde ela se desfaz, com a ponta enrolada
     heart = (0, HEAD_Y + 0.2, 0.4)

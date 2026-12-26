@@ -39,14 +39,6 @@ def ficha():
     return {re.search(r'Id = "(\w+)"', p).group(1): p for p in people}
 
 
-def _wear(text):
-    out = {}
-    for block in re.findall(r"\bWear = \{(.*?)\},?\n", text, re.S):
-        for key, items in re.findall(r"(\w+) = \{([^{}]*)\}", block):
-            out[key] = re.findall(r'"(\w+)"', items)
-    return out
-
-
 def roupa(who):
     """O que ele veste do corpo de todos: { parte: [peça, cor, ...] }, o dele por cima do comum."""
     common = re.search(r"^Config\.PedestrianLook = \{\n.*?^\tWear = \{\n(.*?)^\t\},", _text(), re.S | re.M).group(1)
