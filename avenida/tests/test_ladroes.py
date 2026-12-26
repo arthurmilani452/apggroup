@@ -1,12 +1,16 @@
 """Os três ladrões rivais (art/blender/Ladroes.py, Config.RivalLook): o peso, os rótulos que o jogo procura, o tamanho igual ao da ficha, a roupa sem buraco
-e sem nada solto, a silhueta de cada um e o saco. O jeito de cada um se mexer fica no rivalclips_spec.luau."""
+e sem nada solto, a silhueta de cada um e o saco; o canto da casa de cada um, o monte de sacos e o que cada um tem na mão (art/blender/CantosRivais.py); as
+figurinhas (art/icones_rivais.py) e os sons (art/sons/rivais.py). O jeito de cada um se mexer fica no rivalclips_spec.luau."""
 import importlib
+import importlib.util
 import math
 import os
 import random
 import re
+import shutil
 import sys
 
+import numpy as np
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -302,3 +306,287 @@ def test_the_big_sack_is_really_big():
 @pytest.mark.parametrize("name", sorted(SACOS))
 def test_sacks_light_and_solid(name):
     check_solid(name, build(name, MODELS))
+
+
+# ------------------------------------------------------------------------------------------- os cantos da casa, o monte e o que vai na mão
+
+
+# nome: (script, teto do desenho, máximo de peças sem a Pivot); o que vai para o Roblox, já sem as faces que ninguém vê, tem o teto do LEVE
+CANTOS = {f"Canto{p}": ("CantosRivais", 3000, 28) for p in PESSOAS}
+MONTE = {"MonteSacos": ("CantosRivais", 1500, 15)}
+NA_MAO = {"NotasMaoLeve": ("CantosRivais", 260, 4), "LequeFumaca": ("CantosRivais", 260, 4), "PizzaPantufa": ("CantosRivais", 260, 4)}
+CASA = CANTOS | MONTE | NA_MAO
+LEVE = dict.fromkeys(CANTOS, 2600) | {"MonteSacos": 1300} | dict.fromkeys(NA_MAO, 250)
+ROOM = (13.0, 9.0, 9.0)  # largura, altura, fundo: o canto cabe no palco redondo
+
+
+def canto(who):
+    """O Corner da ficha: (modelo, onde fica o dono, o giro, o texto do que vai na mão)."""
+    text = re.search(r"\bCorner = \{\n(.*?)^\t\t\t\},", ficha()[who], re.S | re.M).group(1)
+    here, hold = text.split("Hold = ")
+    return re.search(r'Model = "(\w+)"', here).group(1), numbers(here, "At"), float(re.search(r"Yaw = (-?[\d.]+)", here).group(1)), hold
+
+
+def _islands(m):
+    """Os pedaços soltos do modelo (faces ligadas pelos vértices): [(rótulo, [[3 ou mais pontos]])]."""
+    out = []
+    for g in m.groups.values():
+        if g["label"] == "Pivot":
+            continue
+        left = set(g["bm"].faces)
+        while left:
+            grow, group = [left.pop()], []
+            while grow:
+                f = grow.pop()
+                group.append([v.co.copy() for v in f.verts])
+                for v in f.verts:
+                    for o in v.link_faces:
+                        if o in left:
+                            left.discard(o)
+                            grow.append(o)
+            out.append((g["label"], group))
+    return out
+
+
+@pytest.mark.parametrize("name", sorted(CASA))
+def test_house_stats(name):
+    check_stats(name, CASA)
+    assert rows()[name]["triangles"] <= LEVE[name], (rows()[name]["triangles"], LEVE[name])
+
+
+def test_house_script_builds_what_models_json_says():
+    check_script("CantosRivais", CASA)
+
+
+@pytest.mark.parametrize("name", sorted(CASA))
+def test_house_solid(name):
+    check_solid(name, build(name, CASA))
+
+
+@pytest.mark.parametrize("who", PESSOAS)
+def test_corner_fits_the_stage(who):
+    """O canto cabe em 13 x 9 x 9, no meio do palco, e nada fica debaixo do chão; o dono fica dentro dele, de frente para a praça."""
+    name, at, yaw, _ = canto(who)
+    assert name == f"Canto{who}"
+    lo, hi = box(points(build(name, CASA)))
+    assert all(-ROOM[k] / 2 <= lo[k] and hi[k] <= ROOM[k] / 2 for k in (0, 2)) and -0.03 <= lo[1] <= 0.03 and hi[1] <= ROOM[1], (lo, hi)
+    assert at[1] == 0 and abs(at[0]) < 3 and abs(at[2]) < 3 and abs(yaw) <= 20, (at, yaw)
+
+
+@pytest.mark.parametrize("name", sorted(CANTOS | MONTE))
+def test_nothing_floats(name):
+    """Tudo se apoia: cada pedaço está no chão ou encosta em alguma coisa que está."""
+    from mathutils import Vector
+
+    islands = _islands(build(name, CASA))
+    trees = [_tree(faces) for _, faces in islands]
+    held = {k for k, (_, faces) in enumerate(islands) if min(p.y for f in faces for p in f) <= 0.03}
+    grow = list(held)
+    assert held
+    while grow:
+        k = grow.pop()
+        for n in range(len(islands)):
+            if n in held:
+                continue
+            touch = trees[k].overlap(trees[n]) or any(trees[k].find_nearest(q)[3] <= 0.03 for f in islands[n][1] for q in (*f, sum(f, Vector()) / len(f)))
+            if touch:
+                held.add(n)
+                grow.append(n)
+    loose = [(islands[n][0], [round(v, 2) for v in islands[n][1][0][0]]) for n in range(len(islands)) if n not in held]
+    assert not loose, loose
+
+
+@pytest.mark.parametrize("who", PESSOAS)
+def test_the_owner_fits_in_the_corner(who):
+    """Quem senta tem o assento na altura que o Rest pede (RivalClips.Seat); quem fica em pé não está dentro de nada."""
+    from mathutils import Vector
+
+    name, at, yaw, _ = canto(who)
+    m = build(name, CASA)
+    tree = _tree([[v.co.copy() for v in f.verts] for g in m.groups.values() if g["label"] != "Pivot" for f in g["bm"].faces])
+    with open(os.path.join(SHARED, "RivalClips.luau"), encoding="utf-8") as f:
+        seats = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"^RivalClips\.Seat = \{([^}]*)\}", f.read(), re.M).group(1))}
+    assert sorted(seats) == ["Fumaca", "Pantufa"]
+    if who in seats:
+        assert sys.modules["CantosRivais"].SEAT[who] == tuple(at), "a ficha e o desenho falam do mesmo lugar"
+        turn = math.radians(yaw)
+        for x, z in ((-0.4, 0.2), (0.4, 0.2), (0, 0.5)):
+            p = Vector((at[0] + x * math.cos(turn) + z * math.sin(turn), 2.0, at[2] - x * math.sin(turn) + z * math.cos(turn)))
+            hit = tree.ray_cast(p, Vector((0, -1, 0)))[0]
+            assert hit is not None and abs(hit.y - seats[who]) <= 0.25, (hit, seats[who])
+    else:
+        for k in range(24):
+            for y in (0.4, 1.5, 3.0, 4.5, 6.0):
+                way = Vector((math.cos(math.radians(15 * k)), 0, math.sin(math.radians(15 * k))))
+                hit = tree.ray_cast(Vector((at[0], y, at[2])), way, 0.95)[0]
+                assert hit is None, [round(v, 2) for v in hit]
+
+
+def test_smoke_comes_out_of_the_spout():
+    """O Fumo é o bico da chaleira, em cima do fogareiro e longe do rosto dela: é dali que o jogo solta o vapor."""
+    m = build("CantoFumaca", CASA)
+    lo, hi = box(points(m, "Fumo"))
+    middle = [(a + b) / 2 for a, b in zip(lo, hi)]
+    assert all(b - a < 0.6 for a, b in zip(lo, hi)), (lo, hi)
+    assert min(math.dist(middle, p) for p in points(m, "Chaleira")) < 0.35
+    assert middle[1] > box(points(m, "Liquinho"))[1][1] + 0.8 and math.hypot(middle[0], middle[2]) > 2.2, middle
+    want = next(c for p, c in rows()["CantoFumaca"]["part_centers"].items() if p.startswith("Fumo_"))
+    assert math.dist(want, middle) < 0.05
+
+
+def test_the_pile_grows():
+    """Um, dois ou três: cada passo aparece de longe, e o que sobra em cada um se segura sozinho."""
+    m = build("MonteSacos", CASA)
+    assert labels("MonteSacos") == {"Monte1", "Monte2", "Monte3"}
+    steps = [box(points(m, *("Monte1", "Monte2", "Monte3")[:n])) for n in (1, 2, 3)]
+    wide, tall = [hi[0] - lo[0] for lo, hi in steps], [hi[1] for _, hi in steps]
+    assert wide[1] > 1.3 * wide[0] and tall[2] > 1.2 * tall[1], (wide, tall)
+    assert wide[2] <= 5.5 and steps[2][1][2] - steps[2][0][2] <= 5.5 and tall[2] <= 4.0, (steps[2], wide)
+    for n in (1, 2, 3):
+        for label in ("Monte1", "Monte2", "Monte3")[:n]:
+            assert box(points(m, label))[0][1] <= 0.03, label
+
+
+@pytest.mark.parametrize("who", PESSOAS)
+def test_what_the_owner_holds(who):
+    """As notas, o leque e a pizza: a origem fica onde a mão segura e o tamanho é de coisa que cabe na mão."""
+    *_, hold = canto(who)
+    name = re.search(r'Model = "(\w+)"', hold).group(1)
+    assert name in NA_MAO and re.search(r'Limb = "Hand[RL]"', hold) and len(numbers(hold, "At")) == len(numbers(hold, "Turn")) == 3
+    lo, hi = box(points(build(name, CASA)))
+    assert all(-1.6 <= a <= 0.3 and -0.3 <= b <= 1.7 for a, b in zip(lo, hi)), (lo, hi)
+
+
+# ------------------------------------------------------------------------------------------------------------------------- as figurinhas
+
+
+ICONES = ("rival_1", "rival_2", "rival_3", "rival_casa", "rival_saco", "rival_tonto")
+
+
+@pytest.mark.parametrize("name", ICONES)
+def test_icons(name):
+    """512 x 512, fundo transparente, o desenho inteiro dentro do quadro e grande, e o nome esperando a ID no AssetIds."""
+    from PIL import Image
+
+    with Image.open(os.path.join(HERE, "..", "art", "icons", name + ".png")) as im:
+        assert (im.size, im.mode) == ((512, 512), "RGBA")
+        alpha = im.getchannel("A")
+        assert all(alpha.getpixel(at) == 0 for at in ((0, 0), (511, 0), (0, 511), (511, 511)))
+        x0, y0, x1, y1 = alpha.getbbox()
+        assert x0 > 0 and y0 > 0 and x1 < 512 and y1 < 512 and max(x1 - x0, y1 - y0) >= 440, (x0, y0, x1, y1)
+        colors = im.convert("RGB").resize((64, 64)).getcolors(4096)
+        assert len(colors) > 200, "um desenho de verdade, não uma mancha"
+    with open(os.path.join(SHARED, "AssetIds.luau"), encoding="utf-8") as f:
+        assert re.search(rf'^\t{name} = "(rbxassetid://\d+)?",$', f.read(), re.M), f"{name} falta no AssetIds"
+
+
+def test_the_icons_wear_the_same_clothes():
+    """O busto da figurinha veste as peças e as cores da ficha: mudou uma, muda a outra."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, os.path.join(HERE, "..", "art"))
+    import icones_rivais
+
+    for who in PESSOAS:
+        colors = {k: tuple(int(v) for v in c.split(",")) for k, c in re.findall(r"(\w+) = \{ ([\d, ]+) \}", re.search(r"Colors = \{(.*?)\} \},", ficha()[who]).group(1) + "}")}
+        wear = roupa(who)
+        assert icones_rivais.ROUPA[who]["Head"] == ("Cabeca", colors["Skin"])
+        for spot in ("Torso", "Arm", "Fore", "Hand"):
+            piece, color = wear[spot][:2]
+            assert icones_rivais.ROUPA[who][spot] == (piece, colors[color]), (who, spot)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- os sons
+
+
+SONS = os.path.join(HERE, "..", "art", "sons")
+needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="sem ffmpeg")
+
+
+def _load_sons():
+    """O rivais.py importa o make, o ui e o golpes da pasta dele; outros art/*/make.py existem, então os nomes voltam ao que eram."""
+    tools = ("make", "ui", "golpes")
+    before, path = {n: sys.modules.get(n) for n in tools}, list(sys.path)
+    try:
+        for name in (*tools, "rivais"):
+            spec = importlib.util.spec_from_file_location(name if name in tools else "sons_rivais", os.path.join(SONS, name + ".py"))
+            module = importlib.util.module_from_spec(spec)
+            if name in tools:
+                sys.modules[name] = module
+            spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.path[:] = path
+        for name, old in before.items():
+            if old is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = old
+
+
+rivais = _load_sons()
+
+
+def _hear(name):
+    return rivais.make.decode(os.path.join(SONS, "rivais", name + ".ogg"))
+
+
+def _tone(x, low, high):
+    """A nota mais forte (Hz) entre duas frequências."""
+    size = np.abs(np.fft.rfft(x[:, 0]))
+    f = np.fft.rfftfreq(len(x), 1 / rivais.make.RATE)
+    inside = (f >= low) & (f <= high)
+    return float(f[inside][np.argmax(size[inside])])
+
+
+def test_every_sound_key_has_a_file():
+    assert set(rivais.SOUNDS) == set(rivais.KEYS) == set(rivais.LOUD)
+    assert sorted(rivais.KEYS.values()) == ["RivalCai", "RivalFumaca", "RivalPassos", "RivalRi1", "RivalRi2", "RivalRi3", "RivalUi"]
+    assert sorted(os.listdir(os.path.join(SONS, "rivais"))) == sorted(n + ".ogg" for n in rivais.SOUNDS)
+    block = _text()[_text().index("Config.Sounds = {"):]
+    keys = dict(re.findall(r'\b(\w+) = "([^"]*)"', block[:block.index("\n}")]))
+    with open(os.path.join(SHARED, "AssetIds.luau"), encoding="utf-8") as f:
+        ids = f.read()
+    for name, key in rivais.KEYS.items():
+        sent = re.search(rf'^\tsom_rival_{name} = "(rbxassetid://\d+)",$', ids, re.M)
+        assert keys.get(key) == (sent.group(1) if sent else ""), key  # vazia até o som subir; depois, o ID do arquivo dela
+
+
+def test_the_link_of_the_sounds():
+    config = 'Config.Sounds = {\n\tRivalUi = "", RivalCai = "",\n}\n'
+    ids = 'return {\n\tsom_rival_ui = "rbxassetid://7",\n\tsom_golpe_cai = "rbxassetid://8",\n}\n'
+    text, done = rivais.golpes.link(config, ids, rivais.KEYS, "som_rival_")
+    assert done == ["RivalUi"] and text == 'Config.Sounds = {\n\tRivalUi = "rbxassetid://7", RivalCai = "",\n}\n'
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("name", sorted(rivais.SOUNDS))
+def test_sounds_short_and_not_loud(name):
+    x = _hear(name)
+    got = rivais.make.measure(x)
+    low, high = (-29, -25) if name == "passos" else (-19, -17)
+    assert x.shape[1] == 1 and low <= got["I"] <= high and got["TP"] <= -2.5, (name, got)
+    assert 0.35 <= len(x) / rivais.make.RATE <= 1.6, name
+
+
+@needs_ffmpeg
+def test_three_different_laughs():
+    """O risinho agudo, a vilã no meio e a barriga grave: a nota de cada um não se confunde com a do outro."""
+    notes = [_tone(_hear(f"ri{k}"), 80, 1200) for k in (1, 2, 3)]
+    assert notes[0] > 1.15 * notes[1] and notes[1] > 2 * notes[2], notes
+
+
+@needs_ffmpeg
+def test_the_fall_lands_with_the_sound():
+    """O PUM cai na hora em que ele bate no chão (LANDS, no meio do FallTime do RivalClips), e os dois pés do plim-plim têm o mesmo tempo entre um e o outro."""
+    rate = rivais.make.RATE
+    x = _hear("cai")[:, 0]
+    step = int(0.01 * rate)
+    loud = [float(np.sqrt(np.mean(x[i:i + step] ** 2))) for i in range(0, len(x) - step, step)]
+    jump = max(range(3, len(loud)), key=lambda i: loud[i] - loud[i - 2]) * 0.01
+    assert abs(jump - rivais.LANDS) <= 0.03, jump
+    with open(os.path.join(SHARED, "RivalClips.luau"), encoding="utf-8") as f:
+        assert rivais.LANDS < float(re.search(r"^RivalClips\.FallTime = ([\d.]+)", f.read(), re.M).group(1)) == rivais.SITS
+    y = _hear("passos")[:, 0]
+    first, second = (np.max(np.abs(y[int(a * rate):int(b * rate)])) for a, b in ((0, 0.05), (rivais.STEP, rivais.STEP + 0.05)))
+    quiet = np.max(np.abs(y[int((rivais.STEP - 0.05) * rate):int((rivais.STEP - 0.005) * rate)]))
+    assert min(first, second) > 4 * quiet, (first, second, quiet)

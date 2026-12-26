@@ -5,7 +5,8 @@ clipes do jogo (Shared/RivalClips, por ladroes.luau), num fundo liso, pelo Cycle
 
     python3 avenida/tools/preview/ladroes.py <foto.png> [quem ...] [--clipe=Haul@0.2] [--tamanho=1400x800] [--amostras=24] [--giro=20] [--linhas=1] [--com=Bag] [--largo=4 --meio=4.6]
     quem = Id[:tipo@segundo[:giro]]      o tipo é o do RivalClips (Sneak, Haul...); sem ninguém, os três
-    --com = o que vai junto, pela ficha dele: Bag (o saco no ombro), Empty (vazio), Floor (em pé no chão), Tool (o pé de cabra, com --de=PeDeCabra), Portao, Balcao
+    --com = o que vai junto, pela ficha dele: Bag (o saco no ombro), Empty (vazio), Floor (em pé no chão), Tool (o pé de cabra, com --de=PeDeCabra), Portao, Balcao,
+            Corner (o canto dele em volta) e Hold (o que ele tem na mão ali), com --de=CantosRivais
     python3 avenida/tools/preview/ladroes.py <foto.png> --pecas=SacoMaoLeve,SacoPantufa:150 [--giro=205]      os modelos soltos, pousados no chão
     python3 avenida/tools/preview/ladroes.py <tira.png> --tira=MaoLeve:Haul --quadros=8 [--giro=90]     os quadros do clipe lado a lado
 
@@ -68,10 +69,16 @@ class Palco(pedestres.Studio):
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         for key in carry:
             bag = who.get("Bag") or {}
-            row = dict(bag.get("Empty") or {}, Model=bag.get("Model")) if key == "Empty" else who.get(key)
+            row = dict(bag.get("Empty") or {}, Model=bag.get("Model")) if key == "Empty" else (who.get("Corner") or {}).get("Hold") if key == "Hold" else who.get(key)
             if key == "Floor" and bag.get("Floor"):  # o saco em pé no chão, do lado dele
                 x, y, z = bag["Floor"]
                 self.prop(bag["Model"], (at[0] + x * c + z * s, at[1] + y, at[2] - x * s + z * c), yaw)
+                continue
+            if key == "Corner" and who.get("Corner"):  # o canto dele em volta: o ponto da ficha é onde ele fica
+                row = who["Corner"]
+                turn = math.radians(yaw - row.get("Yaw", 0))
+                x, y, z = row["At"]
+                self.prop(row["Model"], (at[0] - x * math.cos(turn) - z * math.sin(turn), at[1] - y, at[2] + x * math.sin(turn) - z * math.cos(turn)), yaw - row.get("Yaw", 0))
                 continue
             if key in ("Portao", "Balcao"):
                 self.scenery(key, who, at, yaw)
@@ -160,7 +167,7 @@ def main(argv):
     lines = int(opts.get("linhas", 1))
     row = math.ceil(len(cast) / lines)
     tall = float(opts.get("alto", 7.2))
-    carry = [k for k in opts.get("com", "").split(",") if k]  # Bag, Empty, Floor, Tool, Portao, Balcao
+    carry = [k for k in opts.get("com", "").split(",") if k]  # Bag, Empty, Floor, Tool, Portao, Balcao, Corner, Hold
     for k, (p, clip, t, yaw) in enumerate(cast):
         where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall, 0)
         kind = clip.removeprefix("Lad" + IDS[p])

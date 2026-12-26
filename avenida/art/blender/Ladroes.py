@@ -495,7 +495,7 @@ def bunny(m, who, side):
     foot = "FootR" if side > 0 else "FootL"
     pink, inner = lp.rgb(255, 170, 200), lp.rgb(255, 250, 252)
     x = side * who.at(0.39, 0, 0).x
-    m.sphere(foot + "Coelho", pink, 1, (x, 0.3, -0.12), scale=(0.41, 0.31, 0.62), segments=7, rings=4)
+    m.sphere(foot + "Coelho", pink, 1, (x, 0.3, -0.12), scale=(0.41, 0.285, 0.62), segments=7, rings=4)
     m.sphere(foot + "Coelho", pink, 1, (x, 0.43, -0.6), scale=(0.44, 0.36, 0.38), segments=8, rings=5)
     lock(m, foot + "Coelho", pink, [(x - 0.17, 0.7, -0.5), (x - 0.21, 1.0, -0.42), (x - 0.27, 1.28, -0.3)], [0.1, 0.15, 0.06], 4)
     lock(m, foot + "Coelho", pink, [(x + 0.17, 0.7, -0.5), (x + 0.25, 1.0, -0.46), (x + 0.47, 1.02, -0.5), (x + 0.56, 0.82, -0.56)], [0.1, 0.14, 0.14, 0.06], 4)
@@ -622,6 +622,26 @@ def sheet(bm, rows):
 # os sacos (a origem é o nó; pendem para -Y e caem para +Z, nas costas)
 # ---------------------------------------------------------------------------
 
+def cifrao(m, label, ink, on, cy, k, middle):
+    """O cifrão pintado no saco, da altura k para cima e para baixo de cy: uma fita baixa colada no pano (de perfil ele não vira dente). on(x, y, sobe) = o
+    ponto do pano."""
+    arc = [(k * 0.62 * math.cos(math.radians(a)), k * 0.5 + k * 0.5 * math.sin(math.radians(a))) for a in (14, 58, 102, 146, 190, 230, 266)]
+
+    def ribbon(path, half, thick):
+        flat = [Vector((u, v)) for u, v in path]
+        track = []
+        for i, p in enumerate(flat):
+            go = (flat[min(i + 1, len(flat) - 1)] - flat[max(i - 1, 0)]).normalized()
+            here = on(p.x, p.y)
+            out = (on(p.x, p.y, 0.1) - here).normalized()
+            up = on(p.x - go.y * 0.1, p.y + go.x * 0.1) - here
+            track.append((here, out, (up - out * out.dot(up)).normalized()))
+        hem(m, label, ink, track, [(-0.05, -half), (thick, -half * 0.72), (thick, half * 0.72), (-0.05, half)], closed=False, middle=middle)
+    ribbon([(u, cy + v) for u, v in arc + [(-u, -v) for u, v in arc[::-1]]], k * 0.21, 0.045)
+    for v in (1, -1):
+        ribbon([(0, cy + v * k * 0.9), (0, cy + v * k * 1.36)], k * 0.17, 0.04)
+
+
 def sack(name, tint, wide, tall, deep, fall, ink, patches=1, slump=0.0, seed=1, segments=12):
     """O saco de pano: a barriga gorda e torta, o pescoço apertado, a boca franzida, o cifrão, o remendo e a nota saindo. Pende das costas: a barriga
     fica `fall` studs atrás do nó, que está na mão, por cima do ombro."""
@@ -666,23 +686,7 @@ def sack(name, tint, wide, tall, deep, fall, ink, patches=1, slump=0.0, seed=1, 
     def back(x, y, g=0.0):
         turn = 180 - math.degrees(x / (0.5 * (wide + deep)))
         return Vector(body.point(turn, y, g + lumpy(turn, y)))
-    cy, k = -0.58 * tall, 0.42 * min(wide, tall * 0.8)
-    arc = [(k * 0.62 * math.cos(math.radians(a)), k * 0.5 + k * 0.5 * math.sin(math.radians(a))) for a in (14, 58, 102, 146, 190, 230, 266)]
-
-    def ribbon(path, half, thick):
-        """Uma fita baixa colada no pano: de perfil o cifrão não vira dente."""
-        flat = [Vector((u, v)) for u, v in path]
-        track = []
-        for i, p in enumerate(flat):
-            go = (flat[min(i + 1, len(flat) - 1)] - flat[max(i - 1, 0)]).normalized()
-            here = back(p.x, p.y)
-            out = (back(p.x, p.y, 0.1) - here).normalized()
-            up = back(p.x - go.y * 0.1, p.y + go.x * 0.1) - here
-            track.append((here, out, (up - out * out.dot(up)).normalized()))
-        hem(m, "Cifrao", ink, track, [(-0.05, -half), (thick, -half * 0.72), (thick, half * 0.72), (-0.05, half)], closed=False, middle=(0, cy, rows[3][4]))
-    ribbon([(u, cy + v) for u, v in arc + [(-u, -v) for u, v in arc[::-1]]], k * 0.21, 0.045)
-    for v in (1, -1):
-        ribbon([(0, cy + v * k * 0.9), (0, cy + v * k * 1.36)], k * 0.17, 0.04)
+    cifrao(m, "Cifrao", ink, back, -0.58 * tall, 0.42 * min(wide, tall * 0.8), (0, -0.58 * tall, rows[3][4]))
     spots = [(wide * 0.86, -0.44 * tall, 12), (-wide * 0.8, -0.78 * tall, -18)][:patches]
     for (x, y, tilt), color in zip(spots, (lp.rgb(255, 196, 66), lp.rgb(94, 170, 235))):
         out = oval(x, y, 0.2 * min(1.2, wide), 0.18 * min(1.2, wide), 8, tilt, square=4)
