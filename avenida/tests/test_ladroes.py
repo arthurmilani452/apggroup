@@ -250,6 +250,27 @@ def test_the_wink_covers_the_eye(who):
     assert lo[0] > -0.06, "o olho esquerdo continua aberto"
 
 
+def test_soft_shading():
+    """A sombra macia vai no arquivo do modelo: o cabelo é uma nuvem (e não um cristal) e os dedos da luva são redondos (e não papel amassado): quase todo
+    ponto deles tem uma normal só, virada para fora."""
+    fresh = {m.name: m for m in script().build()}
+    for name, labels in (("LadFumaca", ("HeadCabelo", "HeadCabeloAlto")), ("LadMaoLeve", ("HandRLuva", "HandLLuva"))):
+        m = fresh[name]
+        order = [m.groups[key]["label"] for key in sorted(m.groups)]
+        objects = dict(zip(order, m.realize()))
+        for label in labels:
+            mesh = objects[label].data
+            seen, along = {}, []
+            for face in mesh.polygons:
+                for k in face.loop_indices:
+                    n = mesh.corner_normals[k].vector.copy()
+                    along.append(n.dot(face.normal))
+                    seen.setdefault(mesh.loops[k].vertex_index, []).append(n)
+            assert sum(along) / len(along) > 0.75 and sum(1 for d in along if d < 0) < 0.03 * len(along), (label, "normal virada para dentro")  # só a beirada do rosto dobra
+            one = sum(1 for ns in seen.values() if all(n.dot(ns[0]) > 0.999 for n in ns))
+            assert one >= (0.75 if "Luva" in label else 0.9) * len(seen), (label, one, len(seen))
+
+
 def test_three_silhouettes():
     """De longe, um não se confunde com o outro: a altura, a largura de cada faixa do corpo e o que mais chama a atenção em cada um."""
     size, shape = {}, {}
@@ -420,6 +441,76 @@ def test_the_owner_fits_in_the_corner(who):
                 way = Vector((math.cos(math.radians(15 * k)), 0, math.sin(math.radians(15 * k))))
                 hit = tree.ray_cast(Vector((at[0], y, at[2])), way, 0.95)[0]
                 assert hit is None, [round(v, 2) for v in hit]
+
+
+def planta(who):
+    """As caixas (Solid) e a saída (Out) da ficha, no quadro do palco."""
+    text = re.search(r"\bCorner = \{\n(.*?)^\t\t\t\},", ficha()[who], re.S | re.M).group(1)
+    return [[tuple(float(v) for v in row.split(",")) for row in re.findall(r"\{ (-?[\d.][-\d., ]*) \}", re.search(rf"^\t+{key} = (.*?\}}) \}},", text, re.M).group(1))] for key in ("Solid", "Out")]
+
+
+def _dots(m, skip=(), low=0.65, high=5.9):
+    """Pontos do desenho, de 0,2 em 0,2 studs, na altura em que alguém esbarra: [(rótulo, x, y, z)]."""
+    out = []
+    for g in m.groups.values():
+        if g["label"] == "Pivot" or g["label"].startswith(tuple(skip) or ("Pivot",)):
+            continue
+        for f in g["bm"].faces:
+            a, *rest = [v.co for v in f.verts]
+            for b, c in zip(rest, rest[1:]):
+                n = max(1, math.ceil(max((a - b).length, (b - c).length, (c - a).length) / 0.2))
+                for i in range(n + 1):
+                    for j in range(n + 1 - i):
+                        p = a + (b - a) * (i / n) + (c - a) * (j / n)
+                        if low < p.y < high:
+                            out.append((g["label"], p.x, p.y, p.z))
+    return out
+
+
+def _gap(box, x, z):
+    """A distância, vista de cima, de um ponto até a caixa."""
+    return math.hypot(max(box[0] - x, 0, x - box[1]), max(box[2] - z, 0, z - box[3]))
+
+
+PANO = ("Camisa", "Meia", "Pregador", "Pau", "Franja", "Luz")  # o que não segura ninguém: a roupa e o arame do varal e a franja do abajur...
+GARRAFA = (3.1, -1.75)  # ...e a garrafa ao lado das pizzas
+CORPO = dict(MaoLeve=1.0, Fumaca=1.0, Pantufa=1.4)  # o raio de cada um, andando
+
+
+@pytest.mark.parametrize("who", PESSOAS)
+def test_the_boxes_hug_the_furniture(who):
+    """As caixas invisíveis ficam em volta dos móveis: nenhuma parede no meio do nada, nenhum móvel de fora."""
+    name, at, _, _ = canto(who)
+    boxes, _ = planta(who)
+    dots = _dots(build(name, CASA), high=9)
+    assert 2 <= len(boxes) <= 5
+    for box in boxes:
+        x0, x1, z0, z1, top = box
+        inside = [(x, y, z) for _, x, y, z in dots if x0 - 0.05 <= x <= x1 + 0.05 and z0 - 0.05 <= z <= z1 + 0.05]
+        assert x0 < x1 and z0 < z1 and inside, box
+        xs, ys, zs = zip(*inside)
+        assert max(min(xs) - x0, x1 - max(xs), min(zs) - z0, z1 - max(zs)) <= 0.3, (box, min(xs), max(xs), min(zs), max(zs))
+        assert 0.6 < top <= max(ys) + 0.3, (box, max(ys))
+    seat = CORPO[who] + 0.3  # onde ele senta fica livre; a cúpula do abajur passa por cima da cabeça
+    out = [d for d in dots if d[2] < 5.2 and not d[0].startswith(PANO) and (who != "Pantufa" or math.hypot(d[1] - GARRAFA[0], d[3] - GARRAFA[1]) > 0.6) and min(_gap(b, d[1], d[3]) for b in boxes) > 0.3 and max(abs(d[1] - at[0]), abs(d[3] - at[2])) > seat]
+    assert not out, sorted({(d[0], round(d[1], 1), round(d[2], 1), round(d[3], 1)) for d in out})[:12]
+
+
+@pytest.mark.parametrize("who", PESSOAS)
+def test_the_way_out(who):
+    """Do lugar dele até passar da beirada do palco, do lado da praça, o corpo não atravessa nenhuma caixa nem nenhum móvel."""
+    name, at, _, _ = canto(who)
+    boxes, path = planta(who)
+    assert 1 <= len(path) <= 3 and math.hypot(*path[-1]) > 10 and -11.5 <= path[-1][1] <= -9.8
+    dots = [(x, z) for _, x, _, z in _dots(build(name, CASA), ("Camisa", "Meia", "Pregador", "Sofa", "Poltrona"))]
+    stops = [(at[0], at[2]), *path]
+    for (x0, z0), (x1, z1) in zip(stops, stops[1:]):
+        n = math.ceil(math.hypot(x1 - x0, z1 - z0) / 0.1)
+        for k in range(n + 1):
+            x, z = x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n
+            assert min(_gap(b, x, z) for b in boxes) >= CORPO[who] - 0.01, (x, z)
+            near = min(math.hypot(x - a, z - b) for a, b in dots)
+            assert near >= CORPO[who] - 0.02, (x, z, near)
 
 
 def test_smoke_comes_out_of_the_spout():
