@@ -4,6 +4,7 @@ Fotos e filmes de estudo da entrega do presente (Shared/GiftActs, a cena do Gift
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/presente.py mapa.json <pasta> tira [--n=12] [--tempos=0.3,0.9] [--colunas=4] [--lado=1]      uma folha com um quadro por instante
+        (--lado = de 1 a 6, a GiftActs.Stages: de onde o pombo vem e de que lado fica a câmera; --icones=<pasta> = outra pasta de figurinhas, para as que ainda não estão aqui)
     python3 avenida/tools/preview/presente.py mapa.json <pasta> filme [--n=12,3,8] [--fps=30] [--tamanho=1280x720] [--partes=2]  o filme, com os sons de art/sons/entrega
 
 É ESTUDO: a pessoa é de peças redondas (no jogo é o avatar de quem joga) e a luz e a fumaça são as da prévia. As contas são as do jogo. A prova é no Roblox.
@@ -26,11 +27,11 @@ import mala  # noqa: E402
 mul, place, SIZES = abertura.mul, abertura.place, guardas.SIZES
 ICONS = os.path.join(abertura.AVENIDA, "art", "icons")
 SHAPES = {"Ball": 6, "Block": 1, "Cylinder": 2}
-STUDS = 1.9  # o tamanho do desenho do prêmio (GiftScene)
+STUDS = 2.5, 2.1  # o tamanho do desenho do prêmio, sozinho e quando são dois (GiftScene)
 # o que sai de cada uma no estudo: os desenhos que já existem no jogo (Config.Gifts tem os de verdade)
-PRIZES = {1: ["pecas"], 2: ["fumaca", "casca_banana"], 3: ["achado_dentadura_de_ouro"], 4: ["pecas"], 5: ["pecas"], 6: ["casca_banana"], 7: ["achado_caneca_do_chefe"], 8: ["pecas"],
-          9: ["pecas", "decod_comum"], 10: ["pecas"], 11: ["pecas"], 12: ["decod_raro", "achado_coxinha_de_diamante"]}
-SPOT = (2, 8, 0, 19, 150)  # a base da prévia, e o lugar e o giro no quintal dela
+PRIZES = {1: ["pecas"], 2: ["fumaca", "casca_banana"], 3: ["biscoito_ouro"], 4: ["pecas"], 5: ["pecas"], 6: ["casca_banana"], 7: ["biscoito_ouro"], 8: ["pecas"],
+          9: ["pecas", "decod_comum"], 10: ["pecas"], 11: ["pecas"], 12: ["decod_raro", "biscoito_ouro"]}
+SPOT = (2, 8, 0, 19, -30)  # a base da prévia, e o lugar e o giro no quintal dela
 
 
 def spot_of(data, opts):
@@ -41,10 +42,10 @@ def spot_of(data, opts):
 
 
 def clip_of(t, beats):
-    """O que o corpo da pessoa faz: o susto da batida, o tranco do estouro e a festa na hora de receber (BodyClips)."""
-    for name, start, seconds in (("HandsUp", beats["Thud"], 0.55), ("Brace", beats["Burst"], 0.5), ("CheerPunch", beats["Catch"], 1)):
+    """O que o corpo da pessoa faz: o pulinho da batida, o passo para trás do estouro (GiftClips) e o soco no ar na hora de receber, como o GiftScene."""
+    for name, start, seconds in (("GiftStart", beats["Thud"], 0.55), ("GiftBack", beats["Burst"], 1.35), ("CheerPunch", beats["Catch"], 1)):
         if start <= t < start + seconds:
-            return dict(base=cenas.STAND, clip=name, t=t - start)
+            return dict(base=cenas.STAND, clip=name, t=t - start, seconds=seconds, soft=True)
     return dict(base=cenas.STAND)
 
 
@@ -73,12 +74,17 @@ def frame(at, row, pose, puffs, t):
     if row.get("glow"):
         g = row["glow"]
         p = mul(at, place(*g["at"]))[:3]
-        clouds.append(dict(at=p, size=0.6 * g["size"], color="FFE6A0", alpha=0.35 * g["alpha"], glow=True))  # (no jogo, a luz estoura no brilho da tela)
-        lights.append([*p, 0xFFD98A, 12, 1.4 * g["alpha"]])
+        clouds.append(dict(at=p, size=0.6 * g["size"], color="FFE6A0", alpha=0.3 * g["alpha"], glow=True))  # (no jogo, a luz estoura no brilho da tela)
+        lights.append([*p, 0xFFD98A, 11, 0.8 * g["alpha"]])
     return dict(models=models, parts=parts, cam=cam, puffs=clouds, lights=lights or [[*at[:3], 0xFFD98A, 12, 0]], tris=mala.shafts(row["rays"], at, cam[:3]))
 
 
-def paste(path, at, row, icons):
+def icon_of(name, opts):
+    folder = next((f for f in (ICONS, opts.get("icones", "")) if os.path.isfile(os.path.join(f, name + ".png"))), None)
+    return Image.open(os.path.join(folder, name + ".png")).convert("RGBA") if folder else icon_of("pecas", opts)
+
+
+def paste(path, at, row, icons, opts):
     """O desenho do prêmio, que no jogo é um BillboardGui virado para a câmera."""
     if not row.get("prize"):
         return
@@ -97,9 +103,9 @@ def paste(path, at, row, icons):
     deep = sum(d[i] * f[i] for i in range(3))
     k = im.height / 2 / math.tan(math.radians(cam[6] / 2)) / deep
     x, y = im.width / 2 + k * sum(d[i] * r[i] for i in range(3)), im.height / 2 - k * sum(d[i] * u[i] for i in range(3))
-    size = STUDS * row["prize"]["scale"] * k
+    size = STUDS[min(len(icons), 2) - 1] * row["prize"]["scale"] * k
     for i, name in enumerate(icons):
-        icon = Image.open(os.path.join(ICONS, name + ".png")).convert("RGBA")
+        icon = icon_of(name, opts)
         w, h = max(1, round(size * row["prize"]["wide"])), max(1, round(size))
         icon = icon.resize((w, h), Image.LANCZOS)
         cx = x + (i - (len(icons) - 1) / 2) * size * 1.02
@@ -122,7 +128,7 @@ def make(data, n, times, opts, folder):
     frames = [frame(at, row, pose, puffs, t) for t, row, pose in zip(times, answer["rows"], poses)]
     files = guardas.shoot(data, frames, [""] * len(times), folder, opts, at)
     for path, row in zip(files, answer["rows"]):
-        paste(path, at, row, PRIZES[n])
+        paste(path, at, row, PRIZES[n], opts)
     return files, beats
 
 

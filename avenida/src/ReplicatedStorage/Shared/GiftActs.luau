@@ -26,7 +26,7 @@ export type Row = {
 	Prize: { At: Vector3, Scale: number, Wide: number, Alpha: number }?, Glow: { At: Vector3, Size: number, Alpha: number }?,
 }
 
-local B = { Drop = 1.35, Thud = 1.6, Land = 2.1, Salute = 2.22, Shake = 2.66, Burst = 3.02, Prize = 3.66, Pass = 3.95, Catch = 4.72 }
+local B = { Drop = 1.35, Thud = 1.6, Land = 2.1, Salute = 2.22, Shake = 2.66, Burst = 3.02, Prize = 3.62, Pass = 3.95, Catch = 4.72 }
 local LENGTH = 5
 local GOLD = 12 -- a caixa dourada: a tampa leva o pombo de carona
 local HANG, ROPE = 2.2, 1 -- a altura do pacote na hora em que ele solta, e a corda dos pés até o laço
@@ -277,9 +277,9 @@ local function lids(look: Look, n: number, t: number): Frames
 	if look.Swap and t >= B.Burst then
 		out.Tampa = false
 	end
-	-- a piada: escondida até o estouro; aí salta feito mola
-	local s = t - B.Burst
-	out.Dentro = if s <= 0 then false else CFrame.new(0, if look.Swap then 0 else -0.5 * (1 - math.min(1, spring(t, B.Burst, 15, 6))), 0)
+	-- a piada: escondida até o estouro; aí salta do fundo, feito mola
+	local s, deep = t - B.Burst, if look.Swap then 0 else math.clamp(look.Joints.Dentro[2] - 0.1, 0, 0.5)
+	out.Dentro = if s <= 0 then false else CFrame.new(0, -deep * (1 - math.min(1, spring(t, B.Burst, 15, 6))), 0)
 	-- a corda arrebenta na batida: pula para trás e some
 	local cut = t - B.Thud
 	if cut >= 0.34 then
@@ -298,7 +298,7 @@ local function stretch(look: Look, t: number): { [string]: Vector3 }
 		return { Dentro = Vector3.new(k, 1, k) }
 	end
 	local k = 0.3 + 0.7 * spring(t, B.Burst, 21, 6.5)
-	local w = 1 / math.sqrt(math.max(0.4, k))
+	local w = math.min(1, 1 / math.sqrt(k)) -- espremida ela não alarga: ia furar a caixa
 	return { Dentro = Vector3.new(w, k, w) }
 end
 
@@ -318,6 +318,10 @@ local function thrown(from: CFrame, s: number, way: Vector3, spins: number): CFr
 	local at = from.Position:Lerp(far, e) + Vector3.new(0, 4.5 * math.sin(math.pi * e) , 0)
 	local side = if way.X > 0 then -1 else 1
 	return CFrame.new(at) * from.Rotation * about(MIDDLE, CFrame.Angles(rad(360 * spins * e), 0, rad(side * 150 * e)))
+end
+
+local function passOf(n: number): number -- quando ele volta, torto, lá atrás (na dourada ele foi embora mais tarde)
+	return if n == GOLD then B.Pass + 0.1 else B.Pass
 end
 
 local function bird(look: Look, n: number, t: number, stage: Stage, pack: CFrame, scale: Vector3): any
@@ -384,9 +388,9 @@ local function bird(look: Look, n: number, t: number, stage: Stage, pack: CFrame
 		p.D, p.TD = -p.D, -p.TD -- cada asa para um lado
 		p.HeadX, p.HeadZ, p.Jaw, p.LidE, p.LidD, p.Feet, p.Toes, p.BagX = 20, 18, 1, 1, 1, 40, 18, -50
 		return { At = thrown(onTop(look, pack, scale, stage.Side), s, way, 2), Frames = frames(p) }
-	elseif t >= B.Pass and t < B.Pass + 1.02 then
+	elseif t >= passOf(n) and t < passOf(n) + 1.02 then
 		-- lá atrás, tonto, com uma asa só fazendo força
-		local u, side = t - B.Pass, if way.X > 0 then -1 else 1
+		local u, side = t - passOf(n), if way.X > 0 then -1 else 1
 		local at = Vector3.new(side * (9.5 - 20 * u), 6.4 + 1.1 * math.sin(u * 7.5) + 1.2 * u, 8 + 4 * u)
 		flap(p, u * 2 * math.pi * 6, 46, 6)
 		p.E, p.TE = 0.35 * p.E - 14, 0.4 * p.TE
@@ -411,13 +415,13 @@ local function prize(look: Look, t: number): any
 		return nil
 	end
 	local mouth, peak = v3(look.Mouth), peakOf(look)
-	local rise = ease(ramp(t, B.Prize, B.Prize + 0.42))
-	local go = ramp(t, B.Catch - 0.42, B.Catch) ^ 1.6
+	local rise = ease(ramp(t, B.Prize, B.Prize + 0.36))
+	local go = ramp(t, B.Catch - 0.36, B.Catch) ^ 1.6
 	local at = Vector3.new(mouth.X + (peak.X - mouth.X) * rise, mouth.Y + (peak.Y - mouth.Y) * rise, mouth.Z + (peak.Z - mouth.Z) * smooth(ramp(t, B.Prize, B.Prize + 0.3)))
 	at += Vector3.new(0, 0.1 * math.sin((t - B.Prize) * 8) * rise, 0)
 	at = at:Lerp(HAND, go) + Vector3.new(0, 1.1 * math.sin(math.pi * go), 0)
 	local size = spring(t, B.Prize, 13, 9) * (1 - 0.45 * go)
-	local spin = 2 * math.pi * 1.5 * ease(ramp(t, B.Prize, B.Prize + 0.66)) -- três meias voltas e para de frente
+	local spin = 2 * math.pi * 1.5 * ease(ramp(t, B.Prize, B.Prize + 0.6)) -- três meias voltas e para de frente
 	return { At = at, Scale = math.max(0, size), Wide = math.max(0.08, math.abs(math.cos(spin))), Alpha = 1 }
 end
 
@@ -429,9 +433,9 @@ local function glow(look: Look, n: number, t: number, thing: any): any
 		end
 		return { At = mouth, Size = 4.4 * ramp(t, B.Shake, B.Burst), Alpha = 0.45 * ramp(t, B.Shake, B.Burst) } -- a luz vazando pela beirada da caixa dourada
 	elseif t < B.Prize then
-		return { At = mouth, Size = 2.5 + 5.5 * ease(ramp(t, B.Burst, B.Burst + 0.2)), Alpha = 0.85 - 0.45 * ramp(t, B.Burst + 0.06, B.Prize) }
+		return { At = mouth, Size = 2.5 + 4 * ease(ramp(t, B.Burst, B.Burst + 0.2)), Alpha = 0.12 + 0.78 * math.exp(-8 * (t - B.Burst)) } -- um clarão só, e logo dá para ver a piada
 	elseif thing then
-		local go = ramp(t, B.Catch - 0.42, B.Catch)
+		local go = ramp(t, B.Catch - 0.36, B.Catch)
 		return { At = thing.At, Size = (8 - 2.6 * smooth(ramp(t, B.Prize, B.Prize + 0.3))) * (1 - 0.4 * go), Alpha = 0.4 + 0.2 * ramp(t, B.Prize, B.Prize + 0.2) }
 	end
 	local s = ramp(t, B.Catch, B.Catch + 0.26)
@@ -581,7 +585,7 @@ function GiftActs.Bits(n: number, t: number, stage: Stage?, low: boolean?): { an
 		end
 	end
 	-- as estrelinhas em volta da cabeça de quem passa torto
-	if t >= B.Pass and t < B.Pass + 1.02 then
+	if t >= passOf(n) and t < passOf(n) + 1.02 then
 		local tonto = bird(look, n, t, from, CFrame.new(), Vector3.one)
 		local crown = (tonto.At * tonto.Frames.Cabeca) * Vector3.new(0, 2.5, -0.45)
 		for i = 1, 4 do
@@ -615,12 +619,12 @@ function GiftActs.Cam(n: number, t: number, stage: Stage?): (Vector3, Vector3, n
 	go(B.Drop, B.Thud + 0.05, Vector3.new(8.2, 2.7, -9.4), Vector3.new(-0.2, look.Hook[2] * 0.4 + 2.2, -1.6), 52)
 	go(B.Thud + 0.12, B.Land + 0.1, Vector3.new(4.5, look.Top + 1.5, -5.3), Vector3.new(0, look.Top + 0.8, 0), 45)
 	if gold then
-		go(B.Burst - 0.14, B.Burst + 0.12, Vector3.new(8.2, 4.4, -7.8), Vector3.new(-0.2, 4.1, -0.5), 56)
+		go(B.Burst - 0.14, B.Burst + 0.12, Vector3.new(8, 4.4, -7.6), Vector3.new(0, 4.1, 0.9), 55) -- a caixa no meio, a pessoa só na beirada
 	else
 		go(B.Burst + 0.03, B.Burst + 0.34, Vector3.new(4.3, high + 2.3, -4.3), Vector3.new(0, high * 0.5 + 0.35, 0), 47)
 	end
-	go(B.Prize - 0.02, B.Prize + 0.4, Vector3.new(7.8, peak * 0.4 + 2.2, -8.4), Vector3.new(-0.2, peak * 0.55 + 0.6, -1.6), 51)
-	go(B.Catch - 0.5, B.Catch + 0.1, Vector3.new(9.2, 3.5, -10.4), Vector3.new(-0.2, 3.5, -3.6), 54)
+	go(B.Prize - 0.02, B.Prize + 0.36, Vector3.new(7, peak * 0.4 + 2.1, -7.9), Vector3.new(0, peak * 0.55 + 0.5, -2.1), 48)
+	go(B.Catch - 0.42, B.Catch + 0.12, Vector3.new(9, 3.5, -10.2), Vector3.new(-0.1, 3.5, -3.6), 53)
 	local function kick(at: number, size: number): number
 		return if t < at then 0 else size * math.exp(-9 * (t - at))
 	end

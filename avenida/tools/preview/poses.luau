@@ -7,7 +7,7 @@
 	também: { "cloud": 16 } -> { "balls": as bolas do EscapeFxRules.Cloud }, e { "sewer": 0.5 } -> { "part", "u", "dark", "rings", "dive": [atrás, altura, mira] } da cena
 	do bueiro (CutRules, com os números do Config.Cutscenes.Sewer), e { "base": { junta: [x, y, z em graus] }, "clip": "Carry", "t": 0.2 }: a pose
 	dada, com o clipe (opcional) por cima, como o BodyAnim faz com a corrida do Roblox (a cena de abertura, abertura.py). "scale": [altura, largura,
-	profundidade] = um corpo de outro tamanho (os seguranças da casa, guardas.py)
+	profundidade] = um corpo de outro tamanho (os seguranças da casa, guardas.py). "soft": true = o clipe entra e sai aos poucos, como no jogo (presente.py)
 ]]
 
 local fs = require("@lune/fs")
@@ -25,6 +25,9 @@ for name, clip in luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/Be
 end
 for name, clip in luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/RaceClips.luau"))() :: any do
 	BodyClips.Clips[name] = clip -- as cenas da corrida (o RaceScene)
+end
+for name, clip in luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/GiftClips.luau"))() :: any do
+	BodyClips.Clips[name] = clip -- a entrega do presente (o GiftScene)
 end
 local rig = serde.decode("json", fs.readFile(HERE .. "boneco_r15.json")) :: any
 
@@ -111,8 +114,14 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		end
 		if ask.clip then
 			local over = BodyClips.Get(ask.clip) or error("clipe que não existe: " .. tostring(ask.clip))
-			for joint, v in BodyClips.Sample(over, BodyClips.Cursor(over, ask.t, ask.seconds) :: number) do
-				angles[joint] = v
+			local cursor, weight = BodyClips.Cursor(over, ask.t, ask.seconds)
+			for joint, v in BodyClips.Sample(over, cursor) do
+				local was, now = angles[joint] or { 0, 0, 0, 0, 0, 0 }, {}
+				for k = 1, 6 do
+					local a, b = was[k] or 0, v[k] or 0
+					now[k] = if ask.soft then a + (b - a) * math.clamp(weight, 0, 1) else b
+				end
+				angles[joint] = now
 			end
 		end
 		table.insert(out, { parts = solve(angles, ask.scale) } :: any)
