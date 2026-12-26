@@ -197,6 +197,40 @@ local ok, err = pcall(function()
 	press[find("Gallery")]() task.wait(0.2)
 	r.gallery = gallery
 	Panel.Close() settle()
+	-- três toques depressa: vão os três, um de cada vez
+	table.clear(asked)
+	Gifts.SetSnapshot(snap(1000, 1)) Gifts.Open() task.wait(0.3)
+	press[find("Gift2")]() press[find("Gift3")]() press[find("Gift4")]()
+	task.wait(0.9)
+	r.line = table.clone(asked)
+	Panel.Close() settle()
+	-- o State chega antes da resposta, como no servidor de verdade, e com os movimentos ligados: estoura, e no fim só o carimbo, sem raios girando atrás
+	player:SetAttribute("LessMotion", false)
+	local plain = _G.Tela.Gifts.InvokeServer
+	_G.Tela.Gifts.InvokeServer = function(_, k)
+		Gifts.SetSnapshot(snap(1000, 3))
+		return true, { k = k, items = What(k, 100) }
+	end
+	Gifts.SetSnapshot(snap(1000, 1)) Gifts.Open() task.wait(0.8)
+	local cell = find("Gift2")
+	local rays = cell:FindFirstChild("Rays", true)
+	press[cell]() task.wait(0.6)
+	r.burst = { rays.Visible, cell.Stamp.Visible }
+	task.wait(1.6)
+	local turned = rays.Rotation
+	task.wait(0.3)
+	r.after = { rays.Visible, cell.Stamp.Visible, rays.Rotation == turned }
+	-- sacudido duas vezes, com a tela virando no meio: a embalagem volta ao lugar
+	local pack = find("Gift9").Pack
+	press[find("Gift9")]() task.wait(0.6)
+	screen("empe") panels.Parent:SetAttribute("Virou", true) task.wait(0.6)
+	local home = pack.Position
+	press[find("Gift9")]() task.wait(0.6)
+	r.shake = { pack.Position == home, tostring(home), tostring(pack.Position) }
+	screen("pc")
+	Panel.Close() settle()
+	_G.Tela.Gifts.InvokeServer = plain
+	player:SetAttribute("LessMotion", true)
 	-- a cena do pombo: só no último que esperava e na caixa dourada; com outros esperando, abre ali mesmo no armário
 	local function flies(played, got, k)
 		Gifts.SetSnapshot(snap(played, got)) Gifts.Open() task.wait(0.3)
@@ -300,6 +334,9 @@ def check_telas(result):
     row(get("ready") == [True, "5"], f"com o número dos que esperam ({get('ready')})")
     row(get("cells") == [True, True, False], f"pego, pronto e contando ({get('cells')})")
     row(get("took") == [1, 2, 0, 1, True], f"dois toques, um pedido, um recado e o carimbo, sem sair do armário ({get('took')})")
+    row(get("line") == [2, 3, 4], f"três toques depressa, três presentes, um de cada vez ({get('line')})")
+    row(get("burst") == [True, False] and get("after") == [False, True, True], f"o State antes da resposta: estoura, e no fim só o carimbo ({get('burst')}, {get('after')})")
+    row((get("shake") or [False])[0], f"a embalagem sacudida volta ao lugar, também com o celular virado ({get('shake')})")
     row(get("flies") == [1, 1, 0], f"o pombo entrega o último que esperava e a caixa dourada ({get('flies')})")
     row(get("refused") == [2, True], f"recusado, avisa e o botão volta ({get('refused')})")
     row(get("gallery") == 1 and get("pick") == "Look Cristal", f"a porta da galeria e o pedido do visual ({get('gallery')}, {get('pick')})")

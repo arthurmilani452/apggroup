@@ -41,7 +41,7 @@ def icons_without_id():
     ids = game_check.read(os.path.join(game_check.SHARED, "AssetIds.luau"))
     art = os.path.join(os.path.dirname(game_check.SRC), "art")
     names = sorted(f[:-4] for folder in ("icons", "kit") for f in os.listdir(os.path.join(art, folder)) if f.endswith(".png"))
-    return [n for n in names if f"\t{n} = " not in ids]
+    return [n for n in names if f"\t{n} = " not in ids or f'\t{n} = "",' in ids]  # sem a linha, ou com ela ainda esperando o número
 
 
 def client_source(name):
