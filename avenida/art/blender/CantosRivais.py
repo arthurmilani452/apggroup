@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly as lp  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Ladroes import BILL, BILL_PALE, EYE, GOLD, INK, WHITE, cifrao, shape_bill  # noqa: E402
+from Ladroes import BILL, BILL_PALE, GOLD, INK, WHITE, cifrao, shape_bill  # noqa: E402
 from Pedestres import Loft, add_open  # noqa: E402
 
 CORNER_TRIS = 2600  # o que chega no jogo
@@ -102,10 +102,6 @@ class Pedaco:
 
     def tube(self, label, color, points, radius, segments=6, cap_rings=2, material=""):
         self.put(label, color, lp.shape_tube, material=material, points=points, radius=radius, segments=segments, cap_rings=cap_rings)
-
-    def bill(self, pos, rot, wide=0.8, tall=0.44, depth=0.12):
-        self.put("Nota", BILL, shape_bill, pos, rot, wide=wide, tall=tall, depth=depth)
-        self.put("NotaFaixa", BILL_PALE, shape_bill, pos, rot, wide=wide * 0.3, tall=tall * 1.04, depth=depth + 0.03)
 
 
 # ---------------------------------------------------------------------------
