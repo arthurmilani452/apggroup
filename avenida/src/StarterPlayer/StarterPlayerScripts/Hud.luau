@@ -101,7 +101,7 @@ local leftColumn: Frame? = nil
 local menus: { [string]: TextButton } = {}
 local badge: Frame? = nil
 local phoneBadge: Frame? = nil
-local gifts = { On = false, Ready = 0, Hop = 0 } -- o botão dos presentes: à mostra?, quantos esperam, quando ele pula de novo
+local gifts = { On = false, Ready = 0, Hop = 0, Ball = nil :: Frame? } -- o botão dos presentes: à mostra?, quantos esperam, quando ele pula de novo, a bolinha do número
 local upgrade, news = false, false -- por que o "!" da Base acende: dá para melhorar alguma coisa; tem mala destrancada em casa
 local bells: { [string]: boolean } = {} -- quem tem novidade em casa: a mala destrancada, a parada pronta do túnel
 local lastWallet: number? = nil
@@ -468,7 +468,7 @@ local function buildMenu(root: Instance)
 	menu(host, "Gifts", C.Blue, "presente_voador", "HUD_GIFTS", open("Gifts"))
 	-- o "!" vermelho: dá para comprar alguma melhoria da Base agora; no celular, uma missão pronta espera o prêmio
 	badge, phoneBadge = alert("Base"), alert("Phone")
-	alert("Gifts")
+	gifts.Ball = alert("Gifts")
 end
 
 local function buildStats(root: Instance)
@@ -740,7 +740,7 @@ function Hud.Gifts(view: { Text: string, Ready: number }?)
 		return
 	end
 	local text = button:FindFirstChildOfClass("TextLabel") :: TextLabel
-	local ball = button:FindFirstChild("Badge") :: Frame
+	local ball = gifts.Ball :: Frame
 	if text.Text ~= view.Text then
 		text.Text = view.Text
 	end

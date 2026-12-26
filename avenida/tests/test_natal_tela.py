@@ -91,7 +91,9 @@ def test_new_art_is_optional():
     for name in ("som_natal_presente", "som_natal_caixinha"):
         assert re.search(rf"local id = AssetIds\.{name}\n\t+if not id then\n\t+return", code), name
     icons = set(re.findall(r'= "(\w+)"', re.search(r"local ICON.*?\nlocal DECODER[^\n]*", _read(SHARED, "NatalScreenRules.luau"), re.S).group(0)))
-    assert icons == {"malote", "fumaca", "casca_banana", "pecas", "decod_comum", "decod_raro", "decod_epico"} and icons <= ids
+    # o biscoito de ouro só vem nos presentes por tempo de jogo (Shared/GiftRules), que usam a mesma tabela de figurinhas
+    assert icons - {"biscoito_ouro"} == {"malote", "fumaca", "casca_banana", "pecas", "decod_comum", "decod_raro", "decod_epico"}
+    assert icons - {"biscoito_ouro"} <= ids
 
 
 # ---------------------------------------------------------------------------- os textos

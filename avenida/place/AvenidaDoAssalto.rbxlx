@@ -15537,6 +15537,8 @@ return GiftRules
 	  GiftScreenRules.Cells(state, agora)   os doze: { Look = "taken" | "ready" | "next" | "wait", At, Left (s), Part (0 a 1: do anterior até ele), Items }
 	  GiftScreenRules.Button(state, agora)  o botão da lateral: { Ready = quantos esperam, Text = o tempo do próximo ("" se não tem), Done = pegou todos },
 	                                        ou nil: sem botão (antes do fim do tutorial o servidor não manda nada)
+	  GiftScreenRules.Flies(state, k, agora) acabou de pegar o k: é o pombo que traz? Com outro ainda esperando, abre ali mesmo no armário (cinco cenas
+	                                        seguidas cansam); a caixa dourada vem sempre com ele
 	  GiftScreenRules.First(antes, agora)   o botão acabou de aparecer para quem nunca pegou um: hora de contar que eles existem
 	  GiftScreenRules.Clock(segundos)       "1:30"; GiftScreenRules.Mark(segundos): a etiqueta, "12 MIN" ou "1 H"
 ]]
@@ -15604,6 +15606,11 @@ function GiftScreenRules.Button(state: any, now: number): { Ready: number, Text:
 		done = done and cell.Look == "taken"
 	end
 	return { Ready = ready, Text = text, Done = done }
+end
+
+function GiftScreenRules.Flies(state: any, k: number, now: number): boolean
+	local button = GiftScreenRules.Button(state, now)
+	return k == #LIST or button == nil or button.Ready == 0
 end
 
 function GiftScreenRules.First(before: any, after: any): boolean
@@ -97605,16 +97612,23 @@ local function take(k: number)
 			state.Got = bit32.bor(state.Got, bit32.lshift(1, k - 1)) -- o State confirma logo depois
 		end
 		local items = NatalScreenRules.Items(got.items)
-		local played, shown = pcall(GiftScene.Play, k, got.items, function() end)
-		if not played then
-			warn("[Gifts] a cena falhou:", shown)
+		local function told()
+			PanelKit.Toast("MISSION_GOT", "good", { what = PrizeWords.Line(items) })
 		end
-		if played and shown == true then
+		local shown = false
+		if Rules.Flies(state, k, now()) then
+			local played, answer = pcall(GiftScene.Play, k, got.items, told)
+			if not played then
+				warn("[Gifts] a cena falhou:", answer)
+			end
+			shown = played and answer == true
+		end
+		if shown then
 			GiftPanel.Close() -- o pombo está chegando: a tela sai da frente
 		else
 			GiftPanel.Opened(k, items)
 			party()
-			PanelKit.Toast("MISSION_GOT", "good", { what = PrizeWords.Line(items) })
+			told()
 		end
 	end)
 end
@@ -103088,7 +103102,7 @@ local leftColumn: Frame? = nil
 local menus: { [string]: TextButton } = {}
 local badge: Frame? = nil
 local phoneBadge: Frame? = nil
-local gifts = { On = false, Ready = 0, Hop = 0 } -- o botão dos presentes: à mostra?, quantos esperam, quando ele pula de novo
+local gifts = { On = false, Ready = 0, Hop = 0, Ball = nil :: Frame? } -- o botão dos presentes: à mostra?, quantos esperam, quando ele pula de novo, a bolinha do número
 local upgrade, news = false, false -- por que o "!" da Base acende: dá para melhorar alguma coisa; tem mala destrancada em casa
 local bells: { [string]: boolean } = {} -- quem tem novidade em casa: a mala destrancada, a parada pronta do túnel
 local lastWallet: number? = nil
@@ -103455,7 +103469,7 @@ local function buildMenu(root: Instance)
 	menu(host, "Gifts", C.Blue, "presente_voador", "HUD_GIFTS", open("Gifts"))
 	-- o "!" vermelho: dá para comprar alguma melhoria da Base agora; no celular, uma missão pronta espera o prêmio
 	badge, phoneBadge = alert("Base"), alert("Phone")
-	alert("Gifts")
+	gifts.Ball = alert("Gifts")
 end
 
 local function buildStats(root: Instance)
@@ -103727,7 +103741,7 @@ function Hud.Gifts(view: { Text: string, Ready: number }?)
 		return
 	end
 	local text = button:FindFirstChildOfClass("TextLabel") :: TextLabel
-	local ball = button:FindFirstChild("Badge") :: Frame
+	local ball = gifts.Ball :: Frame
 	if text.Text ~= view.Text then
 		text.Text = view.Text
 	end

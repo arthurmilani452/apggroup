@@ -197,6 +197,15 @@ local ok, err = pcall(function()
 	press[find("Gallery")]() task.wait(0.2)
 	r.gallery = gallery
 	Panel.Close() settle()
+	-- a cena do pombo: só no último que esperava e na caixa dourada; com outros esperando, abre ali mesmo no armário
+	local function flies(played, got, k)
+		Gifts.SetSnapshot(snap(played, got)) Gifts.Open() task.wait(0.3)
+		local was = scenes
+		press[find("Gift" .. k)]() task.wait(0.6)
+		Panel.Close() settle()
+		return scenes - was
+	end
+	r.flies = { flies(130, 0, 1), flies(4000, 0, 12), flies(4000, 0, 5) }
 	-- a galeria dos visuais
 	for _, case in { { "pc", {}, "" }, { "celular", { Cristal = true }, "Cristal" }, { "empe", { Cristal = true, Anjo = true }, "" } } do
 		for _, lang in { "pt", "en" } do
@@ -290,7 +299,8 @@ def check_telas(result):
     row(get("hidden") is True and counting[0] is True and re.fullmatch(r"\d:\d\d", counting[1] or "") and counting[2] is False, f"o botão aparece depois do tutorial, com o tempo ({counting})")
     row(get("ready") == [True, "5"], f"com o número dos que esperam ({get('ready')})")
     row(get("cells") == [True, True, False], f"pego, pronto e contando ({get('cells')})")
-    row(get("took") == [1, 2, 1, 1, True], f"dois toques, um pedido, um recado e o carimbo ({get('took')})")
+    row(get("took") == [1, 2, 0, 1, True], f"dois toques, um pedido, um recado e o carimbo, sem sair do armário ({get('took')})")
+    row(get("flies") == [1, 1, 0], f"o pombo entrega o último que esperava e a caixa dourada ({get('flies')})")
     row(get("refused") == [2, True], f"recusado, avisa e o botão volta ({get('refused')})")
     row(get("gallery") == 1 and get("pick") == "Look Cristal", f"a porta da galeria e o pedido do visual ({get('gallery')}, {get('pick')})")
     row(get("left") == 0, f"nada sobra na tela ({get('left')})")

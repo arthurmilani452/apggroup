@@ -130,14 +130,17 @@ def test_every_sound_has_a_key(game, screen):
         assert name in game["Sounds"], (screen, name)
 
 
+ASKED = {"HomeDogs": {"Pet"}, "GuardPanel": {"Name", "Look"}}
+
+
 def test_only_the_server_decides():
-    """A tela pede carinho e nome, e mais nada: preço, pancada, mordida e quem voa são do servidor."""
+    """A tela pede carinho, nome e visual, e mais nada: preço, biscoito, pancada, mordida e quem voa são do servidor."""
     rules, server = read(SHARED, "HomeGuardRules.luau"), read(SERVER, "HomeGuards.luau")
     assert "DamagePlayer" in server and "Remotes" not in rules
     for screen in ("HomeDogs", "HomeToss", "HomeKeeper", "GuardPanel"):
         code = read(SCREENS, screen + ".luau")
-        asked = set(re.findall(r'HomeGuards"?\)?:InvokeServer\("(\w+)"', code))
-        assert asked <= {"Pet", "Name"}, (screen, asked)
+        asked = set(re.findall(r'InvokeServer(?:\(|, \w+, )"(\w+)"', code))
+        assert asked == ASKED.get(screen, set()), (screen, asked)
         assert "FireServer" not in code, screen
 
 
