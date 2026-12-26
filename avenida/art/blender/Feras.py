@@ -136,6 +136,53 @@ def nariz(q, y, z, larg=0.19, cor=TINTA, seg=9, rings=5, luz=BRANCO):
     q.dome("Cabeca", luz, larg * 0.27, larg * 0.1, pos=(-larg * 0.32, y + larg * 0.5, z - larg * 0.4), rot=aim((-0.3, 0.75, -0.7)), scale=(1.5, 1, 0.8), segments=6, rings=1)
 
 
+def cacho(q, label, cor, p, r, para=(0, 0, -1), alto=1.0, seg=7, rings=2):
+    """Um cacho redondo: meia bola aberta por baixo, com a sombra lisa, virada para `para`."""
+    d = Vector(para).normalized()
+    ax, _, dn = axes(tuple(d))
+    b = Vector(p)
+    aneis = []
+    for j in range(rings):
+        a = math.pi / 2 * (j - 0.35) / rings
+        aneis.append([tuple(b + d * r * alto * math.sin(a) + (ax * math.cos(v) + dn * math.sin(v)) * r * math.cos(a)) for v in (2 * math.pi * (i + 0.5 * (j % 2)) / seg for i in range(seg))])
+    topo = tuple(b + d * r * alto)
+    pele(q, label, aneis, cor, pontas=(None, topo))
+    macio(q, [p for v in aneis for p in v] + [topo])
+
+
+def pena(q, label, a, b, larg, gross, cor, ponta, normal, sobe=0.05, corte=1, forma=((0.0, 0.5), (0.6, 1.0), (0.85, 0.86))):
+    """Uma pena gorda de a até b, de ponta redonda: quatro lados com a sombra lisa. normal: para onde a face de cima olha; corte: a faixa em que a cor
+    da ponta começa."""
+    a, b = Vector(a), Vector(b)
+    t = (b - a).normalized()
+    f = Vector(normal)
+    f = (f - t * f.dot(t)).normalized()
+    w = t.cross(f)
+    aneis = []
+    for u, k in forma:
+        p = a.lerp(b, u) + f * sobe * math.sin(math.pi * u)
+        aneis.append([tuple(p + w * larg * k), tuple(p + f * gross * k), tuple(p - w * larg * k), tuple(p - f * gross * k)])
+    pele(q, label, aneis, lambda i, k: ponta if i >= corte else cor, pontas=(None, tuple(b)))
+    macio(q, [p for v in aneis for p in v] + [tuple(b)])
+
+
+def asa_abre(nome, dobra, abre, chao):
+    """Guarda em PONTOS como cada asa sai da dobrada (como está desenhada) para a aberta e para a do chão: o eixo e os graus. As três são matrizes de
+    giro da asa DIREITA; a esquerda é o espelho."""
+    out = {}
+    for quem, alvo in (("aberta", abre), ("chao", chao)):
+        eixo, graus = (alvo @ dobra.inverted()).to_quaternion().to_axis_angle()
+        e = tuple(round(v, 4) for v in eixo)
+        g = round(math.degrees(graus), 2)
+        out[quem] = {"AsaD": (e, g), "AsaE": ((e[0], -e[1], -e[2]), g)}
+    PONTOS[nome]["asa"] = out
+
+
+def giro(x=0.0, y=0.0, z=0.0):
+    """Primeiro z, depois x, depois y (graus)."""
+    return (Matrix.Rotation(math.radians(y), 3, "Y") @ Matrix.Rotation(math.radians(x), 3, "X") @ Matrix.Rotation(math.radians(z), 3, "Z"))
+
+
 # -------------------------------------------------------------------------------------------------------------------------- 1. o Cristal
 
 GELO, NEVE, ANIL, VIDRO, CIANO = C("8CC3F2"), C("E6F3FF"), C("2C5BD0"), C("2A93EE"), C("3FDDFF")
@@ -217,8 +264,135 @@ def cao_cristal():
     return m
 
 
+# ---------------------------------------------------------------------------------------------------------------------------- 2. o Anjo
+
+CREME, NUVEM, MEL, LUZ, AMBAR, ROSA, SOL = C("FFEED4"), C("FFFBF2"), C("F4B044"), C("FFDC7E"), C("F59A22"), C("FF9C98"), C("FFC326")
+
+
+def asa_de_pena(q, label, s, ombro, dobra):
+    """Uma asa de três camadas, pensada aberta (u para fora, v para cima, a face bonita para a frente) e desenhada dobrada."""
+    o = Vector(ombro)
+
+    def lugar(u, v, w=0.0):
+        p = dobra @ Vector((u, v, -w))
+        return (s * (o.x + p.x), o.y + p.y, o.z + p.z)
+    frente_ = dobra @ Vector((0, 0, -1))
+    n = (s * frente_.x, frente_.y, frente_.z)
+    osso, rs = curve([(0.0, 0.0, 0.0), (0.4, 0.46, 0.02), (0.86, 0.74, 0.03), (1.28, 0.76, 0.02)], [0.15, 0.17, 0.15, 0.09], 2)
+    ps = [Vector(p) for p in osso]
+
+    def em(t):
+        x = t * (len(ps) - 1)
+        i = min(int(x), len(ps) - 2)
+        return ps[i].lerp(ps[i + 1], x - i)
+    aneis = voltas([lugar(p.x, p.y, 0.04) for p in ps], rs, 6)
+    fim = lugar(ps[-1].x + 0.1, ps[-1].y - 0.01, 0.04)
+    pele(q, label, aneis, NUVEM, pontas=(None, fim))
+    macio(q, [p for a in aneis for p in a] + [fim])
+
+    def pluma(t, ang, comp, larg, gross, w, ponta, corte):
+        b = em(t)
+        a = math.radians(ang)
+        fim_ = (b.x + math.cos(a) * comp, b.y + math.sin(a) * comp)
+        pena(q, label, lugar(b.x, b.y, w), lugar(fim_[0], fim_[1], w * 0.6), larg, gross, NUVEM, ponta, n, corte=corte)
+    for i, comp in enumerate((1.12, 1.3, 1.34, 1.26, 1.14, 1.04)):  # as grandes, da ponta
+        pluma(1.0 - 0.075 * i, 32 - 15.5 * i, comp, 0.17, 0.05, -0.01 - 0.014 * i, LUZ, 1)
+    for i, comp in enumerate((0.98, 0.92, 0.84, 0.72)):  # as do braço
+        pluma(0.56 - 0.13 * i, -58 - 8 * i, comp, 0.175, 0.05, -0.1, LUZ, 1)
+    for i in range(6):  # as curtinhas, por cima
+        pluma(0.95 - 0.16 * i, 14 - 18 * i, 0.62 - 0.02 * i, 0.165, 0.07, 0.11, NUVEM, 3)
+
+
+def cao_anjo():
+    """O santinho do quintal: um algodão de asa e auréola que já comeu o chinelo e jura que não foi ele."""
+    nome = "CaoAnjo"
+    m = Cao(nome, LIMITE, view=(-0.8, 0.3, -1.4))
+    q = Q(m)
+    m.junta("Corpo", (0, 0.92, 0.0))
+    corpo = [em_pe(1.08, 1.02, 0.24, 0.22, 0.2), em_pe(1.07, 0.86, 0.54, 0.45, 0.45), em_pe(1.04, 0.48, 0.7, 0.55, 0.57), em_pe(1.02, 0.0, 0.73, 0.55, 0.6), em_pe(1.07, -0.42, 0.72, 0.58, 0.62, 10),
+             em_pe(1.22, -0.7, 0.62, 0.51, 0.55, 34), em_pe(1.45, -0.82, 0.5, 0.43, 0.45, 62)]
+    pele(q, "Corpo", corpo, CREME, pontas=((0, 1.09, 1.1), None))
+    peito = casco(m, "Corpo")
+    # o babador de cachos
+    for y, xs, r in ((1.14, (-0.5, -0.17, 0.17, 0.5), 0.2), (0.88, (-0.33, 0.0, 0.33), 0.215), (0.64, (-0.15, 0.15), 0.18)):
+        for x in xs:
+            p = Vector(frente(peito, x, y, -0.03))
+            cacho(q, "Corpo", NUVEM, tuple(p), r, (x * 1.1, 0.05, -1))
+    # a coleira de ouro e a estrela
+    pele(q, "Corpo", [em_pe(1.36, -0.8, 0.5, 0.44, 0.46, 52), em_pe(1.38, -0.83, 0.62, 0.56, 0.6, 52), em_pe(1.48, -0.88, 0.6, 0.53, 0.58, 56), em_pe(1.52, -0.87, 0.48, 0.42, 0.44, 56)], OURO, material="Metal")
+    m.junta("Solto", (0, 1.13, -1.32))
+    pontas = [(math.sin(math.pi * i / 5) * (0.2 if i % 2 == 0 else 0.1), math.cos(math.pi * i / 5) * (0.2 if i % 2 == 0 else 0.1)) for i in range(10)]
+    g = Q(q, (0, 0.96, -1.4), (-8, 0, 0), label="Solto")
+    pele(g, "Solto", [[(x, y, 0.0) for x, y in pontas]], OURO, pontas=(None, (0, 0, -0.09)), centros=[(0, 0, 1)], material="Metal")
+    pele(g, "Solto", [[(x, y, 0.0) for x, y in pontas]], OURO, pontas=(None, (0, 0, 0.05)), centros=[(0, 0, -1)], material="Metal")
+    m.duro([no_mundo(g, p) for p in [(x, y, 0.0) for x, y in pontas] + [(0, 0, -0.09), (0, 0, 0.05)]])
+    # as patinhas de meia cor de mel
+    fp = [(0.0, 0.24, 0.33, 0.2), (0.09, 0.295, 0.39, 0.24), (0.23, 0.27, 0.32, 0.24), (0.38, 0.215, 0.215, 0.215), (0.44, 0.27, 0.27, 0.27), (0.66, 0.27, 0.27, 0.28), (0.98, 0.22, 0.22, 0.24)]
+    tp = [(0.0, 0.24, 0.33, 0.2), (0.09, 0.295, 0.39, 0.24), (0.23, 0.27, 0.31, 0.24), (0.38, 0.22, 0.22, 0.22), (0.44, 0.28, 0.28, 0.28), (0.66, 0.33, 0.33, 0.36), (0.98, 0.26, 0.26, 0.28)]
+    for s, lado in ((-1, "E"), (1, "D")):
+        for parte, x, z, perfil, dz in (("PataF", 0.42, -0.58, fp, 0.1), ("PataT", 0.44, 0.6, tp, -0.05)):
+            r = parte + lado
+            m.junta(r, (s * x, 0.9, z))
+            pata(q, m, r, s * x, z, perfil, CREME, meia=3, meia_cor=MEL, dx=-s * 0.03, dz=dz, n=10)
+    # o rabo: um caracol de algodão
+    m.junta("Rabo", (0, 1.26, 0.92), (0, 1, 0))
+    pts = [(0, 1.2, 0.86), (0, 1.36, 1.14)] + [(0, 1.66 - 0.36 * math.cos(math.radians(a)) * f, 1.06 + 0.4 * math.sin(math.radians(a)) * f) for a, f in ((80, 1.0), (140, 1.0), (205, 0.92), (270, 0.72), (345, 0.42))]
+    linha, rs = curve(pts, [0.17, 0.22, 0.25, 0.25, 0.23, 0.2, 0.13], 2)
+    aneis = voltas(linha, rs, 7)
+    fim = Vector(linha[-1]) + (Vector(linha[-1]) - Vector(linha[-2])).normalized() * 0.1
+    pele(q, "Rabo", aneis, lambda i, k: NUVEM if i >= 3 else CREME, pontas=(None, tuple(fim)))
+    # as asas
+    dobra = giro(y=-78, x=0, z=0) @ giro(z=-32)
+    dobra = Matrix.Rotation(math.radians(20), 3, "Z") @ dobra
+    PONTOS[nome] = {}
+    asa_abre(nome, dobra, giro(y=-14, z=16), giro(x=84, y=0, z=-20))
+    for s, label in ((-1, "AsaE"), (1, "AsaD")):
+        m.junta(label, (s * 0.4, 1.42, -0.22), (0, 1, 0))
+        asa_de_pena(q, label, s, (0.4, 1.42, -0.22), dobra)
+
+    # ---- a cabeça: uma bola de algodão
+    m.junta("Cabeca", (0, 1.52, -0.76))
+    cz = -0.92
+    cranio = [(1.4, 0.55, 0.44, 0.42), (1.57, 0.84, 0.62, 0.6), (1.81, 0.95, 0.69, 0.67), (2.08, 0.93, 0.69, 0.67), (2.32, 0.79, 0.64, 0.59), (2.51, 0.55, 0.5, 0.44)]
+    pele(q, "Cabeca", [deitada(y, a, f, b, z=cz, e=2.5) for y, a, f, b in cranio], CREME, pontas=((0, 1.32, cz), (0, 2.62, cz)))
+    cara = casco(m, "Cabeca")
+    for s in (-1, 1):  # as bochechas de algodão
+        for x, y, z, r in ((0.84, 1.78, -1.02, 0.27), (0.68, 1.48, -1.1, 0.25)):
+            cacho(q, "Cabeca", NUVEM, (s * x, y, z), r, (s * 1.0, -0.15, -0.3), seg=8, rings=3)
+    fy = 1.6
+    focinho = [em_pe(fy, z, a, cima, 0.105, n=14, eb=4.5) for z, a, cima in ((-1.28, 0.47, 0.28), (-1.48, 0.475, 0.285), (-1.66, 0.44, 0.25), (-1.79, 0.355, 0.2), (-1.87, 0.215, 0.13))]
+    pele(q, "Cabeca", focinho, lambda i, k: TINTA if k in (0, 1, 12, 13) and i < 3 else NUVEM, pontas=(None, (0, fy, -1.92)))
+    nariz(q, 1.79, -1.84, 0.17, luz=NUVEM)
+    q.sphere("Cabeca", TINTA, 1.0, pos=(0, 1.5, -1.42), scale=(0.31, 0.1, 0.14), segments=5, rings=3)
+    boca_fechada(q, m, "Boca", "Cabeca", (0, 1.5, -1.36), 1.477, (-1.26, -1.44, -1.61, -1.73, -1.8), (0.36, 0.375, 0.345, 0.26, 0.15), (0.13, 0.145, 0.135, 0.11, 0.07), NUVEM)
+    # a pontinha da língua, para o lado
+    folha(q, "Boca", [(0.13, 1.5, -1.66), (0.15, 1.495, -1.86), (0.165, 1.41, -1.94), (0.17, 1.32, -1.94)], [0.09, 0.1, 0.095, 0.05], [0.03, 0.032, 0.032, 0.02], (1, 0, 0), LINGUA, n=6)
+    for s in (-1, 1):  # o sorriso, e a bochecha rosada
+        q.tube("Cabeca", TINTA, [(s * 0.44, 1.515, -1.5), (s * 0.52, 1.56, -1.44), (s * 0.575, 1.68, -1.42)], [0.014, 0.027, 0.013], segments=4, cap_rings=1)
+        p, nn, _, _ = cara.ray_cast(Vector((s * 0.7, 1.8, -9)), Vector((0, 0, 1)))
+        q.dome("Cabeca", ROSA, 0.13, 0.035, pos=tuple(p), rot=aim(tuple(nn if nn.z < 0 else -nn)), scale=(1.15, 1, 0.8), segments=9, rings=2)
+    for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
+        olho(q, m, label, "Cabeca", cara, s * 0.345, 2.0, 0.25, 0.29, CREME, AMBAR, ang=30, olhar=(5, 6), leve=True, seg=13, menina=0.78, pupila=0.66, luz=NUVEM, branco=NUVEM)
+        orelha = "OrelhaE" if s < 0 else "OrelhaD"
+        m.orelha(orelha, (s * 0.62, 2.34, cz + 0.05), (0, 0, 1), s * 30)
+        folha(q, orelha, [(s * 0.54, 2.32, cz + 0.05), (s * 0.82, 2.5, cz + 0.05), (s * 1.1, 2.45, cz + 0.02), (s * 1.27, 2.23, cz - 0.02), (s * 1.31, 2.04, cz - 0.05)], [0.18, 0.27, 0.3, 0.23, 0.1], [0.1, 0.1, 0.09, 0.07, 0.04],
+              (0.1 * s, 0.6, -0.8), CREME, dentro=MEL, n=8, faixa=(1, 4))
+    # o topete de cachos, caindo na testa
+    for x, y, z, r in ((0.0, 2.44, cz - 0.49, 0.26), (-0.37, 2.42, cz - 0.42, 0.25), (0.37, 2.42, cz - 0.42, 0.25), (0.0, 2.56, cz + 0.12, 0.36)):
+        cacho(q, "Cabeca", NUVEM, (x, y, z), r, (x * 1.2, 1, -0.9 if z < cz - 0.1 else 0.25), seg=8, rings=3)
+    # uma sobrancelha de anjo e a outra de quem aprontou
+    franja = casco(m, "Cabeca", cores=[NUVEM])
+    sobrancelha(q, franja, MEL, [(-0.21, 2.4), (-0.38, 2.46), (-0.54, 2.38)], 0.06, seg=5, fora=0.03, lisa=1)
+    sobrancelha(q, franja, MEL, [(0.2, 2.5), (0.38, 2.6), (0.55, 2.52)], 0.06, seg=5, fora=0.03, lisa=1)
+    # a auréola
+    m.junta("Aro", (0, 3.3, cz + 0.1), (1, 0, 0))
+    q.torus("Aro", SOL, 0.52, 0.08, pos=(0, 3.3, cz + 0.1), rot=(-18, 0, 0), segments=18, tube_segments=5, material="Neon")
+    PONTOS[nome] |= {"boca": (0, 1.53, -1.82), "ombro": 1.55, "solto": ("Corpo", "X", 28), "aro": ("Cabeca", (1, 0, 0))}
+    return m
+
+
 def build():
-    return [cao_cristal()]
+    return [cao_cristal(), cao_anjo()]
 
 
 if __name__ == "__main__":
