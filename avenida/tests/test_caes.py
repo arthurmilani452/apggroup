@@ -142,12 +142,17 @@ GIROS = {
     "vira": {"Cabeca": ("Y", 35), "CabecaE": ("Y", -35), "CabecaD": ("Y", 35), "Rabo": ("Y", -35)},
     "sobe": {"Cabeca": ("X", 35), "CabecaE": ("X", 35), "CabecaD": ("X", 35)},
     "baixa": {"Cabeca": ("X", -35), "CabecaE": ("X", -35), "CabecaD": ("X", -35)},
+    # as maiores do jogo (Shared/DogMoves): o galope, deitado com as quatro patas para a frente, e de barriga para cima com o queixo no peito
+    "galope": {"PataFE": ("X", 56), "PataFD": ("X", 50), "PataTE": ("X", -50), "PataTD": ("X", -46)},
+    "deitado": {"PataFE": ("X", 80), "PataFD": ("X", 80), "PataTE": ("X", 82), "PataTD": ("X", 82), "Cabeca": ("X", -24)},
+    "barriga": {"Corpo": ("Z", 180), "Cabeca": ("X", -52), "CabecaE": ("X", -52), "CabecaD": ("X", -52), "Boca": ("X", -24), "PataFE": ("X", -30), "PataFD": ("X", 23),
+                "PataTE": ("X", -22), "PataTD": ("X", 30), "Rabo": ("X", 80)},
 }
 
 
 @pytest.mark.parametrize("name", sorted(CAES))
 def test_no_hole_when_a_joint_turns(name):
-    """No modelo que vai para o Roblox (já sem as faces escondidas), quase nenhum raio dá no verso de uma face, com cada junta girada 35 graus."""
+    """No modelo que vai para o Roblox (já sem as faces escondidas), quase nenhum raio dá no verso de uma face, com cada junta girada 35 graus e nas maiores poses do jogo."""
     Caes = caes()
     import hidden
     from mathutils import Matrix, Vector
