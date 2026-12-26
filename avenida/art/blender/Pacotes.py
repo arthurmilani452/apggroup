@@ -8,7 +8,7 @@
   Corpo           tronco, pescoço e a alça da bolsa              sobe, desce, inclina
   Cabeca          cabeça, bico de cima, olhos ABERTOS e quepe    X positivo olha para cima; Y positivo olha para a esquerda dele
   Bico            o bico de baixo, desenhado fechado             abre em X NEGATIVO (até BICO_ABRE)
-  OlhoE, OlhoD    as pálpebras, desenhadas FECHADAS              abrem em X POSITIVO (OLHO_ABRE, 64)
+  OlhoE, OlhoD    as pálpebras, desenhadas FECHADAS              abrem em X POSITIVO (PALPEBRA, 64)
   AsaE, AsaD      o braço da asa, pivô no ombro                  bate em Z; dobrada: DOBRADA
   PontaE, PontaD  a mão da asa, pivô no pulso                    vai junto com a asa; dobra em Y
   Rabo            o leque de penas, pivô na raiz                 sobe em X negativo
@@ -34,11 +34,12 @@ from LojinhasKit import C  # noqa: E402
 from EsteirasNovas import curve  # noqa: E402
 from Malas import Peca, Q, estrela, gomos, ret, roda, shape_aneis, shape_beira, shape_figura, shape_leque, shape_pano, shape_piso, shape_retalho, voltas  # noqa: E402
 
-BICO_ABRE = -34
+BICO_ABRE, PALPEBRA = -34, 64
 METAL = dict(material="Metal")
 PAI = {"Corpo": None, "Bico": "Cabeca", "OlhoE": "Cabeca", "OlhoD": "Cabeca", "PontaE": "AsaE", "PontaD": "AsaD"}  # os outros vão com o Corpo
 DOBRADA = {"AsaE": [("Y", 6), ("X", -23), ("Z", 68)], "AsaD": [("Y", -6), ("X", -23), ("Z", -68)], "PontaE": [("X", 16), ("Z", 7), ("Y", 84)],
            "PontaD": [("X", 16), ("Z", -7), ("Y", -84)]}  # a asa guardada, rente ao corpo
+CONTINENCIA = {"AsaD": [("Y", 45), ("X", 18), ("Z", 19)], "PontaD": [("X", 26), ("Z", 49), ("Y", 101)]}  # a ponta da asa na aba do quepe
 
 JUNTAS = {}  # modelo -> {rótulo: (ponto, eixo)}: o desenho preenche; o models.json grava igual (spin_axes)
 
