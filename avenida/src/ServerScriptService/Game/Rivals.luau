@@ -31,7 +31,7 @@ local R = C.Raid
 Rivals.Warn = warn -- o spec troca
 
 export type Person = { Id: any, X: number, Z: number, Speed: number, Zone: number, Ready: boolean } -- Ready = em pé, com a lição terminada
-export type House = { Plot: number, Fence: number, Vault: number, Income: number, Security: number, Dog: number, Guard: number, Inside: boolean } -- Inside = o dono está no salão
+export type House = { Plot: number, Fence: number, Level: number?, Vault: number, Income: number, Security: number, Dog: number, Guard: number, Inside: boolean } -- Inside = o dono está no salão
 export type Actor = {
 	Who: any, Index: number, Home: number, Key: string, Route: Rules.Route,
 	Kind: string, S: number, T: number, V: number, Since: number, Till: number?, -- a perna de agora: o ponto, a hora e a velocidade; Till = quando o jeito acaba
@@ -193,7 +193,7 @@ function Rivals.Make(deps: Deps)
 
 	local function plan(a: Actor, people: { Person })
 		local goal, house = victim(people)
-		if goal ~= nil and house and route(a, string.format("casa:%d:%d:%d", a.Home, house.Plot, house.Fence)) then
+		if goal ~= nil and house and route(a, Rules.Raid(a.Home, house)) then
 			a.Goal, a.Plot = goal, house.Plot
 			due[goal] = clock + between(R.Every) * 60
 			go(a, "jog", Rules.Trip(a.Who, a.Route.Length))
@@ -693,7 +693,7 @@ local function houseOf(id: any): House?
 	local house = Config.House[data.House] or Config.House[1]
 	local guards = HomeGuardRules.Clean(data.Guards)
 	return {
-		Plot = index, Fence = math.floor(tonumber(data.Fence) or 0), Vault = tonumber(data.Vault) or 0, Income = Formulas.FarmIncome(math.floor(tonumber(data.Farm) or 1)),
+		Plot = index, Fence = math.floor(tonumber(data.Fence) or 0), Level = math.floor(tonumber(data.House) or 1), Vault = tonumber(data.Vault) or 0, Income = Formulas.FarmIncome(math.floor(tonumber(data.Farm) or 1)),
 		Security = Formulas.Security(data.Pistons or {}, house.Slots), Dog = if Registry.HomeGuards.Awake(index) then guards.Dog else 0, Guard = guards.Guard,
 		Inside = Registry.Home.InsideOf(player) == index,
 	}

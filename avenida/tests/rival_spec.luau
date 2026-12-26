@@ -126,11 +126,40 @@ return function(t)
 			top = math.max(top, h)
 		end
 		local fence = if level > 0 then Config.Fence[level].Height else 0
+		t.near(y, C.Way.Floor, 0.001, "com o pé no degrau da porta")
 		t.check(top > fence, string.format("o salto passa por cima do cercado %d (%.1f > %.1f)", level, top, fence))
 		-- no meio do salto ele está em cima do muro
 		local gate = R.Where(raid, raid.Hop[1], 1, (C.Way.From - 34))
 		local _, over = R.At(raid, gate)
 		t.check(over > fence, "e é em cima do muro que ele está mais alto que ele")
+	end
+	-- com trava na porta, cada um para na frente dela, e não dentro; e o pé fica no degrau ou no chão, conforme a casa
+	t.eq(R.Raid(3, { Plot = 5, Fence = 2, Level = 4, Security = 12 }), "casa:3:5:2:4:1", "a rota escrita, com trava")
+	t.eq(R.Raid(3, { Plot = 5, Fence = 0 }), "casa:3:5:0:1:0", "e sem saber o nível nem a segurança")
+	local levels = 0
+	while Config.House[levels + 1] and Config.House[levels + 1].Enabled do
+		levels += 1
+	end
+	t.eq(#C.Way.Porch, levels, "um degrau por nível de casa que existe no jogo")
+	local stick = Config.PlotLook.Piston
+	t.check(C.Way.Locks >= 0.4 + stick.Barrel / 2 + 0.8 and C.Way.Locks < 2.2, "Locks passa da frente da trava (o modelo sai 0,84 do eixo)")
+	for n, who in people do
+		local mine = { Lines = book.Lines, Plots = plots, People = { who } }
+		local gate = Config.RivalLook.People[n].Gate
+		for house = 1, levels do
+			for locks = 0, 1 do
+				local raid = R.Route(mine, R.Raid(1, { Plot = 2, Fence = 1, Level = house, Security = locks * 5 }))
+				local px, py, pz = R.At(raid, raid.Length)
+				local at = C.Way.Door + gate + locks * C.Way.Locks
+				local ax, az = front(plots[2], at)
+				local where = string.format("%s, casa %d, %s", who.Id, house, if locks == 1 then "com trava" else "sem trava")
+				t.near(far(px, pz, ax, az), 0, 0.01, where .. ": a distância da porta")
+				t.near(py, if at - 0.35 < C.Way.Porch[house] then C.Way.Floor else 0.1, 0.001, where .. ": a altura do pé")
+				if locks == 1 then
+					t.check(at - C.Way.Door > C.Way.Locks + 1, where .. ": o corpo fica fora das travas")
+				end
+			end
+		end
 	end
 	local back = R.Route({ Lines = book.Lines, Plots = plots, People = { people[1], people[2] } }, "casa:2:1:0")
 	x, y, z = R.At(back, back.Street)

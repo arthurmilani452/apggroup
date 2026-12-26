@@ -225,7 +225,7 @@ return function(t)
 	-- a casa de alguém -------------------------------------------------------------------------------------------------------------------
 	local function raid(house, roll)
 		local r = world({ person("ana", 195, 50, 40) })
-		r.houses.ana = { Plot = 1, Fence = 2, Vault = 1e5, Income = 100, Security = 10, Dog = 0, Guard = 0, Inside = false }
+		r.houses.ana = { Plot = 1, Fence = 2, Level = 2, Vault = 1e5, Income = 100, Security = 10, Dog = 0, Guard = 0, Inside = false }
 		for key, value in house do
 			r.houses.ana[key] = value
 		end

@@ -587,7 +587,7 @@ local function buildCard(s: any, host: Instance)
 		s.Rows[i] = { Frame = frame, Name = name, Value = value, Fill = fill, Mark = mark }
 	end
 	s.Say = label("Say", UDim2.new(0, 0, 1, -foot - 22 - 2 * S.BarStep), UDim2.new(1, 0, 0, 2 * S.BarStep - 2), { StrokeThickness = 2.5, TextWrapped = true, Visible = false })
-	UI.create("UITextSizeConstraint", { MaxTextSize = 25, Parent = s.Say })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(25 * math.max(1, UI.currentScale())), Parent = s.Say })
 	s.Left = label("Left", UDim2.new(0, 0, 1, -foot - 23), UDim2.new(1, 0, 0, 23), { StrokeThickness = 3 })
 	local buy: TextButton, buyText: TextLabel
 	buy, buyText = UI.button({

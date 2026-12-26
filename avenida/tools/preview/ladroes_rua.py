@@ -136,7 +136,7 @@ def main(argv):
             os.symlink(os.path.join(rua.OUT, f), os.path.join(folder, f))
         cast = [(name, w) for name in names for w in SCENES[name]["who"]]
         posed = ladroes.ask_lune([dict(person=ladroes.IDS.index(w[0]) + 1, clip=ladroes.clip_name(None, w[0], w[1]), t=w[2]) for _, w in cast])
-        studio = Cena(("CantosRivais",))
+        studio = Cena(("CantosRivais", "PeDeCabra") if any("Tool" in w[7] for _, w in cast) else ("CantosRivais",))
         frames = {name: dict(cam=[*SCENES[name]["cam"], 0], parts=[], models=[], puffs=[], lights=[]) for name in names}
         for k, (name, (who, _, _, x, y, z, yaw, carry, face)) in enumerate(cast):
             model = "Rival%d" % k

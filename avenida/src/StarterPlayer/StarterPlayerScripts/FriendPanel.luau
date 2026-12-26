@@ -114,7 +114,7 @@ local function draw()
 		local label = UI.create("TextLabel", {
 			Name = name, Position = at, Size = size, BackgroundTransparency = 1, Font = UI.NumberFont, TextScaled = true, TextWrapped = true, TextColor3 = C.Ink, Text = text, TextXAlignment = align, ZIndex = 6, Parent = parent,
 		})
-		UI.create("UITextSizeConstraint", { MaxTextSize = most, Parent = label })
+		UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(most * math.max(1, UI.currentScale())), Parent = label }) -- o limite é em pixels da tela: na TV cresce com o resto
 	end
 	local n = #ids
 	words(paper, "Rule", Locale.T(if n == 0 then "FRIEND_RULE" elseif n == 1 then "FRIEND_NOW_ONE" else "FRIEND_NOW", { n = n, p = Rules.Percent(math.max(n, 1)) }), UDim2.fromOffset(16, 5), UDim2.new(1, -32, 1, -10), 29, Enum.TextXAlignment.Center)
