@@ -85202,6 +85202,2478 @@
   "script": "Casinhas.py"
  },
  {
+  "name": "PacBau",
+  "triangles": 1966,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_54280F",
+   "Corpo_864619",
+   "Corpo_9A5528",
+   "Corpo_E3AE3E_Metal",
+   "Corpo_E8483F",
+   "Corpo_FF6F4E",
+   "Corpo_FFC9A3",
+   "Corpo_FFD873_Metal",
+   "Corpo_FFF0D2",
+   "Dentro_0C5F62",
+   "Dentro_18A8A2",
+   "Dentro_4A1210",
+   "Dentro_E8483F",
+   "Dentro_F09A1A",
+   "Dentro_FFC42E",
+   "Dentro_FFE07A",
+   "Dentro_FFF0D2",
+   "Pivot",
+   "Tampa_54280F",
+   "Tampa_864619",
+   "Tampa_8E1F3C",
+   "Tampa_9A5528",
+   "Tampa_AEB7C6_Metal",
+   "Tampa_E3AE3E_Metal",
+   "Tampa_F2B93B_Metal",
+   "Tampa_FFD873_Metal"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    0.0,
+    1.166,
+    -0.066
+   ],
+   "Corpo_54280F": [
+    0.0,
+    0.565,
+    0.0
+   ],
+   "Corpo_864619": [
+    0.0,
+    0.43,
+    0.0
+   ],
+   "Corpo_9A5528": [
+    0.0,
+    0.43,
+    0.0
+   ],
+   "Corpo_E3AE3E_Metal": [
+    0.0,
+    0.455,
+    -0.017
+   ],
+   "Corpo_E8483F": [
+    0.463,
+    0.639,
+    -0.822
+   ],
+   "Corpo_FF6F4E": [
+    -0.372,
+    0.405,
+    -0.697
+   ],
+   "Corpo_FFC9A3": [
+    -0.367,
+    0.393,
+    -0.762
+   ],
+   "Corpo_FFD873_Metal": [
+    0.002,
+    0.435,
+    -0.691
+   ],
+   "Corpo_FFF0D2": [
+    0.448,
+    0.871,
+    -0.765
+   ],
+   "Dentro_0C5F62": [
+    0.435,
+    1.875,
+    0.04
+   ],
+   "Dentro_18A8A2": [
+    0.164,
+    1.247,
+    -0.043
+   ],
+   "Dentro_4A1210": [
+    -0.432,
+    1.093,
+    -0.355
+   ],
+   "Dentro_E8483F": [
+    -0.006,
+    1.409,
+    -0.051
+   ],
+   "Dentro_F09A1A": [
+    0.0,
+    0.71,
+    0.0
+   ],
+   "Dentro_FFC42E": [
+    0.015,
+    0.814,
+    -0.392
+   ],
+   "Dentro_FFE07A": [
+    0.015,
+    0.839,
+    -0.404
+   ],
+   "Dentro_FFF0D2": [
+    0.246,
+    1.328,
+    -0.024
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_54280F": [
+    0.002,
+    0.5,
+    -0.92
+   ],
+   "Tampa_864619": [
+    0.0,
+    1.18,
+    0.0
+   ],
+   "Tampa_8E1F3C": [
+    0.0,
+    0.87,
+    0.0
+   ],
+   "Tampa_9A5528": [
+    0.0,
+    1.18,
+    0.048
+   ],
+   "Tampa_AEB7C6_Metal": [
+    0.0,
+    0.766,
+    -0.795
+   ],
+   "Tampa_E3AE3E_Metal": [
+    0.0,
+    1.144,
+    -0.022
+   ],
+   "Tampa_F2B93B_Metal": [
+    0.0,
+    0.51,
+    -0.795
+   ],
+   "Tampa_FFD873_Metal": [
+    0.002,
+    1.29,
+    -0.554
+   ]
+  },
+  "min": [
+   -1.243,
+   -0.05,
+   -0.962
+  ],
+  "max": [
+   1.243,
+   2.259,
+   0.745
+  ],
+  "center": [
+   0.0,
+   1.104,
+   -0.108
+  ],
+  "size": [
+   2.487,
+   2.309,
+   1.707
+  ],
+  "longest": 2.487,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     2.12,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.6,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     0.86,
+     0.66
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1989,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacBiscoito",
+  "triangles": 1864,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_2657D0",
+   "Corpo_D99A28",
+   "Corpo_FFC634_Metal",
+   "Corpo_FFE9BF",
+   "Dentro_2A2233",
+   "Dentro_2BBF8F",
+   "Dentro_3FA548",
+   "Dentro_7A4A24",
+   "Dentro_9A4FB0",
+   "Dentro_DCE3EE_Metal",
+   "Dentro_EDBE80",
+   "Dentro_EF3B52",
+   "Dentro_F4553A",
+   "Dentro_FFC634",
+   "Pivot",
+   "Tampa_153587",
+   "Tampa_2657D0",
+   "Tampa_8A35A8",
+   "Tampa_B96F22",
+   "Tampa_E0303F",
+   "Tampa_EDAA45",
+   "Tampa_FFC634_Metal",
+   "Tampa_FFE9BF"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    0.0,
+    0.923,
+    -0.066
+   ],
+   "Corpo_2657D0": [
+    0.0,
+    0.438,
+    0.0
+   ],
+   "Corpo_D99A28": [
+    -0.0,
+    0.46,
+    0.0
+   ],
+   "Corpo_FFC634_Metal": [
+    0.0,
+    0.36,
+    0.0
+   ],
+   "Corpo_FFE9BF": [
+    0.0,
+    0.36,
+    0.0
+   ],
+   "Dentro_2A2233": [
+    0.195,
+    0.647,
+    -0.557
+   ],
+   "Dentro_2BBF8F": [
+    -0.17,
+    0.81,
+    0.585
+   ],
+   "Dentro_3FA548": [
+    0.36,
+    0.827,
+    0.1
+   ],
+   "Dentro_7A4A24": [
+    -0.346,
+    0.883,
+    0.271
+   ],
+   "Dentro_9A4FB0": [
+    0.0,
+    0.42,
+    0.0
+   ],
+   "Dentro_DCE3EE_Metal": [
+    0.126,
+    1.024,
+    -0.154
+   ],
+   "Dentro_EDBE80": [
+    -0.317,
+    0.752,
+    0.207
+   ],
+   "Dentro_EF3B52": [
+    -0.318,
+    0.908,
+    -0.248
+   ],
+   "Dentro_F4553A": [
+    0.36,
+    0.6,
+    0.107
+   ],
+   "Dentro_FFC634": [
+    0.198,
+    0.624,
+    -0.538
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_153587": [
+    0.0,
+    0.695,
+    0.0
+   ],
+   "Tampa_2657D0": [
+    0.0,
+    0.727,
+    0.0
+   ],
+   "Tampa_8A35A8": [
+    0.2,
+    0.992,
+    -0.4
+   ],
+   "Tampa_B96F22": [
+    0.42,
+    0.991,
+    0.32
+   ],
+   "Tampa_E0303F": [
+    -0.38,
+    0.992,
+    0.12
+   ],
+   "Tampa_EDAA45": [
+    0.006,
+    0.935,
+    -0.044
+   ],
+   "Tampa_FFC634_Metal": [
+    0.0,
+    0.83,
+    0.0
+   ],
+   "Tampa_FFE9BF": [
+    0.0,
+    0.885,
+    0.0
+   ]
+  },
+  "min": [
+   -1.123,
+   -0.05,
+   -1.044
+  ],
+  "max": [
+   1.123,
+   1.749,
+   1.044
+  ],
+  "center": [
+   0.0,
+   0.849,
+   0.0
+  ],
+  "size": [
+   2.245,
+   1.799,
+   2.089
+  ],
+  "longest": 2.245,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     1.6,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.2,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     0.88,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1926,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacCofre",
+  "triangles": 1998,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_41427A",
+   "Corpo_5A5C9E",
+   "Corpo_B5284A",
+   "Corpo_F4B63A_Metal",
+   "Dentro_41427A",
+   "Dentro_5A5C9E",
+   "Dentro_8C97D2",
+   "Dentro_F4B63A_Metal",
+   "Dentro_FFF8EC",
+   "Pivot",
+   "Tampa_41427A",
+   "Tampa_8C97D2",
+   "Tampa_E8372F",
+   "Tampa_F4B63A_Metal",
+   "Tampa_FFDF8A_Metal",
+   "Tampa_FFF8EC"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    0.0,
+    1.453,
+    -0.066
+   ],
+   "Corpo_41427A": [
+    0.0,
+    0.12,
+    0.005
+   ],
+   "Corpo_5A5C9E": [
+    0.0,
+    1.06,
+    0.061
+   ],
+   "Corpo_B5284A": [
+    0.0,
+    1.06,
+    -0.08
+   ],
+   "Corpo_F4B63A_Metal": [
+    0.0,
+    1.06,
+    -0.688
+   ],
+   "Dentro_41427A": [
+    -0.042,
+    0.5,
+    -0.356
+   ],
+   "Dentro_5A5C9E": [
+    0.003,
+    0.96,
+    -0.149
+   ],
+   "Dentro_8C97D2": [
+    -0.073,
+    0.96,
+    -0.524
+   ],
+   "Dentro_F4B63A_Metal": [
+    -0.062,
+    0.96,
+    -0.523
+   ],
+   "Dentro_FFF8EC": [
+    -0.091,
+    0.96,
+    -0.59
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_41427A": [
+    0.0,
+    1.06,
+    -0.785
+   ],
+   "Tampa_8C97D2": [
+    0.0,
+    1.06,
+    -0.734
+   ],
+   "Tampa_E8372F": [
+    0.0,
+    1.332,
+    -0.95
+   ],
+   "Tampa_F4B63A_Metal": [
+    0.0,
+    1.06,
+    -0.948
+   ],
+   "Tampa_FFDF8A_Metal": [
+    0.0,
+    1.06,
+    -1.058
+   ],
+   "Tampa_FFF8EC": [
+    0.0,
+    1.06,
+    -0.943
+   ]
+  },
+  "min": [
+   -1.053,
+   -0.05,
+   -1.095
+  ],
+  "max": [
+   1.053,
+   2.699,
+   0.81
+  ],
+  "center": [
+   0.0,
+   1.324,
+   -0.143
+  ],
+  "size": [
+   2.106,
+   2.749,
+   1.905
+  ],
+  "longest": 2.749,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     2.56,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.45,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     0.42,
+     -0.72
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 2062,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacDourado",
+  "triangles": 1996,
+  "limit": 2150,
+  "parts": [
+   "Corda_FFD25E",
+   "Corpo_6B0B2A",
+   "Corpo_A8163F",
+   "Corpo_F9B729",
+   "Corpo_FFD25E",
+   "Corpo_FFD25E_Metal",
+   "Corpo_FFE48C",
+   "Dentro_2A2233",
+   "Dentro_8E2233",
+   "Dentro_DDE4F0_Metal",
+   "Dentro_F9B729",
+   "Dentro_FF7C5C",
+   "Dentro_FFF8EC",
+   "Pivot",
+   "Tampa_6B0B2A",
+   "Tampa_A8163F",
+   "Tampa_F9B729",
+   "Tampa_FFD25E",
+   "Tampa_FFD25E_Metal"
+  ],
+  "part_centers": {
+   "Corda_FFD25E": [
+    0.0,
+    2.536,
+    0.004
+   ],
+   "Corpo_6B0B2A": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "Corpo_A8163F": [
+    0.0,
+    0.94,
+    0.0
+   ],
+   "Corpo_F9B729": [
+    0.0,
+    0.945,
+    0.0
+   ],
+   "Corpo_FFD25E": [
+    0.0,
+    0.96,
+    0.0
+   ],
+   "Corpo_FFD25E_Metal": [
+    0.0,
+    0.195,
+    0.0
+   ],
+   "Corpo_FFE48C": [
+    0.0,
+    0.887,
+    -0.133
+   ],
+   "Dentro_2A2233": [
+    -0.005,
+    2.297,
+    -0.198
+   ],
+   "Dentro_8E2233": [
+    0.011,
+    2.141,
+    -0.188
+   ],
+   "Dentro_DDE4F0_Metal": [
+    -0.005,
+    1.199,
+    0.001
+   ],
+   "Dentro_F9B729": [
+    -0.018,
+    2.283,
+    -0.003
+   ],
+   "Dentro_FF7C5C": [
+    0.01,
+    2.185,
+    -0.19
+   ],
+   "Dentro_FFF8EC": [
+    -0.028,
+    2.328,
+    -0.226
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_6B0B2A": [
+    0.0,
+    1.838,
+    -0.165
+   ],
+   "Tampa_A8163F": [
+    0.0,
+    1.807,
+    -0.079
+   ],
+   "Tampa_F9B729": [
+    0.0,
+    1.77,
+    0.0
+   ],
+   "Tampa_FFD25E": [
+    0.0,
+    1.826,
+    -0.1
+   ],
+   "Tampa_FFD25E_Metal": [
+    0.0,
+    1.843,
+    0.0
+   ]
+  },
+  "min": [
+   -1.239,
+   -0.05,
+   -1.34
+  ],
+  "max": [
+   1.239,
+   2.985,
+   1.14
+  ],
+  "center": [
+   0.0,
+   1.467,
+   -0.1
+  ],
+  "size": [
+   2.477,
+   3.035,
+   2.48
+  ],
+  "longest": 3.035,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     2.98,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.3,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     1.52,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 2027,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacFerramenta",
+  "triangles": 1997,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_9E1F22",
+   "Corpo_B9C3D2_Metal",
+   "Corpo_E23A2E",
+   "Corpo_FFC02E",
+   "Dentro_2A2233",
+   "Dentro_2D74D6",
+   "Dentro_2F6FE0",
+   "Dentro_B9C3D2_Metal",
+   "Dentro_F2B90F",
+   "Dentro_FF7F27",
+   "Dentro_FFC02E_Metal",
+   "Dentro_FFD21F",
+   "Dentro_FFF8EC",
+   "Pivot",
+   "Tampa2_2B2D3A",
+   "Tampa2_3D7BE0",
+   "Tampa2_9E1F22",
+   "Tampa2_B9C3D2_Metal",
+   "Tampa2_E23A2E",
+   "Tampa2_FFC02E_Metal",
+   "Tampa_2B2D3A",
+   "Tampa_9E1F22",
+   "Tampa_B9C3D2_Metal",
+   "Tampa_E23A2E",
+   "Tampa_FFC02E",
+   "Tampa_FFC02E_Metal"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    -0.0,
+    1.975,
+    -0.066
+   ],
+   "Corpo_9E1F22": [
+    0.0,
+    0.493,
+    -0.017
+   ],
+   "Corpo_B9C3D2_Metal": [
+    0.0,
+    0.578,
+    -0.007
+   ],
+   "Corpo_E23A2E": [
+    0.0,
+    0.4,
+    -0.006
+   ],
+   "Corpo_FFC02E": [
+    0.0,
+    0.38,
+    -0.581
+   ],
+   "Dentro_2A2233": [
+    0.128,
+    1.26,
+    -0.414
+   ],
+   "Dentro_2D74D6": [
+    -0.567,
+    0.883,
+    0.174
+   ],
+   "Dentro_2F6FE0": [
+    0.225,
+    1.507,
+    -0.175
+   ],
+   "Dentro_B9C3D2_Metal": [
+    -0.692,
+    1.625,
+    0.236
+   ],
+   "Dentro_F2B90F": [
+    0.354,
+    0.871,
+    0.076
+   ],
+   "Dentro_FF7F27": [
+    0.091,
+    1.156,
+    -0.484
+   ],
+   "Dentro_FFC02E_Metal": [
+    -0.671,
+    1.436,
+    0.2
+   ],
+   "Dentro_FFD21F": [
+    0.31,
+    1.002,
+    0.009
+   ],
+   "Dentro_FFF8EC": [
+    0.101,
+    1.29,
+    -0.431
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa2_2B2D3A": [
+    0.089,
+    1.6,
+    0.0
+   ],
+   "Tampa2_3D7BE0": [
+    0.46,
+    0.95,
+    0.0
+   ],
+   "Tampa2_9E1F22": [
+    0.497,
+    0.91,
+    0.0
+   ],
+   "Tampa2_B9C3D2_Metal": [
+    0.477,
+    1.22,
+    0.0
+   ],
+   "Tampa2_E23A2E": [
+    0.477,
+    1.08,
+    0.0
+   ],
+   "Tampa2_FFC02E_Metal": [
+    0.34,
+    0.84,
+    -0.585
+   ],
+   "Tampa_2B2D3A": [
+    -0.081,
+    1.6,
+    0.0
+   ],
+   "Tampa_9E1F22": [
+    -0.497,
+    0.91,
+    0.0
+   ],
+   "Tampa_B9C3D2_Metal": [
+    -0.477,
+    1.22,
+    0.0
+   ],
+   "Tampa_E23A2E": [
+    -0.477,
+    1.08,
+    0.0
+   ],
+   "Tampa_FFC02E": [
+    -0.436,
+    0.91,
+    0.19
+   ],
+   "Tampa_FFC02E_Metal": [
+    -0.34,
+    0.84,
+    -0.585
+   ]
+  },
+  "min": [
+   -1.022,
+   -0.05,
+   -0.625
+  ],
+  "max": [
+   0.95,
+   2.32,
+   0.588
+  ],
+  "center": [
+   -0.036,
+   1.135,
+   -0.019
+  ],
+  "size": [
+   1.972,
+   2.37,
+   1.213
+  ],
+  "longest": 2.37,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     2.1,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.3,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     -0.93,
+     0.8,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Tampa2": {
+    "point": [
+     0.93,
+     0.8,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 2121,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacFragil",
+  "triangles": 1943,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_5B3520",
+   "Corpo_8F5B2E",
+   "Corpo_C58B4F",
+   "Corpo_DB9670",
+   "Corpo_DDA96A",
+   "Corpo_E2342F",
+   "Corpo_F6BE97",
+   "Corpo_FFF1DC",
+   "Dentro_0F5F60",
+   "Dentro_1FA7A0",
+   "Dentro_5B3520",
+   "Dentro_5E9A3C",
+   "Dentro_E986B4",
+   "Dentro_F6BE97",
+   "Dentro_F6C33C",
+   "Dentro_F7E7C6",
+   "Pivot",
+   "Tampa2_7A5236",
+   "Tampa2_C58B4F",
+   "Tampa2_DDA96A",
+   "Tampa_C58B4F",
+   "Tampa_DDA96A",
+   "Tampa_E2342F",
+   "Tampa_FFF1DC"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    0.06,
+    1.915,
+    -0.066
+   ],
+   "Corpo_5B3520": [
+    0.469,
+    0.495,
+    -0.825
+   ],
+   "Corpo_8F5B2E": [
+    0.099,
+    0.83,
+    0.022
+   ],
+   "Corpo_C58B4F": [
+    0.058,
+    0.705,
+    0.027
+   ],
+   "Corpo_DB9670": [
+    0.62,
+    1.0,
+    -0.836
+   ],
+   "Corpo_DDA96A": [
+    0.1,
+    1.285,
+    0.023
+   ],
+   "Corpo_E2342F": [
+    -0.284,
+    0.84,
+    0.023
+   ],
+   "Corpo_F6BE97": [
+    0.631,
+    1.003,
+    -0.099
+   ],
+   "Corpo_FFF1DC": [
+    -0.227,
+    0.854,
+    0.015
+   ],
+   "Dentro_0F5F60": [
+    -0.144,
+    1.52,
+    0.1
+   ],
+   "Dentro_1FA7A0": [
+    -0.068,
+    0.871,
+    0.1
+   ],
+   "Dentro_5B3520": [
+    -0.26,
+    0.82,
+    -0.335
+   ],
+   "Dentro_5E9A3C": [
+    -0.429,
+    1.777,
+    -0.033
+   ],
+   "Dentro_E986B4": [
+    -0.749,
+    1.541,
+    -0.171
+   ],
+   "Dentro_F6BE97": [
+    0.1,
+    1.0,
+    -0.298
+   ],
+   "Dentro_F6C33C": [
+    -0.75,
+    1.61,
+    -0.167
+   ],
+   "Dentro_F7E7C6": [
+    -0.068,
+    0.817,
+    0.1
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa2_7A5236": [
+    0.638,
+    1.477,
+    0.039
+   ],
+   "Tampa2_C58B4F": [
+    0.562,
+    1.321,
+    0.021
+   ],
+   "Tampa2_DDA96A": [
+    0.562,
+    1.293,
+    0.021
+   ],
+   "Tampa_C58B4F": [
+    -0.356,
+    1.402,
+    0.018
+   ],
+   "Tampa_DDA96A": [
+    -0.356,
+    1.374,
+    0.018
+   ],
+   "Tampa_E2342F": [
+    0.05,
+    1.538,
+    0.031
+   ],
+   "Tampa_FFF1DC": [
+    0.05,
+    1.532,
+    -0.031
+   ]
+  },
+  "min": [
+   -1.062,
+   -0.05,
+   -0.895
+  ],
+  "max": [
+   1.048,
+   2.319,
+   0.925
+  ],
+  "center": [
+   -0.007,
+   1.134,
+   0.015
+  ],
+  "size": [
+   2.11,
+   2.369,
+   1.819
+  ],
+  "longest": 2.369,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.06,
+     2.14,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.15,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     -0.86,
+     1.44,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Tampa2": {
+    "point": [
+     1.0,
+     1.44,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 1973,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacIsopor",
+  "triangles": 1976,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_19B5C9",
+   "Corpo_1E63C8",
+   "Corpo_2A2233",
+   "Corpo_8FB0CF",
+   "Corpo_B9D2E8",
+   "Corpo_FF6A55",
+   "Corpo_FF8A1F",
+   "Corpo_FFC62E",
+   "Corpo_FFF8EC",
+   "Dentro_2A2233",
+   "Dentro_6FC3EA",
+   "Dentro_8E2233",
+   "Dentro_9BDCF7_Glass",
+   "Dentro_F2453D",
+   "Dentro_FF7A3C",
+   "Dentro_FFE2A8",
+   "Dentro_FFF8EC",
+   "Pivot",
+   "Tampa_8FB0CF",
+   "Tampa_B9D2E8"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    0.0,
+    1.278,
+    -0.066
+   ],
+   "Corpo_19B5C9": [
+    0.0,
+    0.193,
+    -0.626
+   ],
+   "Corpo_1E63C8": [
+    0.005,
+    0.624,
+    0.0
+   ],
+   "Corpo_2A2233": [
+    -0.183,
+    0.495,
+    -0.701
+   ],
+   "Corpo_8FB0CF": [
+    0.0,
+    0.797,
+    0.0
+   ],
+   "Corpo_B9D2E8": [
+    0.0,
+    0.522,
+    0.0
+   ],
+   "Corpo_FF6A55": [
+    0.583,
+    0.592,
+    -0.66
+   ],
+   "Corpo_FF8A1F": [
+    -0.55,
+    0.52,
+    -0.672
+   ],
+   "Corpo_FFC62E": [
+    -0.55,
+    0.52,
+    -0.686
+   ],
+   "Corpo_FFF8EC": [
+    0.455,
+    0.571,
+    -0.698
+   ],
+   "Dentro_2A2233": [
+    0.091,
+    1.645,
+    -0.398
+   ],
+   "Dentro_6FC3EA": [
+    0.0,
+    0.66,
+    0.0
+   ],
+   "Dentro_8E2233": [
+    0.061,
+    1.317,
+    -0.324
+   ],
+   "Dentro_9BDCF7_Glass": [
+    0.012,
+    0.8,
+    0.043
+   ],
+   "Dentro_F2453D": [
+    0.08,
+    1.629,
+    -0.012
+   ],
+   "Dentro_FF7A3C": [
+    0.052,
+    1.261,
+    0.01
+   ],
+   "Dentro_FFE2A8": [
+    0.057,
+    1.082,
+    -0.242
+   ],
+   "Dentro_FFF8EC": [
+    0.089,
+    1.636,
+    -0.237
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_8FB0CF": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "Tampa_B9D2E8": [
+    0.0,
+    1.09,
+    0.0
+   ]
+  },
+  "min": [
+   -1.279,
+   -0.05,
+   -0.77
+  ],
+  "max": [
+   1.288,
+   2.234,
+   0.77
+  ],
+  "center": [
+   0.005,
+   1.092,
+   0.0
+  ],
+  "size": [
+   2.567,
+   2.284,
+   1.54
+  ],
+  "longest": 2.567,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     1.96,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.6,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     1.24,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 2009,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacMarmita",
+  "triangles": 1841,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_8E9BB0_Metal",
+   "Corpo_C4CEDD_Metal",
+   "Dentro_3FA548",
+   "Dentro_5E2C1C",
+   "Dentro_98492C",
+   "Dentro_E03A35",
+   "Dentro_F0B93F",
+   "Dentro_FFB321",
+   "Dentro_FFF1DC",
+   "Dentro_FFF3C9",
+   "Dentro_FFF3DA",
+   "Dentro_FFF6E4",
+   "Dentro_FFFDF6",
+   "Pivot",
+   "Tampa_E03A35",
+   "Tampa_FFF1DC"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    -0.0,
+    1.735,
+    -0.086
+   ],
+   "Corpo_8E9BB0_Metal": [
+    0.0,
+    0.47,
+    0.0
+   ],
+   "Corpo_C4CEDD_Metal": [
+    0.0,
+    0.295,
+    0.0
+   ],
+   "Dentro_3FA548": [
+    -0.611,
+    0.574,
+    0.054
+   ],
+   "Dentro_5E2C1C": [
+    0.406,
+    0.535,
+    0.14
+   ],
+   "Dentro_98492C": [
+    0.449,
+    0.621,
+    0.163
+   ],
+   "Dentro_E03A35": [
+    0.0,
+    0.119,
+    0.0
+   ],
+   "Dentro_F0B93F": [
+    0.506,
+    0.525,
+    -0.34
+   ],
+   "Dentro_FFB321": [
+    -0.14,
+    0.749,
+    -0.203
+   ],
+   "Dentro_FFF1DC": [
+    0.0,
+    0.07,
+    0.0
+   ],
+   "Dentro_FFF3C9": [
+    -0.181,
+    0.806,
+    -0.285
+   ],
+   "Dentro_FFF3DA": [
+    0.0,
+    0.44,
+    0.0
+   ],
+   "Dentro_FFF6E4": [
+    -0.374,
+    0.56,
+    0.04
+   ],
+   "Dentro_FFFDF6": [
+    -0.149,
+    0.668,
+    -0.221
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_E03A35": [
+    0.0,
+    0.868,
+    0.0
+   ],
+   "Tampa_FFF1DC": [
+    0.0,
+    0.868,
+    0.0
+   ]
+  },
+  "min": [
+   -1.575,
+   -0.05,
+   -1.302
+  ],
+  "max": [
+   1.575,
+   2.139,
+   1.302
+  ],
+  "center": [
+   0.0,
+   1.044,
+   0.0
+  ],
+  "size": [
+   3.15,
+   2.189,
+   2.604
+  ],
+  "longest": 3.15,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     2.18,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.05,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     1.1,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1942,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacPao",
+  "triangles": 1809,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_9C632F",
+   "Corpo_B23A2A",
+   "Corpo_C1853E",
+   "Corpo_DD8F35",
+   "Corpo_E0A35A",
+   "Corpo_FFDF9E",
+   "Dentro_DD8F35",
+   "Dentro_FFDF9E",
+   "Pivot",
+   "Tampa_9C632F",
+   "Tampa_F0C084"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    -0.0,
+    1.391,
+    -0.002
+   ],
+   "Corpo_9C632F": [
+    0.003,
+    1.488,
+    0.002
+   ],
+   "Corpo_B23A2A": [
+    -0.309,
+    0.849,
+    -0.59
+   ],
+   "Corpo_C1853E": [
+    0.334,
+    0.461,
+    -0.601
+   ],
+   "Corpo_DD8F35": [
+    0.46,
+    1.929,
+    -0.043
+   ],
+   "Corpo_E0A35A": [
+    -0.009,
+    0.938,
+    -0.007
+   ],
+   "Corpo_FFDF9E": [
+    0.352,
+    2.042,
+    -0.03
+   ],
+   "Dentro_DD8F35": [
+    -0.152,
+    1.66,
+    0.013
+   ],
+   "Dentro_FFDF9E": [
+    -0.319,
+    1.668,
+    -0.011
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_9C632F": [
+    -0.25,
+    1.628,
+    -0.094
+   ],
+   "Tampa_F0C084": [
+    -0.25,
+    1.65,
+    -0.12
+   ]
+  },
+  "min": [
+   -0.881,
+   -0.05,
+   -0.705
+  ],
+  "max": [
+   0.864,
+   2.739,
+   0.702
+  ],
+  "center": [
+   -0.009,
+   1.344,
+   -0.002
+  ],
+  "size": [
+   1.745,
+   2.789,
+   1.407
+  ],
+  "longest": 2.789,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     2.6,
+     0.02
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     1.2,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     1.8,
+     0.4
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1856,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacPizza",
+  "triangles": 1756,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_15693B",
+   "Corpo_27A05A",
+   "Corpo_FFE9BF",
+   "Dentro_D8432F",
+   "Dentro_D98832",
+   "Dentro_E9BE76",
+   "Dentro_EBB05C",
+   "Dentro_FFC93C",
+   "Dentro_FFF8EC",
+   "Pivot",
+   "Tampa_2A2233",
+   "Tampa_2F9E48",
+   "Tampa_D8432F",
+   "Tampa_DE8E35",
+   "Tampa_E5392E",
+   "Tampa_F2694B",
+   "Tampa_F3D9A4",
+   "Tampa_FFCB45",
+   "Tampa_FFE9BF",
+   "Tampa_FFF8EC"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    0.0,
+    0.672,
+    0.071
+   ],
+   "Corpo_15693B": [
+    0.0,
+    0.2,
+    -1.178
+   ],
+   "Corpo_27A05A": [
+    0.0,
+    0.18,
+    0.0
+   ],
+   "Corpo_FFE9BF": [
+    0.0,
+    0.245,
+    0.0
+   ],
+   "Dentro_D8432F": [
+    -0.16,
+    0.821,
+    0.183
+   ],
+   "Dentro_D98832": [
+    -0.075,
+    1.093,
+    0.424
+   ],
+   "Dentro_E9BE76": [
+    -0.007,
+    0.112,
+    0.0
+   ],
+   "Dentro_EBB05C": [
+    -0.079,
+    0.758,
+    0.26
+   ],
+   "Dentro_FFC93C": [
+    -0.08,
+    0.753,
+    0.216
+   ],
+   "Dentro_FFF8EC": [
+    0.62,
+    0.281,
+    -0.5
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_2A2233": [
+    0.0,
+    0.555,
+    -0.43
+   ],
+   "Tampa_2F9E48": [
+    0.095,
+    0.55,
+    0.493
+   ],
+   "Tampa_D8432F": [
+    0.0,
+    0.544,
+    0.245
+   ],
+   "Tampa_DE8E35": [
+    0.0,
+    0.52,
+    0.0
+   ],
+   "Tampa_E5392E": [
+    0.0,
+    0.414,
+    -0.06
+   ],
+   "Tampa_F2694B": [
+    -0.03,
+    0.55,
+    0.276
+   ],
+   "Tampa_F3D9A4": [
+    0.0,
+    0.37,
+    0.0
+   ],
+   "Tampa_FFCB45": [
+    0.012,
+    0.536,
+    -0.012
+   ],
+   "Tampa_FFE9BF": [
+    0.0,
+    0.512,
+    0.0
+   ],
+   "Tampa_FFF8EC": [
+    0.0,
+    0.554,
+    -0.26
+   ]
+  },
+  "min": [
+   -1.302,
+   -0.05,
+   -1.33
+  ],
+  "max": [
+   1.302,
+   1.321,
+   1.21
+  ],
+  "center": [
+   0.0,
+   0.635,
+   -0.06
+  ],
+  "size": [
+   2.604,
+   1.371,
+   2.54
+  ],
+  "longest": 2.604,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     1.12,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.1,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     0.4,
+     1.12
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1818,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacSapato",
+  "triangles": 1865,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_0C6A6C",
+   "Corpo_12A79E",
+   "Corpo_FF7A2F",
+   "Corpo_FFE9BF",
+   "Dentro_2F62C9",
+   "Dentro_9AA3B5_Metal",
+   "Dentro_A6E34B_Glass",
+   "Dentro_F7C53A",
+   "Dentro_FFE9BF",
+   "Pivot",
+   "Tampa_D9541A",
+   "Tampa_FF7A2F",
+   "Tampa_FFB36E",
+   "Tampa_FFE9BF"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    0.0,
+    0.944,
+    -0.066
+   ],
+   "Corpo_0C6A6C": [
+    0.0,
+    0.605,
+    -0.044
+   ],
+   "Corpo_12A79E": [
+    0.0,
+    0.44,
+    0.0
+   ],
+   "Corpo_FF7A2F": [
+    -0.005,
+    0.42,
+    -0.714
+   ],
+   "Corpo_FFE9BF": [
+    0.0,
+    0.625,
+    -0.008
+   ],
+   "Dentro_2F62C9": [
+    0.308,
+    1.139,
+    0.118
+   ],
+   "Dentro_9AA3B5_Metal": [
+    0.443,
+    0.754,
+    -0.195
+   ],
+   "Dentro_A6E34B_Glass": [
+    0.088,
+    1.552,
+    -0.003
+   ],
+   "Dentro_F7C53A": [
+    0.311,
+    1.16,
+    0.099
+   ],
+   "Dentro_FFE9BF": [
+    0.0,
+    0.57,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_D9541A": [
+    0.0,
+    0.79,
+    0.0
+   ],
+   "Tampa_FF7A2F": [
+    0.0,
+    0.85,
+    0.0
+   ],
+   "Tampa_FFB36E": [
+    0.0,
+    0.665,
+    0.0
+   ],
+   "Tampa_FFE9BF": [
+    0.0,
+    1.028,
+    0.0
+   ]
+  },
+  "min": [
+   -1.271,
+   -0.05,
+   -0.795
+  ],
+  "max": [
+   1.271,
+   2.277,
+   0.795
+  ],
+  "center": [
+   0.0,
+   1.114,
+   0.0
+  ],
+  "size": [
+   2.542,
+   2.327,
+   1.591
+  ],
+  "longest": 2.542,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     1.62,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.1,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1899,
+  "script": "Pacotes.py"
+ },
+ {
+  "name": "PacSorvete",
+  "triangles": 1858,
+  "limit": 2150,
+  "parts": [
+   "Corda_EBCF8E",
+   "Corpo_20B4C8",
+   "Corpo_6E3B22",
+   "Corpo_E89C42",
+   "Corpo_E8C998",
+   "Corpo_FF7FA6",
+   "Corpo_FFE8B8",
+   "Corpo_FFFFFF",
+   "Dentro_4F9A40",
+   "Dentro_55281A",
+   "Dentro_93472A",
+   "Dentro_D98A63",
+   "Dentro_E0A05A",
+   "Pivot",
+   "Tampa_B71F4C",
+   "Tampa_F2336A",
+   "Tampa_FF9DBB"
+  ],
+  "part_centers": {
+   "Corda_EBCF8E": [
+    0.0,
+    1.166,
+    -0.066
+   ],
+   "Corpo_20B4C8": [
+    0.0,
+    0.684,
+    -0.61
+   ],
+   "Corpo_6E3B22": [
+    0.0,
+    0.452,
+    -0.042
+   ],
+   "Corpo_E89C42": [
+    0.0,
+    0.497,
+    -0.638
+   ],
+   "Corpo_E8C998": [
+    0.0,
+    1.08,
+    0.0
+   ],
+   "Corpo_FF7FA6": [
+    0.0,
+    0.744,
+    -0.015
+   ],
+   "Corpo_FFE8B8": [
+    0.0,
+    0.933,
+    -0.002
+   ],
+   "Corpo_FFFFFF": [
+    0.0,
+    0.683,
+    -0.602
+   ],
+   "Dentro_4F9A40": [
+    -0.33,
+    1.294,
+    0.07
+   ],
+   "Dentro_55281A": [
+    0.0,
+    1.14,
+    0.0
+   ],
+   "Dentro_93472A": [
+    0.035,
+    1.18,
+    -0.039
+   ],
+   "Dentro_D98A63": [
+    -0.01,
+    1.234,
+    -0.06
+   ],
+   "Dentro_E0A05A": [
+    0.343,
+    1.611,
+    0.125
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_B71F4C": [
+    0.0,
+    1.22,
+    0.0
+   ],
+   "Tampa_F2336A": [
+    0.0,
+    1.285,
+    -0.09
+   ],
+   "Tampa_FF9DBB": [
+    -0.41,
+    1.267,
+    -0.72
+   ]
+  },
+  "min": [
+   -1.07,
+   -0.05,
+   -0.89
+  ],
+  "max": [
+   1.071,
+   2.239,
+   0.71
+  ],
+  "center": [
+   0.0,
+   1.094,
+   -0.09
+  ],
+  "size": [
+   2.141,
+   2.289,
+   1.6
+  ],
+  "longest": 2.289,
+  "pivot": true,
+  "spin_axes": {
+   "Corda": {
+    "point": [
+     0.0,
+     2.12,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Dentro": {
+    "point": [
+     0.0,
+     0.9,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Tampa": {
+    "point": [
+     0.0,
+     1.4,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1889,
+  "script": "Pacotes.py"
+ },
+ {
   "name": "PomboCorreio",
   "triangles": 2620,
   "limit": 3000,
