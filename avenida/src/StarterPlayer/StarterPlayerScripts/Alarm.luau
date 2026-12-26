@@ -104,6 +104,9 @@ local function show(invaderName: string?, plotIndex: number?)
 	token += 1
 	local mine = token
 	local name = if type(invaderName) == "string" and invaderName ~= "" then invaderName else "?"
+	if string.match(name, "^RIVAL_%a+$") then
+		name = Locale.T(name) -- um ladrão rival (Game/Rivals): o nome dele, no idioma daqui
+	end
 	label.Text = Locale.T("INVADING", { name = name })
 	plotIndexNow = plotIndex
 	local wasActive = active

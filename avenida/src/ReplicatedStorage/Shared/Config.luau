@@ -5588,12 +5588,14 @@ Config.HomeGuards = {
 --           Health = pancadas para cair (arma forte vale por duas: Heavy); Out = o passo de quem vai roubar (studs/s); Flee = quanto da velocidade da pessoa mais perto ele
 --           corre com o saco; Grab = o tempo no balcão; Bag = quanto o saco vale do que a loja paga; Smokes = nuvens por fuga; House e Fence = a casa dele;
 --           Spot = onde ele descansa, no quadro do palco: { x, y, z, para onde olha em graus } (a frente do palco, a praça, é -Z)
+--           Solid = as caixas invisíveis do canto dele, no quadro do palco: { x0, x1, z0, z1, altura }
 --   Speed   os limites da fuga (studs/s), e Alone, a de quando não há ninguém a Watch studs; Trip = quantos segundos ele quer levar para ir (ou voltar sem saco), por
 --           mais longe que seja; Tiptoe = nos últimos tantos studs ele vai na ponta dos pés, na velocidade dele
 --   Stage   o palco de fora do muro (os números do builder/bases.py, STAGE; tests/test_trilhas.py confere): At e Up no quadro do terreno, Yaw em graus
 --   Way     no quadro do terreno, a linha do meio: Front = na frente do portão, From e To = de onde ele salta e onde cai por cima do portão, High = a altura do salto
 --           por cercado (sem cerca, 1, 2, 3; passa de Config.Fence.Height), Door = na frente da porta; Sway = o vaivém de quem corre na avenida (studs, a cada Wave studs)
---   Near    escolhe uma loja a até tanto da pessoa (studs, na avenida); Clear = não entra na loja se há alguém a tanto do caixa
+--   Near    escolhe uma loja a até tanto da pessoa (studs, na avenida); Indoors = nos últimos tantos studs da rota ele abre a porta que estiver a Push studs; Pile = quantos
+--           sacos cabem no monte do quintal dele
 --   Raid    a tentativa de roubar uma casa: After = minutos de jogo antes da primeira, Every = o intervalo (min), Vault e Income = o que leva: a menor parte entre isto do
 --           cofre e tantos segundos da renda; Least = com menos segundos de renda que isto no cofre, não vale a pena; Pry = segundos na porta (o começo e quanto cada ponto de
 --           segurança soma, até Max); In = lá dentro; Extra = quanto a mais recebe quem recupera; Dog e Guard = a chance de o bicho e o segurança pegarem ele { no nível 1,
@@ -5611,14 +5613,14 @@ Config.Rivals = {
 	Down = 3.6, Up = 0.8, Laugh = 2.2, Peek = 0.6,
 	Smoke = { Time = 0.9, Jump = 46, Range = 13, Safe = 1.2 }, -- a nuvem: some, reaparece Jump studs à frente e ninguém acerta por Safe s
 	People = {
-		{ Id = "MaoLeve", User = -101, Health = 2, Out = 20, Flee = 0.82, Grab = 4.4, Bag = 0.5, Smokes = 0, House = 2, Fence = 1, Spot = { 0, 0, -1.5, 0 } },
-		{ Id = "Fumaca", User = -102, Health = 3, Out = 18, Flee = 0.76, Grab = 5, Bag = 0.5, Smokes = 1, House = 3, Fence = 2, Spot = { 0, 0, -1.5, 0 } },
-		{ Id = "Pantufa", User = -103, Health = 4, Out = 16, Flee = 0.66, Grab = 5.8, Bag = 0.75, Smokes = 0, House = 2, Fence = 2, Spot = { 0, 0, -1.5, 0 } },
+		{ Id = "MaoLeve", User = -101, Health = 2, Out = 20, Flee = 0.82, Grab = 4.4, Bag = 0.5, Smokes = 0, House = 2, Fence = 1, Spot = { 0, 0, -1.5, 0 }, Solid = {} },
+		{ Id = "Fumaca", User = -102, Health = 3, Out = 18, Flee = 0.76, Grab = 5, Bag = 0.5, Smokes = 1, House = 3, Fence = 2, Spot = { 0, 0, -1.5, 0 }, Solid = {} },
+		{ Id = "Pantufa", User = -103, Health = 4, Out = 16, Flee = 0.66, Grab = 5.8, Bag = 0.75, Smokes = 0, House = 2, Fence = 2, Spot = { 0, 0, -1.5, 0 }, Solid = {} },
 	},
 	Speed = { Min = 16.5, Max = 54, Alone = 24, Watch = 95, Trip = 15, Tiptoe = 42 },
 	Stage = { At = { 17, 56 }, Up = 0.7, Yaw = 80.72, Radius = 10 },
 	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = 1.2, Sway = 0.8, Wave = 21 },
-	Near = 330, Clear = 26,
+	Near = 330, Indoors = 80, Push = 14, Pile = 3,
 	Hit = { 3, 5.4, 3 }, -- a caixa invisível em que se bate (studs)
 	Bag = { Life = 25 }, -- o saco que ele largou fica no chão (s)
 	Raid = {

@@ -806,6 +806,9 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 	if fields and type(fields.shop) == "string" then
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
 	end
+	if fields and type(fields.rival) == "string" then
+		fields.rival = Locale.T("RIVAL_" .. fields.rival) -- e `rival`, como o Id do ladrão (Config.Rivals)
+	end
 	toast(Locale.T(key, fields), if type(kind) == "string" then kind else "info")
 	if (key == "LOOT_LEGENDARY" or key == "LOOT_RAINBOW") and os.clock() - lastLegendary >= Config.Sounds.LegendaryGap then
 		lastLegendary = os.clock() -- vários avisos juntos (uma loja cada) tocam o som uma vez só

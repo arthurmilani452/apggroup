@@ -7,7 +7,7 @@
 	  dentro da casa. Derrubou a pessoa: joga ela na calçada pela porta (Home.Toss).
 	- Nunca pegam o dono nem quem é do bando dele, quem está caído, protegido, sumido na fumaça ou correndo a corrida; e esses dois não batem neles.
 	- O cachorro no servidor é um Model em Workspace.HomeGuards com uma caixa invisível (o alvo dos golpes) e os atributos IsGuard, HomeDog (a base), Level,
-	  Name, Health, MaxHealth, Knocked, State, Since (hora do servidor), Prey (UserId de quem ele persegue), New (a hora em que foi comprado: a caixa da
+	  Name, Health, MaxHealth, Knocked, State, Since (hora do servidor), Prey (UserId de quem ele persegue; negativo = um ladrão rival, o User dele no Config.Rivals), New (a hora em que foi comprado: a caixa da
 	  chegada), Skin (o visual raro: o número dele no DogLook, 0 = o do nível) e Turn (a hora em que trocou de visual). O bicho de verdade é de cada tela.
 	  HomeGuards.Make(deps)               - as mesmas regras com o relógio, os jogadores e os corpos de fora (o spec do Lune usa falsos)
 	  HomeGuards.OnPlot / OnBought / OnRelease / OnGate / OnKnock - o Plots, o Economy, o Invasion e o Combat avisam
@@ -350,6 +350,11 @@ local function yard(index: number, owner: any): { any }
 			end
 		end
 	end
+	for _, rival in if frame and Registry.Rivals then Registry.Rivals.Yard(index) else {} do -- o ladrão rival que ele percebeu (Id = o número dele, negativo)
+		local at = (frame :: CFrame):PointToObjectSpace(Vector3.new(rival.X, rival.Y, rival.Z))
+		local look = (frame :: CFrame):VectorToObjectSpace(Vector3.new(rival.Dx, 0, rival.Dz))
+		table.insert(list, { Id = rival.Id, X = at.X, Z = at.Z, Fx = look.X, Fz = look.Z })
+	end
 	return list
 end
 
@@ -421,7 +426,8 @@ local function draw(index: number, dog: Rules.Dog?, save: Rules.Save, fresh: boo
 		model:SetAttribute("Since", serverNow())
 		model:SetAttribute("State", dog.State)
 	end
-	put(model, "Prey", if dog.Target and dog.State ~= "look" then dog.Target.UserId else nil)
+	local prey = if dog.State ~= "look" then dog.Target else nil -- o ladrão rival já chega como o número dele
+	put(model, "Prey", if type(prey) == "number" then prey elseif prey then prey.UserId else nil)
 	if fresh then
 		model:SetAttribute("New", serverNow())
 	end
@@ -454,7 +460,27 @@ local function scared(owner: Player, key: string, thief: Player)
 	Registry.Economy.Push(owner)
 end
 
-local function bite(player: Player, index: number, level: number): boolean
+-- o mesmo para o ladrão rival (Game/Rivals dá o recado dele)
+function HomeGuards.Caught(owner: Player)
+	local profile = Registry.Data.Get(owner)
+	if profile then
+		local save = Rules.Clean(profile.Data.Guards)
+		save.Out += 1
+		profile.Data.Guards = save
+		Registry.Economy.Push(owner)
+	end
+end
+
+-- o cachorro desta base está de pé?
+function HomeGuards.Awake(index: number): boolean
+	local dog = system and system.DogOf(index)
+	return dog ~= nil and dog.State ~= "down"
+end
+
+local function bite(player: any, index: number, level: number): boolean
+	if type(player) == "number" then
+		return Registry.Rivals ~= nil and Registry.Rivals.Bitten(player)
+	end
 	local def = Rules.Def("Dog", level)
 	if not Registry.Combat.DamagePlayer(player, def.Damage, nil, "dog") then
 		return false
@@ -695,6 +721,11 @@ function HomeGuards.Init()
 			return ok
 		end,
 		Chased = function(set)
+			for id in set do
+				if type(id) == "number" then
+					set[id] = nil -- o ladrão rival não tem tela para avisar
+				end
+			end
 			Chase.Report("dogs", set)
 		end,
 		Done = after,

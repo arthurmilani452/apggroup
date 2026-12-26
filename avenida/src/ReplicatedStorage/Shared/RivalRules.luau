@@ -7,6 +7,9 @@
 	                                          Plots, People }, com Plots[i] = { X, Y, Z, Rx, Rz, Bx, Bz } (o meio do terreno e os eixos dele: a direita e a frente) e
 	                                          People[i] = quem mora ali -> { Points, S, Length, Street, Hop, High } (S = quanto andou até cada ponto; Street = onde ele
 	                                          chega na rua; Hop = de onde até onde vai o salto e High = a altura dele)
+	  RivalRules.Plot(CFrame)                 o terreno para o livro, pelo CFrame das âncoras dele
+	  RivalRules.Find(id)                     quem é, pelo Id ou pelo User
+	  RivalRules.Stage() / Spot(quem)         o palco dele e o lugar em que descansa, no quadro do terreno: x, y, z, giro
 	  RivalRules.At(rota, s)                  -> x, y, z, dx, dz (para onde a rota vai ali)
 	  RivalRules.Where(rota, s, v, dt)        o ponto depois de dt segundos a v studs/s (v negativo = voltando), sem passar das pontas
 	  RivalRules.Count(pessoas)               quantos rivais cabem com tanta gente
@@ -54,12 +57,34 @@ local function world(plot: Plot, x: number, y: number, z: number): Point
 	return { plot.X + plot.Rx * x + plot.Bx * z, plot.Y + y, plot.Z + plot.Rz * x + plot.Bz * z }
 end
 
--- o canto dele no palco, no quadro do terreno (o palco olha para o centro da praça: a frente dele, -Z, aponta para lá)
+-- o terreno, pelo CFrame das âncoras dele (o meio, no chão, com a frente para +Z)
+function RivalRules.Plot(at: any): Plot
+	local right, look = at.RightVector, at.LookVector
+	return { X = at.Position.X, Y = at.Position.Y, Z = at.Position.Z, Rx = right.X, Rz = right.Z, Bx = -look.X, Bz = -look.Z }
+end
+
+-- o palco dele no quadro do terreno: x, y, z e o giro (em radianos). A frente dele, -Z, aponta para o centro da praça
+function RivalRules.Stage(): (number, number, number, number)
+	local S = C.Stage
+	return S.At[1], S.Up, S.At[2], math.rad(90 + S.Yaw)
+end
+
+-- o lugar em que ele descansa no palco, no quadro do terreno
 function RivalRules.Spot(who: any): (number, number, number, number)
-	local S, spot = C.Stage, who.Spot
-	local yaw = math.rad(90 + S.Yaw) -- -Z do palco = para o centro da praça
+	local spot = who.Spot
+	local x, y, z, yaw = RivalRules.Stage()
 	local cos, sin = math.cos(yaw), math.sin(yaw)
-	return S.At[1] + cos * spot[1] + sin * spot[3], S.Up + spot[2], S.At[2] - sin * spot[1] + cos * spot[3], yaw + math.rad(spot[4])
+	return x + cos * spot[1] + sin * spot[3], y + spot[2], z - sin * spot[1] + cos * spot[3], yaw + math.rad(spot[4])
+end
+
+-- quem é, pelo Id (ou pelo User, o número negativo dele)
+function RivalRules.Find(id: any): any
+	for _, who in C.People do
+		if who.Id == id or who.User == id then
+			return who
+		end
+	end
+	return nil
 end
 
 -- a trilha entre as duas casas, no sentido certo

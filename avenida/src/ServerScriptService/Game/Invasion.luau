@@ -335,6 +335,29 @@ local function updateAlarm(index: number, st: State, now: number)
 	end
 end
 
+-- alguém está invadindo esta casa agora? (o ladrão rival espera a vez: Game/Rivals)
+function Invasion.Busy(index: number): boolean
+	local st = states[index]
+	return st ~= nil and (st.alarm or st.pending or invasionActive(st, serverNow()))
+end
+
+-- o alarme da casa quando é um ladrão rival na porta; key = o nome dele no Strings (a tela da dona traduz)
+function Invasion.RivalAlarm(owner: Player, key: string, on: boolean)
+	local index = Registry.Plots.IndexOf(owner)
+	local plot = index and plotModel(index)
+	if not index or not plot or (not on and Invasion.Busy(index)) then
+		return -- um ladrão de verdade ligou o dele no meio: é o outro que desliga
+	end
+	plot:SetAttribute("Alarm", on)
+	if owner.Parent and Registry.Remotes then
+		if on then
+			Registry.Remotes.Alarm:FireClient(owner, true, key, index)
+		else
+			Registry.Remotes.Alarm:FireClient(owner, false)
+		end
+	end
+end
+
 ---------------------------------------------------------------------
 -- Visual: portão, porta e pistões
 ---------------------------------------------------------------------

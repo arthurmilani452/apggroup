@@ -265,6 +265,8 @@ function Combat.DamageGuard(model: Model, amount: number, attacker: Player?): bo
 	end
 	if model:GetAttribute("HomeDog") ~= nil then -- o cachorro cuida da própria vida (Game/HomeGuards)
 		return house ~= nil and house.Hurt(model, amount, attacker)
+	elseif model:GetAttribute("Rival") ~= nil then -- o ladrão rival também (Game/Rivals)
+		return Registry.Rivals ~= nil and Registry.Rivals.Hurt(model, amount, attacker)
 	end
 	model:SetAttribute("Health", math.max(0, health - amount))
 	if attacker and Registry.Escape then
@@ -334,9 +336,9 @@ local function collectMelee(attacker: Player, from: Vector3): { Target }
 			table.insert(list, { kind = "player", player = other, instance = character, point = root.Position })
 		end
 	end
-	-- seguranças (Workspace.Guards), cachorros das casas (Workspace.HomeGuards) e policiais (Workspace.Police: só os de IsGuard, a pasta tem também
-	-- postos e viaturas)
-	for _, folderName in { "Guards", "Police", "HomeGuards" } do
+	-- seguranças (Workspace.Guards), cachorros das casas (Workspace.HomeGuards), ladrões rivais (Workspace.Rivals) e policiais (Workspace.Police: só os
+	-- de IsGuard, a pasta tem também postos e viaturas)
+	for _, folderName in { "Guards", "Police", "HomeGuards", "Rivals" } do
 		local guards = Workspace:FindFirstChild(folderName)
 		for _, model in if guards then guards:GetChildren() else {} do
 			local root = if model:IsA("Model") and model:GetAttribute("IsGuard") == true then guardRoot(model) else nil
@@ -344,7 +346,9 @@ local function collectMelee(attacker: Player, from: Vector3): { Target }
 			local health = if model:IsA("Model") then model:GetAttribute("Health") else nil
 			local down = model:GetAttribute("Knocked") == true or (type(health) == "number" and health <= 0)
 			if root and not down then
-				table.insert(list, { kind = "guard", model = model :: Model, instance = model, point = root.Position })
+				-- o rival foge de quem bate: vale a beira da caixa dele, e não o meio, senão a pancada de quem já o alcançou passava raspando
+				local at = if folderName == "Rivals" then closestPoint(root, from) else root.Position
+				table.insert(list, { kind = "guard", model = model :: Model, instance = model, point = at })
 			end
 		end
 	end

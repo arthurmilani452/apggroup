@@ -1,0 +1,395 @@
+-- Os ladrões rivais no servidor (Game/Rivals.Make) com relógio, pessoas, casas e sorte falsos: a volta inteira de um roubo, a queda, a fumaça, a casa de alguém e a mudança.
+return function(t)
+	local Rivals = t.require("ServerScriptService/Game/Rivals")
+	local Rules = t.require("ReplicatedStorage/Shared/RivalRules")
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local C = Config.Rivals
+	Rivals.Warn = function(...)
+		error(table.concat({ ... }, " "), 0) -- no teste um aviso é um erro
+	end
+
+	-- os sete terrenos do mapa e trilhas retas: da frente de cada casa ao meio da praça, dali ao caixa
+	local plots, lines = {}, {}
+	for i, degrees in Config.Map.PlotAngles do
+		local a = math.rad(degrees)
+		local bx, bz = -math.cos(a), -math.sin(a)
+		plots[i] = { X = 160 * math.cos(a), Y = 0, Z = 160 * math.sin(a), Rx = bz, Rz = -bx, Bx = bx, Bz = bz }
+		lines["Casa" .. i] = { { plots[i].X + bx * 45, 0.2, plots[i].Z + bz * 45 }, { 54, 0.2, 0 } }
+	end
+	for i = 1, 7 do
+		for j = i + 1, 7 do
+			lines["Casa" .. i .. "_" .. j] = { lines["Casa" .. i][1], lines["Casa" .. j][1] }
+		end
+	end
+	for _, id in t.require("ReplicatedStorage/Shared/ShopBook").Ids() do
+		local shop = t.require("ReplicatedStorage/Shared/ShopBook").Find(id)
+		lines["Loja_" .. id] = { { 54, 0.2, 0 }, { 45 + shop.Start, 0.2, 13 }, { 45 + shop.Start, 1.2, 50 } }
+	end
+
+	local function world(people)
+		local w = { now = 1000, people = people, roll = 0.5, log = {}, houses = {}, vacant = { [7] = true, [6] = true, [5] = true, [4] = true, [3] = true, [2] = true }, busy = {}, spilled = {}, body = {},
+			doors = {}, sirens = {}, vault = {}, gone = {} }
+		local function note(...)
+			table.insert(w.log, table.concat({ ... }, " "))
+		end
+		w.sys = Rivals.Make({
+			Now = function() return w.now end,
+			Random = function() return w.roll end,
+			Book = function() return { Lines = lines, Plots = plots } end,
+			People = function() return w.people end,
+			Lodge = function(who)
+				for i = 7, 1, -1 do
+					if w.vacant[i] then
+						w.vacant[i] = nil
+						note("mora", who.Id, tostring(i))
+						return i
+					end
+				end
+				return nil
+			end,
+			Vacate = function(i, who)
+				w.vacant[i] = true
+				note("muda", who.Id, tostring(i))
+			end,
+			Draw = function(a, x, y, z) w.body[a.Who.Id] = { Kind = a.Kind, X = x, Y = y, Z = z, Bag = a.Bag, V = a.V, A = a } end,
+			Remove = function(a) w.gone[a.Who.Id] = true; w.body[a.Who.Id] = nil end,
+			Busy = function(id) return w.busy[id] == true end,
+			Door = function(id) w.doors[id] = true end,
+			Alarm = function(id) note("alarme", id) end,
+			Spill = function(m, x, y, z) table.insert(w.spilled, { m, x, y, z }) end,
+			House = function(p) return w.houses[p] end,
+			Siren = function(p, who, on) w.sirens[p] = on; note("sirene", p, tostring(on)) end,
+			Take = function(p, amount)
+				w.vault[p] = (w.vault[p] or 0) - amount
+				return amount
+			end,
+			Back = function(p, amount) w.vault[p] = (w.vault[p] or 0) + amount end,
+			Tell = function(p, what, who, value) note("recado", p, what, who.Id, tostring(value)) end,
+		})
+		function w.run(seconds, each)
+			local till = w.now + seconds
+			while w.now < till - 1e-6 do
+				w.now += C.Tick
+				w.sys.Step()
+				if each and each() then
+					return true
+				end
+			end
+			return false
+		end
+		-- até o rival k ficar deste jeito
+		function w.till(k, kind, most)
+			return w.run(most or 200, function()
+				local a = w.sys.Actor(k)
+				return a ~= nil and a.Kind == kind
+			end)
+		end
+		function w.said(text)
+			local n = 0
+			for _, line in w.log do
+				if string.find(line, text, 1, true) then
+					n += 1
+				end
+			end
+			return n
+		end
+		return w
+	end
+	local function person(id, x, z, speed, zone, ready)
+		return { Id = id, X = x, Z = z, Speed = speed or 24, Zone = zone or 1, Ready = ready ~= false }
+	end
+
+	-- só aparecem quando alguém já terminou a lição ----------------------------------------------------------------------------
+	local w = world({ person("ana", 200, 40, 24, 1, false) })
+	w.run(30)
+	t.eq(w.sys.Actor(1), nil, "na lição, a praça fica só da pessoa")
+	w.people[1].Ready = true
+	w.run(1)
+	for k = 1, 3 do
+		t.check(w.sys.Actor(k) ~= nil, "sozinha no servidor: o rival " .. k .. " aparece")
+	end
+	t.eq(w.sys.Actor(1).Home, 7, "o primeiro mora na última casa")
+	t.eq(w.said("mora"), 3, "três casas ocupadas")
+
+	-- a volta inteira do Mão Leve: sai, rouba, foge, e some com o saco se ninguém o alcança ----------------------------------------
+	t.check(w.till(1, "jog"), "ele sai de casa")
+	local a = w.sys.Actor(1)
+	t.check(string.find(a.Key, "loja:7:") == 1, "por uma rota de loja: " .. a.Key)
+	t.check(w.till(1, "sneak"), "chega na ponta dos pés")
+	t.check(w.till(1, "grab"), "mexe no caixa")
+	t.check(a.Bag == nil, "sem saco ainda")
+	local shop = a.Shop
+	t.check(w.doors[shop] == true, "a porta da loja abriu para ele")
+	t.check(w.till(1, "haul"), "e foge")
+	t.eq(w.said("alarme " .. shop), 1, "o alarme tocou uma vez")
+	t.eq(a.Bag.Kind, "shop", "um saco de loja")
+	t.eq(a.Bag.Amount, Rules.Worth(C.People[1], shop), "que vale metade da loja")
+	t.eq(a.Bag.Plain, true, "sem peças dentro")
+	t.eq(a.Bag.Rival, "MaoLeve", "com o nome de quem levava")
+	t.check(a.V < 0, "correndo para casa")
+	t.check(w.till(1, "won"), "chegou em casa")
+	t.eq(a.Bag, nil, "o saco foi para o monte dele")
+	t.eq(a.Pile, 1, "que cresceu")
+	t.check(w.till(1, "rest"), "e descansa")
+	t.eq(#w.spilled, 0, "nada caiu na rua")
+
+	-- a pessoa perto da loja recebe um recado, e só um a cada tanto ----------------------------------------------------------------
+	local near = world({ person("ana", 195, 50) })
+	near.run(120)
+	t.check(near.said("recado ana ROB") >= 1, "quem está perto fica sabendo")
+	t.check(near.said("recado ana ROB") <= 120 / C.Tell + 1, "sem encher: " .. near.said("recado ana ROB"))
+
+	-- alcançado: apanha, perde o passo, cai, larga o saco e volta bravo ---------------------------------------------------------------
+	w = world({ person("ana", 195, 50, 40) })
+	t.check(w.till(1, "haul"), "o Mão Leve foge com o saco")
+	a = w.sys.Actor(1)
+	t.eq(a.V, -40 * C.People[1].Flee, "na velocidade de quem está perto, com desconto")
+	t.eq(w.sys.Hurt(1, 5, "ana"), true, "a primeira pancada pega")
+	t.eq(a.Kind, "hit", "ele perde o passo")
+	t.check(a.V > -40 * C.People[1].Flee, "e fica mais devagar")
+	w.run(C.Stagger.Time + 0.2)
+	t.eq(a.Kind, "haul", "mas continua com o saco")
+	t.eq(w.sys.Hurt(1, 5, "ana"), true, "a segunda")
+	t.eq(a.Kind, "down", "derruba")
+	t.eq(#w.spilled, 1, "o saco caiu")
+	t.eq(w.spilled[1][1].Rival, "MaoLeve", "o dele")
+	t.near = function(x, y, slack, msg) t.check(math.abs(x - y) <= slack, msg .. ": " .. x .. " e " .. y) end
+	t.near(w.spilled[1][2], w.body.MaoLeve.X, 0.01, "onde ele estava")
+	t.eq(w.said("recado ana FELL"), 1, "e quem derrubou sabe que é dela")
+	t.eq(w.sys.Hurt(1, 5, "ana"), false, "caído não apanha")
+	t.eq(w.sys.Down(1), true, "nem é alvo")
+	t.check(w.till(1, "up", 6), "levanta")
+	t.check(w.till(1, "angry", 3), "e vai embora bravo")
+	t.eq(a.Health, C.People[1].Health, "inteiro outra vez")
+	t.check(w.till(1, "rest"), "até em casa")
+	t.eq(#w.spilled, 1, "sem inventar outro saco")
+	t.eq(w.sys.Hurt(1, 5, "ana"), false, "em casa ninguém bate nele")
+
+	-- arma forte vale por duas: o Mão Leve cai de uma vez
+	w = world({ person("ana", 195, 50, 40) })
+	w.till(1, "haul")
+	w.sys.Hurt(1, C.Heavy, "ana")
+	t.eq(w.sys.Actor(1).Kind, "down", "o pé de cabra derruba de uma vez")
+
+	-- apanhou antes de roubar: desiste, e não há saco
+	w = world({ person("ana", 195, 50, 40) })
+	w.till(1, "sneak")
+	w.sys.Hurt(1, 5, "ana")
+	w.run(1)
+	t.eq(w.sys.Actor(1).Kind, "run", "foi pego no caminho: volta")
+	w.till(1, "rest")
+	t.eq(#w.spilled, 0, "sem saco")
+
+	-- a casca de banana derruba com saco e tudo
+	w = world({ person("ana", 195, 50, 40) })
+	w.till(2, "haul")
+	t.eq(w.sys.Slip(2), true, "a Dona Fumaça escorrega")
+	t.eq(w.sys.Actor(2).Kind, "down", "e cai")
+	t.eq(#w.spilled, 1, "o saco também")
+	t.eq(w.sys.Slip(2), false, "caída não escorrega")
+
+	-- a fumaça: uma vez por fuga, some, e aparece mais adiante sem ninguém poder acertar por um instante --------------------------------
+	w = world({ person("ana", 4000, 0, 40, 1) })
+	w.till(2, "haul")
+	a = w.sys.Actor(2)
+	w.run(2)
+	t.eq(a.Kind, "haul", "sem ninguém perto, ela só corre")
+	t.eq(a.V, -C.Speed.Alone, "no passo dela")
+	w.people[1].X, w.people[1].Z = w.body.Fumaca.X, w.body.Fumaca.Z
+	local before = Rules.Where(a.Route, a.S, a.V, w.now - a.T)
+	w.run(0.2)
+	t.eq(a.Kind, "smoke", "chegou perto: some na fumaça")
+	t.eq(w.sys.Hurt(2, 5, "ana"), false, "e o golpe pega no vento")
+	w.run(C.Smoke.Time + 0.1)
+	t.eq(a.Kind, "haul", "aparece")
+	local after = Rules.Where(a.Route, a.S, a.V, w.now - a.T)
+	t.check(before - after > C.Smoke.Jump * 0.9, "mais adiante no caminho de casa")
+	t.eq(w.sys.Hurt(2, 5, "ana"), false, "um instante sem apanhar")
+	w.run(C.Smoke.Safe)
+	w.people[1].X, w.people[1].Z = w.body.Fumaca.X, w.body.Fumaca.Z
+	w.run(0.2)
+	t.eq(a.Kind, "haul", "a segunda vez não tem fumaça")
+	t.eq(w.sys.Hurt(2, 5, "ana"), true, "e agora pega")
+
+	-- a loja onde alguém está roubando ele deixa em paz
+	w = world({ person("ana", 195, 50) })
+	w.busy.Pastelaria = true
+	w.run(150)
+	t.eq(w.said("alarme Pastelaria"), 0, "ninguém rouba a loja que a pessoa está roubando")
+	t.check(w.said("alarme Padaria") > 0, "vai na outra")
+
+	-- a casa de alguém -------------------------------------------------------------------------------------------------------------------
+	local function raid(house, roll)
+		local r = world({ person("ana", 195, 50, 40) })
+		r.houses.ana = { Plot = 1, Fence = 2, Vault = 1e5, Income = 100, Security = 10, Dog = 0, Guard = 0, Inside = false }
+		for key, value in house do
+			r.houses.ana[key] = value
+		end
+		r.vault.ana = 0
+		r.roll = roll or 0.99
+		r.sys.Step()
+		r.sys.Due("ana")
+		local found = r.run(60, function()
+			for k = 1, 3 do
+				if r.sys.Actor(k).Goal == "ana" then
+					r.k = k
+					return true
+				end
+			end
+			return false
+		end)
+		t.check(found, "um deles vai para a casa da Ana")
+		return r
+	end
+
+	-- sem cachorro nem segurança: entra, leva pouco, e foge
+	local house = raid({})
+	t.check(house.till(house.k, "pry"), "força a porta")
+	t.eq(house.sirens.ana, true, "a sirene avisa a dona")
+	a = house.sys.Actor(house.k)
+	local began = house.now
+	t.check(house.till(house.k, "inside"), "abre")
+	t.near(house.now - began, Rules.Pry(10), 0.25, "no tempo que a segurança pede")
+	t.check(house.till(house.k, "haul"), "sai com o saco")
+	t.eq(house.sirens.ana, false, "a sirene para")
+	t.eq(house.vault.ana, -5000, "5% do cofre")
+	t.eq(a.Bag.Amount, 5000, "é o que há no saco")
+	t.eq(a.Bag.Kind, "invasion", "um saco de casa")
+	t.eq(a.Bag.VictimId, "ana", "da Ana")
+	t.eq(house.said("recado ana STOLE"), 1, "e ela fica sabendo")
+	house.sys.Hurt(house.k, 100, "ana")
+	house.run(1)
+	house.sys.Hurt(house.k, 100, "ana")
+	t.eq(#house.spilled, 1, "derrubado na rua: o saco cai")
+	t.eq(house.spilled[1][1].VictimId, "ana", "o dela")
+	t.eq(house.vault.ana, -5000, "e só volta quando alguém pega")
+	house.sys.Due("bia")
+	t.check(house.till(house.k, "rest"), "ele volta para casa")
+
+	-- ninguém o alcançou: perdeu
+	house = raid({})
+	t.check(house.till(house.k, "won"), "chegou em casa com o saco")
+	t.eq(house.said("recado ana LOST"), 1, "a dona fica sabendo quanto foi")
+
+	-- a renda pequena manda no limite
+	house = raid({ Income = 10 })
+	house.till(house.k, "haul")
+	t.eq(house.vault.ana, -600, "no máximo um minuto da renda")
+
+	-- o cachorro: percebe (ou não), o HomeGuards corre atrás com as pernas dele, e a mordida acaba com o plano
+	house = raid({ Dog = 1 }, 0.99)
+	t.check(house.till(house.k, "pry"), "o cachorro não percebeu: ele chega na porta")
+	t.eq(#house.sys.Yard(1), 0, "e ninguém corre atrás dele")
+	house = raid({ Dog = 1 }, 0.3)
+	t.eq(#house.sys.Yard(1), 0, "na rua o cachorro não faz nada")
+	t.check(house.run(60, function() return #house.sys.Yard(1) > 0 end), "pisou no quintal: o cachorro percebeu")
+	local prey = house.sys.Yard(1)[1]
+	t.eq(prey.Id, C.People[house.k].User, "é ele")
+	t.near(prey.X, house.body[C.People[house.k].Id].X, 0.01, "onde ele está")
+	t.eq(#house.sys.Yard(2), 0, "só no quintal da Ana")
+	t.eq(house.sys.Bitten(-999), false, "morder quem não está ali não faz nada")
+	t.check(house.till(house.k, "pry"), "ele ainda chega na porta")
+	t.eq(house.sirens.ana, true, "e a sirene toca")
+	t.eq(house.sys.Bitten(prey.Id), true, "a mordida pega")
+	t.eq(house.sys.Actor(house.k).Kind, "bitten", "ele arrasta o cachorro")
+	t.eq(house.sirens.ana, false, "a sirene para")
+	t.eq(house.said("recado ana DOG"), 1, "e a dona sabe")
+	t.eq(house.sys.Bitten(prey.Id), false, "uma mordida só")
+	t.check(house.till(house.k, "run", 5), "ele foge sem nada")
+	t.eq(#house.sys.Yard(1), 0, "e o cachorro sossega")
+	t.eq(house.vault.ana, 0, "o cofre fica inteiro")
+	house.till(house.k, "rest")
+	t.eq(#house.spilled, 0, "sem saco nenhum")
+
+	-- o segurança
+	house = raid({ Guard = 1 }, 0.3)
+	t.check(house.till(house.k, "thrown"), "o segurança joga ele para fora")
+	t.eq(house.said("recado ana GUARD"), 1, "e a dona sabe")
+	t.eq(house.vault.ana, 0, "o cofre fica inteiro")
+	t.check(house.till(house.k, "down", 5), "cai no quintal")
+	t.check(house.till(house.k, "angry", 8), "e vai embora bravo")
+
+	-- a dona no salão
+	house = raid({ Inside = true })
+	t.check(house.till(house.k, "scare"), "deu de cara com a dona")
+	t.eq(house.said("recado ana SCARED"), 1, "e ela sabe")
+	t.eq(house.vault.ana, 0, "o cofre fica inteiro")
+
+	-- a casa deixou de valer no meio do caminho (proteção, outra invasão, a dona saiu)
+	house = raid({})
+	house.till(house.k, "pry")
+	house.houses.ana = nil
+	house.run(0.2)
+	t.eq(house.sys.Actor(house.k).Kind, "run", "desiste na hora")
+	t.eq(house.sirens.ana, false, "e a sirene para")
+
+	-- apanhou na porta
+	house = raid({})
+	house.till(house.k, "pry")
+	house.sys.Hurt(house.k, 5, "ana")
+	t.eq(house.sirens.ana, false, "apanhou na porta: a sirene para")
+	house.run(1)
+	t.eq(house.sys.Actor(house.k).Kind, "run", "e ele desiste")
+
+	-- a dona saiu do jogo com o dinheiro na mão dele: volta tudo
+	house = raid({})
+	house.till(house.k, "haul")
+	t.eq(house.vault.ana, -5000, "o dinheiro está com ele")
+	house.sys.OnLeave("ana")
+	t.eq(house.vault.ana, 0, "saiu: volta antes de gravar")
+	house.people = { person("bia", 195, 50) }
+	house.till(house.k, "rest")
+	t.eq(#house.spilled, 0, "e não sobra saco")
+
+	-- nunca antes da hora, e nunca com o cofre vazio
+	w = world({ person("ana", 195, 50, 40) })
+	w.houses.ana = { Plot = 1, Fence = 2, Vault = 1e5, Income = 100, Security = 10, Dog = 0, Guard = 0, Inside = false }
+	w.run(C.Raid.After * 60 - 5)
+	t.eq(w.said("sirene"), 0, "nos primeiros minutos ninguém mexe na casa dela")
+	w.run(300)
+	t.check(w.said("sirene ana true") >= 1, "depois, um dia acontece")
+	t.check(w.said("sirene ana true") <= 1, "e não outra vez logo em seguida")
+	w = world({ person("ana", 195, 50, 40) })
+	w.houses.ana = { Plot = 1, Fence = 2, Vault = 100, Income = 100, Security = 10, Dog = 0, Guard = 0, Inside = false }
+	w.run(1)
+	w.sys.Due("ana")
+	w.run(100)
+	t.eq(w.said("sirene"), 0, "cofre quase vazio: não vale a pena")
+
+	-- a mudança: chega gente, eles vão embora ------------------------------------------------------------------------------------------------
+	w = world({ person("ana", 195, 50) })
+	w.run(1)
+	table.insert(w.people, person("bia", 300, 10))
+	w.run(2)
+	t.eq(w.sys.Actor(3), nil, "duas pessoas: o Pantufa se muda (estava em casa)")
+	t.check(w.gone.Pantufa, "o corpo some")
+	t.check(w.vacant[5], "e a casa fica vaga")
+	t.check(w.sys.Actor(2) ~= nil, "os outros dois ficam")
+	t.check(w.till(1, "haul"), "o Mão Leve está na rua")
+	table.insert(w.people, person("caio", 300, 10))
+	table.insert(w.people, person("duda", 300, 10))
+	w.run(0.5)
+	t.check(w.sys.Actor(1) ~= nil, "quatro pessoas: quem está fugindo termina a fuga")
+	w.run(240)
+	t.eq(w.sys.Actor(1), nil, "depois se muda")
+	t.eq(w.sys.Actor(2), nil, "ela também")
+	t.eq(w.said("muda"), 3, "três casas devolvidas")
+
+	-- precisam da casa já
+	w = world({ person("ana", 195, 50, 40) })
+	w.till(3, "haul")
+	t.eq(w.sys.Yield(), 5, "a casa do último é devolvida na hora")
+	t.eq(w.sys.Actor(3), nil, "ele some")
+	t.eq(#w.spilled, 1, "e o saco fica na rua")
+	t.eq(w.sys.Yield(), 6, "depois a do segundo")
+	t.eq(w.sys.Yield(), 7, "e a do primeiro")
+	t.eq(w.sys.Yield(), nil, "e acabou")
+
+	-- sem casa vaga ninguém aparece
+	w = world({ person("ana", 195, 50) })
+	w.vacant = {}
+	w.run(5)
+	t.eq(w.sys.Actor(1), nil, "praça cheia: nenhum rival")
+	t.eq(w.sys.Hurt(1, 5, "ana"), false, "e bater em ninguém não faz nada")
+	t.eq(w.sys.Slip(1), false, "nem a banana")
+end

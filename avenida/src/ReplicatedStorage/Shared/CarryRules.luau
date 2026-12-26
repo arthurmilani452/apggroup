@@ -52,6 +52,11 @@ function CarryRules.OnPickup(m, pickerId): string
 	return "carry"
 end
 
+-- quanto a mais recebe quem pega de volta o que um ladrão rival tirou da casa dele (Config.Rivals.Raid.Extra); o malote de gente volta como saiu
+function CarryRules.Extra(m): number
+	return if m.Kind == "invasion" and m.Rival then math.floor(m.Amount * Config.Rivals.Raid.Extra) else 0
+end
+
 function CarryRules.OnExpire(m): string
 	if m.Kind == "invasion" then
 		return "return_to_vault"

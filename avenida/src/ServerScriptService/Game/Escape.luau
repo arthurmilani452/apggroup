@@ -176,10 +176,10 @@ local function log(player: any, event: string, item: string)
 	end
 end
 
--- os policiais, os seguranças e os cachorros das casas de agora: { Model, Root, Down, Harmless }
+-- os policiais, os seguranças, os cachorros das casas e os ladrões rivais de agora: { Model, Root, Down, Harmless }
 local function cops(): { any }
 	local list = {}
-	for _, name in { "Police", "Guards", "HomeGuards" } do
+	for _, name in { "Police", "Guards", "HomeGuards", "Rivals" } do
 		local system = Registry[name]
 		if system and system.Bodies then
 			for _, body in system.Bodies() do
@@ -369,7 +369,7 @@ end
 -- o chão embaixo de `at` (sem personagens, malotes nem cascas)
 local function groundAt(at: Vector3, up: number, down: number): Vector3?
 	local ignore: { Instance } = {}
-	for _, name in { "Escape", "Drops", "Police", "Guards" } do
+	for _, name in { "Escape", "Drops", "Police", "Guards", "Rivals" } do
 		local folder = Workspace:FindFirstChild(name)
 		if folder then
 			table.insert(ignore, folder)

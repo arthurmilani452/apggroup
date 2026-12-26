@@ -69,6 +69,7 @@ local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
 local Rng = require(ReplicatedStorage.Shared.Rng)
 local MintLook = require(ReplicatedStorage.Shared.MintLook)
+local RivalRules = require(ReplicatedStorage.Shared.RivalRules)
 local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
@@ -1624,6 +1625,20 @@ local function buildTreadmill(plot: Ctx, at: CFrame, level: number)
 	buildScreen(ctx, m, console)
 end
 
+-- a casa vaga em que mora um ladrão rival (Plots.Lodge): no palco, em vez da esteira, o canto dele, só de enfeite, com caixas invisíveis que seguram
+-- quem passa. Quem desenha o dono descansando ali é a tela de cada um (Rivals)
+local function buildRival(ctx: Ctx, id: string)
+	local who = RivalRules.Find(id)
+	if not who then
+		return
+	end
+	local m = model(ctx.built, "Den")
+	local x, y, z, yaw = RivalRules.Stage()
+	local frame = ctx.base * CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0)
+	swapModel("Canto" .. id, frame, m, false)
+	solidBoxes(m, frame, who.Solid, 1)
+end
+
 -- O nível subiu: troca só o modelo da esteira que já está na base (a lona e o painel que colidem e a tela ficam, então quem corre
 -- nela não cai). Devolve true se trocou. Base ainda em blocos: nada (o Plots refaz tudo quando os modelos chegam)
 function PlotBuilder.SkinTreadmill(built: Instance, level: number): boolean
@@ -1749,10 +1764,14 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 		buildCorner(ctx, farmPos, lv)
 	end
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
-	buildTreadmill(ctx, treadmillFrame(anchors), TreadmillRules.LevelOf(data))
-	buildShelf(ctx, data)
-	if Config.HomeGuards.On then
-		buildKennel(ctx, data)
+	if data.Rival then
+		buildRival(ctx, data.Rival)
+	else
+		buildTreadmill(ctx, treadmillFrame(anchors), TreadmillRules.LevelOf(data))
+		buildShelf(ctx, data)
+		if Config.HomeGuards.On then
+			buildKennel(ctx, data)
+		end
 	end
 	local names = {}
 	for name in waiting do

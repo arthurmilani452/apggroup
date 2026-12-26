@@ -36,6 +36,7 @@ local bounds: { [number]: BasePart } = {}
 local insets: { [number]: number } = {} -- studs da borda da Bounds até "dentro do cercado" (teste estrito)
 local halls: { [number]: CFrame } = {} -- o frame da casa por dentro de cada base (Shared/HomeLayout; vazio com Config.Home.On = false)
 local ownerOf: { [number]: Player } = {}
+local guestOf: { [number]: string } = {} -- o ladrão rival que mora numa casa vaga (Plots.Lodge)
 local indexOf: { [Player]: number } = {}
 local charGroup: { [Model]: string } = {} -- grupo de colisão atual de cada personagem
 
@@ -334,6 +335,43 @@ function Plots.SkinKennel(player: Player)
 	end
 end
 
+-- A casa vaga mais longe para um ladrão rival (Game/Rivals): montada com estes níveis, sem dono e com o nome dele no portão. nil = não há casa
+function Plots.Lodge(id: string, data: any): number?
+	local free: number? = nil
+	for index in models do
+		if not ownerOf[index] and not guestOf[index] and (free == nil or index > free) then
+			free = index
+		end
+	end
+	if not free then
+		return nil
+	end
+	local plot = models[free]
+	local all = table.clone(data)
+	all.Rival = id
+	local built = PlotBuilder.Build(plot, free, all)
+	if not built then
+		return nil
+	end
+	guestOf[free] = id
+	built.Parent = plot
+	plot:SetAttribute("Rival", id)
+	return free
+end
+
+function Plots.Vacate(index: number)
+	local plot = models[index]
+	if not plot or not guestOf[index] then
+		return
+	end
+	guestOf[index] = nil
+	plot:SetAttribute("Rival", nil)
+	local built = plot:FindFirstChild("Built")
+	if built then
+		built:Destroy()
+	end
+end
+
 -- Primeiro terreno livre; nil se o servidor está cheio
 function Plots.Assign(player: Player): number?
 	if indexOf[player] then
@@ -341,9 +379,12 @@ function Plots.Assign(player: Player): number?
 	end
 	local free: number? = nil
 	for index in models do
-		if not ownerOf[index] and (free == nil or index < free) then
+		if not ownerOf[index] and not guestOf[index] and (free == nil or index < free) then
 			free = index
 		end
+	end
+	if not free and Registry.Rivals then
+		free = Registry.Rivals.Yield() -- só sobraram as dos ladrões rivais: um deles devolve a dele já
 	end
 	if not free then
 		return nil

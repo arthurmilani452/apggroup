@@ -7,7 +7,7 @@
 	- Registro do malote: { Kind = "shop" | "invasion" | "loot", Amount, ShopId?, VictimId?, Item?, Rarity?, Slot?, Round?
 	  (o lugar e a rodada da vitrine: a polícia devolve o item), Shine? ("Ouro" ou "ArcoIris": o acabamento, que vai até a
 	  entrega; o modelo das costas e do chão leva o atributo e a etiqueta Shine), Load? (0 a 1: o peso do saco quando não é o do
-	  valor), PickedAt (os.clock), PickPos }.
+	  valor), PickedAt (os.clock), PickPos, Rival? (o Id do ladrão rival de quem este saco foi tomado: Game/Rivals) }.
 	- Carry.Add soma no malote das costas (o Banco Cofrão: cada pilha entra no mesmo saco, que cresce).
 	- Nocaute dado pela polícia (Drop "police"): nada fica no chão. Assalto some; invasão volta para o cofre da vítima; item volta
 	  para a vitrine se a rodada é a mesma (CarryRules.OnPolice; Loot.Restore).
@@ -365,6 +365,15 @@ local function expireDropped(d: Dropped)
 	end
 end
 
+-- a dona pegou de volta o que um ladrão rival levava da casa dela: volta tudo, e mais um tanto
+local function reward(player: Player, m: any)
+	local extra = CarryRules.Extra(m)
+	if extra >= 1 and Registry.Economy then
+		Registry.Economy.AddWallet(player, extra)
+		notify(player, "RIVAL_BACK", { amount = extra }, "good")
+	end
+end
+
 local function onPickup(d: Dropped, player: Player)
 	if d.done or not player.Parent then
 		return
@@ -393,6 +402,7 @@ local function onPickup(d: Dropped, player: Player)
 	if action == "return_to_vault" then
 		destroyDropped(d)
 		returnToVictim(player, d.m.Amount)
+		reward(player, d.m)
 		logInvasionLost(d.m, "returned")
 		return
 	end
@@ -453,6 +463,13 @@ local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
 	end)
 	model.Parent = folder
 	task.delay(Config.Carry.DropTime, expireDropped, d)
+end
+
+-- um saco que não estava nas costas de ninguém daqui (o que o ladrão rival largou), no chão em `at`
+function Carry.Spill(m: any, at: Vector3)
+	if type(m) == "table" and type(m.Amount) == "number" and m.Amount > 0 then
+		spawnDropped(m, at)
+	end
 end
 
 -- quem tem este UserId no servidor (a conferência ao vivo troca por um jogador falso)
@@ -751,7 +768,7 @@ local function deliver(player: Player, state: Carrier)
 
 	local amount = math.floor(paid)
 	if Registry.Remotes then
-		local payload: { [string]: any } = { amount = amount, base = math.floor(m.Amount), drops = drops, origin = origin } -- base = sem o bônus
+		local payload: { [string]: any } = { amount = amount, base = math.floor(m.Amount), drops = drops, origin = origin, rival = m.Rival } -- base = sem o bônus; rival = de quem foi tomado
 		if m.Kind == "loot" then
 			payload.item, payload.rarity, payload.shine = m.Item, m.Rarity, ShineRules.Of(m.Shine)
 			payload.trophy = if Registry.Trophies then Registry.Trophies.OnDelivered(player, m.Item, m.Shine) else nil -- a primeira vez vai para a estante
@@ -803,7 +820,9 @@ local function deliver(player: Player, state: Carrier)
 	end
 	ok, err = pcall(function()
 		if Registry.Analytics and Registry.Analytics.Log then
-			if m.Kind == "loot" then
+			if m.Rival then
+				Registry.Analytics.Log(player, Config.Rivals.Event, amount, { shop = origin, rival = tostring(m.Rival) })
+			elseif m.Kind == "loot" then
 				Registry.Analytics.Log(player, Config.Analytics.Loot, amount, { shop = origin, rarity = tostring(m.Rarity), item = tostring(m.Item) })
 			elseif m.Kind == "shop" then
 				local shop = ShopBook.Any(origin)

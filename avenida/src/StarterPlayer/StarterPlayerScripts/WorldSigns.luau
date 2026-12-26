@@ -111,7 +111,8 @@ local function buildPlot(plot: Model)
 	register(ownerGui, function()
 		local owned = (tonumber(plot:GetAttribute("Owner")) or 0) > 0
 		local name = plot:GetAttribute("OwnerName")
-		setText(ownerLabel, if owned and type(name) == "string" and name ~= "" then name else UI.upper(Locale.T("SIGN_FREE")))
+		local rival = plot:GetAttribute("Rival") -- a casa vaga em que mora um ladrão rival (Game/Rivals)
+		setText(ownerLabel, if owned and type(name) == "string" and name ~= "" then name elseif rival then Locale.T("RIVAL_" .. tostring(rival)) else UI.upper(Locale.T("SIGN_FREE")))
 		local owner = if owned then Players:GetPlayerByUserId(plot:GetAttribute("Owner")) else nil
 		local golden = owner ~= nil and (owner:GetAttribute("Vip") == true or owner:GetAttribute("Rebirths") ~= nil) -- VIP, ou quem já limpou a ficha
 		ownerLabel.TextColor3 = if golden then VIP_GOLD elseif owned then C.White else C.TextSoft
