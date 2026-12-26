@@ -73,7 +73,6 @@ local function ramp(t: number, a: number, b: number): number
 	return u * u * (3 - 2 * u)
 end
 
-
 local function turnOf(from: number, to: number): number -- pelo lado mais curto
 	return math.atan2(math.sin(to - from), math.cos(to - from))
 end
@@ -100,10 +99,6 @@ local function characterOf(userId: any): Model?
 	local who = if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
 	return if who then who.Character else nil
 end
-
----------------------------------------------------------------------
--- As figurinhas que sobem: o sono e os corações
----------------------------------------------------------------------
 
 ---------------------------------------------------------------------
 -- O corpo
