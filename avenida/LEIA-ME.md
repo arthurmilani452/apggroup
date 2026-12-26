@@ -711,7 +711,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 
 **110. O segurança** (2 jogadores)
 - Faça: compre o Seu Zé (e depois a Dona Neide) no botão GUARDAS do cartão da cerca. O outro invade a casa, vai até o cofre e deixa o segurança bater até cair. Repita com o malote nas costas.
-- Deve: o Seu Zé cochila até alguém chegar perto. Quem cai vê o segurança por cima, sai voando pela porta e fica tonto na calçada; quem está na rua vê o voo. O malote volta para o cofre. O dono recebe o aviso, e o painel conta mais um.
+- Deve: o Seu Zé cochila até alguém chegar perto. Quem cai vê o segurança por cima, sai voando pela porta e fica tonto na calçada; quem está na rua vê o voo. O malote fica no chão do salão e, se ninguém pegar, volta sozinho para o cofre em 20 segundos. O dono recebe o aviso, e o painel conta mais um.
 - Se falhar: diga onde a pessoa foi parar e o que a tela mostrou.
 
 **111. Passar pelos guardas**
