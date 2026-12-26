@@ -187,13 +187,13 @@ function RivalRules.Route(book: Book, key: any): Route?
 		hop = { #points, #points + 1 }
 		add(world(theirs, 0, 0, W.To))
 		-- cada um fica à distância certa para forçar a porta (ou as travas dela), com o pé no degrau se couber nele
-		local reach = W.Door + lookOf(who).Gate + (if locks == "1" then W.Locks else 0)
-		local edge = W.Porch[tonumber(level) or 1] or W.Porch[#W.Porch]
-		local up = if reach - 0.35 < edge then W.Floor else 0.1
-		if up == W.Floor then
-			add(world(theirs, 0, 0.1, reach + 1))
+		local reach, side = W.Door + lookOf(who).Gate, W.Side
+		if locks == "1" then
+			reach, side = reach + W.Locks, 0
 		end
-		add(world(theirs, 0, up, reach))
+		local edge = W.Porch[tonumber(level) or 1] or W.Porch[#W.Porch]
+		add(world(theirs, side, 0.1, reach + 1.2)) -- o último passo é de frente para a porta
+		add(world(theirs, side, if reach - 0.35 < edge then W.Floor else 0.1, reach))
 	else
 		return nil
 	end

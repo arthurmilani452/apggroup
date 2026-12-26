@@ -50,8 +50,8 @@ return function(t)
 	local people = C.People
 	local plots = { plot(270), plot(240) }
 	local book = { Lines = {}, Plots = plots, People = { people[1], people[2] } }
-	local function front(p, z)
-		return p.X + p.Bx * z, p.Z + p.Bz * z
+	local function front(p, z, x: number?)
+		return p.X + p.Bx * z + p.Rx * (x or 0), p.Z + p.Bz * z + p.Rz * (x or 0)
 	end
 	local fx, fz = front(plots[1], C.Way.Front)
 	local gx, gz = front(plots[2], C.Way.Front)
@@ -118,7 +118,7 @@ return function(t)
 		local raid = R.Route(book, "casa:1:2:" .. level)
 		t.check(raid ~= nil, "a rota da casa 1 até a casa 2 existe")
 		x, y, z = R.At(raid, raid.Length)
-		local ex, ez = front(plots[2], C.Way.Door + Config.RivalLook.People[1].Gate) -- a distância certa para o pé de cabra dele
+		local ex, ez = front(plots[2], C.Way.Door + Config.RivalLook.People[1].Gate, C.Way.Side) -- a distância certa para o pé de cabra dele, na fresta da fechadura
 		t.near(far(x, z, ex, ez), 0, 0.01, "termina na porta da casa")
 		local top = 0
 		for s = raid.Hop[1], raid.Hop[2], 0.1 do
@@ -151,9 +151,11 @@ return function(t)
 				local raid = R.Route(mine, R.Raid(1, { Plot = 2, Fence = 1, Level = house, Security = locks * 5 }))
 				local px, py, pz = R.At(raid, raid.Length)
 				local at = C.Way.Door + gate + locks * C.Way.Locks
-				local ax, az = front(plots[2], at)
+				local ax, az = front(plots[2], at, if locks == 1 then 0 else C.Way.Side)
 				local where = string.format("%s, casa %d, %s", who.Id, house, if locks == 1 then "com trava" else "sem trava")
 				t.near(far(px, pz, ax, az), 0, 0.01, where .. ": a distância da porta")
+				local _, _, _, fx2, fz2 = R.At(raid, raid.Length)
+				t.near(fx2 * -plots[2].Bx + fz2 * -plots[2].Bz, 1, 0.001, where .. ": de frente para a porta")
 				t.near(py, if at - 0.35 < C.Way.Porch[house] then C.Way.Floor else 0.1, 0.001, where .. ": a altura do pé")
 				if locks == 1 then
 					t.check(at - C.Way.Door > C.Way.Locks + 1, where .. ": o corpo fica fora das travas")
