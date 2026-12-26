@@ -74,7 +74,8 @@ return function(t)
 				local row = Acts.At(n, at, stage)
 				local where = string.format("%s, jeito %d, em %.2f s: ", name, s, at)
 				local pack = row.Pack
-				t.check(finite(pack.At) and real(pack.Scale.X) and pack.Scale.X > 0.6 and pack.Scale.Y > 0.6 and pack.Scale.X < 1.4 and pack.Scale.Y < 1.4, where .. "o pacote em ordem")
+				local least = if at < length - 0.2 then 0.6 else 0 -- (no fim ele encolhe até sumir)
+				t.check(finite(pack.At) and real(pack.Scale.X) and pack.Scale.X > least and pack.Scale.Y > least and pack.Scale.X < 1.4 and pack.Scale.Y < 1.4, where .. "o pacote em ordem")
 				t.check(pack.Loose >= 0 and pack.Loose <= 1, where .. "a corda some aos poucos")
 				for label, frame in pack.Frames do
 					t.check(look.Joints[label] ~= nil and (frame == false or finite(frame)), where .. "a junta " .. label)
@@ -153,6 +154,33 @@ return function(t)
 				end
 			end
 			t.check(flashes <= 3, name .. ": clarões demais: " .. flashes)
+
+			-- a cena é desmontada de uma vez: nada pode estar à vista nessa hora. E a passada torta: entra pela beirada, dá para ver, e sai pelo alto
+			local function onScreen(at: number): boolean -- o meio do pombo no quadro (16:9), com meio pombo de folga
+				local bird = Acts.At(n, at, stage).Bird
+				if not bird then
+					return false
+				end
+				local eye, aim, lens = Acts.Cam(n, at, stage)
+				local seen = CFrame.lookAt(eye, aim):PointToObjectSpace(bird.At * Vector3.new(0, 1.1, 0))
+				local tall = math.tan(math.rad(lens / 2)) * -seen.Z
+				return seen.Z < 0 and math.abs(seen.Y) < tall + 0.6 and math.abs(seen.X) < tall * 16 / 9 + 0.6
+			end
+			local tail, way = length - 1 / 60, name .. ", jeito " .. s .. ": "
+			t.check(Acts.At(n, tail, stage).Pack.Scale.Magnitude < 0.2, way .. "a embalagem some antes de a cena acabar")
+			t.check(not onScreen(tail), way .. "o pombo já saiu do quadro no fim")
+			for _, bit in Acts.Bits(n, tail, stage) do
+				t.check(bit.Alpha < 0.1 or bit.Kind == "Star", way .. "sobrou no fim: " .. bit.Kind)
+			end
+			local seconds, came = 0, nil
+			for i = math.ceil((b.Burst + 1) * 60), math.floor(length * 60) do
+				if onScreen(i / 60) then
+					came = came or i / 60
+					seconds += 1 / 60
+				end
+			end
+			t.check(seconds > 0.6, way .. "dá para ver a passada: " .. seconds)
+			t.check(came and not onScreen(came - 1 / 60) and Acts.At(n, came - 1 / 60, stage).Bird ~= nil, way .. "ele entra pela beirada, não aparece do nada")
 		end
 
 		-- a tampa abre do jeito dela, para o lado certo, e fica

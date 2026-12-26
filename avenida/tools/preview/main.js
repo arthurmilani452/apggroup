@@ -584,15 +584,31 @@ function puffTexture() {
 	return new THREE.CanvasTexture(c);
 }
 
-// vapor, poeira e faísca parados num instante: [{at, size, color, alpha, glow}], discos macios de frente para a câmera
-let puffMap = null;
+// a nuvem de fumaça: bolotas amontoadas, de fora para dentro, cada uma mais clara no meio (no jogo é a textura de fumaça)
+function smokeTexture() {
+	const c = document.createElement('canvas');
+	c.width = c.height = 128;
+	const ctx = c.getContext('2d');
+	for (let i = 30; i >= 0; i--) {
+		const far = 38 * Math.sqrt(i / 30), x = 64 + far * Math.cos(i * 2.4), y = 64 + far * Math.sin(i * 2.4), size = 24 - far * 0.2 + 3 * Math.sin(i * 1.7);
+		const grad = ctx.createRadialGradient(x, y, 0, x, y, size);
+		grad.addColorStop(0, 'rgba(255,255,255,0.6)');
+		grad.addColorStop(0.55, 'rgba(240,236,230,0.42)');
+		grad.addColorStop(1, 'rgba(214,206,196,0)');
+		ctx.fillStyle = grad;
+		ctx.fillRect(0, 0, 128, 128);
+	}
+	return new THREE.CanvasTexture(c);
+}
+
+// vapor, poeira e faísca parados num instante: [{at, size, color, alpha, glow, turn}], discos macios de frente para a câmera (com turn, a nuvem de fumaça, virada)
+let puffMap = null, smokeMap = null;
 function puffSprites(list) {
 	const made = [];
-	if (list.length && !puffMap) puffMap = puffTexture();
-	const map = puffMap;
+	if (list.length && !puffMap) [puffMap, smokeMap] = [puffTexture(), smokeTexture()];
 	for (const p of list) {
-		const mat = new THREE.SpriteMaterial({ map, color: new THREE.Color(`#${p.color}`), transparent: true, opacity: p.alpha, depthWrite: false,
-			blending: p.glow ? THREE.AdditiveBlending : THREE.NormalBlending });
+		const mat = new THREE.SpriteMaterial({ map: p.turn === undefined ? puffMap : smokeMap, rotation: p.turn || 0, color: new THREE.Color(`#${p.color}`),
+			transparent: true, opacity: p.alpha, depthWrite: false, blending: p.glow ? THREE.AdditiveBlending : THREE.NormalBlending });
 		if (p.glow) mat.userData.neon = true;
 		const s = new THREE.Sprite(mat);
 		s.position.set(...p.at);
@@ -1585,9 +1601,12 @@ function renderFrame() {
 		renderer.render(scene, camera);
 		return;
 	}
-	const saved = [];
+	const saved = [], smoke = [];
 	scene.traverse((o) => {
-		if (o.material && !o.material.userData.neon) {
+		if (o.isSprite && o.visible && !o.material.userData.neon) { // a fumaça não tapa o brilho de trás com um quadrado preto
+			o.visible = false;
+			smoke.push(o);
+		} else if (o.material && !o.material.userData.neon) {
 			saved.push([o, o.material]);
 			o.material = dark;
 		}
@@ -1596,6 +1615,7 @@ function renderFrame() {
 	scene.background = null;
 	bloomComposer.render();
 	for (const [o, mat] of saved) o.material = mat;
+	for (const o of smoke) o.visible = true;
 	scene.background = bg;
 	composer.render();
 }

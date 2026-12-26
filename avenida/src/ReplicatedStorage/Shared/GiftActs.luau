@@ -207,6 +207,11 @@ end
 
 local TILT = CFrame.Angles(rad(3), 0, rad(6)) -- bate primeiro numa quina
 
+-- no fim a embalagem incha um tiquinho e encolhe até sumir (e a cena solta a nuvem em cima)
+local function going(t: number): number
+	return (1 + 0.12 * bump(t, LENGTH - 0.3, LENGTH - 0.14)) * math.max(0.02, 1 - ramp(t, LENGTH - 0.2, LENGTH - 0.03) ^ 2)
+end
+
 local function packAt(look: Look, n: number, t: number, stage: Stage): (CFrame, Vector3)
 	if t <= B.Drop then
 		local _, _, _, pack = carry(look, t, stage)
@@ -229,7 +234,7 @@ local function packAt(look: Look, n: number, t: number, stage: Stage): (CFrame, 
 	local flat = smooth(ramp(t, B.Thud + 0.06, B.Thud + 0.34))
 	local turn = TILT:Lerp(Z(-3), flat):Lerp(CFrame.new(), smooth(ramp(t, B.Thud + 0.3, B.Thud + 0.46))) * CFrame.Angles(rad(4 * wild * math.sin(t * 41 + 1)), 0, rad(5.5 * wild * math.sin(t * 48)))
 	squash *= soft
-	return CFrame.new(0, hop + lift(look, turn), 0) * turn, Vector3.new(1 + 0.7 * squash, 1 - squash, 1 + 0.7 * squash)
+	return CFrame.new(0, hop + lift(look, turn), 0) * turn, Vector3.new(1 + 0.7 * squash, 1 - squash, 1 + 0.7 * squash) * going(t)
 end
 
 -- a tampa: a da dobradiça escancara e passa do ponto; a que voa sobe rodando e cai de lado, encostada no chão
@@ -395,14 +400,15 @@ local function bird(look: Look, n: number, t: number, stage: Stage, pack: CFrame
 		p.HeadX, p.HeadZ, p.Jaw, p.LidE, p.LidD, p.Feet, p.Toes, p.BagX = 20, 18, 1, 1, 1, 40, 18, -50
 		return { At = thrown(onTop(look, pack, scale, stage.Side), s, way, 2), Frames = frames(p) }
 	elseif t >= passOf(n) and t < passOf(n) + 1.02 then
-		-- lá atrás, tonto, com uma asa só fazendo força
-		local u, side = t - passOf(n), if way.X > 0 then -1 else 1
-		local at = Vector3.new(side * (9.5 - 20 * u), 6.4 + 1.1 * math.sin(u * 7.5) + 1.2 * u, 8 + 4 * u)
+		-- lá atrás, tonto, com uma asa só fazendo força: entra pela beirada do quadro, do lado da câmera, e no fim arremete e some pelo alto
+		local u, side = t - passOf(n), stage.Side
+		local climb = math.max(0, u - 0.5)
+		local at = Vector3.new(side * (4.8 - 14 * u), 5 + 1.1 * math.sin(u * 7.5) + 1.5 * u + 44 * climb ^ 1.5, 8.4 + 4 * u)
 		flap(p, u * 2 * math.pi * 6, 46, 6)
 		p.E, p.TE = 0.35 * p.E - 14, 0.4 * p.TE
 		p.HeadZ, p.HeadX, p.Jaw, p.LidE, p.LidD = 24 * math.sin(u * 9), 8, 0.7, 1, 0.4
 		p.Feet, p.BagZ, p.BagX = 30, 30 * math.sin(u * 11), -30
-		local turn = CFrame.Angles(0, math.atan2(side * 20, -4), 0) * CFrame.Angles(rad(14), 0, rad(34 * math.sin(u * 8.5)))
+		local turn = CFrame.Angles(0, math.atan2(side * 14, -4), 0) * CFrame.Angles(rad(14 + 40 * smooth(ramp(climb, 0, 0.3))), 0, rad(34 * math.sin(u * 8.5)))
 		return { At = CFrame.new(at) * turn, Frames = frames(p) }
 	end
 	return nil
@@ -580,6 +586,7 @@ function GiftActs.Bits(n: number, t: number, stage: Stage?, low: boolean?): { an
 	local late = if n == GOLD then 0.66 else 0.03
 	local f, start = s - late, Vector3.new(0, if n == GOLD then look.Top + 4.6 else look.Top + 1, 0)
 	if f > 0 and f < 2 then
+		local last = 1 - ramp(t, LENGTH - 0.35, LENGTH - 0.05) -- a cena acaba com elas ainda no ar: vão apagando
 		for i = 1, 11, step do
 			local a, wide = i * WAVE + 1, 1.6 + 3.6 * dice(i + 80)
 			local spread = (1 - math.exp(-2.6 * f)) / 1.5
@@ -587,7 +594,7 @@ function GiftActs.Bits(n: number, t: number, stage: Stage?, low: boolean?): { an
 			local sway = math.sin(f * 4.4 + i * 1.7)
 			local at = Vector3.new(math.cos(a) * wide * spread + 0.45 * sway, y, start.Z + math.sin(a) * wide * spread)
 			local turn = CFrame.Angles(0, i * 1.9, 0) * CFrame.Angles(0.5 * sway, 0, 0.9 * math.cos(f * 4.4 + i * 1.7))
-			add("Feather", "Ball", CFrame.new(at) * turn, Vector3.new(0.62, 0.07, 0.24) * (0.8 + 0.5 * dice(i + 70)), FEATHERS[(i - 1) % 4 + 1], math.min(1, (2 - f) / 0.4))
+			add("Feather", "Ball", CFrame.new(at) * turn, Vector3.new(0.62, 0.07, 0.24) * (0.8 + 0.5 * dice(i + 70)), FEATHERS[(i - 1) % 4 + 1], math.min(last, (2 - f) / 0.4))
 		end
 	end
 	-- as estrelinhas em volta da cabeça de quem passa torto
