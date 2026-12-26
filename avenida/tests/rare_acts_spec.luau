@@ -242,7 +242,12 @@ return function(t)
 	for _, key in { "Hit1", "Hit2", "Hit3" } do
 		t.check(arm(1, b[key] - 0.05).At.Position.Y > arm(1, b[key]).At.Position.Y + 0.1 and (kinds(1, b[key] + 0.05).Drop or 0) >= 8, "o pastel espirra óleo em " .. key)
 	end
-	t.check(arm(1, (b.Hit2 + b.Hit3) / 2).At.Position.Y > arm(1, b.Hit2).At.Position.Y + 1.2, "o pastel pula alto")
+	local function height(at: number): number -- do meio dele (a pega roda junto com a virada)
+		local row = arm(1, at)
+		return (row.At * (center.RaraPastel * row.Scale)).Y
+	end
+	local short, tall = height((b.Hit1 + b.Hit2) / 2) - height(b.Hit1), height((b.Hit2 + b.Hit3) / 2) - height(b.Hit2)
+	t.check(short > 0.5 and tall > 1.4 and tall > short * 1.7, `o pastel pula, e depois pula alto: {short} e {tall}`)
 	-- o picolé finca, congela, e fica fincado até o último pingo
 	b = Acts.Beats(2)
 	t.check(not kinds(2, b.Hit1 - 0.03).Ice and kinds(2, b.Hit1 + 0.1).Ice and (kinds(2, b.Hit2).Crystal or 0) >= 6, "o gelo cresce quando ele finca")

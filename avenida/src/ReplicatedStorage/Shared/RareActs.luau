@@ -279,8 +279,8 @@ local FLOOR = Vector3.new(0, 0, -2.6) -- onde caem as que descem: entre a pessoa
 local HOVER = Vector3.new(0, 3.15, -0.9)
 -- a câmera da graça: o olho, o alvo e a lente. Quem está em HOVER olha para ela girando LENS graus
 local VIEW = {
-	{ Vector3.new(4.3, 3.9, -5.6), Vector3.new(0, 1.15, -2.4), 50 }, { Vector3.new(4.6, 2.5, -5.9), Vector3.new(0, 1.75, -2.3), 52 },
-	{ Vector3.new(4.9, 3.9, -5.4), Vector3.new(0, 1.05, -2.3), 50 }, { Vector3.new(4.4, 3.5, -5), Vector3.new(0, 3.35, -0.9), 54 },
+	{ Vector3.new(4.3, 3.9, -5.7), Vector3.new(0, 1.5, -2.4), 54 }, { Vector3.new(4.6, 2.6, -5.9), Vector3.new(0, 1.8, -2.3), 54 },
+	{ Vector3.new(4.9, 3.9, -5.4), Vector3.new(0, 1.2, -2.3), 52 }, { Vector3.new(4.4, 3.5, -5), Vector3.new(0, 3.35, -0.9), 54 },
 	{ Vector3.new(4.9, 2.7, -5.1), Vector3.new(-0.35, 3.75, -0.2), 58 }, { Vector3.new(4.9, 3.2, -5.4), Vector3.new(0, 3.5, -0.9), 56 },
 	{ Vector3.new(6.2, 3.3, -4.4), Vector3.new(0, 3.3, -1.7), 56 }, { Vector3.new(5, 3.4, -5.6), Vector3.new(0, 2.7, -0.9), 58 },
 } :: { { any } }
@@ -293,14 +293,14 @@ local function round(n: number, middle: Vector3, turn: CFrame, size: number?): C
 	return CFrame.new(middle) * turn * CFrame.new(-MIDDLE[n] * (size or BIG[n]))
 end
 
-local SKY = Vector3.new(-0.42, 0.5, 0.78).Unit -- para onde o estilingue atira
+local SKY = Vector3.new(-0.14, 0.5, 0.86).Unit -- para onde o estilingue atira
 local STEPS = { CFrame.new(0.62, 0.23, -1.75) * Y(-9), CFrame.new(-0.6, 0.23, -3.2) * Y(9) } -- as duas pegadas do chinelo
 local HOT = facing(HOVER, VIEW[4][1], 0) -- a cabra encara a câmera
 local TO_LENS = HOT.LookVector
 local STILL: Frames = {}
 
 local START = { -- a pose de cada uma quando acaba de subir
-	round(1, HOVER, facing(HOVER, VIEW[1][1], 0) * X(-40)), round(2, HOVER, facing(HOVER, VIEW[2][1], 12)), round(3, HOVER, facing(HOVER, VIEW[3][1], 28) * X(-52)), round(4, HOVER, HOT * Y(16)),
+	round(1, HOVER, facing(HOVER, VIEW[1][1], 0) * X(-40)), round(2, HOVER, facing(HOVER, VIEW[2][1], 12)), round(3, HOVER, facing(HOVER, VIEW[3][1], 18) * X(56)), round(4, HOVER, HOT * Y(16)),
 	round(5, HOVER, CFrame.lookAt(Vector3.zero, SKY)), round(6, HOVER, facing(HOVER, VIEW[6][1], 14)), round(7, HOVER, facing(HOVER, VIEW[7][1], 27)), round(8, HOVER, facing(HOVER, VIEW[8][1], 16)),
 }
 
@@ -330,7 +330,7 @@ local ACTS: { (number) -> (CFrame, number, Frames) } = {
 		local lie = facing(FLOOR, VIEW[1][1], -90)
 		local u = ramp(s, 0, 0.2)
 		local in_ = 1 - math.min(1, hop(s, 0.2, 0.5, 9) + hop(s, 0.5, 0.92, 9))
-		local at = Vector3.new(0.03 * math.sin(s * 83) * in_, (HOVER.Y + (0.92 - HOVER.Y) * u * u) + hop(s, 0.2, 0.5, 0.8) + hop(s, 0.5, 0.92, 1.8), HOVER.Z + (FLOOR.Z - HOVER.Z) * smooth(u))
+		local at = Vector3.new(0.03 * math.sin(s * 83) * in_, (HOVER.Y + (0.92 - HOVER.Y) * u * u) + hop(s, 0.2, 0.5, 0.8) + hop(s, 0.5, 0.92, 1.6), HOVER.Z + (FLOOR.Z - HOVER.Z) * smooth(u))
 		local flat = (START[1].Rotation):Lerp(lie, smooth(u))
 		local roll = -360 * smooth(ramp(s, 0.54, 0.88)) + 20 * bump(s, 0.2, 0.5) + 5 * math.sin(s * 31) * in_ * ramp(s, 0.2, 0.25)
 		return round(1, at, flat * Z(roll)), BIG[1], STILL
@@ -344,17 +344,17 @@ local ACTS: { (number) -> (CFrame, number, Frames) } = {
 		local free = CFrame.new(0, 0.3 * ease(ramp(s, 1.06, 1.2)), 0) -- solta do gelo
 		return free * START[2]:Lerp(stuck, ramp(s, 0, 0.2) ^ 2), 1, STILL
 	end,
-	-- o chinelo em brasa pisa duas vezes, na direção dela, e se vira para mostrar a brasa
+	-- o chinelo em brasa pisa duas vezes, na direção dela, e fica em pé, de bico para cima, mostrando a sola em brasa
 	function(s)
 		if s < 0.42 then
 			local u = ramp(s, 0, 0.26)
-			return CFrame.new(0, 0.7 * bump(u, 0, 0.7), 0) * START[3]:Lerp(STEPS[1], u ^ 2.4) * Y(5 * math.sin(ramp(s, 0.28, 0.4) * 2 * math.pi)), BIG[3], STILL
+			return CFrame.new(0, 0.3 * bump(u, 0, 0.6), 0) * START[3]:Lerp(STEPS[1], u ^ 2.4) * Y(5 * math.sin(ramp(s, 0.28, 0.4) * 2 * math.pi)), BIG[3], STILL
 		elseif s < 0.9 then
 			local u = ramp(s, 0.42, 0.72)
 			return CFrame.new(0, hop(s, 0.42, 0.72, 1.7), 0) * STEPS[1]:Lerp(STEPS[2], smooth(u)) * X(34 * bump(u, 0, 0.9)) * Y(5 * math.sin(ramp(s, 0.74, 0.86) * 2 * math.pi)), BIG[3], STILL
 		end
 		local u = ease(ramp(s, 0.9, 1.3))
-		local show = round(3, Vector3.new(0, 2.75, -2.2), facing(HOVER, VIEW[3][1], 26 + 6 * math.sin(s * 5)) * X(-60))
+		local show = round(3, Vector3.new(0, 2.75, -2.2), facing(HOVER, VIEW[3][1], 16 + 7 * math.sin(s * 5)) * X(66))
 		local spin = Y(360 * (1 - ramp(s, 0.9, 1.45)) ^ 2)
 		local at = STEPS[2]:Lerp(show, u)
 		return CFrame.new(at.Position) * spin * at.Rotation, BIG[3], STILL
@@ -379,7 +379,7 @@ local ACTS: { (number) -> (CFrame, number, Frames) } = {
 	function(s)
 		local p = pull(s)
 		local gone = s >= 0.9 and s < 1.36
-		local fall = 1.7 * (1 - ramp(s, 1.36, 1.54) ^ 2) * (if s >= 1.36 then 1 else 0) + 0.16 * bump(s, 1.54, 1.62)
+		local fall = 1.2 * (1 - ramp(s, 1.36, 1.54) ^ 2) * (if s >= 1.36 then 1 else 0) + 0.16 * bump(s, 1.54, 1.62)
 		local back = CFrame.new(0, 0, p)
 		local at = START[5] * CFrame.new(0, 0, 0.22 * p * (if s < 0.9 then 1 else -0.6)) * about(Vector3.new(0, -0.3, 0), X(-6 * p))
 		return at, BIG[5], { Band = false, Pouch = back, Stone = if gone then false else back * CFrame.new(0, fall, 0) }
@@ -400,7 +400,8 @@ local ACTS: { (number) -> (CFrame, number, Frames) } = {
 		local lean = 16 * smooth(ramp(s, 0.1, 0.8)) * (1 - ramp(s, 0.94, 1.02)) - 13 * smooth(ramp(s, 0.94, 1.03)) * (1 - smooth(ramp(s, 1.5, 1.7)))
 		local cry = bump(s, 0.98, 1.58)
 		local at = CFrame.new(0, 0.62 * up, -0.35 * smooth(ramp(s, 0.94, 1.03)) * (1 - smooth(ramp(s, 1.5, 1.8)))) * START[7]
-		return at * about(MIDDLE[7] * BIG[7], X(lean + 1.6 * cry * math.sin(s * 90)) * Z(1.2 * cry * math.sin(s * 77))), BIG[7], {
+		local turn = -24 * smooth(ramp(s, 0.05, 0.34)) + 37 * smooth(ramp(s, 0.84, 0.97)) - 13 * smooth(ramp(s, 1.55, 1.85)) -- abre as asas de frente para a câmera; na hora do grito vira para ela
+		return at * about(MIDDLE[7] * BIG[7], Y(turn) * X(lean + 1.6 * cry * math.sin(s * 90)) * Z(1.2 * cry * math.sin(s * 77))), BIG[7], {
 			AsaD = about(WING, Y(60 * w) * Z(112 * w)), AsaE = about(flipped(WING), Y(-60 * w) * Z(-112 * w)),
 		}
 	end,
@@ -545,7 +546,7 @@ local WAVE = 2.399 -- o ângulo de ouro: espalha sem repetir
 local FLAT = Z(90) -- o cilindro deitado no chão
 local SLOT, BEAK, SONG, SNOUT = Vector3.new(0, 3.1, 0.35), Vector3.new(0, 0.9, -2.1), Vector3.new(0, 2.95, -1.5), Vector3.new(0, 2.05, -1.3)
 local TIP, CUP = Vector3.new(0.5, 1.35, 0.05), Vector3.new(0.17, 1.2, 0.34) -- a ponta do garfo e a beirada da bolsinha
-local FAR = Vector3.new(-2.2, 6.2, 2.9) -- onde o planetinha estoura
+local FAR = Vector3.new(-0.7, 6.1, 4.3) -- onde o planetinha estoura
 local function grown(n: number, p: Vector3): Vector3 -- um ponto do modelo, no tamanho da graça
 	return p * BIG[n]
 end
@@ -611,7 +612,7 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 						add("Snowpile", "Ball", CFrame.new(FLOOR + out_ * 1.92 + Vector3.new(0, 0.08, 0)), Vector3.new(big, 0.62 * big, big), 0xFFFFFF, 1)
 					else -- uma pedra de gelo grande com uma menor encostada
 						local high = (0.5 + 0.42 * dice(i + 13)) * grow
-						local lean = CFrame.new(FLOOR + out_ * 1.8) * Y(-math.deg(a)) * Z(-14)
+						local lean = CFrame.new(FLOOR + out_ * 1.8 + Vector3.new(0, 0.1, 0)) * Y(-math.deg(a)) * Z(-14)
 						add("Crystal", "Ball", lean * CFrame.new(0, high * 0.34, 0), Vector3.new(0.4, high, 0.4), 0xA9E2FF, 1)
 						add("Crystal", "Ball", lean * CFrame.new(-0.12, high * 0.18, 0.27) * X(14), Vector3.new(0.3, high * 0.62, 0.3), 0xE2F7FF, 1)
 					end
@@ -700,7 +701,7 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 				local from = at(HITS[4][2]) * SNOUT
 				local a = i * WAVE + 1
 				local p = thrown(from, Vector3.new(math.cos(a), 0, math.sin(a)) * (1 + dice(i)), 2 + 2 * dice(i + 5), 9, f, 0.05)
-				add("Hay", "Ball", CFrame.new(p) * CFrame.Angles(f * 8 + i, i, f * 6), Vector3.new(0.4, 0.06, 0.1), if i % 2 == 0 then 0x7CC24A else 0xE8C95A, math.min(1, (0.75 - f) / 0.2))
+				add("Hay", "Ball", CFrame.new(p) * CFrame.Angles(f * 8 + i, i, f * 6), Vector3.new(0.28, 0.05, 0.08), if i % 2 == 0 then 0x7CC24A else 0xE8C95A, math.min(1, (0.75 - f) / 0.2))
 			end
 		end
 	end,
@@ -748,13 +749,13 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 			for i = 1, 20, step do
 				local a, b = i * WAVE, 1 - 2 * (i - 0.5) / 20
 				local way = Vector3.new(math.cos(a) * math.sqrt(1 - b * b), b, math.sin(a) * math.sqrt(1 - b * b))
-				local size = (0.26 + 0.12 * dice(i)) * (1 - 0.8 * u)
-				add("Star", "Ball", CFrame.new(FAR + way * (1.4 + 1.3 * dice(i + 17)) * u - Vector3.new(0, 1.3 * f * f, 0)), Vector3.one * size, ({ 0xFFE28A, 0xF07CFF, 0x6CF5FF, 0xFFFFFF })[i % 4 + 1], math.min(1, (0.95 - f) / 0.3), true)
+				local size = (0.36 + 0.16 * dice(i)) * (1 - 0.8 * u)
+				add("Star", "Ball", CFrame.new(FAR + way * (2 + 1.5 * dice(i + 17)) * u - Vector3.new(0, 1.3 * f * f, 0)), Vector3.one * size, ({ 0xFFE28A, 0xF07CFF, 0x6CF5FF, 0xFFFFFF })[i % 4 + 1], math.min(1, (0.95 - f) / 0.3), true)
 			end
 			for i = 1, 3 do -- os filhotes do planeta
 				local a = i * 2.1 + 0.4
-				local p = FAR + Vector3.new(1.5 * math.cos(a), 0.9 * math.sin(a), 0.6 * math.sin(a * 2)) * u - Vector3.new(0, 1.6 * f * f, 0)
-				local size = 0.34 * math.min(1, f / 0.1) * (1 - ramp(f, 0.7, 0.95))
+				local p = FAR + Vector3.new(1.7 * math.cos(a), 1.2 * math.sin(a), 1.4 * math.cos(a)) * u - Vector3.new(0, 1.6 * f * f, 0)
+				local size = 0.56 * math.min(1, f / 0.1) * (1 - ramp(f, 0.7, 0.95))
 				add("Planet", "Ball", CFrame.new(p), Vector3.one * math.max(0.02, size), ({ 0xFF8A5C, 0x35D6B4, 0xB07CFF })[i], 1)
 				add("Planet", "Ball", CFrame.new(p) * CFrame.Angles(0.6, f * 6 + i, 0.5), Vector3.new(1.9 * size + 0.02, 0.05, 1.9 * size + 0.02), 0xFFE28A, 1)
 			end
@@ -808,16 +809,16 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 			end
 		end
 		local beak = at(1.05)
-		for ring = 1, 3, step do -- três rodas de som: cada uma é uma corrente de dez pauzinhos
+		for ring = 1, 3, step do -- três rodas de som: cada uma é uma corrente de doze pauzinhos
 			local f = (s - 0.84 - 0.17 * ring) / 0.48
 			if f > 0 and f < 1 then
 				local mid, far = beak * (grown(7, BEAK) + Vector3.new(0, 0, -0.1 - 1.7 * f)), 0.3 + 1.15 * f
 				local function spot(i: number): Vector3
-					local a = 2 * math.pi * i / 10
+					local a = 2 * math.pi * i / 12
 					local p = mid + beak:VectorToWorldSpace(Vector3.new(math.cos(a), math.sin(a), 0)) * far
 					return Vector3.new(p.X, math.max(0.1, p.Y), p.Z)
 				end
-				for i = 1, 10 do
+				for i = 1, 12 do
 					local a, b = spot(i), spot(i + 1)
 					add("Cry", "Cylinder", rod(a, b), Vector3.new((b - a).Magnitude * 1.1, 0.11, 0.11), if ring == 2 then 0xFFFFFF else 0xFFDF6A, 1 - f * f, true)
 				end
@@ -916,7 +917,7 @@ end
 local TINT = { Raro = { 150, 190, 255 }, Epico = { 205, 160, 255 }, Lendario = { 255, 222, 130 } }
 RareActs.Puffs = {
 	Thud = smoke({ 244, 232, 210 }, 10, 9, 80, 1.9, 0.35, 3), Steam = smoke({ 255, 255, 255 }, 5, 5, 40, 1.7, 0.5, 6), Cold = smoke({ 205, 240, 255 }, 14, 11, 85, 2.3, 0.35, 1), Mist = smoke({ 225, 247, 255 }, 8, 5, 85, 2.2, 0.5, 1),
-	Snort = smoke({ 255, 255, 255 }, 6, 8, 25, 1, 0.35, 2),
+	Snort = smoke({ 255, 255, 255 }, 5, 4, 40, 0.9, 0.35, 1),
 	Smoke = smoke({ 120, 104, 100 }, 8, 7, 70, 1.6, 0.45, 5), Fire = shine({ 255, 160, 60 }, 16, 11), Dust = smoke({ 226, 196, 150 }, 6, 8, 60, 1.4, 0.45, 2),
 	Gold = shine({ 255, 214, 92 }, 10, 9), Jackpot = shine({ 255, 220, 100 }, 30, 15), Star = shine({ 170, 240, 255 }, 12, 9), Nova = shine({ 250, 190, 255 }, 28, 14),
 	OpenRaro = smoke(TINT.Raro, 8, 11, 55, 2, 0.4, 3), OpenEpico = smoke(TINT.Epico, 11, 12, 60, 2.2, 0.4, 3), OpenLendario = smoke(TINT.Lendario, 14, 14, 65, 2.5, 0.4, 3),
@@ -969,18 +970,20 @@ function RareActs.Cam(n: number, t: number, side: number?): (Vector3, Vector3, n
 	if TALL[n] then
 		go(k.Open - 0.02, k.Act - 0.05, Vector3.new(5.2, 3, -5.7), Vector3.new(0, 2.8, -0.7), 57)
 	else
-		go(k.Open - 0.02, k.Act - 0.05, Vector3.new(4.4, 2.8, -4.8), Vector3.new(0, 2.7, -0.7), 54)
+		go(k.Open - 0.02, k.Act - 0.05, Vector3.new(4.4, 2.8, -4.8), Vector3.new(0, 2.95, -0.7), 56)
 	end
-	go(k.Act - 0.1, k.Act + 0.24, view[1], view[2], view[3])
+	local late = if n == 3 then 0.12 else 0 -- (o chinelo ainda está no alto)
+	go(k.Act - 0.1 + late, k.Act + 0.24 + late / 2, view[1], view[2], view[3])
 	if n == 3 then -- depois das pisadas ela sobe com ele, sem perder as pegadas
 		go(k.Act + 0.86, k.Act + 1.25, Vector3.new(5.3, 3.1, -5.8), Vector3.new(0, 1.75, -2.3), 54)
 	elseif n == 8 then -- a bolada: abre para caber tudo
 		go(k.Act + 1.15, k.Act + 1.45, Vector3.new(6, 3.5, -6.4), Vector3.new(0, 2.7, -1), 62)
 	end
+	local back = if s < 0 then 0.8 else 0 -- do lado da mão erguida a arma fica mais perto da lente
 	if TALL[n] then
-		go(k.Fly - 0.05, k.Catch + 0.02, Vector3.new(3.2, 3.3, 0.6), Vector3.new(-0.7 * s, 5.7, -6), 60)
+		go(k.Fly - 0.05, k.Catch + 0.02, Vector3.new(3.2, 3.3, 0.6 + back), Vector3.new(-0.7 * s, 5.7, -6), 60)
 	else
-		go(k.Fly - 0.05, k.Catch + 0.02, Vector3.new(2.7, 3.5, -0.4), Vector3.new(-0.6 * s, 4.95, -6), 54)
+		go(k.Fly - 0.05, k.Catch + 0.02, Vector3.new(2.7, 3.5, -0.4 + back), Vector3.new(-0.6 * s, 5, -6), 54)
 	end
 	go(k.Catch, k.Length + 0.3, eye:Lerp(aim, 0.14), aim, lens - 3) -- chega devagar
 	local power = 0.13 * kick(t, THUD, 9) + 0.04 * kick(t, k.Open - SHAKE + JOLTS[2], 11) + 0.07 * kick(t, k.Open - SHAKE + JOLTS[3], 11) + 0.15 * kick(t, k.Open, 9) + 0.1 * kick(t, k.Catch, 10)
