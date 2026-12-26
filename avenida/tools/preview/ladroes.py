@@ -3,8 +3,9 @@
 Fotos de estudo dos três ladrões rivais (Config.RivalLook): os modelos do avenida/art/blender/Ladroes.py no corpo do povo da rua, pintados e nas poses dos
 clipes do jogo (Shared/RivalClips, por ladroes.luau), num fundo liso, pelo Cycles.
 
-    python3 avenida/tools/preview/ladroes.py <foto.png> [quem ...] [--clipe=Haul@0.2] [--tamanho=1400x800] [--amostras=24] [--giro=20] [--linhas=1] [--saco=1] [--largo=4 --meio=4.6]
+    python3 avenida/tools/preview/ladroes.py <foto.png> [quem ...] [--clipe=Haul@0.2] [--tamanho=1400x800] [--amostras=24] [--giro=20] [--linhas=1] [--com=Bag] [--largo=4 --meio=4.6]
     quem = Id[:tipo@segundo[:giro]]      o tipo é o do RivalClips (Sneak, Haul...); sem ninguém, os três
+    --com = o que vai junto, pela ficha dele: Bag (o saco no ombro), Empty (vazio), Floor (em pé no chão), Tool (o pé de cabra, com --de=PeDeCabra), Portao, Balcao
     python3 avenida/tools/preview/ladroes.py <foto.png> --pecas=SacoMaoLeve,SacoPantufa:150 [--giro=205]      os modelos soltos, pousados no chão
     python3 avenida/tools/preview/ladroes.py <tira.png> --tira=MaoLeve:Haul --quadros=8 [--giro=90]     os quadros do clipe lado a lado
 
@@ -66,7 +67,15 @@ class Palco(pedestres.Studio):
         self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=() if face == "dor" else tuple(wink))
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         for key in carry:
-            row = who.get(key)
+            bag = who.get("Bag") or {}
+            row = dict(bag.get("Empty") or {}, Model=bag.get("Model")) if key == "Empty" else who.get(key)
+            if key == "Floor" and bag.get("Floor"):  # o saco em pé no chão, do lado dele
+                x, y, z = bag["Floor"]
+                self.prop(bag["Model"], (at[0] + x * c + z * s, at[1] + y, at[2] - x * s + z * c), yaw)
+                continue
+            if key in ("Portao", "Balcao"):
+                self.scenery(key, who, at, yaw)
+                continue
             if not row or row["Model"] not in self.models:
                 continue
             limb = limb_of(row.get("Limb", "HandR") + "X")
@@ -80,6 +89,20 @@ class Palco(pedestres.Studio):
             for g in self.models[row["Model"]].groups.values():
                 if not g.get("exact"):
                     self.mesh(g["bm"], g["color"], g["material"], world)
+
+    def scenery(self, what, who, at, yaw):
+        """O portão (a grade na distância da ficha) ou o balcão, só para a foto."""
+        m, iron, wood = self.lp.Model(what, limit=9999), self.lp.rgb(122, 130, 152), self.lp.rgb(206, 150, 98)
+        if what == "Portao":
+            z = -who.get("Gate", 2) - 0.12
+            for k in range(-3, 4):
+                m.box("Grade", iron, (0.14, 6.4, 0.14), (k * 0.62, 3.2, z))
+            for y in (0.4, 6.0):
+                m.box("Grade", iron, (4.2, 0.2, 0.2), (0, y, z))
+        else:
+            m.box("Balcao", wood, (1.5, 2.8, 1.2), (-0.35, 1.4, -2.05))
+        self.models[what] = m
+        self.prop(what, at, yaw)
 
     def prop(self, name, at=(0, 0, 0), yaw=0.0, scale=1.0, hide=()):
         """Um modelo solto no chão (o canto, o monte)."""
@@ -137,7 +160,7 @@ def main(argv):
     lines = int(opts.get("linhas", 1))
     row = math.ceil(len(cast) / lines)
     tall = float(opts.get("alto", 7.2))
-    carry = [k for k in ("Bag" if "saco" in opts else "", "Tool" if "ferro" in opts else "", opts.get("prop", "")) if k]
+    carry = [k for k in opts.get("com", "").split(",") if k]  # Bag, Empty, Floor, Tool, Portao, Balcao
     for k, (p, clip, t, yaw) in enumerate(cast):
         where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall, 0)
         kind = clip.removeprefix("Lad" + IDS[p])

@@ -5585,7 +5585,11 @@ Config.HomeGuards = {
 -- Os três ladrões do jogo, que moram nas casas vagas quando o servidor está vazio. O corpo é o do povo da rua (mesmo formato do Config.PedestrianLook: as
 -- peças do Body pintadas, mais o modelo só de cada um, art/blender/Ladroes.py); o jeito de cada um se mexer é o Shared/RivalClips.
 --   Eyes   os olhos são do modelo dele (HeadOlho, HeadPupila): a Olho e a Pupila do Body ficam escondidas por baixo, ou nem são montadas
---   Bag    o saco dele, soldado na mão direita: Model, At (onde fica o nó, no boneco em pé, como as peças do modelo dele) e Turn (o giro, em graus)
+--   Wink   o olho fechado dele: peças que ficam escondidas e só aparecem quando ele leva uma (o Hit e a queda)
+--   Bag    o saco dele, soldado na mão direita (Haul e Hit): Model, At (onde fica o nó, no boneco em pé, como as peças do modelo dele) e Turn (o giro, em
+--          graus). Empty = o mesmo saco vazio, indo roubar (Jog): em que peça vai (Limb), At, Turn e o tamanho (Scale). Floor = o saco em pé no chão, do lado
+--          dele (Grab e Laugh): onde fica o nó, em studs a partir do pé dele, sem giro
+--   Tool   o pé de cabra (Pry), na mão direita: Model, At e Turn. Gate = a quantos studs da face do portão fica o meio dele
 --   Corner o canto dele no palco redondo da casa: Model, At e Yaw = onde fica o boneco (o pé, no chão do palco; 0 = de frente para a praça, -Z)
 Config.RivalLook = {
 	Body = "PedCorpo",
@@ -5594,10 +5598,14 @@ Config.RivalLook = {
 	Wear = Config.PedestrianLook.Wear,
 	People = {
 		{ -- comprido e fininho: a camisa listrada, a touca de pompom e as luvas enormes
-			Id = "MaoLeve", Name = "Mão Leve", Model = "LadMaoLeve", Scale = { 1.2, 0.8 }, Head = 0.98, Eyes = true,
+			Id = "MaoLeve", Name = "Mão Leve", Model = "LadMaoLeve", Scale = { 1.2, 0.8 }, Head = 0.98, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 238, 186, 146 }, Shirt = { 250, 242, 220 }, Pants = { 38, 62, 58 }, Socks = { 250, 242, 220 }, Gloves = { 255, 255, 252 }, Shoes = { 96, 56, 38 }, Sole = { 236, 214, 172 } },
 			Wear = { Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Socks" }, Mouth = {} },
-			Bag = { Model = "SacoMaoLeve", At = { 1.03, 1.5, 0 }, Turn = { 173, 31, 14 } },
+			Bag = {
+				Model = "SacoMaoLeve", At = { 1.03, 1.5, 0 }, Turn = { 173, 31, 14 }, Floor = { 1.3, 1.87, -0.35 },
+				Empty = { Limb = "HandR", At = { 1.03, 1.42, 0 }, Turn = { 25, 0, 0 }, Scale = 0.72 },
+			},
+			Tool = { Model = "PeDeCabra", At = { 1.03, 1.5, 0 }, Turn = { -90, 0, 0 } }, Gate = 1.8,
 			Extras = {
 				{ "HeadTouca", "Ball", { 1.45, 1.3, 1.4 }, { 0, 0.5, 0.05 }, { 34, 168, 96 } }, { "HeadPompom", "Ball", { 0.6, 0.6, 0.6 }, { 0.1, 1.3, 0.1 }, { 250, 242, 220 } },
 				{ "HeadMascara", "Block", { 1.3, 0.36, 1.25 }, { 0, 0.1, 0 }, { 30, 26, 34 } }, { "TorsoListra", "Block", { 2.04, 0.3, 1.04 }, { 0, 0.3, 0 }, { 34, 168, 96 } },
@@ -5605,10 +5613,14 @@ Config.RivalLook = {
 			},
 		},
 		{ -- baixinha e larga: o cabelão de nuvem, a máscara de gatinho e o cinto de bombinhas
-			Id = "Fumaca", Name = "Dona Fumaça", Model = "LadFumaca", Scale = { 0.76, 1.08 }, Head = 1, Eyes = true,
+			Id = "Fumaca", Name = "Dona Fumaça", Model = "LadFumaca", Scale = { 0.76, 1.08 }, Head = 1, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 142, 90, 62 }, Shirt = { 246, 232, 255 }, Pants = { 62, 34, 98 }, Boots = { 40, 26, 58 }, Sole = { 255, 92, 190 } },
 			Wear = { Shin = { "Canela", "Boots" }, Foot = { "Tenis", "Boots", "Sola", "Sole" }, Mouth = {} },
-			Bag = { Model = "SacoFumaca", At = { 1, 1.65, 0 }, Turn = { 146, 55, 39 } },
+			Bag = {
+				Model = "SacoFumaca", At = { 1, 1.65, 0 }, Turn = { 146, 55, 39 }, Floor = { 1.25, 1.57, -0.3 },
+				Empty = { Limb = "HandR", At = { 1, 1.65, 0 }, Turn = { 0, 0, 0 }, Scale = 0.6 },
+			},
+			Tool = { Model = "PeDeCabra", At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Gate = 2.2,
 			Extras = {
 				{ "HeadCabelo", "Ball", { 3, 2.6, 2.3 }, { 0, 0.75, 0.45 }, { 132, 62, 236 } }, { "HeadMascara", "Block", { 1.3, 0.36, 1.25 }, { 0, 0.1, 0 }, { 30, 20, 40 } },
 				{ "TorsoListra", "Block", { 2.04, 0.3, 1.04 }, { 0, 0.3, 0 }, { 132, 62, 236 } }, { "HipCinto", "Block", { 2.1, 0.3, 1.1 }, { 0, 0.05, 0 }, { 255, 200, 66 } },
@@ -5616,12 +5628,16 @@ Config.RivalLook = {
 			},
 		},
 		{ -- o barrigão: roupão aberto, samba-canção de coração, gorro de dormir e as pantufas de coelho
-			Id = "Pantufa", Name = "Beto Pantufa", Model = "LadPantufa", Scale = { 0.97, 1.2 }, Head = 1.02, Eyes = true,
+			Id = "Pantufa", Name = "Beto Pantufa", Model = "LadPantufa", Scale = { 0.97, 1.2 }, Head = 1.02, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 246, 188, 158 }, Shirt = { 250, 248, 240 }, Robe = { 255, 122, 28 }, Pants = { 250, 250, 255 }, Shoes = { 255, 170, 200 }, Sole = { 255, 246, 250 } },
 			Wear = {
 				Torso = { "Barriga", "Skin" }, Arm = { "Manga", "Robe" }, Fore = { "Antebraco", "Robe" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Mouth = {},
 			},
-			Bag = { Model = "SacoPantufa", At = { 1, 1.65, 0 }, Turn = { 158, 14, 8 } },
+			Bag = {
+				Model = "SacoPantufa", At = { 1, 1.65, 0 }, Turn = { 158, 14, 8 }, Floor = { 1.5, 2.52, -0.35 },
+				Empty = { Limb = "Hip", At = { 0.96, 2.06, 0.16 }, Turn = { 0, 76, 0 }, Scale = 0.44 },
+			},
+			Tool = { Model = "PeDeCabra", At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Gate = 3.25,
 			Extras = {
 				{ "HeadGorro", "Ball", { 1.4, 1, 1.4 }, { 0, 0.5, 0.05 }, { 255, 128, 32 } }, { "HeadPonta", "Block", { 0.9, 0.4, 0.4 }, { 0.8, 0.6, 0.1 }, { 255, 128, 32 }, { 0, 0, -35 } },
 				{ "TorsoBarriga", "Ball", { 1.9, 1.7, 1.7 }, { 0, -0.35, -0.45 }, { 250, 248, 240 } }, { "HeadBigode", "Block", { 0.9, 0.2, 0.25 }, { 0, -0.2, -0.62 }, { 96, 56, 36 } },
