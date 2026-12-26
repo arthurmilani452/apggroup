@@ -62,6 +62,8 @@ def pai(nome, rotulo):
         return None
     if rotulo == "Solto":
         return PONTOS[nome]["solto"][0]
+    if rotulo == "Aro":  # a auréola e o anel das feras (Feras.py)
+        return PONTOS[nome]["aro"][0]
     if rotulo[:-1] in ("Boca", "Olhos"):  # as cabeças dos lados do Três Cabeças
         return "Cabeca" + rotulo[-1]
     return "Cabeca" if rotulo.startswith(("Boca", "Olho", "Orelha")) else "Corpo"
@@ -194,10 +196,11 @@ def na_bola(c, h, x, y, fora=0.0):
 
 
 def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=0.02, olhar=(0.0, 0.0), menina=0.64, pupila=0.62, cilio=TINTA, linha=(-9, 1), seg=14, leve=False,
-         branco=BRANCO, brilho=((-0.36, 0.42, 0.34), (0.34, -0.36, 0.17)), junto=None):
+         branco=BRANCO, brilho=((-0.36, 0.42, 0.34), (0.34, -0.36, 0.17)), junto=None, aceso="", fenda=(1.0, 1.0), luz=BRANCO):
     """Um olho no ponto (x, y) da cara, de meia largura w e meia altura alto: a bola, a íris, a pupila e os dois brilhos (rótulo `cabeca`) e a pálpebra
     fechada (`label`), com o pivô no meio da bola. `linha`: onde a linha do sono passa (graus, no canto e no meio): em arco, um sorriso de olho fechado
-    que some por baixo da testa quando ele abre. leve: menos pontos (2: ainda menos). `junto`: o x do pivô quando os dois olhos fecham numa peça só (as cabeças dos lados do nível 5)."""
+    que some por baixo da testa quando ele abre. leve: menos pontos (2: ainda menos). `junto`: o x do pivô quando os dois olhos fecham numa peça só (as cabeças dos lados do nível 5).
+    aceso: o material da íris ("Neon" nas feras). fenda: a pupila mais fina ou mais alta. luz: a cor dos dois brilhos."""
     r, hx = alto / math.sin(math.radians(ang)), w / math.sin(math.radians(ang))
     h = (hx, r, r)
     rim = [frente(tree, x + w * 0.9 * math.cos(a), y + alto * 0.9 * math.sin(a)) for a in (math.pi * i / 4 for i in range(8))]
@@ -235,11 +238,11 @@ def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=
     up = Vector((0, 1, 0))
     lado = up.cross(-d).normalized()
     alvo = (d + lado * math.sin(math.radians(olhar[0])) + up * math.sin(math.radians(olhar[1]))).normalized()
-    calota(q, cabeca, iris, c, h, alvo, ang * menina, 0.012, seg=10 if leve == 2 else 12, voltas_=1)
-    calota(q, cabeca, TINTA, c, h, alvo, ang * menina * pupila, 0.02, seg=8 if leve == 2 else 10, voltas_=1)
+    calota(q, cabeca, iris, c, h, alvo, ang * menina, 0.012, seg=10 if leve == 2 else 12, voltas_=1, material=aceso)
+    calota(q, cabeca, TINTA, c, h, alvo, ang * menina * pupila, 0.02, seg=8 if leve == 2 else 10, voltas_=1, oval=fenda)
     for u, v, rr in brilho:
         t = (alvo + lado * -math.sin(math.radians(ang * menina)) * u + up * math.sin(math.radians(ang * menina)) * v).normalized()
-        calota(q, cabeca, BRANCO, c, h, t, ang * menina * rr, 0.03, seg=6, voltas_=1)
+        calota(q, cabeca, luz, c, h, t, ang * menina * rr, 0.03, seg=6, voltas_=1)
     if junto is None:
         m.junta(label, c, (1, 0, 0))
     elif label not in JUNTAS[m.name]:
