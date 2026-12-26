@@ -6,7 +6,8 @@
 	saída:   [ { "clip", "t", "parts": { peça: [x, y, z, r00..r22] } } ]  com a raiz (HumanoidRootPart) na origem
 	também: { "cloud": 16 } -> { "balls": as bolas do EscapeFxRules.Cloud }, e { "sewer": 0.5 } -> { "part", "u", "dark", "rings", "dive": [atrás, altura, mira] } da cena
 	do bueiro (CutRules, com os números do Config.Cutscenes.Sewer), e { "base": { junta: [x, y, z em graus] }, "clip": "Carry", "t": 0.2 }: a pose
-	dada, com o clipe (opcional) por cima, como o BodyAnim faz com a corrida do Roblox (a cena de abertura, abertura.py)
+	dada, com o clipe (opcional) por cima, como o BodyAnim faz com a corrida do Roblox (a cena de abertura, abertura.py). "scale": [altura, largura,
+	profundidade] = um corpo de outro tamanho (os seguranças da casa, guardas.py)
 ]]
 
 local fs = require("@lune/fs")
@@ -54,7 +55,11 @@ local function pose(v: { number }): CF
 	return mul(mul(rx, ry), rz)
 end
 
-local function solve(angles: { [string]: { number } }): { [string]: CF }
+local function solve(angles: { [string]: { number } }, scale: { number }?): { [string]: CF }
+	local tall, wide, deep = 1, 1, 1
+	if scale then
+		tall, wide, deep = scale[1], scale[2], scale[3]
+	end
 	local parts: { [string]: CF } = { HumanoidRootPart = at(0, 0, 0) }
 	local left: { [string]: any } = table.clone(rig.joints)
 	while next(left) do
@@ -63,11 +68,11 @@ local function solve(angles: { [string]: { number } }): { [string]: CF }
 			local base = parts[j[1]]
 			if base then
 				local c0, c1 = j[3], j[4]
-				local cf = mul(base, at(c0[1], c0[2], c0[3]))
+				local cf = mul(base, at(c0[1] * wide, c0[2] * tall, c0[3] * deep))
 				if angles[name] then
 					cf = mul(cf, pose(angles[name]))
 				end
-				parts[j[2]] = mul(cf, at(-c1[1], -c1[2], -c1[3]))
+				parts[j[2]] = mul(cf, at(-c1[1] * wide, -c1[2] * tall, -c1[3] * deep))
 				left[name] = nil
 				moved = true
 				break
@@ -110,7 +115,7 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 				angles[joint] = v
 			end
 		end
-		table.insert(out, { parts = solve(angles) } :: any)
+		table.insert(out, { parts = solve(angles, ask.scale) } :: any)
 		continue
 	end
 	local clip = BodyClips.Get(ask.clip) or error("clipe que não existe: " .. tostring(ask.clip))

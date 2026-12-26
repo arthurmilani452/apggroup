@@ -35,26 +35,37 @@ local function spot(t: number): Vector3
 	local door, x, z = TossActs.Door, T.To[1], T.To[2]
 	if t < HIT then
 		local u = ramp(t, 0, HIT)
-		return Vector3.new(door[1] + (x - door[1]) * u, door[2] + (1.1 - door[2]) * u + 4 * T.High * u * (1 - u), door[3] + (z - 2.4 - door[3]) * u)
+		local g = 2 * u * u / (1 + u) -- sai rente ao chão da varanda (o telhadinho dela vai até Z 3,4) e só depois sobe
+		return Vector3.new(door[1] + (x - door[1]) * u, door[2] + (1.1 - door[2]) * u + 4 * T.High * g * (1 - g), door[3] + (z - 2.4 - door[3]) * u)
 	end
 	local u = ramp(t, HIT, T.Fly)
 	return Vector3.new(x, 1.1 + 4 * 1.9 * u * (1 - u), z - 2.4 + 2.4 * u)
 end
 
+-- no chão, de barriga para cima: braços e pernas abertos
+local FLAT = {
+	RightShoulder = { 8, 0, 74 }, LeftShoulder = { 8, 0, -66 }, RightElbow = { 22, 0, 0 }, LeftElbow = { 8, 0, 0 }, RightHip = { 4, 0, 20 }, LeftHip = { 34, 0, -14 }, LeftKnee = { -62, 0, 0 },
+	RightKnee = { -4, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { 6, 14, 0 },
+}
+
 function TossActs.Body(t: number): (CFrame, { [string]: { number } }, number)
 	local at = spot(math.clamp(t, 0, T.Fly))
 	local fly, hop = ramp(t, 0, HIT), smooth(ramp(t, HIT, T.Fly))
-	-- de frente para a rua, dando cambalhotas; no quique, vira de barriga para cima
-	local turn = CFrame.Angles(0, math.pi, 0) * CFrame.Angles(-math.rad(30 + (360 * TURNS - 30) * fly), 0, 0) * CFrame.Angles(0, math.pi * hop, 0)
+	-- de frente para a rua, dando cambalhotas; no quique, vira de barriga para cima e atravessado na calçada
+	local turn = CFrame.Angles(0, math.pi - math.pi / 2 * hop, 0) * CFrame.Angles(-math.rad(30 + (360 * TURNS - 30) * fly), 0, 0) * CFrame.Angles(0, math.pi * hop, 0)
 	local s, c = math.sin(t * 24), math.cos(t * 24)
 	local loose = 1 - smooth(ramp(t, T.Fly - 0.1, T.Fly + 0.2))
-	local pose = {
-		Waist = { 12 * s * loose, 0, 0 }, Neck = { 16 * c * loose, 0, 8 * s * loose },
-		RightShoulder = { (118 + 46 * s) * loose, 0, 20 + 26 * loose }, LeftShoulder = { (118 - 46 * s) * loose, 0, -20 - 26 * loose },
-		RightElbow = { (24 + 20 * c) * loose, 0, 0 }, LeftElbow = { (24 - 20 * c) * loose, 0, 0 },
-		RightHip = { (34 + 50 * c) * loose, 0, 8 }, LeftHip = { (34 - 50 * c) * loose, 0, -8 }, RightKnee = { -(46 + 34 * s) * loose, 0, 0 }, LeftKnee = { -(46 - 34 * s) * loose, 0, 0 },
+	local pose: { [string]: { number } } = {
+		Waist = { 12 * s, 0, 0 }, Neck = { 16 * c, 0, 8 * s },
+		RightShoulder = { 118 + 46 * s, 0, 46 }, LeftShoulder = { 118 - 46 * s, 0, -46 }, RightElbow = { 24 + 20 * c, 0, 0 }, LeftElbow = { 24 - 20 * c, 0, 0 },
+		RightHip = { 34 + 50 * c, 0, 8 }, LeftHip = { 34 - 50 * c, 0, -8 }, RightKnee = { -(46 + 34 * s), 0, 0 }, LeftKnee = { -(46 - 34 * s), 0, 0 },
 	}
-	return CFrame.new(at) * turn, pose, 1 - smooth(ramp(t, T.Fly + 0.35, TossActs.Length - 0.1))
+	for joint, v in pose do
+		for i = 1, 3 do
+			v[i] = v[i] * loose + FLAT[joint][i] * (1 - loose)
+		end
+	end
+	return CFrame.new(at) * turn, pose, 1 - smooth(ramp(t, T.Fly + 0.55, TossActs.Length - 0.05))
 end
 
 -- tall = a altura do segurança (studs)
@@ -69,13 +80,16 @@ end
 
 function TossActs.Cam(t: number): (Vector3, Vector3, number)
 	local body = spot(math.clamp(t, 0, T.Fly))
-	local follow = smooth(ramp(t, 0.08, 0.45))
-	local down = smooth(ramp(t, HIT - 0.12, T.Fly + 0.3))
+	local follow = smooth(ramp(t, 0.05, 0.3))
+	local down = smooth(ramp(t, HIT * 0.62, T.Fly + 0.3))
 	local x, z = T.To[1], T.To[2]
-	local eye = Vector3.new(x + 9, 15.5, z + 9.5):Lerp(Vector3.new(x + 5.4, 3, z + 7.4), down)
-	local look = Vector3.new(0, 4.4, -2):Lerp(body, follow):Lerp(Vector3.new(x, 1.5, z), down)
-	local shake = if t >= HIT then 0.5 * math.exp(-8 * (t - HIT)) else 0
-	return eye + Vector3.new(shake * math.sin(t * 83), shake * math.sin(t * 97), 0), look, 25 + 33 * follow - 6 * down
+	-- da rua, por cima do muro: a porta escancarando; ele vem crescendo na direção da câmera, que desce junto. No fim, ele no chão e a porta lá atrás
+	local eye = Vector3.new(x + 8, 15.5, z + 9.5):Lerp(Vector3.new(x + 2.8, 4.6, z + 9), down)
+	local look = Vector3.new(0, 4.4, -2):Lerp(body, follow):Lerp(Vector3.new(x + 0.4, 1.9, z - 0.6), smooth(ramp(t, HIT, T.Fly + 0.35)))
+	local shake = if t >= HIT then 0.45 * math.exp(-8 * (t - HIT)) else 0
+	-- a lente aperta quando ele está longe e abre quando chega perto: ele ocupa sempre o mesmo tanto da tela
+	local lens = math.clamp(math.deg(2 * math.atan(6.4 / math.max(1, (body - eye).Magnitude))), 19, 50)
+	return eye + Vector3.new(shake * math.sin(t * 83), shake * math.sin(t * 97), 0), look, 25 + (lens - 25) * follow
 end
 
 return TossActs

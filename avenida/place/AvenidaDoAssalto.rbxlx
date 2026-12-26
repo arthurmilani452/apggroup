@@ -1227,6 +1227,16 @@ local AssetIds: { [string]: string } = {
 	calcadao_ondas = "rbxassetid://132108186135131",
 	calma = "rbxassetid://131179011423032",
 	caminhao = "rbxassetid://116883705652909",
+	cao_1 = "",
+	cao_2 = "",
+	cao_3 = "",
+	cao_4 = "",
+	cao_5 = "",
+	cao_bronca = "",
+	cao_coracao = "",
+	cao_osso = "",
+	cao_pata = "",
+	cao_zzz = "",
 	capa_carregando = "rbxassetid://119110563811135",
 	cara_1 = "rbxassetid://140483533805375",
 	cara_2 = "rbxassetid://137945353971999",
@@ -1370,6 +1380,11 @@ local AssetIds: { [string]: string } = {
 	reflexo_neon = "rbxassetid://107768860038640",
 	relojoaria = "rbxassetid://89201234311630",
 	robo = "rbxassetid://94111217351162",
+	seg_1 = "",
+	seg_2 = "",
+	seg_3 = "",
+	seg_4 = "",
+	seg_5 = "",
 	setas = "rbxassetid://138113748787263",
 	sirene = "rbxassetid://125209272413100",
 	skate = "rbxassetid://93451463671223",
@@ -7027,6 +7042,79 @@ Config.GuardLook = {
 		},
 	},
 }
+-- OS CINCO SEGURANÇAS DA CASA (os níveis 1 a 5; quem os põe no salão e os faz trabalhar é o servidor): o corpo e a roupa de cada um, para o
+-- GuardBody.Build(nome, "CasaZe", n). As peças são do avenida/art/blender/GuardasCasa.py; enquanto o ID de uma é 0 no Config.Models, o GuardBody põe no
+-- lugar dela a versão simples, de bolas e cilindros, e o boneco continua sendo ele.
+-- Os membros que faltavam no R15 (o tamanho em que as peças foram desenhadas):
+Config.GuardLook.R15.LowerTorso = { 2, 0.4, 1 }
+Config.GuardLook.R15.RightUpperArm, Config.GuardLook.R15.LeftUpperArm = { 1, 1.24, 1 }, { 1, 1.24, 1 }
+Config.GuardLook.R15.RightLowerArm, Config.GuardLook.R15.LeftLowerArm = { 1, 1.12, 1 }, { 1, 1.12, 1 }
+Config.GuardLook.R15.LeftHand = { 1, 0.3, 1 }
+Config.GuardLook.R15.RightFoot, Config.GuardLook.R15.LeftFoot = { 1, 0.3, 1 }, { 1, 0.3, 1 }
+-- As peças. Both = a mesma peça serve no braço ou no pé esquerdo: "Turn" entra lá com meia volta (o lado de fora continua para fora), "Same" entra igual.
+-- Face = traz a cara desenhada: a cara lisa do Roblox some por baixo dela
+for name, row in {
+	-- Seu Zé, o porteiro dorminhoco
+	QuepeZe = { Part = "Head", Offset = { 0, 0.6, 0 }, Rot = { 0, 0, 0 } },
+	BigodeZe = { Part = "Head", Offset = { 0, 0, -0.6 }, Rot = { 0, 0, 0 }, Face = true },
+	BarrigaZe = { Part = "UpperTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } }, -- a barriga, com a camisa, a gravata e o radinho de pilha
+	ChavesZe = { Part = "LowerTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	LanternaZe = { Part = "RightHand", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	-- Dona Neide, a vovó do chinelo
+	CabeloNeide = { Part = "Head", Offset = { 0, 0.6, 0 }, Rot = { 0, 0, 0 }, Face = true },
+	VestidoNeide = { Part = "UpperTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	MangaNeide = { Part = "RightUpperArm", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Both = "Turn" },
+	SaiaNeide = { Part = "LowerTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	PantufaNeide = { Part = "RightFoot", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Both = "Same" },
+	ChineloNeide = { Part = "RightHand", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	-- Tonhão, o da porta da balada (os óculos e o ponto são os do agente da Joalheria)
+	TernoTonhao = { Part = "UpperTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	MangaTonhao = { Part = "RightUpperArm", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Both = "Turn" },
+	BarbaTonhao = { Part = "Head", Offset = { 0, 0, -0.6 }, Rot = { 0, 0, 0 }, Face = true },
+	-- El Trovão, o lutador mascarado
+	MascaraTrovao = { Part = "Head", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Face = true },
+	CapaTrovao = { Part = "UpperTorso", Offset = { 0, 0.8, 0 }, Rot = { 0, 0, 0 } },
+	CinturaoTrovao = { Part = "LowerTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	MunhequeiraTrovao = { Part = "RightLowerArm", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Both = "Turn" },
+	-- Cavaleiro Dourado
+	ElmoOuro = { Part = "Head", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Face = true },
+	PeitoralOuro = { Part = "UpperTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	OmbreiraOuro = { Part = "RightUpperArm", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Both = "Turn" },
+	SaioteOuro = { Part = "LowerTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	MartelaoOuro = { Part = "RightHand", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	EscudoOuro = { Part = "LeftLowerArm", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+} do
+	Config.GuardLook.Gear[name] = row
+end
+-- Os corpos. Cada um é sempre a mesma pessoa: Skin = o tom de pele dele (o mesmo da peça que faz a cara), em vez do sorteado pelo número. Scale = altura, largura e
+-- profundidade; Head = o tamanho da cabeça; Shoes = a cor do pé; Hips = a do quadril; Boots = a da canela; BareArms = braço inteiro de fora
+Config.GuardLook.Kinds.CasaZe = { -- baixinho e barrigudo
+	Outfit = "House", Skin = { 217, 160, 116 }, Shirt = { 140, 196, 242 }, Pants = { 51, 68, 127 }, Shoes = { 58, 42, 34 }, ShortSleeves = true,
+	Scale = { 0.86, 1.08, 1.12 }, Head = 1.06,
+	Gear = { "QuepeZe", "BigodeZe", "BarrigaZe", "ChavesZe", "LanternaZe" },
+}
+Config.GuardLook.Kinds.CasaNeide = { -- pequenina; o short por baixo da saia é o Pants
+	Outfit = "House", Skin = { 255, 214, 180 }, Shirt = { 240, 82, 126 }, Pants = { 201, 53, 98 }, Hips = { 240, 82, 126 }, Shoes = { 182, 156, 255 }, BareArms = true, Shorts = true,
+	Scale = { 0.76, 0.84, 0.92 }, Head = 1.04,
+	Gear = { "CabeloNeide", "VestidoNeide", "MangaNeide", "SaiaNeide", "PantufaNeide", "ChineloNeide" },
+}
+Config.GuardLook.Kinds.CasaTonhao = { -- um armário
+	Outfit = "House", Skin = { 201, 138, 94 }, Shirt = { 46, 45, 66 }, Pants = { 46, 45, 66 }, Shoes = { 23, 22, 31 },
+	Scale = { 1.28, 1.34, 1.26 }, Head = 0.94,
+	Gear = { "TernoTonhao", "MangaTonhao", "BarbaTonhao", "Oculos", "Ponto" },
+}
+Config.GuardLook.Kinds.CasaTrovao = { -- largo
+	Outfit = "House", Skin = { 169, 104, 63 }, Shirt = { 169, 104, 63 }, Pants = { 37, 99, 255 }, Shoes = { 255, 217, 31 }, Boots = { 255, 217, 31 }, BareArms = true,
+	Scale = { 1.04, 1.26, 1.18 }, Head = 1.02,
+	Gear = { "MascaraTrovao", "CapaTrovao", "CinturaoTrovao", "MunhequeiraTrovao" },
+}
+Config.GuardLook.Kinds.CasaCavaleiro = { -- alto
+	Outfit = "House", Skin = { 234, 184, 146 }, Shirt = { 78, 31, 163 }, Pants = { 78, 31, 163 }, Shoes = { 214, 138, 28 }, Boots = { 255, 197, 61 }, Gloves = { 214, 138, 28 },
+	Scale = { 1.2, 1.1, 1.12 }, Head = 1.06,
+	Gear = { "ElmoOuro", "PeitoralOuro", "OmbreiraOuro", "SaioteOuro", "MartelaoOuro", "EscudoOuro" },
+}
+-- (fim dos seguranças da casa)
+
 Config.Cameras = {
 	SeeTime = 2, -- 2 s na mira chama reforço
 	MaxExtra = 2, -- máx. 2 extras vivos por loja
@@ -8779,11 +8867,14 @@ Config.Models = {
 	BandeiraQuadrilha = 131451646552168,
 	Bandeirinhas = 126340941588130,
 	BaraoToucinho = 104856836750114,
+	BarbaTonhao = 0,
 	BarcoPesca = 95426671586273,
 	BarracaLanche = 89294591631849,
+	BarrigaZe = 0,
 	BaseInflavel = 115296101652677,
 	BecoArcade = 109245334909411,
 	BengalaDoce = 92414920065004,
+	BigodeZe = 0,
 	Boia = 119226248298340,
 	BoiaPato = 117066891808581,
 	BolaMato = 89300045348985,
@@ -8791,6 +8882,7 @@ Config.Models = {
 	BombaFumaca = 84138354911833,
 	BonecoNeve = 103414555252265,
 	BuracoPe = 77886700133029,
+	CabeloNeide = 0,
 	CabineAbacaxi = 82060375094038,
 	CabineCaju = 132950355541599,
 	CabineCoco = 137084332799532,
@@ -8818,6 +8910,7 @@ Config.Models = {
 	CaoMarombeiro = 0,
 	CaoSalsicha = 0,
 	CaoTresCabecas = 0,
+	CapaTrovao = 0,
 	Capacete = 110788501964999,
 	CapivaraJuiza = 116381669170201,
 	CarameloCapuz = 109937988741428,
@@ -8856,6 +8949,12 @@ Config.Models = {
 	CasinhaBairro1 = 79579013191146,
 	CasinhaBairro2 = 116756912714367,
 	CasinhaBairro3 = 106001447284729,
+	CasinhaCao0 = 0,
+	CasinhaCao1 = 0,
+	CasinhaCao2 = 0,
+	CasinhaCao3 = 0,
+	CasinhaCao4 = 0,
+	CasinhaCao5 = 0,
 	Cassetete = 125506289070411,
 	CasteloAreia = 74551089417493,
 	Cavalete = 100046149108516,
@@ -8869,8 +8968,11 @@ Config.Models = {
 	Chafariz = 71742809602963,
 	ChapeuChef = 80614387704395,
 	ChaveDelegacia = 127924166054813,
+	ChavesZe = 0,
 	Chinelo = 105293706890504,
+	ChineloNeide = 0,
 	ChineloPerdido = 132528007929520,
+	CinturaoTrovao = 0,
 	CoberturaPosto = 89349889825753,
 	CofraoFuradeira = 113472100597386,
 	CofraoMontanha = 93334093588111,
@@ -8917,7 +9019,9 @@ Config.Models = {
 	DiscoNascer = 97695206098201,
 	Distintivo = 88950260781278,
 	DoutorTatu = 127215292144508,
+	ElmoOuro = 0,
 	Escada = 81925181507601,
+	EscudoOuro = 0,
 	Estante = 71689420373786,
 	EstanteBrinquedos = 81011224543869,
 	EstatuaMascote = 112094876459089,
@@ -9027,6 +9131,7 @@ Config.Models = {
 	JanelaLateral = 115291857152022,
 	LadraoNoel = 75330069942424,
 	Lancha = 84428653413556,
+	LanternaZe = 0,
 	LetreiroEletronicos = 118049882447814,
 	LetreiroJoalheria = 107807709868615,
 	LetreiroNeon = 109376867981614,
@@ -9054,6 +9159,8 @@ Config.Models = {
 	MalaLendaria = 82319131986209,
 	MalaRara = 117949662304718,
 	Malote = 106617581517663,
+	MangaNeide = 0,
+	MangaTonhao = 0,
 	Mansao = 104052089547672,
 	MapaLinhas = 134628143164677,
 	Maquina1 = 86325634004076,
@@ -9073,7 +9180,9 @@ Config.Models = {
 	Maquina9 = 133851399412389,
 	MaquinaGarra = 131027379545929,
 	MarcaCarimbo = 117015745679656,
+	MartelaoOuro = 0,
 	MascaraPenas = 123815706342345,
+	MascaraTrovao = 0,
 	MedalhaBronze = 102799880627093,
 	MedalhaOuro = 89745448343192,
 	MedalhaPrata = 87265423603372,
@@ -9095,6 +9204,7 @@ Config.Models = {
 	MontanhaPedra3 = 121158039539163,
 	MonteTerra = 95095132654935,
 	Morro = 113660558595709,
+	MunhequeiraTrovao = 0,
 	MuroDeserto = 128434683468965,
 	MuseuPredio = 125734409253572,
 	MuseuReliquia = 98741350572712,
@@ -9109,6 +9219,7 @@ Config.Models = {
 	NotaChao = 72657330909988,
 	Obelisco = 108188894877586,
 	Oculos = 79206441906222,
+	OmbreiraOuro = 0,
 	OnibusSucata = 96231443600349,
 	Operario = 111638520973929,
 	Orelhao = 75159246386032,
@@ -9126,6 +9237,7 @@ Config.Models = {
 	PalmeiraImperial = 117403570490872,
 	PanoCalca = 0,
 	PanoMagico = 108242193565275,
+	PantufaNeide = 0,
 	PaoFrances = 71578783345851,
 	Parquinho = 133179554550299,
 	Passarela = 94394060856505,
@@ -9155,6 +9267,7 @@ Config.Models = {
 	Pedra3 = 136713721353190,
 	PedraDeserto1 = 135240798986095,
 	PedraDeserto2 = 73634666815732,
+	PeitoralOuro = 0,
 	Peixe = 77561295045102,
 	PeluciaGarra = 123436595599641,
 	PeruaCorrida = 116435297527552,
@@ -9216,6 +9329,7 @@ Config.Models = {
 	PredioObra5 = 131440487530346,
 	Quepe = 79380880224621,
 	QuepePerdido = 84452391203576,
+	QuepeZe = 0,
 	Quintal = 132622799209487,
 	Quintal2 = 133988518107815,
 	QuiosquePraia = 103834246216121,
@@ -9259,6 +9373,8 @@ Config.Models = {
 	RuaTrinca3 = 117291179921804,
 	SacoAreia = 123652645904783,
 	SacoRasgado = 88045745315889,
+	SaiaNeide = 0,
+	SaioteOuro = 0,
 	SalaArcade = 122119719277509,
 	SalaBrinquedos = 90736049896712,
 	SalaPadaria = 79467577942271,
@@ -9294,6 +9410,7 @@ Config.Models = {
 	TelhadoRelojoaria = 109834760863202,
 	TelhadoSorveteria = 101626841535531,
 	TenisOuro = 89096815433148,
+	TernoTonhao = 0,
 	ToalhaPraia = 115396891446261,
 	Toco = 85383058833785,
 	TopiariaBola = 71783475626387,
@@ -9347,6 +9464,7 @@ Config.Models = {
 	VelaGarrafa = 92865915353068,
 	Veleiro = 137654462642565,
 	Ventosa = 135736112844143,
+	VestidoNeide = 0,
 	Viatura = 108796154512369,
 	VitrinePaes = 105055779953515,
 	VivoArcade = 108272705350591,
@@ -20791,6 +20909,23 @@ local function wave(t: number, loop: number, times: number, shift: number?): num
 	return math.sin((t / loop * times + (shift or 0)) * TAU)
 end
 
+-- os giros dos braços saíram de uma conta de alcance (a mão no ponto certo, o cotovelo para fora do tronco), no tamanho de cada um
+type Arm = { number } -- ombro x, y, z; cotovelo x
+
+local function mix(a: Arm, b: Arm, u: number): Arm
+	local out = {}
+	for i = 1, 4 do
+		out[i] = a[i] + (b[i] - a[i]) * u
+	end
+	return out
+end
+
+local function arms(pose: Pose, right: Arm, left: Arm): Pose
+	pose.RightShoulder, pose.RightElbow = { right[1], right[2], right[3] }, { right[4], 0, 0 }
+	pose.LeftShoulder, pose.LeftElbow = { left[1], left[2], left[3] }, { left[4], 0, 0 }
+	return pose
+end
+
 local idles: { [string]: (number) -> Pose } = {}
 
 -- o porteiro dorminhoco: de pé, o queixo no peito, balança; de vez em quando a cabeça cai e ele quase acorda
@@ -20798,27 +20933,23 @@ idles.CasaZe = function(t)
 	local loop = KeeperActs.Loop.CasaZe
 	local breath, sway = wave(t, loop, 2), wave(t, loop, 1)
 	local nod = hill(t, 3.5, 3.66, 3.72, 4.3) -- o tranco
-	return {
+	return arms({
 		Root = { -3 + 1.2 * breath, 0, 2.6 * sway, 0, -0.03, 0 },
 		Waist = { -8 - 2 * breath - 5 * nod, 0, 1.6 * sway }, Neck = { -34 + 3 * breath + 26 * nod, 5 * sway, 9 * sway },
-		RightShoulder = { 10 + 2 * breath, 0, 5 }, LeftShoulder = { 8 + 2 * breath, 0, -5 }, RightElbow = { 12, 0, 0 }, LeftElbow = { 9, 0, 0 },
 		RightHip = { 3, 0, 5 }, LeftHip = { 3, 0, -5 }, RightKnee = { -7, 0, 0 }, LeftKnee = { -7, 0, 0 },
-	}
+	}, { 10 + 2 * breath, 0, 4, 12 }, { 8 + 2 * breath, 0, -4, 9 })
 end
 
--- a vovó: o chinelo batendo na outra mão, olhando para a porta de cara feia
+-- a vovó: o chinelo no alto e, de repente, na outra mão; olha para a porta de cara feia
 idles.CasaNeide = function(t)
 	local slap = 0
 	for _, beat in KeeperActs.Beats.CasaNeide do
-		slap = math.max(slap, hill(t, beat[1] - 0.3, beat[1] - 0.12, beat[1] - 0.1, beat[1]))
+		slap = math.max(slap, hill(t, beat[1] - 0.1, beat[1], beat[1] + 0.06, beat[1] + 0.32))
 	end
-	local shake = wave(t, 2.4, 2) * hill(t, 1.7, 1.85, 2.1, 2.35) -- não, não e não
-	return {
-		Root = { 0, 0, 0, 0, 0, 0 }, Waist = { -6, 0, 0 }, Neck = { -4, 15 * shake, 0 },
-		RightShoulder = { 34 + 30 * slap, 0, 14 - 6 * slap }, RightElbow = { 78 + 22 * slap, 0, 0 }, RightWrist = { -10 + 22 * slap, 0, 0 },
-		LeftShoulder = { 36, 0, 14 }, LeftElbow = { 74, 0, 0 }, LeftWrist = { 8, 0, 0 },
-		RightHip = { 0, 0, 6 }, LeftHip = { 0, 0, -6 },
-	}
+	local shake = wave(t, 2.4, 6) * hill(t, 1.8, 1.9, 2.1, 2.3) -- não, não e não
+	return arms({
+		Root = { 0, 0, 0, 0, 0, 0 }, Waist = { -6 - 2 * slap, 0, 0 }, Neck = { -4 - 3 * slap, 14 * shake, 0 }, RightHip = { 0, 0, 6 }, LeftHip = { 0, 0, -6 },
+	}, mix({ 39, 42, -1, 101 }, { 53, 38, -38, 54 }, slap), { 41 - 3 * slap, -18, 45, 34 })
 end
 
 -- o segurança de balada: mão sobre mão na frente do corpo; olha para um lado, para o outro, e estala o pescoço
@@ -20826,34 +20957,30 @@ idles.CasaTonhao = function(t)
 	local breath = wave(t, 6, 2)
 	local look = hill(t, 0.6, 1, 1.9, 2.3) - hill(t, 2.5, 2.9, 3.7, 4.1)
 	local crack = hill(t, 4.6, 4.75, 5, 5.15) - hill(t, 5.15, 5.3, 5.5, 5.75)
-	return {
-		Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 3 + 1.4 * breath, 6 * look, 0 }, Neck = { 0, 34 * look, 20 * crack },
-		RightShoulder = { 32, 0, 13 }, RightElbow = { 52 + 2 * breath, 0, 0 }, LeftShoulder = { 32, 0, -13 }, LeftElbow = { 52 + 2 * breath, 0, 0 },
-		RightHip = { 0, 0, 9 }, LeftHip = { 0, 0, -9 },
-	}
+	return arms({
+		Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 3 + 1.4 * breath, 6 * look, 0 }, Neck = { 0, 34 * look, 20 * crack }, RightHip = { 0, 0, 9 }, LeftHip = { 0, 0, -9 },
+	}, { 26 + breath, 39, -30, 45 }, { 22 + breath, -46, 27, 56 })
 end
 
--- o lutador: guarda fechada, pulinhos de um pé para o outro
+local JAB: Arm = { 132, 50, -55, 0 } -- o soco esticado
+
+-- o lutador: guarda fechada, pulinhos de um pé para o outro, um soco no ar por volta
 idles.CasaTrovao = function(t)
-	local hop = math.abs(wave(t, 1.6, 1))
-	local side = wave(t, 1.6, 1)
-	local jab = hill(t, 0.95, 1.09, 1.11, 1.29)
-	return {
-		Root = { -5, 9 * side, 0, 0.1 * side, -0.16 + 0.24 * hop, 0 }, Waist = { -9, -7 * side, 0 }, Neck = { 7, -3 * side, 0 },
-		RightShoulder = { 46 + 34 * jab, 0, 10 }, RightElbow = { 104 - 78 * jab, 0, 0 }, LeftShoulder = { 58, 0, -12 }, LeftElbow = { 98, 0, 0 },
+	local hop, side = math.abs(wave(t, 1.6, 1)), wave(t, 1.6, 1)
+	local jab = hill(t, 0.9, 1.09, 1.12, 1.36)
+	return arms({
+		Root = { -5, 9 * side, 0, 0.1 * side, -0.16 + 0.24 * hop, 0 }, Waist = { -9, -7 * side + 10 * jab, 0 }, Neck = { 7, -3 * side - 8 * jab, 0 },
 		RightHip = { 22 - 8 * hop, 0, 8 }, RightKnee = { -34 + 14 * hop, 0, 0 }, LeftHip = { 22 - 8 * hop, 0, -8 }, LeftKnee = { -34 + 14 * hop, 0, 0 },
-	}
+	}, mix({ 42, 59, -25, 118 }, JAB, jab), { 54, -49, 28, 106 })
 end
 
--- o cavaleiro: de guarda, imóvel; uma vez por volta ergue a arma, encosta no peito e volta (a armadura range)
+-- o cavaleiro: de guarda, o escudo na frente; uma vez por volta leva a mão ao peito e volta (a armadura range)
 idles.CasaCavaleiro = function(t)
 	local breath = wave(t, 7.2, 2)
 	local salute = hill(t, 4, 4.7, 5.2, 6)
-	return {
-		Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 2 + breath - 3 * salute, 0, 0 }, Neck = { 2 - 8 * salute, 0, 0 },
-		RightShoulder = { 20 + 34 * salute, 0, 12 - 22 * salute }, RightElbow = { 34 + 62 * salute, 0, 0 },
-		LeftShoulder = { 4 + 2 * breath, 0, -10 }, LeftElbow = { 10, 0, 0 }, RightHip = { 0, 0, 7 }, LeftHip = { 0, 0, -7 },
-	}
+	return arms({
+		Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 2 + breath - 3 * salute, 0, 0 }, Neck = { 2 - 10 * salute, 0, 0 }, RightHip = { 0, 0, 7 }, LeftHip = { 0, 0, -7 },
+	}, mix({ -10, 17, 7, 49 }, { 25, 58, -16, 90 }, salute), { -6 + breath, -35, -5, 78 })
 end
 
 function KeeperActs.Idle(kind: string, t: number): Pose
@@ -20884,18 +21011,14 @@ function KeeperActs.Wake(kind: string, t: number): (Pose, number)
 end
 
 function KeeperActs.Dust(t: number): Pose
-	local rub = hill(t, 0, 0.12, 0.78, 0.92)
-	local s = math.sin(t * 26) * rub
-	local bye = hill(t, 0.86, 1, 1.34, 1.5)
-	local flap = math.sin(t * 22) * bye
-	local cross = ramp(t, 1.42, 1.65)
-	return {
-		Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 4 - 7 * rub, 0, 0 }, Neck = { 2 - 9 * rub + 6 * bye, 0, 5 * bye },
-		RightShoulder = { 48 * rub + 12 * s + 118 * bye + 36 * cross, 0, 8 * (1 - rub) - 10 * rub + 30 * bye - 16 * cross },
-		RightElbow = { 8 + 74 * rub + 34 * bye + 88 * cross, 0, 0 }, RightWrist = { 24 * flap, 0, 0 },
-		LeftShoulder = { 48 * rub - 12 * s + 34 * cross, 0, -8 * (1 - rub) + 10 * rub + 16 * cross }, LeftElbow = { 8 + 74 * rub + 92 * cross, 0, 0 },
-		RightHip = { 0, 0, 8 }, LeftHip = { 0, 0, -8 },
-	}
+	local rub, bye, cross = hill(t, 0, 0.14, 0.72, 0.9), hill(t, 0.74, 0.92, 1.3, 1.5), ramp(t, 1.36, 1.66)
+	local s, flap = math.sin(t * 24) * rub, math.sin(t * 21) * bye
+	local down: Arm = { 4, 0, 6, 10 }
+	local right = mix(mix(mix(down, { 19 + 11 * s, 57, -18, 88 }, rub), { 81, 30, 27 + 13 * flap, 94 }, bye), { 61, 27, -62, 31 }, cross)
+	local left = mix(mix({ 4, 0, -6, 10 }, { 19 - 11 * s, -58, 17, 88 }, rub), { 40, 15, 58, 0 }, cross)
+	return arms({
+		Root = { 0, 0, 0, 0, 0, 0 }, Waist = { 4 - 7 * rub, 0, 0 }, Neck = { 2 - 12 * rub + 6 * bye, 0, 5 * bye }, RightHip = { 0, 0, 8 }, LeftHip = { 0, 0, -8 },
+	}, right, left)
 end
 
 return KeeperActs
@@ -40845,26 +40968,37 @@ local function spot(t: number): Vector3
 	local door, x, z = TossActs.Door, T.To[1], T.To[2]
 	if t < HIT then
 		local u = ramp(t, 0, HIT)
-		return Vector3.new(door[1] + (x - door[1]) * u, door[2] + (1.1 - door[2]) * u + 4 * T.High * u * (1 - u), door[3] + (z - 2.4 - door[3]) * u)
+		local g = 2 * u * u / (1 + u) -- sai rente ao chão da varanda (o telhadinho dela vai até Z 3,4) e só depois sobe
+		return Vector3.new(door[1] + (x - door[1]) * u, door[2] + (1.1 - door[2]) * u + 4 * T.High * g * (1 - g), door[3] + (z - 2.4 - door[3]) * u)
 	end
 	local u = ramp(t, HIT, T.Fly)
 	return Vector3.new(x, 1.1 + 4 * 1.9 * u * (1 - u), z - 2.4 + 2.4 * u)
 end
 
+-- no chão, de barriga para cima: braços e pernas abertos
+local FLAT = {
+	RightShoulder = { 8, 0, 74 }, LeftShoulder = { 8, 0, -66 }, RightElbow = { 22, 0, 0 }, LeftElbow = { 8, 0, 0 }, RightHip = { 4, 0, 20 }, LeftHip = { 34, 0, -14 }, LeftKnee = { -62, 0, 0 },
+	RightKnee = { -4, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { 6, 14, 0 },
+}
+
 function TossActs.Body(t: number): (CFrame, { [string]: { number } }, number)
 	local at = spot(math.clamp(t, 0, T.Fly))
 	local fly, hop = ramp(t, 0, HIT), smooth(ramp(t, HIT, T.Fly))
-	-- de frente para a rua, dando cambalhotas; no quique, vira de barriga para cima
-	local turn = CFrame.Angles(0, math.pi, 0) * CFrame.Angles(-math.rad(30 + (360 * TURNS - 30) * fly), 0, 0) * CFrame.Angles(0, math.pi * hop, 0)
+	-- de frente para a rua, dando cambalhotas; no quique, vira de barriga para cima e atravessado na calçada
+	local turn = CFrame.Angles(0, math.pi - math.pi / 2 * hop, 0) * CFrame.Angles(-math.rad(30 + (360 * TURNS - 30) * fly), 0, 0) * CFrame.Angles(0, math.pi * hop, 0)
 	local s, c = math.sin(t * 24), math.cos(t * 24)
 	local loose = 1 - smooth(ramp(t, T.Fly - 0.1, T.Fly + 0.2))
-	local pose = {
-		Waist = { 12 * s * loose, 0, 0 }, Neck = { 16 * c * loose, 0, 8 * s * loose },
-		RightShoulder = { (118 + 46 * s) * loose, 0, 20 + 26 * loose }, LeftShoulder = { (118 - 46 * s) * loose, 0, -20 - 26 * loose },
-		RightElbow = { (24 + 20 * c) * loose, 0, 0 }, LeftElbow = { (24 - 20 * c) * loose, 0, 0 },
-		RightHip = { (34 + 50 * c) * loose, 0, 8 }, LeftHip = { (34 - 50 * c) * loose, 0, -8 }, RightKnee = { -(46 + 34 * s) * loose, 0, 0 }, LeftKnee = { -(46 - 34 * s) * loose, 0, 0 },
+	local pose: { [string]: { number } } = {
+		Waist = { 12 * s, 0, 0 }, Neck = { 16 * c, 0, 8 * s },
+		RightShoulder = { 118 + 46 * s, 0, 46 }, LeftShoulder = { 118 - 46 * s, 0, -46 }, RightElbow = { 24 + 20 * c, 0, 0 }, LeftElbow = { 24 - 20 * c, 0, 0 },
+		RightHip = { 34 + 50 * c, 0, 8 }, LeftHip = { 34 - 50 * c, 0, -8 }, RightKnee = { -(46 + 34 * s), 0, 0 }, LeftKnee = { -(46 - 34 * s), 0, 0 },
 	}
-	return CFrame.new(at) * turn, pose, 1 - smooth(ramp(t, T.Fly + 0.35, TossActs.Length - 0.1))
+	for joint, v in pose do
+		for i = 1, 3 do
+			v[i] = v[i] * loose + FLAT[joint][i] * (1 - loose)
+		end
+	end
+	return CFrame.new(at) * turn, pose, 1 - smooth(ramp(t, T.Fly + 0.55, TossActs.Length - 0.05))
 end
 
 -- tall = a altura do segurança (studs)
@@ -40879,13 +41013,16 @@ end
 
 function TossActs.Cam(t: number): (Vector3, Vector3, number)
 	local body = spot(math.clamp(t, 0, T.Fly))
-	local follow = smooth(ramp(t, 0.08, 0.45))
-	local down = smooth(ramp(t, HIT - 0.12, T.Fly + 0.3))
+	local follow = smooth(ramp(t, 0.05, 0.3))
+	local down = smooth(ramp(t, HIT * 0.62, T.Fly + 0.3))
 	local x, z = T.To[1], T.To[2]
-	local eye = Vector3.new(x + 9, 15.5, z + 9.5):Lerp(Vector3.new(x + 5.4, 3, z + 7.4), down)
-	local look = Vector3.new(0, 4.4, -2):Lerp(body, follow):Lerp(Vector3.new(x, 1.5, z), down)
-	local shake = if t >= HIT then 0.5 * math.exp(-8 * (t - HIT)) else 0
-	return eye + Vector3.new(shake * math.sin(t * 83), shake * math.sin(t * 97), 0), look, 25 + 33 * follow - 6 * down
+	-- da rua, por cima do muro: a porta escancarando; ele vem crescendo na direção da câmera, que desce junto. No fim, ele no chão e a porta lá atrás
+	local eye = Vector3.new(x + 8, 15.5, z + 9.5):Lerp(Vector3.new(x + 2.8, 4.6, z + 9), down)
+	local look = Vector3.new(0, 4.4, -2):Lerp(body, follow):Lerp(Vector3.new(x + 0.4, 1.9, z - 0.6), smooth(ramp(t, HIT, T.Fly + 0.35)))
+	local shake = if t >= HIT then 0.45 * math.exp(-8 * (t - HIT)) else 0
+	-- a lente aperta quando ele está longe e abre quando chega perto: ele ocupa sempre o mesmo tanto da tela
+	local lens = math.clamp(math.deg(2 * math.atan(6.4 / math.max(1, (body - eye).Magnitude))), 19, 50)
+	return eye + Vector3.new(shake * math.sin(t * 83), shake * math.sin(t * 97), 0), look, 25 + (lens - 25) * follow
 end
 
 return TossActs
@@ -54351,6 +54488,8 @@ return Gangs
 	  Config.GuardLook.SlowRetryAfter (sem esperar o prazo de novo) e depois o R15 é tentado outra vez.
 	- ReplicatedStorage > Models3D > <Kind> (com HumanoidRootPart) troca o corpo inteiro, como antes.
 	- Outfit "Robot" (os do Banco Cofrão): quem veste é o Game/CofraoRobo, com as peças soldadas daqui.
+	- Outfit "House" (os cinco da casa: CasaZe, CasaNeide, CasaTonhao, CasaTrovao, CasaCavaleiro): só peças do Blender. A que não está em Models3D (ID 0, ou não chegou)
+	  sai na versão simples dela (SIMPLE), de bolas e cilindros, no mesmo lugar; valem também no corpo de blocos. A peça com Both entra dos dois lados.
 	Contrato com Combat, Highlights e FX: "Head" e "HumanoidRootPart" são filhos diretos do modelo.
 ]]
 
@@ -54383,6 +54522,130 @@ local COVERS: { [string]: { string } } = {
 }
 local VESTS = { ColetePolicia = true, ColeteFBI = true } -- os coletes do Blender: as letras vão na frente deles
 
+-- a versão simples das peças dos cinco da casa, para enquanto a do Blender não existe: poucas formas grandes, nas mesmas cores. Cada uma: a forma (Egg = ovo,
+-- Tube = cilindro em pé, Box), o tamanho, o centro no membro do R15 padrão (frente = -Z, direita = +X; a que tem Both, no do lado direito), a cor, o giro em
+-- graus (X, Y, Z) e o material
+type Shape = { any }
+local SIMPLE: { [string]: { Shape } } = {
+	QuepeZe = {
+		{ "Tube", { 1.42, 0.32, 1.42 }, { 0, 0.56, 0 }, { 34, 46, 92 } },
+		{ "Egg", { 1.76, 0.66, 1.74 }, { 0.04, 0.82, 0.04 }, { 51, 68, 127 }, { -4, 0, -8 } },
+		{ "Egg", { 1.14, 0.14, 0.8 }, { 0, 0.48, -0.74 }, { 35, 32, 46 }, { -12, 0, 0 } },
+		{ "Egg", { 0.32, 0.34, 0.16 }, { 0, 0.76, -0.8 }, { 255, 197, 61 } },
+	},
+	BigodeZe = {
+		{ "Egg", { 0.66, 0.32, 0.32 }, { -0.25, -0.2, -0.64 }, { 250, 250, 255 }, { 0, 0, 16 } },
+		{ "Egg", { 0.66, 0.32, 0.32 }, { 0.25, -0.2, -0.64 }, { 250, 250, 255 }, { 0, 0, -16 } },
+		{ "Egg", { 0.44, 0.17, 0.18 }, { -0.28, 0.32, -0.6 }, { 250, 250, 255 }, { 0, 0, 10 } },
+		{ "Egg", { 0.44, 0.17, 0.18 }, { 0.28, 0.32, -0.6 }, { 250, 250, 255 }, { 0, 0, -10 } },
+		{ "Egg", { 0.32, 0.3, 0.34 }, { 0, -0.02, -0.68 }, { 232, 143, 114 } },
+	},
+	BarrigaZe = {
+		{ "Egg", { 2.16, 1.6, 1.6 }, { 0, -0.26, -0.22 }, { 140, 196, 242 } },
+		{ "Egg", { 0.34, 1, 0.3 }, { 0, 0.2, -0.86 }, { 51, 68, 127 }, { 26, 0, 0 } },
+	},
+	ChavesZe = {
+		{ "Box", { 2.08, 0.24, 1.1 }, { 0, -0.02, 0 }, { 122, 74, 44 } },
+		{ "Egg", { 0.18, 0.42, 0.4 }, { 1.12, -0.3, -0.3 }, { 255, 197, 61 } },
+		{ "Egg", { 0.14, 0.5, 0.2 }, { 1.16, -0.62, -0.18 }, { 201, 210, 224 }, { 14, 0, 0 } },
+	},
+	LanternaZe = {
+		{ "Tube", { 0.38, 1.5, 0.38 }, { 0, -0.16, -0.12 }, { 255, 197, 46 }, { 90, 0, 0 } },
+		{ "Tube", { 0.66, 0.36, 0.66 }, { 0, -0.18, -0.86 }, { 36, 32, 46 }, { 90, 0, 0 } },
+		{ "Egg", { 0.54, 0.54, 0.16 }, { 0, -0.18, -1.04 }, { 255, 246, 194 }, nil, "Neon" },
+	},
+	CabeloNeide = {
+		{ "Egg", { 1.52, 1.28, 1.42 }, { 0, 0.16, 0.18 }, { 238, 240, 248 } },
+		{ "Egg", { 0.86, 0.76, 0.82 }, { 0, 0.98, 0.1 }, { 238, 240, 248 } },
+		{ "Tube", { 0.54, 0.08, 0.54 }, { -0.29, 0.08, -0.6 }, { 22, 191, 174 }, { 90, 0, 0 } },
+		{ "Tube", { 0.54, 0.08, 0.54 }, { 0.29, 0.08, -0.6 }, { 22, 191, 174 }, { 90, 0, 0 } },
+		{ "Tube", { 0.4, 0.1, 0.4 }, { -0.29, 0.08, -0.62 }, { 228, 246, 255 }, { 90, 0, 0 } },
+		{ "Tube", { 0.4, 0.1, 0.4 }, { 0.29, 0.08, -0.62 }, { 228, 246, 255 }, { 90, 0, 0 } },
+	},
+	VestidoNeide = {
+		{ "Egg", { 2.1, 1.6, 1.4 }, { 0, -0.04, -0.06 }, { 240, 82, 126 } },
+		{ "Egg", { 1.16, 1.06, 0.34 }, { 0, -0.18, -0.66 }, { 255, 247, 238 } },
+		{ "Egg", { 1.2, 0.28, 0.96 }, { 0, 0.76, -0.06 }, { 255, 247, 238 } },
+	},
+	MangaNeide = { { "Egg", { 1.52, 1.1, 1.5 }, { 0, 0.24, 0 }, { 240, 82, 126 } } },
+	SaiaNeide = {
+		{ "Egg", { 3, 1.5, 2.5 }, { 0, -0.26, 0 }, { 240, 82, 126 } },
+		{ "Egg", { 1.4, 1.06, 0.5 }, { 0, -0.28, -1.06 }, { 255, 247, 238 } },
+	},
+	PantufaNeide = {
+		{ "Egg", { 1.3, 0.66, 1.6 }, { 0, 0.18, -0.12 }, { 182, 156, 255 } },
+		{ "Egg", { 0.24, 0.52, 0.18 }, { -0.26, 0.52, -0.16 }, { 182, 156, 255 }, { 0, 0, 14 } },
+		{ "Egg", { 0.24, 0.52, 0.18 }, { 0.26, 0.52, -0.16 }, { 182, 156, 255 }, { 0, 0, -14 } },
+	},
+	ChineloNeide = {
+		{ "Egg", { 0.88, 0.2, 2.1 }, { 0, -0.36, -0.66 }, { 43, 107, 228 }, { -22, 0, 0 } },
+		{ "Egg", { 0.78, 0.18, 1.94 }, { 0, -0.29, -0.68 }, { 255, 246, 230 }, { -22, 0, 0 } },
+		{ "Egg", { 0.15, 0.15, 0.86 }, { -0.18, -0.2, -0.86 }, { 255, 210, 63 }, { -22, -24, 0 } },
+		{ "Egg", { 0.15, 0.15, 0.86 }, { 0.18, -0.2, -0.86 }, { 255, 210, 63 }, { -22, 24, 0 } },
+	},
+	TernoTonhao = {
+		{ "Egg", { 2.56, 1.6, 1.56 }, { 0, 0.1, -0.08 }, { 46, 45, 66 } },
+		{ "Egg", { 0.8, 1.06, 0.6 }, { 0, 0.3, -0.62 }, { 255, 255, 255 } },
+		{ "Egg", { 0.26, 0.96, 0.24 }, { 0, 0.16, -0.9 }, { 224, 40, 60 } },
+	},
+	MangaTonhao = { { "Egg", { 1.42, 1.44, 1.38 }, { 0, 0.1, 0 }, { 46, 45, 66 } } },
+	BarbaTonhao = {
+		{ "Egg", { 0.56, 0.36, 0.34 }, { 0, -0.5, -0.5 }, { 36, 32, 46 } },
+		{ "Egg", { 0.18, 0.24, 0.12 }, { 0.62, -0.18, -0.04 }, { 255, 197, 61 } },
+	},
+	MascaraTrovao = {
+		{ "Egg", { 1.56, 1.58, 1.56 }, { 0, 0.02, 0 }, { 37, 99, 255 } },
+		{ "Egg", { 0.46, 0.34, 0.2 }, { -0.28, 0.08, -0.69 }, { 255, 255, 255 }, { 0, 0, -12 } },
+		{ "Egg", { 0.46, 0.34, 0.2 }, { 0.28, 0.08, -0.69 }, { 255, 255, 255 }, { 0, 0, 12 } },
+		{ "Egg", { 0.17, 0.22, 0.12 }, { -0.24, 0.07, -0.77 }, { 36, 32, 46 } },
+		{ "Egg", { 0.17, 0.22, 0.12 }, { 0.24, 0.07, -0.77 }, { 36, 32, 46 } },
+		{ "Egg", { 0.6, 0.32, 0.24 }, { 0, -0.34, -0.63 }, { 169, 104, 63 } },
+		{ "Egg", { 0.3, 0.7, 0.22 }, { 0, 0.52, -0.54 }, { 255, 217, 31 }, { 36, 0, -18 } },
+	},
+	CapaTrovao = {
+		{ "Egg", { 3.7, 3.7, 0.36 }, { 0, -1, 0.98 }, { 22, 48, 158 }, { -12, 0, 0 } },
+		{ "Egg", { 2.3, 0.56, 0.9 }, { 0, 0.84, 0.26 }, { 255, 159, 28 }, { 14, 0, 0 } },
+	},
+	CinturaoTrovao = {
+		{ "Box", { 2.1, 0.34, 1.12 }, { 0, 0.04, 0 }, { 36, 32, 46 } },
+		{ "Tube", { 0.96, 0.16, 0.9 }, { 0, 0.05, -0.62 }, { 255, 197, 61 }, { 90, 0, 0 }, "Metal" },
+		{ "Egg", { 0.46, 0.46, 0.2 }, { 0, 0.05, -0.7 }, { 37, 99, 255 } },
+	},
+	MunhequeiraTrovao = { { "Tube", { 1.24, 0.62, 1.24 }, { 0, -0.13, 0 }, { 37, 99, 255 } } },
+	ElmoOuro = {
+		{ "Egg", { 1.7, 1.68, 1.72 }, { 0, 0.04, 0 }, { 255, 197, 61 }, nil, "Metal" },
+		{ "Egg", { 1.2, 0.4, 0.5 }, { 0, 0.1, -0.65 }, { 28, 20, 48 } },
+		{ "Egg", { 0.26, 0.22, 0.12 }, { -0.26, 0.1, -0.87 }, { 125, 249, 255 }, nil, "Neon" },
+		{ "Egg", { 0.26, 0.22, 0.12 }, { 0.26, 0.1, -0.87 }, { 125, 249, 255 }, nil, "Neon" },
+		{ "Egg", { 0.5, 1.5, 0.86 }, { 0, 1.24, 0.42 }, { 138, 63, 252 }, { 30, 0, 0 } },
+	},
+	PeitoralOuro = {
+		{ "Egg", { 2.34, 1.84, 1.9 }, { 0, 0.02, -0.1 }, { 255, 197, 61 }, nil, "Metal" },
+		{ "Egg", { 0.86, 0.86, 0.3 }, { 0, 0.06, -0.98 }, { 138, 63, 252 } },
+		{ "Egg", { 0.36, 0.36, 0.2 }, { 0, 0.06, -1.08 }, { 255, 226, 122 }, nil, "Metal" },
+	},
+	OmbreiraOuro = { { "Egg", { 1.64, 1.2, 1.62 }, { 0, 0.26, 0 }, { 255, 197, 61 }, nil, "Metal" } },
+	SaioteOuro = {
+		{ "Egg", { 2.8, 1.3, 2.14 }, { 0, -0.2, 0 }, { 255, 197, 61 }, nil, "Metal" },
+		{ "Egg", { 2.5, 0.5, 1.9 }, { 0, 0.14, 0 }, { 214, 138, 28 }, nil, "Metal" },
+	},
+	MartelaoOuro = {
+		{ "Tube", { 0.28, 2.5, 0.28 }, { 0, -0.36, -0.24 }, { 78, 31, 163 }, { 35, 0, 0 } },
+		{ "Tube", { 0.96, 1.6, 0.96 }, { 0, -1.24, -0.86 }, { 255, 197, 61 }, { 35, 0, 90 }, "Metal" },
+	},
+	EscudoOuro = {
+		{ "Egg", { 0.4, 2.1, 1.7 }, { -0.5, -0.12, -0.5 }, { 255, 197, 61 }, { 0, -45, 0 }, "Metal" },
+		{ "Egg", { 0.3, 0.96, 0.96 }, { -0.6, 0, -0.6 }, { 138, 63, 252 }, { 0, -45, 0 } },
+		{ "Egg", { 0.24, 0.4, 0.4 }, { -0.69, 0, -0.69 }, { 255, 226, 122 }, { 0, -45, 0 }, "Metal" },
+	},
+}
+-- o corpo de blocos não tem os membros do R15: em que bloco cada um fica e quanto acima do meio dele (studs)
+local BLOCKS: { [string]: { any } } = {
+	UpperTorso = { "Torso", 0.2 }, LowerTorso = { "Torso", -0.8 },
+	RightUpperArm = { "Right Arm", 0.38 }, RightLowerArm = { "Right Arm", -0.5 }, RightHand = { "Right Arm", -0.85 }, RightFoot = { "Right Leg", -0.85 },
+	LeftUpperArm = { "Left Arm", 0.38 }, LeftLowerArm = { "Left Arm", -0.5 }, LeftHand = { "Left Arm", -0.85 }, LeftFoot = { "Left Leg", -0.85 },
+}
+
 local slowUntil = 0 -- o Roblox demorou para montar o R15: até este os.clock() os próximos vão direto para os blocos
 
 local function rgb(c: { number }): Color3
@@ -54397,6 +54660,11 @@ end
 function GuardBody.Skin(index: number): Color3
 	local skins = Config.GuardLook.Skins
 	return rgb(skins[(math.max(1, math.floor(index)) - 1) % #skins + 1])
+end
+
+-- os da casa são sempre a mesma pessoa: o tom de pele é o do tipo (look.Skin), não o do número
+local function skinOf(look: any, index: number): Color3
+	return if look.Skin then rgb(look.Skin) else GuardBody.Skin(index)
 end
 
 ---------------------------------------------------------------------
@@ -54482,6 +54750,15 @@ local function piece(
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	attach(folder, limb, p, offset)
+	return p
+end
+
+-- uma peça redonda, do tamanho que quiser (um ovo): o detalhe de cada um da turma da patrulha e as versões simples dos da casa
+local function egg(folder: Instance, limb: BasePart, name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material?): Part
+	local p = piece(folder, limb, name, size, offset, color, nil, material)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
 	return p
 end
 
@@ -54641,13 +54918,17 @@ local function security(folder: Instance, head: BasePart, torso: BasePart, waist
 	return if vest then front else nil
 end
 
--- uma peça redonda, do tamanho que quiser (um ovo): o detalhe de cada um da turma da patrulha
-local function egg(folder: Instance, limb: BasePart, name: string, size: Vector3, offset: CFrame, color: Color3): Part
-	local p = piece(folder, limb, name, size, offset, color)
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Parent = p
-	return p
+-- os óculos escuros e o ponto eletrônico feitos por código (o agente do FBI e o Tonhão da casa), quando os do Blender não vieram
+local function shades(folder: Instance, head: BasePart, covered: { [string]: boolean })
+	local H, dark = head.Size, rgb(Config.GuardLook.Dark)
+	if not covered.Glasses then
+		local glasses = piece(folder, head, "Glasses", Vector3.new(H.X * 0.86, 0.2, 0.08), CFrame.new(0, H.Y * 0.1, -H.Z / 2 - 0.03), dark)
+		glasses.Reflectance = 0.3
+	end
+	if not covered.Earpiece then
+		piece(folder, head, "Earpiece", Vector3.new(0.1, 0.18, 0.14), CFrame.new(H.X / 2 + 0.04, -H.Y * 0.04, 0.05), dark)
+		piece(folder, head, "EarCord", Vector3.new(0.05, 0.5, 0.05), CFrame.new(H.X / 2 - 0.02, -H.Y * 0.04 - 0.32, 0.14), dark)
+	end
 end
 
 -- o que só um deles tem (look.Extra, as fardas da turma da patrulha em Config.GuardLook.Kinds); `limb(nome)` = o membro do corpo
@@ -54745,6 +55026,95 @@ local EXTRAS: { [string]: (folder: Instance, limb: (string) -> BasePart?) -> () 
 	end,
 }
 
+-- onde a peça `name` entra neste corpo: a linha (Part, Offset, Rot) e o tamanho do membro no desenho. A que tem Both no Gear entra também do lado esquerdo, com o
+-- Offset espelhado e, se for "Turn", meia volta. No corpo de blocos, o bloco que faz as vezes do membro (BLOCKS), sem escala
+local function placesOf(model: Model, name: string): { { Row: any, Size: { number } } }
+	local row = Config.GuardLook.Gear[name]
+	local places = {}
+	for _, side in if row and row.Both then { "Right", "Left" } elseif row then { "" } else {} do
+		local left = side == "Left"
+		local part = if left then "Left" .. string.sub(row.Part, 6) else row.Part
+		local o, r = row.Offset, row.Rot
+		local own = { Part = part, Offset = { if left then -o[1] else o[1], o[2], o[3] }, Rot = { r[1], if left and row.Both == "Turn" then r[2] + 180 else r[2], r[3] } }
+		local size = Config.GuardLook.R15[part]
+		local block = BLOCKS[part]
+		local found = model:FindFirstChild(part) or (block and model:FindFirstChild(block[1]))
+		if found and found:IsA("BasePart") then
+			if found.Name ~= part then
+				own.Part, own.Offset[2] = found.Name, own.Offset[2] + block[2]
+				size = { found.Size.X, found.Size.Y, found.Size.Z }
+			end
+			table.insert(places, { Row = own, Size = size })
+		end
+	end
+	return places
+end
+
+-- a versão simples da peça `name` (SIMPLE) no lugar `place`: as formas ficam numa pasta com o nome da peça, como as do Blender
+local function wearSimple(folder: Instance, model: Model, name: string, place: { Row: any, Size: { number } })
+	local limb = model:FindFirstChild(place.Row.Part) :: BasePart
+	local gear = Config.GuardLook.Gear[name]
+	local size = place.Size
+	local k = limb.Size / Vector3.new(size[1], size[2], size[3])
+	local mirror = if gear.Both and string.sub(place.Row.Part, 1, 4) == "Left" then -1 else 1
+	local lift = place.Row.Offset[2] - gear.Offset[2] -- no corpo de blocos, quanto o membro fica acima do meio do bloco
+	local group = Instance.new("Model")
+	group.Name = name
+	for _, shape in SIMPLE[name] do
+		local s, at, color, r = shape[2], shape[3], shape[4], shape[5] or { 0, 0, 0 }
+		local turn = CFrame.Angles(math.rad(r[1]), math.rad(r[2] * mirror), math.rad(r[3] * mirror))
+		local real = Vector3.new(s[1] * (turn.RightVector * k).Magnitude, s[2] * (turn.UpVector * k).Magnitude, s[3] * (turn.LookVector * k).Magnitude)
+		local offset = CFrame.new(Vector3.new(at[1] * mirror, at[2] + lift, at[3]) * k) * turn
+		local material = if shape[6] then (Enum.Material :: any)[shape[6]] else nil
+		if shape[1] == "Egg" then
+			egg(group, limb, name, real, offset, rgb(color), material)
+		elseif shape[1] == "Tube" then
+			piece(group, limb, name, Vector3.new(real.Y, real.X, real.Z), offset * UPRIGHT, rgb(color), Enum.PartType.Cylinder, material)
+		else
+			piece(group, limb, name, real, offset, rgb(color), nil, material)
+		end
+	end
+	group.WorldPivot = limb.CFrame
+	group.Parent = folder
+end
+
+-- a roupa dos cinco da casa (Outfit "House"), no R15 ou no corpo de blocos: cada peça de look.Gear do Blender, ou a versão simples dela
+local function dressHouse(model: Model, folder: Folder, look: any)
+	local covered = {}
+	local models = ReplicatedStorage:FindFirstChild("Models3D")
+	local head = model:FindFirstChild("Head")
+	for _, name in look.Gear do
+		local template = models and models:FindFirstChild(name)
+		for _, place in placesOf(model, name) do
+			local worn = false
+			if template then
+				local ok, result = pcall(weldGear, folder, model, name, template, place.Row, place.Size)
+				if not ok then
+					warn("[GuardBody] a peça " .. name .. " do Blender não entrou (fica a simples):", result)
+				end
+				worn = ok and result == true
+			end
+			if worn then
+				for _, slot in COVERS[name] or {} do
+					covered[slot] = true
+				end
+				if Config.GuardLook.Gear[name].Face and head then -- a cara é a da peça: a lisa do Roblox não aparece por baixo
+					for _, d in head:GetDescendants() do
+						if d:IsA("Decal") then
+							d.Transparency = 1
+						end
+					end
+				end
+			elseif SIMPLE[name] then
+				wearSimple(folder, model, name, place)
+			end
+		end
+	end
+	if table.find(look.Gear, "Oculos") and head and head:IsA("BasePart") then
+		shades(folder, head, covered)
+	end
+end
+
 -- o uniforme de cada tipo (look.Outfit): as peças do Blender que chegaram e, por baixo, o que é feito por código
 local function dress(model: Model, look: any)
 	local head = model:FindFirstChild("Head")
@@ -54758,6 +55128,9 @@ local function dress(model: Model, look: any)
 	folder.Parent = model
 	if look.Outfit == "Robot" then -- o caixa eletrônico do Banco Cofrão cobre o corpo inteiro
 		require(script.Parent.CofraoRobo).Dress(model, folder, look, { Piece = piece, Egg = egg, Gear = weldGear })
+		return
+	elseif look.Outfit == "House" then
+		dressHouse(model, folder, look)
 		return
 	end
 	local worn, covered = wearGear(model, folder, look)
@@ -54822,14 +55195,7 @@ local function dress(model: Model, look: any)
 		local tie = rgb(look.Tie)
 		piece(folder, torso, "Tie", Vector3.new(0.18, T.Y * 0.4, 0.05), CFrame.new(0, T.Y * 0.16, front0 - 0.045), tie)
 		piece(folder, torso, "TieKnot", Vector3.new(0.24, 0.16, 0.06), CFrame.new(0, T.Y * 0.41, front0 - 0.05), tie)
-		if not covered.Glasses then
-			local glasses = piece(folder, head, "Glasses", Vector3.new(H.X * 0.86, 0.2, 0.08), CFrame.new(0, H.Y * 0.1, -H.Z / 2 - 0.03), dark)
-			glasses.Reflectance = 0.3
-		end
-		if not covered.Earpiece then
-			piece(folder, head, "Earpiece", Vector3.new(0.1, 0.18, 0.14), CFrame.new(H.X / 2 + 0.04, -H.Y * 0.04, 0.05), dark)
-			piece(folder, head, "EarCord", Vector3.new(0.05, 0.5, 0.05), CFrame.new(H.X / 2 - 0.02, -H.Y * 0.04 - 0.32, 0.14), dark)
-		end
+		shades(folder, head, covered)
 	end
 	-- o colete do Blender: as letras na frente lisa dele (escalada pelo tronco, como o colete)
 	for name in VESTS do
@@ -54852,7 +55218,7 @@ end
 
 local function buildR15(name: string, kind: string, index: number): Model?
 	local look = lookOf(kind)
-	local skin = GuardBody.Skin(index)
+	local skin = skinOf(look, index)
 	local shirt, pants = rgb(look.Shirt), rgb(look.Pants)
 	local desc = Instance.new("HumanoidDescription")
 	desc.HeadColor = skin
@@ -54866,6 +55232,9 @@ local function buildR15(name: string, kind: string, index: number): Model?
 		desc.HeightScale = scale[1]
 		desc.WidthScale = scale[2]
 		desc.DepthScale = scale[3]
+	end
+	if look.Head then
+		desc.HeadScale = look.Head
 	end
 	local model = createRig(desc)
 	desc:Destroy()
@@ -54891,12 +55260,15 @@ local function buildR15(name: string, kind: string, index: number): Model?
 			child:Destroy()
 		end
 	end
-	local feet = if look.Barefoot then skin else rgb(Config.GuardLook.Shoes)
-	local forearm = if look.ShortSleeves then skin else shirt
-	local shin = if look.Shorts then skin else pants
+	local feet = if look.Barefoot then skin else rgb(look.Shoes or Config.GuardLook.Shoes)
+	local forearm = if look.ShortSleeves or look.BareArms then skin else shirt
+	local sleeve = if look.BareArms then skin else shirt
+	local shin = if look.Shorts then skin elseif look.Boots then rgb(look.Boots) else pants
 	local hands = if look.Gloves then rgb(look.Gloves) else skin
 	local paint = {
-		LowerTorso = pants,
+		LowerTorso = if look.Hips then rgb(look.Hips) else pants,
+		LeftUpperArm = sleeve,
+		RightUpperArm = sleeve,
 		LeftLowerArm = forearm,
 		RightLowerArm = forearm,
 		LeftHand = hands,
@@ -54926,7 +55298,8 @@ function GuardBody.BuildBlocks(name: string, kind: string, index: number): Model
 	local look = lookOf(kind)
 	local shirt, pants = rgb(look.Shirt), rgb(look.Pants)
 	local hat = rgb(look.Hat or look.Shirt)
-	local skin = GuardBody.Skin(index)
+	local skin = skinOf(look, index)
+	local sleeve = if look.BareArms then skin else shirt
 	local model = Instance.new("Model")
 	model.Name = name
 	local function part(partName: string, size: Vector3, offset: Vector3, color: Color3, shape: Enum.PartType?): Part
@@ -54952,16 +55325,16 @@ function GuardBody.BuildBlocks(name: string, kind: string, index: number): Model
 	root.Massless = false
 	local parts = {
 		part("Torso", Vector3.new(2, 2, 1), Vector3.new(0, 3, 0), shirt),
-		part("Head", Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, 4.6, 0), skin),
-		part("Left Arm", Vector3.new(1, 2, 1), Vector3.new(-1.5, 3, 0), shirt),
-		part("Right Arm", Vector3.new(1, 2, 1), Vector3.new(1.5, 3, 0), shirt),
+		part("Head", Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, 4.6, 0), skin, if look.Outfit == "House" then Enum.PartType.Ball else nil), -- redonda por baixo da máscara e do elmo
+		part("Left Arm", Vector3.new(1, 2, 1), Vector3.new(-1.5, 3, 0), sleeve),
+		part("Right Arm", Vector3.new(1, 2, 1), Vector3.new(1.5, 3, 0), sleeve),
 		part("Left Leg", Vector3.new(1, 2, 1), Vector3.new(-0.5, 1, 0), pants),
 		part("Right Leg", Vector3.new(1, 2, 1), Vector3.new(0.5, 1, 0), pants),
 	}
 	if look.Outfit == "Chef" then
 		table.insert(parts, part("HatBand", Vector3.new(1.4, 0.5, 1.4), Vector3.new(0, 5.35, 0), hat))
 		table.insert(parts, part("HatPuff", Vector3.new(2, 1.6, 2), Vector3.new(0, 6.2, 0), hat, Enum.PartType.Ball))
-	elseif look.Outfit ~= "Robot" then
+	elseif look.Outfit ~= "Robot" and look.Outfit ~= "House" then
 		table.insert(parts, part("Cap", Vector3.new(1.4, 0.4, 1.4), Vector3.new(0, 5.35, 0), hat))
 		table.insert(parts, part("Badge", Vector3.new(0.5, 0.5, 0.1), Vector3.new(0.5, 3.4, -0.55), rgb(Config.GuardLook.Gold)))
 	end
@@ -54979,11 +55352,15 @@ function GuardBody.BuildBlocks(name: string, kind: string, index: number): Model
 	humanoid.HipHeight = 3 - root.Size.Y / 2
 	humanoid.Parent = model
 	model.PrimaryPart = root
-	if look.Outfit == "Robot" then
+	if look.Outfit == "Robot" or look.Outfit == "House" then
 		local folder = Instance.new("Folder")
 		folder.Name = "Uniform"
 		folder.Parent = model
-		require(script.Parent.CofraoRobo).Dress(model, folder, look, { Piece = piece, Egg = egg, Gear = weldGear })
+		if look.Outfit == "House" then
+			dressHouse(model, folder, look)
+		else
+			require(script.Parent.CofraoRobo).Dress(model, folder, look, { Piece = piece, Egg = egg, Gear = weldGear })
+		end
 	end
 	return model
 end

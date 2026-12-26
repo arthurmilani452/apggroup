@@ -183,7 +183,7 @@ return function(t)
 			local flat = w.frame:ToObjectSpace(at)
 			high, far = math.max(high, flat.Y), math.max(far, flat.Z)
 			if before then
-				t.check((at.Position - before).Magnitude < 1.6, `o corpo pulou {(at.Position - before).Magnitude}`)
+				t.check((at.Position - before).Magnitude < 2.2, `o corpo pulou {(at.Position - before).Magnitude}`) -- a queda acelera até o chão: uns 120 studs por segundo no fim
 			end
 			before = at.Position
 			sawInside = sawInside or (math.abs(flat.Z - 34) < 2 and flat.Y < 7) -- por cima do portão, nunca pelo meio dele

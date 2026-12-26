@@ -6,12 +6,16 @@ Fotos e filmes de estudo dos guardas da casa (Config.HomeGuards): os cachorros s
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> jeitos [--niveis=1,2] [--so=home,chase] [--colunas=6]      cada cachorro em cada estado
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> chegada [--niveis=1] [--tempos=0.3,1.1] [--limpo]          a caixa
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> quintal [--niveis=1,2,3,4,5]                               cada um na sua casinha
+    python3 avenida/tools/preview/guardas.py mapa.json <pasta> posto [--niveis=1,2,3,4,5] [--tempos=0.3,1.4] [--ato=Idle] os seguranças no posto
+    python3 avenida/tools/preview/guardas.py mapa.json <pasta> perto [--niveis=2] [--tempos=0.3,1.09] [--ato=Dust]        um de cada vez, de perto
+    python3 avenida/tools/preview/guardas.py mapa.json <pasta> voo [--niveis=3] [--tempos=0.1,0.5] [--filme] [--fps=24]   o ladrão jogado pela porta
 
 É ESTUDO: as pessoas são de peças redondas (no jogo é o avatar de quem joga) e a luz é a da prévia. As contas são as do jogo. A prova é no Roblox.
 """
 import json
 import math
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -119,6 +123,115 @@ def yard(data, out, opts, folder, levels):
     sheet(files, int(opts.get("colunas", 2)), os.path.join(out, "quintal.jpg"))
 
 
+KEEPERS = ["CasaZe", "CasaNeide", "CasaTonhao", "CasaTrovao", "CasaCavaleiro"]
+with open(os.path.join(abertura.HERE, "boneco_r15.json"), encoding="utf-8") as _f:
+    SIZES = json.load(_f)["parts"]
+LEG = 3.0  # do chão ao meio da raiz no boneco padrão, sem escala
+
+
+def keeper(kind, floor, row, parts):
+    """Um segurança da casa vestido: os membros de blocos redondos (no jogo, o boneco do Roblox) e as peças do Blender nos lugares do GuardLook."""
+    look = row["look"]
+    tall, wide, deep = look["Scale"]
+    head = look.get("Head", 1)
+    color = lambda c: "%02X%02X%02X" % tuple(c)
+    skin, shirt, pants = color(look["Skin"]), color(look["Shirt"]), color(look["Pants"])
+    base = mul(floor, place(0, LEG * tall, 0))
+    out, models, limbs = [], [], {}
+    for name, cf in parts.items():
+        if name == "HumanoidRootPart":
+            continue
+        x, y, z = SIZES[name]
+        limbs[name] = [x * head, y * head, z * head] if name == "Head" else [x * wide, y * tall, z * deep]
+        if "UpperArm" in name:
+            tint = skin if look.get("BareArms") else shirt
+        elif "LowerArm" in name:
+            tint = skin if look.get("BareArms") or look.get("ShortSleeves") else shirt
+        elif "Hand" in name:
+            tint = color(look["Gloves"]) if look.get("Gloves") else skin
+        elif "Foot" in name:
+            tint = color(look["Shoes"])
+        elif "LowerLeg" in name:
+            tint = color(look["Boots"]) if look.get("Boots") else skin if look.get("Shorts") else pants
+        elif name == "LowerTorso":
+            tint = color(look.get("Hips") or look["Pants"])
+        else:
+            tint = skin if name == "Head" else pants if "Leg" in name else shirt
+        out.append(abertura.part(5, mul(base, cf), limbs[name], tint, radius=0.36 if name == "Head" else 0.12))
+    for g in row["gear"]:
+        for side in ("Right", "Left") if g.get("both") else ("",):
+            limb = g["part"].replace("Right", side) if side else g["part"]
+            by = [a / b for a, b in zip(limbs[limb], g["base"])]
+            spot = mul(mul(base, parts[limb]), place(*(o * k for o, k in zip(g["offset"], by))))
+            turn = place(0, 0, 0, 0, 180) if side == "Left" and g["both"] == "Turn" else place(0, 0, 0)
+            rx, ry, rz = g["rot"]
+            models.append(dict(name=g["name"], at=mul(mul(spot, turn), place(0, 0, 0, rx, ry, rz)), scale=by, moves={}, colors={}, alphas={}))
+    return out, models
+
+
+def dressed(asks, folder):
+    """[ (kind, chão, ato, t) ] -> [ (peças, modelos) ]"""
+    rows = abertura.lune("guardas.luau", [dict(keeper=k, act=act, t=t) for k, _, act, t in asks], folder)
+    posed = abertura.lune("poses.luau", [dict(base=r["pose"], scale=r["look"]["Scale"]) for r in rows], folder)
+    return [keeper(k, floor, r, p["parts"]) for (k, floor, _, _), r, p in zip(asks, rows, posed)]
+
+
+def post(data, out, opts, folder, levels):
+    """Os seguranças no posto, um do lado do outro (na foto, no gramado)."""
+    plot = frame_of_plot(data, 2)
+    act = opts.get("ato", "Idle")
+    times = [float(v) for v in opts.get("tempos", "0.3").split(",")]
+    frames = []
+    for t in times:
+        bodies = dressed([(KEEPERS[n - 1], mul(plot, place(3.6 * (i - (len(levels) - 1) / 2), 0, 14, 0, 180)), act, t) for i, n in enumerate(levels)], folder)
+        far = 9 + 2.6 * len(levels)
+        frames.append(dict(parts=[p for b in bodies for p in b[0]], models=[m for b in bodies for m in b[1]], cam=aim(plot, (0.8, 4.4, 14 + far), (0, 3, 14), 36)))
+    files = shoot(data, frames, ["" if "limpo" in opts else "%.2f s" % t for t in times], folder, dict(opts, tamanho=opts.get("tamanho", "1200x560")), plot)
+    sheet(files, int(opts.get("colunas", 1)), os.path.join(out, "posto_%s.jpg" % act))
+
+
+def close(data, out, opts, folder, levels):
+    """Cada segurança de perto, em alguns momentos do que ele faz parado."""
+    plot = frame_of_plot(data, 2)
+    act = opts.get("ato", "Idle")
+    times = [float(v) for v in opts.get("tempos", "0.3,0.95,1.09").split(",")]
+    side = float(opts.get("lado", 2.2))
+    asks, frames, names = [(KEEPERS[n - 1], mul(plot, place(6, 0, 17, 0, 180)), act, t) for n in levels for t in times], [], []
+    for (kind, *_, t), b in zip(asks, dressed(asks, folder)):
+        frames.append(dict(parts=b[0], models=b[1], cam=aim(plot, (6 + side, 3.7, 25.6), (6, 2.9, 17), 40)))
+        names.append("" if "limpo" in opts else "%s %.2f" % (kind[4:], t))
+    sheet(shoot(data, frames, names, folder, dict(opts, tamanho=opts.get("tamanho", "420x420")), plot), int(opts.get("colunas", len(times))), os.path.join(out, "perto_%s.jpg" % act))
+
+
+def flight(data, out, opts, folder, levels):
+    """O ladrão jogado para fora: na rua, com o segurança na soleira. O corpo do ladrão é o de estudo; no jogo é o avatar da pessoa."""
+    n = levels[0] if "niveis" in opts else 3
+    plot = frame_of_plot(data, 2)
+    fps = int(opts.get("fps", 24))
+    times = [i / fps for i in range(int(2.3 * fps))] if "filme" in opts else [float(v) for v in opts.get("tempos", "0.06,0.3,0.6,0.9,1.25,1.8").split(",")]
+    rows = abertura.lune("guardas.luau", [dict(toss=t) for t in times], folder)
+    posed = abertura.lune("poses.luau", [dict(base=r["pose"]) for r in rows], folder)
+    come = lambda t: max(0, min(1, (t - 0.25) / 0.35)) * (1 - max(0, min(1, (t - 1.7) / 0.3)))
+    guards = dressed([(KEEPERS[n - 1], mul(plot, place(0, 0.35, -4.6 + 3.4 * come(t), 0, 180)), "Dust", max(0, t - 0.5)) for t in times], folder)
+    frames = []
+    for t, r, p, g in zip(times, rows, posed, guards):
+        c = r["cam"]
+        frames.append(dict(parts=abertura.body(dict(who="Robber", bare=False), mul(plot, r["at"]), p["parts"], SIZES)[0] + g[0], models=g[1], cam=aim(plot, c[:3], c[3:6], c[6])))
+    files = shoot(data, frames, ["" if "limpo" in opts or "filme" in opts else "%.2f s" % t for t in times], folder, dict(opts, tamanho=opts.get("tamanho", "720x405")), plot)
+    if "filme" in opts:
+        film(files, fps, os.path.join(out, "voo.mp4"))
+    else:
+        sheet(files, int(opts.get("colunas", 3)), os.path.join(out, "voo.jpg"))
+
+
+def film(files, fps, out):
+    folder = os.path.dirname(files[0])
+    for i, f in enumerate(files):
+        os.rename(f, os.path.join(folder, "q%04d.%s" % (i, f.rsplit(".", 1)[1])))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(folder, "q%04d." + files[0].rsplit(".", 1)[1]), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", out], check=True)
+    print(out)
+
+
 def arrive(data, out, opts, folder, levels):
     """A caixa cai, treme, abre e ele pula."""
     for n in levels:
@@ -148,7 +261,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     levels = [int(v) for v in opts.get("niveis", "1,2,3,4,5").split(",")]
     with tempfile.TemporaryDirectory() as folder:
-        dict(jeitos=ways, quintal=yard, chegada=arrive)[args[2]](data, out, opts, folder, levels)
+        dict(jeitos=ways, quintal=yard, chegada=arrive, posto=post, perto=close, voo=flight)[args[2]](data, out, opts, folder, levels)
 
 
 if __name__ == "__main__":

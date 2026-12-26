@@ -98,6 +98,7 @@ return function(t)
 		Lifeguard = { "Hat", "Whistle", "Tube" },
 		Suit = { "Collar", "Tie" },
 		FBI = { "Collar", "Tie" },
+		House = { "Skin", "Shoes" }, -- os da casa do jogador (Config.HomeGuards)
 		Robot = { "Hat", "Gloves", "Panel", "Screen", "Steel", "Bill", "Sock", "Slipper" }, -- os do Banco Cofrão
 	}
 	local kinds = {}
@@ -118,7 +119,8 @@ return function(t)
 			if look.Scale then
 				t.eq(#look.Scale, 3, kind .. ".Scale tem altura, largura e profundidade")
 				for _, v in look.Scale do
-					t.check(v >= 0.9 and v <= 1.2, kind .. ".Scale perto de 1")
+					-- os da casa são de desenho animado: a vovó pequenina, o Tonhão um armário
+					t.check(v >= (if look.Outfit == "House" then 0.75 else 0.9) and v <= (if look.Outfit == "House" then 1.35 else 1.2), kind .. ".Scale perto de 1")
 				end
 			end
 		end

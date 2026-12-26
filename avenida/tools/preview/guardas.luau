@@ -2,9 +2,10 @@
 	Os guardas da casa (Shared/DogMoves, DogBox, TossActs) em números, para o guardas.py montar as fotos e os filmes de estudo fora do Roblox: as mesmas
 	contas do jogo.
 	  lune run avenida/tools/preview/guardas entrada.json saida.json     (rode da pasta do repositório)
-	entrada: [ { dog = nível, state, t, clock?, phase?, left?, mix? = { state, t, w } }, { box = nível, t }, { toss = t }, { inside = t, fallen, guard, tall } ]
+	entrada: [ { dog = nível, state, t, clock?, phase?, left?, mix? = { state, t, w } }, { box = nível, t }, { toss = t }, { inside = t, fallen, guard, tall },
+	           { keeper = "CasaZe", act = "Idle" | "Wake" | "Dust", t } ]
 	saída, na mesma ordem: dog -> { moves = { [rótulo] = CFrame }, mouth, crown }; box -> { caixa?, scale, dog? = { at, moves, mouth }, cam };
-	  toss -> { at, pose, weight, cam }; inside -> { cam }
+	  toss -> { at, pose, weight, cam }; inside -> { cam }; keeper -> { pose, look = a ficha do Config.GuardLook.Kinds, gear = { { name, part, offset, rot, both } } }
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -27,7 +28,7 @@ local function load(name: string): any
 	return cache[name]
 end
 
-local DogMoves, DogBox, TossActs = load("DogMoves"), load("DogBox"), load("TossActs")
+local DogMoves, DogBox, TossActs, KeeperActs, Config = load("DogMoves"), load("DogBox"), load("TossActs"), load("KeeperActs"), load("Config")
 
 local function nums(cf: any): { number }
 	return { cf:GetComponents() }
@@ -69,6 +70,15 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 	elseif ask.toss then
 		local at, pose, weight = TossActs.Body(ask.toss)
 		row = { at = nums(at), pose = pose, weight = weight, cam = cam(TossActs.Cam(ask.toss)) }
+	elseif ask.keeper then
+		local look = Config.GuardLook.Kinds[ask.keeper]
+		local gear = {}
+		for _, name in look.Gear do
+			local g = Config.GuardLook.Gear[name]
+			table.insert(gear, { name = name, part = g.Part, offset = g.Offset, rot = g.Rot, both = g.Both, base = Config.GuardLook.R15[g.Part] })
+		end
+		local pose = KeeperActs[ask.act](if ask.act == "Dust" then ask.t else ask.keeper, ask.t)
+		row = { pose = pose, look = look, gear = gear }
 	else
 		local f, g = ask.fallen, ask.guard
 		row = { cam = cam(TossActs.Inside(ask.inside, roblox.Vector3.new(f[1], f[2], f[3]), roblox.Vector3.new(g[1], g[2], g[3]), ask.tall)) }
