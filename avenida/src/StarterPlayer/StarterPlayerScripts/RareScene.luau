@@ -45,7 +45,7 @@ local LATE = 3 -- o vigia solta tudo este tempo depois da hora de acabar (s)
 local PATIENCE = 0.6 -- o malote ainda está saindo das costas dela quando o aviso chega: espera até isto (s)
 local STRAY = 3.5 -- empurraram a pessoa mais longe que isto: a cena acaba (studs)
 local SPOT = { Wide = 1.7, Flat = 0.35, Step = 0.8, Open = 12 } -- o chão do malote: a folga em volta, quanto pode ser torto, o degrau até o dela e a altura sem teto (studs)
-local LENS, LOOK = 0.45, 0.3 -- a folga em volta da câmera (studs), e de quanto em quanto confere se nada a tapa (s)
+local LENS, LOOK = 0.45, 0.05 -- a folga em volta da câmera (studs), e de quanto em quanto confere se nada a tapa (s)
 local CROWD = { Lens = 8, Pack = 4.5 } -- outra pessoa tão perto da câmera ou do malote some, só nesta tela (studs)
 local SIDES = { 1, -1 }
 local HALO = { Size = 0.85, Alpha = 0.12, Rate = 24 } -- a luz atrás da arma

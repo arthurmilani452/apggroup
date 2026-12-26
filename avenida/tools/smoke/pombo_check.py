@@ -28,27 +28,36 @@ def client_source(name):
     text = cenas_check.client_source(name)
     if name == "GiftScene":
         text = screens_check.swap(text, "\nreturn GiftScene", "\nGiftScene.Pick, GiftScene.Flight = pick, flightOf\nreturn GiftScene", name)
+    if name == "RareScene":
+        text = screens_check.swap(text, "\nreturn RareScene", "\nRareScene.Pick = pick\nreturn RareScene", name)
+    if name == "StageSpot":
         # sem a física, o servidor do teste não sabe em que chão ela pisa, e o corpo dela é preso
         text = screens_check.swap(text, "humanoid.SeatPart or root.Anchored or humanoid.FloorMaterial == Enum.Material.Air or humanoid.FloorMaterial == Enum.Material.Water", "humanoid.SeatPart", name)
     return text
 
 
-def build():
+CLEAR = "for name in table.clone(Config.Models) do Config.Models[name] = nil end"
+
+
+def build(scene="GiftScene", body=None, keep=()):
+    """O mapa publicado com os sete terrenos de avenida/src, a cena pedida e as ferramentas de olhar em volta (TOOLS). body: o que conferir;
+    keep: os modelos que vêm do Roblox de verdade (os outros ficam nas caixas, que é o que a cena usa sem eles)."""
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in GAME]
-    names = list(screens_check.with_needs(("PanelKit", "GiftScene")))
+    names = list(screens_check.with_needs(("PanelKit", scene)))
     names += [n for n in ("Pedestrians", "Critters", "HomeInside", "HomeScene") if n not in names]
     world = screens_check.swap(cenas_check.WORLD, '{ "Map", "Plots", "Guards", "Pedestrians" }', '{ "Guards", "Pedestrians" }', "WORLD")
     world = screens_check.swap(world, "local Scenes = require(Client.Scenes)\n", "", "WORLD")
+    kept = "local KEEP = { " + ", ".join(f"{name} = true" for name in keep) + " }\n"
+    world = screens_check.swap(world, CLEAR, kept + CLEAR.replace("do Config", "do if not KEEP[name] then Config").replace("= nil end", "= nil end end"), "WORLD")
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in names]),
-        museum_check.HEAD, world, BODY, "return HttpService:JSONEncode(out)",
+        museum_check.HEAD, world, TOOLS, body or BODY, "return HttpService:JSONEncode(out)",
     ])
 
 
-BODY = r"""
-local Scene, Acts, Look = require(Client.GiftScene), require(Shared.GiftActs), require(Shared.GiftLook)
+TOOLS = r"""
 local Builder = require(GameFolder.PlotBuilder)
 for i, plot in Workspace.Plots:GetChildren() do -- os terrenos, do vazio ao completo
 	local level = math.min(4, i)
@@ -104,6 +113,11 @@ local function stand(x, z)
 	return y
 end
 local function where(p) return if p then p:GetFullName():sub(11) else "" end
+"""
+
+
+BODY = r"""
+local Scene, Acts, Look = require(Client.GiftScene), require(Shared.GiftActs), require(Shared.GiftLook)
 part("lugares", function(o)
 	local dice = Random.new(7)
 	o.people, o.found, o.pass, o.time, o.worst, o.bad, o.none, o.areas = 0, 0, 0, 0, 0, {}, {}, {}
