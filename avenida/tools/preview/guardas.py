@@ -83,6 +83,8 @@ def shoot(data, frames, names, folder, opts, at):  # at = o centro do que aparec
     frames = [dict(dict(parts=[], models=[], puffs=[], lights=[]), **f) for f in frames]
     for f in frames:
         f.setdefault("luz", dict(pos=f["cam"][:3], target=f["cam"][3:6], zone=0, brilho=float(opts.get("brilho", 1)), neon=float(opts.get("neon", 1.5))))
+        if opts.get("sombra"):
+            f["luz"]["sombra"] = float(opts["sombra"])
     cenas.shoot(around(data, at) if at else data, frames, frames[0]["luz"], shots, dict(tamanho=opts.get("tamanho", "560x420"),
         partes=min(len(frames), int(opts.get("partes", 2))), hora=opts.get("hora", "14")))
     files = [os.path.join(shots, f) for f in sorted(os.listdir(shots))]
@@ -359,7 +361,7 @@ def turns(data, out, opts, folder, levels):
         frames, after = [], float(opts.get("depois", 0))
         asks = [dict(change=[was, n], t=t) for t in times]
         if "filme" in opts:  # --depois=3: mais três segundos dele em casa, com a câmera dando uma volta nele
-            asks += [dict(after=[was, n], t=i / fps, last=after, turn=float(opts.get("volta", 70))) for i in range(round(after * fps))]
+            asks += [dict(after=[was, n], t=i / fps, last=after, turn=float(opts.get("volta", 58))) for i in range(round(after * fps))]
         for row in abertura.lune("guardas.luau", asks, folder):
             models, parts, lamps = [], [], []
             for key, level in (("old", was), ("new", n)):
@@ -387,7 +389,7 @@ def turns(data, out, opts, folder, levels):
         some = tempfile.mkdtemp(dir=folder)
         size = opts.get("tamanho", "1280x720" if "filme" in opts else "480x270")
         names = [""] * len(frames) if "limpo" in opts or "filme" in opts else ["%.2f s" % t for t in times]
-        files = shoot(data, frames, names, some, dict(dict(brilho=0.3, neon=0.85), **dict(opts, tamanho=size)), plot)
+        files = shoot(data, frames, names, some, dict(dict(brilho=0.3, neon=0.85, sombra=60), **dict(opts, tamanho=size)), plot)
         if "filme" in opts:
             cues = [(beats["Bite"], "golpes/fera_croc", 1, 1), (beats["Rise"], "golpes/fera_sobe", 1, 1), (beats["Born"], "golpes/fera_nasce", 1, 1), (beats["Land"], "golpes/caixa_cai", 0.5, 1),
                     (beats["Pose"], "golpes/latido", 1, info["voice"][n - 1])]

@@ -98,7 +98,8 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		row = { new = drawn(to, DogMoves.Mix(last.Pose, DogMoves.Pose(to, "home", ask.t, { Clock = ask.t }), ease(ask.t / 0.5))) }
 		row.new.at, row.new.scale = nums(last.At), 1
 		local eye, look, lens = DogChange.Cam(from, to, DogChange.Length)
-		row.cam = cam(look + roblox.CFrame.Angles(0, math.rad(ask.turn * ease(ask.t / ask.last)), 0) * (eye - look), look, lens)
+		local k = ease(ask.t / ask.last)
+		row.cam = cam(look + roblox.CFrame.Angles(0, math.rad(ask.turn * k), 0) * (eye - look) + roblox.Vector3.new(0, 1.1 * k, 0), look, lens) -- e sobe um pouco
 	elseif ask.beats then
 		row = { beats = DogChange.Beats, length = DogChange.Length, voice = Config.HomeGuards.Dog.Show.Voice }
 	elseif ask.toss then
