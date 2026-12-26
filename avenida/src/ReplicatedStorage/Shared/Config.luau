@@ -1059,8 +1059,8 @@ Config.GuardLook.Kinds.CasaZe = { -- baixinho e barrigudo
 	Scale = { 0.86, 1.08, 1.12 }, Head = 1.06,
 	Gear = { "QuepeZe", "BigodeZe", "BarrigaZe", "ChavesZe", "LanternaZe" },
 }
-Config.GuardLook.Kinds.CasaNeide = { -- pequenina
-	Outfit = "House", Skin = { 255, 214, 180 }, Shirt = { 240, 82, 126 }, Pants = { 255, 214, 180 }, Hips = { 240, 82, 126 }, Shoes = { 182, 156, 255 }, BareArms = true,
+Config.GuardLook.Kinds.CasaNeide = { -- pequenina; o short por baixo da saia é o Pants
+	Outfit = "House", Skin = { 255, 214, 180 }, Shirt = { 240, 82, 126 }, Pants = { 201, 53, 98 }, Hips = { 240, 82, 126 }, Shoes = { 182, 156, 255 }, BareArms = true, Shorts = true,
 	Scale = { 0.76, 0.84, 0.92 }, Head = 1.04,
 	Gear = { "CabeloNeide", "VestidoNeide", "MangaNeide", "SaiaNeide", "PantufaNeide", "ChineloNeide" },
 }

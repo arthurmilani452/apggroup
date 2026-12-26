@@ -315,10 +315,10 @@ def quepe_ze():
         r = 0.66 + 0.36 * v * math.cos(a * 0.8)
         return (r * math.sin(a), -0.12 - 0.1 * v ** 1.6 - 0.05 * abs(math.sin(a)) * v, -r * math.cos(a))
     q.add("Pala", VERNIZ, shape_plate, surface=pala, nu=6, nv=2, thickness=0.06, rim=1)
-    frente = lambda x, y, fora=0.0: (x, y, -0.76 - 0.5 * max(0.0, y - 0.1) * 0.55 - fora + 0.35 * x * x)  # noqa: E731
-    adesivo(q, "Cordao", GOLD, frente, roda(0.215, 10, oval=1.12), 0, 0.27, alto=0.07)
-    casa = [(-0.12, -0.11), (0.12, -0.11), (0.12, 0.02), (0.165, 0.02), (0.0, 0.16), (-0.165, 0.02), (-0.12, 0.02)]
-    adesivo(q, "Casinha", MARINHO2, lambda x, y, f=0.0: frente(x, y, f + 0.055), casa, 0, 0.255, alto=0.035)
+    frente = lambda x, y, fora=0.0: (x, y, -max(0.72, min(0.7 + 0.774 * (y - 0.08), 0.94)) - fora + 0.5 * x * x)  # noqa: E731  (a frente da copa, já levantada)
+    adesivo(q, "Cordao", GOLD, frente, roda(0.2, 10, oval=1.12), 0, 0.33, alto=0.06)
+    casa = [(-0.08, -0.09), (0.08, -0.09), (0.08, 0.01), (0.12, 0.01), (0.0, 0.11), (-0.12, 0.01), (-0.08, 0.01)]
+    adesivo(q, "Casinha", MARINHO2, lambda x, y, f=0.0: frente(x, y, f + 0.05), casa, 0, 0.32, alto=0.03)
     for s in (-1, 1):
         p = cinta.ponto(0.07, s * 66, 0.03)
         q.dome("Cordao", GOLD, 0.075, 0.05, pos=p, rot=aim((p[0], 0, p[2])), segments=7, rings=1)
@@ -397,23 +397,6 @@ def barriga_ze():
     return finish(m)
 
 
-def shape_chave(bm, r, furo, comprido, largo, dentes, grosso):
-    """Uma chave de desenho pendurada pelo furo (na origem): a cabeça redonda furada, a haste e os dentes, no plano XY."""
-    n = 8
-    def volta(raio, z, giro=0.0):
-        return [bm.verts.new((raio * math.cos(2 * math.pi * i / n + giro), -r + furo + raio * math.sin(2 * math.pi * i / n + giro), z)) for i in range(n)]
-    g = grosso / 2
-    fora, dentro = [volta(r, -g), volta(r, g)], [volta(furo, -g), volta(furo, g)]
-    for i in range(n):
-        j = (i + 1) % n
-        bm.faces.new((fora[0][i], fora[0][j], fora[1][j], fora[1][i]))
-        bm.faces.new((dentro[0][j], dentro[0][i], dentro[1][i], dentro[1][j]))
-        bm.faces.new((fora[0][j], fora[0][i], dentro[0][i], dentro[0][j]))
-        bm.faces.new((fora[1][i], fora[1][j], dentro[1][j], dentro[1][i]))
-    y0 = -2 * r + furo + 0.04
-    lp.shape_box  # a haste e os dentes entram como caixas soltas, no chaveiro
-
-
 def chaves_ze():
     """O cinto de couro com a fivela e o molho de chaves de porteiro: a argola de ouro e quatro chaves grandes, entre a perna e a mão."""
     m = Peca("ChavesZe")
@@ -442,12 +425,11 @@ def lanterna_ze():
     m = Peca("LanternaZe")
     q = Q(m, (0, -0.02, 0), (-102, 0, 0))  # o +Y da lanterna olha para a frente, um pouco para baixo
     q.lathe("Lanterna", C("FFC52E"), [(0.0, -0.66), (0.15, -0.66), (0.2, -0.6), (0.2, 0.42), (0.24, 0.52), (0.37, 0.78), (0.4, 0.86), (0.4, 0.98), (0.0, 0.98)], segments=12)
-    for y0, y1 in ((-0.5, -0.12), (0.0, 0.34)):
-        q.aberta("Borracha", INK, k.shape_torno, perfil=[(0.19, y0), (0.24, y0 + 0.04), (0.24, y1 - 0.04), (0.19, y1)], seg=12, topo=False)
-    q.aberta("Borracha", INK, k.shape_torno, perfil=[(0.39, 0.9), (0.45, 0.94), (0.45, 1.05), (0.36, 1.07), (0.34, 0.96)], seg=12, topo=False)
+    q.aberta("Borracha", INK, k.shape_torno, perfil=[(0.19, -0.5), (0.25, -0.44), (0.25, 0.28), (0.19, 0.34)], seg=10, topo=False)
+    q.aberta("Borracha", INK, k.shape_torno, perfil=[(0.39, 0.9), (0.46, 0.96), (0.45, 1.06), (0.34, 0.98)], seg=12, topo=False)
     q.dome("Luz", C("FFF6C2"), 0.36, 0.09, pos=(0, 0.985, 0), segments=12, rings=2, **NEON)
     q.box("Botao", C("F0463C"), (0.13, 0.2, 0.1), (0, 0.42, 0.24), bevel=0.035)
-    q.torus("Borracha", INK, 0.13, 0.03, pos=(0, -0.76, 0), rot=(90, 0, 0), segments=8, tube_segments=4)
+    q.torus("Borracha", INK, 0.13, 0.034, pos=(0, -0.76, 0), rot=(90, 0, 0), segments=8, tube_segments=3)
     return finish(m)
 
 
@@ -508,11 +490,10 @@ def vestido_neide():
     m = Peca("VestidoNeide")
     q = Q(m)
     BLUSA.desenha(q, "Vestido", VESTIDO, tampa1=True)
-    # a gola de renda, em ondas, e o broche
-    gola = []
-    for r, y, onda, cai in ((0.5, 0.95, 0.0, 0.0), (0.7, 0.93, 0.0, 0.05), (0.94, 0.77, 0.06, 0.2)):
-        gola.append([((r + onda * math.cos(math.pi * i)) * math.cos(math.pi * i / 9), y - cai * max(0.0, -math.sin(math.pi * i / 9)) ** 2,
-                      (r + onda * math.cos(math.pi * i)) * 0.8 * math.sin(math.pi * i / 9)) for i in range(18)])
+    # a gola de renda deitada no vestido, de bico, e o broche
+    volta = [20 * i - 90 for i in range(18)]
+    gola = [[(0.5 * math.sin(math.radians(g)), 0.96, -0.42 * math.cos(math.radians(g))) for g in volta], [BLUSA.ponto(0.86, g, 0.07) for g in volta],
+            [BLUSA.ponto(0.56 + 0.12 * abs(math.sin(math.radians(g))) + 0.045 * (-1) ** i, g, 0.06) for i, g in enumerate(volta)]]
     q.aberta("Renda", RENDA, shape_aneis, aneis=gola)
     q.dome("Broche", GOLD, 0.14, 0.08, pos=(0, 0.55, -0.79), rot=(-60, 0, 0), scale=(1, 1, 1.2), segments=9, rings=1, **METAL)
     q.dome("Alca", MENTA, 0.09, 0.07, pos=(0, 0.57, -0.83), rot=(-60, 0, 0), scale=(1, 1, 1.2), segments=7, rings=1)
@@ -544,7 +525,7 @@ def manga_neide():
 
 
 SAIA = Casco([(-0.9, 1.58, 1.34, 1.3), (-0.78, 1.57, 1.31, 1.27), (-0.45, 1.43, 1.14, 1.1), (-0.1, 1.23, 0.86, 0.83), (0.24, 1.03, 0.6, 0.58)],
-             lados=18, n=2.3, pregas=lambda y: 0.036 * max(0.0, min(1.0, (0.1 - y) / 0.8)))
+             lados=18, n=2.6, pregas=lambda y: 0.036 * max(0.0, min(1.0, (0.1 - y) / 0.8)))
 
 
 def saia_neide():
@@ -556,7 +537,7 @@ def saia_neide():
     # por baixo: a barra dobra para dentro e o forro fecha a saia (o Roblox não desenha o avesso)
     q.aberta("Forro", VESTIDO2, shape_leque_y, pontos=SAIA.volta(SAIA.linhas[0], 0.02), y=-0.55)
     # o cós e o laço nas costas
-    SAIA.faixa(q, "Alca", MENTA, [(0.02, 0.03), (0.08, 0.08), (0.2, 0.08), (0.25, 0.03)])
+    SAIA.faixa(q, "Alca", MENTA, [(0.03, 0.02), (0.1, 0.085), (0.24, 0.05)])
     for s in (-1, 1):
         q.sphere("Alca", MENTA, 1.0, pos=(s * 0.28, 0.2, 0.74), rot=(0, s * 14, s * 22), scale=(0.28, 0.18, 0.1), segments=6, rings=4)
         q.tube("Alca", MENTA, [(s * 0.06, 0.12, 0.74), (s * 0.18, -0.22, 1.04), (s * 0.26, -0.56, 1.3)], [0.05, 0.08, 0.1], segments=4, cap_rings=1)
@@ -575,13 +556,13 @@ def saia_neide():
 
 
 def pantufa_neide():
-    """A pantufa de coelhinho (nos dois pés): as orelhas caídas, os olhinhos e o nariz."""
+    """A pantufa de coelhinho (nos dois pés): as orelhas de ponta caída, os olhinhos e o nariz."""
     m = Peca("PantufaNeide")
     q = Q(m)
     pe = Casco([(-0.15, 0.56, 0.84, 0.56), (-0.08, 0.62, 0.92, 0.6), (0.1, 0.61, 0.88, 0.59), (0.24, 0.52, 0.72, 0.5), (0.3, 0.28, 0.4, 0.28)], lados=12, n=2.6)
     pe.desenha(q, "Pantufa", C("B69CFF"), tampa0=True, tampa1=True)
     for s in (-1, 1):
-        q.tube("Pantufa", C("B69CFF"), [(s * 0.2, 0.22, -0.58), (s * 0.42, 0.42, -0.7), (s * 0.66, 0.2, -0.78)], [0.07, 0.12, 0.09], segments=5, cap_rings=1)
+        q.tube("Pantufa", C("B69CFF"), [(s * 0.15, 0.2, -0.5), (s * 0.25, 0.56, -0.5), (s * 0.4, 0.5, -0.66)], [0.075, 0.115, 0.07], segments=5, cap_rings=1)
         q.dome("Olhinho", INK, 0.06, 0.04, pos=(s * 0.18, 0.17, -0.8), rot=(-60, -s * 12, 0), segments=6, rings=1)
     q.dome("Focinho", C("FF6FA5"), 0.06, 0.05, pos=(0, 0.06, -0.89), rot=(-80, 0, 0), scale=(1.3, 1, 1), segments=6, rings=1)
     return finish(m)
@@ -611,7 +592,7 @@ def chinelo_neide():
 
 # ------------------------------------------------------------------------------------------------------------ 3. Tonhão, o segurança de balada
 
-PELE_TONHAO, PELE_TONHAO2 = C("C98A5E"), C("AE7046")
+PELE_TONHAO = C("C98A5E")
 TERNO, LAPELA, GRAVATA = C("2E2D42"), C("55557C"), C("E0283C")
 TRONCO = Casco([(-0.88, 1.03, 0.6, 0.6), (-0.5, 1.08, 0.7, 0.66), (-0.1, 1.16, 0.88, 0.74), (0.3, 1.22, 0.98, 0.8), (0.56, 1.18, 0.86, 0.78), (0.76, 0.98, 0.64, 0.68),
                 (0.88, 0.62, 0.44, 0.54)], lados=18, n=2.8)
@@ -689,13 +670,13 @@ def barba_tonhao():
     q.tube("Brilho", C("FFE2C6"), [on_ball(*careca, d, 0.0)[0] for d in ((-0.62, 0.42, -0.5), (-0.42, 0.42, -0.6), (-0.2, 0.42, -0.66))], [0.02, 0.036, 0.02], segments=5, cap_rings=1)
     # o esparadrapo cruzado
     for giro in (20, 110):
-        adesivo(q, "Esparadrapo", C("FFE9D2"), lambda x, y, f=0.0: tuple(on_ball(*careca, (x, y, -0.5), f + giro * 1e-4)[0]), ret(0.4, 0.14, 0.05, 1), 0.27, 0.42, alto=0.035, dentro=0.92, giro=giro)
+        adesivo(q, "Esparadrapo", C("FFE9D2"), lambda x, y, f=0.0: tuple(on_ball(*careca, (x, y, -0.5), f + giro * 1e-4)[0]), ret(0.4, 0.14, 0.05, 1), 0.25, 0.23, alto=0.035, dentro=0.92, giro=giro)
     return finish(m)
 
 
 # ------------------------------------------------------------------------------------------------------------- 4. El Trovão, o lutador mascarado
 
-PELE_TROVAO, PELE_TROVAO2 = C("A9683F"), C("8C5230")
+PELE_TROVAO = C("A9683F")
 AZUL, AZUL2 = C("2563FF"), C("16309E")
 RAIO1, RAIO2 = C("FFD91F"), C("FF9F1C")
 MASCARA = Casco([(-0.66, 0.5, 0.54, 0.5), (-0.56, 0.63, 0.67, 0.63), (-0.25, 0.685, 0.71, 0.685), (0.15, 0.695, 0.71, 0.695), (0.42, 0.665, 0.68, 0.665), (0.6, 0.55, 0.56, 0.55),
@@ -742,7 +723,7 @@ def capa_trovao():
     m = Peca("CapaTrovao")
     q = Q(m)
     us = (-1, -0.66, -0.33, 0, 0.33, 0.66, 1)
-    linhas = [(0.86, 0.8, 0.36), (0.55, 0.95, 0.68), (-0.1, 0.97, 0.76), (-0.95, 1.08, 1.0), (-1.6, 1.5, 1.32), (-2.25, 1.98, 1.72)]
+    linhas = [(0.86, 0.8, 0.36), (0.55, 0.95, 0.68), (-0.1, 0.97, 0.76), (-0.95, 1.1, 1.1), (-1.55, 1.48, 1.5), (-2.15, 1.94, 2.1)]
 
     def costas(u, y, fora=0.0):
         for (y1, w1, z1), (y0, w0, z0) in zip(linhas, linhas[1:]):
@@ -791,7 +772,7 @@ def cinturao_trovao():
         a = 2 * math.pi * (i + 0.5) / 10
         q.dome("Chapa", GOLD, 0.05, 0.045, pos=(0.5 * math.cos(a), 0.05 + 0.315 * math.sin(a), -0.705), rot=(-90, 0, 0), segments=5, rings=1, **METAL)
     for s in (-1, 1):
-        lado = lambda x, y, f=0.0: cinta.ponto(y, s * (52 - 0.0) + x * 60, f)  # noqa: E731,B023
+        lado = lambda x, y, f=0.0: cinta.ponto(y, s * 52 + x * 60, f)  # noqa: E731,B023
         adesivo(q, "Chapa", GOLD, lado, ret(0.42, 0.44, 0.12, 1), 0, 0.04, alto=0.08, dentro=0.88, **METAL)
         p = Vector(cinta.ponto(0.04, s * 52, 0.06))
         q.dome("Pedra", C("F0344E"), 0.11, 0.08, pos=tuple(p), rot=aim((p.x * 0.55, 0, p.z)), segments=8, rings=2)
@@ -831,7 +812,7 @@ def elmo_ouro():
         return 0.115 + lado * 0.155 * (1 - (abs(g) / 74) ** 5) - (0.05 * math.exp(-(g / 11) ** 2) if lado > 0 else 0)
     q.aberta("Fresta", ESCURO, shape_retalho, frente=[[ELMO.ponto(beira(g, ld), g, 0.02) for g in gs] for ld in (-1, 1)], para=(0, 0, -1))
     for ld in (-1, 1):
-        q.tube("Beirada", GOLD2, [ELMO.ponto(beira(g, ld), g, 0.03) for g in (gs if ld > 0 else gs)], [0.035] + [0.06] * 7 + [0.035], segments=4, cap_rings=1, **METAL)
+        q.tube("Beirada", GOLD2, [ELMO.ponto(beira(g, ld), g, 0.03) for g in gs], [0.035] + [0.06] * 7 + [0.035], segments=4, cap_rings=1, **METAL)
     for s in (-1, 1):
         amendoa = [(-0.13, 0.0), (-0.09, -0.065), (0.02, -0.085), (0.12, -0.03), (0.16, 0.085), (0.04, 0.075), (-0.07, 0.05)]
         adesivo(q, "Olho", BRASA, lambda x, y, f=0.0: ELMO.frente(x, y, f + 0.03), [(s * x, y) for x, y in amendoa], s * 0.27, 0.11, alto=0.05, dentro=0.8, **NEON)
@@ -852,18 +833,18 @@ def elmo_ouro():
     return finish(m)
 
 
-COURACA = Casco([(-0.84, 0.98, 0.62, 0.58), (-0.74, 1.06, 0.72, 0.64), (-0.4, 1.09, 0.86, 0.68), (0.05, 1.13, 1.02, 0.74), (0.42, 1.12, 0.92, 0.72), (0.76, 1.05, 0.68, 0.64),
+COURACA = Casco([(-0.84, 1.06, 0.7, 0.62), (-0.74, 1.12, 0.79, 0.68), (-0.4, 1.12, 0.89, 0.69), (0.05, 1.13, 1.02, 0.74), (0.42, 1.12, 0.92, 0.72), (0.76, 1.05, 0.68, 0.64),
                  (0.9, 0.7, 0.5, 0.5)], lados=18, n=(2.7, 3.2))
 
 
 def peitoral_ouro():
-    """A couraça estufada, com o brasão do cofre (a porta redonda com o volante), a gola e a beirada."""
+    """A couraça estufada, com o brasão do cofre (a porta redonda com o volante), o gorjal e a beirada."""
     m = Peca("PeitoralOuro")
     q = Q(m)
-    COURACA.desenha(q, "Couraca", GOLD, tampa1=True, **METAL)
+    COURACA.desenha(q, "Couraca", GOLD, 0, 5, **METAL)
     COURACA.faixa(q, "Beirada", GOLD2, [(-0.84, 0.03), (-0.78, 0.08), (-0.66, 0.08), (-0.6, 0.0)], **METAL)
-    gola = [[(r * math.cos(math.pi * i / 8), y, 0.86 * r * math.sin(math.pi * i / 8)) for i in range(16)] for r, y in ((0.72, 0.74), (0.82, 0.84), (0.76, 0.99), (0.58, 0.94))]
-    q.aberta("Beirada", GOLD2, shape_aneis, aneis=gola, **METAL)
+    gola = Casco([(0.64, 1.08, 0.7, 0.62), (0.75, 1.13, 0.78, 0.68), (0.87, 1.09, 0.7, 0.66), (0.98, 0.8, 0.6, 0.6), (0.94, 0.62, 0.54, 0.54)], lados=18, n=3.6)
+    gola.desenha(q, "Beirada", GOLD2, **METAL)
     brasao(q, (0, 0.06, -1.0), (0, 0, 0), 0.46)
     return finish(m)
 
@@ -911,7 +892,7 @@ def saiote_ouro():
         chapa = [[SAIOTE.ponto(y, a + meia * w * u, 0.06 + 0.07 * (1 - u * u)) for u in (-1, 0, 1)] for y, w in ((-0.66, 0.42), (-0.52, 0.95), (-0.2, 1.05), (0.08, 1.1))]
         n = Vector(SAIOTE.ponto(-0.3, a, 1.0)) - Vector(SAIOTE.ponto(-0.3, a, 0.0))
         q.aberta("Chapa", GOLD, shape_pano, frente=chapa, grossura=0.09, para=tuple(n), **METAL)
-    cinto = Casco([(0.0, 1.05, 0.58, 0.58), (0.05, 1.12, 0.68, 0.66), (0.22, 1.1, 0.66, 0.64), (0.27, 1.02, 0.56, 0.55)], lados=18, n=2.8)
+    cinto = Casco([(0.0, 1.05, 0.58, 0.58), (0.05, 1.12, 0.68, 0.66), (0.22, 1.1, 0.66, 0.64), (0.27, 1.02, 0.56, 0.55)], lados=18, n=4)
     cinto.desenha(q, "Cinto", GOLD2, **METAL)
     q.dome("Pedra", ROXO, 0.17, 0.12, pos=(0, 0.13, -0.66), rot=(-90, 0, 0), segments=10, rings=2)
     return finish(m)
@@ -986,7 +967,7 @@ def build():
 GUARDAS = {
     "CasaZe": dict(Scale=(0.86, 1.08, 1.12, 1.06), Skin=PELE_ZE, Shirt=CAMISA, Pants=MARINHO, Shoes=C("3A2A22"), ShortSleeves=True,
                    Gear=("QuepeZe", "BigodeZe", "BarrigaZe", "ChavesZe", "LanternaZe")),
-    "CasaNeide": dict(Scale=(0.76, 0.84, 0.92, 1.04), Skin=PELE_NEIDE, Shirt=VESTIDO, Pants=PELE_NEIDE, Hips=VESTIDO, Shoes=C("B69CFF"), BareArms=True,
+    "CasaNeide": dict(Scale=(0.76, 0.84, 0.92, 1.04), Skin=PELE_NEIDE, Shirt=VESTIDO, Pants=VESTIDO2, Hips=VESTIDO, Shoes=C("B69CFF"), BareArms=True, Shorts=True,
                       Gear=("CabeloNeide", "VestidoNeide", "MangaNeide", "SaiaNeide", "PantufaNeide", "ChineloNeide")),
     "CasaTonhao": dict(Scale=(1.28, 1.34, 1.26, 0.94), Skin=PELE_TONHAO, Shirt=TERNO, Pants=TERNO, Shoes=C("17161F"), Gear=("TernoTonhao", "MangaTonhao", "BarbaTonhao", "Oculos", "Ponto")),
     "CasaTrovao": dict(Scale=(1.04, 1.26, 1.18, 1.02), Skin=PELE_TROVAO, Shirt=PELE_TROVAO, Pants=AZUL, Shoes=RAIO1, Boots=RAIO1,
@@ -995,6 +976,7 @@ GUARDAS = {
                           Gear=("ElmoOuro", "PeitoralOuro", "OmbreiraOuro", "SaioteOuro", "MartelaoOuro", "EscudoOuro")),
     "Comum": dict(Scale=(1, 1, 1, 1), Skin=C("EAB892"), Shirt=C("4C8DFF"), Pants=C("3C4A6B"), Shoes=C("26262C"), Gear=()),
 }
+DOBRA = {"UpperArm": 0.84, "UpperLeg": 0.87}
 ORDEM = ("LowerTorso", "UpperTorso", "Head", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand",
          "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot")
 
@@ -1052,14 +1034,16 @@ def boneco(nome, pose=None, where=None, m=None):
         cor[s + "UpperArm"] = skin if g.get("BareArms") else shirt
         cor[s + "LowerArm"] = skin if g.get("ShortSleeves") or g.get("BareArms") else shirt
         cor[s + "Hand"] = g.get("Gloves", skin)
-        cor[s + "UpperLeg"], cor[s + "LowerLeg"], cor[s + "Foot"] = pants, g.get("Boots", pants), g["Shoes"]
+        cor[s + "UpperLeg"], cor[s + "LowerLeg"], cor[s + "Foot"] = pants, skin if g.get("Shorts") else g.get("Boots", pants), g["Shoes"]
     for part, (at, size) in membros.items():
         if part == "Head":
             r, h = size.x / 2, size.y / 2
             perfil = [(0.0, -h), (r * 0.74, -h), (r * 0.93, -h * 0.92), (r, -h * 0.7), (r, h * 0.7), (r * 0.93, h * 0.92), (r * 0.74, h), (0.0, h)]
             m.add("Corpo", cor[part], lp.shape_lathe, at, profile=perfil, segments=24)
         else:
-            m.add("Corpo", cor[part], lp.shape_box, at, size=tuple(size), bevel=0.09, segments=2)
+            fim = DOBRA.get(part.replace("Right", "").replace("Left", ""))  # o braço e a coxa param na junta: dali para baixo é o antebraço e a canela
+            alto = size.y if fim is None else size.y * fim
+            m.add("Corpo", cor[part], lp.shape_box, at @ lp.place((0, (size.y - alto) / 2, 0)), size=(size.x * (0.98 if fim else 1), alto, size.z * (0.98 if fim else 1)), bevel=0.09, segments=2)
     import Fardas
     for p in g["Gear"]:
         solda(m, BUILDERS[p]() if p in BUILDERS else getattr(Fardas, Fardas.BUILDERS[p])(), membros)
