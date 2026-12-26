@@ -3,9 +3,9 @@
 
   CaoCristal     atarracado e forte, azul-gelo: uma serra de cristais nas costas e um cacho deles na ponta do rabo, olho ciano aceso
   CaoAnjo        fofo, branco e creme, todo em cachos: asas de pena em camadas, auréola solta em cima da cabeça, cara de santo que apronta
-  CaoDragao      esguio e comprido, roxo de barriga laranja: asa de morcego, dois chifres, espinhos na espinha, o rabo em chama e uma brasa na boca
-  CaoCarneiro    o maior: lã de grafite, dois chifres de carneiro enormes, o peitoral e as ponteiras de ouro
-  CaoGalaxia     raposa da noite: estrelinhas pelo corpo, um anel de planeta em volta da barriga e um rabo de cometa
+  CaoDragao      o Bafo de Fogo: um cachorro de carvão e vinho com rachaduras de brasa, crina de fogo, asa de morcego pequena, e a língua de fora
+  CaoCarneiro    o maior: lã de grafite, dois chifres de carneiro enormes, almofadas de armadura no peito e ponteiras de ouro
+  CaoGalaxia     husky da noite: constelações pelo corpo, um anel de planeta em volta da barriga, rabo de cometa, e uma orelha dobrada; ele flutua
   BiscoitoOuro   o osso de biscoito que transforma: a origem no meio, deitado em X
 
   rótulo novo    o que é                                como mexe
@@ -388,7 +388,8 @@ def cao_anjo():
     # a auréola
     m.junta("Aro", (0, 3.4, cz + 0.1), (1, 0, 0))
     q.torus("Aro", SOL, 0.52, 0.08, pos=(0, 3.4, cz + 0.1), rot=(-18, 0, 0), segments=22, tube_segments=4, material="Neon")
-    PONTOS[nome] |= {"boca": (0, 1.53, -1.82), "ombro": 1.55, "solto": ("Corpo", "X", 28), "aro": ("Cabeca", (1, 0, 0))}
+    PONTOS[nome] |= {"boca": (0, 1.53, -1.82), "ombro": 1.55, "solto": ("Corpo", "X", 28), "aro": ("Cabeca", (1, 0, 0)),
+                     "bolas": {("Aro", "FFC326"): [((0.52 * math.cos(a), 3.4 + 0.16 * math.sin(a), cz + 0.1 + 0.49 * math.sin(a)), 0.085) for a in (math.pi * i / 7 for i in range(14))]}}
     return m
 
 
@@ -573,7 +574,7 @@ def cao_dragao():
     # o topete de fogo
     for x, z, comp, r, cor, abre in ((0.0, 0.0, 0.84, 0.25, LARANJA, 0.0), (-0.22, -0.14, 0.56, 0.18, CHAMA, -0.5), (0.22, -0.14, 0.6, 0.18, CHAMA, 0.45), (0.0, -0.3, 0.44, 0.17, CHAMA, 0.05)):
         labareda(q, "Cabeca", cor, em_cima(cara, x, cz + z), (abre, 1, -0.2 if z < 0 else 0.1), comp, r, vira=(0, 0.3, 1), curva=0.25)
-    PONTOS[nome] |= {"boca": (0, 1.77, -2.17), "ombro": 1.6, "solto": ("Rabo", "X", 24)}
+    PONTOS[nome] |= {"boca": (0, 1.77, -2.17), "ombro": 1.6, "solto": ("Rabo", "X", 24), "fogo": ("FF3B1C", "FF7A14", "FFBC28")}
     return m
 
 
@@ -690,6 +691,7 @@ def cao_carneiro():
         q.tube("Cabeca", TINTA, [(s * 0.525, 2.225, -2.0), (s * 0.59, 2.25 + sobe * 0.4, -1.92), (s * 0.645, 2.34 + sobe, -1.87)], [0.016, 0.033, 0.015], segments=4, cap_rings=1)
     q.lathe("Boca", OURO, [(0.06, -0.05), (0.056, 0.07), (0.0, 0.18)], segments=7, pos=(0.27, 2.19, -2.4), rot=(-4, 0, -4), material="Metal")
     # os chifres enormes: uma volta inteira ao lado da cabeça, com gomos
+    bolas = []
     for s in (-1, 1):
         def linha(t):
             a = math.radians(-88 + 385 * t)
@@ -706,6 +708,7 @@ def cao_carneiro():
             v = tg.cross(u)
             aneis.append([tuple(linha(t) + (u * math.cos(b) + v * math.sin(b)) * r) for b in (2 * math.pi * k_ / 7 for k_ in range(7))])
         fim = linha(1.0) + (linha(1.0) - linha(0.97)).normalized() * 0.16
+        bolas += [(tuple(linha(k / 9)), 0.39 * (1 - k / 9) ** 0.7 + 0.06) for k in range(9)]
         pele(q, "Cabeca", aneis, OURO, pontas=(None, tuple(fim)), material="Metal")
         macio(q, [p for v in aneis for p in v] + [tuple(fim)])
     for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
@@ -719,7 +722,7 @@ def cao_carneiro():
     # o topete de lã entre os chifres
     for y, z, r in ((3.2, cz - 0.44, 0.26), (3.42, cz - 0.2, 0.27), (3.5, cz + 0.12, 0.28)):
         cacho(q, "Cabeca", GRAFITE, (0, y, z), r, (0, 1, -0.9 if z < cz - 0.3 else 0.0), alto=1.0, seg=8, rings=2)
-    PONTOS[nome] = {"boca": (0, 2.23, -2.34), "ombro": 2.05, "solto": ("Corpo", "X", 14)}
+    PONTOS[nome] = {"boca": (0, 2.23, -2.34), "ombro": 2.05, "solto": ("Corpo", "X", 14), "bolas": {("Cabeca", "FFC634"): bolas}}
     return m
 
 
@@ -803,9 +806,11 @@ def cao_galaxia():
         quadro = [roda_(r0, 0.0), roda_((r0 + r1) / 2, 0.03), roda_(r1, 0.0), roda_((r0 + r1) / 2, -0.03)]
         for a, b in zip(quadro, quadro[1:] + quadro[:1]):
             pele(q, "Aro", [a, b], cor, centros=meio, material=mat)
+    luas = []
     for g, r in ((20, 0.17), (150, 0.1), (255, 0.125)):
         p = cc + (ax * math.cos(math.radians(g)) + dn * math.sin(math.radians(g))) * 1.03
         q.sphere("Aro", CIANO2, r, pos=tuple(p), segments=7, rings=4, material="Neon")
+        luas.append((tuple(p), r))
 
     # ---- a cabeça de husky, de cara larga
     m.junta("Cabeca", (0, 1.98, -0.96))
@@ -848,7 +853,8 @@ def cao_galaxia():
     anel = [[(math.cos(a) * r, y, math.sin(a) * r) for a in (2 * math.pi * i / 12 for i in range(12))] for r, y in ((0.2, 0.0), (0.24, 0.018), (0.3, 0.0), (0.24, -0.018))]
     for a, b in zip(anel, anel[1:] + anel[:1]):
         pele(g, "Solto", [a, b], ROSADO, centros=[[(math.cos(v) * 0.24, 0, math.sin(v) * 0.24) for v in (2 * math.pi * i / 12 for i in range(12))]] * 2)
-    PONTOS[nome] = {"boca": (0, 2.02, -2.07), "ombro": 1.75, "solto": ("Corpo", "X", 24), "aro": ("Corpo", tuple(round(v, 4) for v in eixo)), "palpebra": abre}
+    PONTOS[nome] = {"boca": (0, 2.02, -2.07), "ombro": 1.75, "solto": ("Corpo", "X", 24), "aro": ("Corpo", tuple(round(v, 4) for v in eixo)), "palpebra": abre, "voa": (62, -58),
+                    "bolas": {("Aro", "EE46B4"): [(tuple(cc + (ax * math.cos(a) + dn * math.sin(a)) * 1.03), 0.11) for a in (math.pi * i / 9 for i in range(18))], ("Aro", "37D3FF"): luas}}
     return m
 
 
