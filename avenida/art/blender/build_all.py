@@ -123,6 +123,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Feras",
            # os presentes do dia: o pombo-correio e as doze embalagens
            "Pacotes",
+           # as armas raras: oito visuais novos para as armas de sempre (a mesma força)
+           "ArmasRaras",
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles"]
 
