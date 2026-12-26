@@ -593,14 +593,14 @@ def chinelo_neide():
 # ------------------------------------------------------------------------------------------------------------ 3. Tonhão, o segurança de balada
 
 PELE_TONHAO = C("C98A5E")
-TERNO, LAPELA, GRAVATA = C("2E2D42"), C("55557C"), C("E0283C")
+TERNO, LAPELA, GRAVATA, ROSA = C("2E2D42"), C("55557C"), C("E0283C"), C("FF8FC0")
 TRONCO = Casco([(-0.88, 1.03, 0.6, 0.6), (-0.5, 1.08, 0.7, 0.66), (-0.1, 1.16, 0.88, 0.74), (0.3, 1.22, 0.98, 0.8), (0.56, 1.18, 0.86, 0.78), (0.76, 0.98, 0.64, 0.68),
                 (0.88, 0.62, 0.44, 0.54)], lados=18, n=2.8)
 
 
 def terno_tonhao():
     """O terno que quase não cabe: o peitão, os ombros de armário (bolas em volta da junta), as lapelas de cetim, a camisa, a gravata, o cordão de ouro
-    com o cadeado e o lencinho cor-de-rosa."""
+    com o cadeado e o lencinho cor-de-rosa; atrás, o meio-cinto com os dois botões e a abertura do paletó."""
     m = Peca("TernoTonhao")
     q = Q(m)
     TRONCO.desenha(q, "Terno", TERNO, tampa1=True)
@@ -630,12 +630,18 @@ def terno_tonhao():
     g.tube("Cordao", GOLD, [(-0.09, 0.05, 0), (-0.08, 0.17, 0), (0, 0.22, 0), (0.08, 0.17, 0), (0.09, 0.05, 0)], 0.032, segments=4, cap_rings=1, **METAL)
     g.dome("Furo", TERNO, 0.045, 0.02, pos=(0, -0.05, -0.062), rot=(-90, 0, 0), segments=6, rings=1)
     # o lencinho
-    adesivo(q, "Lenco", C("FF8FC0"), TRONCO.frente, [(-0.17, -0.06), (0.17, -0.03), (0.2, 0.08), (0.1, 0.19), (0.03, 0.09), (-0.06, 0.22), (-0.16, 0.08)], -0.84, 0.3, alto=0.06)
+    adesivo(q, "Lenco", ROSA, TRONCO.frente, [(-0.17, -0.06), (0.17, -0.03), (0.2, 0.08), (0.1, 0.19), (0.03, 0.09), (-0.06, 0.22), (-0.16, 0.08)], -0.84, 0.3, alto=0.06)
+    # as costas
+    q.aberta("Lapela", LAPELA, shape_pano, frente=[[TRONCO.costas(x, -0.28 + s * h, 0.05) for x, h in ((-0.58, 0.045), (-0.52, 0.1), (-0.18, 0.1), (0.18, 0.1), (0.52, 0.1), (0.58, 0.045))]
+                                                      for s in (-1, 1)], grossura=0.09, para=(0, 0, 1))
+    q.aberta("Lapela", LAPELA, shape_retalho, frente=[[TRONCO.costas(x, y, 0.025) for x in (-0.035, 0.035)] for y in (-0.88, -0.5, -0.36)], para=(0, 0, 1))
+    for s in (-1, 1):
+        q.dome("Cordao", GOLD, 0.075, 0.05, pos=TRONCO.costas(s * 0.4, -0.28, 0.05), rot=(90, 0, 0), segments=8, rings=1, **METAL)
     return finish(m)
 
 
 def manga_tonhao():
-    """A manga do terno (nos dois braços): o ombro de armário, o muque e a barra com o botão."""
+    """A manga do terno (nos dois braços): o ombro de armário, o muque e a barra."""
     m = Peca("MangaTonhao")
     q = Q(m)
     manga = Casco([(-0.62, 0.53, 0.53, 0.53), (-0.5, 0.57, 0.57, 0.57), (-0.1, 0.63, 0.65, 0.63), (0.3, 0.72, 0.72, 0.7), (0.56, 0.68, 0.66, 0.66), (0.76, 0.5, 0.48, 0.48), (0.86, 0.24, 0.24, 0.24)],
@@ -645,7 +651,7 @@ def manga_tonhao():
 
 
 def barba_tonhao():
-    """A carona do Tonhão: careca lustrosa com o esparadrapo, a sobrancelha brava, o cavanhaque, o palito de dente, a nuca de dobrinhas e o brinco. Os
+    """A carona do Tonhão: careca com o curativo cor-de-rosa, a sobrancelha brava, o cavanhaque, o palito de dente, a nuca de dobrinhas e o brinco. Os
     olhos ficam atrás dos Oculos."""
     m = Peca("BarbaTonhao")
     q = Q(m)
@@ -661,16 +667,16 @@ def barba_tonhao():
     q.limb("Palito", C("FFE7B0"), rosto(0.1, -0.345, 0.0), (0.36, -0.42, -0.98), 0.022, 0.012, segments=4, rings=1)
     # o brinco (o ponto fica na outra orelha)
     q.torus("Brinco", GOLD, 0.075, 0.026, pos=(-0.69, -0.2, -0.05), rot=(90, 70, 0), segments=8, tube_segments=4, **METAL)
-    # as dobrinhas da nuca e o brilho da careca
+    # as dobrinhas da nuca e a careca
     for y, r in ((-0.38, 0.085), (-0.2, 0.075)):
         q.tube("Pele", PELE_TONHAO, [(math.sin(math.radians(a)) * 0.565, y + 0.03 * abs(a) / 60, math.cos(math.radians(a)) * 0.565) for a in (-62, -32, 0, 32, 62)], [0.03, r, r, r, 0.03],
                segments=5, cap_rings=1)
     careca = ((0, 0.42, 0), (0.585, 0.33, 0.585))
-    q.dome("Pele", PELE_TONHAO, 0.585, 0.33, pos=careca[0], segments=14, rings=2)
-    q.tube("Brilho", C("FFE2C6"), [on_ball(*careca, d, 0.0)[0] for d in ((-0.62, 0.42, -0.5), (-0.42, 0.42, -0.6), (-0.2, 0.42, -0.66))], [0.02, 0.036, 0.02], segments=5, cap_rings=1)
-    # o esparadrapo cruzado
+    q.dome("Pele", PELE_TONHAO, 0.585, 0.33, pos=careca[0], segments=14, rings=3)
+    # o curativo cruzado, da cor do lencinho, com a almofadinha
     for giro in (20, 110):
-        adesivo(q, "Esparadrapo", C("FFE9D2"), lambda x, y, f=0.0: tuple(on_ball(*careca, (x, y, -0.5), f + giro * 1e-4)[0]), ret(0.4, 0.14, 0.05, 1), 0.25, 0.23, alto=0.035, dentro=0.92, giro=giro)
+        adesivo(q, "Curativo", ROSA, lambda x, y, f=0.0: tuple(on_ball(*careca, (x, y, -0.5), f + giro * 1e-4)[0]), ret(0.42, 0.15, 0.05, 1), 0.25, 0.23, alto=0.035, dentro=0.92, giro=giro)
+    adesivo(q, "Almofada", WHITE, lambda x, y, f=0.0: tuple(on_ball(*careca, (x, y, -0.5), f + 0.03)[0]), ret(0.11, 0.11, 0.0), 0.25, 0.23, alto=0.02, dentro=0.9, giro=20)
     return finish(m)
 
 
@@ -802,7 +808,7 @@ ELMO = Casco([(-0.72, 0.6, 0.62, 0.6), (-0.64, 0.7, 0.74, 0.7), (-0.2, 0.76, 0.8
 
 
 def elmo_ouro():
-    """O elmo redondinho: a fresta escura com os dois olhos acesos, o focinho de furinhos, os pinos do lado e o penacho roxo voando para trás."""
+    """O elmo redondinho: a fresta escura com os dois olhos acesos, o focinho com a grade, os pinos do lado e o penacho roxo voando para trás."""
     m = Peca("ElmoOuro")
     q = Q(m)
     ELMO.desenha(q, "Elmo", GOLD, tampa1=True, **METAL)
@@ -818,12 +824,12 @@ def elmo_ouro():
         adesivo(q, "Olho", BRASA, lambda x, y, f=0.0: ELMO.frente(x, y, f + 0.03), [(s * x, y) for x, y in amendoa], s * 0.27, 0.11, alto=0.05, dentro=0.8, **NEON)
         # os pinos da viseira
         q.dome("Beirada", GOLD2, 0.17, 0.12, pos=(s * 0.74, 0.02, 0.02), rot=(0, 0, -s * 90), segments=9, rings=2, **METAL)
-    # o focinho e os furinhos
-    q.sphere("Elmo", GOLD, 1.0, pos=(0, -0.38, -0.58), scale=(0.46, 0.27, 0.42), segments=10, rings=5, **METAL)
-    for s in (-1, 1):
-        for x, y in ((0.13, -0.31), (0.3, -0.33), (0.2, -0.46)):
-            p, n = on_ball((0, -0.38, -0.58), (0.46, 0.27, 0.42), (s * x / 0.46, (y + 0.38) / 0.4, -1), 0.0)
-            q.dome("Fresta", ESCURO, 0.045, 0.012, pos=p, rot=aim(n), segments=6, rings=1)
+    # o focinho e a grade de cinco frestas, por onde ele bufa
+    bola = ((0, -0.38, -0.58), (0.46, 0.27, 0.42))
+    q.sphere("Elmo", GOLD, 1.0, pos=bola[0], scale=bola[1], segments=10, rings=5, **METAL)
+    for x, alto in ((-0.27, 0.075), (-0.14, 0.105), (0.0, 0.115), (0.14, 0.105), (0.27, 0.075)):
+        q.aberta("Fresta", ESCURO, shape_retalho, frente=[[on_ball(*bola, ((x + w * u) / 0.46, h * alto / 0.27, -math.sqrt(1 - (x / 0.46) ** 2 - (h * alto / 0.27) ** 2)), 0.012)[0]
+                                                          for u in (-1, 1)] for h, w in ((-1, 0.018), (-0.6, 0.038), (0, 0.042), (0.6, 0.038), (1, 0.018))], para=(0, 0, -1))
     # a crista e o penacho
     q.tube("Beirada", GOLD2, [ELMO.frente(0, y, 0.0) for y in (0.32, 0.55, 0.74)] + [(0, 0.87, 0.0), (0, 0.74, 0.5), (0, 0.45, 0.72)], [0.04, 0.075, 0.08, 0.08, 0.075, 0.03], segments=5, cap_rings=1, **METAL)
     q.lathe("Beirada", GOLD2, [(0.0, 0.0), (0.16, 0.0), (0.12, 0.1), (0.15, 0.2), (0.0, 0.2)], pos=(0, 0.82, 0.02), segments=8, **METAL)
@@ -838,14 +844,25 @@ COURACA = Casco([(-0.84, 1.06, 0.7, 0.62), (-0.74, 1.12, 0.79, 0.68), (-0.4, 1.1
 
 
 def peitoral_ouro():
-    """A couraça estufada, com o brasão do cofre (a porta redonda com o volante), o gorjal e a beirada."""
+    """A couraça estufada, com o brasão do cofre (a porta redonda com o volante), o gorjal e a beirada. Atrás ela é aberta e vem amarrada, feito tênis."""
     m = Peca("PeitoralOuro")
     q = Q(m)
     COURACA.desenha(q, "Couraca", GOLD, 0, 5, **METAL)
-    COURACA.faixa(q, "Beirada", GOLD2, [(-0.84, 0.03), (-0.78, 0.08), (-0.66, 0.08), (-0.6, 0.0)], **METAL)
+    COURACA.faixa(q, "Beirada", GOLD2, [(-0.85, 0.03), (-0.72, 0.1), (-0.59, 0.0)], **METAL)
     gola = Casco([(0.64, 1.08, 0.7, 0.62), (0.75, 1.13, 0.78, 0.68), (0.87, 1.09, 0.7, 0.66), (0.98, 0.8, 0.6, 0.6), (0.94, 0.62, 0.54, 0.54)], lados=18, n=3.6)
     gola.desenha(q, "Beirada", GOLD2, **METAL)
     brasao(q, (0, 0.06, -1.0), (0, 0, 0), 0.46)
+    # as costas: o vão roxo, o cadarço em X e o laço em cima
+    vao = [(-0.52, 0.1), (-0.4, 0.17), (0.05, 0.19), (0.42, 0.17), (0.56, 0.1)]
+    q.aberta("Brasao", ROXO, shape_retalho, frente=[[COURACA.costas(w * u, y, 0.02) for u in (-1, 1)] for y, w in vao], para=(0, 0, 1))
+    for y in (-0.32, -0.04, 0.24):
+        for s in (-1, 1):
+            q.aberta("Volante", GOLD3, shape_retalho, frente=[[COURACA.costas(x * 0.27, y + s * x * 0.13 + d, f + 0.008 * s) for x, f in ((-1, -0.02), (-0.55, 0.05), (0.55, 0.05), (1, -0.02))]
+                                                             for d in (-0.035, 0.035)], para=(0, 0, 1), **METAL)
+    for s in (-1, 1):
+        alca = [(-0.15, 0.0), (0.03, -0.11), (0.14, -0.06), (0.14, 0.06), (0.03, 0.11)]
+        adesivo(q, "Volante", GOLD3, lambda x, y, f=0.0: COURACA.costas(x, y, f + 0.05), [(s * x, y) for x, y in alca], s * 0.15, 0.5, alto=0.05, dentro=0.9, **METAL)
+        q.aberta("Volante", GOLD3, shape_retalho, frente=[[COURACA.costas(s * x, y, 0.075) for x, y in par] for par in (((0.0, 0.52), (0.04, 0.46)), ((0.17, 0.27), (0.25, 0.31)))], para=(0, 0, 1), **METAL)
     return finish(m)
 
 

@@ -38816,19 +38816,24 @@
  },
  {
   "name": "BarbaTonhao",
-  "triangles": 690,
+  "triangles": 700,
   "limit": 700,
   "parts": [
+   "Almofada_FFFFFF",
    "Barba_24202E",
    "Boca_8A4038",
-   "Brilho_FFE2C6",
    "Brinco_FFC53D_Metal",
-   "Esparadrapo_FFE9D2",
+   "Curativo_FF8FC0",
    "Palito_FFE7B0",
    "Pele_C98A5E",
    "Pivot"
   ],
   "part_centers": {
+   "Almofada_FFFFFF": [
+    0.217,
+    0.63,
+    0.16
+   ],
    "Barba_24202E": [
     0.0,
     -0.169,
@@ -38839,19 +38844,14 @@
     -0.339,
     -0.017
    ],
-   "Brilho_FFE2C6": [
-    -0.223,
-    0.652,
-    0.275
-   ],
    "Brinco_FFC53D_Metal": [
     -0.69,
     -0.2,
     0.55
    ],
-   "Esparadrapo_FFE9D2": [
-    0.197,
-    0.587,
+   "Curativo_FF8FC0": [
+    0.195,
+    0.583,
     0.171
    ],
    "Palito_FFE7B0": [
@@ -38905,7 +38905,7 @@
     1.2
    ]
   },
-  "drawn": 690,
+  "drawn": 700,
   "script": "GuardasCasa.py"
  },
  {
@@ -39580,7 +39580,7 @@
  },
  {
   "name": "ElmoOuro",
-  "triangles": 994,
+  "triangles": 998,
   "limit": 1000,
   "parts": [
    "Beirada_D68A1C_Metal",
@@ -39604,8 +39604,8 @@
    ],
    "Fresta_1C1430": [
     0.0,
-    -0.112,
-    -0.656
+    -0.141,
+    -0.665
    ],
    "Olho_7DF9FF_Neon": [
     0.0,
@@ -39631,7 +39631,7 @@
   "min": [
    -0.86,
    -0.72,
-   -0.993
+   -1.011
   ],
   "max": [
    0.86,
@@ -39641,12 +39641,12 @@
   "center": [
    0.0,
    0.696,
-   0.159
+   0.15
   ],
   "size": [
    1.72,
    2.833,
-   2.303
+   2.32
   ],
   "longest": 2.833,
   "pivot": true,
@@ -39663,7 +39663,7 @@
     1.2
    ]
   },
-  "drawn": 994,
+  "drawn": 998,
   "script": "GuardasCasa.py"
  },
  {
@@ -40328,7 +40328,7 @@
  },
  {
   "name": "PeitoralOuro",
-  "triangles": 657,
+  "triangles": 699,
   "limit": 700,
   "parts": [
    "Beirada_D68A1C_Metal",
@@ -40340,13 +40340,13 @@
   "part_centers": {
    "Beirada_D68A1C_Metal": [
     0.0,
-    0.07,
-    -0.161
+    0.065,
+    -0.152
    ],
    "Brasao_8A3FFC": [
     0.0,
-    0.06,
-    -1.05
+    0.02,
+    -0.17
    ],
    "Couraca_FFC53D_Metal": [
     0.0,
@@ -40359,32 +40359,32 @@
     0.0
    ],
    "Volante_FFE27A_Metal": [
-    0.004,
-    0.06,
-    -1.163
+    0.0,
+    0.062,
+    -0.214
    ]
   },
   "min": [
-   -1.2,
-   -0.84,
+   -1.22,
+   -0.85,
    -1.238
   ],
   "max": [
-   1.2,
+   1.22,
    0.98,
-   0.755
+   0.81
   ],
   "center": [
    0.0,
-   0.07,
-   -0.241
+   0.065,
+   -0.214
   ],
   "size": [
-   2.4,
-   1.82,
-   1.993
+   2.44,
+   1.83,
+   2.048
   ],
-  "longest": 2.4,
+  "longest": 2.44,
   "pivot": true,
   "attach": {
    "part": "UpperTorso",
@@ -40399,7 +40399,7 @@
     1.0
    ]
   },
-  "drawn": 657,
+  "drawn": 699,
   "script": "GuardasCasa.py"
  },
  {
@@ -40644,7 +40644,7 @@
  },
  {
   "name": "TernoTonhao",
-  "triangles": 819,
+  "triangles": 873,
   "limit": 1000,
   "parts": [
    "Camisa_FFFFFF",
@@ -40663,8 +40663,8 @@
    ],
    "Cordao_FFC53D_Metal": [
     -0.0,
-    0.309,
-    -0.854
+    0.229,
+    -0.169
    ],
    "Gravata_E0283C": [
     0.0,
@@ -40673,8 +40673,8 @@
    ],
    "Lapela_55557C": [
     0.0,
-    0.135,
-    -0.796
+    -0.06,
+    -0.123
    ],
    "Lenco_FF8FC0": [
     -0.825,
@@ -40727,7 +40727,7 @@
     1.0
    ]
   },
-  "drawn": 819,
+  "drawn": 873,
   "script": "GuardasCasa.py"
  },
  {
