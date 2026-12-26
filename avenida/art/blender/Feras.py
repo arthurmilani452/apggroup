@@ -231,7 +231,8 @@ def cao_cristal():
     m.junta("Cabeca", (0, 1.88, -1.04))
     cz = -1.26
     cranio = [(1.72, 0.58, 0.45, 0.44), (1.88, 0.88, 0.6, 0.6), (2.12, 0.99, 0.68, 0.67), (2.38, 0.94, 0.68, 0.65), (2.63, 0.76, 0.6, 0.55), (2.81, 0.46, 0.4, 0.35)]
-    pele(q, "Cabeca", [deitada(y, a, f, b, z=cz) for y, a, f, b in cranio], lambda i, k: NEVE if i < 1 or (i == 1 and k not in (7, 8)) or (i == 2 and k in (1, 2, 3, 12, 13, 14)) else GELO, pontas=((0, 1.62, cz), (0, 2.89, cz)))
+    pele(q, "Cabeca", [deitada(y, a, f, b, z=cz) for y, a, f, b in cranio], lambda i, k: NEVE if i < 1 or (i == 1 and k not in (7, 8)) or (i == 2 and k in (1, 2, 3, 12,
+        13, 14)) else GELO, pontas=((0, 1.62, cz), (0, 2.89, cz)))
     cara = casco(m, "Cabeca")
     # o topete de cristal
     for i, (x, z, comp, r, abre) in enumerate(((0.0, -1.34, 0.86, 0.165, 0.0), (-0.24, -1.26, 0.6, 0.125, -0.5), (0.24, -1.26, 0.6, 0.125, 0.5))):
@@ -240,7 +241,8 @@ def cao_cristal():
     for s in (-1, 1):
         for y, z, comp, cai, g in ((2.35, -1.2, 0.46, 0.14, 0.2), (2.11, -1.26, 0.58, -0.08, 0.22), (1.88, -1.34, 0.46, -0.26, 0.19)):
             b = Vector((s * 0.76, y, z))
-            mecha(q, "Cabeca", NEVE, [tuple(b), tuple(b + Vector((s * comp * 0.55, cai * 0.3, 0.1))), tuple(b + Vector((s * comp * 0.9, cai * 0.8, 0.3)))], [g, g * 0.92, g * 0.5], [g * 0.8, g * 0.7, g * 0.34], (0, 1, 0), ponta=0.75)
+            mecha(q, "Cabeca", NEVE, [tuple(b), tuple(b + Vector((s * comp * 0.55, cai * 0.3, 0.1))), tuple(b + Vector((s * comp * 0.9, cai * 0.8, 0.3)))],
+                [g, g * 0.92, g * 0.5], [g * 0.8, g * 0.7, g * 0.34], (0, 1, 0), ponta=0.75)
     fy = 1.87
     focinho = [em_pe(fy, z, a, cima, 0.105, n=14, eb=4.5) for z, a, cima in ((-1.62, 0.54, 0.33), (-1.87, 0.54, 0.32), (-2.08, 0.485, 0.28), (-2.24, 0.375, 0.22), (-2.33, 0.225, 0.14))]
     pele(q, "Cabeca", focinho, lambda i, k: TINTA if k in (0, 1, 12, 13) and i < 3 else NEVE, pontas=(None, (0, fy + 0.01, -2.38)))
@@ -252,12 +254,14 @@ def cao_cristal():
         q.tube("Cabeca", TINTA, [(s * 0.505, 1.775, -1.86), (s * 0.565, 1.79 + sobe * 0.3, -1.8), (s * 0.62, 1.84 + sobe, -1.75)], [0.015, 0.03, 0.014], segments=4, cap_rings=1)
     q.lathe("Boca", NEVE, [(0.058, -0.04), (0.054, 0.06), (0.0, 0.17)], segments=6, pos=(-0.29, 1.77, -2.14), rot=(-8, 0, 8))
     for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
-        bola = olho(q, m, label, "Cabeca", cara, s * 0.41, 2.32, 0.24, 0.25, GELO, CIANO, olhar=(-s * 4, 0), leve=True, seg=18, fino=18, branco=TINTA, menina=0.86, pupila=0.5, aceso="Neon", luz=NEVE, abre=(66, 16))
+        bola = olho(q, m, label, "Cabeca", cara, s * 0.41, 2.32, 0.24, 0.25, GELO, CIANO, olhar=(-s * 4, 0), leve=True, seg=18, fino=18, branco=TINTA, menina=0.86,
+            pupila=0.5, aceso="Neon", luz=NEVE, abre=(66, 16))
         capuz(q, "Cabeca", GELO, bola)
         sobrancelha(q, cara, ANIL, [(s * 0.13, 2.42), (s * 0.41, 2.6), (s * 0.73, 2.65)], 0.105, fora=0.06, lisa=1)
         orelha = "OrelhaE" if s < 0 else "OrelhaD"
         m.orelha(orelha, (s * 0.56, 2.6, cz + 0.05), (0, 0, 1), s * 12)
-        folha(q, orelha, [(s * 0.54, 2.5, cz + 0.05), (s * 0.65, 2.8, cz + 0.05), (s * 0.74, 3.1, cz + 0.02), (s * 0.77, 3.3, cz - 0.01), (s * 0.775, 3.36, cz - 0.02)], [0.29, 0.29, 0.18, 0.07, 0.03], [0.12, 0.11, 0.085, 0.05, 0.025],
+        folha(q, orelha, [(s * 0.54, 2.5, cz + 0.05), (s * 0.65, 2.8, cz + 0.05), (s * 0.74, 3.1, cz + 0.02), (s * 0.77, 3.3, cz - 0.01), (s * 0.775, 3.36, cz - 0.02)],
+            [0.29, 0.29, 0.18, 0.07, 0.03], [0.12, 0.11, 0.085, 0.05, 0.025],
               (1, 0.1 * s, 0.15 * s), GELO, dentro=ANIL, n=8, faixa=(0, 3))
     PONTOS[nome] = {"boca": (0, 1.78, -2.26), "ombro": 1.75, "solto": ("Corpo", "X", 25), "palpebra": (66, 16)}
     gema(q, "Solto", (0, 1.52, -1.36), (0, -1, -0.42), 0.52, 0.15, CIANO, CIANO, material="Neon")
@@ -319,7 +323,8 @@ def cao_anjo():
             p = Vector(frente(peito, x, y, -0.02))
             cacho(q, "Corpo", NUVEM, tuple(p), r, (x * 1.1, 0.05, -1))
     # a coleira de ouro e a estrela
-    pele(q, "Corpo", [em_pe(1.36, -0.8, 0.52, 0.44, 0.48, 52), em_pe(1.38, -0.83, 0.66, 0.56, 0.66, 52), em_pe(1.49, -0.89, 0.64, 0.53, 0.64, 56), em_pe(1.53, -0.88, 0.5, 0.42, 0.46, 56)], lambda i, k: OURO if k < 5 or k > 8 else None, material="Metal")
+    pele(q, "Corpo", [em_pe(1.36, -0.8, 0.52, 0.44, 0.48, 52), em_pe(1.38, -0.83, 0.66, 0.56, 0.66, 52), em_pe(1.49, -0.89, 0.64, 0.53, 0.64, 56),
+        em_pe(1.53, -0.88, 0.5, 0.42, 0.46, 56)], lambda i, k: OURO if k < 5 or k > 8 else None, material="Metal")
     m.junta("Solto", (0, 1.15, -1.42))
     pontas = [(math.sin(math.pi * i / 5) * (0.2 if i % 2 == 0 else 0.1), math.cos(math.pi * i / 5) * (0.2 if i % 2 == 0 else 0.1)) for i in range(10)]
     g = Q(q, (0, 0.97, -1.5), (-8, 0, 0), label="Solto")
@@ -366,7 +371,8 @@ def cao_anjo():
     q.sphere("Cabeca", TINTA, 1.0, pos=(0, 1.5, -1.42), scale=(0.31, 0.1, 0.14), segments=5, rings=3)
     boca_fechada(q, m, "Boca", "Cabeca", (0, 1.5, -1.36), 1.477, (-1.26, -1.44, -1.61, -1.73, -1.8), (0.36, 0.375, 0.345, 0.26, 0.15), (0.13, 0.145, 0.135, 0.11, 0.07), NUVEM, lingua=False)
     # a língua, com a pontinha para fora e para o lado
-    folha(q, "Boca", [(0.0, 1.48, -1.42), (0.08, 1.495, -1.64), (0.15, 1.495, -1.86), (0.165, 1.41, -1.94), (0.17, 1.32, -1.94)], [0.2, 0.16, 0.1, 0.095, 0.05], [0.045, 0.045, 0.032, 0.032, 0.02], (1, 0, 0), LINGUA, n=6)
+    folha(q, "Boca", [(0.0, 1.48, -1.42), (0.08, 1.495, -1.64), (0.15, 1.495, -1.86), (0.165, 1.41, -1.94), (0.17, 1.32, -1.94)], [0.2, 0.16, 0.1, 0.095, 0.05],
+        [0.045, 0.045, 0.032, 0.032, 0.02], (1, 0, 0), LINGUA, n=6)
     for s, sobe in ((-1, 0.0), (1, 0.05)):  # o sorriso de quem aprontou, mais de um lado, e a bochecha lá em cima
         q.tube("Cabeca", TINTA, [(s * 0.42, 1.52, -1.52), (s * 0.53, 1.56 + sobe * 0.5, -1.47), (s * 0.63, 1.7 + sobe, -1.44)], [0.014, 0.029, 0.013], segments=4, cap_rings=1)
         p, nn, _, _ = cara.ray_cast(Vector((s * 0.76, 1.82, -9)), Vector((0, 0, 1)))
@@ -376,10 +382,12 @@ def cao_anjo():
              brilho=((-0.3, 0.38, 0.42), (0.3, -0.34, 0.19)))
         orelha = "OrelhaE" if s < 0 else "OrelhaD"
         m.orelha(orelha, (s * 0.62, 2.38, cz + 0.05), (0, 0, 1), s * 30)
-        folha(q, orelha, [(s * 0.54, 2.36, cz + 0.05), (s * 0.78, 2.53, cz + 0.05), (s * 1.02, 2.53, cz + 0.03), (s * 1.2, 2.38, cz + 0.0), (s * 1.29, 2.18, cz - 0.03), (s * 1.31, 2.04, cz - 0.05)], [0.17, 0.25, 0.3, 0.29, 0.21, 0.09], [0.1, 0.1, 0.095, 0.085, 0.065, 0.04],
+        folha(q, orelha, [(s * 0.54, 2.36, cz + 0.05), (s * 0.78, 2.53, cz + 0.05), (s * 1.02, 2.53, cz + 0.03), (s * 1.2, 2.38, cz + 0.0), (s * 1.29, 2.18, cz - 0.03),
+            (s * 1.31, 2.04, cz - 0.05)], [0.17, 0.25, 0.3, 0.29, 0.21, 0.09], [0.1, 0.1, 0.095, 0.085, 0.065, 0.04],
               (0.1 * s, 0.6, -0.8), CREME, dentro=MEL, n=6, faixa=(1, 5))
     # o topete de cachos, caindo na testa por cima dos olhos
-    for x, y, z, r in ((0.0, 2.5, cz - 0.56, 0.23), (-0.34, 2.52, cz - 0.52, 0.225), (0.34, 2.52, cz - 0.52, 0.225), (-0.62, 2.42, cz - 0.38, 0.2), (0.62, 2.42, cz - 0.38, 0.2), (-0.2, 2.66, cz - 0.28, 0.26), (0.22, 2.66, cz - 0.26, 0.26), (0.0, 2.68, cz + 0.12, 0.34)):
+    for x, y, z, r in ((0.0, 2.5, cz - 0.56, 0.23), (-0.34, 2.52, cz - 0.52, 0.225), (0.34, 2.52, cz - 0.52, 0.225), (-0.62, 2.42, cz - 0.38, 0.2),
+        (0.62, 2.42, cz - 0.38, 0.2), (-0.2, 2.66, cz - 0.28, 0.26), (0.22, 2.66, cz - 0.26, 0.26), (0.0, 2.68, cz + 0.12, 0.34)):
         cacho(q, "Cabeca", NUVEM, (x, y, z), r, (x * 1.2, 1, -0.9 if z < cz - 0.3 else 0.0 if z < cz else 0.35), seg=7, rings=3)
     # uma sobrancelha de anjo e a outra de quem aprontou
     franja = casco(m, "Cabeca", cores=[NUVEM])
@@ -500,7 +508,8 @@ def cao_dragao():
         rachadura(q, "Corpo", LARANJA, costas, [(s * 0.5, 1.72, -0.42), (s * 0.7, 1.5, -0.3), (s * 0.78, 1.3, -0.42), (s * 0.8, 1.1, -0.32)], 0.036)
     rachadura(q, "Corpo", LARANJA, costas, [(0.3, 1.5, -1.5), (0.12, 1.32, -1.5), (0.22, 1.16, -1.45), (0.04, 0.98, -1.4), (0.1, 0.84, -1.2)], 0.04)  # a do peito
     # a crina de fogo: vermelha atrás, laranja no meio e amarela rente à cabeça; sempre lambendo para cima
-    for cor, passo, meia, raio, y, z, comp, alto, r, deita, onda in ((FOGO, 38, 3, 0.5, 2.06, -0.74, 0.86, 0.26, 0.29, 0.5, 0.16), (LARANJA, 38, 2.5, 0.52, 2.1, -0.9, 0.74, 0.18, 0.25, 0.2, -0.14), (CHAMA, 46, 1.5, 0.54, 2.12, -1.02, 0.56, 0.12, 0.2, 0.0, 0.12)):
+    for cor, passo, meia, raio, y, z, comp, alto, r, deita, onda in ((FOGO, 38, 3, 0.5, 2.06, -0.74, 0.86, 0.26, 0.29, 0.5, 0.16),
+        (LARANJA, 38, 2.5, 0.52, 2.1, -0.9, 0.74, 0.18, 0.25, 0.2, -0.14), (CHAMA, 46, 1.5, 0.54, 2.12, -1.02, 0.56, 0.12, 0.2, 0.0, 0.12)):
         for i in range(int(meia * 2) + 1):
             g = math.radians((i - meia) * passo)
             se, co = math.sin(g), math.cos(g)
@@ -517,7 +526,8 @@ def cao_dragao():
             pata(q, m, r, s * x, z, perfil, CARVAO, dx=s * dx, dz=dz, n=8, tampa=False)
             garras(q, r, (r, LARANJA, "Neon"), s * x, z, 0.38, 0.2, comp=0.2, r=0.072, n=4)
             perna = casco(m, r)
-            rachadura(q, r, LARANJA, perna, [(s * x + s * 0.2, 0.2, z - 0.36), (s * x + s * 0.07, 0.36, z - 0.34), (s * x + s * 0.2, 0.5, z - 0.24), (s * x + s * 0.1, 0.66, z - 0.3), (s * x + s * 0.24, 0.84, z - 0.18)], 0.036)
+            rachadura(q, r, LARANJA, perna, [(s * x + s * 0.2, 0.2, z - 0.36), (s * x + s * 0.07, 0.36, z - 0.34), (s * x + s * 0.2, 0.5, z - 0.24),
+                (s * x + s * 0.1, 0.66, z - 0.3), (s * x + s * 0.24, 0.84, z - 0.18)], 0.036)
     # o rabo, que é um pavio
     m.junta("Rabo", (0, 1.36, 0.88), (0, 1, 0))
     linha, rs = curve([(0, 1.3, 0.82), (0, 1.38, 1.2), (0, 1.68, 1.44), (0, 2.02, 1.44)], [0.23, 0.2, 0.165, 0.13], 2)
@@ -556,7 +566,8 @@ def cao_dragao():
         q.sphere("Cabeca", FUMACA, r, pos=(x, y, z), segments=8 if r > 0.12 else 6, rings=4)
     q.sphere("Cabeca", LARANJA, 1.0, pos=(0, 1.76, -1.72), scale=(0.33, 0.1, 0.12), segments=6, rings=3, material="Neon")  # a garganta acesa
     boca_fechada(q, m, "Boca", "Cabeca", (0, 1.76, -1.66), 1.735, (-1.56, -1.77, -1.97, -2.1, -2.18), (0.43, 0.46, 0.42, 0.33, 0.19), (0.16, 0.18, 0.17, 0.14, 0.09), VINHO, lingua=False)
-    folha(q, "Boca", [(-0.04, 1.745, -1.72), (-0.13, 1.765, -2.0), (-0.155, 1.765, -2.23), (-0.17, 1.65, -2.34), (-0.18, 1.48, -2.34), (-0.18, 1.4, -2.32)], [0.2, 0.18, 0.13, 0.135, 0.115, 0.06], [0.05, 0.05, 0.04, 0.04, 0.036, 0.022], (1, 0, 0), LINGUA, n=6)
+    folha(q, "Boca", [(-0.04, 1.745, -1.72), (-0.13, 1.765, -2.0), (-0.155, 1.765, -2.23), (-0.17, 1.65, -2.34), (-0.18, 1.48, -2.34), (-0.18, 1.4, -2.32)],
+        [0.2, 0.18, 0.13, 0.135, 0.115, 0.06], [0.05, 0.05, 0.04, 0.04, 0.036, 0.022], (1, 0, 0), LINGUA, n=6)
     for s in (-1, 1):  # o sorriso aceso, e a pontinha da presa
         q.tube("Cabeca", LARANJA, [(s * 0.49, 1.775, -1.86), (s * 0.565, 1.82, -1.77), (s * 0.635, 1.97, -1.72)], [0.012, 0.034, 0.012], segments=4, cap_rings=1, material="Neon")
     q.lathe("Cabeca", BRANCO, [(0.0, -0.12), (0.053, 0.02), (0.055, 0.08)], segments=6, pos=(0.31, 1.77, -2.08), rot=(6, 0, 6))
@@ -568,9 +579,11 @@ def cao_dragao():
         q.tube("Cabeca", LARANJA, [tuple(p) for p in pts], [0.055, 0.1, 0.085, 0.015], segments=6, cap_rings=1, material="Neon")
         orelha = "OrelhaE" if s < 0 else "OrelhaD"
         m.orelha(orelha, (s * 0.72, 2.5, cz + 0.06), (0, 0, 1), s * 26)
-        folha(q, orelha, [(s * 0.66, 2.46, cz + 0.06), (s * 0.92, 2.57, cz + 0.04), (s * 1.12, 2.42, cz - 0.02), (s * 1.2, 2.2, cz - 0.08), (s * 1.2, 2.06, cz - 0.11)], [0.2, 0.25, 0.22, 0.13, 0.05], [0.08, 0.085, 0.075, 0.055, 0.03],
+        folha(q, orelha, [(s * 0.66, 2.46, cz + 0.06), (s * 0.92, 2.57, cz + 0.04), (s * 1.12, 2.42, cz - 0.02), (s * 1.2, 2.2, cz - 0.08), (s * 1.2, 2.06, cz - 0.11)],
+            [0.2, 0.25, 0.22, 0.13, 0.05], [0.08, 0.085, 0.075, 0.055, 0.03],
               (0.1 * s, 0.5, -0.9), VINHO, n=6)
-        chifre(q, "Cabeca", lambda i, k: ("Cabeca", LARANJA, "Neon") if i >= 2 else ("Cabeca", TINTA), [(s * 0.42, 2.6, cz + 0.02), (s * 0.62, 2.84, cz + 0.02), (s * 0.68, 3.08, cz - 0.03), (s * 0.58, 3.26, cz - 0.1)], [0.14, 0.125, 0.095, 0.05], lados=8, liso=1)
+        chifre(q, "Cabeca", lambda i, k: ("Cabeca", LARANJA, "Neon") if i >= 2 else ("Cabeca", TINTA),
+            [(s * 0.42, 2.6, cz + 0.02), (s * 0.62, 2.84, cz + 0.02), (s * 0.68, 3.08, cz - 0.03), (s * 0.58, 3.26, cz - 0.1)], [0.14, 0.125, 0.095, 0.05], lados=8, liso=1)
     # o topete de fogo
     for x, z, comp, r, cor, abre in ((0.0, 0.0, 0.84, 0.25, LARANJA, 0.0), (-0.22, -0.14, 0.56, 0.18, CHAMA, -0.5), (0.22, -0.14, 0.6, 0.18, CHAMA, 0.45), (0.0, -0.3, 0.44, 0.17, CHAMA, 0.05)):
         labareda(q, "Cabeca", cor, em_cima(cara, x, cz + z), (abre, 1, -0.2 if z < 0 else 0.1), comp, r, vira=(0, 0.3, 1), curva=0.25)
@@ -596,7 +609,8 @@ def almofada(q, label, cor, borda, tree, cima, baixo, larg_cima, larg_baixo, alt
     def volta(k, fora):  # k: quanto a beirada entra, em studs
         return [frente(tree, x * (1 - k / max(larg_cima, larg_baixo)), my + v * (hy - k), fora) for x, v in volta0]
     dentro = grossa * 1.05
-    aneis = [volta(0.0, -0.07), volta(-0.02, alto * 0.65), volta(grossa * 0.42, alto), volta(grossa * 0.9, alto * 0.62), volta(dentro, alto * 0.3), volta(dentro + (hy - dentro) * 0.45, alto * 0.3 + gordo * 0.8)]
+    aneis = [volta(0.0, -0.07), volta(-0.02, alto * 0.65), volta(grossa * 0.42, alto), volta(grossa * 0.9, alto * 0.62), volta(dentro, alto * 0.3),
+        volta(dentro + (hy - dentro) * 0.45, alto * 0.3 + gordo * 0.8)]
     topo = frente(tree, 0.0, my, alto * 0.3 + gordo)
     meio = tuple(sum((Vector(p) for p in aneis[1]), Vector()) / n + Vector((0, 0, 0.1)))
     fundo = [[tuple(Vector(p) + Vector((0, 0, 0.6))) for p in v] for v in aneis]
@@ -646,7 +660,8 @@ def cao_carneiro():
     # o medalhão: a pedra azul numa moldura de ouro
     m.junta("Solto", (0, 2.05, -1.98))
     g = Q(q, (0, 1.78, -2.08), (-6, 0, 0), label="Solto")
-    pele(g, "Solto", [[(math.sin(2 * math.pi * k / 8) * r, math.cos(2 * math.pi * k / 8) * r, z) for k in range(8)] for r, z in ((0.27, 0.12), (0.29, -0.04), (0.19, -0.1))], OURO, centros=[(0, 0, 0.1)] * 3, material="Metal")
+    pele(g, "Solto", [[(math.sin(2 * math.pi * k / 8) * r, math.cos(2 * math.pi * k / 8) * r, z) for k in range(8)] for r,
+        z in ((0.27, 0.12), (0.29, -0.04), (0.19, -0.1))], OURO, centros=[(0, 0, 0.1)] * 3, material="Metal")
     joia = [[(math.sin(2 * math.pi * k / 8) * r, math.cos(2 * math.pi * k / 8) * r, z) for k in range(8)] for r, z in ((0.21, -0.05), (0.13, -0.18))]
     pele(g, "Solto", joia, AZUL, pontas=(None, (0, 0, -0.19)), centros=[(0, 0, 0.1)] * 2, material="Neon")
     m.duro([no_mundo(g, p) for v in joia for p in v] + [no_mundo(g, (0, 0, -0.19))])
@@ -654,7 +669,8 @@ def cao_carneiro():
     for g, r in ((-104, 0.36), (-52, 0.38), (0, 0.38), (52, 0.38), (104, 0.36)):
         se, co = math.sin(math.radians(g)), math.cos(math.radians(g))
         cacho(q, "Corpo", GRAFITE, (se * 0.76, 2.32 + co * 0.52, -0.84), r, (se, co, 0.35), alto=1.05)
-    for z, xs, r in ((-0.5, (-0.78, -0.27, 0.27, 0.78), 0.34), (-0.08, (-0.86, -0.42, 0.0, 0.42, 0.86), 0.35), (0.34, (-0.74, -0.25, 0.25, 0.74), 0.35), (0.76, (-0.5, 0.0, 0.5), 0.35), (1.1, (-0.24, 0.24), 0.28)):
+    for z, xs, r in ((-0.5, (-0.78, -0.27, 0.27, 0.78), 0.34), (-0.08, (-0.86, -0.42, 0.0, 0.42, 0.86), 0.35), (0.34, (-0.74, -0.25, 0.25, 0.74), 0.35),
+        (0.76, (-0.5, 0.0, 0.5), 0.35), (1.1, (-0.24, 0.24), 0.28)):
         for x in xs:
             p = Vector(em_cima(peito, x, z, -0.06))
             cacho(q, "Corpo", GRAFITE, tuple(p), r, (x * 0.9, 1, 0.12 * z), alto=0.95)
@@ -718,7 +734,8 @@ def cao_carneiro():
         sobrancelha(q, cara, GRAFITE, [(s * 0.12, 2.93), (s * 0.4, 3.08), (s * 0.7, 3.08)], 0.12, fora=0.07, lisa=1)
         orelha = "OrelhaE" if s < 0 else "OrelhaD"
         m.orelha(orelha, (s * 0.84, 2.86, cz + 0.2), (0, 0, 1), s * 24)
-        folha(q, orelha, [(s * 0.78, 2.86, cz + 0.2), (s * 1.02, 2.9, cz + 0.2), (s * 1.22, 2.84, cz + 0.16), (s * 1.34, 2.72, cz + 0.12), (s * 1.38, 2.64, cz + 0.1)], [0.13, 0.19, 0.18, 0.11, 0.05], [0.08, 0.08, 0.07, 0.05, 0.03],
+        folha(q, orelha, [(s * 0.78, 2.86, cz + 0.2), (s * 1.02, 2.9, cz + 0.2), (s * 1.22, 2.84, cz + 0.16), (s * 1.34, 2.72, cz + 0.12), (s * 1.38, 2.64, cz + 0.1)],
+            [0.13, 0.19, 0.18, 0.11, 0.05], [0.08, 0.08, 0.07, 0.05, 0.03],
               (0.0, 1.0, -0.35), MARINHO, dentro=GRAFITE, n=6, faixa=(1, 4))
     # o topete de lã entre os chifres
     for y, z, r in ((3.2, cz - 0.44, 0.26), (3.42, cz - 0.2, 0.27), (3.5, cz + 0.12, 0.28)):
@@ -752,7 +769,8 @@ def cao_galaxia():
     pele(q, "Corpo", corpo, lambda i, k: LILAS if k in (0, 13) or (k in (1, 12) and i >= 4) else INDIGO, pontas=((0, 1.47, 1.0), None))
     peito = casco(m, "Corpo")
     # o peito fofo, só na frente: três mechas gordas e claras, e a do pescoço caindo por cima delas
-    for x, y, comp, gordo, abre, fora, cor, vira in ((-0.24, 1.72, 0.6, 0.25, -0.05, 0.0, PEROLA, 0.55), (0.24, 1.72, 0.6, 0.25, 0.05, 0.0, PEROLA, 0.55), (0.0, 1.66, 0.66, 0.25, 0.0, 0.07, PEROLA, 0.0), (0.0, 1.98, 0.5, 0.33, 0.0, 0.1, LILAS, 0.0)):
+    for x, y, comp, gordo, abre, fora, cor, vira in ((-0.24, 1.72, 0.6, 0.25, -0.05, 0.0, PEROLA, 0.55), (0.24, 1.72, 0.6, 0.25, 0.05, 0.0, PEROLA, 0.55),
+        (0.0, 1.66, 0.66, 0.25, 0.0, 0.07, PEROLA, 0.0), (0.0, 1.98, 0.5, 0.33, 0.0, 0.1, LILAS, 0.0)):
         linha = [Vector(frente(peito, x + abre * u, y - comp * u, fora + f)) for u, f in ((-0.04, -0.12), (0.26, 0.06), (0.62, 0.12), (0.92, 0.17))]
         mecha(q, "Corpo", cor, [tuple(v) for v in linha], [gordo * 0.75, gordo, gordo * 0.94, gordo * 0.58], [0.08, 0.14, 0.14, 0.09], (1, 0, vira if x > 0 else -vira), n=8, ponta=0.4)
     # as estrelinhas, e a constelação que ele jura que é um osso
@@ -765,13 +783,15 @@ def cao_galaxia():
             estrela(q, "Corpo", ESTRELA, tuple(p), tuple(nn), (0.1, 0.075, 0.085, 0.07, 0.115, 0.08)[i], giro_=0.3 * i)
         for (a, na), (b, nb) in zip(cons, cons[1:]):
             lado = na.cross(b - a).normalized() * 0.009
-            pele(q, "Corpo", [[tuple(a + na * 0.012 - lado), tuple(a + na * 0.012 + lado)], [tuple(b + nb * 0.012 - lado), tuple(b + nb * 0.012 + lado)]], ESTRELA, fecha=False, centros=[tuple(a - na), tuple(b - nb)], material="Neon")
+            pele(q, "Corpo", [[tuple(a + na * 0.012 - lado), tuple(a + na * 0.012 + lado)], [tuple(b + nb * 0.012 - lado), tuple(b + nb * 0.012 + lado)]], ESTRELA,
+                fecha=False, centros=[tuple(a - na), tuple(b - nb)], material="Neon")
     for x, z, r in ((0.06, 0.62, 0.085), (-0.2, 0.3, 0.07), (0.16, 0.02, 0.1), (-0.12, -0.34, 0.08)):
         p = Vector(em_cima(peito, x, z, 0.0))
         estrela(q, "Corpo", ESTRELA, tuple(p), (x * 0.6, 1, 0), r, giro_=x * 5)
     # as patas finas de raposa, de meia clara
     fp = [(0.0, 0.17, 0.27, 0.15), (0.08, 0.215, 0.33, 0.185), (0.2, 0.185, 0.24, 0.175), (0.44, 0.14, 0.145, 0.15), (0.78, 0.155, 0.16, 0.175), (1.12, 0.215, 0.23, 0.26), (1.46, 0.1, 0.11, 0.13)]
-    tp = [(0.0, 0.17, 0.27, 0.15), (0.08, 0.215, 0.33, 0.185), (0.2, 0.18, 0.23, 0.17), (0.46, 0.135, 0.15, 0.15, 0.12), (0.74, 0.17, 0.2, 0.2, 0.09), (1.08, 0.24, 0.31, 0.3), (1.46, 0.11, 0.15, 0.14)]
+    tp = [(0.0, 0.17, 0.27, 0.15), (0.08, 0.215, 0.33, 0.185), (0.2, 0.18, 0.23, 0.17), (0.46, 0.135, 0.15, 0.15, 0.12), (0.74, 0.17, 0.2, 0.2, 0.09),
+        (1.08, 0.24, 0.31, 0.3), (1.46, 0.11, 0.15, 0.14)]
     for s, lado in ((-1, "E"), (1, "D")):
         for parte, x, z, perfil, dz in (("PataF", 0.37, -0.6, fp, 0.1), ("PataT", 0.37, 0.56, tp, 0.02)):
             r = parte + lado
@@ -817,11 +837,13 @@ def cao_galaxia():
     m.junta("Cabeca", (0, 1.98, -0.96))
     cz, abre = -1.12, (70, 20)
     cranio = [(1.94, 0.42, 0.37, 0.36), (2.08, 0.69, 0.51, 0.49), (2.3, 0.83, 0.58, 0.56), (2.6, 0.85, 0.6, 0.57), (2.9, 0.75, 0.61, 0.53), (3.1, 0.47, 0.46, 0.38)]
-    pele(q, "Cabeca", [deitada(y, a, f, b, z=cz, n=16, e=2.5) for y, a, f, b in cranio], lambda i, k: LILAS if i < 1 or (i == 1 and k not in (6, 7, 8, 9)) else INDIGO, pontas=(None, (0, 3.2, cz - 0.03)))
+    pele(q, "Cabeca", [deitada(y, a, f, b, z=cz, n=16, e=2.5) for y, a, f, b in cranio], lambda i, k: LILAS if i < 1 or (i == 1 and k not in (6, 7, 8, 9)) else INDIGO,
+        pontas=(None, (0, 3.2, cz - 0.03)))
     cara = casco(m, "Cabeca")
     for s in (-1, 1):  # uma bochecha fofa de cada lado, de uma mecha só
         b = Vector((s * 0.5, 2.27, cz + 0.02))
-        mecha(q, "Cabeca", LILAS, [tuple(b), tuple(b + Vector((s * 0.29, -0.04, 0.03))), tuple(b + Vector((s * 0.49, -0.12, 0.09))), tuple(b + Vector((s * 0.63, -0.2, 0.16)))], [0.27, 0.27, 0.19, 0.08], [0.24, 0.22, 0.15, 0.06], (0.12 * s, 1, 0.2), n=8, ponta=0.6)
+        mecha(q, "Cabeca", LILAS, [tuple(b), tuple(b + Vector((s * 0.29, -0.04, 0.03))), tuple(b + Vector((s * 0.49, -0.12, 0.09))),
+            tuple(b + Vector((s * 0.63, -0.2, 0.16)))], [0.27, 0.27, 0.19, 0.08], [0.24, 0.22, 0.15, 0.06], (0.12 * s, 1, 0.2), n=8, ponta=0.6)
     fy = 2.1
     focinho = [em_pe(fy, z, a, cima, 0.09, n=14, eb=4.5) for z, a, cima in ((-1.44, 0.46, 0.27), (-1.65, 0.43, 0.25), (-1.86, 0.355, 0.215), (-2.03, 0.255, 0.17), (-2.13, 0.15, 0.11))]
     pele(q, "Cabeca", focinho, lambda i, k: TINTA if k in (0, 1, 12, 13) and i < 3 else LILAS, pontas=(None, (0, fy + 0.01, -2.18)))
@@ -834,14 +856,16 @@ def cao_galaxia():
         q.tube("Cabeca", TINTA, [frente(cara, s * x, y, 0.012) for x, y in pts], grossa, segments=4, cap_rings=1)
     q.lathe("Cabeca", BRANCO, [(0.0, -0.125), (0.044, -0.03), (0.052, 0.05)], segments=7, pos=(0.175, 2.045, -2.055), rot=(3, 0, 5))
     for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
-        olho(q, m, label, "Cabeca", cara, s * 0.36, 2.5, 0.25, 0.29, INDIGO, VIOLETA, olhar=(4, 6), leve=True, seg=18, fino=18, menina=0.84, pupila=0.68, aceso="Neon", ang=38, branco=BRANCO, abre=abre,
+        olho(q, m, label, "Cabeca", cara, s * 0.36, 2.5, 0.25, 0.29, INDIGO, VIOLETA, olhar=(4, 6), leve=True, seg=18, fino=18, menina=0.84, pupila=0.68, aceso="Neon",
+            ang=38, branco=BRANCO, abre=abre,
              brilho=((-0.31, 0.3, 0.37), (0.3, -0.38, 0.19)))
         sobe = 0.07 if s > 0 else 0.0
         sobrancelha(q, cara, LILAS, [(s * 0.2, 2.91 + sobe), (s * 0.38, 3.0 + sobe), (s * 0.56, 2.92 + sobe)], 0.1, fora=0.05, lisa=2)
     # as orelhas curtas e largas: uma em pé, a outra de pontinha dobrada
     for s, orelha, pts, larg, gross, ate in (
             (-1, "OrelhaE", [(0.45, 2.78, 0.08), (0.56, 3.04, 0.08), (0.64, 3.28, 0.06), (0.69, 3.45, 0.04), (0.71, 3.53, 0.03)], [0.3, 0.31, 0.24, 0.14, 0.07], [0.12, 0.11, 0.09, 0.065, 0.04], 3),
-            (1, "OrelhaD", [(0.45, 2.78, 0.08), (0.56, 3.04, 0.08), (0.63, 3.24, 0.04), (0.67, 3.3, -0.1), (0.69, 3.19, -0.21), (0.7, 3.08, -0.24)], [0.3, 0.31, 0.25, 0.21, 0.15, 0.07], [0.12, 0.11, 0.09, 0.07, 0.06, 0.04], 2)):
+            (1, "OrelhaD", [(0.45, 2.78, 0.08), (0.56, 3.04, 0.08), (0.63, 3.24, 0.04), (0.67, 3.3, -0.1), (0.69, 3.19, -0.21), (0.7, 3.08, -0.24)],
+                [0.3, 0.31, 0.25, 0.21, 0.15, 0.07], [0.12, 0.11, 0.09, 0.07, 0.06, 0.04], 2)):
         m.orelha(orelha, (s * 0.45, 2.78, cz + 0.08), (0, 0, 1), s * 12)
         folha(q, orelha, [(s * x, y, cz + z) for x, y, z in pts], larg, gross, (1, 0.1 * s, 0.15 * s), INDIGO, dentro=ROSADO, n=8, faixa=(0, ate))
     p, nn, _, _ = cara.ray_cast(Vector((0, 2.78, -9)), Vector((0, 0, 1)))

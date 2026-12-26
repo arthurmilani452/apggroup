@@ -2,9 +2,10 @@
 	Os guardas da casa (Shared/DogMoves, DogBox, DogChange, TossActs) em números, para o guardas.py montar as fotos e os filmes de estudo fora do Roblox: as mesmas
 	contas do jogo.
 	  lune run avenida/tools/preview/guardas entrada.json saida.json     (rode da pasta do repositório)
-	entrada: [ { dog = nível, state, t, clock?, phase?, left?, mix? = { state, t, w } }, { box = nível, t }, { change = { de, para }, t }, { toss = t }, { inside = t, fallen, guard, tall },
+	entrada: [ { dog = nível, state, t, clock?, phase?, left?, mix? = { state, t, w } }, { box = nível, t }, { change = { de, para }, t }, { after = { de, para }, t, last, turn }, { toss = t }, { inside = t, fallen, guard, tall },
 	           { keeper = "CasaZe", act = "Idle" | "Wake" | "Dust", t } ]
 	saída, na mesma ordem: dog -> { moves = { [rótulo] = CFrame }, mouth, crown }; box -> { caixa?, scale, dog? = { at, moves, mouth }, cam };
+	  after (o novo em casa, depois de transformado, e a câmera dando uma volta de `turn` graus nele em `last` segundos) -> { cam, new };
 	  change -> { cam, tint, old?, new? = { at, scale, moves }, biscuit?, glow? = { at, size, alpha }, ring? = { size, alpha },
 	    sparks = { { at, size, alpha, color?, matte? } } };
 	  toss -> { at, pose, weight, cam }; inside -> { cam }; keeper -> { pose, look = a ficha do Config.GuardLook.Kinds, gear = { { name, part, offset, rot, both } } }
@@ -73,7 +74,8 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 	elseif ask.change then
 		local from, to = ask.change[1], ask.change[2]
 		local r = DogChange.At(from, to, ask.t)
-		row = { cam = cam(DogChange.Cam(from, to, ask.t)), tint = DogLook.Rigs[to].Tint, biscuit = if r.Biscuit then nums(r.Biscuit) else nil, ring = if r.Ring then { size = r.Ring.Size, alpha = r.Ring.Alpha } else nil }
+		row = { cam = cam(DogChange.Cam(from, to, ask.t)), tint = DogLook.Rigs[to].Tint, biscuit = if r.Biscuit then nums(r.Biscuit) else nil }
+		row.ring = if r.Ring then { size = r.Ring.Size, alpha = r.Ring.Alpha } else nil
 		row.glow = if r.Glow then { at = vec(r.Glow.At), size = r.Glow.Size, alpha = r.Glow.Alpha } else nil
 		row.sparks = {}
 		for _, s in r.Sparks do
@@ -85,6 +87,17 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 				row[name].at, row[name].scale = nums(one[2].At), one[2].Scale
 			end
 		end
+	elseif ask.after then
+		local from, to = ask.after[1], ask.after[2]
+		local function ease(x: number): number
+			local k = math.clamp(x, 0, 1)
+			return k * k * (3 - 2 * k)
+		end
+		local last = DogChange.At(from, to, DogChange.Length).New
+		row = { new = drawn(to, DogMoves.Mix(last.Pose, DogMoves.Pose(to, "home", ask.t, { Clock = ask.t }), ease(ask.t / 0.5))) }
+		row.new.at, row.new.scale = nums(last.At), 1
+		local eye, look, lens = DogChange.Cam(from, to, DogChange.Length)
+		row.cam = cam(look + roblox.CFrame.Angles(0, math.rad(ask.turn * ease(ask.t / ask.last)), 0) * (eye - look), look, lens)
 	elseif ask.beats then
 		row = { beats = DogChange.Beats, length = DogChange.Length, voice = Config.HomeGuards.Dog.Show.Voice }
 	elseif ask.toss then
