@@ -1,5 +1,5 @@
 """Os cinco visuais raros dos cachorros e o biscoito de ouro (art/blender/Feras.py): os tetos de triângulos e de peças, as juntas de sempre e as novas (asas, auréola,
-anel), o olho que abre e fecha, nenhuma junta que abra buraco quando gira, o tamanho entre os dos cachorros da casa, e as figurinhas."""
+anel), o olho que abre e fecha, nenhuma junta que abra buraco quando gira, e o tamanho entre os dos cachorros da casa."""
 import importlib
 import os
 import random
@@ -16,7 +16,7 @@ from test_caes import GIROS, JUNTAS, _arvore  # noqa: E402
 
 TETO, PECAS = 3900, 36
 FERAS = {n: ("Feras", 4000, PECAS) for n in ("CaoCristal", "CaoAnjo", "CaoDragao", "CaoCarneiro", "CaoGalaxia")}
-MODELS = dict(FERAS)
+MODELS = {**FERAS, "BiscoitoOuro": ("Feras", 500, 4)}
 NOVOS = {"CaoAnjo": {"AsaE", "AsaD", "Aro"}, "CaoDragao": {"AsaE", "AsaD"}, "CaoGalaxia": {"Aro"}}
 NEON = {"CaoCristal": 1, "CaoAnjo": 1, "CaoDragao": 3, "CaoCarneiro": 1, "CaoGalaxia": 3}  # as peças que acendem, no mínimo
 
