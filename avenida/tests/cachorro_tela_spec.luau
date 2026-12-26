@@ -87,7 +87,7 @@ return function(t)
 				held += 1
 				local row = w.find("Cao" .. label)
 				local dx, _, dz = w.flat(row.at)
-				near += if w.now - w.bites[#w.bites].t < 0.2 or math.abs(dx - thief.x) < 0.4 and math.abs(dz - (thief.z + D.Back)) < 0.4 then 1 else 0
+				near += if w.now - w.bites[#w.bites].t < 0.2 or math.abs(dx - thief.x) < 0.4 and math.abs(dz - (thief.z + D.Show.Grip[level])) < 0.4 then 1 else 0
 			end
 			cloth += if w.find("PanoCalca") then 1 else 0
 		end
@@ -98,6 +98,7 @@ return function(t)
 		t.check(heard(w, "DogGrowl") == 1 and w.moods[1].kind == "Bronca" and w.moods[1].sure == true, label .. ": rosnou, com o desenhinho")
 		t.check(#w.bites >= 1 and heard(w, "DogBite") == #w.bites and #w.shakes == #w.bites, label .. ": mordeu, e a tela da pessoa tremeu")
 		t.check(held > 30 and near == held, `{label}: pendurado na calça ({near} de {held} quadros)`)
+		t.check(#w.clips == #w.bites and w.clips[1].clip == "Panic" and w.clips[1].who == "ladrao", label .. ": a pessoa joga os braços para cima")
 		t.check(cloth > 20 and w.patch and w.patch.to.Name == "LowerTorso", label .. ": saiu com o pano na boca, e a cueca aparece")
 		t.check(heard(w, "DogBark") >= 1, label .. ": latiu correndo")
 		thief.x, thief.z = 0, 50 -- fugiu para a rua

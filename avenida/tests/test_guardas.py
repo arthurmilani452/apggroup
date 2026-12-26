@@ -114,6 +114,13 @@ def test_everything_the_game_asks_for_exists(game, models):
         assert re.search(rf"^\t{icon} = ", ids, re.M) and os.path.exists(os.path.join(AVENIDA, "art", "icons", icon + ".png")), icon
 
 
+def test_seven_yards_fit_the_phone(game, models):
+    """A praça com as sete bases tem 540 mil triângulos (test_leve) e o limite do celular é 600 mil: sobra para sete quintais com o mais pesado de todos."""
+    levels = game["HomeGuards"]["Dog"]["Levels"]
+    heavy = max(models["Cao" + v["Kind"]]["triangles"] + models["CasinhaCao%d" % i]["triangles"] for i, v in enumerate(levels, 1))
+    assert 7 * heavy <= 42_000, heavy
+
+
 @pytest.mark.parametrize("screen", ["HomeDogs", "HomeToss", "HomeKeeper"])
 def test_every_sound_has_a_key(game, screen):
     code = read(SCREENS, screen + ".luau")

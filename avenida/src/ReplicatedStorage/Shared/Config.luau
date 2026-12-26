@@ -5460,6 +5460,7 @@ Config.HomeGuards = {
 			Near = 215, Far = 250, Full = 80, Slow = 0.09, Late = 0.13, Sink = 0.08,
 			Blend = { home = 0.5, sleep = 0.9, down = 0.3, pet = 0.25, hold = 0.1, Else = 0.17 } :: { [string]: number },
 			Voice = { 1.12, 1.34, 0.84, 0.95, 0.68 },
+			Grip = { 1.85, 2.3, 2.15, 2.3, 2.2 }, -- pendurado, a que distância da pessoa cada um fica na tela, para a boca encostar na calça (studs)
 			-- o pedaço da calça: Mouth = quanto fica na boca dele e Patch = quanto a cueca aparece na pessoa (s); Bite e Scale = o tamanho de cada um; At = onde,
 			-- atrás do quadril (partes da altura e studs), e Tilt = o quanto ele cai para fora
 			Cloth = { Mouth = 12, Patch = 25, Bite = 1, Scale = 0.6, At = { 0, 0.35, 0.02 }, Tilt = -7 },

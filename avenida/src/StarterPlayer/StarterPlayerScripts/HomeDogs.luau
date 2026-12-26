@@ -2,7 +2,8 @@
 	HomeDogs (ModuleScript em StarterPlayer > StarterPlayerScripts): os cachorros das casas, na tela de cada um (Config.HomeGuards). O servidor só diz onde
 	cada um está e o que está fazendo (Workspace.HomeGuards.Cao<N>: uma caixa invisível, com os atributos Level, State, Since, Prey e New; quem decide é o
 	Game/HomeGuards). Aqui ele ganha corpo (o modelo do Blender, com as juntas do Shared/DogLook) e vida (Shared/DogMoves):
-	  • anda, corre, late, rosna, dorme e cai tonto; na mordida fica pendurado na calça da pessoa, e sai com um pedaço dela na boca
+	  • anda, corre, late, rosna, dorme e cai tonto; na mordida fica pendurado na calça da pessoa (que corre de braços para cima, o clipe Panic), e sai
+	    com um pedaço dela na boca
 	  • a chegada de um cachorro novo: a caixa que cai do céu (Shared/DogBox), com a câmera só para o dono
 	  • o carinho: o dono ajoelha do lado dele (o clipe PetDog) e ele vira de barriga para cima
 	  HomeDogs.Start(open)   liga; open() = apertou o botão da casinha vazia (o GuardPanel)
@@ -189,7 +190,7 @@ local function grip(dog: Dog, ground: number): (Vector3?, number)
 	end
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	look = if look.Magnitude > 0.05 then look.Unit else Vector3.new(0, 0, -1)
-	local at = root.Position - look * D.Back
+	local at = root.Position - look * S.Grip[dog.Level]
 	return Vector3.new(at.X, ground, at.Z), yawOf(look)
 end
 
@@ -279,6 +280,9 @@ local function changed(dog: Dog, state: string, was: string, t: number)
 		dog.Voice = os.clock() + 1.1
 	elseif state == "hold" then
 		say(dog, "DogBite", 1)
+		if dog.Prey then
+			BodyAnim.Play(dog.Prey, "Panic", { seconds = D.Hold - t }) -- só os braços e o tronco: as pernas continuam correndo
+		end
 		if mine then
 			Juice.Shake(0.5, 0.3)
 		end

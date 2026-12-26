@@ -44,6 +44,6 @@ return function(t)
 	t.check(s3 == 1 and r3 == 1, "menos movimento: sem pulinho")
 
 	for kind, name in M.Icons do
-		t.check(string.match(name, "^mood_%l+$") ~= nil, kind .. ": " .. name)
+		t.check(string.match(name, "^mood_%l+$") ~= nil or kind == "Bronca" and name == "cao_bronca", kind .. ": " .. name) -- a do cachorro da casa é da família dele
 	end
 end

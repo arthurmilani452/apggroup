@@ -11491,6 +11491,7 @@ Config.HomeGuards = {
 			Near = 215, Far = 250, Full = 80, Slow = 0.09, Late = 0.13, Sink = 0.08,
 			Blend = { home = 0.5, sleep = 0.9, down = 0.3, pet = 0.25, hold = 0.1, Else = 0.17 } :: { [string]: number },
 			Voice = { 1.12, 1.34, 0.84, 0.95, 0.68 },
+			Grip = { 1.85, 2.3, 2.15, 2.3, 2.2 }, -- pendurado, a que distância da pessoa cada um fica na tela, para a boca encostar na calça (studs)
 			-- o pedaço da calça: Mouth = quanto fica na boca dele e Patch = quanto a cueca aparece na pessoa (s); Bite e Scale = o tamanho de cada um; At = onde,
 			-- atrás do quadril (partes da altura e studs), e Tilt = o quanto ele cai para fora
 			Cloth = { Mouth = 12, Patch = 25, Bite = 1, Scale = 0.6, At = { 0, 0.35, 0.02 }, Tilt = -7 },
@@ -98240,7 +98241,8 @@ return HitPieces
 	HomeDogs (ModuleScript em StarterPlayer > StarterPlayerScripts): os cachorros das casas, na tela de cada um (Config.HomeGuards). O servidor só diz onde
 	cada um está e o que está fazendo (Workspace.HomeGuards.Cao<N>: uma caixa invisível, com os atributos Level, State, Since, Prey e New; quem decide é o
 	Game/HomeGuards). Aqui ele ganha corpo (o modelo do Blender, com as juntas do Shared/DogLook) e vida (Shared/DogMoves):
-	  • anda, corre, late, rosna, dorme e cai tonto; na mordida fica pendurado na calça da pessoa, e sai com um pedaço dela na boca
+	  • anda, corre, late, rosna, dorme e cai tonto; na mordida fica pendurado na calça da pessoa (que corre de braços para cima, o clipe Panic), e sai
+	    com um pedaço dela na boca
 	  • a chegada de um cachorro novo: a caixa que cai do céu (Shared/DogBox), com a câmera só para o dono
 	  • o carinho: o dono ajoelha do lado dele (o clipe PetDog) e ele vira de barriga para cima
 	  HomeDogs.Start(open)   liga; open() = apertou o botão da casinha vazia (o GuardPanel)
@@ -98427,7 +98429,7 @@ local function grip(dog: Dog, ground: number): (Vector3?, number)
 	end
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	look = if look.Magnitude > 0.05 then look.Unit else Vector3.new(0, 0, -1)
-	local at = root.Position - look * D.Back
+	local at = root.Position - look * S.Grip[dog.Level]
 	return Vector3.new(at.X, ground, at.Z), yawOf(look)
 end
 
@@ -98517,6 +98519,9 @@ local function changed(dog: Dog, state: string, was: string, t: number)
 		dog.Voice = os.clock() + 1.1
 	elseif state == "hold" then
 		say(dog, "DogBite", 1)
+		if dog.Prey then
+			BodyAnim.Play(dog.Prey, "Panic", { seconds = D.Hold - t }) -- só os braços e o tronco: as pernas continuam correndo
+		end
 		if mine then
 			Juice.Shake(0.5, 0.3)
 		end
