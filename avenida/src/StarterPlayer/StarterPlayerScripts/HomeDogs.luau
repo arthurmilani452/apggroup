@@ -18,7 +18,6 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local DogBox = require(Shared:WaitForChild("DogBox"))
 local DogLook = require(Shared:WaitForChild("DogLook"))
