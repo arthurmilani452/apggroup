@@ -119,6 +119,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Caes",
            # as casinhas dos guardas: a vazia e uma para cada cachorro
            "Casinhas",
+           # os cinco visuais raros dos cachorros (a pessoa troca por biscoito de ouro)
+           "Feras",
            # os presentes do dia: o pombo-correio e as doze embalagens
            "Pacotes",
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)

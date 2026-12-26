@@ -92,6 +92,7 @@ FLOATS |= {"Cela", "SargentoBigode", "ColherPau", "ColherFerro", "ColherOuro", "
 FLOATS |= {"DoutorTatu", "Carrinho", "CarrinhoOuro", "TunelTrecho", "MapaLinhas"}
 # ---- os guardas da casa (Caes.py): eles pulam, rolam e correm; o pano vai no dente, o osso voa e a caixa cai do céu
 FLOATS |= {"CaoCaramelo", "CaoSalsicha", "CaoMarombeiro", "CaoAgente", "CaoTresCabecas", "PanoCalca", "OssoCao", "CaixaPet"}
+FLOATS |= {"CaoCristal", "CaoAnjo", "CaoDragao", "CaoCarneiro", "CaoGalaxia", "BiscoitoOuro"}  # os visuais raros deles e o biscoito (Feras.py)
 # os presentes do dia (Pacotes.py): chegam pelo ar, pendurados no pombo, e a cena olha de baixo para cima
 FLOATS |= {"PomboCorreio", "PacPao", "PacSapato", "PacBiscoito", "PacSorvete", "PacPizza", "PacMarmita", "PacFragil", "PacIsopor", "PacFerramenta",
            "PacBau", "PacCofre", "PacDourado"}

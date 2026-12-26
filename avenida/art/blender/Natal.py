@@ -51,6 +51,7 @@ class Enfeite(lp.Model):
     def __init__(self, name, view):
         super().__init__(name, limit=LIMITES.get(name, 9999), view=view, sharp=lp.ORGANIC_ANGLE)
         self.macios = set()
+        self.duros = set()
 
     @staticmethod
     def lugar(co):
@@ -59,6 +60,10 @@ class Enfeite(lp.Model):
     def macio(self, pontos):
         """Nestes pontos (studs) não há quina: a sombra é lisa em qualquer ângulo (a neve)."""
         self.macios |= {self.lugar(lp.ROBLOX_TO_BLENDER @ Vector(p)) for p in pontos}
+
+    def duro(self, pontos):
+        """Nestes pontos (studs) cada face fica com a sombra dela: o cristal lapidado."""
+        self.duros |= {self.lugar(lp.ROBLOX_TO_BLENDER @ Vector(p)) for p in pontos}
 
     def realize(self):
         objects = super().realize()
@@ -73,7 +78,7 @@ class Enfeite(lp.Model):
             for p in o.data.polygons:
                 for i in p.vertices:
                     onde = self.lugar(o.data.vertices[i].co)
-                    limite = -0.6 if onde in self.macios else quina
+                    limite = 0.9999 if onde in self.duros else -0.6 if onde in self.macios else quina
                     n = sum((m * a for m, a in around[onde] if m.dot(p.normal) > limite), Vector((0, 0, 0)))
                     corners.append(tuple(n.normalized()) if n.length > 1e-9 else tuple(p.normal))
             o.data.normals_split_custom_set(corners)

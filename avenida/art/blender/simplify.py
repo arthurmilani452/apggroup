@@ -82,6 +82,7 @@ DISTANCE |= {"Cela": 15, "SargentoBigode": None, "ColherPau": None, "ColherFerro
 DISTANCE |= {"OnibusSucata": 20, "GambaSucataPerto": None, "GambaSucata": 15, "LojaSucata": None}  # o Ferro-Velho (FerroVelho.py): o ônibus se vê do balcão para fora; o Perto (a cena e o painel) vem antes do outro, e a Loja só existe na cena
 # os guardas da casa (Caes.py): se faz carinho neles de pertinho e a carta deles enche a tela; já nascem leves
 DISTANCE |= {"CaoCaramelo": None, "CaoSalsicha": None, "CaoMarombeiro": None, "CaoAgente": None, "CaoTresCabecas": None, "PanoCalca": None, "OssoCao": None, "CaixaPet": None}
+DISTANCE |= {"CaoCristal": None, "CaoAnjo": None, "CaoDragao": None, "CaoCarneiro": None, "CaoGalaxia": None, "BiscoitoOuro": None}  # os raros (Feras.py): a transformação chega pertinho
 DISTANCE |= {"CasinhaCao": 15}  # as casinhas deles (Casinhas.py): o dono para do lado
 DISTANCE |= {"PomboCorreio": None, "Pac": None}  # os presentes do dia (Pacotes.py): a cena da entrega chega de pertinho; já nascem leves
 SMALLEST = 12  # forma com menos triângulos que isso já é simples

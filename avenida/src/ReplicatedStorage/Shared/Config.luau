@@ -1640,6 +1640,8 @@ Config.Sounds = {
 	Smoke = "rbxassetid://75625815989293", Slip = "rbxassetid://126886877050168", Skate = "rbxassetid://82720858566083", HideIn = "rbxassetid://119808900733963", SewerIn = "rbxassetid://85499368946093", Escaped = "rbxassetid://138707115717794",
 	-- os guardas da casa (latido, rosnado, mordida... de art/sons/golpes): vazias até os sons subirem
 	DogBark = "rbxassetid://83452706595427", DogGrowl = "rbxassetid://122021958023005", DogBite = "rbxassetid://72109559322944", DogWhine = "rbxassetid://117665646821958", DogPant = "rbxassetid://84426295634038", DogBox = "rbxassetid://71548356857363", DogKnock = "rbxassetid://75333774324173", DogOpen = "rbxassetid://136109956165292", TossFly = "rbxassetid://94531071630150", TossDust = "rbxassetid://109587127027883",
+	-- o visual raro do cachorro (Shared/DogChange): abocanha o biscoito de ouro, sobe girando e nasce o novo (fera_*.ogg de art/sons/golpes). Vazias até subirem
+	FeraCroc = "", FeraSobe = "", FeraNasce = "",
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
 	Letter = "rbxassetid://90883554771419", Flight = "rbxassetid://78638503329204", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",
@@ -5502,12 +5504,12 @@ Config.HomeGuards = {
 		Pet = { Seconds = 2.8, Reach = 9, Rest = 0.8 }, -- o carinho do dono: quanto dura, de quão perto, e a espera até o próximo (s)
 		-- a tela (HomeDogs): Near e Far = de quão perto ele aparece e de quão longe some; Full = até onde se mexe a cada quadro, e Slow = de quanto em quanto
 		-- tempo dali para lá (s); Late = anda um pouco atrás do servidor, para passar liso de um lugar ao outro (s); Sink = o quanto a pata entra na grama;
-		-- Blend = quanto cada jeito demora para entrar (s); Voice = o tom do latido de cada nível
+		-- Blend = quanto cada jeito demora para entrar (s); Voice = o tom do latido de cada um: os cinco níveis e os cinco visuais raros
 		Show = {
 			Near = 215, Far = 250, Full = 80, Slow = 0.09, Late = 0.13, Sink = 0.08,
 			Blend = { home = 0.5, sleep = 0.9, down = 0.3, pet = 0.25, hold = 0.1, Else = 0.17 } :: { [string]: number },
-			Voice = { 1.12, 1.34, 0.84, 0.95, 0.68 },
-			Grip = { 1.85, 2.3, 2.15, 2.3, 2.2 }, -- pendurado, a que distância da pessoa cada um fica na tela, para a boca encostar na calça (studs)
+			Voice = { 1.12, 1.34, 0.84, 0.95, 0.68, 0.92, 1.42, 0.8, 0.63, 1.08 },
+			Grip = { 1.85, 2.3, 2.15, 2.3, 2.2, 2.35, 2, 2.3, 2.45, 2.2 }, -- pendurado, a que distância da pessoa cada um fica na tela, para a boca encostar na calça (studs)
 			-- o pedaço da calça: Mouth = quanto fica na boca dele e Patch = quanto a cueca aparece na pessoa (s); Bite e Scale = o tamanho de cada um; At = onde,
 			-- atrás do quadril (partes da altura e studs), e Tilt = o quanto ele cai para fora
 			Cloth = { Mouth = 12, Patch = 25, Bite = 1, Scale = 0.6, At = { 0, 0.35, 0.02 }, Tilt = -7 },
