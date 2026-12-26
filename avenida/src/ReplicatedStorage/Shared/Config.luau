@@ -5606,7 +5606,9 @@ Config.HomeGuards = {
 --          dele (Grab e Laugh): onde fica o nó, em studs a partir do pé dele, sem giro
 --   Tool   o pé de cabra (Pry), na mão direita: Model, At e Turn. Gate = a quantos studs da face do portão fica o meio dele
 --   Corner o canto dele no palco redondo da casa: Model, At e Yaw = onde fica o boneco (o pé, no chão do palco; 0 = de frente para a praça, -Z). Hold = o que
---          ele tem na mão enquanto descansa (Rest): Model, Limb, At e Turn, soldado como o saco
+--          ele tem na mão enquanto descansa (Rest): Model, Limb, At e Turn, soldado como o saco. No quadro do palco (-Z = a praça): Solid = as caixas
+--          invisíveis dos móveis, { x0, x1, z0, z1, altura } (roupa do varal, garrafa e franja ficam de fora); Out = { x, z } de cada ponto por onde ele sai
+--          andando do At até passar da beirada do palco, sem encostar em móvel, e por onde volta
 Config.RivalLook = {
 	Body = "PedCorpo",
 	Rig = Config.PedestrianLook.Rig,
@@ -5625,6 +5627,8 @@ Config.RivalLook = {
 			Corner = {
 				Model = "CantoMaoLeve", At = { -0.35, 0, -1.6 }, Yaw = 0,
 				Hold = { Model = "NotasMaoLeve", Limb = "HandL", At = { -1.03, 1.36, -0.1 }, Turn = { -130, 49, 27 } },
+				Solid = { { -5.8, -1.6, -3.2, 0.2, 5 }, { 1.4, 3.7, -2.8, -1, 1.8 }, { 3.9, 6.35, -0.6, 3.6, 8.2 }, { -6.35, -4.65, 1.9, 3.6, 8.2 } }, -- o carrinho, o caixote, a escada com o pau do varal e o outro pau
+				Out = { { -0.35, -10.5 } },
 			},
 			Extras = {
 				{ "HeadTouca", "Ball", { 1.45, 1.3, 1.4 }, { 0, 0.5, 0.05 }, { 34, 168, 96 } }, { "HeadPompom", "Ball", { 0.6, 0.6, 0.6 }, { 0.1, 1.3, 0.1 }, { 250, 242, 220 } },
@@ -5644,6 +5648,8 @@ Config.RivalLook = {
 			Corner = {
 				Model = "CantoFumaca", At = { 0, 0, -0.05 }, Yaw = 0,
 				Hold = { Model = "LequeFumaca", Limb = "HandR", At = { 1, 1.5, 0 }, Turn = { -130, 21, -98 } },
+				Solid = { { -5.3, 3.6, 1.4, 3.3, 6.4 }, { 1.3, 2.25, -0.55, 1.4, 1.5 }, { -2.55, -1.3, -0.95, 1.4, 2.6 }, { 2.6, 5.5, -2.7, -0.3, 4.4 }, { -5.6, -3.4, -3.1, -1.1, 2.3 } }, -- o encosto até o abajur, os dois braços (num deles, o gato), a chaleira e o caixote de bombinhas
+				Out = { { 0, -10.5 } },
 			},
 			Extras = {
 				{ "HeadCabelo", "Ball", { 3, 2.6, 2.3 }, { 0, 0.75, 0.45 }, { 124, 58, 226 } }, { "HeadMascara", "Block", { 1.3, 0.36, 1.25 }, { 0, 0.1, 0 }, { 30, 20, 40 } },
@@ -5665,6 +5671,8 @@ Config.RivalLook = {
 			Corner = {
 				Model = "CantoPantufa", At = { 1.75, 0, 1.45 }, Yaw = 8,
 				Hold = { Model = "PizzaPantufa", Limb = "HandR", At = { 1, 1.5, 0 }, Turn = { -13, 29, -110 } },
+				Solid = { { -2.3, 5.8, 2.85, 4.05, 4 }, { -2.3, 0.35, 0.05, 2.85, 2.6 }, { 3.15, 5.8, 0.05, 2.85, 2.6 }, { -6.1, -2.8, -1.85, 1.45, 4.2 }, { 3.4, 6.4, -3.9, -0.55, 4 } }, -- o encosto do sofá, os dois lados dele, a televisão e as pizzas
+				Out = { { 1.75, -0.45 }, { 0, -3 }, { 0, -10.5 } }, -- levanta para a frente e desvia da garrafa
 			},
 			Extras = {
 				{ "HeadGorro", "Ball", { 1.4, 1, 1.4 }, { 0, 0.5, 0.05 }, { 255, 122, 28 } }, { "HeadPonta", "Block", { 0.9, 0.4, 0.4 }, { 0.8, 0.6, 0.1 }, { 255, 122, 28 }, { 0, 0, -35 } },
