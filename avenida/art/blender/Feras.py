@@ -27,7 +27,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import Caes  # noqa: E402
 from Bichinhos import aim, axes  # noqa: E402
-from Caes import BOCA, BRANCO, LINGUA, OURO, PONTOS, TINTA, Cao, boca_fechada, calota, capuz, casco, deitada, em_pe, folha, frente, olho, pata, pele, sobrancelha  # noqa: E402
+from Caes import BOCA, BRANCO, LINGUA, OURO, PONTOS, TINTA, Cao, boca_fechada, calota, capuz, casco, deitada, em_pe, folha, frente, olho, pata, pele, pot, sobrancelha  # noqa: E402
 from EsteirasNovas import curve  # noqa: E402
 from LojinhasKit import C  # noqa: E402
 from Malas import Peca, Q, voltas  # noqa: E402
@@ -579,24 +579,49 @@ def cao_dragao():
 
 # ------------------------------------------------------------------------------------------------------------------------- 4. o Carneiro
 
-MARINHO, GRAFITE, CINZA, AZUL = C("263A84"), C("4E566C"), C("8D96B0"), C("2FA2FF")
+MARINHO, GRAFITE, CINZA, AZUL, BRONZE = C("263A84"), C("4E566C"), C("8D96B0"), C("2FA2FF"), C("DE9A1F")
 
 
-def placa(q, label, cor, tree, contorno, alto=0.08, dentro=0.6, meio=None, salta=0.05, material="Metal"):
-    """Uma chapa de armadura assentada no peito, vista de frente. contorno: os pontos (x, y) da beirada, em volta; a chapa tem beirada grossa, que desce até a
-    pele, e o meio (salta) mais alto. meio: o ponto (x, y) do centro."""
-    n = len(contorno)
-    mx, my = meio or (0.0, sum(y for _, y in contorno) / n)
+def almofada(q, label, cor, borda, tree, cima, baixo, larg_cima, larg_baixo, alto=0.1, gordo=0.12, n=16, e=3.0, grossa=0.13, material="Metal"):
+    """Uma chapa de armadura estofada, assentada no peito e vista de frente: um cordão grosso em volta, o vinco, e a almofada cheia no meio. De `baixo` a
+    `cima`, com meia largura larg_baixo e larg_cima; e: 2 é redonda, 4 é quase quadrada."""
+    my, hy = (cima + baixo) / 2, (cima - baixo) / 2
+    volta0 = []
+    for i in range(n):
+        a = 2 * math.pi * (i + 0.5) / n
+        v = pot(math.sin(a), e)
+        volta0.append((pot(math.cos(a), e) * (larg_baixo + (larg_cima - larg_baixo) * (v + 1) / 2), v))
 
-    def volta(k, fora):
-        return [frente(tree, mx + (x - mx) * k, my + (y - my) * k, fora) for x, y in contorno]
-    beira = volta(1.0, alto)
-    centro = frente(tree, mx, my, alto + salta)
-    aneis = [volta(1.02, -0.06), beira, volta(dentro, alto + salta * 0.8)]
-    fundo = [tuple(Vector(p) + Vector((0, 0, 0.6))) for p in beira]
-    pele(q, label, aneis[:2], cor, centros=[tuple(sum((Vector(p) for p in beira), Vector()) / n)] * 2, material=material)
-    pele(q, label, aneis[1:], cor, centros=[fundo, fundo], material=material)
-    pele(q, label, aneis[2:], cor, pontas=(None, centro), centros=[tuple(Vector(centro) + Vector((0, 0, 0.8)))], material=material)
+    def volta(k, fora):  # k: quanto a beirada entra, em studs
+        return [frente(tree, x * (1 - k / max(larg_cima, larg_baixo)), my + v * (hy - k), fora) for x, v in volta0]
+    dentro = grossa * 1.05
+    aneis = [volta(0.0, -0.07), volta(-0.02, alto * 0.65), volta(grossa * 0.42, alto), volta(grossa * 0.9, alto * 0.62), volta(dentro, alto * 0.3), volta(dentro + (hy - dentro) * 0.45, alto * 0.3 + gordo * 0.8)]
+    topo = frente(tree, 0.0, my, alto * 0.3 + gordo)
+    meio = tuple(sum((Vector(p) for p in aneis[1]), Vector()) / n + Vector((0, 0, 0.1)))
+    fundo = [[tuple(Vector(p) + Vector((0, 0, 0.6))) for p in v] for v in aneis]
+    pele(q, label, aneis[:2], borda, centros=[meio, meio], material=material)
+    pele(q, label, aneis[1:5], borda, centros=fundo[1:5], material=material)
+    pele(q, label, aneis[4:], cor, centros=fundo[4:], material=material)
+    pele(q, label, aneis[5:], cor, pontas=(None, topo), centros=[tuple(Vector(topo) + Vector((0, 0, 0.8)))], material=material)
+    macio(q, [p for v in aneis[1:] for p in v] + [topo])
+
+
+def escudo(q, label, cor, borda, c, h, eixo, n=12, material="Metal"):
+    """O escudo redondo do ombro: o cordão grosso em volta e a cúpula cheia no meio, na casca do elipsoide de centro c e meios-eixos h."""
+    ax, nr, dn = axes(eixo)
+
+    def ponto(ang, a, f):
+        th = math.radians(ang)
+        d = nr * math.cos(th) + (ax * math.cos(a) - dn * math.sin(a)) * math.sin(th)
+        return tuple(Vector((c[0] + h[0] * d.x, c[1] + h[1] * d.y, c[2] + h[2] * d.z)) + Vector((d.x / h[0], d.y / h[1], d.z / h[2])).normalized() * f)
+
+    def volta(ang, f):
+        return [ponto(ang, 2 * math.pi * i / n, f) for i in range(n)]
+    cordao = [volta(41, 0.0), volta(47, 0.1), volta(60, 0.11), volta(68, -0.12)]
+    cupula = [volta(43, 0.015), volta(25, 0.09)]
+    pele(q, label, cordao, borda, centros=[c] * 4, material=material)
+    pele(q, label, cupula, cor, pontas=(None, ponto(0, 0, 0.11)), centros=[c] * 2, material=material)
+    macio(q, [p for v in cordao[:3] + cupula for p in v] + [ponto(0, 0, 0.11)])
 
 
 def cao_carneiro():
@@ -609,30 +634,25 @@ def cao_carneiro():
              em_pe(1.74, -0.78, 1.1, 0.78, 0.9, 16), em_pe(1.98, -1.08, 0.92, 0.66, 0.8, 38), em_pe(2.24, -1.2, 0.72, 0.56, 0.62, 58), em_pe(2.44, -1.22, 0.58, 0.5, 0.5, 76)]
     pele(q, "Corpo", corpo, MARINHO, pontas=((0, 1.53, 1.4), None))
     peito = casco(m, "Corpo")
-    # a armadura: três chapas no peito, uma por baixo da outra, e as ombreiras
-    def lamina(cima, baixo, larg0, larg1, bico):
-        return [(-larg0, cima), (-larg0 * 0.5, cima - 0.03), (0, cima - 0.05), (larg0 * 0.5, cima - 0.03), (larg0, cima), ((larg0 + larg1) / 2 + 0.05, (cima + baixo) / 2), (larg1, baixo), (larg1 * 0.5, baixo - bico * 0.7), (0, baixo - bico),
-                (-larg1 * 0.5, baixo - bico * 0.7), (-larg1, baixo), (-(larg0 + larg1) / 2 - 0.05, (cima + baixo) / 2)]
-    placa(q, "Corpo", OURO, peito, lamina(1.3, 1.12, 0.52, 0.3, 0.12), alto=0.05, salta=0.03)
-    placa(q, "Corpo", OURO, peito, lamina(1.62, 1.36, 0.76, 0.56, 0.12), alto=0.09, salta=0.03)
-    placa(q, "Corpo", OURO, peito, lamina(2.2, 1.68, 0.72, 0.8, 0.12), alto=0.13, salta=0.05)
-    for s in (-1, 1):  # um escudo redondo em cada ombro, com o botão no meio
+    # a armadura: duas almofadas de ouro no peito, a de cima por cima da outra, e um escudo em cada ombro
+    almofada(q, "Corpo", OURO, BRONZE, peito, 1.62, 0.95, 0.64, 0.4, alto=0.1, gordo=0.16, n=14, e=2.6, grossa=0.12)
+    almofada(q, "Corpo", OURO, BRONZE, peito, 2.3, 1.4, 0.74, 0.8, alto=0.16, gordo=0.22, n=16, e=3.0, grossa=0.13)
+    for s in (-1, 1):
         p, nn, _, _ = peito.ray_cast(Vector((s * 4, 1.62, -0.66)), Vector((-s, 0, 0)))
         c, eixo = tuple(p + Vector((-s * 0.3, 0, 0))), (s, 0.22, -0.12)
-        calota(q, "Corpo", OURO, c, (0.5, 0.6, 0.62), eixo, 66, 0.0, seg=14, voltas_=2, saia=0.14, material="Metal")
-        calota(q, "Corpo", OURO, c, (0.5, 0.6, 0.62), eixo, 27, 0.07, seg=10, voltas_=1, saia=0.1, material="Metal")
+        escudo(q, "Corpo", OURO, BRONZE, c, (0.5, 0.62, 0.64), eixo)
     # o medalhão: a pedra azul numa moldura de ouro
     m.junta("Solto", (0, 2.05, -1.98))
-    g = Q(q, (0, 1.78, -2.03), (-6, 0, 0), label="Solto")
+    g = Q(q, (0, 1.78, -2.08), (-6, 0, 0), label="Solto")
     pele(g, "Solto", [[(math.sin(2 * math.pi * k / 8) * r, math.cos(2 * math.pi * k / 8) * r, z) for k in range(8)] for r, z in ((0.27, 0.12), (0.29, -0.04), (0.19, -0.1))], OURO, centros=[(0, 0, 0.1)] * 3, material="Metal")
     joia = [[(math.sin(2 * math.pi * k / 8) * r, math.cos(2 * math.pi * k / 8) * r, z) for k in range(8)] for r, z in ((0.21, -0.05), (0.13, -0.18))]
     pele(g, "Solto", joia, AZUL, pontas=(None, (0, 0, -0.19)), centros=[(0, 0, 0.1)] * 2, material="Neon")
     m.duro([no_mundo(g, p) for v in joia for p in v] + [no_mundo(g, (0, 0, -0.19))])
     # a lã: no pescoço, nas costas e na garupa
-    for g, r in ((-116, 0.31), (-78, 0.34), (-40, 0.35), (0, 0.36), (40, 0.35), (78, 0.34), (116, 0.31)):
+    for g, r in ((-104, 0.36), (-52, 0.38), (0, 0.38), (52, 0.38), (104, 0.36)):
         se, co = math.sin(math.radians(g)), math.cos(math.radians(g))
         cacho(q, "Corpo", GRAFITE, (se * 0.76, 2.32 + co * 0.52, -0.84), r, (se, co, 0.35), alto=1.05)
-    for z, xs, r in ((-0.5, (-0.78, -0.27, 0.27, 0.78), 0.34), (-0.08, (-0.88, -0.45, 0.0, 0.45, 0.88), 0.34), (0.34, (-0.76, -0.26, 0.26, 0.76), 0.34), (0.76, (-0.5, 0.0, 0.5), 0.35), (1.1, (-0.24, 0.24), 0.28)):
+    for z, xs, r in ((-0.5, (-0.78, -0.27, 0.27, 0.78), 0.34), (-0.08, (-0.86, -0.42, 0.0, 0.42, 0.86), 0.35), (0.34, (-0.74, -0.25, 0.25, 0.74), 0.35), (0.76, (-0.5, 0.0, 0.5), 0.35), (1.1, (-0.24, 0.24), 0.28)):
         for x in xs:
             p = Vector(em_cima(peito, x, z, -0.06))
             cacho(q, "Corpo", GRAFITE, tuple(p), r, (x * 0.9, 1, 0.12 * z), alto=0.95)
@@ -644,7 +664,7 @@ def cao_carneiro():
             r = parte + lado
             m.junta(r, (s * x, 1.24, z + dz))
             pata(q, m, r, s * x, z, perfil, MARINHO, meia=2, meia_cor=(r, OURO, "Metal"), dx=s * dx, dz=dz, n=9, tampa=False)
-            garras(q, r, (r, OURO, "Metal"), s * x, z, 0.47, 0.25, comp=0.21, r=0.1, y=0.13, n=5)
+            garras(q, r, (r, OURO, "Metal"), s * x, z, 0.47, 0.25, comp=0.21, r=0.1, y=0.13, n=4)
     # o rabo curto, com um novelo na ponta
     m.junta("Rabo", (0, 1.74, 1.22), (0, 1, 0))
     linha, rs = curve([(0, 1.66, 1.1), (0, 1.84, 1.38), (0, 2.12, 1.48)], [0.22, 0.19, 0.15], 2)
@@ -656,7 +676,7 @@ def cao_carneiro():
     # ---- a cabeça
     m.junta("Cabeca", (0, 2.4, -1.16))
     cz = -1.38
-    cranio = [(2.16, 0.6, 0.45, 0.44), (2.34, 0.87, 0.6, 0.58), (2.6, 0.96, 0.67, 0.64), (2.88, 0.91, 0.66, 0.62), (3.12, 0.72, 0.58, 0.52), (3.3, 0.42, 0.38, 0.34)]
+    cranio = [(2.16, 0.6, 0.45, 0.44), (2.34, 0.87, 0.6, 0.58), (2.6, 0.96, 0.67, 0.64), (2.88, 0.91, 0.66, 0.62), (3.14, 0.7, 0.57, 0.51)]
     pele(q, "Cabeca", [deitada(y, a, f, b, z=cz, n=14, e=2.2) for y, a, f, b in cranio], MARINHO, pontas=(None, (0, 3.37, cz)))
     cara = casco(m, "Cabeca")
     fy = 2.32
@@ -676,9 +696,9 @@ def cao_carneiro():
             R = 0.7 - 0.16 * t
             return Vector((s * (0.3 + 1.24 * t ** 0.8), 2.98 + R * math.cos(a), cz + 0.5 + R * 0.96 * math.sin(a)))
         aneis, ts = [], []
-        for g in range(8):  # cada gomo: a barriga comprida e a dobra funda
-            ts += [((g + 0.0) / 8, 1.0), ((g + 0.68) / 8, 1.03), ((g + 0.86) / 8, 0.8)]
-        for t, k in ts[1:] + [(1.0, 1.0)]:
+        for g in range(7):  # cada gomo: a barriga comprida e a dobra funda
+            ts += [((g + 0.0) / 7, 1.0), ((g + 0.68) / 7, 1.03), ((g + 0.86) / 7, 0.8)]
+        for t, k in ts + [(1.0, 1.0)]:
             r = (0.39 * (1 - t) ** 0.7 + 0.05) * k
             tg = (linha(min(t + 0.02, 1)) - linha(max(t - 0.02, 0.0))).normalized()
             u = Vector((s, 0, 0))
@@ -694,7 +714,7 @@ def cao_carneiro():
         sobrancelha(q, cara, GRAFITE, [(s * 0.12, 2.93), (s * 0.4, 3.08), (s * 0.7, 3.08)], 0.12, fora=0.07, lisa=1)
         orelha = "OrelhaE" if s < 0 else "OrelhaD"
         m.orelha(orelha, (s * 0.84, 2.86, cz + 0.2), (0, 0, 1), s * 24)
-        folha(q, orelha, [(s * 0.78, 2.86, cz + 0.2), (s * 1.02, 2.9, cz + 0.2), (s * 1.26, 2.82, cz + 0.16), (s * 1.44, 2.66, cz + 0.1), (s * 1.5, 2.56, cz + 0.08)], [0.13, 0.19, 0.18, 0.11, 0.05], [0.08, 0.08, 0.07, 0.05, 0.03],
+        folha(q, orelha, [(s * 0.78, 2.86, cz + 0.2), (s * 1.02, 2.9, cz + 0.2), (s * 1.22, 2.84, cz + 0.16), (s * 1.34, 2.72, cz + 0.12), (s * 1.38, 2.64, cz + 0.1)], [0.13, 0.19, 0.18, 0.11, 0.05], [0.08, 0.08, 0.07, 0.05, 0.03],
               (0.0, 1.0, -0.35), MARINHO, dentro=GRAFITE, n=6, faixa=(1, 4))
     # o topete de lã entre os chifres
     for y, z, r in ((3.2, cz - 0.44, 0.26), (3.42, cz - 0.2, 0.27), (3.5, cz + 0.12, 0.28)):
