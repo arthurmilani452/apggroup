@@ -6,6 +6,7 @@
 	  w.step(dt)              um quadro: o servidor pensa a cada Tick e a tela desenha
 	  w.person(nome, x, z)    uma pessoa no quintal (no quadro do terreno); w.people[nome] = { x, z, fx, fz, Character }
 	  w.shown                 o que a tela pôs neste quadro: { nome do modelo, at = CFrame, moves, scale }
+	  w.drawn                 quantas peças soltas o MalaModel.Drawer pôs neste quadro (faíscas, clarão)
 	  w.sounds, w.puffs, w.templates, w.moods, w.bubbles, w.clips, w.films, w.toasts, w.plays, w.tossed     { t = segundo, ... }, na ordem
 ]]
 local luau = require("@lune/luau")
@@ -133,7 +134,7 @@ local function Yard(readFile: (string) -> string, load: (string) -> any, loadSer
 	local C = Config.HomeGuards
 	local D = C.Dog
 	local w: any = {
-		now = 1000, people = {}, shown = {}, sounds = {}, puffs = {}, templates = {}, moods = {}, clips = {}, films = {}, toasts = {}, plays = {}, tossed = {}, shakes = {}, warns = {}, bites = {}, bubbles = {}, opened = 0,
+		now = 1000, people = {}, shown = {}, drawn = 0, sounds = {}, puffs = {}, templates = {}, moods = {}, clips = {}, films = {}, toasts = {}, plays = {}, tossed = {}, shakes = {}, warns = {}, bites = {}, bubbles = {}, opened = 0,
 		still = false, low = false, calm = true, save = { Dog = spec.level or 0, Guard = 0, Name = 0, Out = 0 }, house = spec.house or 1, health = 100,
 	}
 	local frame = CFrame.new(40, 0.1, -30) * CFrame.Angles(0, spec.yaw or 0.7, 0)
@@ -363,8 +364,17 @@ local function Yard(readFile: (string) -> string, load: (string) -> any, loadSer
 		e.require = screen
 		local module = luau.load(luau.compile(readFile("avenida/src/StarterPlayer/StarterPlayerScripts/" .. name .. ".luau")), { debugName = name, environment = e })()
 		if name == "MalaModel" then
-			local put, weld = module.Put, module.Weld
+			local put, weld, drawer = module.Put, module.Weld, module.Drawer
 			module = setmetatable({
+				Drawer = function(parent, at, soft)
+					local draw = drawer(parent, at, soft)
+					local part = draw.Part
+					function draw.Part(...)
+						w.drawn += 1
+						return part(...)
+					end
+					return draw
+				end,
 				Put = function(rig, at, moves, scale)
 					table.insert(w.shown, { name = rig.Name, at = at, moves = moves or {}, scale = scale or 1, rig = rig })
 					return put(rig, at, moves, scale)
@@ -436,7 +446,7 @@ local function Yard(readFile: (string) -> string, load: (string) -> any, loadSer
 			think += D.Tick
 			system.Step()
 		end
-		w.shown = {}
+		w.shown, w.drawn = {}, 0 -- os modelos e as peças soltas (MalaModel.Drawer) deste quadro
 		frames:Fire(dt)
 		local film = w.film
 		if film and film.on then

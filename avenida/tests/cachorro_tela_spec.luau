@@ -234,6 +234,30 @@ return function(t)
 		t.check(w.find("CaoSalsicha") ~= nil and w.find("Cao" .. label) == nil and #w.films == 1, label .. ": de volta ao de sempre, sem cena")
 		clean(w, label)
 	end
+	-- com os gráficos leves, menos faíscas: faltam sempre as mesmas (Extra), para nada piscar
+	for look = #D.Levels + 1, #DogLook.Rigs do
+		local label, total = DogLook.Rigs[look].Kind, {}
+		for i, low in { false, true } do
+			w = new({ level = 2, me = "dono" })
+			w.low = low
+			w.run(1)
+			w.dress(look)
+			w.step(1 / 60)
+			local born, sum, wrong = w.now, 0, 0
+			w.run(DogChange.Length - 0.1, function()
+				local row = DogChange.At(2, look, w.now - born)
+				local want = (if row.Glow then 1 else 0) + (if row.Ring then 1 else 0)
+				for _, spark in row.Sparks do
+					want += if low and spark.Extra then 0 else 1
+				end
+				wrong += if w.drawn == want then 0 else 1
+				sum += w.drawn
+			end)
+			t.eq(wrong, 0, `{label}: desenha as faíscas da conta (gráficos leves: {low})`)
+			total[i] = sum
+		end
+		t.check(total[2] < 0.8 * total[1] and total[2] > 0.3 * total[1], `{label}: com os gráficos leves, umas a menos ({total[2]} de {total[1]})`)
+	end
 	-- um ladrão no meio da transformação: ela acaba na hora, e quem corre já é o novo
 	do
 		local look = #DogLook.Rigs

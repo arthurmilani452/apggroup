@@ -532,11 +532,12 @@ local function transform(dog: Dog, clock: number): boolean
 	if row.Ring then
 		light.Part("Cylinder", CFrame.new(0, 0.12, 0) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(0.08, row.Ring.Size, row.Ring.Size), tint, "Neon", 1 - row.Ring.Alpha)
 	end
-	-- as faíscas, as migalhas e as línguas de fogo; com os gráficos leves, uma sim e outra não
-	local step = if SceneKit.Low() then 2 else 1
-	for i = 1, #(row.Sparks or {}), step do
-		local spark = row.Sparks[i]
-		light.Part("Ball", CFrame.new(spark.At), Vector3.one * spark.Size, spark.Color or tint, if spark.Matte then "SmoothPlastic" else "Neon", 1 - spark.Alpha)
+	-- as faíscas, as migalhas e as línguas de fogo; com os gráficos leves faltam as Extra: sempre as mesmas, para nada piscar
+	local low = SceneKit.Low()
+	for _, spark in row.Sparks do
+		if not (low and spark.Extra) then
+			light.Part("Ball", CFrame.new(spark.At), Vector3.one * spark.Size, spark.Color or tint, if spark.Matte then "SmoothPlastic" else "Neon", 1 - spark.Alpha)
+		end
 	end
 	light.Done()
 	return true
