@@ -61,7 +61,7 @@ def sombra():
 
 # nome: (o modelo, de onde a câmera olha, quantos graus deita para a direita)
 ICONS = {
-    "rara_1": (armas.pastel, (0.5, 1.35, -0.85), 158),
+    "rara_1": (armas.pastel, (0.5, 1.3, -0.5), -105),
     "rara_2": (armas.picole, (0.5, 0.26, -1.4), 34),
     "rara_3": (armas.brasa, (-1.0, 1.05, 0.8), -36),
     "rara_4": (armas.cabra, (0.95, 0.24, -1.2), 34),
