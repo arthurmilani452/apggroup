@@ -25,16 +25,15 @@ import lowpoly as lp  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import LojinhasKit as kit  # noqa: E402
-from Bichinhos import aim  # noqa: E402
-from Caes import AMARELO, BRANCO, OURO, PAPELAO, PAPELAO2, PAPELAO3, ROXO, ROXO2, TINTA, VERMELHO, deitada, folha, osso, pele  # noqa: E402
-from Cadeia import bloco, plano  # noqa: E402
+from Caes import AMARELO, BRANCO, OURO, PAPELAO, PAPELAO2, PAPELAO3, VERMELHO, folha, osso, pele  # noqa: E402
+from Cadeia import plano  # noqa: E402
 from EsteirasNovas import curve  # noqa: E402
 from LojinhasKit import C  # noqa: E402
 from Malas import Peca, Q, ret, shape_figura, shape_retalho, voltas  # noqa: E402
 
 VIEW = (-0.75, 0.42, -1.4)
 ESCURO, ESCURO2 = C("33202B"), C("4A2E38")  # o escuro de dentro e o chão dele
-PLACA = {}  # casinha -> o meio da face lisa da Placa
+PLACA, GIRO = {}, {}  # casinha -> o meio da face lisa da Placa, e quantos graus ela está torta (em Z)
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- o pincel
@@ -92,11 +91,12 @@ def moldura(q, cor, porta, z, r=0.13, lados=5, material="", label="Casa"):
 
 
 def placa(q, nome, cor, y, z, giro=0.0, borda=None, x=0.0):
-    """A tábua lisa do nome: `z` é o da face."""
+    """A tábua lisa do nome: `z` é o da face. Ela é sempre uma peça só dela, que não junta com outra da mesma cor."""
+    q.m.separate("Placa")
     q.aberta("Placa", cor, kit.shape_placa, (x, y, z + 0.16), (0, 180, giro), contorno=ret(2.6, 0.8, 0.13, 1), fundo=0.16, borda=0.04)
     if borda:
         q.aberta("Casa", borda, kit.shape_placa, (x, y, z + 0.24), (0, 180, giro), contorno=ret(2.86, 1.06, 0.2, 2), fundo=0.13, borda=0.05)
-    PLACA[nome] = (x, y, round(z, 3))
+    PLACA[nome], GIRO[nome] = (x, y, round(z, 3)), giro
 
 
 def tabua(q, cor, a, b, larg, grossa, bevel=0.05, label="Casa", giro=0.0):
@@ -165,7 +165,7 @@ def casinha0():
     q.lathe("Casa", C("57A9D9"), [(0.52, 0.0), (0.56, 0.05), (0.44, 0.34), (0.36, 0.34), (0.33, 0.12), (0.0, 0.1)], pos=(1.72, 0, -2.5), segments=11)
     # o matinho que nasceu na quina
     for x, z, g in ((-2.2, -1.9, 20), (-2.34, -1.55, -30), (2.3, 1.2, 10)):
-        q.aberta("Perto", C("6DBB5A"), kit.shape_torno, (x, 0, z), (g * 0.4, g * 3, -g * 0.7), perfil=[(0.09, 0.0), (0.0, 0.5)], seg=4)
+        q.aberta("Perto", C("6DBB5A"), kit.shape_torno, (x, 0.035, z), (g * 0.4, g * 3, -g * 0.7), perfil=[(0.09, 0.0), (0.0, 0.5)], seg=4)
     placa(q, nome, TABUA3, 3.42, z0 - 0.2, giro=-2.0)
     for x in (-1.1, 1.1):
         q.dome("Perto", TABUA2, 0.05, 0.03, pos=(x, 3.42 - x * 0.035, z0 - 0.2), rot=(-90, 0, 0), segments=6, rings=1)
