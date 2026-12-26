@@ -14,6 +14,7 @@
 	  • GiftActs.Puffs = a poeira da batida, a do estouro e o brilho do prêmio, no jeito do FX.Puff
 	  • GiftActs.Cam(n, t, stage?) -> (olho, alvo, lente)
 	  • GiftActs.Beats(n) -> as horas dos sons, da poeira e das penas · GiftActs.Length(n) -> quando a cena acaba
+	  • GiftActs.Person, GiftActs.Hand -> onde ela está, e onde o prêmio chega
 ]]
 
 local GiftLook = require(script.Parent.GiftLook)
@@ -43,6 +44,7 @@ GiftActs.Stages = {
 	{ Way = Vector3.new(-2.5, 14.5, 3), Side = 1 }, { Way = Vector3.new(2.5, 14.5, 3), Side = -1 },
 } :: { Stage }
 GiftActs.Person = Vector3.new(0, 0, -6)
+GiftActs.Hand = HAND
 
 local rad = math.rad
 
