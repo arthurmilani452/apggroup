@@ -302,3 +302,152 @@ def test_the_big_sack_is_really_big():
 @pytest.mark.parametrize("name", sorted(SACOS))
 def test_sacks_light_and_solid(name):
     check_solid(name, build(name, MODELS))
+
+
+# ------------------------------------------------------------------------------------------- os cantos da casa, o monte e o que vai na mão
+
+
+# nome: (script, teto do desenho, máximo de peças sem a Pivot); o que vai para o Roblox, já sem as faces que ninguém vê, tem o teto do LEVE
+CANTOS = {f"Canto{p}": ("CantosRivais", 3000, 28) for p in PESSOAS}
+MONTE = {"MonteSacos": ("CantosRivais", 1500, 15)}
+NA_MAO = {"NotasMaoLeve": ("CantosRivais", 260, 4), "LequeFumaca": ("CantosRivais", 260, 4), "PizzaPantufa": ("CantosRivais", 260, 4)}
+CASA = CANTOS | MONTE | NA_MAO
+LEVE = dict.fromkeys(CANTOS, 2600) | {"MonteSacos": 1300} | dict.fromkeys(NA_MAO, 250)
+ROOM = (13.0, 9.0, 9.0)  # largura, altura, fundo: o canto cabe no palco redondo
+
+
+def canto(who):
+    """O Corner da ficha: (modelo, onde fica o dono, o giro, o texto do que vai na mão)."""
+    text = re.search(r"\bCorner = \{\n(.*?)^\t\t\t\},", ficha()[who], re.S | re.M).group(1)
+    here, hold = text.split("Hold = ")
+    return re.search(r'Model = "(\w+)"', here).group(1), numbers(here, "At"), float(re.search(r"Yaw = (-?[\d.]+)", here).group(1)), hold
+
+
+def _islands(m):
+    """Os pedaços soltos do modelo (faces ligadas pelos vértices): [(rótulo, [[3 ou mais pontos]])]."""
+    out = []
+    for g in m.groups.values():
+        if g["label"] == "Pivot":
+            continue
+        left = set(g["bm"].faces)
+        while left:
+            grow, group = [left.pop()], []
+            while grow:
+                f = grow.pop()
+                group.append([v.co.copy() for v in f.verts])
+                for v in f.verts:
+                    for o in v.link_faces:
+                        if o in left:
+                            left.discard(o)
+                            grow.append(o)
+            out.append((g["label"], group))
+    return out
+
+
+@pytest.mark.parametrize("name", sorted(CASA))
+def test_house_stats(name):
+    check_stats(name, CASA)
+    assert rows()[name]["triangles"] <= LEVE[name], (rows()[name]["triangles"], LEVE[name])
+
+
+def test_house_script_builds_what_models_json_says():
+    check_script("CantosRivais", CASA)
+
+
+@pytest.mark.parametrize("name", sorted(CASA))
+def test_house_solid(name):
+    check_solid(name, build(name, CASA))
+
+
+@pytest.mark.parametrize("who", PESSOAS)
+def test_corner_fits_the_stage(who):
+    """O canto cabe em 13 x 9 x 9, no meio do palco, e nada fica debaixo do chão; o dono fica dentro dele, de frente para a praça."""
+    name, at, yaw, _ = canto(who)
+    assert name == f"Canto{who}"
+    lo, hi = box(points(build(name, CASA)))
+    assert all(-ROOM[k] / 2 <= lo[k] and hi[k] <= ROOM[k] / 2 for k in (0, 2)) and -0.03 <= lo[1] <= 0.03 and hi[1] <= ROOM[1], (lo, hi)
+    assert at[1] == 0 and abs(at[0]) < 3 and abs(at[2]) < 3 and abs(yaw) <= 20, (at, yaw)
+
+
+@pytest.mark.parametrize("name", sorted(CANTOS | MONTE))
+def test_nothing_floats(name):
+    """Tudo se apoia: cada pedaço está no chão ou encosta em alguma coisa que está."""
+    from mathutils import Vector
+
+    islands = _islands(build(name, CASA))
+    trees = [_tree(faces) for _, faces in islands]
+    held = {k for k, (_, faces) in enumerate(islands) if min(p.y for f in faces for p in f) <= 0.03}
+    grow = list(held)
+    assert held
+    while grow:
+        k = grow.pop()
+        for n in range(len(islands)):
+            if n in held:
+                continue
+            touch = trees[k].overlap(trees[n]) or any(trees[k].find_nearest(q)[3] <= 0.03 for f in islands[n][1] for q in (*f, sum(f, Vector()) / len(f)))
+            if touch:
+                held.add(n)
+                grow.append(n)
+    loose = [(islands[n][0], [round(v, 2) for v in islands[n][1][0][0]]) for n in range(len(islands)) if n not in held]
+    assert not loose, loose
+
+
+@pytest.mark.parametrize("who", PESSOAS)
+def test_the_owner_fits_in_the_corner(who):
+    """Quem senta tem o assento na altura que o Rest pede (RivalClips.Seat); quem fica em pé não está dentro de nada."""
+    from mathutils import Vector
+
+    name, at, yaw, _ = canto(who)
+    m = build(name, CASA)
+    tree = _tree([[v.co.copy() for v in f.verts] for g in m.groups.values() if g["label"] != "Pivot" for f in g["bm"].faces])
+    with open(os.path.join(SHARED, "RivalClips.luau"), encoding="utf-8") as f:
+        seats = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"^RivalClips\.Seat = \{([^}]*)\}", f.read(), re.M).group(1))}
+    assert sorted(seats) == ["Fumaca", "Pantufa"]
+    if who in seats:
+        assert sys.modules["CantosRivais"].SEAT[who] == tuple(at), "a ficha e o desenho falam do mesmo lugar"
+        turn = math.radians(yaw)
+        for x, z in ((-0.4, 0.2), (0.4, 0.2), (0, 0.5)):
+            p = Vector((at[0] + x * math.cos(turn) + z * math.sin(turn), 2.0, at[2] - x * math.sin(turn) + z * math.cos(turn)))
+            hit = tree.ray_cast(p, Vector((0, -1, 0)))[0]
+            assert hit is not None and abs(hit.y - seats[who]) <= 0.25, (hit, seats[who])
+    else:
+        for k in range(24):
+            for y in (0.4, 1.5, 3.0, 4.5, 6.0):
+                way = Vector((math.cos(math.radians(15 * k)), 0, math.sin(math.radians(15 * k))))
+                hit = tree.ray_cast(Vector((at[0], y, at[2])), way, 0.95)[0]
+                assert hit is None, [round(v, 2) for v in hit]
+
+
+def test_smoke_comes_out_of_the_spout():
+    """O Fumo é o bico da chaleira, em cima do fogareiro e longe do rosto dela: é dali que o jogo solta o vapor."""
+    m = build("CantoFumaca", CASA)
+    lo, hi = box(points(m, "Fumo"))
+    middle = [(a + b) / 2 for a, b in zip(lo, hi)]
+    assert all(b - a < 0.6 for a, b in zip(lo, hi)), (lo, hi)
+    assert min(math.dist(middle, p) for p in points(m, "Chaleira")) < 0.35
+    assert middle[1] > box(points(m, "Liquinho"))[1][1] + 0.8 and math.hypot(middle[0], middle[2]) > 2.2, middle
+    want = next(c for p, c in rows()["CantoFumaca"]["part_centers"].items() if p.startswith("Fumo_"))
+    assert math.dist(want, middle) < 0.05
+
+
+def test_the_pile_grows():
+    """Um, dois ou três: cada passo aparece de longe, e o que sobra em cada um se segura sozinho."""
+    m = build("MonteSacos", CASA)
+    assert labels("MonteSacos") == {"Monte1", "Monte2", "Monte3"}
+    steps = [box(points(m, *("Monte1", "Monte2", "Monte3")[:n])) for n in (1, 2, 3)]
+    wide, tall = [hi[0] - lo[0] for lo, hi in steps], [hi[1] for _, hi in steps]
+    assert wide[1] > 1.3 * wide[0] and tall[2] > 1.2 * tall[1], (wide, tall)
+    assert wide[2] <= 5.5 and steps[2][1][2] - steps[2][0][2] <= 5.5 and tall[2] <= 4.0, (steps[2], wide)
+    for n in (1, 2, 3):
+        for label in ("Monte1", "Monte2", "Monte3")[:n]:
+            assert box(points(m, label))[0][1] <= 0.03, label
+
+
+@pytest.mark.parametrize("who", PESSOAS)
+def test_what_the_owner_holds(who):
+    """As notas, o leque e a pizza: a origem fica onde a mão segura e o tamanho é de coisa que cabe na mão."""
+    *_, hold = canto(who)
+    name = re.search(r'Model = "(\w+)"', hold).group(1)
+    assert name in NA_MAO and re.search(r'Limb = "Hand[RL]"', hold) and len(numbers(hold, "At")) == len(numbers(hold, "Turn")) == 3
+    lo, hi = box(points(build(name, CASA)))
+    assert all(-1.6 <= a <= 0.3 and -0.3 <= b <= 1.7 for a, b in zip(lo, hi)), (lo, hi)

@@ -2899,6 +2899,9 @@ Config.Models = {
 	Canteiro = 72455317926832,
 	CanteiroNobre = 100373547205858,
 	CanteiroPraca = 88928332047704,
+	CantoFumaca = 0,
+	CantoMaoLeve = 0,
+	CantoPantufa = 0,
 	CaoAgente = 73164610900926,
 	CaoAnjo = 103571584461944,
 	CaoCaramelo = 79924554279212,
@@ -3134,6 +3137,7 @@ Config.Models = {
 	LadraoNoel = 75330069942424,
 	Lancha = 84428653413556,
 	LanternaZe = 94759126265179,
+	LequeFumaca = 0,
 	LetreiroEletronicos = 118049882447814,
 	LetreiroJoalheria = 107807709868615,
 	LetreiroNeon = 109376867981614,
@@ -3204,6 +3208,7 @@ Config.Models = {
 	MontanhaPedra1 = 137706819329859,
 	MontanhaPedra2 = 104472064668300,
 	MontanhaPedra3 = 121158039539163,
+	MonteSacos = 0,
 	MonteTerra = 95095132654935,
 	Morro = 113660558595709,
 	MunhequeiraTrovao = 89219186603919,
@@ -3219,6 +3224,7 @@ Config.Models = {
 	NomeRelojoariaEn = 81623657028879,
 	NomeSorveteriaEn = 101139263065734,
 	NotaChao = 72657330909988,
+	NotasMaoLeve = 0,
 	Obelisco = 108188894877586,
 	Oculos = 79206441906222,
 	OmbreiraOuro = 78532053860630,
@@ -3299,6 +3305,7 @@ Config.Models = {
 	PisoPraca = 99801135454379,
 	PisoQuiosque = 99339159958062,
 	Pistola = 118461033566476,
+	PizzaPantufa = 0,
 	PlacaCartao = 116266304694650,
 	PlacaMadame = 110200438412431,
 	PlacaMolhado = 123604142729436,
@@ -5595,7 +5602,8 @@ Config.HomeGuards = {
 --          graus). Empty = o mesmo saco vazio, indo roubar (Jog): em que peça vai (Limb), At, Turn e o tamanho (Scale). Floor = o saco em pé no chão, do lado
 --          dele (Grab e Laugh): onde fica o nó, em studs a partir do pé dele, sem giro
 --   Tool   o pé de cabra (Pry), na mão direita: Model, At e Turn. Gate = a quantos studs da face do portão fica o meio dele
---   Corner o canto dele no palco redondo da casa: Model, At e Yaw = onde fica o boneco (o pé, no chão do palco; 0 = de frente para a praça, -Z)
+--   Corner o canto dele no palco redondo da casa: Model, At e Yaw = onde fica o boneco (o pé, no chão do palco; 0 = de frente para a praça, -Z). Hold = o que
+--          ele tem na mão enquanto descansa (Rest): Model, Limb, At e Turn, soldado como o saco
 Config.RivalLook = {
 	Body = "PedCorpo",
 	Rig = Config.PedestrianLook.Rig,
@@ -5611,6 +5619,10 @@ Config.RivalLook = {
 				Empty = { Limb = "HandR", At = { 1.03, 1.42, 0 }, Turn = { 25, 0, 0 }, Scale = 0.72 },
 			},
 			Tool = { Model = "PeDeCabra", At = { 1.03, 1.5, 0 }, Turn = { -90, 0, 0 } }, Gate = 1.8,
+			Corner = {
+				Model = "CantoMaoLeve", At = { -0.35, 0, -1.6 }, Yaw = 0,
+				Hold = { Model = "NotasMaoLeve", Limb = "HandL", At = { -1.03, 1.36, -0.1 }, Turn = { -130, 49, 27 } },
+			},
 			Extras = {
 				{ "HeadTouca", "Ball", { 1.45, 1.3, 1.4 }, { 0, 0.5, 0.05 }, { 34, 168, 96 } }, { "HeadPompom", "Ball", { 0.6, 0.6, 0.6 }, { 0.1, 1.3, 0.1 }, { 250, 242, 220 } },
 				{ "HeadMascara", "Block", { 1.3, 0.36, 1.25 }, { 0, 0.1, 0 }, { 30, 26, 34 } }, { "TorsoListra", "Block", { 2.04, 0.3, 1.04 }, { 0, 0.3, 0 }, { 34, 168, 96 } },
@@ -5626,10 +5638,14 @@ Config.RivalLook = {
 				Empty = { Limb = "HandR", At = { 1, 1.65, 0 }, Turn = { 0, 0, 0 }, Scale = 0.6 },
 			},
 			Tool = { Model = "PeDeCabra", At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Gate = 2.2,
+			Corner = {
+				Model = "CantoFumaca", At = { 0, 0, -0.05 }, Yaw = 0,
+				Hold = { Model = "LequeFumaca", Limb = "HandR", At = { 1, 1.5, 0 }, Turn = { -130, 21, -98 } },
+			},
 			Extras = {
-				{ "HeadCabelo", "Ball", { 3, 2.6, 2.3 }, { 0, 0.75, 0.45 }, { 132, 62, 236 } }, { "HeadMascara", "Block", { 1.3, 0.36, 1.25 }, { 0, 0.1, 0 }, { 30, 20, 40 } },
-				{ "TorsoListra", "Block", { 2.04, 0.3, 1.04 }, { 0, 0.3, 0 }, { 132, 62, 236 } }, { "HipCinto", "Block", { 2.1, 0.3, 1.1 }, { 0, 0.05, 0 }, { 255, 200, 66 } },
-				{ "HipBomba", "Ball", { 0.55, 0.55, 0.55 }, { -0.8, -0.2, -0.6 }, { 54, 58, 92 } }, { "HipBomba", "Ball", { 0.55, 0.55, 0.55 }, { 0.8, -0.2, -0.6 }, { 54, 58, 92 } },
+				{ "HeadCabelo", "Ball", { 3, 2.6, 2.3 }, { 0, 0.75, 0.45 }, { 124, 58, 226 } }, { "HeadMascara", "Block", { 1.3, 0.36, 1.25 }, { 0, 0.1, 0 }, { 30, 20, 40 } },
+				{ "TorsoListra", "Block", { 2.04, 0.3, 1.04 }, { 0, 0.3, 0 }, { 124, 58, 226 } }, { "HipCinto", "Block", { 2.1, 0.3, 1.1 }, { 0, 0.05, 0 }, { 255, 200, 66 } },
+				{ "HipBomba", "Ball", { 0.55, 0.55, 0.55 }, { -0.8, -0.2, -0.6 }, { 70, 76, 128 } }, { "HipBomba", "Ball", { 0.55, 0.55, 0.55 }, { 0.8, -0.2, -0.6 }, { 70, 76, 128 } },
 			},
 		},
 		{ -- o barrigão: roupão aberto, samba-canção de coração, gorro de dormir e as pantufas de coelho
@@ -5643,10 +5659,14 @@ Config.RivalLook = {
 				Empty = { Limb = "Hip", At = { 0.96, 2.06, 0.16 }, Turn = { 0, 76, 0 }, Scale = 0.44 },
 			},
 			Tool = { Model = "PeDeCabra", At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Gate = 3.25,
+			Corner = {
+				Model = "CantoPantufa", At = { 1.75, 0, 1.45 }, Yaw = 8,
+				Hold = { Model = "PizzaPantufa", Limb = "HandR", At = { 1, 1.5, 0 }, Turn = { -13, 29, -110 } },
+			},
 			Extras = {
-				{ "HeadGorro", "Ball", { 1.4, 1, 1.4 }, { 0, 0.5, 0.05 }, { 255, 128, 32 } }, { "HeadPonta", "Block", { 0.9, 0.4, 0.4 }, { 0.8, 0.6, 0.1 }, { 255, 128, 32 }, { 0, 0, -35 } },
+				{ "HeadGorro", "Ball", { 1.4, 1, 1.4 }, { 0, 0.5, 0.05 }, { 255, 122, 28 } }, { "HeadPonta", "Block", { 0.9, 0.4, 0.4 }, { 0.8, 0.6, 0.1 }, { 255, 122, 28 }, { 0, 0, -35 } },
 				{ "TorsoBarriga", "Ball", { 1.9, 1.7, 1.7 }, { 0, -0.35, -0.45 }, { 250, 248, 240 } }, { "HeadBigode", "Block", { 0.9, 0.2, 0.25 }, { 0, -0.2, -0.62 }, { 96, 56, 36 } },
-				{ "FootRCoelho", "Ball", { 1, 0.7, 1.5 }, { 0, 0.05, -0.2 }, { 255, 178, 204 } }, { "FootLCoelho", "Ball", { 1, 0.7, 1.5 }, { 0, 0.05, -0.2 }, { 255, 178, 204 } },
+				{ "FootRCoelho", "Ball", { 1, 0.7, 1.5 }, { 0, 0.05, -0.2 }, { 255, 170, 200 } }, { "FootLCoelho", "Ball", { 1, 0.7, 1.5 }, { 0, 0.05, -0.2 }, { 255, 170, 200 } },
 			},
 		},
 	},

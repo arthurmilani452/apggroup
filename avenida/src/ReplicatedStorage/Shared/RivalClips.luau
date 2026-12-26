@@ -654,7 +654,7 @@ STYLES.Fumaca = {
 		b.pose.RightHip, b.pose.RightKnee, b.pose.RightAnkle = { 84 + 30 * s, 0, 8 }, { -48 + 40 * c, 0, 0 }, { -10, 0, 0 }
 		b.pose.LeftHip, b.pose.LeftKnee, b.pose.LeftAnkle = { 84 - 30 * s, 0, -8 }, { -48 - 40 * c, 0, 0 }, { -10, 0, 0 }
 	end,
-	-- sentada na poltrona (o assento a RivalClips.Seat do chão), a perna cruzada balançando e o leque de notas na mão direita
+	-- sentada na poltrona (o assento a RivalClips.Seat do chão), a perna cruzada balançando, o leque de notas na mão direita e a esquerda no gato
 	Rest = function(b: Body, u: number)
 		local fan, slow = math.sin(8 * TAU * u) * (1 - 0.8 * during(u, 0.62, 0.82, 0.05)), math.sin(TAU * u)
 		b.pose.Root = { 7, 0, 0, 0, (RivalClips.Seat.Fumaca - 1.2) / b.tall, 0 }
@@ -662,8 +662,8 @@ STYLES.Fumaca = {
 		b.pose.Neck = { 10 + 4 * during(u, 0.62, 0.82, 0.05), -8 * slow + 22 * during(u, 0.62, 0.82, 0.05), 5 * slow }
 		b.pose.LeftHip, b.pose.LeftKnee, b.pose.LeftAnkle = { 84, 0, 4 }, { -78, 0, 0 }, { -10, 0, 0 }
 		b.pose.RightHip, b.pose.RightKnee, b.pose.RightAnkle = { 104, 0, -20 }, { -58 + 9 * math.sin(3 * TAU * u), 0, 0 }, { -8, 0, 0 }
-		touch(b, "Right", 0.86, 2.55, -0.92, { 1, -0.8, 0 }, { 20, 30 + 34 * fan, 0 })
-		touch(b, "Left", 1.12, 1.76, -0.5, { 1, -0.2, 0.7 }, { 12, 0, 0 })
+		touch(b, "Right", 1.16, 2.32, -0.72, { 1, -0.9, 0.1 }, { 20, 26 + 30 * fan, 0 })
+		touch(b, "Left", 1.52, 2.46, 0.14 + 0.26 * math.sin(2 * TAU * u), { 1, 0.3, 0.6 }, { 60, 0, 0 })
 	end,
 	-- levanta sem pressa, bate a poeira do quadril e ajeita o cabelo
 	Up = { { 0, 0 }, { 0.16, 0.06 }, { 0.6, 0.92 }, { 0.74, 1 } },
@@ -816,7 +816,7 @@ STYLES.Pantufa = {
 		b.pose.Neck = { -14 - 8 * bite + 4 * chew, 12 * (1 - bite) * during(u, 0.5, 1, 0.1), 3 * chew }
 		b.pose.RightHip, b.pose.RightKnee, b.pose.RightAnkle = { 58, 0, 20 }, { -46, 0, 0 }, { 8 + 10 * breath, 0, 0 }
 		b.pose.LeftHip, b.pose.LeftKnee, b.pose.LeftAnkle = { 66, 0, -24 }, { -30, 0, 0 }, { 14 - 10 * breath, 0, 0 }
-		touch(b, "Right", 1.3 - 0.86 * bite, 2.35 + 1.1 * bite, -0.95 - 0.35 * bite, { 1, -0.7, 0.1 }, { 20 * bite, 0, 0 })
+		touch(b, "Right", 1.3 - 0.72 * bite, 2.35 + 0.78 * bite, -0.95 - 0.4 * bite, { 1, -0.7, 0.1 }, { 20 * bite, 0, 0 })
 		local scratch = math.sin(14 * TAU * u) * during(u, 0.56, 0.92, 0.05)
 		touch(b, "Left", 0.6 + 0.09 * scratch, 2.2, -1.34, { 1, 0.1, 0.4 })
 	end,

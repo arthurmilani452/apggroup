@@ -90697,7 +90697,7 @@
   "part_centers": {
    "FootLCoelho_FFAAC8": [
     -0.311,
-    0.683,
+    0.695,
     -0.192
    ],
    "FootLDente_FFFAFC": [
@@ -90717,7 +90717,7 @@
    ],
    "FootRCoelho_FFAAC8": [
     0.469,
-    0.683,
+    0.695,
     -0.192
    ],
    "FootRDente_FFFAFC": [
@@ -91134,6 +91134,855 @@
   "pivot": true,
   "drawn": 506,
   "script": "Ladroes.py"
+ },
+ {
+  "name": "CantoFumaca",
+  "triangles": 2596,
+  "limit": 3000,
+  "parts": [
+   "Boca_788092",
+   "BombinhaPavio_F0DCB0",
+   "Bombinha_4C548C",
+   "Caixote_C4864E",
+   "ChaleiraAlca_8E5832",
+   "ChaleiraAro_22928C",
+   "Chaleira_46CEBA",
+   "Fogo_5AB0FF_Neon",
+   "Fogo_FF962C_Neon",
+   "Franja_FFCEE8",
+   "Fumo_1E1A22",
+   "GatoClaro_FFECCE",
+   "GatoListra_D6681E",
+   "GatoMascara_1E1A22",
+   "GatoNariz_FF5CBE",
+   "Gato_FF9C3A",
+   "LiquinhoAro_2454B0",
+   "Liquinho_3A7AE0",
+   "Luz_FFE096_Neon",
+   "Pivot",
+   "PoltronaAssento_843AB0",
+   "PoltronaOuro_FFC842",
+   "Poltrona_5C2280",
+   "TapeteEscuro_C454B8",
+   "Tapete_FFAADC"
+  ],
+  "part_centers": {
+   "Boca_788092": [
+    4.44,
+    1.636,
+    -1.67
+   ],
+   "BombinhaPavio_F0DCB0": [
+    -4.347,
+    1.834,
+    -2.183
+   ],
+   "Bombinha_4C548C": [
+    -4.481,
+    1.22,
+    -2.201
+   ],
+   "Caixote_C4864E": [
+    -4.5,
+    0.42,
+    -2.1
+   ],
+   "ChaleiraAlca_8E5832": [
+    -0.205,
+    2.584,
+    -2.02
+   ],
+   "ChaleiraAro_22928C": [
+    4.35,
+    3.405,
+    -1.5
+   ],
+   "Chaleira_46CEBA": [
+    4.055,
+    2.748,
+    -1.5
+   ],
+   "Fogo_5AB0FF_Neon": [
+    4.35,
+    1.8,
+    -1.5
+   ],
+   "Fogo_FF962C_Neon": [
+    4.35,
+    1.8,
+    -1.5
+   ],
+   "Franja_FFCEE8": [
+    -4.403,
+    5.15,
+    2.3
+   ],
+   "Fumo_1E1A22": [
+    2.712,
+    3.382,
+    -0.629
+   ],
+   "GatoClaro_FFECCE": [
+    -2.032,
+    1.487,
+    -0.64
+   ],
+   "GatoListra_D6681E": [
+    -1.968,
+    1.499,
+    1.26
+   ],
+   "GatoMascara_1E1A22": [
+    -1.934,
+    1.93,
+    -0.042
+   ],
+   "GatoNariz_FF5CBE": [
+    -4.083,
+    4.613,
+    1.772
+   ],
+   "Gato_FF9C3A": [
+    -1.958,
+    1.702,
+    0.702
+   ],
+   "LiquinhoAro_2454B0": [
+    4.35,
+    0.1,
+    -1.5
+   ],
+   "Liquinho_3A7AE0": [
+    4.35,
+    0.71,
+    -1.5
+   ],
+   "Luz_FFE096_Neon": [
+    -4.36,
+    5.34,
+    2.3
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PoltronaAssento_843AB0": [
+    0.0,
+    2.972,
+    0.714
+   ],
+   "PoltronaOuro_FFC842": [
+    -1.617,
+    4.01,
+    1.865
+   ],
+   "Poltrona_5C2280": [
+    0.0,
+    3.265,
+    1.442
+   ],
+   "TapeteEscuro_C454B8": [
+    0.0,
+    0.085,
+    -0.3
+   ],
+   "Tapete_FFAADC": [
+    0.0,
+    0.11,
+    -0.3
+   ]
+  },
+  "min": [
+   -6.47,
+   -0.05,
+   -4.28
+  ],
+  "max": [
+   5.558,
+   8.02,
+   4.389
+  ],
+  "center": [
+   -0.456,
+   3.985,
+   0.054
+  ],
+  "size": [
+   12.028,
+   8.07,
+   8.669
+  ],
+  "longest": 12.028,
+  "pivot": true,
+  "drawn": 2818,
+  "script": "CantosRivais.py"
+ },
+ {
+  "name": "CantoMaoLeve",
+  "triangles": 2595,
+  "limit": 3000,
+  "parts": [
+   "CamisaDentro_127444",
+   "CamisaListra_22A860",
+   "CamisaListra_F0683C",
+   "Camisa_FAF2DC",
+   "CarrinhoFerro_788092",
+   "CarrinhoRoda_1E1A22",
+   "CarrinhoVermelho_E63E36",
+   "Escada_E4B074",
+   "LataAro_CED6E2",
+   "LataAzul_5EAAEB",
+   "LataLaranja_FF963C",
+   "NotaFaixa_CEF8BE",
+   "Nota_4AC860",
+   "PastelBorda_DE9236",
+   "Pastel_F6BE5C",
+   "PauNo_8E5832",
+   "Pau_C4864E",
+   "Pivot",
+   "Pregador_FFC442",
+   "Radio_4282E2",
+   "RelogioFace_FFFFFC",
+   "UrsoClaro_FAD8A6",
+   "UrsoLaco_F04250",
+   "Urso_CE8A4E"
+  ],
+  "part_centers": {
+   "CamisaDentro_127444": [
+    -0.152,
+    5.63,
+    2.456
+   ],
+   "CamisaListra_22A860": [
+    1.58,
+    5.576,
+    2.62
+   ],
+   "CamisaListra_F0683C": [
+    -3.436,
+    5.975,
+    2.62
+   ],
+   "Camisa_FAF2DC": [
+    -0.541,
+    5.901,
+    2.624
+   ],
+   "CarrinhoFerro_788092": [
+    -3.486,
+    2.252,
+    -1.614
+   ],
+   "CarrinhoRoda_1E1A22": [
+    -3.833,
+    2.354,
+    -1.48
+   ],
+   "CarrinhoVermelho_E63E36": [
+    -3.681,
+    3.645,
+    -1.506
+   ],
+   "Escada_E4B074": [
+    4.936,
+    4.01,
+    0.935
+   ],
+   "LataAro_CED6E2": [
+    0.0,
+    2.797,
+    0.258
+   ],
+   "LataAzul_5EAAEB": [
+    -5.5,
+    0.5,
+    2.75
+   ],
+   "LataLaranja_FF963C": [
+    5.5,
+    0.5,
+    2.75
+   ],
+   "NotaFaixa_CEF8BE": [
+    2.582,
+    1.44,
+    -1.881
+   ],
+   "Nota_4AC860": [
+    2.572,
+    1.44,
+    -1.865
+   ],
+   "PastelBorda_DE9236": [
+    -3.127,
+    3.491,
+    -2.487
+   ],
+   "Pastel_F6BE5C": [
+    -3.13,
+    3.434,
+    -2.495
+   ],
+   "PauNo_8E5832": [
+    0.0,
+    4.05,
+    0.166
+   ],
+   "Pau_C4864E": [
+    0.0,
+    4.2,
+    0.113
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pregador_FFC442": [
+    -1.221,
+    5.07,
+    0.346
+   ],
+   "Radio_4282E2": [
+    -2.703,
+    3.65,
+    -1.265
+   ],
+   "RelogioFace_FFFFFC": [
+    -4.911,
+    3.3,
+    -1.639
+   ],
+   "UrsoClaro_FAD8A6": [
+    -3.7,
+    3.706,
+    -1.843
+   ],
+   "UrsoLaco_F04250": [
+    -3.661,
+    3.953,
+    -1.878
+   ],
+   "Urso_CE8A4E": [
+    -3.639,
+    3.93,
+    -1.363
+   ]
+  },
+  "min": [
+   -6.35,
+   -0.05,
+   -3.225
+  ],
+  "max": [
+   6.35,
+   8.4,
+   3.6
+  ],
+  "center": [
+   0.0,
+   4.175,
+   0.188
+  ],
+  "size": [
+   12.7,
+   8.45,
+   6.825
+  ],
+  "longest": 12.7,
+  "pivot": true,
+  "drawn": 2794,
+  "script": "CantosRivais.py"
+ },
+ {
+  "name": "CantoPantufa",
+  "triangles": 2587,
+  "limit": 3000,
+  "parts": [
+   "Caixa_F8ECD6",
+   "EngradadoVao_961E24",
+   "Engradado_E63E36",
+   "Garrafa_2EA05C",
+   "Mola_CED6E2",
+   "PalhaAco_969CAA",
+   "Pivot",
+   "PizzaCalabresa_D63E30",
+   "PizzaQueijo_FFD45C",
+   "Pizza_DE9646",
+   "SofaAlmofada_54B2B0",
+   "SofaBraco_308E92",
+   "SofaPe_8E5832",
+   "SofaRemendo_FFC442",
+   "Sofa_1E646E",
+   "TapeteA_F0683C",
+   "TapeteB_FFD678",
+   "TapeteC_C43E46",
+   "TapeteFranja_FFF0D6",
+   "TelaBola_FFFFFC_Neon",
+   "TelaRisco_D6FFE2_Neon",
+   "Tela_40A868_Neon",
+   "Tijolo_CE5C3A",
+   "Toalhinha_FCF6EC",
+   "TvAntena_1E1A22",
+   "TvBotao_FFC842",
+   "TvFrente_402C34",
+   "Tv_B26C3A"
+  ],
+  "part_centers": {
+   "Caixa_F8ECD6": [
+    4.901,
+    1.96,
+    -2.176
+   ],
+   "EngradadoVao_961E24": [
+    -4.55,
+    0.6,
+    -0.2
+   ],
+   "Engradado_E63E36": [
+    0.166,
+    1.832,
+    -1.329
+   ],
+   "Garrafa_2EA05C": [
+    3.113,
+    1.09,
+    -1.75
+   ],
+   "Mola_CED6E2": [
+    -2.895,
+    3.867,
+    0.157
+   ],
+   "PalhaAco_969CAA": [
+    -4.692,
+    5.871,
+    -0.192
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PizzaCalabresa_D63E30": [
+    4.898,
+    1.885,
+    -2.308
+   ],
+   "PizzaQueijo_FFD45C": [
+    4.914,
+    2.541,
+    -2.023
+   ],
+   "Pizza_DE9646": [
+    4.908,
+    1.705,
+    -2.368
+   ],
+   "SofaAlmofada_54B2B0": [
+    1.75,
+    2.271,
+    1.884
+   ],
+   "SofaBraco_308E92": [
+    1.75,
+    1.55,
+    1.75
+   ],
+   "SofaPe_8E5832": [
+    5.065,
+    0.28,
+    0.45
+   ],
+   "SofaRemendo_FFC442": [
+    1.097,
+    1.327,
+    -0.987
+   ],
+   "Sofa_1E646E": [
+    1.75,
+    2.199,
+    2.144
+   ],
+   "TapeteA_F0683C": [
+    -1.195,
+    0.095,
+    -1.619
+   ],
+   "TapeteB_FFD678": [
+    1.038,
+    0.095,
+    -1.5
+   ],
+   "TapeteC_C43E46": [
+    0.865,
+    0.095,
+    -1.527
+   ],
+   "TapeteFranja_FFF0D6": [
+    0.347,
+    0.09,
+    -1.55
+   ],
+   "TelaBola_FFFFFC_Neon": [
+    -3.893,
+    2.97,
+    -1.202
+   ],
+   "TelaRisco_D6FFE2_Neon": [
+    -3.61,
+    2.6,
+    -0.988
+   ],
+   "Tela_40A868_Neon": [
+    -3.754,
+    2.6,
+    -0.773
+   ],
+   "Tijolo_CE5C3A": [
+    -1.6,
+    0.255,
+    0.33
+   ],
+   "Toalhinha_FCF6EC": [
+    -4.398,
+    3.66,
+    -0.432
+   ],
+   "TvAntena_1E1A22": [
+    -4.494,
+    4.02,
+    -0.283
+   ],
+   "TvBotao_FFC842": [
+    -5.013,
+    2.95,
+    -1.704
+   ],
+   "TvFrente_402C34": [
+    -4.025,
+    2.58,
+    -0.904
+   ],
+   "Tv_B26C3A": [
+    -4.465,
+    2.56,
+    -0.145
+   ]
+  },
+  "min": [
+   -6.132,
+   -0.05,
+   -4.072
+  ],
+  "max": [
+   6.424,
+   6.328,
+   4.065
+  ],
+  "center": [
+   0.146,
+   3.139,
+   -0.003
+  ],
+  "size": [
+   12.556,
+   6.378,
+   8.137
+  ],
+  "longest": 12.556,
+  "pivot": true,
+  "drawn": 2966,
+  "script": "CantosRivais.py"
+ },
+ {
+  "name": "LequeFumaca",
+  "triangles": 210,
+  "limit": 260,
+  "parts": [
+   "NotaElastico_FF5CBE",
+   "NotaFaixa_CEF8BE",
+   "Nota_4AC860",
+   "Pivot"
+  ],
+  "part_centers": {
+   "NotaElastico_FF5CBE": [
+    0.0,
+    0.24,
+    0.013
+   ],
+   "NotaFaixa_CEF8BE": [
+    0.0,
+    0.666,
+    0.0
+   ],
+   "Nota_4AC860": [
+    0.0,
+    0.642,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.419,
+   -0.135,
+   -0.23
+  ],
+  "max": [
+   1.419,
+   1.42,
+   0.255
+  ],
+  "center": [
+   0.0,
+   0.642,
+   0.013
+  ],
+  "size": [
+   2.838,
+   1.555,
+   0.485
+  ],
+  "longest": 2.838,
+  "pivot": true,
+  "drawn": 222,
+  "script": "CantosRivais.py"
+ },
+ {
+  "name": "MonteSacos",
+  "triangles": 1194,
+  "limit": 1500,
+  "parts": [
+   "Monte1_4AC860",
+   "Monte1_BA8446",
+   "Monte1_C45418",
+   "Monte1_F0C88C",
+   "Monte2_187A46",
+   "Monte2_4AC860",
+   "Monte2_BA8446",
+   "Monte2_C4E2B2",
+   "Monte2_E4C4FF",
+   "Monte3_4AC860",
+   "Monte3_BA8446",
+   "Monte3_E4C4FF",
+   "Monte3_F0C88C",
+   "Monte3_FFC842",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Monte1_4AC860": [
+    0.718,
+    1.465,
+    -0.987
+   ],
+   "Monte1_BA8446": [
+    -0.132,
+    1.963,
+    -0.467
+   ],
+   "Monte1_C45418": [
+    -0.388,
+    0.936,
+    -1.378
+   ],
+   "Monte1_F0C88C": [
+    -0.274,
+    1.209,
+    -0.486
+   ],
+   "Monte2_187A46": [
+    -2.348,
+    0.756,
+    -0.238
+   ],
+   "Monte2_4AC860": [
+    -0.118,
+    2.234,
+    0.433
+   ],
+   "Monte2_BA8446": [
+    -0.191,
+    1.687,
+    0.381
+   ],
+   "Monte2_C4E2B2": [
+    -1.884,
+    0.998,
+    0.352
+   ],
+   "Monte2_E4C4FF": [
+    1.483,
+    1.044,
+    0.319
+   ],
+   "Monte3_4AC860": [
+    0.271,
+    2.807,
+    1.501
+   ],
+   "Monte3_BA8446": [
+    0.118,
+    2.305,
+    1.309
+   ],
+   "Monte3_E4C4FF": [
+    -0.106,
+    1.023,
+    1.434
+   ],
+   "Monte3_F0C88C": [
+    0.083,
+    2.305,
+    0.681
+   ],
+   "Monte3_FFC842": [
+    0.928,
+    0.335,
+    -1.736
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.784,
+   -0.07,
+   -2.261
+  ],
+  "max": [
+   2.482,
+   3.739,
+   2.464
+  ],
+  "center": [
+   -0.151,
+   1.835,
+   0.101
+  ],
+  "size": [
+   5.266,
+   3.81,
+   4.726
+  ],
+  "longest": 5.266,
+  "pivot": true,
+  "drawn": 1480,
+  "script": "CantosRivais.py"
+ },
+ {
+  "name": "NotasMaoLeve",
+  "triangles": 194,
+  "limit": 260,
+  "parts": [
+   "NotaFaixa_CEF8BE",
+   "Nota_4AC860",
+   "Pivot"
+  ],
+  "part_centers": {
+   "NotaFaixa_CEF8BE": [
+    0.0,
+    0.526,
+    0.0
+   ],
+   "Nota_4AC860": [
+    0.0,
+    0.526,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.899,
+   -0.05,
+   -0.298
+  ],
+  "max": [
+   0.899,
+   1.069,
+   0.298
+  ],
+  "center": [
+   0.0,
+   0.509,
+   0.0
+  ],
+  "size": [
+   1.797,
+   1.119,
+   0.595
+  ],
+  "longest": 1.797,
+  "pivot": true,
+  "drawn": 208,
+  "script": "CantosRivais.py"
+ },
+ {
+  "name": "PizzaPantufa",
+  "triangles": 165,
+  "limit": 260,
+  "parts": [
+   "Pivot",
+   "PizzaCalabresa_D63E30",
+   "PizzaQueijo_FFD45C",
+   "Pizza_DE9646"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PizzaCalabresa_D63E30": [
+    0.002,
+    0.15,
+    -0.52
+   ],
+   "PizzaQueijo_FFD45C": [
+    0.0,
+    -0.055,
+    -0.57
+   ],
+   "Pizza_DE9646": [
+    0.0,
+    0.05,
+    -0.435
+   ]
+  },
+  "min": [
+   -0.69,
+   -0.24,
+   -1.04
+  ],
+  "max": [
+   0.69,
+   0.2,
+   0.17
+  ],
+  "center": [
+   0.0,
+   -0.02,
+   -0.435
+  ],
+  "size": [
+   1.38,
+   0.44,
+   1.21
+  ],
+  "longest": 1.38,
+  "pivot": true,
+  "drawn": 184,
+  "script": "CantosRivais.py"
  },
  {
   "name": "NomeBrinquedosEn",
