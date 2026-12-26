@@ -508,7 +508,6 @@ def pac_sapato():
     voltas_ = fofa([(0.0, 2.12, 1.3), (0.5, 2.2, 1.38), (0.88, 2.2, 1.38)], 0.16, 0.09)
     pele(q, "Corpo", voltas_, azul, pontas=((0, 0, 0), None))
     boca_oca(q, "Corpo", voltas_[-1], 0.3, CREME, azul2)
-    tree = casco(m, "Corpo")
     # o tênis da frente: o cano, a sola, a listra e os cadarços
     tenis = [(-0.6, 0.36), (-0.62, 0.5), (-0.58, 0.68), (-0.5, 0.73), (-0.36, 0.7), (-0.26, 0.76), (-0.14, 0.74), (0.0, 0.64), (0.18, 0.56), (0.4, 0.51), (0.56, 0.43), (0.58, 0.34)]
     f = Q(q, (0, 0, -0.692))
