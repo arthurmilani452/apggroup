@@ -2,11 +2,11 @@
 	O quintal de uma base com o cachorro de verdade, fora do Roblox: o servidor (Game/HomeGuards com o Shared/HomeGuardRules) e a tela
 	(StarterPlayerScripts/HomeDogs com o MalaModel) são os do jogo; o relógio, as pessoas, os sons e as partículas são de mentira e ficam anotados.
 	Quem usa: tests/cachorro_tela_spec (o que a tela faz) e guardas_filme.luau (os filmes de estudo).
-	  local w = Yard(readFile, load, loadServer, { level = 1..5, me = "dono" | "ladrao", yaw? })
+	  local w = require(isto).Yard(readFile, load, loadServer, { level = 1..5, me = "dono" | "ladrao", yaw? })
 	  w.step(dt)              um quadro: o servidor pensa a cada Tick e a tela desenha
 	  w.person(nome, x, z)    uma pessoa no quintal (no quadro do terreno); w.people[nome] = { x, z, fx, fz, Character }
 	  w.shown                 o que a tela pôs neste quadro: { nome do modelo, at = CFrame, moves, scale }
-	  w.sounds, w.puffs, w.moods, w.clips, w.films, w.toasts, w.plays, w.tossed     { t = segundo, ... }, na ordem
+	  w.sounds, w.puffs, w.moods, w.bubbles, w.clips, w.films, w.toasts, w.plays, w.tossed     { t = segundo, ... }, na ordem
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -112,18 +112,28 @@ function Node:GetAttribute(key: string): any
 end
 function Node:SetAttribute(key: string, value: any)
 	rawget(self, "marks")[key] = value
+	local heard = rawget(self, "heard")
+	if heard and heard[key] then
+		heard[key]:Fire()
+	end
+end
+function Node:GetAttributeChangedSignal(key: string): any
+	local heard = rawget(self, "heard") or {}
+	rawset(self, "heard", heard)
+	heard[key] = heard[key] or signal()
+	return heard[key]
 end
 function Node:Destroy()
 	self.Parent = nil
 end
 function Node:Emit() end
 
-return function(readFile: (string) -> string, load: (string) -> any, loadServer: (string) -> any, spec: any): any
+local function Yard(readFile: (string) -> string, load: (string) -> any, loadServer: (string) -> any, spec: any): any
 	local Config, Rules = load("Config"), load("HomeGuardRules")
 	local C = Config.HomeGuards
 	local D = C.Dog
 	local w: any = {
-		now = 1000, people = {}, shown = {}, sounds = {}, puffs = {}, moods = {}, clips = {}, films = {}, toasts = {}, plays = {}, tossed = {}, shakes = {}, warns = {}, bites = {}, opened = 0,
+		now = 1000, people = {}, shown = {}, sounds = {}, puffs = {}, moods = {}, clips = {}, films = {}, toasts = {}, plays = {}, tossed = {}, shakes = {}, warns = {}, bites = {}, bubbles = {}, opened = 0,
 		still = false, low = false, calm = true, save = { Dog = spec.level or 0, Guard = 0, Name = 0, Out = 0 }, house = spec.house or 1, health = 100,
 	}
 	local frame = CFrame.new(40, 0.1, -30) * CFrame.Angles(0, spec.yaw or 0.7, 0)
@@ -288,6 +298,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 		PanelKit = { Toast = function(key) note(w.toasts, { key = key }) end },
 		SceneKit = {
 			Calm = function() return w.calm end, Still = function() return w.still end, Low = function() return w.low end,
+			Bubble = function(at, name) note(w.bubbles, { at = at, name = name }) end,
 			Body = function()
 				local root = me.Character.HumanoidRootPart
 				return me.Character, setmetatable({}, { __index = function(_, k) return (root :: any)[k] end, __newindex = function(_, k, v)
@@ -458,3 +469,6 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 	end
 	return w
 end
+
+-- Instance e signal: as peças de mentira, para quem monta outra cena (tests/expulso_tela_spec)
+return { Yard = Yard, Instance = Instance, signal = signal }

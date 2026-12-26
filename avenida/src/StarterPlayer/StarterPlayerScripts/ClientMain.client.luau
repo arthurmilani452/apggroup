@@ -1089,6 +1089,12 @@ for name, start in
 				require(script.Parent:WaitForChild("GuardPanel")).Open(latestState)
 			end)
 		end,
+		HomeKeeper = function() -- o segurança do salão: cada um com o seu jeito
+			require(script.Parent:WaitForChild("HomeKeeper")).Start()
+		end,
+		HomeToss = function() -- o ladrão voando pela porta
+			require(script.Parent:WaitForChild("HomeToss")).Start()
+		end,
 		GateFX = GateFX.Start,
 		TreadmillRun = function()
 			TreadmillRun.Start(gui)

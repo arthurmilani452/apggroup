@@ -49,6 +49,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 
 local FX = {}
+FX.GuardSwing = nil :: ((Model) -> string?)? -- o golpe de cada segurança da casa (o HomeKeeper põe aqui)
 FX.Weapon = nil :: ((string, any, any) -> boolean)? -- quem desenha as armas (WeaponFX.On); true = ele cuida deste aviso
 
 local player = Players.LocalPlayer
@@ -791,11 +792,12 @@ local function guardNear(pos: Vector3): Model?
 end
 
 -- Impacto: um estouro por arma (cor, tamanho e quantidade em Config.FX.Hit)
-handlers.Hit = function(pos, _, _, fancy, _, name)
+handlers.Hit = function(pos, _, extra, fancy, _, name)
 	if name == "Hit_Guard" then
-		local guard = guardNear(pos)
+		local by = if type(extra) == "table" then extra.by else nil -- o segurança da casa diz quem bateu: cada um tem o golpe da arma dele
+		local guard = if typeof(by) == "Instance" and by:IsA("Model") then by else guardNear(pos)
 		if guard then
-			BodyAnim.Play(guard, "Punch")
+			BodyAnim.Play(guard, FX.GuardSwing and FX.GuardSwing(guard) or "Punch")
 		end
 	end
 	if not fancy then

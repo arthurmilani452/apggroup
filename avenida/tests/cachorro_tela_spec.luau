@@ -16,7 +16,7 @@ return function(t)
 	end
 	local Config, Rules, DogBox, DogLook = load("Config"), load("HomeGuardRules"), load("DogBox"), load("DogLook")
 	local D = Config.HomeGuards.Dog
-	local Yard = luau.load(t.readFile("avenida/tools/preview/telacao.luau"), { debugName = "telacao" })()
+	local Yard = luau.load(t.readFile("avenida/tools/preview/telacao.luau"), { debugName = "telacao" })().Yard
 	local function new(spec: any): any
 		return Yard(t.readFile, load, loadServer, spec)
 	end

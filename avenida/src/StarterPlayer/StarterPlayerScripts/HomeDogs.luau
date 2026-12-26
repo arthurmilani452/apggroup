@@ -105,27 +105,6 @@ end
 -- As figurinhas que sobem: o sono e os corações
 ---------------------------------------------------------------------
 
-local function bubble(at: Vector3, name: string, size: number, count: number)
-	local image = AssetIds[name]
-	if type(image) ~= "string" or image == "" then
-		return -- sem a imagem enviada, nada: nunca um texto no lugar dela
-	end
-	local point = Instance.new("Attachment")
-	point.Name = "DogBubble"
-	point.Parent = Workspace.Terrain
-	point.WorldPosition = at
-	local e = Instance.new("ParticleEmitter")
-	e.Texture, e.Rate, e.LightInfluence = image, 0, 0
-	e.Lifetime, e.Speed = NumberRange.new(1.2, 1.6), NumberRange.new(1.7, 2.5)
-	e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Top, Vector2.new(26, 26)
-	e.Rotation, e.RotSpeed, e.Drag = NumberRange.new(-14, 14), NumberRange.new(-12, 12), 0.7
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.18, size), NumberSequenceKeypoint.new(1, size * 1.12) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) })
-	e.Parent = point
-	e:Emit(count)
-	Debris:AddItem(point, 2)
-end
-
 ---------------------------------------------------------------------
 -- O corpo
 ---------------------------------------------------------------------
@@ -428,7 +407,7 @@ local function stage(dog: Dog, clock: number): boolean
 		dog.Pose, dog.Act, dog.Mixed = row.Dog.Pose, "", clock
 		if t > DogBox.Beats.Barks[1] and clock > dog.Bubble then
 			dog.Bubble = clock + 0.5
-			bubble(dog.Head.Position, "cao_coracao", S.Heart.Size, 1)
+			SceneKit.Bubble(dog.Head.Position, "cao_coracao", S.Heart.Size, 1)
 		end
 	else
 		MalaModel.Put(dog.Rig, AWAY)
@@ -546,10 +525,10 @@ local function draw(dog: Dog, root: BasePart, clock: number, far: number)
 	end
 	if dog.State == "sleep" and clock > dog.Bubble then
 		dog.Bubble = clock + S.Zzz.Gap
-		bubble(crown, "cao_zzz", S.Zzz.Size, 1)
+		SceneKit.Bubble(crown, "cao_zzz", S.Zzz.Size, 1)
 	elseif dog.State == "pet" and clock > dog.Bubble and when > 0.4 then
 		dog.Bubble = clock + S.Heart.Gap
-		bubble(frame.Position + Vector3.new(0, DogLook.Rigs[dog.Level].Box[2] * 0.7, 0), "cao_coracao", S.Heart.Size, 1)
+		SceneKit.Bubble(frame.Position + Vector3.new(0, DogLook.Rigs[dog.Level].Box[2] * 0.7, 0), "cao_coracao", S.Heart.Size, 1)
 	end
 	if dog.Speed > S.PawsFrom and clock > dog.Paws and not SceneKit.Low() then
 		dog.Paws = clock + S.PawsGap

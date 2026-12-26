@@ -17,12 +17,15 @@
 ]]
 
 local Debris = game:GetService("Debris")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds")) :: any
 local BaseUpRules = require(Shared:WaitForChild("BaseUpRules"))
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
@@ -137,6 +140,28 @@ function SceneKit.Flash(at: Vector3, def: any, range: number)
 	light.Parent = spot
 	TweenService:Create(light, TweenInfo.new(def.Time, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 0 }):Play()
 	Debris:AddItem(spot, def.Time + 0.1)
+end
+
+-- um desenhinho que sobe e some (o coração, o Z do sono); `name` = a chave no AssetIds. Sem a imagem enviada, nada: nunca um texto no lugar dela
+function SceneKit.Bubble(at: Vector3, name: string, size: number, count: number)
+	local image = AssetIds[name]
+	if type(image) ~= "string" or image == "" then
+		return
+	end
+	local point = Instance.new("Attachment")
+	point.Name = "SceneBubble"
+	point.Parent = Workspace.Terrain
+	point.WorldPosition = at
+	local e = Instance.new("ParticleEmitter")
+	e.Texture, e.Rate, e.LightInfluence = image, 0, 0
+	e.Lifetime, e.Speed = NumberRange.new(1.2, 1.6), NumberRange.new(1.7, 2.5)
+	e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Top, Vector2.new(26, 26)
+	e.Rotation, e.RotSpeed, e.Drag = NumberRange.new(-14, 14), NumberRange.new(-12, 12), 0.7
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.18, size), NumberSequenceKeypoint.new(1, size * 1.12) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) })
+	e.Parent = point
+	e:Emit(count)
+	Debris:AddItem(point, 2)
 end
 
 function SceneKit.Money(n: number): string

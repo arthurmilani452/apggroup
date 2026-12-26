@@ -5371,17 +5371,28 @@ Config.HomeGuards = {
 		-- no frame do salão (HomeLayout): do lado do cofre, fora do tapete, olhando a porta
 		Post = { X = 6.4, Z = -29.2, Yaw = 180 },
 		Levels = {
-			{ Kind = "CasaZe", Price = 8000 },
-			{ Kind = "CasaNeide", Price = 80000 },
-			{ Kind = "CasaTonhao", Price = 600000 },
-			{ Kind = "CasaTrovao", Price = 3000000 },
-			{ Kind = "CasaCavaleiro", Price = 12000000 },
+			{ Kind = "CasaZe", Price = 8000, Swing = "TacoMadeira" },
+			{ Kind = "CasaNeide", Price = 80000, Swing = "Chinelo" },
+			{ Kind = "CasaTonhao", Price = 600000, Swing = "Soco" },
+			{ Kind = "CasaTrovao", Price = 3000000, Swing = "Soco" },
+			{ Kind = "CasaCavaleiro", Price = 12000000, Swing = "TacoAluminio" },
 		},
 		Linger = 4, -- o último saiu do salão: ele some depois de tanto tempo (s)
+		Zzz = 0.95, Still = 1.2, -- na tela: o tamanho do Z de quem dorme (studs) e até que velocidade ele está parado no posto (studs/s)
 	},
 	-- derrubado pelo segurança, a pessoa sai voando pela porta da rua: At = quanto depois do último golpe (s); Fly = o voo (s); To = onde cai, do lado de fora do
 	-- portão (frame do terreno); High = a altura do voo (studs)
-	Toss = { At = 0.9, Fly = 1.25, To = { 0, 43.5 }, High = 19 },
+	-- na tela (HomeToss): See = até onde se vê; Late = quanto a cena de dentro espera o servidor (s); Floor = o chão da porta; Door = a porta que escancara (no
+	-- jeito do DoorFX); Shake = o tranco da câmera de quem caiu
+	Toss = {
+		At = 0.9, Fly = 1.25, To = { 0, 43.5 }, High = 19,
+		See = 190, Late = 0.8, Floor = 0.35, Door = { Locks = { 0, 0.04 }, LockFor = 0.5, Door = { 0, 0.07 }, Open = 1 }, Shake = { 0.6, 0.3 },
+		Puffs = {
+			Out = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 12, Spread = 70, Size = { 1, 3.4 }, Alpha = 0.5, Color = { 244, 238, 224 }, Glow = 0, Rise = 1, Drag = 4 },
+			Hit = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 16, Life = 0.75, Speed = 14, Spread = 180, Size = { 0.9, 3.2 }, Alpha = 0.4, Color = { 236, 226, 206 }, Glow = 0, Rise = 1, Drag = 4 },
+			Rest = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.5, Speed = 8, Spread = 180, Size = { 0.6, 1.8 }, Alpha = 0.5, Color = { 236, 226, 206 }, Glow = 0, Rise = 0.6, Drag = 4 },
+		},
+	},
 	-- os nomes que dá para escolher (iguais nas duas línguas; escolhidos à mão, sem marca e sem nome de gente conhecida). 0 = o nome de fábrica do nível
 	Names = {
 		"Paçoca", "Pipoca", "Farofa", "Feijão", "Bolinha", "Churros", "Pudim", "Biscoito", "Tapioca", "Brigadeiro", "Coxinha", "Pastel",
