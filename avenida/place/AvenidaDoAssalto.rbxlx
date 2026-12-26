@@ -16653,15 +16653,19 @@ local function flying(look: Look, t: number, spinAt: number): CFrame
 	if s <= 0 then
 		return CFrame.new()
 	end
-	local rest = CFrame.new(r[1], r[2], r[3]) * CFrame.Angles(rad(r[4]), 0, 0) * CFrame.Angles(0, rad(r[5]), 0) * CFrame.Angles(0, 0, rad(r[6]))
+	local rest = CFrame.new(r[1], r[2], r[3]) * Z(r[6]) * CFrame.Angles(0, rad(r[5]), 0) * X(r[4]) -- a ordem do desenho
 	local u, pull = ramp(s, 0, FLY), 46
 	local up = (rest.Y - joint.Y + pull * FLY * FLY / 2) / FLY
 	local side = smooth(ramp(s, spinAt, FLY))
 	local y = joint.Y + up * u * FLY - pull * (u * FLY) ^ 2 / 2
 	local roll = smooth(ramp(s, spinAt, FLY * 0.9))
 	local turn = CFrame.new():Lerp(rest.Rotation, roll) * CFrame.Angles(rad(-360 * roll), 0, 0)
-	local rock = 0.22 * bump(s, FLY, FLY + 0.2) -- quica uma vez
-	return CFrame.new(joint.X + (rest.X - joint.X) * side, y + rock, joint.Z + (rest.Z - joint.Z) * side) * turn * CFrame.new(-joint)
+	local low = 0 -- o canto que bate primeiro segura ela em cima do chão
+	for _, p in look.Rim do
+		low = math.min(low, (turn * v3(p)).Y)
+	end
+	y = math.max(y, 0.02 - low) + 0.22 * bump(s, FLY, FLY + 0.2) -- quica uma vez
+	return CFrame.new(joint.X + (rest.X - joint.X) * side, y, joint.Z + (rest.Z - joint.Z) * side) * turn * CFrame.new(-joint)
 end
 
 local function lids(look: Look, n: number, t: number): Frames
@@ -16699,7 +16703,7 @@ local function stretch(look: Look, t: number): { [string]: Vector3 }
 		return { Dentro = Vector3.new(k, 1, k) }
 	end
 	local k = 0.3 + 0.7 * spring(t, B.Burst, 21, 6.5)
-	local w = math.min(1, 1 / math.sqrt(k)) -- espremida ela não alarga: ia furar a caixa
+	local w = if k < 1 then 0.8 + 0.2 * k else 1 / math.sqrt(k) -- espremida ela não alarga: ia furar a caixa
 	return { Dentro = Vector3.new(w, k, w) }
 end
 
@@ -17124,8 +17128,9 @@ return {
 	GiftLook: as medidas do pombo-correio e das doze embalagens dos presentes do dia (os modelos do art/blender/Pacotes.py). ESCRITO PELO
 	art/blender/pacotes_juntas.py: não mexa à mão. Puro: só números, no quadro do modelo (a origem no chão; a frente para -Z; a esquerda dele em -X; studs e graus).
 	  Packs[n]: Name = o modelo · Joints = onde cada rótulo gira · Open (e Open2, a segunda aba) = { eixo x, y, z, graus }: a dobradiça · Fly = a tampa voa e
-	  Rest = onde ela cai { x, y, z, graus em X, Y e Z } · Swap = a trouxa: a Tampa some e o Dentro (o pano aberto) aparece no lugar · Hook = o alto do laço da
-	  corda · Mouth = de onde sai o prêmio · Top = onde o pombo pousa · Joke = até onde a piada (o Dentro) sobe · Box = a caixa dela
+	  Rest = onde ela cai, encostada no chão { x, y, z, graus em X, Y e Z } · Rim = os cantos da tampa que voa, a partir da junta dela: nenhum passa do chão ·
+	  Swap = a trouxa: a Tampa some e o Dentro (o pano aberto) aparece no lugar · Hook = o alto do laço da corda · Mouth = de onde sai o prêmio ·
+	  Top = onde o pombo pousa · Joke = até onde a piada (o Dentro) sobe · Box = a caixa dela
 	  Bird: Joints, Fold e Salute = os giros da asa guardada e da continência, na ordem { eixo, graus } · Jaw, Lids = o bico e as pálpebras abertos · Grip = onde os pés seguram
 	  GiftLook.Get(nome) -> peças simples (como as do MalaLook), para quando o modelo não está no jogo
 ]]
@@ -17175,16 +17180,20 @@ GiftLook.Packs = {
 		Simple = {
 			{ "Corpo", 0xE0A35A, "Block", { -0.009, 0.938, -0.007 }, { 1.745, 1.877, 1.271 } },
 			{ "Corpo", 0xDD8F35, "Ball", { 0.46, 1.929, -0.043 }, { 0.583, 0.615, 0.958 } },
-			{ "Tampa", 0xF0C084, "Block", { -0.25, 1.65, -0.12 }, { 0.94, 0.635, 1.04 } },
+			{ "Tampa", 0xF0C084, "Block", { -0.25, 1.639, -0.107 }, { 0.94, 0.657, 1.066 } },
 			{ "Dentro", 0xDD8F35, "Ball", { -0.152, 1.66, 0.013 }, { 0.896, 0.95, 0.659 } },
 			{ "Corda", 0xEBCF8E, "Ball", { 0, 2.08, 0.02 }, { 0.34, 0.26, 0.3 } },
 			{ "Corda", 0xEBCF8E, "Ball", { 0, 2.38, 0.02 }, { 0.42, 0.6, 0.12 } },
 		},
 	},
 	{
-		Name = "PacSapato", Fly = true, Rest = { 0.95, 0.62, 1.12, -72, 14, 4 },
+		Name = "PacSapato", Fly = true, Rest = { 0.95, 0.891, 1.12, -72, 14, 4 },
 		Hook = { 0, 1.62, 0 }, Mouth = { 0, 1, 0 }, Top = 1.02, Joke = 2.277, Box = { 2.45, 1.05, 1.6 },
 		Joints = { Corda = { 0, 1.62, 0 }, Dentro = { 0, 0.1, 0 }, Tampa = { 0, 1, 0 } },
+		Rim = {
+			{ 1.046, -0.35, -0.755 }, { -1.046, -0.35, 0.755 }, { 1.08, -0.03, 0.693 }, { -0.987, -0.03, -0.721 }, { -1.022, 0.007, 0.716 }, { 1.17, -0.32, 0.64 },
+			{ -1.084, -0.35, -0.7 }, { 1.114, -0.03, -0.681 }, { -1.027, 0.02, -0.617 },
+		},
 		Simple = {
 			{ "Corpo", 0x12A79E, "Block", { 0, 0.44, 0 }, { 2.2, 0.88, 1.38 } },
 			{ "Tampa", 0xFF7A2F, "Block", { 0, 0.85, 0 }, { 2.389, 0.34, 1.591 } },
@@ -17195,9 +17204,15 @@ GiftLook.Packs = {
 		},
 	},
 	{
-		Name = "PacBiscoito", Fly = true, Rest = { 1.24, 0.56, 1.06, -66, 24, 8 },
+		Name = "PacBiscoito", Fly = true, Rest = { 1.24, 1.093, 1.06, -66, 24, 8 },
 		Hook = { 0, 1.6, 0 }, Mouth = { 0, 0.95, 0 }, Top = 1.013, Joke = 1.326, Box = { 2.1, 1, 2.1 },
 		Joints = { Corda = { 0, 1.6, 0 }, Dentro = { 0, 0.2, 0 }, Tampa = { 0, 0.88, 0 } },
+		Rim = {
+			{ 0.428, -0.31, 0.937 }, { 0.428, -0.31, -0.937 }, { -0.424, 0.005, 0.928 }, { -0.424, 0.005, -0.928 }, { -0.675, -0.31, 0.778 }, { -0.675, -0.31, -0.778 },
+			{ 0.668, 0.005, 0.771 }, { 0.668, 0.005, -0.771 }, { 0.15, -0.06, 1.044 }, { 0.15, -0.06, -1.044 }, { 1.03, -0.31, 0 }, { -0.979, 0.005, 0.287 },
+			{ 1.055, -0.06, 0 }, { -0.858, 0.005, -0.551 }, { -0.98, -0.31, 0 }, { -0.147, -0.31, 1.02 }, { -0.147, -0.31, -1.02 }, { 0.988, -0.31, 0.29 },
+			{ 0.988, -0.31, -0.29 }, { 0.665, 0.105, 0.414 },
+		},
 		Simple = {
 			{ "Corpo", 0x2657D0, "Cylinder", { 0, 0.438, 0 }, { 0.565, 1.93, 1.91 }, 90 },
 			{ "Tampa", 0x2657D0, "Cylinder", { 0, 0.727, 0 }, { 0.315, 2.06, 2.039 }, 90 },
@@ -17209,9 +17224,14 @@ GiftLook.Packs = {
 		},
 	},
 	{
-		Name = "PacSorvete", Fly = true, Rest = { 1.1, 0.68, 1.02, -78, -10, -6 },
+		Name = "PacSorvete", Fly = true, Rest = { 1.1, 1.003, 1.02, -78, -10, -6 },
 		Hook = { 0, 2.12, 0 }, Mouth = { 0, 1.35, 0 }, Top = 1.385, Joke = 2.205, Box = { 2, 1.55, 1.5 },
 		Joints = { Corda = { 0, 2.12, 0 }, Dentro = { 0, 0.9, 0 }, Tampa = { 0, 1.4, 0 } },
+		Rim = {
+			{ 0.76, -0.2, -0.874 }, { 0.721, -0.22, 0.678 }, { -0.701, -0.01, 0.658 }, { -0.857, -0.22, -0.587 }, { -0.842, -0.26, 0.572 }, { -0.837, -0.01, -0.567 },
+			{ 0.837, -0.01, 0.567 }, { 0.98, -0.22, 0.29 }, { 0.928, -0.01, -0.431 }, { -0.868, 0.03, 0.371 }, { 0.98, -0.22, -0.29 }, { 0.777, 0.03, -0.507 },
+			{ -0.885, -0.26, 0.404 },
+		},
 		Simple = {
 			{ "Corpo", 0x6E3B22, "Block", { 0, 0.452, -0.042 }, { 1.62, 0.904, 1.184 } },
 			{ "Corpo", 0xFF7FA6, "Block", { 0, 0.744, -0.015 }, { 1.71, 0.679, 1.211 } },
@@ -17257,18 +17277,23 @@ GiftLook.Packs = {
 		Joints = { Corda = { 0.06, 2.14, 0 }, Dentro = { 0, 0.15, 0 }, Tampa = { -0.86, 1.44, 0 }, Tampa2 = { 1, 1.44, 0 } },
 		Simple = {
 			{ "Corpo", 0xC58B4F, "Block", { 0.058, 0.705, 0.027 }, { 1.971, 1.41, 1.765 } },
-			{ "Tampa", 0xDDA96A, "Block", { -0.356, 1.374, 0.018 }, { 0.977, 0.285, 1.654 } },
+			{ "Tampa", 0xDDA96A, "Block", { -0.297, 1.381, 0.018 }, { 1.094, 0.299, 1.654 } },
 			{ "Tampa2", 0xDDA96A, "Block", { 0.562, 1.293, 0.021 }, { 0.973, 0.448, 1.637 } },
-			{ "Dentro", 0x1FA7A0, "Ball", { -0.068, 0.871, 0.1 }, { 1.021, 1.463, 1.02 } },
+			{ "Dentro", 0x1FA7A0, "Ball", { -0.068, 0.871, 0.106 }, { 1.035, 1.464, 1.029 } },
 			{ "Dentro", 0xE986B4, "Ball", { -0.749, 1.541, -0.171 }, { 0.626, 0.362, 0.622 } },
 			{ "Corda", 0xEBCF8E, "Ball", { 0.06, 1.62, 0 }, { 0.34, 0.26, 0.3 } },
 			{ "Corda", 0xEBCF8E, "Ball", { 0.06, 1.92, 0 }, { 0.42, 0.6, 0.12 } },
 		},
 	},
 	{
-		Name = "PacIsopor", Fly = true, Rest = { -1, 0.7, 1.12, -74, -14, 3 },
+		Name = "PacIsopor", Fly = true, Rest = { -1, 0.867, 1.12, -74, -14, 3 },
 		Hook = { 0, 1.96, 0 }, Mouth = { 0, 1.05, 0 }, Top = 1.19, Joke = 2.234, Box = { 2.6, 1.4, 1.6 },
 		Joints = { Corda = { 0, 1.96, 0 }, Dentro = { 0, 0.6, 0 }, Tampa = { 0, 1.24, 0 } },
+		Rim = {
+			{ 1.01, -0.23, 0.732 }, { 1.01, -0.23, -0.732 }, { -0.989, -0.035, 0.701 }, { -0.989, -0.035, -0.701 }, { -0.998, -0.279, 0.714 }, { -0.998, -0.279, -0.714 },
+			{ 1.081, -0.035, 0.609 }, { 1.081, -0.035, -0.609 }, { 1.15, -0.23, 0.49 }, { 1.15, -0.23, -0.49 }, { 0.76, -0.38, 0.258 }, { -1.005, 0, 0.558 },
+			{ -1.05, -0.3, 0.588 },
+		},
 		Simple = {
 			{ "Corpo", 0xB9D2E8, "Block", { 0, 0.522, 0 }, { 2.16, 1.045, 1.4 } },
 			{ "Corpo", 0xFF8A1F, "Ball", { -0.55, 0.52, -0.672 }, { 0.695, 0.695, 0.08 } },
@@ -17285,7 +17310,7 @@ GiftLook.Packs = {
 		Hook = { 0, 2.1, 0 }, Mouth = { 0, 0.85, 0 }, Top = 1.646, Joke = 1.952, Box = { 1.95, 1.7, 1.25 },
 		Joints = { Corda = { 0, 2.1, 0 }, Dentro = { 0, 0.3, 0 }, Tampa = { -0.93, 0.8, 0 }, Tampa2 = { 0.93, 0.8, 0 } },
 		Simple = {
-			{ "Corpo", 0xE23A2E, "Block", { 0, 0.4, -0.006 }, { 1.9, 0.8, 1.171 } },
+			{ "Corpo", 0xE23A2E, "Block", { 0, 0.4, 0 }, { 1.9, 0.8, 1.16 } },
 			{ "Tampa", 0xE23A2E, "Block", { -0.477, 1.08, 0 }, { 0.946, 0.56, 1.16 } },
 			{ "Tampa2", 0xE23A2E, "Block", { 0.477, 1.08, 0 }, { 0.946, 0.56, 1.16 } },
 			{ "Dentro", 0xFFD21F, "Ball", { 0.31, 1.002, 0.009 }, { 0.821, 1.015, 0.949 } },
@@ -17323,9 +17348,14 @@ GiftLook.Packs = {
 		},
 	},
 	{
-		Name = "PacDourado", Fly = true, Rest = { 1, 0.86, 1.72, -62, 16, 6 },
+		Name = "PacDourado", Fly = true, Rest = { 1, 1.352, 1.72, -62, 16, 6 },
 		Hook = { 0, 2.98, 0 }, Mouth = { 0, 1.5, 0 }, Top = 2.267, Joke = 2.857, Box = { 2.3, 2.9, 2.3 },
 		Joints = { Corda = { 0, 2.98, 0 }, Dentro = { 0, 0.3, 0 }, Tampa = { 0, 1.52, 0 } },
+		Rim = {
+			{ 1.159, -0.311, -1.339 }, { 0.769, -0.27, 1.025 }, { -1.077, -0.143, -1.302 }, { 1.045, 1.039, 0.327 }, { -0.94, -0.295, 0.899 }, { -1.034, 1.011, -0.38 },
+			{ -1.034, 1.011, 0.38 }, { 1.195, 0.926, -0.335 }, { -0.665, 0.125, 1.065 }, { -0.766, -0.459, -1.106 }, { 0.948, 0.125, 0.948 }, { 1.002, -0.27, 0.823 },
+			{ 1.04, 0.155, -1.189 }, { 0.21, 0.06, 1.1 }, { -0.782, 0.18, 0.982 },
+		},
 		Simple = {
 			{ "Corpo", 0xF9B729, "Block", { 0, 0.945, 0 }, { 1.85, 1.11, 1.85 } },
 			{ "Tampa", 0xFFD25E, "Block", { 0, 1.65, 0 }, { 2.13, 0.3, 2.13 }, 0, "Metal" },
@@ -17405,8 +17435,8 @@ end
 
 function GiftRules.Clean(raw: any): Save
 	local box = if type(raw) == "table" then raw else {}
-	local got = whole(box.Got)
-	return { Day = whole(box.Day), Base = whole(box.Base), Got = if got <= ALL then got else 0, Count = whole(box.Count) }
+	-- (um bit de um presente que esta versão não tem sai, e os daqui ficam: zerar tudo daria os doze outra vez)
+	return { Day = whole(box.Day), Base = whole(box.Base), Got = bit32.band(whole(box.Got), ALL), Count = whole(box.Count) }
 end
 
 function GiftRules.Played(save: Save, played: number): number
@@ -23571,7 +23601,8 @@ return Locale
 	LookRules: os visuais raros do cachorro da casa (Config.HomeGuards.Dog.Looks), sem Roblox (o Lune testa: gift_spec). Só mudam o jeito dele: a força
 	continua a do nível. Custam biscoitos de ouro, que vêm nos presentes por tempo de jogo; o que é da pessoa é dela para sempre, e trocar é de graça.
 	Quem confere e cobra é o servidor (Game/HomeGuards).
-	  LookRules.Clean(save)        { Cookies, Own = { [visual] = true }, On } sem nada torto (sempre uma tabela nova). On = "" é o de sempre
+	  LookRules.Clean(save)        { Cookies, Own = { [visual] = true }, On } sem nada torto (sempre uma tabela nova). On = "" é o de sempre. Um visual que
+	                               esta versão não conhece fica guardado (comprado é para sempre), e o cachorro aparece no jeito de sempre
 	  LookRules.Def(visual)        a linha dele no Config, ou nil
 	  LookRules.Rig(visual)        o número dele no DogLook (os níveis são os primeiros); nil = o do nível
 	  LookRules.Skin(save)         o número do que ele está usando agora; 0 = o do nível (sem criar tabela: o servidor pergunta a cada passo do cachorro)
@@ -23612,8 +23643,8 @@ function LookRules.Clean(raw: any): Save
 	local n = box.Cookies
 	local save: Save = { Cookies = if type(n) == "number" and n == n and n < 1e9 then math.max(0, math.floor(n)) else 0, Own = {}, On = "" }
 	if type(box.Own) == "table" then
-		for kind in AT do
-			if box.Own[kind] == true then
+		for kind, own in box.Own do
+			if type(kind) == "string" and own == true then
 				save.Own[kind] = true
 			end
 		end
@@ -56999,7 +57030,7 @@ return Gangs
 	O relógio do dia começa quando a pessoa entra, mas só quem já terminou o tutorial vê e pega: o primeiro presente costuma estar esperando ali.
 	Virou o dia (meia-noite de Brasília): o que estava pronto e ninguém pegou entra sozinho e a pessoa fica sabendo (Event "GiftLate" { items }).
 	  Gifts.OnLoaded(player)     - o save chegou: começa (ou continua) o dia dele
-	  Gifts.Take(player, k)      - o pedido da tela (Remotes.Gifts) -> (ok, { items, k }?)
+	  Gifts.Take(player, k)      - o pedido da tela (Remotes.Gifts) -> (ok, { items, k }?), ou (false, "LATE") se virou o dia e o de ontem acabou de entrar
 	  Gifts.State(player)        - { Since, Got, Turn, Income, Count } para o State, ou nil. Since = a hora em que o dia dele começou, descontado o tempo
 	                               fora: agora - Since = quanto ele jogou hoje. Turn = a hora da virada
 	  Gifts.Make(deps)           - tudo isto com o relógio, o perfil e os envios de fora (o spec do Lune usa uns falsos)
@@ -57096,7 +57127,7 @@ function Gifts.Make(deps: Deps)
 		-- virou o dia com o dedo no botão: o de ontem entrou sozinho, e o pedido vale para os de hoje
 		local save = today(player, data)
 		if not Rules.Take(save, k, deps.Played(player) + C.Grace) then
-			return false, nil
+			return false, if late[player] then "LATE" else nil -- "LATE": o de ontem acabou de entrar, e o aviso já vem (Tick)
 		end
 		local items = pay(player, data, { k })
 		try("o registro", deps.Log, player, C.Event, k, nil)
@@ -99112,7 +99143,7 @@ local STAMP = Color3.fromHex("#E0263A")
 local TILT = { -9, 7, -6, 10, -8, 6, -10, 8, -7, 9, -6, 7 } -- cada carimbo torto do seu jeito
 local SHOW = 1.25 -- (s) a embalagem estourando ali mesmo
 
-type Cell = { Paint: (Rules.Cell) -> (), Place: (number, number, number, number) -> (), Clock: (Rules.Cell) -> (), Burst: ({ any }) -> (), Frame: Frame }
+type Cell = { Paint: (Rules.Cell) -> (), Place: (number, number, number, number) -> (), Clock: (Rules.Cell) -> (), Burst: ({ any }) -> (), Still: () -> (), Frame: Frame }
 
 local options: any = nil
 local shell: PanelKit.PanelShell? = nil
@@ -99176,6 +99207,7 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 		table.clear(dance)
 		pack.Position, pack.Rotation = rest(), 0
 	end
+	cell.Still = still
 	local function jump()
 		still()
 		local info = TweenInfo.new(L.HopTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, true)
@@ -99280,7 +99312,9 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 	-- pegou sem a cena: estoura, os raios acendem e giram mais depressa, o prêmio sobe, o carimbo cai
 	function cell.Burst(items: { any })
 		still()
-		go.Visible, rays.Visible, chips.Visible = false, true, false
+		look = "" -- o State pode ter chegado antes da resposta, já com o carimbo: o Paint do fim pinta tudo de novo
+		go.Visible, stamp.Visible, rays.Visible, chips.Visible = false, false, true, false
+		pack.ImageColor3, pack.ZIndex = C.White, 7
 		rays.ImageTransparency = 0
 		local spin = forever(rays, TweenInfo.new(3, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = rays.Rotation + 360 })
 		if spin then
@@ -99439,6 +99473,9 @@ function GiftPanel.Open(opts: any)
 		Name = "GiftPanel", Width = L.W, Height = L.H, TallHeight = L.TallH, Title = Locale.T("GIFTS_TITLE"), Theme = "pombal",
 		OnClose = function()
 			shell, paintFoot = nil, nil
+			for _, cell in cells do
+				cell.Still() -- o que se repete não para sozinho
+			end
 		end,
 	})
 	shell = panel
@@ -99507,7 +99544,6 @@ local Locale = require(Shared:WaitForChild("Locale"))
 local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
 local Rules = require(Shared:WaitForChild("GiftScreenRules"))
 local GiftPanel = require(script.Parent:WaitForChild("GiftPanel"))
-local GiftScene = require(script.Parent:WaitForChild("GiftScene"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
@@ -99515,6 +99551,16 @@ local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
 local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
+-- a cena do pombo é enfeite: se ela falhar ao carregar, os presentes seguem, todos abrindo ali mesmo no armário
+local sceneLoaded, GiftScene = pcall(function()
+	return require(script.Parent:WaitForChild("GiftScene", 5)) :: any
+end)
+if not sceneLoaded then
+	warn("[Gifts] GiftScene falhou ao carregar:", GiftScene)
+	GiftScene = { Play = function()
+		return false
+	end }
+end
 
 local Gifts = {}
 
@@ -99526,7 +99572,8 @@ local state: any = nil -- State.Gifts
 local looks: any = nil -- State.Looks
 local ready = -1 -- quantos esperavam na volta anterior; -1 = ainda não olhou
 local queue: { any } = {} -- os avisos esperando a vez: { Kind, Data }
-local asking = false
+local asking: number? = nil -- o presente do pedido que está no ar
+local line: { number } = {} -- os que a pessoa tocou enquanto isso: vão em seguida, na ordem
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -99586,20 +99633,26 @@ function Gifts.On(kind: string, data: any)
 	end
 end
 
--- o pedido. Um por vez: o segundo toque no mesmo PEGAR não vai ao servidor
+-- o pedido. Um por vez: o segundo toque no mesmo PEGAR não vai ao servidor, e o toque em outro espera a vez dele
 local function take(k: number)
 	if asking then
+		if k ~= asking and not table.find(line, k) then
+			table.insert(line, k)
+		end
 		return
 	end
-	asking = true
+	asking = k
 	task.spawn(function()
 		local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Gifts", 20) :: any
 		local called, ok, got = pcall(function()
 			return remote:InvokeServer(k)
 		end)
-		asking = false
+		asking = nil
 		if not called or ok ~= true or type(got) ~= "table" then
-			PanelKit.Toast("MISSION_LATER", "bad")
+			table.clear(line)
+			if got ~= "LATE" then -- (virou o dia: ele já entrou sozinho, e o pombo avisa)
+				PanelKit.Toast("MISSION_LATER", "bad")
+			end
 			return
 		end
 		if state then
@@ -99618,11 +99671,15 @@ local function take(k: number)
 			shown = played and answer == true
 		end
 		if shown then
-			GiftPanel.Close() -- o pombo está chegando: a tela sai da frente
-		else
-			GiftPanel.Opened(k, items)
-			party()
-			told()
+			table.clear(line) -- o pombo está chegando: a tela sai da frente, e os outros esperam no armário
+			GiftPanel.Close()
+			return
+		end
+		GiftPanel.Opened(k, items)
+		party()
+		told()
+		if #line > 0 then
+			take(table.remove(line, 1) :: number)
 		end
 	end)
 end
@@ -100270,9 +100327,9 @@ local function buildLooks(body: Instance, back: () -> ()): (Frame, (number, numb
 		local stage = GuardPanel.Stage
 		if shell and stage and stage() then
 			shell.Close() -- ele está se transformando no quintal
-		elseif repaint then
+		elseif repaint and card.Parent then -- (fechou o painel com o pedido no ar: não há o que mostrar)
 			repaint()
-			UI.popIn(card.Picture)
+			UI.popIn(card:FindFirstChild("Picture") :: GuiObject)
 		end
 	end
 
@@ -101895,6 +101952,7 @@ local function drop(dog: Dog)
 	if dog.Turn then
 		dog.Turn.Light.Drop()
 	end
+	dog.Show, dog.Turn = nil, nil -- a câmera do dono volta para ele
 	dog.Folder:Destroy() -- leva junto o boneco e as estrelinhas
 end
 
@@ -142933,21 +142991,24 @@ function UIKit.pulse(object: GuiObject, amount: number?)
 	animateFactor(chainOf(object), "pulse", 1, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), 1 + (amount or 0.12))
 end
 
--- Tremidinha (ex.: erro, sem dinheiro): vai e volta 3 vezes
+-- Tremidinha (ex.: erro, sem dinheiro): vai e volta 4 vezes. Duas seguidas partem do mesmo lugar; depois que parou, o lugar é onde ele estiver (a tela
+-- pode ter virado)
+local SHAKE = TweenInfo.new(0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true)
+local SHAKE_TIME = 0.45 -- (s) as quatro idas e voltas, com folga
+
 function UIKit.shake(object: GuiObject)
 	if UIKit.lessMotion() then
 		return
 	end
-	local start = object:GetAttribute("ShakeHome")
-	if typeof(start) ~= "UDim2" then
-		start = object.Position
-		object:SetAttribute("ShakeHome", start)
+	local clock = os.clock()
+	local home = object:GetAttribute("ShakeHome")
+	if typeof(home) ~= "UDim2" or clock > (tonumber(object:GetAttribute("ShakeTill")) or 0) then
+		home = object.Position
+		object:SetAttribute("ShakeHome", home)
 	end
-	object.Position = start :: UDim2
-	local tween = TweenService:Create(object, TweenInfo.new(0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), {
-		Position = (start :: UDim2) + UDim2.fromOffset(7, 0),
-	})
-	tween:Play()
+	object:SetAttribute("ShakeTill", clock + SHAKE_TIME)
+	object.Position = home :: UDim2
+	TweenService:Create(object, SHAKE, { Position = (home :: UDim2) + UDim2.fromOffset(7, 0) }):Play()
 end
 
 -- o letreiro de quadrinho (ASSALTO!, ESCAPOU!): a palavra em cima do estouro do kit, meio torta. Devolve o quadro e a função que o apaga em t segundos
