@@ -27,6 +27,7 @@ CONFIG = os.path.join(SHARED, "Config.luau")
 STRINGS = os.path.join(SHARED, "Strings.luau")
 FARDAS = os.path.join(AVENIDA, "art", "blender", "Fardas.py")
 MODELS_JSON = os.path.join(AVENIDA, "art", "blender", "out", "models.json")
+GUARD_BODY = os.path.join(AVENIDA, "src", "ServerScriptService", "Game", "GuardBody.luau")
 
 DUMP = """
 local fs = require("@lune/fs")
@@ -64,8 +65,17 @@ def _close(a, b, eps=1e-6):
     return len(a) == len(b) and all(abs(x - y) <= eps for x, y in zip(a, b))
 
 
+def simple_versions():
+    """As peças que têm versão simples no GuardBody (a tabela SIMPLE): as dos cinco seguranças da casa."""
+    with open(GUARD_BODY, encoding="utf-8") as f:
+        table = f.read().split("\nlocal SIMPLE")[1].split("\n}\n")[0]
+    return set(re.findall(r"^\t(\w+) = \{", table, re.M))
+
+
 def test_every_gear_piece_has_a_row_and_a_model(game, blender):
-    look = game["GuardLook"]
+    """A peça de quem trabalha na rua tem de estar enviada. A dos cinco da casa (Outfit House) tem de ter a linha no Config.Models e pode esperar o envio
+    com 0, porque o GuardBody tem a versão simples dela para esse tempo."""
+    look, simple = game["GuardLook"], simple_versions()
     gear = look.get("Gear") or {}
     used = set()
     for kind, k in look["Kinds"].items():
@@ -73,7 +83,8 @@ def test_every_gear_piece_has_a_row_and_a_model(game, blender):
             used.add(name)
             assert name in gear, f"{kind}: a peça {name} não tem linha no Config.GuardLook.Gear"
             assert name in blender and blender[name].get("attach"), f"{kind}: {name} não está no models.json (com attach)"
-            assert int(game["Models"].get(name, 0)) > 0, f"{kind}: {name} sem ID no Config.Models"
+            assert name in game["Models"], f"{kind}: {name} sem linha no Config.Models"
+            assert int(game["Models"][name]) > 0 or (k["Outfit"] == "House" and name in simple), f"{kind}: {name} sem ID no Config.Models"
     assert used, "nenhum tipo de segurança usa peça do Blender"
     # nenhuma linha sobrando (o Gear é só das peças que algum segurança veste)
     assert set(gear) == used, f"linhas do Gear que ninguém veste: {sorted(set(gear) - used)}"

@@ -29,6 +29,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "RuaZonas",
            # peças da farda dos seguranças (parte C, Task 7): a Pivot no ponto onde cada uma encosta no membro do R15
            "Fardas",
+           # as roupas dos cinco seguranças da casa (Seu Zé, Dona Neide, Tonhão, El Trovão e o Cavaleiro Dourado), no mesmo sistema das fardas
+           "GuardasCasa",
            # as peças da fuga: bomba de fumaça, casca de banana, skate e os dois esconderijos
            "Fuga",
            # o helicóptero da polícia e o rolo de fumaça (a cena de abertura)
