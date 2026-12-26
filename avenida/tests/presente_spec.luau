@@ -233,6 +233,17 @@ return function(t)
 		end
 	end
 	t.check(Clips.GiftSee.Length <= b.Thud and Clips.GiftStart.Length <= b.Land - b.Thud + 0.1 and Clips.GiftBack.Length <= b.Catch - b.Burst, "um movimento acaba antes do outro")
+	-- o som das asas (art/sons/entrega.py, FLAPS) desce junto com a asa do pombo que chega
+	local heard = 0
+	for at in string.gmatch(string.match(t.readFile("avenida/art/sons/entrega.py"), "\nFLAPS = %[([^%]]+)%]"), "[%d%.]+") do
+		local function tip(s: number): number
+			return (Acts.At(1, s).Bird.Frames.AsaE * v3(joint.PontaE)).Y
+		end
+		local s = tonumber(at) :: number
+		t.check(tip(s - 0.02) - tip(s + 0.02) > 0.2, "a asa desce em " .. at .. " s")
+		heard += 1
+	end
+	t.eq(heard, 8, "as batidas do som das asas")
 	-- a poeira no jeito do FX.Puff
 	for _, key in { "Thud", "Burst", "Shine" } do
 		local p = Acts.Puffs[key]
