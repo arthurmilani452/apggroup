@@ -85202,6 +85202,69 @@
   "script": "Casinhas.py"
  },
  {
+  "name": "BiscoitoOuro",
+  "triangles": 496,
+  "limit": 500,
+  "parts": [
+   "Biscoito_8F4611",
+   "Biscoito_D9821C",
+   "Biscoito_FFC634_Metal",
+   "Biscoito_FFF2C4",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Biscoito_8F4611": [
+    0.004,
+    0.0,
+    0.0
+   ],
+   "Biscoito_D9821C": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Biscoito_FFC634_Metal": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Biscoito_FFF2C4": [
+    0.0,
+    0.011,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.672,
+   -0.437,
+   -0.305
+  ],
+  "max": [
+   0.672,
+   0.437,
+   0.305
+  ],
+  "center": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "size": [
+   1.344,
+   0.875,
+   0.61
+  ],
+  "longest": 1.344,
+  "pivot": true,
+  "drawn": 496,
+  "script": "Feras.py"
+ },
+ {
   "name": "CaoAnjo",
   "triangles": 3843,
   "limit": 4000,

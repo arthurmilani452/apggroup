@@ -859,8 +859,47 @@ def cao_galaxia():
     return m
 
 
+# ------------------------------------------------------------------------------------------------------------------------- o biscoito de ouro
+ASSADO, FORNO, GLACE = C("D9821C"), C("8F4611"), C("FFF2C4")
+
+
+def volta_de_osso(recuo=0.0, bola=0.245, dx=0.43, dy=0.2, n=7):
+    """O contorno do osso em (x, y), sentido anti-horário a partir do dente da ponta direita, `recuo` para dentro."""
+    fim = math.degrees(math.asin(dy / bola))
+    quarto = [(dx + bola * math.cos(math.radians(a)), dy + bola * math.sin(math.radians(a))) for a in (-fim + (136 + fim) * i / (n - 1) for i in range(n))]
+    quarto.append((0.15, 0.29))  # o pescoço, já na curva
+    alto = quarto + [(0.0, 0.268)] + [(-x, y) for x, y in reversed(quarto)]  # a metade de cima, da ponta direita à esquerda
+    volta = alto + [(-x, -y) for x, y in alto[1:-1]]
+    out = []
+    for i, (x, y) in enumerate(volta):
+        (ax, ay), (bx, by) = volta[i - 1], volta[(i + 1) % len(volta)]
+        nx, ny = by - ay, ax - bx  # a normal, para fora
+        k = recuo / math.hypot(nx, ny)
+        out.append((x - nx * k, y - ny * k))
+    return out
+
+
+def biscoito_ouro():
+    """O biscoito de ouro: um osso gordinho de beirada mais assada, os furinhos do forno e uma estrela de glacê em relevo, dos dois lados. A origem no meio, a cara para -Z."""
+    m = Peca("BiscoitoOuro", 500, view=(-0.35, 0.3, -1.3))
+    q = Q(m)
+    perfil = [(0.105, 0.2), (0.032, 0.166), (0.0, 0.07)]  # (recuo, meia grossura): a cara estufada, a quina redonda e o lado
+    aneis = [[(x, y, -z) for x, y in volta_de_osso(r)] for r, z in perfil] + [[(x, y, z) for x, y in volta_de_osso(r)] for r, z in reversed(perfil)]
+    meio = [(0, 0, 0)] * 2
+    pele(q, "Biscoito", aneis[1:5], ASSADO, centros=[(0, 0, 0)] * 4)
+    for s, par in ((-1, aneis[:2]), (1, aneis[-2:][::-1])):
+        pele(q, "Biscoito", par[::-1], OURO, pontas=(None, (0, 0, s * 0.224)), centros=meio, material="Metal")
+        pontas = [((0.262 if i % 2 == 0 else 0.138) * math.sin(math.pi * i / 5), (0.262 if i % 2 == 0 else 0.138) * math.cos(math.pi * i / 5) - 0.014) for i in range(10)]
+        pele(q, "Biscoito", [[(x * k, y * k, s * z) for x, y in pontas] for k, z in ((1.0, 0.14), (0.86, 0.27))], GLACE, pontas=(None, (0, 0, s * 0.305)), centros=meio)
+        for x, y in ((-0.49, 0.235), (0.49, 0.235), (-0.49, -0.235), (0.49, -0.235)):
+            furo = [(x + 0.044 * math.cos(2 * math.pi * i / 5), y + 0.044 * math.sin(2 * math.pi * i / 5), s * 0.211) for i in range(5)]
+            pele(q, "Biscoito", [furo], FORNO, pontas=(None, (x, y, s * 0.213)), centros=[(x, y, 0)])
+    macio(q, [p for v in aneis for p in v])
+    return m
+
+
 def build():
-    return [cao_cristal(), cao_anjo(), cao_dragao(), cao_carneiro(), cao_galaxia()]
+    return [cao_cristal(), cao_anjo(), cao_dragao(), cao_carneiro(), cao_galaxia(), biscoito_ouro()]
 
 
 if __name__ == "__main__":
