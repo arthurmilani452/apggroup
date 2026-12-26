@@ -115,7 +115,6 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 	local source = Instance.new("Folder")
 	source.Name = "RivalBodies"
 	for k, person in LOOK.People do
-		person.Tool = person.Tool or { Model = "PeDeCabra", At = { 1, 1.7, 0 }, Turn = { 0, 0, 0 } }
 		local tall = person.Scale[1]
 		local body = Instance.new("Model")
 		body.Name = "Rival" .. k

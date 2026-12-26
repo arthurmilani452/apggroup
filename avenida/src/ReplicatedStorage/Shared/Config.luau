@@ -5767,7 +5767,7 @@ Config.Rivals = {
 		Cloud = { Radius = 6.5, Seconds = 1.7, Colors = { { 118, 74, 190 }, { 168, 120, 236 }, { 214, 186, 255 } } },
 		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 180, Size = { 0.8, 2.8 }, Alpha = 0.45, Color = { 236, 226, 206 }, Glow = 0, Rise = 1, Drag = 4 },
 		Door = { Way = { Locks = { 0, 0.1 }, LockFor = 0.5, Door = { 0.05, 0.3 }, Open = 1 }, Seconds = 1.1 },
-		Heap = { 12.6, -0.78, -3.4, 20 },
+		Heap = { -12.4, -0.78, -3.6, -20 },
 		Peek = { From = -0.4, To = -5.4, Walk = 1.15, Stand = 0.5, Back = 0.75 },
 	},
 }
