@@ -37,6 +37,7 @@ NOT_KEYS = {
     "AVENIDA",  # Cutscenes: primeira linha do logo do título (desenhado, não traduzido)
     "FBI",  # Config.GuardLook: a roupa (Outfit) do agente da Joalheria; as letras do colete são a chave GUARD_VEST_FBI
     "GR4N4",  # Config.Armored.Look.Plate: a placa do carro-forte (igual nas duas línguas)
+    "LATE",  # Gifts: o motivo interno de um pedido feito na virada do dia (a tela não mostra: o presente já entrou, e o pombo avisa)
     "NEON",  # world.py: nome de material
     "OPEN", "OWNER", "PROTECTED", "SHIELD",  # InvasionRules: motivos internos (Invasion troca pelo REASON_KEY)
     "VFX",  # pasta ReplicatedStorage/VFX
