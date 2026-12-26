@@ -139,7 +139,8 @@ def rig_of(model, joints, ears, spots, flat=None):
         Soles=[v for dots in soles for v in (-min(dots), max(dots))],
         Flat=rabo_na_grama(hard["Rabo"], at, tip, flip) if flat is None else flat, Extra=extra,
         Long=size[2], Lie=lie, Fold=fold, Flip=flip, Tip=tip, Box=size, Middle=middle, Head=max(head[0], head[1]), Teeth=spots["boca"], Crown=(at["Cabeca"][0], crown[1], at["Cabeca"][2] - 0.1),
-        Joints=at, Ears={side: ([1.0 if a == axis else 0.0 for a in "XYZ"] + [deg]) for side, (axis, deg) in ears.items()}, Loose=loose, Simple=simple(parts) if flat is not None else simple_look(model, spots),
+        Joints=at, Ears={side: ([1.0 if a == axis else 0.0 for a in "XYZ"] + [deg]) for side, (axis, deg) in ears.items()}, Loose=loose,
+        Simple=simple(parts) if flat is not None else simple_look(model, spots),
     )
 
 
@@ -225,12 +226,14 @@ def write(rigs):
 	pessoa troca por biscoito de ouro (art/blender/Feras.py; a força continua a do nível). ESCRITO PELO art/blender/caes_juntas.py: não mexa à mão.
 	Puro: só números, no quadro do modelo (a origem no chão, no meio das patas; o focinho para -Z; a esquerda dele em -X; studs e graus).
 	  Rigs[nível]: Joints = onde cada rótulo gira · Ears = { eixo x, y, z, graus } para levantar · Loose = a peça solta (de quem ela é e o quanto o vento da
-	  corrida a leva, em X, Y e Z) · Lie, Fold = o quanto o corpo desce para deitar e as patas da frente e de trás viram · Flip, Tip = o quanto sobe e se inclina de barriga para cima · Teeth = onde os dentes seguram ·
-	  Crown = o alto da cabeça · Long = o comprimento · Box / Middle = a caixa dele · Flat = o rabo que deita na grama de barriga para cima · Tint = a cor do
-	  clarão dele · Soles = a sola das patas, à frente e atrás da junta (as da frente, as de trás). Só em alguns: Belly = a cabeça dele de barriga para cima, quando não é a de todos · Lids = { para cima, para o nariz }, a
-	  pálpebra que não abre como as outras · Wing = as asas, desenhadas dobradas: o eixo (x, y,
-	  z) e os graus da DIREITA aberta (Open) e no chão, de barriga para cima (Floor); a esquerda é o espelho · Aro = a auréola ou o anel: de quem é, o eixo, e
-	  se gira sempre (Spin: o do Galáxia, que por isso flutua em vez de deitar no chão)
+	  corrida a leva, em X, Y e Z) · Lie, Fold = o quanto o corpo desce para deitar e as patas da frente e de trás viram · Flip, Tip = o quanto sobe e se
+	  inclina de barriga para cima · Teeth = onde os dentes seguram · Crown = o alto da cabeça · Long = o comprimento · Box / Middle = a caixa dele ·
+	  Flat = o rabo que deita na grama de barriga para cima · Tint = a cor do clarão dele · Soles = a sola das patas, à frente e atrás da junta (as da
+	  frente, as de trás)
+	  Só em alguns: Belly = a cabeça dele de barriga para cima, quando não é a de todos · Lids = { para cima, para o nariz }, a pálpebra que não abre como
+	  as outras · Wing = as asas, desenhadas dobradas: o eixo (x, y, z) e os graus da DIREITA aberta (Open) e no chão, de barriga para cima (Floor); a
+	  esquerda é o espelho · Aro = a auréola ou o anel: de quem é, o eixo, e se gira sempre (Spin: o do Galáxia, que por isso flutua em vez de deitar no
+	  chão)
 	  DogLook.Looks = os raros, na ordem do catálogo
 	  DogLook.Get(nome) -> peças simples (como as do MalaLook), para quando o modelo não está no jogo
 ]]

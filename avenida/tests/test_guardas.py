@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(AVENIDA, "builder"))
 
 import bases  # noqa: E402
 
+RARE = ["Cristal", "Anjo", "Dragao", "Carneiro", "Galaxia"]  # os visuais raros (DogLook.Rigs[6] a [10])
 DUMP = """
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -118,7 +119,20 @@ def test_seven_yards_fit_the_phone(game, models):
     """A praça com as sete bases tem 540 mil triângulos (test_leve) e o limite do celular é 600 mil: sobra para sete quintais com o mais pesado de todos."""
     levels = game["HomeGuards"]["Dog"]["Levels"]
     heavy = max(models["Cao" + v["Kind"]]["triangles"] + models["CasinhaCao%d" % i]["triangles"] for i, v in enumerate(levels, 1))
-    assert 7 * heavy <= 42_000, heavy
+    rare = max(models["Cao" + kind]["triangles"] for kind in RARE) + max(models["CasinhaCao%d" % i]["triangles"] for i in range(6))  # o raro mora em qualquer casinha
+    assert 7 * max(heavy, rare) <= 42_000, (heavy, rare)
+
+
+def test_the_rare_looks_have_everything(game, models):
+    """Os cinco visuais raros depois dos cinco níveis: as juntas, o tom do latido e a distância da mordida de cada um, o biscoito e os sons da transformação."""
+    kinds = re.findall(r'^\t\tKind = "(\w+)"', read(SHARED, "DogLook.luau"), re.M)
+    assert kinds == [v["Kind"] for v in game["HomeGuards"]["Dog"]["Levels"]] + RARE
+    show = game["HomeGuards"]["Dog"]["Show"]
+    assert len(show["Voice"]) == len(show["Grip"]) == len(set(show["Voice"])) == len(kinds)  # cada um late no seu tom
+    assert all(0.6 <= v <= 1.5 for v in show["Voice"]) and all(1.8 <= v <= 2.5 for v in show["Grip"]), show
+    for name in ["Cao" + kind for kind in RARE] + ["BiscoitoOuro"]:
+        assert name in models, name
+    assert {"FeraCroc", "FeraSobe", "FeraNasce"} <= set(game["Sounds"])
 
 
 @pytest.mark.parametrize("screen", ["HomeDogs", "HomeToss", "HomeKeeper"])

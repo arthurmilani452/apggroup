@@ -83,7 +83,8 @@ def shoot(data, frames, names, folder, opts, at):  # at = o centro do que aparec
     frames = [dict(dict(parts=[], models=[], puffs=[], lights=[]), **f) for f in frames]
     for f in frames:
         f.setdefault("luz", dict(pos=f["cam"][:3], target=f["cam"][3:6], zone=0, brilho=float(opts.get("brilho", 1)), neon=float(opts.get("neon", 1.5))))
-    cenas.shoot(around(data, at) if at else data, frames, frames[0]["luz"], shots, dict(tamanho=opts.get("tamanho", "560x420"), partes=min(len(frames), int(opts.get("partes", 2))), hora=opts.get("hora", "14")))
+    cenas.shoot(around(data, at) if at else data, frames, frames[0]["luz"], shots, dict(tamanho=opts.get("tamanho", "560x420"),
+        partes=min(len(frames), int(opts.get("partes", 2))), hora=opts.get("hora", "14")))
     files = [os.path.join(shots, f) for f in sorted(os.listdir(shots))]
     for f, n in zip(files, names):
         if n:
@@ -341,6 +342,9 @@ def arrive(data, out, opts, folder, levels):
         sheet(files, int(opts.get("colunas", 4)), os.path.join(out, "chegada_%d.jpg" % n))
 
 
+GRASS = -0.15  # a grama fica um tiquinho abaixo do piso do terreno (no jogo, o Show.Sink afunda a pata nela)
+
+
 def turns(data, out, opts, folder, levels):
     """O biscoito de ouro: ele abocanha, sobe girando e cai transformado. --de = quem ele era; --niveis = em quem ele se transforma (6 a 10, ou 1 a 5 de volta)."""
     was, fps = int(opts.get("de", 1)), int(opts.get("fps", 30))
@@ -349,17 +353,21 @@ def turns(data, out, opts, folder, levels):
     for n in levels:
         plot = frame_of_plot(data, PLOT_OF[was])
         x, z, yaw = rest()
-        home = mul(plot, place(x, 0, z, 0, yaw))
-        times = [i / fps for i in range(round(info["length"] * fps))] if "filme" in opts else [float(v) for v in opts.get("tempos", "0,0.3,0.52,0.7,0.85,1.1,1.3,1.5,1.95,2.5,2.85,3,3.15,3.3,3.5,3.75,4,4.3,4.7,5.3").split(",")]
-        frames = []
-        for row in abertura.lune("guardas.luau", [dict(change=[was, n], t=t) for t in times], folder):
+        home = mul(plot, place(x, GRASS, z, 0, yaw))
+        times = [i / fps for i in range(round(info["length"] * fps))] if "filme" in opts else [float(v) for v in opts.get("tempos",
+            "0,0.3,0.52,0.7,0.85,1.1,1.3,1.5,1.95,2.5,2.85,3,3.15,3.3,3.5,3.75,4,4.3,4.7,5.3").split(",")]
+        frames, after = [], float(opts.get("depois", 0))
+        asks = [dict(change=[was, n], t=t) for t in times]
+        if "filme" in opts:  # --depois=3: mais três segundos dele em casa, com a câmera dando uma volta nele
+            asks += [dict(after=[was, n], t=i / fps, last=after, turn=float(opts.get("volta", 70))) for i in range(round(after * fps))]
+        for row in abertura.lune("guardas.luau", asks, folder):
             models, parts, lamps = [], [], []
             for key, level in (("old", was), ("new", n)):
                 if row.get(key):
                     models.append(dict(dog(level, mul(home, row[key]["at"]), row[key]), scale=row[key]["scale"]))
             if row.get("biscuit"):
                 models.append(dict(name="BiscoitoOuro", at=mul(home, row["biscuit"]), scale=1, moves={}, colors={}, alphas={}))
-            tint = "%06X" % row["tint"]
+            tint = "%06X" % row.get("tint", 0)
             if row.get("glow"):  # como o HomeDogs: uma bola Neon e a luz dela
                 g = row["glow"]
                 spot = mul(home, place(*g["at"]))
@@ -368,14 +376,15 @@ def turns(data, out, opts, folder, levels):
             if row.get("ring"):
                 g = row["ring"]
                 parts.append(abertura.part(2, mul(home, place(0, 0.12, 0, 0, 0, 90)), (0.08, g["size"], g["size"]), tint, "Neon", 1 - g["alpha"], 0))
-            for g in row["sparks"] or []:
-                parts.append(abertura.part(0, mul(home, place(*g["at"])), [g["size"]] * 3, "%06X" % g["color"] if g.get("color") else tint, "SmoothPlastic" if g.get("matte") else "Neon", 1 - g["alpha"], 0))
+            for g in row.get("sparks") or []:
+                parts.append(abertura.part(0, mul(home, place(*g["at"])), [g["size"]] * 3, "%06X" % g["color"] if g.get("color") else tint,
+                    "SmoothPlastic" if g.get("matte") else "Neon", 1 - g["alpha"], 0))
             c = row["cam"]
             frames.append(dict(models=models, parts=parts, lights=lamps, cam=aim(home, c[:3], c[3:6], c[6])))
         name = "transforma_%d_%d" % (was, n)
         some = tempfile.mkdtemp(dir=folder)
         size = opts.get("tamanho", "1280x720" if "filme" in opts else "480x270")
-        files = shoot(data, frames, ["" if "limpo" in opts or "filme" in opts else "%.2f s" % t for t in times], some, dict(dict(brilho=0.3, neon=0.85), **dict(opts, tamanho=size)), plot)
+        files = shoot(data, frames, [""] * len(frames) if "limpo" in opts or "filme" in opts else ["%.2f s" % t for t in times], some, dict(dict(brilho=0.3, neon=0.85), **dict(opts, tamanho=size)), plot)
         if "filme" in opts:
             cues = [(beats["Bite"], "golpes/fera_croc", 1, 1), (beats["Rise"], "golpes/fera_sobe", 1, 1), (beats["Born"], "golpes/fera_nasce", 1, 1), (beats["Land"], "golpes/caixa_cai", 0.5, 1),
                     (beats["Pose"], "golpes/latido", 1, info["voice"][n - 1])]
