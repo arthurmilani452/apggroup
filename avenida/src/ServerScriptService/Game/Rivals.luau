@@ -6,7 +6,7 @@
 	- Nunca gastam o estoque das lojas, nunca ficam na frente do caixa, e o dinheiro do saco é o deles: ninguém perde um assalto por causa deles.
 	- A casa de alguém: só de quem já perdeu o escudo de novato, não está protegido, já terminou a lição, tem dinheiro que valha a pena e não está sendo invadido. O
 	  cachorro morde, o segurança joga na rua, e o dono no salão assusta. O que ele leva é pouco, e quem recupera ganha um tanto a mais.
-	- O atributo Leg do corpo diz tudo à tela: "rota|ponto|hora|velocidade|jeito|saco" (jeito = o que ele está fazendo; saco = "", "loja" ou "casa").
+	- O atributo Leg do corpo diz tudo à tela, de uma vez só (RivalRules.Say): a rota, o ponto, a hora, a velocidade, o que ele está fazendo e o saco.
 	  Rivals.Make(deps)                  - as mesmas regras com o relógio, a sorte, as pessoas e o mundo de fora (o spec do Lune usa falsos)
 	  Rivals.Hurt(corpo, dano, quem)     - o golpe (o Combat chama); true = acertou
 	  Rivals.Bodies / Slip               - para a fuga (Escape): a casca de banana derruba o rival também
@@ -37,6 +37,7 @@ export type Actor = {
 	Kind: string, S: number, T: number, V: number, Since: number, Till: number?, -- a perna de agora: o ponto, a hora e a velocidade; Till = quando o jeito acaba
 	Health: number, Smokes: number, Safe: number, Bag: any?, Goal: any?, Plot: number, Shop: string?, -- Goal e Plot = de quem é a casa que ele tenta, e em que terreno
 	Seen: boolean, Prey: boolean, Loud: boolean, -- Seen = já pisou no quintal; Prey = o cachorro percebeu e vai atrás; Loud = a sirene da casa está ligada por ele
+	Met: boolean, -- deu de cara com o dono no salão, ao entrar
 	Pile: number, -- quantos sacos ele já levou para casa (o monte no quintal)
 }
 export type Deps = {
@@ -118,7 +119,7 @@ function Rivals.Make(deps: Deps)
 
 	local function rest(a: Actor, seconds: number)
 		a.Bag, a.Goal, a.Shop = nil, nil, nil
-		a.Seen, a.Prey, a.Loud = false, false, false
+		a.Seen, a.Prey, a.Loud, a.Met = false, false, false, false
 		a.Health, a.Smokes = a.Who.Health, a.Who.Smokes
 		a.S, a.T, a.V = 0, clock, 0
 		go(a, "rest", 0, seconds)
@@ -247,7 +248,7 @@ function Rivals.Make(deps: Deps)
 			leave(a, "run") -- a casa mudou enquanto ele estava lá: não leva nada
 			return
 		end
-		if house.Inside then
+		if a.Met or house.Inside then
 			deps.Tell(goal, "SCARED", a.Who)
 			leave(a, "scare")
 			return
@@ -336,6 +337,8 @@ function Rivals.Make(deps: Deps)
 			if deps.House(a.Goal) == nil then
 				leave(a, "run")
 			elseif over then
+				local house = deps.House(a.Goal)
+				a.Met = house ~= nil and house.Inside
 				go(a, "inside", 0, R.In)
 			end
 		elseif kind == "inside" then
@@ -383,9 +386,13 @@ function Rivals.Make(deps: Deps)
 		elseif kind == "up" then
 			if over then
 				a.Health = a.Who.Health
-				leave(a, "angry")
+				go(a, "angry", 0, C.Angry) -- bate o pé e sacode o punho para quem o derrubou
 			end
-		elseif s <= 0 then -- run, scare, angry: chegou em casa
+		elseif kind == "angry" then
+			if over then
+				leave(a, "run")
+			end
+		elseif s <= 0 then -- run, scare: chegou em casa
 			home(a)
 		end
 	end
@@ -446,7 +453,7 @@ function Rivals.Make(deps: Deps)
 					if way then
 						local new: Actor = {
 							Who = who, Index = k, Home = index, Key = first, Route = way, Kind = "", S = 0, T = clock, V = 0, Since = clock, Till = nil,
-							Health = who.Health, Smokes = who.Smokes, Safe = 0, Bag = nil, Goal = nil, Plot = 0, Shop = nil, Seen = false, Prey = false, Loud = false, Pile = 0,
+							Health = who.Health, Smokes = who.Smokes, Safe = 0, Bag = nil, Goal = nil, Plot = 0, Shop = nil, Seen = false, Prey = false, Loud = false, Met = false, Pile = 0,
 						}
 						actors[k] = new
 						rest(new, between(C.Settle) + (k - 1) * 5) -- um de cada vez
@@ -608,6 +615,7 @@ local system: any = nil
 local folder: Folder
 local bodies: { [any]: Model } = {} -- pelo Id de cada um
 local lines: any = nil
+local leaving: Player? = nil -- quem está saindo agora ainda recebe o que é dele
 
 local function serverNow(): number
 	return workspace:GetServerTimeNow()
@@ -616,6 +624,14 @@ end
 local function rootOf(player: Player): BasePart?
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- a pessoa deste UserId (o Id das pessoas daqui, que é também o VictimId do malote)
+local function playerOf(id: any): any?
+	if leaving and leaving.UserId == id then
+		return leaving
+	end
+	return if type(id) == "number" then Registry.Carry.PlayerOf(id) else nil
 end
 
 local function dataOf(player: any): any?
@@ -641,7 +657,7 @@ local function people(): { Person }
 		local at = if root then root.Position else Vector3.new(1e6, 0, 0) -- sem corpo ainda: conta como gente, e longe de tudo
 		local speed = character and character:GetAttribute("BaseWalkSpeed") -- a da esteira: o turbo da loja e o skate são vantagem de quem corre atrás
 		table.insert(list, {
-			Id = player, X = at.X, Z = at.Z, Speed = if type(speed) == "number" then speed else Config.Treadmill.Base, Zone = PoliceRules.ZoneAt(at.X, at.Z),
+			Id = player.UserId, X = at.X, Z = at.Z, Speed = if type(speed) == "number" then speed else Config.Treadmill.Base, Zone = PoliceRules.ZoneAt(at.X, at.Z),
 			Ready = root ~= nil and dataOf(player) ~= nil and Registry.Tutorial.Step(player) > Config.Tutorial.Steps,
 		})
 	end
@@ -665,7 +681,8 @@ local function book(): any
 end
 
 -- a casa desta pessoa, se um deles pode tentar agora
-local function houseOf(player: any): House?
+local function houseOf(id: any): House?
+	local player = playerOf(id)
 	local data = dataOf(player)
 	local index = data and Registry.Plots.IndexOf(player)
 	if not data or not index or Registry.Tutorial.Step(player) <= Config.Tutorial.Steps then
@@ -684,11 +701,6 @@ local function houseOf(player: any): House?
 		Security = Formulas.Security(data.Pistons or {}, house.Slots), Dog = if Registry.HomeGuards.Awake(index) then guards.Dog else 0, Guard = guards.Guard,
 		Inside = Registry.Home.InsideOf(player) == index,
 	}
-end
-
--- o atributo que diz tudo à tela, de uma vez só
-local function legOf(a: Actor): string
-	return string.format("%s|%.2f|%.3f|%.2f|%s|%s", a.Key, a.S, a.T, a.V, a.Kind, if not a.Bag then "" elseif a.Bag.VictimId then "casa" else "loja")
 end
 
 local function draw(a: Actor, x: number, y: number, z: number, dx: number, dz: number)
@@ -715,7 +727,7 @@ local function draw(a: Actor, x: number, y: number, z: number, dx: number, dz: n
 	put(model, "MaxHealth", a.Who.Health)
 	put(model, "Health", math.max(a.Health, 0))
 	put(model, "Knocked", system.Down(a.Index)) -- quem não pode apanhar agora não segura o golpe de ninguém
-	put(model, "Leg", legOf(a))
+	put(model, "Leg", Rules.Say({ Key = a.Key, S = a.S, T = a.T, V = a.V, Kind = a.Kind, Bag = if not a.Bag then "" elseif a.Bag.VictimId then "casa" else "loja" }))
 	local root = model.PrimaryPart :: BasePart
 	local at, side = Vector3.new(x, y + C.Hit[2] / 2, z), if a.V < 0 then -1 else 1
 	root.CFrame = CFrame.lookAt(at, at + Vector3.new(dx * side, 0, dz * side))
@@ -724,11 +736,15 @@ local function draw(a: Actor, x: number, y: number, z: number, dx: number, dz: n
 	end
 end
 
-local function siren(player: any, who: any, on: boolean)
-	Registry.Invasion.RivalAlarm(player, "RIVAL_" .. who.Id, on)
+local function siren(id: any, who: any, on: boolean)
+	local player = playerOf(id)
+	if player then
+		Registry.Invasion.RivalAlarm(player, "RIVAL_" .. who.Id, on)
+	end
 end
 
-local function take(player: any, amount: number): number
+local function take(id: any, amount: number): number
+	local player = playerOf(id)
 	local data = dataOf(player)
 	if not data then
 		return 0
@@ -741,10 +757,25 @@ local function take(player: any, amount: number): number
 	return got
 end
 
+-- volta para o cofre; o que não couber vai para a carteira (como no Carry)
+local function back(id: any, amount: number)
+	local player = playerOf(id)
+	if dataOf(player) then
+		local fit = tonumber(Registry.Economy.AddVault(player, amount)) or 0
+		if fit < amount then
+			Registry.Economy.AddWallet(player, amount - fit)
+		end
+		if player ~= leaving then
+			Registry.Remotes.NotifyPlayer(player, "MALOTE_RETURNED", { amount = math.floor(amount) }, "good")
+		end
+	end
+end
+
 local GOOD = { FELL = true, SCARED = true, DOG = true, GUARD = true }
 
-local function tell(player: any, what: string, who: any, value: any?)
-	if player.Parent == nil then
+local function tell(id: any, what: string, who: any, value: any?)
+	local player = playerOf(id)
+	if not player or player == leaving then
 		return
 	end
 	if what == "DOG" or what == "GUARD" then
@@ -760,7 +791,7 @@ end
 
 function Rivals.Hurt(model: Instance, amount: number, attacker: Player?): boolean
 	local k = model:GetAttribute("Number")
-	return system ~= nil and type(k) == "number" and system.Hurt(k, amount, attacker)
+	return system ~= nil and type(k) == "number" and system.Hurt(k, amount, attacker and attacker.UserId)
 end
 
 function Rivals.Bodies(): { any }
@@ -793,14 +824,19 @@ end
 
 function Rivals.OnPlayerRemoving(player: Player)
 	if system then
-		system.OnLeave(player)
+		leaving = player
+		local ok, err = pcall(system.OnLeave, player.UserId)
+		leaving = nil
+		if not ok then
+			warn("[Rivals]", err)
+		end
 	end
 end
 
 -- o servidor vai fechar: o que eles levavam volta para o cofre de cada um
 function Rivals.OnClosing()
 	for _, player in if system then Rivals.PlayerList() else {} do
-		system.OnLeave(player)
+		Rivals.OnPlayerRemoving(player)
 	end
 end
 
@@ -856,9 +892,7 @@ function Rivals.Init()
 		House = houseOf,
 		Siren = siren,
 		Take = take,
-		Back = function(player, amount)
-			Registry.Economy.AddVault(player, amount)
-		end,
+		Back = back,
 		Tell = tell,
 	})
 	task.spawn(function()

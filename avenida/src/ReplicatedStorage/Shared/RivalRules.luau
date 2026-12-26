@@ -7,6 +7,9 @@
 	                                          Plots, People }, com Plots[i] = { X, Y, Z, Rx, Rz, Bx, Bz } (o meio do terreno e os eixos dele: a direita e a frente) e
 	                                          People[i] = quem mora ali -> { Points, S, Length, Street, Hop, High } (S = quanto andou até cada ponto; Street = onde ele
 	                                          chega na rua; Hop = de onde até onde vai o salto e High = a altura dele)
+	  RivalRules.Say(perna) / Leg(texto)      a perna de agora escrita no atributo Leg, e lida de volta: { Key, S, T, V, Kind, Bag } ("rota|ponto|hora|velocidade|
+	                                          jeito|saco"; saco = "", "loja" ou "casa"; o dono da casa vem na rota)
+	  RivalRules.Act(jeito, tem saco?, antes)   o que a tela mostra: o clipe do corpo e o que toca por cima dele (os do RivalClips; nil = ele não aparece)
 	  RivalRules.Plot(CFrame)                 o terreno para o livro, pelo CFrame das âncoras dele
 	  RivalRules.Find(id)                     quem é, pelo Id ou pelo User
 	  RivalRules.Stage() / Spot(quem)         o palco dele e o lugar em que descansa, no quadro do terreno: x, y, z, giro
@@ -34,6 +37,35 @@ export type Point = { number }
 export type Plot = { X: number, Y: number, Z: number, Rx: number, Rz: number, Bx: number, Bz: number }
 export type Book = { Lines: { [string]: { Point } }, Plots: { [number]: Plot }, People: { [number]: any } }
 export type Route = { Points: { Point }, S: { number }, Length: number, Street: number, Hop: { number }?, High: number, Wide: { { number } } }
+
+export type Leg = { Key: string, S: number, T: number, V: number, Kind: string, Bag: string }
+
+function RivalRules.Say(leg: Leg): string
+	return string.format("%s|%.2f|%.3f|%.2f|%s|%s", leg.Key, leg.S, leg.T, leg.V, leg.Kind, leg.Bag)
+end
+
+function RivalRules.Leg(text: any): Leg?
+	local key, s, t, v, kind, bag = string.match(if type(text) == "string" then text else "", "^([%w:_]+)|([%d.]+)|([%d.]+)|(-?[%d.]+)|(%a+)|(%a*)$")
+	if not key then
+		return nil
+	end
+	return { Key = key, S = tonumber(s) or 0, T = tonumber(t) or 0, V = tonumber(v) or 0, Kind = kind, Bag = bag }
+end
+
+local ACTS: { [string]: { string } } = {
+	rest = { "Rest" }, jog = { "Jog" }, sneak = { "Sneak" }, grab = { "Grab" }, haul = { "Haul" }, down = { "Fall" }, up = { "Up" }, angry = { "Angry" }, won = { "Laugh" },
+	pry = { "Pry" }, scare = { "Run", "Scare" }, thrown = { "Thrown" }, bitten = { "Bitten" }, run = { "Run" },
+}
+
+function RivalRules.Act(kind: string, bag: boolean, was: string?): (string?, string?)
+	if kind == "hit" then
+		return if bag then "Haul" elseif was == "jog" or was == "sneak" then "Jog" else "Run", "Hit"
+	elseif kind == "down" and was == "thrown" then
+		return "Dizzy", nil -- já caiu voando
+	end
+	local act = ACTS[kind]
+	return act and act[1], act and act[2]
+end
 
 function RivalRules.Read(text: any): { [string]: { Point } }
 	local out = {}

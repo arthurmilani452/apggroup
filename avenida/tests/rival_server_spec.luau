@@ -159,7 +159,11 @@ return function(t)
 	t.eq(w.sys.Hurt(1, 5, "ana"), false, "caído não apanha")
 	t.eq(w.sys.Down(1), true, "nem é alvo")
 	t.check(w.till(1, "up", 6), "levanta")
-	t.check(w.till(1, "angry", 3), "e vai embora bravo")
+	t.check(w.till(1, "angry", 3), "fica bravo")
+	local stood = w.body.MaoLeve.X
+	w.run(C.Angry - 0.3)
+	t.near(w.body.MaoLeve.X, stood, 0.01, "parado, batendo o pé")
+	t.check(w.till(1, "run", 1), "e vai embora")
 	t.eq(a.Health, C.People[1].Health, "inteiro outra vez")
 	t.check(w.till(1, "rest"), "até em casa")
 	t.eq(#w.spilled, 1, "sem inventar outro saco")
@@ -307,13 +311,18 @@ return function(t)
 	t.eq(house.said("recado ana GUARD"), 1, "e a dona sabe")
 	t.eq(house.vault.ana, 0, "o cofre fica inteiro")
 	t.check(house.till(house.k, "down", 5), "cai no quintal")
-	t.check(house.till(house.k, "angry", 8), "e vai embora bravo")
+	t.check(house.till(house.k, "angry", 8), "levanta bravo")
+	t.check(house.till(house.k, "run", 3), "e vai embora")
 
 	-- a dona no salão
 	house = raid({ Inside = true })
 	t.check(house.till(house.k, "scare"), "deu de cara com a dona")
 	t.eq(house.said("recado ana SCARED"), 1, "e ela sabe")
 	t.eq(house.vault.ana, 0, "o cofre fica inteiro")
+	house = raid({ Inside = true }) -- o susto é na entrada: sair do salão depois não muda nada
+	house.till(house.k, "inside")
+	house.houses.ana.Inside = false
+	t.check(house.till(house.k, "scare"), "viu a dona ao entrar: fugiu do mesmo jeito")
 
 	-- a casa deixou de valer no meio do caminho (proteção, outra invasão, a dona saiu)
 	house = raid({})

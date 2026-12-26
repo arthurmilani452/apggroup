@@ -5610,7 +5610,7 @@ Config.Rivals = {
 	Won = { 24, 40 }, -- o de quem conseguiu levar o saco para casa
 	Heavy = 20, -- dano de arma que vale por duas pancadas
 	Stagger = { Time = 0.45, Keep = 0.3 }, -- levou uma: perde o passo
-	Down = 3.6, Up = 0.8, Laugh = 2.2, Peek = 0.6,
+	Down = 3.6, Up = 0.8, Angry = 1.6, Laugh = 2.2, -- no chão, levantando, bravo e rindo de quem não o alcançou (s)
 	Smoke = { Time = 0.9, Jump = 46, Range = 13, Safe = 1.2 }, -- a nuvem: some, reaparece Jump studs à frente e ninguém acerta por Safe s
 	People = {
 		{ Id = "MaoLeve", User = -101, Health = 2, Out = 20, Flee = 0.82, Grab = 4.4, Bag = 0.5, Smokes = 0, House = 2, Fence = 1, Spot = { 0, 0, -1.5, 0 }, Solid = {} },

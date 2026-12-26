@@ -1,6 +1,8 @@
 --[[
 	PedestrianBodies: os corpos do povo da rua (Task 34, spec A.5). Quem anda com eles é a tela de cada jogador (StarterPlayerScripts/Pedestrians); o servidor
 	só monta os modelos, uma vez, e põe em ReplicatedStorage.PedestrianBodies.
+	- Os ladrões rivais (Config.RivalLook, no mesmo formato) são montados do mesmo jeito, depois do povo, em ReplicatedStorage.RivalBodies (a tela é o Rivals).
+	  Quem tem Eyes na ficha traz os olhos no modelo dele: os do corpo de todo mundo nem são montados.
 	- Um corpo por pessoa de Config.PedestrianLook.People (Config.Pedestrians.Outfits corpos). Com os modelos do Blender em ServerStorage.Models3D (as peças do Body, que
 	  todos dividem, e o Model da pessoa), own() veste e pinta o boneco: 15 peças com os nomes e as juntas (Motor6D) do R15, então tudo o que mexe um R15 mexe
 	  nele também, mais as peças soldadas: a cara (Olho, Pupila, BocaRiso, Susto...) e, na pasta Wear, o que é só da pessoa (o rótulo começa pelo membro).
@@ -28,7 +30,6 @@ local PedRig = require(ReplicatedStorage.Shared.PedRig)
 local PedestrianBodies = {}
 
 local LOOK = Config.PedestrianLook
-local FOLDER = "PedestrianBodies"
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- o cilindro do Roblox tem o eixo em X: assim fica em pé
 local SHADOW = 1 -- a peça solta menor que isto não faz sombra
 
@@ -54,10 +55,10 @@ local function wearOf(model: Model): Folder
 end
 
 -- o fim dos dois caminhos: sem colisão, só a raiz ancorada e invisível, e o Animator que toca as animações na tela
-local function finish(model: Model, root: BasePart, k: number, hip: number): Model
-	model.Name = "Pedestrian" .. k
+local function finish(model: Model, root: BasePart, look: any, k: number, hip: number): Model
+	model.Name = (if look == LOOK then "Pedestrian" else "Rival") .. k
 	model:SetAttribute("Outfit", k)
-	model:SetAttribute("Person", LOOK.People[k].Id)
+	model:SetAttribute("Person", look.People[k].Id)
 	model:SetAttribute("HipHeight", hip)
 	local controller = Instance.new("AnimationController")
 	controller.Name = "AnimationController"
@@ -97,9 +98,9 @@ local function stock(source: Instance): (CFrame?, { [string]: { BasePart } })
 end
 
 -- a cópia limpa de uma peça no lugar dela no corpo desta pessoa, em pé na origem (left = no espelho; turn = de meia-volta)
-local function fitted(part: BasePart, origin: CFrame, person: any, limb: string, left: boolean, turn: boolean): BasePart
+local function fitted(part: BasePart, origin: CFrame, look: any, person: any, limb: string, left: boolean, turn: boolean): BasePart
 	local rel = origin:ToObjectSpace(part.CFrame)
-	local x, y, z = PedRig.Place(LOOK, person, limb, { if left then -rel.X else rel.X, rel.Y, rel.Z })
+	local x, y, z = PedRig.Place(look, person, limb, { if left then -rel.X else rel.X, rel.Y, rel.Z })
 	local sx, sy, sz = PedRig.Scale(person, limb)
 	local s = Vector3.new(sx, sy, sz)
 	local p = part:Clone()
@@ -114,7 +115,7 @@ local function fitted(part: BasePart, origin: CFrame, person: any, limb: string,
 	return p
 end
 
-local function own(k: number, person: any, kit: Instance, gear: Instance): Model?
+local function own(look: any, k: number, person: any, kit: Instance, gear: Instance): Model?
 	local origin, parts = stock(kit)
 	local gearOrigin, gearParts = stock(gear)
 	if not (origin and gearOrigin) then
@@ -125,20 +126,20 @@ local function own(k: number, person: any, kit: Instance, gear: Instance): Model
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
 	root.Size = Vector3.new(2 * wide, 2 * tall, wide)
-	root.CFrame = CFrame.new(0, LOOK.Rig.Root * tall, 0)
+	root.CFrame = CFrame.new(0, look.Rig.Root * tall, 0)
 	root.Parent = model
 	local limbs: { [string]: BasePart } = { HumanoidRootPart = root }
 	-- o corpo: a primeira peça de cada membro é o membro; as outras (a cara, a sola, o chinelo) vão soldadas nele
-	for _, piece in PedRig.Pieces(LOOK, person) do
-		if piece.piece == "Susto" and person.Scream then
-			continue -- grita com a boca do modelo dela
+	for _, piece in PedRig.Pieces(look, person) do
+		if (piece.piece == "Susto" and person.Scream) or (person.Eyes and (piece.piece == "Olho" or piece.piece == "Pupila")) then
+			continue -- grita com a boca do modelo dela; olha com os olhos dele
 		end
 		local source = parts[piece.piece] and parts[piece.piece][1]
 		if not source or not (piece.main or limbs[piece.limb]) then
 			model:Destroy()
 			return nil -- modelo antigo ou incompleto: a reserva
 		end
-		local p = fitted(source, origin, person, piece.limb, piece.left, piece.turn)
+		local p = fitted(source, origin, look, person, piece.limb, piece.left, piece.turn)
 		if piece.color then
 			p.Color = rgb(piece.color)
 		end
@@ -152,13 +153,13 @@ local function own(k: number, person: any, kit: Instance, gear: Instance): Model
 		end
 		p.Parent = model
 	end
-	for _, j in PedRig.Joints(LOOK.Rig) do
+	for _, j in PedRig.Joints(look.Rig) do
 		local a, b = limbs[j.parent], limbs[j.child]
 		if not (a and b) then
 			model:Destroy()
 			return nil
 		end
-		local at = CFrame.new(PedRig.Place(LOOK, person, j.child, j.at))
+		local at = CFrame.new(PedRig.Place(look, person, j.child, j.at))
 		local joint = Instance.new("Motor6D")
 		joint.Name = j.name
 		joint.Part0, joint.Part1 = a, b
@@ -170,13 +171,13 @@ local function own(k: number, person: any, kit: Instance, gear: Instance): Model
 	for label, list in gearParts do
 		local limb = PedRig.Limb(label)
 		for _, source in if limb then list else {} do
-			local p = fitted(source, gearOrigin, person, limb :: string, false, false)
+			local p = fitted(source, gearOrigin, look, person, limb :: string, false, false)
 			p.Name = label
 			weld(limbs[limb :: string], p, limbs[limb :: string].CFrame:ToObjectSpace(p.CFrame))
 			p.Parent = wear
 		end
 	end
-	return finish(model, root, k, LOOK.Rig.Root * tall - root.Size.Y / 2)
+	return finish(model, root, look, k, look.Rig.Root * tall - root.Size.Y / 2)
 end
 
 ---------------------------------------------------------------------
@@ -244,9 +245,9 @@ local function extra(model: Model, wear: Folder, person: any, row: { any })
 	p.Parent = wear
 end
 
-local function reserve(k: number, person: any): Model?
+local function reserve(look: any, k: number, person: any): Model?
 	local paint: { [string]: Color3 } = {}
-	for _, piece in PedRig.Pieces(LOOK, person) do
+	for _, piece in PedRig.Pieces(look, person) do
 		if piece.main and piece.color then
 			paint[piece.limb] = rgb(piece.color)
 		end
@@ -293,7 +294,7 @@ local function reserve(k: number, person: any): Model?
 	end
 	local hip = humanoid.HipHeight
 	humanoid:Destroy()
-	return finish(model, root, k, hip)
+	return finish(model, root, look, k, hip)
 end
 
 ---------------------------------------------------------------------
@@ -311,41 +312,49 @@ local function modelOf(name: string, deadline: number): Instance?
 	end
 end
 
--- o corpo da pessoa número k (1 a Outfits); nil se não montar
-local function build(k: number, deadline: number): Model?
-	local person = LOOK.People[k]
+-- o corpo da pessoa número k desta ficha; nil se não montar
+local function build(look: any, k: number, deadline: number): Model?
+	local person = look.People[k]
 	if not person then
 		return nil
 	end
-	local kit, gear = modelOf(LOOK.Body, deadline), modelOf(person.Model, deadline)
-	return (if kit and gear then own(k, person, kit, gear) else nil) or reserve(k, person)
+	local kit, gear = modelOf(look.Body, deadline), modelOf(person.Model, deadline)
+	return (if kit and gear then own(look, k, person, kit, gear) else nil) or reserve(look, k, person)
+end
+
+-- os primeiros `want` corpos de uma ficha, na pasta `name` do ReplicatedStorage
+local function publish(name: string, look: any, want: number, deadline: number)
+	local folder = Instance.new("Folder")
+	folder.Name = name
+	folder:SetAttribute("Count", want) -- enquanto monta: todos; no fim, os que montaram
+	local count = 0
+	for k = 1, want do
+		local ok, body = pcall(build, look, k, deadline)
+		if ok and body then
+			body.Parent = folder
+			count += 1
+			if folder.Parent == nil then
+				folder.Parent = ReplicatedStorage -- o primeiro corpo pronto já publica a pasta
+			end
+		elseif not ok then
+			warn("[PedestrianBodies] o corpo " .. k .. " de " .. name .. " falhou:", body)
+		end
+	end
+	if count == 0 then
+		folder:Destroy() -- sem corpos, sem pedestres (a tela desiste em silêncio)
+		return
+	end
+	folder:SetAttribute("Count", count)
+	folder:SetAttribute("Ready", true)
 end
 
 function PedestrianBodies.Init()
 	task.spawn(function()
-		local folder = Instance.new("Folder")
-		folder.Name = FOLDER
-		folder:SetAttribute("Count", Config.Pedestrians.Outfits) -- enquanto monta: todos; no fim, os que montaram
 		local deadline = os.clock() + LOOK.ModelWait
-		local count = 0
-		for k = 1, Config.Pedestrians.Outfits do
-			local ok, body = pcall(build, k, deadline)
-			if ok and body then
-				body.Parent = folder
-				count += 1
-				if folder.Parent == nil then
-					folder.Parent = ReplicatedStorage -- o primeiro corpo pronto já publica a pasta
-				end
-			elseif not ok then
-				warn("[PedestrianBodies] o corpo " .. k .. " falhou:", body)
-			end
+		publish("PedestrianBodies", LOOK, Config.Pedestrians.Outfits, deadline)
+		if Config.Rivals.On then
+			publish("RivalBodies", Config.RivalLook, #Config.RivalLook.People, deadline)
 		end
-		if count == 0 then
-			folder:Destroy() -- sem corpos, sem pedestres (a tela desiste em silêncio)
-			return
-		end
-		folder:SetAttribute("Count", count)
-		folder:SetAttribute("Ready", true)
 	end)
 end
 

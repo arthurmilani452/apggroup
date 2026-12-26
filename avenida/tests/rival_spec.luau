@@ -15,6 +15,32 @@ return function(t)
 	t.eq(lines.Torta, nil, "um ponto só não é caminho")
 	t.eq(next(R.Read(nil)), nil, "sem o texto, nenhum caminho")
 
+	-- a perna: o que o servidor escreve no atributo é o que a tela lê -------------------------------------------------------------
+	local leg = R.Leg(R.Say({ Key = "casa:7:2:3", S = 12.345, T = 1766789012.5678, V = -24.5, Kind = "haul", Bag = "casa" })) :: any
+	t.check(leg ~= nil, "a perna vai e volta")
+	t.eq(leg.Key, "casa:7:2:3", "a rota")
+	t.check(math.abs(leg.S - 12.345) < 0.006 and math.abs(leg.T - 1766789012.5678) < 0.0006 and leg.V == -24.5, "o ponto, a hora e a velocidade")
+	t.eq(leg.Kind .. "/" .. leg.Bag, "haul/casa", "o jeito e o saco")
+	t.eq((R.Leg(R.Say({ Key = "loja:7:Padaria", S = 0, T = 1, V = 0, Kind = "rest", Bag = "" })) :: any).Bag, "", "sem saco")
+	for _, bad in { "", "oi", "loja:7:Padaria|1|2", "loja:7:Padaria|a|2|3|rest|" } do
+		t.eq(R.Leg(bad), nil, "texto estragado não vira perna: " .. bad)
+	end
+	t.eq(R.Leg(nil), nil, "nem a falta dele")
+	-- o que a tela mostra em cada jeito
+	local function act(kind, bag, was)
+		local base, over = R.Act(kind, bag, was)
+		return tostring(base) .. "+" .. tostring(over)
+	end
+	t.eq(act("haul", true), "Haul+nil", "fugindo com o saco")
+	t.eq(act("hit", true, "haul"), "Haul+Hit", "apanhou carregando: as pernas continuam")
+	t.eq(act("hit", false, "sneak"), "Jog+Hit", "apanhou antes de roubar")
+	t.eq(act("hit", false, "run"), "Run+Hit", "apanhou de mãos vazias")
+	t.eq(act("down", false, "haul"), "Fall+nil", "cai")
+	t.eq(act("down", false, "thrown"), "Dizzy+nil", "quem já veio voando só fica tonto")
+	t.eq(act("scare", false), "Run+Scare", "o susto por cima da corrida")
+	t.eq(act("inside", false), "nil+nil", "dentro da casa não aparece")
+	t.eq(act("smoke", true), "nil+nil", "nem dentro da nuvem")
+
 	-- dois terrenos de frente para a praça, como no mapa: o meio a 160 studs, a frente (+Z) para o centro
 	local function plot(degrees)
 		local a = math.rad(degrees)
