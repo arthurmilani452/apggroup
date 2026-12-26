@@ -1660,6 +1660,9 @@ Config.Sounds = {
 	LoopVolume = 0.35, -- os laços longos (sirene, esteira) tocam mais baixo que os sons de uma vez: duram minutos ou horas
 	LegendaryGap = 2, -- o som do Lendário toca no máximo uma vez a cada tantos segundos (várias lojas na mesma rodada)
 	MaxDistance = 90, -- o som some com a distância (studs)
+	-- os três ladrões rivais (art/sons/rivais; o rivais.py --ligar põe os IDs): a risada de cada um, na ordem do Config.RivalLook.People, o "úi!" de quem levou uma, o
+	-- tombo (o PUM cai em 0,42 s do Fall), a nuvem da Dona Fumaça e os dois pés na ponta (plim... plim, 0,24 s entre um e o outro). Vazias até os sons subirem
+	RivalRi1 = "", RivalRi2 = "", RivalRi3 = "", RivalUi = "", RivalCai = "", RivalFumaca = "", RivalPassos = "",
 }
 
 -- Som de fundo de cada lugar (StarterPlayerScripts/Ambience, Task 23): um laço por zona, só na tela de cada jogador. Zones é pelo
