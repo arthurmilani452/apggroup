@@ -259,13 +259,23 @@ function textMesh(t) {
 	let size = (ch * 0.86) / (1 + (lines.length - 1) * 1.05);
 	const face = FACES[t.font] || (typeof t.font === 'string' && t.font) || (t.hand && 'Mao'); // a letra à mão dos cartazes e das entradas das zonas
 	const font = (s) => (face ? `400 ${s}px "${face}", ` : `900 ${s}px `) + '"DejaVu Sans", "Liberation Sans", sans-serif';
-	ctx.font = font(size);
-	const width = Math.max(...lines.map((l) => ctx.measureText(l).width));
-	if (width > cw * 0.96) size *= (cw * 0.96) / width;
+	let step = 0;
+	if (t.hand) {
+		// a letra de pincel, no tamanho do TextScaled do Roblox (medido lá): a linha é a altura inteira da fonte, uma colada na outra
+		ctx.font = font(100);
+		const box = ctx.measureText('A'), tall = (box.fontBoundingBoxAscent + box.fontBoundingBoxDescent) / 100;
+		step = Math.min(ch / lines.length, (cw * tall * 100) / Math.max(1, ...lines.map((l) => ctx.measureText(l).width)));
+		size = step / tall;
+	} else {
+		ctx.font = font(size);
+		const width = Math.max(...lines.map((l) => ctx.measureText(l).width));
+		if (width > cw * 0.96) size *= (cw * 0.96) / width;
+		step = size * 1.05;
+	}
 	ctx.font = font(size);
 	ctx.fillStyle = color;
 	lines.forEach((line, i) => {
-		const y = ch / 2 + size * 0.04 + (i - (lines.length - 1) / 2) * size * 1.05;
+		const y = ch / 2 + size * 0.04 + (i - (lines.length - 1) / 2) * step;
 		if (line && t.textStroke !== undefined) {
 			ctx.lineWidth = size * 0.14;
 			ctx.lineJoin = 'round';
