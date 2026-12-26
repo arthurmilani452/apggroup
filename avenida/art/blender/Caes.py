@@ -196,11 +196,12 @@ def na_bola(c, h, x, y, fora=0.0):
 
 
 def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=0.02, olhar=(0.0, 0.0), menina=0.64, pupila=0.62, cilio=TINTA, linha=(-9, 1), seg=14, leve=False,
-         branco=BRANCO, brilho=((-0.36, 0.42, 0.34), (0.34, -0.36, 0.17)), junto=None, aceso="", luz=BRANCO, fino=0):
+         branco=BRANCO, brilho=((-0.36, 0.42, 0.34), (0.34, -0.36, 0.17)), junto=None, aceso="", luz=BRANCO, fino=0, abre=None):
     """Um olho no ponto (x, y) da cara, de meia largura w e meia altura alto: a bola, a íris, a pupila e os dois brilhos (rótulo `cabeca`) e a pálpebra
     fechada (`label`), com o pivô no meio da bola. `linha`: onde a linha do sono passa (graus, no canto e no meio): em arco, um sorriso de olho fechado
     que some por baixo da testa quando ele abre. leve: menos pontos (2: ainda menos). `junto`: o x do pivô quando os dois olhos fecham numa peça só (as cabeças dos lados do nível 5).
-    aceso: o material da íris ("Neon" nas feras). luz: a cor dos dois brilhos. fino: quantos lados tem a íris (as feras se veem de mais perto)."""
+    aceso: o material da íris ("Neon" nas feras). luz: a cor dos dois brilhos. fino: quantos lados tem a íris (as feras se veem de mais perto). abre: a
+    pálpebra que não é a de costume: (graus para cima, graus para o nariz)."""
     r, hx = alto / math.sin(math.radians(ang)), w / math.sin(math.radians(ang))
     h = (hx, r, r)
     rim = [frente(tree, x + w * 0.9 * math.cos(a), y + alto * 0.9 * math.sin(a)) for a in (math.pi * i / 4 for i in range(8))]
@@ -258,7 +259,9 @@ def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=
         # quanto da linha do sono ainda aparece na testa com o olho aberto, se ela subir esse tanto
         soma = 0.0
         for t in passos:
-            p = Vector(na_bola(c, h, lon + t * k, lat + linha[1] + (linha[0] - linha[1]) * t * t + sobe + OLHO_ABRE, 0.042 + folga + g * 0.5))
+            p = Vector(na_bola(c, h, lon + t * k, lat + linha[1] + (linha[0] - linha[1]) * t * t + sobe + (0 if abre else OLHO_ABRE), 0.042 + folga + g * 0.5))
+            if abre:
+                p = Vector(c) + Matrix.Rotation(math.radians(abre[1] if x > 0 else -abre[1]), 3, "Y") @ Matrix.Rotation(math.radians(abre[0]), 3, "X") @ (p - Vector(c))
             s, _, _, _ = tree.ray_cast(p + Vector((0, 0.4, -1)), Vector((0, -0.4, 1)))
             soma += max(0.0, 0.01 - ((s - p).dot(Vector((0, 0.37, -0.93))) if s is not None else -0.05))
         return soma

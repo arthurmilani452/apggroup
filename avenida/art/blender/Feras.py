@@ -705,7 +705,7 @@ def cao_carneiro():
 
 # ------------------------------------------------------------------------------------------------------------------------- 5. o Galáxia
 
-INDIGO, LILAS, ROSADO, VIOLETA, CIANO2, ESTRELA = C("342B86"), C("9C8BEA"), C("EE46B4"), C("A347FF"), C("37D3FF"), C("FFDC6B")
+INDIGO, LILAS, PEROLA, ROSADO, VIOLETA, CIANO2, ESTRELA = C("342B86"), C("9C8BEA"), C("DDD2FF"), C("EE46B4"), C("A347FF"), C("37D3FF"), C("FFDC6B")
 
 
 def estrela(q, label, cor, p, normal, r, bicos=4, fundo=0.34, giro_=0.0, fora=0.014, material="Neon"):
@@ -727,7 +727,10 @@ def cao_galaxia():
              em_pe(1.6, -0.7, 0.57, 0.47, 0.54, 26), em_pe(1.82, -0.92, 0.47, 0.4, 0.45, 52), em_pe(2.02, -1.0, 0.38, 0.34, 0.36, 72)]
     pele(q, "Corpo", corpo, lambda i, k: LILAS if k in (0, 13) or (k in (1, 12) and i >= 4) else INDIGO, pontas=((0, 1.47, 1.0), None))
     peito = casco(m, "Corpo")
-    peitoral(q, peito, LILAS, (0, 1.6, -0.66), ((0.0, 0.5, 0.2, (-78, -39, 0, 39, 78)), (0.2, 0.42, 0.17, (-58, -19, 19, 58))))
+    # o peito fofo, só na frente: três mechas gordas e claras, e a do pescoço caindo por cima delas
+    for x, y, comp, gordo, abre, fora, cor, vira in ((-0.24, 1.72, 0.6, 0.25, -0.05, 0.0, PEROLA, 0.55), (0.24, 1.72, 0.6, 0.25, 0.05, 0.0, PEROLA, 0.55), (0.0, 1.66, 0.66, 0.25, 0.0, 0.07, PEROLA, 0.0), (0.0, 1.98, 0.5, 0.33, 0.0, 0.1, LILAS, 0.0)):
+        linha = [Vector(frente(peito, x + abre * u, y - comp * u, fora + f)) for u, f in ((-0.04, -0.12), (0.26, 0.06), (0.62, 0.12), (0.92, 0.17))]
+        mecha(q, "Corpo", cor, [tuple(v) for v in linha], [gordo * 0.75, gordo, gordo * 0.94, gordo * 0.58], [0.08, 0.14, 0.14, 0.09], (1, 0, vira if x > 0 else -vira), n=8, ponta=0.4)
     # as estrelinhas, e a constelação que ele jura que é um osso
     for s in (-1, 1):
         cons = []
@@ -763,13 +766,7 @@ def cao_galaxia():
         costas = Vector((0, -t.z, t.y))  # para trás e para baixo da curva
         for ang in lados:
             fora = costas * math.cos(math.radians(ang)) + Vector((1, 0, 0)) * math.sin(math.radians(ang))
-            labareda(q, "Rabo", cor, tuple(a + fora * (rs[i0] - g * 0.45)), tuple(t + fora * 0.12), comp, g, vira=tuple(fora), curva=0.24, n=6, material="")
-    for i0, ang, r in ((4, 70, 0.1), (6, -60, 0.12), (7, 110, 0.09), (9, 90, 0.1), (5, -115, 0.09)):  # a poeira do cometa
-        a, b = Vector(linha[i0]), Vector(linha[i0 + 1])
-        t = (b - a).normalized()
-        fora = Vector((0, -t.z, t.y)) * math.cos(math.radians(ang)) + Vector((1, 0, 0)) * math.sin(math.radians(ang))
-        p, nn, _, _ = casco(m, "Rabo").find_nearest(a.lerp(b, 0.45) + fora * 0.9)
-        estrela(q, "Rabo", ESTRELA, tuple(p), tuple(nn if nn.dot(fora) > 0 else -nn), r, giro_=ang, fora=0.02)
+            labareda(q, "Rabo", cor, tuple(a + fora * (rs[i0] - g * 0.8)), tuple(t + fora * 0.26), comp, g, vira=tuple(fora), curva=0.2, n=6, material="")
     # o anel de planeta, em volta da barriga: duas faixas, uma lua e três estrelas, para se ver que gira
     m.junta("Aro", (0, 1.38, -0.08), (0, 0, 1))
     incl = 19
@@ -790,42 +787,48 @@ def cao_galaxia():
         p = cc + (ax * math.cos(math.radians(g)) + dn * math.sin(math.radians(g))) * 1.03
         q.sphere("Aro", CIANO2, r, pos=tuple(p), segments=7, rings=4, material="Neon")
 
-    # ---- a cabeça de raposa
+    # ---- a cabeça de husky, de cara larga
     m.junta("Cabeca", (0, 1.98, -0.96))
-    cz = -1.12
-    cranio = [(1.94, 0.38, 0.35, 0.35), (2.08, 0.64, 0.49, 0.48), (2.3, 0.76, 0.56, 0.54), (2.56, 0.77, 0.57, 0.53), (2.79, 0.65, 0.52, 0.47), (2.95, 0.38, 0.36, 0.32)]
-    pele(q, "Cabeca", [deitada(y, a, f, b, z=cz, n=16) for y, a, f, b in cranio], lambda i, k: LILAS if i < 1 or (i == 1 and k not in (6, 7, 8, 9)) else INDIGO, pontas=(None, (0, 3.03, cz)))
+    cz, abre = -1.12, (70, 20)
+    cranio = [(1.94, 0.42, 0.37, 0.36), (2.08, 0.69, 0.51, 0.49), (2.3, 0.83, 0.58, 0.56), (2.6, 0.85, 0.6, 0.57), (2.9, 0.75, 0.61, 0.53), (3.1, 0.47, 0.46, 0.38)]
+    pele(q, "Cabeca", [deitada(y, a, f, b, z=cz, n=16, e=2.5) for y, a, f, b in cranio], lambda i, k: LILAS if i < 1 or (i == 1 and k not in (6, 7, 8, 9)) else INDIGO, pontas=(None, (0, 3.2, cz - 0.03)))
     cara = casco(m, "Cabeca")
-    for s in (-1, 1):  # as bochechas em bico
-        for y, z, comp, cai, g in ((2.24, cz + 0.02, 0.5, -0.05, 0.19), (2.05, cz - 0.04, 0.4, -0.24, 0.165)):
-            b = Vector((s * 0.58, y, z))
-            mecha(q, "Cabeca", LILAS, [tuple(b), tuple(b + Vector((s * comp * 0.55, cai * 0.3, 0.08))), tuple(b + Vector((s * comp * 0.9, cai * 0.8, 0.24)))], [g, g * 0.92, g * 0.5], [g * 0.8, g * 0.7, g * 0.34], (0, 1, 0), ponta=0.75)
+    for s in (-1, 1):  # uma bochecha fofa de cada lado, de uma mecha só
+        b = Vector((s * 0.5, 2.27, cz + 0.02))
+        mecha(q, "Cabeca", LILAS, [tuple(b), tuple(b + Vector((s * 0.29, -0.04, 0.03))), tuple(b + Vector((s * 0.49, -0.12, 0.09))), tuple(b + Vector((s * 0.63, -0.2, 0.16)))], [0.27, 0.27, 0.19, 0.08], [0.24, 0.22, 0.15, 0.06], (0.12 * s, 1, 0.2), n=8, ponta=0.6)
     fy = 2.1
-    focinho = [em_pe(fy, z, a, cima, 0.09, n=14, eb=4.5) for z, a, cima in ((-1.42, 0.41, 0.27), (-1.64, 0.38, 0.25), (-1.86, 0.31, 0.215), (-2.03, 0.225, 0.17), (-2.13, 0.135, 0.11))]
+    focinho = [em_pe(fy, z, a, cima, 0.09, n=14, eb=4.5) for z, a, cima in ((-1.44, 0.46, 0.27), (-1.65, 0.43, 0.25), (-1.86, 0.355, 0.215), (-2.03, 0.255, 0.17), (-2.13, 0.15, 0.11))]
     pele(q, "Cabeca", focinho, lambda i, k: TINTA if k in (0, 1, 12, 13) and i < 3 else LILAS, pontas=(None, (0, fy + 0.01, -2.18)))
-    nariz(q, 2.265, -2.1, 0.135, luz=BRANCO, seg=10)
-    q.sphere("Cabeca", TINTA, 1.0, pos=(0, 2.01, -1.54), scale=(0.27, 0.09, 0.12), segments=5, rings=3)
-    boca_fechada(q, m, "Boca", "Cabeca", (0, 2.01, -1.48), 1.992, (-1.38, -1.6, -1.81, -1.97, -2.06), (0.325, 0.33, 0.27, 0.195, 0.115), (0.12, 0.135, 0.125, 0.1, 0.065), LILAS)
-    for s in (-1, 1):
-        q.tube("Cabeca", TINTA, [(s * 0.35, 2.02, -1.68), (s * 0.42, 2.05, -1.62), (s * 0.48, 2.16, -1.58)], [0.013, 0.026, 0.012], segments=4, cap_rings=1)
+    nariz(q, 2.265, -2.1, 0.15, luz=BRANCO, seg=10)
+    q.sphere("Cabeca", TINTA, 1.0, pos=(0, 2.01, -1.54), scale=(0.3, 0.09, 0.12), segments=5, rings=3)
+    boca_fechada(q, m, "Boca", "Cabeca", (0, 2.01, -1.48), 1.992, (-1.38, -1.6, -1.81, -1.97, -2.06), (0.36, 0.37, 0.305, 0.215, 0.125), (0.12, 0.135, 0.125, 0.1, 0.065), LILAS)
+    # o sorriso de lado, com um dentinho para fora
+    for s, pts in ((-1, ((0.44, 2.03), (0.52, 2.07), (0.57, 2.14))), (1, ((0.41, 2.01), (0.53, 2.05), (0.62, 2.15), (0.66, 2.28)))):
+        grossa = (0.014, 0.027, 0.013) if s < 0 else (0.018, 0.037, 0.034, 0.013)
+        q.tube("Cabeca", TINTA, [frente(cara, s * x, y, 0.012) for x, y in pts], grossa, segments=4, cap_rings=1)
+    q.lathe("Cabeca", BRANCO, [(0.0, -0.125), (0.044, -0.03), (0.052, 0.05)], segments=7, pos=(0.175, 2.045, -2.055), rot=(3, 0, 5))
     for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
-        olho(q, m, label, "Cabeca", cara, s * 0.32, 2.45, 0.24, 0.275, INDIGO, VIOLETA, olhar=(-s * 3, 3), leve=True, seg=18, fino=18, menina=0.84, pupila=0.68, aceso="Neon", ang=38, branco=BRANCO)
-        sobrancelha(q, cara, LILAS, [(s * 0.15, 2.72), (s * 0.35, 2.84), (s * 0.56, 2.88)], 0.085, fora=0.06, lisa=1)
-        orelha = "OrelhaE" if s < 0 else "OrelhaD"
-        m.orelha(orelha, (s * 0.45, 2.76, cz + 0.08), (0, 0, 1), s * 12)
-        folha(q, orelha, [(s * 0.43, 2.66, cz + 0.08), (s * 0.55, 3.02, cz + 0.08), (s * 0.66, 3.38, cz + 0.05), (s * 0.73, 3.66, cz + 0.02), (s * 0.75, 3.76, cz + 0.01)], [0.27, 0.29, 0.21, 0.09, 0.035], [0.11, 0.105, 0.08, 0.05, 0.025],
-              (1, 0.1 * s, 0.15 * s), INDIGO, dentro=ROSADO, n=8, faixa=(0, 3))
-    p, nn, _, _ = cara.ray_cast(Vector((0, 2.76, -9)), Vector((0, 0, 1)))
-    estrela(q, "Cabeca", ESTRELA, tuple(p), tuple(nn), 0.17, fora=0.03)
+        olho(q, m, label, "Cabeca", cara, s * 0.36, 2.5, 0.25, 0.29, INDIGO, VIOLETA, olhar=(4, 6), leve=True, seg=18, fino=18, menina=0.84, pupila=0.68, aceso="Neon", ang=38, branco=BRANCO, abre=abre,
+             brilho=((-0.31, 0.3, 0.37), (0.3, -0.38, 0.19)))
+        sobe = 0.07 if s > 0 else 0.0
+        sobrancelha(q, cara, LILAS, [(s * 0.2, 2.91 + sobe), (s * 0.38, 3.0 + sobe), (s * 0.56, 2.92 + sobe)], 0.1, fora=0.05, lisa=2)
+    # as orelhas curtas e largas: uma em pé, a outra de pontinha dobrada
+    for s, orelha, pts, larg, gross, ate in (
+            (-1, "OrelhaE", [(0.45, 2.78, 0.08), (0.56, 3.04, 0.08), (0.64, 3.28, 0.06), (0.69, 3.45, 0.04), (0.71, 3.53, 0.03)], [0.3, 0.31, 0.24, 0.14, 0.07], [0.12, 0.11, 0.09, 0.065, 0.04], 3),
+            (1, "OrelhaD", [(0.45, 2.78, 0.08), (0.56, 3.04, 0.08), (0.63, 3.24, 0.04), (0.67, 3.3, -0.1), (0.69, 3.19, -0.21), (0.7, 3.08, -0.24)], [0.3, 0.31, 0.25, 0.21, 0.15, 0.07], [0.12, 0.11, 0.09, 0.07, 0.06, 0.04], 2)):
+        m.orelha(orelha, (s * 0.45, 2.78, cz + 0.08), (0, 0, 1), s * 12)
+        folha(q, orelha, [(s * x, y, cz + z) for x, y, z in pts], larg, gross, (1, 0.1 * s, 0.15 * s), INDIGO, dentro=ROSADO, n=8, faixa=(0, ate))
+    p, nn, _, _ = cara.ray_cast(Vector((0, 2.78, -9)), Vector((0, 0, 1)))
+    estrela(q, "Cabeca", ESTRELA, tuple(p), tuple(nn), 0.16, fora=0.03)
     # o planetinha do pingente
-    m.junta("Solto", (0, 1.72, -1.22))
-    c = (0, 1.5, -1.34)
+    m.junta("Solto", (0, 1.72, -1.42))
+    c = (0, 1.47, -1.58)
     q.sphere("Solto", ESTRELA, 0.17, pos=c, segments=9, rings=6)
     g = Q(q, c, (24, 0, 20), label="Solto")
     anel = [[(math.cos(a) * r, y, math.sin(a) * r) for a in (2 * math.pi * i / 12 for i in range(12))] for r, y in ((0.2, 0.0), (0.24, 0.018), (0.3, 0.0), (0.24, -0.018))]
     for a, b in zip(anel, anel[1:] + anel[:1]):
         pele(g, "Solto", [a, b], ROSADO, centros=[[(math.cos(v) * 0.24, 0, math.sin(v) * 0.24) for v in (2 * math.pi * i / 12 for i in range(12))]] * 2)
-    PONTOS[nome] = {"boca": (0, 2.02, -2.07), "ombro": 1.75, "solto": ("Corpo", "X", 24), "aro": ("Corpo", tuple(round(v, 4) for v in eixo))}
+    PONTOS[nome] = {"boca": (0, 2.02, -2.07), "ombro": 1.75, "solto": ("Corpo", "X", 24), "aro": ("Corpo", tuple(round(v, 4) for v in eixo)), "palpebra": abre}
     return m
 
 
