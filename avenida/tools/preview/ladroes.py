@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""
+Fotos de estudo dos três ladrões rivais (Config.RivalLook): os modelos do avenida/art/blender/Ladroes.py no corpo do povo da rua, pintados e nas poses dos
+clipes do jogo (Shared/RivalClips, por ladroes.luau), num fundo liso, pelo Cycles.
+
+    python3 avenida/tools/preview/ladroes.py <foto.png> [quem ...] [--clipe=Haul@0.2] [--tamanho=1400x800] [--amostras=24] [--giro=20] [--linhas=1] [--saco=1] [--largo=4 --meio=4.6]
+    quem = Id[:tipo@segundo[:giro]]      o tipo é o do RivalClips (Sneak, Haul...); sem ninguém, os três
+    python3 avenida/tools/preview/ladroes.py <foto.png> --pecas=SacoMaoLeve,SacoPantufa:150 [--giro=205]      os modelos soltos, pousados no chão
+    python3 avenida/tools/preview/ladroes.py <tira.png> --tira=MaoLeve:Haul --quadros=8 [--giro=90]     os quadros do clipe lado a lado
+
+É ESTUDO: a luz é a do Blender. A prova é no Roblox.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import pedestres  # noqa: E402
+from pedestres import LUNE, ROOT, limb_of  # noqa: E402
+
+IDS = ("MaoLeve", "Fumaca", "Pantufa")
+
+
+def ask_lune(asks):
+    with tempfile.TemporaryDirectory() as folder:
+        a, b = os.path.join(folder, "ida.json"), os.path.join(folder, "volta.json")
+        with open(a, "w", encoding="utf-8") as f:
+            json.dump(dict(asks=asks), f)
+        subprocess.run([LUNE, "run", "avenida/tools/preview/ladroes.luau", a, b], cwd=ROOT, check=True)
+        with open(b, encoding="utf-8") as f:
+            return json.load(f)
+
+
+def turn_of(deg):
+    """O giro como o CFrame.Angles do Roblox: x, depois y, depois z."""
+    from mathutils import Matrix
+    x, y, z = (Matrix.Rotation(math.radians(v), 3, axis) for v, axis in zip(deg, "XYZ"))
+    return x @ y @ z
+
+
+class Palco(pedestres.Studio):
+    """O estúdio do povo da rua com os três ladrões, o saco e o que vai na mão."""
+
+    def __init__(self, extra=()):
+        import Ladroes
+        import Pedestres
+        import lowpoly as lp
+
+        self.lp, self.P = lp, Pedestres
+        self.models = {m.name: m for m in [Pedestres.corpo(), *Ladroes.build()]}
+        for script in extra:
+            made = __import__(script).build()
+            self.models.update({m.name: m for m in (made if isinstance(made, (list, tuple)) else [made])})
+        self.mats = {}
+
+    def thief(self, data, person, pose, at=(0, 0, 0), yaw=0.0, carry=(), face=""):
+        """carry: as peças da ficha dele que vão na mão (Bag, Tool...), soldadas como no jogo. face: "dor" (o olho fechado) ou "susto"."""
+        who = data["look"]["People"][person]
+        if who.get("Eyes"):
+            data = dict(data, pieces=[[p for p in row if p["piece"] not in ("Olho", "Pupila")] for row in data["pieces"]])
+        wink = who.get("Wink", ("HeadPisca", "HeadPiscaRisco"))
+        self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=() if face == "dor" else tuple(wink))
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        for key in carry:
+            row = who.get(key)
+            if not row or row["Model"] not in self.models:
+                continue
+            limb = limb_of(row.get("Limb", "HandR") + "X")
+            place, turn, k = self.place(data["look"], who, limb, row["At"]), turn_of(row.get("Turn") or (0, 0, 0)), row.get("Scale", 1)
+            m = pose[limb]
+
+            def world(v):
+                x, y, z = (a + b for a, b in zip(turn @ (v * k), place))
+                q = [m[r] + m[3 + r * 3] * x + m[4 + r * 3] * y + m[5 + r * 3] * z for r in range(3)]
+                return (at[0] + q[0] * c + q[2] * s, at[1] + q[1], at[2] - q[0] * s + q[2] * c)
+            for g in self.models[row["Model"]].groups.values():
+                if not g.get("exact"):
+                    self.mesh(g["bm"], g["color"], g["material"], world)
+
+    def prop(self, name, at=(0, 0, 0), yaw=0.0, scale=1.0, hide=()):
+        """Um modelo solto no chão (o canto, o monte)."""
+        from mathutils import Vector
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        for g in self.models[name].groups.values():
+            if not g.get("exact") and g["label"] not in hide:
+                self.mesh(g["bm"], g["color"], g["material"], lambda v: Vector((at[0] + scale * (v.x * c + v.z * s), at[1] + scale * v.y, at[2] + scale * (-v.x * s + v.z * c))))
+
+
+def clip_name(data, person, kind):
+    """O nome do clipe no BodyClips (RivalClips.Name)."""
+    return "Lad" + person + kind if kind else ""
+
+
+def pieces(out, opts):
+    """Os modelos soltos (os sacos, os cantos, o monte), um ao lado do outro, pousados no chão."""
+    studio = Palco([m for m in opts.get("de", "").split(",") if m])
+    studio.reset()
+    rows = [r.split(":") for r in opts["pecas"].split(",")]
+    gap = float(opts.get("passo", 3.4))
+    for k, r in enumerate(rows):
+        low = min(v.co.y for g in studio.models[r[0]].groups.values() if g["label"] != "Pivot" and not g.get("exact") for v in g["bm"].verts)
+        studio.prop(r[0], ((len(rows) - 1) / 2 * gap - k * gap, -min(0.0, low), 0), float(r[1]) if len(r) > 1 else float(opts.get("giro", 20)))
+    studio.ground()
+    w, h = (int(v) for v in opts.get("tamanho", "1200x700").split("x"))
+    wide = float(opts.get("largo", len(rows) * gap))
+    dist, mid = 16 + wide * 0.9, float(opts.get("meio", 1.4))
+    studio.render(out, (0, mid + float(opts.get("acima", 3)), -dist), (0, mid, 0), 2 * math.degrees(math.atan(wide * 0.52 / dist)), (w, h), int(opts.get("amostras", 20)))
+
+
+def main(argv):
+    opts = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in argv if a.startswith("--"))
+    args = [a for a in argv if not a.startswith("--")]
+    out, who = args[0], args[1:]
+    cast = []
+    if "tira" in opts:
+        name, kind = opts["tira"].split(":")
+        length = ask_lune([])["clips"][clip_name(None, name, kind)]
+        n = int(opts.get("quadros", 8))
+        whole = float(opts.get("ate", length))
+        who = [f"{name}:{kind}@{whole * k / n:.4f}" for k in range(n)]
+    for w in who or IDS:
+        bits = w.split(":")
+        kind = bits[1] if len(bits) > 1 and bits[1] else opts.get("clipe", "")
+        kind, _, t = kind.partition("@")
+        cast.append((IDS.index(bits[0]), clip_name(None, bits[0], kind), float(t or 0), float(bits[2]) if len(bits) > 2 else float(opts.get("giro", 20))))
+    if "pecas" in opts:
+        return pieces(out, opts)
+    data = ask_lune([dict(person=p + 1, clip=c, t=t) for p, c, t, _ in cast])
+    studio = Palco([m for m in opts.get("de", "").split(",") if m])
+    studio.reset()
+    gap = float(opts.get("passo", 3.8))
+    w, h = (int(v) for v in opts.get("tamanho", "1400x800").split("x"))
+    lines = int(opts.get("linhas", 1))
+    row = math.ceil(len(cast) / lines)
+    tall = float(opts.get("alto", 7.2))
+    carry = [k for k in ("Bag" if "saco" in opts else "", "Tool" if "ferro" in opts else "", opts.get("prop", "")) if k]
+    for k, (p, clip, t, yaw) in enumerate(cast):
+        where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall, 0)
+        kind = clip.removeprefix("Lad" + IDS[p])
+        hurt = kind == "Hit" or (kind in ("Fall", "Thrown") and t < 0.7)
+        studio.thief(data, p, data["poses"][k], where, yaw, carry, "dor" if hurt else "susto" if kind in ("Scare", "Run", "Bitten") else "")
+    samples = int(opts.get("amostras", 24))
+    if lines > 1 or "plana" in opts or "tira" in opts:  # folha de poses: uma linha em cima da outra
+        for k in range(lines):
+            studio.ground(y=k * tall, deep=3.4, size=row * gap)
+        mid = (lines * tall - 0.7) / 2
+        studio.render(out, (0, mid + 9, -60), (0, mid, 0), size=(w, h), samples=samples, flat=max(row * gap, lines * tall * w / h))
+        return
+    studio.ground()
+    wide = float(opts.get("largo", max(len(cast) * gap, 7.6 * w / h)))
+    dist = 16 + wide * 0.9
+    fov = 2 * math.degrees(math.atan(wide * 0.52 / dist))
+    mid = float(opts.get("meio", 3.0))
+    studio.render(out, (0, mid + 1.4, -dist), (0, mid, 0), fov, (w, h), samples)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
