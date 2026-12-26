@@ -56,6 +56,11 @@ return function(t)
 		end
 		return out
 	end
+	-- o que sai voando quando a arma é jogada (o chinelo): o WeaponFX copia o primeiro Model3D da ferramenta ou, sem ele, só o Handle
+	local function thrown(model)
+		local from = model:FindFirstChild("Model3D") or model:FindFirstChild("Handle")
+		return if from:IsA("BasePart") then (if from.Transparency < 1 then 1 else 0) else #seen(from)
+	end
 	local function corners(p)
 		local out, half = {}, p.Size / 2
 		for _, x in { -1, 1 } do
@@ -115,6 +120,7 @@ return function(t)
 				end
 			end
 		end
+		t.eq(thrown(model), #parts, label .. ": jogada, voa a arma inteira")
 		t.check(round >= #parts - 6 and round >= 7, label .. ": quase tudo redondo, " .. round .. " de " .. #parts)
 		for k = 1, 3 do -- a mesma arma: o tamanho e o lugar do modelo (os cantos da caixa de uma bola passam um pouco dela)
 			t.check(math.abs(lo[k] - row.min[k]) <= 0.42 and math.abs(hi[k] - row.max[k]) <= 0.42, ("%s: a caixa no eixo %d: %.2f a %.2f, o modelo %.2f a %.2f"):format(label, k, lo[k], hi[k], row.min[k], row.max[k]))
@@ -167,6 +173,7 @@ return function(t)
 		local _, plainHandle, plainMuzzle = W.Weapon(id)
 		local parts = seen(model)
 		t.eq(#parts, 1, look .. ": só o modelo aparece")
+		t.eq(thrown(model), 1, look .. ": jogada, voa o modelo do Blender")
 		local p, row = parts[1], rows[look]
 		t.check(p and p.Parent.Name == "Model3D", look .. ": o modelo do Blender no lugar das peças")
 		if p then
