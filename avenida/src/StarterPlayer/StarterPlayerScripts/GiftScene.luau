@@ -48,7 +48,8 @@ local STRAY = 3.5 -- empurraram a pessoa mais longe que isto: a cena acaba (stud
 local TURNS = { 0, 30, -30, 60, -60, 95, -95, 135, -135, 180 } -- para que lado procura chão livre, a partir de onde ela olha (graus)
 local SPOT = { Wide = 1.6, Flat = 0.35, Step = 0.8, Open = 15 } -- o chão do pacote: a folga em volta, quanto pode ser torto, o degrau até o dela e a altura sem teto (studs)
 local BODY, LENS = 1.1, 0.45 -- a folga em volta do pombo e da câmera (studs)
-local LOOKS = { 0.15, 0.7, 1.3, 1.65, 2.3, 3.1, 3.5, 4.1, 4.95 } -- os segundos em que confere se nada tapa a câmera
+local LOOKS = { 0, 0.35, 0.7, 1.3, 1.65, 2.3, 3.1, 3.5, 3.65, 3.8, 4.1, 4.95 } -- os segundos em que confere se nada tapa a câmera
+local WINGS, SOAR, LEAP = 0.8, 0.9, 6 -- por onde o pombo passa: de quanto em quanto confere (studs), o meio dele acima dos pés, e o pulo que separa um voo do outro
 local STUDS = { 2.5, 2.1 } -- o desenho do prêmio: um só, ou cada um quando são dois
 local TALL = 1.34 -- a altura da placa do prêmio, com a quantidade embaixo (em desenhos)
 local CROWD = { Lens = 8, Pack = 4 } -- outra pessoa tão perto da câmera ou do pacote some, só nesta tela (studs)
@@ -70,7 +71,7 @@ type Vitrine = { Point: Attachment, Gui: BillboardGui, Pictures: { ImageLabel },
 type Stage = {
 	N: number, Look: any, Low: boolean, T: number, Last: number, Done: (() -> ())?,
 	Character: Model, Root: BasePart, Humanoid: Humanoid, Home: Vector3, From: CFrame, Face: CFrame, Turned: boolean, AutoRotate: boolean, Skin: { any },
-	Frame: CFrame, Side: GiftActs.Stage, Folder: Folder, Bird: MalaModel.Rig, Flying: boolean, Pack: MalaModel.Rig, Places: { CFrame }, Cords: { BasePart }, Loose: number,
+	Frame: CFrame, Side: GiftActs.Stage, Pass: boolean, Folder: Folder, Bird: MalaModel.Rig, Flying: boolean, Pack: MalaModel.Rig, Places: { CFrame }, Cords: { BasePart }, Loose: number,
 	Draw: MalaModel.Drawer, Prize: Vitrine?, Halo: ParticleEmitter?, HaloAt: Attachment?, Score: { any }, Next: number, Theirs: boolean,
 	Hidden: { [BasePart]: number }, Stop: (() -> ())?,
 }
@@ -127,24 +128,82 @@ local function floorAt(params: RaycastParams, at: Vector3): number?
 	return floor
 end
 
--- dá para o pombo descer por este lado, e a câmera vê a cena do começo ao fim?
-local function clear(params: RaycastParams, frame: CFrame, n: number, side: GiftActs.Stage): boolean
-	local from, to = frame * side.Way, frame * Vector3.new(0, GiftLook.Packs[n].Top + 2, 0)
-	if cast(params, from, to - from, BODY) then
-		return false
+-- os voos do pombo no quadro da cena, sempre do pacote para fora: chegando, jogado longe (some em Away), e a passada torta lá atrás
+type Flight = { Come: { Vector3 }, Gone: { Vector3 }, Pass: { Vector3 }, Away: number }
+local flights: { [number]: { [GiftActs.Stage]: Flight } } = {}
+local function flightOf(n: number, side: GiftActs.Stage): Flight
+	local known = flights[n] or {}
+	flights[n] = known
+	if not known[side] then
+		local B, length = GiftActs.Beats(n), GiftActs.Length(n)
+		local function spot(t: number, last: Vector3?): Vector3? -- last = onde ele estava: se agora ele está longe, já é outro voo
+			local bird = GiftActs.At(n, t, side).Bird
+			local at = if bird then bird.At * Vector3.new(0, SOAR, 0) else nil
+			return if at and last and (at - last).Magnitude > LEAP then nil else at
+		end
+		-- de quando ele aparece até sumir, de ponto em ponto, e o último instante em que se vê ele
+		local function path(t: number, to: number): ({ Vector3 }, number)
+			local out: { Vector3 }, at, step = {}, spot(t), if to > t then 0.08 else -0.08
+			while math.abs(to - t) > 1e-6 do
+				if at and (#out == 0 or (at - out[#out]).Magnitude > WINGS) then
+					table.insert(out, at)
+				end
+				local soon = if math.abs(to - t) < math.abs(step) then to else t + step
+				local there = spot(soon, at)
+				if at and not there then
+					for _ = 1, 4 do
+						local middle = (t + soon) / 2
+						local one = spot(middle, at)
+						if one then
+							t, at = middle, one
+						else
+							soon = middle
+						end
+					end
+					break
+				end
+				t, at = soon, there
+			end
+			if at and out[#out] ~= at then
+				table.insert(out, at)
+			end
+			return out, t
+		end
+		local gone, away = path(B.Burst, length)
+		known[side] = { Come = path(B.Drop, 0), Gone = gone, Pass = path(away + 0.02, length), Away = away }
+	end
+	return known[side]
+end
+
+-- a bola larga não enxerga a parede em que já nasce encostada: por isso cada voo sai de cima do pacote, que está livre, e vai de ponto em ponto
+local function open(params: RaycastParams, frame: CFrame, from: Vector3, path: { Vector3 }): boolean
+	for _, at in path do
+		if (at - from).Magnitude > 0.05 and cast(params, frame * from, frame:VectorToWorldSpace(at - from), BODY) then
+			return false
+		end
+		from = at
+	end
+	return true
+end
+
+-- dá para o pombo vir e ir por este lado, e a câmera vê a cena do começo ao fim? E sobra lugar para a passada dele lá atrás?
+local function clear(params: RaycastParams, frame: CFrame, n: number, side: GiftActs.Stage): (boolean, boolean)
+	local flight, top = flightOf(n, side), Vector3.new(0, GiftLook.Packs[n].Top + 2, 0)
+	if not (open(params, frame, top, flight.Come) and open(params, frame, top, flight.Gone)) then
+		return false, false
 	end
 	for _, t in LOOKS do
 		local eye, aim = GiftActs.Cam(n, t, side)
 		local look = frame * aim
 		if cast(params, look, frame * eye - look, LENS) then
-			return false
+			return false, false
 		end
 	end
-	return true
+	return true, open(params, frame, top, flight.Pass)
 end
 
--- o quadro da cena no mundo (a origem no chão do pacote, a pessoa em GiftActs.Person) e o lado; nil = não cabe aqui
-local function pick(n: number, root: BasePart): (CFrame?, GiftActs.Stage?)
+-- o quadro da cena no mundo (a origem no chão do pacote, a pessoa em GiftActs.Person), o lado, e se o pombo passa lá atrás no fim; nil = não cabe aqui
+local function pick(n: number, root: BasePart): (CFrame?, GiftActs.Stage?, boolean)
 	local skip: { Instance } = { FX.Folder() }
 	for _, p in Players:GetPlayers() do
 		if p.Character then
@@ -156,7 +215,7 @@ local function pick(n: number, root: BasePart): (CFrame?, GiftActs.Stage?)
 	params.FilterDescendantsInstances = skip
 	local under = cast(params, root.Position, Vector3.yAxis * -8)
 	if not under then
-		return nil, nil
+		return nil, nil, false
 	end
 	local home = Vector3.new(root.Position.X, under.Position.Y, root.Position.Z)
 	local ahead = root.CFrame.LookVector * Vector3.new(1, 0, 1)
@@ -169,15 +228,20 @@ local function pick(n: number, root: BasePart): (CFrame?, GiftActs.Stage?)
 		local floor = if cast(params, home + Vector3.yAxis * 2, way * far, 0.9) then nil else floorAt(params, spot)
 		if floor then
 			spot = Vector3.new(spot.X, floor, spot.Z)
-			local frame = CFrame.lookAt(spot, spot - way)
+			local frame, plain = CFrame.lookAt(spot, spot - way), nil
 			for _, side in GiftActs.Stages do
-				if clear(params, frame, n, side) then
-					return frame, side
+				local fits, pass = clear(params, frame, n, side)
+				if fits and pass then
+					return frame, side, true
 				end
+				plain = plain or (if fits then side else nil)
+			end
+			if plain then
+				return frame, plain, false
 			end
 		end
 	end
-	return nil, nil
+	return nil, nil, false
 end
 
 ---------------------------------------------------------------------
@@ -276,14 +340,15 @@ end
 local function draw(s: Stage)
 	local n, t, side, B = s.N, s.T, s.Side, GiftActs.Beats(s.N)
 	local row = GiftActs.At(n, t, side)
+	local bird = if s.Pass or t <= flightOf(n, side).Away then row.Bird else nil
 	local mine = not (s.Theirs and t >= B.Burst and t < B.Prize) -- o efeito do dono está no lugar do nosso clarão
 	shape(s, row.Pack)
-	if row.Bird then
-		MalaModel.Put(s.Bird, s.Frame * row.Bird.At, row.Bird.Frames)
+	if bird then
+		MalaModel.Put(s.Bird, s.Frame * bird.At, bird.Frames)
 	elseif s.Flying then
 		MalaModel.Put(s.Bird, AWAY)
 	end
-	s.Flying = row.Bird ~= nil
+	s.Flying = bird ~= nil
 	local rope = row.Rope
 	if rope and (rope[2] - rope[1]).Magnitude > 0.05 then
 		s.Draw.Part("Cylinder", along(rope[1], rope[2]), Vector3.new((rope[2] - rope[1]).Magnitude, ROPE, ROPE), STRAW)
@@ -366,12 +431,14 @@ local function score(s: Stage): { any }
 		end },
 		{ B.Burst + late + 0.05, sound("GiftPru", top * 2, 1, 1.45) }, -- lá vai ele
 		{ B.Prize, sound("GiftPremio", mouth, 1, 1) },
-		{ B.Pass + 0.1, sound("GiftAsas", back, 0.35, 1.15) }, -- e passa torto lá atrás
 		{ B.Catch, function()
 			FX.Puff(s.Frame * CFrame.new(GiftActs.Hand), GiftActs.Puffs.Shine)
 			act(s, "CheerPunch")
 		end },
 	}
+	if s.Pass then
+		table.insert(list, { B.Pass + 0.1, sound("GiftAsas", back, 0.35, 1.15) }) -- e passa torto lá atrás
+	end
 	table.sort(list, function(a: any, b: any): boolean
 		return a[1] < b[1]
 	end)
@@ -488,7 +555,7 @@ local function frame(s: Stage): (CFrame?, number?)
 	return CFrame.lookAt(from, s.Frame * aim), OpeningRules.Fov(lens, view.X / math.max(1, view.Y))
 end
 
-local function build(folder: Folder, n: number, items: any, character: Model, root: BasePart, humanoid: Humanoid, at: CFrame, side: GiftActs.Stage): Stage?
+local function build(folder: Folder, n: number, items: any, character: Model, root: BasePart, humanoid: Humanoid, at: CFrame, side: GiftActs.Stage, pass: boolean): Stage?
 	local look, low = GiftLook.Packs[n], SceneKit.Low()
 	local bird, pack = MalaModel.New(GiftLook.Bird.Name, folder, GiftLook), MalaModel.New(look.Name, folder, GiftLook)
 	if not (bird and pack) then
@@ -524,7 +591,7 @@ local function build(folder: Folder, n: number, items: any, character: Model, ro
 		N = n, Look = look, Low = low, T = 0, Last = os.clock(), Done = nil,
 		Character = character, Root = root, Humanoid = humanoid, Home = home, Turned = false, AutoRotate = humanoid.AutoRotate, Skin = skin,
 		From = CFrame.lookAt(Vector3.zero, if toward.Magnitude > 0.05 then toward else Vector3.zAxis), Face = CFrame.lookAt(Vector3.zero, -at.LookVector),
-		Frame = at, Side = side, Folder = folder, Bird = bird, Flying = true, Pack = pack, Places = {}, Cords = cords, Loose = 1,
+		Frame = at, Side = side, Pass = pass, Folder = folder, Bird = bird, Flying = true, Pack = pack, Places = {}, Cords = cords, Loose = 1,
 		Draw = MalaModel.Drawer(folder, at, if low then false else nil), Prize = vitrine(host, NatalScreenRules.Items(items)), Halo = halo, HaloAt = spot, Score = {}, Next = 1,
 		Theirs = false, Hidden = {}, Stop = nil,
 	}
@@ -558,14 +625,14 @@ function GiftScene.Play(n: number, items: any, done: (() -> ())?): boolean
 	if not (character and root and humanoid) then
 		return false
 	end
-	local at, side = pick(n, root)
+	local at, side, pass = pick(n, root)
 	if not (at and side) then
 		return false
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "GiftScene"
 	folder.Parent = FX.Folder()
-	local built, s = pcall(build, folder, n, items, character, root, humanoid, at, side)
+	local built, s = pcall(build, folder, n, items, character, root, humanoid, at, side, pass)
 	if not (built and s) then
 		warn("[GiftScene] não deu para montar a cena:", s)
 		folder:Destroy()

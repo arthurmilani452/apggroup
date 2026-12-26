@@ -294,6 +294,50 @@ return function(t)
 		t.check(w.casts < 900, "procura sem gastar demais: " .. w.casts)
 	end
 
+	-- no meio de paredes sorteadas: a câmera e o pombo não encostam em nenhuma, da chegada à passada torta lá atrás. Sem espaço para a passada, ela não acontece --
+	do
+		local dice = 11
+		local function luck(from: number, to: number): number
+			dice = (dice * 16807) % 2147483647
+			return from + (to - from) * dice / 2147483647
+		end
+		local function off(one: any, at: any): number -- a distância até a caixa
+			local p, h = one.back * at, one.half
+			return (p - Vector3.new(math.clamp(p.X, -h.X, h.X), math.clamp(p.Y, -h.Y, h.Y), math.clamp(p.Z, -h.Z, h.Z))).Magnitude
+		end
+		local played, passed, wings = 0, 0, 0
+		for i = 1, 70 do
+			local w, n = field(), i % #Look.Packs + 1
+			for _ = 1, 5 do
+				local turn, far, high = luck(0, 2 * math.pi), luck(9, 21), luck(4, 20)
+				w.box({ far * math.cos(turn), high / 2, far * math.sin(turn) }, { luck(1, 9), high, luck(1, 9) }, { yaw = luck(0, 360) })
+			end
+			if w.play(n) then
+				local beats, late, bird, lens = Acts.Beats(n), false, 9, 9
+				played += 1
+				while w.film do
+					w.step(1 / 20)
+					local stage = w.stage()
+					local model = stage and stage:FindFirstChild(Look.Bird.Name)
+					local at = model and model:FindFirstChild("Corpo").Position
+					if w.film and at and at.Y < 1000 then
+						late = late or w.now - w.began > beats.Pass + 0.2 -- (na dourada ele é jogado até o Pass e pouco)
+						for k = 2, #w.solids do -- (a primeira é o gramado)
+							bird, lens = math.min(bird, off(w.solids[k], at)), math.min(lens, off(w.solids[k], w.eye.Position))
+						end
+					end
+				end
+				t.check(bird > 0.8, `paredes {i}: o pombo passa a {bird} de uma delas`)
+				t.check(lens > 0.3, `paredes {i}: a câmera passa a {lens} de uma delas`)
+				passed += if late then 1 else 0
+				wings += if (#heard(w, "GiftAsas") == 3) == late then 0 else 1
+				free(w, "paredes " .. i, 1)
+			end
+		end
+		t.check(played > 45 and passed > 20 and passed < played, `cabe quase sempre, e às vezes sem a passada ({played}, {passed})`)
+		t.eq(wings, 0, "sem a passada, sem o som das asas dela")
+	end
+
 	-- cortada no meio: tudo volta na hora, com um done só ------------------------------------------------------------------------------
 	local function cut(label: string, set: (any) -> (), at: number?)
 		local w = field()
