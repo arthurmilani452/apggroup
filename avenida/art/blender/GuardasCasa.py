@@ -336,7 +336,7 @@ def bigode_ze():
     for s in (-1, 1):
         q.sphere("Pele", PELE_ZE, 1.0, pos=(s * 0.66, -0.02, -0.08), rot=(0, s * 20, 0), scale=(0.08, 0.19, 0.14), segments=7, rings=4)
         # as sobrancelhas de escova, uma mais alta que a outra
-        alto = 0.05 if s < 0 else 0.0
+        alto = 0.05 if s > 0 else -0.05
         tubo(q, "Pelo", PELO, [(s * 0.07, 0.27 + alto, -0.66), (s * 0.26, 0.37 + alto * 1.6, -0.64), (s * 0.46, 0.26 + alto, -0.52)], [0.075, 0.105, 0.04], 6)
         # o bigode: sai de baixo do nariz, engorda, cai e vira a ponta para cima
         tubo(q, "Pelo", PELO, [(s * 0.02, -0.15, -0.7), (s * 0.24, -0.2, -0.74), (s * 0.5, -0.33, -0.6), (s * 0.72, -0.27, -0.42), (s * 0.79, -0.1, -0.4)],
@@ -401,7 +401,7 @@ def chaves_ze():
     """O cinto de couro com a fivela e o molho de chaves de porteiro: a argola de ouro e quatro chaves grandes, entre a perna e a mão."""
     m = Peca("ChavesZe")
     q = Q(m)
-    cinto = Casco([(-0.04, 1.03, 0.55, 0.55), (0.0, 1.07, 0.6, 0.58), (0.18, 1.07, 0.6, 0.58), (0.22, 1.03, 0.55, 0.55)], lados=16, n=4)
+    cinto = Casco([(-0.04, 1.03, 0.55, 0.55), (0.0, 1.08, 0.61, 0.6), (0.18, 1.08, 0.61, 0.6), (0.22, 1.03, 0.55, 0.55)], lados=16, n=6)
     cinto.desenha(q, "Cinto", COURO)
     adesivo(q, "Fivela", GOLD, cinto.frente, ret(0.44, 0.34, 0.09, 1), 0, 0.09, alto=0.07, dentro=0.9, **METAL)
     adesivo(q, "Cinto", COURO, lambda x, y, f=0.0: cinto.frente(x, y, f + 0.05), ret(0.24, 0.16, 0.0), 0, 0.09, alto=0.03)
@@ -562,7 +562,7 @@ def pantufa_neide():
     pe = Casco([(-0.15, 0.56, 0.84, 0.56), (-0.08, 0.62, 0.92, 0.6), (0.1, 0.61, 0.88, 0.59), (0.24, 0.52, 0.72, 0.5), (0.3, 0.28, 0.4, 0.28)], lados=12, n=2.6)
     pe.desenha(q, "Pantufa", C("B69CFF"), tampa0=True, tampa1=True)
     for s in (-1, 1):
-        q.tube("Pantufa", C("B69CFF"), [(s * 0.15, 0.2, -0.5), (s * 0.25, 0.56, -0.5), (s * 0.4, 0.5, -0.66)], [0.075, 0.115, 0.07], segments=5, cap_rings=1)
+        q.tube("Pantufa", C("B69CFF"), [(s * 0.15, 0.2, -0.64), (s * 0.25, 0.54, -0.66), (s * 0.4, 0.47, -0.82)], [0.075, 0.115, 0.07], segments=5, cap_rings=1)
         q.dome("Olhinho", INK, 0.06, 0.04, pos=(s * 0.18, 0.17, -0.8), rot=(-60, -s * 12, 0), segments=6, rings=1)
     q.dome("Focinho", C("FF6FA5"), 0.06, 0.05, pos=(0, 0.06, -0.89), rot=(-80, 0, 0), scale=(1.3, 1, 1), segments=6, rings=1)
     return finish(m)
@@ -762,7 +762,7 @@ def cinturao_trovao():
     """O cinturão de campeão: a chapa de ouro com o raio no esmalte, as bolinhas em volta e as duas chapas de lado com as pedras."""
     m = Peca("CinturaoTrovao")
     q = Q(m)
-    cinta = Casco([(-0.17, 1.03, 0.54, 0.54), (-0.12, 1.08, 0.6, 0.6), (0.2, 1.08, 0.6, 0.6), (0.25, 1.03, 0.54, 0.54)], lados=16, n=4)
+    cinta = Casco([(-0.17, 1.03, 0.54, 0.54), (-0.12, 1.08, 0.61, 0.61), (0.2, 1.08, 0.61, 0.61), (0.25, 1.03, 0.54, 0.54)], lados=16, n=6)
     cinta.desenha(q, "Cinta", INK)
     chapa = [(0.62 * math.cos(2 * math.pi * i / 16) * (1.0 if i % 8 else 1.08), 0.4 * math.sin(2 * math.pi * i / 16) * (1.0 if i % 4 or i % 8 == 0 else 1.12)) for i in range(16)]
     q.slab("Chapa", GOLD, chapa, 0.14, pos=(0, 0.05, -0.64), plane="XY", bevel=0.05, segments=1, **METAL)
@@ -894,14 +894,14 @@ def saiote_ouro():
         q.aberta("Chapa", GOLD, shape_pano, frente=chapa, grossura=0.09, para=tuple(n), **METAL)
     cinto = Casco([(0.0, 1.05, 0.58, 0.58), (0.05, 1.12, 0.68, 0.66), (0.22, 1.1, 0.66, 0.64), (0.27, 1.02, 0.56, 0.55)], lados=18, n=4)
     cinto.desenha(q, "Cinto", GOLD2, **METAL)
-    q.dome("Pedra", ROXO, 0.17, 0.12, pos=(0, 0.13, -0.66), rot=(-90, 0, 0), segments=10, rings=2)
+    q.dome("Pedra", ROXO, 0.19, 0.13, pos=(0, 0.0, -0.74), rot=(-80, 0, 0), segments=10, rings=2)
     return finish(m)
 
 
 def martelao_ouro():
     """O martelão: um batedor de bife gigante de ouro, com o cabo roxo dentro da mão."""
     m = Peca("MartelaoOuro")
-    q = Q(m, (0, -0.02, 0), (35, 0, 0))  # o cabo desce para a frente: o -Y dele aponta para o chão, adiante do pé
+    q = Q(m, (0, -0.02, 0), (35, 0, 14))  # o cabo desce para a frente e para fora: o -Y dele aponta para o chão, adiante do pé, sem encostar na perna
     q.limb("Cabo", ROXO3, (0, 0.62, 0), (0, -1.5, 0), 0.115, segments=8, rings=1)
     q.sphere("Beirada", GOLD2, 0.19, pos=(0, 0.7, 0), segments=8, rings=5, **METAL)
     for y in (-0.42, -0.98):
