@@ -13,7 +13,6 @@
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SocialService = game:GetService("SocialService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
@@ -23,6 +22,7 @@ local Locale = require(Shared:WaitForChild("Locale"))
 local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local GangBadge = require(script.Parent:WaitForChild("GangBadge"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
+local FriendPanel = require(script.Parent:WaitForChild("FriendPanel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local PhonePanel = require(script.Parent:WaitForChild("PhonePanel"))
 local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
@@ -158,16 +158,6 @@ local function paper(parent: Instance, name: string, box: Box, props: { [string]
 	all.Name, all.Position, all.Size = name, UDim2.fromOffset(box.X, box.Y), UDim2.fromOffset(box.W, box.H)
 	all.BackgroundColor3, all.Skin, all.ZIndex, all.Parent = all.BackgroundColor3 or C.White, false, all.ZIndex or 4, parent
 	return UI.create("Frame", all, { UI.corner(16), UI.border(C.Ink, 3) })
-end
-
--- o retrato de uma pessoa: a foto que o Roblox tem do boneco dela; por baixo, o ladrãozinho, para quem a foto não chegou
-local BACKS = { "#BFE6FF", "#FFE2A8", "#CDF5C4", "#FFD0DF", "#DCD2FF", "#FFD6B8" }
-local function face(parent: Instance, userId: number, box: Box, z: number)
-	local frame = UI.create("Frame", {
-		Name = "Face", Position = UDim2.fromOffset(box.X, box.Y), Size = UDim2.fromOffset(box.W, box.H), BackgroundColor3 = Color3.fromHex(BACKS[userId % #BACKS + 1]), Skin = false, ClipsDescendants = true, ZIndex = z, Parent = parent,
-	}, { UI.corner(12), UI.border(C.Ink, 3) })
-	PanelKit.Sticker(frame, "Mask", "cara_3", UDim2.fromScale(0.5, 0.56), box.W * 0.9, z)
-	UI.create("ImageLabel", { Name = "Photo", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = ("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150"):format(userId), ZIndex = z + 1, Parent = frame }, { UI.corner(12) })
 end
 
 ---------------------------------------------------------------------
@@ -328,7 +318,7 @@ local function seat(parent: Instance, i: number, member: any, box: Box)
 	-- em cima o retrato e os pontos; embaixo, de ponta a ponta, o nome
 	local pad, line = 7, math.floor(box.H * 0.28)
 	local size = box.H - 2 * pad - line
-	face(card, member.Id, { X = pad, Y = pad, W = size, H = size }, 5)
+	PanelKit.Face(card, member.Id, UDim2.fromOffset(pad, pad), size, 5, 12)
 	UI.label({
 		Name = "Points", Position = UDim2.fromOffset(pad + size + 6, pad + size * 0.14), Size = UDim2.fromOffset(box.W - size - 3 * pad - 6, size * 0.76), Text = tostring(member.Points), Font = UI.TitleFont, TextColor3 = if member.Points > 0 then C.Buy else Color3.fromHex("#B9BFD3"),
 		StrokeThickness = if member.Points > 0 then 4 else 0, ZIndex = 5, Parent = card,
@@ -484,9 +474,7 @@ local function callPage(body: Frame, w: number, h: number, flat: boolean)
 	if #people == 0 then
 		UI.label({ Name = "None", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(w / 2, y + 30), Size = UDim2.fromOffset(w * 0.86, 96), Text = Locale.T("GANG_CALL_NONE"), TextWrapped = true, TextColor3 = C.White, StrokeThickness = 3, ZIndex = 5, Parent = body })
 		button(body, "Friend", { X = (w - 360) / 2, Y = y + 150, W = 360, H = 82 }, C.Buy, Locale.T("GANG_FRIEND_CALL"), function()
-			pcall(function()
-				SocialService:PromptGameInvite(player) -- a janela de convite do próprio Roblox
-			end)
+			FriendPanel.Invite() -- a janela de convite do próprio Roblox
 		end)
 		return
 	end
@@ -495,7 +483,7 @@ local function callPage(body: Frame, w: number, h: number, flat: boolean)
 	local cellW, cellH = math.floor((w - 14 * (cols - 1)) / cols), 98
 	for i, one in people do
 		local card = paper(list, "Person" .. i, { X = 6 + (i - 1) % cols * (cellW + 14), Y = 4 + (i - 1) // cols * (cellH + 10), W = cellW, H = cellH })
-		face(card, one.UserId, { X = 10, Y = 10, W = cellH - 20, H = cellH - 20 }, 5)
+		PanelKit.Face(card, one.UserId, UDim2.fromOffset(10, 10), cellH - 20, 5, 12)
 		personName(card, one.DisplayName, 28, { X = cellH, Y = 0, W = cellW - cellH - 172, H = cellH }, LEFT)
 		local function waiting(): boolean
 			return called[one.UserId] ~= nil and os.clock() - called[one.UserId] < G.InviteEvery

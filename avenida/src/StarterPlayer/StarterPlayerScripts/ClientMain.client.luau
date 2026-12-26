@@ -1092,6 +1092,18 @@ for name, start in
 				end,
 			})
 		end,
+		FriendSeat = function() -- o lugar do amigo, do lado do dinheiro, e a telinha do convite
+			(require(script.Parent:WaitForChild("FriendSeat")) :: any).Start({
+				Host = toastHost, State = latestState,
+				Order = function()
+					toastCount += 1
+					return toastCount
+				end,
+				Gallery = function()
+					require(script.Parent:WaitForChild("GuardPanel")).Open(latestState, "Looks")
+				end,
+			})
+		end,
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,

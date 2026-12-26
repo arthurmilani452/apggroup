@@ -97,9 +97,8 @@ return function(t)
 	t.eq(w.sys.Times(bia, "Rob"), 1.1, "a Bia também")
 	t.eq(w.sys.Times(ze, "Rob"), 1, "o Zé não é amigo de ninguém")
 	t.eq(w.sys.Times(ana, "Farm"), 1, "a máquina de dinheiro não muda")
-	t.eq(#w.sent, 2, "só as duas ficam sabendo")
-	t.eq(w.sent[1].kind, "FriendHere", "do amigo que chegou")
-	t.check((w.sent[1].to == "Ana") == (w.sent[1].data.name == "Bia"), "cada uma vê o nome da outra")
+	t.eq(w.pushes, 2, "só a tela das duas muda")
+	t.eq(#w.logs, 2, "e o registro conta as duas")
 	t.eq(w.sys.State(ana).Ids[1], 2, "o State leva quem é")
 	t.eq(#w.sys.State(ze).Ids, 0, "e nada para o Zé")
 	w.sys.OnAdded(ana, function() error("de novo não") end) -- o Init e o PlayerAdded podem achar a mesma pessoa
@@ -146,7 +145,7 @@ return function(t)
 		q.onWait = function() q.sys.OnPlayerRemoving(a) end
 		local b = q.person(2, "Bia", STEPS + 1)
 		t.eq(q.sys.Count(b), 0, "não fica amiga de quem já saiu")
-		t.eq(#q.sent, 0, "nem avisa")
+		t.eq(#q.logs, 0, "nem conta")
 	end
 
 	-- o amigo novo: Leo entra pelo convite da Ana, no meio da lição

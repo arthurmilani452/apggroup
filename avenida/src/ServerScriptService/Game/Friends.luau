@@ -2,7 +2,7 @@
 	Friends (servidor): o CHAMAR AMIGO (Config.Friends; as contas no Shared/FriendRules). É aqui que se decide quem é amigo de quem e o que cada um ganha:
 	a tela só abre a janela de convite do Roblox.
 	  • entrou alguém: pergunta ao Roblox se ele é amigo de cada um que já está aqui (IsFriendsWithAsync). Amigo: os dois rendem mais nas lojas (Game/Bonus,
-	    a conta "Friends") e a tela dos dois fica sabendo (Event "FriendHere" { id, name })
+	    a conta "Friends"), e a tela dos dois sabe pelo State
 	  • veio por um convite e nunca terminou a lição: fica anotado quem chamou (save Friends). Quando ele termina, os biscoitos dele saem; os de quem chamou,
 	    na primeira vez em que os dois estão no mesmo servidor (quase sempre na mesma hora). Event "FriendGift" { cookies, name, host }
 	  Friends.OnLoaded(player)       - o save chegou
@@ -61,9 +61,8 @@ function Friends.Make(deps: Deps)
 	local function meet(a: any, b: any)
 		table.insert(near[a], b)
 		table.insert(near[b], a)
-		for one, other in { [a] = b, [b] = a } do
+		for _, one in { a, b } do
 			try("o State", deps.Push, one)
-			try("o aviso", deps.Send, one, "FriendHere", { id = deps.Id(other), name = deps.Name(other) })
 			try("o registro", deps.Log, one, C.Event, #near[one])
 		end
 	end

@@ -1501,6 +1501,9 @@ Config.UI = {
 		Icon = 70, Name = 25, Step = 86, Col = 82, Small = 42, SmallStep = 62, Badge = 28, Lift = 12, Drop = 8,
 		Gift = 60, GiftHop = 12, GiftRest = 2.4, -- o presente que voa, do lado da LOJA: o tamanho, a altura do pulinho de quando um está pronto e o descanso entre dois (s)
 		Token = 60, CounterH = 46, TokensW = 258, TokenStay = 4, TallView = 620,
+		-- o lugar do amigo, do lado do dinheiro (FriendSeat): W = a largura dele; Icon = a figurinha ou a foto (Touch = no toque); Name = a altura do texto,
+		-- que sobe Over por cima dela; Gap = a folga até os números; Room = o que o dinheiro cede no maior número, para o lugar não encostar no cinto das armas
+		Friend = { W = 74, Icon = 68, Touch = 56, Name = 24, Over = 4, Gap = 10, Room = 24 },
 	},
 	-- a barra das armas (WeaponBar): o cinto do ladrão, só com as que a pessoa tem, cada uma enfiada na alça dela. A escolhida pula do cinto e ganha a
 	-- cor dela. TouchPx: o menor tamanho no toque. Belt: a tira, as alças e a costura, em medidas de um lugar de Slot (crescem com ele no toque).
@@ -5770,8 +5773,11 @@ Config.Friends = {
 	Cookies = 2, PerDay = 3,
 	Retry = 20, Tries = 4, -- o Roblox não respondeu se são amigos: pergunta de novo daqui a tanto (s), tantas vezes
 	Tick = 3, -- (s) de quanto em quanto tempo olha se um amigo novo terminou a lição
+	Hello = { Size = 104, From = { 1.06, 0.3 }, Rise = 0.16, Time = 0.75, Wave = 24 }, -- na tela: a foto do amigo que chega (o tamanho, de onde ela sai em partes da tela, quanto a curva sobe e em quanto tempo, s) e de quanto em quanto tempo a figurinha acena (s)
 	Event = "amigo_junto", -- Analytics: um amigo no mesmo servidor (valor: com quantos ele está agora)
 	EventNew = "amigo_novo", -- Analytics: alguém que veio por convite terminou a lição
 }
+-- a telinha do convite: as quatro rodas (a pessoa e até três amigos), o papel com a regra, a linha do biscoito e o botão
+Config.UI.Friends = { W = 760, H = 574, Top = 16, Seat = 124, NameH = 26, TagW = 78, TagH = 34, PaperH = 70, Cookie = 64, ButtonW = 330, ButtonH = 72, Gap = 10 }
 
 return Config

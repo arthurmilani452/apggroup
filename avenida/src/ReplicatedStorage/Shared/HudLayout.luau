@@ -4,7 +4,8 @@
 	outro (a Base primeiro), com os pequenos do lado, e, no canto de baixo, a velocidade e o dinheiro. No alto, um recado por vez; no pé, as armas.
 	Em cima da velocidade mora a linha do próximo prêmio (NextPrize), menor que os dois. Ela nunca empurra nada: no computador o lugar dela fica guardado
 	entre os botões e a velocidade; no celular, se falta espaço (Prize = nil), quem não aparece é ela.
-	  HudLayout.Of(tela) -> os lugares { X, Y, W, H } (o canto de cima à esquerda e o tamanho): Menu, Prize, Stats, Breath, Tokens, Dock; e CenterTop. A tela:
+	  HudLayout.Of(tela) -> os lugares { X, Y, W, H } (o canto de cima à esquerda e o tamanho): Menu, Prize, Stats, Friend, Breath, Tokens, Dock; e CenterTop.
+	  Friend é o mais longe que o lugar do amigo vai (ele anda com o tamanho do dinheiro). A tela:
 	      W, H     o tamanho em pixels           Touch  celular ou tablet (o direcional e o pulo do Roblox moram embaixo)
 	      Scale    a escala da interface         Inset  a barra do Roblox no topo
 	      Menu     quantos botões grandes        Small  quantos pequenos
@@ -84,6 +85,7 @@ function HudLayout.Of(s: Screen): any
 	else
 		stats = rect(m * k, s.H - (m + L.StatsH) * k, L.W * k, L.StatsH * k)
 	end
+	local friend = rect(stats.X + stats.W + (L.Friend.Gap - L.Friend.Room) * k, stats.Y, L.Friend.W * k, stats.H)
 	local P = if s.Touch then Config.UI.NextPrize.Touch else Config.UI.NextPrize
 	local long = (if s.Touch then L.Touch.Bag else L.Bag) + P.Gap + P.Max + 4 + P.Go -- o maior texto e a bolinha de tocar
 	local prize = rect(stats.X, stats.Y - (P.Up + P.H) * k, long * k, P.H * k)
@@ -110,7 +112,7 @@ function HudLayout.Of(s: Screen): any
 		tokens = rect(menu.X, if s.Touch then menu.Y + menu.H + L.Gap * k else menu.Y - L.Gap * k - th, tw, th)
 	end
 	return {
-		Stacked = stacked, Step = step, Cell = cell, Dock = dock, Stats = stats, Breath = breath, Menu = menu, Tokens = tokens,
+		Stacked = stacked, Step = step, Cell = cell, Dock = dock, Stats = stats, Friend = friend, Breath = breath, Menu = menu, Tokens = tokens,
 		Prize = if menu.Y + menu.H <= prize.Y and not (narrow and prize.Y < s.H * MIDDLE) then prize else nil,
 		Ledge = if narrow then stats.Y else nil, -- até onde sobe a pilha de baixo, quando o dinheiro também está nela
 		-- o topo do meio: com a tela em pé, embaixo dos botões (e das fichas, na tela estreita em que elas descem)

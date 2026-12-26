@@ -6,6 +6,7 @@
 	                                       Fecha descendo em Config.UI.Motion.CloseTime (sem receber toque; abrir outro termina na
 	                                       hora). No controle, começa no botão "Primary" e volta para quem abriu
 	  • PanelKit.Plate(...)              - o quadro colorido com os raios de gibi; PanelKit.Sticker(...): o desenho solto por cima dele
+	  • PanelKit.Face(...)               - o retrato de uma pessoa, redondo ou de canto redondo
 	  • PanelKit.Chip(...)               - "pílula" com ícone/legenda e valor
 	  • PanelKit.Style(botão, texto, "green"|"gray", texto) - cor e texto de um botão de compra
 	  • PanelKit.Buy(botão, tipo, id, snapshot) - confere igual ao servidor (PurchaseRules), chama Buy:InvokeServer sem duplicar; devolve true se comprou
@@ -285,6 +286,17 @@ function PanelKit.Plate(parent: Instance, name: string, color: Color3, props: { 
 end
 
 -- o desenho solto (sem quadro em volta), centrado em `center`: passa por cima da beirada do cartão, um pouco torto
+-- a foto que o Roblox tem do boneco da pessoa; por baixo, o ladrãozinho, para quem a foto não chegou. radius = o canto (a metade do lado = redondo)
+local BACKS = { "#BFE6FF", "#FFE2A8", "#CDF5C4", "#FFD0DF", "#DCD2FF", "#FFD6B8" }
+function PanelKit.Face(parent: Instance, userId: number, position: UDim2, side: number, z: number, radius: number): Frame
+	local frame = UI.create("Frame", {
+		Name = "Face", Position = position, Size = UDim2.fromOffset(side, side), BackgroundColor3 = Color3.fromHex(BACKS[userId % #BACKS + 1]), Skin = false, ClipsDescendants = true, ZIndex = z, Parent = parent,
+	}, { UI.corner(radius), UI.border(C.Ink, 3) })
+	PanelKit.Sticker(frame, "Mask", "cara_3", UDim2.fromScale(0.5, 0.56), side * 0.9, z)
+	UI.create("ImageLabel", { Name = "Photo", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = ("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150"):format(userId), ZIndex = z + 1, Parent = frame }, { UI.corner(radius) })
+	return frame
+end
+
 function PanelKit.Sticker(parent: Instance, name: string, image: string, center: UDim2, size: number, z: number, tilt: number?): ImageLabel
 	return UI.create("ImageLabel", {
 		Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(size, size), Rotation = tilt or 0, BackgroundTransparency = 1,

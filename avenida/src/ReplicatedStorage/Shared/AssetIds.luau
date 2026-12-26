@@ -54,6 +54,7 @@ local AssetIds: { [string]: string } = {
 	achado_pato_real = "rbxassetid://139920697513474",
 	achado_peruca_do_prefeito = "rbxassetid://136621510278695",
 	ajustes = "rbxassetid://114474478932578",
+	amigo_mais = "",
 	amigos = "rbxassetid://80953792174166",
 	arcade = "rbxassetid://102928013901738",
 	areia_beira = "rbxassetid://85747488184187",
