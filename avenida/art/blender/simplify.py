@@ -83,6 +83,7 @@ DISTANCE |= {"OnibusSucata": 20, "GambaSucataPerto": None, "GambaSucata": 15, "L
 # os guardas da casa (Caes.py): se faz carinho neles de pertinho e a carta deles enche a tela; já nascem leves
 DISTANCE |= {"CaoCaramelo": None, "CaoSalsicha": None, "CaoMarombeiro": None, "CaoAgente": None, "CaoTresCabecas": None, "PanoCalca": None, "OssoCao": None, "CaixaPet": None}
 DISTANCE |= {"CasinhaCao": 15}  # as casinhas deles (Casinhas.py): o dono para do lado
+DISTANCE |= {"PomboCorreio": None, "Pac": None}  # os presentes do dia (Pacotes.py): a cena da entrega chega de pertinho; já nascem leves
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 
