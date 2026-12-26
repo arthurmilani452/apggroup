@@ -4,6 +4,8 @@
 	  GiftScreenRules.Cells(state, agora)   os doze: { Look = "taken" | "ready" | "next" | "wait", At, Left (s), Part (0 a 1: do anterior até ele), Items }
 	  GiftScreenRules.Button(state, agora)  o botão da lateral: { Ready = quantos esperam, Text = o tempo do próximo ("" se não tem), Done = pegou todos },
 	                                        ou nil: sem botão (antes do fim do tutorial o servidor não manda nada)
+	  GiftScreenRules.Flies(state, k, agora) acabou de pegar o k: é o pombo que traz? Com outro ainda esperando, abre ali mesmo no armário (cinco cenas
+	                                        seguidas cansam); a caixa dourada vem sempre com ele
 	  GiftScreenRules.First(antes, agora)   o botão acabou de aparecer para quem nunca pegou um: hora de contar que eles existem
 	  GiftScreenRules.Clock(segundos)       "1:30"; GiftScreenRules.Mark(segundos): a etiqueta, "12 MIN" ou "1 H"
 ]]
@@ -71,6 +73,11 @@ function GiftScreenRules.Button(state: any, now: number): { Ready: number, Text:
 		done = done and cell.Look == "taken"
 	end
 	return { Ready = ready, Text = text, Done = done }
+end
+
+function GiftScreenRules.Flies(state: any, k: number, now: number): boolean
+	local button = GiftScreenRules.Button(state, now)
+	return k == #LIST or button == nil or button.Ready == 0
 end
 
 function GiftScreenRules.First(before: any, after: any): boolean

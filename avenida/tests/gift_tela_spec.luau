@@ -121,7 +121,7 @@ return function(t)
 	w.run(0.3)
 	t.eq(#w.calls, 1, "o que já foi não pede de novo")
 
-	-- com lugar, o armário sai da frente e o pombo entrega
+	-- dois esperando: o primeiro abre ali mesmo; no último o armário sai da frente e o pombo entrega
 	w.Gifts.SetSnapshot(snap(w, 500, 1, 1, 2))
 	w.run(0.5)
 	t.eq(said(w, "Text", w.button.Badge), "2", "dois esperando")
@@ -129,14 +129,22 @@ return function(t)
 	w.answer = function() return true, { k = 2, items = What(2, 100) } end
 	w.press(w.find("Gift2"))
 	w.run(0.6)
-	t.check(#w.scenes == 2 and w.scenes[2].k == 2 and #w.scenes[2].items == 2, "o pombo traz o segundo")
-	t.check(w.find("GiftPanel") == nil and #w.toasts == 1, "e a tela sai da frente")
+	t.check(#w.scenes == 1 and w.find("GiftPanel") ~= nil and #w.toasts == 2 and w.confetti == 2, "com outro esperando, abre no armário")
+	w.answer = function() return true, { k = 3, items = What(3, 100) } end
+	w.press(w.find("Gift3"))
+	w.run(0.6)
+	t.check(#w.scenes == 2 and w.scenes[2].k == 3 and #w.scenes[2].items == 1, "o último quem traz é o pombo")
+	t.check(w.find("GiftPanel") == nil and #w.toasts == 2, "e a tela sai da frente")
+	w.scenes[2].done()
+	w.run(0.1)
+	t.eq(#w.toasts, 3, "acabou a cena: o recado do que veio")
 	-- o servidor disse não: avisa, e nada muda
+	w.Gifts.SetSnapshot(snap(w, 600, 7, 3, 2))
 	w.Gifts.Open()
 	w.answer = function() return false end
-	w.press(w.find("Gift3"))
+	w.press(w.find("Gift4"))
 	w.run(0.5)
-	t.check(#w.scenes == 2 and w.toasts[#w.toasts].kind == "bad" and w.find("Gift3").Go.Visible, "não valeu: continua lá")
+	t.check(#w.scenes == 2 and w.toasts[#w.toasts].kind == "bad" and w.find("Gift4").Go.Visible, "não valeu: continua lá")
 	-- os biscoitos e a galeria
 	t.eq(said(w, "Count"), "2", "dois biscoitos no pote")
 	w.press(w.find("Gallery"))

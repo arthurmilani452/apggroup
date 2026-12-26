@@ -65,6 +65,12 @@ return function(t)
 	t.eq(cells[1].Left, 120, "sem tempo negativo")
 	t.eq(cells[1].Part, 0, "nem parte negativa")
 
+	-- quem traz: com outro esperando abre no armário; o último vem com o pombo, e a caixa dourada sempre
+	t.eq(Screen.Flies(state({ Got = 1 }), 1, 1000 + 250), false, "o 2 ainda espera")
+	t.eq(Screen.Flies(state({ Got = 3 }), 2, 1000 + 250), true, "não sobrou nenhum")
+	t.eq(Screen.Flies(state({ Got = 2 ^ 11 }), 12, 1000 + 9000), true, "a dourada")
+	t.eq(Screen.Flies(nil, 1, 0), true, "sem estado não trava")
+
 	-- o aviso da primeira vez: acabou o tutorial e ele nunca pegou nenhum
 	t.eq(Screen.First(nil, state()), true, "o botão acabou de aparecer")
 	t.eq(Screen.First(state(), state()), false, "já estava aparecendo")

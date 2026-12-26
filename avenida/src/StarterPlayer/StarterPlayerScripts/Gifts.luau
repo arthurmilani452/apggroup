@@ -116,16 +116,23 @@ local function take(k: number)
 			state.Got = bit32.bor(state.Got, bit32.lshift(1, k - 1)) -- o State confirma logo depois
 		end
 		local items = NatalScreenRules.Items(got.items)
-		local played, shown = pcall(GiftScene.Play, k, got.items, function() end)
-		if not played then
-			warn("[Gifts] a cena falhou:", shown)
+		local function told()
+			PanelKit.Toast("MISSION_GOT", "good", { what = PrizeWords.Line(items) })
 		end
-		if played and shown == true then
+		local shown = false
+		if Rules.Flies(state, k, now()) then
+			local played, answer = pcall(GiftScene.Play, k, got.items, told)
+			if not played then
+				warn("[Gifts] a cena falhou:", answer)
+			end
+			shown = played and answer == true
+		end
+		if shown then
 			GiftPanel.Close() -- o pombo está chegando: a tela sai da frente
 		else
 			GiftPanel.Opened(k, items)
 			party()
-			PanelKit.Toast("MISSION_GOT", "good", { what = PrizeWords.Line(items) })
+			told()
 		end
 	end)
 end
