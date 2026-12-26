@@ -5,7 +5,8 @@
 	  Rigs[nível]: Joints = onde cada rótulo gira · Ears = { eixo x, y, z, graus } para levantar · Loose = a peça solta (de quem ela é e o quanto o vento da
 	  corrida a leva, em X, Y e Z) · Lie, Fold = o quanto o corpo desce para deitar e as patas da frente e de trás viram · Flip, Tip = o quanto sobe e se inclina de barriga para cima · Teeth = onde os dentes seguram ·
 	  Crown = o alto da cabeça · Long = o comprimento · Box / Middle = a caixa dele · Flat = o rabo que deita na grama de barriga para cima · Tint = a cor do
-	  clarão dele. Só em alguns: Lids = { para cima, para o nariz }, a pálpebra que não abre como as outras · Wing = as asas, desenhadas dobradas: o eixo (x, y,
+	  clarão dele. Só em alguns: Belly = a cabeça dele de barriga para cima, quando não é a de todos · Lids = { para cima, para o nariz }, a
+	  pálpebra que não abre como as outras · Wing = as asas, desenhadas dobradas: o eixo (x, y,
 	  z) e os graus da DIREITA aberta (Open) e no chão, de barriga para cima (Floor); a esquerda é o espelho · Aro = a auréola ou o anel: de quem é, o eixo, e
 	  se gira sempre (Spin: o do Galáxia, que por isso flutua em vez de deitar no chão)
 	  DogLook.Looks = os raros, na ordem do catálogo
@@ -399,9 +400,10 @@ DogLook.Rigs = {
 		},
 	},
 	{
-		Kind = "Carneiro", Long = 4.373, Lie = 0.864, Fold = { 92, 104 }, Flip = 0.105, Tip = 30, Head = 3.178, Box = { 3.178, 4.008, 4.373 }, Middle = { 0, 2.004, -0.327 },
+		Kind = "Carneiro", Long = 4.373, Lie = 0.864, Fold = { 92, 104 }, Flip = 0.478, Tip = 30, Head = 3.178, Box = { 3.178, 4.008, 4.373 }, Middle = { 0, 2.004, -0.327 },
 		Teeth = { 0, 2.23, -2.34 }, Crown = { 0, 4.008, -1.26 }, Loose = { On = "Corpo", X = 14, Y = 0, Z = 0 },
-		Flat = -68, Tint = 0xFFB51E,
+		Flat = -60, Tint = 0xFFB51E,
+		Belly = -4,
 		Ears = { OrelhaD = { 0, 0, 1, 24 }, OrelhaE = { 0, 0, 1, -24 } },
 		Joints = {
 			Boca = { 0, 2.22, -1.82 }, Cabeca = { 0, 2.4, -1.16 }, Corpo = { 0, 1.4, 0 }, OlhoD = { 0.289, 2.746, -1.613 },

@@ -602,7 +602,8 @@ def almofada(q, label, cor, borda, tree, cima, baixo, larg_cima, larg_baixo, alt
     fundo = [[tuple(Vector(p) + Vector((0, 0, 0.6))) for p in v] for v in aneis]
     pele(q, label, aneis[:2], borda, centros=[meio, meio], material=material)
     pele(q, label, aneis[1:5], borda, centros=fundo[1:5], material=material)
-    pele(q, label, aneis[4:], cor, centros=fundo[4:], material=material)
+    nucleo = tuple(sum((Vector(p) for p in aneis[4]), Vector()) / n + Vector((0, 0, 0.3)))
+    pele(q, label, aneis[4:], cor, centros=[nucleo, nucleo], material=material)
     pele(q, label, aneis[5:], cor, pontas=(None, topo), centros=[tuple(Vector(topo) + Vector((0, 0, 0.8)))], material=material)
     macio(q, [p for v in aneis[1:] for p in v] + [topo])
 
@@ -722,7 +723,7 @@ def cao_carneiro():
     # o topete de lã entre os chifres
     for y, z, r in ((3.2, cz - 0.44, 0.26), (3.42, cz - 0.2, 0.27), (3.5, cz + 0.12, 0.28)):
         cacho(q, "Cabeca", GRAFITE, (0, y, z), r, (0, 1, -0.9 if z < cz - 0.3 else 0.0), alto=1.0, seg=8, rings=2)
-    PONTOS[nome] = {"boca": (0, 2.23, -2.34), "ombro": 2.05, "solto": ("Corpo", "X", 14), "bolas": {("Cabeca", "FFC634"): bolas}}
+    PONTOS[nome] = {"boca": (0, 2.23, -2.34), "ombro": 2.05, "solto": ("Corpo", "X", 14), "queixo": -4, "bolas": {("Cabeca", "FFC634"): bolas}}
     return m
 
 

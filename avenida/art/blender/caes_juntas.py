@@ -103,7 +103,7 @@ def rig_of(model, joints, ears, spots, flat=None):
         head = label if label in HEADS else CHILD.get(label)
         if head or label == "Corpo":
             for p in dots:
-                q = turn_x(p, at[head], -BELLY) if head else p
+                q = turn_x(p, at[head], -spots.get("queixo", BELLY)) if head else p
                 (crown if head else back).append((2 * mid[0] - q[0], 2 * mid[1] - q[1], q[2]))
 
     back += [(2 * mid[0] - p[0], 2 * mid[1] - p[1], p[2]) for p in ring]
@@ -125,6 +125,8 @@ def rig_of(model, joints, ears, spots, flat=None):
     crown = max(points["Cabeca"] + (points["Aro"] if "Aro" in points and not ring else []), key=lambda p: p[1])
     flip = -low - 0.05 + (FLOAT if ring else 0.0)
     extra = {}
+    if "queixo" in spots:
+        extra["Belly"] = spots["queixo"]
     if "palpebra" in spots:
         extra["Lids"] = spots["palpebra"]
     if "asa" in spots:
@@ -211,7 +213,7 @@ def extra_line(name, v):
         return "Wing = { Open = %s, Floor = %s }," % (row(v["Open"]), row(v["Floor"]))
     if name == "Aro":
         return 'Aro = { On = "%s", Axis = %s, Spin = %s },' % (v["On"], row(v["Axis"]), "true" if v["Spin"] else "false")
-    return "%s = %s," % (name, row(v))
+    return "%s = %s," % (name, row(v) if isinstance(v, (tuple, list)) else number(v))
 
 
 def write(rigs):
@@ -222,7 +224,8 @@ def write(rigs):
 	  Rigs[nível]: Joints = onde cada rótulo gira · Ears = { eixo x, y, z, graus } para levantar · Loose = a peça solta (de quem ela é e o quanto o vento da
 	  corrida a leva, em X, Y e Z) · Lie, Fold = o quanto o corpo desce para deitar e as patas da frente e de trás viram · Flip, Tip = o quanto sobe e se inclina de barriga para cima · Teeth = onde os dentes seguram ·
 	  Crown = o alto da cabeça · Long = o comprimento · Box / Middle = a caixa dele · Flat = o rabo que deita na grama de barriga para cima · Tint = a cor do
-	  clarão dele. Só em alguns: Lids = { para cima, para o nariz }, a pálpebra que não abre como as outras · Wing = as asas, desenhadas dobradas: o eixo (x, y,
+	  clarão dele. Só em alguns: Belly = a cabeça dele de barriga para cima, quando não é a de todos · Lids = { para cima, para o nariz }, a
+	  pálpebra que não abre como as outras · Wing = as asas, desenhadas dobradas: o eixo (x, y,
 	  z) e os graus da DIREITA aberta (Open) e no chão, de barriga para cima (Floor); a esquerda é o espelho · Aro = a auréola ou o anel: de quem é, o eixo, e
 	  se gira sempre (Spin: o do Galáxia, que por isso flutua em vez de deitar no chão)
 	  DogLook.Looks = os raros, na ordem do catálogo

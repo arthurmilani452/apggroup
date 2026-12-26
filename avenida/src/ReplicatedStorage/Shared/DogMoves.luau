@@ -237,7 +237,7 @@ function ACTS.down(level, t, e)
 	local k = smooth(ramp(t, 0, 0.42)) * (1 - up)
 	local pose, c = belly(level, k), e.Clock
 	local loll = k * math.sin(c * 2.6)
-	pose.HeadX, pose.HeadY, pose.HeadZ = -DogLook.Belly * k, 9 * loll, 10 * loll
+	pose.HeadX, pose.HeadY, pose.HeadZ = -(DogLook.Rigs[level].Belly or DogLook.Belly) * k, 9 * loll, 10 * loll
 	pose.Jaw, pose.Lids, pose.Ears = 0.75 * k, 1 - 0.62 * k, -0.4 * k
 	pose.FE, pose.FD = 14 * k + 9 * loll, -16 * k + 6 * k * math.sin(c * 7)
 	pose.TE, pose.TD = -14 * k - 8 * loll, 15 * k + 9 * bump(c % 1.7, 0, 0.4) * k
@@ -270,7 +270,7 @@ function ACTS.pet(level, t, e)
 	local pose, c = belly(level, k), e.Clock
 	local wave = math.sin(c * 6.2)
 	pose.Yaw = 8 * wave * k
-	pose.HeadX, pose.HeadY = -DogLook.Belly * k, 12 * wave * k
+	pose.HeadX, pose.HeadY = -(DogLook.Rigs[level].Belly or DogLook.Belly) * k, 12 * wave * k
 	pose.Jaw, pose.Lids, pose.Ears = 0.7 * k, 1 - 0.92 * k, 0.3 * wave * k
 	pose.TailY, pose.TailUp = 38 * math.sin(c * 17), 12 * (1 - k) + DogLook.Rigs[level].Flat * k
 	pose.Wing = (0.92 + 0.08 * wave) * smooth(ramp(k, 0.7, 1))
