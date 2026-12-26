@@ -165,7 +165,7 @@ def default_data():
 # da sessão os lê do texto embutido, sem embutir duas vezes (o script tem limite de 1 MiB na Luau Execution)
 SHARED_PREFIX = "avenida/src/ReplicatedStorage/Shared/"
 GAME_PREFIX = "avenida/src/ServerScriptService/Game/"
-SIZE_LIMIT = 2_400_000  # bytes de um script como ele é; ele vai compactado (luau_exec.pack, perto de um terço)
+SIZE_LIMIT = 2_600_000  # bytes de um script como ele é; ele vai compactado (luau_exec.pack, perto de um terço)
 SENT_LIMIT = 1_000_000  # bytes do que vai pela rede; o limite do Open Cloud é 1_048_576, a margem é de propósito
 SPECS_LIMIT = 1_700_000  # bytes de uma corrida de specs: acima disto eles se dividem, para cada corrida acabar logo
 SOURCE_LIMIT = 200_000  # letras que o Roblox aceita quando um script escreve o Source de outro (no lugar publicado esse limite não existe)

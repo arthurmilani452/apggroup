@@ -702,6 +702,23 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: o chão tem as ondas do calçadão e a rosa dos ventos, com a ponta dourada para a avenida, e nenhuma flor nem arbusto solto. Ninguém tropeça nem afunda. Cinco bancos em arco olham para o chafariz (ou para a árvore, no Natal). De noite acendem as luzinhas em volta do piso.
 - Se falhar: mande um print do lugar onde o pé afundou ou ficou no ar.
 
+### V. Os guardas da casa (em cópia separada, ainda não publicado)
+
+**109. O cachorro** (2 jogadores)
+- Faça: compre o Caramelo na casinha do gramado. Dê um nome, chegue perto e faça carinho. Depois o outro jogador entra no quintal, corre, volta para a rua e bate nele com um taco.
+- Deve: ele chega numa caixa que treme, pula para fora e late. Com gente de fora ele rosna quase 1 segundo, corre e morde a calça: a pessoa fica mais devagar e perde fôlego. Na rua ele não vai. Com 3 pancadas cai tonto e volta em meio minuto. O dono e quem é da quadrilha dele nunca são mordidos.
+- Se falhar: diga em que canto do quintal foi e mande um print.
+
+**110. O segurança** (2 jogadores)
+- Faça: compre o Seu Zé (e depois a Dona Neide) no botão GUARDAS do cartão da cerca. O outro invade a casa, vai até o cofre e deixa o segurança bater até cair. Repita com o malote nas costas.
+- Deve: o Seu Zé cochila até alguém chegar perto. Quem cai vê o segurança por cima, sai voando pela porta e fica tonto na calçada; quem está na rua vê o voo. O malote volta para o cofre. O dono recebe o aviso, e o painel conta mais um.
+- Se falhar: diga onde a pessoa foi parar e o que a tela mostrou.
+
+**111. Passar pelos guardas**
+- Faça: com o melhor taco que der para comprar, invada uma casa com cachorro e segurança do mesmo tanto. Use fumaça ou casca de banana.
+- Deve: dá para passar, mas não de graça: o cachorro escorrega na casca, a fumaça faz os dois perderem você de vista, e bater neles leva tempo.
+- Se falhar: diga os níveis, a arma e se pareceu impossível ou fácil demais.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta` (a porta da casa), `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia` (as travas da porta, uma por vaga de pistão), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).

@@ -83,6 +83,12 @@ end
 for n = 0, 5 do
 	table.insert(RUNTIME, "CasinhaCao" .. n) -- a casinha do cachorro de cada nível (Config.HomeGuards)
 end
+local centers = {} -- modelo → o meio de cada peça dele (models.json, junto dos FBX)
+if fbx and fs.isFile(fbx .. "/models.json") then
+	for _, row in serde.decode("json", fs.readFile(fbx .. "/models.json")) :: any do
+		centers[row.name] = row.part_centers
+	end
+end
 for _, name in RUNTIME do
 	if fbx and fs.isFile(fbx .. "/" .. name .. ".fbx") then
 		local m = roblox.Instance.new("Model")
@@ -98,6 +104,14 @@ for _, name in RUNTIME do
 			leaf.Transparency = 1
 			leaf.Parent = m
 		end
+		for part, at in if string.sub(name, 1, 10) == "CasinhaCao" then centers[name] or {} else {} do
+			if string.sub(part, 1, 6) == "Placa_" then -- a tábua do nome: o PlotBuilder escreve na frente dela
+				local board = roblox.Instance.new("Part")
+				board.Name, board.Transparency = part, 1
+				board.CFrame = roblox.CFrame.new(at[1], at[2], at[3])
+				board.Parent = m
+			end
+		end
 		m.Parent = models
 	end
 end
@@ -106,12 +120,6 @@ local builder, load = Shim.Load(sources, if #models:GetChildren() > 0 then model
 local Config = load("Config")
 local glass = sources.HouseLayout and load("HouseLayout").GlassAlpha
 local GateRules = sources.GateRules and load("GateRules")
-local centers = {} -- modelo → o meio de cada peça dele (models.json, junto dos FBX)
-if fbx and fs.isFile(fbx .. "/models.json") then
-	for _, row in serde.decode("json", fs.readFile(fbx .. "/models.json")) :: any do
-		centers[row.name] = row.part_centers
-	end
-end
 local plots = game:GetService("Workspace"):FindFirstChild("Plots")
 local parts, lights, info, swaps, texts = {}, {}, {}, {}, {}
 

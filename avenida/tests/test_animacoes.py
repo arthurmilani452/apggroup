@@ -37,7 +37,7 @@ def _clips():
 
 def test_guide_lists_every_animation():
     clips = _clips()
-    assert len(clips) == 45
+    assert len(clips) == 46
     rows = dict(re.findall(r"^\| `(\w+)` \| (.*) \|$", _section(1), re.M))
     assert set(rows) == set(clips)
     config = _read(SHARED, "Config.luau")

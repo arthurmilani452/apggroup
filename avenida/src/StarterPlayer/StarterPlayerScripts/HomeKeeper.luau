@@ -145,7 +145,7 @@ function HomeKeeper.Swing(model: Instance): string?
 	for _, level in G.Levels do
 		if level.Kind == kind then
 			turn += 1
-			return level.Swing .. string.sub("ABC", turn % 3 + 1, turn % 3 + 1)
+			return level.Swing .. string.char(65 + turn % 3) -- A, B ou C: um golpe diferente por vez
 		end
 	end
 	return nil

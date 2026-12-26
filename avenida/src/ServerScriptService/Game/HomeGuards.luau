@@ -528,8 +528,14 @@ function HomeGuards.Slip(model: Model, seconds: number): boolean
 	return system ~= nil and index ~= nil and system.Slip(index, seconds)
 end
 
+-- de perto: a tela só mostra o botão a Pet.Reach dele, e aqui sobra a folga de quem estava andando
 function HomeGuards.Pet(player: Player): (boolean, string?)
-	return system ~= nil and system.Pet(player)
+	local index, root = Registry.Plots.IndexOf(player), rootOf(player)
+	local body = if index then bodies[index] else nil
+	if not (system and root and body and body.PrimaryPart) or (root.Position - body.PrimaryPart.Position).Magnitude > C.Dog.Pet.Reach + 8 then
+		return false, nil
+	end
+	return system.Pet(player)
 end
 
 function HomeGuards.Rename(player: Player, name: any): (boolean, string?)

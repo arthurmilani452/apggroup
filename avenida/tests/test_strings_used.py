@@ -317,6 +317,11 @@ def prefix_rules():
         "ACHADO_SAY_": malas_finds(),
         # a vingança: o nome de cada carimbo do portão
         "REVENGE_STAMP_": re.findall(r'\{ Id = "(\w+)", At = ', _config_block("Revenge")),
+        # os guardas da casa: o nome (a casinha vazia é a DOG_0) e a gracinha de cada nível
+        "DOG_": [str(n) for n in range(0, 6)],
+        "DOG_SAY_": [str(n) for n in range(1, 6)],
+        "GUARD_": [str(n) for n in range(1, 6)],
+        "GUARD_SAY_": [str(n) for n in range(1, 6)],
         # o cartão do ladrão: a zona (0 = a avenida inteira), "na loja tal" de cada uma das 12 portas, e o nome e o feito de cada desenho
         "MARK_ZONE_": [str(n) for n in range(0, config_number("Map", "ActiveZones") + 1)],
         "MARK_AT_": mark_ids("Doors"),
@@ -404,7 +409,7 @@ def collect():
         for m in KEY_LITERAL.finditer(text):
             value = m.group(1)
             after = text[m.end():m.end() + 4]
-            if re.match(r"\s*\.\.", after):
+            if value.endswith("_") or re.match(r"\s*\.\.", after):  # nenhuma chave termina em _: é sempre um começo
                 add([value], f"{name} (concatenação)", prefixes)
             else:
                 add([value], f"{name} (texto)", keys)

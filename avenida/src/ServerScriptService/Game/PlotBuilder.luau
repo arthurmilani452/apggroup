@@ -1428,9 +1428,10 @@ local function buildShelf(ctx: Ctx, data: any)
 end
 
 -- o nome do cachorro na tábua de cima da porta: o que o dono escolheu, ou o de fábrica (no idioma de cada tela: WorldSigns)
-local function kennelName(ctx: Ctx, m: Model, at: CFrame, save: HomeGuardRules.Save)
+local function kennelName(ctx: Ctx, m: Model, at: CFrame, save: HomeGuardRules.Save, plank: boolean)
 	local K = Config.HomeGuards.Dog.Kennel
-	local board = put(ctx, m, "NameBoard", Vector3.new(K.Plate[1], K.Plate[2], 0.05), at, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
+	local size, alpha = Vector3.new(K.Plate[1], K.Plate[2], if plank then 0.16 else 0.05), if plank then 0 else 1 -- sem o modelo, ela mesma é a tábua
+	local board = put(ctx, m, "NameBoard", size, at, { 244, 228, 196 }, "SmoothPlastic", { alpha = alpha, shadow = false, exact = true })
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "DogName"
 	gui.Face = Enum.NormalId.Front
@@ -1473,20 +1474,17 @@ local function buildKennel(ctx: Ctx, data: any)
 		local board = labeled(clone, "Placa")[1]
 		if board then -- a face lisa da tábua do modelo, virada para a frente (-Z da casinha)
 			local frame = ctx.base * cf
-			local at = frame:PointToObjectSpace(board.Position)
-			plate = cf * CFrame.new(at.X, at.Y, at.Z - K.PlateOut)
+			local at = frame:PointToObjectSpace(board.CFrame.Position)
+			plate = cf * CFrame.new(at.X, at.Y, at.Z - K.PlateOut) * CFrame.Angles(0, 0, math.rad(K.PlateTilt[save.Dog + 1] or 0))
 		end
 	else
 		local deco: Opts = { exact = true, shadow = true }
 		local wood, roof = { 201, 142, 84 }, { 192, 72, 58 }
 		put(ctx, m, "Wall", Vector3.new(4.2, 2.7, 4.6), cf * CFrame.new(0, 1.35, 0), wood, "SmoothPlastic", deco)
-		for _, s in { -1, 1 } do
-			put(ctx, m, "Roof", Vector3.new(0.35, 3.3, 5.3), cf * CFrame.new(s * 1.2, 3.45, 0) * CFrame.Angles(0, 0, math.rad(s * 52)), roof, "SmoothPlastic", deco)
-		end
+		put(ctx, m, "Roof", Vector3.new(3.3, 3.3, 5.1), cf * CFrame.new(0, 2.75, 0) * CFrame.Angles(0, 0, math.rad(45)), roof, "SmoothPlastic", deco) -- um cubo de quina: a metade de baixo fica dentro da parede
 		cyl(ctx, m, "Hole", cf * CFrame.new(0, 1.35, -2.28) * ALONG_Z, 0.12, 2.1, { 52, 36, 28 }, "SmoothPlastic", deco)
-		put(ctx, m, "Plank", Vector3.new(2.6, 0.8, 0.16), cf * CFrame.new(0, 3.3, -2.55), { 244, 228, 196 }, "SmoothPlastic", deco)
 	end
-	kennelName(ctx, m, plate, save)
+	kennelName(ctx, m, plate, save, clone == nil)
 	m.Parent = ctx.built
 end
 

@@ -1132,6 +1132,10 @@ Clips.PetDog = {
 			RightShoulder = { 0, 0, 6 }, RightElbow = { 10, 0, 0 }, RightWrist = { 0, 0, 0 }, LeftShoulder = { 0, 0, -6 }, LeftElbow = { 10, 0, 0 },
 			RightHip = { 0, 0, 2 }, RightKnee = { 0, 0, 0 }, RightAnkle = { 0, 0, 0 }, LeftHip = { 0, 0, -2 }, LeftKnee = { 0, 0, 0 }, LeftAnkle = { 0, 0, 0 },
 		} },
+		{ T = 0.16, Ease = "InOut", Pose = { -- o pé de trás sai do chão antes de o joelho descer
+			Root = { -4, 0, 0, 0, -0.26, 0 }, Waist = { -10, 3, 0 }, RightHip = { 20, 0, 5 }, RightKnee = { -70, 0, 0 }, RightAnkle = { 6, 0, 0 },
+			LeftHip = { 44, 0, -6 }, LeftKnee = { -50, 0, 0 }, LeftAnkle = { 6, 0, 3 },
+		} },
 		{ T = 0.34, Ease = "InOut", Pose = {
 			Root = { -4, 0, 0, 0, -0.8, 0 }, Waist = { -20, 6, 0 }, Neck = { -8, -4, 0 },
 			RightShoulder = { 46, 0, 4 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 34, 0, -4 }, LeftElbow = { 44, 0, 0 },
@@ -1151,7 +1155,7 @@ Clips.PetDog = {
 			RightHip = { 4, 0, 8 }, RightKnee = { -96, 0, 0 }, RightAnkle = { -20, 0, 0 }, LeftHip = { 92, 0, -10 }, LeftKnee = { -98, 0, 0 }, LeftAnkle = { 8, 0, 6 },
 		} },
 		{ T = 2.42, Ease = "InOut", Pose = { -- levanta: o joelho do chão vem para a frente antes de o pé descer
-			Root = { -8, 0, 0, 0, -0.32, 0 }, Waist = { -10, 2, 0 }, RightHip = { 36, 0, 7 }, RightKnee = { -72, 0, 0 }, RightAnkle = { 20, 0, 0 },
+			Root = { -8, 0, 0, 0, -0.32, 0 }, Waist = { -10, 2, 0 }, RightHip = { 38, 0, 7 }, RightKnee = { -86, 0, 0 }, RightAnkle = { 24, 0, 0 },
 			LeftHip = { 50, 0, -8 }, LeftKnee = { -64, 0, 0 }, LeftAnkle = { 14, 0, 4 },
 		} },
 		{ T = 2.8, Ease = "InOut", Pose = {

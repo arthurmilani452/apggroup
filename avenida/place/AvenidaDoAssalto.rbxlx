@@ -3384,6 +3384,10 @@ Clips.PetDog = {
 			RightShoulder = { 0, 0, 6 }, RightElbow = { 10, 0, 0 }, RightWrist = { 0, 0, 0 }, LeftShoulder = { 0, 0, -6 }, LeftElbow = { 10, 0, 0 },
 			RightHip = { 0, 0, 2 }, RightKnee = { 0, 0, 0 }, RightAnkle = { 0, 0, 0 }, LeftHip = { 0, 0, -2 }, LeftKnee = { 0, 0, 0 }, LeftAnkle = { 0, 0, 0 },
 		} },
+		{ T = 0.16, Ease = "InOut", Pose = { -- o pé de trás sai do chão antes de o joelho descer
+			Root = { -4, 0, 0, 0, -0.26, 0 }, Waist = { -10, 3, 0 }, RightHip = { 20, 0, 5 }, RightKnee = { -70, 0, 0 }, RightAnkle = { 6, 0, 0 },
+			LeftHip = { 44, 0, -6 }, LeftKnee = { -50, 0, 0 }, LeftAnkle = { 6, 0, 3 },
+		} },
 		{ T = 0.34, Ease = "InOut", Pose = {
 			Root = { -4, 0, 0, 0, -0.8, 0 }, Waist = { -20, 6, 0 }, Neck = { -8, -4, 0 },
 			RightShoulder = { 46, 0, 4 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 34, 0, -4 }, LeftElbow = { 44, 0, 0 },
@@ -3403,7 +3407,7 @@ Clips.PetDog = {
 			RightHip = { 4, 0, 8 }, RightKnee = { -96, 0, 0 }, RightAnkle = { -20, 0, 0 }, LeftHip = { 92, 0, -10 }, LeftKnee = { -98, 0, 0 }, LeftAnkle = { 8, 0, 6 },
 		} },
 		{ T = 2.42, Ease = "InOut", Pose = { -- levanta: o joelho do chão vem para a frente antes de o pé descer
-			Root = { -8, 0, 0, 0, -0.32, 0 }, Waist = { -10, 2, 0 }, RightHip = { 36, 0, 7 }, RightKnee = { -72, 0, 0 }, RightAnkle = { 20, 0, 0 },
+			Root = { -8, 0, 0, 0, -0.32, 0 }, Waist = { -10, 2, 0 }, RightHip = { 38, 0, 7 }, RightKnee = { -86, 0, 0 }, RightAnkle = { 24, 0, 0 },
 			LeftHip = { 50, 0, -8 }, LeftKnee = { -64, 0, 0 }, LeftAnkle = { 14, 0, 4 },
 		} },
 		{ T = 2.8, Ease = "InOut", Pose = {
@@ -11452,6 +11456,7 @@ Config.HomeGuards = {
 			X = 21, Z = 21, Yaw = 113, Rest = 5.2, Half = 3.1,
 			Body = { 4.9, 4.2, 4.6 }, -- a caixa que segura quem anda (largura, altura, fundo)
 			Plate = { 2.5, 0.72 }, PlateOut = 0.14, Ink = { 74, 44, 26 }, -- o nome na tábua: o tamanho, a que distância do meio dela e a cor da letra
+			PlateTilt = { -2, 2.5 }, -- quantos graus a tábua está torta, da casinha vazia em diante (o `giro` do art/blender/Casinhas.py)
 		},
 		-- Kind = o modelo (Cao<Kind>); Speed em studs/s (a pessoa anda a 24 no começo e a 72 no fim da esteira)
 		Levels = {
@@ -13480,6 +13485,9 @@ function ACTS.bark(level, t, e)
 	})
 end
 
+-- de barriga para cima, o rabo (graus) em que ele deita na grama em vez de entrar no chão (medido no Blender, um por nível)
+local FLAT = { -86, -52, -66, -76, -94 }
+
 -- tomou pancada demais: dá a cambalhota e fica de patas para o ar, tonto; no fim desvira e se sacode
 function ACTS.down(level, t, e)
 	local up = 1 - smooth(ramp(e.Left, 0.35, 0.95)) -- desvirando
@@ -13490,7 +13498,7 @@ function ACTS.down(level, t, e)
 	pose.Jaw, pose.Lids, pose.Ears = 0.75 * k, 1 - 0.62 * k, -0.4 * k
 	pose.FE, pose.FD = 14 * k + 9 * loll, -16 * k + 6 * k * math.sin(c * 7)
 	pose.TE, pose.TD = -14 * k - 8 * loll, 15 * k + 9 * bump(c % 1.7, 0, 0.4) * k
-	pose.TailUp = -10 * k
+	pose.TailUp = FLAT[level] * k
 	pose.LX, pose.LJaw, pose.LLids, pose.LZ = -DogLook.Belly * k, 0.5 * k, 0.45 - 0.4 * k, 6 + 14 * loll
 	pose.RX, pose.RJaw, pose.RLids, pose.RZ = 4 - (DogLook.Belly + 4) * k, 0.5 + 0.4 * k, 1 - 0.5 * k, -10 - 12 * loll
 	local wet = bump(e.Left, 0, 0.36) -- a sacudida
@@ -13519,7 +13527,7 @@ function ACTS.pet(level, t, e)
 	pose.Yaw = 8 * wave * k
 	pose.HeadX, pose.HeadY = -DogLook.Belly * k, 12 * wave * k
 	pose.Jaw, pose.Lids, pose.Ears = 0.7 * k, 1 - 0.92 * k, 0.3 * wave * k
-	pose.TailY, pose.TailUp = 38 * math.sin(c * 17), 12 * (1 - k)
+	pose.TailY, pose.TailUp = 38 * math.sin(c * 17), 12 * (1 - k) + FLAT[level] * k
 	pose.FE, pose.FD = (-22 + 8 * wave) * k, (-22 - 8 * wave) * k
 	pose.TE, pose.TD = -12 * k, (6 + 24 * math.sin(c * 31)) * k
 	pose.LX, pose.LLids, pose.LJaw, pose.LZ = -DogLook.Belly * k, 0.45 - 0.4 * k, 0.4 * k, 6 + 8 * wave * k
@@ -40273,7 +40281,7 @@ return {
 		DOG_SAY_5 = "One sleeps, one laughs, one bites.",
 		GUARD_1 = "OLD ZÉ",
 		GUARD_2 = "GRANNY NEIDE",
-		GUARD_3 = "BIG TONHÃO",
+		GUARD_3 = "BIG TONY",
 		GUARD_4 = "EL THUNDER",
 		GUARD_5 = "GOLDEN KNIGHT",
 		GUARD_SAY_1 = "Sleeps on the job. Wakes up angry.",
@@ -58104,8 +58112,14 @@ function HomeGuards.Slip(model: Model, seconds: number): boolean
 	return system ~= nil and index ~= nil and system.Slip(index, seconds)
 end
 
+-- de perto: a tela só mostra o botão a Pet.Reach dele, e aqui sobra a folga de quem estava andando
 function HomeGuards.Pet(player: Player): (boolean, string?)
-	return system ~= nil and system.Pet(player)
+	local index, root = Registry.Plots.IndexOf(player), rootOf(player)
+	local body = if index then bodies[index] else nil
+	if not (system and root and body and body.PrimaryPart) or (root.Position - body.PrimaryPart.Position).Magnitude > C.Dog.Pet.Reach + 8 then
+		return false, nil
+	end
+	return system.Pet(player)
 end
 
 function HomeGuards.Rename(player: Player, name: any): (boolean, string?)
@@ -65072,9 +65086,10 @@ local function buildShelf(ctx: Ctx, data: any)
 end
 
 -- o nome do cachorro na tábua de cima da porta: o que o dono escolheu, ou o de fábrica (no idioma de cada tela: WorldSigns)
-local function kennelName(ctx: Ctx, m: Model, at: CFrame, save: HomeGuardRules.Save)
+local function kennelName(ctx: Ctx, m: Model, at: CFrame, save: HomeGuardRules.Save, plank: boolean)
 	local K = Config.HomeGuards.Dog.Kennel
-	local board = put(ctx, m, "NameBoard", Vector3.new(K.Plate[1], K.Plate[2], 0.05), at, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
+	local size, alpha = Vector3.new(K.Plate[1], K.Plate[2], if plank then 0.16 else 0.05), if plank then 0 else 1 -- sem o modelo, ela mesma é a tábua
+	local board = put(ctx, m, "NameBoard", size, at, { 244, 228, 196 }, "SmoothPlastic", { alpha = alpha, shadow = false, exact = true })
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "DogName"
 	gui.Face = Enum.NormalId.Front
@@ -65117,20 +65132,17 @@ local function buildKennel(ctx: Ctx, data: any)
 		local board = labeled(clone, "Placa")[1]
 		if board then -- a face lisa da tábua do modelo, virada para a frente (-Z da casinha)
 			local frame = ctx.base * cf
-			local at = frame:PointToObjectSpace(board.Position)
-			plate = cf * CFrame.new(at.X, at.Y, at.Z - K.PlateOut)
+			local at = frame:PointToObjectSpace(board.CFrame.Position)
+			plate = cf * CFrame.new(at.X, at.Y, at.Z - K.PlateOut) * CFrame.Angles(0, 0, math.rad(K.PlateTilt[save.Dog + 1] or 0))
 		end
 	else
 		local deco: Opts = { exact = true, shadow = true }
 		local wood, roof = { 201, 142, 84 }, { 192, 72, 58 }
 		put(ctx, m, "Wall", Vector3.new(4.2, 2.7, 4.6), cf * CFrame.new(0, 1.35, 0), wood, "SmoothPlastic", deco)
-		for _, s in { -1, 1 } do
-			put(ctx, m, "Roof", Vector3.new(0.35, 3.3, 5.3), cf * CFrame.new(s * 1.2, 3.45, 0) * CFrame.Angles(0, 0, math.rad(s * 52)), roof, "SmoothPlastic", deco)
-		end
+		put(ctx, m, "Roof", Vector3.new(3.3, 3.3, 5.1), cf * CFrame.new(0, 2.75, 0) * CFrame.Angles(0, 0, math.rad(45)), roof, "SmoothPlastic", deco) -- um cubo de quina: a metade de baixo fica dentro da parede
 		cyl(ctx, m, "Hole", cf * CFrame.new(0, 1.35, -2.28) * ALONG_Z, 0.12, 2.1, { 52, 36, 28 }, "SmoothPlastic", deco)
-		put(ctx, m, "Plank", Vector3.new(2.6, 0.8, 0.16), cf * CFrame.new(0, 3.3, -2.55), { 244, 228, 196 }, "SmoothPlastic", deco)
 	end
-	kennelName(ctx, m, plate, save)
+	kennelName(ctx, m, plate, save, clone == nil)
 	m.Parent = ctx.built
 end
 
@@ -100154,7 +100166,7 @@ function HomeKeeper.Swing(model: Instance): string?
 	for _, level in G.Levels do
 		if level.Kind == kind then
 			turn += 1
-			return level.Swing .. string.sub("ABC", turn % 3 + 1, turn % 3 + 1)
+			return level.Swing .. string.char(65 + turn % 3) -- A, B ou C: um golpe diferente por vez
 		end
 	end
 	return nil

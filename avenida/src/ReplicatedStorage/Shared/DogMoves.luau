@@ -216,6 +216,9 @@ function ACTS.bark(level, t, e)
 	})
 end
 
+-- de barriga para cima, o rabo (graus) em que ele deita na grama em vez de entrar no chão (medido no Blender, um por nível)
+local FLAT = { -86, -52, -66, -76, -94 }
+
 -- tomou pancada demais: dá a cambalhota e fica de patas para o ar, tonto; no fim desvira e se sacode
 function ACTS.down(level, t, e)
 	local up = 1 - smooth(ramp(e.Left, 0.35, 0.95)) -- desvirando
@@ -226,7 +229,7 @@ function ACTS.down(level, t, e)
 	pose.Jaw, pose.Lids, pose.Ears = 0.75 * k, 1 - 0.62 * k, -0.4 * k
 	pose.FE, pose.FD = 14 * k + 9 * loll, -16 * k + 6 * k * math.sin(c * 7)
 	pose.TE, pose.TD = -14 * k - 8 * loll, 15 * k + 9 * bump(c % 1.7, 0, 0.4) * k
-	pose.TailUp = -10 * k
+	pose.TailUp = FLAT[level] * k
 	pose.LX, pose.LJaw, pose.LLids, pose.LZ = -DogLook.Belly * k, 0.5 * k, 0.45 - 0.4 * k, 6 + 14 * loll
 	pose.RX, pose.RJaw, pose.RLids, pose.RZ = 4 - (DogLook.Belly + 4) * k, 0.5 + 0.4 * k, 1 - 0.5 * k, -10 - 12 * loll
 	local wet = bump(e.Left, 0, 0.36) -- a sacudida
@@ -255,7 +258,7 @@ function ACTS.pet(level, t, e)
 	pose.Yaw = 8 * wave * k
 	pose.HeadX, pose.HeadY = -DogLook.Belly * k, 12 * wave * k
 	pose.Jaw, pose.Lids, pose.Ears = 0.7 * k, 1 - 0.92 * k, 0.3 * wave * k
-	pose.TailY, pose.TailUp = 38 * math.sin(c * 17), 12 * (1 - k)
+	pose.TailY, pose.TailUp = 38 * math.sin(c * 17), 12 * (1 - k) + FLAT[level] * k
 	pose.FE, pose.FD = (-22 + 8 * wave) * k, (-22 - 8 * wave) * k
 	pose.TE, pose.TD = -12 * k, (6 + 24 * math.sin(c * 31)) * k
 	pose.LX, pose.LLids, pose.LJaw, pose.LZ = -DogLook.Belly * k, 0.45 - 0.4 * k, 0.4 * k, 6 + 8 * wave * k

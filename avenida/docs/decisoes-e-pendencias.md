@@ -1403,3 +1403,20 @@ O dono pediu: "tem que caprichar mais nessa abertura ai", "ta muita cara de ia",
 - **Enviado em 25/12, com o sim do dono:** o letreiro com o nome novo (`ArcoBairro`), a `Fumacinha`, o `LetreiroPastelaria`, as dez imagens `entrada_*` e os dois sons. O letreiro e o da pastelaria são peças novas: as da versão 413 continuam como estavam, então dá para voltar.
 - **Conferido no servidor do Roblox** (`tools/smoke/entrada_check.py`): a tela de carregamento em cinco tamanhos, os sete quadros em quatro situações, os 1.290 studs do caminho da câmera pela rua sem encostar em nada e o título inteiro em 15 entradas diferentes. Achado e corrigido ali: depois do JOGAR, a câmera podia se soltar no meio do voo.
 - **Só se vê com gente jogando:** o volume dos sons, o celular de verdade e se quem entra pela primeira vez assiste ou pula.
+
+## Os guardas da casa (26/12/2026, em cópia separada: nada no ar)
+
+O dono pediu: "a pessoa poder comprar segurança, essas coisas pra casa, cachorros… que fica cuidando. Você acha muito roubado?". Fica justo assim: tudo se compra com o dinheiro do jogo e a força é a mesma para todo mundo. O que for em Robux (pegar na hora, visuais especiais) vem depois, só com o sim do dono, e nunca muda a força.
+
+- **Decisão GC1: dois guardas, cinco níveis cada.** O cachorro mora na casinha do gramado; o segurança fica no salão, perto do cofre. Compram-se em ordem, um nível por vez, no botão GUARDAS do cartão da cerca ou na própria casinha. Preços em `Config.HomeGuards` (de $2,5 mil a $12 milhões; os dez somam $24,5 milhões, uma meta a mais para quem já fez a base).
+- **Decisão GC2: atrasam e assustam, não trancam.** Quem vem preparado passa: o cachorro cai com 3 pancadas da arma da mesma fase e o segurança com 4, e voltam 28 segundos depois. A casca de banana e a fumaça funcionam neles. O cachorro rosna 0,9 s antes de correr, nunca sai do quintal e não morde na rua; o segurança leva um susto antes de correr (o Seu Zé cochila e só nota quem chega a 15 studs).
+- **Decisão GC3: nunca pegam o dono nem a quadrilha dele**, e nenhum deles consegue bater nos guardas.
+- **Decisão GC4: quem o segurança derruba é jogado para fora pela porta.** O servidor decide: 0,9 s depois a pessoa já está caída na calçada, com os 3 segundos de tonto de sempre, e o malote volta para o cofre. A tela dela mostra o segurança por cima, corta para a rua e ela sai voando por cima do portão (`TossActs`). Quem está perto vê o voo. Com "menos movimento" a tela só pisca.
+- **Decisão GC5: ninguém tem texto em cima da cabeça.** Só um desenhinho quando acontece algo: zzz, coração, susto, bronca (`cao_*`, `seg_*`). O nome do cachorro fica na tábua da casinha.
+- **Decisão GC6: o segurança só existe quando tem alguém no salão** e some 4 segundos depois; o cachorro que se vê é desenhado em cada tela (`HomeDogs`) e no servidor há só um alvo invisível. Assim 7 bases com guardas quase não pesam.
+- **Decisão GC7: o cachorro é da pessoa.** Tem nome (uma lista pronta, sem texto livre), ganha carinho (coração em cima, sem prêmio em dinheiro) e chega numa caixa que treme. O save conta quantos ladrões os guardas puseram para correr, e o painel mostra.
+- **Nunca mude depois de publicar:** o campo `Guards` do save (`Dog`, `Guard`, `Name` e `Out`) e a ORDEM da lista `Config.HomeGuards.Names`: o save guarda o número do nome. Nome novo entra no fim.
+- **Renascer não apaga os guardas.**
+- **Para acertar o gosto:** vida, mordida, velocidade e preço de cada nível em `Config.HomeGuards` e `Config.Guards.Casa*`; o voo em `Config.HomeGuards.Toss`; os gestos em `KeeperActs`, `DogMoves` e `TossActs`.
+- **Peças para enviar** (ID 0 em `Config.Models` e vazio no `AssetIds`): os cinco cachorros, as seis casinhas, a caixa, o osso, o pano da calça, as roupas dos cinco seguranças, as 15 figurinhas e os dez sons (`golpes.py`: latido, rosnado, mordida, choro, ofegante, caixa_cai, caixa_bate, caixa_abre, apito_voo e maos). Sem o cachorro enviado ele não aparece na tela, então nada disto vai ao ar com ID 0.
+- **Só se vê com gente jogando:** se o preço prende sem irritar, se o ladrão acha justo, o volume dos latidos, e a cena com duas pessoas no mesmo salão.

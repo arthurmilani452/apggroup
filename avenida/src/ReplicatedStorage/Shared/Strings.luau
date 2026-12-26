@@ -2866,7 +2866,7 @@ return {
 		DOG_SAY_5 = "One sleeps, one laughs, one bites.",
 		GUARD_1 = "OLD ZÉ",
 		GUARD_2 = "GRANNY NEIDE",
-		GUARD_3 = "BIG TONHÃO",
+		GUARD_3 = "BIG TONY",
 		GUARD_4 = "EL THUNDER",
 		GUARD_5 = "GOLDEN KNIGHT",
 		GUARD_SAY_1 = "Sleeps on the job. Wakes up angry.",

@@ -320,6 +320,9 @@ nascem no Blender (`art/blender/Golpes.py` escreve o `Shared/WeaponClips.luau`).
 - `sheet.py`: junta as imagens numa folha de fotos JPEG no estilo do jogo (e o PDF da folha, e o álbum em PDF).
 - `folhas_fase3.py`: tira as fotos e monta as folhas `23_ceu` a `29_pedestres` da fase 3 (e as da parte D, como a
   `34_esteira`, a `36_caixa` e a `37_alarme`, com um desenho do Pillow do que só aparece na tela do jogo) e o álbum.
+- `guardas.py` + `guardas.luau`: os guardas da casa (os cinco cachorros em cada jeito, a chegada na caixa, os seguranças vestidos, o voo do ladrão pela
+  porta e a cena inteira em filme com os sons), pelas mesmas contas do jogo (`DogMoves`, `DogBox`, `KeeperActs`, `TossActs`).
+- `telas.luau` + `telacao.luau`: os dublês do Roblox para montar uma tela inteira no Lune (o painel dos guardas) e tirar a árvore dela para a foto.
 - `node_modules/` e `out/` ficam fora do git.
 
 ## Limites

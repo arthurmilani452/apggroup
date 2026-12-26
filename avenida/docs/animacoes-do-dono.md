@@ -143,6 +143,14 @@ Quanto mais vale a entrega, maior a festa.
 |---|---|---|
 | `Estalo` | Entrou na casa de quem roubou ele: estala os dedos na frente do peito e entorta o pescoço para um lado e para o outro. Só da cintura para cima, porque a pessoa pode estar andando | 1,2 s |
 
+**Os guardas da casa**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `PetDog` | O carinho no cachorro da casa: num joelho, esfregando a barriga dele | 2,8 s |
+
+Os cinco cachorros e o jeito de cada segurança (o Seu Zé cochilando, a Dona Neide batendo o chinelo na mão) são feitos em código e ainda não têm lugar para ID.
+
 Em `SewerDown` e `SewerUp`, para descer ou subir o corpo inteiro, mova a peça **LowerTorso**.
 
 Com a sua animação no `SkateRide`, ela toca sempre igual e a prancha fica parada embaixo do pé. A remada que acompanha a velocidade, o corpo e a prancha tombando na curva, a manobra no pulo e a freada só existem na nossa versão.
