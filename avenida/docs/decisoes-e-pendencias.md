@@ -1432,11 +1432,13 @@ O dono mostrou fotos de jogos do gênero (os doze presentes por tempo, os bichos
 - **Decisão PR4: ninguém perde o que ganhou.** O que ficou pronto e não foi pego entra sozinho na virada do dia, e o pombo avisa.
 - **Decisão PR5: o relógio corre desde que a pessoa entra**, também no tutorial, mas o botão só aparece quando ele acaba. O primeiro presente costuma já estar esperando.
 - **Decisão PR6: um botão, no lugar que já estava livre ao lado da LOJA**, com o tempo do próximo embaixo e o número dos que esperam. A tela é um armário de correio com doze nichos, um para cada embalagem.
+- **Decisão PR7: a cena do pombo não cansa.** Com vários esperando, cada um estoura ali mesmo no armário, um atrás do outro; o pombo só traz voando o último e a caixa dourada. Sem chão livre, correndo da polícia ou com "menos movimento", também abre no armário.
+- **Decisão PR8: um segundo de folga no pedido** (`Config.Gifts.Grace`): o relógio da tela pode estar um tiquinho na frente do do servidor, e quem toca bem na hora não ouve um "ainda não".
 - **Decisão VR1: cinco visuais raros, só no jeito.** Cristaldo, Santo de Casa, Bafo de Fogo, Cão-neiro e Poeira Cósmica (`Config.HomeGuards.Dog.Looks`). A força continua a do nível do cachorro.
 - **Decisão VR2: ganham-se jogando.** Custam 3, 8, 15, 24 e 36 biscoitos de ouro, e um dia inteiro de presentes dá 4: a coleção toda leva umas três semanas. Comprou, é da pessoa para sempre, e trocar é de graça. Em Robux, "pegar na hora" só com o sim do dono.
 - **Decisão VR3: quem não tem cachorro não gasta o biscoito**, e a tela avisa.
 - **Decisão VR4: a transformação acontece no quintal**, com a câmera do dono nele e todo mundo em volta vendo. Com o cachorro longe, correndo atrás de alguém, ou com "menos movimento", ele só troca numa nuvem.
 - **Nunca mude depois de publicar:** os campos `Gifts` (`Day`, `Base`, `Got`, `Count`) e `Looks` (`Cookies`, `Own`, `On`) do save, os nomes em `Looks[].Kind` e a ORDEM da lista de presentes (o save guarda um bit por posição). Presente novo entra no fim.
 - **Renascer não apaga** nem os biscoitos nem os visuais.
-- **Conferido no servidor do Roblox** (`tools/smoke/presentes_check.py`): 22 pontos no servidor (a hora, o prêmio, três pedidos juntos pagam um só, a virada do dia, a compra e a troca do visual) e 10 nas telas (seis tamanhos, duas línguas). Ali apareceu e foi consertado um defeito: o motivo da recusa se perdia antes de chegar à tela.
+- **Conferido no servidor do Roblox** (`tools/smoke/presentes_check.py`): 22 pontos no servidor (a hora, o prêmio, três pedidos juntos pagam um só, a virada do dia, a compra e a troca do visual) e 11 nas telas (seis tamanhos, duas línguas). Ali apareceu e foi consertado um defeito: o motivo da recusa se perdia antes de chegar à tela.
 - **Só se vê com gente jogando:** se o pessoal fica mais tempo por causa deles (hoje são de 4 a 5 minutos por pessoa), se o pombo atrapalha, e o peso dos cinco visuais num celular fraco.

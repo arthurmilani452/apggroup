@@ -67,9 +67,9 @@ SERVER = r"""
 	local d = ana.profile.Data
 	local income = Formulas.FarmIncome(5)
 	r.income = { income, state(ana).Gifts.Income }
-	played[ana] = 1000 + G.List[1].At - 1
+	played[ana] = 1000 + G.List[1].At - G.Grace - 1
 	r.early = (take(ana, 1))
-	played[ana] += 1
+	played[ana] = 1000 + G.List[1].At
 	local wallet = d.Wallet
 	local ok1, got1 = take(ana, 1)
 	r.first = { ok1, d.Wallet - wallet, got1 and got1.k, got1 and got1.items[1].kind, got1 and got1.items[1].amount }
@@ -266,7 +266,7 @@ def check_servidor(result):
     row(298 <= grown[0] <= 304 and grown[1:] == [0, 0, True, True, True, False], f"acabou o tutorial: o tempo já valia, dois esperando e o terceiro ainda não ({grown})")
     income = (get("income") or [0, 1])
     row(income[0] == income[1] and income[0] > 0, f"a renda que a tela mostra é a do servidor ({income})")
-    row(get("early") is False and get("first") == [True, 30 * income[0], 1, "Money", 30 * income[0]], f"um segundo antes não; na hora paga 30 s de renda ({get('early')}, {get('first')})")
+    row(get("early") is False and get("first") == [True, 30 * income[0], 1, "Money", 30 * income[0]], f"dois segundos antes não; na hora paga 30 s de renda ({get('early')}, {get('first')})")
     row(get("again") == [False, 30 * income[0]] and get("bad") == 0, f"o segundo pedido e os números tortos não valem ({get('again')}, {get('bad')})")
     row(get("twice") == [1, 1, 1], f"três pedidos juntos, um prêmio ({get('twice')})")
     row(get("day") == [10, 330, 2, 10, 1, 1, 4], f"o dia inteiro: dinheiro, bananas, peças, decodificadores e biscoitos na conta ({get('day')})")

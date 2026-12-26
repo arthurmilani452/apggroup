@@ -5405,6 +5405,7 @@ Config.Gifts = {
 	} :: { { At: number, Seconds: number?, Smoke: number?, Banana: number?, Parts: number?, Decoder: string?, Cookies: number? } },
 	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
 	Rate = 4, -- pedidos por segundo
+	Grace = 1, -- (s) a folga do pedido: o relógio da tela pode estar um tiquinho na frente, e quem toca bem na hora não ouve um "ainda não"
 	Event = "presente", EventLook = "visual_cachorro", -- Analytics (valor: o número do presente; campo do visual: qual)
 }
 

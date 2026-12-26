@@ -723,7 +723,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 
 **112. Os doze presentes**
 - Faça: acabe o tutorial e olhe o botão ao lado da LOJA. Jogue uns 10 minutos e vá pegando. Saia, volte e abra de novo.
-- Deve: o botão mostra quanto falta para o próximo e, quando tem algum pronto, quantos são. O pombo-correio traz a embalagem, ela abre e o prêmio cai na conta uma vez só. Quem sai e volta continua de onde parou. No fim do dia a fita avisa que amanhã tem mais.
+- Deve: o botão mostra quanto falta para o próximo e, quando tem algum pronto, quantos são. Com vários esperando, cada um estoura ali mesmo no armário; o último, e sempre a caixa dourada, é o pombo-correio que traz voando. O prêmio cai na conta uma vez só. Quem sai e volta continua de onde parou. No fim do dia a fita avisa que amanhã tem mais.
 - Se falhar: diga qual dos doze era e o que veio.
 
 **113. O cachorro raro**

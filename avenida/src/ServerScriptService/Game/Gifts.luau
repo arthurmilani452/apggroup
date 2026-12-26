@@ -101,7 +101,7 @@ function Gifts.Make(deps: Deps)
 		end
 		-- virou o dia com o dedo no botão: o de ontem entrou sozinho, e o pedido vale para os de hoje
 		local save = today(player, data)
-		if not Rules.Take(save, k, deps.Played(player)) then
+		if not Rules.Take(save, k, deps.Played(player) + C.Grace) then
 			return false, nil
 		end
 		local items = pay(player, data, { k })

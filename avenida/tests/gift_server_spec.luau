@@ -68,6 +68,16 @@ return function(t)
 	t.eq((w.sys.Take(w.who, 1)), false, "o mesmo não sai duas vezes")
 	t.eq(w.data.Wallet, G.List[1].Seconds * income, "nem paga")
 
+	-- o relógio da tela pode estar um tiquinho na frente do do servidor: quem toca bem na hora em que abriu não ouve um "ainda não"
+	do
+		local q = world()
+		q.sys.OnLoaded(q.who)
+		q.pass(G.List[1].At - G.Grace - 1)
+		t.eq((q.sys.Take(q.who, 1)), false, "antes da folga, não")
+		q.pass(1)
+		t.eq((q.sys.Take(q.who, 1)), true, "na folga, já vale")
+	end
+
 	-- a tela sabe quanto ele jogou hoje
 	local state = w.sys.State(w.who)
 	t.eq(w.now - state.Since, 120, "dois minutos de jogo hoje")
