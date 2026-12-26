@@ -9,6 +9,7 @@
 	Os modelos do Blender (avenida/art/blender) foram feitos nessas mesmas coordenadas, com a pega na origem:
 	o LENGTH e o centro de cada montador são o maior lado e o centro da caixa deles (out/models.json),
 	então o modelo entra exatamente onde foi desenhado.
+	VISUAIS RAROS: Weapon(id, "RaraPastel") troca só a cara da arma (veja LOOKS, mais embaixo).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -180,9 +181,196 @@ builders.Pistola = function(model)
 	return handle, Vector3.new(0, 0.78, -2.3), CFrame.new(0, 0.36, -0.65)
 end
 
+---------------------------------------------------------------------
+-- As armas raras: outra cara para a mesma arma (a força, o alcance e a pega são os da base)
+---------------------------------------------------------------------
+-- Length e Center = o maior lado e o centro da caixa do modelo do Blender (art/blender/ArmasRaras.py, out/models.json).
+-- Parts = a versão feita por código, enquanto o modelo não foi enviado: até 14 peças redondas, nas mesmas coordenadas. O nome de cada uma é o das
+-- peças do Blender (rótulo, cor e, se acende, o Neon); no estilingue, Band, Pouch e Stone são os que o WeaponFX esconde quando estica o elástico.
+--   { "Egg", nome, { x, y, z }, { lugar }, { giro }? }   um ovo (a bola esticada)
+--   { "Box", nome, { x, y, z }, { lugar }, { giro }? }   uma caixa
+--   { "Rod", nome, { grossura, altura }, { lugar }, { giro }? }   um cilindro em pé
+--   { "Bar", nome, grossura, { de }, { até } }   um cilindro de um ponto ao outro ("Pod": um ovo comprido)
+type Look = { Base: string, Length: number, Center: { number }, Parts: { any } }
+local LOOKS: { [string]: Look } = {
+	-- o pastel de vento: a meia-lua mordida, a borda, o queijo, a azeitona e o guardanapo
+	RaraPastel = { Base = "Chinelo", Length = 2.136, Center = { 0.209, -0.189, -0.148 }, Parts = {
+		{ "Egg", "Massa_F4B23C", { 1.3, 0.64, 1.5 }, { 0.1, 0, -0.38 }, { 0, -12, 0 } },
+		{ "Egg", "Borda_FFCF6B", { 0.36, 0.17, 0.4 }, { 0.62, 0, 0.14 } },
+		{ "Egg", "Borda_FFCF6B", { 0.36, 0.17, 0.4 }, { 0.82, 0, -0.16 } },
+		{ "Egg", "Borda_FFCF6B", { 0.36, 0.17, 0.4 }, { 0.88, 0, -0.5 } },
+		{ "Egg", "Borda_FFCF6B", { 0.36, 0.17, 0.4 }, { 0.78, 0, -0.84 } },
+		{ "Egg", "Queijo_FFD23C", { 0.76, 0.4, 0.34 }, { 0.02, -0.02, -1.0 } },
+		{ "Egg", "Queijo_FFD23C", { 0.2, 0.7, 0.18 }, { -0.16, -0.36, -1.02 } },
+		{ "Egg", "Queijo_FFD23C", { 0.18, 0.5, 0.17 }, { 0.12, -0.28, -1.05 } },
+		{ "Egg", "Azeitona_7FAE2B", { 0.3, 0.28, 0.3 }, { 0.18, 0.14, -1.03 } },
+		{ "Egg", "Papel_FFF8EC", { 1.16, 0.6, 0.62 }, { 0.08, 0, 0.2 } },
+		{ "Egg", "Papel_FFF8EC", { 0.5, 0.25, 0.5 }, { 0, 0, 0.55 } },
+		{ "Egg", "Papel_FFF8EC", { 0.98, 0.44, 0.22 }, { 0, 0, 0.84 } },
+		{ "Egg", "Papel_E8433F", { 0.86, 0.4, 0.2 }, { 0, 0, 0.78 } },
+	} },
+	-- o picolé gigante: três sabores, os olhos de chiclete e o palito
+	RaraPicole = { Base = "TacoMadeira", Length = 3.985, Center = { -0.032, 1.192, -0.086 }, Parts = {
+		{ "Box", "Palito_F0C488", { 0.4, 1.3, 0.27 }, { 0, 0.05, 0 } },
+		{ "Rod", "Palito_F0C488", { 0.4, 0.268 }, { 0, -0.6, 0 }, { 90, 0, 0 } },
+		{ "Box", "Gelo_35A7FF", { 1.24, 0.66, 0.62 }, { 0, 1.0, 0 } },
+		{ "Box", "Gelo_FFF3DE", { 1.3, 1.0, 0.7 }, { 0, 1.76, 0 } },
+		{ "Egg", "Gelo_FFF3DE", { 0.44, 0.6, 0.7 }, { 0.36, 1.24, 0 } },
+		{ "Rod", "Gelo_FF4F7E", { 1.36, 0.76 }, { 0, 2.5, 0 }, { 90, 0, 0 } },
+		{ "Egg", "Gelo_FF4F7E", { 0.4, 0.8, 0.78 }, { -0.46, 2.12, 0 } },
+		{ "Egg", "Gelo_FF4F7E", { 0.36, 0.5, 0.78 }, { 0.42, 2.14, 0 } },
+		{ "Egg", "Chiclete_FFF8EC", { 0.36, 0.36, 0.36 }, { -0.25, 2.06, -0.42 } },
+		{ "Egg", "Chiclete_FFF8EC", { 0.4, 0.4, 0.4 }, { 0.2, 1.84, -0.42 } },
+		{ "Egg", "Pupila_2A2233", { 0.2, 0.2, 0.14 }, { -0.2, 2.09, -0.56 } },
+		{ "Egg", "Pupila_2A2233", { 0.22, 0.22, 0.14 }, { 0.15, 1.79, -0.58 } },
+		{ "Egg", "Boca_7A2B3A", { 0.52, 0.11, 0.12 }, { 0.02, 1.52, -0.35 }, { 0, 0, -8 } },
+	} },
+	-- o chinelo em brasa: a sola de carvão com o fogo no meio, as chamas na ponta e a tira de ferro
+	RaraBrasa = { Base = "Chinelo", Length = 1.945, Center = { 0.005, 0.339, -0.137 }, Parts = {
+		{ "Rod", "Carvao_33283A", { 0.86, 0.24 }, { 0, 0, -0.4 } },
+		{ "Rod", "Carvao_33283A", { 0.78, 0.24 }, { 0, 0, 0.44 } },
+		{ "Box", "Carvao_4B3B4C", { 0.7, 0.23, 0.9 }, { 0, 0, 0.02 } },
+		{ "Rod", "Fogo_FF8A1E_Neon", { 0.92, 0.08 }, { 0, 0, -0.4 } },
+		{ "Rod", "Fogo_FF8A1E_Neon", { 0.84, 0.08 }, { 0, 0, 0.44 } },
+		{ "Box", "Fogo_FF8A1E_Neon", { 0.76, 0.08, 0.9 }, { 0, 0, 0.02 } },
+		{ "Egg", "Chama_FF4B1F", { 0.46, 0.98, 0.42 }, { 0, 0.34, -0.86 }, { -32, 0, 6 } },
+		{ "Egg", "Chama_FF8A1E", { 0.34, 0.74, 0.32 }, { -0.32, 0.26, -0.74 }, { -30, 0, 26 } },
+		{ "Egg", "Chama_FF8A1E", { 0.32, 0.66, 0.3 }, { 0.34, 0.22, -0.72 }, { -30, 0, -26 } },
+		{ "Egg", "Lingua_FFB31F_Neon", { 0.3, 0.62, 0.45 }, { 0, 0.24, -0.82 }, { -32, 0, 6 } },
+		{ "Egg", "Pino_AEB6C8", { 0.24, 0.26, 0.24 }, { 0, 0.3, -0.4 } },
+		{ "Bar", "Elo_AEB6C8", 0.13, { 0.03, 0.34, -0.4 }, { 0.3, 0.38, -0.05 } },
+		{ "Bar", "Elo_AEB6C8", 0.13, { -0.03, 0.34, -0.4 }, { -0.3, 0.38, -0.05 } },
+	} },
+	-- a cabra da peste: a pega de couro, o casco embaixo, o pescoço, a cara branca, os chifrões e o chapéu
+	RaraCabra = { Base = "PeDeCabra", Length = 4.034, Center = { -0.002, 1.267, -0.298 }, Parts = {
+		{ "Bar", "Cabo_A8552D", 0.36, { 0, -0.36, 0 }, { 0, 1.1, 0 } },
+		{ "Egg", "Casco_3A2A30", { 0.46, 0.5, 0.52 }, { 0, -0.5, -0.05 } },
+		{ "Egg", "Pelo_FFC634", { 0.76, 1.6, 0.8 }, { 0, 1.7, 0.06 } },
+		{ "Egg", "Lenco_E5383B", { 0.88, 0.36, 0.9 }, { 0, 1.36, 0.02 } },
+		{ "Egg", "Pelo_FFC634", { 0.78, 0.74, 0.96 }, { 0, 2.48, -0.14 } },
+		{ "Egg", "Pelo_FFF8EC", { 0.5, 0.46, 0.84 }, { 0, 2.2, -0.8 }, { -24, 0, 0 } },
+		{ "Egg", "Barba_FFE08A", { 0.24, 0.62, 0.24 }, { 0, 1.8, -0.88 }, { 10, 0, 0 } },
+		{ "Pod", "Chifre_8A5638", 0.42, { 0.02, 2.62, 0.0 }, { 1.02, 3.1, 0.5 } },
+		{ "Pod", "Chifre_5B3326", 0.32, { 0.8, 3.2, 0.5 }, { 1.16, 2.24, 0.0 } },
+		{ "Pod", "Chifre_8A5638", 0.42, { -0.02, 2.62, 0.0 }, { -1.02, 3.1, 0.5 } },
+		{ "Pod", "Chifre_5B3326", 0.32, { -0.8, 3.2, 0.5 }, { -1.16, 2.24, 0.0 } },
+		{ "Egg", "Olho_FF5A1F_Neon", { 0.16, 0.24, 0.24 }, { 0.34, 2.58, -0.4 } },
+		{ "Egg", "Olho_FF5A1F_Neon", { 0.16, 0.24, 0.24 }, { -0.34, 2.58, -0.4 } },
+		{ "Egg", "Chapeu_7A3A22", { 0.86, 0.6, 0.3 }, { 0, 2.96, -0.2 }, { -14, 0, 7 } },
+	} },
+	-- o Via Láctea: o cabo de noite, o planeta de anel, os braços, a estrela e a lua, o elástico de luz
+	RaraGalaxia = { Base = "Estilingue", Length = 2.637, Center = { 0.016, 0.678, 0 }, Parts = {
+		{ "Bar", "Noite_4A2AA8", 0.35, { 0, -0.5, 0 }, { 0, 0.6, 0 } },
+		{ "Egg", "Noite_D45BE8", { 0.42, 0.38, 0.42 }, { 0, -0.5, 0 } },
+		{ "Egg", "Planeta_FFB56B", { 0.7, 0.7, 0.7 }, { 0, 0.82, 0 } },
+		{ "Rod", "Anel_FFE28A", { 1.4, 0.05 }, { 0, 0.82, 0 }, { 16, 0, -20 } },
+		{ "Pod", "Noite_7B3FE4", 0.36, { 0.06, 0.8, 0 }, { 0.66, 1.32, 0.03 } },
+		{ "Pod", "Noite_7B3FE4", 0.36, { -0.06, 0.8, 0 }, { -0.66, 1.32, 0.03 } },
+		{ "Pod", "Noite_D45BE8", 0.34, { 0.5, 1.02, 0.03 }, { 0.5, 1.8, 0.05 } },
+		{ "Pod", "Noite_D45BE8", 0.34, { -0.5, 1.02, 0.03 }, { -0.5, 1.8, 0.05 } },
+		{ "Egg", "Estrela_FFE28A", { 0.44, 0.44, 0.22 }, { -0.5, 1.76, 0.05 } },
+		{ "Egg", "Lua_FFE28A", { 0.34, 0.46, 0.2 }, { 0.5, 1.76, 0.05 }, { 0, 0, -24 } },
+		{ "Bar", "Band_6CF5FF_Neon", 0.07, { 0.5, 1.35, 0.14 }, { 0.14, 1.22, 0.38 } },
+		{ "Bar", "Band_6CF5FF_Neon", 0.07, { -0.5, 1.35, 0.14 }, { -0.14, 1.22, 0.38 } },
+		{ "Egg", "Pouch_D45BE8", { 0.44, 0.29, 0.22 }, { 0, 1.2, 0.37 } },
+		{ "Egg", "Stone_35D6B4", { 0.3, 0.3, 0.3 }, { 0, 1.24, 0.27 } },
+	} },
+	-- o taco-cuco: a casinha com o telhado, o mostrador, o cuco para fora e as duas pinhas
+	RaraCuco = { Base = "TacoAluminio", Length = 4.603, Center = { 0, 1.401, -0.414 }, Parts = {
+		{ "Bar", "Cabo_5C321F", 0.38, { 0, -0.88, 0 }, { 0, 0.6, 0 } },
+		{ "Bar", "Cabo_C98240", 0.36, { 0, 0.6, 0 }, { 0, 1.9, 0 } },
+		{ "Box", "Casa_C98240", { 1.12, 0.96, 0.66 }, { 0, 2.4, 0 } },
+		{ "Box", "Casa_C98240", { 0.78, 0.78, 0.64 }, { 0, 2.86, 0 }, { 0, 0, 45 } },
+		{ "Box", "Cabo_7D4527", { 1.36, 0.16, 0.86 }, { 0, 1.9, 0 } },
+		{ "Box", "Telha_C23B2E", { 1.24, 0.14, 1.0 }, { 0.42, 3.1, 0 }, { 0, 0, -46 } },
+		{ "Box", "Telha_C23B2E", { 1.24, 0.14, 1.0 }, { -0.42, 3.1, 0 }, { 0, 0, 46 } },
+		{ "Rod", "Mostrador_FFF1D4", { 0.7, 0.1 }, { 0, 2.34, -0.35 }, { 90, 0, 0 } },
+		{ "Egg", "Cuco_FFD42E", { 0.52, 0.56, 0.66 }, { 0, 2.96, -0.86 } },
+		{ "Egg", "Cuco_FF8A1F", { 0.18, 0.14, 0.4 }, { 0, 2.96, -1.24 } },
+		{ "Egg", "Cuco_2A2233", { 0.13, 0.17, 0.12 }, { 0.12, 3.09, -1.09 } },
+		{ "Egg", "Cuco_2A2233", { 0.13, 0.17, 0.12 }, { -0.12, 3.09, -1.09 } },
+		{ "Egg", "Pinha_B86F3A", { 0.32, 0.5, 0.32 }, { -0.42, 1.62, -0.14 } },
+		{ "Egg", "Pinha_B86F3A", { 0.32, 0.6, 0.32 }, { 0.42, 1.56, -0.14 } },
+	} },
+	-- a arara de joia: o poleiro, o corpo, o bicão, as asas, o rabo e a coleira
+	RaraArara = { Base = "Pistola", Length = 3.651, Center = { 0, 0.523, -0.366 }, Parts = {
+		{ "Bar", "Veludo_A81843", 0.48, { 0, 0.55, -0.04 }, { 0, -0.62, 0.25 } },
+		{ "Egg", "Pena_1D4FE0", { 0.84, 0.82, 1.7 }, { 0, 0.92, -0.2 } },
+		{ "Egg", "Pena_1D4FE0", { 0.76, 0.74, 0.8 }, { 0, 1.06, -1.2 } },
+		{ "Egg", "Bico_2C2838", { 0.5, 0.52, 0.86 }, { 0, 0.98, -1.68 }, { -18, 0, 0 } },
+		{ "Egg", "Bico_2C2838", { 0.26, 0.62, 0.28 }, { 0, 0.8, -2.0 }, { 14, 0, 0 } },
+		{ "Egg", "AsaD_3E8BFF", { 0.18, 0.62, 1.4 }, { 0.42, 0.98, -0.1 }, { 6, 0, 0 } },
+		{ "Egg", "AsaE_3E8BFF", { 0.18, 0.62, 1.4 }, { -0.42, 0.98, -0.1 }, { 6, 0, 0 } },
+		{ "Egg", "Rabo_3E8BFF", { 0.9, 0.12, 1.2 }, { 0, 1.2, 0.9 }, { -19, 0, 0 } },
+		{ "Egg", "Rabo_FFC634", { 0.84, 0.14, 0.4 }, { 0, 1.34, 1.24 }, { -19, 0, 0 } },
+		{ "Rod", "Ouro_FFC634", { 0.82, 0.2 }, { 0, 0.94, -0.85 }, { -73, 0, 0 } },
+		{ "Egg", "Olho_FFD21F", { 0.1, 0.3, 0.3 }, { 0.35, 1.18, -1.24 } },
+		{ "Egg", "Olho_FFD21F", { 0.1, 0.3, 0.3 }, { -0.35, 1.18, -1.24 } },
+		{ "Egg", "Olho_2A2233", { 0.1, 0.17, 0.17 }, { 0.38, 1.17, -1.27 } },
+		{ "Egg", "Olho_2A2233", { 0.1, 0.17, 0.17 }, { -0.38, 1.17, -1.27 } },
+	} },
+	-- o porco-cofre: o cabo verde, a pilha de moedas, o porcão de ouro, o focinho e a cartola
+	RaraPorco = { Base = "TacoAluminio", Length = 4.636, Center = { 0, 1.418, 0.099 }, Parts = {
+		{ "Bar", "Cabo_1F8F57", 0.36, { 0, -0.9, 0 }, { 0, 0.75, 0 } },
+		{ "Rod", "Moeda_FFC634", { 0.6, 0.26 }, { 0.02, 0.86, 0 } },
+		{ "Rod", "Moeda_E8961E", { 0.56, 0.26 }, { -0.02, 1.12, 0 } },
+		{ "Rod", "Moeda_FFC634", { 0.6, 0.5 }, { 0.02, 1.5, 0 } },
+		{ "Egg", "Porco_FFC634", { 1.54, 1.4, 1.74 }, { 0, 2.42, 0.06 } },
+		{ "Rod", "Focinho_FF9DB0", { 0.56, 0.5 }, { 0, 2.36, -0.86 }, { 90, 0, 0 } },
+		{ "Egg", "Olho_2A2233", { 0.2, 0.26, 0.16 }, { 0.3, 2.68, -0.68 } },
+		{ "Egg", "Olho_2A2233", { 0.2, 0.26, 0.16 }, { -0.3, 2.68, -0.68 } },
+		{ "Egg", "Porco_FFC634", { 0.4, 0.5, 0.18 }, { 0.62, 3.0, -0.32 }, { 0, 0, -38 } },
+		{ "Egg", "Porco_FFC634", { 0.4, 0.5, 0.18 }, { -0.62, 3.0, -0.32 }, { 0, 0, 38 } },
+		{ "Rod", "Cartola_2B2A3C", { 0.92, 0.07 }, { 0.02, 3.08, -0.3 }, { -13, 0, -9 } },
+		{ "Rod", "Cartola_2B2A3C", { 0.58, 0.54 }, { 0.07, 3.34, -0.36 }, { -13, 0, -9 } },
+		{ "Rod", "Moeda_E8961E", { 0.48, 0.07 }, { 0.06, 3.24, 0.5 }, { 70, 0, 0 } },
+		{ "Egg", "Rabo_E86A86", { 0.2, 0.22, 0.6 }, { 0, 2.6, 1.02 }, { 14, 0, 0 } },
+	} },
+}
+
+local function roundOff(p: Part)
+	local mesh = Instance.new("SpecialMesh") -- a bola do Roblox é sempre redonda; a malha estica
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+end
+
+local function drawLook(model: Model, rows: { any })
+	for _, row in rows do
+		local form, name = row[1], row[2]
+		local hex, glow = string.match(name, "_(%x+)_?(%a*)$")
+		local color = Color3.fromHex(hex :: string)
+		local material = if glow == "Neon" then Enum.Material.Neon else nil
+		if form == "Bar" or form == "Pod" then
+			local a, b = Vector3.new(table.unpack(row[4])), Vector3.new(table.unpack(row[5]))
+			local along = (b - a).Unit
+			local side = along:Cross(if math.abs(along.Z) < 0.9 then Vector3.zAxis else Vector3.xAxis).Unit
+			local size = Vector3.new((b - a).Magnitude, row[3], row[3])
+			local cf = CFrame.fromMatrix((a + b) / 2, along, side)
+			if form == "Pod" then
+				roundOff(part(model, name, size, cf, color, material))
+			else
+				part(model, name, size, cf, color, material, Enum.PartType.Cylinder)
+			end
+		else
+			local turn = row[5] or { 0, 0, 0 }
+			local cf = CFrame.new(table.unpack(row[4])) * CFrame.Angles(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3]))
+			if form == "Rod" then
+				post(model, name, row[3][2], row[3][1], cf, color, material)
+			else
+				local p = part(model, name, Vector3.new(table.unpack(row[3])), cf, color, material)
+				if form == "Egg" then
+					roundOff(p)
+				end
+			end
+		end
+	end
+end
+
 --[[ Monta a arma. Devolve (model, handle, muzzleAttachment).
-	O Handle fica na origem; a ponta (Muzzle) marca de onde sai o rastro. ]]
-function WeaponBuilder.Weapon(id: string): (Model, BasePart, Attachment)
+	O Handle fica na origem; a ponta (Muzzle) marca de onde sai o rastro.
+	look = o nome do visual raro (RaraPastel...), ou nil: a arma de sempre. O Handle e o Muzzle são os da arma base; um visual que não é desta
+	arma (ou que não existe) não muda nada. ]]
+function WeaponBuilder.Weapon(id: string, look: string?): (Model, BasePart, Attachment)
 	local build = builders[id] or builders.Pistola
 	local model = Instance.new("Model")
 	model.Name = id
@@ -193,7 +381,17 @@ function WeaponBuilder.Weapon(id: string): (Model, BasePart, Attachment)
 	muzzle.Position = handle.CFrame:PointToObjectSpace(tip)
 	muzzle.Parent = handle
 
-	if try3D(id, model, LENGTH[id] or 2, center) then
+	local rare = if look then LOOKS[look] else nil
+	if look and rare and rare.Base == id then
+		for _, d in model:GetChildren() do
+			if d ~= handle then
+				d:Destroy()
+			end
+		end
+		handle.Transparency = 1
+		drawLook(model, rare.Parts)
+		try3D(look, model, rare.Length, CFrame.new(table.unpack(rare.Center)))
+	elseif try3D(id, model, LENGTH[id] or 2, center) then
 		handle.Transparency = 1
 	end
 	weldAll(model, handle)
