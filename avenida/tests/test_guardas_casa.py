@@ -4,7 +4,6 @@ modelo não foi enviado; as figurinhas; e o boneco vestido, parado e andando, se
 
 Quem veste de verdade é o GuardBody: tests/guardas_casa_spec.luau roda ele no Lune com as mesmas medidas."""
 import json
-import math
 import os
 import random
 import re

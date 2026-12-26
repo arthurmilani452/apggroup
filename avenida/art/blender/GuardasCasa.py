@@ -104,40 +104,59 @@ def finish(m):
     return m
 
 
+def entre(linhas, y):
+    """O que vale na altura y, entre as linhas (y, ...) de baixo para cima."""
+    if y <= linhas[0][0]:
+        return linhas[0][1:]
+    for a, b in zip(linhas, linhas[1:]):
+        if a[0] <= y <= b[0]:
+            t = (y - a[0]) / max(b[0] - a[0], 1e-9)
+            return tuple(p + (q - p) * t for p, q in zip(a[1:], b[1:]))
+    return linhas[-1][1:]
+
+
+def quina(z, hx, n, teto=5.0):
+    """O quanto uma volta de meia largura hx e fundo z tem de ser quadrada (de n a `teto`) para a quina do tronco do boneco, que é um bloco, não furar a
+    roupa."""
+    qx, _, qz = [a / 2 for a in R15["UpperTorso"]]
+    while n < teto and z * max(0.0, 1 - (qx / hx) ** n) ** (1 / n) < qz:
+        n += 0.1
+    return n
+
+
 class Casco:
     """Um casco de voltas deitadas (o tronco, a saia, o elmo). linhas: (y, meia largura, frente, costas), de baixo para cima; n é o quanto a volta é
-    quadrada (2 = oval; dois números: a frente e as costas). Sabe onde fica a casca dele, para o que vai grudado nela."""
+    quadrada (2 = oval; dois números: a frente e as costas). quadra: até esta altura, a volta fica só tão quadrada quanto precisa para a quina
+    do tronco do boneco não aparecer (o ombro que a manga cobre pode ficar redondo). Sabe onde fica a casca dele, para o que vai grudado nela."""
 
-    def __init__(self, linhas, lados=18, n=2.6, pregas=None, sobe=None):
+    def __init__(self, linhas, lados=18, n=2.6, pregas=None, sobe=None, quadra=-9.0):
         self.linhas, self.lados, self.pregas, self.sobe = linhas, lados, pregas, sobe
-        self.nf, self.nb = n if isinstance(n, tuple) else (n, n)
+        ns = n if isinstance(n, tuple) else (n, n)
+        self.ns = [(y, *(quina(z, hx, e) if y < quadra else e for z, e in zip(zs, ns))) for y, hx, *zs in linhas]
 
     def corte(self, y):
-        ls = self.linhas
-        if y <= ls[0][0]:
-            return ls[0][1:]
-        for a, b in zip(ls, ls[1:]):
-            if a[0] <= y <= b[0]:
-                t = (y - a[0]) / max(b[0] - a[0], 1e-9)
-                return tuple(p + (q - p) * t for p, q in zip(a[1:], b[1:]))
-        return ls[-1][1:]
+        return entre(self.linhas, y)
+
+    def n(self, y):
+        """O quanto a volta da altura y é quadrada: (na frente, nas costas)."""
+        return entre(self.ns, y)
 
     def ponto(self, y, graus, fora=0.0):
         """O ponto da casca na altura y, a tantos graus da frente (positivo para +X), `fora` studs para fora."""
         hx, zf, zb = self.corte(y)
         s, c = math.sin(math.radians(graus)), -math.cos(math.radians(graus))
-        z, n = (zf, self.nf) if c < 0 else (zb, self.nb)
+        z, n = (zf, self.n(y)[0]) if c < 0 else (zb, self.n(y)[1])
         r = 1 / ((abs(s) / hx) ** n + (abs(c) / z) ** n) ** (1 / n) + fora
         return (r * s, y, r * c)
 
     def frente(self, x, y, fora=0.0):
         """O ponto da frente da casca em (x, y)."""
-        hx, zf, _ = self.corte(y)
-        return (x, y, -zf * max(0.0, 1 - (abs(x) / hx) ** self.nf) ** (1 / self.nf) - fora)
+        (hx, zf, _), n = self.corte(y), self.n(y)[0]
+        return (x, y, -zf * max(0.0, 1 - (abs(x) / hx) ** n) ** (1 / n) - fora)
 
     def costas(self, x, y, fora=0.0):
-        hx, _, zb = self.corte(y)
-        return (x, y, zb * max(0.0, 1 - (abs(x) / hx) ** self.nb) ** (1 / self.nb) + fora)
+        (hx, _, zb), n = self.corte(y), self.n(y)[1]
+        return (x, y, zb * max(0.0, 1 - (abs(x) / hx) ** n) ** (1 / n) + fora)
 
     def volta(self, linha, fora=0.0):
         y, hx, zf, zb = linha
@@ -146,7 +165,7 @@ class Casco:
             a = 2 * math.pi * i / self.lados
             c, s = math.cos(a), math.sin(a)
             p = 1.0 + (self.pregas(y) * math.cos(math.pi * i) if self.pregas else 0.0)
-            zz, n = (zf, self.nf) if s < 0 else (zb, self.nb)
+            zz, n = (zf, self.n(y)[0]) if s < 0 else (zb, self.n(y)[1])
             x = (hx + fora) * math.copysign(abs(c) ** (2 / n), c) * p
             z = (zz + fora) * math.copysign(abs(s) ** (2 / n), s) * p
             out.append((x, y + (self.sobe(y, x, z) if self.sobe else 0.0), z))
@@ -357,8 +376,8 @@ def bigode_ze():
     return finish(m)
 
 
-PANCA = Casco([(-0.72, 1.07, 0.84, 0.66), (-0.56, 1.12, 1.06, 0.7), (-0.28, 1.15, 1.2, 0.72), (0.06, 1.13, 1.1, 0.72), (0.4, 1.1, 0.82, 0.69), (0.72, 1.03, 0.62, 0.6),
-               (0.88, 0.7, 0.48, 0.48)], lados=16, n=(2.4, 3.2), sobe=lambda y, x, z: (0.13 if y < -0.6 else 0.05 if y < -0.4 else 0.0) * max(0.0, -z) * (1 - min(1.0, abs(x))))
+PANCA = Casco([(-0.72, 1.07, 0.84, 0.66), (-0.56, 1.12, 1.06, 0.7), (-0.28, 1.15, 1.2, 0.72), (0.06, 1.13, 1.1, 0.72), (0.4, 1.1, 0.82, 0.69), (0.74, 1.06, 0.62, 0.6),
+               (0.87, 0.88, 0.5, 0.5)], lados=16, n=(2.4, 3.2), quadra=0.9, sobe=lambda y, x, z: (0.13 if y < -0.6 else 0.05 if y < -0.4 else 0.0) * max(0.0, -z) * (1 - min(1.0, abs(x))))
 
 
 def barriga_ze():
@@ -376,8 +395,9 @@ def barriga_ze():
         for s in (-1, 1):  # o pano repuxado
             q.tube("Vista", CAMISA2, [PANCA.frente(s * 0.1, y, 0.01), PANCA.frente(s * 0.3, y + 0.03, 0.015), PANCA.frente(s * 0.46, y + 0.09, 0.0)], [0.022, 0.03, 0.01], segments=3, cap_rings=1)
     # a gola e a gravata, curta e virada para o lado
-    gola = [[(r * math.cos(2 * math.pi * i / 14), y - cai * max(0.0, -math.sin(2 * math.pi * i / 14)), 0.86 * r * math.sin(2 * math.pi * i / 14)) for i in range(14)]
-            for r, y, cai in ((0.52, 0.94, 0.0), (0.68, 0.92, 0.04), (0.78, 0.78, 0.14))]
+    volta = [(math.cos(math.pi * i / 8), math.sin(math.pi * i / 8)) for i in range(16)]
+    gola = [[(0.52 * c, 0.97, 0.45 * s) for c, s in volta], [(0.7 * c, 0.96, 0.6 * s) for c, s in volta],
+            [(0.82 * c, 0.9 - (0.17 if s < 0 else 0.08) * max(0.0, abs(s) - 0.71) / 0.29, 0.68 * s) for c, s in volta]]
     q.aberta("Gola", CAMISA2, shape_aneis, aneis=gola)
     tira = [(0.6, 0.07, 0.0), (0.4, 0.12, -0.02), (0.06, 0.17, -0.1), (-0.04, 0.14, -0.13), (-0.16, 0.02, -0.17)]
     q.aberta("Gravata", MARINHO, shape_pano, frente=[[PANCA.frente(x + w * u, y, 0.06) for u in (-1, 0, 1)] for y, w, x in tira], grossura=0.07)
@@ -482,7 +502,7 @@ def cabelo_neide():
 
 
 BLUSA = Casco([(-0.9, 1.0, 0.6, 0.58), (-0.6, 1.06, 0.76, 0.64), (-0.2, 1.1, 0.96, 0.7), (0.14, 1.1, 1.0, 0.7), (0.44, 1.08, 0.82, 0.66), (0.72, 1.0, 0.62, 0.58),
-               (0.88, 0.68, 0.46, 0.46)], lados=16, n=(2.5, 3.2))
+               (0.88, 0.68, 0.46, 0.46)], lados=16, n=(2.5, 3.2), quadra=0.6)
 
 
 def vestido_neide():
@@ -493,7 +513,7 @@ def vestido_neide():
     # a gola de renda deitada no vestido, de bico, e o broche
     volta = [20 * i - 90 for i in range(18)]
     gola = [[(0.5 * math.sin(math.radians(g)), 0.96, -0.42 * math.cos(math.radians(g))) for g in volta], [BLUSA.ponto(0.86, g, 0.07) for g in volta],
-            [BLUSA.ponto(0.56 + 0.12 * abs(math.sin(math.radians(g))) + 0.045 * (-1) ** i, g, 0.06) for i, g in enumerate(volta)]]
+            [BLUSA.ponto(0.56 + 0.12 * abs(math.sin(math.radians(g))) + 0.045 * (-1) ** i, g, 0.07) for i, g in enumerate(volta)]]
     q.aberta("Renda", RENDA, shape_aneis, aneis=gola)
     q.dome("Broche", GOLD, 0.14, 0.08, pos=(0, 0.55, -0.79), rot=(-60, 0, 0), scale=(1, 1, 1.2), segments=9, rings=1, **METAL)
     q.dome("Alca", MENTA, 0.09, 0.07, pos=(0, 0.57, -0.83), rot=(-60, 0, 0), scale=(1, 1, 1.2), segments=7, rings=1)
@@ -595,7 +615,7 @@ def chinelo_neide():
 PELE_TONHAO = C("C98A5E")
 TERNO, LAPELA, GRAVATA, ROSA = C("2E2D42"), C("55557C"), C("E0283C"), C("FF8FC0")
 TRONCO = Casco([(-0.88, 1.03, 0.6, 0.6), (-0.5, 1.08, 0.7, 0.66), (-0.1, 1.16, 0.88, 0.74), (0.3, 1.22, 0.98, 0.8), (0.56, 1.18, 0.86, 0.78), (0.76, 0.98, 0.64, 0.68),
-                (0.88, 0.62, 0.44, 0.54)], lados=18, n=2.8)
+                (0.88, 0.62, 0.44, 0.54)], lados=18, n=2.8, quadra=0.6)
 
 
 def terno_tonhao():
@@ -644,8 +664,9 @@ def manga_tonhao():
     """A manga do terno (nos dois braços): o ombro de armário, o muque e a barra."""
     m = Peca("MangaTonhao")
     q = Q(m)
-    manga = Casco([(-0.62, 0.53, 0.53, 0.53), (-0.5, 0.57, 0.57, 0.57), (-0.1, 0.63, 0.65, 0.63), (0.3, 0.72, 0.72, 0.7), (0.56, 0.68, 0.66, 0.66), (0.76, 0.5, 0.48, 0.48), (0.86, 0.24, 0.24, 0.24)],
-                  lados=14, n=3.0)
+    # a primeira volta dobra a barra para dentro: com o cotovelo dobrado, visto de baixo, a manga não fica vazada
+    manga = Casco([(-0.52, 0.43, 0.43, 0.43), (-0.62, 0.53, 0.53, 0.53), (-0.5, 0.57, 0.57, 0.57), (-0.1, 0.63, 0.65, 0.63), (0.3, 0.72, 0.72, 0.7),
+                   (0.56, 0.68, 0.66, 0.66), (0.76, 0.5, 0.48, 0.48), (0.86, 0.24, 0.24, 0.24)], lados=14, n=3.0)
     manga.desenha(q, "Terno", TERNO, tampa1=True)
     return finish(m)
 
