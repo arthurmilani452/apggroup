@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import abertura  # noqa: E402
@@ -28,9 +28,13 @@ mul, place, SIZES = abertura.mul, abertura.place, guardas.SIZES
 ICONS = os.path.join(abertura.AVENIDA, "art", "icons")
 SHAPES = {"Ball": 6, "Block": 1, "Cylinder": 2}
 STUDS = 2.5, 2.1  # o tamanho do desenho do prêmio, sozinho e quando são dois (GiftScene)
-# o que sai de cada uma no estudo: os desenhos que já existem no jogo (Config.Gifts tem os de verdade)
-PRIZES = {1: ["pecas"], 2: ["fumaca", "casca_banana"], 3: ["biscoito_ouro"], 4: ["pecas"], 5: ["pecas"], 6: ["casca_banana"], 7: ["biscoito_ouro"], 8: ["pecas"],
-          9: ["pecas", "decod_comum"], 10: ["pecas"], 11: ["pecas"], 12: ["decod_raro", "biscoito_ouro"]}
+# o que sai de cada uma no estudo: o desenho e a quantidade (Config.Gifts tem os de verdade; o dinheiro muda com a casa de cada um)
+PRIZES = {1: [("malote", "$900")], 2: [("fumaca", ""), ("casca_banana", "")], 3: [("biscoito_ouro", "")], 4: [("malote", "$1.200")], 5: [("malote", "$1.500")],
+          6: [("casca_banana", "x2")], 7: [("biscoito_ouro", "")], 8: [("malote", "$1.800")], 9: [("pecas", "+10"), ("decod_comum", "")], 10: [("malote", "$2.400")],
+          11: [("malote", "$3.000")], 12: [("biscoito_ouro", "x2"), ("decod_raro", "")]}
+SONS = os.path.join(abertura.AVENIDA, "art", "sons", "entrega")
+AWAY = place(0, 4000, 0)
+SHADE = 50  # a sombra: até tantos studs do pacote
 SPOT = (2, 8, 0, 19, -30)  # a base da prévia, e o lugar e o giro no quintal dela
 
 
@@ -42,8 +46,8 @@ def spot_of(data, opts):
 
 
 def clip_of(t, beats):
-    """O que o corpo da pessoa faz: o pulinho da batida, o passo para trás do estouro (GiftClips) e o soco no ar na hora de receber, como o GiftScene."""
-    for name, start, seconds in (("GiftStart", beats["Thud"], 0.55), ("GiftBack", beats["Burst"], 1.35), ("CheerPunch", beats["Catch"], 1)):
+    """O que o corpo da pessoa faz, como no GiftScene: olha o pombo chegar, o pulinho da batida, o passo para trás do estouro (GiftClips) e o soco no ar na hora de receber."""
+    for name, start, seconds in (("GiftSee", 0.1, 1.5), ("GiftStart", beats["Thud"], 0.55), ("GiftBack", beats["Burst"], 1.35), ("CheerPunch", beats["Catch"], 1)):
         if start <= t < start + seconds:
             return dict(base=cenas.STAND, clip=name, t=t - start, seconds=seconds, soft=True)
     return dict(base=cenas.STAND)
@@ -51,8 +55,12 @@ def clip_of(t, beats):
 
 def frame(at, row, pose, puffs, t):
     pack, models, parts = row["pack"], [], []
-    moves = {k: v if v else place(0, 4000, 0) for k, v in pack["moves"].items()}
-    models.append(dict(name=pack["name"], at=mul(at, pack["at"]), scale=pack["scale"], moves=moves, colors={}, alphas={}))
+    moves = {k: v if v else AWAY for k, v in pack["moves"].items()}
+    body = dict(name=pack["name"], at=mul(at, pack["at"]), scale=pack["scale"], colors={}, alphas={})
+    if pack["loose"] < 1 and pack["moves"].get("Corda"):  # a corda arrebentou e vai sumindo: outra cópia do modelo, só com ela, meio transparente
+        models += [dict(body, moves=dict(moves, Corda=AWAY)), dict(body, moves=dict(dict.fromkeys(("Corpo", "Tampa", "Tampa2", "Dentro"), AWAY), Corda=moves["Corda"]), alpha=pack["loose"])]
+    else:
+        models.append(dict(body, moves=moves))
     if row.get("bird"):
         models.append(dict(name="PomboCorreio", at=mul(at, row["bird"]["at"]), scale=1, moves=row["bird"]["moves"], colors={}, alphas={}))
     if row.get("rope"):
@@ -76,7 +84,8 @@ def frame(at, row, pose, puffs, t):
         p = mul(at, place(*g["at"]))[:3]
         clouds.append(dict(at=p, size=0.6 * g["size"], color="FFE6A0", alpha=0.3 * g["alpha"], glow=True))  # (no jogo, a luz estoura no brilho da tela)
         lights.append([*p, 0xFFD98A, 11, 0.8 * g["alpha"]])
-    return dict(models=models, parts=parts, cam=cam, puffs=clouds, lights=lights or [[*at[:3], 0xFFD98A, 12, 0]], tris=mala.shafts(row["rays"], at, cam[:3]))
+    light = dict(pos=cam[:3], target=mul(at, place(0, 1, 0))[:3], zone=0, sombra=SHADE)  # sempre a mesma caixa, em volta do pacote: a sombra nasce nele e não treme
+    return dict(models=models, parts=parts, cam=cam, puffs=clouds, lights=lights or [[*at[:3], 0xFFD98A, 12, 0]], tris=mala.shafts(row["rays"], at, cam[:3]), luz=light)
 
 
 def icon_of(name, opts):
@@ -104,12 +113,15 @@ def paste(path, at, row, icons, opts):
     k = im.height / 2 / math.tan(math.radians(cam[6] / 2)) / deep
     x, y = im.width / 2 + k * sum(d[i] * r[i] for i in range(3)), im.height / 2 - k * sum(d[i] * u[i] for i in range(3))
     size = STUDS[min(len(icons), 2) - 1] * row["prize"]["scale"] * k
-    for i, name in enumerate(icons):
-        icon = icon_of(name, opts)
-        w, h = max(1, round(size * row["prize"]["wide"])), max(1, round(size))
-        icon = icon.resize((w, h), Image.LANCZOS)
+    over = Image.new("RGBA", im.size)
+    for i, (name, amount) in enumerate(icons):
         cx = x + (i - (len(icons) - 1) / 2) * size * 1.02
-        im.alpha_composite(icon, (max(0, round(cx - w / 2)), max(0, round(y - h / 2)))) if 0 <= cx - w / 2 < im.width - w and 0 <= y - h / 2 < im.height - h else None
+        icon = icon_of(name, opts).resize((max(1, round(size * row["prize"]["wide"])), max(1, round(size))), Image.LANCZOS)
+        over.paste(icon, (round(cx - icon.width / 2), round(y - icon.height / 2)), icon)
+        if amount and size > 20:
+            font = ImageFont.truetype(abertura.FONT, round(size * 0.44))
+            ImageDraw.Draw(over).text((cx, y + size * 0.61), amount, fill="#FFD63D" if i == 0 else "white", stroke_width=max(1, round(size * 0.035)), stroke_fill="#2A1220", font=font, anchor="mm")
+    im.alpha_composite(over)
     im.convert("RGB").save(path)
 
 
@@ -143,6 +155,30 @@ def strip(data, out, opts):
             guardas.sheet(files, int(opts.get("colunas", 4)), os.path.join(out, "tira_%02d.jpg" % n))
 
 
+def sounds(n, b):
+    """(segundo, som, volume, velocidade): a pauta do GiftScene."""
+    late = 0.66 if n == 12 else 0
+    return [(0.04, "asas", 0.8, 1), (0.56, "pombo", 0.8, 1.18), (b["Drop"] + 0.02, "asas", 0.5, 1.4), (b["Thud"], "tampa", 1, 0.62), (b["Salute"] + 0.06, "pombo", 1, 0.92),
+            (b["Burst"], "tampa", 1, 1), (b["Burst"] + late + 0.05, "pombo", 1, 1.45), (b["Prize"], "premio", 1, 1), (b["Pass"] + 0.1, "asas", 0.35, 1.15)]
+
+
+def film(data, out, opts):
+    fps = int(opts.get("fps", 30))
+    for n in [int(v) for v in opts.get("n", "12,3,8").split(",")]:
+        with tempfile.TemporaryDirectory() as folder:
+            files, beats = make(data, n, [i / fps for i in range(round(float(opts.get("ate", 5)) * fps))], dict(opts, tamanho=opts.get("tamanho", "1280x720")), folder)
+            args, chain, cues = [], [], sounds(n, beats)
+            for i, (t, name, volume, speed) in enumerate(cues):
+                args += ["-i", os.path.join(SONS, name + ".ogg")]
+                chain.append("[%d:a]aformat=channel_layouts=mono,asetrate=%d,aresample=48000,volume=%.2f,adelay=%d[a%d]" % (i + 1, 44100 * speed, 0.8 * volume, t * 1000, i))
+            chain.append("".join("[a%d]" % i for i in range(len(cues))) + "amix=inputs=%d:normalize=0,alimiter=limit=0.8:level=disabled,apad[a]" % len(cues))
+            path = os.path.join(out, "entrega_%02d%s.mp4" % (n, "" if opts.get("lado", "1") == "1" else "_lado%s" % opts["lado"]))
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(os.path.dirname(files[0]), "q%04d." + files[0].rsplit(".", 1)[1]), *args,
+                            "-filter_complex", ";".join(chain), "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "160k",
+                            "-movflags", "+faststart", "-t", "%.3f" % (len(files) / fps), path], check=True)
+            print(path, flush=True)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opts = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
@@ -150,7 +186,7 @@ def main():
         data = json.load(f)
     out = os.path.abspath(args[1])
     os.makedirs(out, exist_ok=True)
-    dict(tira=strip)[args[2]](data, out, opts)
+    dict(tira=strip, filme=film)[args[2]](data, out, opts)
 
 
 if __name__ == "__main__":

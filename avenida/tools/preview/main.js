@@ -1702,14 +1702,14 @@ function setLighting(v) {
 
 	// sombra: caixa em volta do que a câmera vê
 	const fwd = v.target.clone().sub(v.pos).setY(0).normalize();
-	const center = v.aerial ? v.target.clone() : v.pos.clone().addScaledVector(fwd, 120).setY(0);
-	const half = v.aerial ? 900 : 190;
+	const center = v.aerial || v.close ? v.target.clone() : v.pos.clone().addScaledVector(fwd, 120).setY(0);
+	const half = v.aerial ? 900 : v.close ?? 190; // close (um filme de perto): uma caixa pequena em volta do alvo, e a sombra nasce na pata, não a um palmo dela
 	sun.target.position.copy(center);
 	sun.position.copy(center).addScaledVector(sunUp, 2000);
 	const sc = sun.shadow.camera;
-	Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, near: 10, far: 4500 });
+	Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, near: v.close ? 2000 - 2 * half : 10, far: v.close ? 2000 + 2 * half : 4500 });
 	sc.updateProjectionMatrix();
-	sun.shadow.normalBias = v.aerial ? 0.6 : 0.15;
+	sun.shadow.normalBias = v.aerial ? 0.6 : v.close ? 0.03 : 0.15;
 
 	// névoa (Atmosphere.Density, vezes o Fog da zona)
 	const density = (atm.Density ?? 0.32) * 0.0034 * (zone?.Fog ?? 1);
@@ -1898,6 +1898,12 @@ window.film = async () => {
 	const templates = new Map();
 	for (const f of film.frames) for (const m of f.models) if (!templates.has(m.name)) templates.set(m.name, await loadModel(m.name));
 	film.templates = templates;
+	film.neon = data.luz?.neon ?? 1.5; // a força do Neon do filme: 1 = a cor de verdade, sem lavar (o bicho que é quase todo aceso)
+	const lit = new Set();
+	for (const tpl of templates.values()) {
+		if (tpl && film.neon !== 1.5) tpl.traverse((o) => o.isMesh && o.material.userData.neon && lit.add(o.material));
+	}
+	for (const m of lit) m.color.multiplyScalar(film.neon / 1.5);
 	if (ACTORS) { // o mapa some; fica só a sombra dos atores no chão (data.chao = a altura dele). O fundo é outra foto, colada por quem pediu
 		for (const o of scene.children) if (!o.isLight && o !== film.group) o.visible = false;
 		scene.background = null;
@@ -1917,7 +1923,7 @@ function filmMaterial(mat, alpha, color) {
 	if (!film.mats.has(key)) {
 		const m = material(mat, alpha);
 		m.color.setHex(color, THREE.SRGBColorSpace);
-		if (mat === 'Neon') m.color.multiplyScalar(1.5);
+		if (mat === 'Neon') m.color.multiplyScalar(film.neon);
 		film.mats.set(key, m);
 	}
 	return film.mats.get(key);
@@ -2054,8 +2060,8 @@ window.frame = (i) => {
 	const L = f.luz || film.light;
 	if (film.lit !== L) { // a luz é uma só no filme todo: não pisca quando a câmera corta (uma série de fotos traz uma luz por quadro: luz)
 		film.lit = L;
-		setLighting({ pos: new THREE.Vector3(...L.pos), target: new THREE.Vector3(...L.target), zone: L.zone });
-		bloom.strength *= 0.55; // de perto, a tela acesa do caixa ocuparia a foto toda com o brilho
+		setLighting({ pos: new THREE.Vector3(...L.pos), target: new THREE.Vector3(...L.target), zone: L.zone, close: L.sombra });
+		bloom.strength *= 0.55 * (L.brilho ?? 1); // de perto, a tela acesa do caixa ocuparia a foto toda com o brilho (luz.brilho: menos ainda, quando o Neon é o bicho)
 		film.day = [sun.intensity, hemi.intensity, scene.environmentIntensity];
 	}
 	const dark = 1 - (f.escuro || 0); // a cena que apaga o lugar (mala.py): o sol e a luz do ambiente mais fracos neste quadro
