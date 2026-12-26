@@ -451,3 +451,41 @@ def test_what_the_owner_holds(who):
     assert name in NA_MAO and re.search(r'Limb = "Hand[RL]"', hold) and len(numbers(hold, "At")) == len(numbers(hold, "Turn")) == 3
     lo, hi = box(points(build(name, CASA)))
     assert all(-1.6 <= a <= 0.3 and -0.3 <= b <= 1.7 for a, b in zip(lo, hi)), (lo, hi)
+
+
+# ------------------------------------------------------------------------------------------------------------------------- as figurinhas
+
+
+ICONES = ("rival_1", "rival_2", "rival_3", "rival_casa", "rival_saco", "rival_tonto")
+
+
+@pytest.mark.parametrize("name", ICONES)
+def test_icons(name):
+    """512 x 512, fundo transparente, o desenho inteiro dentro do quadro e grande, e o nome esperando a ID no AssetIds."""
+    from PIL import Image
+
+    with Image.open(os.path.join(HERE, "..", "art", "icons", name + ".png")) as im:
+        assert (im.size, im.mode) == ((512, 512), "RGBA")
+        alpha = im.getchannel("A")
+        assert all(alpha.getpixel(at) == 0 for at in ((0, 0), (511, 0), (0, 511), (511, 511)))
+        x0, y0, x1, y1 = alpha.getbbox()
+        assert x0 > 0 and y0 > 0 and x1 < 512 and y1 < 512 and max(x1 - x0, y1 - y0) >= 440, (x0, y0, x1, y1)
+        colors = im.convert("RGB").resize((64, 64)).getcolors(4096)
+        assert len(colors) > 200, "um desenho de verdade, não uma mancha"
+    with open(os.path.join(SHARED, "AssetIds.luau"), encoding="utf-8") as f:
+        assert re.search(rf'^\t{name} = "(rbxassetid://\d+)?",$', f.read(), re.M), f"{name} falta no AssetIds"
+
+
+def test_the_icons_wear_the_same_clothes():
+    """O busto da figurinha veste as peças e as cores da ficha: mudou uma, muda a outra."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, os.path.join(HERE, "..", "art"))
+    import icones_rivais
+
+    for who in PESSOAS:
+        colors = {k: tuple(int(v) for v in c.split(",")) for k, c in re.findall(r"(\w+) = \{ ([\d, ]+) \}", re.search(r"Colors = \{(.*?)\} \},", ficha()[who]).group(1) + "}")}
+        wear = roupa(who)
+        assert icones_rivais.ROUPA[who]["Head"] == ("Cabeca", colors["Skin"])
+        for spot in ("Torso", "Arm", "Fore", "Hand"):
+            piece, color = wear[spot][:2]
+            assert icones_rivais.ROUPA[who][spot] == (piece, colors[color]), (who, spot)

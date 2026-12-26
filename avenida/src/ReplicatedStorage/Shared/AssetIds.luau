@@ -442,6 +442,13 @@ local AssetIds: { [string]: string } = {
 	xadrez_nobre = "rbxassetid://70597137355933",
 	xadrez_praia = "rbxassetid://114728677761757",
 	xadrez_vulcao = "rbxassetid://113357843953747",
+	-- os três ladrões rivais (art/icones_rivais.py): o rosto de cada um, o saco e a tontura em cima deles, e o aviso de ladrão na casa
+	rival_1 = "",
+	rival_2 = "",
+	rival_3 = "",
+	rival_casa = "",
+	rival_saco = "",
+	rival_tonto = "",
 }
 
 return AssetIds
