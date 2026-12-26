@@ -5423,7 +5423,7 @@ Config.HomeGuards = {
 		-- Half = meia casinha, que ele contorna
 		Kennel = {
 			X = 21, Z = 21, Yaw = 113, Rest = 5.2, Half = 3.1,
-			Body = { 5, 4.2, 5.2 }, -- a caixa que segura quem anda (largura, altura, fundo)
+			Body = { 4.9, 4.2, 4.6 }, -- a caixa que segura quem anda (largura, altura, fundo)
 			Plate = { 2.5, 0.72 }, PlateOut = 0.14, Ink = { 74, 44, 26 }, -- o nome na tábua: o tamanho, a que distância do meio dela e a cor da letra
 		},
 		-- Kind = o modelo (Cao<Kind>); Speed em studs/s (a pessoa anda a 24 no começo e a 72 no fim da esteira)

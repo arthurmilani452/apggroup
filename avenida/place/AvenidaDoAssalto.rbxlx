@@ -6740,12 +6740,13 @@ Config.Guards = {
 	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 31.5 },
 	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 34.5 },
 	-- os da casa do jogador (Config.HomeGuards.Guard), um por nível. By = quem derruba (a pessoa voa para a rua: Game/HomeGuards); Down = quanto fica
-	-- tonto (s); Sight = de quão longe ele repara em quem entrou (o Seu Zé cochila); Wake = o susto antes de correr (s); Still = não passeia: fica no posto
-	CasaZe = { Health = 32, Damage = 20, Cooldown = 1.2, Speed = 17, By = "house", Down = 28, Sight = 15, Wake = 1.1, Still = true },
-	CasaNeide = { Health = 60, Damage = 25, Cooldown = 1.2, Speed = 20, By = "house", Down = 28, Sight = 24, Wake = 0.8, Still = true },
-	CasaTonhao = { Health = 88, Damage = 30, Cooldown = 1.2, Speed = 23, By = "house", Down = 28, Sight = 30, Wake = 0.7, Still = true },
-	CasaTrovao = { Health = 160, Damage = 34, Cooldown = 1.2, Speed = 27, By = "house", Down = 28, Sight = 36, Wake = 0.6, Still = true },
-	CasaCavaleiro = { Health = 200, Damage = 40, Cooldown = 1.2, Speed = 31, By = "house", Down = 28, Sight = 44, Wake = 0.5, Still = true },
+	-- tonto (s); Sight = de quão longe ele repara em quem entrou (o Seu Zé cochila); Wake = o susto antes de correr (s); Still = não passeia: fica no posto;
+	-- Gloat = quanto ele fica por cima de quem derrubou, olhando, antes de voltar (s)
+	CasaZe = { Health = 32, Damage = 20, Cooldown = 1.2, Speed = 17, By = "house", Down = 28, Sight = 15, Wake = 1.1, Still = true, Gloat = 1.2 },
+	CasaNeide = { Health = 60, Damage = 25, Cooldown = 1.2, Speed = 20, By = "house", Down = 28, Sight = 24, Wake = 0.8, Still = true, Gloat = 1.2 },
+	CasaTonhao = { Health = 88, Damage = 30, Cooldown = 1.2, Speed = 23, By = "house", Down = 28, Sight = 30, Wake = 0.7, Still = true, Gloat = 1.2 },
+	CasaTrovao = { Health = 160, Damage = 34, Cooldown = 1.2, Speed = 27, By = "house", Down = 28, Sight = 36, Wake = 0.6, Still = true, Gloat = 1.2 },
+	CasaCavaleiro = { Health = 200, Damage = 40, Cooldown = 1.2, Speed = 31, By = "house", Down = 28, Sight = 44, Wake = 0.5, Still = true, Gloat = 1.2 },
 }
 Config.GuardAI = {
 	ChaseRadius = 40,
@@ -7651,6 +7652,8 @@ Config.Sounds = {
 	-- golpes.py --ligar põe aqui os som_golpe_<nome> do Shared/AssetIds
 	Whistle = "rbxassetid://121851081977979", Heart = "rbxassetid://107852325422895", -- a polícia: o apito do bote e o coração de quem é perseguido (golpes/apito.ogg e golpes/coracao.ogg)
 	Smoke = "rbxassetid://75625815989293", Slip = "rbxassetid://126886877050168", Skate = "rbxassetid://82720858566083", HideIn = "rbxassetid://119808900733963", SewerIn = "rbxassetid://85499368946093", Escaped = "rbxassetid://138707115717794",
+	-- os guardas da casa (latido, rosnado, mordida... de art/sons/golpes): vazias até os sons subirem
+	DogBark = "", DogGrowl = "", DogBite = "", DogWhine = "", DogPant = "", DogBox = "", DogKnock = "", DogOpen = "", TossFly = "", TossDust = "",
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
 	Letter = "rbxassetid://90883554771419", Flight = "rbxassetid://78638503329204", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",
@@ -11447,7 +11450,7 @@ Config.HomeGuards = {
 		-- Half = meia casinha, que ele contorna
 		Kennel = {
 			X = 21, Z = 21, Yaw = 113, Rest = 5.2, Half = 3.1,
-			Body = { 5, 4.2, 5.2 }, -- a caixa que segura quem anda (largura, altura, fundo)
+			Body = { 4.9, 4.2, 4.6 }, -- a caixa que segura quem anda (largura, altura, fundo)
 			Plate = { 2.5, 0.72 }, PlateOut = 0.14, Ink = { 74, 44, 26 }, -- o nome na tábua: o tamanho, a que distância do meio dela e a cor da letra
 		},
 		-- Kind = o modelo (Cao<Kind>); Speed em studs/s (a pessoa anda a 24 no começo e a 72 no fim da esteira)
@@ -20901,6 +20904,10 @@ local function ramp(t: number, a: number, b: number): number
 end
 
 -- sobe de a até b, fica, e desce de c até d
+local function smooth(u: number): number
+	return u * u * (3 - 2 * u)
+end
+
 local function hill(t: number, a: number, b: number, c: number, d: number): number
 	return ramp(t, a, b) * (1 - ramp(t, c, d))
 end
@@ -21010,8 +21017,28 @@ function KeeperActs.Wake(kind: string, t: number): (Pose, number)
 	return pose, 1 - ramp(t, 0.4, KeeperActs.WakeTime)
 end
 
+-- Derrubou alguém: fica por cima, olhando para quem caiu, até a hora de jogar para fora (os primeiros instantes são do golpe). Cada um do seu jeito:
+-- o Seu Zé acorda de vez e joga a lanterna na cara, a Dona Neide bate o chinelo na mão, o Tonhão estala o pescoço
+local LOOM: { [string]: { number } } = { -- { de que instante do Idle, quanto a cabeça abaixa, quanto o corpo abaixa }
+	CasaZe = { 0, 16, -8 }, CasaNeide = { 0.42, -16, -10 }, CasaTonhao = { 4.3, -16, -6 }, CasaTrovao = { 0, -16, -4 }, CasaCavaleiro = { 0, -18, -6 },
+}
+
+function KeeperActs.Loom(kind: string, t: number): (Pose, number)
+	local row = LOOM[kind] or LOOM.CasaTonhao
+	local pose = (idles[kind] or idles.CasaTonhao)(row[1] + math.min(t, 1.3) * (if kind == "CasaTrovao" then 0.55 else 1)) -- sem o soco no ar
+	pose.Neck[1] += row[2]
+	pose.Waist[1] += row[3]
+	if kind == "CasaZe" then
+		local up = smooth(ramp(t, 0.3, 0.55))
+		pose.RightShoulder = { 10 + 34 * up, 0, 4 + 8 * up }
+		pose.RightElbow = { 12 + 26 * up, 0, 0 }
+		pose.RightWrist = { -34 * up, 0, 0 }
+	end
+	return pose, smooth(ramp(t, 0.28, 0.5))
+end
+
 function KeeperActs.Dust(t: number): Pose
-	local rub, bye, cross = hill(t, 0, 0.14, 0.72, 0.9), hill(t, 0.74, 0.92, 1.3, 1.5), ramp(t, 1.36, 1.66)
+	local rub, bye, cross = hill(t, 0, 0.1, 0.42, 0.56), hill(t, 0.44, 0.62, 1.2, 1.4), ramp(t, 1.26, 1.56)
 	local s, flap = math.sin(t * 24) * rub, math.sin(t * 21) * bye
 	local down: Arm = { 4, 0, 6, 10 }
 	local right = mix(mix(mix(down, { 19 + 11 * s, 57, -18, 88 }, rub), { 81, 30, 27 + 13 * flap, 94 }, bye), { 61, 27, -62, 31 }, cross)
@@ -40940,7 +40967,7 @@ return TomorrowRules
 	  • TossActs.Inside(t, caiu, guarda, altura) -> (olho, alvo, lente)      pontos no mundo
 	  • TossActs.Body(t) -> (CFrame da cintura, { junta = { x, y, z } em graus }, peso)     peso 1 = a cena manda; cai para 0 quando ela fica no chão
 	  • TossActs.Cam(t) -> (olho, alvo, lente)
-	  • TossActs.Beats = as horas da porta, da pancada no chão, do quique e da porta batendo; TossActs.Length
+	  • TossActs.Beats = as horas da porta, da pancada no chão, do quique, do segurança limpando as mãos e da porta batendo; TossActs.Length
 ]]
 
 local Config = require(script.Parent.Config)
@@ -40950,7 +40977,7 @@ local TossActs = {}
 local T = Config.HomeGuards.Toss
 local HIT = T.Fly * 0.8 -- a primeira batida no chão; daí até T.Fly, o quique
 
-TossActs.Beats = { Out = 0.1, Hit = HIT, Rest = T.Fly, Dust = T.Fly + 0.15, Slam = T.Fly + 0.75 }
+TossActs.Beats = { Out = 0.1, Hit = HIT, Rest = T.Fly, Dust = HIT - 0.05, Slam = T.Fly + 0.75 }
 TossActs.Length = T.Fly + 1.05
 TossActs.Door = { 0, 4.1, -1.2 } -- de onde ela sai: o meio da porta da rua
 
@@ -40972,7 +40999,7 @@ local function spot(t: number): Vector3
 		return Vector3.new(door[1] + (x - door[1]) * u, door[2] + (1.1 - door[2]) * u + 4 * T.High * g * (1 - g), door[3] + (z - 2.4 - door[3]) * u)
 	end
 	local u = ramp(t, HIT, T.Fly)
-	return Vector3.new(x, 1.1 + 4 * 1.9 * u * (1 - u), z - 2.4 + 2.4 * u)
+	return Vector3.new(x, 1.1 - 0.35 * u + 4 * 1.9 * u * (1 - u), z - 2.4 + 2.4 * u) -- termina com as costas no chão
 end
 
 -- no chão, de barriga para cima: braços e pernas abertos
@@ -40998,6 +41025,13 @@ function TossActs.Body(t: number): (CFrame, { [string]: { number } }, number)
 			v[i] = v[i] * loose + FLAT[joint][i] * (1 - loose)
 		end
 	end
+	-- a perna que ficou no ar cai por último, com um quique; o peito sobe e desce e a cabeça tomba
+	local fall, still = ramp(t, T.Fly + 0.3, T.Fly + 0.44) ^ 2, 1 - loose
+	local kick = 7 * math.sin(math.pi * ramp(t, T.Fly + 0.44, T.Fly + 0.58))
+	pose.LeftHip[1] -= 30 * fall * still - kick
+	pose.LeftKnee[1] += 56 * fall * still
+	pose.Waist[1] += 2.5 * math.sin((t - T.Fly) * 7) * still
+	pose.Neck[2] -= 34 * smooth(ramp(t, T.Fly + 0.2, T.Fly + 0.7))
 	return CFrame.new(at) * turn, pose, 1 - smooth(ramp(t, T.Fly + 0.55, TossActs.Length - 0.05))
 end
 
@@ -41007,8 +41041,8 @@ function TossActs.Inside(t: number, fallen: Vector3, guard: Vector3, tall: numbe
 	way = if way.Magnitude > 0.5 then way.Unit else Vector3.new(0, 0, 1)
 	local side = Vector3.new(-way.Z, 0, way.X)
 	local u = smooth(ramp(t, 0, T.At))
-	local eye = Vector3.new(guard.X, guard.Y, guard.Z) + way * (7.4 - 2 * u) + side * (2.4 - 0.9 * u) + Vector3.new(0, 1 + 0.2 * u, 0)
-	return eye, guard + Vector3.new(0, tall * (0.66 + 0.1 * u), 0), 62 - 8 * u
+	local eye = Vector3.new(guard.X, guard.Y, guard.Z) + way * (7.4 - 2 * u) + side * (2.4 - 0.9 * u) + Vector3.new(0, 1.75 + 0.1 * u, 0)
+	return eye, guard + Vector3.new(0, tall * (0.6 + 0.12 * u), 0), 62 - 8 * u
 end
 
 function TossActs.Cam(t: number): (Vector3, Vector3, number)
@@ -55487,7 +55521,8 @@ return GuardBody
 	  dela) e aonde vai, empurra (ShopDoors.PushFor abre) e fica parado pelo tempo devolvido. Sem o ShopDoors no
 	  Registry, nada muda.
 	- Contratado (Guards.Hire, os da casa de cada um: Game/HomeGuards): só vai atrás de quem a lista dele diz. Com Sight ele só nota quem chega a essa
-	  distância e leva Wake segundos de susto (atributo Awake); com Still não passeia, espera no posto olhando a porta; By diz ao Combat quem bateu.
+	  distância e leva Wake segundos de susto (atributo Awake); com Still não passeia, espera no posto olhando a porta; By diz ao Combat quem bateu;
+	  derrubou alguém, fica Gloat segundos por cima, olhando (atributo Gloat), antes de voltar.
 	Violência Leve: o Humanoid do segurança nunca morre.
 ]]
 
@@ -55533,6 +55568,7 @@ type Guard = {
 	pushUntil: number, -- empurrando a porta da frente da loja (Task 19): parado até aqui
 	awake: number?, -- (Sight) quando notou alguém; nil = ainda não notou ninguém
 	sawAt: number, -- (Sight) a última vez que teve um alvo
+	gloat: number?, -- (Gloat) por cima de quem derrubou até aqui
 	anim: GuardBody.Anim?, -- Idle/Walk/Run no Animator (nil no corpo de blocos)
 }
 
@@ -55730,6 +55766,8 @@ local function knockGuard(guard: Guard)
 	guard.slipUntil = nil
 	guard.attacker = nil
 	guard.waypoints = nil
+	guard.gloat = nil
+	guard.model:SetAttribute("Gloat", nil)
 	guard.downUntil = now + (if guard.extra then Config.GuardAI.ExtraDownDelay else Config.Guards[guard.kind].Down or Config.GuardAI.DownTime)
 	guard.model:SetAttribute("Knocked", true)
 	guard.model:SetAttribute("Chasing", false)
@@ -55989,6 +56027,14 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 		guard.lastPos = guard.root.Position
 		guard.lastMoveAt = now
 	end
+	if guard.gloat then
+		if now < guard.gloat then
+			guard.humanoid:MoveTo(guard.root.Position)
+			return
+		end
+		guard.gloat = nil
+		guard.model:SetAttribute("Gloat", nil)
+	end
 	local alarm = alarms[guard.shopId] == true
 	if guard.extra and not alarm then
 		removeGuard(guard) -- reforço some quando o alarme acaba
@@ -56057,6 +56103,11 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 				local combat = Registry.Combat
 				if combat and combat.DamagePlayer(target, def.Damage, nil, def.By or "guard") then
 					effect("Hit_Guard", targetRoot.Position, if def.By then { by = guard.model, on = target.Character } else nil)
+					if def.Gloat and target.Character and target.Character:GetAttribute("Knocked") == true then -- derrubou: fica por cima, olhando
+						guard.gloat = now + def.Gloat
+						guard.model:SetAttribute("Gloat", true)
+						root.CFrame = CFrame.lookAt(root.Position, Vector3.new(targetRoot.Position.X, root.Position.Y, targetRoot.Position.Z))
+					end
 				end
 			end
 		else
@@ -99984,7 +100035,7 @@ local player = Players.LocalPlayer
 local G = Config.HomeGuards.Guard
 local HomeKeeper = {}
 
-type Keeper = { Model: Model, Kind: string, Head: BasePart, T0: number, Loop: number, Said: number, Woke: number?, Posed: boolean }
+type Keeper = { Model: Model, Kind: string, Head: BasePart, T0: number, Loop: number, Said: number, Woke: number?, Gloat: number?, Posed: boolean }
 
 local keeper: Keeper? = nil
 local turn = 0 -- qual golpe vem agora (cada arma tem mais de um)
@@ -100008,7 +100059,7 @@ local function find(index: number): Keeper?
 		if model:GetAttribute("HomeGuard") == index and model:IsA("Model") then
 			local head, kind = model:FindFirstChild("Head"), model:GetAttribute("Kind")
 			if head and head:IsA("BasePart") and type(kind) == "string" then
-				return { Model = model, Kind = kind, Head = head, T0 = os.clock(), Loop = 0, Said = 0, Woke = nil, Posed = false }
+				return { Model = model, Kind = kind, Head = head, T0 = os.clock(), Loop = 0, Said = 0, Woke = nil, Gloat = nil, Posed = false }
 			end
 		end
 	end
@@ -100055,6 +100106,12 @@ function HomeKeeper.Step()
 		pose(k, nil, 0)
 		return
 	end
+	if k.Model:GetAttribute("Gloat") == true then -- acabou de derrubar alguém
+		k.Gloat = k.Gloat or now
+		pose(k, KeeperActs.Loom(k.Kind, now - (k.Gloat :: number)))
+		return
+	end
+	k.Gloat = nil
 	if k.Model:GetAttribute("Awake") == true then
 		if not k.Woke then
 			k.Woke = now
@@ -101037,9 +101094,9 @@ local CUES: { { any } } = {
 	{ 0, "Throw", 0.8, 0.62 },
 	{ 0.02, "Hit_TacoMadeira", 0.5, 0.55, "Out", "door" },
 	{ 0.12, "TossFly", 0.55, 1 },
+	{ BEATS.Dust, "TossDust", 0.5, 1, nil, "door" },
 	{ BEATS.Hit, "Hit_TacoMadeira", 0.75, 0.7, "Hit" },
 	{ BEATS.Rest, "Boing", 0.35, 0.8, "Rest" },
-	{ BEATS.Dust + 0.05, "TossDust", 0.5, 1, nil, "door" },
 	{ BEATS.Slam, "Hit_TacoMadeira", 0.45, 0.45, nil, "door" },
 }
 
@@ -101107,9 +101164,9 @@ local function step(flight: Flight, now: number): boolean
 	end
 	local keeper = flight.Guard
 	if keeper then
-		-- vem do escuro até a soleira, limpa as mãos, dá tchau e volta
-		local come = math.clamp((t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((t - BEATS.Slam + 0.3) / 0.3, 0, 1))
-		keeper.Place(flight.Frame * CFrame.new(0, Config.HomeGuards.Toss.Floor, -4.6 + 3.4 * come) * CFrame.Angles(0, math.pi, 0), SceneKit.Rad(KeeperActs.Dust(math.max(0, t - 0.5))))
+		-- vem do escuro até a soleira, limpa as mãos quando a pessoa bate no chão, e entra dando tchau enquanto a porta fecha
+		local come = math.clamp((t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((t - BEATS.Slam + 0.52) / 0.28, 0, 1))
+		keeper.Place(flight.Frame * CFrame.new(0, Config.HomeGuards.Toss.Floor, -4.6 + 3.4 * come) * CFrame.Angles(0, math.pi, 0), SceneKit.Rad(KeeperActs.Dust(math.max(0, t - BEATS.Dust))))
 	end
 	return true
 end

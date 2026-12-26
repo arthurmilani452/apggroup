@@ -308,7 +308,7 @@ def scene(data, out, opts, folder, levels):
     for i, (t, name, volume, speed) in enumerate(cues):
         args += ["-i", os.path.join(sons, name + ".ogg")]
         chain.append("[%d:a]aformat=channel_layouts=mono,asetrate=%d,aresample=48000,volume=%.2f,adelay=%d[a%d]" % (i + 1, 44100 * speed, volume, t * 1000, i))
-    chain.append("".join("[a%d]" % i for i in range(len(cues))) + "amix=inputs=%d:normalize=0,volume=7dB,alimiter=limit=0.7[a]" % len(cues))
+    chain.append("".join("[a%d]" % i for i in range(len(cues))) + "amix=inputs=%d:normalize=0,volume=4dB,alimiter=limit=0.5:level=disabled[a]" % len(cues))
     path = os.path.join(out, "cena_%d.mp4" % level)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(pictures, "q%04d." + kind), *args, "-filter_complex", ";".join(chain),
                     "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "160k", "-t", "%.3f" % (len(files) / fps), path], check=True)
