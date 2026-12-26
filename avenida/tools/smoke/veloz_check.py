@@ -138,7 +138,7 @@ local ok, err = pcall(function()
 	local wind = playerGui:FindFirstChild("AvenidaWind")
 	local quietLoops = step:Count()
 	local function shown() local n = 0 for _, c in wind:GetChildren() do if c.Visible and c.BackgroundTransparency < 0.97 then n += 1 end end return if wind.Enabled then n else 0 end
-	-- cada risco: a ponta de dentro (0 no meio da tela, 1 na borda) e se passa por cima de algum lugar guardado
+	-- cada risco: a ponta de dentro (0 no meio da tela, 1 na borda) e se entra mais de 1 px em algum lugar guardado (o risco é cortado bem na beirada dele)
 	local function streaks()
 		local near, over, list = 9, 0, 0
 		local rects = SpeedLook.Keep(Hud.Screen())
@@ -151,7 +151,7 @@ local ok, err = pcall(function()
 					local p = at + way * long * (k / 4 - 0.5)
 					local rim = math.max(math.abs(p.X - view.X / 2) / (view.X / 2), math.abs(p.Y - view.Y / 2) / (view.Y / 2))
 					near = math.min(near, rim)
-					for _, q in rects do if p.X > q.X and p.X < q.X + q.W and p.Y > q.Y and p.Y < q.Y + q.H then over += 1 end end
+					for _, q in rects do if p.X > q.X + 1 and p.X < q.X + q.W - 1 and p.Y > q.Y + 1 and p.Y < q.Y + q.H - 1 then over += 1 end end
 				end
 			end
 		end

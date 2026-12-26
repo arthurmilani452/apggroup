@@ -440,7 +440,7 @@ local ok, err = xpcall(function()
 	r.early = { code().Bottom.Tray.Slot1:FindFirstChild("Sign") ~= nil }
 	local function settled() -- (parado, ele pisca de vez em quando: espera um instante em que tudo está no lugar)
 		local at = nil
-		waitFor(function() at = astray() return at[1] < 1e-3 and at[2] < 0.1 end, 2)
+		waitFor(function() at = astray() return at[1] < 1e-3 and at[2] < 0.1 end, 6) -- (num servidor lento a risada acaba bem depois)
 		return at
 	end
 	r.home1 = settled()

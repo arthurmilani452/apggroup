@@ -871,7 +871,7 @@ def check(result):
     row(k == [True, "COFRAO_WEAPON", "COFRAO_WEAPON"], f"no computador o botão mostra a tecla; quem não tem a arma é avisado já ali, uma vez ({k})")
     row(pick("key", 2)[0] == 1 and (pick("key", 2)[1] or 1) < 0.1, f"a tecla E esfria ({get('key')})")
     p = pick("plain", 7)
-    row(p[0] is True and p[1] is True and p[2] == 0 and p[3] is False and p[4] == "" and -100 < (p[5] or 0) < -40 and near(p[6], -60, 60) and p[6] != 0,
+    row(p[0] is True and p[1] is True and p[2] == 0 and p[3] is False and p[4] == "" and -100 < (p[5] or 0) < -40 and abs(p[6]) > 0.5,  # (o volante dá voltas inteiras: o ângulo lido recomeça a cada uma)
         f"com menos movimento e gráficos leves: sem cena, sem moeda e sem luz; a porta de verdade abre, com o volante ({p})")
     a = pick("artOpen", 5)
     row(near(a[0], -110, 0.6) and 3 < abs(a[1] or 0) < 45 and all(isinstance(q, list) and q[0] == q[1] for q in a[2:]), f"a folha e o ponteiro do modelo se mexem, e as três pilhas são as do Blender ({a})")
