@@ -1606,7 +1606,7 @@ Config.UI = {
 		Next = 88, ButtonH = 58, PenW = 92, PenH = 42, PickTop = 12,
 		-- os visuais raros: o botão no pé dos cartões (com o celular em pé, embaixo do placar) e a galeria: Bar, a faixa do voltar e dos biscoitos; o
 		-- primeiro cartão é o de sempre. LookColors: a cor de cada cartão
-		LooksW = 346, LooksH = 54, ScoreH = 30, Bar = 58, BackW = 150, LookCols = 3, LookTall = 2, LookButton = 50, LookName = 28,
+		LooksW = 346, LooksH = 54, ScoreH = 30, Bar = 58, BackW = 178, JarW = 128, LookCols = 3, LookTall = 2, LookButton = 50, LookName = 28,
 		LookColors = { "#8E9BFF", "#4CC8F0", "#FFC24A", "#FF6A4D", "#C27BFF", "#4B3BB8" },
 		Colors = {
 			Dog = { "#4CC8F0", "#FF7A5C", "#FFB52E", "#5B7CFF", "#9A4DFF" },

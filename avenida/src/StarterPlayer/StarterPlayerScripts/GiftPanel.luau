@@ -294,7 +294,7 @@ local function repaint()
 				if stamp then
 					UI.pulse(stamp, 0.6)
 				end
-				UISound.Play("Stamp")
+				UISound.Play("UiEquip")
 			end
 			shown[k] = at.Look
 		end

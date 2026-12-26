@@ -221,7 +221,7 @@ end
 local function buildLooks(body: Instance, back: () -> ()): (Frame, (number, number, number) -> (), () -> ())
 	local frame = UI.create("Frame", { Name = "Looks", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 5, Parent = body })
 	UI.button({ Name = "Back", Size = UDim2.fromOffset(L.BackW, L.Bar - 8), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 6, Parent = frame }, Locale.T("LOOKS_BACK"), back)
-	UI.label({ Name = "Head", Position = UDim2.fromOffset(L.BackW + 10, 6), Size = UDim2.new(1, -2 * L.BackW - 20, 0, 38), Text = Locale.T("LOOKS_TITLE"), Font = UI.TitleFont, TextColor3 = Color3.fromHex(L.Head), StrokeThickness = 4, ZIndex = 6, Parent = frame })
+	local head = UI.label({ Name = "Head", Position = UDim2.fromOffset(L.BackW + 10, 6), Text = Locale.T("LOOKS_TITLE"), Font = UI.TitleFont, TextColor3 = Color3.fromHex(L.Head), StrokeThickness = 4, ZIndex = 6, Parent = frame })
 	PanelKit.Sticker(frame, "Jar", "biscoito_ouro", UDim2.new(1, -92, 0, (L.Bar - 8) / 2), 54, 6, -8)
 	local count = UI.label({ Name = "Cookies", Position = UDim2.new(1, -62, 0, 4), Size = UDim2.fromOffset(62, 42), Text = "0", Font = UI.TitleFont, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 4, ZIndex = 6, Parent = frame })
 	local kinds = { "" }
@@ -306,6 +306,8 @@ local function buildLooks(body: Instance, back: () -> ()): (Frame, (number, numb
 		local lines = math.ceil(#cards / cols)
 		local w, h = (wide - (cols - 1) * L.Gap) / cols, (high - L.Bar - (lines - 1) * L.Gap) / lines
 		local size = math.min(w - 16, h - L.LookButton - L.LookName - 16)
+		-- no meio do painel; em pé não cabe folga igual dos dois lados: fica no meio do que sobra entre o VOLTAR e o biscoito
+		head.Size = UDim2.new(1, -L.BackW - 10 - (if cols < L.LookCols then L.JarW else L.BackW + 10), 0, 38)
 		for i, card in cards do
 			card.Frame.Position = UDim2.fromOffset((i - 1) % cols * (w + L.Gap), L.Bar + (i - 1) // cols * (h + L.Gap))
 			card.Frame.Size = UDim2.fromOffset(w, h)
