@@ -80144,7 +80144,7 @@
  },
  {
   "name": "CaoAgente",
-  "triangles": 2686,
+  "triangles": 2685,
   "limit": 2800,
   "parts": [
    "Boca_7A1F33",
@@ -80539,7 +80539,7 @@
  },
  {
   "name": "CaoCaramelo",
-  "triangles": 2533,
+  "triangles": 2534,
   "limit": 2600,
   "parts": [
    "Boca_7A1F33",
@@ -80946,7 +80946,7 @@
  },
  {
   "name": "CaoMarombeiro",
-  "triangles": 2662,
+  "triangles": 2663,
   "limit": 2800,
   "parts": [
    "Boca_7A1F33",
@@ -81038,7 +81038,7 @@
    "Cabeca_FFF8EC": [
     0.0,
     2.34,
-    -1.3
+    -1.302
    ],
    "Corpo_2A2233": [
     -0.005,
@@ -81748,7 +81748,7 @@
  },
  {
   "name": "CaoTresCabecas",
-  "triangles": 4113,
+  "triangles": 4115,
   "limit": 4200,
   "parts": [
    "BocaD_7A1F33",

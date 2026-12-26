@@ -586,7 +586,7 @@ def marombeiro():
     focinho = [em_pe(fy, z, a, cima, 0.1, n=14, eb=4.5) for z, a, cima in ((-1.5, 0.5, 0.29), (-1.68, 0.52, 0.29), (-1.84, 0.47, 0.25), (-1.95, 0.34, 0.17))]
     pele(q, "Cabeca", focinho, lambda i, k: BOCA if k in (0, 1, 12, 13) and i < 2 else BRANCO, pontas=(None, (0, fy + 0.02, -2.0)))
     q.sphere("Cabeca", TINTA, 1.0, pos=(0, 2.22, -1.89), rot=(-12, 0, 0), scale=(0.205, 0.135, 0.115), segments=9, rings=5)
-    q.dome("Cabeca", BRANCO, 0.052, 0.018, pos=(-0.065, 2.312, -1.955), rot=aim((-0.3, 0.75, -0.7)), scale=(1.5, 1, 0.8), segments=6, rings=1)
+    q.dome("Cabeca", BRANCO, 0.052, 0.018, pos=(-0.066, 2.314, -1.965), rot=aim((-0.3, 0.75, -0.7)), scale=(1.5, 1, 0.8), segments=6, rings=1)
     q.sphere("Cabeca", BOCA, 1.0, pos=(0, 1.92, -1.66), scale=(0.34, 0.1, 0.14), segments=5, rings=4)
     # o sorrisinho de lado, de quem se acha
     q.tube("Cabeca", TINTA, [(-0.48, 1.93, -1.76), (-0.56, 1.99, -1.68), (-0.62, 2.12, -1.6)], [0.016, 0.03, 0.016], segments=4, cap_rings=1)
