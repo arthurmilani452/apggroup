@@ -252,14 +252,14 @@ def cao_cristal():
         q.tube("Cabeca", TINTA, [(s * 0.505, 1.775, -1.86), (s * 0.565, 1.79 + sobe * 0.3, -1.8), (s * 0.62, 1.84 + sobe, -1.75)], [0.015, 0.03, 0.014], segments=4, cap_rings=1)
     q.lathe("Boca", NEVE, [(0.058, -0.04), (0.054, 0.06), (0.0, 0.17)], segments=6, pos=(-0.29, 1.77, -2.14), rot=(-8, 0, 8))
     for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
-        bola = olho(q, m, label, "Cabeca", cara, s * 0.41, 2.32, 0.24, 0.25, GELO, CIANO, olhar=(-s * 4, 0), leve=True, seg=13, branco=TINTA, menina=0.86, pupila=0.5, aceso="Neon", luz=NEVE)
+        bola = olho(q, m, label, "Cabeca", cara, s * 0.41, 2.32, 0.24, 0.25, GELO, CIANO, olhar=(-s * 4, 0), leve=True, seg=18, fino=18, branco=TINTA, menina=0.86, pupila=0.5, aceso="Neon", luz=NEVE, abre=(66, 16))
         capuz(q, "Cabeca", GELO, bola)
         sobrancelha(q, cara, ANIL, [(s * 0.13, 2.42), (s * 0.41, 2.6), (s * 0.73, 2.65)], 0.105, fora=0.06, lisa=1)
         orelha = "OrelhaE" if s < 0 else "OrelhaD"
         m.orelha(orelha, (s * 0.56, 2.6, cz + 0.05), (0, 0, 1), s * 12)
         folha(q, orelha, [(s * 0.54, 2.5, cz + 0.05), (s * 0.65, 2.8, cz + 0.05), (s * 0.74, 3.1, cz + 0.02), (s * 0.77, 3.3, cz - 0.01), (s * 0.775, 3.36, cz - 0.02)], [0.29, 0.29, 0.18, 0.07, 0.03], [0.12, 0.11, 0.085, 0.05, 0.025],
               (1, 0.1 * s, 0.15 * s), GELO, dentro=ANIL, n=8, faixa=(0, 3))
-    PONTOS[nome] = {"boca": (0, 1.78, -2.26), "ombro": 1.75, "solto": ("Corpo", "X", 25)}
+    PONTOS[nome] = {"boca": (0, 1.78, -2.26), "ombro": 1.75, "solto": ("Corpo", "X", 25), "palpebra": (66, 16)}
     gema(q, "Solto", (0, 1.52, -1.36), (0, -1, -0.42), 0.52, 0.15, CIANO, CIANO, material="Neon")
     return m
 
@@ -383,8 +383,8 @@ def cao_anjo():
         cacho(q, "Cabeca", NUVEM, (x, y, z), r, (x * 1.2, 1, -0.9 if z < cz - 0.3 else 0.0 if z < cz else 0.35), seg=7, rings=3)
     # uma sobrancelha de anjo e a outra de quem aprontou
     franja = casco(m, "Cabeca", cores=[NUVEM])
-    sobrancelha(q, franja, MEL, [(-0.2, 2.5), (-0.38, 2.57), (-0.56, 2.5)], 0.06, seg=5, fora=0.03, lisa=1)
-    sobrancelha(q, franja, MEL, [(0.2, 2.6), (0.38, 2.7), (0.56, 2.63)], 0.06, seg=5, fora=0.03, lisa=1)
+    sobrancelha(q, franja, MEL, [(-0.22, 2.5), (-0.36, 2.56), (-0.5, 2.51)], 0.065, seg=5, fora=0.05, lisa=1)
+    sobrancelha(q, franja, MEL, [(0.22, 2.61), (0.38, 2.7), (0.54, 2.64)], 0.065, seg=5, fora=0.045, lisa=1)
     # a auréola
     m.junta("Aro", (0, 3.4, cz + 0.1), (1, 0, 0))
     q.torus("Aro", SOL, 0.52, 0.08, pos=(0, 3.4, cz + 0.1), rot=(-18, 0, 0), segments=22, tube_segments=4, material="Neon")
