@@ -2,12 +2,13 @@
 	Os guardas da casa (Shared/DogMoves, DogBox, DogChange, TossActs) em números, para o guardas.py montar as fotos e os filmes de estudo fora do Roblox: as mesmas
 	contas do jogo.
 	  lune run avenida/tools/preview/guardas entrada.json saida.json     (rode da pasta do repositório)
-	entrada: [ { dog = nível, state, t, clock?, phase?, left?, mix? = { state, t, w } }, { box = nível, t }, { change = { de, para }, t }, { after = { de, para }, t, last, turn }, { toss = t }, { inside = t, fallen, guard, tall },
+	entrada: [ { dog = nível, state, t, clock?, phase?, left?, mix? = { state, t, w } }, { box = nível, t }, { change = { de, para }, t },
+	           { after = { de, para }, t, last, turn }, { toss = t }, { inside = t, fallen, guard, tall },
 	           { keeper = "CasaZe", act = "Idle" | "Wake" | "Dust", t } ]
 	saída, na mesma ordem: dog -> { moves = { [rótulo] = CFrame }, mouth, crown }; box -> { caixa?, scale, dog? = { at, moves, mouth }, cam };
 	  after (o novo em casa, depois de transformado, e a câmera dando uma volta de `turn` graus nele em `last` segundos) -> { cam, new };
 	  change -> { cam, tint, old?, new? = { at, scale, moves }, biscuit?, glow? = { at, size, alpha }, ring? = { size, alpha },
-	    sparks = { { at, size, alpha, color?, matte? } } };
+	    sparks = { { at, size, alpha, color?, matte?, extra? } } };
 	  toss -> { at, pose, weight, cam }; inside -> { cam }; keeper -> { pose, look = a ficha do Config.GuardLook.Kinds, gear = { { name, part, offset, rot, both } } }
 ]]
 local fs = require("@lune/fs")
@@ -79,7 +80,7 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		row.glow = if r.Glow then { at = vec(r.Glow.At), size = r.Glow.Size, alpha = r.Glow.Alpha } else nil
 		row.sparks = {}
 		for _, s in r.Sparks do
-			table.insert(row.sparks, { at = vec(s.At), size = s.Size, alpha = s.Alpha, color = s.Color, matte = s.Matte })
+			table.insert(row.sparks, { at = vec(s.At), size = s.Size, alpha = s.Alpha, color = s.Color, matte = s.Matte, extra = s.Extra })
 		end
 		for name, one in { old = { from, r.Old }, new = { to, r.New } } do
 			if one[2] then

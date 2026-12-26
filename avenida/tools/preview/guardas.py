@@ -377,6 +377,8 @@ def turns(data, out, opts, folder, levels):
                 g = row["ring"]
                 parts.append(abertura.part(2, mul(home, place(0, 0.12, 0, 0, 0, 90)), (0.08, g["size"], g["size"]), tint, "Neon", 1 - g["alpha"], 0))
             for g in row.get("sparks") or []:
+                if "leve" in opts and g.get("extra"):  # como num celular fraco: metade das faíscas
+                    continue
                 parts.append(abertura.part(0, mul(home, place(*g["at"])), [g["size"]] * 3, "%06X" % g["color"] if g.get("color") else tint,
                     "SmoothPlastic" if g.get("matte") else "Neon", 1 - g["alpha"], 0))
             c = row["cam"]
@@ -384,7 +386,8 @@ def turns(data, out, opts, folder, levels):
         name = "transforma_%d_%d" % (was, n)
         some = tempfile.mkdtemp(dir=folder)
         size = opts.get("tamanho", "1280x720" if "filme" in opts else "480x270")
-        files = shoot(data, frames, [""] * len(frames) if "limpo" in opts or "filme" in opts else ["%.2f s" % t for t in times], some, dict(dict(brilho=0.3, neon=0.85), **dict(opts, tamanho=size)), plot)
+        names = [""] * len(frames) if "limpo" in opts or "filme" in opts else ["%.2f s" % t for t in times]
+        files = shoot(data, frames, names, some, dict(dict(brilho=0.3, neon=0.85), **dict(opts, tamanho=size)), plot)
         if "filme" in opts:
             cues = [(beats["Bite"], "golpes/fera_croc", 1, 1), (beats["Rise"], "golpes/fera_sobe", 1, 1), (beats["Born"], "golpes/fera_nasce", 1, 1), (beats["Land"], "golpes/caixa_cai", 0.5, 1),
                     (beats["Pose"], "golpes/latido", 1, info["voice"][n - 1])]
