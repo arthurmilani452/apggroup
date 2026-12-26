@@ -16,6 +16,7 @@ return function(t)
 		"HandsUp", "Panic", "CountCash", "CoinFlip", "LookAround", "TipToe", "Winded", "RollLand", "CheerPunch", "CheerRain", "KneeSlide", "ChineloDance",
 		"WheelSit", "ParasolFly", -- a Roda das Frutas
 		"Estalo", -- a vingança: entrou na casa de quem roubou ele
+		"PetDog", -- o carinho no cachorro da casa
 	}
 	local LOOPS = {
 		Carry = true, Dizzy = true, SkateRide = true, HomeSneak = true, Brace = true, Pant = true, HandsUp = true, Panic = true, CountCash = true, TipToe = true, Winded = true,
@@ -94,7 +95,7 @@ return function(t)
 	t.eq(B.ForWeapon("TacoMadeira", "Melee"), "Melee")
 
 	-- todo clipe que mexe o corpo inteiro termina de pé, no lugar
-	for _, name in { "Slip", "SkateFall", "HideOut", "SewerUp", "DiveDown", "Stumble", "RollLand", "CheerPunch", "CheerRain", "KneeSlide", "ChineloDance" } do
+	for _, name in { "Slip", "SkateFall", "HideOut", "SewerUp", "DiveDown", "Stumble", "RollLand", "CheerPunch", "CheerRain", "KneeSlide", "ChineloDance", "PetDog" } do
 		local clip = B.Get(name)
 		local root = B.Sample(clip, clip.Length).Root
 		for k = 1, 6 do -- uma volta inteira (a cambalhota, o giro) é o mesmo lugar

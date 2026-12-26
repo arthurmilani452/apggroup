@@ -4,7 +4,7 @@ Fotos e filmes de estudo dos guardas da casa (Config.HomeGuards): os cachorros s
 
     AVENIDA_MODELS_DIR=<pasta dos FBX> python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> jeitos [--niveis=1,2] [--so=home,chase] [--colunas=6]      cada cachorro em cada estado
-    python3 avenida/tools/preview/guardas.py mapa.json <pasta> chegada [--niveis=1] [--tempos=0.3,1.1] [--filme]          a caixa
+    python3 avenida/tools/preview/guardas.py mapa.json <pasta> chegada [--niveis=1] [--tempos=0.3,1.1] [--limpo]          a caixa
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> quintal [--niveis=1,2,3,4,5]                               cada um na sua casinha
 
 É ESTUDO: as pessoas são de peças redondas (no jogo é o avatar de quem joga) e a luz é a da prévia. As contas são as do jogo. A prova é no Roblox.
@@ -135,7 +135,7 @@ def arrive(data, out, opts, folder, levels):
                 models.append(dog(n, mul(home, row["dog"]["at"]), row["dog"]))
             c = row["cam"]
             frames.append(dict(models=models, cam=aim(home, c[:3], c[3:6], c[6])))
-        files = shoot(data, frames, ["%.2f s" % t for t in times], tempfile.mkdtemp(dir=folder), dict(opts, tamanho=opts.get("tamanho", "720x405")), plot)
+        files = shoot(data, frames, ["" if "limpo" in opts else "%.2f s" % t for t in times], tempfile.mkdtemp(dir=folder), dict(opts, tamanho=opts.get("tamanho", "720x405")), plot)
         sheet(files, int(opts.get("colunas", 4)), os.path.join(out, "chegada_%d.jpg" % n))
 
 

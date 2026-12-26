@@ -2426,7 +2426,8 @@ Config.Crowd = {
 --   Icons              o nome do desenho no Shared/AssetIds; sem ID, nada aparece
 Config.Mood = {
 	Size = 44, Least = 30, Most = 56, Time = 1.1, In = 0.18, Fade = 0.22, Gap = 6, Far = 45, High = 2.4, Rise = 0.7,
-	Icons = { Susto = "mood_susto", Grito = "mood_grito", Celular = "mood_celular", Bravo = "mood_bravo", Suor = "mood_suor", Algema = "mood_algema" } :: { [string]: string },
+	Icons = { Susto = "mood_susto", Grito = "mood_grito", Celular = "mood_celular", Bravo = "mood_bravo", Suor = "mood_suor", Algema = "mood_algema",
+		Bronca = "cao_bronca" } :: { [string]: string }, -- o cachorro da casa, rosnando
 }
 
 -- O boneco vivo (StarterPlayerScripts/LiveBody; quem decide o que ele faz é o Shared/LiveRules): parado After segundos, conta notas, joga moeda ou olha para os
@@ -2669,6 +2670,7 @@ Config.Animations = {
 	CheerPunch = "", CheerRain = "", KneeSlide = "", ChineloDance = "",
 	WheelSit = "", ParasolFly = "", -- a Roda das Frutas: sentado na cabine e pendurado no guarda-sol (laços)
 	Estalo = "", -- a vingança: estalando os dedos na casa de quem roubou ele
+	PetDog = "", -- o carinho no cachorro da casa: num joelho, esfregando a barriga dele
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.
@@ -5332,7 +5334,27 @@ Config.HomeGuards = {
 		Hit = { 2.6, 3, 3.6 }, -- a caixa invisível em que se bate (largura, altura, comprimento)
 		Jump = 7, -- quem está mais alto que isto (em cima do muro, no telhado) ele não alcança (studs)
 		Tick = 0.1, -- de quanto em quanto tempo ele pensa (s)
-		Pet = { Seconds = 2.8, Reach = 9, Rest = 6 }, -- o carinho do dono: quanto dura, de quão perto, e a espera até o próximo (s)
+		Pet = { Seconds = 2.8, Reach = 9, Rest = 0.8 }, -- o carinho do dono: quanto dura, de quão perto, e a espera até o próximo (s)
+		-- a tela (HomeDogs): Near e Far = de quão perto ele aparece e de quão longe some; Full = até onde se mexe a cada quadro, e Slow = de quanto em quanto
+		-- tempo dali para lá (s); Late = anda um pouco atrás do servidor, para passar liso de um lugar ao outro (s); Sink = o quanto a pata entra na grama;
+		-- Blend = quanto cada jeito demora para entrar (s); Voice = o tom do latido de cada nível
+		Show = {
+			Near = 215, Far = 250, Full = 80, Slow = 0.09, Late = 0.13, Sink = 0.08,
+			Blend = { home = 0.5, sleep = 0.9, down = 0.3, pet = 0.25, hold = 0.1, Else = 0.17 } :: { [string]: number },
+			Voice = { 1.12, 1.34, 0.84, 0.95, 0.68 },
+			-- o pedaço da calça: Mouth = quanto fica na boca dele e Patch = quanto a cueca aparece na pessoa (s); Bite e Scale = o tamanho de cada um; At = onde,
+			-- atrás do quadril (partes da altura e studs), e Tilt = o quanto ele cai para fora
+			Cloth = { Mouth = 12, Patch = 25, Bite = 1, Scale = 0.6, At = { 0, 0.35, 0.02 }, Tilt = -7 },
+			-- a poeira das patas (acima de PawsFrom studs/s, uma a cada PawsGap s) e a da caixa que bate no chão e se desfaz em Bits
+			Paws = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 3, Life = 0.45, Speed = 5, Spread = 40, Size = { 0.5, 1.6 }, Alpha = 0.55, Color = { 246, 240, 226 }, Glow = 0, Rise = 2, Drag = 4 },
+			PawsFrom = 15, PawsGap = 0.2,
+			Crash = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 14, Life = 0.7, Speed = 13, Spread = 180, Size = { 0.9, 2.8 }, Alpha = 0.45, Color = { 240, 230, 210 }, Glow = 0, Rise = 1, Drag = 4 },
+			Bits = { Count = 12, Size = { 1.5, 0.12, 1.1 }, Colors = { { 214, 164, 98 }, { 196, 142, 80 }, { 226, 60, 66 } }, Out = 15, Up = 19, Life = 1.7 },
+			Heart = { Size = 0.9, Gap = 0.38 }, Zzz = { Size = 0.9, Gap = 1.9 }, -- os corações do carinho e o sono: o tamanho (studs) e de quanto em quanto tempo (s)
+			FilmOut = 0.6, -- a câmera da chegada volta deslizando (s)
+			-- o carinho: a pessoa vai para o lado dele (Side e Front, em até Walk s); a câmera olha de frente, do outro lado, chegando perto (Push)
+			Pet = { Side = 2.6, Front = -0.5, Walk = 0.9, Eye = { 3.4, 2.7, -6.4 }, Look = { 0.9, 1.7, 0 }, Lens = 48, Push = 0.14 },
+		},
 	},
 	Guard = {
 		-- no frame do salão (HomeLayout): do lado do cofre, fora do tapete, olhando a porta

@@ -5,6 +5,7 @@
 	  • DogBox.At(nível, t) -> { Caixa, TampaE, TampaD = CFrame (nil = a caixa já se desfez), Scale, Dog = { At, Pose } ou nil (ainda lá dentro) }
 	  • DogBox.Cam(nível, t) -> (olho, alvo, lente)      a câmera do dono, no mesmo quadro
 	  • DogBox.Beats                                     as horas dos sons e da poeira; DogBox.Length = quando a cena acaba
+	  • DogBox.Get(nome)                                 as peças simples (como as do MalaLook) da caixa e do pano, enquanto o modelo não está no jogo
 ]]
 
 local DogLook = require(script.Parent.DogLook)
@@ -67,7 +68,7 @@ function DogBox.At(level: number, t: number): Row
 		row.Caixa, row.TampaE, row.TampaD = box, flap(box, -1, open), flap(box, 1, open)
 	end
 	if t >= B.Open then
-		local peek = TALL * size + 0.95 - rig.Crown[2] -- a cabeça um palmo para fora da beirada
+		local peek = TALL * size + 1.75 - rig.Crown[2] -- a cabeça toda para fora da beirada
 		local up = 1 - (1 - ramp(t, B.Open + 0.04, B.Open + 0.3)) ^ 3
 		local wobble = 0.25 * math.sin((t - B.Open) * 15) * math.exp(-5 * (t - B.Open))
 		if t < B.Jump then
@@ -95,6 +96,22 @@ function DogBox.Cam(level: number, t: number): (Vector3, Vector3, number)
 	look = look:Lerp(Vector3.new(0, 4.4, 0), jump):Lerp(Vector3.new(0, 1.7 * k, 0), smooth(ramp(t, B.Jump + 0.3, B.Land + 0.25)))
 	local shake = 0.34 * math.exp(-9 * math.max(0, t - B.Thud)) * (if t >= B.Thud then 1 else 0)
 	return eye + Vector3.new(shake * math.sin(t * 91), shake * math.sin(t * 77), 0), look, 52 - 6 * close
+end
+
+local function plain(label: string, shape: string, color: number, at: { number }, size: { number }): any
+	return { Label = label, Shape = shape, Color = color, At = at, Size = size, Turn = { 0, 0, 0 } }
+end
+
+local LOOKS: { [string]: { any } } = {
+	CaixaPet = {
+		plain("Caixa", "Block", 0xD6A462, { 0, 2.2, 0 }, { 4.4, 4.4, 4.4 }), plain("Caixa", "Block", 0xE23C42, { 0, 2.2, 0 }, { 0.5, 4.42, 4.46 }), plain("Caixa", "Ball", 0xE23C42, { 0, 3.6, -2.3 }, { 1, 0.8, 0.5 }),
+		plain("TampaE", "Block", 0xE2B679, { -1.1, 4.45, 0 }, { 2.2, 0.1, 4.4 }), plain("TampaD", "Block", 0xE2B679, { 1.1, 4.45, 0 }, { 2.2, 0.1, 4.4 }),
+	},
+	PanoCalca = { plain("Pano", "Block", 0xF4F1E6, { 0, -0.55, 0 }, { 0.95, 1.1, 0.08 }), plain("Pano", "Ball", 0xE23C42, { 0, -0.6, 0 }, { 0.36, 0.36, 0.14 }) },
+}
+
+function DogBox.Get(name: string): { any }?
+	return LOOKS[name]
 end
 
 return DogBox
