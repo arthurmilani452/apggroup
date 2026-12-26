@@ -719,7 +719,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: dá para passar, mas não de graça: o cachorro escorrega na casca, a fumaça faz os dois perderem você de vista, e bater neles leva tempo.
 - Se falhar: diga os níveis, a arma e se pareceu impossível ou fácil demais.
 
-### W. Os presentes e os visuais raros (na cópia de teste)
+### W. Os presentes e os visuais raros (publicados na versão 417 do lugar)
 
 **112. Os doze presentes**
 - Faça: acabe o tutorial e olhe o botão ao lado da LOJA. Jogue uns 10 minutos e vá pegando. Saia, volte e abra de novo.

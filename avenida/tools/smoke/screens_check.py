@@ -882,8 +882,8 @@ task.spawn(function() ok, err = pcall(function()
 	r.chip.full = stock.Big.Visible and not stock.Timer.Visible
 	shops.Posto:SetAttribute("Stock", was[1]) little.Brinquedos:SetAttribute("Stock", was[2])
 	local opened = {}
-	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnStore", "OnDance" } do Hud[name] = function() table.insert(opened, name) end end
-	for _, name in { "Base", "Phone", "Settings", "Store", "Dance" } do press[hudGui.Left[name]]() end
+	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnStore", "OnDance", "OnGifts" } do Hud[name] = function() table.insert(opened, name) end end
+	for _, name in { "Base", "Phone", "Settings", "Store", "Dance", "Gifts" } do press[hudGui.Left[name]]() end
 	r.hudPress = table.concat(opened, " ")
 	-- as fichas: escondidas, menos um instante quando uma muda e perto de uma porta que pede uma
 	local function tokens() local t = {} for _, n in { "Comum", "Raro", "Epico", "Parts" } do table.insert(t, if hudGui.Right[n].Visible then hudGui.Right[n].Count.Text else "-") end return table.concat(t, " ") end
@@ -1654,7 +1654,7 @@ def check(result):
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
-    row(get("hud") == 5 and get("hudPress") == "OnBase OnPhone OnSettings OnStore OnDance" and get("stockHidden") is True, f"os cinco botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
+    row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnStore OnDance OnGifts" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
     row(get("tokens") == ["- - - -", "- - - 17", "3 1 - 14"], f"as fichas ficam escondidas: só a que mudou aparece um instante, e perto de uma porta que pede uma aparecem as que ele tem ({get('tokens')})")
     row(get("breath") == [False, True, False], f"o fôlego só aparece quando gasta, e some cheio ({get('breath')})")
     arms = get("arms") or {}

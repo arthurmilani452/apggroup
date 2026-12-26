@@ -1422,7 +1422,7 @@ O dono pediu: "a pessoa poder comprar segurança, essas coisas pra casa, cachorr
 - **Conferido no servidor do Roblox** (`tools/smoke/guardas_check.py`, 31 pontos, na versão 416): compra em ordem, casinha e cachorro na tela, rosnado, mordida, queda e volta, o segurança acordando, derrubando e jogando para fora, o malote voltando ao cofre e o dono sem mordida (a quadrilha fica nos testes de fora do Roblox). Lá não existe física e nenhum boneco anda sozinho, então a própria conferência leva o segurança até o ladrão, na velocidade e na direção que o jogo mandou.
 - **Só se vê com gente jogando:** se o preço prende sem irritar, se o ladrão acha justo, o volume dos latidos, e a cena com duas pessoas no mesmo salão.
 
-## Os presentes por tempo de jogo e os visuais raros dos cachorros (26/12/2026, na cópia de teste: ainda não publicado)
+## Os presentes por tempo de jogo e os visuais raros dos cachorros (26/12/2026, publicados na versão 417 do lugar)
 
 O dono mostrou fotos de jogos do gênero (os doze presentes por tempo, os bichos com cristal, asa e auréola) e disse "Começar os dois". Do outro jogo vieram só as ideias: quem entrega aqui é um pombo-correio cansado, as embalagens são as da nossa avenida (saco de pão, pote de sorvete com feijão, marmita, isopor) e os bichos são os nossos cachorros redondos.
 
@@ -1443,4 +1443,5 @@ O dono mostrou fotos de jogos do gênero (os doze presentes por tempo, os bichos
 - **Nunca mude depois de publicar:** os campos `Gifts` (`Day`, `Base`, `Got`, `Count`) e `Looks` (`Cookies`, `Own`, `On`) do save, os nomes em `Looks[].Kind` e a ORDEM da lista de presentes (o save guarda um bit por posição). Presente novo entra no fim.
 - **Renascer não apaga** nem os biscoitos nem os visuais.
 - **Conferido no servidor do Roblox** (`tools/smoke/presentes_check.py`): 22 pontos no servidor (a hora, o prêmio, três pedidos juntos pagam um só, a virada do dia, a compra e a troca do visual) e 14 nas telas (seis tamanhos, duas línguas, três toques seguidos, o State chegando antes da resposta e a tela que vira no meio do pulo). Ali apareceram e foram consertados dois defeitos: o motivo da recusa se perdia antes de chegar à tela, e um toque num segundo presente sumia enquanto o primeiro ainda estava no ar. E o `tools/smoke/pombo_check.py` anda pelo mapa publicado, com as sete bases construídas, e pede a cena em 2.647 lugares: na primeira volta a asa entrava numa parede em 105 deles, e agora em nenhum; procurar o lugar leva 0,15 ms.
+- **Envio:** 19 modelos, 35 imagens e 7 sons novos, todos com nome próprio; nada que a versão 416 usa mudou, e a volta atrás é ela.
 - **Só se vê com gente jogando:** se o pessoal fica mais tempo por causa deles (hoje são de 4 a 5 minutos por pessoa), se o pombo atrapalha, e o peso dos cinco visuais num celular fraco.

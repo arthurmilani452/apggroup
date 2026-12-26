@@ -238,6 +238,8 @@ local ok, err = pcall(function()
 	-- abriu: PRONTO!, a bolinha, e o toque leva para casa e, lá dentro, até a bancada
 	malas({ { Slot = 1, Kind = "Comum", Ready = now() - 3 } })
 	task.wait(1.3)
+	local full = os.clock()
+	while fill() < 0.995 and os.clock() - full < 2 do task.wait() end -- a barra ainda anda um pouco: o servidor de teste às vezes está devagar
 	r.ready = { say(), line().Tap.Visible and line().Flap.Face.Go.Visible, math.floor(fill() * 100 + 0.5) }
 	press[line().Tap]()
 	r.goes = { C.Route.Marked() }
