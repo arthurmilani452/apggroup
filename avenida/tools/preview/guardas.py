@@ -82,7 +82,7 @@ def shoot(data, frames, names, folder, opts, at):  # at = o centro do que aparec
     shots = os.path.join(folder, "q")
     frames = [dict(dict(parts=[], models=[], puffs=[], lights=[]), **f) for f in frames]
     for f in frames:
-        f.setdefault("luz", dict(pos=f["cam"][:3], target=f["cam"][3:6], zone=0))
+        f.setdefault("luz", dict(pos=f["cam"][:3], target=f["cam"][3:6], zone=0, brilho=float(opts.get("brilho", 1)), neon=float(opts.get("neon", 1.5))))
     cenas.shoot(around(data, at) if at else data, frames, frames[0]["luz"], shots, dict(tamanho=opts.get("tamanho", "560x420"), partes=min(len(frames), int(opts.get("partes", 2))), hora=opts.get("hora", "14")))
     files = [os.path.join(shots, f) for f in sorted(os.listdir(shots))]
     for f, n in zip(files, names):
@@ -375,7 +375,7 @@ def turns(data, out, opts, folder, levels):
         name = "transforma_%d_%d" % (was, n)
         some = tempfile.mkdtemp(dir=folder)
         size = opts.get("tamanho", "1280x720" if "filme" in opts else "480x270")
-        files = shoot(data, frames, ["" if "limpo" in opts or "filme" in opts else "%.2f s" % t for t in times], some, dict(opts, tamanho=size), plot)
+        files = shoot(data, frames, ["" if "limpo" in opts or "filme" in opts else "%.2f s" % t for t in times], some, dict(dict(brilho=0.3, neon=0.85), **dict(opts, tamanho=size)), plot)
         if "filme" in opts:
             cues = [(beats["Bite"], "golpes/fera_croc", 1, 1), (beats["Rise"], "golpes/fera_sobe", 1, 1), (beats["Born"], "golpes/fera_nasce", 1, 1), (beats["Land"], "golpes/caixa_cai", 0.5, 1),
                     (beats["Pose"], "golpes/latido", 1, info["voice"][n - 1])]

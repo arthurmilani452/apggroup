@@ -20,6 +20,7 @@ local DogChange = {}
 -- Bite = a mordida · Rise = começa a subir girando · Born = o clarão e o visual novo · Land = as patas no chão · Pose = a pose dele, com um latido
 DogChange.Beats = { Bite = 0.85, Rise = 1.95, Born = 3, Land = 3.42, Pose = 3.92 }
 DogChange.Length = 5.45
+DogChange.Sparks = 48 -- quantas faíscas aparecem de uma vez, no máximo (a tela guarda essa quantidade de bolinhas)
 
 local B = DogChange.Beats
 local HOP = 1.5 -- o pulo para pegar o biscoito (studs)
@@ -241,7 +242,9 @@ end
 
 type Extra = { Up: number?, Glow: Spark?, Ring: { Size: number, Alpha: number }? }
 local STAMPS = { 0.27, 0.62 } -- as patadas do Carneiro
-local FLAMES, SMOKE, STAR, DROP = { 0xFFE08A, 0xFFB52E, 0xFF7A1A, 0xE5401F }, 0x8A7480, 0xFFDC6B, 0xC4F3FF
+local FLAMES = { { 0.34, 0xFFDC4A }, { 0.56, 0xFFA31F }, { 0.75, 0xFF6A14 }, { 0.92, 0xD93A16 }, { 9, 0x6B5A62 } } -- { até este calor, cor }: a última é a fuligem
+local SMOKE = 0xD2C7CC
+local STAR, DROP, MOON, CRATER = 0xFFDC6B, 0xC4F3FF, 0xF6E7BE, 0xD9C48E
 
 -- as poses de cada um: u = segundos desde Pose. Mudam a pose no lugar, jogam as faíscas em `out` e dizem o que mais aparece: Up = o quanto ele sai do chão,
 -- a luz e o disco
@@ -267,7 +270,7 @@ function POSES.Cristal(pose, u, level, out)
 	for i = 1, 16 do
 		local side = if i % 2 == 0 then 1 else -1
 		local from = Vector3.new(0.7 * side, middle(level) + 0.5 + 0.7 * dice(i), 1.2 - 2.6 * dice(i + 20))
-		toss(out, u - 0.2 - 0.033 * i, 0.5, from, Vector3.new(side * (2.4 + 2.4 * dice(i + 40)), 1.2 + 2 * dice(i + 60), 1.6 * (dice(i + 80) - 0.6)), 0.24, if i % 3 == 0 then DROP else nil)
+		toss(out, u - 0.2 - 0.033 * i, 0.5, from, Vector3.new(side * (2.4 + 2.4 * dice(i + 40)), 1.2 + 2 * dice(i + 60), 1.6 * (dice(i + 80) - 0.6)), 0.3, if i % 3 == 0 then DROP else nil)
 	end
 	local wave = ramp(u, 0.78, 1.2)
 	return { Glow = if wave > 0 and wave < 1 then { At = Vector3.new(0, middle(level), 0), Size = 3 + 3 * (1 - (1 - wave) ^ 2), Alpha = 0.26 * (1 - wave) } else nil }
@@ -277,49 +280,68 @@ end
 function POSES.Anjo(pose, u, level, out)
 	local k = smooth(ramp(u, 0, 0.26)) * (1 - smooth(ramp(u, 0.94, 1.16)))
 	local flap = math.sin(u * 15 + 1)
-	pose.Jaw, pose.HeadX = math.max(0.12 + 0.88 * bump(u, 0, 0.22), 0.1), 8 + 12 * k
+	pose.Jaw, pose.HeadX = math.max(0.12 + 0.88 * bump(u, 0, 0.22), 0.1), 8 - 9 * k
 	pose.Pitch, pose.Wing, pose.Lids = 17 * k, k * (0.8 + 0.2 * flap), 1 - k * smooth(ramp(u, 0.2, 0.34))
 	pose.FE, pose.FD, pose.TE, pose.TD = 26 * k, 14 * k, -30 * k, -20 * k
 	pose.Ears, pose.TailY = 0.4 + 0.4 * k * flap, 14 * math.sin(u * 7)
 	for i = 1, 10 do -- um pó de luz cai das asas, balançando
-		local s = u - 0.14 - 0.06 * i
-		if s > 0 and s < 0.9 then
+		local s = u - 0.1 - 0.05 * i
+		if s > 0 and s < 0.75 then
 			local side = if i % 2 == 0 then 1 else -1
 			local at = Vector3.new(side * (1 + 1.5 * dice(i)) + 0.16 * math.sin(s * 9 + i), middle(level) + 1.5 + 0.7 * dice(i + 10) - 1.7 * s, 0.5 * dice(i + 30))
-			table.insert(out, { At = at, Size = 0.17, Alpha = math.min(1, s * 8) * (1 - s / 0.9) })
+			table.insert(out, { At = at, Size = 0.17, Alpha = math.min(1, s * 8) * (1 - s / 0.75) })
 		end
 	end
 	local lit = k * ramp(u, 0.25, 0.45)
 	return { Up = k * (0.62 - 0.12 * flap), Ring = if lit > 0 then { Size = 4.2, Alpha = 0.3 * lit } else nil }
 end
 
--- o Bafo de Fogo solta o bafo; no fim escapa um soluço de fumaça, e ele se assusta com o próprio soluço
+-- o Bafo de Fogo solta o bafo, leva um susto com o próprio fogo, tosse uma fumacinha e fica de língua de fora
+local MUZZLES: { [number]: CFrame } = {}
+
 function POSES.Dragao(pose, u, level, out)
-	local blow = smooth(ramp(u, 0, 0.07)) * (1 - smooth(ramp(u, 0.52, 0.66)))
-	local hic = bump(u, 0.84, 1.04)
-	local shiver = math.sin(u * 70) * blow
-	pose.Pitch, pose.HeadX, pose.HeadZ = -5 * blow + 5 * hic, 8 - 10 * blow + 16 * hic, 2.4 * shiver
-	pose.Jaw, pose.Lids = math.max(0.12, blow, 0.7 * hic), 1 - 0.55 * blow
-	pose.Ears, pose.TailUp, pose.Wing = 0.4 - 1.3 * blow + 0.6 * ramp(u, 0.84, 0.9), 30 + 16 * blow, math.max(0.95 * blow + 0.05 * shiver, 0.3 * hic)
-	pose.FE, pose.FD, pose.TE, pose.TD = 12 * blow, 18 * blow, -12 * blow, -16 * blow
-	local mouth = DogMoves.Mouth(level, DogMoves.Frames(level, pose))
-	for i = 1, 26 do -- as línguas de fogo saem uma atrás da outra, engordam, sobem e viram brasa
-		local s = (u - 0.018 * i) / 0.34
+	local function act(blow: number, scare: number, cough: number)
+		pose.Pitch, pose.HeadX, pose.HeadY = -5 * blow + 9 * scare - 6 * cough, 8 - 12 * blow - 3 * scare - 20 * cough, -16 * math.max(scare, 0.6 * cough)
+		pose.Jaw, pose.Lids = math.max(0.12, blow, 0.2 * scare, 0.8 * cough), 1 - 0.5 * blow * (1 - scare) - 0.95 * cough
+		pose.Ears, pose.TailUp, pose.Wing = 0.4 - 1.3 * blow + 1.5 * scare, 30 + 16 * blow - 60 * scare, math.max(0.95 * blow, 0.8 * scare)
+		pose.FE, pose.FD = 12 * blow + 24 * scare - 8 * cough, 18 * blow + 30 * scare - 8 * cough
+		pose.TE, pose.TD = -12 * blow + 14 * scare, -16 * blow + 10 * scare
+	end
+	if not MUZZLES[level] then -- a boca de quem está soprando: o fogo que já saiu não anda com a cabeça
+		act(1, 0, 0)
+		MUZZLES[level] = DogMoves.Mouth(level, DogMoves.Frames(level, pose))
+	end
+	local scare = smooth(ramp(u, 0.4, 0.46)) * (1 - smooth(ramp(u, 0.62, 0.7)))
+	local blow = smooth(ramp(u, 0, 0.06)) * (1 - smooth(ramp(u, 0.37, 0.43)))
+	act(blow, scare, math.max(bump(u, 0.7, 0.84), 0.75 * bump(u, 0.84, 0.98)))
+	pose.HeadZ = 2.4 * math.sin(u * 70) * blow
+	local mouth = MUZZLES[level]
+	for i = 1, 52 do -- em leque: miolo amarelo, em volta laranja, a ponta vermelha que escurece até virar fumaça
+		local s = (u - 0.02 - 0.0067 * i) / (0.24 + 0.12 * dice(i))
 		if s > 0 and s < 1 then
-			local wide = 1.1 * s
-			local at = mouth * CFrame.new(wide * (dice(i) - 0.5), 0.06 + wide * (dice(i + 9) - 0.35) + 0.45 * s * s, -0.1 - 2.6 * (1 - (1 - s) ^ 1.6))
-			local size = 0.14 + (0.34 + 0.3 * dice(i + 5)) * math.sin(math.pi * s ^ 0.7)
-			table.insert(out, { At = at.Position, Size = size, Alpha = math.min(1, 2.4 * (1 - s)), Color = FLAMES[math.min(4, 1 + math.floor(s * 4))] })
+			local side, lift = 2 * dice(i + 60) - 1, 2 * dice(i + 9) - 1
+			local heat = s + 0.34 * math.max(math.abs(side), math.abs(lift)) - 0.14
+			local far = (1.5 + 1.4 * dice(i + 3)) * (1 - (1 - s) ^ 1.7)
+			local at = mouth * CFrame.Angles(math.rad(6 + 15 * lift), math.rad(19 * side), 0) * CFrame.new(0, 0.05 + 0.5 * s * s, -far)
+			local n = 1
+			while heat > FLAMES[n][1] do
+				n += 1
+			end
+			table.insert(out, { At = at.Position, Size = 0.09 + (0.23 + 0.17 * dice(i + 5)) * math.sin(math.pi * s ^ 0.6), Alpha = 1, Color = FLAMES[n][2], Matte = n == #FLAMES })
 		end
 	end
-	for i = 1, 3 do -- a fumacinha
-		local s = (u - 0.86 - 0.04 * i) / 0.5
+	for i = 1, 7 do -- a tosse: umas bolotas de fumaça sobem e murcham
+		local s = (u - 0.71 - 0.035 * i) / (0.33 + 0.1 * dice(i))
 		if s > 0 and s < 1 then
-			local at = (mouth * CFrame.new(0, 0, -0.35 - 0.3 * s)).Position + Vector3.new(0.12 * math.sin(s * 8 + i), 1.2 * s, 0)
-			table.insert(out, { At = at, Size = 0.2 + 0.34 * s, Alpha = 0.7 * (1 - s), Color = SMOKE, Matte = true })
+			local at = mouth * CFrame.new(1.3 * (dice(i) - 0.5) * s, -0.1, -0.25 - (0.7 + 0.8 * dice(i + 7)) * (1 - (1 - s) ^ 2))
+			local up = (1.1 + 0.6 * dice(i + 21)) * s ^ 1.3
+			table.insert(out, { At = at.Position + Vector3.new(0, up, 0), Size = 0.08 + (0.17 + 0.17 * dice(i + 5)) * math.sin(math.pi * s ^ 0.7), Alpha = 1, Color = SMOKE, Matte = true })
 		end
 	end
-	return { Glow = if blow > 0 then { At = (mouth * CFrame.new(0, 0.1, -0.7)).Position, Size = 0.5 + 0.12 * math.sin(u * 50), Alpha = 0.85 * blow } else nil }
+	return {
+		Up = 0.3 * bump(u, 0.41, 0.62), -- o pulo do susto
+		Glow = if blow > 0 then { At = (mouth * CFrame.new(0, 0.1, -0.9)).Position, Size = 0.3, Alpha = 0.1 * blow } else nil,
+	}
 end
 
 -- o Carneiro bate a pata duas vezes, e o chão acende
@@ -358,13 +380,18 @@ function POSES.Galaxia(pose, u, level, out)
 		return {}
 	end
 	local mouth = DogMoves.Mouth(level, DogMoves.Frames(level, pose))
-	local moon = (mouth * CFrame.new(0, 0.2, -0.3 - 0.9 * grow)).Position + Vector3.new(0, 0.35 * grow, 0)
-	for i = 1, 7 do
-		local a, far = math.pi * 2 * i / 7 + u * 2.6, (0.5 + 0.45 * dice(i)) * grow * (1 + 1.6 * gone)
-		local twinkle = 0.6 + 0.4 * math.sin(u * 17 + i * 2)
-		table.insert(out, { At = moon + Vector3.new(far * math.cos(a), far * math.sin(a), 0.3 * math.sin(a * 2)), Size = 0.16 * grow, Alpha = twinkle * (1 - gone), Color = STAR })
+	local moon = (mouth * CFrame.new(0, 0.2, -0.3 - 0.8 * grow)).Position + Vector3.new(0, 0.3 * grow, 0)
+	local size = 0.95 * grow * (1 - smooth(gone))
+	table.insert(out, { At = moon, Size = size, Alpha = 1, Color = MOON, Matte = true })
+	for _, hole in { { 0.24, 0.2, -0.36, 0.3 }, { -0.12, -0.02, -0.44, 0.22 }, { 0.3, -0.2, -0.3, 0.16 }, { 0.02, 0.32, -0.33, 0.14 } } do -- as crateras
+		table.insert(out, { At = moon + Vector3.new(hole[1], hole[2], hole[3]) * size, Size = hole[4] * size, Alpha = 1, Color = CRATER, Matte = true })
 	end
-	return { Glow = { At = moon, Size = (0.15 + 0.75 * grow) * (1 + 0.7 * gone), Alpha = 0.92 * (1 - gone) } }
+	for i = 1, 7 do
+		local a, far = math.pi * 2 * i / 7 + u * 2.6, (0.62 + 0.4 * dice(i)) * grow * (1 + 1.6 * gone)
+		local twinkle = 0.6 + 0.4 * math.sin(u * 17 + i * 2)
+		table.insert(out, { At = moon + Vector3.new(far * math.cos(a), far * math.sin(a), 0.3 * math.sin(a * 2)), Size = 0.16 * grow * twinkle, Alpha = 1 - gone, Color = STAR })
+	end
+	return { Glow = { At = moon, Size = size * 1.5, Alpha = 0.2 * grow * (1 - gone) } }
 end
 
 local function new(level: number, t: number, out: { Spark }): (Dog, Extra)
