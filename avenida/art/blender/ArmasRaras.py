@@ -219,18 +219,18 @@ def pastel():
         nn = nn if nn.y * s > 0 else -nn
         m.dome("Bolha", tinta, r, r * 0.5, pos=tuple(p - nn * 0.012), rot=aim(tuple(nn)), segments=9, rings=2)
     # a borda amassada de garfo: cada marca é uma onda, e a ponta dela é redonda
-    dentes, passo, fatias = 15, 4, []
+    dentes, passo, fatias = 13, 6, []
     for j in range(passo * dentes + 1):
-        u = 0.3 + 0.7 * j / (passo * dentes)
-        onda = 0.5 - 0.5 * math.cos(2 * math.pi * j / passo)
+        u = 0.35 + 0.65 * j / (passo * dentes)
+        onda = (0.5 - 0.5 * math.cos(2 * math.pi * j / passo)) ** 0.7
         p = chao(u, 1.0)
         t = (chao(min(1, u + 0.02), 1.0) - chao(u - 0.02, 1.0)).normalized()
         o = Vector((-t.z, 0, t.x))
         o = o if o.x > 0 else -o
-        alto, longe = 0.034 + 0.056 * onda, 0.18 + 0.022 * onda
-        fatias.append([tuple(p + o * a + Vector((0, y, 0))) for a, y in ((-0.05, 0.07), (0.06, alto), (longe - 0.04, alto * 0.9), (longe, 0.0), (longe - 0.04, -alto * 0.9), (0.06, -alto), (-0.05, -0.07))])
+        alto, longe = 0.034 + 0.056 * onda, 0.19 + 0.012 * onda
+        fatias.append([tuple(p + o * a + Vector((0, y, 0))) for a, y in ((-0.03, 0.06), (longe - 0.06, alto), (longe, 0.0), (longe - 0.06, -alto), (-0.03, -0.06))])
     couro(m, "Bolha", fatias, MASSA2, liso=True)
-    corte = sum((Vector(w) for w in fatias[-1]), Vector()) / 7 + Vector((0, 0, -0.004))
+    corte = sum((Vector(w) for w in fatias[-1]), Vector()) / 5 + Vector((0, 0, -0.004))
     couro(m, "Miolo", [fatias[-1], [tuple(Vector(p) * 0.4 + corte * 0.6) for p in fatias[-1]]], MIOLO, fora=(0, 0, -1), pontas=(None, tuple(corte)))
     # a mordida: a casca clara por dentro, o oco e o queijo
     labio = [pele(1, v, s) for v, s in volta]
@@ -276,13 +276,13 @@ def pastel():
     m.sphere("Azeitona", C("7FAE2B"), 0.15, pos=(a.x, 0.07, a.z - 0.05), scale=(1, 0.9, 1), segments=13, rings=9)
     m.dome("Pimentao", C("E5432E"), 0.062, 0.035, pos=(a.x - 0.02, 0.12, a.z - 0.185), rot=aim((-0.12, 0.35, -1)), segments=9, rings=2)
     # o guardanapo: abraça a ponta de baixo, aperta onde a mão fecha e abre em babado atrás
-    N = 22
+    N = 24
 
     def papel(z, cx, a, b, onda=0.0, bico=0.0, e=2.2):
         out = []
         for k in range(N):
             t = 2 * math.pi * k / N
-            r = 1 + onda * math.cos(6 * t)
+            r = 1 + onda * math.cos(4 * t + 0.6)
             frente_ = bico * max(0.0, abs(math.cos(t)) - 0.35) ** 1.3
             out.append((cx + a * r * pot(math.sin(t), e), b * r * pot(math.cos(t), e), z - frente_))
         return out
@@ -418,7 +418,7 @@ def picole():
 
 # --------------------------------------------------------------------------------------------------------------- 3. o chinelo em brasa
 
-CARVAO, CARVAO2, FOGO, LARANJA, CHAMA, CLARO, ACO = C("33283A"), C("4B3B4C"), C("FF4B1F"), C("FF8A1E"), C("FFC02E"), C("FFEFA0"), C("AEB6C8")
+CARVAO, CARVAO2, FOGO, LARANJA, CHAMA, CLARO, ACO = C("33283A"), C("4B3B4C"), C("FF4B1F"), C("FF8A1E"), C("FFB31F"), C("FFE25C"), C("AEB6C8")
 
 
 def recorta(poli, p, n):
@@ -449,8 +449,9 @@ def placas(contorno, sementes, fresta):
     return out
 
 
-def chama(m, base, topo, r, cor, luz, vira=(0, 1, 0), n=10, torce=0.3, frentes=()):
-    """Uma chama gorducha: a barriga redonda embaixo, a cintura e a ponta que se enrola para `vira`; na frente dela, a língua clara, sempre um dedo para fora."""
+def chama(m, base, topo, r, cor, luz, vira=(0, 1, 0), n=11, torce=0.3, frentes=()):
+    """Uma chama gorducha: a barriga redonda embaixo, a cintura e a ponta que se enrola para `vira`. Em cada lado de `frentes`, a língua clara: uma gota deitada em cima
+    da pele, com a beirada certinha."""
     b, d = Vector(base), Vector(topo) - Vector(base)
     v = Vector(vira) * d.length
 
@@ -458,21 +459,24 @@ def chama(m, base, topo, r, cor, luz, vira=(0, 1, 0), n=10, torce=0.3, frentes=(
         return b + d * t + v * torce * (1.25 * t ** 3 - 0.42 * math.sin(math.pi * min(1, t * 0.95)))
     perfil = ((0.0, 0.62), (0.1, 0.88), (0.25, 1.0), (0.42, 0.95), (0.58, 0.76), (0.72, 0.53), (0.85, 0.32), (0.95, 0.15))
     largo = lambda t: tabela(t, *perfil, (1.0, 0.0))
-
-    def anel(t, w, passa=Vector()):
-        eixo = (meio(min(1, t + 0.04)) - meio(t - 0.04)).normalized()
-        ax, _, dn = axes(tuple(eixo))
-        return [tuple(meio(t) + passa + (ax * math.cos(a) + dn * math.sin(a)) * r * w) for a in (2 * math.pi * i / n for i in range(n))]
-    couro(m, "Chama", [anel(t, w) for t, w in perfil], cor, pontas=(None, tuple(meio(1.0))), liso=True)
+    rumo = lambda t: (meio(min(1, t + 0.04)) - meio(t - 0.04)).normalized()
+    aneis = []
+    for t, w in perfil:
+        ax, _, dn = axes(tuple(rumo(t)))
+        aneis.append([tuple(meio(t) + (ax * math.cos(a) + dn * math.sin(a)) * r * w) for a in (2 * math.pi * i / n for i in range(n))])
+    couro(m, "Chama", aneis, cor, pontas=(None, tuple(meio(1.0))), liso=True)
     for frente in frentes:
+        gota = []
+        for t, abre in ((0.07, 0.26), (0.13, 0.6), (0.23, 0.8), (0.35, 0.76), (0.47, 0.6), (0.58, 0.42), (0.67, 0.22)):
+            e = rumo(t)
+            f = Vector(frente)
+            f = (f - e * f.dot(e)).normalized()
+            lado = e.cross(f)
+            gota.append([tuple(meio(t) + (f * math.cos(a) + lado * math.sin(a)) * r * largo(t) * k) for a, k in ((-abre, 1.02), (-abre * 0.55, 1.09), (0.0, 1.12), (abre * 0.55, 1.09), (abre, 1.02))])
+        e = rumo(0.74)
         f = Vector(frente)
-        f = (f - d * f.dot(d) / d.length_squared).normalized()
-        dentro = [(0.07 + 0.58 * t, 0.64 * w) for t, w in perfil]
-        passa = lambda t, w: f * r * (largo(t) * 1.1 - w)
-        aneis = [anel(t, w, passa(t, w)) for t, w in dentro]
-        centro = [sum((Vector(p) for p in a), Vector()) / n for a in aneis]
-        couro(m, "Lingua", aneis, lambda i, k: (luz, "Neon") if (Vector(aneis[max(i, 0)][k]) + Vector(aneis[max(i, 0)][(k + 1) % n]) - 2 * centro[max(i, 0)]).dot(f) > -0.3 * r * dentro[max(i, 0)][1] else None,
-              pontas=(None, tuple(meio(0.66) + f * r * largo(0.66) * 1.05)), liso=True, fora=tuple(f))
+        f = (f - e * f.dot(e)).normalized()
+        couro(m, "Lingua", gota, luz, fecha=False, pontas=(tuple(meio(0.03) + f * r * largo(0.03) * 1.03), tuple(meio(0.75) + f * r * largo(0.75) * 1.06)), material="Neon", liso=True, fora=tuple(f))
 
 
 def elo(m, label, cor, c, ao_longo, normal, comp, larg, r, seg=5, material="Metal"):
@@ -504,7 +508,7 @@ def brasa():
     # as chamas da ponta: a do meio é a maior, e cada uma se enrola para um lado
     for base, topo, r, cor, vira in (((0.02, 0.05, -0.64), (-0.02, 0.76, -1.1), 0.24, FOGO, (0.7, 0.1, 0)), ((-0.25, 0.04, -0.55), (-0.45, 0.55, -0.92), 0.185, LARANJA, (-0.7, 0.1, 0)), ((0.27, 0.04, -0.53), (0.46, 0.45, -0.92), 0.17, LARANJA, (0.7, 0.1, 0)),
                                      ((-0.38, 0.02, -0.31), (-0.58, 0.33, -0.55), 0.12, FOGO, (-0.6, 0.2, 0)), ((0.39, 0.02, -0.27), (0.6, 0.27, -0.49), 0.11, FOGO, (0.6, 0.2, 0))):
-        chama(m, base, topo, r, cor, CHAMA if cor == FOGO else CLARO, vira=vira, frentes=((0, 0, 1), (0, 0, -1)) if r > 0.2 else ((topo[0] * 0.4, 0, 1),) if r > 0.15 else ())
+        chama(m, base, topo, r, cor, CHAMA if cor == FOGO else CLARO, vira=vira, frentes=((0, 0, 1), (0, -0.3, -1)) if r > 0.15 else ((0, 0, 1),))
     # a corrente no lugar da tira: perto do pino ela já ficou vermelha
     m.cylinder("Pino", ACO, 0.2, 0.065, pos=(0, 0.2, -0.4), segments=10, material="Metal")
     m.sphere("Pino", ACO, 0.115, pos=(0, 0.33, -0.4), segments=12, rings=8, scale=(1, 0.8, 1), material="Metal")
@@ -562,7 +566,7 @@ def cabra():
     reta = [(0, -0.32, 0), (0, 0.7, 0), (0, 0.9, 0.0), (0, 1.12, 0.01), (0, 1.42, 0.06), (0, 1.8, 0.1), (0, 2.15, 0.06), (0, 2.42, -0.02)]
     largo = [0.15, 0.15, 0.18, 0.27, 0.35, 0.375, 0.37, 0.3]
     couro(m, "Pelo", espinha(reta, largo, [w * 1.05 for w in largo], largo, 14), OURO)
-    m.lathe("Cabo", SELA, [(0.15, -0.17), (0.184, -0.14), (0.186, -0.02), (0.168, 0.02), (0.186, 0.06), (0.186, 0.21), (0.168, 0.25), (0.186, 0.29), (0.186, 0.44), (0.168, 0.48), (0.186, 0.52), (0.184, 0.63), (0.15, 0.66)], segments=12)
+    m.lathe("Cabo", SELA, [(0.15, -0.17), (0.188, -0.12), (0.182, 0.05), (0.168, 0.09), (0.19, 0.14), (0.182, 0.33), (0.168, 0.37), (0.19, 0.42), (0.182, 0.61), (0.15, 0.66)], segments=12)
     for y in (-0.2, 0.69):
         rosca(m, "Aro", OURO2, (0, y, 0), (0, 1, 0), 0.165, 0.042, seg=12, tubo_=5)
     # o casco rachado no meio, com o tufo por cima; e o tufo do peito, embaixo do lenço
@@ -576,10 +580,13 @@ def cabra():
         """Uma saia de pelo: redonda em cima e em mechas de tamanho diferente embaixo."""
         n, aneis = bicos * 2, []
         for y, r, k_ in ((y0, r0, 0.0), (y0 + (y1 - y0) * 0.35, r0 + (r1 - r0) * 0.75, 0.0), (y1, r1, 1.0), (y1 + 0.06, r1 * 0.72, 0.4)):
-            aneis.append([(r * (1 + 0.05 * k_ * (k % 2)) * math.sin(2 * math.pi * k / n), y - k_ * (sobra * (0.75 + 0.25 * math.sin(k * 1.9)) if k % 2 == 0 else -sobra * 0.35), z - r * (1 + 0.05 * k_ * (k % 2)) * math.cos(2 * math.pi * k / n)) for k in range(n)])
+            aneis.append([(r * (1 + 0.05 * k_ * (k % 2)) * math.sin(2 * math.pi * k / n), y - k_ * (sobra * (0.55 + 0.25 * math.sin(k * 1.9)) if k % 2 == 0 else -sobra * 0.1), z - r * (1 + 0.05 * k_ * (k % 2)) * math.cos(2 * math.pi * k / n)) for k in range(n)])
         couro(m, "Barba", aneis, cor)
     tufo(OURO3, -0.21, -0.4, 0.14, 0.235, 0.0, 7, 0.07)
     tufo(OURO3, 1.36, 0.98, 0.33, 0.33, 0.03, 9, 0.12)
+    # a crina: as mechas que descem pela nuca, uma por cima da outra
+    for y, z, x, larg in ((1.72, 0.47, 0.05, 0.2), (1.98, 0.5, -0.06, 0.19), (2.24, 0.5, 0.05, 0.18), (2.5, 0.46, -0.04, 0.16)):
+        pena(m, "Barba", OURO3, (x * 0.4, y + 0.1, z - 0.07), (x * 2.2, y - 0.24, z + 0.1), larg, (0, 0.35, 1), grosso=0.05, arco=0.05, passos=(0.0, 0.3, 0.68, 0.92), cheio=(0.55, 1.0, 0.8, 0.34))
     # a cabeça: a cara comprida com a faixa branca no meio
     S, E_ = 1.17, Vector((0, 2.36, 0.04))
     aqui = lambda x, y, z: tuple(E_ + (Vector((x, y, z)) - Vector((0, 2.4, 0))) * S)
@@ -651,6 +658,8 @@ def galaxia():
     """O estilingue Via Láctea: o cabo é um pedaço de noite com o leite de estrelas enrolado, no meio da forquilha mora um planeta de anel, uma ponta tem a lua e a
     outra a estrela. O elástico é luz, e a pedra é um planetinha."""
     m = Arma("RaraGalaxia", view=(0.75, 0.42, -1.4))
+    for nome in ("Band", "Pouch", "Stone"):  # o jogo esconde os três quando estica o elástico
+        m.separate(nome)
     # o cabo: a cor muda em onda, do rosa da nebulosa à noite fechada
     n = 18
     ceu_ = [(-0.62, 0.08, 0), (-0.605, 0.15, 0), (-0.55, 0.196, 0), (-0.46, 0.208, 0), (-0.38, 0.186, 1), (-0.27, 0.169, 0), (-0.16, 0.171, 1), (-0.04, 0.176, 0), (0.08, 0.176, 1), (0.22, 0.17, 0), (0.36, 0.17, 1), (0.48, 0.174, 0), (0.62, 0.2, 0)]
@@ -686,9 +695,9 @@ def galaxia():
         rosca(m, "Band", C("6CF5FF"), (s * 0.525, 1.35, 0.043), (s * -0.03, 1, 0), 0.13, 0.036, seg=14, tubo_=6, material="Neon")
         tubo(m, "Band", C("6CF5FF"), [(s * 0.5, 1.35, 0.17), (s * 0.34, 1.29, 0.29), (s * 0.15, 1.22, 0.375)], [0.034, 0.03, 0.036], lados=6, liso=3, material="Neon")
     # uma ponta é a estrela, a outra é a lua
-    estrela(m, "Noite", LUA, (-0.5, 1.765, 0.05), (0.1, 0.1, -1), 0.245, dentro=0.55, alto=0.36, giro=0.12)
+    estrela(m, "Noite", LUA, (-0.5, 1.755, 0.05), (0.1, 0.1, -1), 0.245, dentro=0.55, alto=0.36, giro=0.12)
     arco = [math.radians(a) for a in range(-128, 129, 32)]
-    lua = [(0.53 + 0.14 * math.sin(a + 0.75), 1.78 + 0.14 * math.cos(a + 0.75), 0.05) for a in arco]
+    lua = [(0.53 + 0.14 * math.sin(a + 0.75), 1.765 + 0.14 * math.cos(a + 0.75), 0.05) for a in arco]
     tubo(m, "Noite", LUA, lua[::-1], [0.02, 0.055, 0.08, 0.096, 0.102, 0.096, 0.08, 0.055, 0.02], lados=9, liso=2)
     # a bolsinha e o planetinha
     m.sphere("Pouch", NEBULA, 0.17, pos=(0, 1.2, 0.37), scale=(1.3, 0.85, 0.62), segments=12, rings=8)
@@ -718,8 +727,8 @@ def cuco():
     for nome in ("Cuco", "Mola"):
         m.spin(nome, (0, 2.96, -0.3), (0, 0, 1))
     # o cabo torneado, com a pega de couro
-    m.lathe("Cabo", MEL, [(0.0, -0.9), (0.14, -0.89), (0.225, -0.82), (0.235, -0.73), (0.165, -0.6), (0.165, 0.56), (0.215, 0.65), (0.225, 0.73), (0.15, 0.87), (0.155, 1.1), (0.195, 1.36), (0.27, 1.58), (0.37, 1.75), (0.4, 1.84)], segments=13)
-    m.lathe("Couro", NOGUEIRA, [(0.16, -0.54), (0.182, -0.51), (0.176, -0.27), (0.184, -0.24), (0.178, 0.0), (0.184, 0.03), (0.176, 0.24), (0.182, 0.27), (0.18, 0.5), (0.16, 0.53)], segments=12)
+    m.lathe("Cabo", MEL, [(0.0, -0.9), (0.14, -0.89), (0.225, -0.82), (0.235, -0.73), (0.165, -0.6), (0.165, 0.56), (0.215, 0.65), (0.225, 0.73), (0.15, 0.87), (0.155, 1.1), (0.195, 1.36), (0.27, 1.58), (0.4, 1.84)], segments=12)
+    m.lathe("Couro", NOGUEIRA, [(0.16, -0.54), (0.186, -0.49), (0.172, -0.2), (0.188, -0.15), (0.172, 0.14), (0.188, 0.19), (0.18, 0.49), (0.16, 0.53)], segments=12)
     for y, r in ((-0.58, 0.168), (0.55, 0.168)):
         rosca(m, "Latao", LATAO, (0, y, 0), (0, 1, 0), r, 0.038, seg=12, tubo_=5)
     # a casa
@@ -736,21 +745,20 @@ def cuco():
             m.box("Telha", TELHA2 if i % 2 else TELHA, (0.42, 0.12, 1.0), pos=(s * (x + 0.035 * sa), y + 0.035 * ca, 0), rot=(0, 0, -s * (ang - 7)), bevel=0.045)
         # o lambrequim: a renda de madeira branca na beirada, na frente e atrás
         for z in (-1, 1):
-            for i in range(5):
-                d = 0.15 + 0.215 * i
-                m.dome("Renda", CREME, 0.12, 0.05, pos=(s * d * ca, 3.41 - d * sa - 0.045, z * 0.455), rot=aim((0, 0, z)), segments=8, rings=2)
+            for i in range(1 if z < 0 else 0, 4):  # na frente, o alto fica atrás das folhas
+                d = 0.17 + 0.265 * i
+                m.dome("Renda", CREME, 0.142, 0.055, pos=(s * d * ca, 3.41 - d * sa - 0.045, z * 0.455), rot=aim((0, 0, z)), segments=7, rings=2)
     m.tube("Telha", TELHA2, [(0, 3.53, -0.52), (0, 3.53, 0.52)], 0.1, segments=9, cap_rings=2)
     # as folhas entalhadas: no alto e dos lados do mostrador
     magra = dict(passos=(0.0, 0.3, 0.68, 0.94), cheio=(0.45, 1.0, 0.88, 0.32))
     for x1, y1, tinta in ((-0.36, 3.5, FOLHA2), (0.36, 3.5, FOLHA2), (-0.17, 3.7, FOLHA), (0.17, 3.7, FOLHA)):
         pena(m, "Folha", tinta, (x1 * 0.12, 3.42, -0.55), (x1, y1, -0.57), 0.115, (0, 0.15, -1), grosso=0.04, arco=0.04, **magra)
-    m.sphere("Latao", LATAO, 0.08, pos=(0, 3.46, -0.59), segments=8, rings=6)
+    m.sphere("Latao", LATAO, 0.08, pos=(0, 3.46, -0.59), segments=7, rings=5)
     for s in (-1, 1):
-        pena(m, "Folha", FOLHA, (s * 0.44, 2.0, -0.36), (s * 0.6, 2.44, -0.4), 0.11, (0, 0, -1), grosso=0.04, arco=0.04, **magra)
-        pena(m, "Folha", FOLHA2, (s * 0.44, 2.0, -0.38), (s * 0.8, 2.13, -0.4), 0.1, (0, 0, -1), grosso=0.04, arco=0.04, **magra)
+        pena(m, "Folha", FOLHA, (s * 0.42, 1.99, -0.37), (s * 0.68, 2.4, -0.4), 0.125, (0, 0, -1), grosso=0.04, arco=0.04, **magra)
     # o mostrador, marcando a hora da fuga
     m.cylinder("Renda", CREME, 0.07, 0.33, pos=(0, 2.34, -0.35), axis="Z", segments=20)
-    rosca(m, "Latao", LATAO, (0, 2.34, -0.375), (0, 0, 1), 0.34, 0.046, seg=20, tubo_=5)
+    rosca(m, "Latao", LATAO, (0, 2.34, -0.375), (0, 0, 1), 0.34, 0.048, seg=20, tubo_=4)
     for i in range(12):
         a = 2 * math.pi * i / 12
         x, y = 0.255 * math.sin(a), 2.34 + 0.255 * math.cos(a)
@@ -769,16 +777,16 @@ def cuco():
         folha_ = lp.rounded_outline([(0.0, 2.77), (0.19, 2.77), (0.19, 3.0), (0.1, 3.14), (0.0, 3.17)], 0.03, 1)
         m.prism("Folha", FOLHA, [(x, y - 2.96) for x, y in folha_], 0.05, pos=(s * 0.235, 2.96, -0.36), rot=(0, 62 if s > 0 else 180 - 62, 0), plane="XY")
     # o cuco: amarelo, descabelado, de bico escancarado
-    passos_ = 30
+    passos_ = 26
     mola = [(0.085 * math.cos(2 * math.pi * 4.5 * i / passos_), 2.93 + 0.085 * math.sin(2 * math.pi * 4.5 * i / passos_), -0.3 - 0.5 * i / passos_) for i in range(passos_ + 1)]
     m.tube("Mola", C("C9D2E3"), mola, 0.027, segments=4, cap_rings=1, material="Metal")
     b = Vector((0, 2.95, -0.98))
     AMARELO_, LARANJA_ = C("FFD42E"), C("FF8A1F")
-    m.sphere("Cuco", AMARELO_, 0.26, pos=tuple(b), scale=(0.98, 1.05, 0.95), segments=15, rings=10)
-    m.dome("Cuco", CREME, 0.17, 0.05, pos=tuple(b + Vector((0, -0.1, -0.2))), rot=aim((0, -0.45, -1)), segments=10, rings=2)
+    m.sphere("Cuco", AMARELO_, 0.26, pos=tuple(b), scale=(0.98, 1.05, 0.95), segments=14, rings=9)
+    m.dome("Cuco", CREME, 0.17, 0.05, pos=tuple(b + Vector((0, -0.1, -0.2))), rot=aim((0, -0.45, -1)), segments=9, rings=2)
     for s in (-1, 1):
         o = b + Vector((s * 0.11, 0.125, -0.18))
-        m.sphere("Cuco", CREME, 0.1, pos=tuple(o), segments=10, rings=7)
+        m.sphere("Cuco", CREME, 0.1, pos=tuple(o), segments=9, rings=6)
         m.dome("Cuco", TINTA, 0.052, 0.025, pos=tuple(o + Vector((-s * 0.02, 0.0, -0.085))), rot=aim((-s * 0.2, 0, -1)), segments=8, rings=2)
         pena(m, "Cuco", LARANJA_, tuple(b + Vector((s * 0.2, 0.02, 0.05))), tuple(b + Vector((s * 0.52, 0.22, 0.12))), 0.12, (s * 0.1, 0.5, -1), grosso=0.045, arco=0.03, passos=(0, 0.35, 0.75, 0.96), cheio=(0.5, 0.95, 0.85, 0.35))
     pena(m, "Cuco", LARANJA_, tuple(b + Vector((0, 0.035, -0.2))), tuple(b + Vector((0, 0.11, -0.47))), 0.1, (0, 1, 0.2), grosso=0.055, arco=0.03, passos=(0, 0.35, 0.72, 0.95), cheio=(1.0, 0.85, 0.5, 0.18))
@@ -789,25 +797,27 @@ def cuco():
     # as pinhas penduradas
     for s, y0 in ((-1, 1.14), (1, 0.94)):
         x, z = s * 0.42, -0.14
-        contas = [(x, 1.84 - (1.84 - y0 - 0.12) * i / 12, z) for i in range(13)]
-        m.tube("Latao", LATAO, contas, [0.038 if i % 2 else 0.015 for i in range(13)], segments=5, cap_rings=1)
+        contas = [(x, 1.84 - (1.84 - y0 - 0.12) * i / 8, z) for i in range(9)]
+        m.tube("Latao", LATAO, contas, [0.04 if i % 2 else 0.016 for i in range(9)], segments=5, cap_rings=1)
         niveis, voltas_ = 5, []
         for j in range(niveis):
             u = (j + 0.5) / niveis
             r = 0.175 * math.sin(math.pi * (0.16 + 0.76 * u)) ** 0.8
             for dy, k_ in ((0.0, 0.72), (-0.06, 1.16)):
-                voltas_.append([(x + r * k_ * (1.1 if k % 2 == 0 else 0.86) * math.sin(a), y0 + 0.14 - 0.36 * j / niveis + dy - (0.02 if k % 2 == 0 and k_ > 1 else 0), z + r * k_ * (1.1 if k % 2 == 0 else 0.86) * math.cos(a)) for k, a in ((k, 2 * math.pi * (k + (j % 2)) / 12) for k in range(12))])
+                voltas_.append([(x + r * k_ * (1.1 if k % 2 == 0 else 0.86) * math.sin(a), y0 + 0.14 - 0.36 * j / niveis + dy - (0.02 if k % 2 == 0 and k_ > 1 else 0), z + r * k_ * (1.1 if k % 2 == 0 else 0.86) * math.cos(a)) for k, a in ((k, 2 * math.pi * (k + (j % 2)) / 10) for k in range(10))])
         couro(m, "Pinha", voltas_, lambda i, k: NOGUEIRA2 if i % 2 else C("B86F3A"), pontas=((x, y0 + 0.17, z), (x, y0 - 0.26, z)))
-    # a corda, atrás
-    m.cylinder("Latao", LATAO, 0.26, 0.05, pos=(0, 2.4, 0.44), axis="Z", segments=7)
+    # a corda, atrás, e o coração vazado na parede
+    coracao = [(0.0, -0.13), (0.1, -0.03), (0.145, 0.05), (0.125, 0.115), (0.07, 0.13), (0.0, 0.075), (-0.07, 0.13), (-0.125, 0.115), (-0.145, 0.05), (-0.1, -0.03)]
+    m.prism("Vao", TINTA, [(x, 2.86 + y) for x, y in coracao], 0.03, pos=(0, 0, 0.335), plane="XY")
+    m.cylinder("Latao", LATAO, 0.26, 0.05, pos=(0, 2.4, 0.44), axis="Z", segments=6)
     for s in (-1, 1):
-        rosca(m, "Latao", LATAO, (s * 0.135, 2.4, 0.58), (0, 0, 1), 0.105, 0.04, seg=11, tubo_=5, oval=(1.15, 1))
+        rosca(m, "Latao", LATAO, (s * 0.135, 2.4, 0.58), (0, 0, 1), 0.105, 0.042, seg=10, tubo_=4, oval=(1.15, 1))
     return m
 
 
 # ------------------------------------------------------------------------------------------------------------------ 7. a arara de joia
 
-AZUL, AZUL2, AZUL3, BICO, AMARELO, RUBI, VELUDO, DIAMANTE = C("1D4FE0"), C("3E8BFF"), C("15309C"), C("2C2838"), C("FFD21F"), C("F0305F"), C("9B1B3F"), C("E6FBFF")
+AZUL, AZUL2, AZUL3, BICO, AMARELO, RUBI, VELUDO, DIAMANTE, DIAMANTE2 = C("1D4FE0"), C("3E8BFF"), C("15309C"), C("2C2838"), C("FFD21F"), C("F0305F"), C("A81843"), C("F4FEFF"), C("9BE9FF")
 
 
 def pedra(m, label, cor, c, para, r, alto=0.55, n=8, cinto=None):
@@ -816,7 +826,10 @@ def pedra(m, label, cor, c, para, r, alto=0.55, n=8, cinto=None):
     ax, _, dn = axes(tuple(d))
     c = Vector(c)
     volta = lambda rr, h, g: [tuple(c + (ax * math.sin(2 * math.pi * (k + g) / n) + dn * math.cos(2 * math.pi * (k + g) / n)) * rr + d * h) for k in range(n)]
-    couro(m, label, [volta(r, 0, 0), volta(r * 0.86, r * alto * 0.6, 0.0), volta(r * 0.5, r * alto, 0.0)], cor, pontas=(None, tuple(c + d * r * alto * 1.02)), fora=tuple(d))
+    aneis = [volta(r, 0, 0), volta(r * 0.86, r * alto * 0.6, 0.0), volta(r * 0.5, r * alto, 0.0)] if cinto or n > 6 else [volta(r, 0, 0), volta(r * 0.62, r * alto, 0.0)]
+    couro(m, label, aneis, cor, pontas=(None, tuple(c + d * r * alto)), fora=tuple(d))
+    if n <= 6:
+        m.duro([p for a in aneis for p in a] + [tuple(c + d * r * alto)])
     if cinto:
         rosca(m, "Ouro", cinto, tuple(c), tuple(d), r * 1.04, r * 0.2, seg=max(10, n), tubo_=5)
 
@@ -827,8 +840,8 @@ def arara():
     m.spin("AsaD", (0.34, 1.02, -0.68), (0, 0, 1))
     m.spin("AsaE", (-0.34, 1.02, -0.68), (0, 0, 1))
     # o corpo, com o pescoço mais fino entre o peito e a cabeça grande
-    pts = [(0, 1.06, 0.6), (0, 1.02, 0.36), (0, 0.95, 0.02), (0, 0.88, -0.32), (0, 0.87, -0.6), (0, 0.93, -0.84), (0, 1.02, -1.02), (0, 1.07, -1.24), (0, 1.04, -1.44), (0, 0.99, -1.56)]
-    corpo = espinha(pts, [0.12, 0.24, 0.36, 0.41, 0.395, 0.315, 0.345, 0.375, 0.31, 0.19], [0.1, 0.18, 0.27, 0.33, 0.33, 0.29, 0.34, 0.35, 0.27, 0.16], [0.1, 0.22, 0.36, 0.43, 0.42, 0.33, 0.32, 0.35, 0.3, 0.18], 16, liso=2)
+    pts = [(0, 1.06, 0.6), (0, 0.98, 0.18), (0, 0.88, -0.3), (0, 0.87, -0.6), (0, 0.93, -0.84), (0, 1.02, -1.02), (0, 1.07, -1.24), (0, 1.04, -1.44), (0, 0.99, -1.56)]
+    corpo = espinha(pts, [0.12, 0.31, 0.41, 0.395, 0.315, 0.345, 0.375, 0.31, 0.19], [0.1, 0.23, 0.33, 0.33, 0.29, 0.34, 0.35, 0.27, 0.16], [0.1, 0.3, 0.43, 0.42, 0.33, 0.32, 0.35, 0.3, 0.18], 15, liso=2)
     couro(m, "Pena", corpo, AZUL, pontas=((0, 1.07, 0.66), (0, 0.98, -1.6)))
     em = na_pele(corpo)
     # o bico: a parte de cima é o gancho, a de baixo abre no grito
@@ -836,42 +849,45 @@ def arara():
     couro(m, "Bico", alto, BICO, pontas=(None, (0, 0.52, -2.06)))
     baixo = espinha([(0, 0.78, -1.34), (0, 0.69, -1.51), (0, 0.62, -1.67), (0, 0.59, -1.81), (0, 0.61, -1.9)], [0.21, 0.21, 0.18, 0.115, 0.03], [0.09, 0.09, 0.075, 0.05, 0.02], [0.13, 0.14, 0.12, 0.075, 0.02], 10, e=2.2, liso=2)
     couro(m, "Bico", baixo, BICO, pontas=(None, (0, 0.62, -1.92)))
-    m.sphere("Lingua", C("E8506A"), 0.105, pos=(0, 0.81, -1.62), scale=(1.1, 0.6, 1.7), segments=8, rings=6)
+    m.sphere("Lingua", C("E8506A"), 0.105, pos=(0, 0.81, -1.62), scale=(1.1, 0.6, 1.7), segments=8, rings=5)
     for s in (-1, 1):
         # a pele amarela em volta do olho e na beirada do bico, e a pálpebra de quem se acha
-        p, nn = em(13.5, 3.3 if s > 0 else 12.7, 0.0)
+        p, nn = em(11.5, 3.1 if s > 0 else 11.9, 0.0)
         m.dome("Amarelo", AMARELO, 0.17, 0.05, pos=tuple(p - nn * 0.012), rot=aim(tuple(nn)), segments=13, rings=2)
-        m.sphere("Olho", TINTA, 0.098, pos=tuple(p + nn * 0.02), segments=10, rings=7)
+        m.sphere("Olho", TINTA, 0.098, pos=tuple(p + nn * 0.02), segments=10, rings=6)
         m.dome("Olho", BRANCO, 0.03, 0.016, pos=tuple(p + nn * 0.112 + Vector((0, 0.03, -0.022))), rot=aim(tuple(nn)), segments=7, rings=1)
         t = Vector((0, 0.12, -1))
         t = (t - nn * t.dot(nn)).normalized()
         cima_ = nn.cross(t)
         cima_ = cima_ if cima_.y > 0 else -cima_
         tubo(m, "Pena", AZUL3, [tuple(p + nn * 0.06 + cima_ * 0.06 - t * 0.135), tuple(p + nn * 0.105 + cima_ * 0.085), tuple(p + nn * 0.06 + cima_ * 0.045 + t * 0.135)], [0.034, 0.052, 0.034], lados=6, liso=2, pontas=1)
-        tubo(m, "Amarelo", AMARELO, [(s * 0.175, 0.99, -1.55), (s * 0.245, 0.84, -1.5), (s * 0.21, 0.67, -1.43), (s * 0.08, 0.57, -1.41)], [0.035, 0.06, 0.06, 0.03], lados=6, liso=2, pontas=1)
+        tubo(m, "Amarelo", AMARELO, [(s * 0.175, 0.99, -1.55), (s * 0.245, 0.84, -1.5), (s * 0.21, 0.67, -1.43), (s * 0.08, 0.57, -1.41)], [0.035, 0.06, 0.06, 0.03], lados=5, liso=2, pontas=1)
     # o topete
     for x, y, z in ((0, 1.68, -0.92), (-0.12, 1.57, -0.87), (0.12, 1.57, -0.87)):
         pena(m, "Pena", AZUL2, (x * 0.5, 1.36, -1.14), (x, y, z), 0.085, (0, 0.6, -1), grosso=0.04, arco=0.04, passos=(0, 0.35, 0.75, 0.96), cheio=(0.5, 0.9, 0.9, 0.35))
-    # a coleira de diamante
+    # a coleira: a faixa de ouro e os diamantes em losango, um colado no outro
     centro, eixo = Vector((0, 0.94, -0.85)), Vector((0, 0.3, -1)).normalized()
-    rosca(m, "Ouro", OURO, tuple(centro), tuple(eixo), 0.335, 0.062, seg=20, tubo_=5, oval=(1.0, 0.98))
     ax, _, dn = axes(tuple(eixo))
+    volta = lambda a, r, h: tuple(centro + (ax * math.sin(a) + dn * math.cos(a)) * r + eixo * h)
+    couro(m, "Ouro", [[volta(2 * math.pi * k / 20, r, h) for r, h in ((0.29, -0.09), (0.385, -0.115), (0.4, 0.0), (0.385, 0.115), (0.29, 0.09))] for k in range(20 + 1)], OURO, fecha=False)
     for i in range(12):
-        a = 2 * math.pi * (i + 0.5) / 12
-        d = ax * math.sin(a) + dn * math.cos(a)
-        pedra(m, "Diamante", DIAMANTE, tuple(centro + d * 0.375), tuple(d), 0.088, n=6)
+        a, g = 2 * math.pi * (i + 0.5) / 12, math.pi / 12 * 0.94
+        base = [volta(a - g, 0.4, 0), volta(a, 0.41, -0.115), volta(a + g, 0.4, 0), volta(a, 0.41, 0.115)]
+        mesa = [tuple(Vector(p).lerp(Vector(volta(a, 0.41, 0)), 0.45) + (ax * math.sin(a) + dn * math.cos(a)) * 0.055) for p in base]
+        couro(m, "Diamante", [base, mesa], lambda i_, k: DIAMANTE if i_ == 0 and k in (0, 3) else DIAMANTE2, pontas=(None, volta(a, 0.468, 0)), fora=tuple(ax * math.sin(a) + dn * math.cos(a)))
+        m.duro(base + mesa + [volta(a, 0.468, 0)])
     pedra(m, "Rubi", RUBI, (0, 0.5, -1.02), (0, -0.2, -1), 0.14, alto=0.6, n=8, cinto=OURO)
     # as asas fechadas: as penas compridas de ponta de ouro, as curtas por cima, o ombro e a esmeralda
     for s, nome in ((1, "AsaD"), (-1, "AsaE")):
         q = lambda x, y, z: (s * x, y, z)
         for z0, y0, z1, y1, larg, x0, x1 in ((-0.12, 0.72, 0.72, 0.9, 0.125, 0.41, 0.25), (-0.14, 0.86, 0.92, 1.05, 0.125, 0.44, 0.23), (-0.18, 1.0, 0.98, 1.21, 0.125, 0.44, 0.23), (-0.2, 1.13, 0.82, 1.33, 0.115, 0.41, 0.23)):
-            pena(m, nome, AZUL3, q(x0, y0, z0), q(x1, y1, z1), larg, (s, 0.12, 0.06), grosso=0.045, arco=0.03, ponta=OURO, passos=(0.0, 0.4, 0.78, 0.88, 0.97), cheio=(0.7, 0.95, 1.0, 0.86, 0.42))
+            pena(m, nome, AZUL3, q(x0, y0, z0), q(x1, y1, z1), larg, (s, 0.12, 0.06), grosso=0.045, arco=0.03, ponta=OURO, passos=(0.0, 0.42, 0.74, 0.88, 0.975), cheio=(0.7, 0.95, 1.0, 0.84, 0.4))
         for z0, y0, z1, y1, larg, x0, x1 in ((-0.5, 0.74, 0.26, 0.8, 0.135, 0.45, 0.39), (-0.54, 0.91, 0.36, 1.0, 0.14, 0.48, 0.4), (-0.54, 1.08, 0.26, 1.2, 0.13, 0.46, 0.37)):
             pena(m, nome, AZUL2, q(x0, y0, z0), q(x1, y1, z1), larg, (s, 0.12, 0.06), grosso=0.05, arco=0.035, passos=(0.0, 0.5, 0.82, 0.96), cheio=(0.8, 1.0, 0.84, 0.4))
         ombro = espinha([(s * 0.35, 0.96, -0.94), (s * 0.42, 0.95, -0.84), (s * 0.47, 0.94, -0.64), (s * 0.485, 0.93, -0.42), (s * 0.46, 0.94, -0.2)], [0.03, 0.05, 0.065, 0.06, 0.03], [0.09, 0.2, 0.28, 0.28, 0.17], [0.09, 0.2, 0.29, 0.29, 0.18], 12)
         couro(m, nome, ombro, AZUL, pontas=(q(0.34, 0.96, -0.97), q(0.45, 0.94, -0.12)))
         pedra(m, nome, C("23C58A"), q(0.54, 0.96, -0.58), (s, 0.08, -0.1), 0.13, n=8)
-        rosca(m, nome, OURO, q(0.54, 0.96, -0.58), (s, 0.08, -0.1), 0.137, 0.034, seg=12, tubo_=5)
+        rosca(m, nome, OURO, q(0.54, 0.96, -0.58), (s, 0.08, -0.1), 0.137, 0.036, seg=11, tubo_=4)
     # o rabo em leque
     for i, a in enumerate((-28, -14, 0, 14, 28)):
         t = math.radians(a)
@@ -882,13 +898,13 @@ def arara():
     # o poleiro: o cabo de veludo com as pontas de ouro, e as patas agarradas nele
     cabo = [(0, 0.66, -0.06), (0, 0.46, -0.01), (0, 0.1, 0.08), (0, -0.28, 0.17), (0, -0.46, 0.21)]
     couro(m, "Veludo", espinha(cabo, [0.2, 0.215, 0.225, 0.225, 0.22], [0.2, 0.22, 0.23, 0.23, 0.225], [0.2, 0.22, 0.23, 0.23, 0.225], 14, e=2.5), VELUDO)
-    pe = espinha([(0, -0.4, 0.198), (0, -0.46, 0.212), (0, -0.54, 0.23), (0, -0.6, 0.244)], [0.225, 0.26, 0.26, 0.2], [0.23, 0.265, 0.265, 0.2], [0.23, 0.265, 0.265, 0.2], 14, e=2.5)
-    couro(m, "Ouro", pe, OURO, pontas=((0, -0.4, 0.2), (0, -0.62, 0.248)))
+    pe = espinha([(0, -0.35, 0.187), (0, -0.4, 0.198), (0, -0.54, 0.23), (0, -0.6, 0.244)], [0.2, 0.262, 0.262, 0.2], [0.21, 0.267, 0.267, 0.2], [0.21, 0.267, 0.267, 0.2], 14, e=2.5)
+    couro(m, "Ouro", pe, OURO, pontas=(None, (0, -0.62, 0.248)))
     pedra(m, "Rubi", RUBI, (0, -0.51, -0.055), (0, 0.2, -1), 0.09, n=8, cinto=OURO)
     for s in (-1, 1):
         for z in (-0.15, 0.0):
-            tubo(m, "Olho", TINTA, [(s * 0.17, 0.62, -0.02 + z), (s * 0.27, 0.48, -0.1 + z), (s * 0.27, 0.32, -0.12 + z), (s * 0.23, 0.22, -0.09 + z)], [0.065, 0.066, 0.052, 0.02], lados=7, pontas=1)
-    rosca(m, "Ouro", OURO, (0, 0.27, -0.4), (1, 0, 0), 0.185, 0.045, seg=15, tubo_=5)
+            tubo(m, "Olho", TINTA, [(s * 0.17, 0.62, -0.02 + z), (s * 0.27, 0.48, -0.1 + z), (s * 0.27, 0.32, -0.12 + z), (s * 0.23, 0.22, -0.09 + z)], [0.065, 0.068, 0.054, 0.02], lados=6, pontas=1)
+    rosca(m, "Ouro", OURO, (0, 0.27, -0.4), (1, 0, 0), 0.185, 0.047, seg=13, tubo_=4)
     tubo(m, "Ouro", OURO, [(0, 0.45, -0.36), (0, 0.3, -0.41), (0, 0.2, -0.36)], [0.055, 0.05, 0.035], lados=6, pontas=1)
     return m
 
@@ -898,7 +914,7 @@ def arara():
 ROSA, ROSA2, CARTOLA, FITA, NOTA, NOTA2 = C("FF9DB0"), C("E86A86"), C("2B2A3C"), C("D7263D"), C("1F8F57"), C("14693F")
 
 
-def moeda(m, c, para, r=0.2, grosso=0.06, seg=13, cor=OURO, miolo=OURO2):
+def moeda(m, c, para, r=0.2, grosso=0.06, seg=12, cor=OURO, miolo=OURO2):
     """Uma moeda gordinha: a beirada alta e o fundo mais escuro com a estrela, dos dois lados."""
     d = Vector(para).normalized()
     ax, _, dn = axes(tuple(d))
@@ -912,16 +928,16 @@ def porco():
     """O porco-cofre do Cofrão: gordo de tanto dinheiro, de cartola e monóculo, em cima da pilha de moedas. A fenda das costas não dá conta, e o rabo é uma mola."""
     m = Arma("RaraPorco", view=(1.0, 0.42, -1.3))
     # o cabo verde de nota, com a moeda embaixo, e a pilha
-    m.lathe("Cabo", NOTA, [(0.15, -0.82), (0.165, -0.68), (0.178, -0.5), (0.166, -0.46), (0.178, -0.42), (0.18, -0.18), (0.168, -0.14), (0.18, -0.1), (0.18, 0.14), (0.168, 0.18), (0.18, 0.22), (0.178, 0.46), (0.166, 0.5), (0.172, 0.6), (0.24, 0.74)], segments=13)
-    m.cylinder("Moeda", OURO, 0.12, 0.245, pos=(0, -0.84, 0), segments=16, bevel=0.03)
+    m.lathe("Cabo", NOTA, [(0.15, -0.82), (0.182, -0.66), (0.168, -0.42), (0.184, -0.36), (0.17, -0.1), (0.186, -0.04), (0.17, 0.22), (0.186, 0.28), (0.168, 0.56), (0.24, 0.74)], segments=12)
+    m.cylinder("Moeda", OURO, 0.12, 0.245, pos=(0, -0.84, 0), segments=14, bevel=0.03)
     pilha = []
-    for i in range(6):
-        y, a = 0.72 + 0.15 * i, i * 2.1
-        pilha += [[(0.03 * math.sin(a) + r * math.sin(2 * math.pi * k / 16), y + dy, 0.03 * math.cos(a) + r * math.cos(2 * math.pi * k / 16)) for k in range(16)] for r, dy in ((0.262, 0.004), (0.29, 0.034), (0.29, 0.116), (0.262, 0.146))]
+    for i in range(5):
+        y, a = 0.72 + 0.18 * i, i * 2.1
+        pilha += [[(0.03 * math.sin(a) + r * math.sin(2 * math.pi * k / 15), y + dy, 0.03 * math.cos(a) + r * math.cos(2 * math.pi * k / 15)) for k in range(15)] for r, dy in ((0.262, 0.004), (0.3, 0.04), (0.3, 0.136), (0.262, 0.174))]
     couro(m, "Moeda", pilha, lambda i, k: OURO2 if i % 4 == 3 else OURO, pontas=((0, 0.71, 0), None))
     # o corpo
     b, half = Vector((0, 2.42, 0.06)), Vector((0.77, 0.7, 0.87))
-    m.sphere("Porco", OURO, 1.0, pos=tuple(b), scale=tuple(half), segments=22, rings=13)
+    m.sphere("Porco", OURO, 1.0, pos=tuple(b), scale=tuple(half), segments=21, rings=13)
 
     def pele(x, y, z, fora=0.0):
         """O ponto do corpo no rumo (x, y, z) a partir do centro, e a normal dele."""
@@ -933,8 +949,8 @@ def porco():
     for x in (-1, 1):
         for z in (-1, 1):
             c = Vector((x * 0.37, 0, 0.06 + z * 0.37))
-            perna = [(0.2, 1.98, 0.0), (0.19, 1.76, 0.02), (0.185, 1.7, 0.025), (0.195, 1.69, 0.025), (0.19, 1.6, 0.03), (0.15, 1.565, 0.03)]
-            couro(m, "Porco", [[tuple(c + Vector((x * f + r * math.sin(2 * math.pi * k / 11), y, z * f + r * math.cos(2 * math.pi * k / 11)))) for k in range(11)] for r, y, f in perna], lambda i, k: OURO if i < 2 else ROSA2, pontas=(None, tuple(c + Vector((x * 0.03, 1.56, z * 0.03)))))
+            perna = [(0.14, 2.24, -0.04), (0.2, 1.9, 0.01), (0.19, 1.71, 0.025), (0.205, 1.66, 0.03), (0.16, 1.565, 0.03)]
+            couro(m, "Porco", [[tuple(c + Vector((x * f + r * math.sin(2 * math.pi * k / 10), y, z * f + r * math.cos(2 * math.pi * k / 10)))) for k in range(10)] for r, y, f in perna], lambda i, k: OURO if i < 2 else ROSA2, pontas=(None, tuple(c + Vector((x * 0.03, 1.56, z * 0.03)))))
     # o focinhão
     foc = [(0.26, 0.21, -0.62), (0.3, 0.245, -0.84), (0.315, 0.258, -1.02), (0.3, 0.245, -1.085), (0.24, 0.19, -1.11)]
     couro(m, "Focinho", [[(a * pot(math.sin(t), 2.2), 2.36 + h * pot(math.cos(t), 2.2), z) for t in (2 * math.pi * k / 18 for k in range(18))] for a, h, z in foc], ROSA, pontas=(None, (0, 2.36, -1.115)))
@@ -942,8 +958,8 @@ def porco():
         m.dome("Focinho", C("B8475F"), 0.07, 0.02, pos=(s * 0.11, 2.365, -1.11), rot=aim((0, 0, -1)), scale=(1, 1, 1.5), segments=9, rings=1)
         # os olhos espertos, com a pálpebra pela metade
         p, nn = pele(s * 0.34, 0.28, -0.86)
-        m.sphere("Olho", BRANCO, 0.145, pos=tuple(p), segments=12, rings=8)
-        m.dome("Olho", TINTA, 0.07, 0.035, pos=tuple(p + Vector((-s * 0.035, -0.02, -0.127))), rot=aim((-s * 0.25, -0.1, -1)), segments=10, rings=2)
+        m.sphere("Olho", BRANCO, 0.145, pos=tuple(p), segments=11, rings=7)
+        m.dome("Olho", TINTA, 0.07, 0.035, pos=tuple(p + Vector((-s * 0.035, -0.02, -0.127))), rot=aim((-s * 0.25, -0.1, -1)), segments=9, rings=1)
         m.dome("Porco", C("F2B01E"), 0.162, 0.16, pos=tuple(p), rot=aim((0.14, 1, -0.34) if s > 0 else (0.0, 1, 0.12)), segments=11, rings=3)
         # a bochecha
         p, nn = pele(s * 0.62, -0.08, -0.62)
@@ -953,22 +969,22 @@ def porco():
         ponta_ = p + Vector((s * 0.36, 0.22, -0.2))
         para = Vector((s * 0.35, 0.45, -1))
         pena(m, "Porco", OURO, tuple(p), tuple(ponta_), 0.22, para, grosso=0.06, arco=0.05, passos=(0.0, 0.3, 0.66, 0.92), cheio=(0.8, 1.0, 0.74, 0.3), n=8)
-        frente_ = para.normalized() * 0.045
-        pena(m, "Focinho", ROSA, tuple(p.lerp(ponta_, 0.12) + frente_), tuple(p.lerp(ponta_, 0.88) + frente_), 0.135, para, grosso=0.035, arco=0.045, passos=(0.0, 0.35, 0.94), cheio=(0.8, 1.0, 0.3))
+        frente_ = para.normalized() * 0.066
+        pena(m, "Focinho", ROSA, tuple(p.lerp(ponta_, 0.12) + frente_), tuple(p.lerp(ponta_, 0.88) + frente_), 0.135, para, grosso=0.03, arco=0.05, passos=(0.0, 0.32, 0.66, 0.92), cheio=(0.8, 1.0, 0.74, 0.3))
         # o segredo do cofre, nos dois lados da barriga
         p, nn = pele(s * 1, 0.0, 0.18, -0.015)
         ax, _, dn = axes(tuple(nn))
-        disco = [(0.27, 0.0), (0.262, 0.045), (0.215, 0.055), (0.2, 0.04), (0.105, 0.04), (0.1, 0.095), (0.075, 0.115)]
-        couro(m, "Moeda", [[tuple(p + (ax * math.sin(2 * math.pi * k / 14) + dn * math.cos(2 * math.pi * k / 14)) * r + nn * alto) for k in range(14)] for r, alto in disco], lambda i, k: BRANCO if i == 3 else OURO2, pontas=(None, tuple(p + nn * 0.118)), fora=tuple(nn))
-        for i in range(6):
-            a = 2 * math.pi * i / 6
+        disco = [(0.27, 0.0), (0.262, 0.045), (0.205, 0.045), (0.105, 0.045), (0.095, 0.105)]
+        couro(m, "Moeda", [[tuple(p + (ax * math.sin(2 * math.pi * k / 13) + dn * math.cos(2 * math.pi * k / 13)) * r + nn * alto) for k in range(13)] for r, alto in disco], lambda i, k: BRANCO if i == 2 else OURO2, pontas=(None, tuple(p + nn * 0.118)), fora=tuple(nn))
+        for i in range(5):
+            a = 2 * math.pi * i / 5
             d = ax * math.sin(a) + dn * math.cos(a)
-            m.dome("Olho", TINTA, 0.021, 0.014, pos=tuple(p + nn * 0.038 + d * 0.153), rot=aim(tuple(nn)), segments=5, rings=1)
+            m.dome("Olho", TINTA, 0.021, 0.014, pos=tuple(p + nn * 0.043 + d * 0.155), rot=aim(tuple(nn)), segments=4, rings=1)
     # o sorriso de lado, e o monóculo com a correntinha
     tubo(m, "Boca", C("8A4B1E"), [tuple(pele(x, y, -0.86, 0.006)[0]) for x, y in ((-0.14, -0.36), (0.02, -0.41), (0.2, -0.4), (0.35, -0.33), (0.45, -0.2))], [0.022, 0.03, 0.032, 0.03, 0.02], lados=6, pontas=1)
     p, nn = pele(-0.34, 0.28, -0.86)
     c = p + Vector((-0.02, 0, -0.09))
-    rosca(m, "Cartola", CARTOLA, tuple(c), (-0.18, 0.05, -1), 0.178, 0.034, seg=17, tubo_=5)
+    rosca(m, "Cartola", CARTOLA, tuple(c), (-0.18, 0.05, -1), 0.178, 0.036, seg=16, tubo_=4)
     tubo(m, "Cartola", CARTOLA, [tuple(c + Vector((-0.15, -0.1, 0.02)))] + [tuple(pele(*a)[0]) for a in ((-0.5, -0.04, -0.72, 0.05), (-0.66, -0.16, -0.56, 0.035), (-0.8, -0.1, -0.42, 0.02))], 0.018, lados=5, liso=2, pontas=1)
     # a cartola
     h = lp.place((0.02, 3.05, -0.3), (-13, 0, -9))
@@ -979,12 +995,12 @@ def porco():
     p, nn = pele(0, 1, 0.5)
     m.box("Boca", C("8A4B1E"), (0.6, 0.05, 0.14), pos=tuple(p), rot=(math.degrees(math.atan2(nn.z, nn.y)), 0, 0))
     q, n2 = pele(0.62, 0.66, 0.5, 0.03)
-    for c, para, r in ((p + nn * 0.1 + Vector((0.09, 0, 0)), (0.12, -0.35, 1), 0.235), (p + nn * 0.38 + Vector((-0.14, 0, 0.05)), (-0.35, -0.1, 1), 0.21), (p + nn * 0.54 + Vector((0.2, 0, 0.04)), (0.5, 0.2, 1), 0.2), (q, tuple(n2), 0.21)):
+    for c, para, r in ((p + nn * 0.1 + Vector((0.09, 0, 0)), (0.12, -0.35, 1), 0.235), (p + nn * 0.36 + Vector((-0.15, 0, 0.05)), (-0.35, -0.1, 1), 0.21), (p + nn * 0.49 + Vector((0.2, 0, 0.05)), (0.5, 0.2, 1), 0.2), (q, tuple(n2), 0.21)):
         moeda(m, tuple(c), para, r)
     # o rabo de mola
-    passos_, c = 26, Vector((0, 2.52, 0.86))
+    passos_, c = 24, Vector((0, 2.52, 0.86))
     giro = lambda i: (0.05 + 0.08 * min(1, i / 7), 2 * math.pi * 3.1 * i / passos_)
-    m.tube("Focinho", ROSA2, [tuple(c + Vector((giro(i)[0] * math.cos(giro(i)[1]), 0.12 * i / passos_ + giro(i)[0] * math.sin(giro(i)[1]), 0.44 * i / passos_))) for i in range(passos_ + 1)], [0.046 - 0.012 * i / passos_ for i in range(passos_ + 1)], segments=5, cap_rings=1)
+    m.tube("Focinho", ROSA2, [tuple(c + Vector((giro(i)[0] * math.cos(giro(i)[1]), 0.12 * i / passos_ + giro(i)[0] * math.sin(giro(i)[1]), 0.44 * i / passos_))) for i in range(passos_ + 1)], [0.046 - 0.012 * i / passos_ for i in range(passos_ + 1)], segments=4, cap_rings=1)
     return m
 
 
