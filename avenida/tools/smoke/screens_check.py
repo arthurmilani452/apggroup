@@ -71,6 +71,11 @@ def client_source(name):
         text = swap(text, 'require(script.Parent:WaitForChild("Alarm"))', "_G.Tela.Alarm", name)
     if name == "Missions":
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Missions", 20) :: any', "_G.Tela.Missions :: any", name)
+    if name == "Gifts":  # quem paga é o servidor; a cena do pombo é a do teste
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Gifts", 20) :: any', "_G.Tela.Gifts :: any", name)
+        text = swap(text, 'require(script.Parent:WaitForChild("GiftScene"))', "_G.Tela.GiftScene", name)
+    if name == "GuardPanel":  # o nome e o visual do cachorro: aqui, o servidor do teste
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("HomeGuards", 10) :: any', "_G.Tela.HomeGuards :: any", name)
     if name == "RebirthPanel":  # quem carimba é o servidor: aqui, o do teste
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Rebirth", 20) :: any', "_G.Tela.Rebirth :: any", name)
     if name == "NightCard":  # quem paga é o servidor: aqui, o do teste

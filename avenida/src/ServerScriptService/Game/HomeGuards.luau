@@ -587,11 +587,17 @@ function HomeGuards.Pet(player: Player): (boolean, string?)
 end
 
 function HomeGuards.Rename(player: Player, name: any): (boolean, string?)
-	return system ~= nil and system.Rename(player, name)
+	if not system then
+		return false, nil
+	end
+	return system.Rename(player, name)
 end
 
 function HomeGuards.Look(player: Player, kind: any): (boolean, string?)
-	return system ~= nil and system.Look(player, kind)
+	if not system then
+		return false, nil
+	end
+	return system.Look(player, kind) -- com o motivo junto (um `and` aqui o deixaria para trás)
 end
 
 -- o botão da casinha, só do dono: sem cachorro, abre a tela para adotar; com ele, faz carinho (a tela escolhe o texto e o que fazer: GuardPanel)
