@@ -99,6 +99,9 @@ local function defaultData()
 		Tomorrow = { Mala = false, Days = 0, Last = 0 },
 		-- os guardas da casa (HomeGuardRules): o nível do cachorro e o do segurança (0 = não tem), o nome do cachorro e quantos ladrões eles puseram para correr
 		Guards = { Dog = 0, Guard = 0, Name = 0, Out = 0 },
+		-- os presentes por tempo de jogo (GiftRules): o dia, o PlayTime que ele tinha quando o dia começou, um bit por presente pego e quantos já ganhou na vida
+		Gifts = { Day = 0, Base = 0, Got = 0, Count = 0 },
+		Looks = { Cookies = 0, Own = {}, On = "" }, -- os visuais raros do cachorro (LookRules): os biscoitos de ouro, os que já são dele e o que está usando
 	}
 end
 

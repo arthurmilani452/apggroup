@@ -64,6 +64,7 @@ table.insert(SYSTEMS, "DailyCode")
 table.insert(SYSTEMS, "Cards") -- o cartão do ladrão: a marca de quem roubou por último na porta de cada loja. O Shops, o Hacker, a Missions, o Escape e o Carry o avisam
 table.insert(SYSTEMS, "Gangs") -- as quadrilhas: depois do Ranking, que cria a pasta onde o painel da praça lê
 table.insert(SYSTEMS, "Tomorrow") -- o amanhã: a mala da terceira entrega (o Carry chama) e os dias de quem volta
+table.insert(SYSTEMS, "Gifts") -- os doze presentes por tempo de jogo de cada dia, que o pombo-correio traz
 table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
@@ -182,6 +183,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if Registry.Missions then
 		Registry.Missions.OnLoaded(player) -- depois do Tutorial, que diz quem já terminou
+	end
+	if Registry.Gifts then
+		Registry.Gifts.OnLoaded(player) -- o relógio dos presentes de hoje começa agora (ou continua de onde parou)
 	end
 	if Registry.Store then
 		task.spawn(step, "Store.OnLoaded", Registry.Store.OnLoaded, player) -- pergunta ao Roblox: não segura a entrada

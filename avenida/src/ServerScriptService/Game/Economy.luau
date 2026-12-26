@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeGuardRules = require(ReplicatedStorage.Shared.HomeGuardRules)
+local LookRules = require(ReplicatedStorage.Shared.LookRules)
 local PurchaseRules = require(ReplicatedStorage.Shared.PurchaseRules)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local Pace = require(script.Parent.Pace)
@@ -131,6 +132,8 @@ function Economy.Snapshot(player: Player): any
 		Mark = if Registry.Cards then Registry.Cards.State(player) else nil, -- { Style, Own, Have, Zones }: o cartão do ladrão
 		Guards = if Config.HomeGuards.On then HomeGuardRules.Clean(data.Guards) else nil, -- { Dog, Guard, Name, Out }: os guardas da casa
 		Tomorrow = if Registry.Tomorrow then Registry.Tomorrow.State(player) else nil, -- { Days, Back, Gift, Night, Turn }: o que ele ganha voltando amanhã
+		Gifts = if Registry.Gifts then Registry.Gifts.State(player) else nil, -- { Since, Got, Count, Turn, Income }: os presentes por tempo de jogo, depois do tutorial
+		Looks = LookRules.Clean(data.Looks), -- { Cookies, Own, On }: os biscoitos de ouro e os visuais raros do cachorro
 	}
 end
 

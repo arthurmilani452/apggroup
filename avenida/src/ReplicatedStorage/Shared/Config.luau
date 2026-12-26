@@ -5371,6 +5371,30 @@ Config.UI.Tomorrow = {
 	Strip = { H = 64, HTall = 132, Side = 34, Over = 16, Head = 252 },
 }
 
+-- OS PRESENTES POR TEMPO DE JOGO (Shared/GiftRules; no servidor, Game/Gifts; na tela, Gifts, GiftPanel e GiftScene): doze por dia, que o POMBO-CORREIO traz.
+-- At = quantos segundos de jogo HOJE abrem o presente (o dia vira à meia-noite de Brasília, como nas missões; o tempo fica guardado se a pessoa cair).
+-- Dentro, tudo à vista, sem sorteio: Seconds = segundos da renda da máquina dela; Cookies = biscoitos de ouro, que compram os visuais raros do cachorro
+-- (Config.HomeGuards.Dog.Looks); ferramentas, peças e decodificador. Os doze pagam 360 s da renda numa hora: um décimo do que a máquina rende sozinha
+Config.Gifts = {
+	List = {
+		{ At = 120, Seconds = 30 }, -- saco de pão
+		{ At = 240, Smoke = 1, Banana = 1 }, -- caixa de sapato
+		{ At = 360, Cookies = 1 }, -- lata de biscoito (e não é que tinha biscoito?)
+		{ At = 540, Seconds = 40 }, -- pote de sorvete (é feijão)
+		{ At = 720, Seconds = 50 }, -- caixa de pizza
+		{ At = 960, Banana = 2 }, -- marmita
+		{ At = 1200, Cookies = 1 }, -- encomenda frágil
+		{ At = 1500, Seconds = 60 }, -- isopor
+		{ At = 1800, Parts = 10, Decoder = "Comum" }, -- caixa de ferramentas
+		{ At = 2280, Seconds = 80 }, -- baú
+		{ At = 2880, Seconds = 100 }, -- cofre
+		{ At = 3600, Cookies = 2, Decoder = "Raro" }, -- a caixa dourada
+	} :: { { At: number, Seconds: number?, Smoke: number?, Banana: number?, Parts: number?, Decoder: string?, Cookies: number? } },
+	Tick = 5, -- de quanto em quanto tempo o servidor olha se o dia virou (s)
+	Rate = 4, -- pedidos por segundo
+	Event = "presente", EventLook = "visual_cachorro", -- Analytics (valor: o número do presente; campo do visual: qual)
+}
+
 -- DENTRO DAS LOJAS, DO MUSEU, DO BANCO E DA CASA (Shared/IndoorRules; no servidor, Game/Indoors): na rua a corrida chega a 72 studs/s, e da porta ao
 -- balcão são de 13 a 27 studs. Lá dentro vale um teto, e o corpo freia sozinho até ele (uns 0,2 s, conta nossa): ninguém para na frente do caixa a 72.
 -- Top = sem o malote (133 km/h, a do nível 27 da esteira: dali até parar são uns 6 studs); Bag = com o malote ou com alguém atrás (o mais rápido
@@ -5434,6 +5458,15 @@ Config.HomeGuards = {
 			{ Kind = "Marombeiro", Price = 300000, Health = 66, Damage = 18, Speed = 36 },
 			{ Kind = "Agente", Price = 1500000, Health = 120, Damage = 22, Speed = 44 },
 			{ Kind = "TresCabecas", Price = 7000000, Health = 150, Damage = 26, Speed = 52 },
+		},
+		-- os visuais raros (Shared/LookRules): só o jeito dele muda, a força é a do nível. Cookies = quantos biscoitos de ouro custa (vêm nos presentes por
+		-- tempo de jogo, Config.Gifts). A ordem é a do Shared/DogLook, depois dos cinco níveis: nunca mude nem os nomes, estão no save
+		Looks = {
+			{ Kind = "Cristal", Cookies = 3 },
+			{ Kind = "Anjo", Cookies = 8 },
+			{ Kind = "Dragao", Cookies = 15 },
+			{ Kind = "Carneiro", Cookies = 24 },
+			{ Kind = "Galaxia", Cookies = 36 },
 		},
 		Warn = 0.9, -- rosna antes de correr: dá tempo de voltar para a rua (s)
 		Reach = 3.4, -- morde de quão perto (studs)

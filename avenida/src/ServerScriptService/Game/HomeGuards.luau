@@ -7,19 +7,21 @@
 	  dentro da casa. Derrubou a pessoa: joga ela na calçada pela porta (Home.Toss).
 	- Nunca pegam o dono nem quem é do bando dele, quem está caído, protegido, sumido na fumaça ou correndo a corrida; e esses dois não batem neles.
 	- O cachorro no servidor é um Model em Workspace.HomeGuards com uma caixa invisível (o alvo dos golpes) e os atributos IsGuard, HomeDog (a base), Level,
-	  Name, Health, MaxHealth, Knocked, State, Since (hora do servidor), Prey (UserId de quem ele persegue) e New (a hora em que foi comprado: a caixa da
-	  chegada). O bicho de verdade é de cada tela.
+	  Name, Health, MaxHealth, Knocked, State, Since (hora do servidor), Prey (UserId de quem ele persegue), New (a hora em que foi comprado: a caixa da
+	  chegada), Skin (o visual raro: o número dele no DogLook, 0 = o do nível) e Turn (a hora em que trocou de visual). O bicho de verdade é de cada tela.
 	  HomeGuards.Make(deps)               - as mesmas regras com o relógio, os jogadores e os corpos de fora (o spec do Lune usa falsos)
 	  HomeGuards.OnPlot / OnBought / OnRelease / OnGate / OnKnock - o Plots, o Economy, o Invasion e o Combat avisam
 	  HomeGuards.Hurt(model, dano, quem)  - o golpe no cachorro (o Combat chama); true = acertou
 	  HomeGuards.Spares(model, quem)      - é o dono ou alguém do bando dele? (não bate nos guardas da própria casa)
 	  HomeGuards.Bodies / Slip            - para a fuga (Escape): a casca de banana derruba o cachorro também
-	  HomeGuards.Pet / Rename             - os pedidos do dono: (ok, chave do motivo?)
+	  HomeGuards.Pet / Rename / Look      - os pedidos do dono: (ok, chave do motivo?). Look compra (com biscoitos de ouro) ou veste um visual raro; "" = o
+	                                        de sempre. As contas são do Shared/LookRules
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local LookRules = require(ReplicatedStorage.Shared.LookRules)
 local Rules = require(ReplicatedStorage.Shared.HomeGuardRules)
 local Chase = require(script.Parent.Chase)
 local Pace = require(script.Parent.Pace)
@@ -36,6 +38,7 @@ export type Deps = {
 	Indexes: () -> { number },
 	Owner: (index: number) -> any?,
 	Save: (player: any) -> any?, -- a tabela Guards do save dele, ou nil (sem save carregado)
+	Looks: (player: any, new: LookRules.Save?) -> any?, -- a tabela Looks do save dele, ou nil (sem save que grave); com `new`, guarda essa no lugar
 	House: (index: number) -> number, -- o nível da casa
 	Yard: (index: number, owner: any) -> { any }, -- quem o cachorro pode pegar agora: { Id = o jogador, X, Z, Fx, Fz } no frame do terreno
 	Crowd: (index: number, owner: any) -> (boolean, { any }), -- há alguém no salão? e quem o segurança pode pegar
@@ -45,7 +48,7 @@ export type Deps = {
 	Hire: (index: number, level: number?) -> (), -- o segurança no salão; nil = vai embora
 	Toss: (player: any, index: number) -> boolean, -- joga na calçada
 	Chased: (set: { [any]: boolean }) -> (),
-	Done: (player: any, what: string, value: any) -> (), -- "scare" (o cachorro derrubou alguém) | "toss" | "name" | "pet": gravar, avisar, State
+	Done: (player: any, what: string, value: any) -> (), -- "scare" (o cachorro derrubou alguém) | "toss" | "name" | "pet" | "look": gravar, avisar, State
 	Later: (seconds: number, fn: () -> ()) -> (),
 }
 
@@ -255,6 +258,29 @@ function HomeGuards.Make(deps: Deps)
 		return true, nil
 	end
 
+	-- o visual raro: o que já é dele só troca; o que não é, compra. A força do cachorro não muda
+	function system.Look(player: any, kind: any): (boolean, string?)
+		local raw = deps.Looks(player)
+		if not raw or type(kind) ~= "string" then
+			return false, "BUY_ERROR"
+		end
+		local looks = LookRules.Clean(raw)
+		local was = looks.On
+		local bought = false
+		if kind == was then
+			return false, nil -- já está com ele
+		elseif not LookRules.Wear(looks, kind) then
+			local ok, why = LookRules.Buy(looks, kind)
+			if not ok then
+				return false, why
+			end
+			bought = true
+		end
+		deps.Looks(player, looks)
+		done(player, "look", { Kind = kind, Bought = bought })
+		return true, nil
+	end
+
 	function system.DogOf(index: number): Rules.Dog?
 		return houseOf(index).dog
 	end
@@ -344,6 +370,13 @@ local function put(model: Model, name: string, value: any)
 	end
 end
 
+-- o visual raro que o dono escolheu para ele (o número no DogLook; 0 = o do nível)
+local function skinOf(index: number): number
+	local owner = Registry.Plots.OwnerOf(Registry.Plots.Models()[index])
+	local profile = owner and Registry.Data.Get(owner)
+	return if profile then LookRules.Skin(profile.Data.Looks) else 0
+end
+
 local function draw(index: number, dog: Rules.Dog?, save: Rules.Save, fresh: boolean)
 	local model = bodies[index]
 	local frame = frameOf(index)
@@ -372,6 +405,13 @@ local function draw(index: number, dog: Rules.Dog?, save: Rules.Save, fresh: boo
 	end
 	put(model, "Level", dog.Level)
 	put(model, "Name", save.Name)
+	local skin = skinOf(index)
+	if (tonumber(model:GetAttribute("Skin")) or 0) ~= skin then
+		if model.Parent then
+			model:SetAttribute("Turn", serverNow()) -- a tela de cada um mostra ele se transformando
+		end
+		model:SetAttribute("Skin", skin)
+	end
 	put(model, "MaxHealth", def.Health)
 	put(model, "Health", dog.Health)
 	put(model, "Knocked", dog.State == "down")
@@ -448,6 +488,12 @@ local function after(player: Player, what: string, value: any)
 		scared(player, "GUARD_THREW", value)
 	elseif what == "name" then
 		Registry.Plots.SkinKennel(player)
+		Registry.Economy.Push(player)
+	elseif what == "look" then
+		if value.Bought then
+			log(player, Config.Gifts.EventLook, 1, { visual = value.Kind })
+			task.spawn(Registry.Data.Save, player) -- espera a rede: numa thread à parte
+		end
 		Registry.Economy.Push(player)
 	end
 end
@@ -542,6 +588,10 @@ function HomeGuards.Rename(player: Player, name: any): (boolean, string?)
 	return system ~= nil and system.Rename(player, name)
 end
 
+function HomeGuards.Look(player: Player, kind: any): (boolean, string?)
+	return system ~= nil and system.Look(player, kind)
+end
+
 -- o botão da casinha, só do dono: sem cachorro, abre a tela para adotar; com ele, faz carinho (a tela escolhe o texto e o que fazer: GuardPanel)
 local function button(built: Instance)
 	local kennel = built:FindFirstChild("Kennel")
@@ -608,6 +658,16 @@ function HomeGuards.Init()
 			local profile = Registry.Data.Get(player)
 			return if profile then profile.Data.Guards or {} else nil
 		end,
+		Looks = function(player, new)
+			local profile = Registry.Data.Get(player)
+			if not profile or profile.CanSave ~= true or profile.Final == true then
+				return nil
+			end
+			if new then
+				profile.Data.Looks = new
+			end
+			return profile.Data.Looks or {}
+		end,
 		House = function(index)
 			local owner = Registry.Plots.OwnerOf(Registry.Plots.Models()[index])
 			local profile = owner and Registry.Data.Get(owner)
@@ -645,6 +705,8 @@ function HomeGuards.Init()
 			return HomeGuards.Pet(player)
 		elseif what == "Name" then
 			return HomeGuards.Rename(player, value)
+		elseif what == "Look" then
+			return HomeGuards.Look(player, value)
 		end
 		return false, nil
 	end

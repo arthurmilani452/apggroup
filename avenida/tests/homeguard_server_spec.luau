@@ -9,12 +9,19 @@ return function(t)
 
 	local function world()
 		local w = { now = 100, owner = { [1] = "ana", [2] = "bia" }, saves = { ana = { Dog = 1, Guard = 1, Name = 0, Out = 0 }, bia = {} }, yard = {}, hall = {}, friends = {}, later = {}, drawn = {}, hired = {},
-			bitten = {}, tossed = {}, done = {}, chased = {}, bites = true, tossOk = true, draws = 0 }
+			bitten = {}, tossed = {}, done = {}, chased = {}, bites = true, tossOk = true, draws = 0,
+			looks = { ana = { Cookies = 4, Own = {}, On = "" } } }
 		w.sys = HomeGuards.Make({
 			Now = function() return w.now end,
 			Indexes = function() return { 1, 2 } end,
 			Owner = function(i) return w.owner[i] end,
 			Save = function(p) return w.saves[p] end,
+			Looks = function(p, new)
+				if new then
+					w.looks[p] = new
+				end
+				return w.looks[p]
+			end,
 			House = function() return 1 end,
 			Yard = function(i) return w.yard[i] or {} end,
 			Crowd = function(i, owner)
@@ -220,4 +227,27 @@ return function(t)
 	end
 	local poor = { Wallet = 10, Parts = 0, Guards = { Dog = 0, Guard = 0, Name = 0, Out = 0 } }
 	t.eq((P.Validate(poor, "Dog")), false, "sem dinheiro não leva")
+
+	-- os visuais raros: compra com biscoito, veste de graça o que já é dele, e a força não muda
+	w = world()
+	w.sys.OnPlot("ana")
+	t.eq(w.sys.Look("ana", "Cristal"), true, "com 4 biscoitos leva o primeiro")
+	t.eq(w.looks.ana.Cookies, 1, "e paga 3")
+	t.eq(w.looks.ana.On, "Cristal", "já vestido")
+	t.eq(w.done[#w.done][3].Bought, true, "avisa que comprou")
+	local count = #w.done
+	t.eq(w.sys.Look("ana", "Cristal"), false, "tocar de novo não faz nada")
+	t.eq(#w.done, count, "nem avisa")
+	local fine, reason = w.sys.Look("ana", "Anjo")
+	t.eq(fine, false, "sem biscoito não leva o segundo")
+	t.eq(reason, "LOOK_SHORT", "e a tela sabe o motivo")
+	t.eq(w.sys.Look("ana", ""), true, "volta ao de sempre")
+	t.eq(w.done[#w.done][3].Bought, false, "sem comprar nada")
+	t.eq(w.sys.Look("ana", "Cristal"), true, "e veste de novo")
+	t.eq(w.looks.ana.Cookies, 1, "de graça")
+	for _, wrong in { 3, {}, "Nada", 0 / 0 } :: { any } do
+		t.eq((w.sys.Look("ana", wrong)), false, "pedido torto não vale")
+	end
+	t.eq((w.sys.Look("bia", "Cristal")), false, "sem save que grave, nada")
+	t.eq(w.drawn[1].Level, 1, "o nível do cachorro é o mesmo")
 end
