@@ -267,8 +267,8 @@ function Pedestrians.Stride(anim: Anim?, speed: number?)
 	end
 end
 
-function Pedestrians.Face(model: Model, scared: boolean)
-	local person = LOOK.People[tonumber(model:GetAttribute("Outfit")) or 0]
+function Pedestrians.Face(model: Model, scared: boolean, look: any?) -- look = a ficha de quem é (a dos ladrões rivais; sem ela, o povo da rua)
+	local person = (look or LOOK).People[tonumber(model:GetAttribute("Outfit")) or 0]
 	if not person then
 		return
 	end

@@ -5660,7 +5660,7 @@ Config.RivalLook = {
 --           mais longe que seja; Tiptoe = nos últimos tantos studs ele vai na ponta dos pés, na velocidade dele
 --   Stage   o palco de fora do muro (os números do builder/bases.py, STAGE; tests/test_trilhas.py confere): At e Up no quadro do terreno, Yaw em graus
 --   Way     no quadro do terreno, a linha do meio: Front = na frente do portão, From e To = de onde ele salta e onde cai por cima do portão, High = a altura do salto
---           por cercado (sem cerca, 1, 2, 3; passa de Config.Fence.Height), Door = na frente da porta; Sway = o vaivém de quem corre na avenida (studs, a cada Wave studs)
+--           por cercado (sem cerca, 1, 2, 3; passa de Config.Fence.Height), Door = a face da porta da casa (ele para a Gate studs dela: Config.RivalLook); Sway = o vaivém de quem corre na avenida (studs, a cada Wave studs)
 --   Near    escolhe uma loja a até tanto da pessoa (studs, na avenida); Indoors = nos últimos tantos studs da rota ele abre a porta que estiver a Push studs; Pile = quantos
 --           sacos cabem no monte do quintal dele
 --   Raid    a tentativa de roubar uma casa: After = minutos de jogo antes da primeira, Every = o intervalo (min), Vault e Income = o que leva: a menor parte entre isto do
@@ -5691,7 +5691,7 @@ Config.Rivals = {
 	},
 	Speed = { Min = 16.5, Max = 54, Alone = 24, Watch = 95, Trip = 15, Tiptoe = 42 },
 	Stage = { At = { 17, 56 }, Up = 0.7, Yaw = 80.72, Radius = 10 },
-	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = 1.2, Sway = 0.8, Wave = 21 },
+	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = -2, Sway = 0.8, Wave = 21 },
 	Near = 330, Indoors = 80, Push = 14, Pile = 3,
 	Hit = { 3, 5.4, 3 }, -- a caixa invisível em que se bate (studs)
 	Bag = { Life = 25 }, -- o saco que ele largou fica no chão (s)
@@ -5702,7 +5702,7 @@ Config.Rivals = {
 	Tell = 45, Hear = 120,
 	Event = "rival_saco", EventRaid = "rival_invasao", -- Analytics
 	Show = {
-		Wait = 90, Far = 260, Low = 130, Turn = 10, Slide = 0.1, Leap = 9, Land = 0.5, Flight = 6.5, Glare = 45, Notes = 12,
+		Wait = 90, Far = 260, Low = 130, Turn = 10, Slide = 0.1, Leap = 9, Land = 0.41, Flight = 6.5, Glare = 45, Notes = 12,
 		Mark = { Size = 42, Least = 28, Most = 50, High = 0.9, Far = 170, Pulse = 0.07 },
 		Cloud = { Radius = 6.5, Seconds = 1.7, Colors = { { 118, 74, 190 }, { 168, 120, 236 }, { 214, 186, 255 } } },
 		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 180, Size = { 0.8, 2.8 }, Alpha = 0.45, Color = { 236, 226, 206 }, Glow = 0, Rise = 1, Drag = 4 },

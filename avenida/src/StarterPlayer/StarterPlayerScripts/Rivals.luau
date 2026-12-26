@@ -41,16 +41,16 @@ local S = C.Show
 local LOOK = Config.RivalLook
 local BLINK = Config.PedestrianLook.Blink
 local AWAY = CFrame.new(0, 4000, 0)
-local WINK = { "HeadPisca", "HeadPiscaRisco" }
+local GRIP = { jog = "Empty", sneak = "Empty", grab = "Floor", haul = "Hand", won = "Floor" } -- como vai o saco em cada jeito
 local UP = Vector3.new(0, 1, 0)
 local player = Players.LocalPlayer
 
 type View = {
-	Box: Model, Who: any, Person: any, Body: Model, Root: BasePart, Lift: number,
+	Box: Model, Who: any, Person: any, Body: Model, Rest: Model, Root: BasePart, Lift: number, -- Rest = o corpo parado que o servidor montou
 	Text: string, Leg: Rules.Leg?, Route: Rules.Route?, Since: number, Was: string,
 	At: Vector3, Yaw: number, Slide: Vector3, Shown: boolean, Hall: boolean, -- Hall = está no salão, na frente da dona
 	Base: string?, Rate: number, Halt: (() -> ())?, Walk: any?, -- Base = o clipe do corpo; Walk = o andar do Roblox ("menos movimento")
-	Sack: Model?, Tool: Model?, Steps: Sound?, Mark: { Point: Attachment, Gui: BillboardGui, Picture: ImageLabel }?,
+	Sack: Model?, Grip: string?, Tool: Model?, Scared: boolean, Steps: Sound?, Mark: { Point: Attachment, Gui: BillboardGui, Picture: ImageLabel }?,
 	Heap: Model?, Pile: number, Health: number, Cues: { { any } }, Blink: number, Peek: string?,
 }
 
@@ -112,51 +112,72 @@ end
 -- O corpo
 ---------------------------------------------------------------------
 
--- o que vai na mão (o saco, o pé de cabra), no lugar que a ficha diz para o corpo em pé (`rest`: o corpo como o servidor o montou, parado). Fica guardado fora
--- do mundo: hold põe e tira
-local function carry(view: View, rest: Model, def: any): Model?
-	local name = if def then PedRig.Limb((def.Limb or "HandR") .. "X") else nil
-	local hand, still = name and view.Body:FindFirstChild(name), name and rest:FindFirstChild(name)
-	local root = rest:FindFirstChild("HumanoidRootPart")
-	local model = if def then FX.Made(def.Model) else nil
-	if not (model and name and hand and hand:IsA("BasePart") and still and still:IsA("BasePart") and root and root:IsA("BasePart")) then
-		return nil
+-- prende um modelo solto no corpo, no lugar que a ficha diz para o corpo em pé (view.Rest: o corpo como o servidor o montou, parado): num membro (at como as peças do
+-- modelo dele), ou, sem membro, em pé no chão do lado dele (at a partir do pé). O modelo fica guardado fora do mundo até alguém pôr
+local function pin(view: View, model: Model, limb: string?, at: { number }, turn: { number }?, size: number?)
+	model.Parent = nil
+	for _, d in model:GetDescendants() do
+		if d.Name == "Grip" then
+			d:Destroy()
+		end
 	end
-	if def.Scale then
-		model:ScaleTo(model:GetScale() * def.Scale)
+	local name = if limb then PedRig.Limb(limb .. "X") else "HumanoidRootPart"
+	local hold, still = view.Body:FindFirstChild(name or ""), view.Rest:FindFirstChild(name or "")
+	local root = view.Rest:FindFirstChild("HumanoidRootPart")
+	if not (hold and hold:IsA("BasePart") and still and still:IsA("BasePart") and root and root:IsA("BasePart")) then
+		return
 	end
-	local x, y, z = PedRig.Place(LOOK, view.Person, name, def.At)
-	local turn = def.Turn or { 0, 0, 0 }
-	local floor = root.CFrame * CFrame.new(0, -view.Lift, 0)
-	model:PivotTo(hand.CFrame * still.CFrame:ToObjectSpace(floor * CFrame.new(x, y, z) * CFrame.Angles(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3]))))
+	model:ScaleTo(size or 1)
+	local x, y, z = at[1], at[2], at[3]
+	if limb then
+		x, y, z = PedRig.Place(LOOK, view.Person, name :: string, at)
+	end
+	local a = turn or { 0, 0, 0 }
+	local spot = root.CFrame * CFrame.new(x, y - view.Lift, z) * CFrame.Angles(math.rad(a[1]), math.rad(a[2]), math.rad(a[3]))
+	model:PivotTo(hold.CFrame * still.CFrame:ToObjectSpace(spot))
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			local weld = Instance.new("Weld")
-			weld.Part0, weld.Part1, weld.C0 = hand, part, hand.CFrame:ToObjectSpace(part.CFrame)
+			weld.Name = "Grip"
+			weld.Part0, weld.Part1, weld.C0 = hold, part, hold.CFrame:ToObjectSpace(part.CFrame)
 			weld.Parent = part
 			part.Anchored, part.Massless = false, true
-			part.CastShadow = true
 		end
 	end
-	return model
 end
 
-local function hold(view: View, thing: Model?, on: boolean)
-	if thing then
-		local parent = if on then view.Body else nil
-		if thing.Parent ~= parent then
-			thing.Parent = parent
-		end
+-- o saco: "Hand" = cheio, no ombro; "Empty" = vazio, indo roubar; "Floor" = em pé no chão, do lado dele; nil = guardado
+local function grip(view: View, how: string?)
+	local sack, bag = view.Sack, view.Person.Bag
+	if not sack or view.Grip == how then
+		return
 	end
+	view.Grip = how
+	if how == "Hand" then
+		pin(view, sack, "HandR", bag.At, bag.Turn)
+	elseif how == "Empty" then
+		pin(view, sack, bag.Empty.Limb, bag.Empty.At, bag.Empty.Turn, bag.Empty.Scale)
+	elseif how == "Floor" then
+		pin(view, sack, nil, bag.Floor)
+	end
+	sack.Parent = if how then view.Body else nil
 end
 
 -- o olho fechado de quem levou uma (as peças do Wink da ficha, por cima do olho)
 local function wince(view: View, on: boolean)
 	local wear = view.Body:FindFirstChild("Wear")
 	for _, part in if wear then wear:GetChildren() else {} do
-		if part:IsA("BasePart") and table.find(view.Person.Wink or WINK, part.Name) then
+		if part:IsA("BasePart") and table.find(view.Person.Wink, part.Name) then
 			part.Transparency = if on then 0 else 1
 		end
+	end
+end
+
+-- o susto: os olhos arregalados e a boca aberta
+local function scare(view: View, on: boolean)
+	if view.Scared ~= on then
+		view.Scared = on
+		Pedestrians.Face(view.Body, on, LOOK)
 	end
 end
 
@@ -175,12 +196,16 @@ local function make(box: Model): View?
 	root.CFrame = AWAY
 	body.Parent = FX.Folder()
 	local view: View = {
-		Box = box, Who = who, Person = LOOK.People[number], Body = body, Root = root, Lift = lift,
+		Box = box, Who = who, Person = LOOK.People[number], Body = body, Rest = source, Root = root, Lift = lift,
 		Text = "", Leg = nil, Route = nil, Since = os.clock(), Was = "", At = Vector3.zero, Yaw = 0, Slide = Vector3.zero, Shown = false, Hall = false,
-		Base = nil, Rate = 1, Halt = nil, Walk = nil, Sack = nil, Tool = nil, Steps = nil, Mark = nil, Heap = nil, Pile = 0,
+		Base = nil, Rate = 1, Halt = nil, Walk = nil, Sack = nil, Grip = nil, Tool = nil, Scared = false, Steps = nil, Mark = nil, Heap = nil, Pile = 0,
 		Health = tonumber(box:GetAttribute("Health")) or 0, Cues = {}, Blink = 0, Peek = nil,
 	}
-	view.Sack, view.Tool = carry(view, source, view.Person.Bag), carry(view, source, view.Person.Tool)
+	local tool = view.Person.Tool
+	view.Sack, view.Tool = FX.Made(view.Person.Bag.Model), FX.Made(tool.Model)
+	if view.Tool then
+		pin(view, view.Tool, "HandR", tool.At, tool.Turn)
+	end
 	wince(view, false)
 	views[box] = view
 	return view
@@ -333,10 +358,14 @@ end
 
 local function apply(view: View, leg: Rules.Leg, was: Rules.Leg?)
 	local base, top = Rules.Act(leg.Kind, leg.Bag ~= "", if was then was.Kind else nil)
-	local carrying = leg.Bag ~= "" or leg.Kind == "grab"
-	hold(view, view.Sack, carrying)
-	hold(view, view.Tool, leg.Kind == "pry")
-	wince(view, leg.Kind == "hit" or leg.Kind == "down" or leg.Kind == "bitten")
+	if leg.Kind ~= "hit" then
+		grip(view, GRIP[leg.Kind])
+	end
+	if view.Tool then
+		view.Tool.Parent = if leg.Kind == "pry" then view.Body else nil
+	end
+	wince(view, leg.Kind == "hit" or leg.Kind == "down")
+	scare(view, leg.Kind == "scare" or leg.Kind == "thrown" or leg.Kind == "bitten")
 	view.Body:SetAttribute("Carrying", if leg.Bag ~= "" then 1 else nil) -- o contorno dourado
 	view.Body:SetAttribute("Hidden", if base then nil else true)
 	if not SceneKit.Still() then
@@ -462,6 +491,7 @@ local function peek(view: View, leg: Rules.Leg, t: number): (Vector3?, number, n
 			end
 		end
 		if step == "see" then
+			scare(view, true)
 			FX.Sound("RivalUi", view.At + UP * 2, 0.8, 1.15)
 			Mood.Pop("Susto", head(view), 1.3, true, true)
 		end
@@ -505,7 +535,7 @@ local function blink(view: View, now: number)
 	if now < view.Blink then
 		return
 	end
-	if view.Blink > 0 then
+	if view.Blink > 0 and not view.Scared then
 		Pedestrians.Eyes(view.Body, 0.12)
 		task.delay(BLINK.Time, function()
 			if view.Body.Parent then

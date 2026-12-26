@@ -298,6 +298,7 @@ local function Yard(readFile: (string) -> string, load: (string) -> any, loadSer
 			return true
 		end },
 		PanelKit = { Toast = function(key) note(w.toasts, { key = key }) end },
+		Rivals = { Body = function(user) return w.rival and w.rival.User == user and w.rival.Body or nil end },
 		SceneKit = {
 			Calm = function() return w.calm end, Still = function() return w.still end, Low = function() return w.low end,
 			Bubble = function(at, name) note(w.bubbles, { at = at, name = name }) end,

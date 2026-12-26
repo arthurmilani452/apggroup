@@ -112,7 +112,7 @@ return function(t)
 		local raid = R.Route(book, "casa:1:2:" .. level)
 		t.check(raid ~= nil, "a rota da casa 1 até a casa 2 existe")
 		x, y, z = R.At(raid, raid.Length)
-		local ex, ez = front(plots[2], C.Way.Door)
+		local ex, ez = front(plots[2], C.Way.Door + Config.RivalLook.People[1].Gate) -- a distância certa para o pé de cabra dele
 		t.near(far(x, z, ex, ez), 0, 0.01, "termina na porta da casa")
 		local top = 0
 		for s = raid.Hop[1], raid.Hop[2], 0.1 do

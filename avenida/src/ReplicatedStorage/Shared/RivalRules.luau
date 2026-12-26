@@ -173,7 +173,8 @@ function RivalRules.Route(book: Book, key: any): Route?
 		add(world(theirs, 0, 0, W.From))
 		hop = { #points, #points + 1 }
 		add(world(theirs, 0, 0, W.To))
-		add(world(theirs, 0, 0.2, W.Door))
+		local look = Config.RivalLook.People[table.find(C.People, who) or 0]
+		add(world(theirs, 0, 0.2, W.Door + (if look then look.Gate else 2))) -- cada um fica à distância certa para forçar a porta
 	else
 		return nil
 	end

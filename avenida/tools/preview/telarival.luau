@@ -20,7 +20,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 	local Instance, signal, Node = kit.Instance, kit.signal, kit.Node
 	local w: any = {
 		now = 1000, sounds = {}, puffs = {}, plays = {}, moods = {}, notes = {}, doors = {}, clips = {}, told = {}, warns = {}, later = {}, roll = spec.roll or 0.5,
-		still = false, low = false, busy = false, vault = 0, sirens = {}, spilled = {}, loops = {}, tracks = {},
+		still = false, low = false, busy = false, vault = 0, sirens = {}, spilled = {}, loops = {}, tracks = {}, faces = {},
 	}
 	local function note(list: { any }, row: any)
 		row.t = w.now
@@ -50,6 +50,9 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 			end
 		end
 		return self:GetDescendants()[1].CFrame
+	end
+	function Node:ScaleTo(k: number)
+		self:SetAttribute("Scale", k)
 	end
 	function Node:PivotTo(at: any)
 		local from = self:GetPivot():Inverse()
@@ -252,7 +255,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 			return function() row.on = false end
 		end },
 		Pedestrians = {
-			Eyes = function() end, Tracks = function(model) return { model = model } end,
+			Eyes = function() end, Face = function(model, on) note(w.faces, { who = model:GetAttribute("Person"), on = on }) end, Tracks = function(model) return { model = model } end,
 			Stride = function(anim, speed) if anim then w.tracks[anim.model] = speed end end,
 		},
 		DoorFX = { Pass = function(plot, way, seconds) note(w.doors, { plot = plot.Name, way = way, seconds = seconds }) end },
@@ -304,6 +307,15 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 	function w.tool(k: number): any? -- onde o pé de cabra dele está: na mão (o corpo), ou guardado (nil)
 		local tool = w.view(k).Tool
 		return tool and tool.Parent
+	end
+	-- onde o nó do saco está agora: a solda leva o saco para onde a peça dele vai
+	function w.sack(k: number): any
+		for _, one in w.view(k).Sack:GetDescendants() do
+			if one.Name == "Grip" and one.Part1.Name == "Pivot" then
+				return one.Part0.CFrame * one.C0
+			end
+		end
+		return nil
 	end
 	function w.plot(i: number): any
 		return plots:FindFirstChild("Plot" .. i)
