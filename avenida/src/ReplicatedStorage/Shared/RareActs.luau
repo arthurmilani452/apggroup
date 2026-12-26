@@ -7,7 +7,7 @@
 	  • RareActs.At(n, t, side?) -> Row
 	      Bag = { At, Stretch, Open }   At = o meio da BASE dele, no chão; Stretch = Vector3, a partir da base; Open = a boca (0 a 1). Murcha quando a arma sai, e some antes do fim (nil)
 	      Arm = { At, Scale, Glow, Frames, Held, Grip }   (nil = ainda está dentro do malote) At = onde fica a pega (a origem do modelo), que cresce em volta dela; Glow = o brilho em volta (0 a 1)
-	        Frames = { [rótulo] = CFrame no quadro do modelo, ou false para sumir }: o cuco e a mola, as asas da arara, a borracha, a bolsinha e a pedra do estilingue. Rótulo que não está aqui não se mexe
+	        Frames = { [rótulo] = CFrame no quadro do modelo (antes do Scale), ou false para sumir }: o cuco e a mola, as asas da arara, a borracha, a bolsinha e a pedra do estilingue. Rótulo que não está aqui não se mexe
 	        Held = já está na mão. A mão de verdade não é a do boneco padrão: daí em diante At vira CFrame.new(palma) * (o giro do quadro) * Grip. O Grip vem em todas as linhas
 	      Person = o nome da pose do corpo dela agora, ou nil (parada). GiftStart e GiftBack são do GiftClips; RareCatch é daqui: BodyClips.Add(RareActs.Clips)
 	  • RareActs.Bits(n, t, low?, side?) -> { { Kind, Shape, At, Size, Color, Alpha, Neon } }   os pedacinhos, no jeito do GiftActs (Neon = brilha sozinho); low = gráficos leves: a metade
@@ -40,9 +40,9 @@ local SHAKE = 0.9 -- quanto dura o som dele tremendo: acaba na hora em que abre
 local JOLTS = { 0.05, 0.36, 0.62 } -- os três trancos, contados do começo desse som
 -- as horas de cada raridade; Extra = os trancos de antes, fracos; Turns = as voltas subindo; Rays, Pop, Spark = quantos feixes, pedacinhos na abertura e faíscas na mão
 local KIND: { [string]: any } = {
-	Raro = { Open = 1.05, Rise = 1.1, Act = 1.5, Fly = 2.7, Catch = 3.1, Length = 3.6, Extra = {}, Turns = 1, Rays = 8, Pop = 10, Spark = 8, Light = 0x7FB4FF },
-	Epico = { Open = 1.3, Rise = 1.35, Act = 1.8, Fly = 3.4, Catch = 3.85, Length = 4.4, Extra = { 0.27 }, Turns = 2, Rays = 12, Pop = 16, Spark = 12, Light = 0xC88BFF },
-	Lendario = { Open = 1.65, Rise = 1.7, Act = 2.3, Fly = 4.25, Catch = 4.75, Length = 5.4, Extra = { 0.3, 0.55 }, Turns = 2, Rays = 16, Pop = 22, Spark = 16, Light = 0xFFDC78 },
+	Raro = { Open = 1.05, Rise = 1.1, Act = 1.5, Fly = 2.7, Catch = 3.1, Length = 3.6, Extra = {}, Turns = 0.75, Rays = 8, Pop = 10, Spark = 8, Light = 0x7FB4FF },
+	Epico = { Open = 1.3, Rise = 1.35, Act = 1.8, Fly = 3.4, Catch = 3.85, Length = 4.4, Extra = { 0.27 }, Turns = 1, Rays = 12, Pop = 16, Spark = 12, Light = 0xC88BFF },
+	Lendario = { Open = 1.65, Rise = 1.7, Act = 2.3, Fly = 4.25, Catch = 4.75, Length = 5.4, Extra = { 0.3, 0.55 }, Turns = 1.5, Rays = 14, Pop = 22, Spark = 16, Light = 0xFFDC78 },
 }
 -- as batidas de dentro da graça, em segundos depois do Act
 local HITS = {
@@ -60,7 +60,7 @@ local MIDDLE = {
 	Vector3.new(0.217, -0.189, -0.135), Vector3.new(-0.032, 1.192, -0.086), Vector3.new(0.005, 0.339, -0.137), Vector3.new(-0.002, 1.342, -0.298),
 	Vector3.new(0.016, 0.678, 0), Vector3.new(0, 1.401, -0.414), Vector3.new(0, 0.523, -0.353), Vector3.new(0, 1.419, 0.103),
 }
-local BIG = { 1.35, 1, 1.35, 1, 1.15, 1, 1.12, 1 } -- as pequenas crescem para a câmera na hora da graça, e no caminho da mão voltam ao tamanho delas
+local BIG = { 1.35, 1, 1.35, 1, 1.7, 1, 1.2, 1 } -- as pequenas crescem para a câmera na hora da graça, e no caminho da mão voltam ao tamanho delas
 local HANDLE = { [1] = Vector3.new(0, 0, 0.55), [3] = Vector3.new(0, 0, 0.55), [4] = Vector3.new(0, 0.3, 0) }
 
 local rad = math.rad
@@ -265,7 +265,7 @@ local function bagAt(k: any, t: number): any
 	local turn = CFrame.Angles(rad(pitch), 0, rad(roll))
 	local low = 0.62 * (math.abs(math.sin(rad(roll))) + math.abs(math.sin(rad(pitch)))) -- torto, o canto de baixo não entra no chão
 	return {
-		At = CFrame.new(0.35 * side * 0.4, high + low, 0) * turn,
+		At = CFrame.new(0.14 * side, high + low, 0) * turn * Y(-36), -- o cifrão virado para a câmera
 		Stretch = Vector3.new(wide * (1 + math.abs(side)), math.max(0.05, tall), wide) * math.max(0.03, gone),
 		Open = ease(ramp(t, k.Open - 0.02, k.Open + 0.16)),
 	}
@@ -281,7 +281,7 @@ local HOVER = Vector3.new(0, 3.15, -0.9)
 local VIEW = {
 	{ Vector3.new(4.3, 3.9, -5.6), Vector3.new(0, 1.15, -2.4), 50 }, { Vector3.new(4.6, 2.5, -5.9), Vector3.new(0, 1.75, -2.3), 52 },
 	{ Vector3.new(4.9, 3.9, -5.4), Vector3.new(0, 1.05, -2.3), 50 }, { Vector3.new(4.4, 3.5, -5), Vector3.new(0, 3.35, -0.9), 54 },
-	{ Vector3.new(5.6, 2.8, -5.7), Vector3.new(-0.5, 3.6, 0.4), 58 }, { Vector3.new(4.9, 3.2, -5.4), Vector3.new(0, 3.5, -0.9), 56 },
+	{ Vector3.new(4.9, 2.7, -5.1), Vector3.new(-0.35, 3.75, -0.2), 58 }, { Vector3.new(4.9, 3.2, -5.4), Vector3.new(0, 3.5, -0.9), 56 },
 	{ Vector3.new(6.2, 3.3, -4.4), Vector3.new(0, 3.3, -1.7), 56 }, { Vector3.new(5, 3.4, -5.6), Vector3.new(0, 2.7, -0.9), 58 },
 } :: { { any } }
 
@@ -355,7 +355,7 @@ local ACTS: { (number) -> (CFrame, number, Frames) } = {
 		end
 		local u = ease(ramp(s, 0.9, 1.3))
 		local show = round(3, Vector3.new(0, 2.75, -2.2), facing(HOVER, VIEW[3][1], 26 + 6 * math.sin(s * 5)) * X(-60))
-		local spin = Y(360 * (1 - u))
+		local spin = Y(360 * (1 - ramp(s, 0.9, 1.45)) ^ 2)
 		local at = STEPS[2]:Lerp(show, u)
 		return CFrame.new(at.Position) * spin * at.Rotation, BIG[3], STILL
 	end,
@@ -437,8 +437,9 @@ local function armAt(n: number, k: any, t: number, side: number): any
 		local u = ramp(t, k.Rise, k.Act)
 		local e = ease(u)
 		size = BIG[n] * (0.18 + 0.82 * e + 0.12 * bump(t, k.Rise + 0.1, k.Act))
-		local middle = Vector3.new(0, MOUTH - 0.35, 0):Lerp(START[n] * (MIDDLE[n] * BIG[n]), e)
-		at = round(n, middle, Y(-360 * k.Turns * (1 - e)) * START[n].Rotation, size)
+		local goal_ = START[n] * (MIDDLE[n] * BIG[n])
+		local middle = Vector3.new(goal_.X * u * u, MOUTH - 0.35 + (goal_.Y - MOUTH + 0.35) * e, goal_.Z * u * u) -- primeiro para cima, saindo da boca; depois vem para a frente
+		at = round(n, middle, Y(-360 * k.Turns * (1 - u) ^ 2) * START[n].Rotation, size)
 		frames, glow = BEFORE[n] or STILL, 1 - 0.5 * smooth(ramp(t, k.Act - 0.2, k.Act))
 	elseif t < k.Fly then
 		at, size, frames = ACTS[n](t - k.Act)
@@ -505,10 +506,11 @@ function RareActs.Rays(n: number, t: number, low: boolean?, side: number?): { an
 	local burst = ramp(t, k.Open, k.Open + 0.07) * (1 - smooth(ramp(t, k.Open + 0.2, k.Act + 0.1)))
 	if burst > 0 then
 		shaft(mouth, mouth + Vector3.new(0, 7.5, 0), 0.8, 2.6, 0.62 * burst)
-		for i = 1, count do
-			local a = 2 * math.pi * i / count + 0.9 * (t - k.Open)
+		local few = count // 2
+		for i = 1, few do
+			local a = 2 * math.pi * i / few + 0.9 * (t - k.Open)
 			local way = Vector3.new(math.cos(a), 1.1 + 0.9 * dice(i + 5), math.sin(a)).Unit
-			shaft(mouth + way * 0.2, mouth + way * (2.6 + 1.5 * dice(i)) * burst, 0.12, 0.8, 0.5 * burst)
+			shaft(mouth + way * 0.2, mouth + way * (2.8 + 1.5 * dice(i)) * burst, 0.16, 1.2, 0.5 * burst)
 		end
 	end
 	local arm = armAt(n, k, t, 1)
@@ -527,7 +529,7 @@ function RareActs.Rays(n: number, t: number, low: boolean?, side: number?): { an
 			local far = reach * (if i % 2 == 0 then 1 else 0.72)
 			local way = x * math.cos(a) + y * math.sin(a)
 			local a0, a1 = back + way * reach * 0.12, back + way * far
-			if a1.Y > 0.1 then
+			if math.min(a0.Y, a1.Y) > 0.1 then
 				shaft(a0, a1, 0.1, far * 2.3 / count, 0.42 * power)
 			end
 		end
@@ -543,7 +545,7 @@ local WAVE = 2.399 -- o ângulo de ouro: espalha sem repetir
 local FLAT = Z(90) -- o cilindro deitado no chão
 local SLOT, BEAK, SONG, SNOUT = Vector3.new(0, 3.1, 0.35), Vector3.new(0, 0.9, -2.1), Vector3.new(0, 2.95, -1.5), Vector3.new(0, 2.05, -1.3)
 local TIP, CUP = Vector3.new(0.5, 1.35, 0.05), Vector3.new(0.17, 1.2, 0.34) -- a ponta do garfo e a beirada da bolsinha
-local FAR = Vector3.new(-1.9, 5.9, 2.4) -- onde o planetinha estoura
+local FAR = Vector3.new(-2.2, 6.2, 2.9) -- onde o planetinha estoura
 local function grown(n: number, p: Vector3): Vector3 -- um ponto do modelo, no tamanho da graça
 	return p * BIG[n]
 end
@@ -568,9 +570,9 @@ local function rod(a: Vector3, b: Vector3): CFrame -- o cilindro (que é deitado
 end
 
 local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () } = {
-	-- a poça de óleo, as bolhas, os respingos das três quedas e o vapor
-	function(s, add, step, at)
-		local r = 1.5 * ease(ramp(s, -0.06, 0.24)) * (1 - smooth(ramp(s, 1.3, 1.75)))
+	-- a poça de óleo, as bolhas e os respingos das três quedas (o vapor é fumaça: Dust)
+	function(s, add, step)
+		local r = 1.5 * ease(ramp(s, 0.02, 0.26)) * (1 - smooth(ramp(s, 1.3, 1.75)))
 		if r > 0.02 then
 			add("Oil", "Cylinder", CFrame.new(FLOOR + Vector3.new(0, 0.035, 0)) * FLAT, Vector3.new(0.05, 2 * r, 2 * r), 0xEE9A17, 1)
 			add("Oil", "Cylinder", CFrame.new(FLOOR + Vector3.new(0, 0.05, 0)) * FLAT, Vector3.new(0.06, 1.66 * r, 1.66 * r), 0xFFC44A, 1)
@@ -591,14 +593,6 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 				end
 			end
 		end
-		for i = 1, 11, step do
-			local f = s - 0.12 - 0.11 * i
-			if f > 0 and f < 0.75 then
-				local from = at(0.12 + 0.11 * i).Position
-				local p = Vector3.new(from.X + 0.5 * (dice(i) - 0.5) + 0.15 * math.sin(f * 6 + i), from.Y + 0.3 + 2.1 * f, from.Z + 0.5 * (dice(i + 9) - 0.5))
-				add("Steam", "Ball", CFrame.new(p), Vector3.one * (0.22 + 0.7 * f), 0xFFFFFF, 0.42 * (1 - f / 0.75))
-			end
-		end
 	end,
 	-- o gelo que se espalha, os cristais, os pingos que congelam onde caem e a nevinha
 	function(s, add, step)
@@ -607,12 +601,20 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 		if r > 0.02 then
 			add("Ice", "Cylinder", CFrame.new(FLOOR + Vector3.new(0, 0.035, 0)) * FLAT, Vector3.new(0.05, 2 * r, 2 * r), 0x8FD6FF, 0.92)
 			add("Ice", "Cylinder", CFrame.new(FLOOR + Vector3.new(0, 0.05, 0)) * FLAT, Vector3.new(0.06, 1.6 * r, 1.6 * r), 0xD9F4FF, 0.95)
-			for i = 1, 10, step do
-				local grow = math.max(0, spring(s, 0.22 + 0.018 * i, 17, 8)) * melt
+			for i = 1, 16, step do
+				local grow = math.max(0, spring(s, 0.2 + 0.014 * i, 17, 8)) * melt
 				if grow > 0.05 then
-					local a, far, high = i * WAVE, 1.05 + 0.85 * dice(i + 3), (0.6 + 0.75 * dice(i + 13)) * grow
-					local turn = Y(-math.deg(a)) * Z(-14 - 18 * dice(i + 23))
-					add("Crystal", "Ball", CFrame.new(FLOOR + Vector3.new(far * math.cos(a), 0.08, far * math.sin(a))) * turn * CFrame.new(0, high * 0.42, 0), Vector3.new(0.3, high, 0.3), if i % 3 == 0 then 0xFFFFFF else 0x9FE0FF, 0.95)
+					local a = 2 * math.pi * (i + 0.5 * dice(i)) / 16
+					local out_ = Vector3.new(math.cos(a), 0, math.sin(a))
+					if i % 4 < 2 then -- neve
+						local big = (0.5 + 0.4 * dice(i + 3)) * grow
+						add("Snowpile", "Ball", CFrame.new(FLOOR + out_ * 1.92 + Vector3.new(0, 0.08, 0)), Vector3.new(big, 0.62 * big, big), 0xFFFFFF, 1)
+					else -- uma pedra de gelo grande com uma menor encostada
+						local high = (0.5 + 0.42 * dice(i + 13)) * grow
+						local lean = CFrame.new(FLOOR + out_ * 1.8) * Y(-math.deg(a)) * Z(-14)
+						add("Crystal", "Ball", lean * CFrame.new(0, high * 0.34, 0), Vector3.new(0.4, high, 0.4), 0xA9E2FF, 1)
+						add("Crystal", "Ball", lean * CFrame.new(-0.12, high * 0.18, 0.27) * X(14), Vector3.new(0.3, high * 0.62, 0.3), 0xE2F7FF, 1)
+					end
 				end
 			end
 		end
@@ -650,17 +652,18 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 				add("Scorch", "Ball", ground * CFrame.new(0, 0.03, -0.16), Vector3.new(1.55, 0.05, 2.9) * hot, 0x3B1E18, 0.85)
 				add("Print", "Ball", ground * CFrame.new(0, 0.06, -0.5), Vector3.new(0.96, 0.07, 1.22) * hot, 0xFF7A1E, 1, true)
 				add("Print", "Ball", ground * CFrame.new(0, 0.06, 0.68), Vector3.new(0.74, 0.07, 0.76) * hot, 0xFF7A1E, 1, true)
-				for i = 1, 4 do
+				for i = 1, if step == 1 then 4 else 0 do -- os dedos (nos gráficos leves, sem eles)
 					local x = (i - 2.5) * 0.26
 					add("Print", "Ball", ground * CFrame.new(x, 0.06, -1.32 + 0.35 * x * x), Vector3.new(0.21, 0.07, 0.25) * hot, 0xFFB02E, 1, true)
 				end
-				for i = 1, 6, step do
-					local beat = 0.72 + 0.28 * math.sin(s * (17 + 5 * dice(i + h)) + i * 2)
-					local high = (0.45 + 0.6 * dice(i * 3 + h)) * beat * flare * hot
-					local x, z = 0.5 * (dice(i + 7 * h) - 0.5), -0.75 + 1.45 * (i - 0.5) / 6
-					add("Flame", "Ball", ground * CFrame.new(x, 0.06 + high * 0.42, z) * Z(12 * math.sin(s * 13 + i)), Vector3.new(0.3, math.max(0.04, high), 0.26), ({ 0xFF8A1E, 0xFFC93C, 0xFF5230 })[i % 3 + 1], 1, true)
+				for i = 1, 5, step do
+					local beat = 0.74 + 0.26 * math.sin(s * (17 + 5 * dice(i + h)) + i * 2)
+					local high = (0.7 + 0.75 * dice(i * 3 + h)) * beat * flare * hot
+					local flame = ground * CFrame.new(0.5 * (dice(i + 7 * h) - 0.5), 0.05, -1 + 1.9 * (i - 0.5) / 5) * Z(10 * math.sin(s * 13 + i))
+					add("Flame", "Ball", flame * CFrame.new(0, high * 0.4, 0), Vector3.new(0.5, math.max(0.04, high), 0.42), if i % 2 == 0 then 0xFF6A1E else 0xFF8A1E, 1)
+					add("Flame", "Ball", flame * CFrame.new(0, high * 0.26, 0) * CFrame.new(0.05, 0, -0.06), Vector3.new(0.36, math.max(0.03, high * 0.6), 0.36), 0xFFD23C, 1, true)
 				end
-				for i = 1, 8, step do -- o que espirra na pisada
+				for i = 1, 6, step do -- o que espirra na pisada
 					if f < 0.5 then
 						local a = i * WAVE + h
 						local p = thrown(ground.Position + Vector3.new(0, 0.1, 0), Vector3.new(math.cos(a), 0, math.sin(a)) * (2.2 + 2 * dice(i + 50)), 2.6 + 3 * dice(i + 70), 15, f, 0.07)
@@ -669,7 +672,7 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 				end
 			end
 		end
-		for i = 1, 10, step do -- fagulhas subindo
+		for i = 1, 8, step do -- fagulhas subindo
 			local f = s - 0.4 - 0.12 * i
 			if f > 0 and f < 0.8 then
 				local from = STEPS[i % 2 + 1].Position
@@ -677,17 +680,9 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 			end
 		end
 	end,
-	-- a bufada das ventas, as estrelas da pancada na câmera e o capim que voa
+	-- as estrelas da pancada na câmera e o capim que voa (a bufada das ventas é fumaça: Dust)
 	function(s, add, step, at)
-		local f = s - HITS[4][1]
-		if f > 0 and f < 0.5 then
-			for i = 1, 6 do
-				local way = if i % 2 == 0 then 1 else -1
-				local p = at(HITS[4][1]) * (SNOUT + Vector3.new(way * (0.12 + 0.9 * f), -0.5 * f - 0.08 * i * f, -1.1 * f - 0.1 * i * f))
-				add("Snort", "Ball", CFrame.new(p), Vector3.one * (0.14 + 0.6 * f), 0xFFFFFF, 0.75 * (1 - f / 0.5))
-			end
-		end
-		f = s - HITS[4][2]
+		local f = s - HITS[4][2]
 		if f > 0 and f < 0.75 then
 			-- as estrelas abrem para as beiradas do quadro, num plano na frente da lente
 			local eye, aim = VIEW[4][1], VIEW[4][2]
@@ -813,14 +808,18 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 			end
 		end
 		local beak = at(1.05)
-		for ring = 1, 4 do
-			local f = (s - 0.98 - 0.13 * ring) / 0.5
+		for ring = 1, 3, step do -- três rodas de som: cada uma é uma corrente de dez pauzinhos
+			local f = (s - 0.84 - 0.17 * ring) / 0.48
 			if f > 0 and f < 1 then
-				local mid = beak * (grown(7, BEAK) + Vector3.new(0, 0, -0.2 - 2.3 * f))
-				for i = 1, 12, step do
-					local a = 2 * math.pi * i / 12 + 0.26 * ring
-					local p = mid + beak:VectorToWorldSpace(Vector3.new(math.cos(a), math.sin(a), 0)) * (0.3 + 1.25 * f)
-					add("Cry", "Ball", CFrame.new(p.X, math.max(0.1, p.Y), p.Z), Vector3.one * (0.13 + 0.1 * f), if ring % 2 == 0 then 0xFFFFFF else 0xFFE27A, 1 - f * f, true)
+				local mid, far = beak * (grown(7, BEAK) + Vector3.new(0, 0, -0.1 - 1.7 * f)), 0.3 + 1.15 * f
+				local function spot(i: number): Vector3
+					local a = 2 * math.pi * i / 10
+					local p = mid + beak:VectorToWorldSpace(Vector3.new(math.cos(a), math.sin(a), 0)) * far
+					return Vector3.new(p.X, math.max(0.1, p.Y), p.Z)
+				end
+				for i = 1, 10 do
+					local a, b = spot(i), spot(i + 1)
+					add("Cry", "Cylinder", rod(a, b), Vector3.new((b - a).Magnitude * 1.1, 0.11, 0.11), if ring == 2 then 0xFFFFFF else 0xFFDF6A, 1 - f * f, true)
 				end
 			end
 		end
@@ -916,24 +915,32 @@ end
 
 local TINT = { Raro = { 150, 190, 255 }, Epico = { 205, 160, 255 }, Lendario = { 255, 222, 130 } }
 RareActs.Puffs = {
-	Thud = smoke({ 244, 232, 210 }, 10, 9, 80, 1.9, 0.35, 3), Steam = smoke({ 255, 255, 255 }, 6, 6, 50, 1.6, 0.5, 5), Cold = smoke({ 205, 240, 255 }, 14, 11, 85, 2.3, 0.35, 1),
+	Thud = smoke({ 244, 232, 210 }, 10, 9, 80, 1.9, 0.35, 3), Steam = smoke({ 255, 255, 255 }, 5, 5, 40, 1.7, 0.5, 6), Cold = smoke({ 205, 240, 255 }, 14, 11, 85, 2.3, 0.35, 1), Mist = smoke({ 225, 247, 255 }, 8, 5, 85, 2.2, 0.5, 1),
+	Snort = smoke({ 255, 255, 255 }, 6, 8, 25, 1, 0.35, 2),
 	Smoke = smoke({ 120, 104, 100 }, 8, 7, 70, 1.6, 0.45, 5), Fire = shine({ 255, 160, 60 }, 16, 11), Dust = smoke({ 226, 196, 150 }, 6, 8, 60, 1.4, 0.45, 2),
 	Gold = shine({ 255, 214, 92 }, 10, 9), Jackpot = shine({ 255, 220, 100 }, 30, 15), Star = shine({ 170, 240, 255 }, 12, 9), Nova = shine({ 250, 190, 255 }, 28, 14),
 	OpenRaro = smoke(TINT.Raro, 8, 11, 55, 2, 0.4, 3), OpenEpico = smoke(TINT.Epico, 11, 12, 60, 2.2, 0.4, 3), OpenLendario = smoke(TINT.Lendario, 14, 14, 65, 2.5, 0.4, 3),
 	CatchRaro = shine(TINT.Raro, 14, 12), CatchEpico = shine(TINT.Epico, 20, 13), CatchLendario = shine(TINT.Lendario, 30, 15),
 }
-local ON_HIT: { { { any } } } = { -- em cada batida da graça: qual e onde (Vector3 = no quadro da cena; número = no meio da arma naquela hora)
-	{ { "Steam", FLOOR }, { "Steam", FLOOR }, { "Steam", FLOOR } }, { { "Cold", FLOOR } }, { { "Smoke", STEPS[1].Position }, { "Smoke", STEPS[2].Position }, { "Fire", FLOOR } },
-	{ { "Dust", 0 }, { "Gold", 0 } }, { { "Star", 0 }, { "Star", 0 }, { "Nova", FAR } }, { { "Dust", 0 }, { "Dust", 0 } }, { { "Dust", Vector3.new(0, 0.2, -0.9) }, { "Dust", Vector3.new(0, 0.2, -0.9) }, { "Gold", 0 } },
-	{ { "Gold", 0 }, { "Gold", 0 }, { "Jackpot", 0 } },
+-- a poeira da graça de cada uma: { segundos depois do Act, qual, onde }. Onde = um ponto da cena, um ponto do modelo (com true no fim), ou nada: o meio da arma
+local LOW = FLOOR + Vector3.new(0, 0.2, 0)
+local IN_ACT: { { { any } } } = {
+	{ { 0.2, "Steam", LOW }, { 0.36, "Steam", LOW }, { 0.5, "Steam", LOW }, { 0.7, "Steam" }, { 0.92, "Steam", LOW }, { 1.04, "Steam", LOW } },
+	{ { 0.2, "Cold", LOW }, { 0.6, "Mist", LOW }, { 1.08, "Cold", LOW } },
+	{ { 0.26, "Smoke", STEPS[1].Position }, { 0.72, "Smoke", STEPS[2].Position }, { 1.0, "Fire", LOW } },
+	{ { 0.14, "Snort", SNOUT, true }, { 0.24, "Snort", SNOUT, true }, { 1.0, "Gold" } },
+	{ { 0.25, "Star" }, { 0.9, "Star" }, { 1.25, "Nova", FAR } },
+	{ { 0.36, "Dust", SONG, true }, { 0.95, "Dust", SONG, true } },
+	{ { 0.42, "Dust", Vector3.new(0, 0.2, -0.9) }, { 0.7, "Dust", Vector3.new(0, 0.2, -0.9) }, { 1.0, "Gold" } },
+	{ { 0.45, "Gold", SLOT, true }, { 0.8, "Gold", SLOT, true }, { 1.25, "Jackpot", SLOT, true } },
 }
 
 function RareActs.Dust(n: number, side: number?): { { T: number, At: Vector3, Puff: string } }
 	local k, s, kind = kindOf(n), if side == -1 then -1 else 1, RareActs.Kind[n]
 	local rows = { { T = THUD, At = Vector3.new(0, 0.2, 0), Puff = "Thud" }, { T = k.Open, At = Vector3.new(0, MOUTH, 0), Puff = "Open" .. kind } }
-	for i, one in ON_HIT[n] do
-		local where = if type(one[2]) == "number" then (ACTS[n](HITS[n][i])) * (MIDDLE[n] * BIG[n]) else one[2]
-		table.insert(rows, { T = k.Act + HITS[n][i], At = where, Puff = one[1] })
+	for _, one in IN_ACT[n] do
+		local where = if one[3] and not one[4] then one[3] else (ACTS[n](one[1])) * grown(n, one[3] or MIDDLE[n])
+		table.insert(rows, { T = k.Act + one[1], At = where, Puff = one[2] })
 	end
 	table.insert(rows, { T = k.Catch - 0.14, At = Vector3.new(0, 0.5, 0), Puff = "Thud" }) -- o malote some dentro dela
 	table.insert(rows, { T = k.Catch, At = handOf(k, s, k.Catch), Puff = "Catch" .. kind })
@@ -947,7 +954,7 @@ end
 -- A câmera
 ---------------------------------------------------------------------
 
-local TREMBLE = { { 0.07, 0.07, 0.12 }, { 0.2, 0, 0 }, { 0.16, 0.2, 0.05 }, { 0, 0.5, 0.05 }, { 0, 0.09, 0.16 }, { 0.1, 0.1, 0.05 }, { 0.06, 0.08, 0.16 }, { 0.07, 0.09, 0.2 } }
+local TREMBLE = { { 0.07, 0.07, 0.12 }, { 0.2, 0, 0 }, { 0.16, 0.2, 0.05 }, { 0, 0.26, 0.05 }, { 0, 0.09, 0.16 }, { 0.1, 0.1, 0.05 }, { 0.06, 0.08, 0.16 }, { 0.07, 0.09, 0.2 } }
 local TALL = { [2] = true, [4] = true, [6] = true, [8] = true } -- as que passam muito da mão erguida
 
 -- os dois de lado; chega perto do malote que treme; sobe com a arma; vê a graça do lugar dela; e dá a volta para a frente da pessoa na hora de erguer
@@ -958,8 +965,12 @@ function RareActs.Cam(n: number, t: number, side: number?): (Vector3, Vector3, n
 		local u = smooth(ramp(t, from, to))
 		eye, aim, lens = eye:Lerp(e, u), aim:Lerp(a, u), lens + (l - lens) * u
 	end
-	go(THUD, k.Open - 0.08, Vector3.new(3.8, 2, -3.9), Vector3.new(0, 0.95, -0.1), 44)
-	go(k.Open - 0.02, k.Act - 0.05, Vector3.new(5.2, 3, -5.7), Vector3.new(0, 2.7, -0.7), 56)
+	go(THUD, k.Open - 0.08, Vector3.new(3.3, 1.9, -3.4), Vector3.new(0, 1.05, -0.1), 45)
+	if TALL[n] then
+		go(k.Open - 0.02, k.Act - 0.05, Vector3.new(5.2, 3, -5.7), Vector3.new(0, 2.8, -0.7), 57)
+	else
+		go(k.Open - 0.02, k.Act - 0.05, Vector3.new(4.4, 2.8, -4.8), Vector3.new(0, 2.7, -0.7), 54)
+	end
 	go(k.Act - 0.1, k.Act + 0.24, view[1], view[2], view[3])
 	if n == 3 then -- depois das pisadas ela sobe com ele, sem perder as pegadas
 		go(k.Act + 0.86, k.Act + 1.25, Vector3.new(5.3, 3.1, -5.8), Vector3.new(0, 1.75, -2.3), 54)
@@ -967,9 +978,9 @@ function RareActs.Cam(n: number, t: number, side: number?): (Vector3, Vector3, n
 		go(k.Act + 1.15, k.Act + 1.45, Vector3.new(6, 3.5, -6.4), Vector3.new(0, 2.7, -1), 62)
 	end
 	if TALL[n] then
-		go(k.Fly - 0.05, k.Catch + 0.02, Vector3.new(4.1, 2.7, 2.6), Vector3.new(-0.5 * s, 4.7, -6), 60)
+		go(k.Fly - 0.05, k.Catch + 0.02, Vector3.new(3.2, 3.3, 0.6), Vector3.new(-0.7 * s, 5.7, -6), 60)
 	else
-		go(k.Fly - 0.05, k.Catch + 0.02, Vector3.new(3.6, 2.8, 1.5), Vector3.new(-0.45 * s, 4.3, -6), 55)
+		go(k.Fly - 0.05, k.Catch + 0.02, Vector3.new(2.7, 3.5, -0.4), Vector3.new(-0.6 * s, 4.95, -6), 54)
 	end
 	go(k.Catch, k.Length + 0.3, eye:Lerp(aim, 0.14), aim, lens - 3) -- chega devagar
 	local power = 0.13 * kick(t, THUD, 9) + 0.04 * kick(t, k.Open - SHAKE + JOLTS[2], 11) + 0.07 * kick(t, k.Open - SHAKE + JOLTS[3], 11) + 0.15 * kick(t, k.Open, 9) + 0.1 * kick(t, k.Catch, 10)
@@ -979,7 +990,7 @@ function RareActs.Cam(n: number, t: number, side: number?): (Vector3, Vector3, n
 	if n == 7 then
 		power += 0.05 * bump(t, k.Act + 1, k.Act + 1.55) -- o grito faz tremer
 	elseif n == 4 then -- a cabeçada empurra a lente para trás
-		local hit = kick(t, k.Act + HITS[4][2], 5) * ramp(t, k.Act + HITS[4][2], k.Act + HITS[4][2] + 0.03)
+		local hit = kick(t, k.Act + HITS[4][2], 5) * ramp(t, k.Act + HITS[4][2], k.Act + HITS[4][2] + 0.05)
 		eye += (eye - aim).Unit * 0.7 * hit
 		lens += 7 * hit
 	end
