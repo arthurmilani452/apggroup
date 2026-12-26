@@ -372,7 +372,7 @@ function GiftPanel.Open(opts: any)
 	-- o dono da entrega, empoleirado na placa
 	local plate = panel.Panel:FindFirstChild("TitlePlate") :: Frame?
 	if plate then
-		Toy.Image(plate, "Pigeon", "pombo_correio", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, 2, 0.72, 0), Size = UDim2.fromOffset(112, 112), ScaleType = Enum.ScaleType.Fit, ZIndex = 5 })
+		Toy.Image(plate, "Pigeon", "pombo_correio", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, 2, 0.88, 0), Size = UDim2.fromOffset(112, 112), ScaleType = Enum.ScaleType.Fit, ZIndex = 5 })
 	end
 	for k in LIST do
 		cells[k] = buildCell(panel.Body, k, function()
