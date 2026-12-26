@@ -90,6 +90,8 @@ FLOATS |= {"DelegadoRobo", "Rosquinha", "PecaSirene", "PecaDistintivo", "PecaBig
 FLOATS |= {"Cela", "SargentoBigode", "ColherPau", "ColherFerro", "ColherOuro", "ColherDiamante", "Serrote", "VaraAnzol", "ChaveDelegacia", "TampaFlor"}
 # ---- o túnel (Tunel.py): o Doutor Tatu sai do buraco, o carrinho e o trecho passam rente à câmera e a tábua do mapa fica no alto
 FLOATS |= {"DoutorTatu", "Carrinho", "CarrinhoOuro", "TunelTrecho", "MapaLinhas"}
+# ---- os guardas da casa (Caes.py): eles pulam, rolam e correm; o pano vai no dente, o osso voa e a caixa cai do céu
+FLOATS |= {"CaoCaramelo", "CaoSalsicha", "CaoMarombeiro", "CaoAgente", "CaoTresCabecas", "PanoCalca", "OssoCao", "CaixaPet"}
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O

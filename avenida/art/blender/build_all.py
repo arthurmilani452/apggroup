@@ -113,6 +113,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "FerroVelho",
            # a mala do amanhã (Config.Tomorrow): a mala da noite, a lua sozinha das telas e a plaquinha com o nome do achado
            "MalaAmanha",
+           # os guardas da casa: os cinco cachorros, o pano, o osso e a caixa em que eles chegam
+           "Caes",
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles"]
 
