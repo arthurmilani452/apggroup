@@ -1642,6 +1642,8 @@ Config.Sounds = {
 	DogBark = "rbxassetid://83452706595427", DogGrowl = "rbxassetid://122021958023005", DogBite = "rbxassetid://72109559322944", DogWhine = "rbxassetid://117665646821958", DogPant = "rbxassetid://84426295634038", DogBox = "rbxassetid://71548356857363", DogKnock = "rbxassetid://75333774324173", DogOpen = "rbxassetid://136109956165292", TossFly = "rbxassetid://94531071630150", TossDust = "rbxassetid://109587127027883",
 	-- o visual raro do cachorro (Shared/DogChange): abocanha o biscoito de ouro, sobe girando e nasce o novo (fera_*.ogg de art/sons/golpes). Vazias até subirem
 	FeraCroc = "", FeraSobe = "", FeraNasce = "",
+	-- a entrega dos presentes (GiftScene): as asas do pombo, o "pru" dele, a tampa e o prêmio (art/sons/entrega; o entrega.py --ligar põe os IDs): vazias até subirem
+	GiftAsas = "", GiftPru = "", GiftPum = "", GiftPremio = "",
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
 	Letter = "rbxassetid://90883554771419", Flight = "rbxassetid://78638503329204", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",

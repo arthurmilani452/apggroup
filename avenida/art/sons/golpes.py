@@ -481,13 +481,13 @@ KEYS = {
 }
 
 
-def link(config, ids):
-    """O texto do Config com os IDs do AssetIds nas chaves de KEYS. Chave sem ID enviado fica como está."""
+def link(config, ids, keys=KEYS, prefix="som_golpe_"):
+    """O texto do Config com os IDs do AssetIds nas chaves de `keys`. Chave sem ID enviado fica como está."""
     start = config.index("Config.Sounds = {")
     end = config.index("\n}", start)
     block, done = config[start:end], []
-    for name, key in KEYS.items():
-        found = re.search(rf'^\tsom_golpe_{name} = "(rbxassetid://\d+)",$', ids, re.M)
+    for name, key in keys.items():
+        found = re.search(rf'^\t{prefix}{name} = "(rbxassetid://\d+)",$', ids, re.M)
         if found:
             block, n = re.subn(rf'(\b{key} = )"[^"]*"', rf'\1"{found.group(1)}"', block)
             if n != 1:
