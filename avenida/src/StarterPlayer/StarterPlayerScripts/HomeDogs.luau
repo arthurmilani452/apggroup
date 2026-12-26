@@ -492,6 +492,7 @@ local function transform(dog: Dog, clock: number): boolean
 		endTurn(dog)
 		return false
 	end
+	local row, frame, light, tint = DogChange.At(dog.Level, turn.To, t), turn.Frame, turn.Light, DogLook.Rigs[turn.To].Tint or GOLD
 	while TURNS[turn.Said + 1] and t >= TURNS[turn.Said + 1][1] do
 		turn.Said += 1
 		local cue = TURNS[turn.Said]
@@ -501,10 +502,12 @@ local function transform(dog: Dog, clock: number): boolean
 			FX.Sound(cue[2], dog.At, cue[3], 1)
 		end
 		if cue[2] == "DogBox" then
-			FX.Puff(turn.Frame * CFrame.new(0, 0.3, 0) * CFrame.Angles(math.pi / 2, 0, 0), S.Crash)
+			FX.Puff(frame * CFrame.new(0, 0.3, 0) * CFrame.Angles(math.pi / 2, 0, 0), S.Crash)
+		elseif cue[2] == "FeraNasce" then
+			local one = row.New or row.Old
+			FX.Template("CaoVisual", frame * (if one then one.At else CFrame.identity) * CFrame.new(0, 1.5, 0), 1.5) -- o do dono, se houver, soma com o nosso clarão
 		end
 	end
-	local row, frame, light, tint = DogChange.At(dog.Level, turn.To, t), turn.Frame, turn.Light, DogLook.Rigs[turn.To].Tint or GOLD
 	local function put(rig: MalaModel.Rig, look: number, one: any)
 		if one then
 			local at, frames = frame * one.At, DogMoves.Frames(look, one.Pose)

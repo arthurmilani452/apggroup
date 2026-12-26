@@ -218,6 +218,7 @@ return function(t)
 		t.check(old > 60 and fresh > 60 and both == 0, `{label}: some um, aparece o outro ({old}, {fresh}, {both})`)
 		t.check(heard(w, "FeraCroc") == 1 and heard(w, "FeraSobe") == 1 and heard(w, "FeraNasce") == 1, label .. ": os três sons, uma vez cada")
 		t.check(#w.films == 1 and w.films[1].on == false, label .. ": a câmera do dono, e volta")
+		t.check(#w.templates == 1 and w.templates[1].name == "CaoVisual" and w.templates[1].at.Position.Y > w.frame.Position.Y + 1, label .. ": o lugar do efeito do dono, uma vez, no ar")
 		t.check(w.find("Cao" .. label) ~= nil and w.find("CaoSalsicha") == nil and w.find("BiscoitoOuro") == nil, label .. ": termina com o novo, sozinho")
 		-- daí em diante ele vive como os outros: dorme, late no portão e cai tonto
 		w.run(D.Sleep + 1)

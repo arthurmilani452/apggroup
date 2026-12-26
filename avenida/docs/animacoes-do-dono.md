@@ -269,6 +269,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `CartaoTac` | O cartão do ladrão grudando na plaquinha da porta: o "tac". O seu entra no lugar da poeirinha | no meio do cartão, com a frente para a rua | até 1 s |
 | `QuadrilhaToque` | Entrou alguém no bando: as mãos se batendo no alto. O quadrinho com os bonecos aparece na tela; o seu efeito toca no mundo, em volta da pessoa | no meio do corpo | até 1 s |
 | `QuadrilhaBau` | O baú da quadrilha estourando a tampa. O baú aparece na tela; o seu efeito toca no mundo, em volta da pessoa | no meio do corpo | até 1,5 s |
+| `CaoVisual` | O cachorro da casa vestindo um visual raro: o clarão em que ele aparece transformado (o biscoito, o giro e o brilho são nossos) | no meio do cachorro, no ar, com a frente para onde ele olha | até 1,5 s |
 | `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
 | `EsteiraTroca` | Chegou uma esteira nova: a festa grande | no meio da lona | até 2,5 s |
 | `Esteira_Velha` | Faísca na tomada, fumaça no motor, porca pulando fora. **Fica ligado** enquanto alguém corre | no meio da esteira, no chão | sempre ligado |

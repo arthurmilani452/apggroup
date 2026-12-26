@@ -6,7 +6,7 @@
 	  w.step(dt)              um quadro: o servidor pensa a cada Tick e a tela desenha
 	  w.person(nome, x, z)    uma pessoa no quintal (no quadro do terreno); w.people[nome] = { x, z, fx, fz, Character }
 	  w.shown                 o que a tela pôs neste quadro: { nome do modelo, at = CFrame, moves, scale }
-	  w.sounds, w.puffs, w.moods, w.bubbles, w.clips, w.films, w.toasts, w.plays, w.tossed     { t = segundo, ... }, na ordem
+	  w.sounds, w.puffs, w.templates, w.moods, w.bubbles, w.clips, w.films, w.toasts, w.plays, w.tossed     { t = segundo, ... }, na ordem
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -133,7 +133,7 @@ local function Yard(readFile: (string) -> string, load: (string) -> any, loadSer
 	local C = Config.HomeGuards
 	local D = C.Dog
 	local w: any = {
-		now = 1000, people = {}, shown = {}, sounds = {}, puffs = {}, moods = {}, clips = {}, films = {}, toasts = {}, plays = {}, tossed = {}, shakes = {}, warns = {}, bites = {}, bubbles = {}, opened = 0,
+		now = 1000, people = {}, shown = {}, sounds = {}, puffs = {}, templates = {}, moods = {}, clips = {}, films = {}, toasts = {}, plays = {}, tossed = {}, shakes = {}, warns = {}, bites = {}, bubbles = {}, opened = 0,
 		still = false, low = false, calm = true, save = { Dog = spec.level or 0, Guard = 0, Name = 0, Out = 0 }, house = spec.house or 1, health = 100,
 	}
 	local frame = CFrame.new(40, 0.1, -30) * CFrame.Angles(0, spec.yaw or 0.7, 0)
@@ -276,6 +276,7 @@ local function Yard(readFile: (string) -> string, load: (string) -> any, loadSer
 	local FX = {
 		Sound = function(name, at, volume, speed) note(w.sounds, { name = name, at = at, volume = volume, speed = speed }) end,
 		Puff = function(at) note(w.puffs, { at = at }) end,
+		Template = function(name, at) note(w.templates, { name = name, at = at }) return false end,
 		Folder = function() return effects end,
 		Block = function(parent, size)
 			local part = Instance.new("Part")
