@@ -115,6 +115,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "MalaAmanha",
            # os guardas da casa: os cinco cachorros, o pano, o osso e a caixa em que eles chegam
            "Caes",
+           # as casinhas dos guardas: a vazia e uma para cada cachorro
+           "Casinhas",
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles"]
 

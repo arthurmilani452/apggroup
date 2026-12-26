@@ -2,6 +2,10 @@
 focinho para -Z. E é a esquerda DELE (-X), D a direita (+X). Desenhados em pé, parados, olhando reto; todo rótulo gira em volta do seu pivô (JUNTAS).
 
   CaoCaramelo     nível 1, o vira-lata caramelo: uma orelha em pé, a outra dobrada, peito e patas brancos, lenço vermelho com um osso pendurado
+  CaoSalsicha     nível 2, a salsicha: comprida, de perninha curta, orelhão caído, capa vermelha de raio e óculos de aviador
+  CaoMarombeiro   nível 3, o marombeiro: peito enorme, cintura fina, regata amarela com um halter, faixa na testa e o queixo para fora
+  CaoAgente       nível 4, o agente: alto e magro, orelha em ponta, óculos escuros na ponta do focinho, fone de fio, colarinho e gravata
+  CaoTresCabecas  nível 5, o Três Cabeças: roxo e ouro, a do meio brava, a da esquerda dele com sono e a da direita boba, de língua para fora
   PanoCalca       um pedaço de samba-canção de corações: a origem é onde os dentes seguram; pendura para -Y
   OssoCao         o osso, deitado em X, a origem no meio
   CaixaPet        a caixa de papelão em que o cachorro chega: a origem no chão, no meio; TampaE e TampaD abrem girando em Z
@@ -15,6 +19,10 @@ focinho para -Z. E é a esquerda DELE (-X), D a direita (+X). Desenhados em pé,
   Rabo                   pivô na raiz                                         abana em Y; sobe em X negativo
   PataFE .. PataTD       pivô no ombro e no quadril                           X positivo leva a pata para a frente
   Solto                  o que balança quando ele corre                       pivô onde prende
+  CabecaE, CabecaD       (só no Três Cabeças) as cabeças dos lados, com as    como a Cabeca, cada uma no seu pescoço
+                         orelhas presas nelas
+  BocaE, BocaD           os queixos delas                                     como a Boca
+  OlhosE, OlhosD         as duas pálpebras de cada uma, numa peça só          como OlhoE e OlhoD
 
 O olho é um pedaço raso de uma bola grande que mora dentro da cabeça, e a pálpebra é outro pedaço da mesma bola, um dedo para fora: girando em volta do
 meio da bola ela some por baixo da testa e o olho fica redondo inteiro.
@@ -28,7 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import Corrida  # noqa: E402
@@ -40,12 +48,37 @@ from Malas import Peca, Q, ret, roda, shape_aneis, shape_figura, shape_pano, sha
 VIEW = (-0.75, 0.42, -1.4)
 OLHO_ABRE, BOCA_ABRE = 64, -32
 
-TINTA, BRANCO, BOCA, LINGUA, LINGUA2 = C("2A2233"), C("FFF8EC"), C("7A1F33"), C("FF7F92"), C("E0566F")
-OURO, VERMELHO, PRETO = C("FFC634"), C("E5383B"), C("1C1B26")
+TINTA, BRANCO, BOCA, LINGUA = C("2A2233"), C("FFF8EC"), C("7A1F33"), C("FF7F92")
+OURO, VERMELHO = C("FFC634"), C("E5383B")
 
 JUNTAS = {}  # modelo -> {rótulo: (ponto, eixo)}: o desenho preenche; o models.json grava igual (spin_axes)
 ORELHA = {}  # modelo -> {rótulo: (eixo, graus)}: como cada orelha levanta
 PONTOS = {}  # modelo -> {"boca": onde os dentes seguram o pano, "ombro": a altura do ombro, "solto": (com quem ele vai, o eixo e para que lado o vento da corrida leva)}
+
+
+def pai(nome, rotulo):
+    """Com quem cada rótulo vai junto quando o outro gira (o jogo, as figurinhas e o teste fazem igual)."""
+    if rotulo == "Corpo":
+        return None
+    if rotulo == "Solto":
+        return PONTOS[nome]["solto"][0]
+    if rotulo[:-1] in ("Boca", "Olhos"):  # as cabeças dos lados do Três Cabeças
+        return "Cabeca" + rotulo[-1]
+    return "Cabeca" if rotulo.startswith(("Boca", "Olho", "Orelha")) else "Corpo"
+
+
+def pose(nome, giros):
+    """rótulo -> matriz: cada peça gira em volta do seu pivô e leva as filhas. giros: rótulo -> (eixo, graus), ou uma lista deles."""
+    def total(rotulo):
+        if rotulo is None:
+            return Matrix.Identity(4)
+        onde = Matrix.Translation(Vector(JUNTAS[nome][rotulo][0]))
+        gira = giros.get(rotulo, ())
+        m = Matrix.Identity(4)
+        for eixo, graus in gira if isinstance(gira, list) else [gira] if gira else []:
+            m = m @ Matrix.Rotation(math.radians(graus), 4, eixo)
+        return total(pai(nome, rotulo)) @ onde @ m @ onde.inverted()
+    return {rotulo: total(rotulo) for rotulo in JUNTAS[nome]}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- o pincel
@@ -201,7 +234,7 @@ def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=
         m.junta(label, c, (1, 0, 0))
     elif label not in JUNTAS[m.name]:
         m.junta(label, (junto, c[1], c[2]), (1, 0, 0))
-    calota(q, label, palpebra, c, h, d, ang + 4.5, 0.045, seg=seg, voltas_=2, saia=0.08)
+    calota(q, label, palpebra, c, h, d, ang + 4.5, 0.045, seg=seg, voltas_=2, saia=0.05)
     lon, lat = math.degrees(math.asin(d.x)), math.degrees(math.atan2(d.y, -d.z))
     k = ang * 0.72
     passos = (-1, -0.55, 0, 0.55, 1) if leve else (-1, -0.7, -0.35, 0, 0.35, 0.7, 1)
@@ -221,7 +254,7 @@ def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=
     return c, h, d
 
 
-def meia_palpebra(q, label, cor, bola, desce, ang=34, col=6, cor_linha=None):
+def meia_palpebra(q, label, cor, bola, desce, ang=34, col=6):
     """O olho a meio pau (sono, desconfiança): um pedaço de pálpebra PARADO, de borda reta, `desce` graus acima do meio do olho. bola: o que olho() devolveu."""
     c, h, d = bola
     lon, lat = math.degrees(math.asin(d.x)), math.degrees(math.atan2(d.y, -d.z))
@@ -585,7 +618,7 @@ def agente():
     pele(q, "Corpo", corpo, lambda i, k: BRANCO if (i in (5, 6) and k in (0, 1, 12, 13)) or (i == 4 and k in (0, 13)) else NOITE, pontas=((0, 2.0, 1.22), None))
     peito = casco(m, "Corpo")
     # o colarinho: a volta branca e os dois bicos
-    pele(q, "Corpo", [em_pe(2.24, -0.93, 0.34, 0.31, 0.35, 62), em_pe(2.24, -0.95, 0.45, 0.42, 0.47, 62), em_pe(2.4, -1.0, 0.39, 0.37, 0.4, 70), em_pe(2.41, -1.0, 0.3, 0.29, 0.31, 70)], BRANCO)
+    pele(q, "Corpo", [em_pe(2.24, -0.93, 0.34, 0.31, 0.35, 62), em_pe(2.24, -0.95, 0.45, 0.42, 0.47, 62), em_pe(2.4, -1.0, 0.39, 0.37, 0.4, 70), em_pe(2.41, -1.0, 0.3, 0.29, 0.31, 70)], BRANCO, pontas=((0, 2.24, -0.95), None))
     for s in (-1, 1):
         q.aberta("Corpo", BRANCO, shape_pano, frente=[[(s * 0.03, 2.27, -1.45), (s * 0.3, 2.3, -1.3)], [(s * 0.1, 2.12, -1.53), (s * 0.27, 2.16, -1.41)], [(s * 0.2, 1.98, -1.49), (s * 0.23, 1.99, -1.47)]], grossura=0.05)
     # a gravata
@@ -787,7 +820,7 @@ def pano_calca():
         p = (p00 * (1 - s_) + p01 * s_) * (1 - t) + (p10 * (1 - s_) + p11 * s_) * t
         n = ((p01 - p00) * (1 - t) + (p11 - p10) * t).cross((p10 - p00) * (1 - s_) + (p11 - p01) * s_).normalized()
         n = n if n.z * lado > 0 else -n
-        return tuple(p + n * 0.02 + Vector((0, 0, 0.05 if lado > 0 else 0)))
+        return tuple(p + n * 0.008 + Vector((0, 0, 0.05 if lado > 0 else 0)))
     # os corações: o meio de cada um fica numa dobra do pano, e cada metade deita de um lado dela
     for j, i, tam, lado in ((1, 3.05, 0.17, -1), (2, 2.15, 0.15, -1), (3, 3.2, 0.18, -1), (4, 2.2, 0.16, -1), (5, 3.1, 0.18, -1), (3, 1.3, 0.09, -1), (1, 2.9, 0.17, 1), (3, 2.3, 0.16, 1), (5, 2.95, 0.18, 1)):
         t = i - int(i)
@@ -818,7 +851,7 @@ def caixa_pet():
     m.spin("TampaD", (2.2, 4.34, 0), (0, 0, 1))
     q = Q(m)
     quina = lambda w, y, r=0.16: [(x, y, z) for x, z in ret(w, w, r, 1)]
-    pele(q, "Caixa", [quina(4.34, 0.0), quina(4.4, 0.12), quina(4.4, 4.27)], PAPELAO)
+    pele(q, "Caixa", [quina(4.34, 0.0), quina(4.4, 0.12), quina(4.4, 4.27)], PAPELAO, pontas=((0, 0, 0), None))  # com o fundo: ela cai do céu
     pele(q, "Caixa", [quina(4.4, 4.27), quina(4.12, 4.27, 0.1)], PAPELAO3, centros=[(0, 0, 0)] * 2)
     # por dentro: as paredes viradas para o meio e o fundo
     q.aberta("Caixa", PAPELAO2, shape_aneis, aneis=[quina(4.12, 4.27, 0.1), quina(4.12, 0.14, 0.1)], dentro=True)
