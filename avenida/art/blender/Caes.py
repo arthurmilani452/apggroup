@@ -196,11 +196,11 @@ def na_bola(c, h, x, y, fora=0.0):
 
 
 def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=0.02, olhar=(0.0, 0.0), menina=0.64, pupila=0.62, cilio=TINTA, linha=(-9, 1), seg=14, leve=False,
-         branco=BRANCO, brilho=((-0.36, 0.42, 0.34), (0.34, -0.36, 0.17)), junto=None, aceso="", fenda=(1.0, 1.0), luz=BRANCO):
+         branco=BRANCO, brilho=((-0.36, 0.42, 0.34), (0.34, -0.36, 0.17)), junto=None, aceso="", luz=BRANCO, fino=0):
     """Um olho no ponto (x, y) da cara, de meia largura w e meia altura alto: a bola, a íris, a pupila e os dois brilhos (rótulo `cabeca`) e a pálpebra
     fechada (`label`), com o pivô no meio da bola. `linha`: onde a linha do sono passa (graus, no canto e no meio): em arco, um sorriso de olho fechado
     que some por baixo da testa quando ele abre. leve: menos pontos (2: ainda menos). `junto`: o x do pivô quando os dois olhos fecham numa peça só (as cabeças dos lados do nível 5).
-    aceso: o material da íris ("Neon" nas feras). fenda: a pupila mais fina ou mais alta. luz: a cor dos dois brilhos."""
+    aceso: o material da íris ("Neon" nas feras). luz: a cor dos dois brilhos. fino: quantos lados tem a íris (as feras se veem de mais perto)."""
     r, hx = alto / math.sin(math.radians(ang)), w / math.sin(math.radians(ang))
     h = (hx, r, r)
     rim = [frente(tree, x + w * 0.9 * math.cos(a), y + alto * 0.9 * math.sin(a)) for a in (math.pi * i / 4 for i in range(8))]
@@ -238,16 +238,17 @@ def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=
     up = Vector((0, 1, 0))
     lado = up.cross(-d).normalized()
     alvo = (d + lado * math.sin(math.radians(olhar[0])) + up * math.sin(math.radians(olhar[1]))).normalized()
-    calota(q, cabeca, iris, c, h, alvo, ang * menina, 0.012, seg=10 if leve == 2 else 12, voltas_=1, material=aceso)
-    calota(q, cabeca, TINTA, c, h, alvo, ang * menina * pupila, 0.02, seg=8 if leve == 2 else 10, voltas_=1, oval=fenda)
+    folga = min(h) * (1 - math.cos(math.radians(ang * menina / 2))) if aceso else 0.0  # a íris grande é um funil raso: sobe para o branco não furar por ela
+    calota(q, cabeca, iris, c, h, alvo, ang * menina, 0.012 + folga, seg=fino or (10 if leve == 2 else 12), voltas_=1, material=aceso)
+    calota(q, cabeca, TINTA, c, h, alvo, ang * menina * pupila, 0.02 + folga, seg=fino - 2 if fino else 8 if leve == 2 else 10, voltas_=1)
     for u, v, rr in brilho:
         t = (alvo + lado * -math.sin(math.radians(ang * menina)) * u + up * math.sin(math.radians(ang * menina)) * v).normalized()
-        calota(q, cabeca, luz, c, h, t, ang * menina * rr, 0.03, seg=6, voltas_=1)
+        calota(q, cabeca, luz, c, h, t, ang * menina * rr, 0.03 + folga, seg=10 if fino else 6, voltas_=1)
     if junto is None:
         m.junta(label, c, (1, 0, 0))
     elif label not in JUNTAS[m.name]:
         m.junta(label, (junto, c[1], c[2]), (1, 0, 0))
-    calota(q, label, palpebra, c, h, d, ang + 4.5, 0.045, seg=seg, voltas_=2, saia=0.05)
+    calota(q, label, palpebra, c, h, d, ang + 4.5, 0.045 + folga, seg=seg, voltas_=2, saia=0.05 + folga)
     lon, lat = math.degrees(math.asin(d.x)), math.degrees(math.atan2(d.y, -d.z))
     k = ang * 0.72
     passos = (-1, -0.55, 0, 0.55, 1) if leve else (-1, -0.7, -0.35, 0, 0.35, 0.7, 1)
@@ -257,12 +258,12 @@ def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=
         # quanto da linha do sono ainda aparece na testa com o olho aberto, se ela subir esse tanto
         soma = 0.0
         for t in passos:
-            p = Vector(na_bola(c, h, lon + t * k, lat + linha[1] + (linha[0] - linha[1]) * t * t + sobe + OLHO_ABRE, 0.042 + g * 0.5))
+            p = Vector(na_bola(c, h, lon + t * k, lat + linha[1] + (linha[0] - linha[1]) * t * t + sobe + OLHO_ABRE, 0.042 + folga + g * 0.5))
             s, _, _, _ = tree.ray_cast(p + Vector((0, 0.4, -1)), Vector((0, -0.4, 1)))
             soma += max(0.0, 0.01 - ((s - p).dot(Vector((0, 0.37, -0.93))) if s is not None else -0.05))
         return soma
     sobe = min(range(0, 15, 2), key=lambda v: (round(a_mostra(v), 3), v))
-    pts = [na_bola(c, h, lon + t * k, lat + linha[1] + (linha[0] - linha[1]) * t * t + sobe, 0.042) for t in passos]
+    pts = [na_bola(c, h, lon + t * k, lat + linha[1] + (linha[0] - linha[1]) * t * t + sobe, 0.042 + folga) for t in passos]
     q.tube(label, cilio, pts, [g * (0.45 + 0.55 * (1 - t * t)) for t in passos], segments=3 if leve else 4, cap_rings=1)
     return c, h, d
 
@@ -322,14 +323,14 @@ def osso(q, label, cor, comp, r, bola, seg=6, rings=4, eixo="X"):
             q.sphere(label, cor, bola, pos=(u, v, 0) if eixo == "X" else (v, u, 0), segments=seg, rings=rings)
 
 
-def pata(q, m, label, x, z, perfil, cor, meia=0, meia_cor=BRANCO, n=10, dedos=None, dx=0.0, dz=0.0, risco=4):
+def pata(q, m, label, x, z, perfil, cor, meia=0, meia_cor=BRANCO, n=10, dedos=None, dx=0.0, dz=0.0, risco=4, tampa=True):
     """Uma pata: voltas deitadas [(y, a, f, b[, z])] da sola para cima (a última some dentro do corpo; z entorta o osso). As `meia` primeiras faixas são
-    da cor da meia. dedos: a cor dos dois riscos dos dedos. dx, dz: quanto o alto da perna anda para o lado e para trás."""
+    da cor da meia. dedos: a cor dos dois riscos dos dedos. dx, dz: quanto o alto da perna anda para o lado e para trás. tampa: fecha o alto, lá dentro."""
     topo = perfil[-1][0]
     torto = [v[4] if len(v) > 4 else 0.0 for v in perfil]
     aneis = [deitada(v[0], v[1], v[2], v[3], z=z + dz * (v[0] / topo) + t, x=x + dx * (v[0] / topo), n=n) for v, t in zip(perfil, torto)]
     y0 = perfil[0][0]
-    pele(q, label, aneis, lambda i, k: meia_cor if i < meia else cor, pontas=((x, y0, z), (x + dx, topo + perfil[-1][1] * 0.35, z + dz + torto[-1])))
+    pele(q, label, aneis, lambda i, k: meia_cor if i < meia else cor, pontas=((x, y0, z), (x + dx, topo + perfil[-1][1] * 0.35, z + dz + torto[-1]) if tampa else None))
     if dedos:
         y, a, f = perfil[1][:3]
         for s in (-1, 1):
@@ -341,7 +342,7 @@ def pata(q, m, label, x, z, perfil, cor, meia=0, meia_cor=BRANCO, n=10, dedos=No
 # --------------------------------------------------------------------------------------------------------------------------- a cabeça
 
 
-def boca_fechada(q, m, label, cabeca, dobradica, y, zs, larg, fundo, cor, lingua=True, inclina=0.0, n=12, labio=1):
+def boca_fechada(q, m, label, cabeca, dobradica, y, zs, larg, fundo, cor, lingua=True, inclina=0.0, n=12, labio=1, dentro=BOCA):
     """O queixo (rótulo `label`): um barquinho de tampa chata e escura, com a língua deitada em cima. zs: de trás (dentro da cabeça) até a frente.
     labio: quantas faixas da ponta são da cor do pelo também por cima (a boca fechada não mostra o escuro). lingua: um número diz até que z ela vai."""
     m.junta(label, dobradica, (1, 0, 0))
@@ -351,7 +352,7 @@ def boca_fechada(q, m, label, cabeca, dobradica, y, zs, larg, fundo, cor, lingua
         aneis.append(em_pe(yy, z, larg[i], 0.02, fundo[i], n=n, e=5.0))
     meio = n // 2
     ponta = (0, y - fundo[-1] * 0.45, zs[-1] - larg[-1] * 0.42)
-    pele(q, label, aneis, lambda i, k: BOCA if meio - 2 <= k <= meio + 1 and i < len(zs) - 1 - labio else cor, pontas=(None, ponta))
+    pele(q, label, aneis, lambda i, k: dentro if meio - 2 <= k <= meio + 1 and i < len(zs) - 1 - labio else cor, pontas=(None, ponta))
     if lingua:
         z0, z1 = zs[1] - 0.02, zs[-1 - labio] - 0.03 if lingua is True else lingua
         w = larg[-2] * 0.66

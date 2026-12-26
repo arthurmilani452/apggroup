@@ -65,7 +65,7 @@ def gema(q, label, base, para, comp, r, cor, luz, giro=0.0, lados=6, torto=0.25,
     m.duro([no_mundo(q, p) for p in baixo + meio + [bico]])
 
 
-def mecha(q, label, cor, pts, larg, gross, lado, n=6, ponta=0.35, liso=0):
+def mecha(q, label, cor, pts, larg, gross, lado, n=6, ponta=0.35, liso=0, material=""):
     """Uma mecha de pelo, de raiz enterrada: segue a linha, chata para a direção `lado`, e fecha em bico. ponta: quanto o bico passa do último anel."""
     if liso:
         juntos = [(l, g) for l, g in zip(larg, gross)]
@@ -81,7 +81,7 @@ def mecha(q, label, cor, pts, larg, gross, lado, n=6, ponta=0.35, liso=0):
         f = t.cross(w)
         aneis.append([tuple(p + w * larg[i] * math.sin(a) + f * gross[i] * math.cos(a)) for a in (2 * math.pi * j / n for j in range(n))])
     fim = tuple(ps[-1] + (ps[-1] - ps[-2]).normalized() * ponta * (ps[-1] - ps[-2]).length)
-    pele(q, label, aneis, cor, pontas=(None, fim))
+    pele(q, label, aneis, cor, pontas=(None, fim), material=material)
     macio(q, [p for a in aneis for p in a] + [fim])
 
 
@@ -391,8 +391,193 @@ def cao_anjo():
     return m
 
 
+# -------------------------------------------------------------------------------------------------------------------- 3. o Bafo de Fogo
+
+CARVAO, VINHO, COURO, FOGO, LARANJA, CHAMA, FUMACA = C("43313C"), C("7A2233"), C("C0551F"), C("FF3B1C"), C("FF7A14"), C("FFBC28"), C("BFB2B8")
+
+
+def labareda(q, label, cor, base, para, comp, r, vira=(0, 1, 0), curva=0.35, n=6, forma=((-0.06, 0.66), (0.28, 1.0), (0.64, 0.66)), material="Neon"):
+    """Uma língua de fogo gorda: sai para `para`, engorda e entorta para `vira` até a ponta. Sombra lisa, enterrada pela base."""
+    b, d, v = Vector(base), Vector(para).normalized(), Vector(vira)
+
+    def meio(t):
+        return b + d * comp * t + v * comp * curva * t * abs(t)
+    aneis = []
+    for t, k in forma:
+        ax, _, dn = axes(tuple((meio(t + 0.05) - meio(t - 0.05)).normalized()))
+        c = meio(t)
+        aneis.append([tuple(c + (ax * math.cos(a) + dn * math.sin(a)) * r * k) for a in (2 * math.pi * i / n for i in range(n))])
+    pele(q, label, aneis, cor, pontas=(None, tuple(meio(1.0))), material=material)
+    macio(q, [p for a in aneis for p in a] + [tuple(meio(1.0))])
+
+
+def rachadura(q, label, cor, tree, pts, larg, fora=0.012, material="Neon"):
+    """Uma rachadura acesa: a fita em zigue-zague que assenta na pele do `tree`, fina nas duas pontas. pts: pontos por perto da pele."""
+    linha = []
+    for i, p in enumerate(pts):
+        if i:
+            linha.append((Vector(pts[i - 1]) + Vector(p)) / 2)
+        linha.append(Vector(p))
+    pele_ = [tree.find_nearest(p)[:2] for p in linha]
+    n = len(pele_)
+    fita, dentro = [], []
+    for i, (p, nn) in enumerate(pele_):
+        t = (pele_[min(i + 1, n - 1)][0] - pele_[max(i - 1, 0)][0]).normalized()
+        lado = nn.cross(t).normalized()
+        k = larg * (0.0 if i in (0, n - 1) else 0.55 + 0.45 * math.sin(math.pi * i / (n - 1)))
+        fita.append([tuple(p + nn * fora - lado * k), tuple(p + nn * fora + lado * k)])
+        dentro.append(tuple(p - nn * 0.3))
+    pele(q, label, fita, cor, fecha=False, centros=dentro, material=material)
+
+
+def chifre(q, label, cor, pts, raios, lados=7, liso=2, material=""):
+    """Um chifre que segue a linha, com a ponta fina. cor: uma só ou cor(i, k), como na pele()."""
+    linha, rs = curve(pts, raios, liso) if liso > 1 else (pts, raios)
+    fim = Vector(linha[-1]) + (Vector(linha[-1]) - Vector(linha[-2])).normalized() * rs[-1] * 1.8
+    aneis = voltas(linha, rs, lados)
+    pele(q, label, aneis, cor, pontas=(None, tuple(fim)), material=material)
+    macio(q, [p for v in aneis for p in v])
+
+
+def asa_de_morcego(q, label, s, ombro, dobra, pano, osso_, tam=1.0):
+    """O braço, os três dedos e o pano de beirada em concha, com a barriga para trás; pensada aberta como a de pena e desenhada dobrada."""
+    o = Vector(ombro)
+
+    def lugar(p, w=0.0):
+        v = dobra @ Vector((p[0] * tam, p[1] * tam, -w * tam))
+        return Vector((s * (o.x + v.x), o.y + v.y, o.z + v.z))
+    f = dobra @ Vector((0, 0, -1))
+    n = Vector((s * f.x, f.y, f.z))
+    cotovelo, pulso = (0.42, 0.68), (1.02, 0.98)
+    dedos = [[pulso, (1.5, 1.42), (2.16, 1.44)], [pulso, (1.62, 0.78), (2.12, 0.28)], [pulso, (1.24, 0.34), (1.34, -0.46)]]
+    corpo = [cotovelo, (0.2, 0.05), (0.28, -0.6)]
+
+    def em(l, t):
+        ps, _ = curve([(a, b, 0.0) for a, b in l], [1] * len(l), 4)
+        x = t * (len(ps) - 1)
+        i = min(int(x), len(ps) - 2)
+        return Vector(ps[i]).lerp(Vector(ps[i + 1]), x - i)
+    for a, b in ((dedos[0], dedos[1]), (dedos[1], dedos[2]), (dedos[2], corpo)):
+        linhas = []
+        for j, t in enumerate((0.0, 0.55, 1.0)):
+            linha = []
+            for k in range(5):
+                u = k / 4
+                tt = t * (1 - 0.2 * math.sin(math.pi * u))
+                p = em(a, tt).lerp(em(b, tt), u)
+                linha.append(lugar(p, -0.16 * math.sin(math.pi * u) * math.sin(math.pi * min(t, 0.8) * 0.7)))
+            linhas.append(linha)
+        for lado in (1, -1):
+            face = [[tuple(p + n * lado * (0.012 if j < 2 else 0.0)) for p in l] for j, l in enumerate(linhas)]
+            dentro = [[tuple(p - n * lado * 0.1) for p in l] for l in linhas]
+            pele(q, label, face, pano, fecha=False, centros=dentro)
+    braco, rs = curve([(0.0, 0.0, 0.0), (*cotovelo, 0.0), (*pulso, 0.0)], [0.13 * tam, 0.115 * tam, 0.09 * tam], 2)
+    aneis = voltas([tuple(lugar(p)) for p in braco], rs, 5)
+    pele(q, label, aneis, osso_)
+    macio(q, [p for v in aneis for p in v])
+    for l in dedos:
+        chifre(q, label, osso_, [tuple(lugar(p)) for p in l], [0.09 * tam, 0.066 * tam, 0.028 * tam], lados=4, liso=1)
+    labareda(q, label, osso_, tuple(lugar(pulso)), tuple(lugar((pulso[0] - 0.1, pulso[1] + 1.0)) - lugar(pulso)), 0.36 * tam, 0.095 * tam, curva=0, n=4, forma=((-0.1, 1.0), (0.5, 0.7)), material="")
+
+
+def cao_dragao():
+    """O Bafo de Fogo: um cachorrão de carvão que virou brasa por dentro. Racha aceso, bufa fumaça, tem fogo no lugar da crina e a língua para fora, porque
+    está com calor. (O nome do modelo é CaoDragao; o do jogo é outro.)"""
+    nome = "CaoDragao"
+    m = Cao(nome, LIMITE, view=(-1.0, 0.3, -1.3))
+    q = Q(m)
+    m.junta("Corpo", (0, 1.04, 0.0))
+    corpo = [em_pe(1.24, 1.0, 0.22, 0.2, 0.18), em_pe(1.22, 0.86, 0.5, 0.42, 0.42), em_pe(1.17, 0.48, 0.63, 0.5, 0.52), em_pe(1.18, 0.04, 0.64, 0.5, 0.5), em_pe(1.25, -0.38, 0.79, 0.6, 0.64, 6),
+             em_pe(1.37, -0.72, 0.81, 0.6, 0.7, 18), em_pe(1.56, -0.94, 0.68, 0.52, 0.62, 42), em_pe(1.8, -1.05, 0.54, 0.45, 0.5, 64), em_pe(1.98, -1.08, 0.44, 0.4, 0.42, 78)]
+    pele(q, "Corpo", corpo, lambda i, k: VINHO if k in (0, 13) or (k in (1, 12) and i >= 4) else CARVAO, pontas=((0, 1.25, 1.08), None))
+    costas = casco(m, "Corpo")
+    # as rachaduras: a da espinha, com os galhos, e as dos lados
+    rachadura(q, "Corpo", LARANJA, costas, [(0.03, 2.0, -0.3), (0.13, 1.9, -0.04), (-0.09, 1.9, 0.18), (0.1, 1.9, 0.46), (-0.05, 1.9, 0.68), (0.03, 1.8, 0.92)], 0.052)
+    for s in (-1, 1):
+        rachadura(q, "Corpo", LARANJA, costas, [(s * 0.09 + 0.02, 1.9, 0.02), (s * 0.34, 1.72, 0.12), (s * 0.5, 1.56, -0.02), (s * 0.66, 1.34, 0.08), (s * 0.68, 1.12, -0.02)], 0.042)
+        rachadura(q, "Corpo", LARANJA, costas, [(s * 0.5, 1.72, -0.42), (s * 0.7, 1.5, -0.3), (s * 0.78, 1.3, -0.42), (s * 0.8, 1.1, -0.32)], 0.036)
+    rachadura(q, "Corpo", LARANJA, costas, [(0.3, 1.5, -1.5), (0.12, 1.32, -1.5), (0.22, 1.16, -1.45), (0.04, 0.98, -1.4), (0.1, 0.84, -1.2)], 0.04)  # a do peito
+    # a crina de fogo: vermelha atrás, laranja no meio e amarela rente à cabeça; sempre lambendo para cima
+    for cor, passo, meia, raio, y, z, comp, alto, r, deita, onda in ((FOGO, 38, 3, 0.5, 2.06, -0.74, 0.86, 0.26, 0.29, 0.5, 0.16), (LARANJA, 38, 2.5, 0.52, 2.1, -0.9, 0.74, 0.18, 0.25, 0.2, -0.14), (CHAMA, 46, 1.5, 0.54, 2.12, -1.02, 0.56, 0.12, 0.2, 0.0, 0.12)):
+        for i in range(int(meia * 2) + 1):
+            g = math.radians((i - meia) * passo)
+            se, co = math.sin(g), math.cos(g)
+            labareda(q, "Corpo", cor, (se * raio, y + co * raio, z), (se, co + 0.05, deita), comp + alto * co, r, vira=(onda * (1 if i % 2 else -1), 1, 0))
+    for y, z, comp, r, sobe in ((2.3, -0.72, 0.85, 0.27, 0.62), (1.95, -0.6, 0.74, 0.25, 0.4)):  # e desce pela nuca
+        labareda(q, "Corpo", FOGO, (0, y, z), (0, sobe, 1), comp, r)
+    # as patas de brasa: a unha acesa e a rachadura subindo
+    fp = [(0.0, 0.27, 0.37, 0.23), (0.1, 0.33, 0.45, 0.28), (0.26, 0.3, 0.36, 0.27), (0.46, 0.25, 0.26, 0.26), (0.84, 0.31, 0.32, 0.34), (1.24, 0.16, 0.17, 0.18)]
+    tp = [(0.0, 0.27, 0.36, 0.23), (0.1, 0.32, 0.43, 0.27), (0.26, 0.29, 0.34, 0.26), (0.46, 0.24, 0.25, 0.25), (0.84, 0.33, 0.36, 0.38), (1.24, 0.17, 0.19, 0.19)]
+    for s, lado in ((-1, "E"), (1, "D")):
+        for parte, x, z, perfil, dx, dz in (("PataF", 0.55, -0.62, fp, -0.04, 0.08), ("PataT", 0.5, 0.62, tp, -0.05, -0.04)):
+            r = parte + lado
+            m.junta(r, (s * x, 0.98, z + dz))
+            pata(q, m, r, s * x, z, perfil, CARVAO, dx=s * dx, dz=dz, n=8, tampa=False)
+            garras(q, r, (r, LARANJA, "Neon"), s * x, z, 0.38, 0.2, comp=0.2, r=0.072, n=4)
+            perna = casco(m, r)
+            rachadura(q, r, LARANJA, perna, [(s * x + s * 0.2, 0.2, z - 0.36), (s * x + s * 0.07, 0.36, z - 0.34), (s * x + s * 0.2, 0.5, z - 0.24), (s * x + s * 0.1, 0.66, z - 0.3), (s * x + s * 0.24, 0.84, z - 0.18)], 0.036)
+    # o rabo, que é um pavio
+    m.junta("Rabo", (0, 1.36, 0.88), (0, 1, 0))
+    linha, rs = curve([(0, 1.3, 0.82), (0, 1.38, 1.2), (0, 1.68, 1.44), (0, 2.02, 1.44)], [0.23, 0.2, 0.165, 0.13], 2)
+    aneis = voltas(linha, rs, 6)
+    pele(q, "Rabo", aneis, CARVAO, pontas=(None, (0, 2.1, 1.43)))
+    macio(q, [p for v in aneis for p in v])
+    m.junta("Solto", (0, 2.02, 1.44), (1, 0, 0))
+    labareda(q, "Solto", LARANJA, (0, 2.02, 1.46), (0, 1, 0.1), 0.86, 0.27, vira=(0, 0.2, -1), curva=0.2, n=7, forma=((-0.06, 0.55), (0.18, 0.95), (0.42, 0.92), (0.7, 0.5)))
+    for a in (90, 210, 330):
+        x, z = math.sin(math.radians(a)), math.cos(math.radians(a))
+        labareda(q, "Solto", CHAMA, (x * 0.1, 2.0, 1.44 + z * 0.1), (x, 0.55, z), 0.46, 0.13, curva=0.7)
+    # as asinhas
+    dobra = Matrix.Rotation(math.radians(14), 3, "Z") @ giro(y=-76) @ giro(z=-22)
+    PONTOS[nome] = {}
+    asa_abre(nome, dobra, giro(y=-14, z=12), giro(x=84, y=0, z=-20))
+    for s, label in ((-1, "AsaE"), (1, "AsaD")):
+        m.junta(label, (s * 0.36, 1.62, -0.16), (0, 1, 0))
+        asa_de_morcego(q, label, s, (0.36, 1.62, -0.16), dobra, COURO, VINHO, tam=0.78)
+
+    # ---- a cabeça de cachorrão
+    m.junta("Cabeca", (0, 1.88, -1.0))
+    cz = -1.24
+    cranio = [(1.7, 0.55, 0.43, 0.42), (1.88, 0.83, 0.58, 0.57), (2.12, 0.92, 0.65, 0.63), (2.38, 0.88, 0.65, 0.61), (2.62, 0.7, 0.57, 0.51), (2.79, 0.42, 0.38, 0.33)]
+    pele(q, "Cabeca", [deitada(y, a, f, b, z=cz, n=14) for y, a, f, b in cranio], lambda i, k: None if i < 1 and 5 <= k <= 8 else CARVAO, pontas=(None, (0, 2.86, cz)))
+    cara = casco(m, "Cabeca")
+    fy = 1.86
+    focinho = [em_pe(fy, z, a, cima, 0.105, n=14, eb=4.5) for z, a, cima in ((-1.58, 0.52, 0.34), (-1.8, 0.525, 0.335), (-2.0, 0.49, 0.305), (-2.15, 0.39, 0.25), (-2.24, 0.24, 0.16))]
+    pele(q, "Cabeca", focinho, lambda i, k: TINTA if k in (0, 1, 12, 13) and i < 3 else VINHO, pontas=(None, (0, fy + 0.02, -2.3)))
+    # o narigão, com fogo lá dentro e a fumacinha
+    ny, nz = 2.12, -2.2
+    q.sphere("Cabeca", TINTA, 1.0, pos=(0, ny, nz), rot=(-14, 0, 0), scale=(0.25, 0.17, 0.155), segments=11, rings=5)
+    q.dome("Cabeca", BRANCO, 0.06, 0.03, pos=(-0.07, ny + 0.137, nz - 0.07), rot=aim((-0.22, 0.86, -0.5)), scale=(1.5, 1, 0.7), segments=8, rings=1)
+    for s in (-1, 1):
+        q.dome("Cabeca", LARANJA, 0.05, 0.028, pos=(s * 0.145, ny - 0.025, nz - 0.108), rot=aim((s * 0.75, -0.15, -0.8)), scale=(1.0, 1, 1.15), segments=8, rings=1, material="Neon")
+    for x, y, z, r in ((0.36, 2.04, -2.36, 0.07), (0.6, 2.07, -2.4, 0.11), (0.92, 2.2, -2.34, 0.16)):
+        q.sphere("Cabeca", FUMACA, r, pos=(x, y, z), segments=8 if r > 0.12 else 6, rings=4)
+    q.sphere("Cabeca", LARANJA, 1.0, pos=(0, 1.76, -1.72), scale=(0.33, 0.1, 0.12), segments=6, rings=3, material="Neon")  # a garganta acesa
+    boca_fechada(q, m, "Boca", "Cabeca", (0, 1.76, -1.66), 1.735, (-1.56, -1.77, -1.97, -2.1, -2.18), (0.43, 0.46, 0.42, 0.33, 0.19), (0.16, 0.18, 0.17, 0.14, 0.09), VINHO, lingua=False)
+    folha(q, "Boca", [(-0.04, 1.745, -1.72), (-0.13, 1.765, -2.0), (-0.155, 1.765, -2.23), (-0.17, 1.65, -2.34), (-0.18, 1.48, -2.34), (-0.18, 1.4, -2.32)], [0.2, 0.18, 0.13, 0.135, 0.115, 0.06], [0.05, 0.05, 0.04, 0.04, 0.036, 0.022], (1, 0, 0), LINGUA, n=6)
+    for s in (-1, 1):  # o sorriso aceso, e a pontinha da presa
+        q.tube("Cabeca", LARANJA, [(s * 0.49, 1.775, -1.86), (s * 0.565, 1.82, -1.77), (s * 0.635, 1.97, -1.72)], [0.012, 0.034, 0.012], segments=4, cap_rings=1, material="Neon")
+    q.lathe("Cabeca", BRANCO, [(0.0, -0.12), (0.053, 0.02), (0.055, 0.08)], segments=6, pos=(0.31, 1.77, -2.08), rot=(6, 0, 6))
+    for s, label in ((-1, "OlhoE"), (1, "OlhoD")):
+        bola = olho(q, m, label, "Cabeca", cara, s * 0.38, 2.31, 0.255, 0.28, CARVAO, CHAMA, olhar=(-s * 3, 2), leve=True, seg=18, fino=18, menina=0.8, pupila=0.66, aceso="Neon", cilio=C("FF9A3C"))
+        capuz(q, "Cabeca", CARVAO, bola)
+        # a sobrancelha de fogo, com a ponta para cima
+        pts = [Vector(frente(cara, s * x, y, 0.07)) for x, y in ((0.13, 2.575), (0.36, 2.69), (0.57, 2.72))] + [Vector((s * 0.74, 2.92, cz - 0.45))]
+        q.tube("Cabeca", LARANJA, [tuple(p) for p in pts], [0.055, 0.1, 0.085, 0.015], segments=6, cap_rings=1, material="Neon")
+        orelha = "OrelhaE" if s < 0 else "OrelhaD"
+        m.orelha(orelha, (s * 0.72, 2.5, cz + 0.06), (0, 0, 1), s * 26)
+        folha(q, orelha, [(s * 0.66, 2.46, cz + 0.06), (s * 0.92, 2.57, cz + 0.04), (s * 1.12, 2.42, cz - 0.02), (s * 1.2, 2.2, cz - 0.08), (s * 1.2, 2.06, cz - 0.11)], [0.2, 0.25, 0.22, 0.13, 0.05], [0.08, 0.085, 0.075, 0.055, 0.03],
+              (0.1 * s, 0.5, -0.9), VINHO, n=6)
+        chifre(q, "Cabeca", lambda i, k: ("Cabeca", LARANJA, "Neon") if i >= 2 else ("Cabeca", TINTA), [(s * 0.42, 2.6, cz + 0.02), (s * 0.62, 2.84, cz + 0.02), (s * 0.68, 3.08, cz - 0.03), (s * 0.58, 3.26, cz - 0.1)], [0.14, 0.125, 0.095, 0.05], lados=8, liso=1)
+    # o topete de fogo
+    for x, z, comp, r, cor, abre in ((0.0, 0.0, 0.84, 0.25, LARANJA, 0.0), (-0.22, -0.14, 0.56, 0.18, CHAMA, -0.5), (0.22, -0.14, 0.6, 0.18, CHAMA, 0.45), (0.0, -0.3, 0.44, 0.17, CHAMA, 0.05)):
+        labareda(q, "Cabeca", cor, em_cima(cara, x, cz + z), (abre, 1, -0.2 if z < 0 else 0.1), comp, r, vira=(0, 0.3, 1), curva=0.25)
+    PONTOS[nome] |= {"boca": (0, 1.77, -2.17), "ombro": 1.6, "solto": ("Rabo", "X", 24)}
+    return m
+
+
 def build():
-    return [cao_cristal(), cao_anjo()]
+    return [cao_cristal(), cao_anjo(), cao_dragao()]
 
 
 if __name__ == "__main__":
