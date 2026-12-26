@@ -49,7 +49,7 @@ def _read(name):
 
 
 def test_every_key_has_a_file():
-    assert set(golpes.SOUNDS) == set(golpes.KEYS) and len(set(golpes.KEYS.values())) == len(golpes.KEYS) == 37
+    assert set(golpes.SOUNDS) == set(golpes.KEYS) and len(set(golpes.KEYS.values())) == len(golpes.KEYS) == 40
     assert sorted(os.listdir(os.path.join(ART, "golpes"))) == sorted(n + ".ogg" for n in golpes.SOUNDS)
     config, ids = _read("Config.luau"), _read("AssetIds.luau")
     block = config[config.index("Config.Sounds = {"):]
@@ -77,7 +77,10 @@ def test_short_and_quiet(name):
     x = make.decode(os.path.join(ART, "golpes", name + ".ogg"))
     got, seconds = make.measure(x), len(x) / make.RATE
     assert x.shape[1] == 1, name
-    assert -30 <= got["I"] <= -23, (name, got)
+    if name in golpes.LOUD:
+        assert golpes.LOUD[name] - 1 <= got["I"] <= golpes.LOUD[name] + 0.5 <= -17.5, (name, got)
+    else:
+        assert -30 <= got["I"] <= -23, (name, got)
     assert got["TP"] <= -5.5, (name, got)
     assert 0.49 <= seconds <= (0.6 if name in HITS else LONG.get(name, 1.7)), (name, seconds)
     assert np.max(np.abs(x[-200:])) < 0.02, name  # termina sem estalo
@@ -94,6 +97,24 @@ def test_the_flight_follows_the_camera():
     strong = lambda a, b: float(np.sqrt(np.mean(x[int(a * make.RATE): int(b * make.RATE)] ** 2)))
     assert strong(0, 0.3) < 0.25 * strong(1.2, 2.3) and strong(2.85, 3.0) < 0.35 * strong(1.2, 2.3)
     assert abs(starts + 2.6 - float(re.search(r'Time = ([\d.]+)', shot).group(1))) < 0.35  # acaba junto com o quadro
+
+
+def test_the_golden_biscuit_follows_the_scene():
+    """A mordida, o giro e o clarão da transformação do cachorro caem nas horas do Shared/DogChange."""
+    scene = _read("DogChange.luau")
+    beats = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"DogChange\.Beats = \{(.*?)\}", scene).group(1))}
+    crunch, gulp = (float(re.search(rf"\b{name}\b[^=\n]*= [^\n]*", scene) and dict(zip(*[[w.strip() for w in side.split(",")] for side in line.split(" = ")]))[name])
+                    for name in ("CRUNCH", "GULP") for line in [re.search(rf"^local ([^\n]*\b{name}\b[^\n]*?)(?: --[^\n]*)?$", scene, re.M).group(1)])
+    level = lambda x, a, b: float(np.sqrt(np.mean(x[int(a * make.RATE): int(b * make.RATE)] ** 2)))
+    croc = golpes.SOUNDS["fera_croc"]()
+    chew, swallow = crunch - beats["Bite"], gulp - beats["Bite"]
+    assert level(croc, 0, 0.1) > 1.5 * level(croc, chew, chew + 0.1) > 6 * level(croc, 0.35, chew - 0.02)  # morde forte, pausa, mastiga mais baixo
+    assert level(croc, swallow, swallow + 0.15) > 6 * level(croc, swallow + 0.19, swallow + 0.23)  # e engole por último
+    spin = golpes.SOUNDS["fera_sobe"]()
+    assert abs(len(spin) / make.RATE - (beats["Born"] - beats["Rise"])) < 0.02 and level(spin, 0.8, 1.0) > 2 * level(spin, 0, 0.2)
+    born = golpes.SOUNDS["fera_nasce"]()
+    bark = beats["Pose"] - beats["Born"]
+    assert level(born, bark, bark + 0.2) < 0.2 * level(born, 0, 0.2)  # na hora do latido o acorde já é só um restinho
 
 
 def _timbre(name):
