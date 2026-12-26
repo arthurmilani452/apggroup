@@ -52,6 +52,22 @@ class Arma(Enfeite):
         super().__init__(nome, view=view)
         self.limit = LIMITE
 
+    def foto(self):
+        return {k: len(g["bm"].verts) for k, g in self.groups.items()}
+
+    def engorda(self, antes, centro, k):
+        """Estica (k em x, y e z), em volta de `centro`, tudo o que foi desenhado depois da foto `antes`: o bicho inteiro fica mais gordo de uma vez."""
+        c, soltos = Vector(centro), []
+        for nome, g in self.groups.items():
+            g["bm"].verts.ensure_lookup_table()
+            for v in list(g["bm"].verts)[antes.get(nome, 0):]:
+                era = self.lugar(lp.ROBLOX_TO_BLENDER @ v.co)
+                v.co = c + Vector((v.co[i] - c[i]) * k[i] for i in range(3))
+                soltos += [(marcas, tuple(v.co)) for marcas in (self.macio, self.duro) if era in (self.macios if marcas == self.macio else self.duros)]
+            g["bm"].normal_update()
+        for marca, ponto in soltos:
+            marca([ponto])
+
 
 def couro(m, label, aneis, cor, pontas=(None, None), material="", fecha=True, fora=None, liso=False, onde=None):
     """A pele que passa pelas voltas `aneis` (todas com a mesma quantidade de pontos), virada para fora de uma vez só: serve também para a beirada que dobra para
@@ -270,7 +286,7 @@ def pastel():
         meio_ = a.lerp(b, 0.5) + Vector((0, 0, -0.1))
         tubo(m, "Queijo", QUEIJO, [tuple(a), tuple(a.lerp(meio_, 0.6) + Vector((0, 0, -0.02))), tuple(b.lerp(meio_, 0.6) + Vector((0, 0, -0.02))), tuple(b)], [r * 1.5, r * 0.62, r * 0.6, r * 1.5], lados=7, liso=2, pontas=1)
     # a carne moída e a azeitona
-    for v, y, r in ((0.16, -0.05, 0.05), (0.44, 0.04, 0.05), (0.46, -0.06, 0.045), (0.9, 0.02, 0.05), (0.86, -0.04, 0.04)):
+    for v, y, r in ((0.16, -0.05, 0.05), (0.44, 0.04, 0.05), (0.46, -0.06, 0.045), (0.28, 0.05, 0.045), (0.8, -0.05, 0.045)):
         m.sphere("Carne", C("7A3A1C"), r, pos=(boca(v).x, y, boca(v).z - 0.035), segments=7, rings=5)
     a = boca(0.66)
     m.sphere("Azeitona", C("7FAE2B"), 0.15, pos=(a.x, 0.07, a.z - 0.05), scale=(1, 0.9, 1), segments=13, rings=9)
@@ -563,18 +579,18 @@ def cabra():
     está de bom humor."""
     m = Arma("RaraCabra", view=(0.95, 0.3, -1.3))
     # o pescoço: da barra ao pelo grosso
-    reta = [(0, -0.32, 0), (0, 0.7, 0), (0, 0.9, 0.0), (0, 1.12, 0.01), (0, 1.42, 0.06), (0, 1.8, 0.1), (0, 2.15, 0.06), (0, 2.42, -0.02)]
+    reta = [(0, -0.17, 0), (0, 0.7, 0), (0, 0.9, 0.0), (0, 1.12, 0.01), (0, 1.42, 0.06), (0, 1.8, 0.1), (0, 2.15, 0.06), (0, 2.42, -0.02)]
     largo = [0.15, 0.15, 0.18, 0.27, 0.35, 0.375, 0.37, 0.3]
     couro(m, "Pelo", espinha(reta, largo, [w * 1.05 for w in largo], largo, 14), OURO)
-    m.lathe("Cabo", SELA, [(0.15, -0.17), (0.188, -0.12), (0.182, 0.05), (0.168, 0.09), (0.19, 0.14), (0.182, 0.33), (0.168, 0.37), (0.19, 0.42), (0.182, 0.61), (0.15, 0.66)], segments=12)
-    for y in (-0.2, 0.69):
+    m.lathe("Cabo", SELA, [(0.15, -0.03), (0.188, 0.01), (0.182, 0.055), (0.168, 0.09), (0.19, 0.14), (0.182, 0.33), (0.168, 0.37), (0.19, 0.42), (0.182, 0.61), (0.15, 0.66)], segments=12)
+    for y in (-0.05, 0.69):
         rosca(m, "Aro", OURO2, (0, y, 0), (0, 1, 0), 0.165, 0.042, seg=12, tubo_=5)
     # o casco rachado no meio, com o tufo por cima; e o tufo do peito, embaixo do lenço
     for s in (-1, 1):
         voltas_ = []
-        for y, rx, rz, z in ((-0.36, 0.09, 0.14, 0.01), (-0.46, 0.108, 0.18, -0.025), (-0.62, 0.12, 0.222, -0.06), (-0.71, 0.118, 0.228, -0.07), (-0.74, 0.096, 0.2, -0.07)):
+        for y, rx, rz, z in ((-0.21, 0.09, 0.14, 0.01), (-0.31, 0.108, 0.18, -0.025), (-0.47, 0.12, 0.222, -0.06), (-0.56, 0.118, 0.228, -0.07), (-0.59, 0.096, 0.2, -0.07)):
             voltas_.append([(s * 0.114 + rx * pot(math.sin(a), 2.5), y, z + rz * pot(-math.cos(a), 2.3)) for a in (2 * math.pi * k / 10 for k in range(10))])
-        couro(m, "Casco", voltas_, CASCO, pontas=((s * 0.1, -0.33, 0.01), (s * 0.114, -0.75, -0.07)))
+        couro(m, "Casco", voltas_, CASCO, pontas=((s * 0.1, -0.18, 0.01), (s * 0.114, -0.6, -0.07)))
 
     def tufo(cor, y0, y1, r0, r1, z, bicos, sobra):
         """Uma saia de pelo: redonda em cima e em mechas de tamanho diferente embaixo."""
@@ -582,7 +598,7 @@ def cabra():
         for y, r, k_ in ((y0, r0, 0.0), (y0 + (y1 - y0) * 0.35, r0 + (r1 - r0) * 0.75, 0.0), (y1, r1, 1.0), (y1 + 0.06, r1 * 0.72, 0.4)):
             aneis.append([(r * (1 + 0.05 * k_ * (k % 2)) * math.sin(2 * math.pi * k / n), y - k_ * (sobra * (0.55 + 0.25 * math.sin(k * 1.9)) if k % 2 == 0 else -sobra * 0.1), z - r * (1 + 0.05 * k_ * (k % 2)) * math.cos(2 * math.pi * k / n)) for k in range(n)])
         couro(m, "Barba", aneis, cor)
-    tufo(OURO3, -0.21, -0.4, 0.14, 0.235, 0.0, 7, 0.07)
+    tufo(OURO3, -0.06, -0.25, 0.14, 0.235, 0.0, 7, 0.07)
     tufo(OURO3, 1.36, 0.98, 0.33, 0.33, 0.03, 9, 0.12)
     # a crina: as mechas que descem pela nuca, uma por cima da outra
     for y, z, x, larg in ((1.72, 0.47, 0.05, 0.2), (1.98, 0.5, -0.06, 0.19), (2.24, 0.5, 0.05, 0.18), (2.5, 0.46, -0.04, 0.16)):
@@ -845,8 +861,8 @@ def arara():
     couro(m, "Pena", corpo, AZUL, pontas=((0, 1.07, 0.66), (0, 0.98, -1.6)))
     em = na_pele(corpo)
     # o bico: a parte de cima é o gancho, a de baixo abre no grito
-    alto = espinha([(0, 1.04, -1.34), (0, 1.07, -1.54), (0, 1.04, -1.75), (0, 0.95, -1.93), (0, 0.81, -2.06), (0, 0.66, -2.1), (0, 0.55, -2.07)], [0.265, 0.27, 0.24, 0.19, 0.135, 0.08, 0.025], [0.23, 0.24, 0.22, 0.18, 0.13, 0.08, 0.025], [0.13, 0.14, 0.13, 0.11, 0.09, 0.06, 0.02], 12, e=2.2, liso=2)
-    couro(m, "Bico", alto, BICO, pontas=(None, (0, 0.52, -2.06)))
+    alto = espinha([(0, 1.04, -1.34), (0, 1.07, -1.54), (0, 1.04, -1.75), (0, 0.95, -1.915), (0, 0.81, -2.035), (0, 0.66, -2.07), (0, 0.55, -2.04)], [0.265, 0.27, 0.24, 0.19, 0.135, 0.08, 0.025], [0.23, 0.24, 0.22, 0.18, 0.13, 0.08, 0.025], [0.13, 0.14, 0.13, 0.11, 0.09, 0.06, 0.02], 12, e=2.2, liso=2)
+    couro(m, "Bico", alto, BICO, pontas=(None, (0, 0.52, -2.03)))
     baixo = espinha([(0, 0.78, -1.34), (0, 0.69, -1.51), (0, 0.62, -1.67), (0, 0.59, -1.81), (0, 0.61, -1.9)], [0.21, 0.21, 0.18, 0.115, 0.03], [0.09, 0.09, 0.075, 0.05, 0.02], [0.13, 0.14, 0.12, 0.075, 0.02], 10, e=2.2, liso=2)
     couro(m, "Bico", baixo, BICO, pontas=(None, (0, 0.62, -1.92)))
     m.sphere("Lingua", C("E8506A"), 0.105, pos=(0, 0.81, -1.62), scale=(1.1, 0.6, 1.7), segments=8, rings=5)
@@ -865,17 +881,17 @@ def arara():
     # o topete
     for x, y, z in ((0, 1.68, -0.92), (-0.12, 1.57, -0.87), (0.12, 1.57, -0.87)):
         pena(m, "Pena", AZUL2, (x * 0.5, 1.36, -1.14), (x, y, z), 0.085, (0, 0.6, -1), grosso=0.04, arco=0.04, passos=(0, 0.35, 0.75, 0.96), cheio=(0.5, 0.9, 0.9, 0.35))
-    # a coleira: a faixa de ouro e os diamantes em losango, um colado no outro
+    # a coleira: a faixa de ouro e os brilhantes grandes, um colado no outro
     centro, eixo = Vector((0, 0.94, -0.85)), Vector((0, 0.3, -1)).normalized()
     ax, _, dn = axes(tuple(eixo))
     volta = lambda a, r, h: tuple(centro + (ax * math.sin(a) + dn * math.cos(a)) * r + eixo * h)
     couro(m, "Ouro", [[volta(2 * math.pi * k / 20, r, h) for r, h in ((0.29, -0.09), (0.385, -0.115), (0.4, 0.0), (0.385, 0.115), (0.29, 0.09))] for k in range(20 + 1)], OURO, fecha=False)
-    for i in range(12):
-        a, g = 2 * math.pi * (i + 0.5) / 12, math.pi / 12 * 0.94
-        base = [volta(a - g, 0.4, 0), volta(a, 0.41, -0.115), volta(a + g, 0.4, 0), volta(a, 0.41, 0.115)]
-        mesa = [tuple(Vector(p).lerp(Vector(volta(a, 0.41, 0)), 0.45) + (ax * math.sin(a) + dn * math.cos(a)) * 0.055) for p in base]
-        couro(m, "Diamante", [base, mesa], lambda i_, k: DIAMANTE if i_ == 0 and k in (0, 3) else DIAMANTE2, pontas=(None, volta(a, 0.468, 0)), fora=tuple(ax * math.sin(a) + dn * math.cos(a)))
-        m.duro(base + mesa + [volta(a, 0.468, 0)])
+    for i in range(9):  # cada brilhante: a volta de facetas e a mesa lisa em cima
+        a = 2 * math.pi * (i + 0.5) / 9
+        sai, corre = ax * math.sin(a) + dn * math.cos(a), ax * math.cos(a) - dn * math.sin(a)
+        base, mesa = ([tuple(centro + sai * r + (corre * math.cos(t) + eixo * math.sin(t)) * raio) for t in (math.pi * k / 3 for k in range(6))] for r, raio in ((0.385, 0.135), (0.485, 0.078)))
+        couro(m, "Diamante", [base, mesa], lambda i_, k: DIAMANTE2 if i_ or k % 2 else DIAMANTE, pontas=(None, volta(a, 0.487, 0)), fora=tuple(sai))
+        m.duro(base + mesa + [volta(a, 0.487, 0)])
     pedra(m, "Rubi", RUBI, (0, 0.5, -1.02), (0, -0.2, -1), 0.14, alto=0.6, n=8, cinto=OURO)
     # as asas fechadas: as penas compridas de ponta de ouro, as curtas por cima, o ombro e a esmeralda
     for s, nome in ((1, "AsaD"), (-1, "AsaE")):
@@ -935,6 +951,7 @@ def porco():
         y, a = 0.72 + 0.18 * i, i * 2.1
         pilha += [[(0.03 * math.sin(a) + r * math.sin(2 * math.pi * k / 15), y + dy, 0.03 * math.cos(a) + r * math.cos(2 * math.pi * k / 15)) for k in range(15)] for r, dy in ((0.262, 0.004), (0.3, 0.04), (0.3, 0.136), (0.262, 0.174))]
     couro(m, "Moeda", pilha, lambda i, k: OURO2 if i % 4 == 3 else OURO, pontas=((0, 0.71, 0), None))
+    antes = m.foto()
     # o corpo
     b, half = Vector((0, 2.42, 0.06)), Vector((0.77, 0.7, 0.87))
     m.sphere("Porco", OURO, 1.0, pos=tuple(b), scale=tuple(half), segments=21, rings=13)
@@ -1001,6 +1018,7 @@ def porco():
     passos_, c = 24, Vector((0, 2.52, 0.86))
     giro = lambda i: (0.05 + 0.08 * min(1, i / 7), 2 * math.pi * 3.1 * i / passos_)
     m.tube("Focinho", ROSA2, [tuple(c + Vector((giro(i)[0] * math.cos(giro(i)[1]), 0.12 * i / passos_ + giro(i)[0] * math.sin(giro(i)[1]), 0.44 * i / passos_))) for i in range(passos_ + 1)], [0.046 - 0.012 * i / passos_ for i in range(passos_ + 1)], segments=4, cap_rings=1)
+    m.engorda(antes, (0, 3.72, 0.06), (1.22, 1.12, 1.1))  # gordo de verdade, para baixo e para os lados: o alto da cartola fica onde está
     return m
 
 

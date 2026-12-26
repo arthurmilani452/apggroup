@@ -1,0 +1,223 @@
+"""Os oito visuais raros das armas (art/blender/ArmasRaras.py): só a cara muda. A mesma pega, o mesmo eixo e a ponta perto da ponta da arma base; o teto de
+triângulos; os rótulos do estilingue; uma silhueta bem diferente da outra; nada de verso aparecendo; as figurinhas e os sons."""
+import importlib
+import itertools
+import math
+import os
+import re
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from test_cadeia_modelos import SHARED, box, build, check_solid, labels, near, parts, points, rows  # noqa: E402
+
+TETO, PECAS = 4500, 24
+# modelo: (arma base, raridade), na ordem das figurinhas (rara_1 a rara_8)
+RARAS = {
+    "RaraPastel": ("Chinelo", "Raro"), "RaraPicole": ("TacoMadeira", "Raro"), "RaraBrasa": ("Chinelo", "Epico"), "RaraCabra": ("PeDeCabra", "Lendario"),
+    "RaraGalaxia": ("Estilingue", "Epico"), "RaraCuco": ("TacoAluminio", "Epico"), "RaraArara": ("Pistola", "Lendario"), "RaraPorco": ("TacoAluminio", "Lendario"),
+}
+MODELS = {n: ("ArmasRaras", TETO, PECAS) for n in RARAS}
+LONGE = 0.45  # o quanto a ponta do efeito pode passar da ponta da base
+DE_PE = ("TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio")  # o cabo em pé, a pega na origem
+# o meio da mão e o raio do cabo da base (o WeaponMoves escorrega a mão 0,3 para cima no pé de cabra: o Slip do WeaponKits)
+PALMA = {"TacoMadeira": (0.0, 0.168), "PeDeCabra": (0.3, 0.15), "Estilingue": (0.0, 0.175), "TacoAluminio": (0.0, 0.178)}
+
+
+def feito(name):
+    return build(name, MODELS)
+
+
+def _shared(name):
+    with open(os.path.join(SHARED, name), encoding="utf-8") as f:
+        return f.read()
+
+
+@pytest.mark.parametrize("name", sorted(RARAS))
+def test_stats(name):
+    """O que vai para o Roblox: até 4.500 triângulos, sem Vidro, e o lugar da ID (0 até o dono enviar)."""
+    row = rows().get(name)
+    assert row is not None, f"{name} não está no models.json (rode o build_all.py ArmasRaras)"
+    assert row["script"] == "ArmasRaras.py" and row["limit"] == TETO and row["triangles"] <= row["drawn"] <= TETO, (row["drawn"], row["triangles"])
+    assert "Pivot" not in row["parts"]  # arma não tem: a pega é a origem
+    assert len(parts(name)) <= PECAS and all(re.fullmatch(r"[A-Za-z]+_[0-9A-F]{6}(_Neon|_Metal)?", p) for p in parts(name)), parts(name)
+    block = _shared("Config.luau").split("Config.Models = {")[1].split("\n}")[0]
+    assert re.search(rf"^\t{name} = \d+,", block, re.M), f"{name} falta no Config.Models"
+
+
+def test_script_builds_what_models_json_says():
+    pytest.importorskip("bpy")
+    import build_all
+    from test_blender_models import BLENDER
+
+    assert "ArmasRaras" in build_all.SCRIPTS
+    script = importlib.import_module("ArmasRaras")
+    assert script.BASE == {n: base for n, (base, _) in RARAS.items()} and script.RARIDADE == {n: kind for n, (_, kind) in RARAS.items()}
+    built = script.build()
+    assert [m.name for m in built] == list(RARAS)
+    for m in built:
+        now, row = m.stats(), rows()[m.name]
+        assert now["triangles"] == row["drawn"], m.name
+        for key in ("parts", "part_centers", "min", "max", "spin_axes"):
+            assert now.get(key) == row.get(key), (m.name, key)
+        assert os.path.getsize(os.path.join(BLENDER, "out", m.name + ".fbx")) > 1000
+
+
+@pytest.mark.parametrize("name", sorted(RARAS))
+def test_light_and_solid(name):
+    check_solid(name, feito(name))
+
+
+@pytest.mark.parametrize("name", sorted(RARAS))
+def test_tip_stays_near_the_base_weapon(name):
+    """O golpe, o tiro e o efeito saem da ponta da arma base: a cara nova não passa muito dela, nem fica curta demais."""
+    base, _ = RARAS[name]
+    mine, theirs = rows()[name], rows()[base]
+    if base in DE_PE:
+        tip, want = mine["max"][1], theirs["max"][1]
+        assert mine["size"][1] == max(mine["size"]), "em pé, no eixo Y"
+        assert abs(mine["min"][1] - theirs["min"][1]) <= 0.3, "o cabo acaba onde o da base acaba"
+    else:
+        tip, want = -mine["min"][2], -theirs["min"][2]
+        assert mine["size"][2] == max(mine["size"]), "deitada, apontando para -Z"
+    assert want - 0.2 <= tip <= want + LONGE, (tip, want)
+
+
+@pytest.mark.parametrize("name", [n for n, (base, _) in RARAS.items() if base in DE_PE])
+def test_the_hand_closes_on_the_same_handle(name):
+    """Dentro da palma (0,45 stud de cabo) a grossura é a do cabo da base, em toda a volta; logo acima e logo abaixo, nada que entre nos dedos ou no pulso."""
+    base, _ = RARAS[name]
+    middle, radius = PALMA[base]
+    m = feito(name)
+    skin = _surface(m)
+    ring = [p for p in skin if abs(p.y - middle) <= 0.22]
+    assert len(ring) > 200
+    assert max(math.hypot(p.x, p.z) for p in skin if abs(p.y - middle) <= 0.33) <= radius + 0.09
+    if name == "RaraPicole":  # o palito é chato como o de verdade: a mesma grossura de lado a lado, mais fino na frente
+        lo, hi = box(ring)
+        assert abs(hi[0] - radius - 0.03) <= 0.07 and abs(lo[0] + radius + 0.03) <= 0.07 and 0.1 <= hi[2] <= radius + 0.03 and 0.1 <= -lo[2] <= radius + 0.03, (lo, hi)
+        return
+    far = [math.hypot(p.x, p.z) for p in ring]
+    assert max(far) <= radius + 0.06, (max(far), radius)
+    for k in range(8):  # não falta cabo de lado nenhum
+        side = [math.hypot(p.x, p.z) for p in ring if int((math.atan2(p.z, p.x) + math.pi) / (2 * math.pi) * 8) % 8 == k]
+        assert side and max(side) >= radius - 0.06, (k, side and max(side))
+
+
+def test_the_hand_closes_on_the_slippers():
+    """O chinelo e o pastel são seguros pelo calcanhar (a mão fica em z = +0,55): ali eles têm a grossura do chinelo de sempre."""
+    lo, hi = box([p for p in _surface(feito("RaraBrasa")) if abs(p.z - 0.55) <= 0.2])
+    assert hi[1] - lo[1] <= 0.36 and -0.2 <= lo[1] and hi[0] - lo[0] <= 0.96, (lo, hi)
+    lo, hi = box([p for p in _surface(feito("RaraPastel")) if abs(p.z - 0.55) <= 0.12])
+    assert hi[1] - lo[1] <= 0.36 and hi[0] - lo[0] <= 0.96, (lo, hi)
+
+
+def test_the_hand_closes_on_the_macaw_perch():
+    """O cabo da arara é o da pistola: a mesma largura, a mesma inclinação e nada das garras onde os dedos fecham."""
+    m = feito("RaraArara")
+    lo, hi = box([p for p in _surface(m, lambda label: label != "Ouro") if -0.35 <= p.y <= 0.2])
+    assert near((lo[0], hi[0]), (-0.25, 0.25), 0.05) and lo[2] >= -0.25 and hi[2] <= 0.52, (lo, hi)
+    # o gatilho: só o aro de ouro, fino, na frente dos dedos
+    lo, hi = box([p for p in _surface(m, lambda label: label == "Ouro") if -0.3 <= p.y <= 0.2])
+    assert hi[2] <= -0.15 and max(-lo[0], hi[0]) <= 0.08, (lo, hi)
+
+
+def test_slingshot_parts_that_the_game_hides():
+    """O WeaponFX esconde Band, Pouch e Stone e estica o elástico dele entre as pontas da forquilha (o Fork do WeaponKits)."""
+    m = feito("RaraGalaxia")
+    assert {"Band", "Pouch", "Stone"} <= labels("RaraGalaxia")
+    fork = [[float(v) for v in p] for p in re.findall(r"\{ (-?[\d.]+), (-?[\d.]+), (-?[\d.]+) \}", re.search(r"Fork = \{(.*?)\} \}", _shared("WeaponKits.luau")).group(0))]
+    assert len(fork) == 2
+    solid = [p for p in _surface(m, lambda label: label not in ("Band", "Pouch", "Stone"))]
+    for x, y, z in fork:
+        assert min(math.dist(p, (x, y, z)) for p in solid) <= 0.2, "o elástico nasce no braço da forquilha"
+        band = points(m, "Band")
+        assert min(math.dist(p, (x, y, z)) for p in band) <= 0.22, "o elástico parado também"
+    # quando os três somem, não sobra pedra, anel nem bolsa: nada mais mora entre os braços
+    left = [p for p in solid if abs(p.x) < 0.25 and p.y > 1.25]
+    assert not left, left[:4]
+    lo, hi = box(points(m, "Stone"))
+    assert abs(lo[0] + hi[0]) / 2 <= 0.06 and near([(a + b) / 2 for a, b in zip(lo, hi)], rows()["Estilingue"]["part_centers"][_stone()], 0.12), (lo, hi)
+
+
+def _stone():
+    return next(p for p in rows()["Estilingue"]["parts"] if p.startswith("Stone"))
+
+
+def test_moving_parts():
+    """O que a cena mexe: o cuco entra e sai da casinha com a mola, as asas da arara abrem do ombro."""
+    cuco, arara = rows()["RaraCuco"]["spin_axes"], rows()["RaraArara"]["spin_axes"]
+    assert set(cuco) == {"Cuco", "Mola"} and cuco["Cuco"] == cuco["Mola"] and set(arara) == {"AsaD", "AsaE"}
+    d, e = arara["AsaD"]["point"], arara["AsaE"]["point"]
+    assert d[0] > 0 > e[0] and near((-d[0], *d[1:]), e, 1e-6)
+    m = feito("RaraCuco")
+    # 0,75 para trás: o passarinho inteiro cabe dentro da casinha, sem furar o telhado nem o fundo
+    lo, hi = box(points(m, "Cuco"))
+    casa_lo, casa_hi = box(points(m, "Cabo", "Telha", "Vao"))
+    assert lo[2] + 0.75 >= -0.85 and hi[2] + 0.75 <= casa_hi[2], (lo, hi, casa_hi)
+    assert casa_lo[0] < lo[0] and hi[0] < casa_hi[0] and hi[1] < casa_hi[1]
+
+
+# ------------------------------------------------------------------------------------------------------------------------- a silhueta
+
+
+def _surface(m, keep=lambda label: True, step=0.03):
+    """Pontos espalhados por todas as faces (studs, no quadro do Roblox): os cantos sozinhos deixariam as faces grandes sem ponto no meio."""
+    out = []
+    for g in m.groups.values():
+        if not keep(g["label"]):
+            continue
+        for f in g["bm"].faces:
+            v = [p.co.copy() for p in f.verts]
+            for i in range(1, len(v) - 1):
+                a, b, c = v[0], v[i], v[i + 1]
+                n = max(1, min(40, math.ceil(max((b - a).length, (c - a).length, (c - b).length) / step)))
+                out += [a + (b - a) * (p / n) + (c - a) * (q / n) for p in range(n + 1) for q in range(n + 1 - p)]
+    return out
+
+
+def _shape(m, way):
+    """A sombra da arma numa grade de 40 x 40, do tamanho dela (sem cor e sem escala: só o contorno)."""
+    from mathutils import Vector
+
+    way = Vector(way).normalized()
+    side = way.cross(Vector((0, 1, 0))).normalized()
+    up = side.cross(way)
+    flat = [(p.dot(side), p.dot(up)) for p in _surface(m, step=0.05)]
+    x0, x1, y0, y1 = min(u for u, _ in flat), max(u for u, _ in flat), min(v for _, v in flat), max(v for _, v in flat)
+    size = max(x1 - x0, y1 - y0) / 39.99
+    dx, dy = (40 * size - (x1 - x0)) / 2, (40 * size - (y1 - y0)) / 2
+    return {(int((u - x0 + dx) / size), int((v - y0 + dy) / size)) for u, v in flat}
+
+
+def test_silhouettes_are_very_different():
+    """De frente, de lado, de cima e de três quartos, a sombra de cada uma não parece a de nenhuma outra, nem a da arma base. (Para comparar: os dois tacos de
+    sempre têm 97% da sombra igual.)"""
+    pytest.importorskip("bpy")
+    ways = ((0.05, 0.03, -1), (1, 0.03, -0.05), (0.05, 1, 0.08), (0.8, 0.45, -1))
+    shapes = {n: [_shape(feito(n), w) for w in ways] for n in RARAS}
+    same = lambda a, b: [len(x & y) / len(x | y) for x, y in zip(a, b)]
+    for a, b in itertools.combinations(RARAS, 2):
+        got = same(shapes[a], shapes[b])
+        assert sum(got) / 4 <= 0.68 and min(got) <= 0.6, (a, b, got)
+    for name, (base, _) in RARAS.items():
+        plain = importlib.import_module(base).build()
+        plain = next(m for m in (plain if isinstance(plain, (list, tuple)) else [plain]) if m.name == base)
+        got = same(shapes[name], [_shape(plain, w) for w in ways])
+        assert sum(got) / 4 <= 0.68 and min(got) <= 0.6, (name, base, got)
+
+
+# ---------------------------------------------------------------------------------------------------------------------- o WeaponBuilder
+
+
+def test_builder_knows_size_and_place_of_every_look():
+    """O modelo entra exatamente onde foi desenhado: o maior lado e o centro da caixa do models.json."""
+    text = _shared("WeaponBuilder.luau")
+    looks = re.findall(r"^\t(Rara\w+) = \{ Base = \"(\w+)\", Length = ([\d.]+), Center = \{ ([^}]*) \}", text, re.M)
+    assert {n: b for n, b, _, _ in looks} == {n: b for n, (b, _) in RARAS.items()}
+    for name, _, length, center in looks:
+        row = rows()[name]
+        assert abs(float(length) - row["longest"]) < 1e-3 and near([float(v) for v in center.split(",")], row["center"], 1e-3), name
