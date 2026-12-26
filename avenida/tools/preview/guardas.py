@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """
-Fotos e filmes de estudo dos guardas da casa (Config.HomeGuards): os cachorros se mexendo no quintal, a chegada na caixa e o ladrão jogado na rua.
+Fotos e filmes de estudo dos guardas da casa (Config.HomeGuards): os cachorros se mexendo no quintal, a chegada na caixa, a transformação num visual raro e o
+ladrão jogado na rua.
 
     AVENIDA_MODELS_DIR=<pasta dos FBX> python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> jeitos [--niveis=1,2] [--so=home,chase] [--colunas=6]      cada cachorro em cada estado
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> chegada [--niveis=1] [--tempos=0.3,1.1] [--limpo]          a caixa
+    python3 avenida/tools/preview/guardas.py mapa.json <pasta> transforma [--de=1] [--niveis=6,7] [--tempos=0.4,0.85]     o biscoito de ouro e o visual raro
+    python3 avenida/tools/preview/guardas.py mapa.json <pasta> transforma [--de=1] [--niveis=6,7] --filme [--fps=30]      a mesma cena em filme, com os sons
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> quintal [--niveis=1,2,3,4,5]                               cada um na sua casinha
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> posto [--niveis=1,2,3,4,5] [--tempos=0.3,1.4] [--ato=Idle] os seguranças no posto
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> perto [--niveis=2] [--tempos=0.3,1.09] [--ato=Dust]        um de cada vez, de perto
@@ -29,8 +32,8 @@ import casa  # noqa: E402
 import cenas  # noqa: E402
 
 mul, place = abertura.mul, abertura.place
-KINDS = ["Caramelo", "Salsicha", "Marombeiro", "Agente", "TresCabecas"]
-PLOT_OF = {1: 1, 2: 2, 3: 3, 4: 5, 5: 4}  # a base da prévia em que cada cachorro mora (plots.luau)
+KINDS = ["Caramelo", "Salsicha", "Marombeiro", "Agente", "TresCabecas", "Cristal", "Anjo", "Dragao", "Carneiro", "Galaxia"]  # do 6 ao 10, os visuais raros
+PLOT_OF = {1: 1, 2: 2, 3: 3, 4: 5, 5: 4, 6: 1, 7: 2, 8: 3, 9: 4, 10: 5}  # a base da prévia em que cada cachorro mora (plots.luau)
 KENNEL = (21, 21, 113, 5.2)  # Config.HomeGuards.Dog.Kennel: X, Z, giro e a que distância ele deita
 STATES = [  # nome na folha, estado, t, relógio, passo, quanto falta
     ("em casa", "home", 3, 10.4, 0, None), ("dormindo", "sleep", 5, 12, 0, None), ("rosnando", "warn", 0.5, 4.01, 0, None), ("correndo", "chase", 1, 1, 1.25, None),
@@ -79,7 +82,7 @@ def shoot(data, frames, names, folder, opts, at):  # at = o centro do que aparec
     shots = os.path.join(folder, "q")
     frames = [dict(dict(parts=[], models=[], puffs=[], lights=[]), **f) for f in frames]
     for f in frames:
-        f.setdefault("luz", dict(pos=f["cam"][:3], target=f["cam"][3:6], zone=0))
+        f.setdefault("luz", dict(pos=f["cam"][:3], target=f["cam"][3:6], zone=0, brilho=float(opts.get("brilho", 1)), neon=float(opts.get("neon", 1.5))))
     cenas.shoot(around(data, at) if at else data, frames, frames[0]["luz"], shots, dict(tamanho=opts.get("tamanho", "560x420"), partes=min(len(frames), int(opts.get("partes", 2))), hora=opts.get("hora", "14")))
     files = [os.path.join(shots, f) for f in sorted(os.listdir(shots))]
     for f, n in zip(files, names):
@@ -103,7 +106,7 @@ def ways(data, out, opts, folder, levels):
     rows = iter(abertura.lune("guardas.luau", asks, folder))
     frames, names = [], []
     for n in levels:
-        k = max(1, {1: 1, 2: 1.12, 3: 1.12, 4: 1.25, 5: 1.45}[n])
+        k = max(1, {1: 1, 2: 1.12, 3: 1.12, 4: 1.25, 5: 1.45}.get(n, 1.3))
         for s in states:
             row, spot = next(rows), mul(plot, place(8, 0, 19, 0, 150))
             frames.append(dict(models=[dog(n, spot, row)], cam=aim(spot, (3.2 * k, 2.6 * k, -5.2 * k), (0, 1.15 * k, 0), 40)))
@@ -301,17 +304,20 @@ def scene(data, out, opts, folder, levels):
     os.makedirs(pictures)
     for i, f in enumerate(files):
         os.rename(f, os.path.join(pictures, "q%04d.%s" % (i, f.rsplit(".", 1)[1])))
-    kind = files[0].rsplit(".", 1)[1]
-    sons = os.path.join(abertura.HERE, "..", "..", "art", "sons")
     cues = [(0, "golpes/" + HITS[KEEPERS[level - 1]], 0.9, 1)] + [(0.9 + t, *row) for t, *row in CUES]
+    movie(pictures, len(files), files[0].rsplit(".", 1)[1], cues, fps, os.path.join(out, "cena_%d.mp4" % level))
+
+
+def movie(pictures, count, kind, cues, fps, path):
+    """Os quadros da pasta (q0000...) viram um mp4 com os sons: cues = [(segundo, arquivo de art/sons, volume, velocidade)]."""
+    sons = os.path.join(abertura.HERE, "..", "..", "art", "sons")
     args, chain = [], []
     for i, (t, name, volume, speed) in enumerate(cues):
         args += ["-i", os.path.join(sons, name + ".ogg")]
         chain.append("[%d:a]aformat=channel_layouts=mono,asetrate=%d,aresample=48000,volume=%.2f,adelay=%d[a%d]" % (i + 1, 44100 * speed, volume, t * 1000, i))
     chain.append("".join("[a%d]" % i for i in range(len(cues))) + "amix=inputs=%d:normalize=0,volume=4dB,alimiter=limit=0.5:level=disabled[a]" % len(cues))
-    path = os.path.join(out, "cena_%d.mp4" % level)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(pictures, "q%04d." + kind), *args, "-filter_complex", ";".join(chain),
-                    "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "160k", "-t", "%.3f" % (len(files) / fps), path], check=True)
+                    "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "160k", "-t", "%.3f" % (count / fps), path], check=True)
     print(path)
 
 
@@ -335,6 +341,49 @@ def arrive(data, out, opts, folder, levels):
         sheet(files, int(opts.get("colunas", 4)), os.path.join(out, "chegada_%d.jpg" % n))
 
 
+def turns(data, out, opts, folder, levels):
+    """O biscoito de ouro: ele abocanha, sobe girando e cai transformado. --de = quem ele era; --niveis = em quem ele se transforma (6 a 10, ou 1 a 5 de volta)."""
+    was, fps = int(opts.get("de", 1)), int(opts.get("fps", 30))
+    info = abertura.lune("guardas.luau", [dict(beats=1)], folder)[0]
+    beats = info["beats"]
+    for n in levels:
+        plot = frame_of_plot(data, PLOT_OF[was])
+        x, z, yaw = rest()
+        home = mul(plot, place(x, 0, z, 0, yaw))
+        times = [i / fps for i in range(round(info["length"] * fps))] if "filme" in opts else [float(v) for v in opts.get("tempos", "0,0.3,0.52,0.7,0.85,1.1,1.3,1.5,1.95,2.5,2.85,3,3.15,3.3,3.5,3.75,4,4.3,4.7,5.3").split(",")]
+        frames = []
+        for row in abertura.lune("guardas.luau", [dict(change=[was, n], t=t) for t in times], folder):
+            models, parts, lamps = [], [], []
+            for key, level in (("old", was), ("new", n)):
+                if row.get(key):
+                    models.append(dict(dog(level, mul(home, row[key]["at"]), row[key]), scale=row[key]["scale"]))
+            if row.get("biscuit"):
+                models.append(dict(name="BiscoitoOuro", at=mul(home, row["biscuit"]), scale=1, moves={}, colors={}, alphas={}))
+            tint = "%06X" % row["tint"]
+            if row.get("glow"):  # como o HomeDogs: uma bola Neon e a luz dela
+                g = row["glow"]
+                spot = mul(home, place(*g["at"]))
+                parts.append(abertura.part(0, spot, [g["size"]] * 3, tint, "Neon", 1 - g["alpha"], 0))
+                lamps.append([*spot[:3], int(tint, 16), 26, 5 * g["alpha"]])
+            if row.get("ring"):
+                g = row["ring"]
+                parts.append(abertura.part(2, mul(home, place(0, 0.12, 0, 0, 0, 90)), (0.08, g["size"], g["size"]), tint, "Neon", 1 - g["alpha"], 0))
+            for g in row["sparks"] or []:
+                parts.append(abertura.part(0, mul(home, place(*g["at"])), [g["size"]] * 3, "%06X" % g["color"] if g.get("color") else tint, "SmoothPlastic" if g.get("matte") else "Neon", 1 - g["alpha"], 0))
+            c = row["cam"]
+            frames.append(dict(models=models, parts=parts, lights=lamps, cam=aim(home, c[:3], c[3:6], c[6])))
+        name = "transforma_%d_%d" % (was, n)
+        some = tempfile.mkdtemp(dir=folder)
+        size = opts.get("tamanho", "1280x720" if "filme" in opts else "480x270")
+        files = shoot(data, frames, ["" if "limpo" in opts or "filme" in opts else "%.2f s" % t for t in times], some, dict(dict(brilho=0.3, neon=0.85), **dict(opts, tamanho=size)), plot)
+        if "filme" in opts:
+            cues = [(beats["Bite"], "golpes/fera_croc", 1, 1), (beats["Rise"], "golpes/fera_sobe", 1, 1), (beats["Born"], "golpes/fera_nasce", 1, 1), (beats["Land"], "golpes/caixa_cai", 0.5, 1),
+                    (beats["Pose"], "golpes/latido", 1, info["voice"][n - 1])]
+            movie(os.path.join(some, "q"), len(files), files[0].rsplit(".", 1)[1], cues, fps, os.path.join(out, name + ".mp4"))
+        else:
+            sheet(files, int(opts.get("colunas", 5)), os.path.join(out, name + ".jpg"))
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opts = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
@@ -344,7 +393,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     levels = [int(v) for v in opts.get("niveis", "1,2,3,4,5").split(",")]
     with tempfile.TemporaryDirectory() as folder:
-        dict(jeitos=ways, quintal=yard, chegada=arrive, posto=post, perto=close, voo=flight, dentro=indoors, cena=scene)[args[2]](data, out, opts, folder, levels)
+        dict(jeitos=ways, quintal=yard, chegada=arrive, transforma=turns, posto=post, perto=close, voo=flight, dentro=indoors, cena=scene)[args[2]](data, out, opts, folder, levels)
 
 
 if __name__ == "__main__":

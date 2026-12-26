@@ -133,7 +133,10 @@ def rig_of(model, joints, ears, spots, flat=None):
         extra["Wing"] = {name: [*axis, deg] for name, (axis, deg) in (("Open", spots["asa"]["aberta"]["AsaD"]), ("Floor", spots["asa"]["chao"]["AsaD"]))}
     if "aro" in spots:
         extra["Aro"] = {"On": spots["aro"][0], "Axis": spots["aro"][1], "Spin": bool(ring)}
+    # a sola: o que encosta no chão, à frente e atrás da junta (patas da frente, patas de trás)
+    soles = [[p[2] - at[label][2] for p in points[label] if p[1] < 0.16] for label in ("PataFE", "PataTE")]
     return dict(
+        Soles=[v for dots in soles for v in (-min(dots), max(dots))],
         Flat=rabo_na_grama(hard["Rabo"], at, tip, flip) if flat is None else flat, Extra=extra,
         Long=size[2], Lie=lie, Fold=fold, Flip=flip, Tip=tip, Box=size, Middle=middle, Head=max(head[0], head[1]), Teeth=spots["boca"], Crown=(at["Cabeca"][0], crown[1], at["Cabeca"][2] - 0.1),
         Joints=at, Ears={side: ([1.0 if a == axis else 0.0 for a in "XYZ"] + [deg]) for side, (axis, deg) in ears.items()}, Loose=loose, Simple=simple(parts) if flat is not None else simple_look(model, spots),
@@ -224,7 +227,7 @@ def write(rigs):
 	  Rigs[nível]: Joints = onde cada rótulo gira · Ears = { eixo x, y, z, graus } para levantar · Loose = a peça solta (de quem ela é e o quanto o vento da
 	  corrida a leva, em X, Y e Z) · Lie, Fold = o quanto o corpo desce para deitar e as patas da frente e de trás viram · Flip, Tip = o quanto sobe e se inclina de barriga para cima · Teeth = onde os dentes seguram ·
 	  Crown = o alto da cabeça · Long = o comprimento · Box / Middle = a caixa dele · Flat = o rabo que deita na grama de barriga para cima · Tint = a cor do
-	  clarão dele. Só em alguns: Belly = a cabeça dele de barriga para cima, quando não é a de todos · Lids = { para cima, para o nariz }, a
+	  clarão dele · Soles = a sola das patas, à frente e atrás da junta (as da frente, as de trás). Só em alguns: Belly = a cabeça dele de barriga para cima, quando não é a de todos · Lids = { para cima, para o nariz }, a
 	  pálpebra que não abre como as outras · Wing = as asas, desenhadas dobradas: o eixo (x, y,
 	  z) e os graus da DIREITA aberta (Open) e no chão, de barriga para cima (Floor); a esquerda é o espelho · Aro = a auréola ou o anel: de quem é, o eixo, e
 	  se gira sempre (Spin: o do Galáxia, que por isso flutua em vez de deitar no chão)
@@ -243,7 +246,7 @@ DogLook.Looks = { 6, 7, 8, 9, 10 }
         lines.append('\t\tKind = "%s", Long = %s, Lie = %s, Fold = %s, Flip = %s, Tip = %s, Head = %s, Box = %s, Middle = %s,' % (kind, number(r["Long"]), number(r["Lie"]), row(r["Fold"]), number(r["Flip"]), number(r["Tip"]), number(r["Head"]), row(r["Box"]), row(r["Middle"])))
         on, axis, deg = r["Loose"]
         lines.append('\t\tTeeth = %s, Crown = %s, Loose = { On = "%s", %s },' % (row(r["Teeth"]), row(r["Crown"]), on, ", ".join("%s = %s" % (a, number(deg if a == axis else 0)) for a in "XYZ")))
-        lines.append("\t\tFlat = %s, Tint = 0x%06X," % (number(r["Flat"]), TINT.get(kind, 0xFFC634)))
+        lines.append("\t\tFlat = %s, Tint = 0x%06X, Soles = %s," % (number(r["Flat"]), TINT.get(kind, 0xFFC634), row(r["Soles"])))
         if r["Extra"]:
             lines.append("\t\t" + " ".join(extra_line(name, v) for name, v in r["Extra"].items()))
         lines.append("\t\tEars = { %s }," % ", ".join("%s = %s" % (side, row(v)) for side, v in sorted(r["Ears"].items())))

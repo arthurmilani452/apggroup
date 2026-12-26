@@ -1,10 +1,12 @@
 --[[
-	Os guardas da casa (Shared/DogMoves, DogBox, TossActs) em números, para o guardas.py montar as fotos e os filmes de estudo fora do Roblox: as mesmas
+	Os guardas da casa (Shared/DogMoves, DogBox, DogChange, TossActs) em números, para o guardas.py montar as fotos e os filmes de estudo fora do Roblox: as mesmas
 	contas do jogo.
 	  lune run avenida/tools/preview/guardas entrada.json saida.json     (rode da pasta do repositório)
-	entrada: [ { dog = nível, state, t, clock?, phase?, left?, mix? = { state, t, w } }, { box = nível, t }, { toss = t }, { inside = t, fallen, guard, tall },
+	entrada: [ { dog = nível, state, t, clock?, phase?, left?, mix? = { state, t, w } }, { box = nível, t }, { change = { de, para }, t }, { toss = t }, { inside = t, fallen, guard, tall },
 	           { keeper = "CasaZe", act = "Idle" | "Wake" | "Dust", t } ]
 	saída, na mesma ordem: dog -> { moves = { [rótulo] = CFrame }, mouth, crown }; box -> { caixa?, scale, dog? = { at, moves, mouth }, cam };
+	  change -> { cam, tint, old?, new? = { at, scale, moves }, biscuit?, glow? = { at, size, alpha }, ring? = { size, alpha },
+	    sparks = { { at, size, alpha, color?, matte? } } };
 	  toss -> { at, pose, weight, cam }; inside -> { cam }; keeper -> { pose, look = a ficha do Config.GuardLook.Kinds, gear = { { name, part, offset, rot, both } } }
 ]]
 local fs = require("@lune/fs")
@@ -28,7 +30,8 @@ local function load(name: string): any
 	return cache[name]
 end
 
-local DogMoves, DogBox, TossActs, KeeperActs, Config = load("DogMoves"), load("DogBox"), load("TossActs"), load("KeeperActs"), load("Config")
+local DogLook, DogMoves, DogBox, DogChange = load("DogLook"), load("DogMoves"), load("DogBox"), load("DogChange")
+local TossActs, KeeperActs, Config = load("TossActs"), load("KeeperActs"), load("Config")
 
 local function nums(cf: any): { number }
 	return { cf:GetComponents() }
@@ -67,6 +70,23 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 			row.dog = drawn(ask.box, r.Dog.Pose)
 			row.dog.at = nums(r.Dog.At)
 		end
+	elseif ask.change then
+		local from, to = ask.change[1], ask.change[2]
+		local r = DogChange.At(from, to, ask.t)
+		row = { cam = cam(DogChange.Cam(from, to, ask.t)), tint = DogLook.Rigs[to].Tint, biscuit = if r.Biscuit then nums(r.Biscuit) else nil, ring = if r.Ring then { size = r.Ring.Size, alpha = r.Ring.Alpha } else nil }
+		row.glow = if r.Glow then { at = vec(r.Glow.At), size = r.Glow.Size, alpha = r.Glow.Alpha } else nil
+		row.sparks = {}
+		for _, s in r.Sparks do
+			table.insert(row.sparks, { at = vec(s.At), size = s.Size, alpha = s.Alpha, color = s.Color, matte = s.Matte })
+		end
+		for name, one in { old = { from, r.Old }, new = { to, r.New } } do
+			if one[2] then
+				row[name] = drawn(one[1], one[2].Pose)
+				row[name].at, row[name].scale = nums(one[2].At), one[2].Scale
+			end
+		end
+	elseif ask.beats then
+		row = { beats = DogChange.Beats, length = DogChange.Length, voice = Config.HomeGuards.Dog.Show.Voice }
 	elseif ask.toss then
 		local at, pose, weight = TossActs.Body(ask.toss)
 		local S = Config.Home.Scene

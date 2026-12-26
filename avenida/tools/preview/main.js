@@ -1898,6 +1898,12 @@ window.film = async () => {
 	const templates = new Map();
 	for (const f of film.frames) for (const m of f.models) if (!templates.has(m.name)) templates.set(m.name, await loadModel(m.name));
 	film.templates = templates;
+	film.neon = data.luz?.neon ?? 1.5; // a força do Neon do filme: 1 = a cor de verdade, sem lavar (o bicho que é quase todo aceso)
+	const lit = new Set();
+	for (const tpl of templates.values()) {
+		if (tpl && film.neon !== 1.5) tpl.traverse((o) => o.isMesh && o.material.userData.neon && lit.add(o.material));
+	}
+	for (const m of lit) m.color.multiplyScalar(film.neon / 1.5);
 	if (ACTORS) { // o mapa some; fica só a sombra dos atores no chão (data.chao = a altura dele). O fundo é outra foto, colada por quem pediu
 		for (const o of scene.children) if (!o.isLight && o !== film.group) o.visible = false;
 		scene.background = null;
@@ -1917,7 +1923,7 @@ function filmMaterial(mat, alpha, color) {
 	if (!film.mats.has(key)) {
 		const m = material(mat, alpha);
 		m.color.setHex(color, THREE.SRGBColorSpace);
-		if (mat === 'Neon') m.color.multiplyScalar(1.5);
+		if (mat === 'Neon') m.color.multiplyScalar(film.neon);
 		film.mats.set(key, m);
 	}
 	return film.mats.get(key);
@@ -2055,7 +2061,7 @@ window.frame = (i) => {
 	if (film.lit !== L) { // a luz é uma só no filme todo: não pisca quando a câmera corta (uma série de fotos traz uma luz por quadro: luz)
 		film.lit = L;
 		setLighting({ pos: new THREE.Vector3(...L.pos), target: new THREE.Vector3(...L.target), zone: L.zone });
-		bloom.strength *= 0.55; // de perto, a tela acesa do caixa ocuparia a foto toda com o brilho
+		bloom.strength *= 0.55 * (L.brilho ?? 1); // de perto, a tela acesa do caixa ocuparia a foto toda com o brilho (luz.brilho: menos ainda, quando o Neon é o bicho)
 		film.day = [sun.intensity, hemi.intensity, scene.environmentIntensity];
 	}
 	const dark = 1 - (f.escuro || 0); // a cena que apaga o lugar (mala.py): o sol e a luz do ambiente mais fracos neste quadro

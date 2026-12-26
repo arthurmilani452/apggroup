@@ -5,7 +5,7 @@
 	  Rigs[nível]: Joints = onde cada rótulo gira · Ears = { eixo x, y, z, graus } para levantar · Loose = a peça solta (de quem ela é e o quanto o vento da
 	  corrida a leva, em X, Y e Z) · Lie, Fold = o quanto o corpo desce para deitar e as patas da frente e de trás viram · Flip, Tip = o quanto sobe e se inclina de barriga para cima · Teeth = onde os dentes seguram ·
 	  Crown = o alto da cabeça · Long = o comprimento · Box / Middle = a caixa dele · Flat = o rabo que deita na grama de barriga para cima · Tint = a cor do
-	  clarão dele. Só em alguns: Belly = a cabeça dele de barriga para cima, quando não é a de todos · Lids = { para cima, para o nariz }, a
+	  clarão dele · Soles = a sola das patas, à frente e atrás da junta (as da frente, as de trás). Só em alguns: Belly = a cabeça dele de barriga para cima, quando não é a de todos · Lids = { para cima, para o nariz }, a
 	  pálpebra que não abre como as outras · Wing = as asas, desenhadas dobradas: o eixo (x, y,
 	  z) e os graus da DIREITA aberta (Open) e no chão, de barriga para cima (Floor); a esquerda é o espelho · Aro = a auréola ou o anel: de quem é, o eixo, e
 	  se gira sempre (Spin: o do Galáxia, que por isso flutua em vez de deitar no chão)
@@ -23,7 +23,7 @@ DogLook.Rigs = {
 	{
 		Kind = "Caramelo", Long = 3.158, Lie = 0.48, Fold = { 65, 80 }, Flip = -0.027, Tip = 23.738, Head = 1.56, Box = { 1.596, 2.716, 3.158 }, Middle = { 0.018, 1.358, -0.139 },
 		Teeth = { 0, 1.34, -1.6 }, Crown = { 0, 2.375, -0.7 }, Loose = { On = "Corpo", X = 25, Y = 0, Z = 0 },
-		Flat = -86, Tint = 0xFFC634,
+		Flat = -86, Tint = 0xFFC634, Soles = { 0.456, 0.082, 0.285, 0.245 },
 		Ears = { OrelhaD = { 1, 0, 0, 30 }, OrelhaE = { 0, 0, 1, -14 } },
 		Joints = {
 			Boca = { 0, 1.35, -1.1 }, Cabeca = { 0, 1.34, -0.6 }, Corpo = { 0, 0.8, 0 }, OlhoD = { 0.232, 1.835, -0.902 },
@@ -53,7 +53,7 @@ DogLook.Rigs = {
 	{
 		Kind = "Salsicha", Long = 4.362, Lie = 0.39, Fold = { 83, 83 }, Flip = 0.179, Tip = 17.773, Head = 1.12, Box = { 1.5, 2.32, 4.362 }, Middle = { 0, 1.16, -0.189 },
 		Teeth = { 0, 1.43, -2.22 }, Crown = { 0, 2.32, -1.3 }, Loose = { On = "Corpo", X = -25, Y = 0, Z = 0 },
-		Flat = -52, Tint = 0xFFC634,
+		Flat = -52, Tint = 0xFFC634, Soles = { 0.31, 0.18, 0.31, 0.18 },
 		Ears = { OrelhaD = { 0, 0, 1, 45 }, OrelhaE = { 0, 0, 1, -45 } },
 		Joints = {
 			Boca = { 0, 1.43, -1.58 }, Cabeca = { 0, 1.32, -1.2 }, Corpo = { 0, 0.62, 0 }, OlhoD = { 0.167, 1.74, -1.464 },
@@ -83,7 +83,7 @@ DogLook.Rigs = {
 	{
 		Kind = "Marombeiro", Long = 3.571, Lie = 0.768, Fold = { 66, 66 }, Flip = -0.459, Tip = 25.44, Head = 1.54, Box = { 2.227, 3.108, 3.571 }, Middle = { 0, 1.554, -0.367 },
 		Teeth = { 0, 1.96, -2.02 }, Crown = { 0, 2.92, -1.2 }, Loose = { On = "Cabeca", X = -55, Y = 0, Z = 0 },
-		Flat = -66, Tint = 0xFFC634,
+		Flat = -66, Tint = 0xFFC634, Soles = { 0.378, 0.142, 0.376, 0.094 },
 		Ears = { OrelhaD = { 0, 0, 1, 24 }, OrelhaE = { 0, 0, 1, -24 } },
 		Joints = {
 			Boca = { 0, 1.93, -1.56 }, Cabeca = { 0, 2.02, -1.1 }, Corpo = { 0, 1.3, 0 }, OlhoD = { 0.235, 2.345, -1.482 },
@@ -113,7 +113,7 @@ DogLook.Rigs = {
 	{
 		Kind = "Agente", Long = 3.773, Lie = 1.37, Fold = { 80, 84 }, Flip = -1.055, Tip = 20.172, Head = 1.215, Box = { 1.22, 3.83, 3.773 }, Middle = { -0.03, 1.915, -0.439 },
 		Teeth = { 0, 2.47, -2.2 }, Crown = { 0, 3.326, -1.12 }, Loose = { On = "Corpo", X = 30, Y = 0, Z = 0 },
-		Flat = -76, Tint = 0xFFC634,
+		Flat = -76, Tint = 0xFFC634, Soles = { 0.348, 0.132, 0.239, 0.241 },
 		Ears = { OrelhaD = { 0, 0, 1, 12 }, OrelhaE = { 0, 0, 1, -12 } },
 		Joints = {
 			Boca = { 0, 2.46, -1.46 }, Cabeca = { 0, 2.52, -1.02 }, Corpo = { 0, 1.8, 0 }, OlhoD = { 0.158, 2.949, -1.336 },
@@ -142,7 +142,7 @@ DogLook.Rigs = {
 	{
 		Kind = "TresCabecas", Long = 4.507, Lie = 0.7, Fold = { 73, 76 }, Flip = 0.041, Tip = 30, Head = 1.591, Box = { 3.764, 4.439, 4.507 }, Middle = { -0.059, 2.22, -0.153 },
 		Teeth = { 0, 2.93, -2.06 }, Crown = { 0, 4.002, -0.96 }, Loose = { On = "Rabo", X = 25, Y = 0, Z = 0 },
-		Flat = -94, Tint = 0xFFC634,
+		Flat = -94, Tint = 0xFFC634, Soles = { 0.535, 0.227, 0.516, 0.245 },
 		Ears = { OrelhaD = { 0, 0, 1, 14 }, OrelhaE = { 0, 0, 1, -14 } },
 		Joints = {
 			Boca = { 0, 2.934, -1.444 }, BocaD = { 1.13, 2.163, -1.748 }, BocaE = { -1.13, 2.163, -1.748 }, Cabeca = { 0, 2.84, -0.86 },
@@ -181,7 +181,7 @@ DogLook.Rigs = {
 	{
 		Kind = "Cristal", Long = 4.311, Lie = 0.349, Fold = { 59, 67 }, Flip = 1.023, Tip = 0, Head = 2.869, Box = { 3.497, 3.649, 4.311 }, Middle = { 0.008, 1.824, -0.266 },
 		Teeth = { 0, 1.78, -2.26 }, Crown = { 0, 3.649, -1.14 }, Loose = { On = "Corpo", X = 25, Y = 0, Z = 0 },
-		Flat = -60, Tint = 0x5FDCFF,
+		Flat = -60, Tint = 0x5FDCFF, Soles = { 0.73, 0.247, 0.61, 0.346 },
 		Lids = { 66, 16 },
 		Ears = { OrelhaD = { 0, 0, 1, 12 }, OrelhaE = { 0, 0, 1, -12 } },
 		Joints = {
@@ -245,7 +245,7 @@ DogLook.Rigs = {
 	{
 		Kind = "Anjo", Long = 4.367, Lie = 0.435, Fold = { 70, 69 }, Flip = -0.08, Tip = 23.138, Head = 2.232, Box = { 2.731, 3.635, 4.367 }, Middle = { 0, 1.818, 0.215 },
 		Teeth = { 0, 1.53, -1.82 }, Crown = { 0, 3.635, -0.86 }, Loose = { On = "Corpo", X = 28, Y = 0, Z = 0 },
-		Flat = -122, Tint = 0xFFE08C,
+		Flat = -122, Tint = 0xFFE08C, Soles = { 0.381, 0.235, 0.395, 0.221 },
 		Wing = { Open = { -0.638, 0.73, 0.246, 71.41 }, Floor = { 0.54, 0.673, 0.505, 92.39 } }, Aro = { On = "Cabeca", Axis = { 1, 0, 0 }, Spin = false },
 		Ears = { OrelhaD = { 0, 0, 1, 30 }, OrelhaE = { 0, 0, 1, -30 } },
 		Joints = {
@@ -332,7 +332,7 @@ DogLook.Rigs = {
 	{
 		Kind = "Dragao", Long = 4.386, Lie = 0.674, Fold = { 81, 104 }, Flip = -0.207, Tip = 22.503, Head = 2.059, Box = { 2.582, 3.963, 4.386 }, Middle = { 0.038, 1.982, -0.317 },
 		Teeth = { 0, 1.77, -2.17 }, Crown = { 0, 3.71, -1.1 }, Loose = { On = "Rabo", X = 24, Y = 0, Z = 0 },
-		Flat = -62, Tint = 0xFF7A1A,
+		Flat = -62, Tint = 0xFF7A1A, Soles = { 0.65, 0.206, 0.53, 0.307 },
 		Wing = { Open = { -0.487, 0.852, 0.193, 65.97 }, Floor = { 0.599, 0.661, 0.451, 100.46 } },
 		Ears = { OrelhaD = { 0, 0, 1, 26 }, OrelhaE = { 0, 0, 1, -26 } },
 		Joints = {
@@ -402,7 +402,7 @@ DogLook.Rigs = {
 	{
 		Kind = "Carneiro", Long = 4.373, Lie = 0.864, Fold = { 92, 104 }, Flip = 0.478, Tip = 30, Head = 3.178, Box = { 3.178, 4.008, 4.373 }, Middle = { 0, 2.004, -0.327 },
 		Teeth = { 0, 2.23, -2.34 }, Crown = { 0, 4.008, -1.26 }, Loose = { On = "Corpo", X = 14, Y = 0, Z = 0 },
-		Flat = -60, Tint = 0xFFB51E,
+		Flat = -60, Tint = 0xFFB51E, Soles = { 0.75, 0.274, 0.63, 0.366 },
 		Belly = -4,
 		Ears = { OrelhaD = { 0, 0, 1, 24 }, OrelhaE = { 0, 0, 1, -24 } },
 		Joints = {
@@ -481,7 +481,7 @@ DogLook.Rigs = {
 	{
 		Kind = "Galaxia", Long = 4.504, Lie = 0.11, Fold = { 62, -58 }, Flip = -0.23, Tip = 16.575, Head = 2.428, Box = { 2.428, 4.053, 4.504 }, Middle = { 0, 2.026, 0.053 },
 		Teeth = { 0, 2.02, -2.07 }, Crown = { 0, 3.2, -1.06 }, Loose = { On = "Corpo", X = 24, Y = 0, Z = 0 },
-		Flat = -98, Tint = 0xA85CFF,
+		Flat = -98, Tint = 0xA85CFF, Soles = { 0.425, 0.09, 0.349, 0.166 },
 		Lids = { 70, 20 }, Aro = { On = "Corpo", Axis = { 0, 0.326, 0.946 }, Spin = true },
 		Ears = { OrelhaD = { 0, 0, 1, 12 }, OrelhaE = { 0, 0, 1, -12 } },
 		Joints = {
