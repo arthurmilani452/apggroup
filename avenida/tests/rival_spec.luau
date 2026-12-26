@@ -1,0 +1,200 @@
+-- Os ladrões rivais: as contas (Shared/RivalRules) em cima das trilhas de verdade do mapa.
+return function(t)
+	local R = t.require("ReplicatedStorage/Shared/RivalRules")
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local ShopBook = t.require("ReplicatedStorage/Shared/ShopBook")
+	local Strings = t.require("ReplicatedStorage/Shared/Strings")
+	local C = Config.Rivals
+
+	-- as trilhas -----------------------------------------------------------------------------------------------------------
+	local lines = R.Read("Casa1=0,0.2,-115 10,0.2,-60 54,0.2,0\nCasa2=20,0.2,-110 54,0.2,0\nCasa1_2=0,0.2,-115 5,0.2,-118 20,0.2,-110\nLoja_Padaria=54,0.2,0 80,0.2,10 160,1.2,-12\nTorta=1,2,3\n")
+	t.eq(#lines.Casa1, 3, "lê os pontos da casa 1")
+	t.eq(lines.Loja_Padaria[3][1], 160, "e os da loja")
+	t.eq(lines.Loja_Padaria[3][2], 1.2, "com a altura")
+	t.eq(lines.Loja_Padaria[3][3], -12, "e o sinal")
+	t.eq(lines.Torta, nil, "um ponto só não é caminho")
+	t.eq(next(R.Read(nil)), nil, "sem o texto, nenhum caminho")
+
+	-- dois terrenos de frente para a praça, como no mapa: o meio a 160 studs, a frente (+Z) para o centro
+	local function plot(degrees)
+		local a = math.rad(degrees)
+		local bx, bz = -math.cos(a), -math.sin(a) -- +Z = para a praça
+		return { X = 160 * math.cos(a), Y = 0, Z = 160 * math.sin(a), Rx = bz, Rz = -bx, Bx = bx, Bz = bz }
+	end
+	local people = C.People
+	local plots = { plot(270), plot(240) }
+	local book = { Lines = {}, Plots = plots, People = { people[1], people[2] } }
+	local function front(p, z)
+		return p.X + p.Bx * z, p.Z + p.Bz * z
+	end
+	local fx, fz = front(plots[1], C.Way.Front)
+	local gx, gz = front(plots[2], C.Way.Front)
+	book.Lines.Casa1 = { { fx, 0.2, fz }, { 20, 0.2, -60 }, { 54, 0.2, 0 } }
+	book.Lines.Casa2 = { { gx, 0.2, gz }, { 54, 0.2, 0 } }
+	book.Lines.Casa1_2 = { { fx, 0.2, fz }, { gx, 0.2, gz } }
+	book.Lines.Loja_Padaria = lines.Loja_Padaria
+
+	local function far(ax, az, bx, bz)
+		return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
+	end
+
+	-- da casa dele até o caixa ----------------------------------------------------------------------------------------------
+	local route = R.Route(book, "loja:1:Padaria")
+	t.check(route ~= nil, "a rota da casa 1 até a Padaria existe")
+	local x, y, z, dx, dz = R.At(route, 0)
+	local sx, sy, sz = R.Spot(people[1])
+	local p = plots[1]
+	t.near = function(got, want, slack, msg)
+		t.check(math.abs(got - want) <= slack, string.format("%s: %.3f em vez de %.3f", msg, got, want))
+	end
+	t.near(x, p.X + p.Rx * sx + p.Bx * sz, 0.01, "começa no canto dele (x)")
+	t.near(z, p.Z + p.Rz * sx + p.Bz * sz, 0.01, "começa no canto dele (z)")
+	t.near(y, C.Stage.Up, 0.01, "em cima do palco")
+	t.near(far(sx, sz, C.Stage.At[1], C.Stage.At[2]), math.abs(C.People[1].Spot[3]), 0.01, "e o canto fica dentro do palco")
+	x, y, z = R.At(route, route.Length)
+	t.near(x, 160, 0.01, "termina no caixa (x)")
+	t.near(y, 1.2, 0.01, "na altura do piso da loja")
+	t.near(z, -12, 0.01, "termina no caixa (z)")
+	x, y, z = R.At(route, route.Length + 50)
+	t.near(x, 160, 0.01, "nunca passa do fim")
+	x, y, z = R.At(route, route.Street)
+	t.near(far(x, z, fx, fz), 0, 0.01, "Street é onde ele chega na rua")
+	t.check(route.Hop == nil, "na loja ninguém salta muro")
+
+	-- anda sem pular: cada passo curto anda um passo curto, e a direção é a do caminho
+	local px, py, pz = R.At(route, 0)
+	for s = 0.5, route.Length, 0.5 do
+		local nx, ny, nz, ux, uz = R.At(route, s)
+		t.check(far(px, pz, nx, nz) < 0.75, "sem salto no caminho em s = " .. s)
+		t.check(math.abs(ny - py) < 0.4, "sem degrau alto em s = " .. s)
+		t.near(math.sqrt(ux * ux + uz * uz), 1, 0.001, "a direção tem tamanho 1")
+		px, py, pz = nx, ny, nz
+	end
+
+	-- o vaivém de quem corre nunca passa da folga da trilha
+	local long = { Lines = { Casa1 = { { fx, 0.2, fz }, { fx + 300, 0.2, fz } }, Loja_Longe = { { fx + 300, 0.2, fz }, { fx + 600, 0.2, fz } } }, Plots = plots, People = book.People }
+	local straight = R.Route(long, "loja:1:Longe")
+	local widest = 0
+	for s = straight.Street, straight.Length, 0.7 do
+		local _, _, oz = R.At(straight, s)
+		widest = math.max(widest, math.abs(oz - fz))
+	end
+	t.check(widest <= C.Way.Sway + 0.001 and widest > C.Way.Sway * 0.6, "o vaivém existe e cabe na trilha: " .. widest)
+
+	-- da casa dele até a casa da pessoa -----------------------------------------------------------------------------------------
+	for level = 0, 3 do
+		local raid = R.Route(book, "casa:1:2:" .. level)
+		t.check(raid ~= nil, "a rota da casa 1 até a casa 2 existe")
+		x, y, z = R.At(raid, raid.Length)
+		local ex, ez = front(plots[2], C.Way.Door)
+		t.near(far(x, z, ex, ez), 0, 0.01, "termina na porta da casa")
+		local top = 0
+		for s = raid.Hop[1], raid.Hop[2], 0.1 do
+			local _, h = R.At(raid, s)
+			top = math.max(top, h)
+		end
+		local fence = if level > 0 then Config.Fence[level].Height else 0
+		t.check(top > fence, string.format("o salto passa por cima do cercado %d (%.1f > %.1f)", level, top, fence))
+		-- no meio do salto ele está em cima do muro
+		local gate = R.Where(raid, raid.Hop[1], 1, (C.Way.From - 34))
+		local _, over = R.At(raid, gate)
+		t.check(over > fence, "e é em cima do muro que ele está mais alto que ele")
+	end
+	local back = R.Route({ Lines = book.Lines, Plots = plots, People = { people[1], people[2] } }, "casa:2:1:0")
+	x, y, z = R.At(back, back.Street)
+	t.near(far(x, z, gx, gz), 0, 0.01, "a trilha entre as casas serve nos dois sentidos")
+
+	-- rota que não existe: nil, nunca um erro
+	for _, bad in { "loja:9:Padaria", "loja:1:Cinema", "casa:1:1:0", "casa:1:7:0", "praia:1:2", "", "loja:1", 5, false } do
+		t.eq(R.Route(book, bad), nil, "rota que não existe: " .. tostring(bad))
+	end
+	t.eq(R.Route({ Lines = book.Lines, Plots = plots, People = {} }, "loja:1:Padaria"), nil, "casa sem rival")
+
+	t.eq(R.Where(route, 10, 20, 0.5), 20, "anda para a frente")
+	t.eq(R.Where(route, 10, -20, 0.5), 0, "anda para trás e para no começo")
+	t.eq(R.Where(route, route.Length - 1, 20, 5), route.Length, "e no fim")
+
+	-- quantos, e quando ---------------------------------------------------------------------------------------------------------
+	local want = { [0] = 0, 3, 2, 1, 0, 0, 0, 0 }
+	for n = 0, 7 do
+		t.eq(R.Count(n), want[n], n .. " pessoas")
+	end
+
+	-- a fuga --------------------------------------------------------------------------------------------------------------------
+	local order = {}
+	for i, who in people do
+		t.check(who.Flee < 1, who.Id .. " foge mais devagar que a pessoa")
+		t.near(R.Flee(who, 40), 40 * who.Flee, 0.001, who.Id .. " a partir da velocidade dela")
+		t.eq(R.Flee(who, 5), C.Speed.Min, who.Id .. " nunca se arrasta")
+		t.eq(R.Flee(who, 500), C.Speed.Max, who.Id .. " nem voa")
+		t.eq(R.Flee(who, nil), C.Speed.Alone, who.Id .. " sozinho na rua")
+		order[i] = who.Flee
+		-- quem começa no jogo (24 studs/s) e quem já tem tudo (72) alcança com 25 studs de atraso antes de ele andar a avenida toda
+		for _, speed in { 24, 40, 72 } do
+			local gain = speed - R.Flee(who, speed)
+			t.check(25 / gain * speed < 420, string.format("%s: a %d studs/s, a pessoa alcança em %.0f studs", who.Id, speed, 25 / gain * speed))
+		end
+	end
+	t.check(order[1] > order[2] and order[2] > order[3], "o Mão Leve é o mais rápido, o Pantufa o mais lento")
+	t.check(people[1].Health < people[2].Health and people[2].Health < people[3].Health, "e quem é lento aguenta mais")
+
+	-- as pancadas: a mão vale uma, a arma forte vale duas
+	t.eq(R.Weight(Config.Weapons.Soco.Damage), 1, "o soco vale uma")
+	t.eq(R.Weight(Config.Weapons.Chinelo.Damage), 1, "o chinelo também")
+	t.eq(R.Weight(Config.Weapons.PeDeCabra.Damage), 2, "o pé de cabra vale duas")
+	t.eq(R.Weight(Config.Weapons.TacoAluminio.Damage), 2, "o taco de alumínio também")
+
+	-- o saco --------------------------------------------------------------------------------------------------------------------
+	t.eq(R.Worth(people[1], "Pastelaria"), 30, "metade da Pastelaria")
+	t.eq(R.Worth(people[3], "Pastelaria"), 45, "o do Pantufa vale 75%")
+	t.eq(R.Worth(people[2], "Joalheria"), 20000, "metade da Joalheria")
+	t.eq(R.Worth(people[2], "Cinema"), 0, "loja que não existe")
+	for _, who in people do
+		t.check(who.Bag <= 0.75, "nenhum saco paga mais que o próprio roubo")
+	end
+
+	-- a casa -----------------------------------------------------------------------------------------------------------------------
+	t.eq(R.Loot(0, 10), 0, "cofre vazio")
+	t.eq(R.Loot(1000, 0), 0, "sem renda não há conta")
+	t.eq(R.Loot(10 * C.Raid.Least - 1, 10), 0, "quase nada no cofre: nem tenta")
+	t.eq(R.Loot(1e6, 10), 600, "no máximo um minuto de renda")
+	t.eq(R.Loot(4000, 100), 200, "ou 5% do cofre, o que for menor")
+	for _, income in { 2, 30, 650 } do
+		for _, vault in { 100, 5e3, 1e6 } do
+			t.check(R.Loot(vault, income) <= vault * C.Raid.Vault and R.Loot(vault, income) <= income * C.Raid.Income, "nunca passa dos dois limites")
+		end
+	end
+	t.near(R.Pry(0), 4, 0.001, "porta sem pistão")
+	t.check(R.Pry(50) > R.Pry(10), "mais segurança, mais tempo")
+	t.eq(R.Pry(1e4), C.Raid.Pry[3], "e tem um teto")
+	t.eq(R.Catches(C.Raid.Dog, 0, 0), false, "sem cachorro ninguém morde")
+	t.eq(R.Catches(C.Raid.Dog, 1, 0.59), true, "o do nível 1 pega 6 em 10")
+	t.eq(R.Catches(C.Raid.Dog, 1, 0.61), false, "e erra 4")
+	t.eq(R.Catches(C.Raid.Dog, 5, 0.91), true, "o do nível 5 quase sempre")
+	t.eq(R.Catches(C.Raid.Guard, 5, 0.91), false, "e o segurança 5 pega 9 em 10")
+	t.check(C.Raid.Dog[1] + 4 * C.Raid.Dog[2] < 1 and C.Raid.Guard[1] + 4 * C.Raid.Guard[2] <= 1, "nenhum é certeza absoluta")
+
+	-- a escolha da loja -------------------------------------------------------------------------------------------------------------
+	local seen = {}
+	for i = 0, 99 do
+		local id = R.Shop(100, 1, i / 100, nil, nil)
+		t.check(ShopBook.Find(id).Zone == 1, "quem está no Bairro vê roubo no Bairro: " .. tostring(id))
+		seen[id] = true
+	end
+	t.check(seen.Pastelaria and seen.Padaria, "as duas lojas do Bairro entram")
+	for i = 0, 99 do
+		t.check(R.Shop(100, 1, i / 100, "Padaria", nil) ~= "Padaria", "nunca a mesma duas vezes seguidas")
+		local id = R.Shop(1000, 5, i / 100, nil, nil)
+		t.check(math.abs(Config.Map.AvenueStartX + ShopBook.Find(id).Start - 1000) <= C.Near, "a loja é perto da pessoa: " .. id)
+	end
+	t.eq(R.Shop(100, 1, 0.5, nil, function() return true end), nil, "todas ocupadas: fica em casa")
+	t.check(R.Shop(100, 1, 1, nil, nil) ~= nil, "a sorte no fim da régua também escolhe")
+
+	-- os nomes: nas duas línguas, e em nenhum lugar em cima deles
+	for _, who in people do
+		for _, language in { "pt", "en" } do
+			t.check(type(Strings[language]["RIVAL_" .. who.Id]) == "string", who.Id .. " tem nome em " .. language)
+		end
+		t.check(who.User < 0, "o número dele nunca é o de uma pessoa")
+	end
+end

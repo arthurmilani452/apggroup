@@ -11,6 +11,7 @@
 	  RivalRules.Where(rota, s, v, dt)        o ponto depois de dt segundos a v studs/s (v negativo = voltando), sem passar das pontas
 	  RivalRules.Count(pessoas)               quantos rivais cabem com tanta gente
 	  RivalRules.Flee(quem, dela?)            a velocidade dele com o saco; dela = a da pessoa mais perto (nil = ninguém por perto)
+	  RivalRules.Trip(quem, tamanho)          a velocidade de quem vai (ou volta) sem saco: a dele, ou mais, para o caminho comprido não durar demais
 	  RivalRules.Worth(quem, loja)            quanto vale o saco daquela loja
 	  RivalRules.Weight(dano)                 quantas pancadas vale o golpe
 	  RivalRules.Loot(cofre, renda)           quanto ele leva de uma casa (0 = não vale a pena)
@@ -181,6 +182,10 @@ end
 
 function RivalRules.Flee(who: any, theirs: number?): number
 	return math.clamp(if theirs then theirs * who.Flee else C.Speed.Alone, C.Speed.Min, C.Speed.Max)
+end
+
+function RivalRules.Trip(who: any, length: number): number
+	return math.clamp(length / C.Speed.Trip, who.Out, C.Speed.Max)
 end
 
 function RivalRules.Worth(who: any, shopId: any): number

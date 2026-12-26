@@ -5588,7 +5588,8 @@ Config.HomeGuards = {
 --           Health = pancadas para cair (arma forte vale por duas: Heavy); Out = o passo de quem vai roubar (studs/s); Flee = quanto da velocidade da pessoa mais perto ele
 --           corre com o saco; Grab = o tempo no balcão; Bag = quanto o saco vale do que a loja paga; Smokes = nuvens por fuga; House e Fence = a casa dele;
 --           Spot = onde ele descansa, no quadro do palco: { x, y, z, para onde olha em graus } (a frente do palco, a praça, é -Z)
---   Speed   os limites da fuga (studs/s), a de quando não há ninguém a Watch studs, e Free, a de quem perdeu o saco e volta de mãos abanando
+--   Speed   os limites da fuga (studs/s), e Alone, a de quando não há ninguém a Watch studs; Trip = quantos segundos ele quer levar para ir (ou voltar sem saco), por
+--           mais longe que seja; Tiptoe = nos últimos tantos studs ele vai na ponta dos pés, na velocidade dele
 --   Stage   o palco de fora do muro (os números do builder/bases.py, STAGE; tests/test_trilhas.py confere): At e Up no quadro do terreno, Yaw em graus
 --   Way     no quadro do terreno, a linha do meio: Front = na frente do portão, From e To = de onde ele salta e onde cai por cima do portão, High = a altura do salto
 --           por cercado (sem cerca, 1, 2, 3; passa de Config.Fence.Height), Door = na frente da porta; Sway = o vaivém de quem corre na avenida (studs, a cada Wave studs)
@@ -5614,7 +5615,7 @@ Config.Rivals = {
 		{ Id = "Fumaca", User = -102, Health = 3, Out = 18, Flee = 0.76, Grab = 5, Bag = 0.5, Smokes = 1, House = 3, Fence = 2, Spot = { 0, 0, -1.5, 0 } },
 		{ Id = "Pantufa", User = -103, Health = 4, Out = 16, Flee = 0.66, Grab = 5.8, Bag = 0.75, Smokes = 0, House = 2, Fence = 2, Spot = { 0, 0, -1.5, 0 } },
 	},
-	Speed = { Min = 16.5, Max = 54, Alone = 24, Watch = 95, Free = 1.05 },
+	Speed = { Min = 16.5, Max = 54, Alone = 24, Watch = 95, Trip = 15, Tiptoe = 42 },
 	Stage = { At = { 17, 56 }, Up = 0.7, Yaw = 80.72, Radius = 10 },
 	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = 1.2, Sway = 0.8, Wave = 21 },
 	Near = 330, Clear = 26,
