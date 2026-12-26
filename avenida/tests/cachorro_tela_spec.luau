@@ -258,6 +258,16 @@ return function(t)
 		w.run(DogBox.Length)
 		clean(w, "chegada vestido")
 	end
+	-- o corpo saiu do mapa no meio da transformação (o dono foi embora, ou o servidor o refez): a câmera volta na hora
+	w = new({ level = 2, me = "dono" })
+	w.run(1)
+	w.dress(#DogLook.Rigs)
+	w.run(1)
+	t.check(#w.films == 1 and w.films[1].on, "filmando a transformação")
+	w.bodies:FindFirstChild("Cao1").Parent = nil
+	w.run(0.1)
+	t.check(not w.films[1].on, "sem ele, a câmera volta")
+	clean(w, "sumiu no meio")
 	-- "menos movimento": sem a caixa e sem a câmera
 	w = new({ level = 0, me = "dono" })
 	w.still = true

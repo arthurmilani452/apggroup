@@ -129,8 +129,13 @@ return function(t)
 	w.played += 130
 	w.now += DAY
 	money = w.data.Wallet
-	t.eq((w.sys.Take(w.who, 1)), false, "o de hoje ainda não abriu")
+	local yes, why = w.sys.Take(w.who, 1)
+	t.eq(yes, false, "o de hoje ainda não abriu")
+	t.eq(why, "LATE", "e a tela sabe que não foi erro: o aviso do pombo já vem")
 	t.eq(w.data.Wallet, money + G.List[1].Seconds * income, "mas o de ontem entrou, uma vez")
+	w.sys.Tick({ w.who })
+	t.eq(w.sent[1].kind, "GiftLate", "o aviso")
+	t.eq(select(2, w.sys.Take(w.who, 1)), nil, "avisado: daí em diante, um \"não\" é só um não")
 
 	-- no tutorial: o tempo já conta, mas ele só vê e pega depois
 	w = world()

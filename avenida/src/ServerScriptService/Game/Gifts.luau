@@ -5,7 +5,7 @@
 	O relógio do dia começa quando a pessoa entra, mas só quem já terminou o tutorial vê e pega: o primeiro presente costuma estar esperando ali.
 	Virou o dia (meia-noite de Brasília): o que estava pronto e ninguém pegou entra sozinho e a pessoa fica sabendo (Event "GiftLate" { items }).
 	  Gifts.OnLoaded(player)     - o save chegou: começa (ou continua) o dia dele
-	  Gifts.Take(player, k)      - o pedido da tela (Remotes.Gifts) -> (ok, { items, k }?)
+	  Gifts.Take(player, k)      - o pedido da tela (Remotes.Gifts) -> (ok, { items, k }?), ou (false, "LATE") se virou o dia e o de ontem acabou de entrar
 	  Gifts.State(player)        - { Since, Got, Turn, Income, Count } para o State, ou nil. Since = a hora em que o dia dele começou, descontado o tempo
 	                               fora: agora - Since = quanto ele jogou hoje. Turn = a hora da virada
 	  Gifts.Make(deps)           - tudo isto com o relógio, o perfil e os envios de fora (o spec do Lune usa uns falsos)
@@ -102,7 +102,7 @@ function Gifts.Make(deps: Deps)
 		-- virou o dia com o dedo no botão: o de ontem entrou sozinho, e o pedido vale para os de hoje
 		local save = today(player, data)
 		if not Rules.Take(save, k, deps.Played(player) + C.Grace) then
-			return false, nil
+			return false, if late[player] then "LATE" else nil -- "LATE": o de ontem acabou de entrar, e o aviso já vem (Tick)
 		end
 		local items = pay(player, data, { k })
 		try("o registro", deps.Log, player, C.Event, k, nil)

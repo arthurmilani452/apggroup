@@ -267,9 +267,9 @@ local function buildLooks(body: Instance, back: () -> ()): (Frame, (number, numb
 		local stage = GuardPanel.Stage
 		if shell and stage and stage() then
 			shell.Close() -- ele está se transformando no quintal
-		elseif repaint then
+		elseif repaint and card.Parent then -- (fechou o painel com o pedido no ar: não há o que mostrar)
 			repaint()
-			UI.popIn(card.Picture)
+			UI.popIn(card:FindFirstChild("Picture") :: GuiObject)
 		end
 	end
 

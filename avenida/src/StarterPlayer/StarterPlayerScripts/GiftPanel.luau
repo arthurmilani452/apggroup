@@ -39,7 +39,7 @@ local STAMP = Color3.fromHex("#E0263A")
 local TILT = { -9, 7, -6, 10, -8, 6, -10, 8, -7, 9, -6, 7 } -- cada carimbo torto do seu jeito
 local SHOW = 1.25 -- (s) a embalagem estourando ali mesmo
 
-type Cell = { Paint: (Rules.Cell) -> (), Place: (number, number, number, number) -> (), Clock: (Rules.Cell) -> (), Burst: ({ any }) -> (), Frame: Frame }
+type Cell = { Paint: (Rules.Cell) -> (), Place: (number, number, number, number) -> (), Clock: (Rules.Cell) -> (), Burst: ({ any }) -> (), Still: () -> (), Frame: Frame }
 
 local options: any = nil
 local shell: PanelKit.PanelShell? = nil
@@ -103,6 +103,7 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 		table.clear(dance)
 		pack.Position, pack.Rotation = rest(), 0
 	end
+	cell.Still = still
 	local function jump()
 		still()
 		local info = TweenInfo.new(L.HopTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, true)
@@ -207,7 +208,9 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 	-- pegou sem a cena: estoura, os raios acendem e giram mais depressa, o prêmio sobe, o carimbo cai
 	function cell.Burst(items: { any })
 		still()
-		go.Visible, rays.Visible, chips.Visible = false, true, false
+		look = "" -- o State pode ter chegado antes da resposta, já com o carimbo: o Paint do fim pinta tudo de novo
+		go.Visible, stamp.Visible, rays.Visible, chips.Visible = false, false, true, false
+		pack.ImageColor3, pack.ZIndex = C.White, 7
 		rays.ImageTransparency = 0
 		local spin = forever(rays, TweenInfo.new(3, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = rays.Rotation + 360 })
 		if spin then
@@ -366,6 +369,9 @@ function GiftPanel.Open(opts: any)
 		Name = "GiftPanel", Width = L.W, Height = L.H, TallHeight = L.TallH, Title = Locale.T("GIFTS_TITLE"), Theme = "pombal",
 		OnClose = function()
 			shell, paintFoot = nil, nil
+			for _, cell in cells do
+				cell.Still() -- o que se repete não para sozinho
+			end
 		end,
 	})
 	shell = panel

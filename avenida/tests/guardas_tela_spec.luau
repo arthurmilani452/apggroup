@@ -138,6 +138,33 @@ return function(t)
 	w.press(w.find("Pick1"))
 	w.run(1)
 	t.check(w.find("GuardPanel") == nil, "dá para filmar: o painel sai da frente da transformação")
+	-- fechou o painel com o pedido no ar e abriu de novo: a resposta que chega depois não procura o cartão que já não existe
+	filming = false
+	local mine = { Wallet = 100, Parts = 0, Guards = { Dog = 2 }, Looks = { Cookies = 9, Own = { Cristal = true }, On = "" } }
+	w.Panel.Open(mine, "Looks")
+	w.press(w.find("Pick1"))
+	w.run(0.1)
+	w.client("PanelKit").CloseCurrent()
+	w.run(0.1)
+	w.Panel.Open(mine, "Looks")
+	w.run(1)
+	t.eq(#w.warns, 0, "pedido no ar: " .. tostring(w.warns[1]))
+	-- recusado com o celular deitado, virado e recusado de novo: o cartão treme no lugar dele
+	w = Telas(t.readFile, { lang = "pt", motion = true, pictures = { "fera_1", "fera_2", "fera_3", "fera_4", "fera_5", "biscoito_ouro" } })
+	w.Panel = w.client("GuardPanel")
+	w.view = roblox.Vector2.new(750, 381)
+	w.services.Workspace.CurrentCamera.ViewportSize = w.view
+	w.Panel.Open({ Wallet = 100, Parts = 0, Guards = { Dog = 2 }, Looks = { Cookies = 5, Own = {}, On = "" } }, "Looks")
+	w.run(0.5)
+	w.press(w.find("Pick5"))
+	w.run(0.6)
+	w.view = roblox.Vector2.new(390, 844)
+	w.services.Workspace.CurrentCamera.ViewportSize = w.view
+	w.run(0.6)
+	local home = w.find("Look5").Position
+	w.press(w.find("Pick5"))
+	w.run(0.6)
+	t.check(w.find("Look5").Position == home and #w.toasts == 2, `o cartão recusado foi para {w.find("Look5").Position}, e o lugar é {home}`)
 	t.eq(#w.warns, 0, tostring(w.warns[1]))
 	for _, lang in { "pt", "en" } do -- tudo dentro, em toda tela
 		w = new(lang)

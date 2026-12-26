@@ -2,7 +2,8 @@
 	LookRules: os visuais raros do cachorro da casa (Config.HomeGuards.Dog.Looks), sem Roblox (o Lune testa: gift_spec). Só mudam o jeito dele: a força
 	continua a do nível. Custam biscoitos de ouro, que vêm nos presentes por tempo de jogo; o que é da pessoa é dela para sempre, e trocar é de graça.
 	Quem confere e cobra é o servidor (Game/HomeGuards).
-	  LookRules.Clean(save)        { Cookies, Own = { [visual] = true }, On } sem nada torto (sempre uma tabela nova). On = "" é o de sempre
+	  LookRules.Clean(save)        { Cookies, Own = { [visual] = true }, On } sem nada torto (sempre uma tabela nova). On = "" é o de sempre. Um visual que
+	                               esta versão não conhece fica guardado (comprado é para sempre), e o cachorro aparece no jeito de sempre
 	  LookRules.Def(visual)        a linha dele no Config, ou nil
 	  LookRules.Rig(visual)        o número dele no DogLook (os níveis são os primeiros); nil = o do nível
 	  LookRules.Skin(save)         o número do que ele está usando agora; 0 = o do nível (sem criar tabela: o servidor pergunta a cada passo do cachorro)
@@ -43,8 +44,8 @@ function LookRules.Clean(raw: any): Save
 	local n = box.Cookies
 	local save: Save = { Cookies = if type(n) == "number" and n == n and n < 1e9 then math.max(0, math.floor(n)) else 0, Own = {}, On = "" }
 	if type(box.Own) == "table" then
-		for kind in AT do
-			if box.Own[kind] == true then
+		for kind, own in box.Own do
+			if type(kind) == "string" and own == true then
 				save.Own[kind] = true
 			end
 		end

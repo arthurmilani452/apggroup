@@ -43,8 +43,8 @@ end
 
 function GiftRules.Clean(raw: any): Save
 	local box = if type(raw) == "table" then raw else {}
-	local got = whole(box.Got)
-	return { Day = whole(box.Day), Base = whole(box.Base), Got = if got <= ALL then got else 0, Count = whole(box.Count) }
+	-- (um bit de um presente que esta versão não tem sai, e os daqui ficam: zerar tudo daria os doze outra vez)
+	return { Day = whole(box.Day), Base = whole(box.Base), Got = bit32.band(whole(box.Got), ALL), Count = whole(box.Count) }
 end
 
 function GiftRules.Played(save: Save, played: number): number

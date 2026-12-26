@@ -17,7 +17,6 @@ local Locale = require(Shared:WaitForChild("Locale"))
 local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
 local Rules = require(Shared:WaitForChild("GiftScreenRules"))
 local GiftPanel = require(script.Parent:WaitForChild("GiftPanel"))
-local GiftScene = require(script.Parent:WaitForChild("GiftScene"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
@@ -25,6 +24,16 @@ local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
 local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
+-- a cena do pombo é enfeite: se ela falhar ao carregar, os presentes seguem, todos abrindo ali mesmo no armário
+local sceneLoaded, GiftScene = pcall(function()
+	return require(script.Parent:WaitForChild("GiftScene", 5)) :: any
+end)
+if not sceneLoaded then
+	warn("[Gifts] GiftScene falhou ao carregar:", GiftScene)
+	GiftScene = { Play = function()
+		return false
+	end }
+end
 
 local Gifts = {}
 
@@ -36,7 +45,8 @@ local state: any = nil -- State.Gifts
 local looks: any = nil -- State.Looks
 local ready = -1 -- quantos esperavam na volta anterior; -1 = ainda não olhou
 local queue: { any } = {} -- os avisos esperando a vez: { Kind, Data }
-local asking = false
+local asking: number? = nil -- o presente do pedido que está no ar
+local line: { number } = {} -- os que a pessoa tocou enquanto isso: vão em seguida, na ordem
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -96,20 +106,26 @@ function Gifts.On(kind: string, data: any)
 	end
 end
 
--- o pedido. Um por vez: o segundo toque no mesmo PEGAR não vai ao servidor
+-- o pedido. Um por vez: o segundo toque no mesmo PEGAR não vai ao servidor, e o toque em outro espera a vez dele
 local function take(k: number)
 	if asking then
+		if k ~= asking and not table.find(line, k) then
+			table.insert(line, k)
+		end
 		return
 	end
-	asking = true
+	asking = k
 	task.spawn(function()
 		local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Gifts", 20) :: any
 		local called, ok, got = pcall(function()
 			return remote:InvokeServer(k)
 		end)
-		asking = false
+		asking = nil
 		if not called or ok ~= true or type(got) ~= "table" then
-			PanelKit.Toast("MISSION_LATER", "bad")
+			table.clear(line)
+			if got ~= "LATE" then -- (virou o dia: ele já entrou sozinho, e o pombo avisa)
+				PanelKit.Toast("MISSION_LATER", "bad")
+			end
 			return
 		end
 		if state then
@@ -128,11 +144,15 @@ local function take(k: number)
 			shown = played and answer == true
 		end
 		if shown then
-			GiftPanel.Close() -- o pombo está chegando: a tela sai da frente
-		else
-			GiftPanel.Opened(k, items)
-			party()
-			told()
+			table.clear(line) -- o pombo está chegando: a tela sai da frente, e os outros esperam no armário
+			GiftPanel.Close()
+			return
+		end
+		GiftPanel.Opened(k, items)
+		party()
+		told()
+		if #line > 0 then
+			take(table.remove(line, 1) :: number)
 		end
 	end)
 end

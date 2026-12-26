@@ -711,21 +711,24 @@ function UIKit.pulse(object: GuiObject, amount: number?)
 	animateFactor(chainOf(object), "pulse", 1, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), 1 + (amount or 0.12))
 end
 
--- Tremidinha (ex.: erro, sem dinheiro): vai e volta 3 vezes
+-- Tremidinha (ex.: erro, sem dinheiro): vai e volta 4 vezes. Duas seguidas partem do mesmo lugar; depois que parou, o lugar é onde ele estiver (a tela
+-- pode ter virado)
+local SHAKE = TweenInfo.new(0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true)
+local SHAKE_TIME = 0.45 -- (s) as quatro idas e voltas, com folga
+
 function UIKit.shake(object: GuiObject)
 	if UIKit.lessMotion() then
 		return
 	end
-	local start = object:GetAttribute("ShakeHome")
-	if typeof(start) ~= "UDim2" then
-		start = object.Position
-		object:SetAttribute("ShakeHome", start)
+	local clock = os.clock()
+	local home = object:GetAttribute("ShakeHome")
+	if typeof(home) ~= "UDim2" or clock > (tonumber(object:GetAttribute("ShakeTill")) or 0) then
+		home = object.Position
+		object:SetAttribute("ShakeHome", home)
 	end
-	object.Position = start :: UDim2
-	local tween = TweenService:Create(object, TweenInfo.new(0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), {
-		Position = (start :: UDim2) + UDim2.fromOffset(7, 0),
-	})
-	tween:Play()
+	object:SetAttribute("ShakeTill", clock + SHAKE_TIME)
+	object.Position = home :: UDim2
+	TweenService:Create(object, SHAKE, { Position = (home :: UDim2) + UDim2.fromOffset(7, 0) }):Play()
 end
 
 -- o letreiro de quadrinho (ASSALTO!, ESCAPOU!): a palavra em cima do estouro do kit, meio torta. Devolve o quadro e a função que o apaga em t segundos

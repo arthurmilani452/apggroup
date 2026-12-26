@@ -128,6 +128,7 @@ local function drop(dog: Dog)
 	if dog.Turn then
 		dog.Turn.Light.Drop()
 	end
+	dog.Show, dog.Turn = nil, nil -- a câmera do dono volta para ele
 	dog.Folder:Destroy() -- leva junto o boneco e as estrelinhas
 end
 

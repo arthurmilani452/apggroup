@@ -52,10 +52,11 @@ local function moving(w: any, tween: any, object: any, info: { any }, goals: { [
 	local long = math.max(1e-3, info[1] or 1)
 	function tween:Play()
 		local from = {}
-		for _, other in w.tweens do -- o último a mexer na mesma coisa fica com ela
-			if other.Object == object then
-				for key in goals do
-					other.From[key] = nil
+		for other, row in table.clone(w.tweens) do -- o último a mexer na mesma coisa cancela o de antes, como no Roblox
+			for key in goals do
+				if row.Object == object and row.From[key] ~= nil and other ~= self then
+					other:Cancel()
+					break
 				end
 			end
 		end
@@ -83,7 +84,10 @@ local function moving(w: any, tween: any, object: any, info: { any }, goals: { [
 		end }
 	end
 	function tween:Cancel()
-		w.tweens[self] = nil
+		if w.tweens[self] then
+			w.tweens[self] = nil
+			self.Completed:Fire(Enum.PlaybackState.Cancelled)
+		end
 	end
 	return tween
 end
@@ -357,7 +361,7 @@ return function(readFile: (string) -> string, spec: any): any
 				return moving(w, tween, object, info, goals)
 			end
 			function tween:Play()
-				for key, value in goals do
+				for key, value in if info[5] then {} else goals do -- o que vai e volta acaba onde começou
 					object[key] = value
 				end
 				table.insert(w.later, { w.now, function() self.Completed:Fire(Enum.PlaybackState.Completed) end })
