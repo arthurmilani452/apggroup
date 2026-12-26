@@ -702,7 +702,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: o chão tem as ondas do calçadão e a rosa dos ventos, com a ponta dourada para a avenida, e nenhuma flor nem arbusto solto. Ninguém tropeça nem afunda. Cinco bancos em arco olham para o chafariz (ou para a árvore, no Natal). De noite acendem as luzinhas em volta do piso.
 - Se falhar: mande um print do lugar onde o pé afundou ou ficou no ar.
 
-### V. Os guardas da casa (em cópia separada, ainda não publicado)
+### V. Os guardas da casa (publicados na versão 416 do lugar)
 
 **109. O cachorro** (2 jogadores)
 - Faça: compre o Caramelo na casinha do gramado. Dê um nome, chegue perto e faça carinho. Depois o outro jogador entra no quintal, corre, volta para a rua e bate nele com um taco.

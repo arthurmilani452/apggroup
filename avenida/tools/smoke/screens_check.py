@@ -25,7 +25,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "JunkShop", "ShineFX", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "BasePanel",
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "JunkShop", "ShineFX", "DeliveryCard", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "GuardPanel", "BasePanel",
            "Wayfinder", "RouteGuide", "CardArt", "CardFX", "CardPanel", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "WeaponBar", "AttackInput", "MuseumScreen", "NightCard", "Natal", "NightLights", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService", "StarterGui")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")

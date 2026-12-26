@@ -23,7 +23,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "MintPanel", "ShelfPanel", "RebirthPanel", "BasePanel", "BaseSign", "BaseNear", "MintFX")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "MintPanel", "ShelfPanel", "RebirthPanel", "GuardPanel", "BasePanel", "BaseSign", "BaseNear", "MintFX")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 STAGES = (1, 2, 3, 5, 10, 15)
 

@@ -7,7 +7,8 @@ no salão e o ladrão jogado para a calçada, com os sistemas do jogo (Economy, 
     python3 avenida/tools/smoke/guardas_check.py --script   # só escreve o script
 
 O jogador é uma tabela e o Data é um gravador: nenhum DataStore é tocado. Não exercitado: como fica na tela (HomeDogs, HomeKeeper, HomeToss e GuardPanel
-têm os seus testes no Lune), o som, a rede entre a tela e o servidor e um celular de verdade.
+têm os seus testes no Lune), o som, a rede entre a tela e o servidor e um celular de verdade. Aqui não há física: o segurança vai em linha reta para onde a
+IA o mandou (Humanoid.WalkToPoint), na velocidade dele.
 """
 import json
 import os
@@ -153,7 +154,19 @@ SERVER = r"""
 	press(beto, vaultPrompt(a, "StealPrompt"))
 	r.stole = { Carry.IsCarrying(beto), ana.profile.Data.Vault }
 
-	-- 7) mas demora: ele levanta, acorda, bate e joga para a calçada
+	-- 7) mas demora: ele levanta, acorda, bate e joga para a calçada. O servidor da conferência não tem física: as pernas dele são estas
+	local legs = true
+	task.spawn(function()
+		while legs do
+			local dt = task.wait()
+			local k = keeper()
+			local root, humanoid = k and k:FindFirstChild("HumanoidRootPart"), k and k:FindFirstChildOfClass("Humanoid")
+			local way = if root and humanoid and not root.Anchored then (humanoid.WalkToPoint - root.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+			if way.Magnitude > 0.3 then
+				k:PivotTo(CFrame.lookAlong(k:GetPivot().Position + way.Unit * math.min(way.Magnitude, humanoid.WalkSpeed * dt), way.Unit))
+			end
+		end
+	end)
 	r.awake = { waitFor(function() return keeper() and keeper():GetAttribute("Knocked") ~= true and keeper():GetAttribute("Awake") == true end, 14), keeper() and keeper():GetAttribute("Health") }
 	stamina(beto, 30)
 	r.knocked = waitFor(function() return beto.Character:GetAttribute("Knocked") == true end, 12)
@@ -168,6 +181,7 @@ SERVER = r"""
 	r.told = { noted("Ana GUARD_THREW"), save(ana).Out }
 	r.back = { waitFor(function() return ana.profile.Data.Vault >= 499 end, Config.Carry.DropTime + 4), ana.profile.Data.Vault }
 	r.left = waitFor(function() return keeper() == nil end, G.Guard.Linger + 5)
+	legs = false
 
 	-- 8) subir de nível troca o cachorro (e ele chega de pé); quem sai do servidor leva os dele
 	yardAt(ana, 0, 20)

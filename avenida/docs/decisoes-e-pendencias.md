@@ -1404,7 +1404,7 @@ O dono pediu: "tem que caprichar mais nessa abertura ai", "ta muita cara de ia",
 - **Conferido no servidor do Roblox** (`tools/smoke/entrada_check.py`): a tela de carregamento em cinco tamanhos, os sete quadros em quatro situações, os 1.290 studs do caminho da câmera pela rua sem encostar em nada e o título inteiro em 15 entradas diferentes. Achado e corrigido ali: depois do JOGAR, a câmera podia se soltar no meio do voo.
 - **Só se vê com gente jogando:** o volume dos sons, o celular de verdade e se quem entra pela primeira vez assiste ou pula.
 
-## Os guardas da casa (26/12/2026, em cópia separada: nada no ar)
+## Os guardas da casa (26/12/2026, publicados na versão 416 do lugar)
 
 O dono pediu: "a pessoa poder comprar segurança, essas coisas pra casa, cachorros… que fica cuidando. Você acha muito roubado?". Fica justo assim: tudo se compra com o dinheiro do jogo e a força é a mesma para todo mundo. O que for em Robux (pegar na hora, visuais especiais) vem depois, só com o sim do dono, e nunca muda a força.
 
@@ -1418,5 +1418,6 @@ O dono pediu: "a pessoa poder comprar segurança, essas coisas pra casa, cachorr
 - **Nunca mude depois de publicar:** o campo `Guards` do save (`Dog`, `Guard`, `Name` e `Out`) e a ORDEM da lista `Config.HomeGuards.Names`: o save guarda o número do nome. Nome novo entra no fim.
 - **Renascer não apaga os guardas.**
 - **Para acertar o gosto:** vida, mordida, velocidade e preço de cada nível em `Config.HomeGuards` e `Config.Guards.Casa*`; o voo em `Config.HomeGuards.Toss`; os gestos em `KeeperActs`, `DogMoves` e `TossActs`.
-- **Peças para enviar** (ID 0 em `Config.Models` e vazio no `AssetIds`): os cinco cachorros, as seis casinhas, a caixa, o osso, o pano da calça, as roupas dos cinco seguranças, as 15 figurinhas e os dez sons (`golpes.py`: latido, rosnado, mordida, choro, ofegante, caixa_cai, caixa_bate, caixa_abre, apito_voo e maos). Sem o cachorro enviado ele não aparece na tela, então nada disto vai ao ar com ID 0.
+- **Enviado em 26/12, com o sim do dono:** 38 modelos (os cinco cachorros, as seis casinhas, a caixa, o osso, o pano da calça e as roupas dos cinco seguranças), as 15 figurinhas e os dez sons (`golpes.py`: latido, rosnado, mordida, choro, ofegante, caixa_cai, caixa_bate, caixa_abre, apito_voo e maos). São todas peças novas: as da versão 415 não mudaram, então dá para voltar.
+- **Conferido no servidor do Roblox** (`tools/smoke/guardas_check.py`, 31 pontos, na versão 416): compra em ordem, casinha e cachorro na tela, rosnado, mordida, queda e volta, o segurança acordando, derrubando e jogando para fora, o malote voltando ao cofre e o dono sem mordida (a quadrilha fica nos testes de fora do Roblox). Lá não existe física e nenhum boneco anda sozinho, então a própria conferência leva o segurança até o ladrão, na velocidade e na direção que o jogo mandou.
 - **Só se vê com gente jogando:** se o preço prende sem irritar, se o ladrão acha justo, o volume dos latidos, e a cena com duas pessoas no mesmo salão.
