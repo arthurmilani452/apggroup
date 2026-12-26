@@ -311,13 +311,13 @@ local function buildLooks(body: Instance, back: () -> ()): (Frame, (number, numb
 	return frame, function(wide: number, high: number, cols: number)
 		local lines = math.ceil(#cards / cols)
 		local w, h = (wide - (cols - 1) * L.Gap) / cols, (high - L.Bar - (lines - 1) * L.Gap) / lines
-		local size = math.min(w - 16, h - L.LookButton - L.LookName - 16 + L.LookOver)
+		local size = h - L.LookButton - L.LookName - 16 + L.LookOver
 		-- no meio do painel; em pé não cabe folga igual dos dois lados: fica no meio do que sobra entre o VOLTAR e o biscoito
 		head.Size = UDim2.new(1, -L.BackW - 10 - (if cols < L.LookCols then L.JarW else L.BackW + 10), 0, 38)
 		for i, card in cards do
 			card.Frame.Position = UDim2.fromOffset((i - 1) % cols * (w + L.Gap), L.Bar + (i - 1) // cols * (h + L.Gap))
 			card.Frame.Size = UDim2.fromOffset(w, h)
-			card.Picture.Position, card.Picture.Size = UDim2.new(0.5, 0, 0, 3), UDim2.fromOffset(size, size)
+			card.Picture.Position, card.Picture.Size = UDim2.new(0.5, 0, 0, 3), UDim2.fromOffset(w - 12, size)
 		end
 	end, paint
 end

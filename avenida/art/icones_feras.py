@@ -1,9 +1,11 @@
 """
 As figurinhas dos cinco visuais raros do cachorro da casa (fera_1 a fera_5: Cristal, Anjo, Dragao, Carneiro e Galaxia, na ordem do Config.HomeGuards.Dog.Looks):
 do peito para cima, com o que só ele tem (as pedras, as asas, a crina, os chifres, o anel), a cabeça maior, em pose. São os próprios modelos do blender/Feras.py,
-arredondados só na foto, com o fundo transparente e o contorno escuro dos outros ícones (icones_base.render). Saída: avenida/art/icons/fera_<n>.png, 512 × 512.
+arredondados só na foto, com o fundo transparente e o contorno escuro dos outros ícones (icones_base.render), sem a sobra em volta: os de asa são mais largos
+que altos, e assim ficam do tamanho dos outros no cartão. E o biscoito de ouro que paga por eles (biscoito_ouro), que tem de ser lido bem pequeno.
+Saída: avenida/art/icons/fera_<n>.png (o maior lado perto de 512) e biscoito_ouro.png (512 × 512).
 
-  python3 avenida/art/icones_feras.py            # as cinco
+  python3 avenida/art/icones_feras.py            # todas
   python3 avenida/art/icones_feras.py fera_2     # só essa
 """
 import os
@@ -18,7 +20,9 @@ import bmesh  # noqa: E402
 import Caes  # noqa: E402
 import Feras  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
+from PIL import Image  # noqa: E402
 
+GROSSO, DEITA = 16, 0.6  # o contorno do biscoito, em pixels (ele aparece com uns 22), e o quanto ele se deita (radianos)
 EIXO = {"X": (1, 0, 0), "Y": (0, 1, 0), "Z": (0, 0, 1)}
 
 
@@ -70,13 +74,28 @@ ICONS = {
 }
 
 
+def biscoito():
+    """O osso deitado de través, de frente para quem olha."""
+    m = Feras.biscoito_ouro()
+    for g in m.groups.values():
+        bmesh.ops.transform(g["bm"], matrix=Matrix.Rotation(DEITA, 4, "Z"), verts=g["bm"].verts)
+    return m
+
+
 def desenha(nome):
+    path = os.path.join(base.OUT, nome + ".png")
+    if nome == "biscoito_ouro":
+        base.render(base.liso(biscoito, (-0.2, 0.18, -1.4))(), path, GROSSO)
+        return
     build, view = ICONS[nome]
-    base.render(base.liso(build, view)(), os.path.join(base.OUT, nome + ".png"))
+    base.render(base.liso(build, view)(), path)
+    art = Image.open(path)
+    x0, y0, x1, y1 = art.getchannel("A").getbbox()
+    art.crop((max(0, x0 - 4), max(0, y0 - 4), min(art.width, x1 + 4), min(art.height, y1 + 4))).save(path, optimize=True)
 
 
 if __name__ == "__main__":
     os.makedirs(base.OUT, exist_ok=True)
-    for nome in sys.argv[1:] or ICONS:
+    for nome in sys.argv[1:] or [*ICONS, "biscoito_ouro"]:
         desenha(nome)
         print("ok", nome, flush=True)
