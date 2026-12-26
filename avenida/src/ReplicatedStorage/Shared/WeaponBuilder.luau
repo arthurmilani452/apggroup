@@ -194,7 +194,7 @@ end
 type Look = { Base: string, Length: number, Center: { number }, Parts: { any } }
 local LOOKS: { [string]: Look } = {
 	-- o pastel de vento: a meia-lua mordida, a borda, o queijo, a azeitona e o guardanapo
-	RaraPastel = { Base = "Chinelo", Length = 2.136, Center = { 0.209, -0.189, -0.148 }, Parts = {
+	RaraPastel = { Base = "Chinelo", Length = 2.163, Center = { 0.217, -0.189, -0.134 }, Parts = {
 		{ "Egg", "Massa_F4B23C", { 1.3, 0.64, 1.5 }, { 0.1, 0, -0.38 }, { 0, -12, 0 } },
 		{ "Egg", "Borda_FFCF6B", { 0.36, 0.17, 0.4 }, { 0.62, 0, 0.14 } },
 		{ "Egg", "Borda_FFCF6B", { 0.36, 0.17, 0.4 }, { 0.82, 0, -0.16 } },

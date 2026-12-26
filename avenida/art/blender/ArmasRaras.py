@@ -291,7 +291,7 @@ def pastel():
     a = boca(0.66)
     m.sphere("Azeitona", C("7FAE2B"), 0.15, pos=(a.x, 0.07, a.z - 0.05), scale=(1, 0.9, 1), segments=13, rings=9)
     m.dome("Pimentao", C("E5432E"), 0.062, 0.035, pos=(a.x - 0.02, 0.12, a.z - 0.185), rot=aim((-0.12, 0.35, -1)), segments=9, rings=2)
-    # o guardanapo: abraça a ponta de baixo, aperta onde a mão fecha e abre em babado atrás
+    # o guardanapo: abraça a ponta de baixo, aperta onde a mão fecha e acaba redondo e amassado atrás (largo e em V ele virava rabo de peixe)
     N = 24
 
     def papel(z, cx, a, b, onda=0.0, bico=0.0, e=2.2):
@@ -303,8 +303,8 @@ def pastel():
             out.append((cx + a * r * pot(math.sin(t), e), b * r * pot(math.cos(t), e), z - frente_))
         return out
     voltas_ = [papel(0.44, 0.07, 0.34, 0.15), papel(0.24, 0.12, 0.64, 0.3, 0, 0.42), papel(0.2, 0.12, 0.68, 0.345, 0, 0.45), papel(0.27, 0.115, 0.655, 0.325, 0, 0.43), papel(0.37, 0.09, 0.52, 0.24, 0, 0.12),
-               papel(0.46, 0.04, 0.36, 0.165, 0.02), papel(0.56, 0.0, 0.27, 0.125, 0.03), papel(0.66, 0.0, 0.3, 0.145, 0.05), papel(0.8, 0.0, 0.42, 0.21, 0.1), papel(0.86, 0.0, 0.47, 0.24, 0.12),
-               papel(0.92, 0.0, 0.52, 0.265, 0.13), papel(0.9, 0.0, 0.47, 0.22, 0.13), papel(0.68, 0.0, 0.22, 0.09, 0.05)]
+               papel(0.46, 0.04, 0.36, 0.165, 0.02), papel(0.56, 0.0, 0.28, 0.13, 0.03), papel(0.65, 0.0, 0.285, 0.145, 0.05, -0.02), papel(0.75, 0.0, 0.32, 0.185, 0.09, -0.08), papel(0.8, 0.0, 0.345, 0.205, 0.11, -0.12),
+               papel(0.85, 0.0, 0.36, 0.22, 0.12, -0.17), papel(0.835, 0.0, 0.315, 0.18, 0.12, -0.17), papel(0.68, 0.0, 0.2, 0.09, 0.05)]
     couro(m, "Papel", voltas_, lambda i, k: C("E8433F") if i in (2, 8) else BRANCO if i < 10 else C("E9DDD0"), pontas=(None, (0, 0, 0.62)), liso=True)
     return m
 

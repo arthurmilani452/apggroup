@@ -221,3 +221,42 @@ def test_builder_knows_size_and_place_of_every_look():
     for name, _, length, center in looks:
         row = rows()[name]
         assert abs(float(length) - row["longest"]) < 1e-3 and near([float(v) for v in center.split(",")], row["center"], 1e-3), name
+
+
+# as figurinhas ----------------------------------------------------------------------------------------------------------------------
+
+FIGURINHAS = [f"rara_{n}" for n in range(1, len(RARAS) + 1)] + ["rara_sombra"]
+
+
+def _sticker(name):
+    from PIL import Image
+
+    return Image.open(os.path.join(HERE, "..", "art", "icons", name + ".png"))
+
+
+@pytest.mark.parametrize("name", FIGURINHAS)
+def test_stickers(name):
+    """512 x 512, fundo transparente, a arma inteira dentro do quadro e grande, o contorno escuro em volta, e o nome esperando a ID no AssetIds."""
+    with _sticker(name) as im:
+        assert im.size == (512, 512) and im.mode == "RGBA"
+        alpha = im.getchannel("A")
+        assert all(alpha.getpixel(p) == 0 for p in ((0, 0), (511, 0), (0, 511), (511, 511)))
+        x0, y0, x1, y1 = alpha.getbbox()
+        assert x0 >= 2 and y0 >= 2 and x1 <= 510 and y1 <= 510 and max(x1 - x0, y1 - y0) >= 470, (x0, y0, x1, y1)
+        # quem encosta no fundo é o contorno de tinta, como nas figurinhas das armas de hoje
+        rim = [im.getpixel((x, y))[:3] for y in range(1, 511, 3) for x in range(1, 511) if alpha.getpixel((x, y)) > 200 and alpha.getpixel((x - 1, y)) < 200]
+        assert sum(max(p) < 90 for p in rim) > 0.9 * len(rim), "sem o contorno escuro"
+    assert re.search(rf'^\t{name} = "(rbxassetid://\d+)?",$', _shared("AssetIds.luau"), re.M), f"{name} falta no AssetIds"
+
+
+def test_stickers_differ_without_colour():
+    """Pequenas e em preto, cada figurinha ainda é outra (os dois tacos de hoje se confundem: 0,91)."""
+    def dark(name):
+        with _sticker(name) as im:
+            small = im.getchannel("A").resize((48, 48))
+            return {(x, y) for y in range(48) for x in range(48) if small.getpixel((x, y)) > 127}
+    shapes = {name: dark(name) for name in FIGURINHAS}
+    for a, b in itertools.combinations(FIGURINHAS, 2):
+        same = len(shapes[a] & shapes[b]) / len(shapes[a] | shapes[b])
+        assert same < 0.75, f"{a} e {b}: {same:.2f}"
+    assert len(dark("taco_madeira") & dark("taco_aluminio")) / len(dark("taco_madeira") | dark("taco_aluminio")) > 0.75  # a régua mede o que diz
