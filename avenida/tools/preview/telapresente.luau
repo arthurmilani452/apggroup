@@ -1,5 +1,5 @@
 --[[
-	A entrega do presente na tela, fora do Roblox: o StarterPlayerScripts/GiftScene e o MalaModel são os do jogo; as pessoas, a câmera, os sons e as partículas são de mentira
+	A entrega do presente (GiftScene) e a arma rara aparecendo (RareScene, com spec.scene = "RareScene") na tela, fora do Roblox: a cena, o StageSpot e o MalaModel são os do jogo; as pessoas, a câmera, os sons e as partículas são de mentira
 	e ficam anotados; as paredes são caixas, e os raios são de conta. Quem usa: tests/presente_tela_spec.
 	  local w = require(isto)(readFile, load, { models?, icons? })   models = { [nome] = { { "Rótulo_COR_Material", centro, tamanho } } }: os modelos que "já estão no jogo"
 	  w.box({ x, y, z }, { lado, altura, fundo }, { yaw?, ghost? = nem se vê nem segura, hidden? = invisível mas com colisão, water? })
@@ -12,6 +12,9 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local task = require("@lune/task")
 
+local SCREENS, SHARED = "StarterPlayer/StarterPlayerScripts/", "ReplicatedStorage/Shared/"
+-- os de verdade que mexem com Instance; o resto é de mentira ou vem do `load`
+local REAL: { [string]: string } = { GiftScene = SCREENS, RareScene = SCREENS, MalaModel = SCREENS, PrizeWords = SCREENS, StageSpot = SCREENS, WeaponBuilder = SHARED }
 local CFrame, Vector3, Vector2, Color3, Enum = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.Color3, roblox.Enum
 
 local function signal(): any
@@ -104,6 +107,17 @@ function Node:FindFirstChild(name: string): any
 		end
 	end
 	return nil
+end
+function Node:FindFirstChildOfClass(class: string): any
+	for _, kid in rawget(self, "kids") do
+		if rawget(kid, "class") == class then
+			return kid
+		end
+	end
+	return nil
+end
+function Node:EquipTool(tool: any) -- (o humanoide)
+	tool.Parent = self.Parent
 end
 function Node:GetAttribute(key: string): any
 	return rawget(self, "marks")[key]
@@ -217,14 +231,14 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any?)
 	function w.person(name: string, x: number, z: number): any
 		local character, humanoid = new("Model", space), new("Humanoid")
 		character.Name = name
-		for _, one in { { "HumanoidRootPart", 2, 2, 1, 3 }, { "UpperTorso", 2, 1.6, 1, 3.4 }, { "Head", 1.2, 1.2, 1.2, 4.6 } } do
+		for _, one in { { "HumanoidRootPart", 2, 2, 1, 3 }, { "UpperTorso", 2, 1.6, 1, 3.4 }, { "Head", 1.2, 1.2, 1.2, 4.6 }, { "RightHand", 0.8, 0.3, 0.8, 2.2 } } do
 			local part = new("Part", character)
 			part.Name, part.Size, part.CFrame = one[1], Vector3.new(one[2], one[3], one[4]), CFrame.new(x, one[5], z)
 		end
 		new("Decal", character.Head).LocalTransparencyModifier = 0
 		local root = character.HumanoidRootPart
 		root.Anchored, root.AssemblyLinearVelocity = false, Vector3.zero
-		humanoid.Health, humanoid.AutoRotate, humanoid.FloorMaterial, humanoid.Parent = 100, true, Enum.Material.Grass, character
+		humanoid.Health, humanoid.AutoRotate, humanoid.FloorMaterial, humanoid.MoveDirection, humanoid.Parent = 100, true, Enum.Material.Grass, Vector3.zero, character
 		local user = new("Player")
 		user.Name, user.Character = name, character
 		table.insert(people, user)
@@ -257,7 +271,8 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any?)
 		Alarm = { IsActive = function() return w.alarm end },
 		PanelKit = { Full = function(n) return tostring(n) end, Money = function(n) return "$" .. n end },
 		Locale = { T = function(key) return key end },
-		UIKit = { create = plain, label = function(props) return plain("TextLabel", props) end, lessMotion = function() return w.still end, TitleFont = "gordinha" },
+		UIKit = { create = plain, label = function(props) return plain("TextLabel", props) end, lessMotion = function() return w.still end, TitleFont = "gordinha", autoScale = function() end, popIn = function() end,
+			popOut = function(object) object:Destroy() end },
 		SceneKit = {
 			Calm = function() return w.calm and not w.film end, Still = function() return w.still end, Low = function() return w.low end,
 			Body = function(p)
@@ -328,7 +343,8 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any?)
 					film.finish(false)
 				end
 			end
-			extra.setup(new("ScreenGui"))
+			w.screenGui = new("ScreenGui")
+			extra.setup(w.screenGui)
 			film.advance()
 			return true
 		end },
@@ -338,7 +354,7 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any?)
 	local services: { [string]: any } = {
 		Workspace = proxy, GuiService = gui, ProximityPromptService = prompts,
 		Players = { LocalPlayer = w.me.Player, GetPlayers = function() return people end },
-		ReplicatedStorage = { WaitForChild = function() return { WaitForChild = function(_, name) return name end } end },
+		ReplicatedStorage = { FindFirstChild = function() return nil end, WaitForChild = function() return { WaitForChild = function(_, name) return name end } end },
 	}
 	screen = function(name: any): any
 		if type(name) ~= "string" then
@@ -347,7 +363,7 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any?)
 			return fakes[name]
 		elseif loaded[name] then
 			return loaded[name]
-		elseif name ~= "GiftScene" and name ~= "MalaModel" and name ~= "PrizeWords" then
+		elseif not REAL[name] then
 			return load(name)
 		end
 		local env = setmetatable({
@@ -361,18 +377,29 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any?)
 				return params
 			end },
 			os = { clock = function() return w.now end },
-			task = { spawn = task.spawn, delay = function(seconds, fn, ...) table.insert(w.later, { w.now + seconds, fn, ... }) end },
+			task = { spawn = task.spawn, wait = function(seconds) -- quem espera faz o tempo andar
+				w.step(seconds or 1 / 60)
+				return seconds or 1 / 60
+			end, delay = function(seconds, fn, ...) table.insert(w.later, { w.now + seconds, fn, ... }) end },
 			warn = function(...) table.insert(w.warns, table.concat({ ... }, " ")) end,
 		}, { __index = getfenv() })
-		local path = "avenida/src/StarterPlayer/StarterPlayerScripts/" .. name .. ".luau"
+		local path = "avenida/src/" .. REAL[name] .. name .. ".luau"
 		loaded[name] = luau.load(luau.compile(readFile(path)), { debugName = name, environment = env :: any })()
 		return loaded[name]
 	end
-	w.Scene = screen("GiftScene")
+	w.Scene = screen(given.scene or "GiftScene")
+	w.new = new
+	w.Builder = screen("WeaponBuilder") -- a arma de verdade, para comparar
 
 	---------------------------------------------------------------- o que o teste faz
 	function w.play(n: number, items: any?): boolean
-		return w.Scene.Play(n, items or { { kind = "Money", amount = 1500 } }, function() w.done += 1 end)
+		local function done()
+			w.done += 1
+		end
+		if given.scene == "RareScene" then
+			return w.Scene.Play(n, done)
+		end
+		return w.Scene.Play(n, items or { { kind = "Money", amount = 1500 } }, done)
 	end
 	function w.skip()
 		w.film.finish(true)
@@ -397,7 +424,7 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any?)
 	end
 	-- a pasta da cena, ou nil quando ela já foi embora
 	function w.stage(): any
-		return effects:FindFirstChild("GiftScene")
+		return effects:FindFirstChild(given.scene or "GiftScene")
 	end
 	return w
 end

@@ -30,7 +30,7 @@ local function load(name: string): any
 end
 
 local CFrame = roblox.CFrame
-local RareActs, BodyClips = load("RareActs"), load("BodyClips")
+local RareActs, BodyClips, SackMouth = load("RareActs"), load("BodyClips"), load("SackMouth")
 BodyClips.Add(load("GiftClips"))
 BodyClips.Add(RareActs.Clips)
 local rig = serde.decode("json", fs.readFile("avenida/tools/preview/boneco_r15.json")) :: any
@@ -107,6 +107,11 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 	end
 	if row.Bag then
 		one.bag = { at = nums(row.Bag.At), stretch = vec(row.Bag.Stretch), open = row.Bag.Open }
+		local light = row.Bag.Open * (1 - math.clamp((ask.t - RareActs.Beats(ask.n).Act) / 0.4, 0, 1))
+		local rgb = RareActs.Rarity[RareActs.Kind[ask.n]]
+		for _, b in SackMouth.Bits(row.Bag, light, tonumber(rgb:ToHex(), 16)) do
+			table.insert(one.bits, { kind = "Mouth", shape = b.Shape, at = nums(b.At), size = vec(b.Size), color = b.Color, alpha = b.Alpha, neon = b.Neon })
+		end
 	end
 	if row.Arm then
 		local at = row.Arm.At

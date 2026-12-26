@@ -271,6 +271,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `QuadrilhaBau` | O baú da quadrilha estourando a tampa. O baú aparece na tela; o seu efeito toca no mundo, em volta da pessoa | no meio do corpo | até 1,5 s |
 | `CaoVisual` | O cachorro da casa vestindo um visual raro: o clarão em que ele aparece transformado (o biscoito, o giro e o brilho são nossos) | no meio do cachorro, no ar, com a frente para onde ele olha | até 1,5 s |
 | `PresenteEstouro` | O pombo-correio entregando o presente: a embalagem abre de uma vez (a tampa, o pombo voando e a surpresa de dentro são nossos) | na boca da embalagem, no ar | até 1,5 s |
+| `ArmaRara` | A arma rara aparecendo: a boca do malote abre (o malote tremendo, a luz e a arma saindo são nossos). O seu entra no lugar da nossa nuvem | na boca do malote, no ar | até 1,5 s |
 | `EsteiraNivel` | A esteira subiu um nível | no meio da lona | até 1,5 s |
 | `EsteiraTroca` | Chegou uma esteira nova: a festa grande | no meio da lona | até 2,5 s |
 | `Esteira_Velha` | Faísca na tomada, fumaça no motor, porca pulando fora. **Fica ligado** enquanto alguém corre | no meio da esteira, no chão | sempre ligado |

@@ -877,6 +877,17 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		end
 		Juice.Confetti(gui)
 		toastCount += 1
+		if type(data.arm) == "table" and data.arm.Won == true then -- a arma rara daquele lugar saiu: ela aparece antes (RareScene), e o cartão espera
+			DeliveryCard.HoldForOrbit()
+			task.spawn(function()
+				local fine, problem = pcall(function()
+					(require(script.Parent:WaitForChild("RareScene")) :: any).Won(data.arm)
+				end)
+				if not fine then
+					warn("[ClientMain] RareScene falhou:", problem)
+				end
+			end)
+		end
 		local ok, err = pcall(DeliveryCard.Show, toastHost, toastCount, data, moneyText)
 		if not ok then
 			warn("[ClientMain] DeliveryCard falhou:", err)

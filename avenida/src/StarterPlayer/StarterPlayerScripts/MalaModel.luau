@@ -4,6 +4,7 @@
 	quem anima não sabe a diferença, porque mexe pelo rótulo. As contas de onde vai cada rótulo são do Shared/MalaPose e do Shared/MalaActs.
 	  MalaModel.New(nome, pasta, look?) -> Rig?          nil = ninguém sabe desenhar este nome; look = outra tabela de peças simples no lugar do MalaLook
 	                                                     (o Shared/JailLook, da cadeia)
+	  MalaModel.From(modelo, quadro, pasta) -> Rig       um modelo já montado por outro (a arma do WeaponBuilder): fica parado no ar, sem as juntas, medido a partir do `quadro`
 	  MalaModel.Put(rig, onde, moves?, escala?)          moves = { [rótulo] = CFrame no quadro do boneco, ou false para sumir }; vale no Flush
 	  MalaModel.Flush()                                  leva tudo ao lugar de uma vez (BulkMoveTo)
 	  MalaModel.Weld(rig, parte, encaixe, escala)        solto do chão e colado naquela parte (a mala na mão)
@@ -80,24 +81,57 @@ local function area(rig: Rig, label: string?): (Vector3?, Vector3?)
 end
 MalaModel.Area = area
 
-function MalaModel.New(name: string, parent: Instance, source: any?): Rig?
-	local rig: Rig = { Name = name, Model = nil :: any, Made = false, Parts = {}, Labels = {}, Rest = {}, Sizes = {}, Colors = {}, Size = Vector3.one, Middle = Vector3.zero, Scale = 1 }
-	local function add(part: BasePart, label: string, rest: CFrame)
-		table.insert(rig.Parts, part)
-		table.insert(rig.Labels, label)
-		table.insert(rig.Rest, rest)
-		table.insert(rig.Sizes, part.Size)
-		table.insert(rig.Colors, part.Color)
+local function blank(name: string): Rig
+	return { Name = name, Model = nil :: any, Made = false, Parts = {}, Labels = {}, Rest = {}, Sizes = {}, Colors = {}, Size = Vector3.one, Middle = Vector3.zero, Scale = 1 }
+end
+
+local function add(rig: Rig, part: BasePart, label: string, rest: CFrame)
+	table.insert(rig.Parts, part)
+	table.insert(rig.Labels, label)
+	table.insert(rig.Rest, rest)
+	table.insert(rig.Sizes, part.Size)
+	table.insert(rig.Colors, part.Color)
+end
+
+local function adopt(rig: Rig, made: Model, origin: CFrame)
+	rig.Model, rig.Made = made, true
+	for _, d in made:GetDescendants() do
+		if d:IsA("BasePart") then
+			add(rig, d, string.match(d.Name, "^[^_]+") or d.Name, origin:ToObjectSpace(d.CFrame))
+		end
 	end
+end
+
+local function ready(rig: Rig, parent: Instance): Rig
+	rig.Model.Name = rig.Name
+	local size, middle = area(rig)
+	rig.Size, rig.Middle = size or Vector3.one, middle or Vector3.zero
+	for _, part in rig.Parts do
+		part.CFrame = AWAY
+	end
+	rig.Model.Parent = parent
+	return rig
+end
+
+function MalaModel.From(model: Model, origin: CFrame, parent: Instance): Rig
+	local rig = blank(model.Name)
+	adopt(rig, model, origin)
+	for _, d in model:GetDescendants() do
+		if d:IsA("JointInstance") or d:IsA("WeldConstraint") then
+			d:Destroy()
+		end
+	end
+	for _, part in rig.Parts do
+		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
+	end
+	return ready(rig, parent)
+end
+
+function MalaModel.New(name: string, parent: Instance, source: any?): Rig?
+	local rig = blank(name)
 	local made = FX.Made(name)
 	if made then
-		rig.Model, rig.Made = made, true
-		local origin = made:GetPivot()
-		for _, d in made:GetDescendants() do
-			if d:IsA("BasePart") then
-				add(d, string.match(d.Name, "^[^_]+") or d.Name, origin:ToObjectSpace(d.CFrame))
-			end
-		end
+		adopt(rig, made, made:GetPivot())
 	else
 		local look = (source or MalaLook).Get(name)
 		if not look then
@@ -116,17 +150,10 @@ function MalaModel.New(name: string, parent: Instance, source: any?): Rig?
 			if p.Material == "Glass" then
 				part.Material, part.Transparency = Enum.Material.SmoothPlastic, 0.35
 			end
-			add(part, p.Label, CFrame.new(p.At[1], p.At[2], p.At[3]) * CFrame.Angles(math.rad(p.Turn[1]), math.rad(p.Turn[2]), math.rad(p.Turn[3])))
+			add(rig, part, p.Label, CFrame.new(p.At[1], p.At[2], p.At[3]) * CFrame.Angles(math.rad(p.Turn[1]), math.rad(p.Turn[2]), math.rad(p.Turn[3])))
 		end
 	end
-	rig.Model.Name = name
-	local size, middle = area(rig)
-	rig.Size, rig.Middle = size or Vector3.one, middle or Vector3.zero
-	for _, part in rig.Parts do
-		part.CFrame = AWAY
-	end
-	rig.Model.Parent = parent
-	return rig
+	return ready(rig, parent)
 end
 
 local function scaled(cf: CFrame, k: number): CFrame

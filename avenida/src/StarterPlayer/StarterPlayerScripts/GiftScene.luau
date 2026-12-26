@@ -14,9 +14,6 @@
 	  GiftScene.Busy() -> boolean
 ]]
 
-local GuiService = game:GetService("GuiService")
-local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -28,13 +25,13 @@ local GiftClips = require(Shared:WaitForChild("GiftClips"))
 local GiftLook = require(Shared:WaitForChild("GiftLook"))
 local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
 local OpeningRules = require(Shared:WaitForChild("OpeningRules"))
-local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local MalaModel = require(script.Parent:WaitForChild("MalaModel"))
 local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
+local StageSpot = require(script.Parent:WaitForChild("StageSpot"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local GiftScene = {}
@@ -46,7 +43,6 @@ local STEP = 1 / 12 -- o quadro engasgado não pula um pedaço da cena: ela anda
 local GONE = 0.14 -- a nuvem do fim sai este tanto antes de acabar: a embalagem encolhe dentro dela (s)
 local LATE = 3 -- o vigia solta tudo este tempo depois da hora de acabar (s)
 local STRAY = 3.5 -- empurraram a pessoa mais longe que isto: a cena acaba (studs)
-local TURNS = { 0, 30, -30, 60, -60, 95, -95, 135, -135, 180 } -- para que lado procura chão livre, a partir de onde ela olha (graus)
 local SPOT = { Wide = 1.6, Flat = 0.35, Step = 0.8, Open = 15 } -- o chão do pacote: a folga em volta, quanto pode ser torto, o degrau até o dela e a altura sem teto (studs)
 local BODY, LENS = 1.1, 0.45 -- a folga em volta do pombo e da câmera (studs)
 local LOOKS = { 0, 0.35, 0.7, 1.3, 1.65, 2.3, 3.1, 3.5, 3.65, 3.8, 4.1, 4.95 } -- os segundos em que confere se nada tapa a câmera
@@ -63,7 +59,6 @@ local GOLD = #GiftLook.Packs -- a caixa dourada: o pombo sobe na tampa e só dep
 local AWAY = CFrame.new(0, 4000, 0)
 local UP = CFrame.Angles(math.rad(90), 0, 0) -- vira a frente para cima
 local KEEP = { AvenidaCinema = true }
-local TIED = { "Knocked", "Hidden", "Skate", "Zipline", "Wheel", "Parasol" } -- com um destes no boneco, o corpo já está ocupado
 local WHITE, SUN = Color3.new(1, 1, 1), Color3.fromHex("#FFD63D")
 
 BodyClips.Add(GiftClips :: any)
@@ -77,7 +72,6 @@ type Stage = {
 	Hidden: { [BasePart]: number }, Stop: (() -> ())?,
 }
 
-local player = Players.LocalPlayer
 local on: Stage? = nil
 
 function GiftScene.Busy(): boolean
@@ -93,41 +87,8 @@ local function v3(p: { number }): Vector3
 end
 
 ---------------------------------------------------------------------
--- O lugar: um pedaço de chão livre, e um lado para a câmera e o pombo
+-- O lugar: um pedaço de chão livre (StageSpot), e um lado para a câmera e o pombo
 ---------------------------------------------------------------------
-
--- o raio atravessa o que nem se vê nem segura (as zonas); a caixa invisível de um modelo tem colisão e conta
-local function cast(params: RaycastParams, from: Vector3, way: Vector3, wide: number?): RaycastResult?
-	for _ = 1, 12 do
-		local hit = if wide then Workspace:Spherecast(from, wide, way, params) else Workspace:Raycast(from, way, params)
-		if not hit or hit.Instance.CanCollide or hit.Instance.Transparency < 0.95 then
-			return hit
-		end
-		params:AddToFilter(hit.Instance)
-	end
-	return nil
-end
-
--- a altura do chão neste ponto (at.Y = a altura da pessoa), se ele está limpo em volta e sem nada por cima
-local function floorAt(params: RaycastParams, at: Vector3): number?
-	local top, down = at + Vector3.yAxis * SPOT.Open, Vector3.yAxis * -(SPOT.Open + 3)
-	local middle = cast(params, top, down)
-	if not middle or middle.Material == Enum.Material.Water or not middle.Instance.CanCollide or math.abs(middle.Position.Y - at.Y) > SPOT.Step then
-		return nil
-	end
-	local floor = middle.Position.Y
-	local around = cast(params, top, down, SPOT.Wide) -- uma bola larga descendo: bate no toldo, no galho, no banco, no poste e no muro
-	if not around or math.abs(around.Position.Y - floor) > SPOT.Flat then
-		return nil
-	end
-	for i = 1, 4 do -- nenhuma beirada no vazio
-		local edge = cast(params, top + CFrame.Angles(0, math.rad(90 * i), 0) * Vector3.new(SPOT.Wide * 0.8, 0, 0), down)
-		if not edge or math.abs(edge.Position.Y - floor) > SPOT.Flat then
-			return nil
-		end
-	end
-	return floor
-end
 
 -- os voos do pombo no quadro da cena, sempre do pacote para fora: chegando, jogado longe (some em Away), e a passada torta lá atrás
 type Flight = { Come: { Vector3 }, Gone: { Vector3 }, Pass: { Vector3 }, Away: number }
@@ -179,7 +140,7 @@ end
 -- a bola larga não enxerga a parede em que já nasce encostada: por isso cada voo sai de cima do pacote, que está livre, e vai de ponto em ponto
 local function open(params: RaycastParams, frame: CFrame, from: Vector3, path: { Vector3 }): boolean
 	for _, at in path do
-		if (at - from).Magnitude > 0.05 and cast(params, frame * from, frame:VectorToWorldSpace(at - from), BODY) then
+		if (at - from).Magnitude > 0.05 and StageSpot.Cast(params, frame * from, frame:VectorToWorldSpace(at - from), BODY) then
 			return false
 		end
 		from = at
@@ -193,56 +154,21 @@ local function clear(params: RaycastParams, frame: CFrame, n: number, side: Gift
 	if not (open(params, frame, top, flight.Come) and open(params, frame, top, flight.Gone)) then
 		return false, false
 	end
-	for _, t in LOOKS do
+	local function camera(t: number): (Vector3, Vector3)
 		local eye, aim = GiftActs.Cam(n, t, side)
-		local look = frame * aim
-		if cast(params, look, frame * eye - look, LENS) then
-			return false, false
-		end
+		return eye, aim
+	end
+	if not StageSpot.Sees(params, frame, camera, LOOKS, LENS) then
+		return false, false
 	end
 	return true, open(params, frame, top, flight.Pass)
 end
 
 -- o quadro da cena no mundo (a origem no chão do pacote, a pessoa em GiftActs.Person), o lado, e se o pombo passa lá atrás no fim; nil = não cabe aqui
 local function pick(n: number, root: BasePart): (CFrame?, GiftActs.Stage?, boolean)
-	local skip: { Instance } = { FX.Folder() }
-	for _, p in Players:GetPlayers() do
-		if p.Character then
-			table.insert(skip, p.Character)
-		end
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = skip
-	local under = cast(params, root.Position, Vector3.yAxis * -8)
-	if not under then
-		return nil, nil, false
-	end
-	local home = Vector3.new(root.Position.X, under.Position.Y, root.Position.Z)
-	local ahead = root.CFrame.LookVector * Vector3.new(1, 0, 1)
-	ahead = if ahead.Magnitude > 0.05 then ahead.Unit else Vector3.zAxis
-	local far = GiftActs.Person.Magnitude
-	for _, turn in TURNS do
-		local way = CFrame.Angles(0, math.rad(turn), 0) * ahead
-		local spot = home + way * far
-		-- na altura do peito, nada entre ela e o pacote
-		local floor = if cast(params, home + Vector3.yAxis * 2, way * far, 0.9) then nil else floorAt(params, spot)
-		if floor then
-			spot = Vector3.new(spot.X, floor, spot.Z)
-			local frame, plain = CFrame.lookAt(spot, spot - way), nil
-			for _, side in GiftActs.Stages do
-				local fits, pass = clear(params, frame, n, side)
-				if fits and pass then
-					return frame, side, true
-				end
-				plain = plain or (if fits then side else nil)
-			end
-			if plain then
-				return frame, plain, false
-			end
-		end
-	end
-	return nil, nil, false
+	return StageSpot.Find(root, GiftActs.Person.Magnitude, SPOT, GiftActs.Stages :: any, function(params, frame, side)
+		return clear(params, frame, n, side)
+	end)
 end
 
 ---------------------------------------------------------------------
@@ -320,16 +246,6 @@ local function vitrine(host: BasePart, items: { NatalScreenRules.Item }): Vitrin
 		end
 	end
 	return one
-end
-
-local function lit(host: BasePart): (ParticleEmitter, Attachment)
-	local spot, e = Instance.new("Attachment"), Instance.new("ParticleEmitter")
-	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Rate, e.Lifetime, e.Speed = HALO.Rate, NumberRange.new(0.16), NumberRange.new(0)
-	e.Rotation, e.LockedToPart, e.LightEmission, e.ZOffset = NumberRange.new(0, 360), true, 1, -1
-	e.Color, e.Enabled = ColorSequence.new(HALO.Color), false
-	e.Parent, spot.Parent = spot, host
-	return e, spot
 end
 
 -- a peça comprida de a até b
@@ -455,63 +371,14 @@ end
 -- A cena
 ---------------------------------------------------------------------
 
-local function controls(free: boolean)
-	pcall(function()
-		GuiService.TouchControlsEnabled = free
-	end)
-	pcall(function()
-		ProximityPromptService.Enabled = free
-	end)
-	pcall(function()
-		local scripts = player:FindFirstChild("PlayerScripts")
-		local module = scripts and scripts:FindFirstChild("PlayerModule")
-		local keys = module and (require(module) :: any):GetControls()
-		if keys then
-			(if free then keys.Enable else keys.Disable)(keys)
-		end
-	end)
-end
-
--- quem está na frente da câmera ou em cima do pacote some, só nesta tela; e a pessoa aparece, mesmo se ela joga em primeira pessoa
-local function crowd(s: Stage, eye: Vector3)
-	for _, d in s.Skin do
-		d.LocalTransparencyModifier = 0
-	end
-	for _, p in Players:GetPlayers() do
-		local character, root = SceneKit.Body(p)
-		if p ~= player and character and root then
-			local near = (root.Position - eye).Magnitude < CROWD.Lens or (root.Position - s.Frame.Position).Magnitude < CROWD.Pack
-			for _, part in if near then character:GetDescendants() else {} do
-				if part:IsA("BasePart") then
-					if s.Hidden[part] == nil then
-						s.Hidden[part] = part.LocalTransparencyModifier
-					end
-					part.LocalTransparencyModifier = 1
-				end
-			end
-		end
-	end
-end
-
--- a cena não segue: ela caiu, morreu ou trocou de boneco, alguém foi atrás dela, o alarme tocou, ou a tiraram do lugar
-local function broken(s: Stage): boolean
-	local character = SceneKit.Body()
-	if character ~= s.Character or Alarm.IsActive() or player:GetAttribute("Chased") == true or player:GetAttribute("Racing") == true or player:GetAttribute("HomeIn") ~= nil then
-		return true
-	end
-	return s.Character:GetAttribute("Knocked") == true or (tonumber(s.Character:GetAttribute("Carrying")) or 0) > 0 or (s.Root.Position - s.Home).Magnitude > STRAY
-end
-
 local function close(s: Stage)
 	if on ~= s then
 		return
 	end
 	on = nil
-	controls(true)
+	StageSpot.Controls(true)
 	s.Humanoid.AutoRotate = s.AutoRotate
-	for part, was in s.Hidden do
-		part.LocalTransparencyModifier = was
-	end
+	StageSpot.Show(s.Hidden)
 	local stop = s.Stop
 	if stop and s.T < GiftActs.Beats(s.N).Catch then -- cortada: o corpo volta já
 		stop()
@@ -545,7 +412,7 @@ local function frame(s: Stage): (CFrame?, number?)
 	s.T += math.min(now - s.Last, STEP)
 	s.Last = now
 	local camera = Workspace.CurrentCamera
-	if on ~= s or s.T >= GiftActs.Length(s.N) or not camera or broken(s) then
+	if on ~= s or s.T >= GiftActs.Length(s.N) or not camera or StageSpot.Broken(s.Character, s.Root, s.Home, STRAY) then
 		return nil, nil
 	end
 	turn(s)
@@ -557,7 +424,7 @@ local function frame(s: Stage): (CFrame?, number?)
 	local eye, aim, lens = GiftActs.Cam(s.N, s.T, s.Side)
 	local view = camera.ViewportSize
 	local from = s.Frame * eye
-	crowd(s, from)
+	StageSpot.Crowd(s.Hidden, s.Skin, from, s.Frame.Position, CROWD)
 	return CFrame.lookAt(from, s.Frame * aim), OpeningRules.Fov(lens, view.X / math.max(1, view.Y))
 end
 
@@ -569,7 +436,7 @@ local function build(folder: Folder, n: number, items: any, character: Model, ro
 	end
 	local host = FX.Block(folder, Vector3.one * 0.1, { 0, 0, 0 })
 	host.Name, host.Transparency, host.CFrame = "GiftHost", 1, at
-	local cords, skin = {}, {}
+	local cords = {}
 	for i, part in pack.Parts do
 		if pack.Labels[i] == "Corda" then
 			table.insert(cords, part)
@@ -582,20 +449,15 @@ local function build(folder: Folder, n: number, items: any, character: Model, ro
 			part.CastShadow = not low
 		end
 	end
-	for _, d in character:GetDescendants() do
-		if d:IsA("BasePart") or d:IsA("Decal") then
-			table.insert(skin, d)
-		end
-	end
 	local halo, spot = nil, nil
 	if not low then
-		halo, spot = lit(host)
+		halo, spot = StageSpot.Halo(host, HALO.Color, HALO.Rate)
 	end
 	local toward = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	local home = root.Position
 	local s: Stage = {
 		N = n, Look = look, Low = low, T = 0, Last = os.clock(), Done = nil,
-		Character = character, Root = root, Humanoid = humanoid, Home = home, Turned = false, AutoRotate = humanoid.AutoRotate, Skin = skin,
+		Character = character, Root = root, Humanoid = humanoid, Home = home, Turned = false, AutoRotate = humanoid.AutoRotate, Skin = StageSpot.Skin(character),
 		From = CFrame.lookAt(Vector3.zero, if toward.Magnitude > 0.05 then toward else Vector3.zAxis), Face = CFrame.lookAt(Vector3.zero, -at.LookVector),
 		Frame = at, Side = side, Pass = pass, Folder = folder, Bird = bird, Flying = true, Pack = pack, Places = {}, Cords = cords, Loose = 1,
 		Draw = MalaModel.Drawer(folder, at, if low then false else nil), Prize = vitrine(host, NatalScreenRules.Items(items)), Halo = halo, HaloAt = spot, Score = {}, Next = 1,
@@ -605,29 +467,11 @@ local function build(folder: Folder, n: number, items: any, character: Model, ro
 	return s
 end
 
--- ela está livre, de pé e parada no chão?
-local function free(): (Model?, BasePart?, Humanoid?)
-	local character, root, humanoid = SceneKit.Body()
-	if not (character and root and humanoid) or player:GetAttribute("HandsBusy") == true or player:GetAttribute("Treading") == true then
-		return nil, nil, nil
-	end
-	for _, key in TIED do
-		local value = character:GetAttribute(key)
-		if value and value ~= 0 then
-			return nil, nil, nil
-		end
-	end
-	if humanoid.SeatPart or root.Anchored or humanoid.FloorMaterial == Enum.Material.Air or humanoid.FloorMaterial == Enum.Material.Water then
-		return nil, nil, nil
-	end
-	return character, root, humanoid
-end
-
 function GiftScene.Play(n: number, items: any, done: (() -> ())?): boolean
 	if on or not GiftLook.Packs[n] or SceneKit.Still() or not SceneKit.Calm() then
 		return false
 	end
-	local character, root, humanoid = free()
+	local character, root, humanoid = StageSpot.Free()
 	if not (character and root and humanoid) then
 		return false
 	end
@@ -651,7 +495,7 @@ function GiftScene.Play(n: number, items: any, done: (() -> ())?): boolean
 	end, {
 		blend = BLEND, out = BACK, keep = KEEP,
 		setup = function()
-			controls(false)
+			StageSpot.Controls(false)
 			humanoid.AutoRotate = false
 		end,
 		done = function()

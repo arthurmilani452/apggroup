@@ -88,8 +88,11 @@ return function(t)
 	-- o servidor ---------------------------------------------------------------------------------------------------------------
 	local RareArms = t.require("ServerScriptService/Game/RareArms")
 	local data: any, dice, notes = { Arms = nil }, 0.9, {}
-	local allow, open = true, true
+	local allow, open, ready = true, true, true
 	local system = RareArms.Make({
+		Ready = function()
+			return ready
+		end,
 		Save = function(_, new)
 			if not open then
 				return nil
@@ -114,6 +117,9 @@ return function(t)
 		end,
 	})
 	local bag = { Kind = "loot", ShopId = "Joalheria", Item = "Anel" }
+	ready = false
+	t.check(system.OnDelivered("ana", bag) == nil and data.Arms == nil, "na lição, nada sai nem conta")
+	ready = true
 	local first = system.OnDelivered("ana", bag)
 	t.check(first ~= nil and first.Id == "Arara" and not first.Won and first.Have == 1 and first.Need == 60, "a primeira da Joalheria")
 	t.eq(data.Arms.Miss.Arara, 1, "guardada")

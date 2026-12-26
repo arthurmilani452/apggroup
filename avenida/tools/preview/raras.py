@@ -6,7 +6,7 @@ Fotos e filmes de estudo da arma rara aparecendo (Shared/RareActs): o malote tre
     python3 avenida/tools/preview/raras.py mapa.json <pasta> tira  [--n=4] [--tempos=0.3,0.9] [--colunas=4] [--lado=1]     uma folha com um quadro por instante
     python3 avenida/tools/preview/raras.py mapa.json <pasta> filme [--n=4,8] [--fps=30] [--tamanho=1280x720] [--partes=2]  o filme, com os sons de art/sons/raras
 
-É ESTUDO: a pessoa é de peças redondas (no jogo é o avatar de quem joga), a luz e a fumaça são as da prévia e a boca do malote não abre. As contas são as do jogo. A prova é no Roblox.
+É ESTUDO: a pessoa é de peças redondas (no jogo é o avatar de quem joga), a luz e a fumaça são as da prévia. As contas são as do jogo. A prova é no Roblox.
 """
 import json
 import os
@@ -32,7 +32,8 @@ def frame(at, row, info, puffs, t):
     hexa, name = LIGHT[info["kind"]]
     bag, arm = row.get("bag"), row.get("arm")
     if bag:
-        models.append(dict(name="Malote", at=mul(at, mul(bag["at"], place(0, BAG * bag["stretch"][1], 0))), scale=bag["stretch"], moves={}, colors={}, alphas={}))
+        models.append(dict(name="Malote", at=mul(at, mul(bag["at"], place(0, BAG * bag["stretch"][1], 0))), scale=bag["stretch"],
+                           moves={k: presente.AWAY for k in ("Rope", "Bill", "BillBand")} if bag["open"] > 0 else {}, colors={}, alphas={}))
         shine = bag["open"] * (1 - min(1, max(0, (t - info["beats"]["Act"]) / 0.4)))
         if shine > 0.02:
             p = mul(at, place(0, 1.6, 0))[:3]

@@ -18,6 +18,7 @@ local RareArms = {}
 local C = Config.RareArms
 
 export type Deps = {
+	Ready: (player: any) -> boolean, -- já terminou a lição? (no meio dela, nada sai nem conta)
 	Save: (player: any, new: ArmRules.Save?) -> any?, -- a tabela Arms do save dele, ou nil (sem save que grave); com `new`, guarda essa no lugar
 	Random: () -> number, -- 0 a 1
 	Allow: (player: any) -> boolean, -- a taxa de pedidos
@@ -38,7 +39,7 @@ function RareArms.Make(deps: Deps)
 	local system = {}
 
 	function system.OnDelivered(player: any, m: any): ArmRules.News?
-		local raw = if ArmRules.Counts(m) then deps.Save(player) else nil
+		local raw = if ArmRules.Counts(m) and deps.Ready(player) then deps.Save(player) else nil
 		if not raw then
 			return nil
 		end
@@ -82,6 +83,9 @@ end
 ---------------------------------------------------------------------
 
 local system = RareArms.Make({
+	Ready = function(player)
+		return Registry.Tutorial.Step(player) > Config.Tutorial.Steps
+	end,
 	Save = function(player, new)
 		local profile = Registry.Data.Get(player)
 		if not profile or profile.CanSave ~= true or profile.Final == true then

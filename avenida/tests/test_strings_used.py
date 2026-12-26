@@ -325,6 +325,8 @@ def prefix_rules():
         "GUARD_": [str(n) for n in range(1, 6)],
         "GUARD_SAY_": [str(n) for n in range(1, 6)],
         # os ladrões rivais: o nome de cada um
+        "ARM_": re.findall(r'\{ Id = "(\w+)", Model = "Rara', _config_block("RareArms")),  # os visuais raros das armas (ArmRules)
+        "ARM_LOOK_": ["Raro", "Epico", "Lendario"],
         "RIVAL_": re.findall(r'\{ Id = "(\w+)", User = ', _config_block("Rivals")),
         # o cartão do ladrão: a zona (0 = a avenida inteira), "na loja tal" de cada uma das 12 portas, e o nome e o feito de cada desenho
         "MARK_ZONE_": [str(n) for n in range(0, config_number("Map", "ActiveZones") + 1)],
