@@ -238,7 +238,7 @@ def olho(q, m, label, cabeca, tree, x, y, w, alto, palpebra, iris, ang=34, fora=
     up = Vector((0, 1, 0))
     lado = up.cross(-d).normalized()
     alvo = (d + lado * math.sin(math.radians(olhar[0])) + up * math.sin(math.radians(olhar[1]))).normalized()
-    folga = min(h) * (1 - math.cos(math.radians(ang * menina / 2))) if aceso else 0.0  # a íris grande é um funil raso: sobe para o branco não furar por ela
+    folga = min(h) * (1 - math.cos(math.radians(ang * menina / 2))) if aceso or fino else 0.0  # a íris grande é um funil raso: sobe para o branco não furar por ela
     calota(q, cabeca, iris, c, h, alvo, ang * menina, 0.012 + folga, seg=fino or (10 if leve == 2 else 12), voltas_=1, material=aceso)
     calota(q, cabeca, TINTA, c, h, alvo, ang * menina * pupila, 0.02 + folga, seg=fino - 2 if fino else 8 if leve == 2 else 10, voltas_=1)
     for u, v, rr in brilho:
