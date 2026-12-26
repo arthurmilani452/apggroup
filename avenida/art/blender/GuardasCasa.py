@@ -1006,6 +1006,8 @@ def solda(dst, peca, membros):
     part, point, ref = peca.attach_to["part"], peca.attach_to["point"], peca.attach_to["size"]
     both = BOTH.get(peca.name)
     for lado in (part, part.replace("Right", "Left")) if both else (part,):
+        if lado not in membros:
+            continue
         at, size = membros[lado]
         kk = Vector(a / b for a, b in zip(size, ref))
         volta = lp.place((0, 0, 0), (0, 180, 0)) if lado != part and both == "Turn" else Matrix.Identity(4)
@@ -1021,11 +1023,13 @@ def solda(dst, peca, membros):
             dst.join(g["label"], g["color"], g["material"], mesh)
 
 
-def boneco(nome, pose=None, where=None, m=None):
-    """O boneco `nome` de GUARDAS, vestido, no Model m (ou num novo), na matriz `where`."""
+def boneco(nome, pose=None, where=None, m=None, so=None, cabeca=1.0):
+    """O boneco `nome` de GUARDAS, vestido, no Model m (ou num novo), na matriz `where`. Para as figurinhas: `so` são os membros que aparecem (e as peças
+    deles) e `cabeca` aumenta a cabeça."""
     g = GUARDAS[nome]
     m = m or Enfeite("Boneco" + nome, view=VIEW)
-    membros = esqueleto(g["Scale"], pose or {})
+    membros = esqueleto((*g["Scale"][:3], g["Scale"][3] * cabeca), pose or {})
+    membros = {p: v for p, v in membros.items() if so is None or p in so}
     if where is not None:
         membros = {p: (where @ at, size) for p, (at, size) in membros.items()}
     skin, shirt, pants = g["Skin"], g["Shirt"], g["Pants"]

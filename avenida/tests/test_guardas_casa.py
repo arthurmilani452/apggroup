@@ -1,6 +1,6 @@
 """Os cinco seguranças da casa do jogador (art/blender/GuardasCasa.py, contrato da seção 3): as 24 peças no models.json, com o ponto de encaixe igual ao do
 Config.GuardLook; a peça que serve nos dois lados; as cores e a pele de cada um; o tamanho bem diferente; a versão simples de cada peça para enquanto o
-modelo não foi enviado; e o boneco vestido, parado e andando, sem buraco, sem perna furando a saia nem a capa e sem nada debaixo do chão.
+modelo não foi enviado; as figurinhas; e o boneco vestido, parado e andando, sem buraco, sem perna furando a saia nem a capa e sem nada debaixo do chão.
 
 Quem veste de verdade é o GuardBody: tests/guardas_casa_spec.luau roda ele no Lune com as mesmas medidas."""
 import json
@@ -201,6 +201,28 @@ def test_five_different_sizes(look):
 def test_every_piece_has_a_simple_version(look):
     """Com o modelo em 0 o boneco continua reconhecível: o GuardBody tem a versão de bolas de cada peça."""
     assert set(MODELS) <= simple_versions()
+
+
+# ------------------------------------------------------------------------------------------------------------------------------- as figurinhas
+
+
+@pytest.mark.parametrize("level", range(1, 6))
+def test_portraits(level):
+    """seg_1 a seg_5 (art/icones_guardas.py), na ordem do nível: 512 x 512, fundo transparente, o busto inteiro no quadro, e o nome esperando a ID no
+    AssetIds."""
+    from PIL import Image
+
+    name = f"seg_{level}"
+    with Image.open(os.path.join(ICONS, name + ".png")) as im:
+        assert im.size == (512, 512) and im.mode == "RGBA"
+        alpha = im.getchannel("A")
+        assert all(alpha.getpixel(p) == 0 for p in ((0, 0), (511, 0), (0, 511), (511, 511)))
+        x0, y0, x1, y1 = alpha.getbbox()
+        assert x0 >= 4 and y0 >= 4 and x1 <= 508 and y1 <= 508 and max(x1 - x0, y1 - y0) >= 460 and min(x1 - x0, y1 - y0) >= 320, (x0, y0, x1, y1)
+    with open(ASSET_IDS, encoding="utf-8") as f:
+        assert re.search(rf'^\t{name} = "(rbxassetid://\d+)?",$', f.read(), re.M), f"{name} falta no AssetIds"
+    with open(os.path.join(HERE, "..", "art", "icones_guardas.py"), encoding="utf-8") as f:
+        assert f'"{name}": (busto("{list(CASA)[level - 1]}"' in f.read(), "a figurinha do nível é a do segurança do nível"
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- o boneco vestido
