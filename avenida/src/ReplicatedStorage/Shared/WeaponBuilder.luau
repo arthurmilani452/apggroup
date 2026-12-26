@@ -388,8 +388,12 @@ function WeaponBuilder.Weapon(id: string, look: string?): (Model, BasePart, Atta
 			end
 		end
 		handle.Transparency = 1
-		drawLook(model, rare.Parts)
-		try3D(look, model, rare.Length, CFrame.new(table.unpack(rare.Center)))
+		if not try3D(look, model, rare.Length, CFrame.new(table.unpack(rare.Center))) then
+			local shape = Instance.new("Model")
+			shape.Name = "Model3D" -- o mesmo nome do modelo: é ele que o WeaponFX copia quando a arma voa (o chinelo)
+			drawLook(shape, rare.Parts)
+			shape.Parent = model
+		end
 	elseif try3D(id, model, LENGTH[id] or 2, center) then
 		handle.Transparency = 1
 	end
