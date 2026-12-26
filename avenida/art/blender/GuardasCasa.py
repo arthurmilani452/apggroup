@@ -665,8 +665,8 @@ def manga_tonhao():
     m = Peca("MangaTonhao")
     q = Q(m)
     # a primeira volta dobra a barra para dentro: com o cotovelo dobrado, visto de baixo, a manga não fica vazada
-    manga = Casco([(-0.52, 0.43, 0.43, 0.43), (-0.62, 0.53, 0.53, 0.53), (-0.5, 0.57, 0.57, 0.57), (-0.1, 0.63, 0.65, 0.63), (0.3, 0.72, 0.72, 0.7), (0.56, 0.68, 0.66, 0.66), (0.76, 0.5, 0.48, 0.48), (0.86, 0.24, 0.24, 0.24)],
-                  lados=14, n=3.0)
+    manga = Casco([(-0.52, 0.43, 0.43, 0.43), (-0.62, 0.53, 0.53, 0.53), (-0.5, 0.57, 0.57, 0.57), (-0.1, 0.63, 0.65, 0.63), (0.3, 0.72, 0.72, 0.7),
+                   (0.56, 0.68, 0.66, 0.66), (0.76, 0.5, 0.48, 0.48), (0.86, 0.24, 0.24, 0.24)], lados=14, n=3.0)
     manga.desenha(q, "Terno", TERNO, tampa1=True)
     return finish(m)
 
