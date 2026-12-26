@@ -1485,7 +1485,7 @@ Config.UI = {
 	},
 	-- cartão da entrega: o número conta (Count), os prêmios pulam um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
 	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar
-	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Face = 66, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
+	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Face = 66, ArmH = 62, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: em cima ficam só os botões e um recado por vez;
@@ -1569,6 +1569,7 @@ Config.UI = {
 			DoorFirst = 0.9, DoorNext = 0.2, -- a porta de aço: na primeira vez da sessão bate e sobe; depois sobe direto
 			Drop = 0.3, Bars = 0.35, Stamp = 1.3, -- a arma cai no cartão; as barras correm; o carimbo fica
 			Spin = 0.7, -- a arma gira sozinha (radianos por segundo)
+			LookSize = 62, LookGap = 6, LookTop = 42, -- as bolinhas dos visuais raros, do lado da arma
 		},
 		TabTween = 0.25,
 	},
@@ -5720,6 +5721,29 @@ Config.Rivals = {
 		Heap = { -8.6, -0.7, 3.4, 20 },
 		Peek = { From = -0.4, To = -5.4, Walk = 1.15, Stand = 0.5, Back = 0.75 },
 	},
+}
+
+-- AS ARMAS RARAS (Shared/ArmRules, Game/RareArms; na tela, RareScene e a galeria do ferro-velho): só a cara da arma muda; a força é a de sempre. Cada uma sai na
+-- entrega dos malotes de UM lugar. Nunca se vendem por Robux nem em sorteio pago.
+--   Odds  por raridade: Chance = a de cada entrega; Sure = na n-ésima seguida sem ela, é certeza. A chance fica igual até Flat do caminho e dali sobe
+--   List  a ORDEM e os Ids não mudam depois de publicados (o save guarda o Id; a figurinha é a rara_<número>). Model = o do WeaponBuilder; Weapon = a arma que
+--         ela veste; Shop = de onde sai (o Id da loja)
+Config.RareArms = {
+	On = true,
+	Flat = 0.5,
+	Odds = { Raro = { Chance = 0.06, Sure = 15 }, Epico = { Chance = 0.03, Sure = 30 }, Lendario = { Chance = 0.015, Sure = 60 } },
+	List = {
+		{ Id = "Pastel", Model = "RaraPastel", Weapon = "Chinelo", Rarity = "Raro", Shop = "Pastelaria" },
+		{ Id = "Picole", Model = "RaraPicole", Weapon = "TacoMadeira", Rarity = "Raro", Shop = "Sorveteria" },
+		{ Id = "Brasa", Model = "RaraBrasa", Weapon = "Chinelo", Rarity = "Epico", Shop = "Posto" },
+		{ Id = "Cabra", Model = "RaraCabra", Weapon = "PeDeCabra", Rarity = "Lendario", Shop = "MuseuSol" },
+		{ Id = "Galaxia", Model = "RaraGalaxia", Weapon = "Estilingue", Rarity = "Epico", Shop = "Arcade" },
+		{ Id = "Cuco", Model = "RaraCuco", Weapon = "TacoAluminio", Rarity = "Epico", Shop = "Relojoaria" },
+		{ Id = "Arara", Model = "RaraArara", Weapon = "Pistola", Rarity = "Lendario", Shop = "Joalheria" },
+		{ Id = "Porco", Model = "RaraPorco", Weapon = "TacoAluminio", Rarity = "Lendario", Shop = "Cofrao" },
+	},
+	Rate = 4, -- pedidos ao remoto Arms por segundo por jogador
+	Event = "arma_rara", -- Analytics: saiu uma (valor: em quantas entregas; campo: arma)
 }
 
 return Config

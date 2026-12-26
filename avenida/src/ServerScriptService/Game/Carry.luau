@@ -781,6 +781,14 @@ local function deliver(player: Player, state: Carrier)
 				warn("[Carry] Malas.OnDelivered falhou:", got)
 			end
 		end
+		if Registry.RareArms then -- a arma rara daquele lugar: saiu, ou quanto falta
+			local kept, got = pcall(Registry.RareArms.OnDelivered, player, m)
+			if kept then
+				payload.arm = got
+			else
+				warn("[Carry] RareArms.OnDelivered falhou:", got)
+			end
+		end
 		if Registry.Tomorrow then -- a terceira entrega da vida dá a mala do amanhã, uma vez (depois da mala deste malote, que pega o lugar primeiro)
 			local kept, got = pcall(Registry.Tomorrow.OnDelivered, player)
 			if kept then

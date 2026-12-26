@@ -8,7 +8,7 @@
 	  • some com o malote nas costas, no esconderijo, na gambiarra, no museu e em cima da esteira; nas cenas, some com a tela inteira
 	  WeaponBar.Start(screenGui)
 	  WeaponBar.Struck(arma)        o golpe saiu (AttackInput)
-	  WeaponBar.OnChange(função)    chama com a arma da mão, agora e a cada troca (o botão de atacar do celular muda o desenho)
+	  WeaponBar.OnChange(função)    chama com a arma da mão e o visual raro dela (ou nil), agora e a cada troca (o botão de atacar do celular muda o desenho)
 	Quem precisa do lugar ou das teclas liga o atributo HandsBusy do jogador (a esteira, o museu, a gambiarra).
 	A ferramenta continua na mochila do Roblox: aqui só se pede ao Humanoid para pegar ou guardar. Quem dá e tira é o servidor.
 ]]
@@ -21,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArmRules = require(Shared:WaitForChild("ArmRules"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
@@ -55,7 +56,8 @@ local slots: { [string]: Slot } = {}
 local list: { string } = {} -- as armas da barra, em ordem
 local tools: { [string]: Tool } = {}
 local chosen = FIST
-local listeners: { (string) -> () } = {}
+local dressed: string? = nil -- o visual raro da que está na mão
+local listeners: { (string, string?) -> () } = {}
 local named = 0
 
 local function wear(id: string): boolean
@@ -201,6 +203,13 @@ local function place()
 	Hud.Dock("Weapons", if host.Visible then size else nil)
 end
 
+-- o visual raro da ferramenta (Game/RareArms), ou nil
+local function lookOf(id: string): string?
+	local tool = tools[id]
+	local look = if tool then tool:GetAttribute("Look") else nil
+	return if type(look) == "string" then look else nil
+end
+
 local function sayName(id: string)
 	local label = name
 	if not label then
@@ -208,7 +217,9 @@ local function sayName(id: string)
 	end
 	named += 1
 	local mine = named
-	label.Text, label.TextColor3 = UI.upper(Locale.T("WEAPON_" .. id)), Color3.fromHex(COLORS[id] or "#FF9A2E")
+	local look = ArmRules.Def(lookOf(id))
+	label.Text = UI.upper(Locale.T(if look then "ARM_" .. look.Id else "WEAPON_" .. id))
+	label.TextColor3 = if look then Color3.fromRGB(table.unpack(Config.Loot.Glow[look.Rarity])) else Color3.fromHex(COLORS[id] or "#FF9A2E")
 	label.Position = UDim2.fromOffset(Hud.Screen().W / 2, Hud.Ledge() - 2)
 	label.Visible = true
 	UI.popIn(label)
@@ -284,9 +295,13 @@ local function refresh()
 			slots[id] = slot
 		end
 	end
-	local swapped = hand ~= chosen
-	chosen = hand
+	local look = lookOf(hand)
+	local swapped = hand ~= chosen or look ~= dressed
+	chosen, dressed = hand, look
 	for id, slot in slots do
+		if slot.Icon:IsA("ImageLabel") then
+			slot.Icon.Image = ArmRules.Picture(AssetIds, lookOf(id), ShopView.WeaponIcons[id])
+		end
 		dress(id, slot, changed)
 	end
 	refreshAmmo()
@@ -299,7 +314,7 @@ local function refresh()
 			sayName(hand)
 		end
 		for _, listener in listeners do
-			listener(hand)
+			listener(hand, look)
 		end
 	end
 end
@@ -367,9 +382,9 @@ function WeaponBar.Struck(id: string)
 	end
 end
 
-function WeaponBar.OnChange(listener: (string) -> ())
+function WeaponBar.OnChange(listener: (string, string?) -> ())
 	table.insert(listeners, listener)
-	listener(chosen)
+	listener(chosen, dressed)
 end
 
 function WeaponBar.Start(gui: ScreenGui)

@@ -102,6 +102,7 @@ local function defaultData()
 		-- os presentes por tempo de jogo (GiftRules): o dia, o PlayTime que ele tinha quando o dia começou, um bit por presente pego e quantos já ganhou na vida
 		Gifts = { Day = 0, Base = 0, Got = 0, Count = 0 },
 		Looks = { Cookies = 0, Own = {}, On = "" }, -- os visuais raros do cachorro (LookRules): os biscoitos de ouro, os que já são dele e o que está usando
+		Arms = { Own = {}, On = {}, Miss = {} }, -- as armas raras (ArmRules): as que já são dele, a que cada arma está usando e as entregas seguidas sem ela
 	}
 end
 

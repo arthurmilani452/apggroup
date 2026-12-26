@@ -17,6 +17,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArmRules = require(Shared:WaitForChild("ArmRules"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
@@ -180,8 +181,8 @@ local function buildButton(gui: ScreenGui): TextButton
 	icon.ScaleType, icon.Rotation = Enum.ScaleType.Fit, -8
 	text.AnchorPoint, text.Position, text.Size, text.ZIndex = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, 5), UDim2.new(1, 8, 0, A.NameH), 4;
 	(text:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 3
-	WeaponBar.OnChange(function(weaponId)
-		icon.Image = AssetIds[ShopView.WeaponIcons[weaponId]] or ""
+	WeaponBar.OnChange(function(weaponId, look)
+		icon.Image = ArmRules.Picture(AssetIds, look, ShopView.WeaponIcons[weaponId])
 		UI.pulse(icon, 0.25)
 	end)
 	local function place()

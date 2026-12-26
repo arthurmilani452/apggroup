@@ -65,6 +65,7 @@ table.insert(SYSTEMS, "Cards") -- o cartão do ladrão: a marca de quem roubou p
 table.insert(SYSTEMS, "Gangs") -- as quadrilhas: depois do Ranking, que cria a pasta onde o painel da praça lê
 table.insert(SYSTEMS, "Tomorrow") -- o amanhã: a mala da terceira entrega (o Carry chama) e os dias de quem volta
 table.insert(SYSTEMS, "Gifts") -- os doze presentes por tempo de jogo de cada dia, que o pombo-correio traz
+table.insert(SYSTEMS, "RareArms") -- as armas raras: o Carry pergunta a ele a cada entrega, e o Combat, que cara tem cada arma
 table.insert(SYSTEMS, "Rivals") -- os ladrões rivais, com pouca gente no servidor: depois de todos com quem falam (as lojas, o malote, a invasão, os guardas da casa)
 table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
 for _, name in SYSTEMS do

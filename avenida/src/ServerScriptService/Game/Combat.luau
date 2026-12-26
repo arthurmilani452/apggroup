@@ -805,15 +805,16 @@ end
 -- Ferramentas na mochila
 ---------------------------------------------------------------------
 
-local function buildTool(id: string): Tool
+local function buildTool(id: string, look: any?): Tool
 	local def = Config.Weapons[id]
-	local model = WeaponBuilder.Weapon(id)
+	local model = WeaponBuilder.Weapon(id, if look then look.Model else nil)
 	local tool = Instance.new("Tool")
 	tool.Name = id
 	tool.RequiresHandle = true
 	tool.CanBeDropped = false
 	tool:SetAttribute("WeaponId", id) -- a tela traduz o nome/dica pelo WEAPON_<id>
 	tool:SetAttribute("Kind", def.Kind)
+	tool:SetAttribute("Look", if look then look.Id else nil) -- o visual raro (Game/RareArms); sem ele, a cara de sempre
 	for _, child in model:GetChildren() do
 		child.Parent = tool
 	end
@@ -821,7 +822,8 @@ local function buildTool(id: string): Tool
 	return tool
 end
 
--- Deixa na mochila uma ferramenta para cada arma comprada (menos o Soco), sem repetir, e tira as que não são mais dele.
+-- Deixa na mochila uma ferramenta para cada arma comprada (menos o Soco), sem repetir, e tira as que não são mais dele. A que trocou de visual é outra
+-- ferramenta: se estava na mão, a nova volta para a mão.
 function Combat.GiveWeapons(player: Player)
 	local data = dataOf(player)
 	local backpack = player:FindFirstChildOfClass("Backpack")
@@ -832,15 +834,23 @@ function Combat.GiveWeapons(player: Player)
 		local def = if type(id) == "string" then Config.Weapons[id] else nil
 		return def ~= nil and def.Enabled == true and id ~= "Soco" and type(data.Weapons[id]) == "number"
 	end
+	local function lookOf(id: string): any?
+		return if Registry.RareArms then Registry.RareArms.Worn(player, id) else nil
+	end
 	local have: { [string]: boolean } = {}
+	local held: string? = nil
 	for _, container in { backpack, player.Character } do
 		if container then
 			for _, child in container:GetChildren() do
 				if child:IsA("Tool") and child:GetAttribute("WeaponId") ~= nil then
 					local id = child:GetAttribute("WeaponId")
-					if owned(id) and not have[id] then
+					local look = lookOf(id)
+					if owned(id) and not have[id] and child:GetAttribute("Look") == (if look then look.Id else nil) then
 						have[id] = true
 					else
+						if container == player.Character then
+							held = id
+						end
 						child:Destroy()
 					end
 				end
@@ -849,11 +859,15 @@ function Combat.GiveWeapons(player: Player)
 	end
 	for id in Config.Weapons do
 		if owned(id) and not have[id] then
-			local tool = buildTool(id)
+			local tool = buildTool(id, lookOf(id))
 			if id == "Pistola" then
 				tool:SetAttribute("Ammo", magOf(player).ammo)
 			end
 			tool.Parent = backpack
+			local humanoid = if held == id and player.Character then player.Character:FindFirstChildOfClass("Humanoid") else nil
+			if humanoid then
+				humanoid:EquipTool(tool)
+			end
 		end
 	end
 end

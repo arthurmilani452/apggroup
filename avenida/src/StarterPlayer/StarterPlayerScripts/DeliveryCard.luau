@@ -6,6 +6,7 @@
 	                                                              trophy = o item que foi para a estante (Game/Trophies): a tábua embaixo do cartão
 	                                                              revenge = a vingança paga (Game/Revenge): a tábua com o extra e o próximo carimbo
 	                                                              rival = o ladrão rival de quem o saco foi tomado (Game/Rivals)
+	                                                              arm = a arma rara daquele lugar (Game/RareArms): saiu, ou quantas entregas faltam
 	  DeliveryCard.HoldForOrbit()                               - primeira entrega: o cartão espera a volta de câmera acabar
 	Uma entrega nova troca o cartão da anterior (nunca empilha). A espera pela câmera veio do lote do Codex, testada por ele no Studio.
 ]]
@@ -13,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArmRules = require(Shared:WaitForChild("ArmRules"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
@@ -128,9 +130,9 @@ local function addPrize(card: Instance, i: number, total: number, prize: Prize)
 end
 
 -- o item foi para a estante: a tábua pregada no pé do cartão, com o recado escrito à mão
-local function addPlank(card: GuiObject, news: any)
+local function addPlank(card: GuiObject, news: any, lift: number)
 	local plank = UI.create("Frame", {
-		Name = "Shelf", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -D.Pad - 2), Size = UDim2.new(1, -D.Pad * 2 - 16, 0, D.PlankH - 6), Rotation = -0.8, BackgroundColor3 = Color3.fromHex(if news.done then "#FFC53D" else "#E0A766"),
+		Name = "Shelf", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -D.Pad - 2 - lift), Size = UDim2.new(1, -D.Pad * 2 - 16, 0, D.PlankH - 6), Rotation = -0.8, BackgroundColor3 = Color3.fromHex(if news.done then "#FFC53D" else "#E0A766"),
 		Skin = false, ZIndex = 4, Parent = card,
 	}, { UI.corner(8), UI.border(C.Ink, 3) })
 	for i = 0, 1 do
@@ -187,11 +189,45 @@ local function addRevenge(card: GuiObject, back: any, lift: number, money: (numb
 	end)
 end
 
+-- a arma rara daquele lugar: saiu (o nome dela, na cor da raridade) ou o vulto dela e quanto falta para a certeza
+local function addArm(card: GuiObject, news: any, def: any)
+	local glow = Config.Loot.Glow[def.Rarity]
+	local color = Color3.fromRGB(glow[1], glow[2], glow[3])
+	local plate = UI.create("Frame", {
+		Name = "Arm", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -D.Pad - 2), Size = UDim2.new(1, -D.Pad * 2 - 16, 0, D.ArmH - 8), Rotation = 0.6, BackgroundColor3 = if news.Won then color else C.Ink, Skin = false,
+		ZIndex = 4, Parent = card,
+	}, { UI.corner(16), UI.border(C.Ink, 3) })
+	local picture = PanelKit.Sticker(plate, "Icon", if news.Won then "rara_" .. ArmRules.Number(def.Id) :: number else "rara_sombra", UDim2.new(0, 34, 0.5, -3), 74, 6, -8)
+	local dark = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 < 0.6
+	if news.Won then
+		text(plate, "Text", UDim2.fromOffset(76, 4), UDim2.new(1, -92, 1, -8), { Text = Locale.T("ARM_NEW") .. " " .. Locale.T("ARM_" .. def.Id), Font = UI.TitleFont, TextColor3 = if dark then C.White else C.Ink, ZIndex = 5 })
+	else
+		text(plate, "Text", UDim2.fromOffset(76, 8), UDim2.new(0.44, -76, 1, -16), { Text = Locale.T("ARM_CHANCE"), Font = UI.TitleFont, TextColor3 = color:Lerp(C.White, 0.35), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 })
+		local _, fill = Toy.Tube(plate, { Name = "Track", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.46, 0.5), Size = UDim2.new(0.37, 0, 0, 26), ZIndex = 5 }, color)
+		fill((news.Have - 1) / news.Need, color)
+		task.delay(D.Count, function()
+			if current == card then
+				fill(news.Have / news.Need, color, 0.4)
+			end
+		end)
+		text(plate, "Count", UDim2.new(0.85, 0, 0, 7), UDim2.new(0.15, -12, 1, -14), { Text = news.Have .. "/" .. news.Need, Font = UI.TitleFont, ZIndex = 5 })
+	end
+	if not UI.lessMotion() then
+		UI.pulse(picture, 0.2)
+	end
+end
+
 local function draw(host: GuiObject, order: number, data: any, money: (number) -> string)
 	local list = prizes(data.drops)
 	local amount = tonumber(data.amount) or 0
 	local news = if type(data.trophy) == "table" then data.trophy else nil
 	local back = if type(data.revenge) == "table" then data.revenge else nil
+	-- a arma rara: saiu, sempre se conta; quanto falta, só quando não há outra tábua no pé do cartão
+	local arm = if type(data.arm) == "table" then ArmRules.Def(data.arm.Id) else nil
+	if arm and not data.arm.Won and (news or back) then
+		arm = nil
+	end
+	local lift = (if news then D.PlankH else 0) + (if arm then D.ArmH else 0)
 	local card = UI.create("TextButton", {
 		Name = "Delivery",
 		LayoutOrder = order,
@@ -199,7 +235,7 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 		AutoButtonColor = false,
 		Selectable = false, -- no controle, não rouba a seleção de quem está jogando; some sozinho
 		Skin = false,
-		Size = UDim2.fromOffset(D.W, (if #list > 0 then D.HeadH + D.Tile + D.NameH + D.Pad else D.HeadH) + (if news then D.PlankH else 0) + (if back then D.RevengeH else 0)),
+		Size = UDim2.fromOffset(D.W, (if #list > 0 then D.HeadH + D.Tile + D.NameH + D.Pad else D.HeadH) + lift + (if back then D.RevengeH else 0)),
 		Parent = host,
 	})
 	Toy.Plate(card, C.Buy, 0.72)
@@ -264,11 +300,14 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 	for i, prize in list do
 		addPrize(card, i, #list, prize)
 	end
+	if arm then
+		addArm(card, data.arm, arm)
+	end
 	if news then
-		addPlank(card, news)
+		addPlank(card, news, if arm then D.ArmH else 0)
 	end
 	if back then
-		addRevenge(card, back, if news then D.PlankH else 0, money)
+		addRevenge(card, back, lift, money)
 	end
 	UI.popIn(card)
 	UI.popIn(shout)

@@ -42,6 +42,7 @@ Remotes.Rate = make("RemoteEvent", "Rate") -- jogador -> servidor: ("Seen") o ca
 Remotes.Jail = make("RemoteEvent", "Jail") -- a cadeia: jogador -> servidor ("Tap", número, hora, apertou) | ("Quit", número); servidor -> jogador ("In" | "Fix" | "Out" | "Rise", dados)
 Remotes.Mark = make("RemoteFunction", "Mark") -- jogador -> servidor: ("Style", desenho) -> (ok, reasonKey?) o desenho do cartão do ladrão
 Remotes.HomeGuards = make("RemoteFunction", "HomeGuards") -- jogador -> servidor: ("Pet") carinho no cachorro | ("Name", número do nome) | ("Look", visual raro) -> (ok, reasonKey?)
+Remotes.Arms = make("RemoteFunction", "Arms") -- jogador -> servidor: (arma, visual raro | "") -> (ok) veste um visual que já é dele
 Remotes.Gifts = make("RemoteFunction", "Gifts") -- jogador -> servidor: (número do presente) -> (ok, { items, k }?) os presentes por tempo de jogo
 -- jogador -> servidor: ("State" | "Create" | "Invite" | "Answer" | "Leave" | "Kick" | "NoInvite", ...) -> (ok, reasonKey?, args?, estado) a quadrilha
 Remotes.Gangs = make("RemoteFunction", "Gangs")

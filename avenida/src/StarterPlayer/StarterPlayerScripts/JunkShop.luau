@@ -9,6 +9,8 @@
 	  JunkShop.Update(snapshot)  - chamado a cada State: recalcula preços e botões
 	  JunkShop.Close()
 	Os textos e a comparação vêm do Shared/ShopView (testado no Lune); a compra só passa pelo PanelKit.Buy.
+	ARMAS RARAS (Shared/ArmRules): do lado da arma escolhida ficam os visuais dela em bolinhas. O que já é da pessoa, tocou, vestiu (de graça, Remotes.Arms); o que
+	falta aparece grande, com o lugar de onde sai e quantas entregas faltam para a certeza.
 	A lógica da porta, do arrasto e do fechamento veio do lote do Codex, testada por ele no Studio.
 	A cena de entrar e o gambá (JunkScene) se ligam por dois ganchos, e sem eles a loja é a de sempre:
 	  JunkShop.Entrance(abrir)   - apertaram E no balcão: passa a cena e chama abrir()
@@ -20,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArmRules = require(Shared:WaitForChild("ArmRules"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
@@ -210,6 +213,15 @@ local function inUse(): string
 	return if type(id) == "string" and Config.Weapons[id] then id else ShopView.Best(latest)
 end
 
+-- o visual raro que a peça grande mostra: o que ele foi olhar (Peek) ou o que a arma está usando; nil = a cara de sempre
+local function shownLook(s: any): any?
+	return if TABS[s.Tab].Kind == "Weapon" then s.Peek or ArmRules.Worn(latest.Arms, s.Id) else nil
+end
+
+local function tint(rarity: string): Color3
+	return Color3.fromRGB(table.unpack(Config.Loot.Glow[rarity]))
+end
+
 ---------------------------------------------------------------------
 -- A peça grande, à direita
 ---------------------------------------------------------------------
@@ -219,8 +231,11 @@ local function showItem(s: any)
 	end
 	local tab, id = TABS[s.Tab], s.Id
 	local item: GuiObject
+	local look = shownLook(s)
+	s.Title.Text = UI.upper(if look then T("ARM_" .. look.Id) else tab.Name(id))
+	s.Title.TextColor3 = if look then tint(look.Rarity) else C.Action
 	if tab.Kind == "Weapon" and id ~= "Soco" then
-		item = PanelKit.Stage(s.Stage, WeaponBuilder.Weapon(id), S.Spin)
+		item = PanelKit.Stage(s.Stage, WeaponBuilder.Weapon(id, if look then look.Model else nil), S.Spin)
 	else
 		item = UI.icon({ Name = "ItemIcon", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = s.Stage }, AssetIds[tab.Icons[id]], tab.Name(id))
 	end
@@ -251,8 +266,20 @@ end
 local function refreshBars(s: any, animate: boolean)
 	local tab, id = TABS[s.Tab], s.Id
 	local seconds = if animate then S.Bars else nil
-	local weapon = tab.Kind == "Weapon"
+	local peek = s.Peek
+	local weapon = tab.Kind == "Weapon" and not peek
 	s.Say.Visible = not weapon
+	if peek then -- o visual que falta: de onde sai e quanto já andou
+		local have, need = ArmRules.Clean(latest.Arms).Miss[peek.Id] or 0, Config.RareArms.Odds[peek.Rarity].Sure
+		local row = s.Rows[1]
+		row.Name.Text = UI.upper(T("ARM_TRIES"))
+		row.Value.Text, row.Value.TextColor3 = have .. "/" .. need, C.White
+		row.Mark.Visible = false
+		row.Fill(have / need, tint(peek.Rarity), seconds)
+		s.Rows[2].Frame.Visible, s.Rows[3].Frame.Visible = false, false
+		s.Say.Text = T("ARM_FROM", { shop = T("SHOP_" .. peek.Shop), n = need })
+		return
+	end
 	if weapon then
 		for i, r in ShopView.Compare(latest, inUse(), id) do
 			local row = s.Rows[i]
@@ -301,10 +328,27 @@ local function refreshCell(s: any, id: string)
 	end
 	cell.Note.Text, cell.Note.TextColor3 = note, color
 	cell.Icon.ImageColor3, cell.Icon.ImageTransparency = if missing then C.Ink else C.White, if missing then 0.5 else 0
+	if tab.Kind == "Weapon" then
+		local worn = ArmRules.Worn(latest.Arms, id)
+		cell.Icon.Image = ArmRules.Picture(AssetIds, if worn then worn.Id else nil, tab.Icons[id])
+	end
 	for i, one in cell.Stars do
 		one.Visible = i <= star
 	end
 	cell.Glow.Visible = id == s.Id
+end
+
+-- as bolinhas dos visuais da arma escolhida: a de sempre e as raras. A que ele usa tem o anel de ouro; a que falta fica na sombra
+local function refreshLooks(s: any)
+	local arms = ArmRules.Clean(latest.Arms)
+	for _, chip in s.Chips do
+		local def = chip.Def
+		local own = def == nil or arms.Own[def.Id] == true
+		local on = if def then arms.On[def.Weapon] == def.Id else arms.On[s.Id] == nil
+		chip.Ring.Color = if on then C.Action elseif s.Peek and s.Peek == def then C.White else C.Ink
+		chip.Icon.ImageColor3, chip.Icon.ImageTransparency = if own then C.White else C.Ink, if own then 0 else 0.35
+		chip.Lock.Visible = not own
+	end
 end
 
 local function refresh(animate: boolean)
@@ -327,6 +371,13 @@ local function refresh(animate: boolean)
 	end
 	refreshBars(s, animate)
 
+	refreshLooks(s)
+	if s.Peek then
+		PanelKit.Style(s.Buy, s.BuyText, "gray", UI.upper(T("SHOP_ONLY_HEIST")))
+		s.Left.Text, s.Left.TextColor3 = UI.upper(T("ARM_LOOK_" .. s.Peek.Rarity)), tint(s.Peek.Rarity)
+		s.CostParts.Visible = false
+		return
+	end
 	-- o botão é o preço; a linha de cima diz o que ele compra ou o que ainda falta
 	local view = ShopView.Button(snap, tab.Kind, id)
 	local args = table.clone(view.Args)
@@ -342,14 +393,79 @@ local function refresh(animate: boolean)
 	s.CostPartsText.Text = tostring(view.Parts)
 end
 
+-- tocou numa bolinha: o que é dele veste na hora; o que falta só aparece. Um pedido por vez
+local asking = false
+local function pickLook(s: any, def: any?, chip: any)
+	local weapon = s.Id
+	local arms = ArmRules.Clean(latest.Arms)
+	if def and not arms.Own[def.Id] then
+		s.Peek = def
+	elseif arms.On[weapon] == (if def then def.Id else nil) then
+		if not s.Peek then
+			return -- já está com ela, e olhando para ela
+		end
+		s.Peek = nil
+	elseif asking then
+		return
+	else
+		asking = true
+		local id = if def then def.Id else ""
+		local called, ok = pcall(function()
+			return (ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Arms", 10) :: any):InvokeServer(weapon, id)
+		end)
+		asking = false
+		if not called or ok ~= true then
+			PanelKit.Toast("BUY_ERROR", "bad")
+			UI.shake(chip.Button)
+			return
+		end
+		ArmRules.Wear(arms, weapon, id)
+		latest.Arms = arms -- o State confirma logo depois
+		if state ~= s or s.Id ~= weapon then
+			return -- fechou ou foi olhar outra com o pedido no ar
+		end
+		s.Peek = nil
+	end
+	showItem(s)
+	refresh(true)
+	UI.popIn(chip.Icon)
+end
+
+local function buildLooks(s: any, id: string)
+	for _, chip in s.Chips do
+		chip.Button:Destroy()
+	end
+	s.Chips = {}
+	local list = if TABS[s.Tab].Kind == "Weapon" and Config.RareArms.On then ArmRules.Of(id) else {}
+	for i = 0, if #list > 0 then #list else -1 do
+		local def = list[i]
+		local chip: any = { Def = def }
+		local button, caption = UI.bare({
+			Name = "Look" .. i, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, S.LookTop + i * (S.LookSize + S.LookGap)), Size = UDim2.fromOffset(S.LookSize, S.LookSize),
+			Radius = S.LookSize // 2, ZIndex = 8, Parent = s.Card,
+		}, "", function()
+			pickLook(s, def, chip)
+		end)
+		button:SetAttribute("PressSound", "UiEquip")
+		caption:Destroy()
+		local ring = UI.border(C.Ink, 4)
+		UI.create("Frame", { Name = "Plate", Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundColor3 = if def then tint(def.Rarity) else C.Paper, Skin = false, ZIndex = 8, Parent = button }, { UI.corner(S.LookSize), ring })
+		chip.Button, chip.Ring = button, ring
+		chip.Icon = PanelKit.Sticker(button, "Icon", TABS[s.Tab].Icons[id], UDim2.fromScale(0.5, 0.5), S.LookSize - 8, 9, -6)
+		chip.Icon.Image = ArmRules.Picture(AssetIds, if def then def.Id else nil, TABS[s.Tab].Icons[id])
+		chip.Lock = PanelKit.Sticker(button, "Lock", "kit_i_cadeado", UDim2.new(1, -9, 1, -9), 26, 10)
+		s.Chips[i + 1] = chip
+	end
+end
+
 local function choose(s: any, id: string)
 	if s.Id == id then
 		return
 	end
-	s.Id = id
+	s.Id, s.Peek = id, nil
 	s.Stamp.Visible = false
-	s.Title.Text = UI.upper(TABS[s.Tab].Name(id))
 	s.Buy.NextSelectionLeft = s.Entries[id].Button
+	buildLooks(s, id)
 	showItem(s)
 	refresh(true)
 	tell("Pick", s, id)
@@ -477,6 +593,10 @@ local function buildCard(s: any, host: Instance)
 		Name = "Primary", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, -8, 0, S.BuyH), BackgroundColor3 = C.Off, ZIndex = 6, Parent = card,
 	}, "", function()
 		local id, tab = s.Id, TABS[s.Tab]
+		if s.Peek then
+			UI.shake(buy) -- não se vende: só roubando naquele lugar
+			return
+		end
 		local view = ShopView.Button(latest, tab.Kind, id)
 		local star = if tab.Kind == "Weapon" then (latest.Weapons[id] or 0) + 1 else 1
 		local bought = PanelKit.Buy(buy, view.Kind, id, latest)
@@ -588,6 +708,10 @@ end
 function JunkShop.Update(snapshot: any)
 	latest = snapshot
 	if state then
+		if state.Peek and ArmRules.Clean(latest.Arms).Own[state.Peek.Id] then
+			state.Peek = nil
+			showItem(state)
+		end
 		refresh(false)
 	end
 end
@@ -598,7 +722,7 @@ function JunkShop.Open(snapshot: any)
 	end
 	latest = snapshot
 
-	local s: any = { Entries = {}, Tabs = {}, Intro = true }
+	local s: any = { Entries = {}, Tabs = {}, Chips = {}, Intro = true }
 	local shell = PanelKit.Shell({
 		Name = "JunkShop",
 		Width = S.W,
