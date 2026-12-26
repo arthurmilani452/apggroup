@@ -33,30 +33,6 @@ CONTINENCIA = {"AsaD": [("Y", 45), ("X", 18), ("Z", 19)], "PontaD": [("X", 26), 
 PANO = (C("E03A35"), C("FFF1DC"))  # o pano aberto da marmita, menor só na figura: a comida é que tem de aparecer
 
 
-def liso(build, view):
-    """O base.item_da_fuga com as beiradas soltas presas no lugar: uma tábua ou um quadrado do pano não se afasta do vizinho quando arredonda."""
-    make = base.item_da_fuga(build, view)
-
-    def pronto():
-        m = make()
-        smooth = m.realize
-
-        def realize():
-            objects = smooth()
-            for o in objects:
-                bm = bmesh.new()
-                bm.from_mesh(o.data)
-                solta = [v.is_boundary for v in bm.verts]
-                bm.free()
-                pin = o.data.attributes.new("crease_vert", "FLOAT", "POINT")
-                for i, livre in enumerate(solta):
-                    pin.data[i].value = 1.0 if livre else 0.0
-            return objects
-        m.realize = realize
-        return m
-    return pronto
-
-
 def mexe(m, giros):
     for g in m.groups.values():
         if g["label"] in giros:
@@ -130,10 +106,10 @@ def desenha(nome, view=None):
     path = os.path.join(base.OUT, nome + ".png")
     if nome in OUTRAS:
         build, olho = OUTRAS[nome]
-        base.render(liso(build, view or olho)(), path)
+        base.render(base.liso(build, view or olho)(), path)
         return
     n, aberta = int(nome.split("_")[1]), nome.endswith("_aberto")
-    base.render(liso(embalagem(PACKS[n - 1], aberta), view or (OPEN if aberta else CLOSED).get(n, VIEW))(), path, EDGE, RIM)
+    base.render(base.liso(embalagem(PACKS[n - 1], aberta), view or (OPEN if aberta else CLOSED).get(n, VIEW))(), path, EDGE, RIM)
     em_pe(path)
 
 

@@ -336,6 +336,30 @@ def item_da_fuga(build, view):
     return make
 
 
+def liso(build, view):
+    """O item_da_fuga com as beiradas soltas presas no lugar: uma tábua ou um quadrado do pano não se afasta do vizinho quando arredonda."""
+    make = item_da_fuga(build, view)
+
+    def pronto():
+        m = make()
+        smooth = m.realize
+
+        def realize():
+            objects = smooth()
+            for o in objects:
+                bm = bmesh.new()
+                bm.from_mesh(o.data)
+                solta = [v.is_boundary for v in bm.verts]
+                bm.free()
+                pin = o.data.attributes.new("crease_vert", "FLOAT", "POINT")
+                for i, livre in enumerate(solta):
+                    pin.data[i].value = 1.0 if livre else 0.0
+            return objects
+        m.realize = realize
+        return m
+    return pronto
+
+
 def junta(m, part, base, hands=None):
     """Põe outro modelo (sem a Pivot) dentro deste, na matriz `base`."""
     for key, group in part.groups.items():
