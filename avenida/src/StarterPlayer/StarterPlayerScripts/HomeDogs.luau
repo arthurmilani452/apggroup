@@ -53,7 +53,7 @@ local LOOKS = {
 
 type Spot = { T: number, At: Vector3, Yaw: number }
 type Show = { T0: number, Rig: MalaModel.Rig?, Frame: CFrame, Said: number, Mine: boolean }
-type Turn = { T0: number, To: number, New: MalaModel.Rig, Biscuit: MalaModel.Rig?, Light: MalaModel.Drawer, Frame: CFrame, Said: number }
+type Turn = { T0: number, To: number, New: MalaModel.Rig, Biscuit: MalaModel.Rig?, Light: MalaModel.Drawer, Frame: CFrame, Was: DogMoves.Pose, Said: number }
 type Dog = { -- Level: o desenho dele (o número no DogLook): o do nível ou o do visual raro
 	Body: Model, Level: number, Rig: MalaModel.Rig, Folder: Model, Head: BasePart, Born: number,
 	Path: { Spot }, At: Vector3, Yaw: number, Speed: number, Phase: number,
@@ -440,6 +440,8 @@ local TURNS: { { any } } = { -- { segundo, som, volume }
 	{ DogChange.Beats.Pose, "DogBark", 1 },
 }
 
+local WAKE = 0.3 -- do jeito em que ele estava até o começo da cena (s)
+
 local function calm(dog: Dog): boolean
 	return dog.State == "home" or dog.State == "sleep"
 end
@@ -467,7 +469,7 @@ local function turnInto(dog: Dog, look: number): boolean
 	end
 	local frame = frameOf(dog)
 	local from = dog.Level
-	local turn: Turn = { T0 = os.clock(), To = look, New = new, Biscuit = MalaModel.New("BiscoitoOuro", dog.Folder, LOOKS), Light = MalaModel.Drawer(dog.Folder, frame), Frame = frame, Said = 0 }
+	local turn: Turn = { T0 = os.clock(), To = look, New = new, Biscuit = MalaModel.New("BiscoitoOuro", dog.Folder, LOOKS), Light = MalaModel.Drawer(dog.Folder, frame), Frame = frame, Was = dog.Pose, Said = 0 }
 	dog.Turn = turn
 	if ownerOf(dog.Body) == player and SceneKit.Calm() then
 		Cutscenes.Film(function(): (CFrame?, number?)
@@ -518,6 +520,9 @@ local function transform(dog: Dog, clock: number): boolean
 		else
 			MalaModel.Put(rig, AWAY)
 		end
+	end
+	if row.Old and t < WAKE then -- estava dormindo, ou no meio de um jeito dele: levanta a cabeça
+		row.Old.Pose = DogMoves.Mix(turn.Was, row.Old.Pose, ramp(t, 0, WAKE))
 	end
 	put(dog.Rig, dog.Level, row.Old)
 	put(turn.New, turn.To, row.New)

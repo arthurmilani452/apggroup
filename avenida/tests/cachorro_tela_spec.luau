@@ -234,6 +234,31 @@ return function(t)
 		t.check(w.find("CaoSalsicha") ~= nil and w.find("Cao" .. label) == nil and #w.films == 1, label .. ": de volta ao de sempre, sem cena")
 		clean(w, label)
 	end
+	-- o biscoito chega com ele dormindo, ou no meio de um jeito dele: a cabeça levanta, não pula
+	for level = 1, #D.Levels do
+		local kind, look = DogLook.Rigs[level].Kind, #D.Levels + level
+		for _, wait in { 1, 3.3, D.Sleep + 2 } do
+			w = new({ level = level, me = "dono" })
+			w.run(wait)
+			local last, far, turned = nil, 0, 0
+			local function watch()
+				local dog = w.find("Cao" .. kind)
+				if dog and dog.at.Position.Y < 1000 then
+					local head = dog.at * dog.moves.Cabeca
+					if last then
+						far = math.max(far, (head.Position - last.Position).Magnitude)
+						turned = math.max(turned, math.deg(select(2, (last:Inverse() * head):ToAxisAngle())))
+					end
+					last = head
+				end
+			end
+			watch()
+			w.dress(look)
+			w.run(0.5, watch)
+			t.check(far < 0.3 and turned < 16, `{kind}, depois de {wait} s em casa: a cabeça pulou {far} studs e {turned} graus num quadro`)
+			clean(w, kind)
+		end
+	end
 	-- com os gráficos leves, menos faíscas: faltam sempre as mesmas (Extra), para nada piscar
 	for look = #D.Levels + 1, #DogLook.Rigs do
 		local label, total = DogLook.Rigs[look].Kind, {}
