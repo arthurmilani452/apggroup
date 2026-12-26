@@ -175,7 +175,7 @@ def make(data, n, times, opts, folder):
         puffs.add(beats["Thud"], p, answer["puffs"]["Thud"], [b - c for b, c in zip(q, p)])
     puffs.add(beats["Burst"], mul(at, place(*answer["mouths"][n - 1]))[:3], answer["puffs"]["Burst"], [0, 1, 0])
     puffs.add(beats["Catch"], mul(at, place(0, 3.1, -5.3))[:3], answer["puffs"]["Shine"])
-    puffs.add(length, mul(at, place(0, 0.8, 0))[:3], answer["puffs"]["Burst"], [0, 1, 0])  # no fim a embalagem some numa nuvem
+    puffs.add(length - 0.14, mul(at, place(0, 0.8, 0))[:3], answer["puffs"]["Burst"], [0, 1, 0])  # no fim a embalagem encolhe dentro de uma nuvem
     frames = [frame(at, row, pose, puffs, t) for t, row, pose in zip(times, rows, poses)]
     files = guardas.shoot(data, frames, [""] * len(times), folder, opts, at)
     for path, row in zip(files, rows):

@@ -43,6 +43,7 @@ local GiftScene = {}
 local BLEND, BACK = 0.3, 0.5 -- a câmera vai para a cena e volta (s)
 local TURN = 0.25 -- a pessoa se vira para o pacote (s)
 local STEP = 1 / 12 -- o quadro engasgado não pula um pedaço da cena: ela anda no máximo isto por quadro (s)
+local GONE = 0.14 -- a nuvem do fim sai este tanto antes de acabar: a embalagem encolhe dentro dela (s)
 local LATE = 3 -- o vigia solta tudo este tempo depois da hora de acabar (s)
 local STRAY = 3.5 -- empurraram a pessoa mais longe que isto: a cena acaba (studs)
 local TURNS = { 0, 30, -30, 60, -60, 95, -95, 135, -135, 180 } -- para que lado procura chão livre, a partir de onde ela olha (graus)
@@ -398,6 +399,10 @@ local function act(s: Stage, clip: string)
 	s.Stop = BodyAnim.Play(s.Character, clip)
 end
 
+local function cloud(s: Stage)
+	FX.Puff(s.Frame * CFrame.new(0, 0.8, 0) * UP, GiftActs.Puffs.Burst)
+end
+
 local function score(s: Stage): { any }
 	local B, look = GiftActs.Beats(s.N), s.Look
 	local top, mouth, back = Vector3.new(0, look.Top + 1, 0), v3(look.Mouth), Vector3.new(0, 7, 9)
@@ -435,6 +440,7 @@ local function score(s: Stage): { any }
 			FX.Puff(s.Frame * CFrame.new(GiftActs.Hand), GiftActs.Puffs.Shine)
 			act(s, "CheerPunch")
 		end },
+		{ GiftActs.Length(s.N) - GONE, function() cloud(s) end }, -- é sempre a última
 	}
 	if s.Pass then
 		table.insert(list, { B.Pass + 0.1, sound("GiftAsas", back, 0.35, 1.15) }) -- e passa torto lá atrás
@@ -513,8 +519,8 @@ local function close(s: Stage)
 		local link = s.Humanoid:GetPropertyChangedSignal("MoveDirection"):Once(stop)
 		task.delay(1, link.Disconnect, link)
 	end
-	if s.T > 0.5 then
-		FX.Puff(s.Frame * CFrame.new(0, 0.8, 0) * UP, GiftActs.Puffs.Burst) -- a embalagem some numa nuvem
+	if s.T > 0.5 and s.Next <= #s.Score then -- cortada: a embalagem some na nuvem agora
+		cloud(s)
 	end
 	s.Folder:Destroy()
 	local done = s.Done
