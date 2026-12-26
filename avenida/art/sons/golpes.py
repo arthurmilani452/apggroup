@@ -12,7 +12,8 @@ art/sons/golpes/<nome>.ogg.
 
 Baixos de propósito (o dono reclamou de som alto): no máximo -24 LUFS e pico de -6 dBTP, contra -18 LUFS dos efeitos do roubo. Cada
 material tem o seu timbre: carne é grave e abafada, borracha estala, madeira faz "toc" seco, ferro soa torto e pesado, alumínio canta
-fino, espuma faz "pop". Quem monta estes sons só mede; quem ouve e aprova é o dono.
+fino, espuma faz "pop". A transformação do cachorro da casa (fera_*) é um acontecimento, então vai até -18 (LOUD). Quem monta estes
+sons só mede; quem ouve e aprova é o dono.
 """
 import os
 import re
@@ -30,6 +31,7 @@ SHARED = os.path.join(HERE, "..", "..", "src", "ReplicatedStorage", "Shared")
 RATE = make.RATE
 TARGET = -24.0  # LUFS
 CEILING = -6.0  # dBTP: um estalo curto e alto assusta mesmo com o volume médio baixo
+LOUD = {"fera_croc": -20.5, "fera_sobe": -18.0, "fera_nasce": -20.0}  # LUFS dos que podem um pouco mais
 
 
 def sweep(start, end, seconds, decay, curve=1.0):
@@ -389,6 +391,73 @@ def maos():
     return mix(0.66, *rubs, (0.5, 0.9, mix(0.12, (0, 1.0, thump(0.08, 700, 2600, 116, 62)), (0, 0.5, soft(sweep(300, 190, 0.06, 40), 0.002, 0.01)))))
 
 
+# o visual raro do cachorro (Shared/DogChange; as horas são as de lá): a mordida no biscoito de ouro, o giro e o clarão -------
+
+def crumble(seconds, grains, seed, low, high):
+    """Biscoito quebrando: muitos estalinhos secos, juntos no começo e cada vez mais raros, cada um na sua altura."""
+    rng = np.random.default_rng(seed)
+    layers = []
+    for i in range(grains):
+        at, note = 0.85 * seconds * rng.random() ** 2.2, rng.uniform(low, high)
+        layers.append((at, (0.4 + 0.6 * rng.random()) * np.exp(-2.5 * at / seconds), thump(0.022, note * 0.6, note * 1.7, seed + i, 230)))
+    return mix(seconds, *layers)
+
+
+def full(x, drive):
+    """Mais cheio sem pico mais alto: o que é forte encosta no teto (como uma fita saturada), o que é fraco aparece."""
+    return np.tanh(drive * x / np.max(np.abs(x)))
+
+
+def string(note, seconds, decay=3.2):
+    """Uma corda de cavaquinho: os harmônicos de quem é beliscado perto da ponta; os de cima somem primeiro."""
+    t = clock(seconds)
+    return soft(sum(np.sin(np.pi * k * 0.17) / k ** 0.75 * np.sin(2 * np.pi * note * k * (1 + 0.00012 * k * k) * t) * np.exp(-decay * (1 + 0.42 * k) * t) for k in range(1, 11)), 0.0015, 0.05)
+
+
+def strum(notes, seconds, gap=0.013, decay=3.2):
+    """A palheta passa nas cordas, da mais grave para a mais aguda."""
+    return mix(seconds, *[(i * gap, 1.0 - 0.06 * i, string(n, seconds - i * gap, decay)) for i, n in enumerate(notes)])
+
+
+def fera_croc():
+    # "CROC!": os dentes no biscoito inteiro; 0,57 s depois ele joga para dentro e mastiga depressa, de boca fechada; e engole ("glup")
+    bone = body([(540, 1, 40), (1210, 0.6, 60), (2180, 0.3, 80)], 0.14)
+    bite = mix(0.3, (0, 1.0, full(crumble(0.27, 44, 300, 900, 4200), 3)), (0, 0.5, bone), (0, 0.7, soft(sweep(180, 82, 0.13, 20), 0.002, 0.03)))
+
+    def chew(k):
+        return full(mix(0.115, (0, 1.0, full(crumble(0.11, 18, 340 + 20 * k, 480, 2100), 3)), (0, 0.5, soft(sweep(165, 98, 0.07, 32), 0.002, 0.02))), 2.4)
+    gulp = mix(0.2, (0, 0.8, soft(sweep(330, 128, 0.085, 5, 0.7), 0.004, 0.02)), (0.07, 1.0, soft(sweep(150, 460, 0.075, 9, 1.3), 0.012, 0.02)))
+    layers = [(0, 1.0, full(bite, 3.2)), *[(0.57 + 0.115 * k, 0.55 - 0.05 * k, chew(k)) for k in range(4)], (0.985, 0.42, gulp)]
+    return soft(full(mix(1.22, *layers), 1.3), 0.0005, 0.02)
+
+
+def fera_sobe():
+    # o giro que acelera: uma cuíca, "u-í, uí, uí, uiuiuí", com um "uí" e um "vup" a cada meia volta dele (as 4,25 voltas em u ** 2,4 do DogChange)
+    seconds = 1.05
+    t = clock(seconds)
+    u = t / seconds
+    half = 8.5 * u ** 2.4  # meias voltas
+    beat = 0.5 - 0.5 * np.cos(2 * np.pi * half)
+    note = 196 * 2 ** (1.45 * u) * 2 ** (0.62 * beat)
+    phase = 2 * np.pi * np.cumsum(note) / RATE
+    skin = np.sin(phase) + 0.42 * np.sin(2 * phase + 0.6) + 0.3 * np.sin(3 * phase + 1.1) + 0.16 * np.sin(4 * phase) + 0.1 * np.sin(5 * phase + 0.4)
+    squeak = skin * (0.3 + 0.7 * beat ** 0.8) * (0.5 + 0.5 * u)
+    bands = [(260, 900), (500, 1700), (900, 3000), (1500, 4800)]
+    air = sum(noise(seconds, low, high, 360 + k) * np.clip(1 - np.abs(u * 2.4 - k * 0.8) / 1.1, 0, 1) for k, (low, high) in enumerate(bands))
+    return mix(seconds + 0.01, (0, 0.8, soft(squeak, 0.03, 0.03)), (0, 0.55, soft(air * beat ** 1.5 * (0.35 + 0.65 * u), 0.03, 0.03)))
+
+
+def fera_nasce():
+    # o clarão ("fuá", macio) e o acorde: um cavaquinho em sol maior, as platinelas de um pandeiro e quatro brilhinhos que sobem
+    boom = soft(sweep(168, 52, 0.42, 8), 0.004, 0.1)
+    light = soft(noise(0.7, 900, 6000, 380) * np.exp(-8.5 * clock(0.7)), 0.008, 0.2)
+    t = clock(0.75)
+    jingle = soft(noise(0.75, 5200, 11000, 381) * (0.35 + 0.65 * np.sin(2 * np.pi * 13 * t) ** 2) * np.exp(-5.2 * t), 0.004, 0.2)
+    shine = [(0.2 + 0.075 * k, 0.2 - 0.02 * k, pluck(n, 0.7, 7.5, 0.06)) for k, n in enumerate([1567.98, 1975.53, 2349.32, 3135.96])]
+    chord = strum([391.995, 493.883, 587.33, 783.991, 987.767], 1.6)
+    return soft(full(mix(1.65, (0, 0.6, boom), (0, 0.4, light), (0.01, 0.62, chord), (0.05, 0.2, jingle), *shine), 1.9), 0.0005, 0.05)
+
+
 SOUNDS = {
     "soco": soco, "chinelo": chinelo, "taco_madeira": taco_madeira, "pe_de_cabra": pe_de_cabra, "estilingue": estilingue,
     "taco_aluminio": taco_aluminio, "pistola": pistola, "seguranca": seguranca, "arremesso": arremesso, "tiro": tiro, "tonto": tonto,
@@ -397,7 +466,7 @@ SOUNDS = {
     "vidro_trinca": vidro_trinca, "vidro_estouro": vidro_estouro, "vidro_corte": vidro_corte, "vidro_solta": vidro_solta,
     "letra": letra, "voo": voo,
     "latido": latido, "rosnado": rosnado, "mordida": mordida, "choro": choro, "ofegante": ofegante, "caixa_cai": caixa_cai, "caixa_bate": caixa_bate,
-    "caixa_abre": caixa_abre, "apito_voo": apito_voo, "maos": maos,
+    "caixa_abre": caixa_abre, "apito_voo": apito_voo, "maos": maos, "fera_croc": fera_croc, "fera_sobe": fera_sobe, "fera_nasce": fera_nasce,
 }
 # arquivo -> chave do Config.Sounds
 KEYS = {
@@ -408,7 +477,7 @@ KEYS = {
     "vidro_trinca": "Glass_Crack", "vidro_estouro": "Glass_Break", "vidro_corte": "Glass_Cut", "vidro_solta": "Glass_Pop",
     "letra": "Letter", "voo": "Flight",
     "latido": "DogBark", "rosnado": "DogGrowl", "mordida": "DogBite", "choro": "DogWhine", "ofegante": "DogPant", "caixa_cai": "DogBox",
-    "caixa_bate": "DogKnock", "caixa_abre": "DogOpen", "apito_voo": "TossFly", "maos": "TossDust",
+    "caixa_bate": "DogKnock", "caixa_abre": "DogOpen", "apito_voo": "TossFly", "maos": "TossDust", "fera_croc": "FeraCroc", "fera_sobe": "FeraSobe", "fera_nasce": "FeraNasce",
 }
 
 
@@ -447,13 +516,17 @@ def main(args):
     for name in args or SOUNDS:
         x = SOUNDS[name]()[:, None].astype(np.float32)
         x = make.pad_to(x, make.MIN_EFFECT)  # o volume só se mede a partir de 0,4 s: silêncio no fim
-        x = x * 10 ** (make.gain_for(make.measure(x), TARGET, CEILING) / 20)
+        target = LOUD.get(name, TARGET)
+        x = x * 10 ** (make.gain_for(make.measure(x), target, CEILING) / 20)
         path = os.path.join(folder, name + ".ogg")
         make.encode(x, path)
         after = make.measure(make.decode(path))
-        if after["I"] > TARGET + 0.8:  # som muito curto: a medida muda com o silêncio do fim, então abaixa e grava de novo
-            x = x * 10 ** ((TARGET - after["I"]) / 20)
+        if after["I"] > target + 0.8:  # som muito curto: a medida muda com o silêncio do fim, então abaixa e grava de novo
+            x = x * 10 ** ((target - after["I"]) / 20)
             make.encode(x, path)
+            after = make.measure(make.decode(path))
+        if name in LOUD and after["TP"] > CEILING:  # o Vorbis subiu o pico: abaixa o que passou
+            make.encode(x * 10 ** ((CEILING - after["TP"]) / 20), path)
             after = make.measure(make.decode(path))
         print(f"{name}.ogg: {len(x) / RATE:.2f} s, {after['I']:.1f} LUFS, pico {after['TP']:.1f} dBTP")
 
