@@ -4332,18 +4332,18 @@ Config.Home.Inside = {
 	Swing = { 6, 0.35 }, -- o que balança (Balanca_): graus e voltas por segundo
 	Blink = { 0.9, 0.28 }, -- o que pisca (Pisca_): de quanto em quanto tempo e quanto fica apagado (s)
 	Lamps = 10, LowLamps = 3, -- no máximo tantas luzes do cenário acesas ao mesmo tempo (a entrada, a máquina e as oito do HomeLayout.Lights)
-	Door = { At = { 0, 9.5, 2.5 }, Range = 26, Brightness = 1.1 }, -- a luz da entrada: quem chega não fica só uma sombra de costas
-	Machine = { Out = 6, Up = 9, Range = 22, Brightness = 1.5, Color = { 255, 240, 214 } }, -- a do canto da máquina de dinheiro (HomeLayout.Machine), na frente dela
+	Door = { At = { 0, 9.5, 2.5 }, Range = 26, Brightness = 0.75 }, -- a luz da entrada: quem chega não fica só uma sombra de costas
+	Machine = { Out = 6, Up = 9, Range = 22, Brightness = 0.95, Color = { 255, 240, 214 } }, -- a do canto da máquina de dinheiro (HomeLayout.Machine), na frente dela
 	Borrow = 15, -- o salão que outra cena pediu (HomeInside.Show) e ninguém devolveu sai sozinho depois de tanto (s)
 	Piles = { Steps = { 0.0001, 0.25, 0.55, 0.85 }, Sets = { { 1, 1, 0, 0 }, { 2, 2, 1, 1 }, { 3, 3, 2, 2 }, { 3, 3, 3, 3 } }, Hop = { Time = 0.42, High = 0.7, Squash = 0.22 } },
 	Hero = {
 		Turn = 24, Fit = { 2.5, 2.7, 2.5 }, Middle = 1.18, Lift = 0.35, Bob = 0.12, Plate = 30, Far = 34, Glass = 0.82,
-		Light = { Out = 1.5, Up = 5, Range = 11, Brightness = 1.1, Color = { 255, 226, 168 } },
+		Light = { Out = 1.5, Up = 5, Range = 11, Brightness = 0.65, Color = { 255, 226, 168 } },
 	}, -- o troféu na redoma: graus por segundo, a caixa em que cabe, e a luzinha de cada um
 	Shade = { 38, 44, 74 }, -- a sombra do pedestal vazio
 	-- invadindo é sempre de madrugada, em qualquer casa: as luzes caem para tanto (Dim) e sobram a lanterna, a lua e o vermelho do alarme
 	-- Night: o céu pintado do cenário vai para entre Low e High (Keep = o que sobra da cor dele), e o neon da casa cai para Glow
-	Raid = { Night = { Low = { 10, 12, 34 }, High = { 150, 164, 214 }, Curve = 1.5, Keep = 0.15, Glow = 0.4 }, Clock = 1.2, Dim = 0.3, Brightness = 0.9, Ambient = { 66, 70, 116 }, Outdoor = { 80, 86, 144 }, Shift = { 96, 112, 210 }, Tint = { 220, 226, 255 },
+	Raid = { Night = { Low = { 10, 12, 34 }, High = { 150, 164, 214 }, Curve = 1.5, Keep = 0.15, Glow = 0.55 }, Clock = 1.2, Dim = 0.3, Brightness = 0.9, Ambient = { 66, 70, 116 }, Outdoor = { 80, 86, 144 }, Shift = { 96, 112, 210 }, Tint = { 220, 226, 255 },
 		Air = { Density = 0.3, Haze = 1, Glare = 0, Offset = 0, Color = { 60, 68, 128 }, Decay = { 24, 26, 60 } } },
 	Zoom = 26, -- lá dentro a câmera não passa de tantos studs
 	Near = 26, -- a até tantos studs da porta de casa o salão já vai sendo montado
@@ -4353,30 +4353,31 @@ Config.Home.Inside = {
 	Edge = { 46, 38, 58 }, -- a moldura do corte: com a câmera atrás da porta, o que cerca o salão (senão aparecia a rua lá embaixo)
 }
 -- O MUNDO DE CADA CASA: a hora parada, a luz, o ar, a cor e o som só de quem está dentro (na saída volta tudo). Um por nível da casa.
--- Air = Atmosphere; Grade = ColorCorrection; Sound = o nome no AssetIds, Muffle = os agudos e os médios que a parede come (dB)
+-- A luz é baixa de propósito, em todas (o dono: "tem que diminuir o brilho dentro das casas"; tests/homescene_spec mede o que chega no chão): Bloom = o clarão em
+-- volta do que brilha, Glow = quanto sobra da cor do neon do cenário. Air = Atmosphere; Grade = ColorCorrection; Sound = o nome no AssetIds, Muffle = os agudos e os médios que a parede come (dB)
 Config.Home.Worlds = {
 	{ -- BARRACO MALANDRO: fim de tarde laranja no alto do morro
-		Clock = 17.6, Brightness = 2.6, Ambient = { 146, 104, 92 }, Outdoor = { 206, 142, 112 }, Shift = { 255, 158, 84 },
-		Air = { Density = 0.3, Haze = 1.7, Glare = 0.5, Offset = 0.1, Color = { 255, 190, 138 }, Decay = { 206, 110, 88 } },
-		Grade = { Tint = { 255, 238, 218 }, Saturation = 0.3, Contrast = 0.16, Brightness = 0.02 }, Bloom = 0.9,
+		Clock = 17.6, Brightness = 1.4, Ambient = { 104, 77, 72 }, Outdoor = { 140, 100, 84 }, Shift = { 255, 158, 84 },
+		Air = { Density = 0.3, Haze = 1.2, Glare = 0.1, Offset = 0.1, Color = { 255, 190, 138 }, Decay = { 206, 110, 88 } },
+		Grade = { Tint = { 255, 238, 218 }, Saturation = 0.26, Contrast = 0.16, Brightness = 0 }, Bloom = 0.3, Glow = 0.7,
 		Lamp = { 255, 196, 118 }, Sound = "som_bairro", Volume = 0.55, Speed = 0.92, Muffle = { -16, -5 },
 	},
 	{ -- CASINHA DA VÓ: manhã clara de quintal
-		Clock = 8.7, Brightness = 3, Ambient = { 150, 156, 142 }, Outdoor = { 192, 206, 190 }, Shift = { 255, 242, 208 },
-		Air = { Density = 0.24, Haze = 0.6, Glare = 0.25, Offset = 0, Color = { 210, 234, 255 }, Decay = { 154, 200, 232 } },
-		Grade = { Tint = { 254, 255, 244 }, Saturation = 0.3, Contrast = 0.12, Brightness = 0.03 }, Bloom = 0.75,
+		Clock = 8.7, Brightness = 1.6, Ambient = { 112, 117, 108 }, Outdoor = { 138, 149, 138 }, Shift = { 255, 242, 208 },
+		Air = { Density = 0.24, Haze = 0.6, Glare = 0.05, Offset = 0, Color = { 210, 234, 255 }, Decay = { 154, 200, 232 } },
+		Grade = { Tint = { 254, 255, 244 }, Saturation = 0.24, Contrast = 0.12, Brightness = 0 }, Bloom = 0.25, Glow = 0.75,
 		Lamp = { 255, 226, 170 }, Sound = "som_nobre", Volume = 0.8, Speed = 1, Muffle = { -6, -2 },
 	},
 	{ -- SOBRADO DO CHEFE: noite azul e rosa de neon
-		Clock = 21.6, Brightness = 1.5, Ambient = { 92, 76, 150 }, Outdoor = { 76, 66, 138 }, Shift = { 170, 104, 255 },
+		Clock = 21.6, Brightness = 0.9, Ambient = { 74, 63, 118 }, Outdoor = { 58, 51, 104 }, Shift = { 170, 104, 255 },
 		Air = { Density = 0.34, Haze = 1.5, Glare = 0, Offset = 0, Color = { 122, 92, 208 }, Decay = { 62, 32, 118 } },
-		Grade = { Tint = { 240, 230, 255 }, Saturation = 0.36, Contrast = 0.2, Brightness = 0.02 }, Bloom = 0.85,
+		Grade = { Tint = { 240, 230, 255 }, Saturation = 0.28, Contrast = 0.18, Brightness = 0 }, Bloom = 0.28, Glow = 0.6,
 		Lamp = { 255, 116, 220 }, Sound = "som_neon", Volume = 0.6, Speed = 1, Muffle = { -14, -4 },
 	},
 	{ -- MANSÃO DO PATRÃO: noite dourada, com a avenida acesa lá embaixo
-		Clock = 22.8, Brightness = 1.1, Ambient = { 76, 66, 78 }, Outdoor = { 72, 66, 86 }, Shift = { 255, 204, 124 },
+		Clock = 22.8, Brightness = 0.85, Ambient = { 70, 61, 72 }, Outdoor = { 60, 55, 72 }, Shift = { 255, 204, 124 },
 		Air = { Density = 0.26, Haze = 1, Glare = 0, Offset = 0.05, Color = { 78, 80, 132 }, Decay = { 38, 34, 72 } },
-		Grade = { Tint = { 255, 247, 228 }, Saturation = 0.28, Contrast = 0.18, Brightness = 0 }, Bloom = 0.5,
+		Grade = { Tint = { 255, 247, 228 }, Saturation = 0.24, Contrast = 0.16, Brightness = 0 }, Bloom = 0.28, Glow = 0.7,
 		Lamp = { 255, 214, 140 }, Sound = "som_praca", Volume = 0.55, Speed = 0.95, Muffle = { -10, -3 },
 	},
 }

@@ -83,6 +83,12 @@ def neon(level):
         return sorted({v.decode() for v in re.findall(rb"([A-Za-z0-9]+(?:_[A-Za-z0-9]+)*_[0-9A-F]{6})_Neon", f.read())})
 
 
+def calm(world, names):
+    """O neon do cenário, mais fraco (Worlds.Glow), como o HomeInside: { peça: cor }."""
+    glow = world.get("Glow", 1)
+    return {name: "".join("%02X" % round(int(name[-6:][k:k + 2], 16) * glow) for k in (0, 2, 4)) for name in names}
+
+
 def moving(level, data, t):
     """O que gira e balança no cenário do Blender, como o HomeInside: pelo nome da peça."""
     out, I = [], data["fixed"]["inside"]
@@ -106,7 +112,7 @@ def dress(data, heroes, level, model, t, behind=False, raid=False, words=False):
     def put(name, cf, scale=1, colors=None, alphas=None, moves=None):
         swaps.append(dict(name=name, model="Casa/%d" % len(swaps), pos=cf[:3], rot=cf[3:], yaw=0, scale=scale, colors=colors or {}, alphas=alphas or {}, moves=moves or []))
     if model:
-        put("CasaDentro%d" % level, place(0, 0, 0), colors=data["dusk"] if raid else {}, alphas={"Frente": 1} if behind else {}, moves=moving(level, data, t))
+        put("CasaDentro%d" % level, place(0, 0, 0), colors=data["dusk"] if raid else calm(data["world"], neon(level)), alphas={"Frente": 1} if behind else {}, moves=moving(level, data, t))
         if words and exists("CasaDentro%dEn" % level):  # em inglês: os letreiros por cima dos de sempre, como no HomeInside
             put("CasaDentro%dEn" % level, place(0, 0, 0), alphas={"Frente": 1} if behind else {})
     v = L["Vault"]

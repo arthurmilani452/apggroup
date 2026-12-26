@@ -152,8 +152,9 @@ return function(t)
 	t.check(key == "HOME_OF" and args and args.name == "Bia", "quem invade vê CASA DE <nome>")
 	t.eq((Rules.Place(9, nil, false)), "HOME_NAME_4", "nível fora da conta fica no último nome")
 
-	-- a luz que chega no chão de cada salão (o ambiente e as lâmpadas, cada uma caindo até o fim do alcance dela): a mansão é noite, e recebia o
-	-- dobro das outras casas (o dono: "tá muito iluminada"). Nunca mais clara que a manhã da vó, nem um breu com o gráfico leve
+	-- a luz que chega no chão de cada salão (o ambiente e as lâmpadas, cada uma caindo até o fim do alcance dela): o dono achou a mansão "muito
+	-- iluminada" (era o dobro das outras) e depois pediu menos brilho em todas (elas recebiam de 2,0 a 3,2). Nenhuma passa de 1,2, a mansão à noite
+	-- nunca é mais clara que a manhã da vó, e com o gráfico leve nenhuma vira um breu
 	local function bright(level: number, count: number): number
 		local look, D, M = W[level], I.Door, I.Machine
 		local rows = {
@@ -180,8 +181,14 @@ return function(t)
 	end
 	local granny, mansion = bright(2, math.huge), bright(4, math.huge)
 	t.check(mansion < granny, string.format("a mansão à noite não é mais clara que a manhã da vó: %.2f e %.2f", mansion, granny))
-	t.check(bright(4, I.LowLamps) > 0.8, "com o gráfico leve a mansão não vira um breu")
-	t.check(W[4].Bloom <= 0.7, "o neon da mansão não lava a tela")
+	for level, world in W do
+		local all, low = bright(level, math.huge), bright(level, I.LowLamps)
+		t.check(all <= 1.2, string.format("casa %d: luz demais (%.2f)", level, all))
+		t.check(low >= 0.62 and all >= 0.9, string.format("casa %d: um breu (%.2f e, no gráfico leve, %.2f)", level, all, low))
+		t.check(world.Bloom <= 0.35 and world.Glow >= 0.5 and world.Glow <= 0.8, "casa " .. level .. ": o neon não lava a tela")
+		t.check(world.Grade.Brightness <= 0 and world.Air.Glare <= 0.1, "casa " .. level .. ": nem a cor nem o ar clareiam a tela")
+		t.check(world.Brightness <= 1.7, "casa " .. level .. ": o sol que entra é fraco")
+	end
 
 	-- a versão em peças simples: um lugar de verdade, com lado de fora, luzes e coisas que se mexem, e nada na frente de quem anda
 	for level = 1, Layout.Levels do

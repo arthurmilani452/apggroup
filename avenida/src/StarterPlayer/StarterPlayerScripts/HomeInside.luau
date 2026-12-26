@@ -197,6 +197,16 @@ local function sideOf(frame: CFrame, part: BasePart): string?
 	return nil
 end
 
+-- o neon do cenário e o dos pedestais, mais fraco (Worlds.Glow): é a cor dele que faz o clarão em volta (o dono: "tem que diminuir o brilho dentro das casas")
+local function calm(model: Instance, level: number)
+	local glow = Config.Home.Worlds[level].Glow
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Material == Enum.Material.Neon then
+			part.Color = Color3.new(part.Color.R * glow, part.Color.G * glow, part.Color.B * glow)
+		end
+	end
+end
+
 -- o que brilha no cenário e segue igual de madrugada: as luzes da cidade, a lua, as estrelas e o que tem dono (o que pisca e as lâmpadas)
 local BRIGHT = { "Pisca", "Luz", "Estrela", "Lua", "Janela", "Farol", "Ceu_Janela", "Ceu_Farol", "Ceu_Lua" }
 
@@ -531,6 +541,7 @@ local function pedestal(target: Room, i: number, x: number, z: number)
 			part.Transparency = I.Hero.Glass
 		end
 	end
+	calm(model, target.level)
 	model.Name = "Pedestal" .. i
 	model.Parent = target.folder
 	local plate = piece("PlateText", "Block", Vector3.new(1.94, 0.74, 0.04), Color3.new(), "SmoothPlastic", 1, at * CFrame.new(0, 1.62, 1.42), target.folder)
@@ -589,6 +600,7 @@ local function build(index: number, level: number): Room?
 		scene:SetAttribute("Simple", true)
 	end
 	scene.Name = "Cenario"
+	calm(scene, level)
 	sortParts(fresh, scene)
 	for _, row in { { 0, -0.6, 20, 180, 1, 40 }, { -61, 20, 0.6, 70, 80, 1 }, { 61, 20, 0.6, 70, 80, 1 }, { 0, 40.5, 0.6, 54, 40, 1 } } do -- a moldura do corte, em volta do vão
 		piece("Moldura", "Block", Vector3.new(row[4], row[5], row[6]), rgb(I.Edge), "SmoothPlastic", 0, frame * CFrame.new(row[1], row[2], row[3]), folder).CastShadow = false
@@ -709,6 +721,7 @@ local function world(target: Room)
 		TintColor = if target.raid then rgb(I.Raid.Tint) else rgb(grade.Tint), Saturation = grade.Saturation, Contrast = grade.Contrast, Brightness = grade.Brightness,
 	})
 	set(Lighting:FindFirstChildWhichIsA("BloomEffect"), { Intensity = W.Bloom })
+	set(Lighting:FindFirstChildWhichIsA("SunRaysEffect"), { Intensity = 0 }) -- lá dentro o sol não risca a tela
 	Ambience.Room({ Id = AssetIds[W.Sound] or "", Volume = if target.raid then W.Volume * 0.5 else W.Volume, Speed = W.Speed, Muffle = W.Muffle })
 end
 
