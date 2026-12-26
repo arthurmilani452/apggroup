@@ -1008,6 +1008,79 @@ Config.GuardLook = {
 		},
 	},
 }
+-- OS CINCO SEGURANÇAS DA CASA (os níveis 1 a 5; quem os põe no salão e os faz trabalhar é o servidor): o corpo e a roupa de cada um, para o
+-- GuardBody.Build(nome, "CasaZe", n). As peças são do avenida/art/blender/GuardasCasa.py; enquanto o ID de uma é 0 no Config.Models, o GuardBody põe no
+-- lugar dela a versão simples, de bolas e cilindros, e o boneco continua sendo ele.
+-- Os membros que faltavam no R15 (o tamanho em que as peças foram desenhadas):
+Config.GuardLook.R15.LowerTorso = { 2, 0.4, 1 }
+Config.GuardLook.R15.RightUpperArm, Config.GuardLook.R15.LeftUpperArm = { 1, 1.24, 1 }, { 1, 1.24, 1 }
+Config.GuardLook.R15.RightLowerArm, Config.GuardLook.R15.LeftLowerArm = { 1, 1.12, 1 }, { 1, 1.12, 1 }
+Config.GuardLook.R15.LeftHand = { 1, 0.3, 1 }
+Config.GuardLook.R15.RightFoot, Config.GuardLook.R15.LeftFoot = { 1, 0.3, 1 }, { 1, 0.3, 1 }
+-- As peças. Both = a mesma peça serve no braço ou no pé esquerdo: "Turn" entra lá com meia volta (o lado de fora continua para fora), "Same" entra igual.
+-- Face = traz a cara desenhada: a cara lisa do Roblox some por baixo dela
+for name, row in {
+	-- Seu Zé, o porteiro dorminhoco
+	QuepeZe = { Part = "Head", Offset = { 0, 0.6, 0 }, Rot = { 0, 0, 0 } },
+	BigodeZe = { Part = "Head", Offset = { 0, 0, -0.6 }, Rot = { 0, 0, 0 }, Face = true },
+	BarrigaZe = { Part = "UpperTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } }, -- a barriga, com a camisa, a gravata e o radinho de pilha
+	ChavesZe = { Part = "LowerTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	LanternaZe = { Part = "RightHand", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	-- Dona Neide, a vovó do chinelo
+	CabeloNeide = { Part = "Head", Offset = { 0, 0.6, 0 }, Rot = { 0, 0, 0 }, Face = true },
+	VestidoNeide = { Part = "UpperTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	MangaNeide = { Part = "RightUpperArm", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Both = "Turn" },
+	SaiaNeide = { Part = "LowerTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	PantufaNeide = { Part = "RightFoot", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Both = "Same" },
+	ChineloNeide = { Part = "RightHand", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	-- Tonhão, o da porta da balada (os óculos e o ponto são os do agente da Joalheria)
+	TernoTonhao = { Part = "UpperTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	MangaTonhao = { Part = "RightUpperArm", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Both = "Turn" },
+	BarbaTonhao = { Part = "Head", Offset = { 0, 0, -0.6 }, Rot = { 0, 0, 0 }, Face = true },
+	-- El Trovão, o lutador mascarado
+	MascaraTrovao = { Part = "Head", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Face = true },
+	CapaTrovao = { Part = "UpperTorso", Offset = { 0, 0.8, 0 }, Rot = { 0, 0, 0 } },
+	CinturaoTrovao = { Part = "LowerTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	MunhequeiraTrovao = { Part = "RightLowerArm", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Both = "Turn" },
+	-- Cavaleiro Dourado
+	ElmoOuro = { Part = "Head", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Face = true },
+	PeitoralOuro = { Part = "UpperTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	OmbreiraOuro = { Part = "RightUpperArm", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 }, Both = "Turn" },
+	SaioteOuro = { Part = "LowerTorso", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	MartelaoOuro = { Part = "RightHand", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+	EscudoOuro = { Part = "LeftLowerArm", Offset = { 0, 0, 0 }, Rot = { 0, 0, 0 } },
+} do
+	Config.GuardLook.Gear[name] = row
+end
+-- Os corpos. Cada um é sempre a mesma pessoa: Skin = o tom de pele dele (o mesmo da peça que faz a cara), em vez do sorteado pelo número. Scale = altura, largura e
+-- profundidade; Head = o tamanho da cabeça; Shoes = a cor do pé; Hips = a do quadril; Boots = a da canela; BareArms = braço inteiro de fora
+Config.GuardLook.Kinds.CasaZe = { -- baixinho e barrigudo
+	Outfit = "House", Skin = { 217, 160, 116 }, Shirt = { 140, 196, 242 }, Pants = { 51, 68, 127 }, Shoes = { 58, 42, 34 }, ShortSleeves = true,
+	Scale = { 0.86, 1.08, 1.12 }, Head = 1.06,
+	Gear = { "QuepeZe", "BigodeZe", "BarrigaZe", "ChavesZe", "LanternaZe" },
+}
+Config.GuardLook.Kinds.CasaNeide = { -- pequenina
+	Outfit = "House", Skin = { 255, 214, 180 }, Shirt = { 240, 82, 126 }, Pants = { 255, 214, 180 }, Hips = { 240, 82, 126 }, Shoes = { 182, 156, 255 }, BareArms = true,
+	Scale = { 0.76, 0.84, 0.92 }, Head = 1.04,
+	Gear = { "CabeloNeide", "VestidoNeide", "MangaNeide", "SaiaNeide", "PantufaNeide", "ChineloNeide" },
+}
+Config.GuardLook.Kinds.CasaTonhao = { -- um armário
+	Outfit = "House", Skin = { 201, 138, 94 }, Shirt = { 46, 45, 66 }, Pants = { 46, 45, 66 }, Shoes = { 23, 22, 31 },
+	Scale = { 1.28, 1.34, 1.26 }, Head = 0.94,
+	Gear = { "TernoTonhao", "MangaTonhao", "BarbaTonhao", "Oculos", "Ponto" },
+}
+Config.GuardLook.Kinds.CasaTrovao = { -- largo
+	Outfit = "House", Skin = { 169, 104, 63 }, Shirt = { 169, 104, 63 }, Pants = { 37, 99, 255 }, Shoes = { 255, 217, 31 }, Boots = { 255, 217, 31 }, BareArms = true,
+	Scale = { 1.04, 1.26, 1.18 }, Head = 1.02,
+	Gear = { "MascaraTrovao", "CapaTrovao", "CinturaoTrovao", "MunhequeiraTrovao" },
+}
+Config.GuardLook.Kinds.CasaCavaleiro = { -- alto
+	Outfit = "House", Skin = { 234, 184, 146 }, Shirt = { 78, 31, 163 }, Pants = { 78, 31, 163 }, Shoes = { 214, 138, 28 }, Boots = { 255, 197, 61 }, Gloves = { 214, 138, 28 },
+	Scale = { 1.2, 1.1, 1.12 }, Head = 1.06,
+	Gear = { "ElmoOuro", "PeitoralOuro", "OmbreiraOuro", "SaioteOuro", "MartelaoOuro", "EscudoOuro" },
+}
+-- (fim dos seguranças da casa)
+
 Config.Cameras = {
 	SeeTime = 2, -- 2 s na mira chama reforço
 	MaxExtra = 2, -- máx. 2 extras vivos por loja
@@ -2747,11 +2820,14 @@ Config.Models = {
 	BandeiraQuadrilha = 131451646552168,
 	Bandeirinhas = 126340941588130,
 	BaraoToucinho = 104856836750114,
+	BarbaTonhao = 0,
 	BarcoPesca = 95426671586273,
 	BarracaLanche = 89294591631849,
+	BarrigaZe = 0,
 	BaseInflavel = 115296101652677,
 	BecoArcade = 109245334909411,
 	BengalaDoce = 92414920065004,
+	BigodeZe = 0,
 	Boia = 119226248298340,
 	BoiaPato = 117066891808581,
 	BolaMato = 89300045348985,
@@ -2759,6 +2835,7 @@ Config.Models = {
 	BombaFumaca = 84138354911833,
 	BonecoNeve = 103414555252265,
 	BuracoPe = 77886700133029,
+	CabeloNeide = 0,
 	CabineAbacaxi = 82060375094038,
 	CabineCaju = 132950355541599,
 	CabineCoco = 137084332799532,
@@ -2780,6 +2857,7 @@ Config.Models = {
 	Canteiro = 72455317926832,
 	CanteiroNobre = 100373547205858,
 	CanteiroPraca = 88928332047704,
+	CapaTrovao = 0,
 	Capacete = 110788501964999,
 	CapivaraJuiza = 116381669170201,
 	CarameloCapuz = 109937988741428,
@@ -2831,8 +2909,11 @@ Config.Models = {
 	Chafariz = 71742809602963,
 	ChapeuChef = 80614387704395,
 	ChaveDelegacia = 127924166054813,
+	ChavesZe = 0,
 	Chinelo = 105293706890504,
+	ChineloNeide = 0,
 	ChineloPerdido = 132528007929520,
+	CinturaoTrovao = 0,
 	CoberturaPosto = 89349889825753,
 	CofraoFuradeira = 113472100597386,
 	CofraoMontanha = 93334093588111,
@@ -2879,7 +2960,9 @@ Config.Models = {
 	DiscoNascer = 97695206098201,
 	Distintivo = 88950260781278,
 	DoutorTatu = 127215292144508,
+	ElmoOuro = 0,
 	Escada = 81925181507601,
+	EscudoOuro = 0,
 	Estante = 71689420373786,
 	EstanteBrinquedos = 81011224543869,
 	EstatuaMascote = 112094876459089,
@@ -2989,6 +3072,7 @@ Config.Models = {
 	JanelaLateral = 115291857152022,
 	LadraoNoel = 75330069942424,
 	Lancha = 84428653413556,
+	LanternaZe = 0,
 	LetreiroEletronicos = 118049882447814,
 	LetreiroJoalheria = 107807709868615,
 	LetreiroNeon = 109376867981614,
@@ -3016,6 +3100,8 @@ Config.Models = {
 	MalaLendaria = 82319131986209,
 	MalaRara = 117949662304718,
 	Malote = 106617581517663,
+	MangaNeide = 0,
+	MangaTonhao = 0,
 	Mansao = 104052089547672,
 	MapaLinhas = 134628143164677,
 	Maquina1 = 86325634004076,
@@ -3035,7 +3121,9 @@ Config.Models = {
 	Maquina9 = 133851399412389,
 	MaquinaGarra = 131027379545929,
 	MarcaCarimbo = 117015745679656,
+	MartelaoOuro = 0,
 	MascaraPenas = 123815706342345,
+	MascaraTrovao = 0,
 	MedalhaBronze = 102799880627093,
 	MedalhaOuro = 89745448343192,
 	MedalhaPrata = 87265423603372,
@@ -3057,6 +3145,7 @@ Config.Models = {
 	MontanhaPedra3 = 121158039539163,
 	MonteTerra = 95095132654935,
 	Morro = 113660558595709,
+	MunhequeiraTrovao = 0,
 	MuroDeserto = 128434683468965,
 	MuseuPredio = 125734409253572,
 	MuseuReliquia = 98741350572712,
@@ -3071,6 +3160,7 @@ Config.Models = {
 	NotaChao = 72657330909988,
 	Obelisco = 108188894877586,
 	Oculos = 79206441906222,
+	OmbreiraOuro = 0,
 	OnibusSucata = 96231443600349,
 	Operario = 111638520973929,
 	Orelhao = 75159246386032,
@@ -3086,6 +3176,7 @@ Config.Models = {
 	PalcoEsteira = 97037344275230,
 	PalmeiraImperial = 117403570490872,
 	PanoMagico = 108242193565275,
+	PantufaNeide = 0,
 	PaoFrances = 71578783345851,
 	Parquinho = 133179554550299,
 	Passarela = 94394060856505,
@@ -3115,6 +3206,7 @@ Config.Models = {
 	Pedra3 = 136713721353190,
 	PedraDeserto1 = 135240798986095,
 	PedraDeserto2 = 73634666815732,
+	PeitoralOuro = 0,
 	Peixe = 77561295045102,
 	PeluciaGarra = 123436595599641,
 	PeruaCorrida = 116435297527552,
@@ -3176,6 +3268,7 @@ Config.Models = {
 	PredioObra5 = 131440487530346,
 	Quepe = 79380880224621,
 	QuepePerdido = 84452391203576,
+	QuepeZe = 0,
 	Quintal = 132622799209487,
 	Quintal2 = 133988518107815,
 	QuiosquePraia = 103834246216121,
@@ -3219,6 +3312,8 @@ Config.Models = {
 	RuaTrinca3 = 117291179921804,
 	SacoAreia = 123652645904783,
 	SacoRasgado = 88045745315889,
+	SaiaNeide = 0,
+	SaioteOuro = 0,
 	SalaArcade = 122119719277509,
 	SalaBrinquedos = 90736049896712,
 	SalaPadaria = 79467577942271,
@@ -3254,6 +3349,7 @@ Config.Models = {
 	TelhadoRelojoaria = 109834760863202,
 	TelhadoSorveteria = 101626841535531,
 	TenisOuro = 89096815433148,
+	TernoTonhao = 0,
 	ToalhaPraia = 115396891446261,
 	Toco = 85383058833785,
 	TopiariaBola = 71783475626387,
@@ -3307,6 +3403,7 @@ Config.Models = {
 	VelaGarrafa = 92865915353068,
 	Veleiro = 137654462642565,
 	Ventosa = 135736112844143,
+	VestidoNeide = 0,
 	Viatura = 108796154512369,
 	VitrinePaes = 105055779953515,
 	VivoArcade = 108272705350591,
