@@ -101,12 +101,13 @@ function RivalRules.Stage(): (number, number, number, number)
 	return S.At[1], S.Up, S.At[2], math.rad(90 + S.Yaw)
 end
 
--- o lugar em que ele descansa no palco, no quadro do terreno
+-- o lugar em que ele descansa no canto dele (a ficha do corpo diz: RivalLook.Corner), no quadro do terreno
 function RivalRules.Spot(who: any): (number, number, number, number)
-	local spot = who.Spot
+	local corner = Config.RivalLook.People[table.find(C.People, who) or 1].Corner
+	local spot = corner.At
 	local x, y, z, yaw = RivalRules.Stage()
 	local cos, sin = math.cos(yaw), math.sin(yaw)
-	return x + cos * spot[1] + sin * spot[3], y + spot[2], z - sin * spot[1] + cos * spot[3], yaw + math.rad(spot[4])
+	return x + cos * spot[1] + sin * spot[3], y + spot[2], z - sin * spot[1] + cos * spot[3], yaw + math.rad(corner.Yaw)
 end
 
 -- quem é, pelo Id (ou pelo User, o número negativo dele)

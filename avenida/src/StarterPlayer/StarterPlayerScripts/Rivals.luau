@@ -50,8 +50,8 @@ type View = {
 	Text: string, Leg: Rules.Leg?, Route: Rules.Route?, Since: number, Was: string,
 	At: Vector3, Yaw: number, Slide: Vector3, Shown: boolean, Hall: boolean, -- Hall = está no salão, na frente da dona
 	Base: string?, Rate: number, Halt: (() -> ())?, Walk: any?, -- Base = o clipe do corpo; Walk = o andar do Roblox ("menos movimento")
-	Sack: Model?, Grip: string?, Tool: Model?, Scared: boolean, Steps: Sound?, Mark: { Point: Attachment, Gui: BillboardGui, Picture: ImageLabel }?,
-	Heap: Model?, Pile: number, Health: number, Cues: { { any } }, Blink: number, Peek: string?,
+	Sack: Model?, Grip: string?, Tool: Model?, Toy: Model?, Scared: boolean, Steps: Sound?, Mark: { Point: Attachment, Gui: BillboardGui, Picture: ImageLabel }?,
+	Heap: Model?, Pile: number, Health: number, Cues: { { any } }, Blink: number, Peek: string?, -- Tool = o pé de cabra; Toy = o que ele tem na mão no canto dele
 }
 
 local views: { [Model]: View } = {}
@@ -198,13 +198,16 @@ local function make(box: Model): View?
 	local view: View = {
 		Box = box, Who = who, Person = LOOK.People[number], Body = body, Rest = source, Root = root, Lift = lift,
 		Text = "", Leg = nil, Route = nil, Since = os.clock(), Was = "", At = Vector3.zero, Yaw = 0, Slide = Vector3.zero, Shown = false, Hall = false,
-		Base = nil, Rate = 1, Halt = nil, Walk = nil, Sack = nil, Grip = nil, Tool = nil, Scared = false, Steps = nil, Mark = nil, Heap = nil, Pile = 0,
+		Base = nil, Rate = 1, Halt = nil, Walk = nil, Sack = nil, Grip = nil, Tool = nil, Toy = nil, Scared = false, Steps = nil, Mark = nil, Heap = nil, Pile = 0,
 		Health = tonumber(box:GetAttribute("Health")) or 0, Cues = {}, Blink = 0, Peek = nil,
 	}
-	local tool = view.Person.Tool
-	view.Sack, view.Tool = FX.Made(view.Person.Bag.Model), FX.Made(tool.Model)
+	local tool, toy = view.Person.Tool, view.Person.Corner.Hold
+	view.Sack, view.Tool, view.Toy = FX.Made(view.Person.Bag.Model), FX.Made(tool.Model), FX.Made(toy.Model)
 	if view.Tool then
 		pin(view, view.Tool, "HandR", tool.At, tool.Turn)
+	end
+	if view.Toy then
+		pin(view, view.Toy, toy.Limb, toy.At, toy.Turn)
 	end
 	wince(view, false)
 	views[box] = view
@@ -229,8 +232,10 @@ end
 local function drop(view: View)
 	views[view.Box] = nil
 	still(view)
-	for _, thing in { view.Sack, view.Tool, view.Heap, view.Body } :: { Model } do
-		thing:Destroy()
+	for _, thing in { view.Sack or false, view.Tool or false, view.Toy or false, view.Heap or false, view.Body } do
+		if thing then
+			thing:Destroy()
+		end
 	end
 end
 
@@ -370,11 +375,14 @@ local function apply(view: View, leg: Rules.Leg, was: Rules.Leg?)
 	if view.Tool then
 		view.Tool.Parent = if leg.Kind == "pry" then view.Body else nil
 	end
+	if view.Toy then
+		view.Toy.Parent = if leg.Kind == "rest" then view.Body else nil
+	end
 	wince(view, leg.Kind == "hit" or leg.Kind == "down")
 	scare(view, leg.Kind == "scare" or leg.Kind == "thrown" or leg.Kind == "bitten")
 	view.Body:SetAttribute("Carrying", if leg.Bag ~= "" then 1 else nil) -- o contorno dourado
 	view.Body:SetAttribute("Hidden", if base then nil else true)
-	if not SceneKit.Still() then
+	if not SceneKit.Still() or leg.Kind == "rest" then -- (sentado no canto dele, ele só respira: vale também com "menos movimento")
 		play(view, base, math.abs(leg.V), if leg.Kind == "down" and base == "Fall" then C.Down elseif leg.Kind == "up" then C.Up else nil)
 		if top and was then
 			over(view, top)
@@ -620,7 +628,7 @@ local function step(view: View, dt: number, eye: Vector3)
 	view.Shown = true
 	local far = (view.At - eye).Magnitude
 	if far <= (if low() then S.Low else S.Far) then
-		if SceneKit.Still() then
+		if SceneKit.Still() and leg.Kind ~= "rest" then
 			plain(view, speed)
 		elseif not view.Base and not hall then
 			apply(view, leg, nil) -- chegou perto (ou o "menos movimento" foi desligado): volta ao jeito de agora

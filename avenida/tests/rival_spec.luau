@@ -76,7 +76,12 @@ return function(t)
 	t.near(x, p.X + p.Rx * sx + p.Bx * sz, 0.01, "começa no canto dele (x)")
 	t.near(z, p.Z + p.Rz * sx + p.Bz * sz, 0.01, "começa no canto dele (z)")
 	t.near(y, C.Stage.Up, 0.01, "em cima do palco")
-	t.near(far(sx, sz, C.Stage.At[1], C.Stage.At[2]), math.abs(C.People[1].Spot[3]), 0.01, "e o canto fica dentro do palco")
+	for n, who in C.People do
+		local spot = Config.RivalLook.People[n].Corner.At
+		local ox, _, oz = R.Spot(who)
+		t.near(far(ox, oz, C.Stage.At[1], C.Stage.At[2]), math.sqrt(spot[1] ^ 2 + spot[3] ^ 2), 0.01, who.Id .. ": descansa no canto dele")
+		t.check(math.sqrt(spot[1] ^ 2 + spot[3] ^ 2) < 6, who.Id .. ": dentro do palco")
+	end
 	x, y, z = R.At(route, route.Length)
 	t.near(x, 160, 0.01, "termina no caixa (x)")
 	t.near(y, 1.2, 0.01, "na altura do piso da loja")
