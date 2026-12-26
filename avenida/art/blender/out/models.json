@@ -85203,7 +85203,7 @@
  },
  {
   "name": "PacBau",
-  "triangles": 1966,
+  "triangles": 1986,
   "limit": 2150,
   "parts": [
    "Corda_EBCF8E",
@@ -85443,12 +85443,12 @@
     ]
    }
   },
-  "drawn": 1989,
+  "drawn": 2009,
   "script": "Pacotes.py"
  },
  {
   "name": "PacBiscoito",
-  "triangles": 1864,
+  "triangles": 1918,
   "limit": 2150,
   "parts": [
    "Corda_EBCF8E",
@@ -85670,7 +85670,7 @@
     ]
    }
   },
-  "drawn": 1926,
+  "drawn": 1944,
   "script": "Pacotes.py"
  },
  {
@@ -85855,12 +85855,12 @@
     ]
    }
   },
-  "drawn": 2062,
+  "drawn": 2026,
   "script": "Pacotes.py"
  },
  {
   "name": "PacDourado",
-  "triangles": 1996,
+  "triangles": 1994,
   "limit": 2150,
   "parts": [
    "Corda_FFD25E",
@@ -85911,12 +85911,12 @@
    ],
    "Corpo_FFD25E_Metal": [
     0.0,
-    0.195,
+    0.2,
     0.0
    ],
    "Corpo_FFE48C": [
     0.0,
-    0.887,
+    0.89,
     -0.133
    ],
    "Dentro_2A2233": [
@@ -85930,9 +85930,9 @@
     -0.188
    ],
    "Dentro_DDE4F0_Metal": [
-    -0.005,
+    -0.001,
     1.199,
-    0.001
+    0.003
    ],
    "Dentro_F9B729": [
     -0.018,
@@ -85957,7 +85957,7 @@
    "Tampa_6B0B2A": [
     0.0,
     1.838,
-    -0.165
+    -0.155
    ],
    "Tampa_A8163F": [
     0.0,
@@ -86052,12 +86052,12 @@
     ]
    }
   },
-  "drawn": 2027,
+  "drawn": 2015,
   "script": "Pacotes.py"
  },
  {
   "name": "PacFerramenta",
-  "triangles": 1997,
+  "triangles": 1996,
   "limit": 2150,
   "parts": [
    "Corda_EBCF8E",
@@ -86096,23 +86096,23 @@
    ],
    "Corpo_9E1F22": [
     0.0,
-    0.493,
+    0.494,
     -0.017
    ],
    "Corpo_B9C3D2_Metal": [
     0.0,
-    0.578,
-    -0.007
+    0.579,
+    0.0
    ],
    "Corpo_E23A2E": [
     0.0,
     0.4,
-    -0.006
+    -0.0
    ],
    "Corpo_FFC02E": [
     0.0,
-    0.38,
-    -0.581
+    0.382,
+    -0.567
    ],
    "Dentro_2A2233": [
     0.128,
@@ -86314,7 +86314,7 @@
  },
  {
   "name": "PacFragil",
-  "triangles": 1943,
+  "triangles": 1993,
   "limit": 2150,
   "parts": [
    "Corda_EBCF8E",
@@ -86392,17 +86392,17 @@
    "Dentro_0F5F60": [
     -0.144,
     1.52,
-    0.1
+    0.104
    ],
    "Dentro_1FA7A0": [
     -0.068,
     0.871,
-    0.1
+    0.106
    ],
    "Dentro_5B3520": [
     -0.26,
     0.82,
-    -0.335
+    -0.334
    ],
    "Dentro_5E9A3C": [
     -0.429,
@@ -86417,7 +86417,7 @@
    "Dentro_F6BE97": [
     0.1,
     1.0,
-    -0.298
+    -0.303
    ],
    "Dentro_F6C33C": [
     -0.75,
@@ -86427,7 +86427,7 @@
    "Dentro_F7E7C6": [
     -0.068,
     0.817,
-    0.1
+    0.106
    ],
    "Pivot": [
     0.0,
@@ -86455,8 +86455,8 @@
     0.018
    ],
    "Tampa_DDA96A": [
-    -0.356,
-    1.374,
+    -0.297,
+    1.381,
     0.018
    ],
    "Tampa_E2342F": [
@@ -86554,12 +86554,12 @@
     ]
    }
   },
-  "drawn": 1973,
+  "drawn": 2023,
   "script": "Pacotes.py"
  },
  {
   "name": "PacIsopor",
-  "triangles": 1976,
+  "triangles": 1978,
   "limit": 2150,
   "parts": [
    "Corda_EBCF8E",
@@ -86768,7 +86768,7 @@
  },
  {
   "name": "PacMarmita",
-  "triangles": 1841,
+  "triangles": 1889,
   "limit": 2150,
   "parts": [
    "Corda_EBCF8E",
@@ -86953,7 +86953,7 @@
  },
  {
   "name": "PacPao",
-  "triangles": 1809,
+  "triangles": 1853,
   "limit": 2150,
   "parts": [
    "Corda_EBCF8E",
@@ -87027,8 +87027,8 @@
    ],
    "Tampa_F0C084": [
     -0.25,
-    1.65,
-    -0.12
+    1.639,
+    -0.107
    ]
   },
   "min": [
@@ -87103,12 +87103,12 @@
     ]
    }
   },
-  "drawn": 1856,
+  "drawn": 1900,
   "script": "Pacotes.py"
  },
  {
   "name": "PacPizza",
-  "triangles": 1756,
+  "triangles": 1754,
   "limit": 2150,
   "parts": [
    "Corda_EBCF8E",
@@ -87490,7 +87490,7 @@
  },
  {
   "name": "PacSorvete",
-  "triangles": 1858,
+  "triangles": 1889,
   "limit": 2150,
   "parts": [
    "Corda_EBCF8E",
@@ -87549,8 +87549,8 @@
    ],
    "Corpo_FFFFFF": [
     0.0,
-    0.683,
-    -0.602
+    0.68,
+    -0.586
    ],
    "Dentro_4F9A40": [
     -0.33,
@@ -87670,12 +87670,12 @@
     ]
    }
   },
-  "drawn": 1889,
+  "drawn": 1929,
   "script": "Pacotes.py"
  },
  {
   "name": "PomboCorreio",
-  "triangles": 2620,
+  "triangles": 2711,
   "limit": 3000,
   "parts": [
    "AsaD_46568A",
@@ -88071,7 +88071,7 @@
     ]
    }
   },
-  "drawn": 2764,
+  "drawn": 2846,
   "script": "Pacotes.py"
  },
  {

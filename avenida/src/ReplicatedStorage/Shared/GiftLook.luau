@@ -2,8 +2,9 @@
 	GiftLook: as medidas do pombo-correio e das doze embalagens dos presentes do dia (os modelos do art/blender/Pacotes.py). ESCRITO PELO
 	art/blender/pacotes_juntas.py: não mexa à mão. Puro: só números, no quadro do modelo (a origem no chão; a frente para -Z; a esquerda dele em -X; studs e graus).
 	  Packs[n]: Name = o modelo · Joints = onde cada rótulo gira · Open (e Open2, a segunda aba) = { eixo x, y, z, graus }: a dobradiça · Fly = a tampa voa e
-	  Rest = onde ela cai { x, y, z, graus em X, Y e Z } · Swap = a trouxa: a Tampa some e o Dentro (o pano aberto) aparece no lugar · Hook = o alto do laço da
-	  corda · Mouth = de onde sai o prêmio · Top = onde o pombo pousa · Joke = até onde a piada (o Dentro) sobe · Box = a caixa dela
+	  Rest = onde ela cai, encostada no chão { x, y, z, graus em X, Y e Z } · Rim = os cantos da tampa que voa, a partir da junta dela: nenhum passa do chão ·
+	  Swap = a trouxa: a Tampa some e o Dentro (o pano aberto) aparece no lugar · Hook = o alto do laço da corda · Mouth = de onde sai o prêmio ·
+	  Top = onde o pombo pousa · Joke = até onde a piada (o Dentro) sobe · Box = a caixa dela
 	  Bird: Joints, Fold e Salute = os giros da asa guardada e da continência, na ordem { eixo, graus } · Jaw, Lids = o bico e as pálpebras abertos · Grip = onde os pés seguram
 	  GiftLook.Get(nome) -> peças simples (como as do MalaLook), para quando o modelo não está no jogo
 ]]
@@ -53,16 +54,20 @@ GiftLook.Packs = {
 		Simple = {
 			{ "Corpo", 0xE0A35A, "Block", { -0.009, 0.938, -0.007 }, { 1.745, 1.877, 1.271 } },
 			{ "Corpo", 0xDD8F35, "Ball", { 0.46, 1.929, -0.043 }, { 0.583, 0.615, 0.958 } },
-			{ "Tampa", 0xF0C084, "Block", { -0.25, 1.65, -0.12 }, { 0.94, 0.635, 1.04 } },
+			{ "Tampa", 0xF0C084, "Block", { -0.25, 1.639, -0.107 }, { 0.94, 0.657, 1.066 } },
 			{ "Dentro", 0xDD8F35, "Ball", { -0.152, 1.66, 0.013 }, { 0.896, 0.95, 0.659 } },
 			{ "Corda", 0xEBCF8E, "Ball", { 0, 2.08, 0.02 }, { 0.34, 0.26, 0.3 } },
 			{ "Corda", 0xEBCF8E, "Ball", { 0, 2.38, 0.02 }, { 0.42, 0.6, 0.12 } },
 		},
 	},
 	{
-		Name = "PacSapato", Fly = true, Rest = { 0.95, 0.62, 1.12, -72, 14, 4 },
+		Name = "PacSapato", Fly = true, Rest = { 0.95, 0.891, 1.12, -72, 14, 4 },
 		Hook = { 0, 1.62, 0 }, Mouth = { 0, 1, 0 }, Top = 1.02, Joke = 2.277, Box = { 2.45, 1.05, 1.6 },
 		Joints = { Corda = { 0, 1.62, 0 }, Dentro = { 0, 0.1, 0 }, Tampa = { 0, 1, 0 } },
+		Rim = {
+			{ 1.046, -0.35, -0.755 }, { -1.046, -0.35, 0.755 }, { 1.08, -0.03, 0.693 }, { -0.987, -0.03, -0.721 }, { -1.022, 0.007, 0.716 }, { 1.17, -0.32, 0.64 },
+			{ -1.084, -0.35, -0.7 }, { 1.114, -0.03, -0.681 }, { -1.027, 0.02, -0.617 },
+		},
 		Simple = {
 			{ "Corpo", 0x12A79E, "Block", { 0, 0.44, 0 }, { 2.2, 0.88, 1.38 } },
 			{ "Tampa", 0xFF7A2F, "Block", { 0, 0.85, 0 }, { 2.389, 0.34, 1.591 } },
@@ -73,9 +78,15 @@ GiftLook.Packs = {
 		},
 	},
 	{
-		Name = "PacBiscoito", Fly = true, Rest = { 1.24, 0.56, 1.06, -66, 24, 8 },
+		Name = "PacBiscoito", Fly = true, Rest = { 1.24, 1.093, 1.06, -66, 24, 8 },
 		Hook = { 0, 1.6, 0 }, Mouth = { 0, 0.95, 0 }, Top = 1.013, Joke = 1.326, Box = { 2.1, 1, 2.1 },
 		Joints = { Corda = { 0, 1.6, 0 }, Dentro = { 0, 0.2, 0 }, Tampa = { 0, 0.88, 0 } },
+		Rim = {
+			{ 0.428, -0.31, 0.937 }, { 0.428, -0.31, -0.937 }, { -0.424, 0.005, 0.928 }, { -0.424, 0.005, -0.928 }, { -0.675, -0.31, 0.778 }, { -0.675, -0.31, -0.778 },
+			{ 0.668, 0.005, 0.771 }, { 0.668, 0.005, -0.771 }, { 0.15, -0.06, 1.044 }, { 0.15, -0.06, -1.044 }, { 1.03, -0.31, 0 }, { -0.979, 0.005, 0.287 },
+			{ 1.055, -0.06, 0 }, { -0.858, 0.005, -0.551 }, { -0.98, -0.31, 0 }, { -0.147, -0.31, 1.02 }, { -0.147, -0.31, -1.02 }, { 0.988, -0.31, 0.29 },
+			{ 0.988, -0.31, -0.29 }, { 0.665, 0.105, 0.414 },
+		},
 		Simple = {
 			{ "Corpo", 0x2657D0, "Cylinder", { 0, 0.438, 0 }, { 0.565, 1.93, 1.91 }, 90 },
 			{ "Tampa", 0x2657D0, "Cylinder", { 0, 0.727, 0 }, { 0.315, 2.06, 2.039 }, 90 },
@@ -87,9 +98,14 @@ GiftLook.Packs = {
 		},
 	},
 	{
-		Name = "PacSorvete", Fly = true, Rest = { 1.1, 0.68, 1.02, -78, -10, -6 },
+		Name = "PacSorvete", Fly = true, Rest = { 1.1, 1.003, 1.02, -78, -10, -6 },
 		Hook = { 0, 2.12, 0 }, Mouth = { 0, 1.35, 0 }, Top = 1.385, Joke = 2.205, Box = { 2, 1.55, 1.5 },
 		Joints = { Corda = { 0, 2.12, 0 }, Dentro = { 0, 0.9, 0 }, Tampa = { 0, 1.4, 0 } },
+		Rim = {
+			{ 0.76, -0.2, -0.874 }, { 0.721, -0.22, 0.678 }, { -0.701, -0.01, 0.658 }, { -0.857, -0.22, -0.587 }, { -0.842, -0.26, 0.572 }, { -0.837, -0.01, -0.567 },
+			{ 0.837, -0.01, 0.567 }, { 0.98, -0.22, 0.29 }, { 0.928, -0.01, -0.431 }, { -0.868, 0.03, 0.371 }, { 0.98, -0.22, -0.29 }, { 0.777, 0.03, -0.507 },
+			{ -0.885, -0.26, 0.404 },
+		},
 		Simple = {
 			{ "Corpo", 0x6E3B22, "Block", { 0, 0.452, -0.042 }, { 1.62, 0.904, 1.184 } },
 			{ "Corpo", 0xFF7FA6, "Block", { 0, 0.744, -0.015 }, { 1.71, 0.679, 1.211 } },
@@ -135,18 +151,23 @@ GiftLook.Packs = {
 		Joints = { Corda = { 0.06, 2.14, 0 }, Dentro = { 0, 0.15, 0 }, Tampa = { -0.86, 1.44, 0 }, Tampa2 = { 1, 1.44, 0 } },
 		Simple = {
 			{ "Corpo", 0xC58B4F, "Block", { 0.058, 0.705, 0.027 }, { 1.971, 1.41, 1.765 } },
-			{ "Tampa", 0xDDA96A, "Block", { -0.356, 1.374, 0.018 }, { 0.977, 0.285, 1.654 } },
+			{ "Tampa", 0xDDA96A, "Block", { -0.297, 1.381, 0.018 }, { 1.094, 0.299, 1.654 } },
 			{ "Tampa2", 0xDDA96A, "Block", { 0.562, 1.293, 0.021 }, { 0.973, 0.448, 1.637 } },
-			{ "Dentro", 0x1FA7A0, "Ball", { -0.068, 0.871, 0.1 }, { 1.021, 1.463, 1.02 } },
+			{ "Dentro", 0x1FA7A0, "Ball", { -0.068, 0.871, 0.106 }, { 1.035, 1.464, 1.029 } },
 			{ "Dentro", 0xE986B4, "Ball", { -0.749, 1.541, -0.171 }, { 0.626, 0.362, 0.622 } },
 			{ "Corda", 0xEBCF8E, "Ball", { 0.06, 1.62, 0 }, { 0.34, 0.26, 0.3 } },
 			{ "Corda", 0xEBCF8E, "Ball", { 0.06, 1.92, 0 }, { 0.42, 0.6, 0.12 } },
 		},
 	},
 	{
-		Name = "PacIsopor", Fly = true, Rest = { -1, 0.7, 1.12, -74, -14, 3 },
+		Name = "PacIsopor", Fly = true, Rest = { -1, 0.867, 1.12, -74, -14, 3 },
 		Hook = { 0, 1.96, 0 }, Mouth = { 0, 1.05, 0 }, Top = 1.19, Joke = 2.234, Box = { 2.6, 1.4, 1.6 },
 		Joints = { Corda = { 0, 1.96, 0 }, Dentro = { 0, 0.6, 0 }, Tampa = { 0, 1.24, 0 } },
+		Rim = {
+			{ 1.01, -0.23, 0.732 }, { 1.01, -0.23, -0.732 }, { -0.989, -0.035, 0.701 }, { -0.989, -0.035, -0.701 }, { -0.998, -0.279, 0.714 }, { -0.998, -0.279, -0.714 },
+			{ 1.081, -0.035, 0.609 }, { 1.081, -0.035, -0.609 }, { 1.15, -0.23, 0.49 }, { 1.15, -0.23, -0.49 }, { 0.76, -0.38, 0.258 }, { -1.005, 0, 0.558 },
+			{ -1.05, -0.3, 0.588 },
+		},
 		Simple = {
 			{ "Corpo", 0xB9D2E8, "Block", { 0, 0.522, 0 }, { 2.16, 1.045, 1.4 } },
 			{ "Corpo", 0xFF8A1F, "Ball", { -0.55, 0.52, -0.672 }, { 0.695, 0.695, 0.08 } },
@@ -163,7 +184,7 @@ GiftLook.Packs = {
 		Hook = { 0, 2.1, 0 }, Mouth = { 0, 0.85, 0 }, Top = 1.646, Joke = 1.952, Box = { 1.95, 1.7, 1.25 },
 		Joints = { Corda = { 0, 2.1, 0 }, Dentro = { 0, 0.3, 0 }, Tampa = { -0.93, 0.8, 0 }, Tampa2 = { 0.93, 0.8, 0 } },
 		Simple = {
-			{ "Corpo", 0xE23A2E, "Block", { 0, 0.4, -0.006 }, { 1.9, 0.8, 1.171 } },
+			{ "Corpo", 0xE23A2E, "Block", { 0, 0.4, 0 }, { 1.9, 0.8, 1.16 } },
 			{ "Tampa", 0xE23A2E, "Block", { -0.477, 1.08, 0 }, { 0.946, 0.56, 1.16 } },
 			{ "Tampa2", 0xE23A2E, "Block", { 0.477, 1.08, 0 }, { 0.946, 0.56, 1.16 } },
 			{ "Dentro", 0xFFD21F, "Ball", { 0.31, 1.002, 0.009 }, { 0.821, 1.015, 0.949 } },
@@ -201,9 +222,14 @@ GiftLook.Packs = {
 		},
 	},
 	{
-		Name = "PacDourado", Fly = true, Rest = { 1, 0.86, 1.72, -62, 16, 6 },
+		Name = "PacDourado", Fly = true, Rest = { 1, 1.352, 1.72, -62, 16, 6 },
 		Hook = { 0, 2.98, 0 }, Mouth = { 0, 1.5, 0 }, Top = 2.267, Joke = 2.857, Box = { 2.3, 2.9, 2.3 },
 		Joints = { Corda = { 0, 2.98, 0 }, Dentro = { 0, 0.3, 0 }, Tampa = { 0, 1.52, 0 } },
+		Rim = {
+			{ 1.159, -0.311, -1.339 }, { 0.769, -0.27, 1.025 }, { -1.077, -0.143, -1.302 }, { 1.045, 1.039, 0.327 }, { -0.94, -0.295, 0.899 }, { -1.034, 1.011, -0.38 },
+			{ -1.034, 1.011, 0.38 }, { 1.195, 0.926, -0.335 }, { -0.665, 0.125, 1.065 }, { -0.766, -0.459, -1.106 }, { 0.948, 0.125, 0.948 }, { 1.002, -0.27, 0.823 },
+			{ 1.04, 0.155, -1.189 }, { 0.21, 0.06, 1.1 }, { -0.782, 0.18, 0.982 },
+		},
 		Simple = {
 			{ "Corpo", 0xF9B729, "Block", { 0, 0.945, 0 }, { 1.85, 1.11, 1.85 } },
 			{ "Tampa", 0xFFD25E, "Block", { 0, 1.65, 0 }, { 2.13, 0.3, 2.13 }, 0, "Metal" },

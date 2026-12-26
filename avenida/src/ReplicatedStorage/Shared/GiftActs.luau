@@ -252,15 +252,19 @@ local function flying(look: Look, t: number, spinAt: number): CFrame
 	if s <= 0 then
 		return CFrame.new()
 	end
-	local rest = CFrame.new(r[1], r[2], r[3]) * CFrame.Angles(rad(r[4]), 0, 0) * CFrame.Angles(0, rad(r[5]), 0) * CFrame.Angles(0, 0, rad(r[6]))
+	local rest = CFrame.new(r[1], r[2], r[3]) * Z(r[6]) * CFrame.Angles(0, rad(r[5]), 0) * X(r[4]) -- a ordem do desenho
 	local u, pull = ramp(s, 0, FLY), 46
 	local up = (rest.Y - joint.Y + pull * FLY * FLY / 2) / FLY
 	local side = smooth(ramp(s, spinAt, FLY))
 	local y = joint.Y + up * u * FLY - pull * (u * FLY) ^ 2 / 2
 	local roll = smooth(ramp(s, spinAt, FLY * 0.9))
 	local turn = CFrame.new():Lerp(rest.Rotation, roll) * CFrame.Angles(rad(-360 * roll), 0, 0)
-	local rock = 0.22 * bump(s, FLY, FLY + 0.2) -- quica uma vez
-	return CFrame.new(joint.X + (rest.X - joint.X) * side, y + rock, joint.Z + (rest.Z - joint.Z) * side) * turn * CFrame.new(-joint)
+	local low = 0 -- o canto que bate primeiro segura ela em cima do chão
+	for _, p in look.Rim do
+		low = math.min(low, (turn * v3(p)).Y)
+	end
+	y = math.max(y, 0.02 - low) + 0.22 * bump(s, FLY, FLY + 0.2) -- quica uma vez
+	return CFrame.new(joint.X + (rest.X - joint.X) * side, y, joint.Z + (rest.Z - joint.Z) * side) * turn * CFrame.new(-joint)
 end
 
 local function lids(look: Look, n: number, t: number): Frames
@@ -298,7 +302,7 @@ local function stretch(look: Look, t: number): { [string]: Vector3 }
 		return { Dentro = Vector3.new(k, 1, k) }
 	end
 	local k = 0.3 + 0.7 * spring(t, B.Burst, 21, 6.5)
-	local w = math.min(1, 1 / math.sqrt(k)) -- espremida ela não alarga: ia furar a caixa
+	local w = if k < 1 then 0.8 + 0.2 * k else 1 / math.sqrt(k) -- espremida ela não alarga: ia furar a caixa
 	return { Dentro = Vector3.new(w, k, w) }
 end
 

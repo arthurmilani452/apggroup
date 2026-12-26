@@ -78,8 +78,9 @@ VERDE, ROXO, LARANJA = C("2DB48C"), C("8B5BCB"), C("FF8B2B")
 MARINHO, COURO, COURO2 = C("243873"), C("B56E3B"), C("80472A")
 
 
-def pena(q, label, a, b, larg, gross, lado, cor, ponta=None, curva=0.0, n=6, cima=(0, 1, 0)):
-    """Uma pena gordinha de `a` até `b`: chata, mais larga perto do fim, a ponta redonda (de outra cor, se vier). curva: o quanto o meio sobe."""
+def pena(q, label, a, b, larg, gross, lado, cor, ponta=None, curva=0.0, n=6, cima=(0, 1, 0), raiz=False):
+    """Uma pena gordinha de `a` até `b`: chata, mais larga perto do fim, a ponta redonda (de outra cor, se vier). curva: o quanto o meio sobe; raiz: com a
+    ponta de dentro fechada."""
     a, b = Vector(a), Vector(b)
     t = (b - a).normalized()
     l0 = Vector(lado)
@@ -91,7 +92,7 @@ def pena(q, label, a, b, larg, gross, lado, cor, ponta=None, curva=0.0, n=6, cim
     for u, w, g in ((0.0, 0.62, 1.0), (0.45, 1.0, 1.0), (0.82, 0.92, 0.8)):
         p = a.lerp(b, u) + f * curva * math.sin(math.pi * u)
         aneis.append([tuple(p + l0 * larg * w * math.sin(2 * math.pi * i / n) + f * gross * g * math.cos(2 * math.pi * i / n)) for i in range(n)])
-    pele(q, label, aneis, lambda i, k: ponta if ponta and i == 1 else cor, pontas=(None, tuple(b)))
+    pele(q, label, aneis, lambda i, k: ponta if ponta and i == 1 else cor, pontas=(tuple(a) if raiz else None, tuple(b)))
 
 
 def alca(q, label, cor, tree, centro, para, larg, n=17, folga=0.02):
@@ -122,7 +123,8 @@ def alca(q, label, cor, tree, centro, para, larg, n=17, folga=0.02):
                         sobe[i], sobe[j] = sobe[i] + falta * (1 - t) * 0.7, sobe[j] + falta * t * 0.7
     borda = [[tuple(p - normal * 0.03 + w * (0.012 if k else -0.012)) for p, normal in fila] for k, fila in enumerate(chao)]
     cima = [[tuple(p + normal * sobe[i]) for i, (p, normal) in enumerate(fila)] for fila in chao]
-    pele(q, label, [borda[0], cima[0], cima[1], borda[1]], cor, centros=[centro] * 4)
+    miolo = [tuple(sum((Vector(p) for p in quatro), Vector()) / 4) for quatro in zip(*borda, *cima)]
+    pele(q, label, [borda[0], cima[0], cima[1], borda[1], borda[0]], cor, centros=[miolo] * 5)
 
 
 def encolhe(m, k):
@@ -132,7 +134,7 @@ def encolhe(m, k):
             bmesh.ops.transform(grupo["bm"], matrix=Matrix.Scale(k, 4), verts=grupo["bm"].verts)
     for rotulo, (ponto, eixo) in JUNTAS[m.name].items():
         ponto = tuple(round(c * k, 4) for c in ponto)
-        m.spin_axes[rotulo]["point"], JUNTAS[m.name][rotulo] = ponto, (ponto, eixo)
+        m.spin_axes[rotulo]["point"], JUNTAS[m.name][rotulo] = list(ponto), (ponto, eixo)
     return m
 
 
@@ -226,7 +228,7 @@ def pombo():
         for g, comp, w in ((58, 0.62, 0.12), (36, 0.76, 0.125), (15, 0.84, 0.125), (-5, 0.82, 0.12)):
             a = math.radians(g)
             d = Vector((s * math.cos(a), 0.0, math.sin(a)))
-            pena(q, "Ponta" + lado, Vector(pulso) - d * 0.05 + Vector((0, 0.002 * g, 0)), Vector(pulso) + d * comp + Vector((0, 0.002 * g - 0.03, 0)), w, 0.05, (-d.z, 0, d.x), AZUL2, NOITE)
+            pena(q, "Ponta" + lado, Vector(pulso) - d * 0.05 + Vector((0, 0.002 * g, 0)), Vector(pulso) + d * comp + Vector((0, 0.002 * g - 0.03, 0)), w, 0.05, (-d.z, 0, d.x), AZUL2, NOITE, raiz=True)
 
     # ---- a cabeça, redonda e maior que o juízo, com o quepe empurrado para trás
     m.junta("Cabeca", (0, 1.58, -0.56))
@@ -421,6 +423,14 @@ def gota(x, y, comp, larg, giro=0.0, n=10):
     return out
 
 
+def fecha(q, label, cor, folha, desce, lados):
+    """A espessura de uma aba de duas folhas: a de cima (filas de pontos) e a de baixo, `desce` ao lado. lados: quais beiradas e para onde cada uma olha:
+    "0" e "1", a primeira e a última fila; "e" e "d", o primeiro e o último ponto de cada fila."""
+    beiras = {"0": folha[0], "1": folha[-1], "e": [f[0] for f in folha], "d": [f[-1] for f in folha]}
+    for lado, para in lados.items():
+        q.aberta(label, cor, shape_retalho, frente=[beiras[lado], [tuple(Vector(p) + Vector(desce)) for p in beiras[lado]]], para=para)
+
+
 def pao(q, label, em, giro, comp=0.42, r=0.21):
     """Um pão francês: a bisnaga gorda com a pestana aberta em cima."""
     b = Q(q, em, giro)
@@ -474,6 +484,7 @@ def pac_pao():
     frente_ = [[(x * (0.86 if i == 0 else 0.97 if i == 1 else 1), y + 0.018 * math.sin(7 * x + 9 * z) + ((0.05 if k % 2 else -0.05) if i == len(perfil) - 1 else 0), z) for k, x in enumerate(larg)] for i, (y, z) in enumerate(perfil)]
     q.aberta("Tampa", claro, shape_retalho, frente=frente_, para=(0, 1, -1))
     q.aberta("Tampa", escuro, shape_retalho, frente=[[(x, y - 0.022, z + 0.026) for x, y, z in f] for f in frente_], para=(0, -1, 1))
+    fecha(q, "Tampa", claro, frente_, (0, -0.022, 0.026), {"1": (0, -1, -1), "e": (-1, 0, 0), "d": (1, 0, 0)})
     # os pães: um escapando pelo canto, dois lá dentro
     pao(q, "Corpo", (0.46, 1.93, -0.04), (12, 62, 50), 0.54, 0.26)
     pao(q, "Dentro", (-0.34, 1.72, -0.06), (0, 20, 74), 0.46, 0.24)
@@ -542,7 +553,7 @@ def carretel(q, em, giro, linha, r=0.19, alto=0.4, seg=9):
     c, pau = Q(q, em, giro), C("EDBE80")
     volta = lambda raio, y: [(raio * math.cos(2 * math.pi * i / seg), y, raio * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
     pele(c, "Dentro", [volta(r, 0), volta(r, 0.07), volta(r * 0.78, 0.07), volta(r * 0.9, alto / 2), volta(r * 0.78, alto - 0.07), volta(r, alto - 0.07), volta(r, alto)],
-         lambda i, k: linha if i in (2, 3) else pau, pontas=(None, (0, alto, 0)))
+         lambda i, k: linha if i in (2, 3) else pau, pontas=((0, 0, 0), (0, alto, 0)), centros=[(0, y, 0) for y in (0.03, 0.01, 0.01, alto / 2, alto - 0.01, alto - 0.01, alto - 0.03)])
     c.aberta("Dentro", C("7A4A24"), shape_piso, pontos=[(0.06 * math.cos(math.pi * i / 4), alto + 0.006, 0.06 * math.sin(math.pi * i / 4)) for i in range(8)])
 
 
@@ -620,7 +631,7 @@ def pac_sorvete():
     boca_oca(q, "Corpo", aneis[-1], 0.9, creme, C("E8C998"), leve=True)
     # a casquinha de três bolas, na frente, e o brilho do pote
     f = Q(q, (0, 0.68, -0.572), (5.6, 0, 0))
-    desenho(f, "Corpo", C("FFFFFF"), [(x * 0.52, y * 0.5) for x, y in roda(1, 20)], fora=0.03)
+    f.aberta("Corpo", C("FFFFFF"), shape_figura, pontos=[(x * 0.52, y * 0.5) for x, y in roda(1, 20)], alto=0.03)
     desenho(f, "Corpo", C("20B4C8"), [(x * 0.47, y * 0.45) for x, y in roda(1, 20)], fora=0.038)
     desenho(f, "Corpo", C("E89C42"), lp.rounded_outline([(-0.19, 0.0), (0.0, -0.42), (0.19, 0.0)], 0.03, 2), fora=0.048)
     for x, y, cor in ((-0.125, 0.07, choco), (0.125, 0.07, creme), (0.0, 0.25, rosa)):
@@ -629,7 +640,7 @@ def pac_sorvete():
     # a tampa com a aba e o rebaixo
     tampa, sombra = C("F2336A"), C("B71F4C")
     pele(q, "Tampa", [pt(1.93, 1.39, 1.14), pt(1.96, 1.42, 1.18), pt(1.96, 1.42, 1.32), pt(1.92, 1.38, 1.39), pt(1.8, 1.26, 1.43), pt(1.62, 1.08, 1.43, 0.36), pt(1.5, 0.96, 1.385, 0.33)], tampa,
-         pontas=(None, (0, 1.385, 0)), centros=[(0, -4, 0)] * 7)
+         pontas=(None, (0, 1.385, 0)), centros=[(0, 1.3, 0)] * 2 + [(0, -4, 0)] * 5)
     boca_oca(q, "Tampa", pt(1.93, 1.39, 1.14), 1.3, tampa, sombra, parede=0.05, cima=False, leve=True)
     desenho(q, "Tampa", C("FF9DBB"), lp.rounded_outline([(-0.62, 1.235), (-0.2, 1.235), (-0.2, 1.3), (-0.62, 1.3)], 0.03, 3), (0, 0, -0.708), fora=0.012)
     pele(Q(q, (0.6, 1.19, -0.72)), "Tampa", fofa([(-0.035, 0.44, 0.34), (0.035, 0.44, 0.34)], 0.12, 0.025, 0.025, 3, 1), tampa, pontas=((0, -0.035, 0), (0, 0.035, 0)))
@@ -705,7 +716,7 @@ def pac_pizza():
     lado = lambda z: 0.6 * (z + 0.86) / 1.42
     borda = [(-lado(0.56), 0.56), (-lado(0.2), 0.2), (-lado(-0.16), -0.16), (-0.2, -0.3), (-0.14, -0.2), (-0.05, -0.17), (0.0, -0.27), (0.03, -0.13), (0.12, -0.08), (0.2, -0.13), (0.24, -0.24), (lado(-0.16), -0.16), (lado(0.2), 0.2), (lado(0.56), 0.56)]
     camadas = ((-0.05, 1.0, C("EBB05C")), (0.02, 1.0, C("EBB05C")), (0.055, 0.99, C("FFC93C")), (0.085, 0.93, C("FFC93C")))
-    pele(f, "Dentro", [[(x * k, y, 0.1 + (z - 0.1) * k) for x, z in borda] for y, k, _ in camadas], lambda i, k: camadas[i + 1][2], pontas=((0, -0.05, 0.2), (0.0, 0.085, 0.2)))
+    pele(f, "Dentro", [[(x * k, y, 0.1 + (z - 0.1) * k) for x, z in borda] for y, k, _ in camadas], lambda i, k: camadas[i + 1][2], pontas=((0, -0.05, 0.2), (0.0, 0.085, 0.2)), centros=[(0, y, 0.5) for y, _, _ in camadas])
     tubo(f, "Dentro", C("D98832"), [(-0.66, 0.03, 0.52), (-0.35, 0.07, 0.62), (0.0, 0.08, 0.65), (0.35, 0.07, 0.62), (0.66, 0.03, 0.52)], [0.09, 0.135, 0.14, 0.135, 0.09], 8, 1)
     for x, z, r in ((-0.24, 0.3, 0.14), (0.22, 0.26, 0.13), (0.02, 0.02, 0.11)):
         f.dome("Dentro", C("D8432F"), r, 0.04, pos=(x, 0.08, z), segments=11, rings=2)
@@ -752,7 +763,8 @@ def pac_marmita():
     # a marmita de alumínio
     lata, lata2 = C("C4CEDD"), C("8E9BB0")
     pt = lambda w, d, y, r=0.5: quina(w, d, y, r, 5)
-    pele(q, "Corpo", [pt(1.36, 0.9, 0.05, 0.4), pt(1.48, 1.0, 0.08, 0.44), pt(1.62, 1.12, 0.46), pt(1.75, 1.25, 0.48), pt(1.75, 1.25, 0.54), pt(1.62, 1.12, 0.54)], lata, material="Metal", pontas=((0, 0.05, 0), None))
+    pele(q, "Corpo", [pt(1.36, 0.9, 0.05, 0.4), pt(1.48, 1.0, 0.08, 0.44), pt(1.62, 1.12, 0.46), pt(1.75, 1.25, 0.48), pt(1.75, 1.25, 0.54), pt(1.62, 1.12, 0.54)], lata, material="Metal", pontas=((0, 0.05, 0), None),
+         centros=[(0, 0.3, 0), (0, 0.3, 0), (0, 0.6, 0), (0, 0.6, 0), (0, 0.3, 0), (0, 0.3, 0)])
     q.aberta("Corpo", lata2, shape_aneis, aneis=[pt(1.62, 1.12, 0.54), pt(1.54, 1.04, 0.4)], dentro=True, material="Metal")
     q.aberta("Dentro", C("FFF3DA"), shape_piso, pontos=pt(1.57, 1.07, 0.44))
     # o pano aberto no chão, com as pontas levantadas
@@ -859,8 +871,7 @@ def pac_fragil():
             pano_ = [[(x, y + baixo, z) for x, y, z in fila] for fila in aba(s, (0.95, 0.9, 0.6, 0.3, 0.004), 0.08)]
             q.aberta(label, cor, shape_retalho, frente=pano_, para=para)
             if not baixo:
-                topo_ = pano_[-1]
-        q.aberta(label, claro, shape_retalho, frente=[topo_, [(x, y - 0.055, z) for x, y, z in topo_]], para=(-s, 0, 0))
+                fecha(q, label, claro, pano_, (0, -0.055, 0), {"0": (s, 0, 0), "1": (-s, 0, 0), "e": (0, 0, -1), "d": (0, 0, 1)})
     cima, corpo = casco(m, "Tampa", "Tampa2"), casco(m, "Corpo")
     # a fita: listras tortas no tampo e um pedaço na frente e atrás, rasgado em dente
 
@@ -872,6 +883,8 @@ def pac_fragil():
         a, b = z0 + 1.58 * i / k, z0 + 1.58 * (i + 1) / k
         t0, t1 = 0.07 * (0 < i), 0.07 * (i + 1 < k)
         q.aberta("Tampa", verm if i % 2 else creme, shape_retalho, frente=[[alto_(x, a + t0 * f), alto_(x, b + t1 * f)] for x, f in ((-0.15, -1), (0.05, 0), (0.25, 1))], para=(0, 1, 0))
+    cola_ = [[alto_(x, z0 + 1.58 * i / 6) for i in range(7)] for x in (-0.02, 0.25)]  # o lado da cola, que aparece quando a aba levanta
+    q.aberta("Tampa", claro, shape_retalho, frente=[[(x, y - 0.012, z) for x, y, z in f] for f in cola_], para=(0, -1, 0))
     for lado in (-1, 1):
         def parede_(x, y):
             p = bate(corpo, (x, y, lado * 9), (0, 0, -lado))
@@ -903,8 +916,8 @@ def pac_fragil():
     agua, agua2 = C("1FA7A0"), C("F7E7C6")
     v = Q(q, (-0.02, 0.16, 0.1), (0, 0, 5))
     perfil = [(0.24, 0.0), (0.4, 0.2), (0.52, 0.52), (0.5, 0.8), (0.34, 1.06), (0.23, 1.2), (0.23, 1.3), (0.33, 1.42)]
-    pele(v, "Dentro", [redonda(r, y, 16) for r, y in perfil], lambda i, k: agua2 if i == 2 else agua, pontas=((0, 0, 0), None))
-    v.aberta("Dentro", C("0F5F60"), shape_aneis, aneis=[redonda(0.33, 1.42, 16), redonda(0.2, 1.3, 16)], tampa1=True, dentro=True)
+    pele(v, "Dentro", [redonda(r, y, 15) for r, y in perfil], lambda i, k: agua2 if i == 2 else agua, pontas=((0, 0, 0), None))
+    v.aberta("Dentro", C("0F5F60"), shape_aneis, aneis=[redonda(0.33, 1.42, 15), redonda(0.2, 1.3, 15)], tampa1=True, dentro=True)
     vaso = casco(m, "Dentro")
     veste(q, "Dentro", tinta, vaso, [(-0.4, 1.02), (-0.24, 0.92), (-0.27, 0.8), (-0.12, 0.72), (-0.16, 0.62), (-0.2, 0.72), (-0.34, 0.79), (-0.31, 0.9)], 0.025)
     for x, y, g in ((0.1, 1.0, 34), (0.1, 1.0, -52)):
@@ -960,7 +973,7 @@ def pac_isopor():
             q.dome("Corpo", azul, 0.105, 0.11, pos=(x - s * 0.02, 0.74, z), rot=(0, 0, -s * 90), segments=6, rings=2)
     # a tampa grossa, com o rebaixo e o puxador
     tampa = fofa([(0.94, 2.3, 1.54), (1.24, 2.3, 1.54)], 0.28, 0.07, 0.12, n=3, k=2)
-    pele(q, "Tampa", tampa + [menor(tampa[-1], 0.16), menor(tampa[-1], 0.22, 1.19)], isopor, pontas=(None, (0, 1.19, 0)), centros=[(0, 0.6, 0)] * 3 + [(0, -4, 0)] * (len(tampa) - 1))
+    pele(q, "Tampa", tampa + [menor(tampa[-1], 0.16), menor(tampa[-1], 0.22, 1.19)], isopor, pontas=(None, (0, 1.19, 0)), centros=[(0, 1.1, 0)] * 3 + [(0, -4, 0)] * (len(tampa) - 1))
     pele(q, "Tampa", [menor(tampa[0], 0.3, 0.94), menor(tampa[0], 0.32, 0.86)], sombra, pontas=(None, (0, 0.86, 0)), centros=[(0, 1.2, 0)] * 2)
     q.aberta("Tampa", isopor, shape_beira, fora=tampa[0], dentro=menor(tampa[0], 0.3, 0.94), cima=False)
     # o gelo e o peixe que levou o susto
@@ -1008,7 +1021,7 @@ def pac_ferramenta():
     pele(q, "Corpo", corpo, lambda i, k: verm, pontas=((0, 0, 0), None))
     boca_oca(q, "Corpo", corpo[-1], 0.2, aco, verm2, parede=0.07, material="Metal")
     # o friso amassado e as cantoneiras de aço
-    f = Q(q, (0, 0.38, -0.545))
+    f = Q(q, (0, 0.38, -0.531), (3.7, 0, 0))
     desenho(f, "Corpo", verm2, ret(1.44, 0.44, 0.12, 3), fora=0.012)
     desenho(f, "Corpo", verm, ret(1.34, 0.34, 0.09, 3), fora=0.024)
     for x in (-0.56, 0.56):
@@ -1027,7 +1040,7 @@ def pac_ferramenta():
         q.aberta(label, verm2, shape_aneis, aneis=[b, [(x, 1.02, z) for x, _, z in menor(b, 0.03)]], tampa1=True, dentro=True)
         x = s * 0.055
         for lado in (-1, 1):
-            tubo(q, label, aco, [(x, 1.32, lado * 0.36), (x, 1.52, lado * 0.37), (x, 1.6, lado * 0.25)], 0.05, 5, 1, False, False, "Metal")
+            tubo(q, label, aco, [(x, 1.25, lado * 0.35), (x, 1.52, lado * 0.37), (x, 1.6, lado * 0.25)], 0.05, 5, 1, False, False, "Metal")
         pele(q, label, [[(x + s * 0.03 + 0.085 * math.cos(2 * math.pi * i / 7), 1.6 + r * math.sin(2 * math.pi * i / 7), z) for i in range(7)] for z, r in ((-0.29, 0.08), (-0.22, 0.1), (0.22, 0.1), (0.29, 0.08))], preto,
              pontas=((x, 1.6, -0.32), (x, 1.6, 0.32)))
         q.box(label, amarelo, (0.19, 0.3, 0.08), pos=(s * 0.34, 0.84, -0.585), bevel=0.035, **METAL)
@@ -1038,7 +1051,7 @@ def pac_ferramenta():
         else:
             t.torus(label, C("3D7BE0"), 0.17, 0.075, pos=(0.0, 0.07, 0.0), segments=10, tube_segments=4)
         for z in (-1, 1):  # o parafuso da dobradiça
-            q.dome("Corpo", aco, 0.075, 0.04, pos=(s * 0.8, 0.71, z * 0.548), rot=(z * 90, 0, 0), segments=8, rings=1, **METAL)
+            q.dome("Corpo", aco, 0.075, 0.04, pos=(s * 0.7, 0.71, z * 0.548), rot=(z * 90, 0, 0), segments=8, rings=1, **METAL)
     # a chave inglesa em pé
     c = Q(q, (-0.46, 0.42, 0.12), (6, 14, 14))
     pele(c, "Dentro", [[(x * w, y, z * g) for x, z in roda(1, 9)] for y, w, g in ((0.0, 0.12, 0.06), (0.5, 0.1, 0.06), (0.95, 0.13, 0.07))], C("2D74D6"), pontas=((0, -0.02, 0), None))
@@ -1111,6 +1124,7 @@ def pac_bau():
                 y, z = 0.885 + 0.645 * math.sin(a) ** 0.9, -0.745 * math.cos(a)
                 fila = [(s * x0 - larg, y - 0.03 * math.sin(a), z * 0.96), (s * x0 - larg * 0.8, y, z), (s * x0 + larg * 0.8, y, z), (s * x0 + larg, y - 0.03 * math.sin(a), z * 0.96)]
                 linhas.append(fila if x0 < 1 else fila[1:] if s > 0 else fila[:3])
+            linhas.insert(0, [(x, 0.872, -0.68) for x, _, _ in linhas[0]])
             q.aberta("Tampa", latao, shape_retalho, frente=linhas, para=(0, 1, 0), material="Metal")
         cinta = [[tuple(bate(corpo, (s * 0.72 + dx, y, -9), (0, 0, 1)) + Vector((0, 0, -f))) for dx, f in ((-0.12, 0.0), (-0.095, 0.034), (0.095, 0.034), (0.12, 0.0))] for y in (0.05, 0.42, 0.86)]
         q.aberta("Corpo", latao, shape_retalho, frente=cinta, para=(0, 0, -1), material="Metal")
@@ -1194,7 +1208,7 @@ def pac_cofre():
             q.dome("Tampa", aro, 0.055, 0.04, pos=(sx * 0.44, y0 + sy * 0.39, -0.86), rot=(-90, 0, 0), segments=8, rings=1, **METAL)
     # o botão giratório, com os risquinhos e a pega
     d = Q(q, (0.0, y0, -0.858), (-90, 0, 0))
-    pele(d, "Tampa", [redonda(r, y, 20) for r, y in ((0.37, 0.0), (0.37, 0.05), (0.33, 0.085), (0.21, 0.085), (0.2, 0.15), (0.16, 0.18))], lambda i, k: BRANCO if i == 2 else ("Tampa", aro, "Metal"), pontas=(None, (0, 0.18, 0)))
+    pele(d, "Tampa", [redonda(r, y, 18) for r, y in ((0.37, 0.0), (0.37, 0.05), (0.33, 0.085), (0.21, 0.085), (0.2, 0.15), (0.16, 0.18))], lambda i, k: BRANCO if i == 2 else ("Tampa", aro, "Metal"), pontas=(None, (0, 0.18, 0)), centros=[(0, -0.5, 0)] * 6)
     for i in range(10):
         b, w = Q(d, (0, 0.092, 0), (0, 36 * i, 0)), 0.03 if i == 0 else 0.015
         b.aberta("Tampa", C("E8372F") if i == 0 else casca2, shape_piso, pontos=[(-w, 0, 0.23), (w, 0, 0.23), (w, 0, 0.315), (-w, 0, 0.315)])
@@ -1205,7 +1219,7 @@ def pac_cofre():
     c.aberta("Dentro", aro, shape_aneis, aneis=[figura_xy(0.8, 0.74, -0.3, 0.2, 4, 0, 0.5), figura_xy(0.74, 0.68, -0.36, 0.18, 4, 0, 0.5)], tampa1=True, material="Metal")
     c.aberta("Dentro", porta, shape_aneis, aneis=[figura_xy(0.64, 0.58, -0.35, 0.15, 4, 0, 0.5), figura_xy(0.58, 0.52, -0.4, 0.13, 4, 0, 0.5)], tampa1=True)
     d = Q(c, (0.0, 0.5, -0.4), (-90, 0, 0))
-    pele(d, "Dentro", [redonda(r, y, 14) for r, y in ((0.18, 0.0), (0.17, 0.04), (0.09, 0.045), (0.08, 0.11))], lambda i, k: BRANCO if i == 1 else ("Dentro", aro, "Metal"), pontas=(None, (0, 0.11, 0)))
+    pele(d, "Dentro", [redonda(r, y, 12) for r, y in ((0.18, 0.0), (0.17, 0.04), (0.09, 0.045), (0.08, 0.11))], lambda i, k: BRANCO if i == 1 else ("Dentro", aro, "Metal"), pontas=(None, (0, 0.11, 0)), centros=[(0, -0.5, 0)] * 4)
     for sx in (-1, 1):
         c.dome("Dentro", casca2, 0.09, 0.12, pos=(sx * 0.29, 0.1, -0.2), rot=(180, 0, 0), segments=8, rings=2)
     amarra(q, (1.4, 1.0, 0.5, 0.24), 2.0, lados="x", larg=(0.45, 0.86))
@@ -1223,6 +1237,8 @@ def cetim(q, label, linha, larguras, gross, lado, cores, corte=0.0):
         f, w, c = t.cross(l).normalized(), larguras[i], corte if i == len(ps) - 1 else 0.0
         aneis.append([tuple(p + l * a * w + f * b + t * a * c) for a, b in ((-1.0, 0.0), (-0.86, gross), (0.86, gross), (1.0, 0.0), (0.86, -gross), (-0.86, -gross))])
     pele(q, label, aneis, lambda i, k: fora_ if k == 1 else dentro_ if k == 4 else vivo)
+    if corte:
+        q.aberta(label, vivo, shape_chapa, pontos=aneis[-1], para=ps[-1] - ps[-2])
 
 
 def pac_dourado():
@@ -1235,8 +1251,8 @@ def pac_dourado():
     # os pés de bola, o rodapé e o corpo estufado
     for sx in (-1, 1):
         for sz in (-1, 1):
-            pele(q, "Corpo", [redonda(r, y, 8, sx * 0.7, sz * 0.7) for r, y in ((0.1, 0.012), (0.175, 0.12), (0.14, 0.25))], vivo, pontas=((sx * 0.7, 0.0, sz * 0.7), None), material="Metal")
-    corpo = [quina(w, w, y, r, 3) for w, y, r in ((1.7, 0.2, 0.26), (1.9, 0.25, 0.3), (1.88, 0.36, 0.3), (1.74, 0.39, 0.28))]
+            pele(q, "Corpo", [redonda(r, y, 7, sx * 0.7, sz * 0.7) for r, y in ((0.1, 0.012), (0.175, 0.12), (0.14, 0.25))], vivo, pontas=((sx * 0.7, 0.0, sz * 0.7), None), material="Metal")
+    corpo = [quina(w, w, y, r, 3) for w, y, r in ((1.7, 0.2, 0.26), (1.9, 0.25, 0.3), (1.88, 0.36, 0.3), (1.68, 0.4, 0.28))]
     pele(q, "Corpo", corpo, vivo, pontas=((0, 0.2, 0), None), material="Metal")
     lados_ = [quina(w, w, y, 0.3, 4) for w, y in ((1.72, 0.39), (1.84, 0.72), (1.85, 1.14), (1.76, 1.5))]
     pele(q, "Corpo", lados_, ouro)
@@ -1249,7 +1265,7 @@ def pac_dourado():
         for a, cor in ((0, vivo), (1, vinho), (2, vivo)):
             f.aberta("Corpo", cor, shape_retalho, frente=[l[a:a + 2] for l in linhas], para=(0, 0, -1))
         for x, y, r in () if g == 2 else ((-0.55, 1.1, 0.13), (0.54, 0.7, 0.13), (-0.5, 0.6, 0.055), (0.62, 1.14, 0.055), (0.36, 1.0, 0.045), (-0.36, 0.86, 0.045)):
-            veste(f, "Corpo", luz, arv, vira(estrela(r, 0.52) if r > 0.1 else roda(r, 6), x, y, 12), 0.02)
+            veste(f, "Corpo", luz, arv, vira(estrela(r, 0.52) if r > 0.1 else roda(r, 5), x, y, 12), 0.02)
     # a tampa: o babado de vinho, a beirada roliça e o tampo estufado
     fino, n = [], 48
     base = quina(2.02, 2.02, 1.5, 0.36, 5)
@@ -1261,6 +1277,7 @@ def pac_dourado():
         k = max(j for j in range(len(base)) if comp[j] <= alvo + 1e-9)
         fino.append(Vector(base[k]).lerp(Vector(base[(k + 1) % len(base)]), (alvo - comp[k]) / max(comp[k + 1] - comp[k], 1e-6)))
     q.aberta("Tampa", vinho, shape_aneis, aneis=[[(p.x * 1.03, 1.31 - 0.085 * abs(math.sin(math.pi * i / 4)), p.z * 1.03) for i, p in enumerate(fino)], [(p.x * 1.02, 1.52, p.z * 1.02) for p in fino]])
+    q.aberta("Tampa", vinho2, shape_aneis, aneis=[[(p.x * 1.02, 1.31 - 0.085 * (i % 2), p.z * 1.02) for i, p in enumerate(fino[::2])], [(p.x * 1.01, 1.51, p.z * 1.01) for p in fino[::2]]], dentro=True)
     topo = [quina(w, w, y, r, 4) for w, y, r in ((2.04, 1.5, 0.37), (2.13, 1.545, 0.4), (2.13, 1.645, 0.4), (2.02, 1.7, 0.37), (1.6, 1.772, 0.3))]
     pele(q, "Tampa", topo, lambda i, k: ("Tampa", vivo, "Metal") if i < 3 else ouro, pontas=(None, (0, 1.84, 0)), centros=[(0, 1.2, 0)] * 5)
     q.aberta("Tampa", vinho2, shape_piso, pontos=quina(2.02, 2.02, 1.5, 0.36, 2), cima=False)
@@ -1276,13 +1293,13 @@ def pac_dourado():
         cetim(q, "Tampa", [tuple(Vector(p) + centro) for p in linha], larg, 0.03, (0, 0, s), cores)
         linha, larg = curve([(s * 0.06, -0.02, -0.1), (s * 0.4, 0.05, -0.44), (s * 0.72, -0.06, -0.8), (s * 0.86, -0.36, -1.12), (s * 0.94, -0.7, -1.2)], [0.1, 0.17, 0.21, 0.22, 0.24], 1)
         cetim(q, "Tampa", [tuple(Vector(p) + centro) for p in linha], larg, 0.025, (0.8, 0, s * -0.5), cores, 0.1)
-    ovo(q, "Tampa", vinho, tuple(centro + Vector((0, 0.02, 0))), (0.25, 0.23, 0.26), seg=9, voltas_=5)
+    ovo(q, "Tampa", vinho, tuple(centro + Vector((0, 0.02, 0))), (0.25, 0.23, 0.26), seg=8, voltas_=4)
     b = Q(q, tuple(centro + Vector((0, 0.04, -0.25))), (-8, 0, 0))
     b.aberta("Tampa", vivo, shape_aneis, aneis=[[(x * k, y * k, z) for x, y in estrela(0.21, 0.56)] for k, z in ((1.0, 0.06), (1.0, -0.03), (0.7, -0.075))], tampa1=True, material="Metal")
     laco_(q, tuple(centro + Vector((0, 0.24, 0))), 0.72, vivo, 0.055, 5, pontas=False)  # o cordão de ouro
     # a estrela na mola
-    mola = [(0.22 * math.cos(2 * math.pi * i / 8), 0.52 + 1.36 * i / 19, 0.22 * math.sin(2 * math.pi * i / 8)) for i in range(20)]
-    q.aberta("Dentro", C("DDE4F0"), shape_aneis, aneis=voltas(mola, [0.045] * 20, 3), material="Metal")
+    mola = [(0.22 * math.cos(2 * math.pi * i / 8), 0.52 + 1.36 * i / 17, 0.22 * math.sin(2 * math.pi * i / 8)) for i in range(18)]
+    q.aberta("Dentro", C("DDE4F0"), shape_aneis, aneis=voltas(mola, [0.045] * 18, 3), material="Metal")
     e = Q(q, (0, 2.26, 0), (-6, 0, 8), (1.1, 1.1, 1.1))
     pontas_ = []
     for i in range(5):
@@ -1298,9 +1315,19 @@ def pac_dourado():
     return m
 
 
+def assenta(m):
+    """A tampa que voa termina encostada no chão: a altura sai do desenho."""
+    d = DADOS.get(m.name)
+    if d and d["Rest"]:
+        baixo = min((aberto(m)["Tampa"] @ v.co).y for g in m.groups.values() if g["label"] == "Tampa" for v in g["bm"].verts)
+        x, y, z, *giro = d["Rest"]
+        d["Rest"] = (x, round(y - baixo + 0.02, 3), z, *giro)
+    return m
+
+
 def build():
-    return [pombo(), pac_pao(), pac_sapato(), pac_biscoito(), pac_sorvete(), pac_pizza(), pac_marmita(), pac_fragil(), pac_isopor(), pac_ferramenta(),
-            pac_bau(), pac_cofre(), pac_dourado()]
+    return [assenta(m) for m in (pombo(), pac_pao(), pac_sapato(), pac_biscoito(), pac_sorvete(), pac_pizza(), pac_marmita(), pac_fragil(), pac_isopor(), pac_ferramenta(),
+                                 pac_bau(), pac_cofre(), pac_dourado())]
 
 
 if __name__ == "__main__":
