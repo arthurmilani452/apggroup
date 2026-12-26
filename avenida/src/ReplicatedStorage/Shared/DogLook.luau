@@ -2,7 +2,7 @@
 	DogLook: as medidas dos cinco cachorros da casa (os modelos Cao<Kind> do art/blender/Caes.py). ESCRITO PELO art/blender/caes_juntas.py: não mexa à mão.
 	Puro: só números, no quadro do modelo (a origem no chão, no meio das patas; o focinho para -Z; a esquerda dele em -X; studs e graus).
 	  Rigs[nível]: Joints = onde cada rótulo gira · Ears = { eixo x, y, z, graus } para levantar · Loose = a peça solta (de quem ela é e o quanto o vento da
-	  corrida a leva, em X, Y e Z) · Lie = o quanto o corpo desce para deitar · Flip = o quanto sobe de barriga para cima · Teeth = onde os dentes seguram ·
+	  corrida a leva, em X, Y e Z) · Lie, Fold = o quanto o corpo desce para deitar e as patas da frente e de trás viram · Flip, Tip = o quanto sobe e se inclina de barriga para cima · Teeth = onde os dentes seguram ·
 	  Crown = o alto da cabeça · Long = o comprimento · Box / Middle = a caixa dele
 	  DogLook.Get(nome) -> peças simples (como as do MalaLook), para quando o modelo não está no jogo
 ]]
@@ -14,8 +14,8 @@ DogLook.Belly = 52 -- a cabeça de quem está de barriga para cima
 
 DogLook.Rigs = {
 	{
-		Kind = "Caramelo", Long = 3.158, Lie = 0.45, Flip = 0.462, Head = 1.56, Box = { 1.596, 2.716, 3.158 }, Middle = { 0.018, 1.358, -0.139 },
-		Teeth = { 0, 1.34, -1.6 }, Crown = { 0, 2.37, -0.7 }, Loose = { On = "Corpo", X = 25, Y = 0, Z = 0 },
+		Kind = "Caramelo", Long = 3.158, Lie = 0.48, Fold = { 65, 80 }, Flip = -0.027, Tip = 23.738, Head = 1.56, Box = { 1.596, 2.716, 3.158 }, Middle = { 0.018, 1.358, -0.139 },
+		Teeth = { 0, 1.34, -1.6 }, Crown = { 0, 2.375, -0.7 }, Loose = { On = "Corpo", X = 25, Y = 0, Z = 0 },
 		Ears = { OrelhaD = { 1, 0, 0, 30 }, OrelhaE = { 0, 0, 1, -14 } },
 		Joints = {
 			Boca = { 0, 1.35, -1.1 }, Cabeca = { 0, 1.34, -0.6 }, Corpo = { 0, 0.8, 0 }, OlhoD = { 0.232, 1.835, -0.904 },
@@ -43,7 +43,7 @@ DogLook.Rigs = {
 		},
 	},
 	{
-		Kind = "Salsicha", Long = 4.362, Lie = 0.332, Flip = 0.707, Head = 1.12, Box = { 1.5, 2.32, 4.362 }, Middle = { 0, 1.16, -0.189 },
+		Kind = "Salsicha", Long = 4.362, Lie = 0.39, Fold = { 83, 83 }, Flip = 0.179, Tip = 17.773, Head = 1.12, Box = { 1.5, 2.32, 4.362 }, Middle = { 0, 1.16, -0.189 },
 		Teeth = { 0, 1.43, -2.22 }, Crown = { 0, 2.32, -1.3 }, Loose = { On = "Corpo", X = -25, Y = 0, Z = 0 },
 		Ears = { OrelhaD = { 0, 0, 1, 45 }, OrelhaE = { 0, 0, 1, -45 } },
 		Joints = {
@@ -72,7 +72,7 @@ DogLook.Rigs = {
 		},
 	},
 	{
-		Kind = "Marombeiro", Long = 3.571, Lie = 0.828, Flip = 0.241, Head = 1.54, Box = { 2.227, 3.108, 3.571 }, Middle = { 0, 1.554, -0.367 },
+		Kind = "Marombeiro", Long = 3.571, Lie = 0.768, Fold = { 66, 66 }, Flip = -0.459, Tip = 25.44, Head = 1.54, Box = { 2.227, 3.108, 3.571 }, Middle = { 0, 1.554, -0.367 },
 		Teeth = { 0, 1.96, -2.02 }, Crown = { 0, 2.92, -1.2 }, Loose = { On = "Cabeca", X = -55, Y = 0, Z = 0 },
 		Ears = { OrelhaD = { 0, 0, 1, 24 }, OrelhaE = { 0, 0, 1, -24 } },
 		Joints = {
@@ -101,21 +101,21 @@ DogLook.Rigs = {
 		},
 	},
 	{
-		Kind = "Agente", Long = 3.773, Lie = 1.223, Flip = -0.418, Head = 1.215, Box = { 1.22, 3.83, 3.773 }, Middle = { -0.03, 1.915, -0.439 },
-		Teeth = { 0, 2.47, -2.2 }, Crown = { 0, 3.339, -1.12 }, Loose = { On = "Corpo", X = 30, Y = 0, Z = 0 },
+		Kind = "Agente", Long = 3.773, Lie = 1.37, Fold = { 80, 84 }, Flip = -1.055, Tip = 20.172, Head = 1.215, Box = { 1.22, 3.83, 3.773 }, Middle = { -0.03, 1.915, -0.439 },
+		Teeth = { 0, 2.47, -2.2 }, Crown = { 0, 3.34, -1.12 }, Loose = { On = "Corpo", X = 30, Y = 0, Z = 0 },
 		Ears = { OrelhaD = { 0, 0, 1, 12 }, OrelhaE = { 0, 0, 1, -12 } },
 		Joints = {
-			Boca = { 0, 2.46, -1.46 }, Cabeca = { 0, 2.52, -1.02 }, Corpo = { 0, 1.8, 0 }, OlhoD = { 0.162, 2.928, -1.32 },
-			OlhoE = { -0.163, 2.928, -1.321 }, OrelhaD = { 0.34, 3.1, -1.06 }, OrelhaE = { -0.34, 3.1, -1.06 }, PataFD = { 0.38, 1.75, -0.5 },
+			Boca = { 0, 2.46, -1.46 }, Cabeca = { 0, 2.52, -1.02 }, Corpo = { 0, 1.8, 0 }, OlhoD = { 0.158, 2.949, -1.336 },
+			OlhoE = { -0.16, 2.95, -1.337 }, OrelhaD = { 0.34, 3.1, -1.06 }, OrelhaE = { -0.34, 3.1, -1.06 }, PataFD = { 0.38, 1.75, -0.5 },
 			PataFE = { -0.38, 1.75, -0.5 }, PataTD = { 0.32, 1.75, 0.72 }, PataTE = { -0.32, 1.75, 0.72 }, Rabo = { 0, 2.12, 1.06 },
 			Solto = { 0, 2.17, -1.46 },
 		},
 		Simple = {
 			{ "Boca", 0xD8924A, { 0, 2.37, -1.79 }, { 0.62, 0.17, 0.86 } },
 			{ "Cabeca", 0x3A3549, { 0, 2.825, -1.47 }, { 1.15, 0.95, 1.62 } },
-			{ "Cabeca", 0xFFF8EC, { -0.119, 2.776, -1.614 }, { 1.04, 0.765, 1.395 } },
-			{ "Cabeca", 0xD8924A, { 0.003, 2.903, -1.764 }, { 0.968, 0.872, 1.031 } },
-			{ "Cabeca", 0x252130, { 0, 2.612, -1.887 }, { 0.963, 0.419, 0.876 } },
+			{ "Cabeca", 0xFFF8EC, { -0.119, 2.777, -1.614 }, { 1.04, 0.767, 1.395 } },
+			{ "Cabeca", 0xD8924A, { 0.002, 2.903, -1.77 }, { 0.97, 0.873, 1.021 } },
+			{ "Cabeca", 0xC9D3E6, { 0, 2.775, -1.595 }, { 1.113, 0.265, 0.69 } },
 			{ "Corpo", 0x3A3549, { 0, 2, -0.065 }, { 1.131, 1.379, 2.57 } },
 			{ "Corpo", 0xFFF8EC, { 0, 1.918, -0.965 }, { 0.877, 1.217, 1.13 } },
 			{ "OrelhaD", 0x3A3549, { 0.348, 3.407, -1.067 }, { 0.417, 0.845, 0.194 } },
@@ -129,41 +129,41 @@ DogLook.Rigs = {
 		},
 	},
 	{
-		Kind = "TresCabecas", Long = 4.167, Lie = 0.935, Flip = 0.586, Head = 1.405, Box = { 3.692, 4.4, 4.167 }, Middle = { -0.059, 2.2, -0.035 },
-		Teeth = { 0, 3.07, -2.05 }, Crown = { 0, 4.014, -1.08 }, Loose = { On = "Rabo", X = 25, Y = 0, Z = 0 },
+		Kind = "TresCabecas", Long = 4.507, Lie = 0.7, Fold = { 73, 76 }, Flip = 0.041, Tip = 30, Head = 1.591, Box = { 3.764, 4.439, 4.507 }, Middle = { -0.059, 2.22, -0.153 },
+		Teeth = { 0, 2.93, -2.06 }, Crown = { 0, 4.002, -0.96 }, Loose = { On = "Rabo", X = 25, Y = 0, Z = 0 },
 		Ears = { OrelhaD = { 0, 0, 1, 14 }, OrelhaE = { 0, 0, 1, -14 } },
 		Joints = {
-			Boca = { 0, 3.07, -1.495 }, BocaD = { 1.19, 2.483, -1.538 }, BocaE = { -1.19, 2.483, -1.538 }, Cabeca = { 0, 3.05, -0.98 },
-			CabecaD = { 1.13, 2.42, -1.05 }, CabecaE = { -1.13, 2.42, -1.05 }, Corpo = { 0, 1.6, 0.1 }, OlhoD = { 0.181, 3.538, -1.319 },
-			OlhoE = { -0.182, 3.538, -1.32 }, OlhosD = { 1.19, 2.873, -1.366 }, OlhosE = { -1.19, 2.862, -1.402 }, OrelhaD = { 0.424, 3.802, -1.018 },
-			OrelhaE = { -0.424, 3.802, -1.018 }, PataFD = { 0.72, 1.45, -0.62 }, PataFE = { -0.72, 1.45, -0.62 }, PataTD = { 0.6, 1.4, 0.9 },
-			PataTE = { -0.6, 1.4, 0.9 }, Rabo = { 0, 2.02, 1.4 }, Solto = { 0, 3, 1.86 },
+			Boca = { 0, 2.934, -1.444 }, BocaD = { 1.13, 2.163, -1.748 }, BocaE = { -1.13, 2.163, -1.748 }, Cabeca = { 0, 2.84, -0.86 },
+			CabecaD = { 1.07, 2.18, -1.19 }, CabecaE = { -1.07, 2.18, -1.19 }, Corpo = { 0, 1.35, 0.1 }, OlhoD = { 0.203, 3.464, -1.242 },
+			OlhoE = { -0.205, 3.463, -1.242 }, OlhosD = { 1.13, 2.604, -1.548 }, OlhosE = { -1.13, 2.591, -1.587 }, OrelhaD = { 0.48, 3.762, -0.904 },
+			OrelhaE = { -0.48, 3.762, -0.904 }, PataFD = { 0.72, 1.2, -0.62 }, PataFE = { -0.72, 1.2, -0.62 }, PataTD = { 0.6, 1.16, 0.9 },
+			PataTE = { -0.6, 1.16, 0.9 }, Rabo = { 0, 1.76, 1.4 }, Solto = { 0, 2.8, 1.9 },
 		},
 		Simple = {
-			{ "Boca", 0xD9BBFF, { 0, 2.98, -1.734 }, { 0.769, 0.191, 0.689 } },
-			{ "BocaD", 0xFF7F92, { 1.303, 2.332, -1.853 }, { 0.364, 0.429, 0.53 } },
-			{ "BocaE", 0xD9BBFF, { -1.19, 2.406, -1.74 }, { 0.653, 0.162, 0.585 } },
-			{ "Cabeca", 0x6A3FB0, { 0, 3.452, -1.055 }, { 1.405, 1.124, 1.155 } },
-			{ "Cabeca", 0x2A2233, { 0, 3.288, -1.802 }, { 1.059, 0.69, 0.57 } },
-			{ "Cabeca", 0xD9BBFF, { 0, 3.266, -1.744 }, { 0.912, 0.392, 0.668 } },
-			{ "Cabeca", 0xFFF8EC, { 0, 3.564, -1.765 }, { 0.862, 0.359, 0.619 } },
-			{ "CabecaD", 0xD9BBFF, { 1.105, 2.985, -1.513 }, { 1.261, 1.004, 1.039 } },
-			{ "CabecaD", 0x6A3FB0, { 1.19, 2.807, -1.164 }, { 1.193, 0.954, 0.981 } },
-			{ "CabecaD", 0x48267F, { 1.135, 3.066, -1.316 }, { 1.276, 1.091, 0.644 } },
-			{ "CabecaE", 0x6A3FB0, { -1.19, 2.807, -1.189 }, { 1.193, 0.954, 1.031 } },
-			{ "CabecaE", 0xD9BBFF, { -1.19, 2.829, -1.513 }, { 1.431, 0.692, 1.039 } },
-			{ "CabecaE", 0x48267F, { -1.19, 2.86, -1.314 }, { 1.387, 0.677, 0.641 } },
-			{ "Corpo", 0x6A3FB0, { 0, 2.139, 0.11 }, { 2.716, 1.821, 3.02 } },
-			{ "Corpo", 0xD9BBFF, { 0, 1.55, 0.05 }, { 1.751, 1.3, 3.14 } },
-			{ "Corpo", 0xFFC634, { 0, 2.365, -0.982 }, { 2.78, 1.059, 1.184 } },
-			{ "OrelhaD", 0x48267F, { 0.447, 4.023, -1.018 }, { 0.479, 0.753, 0.182 } },
-			{ "OrelhaE", 0x48267F, { -0.447, 4.023, -1.018 }, { 0.479, 0.753, 0.182 } },
-			{ "PataFD", 0x6A3FB0, { 0.71, 0.963, -0.629 }, { 0.685, 1.326, 0.818 } },
-			{ "PataFE", 0x6A3FB0, { -0.71, 0.963, -0.629 }, { 0.685, 1.326, 0.818 } },
-			{ "PataTD", 0x6A3FB0, { 0.584, 0.963, 0.887 }, { 0.718, 1.326, 0.778 } },
-			{ "PataTE", 0x6A3FB0, { -0.584, 0.963, 0.887 }, { 0.718, 1.326, 0.778 } },
-			{ "Rabo", 0x6A3FB0, { 0, 2.46, 1.591 }, { 0.331, 1.276, 0.89 } },
-			{ "Solto", 0xFF7A1A, { 0, 3.287, 1.841 }, { 0.42, 0.733, 0.416 } },
+			{ "Boca", 0xD9BBFF, { 0, 2.832, -1.714 }, { 0.87, 0.216, 0.78 } },
+			{ "BocaD", 0xFF7F92, { 1.258, 1.992, -2.106 }, { 0.413, 0.486, 0.601 } },
+			{ "BocaE", 0xD9BBFF, { -1.13, 2.077, -1.978 }, { 0.74, 0.184, 0.663 } },
+			{ "Cabeca", 0x6339AB, { 0, 3.366, -0.946 }, { 1.591, 1.272, 1.308 } },
+			{ "Cabeca", 0x2A2233, { 0, 3.182, -1.791 }, { 1.199, 0.784, 0.645 } },
+			{ "Cabeca", 0xD9BBFF, { 0, 3.156, -1.726 }, { 1.032, 0.444, 0.756 } },
+			{ "Cabeca", 0xFFF8EC, { 0, 3.493, -1.751 }, { 0.973, 0.406, 0.696 } },
+			{ "CabecaD", 0xD9BBFF, { 1.034, 2.733, -1.721 }, { 1.429, 1.138, 1.178 } },
+			{ "CabecaD", 0x6339AB, { 1.13, 2.531, -1.325 }, { 1.387, 1.081, 1.112 } },
+			{ "CabecaD", 0x43237A, { 1.067, 2.825, -1.493 }, { 1.446, 1.236, 0.722 } },
+			{ "CabecaE", 0x6339AB, { -1.13, 2.531, -1.347 }, { 1.387, 1.081, 1.155 } },
+			{ "CabecaE", 0xD9BBFF, { -1.13, 2.555, -1.721 }, { 1.622, 0.784, 1.178 } },
+			{ "CabecaE", 0x43237A, { -1.13, 2.589, -1.491 }, { 1.571, 0.764, 0.719 } },
+			{ "Corpo", 0x6339AB, { 0, 1.965, 0.032 }, { 2.728, 1.79, 3.136 } },
+			{ "Corpo", 0xD9BBFF, { 0, 1.29, 0.04 }, { 1.94, 1.3, 3.12 } },
+			{ "Corpo", 0xFFC634, { 0, 2.133, -0.958 }, { 2.754, 1.143, 1.412 } },
+			{ "OrelhaD", 0x43237A, { 0.506, 4.013, -0.904 }, { 0.542, 0.853, 0.206 } },
+			{ "OrelhaE", 0x43237A, { -0.506, 4.013, -0.904 }, { 0.542, 0.853, 0.206 } },
+			{ "PataFD", 0x6339AB, { 0.71, 0.838, -0.645 }, { 0.709, 1.076, 0.801 } },
+			{ "PataFE", 0x6339AB, { -0.71, 0.838, -0.645 }, { 0.709, 1.076, 0.801 } },
+			{ "PataTD", 0x6339AB, { 0.588, 0.838, 0.883 }, { 0.725, 1.076, 0.786 } },
+			{ "PataTE", 0x6339AB, { -0.588, 0.838, 0.883 }, { 0.725, 1.076, 0.786 } },
+			{ "Rabo", 0x6339AB, { 0, 2.219, 1.607 }, { 0.312, 1.368, 0.984 } },
+			{ "Solto", 0xFF7A1A, { 0.011, 3.117, 1.879 }, { 0.437, 0.792, 0.444 } },
 		},
 	},
 }

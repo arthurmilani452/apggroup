@@ -49,25 +49,40 @@ def rig_of(model, joints, ears, spots):
     points = {label: [p for dots in colors.values() for p in dots] for label, colors in parts.items()}
     at = {label: spot for label, (spot, _) in joints.items()}
     every = [p for dots in points.values() for p in dots]
-    # deitado: as patas viradas para a frente encostam no chão, e a barriga afunda no máximo um dedo
-    paws = min(turn_x(p, at[label], 80)[1] for label in ("PataFE", "PataFD", "PataTE", "PataTD") for p in points[label])
-    lie = min(paws, min(p[1] for p in points["Corpo"]) + 0.12)
-    # de barriga para cima: o corpo virado em volta do meio dele e a cabeça deitada para a frente; sobe até nada passar do chão
-    low = math.inf
+    # deitado: a barriga no chão (um dedo afundada na grama), e cada par de patas vira para a frente até encostar nele também
+    lie = min(p[1] for p in points["Corpo"]) + 0.06
+
+    def paws(labels, deg):
+        return min(turn_x(p, at[label], deg)[1] for label in labels for p in points[label]) - lie
+    fold = [min(range(56, 105), key=lambda deg: abs(paws(labels, deg) + 0.03)) for labels in (("PataFE", "PataFD"), ("PataTE", "PataTD"))]
+    # de barriga para cima: o corpo virado em volta do meio dele e a cabeça deitada para a frente; inclina até o traseiro e a cabeça encostarem juntos no
+    # chão, e sobe até nada passar dele
+    mid = at["Corpo"]
+    back, crown = [], []
     for label, dots in points.items():
         head = label if label in HEADS else CHILD.get(label)
-        if head is None and label != "Corpo":
-            continue
-        for p in dots:
-            q = turn_x(p, at[head], -BELLY) if head else p
-            low = min(low, 2 * at["Corpo"][1] - q[1])
+        if head or label == "Corpo":
+            for p in dots:
+                q = turn_x(p, at[head], -BELLY) if head else p
+                (crown if head else back).append((2 * mid[0] - q[0], 2 * mid[1] - q[1], q[2]))
+
+    def lowest(dots, tip):
+        return min(turn_x(p, mid, tip)[1] for p in dots)
+    lo, hi = 0.0, 30.0
+    for _ in range(24):
+        tip = (lo + hi) / 2
+        if lowest(back, tip) > lowest(crown, tip):
+            lo = tip
+        else:
+            hi = tip
+    low = min(lowest(back, tip), lowest(crown, tip))
     size, middle = box(every)
     head, _ = box(points["Cabeca"])
     loose = spots.get("solto") or ("Corpo", "X", 25)
     loose = loose if isinstance(loose, (tuple, list)) else (loose, "X", 25)
     crown = max(points["Cabeca"], key=lambda p: p[1])
     return dict(
-        Long=size[2], Lie=lie, Flip=-low - 0.05, Box=size, Middle=middle, Head=max(head[0], head[1]), Teeth=spots["boca"], Crown=(at["Cabeca"][0], crown[1], at["Cabeca"][2] - 0.1),
+        Long=size[2], Lie=lie, Fold=fold, Flip=-low - 0.05, Tip=tip, Box=size, Middle=middle, Head=max(head[0], head[1]), Teeth=spots["boca"], Crown=(at["Cabeca"][0], crown[1], at["Cabeca"][2] - 0.1),
         Joints=at, Ears={side: ([1.0 if a == axis else 0.0 for a in "XYZ"] + [deg]) for side, (axis, deg) in ears.items()}, Loose=loose, Simple=simple(parts),
     )
 
@@ -104,7 +119,7 @@ def write(rigs):
 	DogLook: as medidas dos cinco cachorros da casa (os modelos Cao<Kind> do art/blender/Caes.py). ESCRITO PELO art/blender/caes_juntas.py: não mexa à mão.
 	Puro: só números, no quadro do modelo (a origem no chão, no meio das patas; o focinho para -Z; a esquerda dele em -X; studs e graus).
 	  Rigs[nível]: Joints = onde cada rótulo gira · Ears = { eixo x, y, z, graus } para levantar · Loose = a peça solta (de quem ela é e o quanto o vento da
-	  corrida a leva, em X, Y e Z) · Lie = o quanto o corpo desce para deitar · Flip = o quanto sobe de barriga para cima · Teeth = onde os dentes seguram ·
+	  corrida a leva, em X, Y e Z) · Lie, Fold = o quanto o corpo desce para deitar e as patas da frente e de trás viram · Flip, Tip = o quanto sobe e se inclina de barriga para cima · Teeth = onde os dentes seguram ·
 	  Crown = o alto da cabeça · Long = o comprimento · Box / Middle = a caixa dele
 	  DogLook.Get(nome) -> peças simples (como as do MalaLook), para quando o modelo não está no jogo
 ]]
@@ -116,7 +131,7 @@ DogLook.Belly = %d -- a cabeça de quem está de barriga para cima
 ''' % BELLY, "DogLook.Rigs = {"]
     for kind, r in zip(KINDS, rigs):
         lines.append("\t{")
-        lines.append('\t\tKind = "%s", Long = %s, Lie = %s, Flip = %s, Head = %s, Box = %s, Middle = %s,' % (kind, number(r["Long"]), number(r["Lie"]), number(r["Flip"]), number(r["Head"]), row(r["Box"]), row(r["Middle"])))
+        lines.append('\t\tKind = "%s", Long = %s, Lie = %s, Fold = %s, Flip = %s, Tip = %s, Head = %s, Box = %s, Middle = %s,' % (kind, number(r["Long"]), number(r["Lie"]), row(r["Fold"]), number(r["Flip"]), number(r["Tip"]), number(r["Head"]), row(r["Box"]), row(r["Middle"])))
         on, axis, deg = r["Loose"]
         lines.append('\t\tTeeth = %s, Crown = %s, Loose = { On = "%s", %s },' % (row(r["Teeth"]), row(r["Crown"]), on, ", ".join("%s = %s" % (a, number(deg if a == axis else 0)) for a in "XYZ")))
         lines.append("\t\tEars = { %s }," % ", ".join("%s = %s" % (side, row(v)) for side, v in sorted(r["Ears"].items())))

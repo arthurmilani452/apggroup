@@ -35,13 +35,13 @@ local Shim = require("./plotshim")
 
 -- terreno -> níveis (House, Fence, Farm, Pistons)
 local LEVELS = {
-	[1] = { House = 1, Fence = 0, Farm = 1, Pistons = {}, Treadmill = { Tier = 1, Level = 0, Bar = 8 }, Trophies = 0, Shades = true, Owner = "DUDA" },
-	[2] = { House = 2, Fence = 1, Farm = 3, Pistons = { Ferro = 1 }, Treadmill = { Tier = 2, Level = 5, Bar = 30 }, Trophies = 13, Gold = { 2 }, Rainbow = { 9 }, Shades = true, Owner = "BIA" },
-	[3] = { House = 3, Fence = 2, Farm = 6, Pistons = { Ferro = 1, Aco = 2 }, Treadmill = { Tier = 2, Level = 9, Bar = 10 }, Trophies = 22, Gold = { 3, 12 }, Owner = "TINHO" },
-	[4] = { House = 4, Fence = 3, Farm = 10, Pistons = { Ferro = 1, Aco = 1, Blindado = 2 }, Treadmill = { Tier = 3, Level = 12, Bar = 50 }, Trophies = 99, Gold = { 1, 11, 20, 29, 36 }, Rainbow = { 5, 24, 39 }, Owner = "NINA" },
-	[5] = { House = 2, Fence = 3, Farm = 5, Pistons = { Aco = 2 }, Treadmill = { Tier = 5, Level = 80, Bar = 0 }, Trophies = 34, Gold = { 7 }, Owner = "CAIO" },
-	[6] = { House = 3, Fence = 1, Farm = 9, Pistons = { Blindado = 1, Ferro = 1 }, Open = true, Treadmill = { Tier = 4, Level = 40, Bar = 600 }, Trophies = 27, Owner = "RAFA" },
-	[7] = { House = 4, Fence = 2, Farm = 7, Pistons = { Ferro = 4 }, Treadmill = { Tier = 1, Level = 3, Bar = 20 }, Trophies = 4, Owner = "GUTO" },
+	[1] = { Guards = { Dog = 1 }, House = 1, Fence = 0, Farm = 1, Pistons = {}, Treadmill = { Tier = 1, Level = 0, Bar = 8 }, Trophies = 0, Shades = true, Owner = "DUDA" },
+	[2] = { Guards = { Dog = 2 }, House = 2, Fence = 1, Farm = 3, Pistons = { Ferro = 1 }, Treadmill = { Tier = 2, Level = 5, Bar = 30 }, Trophies = 13, Gold = { 2 }, Rainbow = { 9 }, Shades = true, Owner = "BIA" },
+	[3] = { Guards = { Dog = 3 }, House = 3, Fence = 2, Farm = 6, Pistons = { Ferro = 1, Aco = 2 }, Treadmill = { Tier = 2, Level = 9, Bar = 10 }, Trophies = 22, Gold = { 3, 12 }, Owner = "TINHO" },
+	[4] = { Guards = { Dog = 5 }, House = 4, Fence = 3, Farm = 10, Pistons = { Ferro = 1, Aco = 1, Blindado = 2 }, Treadmill = { Tier = 3, Level = 12, Bar = 50 }, Trophies = 99, Gold = { 1, 11, 20, 29, 36 }, Rainbow = { 5, 24, 39 }, Owner = "NINA" },
+	[5] = { Guards = { Dog = 4 }, House = 2, Fence = 3, Farm = 5, Pistons = { Aco = 2 }, Treadmill = { Tier = 5, Level = 80, Bar = 0 }, Trophies = 34, Gold = { 7 }, Owner = "CAIO" },
+	[6] = { Guards = { Dog = 0 }, House = 3, Fence = 1, Farm = 9, Pistons = { Blindado = 1, Ferro = 1 }, Open = true, Treadmill = { Tier = 4, Level = 40, Bar = 600 }, Trophies = 27, Owner = "RAFA" },
+	[7] = { Guards = { Dog = 0 }, House = 4, Fence = 2, Farm = 7, Pistons = { Ferro = 4 }, Treadmill = { Tier = 1, Level = 3, Bar = 20 }, Trophies = 4, Owner = "GUTO" },
 }
 
 local args = process.args
@@ -79,6 +79,9 @@ for n = 1, 15 do
 end
 for _, name in { "ArvoreFlorida", "Banco", "BoiaPato", "CadeiraPraia", "Flores", "FonteNobre", "GuardaSol", "TopiariaBola", "TufoFlores", "Vaso" } do
 	table.insert(RUNTIME, name) -- o cantinho do quintal, com a máquina dentro de casa (Config.PlotLook.Corner)
+end
+for n = 0, 5 do
+	table.insert(RUNTIME, "CasinhaCao" .. n) -- a casinha do cachorro de cada nível (Config.HomeGuards)
 end
 for _, name in RUNTIME do
 	if fbx and fs.isFile(fbx .. "/" .. name .. ".fbx") then
@@ -398,6 +401,22 @@ for _, plot in plots:GetChildren() do
 						swaps[#swaps].moves = { { label = "Haste", offset = { -Config.PlotLook.Piston.Pull, 0, 0 } } }
 					end
 				end
+			end
+			local kennel = built:FindFirstChild("Kennel")
+			for _, child in kennel and kennel:GetChildren() or {} do
+				if child:GetAttribute("Stage") ~= nil then
+					swap(child.Name, child, "Kennel/" .. child.Name, {}, {})
+				end
+			end
+			local board = kennel and kennel:FindFirstChild("NameBoard")
+			if board then -- o nome na tábua, na face da frente (-Z)
+				local label = board:FindFirstChild("DogName"):FindFirstChild("Text")
+				local cf = board.CFrame
+				local text = label.Text
+				if text == "" and strings then
+					text = strings_pt()[label:GetAttribute("TextKey")] or ""
+				end
+				table.insert(texts, { c = vec(cf.Position + cf.LookVector * 0.03), u = vec(-cf.RightVector), v = vec(cf.UpVector), w = board.Size.X * 0.94, h = board.Size.Y * 0.94, text = text, color = hex(label.TextColor3) })
 			end
 			local tread = built:FindFirstChild("Treadmill")
 			local esteira = nil -- o modelo da esteira do nível (o Stage fica nele)

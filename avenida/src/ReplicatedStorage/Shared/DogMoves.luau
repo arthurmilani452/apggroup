@@ -73,13 +73,14 @@ end
 -- deitado: a barriga no chão e as quatro patas para a frente
 local function lying(level: number): Pose
 	local rig = DogLook.Rigs[level]
-	return with({ Y = -rig.Lie, FE = 80, FD = 80, TE = 78, TD = 78 })
+	local front, hind = rig.Fold[1], rig.Fold[2]
+	return with({ Y = -rig.Lie, FE = front, FD = front, TE = hind, TD = hind })
 end
 
 -- de barriga para cima, com o corpo rolado k (0 em pé, 1 virado) e um pulinho no meio do giro
 local function belly(level: number, k: number): Pose
 	local rig = DogLook.Rigs[level]
-	return with({ Roll = 180 * k, Y = rig.Flip * k + 0.7 * math.sin(math.pi * k) })
+	return with({ Roll = 180 * k, Pitch = rig.Tip * k, Y = rig.Flip * k + 0.7 * math.sin(math.pi * k) })
 end
 
 ---------------------------------------------------------------------
@@ -156,7 +157,7 @@ function ACTS.warn(_level, t, e)
 	local k = smooth(ramp(t, 0, 0.18))
 	local shake = math.sin(e.Clock * 58) * k
 	return with({
-		Y = -0.16 * k, Pitch = -7 * k, X = 0.015 * shake, HeadX = 2 * k + shake, HeadZ = 1.4 * shake, Jaw = 0.34 * k + 0.05 * shake, Ears = -0.9 * k, TailUp = 26 * k, TailY = 3 * shake,
+		Y = -0.16 * k, Pitch = -8 * k, X = 0.015 * shake, HeadX = -5 * k + shake, HeadZ = 1.4 * shake, Jaw = 0.36 * k + 0.05 * shake, Lids = 1 - 0.42 * k, Ears = -0.9 * k, TailUp = 26 * k, TailY = 3 * shake,
 		FE = 13 * k, FD = 20 * k, TE = -10 * k, TD = -16 * k,
 		LX = 2 * k, LZ = 6 - 6 * k, LJaw = 0.4 * k, LLids = 0.45 + 0.55 * k, RX = 2, RZ = -10 + 10 * k, RJaw = 0.5 - 0.1 * k,
 	})
