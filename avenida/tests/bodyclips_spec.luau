@@ -1,6 +1,9 @@
 -- As animações do corpo por código (Shared/BodyClips): os nomes do contrato, os quadros, o tempo, o peso e as curvas
+local luau = require("@lune/luau")
+
 return function(t)
-	local B = t.require("ReplicatedStorage/Shared/BodyClips")
+	-- uma cópia só deste teste: outros testes juntam clipes ao módulo de todos (a entrega do presente, os pedestres), e a ordem em que rodam muda de máquina para máquina
+	local B = luau.load(t.readFile("avenida/src/ReplicatedStorage/Shared/BodyClips.luau"), { debugName = "BodyClips" })()
 	local Config = t.require("ReplicatedStorage/Shared/Config")
 
 	local JOINTS = {
