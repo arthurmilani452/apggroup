@@ -284,6 +284,111 @@ def voo():
     return soft(air + sum(pass_by(at, strong) for at, strong in [(0.69, 1.0), (1.36, 0.7), (1.71, 0.7), (2.05, 0.7), (2.43, 0.7)]), 0.05, 0.25)
 
 
+# os guardas da casa (Config.HomeGuards): o cachorro, a caixa em que ele chega e o voo do ladrão -------------------------
+
+def voice(seconds, pitch, mouth, air=0.2, seed=90, tilt=0.8, rough=0.0):
+    """Uma voz de bicho: as notas de cima de cada tom pesadas pela boca, que abre e fecha.
+
+    pitch = [(s, Hz)]; mouth = [(s, [(Hz, largura, força)...])], tudo ligado em linha reta; air = quanto é sopro; rough = quanto o tom treme (rosnado)."""
+    t = clock(seconds)
+    f0 = np.interp(t, [a for a, _ in pitch], [b for _, b in pitch])
+    if rough:
+        f0 = f0 * (1 + rough * np.interp(t, np.arange(0, seconds + 0.02, 0.012), np.random.default_rng(seed).standard_normal(int(seconds / 0.012) + 3)[: len(np.arange(0, seconds + 0.02, 0.012))]))
+    phase = 2 * np.pi * np.cumsum(f0) / RATE
+    at = [a for a, _ in mouth]
+    peaks = [[np.interp(t, at, [m[k][j] for _, m in mouth]) for j in range(3)] for k in range(len(mouth[0][1]))]
+
+    def open_at(f):
+        return 0.03 + sum(g * np.exp(-((f - c) / w) ** 2) for c, w, g in peaks)
+    out = sum(np.sin(k * phase + k * k * 0.7) * open_at(k * f0) / k ** tilt * (k * f0 < 9000) for k in range(1, 34))
+    if air:
+        blow = noise(seconds, 250, 5200, seed + 1)
+        slow = np.abs(open_at(peaks[0][0])) + 0.2
+        out = out / np.max(np.abs(out)) + air * blow * slow / np.max(slow)
+    return out / np.max(np.abs(out))
+
+
+def latido():
+    # "au!": a boca abre no "a" e fecha no "u", o tom sobe e despenca
+    seconds = 0.26
+    t = clock(seconds)
+    bark = voice(seconds, [(0, 210), (0.035, 392), (0.1, 350), (0.26, 165)],
+                 [(0, [(520, 220, 0.7), (1100, 300, 0.4), (2600, 600, 0.15)]), (0.05, [(880, 260, 1.0), (1420, 340, 0.8), (2900, 700, 0.3)]), (0.26, [(420, 180, 0.8), (820, 240, 0.25), (2300, 500, 0.04)])],
+                 air=0.34, seed=91, tilt=0.55)
+    shape = np.interp(t, [0, 0.014, 0.075, 0.16, 0.26], [0, 1.0, 0.85, 0.3, 0])
+    return mix(0.3, (0, 1.0, soft(bark * shape, 0.003, 0.03)), (0, 0.3, thump(0.05, 600, 2400, 92, 60)))
+
+
+def rosnado():
+    # "rrrr": bem grave, tremido e com a garganta raspando; cresce e para de repente
+    seconds = 1.0
+    t = clock(seconds)
+    growl = voice(seconds, [(0, 84), (0.4, 96), (0.85, 112), (1.0, 92)], [(0, [(330, 170, 1.0), (760, 240, 0.45), (1900, 500, 0.1)]), (0.8, [(430, 200, 1.0), (980, 280, 0.7), (2300, 600, 0.22)]), (1.0, [(360, 180, 0.9), (800, 240, 0.4), (2000, 500, 0.1)])],
+                  air=0.4, seed=93, tilt=0.3, rough=0.05)
+    roll = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(np.interp(t, [0, 1], [24, 31])) / RATE)
+    return mix(1.02, (0, 1.0, soft(growl * roll * np.interp(t, [0, 0.05, 0.75, 1.0], [0.4, 0.62, 1.0, 0]), 0.012, 0.1)))
+
+
+def mordida():
+    # os dentes fecham na calça ("nhac") e o pano rasga
+    tear = noise(0.26, 1300, 5200, 95) * (0.45 + 0.55 * np.abs(np.sin(2 * np.pi * 62 * clock(0.26)))) * np.exp(-9 * clock(0.26))
+    return mix(0.42, (0, 1.0, body([(690, 1, 60), (1530, 0.7, 80), (2720, 0.4, 110)], 0.1)), (0, 0.5, soft(sweep(190, 95, 0.1, 28), 0.002, 0.03)), (0.012, 0.35, thump(0.04, 1400, 5200, 94, 90)), (0.055, 0.5, soft(tear, 0.006, 0.06)))
+
+
+def choro():
+    # "caim... hiiim": fininho, sobe, treme e desce
+    seconds = 0.62
+    t = clock(seconds)
+    note = np.interp(t, [0, 0.07, 0.24, 0.62], [640, 1080, 900, 470]) * (1 + 0.022 * np.sin(2 * np.pi * 9 * t))
+    phase = 2 * np.pi * np.cumsum(note) / RATE
+    cry = (np.sin(phase) + 0.32 * np.sin(2 * phase + 1) + 0.12 * np.sin(3 * phase + 2)) * np.interp(t, [0, 0.03, 0.14, 0.3, 0.62], [0, 1.0, 0.7, 0.75, 0])
+    return mix(0.66, (0, 1.0, soft(cry, 0.008, 0.08)), (0, 0.12, soft(noise(seconds, 900, 3200, 96) * np.exp(-4 * t), 0.01, 0.1)))
+
+
+def ofegante():
+    # "hã, hã, hã": a língua de fora; o ar sai mais grave do que entra
+    layers = []
+    for k in range(6):
+        out = k % 2 == 0
+        puff = noise(0.13, *((380, 1500) if out else (900, 2900)), 97 + k) * np.sin(np.pi * clock(0.13) / 0.13) ** 1.4
+        layers.append((k * 0.155, (0.95 if out else 0.55) * (1 - 0.06 * k), soft(puff, 0.008, 0.02)))
+    return mix(1.0, *layers)
+
+
+def caixa_cai():
+    # a caixa de papelão bate no gramado: um "tum" oco, e as abas ainda batem uma vez
+    return mix(0.5, (0, 1.0, soft(sweep(132, 58, 0.26, 13), 0.002, 0.05)), (0, 0.6, body([(196, 1, 26), (355, 0.6, 34), (640, 0.25, 48)], 0.22)), (0, 0.4, thump(0.09, 250, 1500, 105, 40)),
+               (0.15, 0.3, body([(260, 1, 40), (520, 0.5, 55)], 0.12)), (0.15, 0.2, thump(0.06, 500, 2200, 106, 60)))
+
+
+def caixa_bate():
+    # uma patada por dentro da caixa: "toc" de papelão, abafado
+    return mix(0.24, (0, 1.0, body([(238, 1, 36), (415, 0.7, 44), (790, 0.22, 60)], 0.18)), (0, 0.45, thump(0.05, 300, 1700, 107, 62)), (0, 0.35, soft(sweep(170, 96, 0.1, 30), 0.002, 0.03)))
+
+
+def caixa_abre():
+    # as abas pulam ("pop!") e três sininhos: o presente
+    flap = noise(0.2, 500, 2600, 108) * np.exp(-12 * clock(0.2))
+    return mix(0.95, (0, 0.9, soft(sweep(230, 640, 0.08, 20, 0.7), 0.002, 0.02)), (0.01, 0.45, soft(flap, 0.004, 0.05)), (0.1, 0.38, pluck(783.99, 0.4, 9)), (0.19, 0.4, pluck(987.77, 0.4, 9)), (0.28, 0.46, pluck(1318.51, 0.6, 6.5)))
+
+
+def apito_voo():
+    # o ladrão voando: o apito de êmbolo dos desenhos, sobe até o alto do voo e cai com ele (0,12 s depois da porta até a batida na calçada)
+    seconds = 0.88
+    t = clock(seconds)
+    note = np.interp(t, [0, 0.12, 0.42, 0.6, 0.88], [560, 760, 1480, 1240, 330]) * (1 + 0.012 * np.sin(2 * np.pi * 7.5 * t))
+    phase = 2 * np.pi * np.cumsum(note) / RATE
+    tone = np.sin(phase) + 0.16 * np.sin(2 * phase) + 0.1 * np.sin(3 * phase + 1)
+    blow = noise(seconds, 1200, 4200, 109)
+    return mix(0.9, (0, 1.0, soft(tone * np.interp(t, [0, 0.05, 0.45, 0.8, 0.88], [0.5, 0.9, 1.0, 0.75, 0]), 0.012, 0.04)), (0, 0.07, soft(blow, 0.02, 0.06)))
+
+
+def maos():
+    # o segurança limpando as mãos: esfrega, esfrega, e uma palminha no fim (as horas são as do KeeperActs.Dust)
+    rubs = [(k * np.pi / 24, 0.55 - 0.03 * k, soft(noise(0.12, *((900, 3000) if k % 2 else (1200, 3800)), 110 + k) * np.sin(np.pi * clock(0.12) / 0.12) ** 1.3, 0.006, 0.02)) for k in range(4)]
+    return mix(0.66, *rubs, (0.5, 0.9, mix(0.12, (0, 1.0, thump(0.08, 700, 2600, 116, 62)), (0, 0.5, soft(sweep(300, 190, 0.06, 40), 0.002, 0.01)))))
+
+
 SOUNDS = {
     "soco": soco, "chinelo": chinelo, "taco_madeira": taco_madeira, "pe_de_cabra": pe_de_cabra, "estilingue": estilingue,
     "taco_aluminio": taco_aluminio, "pistola": pistola, "seguranca": seguranca, "arremesso": arremesso, "tiro": tiro, "tonto": tonto,
@@ -291,6 +396,8 @@ SOUNDS = {
     "bueiro": bueiro, "escapou": escapou, "apito": apito, "coracao": coracao,
     "vidro_trinca": vidro_trinca, "vidro_estouro": vidro_estouro, "vidro_corte": vidro_corte, "vidro_solta": vidro_solta,
     "letra": letra, "voo": voo,
+    "latido": latido, "rosnado": rosnado, "mordida": mordida, "choro": choro, "ofegante": ofegante, "caixa_cai": caixa_cai, "caixa_bate": caixa_bate,
+    "caixa_abre": caixa_abre, "apito_voo": apito_voo, "maos": maos,
 }
 # arquivo -> chave do Config.Sounds
 KEYS = {
@@ -300,6 +407,8 @@ KEYS = {
     "bueiro": "SewerIn", "escapou": "Escaped", "apito": "Whistle", "coracao": "Heart",
     "vidro_trinca": "Glass_Crack", "vidro_estouro": "Glass_Break", "vidro_corte": "Glass_Cut", "vidro_solta": "Glass_Pop",
     "letra": "Letter", "voo": "Flight",
+    "latido": "DogBark", "rosnado": "DogGrowl", "mordida": "DogBite", "choro": "DogWhine", "ofegante": "DogPant", "caixa_cai": "DogBox",
+    "caixa_bate": "DogKnock", "caixa_abre": "DogOpen", "apito_voo": "TossFly", "maos": "TossDust",
 }
 
 
@@ -342,6 +451,10 @@ def main(args):
         path = os.path.join(folder, name + ".ogg")
         make.encode(x, path)
         after = make.measure(make.decode(path))
+        if after["I"] > TARGET + 0.8:  # som muito curto: a medida muda com o silêncio do fim, então abaixa e grava de novo
+            x = x * 10 ** ((TARGET - after["I"]) / 20)
+            make.encode(x, path)
+            after = make.measure(make.decode(path))
         print(f"{name}.ogg: {len(x) / RATE:.2f} s, {after['I']:.1f} LUFS, pico {after['TP']:.1f} dBTP")
 
 

@@ -713,12 +713,13 @@ Config.Guards = {
 	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 31.5 },
 	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 34.5 },
 	-- os da casa do jogador (Config.HomeGuards.Guard), um por nível. By = quem derruba (a pessoa voa para a rua: Game/HomeGuards); Down = quanto fica
-	-- tonto (s); Sight = de quão longe ele repara em quem entrou (o Seu Zé cochila); Wake = o susto antes de correr (s); Still = não passeia: fica no posto
-	CasaZe = { Health = 32, Damage = 20, Cooldown = 1.2, Speed = 17, By = "house", Down = 28, Sight = 15, Wake = 1.1, Still = true },
-	CasaNeide = { Health = 60, Damage = 25, Cooldown = 1.2, Speed = 20, By = "house", Down = 28, Sight = 24, Wake = 0.8, Still = true },
-	CasaTonhao = { Health = 88, Damage = 30, Cooldown = 1.2, Speed = 23, By = "house", Down = 28, Sight = 30, Wake = 0.7, Still = true },
-	CasaTrovao = { Health = 160, Damage = 34, Cooldown = 1.2, Speed = 27, By = "house", Down = 28, Sight = 36, Wake = 0.6, Still = true },
-	CasaCavaleiro = { Health = 200, Damage = 40, Cooldown = 1.2, Speed = 31, By = "house", Down = 28, Sight = 44, Wake = 0.5, Still = true },
+	-- tonto (s); Sight = de quão longe ele repara em quem entrou (o Seu Zé cochila); Wake = o susto antes de correr (s); Still = não passeia: fica no posto;
+	-- Gloat = quanto ele fica por cima de quem derrubou, olhando, antes de voltar (s)
+	CasaZe = { Health = 32, Damage = 20, Cooldown = 1.2, Speed = 17, By = "house", Down = 28, Sight = 15, Wake = 1.1, Still = true, Gloat = 1.2 },
+	CasaNeide = { Health = 60, Damage = 25, Cooldown = 1.2, Speed = 20, By = "house", Down = 28, Sight = 24, Wake = 0.8, Still = true, Gloat = 1.2 },
+	CasaTonhao = { Health = 88, Damage = 30, Cooldown = 1.2, Speed = 23, By = "house", Down = 28, Sight = 30, Wake = 0.7, Still = true, Gloat = 1.2 },
+	CasaTrovao = { Health = 160, Damage = 34, Cooldown = 1.2, Speed = 27, By = "house", Down = 28, Sight = 36, Wake = 0.6, Still = true, Gloat = 1.2 },
+	CasaCavaleiro = { Health = 200, Damage = 40, Cooldown = 1.2, Speed = 31, By = "house", Down = 28, Sight = 44, Wake = 0.5, Still = true, Gloat = 1.2 },
 }
 Config.GuardAI = {
 	ChaseRadius = 40,
@@ -1624,6 +1625,8 @@ Config.Sounds = {
 	-- golpes.py --ligar põe aqui os som_golpe_<nome> do Shared/AssetIds
 	Whistle = "rbxassetid://121851081977979", Heart = "rbxassetid://107852325422895", -- a polícia: o apito do bote e o coração de quem é perseguido (golpes/apito.ogg e golpes/coracao.ogg)
 	Smoke = "rbxassetid://75625815989293", Slip = "rbxassetid://126886877050168", Skate = "rbxassetid://82720858566083", HideIn = "rbxassetid://119808900733963", SewerIn = "rbxassetid://85499368946093", Escaped = "rbxassetid://138707115717794",
+	-- os guardas da casa (latido, rosnado, mordida... de art/sons/golpes): vazias até os sons subirem
+	DogBark = "", DogGrowl = "", DogBite = "", DogWhine = "", DogPant = "", DogBox = "", DogKnock = "", DogOpen = "", TossFly = "", TossDust = "",
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
 	Letter = "rbxassetid://90883554771419", Flight = "rbxassetid://78638503329204", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",

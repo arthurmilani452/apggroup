@@ -7,7 +7,7 @@
 	  • TossActs.Inside(t, caiu, guarda, altura) -> (olho, alvo, lente)      pontos no mundo
 	  • TossActs.Body(t) -> (CFrame da cintura, { junta = { x, y, z } em graus }, peso)     peso 1 = a cena manda; cai para 0 quando ela fica no chão
 	  • TossActs.Cam(t) -> (olho, alvo, lente)
-	  • TossActs.Beats = as horas da porta, da pancada no chão, do quique e da porta batendo; TossActs.Length
+	  • TossActs.Beats = as horas da porta, da pancada no chão, do quique, do segurança limpando as mãos e da porta batendo; TossActs.Length
 ]]
 
 local Config = require(script.Parent.Config)
@@ -17,7 +17,7 @@ local TossActs = {}
 local T = Config.HomeGuards.Toss
 local HIT = T.Fly * 0.8 -- a primeira batida no chão; daí até T.Fly, o quique
 
-TossActs.Beats = { Out = 0.1, Hit = HIT, Rest = T.Fly, Dust = T.Fly + 0.15, Slam = T.Fly + 0.75 }
+TossActs.Beats = { Out = 0.1, Hit = HIT, Rest = T.Fly, Dust = HIT - 0.05, Slam = T.Fly + 0.75 }
 TossActs.Length = T.Fly + 1.05
 TossActs.Door = { 0, 4.1, -1.2 } -- de onde ela sai: o meio da porta da rua
 
@@ -39,7 +39,7 @@ local function spot(t: number): Vector3
 		return Vector3.new(door[1] + (x - door[1]) * u, door[2] + (1.1 - door[2]) * u + 4 * T.High * g * (1 - g), door[3] + (z - 2.4 - door[3]) * u)
 	end
 	local u = ramp(t, HIT, T.Fly)
-	return Vector3.new(x, 1.1 + 4 * 1.9 * u * (1 - u), z - 2.4 + 2.4 * u)
+	return Vector3.new(x, 1.1 - 0.35 * u + 4 * 1.9 * u * (1 - u), z - 2.4 + 2.4 * u) -- termina com as costas no chão
 end
 
 -- no chão, de barriga para cima: braços e pernas abertos
@@ -65,6 +65,13 @@ function TossActs.Body(t: number): (CFrame, { [string]: { number } }, number)
 			v[i] = v[i] * loose + FLAT[joint][i] * (1 - loose)
 		end
 	end
+	-- a perna que ficou no ar cai por último, com um quique; o peito sobe e desce e a cabeça tomba
+	local fall, still = ramp(t, T.Fly + 0.3, T.Fly + 0.44) ^ 2, 1 - loose
+	local kick = 7 * math.sin(math.pi * ramp(t, T.Fly + 0.44, T.Fly + 0.58))
+	pose.LeftHip[1] -= 30 * fall * still - kick
+	pose.LeftKnee[1] += 56 * fall * still
+	pose.Waist[1] += 2.5 * math.sin((t - T.Fly) * 7) * still
+	pose.Neck[2] -= 34 * smooth(ramp(t, T.Fly + 0.2, T.Fly + 0.7))
 	return CFrame.new(at) * turn, pose, 1 - smooth(ramp(t, T.Fly + 0.55, TossActs.Length - 0.05))
 end
 
@@ -74,8 +81,8 @@ function TossActs.Inside(t: number, fallen: Vector3, guard: Vector3, tall: numbe
 	way = if way.Magnitude > 0.5 then way.Unit else Vector3.new(0, 0, 1)
 	local side = Vector3.new(-way.Z, 0, way.X)
 	local u = smooth(ramp(t, 0, T.At))
-	local eye = Vector3.new(guard.X, guard.Y, guard.Z) + way * (7.4 - 2 * u) + side * (2.4 - 0.9 * u) + Vector3.new(0, 1 + 0.2 * u, 0)
-	return eye, guard + Vector3.new(0, tall * (0.66 + 0.1 * u), 0), 62 - 8 * u
+	local eye = Vector3.new(guard.X, guard.Y, guard.Z) + way * (7.4 - 2 * u) + side * (2.4 - 0.9 * u) + Vector3.new(0, 1.75 + 0.1 * u, 0)
+	return eye, guard + Vector3.new(0, tall * (0.6 + 0.12 * u), 0), 62 - 8 * u
 end
 
 function TossActs.Cam(t: number): (Vector3, Vector3, number)

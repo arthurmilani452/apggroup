@@ -32,6 +32,10 @@ local function ramp(t: number, a: number, b: number): number
 end
 
 -- sobe de a até b, fica, e desce de c até d
+local function smooth(u: number): number
+	return u * u * (3 - 2 * u)
+end
+
 local function hill(t: number, a: number, b: number, c: number, d: number): number
 	return ramp(t, a, b) * (1 - ramp(t, c, d))
 end
@@ -141,8 +145,28 @@ function KeeperActs.Wake(kind: string, t: number): (Pose, number)
 	return pose, 1 - ramp(t, 0.4, KeeperActs.WakeTime)
 end
 
+-- Derrubou alguém: fica por cima, olhando para quem caiu, até a hora de jogar para fora (os primeiros instantes são do golpe). Cada um do seu jeito:
+-- o Seu Zé acorda de vez e joga a lanterna na cara, a Dona Neide bate o chinelo na mão, o Tonhão estala o pescoço
+local LOOM: { [string]: { number } } = { -- { de que instante do Idle, quanto a cabeça abaixa, quanto o corpo abaixa }
+	CasaZe = { 0, 16, -8 }, CasaNeide = { 0.42, -16, -10 }, CasaTonhao = { 4.3, -16, -6 }, CasaTrovao = { 0, -16, -4 }, CasaCavaleiro = { 0, -18, -6 },
+}
+
+function KeeperActs.Loom(kind: string, t: number): (Pose, number)
+	local row = LOOM[kind] or LOOM.CasaTonhao
+	local pose = (idles[kind] or idles.CasaTonhao)(row[1] + math.min(t, 1.3) * (if kind == "CasaTrovao" then 0.55 else 1)) -- sem o soco no ar
+	pose.Neck[1] += row[2]
+	pose.Waist[1] += row[3]
+	if kind == "CasaZe" then
+		local up = smooth(ramp(t, 0.3, 0.55))
+		pose.RightShoulder = { 10 + 34 * up, 0, 4 + 8 * up }
+		pose.RightElbow = { 12 + 26 * up, 0, 0 }
+		pose.RightWrist = { -34 * up, 0, 0 }
+	end
+	return pose, smooth(ramp(t, 0.28, 0.5))
+end
+
 function KeeperActs.Dust(t: number): Pose
-	local rub, bye, cross = hill(t, 0, 0.14, 0.72, 0.9), hill(t, 0.74, 0.92, 1.3, 1.5), ramp(t, 1.36, 1.66)
+	local rub, bye, cross = hill(t, 0, 0.1, 0.42, 0.56), hill(t, 0.44, 0.62, 1.2, 1.4), ramp(t, 1.26, 1.56)
 	local s, flap = math.sin(t * 24) * rub, math.sin(t * 21) * bye
 	local down: Arm = { 4, 0, 6, 10 }
 	local right = mix(mix(mix(down, { 19 + 11 * s, 57, -18, 88 }, rub), { 81, 30, 27 + 13 * flap, 94 }, bye), { 61, 27, -62, 31 }, cross)

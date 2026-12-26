@@ -45,6 +45,15 @@ return function(t)
 			before, old = pose, weight
 		end
 		t.check(old == 0, kind .. ": terminou solto")
+		-- por cima de quem derrubou: entra depois do golpe, e dura até a pessoa sair voando
+		before, old = nil, 0
+		for i = 0, math.ceil(Config.Guards[kind].Gloat * 60) do
+			local pose, weight = Acts.Loom(kind, i / 60)
+			check(kind .. " por cima", pose, before, 18)
+			t.check(weight >= old and weight <= 1 and (i > 12 or weight == 0), "o golpe acaba antes")
+			before, old = pose, weight
+		end
+		t.check(old == 1 and Config.Guards[kind].Gloat >= Config.HomeGuards.Toss.At, kind .. ": está olhando quando ela é jogada")
 	end
 	local before = nil
 	for i = 0, math.ceil(Acts.DustTime * 60) + 60 do

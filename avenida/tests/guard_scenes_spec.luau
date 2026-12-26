@@ -49,7 +49,7 @@ return function(t)
 		local cf, pose, weight = TossActs.Body(i / 60)
 		local p = cf.Position
 		t.check((p - last).Magnitude < 2.6, `o voo pulou em {i / 60}`)
-		t.check(p.Y > 0.9, `entrou no chão em {i / 60}`)
+		t.check(p.Y > 0.7, `entrou no chão em {i / 60}`) -- deitada: metade da grossura do corpo
 		t.check(weight >= 0 and weight <= 1, "o peso")
 		for joint, v in pose do
 			t.check(#v == 3 and math.abs(v[1]) < 200, joint)

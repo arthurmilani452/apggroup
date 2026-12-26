@@ -13,7 +13,8 @@
 	  dela) e aonde vai, empurra (ShopDoors.PushFor abre) e fica parado pelo tempo devolvido. Sem o ShopDoors no
 	  Registry, nada muda.
 	- Contratado (Guards.Hire, os da casa de cada um: Game/HomeGuards): só vai atrás de quem a lista dele diz. Com Sight ele só nota quem chega a essa
-	  distância e leva Wake segundos de susto (atributo Awake); com Still não passeia, espera no posto olhando a porta; By diz ao Combat quem bateu.
+	  distância e leva Wake segundos de susto (atributo Awake); com Still não passeia, espera no posto olhando a porta; By diz ao Combat quem bateu;
+	  derrubou alguém, fica Gloat segundos por cima, olhando (atributo Gloat), antes de voltar.
 	Violência Leve: o Humanoid do segurança nunca morre.
 ]]
 
@@ -59,6 +60,7 @@ type Guard = {
 	pushUntil: number, -- empurrando a porta da frente da loja (Task 19): parado até aqui
 	awake: number?, -- (Sight) quando notou alguém; nil = ainda não notou ninguém
 	sawAt: number, -- (Sight) a última vez que teve um alvo
+	gloat: number?, -- (Gloat) por cima de quem derrubou até aqui
 	anim: GuardBody.Anim?, -- Idle/Walk/Run no Animator (nil no corpo de blocos)
 }
 
@@ -256,6 +258,8 @@ local function knockGuard(guard: Guard)
 	guard.slipUntil = nil
 	guard.attacker = nil
 	guard.waypoints = nil
+	guard.gloat = nil
+	guard.model:SetAttribute("Gloat", nil)
 	guard.downUntil = now + (if guard.extra then Config.GuardAI.ExtraDownDelay else Config.Guards[guard.kind].Down or Config.GuardAI.DownTime)
 	guard.model:SetAttribute("Knocked", true)
 	guard.model:SetAttribute("Chasing", false)
@@ -515,6 +519,14 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 		guard.lastPos = guard.root.Position
 		guard.lastMoveAt = now
 	end
+	if guard.gloat then
+		if now < guard.gloat then
+			guard.humanoid:MoveTo(guard.root.Position)
+			return
+		end
+		guard.gloat = nil
+		guard.model:SetAttribute("Gloat", nil)
+	end
 	local alarm = alarms[guard.shopId] == true
 	if guard.extra and not alarm then
 		removeGuard(guard) -- reforço some quando o alarme acaba
@@ -583,6 +595,11 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 				local combat = Registry.Combat
 				if combat and combat.DamagePlayer(target, def.Damage, nil, def.By or "guard") then
 					effect("Hit_Guard", targetRoot.Position, if def.By then { by = guard.model, on = target.Character } else nil)
+					if def.Gloat and target.Character and target.Character:GetAttribute("Knocked") == true then -- derrubou: fica por cima, olhando
+						guard.gloat = now + def.Gloat
+						guard.model:SetAttribute("Gloat", true)
+						root.CFrame = CFrame.lookAt(root.Position, Vector3.new(targetRoot.Position.X, root.Position.Y, targetRoot.Position.Z))
+					end
 				end
 			end
 		else

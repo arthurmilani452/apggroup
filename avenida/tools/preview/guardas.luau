@@ -69,7 +69,12 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		end
 	elseif ask.toss then
 		local at, pose, weight = TossActs.Body(ask.toss)
-		row = { at = nums(at), pose = pose, weight = weight, cam = cam(TossActs.Cam(ask.toss)) }
+		local S = Config.Home.Scene
+		local shut = TossActs.Beats.Slam - S.Shut
+		row = {
+			at = nums(at), pose = pose, weight = weight, cam = cam(TossActs.Cam(ask.toss)),
+			door = math.clamp(ask.toss / 0.065, 0, 1) * (1 - math.clamp((ask.toss - shut) / S.Shut, 0, 1) ^ 2), swing = Config.Invasion.DoorSwing, plane = S.Light.Plane, -- como o DoorFX.Pass
+		}
 	elseif ask.keeper then
 		local look = Config.GuardLook.Kinds[ask.keeper]
 		local gear = {}
@@ -78,6 +83,7 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 			table.insert(gear, { name = name, part = g.Part, offset = g.Offset, rot = g.Rot, both = g.Both, base = Config.GuardLook.R15[g.Part] })
 		end
 		local pose = KeeperActs[ask.act](if ask.act == "Dust" then ask.t else ask.keeper, ask.t)
+		-- Loom: os primeiros instantes são do golpe; no estudo, o braço ainda descendo
 		row = { pose = pose, look = look, gear = gear }
 	else
 		local f, g = ask.fallen, ask.guard

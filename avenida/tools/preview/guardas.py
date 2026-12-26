@@ -9,6 +9,8 @@ Fotos e filmes de estudo dos guardas da casa (Config.HomeGuards): os cachorros s
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> posto [--niveis=1,2,3,4,5] [--tempos=0.3,1.4] [--ato=Idle] os seguranças no posto
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> perto [--niveis=2] [--tempos=0.3,1.09] [--ato=Dust]        um de cada vez, de perto
     python3 avenida/tools/preview/guardas.py mapa.json <pasta> voo [--niveis=3] [--tempos=0.1,0.5] [--filme] [--fps=24]   o ladrão jogado pela porta
+    python3 avenida/tools/preview/guardas.py mapa.json <pasta> cena [--niveis=3]                                          dentro e fora num filme só, com os sons
+    python3 avenida/tools/preview/guardas.py mapa.json <pasta> dentro [--niveis=3] [--casa=2] [--tempos=0.05,0.45]        a câmera de quem caiu, no salão
 
 É ESTUDO: as pessoas são de peças redondas (no jogo é o avatar de quem joga) e a luz é a da prévia. As contas são as do jogo. A prova é no Roblox.
 """
@@ -23,6 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import abertura  # noqa: E402
+import casa  # noqa: E402
 import cenas  # noqa: E402
 
 mul, place = abertura.mul, abertura.place
@@ -72,12 +75,12 @@ def sheet(files, cols, out):
     print(out)
 
 
-def shoot(data, frames, names, folder, opts, at):
+def shoot(data, frames, names, folder, opts, at):  # at = o centro do que aparece (None = o mundo já veio só com o que aparece)
     shots = os.path.join(folder, "q")
     frames = [dict(dict(parts=[], models=[], puffs=[], lights=[]), **f) for f in frames]
     for f in frames:
         f.setdefault("luz", dict(pos=f["cam"][:3], target=f["cam"][3:6], zone=0))
-    cenas.shoot(around(data, at), frames, frames[0]["luz"], shots, dict(tamanho=opts.get("tamanho", "560x420"), partes=min(len(frames), int(opts.get("partes", 2))), hora=opts.get("hora", "14")))
+    cenas.shoot(around(data, at) if at else data, frames, frames[0]["luz"], shots, dict(tamanho=opts.get("tamanho", "560x420"), partes=min(len(frames), int(opts.get("partes", 2))), hora=opts.get("hora", "14")))
     files = [os.path.join(shots, f) for f in sorted(os.listdir(shots))]
     for f, n in zip(files, names):
         if n:
@@ -203,6 +206,25 @@ def close(data, out, opts, folder, levels):
     sheet(shoot(data, frames, names, folder, dict(opts, tamanho=opts.get("tamanho", "420x420")), plot), int(opts.get("colunas", len(times))), os.path.join(out, "perto_%s.jpg" % act))
 
 
+def door(plot, row, colors):
+    """A porta da casa aberta (row["door"], 0 a 1), com a luz de dentro no vão."""
+    at = mul(plot, place(0, 0, -2))
+    leaf = mul(mul(mul(at, place(0, 3.4, -0.4)), place(-2, 0, 0, 0, row["swing"] * row["door"])), place(2, 0, 0))
+    x, y, z, w, h = row["plane"]
+    return [dict(name="Porta", at=leaf, scale=1, moves={}, colors=colors, alphas={})], [abertura.part(1, mul(at, place(x, y, z)), (w, h, 0.1), "FFD98A", "Neon", 0.1, 0)]
+
+
+def stars(head, cam, t):
+    """As estrelinhas de quem está tonto (FX.Dizzy)."""
+    out = []
+    for k in range(3):
+        a = math.radians(k * 120) + t * 5
+        spot = [head[0] + math.cos(a) * 1.5, head[1] + 1.5 + 0.2 * math.sin(a * 2), head[2] + math.sin(a) * 1.5]
+        face = place(*spot, 0, math.degrees(math.atan2(cam[0] - spot[0], cam[2] - spot[2])))
+        out += [abertura.part(1, mul(face, place(0, 0, 0, 0, 0, spin + k * 9)), (0.62, 0.16, 0.08), "FFD63D", "Neon") for spin in (0, 60, 120)]
+    return out
+
+
 def flight(data, out, opts, folder, levels):
     """O ladrão jogado para fora: na rua, com o segurança na soleira. O corpo do ladrão é o de estudo; no jogo é o avatar da pessoa."""
     n = levels[0] if "niveis" in opts else 3
@@ -211,25 +233,86 @@ def flight(data, out, opts, folder, levels):
     times = [i / fps for i in range(int(2.3 * fps))] if "filme" in opts else [float(v) for v in opts.get("tempos", "0.06,0.3,0.6,0.9,1.25,1.8").split(",")]
     rows = abertura.lune("guardas.luau", [dict(toss=t) for t in times], folder)
     posed = abertura.lune("poses.luau", [dict(base=r["pose"]) for r in rows], folder)
-    come = lambda t: max(0, min(1, (t - 0.25) / 0.35)) * (1 - max(0, min(1, (t - 1.7) / 0.3)))
-    guards = dressed([(KEEPERS[n - 1], mul(plot, place(0, 0.35, -4.6 + 3.4 * come(t), 0, 180)), "Dust", max(0, t - 0.5)) for t in times], folder)
+    come = lambda t: max(0, min(1, (t - 0.25) / 0.35)) * (1 - max(0, min(1, (t - 1.48) / 0.28)))  # como o HomeToss
+    guards = dressed([(KEEPERS[n - 1], mul(plot, place(0, 0.35, -4.6 + 3.4 * come(t), 0, 180)), "Dust", max(0, t - 0.95)) for t in times], folder)
     frames = []
+    built = "Plot2/Built/"
+    colors = next(s["colors"] for s in data["swaps"] if s["model"] == built + "Porta")
+    data = dict(data, swaps=[s for s in data["swaps"] if not (s["model"].startswith(built) and s["name"].startswith(("Porta", "Trava")) and s["name"] != "Portao1")])
     for t, r, p, g in zip(times, rows, posed, guards):
         c = r["cam"]
+        leaf, glow = door(plot, r, colors)
+        root, cam = mul(plot, r["at"]), aim(plot, c[:3], c[3:6], c[6])
+        g = (g[0] + glow + stars(mul(root, p["parts"]["Head"])[:3], cam, t), g[1] + leaf)
         frames.append(dict(parts=abertura.body(dict(who="Robber", bare=False), mul(plot, r["at"]), p["parts"], SIZES)[0] + g[0], models=g[1], cam=aim(plot, c[:3], c[3:6], c[6])))
     files = shoot(data, frames, ["" if "limpo" in opts or "filme" in opts else "%.2f s" % t for t in times], folder, dict(opts, tamanho=opts.get("tamanho", "720x405")), plot)
     if "filme" in opts:
-        film(files, fps, os.path.join(out, "voo.mp4"))
+        return files
     else:
         sheet(files, int(opts.get("colunas", 3)), os.path.join(out, "voo.jpg"))
 
 
-def film(files, fps, out):
-    folder = os.path.dirname(files[0])
+def indoors(data, out, opts, folder, levels):
+    """A primeira metade: no salão, a câmera no chão ao lado de quem caiu e o segurança enchendo a tela (o golpe acabou de ser dado)."""
+    home = int(opts.get("casa", 2))
+    w, h = map(int, opts.setdefault("tamanho", "720x405").split("x"))
+    hall = abertura.lune("casa", dict(kind="Raid", time=1.1, first=True, **{"from": [2.4, 7.5]}, back=12.5, level=home, neon=casa.neon(home), times=[0], w=w, h=h, locks=0), folder)
+    world = casa.scene_of(data, hall, dict(level=home, kind="Raid", model=True))
+    swaps, parts, lamps = casa.dress(hall, casa.hero_items(hall, ["QuadroFamoso", "CoroaReal", "AneldeDiamante"]) if "trofeus" in opts else [], home, True, 0, raid=True)
+    world["swaps"], world["lights"] = swaps, world["lights"] + lamps
+    world["parts"] += parts
+    times = [i / int(opts.get("fps", 24)) for i in range(round(0.9 * int(opts.get("fps", 24))))] if "filme" in opts else [float(v) for v in opts.get("tempos", "0.05,0.45,0.85").split(",")]
+    frames, names = [], []
+    fallen, stand = [1.2, 0, -14.4], [0, 0, -19.4]
+    asks = [(KEEPERS[n - 1], place(stand[0], 0, stand[2], 0, 180 + math.degrees(math.atan2(fallen[0] - stand[0], fallen[2] - stand[2]))), "Loom", t) for n in levels for t in times]
+    for (kind, floor, _, _), body, i in zip(asks, dressed(asks, folder), range(len(asks))):
+        t = times[i % len(times)]
+        tall = 5.2 * SCALES[kind]
+        row = abertura.lune("guardas.luau", [dict(inside=t, fallen=fallen, guard=stand, tall=tall), dict(toss=2)], folder)
+        lying = abertura.lune("poses.luau", [dict(base=row[1]["pose"])], folder)[0]["parts"]
+        c = row[0]["cam"]
+        thief = abertura.body(dict(who="Robber", bare=False), mul(place(fallen[0], 0.62, fallen[2], 0, 20), place(0, 0, 0, 90, 0, 0)), lying, SIZES)[0]
+        frames.append(dict(parts=thief + body[0], models=body[1], cam=[*c[:3], *c[3:6], c[6], 0]))
+        names.append("" if "limpo" in opts or "filme" in opts else "%s %.2f" % (kind[4:], t))
+    files = shoot(world, frames, names, folder, dict(opts, hora=str(hall["world"]["Clock"])), None)
+    if "filme" in opts:
+        return files
+    sheet(files, int(opts.get("colunas", len(times))), os.path.join(out, "dentro.jpg"))
+
+
+SCALES = dict(CasaZe=0.86, CasaNeide=0.76, CasaTonhao=1.28, CasaTrovao=1.04, CasaCavaleiro=1.2)
+
+
+HITS = dict(CasaZe="taco_madeira", CasaNeide="chinelo", CasaTonhao="soco", CasaTrovao="soco", CasaCavaleiro="taco_aluminio")
+CUES = [(0, "golpes/arremesso", 0.8, 0.62), (0.02, "golpes/taco_madeira", 0.5, 0.55), (0.12, "golpes/apito_voo", 0.55, 1), (0.95, "golpes/maos", 0.5, 1),
+        (1.0, "golpes/taco_madeira", 0.75, 0.7), (1.25, "boing", 0.35, 0.8), (2.0, "golpes/taco_madeira", 0.45, 0.45)]  # os CUES do HomeToss
+
+
+def scene(data, out, opts, folder, levels):
+    """A cena inteira em filme, com os sons: dentro (0,9 s) e fora."""
+    fps = int(opts.setdefault("fps", "24"))
+    opts = dict(opts, filme="", tamanho=opts.get("tamanho", "1280x720"))
+    level = levels[0] if "niveis" in opts else 3
+    files, inside = [], os.path.join(folder, "dentro")
+    os.makedirs(inside)
+    for part in (indoors(data, out, dict(opts), inside, [level]), flight(data, out, dict(opts, niveis=str(level)), folder, [level])):
+        files += part
+    pictures = os.path.join(folder, "todos")
+    os.makedirs(pictures)
     for i, f in enumerate(files):
-        os.rename(f, os.path.join(folder, "q%04d.%s" % (i, f.rsplit(".", 1)[1])))
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(folder, "q%04d." + files[0].rsplit(".", 1)[1]), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", out], check=True)
-    print(out)
+        os.rename(f, os.path.join(pictures, "q%04d.%s" % (i, f.rsplit(".", 1)[1])))
+    kind = files[0].rsplit(".", 1)[1]
+    sons = os.path.join(abertura.HERE, "..", "..", "art", "sons")
+    cues = [(0, "golpes/" + HITS[KEEPERS[level - 1]], 0.9, 1)] + [(0.9 + t, *row) for t, *row in CUES]
+    args, chain = [], []
+    for i, (t, name, volume, speed) in enumerate(cues):
+        args += ["-i", os.path.join(sons, name + ".ogg")]
+        chain.append("[%d:a]aformat=channel_layouts=mono,asetrate=%d,aresample=48000,volume=%.2f,adelay=%d[a%d]" % (i + 1, 44100 * speed, volume, t * 1000, i))
+    chain.append("".join("[a%d]" % i for i in range(len(cues))) + "amix=inputs=%d:normalize=0,volume=7dB,alimiter=limit=0.7[a]" % len(cues))
+    path = os.path.join(out, "cena_%d.mp4" % level)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(pictures, "q%04d." + kind), *args, "-filter_complex", ";".join(chain),
+                    "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "160k", "-t", "%.3f" % (len(files) / fps), path], check=True)
+    print(path)
 
 
 def arrive(data, out, opts, folder, levels):
@@ -261,7 +344,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     levels = [int(v) for v in opts.get("niveis", "1,2,3,4,5").split(",")]
     with tempfile.TemporaryDirectory() as folder:
-        dict(jeitos=ways, quintal=yard, chegada=arrive, posto=post, perto=close, voo=flight)[args[2]](data, out, opts, folder, levels)
+        dict(jeitos=ways, quintal=yard, chegada=arrive, posto=post, perto=close, voo=flight, dentro=indoors, cena=scene)[args[2]](data, out, opts, folder, levels)
 
 
 if __name__ == "__main__":

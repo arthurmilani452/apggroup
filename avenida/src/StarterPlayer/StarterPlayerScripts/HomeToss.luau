@@ -88,9 +88,9 @@ local CUES: { { any } } = {
 	{ 0, "Throw", 0.8, 0.62 },
 	{ 0.02, "Hit_TacoMadeira", 0.5, 0.55, "Out", "door" },
 	{ 0.12, "TossFly", 0.55, 1 },
+	{ BEATS.Dust, "TossDust", 0.5, 1, nil, "door" },
 	{ BEATS.Hit, "Hit_TacoMadeira", 0.75, 0.7, "Hit" },
 	{ BEATS.Rest, "Boing", 0.35, 0.8, "Rest" },
-	{ BEATS.Dust + 0.05, "TossDust", 0.5, 1, nil, "door" },
 	{ BEATS.Slam, "Hit_TacoMadeira", 0.45, 0.45, nil, "door" },
 }
 
@@ -158,9 +158,9 @@ local function step(flight: Flight, now: number): boolean
 	end
 	local keeper = flight.Guard
 	if keeper then
-		-- vem do escuro até a soleira, limpa as mãos, dá tchau e volta
-		local come = math.clamp((t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((t - BEATS.Slam + 0.3) / 0.3, 0, 1))
-		keeper.Place(flight.Frame * CFrame.new(0, Config.HomeGuards.Toss.Floor, -4.6 + 3.4 * come) * CFrame.Angles(0, math.pi, 0), SceneKit.Rad(KeeperActs.Dust(math.max(0, t - 0.5))))
+		-- vem do escuro até a soleira, limpa as mãos quando a pessoa bate no chão, e entra dando tchau enquanto a porta fecha
+		local come = math.clamp((t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((t - BEATS.Slam + 0.52) / 0.28, 0, 1))
+		keeper.Place(flight.Frame * CFrame.new(0, Config.HomeGuards.Toss.Floor, -4.6 + 3.4 * come) * CFrame.Angles(0, math.pi, 0), SceneKit.Rad(KeeperActs.Dust(math.max(0, t - BEATS.Dust))))
 	end
 	return true
 end

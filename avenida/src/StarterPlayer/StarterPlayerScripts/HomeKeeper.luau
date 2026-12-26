@@ -26,7 +26,7 @@ local player = Players.LocalPlayer
 local G = Config.HomeGuards.Guard
 local HomeKeeper = {}
 
-type Keeper = { Model: Model, Kind: string, Head: BasePart, T0: number, Loop: number, Said: number, Woke: number?, Posed: boolean }
+type Keeper = { Model: Model, Kind: string, Head: BasePart, T0: number, Loop: number, Said: number, Woke: number?, Gloat: number?, Posed: boolean }
 
 local keeper: Keeper? = nil
 local turn = 0 -- qual golpe vem agora (cada arma tem mais de um)
@@ -50,7 +50,7 @@ local function find(index: number): Keeper?
 		if model:GetAttribute("HomeGuard") == index and model:IsA("Model") then
 			local head, kind = model:FindFirstChild("Head"), model:GetAttribute("Kind")
 			if head and head:IsA("BasePart") and type(kind) == "string" then
-				return { Model = model, Kind = kind, Head = head, T0 = os.clock(), Loop = 0, Said = 0, Woke = nil, Posed = false }
+				return { Model = model, Kind = kind, Head = head, T0 = os.clock(), Loop = 0, Said = 0, Woke = nil, Gloat = nil, Posed = false }
 			end
 		end
 	end
@@ -97,6 +97,12 @@ function HomeKeeper.Step()
 		pose(k, nil, 0)
 		return
 	end
+	if k.Model:GetAttribute("Gloat") == true then -- acabou de derrubar alguém
+		k.Gloat = k.Gloat or now
+		pose(k, KeeperActs.Loom(k.Kind, now - (k.Gloat :: number)))
+		return
+	end
+	k.Gloat = nil
 	if k.Model:GetAttribute("Awake") == true then
 		if not k.Woke then
 			k.Woke = now
