@@ -123,6 +123,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Feras",
            # os presentes do dia: o pombo-correio e as doze embalagens
            "Pacotes",
+           # os três ladrões rivais, que moram nas casas vagas (Config.RivalLook), e o saco de cada um
+           "Ladroes",
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles"]
 
