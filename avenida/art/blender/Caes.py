@@ -36,7 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import Corrida  # noqa: E402
@@ -54,6 +54,31 @@ OURO, VERMELHO = C("FFC634"), C("E5383B")
 JUNTAS = {}  # modelo -> {rótulo: (ponto, eixo)}: o desenho preenche; o models.json grava igual (spin_axes)
 ORELHA = {}  # modelo -> {rótulo: (eixo, graus)}: como cada orelha levanta
 PONTOS = {}  # modelo -> {"boca": onde os dentes seguram o pano, "ombro": a altura do ombro, "solto": (com quem ele vai, o eixo e para que lado o vento da corrida leva)}
+
+
+def pai(nome, rotulo):
+    """Com quem cada rótulo vai junto quando o outro gira (o jogo, as figurinhas e o teste fazem igual)."""
+    if rotulo == "Corpo":
+        return None
+    if rotulo == "Solto":
+        return PONTOS[nome]["solto"][0]
+    if rotulo[:-1] in ("Boca", "Olhos"):  # as cabeças dos lados do Três Cabeças
+        return "Cabeca" + rotulo[-1]
+    return "Cabeca" if rotulo.startswith(("Boca", "Olho", "Orelha")) else "Corpo"
+
+
+def pose(nome, giros):
+    """rótulo -> matriz: cada peça gira em volta do seu pivô e leva as filhas. giros: rótulo -> (eixo, graus), ou uma lista deles."""
+    def total(rotulo):
+        if rotulo is None:
+            return Matrix.Identity(4)
+        onde = Matrix.Translation(Vector(JUNTAS[nome][rotulo][0]))
+        gira = giros.get(rotulo, ())
+        m = Matrix.Identity(4)
+        for eixo, graus in gira if isinstance(gira, list) else [gira] if gira else []:
+            m = m @ Matrix.Rotation(math.radians(graus), 4, eixo)
+        return total(pai(nome, rotulo)) @ onde @ m @ onde.inverted()
+    return {rotulo: total(rotulo) for rotulo in JUNTAS[nome]}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- o pincel

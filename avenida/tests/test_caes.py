@@ -37,35 +37,6 @@ def feito(name):
     return build(name, MODELS)
 
 
-def pai(name, label):
-    """Com quem cada rótulo vai junto (o jogo faz igual)."""
-    if label in ("Corpo", None):
-        return None
-    if label == "Solto":
-        return caes().PONTOS[name]["solto"][0]
-    if label.endswith("E") and label[:-1] in ("Boca", "Olhos"):
-        return "CabecaE"
-    if label.endswith("D") and label[:-1] in ("Boca", "Olhos"):
-        return "CabecaD"
-    return "Cabeca" if label.startswith(("Boca", "Olho", "Orelha")) else "Corpo"
-
-
-def pose(name, giros):
-    """rótulo -> matriz, com cada peça girando em volta do seu pivô e levando as filhas. giros: rótulo -> (eixo, graus)."""
-    from mathutils import Matrix, Vector
-
-    juntas = caes().JUNTAS[name]
-
-    def total(label):
-        if label is None:
-            return Matrix.Identity(4)
-        at = Matrix.Translation(Vector(juntas[label][0]))
-        axis, turn = giros.get(label, ("X", 0))
-        return total(pai(name, label)) @ at @ Matrix.Rotation(math.radians(turn), 4, axis) @ at.inverted()
-
-    return {label: total(label) for label in juntas}
-
-
 @pytest.mark.parametrize("name", sorted(MODELS))
 def test_stats(name):
     check_stats(name, MODELS)
@@ -147,7 +118,7 @@ def test_eyelid_covers_the_eye_and_hides_when_open(name):
     m = feito(name)
     tinta = tuple(Caes.TINTA)
     for label in [x for x in Caes.JUNTAS[name] if x.startswith("Olho")]:
-        cabeca = pai(name, label)
+        cabeca = Caes.pai(name, label)
         dele = [f for g in m.groups.values() if g["label"] == cabeca for f in [[v.co.copy() for v in f.verts] for f in g["bm"].faces]]
         testa = _arvore(dele)
         tampa = [[v.co.copy() for v in f.verts] for g in m.groups.values() if g["label"] == label for f in g["bm"].faces]
@@ -159,7 +130,7 @@ def test_eyelid_covers_the_eye_and_hides_when_open(name):
         olho = [p for p in olho if (testa.ray_cast(p + longe, -longe.normalized())[0] - p).length < 0.03]
         assert len(olho) >= (16 if label.startswith("Olhos") else 8), (label, len(olho))
         for turn, coberto in ((0, True), (Caes.OLHO_ABRE, False)):
-            gira = pose(name, {label: ("X", turn)})[label]
+            gira = Caes.pose(name, {label: ("X", turn)})[label]
             tree = _arvore([[gira @ p for p in f] for f in tampa])
             hit = sum(tree.ray_cast(p + longe, -longe.normalized(), longe.length - 0.004)[0] is not None for p in olho)
             assert (hit == len(olho)) if coberto else (hit <= 0.2 * len(olho)), (label, turn, hit, len(olho))
@@ -190,7 +161,7 @@ def test_no_hole_when_a_joint_turns(name):
     levanta = Caes.ORELHA[name]
     for nome, giros in GIROS.items():
         giros = {k: v for k, v in (abre | giros | (levanta if nome == "late" else {})).items() if k in Caes.JUNTAS[name]}
-        gira = pose(name, giros)
+        gira = Caes.pose(name, giros)
         triangles = [tuple(gira[label] @ p for p in f) for label, f in faces]
         soup = hidden.Soup(triangles)
         lo, hi = (Vector(v) for v in box(soup.points))
