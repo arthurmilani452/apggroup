@@ -50,7 +50,7 @@ local CROWD = { Lens = 8, Pack = 4.5 } -- outra pessoa tão perto da câmera ou 
 local SIDES = { 1, -1 }
 local HALO = { Size = 0.85, Alpha = 0.12, Rate = 24 } -- a luz atrás da arma
 local LIGHT = { Range = 14, Power = 1.2 }
-local TITLE = { Size = 62, Y = 0.77, Out = 0.16 } -- o nome dela, na hora em que a mão pega: o tamanho, a altura na tela e em quanto tempo ele encolhe no fim (s)
+local TITLE = { Size = 62, Y = 0.77, Out = 0.16 } -- o nome dela, desde que ela voa para a mão: o tamanho, a altura na tela e em quanto tempo ele encolhe no fim (s)
 local PALM = Vector3.new(0, -0.15, 0) -- a palma, a partir do meio da mão
 
 BodyClips.Add(GiftClips :: any) -- os sustos (GiftStart, GiftBack)
@@ -163,7 +163,7 @@ local function title(s: Stage)
 	end
 	UI.autoScale(holder)
 	UI.popIn(holder)
-	table.insert(s.Score, { RareActs.Length(s.N) - TITLE.Out, function()
+	table.insert(s.Score, { RareActs.Length(s.N) - 0.04, function() -- encolhe junto com as faixas da cena
 		UI.popOut(holder, TITLE.Out)
 	end })
 end
@@ -181,7 +181,7 @@ local function score(s: Stage): { any }
 		{ B.Open, sound("RareOpen", 1, if kind == "Lendario" then 0.94 elseif kind == "Epico" then 1 else 1.06) },
 		{ B.Act, sound("RareAct" .. n, 1, 1) },
 		{ B.Catch, sound("GiftPremio", 1, 1) },
-		{ B.Catch + 0.06, function()
+		{ B.Fly + 0.04, function()
 			title(s)
 		end },
 	}

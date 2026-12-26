@@ -80,7 +80,7 @@ return function(t)
 				end
 			end
 			t.eq(#parts, #rest, label .. ": a arma inteira")
-			local worst, sunk, last, widest, seen, named_ = 0, 0, nil, 0, { rope = 0, folds = 0, held = 0 }, nil
+			local worst, sunk, last, widest, seen, named_, named_at = 0, 0, nil, 0, { rope = 0, folds = 0, held = 0 }, nil, 99
 			while w.film do
 				w.step(1 / 40)
 				if not w.film then
@@ -135,7 +135,8 @@ return function(t)
 				local title = w.screenGui:FindFirstChild("ArmTitle")
 				if title then
 					named_ = title:FindFirstChild("Name").Text
-					t.check(at > B.Catch and at < length - 0.1, label .. ": o nome só na hora da mão")
+					named_at = math.min(named_at, at)
+					t.check(at > B.Fly, label .. ": o nome só quando ela voa para a mão")
 				end
 			end
 			t.check(worst < 0.005, string.format("%s: as peças estão onde a conta diz (%.3f)", label, worst))
@@ -143,6 +144,7 @@ return function(t)
 			t.check(widest < 1.6, label .. ": a câmera anda sem pular: " .. widest)
 			t.check(seen.rope > 0 and seen.folds > 10 and seen.held > 10, label .. ": abriu a boca e chegou na mão")
 			t.eq(named_, "ARM_" .. def.Id, label .. ": o nome dela na tela")
+			t.check(length - named_at > 0.8, label .. ": dá tempo de ler: " .. length - named_at)
 			local seconds = w.now - w.began
 			t.check(seconds > length - 0.05 and seconds < length + 0.1, label .. ": dura o tempo dela: " .. seconds)
 			free(w, label, 1)
