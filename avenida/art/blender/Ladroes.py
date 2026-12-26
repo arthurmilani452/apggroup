@@ -134,8 +134,8 @@ def lid(m, label, color, x, y, w, h, on, cut, slant=0.0, lift=0.05, n=8, grow=1.
 def wink(m, skin, x, y, w, h, on):
     """O olho fechado da pancada, por cima do outro: a pálpebra inteira (HeadPisca) e o risco dela (HeadPiscaRisco). O jogo deixa invisível e só mostra na hora;
     as cores são um tiquinho diferentes das vizinhas para as duas serem peças soltas."""
-    patch(m, "HeadPisca", skin, oval(x, y, w * 1.07, h * 1.05, 8), 0.05, where=on, rings=2, edge=0.0, middle=tuple(on(x, y, -0.3)))
-    m.sweep("HeadPiscaRisco", lp.rgb(34, 28, 38), [on(x + w * u, y + h * v, 0.05) for u, v in ((-0.8, 0.14), (0.0, -0.3), (0.8, 0.14))], 0.034, segments=3)
+    patch(m, "HeadPisca", skin, oval(x, y, w * 1.13, h * 1.15, 8), 0.08, where=on, rings=2, edge=0.03, middle=tuple(on(x, y, -0.3)))
+    m.sweep("HeadPiscaRisco", lp.rgb(34, 28, 38), [on(x + w * u, y + h * v, 0.075) for u, v in ((-0.8, 0.14), (0.0, -0.3), (0.8, 0.14))], 0.034, segments=3)
 
 
 # ---------------------------------------------------------------------------
@@ -421,7 +421,7 @@ def to_skull(gap=-0.04):
 def fumaca():
     m, who = model("LadFumaca", THIEF_TRIS, VIEW), Medida("Fumaca")
     hair, light, dark = lp.rgb(124, 58, 226), lp.rgb(178, 116, 255), lp.rgb(40, 26, 58)
-    pink, lilac = lp.rgb(255, 92, 190), lp.rgb(124, 58, 226)
+    pink, lips, lilac = lp.rgb(255, 92, 190), lp.rgb(255, 80, 178), lp.rgb(124, 58, 226)  # a boca é uma cor só dela: assim é uma peça solta, que a tela abre
     # o cabelão: uma nuvem de fumaça em volta da cabeça, mais clara em cima, onde ela se desfaz, com a ponta enrolada
     heart = (0, HEAD_Y + 0.2, 0.4)
     puffs = [((0, 5.32, -0.16), 0.56), ((0, 5.86, 0.45), 0.74), ((0, 5.2, 1.3), 0.76), ((0, 4.42, 1.72), 0.62), ((0, 3.62, 1.25), 0.68)]
@@ -430,7 +430,8 @@ def fumaca():
                   ((s * 0.8, 3.5, 0.75), 0.52), ((s * 0.98, 4.5, 1.36), 0.68)]
     hidden = {len(puffs), len(puffs) + 1}
     puffs += [((0, HEAD_Y - 0.06, -0.04), 0.76), ((0, 3.2, 0.1), 0.5)]  # o rosto e o pescoço: aqui a nuvem é aberta
-    high = {k for k, (c, _) in enumerate(puffs) if c[1] > 5.4}
+    # a metade de cima pega luz, como nuvem (só o topo claro, com a ponta, parecia uma berinjela com o cabinho)
+    high = {k for k, (c, _) in enumerate(puffs) if c[1] > 4.85}
     add_open(m, "HeadCabelo", hair, shape_cloud, middle=heart, puffs=puffs, heart=heart, keep=lambda k: k not in hidden and k not in high, mouth=min(hidden), neck=max(hidden), tuck=to_skull(), plug=(0, 3.5, 0.3))
     add_open(m, "HeadCabeloAlto", light, shape_cloud, middle=heart, puffs=puffs, heart=heart, keep=lambda k: k in high)
     lock(m, "HeadCabeloAlto", light, [(0.0, 6.4, 0.45), (0.12, 6.78, 0.45), (-0.04, 7.1, 0.44), (-0.36, 7.08, 0.42), (-0.32, 6.8, 0.4)], [0.34, 0.24, 0.18, 0.13, 0.07], 5)
@@ -450,8 +451,8 @@ def fumaca():
             wink(m, lp.rgb(180, 118, 254), 0.27, 0.1, 0.19, 0.19, on)
     # os brincões de argola, a boca pintada e a pinta
         m.torus("HeadBrinco", GOLD, 0.27, 0.052, (s * 0.86, HEAD_Y - 0.5, -0.06), (90, 0, 0), segments=7, tube_segments=3)
-    patch(m, "HeadBoca", pink, [(-0.2, -0.36), (-0.09, -0.29), (0.0, -0.32), (0.09, -0.29), (0.24, -0.31), (0.14, -0.4), (0.0, -0.42), (-0.12, -0.4)], 0.07, rings=1, edge=0.0)
-    patch(m, "HeadBoca", pink, [(-0.18, -0.38), (0.0, -0.415), (0.2, -0.36), (0.12, -0.48), (0.0, -0.51), (-0.12, -0.48)], 0.08, rings=1, edge=0.0)
+    patch(m, "HeadBoca", lips, [(-0.2, -0.36), (-0.09, -0.29), (0.0, -0.32), (0.09, -0.29), (0.24, -0.31), (0.14, -0.4), (0.0, -0.42), (-0.12, -0.4)], 0.07, rings=1, edge=0.0)
+    patch(m, "HeadBoca", lips, [(-0.18, -0.38), (0.0, -0.415), (0.2, -0.36), (0.12, -0.48), (0.0, -0.51), (-0.12, -0.48)], 0.08, rings=1, edge=0.0)
     # a blusa listrada
     body = who.loft(TORSO)
     for y in (1.86, 2.16, 2.46):
@@ -504,7 +505,7 @@ def bunny(m, who, side):
         return Vector((x + u, 0.43 + v, -0.6 - 0.38 * math.sqrt(max(0.02, d)) - g))
     middle = (x, 0.43, -0.4)
     for s in (-1, 1):
-        patch(m, foot + "Olho", INK, oval(s * 0.16, 0.09, 0.06, 0.085, 6), 0.035, where=on, rings=1, edge=0.0, middle=middle)
+        patch(m, foot + "Olho", INK, oval(s * 0.16, 0.09, 0.06, 0.085, 6), 0.035, where=on, rings=1, edge=-0.03, middle=middle)
     patch(m, foot + "Nariz", lp.rgb(240, 84, 120), oval(0, -0.02, 0.085, 0.06, 5), 0.06, where=on, rings=1, edge=0.0, middle=middle)
     patch(m, foot + "Dente", inner, [(-0.085, -0.09), (-0.08, -0.23), (0.08, -0.23), (0.085, -0.09)], 0.04, where=on, rings=1, edge=0.012, middle=middle)
 
