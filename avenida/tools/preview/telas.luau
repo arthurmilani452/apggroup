@@ -395,11 +395,13 @@ return function(readFile: (string) -> string, spec: any): any
 	local Locale = w.shared("Locale")
 	local AssetIds = w.shared("AssetIds")
 	for _, name in spec and spec.pictures or {} do -- desenhos que ainda não têm número do Roblox
-		AssetIds[name] = AssetIds[name] or "estudo://" .. name
+		AssetIds[name] = if (AssetIds[name] or "") == "" then "estudo://" .. name else AssetIds[name]
 	end
 	local images: { [string]: string } = {}
 	for name, id in AssetIds do
-		images[id] = name
+		if id ~= "" then
+			images[id] = name
+		end
 	end
 	local UIKit = w.client("UIKit")
 	UIKit.viewport = function() return w.view end
