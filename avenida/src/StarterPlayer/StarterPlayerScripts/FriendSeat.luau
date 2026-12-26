@@ -52,6 +52,7 @@ local caption: TextLabel? = nil
 local icon: GuiObject? = nil
 local photo: GuiObject? = nil
 local face: number? = nil
+local shown = false
 local waveAt = 0
 
 local function build(slot: Instance)
@@ -75,9 +76,9 @@ local function paint()
 		end
 	end
 	local view = Rules.Seat({ Ids = here, Can = can, Grown = grown })
-	if button.Visible ~= (view ~= nil) then
-		button.Visible = view ~= nil
-		Hud.Beside(if view then button else nil)
+	if shown ~= (view ~= nil) then
+		shown = view ~= nil
+		Hud.Beside(if view then button else nil) -- quem o mostra e o esconde é o Hud: com a barra da esteira ele não cabe
 		if view then
 			UI.popIn(button)
 		end

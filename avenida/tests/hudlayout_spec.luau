@@ -32,6 +32,14 @@ return function(t)
 			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 3, Dock = dock[3], DockW = dock[2] }
 			local at = HudLayout.Of(screen)
 			local rects = { Menu = at.Menu, Stats = at.Stats, Breath = at.Breath, Tokens = at.Tokens }
+			-- o lugar do amigo, do lado do dinheiro, no mais longe que ele vai: o dinheiro mais comprido cede Room para ele (Hud.Beside). Só com a barra da
+			-- esteira, que é comprida, ele pode sair
+			t.check(at.Friend ~= nil or dock[1] == "esteira", where .. ": o amigo cabe do lado do dinheiro")
+			if at.Friend then
+				rects.Friend = at.Friend
+				rects.Stats = { X = at.Stats.X, Y = at.Stats.Y, W = at.Stats.W - L.Friend.Room * k, H = at.Stats.H }
+				t.check(not touch or math.min(at.Friend.W, at.Friend.H) >= 40, where .. ": o dedo acerta o amigo (" .. at.Friend.W .. "x" .. at.Friend.H .. ")")
+			end
 			if dock[3] > 0 then
 				rects.Dock = at.Dock
 			end

@@ -5,7 +5,7 @@
 	Em cima da velocidade mora a linha do próximo prêmio (NextPrize), menor que os dois. Ela nunca empurra nada: no computador o lugar dela fica guardado
 	entre os botões e a velocidade; no celular, se falta espaço (Prize = nil), quem não aparece é ela.
 	  HudLayout.Of(tela) -> os lugares { X, Y, W, H } (o canto de cima à esquerda e o tamanho): Menu, Prize, Stats, Friend, Breath, Tokens, Dock; e CenterTop.
-	  Friend é o mais longe que o lugar do amigo vai (ele anda com o tamanho do dinheiro). A tela:
+	  Friend é o mais longe que o lugar do amigo vai (ele anda com o tamanho do dinheiro); nil = o que está embaixo no meio chega até ele. A tela:
 	      W, H     o tamanho em pixels           Touch  celular ou tablet (o direcional e o pulo do Roblox moram embaixo)
 	      Scale    a escala da interface         Inset  a barra do Roblox no topo
 	      Menu     quantos botões grandes        Small  quantos pequenos
@@ -85,7 +85,10 @@ function HudLayout.Of(s: Screen): any
 	else
 		stats = rect(m * k, s.H - (m + L.StatsH) * k, L.W * k, L.StatsH * k)
 	end
-	local friend = rect(stats.X + stats.W + (L.Friend.Gap - L.Friend.Room) * k, stats.Y, L.Friend.W * k, stats.H)
+	local friend: Rect? = rect(stats.X + stats.W + (L.Friend.Gap - L.Friend.Room) * k, stats.Y, L.Friend.W * k, stats.H)
+	if friend and s.Dock > 0 and friend.X + friend.W > dock.X and friend.Y + friend.H > dock.Y then
+		friend = nil -- a barra da esteira é comprida: enquanto ela está, o amigo sai
+	end
 	local P = if s.Touch then Config.UI.NextPrize.Touch else Config.UI.NextPrize
 	local long = (if s.Touch then L.Touch.Bag else L.Bag) + P.Gap + P.Max + 4 + P.Go -- o maior texto e a bolinha de tocar
 	local prize = rect(stats.X, stats.Y - (P.Up + P.H) * k, long * k, P.H * k)

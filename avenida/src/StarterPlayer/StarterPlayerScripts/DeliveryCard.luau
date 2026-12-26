@@ -7,6 +7,7 @@
 	                                                              revenge = a vingança paga (Game/Revenge): a tábua com o extra e o próximo carimbo
 	                                                              rival = o ladrão rival de quem o saco foi tomado (Game/Rivals)
 	                                                              arm = a arma rara daquele lugar (Game/RareArms): saiu, ou quantas entregas faltam
+	                                                              friends = os UserId dos amigos que estão juntos (Game/Friends): o a mais que veio deles
 	  DeliveryCard.HoldForOrbit()                               - primeira entrega: o cartão espera a volta de câmera acabar
 	Uma entrega nova troca o cartão da anterior (nunca empilha). A espera pela câmera veio do lote do Codex, testada por ele no Studio.
 ]]
@@ -17,11 +18,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArmRules = require(Shared:WaitForChild("ArmRules"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
+local FriendRules = require(Shared:WaitForChild("FriendRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RevengeRules = require(Shared:WaitForChild("RevengeRules"))
 local RivalRules = require(Shared:WaitForChild("RivalRules"))
 local ShineRules = require(Shared:WaitForChild("ShineRules"))
 
+local FriendPanel = require(script.Parent:WaitForChild("FriendPanel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local ShineFX = require(script.Parent:WaitForChild("ShineFX"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -287,8 +290,19 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 			})
 		end
 	end
+	-- com amigo junto: a foto do último que chegou e o a mais que veio disso, na ponta do cartão. O dinheiro cede o lugar
+	local friends = if type(data.friends) == "table" then data.friends else {}
+	local edge = if #friends > 0 then D.Friend else 0
+	if #friends > 0 then
+		local x, y = D.W - D.Friend / 2 - 6, if item then 88 else 60
+		FriendPanel.Wheel(card, "Friend", UDim2.fromOffset(x, y), D.Friend, 4, friends[#friends])
+		UI.label({
+			Name = "Bonus", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x - 4, y + D.Friend / 2 + 4), Size = UDim2.fromOffset(D.Friend + 16, D.FriendH), Text = "+" .. FriendRules.Percent(#friends) .. "%",
+			Font = UI.TitleFont, TextColor3 = C.Gain, StrokeThickness = 3.5, ZIndex = 7, Parent = card,
+		})
+	end
 	local value = UI.label({
-		Name = "Amount", Position = UDim2.fromOffset(left, if item then 60 else 34), Size = UDim2.fromOffset(D.W - left - D.Pad, if item then 70 else 78), Text = "",
+		Name = "Amount", Position = UDim2.fromOffset(left, if item then 60 else 34), Size = UDim2.fromOffset(D.W - left - D.Pad - edge, if item then 70 else 78), Text = "",
 		Font = UI.TitleFont, TextColor3 = C.Gain, StrokeThickness = 4, ZIndex = 3, Parent = card,
 	})
 	UI.countTo(value, 0, amount, D.Count, function(n)

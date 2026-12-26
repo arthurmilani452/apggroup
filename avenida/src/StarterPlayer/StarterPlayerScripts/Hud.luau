@@ -24,7 +24,8 @@
 	  Hud.CenterTop()       - onde começa o topo do meio (com o celular em pé, embaixo dos botões)
 	  Hud.SetStockHidden(b) - com o malote na mão as lojas somem do canto
 	  Hud.Slot()            - o quadro da velocidade e do dinheiro: a linha do próximo prêmio (NextPrize) mora nele, em cima dos dois
-	  Hud.Beside(objeto)    - quem mora do lado direito dos dois (o lugar do amigo, FriendSeat): anda com o tamanho do dinheiro; nil = ninguém
+	  Hud.Beside(objeto)    - quem mora do lado direito dos dois (o lugar do amigo, FriendSeat): anda com o tamanho do dinheiro e só aparece quando cabe;
+	                          nil = ninguém
 	O estoque lê Workspace.Shops.RoundEndsAt e o atributo Stock da loja contra o relógio do servidor; o fôlego, os atributos do personagem.
 	Textos pelo Locale; ícones por AssetIds[nome] (sem ID, mostra um rótulo curto de texto).
 ]]
@@ -80,6 +81,7 @@ local ROLL, FAR = 0.35, 5 -- (s) a virada do número da velocidade; mais que FAR
 local screen: ScreenGui? = nil
 local stats: Frame? = nil
 local beside: GuiObject? = nil -- quem mora do lado do dinheiro (Hud.Beside)
+local besideFits = true
 local walletFrame: Frame? = nil
 local walletIcon: GuiObject? = nil
 local walletLabel: TextLabel? = nil
@@ -184,7 +186,7 @@ local function arrange()
 	local Z = if UserInputService.TouchEnabled then L.Touch else L
 	wallet.Position, wallet.Size = UDim2.fromOffset(0, Z.StatsH - Z.MoneyH), UDim2.fromOffset(Z.W, Z.MoneyH)
 	speed.Position, speed.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(Z.W, Z.SpeedH)
-	local room = Z.W - Z.Bag - 4 - (if beside then L.Friend.Room else 0)
+	local room = Z.W - Z.Bag - 4 - (if beside and besideFits then L.Friend.Room else 0)
 	seat(bag, amount, Z.Bag, Z.Bag, Z.MoneyH, room)
 	local number, word = wide(value.Text, Z.SpeedH) + 4, Z.SpeedH - 8
 	seat(shoe, value, Z.Bag, Z.Shoe, Z.SpeedH, number)
@@ -196,6 +198,7 @@ local function arrange()
 		local cash = wide((string.gsub(amount.Text, "%d", "0")), Z.MoneyH)
 		local long = math.min(math.max(cash, number + after + (if tag.Visible then L.TurboGap + turbo else 0)), room)
 		beside.Position = UDim2.new(0, Z.Bag + 4 + long + L.Friend.Gap, 0.5, 0)
+		beside.Visible = besideFits
 	end
 end
 
@@ -235,6 +238,7 @@ function Hud.Place()
 			menus[name].Size = UDim2.fromOffset(size, (if at.Stacked then at.Step else L.Step) - 4)
 		end
 	end
+	besideFits = at.Friend ~= nil
 	arrange()
 	fitChip()
 end
@@ -709,6 +713,9 @@ function Hud.News(on: boolean, who: string?)
 end
 
 function Hud.Beside(object: GuiObject?)
+	if beside and beside ~= object then
+		beside.Visible = false
+	end
 	beside = object
 	arrange()
 end

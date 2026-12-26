@@ -769,7 +769,7 @@ local function deliver(player: Player, state: Carrier)
 	local amount = math.floor(paid)
 	if Registry.Remotes then
 		local payload: { [string]: any } = { amount = amount, base = math.floor(m.Amount), drops = drops, origin = origin, rival = m.Rival } -- base = sem o bônus; rival = de quem foi tomado
-		payload.friends = if Registry.Friends and m.Kind ~= "invasion" then Registry.Friends.Count(player) else nil -- o cartão conta de onde veio o a mais
+		payload.friends = if Registry.Friends and m.Kind ~= "invasion" then Registry.Friends.State(player).Ids else nil -- o cartão conta de onde veio o a mais
 		if m.Kind == "loot" then
 			payload.item, payload.rarity, payload.shine = m.Item, m.Rarity, ShineRules.Of(m.Shine)
 			payload.trophy = if Registry.Trophies then Registry.Trophies.OnDelivered(player, m.Item, m.Shine) else nil -- a primeira vez vai para a estante
