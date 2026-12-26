@@ -14,7 +14,7 @@ return function(t)
 	local function loadServer(name: string): any
 		return t.require("ServerScriptService/Game/" .. name)
 	end
-	local Config, Rules, DogBox, DogLook = load("Config"), load("HomeGuardRules"), load("DogBox"), load("DogLook")
+	local Config, Rules, DogBox, DogLook, DogChange = load("Config"), load("HomeGuardRules"), load("DogBox"), load("DogLook"), load("DogChange")
 	local D = Config.HomeGuards.Dog
 	local Yard = luau.load(t.readFile("avenida/tools/preview/telacao.luau"), { debugName = "telacao" })().Yard
 	local function new(spec: any): any
@@ -187,11 +187,77 @@ return function(t)
 	w.eye = w.frame * roblox.CFrame.new(0, 10, 400)
 	w.run(0.5)
 	t.check(next(w.HomeDogs.Dogs) == nil, "de longe, ele não existe")
+	------------------------------------------------ o visual raro: abocanha o biscoito, sobe girando e cai transformado
+	for look = #D.Levels + 1, #DogLook.Rigs do
+		local label = DogLook.Rigs[look].Kind
+		w = new({ level = 2, me = "dono" })
+		w.run(1)
+		t.eq(w.HomeDogs.Stage(), true, label .. ": em casa e calmo, dá para filmar")
+		w.dress(look)
+		local biscuit, old, fresh, both = 0, 0, 0, 0
+		w.run(DogChange.Length + 0.4, function()
+			local a, b, c = w.find("CaoSalsicha"), w.find("Cao" .. label), w.find("BiscoitoOuro")
+			local before, after = a ~= nil and a.at.Position.Y < 1000, b ~= nil and b.at.Position.Y < 1000
+			biscuit += if c and c.at.Position.Y < 1000 then 1 else 0
+			old += if before then 1 else 0
+			fresh += if after then 1 else 0
+			both += if before and after then 1 else 0
+			if before or after then
+				local _, high = w.flat((if after then b else a).at)
+				t.check(high > -0.3, `{label}: não entra na grama ({high})`)
+			end
+		end)
+		t.check(biscuit > 15, label .. ": o biscoito aparece")
+		t.check(old > 60 and fresh > 60 and both == 0, `{label}: some um, aparece o outro ({old}, {fresh}, {both})`)
+		t.check(heard(w, "FeraCroc") == 1 and heard(w, "FeraSobe") == 1 and heard(w, "FeraNasce") == 1, label .. ": os três sons, uma vez cada")
+		t.check(#w.films == 1 and w.films[1].on == false, label .. ": a câmera do dono, e volta")
+		t.check(w.find("Cao" .. label) ~= nil and w.find("CaoSalsicha") == nil and w.find("BiscoitoOuro") == nil, label .. ": termina com o novo, sozinho")
+		-- daí em diante ele vive como os outros: dorme, late no portão e cai tonto
+		w.run(D.Sleep + 1)
+		t.eq(w.dog.State, "sleep", label .. ": dorme")
+		w.system.OnGate(1)
+		w.run(1)
+		t.check(heard(w, "DogBark") >= 1, label .. ": late")
+		w.hurt(1000)
+		w.run(1)
+		t.eq(w.dog.State, "down", label .. ": cai")
+		w.dress(0) -- com ele tonto, sem cena: só troca
+		w.run(0.1)
+		t.check(w.find("CaoSalsicha") ~= nil and w.find("Cao" .. label) == nil and #w.films == 1, label .. ": de volta ao de sempre, sem cena")
+		clean(w, label)
+	end
+	-- um ladrão no meio da transformação: ela acaba na hora, e quem corre já é o novo
+	do
+		local look = #DogLook.Rigs
+		w = new({ level = 1, me = "ladrao" })
+		w.run(0.5)
+		w.dress(look)
+		w.run(1)
+		t.check(#w.films == 0, "a câmera é só do dono")
+		w.people.ladrao.x, w.people.ladrao.z = 0, 28
+		w.run(0.5)
+		t.eq(w.dog.State, "warn", "rosnou no meio")
+		t.check(w.find("Cao" .. DogLook.Rigs[look].Kind) ~= nil and w.find("CaoCaramelo") == nil, "e já é o novo")
+		clean(w, "ladrão no meio")
+		-- e a chegada na caixa de quem já usa um visual raro
+		w = new({ level = 1, me = "dono" })
+		w.run(0.5)
+		w.dress(look)
+		w.run(DogChange.Length + 1)
+		w.buy(3)
+		w.run(1)
+		t.check(w.find("CaixaPet") ~= nil and w.find("Cao" .. DogLook.Rigs[look].Kind) ~= nil and w.find("CaoMarombeiro") == nil, "o cachorro novo chega vestido")
+		w.run(DogBox.Length)
+		clean(w, "chegada vestido")
+	end
 	-- "menos movimento": sem a caixa e sem a câmera
 	w = new({ level = 0, me = "dono" })
 	w.still = true
 	w.buy(1)
 	w.run(1)
 	t.check(#w.films == 0 and w.find("CaixaPet") == nil and w.find("CaoCaramelo") ~= nil, "menos movimento: ele já está lá")
+	w.dress(#DogLook.Rigs)
+	w.run(0.1)
+	t.check(#w.films == 0 and w.find("BiscoitoOuro") == nil and w.find("Cao" .. DogLook.Rigs[#DogLook.Rigs].Kind) ~= nil and w.HomeDogs.Stage() == false, "e troca de visual sem a cena")
 	clean(w, "fim")
 end

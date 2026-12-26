@@ -4,7 +4,7 @@
 	  local w = Telas(readFile, { lang = "pt" })
 	  w.client(nome) / w.shared(nome)   o módulo de verdade (w.fakes[nome] = {...} antes disso: o dublê dele)
 	  w.view = Vector2                  o tamanho da tela; w.step(dt) / w.run(segundos): o tempo
-	  w.panels                          o ScreenGui dos painéis (PanelKit.Init já foi chamado)
+	  w.panels                          o ScreenGui dos painéis (PanelKit.Init já foi chamado); w.make(classe, dentro de quem?): um objeto de tela
 	  w.press(botão)                    o dedo no botão (a função que ele recebeu do UIKit); w.find(nome, dentro de quem?)
 	  w.toasts, w.sounds, w.calls, w.warns    avisos, sons, pedidos ao servidor (w.answer decide a resposta) e erros
 	  w.dump(objeto)                    a árvore, no formato do estudo de composição (sem a largura dos textos: telas.py mede)
@@ -172,6 +172,13 @@ return function(readFile: (string) -> string, spec: any): any
 	end
 	function Node:FindFirstChildWhichIsA(class: string, deep: boolean?): any
 		return search(self, deep, function(kid) return kid:IsA(class) end)
+	end
+	function Node:FindFirstAncestorOfClass(class: string): any
+		local up = raw(self, "props").Parent
+		while up and raw(up, "class") ~= class do
+			up = raw(up, "props").Parent
+		end
+		return up
 	end
 	function Node:IsDescendantOf(other: any): boolean
 		local up = raw(self, "props").Parent
@@ -383,6 +390,7 @@ return function(readFile: (string) -> string, spec: any): any
 		envs[where] = setmetatable(env, { __index = getfenv() })
 	end
 	w.services = services
+	w.make = make
 	function w.shared(name: string): any
 		return load("Shared/" .. name)
 	end

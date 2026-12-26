@@ -1,12 +1,14 @@
 --[[
 	HomeDogs (ModuleScript em StarterPlayer > StarterPlayerScripts): os cachorros das casas, na tela de cada um (Config.HomeGuards). O servidor só diz onde
-	cada um está e o que está fazendo (Workspace.HomeGuards.Cao<N>: uma caixa invisível, com os atributos Level, State, Since, Prey e New; quem decide é o
-	Game/HomeGuards). Aqui ele ganha corpo (o modelo do Blender, com as juntas do Shared/DogLook) e vida (Shared/DogMoves):
+	cada um está e o que está fazendo (Workspace.HomeGuards.Cao<N>: uma caixa invisível, com os atributos Level, Skin, State, Since, Prey, New e Turn; quem
+	decide é o Game/HomeGuards). Aqui ele ganha corpo (o modelo do Blender, com as juntas do Shared/DogLook) e vida (Shared/DogMoves):
 	  • anda, corre, late, rosna, dorme e cai tonto; na mordida fica pendurado na calça da pessoa (que corre de braços para cima, o clipe Panic), e sai
 	    com um pedaço dela na boca
 	  • a chegada de um cachorro novo: a caixa que cai do céu (Shared/DogBox), com a câmera só para o dono
 	  • o carinho: o dono ajoelha do lado dele (o clipe PetDog) e ele vira de barriga para cima
+	  • o visual raro (Skin): trocou, ele abocanha um biscoito de ouro, sobe girando e cai transformado (Shared/DogChange), com a câmera só para o dono
 	  HomeDogs.Start(open)   liga; open() = apertou o botão da casinha vazia (o GuardPanel)
+	  HomeDogs.Stage()       o cachorro desta pessoa pode se transformar agora, com a câmera? (o GuardPanel sai da frente)
 	  HomeDogs.Step()        um quadro (o PreRender chama; a conferência ao vivo, sem tela, chama daqui)
 	Ele não fala com texto: só o desenhinho (Mood), corações e o sono. "Menos movimento": sem câmera e sem a caixa; gráficos baixos: sem poeira.
 ]]
@@ -21,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local DogBox = require(Shared:WaitForChild("DogBox"))
+local DogChange = require(Shared:WaitForChild("DogChange"))
 local DogLook = require(Shared:WaitForChild("DogLook"))
 local DogMoves = require(Shared:WaitForChild("DogMoves"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
@@ -38,23 +41,25 @@ local D = Config.HomeGuards.Dog
 local S = D.Show
 local KEEP = { AvenidaCinema = true }
 local AWAY = CFrame.new(0, 4000, 0)
+local GOLD = 0xFFC634
 local player = Players.LocalPlayer
 
--- as peças simples de quem ainda não tem o modelo no jogo: os cachorros (DogLook), a caixa e o pano (DogBox)
+-- as peças simples de quem ainda não tem o modelo no jogo: os cachorros (DogLook), a caixa e o pano (DogBox), o biscoito (DogChange)
 local LOOKS = {
 	Get = function(name: string): any
-		return DogLook.Get(name) or DogBox.Get(name)
+		return DogLook.Get(name) or DogBox.Get(name) or DogChange.Get(name)
 	end,
 }
 
 type Spot = { T: number, At: Vector3, Yaw: number }
 type Show = { T0: number, Rig: MalaModel.Rig?, Frame: CFrame, Said: number, Mine: boolean }
-type Dog = {
+type Turn = { T0: number, To: number, New: MalaModel.Rig, Biscuit: MalaModel.Rig?, Light: MalaModel.Drawer, Frame: CFrame, Said: number }
+type Dog = { -- Level: o desenho dele (o número no DogLook): o do nível ou o do visual raro
 	Body: Model, Level: number, Rig: MalaModel.Rig, Folder: Model, Head: BasePart, Born: number,
 	Path: { Spot }, At: Vector3, Yaw: number, Speed: number, Phase: number,
 	State: string, Act: string, Pose: DogMoves.Pose, Old: DogMoves.Pose, Mixed: number,
 	Barks: number, Drawn: number, Paws: number, Bubble: number, Voice: number, Health: number, Hurt: number,
-	Prey: Model?, Cloth: MalaModel.Rig?, Drop: number, New: any, Show: Show?,
+	Prey: Model?, Cloth: MalaModel.Rig?, Drop: number, New: any, Show: Show?, Turn: Turn?,
 }
 
 local dogs: { [Model]: Dog } = {}
@@ -108,17 +113,26 @@ local function modelOf(level: number): string
 	return "Cao" .. DogLook.Rigs[level].Kind
 end
 
+-- o desenho que ele deve ter agora
+local function lookOf(body: Model): number
+	local skin = tonumber(body:GetAttribute("Skin")) or 0
+	return if skin > 0 and DogLook.Rigs[skin] then skin else tonumber(body:GetAttribute("Level")) or 0
+end
+
 local function drop(dog: Dog)
 	dogs[dog.Body] = nil
 	MalaModel.Drop(dog.Cloth)
 	if dog.Show then
 		MalaModel.Drop(dog.Show.Rig)
 	end
+	if dog.Turn then
+		dog.Turn.Light.Drop()
+	end
 	dog.Folder:Destroy() -- leva junto o boneco e as estrelinhas
 end
 
 local function make(body: Model, root: BasePart): Dog?
-	local level = tonumber(body:GetAttribute("Level")) or 0
+	local level = lookOf(body)
 	if not DogLook.Rigs[level] then
 		return nil
 	end
@@ -144,7 +158,7 @@ local function make(body: Model, root: BasePart): Dog?
 		Path = {}, At = at, Yaw = yawOf(root.CFrame.LookVector), Speed = 0, Phase = 0,
 		State = "", Act = "", Pose = DogMoves.Keys, Old = DogMoves.Keys, Mixed = -1,
 		Barks = 0, Drawn = -1, Paws = 0, Bubble = 0, Voice = 0, Health = tonumber(body:GetAttribute("Health")) or 0, Hurt = -9,
-		Prey = nil, Cloth = nil, Drop = 0, New = nil, Show = nil,
+		Prey = nil, Cloth = nil, Drop = 0, New = nil, Show = nil, Turn = nil,
 	}
 	dogs[body] = dog
 	return dog
@@ -414,6 +428,133 @@ local function stage(dog: Dog, clock: number): boolean
 end
 
 ---------------------------------------------------------------------
+-- O visual raro: a transformação
+---------------------------------------------------------------------
+
+local TURNS: { { any } } = { -- { segundo, som, volume }
+	{ DogChange.Beats.Bite, "FeraCroc", 1 },
+	{ DogChange.Beats.Rise, "FeraSobe", 1 },
+	{ DogChange.Beats.Born, "FeraNasce", 1 },
+	{ DogChange.Beats.Land, "DogBox", 0.5 },
+	{ DogChange.Beats.Pose, "DogBark", 1 },
+}
+
+local function calm(dog: Dog): boolean
+	return dog.State == "home" or dog.State == "sleep"
+end
+
+-- acabou, ou apareceu um ladrão no meio: daqui em diante ele é o novo
+local function endTurn(dog: Dog)
+	local turn = dog.Turn
+	dog.Turn = nil
+	if turn then
+		turn.Light.Drop()
+		MalaModel.Drop(turn.Biscuit)
+		MalaModel.Drop(dog.Rig)
+		dog.Rig, dog.Level, dog.Born = turn.New, turn.To, os.clock()
+		dog.Act = ""
+	end
+end
+
+local function turnInto(dog: Dog, look: number): boolean
+	local new = MalaModel.New(modelOf(look), dog.Folder, LOOKS)
+	if not new then
+		return false
+	end
+	for _, part in new.Parts do
+		part.CastShadow = true
+	end
+	local frame = frameOf(dog)
+	local from = dog.Level
+	local turn: Turn = { T0 = os.clock(), To = look, New = new, Biscuit = MalaModel.New("BiscoitoOuro", dog.Folder, LOOKS), Light = MalaModel.Drawer(dog.Folder, frame), Frame = frame, Said = 0 }
+	dog.Turn = turn
+	if ownerOf(dog.Body) == player and SceneKit.Calm() then
+		Cutscenes.Film(function(): (CFrame?, number?)
+			local t = os.clock() - turn.T0
+			if dog.Turn ~= turn or t >= DogChange.Length then
+				return nil, nil
+			end
+			local eye, at, lens = DogChange.Cam(from, look, t)
+			return CFrame.lookAt(frame * eye, frame * at), lens
+		end, { blend = 0.35, out = S.FilmOut, keep = KEEP })
+	end
+	return true
+end
+
+-- true = a cena está desenhando ele
+local function transform(dog: Dog, clock: number): boolean
+	local turn = dog.Turn
+	if not turn then
+		return false
+	end
+	local t = clock - turn.T0
+	if t >= DogChange.Length or not calm(dog) then
+		endTurn(dog)
+		return false
+	end
+	while TURNS[turn.Said + 1] and t >= TURNS[turn.Said + 1][1] do
+		turn.Said += 1
+		local cue = TURNS[turn.Said]
+		if cue[2] == "DogBark" then
+			FX.Sound(cue[2], dog.At, cue[3], S.Voice[turn.To])
+		else
+			FX.Sound(cue[2], dog.At, cue[3], 1)
+		end
+		if cue[2] == "DogBox" then
+			FX.Puff(turn.Frame * CFrame.new(0, 0.3, 0) * CFrame.Angles(math.pi / 2, 0, 0), S.Crash)
+		end
+	end
+	local row, frame, light, tint = DogChange.At(dog.Level, turn.To, t), turn.Frame, turn.Light, DogLook.Rigs[turn.To].Tint or GOLD
+	local function put(rig: MalaModel.Rig, look: number, one: any)
+		if one then
+			local at, frames = frame * one.At, DogMoves.Frames(look, one.Pose)
+			MalaModel.Put(rig, at, frames, one.Scale)
+			dog.Head.CFrame = CFrame.new(at * (DogMoves.Crown(look, frames) * one.Scale))
+			dog.Pose, dog.Act, dog.Mixed = one.Pose, "", clock
+		else
+			MalaModel.Put(rig, AWAY)
+		end
+	end
+	put(dog.Rig, dog.Level, row.Old)
+	put(turn.New, turn.To, row.New)
+	if turn.Biscuit then
+		MalaModel.Put(turn.Biscuit, if row.Biscuit then frame * row.Biscuit else AWAY)
+	end
+	if row.Glow then
+		local glow = row.Glow
+		light.Part("Ball", CFrame.new(glow.At), Vector3.one * glow.Size, tint, "Neon", 1 - glow.Alpha)
+		light.Lamp(glow.At, tint, 26, 5 * glow.Alpha)
+	end
+	if row.Ring then
+		light.Part("Cylinder", CFrame.new(0, 0.12, 0) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(0.08, row.Ring.Size, row.Ring.Size), tint, "Neon", 1 - row.Ring.Alpha)
+	end
+	light.Done()
+	return true
+end
+
+-- o visual mudou (ou o nível): se ele está em casa e tem alguém perto vendo, se transforma; senão, uma nuvem de poeira e pronto
+local function redress(dog: Dog, look: number, far: number): boolean
+	local stamp = dog.Body:GetAttribute("Turn")
+	local fresh = type(stamp) == "number" and now() - stamp < 1.6
+	if fresh and calm(dog) and not dog.Show and not dog.Turn and far < S.Full and not SceneKit.Still() and turnInto(dog, look) then
+		return true
+	end
+	if fresh then
+		FX.Puff(frameOf(dog) * CFrame.new(0, 1.5, 0) * CFrame.Angles(math.pi / 2, 0, 0), S.Crash)
+	end
+	return false
+end
+
+function HomeDogs.Stage(): boolean
+	for body, dog in dogs do
+		if ownerOf(body) == player then
+			return calm(dog) and not dog.Show and not dog.Turn and SceneKit.Calm() and not SceneKit.Still()
+		end
+	end
+	return false
+end
+
+---------------------------------------------------------------------
 -- Cada quadro
 ---------------------------------------------------------------------
 
@@ -453,6 +594,12 @@ local function draw(dog: Dog, root: BasePart, clock: number, far: number)
 
 	local at, yaw = follow(dog, root, clock)
 	local busy = dog.State ~= "home" and dog.State ~= "sleep"
+	if dog.Turn then
+		dog.Drawn = clock
+		if transform(dog, clock) then
+			return
+		end
+	end
 	if not dog.Show and far > S.Full and clock - dog.Drawn < S.Slow then
 		return -- de longe, ele se mexe em menos quadros
 	end
@@ -559,7 +706,9 @@ function HomeDogs.Step()
 				(late :: Model):Destroy()
 			end
 			dog.Born = if clock - dog.Born > 3 then clock else dog.Born
-			if far > S.Far or dog.Level ~= body:GetAttribute("Level") or late then
+			local look = lookOf(body)
+			local other = look ~= (if dog.Turn then dog.Turn.To else dog.Level) and not redress(dog, look, far)
+			if far > S.Far or other or late then
 				local new = dog.New
 				drop(dog)
 				dog = if far > S.Far then nil else make(body, root)

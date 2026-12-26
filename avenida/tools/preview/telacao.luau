@@ -393,6 +393,11 @@ local function Yard(readFile: (string) -> string, load: (string) -> any, loadSer
 		w.save.Dog = level
 		system.OnBought(owner, "Dog")
 	end
+	function w.dress(look: number) -- o visual raro (o número no DogLook; 0 = o de sempre), como o servidor avisa
+		local body = bodies:FindFirstChild("Cao1")
+		body:SetAttribute("Turn", w.now)
+		body:SetAttribute("Skin", look)
+	end
 	function w.hurt(amount: number)
 		system.Hurt(1, amount)
 	end

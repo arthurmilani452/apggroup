@@ -310,6 +310,7 @@ def prefix_rules():
         # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
         "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria", "Amanha"],
         "TOMORROW_GIFT_": ["Natal", "Carimbo"],  # o presente de amanhã (TomorrowRules.Gift)
+        "LOOK_": re.findall(r'Kind = "(\w+)", Cookies = ', _config_block("HomeGuards")),  # os visuais raros do cachorro (LookRules)
         "CODE_PIG_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),  # o porquinho de cada marco da senha do dia
         "CODE_PRIZE_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),
         "CODE_SAY_": [str(n) for n in range(config_number("DailyCode", "Tries") + 1)],  # a gracinha do cartão: 0 = não abriu

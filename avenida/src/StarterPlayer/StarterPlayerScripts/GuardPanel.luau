@@ -138,8 +138,9 @@ local function buildCard(body: Instance, side: any, rename: () -> ()): Card
 		local level = (save :: any)[side.Kind]
 		local who = math.max(1, level)
 		local def, after = levels[who], levels[level + 1]
-		frame.BackgroundColor3 = Color3.fromHex(colors[who])
-		picture.Image = AssetIds[side.Art .. who] or ""
+		local skin = if side.Kind == "Dog" and level > 0 then LookRules.Skin(latest.Looks) else 0 -- o visual raro que ele está usando
+		frame.BackgroundColor3 = Color3.fromHex(if skin > 0 then L.LookColors[skin - #levels + 1] else colors[who])
+		picture.Image = AssetIds[if skin > 0 then "fera_" .. skin - #levels else side.Art .. who] or ""
 		name.Text = UI.upper(if side.Kind == "Dog" and level > 0 then Rules.DogName(save.Name) or Locale.T(side.Name .. who) else Locale.T(side.Name .. who))
 		say.Text = Locale.T(side.Say .. who)
 		for n, dot in dots do

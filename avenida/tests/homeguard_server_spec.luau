@@ -249,5 +249,10 @@ return function(t)
 		t.eq((w.sys.Look("ana", wrong)), false, "pedido torto não vale")
 	end
 	t.eq((w.sys.Look("bia", "Cristal")), false, "sem save que grave, nada")
+	w.looks.bia = { Cookies = 50, Own = {}, On = "" }
+	fine, reason = w.sys.Look("bia", "Cristal")
+	t.eq(fine, false, "sem cachorro, não veste")
+	t.eq(reason, "LOOK_NODOG", "a tela diz que falta o cachorro")
+	t.eq(w.looks.bia.Cookies, 50, "e o biscoito fica")
 	t.eq(w.drawn[1].Level, 1, "o nível do cachorro é o mesmo")
 end

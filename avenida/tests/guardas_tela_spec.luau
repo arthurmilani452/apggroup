@@ -8,7 +8,7 @@ local roblox = require("@lune/roblox")
 return function(t)
 	local Telas = luau.load(t.readFile("avenida/tools/preview/telas.luau"), { debugName = "telas" })()
 	local function new(lang: string?): any
-		local w = Telas(t.readFile, { lang = lang or "pt", pictures = { "cao_1", "cao_2", "cao_3", "cao_4", "cao_5", "seg_1", "seg_2", "seg_3", "seg_4", "seg_5" } })
+		local w = Telas(t.readFile, { lang = lang or "pt", pictures = { "cao_1", "cao_2", "cao_3", "cao_4", "cao_5", "seg_1", "seg_2", "seg_3", "seg_4", "seg_5", "fera_1", "fera_2", "fera_3", "fera_4", "fera_5", "biscoito_ouro" } })
 		w.Panel = w.client("GuardPanel")
 		return w
 	end
@@ -18,7 +18,7 @@ return function(t)
 		return label.Text
 	end
 	local AssetIds, Config = nil, t.require("ReplicatedStorage/Shared/Config")
-	local C = Config.HomeGuards
+	local C, L = Config.HomeGuards, Config.UI.Guards
 
 	---------------------------------------------------------------- quem ainda não tem ninguém
 	local w = new()
@@ -84,6 +84,68 @@ return function(t)
 	w.press(w.find("Name0"))
 	w.run(0.2)
 	t.eq(said(w, "Who", dog), "CARAMELO", "o de sempre")
+
+	---------------------------------------------------------------- os visuais raros: a galeria no lugar dos cartões
+	w = new()
+	w.answer = function() return true end
+	w.Panel.Open({ Wallet = 100, Parts = 0, Looks = { Cookies = 9, Own = {}, On = "" } })
+	w.press(w.find("OpenLooks"))
+	w.run(0.3)
+	t.check(w.find("Looks").Visible and not w.find("Dog").Visible and not w.find("OpenLooks").Visible, "a galeria no lugar dos cartões")
+	t.eq(said(w, "Cookies"), "9")
+	w.press(w.find("Pick1"))
+	w.run(0.2)
+	t.check(#w.calls == 0 and w.toasts[1].kind == "bad", "sem cachorro, avisa e não gasta biscoito")
+	w.Panel.Update({ Wallet = 100, Parts = 0, Guards = { Dog = 2 }, Looks = { Cookies = 9, Own = {}, On = "" } })
+	t.check(w.find("Look0").Picture.Image == AssetIds.cao_2 and w.find("Look5").Picture.Image == AssetIds.fera_5, "o de sempre é o do nível")
+	t.check(said(w, "Pick0") == "USANDO" and said(w, "Pick1") == "3" and w.find("Pick1").Coin.Visible and not w.find("Pick0").Coin.Visible, "preço em biscoitos")
+	t.check(w.find("Pick2"):GetAttribute("State") == "green" and w.find("Pick3"):GetAttribute("State") == "gray", "dá para o de 8, não para o de 15")
+	w.press(w.find("Pick3"))
+	w.press(w.find("Pick0"))
+	w.run(0.2)
+	t.eq(#w.calls, 0, "faltam biscoitos, ou já está usando: nada vai ao servidor")
+	w.press(w.find("Pick1"))
+	w.run(0.2)
+	t.check(#w.calls == 1 and w.calls[1][1] == "HomeGuards" and w.calls[1][2] == "Look" and w.calls[1][3] == "Cristal", "pediu o primeiro")
+	t.check(said(w, "Pick1") == "USANDO" and said(w, "Pick0") == "USAR" and said(w, "Cookies") == "6", "vestiu, pagou 3")
+	w.press(w.find("Pick0"))
+	w.run(0.2)
+	t.check(w.calls[2][3] == "" and said(w, "Pick1") == "USAR" and said(w, "Cookies") == "6", "voltar é de graça")
+	w.answer = function() return false, "LOOK_SHORT" end
+	w.press(w.find("Pick1"))
+	w.run(0.2)
+	t.check(said(w, "Pick1") == "USAR" and w.toasts[#w.toasts].kind == "bad", "o servidor disse não: nada muda")
+	w.answer = function() return true end
+	w.press(w.find("Pick1"))
+	w.run(0.2)
+	w.press(w.find("Back", w.find("Looks")))
+	w.run(0.2)
+	t.check(w.find("Dog").Visible and not w.find("Looks").Visible and w.find("Dog").Picture.Image == AssetIds.fera_1, "de volta aos cartões, com a cara nova")
+	local filming = false
+	w.Panel.Stage = function() return filming end
+	w.Panel.Open({ Wallet = 100, Parts = 0, Guards = { Dog = 2 }, Looks = { Cookies = 9, Own = { Cristal = true }, On = "" } }, "Looks")
+	w.run(0.2)
+	t.check(w.find("Looks").Visible, "aberta direto na galeria")
+	filming = true
+	w.press(w.find("Pick1"))
+	w.run(1)
+	t.check(w.find("GuardPanel") == nil, "dá para filmar: o painel sai da frente da transformação")
+	t.eq(#w.warns, 0, tostring(w.warns[1]))
+	for _, lang in { "pt", "en" } do -- tudo dentro, em toda tela
+		w = new(lang)
+		w.Panel.Open({ Wallet = 100, Parts = 0, Guards = { Dog = 5, Out = 3 }, Looks = { Cookies = 86, Own = { Cristal = true }, On = "Cristal" } }, "Looks")
+		for _, size in { { 1280, 720 }, { 750, 381 }, { 390, 844 } } do
+			w.view = roblox.Vector2.new(size[1], size[2])
+			w.services.Workspace.CurrentCamera.ViewportSize = w.view
+			w.Panel.Update({ Wallet = 100, Parts = 0, Guards = { Dog = 5, Out = 3 }, Looks = { Cookies = 86, Own = { Cristal = true }, On = "Cristal" } })
+			for i = 0, #C.Dog.Looks do
+				local card = w.find("Look" .. i)
+				t.check(card.Position.X.Offset >= 0 and card.Position.Y.Offset >= L.Bar and card.Size.X.Offset >= 150 and card.Size.Y.Offset >= 120, `{lang} {size[1]}: cartão {i}`)
+				t.check(card.Picture.Size.Y.Offset >= 60 and card.Picture.Position.Y.Offset + card.Picture.Size.Y.Offset <= card.Size.Y.Offset - L.LookButton - L.LookName, `{lang} {size[1]}: a figura {i} não cobre o nome`)
+			end
+		end
+		t.eq(#w.warns, 0, tostring(w.warns[1]))
+	end
 
 	---------------------------------------------------------------- todos os níveis, em pé e deitado, nos dois idiomas; no fim, MÁX
 	for _, lang in { "pt", "en" } do

@@ -269,6 +269,8 @@ function HomeGuards.Make(deps: Deps)
 		local bought = false
 		if kind == was then
 			return false, nil -- já está com ele
+		elseif Rules.Clean(deps.Save(player)).Dog == 0 then
+			return false, "LOOK_NODOG" -- não gasta o biscoito de quem não tem quem vestir
 		elseif not LookRules.Wear(looks, kind) then
 			local ok, why = LookRules.Buy(looks, kind)
 			if not ok then
