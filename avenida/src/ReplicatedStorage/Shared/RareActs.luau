@@ -605,7 +605,7 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 			for i = 1, 16, step do
 				local grow = math.max(0, spring(s, 0.2 + 0.014 * i, 17, 8)) * melt
 				if grow > 0.05 then
-					local a = 2 * math.pi * (i + 0.5 * dice(i)) / 16
+					local a = 2 * math.pi * (i + 0.5 * dice(i)) / 16 + 0.65 -- de frente para a câmera fica a neve; as pedras, dos lados, pegam a luz
 					local out_ = Vector3.new(math.cos(a), 0, math.sin(a))
 					if i % 4 < 2 then -- neve
 						local big = (0.5 + 0.4 * dice(i + 3)) * grow
