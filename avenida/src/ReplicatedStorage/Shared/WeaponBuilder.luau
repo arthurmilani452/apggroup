@@ -203,11 +203,10 @@ local LOOKS: { [string]: Look } = {
 		{ "Egg", "Queijo_FFD23C", { 0.76, 0.4, 0.34 }, { 0.02, -0.02, -1.0 } },
 		{ "Egg", "Queijo_FFD23C", { 0.2, 0.7, 0.18 }, { -0.16, -0.36, -1.02 } },
 		{ "Egg", "Queijo_FFD23C", { 0.18, 0.5, 0.17 }, { 0.12, -0.28, -1.05 } },
-		{ "Egg", "Azeitona_7FAE2B", { 0.3, 0.28, 0.3 }, { 0.18, 0.14, -1.03 } },
-		{ "Egg", "Papel_FFF8EC", { 1.16, 0.6, 0.62 }, { 0.08, 0, 0.2 } },
-		{ "Egg", "Papel_FFF8EC", { 0.5, 0.25, 0.5 }, { 0, 0, 0.55 } },
-		{ "Egg", "Papel_FFF8EC", { 0.98, 0.44, 0.22 }, { 0, 0, 0.84 } },
-		{ "Egg", "Papel_E8433F", { 0.86, 0.4, 0.2 }, { 0, 0, 0.78 } },
+		{ "Egg", "Azeitona_7FAE2B", { 0.28, 0.26, 0.28 }, { 0.02, 0.09, -1.09 } },
+		{ "Egg", "Papel_E8433F", { 1.16, 0.62, 0.56 }, { 0.14, 0, 0.17 }, { 0, -10, 0 } },
+		{ "Egg", "Papel_FFF8EC", { 1.12, 0.6, 0.6 }, { 0.1, 0, 0.27 }, { 0, -10, 0 } },
+		{ "Egg", "Papel_FFF8EC", { 0.56, 0.28, 0.98 }, { 0, 0, 0.46 } },
 	} },
 	-- o picolé gigante: três sabores, os olhos de chiclete e o palito
 	RaraPicole = { Base = "TacoMadeira", Length = 3.985, Center = { -0.032, 1.192, -0.086 }, Parts = {
