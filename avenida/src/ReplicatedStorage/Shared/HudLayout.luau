@@ -1,7 +1,7 @@
 --[[
 	HudLayout (ModuleScript em ReplicatedStorage > Shared): onde fica cada coisa da tela do jogo, em pixels da tela. Puro: o Hud, a WeaponBar, a
 	EscapeBar, a barra da esteira e os testes usam as mesmas contas. A regra: o meio da tela é do jogo. Na lateral esquerda, os botões um embaixo do
-	outro (a Base primeiro), com os dois pequenos do lado, e, no canto de baixo, a velocidade e o dinheiro. No alto, um recado por vez; no pé, as armas.
+	outro (a Base primeiro), com os pequenos do lado, e, no canto de baixo, a velocidade e o dinheiro. No alto, um recado por vez; no pé, as armas.
 	Em cima da velocidade mora a linha do próximo prêmio (NextPrize), menor que os dois. Ela nunca empurra nada: no computador o lugar dela fica guardado
 	entre os botões e a velocidade; no celular, se falta espaço (Prize = nil), quem não aparece é ela.
 	  HudLayout.Of(tela) -> os lugares { X, Y, W, H } (o canto de cima à esquerda e o tamanho): Menu, Prize, Stats, Breath, Tokens, Dock; e CenterTop. A tela:
@@ -48,7 +48,7 @@ end
 function HudLayout.Steps(touch: boolean, scale: number): (number, number)
 	if touch then
 		local finger = math.ceil(Config.UI.Touch.MinPx / scale)
-		return math.max(L.Touch.Step, finger), finger
+		return math.max(L.Touch.Step, finger), math.max(L.SmallStep, finger)
 	end
 	return L.Step, L.SmallStep
 end
@@ -92,7 +92,7 @@ function HudLayout.Of(s: Screen): any
 	local menu: Rect
 	local step, cell = HudLayout.Steps(s.Touch, k)
 	if stacked then
-		local w, h = (L.Col + cell) * k, s.Menu * step * k
+		local w, h = (L.Col + cell) * k, math.max(s.Menu, s.Small) * step * k
 		menu = rect(m * k, if s.Touch then s.Inset + L.Touch.Drop else prize.Y - L.Lift * k - h, w, h)
 	else
 		-- deitados, cada um na sua casa (no toque a área de um não pode pegar a do vizinho). No computador baixinho, em cima do dinheiro

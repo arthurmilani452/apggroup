@@ -2,15 +2,17 @@
 	Hud (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A tela fixa do jogo, sem caixas (Toy). O meio é do jogo; o lugar de cada coisa vem do Shared/HudLayout:
 	  Stats    o malote com o dinheiro e, em cima dele, o tênis com a velocidade: no canto de baixo à esquerda (no toque, em cima do direcional)
-	  Left     os desenhos que abrem as telas, um embaixo do outro na lateral: Base, Golpes (o celular) e LOJA, com os dois pequenos do lado (Ajustes
-	           e DANÇA; Opinião mora nos Ajustes). O "!" na Base avisa que dá para melhorar alguma coisa; no celular, que uma missão pronta espera o prêmio
+	  Left     os desenhos que abrem as telas, um embaixo do outro na lateral: Base, Golpes (o celular) e LOJA, com os pequenos do lado (Ajustes e
+	           DANÇA; Opinião mora nos Ajustes) e, do lado da LOJA, o presente que voa, com o tempo do próximo embaixo (depois do tutorial). O "!" na
+	           Base avisa que dá para melhorar alguma coisa; no celular, que uma missão pronta espera o prêmio
 	  Stamina  o fôlego: só enquanto não está cheio, em cima das armas
 	  Right    as fichas (decodificadores e peças): só um instante, quando uma muda, e perto de uma porta que pede uma
 	O canto de cima à direita (AvenidaClock, na faixa dos botões do Roblox) tem um recado por vez: o evento que está chegando (Hud.Truck,
 	Hud.Clima) ou, dentro de uma zona, o que ainda tem nas lojas dela, com o tempo até encherem só quando alguma não está cheia.
 	  Hud.Mount(screenGui)  - cria tudo (chamar uma vez; o ScreenGui deve ter IgnoreGuiInset = true)
 	  Hud.Update(snapshot)  - recebe o State do servidor
-	  Hud.OnBase, OnPhone, OnStore, OnDance, OnSettings - as funções de cada botão (a LOJA só existe com alguma coisa à venda)
+	  Hud.OnBase, OnPhone, OnStore, OnDance, OnSettings, OnGifts - as funções de cada botão (a LOJA só existe com alguma coisa à venda)
+	  Hud.Gifts(view)       - o botão dos presentes: { Text = o tempo do próximo, Ready = quantos esperam (pula, com o número na bolinha) }; nil = sem botão
 	  Hud.Truck, Hud.Clima  - devolvem quantos segundos faltam para o carro-forte e para o clima maluco, ou nil
 	  Hud.Dock(nome, tamanho ou nil) - quem está no meio de baixo (as armas, a barra da esteira): o resto da pilha sobe para cima dele
 	  Hud.Screen(dock?)     - a tela de agora, para o HudLayout.Of
@@ -57,6 +59,7 @@ Hud.OnPhone = nil :: (() -> ())?
 Hud.OnSettings = nil :: (() -> ())?
 Hud.OnStore = nil :: (() -> ())?
 Hud.OnDance = nil :: (() -> ())?
+Hud.OnGifts = nil :: (() -> ())?
 Hud.Truck = nil :: (() -> number?)?
 Hud.Clima = nil :: (() -> number?)?
 Hud.Robo = nil :: (() -> number?)?
@@ -65,7 +68,7 @@ local C = UI.Colors
 local L = Config.UI.Hud
 local S = Config.UI.Stock
 local BIG = if StoreRules.Open(Config.Store) then { "Base", "Phone", "Store" } else { "Base", "Phone" } -- a LOJA só existe com alguma coisa à venda
-local SMALL = { "Settings", "Dance" }
+local SMALL = { "Settings", "Dance", "Gifts" } -- o terceiro, do lado da LOJA, é maior: o presente que voa
 local UPGRADES = { "House", "Fence", "Farm", "Treadmill", "Stamina" }
 local COUNTERS = { "Comum", "Raro", "Epico", "Parts" } -- a ordem das fichas
 -- ícone de cada ficha: nome do arquivo em avenida/art/icons (chave de AssetIds)
@@ -98,6 +101,7 @@ local leftColumn: Frame? = nil
 local menus: { [string]: TextButton } = {}
 local badge: Frame? = nil
 local phoneBadge: Frame? = nil
+local gifts = { On = false, Ready = 0, Hop = 0 } -- o botão dos presentes: à mostra?, quantos esperam, quando ele pula de novo
 local upgrade, news = false, false -- por que o "!" da Base acende: dá para melhorar alguma coisa; tem mala destrancada em casa
 local bells: { [string]: boolean } = {} -- quem tem novidade em casa: a mala destrancada, a parada pronta do túnel
 local lastWallet: number? = nil
@@ -211,9 +215,16 @@ function Hud.Place()
 		menus[name].Size = UDim2.fromOffset(L.Col, (if at.Stacked then at.Step else L.Step) - 4)
 	end
 	for i, name in SMALL do
+		local gift = name == "Gifts"
+		local size, drop = if gift then L.Gift else L.Small, if gift then 0 else (L.Icon - L.Small) // 2
+		-- deitados, o presente vem logo depois dos grandes e empurra os outros dois (só quando está à mostra)
+		local seat = if gift then 0 else i - (if gifts.On then 0 else 1)
 		menus[name].Position = if at.Stacked
-			then UDim2.fromOffset(L.Col + (at.Cell - L.Small) // 2, (i - 1) * at.Step + (L.Icon - L.Small) // 2)
-			else UDim2.fromOffset((#BIG + i - 1) * L.Col + (L.Col - L.Small) // 2, (L.Icon - L.Small) // 2)
+			then UDim2.fromOffset(L.Col + (at.Cell - size) // 2, (i - 1) * at.Step + drop)
+			else UDim2.fromOffset((#BIG + seat) * L.Col + (L.Col - size) // 2, drop)
+		if gift then
+			menus[name].Size = UDim2.fromOffset(size, (if at.Stacked then at.Step else L.Step) - 4)
+		end
 	end
 	arrange()
 	fitChip()
@@ -410,7 +421,7 @@ local function column(name: string, root: Instance): Frame
 end
 
 local function menu(host: Frame, name: string, color: Color3, image: string, key: string, press: () -> ())
-	local small = table.find(SMALL, name) ~= nil
+	local small, gift = table.find(SMALL, name) ~= nil, name == "Gifts"
 	local letters = Locale.T("HUD_ICON_" .. name)
 	local button, text = UI.bare({
 		Name = name, Size = UDim2.fromOffset(if small then L.Small else L.Col, if small then L.Small else L.Step - 4), Parent = host,
@@ -418,7 +429,11 @@ local function menu(host: Frame, name: string, color: Color3, image: string, key
 	UI.icon({
 		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = if small then UDim2.fromScale(1, 1) else UDim2.fromOffset(L.Icon, L.Icon), TextColor3 = color, Parent = button,
 	}, AssetIds[image] or AssetIds["kit_i_" .. image], letters)
-	text.Position, text.Size, text.ZIndex, text.Visible = UDim2.new(0, -6, 1, -L.Name), UDim2.new(1, 12, 0, L.Name), 3, not small;
+	if gift then -- o desenho no alto e o tempo no pé, como nos grandes
+		button.Visible = false;
+		(button:FindFirstChild("Icon") :: GuiObject).Size = UDim2.fromOffset(L.Gift, L.Gift)
+	end
+	text.Position, text.Size, text.ZIndex, text.Visible = UDim2.new(0, -6, 1, -L.Name), UDim2.new(1, 12, 0, L.Name), 3, not small or gift;
 	(text:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 3.5
 	menus[name] = button
 end
@@ -450,8 +465,10 @@ local function buildMenu(root: Instance)
 	end
 	menu(host, "Settings", C.Gray, "ajustes", "HUD_SETTINGS", open("Settings"))
 	menu(host, "Dance", C.Pink, "danca", "HUD_DANCE", open("Dance"))
+	menu(host, "Gifts", C.Blue, "presente_voador", "HUD_GIFTS", open("Gifts"))
 	-- o "!" vermelho: dá para comprar alguma melhoria da Base agora; no celular, uma missão pronta espera o prêmio
 	badge, phoneBadge = alert("Base"), alert("Phone")
+	alert("Gifts")
 end
 
 local function buildStats(root: Instance)
@@ -698,10 +715,52 @@ end
 -- com os botões um embaixo do outro, os pequenos ficam ao lado da BASE: enquanto a seta do tutorial aponta para ela, eles saem da frente
 function Hud.Lead(on: boolean)
 	for _, name in SMALL do
-		local button = menus[name]
-		if button and button.Visible == on then
-			button.Visible = not on
+		local button, shown = menus[name], not on and (name ~= "Gifts" or gifts.On)
+		if button and button.Visible ~= shown then
+			button.Visible = shown
 		end
+	end
+end
+
+-- o presente pula sozinho de tempos em tempos enquanto um espera (quem chama é o StarterPlayerScripts/Gifts, algumas vezes por segundo)
+function Hud.Gifts(view: { Text: string, Ready: number }?)
+	local button = menus.Gifts
+	if not button then
+		return
+	end
+	if gifts.On ~= (view ~= nil) then
+		gifts.On = view ~= nil
+		button.Visible = gifts.On
+		Hud.Place()
+		if gifts.On then
+			UI.popIn(button)
+		end
+	end
+	if not view then
+		return
+	end
+	local text = button:FindFirstChildOfClass("TextLabel") :: TextLabel
+	local ball = button:FindFirstChild("Badge") :: Frame
+	if text.Text ~= view.Text then
+		text.Text = view.Text
+	end
+	if view.Ready ~= gifts.Ready then
+		ball.Visible = view.Ready > 0;
+		(ball:FindFirstChild("Text") :: TextLabel).Text = tostring(view.Ready)
+		if view.Ready > gifts.Ready then
+			UI.pulse(ball, 0.4)
+			gifts.Hop = 0 -- mais um: pula já
+		end
+		gifts.Ready = view.Ready
+	end
+	local now = os.clock()
+	if view.Ready > 0 and now >= gifts.Hop and not UI.lessMotion() then
+		gifts.Hop = now + L.GiftRest
+		local icon = button:FindFirstChild("Icon") :: GuiObject
+		icon.Position, icon.Rotation = UDim2.fromScale(0.5, 0), 0
+		local up = TweenInfo.new(0.17, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 1, true) -- dois pulinhos
+		TweenService:Create(icon, up, { Position = UDim2.new(0.5, 0, 0, -L.GiftHop) }):Play()
+		TweenService:Create(icon, TweenInfo.new(0.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { Rotation = 7 }):Play()
 	end
 end
 

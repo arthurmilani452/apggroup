@@ -3,8 +3,10 @@
 	GUARDAS DA CASA (Config.HomeGuards): um cartão para o cachorro do quintal e outro para o segurança do salão. Cada um mostra quem mora ali (ou o
 	primeiro, para quem ainda não tem ninguém), a força dele em barrinhas, o vulto do próximo e o botão com o preço. O nome do cachorro se escolhe numa
 	lista pronta. Comprou o cachorro: o painel fecha, para a pessoa ver a caixa chegar no quintal (HomeDogs).
-	Quem confere é o servidor (Buy "Dog" e "Guard", as regras no PurchaseRules; Remotes.HomeGuards "Name").
-	  GuardPanel.Open(snapshot)
+	VISUAIS RAROS: a galeria, no lugar dos cartões. O de sempre e os cinco que se levam com biscoitos de ouro (os dos presentes por tempo de jogo); só
+	mudam o jeito do cachorro. Trocou: se der para filmar (GuardPanel.Stage, do HomeDogs), o painel sai da frente da transformação.
+	Quem confere é o servidor (Buy "Dog" e "Guard", as regras no PurchaseRules; Remotes.HomeGuards "Name" e "Look", as do LookRules).
+	  GuardPanel.Open(snapshot, view?)   view = "Looks": já na galeria
 	  GuardPanel.Update(snapshot)
 ]]
 
@@ -14,12 +16,14 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local LookRules = require(Shared:WaitForChild("LookRules"))
 local Rules = require(Shared:WaitForChild("HomeGuardRules"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local GuardPanel = {}
+GuardPanel.Stage = nil :: (() -> boolean)? -- o cachorro está em casa, calmo, e dá para filmar?
 
 local C = UI.Colors
 local L = Config.UI.Guards
@@ -212,6 +216,103 @@ local function buildNames(body: Instance, done: () -> ()): (Frame, (number, numb
 	end, paint
 end
 
+-- a galeria dos visuais raros, no lugar dos cartões
+local function buildLooks(body: Instance, back: () -> ()): (Frame, (number, number, number) -> (), () -> ())
+	local frame = UI.create("Frame", { Name = "Looks", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 5, Parent = body })
+	UI.button({ Name = "Back", Size = UDim2.fromOffset(L.BackW, L.Bar - 8), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 6, Parent = frame }, Locale.T("LOOKS_BACK"), back)
+	UI.label({ Name = "Head", Position = UDim2.fromOffset(L.BackW + 10, 6), Size = UDim2.new(1, -2 * L.BackW - 20, 0, 38), Text = Locale.T("LOOKS_TITLE"), Font = UI.TitleFont, TextColor3 = Color3.fromHex(L.Head), StrokeThickness = 4, ZIndex = 6, Parent = frame })
+	PanelKit.Sticker(frame, "Jar", "biscoito_ouro", UDim2.new(1, -92, 0, (L.Bar - 8) / 2), 54, 6, -8)
+	local count = UI.label({ Name = "Cookies", Position = UDim2.new(1, -62, 0, 4), Size = UDim2.fromOffset(62, 42), Text = "0", Font = UI.TitleFont, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 4, ZIndex = 6, Parent = frame })
+	local kinds = { "" }
+	for _, look in H.Dog.Looks do
+		table.insert(kinds, look.Kind)
+	end
+
+	-- pede ao servidor: o que já é da pessoa só veste; o que não é, compra
+	local function pick(kind: string, card: Frame)
+		local looks = LookRules.Clean(latest.Looks)
+		local def = LookRules.Def(kind)
+		local why: string? = nil
+		if kind == looks.On then
+			return
+		elseif saveOf(latest).Dog == 0 then
+			why = "LOOK_NODOG"
+		elseif def and not looks.Own[kind] and looks.Cookies < def.Cookies then
+			why = "LOOK_SHORT"
+		else
+			local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("HomeGuards", 10) :: any
+			local called, ok, reason = pcall(function()
+				return remote:InvokeServer("Look", kind)
+			end)
+			if not called or ok ~= true then
+				why = if called and type(reason) == "string" then reason else "BUY_ERROR"
+			end
+		end
+		if why then
+			PanelKit.Toast(why, "bad")
+			UI.shake(card)
+			return
+		end
+		if not LookRules.Wear(looks, kind) then
+			LookRules.Buy(looks, kind)
+		end
+		latest.Looks = looks -- o State confirma logo depois
+		local stage = GuardPanel.Stage
+		if shell and stage and stage() then
+			shell.Close() -- ele está se transformando no quintal
+		elseif repaint then
+			repaint()
+			UI.popIn(card.Picture)
+		end
+	end
+
+	local cards: { { Frame: Frame, Button: TextButton, Text: TextLabel, Whole: UDim2, Picture: ImageLabel, Coin: ImageLabel } } = {}
+	for i, kind in kinds do
+		local card = UI.create("Frame", { Name = "Look" .. i - 1, BackgroundColor3 = Color3.fromHex(L.LookColors[i]), ZIndex = 6, Parent = frame }, { UI.corner(16), UI.border(C.Ink, 3) })
+		Toy.Image(card, "Glow", "kit_raios", { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), ImageTransparency = 0.72, ScaleType = Enum.ScaleType.Crop, ZIndex = 6 })
+		local picture = Toy.Image(card, "Picture", if i == 1 then "cao_1" else "fera_" .. i - 1, { AnchorPoint = Vector2.new(0.5, 0), ScaleType = Enum.ScaleType.Fit, ZIndex = 7 })
+		UI.label({
+			Name = "Who", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.LookButton - 9), Size = UDim2.new(1, -14, 0, L.LookName), Text = Locale.T(if i == 1 then "LOOKS_USUAL" else "LOOK_" .. kind),
+			Font = UI.TitleFont, StrokeThickness = 3.5, ZIndex = 8, Parent = card,
+		})
+		local button, text = UI.button({
+			Name = "Pick" .. i - 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.new(1, -14, 0, L.LookButton), BackgroundColor3 = C.Blue, Radius = 14, ZIndex = 8, Parent = card,
+		}, "", function()
+			pick(kind, card)
+		end)
+		local coin = PanelKit.Sticker(button, "Coin", "biscoito_ouro", UDim2.new(0.5, -34, 0.5, -2), 42, 9, -8)
+		cards[i] = { Frame = card, Button = button, Text = text, Whole = text.Size, Picture = picture, Coin = coin }
+	end
+
+	local function paint()
+		local looks, level = LookRules.Clean(latest.Looks), saveOf(latest).Dog
+		count.Text = tostring(looks.Cookies)
+		cards[1].Picture.Image = AssetIds["cao_" .. math.max(1, level)] or ""
+		for i, card in cards do
+			local kind = kinds[i]
+			local def = LookRules.Def(kind)
+			local own = def == nil or looks.Own[kind] == true
+			local on = looks.On == kind
+			local price = if def and not own then def.Cookies else 0
+			PanelKit.Style(card.Button, card.Text, if on or level == 0 or (not own and looks.Cookies < price) then "gray" else "green", if on then Locale.T("LOOKS_ON") elseif own then Locale.T("LOOKS_WEAR") else tostring(price))
+			-- o preço: o biscoito e o número do lado
+			card.Coin.Visible = not own
+			card.Text.Position, card.Text.Size = if own then UDim2.fromOffset(6, 3) else UDim2.new(0.5, -4, 0, 3), if own then card.Whole else UDim2.new(0, 70, card.Whole.Y.Scale, card.Whole.Y.Offset)
+			card.Text.TextXAlignment = if own then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		end
+	end
+	return frame, function(wide: number, high: number, cols: number)
+		local lines = math.ceil(#cards / cols)
+		local w, h = (wide - (cols - 1) * L.Gap) / cols, (high - L.Bar - (lines - 1) * L.Gap) / lines
+		local size = math.min(w - 16, h - L.LookButton - L.LookName - 16)
+		for i, card in cards do
+			card.Frame.Position = UDim2.fromOffset((i - 1) % cols * (w + L.Gap), L.Bar + (i - 1) // cols * (h + L.Gap))
+			card.Frame.Size = UDim2.fromOffset(w, h)
+			card.Picture.Position, card.Picture.Size = UDim2.new(0.5, 0, 0, 6), UDim2.fromOffset(size, size)
+		end
+	end, paint
+end
+
 function GuardPanel.Update(snapshot: any)
 	if type(snapshot) == "table" then
 		latest = snapshot
@@ -221,7 +322,7 @@ function GuardPanel.Update(snapshot: any)
 	end
 end
 
-function GuardPanel.Open(snapshot: any)
+function GuardPanel.Open(snapshot: any, view: string?)
 	if type(snapshot) ~= "table" then
 		return
 	end
@@ -234,24 +335,40 @@ function GuardPanel.Open(snapshot: any)
 	})
 	shell = panel
 	local names: Frame, placeNames: (number, number, number) -> (), paintNames: () -> ()
+	local looks: Frame, placeLooks: (number, number, number) -> (), paintLooks: () -> ()
 	local cards: { Card } = {}
-	local score = UI.label({ Name = "Out", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.new(1, -20, 0, 26), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 6, Parent = panel.Body })
-	local function turn(naming: boolean) -- os cartões ou a lista de nomes
-		names.Visible = naming
-		score.Visible = not naming and saveOf(latest).Out > 0
+	local door: TextButton
+	local score = UI.label({ Name = "Out", AnchorPoint = Vector2.new(0, 1), Size = UDim2.new(1, -20, 0, 26), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 6, Parent = panel.Body })
+	local now = "Cards"
+	local function turn(to: string) -- os cartões, a lista de nomes ou a galeria
+		now = to
+		names.Visible, looks.Visible = to == "Names", to == "Looks"
+		score.Visible, door.Visible = to == "Cards" and saveOf(latest).Out > 0, to == "Cards"
 		for _, card in cards do
-			card.Frame.Visible = not naming
+			card.Frame.Visible = to == "Cards"
 		end
 		paintNames()
+		paintLooks()
 	end
 	for i, side in SIDES do
 		cards[i] = buildCard(panel.Body, side, function()
-			turn(true)
+			turn("Names")
 			UI.popIn(names)
 		end)
 	end
+	-- a porta da galeria: o botão com a cara do primeiro visual raro saindo dele
+	door = UI.button({ Name = "OpenLooks", AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(L.LooksW, L.LooksH), BackgroundColor3 = C.Purple, Radius = 16, ZIndex = 8, Parent = panel.Body }, Locale.T("LOOKS_TITLE"), function()
+		turn("Looks")
+		UI.popIn(looks)
+	end)
+	local label = door:FindFirstChildOfClass("TextLabel") :: TextLabel
+	label.Position, label.Size = UDim2.fromOffset(74, 3), label.Size - UDim2.fromOffset(68, 0)
+	PanelKit.Sticker(door, "Face", "fera_1", UDim2.new(0, 38, 0.5, -7), 78, 9, -6)
+	looks, placeLooks, paintLooks = buildLooks(panel.Body, function()
+		turn("Cards")
+	end)
 	names, placeNames, paintNames = buildNames(panel.Body, function()
-		turn(false)
+		turn("Cards")
 		if repaint then
 			repaint()
 		end
@@ -260,7 +377,12 @@ function GuardPanel.Open(snapshot: any)
 	local function place()
 		local wide, high = panel.Room()
 		local narrow = panel.Panel.Size.X.Offset < L.NarrowW
-		local foot = if saveOf(latest).Out > 0 then 30 else 0
+		-- no pé, o placar e a porta da galeria; com o celular em pé, um em cima do outro
+		local tally = if saveOf(latest).Out > 0 then L.ScoreH else 0
+		local foot = L.LooksH + 8 + (if narrow then tally else 0)
+		door.Position = if narrow then UDim2.new(0.5, L.LooksW / 2, 1, 2) else UDim2.fromScale(1, 1) + UDim2.fromOffset(0, 2)
+		score.Position = if narrow then UDim2.new(0, 10, 1, -L.LooksH - 3) else UDim2.new(0, 10, 1, -L.LooksH / 2 + 15)
+		score.Size = UDim2.new(1, if narrow then -20 else -L.LooksW - 30, 0, 26)
 		if narrow then
 			local h = (high - foot - L.Gap) / 2
 			for i, card in cards do
@@ -273,15 +395,17 @@ function GuardPanel.Open(snapshot: any)
 			end
 		end
 		placeNames(wide, high, if narrow then 3 else 5)
+		placeLooks(wide, high, if narrow then L.LookTall else L.LookCols)
 	end
 	repaint = function()
 		local save = saveOf(latest)
 		score.Text = Locale.T("GUARDS_OUT", { n = save.Out })
-		score.Visible = save.Out > 0 and not names.Visible
+		score.Visible = save.Out > 0 and now == "Cards"
 		place()
 		paintNames()
+		paintLooks()
 	end
-	turn(false)
+	turn(if view == "Looks" then "Looks" else "Cards")
 	panel.Fitted.Event:Connect(place);
 	(repaint :: () -> ())()
 end

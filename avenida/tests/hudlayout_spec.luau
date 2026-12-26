@@ -29,7 +29,7 @@ return function(t)
 		local docks = { { "nada", 0, 0 }, { "armas", HudLayout.DockWidth(7, touch, k), slot + W.Rise }, { "esteira", Config.FX.Treadmill.Bar.W, Config.FX.Treadmill.Bar.H } }
 		for _, dock in docks do
 			local where = name .. " com " .. dock[1]
-			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 2, Dock = dock[3], DockW = dock[2] }
+			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 3, Dock = dock[3], DockW = dock[2] }
 			local at = HudLayout.Of(screen)
 			local rects = { Menu = at.Menu, Stats = at.Stats, Breath = at.Breath, Tokens = at.Tokens }
 			if dock[3] > 0 then
@@ -93,17 +93,17 @@ return function(t)
 		end
 	end
 
-	local pc = { W = 1280, H = 720, Touch = false, Scale = 1, Inset = 58, Menu = 3, Small = 2, Dock = 0, DockW = 0 }
+	local pc = { W = 1280, H = 720, Touch = false, Scale = 1, Inset = 58, Menu = 3, Small = 3, Dock = 0, DockW = 0 }
 	local at = HudLayout.Of(pc)
 	t.eq(at.Stacked, true, "no computador os botões ficam em pé")
 	t.check(at.Stats.X <= 12 and at.Stats.Y + at.Stats.H >= 700, "no computador o dinheiro fica no canto de baixo")
 	t.check(at.Menu.Y > 58 + 200, "o canto de cima fica para o bate-papo")
-	local phone = HudLayout.Of({ W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 58, Menu = 3, Small = 2, Dock = 0, DockW = 0 })
+	local phone = HudLayout.Of({ W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 58, Menu = 3, Small = 3, Dock = 0, DockW = 0 })
 	t.check(phone.Stats.X <= 12 and phone.Stats.Y > 381 * 0.6 and phone.Stats.Y + phone.Stats.H <= 381 - 93, "no celular o dinheiro fica no canto de baixo à esquerda, em cima do direcional")
 	t.eq(phone.Stacked, true, "no celular deitado os botões ficam um embaixo do outro")
 	t.check(phone.Menu.X <= 12 and phone.Menu.Y <= 58 + 8 and phone.Menu.X + phone.Menu.W < 750 * 0.16, "na lateral, logo embaixo da barra do Roblox")
 	-- a tela em que não cabem as três linhas: quem não aparece é a do prêmio; a velocidade e o dinheiro ficam onde estavam
-	local low = HudLayout.Of({ W = 568, H = 320, Touch = true, Scale = 0.55, Inset = 58, Menu = 3, Small = 2, Dock = 0, DockW = 0 })
+	local low = HudLayout.Of({ W = 568, H = 320, Touch = true, Scale = 0.55, Inset = 58, Menu = 3, Small = 3, Dock = 0, DockW = 0 })
 	t.check(low.Prize == nil, "no celular de 320 px de altura a linha do prêmio não aparece")
 	t.check(low.Stats.H == L.Touch.StatsH * 0.55 and low.Stats.Y + low.Stats.H == 320 - L.Stick.Small, "e a velocidade e o dinheiro continuam no lugar deles")
 	t.eq(HudLayout.DockWidth(0, false, 1), 0, "sem arma não tem barra")

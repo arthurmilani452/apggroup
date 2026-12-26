@@ -47,6 +47,8 @@ local PIECES: { [string]: any } = {
 	etiqueta = { W = 280, H = 112, Edge = { 96, 48, 48, 48 }, Over = 4, Px = 2 },
 	cartela = { W = 363, H = 510, Edge = { 98, 98, 98, 98 }, Over = 5, Px = 1.5 },
 	sombra = { W = 144, H = 144, Edge = { 72, 72, 72, 72 }, Over = 0, Px = 2 },
+	nicho = { W = 332, H = 392, Edge = { 130, 138, 130, 110 }, Over = 3, Px = 2 },
+	nicho_ouro = { W = 332, H = 392, Edge = { 130, 138, 130, 110 }, Over = 3, Px = 2 },
 }
 Toy.Pieces = PIECES
 local TINGED = { moldura = true, placa_aro = true, cartela = true, barra_aro = true, geleia = true } -- as que o jogo pinta por inteiro
@@ -61,6 +63,7 @@ local THEMES: { [string]: any } = {
 	mural = { Plain = "#E3A661", Frame = "#8A4BFF", Wall = { "moldura", 8, 52, 8, 6 }, Back = { "toy_cortica" }, Bolts = true, Side = 58, Up = 122, Down = 60, Sign = 62, Color = "#FF8A1F", X = { 26, 66 } },
 	estante = { Plain = "#C98F57", Frame = "#8A5230", Wall = { "moldura", 8, 52, 8, 6 }, Back = { "toy_cortica" }, Bolts = true, Side = 52, Up = 120, Down = 56, Sign = 62, Color = "#2FA84F", X = { 26, 66 } },
 	ficha = { Plain = "#FFF6DC", Frame = "#D9A45B", Wall = { "moldura", 8, 52, 8, 6 }, Back = { "" }, Side = 52, Up = 122, Down = 50, Sign = 62, Color = "#E8323C", X = { 26, 66 } },
+	pombal = { Plain = "#A9662F", Frame = "#8A5230", Wall = { "moldura", 8, 52, 8, 6 }, Back = { "" }, Bolts = true, Side = 44, Up = 112, Down = 46, Sign = 62, Color = "#2F7BFF", X = { 26, 66 } },
 	caixa = { Plain = "#FFF1D6", Frame = true, Wall = { "moldura", 8, 52, 8, 6 }, Back = { "" }, Side = 62, Up = 132, Down = 64, Sign = 62, X = { 26, 66 } },
 }
 Toy.Themes = THEMES

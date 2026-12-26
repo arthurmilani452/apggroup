@@ -23,6 +23,7 @@ CORTE = {
     "tubo": ((120, 40), (24, 19, 24, 19), 5, 2), "cheio": ((60, 20), (12, 9, 12, 9), 0, 2), "etiqueta": ((132, 48), (44, 20, 20, 20), 4, 2),
     "barra": ((140, 52), (30, 25, 30, 25), 6, 2), "barra_aro": ((140, 52), (30, 25, 30, 25), 6, 2), "barra_vidro": ((140, 52), (30, 25, 30, 25), 6, 2), "geleia": ((60, 29), (15, 14, 15, 14), 0, 2),
     "cartela": ((232, 330), (60, 60, 60, 60), 5, 1.5), "sombra": ((72, 72), (36, 36, 36, 36), 0, 2),
+    "nicho": ((160, 190), (62, 66, 62, 52), 3, 2), "nicho_ouro": ((160, 190), (62, 66, 62, 52), 3, 2),
 }
 
 
@@ -185,6 +186,45 @@ def cartela():  # o cartão da embalagem de brinquedo, com o furo de pendurar
     slab(rr(0, 0, 232, 330, 20), 0, 14, TINGE, 6)
     _corte("cartela")
     _clareia("cartela")
+
+
+# ---------------------------------------------------------------- o armário do correio (a tela dos presentes)
+def _nicho(nome, frente, beirada, tabuleiro, prego, kind):  # a frente com a boca redonda em cima e o tabuleiro onde a embalagem fica em pé
+    from kit3d import ball, box, rpoly, rr, slab
+    boca = rpoly([(15, 17), (145, 17), (145, 170), (15, 170)], [56, 56, 6, 6], k=16)
+    fora = rpoly([(8, 10), (152, 10), (152, 176), (8, 176)], [63, 63, 10, 10], k=16)
+    slab(rr(0, 0, 160, 190, 12), 0, 26, frente, 5, holes=[rpoly([(12, 14), (148, 14), (148, 173), (12, 173)], [59, 59, 8, 8], k=16)], kind=kind)
+    slab(fora, 14, 20, beirada, 4.5, holes=[boca], kind=kind)
+    box(3, 152, 154, 33, 22, 40, tabuleiro, r=13, bevel=11, kind=kind)
+    for x in (15, 145):
+        ball(x, 168, 60, 4.2, prego, "fosco", sz=0.5)
+    _corte(nome, furo=False)
+
+
+def nicho():
+    _nicho("nicho", "#D98F45", "#F7C987", "#F0B36A", "#8A5230", "madeira")
+
+
+def nicho_ouro():  # o da caixa dourada
+    _nicho("nicho_ouro", "#F2A71B", "#FFEFA6", "#FFD23D", "#FFFFFF", "plastico")
+
+
+def nicho_fundo():  # o fundo de dentro, que o jogo pinta: escuro no alto, claro embaixo, e a quina com o chão
+    from PIL import Image, ImageDraw, ImageFilter
+    w, h = 256, 320
+    im = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(im)
+    for y in range(h):
+        t = y / (h - 1)
+        d.line((0, y, w, y), fill=round(255 * (0.56 + 0.4 * t ** 0.8)))
+    d.rectangle((0, round(h * 0.83), w, h), fill=round(255 * 0.8))
+    lado = Image.new("L", (w, h), 255)
+    ImageDraw.Draw(lado).rounded_rectangle((-8, -40, 26, h + 40), 20, fill=176)
+    ImageDraw.Draw(lado).rounded_rectangle((w - 14, -40, w + 30, h + 40), 14, fill=214)
+    lado = lado.filter(ImageFilter.GaussianBlur(15))
+    from PIL import ImageChops
+    im = ImageChops.multiply(im, lado).filter(ImageFilter.GaussianBlur(2))
+    Image.merge("RGBA", (im, im, im, Image.new("L", (w, h), 255))).save(os.path.join(OUT, "toy_nicho_fundo.png"), optimize=True)
 
 
 # ---------------------------------------------------------------- o galpão e o mural
@@ -451,7 +491,7 @@ def xis():
     _sai("xis", -8, -8, 96, 98, 2, outline=5)
 
 
-TUDO = {f.__name__: f for f in (corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, botao, anel, miolo, mao, seta, etiqueta, foto, pino, xis, sombra, rabisco)}
+TUDO = {f.__name__: f for f in (corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, nicho, nicho_ouro, nicho_fundo, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, botao, anel, miolo, mao, seta, etiqueta, foto, pino, xis, sombra, rabisco)}
 TUDO.update({f"janela_{k + 1}": (lambda k=k: janela(k)) for k in range(5)})
 
 if __name__ == "__main__":

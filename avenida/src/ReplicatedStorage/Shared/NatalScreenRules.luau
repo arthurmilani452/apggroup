@@ -36,7 +36,7 @@ NatalScreenRules.Blocks = {
 	"Title", "Cinema", "Comic", "Museum", "Tutorial", "Chased", "Knocked", "Alarm", "Carrying", "Hidden", "Holding", "Dead", "Racing",
 }
 
-local ICON: { [string]: string } = { Money = "malote", Smoke = "fumaca", Banana = "casca_banana", Parts = "pecas" }
+local ICON: { [string]: string } = { Money = "malote", Smoke = "fumaca", Banana = "casca_banana", Parts = "pecas", Cookie = "biscoito_ouro" }
 local DECODER: { [string]: string } = { Comum = "decod_comum", Raro = "decod_raro", Epico = "decod_epico" }
 
 export type Item = { Kind: string, Amount: number, Id: string?, Icon: string }

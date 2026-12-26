@@ -1498,7 +1498,8 @@ Config.UI = {
 		AboveThumbs = 102, -- (px) com o celular em pé, a pilha de baixo passa por cima do direcional e do pulo do Roblox
 		TurboGap = 8, -- "TURBO", depois do número da velocidade
 		BreathW = 230, TubeH = 38, Heart = 46, BreathStay = 1.2, -- o fôlego: cheio de novo, some depois deste tempo (s)
-		Icon = 70, Name = 25, Step = 86, Col = 82, Small = 42, SmallStep = 50, Badge = 28, Lift = 12, Drop = 8,
+		Icon = 70, Name = 25, Step = 86, Col = 82, Small = 42, SmallStep = 62, Badge = 28, Lift = 12, Drop = 8,
+		Gift = 60, GiftHop = 12, GiftRest = 2.4, -- o presente que voa, do lado da LOJA: o tamanho, a altura do pulinho de quando um está pronto e o descanso entre dois (s)
 		Token = 60, CounterH = 46, TokensW = 258, TokenStay = 4, TallView = 620,
 	},
 	-- a barra das armas (WeaponBar): o cinto do ladrão, só com as que a pessoa tem, cada uma enfiada na alça dela. A escolhida pula do cinto e ganha a
@@ -1603,11 +1604,23 @@ Config.UI = {
 	Guards = {
 		W = 980, H = 640, TallH = 1130, NarrowW = 800, Gap = 12, Head = "#FF8A1F", HeadH = 48, FootH = 172, FootShort = 146, ArtFrac = { Dog = 0.58, Guard = 0.62 }, TagW = 168, TagH = 34, Dot = 20, TubeH = 26, BarStep = 60,
 		Next = 88, ButtonH = 58, PenW = 92, PenH = 42, PickTop = 12,
+		-- os visuais raros: o botão no pé dos cartões (com o celular em pé, embaixo do placar) e a galeria: Bar, a faixa do voltar e dos biscoitos; o
+		-- primeiro cartão é o de sempre. LookColors: a cor de cada cartão
+		LooksW = 346, LooksH = 54, ScoreH = 30, Bar = 58, BackW = 150, LookCols = 3, LookTall = 2, LookButton = 50, LookName = 28,
+		LookColors = { "#8E9BFF", "#4CC8F0", "#FFC24A", "#FF6A4D", "#C27BFF", "#4B3BB8" },
 		Colors = {
 			Dog = { "#4CC8F0", "#FF7A5C", "#FFB52E", "#5B7CFF", "#9A4DFF" },
 			Guard = { "#8E9BFF", "#FF7FB8", "#38BFA7", "#FF8F3F", "#E2485A" },
 		},
 		NameColors = { "#4CC8F0", "#FF7A5C", "#35C27A", "#9A6BFF", "#FF7FB8" },
+	},
+	-- PRESENTES (GiftPanel): o armário do correio, com um nicho por presente: seis por fileira, três com o celular em pé. Art: a embalagem, em partes da
+	-- largura do nicho; Sill: o tabuleiro onde ela fica em pé (na peça de 160 x 190, o Toy); Hop e HopTime: o pulinho da que está pronta; Colors: a
+	-- tinta de dentro de cada nicho (Ready: a do pronto; Taken: a do que já foi)
+	Gifts = {
+		W = 1000, H = 640, TallH = 1190, NarrowW = 800, Cols = 6, TallCols = 3, Gap = 3, FootH = 88, FootGap = 8, Art = 0.9, Sill = 38, Mark = 27, Chip = 34, ChipText = 27,
+		Hop = 11, HopTime = 0.36, Ready = "#FFD23D", Taken = "#8A7F9E", GoW = 120, GoH = 56, Face = 84,
+		Colors = { "#4FA8D8", "#4BC48C", "#FF7A5C", "#9B6BFF", "#3FBFA7", "#5B7CFF", "#FF7FB8", "#FF8F3F", "#4CC8F0", "#8E6BE8", "#E2485A", "#A3244F" },
 	},
 	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,

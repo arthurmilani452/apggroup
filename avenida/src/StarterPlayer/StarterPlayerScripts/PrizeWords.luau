@@ -1,6 +1,6 @@
 --[[
 	PrizeWords (ModuleScript em StarterPlayer > StarterPlayerScripts): um prêmio em palavras e números, igual no presente do Natal, nas missões
-	e no cartão de 7 carimbos. item = o do NatalScreenRules.Items: { Kind = "Money" | "Smoke" | "Banana" | "Parts" | "Decoder", Amount, Id?, Icon }
+	e no cartão de 7 carimbos. item = o do NatalScreenRules.Items: { Kind = "Money" | "Smoke" | "Banana" | "Parts" | "Decoder" | "Cookie", Amount, Id?, Icon }
 	  PrizeWords.Money(n)      "$1.573"; de um milhão para cima, curto ("$1,6M")
 	  PrizeWords.Name(item)    "Casca de banana"
 	  PrizeWords.Amount(item)  "$1.573", "+10" ou "x2"
@@ -27,6 +27,8 @@ function PrizeWords.Name(item: Rules.Item): string
 		return Locale.T("HUD_PARTS")
 	elseif item.Kind == "Smoke" then
 		return Locale.T("ESCAPE_Smoke")
+	elseif item.Kind == "Cookie" then
+		return Locale.T("COOKIE_NAME")
 	end
 	return Locale.T("ESCAPE_Banana")
 end

@@ -151,6 +151,13 @@ if not missionsLoaded then
 	warn("[ClientMain] Missions falhou ao carregar:", Missions)
 	Missions = { Start = function() end, SetSnapshot = function() end, On = function() end, Take = function() end }
 end
+local giftsLoaded, Gifts = pcall(function()
+	return require(script.Parent:WaitForChild("Gifts"))
+end)
+if not giftsLoaded then
+	warn("[ClientMain] Gifts falhou ao carregar:", Gifts)
+	Gifts = { Start = function() end, SetSnapshot = function() end, On = function() end }
+end
 -- Gráficos baixos tirando os modelos 3D longe da câmera (revisão final, I3): se o módulo falhar ao carregar, a tela segue com o
 -- mapa inteiro
 local cullLoaded, ModelCull = pcall(function()
@@ -592,6 +599,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
 	NightCard.SetSnapshot(snapshot) -- com dinheiro no cofre da noite, o cartão entra na fila
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
+	pcall(Gifts.SetSnapshot, snapshot) -- os presentes por tempo de jogo e os biscoitos de ouro
 	pcall(Malas.SetSnapshot, snapshot) -- quanto cada mala trancada pagaria agora
 	pcall(Tunnel.SetSnapshot, snapshot) -- as paradas do túnel da casa, a obra e os segundos que cada uma poupa
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
@@ -883,6 +891,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		Natal.Gift(data) -- espera a vez dele e nunca derruba nada (o desenho é num pcall)
 	elseif kind == "MissionDone" or kind == "MissionLate" then
 		Missions.On(kind, data) -- também espera a vez
+	elseif kind == "GiftLate" then
+		Gifts.On(kind, data) -- os presentes de ontem: idem
 	elseif kind == "Party" or kind == "VipPose" then
 		local ok, err
 		if kind == "Party" then
@@ -1056,6 +1066,18 @@ for name, start in
 				end,
 			})
 		end,
+		Gifts = function() -- o botão dos presentes, o armário e o pombo-correio
+			Gifts.Start({
+				Host = toastHost,
+				Order = function()
+					toastCount += 1
+					return toastCount
+				end,
+				Gallery = function()
+					require(script.Parent:WaitForChild("GuardPanel")).Open(latestState, "Looks")
+				end,
+			})
+		end,
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
@@ -1085,8 +1107,10 @@ for name, start in
 		HomeInside = Home.Inside,
 		HomeScene = Home.Scene,
 		HomeDogs = function() -- o cachorro de cada base; a casinha vazia abre o painel dos guardas
-			require(script.Parent:WaitForChild("HomeDogs")).Start(function()
-				require(script.Parent:WaitForChild("GuardPanel")).Open(latestState)
+			local dogs, guards = require(script.Parent:WaitForChild("HomeDogs")), require(script.Parent:WaitForChild("GuardPanel"))
+			guards.Stage = dogs.Stage -- trocou o visual: dá para filmar ele se transformando agora?
+			dogs.Start(function()
+				guards.Open(latestState)
 			end)
 		end,
 		HomeKeeper = function() -- o segurança do salão: cada um com o seu jeito
