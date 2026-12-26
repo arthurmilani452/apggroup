@@ -176,10 +176,10 @@ local function log(player: any, event: string, item: string)
 	end
 end
 
--- os policiais e seguranças de agora: { Model, Root, Down, Harmless }
+-- os policiais, os seguranças e os cachorros das casas de agora: { Model, Root, Down, Harmless }
 local function cops(): { any }
 	local list = {}
-	for _, name in { "Police", "Guards" } do
+	for _, name in { "Police", "Guards", "HomeGuards" } do
 		local system = Registry[name]
 		if system and system.Bodies then
 			for _, body in system.Bodies() do
@@ -279,7 +279,7 @@ local function slipAway(player: any)
 	if dropped then
 		notify(player, "ESCAPE_ROB_CANCEL", nil, "bad")
 	end
-	for _, name in { "Police", "Guards" } do
+	for _, name in { "Police", "Guards", "HomeGuards" } do
 		local system = Registry[name]
 		if system and system.Forget then
 			system.Forget(player)

@@ -534,6 +534,12 @@ function Invasion.DamageGate(plotIndex: number, amount: number, attacker: Player
 	end
 	g.HP = math.max(0, g.HP - amount)
 	g.LastHitAt = now
+	if Registry.HomeGuards then
+		local ok, err = pcall(Registry.HomeGuards.OnGate, plotIndex) -- o cachorro corre latir no portão
+		if not ok then
+			warn("[Invasion] HomeGuards.OnGate falhou:", err)
+		end
+	end
 	-- o alarme fica ligado enquanto apanha; o aviso ao dono sai no máximo a cada AlarmEvery
 	st.alarmUntil = math.max(st.alarmUntil, now + Config.Gate.AlarmFor)
 	if now - g.LastAlarmAt >= Config.Gate.AlarmEvery then

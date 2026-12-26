@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local HomeGuardRules = require(ReplicatedStorage.Shared.HomeGuardRules)
 local PurchaseRules = require(ReplicatedStorage.Shared.PurchaseRules)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local Pace = require(script.Parent.Pace)
@@ -21,7 +22,7 @@ local Registry = require(script.Parent.Registry)
 local Economy = {}
 
 local BASE_KINDS = { House = true, Fence = true, Farm = true }
-local PLOT_KINDS = { House = true, Fence = true, Farm = true, Treadmill = true, Stamina = true, MintLook = true }
+local PLOT_KINDS = { House = true, Fence = true, Farm = true, Treadmill = true, Stamina = true, MintLook = true, Dog = true, Guard = true }
 local SHOP_KINDS = { Piston = true, Decoder = true, Weapon = true, Star = true, Escape = true }
 
 local loaded: { [Player]: boolean } = {}
@@ -128,6 +129,7 @@ function Economy.Snapshot(player: Player): any
 		Revenge = if Registry.Revenge then Registry.Revenge.State(player) else nil, -- { Count, List }: quem está marcado e desde quando paga
 		Code = if Registry.DailyCode then Registry.DailyCode.State(player) else nil, -- a senha do dia (CodeRules.State): as cores, nunca a senha antes do fim
 		Mark = if Registry.Cards then Registry.Cards.State(player) else nil, -- { Style, Own, Have, Zones }: o cartão do ladrão
+		Guards = if Config.HomeGuards.On then HomeGuardRules.Clean(data.Guards) else nil, -- { Dog, Guard, Name, Out }: os guardas da casa
 		Tomorrow = if Registry.Tomorrow then Registry.Tomorrow.State(player) else nil, -- { Days, Back, Gift, Night, Turn }: o que ele ganha voltando amanhã
 	}
 end
@@ -484,6 +486,10 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 	end
 	if BASE_KINDS[kind] or kind == "Piston" then
 		Registry.Plots.Rebuild(player)
+	elseif kind == "Dog" or kind == "Guard" then
+		if Registry.HomeGuards then
+			Registry.HomeGuards.OnBought(player, kind)
+		end
 	else
 		Registry.Plots.SetSignAttributes(player)
 	end

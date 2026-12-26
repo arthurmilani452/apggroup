@@ -12,6 +12,8 @@
 	- Porta da frente (Task 19): perseguindo, ou voltando para o posto, com a porta fechada da loja entre ele (ao alcance
 	  dela) e aonde vai, empurra (ShopDoors.PushFor abre) e fica parado pelo tempo devolvido. Sem o ShopDoors no
 	  Registry, nada muda.
+	- Contratado (Guards.Hire, os da casa de cada um: Game/HomeGuards): só vai atrás de quem a lista dele diz. Com Sight ele só nota quem chega a essa
+	  distância e leva Wake segundos de susto (atributo Awake); com Still não passeia, espera no posto olhando a porta; By diz ao Combat quem bateu.
 	Violência Leve: o Humanoid do segurança nunca morre.
 ]]
 
@@ -55,6 +57,8 @@ type Guard = {
 	lastMoveAt: number,
 	lastStepAt: number, -- última vez que o moveToward rodou (parado antes disso = começou a andar agora)
 	pushUntil: number, -- empurrando a porta da frente da loja (Task 19): parado até aqui
+	awake: number?, -- (Sight) quando notou alguém; nil = ainda não notou ninguém
+	sawAt: number, -- (Sight) a última vez que teve um alvo
 	anim: GuardBody.Anim?, -- Idle/Walk/Run no Animator (nil no corpo de blocos)
 }
 
@@ -226,6 +230,8 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 		lastMoveAt = now,
 		lastStepAt = 0,
 		pushUntil = 0,
+		awake = nil,
+		sawAt = 0,
 		anim = if okAnim then anim else nil,
 	}
 	guards[model] = guard
@@ -457,7 +463,8 @@ local function pickTarget(guard: Guard, now: number, alarm: boolean): (Player?, 
 	if not alarm and not prey then
 		return nil, nil
 	end
-	local best, bestRoot, bestDist = nil, nil, Config.GuardAI.ChaseRadius
+	local sight = Config.Guards[guard.kind].Sight
+	local best, bestRoot, bestDist = nil, nil, if sight and not guard.awake then sight else Config.GuardAI.ChaseRadius
 	for _, player in prey or Players:GetPlayers() do
 		local root = validTarget(guard, player)
 		if root then
@@ -538,6 +545,21 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 	if target then
 		chasedNow[target] = true
 	end
+	if def.Sight and target and targetRoot then
+		guard.sawAt = now
+		if not guard.awake then
+			guard.awake = now
+			guard.model:SetAttribute("Awake", true)
+		end
+		if now - (guard.awake :: number) < def.Wake then -- o susto: vira para a pessoa e leva um instante para sair do lugar
+			guard.humanoid:MoveTo(root.Position)
+			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(targetRoot.Position.X, root.Position.Y, targetRoot.Position.Z))
+			return
+		end
+	elseif guard.awake and now - guard.sawAt > Config.GuardAI.AttackerMemory then
+		guard.awake = nil
+		guard.model:SetAttribute("Awake", false)
+	end
 
 	if target and targetRoot then
 		guard.patrolGoal = nil
@@ -559,12 +581,22 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 			if now >= guard.nextAttack and clearLine(root.Position, targetRoot.Position, nil, target.Character) then
 				guard.nextAttack = now + def.Cooldown
 				local combat = Registry.Combat
-				if combat and combat.DamagePlayer(target, def.Damage, nil, "guard") then
-					effect("Hit_Guard", targetRoot.Position)
+				if combat and combat.DamagePlayer(target, def.Damage, nil, def.By or "guard") then
+					effect("Hit_Guard", targetRoot.Position, if def.By then { by = guard.model, on = target.Character } else nil)
 				end
 			end
 		else
 			moveToward(guard, goal, now)
+		end
+		return
+	end
+
+	if def.Still then -- sem alvo: volta ao posto e fica lá, olhando para onde nasceu olhando
+		if away > 2.2 then
+			moveToward(guard, guard.post, now)
+		elseif root.CFrame.LookVector:Dot(guard.spawnCF.LookVector) < 0.98 then
+			guard.humanoid:MoveTo(root.Position)
+			root.CFrame = guard.spawnCF.Rotation + root.Position
 		end
 		return
 	end
@@ -870,6 +902,35 @@ end
 -- um lugar fora de Workspace.Shops com seguranças nos GuardPosts dele (o Banco Cofrão). prey = quem eles podem pegar agora: só esses, com ou
 -- sem alarme, e só enquanto estiverem na lista
 Guards.AddShop = setupShop
+
+-- um segurança contratado, fora das lojas (os da casa de cada um): nasce em cf (o ponto no chão, virado para onde ele olha), só pega quem `prey` diz e
+-- leva os atributos `marks`. O corpo é pedido ao Roblox e pode demorar: dispensado nesse meio tempo, some quando fica pronto
+function Guards.Hire(id: string, kind: string, cf: CFrame, prey: () -> { Player }, marks: { [string]: any })
+	Guards.Fire(id)
+	local shop: Shop = { id = id, model = folder :: any, register = nil, backDoor = nil, prey = prey, extras = 0, pendingExtras = 0, cameras = {}, lasers = {} }
+	shops[id] = shop
+	task.spawn(function()
+		local ok, guard = pcall(spawnGuard, id, id .. "_Posto", kind, cf, false)
+		if not ok then
+			warn("[Guards] segurança contratado " .. id .. " falhou:", guard)
+		elseif guard and shops[id] ~= shop then
+			removeGuard(guard)
+		elseif guard then
+			for name, value in marks do
+				guard.model:SetAttribute(name, value)
+			end
+		end
+	end)
+end
+
+function Guards.Fire(id: string)
+	shops[id] = nil
+	for _, guard in table.clone(guards) do
+		if guard.shopId == id then
+			removeGuard(guard)
+		end
+	end
+end
 
 -- um passo do laço único: todos os seguranças (IA e animação) e as câmeras. Seguranças que ainda estão sendo
 -- montados só entram no laço quando nascem (spawnGuard põe em `guards` no fim).

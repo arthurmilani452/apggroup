@@ -11,6 +11,7 @@
 	  time }) -> `time` depois, o teleporte. Tela que não desenha nada não muda nada aqui. O atributo HomeIn do jogador é a base em que ele está por
 	  dentro (nil = na rua).
 	    step "enter" / "leave": vai entrar / sair daqui a `time` s;  "out": já está na rua (posto para fora, renasceu, ou o pedido não valeu mais)
+	    "toss": o segurança da casa o jogou para fora: já está caído na rua, e a tela mostra o voo pela porta em `time` s
 	- Sair: andando para dentro do vão da porta (HomeLayout.Leave) ou no SAIR. Vai para a frente da porta na hora: gente de fora quando a porta fecha,
 	  todo mundo quando o dono sai do jogo, quem caiu do salão e quem ficou preso na casinha da rua.
 	Home.Make(deps) monta as regras de quem está onde com o relógio, os jogadores e o teleporte de fora (o spec do Lune usa falsos).
@@ -41,7 +42,8 @@ export type Deps = {
 	Machine: (index: number) -> { { number } }?, -- as caixas do corpo da máquina de dinheiro que está lá (o Bodies do visual dela)
 	Body: (player: any, index: number) -> Body?, -- nil = sem personagem
 	Stuck: (player: any) -> number?, -- a base em cuja casinha da rua ele está preso
-	Place: (player: any, index: number, inside: boolean, side: number, at: { number }?) -> boolean, -- leva para o salão (no tapete, ou em at) ou para a rua
+	-- leva para o salão (no tapete, ou em at) ou para a rua (na frente da porta, ou em at, no frame do terreno)
+	Place: (player: any, index: number, inside: boolean, side: number, at: { number }?) -> boolean,
 	SetIn: (player: any, index: number?) -> (), -- o atributo HomeIn
 	Signal: (player: any, extra: { [string]: any }) -> (),
 	Notify: (player: any, key: string) -> (),
@@ -277,6 +279,18 @@ function Home.Make(deps: Deps)
 		end
 	end
 
+	-- o segurança da casa o derrubou: vai caído para a calçada, em `at` (no frame do terreno), e as telas mostram o voo de `time` segundos
+	function system.Toss(player: any, index: number, at: { number }, time: number): boolean
+		if inside[player] ~= index or not place(player, index, false, at) then
+			return false
+		end
+		walks[player] = nil
+		last[player] = deps.Now()
+		setIn(player, nil)
+		signal(player, "toss", index, time)
+		return true
+	end
+
 	-- foi embora por outro caminho (o túnel): já está longe, e a tela não precisa do clarão de quem foi posto para fora
 	function system.Gone(player: any)
 		walks[player] = nil
@@ -299,7 +313,7 @@ end
 -- No Roblox
 ---------------------------------------------------------------------
 
-type Room = { model: Model, frame: CFrame, front: CFrame, door: Vector3, house: CFrame, level: number, full: boolean }
+type Room = { model: Model, base: CFrame, frame: CFrame, front: CFrame, door: Vector3, house: CFrame, level: number, full: boolean }
 
 local rooms: { [number]: Room } = {}
 local system: any = nil
@@ -355,7 +369,10 @@ local function place(player: Player, index: number, inside: boolean, side: numbe
 	end
 	local up = (if humanoid then humanoid.HipHeight else 2) + root.Size.Y / 2 + 0.05
 	local spot = at or HomeLayout.Enter
-	local to = if inside then room.frame * CFrame.new(spot[1] + side, up, spot[2]) else room.front * CFrame.new(side, up, 0)
+	local to = if inside
+		then room.frame * CFrame.new(spot[1] + side, up, spot[2])
+		elseif at then room.base * CFrame.new(at[1] + side, up, at[2]) -- caído na calçada
+		else room.front * CFrame.new(side, up, 0)
 	local from = root.Position
 	character:PivotTo(to * root.CFrame:ToObjectSpace(character:GetPivot()))
 	root.AssemblyLinearVelocity = Vector3.zero
@@ -481,6 +498,7 @@ local function buildRoom(folder: Instance, index: number, plot: Model)
 	model:SetAttribute("PlotIndex", index)
 	local room: Room = {
 		model = model,
+		base = base,
 		frame = base * CFrame.new(0, HomeLayout.Up, HomeLayout.DoorZ),
 		front = base * CFrame.new(at.X, Config.PlotLook.FloorTop, at.Z + Config.Invasion.EjectOut) * CFrame.Angles(0, math.pi, 0), -- olhando a rua
 		door = (base * CFrame.new(at.X, Config.PlotLook.FloorTop + 3, at.Z)).Position,
@@ -565,6 +583,11 @@ end
 
 function Home.Leave(player: Player, index: number): boolean
 	return system ~= nil and system.Leave(player, index)
+end
+
+-- o HomeGuards chama quando o segurança da casa joga alguém na rua
+function Home.Toss(player: Player, index: number, at: { number }, time: number): boolean
+	return system ~= nil and system.Toss(player, index, at, time)
 end
 
 -- o Tunnel chama na hora em que o corpo troca o salão pelo bueiro da zona

@@ -41,6 +41,7 @@ Remotes.Wheel = make("RemoteEvent", "Wheel") -- jogador -> servidor: ("Jump") pu
 Remotes.Rate = make("RemoteEvent", "Rate") -- jogador -> servidor: ("Seen") o cartãozinho das estrelas apareceu | ("Stars", 1 a 5) a nota (Game/Feedback)
 Remotes.Jail = make("RemoteEvent", "Jail") -- a cadeia: jogador -> servidor ("Tap", número, hora, apertou) | ("Quit", número); servidor -> jogador ("In" | "Fix" | "Out" | "Rise", dados)
 Remotes.Mark = make("RemoteFunction", "Mark") -- jogador -> servidor: ("Style", desenho) -> (ok, reasonKey?) o desenho do cartão do ladrão
+Remotes.HomeGuards = make("RemoteFunction", "HomeGuards") -- jogador -> servidor: ("Pet") carinho no cachorro | ("Name", número do nome) -> (ok, reasonKey?)
 -- jogador -> servidor: ("State" | "Create" | "Invite" | "Answer" | "Leave" | "Kick" | "NoInvite", ...) -> (ok, reasonKey?, args?, estado) a quadrilha
 Remotes.Gangs = make("RemoteFunction", "Gangs")
 

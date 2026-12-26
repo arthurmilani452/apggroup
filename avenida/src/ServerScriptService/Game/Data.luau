@@ -97,6 +97,8 @@ local function defaultData()
 		Gang = { Id = "", Week = "", Points = 0, Took = 0, NoInvite = false },
 		-- o amanhã (TomorrowRules): se já ganhou a mala do amanhã, em quantos dias diferentes já jogou (faltar não zera) e o último deles
 		Tomorrow = { Mala = false, Days = 0, Last = 0 },
+		-- os guardas da casa (HomeGuardRules): o nível do cachorro e o do segurança (0 = não tem), o nome do cachorro e quantos ladrões eles puseram para correr
+		Guards = { Dog = 0, Guard = 0, Name = 0, Out = 0 },
 	}
 end
 

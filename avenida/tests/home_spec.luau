@@ -425,6 +425,25 @@ return function(t)
 	t.eq(w.placed[2], "Ana fora 1", "preso na casinha: frente da porta")
 	t.check(not w.sys.Leave(beto, 1), "SAIR de quem não está dentro")
 
+	-- o segurança da casa joga na rua: caído na calçada, sem passar pela porta nem pelo clarão de quem foi posto para fora
+	w = world()
+	ana = w.join("Ana", 1); w.owner[1] = ana
+	beto = w.join("Beto", 1)
+	w.sys.OnDoor(1, true)
+	w.sys.Enter(beto, 1); w.run(C.WalkFirst + 0.1)
+	t.eq(beto.homeIn, 1, "invadiu")
+	t.eq(w.sys.Toss(beto, 2, { 0, 43.5 }, 1.25), false, "não está naquela casa")
+	t.eq(beto.homeIn, 1, "e continua onde estava")
+	beto.ready = false
+	t.eq(w.sys.Toss(beto, 1, { 0, 43.5 }, 1.25), true, "voou")
+	t.check(beto.homeIn == nil and beto.at[3] == 43.5 and beto.hall == nil, "e caiu na calçada")
+	t.eq(w.signals[#w.signals], "Beto toss 1 invasor", "as telas mostram o voo")
+	t.eq(w.last.time, 1.25, "do tamanho certo")
+	local count = #w.placed
+	w.run(3)
+	t.check(#w.placed == count and beto.homeIn == nil, "ninguém o puxa para outro lugar")
+	t.eq(w.sys.Toss(beto, 1, { 0, 43.5 }, 1.25), false, "na rua não há quem jogar")
+
 	-- saiu do jogo: nada sobra
 	w, ana = insideAna()
 	w.sys.Forget(ana)

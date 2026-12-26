@@ -712,6 +712,13 @@ Config.Guards = {
 	Posto = { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 27 },
 	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 31.5 },
 	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 34.5 },
+	-- os da casa do jogador (Config.HomeGuards.Guard), um por nível. By = quem derruba (a pessoa voa para a rua: Game/HomeGuards); Down = quanto fica
+	-- tonto (s); Sight = de quão longe ele repara em quem entrou (o Seu Zé cochila); Wake = o susto antes de correr (s); Still = não passeia: fica no posto
+	CasaZe = { Health = 32, Damage = 20, Cooldown = 1.2, Speed = 17, By = "house", Down = 28, Sight = 15, Wake = 1.1, Still = true },
+	CasaNeide = { Health = 60, Damage = 25, Cooldown = 1.2, Speed = 20, By = "house", Down = 28, Sight = 24, Wake = 0.8, Still = true },
+	CasaTonhao = { Health = 88, Damage = 30, Cooldown = 1.2, Speed = 23, By = "house", Down = 28, Sight = 30, Wake = 0.7, Still = true },
+	CasaTrovao = { Health = 160, Damage = 34, Cooldown = 1.2, Speed = 27, By = "house", Down = 28, Sight = 36, Wake = 0.6, Still = true },
+	CasaCavaleiro = { Health = 200, Damage = 40, Cooldown = 1.2, Speed = 31, By = "house", Down = 28, Sight = 44, Wake = 0.5, Still = true },
 }
 Config.GuardAI = {
 	ChaseRadius = 40,
@@ -5273,6 +5280,74 @@ Config.FX.Speed.Steps = {
 		{ Name = "Passo80", Texture = "rbxasset://textures/particles/fire_main.dds", Rate = 28, Life = 0.42, Speed = 4, Spread = 22, Size = { 1.3, 0.2 }, Alpha = 0.1,
 			Color = { { 255, 250, 214 }, { 255, 164, 24 } }, Glow = 1, Rise = 12, Drag = 2, Turn = 25 }, -- cometa dourado
 	},
+}
+
+---------------------------------------------------------------------
+-- OS GUARDAS DA CASA (Shared/HomeGuardRules, Game/HomeGuards; na tela, HomeDogs, HomeToss e GuardPanel)
+---------------------------------------------------------------------
+-- O cachorro cuida do quintal e o segurança do salão. São comprados com o dinheiro do jogo, um nível por vez, e a força é a mesma para todo mundo.
+-- Poucas pancadas dos dois lados: com a arma da mesma fase do jogo o cachorro cai com 3 e o segurança com 4 (tests/homeguard_spec). O dono, e quem é do
+-- bando dele, eles nem olham.
+-- Frame de tudo aqui: o do terreno (X = tangente, Z = a frente, para a rua). Yaw em graus; o que é do Blender olha para -Z.
+Config.HomeGuards = {
+	On = true,
+	Dog = {
+		-- a casinha no gramado livre entre a mesa do plano e o canteiro, com a porta virada para o portão; Rest = a quantos studs do meio dela ele deita;
+		-- Half = meia casinha, que ele contorna
+		Kennel = {
+			X = 21, Z = 21, Yaw = 113, Rest = 5.2, Half = 3.1,
+			Body = { 5, 4.2, 5.2 }, -- a caixa que segura quem anda (largura, altura, fundo)
+			Plate = { 2.5, 0.72 }, PlateOut = 0.14, Ink = { 74, 44, 26 }, -- o nome na tábua: o tamanho, a que distância do meio dela e a cor da letra
+		},
+		-- Kind = o modelo (Cao<Kind>); Speed em studs/s (a pessoa anda a 24 no começo e a 72 no fim da esteira)
+		Levels = {
+			{ Kind = "Caramelo", Price = 2500, Health = 24, Damage = 10, Speed = 26 },
+			{ Kind = "Salsicha", Price = 30000, Health = 45, Damage = 14, Speed = 32 },
+			{ Kind = "Marombeiro", Price = 300000, Health = 66, Damage = 18, Speed = 36 },
+			{ Kind = "Agente", Price = 1500000, Health = 120, Damage = 22, Speed = 44 },
+			{ Kind = "TresCabecas", Price = 7000000, Health = 150, Damage = 26, Speed = 52 },
+		},
+		Warn = 0.9, -- rosna antes de correr: dá tempo de voltar para a rua (s)
+		Reach = 3.4, -- morde de quão perto (studs)
+		Hold = 1.2, -- fica pendurado na calça (s)
+		Back = 2.3, -- atrás da pessoa, enquanto está pendurado (studs)
+		Cooldown = 1.1, -- soltou: até morder de novo (s). É a hora de bater nele
+		Slow = 0.6, -- a velocidade de quem está com ele pendurado (vezes)
+		Down = 28, -- caiu: tonto por tanto tempo (s)
+		Calm = 3, -- a pessoa saiu do quintal: ele ainda fica olhando (s) antes de voltar
+		Trot = 0.55, -- volta para casa a esta parte da velocidade
+		Gate = 6, -- cada pancada no portão o deixa latindo ali por tanto tempo (s)
+		GateAt = { 0, 29.5 }, -- onde ele late, do lado de dentro
+		Sleep = 25, -- sem nada acontecendo por tanto tempo (s), dorme
+		Yard = { X = 27.4, Z0 = -32.4, Z1 = 32 }, -- ele nunca passa daqui; do muro para fora ninguém é mordido
+		Body = 1.3, -- meio corpo dele, para contornar as coisas (studs)
+		Hit = { 2.6, 3, 3.6 }, -- a caixa invisível em que se bate (largura, altura, comprimento)
+		Jump = 7, -- quem está mais alto que isto (em cima do muro, no telhado) ele não alcança (studs)
+		Tick = 0.1, -- de quanto em quanto tempo ele pensa (s)
+		Pet = { Seconds = 2.8, Reach = 9, Rest = 6 }, -- o carinho do dono: quanto dura, de quão perto, e a espera até o próximo (s)
+	},
+	Guard = {
+		-- no frame do salão (HomeLayout): do lado do cofre, fora do tapete, olhando a porta
+		Post = { X = 6.4, Z = -29.2, Yaw = 180 },
+		Levels = {
+			{ Kind = "CasaZe", Price = 8000 },
+			{ Kind = "CasaNeide", Price = 80000 },
+			{ Kind = "CasaTonhao", Price = 600000 },
+			{ Kind = "CasaTrovao", Price = 3000000 },
+			{ Kind = "CasaCavaleiro", Price = 12000000 },
+		},
+		Linger = 4, -- o último saiu do salão: ele some depois de tanto tempo (s)
+	},
+	-- derrubado pelo segurança, a pessoa sai voando pela porta da rua: At = quanto depois do último golpe (s); Fly = o voo (s); To = onde cai, do lado de fora do
+	-- portão (frame do terreno); High = a altura do voo (studs)
+	Toss = { At = 0.9, Fly = 1.25, To = { 0, 43.5 }, High = 19 },
+	-- os nomes que dá para escolher (iguais nas duas línguas; escolhidos à mão, sem marca e sem nome de gente conhecida). 0 = o nome de fábrica do nível
+	Names = {
+		"Paçoca", "Pipoca", "Farofa", "Feijão", "Bolinha", "Churros", "Pudim", "Biscoito", "Tapioca", "Brigadeiro", "Coxinha", "Pastel",
+		"Rex", "Thor", "Mel", "Amora", "Xerife", "Bandido", "Trovão", "Pingado", "Fiapo", "Tião", "Farelo", "Canela",
+	},
+	Rate = 4, -- pedidos por segundo por jogador
+	Event = "guardas", EventToss = "guarda_expulsou", EventBite = "cachorro_mordeu", -- Analytics
 }
 
 return Config

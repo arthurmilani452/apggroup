@@ -51,6 +51,8 @@
 	  do lado direito da porta (TrophyRules.At): a peça fantasma Anchor no frame dela (no chão, a frente +Z), a placa fantasma Board (o texto é
 	  da tela), a caixa Body que não deixa atravessar e o clone, sem as peças que não valem agora (skinShelf). As miniaturas são da tela
 	  (TrophyShelf); SkinShelf troca só ela.
+	- Casinha do cachorro (Built.Kennel, Config.HomeGuards): no gramado, a do nível dele (CasinhaCao0 = ainda sem cachorro), com o nome na tábua. A Anchor
+	  é onde ele deita, com a porta às costas; SkinKennel troca só ela.
 	As peças novas em blocos usam a cor exata (sem sorteio): o resto da base sorteia as mesmas cores de antes.
 	Modelo que ainda não chegou (LoadAsset lento): o Built leva o atributo WaitingModels com os nomes que tinham ID em
 	Config.Models e ficaram em blocos; PlotBuilder.Waits(built, nome) diz se esse nome falta, e o Plots refaz o terreno quando
@@ -62,6 +64,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local HouseLayout = require(ReplicatedStorage.Shared.HouseLayout)
+local HomeGuardRules = require(ReplicatedStorage.Shared.HomeGuardRules)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
 local Rng = require(ReplicatedStorage.Shared.Rng)
@@ -1424,6 +1427,69 @@ local function buildShelf(ctx: Ctx, data: any)
 	m.Parent = ctx.built
 end
 
+-- o nome do cachorro na tábua de cima da porta: o que o dono escolheu, ou o de fábrica (no idioma de cada tela: WorldSigns)
+local function kennelName(ctx: Ctx, m: Model, at: CFrame, save: HomeGuardRules.Save)
+	local K = Config.HomeGuards.Dog.Kennel
+	local board = put(ctx, m, "NameBoard", Vector3.new(K.Plate[1], K.Plate[2], 0.05), at, { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "DogName"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 60
+	gui.LightInfluence = 0.6
+	gui.MaxDistance = 90
+	local text = Instance.new("TextLabel")
+	text.Name = "Text"
+	text.Size = UDim2.fromScale(0.94, 0.94)
+	text.Position = UDim2.fromScale(0.03, 0.03)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.PermanentMarker
+	text.TextScaled = true
+	text.TextColor3 = Color3.fromRGB(K.Ink[1], K.Ink[2], K.Ink[3])
+	local name = if save.Dog > 0 then HomeGuardRules.DogName(save.Name) else nil
+	text.Text = name or ""
+	if not name then
+		text:SetAttribute("TextKey", "DOG_" .. save.Dog)
+	end
+	text.Parent = gui
+	gui.Parent = board
+end
+
+-- A casinha do cachorro, no gramado entre a mesa do plano e o canteiro. Sem o modelo no grupo: uma de tábuas
+local function buildKennel(ctx: Ctx, data: any)
+	local K = Config.HomeGuards.Dog.Kennel
+	local save = HomeGuardRules.Clean(data.Guards)
+	local x, z, yaw = HomeGuardRules.Kennel()
+	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, yaw, 0)
+	local m = Instance.new("Model")
+	m.Name = "Kennel"
+	m:SetAttribute("Level", save.Dog)
+	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf * CFrame.new(0, 1.2, -K.Rest), { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })
+	put(ctx, m, "Body", Vector3.new(K.Body[1], K.Body[2], K.Body[3]), cf * CFrame.new(0, K.Body[2] / 2, 0), { 255, 255, 255 }, "SmoothPlastic", { solid = true, alpha = Config.Combat.WallModelAlpha, shadow = false, exact = true })
+	local clone = swapModel("CasinhaCao" .. save.Dog, ctx.base * cf, m, false)
+	local plate = cf * CFrame.new(0, 3.3, -2.66)
+	if clone then
+		clone:SetAttribute("Stage", save.Dog)
+		local board = labeled(clone, "Placa")[1]
+		if board then -- a face lisa da tábua do modelo, virada para a frente (-Z da casinha)
+			local frame = ctx.base * cf
+			local at = frame:PointToObjectSpace(board.Position)
+			plate = cf * CFrame.new(at.X, at.Y, at.Z - K.PlateOut)
+		end
+	else
+		local deco: Opts = { exact = true, shadow = true }
+		local wood, roof = { 201, 142, 84 }, { 192, 72, 58 }
+		put(ctx, m, "Wall", Vector3.new(4.2, 2.7, 4.6), cf * CFrame.new(0, 1.35, 0), wood, "SmoothPlastic", deco)
+		for _, s in { -1, 1 } do
+			put(ctx, m, "Roof", Vector3.new(0.35, 3.3, 5.3), cf * CFrame.new(s * 1.2, 3.45, 0) * CFrame.Angles(0, 0, math.rad(s * 52)), roof, "SmoothPlastic", deco)
+		end
+		cyl(ctx, m, "Hole", cf * CFrame.new(0, 1.35, -2.28) * ALONG_Z, 0.12, 2.1, { 52, 36, 28 }, "SmoothPlastic", deco)
+		put(ctx, m, "Plank", Vector3.new(2.6, 0.8, 0.16), cf * CFrame.new(0, 3.3, -2.55), { 244, 228, 196 }, "SmoothPlastic", deco)
+	end
+	kennelName(ctx, m, plate, save)
+	m.Parent = ctx.built
+end
+
 -- (o ctx das duas funções de baixo já é o da esteira: a base dele é a âncora Treadmill, com o giro)
 -- A tela do painel da esteira (parte D, Task 6): a placa ScreenBoard em cima do painel, no SignPoint, virada para quem corre
 -- (+X; invisível, sem colisão, toque nem consulta) e o SurfaceGui TreadmillScreen na Console, com Adornee na placa (face
@@ -1624,6 +1690,20 @@ function PlotBuilder.SkinShelf(plot: Model, index: number, built: Instance, data
 	return true
 end
 
+-- Cachorro novo ou nome novo: troca só a casinha, sem refazer o terreno
+function PlotBuilder.SkinKennel(plot: Model, index: number, built: Instance, data: any): boolean
+	local anchors = plot:FindFirstChild("Anchors")
+	if not (Config.HomeGuards.On and anchors and anchors:IsA("BasePart") and built:IsA("Folder")) then
+		return false
+	end
+	local old = built:FindFirstChild("Kennel")
+	if old then
+		old:Destroy()
+	end
+	buildKennel({ base = anchors.CFrame, rng = Rng.new(index * 7919 + 17), built = built, index = index }, data)
+	return true
+end
+
 -- o Built espera o modelo `name` (ficou em blocos por falta dele, atributo WaitingModels)?
 function PlotBuilder.Waits(built: Instance, name: string): boolean
 	local list = built:GetAttribute("WaitingModels")
@@ -1673,6 +1753,9 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
 	buildTreadmill(ctx, treadmillFrame(anchors), TreadmillRules.LevelOf(data))
 	buildShelf(ctx, data)
+	if Config.HomeGuards.On then
+		buildKennel(ctx, data)
+	end
 	local names = {}
 	for name in waiting do
 		table.insert(names, name)

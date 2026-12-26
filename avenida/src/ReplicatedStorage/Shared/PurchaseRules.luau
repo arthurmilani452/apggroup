@@ -1,6 +1,7 @@
 -- Regras de compra (GDD 5, 9). Puro: sem serviços do Roblox. `profile` é a tabela do save.
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
+local HomeGuardRules = require(script.Parent.HomeGuardRules)
 local MintLook = require(script.Parent.MintLook)
 local TreadmillRules = require(script.Parent.TreadmillRules)
 
@@ -8,6 +9,8 @@ local PurchaseRules = {}
 
 -- a Velocidade saiu (parte D, D-1): a esteira ("Treadmill") compra o próximo tier, guardado em profile.Treadmill.Tier
 local LEVELS = { House = true, Fence = true, Farm = true, Stamina = true }
+-- os guardas da casa: o nível fica em profile.Guards
+local GUARDS = { Dog = true, Guard = true }
 
 -- quantos desse item de fuga o jogador tem (o skate: 0 ou 1). Save antigo, sem o campo, conta como 0
 function PurchaseRules.EscapeCount(profile, id: string): number
@@ -32,6 +35,15 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 		money = cost
 	elseif kind == "Treadmill" then
 		local cost = Formulas.UpgradeCost(kind, TreadmillRules.TierOf(profile) + 1)
+		if cost == nil then
+			return false, nil, "MAX_LEVEL"
+		end
+		money = cost
+	elseif GUARDS[kind] then
+		if not Config.HomeGuards.On then
+			return false, nil, "NOT_FOR_SALE"
+		end
+		local cost = HomeGuardRules.Price(kind, HomeGuardRules.Clean(profile.Guards)[kind] + 1)
 		if cost == nil then
 			return false, nil, "MAX_LEVEL"
 		end
@@ -121,6 +133,10 @@ function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, stri
 			profile.Treadmill = { Tier = 1, Level = 0, Bar = 0 }
 		end
 		profile.Treadmill.Tier = tier
+	elseif GUARDS[kind] then
+		local guards = HomeGuardRules.Clean(profile.Guards)
+		guards[kind] += 1
+		profile.Guards = guards
 	elseif kind == "MintLook" then
 		profile.MintLook = tonumber(id)
 	elseif kind == "Piston" then

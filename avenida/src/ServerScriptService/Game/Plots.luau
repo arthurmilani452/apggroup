@@ -287,6 +287,13 @@ function Plots.Rebuild(player: Player)
 			warn("[Plots] Home.OnPlot falhou:", err)
 		end
 	end
+	-- e o cachorro e o segurança, com a casinha nova
+	if Registry.HomeGuards then
+		local ok, err = pcall(Registry.HomeGuards.OnPlot, player)
+		if not ok then
+			warn("[Plots] HomeGuards.OnPlot falhou:", err)
+		end
+	end
 end
 
 -- A máquina de dinheiro com o visual do save de agora (só ela: o resto da base fica como está)
@@ -313,6 +320,17 @@ function Plots.SkinShelf(player: Player)
 	if plot and index and built and profile then
 		PlotBuilder.SkinShelf(plot, index, built, profile.Data)
 		Plots.SetSignAttributes(player)
+	end
+end
+
+-- Cachorro novo ou nome novo: refaz só a casinha dele
+function Plots.SkinKennel(player: Player)
+	local plot = Plots.Of(player)
+	local index = indexOf[player]
+	local profile = Registry.Data and Registry.Data.Get(player)
+	local built = plot and plot:FindFirstChild("Built")
+	if plot and index and built and profile then
+		PlotBuilder.SkinKennel(plot, index, built, profile.Data)
 	end
 end
 
@@ -352,6 +370,12 @@ function Plots.Release(player: Player)
 		local ok, err = pcall(Registry.Home.OnRelease, index)
 		if not ok then
 			warn("[Plots] Home.OnRelease falhou:", err)
+		end
+	end
+	if Registry.HomeGuards then -- e os guardas vão embora com o dono
+		local ok, err = pcall(Registry.HomeGuards.OnRelease, index)
+		if not ok then
+			warn("[Plots] HomeGuards.OnRelease falhou:", err)
 		end
 	end
 	local built = plot:FindFirstChild("Built")

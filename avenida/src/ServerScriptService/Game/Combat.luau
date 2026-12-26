@@ -198,6 +198,12 @@ function Combat.Knock(player: Player, by: string?)
 		local jail = Registry.Jail ~= nil and Registry.Jail.IsJailed(player) -- foi para a cadeia: a tela dela é a do JailScene
 		Registry.Remotes.Event:FireClient(player, "Knocked", { seconds = Config.Combat.KnockTime, by = by, bag = lost, jail = jail or nil })
 	end
+	if by == "house" and Registry.HomeGuards then -- foi o segurança da casa: daqui a pouco ele o joga na rua
+		local ok, err = pcall(Registry.HomeGuards.OnKnock, player)
+		if not ok then
+			warn("[Combat] HomeGuards.OnKnock falhou:", err)
+		end
+	end
 	local serial = (knockSerial[player] or 0) + 1
 	knockSerial[player] = serial
 	task.delay(Config.Combat.KnockTime, getUp, player, character, serial)
@@ -252,6 +258,13 @@ function Combat.DamageGuard(model: Model, amount: number, attacker: Player?): bo
 	local health = model:GetAttribute("Health")
 	if type(health) ~= "number" or health <= 0 or model:GetAttribute("Knocked") == true then
 		return false
+	end
+	local house = Registry.HomeGuards
+	if house and attacker and house.Spares(model, attacker) then
+		return false -- o dono e os amigos do bando não batem nos guardas da casa
+	end
+	if model:GetAttribute("HomeDog") ~= nil then -- o cachorro cuida da própria vida (Game/HomeGuards)
+		return house ~= nil and house.Hurt(model, amount, attacker)
 	end
 	model:SetAttribute("Health", math.max(0, health - amount))
 	if attacker and Registry.Escape then
@@ -321,8 +334,9 @@ local function collectMelee(attacker: Player, from: Vector3): { Target }
 			table.insert(list, { kind = "player", player = other, instance = character, point = root.Position })
 		end
 	end
-	-- seguranças (Workspace.Guards) e policiais (Workspace.Police: só os de IsGuard, a pasta tem também postos e viaturas)
-	for _, folderName in { "Guards", "Police" } do
+	-- seguranças (Workspace.Guards), cachorros das casas (Workspace.HomeGuards) e policiais (Workspace.Police: só os de IsGuard, a pasta tem também
+	-- postos e viaturas)
+	for _, folderName in { "Guards", "Police", "HomeGuards" } do
 		local guards = Workspace:FindFirstChild(folderName)
 		for _, model in if guards then guards:GetChildren() else {} do
 			local root = if model:IsA("Model") and model:GetAttribute("IsGuard") == true then guardRoot(model) else nil
