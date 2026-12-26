@@ -5760,4 +5760,18 @@ Config.RareArms = {
 	Event = "arma_rara", -- Analytics: saiu uma (valor: em quantas entregas; campo: arma)
 }
 
+-- CHAMAR AMIGO (Shared/FriendRules, Game/Friends; na tela, FriendSeat e FriendPanel). Amigo do Roblox no mesmo servidor: os dois ganham Each a mais no que
+-- entregam roubado das lojas, até Max amigos (o servidor confere a amizade). O dinheiro tirado do cofre de outro jogador fica de fora, como nos outros bônus.
+-- Amigo NOVO, que veio pelo convite: quando ele termina a lição, Cookies biscoitos de ouro para cada um, por até PerDay amigos por dia. Só na lição
+-- terminada, para uma conta aberta e fechada na hora não valer nada. Mudou um número? O texto do FRIEND_* conta com ele.
+Config.Friends = {
+	On = true,
+	Each = 0.1, Max = 3,
+	Cookies = 2, PerDay = 3,
+	Retry = 20, Tries = 4, -- o Roblox não respondeu se são amigos: pergunta de novo daqui a tanto (s), tantas vezes
+	Tick = 3, -- (s) de quanto em quanto tempo olha se um amigo novo terminou a lição
+	Event = "amigo_junto", -- Analytics: um amigo no mesmo servidor (valor: com quantos ele está agora)
+	EventNew = "amigo_novo", -- Analytics: alguém que veio por convite terminou a lição
+}
+
 return Config

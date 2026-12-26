@@ -103,6 +103,8 @@ local function defaultData()
 		Gifts = { Day = 0, Base = 0, Got = 0, Count = 0 },
 		Looks = { Cookies = 0, Own = {}, On = "" }, -- os visuais raros do cachorro (LookRules): os biscoitos de ouro, os que já são dele e o que está usando
 		Arms = { Own = {}, On = {}, Miss = {} }, -- as armas raras (ArmRules): as que já são dele, a que cada arma está usando e as entregas seguidas sem ela
+		-- o chamar amigo (FriendRules): quem o chamou para o jogo, se o prêmio dele já saiu, se falta o de quem chamou; e os amigos que ELE trouxe: no dia Day e na vida
+		Friends = { By = 0, Paid = false, Owe = false, Day = 0, N = 0, Total = 0 },
 	}
 end
 

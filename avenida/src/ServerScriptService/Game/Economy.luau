@@ -136,6 +136,7 @@ function Economy.Snapshot(player: Player): any
 		Gifts = if Registry.Gifts then Registry.Gifts.State(player) else nil, -- { Since, Got, Count, Turn, Income }: os presentes por tempo de jogo, depois do tutorial
 		Looks = LookRules.Clean(data.Looks), -- { Cookies, Own, On }: os biscoitos de ouro e os visuais raros do cachorro
 		Arms = ArmRules.Clean(data.Arms), -- { Own, On, Miss }: as armas raras
+		Friends = if Registry.Friends then Registry.Friends.State(player) else nil, -- { Ids }: os amigos dele que estão neste servidor
 	}
 end
 
