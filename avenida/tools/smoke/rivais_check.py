@@ -8,8 +8,10 @@ o roubo da loja, a queda e o saco no chão, a tentativa numa casa (o cachorro, o
     python3 avenida/tools/smoke/rivais_check.py --parte=roubo --script   # só escreve o script
 
 Os sistemas são os do jogo (Shops, ShopDoors, Economy, Plots, Home, Invasion, Carry, Combat, Guards, HomeGuards, PedestrianBodies e Rivals), no mapa publicado com as
-trilhas do gerador de agora (as do lugar montado). Os jogadores são tabelas e o Data é um gravador: nenhum DataStore é tocado. Só para o teste, eles descansam pouco. Não
-exercitado aqui: a tela (rivais_tela_check e o tests/rival_tela_spec), o som, e a rede entre a tela e o servidor.
+trilhas do gerador de agora (as do lugar montado). Os jogadores são tabelas e o Data é um gravador: nenhum DataStore é tocado. Só para o teste, eles descansam pouco. Nas
+partes roubo e casa a tela de uma pessoa anda junto: o módulo de verdade (StarterPlayerScripts/Rivals) desenha os corpos, e a conferência olha quadro a quadro se cada um está
+onde o servidor diz, com o pé no chão, no jeito certo e com o saco na mão. Os modelos que ainda não têm número no Roblox entram como dublês (uma caixa no lugar de cada
+peça). Não exercitado aqui: como fica na tela, o som, e a rede entre a tela e o servidor.
 """
 import json
 import os
@@ -21,11 +23,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import casa_check  # noqa: E402
+import cenas_check  # noqa: E402
 import game_check  # noqa: E402
+import screens_check  # noqa: E402
 
 EXTRA_SYSTEMS = ("ShopStock", "Shops", "ShopDoors", "Guards", "HomeGuards", "Rivals")
 CLEAN = 'Workspace:FindFirstChild("Homes") }'
 PLACE = os.path.join(game_check.AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
+MODELS = os.path.join(game_check.AVENIDA, "art", "blender", "out", "models.json")
+CLIENT_FAKES = ("Critters", "HomeInside", "HomeScene", "ZoneLight")
 
 
 def trails():
@@ -37,6 +43,29 @@ def trails():
     return m.group(1)
 
 
+def stand_ins():
+    """Os modelos dos ladrões (o corpo, o saco, o canto, o monte e o que têm na mão): o nome e o meio de cada peça (models.json)."""
+    with open(MODELS, encoding="utf-8") as f:
+        rows = [m for m in json.load(f) if m["script"] in ("Ladroes.py", "CantosRivais.py") or m["name"] == "PedCorpo"]
+    return "{\n" + "".join("\t%s = { %s },\n" % (m["name"], ", ".join('{ "%s", %g, %g, %g }' % (part, *at) for part, at in sorted(m["part_centers"].items())))
+                           for m in rows) + "}"
+
+
+def client_sources():
+    names = screens_check.with_needs(("PanelKit", "Rivals"))
+    names += tuple(n for n in CLIENT_FAKES if n not in names)
+    return [(n, (cenas_check if n in CLIENT_FAKES else screens_check).client_source(n)) for n in names]
+
+
+def world():
+    """Os dublês da tela (cenas_check): o jogador, a câmera e os quadros. O mapa, os modelos e os sistemas são os que já estão ligados."""
+    text = cenas_check.WORLD
+    for old, new in (('{ "Map", "Plots", "Guards", "Pedestrians" }', "{}"), ("local Scenes = require(Client.Scenes)\n", ""), ("require(GameFolder.Models).Init()\n", ""),
+                     ("for name in table.clone(Config.Models) do Config.Models[name] = nil end\n", "")):
+        text = screens_check.swap(text, old, new, "WORLD")
+    return text
+
+
 def server_script(part):
     casa_check.WANTED = tuple(casa_check.WANTED) + tuple(s for s in EXTRA_SYSTEMS if s not in casa_check.WANTED)
     names = ", ".join(json.dumps(s) for s in casa_check.systems())
@@ -46,12 +75,16 @@ def server_script(part):
     head = casa_check.HEAD.replace(CLEAN, CLEAN[:-2] + f', {old}, ReplicatedStorage:FindFirstChild("RivalBodies"), ReplicatedStorage:FindFirstChild("PedestrianBodies") }}')
     own = {n: t for n, t in game_check.modules(game_check.GAME) if n in ("PedestrianBodies", "ShopDoors")}  # o ShopDoors não precisa do gancho dos botões
     sources = [(n, own.pop(n, t)) for n, t in casa_check.game_sources()] + list(own.items())
+    show = part in ("roubo", "casa")
     return "\n".join([
-        "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
+        "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources() if show else game_check.modules(game_check.SHARED)),
         "local GAME_SOURCES = " + game_check.lua_list(sources),
         f"local SYSTEMS = {{ {names} }}",
         "local TRAILS = [==[" + trails() + "]==]",
-        MAP, casa_check.HOOK, game_check.default_data(), head, casa_check.BODY, COMMON, PARTS[part], casa_check.TAIL,
+        "local CLIENT_SOURCES = " + (game_check.lua_list(client_sources()) if show else "{}"),
+        "local STAND_INS = " + (stand_ins() if show else "{}"),
+        MAP, casa_check.HOOK, game_check.default_data(), head, casa_check.BODY, COMMON, SCREEN.replace("--WORLD--", world()) if show else "", PARTS[part],
+        SCREEN_END if show else "", casa_check.TAIL,
     ])
 
 
@@ -98,6 +131,139 @@ COMMON = r"""
 	end
 """
 
+# a tela de uma pessoa, ligada na mesma sessão
+SCREEN = r"""
+	local RunService = game:GetService("RunService")
+	local screen = (function()
+		local GameFolder = ServerScriptService.Game
+		local function makeFolder(parent, name, list)
+			local folder = Instance.new("Folder")
+			folder.Name = name
+			for _, item in list do
+				local m = Instance.new("ModuleScript")
+				m.Name, m.Source, m.Parent = item[1], item[2], folder
+			end
+			folder.Parent = parent
+			return folder
+		end
+		local r = {}
+--WORLD--
+		return { Client = Client, camera = camera, player = player, sounds = sounds, joints = bodyNow }
+	end)()
+	-- os modelos sem número: uma caixa no lugar de cada peça, com o pivô na origem do desenho (os corpos no ServerStorage, o resto no ReplicatedStorage)
+	r.standIns = 0
+	for name, list in STAND_INS do
+		local home = if string.sub(name, 1, 3) == "Lad" or name == "PedCorpo" then ServerStorage else ReplicatedStorage
+		local shelf = home:FindFirstChild("Models3D") or Instance.new("Folder")
+		shelf.Name, shelf.Parent = "Models3D", home
+		if not shelf:FindFirstChild(name) then
+			r.standIns += 1
+			local m = Instance.new("Model")
+			m.Name = name
+			table.insert(list, { "Pivot", 0, 0, 0 })
+			for _, row in list do
+				local p = Instance.new("Part")
+				p.Name, p.Size, p.CFrame, p.Anchored = row[1], Vector3.new(0.3, 0.3, 0.3), CFrame.new(20 + row[2], 900 + row[3], -30 + row[4]), true
+				p.CanCollide, p.CanQuery, p.CanTouch, p.Parent = false, false, false, m
+			end
+			m.Parent = shelf
+		end
+	end
+	local Street = Config.PedestrianLook.People
+	for i = #Street, 2, -1 do table.remove(Street, i) end -- (só os ladrões interessam: um pedestre basta)
+	Config.Pedestrians.Outfits = 1
+	require(ServerScriptService.Game.PedestrianBodies).Init()
+	r.bodiesReady = waitFor(function() local f = ReplicatedStorage:FindFirstChild("RivalBodies") return f ~= nil and f:GetAttribute("Ready") == true end, 40)
+	local Drawn = require(screen.Client.Rivals)
+	local cost = { 0, 0, 0 } -- quadros, soma e pior (ms)
+	local realStep = Drawn.Step
+	Drawn.Step = function(dt)
+		local t0 = os.clock()
+		realStep(dt)
+		local ms = (os.clock() - t0) * 1000
+		cost[1] += 1 cost[2] += ms cost[3] = math.max(cost[3], ms)
+	end
+	require(ReplicatedStorage.Shared.AssetIds).rival_saco = "rbxassetid://0" -- (o número da figurinha só existe depois de enviada)
+	Drawn.Start()
+	local kinds, lastAt = {}, {}
+	local frameNo = 0
+	RunService.Heartbeat:Connect(function(dt)
+		frameNo += 1
+		local eye = nil
+		for box, view in Drawn.Views do
+			local leg = view.Leg
+			if leg then
+				local k = kinds[leg.Kind]
+				if not k then
+					k = { n = 0, shown = 0, gap = 0, jump = 0, low = 99, high = -99, clips = {}, grips = {}, mark = 0, solid = 0, anchored = 0, toy = 0, tool = 0, who = {} }
+					kinds[leg.Kind] = k
+				end
+				k.n += 1
+				k.who[view.Who.Id] = true
+				if view.Base then k.clips[view.Base] = true end
+				if view.Grip then k.grips[view.Grip] = true end
+				k.toy += if view.Toy and view.Toy.Parent then 1 else 0
+				k.tool += if view.Tool and view.Tool.Parent then 1 else 0
+				k.mark += if view.Mark and view.Mark.Gui.Enabled then 1 else 0
+				if view.Shown and not view.Hall then
+					k.shown += 1
+					if box.PrimaryPart then
+						k.gap = math.max(k.gap, ((view.At - box.PrimaryPart.Position) * Vector3.new(1, 0, 1)).Magnitude)
+					end
+					local was = lastAt[view]
+					if was and leg.Kind ~= "thrown" then
+						k.jump = math.max(k.jump, (view.At - was).Magnitude - math.abs(leg.V) * dt)
+					end
+					lastAt[view] = view.At
+					if (frameNo + view.Who.User) % 8 == 0 then
+						local now, foot = screen.joints(view.Body), math.huge
+						for _, name in { "LeftFoot", "RightFoot" } do
+							local cf, p = now[name], view.Body:FindFirstChild(name)
+							if cf and p then foot = math.min(foot, cf.Position.Y - p.Size.Y / 2) end
+						end
+						if foot < math.huge then -- (o chão da rota é o das trilhas, já conferido; pulando a grade, a rota sobe junto)
+							k.low, k.high = math.min(k.low, foot - view.At.Y), math.max(k.high, foot - view.At.Y)
+						end
+						local solid, anchored = 0, 0
+						for _, p in view.Body:GetDescendants() do
+							if p:IsA("BasePart") then
+								solid += if p.CanCollide or p.CanQuery or p.CanTouch then 1 else 0
+								anchored += if p.Anchored and p ~= view.Root then 1 else 0
+							end
+						end
+						k.solid, k.anchored = math.max(k.solid, solid), math.max(k.anchored, anchored)
+					end
+				else
+					lastAt[view] = nil
+				end
+				if leg.Kind ~= "rest" or not eye then eye = view.At end
+			end
+		end
+		if eye then
+			screen.camera.CameraType = Enum.CameraType.Custom
+			screen.camera.CFrame = CFrame.lookAt(eye + Vector3.new(9, 8, 14), eye + Vector3.new(0, 2, 0))
+		end
+	end)
+	-- a pessoa desta tela é a Ana
+	local function mine(p)
+		screen.player.UserId, screen.player.Character, screen.player.Name = p.UserId, p.Character, p.Name
+	end
+"""
+
+SCREEN_END = r"""
+	for _, k in kinds do
+		for _, key in { "clips", "grips", "who" } do
+			local list = {}
+			for name in k[key] do table.insert(list, name) end
+			table.sort(list)
+			k[key] = list
+		end
+	end
+	local count = {}
+	for _, name in screen.sounds do count[name] = (count[name] or 0) + 1 end
+	r.screen = { kinds = kinds, cost = cost, sounds = count }
+"""
+
 ROUBO = r"""
 	-- 1) as trilhas: chão embaixo, e nada sólido no caminho além das portas das lojas (que ele empurra)
 	do
@@ -139,6 +305,7 @@ ROUBO = r"""
 
 	-- 2) na lição a praça é só da pessoa; depois os três se mudam para as últimas casas
 	local ana, a = join("Ana", { House = 2, Fence = 1, Farm = 5, Vault = 0, Wallet = 1000 })
+	mine(ana)
 	ana.attrs.Tutorial = 3
 	pivot(ana, CFrame.new(150, 0.2 + standing(ana), 4))
 	task.wait(1.2)
@@ -198,6 +365,7 @@ ROUBO = r"""
 
 CASA = r"""
 	local ana, a = join("Ana", { House = 2, Fence = 1, Farm = 5, Vault = 0, Wallet = 1000 })
+	mine(ana)
 	-- 5) a casa dela: o cachorro, o segurança, e o roubo que volta com o bônus
 	local data = ana.profile.Data
 	data.Vault, data.Guards = 1e6, { Dog = 3, Guard = 1, Name = 1, Out = 0 }
@@ -300,6 +468,45 @@ GENTE = r"""
 PARTS = {"roubo": ROUBO, "casa": CASA, "gente": GENTE}
 
 
+# em cada jeito: o clipe do corpo e como vai o saco (None = tanto faz)
+LOOKS = {
+    "rest": ({"Rest"}, None), "jog": ({"Jog"}, "Empty"), "sneak": ({"Sneak"}, "Empty"), "grab": ({"Grab"}, "Floor"), "haul": ({"Haul"}, "Hand"), "hit": (None, None),
+    "down": ({"Fall", "Dizzy"}, None), "up": ({"Up"}, None), "angry": ({"Angry"}, None), "won": ({"Laugh"}, "Floor"), "pry": ({"Pry"}, None), "run": ({"Run"}, None),
+    "scare": ({"Scare"}, None), "bitten": ({"Bitten"}, None), "thrown": ({"Thrown"}, None), "smoke": (None, None), "inside": (None, None),
+}
+WALK = ("jog", "sneak", "haul", "run", "angry")  # anda, ou pula de raiva: a sola não afunda nem flutua
+STAND = ("grab", "pry", "won")
+
+
+def show(result, which, row):
+    """O que a tela desenhou, jeito por jeito."""
+    screen = result["r"].get("screen") or {}
+    kinds = screen.get("kinds") or {}
+    row(result["r"].get("bodiesReady") is True and kinds, f"a tela liga e desenha ({len(kinds)} jeitos vistos: {', '.join(sorted(kinds))}; {result['r'].get('standIns')} modelos de dublê)")
+    want = {"roubo": ("rest", "jog", "grab", "haul", "down"), "casa": ("rest", "pry", "inside", "bitten", "thrown", "down", "haul")}[which]
+    row(all(kinds.get(k, {}).get("n", 0) > 0 for k in want), f"passou por todos os jeitos desta parte ({[k for k in want if not kinds.get(k)] or 'todos'})")
+    wrong = []
+    for kind, k in kinds.items():
+        clips, grip = LOOKS.get(kind, (None, None))
+        if clips and k["shown"] > 3 and not set(k["clips"] or []) <= clips | {"Hit"}:
+            wrong.append(f"{kind}: {k['clips']}")
+        if grip and k["shown"] > 3 and grip not in (k["grips"] or []):
+            wrong.append(f"{kind}: o saco {k['grips']}")
+    row(not wrong, f"cada jeito com o clipe e o saco dele {wrong or ''}")
+    far = {k: round(v["gap"], 1) for k, v in kinds.items() if v["shown"] and v["gap"] > 7}
+    row(not far, f"o corpo está onde o servidor bate {far or {k: round(v['gap'], 1) for k, v in kinds.items() if v['shown']}}")
+    jumps = {k: round(v["jump"], 2) for k, v in kinds.items() if v["shown"] and v["jump"] > 1.6}
+    row(not jumps, f"e nunca pula de um quadro para o outro {jumps or {k: round(v['jump'], 2) for k, v in kinds.items() if v['shown']}}")
+    feet = {k: (round(v["low"], 2), round(v["high"], 2)) for k, v in kinds.items() if k in WALK + STAND and v["high"] > -99}
+    row(feet and all(-0.6 < a and b < (1.6 if k in WALK else 0.8) for k, (a, b) in feet.items()), f"o pé não afunda nem voa ({feet})")
+    row(all(v["solid"] == 0 and v["anchored"] == 0 for v in kinds.values()), "nada no corpo dele esbarra, recebe clique nem fica preso no ar")
+    haul = kinds.get("haul") or {}
+    row(haul.get("mark", 0) > 0.5 * max(1, haul.get("shown", 0)) and not any(v["mark"] > 2 for k, v in kinds.items() if k in ("rest", "jog", "angry")), f"a figurinha do saco só em quem carrega ({ {k: v['mark'] for k, v in kinds.items()} })")
+    row((kinds.get("rest") or {}).get("toy", 0) > 0 and all(v["toy"] <= 2 for k, v in kinds.items() if k != "rest"), "no canto dele, com a coisa dele na mão; na rua, sem ela")
+    n, total, worst = screen.get("cost") or [0, 0, 99]
+    row(n > 100 and total / max(1, n) < 1.2, f"desenhar os três custa {total / max(1, n):.2f} ms por quadro (o pior: {worst:.1f} ms)")
+
+
 def check(result, which):
     lines, bad = [], [0]
     get = result["r"].get
@@ -347,6 +554,8 @@ def check(result, which):
         bodies = get("bodies") or []
         row(get("published") is True and sorted(b[1] for b in bodies) == ["Fumaca", "MaoLeve", "Pantufa"] and all(b[2] and b[3] is True and b[4] and b[5] == 0 for b in bodies),
             f"os três corpos no ReplicatedStorage ({bodies})")
+    if which != "gente":
+        show(result, which, row)
     errors = [q["text"][:240] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Rivals|Home|HomeGuards|Guards|Plots|Carry|Combat|Economy|Invasion|PlotBuilder|Shops|ShopDoors|PedestrianBodies)\]", q["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:4] if errors else ''}")
     return lines, bad[0]
