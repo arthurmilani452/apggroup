@@ -3,8 +3,8 @@ As TRILHAS dos LADRÕES RIVAIS (Config.Rivals, Shared/RivalRules, Game/Rivals): 
 
 Os rivais não têm física: o servidor diz em que ponto da trilha cada um está, e cada tela desenha o corpo ali. Por isso o caminho é achado aqui, com o mapa
 inteiro já montado, e conferido peça por peça (tests/test_trilhas.py). Vai num StringValue só (Map.Trilhas), uma linha por trilha: "nome=x,y,z;x,y,z;...".
-  Casa<k>        da frente do portão da base k até o começo da avenida
-  Casa<j>_<k>    da frente do portão da base j até a frente do portão da base k (j < k)
+  Casa<k>        da frente do palco da base k (o canto do ladrão que mora ali) até o começo da avenida
+  Casa<j>_<k>    da frente do palco da base j até a frente do portão da base k
   Loja_<id>      do começo da avenida até o balcão da loja, do lado do freguês
 O quintal e o canto de cada um não estão aqui: são do terreno, e o RivalRules os tira das âncoras dele.
 
@@ -13,6 +13,7 @@ Como: entre dois pontos, a reta; se ela esbarra em alguma coisa, um A* numa grad
 import heapq
 import math
 
+import bases
 import cartao
 import common
 import small_shops
@@ -31,6 +32,7 @@ OUT, IN = 8.0, 4.5  # antes e depois do vão da porta
 TILL = 0.25  # a folga entre o corpo dele e o balcão, do lado do freguês
 BESIDE = (5.0, -5.0, 4.0, -4.0, 6.0, -6.0, 0.0)  # ele rouba do lado do caixa: o meio fica para a pessoa
 GATE = 45.0  # a frente do portão, no quadro do terreno (o portão fica em 34)
+FRONT = 12.5  # a frente do palco, a tantos studs do meio dele, para o lado da praça (o Corner.Out de cada um para antes, em 10,5)
 IGNORE = {"FrontDoor"}  # as folhas da porta abrem para ele
 
 
@@ -177,11 +179,22 @@ class Ground:
         return out
 
 
-def gate(k):
-    """(a frente do portão, o eixo para fora) da base k."""
+def plot(k, u, w):
+    """O ponto (u para a direita, w para a frente) do quadro da base k, no mapa."""
     th = math.radians(world.MAP["PlotAngles"][k - 1])
-    r = world.MAP["PlotRadius"] - GATE
-    return r * math.cos(th), r * math.sin(th)
+    r = world.MAP["PlotRadius"] - w
+    return r * math.cos(th) - u * math.sin(th), r * math.sin(th) + u * math.cos(th)
+
+
+def gate(k):
+    """A frente do portão da base k."""
+    return plot(k, 0.0, GATE)
+
+
+def stage(k, ahead=FRONT):
+    """A frente do palco da base k: a linha dele aponta para o centro da praça."""
+    (u, w), turn = bases.STAGE["at"], math.radians(bases.STAGE["yaw"])
+    return plot(k, u - ahead * math.cos(turn), w + ahead * math.sin(turn))
 
 
 def tills(roots):
@@ -204,9 +217,10 @@ def routes(roots):
     front, _, _ = cartao.table()
     count = len(world.MAP["PlotAngles"])
     for j in range(1, count + 1):
-        lines[f"Casa{j}"] = ground.through([gate(j), HUB])
-        for k in range(j + 1, count + 1):
-            lines[f"Casa{j}_{k}"] = ground.through([gate(j), gate(k)])
+        lines[f"Casa{j}"] = ground.through([stage(j), HUB])
+        for k in range(1, count + 1):
+            if k != j:
+                lines[f"Casa{j}_{k}"] = ground.through([stage(j), gate(k)])
     for sid, (x, z) in sorted(tills(roots).items()):
         dx, dz, (ox, oz) = cartao.door_line(sid, front)
         side = -oz

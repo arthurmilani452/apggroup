@@ -58,6 +58,7 @@ return function(t)
 	book.Lines.Casa1 = { { fx, 0.2, fz }, { 20, 0.2, -60 }, { 54, 0.2, 0 } }
 	book.Lines.Casa2 = { { gx, 0.2, gz }, { 54, 0.2, 0 } }
 	book.Lines.Casa1_2 = { { fx, 0.2, fz }, { gx, 0.2, gz } }
+	book.Lines.Casa2_1 = { { gx, 0.2, gz }, { fx, 0.2, fz } }
 	book.Lines.Loja_Padaria = lines.Loja_Padaria
 
 	local function far(ax, az, bx, bz)
@@ -133,7 +134,25 @@ return function(t)
 	end
 	local back = R.Route({ Lines = book.Lines, Plots = plots, People = { people[1], people[2] } }, "casa:2:1:0")
 	x, y, z = R.At(back, back.Street)
-	t.near(far(x, z, gx, gz), 0, 0.01, "a trilha entre as casas serve nos dois sentidos")
+	t.near(far(x, z, gx, gz), 0, 0.01, "a rota da casa 2 até a casa 1 começa na frente da casa 2")
+	t.check(R.Route({ Lines = { Casa1_2 = book.Lines.Casa1_2 }, Plots = plots, People = book.People }, "casa:2:1:0") == nil, "a trilha de uma casa não serve para a volta")
+
+	-- a saída do canto: levanta, desvia dos móveis (Corner.Out) e desce do palco pela frente
+	for n, who in people do
+		local corner = R.Corner(who.Id)
+		t.check(corner == Config.RivalLook.People[n].Corner and corner == R.Corner(who.User), who.Id .. ": o canto dele")
+		local way = R.Route({ Lines = book.Lines, Plots = plots, People = { who } }, "loja:1:Padaria")
+		local cx, cz = p.X + p.Rx * C.Stage.At[1] + p.Bx * C.Stage.At[2], p.Z + p.Rz * C.Stage.At[1] + p.Bz * C.Stage.At[2]
+		local last, up = way.Points[#corner.Out + 1], 0
+		t.near(far(last[1], last[3], cx, cz), math.sqrt(corner.Out[#corner.Out][1] ^ 2 + corner.Out[#corner.Out][2] ^ 2), 0.01, who.Id .. ": sai do palco pela frente")
+		for s = 0, way.S[#corner.Out + 1], 0.25 do
+			local _, height = R.At(way, s)
+			up = math.max(up, math.abs(height - C.Stage.Up))
+		end
+		t.near(up, 0, 0.01, who.Id .. ": em cima do palco até a beirada")
+		t.near(way.Street, way.S[#corner.Out + 2], 0.001, who.Id .. ": a rua começa depois da saída")
+	end
+	t.eq(R.Corner("Ninguem"), nil, "quem não existe não tem canto")
 
 	-- rota que não existe: nil, nunca um erro
 	for _, bad in { "loja:9:Padaria", "loja:1:Cinema", "casa:1:1:0", "casa:1:7:0", "praia:1:2", "", "loja:1", 5, false } do

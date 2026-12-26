@@ -1628,15 +1628,15 @@ end
 -- a casa vaga em que mora um ladrão rival (Plots.Lodge): no palco, em vez da esteira, o canto dele, só de enfeite, com caixas invisíveis que seguram
 -- quem passa. Quem desenha o dono descansando ali é a tela de cada um (Rivals)
 local function buildRival(ctx: Ctx, id: string)
-	local who = RivalRules.Find(id)
-	if not who then
+	local corner = RivalRules.Corner(id)
+	if not corner then
 		return
 	end
 	local m = model(ctx.built, "Den")
 	local x, y, z, yaw = RivalRules.Stage()
 	local frame = ctx.base * CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0)
-	swapModel("Canto" .. id, frame, m, false)
-	solidBoxes(m, frame, who.Solid, 1)
+	swapModel(corner.Model, frame, m, false)
+	solidBoxes(m, frame, corner.Solid, 1)
 end
 
 -- O nível subiu: troca só o modelo da esteira que já está na base (a lona e o painel que colidem e a tela ficam, então quem corre

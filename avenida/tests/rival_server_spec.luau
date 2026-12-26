@@ -17,8 +17,8 @@ return function(t)
 		lines["Casa" .. i] = { { plots[i].X + bx * 45, 0.2, plots[i].Z + bz * 45 }, { 54, 0.2, 0 } }
 	end
 	for i = 1, 7 do
-		for j = i + 1, 7 do
-			lines["Casa" .. i .. "_" .. j] = { lines["Casa" .. i][1], lines["Casa" .. j][1] }
+		for j = 1, 7 do
+			lines["Casa" .. i .. "_" .. j] = if j ~= i then { lines["Casa" .. i][1], lines["Casa" .. j][1] } else nil
 		end
 	end
 	for _, id in t.require("ReplicatedStorage/Shared/ShopBook").Ids() do

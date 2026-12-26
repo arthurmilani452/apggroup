@@ -92,8 +92,8 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 		book.Lines["Casa" .. i] = { { at.X + bx * 45, 0.2, at.Z + bz * 45 }, { 54, 0.2, 0 } }
 	end
 	for i = 1, 7 do
-		for j = i + 1, 7 do
-			book.Lines["Casa" .. i .. "_" .. j] = { book.Lines["Casa" .. i][1], book.Lines["Casa" .. j][1] }
+		for j = 1, 7 do
+			book.Lines["Casa" .. i .. "_" .. j] = if j ~= i then { book.Lines["Casa" .. i][1], book.Lines["Casa" .. j][1] } else nil
 		end
 	end
 	for _, id in load("ShopBook").Ids() do

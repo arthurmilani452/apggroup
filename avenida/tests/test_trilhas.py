@@ -90,7 +90,7 @@ def _hits(solids, points, body=BODY):
 
 
 def test_every_path_is_there(lines):
-    homes = {f"Casa{k}" for k in range(1, PLOTS + 1)} | {f"Casa{j}_{k}" for j in range(1, PLOTS + 1) for k in range(j + 1, PLOTS + 1)}
+    homes = {f"Casa{k}" for k in range(1, PLOTS + 1)} | {f"Casa{j}_{k}" for j in range(1, PLOTS + 1) for k in range(1, PLOTS + 1) if k != j}
     shops = {f"Loja_{sid}" for sid in ("Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria", "Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria")}
     assert set(lines) == homes | shops
     assert len(trilhas.text(lines)) < 8000, "um texto pequeno: vai para a tela de todo mundo"

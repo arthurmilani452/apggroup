@@ -5715,8 +5715,7 @@ Config.RivalLook = {
 --   People  quem é quem. A ORDEM e os Ids não mudam: são os da arte (Config.RivalLook). User = o número deles no lugar do UserId (o dos jogadores é sempre positivo);
 --           Health = pancadas para cair (arma forte vale por duas: Heavy); Out = o passo de quem vai roubar (studs/s); Flee = quanto da velocidade da pessoa mais perto ele
 --           corre com o saco; Color = a cor dele nos cartões; Grab = o tempo no balcão; Bag = quanto o saco vale do que a loja paga; Smokes = nuvens por fuga; House e Fence = a casa dele;
---           Onde ele descansa, no palco da casa: o Corner da ficha dele, em Config.RivalLook
---           Solid = as caixas invisíveis do canto dele, no quadro do palco: { x0, x1, z0, z1, altura }
+--           Onde ele descansa, por onde sai e os móveis que seguram quem passa: o Corner da ficha dele, em Config.RivalLook
 --   Speed   os limites da fuga (studs/s), e Alone, a de quando não há ninguém a Watch studs; Trip = quantos segundos ele quer levar para ir (ou voltar sem saco), por
 --           mais longe que seja; Tiptoe = nos últimos tantos studs ele vai na ponta dos pés, na velocidade dele
 --   Stage   o palco de fora do muro (os números do builder/bases.py, STAGE; tests/test_trilhas.py confere): At e Up no quadro do terreno, Yaw em graus
@@ -5747,9 +5746,9 @@ Config.Rivals = {
 	Down = 3.6, Up = 0.8, Angry = 1.6, Laugh = 2.2, -- no chão, levantando, bravo e rindo de quem não o alcançou (s)
 	Smoke = { Time = 0.9, Jump = 46, Range = 13, Safe = 1.2 }, -- a nuvem: some, reaparece Jump studs à frente e ninguém acerta por Safe s
 	People = {
-		{ Id = "MaoLeve", User = -101, Color = { 46, 190, 112 }, Health = 2, Out = 20, Flee = 0.82, Grab = 4.4, Bag = 0.5, Smokes = 0, House = 2, Fence = 1, Solid = {} },
-		{ Id = "Fumaca", User = -102, Color = { 150, 84, 240 }, Health = 3, Out = 18, Flee = 0.76, Grab = 5, Bag = 0.5, Smokes = 1, House = 3, Fence = 2, Solid = {} },
-		{ Id = "Pantufa", User = -103, Color = { 255, 140, 40 }, Health = 4, Out = 16, Flee = 0.66, Grab = 5.8, Bag = 0.75, Smokes = 0, House = 2, Fence = 2, Solid = {} },
+		{ Id = "MaoLeve", User = -101, Color = { 46, 190, 112 }, Health = 2, Out = 20, Flee = 0.82, Grab = 4.4, Bag = 0.5, Smokes = 0, House = 2, Fence = 1 },
+		{ Id = "Fumaca", User = -102, Color = { 150, 84, 240 }, Health = 3, Out = 18, Flee = 0.76, Grab = 5, Bag = 0.5, Smokes = 1, House = 3, Fence = 2 },
+		{ Id = "Pantufa", User = -103, Color = { 255, 140, 40 }, Health = 4, Out = 16, Flee = 0.66, Grab = 5.8, Bag = 0.75, Smokes = 0, House = 2, Fence = 2 },
 	},
 	Speed = { Min = 16.5, Max = 54, Alone = 24, Watch = 95, Trip = 15, Tiptoe = 42 },
 	Stage = { At = { 17, 56 }, Up = 0.7, Yaw = 80.72, Radius = 10 },
@@ -5768,7 +5767,7 @@ Config.Rivals = {
 		Cloud = { Radius = 6.5, Seconds = 1.7, Colors = { { 118, 74, 190 }, { 168, 120, 236 }, { 214, 186, 255 } } },
 		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 180, Size = { 0.8, 2.8 }, Alpha = 0.45, Color = { 236, 226, 206 }, Glow = 0, Rise = 1, Drag = 4 },
 		Door = { Way = { Locks = { 0, 0.1 }, LockFor = 0.5, Door = { 0.05, 0.3 }, Open = 1 }, Seconds = 1.1 },
-		Heap = { -8.6, -0.7, 3.4, 20 },
+		Heap = { 12.6, -0.78, -3.4, 20 },
 		Peek = { From = -0.4, To = -5.4, Walk = 1.15, Stand = 0.5, Back = 0.75 },
 	},
 }

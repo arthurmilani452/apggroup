@@ -12,6 +12,7 @@
 	  RivalRules.Act(jeito, tem saco?, antes)   o que a tela mostra: o clipe do corpo e o que toca por cima dele (os do RivalClips; nil = ele não aparece)
 	  RivalRules.Plot(CFrame)                 o terreno para o livro, pelo CFrame das âncoras dele
 	  RivalRules.Find(id)                     quem é, pelo Id ou pelo User
+	  RivalRules.Corner(id)                   o canto dele (Corner, na ficha do corpo): o modelo, o lugar, os móveis que seguram e a saída
 	  RivalRules.Stage() / Spot(quem)         o palco dele e o lugar em que descansa, no quadro do terreno: x, y, z, giro
 	  RivalRules.At(rota, s)                  -> x, y, z, dx, dz (para onde a rota vai ali)
 	  RivalRules.Where(rota, s, v, dt)        o ponto depois de dt segundos a v studs/s (v negativo = voltando), sem passar das pontas
@@ -101,13 +102,23 @@ function RivalRules.Stage(): (number, number, number, number)
 	return S.At[1], S.Up, S.At[2], math.rad(90 + S.Yaw)
 end
 
--- o lugar em que ele descansa no canto dele (a ficha do corpo diz: RivalLook.Corner), no quadro do terreno
-function RivalRules.Spot(who: any): (number, number, number, number)
-	local corner = Config.RivalLook.People[table.find(C.People, who) or 1].Corner
-	local spot = corner.At
+-- a ficha do corpo de quem é (Config.RivalLook, na mesma ordem)
+local function lookOf(who: any): any
+	return Config.RivalLook.People[table.find(C.People, who) or 1]
+end
+
+-- um ponto do palco (x, z do quadro dele), no quadro do terreno
+local function onStage(px: number, pz: number): (number, number, number, number)
 	local x, y, z, yaw = RivalRules.Stage()
 	local cos, sin = math.cos(yaw), math.sin(yaw)
-	return x + cos * spot[1] + sin * spot[3], y + spot[2], z - sin * spot[1] + cos * spot[3], yaw + math.rad(corner.Yaw)
+	return x + cos * px + sin * pz, y, z - sin * px + cos * pz, yaw
+end
+
+-- o lugar em que ele descansa no canto dele (Corner.At, na ficha do corpo), no quadro do terreno
+function RivalRules.Spot(who: any): (number, number, number, number)
+	local corner = lookOf(who).Corner
+	local x, y, z, yaw = onStage(corner.At[1], corner.At[3])
+	return x, y + corner.At[2], z, yaw + math.rad(corner.Yaw)
 end
 
 -- quem é, pelo Id (ou pelo User, o número negativo dele)
@@ -120,17 +131,9 @@ function RivalRules.Find(id: any): any
 	return nil
 end
 
--- a trilha entre as duas casas, no sentido certo
-local function between(lines: { [string]: { Point } }, from: number, to: number): { Point }?
-	local line = lines["Casa" .. math.min(from, to) .. "_" .. math.max(from, to)]
-	if not line or from < to then
-		return line
-	end
-	local back = {}
-	for i = #line, 1, -1 do
-		table.insert(back, line[i])
-	end
-	return back
+function RivalRules.Corner(id: any): any
+	local who = RivalRules.Find(id)
+	return who and lookOf(who).Corner
 end
 
 function RivalRules.Route(book: Book, key: any): Route?
@@ -150,6 +153,10 @@ function RivalRules.Route(book: Book, key: any): Route?
 	end
 	local x, y, z = RivalRules.Spot(who)
 	add(world(plot, x, y, z))
+	for _, p in lookOf(who).Corner.Out do -- levanta e sai do palco pela frente, desviando dos móveis
+		x, y, z = onStage(p[1], p[2])
+		add(world(plot, x, y, z))
+	end
 	local street = #points + 1
 	local hop: { number }? = nil
 	if kind == "loja" then
@@ -164,7 +171,7 @@ function RivalRules.Route(book: Book, key: any): Route?
 		end
 	elseif kind == "casa" then
 		local to = tonumber(target) or 0
-		local line, theirs = between(book.Lines, index, to), book.Plots[to]
+		local line, theirs = book.Lines["Casa" .. index .. "_" .. to], book.Plots[to]
 		if not line or not theirs or to == index then
 			return nil
 		end
@@ -174,8 +181,7 @@ function RivalRules.Route(book: Book, key: any): Route?
 		add(world(theirs, 0, 0, W.From))
 		hop = { #points, #points + 1 }
 		add(world(theirs, 0, 0, W.To))
-		local look = Config.RivalLook.People[table.find(C.People, who) or 0]
-		add(world(theirs, 0, 0.2, W.Door + (if look then look.Gate else 2))) -- cada um fica à distância certa para forçar a porta
+		add(world(theirs, 0, 0.2, W.Door + lookOf(who).Gate)) -- cada um fica à distância certa para forçar a porta
 	else
 		return nil
 	end
