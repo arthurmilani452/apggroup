@@ -229,8 +229,12 @@ local function buildLooks(body: Instance, back: () -> ()): (Frame, (number, numb
 		table.insert(kinds, look.Kind)
 	end
 
-	-- pede ao servidor: o que já é da pessoa só veste; o que não é, compra
+	-- pede ao servidor: o que já é da pessoa só veste; o que não é, compra. Um pedido por vez (o segundo toque viraria um "não deu" à toa)
+	local asking = false
 	local function pick(kind: string, card: Frame)
+		if asking then
+			return
+		end
 		local looks = LookRules.Clean(latest.Looks)
 		local def = LookRules.Def(kind)
 		local why: string? = nil
@@ -242,9 +246,11 @@ local function buildLooks(body: Instance, back: () -> ()): (Frame, (number, numb
 			why = "LOOK_SHORT"
 		else
 			local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("HomeGuards", 10) :: any
+			asking = true
 			local called, ok, reason = pcall(function()
 				return remote:InvokeServer("Look", kind)
 			end)
+			asking = false
 			if not called or ok ~= true then
 				why = if called and type(reason) == "string" then reason else "BUY_ERROR"
 			end

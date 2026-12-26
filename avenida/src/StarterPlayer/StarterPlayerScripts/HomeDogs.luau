@@ -546,9 +546,11 @@ local function redress(dog: Dog, look: number, far: number): boolean
 end
 
 function HomeDogs.Stage(): boolean
+	local camera = Workspace.CurrentCamera
 	for body, dog in dogs do
 		if ownerOf(body) == player then
-			return calm(dog) and not dog.Show and not dog.Turn and SceneKit.Calm() and not SceneKit.Still()
+			local near = camera ~= nil and (dog.At - camera.CFrame.Position).Magnitude < S.Full -- de longe ele só troca (redress)
+			return near and calm(dog) and not dog.Show and not dog.Turn and SceneKit.Calm() and not SceneKit.Still()
 		end
 	end
 	return false

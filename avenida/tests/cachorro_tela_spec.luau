@@ -187,6 +187,13 @@ return function(t)
 	w.eye = w.frame * roblox.CFrame.new(0, 10, 400)
 	w.run(0.5)
 	t.check(next(w.HomeDogs.Dogs) == nil, "de longe, ele não existe")
+	-- a galeria também abre longe de casa: sem ver o cachorro não há o que filmar, e o painel não sai da frente à toa
+	w = new({ level = 1, me = "dono" })
+	w.run(0.5)
+	t.eq(w.HomeDogs.Stage(), true, "perto, dá para filmar")
+	w.eye = w.frame * roblox.CFrame.new(0, 10, Config.HomeGuards.Dog.Show.Full + 60)
+	w.run(0.2)
+	t.check(next(w.HomeDogs.Dogs) ~= nil and w.HomeDogs.Stage() == false, "da avenida ele ainda existe, mas não há cena")
 	------------------------------------------------ o visual raro: abocanha o biscoito, sobe girando e cai transformado
 	for look = #D.Levels + 1, #DogLook.Rigs do
 		local label = DogLook.Rigs[look].Kind

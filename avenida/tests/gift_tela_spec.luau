@@ -104,10 +104,14 @@ return function(t)
 	w.press(w.find("Gift3"))
 	w.run(0.3)
 	t.eq(#w.calls, 0, "o que não está pronto não pede nada")
-	w.answer = function() return true, { k = 1, items = What(1, 100) } end
+	w.answer = function() -- o servidor demora um pouco
+		table.insert(w.later, { w.now + 0.4, coroutine.running() })
+		coroutine.yield()
+		return true, { k = 1, items = What(1, 100) }
+	end
 	w.press(w.find("Gift1"))
 	w.press(w.find("Gift1"))
-	w.run(0.2)
+	w.run(0.6)
 	t.eq(#w.calls, 1, "dois toques, um pedido")
 	t.check(w.calls[1][1] == "Gifts" and w.calls[1][2] == 1, "o primeiro")
 	t.eq(#w.scenes, 1, "tentou chamar o pombo")

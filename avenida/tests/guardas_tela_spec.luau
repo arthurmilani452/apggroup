@@ -115,9 +115,17 @@ return function(t)
 	w.press(w.find("Pick1"))
 	w.run(0.2)
 	t.check(said(w, "Pick1") == "USAR" and w.toasts[#w.toasts].kind == "bad", "o servidor disse não: nada muda")
-	w.answer = function() return true end
+	-- com o servidor demorando, dois toques são um pedido só (o segundo viraria um "não deu" à toa)
+	w.answer = function()
+		table.insert(w.later, { w.now + 0.4, coroutine.running() })
+		coroutine.yield()
+		return true
+	end
+	local asked, said_ = #w.calls, #w.toasts
 	w.press(w.find("Pick1"))
-	w.run(0.2)
+	w.press(w.find("Pick1"))
+	w.run(1)
+	t.check(#w.calls == asked + 1 and #w.toasts == said_ and said(w, "Pick1") == "USANDO", `dois toques, um pedido ({#w.calls - asked}, {#w.toasts - said_})`)
 	w.press(w.find("Back", w.find("Looks")))
 	w.run(0.2)
 	t.check(w.find("Dog").Visible and not w.find("Looks").Visible and w.find("Dog").Picture.Image == AssetIds.fera_1, "de volta aos cartões, com a cara nova")
