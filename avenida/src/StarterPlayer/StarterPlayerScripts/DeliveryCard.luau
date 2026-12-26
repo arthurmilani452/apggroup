@@ -5,6 +5,7 @@
 	  DeliveryCard.Show(coluna, ordem, dados, escreverDinheiro) - dados = o "Delivered" do servidor { amount, drops, item?, rarity?, trophy? }
 	                                                              trophy = o item que foi para a estante (Game/Trophies): a tábua embaixo do cartão
 	                                                              revenge = a vingança paga (Game/Revenge): a tábua com o extra e o próximo carimbo
+	                                                              rival = o ladrão rival de quem o saco foi tomado (Game/Rivals)
 	  DeliveryCard.HoldForOrbit()                               - primeira entrega: o cartão espera a volta de câmera acabar
 	Uma entrega nova troca o cartão da anterior (nunca empilha). A espera pela câmera veio do lote do Codex, testada por ele no Studio.
 ]]
@@ -16,6 +17,7 @@ local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RevengeRules = require(Shared:WaitForChild("RevengeRules"))
+local RivalRules = require(Shared:WaitForChild("RivalRules"))
 local ShineRules = require(Shared:WaitForChild("ShineRules"))
 
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -224,20 +226,29 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 		Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 4, Parent = shout,
 	})
 
-	-- o item da vitrine numa etiqueta da cor da raridade (a do dourado e a do arco-íris têm a faixa de cores deles); o malote não tem linha de item
-	local item = type(data.item) == "string"
+	-- o item da vitrine numa etiqueta da cor da raridade (a do dourado e a do arco-íris têm a faixa de cores deles); o saco tomado de um ladrão rival diz de quem
+	-- era, na cor dele, com a cara dele; o malote não tem linha de item
+	local rival = RivalRules.Find(data.rival)
+	local item = type(data.item) == "string" or rival ~= nil
 	local left = D.BurstW - 44
 	if item then
-		local glow = Config.Loot.Glow[data.rarity] or { 255, 255, 255 }
-		local shine = ShineRules.Of(data.shine)
+		local glow = if rival then rival.Color else Config.Loot.Glow[data.rarity] or { 255, 255, 255 }
+		local shine = if rival then nil else ShineRules.Of(data.shine)
 		local color = if shine then C.White else Color3.fromRGB(glow[1], glow[2], glow[3])
 		local tag = UI.create("Frame", {
 			Name = "Tag", Position = UDim2.fromOffset(left + 14, 16), Size = UDim2.fromOffset(D.W - left - 14 - D.Pad, 40), Rotation = 1.2, BackgroundColor3 = color, Skin = if shine then false else { Button = true }, ZIndex = 2, Parent = card,
 		}, { UI.corner(12), UI.border(C.Ink, 3) })
 		local dark = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 < 0.6
-		text(tag, "Item", UDim2.fromOffset(12, 4), UDim2.new(1, -24, 1, -13), { Text = ShineRules.Name(Locale.T, data.item, shine), TextColor3 = if dark then C.White else C.Ink, ZIndex = 3 })
+		text(tag, "Item", UDim2.fromOffset(12, 4), UDim2.new(1, -24, 1, -13), { Text = if rival then Locale.T("RIVAL_CARD", { rival = Locale.T("RIVAL_" .. rival.Id) }) else ShineRules.Name(Locale.T, data.item, shine), TextColor3 = if dark then C.White else C.Ink, ZIndex = 3 })
 		if shine then
 			ShineFX.Band(tag, shine)
+		end
+		local face = rival and AssetIds["rival_" .. table.find(Config.Rivals.People, rival) :: number]
+		if face then
+			UI.create("ImageLabel", {
+				Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 4), Size = UDim2.fromOffset(D.Face, D.Face), Rotation = 8, BackgroundTransparency = 1, Image = face,
+				ScaleType = Enum.ScaleType.Fit, ZIndex = 4, Parent = tag,
+			})
 		end
 	end
 	local value = UI.label({

@@ -5,6 +5,8 @@
 	  Analytics.OnRegisterStarted(player, shopId) - primeiro assalto começado: segundos desde que o personagem nasceu
 	                                              pela primeira vez (sem o tempo de carregar e da tela de título)
 	  Analytics.OnPlayerRemoving(player)          - sessao_fim
+	O funil do começo (Shared/FunnelRules): a cada Check s, o próximo passo de quem é novo vai para o painel do Roblox, uma vez só (Stats.Funnel guarda o último).
+	  Analytics.Follow(player)                    - uma volta do funil desta pessoa (o laço do Init chama; a conferência ao vivo também)
 	Sem nomes nem UserIds nos campos: só loja, zona, resultado e passo do tutorial.
 ]]
 
@@ -14,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local FunnelRules = require(ReplicatedStorage.Shared.FunnelRules)
 local Registry = require(script.Parent.Registry)
 
 local Analytics = {}
@@ -93,6 +96,29 @@ function Analytics.OnRegisterStarted(player: Player, shopId: string)
 	Analytics.LogFirst(player, "FirstHeistLogged", A.FirstHeist, seconds, { shop = shopId })
 end
 
+-- o próximo passo do funil. Quem já jogava antes do funil não conta: o painel só quer saber de gente nova
+function Analytics.Follow(player: Player)
+	local profile = Registry.Data and Registry.Data.Get(player)
+	local data = profile and profile.Data
+	if not data or type(data.Stats) ~= "table" then
+		return
+	end
+	local seconds = Registry.Data.PlayTimeNow(player)
+	if FunnelRules.New(data, seconds) then
+		data.Stats.Funnel = 0
+	end
+	local last = tonumber(data.Stats.Funnel)
+	if not last then
+		return
+	end
+	for step = last + 1, FunnelRules.Reach(last, FunnelRules.Facts(data, seconds, spawnedAt[player] ~= nil)) do
+		data.Stats.Funnel = step -- grava antes de enviar: nunca duas vezes
+		if not RunService:IsStudio() or A.LogInStudio then
+			AnalyticsService:LogOnboardingFunnelStepEvent(player, step, A.Funnel.Steps[step].Name)
+		end
+	end
+end
+
 function Analytics.OnPlayerRemoving(player: Player)
 	local joined = joinedAt[player]
 	joinedAt[player] = nil
@@ -125,6 +151,17 @@ function Analytics.Init()
 	for _, player in Players:GetPlayers() do
 		track(player)
 	end
+	task.spawn(function()
+		while true do
+			task.wait(A.Funnel.Check)
+			for player in joinedAt do
+				local ok, err = pcall(Analytics.Follow, player)
+				if not ok then
+					warn("[Analytics] funil:", err)
+				end
+			end
+		end
+	end)
 end
 
 return Analytics

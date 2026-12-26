@@ -233,7 +233,7 @@ function Rivals.Make(deps: Deps)
 		for _, person in people do
 			if math.sqrt((person.X - x) ^ 2 + (person.Z - z) ^ 2) <= C.Hear and clock >= (told[person.Id] or -math.huge) then
 				told[person.Id] = clock + C.Tell
-				deps.Tell(person.Id, "ROB", a.Who, shop)
+				deps.Tell(person.Id, "RIVAL_ROB", a.Who, shop)
 			end
 		end
 		flee(a, people)
@@ -249,11 +249,11 @@ function Rivals.Make(deps: Deps)
 			return
 		end
 		if a.Met or house.Inside then
-			deps.Tell(goal, "SCARED", a.Who)
+			deps.Tell(goal, "RIVAL_SCARED", a.Who)
 			leave(a, "scare")
 			return
 		elseif Rules.Catches(R.Guard, house.Guard, deps.Random()) then
-			deps.Tell(goal, "GUARD", a.Who)
+			deps.Tell(goal, "RIVAL_GUARD", a.Who)
 			local hop = a.Route.Hop :: { number }
 			go(a, "thrown", -(a.Route.Length - hop[2]) / R.Thrown, R.Thrown) -- voa da porta até o meio do quintal
 			return
@@ -265,7 +265,7 @@ function Rivals.Make(deps: Deps)
 			return
 		end
 		a.Bag = { Kind = "invasion", Amount = got, VictimId = goal, Rival = a.Who.Id, BackModel = "Saco" .. a.Who.Id }
-		deps.Tell(goal, "STOLE", a.Who, got)
+		deps.Tell(goal, "RIVAL_STOLE", a.Who, got)
 		flee(a, people)
 	end
 
@@ -275,7 +275,7 @@ function Rivals.Make(deps: Deps)
 		if m then
 			a.Bag = nil
 			if m.VictimId ~= nil then
-				deps.Tell(m.VictimId, "LOST", a.Who, m.Amount)
+				deps.Tell(m.VictimId, "RIVAL_LOST", a.Who, m.Amount)
 			end
 			a.Pile = math.min(a.Pile + 1, C.Pile)
 			a.S, a.T, a.V = 0, clock, 0
@@ -505,7 +505,7 @@ function Rivals.Make(deps: Deps)
 			local had = a.Bag ~= nil
 			fall(a)
 			if had and by ~= nil then
-				deps.Tell(by, "FELL", a.Who)
+				deps.Tell(by, "RIVAL_FELL", a.Who)
 			end
 		else
 			quiet(a)
@@ -545,7 +545,7 @@ function Rivals.Make(deps: Deps)
 		for _, a in actors do
 			if a.Who.User == user and a.Prey and (a.Kind == "jog" or a.Kind == "sneak" or a.Kind == "pry") then
 				quiet(a)
-				deps.Tell(a.Goal, "DOG", a.Who)
+				deps.Tell(a.Goal, "RIVAL_DOG", a.Who)
 				go(a, "bitten", -a.Who.Out * R.Drag, R.Bite)
 				draw(a)
 				return true
@@ -767,21 +767,21 @@ local function back(id: any, amount: number)
 	end
 end
 
-local GOOD = { FELL = true, SCARED = true, DOG = true, GUARD = true }
+local GOOD = { RIVAL_FELL = true, RIVAL_SCARED = true, RIVAL_DOG = true, RIVAL_GUARD = true }
 
 local function tell(id: any, what: string, who: any, value: any?)
 	local player = playerOf(id)
 	if not player or player == leaving then
 		return
 	end
-	if what == "DOG" or what == "GUARD" then
+	if what == "RIVAL_DOG" or what == "RIVAL_GUARD" then
 		Registry.HomeGuards.Caught(player) -- mais um ladrão posto para correr
-		Registry.Analytics.Log(player, C.EventRaid, 0, { fim = string.lower(what) })
-	elseif what == "SCARED" then
+		Registry.Analytics.Log(player, C.EventRaid, 0, { fim = if what == "RIVAL_DOG" then "cachorro" else "seguranca" })
+	elseif what == "RIVAL_SCARED" then
 		Registry.Analytics.Log(player, C.EventRaid, 0, { fim = "susto" })
 	end
-	Registry.Remotes.NotifyPlayer(player, "RIVAL_" .. what, {
-		rival = who.Id, shop = if what == "ROB" then value else nil, amount = if type(value) == "number" then math.floor(value) else nil,
+	Registry.Remotes.NotifyPlayer(player, what, {
+		rival = who.Id, shop = if what == "RIVAL_ROB" then value else nil, amount = if type(value) == "number" then math.floor(value) else nil,
 	}, if GOOD[what] then "good" else "bad")
 end
 

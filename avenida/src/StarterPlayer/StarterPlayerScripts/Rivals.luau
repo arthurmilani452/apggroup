@@ -304,6 +304,12 @@ local function door(key: string)
 	end
 end
 
+-- a risada de cada um: a ordem das pessoas
+local function laugh(view: View): string
+	local n = table.find(C.People, view.Who) or 1
+	return "RivalRi" .. n
+end
+
 -- o que acontece na hora em que ele muda de jeito. fresh = mudou agora, e não antes de ele aparecer nesta tela
 local function changed(view: View, leg: Rules.Leg, was: Rules.Leg?, fresh: boolean)
 	local kind, before = leg.Kind, if was then was.Kind else ""
@@ -321,7 +327,7 @@ local function changed(view: View, leg: Rules.Leg, was: Rules.Leg?, fresh: boole
 		table.insert(view.Cues, { after, fn })
 	end
 	if kind == "haul" and before == "grab" then
-		FX.Sound("RivalRi" .. table.find(C.People, view.Who) :: number, at, 0.7, 1.06)
+		FX.Sound(laugh(view), at, 0.7, 1.06)
 	elseif kind == "haul" and before == "smoke" then
 		cloud(view, 0.6)
 	elseif kind == "smoke" then
@@ -341,7 +347,7 @@ local function changed(view: View, leg: Rules.Leg, was: Rules.Leg?, fresh: boole
 	elseif kind == "angry" then
 		Mood.Pop("Bravo", head(view), 1.3)
 	elseif kind == "won" then
-		FX.Sound("RivalRi" .. table.find(C.People, view.Who) :: number, at, 0.9)
+		FX.Sound(laugh(view), at, 0.9)
 	elseif kind == "inside" then
 		door(leg.Key)
 	elseif before == "inside" then -- saiu da casa: com o saco, assustado ou voando

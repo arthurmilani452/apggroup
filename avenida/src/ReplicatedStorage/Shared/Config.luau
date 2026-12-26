@@ -1485,7 +1485,7 @@ Config.UI = {
 	},
 	-- cartão da entrega: o número conta (Count), os prêmios pulam um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
 	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar
-	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
+	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Face = 66, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: em cima ficam só os botões e um recado por vez;
@@ -4094,6 +4094,16 @@ Config.Analytics = {
 	PlazaGift = "praca_presente", -- Praça do mês: pegou o presente do dia (valor: quantos dias diferentes neste tema; campo: theme)
 	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
 	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
+	-- o funil do começo (Shared/FunnelRules, Game/Analytics): os passos de quem nunca jogou, na ordem, um por vez, para o painel Funil do Roblox. A ORDEM não muda depois de
+	-- publicada (o save guarda o número do último). Stay = segundos jogados do último passo; Fresh = com menos tempo de jogo que isto, e sem nada feito, é gente nova (s)
+	Funnel = {
+		Check = 2, Stay = 600, Fresh = 90,
+		Steps = {
+			{ Id = "Entrou", Name = "1 Entrou no jogo" }, { Id = "Jogou", Name = "2 Saiu da abertura" }, { Id = "Chegou", Name = "3 Chegou na Pastelaria" },
+			{ Id = "Roubou", Name = "4 Roubou o caixa" }, { Id = "Entregou", Name = "5 Levou para casa" }, { Id = "Melhorou", Name = "6 Melhorou a maquina" },
+			{ Id = "Aprendeu", Name = "7 Terminou a licao" }, { Id = "Outra", Name = "8 Roubou outra loja" }, { Id = "Ficou", Name = "9 Jogou 10 minutos" },
+		},
+	},
 }
 
 -- Ranking dos mais ricos (Game/Ranking, as contas no Shared/RankingRules, os painéis em StarterPlayerScripts/RankingBoards).
@@ -5653,14 +5663,15 @@ Config.RivalLook = {
 --   Count   quantos, por pessoas no servidor (passou da lista: nenhum). Só com alguém que já terminou a lição
 --   People  quem é quem. A ORDEM e os Ids não mudam: são os da arte (Config.RivalLook). User = o número deles no lugar do UserId (o dos jogadores é sempre positivo);
 --           Health = pancadas para cair (arma forte vale por duas: Heavy); Out = o passo de quem vai roubar (studs/s); Flee = quanto da velocidade da pessoa mais perto ele
---           corre com o saco; Grab = o tempo no balcão; Bag = quanto o saco vale do que a loja paga; Smokes = nuvens por fuga; House e Fence = a casa dele;
+--           corre com o saco; Color = a cor dele nos cartões; Grab = o tempo no balcão; Bag = quanto o saco vale do que a loja paga; Smokes = nuvens por fuga; House e Fence = a casa dele;
 --           Spot = onde ele descansa, no quadro do palco: { x, y, z, para onde olha em graus } (a frente do palco, a praça, é -Z)
 --           Solid = as caixas invisíveis do canto dele, no quadro do palco: { x0, x1, z0, z1, altura }
 --   Speed   os limites da fuga (studs/s), e Alone, a de quando não há ninguém a Watch studs; Trip = quantos segundos ele quer levar para ir (ou voltar sem saco), por
 --           mais longe que seja; Tiptoe = nos últimos tantos studs ele vai na ponta dos pés, na velocidade dele
 --   Stage   o palco de fora do muro (os números do builder/bases.py, STAGE; tests/test_trilhas.py confere): At e Up no quadro do terreno, Yaw em graus
 --   Way     no quadro do terreno, a linha do meio: Front = na frente do portão, From e To = de onde ele salta e onde cai por cima do portão, High = a altura do salto
---           por cercado (sem cerca, 1, 2, 3; passa de Config.Fence.Height), Door = a face da porta da casa (ele para a Gate studs dela: Config.RivalLook); Sway = o vaivém de quem corre na avenida (studs, a cada Wave studs)
+--           por cercado (sem cerca, 1, 2, 3; passa de Config.Fence.Height), Door = a face da porta da casa (ele para a Gate studs dela: Config.RivalLook); Sway = o vaivém
+--           de quem corre na avenida (studs, a cada Wave studs)
 --   Near    escolhe uma loja a até tanto da pessoa (studs, na avenida); Indoors = nos últimos tantos studs da rota ele abre a porta que estiver a Push studs; Pile = quantos
 --           sacos cabem no monte do quintal dele
 --   Raid    a tentativa de roubar uma casa: After = minutos de jogo antes da primeira, Every = o intervalo (min), Vault e Income = o que leva: a menor parte entre isto do
@@ -5685,16 +5696,15 @@ Config.Rivals = {
 	Down = 3.6, Up = 0.8, Angry = 1.6, Laugh = 2.2, -- no chão, levantando, bravo e rindo de quem não o alcançou (s)
 	Smoke = { Time = 0.9, Jump = 46, Range = 13, Safe = 1.2 }, -- a nuvem: some, reaparece Jump studs à frente e ninguém acerta por Safe s
 	People = {
-		{ Id = "MaoLeve", User = -101, Health = 2, Out = 20, Flee = 0.82, Grab = 4.4, Bag = 0.5, Smokes = 0, House = 2, Fence = 1, Spot = { 0, 0, -1.5, 0 }, Solid = {} },
-		{ Id = "Fumaca", User = -102, Health = 3, Out = 18, Flee = 0.76, Grab = 5, Bag = 0.5, Smokes = 1, House = 3, Fence = 2, Spot = { 0, 0, -1.5, 0 }, Solid = {} },
-		{ Id = "Pantufa", User = -103, Health = 4, Out = 16, Flee = 0.66, Grab = 5.8, Bag = 0.75, Smokes = 0, House = 2, Fence = 2, Spot = { 0, 0, -1.5, 0 }, Solid = {} },
+		{ Id = "MaoLeve", User = -101, Color = { 46, 190, 112 }, Health = 2, Out = 20, Flee = 0.82, Grab = 4.4, Bag = 0.5, Smokes = 0, House = 2, Fence = 1, Spot = { 0, 0, -1.5, 0 }, Solid = {} },
+		{ Id = "Fumaca", User = -102, Color = { 150, 84, 240 }, Health = 3, Out = 18, Flee = 0.76, Grab = 5, Bag = 0.5, Smokes = 1, House = 3, Fence = 2, Spot = { 0, 0, -1.5, 0 }, Solid = {} },
+		{ Id = "Pantufa", User = -103, Color = { 255, 140, 40 }, Health = 4, Out = 16, Flee = 0.66, Grab = 5.8, Bag = 0.75, Smokes = 0, House = 2, Fence = 2, Spot = { 0, 0, -1.5, 0 }, Solid = {} },
 	},
 	Speed = { Min = 16.5, Max = 54, Alone = 24, Watch = 95, Trip = 15, Tiptoe = 42 },
 	Stage = { At = { 17, 56 }, Up = 0.7, Yaw = 80.72, Radius = 10 },
 	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = -2, Sway = 0.8, Wave = 21 },
 	Near = 330, Indoors = 80, Push = 14, Pile = 3,
 	Hit = { 3, 5.4, 3 }, -- a caixa invisível em que se bate (studs)
-	Bag = { Life = 25 }, -- o saco que ele largou fica no chão (s)
 	Raid = {
 		On = true, After = 8, Every = { 9, 13 }, Vault = 0.05, Income = 60, Least = 25, Pry = { 4, 0.08, 14 }, In = 3.4, Extra = 0.2,
 		Dog = { 0.6, 0.08 }, Guard = { 0.5, 0.1 }, Bite = 1.7, Drag = 0.3, Thrown = 1.25,
