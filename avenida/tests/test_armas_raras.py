@@ -2,11 +2,15 @@
 triângulos; os rótulos do estilingue; uma silhueta bem diferente da outra; nada de verso aparecendo; as figurinhas e os sons."""
 import importlib
 import itertools
+import json
 import math
 import os
 import re
+import shutil
+import subprocess
 import sys
 
+import numpy as np
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -221,6 +225,81 @@ def test_builder_knows_size_and_place_of_every_look():
     for name, _, length, center in looks:
         row = rows()[name]
         assert abs(float(length) - row["longest"]) < 1e-3 and near([float(v) for v in center.split(",")], row["center"], 1e-3), name
+
+
+# a cena (Shared/RareActs) com os vértices de verdade: o tests/rare_acts_spec.luau confere as contas sozinhas -------------------------
+
+FPS = 20
+
+
+@pytest.fixture(scope="module")
+def cena(tmp_path_factory):
+    """Todas as linhas da cena, das oito, dos dois lados: { (n, lado): (o resumo dela, [(segundo, linha)]) }."""
+    folder = tmp_path_factory.mktemp("raras")
+    tempo = {"Raro": 3.6, "Epico": 4.4, "Lendario": 5.4}
+    asks = [dict(n=n, t=i / FPS, lado=lado) for n, (_, kind) in enumerate(RARAS.values(), 1) for lado in (1, -1) for i in range(int(tempo[kind] * FPS))]
+    with open(folder / "in.json", "w", encoding="utf-8") as f:
+        json.dump(asks, f)
+    lune = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
+    subprocess.run([lune, "run", "avenida/tools/preview/raras", str(folder / "in.json"), str(folder / "out.json")], cwd=os.path.dirname(os.path.dirname(HERE)), check=True, timeout=180)
+    with open(folder / "out.json", encoding="utf-8") as f:
+        got = json.load(f)
+    out = {}
+    for ask, row in zip(asks, got["rows"]):
+        out.setdefault((ask["n"], ask["lado"]), (got["kinds"][ask["n"] - 1], []))[1].append((ask["t"], row))
+    return out
+
+
+def _turned(at, pts):
+    return pts @ np.array([at[3:6], at[6:9], at[9:12]]).T + np.array(at[:3])
+
+
+def _placed(name, arm, cache={}):
+    """Os vértices da arma na cena, com as peças que se mexem no lugar delas."""
+    if name not in cache:
+        m = feito(name)
+        cache[name] = {label: np.array([tuple(p) for p in points(m, label)]) for label in {g["label"] for g in m.groups.values()}}
+    out = []
+    for label, pts in cache[name].items():
+        move = arm["moves"].get(label) if isinstance(arm["moves"], dict) else None
+        if move is not False:
+            out.append(_turned(arm["at"], arm["scale"] * (_turned(move, pts) if move else pts)))
+    return np.concatenate(out)
+
+
+def _framed(cam, pts):
+    """Onde cada ponto cai no quadro (de -1 a 1, em pé e deitado, 16:9) e a que distância do olho."""
+    eye, aim = np.array(cam[:3]), np.array(cam[3:6])
+    z = (aim - eye) / np.linalg.norm(aim - eye)
+    x = np.cross(z, (0, 1, 0))
+    x /= np.linalg.norm(x)
+    d = pts - eye
+    deep, tall = d @ z, math.tan(math.radians(cam[6] / 2))
+    return d @ x / (deep * tall * 16 / 9), d @ np.cross(x, z) / (deep * tall), deep
+
+
+@pytest.mark.parametrize("n", range(1, 9))
+def test_scene_with_the_real_model(cena, n):
+    """Nenhum vértice da arma entra no chão, na câmera ou na cabeça de quem ganhou; e na graça e no fim ela aparece inteira."""
+    name = list(RARAS)[n - 1]
+    for lado in (1, -1):
+        info, rows_ = cena[(n, lado)]
+        b = info["beats"]
+        assert info["id"] == name and info["kind"] == RARAS[name][1]
+        for t, row in rows_:
+            arm, cam, onde = row.get("arm"), row["cam"], (name, lado, t)
+            if not arm:
+                assert t < b["Rise"], onde
+                continue
+            pts = _placed(name, arm)
+            assert pts[:, 1].min() >= 0.0, (onde, "entrou no chão", pts[:, 1].min())
+            assert np.linalg.norm(pts - np.array(cam[:3]), axis=1).min() >= 1.0, (onde, "em cima da câmera")
+            head = np.array(row["body"]["Head"])
+            assert np.linalg.norm(pts - _turned([0, 3.1, -6, -1, 0, 0, 0, 1, 0, 0, 0, -1], head[None, :3])[0], axis=1).min() >= 0.62, (onde, "dentro da cabeça")
+            hit = n == 4 and b["Hit2"] - 0.12 < t < b["Hit2"] + 0.3  # a cabeçada enche a tela mesmo
+            if (b["Act"] + 0.25 <= t <= b["Fly"] and not hit) or t >= b["Catch"] + 0.1:
+                x, y, deep = _framed(cam, pts)
+                assert deep.min() > 0 and max(abs(x).max(), abs(y).max()) <= 1.0, (onde, "cortada no quadro", abs(x).max(), y.min(), y.max())
 
 
 # as figurinhas ----------------------------------------------------------------------------------------------------------------------

@@ -42,25 +42,32 @@ local function vec(v: any): { number }
 	return { v.X, v.Y, v.Z }
 end
 
+local plays: { [number]: { any } } = {} -- quando começa cada pose, de cada arma: { nome, segundo }
+local function playsOf(n: number): { any }
+	if not plays[n] then
+		local list, last = {}, nil :: string?
+		for i = 0, math.floor(RareActs.Length(n) * 60) do
+			local name = RareActs.At(n, i / 60).Person
+			if name ~= last then
+				last = name
+				if name then
+					table.insert(list, { name, i / 60 })
+				end
+			end
+		end
+		plays[n] = list
+	end
+	return plays[n]
+end
+
 -- o corpo no segundo t: cada pose entra e sai aos poucos por cima da anterior, como no BodyAnim; quando começou cada uma vem da própria RareActs
 local function body(n: number, t: number): { [string]: any }
 	local joints: { [string]: any } = {}
 	for joint, v in { RightShoulder = { 4, 0, 4 }, LeftShoulder = { 4, 0, -4 }, RightElbow = { 14, 0, 0 }, LeftElbow = { 14, 0, 0 } } do
 		joints[joint] = CFrame.Angles(math.rad(v[1]), 0, math.rad(v[3]))
 	end
-	local last: string?, at = nil, 0
-	for i = 0, math.floor(t * 60) + 1 do
-		local now = math.min(t, i / 60)
-		local name = RareActs.At(n, now).Person
-		if name ~= last then
-			last, at = name, now
-			if name then
-				table.insert(joints, { name, at })
-			end
-		end
-	end
-	for _, play in joints :: any do
-		if type(play) == "table" then
+	for _, play in playsOf(n) do
+		if t >= play[2] then
 			local clip = BodyClips.Get(play[1])
 			local where, weight, done = BodyClips.Cursor(clip, t - play[2], if play[1] == "RareCatch" then 9 else nil)
 			if not done and weight > 0 then
