@@ -3272,7 +3272,8 @@ def test_pedestrians_wired():
     # servidor novo não fica sem pedestres), com Ready no fim; a tela espera o resto lendo o Count a cada volta (o servidor
     # baixa para os que montou) ou o Ready
     bodies = open(os.path.join(src, "ServerScriptService", "Game", "PedestrianBodies.luau"), encoding="utf-8").read()
-    loop = bodies[bodies.index("for k = 1, Config.Pedestrians.Outfits do"):bodies.index('folder:SetAttribute("Ready", true)')]
+    assert 'publish("PedestrianBodies", LOOK, Config.Pedestrians.Outfits, deadline)' in bodies  # (a mesma conta monta os ladrões rivais, depois do povo)
+    loop = bodies[bodies.index("for k = 1, want do"):bodies.index('folder:SetAttribute("Ready", true)')]
     assert "folder.Parent = ReplicatedStorage" in loop and loop.index("count += 1") < loop.index("folder.Parent = ReplicatedStorage")
     assert 'folder:SetAttribute("Count", count)' in bodies
     peds = open(os.path.join(src, "StarterPlayer", "StarterPlayerScripts", "Pedestrians.luau"), encoding="utf-8").read()

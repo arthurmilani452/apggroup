@@ -2999,7 +2999,7 @@ return {
 		RIVAL_BACK = "You got it all back, plus ${amount}!",
 		RIVAL_LOST = "{rival} got away with ${amount} from your vault!",
 		RIVAL_CARD = "TAKEN FROM {rival}!",
-		ARM_Pastel = "Puffy Pastel",
+		ARM_Pastel = "Puffy Pastry",
 		ARM_Picole = "Giant Popsicle",
 		ARM_Brasa = "Ember Flip-Flop",
 		ARM_Cabra = "Wild Goat",
