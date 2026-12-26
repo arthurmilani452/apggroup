@@ -117,6 +117,41 @@ return function(t)
 		t.check(kit.Pause >= 0.05 and kit.Pause <= 0.08, id .. ": a paradinha é de 0,05 a 0,08 s")
 	end
 
+	-- o visual raro na mão (Config.RareArms): o jeito é o da arma de sempre, fora o que o WeaponKits.Looks diz
+	local boxes = {}
+	for _, row in serde.decode("json", t.readFile("avenida/art/blender/out/models.json")) :: any do
+		boxes[row.name] = row
+	end
+	-- o ponto mais baixo da caixa do modelo, correndo (studs acima do chão)
+	local function lowest(kit: any, box: any): number
+		local low = math.huge
+		for i = 0, 12 do
+			local _, tool = pose(kit.Run, W.Moves[kit.Run].Length * i / 12)
+			for n = 0, 7 do
+				local corner = Vector3.new(
+					if n % 2 == 0 then box.min[1] else box.max[1],
+					if n % 4 < 2 then box.min[2] else box.max[2],
+					if n < 4 then box.min[3] else box.max[3]
+				)
+				low = math.min(low, (tool * corner).Y - FLOOR)
+			end
+		end
+		return low
+	end
+	for _, look in Config.RareArms.List do
+		local base, kit = W.Kits[look.Weapon], W.Kit(look.Weapon, look.Id)
+		t.check(kit == W.Kit(look.Weapon, look.Id), look.Id .. ": a ficha é feita uma vez só")
+		for _, field in { "Draw", "Hold", "Hurt", "KO", "Strikes", "Tip", "Slip", "Air", "Trail", "Pause" } do
+			t.check(kit[field] == base[field], look.Id .. ": o " .. field .. " é o da arma de sempre")
+		end
+		t.check(W.Moves[kit.Run] ~= nil, look.Id .. ": o gesto de correr existe")
+		local low = lowest(kit, boxes[look.Model])
+		t.check(low > 0.1, string.format("%s: correndo, a arma fica %.2f acima do chão", look.Id, low))
+	end
+	t.check(W.Kits.TacoAluminio.Run == "TacoAluminioRun" and W.Kits.TacoAluminio.Drag == true, "o taco de alumínio continua arrastado")
+	t.check(W.Kit("TacoAluminio", "Porco").Drag == false and W.Kit("TacoAluminio", nil) == W.Kits.TacoAluminio, "o Porco-Cofre vai no alto, sem a faísca")
+	t.check(W.Kit("Nada", "Porco") == nil and W.Kit(nil, nil) == nil and W.Kit("Pistola", "Nada") == W.Kits.Pistola, "arma ou visual que não existe")
+
 	-- dois gestos são diferentes se as mãos ou a arma passam longe uma da outra em algum instante
 	local function far(a: string, b: string): number
 		local most = 0

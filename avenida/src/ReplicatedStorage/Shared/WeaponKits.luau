@@ -1,5 +1,5 @@
 --[[
-	WeaponKits (ModuleScript em ReplicatedStorage.Shared): o jeito de cada arma ligada. Aqui ficam, em quadros, os laços: segurar parado (Hold) e andando
+	WeaponKits (ModuleScript em ReplicatedStorage.Shared): o jeito de cada arma ligada (e, em Looks, o que muda nele com um visual raro). Aqui ficam, em quadros, os laços: segurar parado (Hold) e andando
 	(Run) e a guarda depois do golpe (Guard, After). Sacar (Draw), bater (os golpes A, B e o C, que é o terceiro seguido), o tranco de quem leva (Hurt) e o
 	nocaute (KO) são animados no Blender (avenida/art/blender/Golpes.py) e chegam pelo WeaponClips. Só dados; a conta é do WeaponMoves (o que cada coisa
 	do quadro quer dizer está no alto dele). Dano, alcance e intervalo ficam no Config.Weapons.
@@ -292,4 +292,12 @@ local Kits: { [string]: any } = {
 		Pause = 0.05 },
 }
 
-return { Kits = Kits, Moves = Moves }
+-- com um visual raro na mão (Config.RareArms), o que muda no jeito dela; o resto é o da arma de sempre
+local Looks: { [string]: { [string]: any } } = {
+	Galaxia = { Band = { 108, 245, 255 } }, -- a borracha é de luz
+	-- os cabeçudos: arrastados como o taco, iriam por dentro do chão. Correndo, vão rente à perna, como o pé de cabra, sem a faísca
+	Cuco = { Run = "PeDeCabraRun", Drag = false },
+	Porco = { Run = "PeDeCabraRun", Drag = false },
+}
+
+return { Kits = Kits, Moves = Moves, Looks = Looks }

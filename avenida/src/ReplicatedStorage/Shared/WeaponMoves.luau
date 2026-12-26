@@ -20,6 +20,7 @@
 	junta já tem o seu giro, com poucos quadros. As respostas daqui são as mesmas para os dois.
 
 	  • WeaponMoves.Kits[arma]       { Draw, Hold, Run, Strikes, Guard?, Hurt, KO } (nomes de movimentos) e as medidas da arma
+	  • WeaponMoves.Kit(arma, visual?)   o mesmo, já com o que o visual raro muda (WeaponKits.Looks); nil = arma que não tem jeito próprio
 	  • WeaponMoves.Clips            [nome] = clipe do BodyClips (as juntas de cima); o WeaponFX dá todos ao BodyClips.Add
 	  • WeaponMoves.Legs[nome]       o nome do clipe das pernas, se o movimento tem (o nocaute é um clipe só, com o corpo inteiro)
 	  • WeaponMoves.Behind[nome]     o nome do mesmo tranco para quem levou pelas costas
@@ -64,6 +65,24 @@ for name, move in WeaponClips :: any do
 end
 WeaponMoves.Moves = Moves
 WeaponMoves.Kits = WeaponKits.Kits
+
+local dressed: { [string]: { [string]: any } } = {}
+function WeaponMoves.Kit(weapon: any, look: any): { [string]: any }?
+	local kit = if type(weapon) == "string" then WeaponKits.Kits[weapon] else nil
+	local changes = if kit and type(look) == "string" then WeaponKits.Looks[look] else nil
+	if not kit or not changes then
+		return kit
+	end
+	local key = weapon .. "/" .. look
+	if not dressed[key] then
+		local mine = table.clone(kit)
+		for name, value in changes do
+			mine[name] = value
+		end
+		dressed[key] = mine
+	end
+	return dressed[key]
+end
 
 ---------------------------------------------------------------------
 -- O boneco padrão (as medidas do R15 do Roblox) e a conta

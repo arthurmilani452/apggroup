@@ -346,7 +346,7 @@ end
 -- O que sai da mão: o chinelo que vai e volta, a pedrinha e o raio. Cada um devolve em quantos segundos chega
 ---------------------------------------------------------------------
 
-local spare: { [string]: { any } } = { Slipper = {}, Pebble = {}, Ray = {} }
+local spare: { [string]: { any } } = { Pebble = {}, Ray = {} } -- e os chinelos que voam, uma lista para cada visual ("Slipper", "SlipperPastel"...)
 
 -- uma cópia do chinelo da mão, solta e ancorada
 local function anchor(name: string): Part
@@ -389,11 +389,14 @@ end
 local function throwSlipper(rig: Rig, from: Vector3, to: Vector3): number
 	local cfg = Config.FX.Throw
 	local time = math.max(cfg.MinTime, (to - from).Magnitude / cfg.Speed)
-	local s = table.remove(spare.Slipper) or newSlipper(rig)
+	local tool = rig.tool
+	local kind = "Slipper" .. (if tool then tostring(tool:GetAttribute("Look") or "") else "")
+	local shelf = spare[kind] or {}
+	spare[kind] = shelf
+	local s = table.remove(shelf) or newSlipper(rig)
 	if not s then
 		return time
 	end
-	local tool = rig.tool
 	local way = to - from
 	local flat = if Vector3.new(way.X, 0, way.Z).Magnitude > 0.1 then CFrame.lookAt(Vector3.zero, Vector3.new(way.X, 0, way.Z)) else CFrame.identity
 	rig.away = true
@@ -414,7 +417,7 @@ local function throwSlipper(rig: Rig, from: Vector3, to: Vector3): number
 		if u >= 1 or not rig.character.Parent or rig.tool ~= tool then
 			s.trail.Enabled = false
 			s.model.Parent = nil
-			table.insert(spare.Slipper, s)
+			table.insert(shelf, s)
 			rig.away = false
 			if rig.tool == tool then
 				hide(rig, false)
@@ -917,7 +920,7 @@ end
 
 local function takeOut(rig: Rig, tool: Tool, gesture: boolean)
 	local weapon = tool:GetAttribute("WeaponId")
-	local kit = if type(weapon) == "string" then Kits[weapon] else nil
+	local kit = WeaponMoves.Kit(weapon, tool:GetAttribute("Look"))
 	if not kit then
 		return
 	end
