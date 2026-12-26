@@ -209,7 +209,7 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 		still()
 		go.Visible, rays.Visible, chips.Visible = false, false, false
 		UISound.Play("GiftPum")
-		pack.Image = AssetIds["pac_" .. k .. "_aberto"] or pack.Image
+		pack.Image = AssetIds["pac_" .. k .. "_aberto"] or ""
 		UI.pulse(pack, 0.3)
 		for i, item in items do
 			local x = wide / 2 + (i - (#items + 1) / 2) * 62 * s

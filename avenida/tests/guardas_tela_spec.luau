@@ -149,7 +149,9 @@ return function(t)
 			for i = 0, #C.Dog.Looks do
 				local card = w.find("Look" .. i)
 				t.check(card.Position.X.Offset >= 0 and card.Position.Y.Offset >= L.Bar and card.Size.X.Offset >= 150 and card.Size.Y.Offset >= 120, `{lang} {size[1]}: cartão {i}`)
-				t.check(card.Picture.Size.Y.Offset >= 60 and card.Picture.Position.Y.Offset + card.Picture.Size.Y.Offset <= card.Size.Y.Offset - L.LookButton - L.LookName, `{lang} {size[1]}: a figura {i} não cobre o nome`)
+				local foot = card.Picture.Position.Y.Offset + card.Picture.Size.Y.Offset -- o bicho é grande e desce por trás do nome; o nome fica na frente
+				t.check(card.Picture.Size.Y.Offset >= 100 and foot <= card.Size.Y.Offset - L.LookButton - 8, `{lang} {size[1]}: a figura {i} grande e sem entrar no botão`)
+				t.check(card.Who.ZIndex > card.Picture.ZIndex and card.Picture.Size.X.Offset < card.Size.X.Offset, `{lang} {size[1]}: o nome {i} na frente da figura`)
 			end
 		end
 		t.eq(#w.warns, 0, tostring(w.warns[1]))
