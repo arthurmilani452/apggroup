@@ -4,14 +4,15 @@
 	testada no Lune), no formato do PedClips: escreve os clipes no BodyClips, e quem toca é o BodyAnim. Um ID em Config.Animations com o mesmo nome ganha.
 	  RivalClips.Register(clips, look)      cria em BodyClips.Clips os clipes de todo mundo: Lad<Id><tipo>
 	  RivalClips.Name(id, kind)             o nome do clipe
-	  RivalClips.Rate(person, kind, speed)  a velocidade do clipe para o pé não patinar a `speed` studs/s (Sneak, Haul e Run; os outros, 1)
-	  RivalClips.Pace(person, kind)         a velocidade (studs/s) em que esse andar fica mais bonito nele: a sugestão para o servidor
+	  RivalClips.Rate(person, kind, speed)  a velocidade do clipe para o pé não patinar a `speed` studs/s (Jog, Sneak, Haul e Run; os outros, 1)
 	  RivalClips.Kinds                      os tipos: { Sneak = true, ... }
-	Os tipos: Sneak (saindo na ponta do pé), Haul (fugindo com o saco no ombro), Run (fugindo sem ele), Grab (enchendo o saco no balcão), Pry (no portão, com o pé
-	de cabra), Hit (levou uma), Fall (cai sentado e fica tonto), Dizzy (só o tonto, em laço), Up (levanta), Angry, Laugh, Bitten (com o cachorro na calça), Thrown
-	(voando pela porta), Rest (no canto dele) e Scare (o susto).
+	Os tipos: Jog (indo roubar, abaixado e aprontando), Sneak (chegando na ponta do pé), Haul (fugindo com o saco no ombro), Run (fugindo sem ele, apavorado),
+	Grab (enchendo o saco no balcão), Pry (no portão, com o pé de cabra), Hit (levou uma, sem soltar o saco), Fall (cai sentado e fica tonto), Dizzy (só o tonto,
+	em laço), Up (levanta), Angry, Laugh, Bitten (com o cachorro na calça), Thrown (voando pela porta), Rest (no canto dele) e Scare (o susto).
 	Fall espera no tonto (HoldFrom e HoldAt): BodyAnim.Play(model, nome, { seconds = RivalClips.FallTime + o tempo tonto }); quem não sabe o tempo toca o Fall e
 	emenda o Dizzy. O Up começa sentado, como o Fall acaba.
+	O que vai com ele está na ficha: o saco na mão (Bag; no Jog, vazio: Bag.Empty) ou em pé no chão, do lado dele (Bag.Floor, no Grab e no Laugh), o pé de cabra
+	(Tool) e a que distância do portão ele fica (Gate).
 	As contas: o pé vai num caminho certo no chão e a perna dobra para chegar nele (por isso não patina nem afunda, mesmo com o quadril rebolando); a mão vai
 	num ponto do corpo ou do mundo e o braço dobra para chegar. Tudo no tamanho de cada um (Scale): x para a direita dele, y para cima, -z para a frente, studs.
 ]]
@@ -21,15 +22,16 @@ local RivalClips = {}
 type V = { number }
 type Pose = { [string]: V }
 -- o corpo de quem se mexe e a pose que está sendo montada
-type Body = { tall: number, wide: number, toe: number, palm: number, bag: V, pose: Pose }
+type Body = { tall: number, wide: number, toe: number, palm: number, bag: V, mouth: V, tool: V, pose: Pose }
 type Fn = (b: Body, u: number) -> ()
 
 local TAU = 2 * math.pi
-local ROOT, WAIST, HIP, SHOULDER = 1.95, 2.2, { 0.36, 1.85 }, { 0.8, 3.12 } -- as juntas do boneco (Config.PedestrianLook.Rig)
+local ROOT, WAIST, NECK, HIP, SHOULDER = 1.95, 2.2, 3.4, { 0.36, 1.85 }, { 0.8, 3.12 } -- as juntas do boneco (Config.PedestrianLook.Rig)
 local THIGH, SHIN, ANKLE, ARM, FORE = 0.75, 0.7, 0.4, 0.6, 0.6
 local IDLE, MOVE, ACT, HURT = 0.5, 1, 3, 4 -- quem ganha quando dois tocam juntos
 
 RivalClips.FallTime = 0.7
+local FAST = 60 -- acima dessa velocidade (studs/s) o passo não acelera mais
 
 ---------------------------------------------------------------------
 -- contas
@@ -206,34 +208,71 @@ local function aim(b: Body, side: string, m: V, grip: V?)
 	b.pose[side .. "Wrist"] = angles(mul(back(up), want))
 end
 
+-- as duas mãos no pé de cabra, com a ponta do gancho parada em `at`, no vão do portão. a = a barra, da mão para a ponta (graus acima do chão); a outra mão
+-- fica `spread` studs mais para a ponta
+local HOOK = { 0.7, 1.97 } -- do cabo até a ponta do gancho: para o lado dele e ao longo da barra
+local function lever(b: Body, at: V, a: number, spread: number, pole: V)
+	local y, z = at[2] + HOOK[1] * cos(a) - HOOK[2] * sin(a), at[3] + HOOK[1] * sin(a) + HOOK[2] * cos(a)
+	hand(b, "Right", at[1], y, z, pole)
+	hand(b, "Left", -at[1], y + spread * sin(a), z - spread * cos(a), pole)
+	aim(b, "Right", mul(turn({ a, 0, 0 }), turn({ -90, 0, 0 })), b.tool)
+end
+
+-- a mão encostada no próprio corpo, que vai com o tronco (o ponto é do boneco em pé, x para fora)
+local function touch(b: Body, side: string, x: number, y: number, z: number, pole: V?, wrist: V?)
+	local k = if side == "Right" then 1 else -1
+	local r, o = chest(b)
+	local p = on(r, { x * k, y, z })
+	hand(b, side, (p[1] + o[1]) * k, p[2] + o[2], p[3] + o[3], pole, wrist)
+end
+
+-- a mão encostada na cabeça, que vai com ela também (o ponto é do boneco em pé, x para fora)
+local function head(b: Body, side: string, x: number, y: number, z: number, pole: V?, wrist: V?)
+	local k = if side == "Right" then 1 else -1
+	local n = NECK * b.tall
+	local p = on(turn(get(b, "Neck")), { x * k, y - n, z })
+	touch(b, side, p[1] * k, p[2] + n, p[3], pole, wrist)
+end
+
+-- a mão direita segura o nó por cima do ombro e o saco pende nas costas. grip = { a mão (o ponto do boneco em pé), o giro do saco, o quanto ele balança }
+local function haul(b: Body, grip: { V }, m: number, c: number)
+	local at, tilt, swing = grip[1], grip[2], grip[3]
+	touch(b, "Right", at[1], at[2], at[3], { 0.55, -0.6, -1 })
+	aim(b, "Right", turn({ tilt[1] + swing[1] * m, tilt[2] + swing[2] * c, tilt[3] + swing[2] * 0.6 * m }), b.bag)
+end
+
 ---------------------------------------------------------------------
 -- o andar e a corrida
 ---------------------------------------------------------------------
 
 --[[ Os números de um passo (studs do boneco padrão, graus):
-	Step = quanto o pé anda para trás no chão; Duty = a parte da volta com ele no chão; Lift = quanto sobe no ar; Land, Off e Air = a inclinação do pé quando
-	pisa, quando sai e no ar (- = ponta do pé); Out = para fora; Track = o pé longe do meio (partes do lugar dele: 0 = os dois no mesmo risco); High = o corpo mais
-	alto ou mais agachado; Bounce = sobe e desce; Lean = o tronco (- para a frente); Head, Nod, Look, Turned = a cabeça: inclina, balança, olha para os lados,
-	fica virada; Sway = o requebro; Side = o corpo passa de um pé para o outro; Twist = os ombros giram; Max e Min = as voltas por segundo;
-	Pace = a velocidade em que fica mais bonito; Arms(b, u, m, c) = os braços (m = 1 no meio do passo da direita, c = 1 com a perna direita na frente) ]]
+	Loops = as passadas de um laço (nele, olha uma vez para cada lado); Step = quanto o pé anda para trás no chão; Duty = a parte da passada com ele no chão;
+	Lift = quanto sobe no ar; Land, Off e Air = a inclinação do pé quando pisa, quando sai e no ar (- = ponta do pé); Out = para fora; Track = o pé longe do meio
+	(partes do lugar dele: 0 = os dois no mesmo risco); High = o corpo mais alto ou mais agachado; Bounce = sobe e desce; Lean = o tronco (- para a frente);
+	Head, Nod, Look, Turned = a cabeça: inclina, balança, olha para os lados, fica virada; Peer = o tronco vai junto no olhar; Sway = o requebro;
+	Side = o corpo passa de um pé para o outro; Twist = os ombros giram; Pump = o tronco bufa;
+	Arms(b, u, m, c, look) = os braços (m = 1 no meio do passo da direita, c = 1 com a perna direita na frente, look = para onde olha, de -1 a 1) ]]
+local GLANCE = { { 0, 0 }, { 0.08, 1 }, { 0.36, 1 }, { 0.5, 0 }, { 0.58, -1 }, { 0.86, -1 }, { 1, 0 } }
+
 local function gait(g: any): Fn
-	return function(b: Body, u: number)
+	return function(b: Body, loop: number)
 		local t, w = b.tall, b.wide
+		local u = (loop * g.Loops) % 1
 		local m, c = math.cos(TAU * (u - g.Duty / 2)), math.cos(TAU * u)
 		local m2 = math.cos(2 * TAU * (u - g.Duty / 2))
-		local sway, twist = g.Sway or 0, g.Twist or 0
-		local high = (g.High or 0) - (g.Bounce or 0) * m2
-		b.pose.Waist = { (g.Lean or 0) + (g.Pump or 0) * m2, -twist * c, -1.5 * sway * m }
-		b.pose.Neck = { (g.Head or 0) + (g.Nod or 0) * m2, (g.Turned or 0) + twist * 0.7 * c + (g.Look or 0) * math.sin(TAU * u), 0.7 * sway * m }
+		local sway, twist, look = g.Sway or 0, g.Twist or 0, track(loop, GLANCE)
+		local high, pump, peer = (g.High or 0) - (g.Bounce or 0) * m2, g.Pump or 0, (g.Peer or 0) * look
+		b.pose.Waist = { (g.Lean or 0) + pump * m2, peer - twist * c, -1.5 * sway * m }
+		b.pose.Neck = { (g.Head or 0) + (g.Nod or 0) * m2, (g.Turned or 0) + twist * 0.7 * c + (g.Look or 0) * look, 0.7 * sway * m }
 		for try = 1, 4 do -- se a perna não chega no chão, o corpo desce o que falta
-			b.pose.Root = { g.Tilt or 0, twist * 0.35 * c, sway * m, (g.Side or 0) * m, high, 0 }
+			b.pose.Root = { 0, twist * 0.35 * c, sway * m, (g.Side or 0) * m, high, 0 }
 			local short = 0
 			for _, side in { "Right", "Left" } do
 				local k = if side == "Right" then 1 else -1
 				local p = (u + (if k == 1 then 0 else 0.5)) % 1
-				local front = -b.toe * 0.92 - g.Step * t / 2 + (g.Shift or 0) * t
+				local front = -b.toe * 0.92 - g.Step * t / 2
 				local x, y, z, pitch = 0.39 * w * (g.Track or 1) * k, 0, 0, 0
-				if p < g.Duty then
+				if p <= g.Duty + 1e-6 then
 					local q = p / g.Duty
 					z = front + g.Step * t * q
 					pitch = g.Land + (g.Off - g.Land) * smooth((q - 0.45) / 0.55)
@@ -244,7 +283,7 @@ local function gait(g: any): Fn
 					pitch = if q < 0.4 then g.Off + (g.Air - g.Off) * smooth(q / 0.4) else g.Air + (g.Land - g.Air) * smooth((q - 0.4) / 0.6)
 				end
 				local miss = foot(b, side, x, y, z, pitch, g.Out)
-				if p <= g.Duty then
+				if p <= g.Duty + 1e-6 then
 					short = math.max(short, miss)
 				end
 			end
@@ -253,31 +292,21 @@ local function gait(g: any): Fn
 			end
 			high -= short / t * 1.25
 		end
-		g.Arms(b, u, m, c)
+		g.Arms(b, u, m, c, look)
 	end
 end
 
--- a mão direita segura o nó por cima do ombro e o saco pende nas costas: { x, y, z } da mão, o giro do saco e o quanto ele balança
-local function haul(b: Body, at: V, tilt: V, m: number, c: number)
-	-- a mão vai com o tronco: o ponto é do boneco em pé
-	local r, o = chest(b)
-	local p = on(r, at)
-	hand(b, "Right", p[1] + o[1], p[2] + o[2], p[3] + o[3], { 0.55, -0.6, -1 })
-	aim(b, "Right", turn({ tilt[1] + (tilt[4] or 0) * m, tilt[2] + (tilt[5] or 0) * c, tilt[3] + (tilt[5] or 0) * 0.6 * m }), b.bag)
-end
-
--- um ponto do corpo em pé, levado com o tronco
-local function carried(b: Body, x: number, y: number, z: number): (number, number, number)
-	local r, o = chest(b)
-	local p = on(r, { x, y, z })
-	return p[1] + o[1], p[2] + o[2], p[3] + o[3]
-end
-
--- a mão encostada no próprio corpo (o ponto é do boneco em pé, x para fora)
-local function touch(b: Body, side: string, x: number, y: number, z: number, pole: V?, wrist: V?)
-	local k = if side == "Right" then 1 else -1
-	local px, py, pz = carried(b, x * k, y, z)
-	hand(b, side, px * k, py, pz, pole, wrist)
+-- os quadros de um laço: em cada passo, quando o pé pisa, no meio e quando sai, e dois no ar
+local function beats(g: any): V
+	local out = {}
+	for k = 0, 2 * g.Loops - 1 do
+		local free = (0.5 - g.Duty) / 3
+		for _, at in { 0, g.Duty / 2, g.Duty, g.Duty + free, g.Duty + 2 * free } do
+			table.insert(out, (k * 0.5 + at) / g.Loops)
+		end
+	end
+	table.insert(out, 1)
+	return out
 end
 
 ---------------------------------------------------------------------
@@ -295,6 +324,24 @@ local function dizzy(b: Body, s: Sit, w: number, k: number)
 	foot(b, "Left", -s.L[1], s.L[2], s.L[3], s.L[4], s.L[5])
 	hand(b, "Right", s.Hands[1], s.Hands[2], s.Hands[3], { 0.5, 0.4, 1 })
 	hand(b, "Left", s.Hands[1], s.Hands[2], s.Hands[3], { 0.5, 0.4, 1 })
+end
+
+-- no caminho entre duas poses as juntas não sabem do chão: se a sola passou dele, o corpo sobe o que falta
+local function float(b: Body)
+	local m, o = pelvis(b)
+	local low = 0
+	for _, side in { "Right", "Left" } do
+		local k = if side == "Right" then 1 else -1
+		local hip, knee = turn(get(b, side .. "Hip")), turn(get(b, side .. "Knee"))
+		local leg = mul(m, hip)
+		local p = on(m, { HIP[1] * b.wide * k, HIP[2] * b.tall, 0 })
+		local a, c = on(leg, { 0, -THIGH * b.tall, 0 }), on(mul(leg, knee), { 0, -SHIN * b.tall, 0 })
+		local sole = mul(mul(leg, knee), turn(get(b, side .. "Ankle")))
+		for _, z in { -b.toe, 0.4 * b.wide } do
+			low = math.min(low, o[2] + p[2] + a[2] + c[2] + on(sole, { 0, -ANKLE * b.tall, z })[2])
+		end
+	end
+	b.pose.Root[5] = (b.pose.Root[5] or 0) - low / b.tall
 end
 
 local function blend(b: Body, to: Pose, k: number)
@@ -321,70 +368,75 @@ RivalClips.Styles = STYLES
 -- MÃO LEVE: pernas de pau e mãos nervosas. Ombro a 3,74 e cabeça a 4,86 do chão
 STYLES.MaoLeve = {
 	Sit = { Root = { 14, 0, 0, 0, -1.52, 0.35 }, Waist = { -6, 0, 0 }, R = { 0.5, 0.1, -1.95, 38, 16 }, L = { 0.72, 0.1, -1.7, 40, 24 }, Hands = { 0.85, 0.5, 0.85 } },
-	-- o clássico da ponta do pé: encurvado, as luvas penduradas na frente do peito, o joelho lá em cima, olho para um lado e para o outro
+	Grip = { { 1.14, 4.3, 0.16 }, { 4, -18, 0 }, { 7, 5 } },
+	-- corrida de ninja: o corpo lá na frente, os braços esticados para trás com as luvonas voando, o saco vazio junto e o olho procurando dinheiro
+	Jog = {
+		Loops = 4, Step = 2.1, Duty = 0.2, Lift = 0.62, Land = -16, Off = -50, Air = -58, Track = 0.6, High = -0.24, Bounce = 0.13, Lean = -42, Head = 36, Look = 40, Peer = 8, Sway = 2, Twist = 4,
+		Arms = function(b: Body, u: number, m: number, c: number)
+			local flap = math.sin(2 * TAU * u)
+			arm(b, "Right", { -58 + 5 * c, 20 + 3 * m, 6 }, { -14 + 12 * flap, 0, 8 })
+			arm(b, "Left", { -58 - 5 * c, 20 - 3 * m, 6 }, { -14 - 12 * flap, 0, 8 })
+		end,
+	},
+	-- o clássico da ponta do pé, aos saltinhos: encurvado, as luvas penduradas na frente do peito, olho para um lado e para o outro
 	Sneak = {
-		Step = 1.62, Duty = 0.56, Lift = 0.62, Land = -50, Off = -58, Air = -22, Track = 0.8, High = 0.1, Bounce = 0.09, Lean = -27, Head = 22, Look = 46, Sway = 3, Twist = 8, Max = 2.4, Min = 0.5, Pace = 6,
+		Loops = 3, Step = 1.8, Duty = 0.27, Lift = 0.62, Land = -50, Off = -60, Air = -26, Track = 0.75, High = 0.04, Bounce = 0.16, Lean = -27, Head = 22, Look = 48, Sway = 3, Twist = 6,
 		Arms = function(b: Body, _: number, m: number, c: number)
-			touch(b, "Right", 0.42, 3.35 + 0.12 * m, -1.0 - 0.1 * c, { 1, -0.5, 0.4 }, { -62 - 14 * m, 0, 0 })
-			touch(b, "Left", 0.42, 3.35 - 0.12 * m, -1.0 + 0.1 * c, { 1, -0.5, 0.4 }, { -62 + 14 * m, 0, 0 })
+			touch(b, "Right", 0.4, 3.95 + 0.14 * m, -1.05 - 0.1 * c, { 1, -0.7, 0.3 }, { -74 - 18 * m, 0, 0 })
+			touch(b, "Left", 0.4, 3.95 - 0.14 * m, -1.05 + 0.1 * c, { 1, -0.7, 0.3 }, { -74 + 18 * m, 0, 0 })
 		end,
 	},
 	-- passadas de girafa, a cabeça virada para ver quem vem atrás e a luva da frente abanando
 	Haul = {
-		Step = 1.95, Duty = 0.3, Lift = 0.6, Land = -22, Off = -52, Air = -66, Track = 0.7, High = -0.06, Bounce = 0.13, Lean = -17, Head = 8, Turned = 30, Look = 14, Sway = 3, Twist = 9, Max = 3.4, Min = 0.6, Pace = 17,
+		Loops = 4, Step = 2.1, Duty = 0.22, Lift = 0.6, Land = -20, Off = -52, Air = -66, Track = 0.7, High = -0.08, Bounce = 0.15, Lean = -17, Head = 8, Turned = 22, Look = 26, Sway = 3, Twist = 9,
 		Arms = function(b: Body, u: number, m: number, c: number)
-			haul(b, { 1.14, 4.3, 0.16 }, { 4, -18, 0, 7, 5 }, m, c)
+			haul(b, STYLES.MaoLeve.Grip, m, c)
 			arm(b, "Left", { 62 + 46 * c, 28, 34 + 20 * math.sin(2 * TAU * u) }, { 24 * math.sin(2 * TAU * u), 0, 0 })
 		end,
 	},
 	-- apavorado: os dois braços para cima, balançando que nem boneco de posto
 	Run = {
-		Step = 2.0, Duty = 0.27, Lift = 0.7, Land = -20, Off = -52, Air = -70, Track = 0.6, High = -0.02, Bounce = 0.18, Lean = -6, Head = 6, Turned = -26, Look = 10, Sway = 4, Twist = 8, Max = 3.6, Min = 0.6, Pace = 20,
+		Loops = 2, Step = 2.15, Duty = 0.2, Lift = 0.72, Land = -18, Off = -52, Air = -70, Track = 0.6, High = -0.04, Bounce = 0.18, Lean = -6, Head = 6, Turned = -14, Look = 22, Sway = 4, Twist = 8,
 		Arms = function(b: Body, u: number)
-			local a = math.sin(2 * TAU * u)
+			local a = math.sin(TAU * u)
 			arm(b, "Right", { 168, 16 + 30 * a, 24 - 18 * a }, { 0, 0, 30 * a })
 			arm(b, "Left", { 168, 16 - 30 * a, 24 + 18 * a }, { 0, 0, -30 * a })
 		end,
 	},
 	-- dedos de pianista: seis punhados rapidinhos, uma mão de cada vez, espiando para os lados
 	Grab = function(b: Body, u: number)
-		local look = track(u, { { 0, 0 }, { 0.3, 0 }, { 0.38, 44 }, { 0.52, 44 }, { 0.6, 0 }, { 0.78, 0 }, { 0.85, -46 }, { 0.95, -46 }, { 1, 0 } })
+		local look = track(u, { { 0, 0 }, { 0.26, 0 }, { 0.34, 46 }, { 0.5, 46 }, { 0.58, 0 }, { 0.76, 0 }, { 0.83, -58 }, { 0.94, -58 }, { 1, 0 } })
 		local beat = math.sin(6 * TAU * u)
-		b.pose.Root = { 0, -8, 0, 0.03 * beat, -0.08 - 0.03 * math.cos(12 * TAU * u), 0 }
-		b.pose.Waist = { -18, -14 + 8 * beat, 3 * beat }
-		b.pose.Neck = { 2, 8 + look, 0 }
-		stand(b, { 0.42, -0.5, 0, 12 }, { 0.42, -0.62, 0, 12 })
+		b.pose.Root = { 0, -12 + 4 * beat, 0, 0.12, -0.16 - 0.03 * math.cos(12 * TAU * u), 0 }
+		b.pose.Waist = { -20, -24 + 10 * beat, -6 }
+		b.pose.Neck = { 6, 26 + look, 4 }
+		stand(b, { 0.5, -0.5, 0, 14 }, { 0.42, -0.66, 0, 12 })
 		for side, k in { Right = 1, Left = -1 } do
 			local q = 0.5 + 0.5 * beat * k -- 0 = no balcão, 1 = na boca do saco
-			local lift = 0.42 * math.sin(math.pi * q)
-			local x = 0.25 * k + (1.0 - 0.25 * k) * q
-			hand(b, side, x * k, 3.05 + lift - 0.55 * q, -1.35 + 0.5 * q, { 1, -0.3, 0.6 }, { -30 - 30 * q, 0, 0 })
+			local x, y, z = 0.32 * k + (b.mouth[1] - 0.12 + 0.12 * k - 0.32 * k) * q, 3.05 + (b.mouth[2] + 0.42 - 3.05) * q + 0.5 * math.sin(math.pi * q), -1.4 + (b.mouth[3] + 1.35) * q
+			hand(b, side, x * k, y, z, { 1, 0.1, 0.5 }, { -36 * q, 0, 0 })
 		end
 	end,
-	-- pendurado no pé de cabra, com um pé no portão, tremendo de força
+	-- pendurado no pé de cabra, com um pé no portão, tremendo de força; no fim ele cede um tanto e volta
 	Pry = function(b: Body, u: number)
-		local pull, jerk = track(u, { { 0, 0 }, { 0.14, 0 }, { 0.7, 1 }, { 0.8, 1 }, { 0.9, 1.9 }, { 1, 0 } }), during(u, 0.76, 1, 0.09)
+		local pull, jerk = track(u, { { 0, 0 }, { 0.12, 0 }, { 0.68, 1 }, { 0.78, 1 }, { 0.9, 1.55 }, { 1, 0 } }), during(u, 0.78, 1, 0.08)
 		local shake = math.sin(9 * TAU * u) * during(u, 0.2, 0.8, 0.12)
-		b.pose.Root = { 8 + 13 * pull, 0, 0.8 * shake, 0, -0.16 - 0.1 * pull, 0.16 + 0.17 * pull }
-		b.pose.Waist = { -10 + 6 * pull, 1.6 * shake, 0 }
-		b.pose.Neck = { -4 + 10 * jerk, 2 * shake, 6 * pull }
-		foot(b, "Right", 0.42, 0, -0.3, 0, 14)
-		foot(b, "Left", -0.3, 0.95, -1.95, 62, 0)
-		local a = 24 + 15 * pull
-		local x, y, z = 0.12, 2.95 + 0.12 * pull, -1.02 + 0.3 * pull
-		hand(b, "Right", x, y, z, { 1, -0.4, 0.4 })
-		hand(b, "Left", -x, y + 0.7 * sin(a), z - 0.7 * cos(a), { 1, -0.4, 0.4 })
-		aim(b, "Right", turn({ a, 0, 0 }))
+		b.pose.Root = { 9 + 17 * pull, 0, 0.8 * shake, 0, -0.2 - 0.13 * pull, 0.12 + 0.2 * pull }
+		b.pose.Waist = { -6 + 6 * pull, 1.6 * shake, 0 }
+		b.pose.Neck = { -6 + 10 * jerk, 2 * shake, 6 * pull }
+		foot(b, "Right", 0.4, 0, -0.34, 0, 14)
+		foot(b, "Left", -0.3, 1.02, -1.72, 66, 0)
+		lever(b, { 0.1, 4.6, -1.95 }, 66 - 19 * pull, 0.62, { 1, -0.5, 0.4 })
 	end,
-	-- encolhe as pernas compridas e esconde a cara atrás das luvas
+	-- encolhe as pernas compridas e esconde a cara atrás da luva (a outra não larga o saco)
 	Hit = function(b: Body, u: number)
 		local k = track(u, { { 0, 0.35 }, { 0.22, 1 }, { 0.6, 0.85 }, { 1, 0 } })
-		b.pose.Root = { 0, 14 * k, 6 * k, 0, -0.34 * k, 0.1 * k }
-		b.pose.Waist = { -26 * k, 12 * k, 8 * k }
-		b.pose.Neck = { -18 * k, 0, 14 * k }
+		b.pose.Root = { 0, 10 * k, 6 * k, 0, -0.32 * k, 0.1 * k }
+		b.pose.Waist = { -24 * k, 8 * k, 8 * k }
+		b.pose.Neck = { -14 * k, 6 * k, 14 * k }
 		stand(b, { 0.2, -0.56, -26 * k, -10 * k }, { 0.2, -0.5, -26 * k, -10 * k })
-		touch(b, "Right", 0.6 - 0.22 * k, 3.3 + 1.15 * k, -0.7 - 0.25 * k, { 1, -0.6, -0.2 })
-		touch(b, "Left", 0.6 - 0.14 * k, 3.3 + 1.0 * k, -0.7 - 0.2 * k, { 1, -0.6, -0.2 })
+		haul(b, STYLES.MaoLeve.Grip, k, 0)
+		head(b, "Left", 0.6 - 0.32 * k, 3.9 + 0.95 * k, -0.95 - 0.2 * k, { 1, -0.6, -0.2 }, { 0, 0, 20 })
 	end,
 	-- dá o pulo de quem levou choque: as pernas de rã e as luvas para o céu
 	Scare = function(b: Body, u: number)
@@ -406,8 +458,8 @@ STYLES.MaoLeve = {
 		b.pose.Waist, b.pose.Neck = { -12 + 6 * hop, 8 * n, 0 }, { 10, -8 * n, 8 * n }
 		foot(b, "Right", 0.32, 0.3 * hop * b.tall, -0.54, -34 * hop, 6)
 		foot(b, "Left", -0.32, 0.3 * hop * b.tall, -0.54, -34 * hop, 6)
-		touch(b, "Right", 0.7, 3.5 + 0.55 * hop, -0.95, { 1, -0.8, 0.3 })
-		touch(b, "Left", 0.7, 3.5 + 0.55 * hop, -0.95, { 1, -0.8, 0.3 })
+		touch(b, "Right", 1.2, 4.5 + 0.7 * hop, -0.75, { 1, -0.8, 0.1 }, { 0, 0, -12 })
+		touch(b, "Left", 1.2, 4.5 + 0.7 * hop, -0.75, { 1, -0.8, 0.1 }, { 0, 0, -12 })
 	end,
 	-- aponta para a pessoa e dá tapa no joelho de tanto rir
 	Laugh = function(b: Body, u: number)
@@ -462,9 +514,18 @@ STYLES.MaoLeve = {
 -- DONA FUMAÇA: baixinha, rebola em tudo e não perde a pose. Ombro a 2,37 e cabeça a 3,38
 STYLES.Fumaca = {
 	Sit = { Root = { 6, 0, 0, 0, -1.42, 0.2 }, Waist = { 2, 0, 0 }, R = { 0.34, 0.06, -1.3, 30, 4 }, L = { 0.44, 0.06, -1.24, 34, 10 }, Hands = { 1.12, 0.36, 0.3 } },
+	Grip = { { 1.3, 2.62, 0.02 }, { 4, 16, 0 }, { 6, 8 } },
+	-- vai saltitando para o serviço, girando o saco vazio que nem bolsinha
+	Jog = {
+		Loops = 4, Step = 2, Duty = 0.2, Lift = 0.56, Land = -26, Off = -46, Air = -36, Track = 0.45, High = -0.06, Bounce = 0.24, Lean = -13, Head = 12, Look = 24, Peer = 12, Sway = 9, Side = 0.05, Twist = 14,
+		Arms = function(b: Body, u: number, m: number, c: number)
+			arm(b, "Right", { 54 + 8 * m, 46, 52 }, { 66 * math.sin(TAU * u), 0, 0 })
+			arm(b, "Left", { 10 + 34 * c, 58, 40 }, { 40, 0, 14 * m })
+		end,
+	},
 	-- desfila até na hora de roubar: um pé na frente do outro, a mão na cintura e a outra no ar, o nariz empinado
 	Sneak = {
-		Step = 1.42, Duty = 0.55, Lift = 0.26, Land = -34, Off = -46, Air = -28, Track = 0.22, High = 0.05, Bounce = 0.04, Lean = 7, Head = 12, Look = 30, Sway = 11, Side = 0.12, Twist = 15, Max = 2.9, Min = 0.5, Pace = 4.6,
+		Loops = 3, Step = 1.75, Duty = 0.27, Lift = 0.36, Land = -36, Off = -48, Air = -30, Track = 0.22, High = 0.02, Bounce = 0.1, Lean = 7, Head = 12, Look = 34, Sway = 11, Side = 0.1, Twist = 15,
 		Arms = function(b: Body, _: number, m: number, c: number)
 			touch(b, "Right", 0.84, 1.82, -0.12, { 1, 0.1, 0.7 }, { 30, 0, 30 })
 			arm(b, "Left", { 36 + 12 * c, 34, 92 + 8 * m }, { 46 + 16 * m, 0, 26 })
@@ -472,58 +533,55 @@ STYLES.Fumaca = {
 	},
 	-- passinho ligeiro, o quadril de um lado para o outro e a mão solta abanando, sem olhar para trás
 	Haul = {
-		Step = 1.62, Duty = 0.28, Lift = 0.32, Land = -16, Off = -46, Air = -56, Track = 0.55, High = -0.05, Bounce = 0.07, Lean = -5, Head = 14, Sway = 11, Side = 0.1, Twist = 17, Max = 4.4, Min = 0.6, Pace = 15,
+		Loops = 2, Step = 1.9, Duty = 0.22, Lift = 0.36, Land = -16, Off = -46, Air = -56, Track = 0.55, High = -0.06, Bounce = 0.1, Lean = -5, Head = 14, Look = 8, Sway = 11, Side = 0.08, Twist = 17,
 		Arms = function(b: Body, u: number, m: number, c: number)
-			haul(b, { 1.3, 2.62, 0.02 }, { 4, 16, 0, 6, 8 }, m, c)
-			arm(b, "Left", { 34 + 30 * c, 46, 74 }, { 0, 0, 34 * math.sin(2 * TAU * u) })
+			haul(b, STYLES.Fumaca.Grip, m, c)
+			arm(b, "Left", { 34 + 30 * c, 46, 74 }, { 0, 0, 34 * math.sin(TAU * u) })
 		end,
 	},
 	-- o saco que se dane, o cabelo não: corre segurando a nuvem com as duas mãos
 	Run = {
-		Step = 1.55, Duty = 0.28, Lift = 0.34, Land = -16, Off = -46, Air = -56, Track = 0.6, High = -0.05, Bounce = 0.09, Lean = -12, Head = 12, Nod = 4, Sway = 8, Side = 0.08, Twist = 9, Max = 4.6, Min = 0.6, Pace = 17,
+		Loops = 2, Step = 1.95, Duty = 0.2, Lift = 0.4, Land = -16, Off = -46, Air = -56, Track = 0.6, High = -0.06, Bounce = 0.13, Lean = -15, Head = 14, Nod = 4, Look = 14, Sway = 7, Side = 0.06, Twist = 9,
 		Arms = function(b: Body, _: number, m: number)
-			touch(b, "Right", 1.02, 3.12 + 0.05 * m, -0.34, { 1, -0.2, -0.2 })
-			touch(b, "Left", 1.02, 3.12 - 0.05 * m, -0.34, { 1, -0.2, -0.2 })
+			head(b, "Right", 1.02, 3.2 + 0.05 * m, -0.42, { 1, -0.2, -0.2 })
+			head(b, "Left", 1.02, 3.2 - 0.05 * m, -0.42, { 1, -0.2, -0.2 })
 		end,
 	},
-	-- pega o maço com as duas mãos, dá uma giradinha e joga no saco com uma quadrilada
+	-- pega o maço com as duas mãos na ponta do pé, dá uma giradinha e joga no saco com uma quadrilada
 	Grab = function(b: Body, u: number)
 		local v = (2 * u) % 1
-		local q = track(v, { { 0, 0 }, { 0.16, 0 }, { 0.44, 1 }, { 0.66, 1 }, { 1, 0 } })
-		local bump = during(v, 0.44, 0.74, 0.1)
-		local dip = during(v, 0.04, 0.3, 0.1)
-		b.pose.Root = { 0, -34 * q, -9 * bump, 0.16 * bump - 0.04, 0.1 - 0.06 * dip - 0.12 * bump, 0 }
-		b.pose.Waist = { -10 - 8 * dip + 6 * q, -26 * q, 12 * bump }
-		b.pose.Neck = { 12 - 8 * dip, 12 * q, -8 * bump }
+		local q = track(v, { { 0, 0 }, { 0.16, 0 }, { 0.44, 1 }, { 0.68, 1 }, { 1, 0 } })
+		local bump, dip = during(v, 0.44, 0.76, 0.1), during(v, 0.04, 0.3, 0.1)
+		b.pose.Root = { 0, -36 * q, -9 * bump, 0.16 * bump - 0.02, 0.1 - 0.05 * dip - 0.14 * bump, 0 }
+		b.pose.Waist = { -8 - 8 * dip - 8 * q, -30 * q, 10 * bump }
+		b.pose.Neck = { 8 - 6 * dip, 14 * q, -8 * bump }
 		foot(b, "Right", 0.42, 0, -0.76, -24 + 20 * bump, 8)
 		foot(b, "Left", -0.36, 0, -0.76, -24 - 16 * bump, 8)
-		local lift = 0.42 * math.sin(math.pi * q)
-		hand(b, "Right", 0.3 + 0.75 * q, 2.86 - 0.78 * q + lift, -1.02 + 0.32 * q, { 1, -0.2, 0.3 }, { -20, 0, 0 })
-		hand(b, "Left", 0.3 - 1.0 * q, 2.86 - 0.7 * q + lift, -1.02 + 0.14 * q, { 1, -0.2, 0.3 }, { -20, 0, 0 })
+		local lift = 0.36 * math.sin(math.pi * q)
+		for side, k in { Right = 1, Left = -1 } do
+			local x, y, z = 0.3 * k + (b.mouth[1] - 0.1 - 0.08 * k) * q, 2.86 + (b.mouth[2] + 0.36 - 2.86) * q + lift, -0.98 + (b.mouth[3] + 0.8 - 0.1 * k) * q
+			hand(b, side, x * k, y, z, { 1, 0, 0.3 }, { -20 - 20 * bump, 0, 0 })
+		end
 	end,
 	-- balança o corpo inteiro na barra: senta, senta, e dá a quadrilada
 	Pry = function(b: Body, u: number)
-		local jerk = track(u, { { 0, 0 }, { 0.72, 0 }, { 0.86, 1 }, { 1, 0 } })
-		local rock = math.sin(2 * TAU * u) * during(u, 0, 0.74, 0.1)
-		b.pose.Root = { 6 + 6 * rock + 12 * jerk, 8 * rock - 16 * jerk, 5 * rock - 12 * jerk, 0.06 * rock + 0.14 * jerk, -0.2 - 0.06 * rock - 0.14 * jerk, 0.14 + 0.05 * rock + 0.1 * jerk }
-		b.pose.Waist = { 2 - 4 * rock, -4 * rock, -4 * rock + 12 * jerk }
+		local jerk = track(u, { { 0, 0 }, { 0.7, 0 }, { 0.85, 1 }, { 1, 0 } })
+		local rock = math.sin(2 * TAU * u) * during(u, 0, 0.72, 0.1)
+		b.pose.Root = { 8 + 7 * rock + 12 * jerk, 9 * rock - 16 * jerk, 5 * rock - 12 * jerk, 0.06 * rock + 0.14 * jerk, -0.2 - 0.06 * rock - 0.14 * jerk, 0.16 + 0.06 * rock + 0.12 * jerk }
+		b.pose.Waist = { 2 - 4 * rock, -5 * rock, -4 * rock + 12 * jerk }
 		b.pose.Neck = { 8 + 8 * jerk, 4, 0 }
 		stand(b, { 0.62, -0.95, 0, 16 }, { 0.52, -0.55, 0, 16 })
-		local a = 34 - 14 * jerk - 5 * rock
-		local x, y, z = 0.1, 2.12 - 0.12 * jerk, -0.72 + 0.16 * jerk
-		hand(b, "Right", x, y, z, { 1, -0.6, 0.2 })
-		hand(b, "Left", 0.02, y + 0.46 * sin(a), z - 0.46 * cos(a), { 1, -0.5, 0 })
-		aim(b, "Right", turn({ a, 0, 0 }))
+		lever(b, { 0.1, 2.95, -2.35 }, 58 - 5 * rock - 17 * jerk, 0.42, { 1, -0.6, 0.2 })
 	end,
-	-- a ofendida: a mão na bochecha, o corpo virado de lado
+	-- a ofendida: a mão na bochecha, o corpo virado de lado (o saco continua no ombro)
 	Hit = function(b: Body, u: number)
 		local k = track(u, { { 0, 0.35 }, { 0.22, 1 }, { 0.62, 0.8 }, { 1, 0 } })
-		b.pose.Root = { 4 * k, 34 * k, -8 * k, -0.06 * k, -0.18 * k, 0.12 * k }
-		b.pose.Waist = { -10 * k, 20 * k, -10 * k }
-		b.pose.Neck = { -10 * k, 16 * k, -16 * k }
+		b.pose.Root = { 4 * k, 20 * k, -8 * k, -0.06 * k, -0.18 * k, 0.12 * k }
+		b.pose.Waist = { -8 * k, 12 * k, -10 * k }
+		b.pose.Neck = { -4 * k, 8 * k, -16 * k }
 		stand(b, { 0.44, -0.8, -20 * k, 6 }, { 0.44, -0.62, 0, 6 })
-		touch(b, "Right", 0.8 - 0.1 * k, 2.1 + 0.95 * k, -0.6, { 1, -0.6, 0 })
-		arm(b, "Left", { 20 + 20 * k, 30 + 46 * k, 40 }, { 30 * k, 0, 0 })
+		haul(b, STYLES.Fumaca.Grip, k, 0)
+		head(b, "Left", 0.74 + 0.1 * (1 - k), 2.2 + 0.95 * k, -0.66, { 1, -0.6, 0 })
 	end,
 	-- salta para trás com as mãos no rosto, os pezinhos batendo
 	Scare = function(b: Body, u: number)
@@ -574,7 +632,7 @@ STYLES.Fumaca = {
 		local s, c = math.sin(TAU * u), math.cos(TAU * u)
 		b.pose.Root = { 34, 14 * c, 16 * s, 0, 0, 0 }
 		b.pose.Waist, b.pose.Neck = { -26, 6 * s, 0 }, { -6, 0, 10 * c }
-		touch(b, "Right", 1.02, 3.1, -0.3, { 1, -0.2, -0.2 })
+		head(b, "Right", 1.02, 3.2, -0.4, { 1, -0.2, -0.2 })
 		arm(b, "Left", { 90 + 60 * s, 60 + 40 * c, 20 })
 		b.pose.RightHip, b.pose.RightKnee, b.pose.RightAnkle = { 84 + 30 * s, 0, 8 }, { -48 + 40 * c, 0, 0 }, { -10, 0, 0 }
 		b.pose.LeftHip, b.pose.LeftKnee, b.pose.LeftAnkle = { 84 - 30 * s, 0, -8 }, { -48 - 40 * c, 0, 0 }, { -10, 0, 0 }
@@ -598,72 +656,77 @@ STYLES.Fumaca = {
 -- BETO PANTUFA: a barriga chega primeiro e ele vem depois. Ombro a 3,03 e cabeça a 4,11
 STYLES.Pantufa = {
 	Sit = { Root = { 22, 0, 0, 0, -1.42, 0.3 }, Waist = { -8, 0, 0 }, R = { 0.86, 0.1, -1.5, 34, 26 }, L = { 0.86, 0.1, -1.5, 34, 26 }, Hands = { 1.36, 0.42, 0.5 } },
+	Grip = { { 1.34, 3.5, 0.12 }, { -14, -26, 0 }, { 5, 4 } },
+	-- trota abaixado, esfregando as mãos; o saco vazio vai pendurado na faixa do roupão
+	Jog = {
+		Loops = 4, Step = 1.75, Duty = 0.22, Lift = 0.42, Land = -4, Off = -36, Air = -18, Out = 14, Track = 1.2, High = -0.18, Bounce = 0.13, Lean = -22, Head = 18, Nod = 4, Look = 30, Peer = 8, Sway = 9, Side = 0.1, Twist = 4,
+		Arms = function(b: Body, u: number)
+			local r = math.sin(2 * TAU * u)
+			touch(b, "Right", 0.13, 2.86 + 0.12 * r, -1.46 - 0.05 * r, { 1, 0.1, 0.3 }, { 0, 0, 24 })
+			touch(b, "Left", 0.13, 2.86 - 0.12 * r, -1.46 + 0.05 * r, { 1, 0.1, 0.3 }, { 0, 0, 24 })
+		end,
+	},
 	-- tenta não fazer barulho: o dedo na boca, a outra mão equilibrando, e a barriga indo de um lado para o outro
 	Sneak = {
-		Step = 1.2, Duty = 0.58, Lift = 0.34, Land = -30, Off = -38, Air = -10, Out = 14, Track = 1.35, High = 0.02, Bounce = 0.05, Lean = -4, Head = 4, Look = 30, Sway = 8, Side = 0.2, Twist = 6, Max = 2.6, Min = 0.5, Pace = 4.6,
+		Loops = 3, Step = 1.5, Duty = 0.3, Lift = 0.42, Land = -34, Off = -42, Air = -12, Out = 12, Track = 1.25, High = 0, Bounce = 0.1, Lean = -4, Head = 4, Look = 34, Sway = 8, Side = 0.15, Twist = 5,
 		Arms = function(b: Body, _: number, m: number, c: number)
-			touch(b, "Right", 0.24, 3.52, -1.12, { 1, -0.7, 0 }, { 24, 0, 0 })
+			head(b, "Right", 0.16, 3.6, -1.04, { 1, -0.7, 0 }, { 24, 0, 0 })
 			arm(b, "Left", { 22 + 10 * c, 66 + 12 * m, 22 }, { 0, 0, -20 })
 		end,
 	},
 	-- dobrado debaixo do sacão, bufando a cada passo, a pantufa batendo chapada no chão
 	Haul = {
-		Step = 1.42, Duty = 0.36, Lift = 0.26, Land = 4, Off = -30, Air = -18, Out = 14, Track = 1.3, High = -0.16, Bounce = 0.08, Lean = -27, Head = 24, Nod = 7, Pump = 4, Sway = 9, Side = 0.17, Twist = 6, Max = 3.6, Min = 0.6, Pace = 13,
+		Loops = 2, Step = 1.7, Duty = 0.24, Lift = 0.3, Land = 4, Off = -30, Air = -18, Out = 14, Track = 1.25, High = -0.18, Bounce = 0.09, Lean = -32, Head = 28, Nod = 7, Pump = 4, Look = 10, Sway = 9, Side = 0.14, Twist = 6,
 		Arms = function(b: Body, _: number, m: number, c: number)
-			haul(b, { 1.34, 3.5, 0.12 }, { -14, -26, 0, 5, 4 }, m, c)
+			haul(b, STYLES.Pantufa.Grip, m, c)
 			arm(b, "Left", { 6 + 44 * c, 40, 62 }, { 0, 0, 0 })
 		end,
 	},
 	-- corre com o corpo para trás: uma mão no gorro, a outra segurando a barriga
 	Run = {
-		Step = 1.4, Duty = 0.32, Lift = 0.36, Land = 2, Off = -34, Air = -30, Out = 18, Track = 1.25, High = -0.1, Bounce = 0.11, Lean = 9, Head = -2, Nod = 6, Pump = -5, Sway = 10, Side = 0.16, Twist = 10, Max = 3.8, Min = 0.6, Pace = 15,
+		Loops = 2, Step = 1.75, Duty = 0.22, Lift = 0.4, Land = 2, Off = -34, Air = -30, Out = 16, Track = 1.2, High = -0.12, Bounce = 0.12, Lean = 9, Head = -2, Nod = 6, Pump = -5, Look = 16, Sway = 10, Side = 0.13, Twist = 10,
 		Arms = function(b: Body, _: number, m: number)
-			touch(b, "Left", 0.86, 4.32, -0.24, { 1, -0.1, 0 })
+			head(b, "Left", 0.86, 4.4, -0.24, { 1, -0.1, 0 })
 			touch(b, "Right", 0.62, 2.3 + 0.07 * m, -1.3, { 1, 0, 0.3 })
 		end,
 	},
 	-- abraça tudo o que está no balcão com os antebraços, despeja no saco e soca para caber
 	Grab = function(b: Body, u: number)
-		local q = track(u, { { 0, 0 }, { 0.1, 0 }, { 0.34, 0.5 }, { 0.48, 1 }, { 0.88, 1 }, { 1, 0 } })
-		local wide = track(u, { { 0, 0.4 }, { 0.08, 1 }, { 0.3, 0 }, { 0.9, 0 }, { 1, 0.4 } }) -- os braços abertos no balcão, e fecham puxando tudo
-		local punch = math.abs(math.sin(6 * math.pi * u)) * during(u, 0.52, 0.86, 0.06)
-		local side = smooth((q - 0.45) / 0.55)
-		b.pose.Root = { 0, -30 * side, 3 * side, 0.1 * side, -0.05 - 0.1 * side - 0.05 * punch, 0 }
-		b.pose.Waist = { -16 - 8 * wide - 10 * side + 5 * punch, -20 * side, 0 }
-		b.pose.Neck = { 2, 6 * side, 0 }
-		stand(b, { 0.62, -0.8, 0, 16 }, { 0.62, -0.84, 0, 16 })
-		local reach = -1.75 + 0.3 * (1 - wide)
-		local x, y, z = 0.36 + 0.55 * wide, 3.12 + 0.22 * math.sin(math.pi * math.clamp(q * 1.2, 0, 1)), reach
-		local sx, sy, sz = 1.15, 2.72 - 0.42 * punch, -1.2
-		hand(b, "Right", x + (sx - x) * side, y + (sy - y) * side, z + (sz - z) * side, { 1, 0.1, 0.4 })
-		hand(b, "Left", x + (-sx + 0.36 - x) * side, y + (sy + 0.25 - y) * side, z + (sz - 0.2 - z) * side, { 1, 0.1, 0.4 })
+		local side = track(u, { { 0, 0 }, { 0.3, 0 }, { 0.46, 1 }, { 0.88, 1 }, { 1, 0 } }) -- 0 = no balcão, 1 = no saco
+		local wide = track(u, { { 0, 0.5 }, { 0.09, 1 }, { 0.3, 0 }, { 0.9, 0 }, { 1, 0.5 } }) -- os braços abertos no balcão, e fecham puxando tudo
+		local punch = math.abs(math.sin(6 * math.pi * u)) * during(u, 0.5, 0.86, 0.06)
+		b.pose.Root = { 0, -34 * side, 3 * side, 0.1 * side, -0.05 + 0.08 * side - 0.12 * punch, 0 }
+		b.pose.Waist = { -14 - 8 * wide * (1 - side) + 4 * side - 8 * punch, -22 * side, 0 }
+		b.pose.Neck = { 2 - 8 * side, 4 * side, 0 }
+		stand(b, { 0.62, -0.8, -12 * side, 16 }, { 0.62, -0.84, -12 * side, 16 })
+		for name, k in { Right = 1, Left = -1 } do
+			local x, y, z = (0.34 + 0.6 * wide) * k, 3.1 + 0.3 * math.sin(math.pi * side), -1.68 + 0.34 * (1 - wide)
+			local mx, my, mz = b.mouth[1] - 0.14 + 0.14 * k, b.mouth[2] + 0.42 - 0.34 * (if k == 1 then punch else 1 - punch) * during(u, 0.5, 0.88, 0.06), b.mouth[3] - 0.1
+			hand(b, name, (x + (mx - x) * side) * k, y + (my - y) * side, z + (mz - z) * side, { 1, 0.3, 0.4 })
+		end
 	end,
 	-- joga a barriga em cima da barra: sobe na ponta da pantufa e cai com tudo
 	Pry = function(b: Body, u: number)
-		local up = track(u, { { 0, 0 }, { 0.12, 0 }, { 0.6, 1 }, { 0.74, 1 }, { 0.86, -0.7 }, { 1, 0 } })
+		local up = track(u, { { 0, 0 }, { 0.12, 0 }, { 0.58, 1 }, { 0.74, 1 }, { 0.87, -0.6 }, { 1, 0 } })
 		local shake = math.sin(8 * TAU * u) * during(u, 0.3, 0.76, 0.1)
-		b.pose.Root = { -4 - 4 * up, 0, 1.2 * shake, 0, -0.14 + 0.2 * up, -0.02 - 0.03 * up }
-		b.pose.Waist = { -10 + 8 * up, 2 * shake, 0 }
+		b.pose.Root = { -4 - 4 * up, 0, 1.2 * shake, 0, -0.14 + 0.22 * up, -0.02 - 0.03 * up }
+		b.pose.Waist = { -12 + 10 * up, 2 * shake, 0 }
 		b.pose.Neck = { 6 + 6 * up, 0, 3 * shake }
 		local tip = -34 * math.max(0, up)
 		stand(b, { 0.66, -0.84, tip, 14 }, { 0.66, -0.84, tip, 14 })
-		local a = 12 + 16 * up
-		local x, y, z = 0.14, 2.78 + 0.2 * up, -1.36
-		hand(b, "Right", x, y, z, { 1, 0.3, 0.3 })
-		hand(b, "Left", 0.02, y + 0.5 * sin(a), z - 0.5 * cos(a), { 1, 0.3, 0.2 })
-		aim(b, "Right", turn({ a, 0, 0 }))
+		lever(b, { 0.12, 2.85, -3.4 }, 25 - 14 * up, 0.5, { 1, 0.3, 0.3 })
 	end,
-	-- a pancada dobra a barriga: as duas mãos nela, a cabeça para a frente e um pulinho para trás
+	-- a pancada dobra a barriga: uma mão nela, a cabeça para a frente e um pulinho para trás (o saco fica)
 	Hit = function(b: Body, u: number)
 		local k = track(u, { { 0, 0.35 }, { 0.2, 1 }, { 0.6, 0.85 }, { 1, 0 } })
 		local hop = math.sin(math.pi * math.clamp(u / 0.5, 0, 1))
 		b.pose.Root = { 0, 0, 5 * k, 0, 0.12 * hop - 0.14 * k, 0.3 * k }
-		b.pose.Waist = { -34 * k, 0, -6 * k }
+		b.pose.Waist = { -32 * k, 0, -6 * k }
 		b.pose.Neck = { 6 * k, 0, -14 * k }
 		foot(b, "Right", 0.56, 0.12 * hop, -0.84, -16 * hop, 14)
 		foot(b, "Left", -0.56, 0.12 * hop, -0.84, -16 * hop, 14)
-		touch(b, "Right", 1.1 - 0.5 * k, 2.1 + 0.1 * k, -0.7 - 0.66 * k, { 1, 0, 0.3 })
-		touch(b, "Left", 1.1 - 0.5 * k, 2.1 + 0.1 * k, -0.7 - 0.66 * k, { 1, 0, 0.3 })
+		haul(b, STYLES.Pantufa.Grip, k, 0)
+		touch(b, "Left", 1.1 - 0.6 * k, 2.1 + 0.1 * k, -0.7 - 0.7 * k, { 1, 0, 0.3 })
 	end,
 	-- o pulo é baixo, mas ele puxa o gorro até a orelha
 	Scare = function(b: Body, u: number)
@@ -674,8 +737,8 @@ STYLES.Pantufa = {
 		foot(b, "Right", 0.5 + 0.3 * up, y + 0.16 * up, -0.84, 24 * up, 16 + 20 * up)
 		foot(b, "Left", -0.5 - 0.3 * up, y + 0.16 * up, -0.84, 24 * up, 16 + 20 * up)
 		local a = smooth(u / 0.24)
-		touch(b, "Right", 0.86, 2.6 + 1.7 * a, -0.6 + 0.3 * a, { 1, -0.1, 0 })
-		touch(b, "Left", 0.86, 2.6 + 1.7 * a, -0.6 + 0.3 * a, { 1, -0.1, 0 })
+		head(b, "Right", 0.86, 2.6 + 1.8 * a, -0.6 + 0.3 * a, { 1, -0.1, 0 })
+		head(b, "Left", 0.86, 2.6 + 1.8 * a, -0.6 + 0.3 * a, { 1, -0.1, 0 })
 	end,
 	-- pisa forte, um pé de cada vez, e roda o punho em cima da cabeça
 	Angry = function(b: Body, u: number)
@@ -707,7 +770,7 @@ STYLES.Pantufa = {
 		b.pose.Root = { 8, 8 * n, 8 * n, 0.02, 0.2 * hop - 0.16, 0 }
 		b.pose.Waist, b.pose.Neck = { 4 + 5 * hop, 0, -10 * n }, { 4, 24 * n, 0 }
 		foot(b, "Left", -0.34, 0.2 * hop * b.tall, -0.86, -16 * hop, 12)
-		foot(b, "Right", 0.8, 0.72 + 0.16 * hop, -1.0 + 0.16 * n, 14, 24)
+		foot(b, "Right", 0.72, 0.62 + 0.18 * hop, -1.95 + 0.2 * n, 22, 14)
 		hand(b, "Right", 0.62, 1.98 + 0.08 * hop, -1.12, { 1, 0.2, 0.5 })
 		hand(b, "Left", 0.62, 1.98 + 0.08 * hop, -1.12, { 1, 0.2, 0.5 })
 	end,
@@ -747,16 +810,17 @@ RivalClips.Seat = { Fumaca = 1.05, Pantufa = 1.1 } :: { [string]: number } -- a 
 ---------------------------------------------------------------------
 
 local PALM = { MaoLeve = 0.5 } -- do punho até o meio da mão (a luvona é maior)
-local GAITS = { Sneak = true, Haul = true, Run = true }
+local GAITS = { Jog = true, Sneak = true, Haul = true, Run = true }
 RivalClips.Kinds = {
-	Sneak = true, Haul = true, Run = true, Grab = true, Pry = true, Hit = true, Fall = true, Dizzy = true, Up = true, Angry = true, Laugh = true, Bitten = true, Thrown = true, Rest = true, Scare = true,
+	Jog = true, Sneak = true, Haul = true, Run = true, Grab = true, Pry = true, Hit = true, Fall = true, Dizzy = true, Up = true, Angry = true, Laugh = true, Bitten = true, Thrown = true, Rest = true, Scare = true,
 } :: { [string]: boolean }
 
--- o tempo (s), quantos quadros, quem ganha, a entrada e a saída (s) e se é laço
+-- o tempo (s; nos andares, o de uma passada), quantos quadros (nos andares, os do beats), quem ganha, a entrada e a saída (s) e se é laço
 local PLAN: { [string]: { Length: number, Count: number, Priority: number, In: number, Out: number, Looped: boolean? } } = {
-	Sneak = { Length = 1, Count = 16, Priority = MOVE, In = 0.2, Out = 0.2, Looped = true },
-	Haul = { Length = 1, Count = 16, Priority = MOVE, In = 0.12, Out = 0.2, Looped = true },
-	Run = { Length = 1, Count = 16, Priority = MOVE, In = 0.12, Out = 0.2, Looped = true },
+	Jog = { Length = 1, Count = 0, Priority = MOVE, In = 0.25, Out = 0.2, Looped = true },
+	Sneak = { Length = 1, Count = 0, Priority = MOVE, In = 0.2, Out = 0.2, Looped = true },
+	Haul = { Length = 1, Count = 0, Priority = MOVE, In = 0.12, Out = 0.2, Looped = true },
+	Run = { Length = 1, Count = 0, Priority = MOVE, In = 0.12, Out = 0.2, Looped = true },
 	Grab = { Length = 2.4, Count = 36, Priority = ACT, In = 0.15, Out = 0.2, Looped = true },
 	Pry = { Length = 1.2, Count = 24, Priority = ACT, In = 0.15, Out = 0.2, Looped = true },
 	Hit = { Length = 0.4, Count = 8, Priority = HURT, In = 0.04, Out = 0.14 },
@@ -779,7 +843,8 @@ local function bodyOf(person: any): Body
 	local wide = person.Scale[2]
 	return {
 		tall = person.Scale[1], wide = wide, toe = 0.67 * wide, palm = PALM[person.Id] or 0.27 * person.Scale[1],
-		bag = if person.Bag then person.Bag.Turn else { 0, 0, 0 }, pose = {},
+		bag = if person.Bag then person.Bag.Turn else { 0, 0, 0 }, mouth = if person.Bag and person.Bag.Floor then person.Bag.Floor else { 1.3, 1.8, -0.35 },
+		tool = if person.Tool then person.Tool.Turn else { -90, 0, 0 }, pose = {},
 	}
 end
 
@@ -826,10 +891,17 @@ local function bake(p: any, marks: { Mark }, more: any?): any
 	return clip
 end
 
-local function plain(person: any, p: any, fn: Fn): any
+local function plain(person: any, p: any, fn: Fn, times: V?): any
 	local marks = {}
-	for k = 0, p.Count do
-		table.insert(marks, { t = p.Length * k / p.Count, pose = pose(person, fn, if p.Looped and k == p.Count then 0 else k / p.Count) })
+	local at: V = times or {}
+	if not times then
+		for k = 0, p.Count do
+			at[k + 1] = k / p.Count
+		end
+	end
+	local length = p.Length * (p.Loops or 1)
+	for k, u in at do
+		table.insert(marks, { t = length * u, pose = pose(person, fn, if p.Looped and k == #at then 0 else u) })
 	end
 	return bake(p, marks)
 end
@@ -869,6 +941,7 @@ local function tumble(style: Style): Fn
 			b.pose[side .. "Shoulder"][1] += 86 * air * n
 			b.pose[side .. "Shoulder"][3] += (if side == "Right" then 1 else -1) * 40 * air
 		end
+		float(b)
 	end
 end
 
@@ -893,6 +966,7 @@ local function rise(style: Style): Fn
 		local to = b.pose
 		b.pose = sit
 		blend(b, to, math.clamp(k * 1.6, -0.2, 1))
+		float(b)
 		local hop = style.UpHop * math.sin(math.pi * math.clamp((u - 0.4) / 0.4, 0, 1))
 		if hop > 0 then
 			b.pose.Root[5] = (b.pose.Root[5] or 0) + hop
@@ -907,9 +981,13 @@ function RivalClips.Register(clips: { [string]: any }, look: any)
 			continue
 		end
 		for kind, p in PLAN do
-			local fn: Fn
+			local fn: Fn, times: V? = nil :: any, nil
+			local plan: any = p
 			if GAITS[kind] then
-				fn = gait(style[kind])
+				local g = style[kind]
+				fn, times = gait(g), beats(g)
+				plan = table.clone(p) :: any
+				plan.Loops = g.Loops
 			elseif kind == "Dizzy" then
 				fn = function(b: Body, u: number)
 					dizzy(b, style.Sit, u, 1)
@@ -919,7 +997,7 @@ function RivalClips.Register(clips: { [string]: any }, look: any)
 			else
 				fn = style[kind]
 			end
-			clips[RivalClips.Name(person.Id, kind)] = plain(person, p, fn)
+			clips[RivalClips.Name(person.Id, kind)] = plain(person, plan, fn, times)
 		end
 		-- a queda e uma volta do tonto, onde ele espera
 		local fall, marks = tumble(style), {}
@@ -933,19 +1011,14 @@ function RivalClips.Register(clips: { [string]: any }, look: any)
 	end
 end
 
--- quantas voltas por segundo o clipe dá para o pé acompanhar o chão
+-- quantas passadas por segundo o clipe dá para o pé acompanhar o chão
 function RivalClips.Rate(person: any, kind: string, speed: number): number
 	local style = STYLES[person.Id]
 	local g = if style and GAITS[kind] then style[kind] else nil
 	if not g then
 		return 1
 	end
-	return math.clamp(speed * g.Duty / (g.Step * person.Scale[1]), g.Min, g.Max)
-end
-
-function RivalClips.Pace(person: any, kind: string): number
-	local style = STYLES[person.Id]
-	return if style and GAITS[kind] then style[kind].Pace else 0
+	return math.max(0.4, math.min(speed, FAST) * g.Duty / (g.Step * person.Scale[1]))
 end
 
 return RivalClips
