@@ -101,6 +101,10 @@ def coracao():
     for s in (-1, 1):
         almofada(q, creme, s * 0.5 * k, y + 0.2 * k, lo + 0.05, 0.16 * k, 0.21 * k, giro=-s * 24, alto=0.09 * k)
         almofada(q, creme, s * 0.19 * k, y + 0.42 * k, lo + 0.05, 0.17 * k, 0.23 * k, giro=-s * 6, alto=0.09 * k)
+    # o brilho de bala, no ombro do coração
+    topo = max(ys)
+    for dx, dy, a, b, g in ((1.02, 0.5, 0.13, 0.36, 42), (1.4, 1.02, 0.1, 0.13, 16)):
+        almofada(q, C("FFC2CC"), dx * k, topo - dy * k, lo + 0.07, a * k, b * k, giro=g, alto=0.06 * k)
     return m
 
 
@@ -142,7 +146,7 @@ FALTA = ("OlhoE", "OlhoD")
 LADO = {"CabecaE": lp.place((0.12, 0.36, 0.3)), "CabecaD": lp.place((-0.08, 0.36, 0.3))}
 ICONS = {
     # o caramelo late de alegria; a salsicha levanta voo; o marombeiro encara; o agente olha por cima dos óculos; e as três não concordam em nada
-    "cao_1": (rosto(Caes.caramelo, {"Boca": ("X", -30), "Cabeca": ("Z", 7), "OrelhaE": ("Z", -10)}, FALTA), FRENTE),
+    "cao_1": (rosto(Caes.caramelo, {"Boca": ("X", -30), "Cabeca": ("Z", 7), "OrelhaE": ("Z", -10), "OlhoE": ("X", ABRE), "OlhoD": ("X", ABRE)}), FRENTE),
     "cao_2": (rosto(Caes.salsicha, {"Boca": ("X", -16), "Cabeca": ("Z", -6), "OrelhaE": ("Z", -8), "OrelhaD": ("Z", 24)}, FALTA), FRENTE),
     "cao_3": (rosto(Caes.marombeiro, {"OlhoE": ("X", 44), "OlhoD": ("X", 52), "Cabeca": ("Z", 4), "Boca": ("X", -7)}), FRENTE),
     "cao_4": (rosto(Caes.agente, {"Cabeca": ("X", -7)}, FALTA), FRENTE),
