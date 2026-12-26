@@ -57,7 +57,7 @@ local HITS = {
 }
 -- o meio de cada modelo (em volta dele ela gira) e onde a mão pega: o mesmo lugar da arma de base (o Slip do WeaponKits: o chinelo mais atrás, o pé de cabra mais em cima)
 local MIDDLE = {
-	Vector3.new(0.217, -0.189, -0.135), Vector3.new(-0.032, 1.192, -0.086), Vector3.new(0.005, 0.339, -0.137), Vector3.new(-0.002, 1.342, -0.298),
+	Vector3.new(0.235, -0.189, -0.133), Vector3.new(-0.032, 1.192, -0.086), Vector3.new(0.005, 0.339, -0.137), Vector3.new(-0.002, 1.342, -0.298),
 	Vector3.new(0.016, 0.678, 0), Vector3.new(0, 1.401, -0.414), Vector3.new(0, 0.523, -0.353), Vector3.new(0, 1.419, 0.103),
 }
 local BIG = { 1.35, 1, 1.35, 1, 1.7, 1, 1.2, 1 } -- as pequenas crescem para a câmera na hora da graça, e no caminho da mão voltam ao tamanho delas
@@ -605,7 +605,7 @@ local BITS: { (s: number, add: Add, step: number, at: (number) -> CFrame) -> () 
 			for i = 1, 16, step do
 				local grow = math.max(0, spring(s, 0.2 + 0.014 * i, 17, 8)) * melt
 				if grow > 0.05 then
-					local a = 2 * math.pi * (i + 0.5 * dice(i)) / 16
+					local a = 2 * math.pi * (i + 0.5 * dice(i)) / 16 + 0.65 -- de frente para a câmera fica a neve; as pedras, dos lados, pegam a luz
 					local out_ = Vector3.new(math.cos(a), 0, math.sin(a))
 					if i % 4 < 2 then -- neve
 						local big = (0.5 + 0.4 * dice(i + 3)) * grow

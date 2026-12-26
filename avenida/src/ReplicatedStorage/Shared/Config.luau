@@ -1648,6 +1648,8 @@ Config.Sounds = {
 	FeraCroc = "rbxassetid://95128224611576", FeraSobe = "rbxassetid://74750073274883", FeraNasce = "rbxassetid://104107436485279",
 	-- a entrega dos presentes (GiftScene): as asas do pombo, o "pru" dele, a tampa e o prêmio (art/sons/entrega; o entrega.py --ligar põe os IDs): vazias até subirem
 	GiftAsas = "rbxassetid://73968904418843", GiftPru = "rbxassetid://112097884485398", GiftPum = "rbxassetid://93807580075733", GiftPremio = "rbxassetid://73705588562007",
+	-- a arma rara aparecendo (Shared/RareActs): o malote tremendo, a boca abrindo e a graça de cada uma, na ordem das figurinhas (art/sons/raras; o raras.py --ligar põe os IDs): vazias até subirem
+	RareShake = "", RareOpen = "", RareAct1 = "", RareAct2 = "", RareAct3 = "", RareAct4 = "", RareAct5 = "", RareAct6 = "", RareAct7 = "", RareAct8 = "",
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
 	Letter = "rbxassetid://90883554771419", Flight = "rbxassetid://78638503329204", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",

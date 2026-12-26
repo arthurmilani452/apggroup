@@ -1,6 +1,7 @@
 """Os oito visuais raros das armas (art/blender/ArmasRaras.py): só a cara muda. A mesma pega, o mesmo eixo e a ponta perto da ponta da arma base; o teto de
 triângulos; os rótulos do estilingue; uma silhueta bem diferente da outra; nada de verso aparecendo; as figurinhas e os sons."""
 import importlib
+import importlib.util
 import itertools
 import json
 import math
@@ -339,3 +340,139 @@ def test_stickers_differ_without_colour():
         same = len(shapes[a] & shapes[b]) / len(shapes[a] | shapes[b])
         assert same < 0.75, f"{a} e {b}: {same:.2f}"
     assert len(dark("taco_madeira") & dark("taco_aluminio")) / len(dark("taco_madeira") | dark("taco_aluminio")) > 0.75  # a régua mede o que diz
+
+
+# os sons (art/sons/raras.py) ---------------------------------------------------------------------------------------------------------
+
+SONS = os.path.join(HERE, "..", "art", "sons")
+CHAVES = {"tremor": "RareShake", "abre": "RareOpen", **{f"arma{n}": f"RareAct{n}" for n in range(1, 9)}}
+
+
+def _sounds():
+    """O raras.py importa o make, o ui e o golpes da pasta dele; outros art/*/make.py existem, então os nomes voltam ao que eram."""
+    tools = ("make", "ui", "golpes")
+    before, path = {n: sys.modules.get(n) for n in tools}, list(sys.path)
+    try:
+        for name in tools + ("raras",):
+            spec = importlib.util.spec_from_file_location(name if name in tools else "sons_raras", os.path.join(SONS, name + ".py"))
+            module = importlib.util.module_from_spec(spec)
+            if name in tools:
+                sys.modules[name] = module
+            spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.path[:] = path
+        for name, old in before.items():
+            if old is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = old
+
+
+raras = _sounds()
+needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="sem ffmpeg")
+
+
+def _heard(name, cache={}):
+    if name not in cache:
+        cache[name] = raras.make.decode(os.path.join(SONS, "raras", name + ".ogg"))
+    return cache[name]
+
+
+def _power(x, a, b):
+    return float(np.sqrt(np.mean(x[int(max(0, a) * raras.RATE): int(b * raras.RATE)] ** 2)))
+
+
+def test_every_sound_has_key_and_file():
+    assert raras.KEYS == CHAVES and set(raras.SOUNDS) == set(CHAVES)
+    assert sorted(os.listdir(os.path.join(SONS, "raras"))) == sorted(n + ".ogg" for n in CHAVES)
+    config, ids = _shared("Config.luau"), _shared("AssetIds.luau")
+    block = config[config.index("Config.Sounds = {"):]
+    keys = dict(re.findall(r'\b(\w+) = "([^"]*)"', block[:block.index("\n}")]))
+    for name, key in CHAVES.items():
+        sent = re.search(rf'^\tsom_raras_{name} = "(rbxassetid://\d+)",$', ids, re.M)
+        assert keys.get(key) == (sent.group(1) if sent else ""), key  # vazia até o som subir; depois, o ID do arquivo dela
+    text, done = raras.golpes.link('Config.Sounds = {\n\tRareOpen = "", RareAct1 = "",\n}\n', 'return {\n\tsom_raras_abre = "rbxassetid://7",\n}\n', raras.KEYS, "som_raras_")
+    assert done == ["RareOpen"] and text == 'Config.Sounds = {\n\tRareOpen = "rbxassetid://7", RareAct1 = "",\n}\n'
+
+
+def test_sounds_keep_the_time_of_the_scene(cena):
+    """As horas do raras.py são as do RareActs: os trancos, as batidas de cada graça, o voo e a mão; e nenhum som passa do fim da cena com força."""
+    for n in range(1, 9):
+        b, kind, length = (cena[(n, 1)][0][k] for k in ("beats", "kind", "length"))
+        assert raras.KIND[n - 1] == kind
+        assert near([b[f"Jolt{k}"] - b["Shake"] for k in (1, 2, 3)], raras.JOLTS, 1e-3) and abs(b["Open"] - b["Shake"] - raras.SHAKE) < 1e-3
+        assert near([b[f"Hit{k}"] - b["Act"] for k in (1, 2, 3)], raras.HITS[n - 1], 1e-3), n
+        assert abs(b["Fly"] - b["Act"] - raras.FLY[kind]) < 1e-3 and abs(b["Catch"] - b["Act"] - raras.CATCH[kind]) < 1e-3, n
+        assert length - b["Act"] <= raras.ENDS[kind] <= length - b["Act"] + 0.25, n
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("name", sorted(CHAVES))
+def test_sound_files(name):
+    """-18 LUFS, sem estourar e sem estalo no fim; e o arquivo é o deste script."""
+    x = _heard(name)
+    got, seconds = raras.make.measure(x), len(x) / raras.RATE
+    assert x.shape[1] == 1 and -19 <= got["I"] <= -17.5 and got["TP"] <= -2.5, (name, got)
+    assert 0.9 <= seconds <= 3.4 and np.max(np.abs(x[-200:])) < 0.02, (name, seconds)
+    made = raras.tamed(raras.SOUNDS[name]())
+    assert abs(len(made) - len(x)) <= raras.RATE * 0.01, name
+    a, b = made[: len(x)], x[: len(made), 0]
+    assert float(np.dot(a, b) / np.sqrt(np.dot(a, a) * np.dot(b, b))) > 0.97, name
+
+
+@needs_ffmpeg
+def test_every_hit_is_heard():
+    """Em cada batida o som cresce na hora; a mão fecha no acorde; e o que se ouve mais é a graça, não o fim."""
+    for at in raras.JOLTS:
+        x = _heard("tremor")[:, 0]
+        assert _power(x, at, at + 0.06) > 2 * _power(x, at - 0.05, at - 0.005), at
+    assert _power(_heard("tremor")[:, 0], 0.62, 0.72) > 1.3 * _power(_heard("tremor")[:, 0], 0.05, 0.15), "cada tranco maior"
+    for n in range(1, 9):
+        x, kind = _heard(f"arma{n}")[:, 0], raras.KIND[n - 1]
+        for at in raras.HITS[n - 1]:
+            if (n, at) != (6, 1.13):  # (a terceira do cuco é a nota que desce: logo abaixo)
+                assert _power(x, at, at + 0.06) > 1.5 * _power(x, at - 0.06, at - 0.006), (n, at)
+        catch, fly = raras.CATCH[kind], raras.FLY[kind]
+        assert _power(x, catch, catch + 0.06) > 1.5 * _power(x, catch - 0.06, catch - 0.006), n
+        loudest = max(_power(x, i / 20, i / 20 + 0.1) for i in range(int(fly * 20)))
+        assert loudest > 0.85 * max(_power(x, catch + i / 20, catch + i / 20 + 0.1) for i in range(6)), n
+
+
+@needs_ffmpeg
+def test_each_act_sounds_like_itself():
+    """O que dá para medir sem ouvir: o óleo e a arara são agudos, a cabra treme a voz, o cuco canta uma terça para baixo, a moeda é de metal; e nenhuma parece outra."""
+    def spectrum(x, a, b):
+        y = x[int(a * raras.RATE): int(b * raras.RATE)] * np.hanning(int(b * raras.RATE) - int(a * raras.RATE))
+        return np.fft.rfftfreq(len(y), 1 / raras.RATE), np.abs(np.fft.rfft(y)) ** 2
+
+    def share(x, a, b, low, high):
+        f, power = spectrum(x, a, b)
+        return power[(f >= low) & (f < high)].sum() / power.sum()
+
+    def note(x, a, b, low, high):
+        f, power = spectrum(x, a, b)
+        inside = (f >= low) & (f < high)
+        return f[inside][np.argmax(power[inside])]
+
+    x = {n: _heard(f"arma{n}")[:, 0] for n in range(1, 9)}
+    assert share(x[1], 0.25, 0.48, 1500, 9000) > 0.4 and share(x[7], 1.0, 1.44, 1200, 6000) > 0.7 and share(x[8], 1.5, 1.95, 2000, 9000) > 0.6
+    out, again, last = raras.HITS[5]
+    for a, b in ((out + 0.05, out + 0.2), (again + 0.05, last + 0.01)):
+        cu, co = note(x[6], a, a + 0.1, 450, 1000), note(x[6], b, b + 0.14, 450, 1000)
+        assert 1.18 < cu / co < 1.33, (cu, co)
+    cry = np.abs(x[4][int(1.46 * raras.RATE): int(1.94 * raras.RATE)])
+    slow = np.convolve(cry, np.ones(600) / 600, "same")[::100]
+    f, power = np.fft.rfftfreq(len(slow), 100 / raras.RATE), np.abs(np.fft.rfft((slow - slow.mean()) * np.hanning(len(slow)))) ** 2
+    assert 10 < f[(f > 5) & (f < 60)][np.argmax(power[(f > 5) & (f < 60)])] < 15, "o bé-é-é da cabra"
+    # cada uma, em três pedaços do tempo e dezoito faixas de som
+    edges, prints = np.geomspace(80, 11000, 19), {}
+    for n in x:
+        fly = raras.FLY[raras.KIND[n - 1]]
+        rows_ = []
+        for k in range(3):
+            f, power = spectrum(x[n], fly * k / 3, fly * (k + 1) / 3)
+            rows_ += [10 * np.log10(power[(f >= a) & (f < b)].sum() / power.sum() + 1e-5) for a, b in zip(edges, edges[1:])]
+        prints[n] = np.array(rows_)
+    close = min((float(np.sqrt(np.mean((prints[a] - prints[b]) ** 2))), a, b) for a, b in itertools.combinations(prints, 2))
+    assert close[0] > 6, close

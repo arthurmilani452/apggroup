@@ -288,24 +288,31 @@ def pastel():
     # a carne moída e a azeitona
     for v, y, r in ((0.16, -0.05, 0.05), (0.44, 0.04, 0.05), (0.46, -0.06, 0.045), (0.28, 0.05, 0.045), (0.8, -0.05, 0.045)):
         m.sphere("Carne", C("7A3A1C"), r, pos=(boca(v).x, y, boca(v).z - 0.035), segments=7, rings=5)
-    a = boca(0.66)
-    m.sphere("Azeitona", C("7FAE2B"), 0.15, pos=(a.x, 0.07, a.z - 0.05), scale=(1, 0.9, 1), segments=13, rings=9)
-    m.dome("Pimentao", C("E5432E"), 0.062, 0.035, pos=(a.x - 0.02, 0.12, a.z - 0.185), rot=aim((-0.12, 0.35, -1)), segments=9, rings=2)
-    # o guardanapo: abraça a ponta de baixo, aperta onde a mão fecha e acaba redondo e amassado atrás (largo e em V ele virava rabo de peixe)
+    a = boca(0.47)  # no meio do recheio e meio enterrada nele: perto da beirada ela virava um olho
+    m.sphere("Azeitona", C("7FAE2B"), 0.14, pos=(a.x, 0.01, a.z - 0.03), scale=(1, 0.9, 1), segments=13, rings=9)
+    m.dome("Pimentao", C("E5432E"), 0.06, 0.035, pos=(a.x + 0.03, 0.035, a.z - 0.155), rot=aim((0.2, 0.2, -1)), segments=9, rings=2)
+    # o guardanapo xadrez da feira, enrolado em cone: abraça a ponta de baixo, afina na mão e acaba torcido atrás dela (aberto no fim, virava rabo de peixe)
     N = 24
 
-    def papel(z, cx, a, b, onda=0.0, bico=0.0, e=2.2):
+    def papel(z, cx, a, b, bico=0.0, onda=0.0, torce=0.0, volta=0):
         out = []
         for k in range(N):
-            t = 2 * math.pi * k / N
-            r = 1 + onda * math.cos(4 * t + 0.6)
+            t = 2 * math.pi * (k - volta) / N  # volta: o papel enrola, e a emenda dele desce girando
+            r = 1 + onda * math.cos(4 * t + torce)
             frente_ = bico * max(0.0, abs(math.cos(t)) - 0.35) ** 1.3
-            out.append((cx + a * r * pot(math.sin(t), e), b * r * pot(math.cos(t), e), z - frente_))
+            out.append((cx + a * r * pot(math.sin(t), 2.2), b * r * pot(math.cos(t), 2.2), z - frente_))
         return out
-    voltas_ = [papel(0.44, 0.07, 0.34, 0.15), papel(0.24, 0.12, 0.64, 0.3, 0, 0.42), papel(0.2, 0.12, 0.68, 0.345, 0, 0.45), papel(0.27, 0.115, 0.655, 0.325, 0, 0.43), papel(0.37, 0.09, 0.52, 0.24, 0, 0.12),
-               papel(0.46, 0.04, 0.36, 0.165, 0.02), papel(0.56, 0.0, 0.28, 0.13, 0.03), papel(0.65, 0.0, 0.285, 0.145, 0.05, -0.02), papel(0.75, 0.0, 0.32, 0.185, 0.09, -0.08), papel(0.8, 0.0, 0.345, 0.205, 0.11, -0.12),
-               papel(0.85, 0.0, 0.36, 0.22, 0.12, -0.17), papel(0.835, 0.0, 0.315, 0.18, 0.12, -0.17), papel(0.68, 0.0, 0.2, 0.09, 0.05)]
-    couro(m, "Papel", voltas_, lambda i, k: C("E8433F") if i in (2, 8) else BRANCO if i < 10 else C("E9DDD0"), pontas=(None, (0, 0, 0.62)), liso=True)
+    voltas_ = [papel(0.44, 0.08, 0.3, 0.125), papel(0.3, 0.17, 0.53, 0.235, 0.41), papel(0.18, 0.185, 0.6, 0.285, 0.46), papel(0.275, 0.16, 0.575, 0.275, 0.44), papel(0.37, 0.1, 0.47, 0.215, 0.36),
+               papel(0.45, 0.05, 0.365, 0.168, 0.1, 0.01, 0, 1), papel(0.56, 0.0, 0.285, 0.14, 0, 0.03, 0.4, 2), papel(0.66, 0.0, 0.245, 0.132, 0, 0.06, 1.0, 3), papel(0.75, 0.0, 0.2, 0.122, 0, 0.1, 1.7, 4),
+               papel(0.83, 0.0, 0.155, 0.105, 0, 0.13, 2.5, 5), papel(0.9, 0.0, 0.12, 0.088, 0, 0.13, 3.3, 6), papel(0.94, 0.0, 0.07, 0.055, 0, 0.1, 3.8, 7)]
+    XADREZ = C("E8433F")
+
+    def papel_cor(i, k):
+        if i in (2, 3):
+            return XADREZ if (i + k) % 2 else BRANCO
+        emenda = i >= 4 and k in (3, 15)  # onde o papel passa por cima dele mesmo, dos dois lados
+        return XADREZ if i == 1 else C("E9DDD0") if i < 1 or emenda else BRANCO
+    couro(m, "Papel", voltas_, papel_cor, pontas=(None, (0, 0, 0.95)), liso=True)
     return m
 
 
