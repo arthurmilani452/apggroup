@@ -486,5 +486,5 @@ local function Yard(readFile: (string) -> string, load: (string) -> any, loadSer
 	return w
 end
 
--- Instance e signal: as peças de mentira, para quem monta outra cena (tests/expulso_tela_spec)
-return { Yard = Yard, Instance = Instance, signal = signal }
+-- Instance, signal e Node (os métodos delas): as peças de mentira, para quem monta outra cena (tests/expulso_tela_spec, telarival)
+return { Yard = Yard, Instance = Instance, signal = signal, Node = Node }

@@ -1,0 +1,675 @@
+--[[
+	Rivals (ModuleScript em StarterPlayer > StarterPlayerScripts): os LADRÕES RIVAIS na tela (Config.Rivals; o corpo de cada um no Config.RivalLook e o jeito dele no
+	Shared/RivalClips). O servidor (Game/Rivals) só diz em que rota, em que ponto dela, a que horas e a que velocidade cada um está (o atributo Leg de
+	Workspace.Rivals.Rival_<Id>, uma caixa invisível em que se bate): aqui a mesma conta (Shared/RivalRules) põe o corpo no lugar a cada quadro, liso.
+	- O servidor mudou de ideia no meio do passo (apanhou, viu alguém): o corpo escorrega até o lugar novo em vez de pular (Show.Slide).
+	- Ninguém tem texto em cima: só a figurinha do saco, pequena, em quem está carregando, e o contorno dourado de todo mundo que carrega (Highlights).
+	- Com "menos movimento", o andar é o do Roblox e nada voa; com gráficos baixos, menos longe e sem notas.
+	  Rivals.Start()          liga (o ClientMain chama)
+	  Rivals.Step(dt)         um quadro (a conferência ao vivo chama daqui)
+	  Rivals.Body(user)       o corpo desenhado do ladrão de número `user` (o User dele, negativo; é o que o cachorro morde), ou nil se ele não está à vista
+	  Rivals.Bodies()         os corpos à vista, para o contorno
+	  Rivals.Views            (a conferência ao vivo) o que esta tela sabe de cada um
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared:WaitForChild("AssetIds")) :: any
+local BodyClips = require(Shared:WaitForChild("BodyClips"))
+local Config = require(Shared:WaitForChild("Config"))
+local HomeLayout = require(Shared:WaitForChild("HomeLayout"))
+local MoodRules = require(Shared:WaitForChild("MoodRules"))
+local PedRig = require(Shared:WaitForChild("PedRig"))
+local RivalClips = require(Shared:WaitForChild("RivalClips"))
+local Rules = require(Shared:WaitForChild("RivalRules"))
+local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
+local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
+local FX = require(script.Parent:WaitForChild("FX"))
+local Mood = require(script.Parent:WaitForChild("Mood"))
+local Pedestrians = require(script.Parent:WaitForChild("Pedestrians"))
+local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
+local UI = require(script.Parent:WaitForChild("UIKit"))
+
+local Rivals = {}
+
+local C = Config.Rivals
+local S = C.Show
+local LOOK = Config.RivalLook
+local BLINK = Config.PedestrianLook.Blink
+local AWAY = CFrame.new(0, 4000, 0)
+local WINK = { "HeadPisca", "HeadPiscaRisco" }
+local UP = Vector3.new(0, 1, 0)
+local player = Players.LocalPlayer
+
+type View = {
+	Box: Model, Who: any, Person: any, Body: Model, Root: BasePart, Lift: number,
+	Text: string, Leg: Rules.Leg?, Route: Rules.Route?, Since: number, Was: string,
+	At: Vector3, Yaw: number, Slide: Vector3, Shown: boolean, Hall: boolean, -- Hall = está no salão, na frente da dona
+	Base: string?, Rate: number, Halt: (() -> ())?, Walk: any?, -- Base = o clipe do corpo; Walk = o andar do Roblox ("menos movimento")
+	Sack: Model?, Tool: Model?, Steps: Sound?, Mark: { Point: Attachment, Gui: BillboardGui, Picture: ImageLabel }?,
+	Heap: Model?, Pile: number, Health: number, Cues: { { any } }, Blink: number, Peek: string?,
+}
+
+local views: { [Model]: View } = {}
+Rivals.Views = views
+local bodies: { [number]: Model } = {} -- os que o servidor montou, pelo número da pessoa
+local lines: { [string]: any }? = nil
+local started, warned = false, false
+
+RivalClips.Register(BodyClips.Clips, LOOK)
+
+---------------------------------------------------------------------
+-- O mundo
+---------------------------------------------------------------------
+
+local function plotOf(index: number): (Instance?, CFrame?)
+	local plots = Workspace:FindFirstChild("Plots")
+	local plot = plots and plots:FindFirstChild("Plot" .. index)
+	local anchors = plot and plot:FindFirstChild("Anchors")
+	return plot, if anchors and anchors:IsA("BasePart") then anchors.CFrame else nil
+end
+
+local function routeOf(key: string, who: any): Rules.Route?
+	if not lines then
+		local map = Workspace:FindFirstChild("Map")
+		local value = map and map:FindFirstChild("Trilhas")
+		if not (value and value:IsA("StringValue")) then
+			return nil
+		end
+		lines = Rules.Read(value.Value)
+	end
+	local plots, home = {}, 0
+	for n in string.gmatch(key, ":(%d+)") do -- as casas da rota: a dele e, quando é o caso, a da pessoa
+		local index = tonumber(n) or 0
+		home = if home == 0 then index else home
+		local _, frame = plotOf(index)
+		if frame then
+			plots[index] = Rules.Plot(frame)
+		end
+	end
+	return Rules.Route({ Lines = lines :: any, Plots = plots, People = { [home] = who } }, key)
+end
+
+local function low(): boolean
+	return player:GetAttribute("LowGfx") == true
+end
+
+local function localRoot(): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function yawOf(x: number, z: number): number
+	return math.atan2(-x, -z)
+end
+
+---------------------------------------------------------------------
+-- O corpo
+---------------------------------------------------------------------
+
+-- o que vai na mão (o saco, o pé de cabra), no lugar que a ficha diz para o corpo em pé (`rest`: o corpo como o servidor o montou, parado). Fica guardado fora
+-- do mundo: hold põe e tira
+local function carry(view: View, rest: Model, def: any): Model?
+	local name = if def then PedRig.Limb((def.Limb or "HandR") .. "X") else nil
+	local hand, still = name and view.Body:FindFirstChild(name), name and rest:FindFirstChild(name)
+	local root = rest:FindFirstChild("HumanoidRootPart")
+	local model = if def then FX.Made(def.Model) else nil
+	if not (model and name and hand and hand:IsA("BasePart") and still and still:IsA("BasePart") and root and root:IsA("BasePart")) then
+		return nil
+	end
+	if def.Scale then
+		model:ScaleTo(model:GetScale() * def.Scale)
+	end
+	local x, y, z = PedRig.Place(LOOK, view.Person, name, def.At)
+	local turn = def.Turn or { 0, 0, 0 }
+	local floor = root.CFrame * CFrame.new(0, -view.Lift, 0)
+	model:PivotTo(hand.CFrame * still.CFrame:ToObjectSpace(floor * CFrame.new(x, y, z) * CFrame.Angles(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3]))))
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local weld = Instance.new("Weld")
+			weld.Part0, weld.Part1, weld.C0 = hand, part, hand.CFrame:ToObjectSpace(part.CFrame)
+			weld.Parent = part
+			part.Anchored, part.Massless = false, true
+			part.CastShadow = true
+		end
+	end
+	return model
+end
+
+local function hold(view: View, thing: Model?, on: boolean)
+	if thing then
+		local parent = if on then view.Body else nil
+		if thing.Parent ~= parent then
+			thing.Parent = parent
+		end
+	end
+end
+
+-- o olho fechado de quem levou uma (as peças do Wink da ficha, por cima do olho)
+local function wince(view: View, on: boolean)
+	local wear = view.Body:FindFirstChild("Wear")
+	for _, part in if wear then wear:GetChildren() else {} do
+		if part:IsA("BasePart") and table.find(view.Person.Wink or WINK, part.Name) then
+			part.Transparency = if on then 0 else 1
+		end
+	end
+end
+
+local function make(box: Model): View?
+	local who = Rules.Find(box:GetAttribute("Rival"))
+	local number = if who then table.find(C.People, who) else nil
+	local source = if number then bodies[number] else nil
+	local from = source and source:FindFirstChild("HumanoidRootPart")
+	if not (who and number and source and from and from:IsA("BasePart")) then
+		return nil
+	end
+	local lift = (tonumber(source:GetAttribute("HipHeight")) or 2) + from.Size.Y / 2
+	local body = source:Clone()
+	body.Name = who.Id
+	local root = body:FindFirstChild("HumanoidRootPart") :: BasePart
+	root.CFrame = AWAY
+	body.Parent = FX.Folder()
+	local view: View = {
+		Box = box, Who = who, Person = LOOK.People[number], Body = body, Root = root, Lift = lift,
+		Text = "", Leg = nil, Route = nil, Since = os.clock(), Was = "", At = Vector3.zero, Yaw = 0, Slide = Vector3.zero, Shown = false, Hall = false,
+		Base = nil, Rate = 1, Halt = nil, Walk = nil, Sack = nil, Tool = nil, Steps = nil, Mark = nil, Heap = nil, Pile = 0,
+		Health = tonumber(box:GetAttribute("Health")) or 0, Cues = {}, Blink = 0, Peek = nil,
+	}
+	view.Sack, view.Tool = carry(view, source, view.Person.Bag), carry(view, source, view.Person.Tool)
+	wince(view, false)
+	views[box] = view
+	return view
+end
+
+local function hush(view: View)
+	if view.Steps then
+		view.Steps:Destroy()
+		view.Steps = nil
+	end
+end
+
+local function still(view: View)
+	if view.Halt then
+		view.Halt()
+	end
+	view.Base, view.Halt = nil, nil
+	hush(view)
+end
+
+local function drop(view: View)
+	views[view.Box] = nil
+	still(view)
+	for _, thing in { view.Sack, view.Tool, view.Heap, view.Body } :: { Model } do
+		thing:Destroy()
+	end
+end
+
+---------------------------------------------------------------------
+-- O jeito dele
+---------------------------------------------------------------------
+
+-- o clipe do corpo, no passo certo para o pé não patinar
+local function play(view: View, clip: string?, speed: number, seconds: number?)
+	if not clip then
+		still(view)
+		return
+	end
+	local rate = if seconds then 1 else RivalClips.Rate(view.Person, clip, speed)
+	if view.Base == clip and math.abs(rate - view.Rate) <= view.Rate * 0.1 then
+		return
+	end
+	if view.Halt then
+		view.Halt()
+	end
+	Pedestrians.Stride(view.Walk, nil)
+	view.Base, view.Rate = clip, rate
+	view.Halt = BodyAnim.Play(view.Body, RivalClips.Name(view.Who.Id, clip), if seconds then { seconds = seconds } else { speed = rate })
+end
+
+local function over(view: View, clip: string)
+	BodyAnim.Play(view.Body, RivalClips.Name(view.Who.Id, clip))
+end
+
+-- "menos movimento": o andar do Roblox, como o povo da rua
+local function plain(view: View, speed: number)
+	if view.Base then
+		still(view)
+	end
+	view.Walk = view.Walk or Pedestrians.Tracks(view.Body)
+	Pedestrians.Stride(view.Walk, speed)
+end
+
+local function head(view: View): () -> Vector3?
+	local part = view.Body:FindFirstChild("Head")
+	return function(): Vector3?
+		return if view.Shown and part and part:IsA("BasePart") and part.Parent then part.Position else nil
+	end
+end
+
+local function ground(view: View): CFrame
+	return CFrame.new(view.At + UP * 0.2) * CFrame.Angles(math.pi / 2, 0, 0) -- (o jato do Puff sai para a frente: aqui, para cima)
+end
+
+local function cloud(view: View, size: number)
+	FX.Play("Smoke", view.At, { seconds = S.Cloud.Seconds * size, radius = S.Cloud.Radius * size, colors = S.Cloud.Colors, sound = "RivalFumaca" })
+end
+
+local function flash(view: View)
+	local light = Instance.new("Highlight")
+	light.Name = "RivalFlash"
+	light.DepthMode = Enum.HighlightDepthMode.Occluded
+	light.FillColor, light.FillTransparency, light.OutlineTransparency = Color3.fromRGB(255, 252, 240), 0.25, 1
+	light.Adornee = view.Body
+	light.Parent = FX.Folder()
+	task.delay(0.09, function()
+		light:Destroy()
+	end)
+end
+
+local function door(key: string)
+	local index = tonumber(string.match(key, "^casa:%d+:(%d+)")) or 0
+	local plot = plotOf(index)
+	if plot then
+		DoorFX.Pass(plot, S.Door.Way, S.Door.Seconds)
+	end
+end
+
+-- o que acontece na hora em que ele muda de jeito. fresh = mudou agora, e não antes de ele aparecer nesta tela
+local function changed(view: View, leg: Rules.Leg, was: Rules.Leg?, fresh: boolean)
+	local kind, before = leg.Kind, if was then was.Kind else ""
+	local at = view.At + UP * 2.5
+	table.clear(view.Cues)
+	view.Peek = nil
+	hush(view)
+	if kind == "sneak" and fresh then
+		view.Steps = FX.Loop("RivalPassos", view.Root)
+	end
+	if not fresh then
+		return
+	end
+	local function cue(after: number, fn: () -> ())
+		table.insert(view.Cues, { after, fn })
+	end
+	if kind == "haul" and before == "grab" then
+		FX.Sound("RivalRi" .. table.find(C.People, view.Who) :: number, at, 0.7, 1.06)
+	elseif kind == "haul" and before == "smoke" then
+		cloud(view, 0.6)
+	elseif kind == "smoke" then
+		cloud(view, 1)
+	elseif kind == "hit" then
+		FX.Sound("RivalUi", at, 0.9, 0.95 + 0.1 * math.random())
+	elseif kind == "down" then
+		local had = was ~= nil and was.Bag ~= ""
+		cue(if before == "thrown" then 0 else S.Land, function()
+			FX.Sound("RivalCai", view.At, 1)
+			FX.Puff(ground(view), S.Dust)
+			if had and not SceneKit.Still() then
+				SceneKit.Notes(view.At + UP * 2, view.At.Y, S.Notes, Config.BaseUp.Note)
+			end
+			FX.Play("Dizzy", view.Body, { seconds = C.Down - S.Land - 0.3, body = false })
+		end)
+	elseif kind == "angry" then
+		Mood.Pop("Bravo", head(view), 1.3)
+	elseif kind == "won" then
+		FX.Sound("RivalRi" .. table.find(C.People, view.Who) :: number, at, 0.9)
+	elseif kind == "inside" then
+		door(leg.Key)
+	elseif before == "inside" then -- saiu da casa: com o saco, assustado ou voando
+		door(leg.Key)
+		if kind == "scare" then
+			Mood.Pop("Susto", head(view), 1.3)
+		elseif kind == "thrown" then
+			FX.Sound("Throw", at, 0.8, 0.62)
+			FX.Sound("TossFly", at, 0.5, 1.1)
+			FX.Puff(ground(view), S.Dust)
+		end
+	end
+end
+
+local function apply(view: View, leg: Rules.Leg, was: Rules.Leg?)
+	local base, top = Rules.Act(leg.Kind, leg.Bag ~= "", if was then was.Kind else nil)
+	local carrying = leg.Bag ~= "" or leg.Kind == "grab"
+	hold(view, view.Sack, carrying)
+	hold(view, view.Tool, leg.Kind == "pry")
+	wince(view, leg.Kind == "hit" or leg.Kind == "down" or leg.Kind == "bitten")
+	view.Body:SetAttribute("Carrying", if leg.Bag ~= "" then 1 else nil) -- o contorno dourado
+	view.Body:SetAttribute("Hidden", if base then nil else true)
+	if not SceneKit.Still() then
+		play(view, base, math.abs(leg.V), if leg.Kind == "down" and base == "Fall" then C.Down elseif leg.Kind == "up" then C.Up else nil)
+		if top and was then
+			over(view, top)
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- A figurinha de quem carrega, e o monte de sacos do quintal
+---------------------------------------------------------------------
+
+local function mark(view: View, now: number, far: number)
+	local leg = view.Leg
+	local M = S.Mark
+	local on = view.Shown and leg ~= nil and leg.Bag ~= "" and far <= M.Far and not SceneKit.Busy()
+	local sign = view.Mark
+	if not on then
+		if sign then
+			sign.Gui.Enabled = false
+		end
+		return
+	end
+	if not sign then
+		local image = AssetIds.rival_saco
+		if type(image) ~= "string" or image == "" then
+			return
+		end
+		local point = Instance.new("Attachment")
+		point.Name = "SackMark"
+		point.Parent = view.Root
+		local gui = UI.create("BillboardGui", { Name = "SackMark", Adornee = point, LightInfluence = 0, MaxDistance = M.Far * 1.3, Parent = point }) :: BillboardGui
+		local picture = UI.create("ImageLabel", {
+			AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), BackgroundTransparency = 1, Image = image, ScaleType = Enum.ScaleType.Fit, Parent = gui,
+		}) :: ImageLabel
+		sign = { Point = point, Gui = gui, Picture = picture }
+		view.Mark = sign
+	end
+	local this = sign :: any
+	local side = MoodRules.Pixels(UI.currentScale(), M)
+	local beat = if SceneKit.Still() then 1 else 1 + M.Pulse * math.sin(now * 5)
+	this.Point.Position = Vector3.new(0, view.Person.Scale[1] * 5 - view.Lift + M.High, 0)
+	this.Gui.Size = UDim2.fromOffset(side * 1.3, side * 1.3)
+	this.Picture.Size = UDim2.fromOffset(side * beat, side * beat)
+	this.Gui.AlwaysOnTop = string.match((leg :: Rules.Leg).Key, "^casa:%d+:(%d+)") ~= nil and Rivals.Mine(view) -- o saco é da casa desta pessoa: dá para ver atrás das coisas
+	this.Gui.Enabled = true
+end
+
+-- ele leva o que é desta pessoa?
+function Rivals.Mine(view: View): boolean
+	local leg = view.Leg
+	local plot = leg and plotOf(tonumber(string.match(leg.Key, "^casa:%d+:(%d+)")) or 0)
+	return plot ~= nil and plot:GetAttribute("Owner") == player.UserId
+end
+
+local function heap(view: View)
+	local n = tonumber(view.Box:GetAttribute("Pile")) or 0
+	if n == view.Pile then
+		return
+	end
+	local grew = n > view.Pile
+	view.Pile = n
+	if n <= 0 then
+		if view.Heap then
+			view.Heap:Destroy()
+			view.Heap = nil
+		end
+		return
+	end
+	local model = view.Heap or FX.Made("MonteSacos")
+	local _, frame = plotOf(tonumber(view.Box:GetAttribute("Home")) or 0)
+	if not (model and frame) then
+		return
+	end
+	view.Heap = model
+	local x, y, z, yaw = Rules.Stage()
+	local at = S.Heap
+	model:PivotTo(frame * CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0) * CFrame.new(at[1], at[2], at[3]) * CFrame.Angles(0, math.rad(at[4]), 0))
+	for _, part in model:GetDescendants() do
+		local step = tonumber(string.match(part.Name, "^Monte(%d)"))
+		if step and part:IsA("BasePart") then
+			part.Transparency = if step <= n then 0 else 1
+			part.CastShadow = step <= n
+		end
+	end
+	model.Parent = FX.Folder()
+	if grew and view.Shown and not SceneKit.Still() then
+		FX.Puff(CFrame.new(model:GetPivot().Position + UP * 0.2) * CFrame.Angles(math.pi / 2, 0, 0), S.Dust, 0.6)
+	end
+end
+
+---------------------------------------------------------------------
+-- Onde ele está agora
+---------------------------------------------------------------------
+
+-- o dono está no salão quando ele entra: aparece na porta, dá de cara com a pessoa e volta correndo. Só na tela do dono
+local function peek(view: View, leg: Rules.Leg, t: number): (Vector3?, number, number)
+	local index = tonumber(string.match(leg.Key, "^casa:%d+:(%d+)")) or 0
+	local plot, frame = plotOf(index)
+	if not (plot and frame) or player:GetAttribute("HomeIn") ~= index or plot:GetAttribute("Owner") ~= player.UserId then
+		return nil, 0, 0
+	end
+	local P = S.Peek
+	local z, speed, step = P.From, 0, "in"
+	local long = math.abs(P.To - P.From)
+	if t < P.Walk then
+		z, speed = P.From + (P.To - P.From) * t / P.Walk, long / P.Walk
+	elseif t < P.Walk + P.Stand then
+		z, step = P.To, "see"
+	elseif t < P.Walk + P.Stand + P.Back then
+		z, speed, step = P.To + (P.From - P.To) * (t - P.Walk - P.Stand) / P.Back, long / P.Back, "out"
+	else
+		return nil, 0, 0
+	end
+	if view.Peek ~= step then
+		view.Peek = step
+		if not SceneKit.Still() then
+			play(view, if step == "in" then "Sneak" else "Run", speed)
+			if step == "see" then
+				over(view, "Scare")
+			end
+		end
+		if step == "see" then
+			FX.Sound("RivalUi", view.At + UP * 2, 0.8, 1.15)
+			Mood.Pop("Susto", head(view), 1.3, true, true)
+		end
+	end
+	local at = (frame * CFrame.new(0, HomeLayout.Up, HomeLayout.DoorZ + z)).Position
+	local look = frame.LookVector * (if step == "out" then -1 else 1)
+	return at, yawOf(look.X, look.Z), speed
+end
+
+local function place(view: View, leg: Rules.Leg, route: Rules.Route, now: number): (Vector3, number?)
+	local t = now - leg.T
+	local s = Rules.Where(route, leg.S, leg.V, t)
+	local x, y, z, dx, dz = Rules.At(route, s)
+	local yaw: number? = nil
+	if leg.V ~= 0 then
+		local side = if leg.V < 0 then -1 else 1
+		yaw = yawOf(dx * side, dz * side)
+	elseif leg.Kind == "grab" or leg.Kind == "pry" then
+		yaw = yawOf(dx, dz) -- de frente para o balcão, ou para a porta
+	elseif leg.Kind == "rest" or leg.Kind == "won" then
+		local _, frame = plotOf(tonumber(string.match(leg.Key, "^%a+:(%d+)")) or 0)
+		local _, _, _, turn = Rules.Spot(view.Who)
+		if frame then
+			local look = frame:VectorToWorldSpace(Vector3.new(-math.sin(turn), 0, -math.cos(turn)))
+			yaw = yawOf(look.X, look.Z)
+		end
+	elseif leg.Kind == "angry" then
+		local root = localRoot()
+		if root and (root.Position - Vector3.new(x, y, z)).Magnitude <= S.Glare then
+			yaw = yawOf(root.Position.X - x, root.Position.Z - z)
+		end
+	end
+	if leg.Kind == "thrown" then
+		local u = math.clamp(t / C.Raid.Thrown, 0, 1)
+		y += 4 * S.Flight * u * (1 - u)
+	end
+	return Vector3.new(x, y, z), yaw
+end
+
+local function blink(view: View, now: number)
+	if now < view.Blink then
+		return
+	end
+	if view.Blink > 0 then
+		Pedestrians.Eyes(view.Body, 0.12)
+		task.delay(BLINK.Time, function()
+			if view.Body.Parent then
+				Pedestrians.Eyes(view.Body, 1)
+			end
+		end)
+	end
+	view.Blink = now + BLINK.Every[1] + (BLINK.Every[2] - BLINK.Every[1]) * math.random()
+end
+
+local function step(view: View, dt: number, eye: Vector3)
+	local now, clock = Workspace:GetServerTimeNow(), os.clock()
+	local text = view.Box:GetAttribute("Leg")
+	local moved = type(text) == "string" and text ~= view.Text
+	local was = view.Leg
+	if moved then
+		view.Text = text
+		local leg = Rules.Leg(text)
+		if leg and (not view.Route or not was or was.Key ~= leg.Key) then
+			view.Route = routeOf(leg.Key, view.Who)
+		end
+		view.Leg = leg
+	end
+	local leg, route = view.Leg, view.Route
+	heap(view)
+	if not (leg and route) then
+		view.Root.CFrame = AWAY
+		view.Shown = false
+		return
+	end
+	local new = moved and (not was or was.Kind ~= leg.Kind)
+	if new then
+		view.Since = clock
+	end
+	local at: Vector3?, yaw: number?, speed = nil, nil, math.abs(leg.V)
+	if Rules.Act(leg.Kind, leg.Bag ~= "", if was then was.Kind else nil) then
+		at, yaw = place(view, leg, route, now)
+	end
+	if moved then -- antes de o corpo sair do lugar: a nuvem e a queda são onde ele estava
+		if at and view.Shown and not view.Hall then
+			local gap = view.At - at
+			view.Slide = if gap.Magnitude <= S.Leap then gap else Vector3.zero
+		else
+			view.Slide = Vector3.zero
+		end
+		if at and (view.Hall or not view.Shown) then
+			view.At = at
+			view.Yaw = yaw or view.Yaw
+		end
+		if new then
+			changed(view, leg, was, was ~= nil)
+		end
+		apply(view, leg, was)
+	end
+	local hall = false
+	if leg.Kind == "inside" then
+		at, yaw, speed = peek(view, leg, clock - view.Since)
+		hall = at ~= nil
+		view.Body:SetAttribute("Hidden", if hall then nil else true)
+		view.Yaw = if hall and not view.Hall then yaw :: number else view.Yaw
+	end
+	view.Hall = hall
+	if not at then
+		view.Root.CFrame = AWAY
+		view.Shown = false
+		mark(view, clock, math.huge)
+		return
+	end
+	view.Slide *= math.exp(-dt / S.Slide)
+	view.At = at + view.Slide
+	if yaw then
+		local gap = math.atan2(math.sin(yaw - view.Yaw), math.cos(yaw - view.Yaw))
+		view.Yaw += math.clamp(gap, -S.Turn * dt, S.Turn * dt)
+	end
+	view.Root.CFrame = CFrame.new(view.At + UP * view.Lift) * CFrame.Angles(0, view.Yaw, 0)
+	view.Shown = true
+	local far = (view.At - eye).Magnitude
+	if far <= (if low() then S.Low else S.Far) then
+		if SceneKit.Still() then
+			plain(view, speed)
+		elseif not view.Base and not hall then
+			apply(view, leg, nil) -- chegou perto (ou o "menos movimento" foi desligado): volta ao jeito de agora
+		end
+		blink(view, clock)
+	elseif view.Base then
+		still(view)
+	end
+	while view.Cues[1] and clock - view.Since >= view.Cues[1][1] do
+		table.remove(view.Cues, 1)[2]()
+	end
+	local health = tonumber(view.Box:GetAttribute("Health")) or 0
+	if health < view.Health then
+		flash(view)
+	end
+	view.Health = health
+	mark(view, clock, far)
+end
+
+---------------------------------------------------------------------
+
+function Rivals.Body(user: number): Model?
+	for _, view in views do
+		if view.Who.User == user and view.Shown then
+			return view.Body
+		end
+	end
+	return nil
+end
+
+function Rivals.Bodies(): { Model }
+	local list = {}
+	for _, view in views do
+		if view.Shown then
+			table.insert(list, view.Body)
+		end
+	end
+	return list
+end
+
+function Rivals.Step(dt: number)
+	local folder = Workspace:FindFirstChild("Rivals")
+	local camera = Workspace.CurrentCamera
+	if not (folder and camera) then
+		return
+	end
+	for box, view in views do
+		if box.Parent ~= folder then
+			drop(view)
+		end
+	end
+	for _, box in folder:GetChildren() do
+		if box:IsA("Model") then
+			local view = views[box] or make(box)
+			if view then
+				local ok, err = pcall(step, view, dt, camera.CFrame.Position)
+				if not ok and not warned then
+					warned = true
+					warn("[Rivals]", err)
+				end
+			end
+		end
+	end
+end
+
+function Rivals.Start()
+	if started or not C.On then
+		return
+	end
+	started = true
+	local source = ReplicatedStorage:WaitForChild("RivalBodies", S.Wait)
+	if not source then
+		return -- sem corpos: os golpes na caixa continuam valendo, mas ninguém aparece (não acontece: há a reserva do servidor)
+	end
+	local function take(body: Instance)
+		local number = body:GetAttribute("Outfit")
+		if body:IsA("Model") and type(number) == "number" then
+			bodies[number] = body
+		end
+	end
+	source.ChildAdded:Connect(take)
+	for _, body in source:GetChildren() do
+		take(body)
+	end
+	RunService.PreRender:Connect(Rivals.Step)
+end
+
+return Rivals

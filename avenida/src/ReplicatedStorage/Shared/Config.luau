@@ -5652,6 +5652,11 @@ Config.RivalLook = {
 --           segurança soma, até Max); In = lá dentro; Extra = quanto a mais recebe quem recupera; Dog e Guard = a chance de o bicho e o segurança pegarem ele { no nível 1,
 --           a mais por nível }; Bite = a mordida (s) e Drag, a velocidade com o cachorro na calça
 --   Tell    no máximo um aviso por pessoa a cada tanto (s), e só a quem está a até Hear studs
+--   Show    na tela (Rivals): Far = até onde o corpo dele se mexe (studs; gráficos baixos: Low); Turn = o giro (rad/s); Slide = em quanto tempo acerta o lugar quando o
+--           servidor muda de ideia, se for a menos de Leap studs; Land = quando bate no chão, na queda (s); Flight = a altura do voo de quem o segurança jogou; Glare = bravo,
+--           encara quem está a até tanto; Mark = a figurinha do saco (pixels na referência, High = studs acima da cabeça, Far = até onde aparece); Cloud = a nuvem roxa;
+--           Notes = as notas que voam quando o saco cai; Door = a porta da casa abrindo para ele (o jeito do DoorFX); Heap = o monte de sacos, no quadro do palco: x, y, z e
+--           o giro; Peek = no salão, com o dono dentro: de From até To (z do salão) em Walk s, o susto (Stand) e de volta (Back)
 Config.Rivals = {
 	On = true,
 	Count = { 3, 2, 1 },
@@ -5680,6 +5685,15 @@ Config.Rivals = {
 	},
 	Tell = 45, Hear = 120,
 	Event = "rival_saco", EventRaid = "rival_invasao", -- Analytics
+	Show = {
+		Wait = 90, Far = 260, Low = 130, Turn = 10, Slide = 0.1, Leap = 9, Land = 0.5, Flight = 6.5, Glare = 45, Notes = 12,
+		Mark = { Size = 42, Least = 28, Most = 50, High = 0.9, Far = 170, Pulse = 0.07 },
+		Cloud = { Radius = 6.5, Seconds = 1.7, Colors = { { 118, 74, 190 }, { 168, 120, 236 }, { 214, 186, 255 } } },
+		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 180, Size = { 0.8, 2.8 }, Alpha = 0.45, Color = { 236, 226, 206 }, Glow = 0, Rise = 1, Drag = 4 },
+		Door = { Way = { Locks = { 0, 0.1 }, LockFor = 0.5, Door = { 0.05, 0.3 }, Open = 1 }, Seconds = 1.1 },
+		Heap = { -8.6, -0.7, 3.4, 20 },
+		Peek = { From = -0.4, To = -5.4, Walk = 1.15, Stand = 0.5, Back = 0.75 },
+	},
 }
 
 return Config

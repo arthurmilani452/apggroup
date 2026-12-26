@@ -1116,6 +1116,9 @@ for name, start in
 				guards.Open(latestState)
 			end)
 		end,
+		Rivals = function() -- os ladrões rivais (servidor com pouca gente)
+			require(script.Parent:WaitForChild("Rivals")).Start()
+		end,
 		HomeKeeper = function() -- o segurança do salão: cada um com o seu jeito
 			require(script.Parent:WaitForChild("HomeKeeper")).Start()
 		end,

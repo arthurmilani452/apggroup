@@ -8,6 +8,7 @@
 	  • Pedestrians.Each(fn)     só para ler (Task 35, os cachorros e gatos do Critters; o Crowd): fn(id, walker, lane, awake, model, acting)
 	                             para cada pedestre de agora
 	  • Pedestrians.Face(model, scared)  a cara de susto (olhos arregalados, boca aberta) ou a de sempre
+	  • Pedestrians.Eyes, Tracks e Stride  o piscar e o andar do Roblox, para os ladrões rivais (Rivals)
 	Como funciona:
 	  - cada pedestre é uma pessoa de Config.PedestrianLook.People, das que andam na zona da pista dele, a menos repetida da rua (PedRig.Pick);
 	  - os corpos são os que o servidor monta (ServerScriptService/Game/PedestrianBodies) em ReplicatedStorage.PedestrianBodies;
@@ -236,18 +237,33 @@ local function localFolder(): Folder
 	return created
 end
 
--- a cara: a boca de sempre ou a do susto, e os olhos arregalados (as peças do corpo do Blender; a reserva não tem)
+-- a cara: a boca de sempre ou a do susto, e os olhos arregalados (as peças do corpo do Blender; a reserva não tem). O ladrão rival traz os olhos no modelo dele
+local EYES = { Olho = true, Pupila = true, HeadOlho = true, HeadPupila = true }
 local function eyes(model: Model, k: number)
-	for _, name in { "Olho", "Pupila" } do
-		local p = model:FindFirstChild(name)
-		if p and p:IsA("BasePart") then
-			local tall = p:GetAttribute("Tall")
-			if type(tall) ~= "number" then
-				tall = p.Size.Y
-				p:SetAttribute("Tall", tall)
+	local wear = model:FindFirstChild("Wear")
+	for _, group in { model, wear } :: { Instance } do
+		for _, p in group:GetChildren() do
+			if EYES[p.Name] and p:IsA("BasePart") then
+				local tall = p:GetAttribute("Tall")
+				if type(tall) ~= "number" then
+					tall = p.Size.Y
+					p:SetAttribute("Tall", tall)
+				end
+				p.Size = Vector3.new(p.Size.X, (tall :: number) * k, p.Size.Z)
 			end
-			p.Size = Vector3.new(p.Size.X, (tall :: number) * k, p.Size.Z)
 		end
+	end
+end
+
+-- para os ladrões rivais (StarterPlayerScripts/Rivals), que têm o mesmo corpo: piscar, e o andar do Roblox com "menos movimento" (speed = nil para)
+Pedestrians.Eyes = eyes
+Pedestrians.Tracks = loadAnim
+function Pedestrians.Stride(anim: Anim?, speed: number?)
+	if speed then
+		local pose, rate = GuardPose.Pick(ANIM, speed, false, anim and anim.pose)
+		setPose(anim, pose, rate)
+	else
+		setPose(anim, nil, 1)
 	end
 end
 

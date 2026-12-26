@@ -371,7 +371,7 @@ function Rivals.Make(deps: Deps)
 					go(a, "run", -Rules.Trip(a.Who, s)) -- apanhou antes de roubar: desiste
 				end
 			end
-		elseif kind == "bitten" then
+		elseif kind == "bitten" or kind == "angry" then
 			if over then
 				leave(a, "run")
 			end
@@ -387,10 +387,6 @@ function Rivals.Make(deps: Deps)
 			if over then
 				a.Health = a.Who.Health
 				go(a, "angry", 0, C.Angry) -- bate o pé e sacode o punho para quem o derrubou
-			end
-		elseif kind == "angry" then
-			if over then
-				leave(a, "run")
 			end
 		elseif s <= 0 then -- run, scare: chegou em casa
 			home(a)

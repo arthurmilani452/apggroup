@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Rivals = require(script.Parent:WaitForChild("Rivals"))
 
 local Highlights = {}
 
@@ -90,6 +91,9 @@ local function refresh()
 				consider(g)
 			end
 		end
+	end
+	for _, body in Rivals.Bodies() do -- os ladrões rivais, no corpo que esta tela desenha
+		consider(body)
 	end
 	table.sort(list, function(a, b)
 		return a.Dist < b.Dist

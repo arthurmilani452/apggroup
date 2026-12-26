@@ -1447,7 +1447,7 @@ function FX.Toss(thing: Model | BasePart, from: CFrame, velocity: Vector3, spin:
 	end)
 end
 
--- a nuvem de fumaça: bolas grandes e fofas. `pos` é o chão no meio dela; extra.seconds e extra.radius
+-- a nuvem de fumaça: bolas grandes e fofas. `pos` é o chão no meio dela; extra.seconds, extra.radius e extra.colors (a roxa, da Dona Fumaça)
 handlers.Smoke = function(pos, _, extra, fancy)
 	local low = lowGfx()
 	if not fancy and not low then
@@ -1457,12 +1457,13 @@ handlers.Smoke = function(pos, _, extra, fancy)
 	local seconds = math.clamp(tonumber(extra and extra.seconds) or 6, 0.5, 30)
 	local radius = math.clamp(tonumber(extra and extra.radius) or cfg.Radius, 2, 30)
 	local still = calm()
+	local colors = if extra and type(extra.colors) == "table" then extra.colors else cfg.Colors
 	local cloud = Instance.new("Model")
 	cloud.Name = "Smoke"
 	local list = EscapeFxRules.Cloud(if low then cfg.LowBalls else cfg.Balls)
 	local balls: { Part } = {}
 	for i, b in list do
-		local p = prop(cloud, Vector3.one * 0.1, cfg.Colors[b.Layer], Enum.PartType.Ball)
+		local p = prop(cloud, Vector3.one * 0.1, colors[b.Layer], Enum.PartType.Ball)
 		p.Transparency = 1
 		balls[i] = p
 	end
@@ -2019,7 +2020,7 @@ function FX.Play(name: string, at: any, extra: any)
 	local template = false
 	if not stopping then
 		if name ~= "Siren" then -- a sirene é um laço do alarme (handlers.Siren), não um toque por pedido
-			FX.Sound(name, pos)
+			FX.Sound(if type(extra) == "table" and type(extra.sound) == "string" then extra.sound else name, pos) -- sound: o mesmo efeito com a voz de outro
 		end
 		if not (type(extra) == "table" and extra.By and extra.By ~= player.UserId) then -- By: só a tela de quem bateu treme (o carro-forte)
 			nearShake(name, pos)

@@ -324,6 +324,8 @@ def prefix_rules():
         "DOG_SAY_": [str(n) for n in range(1, 6)],
         "GUARD_": [str(n) for n in range(1, 6)],
         "GUARD_SAY_": [str(n) for n in range(1, 6)],
+        # os ladrões rivais: o nome de cada um e o recado de cada coisa que acontece (Game/Rivals, tell)
+        "RIVAL_": re.findall(r'\{ Id = "(\w+)", User = ', _config_block("Rivals")) + ["ROB", "FELL", "STOLE", "SCARED", "DOG", "GUARD", "LOST"],
         # o cartão do ladrão: a zona (0 = a avenida inteira), "na loja tal" de cada uma das 12 portas, e o nome e o feito de cada desenho
         "MARK_ZONE_": [str(n) for n in range(0, config_number("Map", "ActiveZones") + 1)],
         "MARK_AT_": mark_ids("Doors"),

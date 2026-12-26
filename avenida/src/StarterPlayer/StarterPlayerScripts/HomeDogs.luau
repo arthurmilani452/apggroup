@@ -31,6 +31,7 @@ local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local MalaModel = require(script.Parent:WaitForChild("MalaModel"))
+local Rivals = require(script.Parent:WaitForChild("Rivals"))
 local Mood = require(script.Parent:WaitForChild("Mood"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
@@ -101,6 +102,9 @@ local function ownerOf(body: Model): Player?
 end
 
 local function characterOf(userId: any): Model?
+	if type(userId) == "number" and userId < 0 then
+		return Rivals.Body(userId) -- um ladrão rival: o corpo que esta tela desenha
+	end
 	local who = if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
 	return if who then who.Character else nil
 end
@@ -290,7 +294,7 @@ local function changed(dog: Dog, state: string, was: string, t: number)
 		dog.Voice = os.clock() + 1.1
 	elseif state == "hold" then
 		say(dog, "DogBite", 1)
-		if dog.Prey then
+		if dog.Prey and dog.Prey:GetAttribute("Person") == nil then -- (o ladrão rival tem o pulo dele, com o cachorro na calça: Rivals)
 			BodyAnim.Play(dog.Prey, "Panic", { seconds = D.Hold - t }) -- só os braços e o tronco: as pernas continuam correndo
 		end
 		if mine then

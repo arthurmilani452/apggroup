@@ -327,7 +327,7 @@ local function plotFrame(): CFrame?
 	end
 	for i = 1, #plots:GetChildren() do
 		local plot = plots:FindFirstChild("Plot" .. i)
-		if plot and (tonumber(plot:GetAttribute("Owner")) or 0) <= 0 and frame(plot) then
+		if plot and (tonumber(plot:GetAttribute("Owner")) or 0) <= 0 and plot:GetAttribute("Rival") == nil and frame(plot) then
 			return frame(plot)
 		end
 	end
