@@ -80,6 +80,8 @@ DISTANCE |= {"Cela": 15, "SargentoBigode": None, "ColherPau": None, "ColherFerro
              "VaraAnzol": None, "ChaveDelegacia": None, "TampaFlor": None, "Alcapao": 15, "DoutorTatu": None, "Carrinho": None, "TunelTrecho": 15,
              "MapaLinhas": None}
 DISTANCE |= {"OnibusSucata": 20, "GambaSucataPerto": None, "GambaSucata": 15, "LojaSucata": None}  # o Ferro-Velho (FerroVelho.py): o ônibus se vê do balcão para fora; o Perto (a cena e o painel) vem antes do outro, e a Loja só existe na cena
+# os guardas da casa (Caes.py): se faz carinho neles de pertinho e a carta deles enche a tela; já nascem leves
+DISTANCE |= {"CaoCaramelo": None, "CaoSalsicha": None, "CaoMarombeiro": None, "CaoAgente": None, "CaoTresCabecas": None, "PanoCalca": None, "OssoCao": None, "CaixaPet": None}
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 

@@ -35,7 +35,7 @@ import Corrida  # noqa: E402
 from Bichinhos import aim, axes  # noqa: E402
 from EsteirasNovas import curve  # noqa: E402
 from LojinhasKit import C  # noqa: E402
-from Malas import Peca, Q, shape_aneis, shape_pano, shape_retalho, voltas  # noqa: E402
+from Malas import Peca, Q, ret, roda, shape_aneis, shape_figura, shape_pano, shape_retalho, voltas  # noqa: E402
 
 VIEW = (-0.75, 0.42, -1.4)
 OLHO_ABRE, BOCA_ABRE = 64, -32
@@ -755,8 +755,104 @@ def tres_cabecas():
     return m
 
 
+# ------------------------------------------------------------------------------------------------------------------------ as peças soltas
+
+PANO, PAPELAO, PAPELAO2, PAPELAO3, FITA = C("FFFDF8"), C("DDA468"), C("B87C45"), C("F0C48E"), C("F2DDA4")
+
+
+CORACAO = ((0.0, -1.0), (0.5, -0.48), (0.92, 0.06), (0.98, 0.45), (0.74, 0.8), (0.36, 0.84), (0.0, 0.5))  # a metade direita, do bico ao meio do alto
+
+
+def pano_calca():
+    """O troféu: o pedaço de samba-canção de corações que ficou no dente. A origem é onde ele morde."""
+    m = Peca("PanoCalca", 300, view=(-0.5, 0.15, -1.4))
+    q = Q(m)
+    linhas = [(0.1, 0.13, 0.02), (-0.1, 0.25, 0.05), (-0.46, 0.56, 0.1), (-0.86, 0.7, 0.125), (-1.2, 0.735, 0.115)]
+    rasgo = (0.12, -0.17, 0.2, -0.12, 0.14, -0.2, 0.08)
+    col = 6
+
+    def ponto(i, j):
+        y, w, onda = linhas[i]
+        u = 2 * j / col - 1
+        return Vector((w * u + 0.05 * (i / 4) ** 2, y + (rasgo[j] if i == 4 else 0.05 * abs(u) if i else 0.0), onda * math.sin(j * 1.75 + i * 0.4)))
+    grade = [[ponto(i, j) for j in range(col + 1)] for i in range(5)]
+    q.aberta("Pano", PANO, shape_pano, frente=[[tuple(p) for p in l] for l in grade], grossura=0.05)
+    q.aberta("Pano", PANO, shape_retalho, frente=[[(p.x, p.y, p.z + 0.05) for p in l] for l in grade], para=(0, 0, 1))
+
+    def no_pano(j, i, lado):
+        # o ponto do pano entre as linhas da grade, um tiquinho para fora
+        a, b = min(max(int(j), 0), col - 1), min(max(int(i), 0), 3)
+        s_, t = j - a, i - b
+        p00, p01, p10, p11 = grade[b][a], grade[b][a + 1], grade[b + 1][a], grade[b + 1][a + 1]
+        p = (p00 * (1 - s_) + p01 * s_) * (1 - t) + (p10 * (1 - s_) + p11 * s_) * t
+        n = ((p01 - p00) * (1 - t) + (p11 - p10) * t).cross((p10 - p00) * (1 - s_) + (p11 - p01) * s_).normalized()
+        n = n if n.z * lado > 0 else -n
+        return tuple(p + n * 0.02 + Vector((0, 0, 0.05 if lado > 0 else 0)))
+    # os corações: o meio de cada um fica numa dobra do pano, e cada metade deita de um lado dela
+    for j, i, tam, lado in ((1, 3.05, 0.17, -1), (2, 2.15, 0.15, -1), (3, 3.2, 0.18, -1), (4, 2.2, 0.16, -1), (5, 3.1, 0.18, -1), (3, 1.3, 0.09, -1), (1, 2.9, 0.17, 1), (3, 2.3, 0.16, 1), (5, 2.95, 0.18, 1)):
+        t = i - int(i)
+        larg = 2 * (linhas[int(i)][1] * (1 - t) + linhas[int(i) + 1][1] * t) / col
+        alto = linhas[int(i)][0] - linhas[int(i) + 1][0]
+        volta = CORACAO + tuple((-x, y) for x, y in CORACAO[-2:0:-1])
+        pele(q, "Pano", [[no_pano(j + x * tam / larg, i - y * tam / alto, lado) for x, y in volta]], VERMELHO, pontas=(None, no_pano(j, i, lado)), centros=[(0, -0.7, -lado * 5.0)])
+    return m
+
+
+def osso_cao():
+    """O osso de brinquedo, deitado em X, a origem no meio."""
+    m = Peca("OssoCao", 200, view=(-0.4, 0.7, -1.3))
+    q = Q(m)
+    q.aberta("Osso", BRANCO, shape_aneis, aneis=[[(x, 0.17 * math.cos(2 * math.pi * (i + 0.5) / 8), 0.16 * math.sin(2 * math.pi * (i + 0.5) / 8)) for i in range(8)] for x in (-0.55, 0.55)])
+    for s in (-1, 1):
+        for t in (-1, 1):
+            # a bola, aberta por baixo: a boca dela fica dentro do cano
+            aneis = voltas([(0, y, 0) for y in (-0.205, -0.03, 0.15)], (0.1, 0.24, 0.183), 8)
+            pele(Q(q, (s * 0.56, t * 0.17, 0), aim((s * 0.8, t * 0.6, 0))), "Osso", aneis, BRANCO, pontas=(None, (0, 0.24, 0)))
+    return m
+
+
+def caixa_pet():
+    """A caixa em que ele chega: papelão, os furos de ar em forma de pata, fita adesiva torta e um laço vermelho. TampaE e TampaD abrem para fora."""
+    m = Peca("CaixaPet", 700, view=(-0.8, 0.75, -1.3))
+    m.spin("TampaE", (-2.2, 4.34, 0), (0, 0, 1))
+    m.spin("TampaD", (2.2, 4.34, 0), (0, 0, 1))
+    q = Q(m)
+    quina = lambda w, y, r=0.16: [(x, y, z) for x, z in ret(w, w, r, 1)]
+    pele(q, "Caixa", [quina(4.34, 0.0), quina(4.4, 0.12), quina(4.4, 4.27)], PAPELAO)
+    pele(q, "Caixa", [quina(4.4, 4.27), quina(4.12, 4.27, 0.1)], PAPELAO3, centros=[(0, 0, 0)] * 2)
+    # por dentro: as paredes viradas para o meio e o fundo
+    q.aberta("Caixa", PAPELAO2, shape_aneis, aneis=[quina(4.12, 4.27, 0.1), quina(4.12, 0.14, 0.1)], dentro=True)
+    q.aberta("Caixa", PAPELAO2, shape_retalho, frente=[[(-2.05, 0.14, -2.05), (2.05, 0.14, -2.05)], [(-2.05, 0.14, 2.05), (2.05, 0.14, 2.05)]], para=(0, 1, 0))
+    # os furos de ar, em forma de pata, com o corte claro do papelão na beirada de baixo
+    for s in (-1, 1):
+        f = Q(q, (s * 2.2, 2.3, 0.0), (0, -s * 90, 0))
+        for x, y, r, n, o in ((0, -0.2, 0.52, 12, 0.82), (-0.62, 0.42, 0.21, 8, 1.2), (-0.22, 0.72, 0.22, 8, 1.2), (0.22, 0.72, 0.22, 8, 1.2), (0.62, 0.42, 0.21, 8, 1.2)):
+            f.aberta("Caixa", PAPELAO3, shape_figura, pos=(x, y - 0.035, 0), pontos=roda(r * 1.03, n, oval=o), alto=0.012, beira=False)
+            f.aberta("Caixa", C("5A3A22"), shape_figura, pos=(x, y, 0), pontos=roda(r, n, oval=o), alto=0.024, beira=False)
+    # as abas, e a fita torta que ficou grudada numa delas
+    for s, label in ((-1, "TampaE"), (1, "TampaD")):
+        q.box(label, PAPELAO if s < 0 else PAPELAO3, (2.19, 0.13, 4.4), (s * 1.1, 4.335, 0), bevel=0.04)
+    f = Q(q, (-0.1, 4.405, -0.25), (0, 5, 0))
+    pele(f, "TampaE", [[(-0.28, 0, 2.2), (0.3, 0, 2.3)], [(-0.3, 0.012, 0.0), (0.3, 0.012, 0.0)], [(-0.29, 0.012, -1.93), (0.31, 0.012, -1.93)], [(-0.29, -0.05, -2.0), (0.31, -0.05, -2.0)], [(-0.27, -0.62, -2.01), (0.33, -0.72, -2.01)]], FITA, fecha=False, centros=[(0, -3, 0)] * 5)
+    # o remendo de fita no canto de baixo
+    q.aberta("Caixa", FITA, shape_retalho, frente=[[(1.35, 0.32, -2.215), (2.12, 1.28, -2.215)], [(1.0, 0.62, -2.215), (1.78, 1.58, -2.215)]], para=(0, 0, -1))
+    # as duas setas de "este lado para cima"
+    for x in (-1.62, -1.1):
+        q.aberta("Caixa", PAPELAO2, shape_figura, pos=(x, 0.95, -2.2), pontos=[(-0.08, -0.4), (0.08, -0.4), (0.08, 0.05), (0.22, 0.05), (0.0, 0.36), (-0.22, 0.05), (-0.08, 0.05)], alto=0.02, beira=False)
+    # o laço vermelho na frente: a tira, as duas alças, o nó e as pontas
+    fita2 = C("C42531")
+    q.aberta("Caixa", VERMELHO, shape_retalho, frente=[[(-0.24, 4.2, -2.225), (0.24, 4.2, -2.225)], [(-0.24, 0.02, -2.225), (0.24, 0.02, -2.225)]], para=(0, 0, -1))
+    c = (0.0, 3.05, -2.42)
+    for s in (-1, 1):
+        ala = [(0.1, 0.1, 0.09, 0.0), (0.42, 0.3, 0.17, 0.08), (0.86, 0.42, 0.2, 0.16), (1.14, 0.3, 0.14, 0.18)]
+        pele(q, "Caixa", [[(c[0] + s * x, c[1] + dy + h * math.cos(a), c[2] + d * math.sin(a)) for a in (2 * math.pi * i / 8 for i in range(8))] for x, h, d, dy in ala], VERMELHO, pontas=(None, (c[0] + s * 1.24, c[1] + 0.19, c[2])))
+        folha(q, "Caixa", [(s * 0.06, 3.0, -2.38), (s * 0.3, 2.55, -2.36), (s * 0.46, 2.05, -2.32), (s * 0.52, 1.72, -2.3)], [0.1, 0.16, 0.2, 0.21], [0.05, 0.05, 0.04, 0.03], (1, 0.35 * s, 0), fita2, n=6)
+    q.sphere("Caixa", fita2, 1.0, pos=(0, 3.06, -2.46), scale=(0.21, 0.2, 0.17), segments=8, rings=5)
+    return m
+
+
 def build():
-    return [caramelo(), salsicha(), marombeiro(), agente(), tres_cabecas()]
+    return [caramelo(), salsicha(), marombeiro(), agente(), tres_cabecas(), pano_calca(), osso_cao(), caixa_pet()]
 
 
 if __name__ == "__main__":
