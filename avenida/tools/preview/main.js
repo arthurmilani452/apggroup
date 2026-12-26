@@ -1702,14 +1702,14 @@ function setLighting(v) {
 
 	// sombra: caixa em volta do que a câmera vê
 	const fwd = v.target.clone().sub(v.pos).setY(0).normalize();
-	const center = v.aerial ? v.target.clone() : v.pos.clone().addScaledVector(fwd, 120).setY(0);
-	const half = v.aerial ? 900 : 190;
+	const center = v.aerial || v.close ? v.target.clone() : v.pos.clone().addScaledVector(fwd, 120).setY(0);
+	const half = v.aerial ? 900 : v.close ?? 190; // close (um filme de perto): uma caixa pequena em volta do alvo, e a sombra nasce na pata, não a um palmo dela
 	sun.target.position.copy(center);
 	sun.position.copy(center).addScaledVector(sunUp, 2000);
 	const sc = sun.shadow.camera;
-	Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, near: 10, far: 4500 });
+	Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, near: v.close ? 2000 - 2 * half : 10, far: v.close ? 2000 + 2 * half : 4500 });
 	sc.updateProjectionMatrix();
-	sun.shadow.normalBias = v.aerial ? 0.6 : 0.15;
+	sun.shadow.normalBias = v.aerial ? 0.6 : v.close ? 0.03 : 0.15;
 
 	// névoa (Atmosphere.Density, vezes o Fog da zona)
 	const density = (atm.Density ?? 0.32) * 0.0034 * (zone?.Fog ?? 1);
@@ -2060,7 +2060,7 @@ window.frame = (i) => {
 	const L = f.luz || film.light;
 	if (film.lit !== L) { // a luz é uma só no filme todo: não pisca quando a câmera corta (uma série de fotos traz uma luz por quadro: luz)
 		film.lit = L;
-		setLighting({ pos: new THREE.Vector3(...L.pos), target: new THREE.Vector3(...L.target), zone: L.zone });
+		setLighting({ pos: new THREE.Vector3(...L.pos), target: new THREE.Vector3(...L.target), zone: L.zone, close: L.sombra });
 		bloom.strength *= 0.55 * (L.brilho ?? 1); // de perto, a tela acesa do caixa ocuparia a foto toda com o brilho (luz.brilho: menos ainda, quando o Neon é o bicho)
 		film.day = [sun.intensity, hemi.intensity, scene.environmentIntensity];
 	}

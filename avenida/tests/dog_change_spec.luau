@@ -28,7 +28,7 @@ return function(t)
 		t.check(spark.Size > 0 and spark.Size < 20 and spark.Alpha >= 0 and spark.Alpha <= 1, `{label}: luz fora da conta ({spark.Size}, {spark.Alpha})`)
 	end
 
-	local most = 0
+	local most, few = 0, 0
 	-- um filme inteiro de um para o outro
 	local function watch(from: number, to: number)
 		local who = `{DogLook.Rigs[from].Kind} -> {DogLook.Rigs[to].Kind}`
@@ -74,10 +74,13 @@ return function(t)
 					light(one, label)
 				end
 			end
+			local kept = 0
 			for _, one in row.Sparks do
 				light(one, label)
+				kept += if one.Extra then 0 else 1
 			end
-			most = math.max(most, #row.Sparks)
+			most, few = math.max(most, #row.Sparks), math.max(few, kept)
+			t.check(kept >= #row.Sparks // 3, `{label}: com os gráficos leves ainda tem faísca ({kept} de {#row.Sparks})`)
 			-- a luz forte é só no clarão: na pose, ele aparece com as cores dele
 			t.check(at < B.Pose or not row.Glow or row.Glow.Alpha <= 0.3, label .. ": luz demais na pose")
 			t.check(at < Length - 0.12 or not (row.Glow or row.Ring) and #row.Sparks == 0, label .. ": acaba limpo")
@@ -102,7 +105,7 @@ return function(t)
 		watch(1 + level % 5, level)
 		watch(level, 1 + (level + 5) % 10)
 	end
-	t.check(most <= DogChange.Sparks, `até {DogChange.Sparks} faíscas de uma vez (teve {most})`)
+	t.check(most <= DogChange.Sparks and few <= 0.55 * DogChange.Sparks, `até {DogChange.Sparks} faíscas de uma vez, e metade com os gráficos leves (teve {most} e {few})`)
 
 	------------------------------------------------ o biscoito: vem de longe, acaba na boca dele e some mastigado
 	for level, rig in DogLook.Rigs do
@@ -149,6 +152,9 @@ return function(t)
 	t.check(pose(9, 0.16).New.Pose.FD > 40 and pose(9, 0.29).New.Pose.FD < 5 and pose(9, 0.29).Ring and pose(9, 0.64).Ring, "o Carneiro bate a pata e o chão acende")
 	local howl = pose(10, 0.6)
 	t.check(howl.New.Pose.HeadX + howl.New.Pose.Pitch > 45 and howl.Glow.At.Y > DogLook.Rigs[10].Crown[2] + 0.3, "o Galáxia uiva para a lua")
+	for _, one in howl.Sparks do
+		t.check(one.Size < 0.5 or not one.Extra, "a lua aparece com qualquer gráfico")
+	end
 
 	------------------------------------------------ o biscoito em peças simples, enquanto o modelo não sobe
 	local pieces, low, high = DogChange.Get("BiscoitoOuro"), V.new(9, 9, 9), V.new(-9, -9, -9)

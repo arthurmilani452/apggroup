@@ -6,7 +6,8 @@
 	  • DogChange.At(de, para, t) -> { Biscuit = CFrame, Old, New = { At = CFrame, Pose, Scale }, Glow = { At = Vector3, Size, Alpha }, Ring = { Size, Alpha }, Sparks }
 	      o que não está na cena agora vem nil. Old e New nunca aparecem juntos: a troca é no meio do clarão. Glow = a bola de luz, da cor do visual novo
 	      (Alpha 1 = cheia); Ring = o disco de luz no chão, embaixo dele; Sparks = as faíscas, migalhas e línguas de fogo: { { At = Vector3, Size, Alpha, Color?,
-	      Matte? } }, bolinhas Neon da cor do visual novo (ou da Color delas; Matte = sem brilho: migalha e fumaça). Sem elas a cena também funciona
+	      Matte?, Extra? } }, bolinhas Neon da cor do visual novo (ou da Color delas; Matte = sem brilho: migalha e fumaça; Extra = pode faltar com os gráficos
+	      leves: é sempre a mesma metade, para nada piscar). Sem elas a cena também funciona
 	  • DogChange.Cam(de, para, t) -> (olho, alvo, lente)      a câmera do dono, no mesmo quadro
 	  • DogChange.Beats                                        as horas dos sons e da poeira; DogChange.Length = quando a cena acaba
 	  • DogChange.Get(nome)                                    as peças simples do biscoito, enquanto o modelo não está no jogo
@@ -35,7 +36,7 @@ local CRUMB, ICING = 0xE09A3A, 0xFFF2C4
 local HELD = CFrame.Angles(math.rad(48), 0, 0) -- na boca: atravessado, com a estrela para a frente e para cima
 
 export type Dog = { At: CFrame, Pose: DogMoves.Pose, Scale: number }
-export type Spark = { At: Vector3, Size: number, Alpha: number, Color: number?, Matte: boolean? }
+export type Spark = { At: Vector3, Size: number, Alpha: number, Color: number?, Matte: boolean?, Extra: boolean? }
 export type Row = { Biscuit: CFrame?, Old: Dog?, New: Dog?, Glow: Spark?, Ring: { Size: number, Alpha: number }?, Sparks: { Spark } }
 type Key = { any } -- { segundo, pose }
 
@@ -58,11 +59,12 @@ local function dice(n: number): number
 end
 
 -- uma faísca jogada de `from` há `s` segundos: voa, cai e se apaga em `life`
-local function toss(out: { Spark }, s: number, life: number, from: Vector3, way: Vector3, size: number, color: number?, matte: boolean?)
+local function toss(out: { Spark }, s: number, life: number, from: Vector3, way: Vector3, size: number, extra: boolean, color: number?, matte: boolean?)
 	if s > 0 and s < life then
 		local at = from + way * s - Vector3.new(0, 6 * s * s, 0)
 		if at.Y > 0.1 then
-			table.insert(out, { At = at, Size = size * (1 - 0.6 * s / life), Alpha = if matte then 1 else (1 - s / life) ^ 0.6, Color = color, Matte = matte })
+			local alpha = if matte then 1 else (1 - s / life) ^ 0.6
+			table.insert(out, { At = at, Size = size * (1 - 0.6 * s / life), Alpha = alpha, Color = color, Matte = matte, Extra = extra })
 		end
 	end
 end
@@ -270,7 +272,8 @@ function POSES.Cristal(pose, u, level, out)
 	for i = 1, 16 do
 		local side = if i % 2 == 0 then 1 else -1
 		local from = Vector3.new(0.7 * side, middle(level) + 0.5 + 0.7 * dice(i), 1.2 - 2.6 * dice(i + 20))
-		toss(out, u - 0.2 - 0.033 * i, 0.5, from, Vector3.new(side * (2.4 + 2.4 * dice(i + 40)), 1.2 + 2 * dice(i + 60), 1.6 * (dice(i + 80) - 0.6)), 0.3, if i % 3 == 0 then DROP else nil)
+		local way = Vector3.new(side * (2.4 + 2.4 * dice(i + 40)), 1.2 + 2 * dice(i + 60), 1.6 * (dice(i + 80) - 0.6))
+		toss(out, u - 0.2 - 0.033 * i, 0.5, from, way, 0.3, i % 4 > 1, if i % 3 == 0 then DROP else nil)
 	end
 	local wave = ramp(u, 0.78, 1.2)
 	return { Glow = if wave > 0 and wave < 1 then { At = Vector3.new(0, middle(level), 0), Size = 3 + 3 * (1 - (1 - wave) ^ 2), Alpha = 0.26 * (1 - wave) } else nil }
@@ -289,7 +292,7 @@ function POSES.Anjo(pose, u, level, out)
 		if s > 0 and s < 0.75 then
 			local side = if i % 2 == 0 then 1 else -1
 			local at = Vector3.new(side * (1 + 1.5 * dice(i)) + 0.16 * math.sin(s * 9 + i), middle(level) + 1.5 + 0.7 * dice(i + 10) - 1.7 * s, 0.5 * dice(i + 30))
-			table.insert(out, { At = at, Size = 0.17, Alpha = math.min(1, s * 8) * (1 - s / 0.75) })
+			table.insert(out, { At = at, Size = 0.17, Alpha = math.min(1, s * 8) * (1 - s / 0.75), Extra = i % 4 > 1 })
 		end
 	end
 	local lit = k * ramp(u, 0.25, 0.45)
@@ -327,15 +330,16 @@ function POSES.Dragao(pose, u, level, out)
 			while heat > FLAMES[n][1] do
 				n += 1
 			end
-			table.insert(out, { At = at.Position, Size = 0.09 + (0.23 + 0.17 * dice(i + 5)) * math.sin(math.pi * s ^ 0.6), Alpha = 1, Color = FLAMES[n][2], Matte = n == #FLAMES })
+			local size = 0.09 + (0.23 + 0.17 * dice(i + 5)) * math.sin(math.pi * s ^ 0.6)
+			table.insert(out, { At = at.Position, Size = size, Alpha = 1, Color = FLAMES[n][2], Matte = n == #FLAMES, Extra = i % 2 == 0 })
 		end
 	end
 	for i = 1, 7 do -- a tosse: umas bolotas de fumaça sobem e murcham
 		local s = (u - 0.71 - 0.035 * i) / (0.33 + 0.1 * dice(i))
 		if s > 0 and s < 1 then
 			local at = mouth * CFrame.new(1.3 * (dice(i) - 0.5) * s, -0.1, -0.25 - (0.7 + 0.8 * dice(i + 7)) * (1 - (1 - s) ^ 2))
-			local up = (1.1 + 0.6 * dice(i + 21)) * s ^ 1.3
-			table.insert(out, { At = at.Position + Vector3.new(0, up, 0), Size = 0.08 + (0.17 + 0.17 * dice(i + 5)) * math.sin(math.pi * s ^ 0.7), Alpha = 1, Color = SMOKE, Matte = true })
+			local up, size = (1.1 + 0.6 * dice(i + 21)) * s ^ 1.3, 0.08 + (0.17 + 0.17 * dice(i + 5)) * math.sin(math.pi * s ^ 0.7)
+			table.insert(out, { At = at.Position + Vector3.new(0, up, 0), Size = size, Alpha = 1, Color = SMOKE, Matte = true, Extra = i % 2 == 0 })
 		end
 	end
 	return {
@@ -357,7 +361,7 @@ function POSES.Carneiro(pose, u, level, out)
 		end
 		for n = 1, 7 do
 			local a = math.pi * 2 * (n + dice(i)) / 7
-			toss(out, u - at, 0.42, Vector3.new(paw[1], 0.15, paw[3] - 0.2), Vector3.new(2.6 * math.cos(a), 2.6 + dice(n) * 1.4, 2.6 * math.sin(a)), 0.22)
+			toss(out, u - at, 0.42, Vector3.new(paw[1], 0.15, paw[3] - 0.2), Vector3.new(2.6 * math.cos(a), 2.6 + dice(n) * 1.4, 2.6 * math.sin(a)), 0.22, n % 2 == 0)
 		end
 	end
 	local proud = smooth(ramp(u, 0.74, 0.95))
@@ -383,13 +387,14 @@ function POSES.Galaxia(pose, u, level, out)
 	local moon = (mouth * CFrame.new(0, 0.2, -0.3 - 0.8 * grow)).Position + Vector3.new(0, 0.3 * grow, 0)
 	local size = 0.95 * grow * (1 - smooth(gone))
 	table.insert(out, { At = moon, Size = size, Alpha = 1, Color = MOON, Matte = true })
-	for _, hole in { { 0.24, 0.2, -0.36, 0.3 }, { -0.12, -0.02, -0.44, 0.22 }, { 0.3, -0.2, -0.3, 0.16 }, { 0.02, 0.32, -0.33, 0.14 } } do -- as crateras
-		table.insert(out, { At = moon + Vector3.new(hole[1], hole[2], hole[3]) * size, Size = hole[4] * size, Alpha = 1, Color = CRATER, Matte = true })
+	for i, hole in { { 0.24, 0.2, -0.36, 0.3 }, { -0.12, -0.02, -0.44, 0.22 }, { 0.3, -0.2, -0.3, 0.16 }, { 0.02, 0.32, -0.33, 0.14 } } do -- as crateras
+		table.insert(out, { At = moon + Vector3.new(hole[1], hole[2], hole[3]) * size, Size = hole[4] * size, Alpha = 1, Color = CRATER, Matte = true, Extra = i > 2 })
 	end
 	for i = 1, 7 do
 		local a, far = math.pi * 2 * i / 7 + u * 2.6, (0.62 + 0.4 * dice(i)) * grow * (1 + 1.6 * gone)
 		local twinkle = 0.6 + 0.4 * math.sin(u * 17 + i * 2)
-		table.insert(out, { At = moon + Vector3.new(far * math.cos(a), far * math.sin(a), 0.3 * math.sin(a * 2)), Size = 0.16 * grow * twinkle, Alpha = 1 - gone, Color = STAR })
+		local at = moon + Vector3.new(far * math.cos(a), far * math.sin(a), 0.3 * math.sin(a * 2))
+		table.insert(out, { At = at, Size = 0.16 * grow * twinkle, Alpha = 1 - gone, Color = STAR, Extra = i % 2 == 0 })
 	end
 	return { Glow = { At = moon, Size = size * 1.5, Alpha = 0.2 * grow * (1 - gone) } }
 end
@@ -454,12 +459,14 @@ function DogChange.At(from: number, to: number, t: number): Row
 			row.Biscuit = dog.At * DogMoves.Mouth(from, DogMoves.Frames(from, dog.Pose)) * CFrame.new(0, 0, 0.75 * inside) * CFrame.Angles(0, math.rad(80 * inside), 0) * HELD
 		end
 		for i = 1, 8 do -- as migalhas da mordida
-			toss(sparks, t - B.Bite, 0.55, MOUTHS[from].Position, Vector3.new(3.6 * (dice(i) - 0.5), 1 + 2.2 * dice(i + 10), -0.6 - 1.6 * dice(i + 20)), 0.17, if i % 3 == 0 then ICING else CRUMB, true)
+			local way = Vector3.new(3.6 * (dice(i) - 0.5), 1 + 2.2 * dice(i + 10), -0.6 - 1.6 * dice(i + 20))
+			toss(sparks, t - B.Bite, 0.55, MOUTHS[from].Position, way, 0.17, i % 2 == 0, if i % 3 == 0 then ICING else CRUMB, true)
 		end
 		if t > CRUNCH and t < GULP + 0.4 then -- e as de quem mastiga de boca cheia
 			local mouth = (dog.At * DogMoves.Mouth(from, DogMoves.Frames(from, dog.Pose))).Position
 			for i = 1, 8 do
-				toss(sparks, t - CRUNCH - 0.05 * i, 0.4, mouth, Vector3.new(3 * (dice(i + 30) - 0.5), 0.6 + 1.4 * dice(i + 40), -0.4 - dice(i + 50)), 0.13, CRUMB, true)
+				local way = Vector3.new(3 * (dice(i + 30) - 0.5), 0.6 + 1.4 * dice(i + 40), -0.4 - dice(i + 50))
+				toss(sparks, t - CRUNCH - 0.05 * i, 0.4, mouth, way, 0.13, i % 2 == 0, CRUMB, true)
 			end
 		end
 		-- a luz nasce na barriga dele e cresce até cobrir tudo
@@ -478,7 +485,8 @@ function DogChange.At(from: number, to: number, t: number): Row
 				local a = i * 2.4 + math.pi * 2 * (u + 2.2 * u * u)
 				local far, high = (1.6 + 0.9 * dice(i)) * (1 - close), h * (HIGH * smooth(u) + 2.6) + 0.15
 				high += (dog.At.Position.Y + middle(from) - high) * close
-				table.insert(sparks, { At = Vector3.new(far * math.cos(a), high, far * math.sin(a)), Size = 0.1 + 0.16 * math.sin(math.pi * h), Alpha = lit * math.sin(math.pi * h) })
+				local shine = math.sin(math.pi * h)
+				table.insert(sparks, { At = Vector3.new(far * math.cos(a), high, far * math.sin(a)), Size = 0.1 + 0.16 * shine, Alpha = lit * shine, Extra = i % 2 == 0 })
 			end
 		end
 		return row
@@ -489,14 +497,15 @@ function DogChange.At(from: number, to: number, t: number): Row
 	if fade < 1 then
 		local at, size = Vector3.new(0, HIGH + middle(to), 0), cover(from, to) * (1 + 0.5 * smooth(ramp(t, B.Born, B.Born + 0.46)))
 		row.Glow = { At = at, Size = size, Alpha = (1 - fade) ^ 1.4 }
-		for _, halo in { { 1.28, 0.3 }, { 1.62, 0.16 } } do -- a luz em volta do clarão
-			table.insert(sparks, { At = at, Size = size * halo[1], Alpha = halo[2] * (1 - fade) ^ 1.4 })
+		for i, halo in { { 1.28, 0.3 }, { 1.62, 0.16 } } do -- a luz em volta do clarão
+			table.insert(sparks, { At = at, Size = size * halo[1], Alpha = halo[2] * (1 - fade) ^ 1.4, Extra = i > 1 })
 		end
 	end
 	for i = 1, 18 do -- o clarão estoura para todos os lados
 		local y = 1 - 2 * (i - 0.5) / 18
 		local flat, a = math.sqrt(1 - y * y), i * 2.4
-		toss(sparks, t - B.Born, 0.85, Vector3.new(0, HIGH + middle(to), 0), Vector3.new(flat * math.cos(a), y + 0.35, flat * math.sin(a)) * (6 + 3.5 * dice(i)), 0.34)
+		local way = Vector3.new(flat * math.cos(a), y + 0.35, flat * math.sin(a)) * (6 + 3.5 * dice(i))
+		toss(sparks, t - B.Born, 0.85, Vector3.new(0, HIGH + middle(to), 0), way, 0.34, i % 2 == 0)
 	end
 	if t < B.Land then
 		row.Ring = { Size = 4.2, Alpha = 0.4 }
