@@ -15,7 +15,7 @@
 	  HomeInside.Start()
 	  HomeInside.Frame(base) -> CFrame?          o quadro do salão dessa base (o do HomeLayout)
 	  HomeInside.Prepare(base, nível)            monta escondido, enquanto a porta abre (o HomeScene chama)
-	  HomeInside.Now() -> base?                  em qual salão a tela está
+	  HomeInside.Now() -> base?                  em qual salão a tela está; Level() -> o nível dessa casa; Cover(nome, peças) troca a porta da parede por outra
 	  HomeInside.Lantern(boneco, onde)           a lanterna de quem invade, na mão dele: { move(), drop() } (o HomeScene usa na porta da rua)
 	  HomeInside.Dim(k)                          a cena da mala apaga o salão: de 0 (aceso) a 1; a luz da própria cena continua. Trocou de salão, acende
 	  Para outro módulo mostrar o salão com a pessoa na rua (a cena da máquina de dinheiro nova):
@@ -124,6 +124,35 @@ HomeInside.Changed = changed.Event
 
 function HomeInside.Now(): number?
 	return if room then (room :: Room).index else nil
+end
+
+function HomeInside.Level(): number?
+	return if room then (room :: Room).level else nil
+end
+
+-- outra coisa no lugar das peças da parede da porta que começam com este nome (a porta que abre, do StaffDoor): elas somem, e as novas passam a ser da parede
+-- (com a câmera do lado de fora, somem junto com ela). Devolve a função que põe as de antes de volta
+function HomeInside.Cover(prefix: string, parts: { BasePart }): () -> ()
+	local target = room
+	if not target then
+		return function() end
+	end
+	local before, painted, now = target.walls.Front or {}, {}, table.clone(parts)
+	for _, part in before do
+		table.insert(if starts(part.Name, prefix) then painted else now, part)
+	end
+	local function show(list: { BasePart }, on: boolean)
+		for _, part in list do
+			part.LocalTransparencyModifier = if on and not target.hidden.Front then 0 else 1
+		end
+	end
+	show(painted, false)
+	show(parts, true)
+	target.walls.Front = now
+	return function()
+		target.walls.Front = before
+		show(painted, true)
+	end
 end
 
 function HomeInside.Shown(index: number): boolean

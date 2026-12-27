@@ -2,7 +2,8 @@
 	GuardPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	GUARDAS DA CASA (Config.HomeGuards): um cartão para o cachorro do quintal e outro para o segurança do salão. Cada um mostra quem mora ali (ou o
 	primeiro, para quem ainda não tem ninguém), a força dele em barrinhas, o vulto do próximo e o botão com o preço. O nome do cachorro se escolhe numa
-	lista pronta. Comprou o cachorro: o painel fecha, para a pessoa ver a caixa chegar no quintal (HomeDogs).
+	lista pronta. Comprou o cachorro: o painel fecha, para a pessoa ver a caixa chegar no quintal (HomeDogs); e o segurança, com ela dentro do salão: ele está
+	chegando pela porta (StaffDoor).
 	VISUAIS RAROS: a galeria, no lugar dos cartões. O de sempre e os cinco que se levam com biscoitos de ouro (os dos presentes por tempo de jogo); só
 	mudam o jeito do cachorro. Trocou: se der para filmar (GuardPanel.Stage, do HomeDogs), o painel sai da frente da transformação.
 	Quem confere é o servidor (Buy "Dog" e "Guard", as regras no PurchaseRules; Remotes.HomeGuards "Name" e "Look", as do LookRules).
@@ -10,6 +11,7 @@
 	  GuardPanel.Update(snapshot)
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -94,8 +96,8 @@ local function buildCard(body: Instance, side: any, rename: () -> ()): Card
 	local coming = UI.label({ Name = "Coming", Text = "", Font = UI.TitleFont, TextColor3 = C.Gain, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 3, ZIndex = 8, Parent = frame })
 	local button: TextButton, caption: TextLabel
 	button, caption = UI.button({ Name = "Buy" .. side.Kind, AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = C.Gray, Radius = 16, ZIndex = 8, Parent = frame }, "", function()
-		if PanelKit.Buy(button, side.Kind, nil, latest) and shell and side.Kind == "Dog" then
-			shell.Close() -- a caixa está caindo no quintal
+		if PanelKit.Buy(button, side.Kind, nil, latest) and shell and (side.Kind == "Dog" or Players.LocalPlayer:GetAttribute("HomeIn") ~= nil) then
+			shell.Close() -- a caixa está caindo no quintal; o segurança, entrando no salão
 		end
 	end)
 	-- o nome do cachorro

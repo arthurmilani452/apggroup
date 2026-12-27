@@ -2544,6 +2544,17 @@ Config.StaffDoor = {
 	Turn = 108, Half = 2.3, Fast = 0.16, Hold = 1.15, Slow = 0.3, HoldOut = 1.3, Close = 0.3, Settle = 0.5, Light = 3, Blink = 2.6, Far = 140, Shake = 0.25,
 	Bang = { Sound = "Hit_PeDeCabra", Open = { 0.45, 0.7 }, Shut = { 0.35, 0.55 } },
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 9, Life = 0.6, Speed = 9, Spread = 45, Size = { 0.6, 2 }, Alpha = 0.45, Color = { 210, 214, 240 }, Glow = 0.1, Rise = 1, Drag = 4 },
+	-- a da rua, por dentro da casa: Size = a folha (largura, altura); Street = a luz lá de fora; Reach = de que salão é o aviso (studs até o meio da porta); e, por
+	-- nível da casa, quanto a folha fica para fora da parede (Out) e as cores dela, iguais às da porta do cenário
+	Home = {
+		Size = { 5.9, 8.45 }, Street = { 50, 70, 96 }, Reach = 9,
+		Looks = {
+			{ Out = 0.34, Leaf = { 226, 56, 50 }, Panel = { 255, 142, 50 }, Knob = { 255, 204, 58 } },
+			{ Out = 0.34, Leaf = { 44, 112, 206 }, Panel = { 160, 214, 236 }, Knob = { 255, 204, 58 } },
+			{ Out = 0.1, Leaf = { 70, 176, 116 }, Panel = { 56, 150, 98 }, Knob = { 196, 196, 214 } },
+			{ Out = 0.1, Leaf = { 142, 14, 44 }, Panel = { 118, 10, 36 }, Knob = { 255, 200, 62 } },
+		},
+	},
 }
 
 -- Os atendentes dos balcões (StarterPlayerScripts/Clerks; as contas no Shared/CounterRules): um por loja, com a cara e a mania dele (as fichas são o Config.ClerkLook,
@@ -5661,6 +5672,9 @@ Config.HomeGuards = {
 	Guard = {
 		-- no frame do salão (HomeLayout): do lado do cofre, fora do tapete, olhando a porta
 		Post = { X = 6.4, Z = -29.2, Yaw = 180 },
+		-- em frente à porta da rua, por dentro, olhando para a sala: contratado com gente no salão há After segundos ou mais, ele chega por ela; o de antes vai
+		-- embora primeiro, e o novo entra Swap segundos depois
+		Door = { X = 0, Z = -3, Yaw = 0, After = 1.2, Swap = 2.8 },
 		Levels = {
 			{ Kind = "CasaZe", Price = 8000, Swing = "TacoMadeira" },
 			{ Kind = "CasaNeide", Price = 80000, Swing = "Chinelo" },

@@ -308,7 +308,7 @@ return function(t)
 	local Belt, Body = t.require("ReplicatedStorage/Shared/BeltClips"), t.require("ReplicatedStorage/Shared/BodyClips")
 	local joints: { [string]: boolean } = {}
 	for _, clip in Body.Clips do
-		for _, key in clip.Keys do
+		for _, key in clip.Keys or {} do -- (os clipes dos guardas e dos atendentes só têm quadros quando alguém os toca)
 			for joint in key.Pose do
 				joints[joint] = true
 			end

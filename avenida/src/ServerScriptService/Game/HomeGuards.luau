@@ -45,14 +45,14 @@ export type Deps = {
 	Same: (a: any, b: any) -> boolean, -- são do mesmo bando?
 	Draw: (index: number, dog: Rules.Dog?, save: Rules.Save, fresh: boolean) -> (), -- põe o cachorro no mundo; dog = nil: tira
 	Bite: (player: any, index: number, level: number) -> boolean, -- a mordida pegou?
-	Hire: (index: number, level: number?) -> (), -- o segurança no salão; nil = vai embora
+	Hire: (index: number, level: number?, seen: boolean?) -> (), -- o segurança no salão; nil = some. seen = tem gente olhando: ele chega pela porta
 	Toss: (player: any, index: number) -> boolean, -- joga na calçada
 	Chased: (set: { [any]: boolean }) -> (),
 	Done: (player: any, what: string, value: any) -> (), -- "scare" (o cachorro derrubou alguém) | "toss" | "name" | "pet" | "look": gravar, avisar, State
 	Later: (seconds: number, fn: () -> ()) -> (),
 }
 
-type House = { dog: Rules.Dog?, hired: number?, empty: number }
+type House = { dog: Rules.Dog?, hired: number?, empty: number, since: number? } -- empty = a última vez com gente dentro; since = desde quando há gente
 
 function HomeGuards.Make(deps: Deps)
 	local system = {}
@@ -126,15 +126,18 @@ function HomeGuards.Make(deps: Deps)
 		deps.Draw(index, dog, save, false)
 	end
 
-	-- o segurança só existe com gente dentro da casa (o dono também: ele quer ver quem contratou)
+	-- o segurança só existe com gente dentro da casa (o dono também: ele quer ver quem contratou). Quem entra já o encontra no posto; contratado com alguém lá
+	-- dentro, ele chega pela porta da rua
 	local function stepGuard(index: number, owner: any, save: Rules.Save, now: number)
 		local house = houseOf(index)
-		local crowd = save.Guard > 0 and deps.Crowd(index, owner)
-		if crowd then
+		local crowd = deps.Crowd(index, owner)
+		local since = if crowd then house.since or now else nil
+		house.since = since
+		if since and save.Guard > 0 then
 			house.empty = now
 			if house.hired ~= save.Guard then
 				house.hired = save.Guard
-				deps.Hire(index, save.Guard)
+				deps.Hire(index, save.Guard, now - since >= C.Guard.Door.After)
 			end
 		elseif house.hired and (save.Guard == 0 or now - house.empty >= C.Guard.Linger) then
 			house.hired = nil
@@ -494,7 +497,7 @@ local function bite(player: any, index: number, level: number): boolean
 	return true
 end
 
-local function hire(index: number, level: number?)
+local function hire(index: number, level: number?, seen: boolean?)
 	local id = "Home" .. index
 	local def = if level then Rules.Def("Guard", level) else nil
 	local hall = Registry.Home.Frame(index)
@@ -502,12 +505,14 @@ local function hire(index: number, level: number?)
 		Registry.Guards.Fire(id)
 		return
 	end
-	local post = C.Guard.Post
-	Registry.Guards.Hire(id, def.Kind, hall * CFrame.new(post.X, 0, post.Z) * CFrame.Angles(0, math.rad(post.Yaw), 0), function()
+	local function floor(at: any): CFrame
+		return hall * CFrame.new(at.X, 0, at.Z) * CFrame.Angles(0, math.rad(at.Yaw), 0)
+	end
+	Registry.Guards.Hire(id, def.Kind, floor(C.Guard.Post), function()
 		local owner = Registry.Plots.OwnerOf(Registry.Plots.Models()[index])
 		local _, list = crowd(index, owner)
 		return list
-	end, { HomeGuard = index, Level = level })
+	end, { HomeGuard = index, Level = level }, if seen then floor(C.Guard.Door) else nil)
 end
 
 local function after(player: Player, what: string, value: any)

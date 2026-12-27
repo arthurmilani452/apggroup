@@ -36,6 +36,8 @@ local Registry = require(script.Parent.Registry)
 
 local Guards = {}
 
+type Exit = { At: CFrame, Open: (out: boolean) -> () } -- o chão em frente à porta, olhando para a sala; e o aviso à tela de cada um para abri-la
+
 type Guard = {
 	model: Model,
 	root: BasePart,
@@ -49,7 +51,8 @@ type Guard = {
 	downUntil: number,
 	sitUntil: number, -- (nocauteado) sentado e tonto até aqui
 	back: number?, -- (nocauteado) levantou: volta a pé a partir daqui
-	leaving: boolean?, -- o reforço indo embora: vai até a porta dos fundos e some por ela
+	exit: Exit?, -- a porta por onde ele chegou e por onde vai embora (o reforço da câmera; o contratado que chegou com gente na casa)
+	leaving: boolean?, -- indo embora: vai até essa porta e some por ela
 	gone: number?, -- já está passando por ela: quando some
 	arrive: number?, -- o reforço chegando: empurrando a porta até aqui
 	crafted: boolean, -- o boneco feito no Blender: tem jeito de comemorar e de cansar
@@ -190,7 +193,8 @@ local function pace(guard: Guard, speed: number)
 	end
 end
 
-local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame, extra: boolean): Guard?
+-- cf = o chão do posto. Com exit ele nasce em frente à porta, passando por ela, e daí em diante o posto o chama
+local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame, extra: boolean, exit: Exit?): Guard?
 	local def = Config.Guards[kind]
 	if not def then
 		return nil
@@ -221,7 +225,8 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 	end
 	-- raiz exatamente em chão + HipHeight + raiz.Size.Y/2 (a HipHeight é a do boneco: o pé fica no chão)
 	cf = GuardBody.Place(model, cf)
-	if extra then
+	if exit then
+		GuardBody.Place(model, exit.At)
 		model:SetAttribute("Arrive", true) -- antes de aparecer: a tela já o recebe do lado de dentro da porta
 	end
 	model.Parent = folder
@@ -244,6 +249,7 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 		downUntil = 0,
 		sitUntil = 0,
 		back = nil,
+		exit = exit,
 		leaving = nil,
 		gone = nil,
 		arrive = nil,
@@ -270,6 +276,10 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 		anim = if okAnim then anim else nil,
 	}
 	guards[model] = guard
+	if exit then
+		guard.arrive = now + AI.Extra.Arrive
+		exit.Open(false)
+	end
 	return guard
 end
 
@@ -285,7 +295,12 @@ local function rebuild()
 			local floor = guard.spawnCF * CFrame.new(0, -guard.humanoid.HipHeight - guard.root.Size.Y / 2, 0)
 			local name = guard.model.Name
 			removeGuard(guard)
-			task.spawn(spawnGuard, guard.shopId, name, guard.kind, floor, guard.extra) -- (o corpo R15 é pedido ao Roblox: pode demorar)
+			task.spawn(function() -- (o corpo R15 é pedido ao Roblox: pode demorar)
+				local new = spawnGuard(guard.shopId, name, guard.kind, floor, guard.extra)
+				if new then
+					new.exit = guard.exit
+				end
+			end)
 		end
 	end
 end
@@ -581,7 +596,16 @@ local function backDoorSpot(shop: Shop?, step: number): (Vector3?, Vector3?)
 	return Vector3.new(door.Position.X, door.Position.Y - door.Size.Y / 2, door.Position.Z) + dir * step, dir
 end
 
--- de pé, tonto e fora da briga: volta a pé para o posto; o reforço, para a porta dos fundos, por onde some
+-- acabou o serviço dele: fora da briga, vai embora por onde veio
+local function leave(guard: Guard, now: number)
+	guard.knocked, guard.leaving = true, true
+	guard.downUntil = now
+	guard.model:SetAttribute("Knocked", true)
+	guard.model:SetAttribute("Chasing", false)
+	rise(guard, now - AI.Back.Up)
+end
+
+-- de pé, tonto e fora da briga: volta a pé para o posto; quem vai embora, para a porta por onde chegou, e some por ela
 local function stepBack(guard: Guard, now: number)
 	local wakes = guard.back :: number
 	if now < wakes then
@@ -590,29 +614,27 @@ local function stepBack(guard: Guard, now: number)
 	end
 	local goal = guard.post
 	if guard.leaving then
-		local shop = shops[guard.shopId]
-		local spot, dir = backDoorSpot(shop, AI.Extra.Step)
-		local gone = guard.gone
+		local exit, gone, at = guard.exit, guard.gone, guard.root.Position
 		if gone then
 			if now >= gone then
 				removeGuard(guard)
 			end
 			return
-		elseif not spot or flatDist(guard.root.Position, spot) <= AI.Extra.Near or now >= wakes + AI.Extra.Leave then
+		end
+		goal = if exit then exit.At.Position else at
+		if flatDist(at, goal) <= AI.Extra.Near or now >= wakes + AI.Extra.Leave then
 			guard.gone = now
-			local at = guard.root.Position
-			local to = if spot and dir then Vector3.new(spot.X, at.Y, spot.Z) - dir * AI.Extra.Deep else at
+			local to = if exit then Vector3.new(goal.X, at.Y, goal.Z) - exit.At.LookVector * AI.Extra.Deep else at
 			local dist = (to - at).Magnitude
-			if shop and shop.backDoor and dist > 0.1 and dist < AI.Extra.Reach then -- parado, de frente para a porta: a tela o faz andar para dentro dela
+			if exit and dist > 0.1 and dist < AI.Extra.Reach then -- parado, de frente para a porta: a tela o faz andar para dentro dela
 				guard.gone = now + dist / AI.Back.Speed
 				guard.root.Anchored = true
 				guard.root.CFrame = CFrame.lookAt(at, to)
 				guard.model:SetAttribute("Leave", dist)
-				effect("BackDoor", shop.backDoor, { out = true })
+				exit.Open(true)
 			end
 			return
 		end
-		goal = spot
 	end
 	local dist = flatDist(guard.root.Position, goal)
 	pace(guard, Crew.Pace(AI.Back, dist, if guard.leaving then 0 else guard.downUntil - now))
@@ -681,12 +703,8 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 		guard.model:SetAttribute("Gloat", nil)
 	end
 	local alarm = alarms[guard.shopId] == true
-	if guard.extra and not alarm then -- o alarme acabou: o reforço vai embora por onde veio
-		guard.knocked, guard.leaving = true, true
-		guard.downUntil = now
-		guard.model:SetAttribute("Knocked", true)
-		guard.model:SetAttribute("Chasing", false)
-		rise(guard, now - AI.Back.Up)
+	if guard.extra and not alarm then -- o alarme acabou
+		leave(guard, now)
 		return
 	end
 	local root = guard.root
@@ -852,13 +870,15 @@ local function spawnExtra(shop: Shop)
 	-- o corpo R15 é pedido ao Roblox (pode ceder): monta fora do laço da IA, contando como pendente até nascer
 	shop.pendingExtras += 1
 	task.spawn(function()
-		local ok, guard = pcall(spawnGuard, shop.id, name, "Eletronicos", cf, true)
+		local ok, guard = pcall(spawnGuard, shop.id, name, "Eletronicos", cf, true, {
+			At = cf,
+			Open = function(out: boolean)
+				effect("BackDoor", door, { out = out })
+			end,
+		})
 		shop.pendingExtras -= 1
 		if not ok then
 			warn("[Guards] reforço " .. name .. " falhou:", guard)
-		elseif guard then
-			guard.arrive = os.clock() + AI.Extra.Arrive
-			effect("BackDoor", door)
 		end
 	end)
 end
@@ -1098,13 +1118,42 @@ end
 Guards.AddShop = setupShop
 
 -- um segurança contratado, fora das lojas (os da casa de cada um): nasce em cf (o ponto no chão, virado para onde ele olha), só pega quem `prey` diz e
--- leva os atributos `marks`. O corpo é pedido ao Roblox e pode demorar: dispensado nesse meio tempo, some quando fica pronto
-function Guards.Hire(id: string, kind: string, cf: CFrame, prey: () -> { Player }, marks: { [string]: any })
-	Guards.Fire(id)
+-- leva os atributos `marks`. O corpo é pedido ao Roblox e pode demorar: dispensado nesse meio tempo, some quando fica pronto.
+-- Com door (o chão em frente à porta da rua, olhando para a sala) ele chega por ela e anda até o posto; o que estava lá vai embora por ela primeiro
+local OUT = "_sai"
+
+function Guards.Hire(id: string, kind: string, cf: CFrame, prey: () -> { Player }, marks: { [string]: any }, door: CFrame?)
+	local exit: Exit?, wait = nil, 0
+	if door then
+		exit = {
+			At = door,
+			Open = function(out: boolean)
+				effect("HomeDoor", door.Position, { out = out })
+			end,
+		}
+		for _, guard in guards do
+			if guard.shopId == id then
+				guard.shopId, guard.exit = id .. OUT, exit
+				for name in marks do
+					guard.model:SetAttribute(name, nil)
+				end
+				leave(guard, os.clock())
+				wait = Config.HomeGuards.Guard.Door.Swap
+			end
+		end
+	else
+		Guards.Fire(id)
+	end
 	local shop: Shop = { id = id, model = folder :: any, register = nil, backDoor = nil, prey = prey, extras = 0, pendingExtras = 0, cameras = {}, lasers = {} }
 	shops[id] = shop
 	task.spawn(function()
-		local ok, guard = pcall(spawnGuard, id, id .. "_Posto", kind, cf, false)
+		if wait > 0 then
+			task.wait(wait)
+			if shops[id] ~= shop then
+				return
+			end
+		end
+		local ok, guard = pcall(spawnGuard, id, id .. "_Posto", kind, cf, false, exit)
 		if not ok then
 			warn("[Guards] segurança contratado " .. id .. " falhou:", guard)
 		elseif guard and shops[id] ~= shop then
@@ -1120,7 +1169,7 @@ end
 function Guards.Fire(id: string)
 	shops[id] = nil
 	for _, guard in table.clone(guards) do
-		if guard.shopId == id then
+		if guard.shopId == id or guard.shopId == id .. OUT then
 			removeGuard(guard)
 		end
 	end

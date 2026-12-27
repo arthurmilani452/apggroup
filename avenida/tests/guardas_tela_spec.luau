@@ -59,6 +59,15 @@ return function(t)
 	w.run(0.3)
 	dog, guard = w.find("Dog"), w.find("Guard")
 	t.eq(said(w, "BuyGuard"), "TROCAR  $80K")
+	do -- dentro do salão o painel sai da frente: o segurança novo está entrando pela porta
+		local v = new()
+		v.answer = function() return true end
+		v.services.Players.LocalPlayer:SetAttribute("HomeIn", 1)
+		v.Panel.Open({ Wallet = 9000, Parts = 0, Guards = { Dog = 1 } })
+		v.press(v.find("BuyGuard"))
+		v.run(1)
+		t.check(v.find("GuardPanel") == nil, "contratou no salão: o painel fecha para ver ele chegar")
+	end
 	t.eq(said(w, "Coming", guard), "DEPOIS: DONA NEIDE")
 	t.check(guard.Next.Visible and guard.Next.Shape.Image == AssetIds.seg_2 and guard.Next.Shape.ImageColor3 ~= roblox.Color3.new(1, 1, 1), "o vulto da próxima")
 	t.eq(said(w, "Out"), "LADRÕES POSTOS PARA CORRER: 4")
