@@ -776,7 +776,7 @@ Config.Police = {
 	DownTime = 20,
 	Reinforce = 1,
 	WakeCheck = 2,
-	Astray = 30,
+	Astray = 45, -- (do fundo do mapa até a rua, a pé, são uns 30)
 	-- A perseguição com emoção (Shared/PoliceMoves faz as contas; o Game/Police e o Game/PoliceCar decidem; o PoliceFX desenha). Nada
 	-- daqui muda a velocidade, o dano nem quantos policiais há.
 	-- Dive, o bote: Warn = o aviso (apito, "!" e o corpo abaixando; ele segue correndo); Speed = o voo (studs/s), em linha reta para onde a

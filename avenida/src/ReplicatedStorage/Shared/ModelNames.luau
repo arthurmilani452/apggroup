@@ -14,6 +14,8 @@
 	                                           do Banco Cofrão (o cofre por dentro, a montanha, o relógio, as pilhas, a furadeira e as peças dos
 	                                           robôs): quem o entrega, quando o golpe existe, é o servidor do golpe. O DELEGADO ROBÔ, a rosquinha e
 	                                           os buracos dele também: o Game/Robo os empresta às telas do aviso até ele ir embora
+	  ModelNames.Redone(modelos, nome)      -> foi refeito com outro nome? O povo da rua de antes (Ped<Quem>, quando há Pov<Quem>) continua na lista
+	                                           para a versão de antes, e nesta ninguém o usa: o Models não o carrega
 	  ModelNames.Retry(try, cfg, sleep)     -> (ok, resultado): chama try() até dar certo, no máximo 1 + cfg.Retries vezes,
 	                                           com sleep(cfg.RetryDelay), sleep(2 x RetryDelay)... entre elas (o LoadAsset do
 	                                           Models, com cfg = Config.ModelsLoad e sleep = task.wait)
@@ -41,6 +43,11 @@ end
 function ModelNames.ServerOnly(name: string): boolean
 	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
 		or BODIES[string.match(name, "^(%u%l%l)%u") or ""] == true or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil or ROBO[name] == true
+end
+
+function ModelNames.Redone(models: { [string]: number }, name: string): boolean
+	local who = string.match(name, "^Ped(%u%w*)$")
+	return who ~= nil and models["Pov" .. who] ~= nil
 end
 
 function ModelNames.FitScale(longest: number, target: number): number

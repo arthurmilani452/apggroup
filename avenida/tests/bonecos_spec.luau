@@ -320,4 +320,27 @@ return function(t)
 	slow = false
 	t.eq(faces[1], look.People[2].Id, "o primeiro é um")
 	t.eq(faces[2], look.People[3].Id, "e o segundo é outro, mesmo com o modelo atrasado")
+
+	-- a prova falha enquanto um deles ainda espera o modelo: ele também sai no corpo de antes
+	GuardBody = load()
+	local first, second = GuardBody.Build("A", "Joalheria", 1), GuardBody.Build("B", "Joalheria", 2)
+	t.check(first:GetAttribute("Body") ~= nil and second:GetAttribute("Body") ~= nil, "os dois primeiros são dos feitos no Blender")
+	fake.Models = setmetatable({ [look.Body] = 1, [one.Model] = 1 }, { __index = Config.Models })
+	local late = store:FindFirstChild(one.Model)
+	late.Parent = nil
+	slow = true
+	local body: any = "esperando"
+	local thread = coroutine.create(function()
+		body = GuardBody.Build("C", "Novato", 1):GetAttribute("Body")
+	end)
+	coroutine.resume(thread)
+	t.eq(body, "esperando", "o terceiro espera o modelo")
+	for _, m in { first, second } do
+		GuardBody.Walked(m, m.PrimaryPart, rules.For + 0.1)
+	end
+	late.Parent = store
+	local ok, err = coroutine.resume(thread)
+	slow = false
+	t.check(ok, tostring(err))
+	t.eq(body, nil, "a prova falhou enquanto ele esperava: no corpo de antes, como os outros")
 end

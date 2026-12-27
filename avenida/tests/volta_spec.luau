@@ -30,6 +30,9 @@ local WALLS = {
 }
 -- um canto sem saída (só no teste): quatro paredes em volta de (922, -82)
 local PIT = { { 918, -86.4, 926, -85.4, 18 }, { 918, -79.6, 926, -78.6, 18 }, { 917, -86.4, 918, -78.6, 18 }, { 926, -86.4, 927, -78.6, 18 } }
+-- e um beco com curva (só no teste): entra-se por (932, -54.8), sobe-se até a passagem de (925.5, -46.2) e chega-se ao fundo. As duas passagens têm 2,4 studs: um corpo
+-- cabe, e o caminho em grade (que quer 2,8) acha que não
+local NOOK = { { 919, -57, 932, -56, 18 }, { 919, -45, 932, -44, 18 }, { 919, -57, 920, -44, 18 }, { 931, -53.6, 932, -44, 18 }, { 925, -56, 926, -47.4, 18 } }
 local FAR = Vector3.new(0, 3.4, 0) -- a praça
 
 local chunks: { [string]: any } = {} -- cada módulo compila uma vez só; cada mundo tem o seu
@@ -430,6 +433,9 @@ local function World(more: { any }?): any
 				RaycastParams = { new = function(): any
 					return {}
 				end },
+				PathWaypoint = { new = function(at: any): any
+					return { Position = at, Action = Enum.PathWaypointAction.Walk }
+				end },
 				TweenInfo = { new = function(seconds: number): any
 					return { Time = seconds }
 				end },
@@ -565,8 +571,8 @@ return function(t)
 
 	---------------------------------------------------------------- a polícia
 	-- o policial da zona 4, posto em (x, z); `crowd` = outra pessoa na zona (sem ninguém ele dorme)
-	local function officer(x: number, z: number, crowd: boolean, pit: boolean?): (any, any, any, any)
-		local W = World(if pit then PIT else nil)
+	local function officer(x: number, z: number, crowd: boolean, more: { any }?): (any, any, any, any)
+		local W = World(more)
 		local Police = W.require("ServerScriptService/Game/Police")
 		Police.Init()
 		W.run(1)
@@ -643,7 +649,7 @@ return function(t)
 		t.check(W.pushed > 0, "com o alarme, abre")
 	end
 	do -- sem saída
-		local W, Police, cop, root = officer(922, -82, true, true)
+		local W, Police, cop, root = officer(922, -82, true, PIT)
 		knock(Police, cop)
 		local P = W.Config.Police
 		W.run(P.DownTime + P.Astray - 3)
@@ -651,6 +657,43 @@ return function(t)
 		W.run(6)
 		t.check(not inside(root.Position), "policial num canto sem saída: depois do Astray, direto para o posto")
 		quiet(W, "policial num canto sem saída")
+	end
+	do -- um beco em que ele entrou atrás de alguém e que o PathfindingService acha que não tem saída: volta por onde veio
+		local W, _, cop, root = officer(940, -54.8, true, NOOK)
+		local runner = W.person(936, -54.8)
+		local body = runner.Character.PrimaryPart
+		runner.Character:SetAttribute("Carrying", 500)
+		W.run(3, function(): boolean
+			return cop:GetAttribute("Chasing") == true
+		end)
+		for _, at in { { 928.5, -54.8 }, { 928.5, -46.2 }, { 922.5, -46.2 }, { 922.5, -54 } } do
+			W.run(6, function(): boolean -- devagar: ele vem colado
+				local way = Vector3.new(at[1], 3.4, at[2]) - body.Position
+				body.CFrame = CFrame.new(body.Position + way.Unit * math.min(way.Magnitude, 5 / 30))
+				return way.Magnitude < 0.2
+			end)
+		end
+		t.check(root.Position.X < 925 and root.Position.Z < -45, ("policial entra no beco atrás da pessoa (%.0f, %.0f)"):format(root.Position.X, root.Position.Z))
+		body.CFrame = CFrame.new(FAR)
+		local seconds, leap = out(W, root, W.Config.Police.Astray - 5)
+		t.check(seconds ~= nil and leap < 2, ("policial num beco: sai por onde entrou (%s s, maior salto %.1f)"):format(tostring(seconds), leap))
+		quiet(W, "policial num beco")
+	end
+	do -- o vão da porta (16 studs, em x = 955 e z = -36, a rua do lado de z maior): atravessa-se pelo meio, e de lado primeiro se vai para a frente dele
+		local W = World()
+		local function way(x: number, z: number, tx: number, tz: number, y: number?): string
+			local at = W.doors.Way(Vector3.new(x, y or 3.4, z), Vector3.new(tx, 3.4, tz))
+			return ("%.1f,%.1f"):format(at.X, at.Z)
+		end
+		t.eq(way(955, -70, 904, 29), "904.0,29.0", "porta: longe dela, vai para onde ia")
+		t.eq(way(957, -40, 904, 29), "957.0,-32.0", "porta: em frente ao vão, reto para o outro lado")
+		t.eq(way(957, -36, 904, 29), "957.0,-32.0", "porta: no meio dela, continua")
+		t.eq(way(946, -39, 904, 29), "951.0,-38.5", "porta: ao lado do vão, primeiro para a frente dele")
+		t.eq(way(957, -33, 904, 29), "904.0,29.0", "porta: já passou")
+		t.eq(way(957, -33, 955, -60), "957.0,-40.0", "porta: entrando, a mesma coisa")
+		t.eq(way(964.5, -34, 955, -60), "959.0,-33.5", "porta: entrando de lado")
+		t.eq(way(957, -40, 990, -60), "990.0,-60.0", "porta: quem não vai atravessar segue o caminho dele")
+		t.eq(way(957, -40, 904, 29, 21), "904.0,29.0", "porta: no telhado ela não conta")
 	end
 	do -- escorregou comemorando
 		local W, Police, cop = officer(955, 0, true)

@@ -22,7 +22,6 @@
 	Violência Leve: o Humanoid do segurança nunca morre.
 ]]
 
-local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -33,6 +32,7 @@ local GuardPose = require(ReplicatedStorage.Shared.GuardPose)
 local GuardBody = require(script.Parent.GuardBody)
 local Chase = require(script.Parent.Chase)
 local Registry = require(script.Parent.Registry)
+local Route = require(script.Parent.Route)
 
 local Guards = {}
 
@@ -438,19 +438,7 @@ end
 local function computePathAsync(guard: Guard, goal: Vector3)
 	guard.pathBusy = true
 	task.spawn(function()
-		local waypoints: { PathWaypoint }? = nil
-		local ok = pcall(function()
-			local path = PathfindingService:CreatePath({
-				AgentRadius = Config.GuardAI.AgentRadius,
-				AgentHeight = Config.GuardAI.AgentHeight,
-				AgentCanJump = true,
-				WaypointSpacing = 8,
-			})
-			path:ComputeAsync(guard.root.Position, goal)
-			if path.Status == Enum.PathStatus.Success then
-				waypoints = path:GetWaypoints()
-			end
-		end)
+		local ok, waypoints = pcall(Route.Find, guard.root.Position, goal, guard.model:GetAttribute("Chasing") == true, clearLine)
 		guard.pathBusy = false
 		if ok and guard.model.Parent and (guard.back or not guard.knocked) then -- (nocauteado que já levantou volta a pé)
 			guard.waypoints = waypoints
@@ -468,6 +456,9 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 	end
 	if Registry.Maze then
 		goal = Registry.Maze.Way(pos, goal) -- no labirinto, pelos corredores
+	end
+	if Registry.ShopDoors then
+		goal = Registry.ShopDoors.Way(pos, goal) -- na porta da frente, pelo meio do vão
 	end
 	-- estava parado (pausa do passeio, batendo, voltando de tonto): o relógio de "travado" começa agora, senão o
 	-- primeiro passo depois da pausa parece travado e ele pula à toa
@@ -489,8 +480,11 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 		guard.lastPos = pos
 		guard.lastMoveAt = now
 	end
-	-- (a linha é fina: pode passar rente à quina em que o corpo encostou. Por isso quem travou vai um tempo pelo caminho)
-	local blocked = now < guard.detour or not clearLine(pos + Vector3.new(0, -1, 0), Vector3.new(goal.X, pos.Y - 1, goal.Z), nil, nil)
+	-- (a linha é fina: pode passar rente à quina em que o corpo encosta. Quem só anda pela loja confere se o corpo cabe; quem travou vai um tempo pelo caminho)
+	local chasing = guard.model:GetAttribute("Chasing") == true
+	local blocked = now < guard.detour
+		or not clearLine(pos + Vector3.new(0, -1, 0), Vector3.new(goal.X, pos.Y - 1, goal.Z), nil, nil)
+		or not (chasing or Route.Fits(clearLine, pos, goal))
 	if not blocked then
 		guard.waypoints = nil
 		humanoid:MoveTo(goal)
@@ -506,11 +500,8 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 		humanoid:MoveTo(goal) -- enquanto o caminho não chega, tenta direto
 		return
 	end
+	guard.wpIndex = Route.Next(waypoints, guard.wpIndex, pos, clearLine)
 	local wp = waypoints[guard.wpIndex]
-	if wp and flatDist(wp.Position, pos) < 3 then
-		guard.wpIndex += 1
-		wp = waypoints[guard.wpIndex]
-	end
 	if not wp then
 		guard.waypoints = nil
 		guard.detour = 0

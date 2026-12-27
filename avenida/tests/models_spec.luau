@@ -87,6 +87,17 @@ return function(t)
 		t.eq(MN.ServerOnly(name), false, name)
 	end
 	t.check(src:find("ModelNames.ServerOnly(name)", 1, true) ~= nil, "o Models separa pelo ModelNames.ServerOnly")
+	-- o povo da rua foi refeito com outro nome: o de antes não é carregado, e o corpo que os dois usam é
+	local models, old = t.require("ReplicatedStorage/Shared/Config").Models, 0
+	for name in models do
+		old += if MN.Redone(models, name) then 1 else 0
+	end
+	t.eq(old, 12, "as doze pessoas de antes")
+	t.eq(MN.Redone(models, "PedVo"), true)
+	for _, name in { "PedCorpo", "PovVo", "PedestalTrofeu", "Pombo" } do
+		t.eq(MN.Redone(models, name), false, name)
+	end
+	t.check(src:find("not ModelNames.Redone(Config.Models, name)", 1, true) ~= nil, "o Models não carrega quem foi refeito")
 	t.check(src:find("ModelNames.Retry(function()", 1, true) ~= nil and src:find("Config.ModelsLoad, task.wait)", 1, true) ~= nil,
 		"o Models carrega pelo ModelNames.Retry")
 end

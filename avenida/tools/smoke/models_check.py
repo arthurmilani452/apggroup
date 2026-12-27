@@ -153,7 +153,7 @@ for name, id in Config.Models do
 		local hidden = ModelNames.ServerOnly(name) -- as esteiras e as máquinas ficam só no servidor
 		local folder = if hidden then server else shared
 		local model = folder and folder:FindFirstChild(name)
-		local row = {{ asleep = asleep[name] == true, present = model ~= nil, leaked = hidden and shared ~= nil and shared:FindFirstChild(name) ~= nil }}
+		local row = {{ asleep = asleep[name] == true or ModelNames.Redone(Config.Models, name), present = model ~= nil, leaked = hidden and shared ~= nil and shared:FindFirstChild(name) ~= nil }}
 		if model then
 			row.class = model.ClassName
 			row.parts, row.wrong, row.scripts = 0, {{}}, 0

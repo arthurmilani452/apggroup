@@ -14,7 +14,8 @@
 	- Ninguém tranca: qualquer um abre. Aberta sem jogador a AutoCloseRadius studs, fecha sozinha em AutoClose s.
 	- Seguranças (Guards): Blocks diz se a porta fechada está entre o segurança (ao alcance dela, o mesmo do prompt) e
 	  aonde ele vai; PushFor abre para longe dele e devolve quanto ele espera (PushDelay). O PathfindingModifier do Panel
-	  (PassThrough) deixa o caminho dos seguranças passar pela porta.
+	  (PassThrough) deixa o caminho dos seguranças passar pela porta, mas rente à parede do lado dela, onde um corpo não
+	  cabe: perto do vão, quem manda é o Way, que leva pelo meio.
 	- Tutorial: a porta da loja do tutorial (Config.Tutorial.TargetShop, a Pastelaria) abre sozinha para quem ainda está
 	  nos passos 1 a 3 (ir até a loja, segurar E no caixa, levar o malote para casa) e chega a TutorialReach dela: mais
 	  longe que o E, porque ele vem correndo com o turbo do começo.
@@ -23,6 +24,7 @@
 	  ShopDoors.IsOpen(shopId): boolean
 	  ShopDoors.PushFor(shopId, from?): number     segurança empurrando: abre se estiver fechada; devolve a espera (ou 0)
 	  ShopDoors.Blocks(shopId, from, to): boolean  porta fechada entre `from` (ao alcance dela) e `to`?
+	  ShopDoors.Way(from, to): Vector3             aonde andar agora para chegar a `to`: atravessando uma porta, o meio do vão
 	  ShopDoors.Step(now, people?)                 um passo do laço (fecha sozinha, tutorial); people: { position,
 	                                               tutorial? } (sem ela, os jogadores de verdade)
 ]]
@@ -41,6 +43,9 @@ local TICK = 0.25 -- de quanto em quanto tempo o laço confere quem está perto 
 local RATE = 4 -- toques no prompt por segundo, por jogador
 local TUTORIAL_LAST = 3 -- o último passo do tutorial que ainda passa pela loja (3: levar o malote para casa)
 local LEAVES = { "Leaf1", "Leaf2" }
+-- o Way (studs): até onde vale (Deep da linha da porta, Side para o lado do vão, High em altura), quando já passou (Clear), a folga até a parede (Body) e
+-- quanto entra no vão antes de atravessar (In)
+local GAP = { Deep = 6, Side = 3, High = 8, Clear = 2.5, Body = 2, In = 2 }
 
 type Leaf = {
 	model: Model,
@@ -55,6 +60,8 @@ type Door = {
 	id: string,
 	center: BasePart,
 	out: Vector3, -- para fora da loja (para a pista), no chão
+	across: Vector3, -- ao longo da porta
+	half: number, -- meia largura do vão
 	reach: number, -- alcance (o do DoorPrompt)
 	prompt: ProximityPrompt?,
 	leaves: { Leaf },
@@ -198,6 +205,33 @@ function ShopDoors.Blocks(shopId: string, from: Vector3, to: Vector3): boolean
 	return ((from - c):Dot(door.out) > 0) ~= ((to - c):Dot(door.out) > 0)
 end
 
+function ShopDoors.Way(from: Vector3, to: Vector3): Vector3
+	for _, door in doors do
+		local c = door.center.Position
+		if math.abs(from.Y - c.Y) > GAP.High then
+			continue -- noutro andar (o telhado, o esgoto)
+		end
+		local goal = flat(to - c):Dot(door.out)
+		local side = math.sign(goal) -- o lado para onde ele vai
+		local passed = flat(from - c):Dot(door.out) * side -- quanto já passou da linha da porta (negativo: ainda não chegou)
+		local along = flat(from - c):Dot(door.across)
+		if passed > -GAP.Deep and passed < GAP.Clear and math.abs(goal) > GAP.Clear and math.abs(along) < door.half + GAP.Side then
+			local room = math.max(door.half - GAP.Body, 0)
+			local at: Vector3? = nil
+			if math.abs(along) <= room then
+				at = c + door.across * along + door.out * side * (GAP.Clear + 1.5) -- em frente
+			elseif passed < 0 then
+				local x = math.max(room - GAP.In, 0)
+				at = c + door.across * math.clamp(along, -x, x) - door.out * side * GAP.Clear -- primeiro para a frente do vão
+			end
+			if at then
+				return Vector3.new(at.X, to.Y, at.Z)
+			end
+		end
+	end
+	return to
+end
+
 -- os jogadores de verdade, com o passo do tutorial (atributo Tutorial)
 local function people(): { Person }
 	local list = {}
@@ -260,6 +294,8 @@ local function setup(shop: Model)
 		id = id,
 		center = center,
 		out = out,
+		across = Vector3.new(-out.Z, 0, out.X),
+		half = 0,
 		reach = if prompt and prompt:IsA("ProximityPrompt") then prompt.MaxActivationDistance else 8,
 		prompt = if prompt and prompt:IsA("ProximityPrompt") then prompt else nil,
 		leaves = {},
@@ -278,6 +314,7 @@ local function setup(shop: Model)
 			local tip = flat(panel.Position - hinge.Position)
 			local turn = -tip.Z * out.X + tip.X * out.Z
 			leafModel.WorldPivot = hinge.CFrame
+			door.half = math.max(door.half, math.abs(flat(hinge.Position - center.Position):Dot(door.across)))
 			table.insert(door.leaves, {
 				model = leafModel,
 				hinge = hinge.CFrame,

@@ -26,7 +26,6 @@
 	Violência Leve: cassetete, o Humanoid nunca morre.
 ]]
 
-local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -42,6 +41,7 @@ local GuardBody = require(script.Parent.GuardBody)
 local Chase = require(script.Parent.Chase)
 local PoliceActs = require(script.Parent.PoliceActs)
 local PoliceCar = require(script.Parent.PoliceCar)
+local Route = require(script.Parent.Route)
 local Registry = require(script.Parent.Registry)
 
 local Police = {}
@@ -85,6 +85,8 @@ type Officer = {
 	pauseUntil: number,
 	wasBusy: boolean, -- vinha de perseguição ou de alarme (volta para a pista mais perto)
 	astray: number?, -- sem nada a fazer e fora da rua desde aqui
+	trail: { Vector3 }, -- fora da rua: por onde ele entrou (Route.Mark)
+	snags: number, -- fora da rua: quantas vezes travou no caminho
 	rested: boolean, -- parado no posto, dormindo
 	data: PoliceRules.Officer, -- o que o PoliceRules.Pick lê (reaproveitado a cada passo)
 	waypoints: { PathWaypoint }?,
@@ -339,6 +341,8 @@ local function spawnOfficer(zone: number, n: number)
 		goalSince = now,
 		pauseUntil = 0,
 		wasBusy = false,
+		trail = {},
+		snags = 0,
 		rested = false,
 		data = { Zone = zone, X = cf.X, Z = cf.Z, AttackerUntil = 0 },
 		waypoints = nil,
@@ -503,19 +507,12 @@ end
 local function computePathAsync(o: Officer, goal: Vector3)
 	o.pathBusy = true
 	task.spawn(function()
-		local waypoints: { PathWaypoint }? = nil
-		local ok = pcall(function()
-			local path = PathfindingService:CreatePath({
-				AgentRadius = AI.AgentRadius,
-				AgentHeight = AI.AgentHeight,
-				AgentCanJump = true,
-				WaypointSpacing = 8,
-			})
-			path:ComputeAsync(o.root.Position, goal)
-			if path.Status == Enum.PathStatus.Success then
-				waypoints = path:GetWaypoints()
-			end
-		end)
+		local leap = o.targetId ~= nil or o.alarmShop ~= nil
+		local back = if leap then nil else Route.Back(o.trail, o.root.Position)
+		local ok, waypoints = true, back
+		if back == nil or o.snags % 2 == 0 then -- (travou no caminho do Roblox: por onde veio; travou de novo: tenta o outro)
+			ok, waypoints = pcall(Route.Find, o.root.Position, goal, leap, clearLine, back)
+		end
 		o.pathBusy = false
 		if ok and o.model.Parent and (o.back or not o.knocked) then -- (nocauteado que já levantou volta a pé)
 			o.waypoints = waypoints
@@ -564,15 +561,22 @@ local function leaveShop(o: Officer, goal: Vector3, now: number): boolean
 	return false
 end
 
--- direto até o alvo (a pista da calçada e a rua em linha reta; no labirinto, pelos corredores); só trava de verdade pede o PathfindingService
+-- direto até o alvo (a pista da calçada e a rua em linha reta; no labirinto, pelos corredores); pede o caminho (Route) quando trava de verdade e, sem
+-- ninguém para pegar, assim que está dentro de uma loja: sai pela porta, sem bater na parede antes
 local function moveToward(o: Officer, goal: Vector3, now: number)
 	local pos = o.root.Position
 	if flatDist(pos, goal) < 2 or leaveShop(o, goal, now) then
 		return
 	end
+	local far, gap = goal, false
 	if Registry.Maze then
 		goal = Registry.Maze.Way(pos, goal)
 	end
+	if Registry.ShopDoors then
+		local at = Registry.ShopDoors.Way(pos, goal)
+		gap, goal = at ~= goal, at
+	end
+	local leaving = goal == far and o.targetId == nil and math.abs(pos.Z) > P.Cut.Street
 	if now - o.lastStepAt > AI.Tick * 3 then
 		o.lastPos = pos -- estava parado: o relógio de "travado" começa agora
 		o.lastMoveAt = now
@@ -584,27 +588,35 @@ local function moveToward(o: Officer, goal: Vector3, now: number)
 		if (pos - o.lastPos).Magnitude < 1 then
 			o.humanoid.Jump = true
 			o.stuck = true
+			o.snags += 1
 			o.nextPath = 0
 			o.waypoints = nil
 		end
 		o.lastPos = pos
 		o.lastMoveAt = now
 	end
+	if gap then -- na porta: reto, pelo meio do vão
+		o.waypoints = nil
+		o.humanoid:MoveTo(goal)
+		return
+	end
 	local waypoints, pathGoal = o.waypoints, o.pathGoal
-	if o.stuck and (not waypoints or not pathGoal or (pathGoal - goal).Magnitude > 6) then
+	if (o.stuck or leaving) and (not waypoints or not pathGoal or (pathGoal - goal).Magnitude > 6) then
 		if not o.pathBusy and now >= o.nextPath then
 			o.nextPath = now + AI.PathCooldown
 			computePathAsync(o, goal)
 		end
-		o.humanoid:MoveTo(goal)
+		if leaving and o.pathBusy then
+			stand(o) -- (é um instante: o Roblox está calculando)
+			o.lastMoveAt = now
+		else
+			o.humanoid:MoveTo(goal)
+		end
 		return
 	end
 	if waypoints and pathGoal and (pathGoal - goal).Magnitude <= 6 then
+		o.wpIndex = Route.Next(waypoints, o.wpIndex, pos, clearLine)
 		local wp = waypoints[o.wpIndex]
-		if wp and flatDist(wp.Position, pos) < 3 then
-			o.wpIndex += 1
-			wp = waypoints[o.wpIndex]
-		end
 		if wp then
 			if wp.Action == Enum.PathWaypointAction.Jump then
 				o.humanoid.Jump = true
@@ -1133,6 +1145,12 @@ local function aiStep()
 	for model, o in officers do
 		local okLost, lost = pcall(isLost, o)
 		if okLost and not lost then
+			if math.abs(o.root.Position.Z) > P.Cut.Street then
+				Route.Mark(o.trail, o.root.Position)
+			else
+				table.clear(o.trail)
+				o.snags = 0
+			end
 			local ok, err = pcall(stepOfficer, o, now, ctx)
 			if not ok then
 				warn("[Police] erro na IA de " .. o.id .. ":", err)

@@ -928,6 +928,9 @@ local function crafted(name: string, kind: string): Model?
 	deadline = untilAt
 	local gear = CraftedBody.Find(person.Model, untilAt)
 	local kit = if gear then CraftedBody.Find(look.Body, untilAt) else nil
+	if trial.Sure == false then
+		return nil -- a prova falhou enquanto ele esperava o modelo: no corpo de antes, como os outros
+	end
 	local model, root, hip = nil, nil, nil
 	if kit and gear then
 		model, root, hip = CraftedBody.Assemble(look, person, kit, gear)
