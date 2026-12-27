@@ -3432,6 +3432,10 @@ Config.Models = {
 	PolLurdinha = 96065240321048,
 	PolMagrela = 117716341771645,
 	PolNovato = 119101289409101,
+	-- >>> A TROPA NOVA (Policia2.py): 0 enquanto o modelo não foi enviado; até lá, os Pol... de cima
+	Pol2Bigode = 0,
+	Pol2Corpo = 0,
+	-- <<< A TROPA NOVA
 	Pombo = 130665807344654,
 	PomboCorreio = 72126408243596,
 	PomboFotografo = 77737512105131,
@@ -6209,6 +6213,34 @@ Config.PoliceLook = {
 	},
 }
 -- <<< POLÍCIA NOVA ------------------------------------------------------------------------------------------------------------------------
+
+-- >>> A TROPA NOVA (os mesmos cinco, redesenhados) ----------------------------------------------------------------------------------------
+-- O corpo liso (Pol2Corpo), a farda azul-noite, azul vivo e ouro, e as três patentes do MESMO boneco: quanto mais longe na avenida, mais brava a farda. Vida,
+-- velocidade e dano não mudam. Os Ids são os do PoliceLook: os clipes são os mesmos. Enquanto o modelo novo não chega, fica o de lá (Shared/PoliceDress).
+--   Ranks    a patente de cada zona. O rótulo do modelo que acaba em Rua, Tropa ou Elite só aparece naquela patente
+--   Dress    por patente, o que muda nas cores do corpo da pessoa
+Config.TroopLook = {
+	Body = "Pol2Corpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = {},
+	Wear = {
+		Torso = { "Tronco", "Shirt" }, Hip = { "Quadril", "Pants" }, Arm = { "Manga", "Shirt" }, Fore = { "Antebraco", "Pants", "Punho", "Gold" }, Hand = { "Luva", "Gloves" },
+		Leg = { "Coxa", "Pants" }, Shin = { "Canela", "Boots", "Cano", "Gold" }, Foot = { "Bota", "Boots", "Solado", "Gold" }, Mouth = {},
+	},
+	Ranks = { [1] = "Rua", [2] = "Rua", [3] = "Rua", [4] = "Tropa", [5] = "Elite", [6] = "Elite" },
+	People = {
+		{ -- peito de pombo e perninha fina: o bigode de vassoura, a capa curta e o quepe de asas
+			Id = "Bigode", Kind = "Bigode", Name = "Tenente Vassoura", Model = "Pol2Bigode", Scale = { 1.02, 0.9 }, Head = 1,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepeRua", "HeadAbaRua", "HeadBrasaoRua" },
+			Colors = { Skin = { 150, 94, 62 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 255, 252, 244 }, Boots = { 24, 26, 52 }, Gold = { 255, 196, 46 } },
+			Wear = { Torso = { "Miolo", "Shirt" }, Hip = { "QuadrilFino", "Pants" }, Leg = { "CoxaFina", "Pants" } },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_TacoAluminio", Volume = 0.35, Speed = 1.25 },
+		},
+	},
+}
+-- <<< A TROPA NOVA ------------------------------------------------------------------------------------------------------------------------
 
 -- >>> SEGURANÇAS DAS LOJAS PERTO DA PRAÇA (o corpo de cada um) ----------------------------------------------------------------------------
 -- As pessoas que tomam conta da Pastelaria, do Quiosque e do Posto, e o reforço que sai pela porta dos fundos: gente que trabalha ali e defende a loja com o

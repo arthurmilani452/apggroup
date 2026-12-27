@@ -43,7 +43,9 @@ TURMAS = {
     "obra": ("Pedreiro", "WorksLook", "WorksClips", "Obr"),
     "ruab": ("PovoB", "PedestrianLook", "PedClips", "Ped"),
     "noel": ("LadraoNoel", "NoelLook", "NoelClips", "Noe"),
+    "tropa": ("Policia2", "TroopLook", "PoliceClips", "Pol"),
 }
+RANKS = ("Rua", "Tropa", "Elite")  # as patentes da tropa nova: o fim do rótulo diz em qual a peça aparece
 FEAR = ("Scare", "Run", "Bitten")  # os ladrões correm apavorados; a polícia corre brava
 
 
@@ -73,6 +75,8 @@ class Palco(pedestres.Studio):
 
         self.lp, self.P = lp, Pedestres
         self.models = {m.name: m for m in [Pedestres.corpo(), *__import__(TURMAS[turma][0]).build()]}
+        self.rank = "Rua"  # a patente da foto (só a tropa nova tem)
+        self.normals = {id(g["bm"]): m.shade(g) for m in self.models.values() if hasattr(m, "shade") for g in m.groups.values() if not g.get("exact")}
         for script in extra:
             made = __import__(script).build()
             self.models.update({m.name: m for m in (made if isinstance(made, (list, tuple)) else [made])})
@@ -102,6 +106,33 @@ class Palco(pedestres.Studio):
                 grown[g["label"]] = lambda x, y, z, mid=mid, k=k: tuple(c + (v - c) * k for c, v in zip(mid, (x, y, z)))
         return {r["Label"] for r in rows} - set(on), set(on), grown
 
+    def dressed(self, data, person):
+        """A patente da tropa nova: os rótulos das outras duas e as cores do corpo que mudam nela (Dress)."""
+        who = data["look"]["People"][person]
+        off = {g["label"] for g in self.models[who["Model"]].groups.values() if any(g["label"].endswith(r) for r in RANKS if r != self.rank)}
+        paint = ((who.get("Dress") or {}).get(self.rank)) or {}
+        if paint:
+            names = {tuple(c): k for k, c in who["Colors"].items()}
+            row = [dict(p, color=paint.get(names.get(tuple(p.get("color") or ())), p.get("color"))) for p in data["pieces"][person]]
+            data = dict(data, pieces=[row if k == person else r for k, r in enumerate(data["pieces"])])
+        return data, off
+
+    def mesh(self, bm, color, kind, where):
+        """Como no Studio, com as normais macias que o modelo leva para o jogo (Ladroes.Softer.shade), giradas junto com o membro."""
+        super().mesh(bm, color, kind, where)
+        own = self.normals.get(id(bm))
+        if own:
+            from mathutils import Vector
+            made, turn = {}, self.lp.ROBLOX_TO_BLENDER
+            for v in bm.verts:
+                n = own(v.co)
+                p = turn @ Vector(where(v.co))
+                made[tuple(round(c, 4) for c in p)] = (turn @ Vector(where(v.co + n * 0.01)) - p).normalized() if n else None
+            mesh = self.col.objects[-1].data
+            new = [made.get(tuple(round(c, 4) for c in v.co)) for v in mesh.vertices]
+            was = [tuple(n.vector) for n in mesh.corner_normals]
+            mesh.normals_split_custom_set([tuple(new[loop.vertex_index]) if new[loop.vertex_index] else was[k] for k, loop in enumerate(mesh.loops)])
+
     def thief(self, data, person, pose, at=(0, 0, 0), yaw=0.0, carry=(), face=""):
         """carry: as peças da ficha dele que vão na mão (Bag, Tool...), soldadas como no jogo. face: "dor" (o olho fechado), "susto" ou "bravo"."""
         who = data["look"]["People"][person]
@@ -109,7 +140,9 @@ class Palco(pedestres.Studio):
             data = dict(data, pieces=[[p for p in row if p["piece"] not in ("Olho", "Pupila")] for row in data["pieces"]])
         wink = who.get("Wink", ("HeadPisca", "HeadPiscaRisco"))
         hide = (() if face == "dor" else tuple(wink)) + tuple(who.get("Skip", ())) + tuple(who.get("Calm" if face == "bravo" else "Angry", ())) + (tuple(who.get("Hat", ())) if self.bare else ())
+        data, off = self.dressed(data, person)
         gone, on, grown = self.moments(data, who)
+        gone = gone | off
         floor = [g for g in self.models[who["Model"]].groups.values() if g["label"].startswith("Stand")]
         self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=(set(hide) - on) | gone | {g["label"] for g in floor}, props=dict(self.hat_props(who) or {}, **grown))
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
@@ -211,6 +244,7 @@ def main(argv):
     data = ask_lune([dict(person=p + 1, clip=c, t=t) for p, c, t, _ in cast], turma)
     studio = Palco([m for m in opts.get("de", "").split(",") if m], turma)
     studio.reset()
+    ranks = opts.get("patente", "Rua").split(",")  # uma para todos, ou uma para cada um
     gap = float(opts.get("passo", 3.8))
     w, h = (int(v) for v in opts.get("tamanho", "1400x800").split("x"))
     lines = int(opts.get("linhas", 1))
@@ -218,7 +252,7 @@ def main(argv):
     tall = float(opts.get("alto", 7.2))
     carry = [k for k in opts.get("com", "").split(",") if k]  # Bag, Empty, Floor, Tool, Portao, Balcao, Corner, Hold
     for k, (p, clip, t, yaw) in enumerate(cast):
-        studio.stand = "estrado" in opts
+        studio.stand, studio.rank = "estrado" in opts, ranks[k % len(ranks)]
         up = (data["look"]["People"][p].get("Spot") or {}).get("Up", 0) if studio.stand else 0
         where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall + up, 0)
         kind = clip.removeprefix(TURMAS[turma][3] + ids[p])
