@@ -10443,7 +10443,7 @@ Config.StaffDoor = {
 
 -- Os atendentes dos balcões (StarterPlayerScripts/Clerks; as contas no Shared/CounterRules): um por loja, com a cara e a mania dele (as fichas são o Config.ClerkLook,
 -- das lojinhas, e o Config.VendorLook, das lojas grandes). Só a tela de quem está perto os desenha; nos gráficos leves, nunca. Nada do roubo muda por causa deles.
---   Far     studs da câmera ao balcão até onde ele aparece       Near   alguém a tantos studs dele: cumprimenta
+--   Far     studs da câmera ao balcão até onde ele aparece; à vista, só some Slack studs depois, para não piscar na beira        Near   alguém a tantos studs dele: cumprimenta
 --   Again   (s) quem foi embora e voltou depois disto é cumprimentado de novo        Grudge   (s) quem acabou de roubar e fica por perto o deixa escondido
 --   Peek    escondido, espia a cada tantos segundos              Calm   (s) sem roubo, sem alarme e sem o ladrão por perto: levanta
 --   Alarm   (s) quanto o alarme (que dura mais) o segura escondido            Rival  um ladrão rival enchendo o saco a tantos studs dele: é assalto
@@ -10451,7 +10451,7 @@ Config.StaffDoor = {
 --   Gaze    a cabeça acompanha quem está a Far studs: até Turn graus para o lado e Tilt para cima ou para baixo, Share do caminho, na rapidez Speed
 --   Puff    a poeirinha (a farinha do padeiro): a cor vem da ficha
 Config.Counter = {
-	On = true, Far = 85, Near = 14, Again = 25, Grudge = 40, Peek = { 2.5, 5 }, Calm = 3, Alarm = 14, Rival = 40, Think = 0.1,
+	On = true, Far = 85, Slack = 8, Near = 14, Again = 25, Grudge = 40, Peek = { 2.5, 5 }, Calm = 3, Alarm = 14, Rival = 40, Think = 0.1,
 	Time = { Greet = 1.4, Scare = 0.5, Peek = 2.2, Rise = 0.9 },
 	Gaze = { Far = 26, Turn = 50, Tilt = 14, Share = 0.6, Speed = 5 },
 	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.7, Speed = 2.2, Spread = 60, Size = { 0.35, 1.1 }, Alpha = 0.35, Glow = 0.1, Rise = 0.6, Drag = 3 },
@@ -10772,9 +10772,10 @@ end
 -- desenho a cada tantos segundos (RestLow com gráficos baixos)
 -- O ClipCook (as contas dos corpos novos): Cook = quanto trabalha por quadro (s); Rank = cada clipe mais raro de alguém espera como se ele estivesse tantos studs
 -- mais longe; Gone = e quem ainda não está no mapa, como se estivesse a tantos
+-- Arrive = quanto a tela espera, no máximo, as peças de um boneco que acaba de chegar (s): ele vem do servidor em pedaços
 Config.BodyAnim = {
 	Far = 130, FarLow = 70, PreloadTime = 6, Rest = { { 90, 1 / 18 }, { 50, 1 / 32 } }, RestLow = { { 50, 1 / 18 }, { 25, 1 / 32 } },
-	Cook = 0.002, Rank = 40, Gone = 900,
+	Cook = 0.002, Rank = 40, Gone = 900, Arrive = 10,
 }
 
 -- Modelos 3D do Blender (avenida/art/blender) enviados pela Open Cloud: nome -> ID do Model (0 = não enviado).
@@ -66488,6 +66489,7 @@ return Combat
 	  CraftedBody.Find(name, deadline?) -> Instance?     o modelo no servidor (ModelNames.ServerOnly); o que tem ID e ainda está chegando, espera até deadline
 	  CraftedBody.Stand(gear) -> Model?     o estrado de quem trabalha em cima de alguma coisa (os rótulos que começam por Stand): ancorado, com a origem no pé da pessoa
 	  CraftedBody.Weld(limb, piece, offset), CraftedBody.Wear(model) -> Folder
+	  CraftedBody.Count(model)     o último passo, antes de pôr no mundo: diz à tela (atributo Whole) quantas peças esperar, porque um boneco chega nela em pedaços (BodyAnim.Arrived)
 	Quem divide o modelo com outro diz em Skip os rótulos que não usa. O olho fechado (Wink), a sobrancelha de bravo (Angry) e as peças de um momento só (Props) nascem escondidos.
 ]]
 
@@ -66520,6 +66522,10 @@ function CraftedBody.Wear(model: Model): Folder
 	folder.Name = "Wear"
 	folder.Parent = model
 	return folder
+end
+
+function CraftedBody.Count(model: Model)
+	model:SetAttribute("Whole", #model:GetDescendants())
 end
 
 function CraftedBody.Find(name: string, deadline: number?): Instance?
@@ -72017,6 +72023,7 @@ local function crafted(name: string, kind: string): Model?
 	model.PrimaryPart = root
 	model:SetAttribute("Body", person.Id)
 	model:SetAttribute("Outfit", k)
+	CraftedBody.Count(model)
 	return model
 end
 
@@ -80119,6 +80126,7 @@ local function publish(name: string, look: any, want: number, deadline: number, 
 		end
 		local ok, body = pcall(build, look, k, deadline)
 		if ok and body then
+			CraftedBody.Count(body)
 			body.Parent = folder
 			count += 1
 			if folder.Parent == nil then
@@ -96999,6 +97007,8 @@ return BaseUp
 	                                                    pedido; devolve o nome e as opções, ou nil. Um clipe com Down = true pode tocar em quem está nocauteado
 	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
 	  • BodyAnim.Taken(character)                       alguém está com o corpo ou com os braços dele (Pose ou Reserve)
+	  • BodyAnim.Whole(model), BodyAnim.Arrived(model, limit?)   um boneco montado no servidor chega na tela em pedaços: já estão todas as peças que ele contou
+	                                                    (CraftedBody.Count)? O segundo espera por elas, no máximo limit segundos (sem ele, Config.BodyAnim.Arrive)
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
 	  • BodyAnim.Busy(character)                        algo que manda mais que o boneco parado está tocando? (malote, golpe, queda, dança: a
 	                                                    Priority 1 para cima, ou a cena do roubo) O LiveBody pergunta antes de cada mania
@@ -97616,6 +97626,21 @@ function BodyAnim.Shift(character: Model, shift: (() -> CFrame)?)
 		body.shift = shift
 		stepBody(body, os.clock(), nil, 0) -- já neste quadro
 	end
+end
+
+function BodyAnim.Whole(model: Instance): boolean
+	return #model:GetDescendants() >= (tonumber(model:GetAttribute("Whole")) or 0)
+end
+
+function BodyAnim.Arrived(model: Instance, limit: number?): boolean
+	local deadline = os.clock() + (limit or Config.BodyAnim.Arrive)
+	while not BodyAnim.Whole(model) do
+		if os.clock() >= deadline or model.Parent == nil then
+			return false
+		end
+		task.wait()
+	end
+	return true
 end
 
 -- outro módulo é dono deste corpo agora (a cena do roubo, os braços de quem segura E): o WeaponFX tira a arma da mão
@@ -99578,10 +99603,10 @@ return Cheer
 	de cada um dos módulos ClerkClips e VendorClips. Os corpos o servidor monta em ReplicatedStorage (PedestrianBodies: ClerkBodies e VendorBodies).
 	  Clerks.Start()        liga (o ClientMain chama)
 	  Clerks.Step(dt)       um quadro
-	  Clerks.Head(loja)     a cabeça de quem atende nesta loja, se ele está à vista: o grito do alarme sai dele (Crowd); nil = loja sem atendente
+	  Clerks.Head(loja)     a cabeça de quem atende nesta loja, se ele está à vista: o grito do alarme sai dele (Crowd); nil = loja sem atendente, ou ele não aparece agora
 	  Clerks.Act(id, kind)  faz um clipe dele agora, uma vez (o presente do Noel), se ele está à vista -> em que segundo a coisa chega na mão da pessoa (Hand, na
 	                        ficha), ou nil: ele não está aqui
-	  Clerks.Lives          { [Id da loja] = quem atende } (as conferências leem)
+	  Clerks.Lives          { [Id da loja] = quem atende }, à vista ou não (o Crowd e as conferências leem)
 	O pedreiro do fim da avenida (Config.WorksLook, WorksClips, WorksBodies) é um deles sem loja: na ficha, Place = { x, y, z, para onde olha (graus) } em vez do Spot.
 	O Ladrão Noel da praça (Config.NoelLook, NoelClips, NoelBodies) também: Twin = { pasta do Map, Model3D } é a estátua dele no mapa, e o lugar é o dela. A estátua
 	continua lá (a colisão, o prompt e quem está longe ou nos gráficos leves); some só desta tela enquanto ele está vivo aqui.
@@ -99663,8 +99688,8 @@ end
 local function play(life: Life, kind: string, from: number?): boolean
 	local name = life.Clips.Name(life.Person.Id, kind)
 	local clip = BodyClips.Get(name) :: any
-	if not clip then
-		return false -- as contas dele ainda não ficaram prontas
+	if not clip or clip.Make then
+		return false -- as contas dele ainda estão na fila (ClipCook): continua no que estava fazendo, e o step tenta de novo
 	end
 	halt(life)
 	local clock = { at = from or 0 }
@@ -99854,7 +99879,7 @@ local function show(life: Life, on: boolean, now: number)
 end
 
 local function step(life: Life, now: number, dt: number, eye: Vector3, low: boolean)
-	local on = not low and (life.At - eye).Magnitude < C.Far and (not life.Twin or (life.Twin:IsDescendantOf(Workspace) and (life.Shown or ready(life))))
+	local on = not low and (life.At - eye).Magnitude < (if life.Shown then C.Far + C.Slack else C.Far) and (not life.Twin or (life.Twin:IsDescendantOf(Workspace) and (life.Shown or ready(life))))
 	if on ~= life.Shown then
 		show(life, on, now)
 	end
@@ -99865,7 +99890,7 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, low: bool
 		life.Think = now + C.Think
 		think(life, now)
 	end
-	if not life.Kind then
+	if life.Kind ~= life.Mind.Do then
 		play(life, life.Mind.Do, if life.Mind.Do == "Idle" and not life.Twin then math.random() * 3 else nil) -- (a mania de quem tem estátua começa na pose dela)
 	end
 	local before = life.Clock.at
@@ -100047,12 +100072,16 @@ function Clerks.Start()
 				end
 				local clips = crew.Clips()
 				clips.Register(BodyClips.Clips, look)
+				local function whole(body: Instance)
+					BodyAnim.Arrived(body) -- a cópia sai deste corpo: ele tem de estar inteiro
+					hire(body, look, clips)
+				end
 				bodies.ChildAdded:Connect(function(body)
 					task.wait()
-					hire(body, look, clips)
+					whole(body)
 				end)
 				for _, body in bodies:GetChildren() do
-					hire(body, look, clips)
+					task.spawn(whole, body)
 				end
 				-- as contas dos clipes, na fila: primeiro os de quem está na loja mais perto
 				local todo: { { Shop: string, List: { any }, At: number } } = {}
@@ -106915,7 +106944,7 @@ local function stepPigeons(eye: Vector3?, now: number, dt: number)
 					local x, y, z, yaw, pitch, wing = CR.Pigeon(g.f, i, now, P)
 					local cf = CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0)
 					local rig = bodyOf(h).rig
-					if rig and live then
+					if rig and live and g.f.Gait then -- (o modelo que acabou de chegar anda como o de sempre até o próximo upgrade)
 						local act, u, step, how = CR.PigeonAct(g.f, i, now, P)
 						if flying then
 							local tilt, roll = CR.FlightTilt(g.f)
@@ -107363,6 +107392,8 @@ function Crowd.Clerk(shop: Instance): boolean
 	if own then -- a loja tem o atendente dela, e ele já se escondeu: aqui só sai o grito
 		draw("Grito", own)
 		return true
+	elseif Clerks.Lives[shop.Name] then
+		return true -- tem, e está longe demais para aparecer: ninguém da rua sobe no lugar dele
 	end
 	local bodies = ReplicatedStorage:FindFirstChild("PedestrianBodies")
 	local list = if bodies then bodies:GetChildren() else {}
@@ -117918,6 +117949,9 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, far: numb
 		life.Hop = nil
 		hat(life, now)
 		life.Chasing, life.Arrive, life.Health = on(life.Model, "Chasing"), on(life.Model, "Arrive"), tonumber(life.Model:GetAttribute("Health")) or 0
+		if not on(life.Model, "Knocked") or on(life.Model, "Back") then -- levantou-se enquanto ninguém olhava: de perto ele já está de pé, e a próxima queda começa do zero
+			life.Down, life.Sat = false, false
+		end
 		return
 	end
 	news(life, now)
@@ -118047,23 +118081,41 @@ function GuardLife.Start()
 			if not folder then
 				return
 			end
+			-- o boneco novo chega em pedaços, em mais de um quadro: só entra na conta inteiro
+			local function whole(child: Instance)
+				BodyAnim.Arrived(child)
+				if child:GetAttribute("Body") then
+					child:WaitForChild("HumanoidRootPart", 10)
+				end
+				add(child)
+			end
 			folder.ChildAdded:Connect(function(child)
+				if not on(child, "Arrive") then
+					task.wait() -- os atributos chegam com o boneco
+					whole(child)
+					return
+				end
 				-- o reforço nasce atrás da porta: até o desenho dele ir para lá, ninguém o vê parado em frente a ela
-				local veil = if on(child, "Arrive") then child:GetDescendants() else {}
-				local function hide(share: number)
-					for _, d in veil do
-						if d:IsA("BasePart") then
-							d.LocalTransparencyModifier = share
-						end
+				local function veil(d: Instance, share: number)
+					if d:IsA("BasePart") then
+						d.LocalTransparencyModifier = share
 					end
 				end
-				hide(1)
-				task.wait() -- os atributos e as peças chegam com o boneco
-				add(child)
-				hide(0)
+				local late = child.DescendantAdded:Connect(function(d)
+					veil(d, 1)
+				end)
+				for _, d in child:GetDescendants() do
+					veil(d, 1)
+				end
+				task.wait()
+				whole(child)
+				late:Disconnect()
+				for _, d in child:GetDescendants() do
+					veil(d, 0)
+				end
 			end)
 			for _, child in folder:GetChildren() do
-				add(child)
+				task.spawn(whole, child)
 			end
 		end)
 	end
@@ -123000,6 +123052,11 @@ local function cue(flight: Flight, row: { any }, body: Vector3)
 	end
 end
 
+-- a reserva de quem não tem o corpo do Blender: o KeeperActs dá graus, e o GuardLife.Act, radianos
+local function dust(t: number): { [string]: { number } }
+	return SceneKit.Rad(KeeperActs.Dust(t))
+end
+
 -- o segurança na porta: uma cópia dele, só nesta tela (o de verdade está no salão)
 local function keeperAt(flight: Flight, index: number)
 	local keeper = keeperOf(index)
@@ -123011,7 +123068,7 @@ local function keeperAt(flight: Flight, index: number)
 	folder.Parent = FX.Folder()
 	flight.Folder = folder
 	flight.Guard = SceneKit.Statue(keeper, folder)
-	flight.Dust = GuardLife.Act(keeper, "Dust") or KeeperActs.Dust
+	flight.Dust = GuardLife.Act(keeper, "Dust") or dust
 end
 
 local function fly(character: Model, index: number, own: boolean): Flight?
@@ -123027,7 +123084,7 @@ local function fly(character: Model, index: number, own: boolean): Flight?
 		end
 	end
 	KnockFX.Stop(character) -- o nocaute do salão acaba aqui: o corpo é desta cena
-	local flight: Flight = { Character = character, Root = root, Hip = links.Root.C0, Frame = frame, T0 = os.clock(), Said = 0, Guard = nil, Dust = KeeperActs.Dust, Folder = nil, Mine = own }
+	local flight: Flight = { Character = character, Root = root, Hip = links.Root.C0, Frame = frame, T0 = os.clock(), Said = 0, Guard = nil, Dust = dust, Folder = nil, Mine = own }
 	table.insert(flights, flight)
 	keeperAt(flight, index)
 	DoorFX.Pass(plot, T.Door, BEATS.Slam - Config.Home.Scene.Shut)
@@ -123055,7 +123112,7 @@ local function step(flight: Flight, now: number): boolean
 	if keeper then
 		-- vem do escuro até a soleira, limpa as mãos quando a pessoa bate no chão, e entra dando tchau enquanto a porta fecha
 		local come = math.clamp((t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((t - BEATS.Slam + 0.52) / 0.28, 0, 1))
-		keeper.Place(flight.Frame * CFrame.new(0, Config.HomeGuards.Toss.Floor, -4.6 + 3.4 * come) * CFrame.Angles(0, math.pi, 0), SceneKit.Rad(flight.Dust(math.max(0, t - BEATS.Dust))))
+		keeper.Place(flight.Frame * CFrame.new(0, Config.HomeGuards.Toss.Floor, -4.6 + 3.4 * come) * CFrame.Angles(0, math.pi, 0), flight.Dust(math.max(0, t - BEATS.Dust)))
 	end
 	return true
 end
@@ -137440,7 +137497,7 @@ end
 
 -- os corpos do servidor (em ordem de roupa); {} se a pasta não aparecer em BodyWait s. A pasta aparece com o primeiro corpo
 -- pronto (num servidor novo, o resto ainda está montando): espera mais BodyWait s até ter Count corpos (o servidor baixa o Count
--- para os que montou quando acaba) ou o Ready, e segue com os que chegaram
+-- para os que montou quando acaba) ou o Ready, e segue com os que chegaram (o último deles pode estar chegando: BodyAnim.Arrived)
 local function loadBodies(): { Model }
 	local source = ReplicatedStorage:WaitForChild("PedestrianBodies", LOOK.BodyWait)
 	if not source then
@@ -137456,6 +137513,7 @@ local function loadBodies(): { Model }
 	end
 	local out = {}
 	for _, m in source:GetChildren() do
+		BodyAnim.Arrived(m, deadline - os.clock())
 		local root = m:FindFirstChild("HumanoidRootPart")
 		if m:IsA("Model") and root and root:IsA("BasePart") and type(m:GetAttribute("HipHeight")) == "number" then
 			table.insert(out, m)
@@ -145554,12 +145612,13 @@ function Rivals.Start()
 	local function take(body: Instance)
 		local number = body:GetAttribute("Outfit")
 		if body:IsA("Model") and type(number) == "number" then
+			BodyAnim.Arrived(body) -- quem aparece na rua é uma cópia deste: ele tem de estar inteiro
 			bodies[number] = body
 		end
 	end
 	source.ChildAdded:Connect(take)
 	for _, body in source:GetChildren() do
-		take(body)
+		task.spawn(take, body)
 	end
 	RunService.PreRender:Connect(Rivals.Step)
 	-- os clipes deles são muitas contas: vão para a fila (com pressa só se há algum deles na praça). Quem aparecer antes disso anda sem clipe
