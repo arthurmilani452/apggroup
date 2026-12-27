@@ -214,7 +214,7 @@ if officer and PO then
 		end
 		r.spot = spot ~= nil
 		local near = root.Position + home.LookVector * 3
-		local function chasing() return officer:GetAttribute("Chasing") == true end
+		local function chasing() return officer:GetAttribute("Chasing") == true or officer:GetAttribute("Gloat") == true end -- (quem já está ao alcance cai no primeiro golpe, e o corpo novo comemora)
 
 		-- 2) carregador a 30 studs: perseguido (decisão da IA)
 		local who = fake("PoliceCheck_Carregador", -24242501, 6, 300)
