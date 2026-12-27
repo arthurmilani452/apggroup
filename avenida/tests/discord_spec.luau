@@ -14,8 +14,9 @@ return function(t)
 	---------------------------------------------------------------------
 	-- a conta da senha: o robô do Discord foi escrito com estes números, então eles não mudam mais
 	---------------------------------------------------------------------
-	t.eq(tostring(C.Fixed) .. " " .. table.concat(C.Formula, " "), "true 7919 5413 1000003", "a conta combinada com o robô do Discord")
+	t.eq(tostring(C.From) .. " " .. table.concat(C.Formula, " "), "20815 7919 5413 1000003", "a conta combinada com o robô do Discord, e desde quando")
 	t.eq(MONDAY, 20815, "28/12/2026 é o dia 20815 desde 1970")
+	t.check(Rules.Fixed(MONDAY) and Rules.Fixed(MONDAY + 4000) and not Rules.Fixed(MONDAY - 1), "a conta vale desse dia em diante; antes, a sorteada")
 	-- contas feitas à parte, em JavaScript e em Python (o arquivo que o dono passou para quem monta o robô)
 	for day, code in { [20812] = "4837", [20813] = "6187", [20814] = "3874", [20815] = "3471", [20816] = "8567", [20819] = "3184", [20820] = "5362", [21180] = "4785" } do
 		t.eq(Rules.OfDay(day), code, "a senha do dia " .. day)
@@ -118,6 +119,15 @@ return function(t)
 	t.eq(net.value.dia .. " " .. net.value.senhaNumeros, "2026-12-29 8567", "e grava na volta seguinte")
 	b.sys.Write()
 	t.eq(net.value.dia, "2026-12-29", "o servidor que ficou para trás não volta o recado")
+	-- a gravação de hoje falhou e a resposta de ontem chegou atrasada: este servidor continua cuidando do dia de hoje
+	local slow = cloud()
+	local late = server(slow, MIDNIGHT + DAY + 2)
+	slow.down = true
+	late.sys.Day(MONDAY + 1, "8567")
+	late.sys.Day(MONDAY, "3471")
+	slow.down = false
+	late.sys.Write()
+	t.eq(slow.value and slow.value.dia, "2026-12-29", "a resposta de ontem não segura o recado de hoje")
 	-- sábado: depois de cada vinda, a próxima
 	a.now = MIDNIGHT + 5 * DAY + 1
 	a.sys.Day(MONDAY + 5, "3184")
@@ -153,10 +163,14 @@ return function(t)
 	end
 	local quiet = Daily.Warn
 	Daily.Warn = function() end
-	local function daily(sky)
-		local s = { now = MIDNIGHT + HOUR, told = {}, queue = {} }
+	local function daily(sky, now)
+		local s = { now = now or MIDNIGHT + HOUR, told = {}, queue = {} }
 		s.sys = Daily.Make({
-			Store = function() return sky.store end, Now = function() return s.now end, Rand = function() error("com a conta da data ninguém sorteia") end,
+			Store = function() return sky.store end, Now = function() return s.now end,
+			Rand = function()
+				t.check(not Rules.Fixed(Rules.Day(s.now)), "com a conta da data ninguém sorteia")
+				return 0.99
+			end,
 			Wait = function() end, Later = function(_, fn) table.insert(s.queue, fn) end,
 			Profile = function(p) return p.profile end, Allow = function() return true end, Refuse = function() return nil end, Pay = function(_, n) return n end,
 			Rain = function() return true end, Give = function() end, Paid = function() end, Done = function() end, Turned = function() end,
@@ -198,17 +212,36 @@ return function(t)
 	y.sys.Flush()
 	t.eq(sky.data[key].Code .. " " .. sky.data[key].Opened, "3471 2", "a rede voltou: a senha é a mesma, e os dois que abriram contam")
 	t.eq(table.concat(x.told, ",") .. " " .. x.sys.State(ana).World, "20815=3471 1", "e aí o recado sai")
-	-- o dia em que esta versão entra no ar: a senha sorteada pela versão de antes já está lá, e continua valendo até a meia-noite
+	-- a rede só volta quando o servidor está fechando: quem abriu nele também conta
 	sky = world()
-	sky.data[key] = { Code = "8125", Opened = 9 }
-	one = daily(sky)
+	sky.down = true
+	x = daily(sky)
+	x.sys.Try(x.join(), MONDAY, list("3471"))
+	sky.down = false
+	x.sys.Close()
+	t.eq(sky.data[key].Code .. " " .. sky.data[key].Opened, "3471 1", "o servidor que fecha entrega a conta dele")
+	-- o dia em que esta versão entra no ar (a véspera do From): a senha sorteada pela versão de antes já está lá, e continua valendo até a meia-noite
+	local eve = Rules.Key(MONDAY - 1)
+	sky = world()
+	sky.data[eve] = { Code = "8125", Opened = 9 }
+	one = daily(sky, MIDNIGHT - 2 * HOUR)
 	local caio = one.join()
-	t.check(one.sys.Try(caio, MONDAY, list("8125")).Result.Won, "no dia da troca vale a que já estava no mundo")
-	t.eq(one.told[1], "20815=8125", "e é ela que vai no recado")
-	one.now += DAY
+	t.check(one.sys.Try(caio, MONDAY - 1, list("8125")).Result.Won, "no dia da troca vale a que já estava no mundo")
+	t.eq(one.told[1] .. " " .. sky.data[eve].Code, "20814=8125 8125", "e é ela que vai no recado")
+	one.now = MIDNIGHT + 1
 	one.sys.Turn()
 	one.run()
-	t.eq(sky.data[Rules.Key(MONDAY + 1)].Code .. " " .. one.told[2], "8567 20816=8567", "na virada, a conta da data")
+	t.eq(sky.data[key].Code .. " " .. one.told[2] .. " " .. sky.data[eve].Opened, "3471 20815=3471 10", "na virada, a conta da data")
+	-- alguém gravou outra senha num dia da conta (uma conferência antiga, uma versão de antes): vale a da data, e o placar não se perde
+	sky = world()
+	sky.data[key] = { Code = "5182", Opened = 7 }
+	one = daily(sky)
+	caio = one.join()
+	t.eq(sky.data[key].Code .. " " .. sky.data[key].Opened .. " " .. one.told[1], "3471 7 20815=3471", "a senha errada é consertada, com o placar")
+	t.check(not one.sys.Try(caio, MONDAY, list("5182")).Result.Won and one.sys.Try(caio, MONDAY, list("3471")).Result.Won, "e quem abre o porco é a da data")
+	sky.data[key].Code = "5182" -- de novo, no meio do dia
+	one.sys.Flush()
+	t.eq(sky.data[key].Code .. " " .. sky.data[key].Opened, "3471 8", "quem soma no placar também conserta")
 	-- caiu, alguém tentou com a da conta, e lá estava outra: ninguém troca de senha no meio do jogo
 	sky = world()
 	sky.down = true
@@ -218,7 +251,9 @@ return function(t)
 	sky.down = false
 	sky.data[key] = { Code = "8125", Opened = 9 }
 	one.sys.Flush()
-	t.check(one.sys.Try(caio, MONDAY, list("3471")).Result.Won and sky.data[key].Opened == 9, "quem já começou com uma senha termina com ela")
+	t.check(one.sys.Try(caio, MONDAY, list("3471")).Result.Won, "quem já começou com uma senha termina com ela")
+	one.sys.Flush()
+	t.eq(sky.data[key].Code .. " " .. sky.data[key].Opened, "3471 10", "e conta no mundo")
 	Daily.Warn = quiet
 
 	---------------------------------------------------------------------

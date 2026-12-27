@@ -197,6 +197,7 @@ local pump
 local ok, err = xpcall(function()
 	local Config = require(Shared.Config)
 	local C = Config.DailyCode
+	C.From = nil -- as senhas daqui são as que já estão no DataStore de mentira (num dia da conta, a da data valeria mais: discord_spec)
 	for name in table.clone(Config.Models) do Config.Models[name] = nil end
 	local Rules = require(Shared.CodeRules)
 	local Formulas = require(Shared.Formulas)

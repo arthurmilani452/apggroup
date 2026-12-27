@@ -674,7 +674,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 
 **102b. A senha do dia no Discord**
 - Faça: abra o jogo em dois servidores no mesmo dia e compare a senha com a que o robô do Discord mostra.
-- Deve: a senha é a mesma nos três lugares, e troca à meia-noite de Brasília. O robô pode fazer a conta sozinho ou ler o recado `hoje` do DataStore `DiscordInfo`.
+- Deve: desde 28/12/2026 a senha é a mesma nos três lugares, e troca à meia-noite de Brasília. O robô pode fazer a conta sozinho ou ler o recado `hoje` do DataStore `DiscordInfo`.
 - Se falhar: diga o dia, a hora e as três senhas.
 
 **103. O Delegado Robô** (só aos sábados, de meia em meia hora, das 9h02 às 22h32 de Brasília)

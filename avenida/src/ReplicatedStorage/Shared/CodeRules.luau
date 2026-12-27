@@ -7,10 +7,11 @@
 	  CodeRules.Day(now) / Left(now)         -> o dia de Brasília, e quantos segundos faltam para ele virar (o mesmo das missões)
 	  CodeRules.Key(day)                     -> "2026-12-25": a chave do dia no DataStore
 	  CodeRules.Clock(seconds)               -> horas e minutos, para cima: nunca promete antes da hora
-	  CodeRules.OfDay(day)                   -> a senha daquele dia, calculada só pela data (Config.DailyCode.Fixed). É a conta que o robô do Discord refaz:
-	                                            só soma, vezes, resto e divisão inteira, sempre abaixo de 2^53
-	  CodeRules.Draw(rand)                   -> uma senha sorteada (Fixed = false); rand() dá um número de 0 a 1, e o servidor usa o Random do Roblox, sem
-	                                            semente
+	  CodeRules.OfDay(day)                   -> a senha daquele dia, calculada só pela data. É a conta que o robô do Discord refaz: só soma, vezes, resto e
+	                                            divisão inteira, sempre abaixo de 2^53
+	  CodeRules.Fixed(day)                   -> naquele dia vale a conta da data? (desde o Config.DailyCode.From)
+	  CodeRules.Draw(rand)                   -> uma senha sorteada, para os outros dias; rand() dá um número de 0 a 1, e o servidor usa o Random do Roblox,
+	                                            sem semente
 	  CodeRules.Is(text)                     -> é uma senha? (quatro desenhos que existem, sem repetir)
 	  CodeRules.Clean(list)                  -> o palpite que veio da tela ({ 1, 3, 5, 2 }) como texto, ou nil se não serve
 	  CodeRules.Mark(code, guess)            -> a resposta das quatro janelas
@@ -93,6 +94,10 @@ function CodeRules.OfDay(day: number): string
 		n //= size
 	end
 	return out
+end
+
+function CodeRules.Fixed(day: number): boolean
+	return C.From ~= nil and day >= C.From
 end
 
 function CodeRules.Draw(rand: () -> number): string

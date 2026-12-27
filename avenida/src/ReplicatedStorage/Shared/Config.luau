@@ -5320,10 +5320,10 @@ Config.DailyCode = {
 	-- os oito desenhos, na ordem das teclas. O save guarda os palpites de hoje pelo número daqui: nunca troque a ordem nem passe de nove
 	Signs = { "Coxinha", "Pastel", "Pombo", "Diamante", "Chave", "Colher", "Mascara", "Nota" },
 	Slots = 4, Tries = 6, -- quatro janelas na barriga, sem desenho repetido
-	-- Fixed = a senha sai de uma conta da data (CodeRules.OfDay): a mesma em todo servidor, até sem DataStore, e o robô do Discord oficial faz a mesma
-	-- conta (dono, 27/12). O código do jogo é público, então quem souber ler descobre as dos dias que vêm; false = o sorteio secreto de antes.
-	-- Formula = { vezes, mais, primo }: depois que o robô do Discord estiver usando, nunca mude
-	Fixed = true, Formula = { 7919, 5413, 1000003 },
+	-- From = desde que dia (CodeRules.Day; 20815 = 28/12/2026) a senha sai de uma conta da data (CodeRules.OfDay): a mesma em todo servidor, até sem
+	-- DataStore, e a que o robô do Discord oficial calcula (dono, 27/12). Outra gravada por engano no DataStore não vale. O código do jogo é público, então
+	-- quem souber ler descobre as dos dias que vêm; nil = o sorteio secreto de antes. Formula = { vezes, mais, primo }: com o robô do Discord usando, nunca mude
+	From = 20815 :: number?, Formula = { 7919, 5413, 1000003 },
 	-- a senha que vale mora num DataStore só dela, uma chave por dia: o primeiro servidor grava, os outros leem. Nunca mude o nome.
 	-- Again = os intervalos entre as tentativas de ler (s); acabaram, este servidor segue sozinho e o dia só conta para o mundo quando a rede voltar.
 	-- Flush = de quanto em quanto tempo ele soma no placar do mundo quantos abriram aqui (s)

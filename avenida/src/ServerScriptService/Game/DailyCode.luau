@@ -1,14 +1,14 @@
 --[[
 	DailyCode (servidor): a SENHA DO DIA do BARÃO TOUCINHO, o porco-cofre da praça (Config.DailyCode; as contas no Shared/CodeRules).
-	A senha é a mesma no mundo inteiro: sai da data (CodeRules.OfDay, a conta que o robô do Discord também faz), o primeiro servidor do dia grava no
-	DataStore dela e os outros leem. Com Config.DailyCode.Fixed = false ela volta a ser sorteada. A tela só recebe as cores de cada palpite; a senha, só
-	depois do fim.
+	A senha é a mesma no mundo inteiro: desde o dia Config.DailyCode.From ela sai da data (CodeRules.OfDay, a conta que o robô do Discord também faz). Num
+	dia de sorteio, o primeiro servidor grava a dele no DataStore e os outros leem. A tela só recebe as cores de cada palpite; a senha, só depois do fim.
 	  DailyCode.Init()                 - o botão do porco, o dia, o placar do mundo e o RemoteFunction DailyCode
 	  DailyCode.State(player)          - o CodeRules.State para o Economy.Snapshot (nil antes de o save carregar)
 	  DailyCode.Try(player, day, list) - um palpite: { Ok, Why?, Result?, Money?, State } (Result = o do CodeRules.Try; Money = quanto o porco espirra)
 	  DailyCode.Make(deps)             - as regras com o DataStore, o relógio e a gente de fora (o code_spec usa falsos)
 	O DataStore (Store, uma chave por dia) guarda { Code, Opened }. Leu uma vez, este servidor não pergunta mais naquele dia. Não deu: segue sozinho
-	(Own), sem o placar do mundo, até a rede voltar. A senha que já está lá sempre vale mais que a daqui, mas só troca enquanto ninguém daqui tentou.
+	(Own), sem o placar do mundo, até a rede voltar. Num dia de sorteio, a que já está lá vale mais que a daqui, mas só troca enquanto ninguém daqui
+	tentou; num dia da conta, a da data vale mais que a de lá (um teste ou uma versão antiga podem ter gravado outra), e o placar continua.
 	O prêmio são moedas de verdade no chão (Game/NoteRain), e cada dólar é pago uma vez: a tentativa entra no save antes de tudo, o que a pessoa não
 	pega fica anotado aqui (owed) e vai para a carteira quando a chuva acaba, quando ela sai ou quando o servidor fecha.
 ]]
@@ -70,16 +70,20 @@ function DailyCode.Make(deps: Deps)
 	---------------------------------------------------------------------
 
 	local function fresh(day: number): string
-		return if C.Fixed then Rules.OfDay(day) else Rules.Draw(deps.Rand)
+		return if Rules.Fixed(day) then Rules.OfDay(day) else Rules.Draw(deps.Rand)
 	end
 
 	-- lê a do mundo, ou grava a primeira. O UpdateAsync chama a função de novo se outro servidor gravou no meio: vale a última resposta
 	local function read(mine: Today): boolean
-		local first = { Code = if C.Fixed and mine.Code then mine.Code else fresh(mine.Day), Opened = 0 }
+		local first = { Code = fresh(mine.Day), Opened = 0 }
 		local found: any = nil
 		local ok, err = pcall(function()
 			deps.Store():UpdateAsync(Rules.Key(mine.Day), function(old: any): any
 				if type(old) == "table" and Rules.Is(old.Code) then
+					if Rules.Fixed(mine.Day) and old.Code ~= first.Code then
+						found = { Code = first.Code, Opened = old.Opened } -- não é a da data: conserta, sem perder o placar
+						return found
+					end
 					found = old
 					return nil -- já tem: não grava
 				end
@@ -142,7 +146,7 @@ function DailyCode.Make(deps: Deps)
 				end
 				local total = math.max(0, math.floor(tonumber(old.Opened) or 0)) + add
 				count = total
-				return { Code = old.Code, Opened = total }
+				return { Code = if Rules.Fixed(mine.Day) then mine.Code else old.Code, Opened = total }
 			end)
 		end)
 		if ok and count then
@@ -158,12 +162,12 @@ function DailyCode.Make(deps: Deps)
 	end
 
 	local function last(mine: Today) -- não vai ter outra volta (o dia virou, ou o servidor fecha): insiste um pouco
-		if mine.Own or mine.Add == 0 then
+		if mine.Add == 0 or (mine.Own and not Rules.Fixed(mine.Day)) then
 			return
 		end
 		pending += 1
 		for try = 1, CLOSE_TRIES do
-			if flush(mine) then
+			if (not mine.Own or read(mine)) and flush(mine) then
 				break
 			elseif try < CLOSE_TRIES then
 				deps.Wait(CLOSE_GAP)
@@ -195,7 +199,7 @@ function DailyCode.Make(deps: Deps)
 	function system.Flush()
 		local mine = today
 		if mine.Own then
-			if not mine.Code or (mine.Used and not C.Fixed) then
+			if not mine.Code or (mine.Used and not Rules.Fixed(mine.Day)) then
 				return
 			end
 			if not read(mine) then

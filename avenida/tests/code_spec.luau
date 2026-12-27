@@ -343,11 +343,12 @@ return function(t)
 	t.eq(Strings.pt.PROMPT_CODE, "Tentar a senha", "o botão do porco")
 
 	---------------------------------------------------------------------
-	-- O SERVIDOR (Game/DailyCode.Make), com DataStore, relógio e gente de mentira. Aqui, com a senha sorteada (Fixed = false), que é o caso difícil: cada
+	-- O SERVIDOR (Game/DailyCode.Make), com DataStore, relógio e gente de mentira. Aqui, com a senha sorteada (From = nil), que é o caso difícil: cada
 	-- servidor tiraria uma. Com a conta da data, que é como o jogo está, quem confere é o discord_spec
 	---------------------------------------------------------------------
-	t.eq(C.Fixed, true, "no jogo, a senha sai da data")
-	C.Fixed = false
+	local from = C.From
+	t.eq(from, 20815, "no jogo, desde 28/12/2026 a senha sai da data")
+	C.From = nil
 	local Server = t.require("ServerScriptService/Game/DailyCode")
 	local INCOME = Formulas.FarmIncome(5) -- a máquina de quem joga nestes testes
 	local warned = {}
@@ -842,7 +843,7 @@ return function(t)
 		t.eq(net.writes, writes, "sem ninguém novo, não grava")
 	end
 	t.check(#warned > 0, "as falhas do DataStore avisam no log")
-	C.Fixed = true
+	C.From = from
 
 	-- o porco se mexendo: toda cena começa e acaba com ele parado no lugar, sem pulo no meio, e a cartola volta para a cabeça
 	do

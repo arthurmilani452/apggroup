@@ -94,6 +94,9 @@ function DiscordInfo.Make(deps: Deps)
 	end
 
 	function system.Day(day: number, code: string)
+		if today and day < today then
+			return -- a resposta de ontem chegou atrasada, depois da de hoje
+		end
 		today, secret = day, code
 		deps.Later(function()
 			system.Write()
