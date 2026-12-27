@@ -82,7 +82,7 @@ end
 -- a rodinha de uma dança. `room`: a largura do nome (não pode pegar no da vizinha)
 local function plate(parent: Instance, slot: Slot, at: UDim2, side: number, room: number, middle: boolean?)
 	local button, name = UI.button({
-		Name = slot.Id, AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side, side), BackgroundColor3 = Color3.fromHex(slot.Color), Skin = false, Radius = 999, ZIndex = 4, Parent = parent,
+		Name = slot.Id, AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side, side), BackgroundColor3 = Color3.fromHex(slot.Color), Skin = false, Radius = 999, ZIndex = 10, Parent = parent, -- na frente da faixa: a cabeça dos bonecos do alto sai por cima dela
 	}, slot.Name, function()
 		pick(slot)
 	end)
