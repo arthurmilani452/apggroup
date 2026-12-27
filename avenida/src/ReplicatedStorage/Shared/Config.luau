@@ -3313,6 +3313,7 @@ Config.Models = {
 	NotaChao = 72657330909988,
 	NotasMaoLeve = 0,
 	Obelisco = 108188894877586,
+	ObrPedreiro = 0,
 	Oculos = 79206441906222,
 	OmbreiraOuro = 78532053860630,
 	OnibusSucata = 96231443600349,
@@ -6226,5 +6227,33 @@ Config.ClerkLook = {
 	},
 }
 -- <<< ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------
+
+-- >>> O PEDREIRO DO CAFÉ --------------------------------------------------------------------------------------------------------------------
+-- A placa do fim da avenida diz "NOVAS ZONAS, em breve (se o pedreiro vier)", e o papel nela, "Fui tomar café. Volto já!". Ele está ali embaixo, tomando o café. É um
+-- atendente sem loja: a mesma ficha do Config.ClerkLook, com Place = { x, chão, z, para onde olha (graus) } no lugar do Spot. O modelo é o art/blender/Pedreiro.py (o que
+-- começa por Stand é o canto dele, e fica no chão), o jeito é o Shared/WorksClips e quem põe na calçada e toca é o Clerks.
+Config.WorksLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- baixinho, barrigudo e bigodudo, no balde virado: enche a caneca, assopra, toma, olha a hora e derrama tudo no pé do chinelo. Chegou alguém: esconde a caneca
+			-- nas costas (o vapor entrega) e trabalha no ar
+			Id = "Pedreiro", Kind = "Obra", Name = "Seu Pedro", Model = "ObrPedreiro", Scale = { 1.1, 1.34 }, Head = 1.46, Place = { 1477.3, 0.3, 26.6, 90 },
+			Eyes = true, Wink = { "HeadPisca" }, Scream = "HeadFala",
+			Colors = { Skin = { 200, 130, 86 }, Shirt = { 246, 242, 230 }, Pants = { 58, 104, 170 }, Glove = { 240, 206, 148 }, Shoes = { 60, 190, 90 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Arm = { "Braco", "Skin" }, Hand = { "Mao", "Glove" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {} },
+			Props = moments({
+				{ "HandRTermica HandRTampa RootColher", "Idle", 0, 9 }, { "HandRFio", "Idle", 0.6, 1.24 }, { "HandLVapor", "Idle", 1.1, 1.98 }, { "HeadPisca", "Idle", 2.46, 3.86 },
+				{ "HandLJorro", "Idle", 4.6, 5 }, { "HandRTermica HandRTampa", "Greet", 0, 0.2, 2.04, 9 }, { "HandLVapor", "Greet", 0.3, 1.9 }, { "HandRColher", "Greet", 0.62, 1.76 },
+				{ "RootColher", "Greet", 0, 0.62, 1.76, 9 }, { "HandRTermica HandRTampa RootColher", "Scare", 0, 9 }, { "HandRTermica HandRTampa RootColher", "Hide", 0, 9 },
+				{ "HandRTermica HandRTampa RootColher", "Peek", 0, 9 }, { "HandRTermica HandRTampa RootColher", "Rise", 0, 9 },
+			}, { { "HandRFio", "Idle", 0.48, 0.6 }, { "HandLJorro", "Idle", 4.42, 4.6 } }),
+			Beats = { { Kind = "Idle", At = 1.98, Puff = "LeftHand" }, { Kind = "Greet", At = 0.06, Sound = "Boing", Volume = 0.2, Speed = 1.6 } },
+		},
+	},
+}
+-- <<< O PEDREIRO DO CAFÉ --------------------------------------------------------------------------------------------------------------------
 
 return Config

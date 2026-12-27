@@ -140,7 +140,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # as pessoas que tomam conta das lojas perto da praça (Config.StaffLook): o corpo de cada uma e o que ela tem na mão
            "SegurancasLoja",
            # os cinco atendentes das lojas pequenas (Config.ClerkLook): um em cada balcão, com a mania dele
-           "AtendentesBalcao"]
+           "AtendentesBalcao",
+           # o pedreiro do café, no fim da avenida (Config.WorksLook): um atendente sem loja, com o balde, a marmita e os tijolos dele
+           "Pedreiro"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

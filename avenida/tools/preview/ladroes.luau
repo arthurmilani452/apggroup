@@ -7,6 +7,7 @@
 	[ [ [x, y, z, largura, camada, transparência] ] ] (a nuvem, raio 1); "falls": [segundos] -> [ { lift, tall, wide, landed } ] (a casa caindo do céu, BaseUpRules.New)
 	e sempre "beats" (RivalClips.Beats de cada um) e "show" (Config.Rivals.Show.Sewer)
 	"under": { "clip": "nome", "t": 0.2 } num pedido = o clipe que toca por baixo (a corrida embaixo do golpe): o de cima entra e sai com o peso dele, como no jogo
+	"gaze": [x, y em graus] num pedido = quanto a cabeça acompanha alguém por cima do clipe (o Gaze do Clerks)
 	outra turma feita do mesmo jeito (ladroes.py, TURMAS): "look" = o nome da ficha no Config e "clips" = o módulo dos clipes (tem Register(clips, look))
 	se esse módulo tem Hat(id, kind, u), sai também "hats": { "número do pedido": [quanto o chapéu sobe, quanto inclina] }
 ]]
@@ -23,7 +24,7 @@ end
 -- os que chamam outros módulos do Shared
 local function rules(name: string): any
 	local parent = setmetatable({}, { __index = function(_, other) return other end })
-	return luau.load(fs.readFile(SHARED .. name .. ".luau"), { debugName = name, environment = { script = { Parent = parent }, require = shared } :: any })()
+	return luau.load(fs.readFile(SHARED .. name .. ".luau"), { debugName = name, environment = { script = { Parent = parent }, require = rules } :: any })()
 end
 
 local BodyClips = shared("BodyClips")
@@ -63,13 +64,16 @@ local function pose(v: { number }, tall: number): CF
 	return mul(mul({ v[4] * tall, v[5] * tall, v[6] * tall, 1, 0, 0, 0, cx, -sx, 0, sx, cx }, { 0, 0, 0, cy, 0, sy, 0, 1, 0, -sy, 0, cy }), { 0, 0, 0, cz, -sz, 0, sz, cz, 0, 0, 0, 1 })
 end
 
-local function solve(person: any, angles: { [string]: { number } }): { [string]: CF }
+local function solve(person: any, angles: { [string]: { number } }, gaze: { number }?): { [string]: CF }
 	local out: { [string]: CF } = { HumanoidRootPart = at(0, 0, 0) }
 	for _, j in PedRig.Joints(LOOK.Rig) do
 		local x, y, z = PedRig.Place(LOOK, person, "UpperTorso", j.at)
 		local cf = mul(out[j.parent], at(x, y, z))
 		if angles[j.name] then
 			cf = mul(cf, pose(angles[j.name], person.Scale[1]))
+		end
+		if gaze and j.name == "Neck" then
+			cf = mul(cf, pose({ math.rad(gaze[1]), math.rad(gaze[2]), 0, 0, 0, 0 }, 1))
 		end
 		out[j.child] = mul(cf, at(-x, -y, -z))
 	end
@@ -115,7 +119,7 @@ for i, a in ask.asks do
 			hats[tostring(i)] = { other.Hat(person.Id, string.sub(a.clip, #other.Name(person.Id, "") + 1), t / math.max(clip.Length, 1e-3)) }
 		end
 	end
-	table.insert(poses, solve(person, angles))
+	table.insert(poses, solve(person, angles, a.gaze))
 end
 local lids, clouds, falls, beats = {}, {}, {}, {}
 for i, v in ask.lids or {} do
