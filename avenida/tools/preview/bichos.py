@@ -163,8 +163,8 @@ def main():
 
 # o retrato: os bichos de cada foto (onde, giro, o que faz) e a câmera, no quadro do lugar (o bicho olha para -Z)
 HEROES = {
-    "Pombo": dict(cast=[((0.1, 0, -0.6), -24, [["Walk", 0.33, 0]]), ((-1.12, 0, 1.5), 6, [["Walk", 0.56, 0], ["Look", 0.5, 0]], True),
-                        ((1.5, 0, 1.7), -128, [["Walk", 0.06, 0], ["Peck", 0.29, 0]])], eye=(-1.0, 1.9, -6.0), look=(0.1, 0.74, 0.4), lens=31),
+    "Pombo": dict(cast=[((-0.05, 0, -0.6), -24, [["Walk", 0.33, 0]]), ((-1.22, 0, 1.6), 6, [["Walk", 0.56, 0], ["Look", 0.5, 0]], True),
+                        ((1.8, 0, 1.5), -132, [["Walk", 0.06, 0], ["Peck", 0.29, 0]])], eye=(-1.0, 1.9, -6.0), look=(0.15, 0.74, 0.4), lens=33),
     "Caranguejo": dict(cast=[((0, 0, 0), 16, [["Walk", 0.2, 0], ["Threat", 0.3, 1]])], eye=(-1.2, 1.7, -4.5), look=(-0.05, 0.78, 0), lens=38),
     "Cachorro": dict(cast=[((0, 0, 0), -26, [["Trot", 0.36, 1]])], eye=(-1.3, 1.75, -4.9), look=(-0.05, 0.98, 0.05), lens=36),
     "Gato": dict(cast=[((0, 0, 0), -52, [["Sit", 1.2, 1], ["Lick", 0.36, 1]])], eye=(1.5, 1.4, -3.7), look=(0.0, 0.82, 0.1), lens=36),
@@ -249,7 +249,7 @@ def antes(data, out, only, folder, opts):
 def reel(kind):
     n = 8
     if kind == "Pombo":
-        return [dict(cast=[((0, 0, 0), 90, [["Walk", 0.06 + i / n, 0]])], eye=(0, 1.0, -3.9), look=(0, 0.66, 0), lens=30) for i in range(n)]
+        return [dict(cast=[((0, 0, 0), 76, [["Walk", 0.06 + i / n, 0]])], eye=(0, 1.0, -3.9), look=(0, 0.66, 0), lens=30) for i in range(n)]
     if kind == "PomboVoa":
         # a asa abre (0 a 1) na primeira batida; depois bate, e no fim plana
         acts = [["Fly", 0.0, 0.15], ["Fly", 0.25, 0.7], ["Fly", 0.5, 1], ["Fly", 0.75, 1], ["Fly", 1.0, 1], ["Fly", 1.25, 1], ["Fly", 1.5, 1], ["Glide", 0.5, 1]]
@@ -258,7 +258,7 @@ def reel(kind):
         return [dict(cast=[((0, 0, 0), 0, [["Walk", i / n, 1]])], eye=(0, 1.25, -4.6), look=(0, 0.6, 0), lens=34) for i in range(n)]
     if kind in ("Cachorro", "Gato"):
         far = 5.6 if kind == "Cachorro" else 5.0
-        return [dict(cast=[((0, 0, 0), 90, [["Trot", i / n, 1]])], eye=(0, 1.3, -far), look=(0, 0.95 if kind == "Cachorro" else 0.8, 0), lens=30) for i in range(n)]
+        return [dict(cast=[((0, 0, 0), 70, [["Trot", i / n, 1]])], eye=(0, 1.3, -far), look=(0, 0.95 if kind == "Cachorro" else 0.8, 0), lens=30) for i in range(n)]
     if kind == "Gaivota":
         return [dict(cast=[((0, 0, 0), 30, [["Flap", i / n, 1]], "extra")], eye=(0, 1.6, -7.6), look=(0, 0.1, 0), lens=42) for i in range(n)]
     span = {"Golfinho": (0.12, 0.88), "Peixe": (0.14, 0.86)}[kind]
@@ -272,7 +272,7 @@ def reel(kind):
 
 
 # (na tira, um fundo que não briga com a silhueta)
-REEL_SPOTS = {"Pombo": ((0.6, 0.2, -37.4), 163, 0), "PomboVoa": ((0.6, 0.2, -37.4), 163, 0)}
+REEL_SPOTS = {"Pombo": ((0.6, 0.2, -37.4), 163, 0), "PomboVoa": ((0.6, 0.2, -37.4), 163, 0), "Cachorro": ((224.6, 0.3, -30.7), 144, 2), "Gaivota": ((355, 36, -124), 121, 2)}
 REELS = ["Pombo", "PomboVoa", "Caranguejo", "Cachorro", "Gato", "Gaivota", "Golfinho", "Peixe"]
 CALLED = dict(NAMES, Pombo="POMBO: O PASSO", PomboVoa="POMBO: O VOO", Caranguejo="CARANGUEJO: DE LADO", Cachorro="CÃO DE RUA: O TROTE", Gato="GATO DE RUA: O TROTE",
               Gaivota="GAIVOTA: A BATIDA DA ASA", Golfinho="GOLFINHO: O SALTO", Peixe="PEIXE: O SALTO")

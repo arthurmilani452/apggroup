@@ -370,11 +370,13 @@ def cao():
     for s, lado in ((-1, "E"), (1, "D")):
         x = s * 0.2
         m.junta("CoxaF" + lado, (x, 0.95, -0.36))
-        membro(q, "CoxaF" + lado, [(x * 1.2, 1.03, -0.36), (x * 1.12, 0.80, -0.37), (x, 0.47, -0.40)], [(0.125, 0.155), (0.12, 0.14), (0.09, 0.096)], CHOCOLATE if s > 0 else PELO, n=8, raiz=(x * 1.05, 1.17, -0.35), cima=(0, 0, 1), bico=(x, 0.40, -0.40))
+        # (o ombro sai redondo do corpo e fecha lá dentro: rente à pele, o contorno da mancha ficava picotado)
+        membro(q, "CoxaF" + lado, [(x * 1.17, 1.08, -0.36), (x * 1.22, 0.98, -0.36), (x * 1.12, 0.80, -0.37), (x, 0.47, -0.40)], [(0.105, 0.125), (0.14, 0.157), (0.12, 0.14), (0.09, 0.096)],
+               CHOCOLATE if s > 0 else PELO, n=8, raiz=(x * 0.4, 1.12, -0.36), cima=(0, 0, 1), bico=(x, 0.40, -0.40))
         m.junta("CanelaF" + lado, (x, 0.50, -0.40), "CoxaF" + lado)
         patinha(q, "CanelaF" + lado, x, -0.375, [(0.30, 0.068, -0.385), (0.50, 0.06, -0.40)], PELO)
         m.junta("CoxaT" + lado, (x, 0.93, 0.36))
-        membro(q, "CoxaT" + lado, [(x * 0.9, 1.08, 0.40), (x * 1.08, 0.84, 0.36), (x * 1.05, 0.52, 0.25)], [(0.12, 0.17), (0.14, 0.2), (0.092, 0.105)], CHOCOLATE if s < 0 else PELO, n=8, raiz=(x * 0.7, 1.17, 0.42), cima=(0, 0, 1),
+        membro(q, "CoxaT" + lado, [(x * 1.05, 1.07, 0.40), (x * 1.1, 0.84, 0.36), (x * 1.05, 0.52, 0.25)], [(0.118, 0.165), (0.14, 0.2), (0.092, 0.105)], CHOCOLATE if s < 0 else PELO, n=8, raiz=(x * 0.75, 1.165, 0.41), cima=(0, 0, 1),
                bico=(x * 1.05, 0.43, 0.23))
         m.junta("CanelaT" + lado, (x * 1.05, 0.54, 0.255), "CoxaT" + lado)
         patinha(q, "CanelaT" + lado, x * 1.05, 0.425, [(0.33, 0.062, 0.42), (0.53, 0.062, 0.26)], PELO, topo=(x * 1.05, 0.59, 0.245))
@@ -416,7 +418,7 @@ def gato():
     m.junta("Corpo", (0, 0.74, 0.32))
     tronco = [em_pe(0.80, 0.50, 0.12, 0.10, 0.11, -4, n=n), em_pe(0.79, 0.38, 0.205, 0.165, 0.19, -2, n=n), em_pe(0.775, 0.12, 0.195, 0.155, 0.165, 0, n=n),
               em_pe(0.785, -0.14, 0.205, 0.165, 0.185, 4, n=n), em_pe(0.82, -0.36, 0.205, 0.17, 0.22, 18, n=n), em_pe(0.91, -0.50, 0.17, 0.15, 0.19, 46, n=n), em_pe(1.03, -0.56, 0.14, 0.14, 0.14, 70, n=n)]
-    pele(q, "Corpo", tronco, lambda i, k: LUVA if k in (0, n - 1) or (i >= 3 and k in (1, n - 2)) else FRAQUE, pontas=((0, 0.80, 0.55), (0, 1.1, -0.58)))
+    pele(q, "Corpo", tronco, lambda i, k: LUVA if (i >= 2 and k in (0, n - 1)) or (i >= 3 and k in (1, n - 2)) else FRAQUE, pontas=((0, 0.80, 0.55), (0, 1.1, -0.58)))
     for s in (-1, 1):
         coxa = [[(s * x, 0.645 + 0.25 * r * math.sin(w), 0.31 + 0.22 * r * math.cos(w)) for w in (2 * math.pi * k / 8 for k in range(8))] for x, r in ((0.06, 0.88), (0.155, 1.0), (0.222, 0.74))]
         pele(q, "Corpo", coxa, FRAQUE, pontas=((s * 0.0, 0.645, 0.31), (s * 0.258, 0.645, 0.31)))
