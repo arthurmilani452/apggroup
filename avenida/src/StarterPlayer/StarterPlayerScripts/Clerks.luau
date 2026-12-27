@@ -301,9 +301,12 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, low: bool
 		t %= life.Long
 	end
 	life.Clock.at = t
-	if life.Kind and not SceneKit.Still() then
-		props(life, t)
-		beats(life, before, t)
+	if life.Kind then
+		local still = SceneKit.Still() -- "menos movimento": o BodyAnim segura o clipe que se repete no primeiro instante, e as peças são as desse instante
+		props(life, if still and life.Loop then 0 else t)
+		if not still then
+			beats(life, before, t)
+		end
 	end
 	face(life, now)
 	gaze(life, dt)

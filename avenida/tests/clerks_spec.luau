@@ -70,7 +70,8 @@ return function(t)
 			ClerkLook = { People = { { Id = "Padaria", Kind = "Padaria", Spot = { U = 2.6, Back = 1.6, Up = 0 } } } },
 			VendorLook = { People = {
 				{ Id = "Posto", Kind = "Posto", Spot = { U = 8, Back = 1.6, Up = 2.2 }, Props = { { Label = "HeadBola", Kind = "Idle", From = 2, To = 3, Grow = true },
-						{ Label = "HeadPalito", Kind = "Idle", From = 3, To = 4 }, { Label = "HeadPalito", Kind = "Idle", From = 2, To = 3, Grow = true } },
+						{ Label = "HeadPalito", Kind = "Idle", From = 3, To = 4 }, { Label = "HeadPalito", Kind = "Idle", From = 2, To = 3, Grow = true },
+						{ Label = "HeadTopete", Kind = "Idle", From = 0, To = 1 }, { Label = "HeadTopete", Kind = "Greet", From = 0.6, To = 99 } },
 					Beats = { { Kind = "Idle", At = 3, Sound = "Pop", Volume = 0.3, Speed = 1.2 }, { Kind = "Idle", At = 4, Puff = "RightHand", Color = { 1, 2, 3 } } } },
 				{ Id = "SemLoja", Kind = "Nada", Spot = { U = 0, Back = 0, Up = 0 } },
 			} },
@@ -151,6 +152,7 @@ return function(t)
 			wear.Name, wear.Parent = "Wear", m
 			part("HeadBola", wear).Size = Vector3.new(1, 1, 1)
 			part("HeadPalito", wear).Size = Vector3.new(1, 1, 1)
+			part("HeadTopete", wear).Size = Vector3.new(1, 1, 1)
 			if stand then
 				local s = Instance.new("Model")
 				s.Name, s.Parent = "Stand", m
@@ -403,4 +405,19 @@ return function(t)
 	w.run(2)
 	t.check(math.abs(posto.Turn.Y) < 0.03, ("o corpo já está de frente para a pessoa: o pescoço fica reto (%.2f)"):format(posto.Turn.Y))
 	posto.Person.Face = nil
+
+	-- "menos movimento": a mania fica parada no primeiro instante dela, com as peças desse instante à mostra (a bandeja na mão, a barba no rosto); o que passa uma vez só, passa; e nada estoura
+	w = World(); posto = w.Clerks.Lives.Posto
+	w.still = true
+	local things = posto.Model:FindFirstChild("Wear")
+	local tray = things:FindFirstChild("HeadTopete")
+	w.run(2.5)
+	t.check(w.says("Posto") == "Idle" and tray.Transparency == 0, "menos movimento: a peça do começo da mania aparece")
+	t.check(things:FindFirstChild("HeadBola").Transparency == 1 and #w.sounds == 0 and #w.puffs == 0, "a do meio não, e nada estoura: a mania não anda")
+	w.player(7, Vector3.new(730, 3, 58))
+	w.run(0.4)
+	t.check(w.says("Posto") == "Greet" and tray.Transparency == 1, "o cumprimento anda: a peça dele ainda não chegou")
+	w.run(0.5)
+	t.check(w.says("Posto") == "Greet" and tray.Transparency == 0, "e chega na hora dela")
+	t.eq(#w.warns, 0, w.warns[1])
 end
