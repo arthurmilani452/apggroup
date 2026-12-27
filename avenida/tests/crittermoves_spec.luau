@@ -39,6 +39,7 @@ local STATES = {
 	Cachorro = { Walk = 1, Trot = 1, Sit = 0, Scratch = 0 },
 	Gato = { Walk = 5, Trot = 5, Sit = 0, Lick = 0 },
 	Gaivota = { Flap = 1, Glide = 0 },
+	Golfinho = { Leap = 0, Flip = 0 },
 }
 -- quem vai por cima de um Walk
 local OVER = {
@@ -517,6 +518,54 @@ return function(t)
 		end
 		t.check(sides.d and sides.e, "não olha para os dois lados")
 		t.check(look_ok(LOOK.Gaivota), "a peça do bico (Extra) é uma junta, uma em cada OneIn")
+	end
+
+	-- o golfinho: reto ao sair e ao furar a água, dobrado no alto (o nariz e a cauda para baixo), um tchau com uma nadadeira só, e a cambalhota é uma volta
+	-- inteira para a frente que acaba de cara para onde ele vai
+	do
+		local NOSE, FLUKE, FIN = Vector3.new(0, -0.07, -4.6), Vector3.new(0, 0, 4.6), Vector3.new(1.86, -1.2, -0.08)
+		local function sag(u: number, speed: number?): (number, number)
+			local at = frames("Golfinho", posed("Golfinho", "Leap", u, speed))
+			return (at.Cabeca * NOSE).Y, (at.Cauda * FLUKE).Y
+		end
+		local nose, fluke = sag(0.48)
+		t.check(nose < -1 and fluke < -1.4, `no alto ele não dobra: o nariz a {nose}, a cauda a {fluke}`)
+		nose, fluke = sag(0.48, 0)
+		t.check(math.abs(nose) < 0.5 and math.abs(fluke) < 0.9, "sem o arco (speed 0) ele continua dobrado")
+		for _, u in { 0, 0.05, 0.96, 1 } do
+			t.check(math.abs((sag(u))) < 0.75, "torto na água: " .. sag(u))
+		end
+		-- a cauda bate: vai e volta mais de uma vez antes de o corpo dobrar e na hora de entrar
+		local turns, way, last = 0, 0, nil
+		for i = 0, 200 do
+			local _, y = sag(i / 200)
+			local go = if last then math.sign(y - last) else 0
+			if go ~= 0 and go ~= way then
+				turns, way = turns + 1, go
+			end
+			last = y
+		end
+		t.check(turns >= 5, "a cauda bate " .. turns)
+		local right, left, swing = {}, {}, 0
+		for i = 36, 68 do
+			local at = frames("Golfinho", posed("Golfinho", "Leap", i / 100))
+			right[i] = (at.Corpo:Inverse() * at.NadadeiraD * FIN).Y
+			left[i] = (at.Corpo:Inverse() * at.NadadeiraE * Vector3.new(-FIN.X, FIN.Y, FIN.Z)).Y
+			swing = math.max(swing, math.abs(right[i] - left[i]))
+		end
+		t.check(swing > 0.35, "o tchau não aparece: " .. swing)
+		local turned, before = 0, nil
+		for i = 0, 200 do
+			local up = posed("Golfinho", "Flip", i / 200).Corpo
+			if before then
+				local step = (before:Inverse() * up).LookVector
+				t.check(step.Y <= 1e-6 and math.abs(step.X) < 1e-6, "a cambalhota volta para trás")
+				turned += math.atan2(-step.Y, -step.Z)
+			end
+			before = up
+		end
+		t.check(math.abs(turned - 2 * math.pi) < 1e-3, "a cambalhota dá " .. math.deg(turned) .. " graus")
+		t.check(LOOK.Golfinho.Flip > 0 and LOOK.Golfinho.Flip < 0.5, "a cambalhota é de vez em quando")
 	end
 
 	-- o passeio com o dono (CR.PetStep), num pedestre de verdade (o WalkPlan)

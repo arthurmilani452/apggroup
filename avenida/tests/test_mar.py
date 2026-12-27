@@ -421,9 +421,10 @@ def test_worldlife_handles_the_sea():
 
 def test_sea_triangle_budget(mapa):
     """R-A16d com os bichos do mar: a vista da Praia (as âncoras a até VIEW_RADIUS do meio da zona 2; as bases ficam mais
-    longe) mais os clones da tela (de cada lado, o cardume inteiro e o golfinho) continua até 600.000, e a malha guardada
+    longe) mais os clones da tela (de cada lado, o cardume inteiro e o golfinho, e as gaivotas todas) continua até 600.000, e a malha guardada
     (os modelos diferentes, as casas e o resto das bases que o PlotBuilder põe, mais o Peixe e o Golfinho) até o MESH_CAP: o mesmo teto do
-    test_builder.test_swap_triangle_budget desde o pacote de 24/12 (cada zona com a sua rua, os arcos e os letreiros são modelos novos)."""
+    test_builder.test_swap_triangle_budget desde o pacote de 24/12 (cada zona com a sua rua, os arcos e os letreiros são modelos novos).
+    Os bichos de juntas (Config.CritterLook): na vista conta o mais pesado entre o de hoje e o novo; na malha, os dois."""
     _, anchors, _ = mapa
     stats = rows()
     cx, cz = _zone_centres()[2]
@@ -432,14 +433,17 @@ def test_sea_triangle_budget(mapa):
         assert math.hypot(px - cx, pz - cz) > VIEW_RADIUS
     view = sum(stats[name]["triangles"] for name, (x, _, z), _, _ in anchors if name not in PENDING_MODELS and math.hypot(x - cx, z - cz) <= VIEW_RADIUS)
     school = _numbers(_config_leaps()["Peixe"], "School")[0]
-    clones = 2 * (school * stats["Peixe"]["triangles"] + stats["Golfinho"]["triangles"])
+    fish, dolphin = (max(stats[n]["triangles"] for n in (old, f"Bic{old}") if n in stats) for old in ("Peixe", "Golfinho"))
+    gulls = sum(count for *_, count in beach.GULLS["spots"]) * stats["BicGaivota"]["triangles"]
+    clones = 2 * (school * fish + dolphin) + gulls
     assert view + clones <= VIEW_CAP, (view, clones)
     used = {name for name, *_ in anchors}
     runtime = [f"Casa{n}" for n in range(1, 5)] + [f"{kind}{n}" for kind in ("Cerca", "Portao") for n in range(1, 4)] + ["Farm"] \
         + [name for kind in ("Esteira", "Maquina")  # uma de cada por base (ModelNames.ServerOnly)
            for name in sorted((f"{kind}{n}" for n in range(1, 16)), key=lambda name: -stats[name]["triangles"])[:7]]
     unique = sum(stats[n]["triangles"] for n in used | set(runtime) if n in stats)
-    assert unique + stats["Peixe"]["triangles"] + stats["Golfinho"]["triangles"] <= MESH_CAP, unique
+    unique += stats["Peixe"]["triangles"] + stats["Golfinho"]["triangles"] + sum(row["triangles"] for n, row in stats.items() if n.startswith("Bic"))
+    assert unique <= MESH_CAP, unique
 
 
 # ---------------------------------------------------------------------------- a prévia

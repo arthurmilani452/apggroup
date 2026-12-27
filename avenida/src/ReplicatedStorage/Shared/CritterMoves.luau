@@ -29,6 +29,10 @@
 	  Flap  t = as batidas de asa; speed = o quanto ela bate (0 = plana): a mão da asa vem atrasada, dobra na subida e estica na descida
 	  Glide t = o relógio (s); speed = o quanto dele aparece, com o sinal do lado da curva (de -1 a 1; + = a direita dela): POR CIMA do Flap: olha para
 	        baixo de um lado e do outro, as asas tremem no vento e o rabo torce para a curva. Com os dois em 0 ela plana parada (a pose de longe)
+	Golfinho (desenhado reto, o nariz para a frente; quem o leva no arco é o WorldLifeRules.Leap, com o nariz na direção do voo):
+	  Leap  t = de 0 a 1 do salto; speed = o quanto ele se arqueia (1): sai da água batendo a cauda, dobra o corpo no alto, dá tchau com a nadadeira e
+	        estica para furar a água
+	  Flip  igual, mas dá uma cambalhota inteira para a frente, encolhido
 	  • CritterMoves.Gaze(bicho, giro, quanto, out)
 	      olha para o lado: giro em radianos (positivo = para a esquerda dele); quanto = de 0 (olha para onde estava olhando) a 1. O caranguejo só mexe as
 	      pupilas; o cachorro vira a cabeça e olha para cima, para a cara de gente
@@ -534,6 +538,44 @@ function ACTS.Gaivota.Glide(t, speed, out)
 	out.AsaE = out.AsaE * CFrame.Angles(0, 0, gust * math.sin(2.3 * t + 1))
 	out.Cauda = out.Cauda * CFrame.Angles(0, math.rad(8) * speed, math.rad(-20) * speed)
 	out.Chinelo = CFrame.Angles(0, 0, math.rad(9) * math.sin(2.7 * t) * much) * out.Chinelo
+end
+
+---------------------------------------------------------------------
+-- golfinho
+---------------------------------------------------------------------
+
+-- em graus. Arch: o quanto o corpo dobra no alto (a cabeça para um lado, o rabo e a ponta dele para o outro); Swim: a batida da cauda, com Beats batidas
+-- no salto, mais forte ao sair da água e ao entrar; Tuck: o quanto a cambalhota encolhe a mais; Lean: o tombo para mostrar a barriga
+local DOLPHIN = { Head = 24, Tail = 22, Tip = 20, Fluke = 14, Swim = 15, Beats = 3.5, Tuck = 1.35, Lean = 14 }
+ACTS.Golfinho = {}
+
+local function dolphin(t: number, much: number, out: { [string]: CFrame })
+	-- o arco: nada ao sair, tudo no alto, e quase nada ao furar a água
+	local arch = smooth(ramp(t, 0.08, 0.42)) * (1 - 0.85 * smooth(ramp(t, 0.62, 0.95))) * much
+	-- a batida desce do meio para a cauda, cada pedaço um pouco depois; no ar ela quase para
+	local push = math.rad(DOLPHIN.Swim) * (1 - 0.75 * smooth(ramp(t, 0.1, 0.35)) * (1 - smooth(ramp(t, 0.65, 0.9))))
+	local beat = PI2 * DOLPHIN.Beats * t
+	out.Cabeca = CFrame.Angles(math.rad(-DOLPHIN.Head) * arch - 0.35 * push * math.sin(beat), 0, 0)
+	out.Rabo = CFrame.Angles(math.rad(DOLPHIN.Tail) * arch + 0.6 * push * math.sin(beat - 0.5), 0, 0)
+	out.Ponta = CFrame.Angles(math.rad(DOLPHIN.Tip) * arch + push * math.sin(beat - 1.2), 0, 0)
+	out.Cauda = CFrame.Angles(math.rad(DOLPHIN.Fluke) * arch + 1.5 * push * math.sin(beat - 2), 0, 0)
+	-- as nadadeiras: coladas no corpo na água, abertas no ar
+	local open = smooth(ramp(t, 0.12, 0.35)) * (1 - smooth(ramp(t, 0.7, 0.92)))
+	local wave = math.rad(26) * math.sin(PI2 * 4 * (t - 0.36)) * hold(t, 0.36, 0.44, 0.6, 0.68)
+	local flap = math.rad(-22 + 48 * open)
+	out.NadadeiraD = CFrame.Angles(0, 0, flap + wave) * CFrame.Angles(0, math.rad(-30) * (1 - open), 0)
+	out.NadadeiraE = CFrame.Angles(0, 0, -flap) * CFrame.Angles(0, math.rad(30) * (1 - open), 0)
+end
+
+function ACTS.Golfinho.Leap(t, speed, out)
+	dolphin(t, speed, out)
+	out.Corpo = CFrame.Angles(0, 0, math.rad(DOLPHIN.Lean) * hold(t, 0.15, 0.45, 0.6, 0.9))
+end
+
+function ACTS.Golfinho.Flip(t, speed, out)
+	dolphin(t, speed * DOLPHIN.Tuck, out)
+	-- uma volta inteira para a frente, no ar
+	out.Corpo = CFrame.Angles(-PI2 * smooth(ramp(t, 0.16, 0.84)), 0, 0)
 end
 
 ---------------------------------------------------------------------

@@ -2046,9 +2046,10 @@ def _budget_numbers(ws, crowd=False):
     per_area = int(re.search(r"\bPerArea = (\d+)", block).group(1))
     every = int(re.search(r"\bPets = \{ Every = (\d+)", block).group(1))
     walkers = int(re.search(r"^Config\.Pedestrians = \{ PerPlayer = (\d+)", text, re.M).group(1))
-    # os de juntas (Config.CritterLook): enquanto o modelo novo não tem número a tela usa o de hoje, então conta o mais pesado dos dois
-    bicho = {old: max(stats[n]["triangles"] for n in (old, new) if n in stats)
-             for old, new in (("Pombo", "BicPombo"), ("Caranguejo", "BicCaranguejo"), ("Cachorro", "BicCao"), ("Gato", "BicGato"))}
+    # os de juntas (Config.CritterLook): enquanto o modelo novo não tem número a tela usa o de hoje, então na vista conta o mais pesado dos dois, e na malha
+    # guardada, os dois
+    pares = (("Pombo", "BicPombo"), ("Caranguejo", "BicCaranguejo"), ("Cachorro", "BicCao"), ("Gato", "BicGato"))
+    bicho = {old: max(stats[n]["triangles"] for n in (old, new) if n in stats) for old, new in pares}
     critters = 0
     for _, name, (x, _, z), _, _ in _critter_spots(ws):
         tris = per_flock * bicho["Pombo"] if name == "Pombos" else per_area * bicho["Caranguejo"]
@@ -2056,7 +2057,7 @@ def _budget_numbers(ws, crowd=False):
         seen.append((x, z, tris, VIEW_RADIUS))
     pets = walkers // every * max(bicho["Cachorro"], bicho["Gato"])
     inside += critters + pets
-    unique += sum(bicho.values())
+    unique += sum(stats[n]["triangles"] for par in pares for n in par if n in stats)
     active = int(re.search(r"\bActiveZones = (\d+)", text).group(1))  # (Config.Map: só as zonas 1 a 5 funcionam)
     walk_end = common.MAP["AvenueStartX"] + active * common.MAP["ZoneLength"]
 

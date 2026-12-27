@@ -15,6 +15,8 @@ ponto (o jogo tem os mesmos pontos em Config.CritterLook, e quem faz as contas d
   BicGaivota a rabugenta: sobrancelha caída, bico de gancho, costas cinza e a mão da asa escura, de pontas de pena. Desenhada voando, de asa aberta e
              reta: AsaE e AsaD giram no ombro, PontaE e PontaD no pulso (na beirada da frente). Chinelo é o que ela roubou na praia, pendurado no bico: a
              tela só deixa numa de cada bando
+  BicGolfinho o do cordão de ouro: barriga clara, boca aberta na risada, covinha e medalha. O corpo são quatro pedaços que dobram um no outro (Cabeca,
+             Corpo, Rabo e Ponta; em cada dobra uma meia bola fecha o vão, e no pescoço o cordão cobre), a Cauda deitada e as nadadeiras
 
 Rodar: python3 avenida/art/blender/build_all.py Bichos"""
 import math
@@ -533,8 +535,93 @@ def gaivota():
     return m
 
 
+# ----------------------------------------------------------------------------------------------------------------------------- 6. o golfinho
+
+MARE, NATA, LINGUA_MAR, OURO = C("4A8BD8"), C("F8FBFD"), C("F9788E"), C("FFC22E")
+
+
+def esfera_da_junta(z, r, para, n, graus=(47,)):
+    """As voltas da meia bola que fecha um pedaço do corpo na junta em z (raio r), para o lado `para` (+1 ou -1 em Z): fica dentro do pedaço vizinho, e
+    quando o corpo dobra é ela que aparece no vão. graus: onde passam as voltas (a primeira, quanto mais perto da junta, menor o degrau no vão)."""
+    voltas_ = []
+    for g in sorted(graus, reverse=True):
+        a, b = r * math.cos(math.radians(g)), r * math.sin(math.radians(g))
+        voltas_.append(em_pe(0, z + para * b, a, a, a, 0, n=n))
+    return voltas_, (0, 0, z + para * r * 0.98)
+
+
+def golfinho():
+    m = Bicho("BicGolfinho", 1300)
+    q = Q(m)
+    n = 14
+
+    def malha(i, k):
+        return NATA if k < 3 or k >= n - 3 else MARE
+
+    # o corpo em quatro pedaços que dobram: a cabeça, o meio (o dono dos outros), o rabo e a ponta dele
+    m.junta("Corpo", (0, 0, 0))
+    pele(q, "Corpo", [em_pe(0, 1.12, 0.80, 0.80, 0.80, 0, n=n), em_pe(0.0, 0.55, 0.96, 0.95, 0.97, 0, n=n), em_pe(0.0, -0.2, 1.05, 1.03, 1.10, 0, n=n), em_pe(0.0, -1.0, 1.06, 1.04, 1.10, 0, n=n),
+                     em_pe(0, -1.75, 0.98, 0.98, 0.98, 0, n=n)], malha, pontas=((0, 0, 1.12), (0, 0, -1.75)))
+    lamina(q, "Corpo", [((0, 0.86, 0.12), (0, 0, 1), (1, 0, 0), 0.76, 0.17), ((0, 1.45, 0.42), (0, 0, 1), (1, 0, 0), 0.50, 0.125), ((0, 2.05, 0.86), (0, 0, 1), (1, 0, 0), 0.27, 0.085)], MARE, n=8,
+           raiz=(0, 0.5, 0.1), bico=(0, 2.42, 1.26))
+    # o cordão de ouro, de elos grossos, bem na dobra do pescoço, com a medalha
+    elos = []
+    for para, gordo, fino in ((1, 0.95, 0.96), (0, 1.17, 1.02), (-1, 0.95, 0.96)):
+        elos.append([(x, y, -1.71 + para * (0.24 if k % 2 else 0.07)) for k in range(n) for x, y, _ in [em_pe(0, 0, *[gordo if k % 2 else fino] * 3, 0, n=n)[k]]])
+    tubo(q, "Corpo", elos, OURO)
+    bola(q, "Corpo", OURO, (0, -1.27, -1.73), (0.27, 0.29, 0.11), n=8, voltas_=1, eixo=(0, 0, 1))
+
+    m.junta("Cabeca", (0, 0, -1.75), "Corpo")
+    dentro, fundo = esfera_da_junta(-1.75, 0.98, 1, n)
+    perfil = [(0, -1.75, 0.98, 0.98, 0.98), (0.0, -2.3, 0.95, 0.96, 0.93), (0.04, -2.8, 0.85, 0.88, 0.80), (0.09, -3.22, 0.68, 0.72, 0.62), (0.16, -3.54, 0.44, 0.48, 0.42)]
+    pele(q, "Cabeca", dentro + [em_pe(y, z, rx, cima, baixo, 0, n=n) for y, z, rx, cima, baixo in perfil], malha, pontas=(fundo, (0, 0.22, -3.74)))
+
+    def na_cara(z, graus, fora=0.0):
+        """O ponto da pele da cabeça em z, a `graus` do lado para cima."""
+        for (y0, z0, a0, c0, b0), (y1, z1, a1, c1, b1) in zip(perfil, perfil[1:]):
+            if z1 <= z <= z0:
+                t = (z - z0) / (z1 - z0)
+                y, rx, cima, baixo = (u + (v - u) * t for u, v in ((y0, y1), (a0, a1), (c0, c1), (b0, b1)))
+                a = math.radians(graus)
+                return ((rx + fora) * math.cos(a), y + ((cima if a > 0 else baixo) + fora) * math.sin(a), z)
+        raise ValueError(z)
+    # o bico, a fila de dentes e o queixo caído na risada
+    pele(q, "Cabeca", [em_pe(-0.09, -3.35, 0.42, 0.26, 0.13, 0, n=10), em_pe(-0.13, -4.0, 0.33, 0.20, 0.10, 0, n=10), em_pe(-0.10, -4.48, 0.24, 0.16, 0.09, 0, n=10)], MARE, pontas=(None, (0, -0.07, -4.68)))
+    lamina(q, "Cabeca", [((0, -0.21, -3.4), (1, 0, 0), (0, 1, 0), 0.40, 0.07), ((0, -0.225, -4.05), (1, 0, 0), (0, 1, 0), 0.30, 0.055), ((0, -0.165, -4.46), (1, 0, 0), (0, 1, 0), 0.19, 0.045)], NATA, n=6,
+           raiz=(0, -0.2, -3.2), bico=(0, -0.12, -4.58))
+    pele(q, "Cabeca", [em_pe(-0.44, -3.15, 0.44, 0.12, 0.16, 0, n=10), em_pe(-0.63, -3.8, 0.31, 0.08, 0.12, 0, n=10), em_pe(-0.75, -4.22, 0.20, 0.06, 0.09, 0, n=10)], NATA, pontas=(None, (0, -0.76, -4.38)))
+    pele(q, "Cabeca", [em_pe(-0.31, -3.2, 0.37, 0.14, 0.16, 0, n=8), em_pe(-0.47, -3.7, 0.26, 0.09, 0.14, 0, n=8), em_pe(-0.62, -4.05, 0.17, 0.05, 0.08, 0, n=8)], LINGUA_MAR, pontas=(None, (0, -0.67, -4.2)))
+    for s in (-1, 1):
+        c, h, d = (s * 0.50, 0.30, -2.95), (0.36, 0.36, 0.36), (s * 0.80, 0.16, -0.58)
+        calota(q, "Cabeca", NATA, c, h, d, 68, 0.0, seg=12, voltas_=2, saia=0.03)
+        calota(q, "Cabeca", TINTA, c, h, (s * 0.77, 0.13, -0.63), 45, 0.046, seg=11, voltas_=1, saia=0.06)
+        calota(q, "Cabeca", NATA, c, h, (s * 0.77, 0.42, -0.80), 15, 0.056, seg=6, voltas_=1)
+        # a covinha: o canto da boca sobe na bochecha
+        canto = [(s * x, y, z) for x, y, z in (na_cara(z, g, 0.012) for z, g in ((-3.16, -31), (-2.98, -24), (-2.78, -13), (-2.68, 1)))]
+        membro(q, "Cabeca", canto[:3], [0.034, 0.036, 0.032], TINTA, n=5, raiz=(canto[0][0] * 0.94, canto[0][1], canto[0][2] - 0.06), bico=canto[3])
+
+        # as nadadeiras do peito
+        lado = "E" if s < 0 else "D"
+        m.junta("Nadadeira" + lado, (s * 0.84, -0.46, -1.15), "Corpo")
+        lamina(q, "Nadadeira" + lado, [((s * 0.86, -0.52, -1.18), (0.1 * s, 0, 1), (s * 0.5, 0.8, 0), 0.37, 0.10), ((s * 1.32, -0.84, -0.9), (0.25 * s, 0, 1), (s * 0.5, 0.8, 0), 0.30, 0.075),
+                                       ((s * 1.68, -1.08, -0.46), (0.4 * s, 0, 1), (s * 0.5, 0.8, 0), 0.17, 0.05)], MARE, n=6, raiz=(s * 0.6, -0.36, -1.2), bico=(s * 1.86, -1.2, -0.08))
+
+    m.junta("Rabo", (0, 0, 1.12), "Corpo")
+    dentro, fundo = esfera_da_junta(1.12, 0.80, -1, n, (22, 55))
+    pele(q, "Rabo", dentro + [em_pe(0, 1.12, 0.80, 0.80, 0.80, 0, n=n), em_pe(0, 1.9, 0.62, 0.66, 0.64, 0, n=n), em_pe(0, 2.6, 0.43, 0.48, 0.48, 0, n=n)], malha, pontas=(fundo, (0, 0, 2.6)))
+    m.junta("Ponta", (0, 0, 2.6), "Rabo")
+    dentro, fundo = esfera_da_junta(2.6, 0.46, -1, n)
+    pele(q, "Ponta", dentro + [em_pe(0, 2.6, 0.43, 0.48, 0.48, 0, n=n), em_pe(0, 3.25, 0.26, 0.33, 0.33, 0, n=n), em_pe(0, 3.8, 0.15, 0.15, 0.15, 0, n=n)], malha, pontas=(fundo, (0, 0, 3.92)))
+    # a cauda deitada, em meia-lua
+    m.junta("Cauda", (0, 0, 3.7), "Ponta")
+    for s in (-1, 1):
+        lamina(q, "Cauda", [((s * 0.10, 0, 3.92), (0, 0, 1), (0, 1, 0), 0.38, 0.15), ((s * 0.66, 0, 4.16), (s * 0.15, 0, 1), (0, 1, 0), 0.34, 0.075), ((s * 1.2, 0, 4.52), (s * 0.4, 0, 1), (0, 1, 0), 0.20, 0.05)], MARE, n=6,
+               raiz=(s * -0.06, 0, 3.86), bico=(s * 1.6, 0, 4.95))
+    return m
+
+
 def build():
-    return [pombo(), caranguejo(), cao(), gato(), gaivota()]
+    return [pombo(), caranguejo(), cao(), gato(), gaivota(), golfinho()]
 
 
 if __name__ == "__main__":

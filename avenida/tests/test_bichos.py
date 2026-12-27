@@ -23,7 +23,7 @@ ROOT = os.path.join(HERE, "..", "..")
 CLIENT = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
 # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
 MODELS = {"BicPombo": ("Bichos", 900, 11), "BicCaranguejo": ("Bichos", 1100, 14), "BicCao": ("Bichos", 1500, 14), "BicGato": ("Bichos", 1400, 14),
-          "BicGaivota": ("Bichos", 900, 14)}
+          "BicGaivota": ("Bichos", 900, 14), "BicGolfinho": ("Bichos", 1300, 14)}
 # bicho: (o modelo de hoje, ou None (a gaivota de hoje é de peças simples, feita pela tela), as maiores poses: a lista de [estado, t, speed], um por cima do outro)
 WALK = [["Walk", 0.06, 0]]
 KINDS = {
@@ -45,6 +45,9 @@ KINDS = {
     "Gaivota": (None, {
         "sobe": [["Flap", 0, 1]], "sobe2": [["Flap", 0.13, 1]], "cima": [["Flap", 0.25, 1]], "desce": [["Flap", 0.5, 1]], "baixo": [["Flap", 0.75, 1]], "plana": [["Flap", 0, 0]],
         "olha1": [["Flap", 0, 0], ["Glide", 2.6, 1]], "olha2": [["Flap", 0, 0], ["Glide", 7.9, -1]]}),
+    "Golfinho": ("Golfinho", {
+        "sai": [["Leap", 0.03, 1]], "dobra": [["Leap", 0.3, 1]], "alto": [["Leap", 0.45, 1]], "tchau": [["Leap", 0.55, 1]], "desce": [["Leap", 0.75, 1]], "fura": [["Leap", 0.97, 1]],
+        "vira1": [["Flip", 0.35, 1]], "vira2": [["Flip", 0.5, 1]], "vira3": [["Flip", 0.65, 1]]}),
 }
 SEA = {"Gaivota", "Golfinho", "Peixe"}  # estes não pisam no chão
 AIR = {"Fly", "Glide"}  # nestes estados ele está no ar: a asa pode descer mais que o pé
@@ -270,5 +273,9 @@ def test_sea_screen_uses_the_joints_only_when_near():
     assert "if e.source then gullPuppet(e.source, n) else makeGull()" in gulls and "R.GullWing(t, plan)" in gulls and "t + W.Retry" in gulls
     fly = re.search(r"local function flyGull\(.*?\nend", code, re.S).group(0)
     assert re.search(r"local much = lively\(.*?if b\.rig and much > 0 then.*?CM\.Pose", fly, re.S)
-    assert code.count("CM.Pose(") == fly.count("CM.Pose(") + 1  # a outra é a da gaivota parada, uma vez, ao montar
+    leap = re.search(r"local function stepLeap\(.*?\nend", code, re.S).group(0)
+    assert re.search(r"local much = if body\.rig then lively\(.*? else 0\n\t+if much > 0 then\n\t+CM\.Pose\(", leap)
+    start = re.search(r"local function startLeap\(.*?\nend", code, re.S).group(0)
+    assert "local template = jointed or modelNamed(model)" in start and "puppet(model, jointed, 1) else plain(template)" in start
+    assert code.count("CM.Pose(") == fly.count("CM.Pose(") + leap.count("CM.Pose(") + 1  # a outra é a da gaivota parada, uma vez, ao montar
     assert code.count("RunService.Heartbeat:Connect(") == 1 and code.count(":BulkMoveTo(") == 1 and "RenderStepped" not in code

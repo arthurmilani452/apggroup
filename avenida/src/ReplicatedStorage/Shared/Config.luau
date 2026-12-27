@@ -2951,6 +2951,7 @@ Config.Models = {
 	BicCaranguejo = 0,
 	BicGaivota = 0,
 	BicGato = 0,
+	BicGolfinho = 0,
 	BicPombo = 0,
 	BigodeZe = 126364391767469,
 	BiscoitoOuro = 131120768603226,
@@ -6235,6 +6236,20 @@ Config.CritterLook = {
 			{ Label = "Chinelo", Parent = "Cabeca", At = { 0, 0.27, -1.9 } },
 		},
 		Extra = "Chinelo", OneIn = 3,
+	},
+	-- o golfinho (na tela WorldLife): do tamanho do de hoje. Near = o dele: salta longe da areia. Flip = de quantos saltos em cada 1 ele dá a cambalhota
+	Golfinho = {
+		Model = "BicGolfinho", Old = "Golfinho", Near = 260,
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0, 0 } },
+			{ Label = "Cabeca", Parent = "Corpo", At = { 0, 0, -1.75 } },
+			{ Label = "NadadeiraE", Parent = "Corpo", At = { -0.84, -0.46, -1.15 } },
+			{ Label = "NadadeiraD", Parent = "Corpo", At = { 0.84, -0.46, -1.15 } },
+			{ Label = "Rabo", Parent = "Corpo", At = { 0, 0, 1.12 } },
+			{ Label = "Ponta", Parent = "Rabo", At = { 0, 0, 2.6 } },
+			{ Label = "Cauda", Parent = "Ponta", At = { 0, 0, 3.7 } },
+		},
+		Flip = 0.3,
 	},
 }
 -- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------

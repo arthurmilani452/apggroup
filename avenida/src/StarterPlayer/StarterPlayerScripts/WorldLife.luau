@@ -47,7 +47,9 @@
 	             sorteado, espirrando água ao sair e ao entrar;
 	  • Dolphin  (igual, longe da areia): o golfinho (o clone do Golfinho) salta a cada 30 a 60 s.
 	  Os clones são feitos uma vez (no máximo School peixes ou um golfinho por peça fantasma) e reaproveitados em todo salto;
-	  sem o modelo no Models3D, ninguém salta (tenta de novo a cada Retry s).
+	  sem o modelo no Models3D, ninguém salta (tenta de novo a cada Retry s). Se o modelo de juntas (Config.CritterLook) já
+	  chegou, é ele que salta: o corpo dobra no arco, as nadadeiras e a cauda batem e, de vez em quando, o golfinho dá uma
+	  cambalhota. As juntas só andam perto e na frente da câmera (lively); o arco, os tempos e as cores são os mesmos.
 	Task 32 (rua com mais detalhe) põe:
 	  • Traffic  (a âncora do Semaforo, a fase: 0 ou 1): das lâmpadas Vermelho, Amarelo e Verde (os Models que o Swaps junta no
 	             clone; sem o modelo, as peças em blocos com esses nomes) só fica acesa a da vez (WorldLifeRules.TrafficLamp no
@@ -397,6 +399,11 @@ local function puppet(kind: string, source: Model, k: number, without: string?):
 	return b
 end
 
+-- o modelo de hoje, sem juntas
+local function plain(source: Model): Puppet
+	return { model = seaClone(source), parts = {}, joint = {}, near = {}, still = {}, frames = {} }
+end
+
 -- põe o bicho em cf, na pose de agora do esqueleto (posed) ou parado
 local function placePuppet(b: Puppet, cf: CFrame, posed: boolean)
 	local rig = b.rig
@@ -595,11 +602,14 @@ end
 
 local sea = Random.new() -- o sorteio dos saltos (só da tela)
 
--- pinta as peças <rótulo>_ do clone (o corpo e as nadadeiras de cada peixe)
-local function paint(m: Model, label: string, color: Color3)
-	local prefix = label .. "_"
+-- o que o cardume pinta no modelo de hoje, e o quanto cada peça escurece (o de juntas diz as dele em Paint, pela cor que está no nome da peça)
+local PAINT = { Corpo = 0, Barbatana = 0.18 }
+
+-- pinta as peças <tag>_... ou ..._<tag> do clone (o corpo e as nadadeiras de cada peixe)
+local function paint(m: Model, tag: string, color: Color3)
+	local prefix, suffix = tag .. "_", "_" .. tag
 	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
+		if d:IsA("BasePart") and (string.sub(d.Name, 1, #prefix) == prefix or string.sub(d.Name, -#suffix) == suffix) then
 			d.Color = color
 		end
 	end
@@ -651,27 +661,36 @@ local function hideLeap(e: Entry)
 	e.jump = nil
 	e.next = nil
 	for _, c in e.pool do
-		c.Parent = nil
+		c.model.Parent = nil
 	end
 end
 
 -- começa um salto: o ponto, o rumo e quantos (o cardume); os clones que faltam são feitos aqui, no máximo School (ou um) por
--- entrada; sem o modelo no Models3D devolve nil
+-- entrada; sem o modelo no Models3D (nem o de juntas nem o de hoje) devolve nil
 local function startLeap(e: Entry, model: string, L: any, t: number): any
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
-	local template = models and models:FindFirstChild(model)
-	if not (template and template:IsA("Model")) then
+	local look = LOOK[model]
+	local jointed = look and modelNamed(look.Model)
+	local template = jointed or modelNamed(model)
+	if not template then
 		return nil
+	end
+	if e.source ~= template then
+		-- chegou o de juntas: os clones do de hoje saem
+		for _, c in e.pool do
+			c.model:Destroy()
+		end
+		e.pool, e.source = {}, template
 	end
 	local n = if L.School then sea:NextInteger(1, L.School) else 1
 	for k = #e.pool + 1, n do
-		e.pool[k] = seaClone(template)
+		e.pool[k] = if jointed then puppet(model, jointed, 1) else plain(template)
 	end
 	if L.Colors then
 		for k = 1, n do
 			local c = rgb(L.Colors[sea:NextInteger(1, #L.Colors)])
-			paint(e.pool[k], "Corpo", c)
-			paint(e.pool[k], "Barbatana", c:Lerp(Color3.new(0, 0, 0), 0.18))
+			for tag, dark in if jointed then look.Paint else PAINT do
+				paint(e.pool[k].model, tag, c:Lerp(Color3.new(0, 0, 0), dark))
+			end
 		end
 	end
 	local dx, dz = R.LeapDir(sea:NextNumber(), sea:NextNumber(), L.Turn)
@@ -680,14 +699,16 @@ local function startLeap(e: Entry, model: string, L: any, t: number): any
 		at = e.spots[sea:NextInteger(1, #e.spots)],
 		dir = Vector3.new(dx, 0, dz),
 		side = Vector3.new(-dz, 0, dx),
+		look = look,
+		act = if look and look.Flip and sea:NextNumber() < look.Flip then "Flip" else "Leap", -- a cambalhota, de vez em quando
 		n = n,
 		out = {},
 		back = {},
 	}
 end
 
--- anda o salto: cada bicho no arco (o nariz seguindo a curva), respingos ao sair e ao entrar; false quando todos voltaram
-local function stepLeap(e: Entry, L: any, j: any, t: number): boolean
+-- anda o salto: cada bicho no arco (o nariz seguindo a curva, e o corpo dobrando se ele tem juntas), respingos ao sair e ao entrar; false quando todos voltaram
+local function stepLeap(e: Entry, model: string, L: any, j: any, t: number): boolean
 	local uOut, uIn = R.LeapSurface(L)
 	local running = false
 	for k = 1, j.n do
@@ -696,16 +717,20 @@ local function stepLeap(e: Entry, L: any, j: any, t: number): boolean
 		local u = (t - j.start - delay) / L.Time
 		if u < 0 then
 			running = true
-			body.Parent = nil
+			body.model.Parent = nil
 		elseif u > 1 then
-			body.Parent = nil
+			body.model.Parent = nil
 		else
 			running = true
 			local along, up, pitch = R.Leap(u, L)
 			local ground = j.at + j.side * side + j.dir * (along - L.Length / 2)
 			local p = ground + Vector3.new(0, up, 0)
-			body:PivotTo(CFrame.lookAt(p, p + j.dir * math.cos(pitch) + Vector3.yAxis * math.sin(pitch)))
-			body.Parent = folder()
+			local much = if body.rig then lively(j.look, p) else 0
+			if much > 0 then
+				CM.Pose(model, j.act, u, much, body.rig.pose)
+			end
+			placePuppet(body, CFrame.lookAt(p, p + j.dir * math.cos(pitch) + Vector3.yAxis * math.sin(pitch)), much > 0)
+			body.model.Parent = folder()
 			local cross = j.at + j.side * side + j.dir * (L.Length * (if u < 0.5 then uOut else uIn) - L.Length / 2)
 			if u >= uOut and not j.out[k] then
 				j.out[k] = true
@@ -747,14 +772,14 @@ local function leaper(model: string, L: any)
 				e.jump = startLeap(e, model, L, t)
 				e.next = if e.jump then t + R.LeapGap(sea:NextNumber(), L.Every) else t + W.Retry
 			end
-			if e.jump and not stepLeap(e, L, e.jump, t) then
+			if e.jump and not stepLeap(e, model, L, e.jump, t) then
 				e.jump = nil
 			end
 		end,
 		sleep = hideLeap,
 		drop = function(e: Entry)
 			for _, c in e.pool do
-				c:Destroy()
+				c.model:Destroy()
 			end
 			e.pool = {}
 			local holder = e.splash and e.splash.Parent
