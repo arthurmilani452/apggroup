@@ -1,6 +1,7 @@
 """A outra metade dos veículos da corrida (art/blender/VeiculosB.py): o peso, as juntas e os pontos do corpo, o Shared/RideShapesB.luau em dia com o desenho, as
-faces para fora, nada furando o chão e as normais suaves. O jeito de andar é do rides_moves_b_spec.luau, que usa os mesmos pontos."""
+faces para fora, nada furando o chão e a roda sem quina. O jeito de andar é do rides_moves_b_spec.luau, que usa os mesmos pontos."""
 import json
+import math
 import os
 import re
 import sys
@@ -104,3 +105,17 @@ def test_ride_shells_face_out_and_stay_above_the_ground(name):
                 assert vol > 0, f"{g['label']}: peça virada do avesso"
         low = min([low] + [v.co.y for v in bm.verts])
     assert low >= -0.06, low
+
+
+@pytest.mark.parametrize("name, wheels", [("VeicRolima", ("RodaF", "RodaT")), ("VeicCarrinho", ("RodaT", "RodaD", "RodaE"))])
+def test_wheels_have_no_corners(name, wheels):
+    """O dono quer tudo redondo, sem quina na roda: 20 lados ou mais na beirada de fora."""
+    _script()
+    import Veiculos
+
+    for label in wheels:
+        _, y, z = Veiculos.JUNTAS[name][label][0]
+        rim = [(math.hypot(v.co.y - y, v.co.z - z), math.atan2(v.co.z - z, v.co.y - y)) for g in _BUILT[name].groups.values() if g["label"] == label for v in g["bm"].verts]
+        edge = max(r for r, _ in rim)
+        sides = {round(math.degrees(a)) % 360 for r, a in rim if r > edge - 0.005}
+        assert len(sides) >= 20, f"{label}: {len(sides)} lados"
