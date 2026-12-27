@@ -36,10 +36,10 @@ TURMAS = {
     "policia": ("Policiais", "PoliceLook", "PoliceClips", "Pol"),
     "lojas": ("SegurancasLoja", "StaffLook", "StaffClips", "Seg"),
     "elite": ("SegurancasElite", "EliteLook", "EliteClips", "Eli"),
-    "barraca": ("AtendentesBarraca", "VendorLook", "VendorClips", "Ven"),
     "balcao": ("AtendentesBalcao", "ClerkLook", "ClerkClips", "Atd"),
-    "barraca": ("AtendentesBarraca", "VendorLook", "VendorClips", "Ven"),
     "ruaa": ("PovoA", "PedestrianLook", "PedClips", "Ped"),
+    "barraca": ("AtendentesBarraca", "VendorLook", "VendorClips", "Ven"),
+    "casa": ("SegurancasCasa", "KeeperLook", "KeeperClips", "Cas"),
     "obra": ("Pedreiro", "WorksLook", "WorksClips", "Obr"),
 }
 FEAR = ("Scare", "Run", "Bitten")  # os ladrões correm apavorados; a polícia corre brava
@@ -108,9 +108,8 @@ class Palco(pedestres.Studio):
         wink = who.get("Wink", ("HeadPisca", "HeadPiscaRisco"))
         hide = (() if face == "dor" else tuple(wink)) + tuple(who.get("Skip", ())) + tuple(who.get("Calm" if face == "bravo" else "Angry", ())) + (tuple(who.get("Hat", ())) if self.bare else ())
         gone, on, grown = self.moments(data, who)
-        shown = {r["Label"] for r in who.get("Props") or []} - set(gone)  # (a peça de momento acesa aparece, mesmo sendo a do olho fechado)
         floor = [g for g in self.models[who["Model"]].groups.values() if g["label"].startswith("Stand")]
-        self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=tuple(set(hide) - shown) + gone + tuple(g["label"] for g in floor), props=dict(self.hat_props(who) or {}, **grown))
+        self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=(set(hide) - on) | gone | {g["label"] for g in floor}, props=dict(self.hat_props(who) or {}, **grown))
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         for g in floor if self.stand else ():
             self.mesh(g["bm"], g["color"], g["material"], lambda v: (at[0] + v.x * c + v.z * s, at[1] + v.y, at[2] - v.x * s + v.z * c))
@@ -221,7 +220,6 @@ def main(argv):
         up = (data["look"]["People"][p].get("Spot") or {}).get("Up", 0) if studio.stand else 0
         where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall + up, 0)
         kind = clip.removeprefix(TURMAS[turma][3] + ids[p])
-        studio.now = (kind, t % data["clips"].get(clip, 1e9) if kind in ("Idle", "Hide") else t)
         hurt = kind == "Hit" or (kind in ("Fall", "Thrown") and t < 0.7)
         mood = opts.get("cara") or ("susto" if kind in ("Scare", "Panic", "Hide", "Peek", "Susto", "Fuga", *(FEAR if turma == "ladroes" else ())) else "bravo" if turma != "ladroes" and kind in ("Alert", "Run", "SwingA", "SwingB", "Ready", "Fly", "Brace") else "")
         studio.now = (kind, t % data["clips"].get(clip, 1e9) if kind in ("Idle", "Hide") else t)
