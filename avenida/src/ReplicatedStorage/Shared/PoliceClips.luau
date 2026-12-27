@@ -579,13 +579,16 @@ do
 		touch(b, "Left", 0.28, 2.7, -0.95, ELBOW)
 		finger(b, "Left", { 0.5, 0.1, -1 })
 	end
+	local function club(b: Body) -- o cassetete comprido do lado do corpo, apontando para baixo e para fora: de frente dá para ver ele inteiro
+		arming(b, 1.0, 2.36, -0.22, -54, -52)
+	end
 	local function wings(b: Body, flap: number) -- os braços para trás feito asa, com o cassetete e o binóculo na ponta
 		arm(b, "Right", { -50 + 6 * flap, 42 + 17 * flap, 18 }, { -80, 0, 0 })
 		arm(b, "Left", { -50 + 6 * flap, 42 + 17 * flap, 18 }, { -80, 0, 0 })
 	end
 	STYLES.Magrela = {
 		Carry = function(b: Body)
-			arm(b, "Right", { 4, 10, 14 }, { -8, 0, 0 })
+			club(b)
 			scope(b)
 		end,
 		Keep = function(b: Body) -- levanta com uma mão só: a outra salva o binóculo
@@ -623,7 +626,7 @@ do
 			rest(b, s, 0.33, 8)
 			b.pose.Waist = { -2 - 5 * spy, 30 * look, -3 * s }
 			b.pose.Neck = { 2 - 6 * bob + 5 * during(u, 0.88, 0.99, 0.05), 20 * look, -5 * look }
-			arm(b, "Right", { 4, 10, 14 }, { -8, 0, 0 })
+			club(b)
 			scope(b)
 			over(b, spy, glasses)
 		end,
@@ -704,7 +707,7 @@ do
 			b.pose.Root, b.pose.Waist, b.pose.Neck = { 0, 16 * s, 0, 0, -0.1 * full + 0.05 * peck, 0 }, { -20 * full - 6 * peck, 0, 0 }, { 14 * full + 20 * peck, 0, 6 * s }
 			foot(b, "Right", 0.36, 0.7 * math.max(0, s), -b.toe - 0.1, -20 * math.max(0, s), 10)
 			foot(b, "Left", -0.36, 0.7 * math.max(0, -s), -b.toe - 0.1, -20 * math.max(0, -s), 10)
-			arm(b, "Right", { 4, 10, 14 }, { -8, 0, 0 })
+			club(b)
 			scope(b)
 			over(b, full, function(o: Body)
 				wings(o, 1.4 * peck)
@@ -922,9 +925,12 @@ do
 		touch(b, "Left", 1.12, 2.62, -1.12, { 1, -0.7, 0.2 })
 		finger(b, "Left", { 0.4, 1, -0.2 })
 	end
+	local function club(b: Body) -- o cassetete grosso em pé do lado da barriga
+		arming(b, 1.6, 2.05, -0.45, 58, -54)
+	end
 	STYLES.Coxinha = {
 		Carry = function(b: Body)
-			arm(b, "Right", { 4, 20, 22 })
+			club(b)
 			snack(b)
 		end,
 		Keep = function(b: Body)
@@ -963,7 +969,7 @@ do
 			rest(b, s, 0.52, 16)
 			b.pose.Waist = { 5 - 7 * wipe + 1.5 * wave(3 * u), 0, -3 * s }
 			b.pose.Neck = { 2 - 12 * chomp - 16 * wipe + 3 * chew, 10 * eat + 8 * during(u, 0.88, 0.98, 0.04), 7 * chomp + 3 * chew }
-			arm(b, "Right", { 4, 20, 22 })
+			club(b)
 			snack(b)
 			over(b, eat, bite)
 			over(b, wipe, function(o: Body)
