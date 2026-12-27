@@ -288,4 +288,72 @@ Acts.Tenis = ending("Arcade", {
 	},
 })
 
+-- Antiquário: trem velho só pega no tranco. Uma mesura para a freguesia, gira a manivela do caixa como quem liga carro antigo, para, enxuga a
+-- testa e faz um carinho nele ("vai, meu velho"); no fim, o tapa em cima resolve
+local PET = { "C", 0.66, 1.16, -0.5, 0.1 } -- a mão esquerda em cima das teclas, fazendo carinho
+local HOLD = { "C", 1.08, 0.75, -0.6 }
+Acts.Antiquario = ending("Padaria", {
+	Style = "Crank",
+	Sounds = {
+		Key = { { "Hit_PeDeCabra", 0.14, 2.3 } },
+		Hop = { { "Throw", 0.3, 0.7 } },
+		Burst = { { "Hit_Soco", 1, 0.9 }, { "Gaveta", 1, 0.85 }, { "Notas", 0.9, 1 } },
+	},
+	Enter = { -- a mesura
+		Length = 0.7,
+		Keys = {
+			{ T = 0.16, Ease = "Out", Mark = { 0, -3.2, -2.9, 180 }, Root = { 2, 0, 0, 0, 0, 0 }, Waist = { 2, 0, 0 }, Neck = { 0, 0, 0 }, R = { "B", 1.5, 0.9, -0.7 }, L = { "B", -0.5, -0.4, 0.75 }, RF = { "M", 0.45, 0, -0.35 }, LF = { "M", -0.4, 0, 0.25 } },
+			{ T = 0.38, Ease = "InOut", Root = { -16, 0, 0, 0, -0.12, 0 }, Waist = { -22, 0, 0 }, Neck = { 6, 0, 0 }, R = { "B", 0.1, 0.1, -0.95 }, L = { "B", -0.5, -0.4, 0.75 } },
+			{ T = 0.7, Ease = "InOut", Mark = { -0.15, -3.2, -2.3, 180 }, Root = { -6, 0, -3, -0.1, -0.1, 0 }, Waist = { -8, -6, 0 }, Neck = { 14, 10, 0 }, R = { "C", -1.5, 1.2, -0.2 }, L = HOLD, RF = { "M", 0.75, 0, 0.1 }, LF = { "M", -0.65, 0, 0 } },
+		},
+		Beats = { { 0.16, "Step", 0.4 }, { 0.6, "Step", 0.3 } },
+	},
+	Work = { -- duas voltas de manivela
+		Length = 0.64,
+		Keys = {
+			{ T = 0.08, Ease = "Linear", R = { "C", -1.5, 0.78, -0.66 }, Root = { -8, 0, -4, -0.12, -0.22, 0 } },
+			{ T = 0.16, Ease = "Linear", R = { "C", -1.5, 0.36, -0.2 }, Root = { -9, 0, -5, -0.14, -0.3, 0 }, Neck = { 16, 10, -4 } },
+			{ T = 0.24, Ease = "Linear", R = { "C", -1.5, 0.78, 0.18 }, Root = { -8, 0, -4, -0.12, -0.2, 0 } },
+			{ T = 0.32, Ease = "Linear", R = { "C", -1.5, 1.2, -0.2 }, Root = { -6, 0, -3, -0.1, -0.1, 0 }, Neck = { 14, 10, 4 } },
+			{ T = 0.4, Ease = "Linear", R = { "C", -1.5, 0.78, -0.66 }, Root = { -8, 0, -4, -0.12, -0.22, 0 } },
+			{ T = 0.48, Ease = "Linear", R = { "C", -1.5, 0.36, -0.2 }, Root = { -9, 0, -5, -0.14, -0.3, 0 }, Neck = { 16, 10, -4 } },
+			{ T = 0.56, Ease = "Linear", R = { "C", -1.5, 0.78, 0.18 }, Root = { -8, 0, -4, -0.12, -0.2, 0 } },
+			{ T = 0.64, Ease = "Linear", R = { "C", -1.5, 1.2, -0.2 }, Root = { -6, 0, -3, -0.1, -0.1, 0 }, Waist = { -8, -6, 0 }, Neck = { 14, 10, 0 }, L = HOLD },
+		},
+		Beats = { { 0.08, "Key", 1, { -1.3, 1.1, 0 } }, { 0.24, "Key", 1, { -1.3, 1.1, 0 } }, { 0.4, "Key", 1, { -1.3, 1.1, 0 } }, { 0.56, "Key", 1, { -1.3, 1.1, 0 } } },
+	},
+	WorkB = { -- nada... enxuga a testa e faz um carinho no velhinho
+		Length = 0.86,
+		Keys = {
+			{ T = 0.18, Ease = "InOut", Root = { 4, 0, 2, 0.05, -0.05, 0.05 }, Waist = { 4, 0, 0 }, Neck = { -4, -6, 6 }, R = { "B", 0.62, 1.95, -0.75 } },
+			{ T = 0.34, Ease = "InOut", R = { "B", -0.1, 1.95, -0.85 }, Neck = { -4, 6, -6 }, L = PET },
+			{ T = 0.46, Ease = "InOut", Root = { -4, 0, -3, 0.05, -0.08, 0 }, Waist = { -6, 6, 0 }, Neck = { 16, -6, -10 }, R = { "B", 1.3, -0.5, -0.4 }, L = { "C", 0.2, 1.2, -0.42, 0.1 } },
+			{ T = 0.6, Ease = "InOut", L = PET },
+			{ T = 0.86, Ease = "InOut", Root = { -6, 0, -3, -0.1, -0.1, 0 }, Waist = { -8, -6, 0 }, Neck = { 14, 10, 0 }, R = { "C", -1.5, 1.2, -0.2 }, L = HOLD },
+		},
+		Beats = { { 0.2, "Sweat", 0.9 } },
+	},
+	Last = { -- então tá: a mão sobe devagar, ele mira... e o tapa
+		Length = 0.86,
+		Keys = {
+			{ T = 0.3, Ease = "InOut", Mark = { 0.1, -3.2, -2.35, 180 }, Root = { 8, 0, 5, 0.1, 0.05, 0.1 }, Waist = { 10, -14, 0 }, Neck = { 2, 12, 6 }, R = { "B", 1.2, 2.3, 0.1 }, L = { "C", 1.05, 0.6, -0.6 }, RF = { "M", 0.7, 0, 0.1 }, LF = { "M", -0.65, 0, 0 } },
+			{ T = 0.5, Ease = "Linear", Root = { 10, 0, 6, 0.12, 0.08, 0.12 }, R = { "B", 1.25, 2.4, 0.15 } },
+			{ T = 0.62, Ease = "Slam", Root = { -12, 0, -4, -0.1, -0.25, 0 }, Waist = { -16, 8, 0 }, Neck = { 22, -8, 0 }, R = { "C", -0.62, 1.34, -0.2 }, L = { "C", 1.05, 0.6, -0.6 } },
+			{ T = 0.72, Ease = "Out", Root = { -8, 0, -2, -0.05, -0.18, 0 }, R = { "C", -0.62, 1.5, -0.24 } },
+			{ T = 0.86, Ease = "Linear", Mark = { 0.1, -3.2, -2.35, 180 }, Root = { -6, 0, 0, 0, -0.12, 0 }, Waist = { -10, 4, 0 }, Neck = { 26, -4, 8 }, R = { "B", 1.0, 0.9, -0.9 }, L = { "C", 1.05, 0.6, -0.6 } },
+		},
+		Beats = { { 0.3, "Hop", 0.4 }, { 0.62, "Hit", 0.5, { -0.6, 1.3, -0.1 } }, { 0.86, "Burst", 0.6, { -0.4, 0.4, -0.7 } } },
+	},
+	Shots = {
+		-- de frente, por cima do caixa: o cumprimento
+		{ Phase = "Enter", A = { Pos = { 3.5, 2.6, 1.9 }, Look = { 0.1, 1.2, -2.4 }, Fov = 50 }, B = { Pos = { 3.2, 2.3, 1.6 }, Look = { 0.1, 1.0, -2.3 }, Fov = 48 }, Ease = "InOut" },
+		-- do lado da manivela
+		{ Phase = "Work", From = 0, To = 0.34, A = { Pos = { -4.4, 2.0, 1.7 }, Look = { -0.35, 1.0, -1.5 }, Fov = 46, Roll = -2 }, B = { Pos = { -4.1, 1.8, 1.5 }, Look = { -0.35, 1.0, -1.5 }, Fov = 44, Roll = 2 }, Ease = "InOut" },
+		-- do outro lado: o carinho
+		{ Phase = "Work", From = 0.34, To = 0.67, A = { Pos = { 3.6, 2.7, 1.5 }, Look = { 0.05, 1.35, -1.5 }, Fov = 46 }, B = { Pos = { 3.3, 2.6, 1.7 }, Look = { 0.05, 1.35, -1.5 }, Fov = 44 }, Ease = "InOut" },
+		{ Phase = "Work", From = 0.67, To = 1, A = { Pos = { -3.9, 2.8, 1.9 }, Look = { -0.2, 1.2, -1.6 }, Fov = 46 }, B = { Pos = { -3.5, 3.0, 2.1 }, Look = { -0.1, 1.3, -1.6 }, Fov = 44 }, Ease = "InOut" },
+		{ Phase = "Last", A = { Pos = { 3.4, 2.4, 2.6 }, Look = { 0, 1.7, -1.8 }, Fov = 50, Roll = 0 }, B = { Pos = { 2.9, 2.2, 2.2 }, Look = { 0, 1.5, -1.6 }, Fov = 48, Roll = 3 }, Ease = "InOut" },
+	},
+})
+
 return Acts

@@ -197,7 +197,7 @@ def test_snowy_ground_regions_exist(ws):
 def test_snowy_roofs_exist(ws):
     """O telhado em bloco das lojas dos bairros nevados: Shops/<id>/Shell/Roof ou SmallShops/<id>/Hall/Roof."""
     ids = re.findall(r'"(\w+)"', re.search(r"\bRoofs = \{([^}]*)\}", _natal()).group(1))
-    assert ids == ["Pastelaria", "Joalheria", "Padaria", "Relojoaria", "PetShop"]
+    assert ids == ["Pastelaria", "Joalheria", "Padaria", "Relojoaria", "PetShop", "Antiquario"]
     big, small = _kids(_kids(ws)["Shops"]), _kids(_kids(ws)["SmallShops"])
     for sid in ids:
         hall = _kids(big[sid])["Shell"] if sid in big else _kids(small[sid])["Hall"]

@@ -44,7 +44,7 @@ return function(t)
 	end
 
 	-- as lojas de 27/12, na zona de cada uma; com elas a zona e a avenida pedem mais portas
-	local LATER = { PetShop = 1, Surf = 2, Fosseis = 3, Tenis = 4 }
+	local LATER = { PetShop = 1, Surf = 2, Fosseis = 3, Tenis = 4, Antiquario = 5 }
 	local ALL = 12
 	for _ in LATER do
 		ALL += 1

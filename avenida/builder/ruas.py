@@ -71,7 +71,9 @@ TREES = {  # (modelo, escala)
     3: ("Cacto", 1.45, ((1, 592.0, 38.0), (-1, 586.0, 38.0))),
 }
 TRUNK = {"ArvoreRedonda": 1.3, "Coqueiro": 1.3, "Cacto": 1.4}  # o tronco que colide, na escala 1
-BEDS = ((1, 1085.0), (1, 1125.0), (-1, 1075.0), (-1, 1155.0))  # canteiro no pé da palmeira do Bairro Nobre (o meio é o do tronco)
+# canteiro no pé da palmeira do Bairro Nobre (o meio é o do tronco); o segundo e a palmeira dele, que estavam em 1125, abriram a porta da Trem
+# Velho em 27/12 (small_shops.py leva a palmeira)
+BEDS = ((1, 1069.0), (1, 1085.0), (-1, 1075.0), (-1, 1155.0))
 BED = dict(z=38.6, scale=1.0, flowers={"Flor": (255, 111, 181), "Flor2": (255, 200, 61), "Flor3": (255, 255, 255)})
 
 SEED = 111  # a semente das lâmpadas dos varais (common.reseed; veja world.PART_SEEDS)

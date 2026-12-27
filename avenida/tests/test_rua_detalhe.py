@@ -529,7 +529,7 @@ def _paths(root):
 
 
 def test_bairro_houses_in_rows_facing_the_street(mapa):
-    """As casinhas: pelo menos 15, todas com a frente numa das fileiras (street.HOUSES["rows"], |z| da frente do corpo) e o
+    """As casinhas: pelo menos 11 (eram 15; quatro deram lugar à Pata Suja em 27/12, builder/small_shops.py), todas com a frente numa das fileiras (street.HOUSES["rows"], |z| da frente do corpo) e o
     meio no passo da fileira (a do meio meio passo para o lado: a ruazinha dela passa entre as da frente; a de trás no passo da
     da frente, só atrás de um lugar vazio dela, onde a ruazinha passa); numa fileira, uma não encosta na outra (o corpo e a
     cerca, 2 studs para cada lado). As fileiras e o passo são da planta de antes: estica.X e estica.Z levam cada um para a de agora."""
@@ -538,7 +538,7 @@ def test_bairro_houses_in_rows_facing_the_street(mapa):
     lines = [estica.Z(z) for z in H["rows"]]
     many = int(estica.MAPA["ZoneLength"] // H["pitch"]) + 1
     houses = _houses(root)
-    assert len(houses) >= 15, len(houses)
+    assert len(houses) >= 11, len(houses)
     rows = {}
     for m in houses:
         gx = _pos(_ghost(m))[0]
@@ -616,7 +616,7 @@ def test_footpaths_are_clear(mapa):
     for m in _houses(root):
         dx, _, side, _, _ = _door(m)
         steps[(round(dx, 3), side)] = {id(p) for p in _parts(m) if p.name == "Step"}
-    assert len(_paths(root)) >= 15
+    assert len(_paths(root)) >= 11  # uma por casinha
     every = [p for p in _parts(mp) if p.name != "Ruazinha" and not p.name.startswith("Checker") and p.props.get("Transparency", 0) < 1 or
              (p.name == "Hitbox")]
     for path in _paths(root):

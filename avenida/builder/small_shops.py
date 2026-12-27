@@ -101,12 +101,12 @@ SHOPS = {
     #   yard     até quantos studs atrás da parede do fundo sai o que era do quintal da casa que saiu (YARD)
     #   homes    o x das casinhas do Bairro que saem junto, além das que perdem a ruazinha: a vizinha que encostava na parede da loja (198) e uma da
     #            fileira de trás (159), porque a vista mais pesada do mapa fica ali perto e, tapada pela da frente, ela pesa mais do que aparece
-    #   hangs    (nome, x) do que estava pendurado no prédio que saiu, do lado de fora do terreno
-    #   slide    quanto anda o que não pode sair (SLIDE), quando o passo de sempre cairia noutro lugar ruim
+    #   hangs    (nome, x) do que fica do lado de fora do terreno e sai junto (estava pendurado no prédio que saiu) ou anda (slide)
+    #   slide    {nome: quanto anda ao longo da avenida} do que muda de lugar em vez de sair, no lugar do SLIDE
     #   desk     o que fica em cima do balcão, na versão em blocos (o Mesao)
     "PetShop": dict(
         zone=1, side=-1, start=175,
-        wall=(190, 228, 120), trim=(116, 76, 52), floor=(206, 238, 240), roof=(94, 150, 70), counter=(64, 176, 190),
+        wall=(118, 200, 206), trim=(226, 56, 58), floor=(250, 224, 178), roof=(58, 146, 168), counter=(226, 56, 58),
         sign="PATA SUJA", text=(255, 250, 236),
         items=(("Coleira", (228, 62, 74)), ("AquarioBravo", (126, 214, 240)), ("OssoOuro", (255, 204, 64))),
         furniture=(("BanheiraPet", (8, 7, 4), (240, 248, 255)), ("CasinhasPet", (8, 8, 3.5), (226, 120, 70))),
@@ -127,7 +127,7 @@ SHOPS = {
     ),
     "Surf": dict(
         zone=2, side=1, start=450,
-        wall=(255, 228, 150), trim=(20, 130, 200), floor=(250, 232, 196), roof=(14, 96, 160), counter=(255, 128, 84),
+        wall=(246, 210, 142), trim=(232, 84, 58), floor=(230, 188, 126), roof=(24, 82, 146), counter=(96, 204, 206),
         sign="ONDA BRABA", text=(255, 255, 255),
         items=(("PeDePato", (255, 200, 46)), ("PranchaTubarao", (104, 132, 160)), ("ConchaPerola", (255, 160, 184))),
         furniture=(("RackPranchas", (8, 8.5, 3), (178, 118, 66)), ("AraraBoias", (8, 7.5, 3.5), (255, 128, 84))),
@@ -191,6 +191,28 @@ SHOPS = {
                               ("cylx", (0, 1.0, -0.6), (3.2, 1.8), (250, 250, 255), "solid")),
         },
         lamp=(170, 255, 226), limits=NEXT_LIMITS,
+    ),
+    "Antiquario": dict(
+        zone=5, side=1, start=1082,
+        wall=(196, 124, 72), trim=(122, 40, 58), floor=(150, 90, 56), roof=(116, 32, 54), counter=(150, 90, 56),
+        sign="TREM VELHO", text=(255, 232, 178),
+        items=(("VasoRachado", (92, 142, 204)), ("QuadroCapivara", (255, 204, 64)), ("CoroaRei", (255, 204, 64))),
+        furniture=(("PianoVelho", (8, 6.5, 4), (104, 58, 40)), ("CristaleiraVelha", (7.5, 8.5, 3), (122, 40, 58))),
+        # o gramofone: a caixa de madeira, o disco, o braço e a corneta que abre para a rua e para o -x
+        mark=(("box", (3.4, 1.9, 0.4), (9.4, 3.8, 7.4), (134, 72, 46)), ("box", (3.4, 0.4, 0.4), (10.4, 0.8, 8.2), (92, 46, 32)), ("cyl", (3.4, 4.1, 0.4), (0.5, 6.6), (30, 28, 34)), ("cyl", (3.4, 4.3, 0.4), (0.5, 2.3), (214, 64, 64)),
+              ("cyl", (7.0, 6.6, 1.6), (5.6, 1.0), GOLD), ("ball", (6.6, 9.4, 1.4), 1.9, GOLD), ("ball", (5.0, 10.4, 0.8), 2.6, GOLD), ("cylz", (3.4, 10.6, -0.6), (1.8, 4.0), GOLD), ("cylz", (2.4, 10.5, -2.0), (1.4, 6.6), GOLD),
+              ("cylz", (1.6, 10.4, -3.1), (1.0, 9.4), (255, 214, 96)), ("cylz", (1.6, 10.4, -3.7), (0.3, 8.0), (196, 128, 36)), ("cylz", (1.8, 10.4, -3.9), (0.3, 3.4), (110, 62, 24))),
+        front=(("cylx", (0, 9.5, -1.0), (34.6, 1.5), (255, 232, 178)), ("cyl", (-17.3, 6.0, -0.4), (12.0, 1.9), GOLD), ("cyl", (17.3, 6.0, -0.4), (12.0, 1.9), GOLD)),
+        blocks={
+            "VasoRachado": (("ball", (0, 1.0, 0), 1.9, (92, 142, 204)), ("cyl", (0, 1.95, 0), (0.7, 0.9), (92, 142, 204)), ("cyl", (0, 2.35, 0), (0.25, 1.4), (240, 246, 252)), ("box", (0.35, 1.1, -0.88), (1.0, 0.25, 0.16), (252, 240, 190))),
+            "QuadroCapivara": (("box", (0, 1.35, 0.1), (2.6, 2.4, 0.3), GOLD), ("box", (0, 1.35, -0.08), (2.0, 1.8, 0.12), (120, 176, 156)), ("ball", (0, 1.3, 0.0), 1.2, (158, 102, 62)), ("ball", (0, 1.1, -0.5), 0.6, (190, 134, 86))),
+            "CoroaRei": (("cyl", (0, 0.6, 0), (1.0, 2.1), GOLD), ("ball", (0, 1.05, 0), 1.7, (190, 34, 66)), ("ball", (-0.85, 1.4, 0), 0.6, GOLD), ("ball", (0.85, 1.4, 0), 0.6, GOLD), ("ball", (0, 2.0, 0), 0.7, GOLD)),
+            "PianoVelho": (("box", (0, 3.2, 0.9), (8, 6.4, 2.2), (104, 58, 40), "solid"), ("box", (0, 1.4, -0.9), (7.4, 2.8, 1.7), (104, 58, 40), "solid"), ("box", (0, 2.95, -1.0), (7.0, 0.3, 1.5), (252, 246, 232)), ("box", (0, 3.15, -0.7), (6.6, 0.3, 0.8), (34, 30, 34))),
+            "CristaleiraVelha": (("box", (0, 4.2, 0.5), (7.5, 8.4, 2.0), (122, 40, 58), "solid"), ("box", (0, 5.2, -0.7), (6.4, 5.0, 0.6), (210, 236, 246), "Glass", 0.55), ("cylz", (-1.5, 5.6, -0.6), (0.2, 1.9), (120, 160, 214)), ("cylz", (1.4, 4.4, -0.6), (0.2, 1.7), GOLD)),
+        },
+        lamp=(255, 226, 170), limits=NEXT_LIMITS,
+        # a palmeira muda de canteiro, e o banco e a lixeira da calçada, que tapavam a vitrine, vão para a frente da joalheria
+        slide={"RoyalPalm": -56.0, "Bench": 12.0, "Bin": 24.0}, hangs=(("Bench", 1139.0), ("Bin", 1133.0)),
     ),
 }
 # O máximo de triângulos de cada modelo no contrato: a conta por vista usa isto enquanto o modelo não está no models.json
@@ -270,6 +292,9 @@ ROOMS = {
     "Tenis": dict(
         solids=(("ShoeBoxes", (-15.7, 3.4, 17.6), (2.6, 6.8, 7.2), (255, 176, 46)), ("SkateRamp", (15.7, 1.6, 17.6), (2.6, 3.2, 7.6), (178, 118, 66))),
         vivo={"VivoTenis": dict(rpm=3, label="Par", at=(0.0, 9.8, 11.0), axis=(0.0, 1.0, 0.0), block=("ball", (0, 9.8, 11.0), 2.0, (60, 240, 190)))}),
+    "Antiquario": dict(
+        solids=(("OldSofa", (-15.7, 2.3, 17.8), (2.6, 4.6, 7.4), (150, 60, 74)), ("Trunks", (15.7, 2.6, 17.8), (2.6, 5.2, 7.0), (134, 84, 50))),
+        vivo={"VivoAntiquario": dict(rpm=6, label="Bailarina", at=(0.0, 8.0, 25.4), axis=(0.0, 1.0, 0.0), block=("cyl", (0, 8.0, 25.4), (2.6, 1.6), (255, 170, 190)))}),
 }
 BACKWARDS = {name for room in ROOMS.values() for name, move in room["vivo"].items() if move["rpm"] < 0}
 _MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender", "out", "models.json")
@@ -302,6 +327,7 @@ MARK_MOVES = {
     "TelhadoSurf": dict(Sway={"Tubarao": 6}),
     "TelhadoFosseis": dict(Sway={"Queixo": 7}),
     "TelhadoTenis": dict(Sway={"AsaA": 12, "AsaB": 12}),
+    "TelhadoAntiquario": dict(Spin={"Disco": 6}),
 }
 
 
@@ -497,8 +523,9 @@ def clear(m):
     gone = []
     for group in m.children:
         for prop in [p for p in group.children if goes(p)]:
-            if prop.name in SLIDE:
-                _slide(prop, SHOPS[_in_lot(prop.name, *_spot_of(prop))].get("slide", SLIDE)[prop.name])
+            slide = SHOPS.get(_in_lot(prop.name, *_spot_of(prop)), {}).get("slide", SLIDE)
+            if prop.name in slide:
+                _slide(prop, slide[prop.name])
                 continue
             gone.append((prop.name, *_spot_of(prop)))
             _forget(prop)
