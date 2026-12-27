@@ -29,8 +29,8 @@ type Style = { [string]: any }
 local TAU = 2 * math.pi
 local NECK = 3.4 -- a junta do pescoço no boneco padrão
 local smooth, during, track = Rig.smooth, Rig.during, Rig.track
-local foot, stand, arm, hand, touch, head = Rig.foot, Rig.stand, Rig.arm, Rig.hand, Rig.touch, Rig.head
-local float, get = Rig.float, Rig.get
+local foot, stand, hand, touch, head = Rig.foot, Rig.stand, Rig.hand, Rig.touch, Rig.head
+local get = Rig.get
 
 ---------------------------------------------------------------------
 -- contas (as mesmas do PoliceClips)
@@ -605,6 +605,96 @@ do
 		Plan = {
 			Idle = { Length = 8, Beats = { { 1.05, 11 }, { 2.05, 9 }, { 3.5, 19 }, { 3.76, 4 }, { 4.96, 16 }, { 5.45, 7 }, { 6.6, 9 }, { 8, 13 } } },
 			Greet = { Length = 1.5 },
+		},
+	}
+end
+
+-- CABELO (Arcade): joga com o corpo inteiro sem olhar para ninguém; a bola de chiclete cresce, ergue ele na ponta do pé e estoura; ele fica um tempo parado com a cara
+-- grudada, limpa na manga, sacode a mão, joga o cabelo e volta. Ombro a 3,9 e pescoço a 4,28; a boca fica a 4,8
+do
+	local X, OUT = 0.5, 10
+	local HALF = 0.72 -- meio videogame, de uma mão ao meio dele (o PAD do desenho)
+
+	-- as duas mãos no videogame: o meio dele no ponto do corpo (x, y, z), a tela caída `pitch` graus para ele e o volante virado `roll` graus
+	local function play(b: Body, x: number, y: number, z: number, pitch: number, roll: number)
+		local wx, wy, wz = spot(b, "Right", { x, y, z })
+		local m = Rig.mul(Rig.turn({ 0, 0, roll }), Rig.turn({ pitch, 0, 0 }))
+		local d = Rig.on(m, { HALF, 0, 0 })
+		Rig.hold(b, "Right", wx + d[1], wy + d[2], wz + d[3], { 1, -0.8, 0.35 }, m, GRIP)
+		Rig.hold(b, "Left", -(wx - d[1]), wy - d[2], wz - d[3], { 1, -0.8, 0.35 }, m, GRIP)
+	end
+	local function home(b: Body)
+		rest(b, 0.5, X, OUT)
+		b.pose.Neck = { -7, 0, 2 }
+		play(b, 0, 3.86, -1.4, 58, -7)
+	end
+	local HIDE = {
+		X = X, Out = OUT, Low = { -20, -1.3, 1.0, -34, -14 }, High = { -12, -0.92, 0.55, -14, 24 }, Look = 30,
+		Hands = function(b: Body, _: number, shake: number)
+			local x, y, z = spot(b, "Right", { 1.2, 5.4 + 0.04 * shake, -0.5 }, true)
+			grab(b, "Right", x, y, z, { 0, 0, -84 }, { 1, 0.1, 0.1 })
+			head(b, "Left", 0.9, 5.65 - 0.04 * shake, -0.62, { 1, 0.1, 0 })
+		end,
+	}
+	STYLES.Arcade = {
+		Idle = function(b: Body, u: number)
+			local t = u * 8
+			local grow = pass(t, 1.9, 3.7) * (1 - pass(t, 4.06, 4.16)) -- a bola
+			local kick = if t < 4.07 then 0 else math.exp(-5 * (t - 4.07)) * smooth((t - 4.07) / 0.05)
+			local still = during(t, 4.1, 6.5, 0.16) -- parou de jogar
+			local stare = during(t, 4.4, 5.3, 0.3)
+			local wipe = during(t, 5.12, 6.0, 0.2)
+			local flick = during(t, 5.86, 6.5, 0.16)
+			local toss = hill(t, 6.42, 7.12)
+			local s = track(t, {
+				{ 0, 0.5 }, { 0.32, -0.9 }, { 0.66, 1 }, { 0.98, -1.1 }, { 1.36, 1.9 }, { 1.7, -0.7 }, { 2.15, 0.8 }, { 2.6, -0.7 }, { 3.1, 0.55 }, { 3.6, -0.3 }, { 4, 0 }, { 5.2, 0.1 }, { 6.5, 0.5 }, { 7.1, -0.4 }, { 7.36, 0.9 }, { 7.68, -0.9 }, { 8, 0.5 },
+			})
+			local tremble = 0.5 * wave(9 * t) * pass(t, 3.3, 3.8) * grow
+			b.pose.Root = { 0, 0, 3 * s + tremble, 0.08 * s, -0.055 - 0.02 * math.abs(s) + 0.1 * grow - 0.05 * kick, 0.05 * kick }
+			b.pose.Waist = { -4 + 7 * grow + 9 * kick + 2 * still - 4 * flick, -5 * s, -3.4 * s }
+			b.pose.Neck = {
+				-7 + 13 * grow + 15 * kick + 8 * still - 3 * wipe - 9 * flick + 20 * toss,
+				-14 * stare - 6 * s * (1 - still) + 12 * flick - 26 * toss + 10 * hill(t, 6.9, 7.3),
+				2 + 3 * s + 2 * tremble - 5 * stare - 16 * toss,
+			}
+			planted(b, X, OUT, 17 * grow)
+			play(b, 0.06 * s, 3.86 + 0.02 * grow - 0.2 * still, -1.4 + 0.06 * grow, 58 - 12 * grow - 10 * still, -14 * s + 1.5 * wave(4.3 * t) * (1 - still))
+			-- limpa a boca com a manga e sacode a mão para o chiclete soltar
+			over(b, during(t, 5.08, 6.62, 0.2), function(o: Body)
+				along(o, "Left", t, { { 5.1, 1.1, 4.3, -1.25 }, { 5.34, 0.75, 4.95, -1.25 }, { 5.76, -0.62, 4.9, -1.3 }, { 5.96, 0.2, 4.35, -1.5 } }, head, { 1, -0.5, -0.2 })
+			end)
+			over(b, flick, function(o: Body)
+				local k = wave(3.4 * (t - 5.9))
+				hand(o, "Left", 1.62, 3.75 + 0.3 * k, -1.0, { 0.5, -1, 0.4 }, { 26 * k, 0, 0 })
+			end)
+		end,
+		-- só o queixo: "e aí"; a mão não larga o jogo
+		Greet = function(b: Body, u: number)
+			local t = u * 1.3
+			local k = during(t, 0.03, 1.26, 0.2)
+			local chin = track(t, { { 0.12, 0 }, { 0.34, 1 }, { 0.56, 0.35 }, { 0.74, 0.9 }, { 0.98, 0.5 }, { 1.24, 0 } })
+			rest(b, 0.5 - 0.9 * k, X, OUT)
+			b.pose.Root[5] += 0.03 * chin
+			b.pose.Waist = { -2 + 4 * chin, 0, -3.2 * (0.5 - 0.9 * k) }
+			b.pose.Neck = { -7 + 26 * chin, -10 * k, 2 - 8 * k }
+			planted(b, X, OUT)
+			play(b, 0, 3.86 - 0.14 * k, -1.4, 58 - 6 * k, -7 + 5 * k)
+		end,
+		Scare = scare(home, hidden(HIDE), {
+			High = 0.48, X = X, Out = OUT,
+			Pose = function(b: Body, u: number)
+				grab(b, "Right", 1.5, 5.4, -0.55, { 10, 0, -40 + 16 * wave(3 * u) }, { 1, 0, 0.3 })
+				hand(b, "Left", 1.55, 5.45, -0.5, { 1, 0, 0.3 }, { 12, 0, 0 })
+			end,
+		}),
+		Hide = hidden(HIDE),
+		Peek = peek(HIDE),
+		Rise = rise(HIDE, home, function(b: Body) -- penteia a franja com a mão
+			head(b, "Left", 0.66, 5.5, -1.05, { 1, 0, 0 })
+		end),
+		Plan = {
+			Idle = { Length = 8, Beats = { { 1.9, 21 }, { 4.04, 20 }, { 4.2, 5 }, { 5.12, 8 }, { 6.5, 21 }, { 7.1, 6 }, { 8, 9 } } },
+			Greet = { Length = 1.3 },
 		},
 	}
 end

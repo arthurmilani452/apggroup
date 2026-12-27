@@ -6194,6 +6194,20 @@ Config.ClerkLook = {
 				{ Label = "HeadPisca", Kind = "Idle", From = 5.5, To = 6.5 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 5.5, To = 6.5 },
 			},
 		},
+		{ -- Arcade: o cabelão descolorido com um olho só de fora, o moletom e o fone no pescoço; não larga o videogame, e a bola de chiclete cresce até estourar na cara
+			Id = "Arcade", Kind = "Arcade", Name = "Cabelo", Model = "AtdArcade", Scale = { 1.26, 1.1 }, Head = 1.5, Spot = { U = -2.9, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 240, 178, 136 }, Shirt = { 255, 120, 46 }, Pants = { 62, 56, 96 }, Shoes = { 255, 250, 244 }, Sole = { 40, 206, 214 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
+			Props = {
+				{ Label = "HeadTedio", Kind = "Idle", From = 0, To = 3.2 }, { Label = "HeadTedio", Kind = "Idle", From = 6.75, To = 8 }, { Label = "HeadTedio", Kind = "Greet", From = 0, To = 1.3 },
+				{ Label = "HeadChiclete", Kind = "Idle", From = 1.9, To = 3.7, Grow = true }, { Label = "HeadChiclete", Kind = "Idle", From = 3.7, To = 4.08 },
+				{ Label = "HeadGrude", Kind = "Idle", From = 4.08, To = 5.62 }, { Label = "HandLGrude", Kind = "Idle", From = 5.62, To = 6.42 },
+				{ Label = "HeadPisca", Kind = "Idle", From = 4.74, To = 4.94 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 4.74, To = 4.94 },
+				{ Label = "HeadPisca", Kind = "Idle", From = 5.36, To = 5.9 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 5.36, To = 5.9 },
+			},
+			Beats = { { Kind = "Idle", At = 4.08, Puff = "Head", Color = { 255, 150, 204 } }, { Kind = "Idle", At = 4.08, Sound = "GiftPum", Volume = 0.25, Speed = 1.6 } },
+		},
 	},
 }
 -- <<< ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------

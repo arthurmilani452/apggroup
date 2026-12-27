@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly as lp  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from Ladroes import EYE, MOUTH, Medida, Softer, dome, hem, sheet  # noqa: E402
-from Pedestres import HEAD_Y, TORSO, Loft, add_open, band, face, fringe, lock, oval, patch, shell, skull, smile, wrap  # noqa: E402
+from Pedestres import HEAD_Y, TORSO, Loft, add_open, band, bun, face, fringe, lock, oval, patch, shell, skull, smile, wrap  # noqa: E402
 from Policiais import fist, look, near  # noqa: E402
 
 CLERK_TRIS = 1500
@@ -55,20 +55,20 @@ class Atendente(Softer):
 # o rosto
 # ---------------------------------------------------------------------------
 
-def eyes(m, x, y, w, h, lift, pupil, n=12):
-    """Os dois olhos saltados. pupil = (quanto olha para dentro, para baixo, meia largura, meia altura). Devolve a superfície de cada um."""
+def eyes(m, x, y, w, h, lift, pupil, n=12, sides=(-1, 1)):
+    """Os dois olhos saltados. pupil = (quanto olha para dentro, para baixo, meia largura, meia altura). Devolve a superfície de cada um. sides = só um deles."""
     out = {}
-    for s in (-1, 1):
+    for s in sides:
         out[s] = dome(s * x, y, w, h, lift)
         look(m, out[s], (s * x, y, w, h), (s * (x - pupil[0]), y - pupil[1], pupil[2], pupil[3]), lift, n)
     return out
 
 
-def shut(m, skin, on, x, y, w, h, line, thick=0.036, extra=()):
+def shut(m, skin, on, x, y, w, h, line, thick=0.036, extra=(), sides=(-1, 1)):
     """Os dois olhos fechados, por cima dos abertos: a pálpebra (HeadPisca) e o risco dela (HeadPiscaRisco). line = [(u, v)] do lado de dentro para o de fora, em
     partes do olho: um arco para cima (contente), para baixo (dormindo) ou um bico (apertado). A cor é um tiquinho diferente da pele: vira uma peça solta.
     extra = outros riscos para a mesma pálpebra: [(rótulo, cor, line)]."""
-    for s in (-1, 1):
+    for s in sides:
         patch(m, "HeadPisca", near(skin), oval(s * x, y, w * 1.13, h * 1.15, 9), 0.08, where=on[s], rings=2, edge=0.03, middle=tuple(on[s](s * x, y, -0.3)))
         for label, color, path in ((("HeadPiscaRisco", lp.rgb(34, 28, 38), line),) + tuple(extra)):
             m.sweep(label, color, [on[s](s * (x + w * u), y + h * v, 0.1) for u, v in path], thick, segments=3)
@@ -418,7 +418,79 @@ def brinquedos():
     return who.settle(m)
 
 
-PEOPLE = {"AtdPadaria": padaria, "AtdSorveteria": sorveteria, "AtdBrinquedos": brinquedos}
+# ---------------------------------------------------------------------------
+# Cabelo
+# ---------------------------------------------------------------------------
+
+def arcade():
+    m, who = Atendente("AtdArcade"), Balcao("Arcade")
+    skin, root, hood = (240, 178, 136), lp.rgb(92, 54, 44), (255, 120, 46)
+    blond, gum, white = lp.rgb(255, 230, 150), (255, 124, 190), lp.rgb(255, 250, 244)
+    # o cabelo: a raiz escura e as mechas descoloridas que saem do redemoinho, no alto; a franja tapa o olho esquerdo e a ponta de cada uma vira para fora
+    shell(m, "HeadRaiz", root, (44, 88, 106, 116, 122), (0.05, 0.08, 0.09, 0.09, 0.08), segments=10, rows=3)
+
+    def strand(points, radii, segments=5):
+        lock(m, "HeadCabelo", blond, [Vector((x, HEAD_Y + y, z)) for x, y, z in points], radii, segments)
+    strand(((0.12, 0.88, -0.1), (-0.06, 0.8, -0.56), (-0.27, 0.4, -0.84), (-0.36, -0.06, -0.84), (-0.22, -0.4, -0.86)), (0.15, 0.25, 0.27, 0.2, 0.03), 6)
+    strand(((0.06, 0.9, 0.0), (-0.42, 0.78, -0.36), (-0.68, 0.36, -0.5), (-0.74, -0.14, -0.42), (-0.92, -0.42, -0.42)), (0.15, 0.25, 0.26, 0.19, 0.03))
+    strand(((0.18, 0.88, -0.12), (0.18, 0.78, -0.56), (0.08, 0.5, -0.8), (-0.02, 0.24, -0.88)), (0.12, 0.2, 0.16, 0.03))
+    strand(((0.24, 0.88, -0.06), (0.52, 0.72, -0.4), (0.74, 0.34, -0.42), (0.8, 0.0, -0.26), (0.98, -0.2, -0.26)), (0.13, 0.22, 0.2, 0.15, 0.03))
+    strand(((0.24, 0.9, 0.06), (0.68, 0.66, 0.04), (0.84, 0.16, 0.12), (0.8, -0.3, 0.2), (1.02, -0.54, 0.2)), (0.14, 0.26, 0.26, 0.19, 0.03))
+    strand(((0.0, 0.9, 0.08), (-0.6, 0.66, 0.14), (-0.86, 0.12, 0.12), (-0.8, -0.34, 0.2), (-1.0, -0.6, 0.2)), (0.14, 0.27, 0.27, 0.19, 0.03))
+    for x in (-0.36, 0.36):
+        strand(((0.12, 0.88, 0.16), (x * 0.9, 0.7, 0.54), (x, 0.12, 0.72), (x, -0.36, 0.6), (x * 1.5, -0.68, 0.74)), (0.14, 0.34, 0.37, 0.26, 0.03))
+    for top in (((0.12, 0.84, 0.0), (0.2, 1.1, 0.02), (0.42, 1.3, 0.04)), ((0.06, 0.84, 0.06), (-0.04, 1.06, 0.1), (-0.2, 1.18, 0.12))):  # o topete que não abaixa
+        strand(top, (0.15, 0.12, 0.02), 4)
+    # a cara: um olho só, enorme, a pálpebra de tédio, a boca torta de quem masca
+    eye = (0.27, 0.04, 0.245, 0.31)
+    on = eyes(m, *eye, 0.22, (0.05, 0.05, 0.125, 0.165), sides=(1,))
+    shut(m, skin, on, *eye, ((-0.82, -0.1), (-0.4, -0.3), (0.0, -0.36), (0.4, -0.3), (0.82, -0.1)), 0.036, sides=(1,))
+    lid = [(eye[0] + eye[2] * 1.13 * math.cos(a), eye[1] + eye[3] * 1.13 * math.sin(a)) for a in (math.radians(8 + 164 * k / 8) for k in range(9))]
+    patch(m, "HeadTedio", near(skin, 4), lid, 0.07, where=on[1], rings=2, edge=0.05, middle=tuple(on[1](eye[0], eye[1], -0.3)))
+    lock(m, "HeadRaiz", root, [face(0.05, 0.47, 0.1), face(0.26, 0.53, 0.13), face(0.47, 0.46, 0.09)], [0.05, 0.08, 0.04], 4)
+    nose = face(0, -0.15)
+    m.sphere("HeadNariz", lp.rgb(238, 134, 108), 0.13, (0, nose.y, nose.z - 0.03), scale=(1.1, 0.85, 0.9), segments=6, rings=3)
+    patch(m, "HeadNariz", lp.rgb(238, 134, 108), oval(0.48, -0.32, 0.13, 0.08, 7), 0.03, rings=1, edge=-0.005)
+    patch(m, "HeadBoca", MOUTH, smile(0.03, -0.45, 0.13, 0.03, 0.07, 5), 0.045, rings=1, edge=0.014)
+    # a bola de chiclete, que cresce a partir da boca, e o que sobra dela na cara
+    mouth = face(0.03, -0.44)
+    ball = mouth + Vector((0, -0.14, -0.52))
+    m.sphere("HeadChiclete", lp.rgb(*gum), 0.58, tuple(ball), segments=10, rings=7)
+    anchor(m, "HeadChiclete", lp.rgb(*gum), mouth, ball + Vector((0, -0.58, -0.58)))
+    splat = [(0.0, 0.02), (0.13, -0.2), (0.3, -0.3), (0.52, -0.16), (0.52, -0.36), (0.68, -0.46), (0.47, -0.54), (0.44, -0.74), (0.24, -0.62), (0.1, -0.84),
+             (-0.06, -0.64), (-0.24, -0.78), (-0.33, -0.56), (-0.56, -0.56), (-0.42, -0.36), (-0.5, -0.12), (-0.28, -0.2), (-0.14, -0.02)]
+    patch(m, "HeadGrude", near(gum, 1), list(reversed(splat)), 0.13, rings=2, edge=0.05)
+    m.sphere("HeadGrude", near(gum, 1), 0.17, (0, nose.y - 0.01, nose.z - 0.05), scale=(1.1, 0.95, 0.95), segments=6, rings=4)
+    # o capuz caído nas costas, os dois cordões e o fone no pescoço
+    t = who.tall
+    path = ((0.5, 3.2, -0.5), (0.76, 3.27, -0.08), (0.62, 3.36, 0.42), (0.0, 3.4, 0.66))
+    path = [Vector((x, y * t, z)) for x, y, z in path + tuple((-x, y, z) for x, y, z in reversed(path[:-1]))]
+    m.tube("TorsoCapuz", near(hood), path, [0.12, 0.2, 0.26, 0.32, 0.26, 0.2, 0.12], segments=5, cap_rings=1)
+    body = who.loft(TORSO)
+    for s in (-1, 1):
+        m.sweep("TorsoCordao", white, [body.face(s * 0.22, 3.26 * t, 0.1), body.face(s * 0.25, 3.0 * t, 0.05), body.face(s * 0.25, 2.8 * t, 0.06)], 0.05, segments=3)
+        bun(m, "TorsoCordao", white, 0.3, 0.37, (s * 0.82, 3.24 * t, -0.42), (0, s * 28, 0), segments=7)
+        bun(m, "TorsoFone", lp.rgb(40, 206, 214), 0.2, 0.25, (s * 0.96, 3.24 * t, -0.5), (0, s * 28, 0), segments=6)
+    arch = ((0.86, 3.3, -0.3), (0.98, 3.42, 0.14), (0.66, 3.54, 0.66), (0.0, 3.58, 0.9))
+    m.sweep("TorsoCordao", white, [Vector((x, y * t, z)) for x, y, z in arch + tuple((-x, y, z) for x, y, z in reversed(arch[:-1]))], 0.08, segments=3)
+    # o videogame, deitado entre as duas mãos (a esquerda pega na outra ponta): a tela, para ele, e a estrela das costas
+    pad = held(who, 1)
+    m.add("HandRJogo", lp.rgb(122, 84, 236), lp.shape_slab, pad @ lp.place((PAD, 0, 0.02)), outline=oval(0, 0, 0.88, 0.46, 12, square=3.0), depth=0.26, plane="XZ", bevel=0.08, segments=1)
+    m.add("HandRTela", lp.rgb(168, 255, 226), lp.shape_prism, pad @ lp.place((PAD, 0.13, 0.02)), outline=[(-0.42, -0.31), (0.42, -0.31), (0.42, 0.31), (-0.42, 0.31)], depth=0.06, plane="XZ")
+    star = [((0.3 if k % 2 == 0 else 0.14) * math.sin(math.pi * k / 5), (0.3 if k % 2 == 0 else 0.14) * math.cos(math.pi * k / 5)) for k in range(10)]
+    m.add("HandRBotao", lp.rgb(255, 214, 66), lp.shape_prism, pad @ lp.place((PAD, -0.13, 0.02), (0, 180, 0)), outline=star, depth=0.08, plane="XZ")  # a estrela das costas, o que o freguês vê
+    fist(m, who, lp.rgb(*skin), 1, 1.66, 2)
+    fist(m, who, lp.rgb(*skin), -1, 1.66, 2)
+    # o chiclete que passou da cara para a mão
+    palm = who.at(-0.99, 1.5, 0)
+    m.tube("HandLGrude", near(gum, 1), [palm + Vector(p) for p in ((0.0, 0.16, -0.24), (0.0, -0.1, -0.2), (-0.02, -0.34, -0.06), (-0.04, -0.66, 0.02))], [0.14, 0.2, 0.13, 0.08], segments=5, cap_rings=1)
+    return who.settle(m)
+
+
+PAD = -0.72  # o meio do videogame, a partir da mão direita (studs); a mão esquerda fica a duas vezes isso
+
+
+PEOPLE = {"AtdPadaria": padaria, "AtdSorveteria": sorveteria, "AtdBrinquedos": brinquedos, "AtdArcade": arcade}
 
 
 def build(only=None):

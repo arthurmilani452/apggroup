@@ -96264,6 +96264,178 @@
   "script": "SegurancasLoja.py"
  },
  {
+  "name": "AtdArcade",
+  "triangles": 1490,
+  "limit": 1500,
+  "parts": [
+   "HandLDedos_F0B288",
+   "HandLGrude_FE7DBF",
+   "HandRBotao_FFD642",
+   "HandRDedos_F0B288",
+   "HandRJogo_7A54EC",
+   "HandRTela_A8FFE2",
+   "HeadBoca_681C2C",
+   "HeadCabelo_FFE696",
+   "HeadChiclete_FF7CBE",
+   "HeadGrude_FE7DBF",
+   "HeadNariz_EE866C",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_F2B48A",
+   "HeadPupila_16121A",
+   "HeadRaiz_5C362C",
+   "HeadTedio_F4B68C",
+   "Pivot",
+   "TorsoCapuz_FD7A30",
+   "TorsoCordao_FFFAF4",
+   "TorsoFone_28CED6"
+  ],
+  "part_centers": {
+   "HandLDedos_F0B288": [
+    -0.985,
+    1.578,
+    0.0
+   ],
+   "HandLGrude_FE7DBF": [
+    -1.007,
+    1.326,
+    -0.13
+   ],
+   "HandRBotao_FFD642": [
+    0.335,
+    1.653,
+    0.118
+   ],
+   "HandRDedos_F0B288": [
+    0.985,
+    1.578,
+    0.0
+   ],
+   "HandRJogo_7A54EC": [
+    0.335,
+    1.676,
+    0.0
+   ],
+   "HandRTela_A8FFE2": [
+    0.335,
+    1.676,
+    -0.118
+   ],
+   "HeadBoca_681C2C": [
+    0.03,
+    3.732,
+    -0.585
+   ],
+   "HeadCabelo_FFE696": [
+    -0.028,
+    4.505,
+    0.009
+   ],
+   "HeadChiclete_FF7CBE": [
+    0.03,
+    3.766,
+    -0.573
+   ],
+   "HeadGrude_FE7DBF": [
+    0.06,
+    3.79,
+    -0.462
+   ],
+   "HeadNariz_EE866C": [
+    0.251,
+    3.981,
+    -0.544
+   ],
+   "HeadOlho_FCFAF4": [
+    0.27,
+    4.24,
+    -0.734
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.27,
+    4.162,
+    -0.877
+   ],
+   "HeadPisca_F2B48A": [
+    0.278,
+    4.24,
+    -0.738
+   ],
+   "HeadPupila_16121A": [
+    0.22,
+    4.19,
+    -0.86
+   ],
+   "HeadRaiz_5C362C": [
+    0.0,
+    4.399,
+    -0.009
+   ],
+   "HeadTedio_F4B68C": [
+    0.27,
+    4.44,
+    -0.719
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoCapuz_FD7A30": [
+    0.003,
+    3.376,
+    0.172
+   ],
+   "TorsoCordao_FFFAF4": [
+    -0.0,
+    3.22,
+    0.088
+   ],
+   "TorsoFone_28CED6": [
+    0.0,
+    3.24,
+    -0.455
+   ]
+  },
+  "min": [
+   -1.199,
+   -0.05,
+   -1.666
+  ],
+  "max": [
+   1.199,
+   5.515,
+   1.088
+  ],
+  "center": [
+   0.0,
+   2.732,
+   -0.289
+  ],
+  "size": [
+   2.399,
+   5.565,
+   2.753
+  ],
+  "longest": 5.565,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1490,
+  "script": "AtendentesBalcao.py"
+ },
+ {
   "name": "AtdBrinquedos",
   "triangles": 1486,
   "limit": 1500,
