@@ -64,14 +64,14 @@ def eyes(m, x, y, w, h, lift, pupil, n=12, sides=(-1, 1)):
     return out
 
 
-def shut(m, skin, on, x, y, w, h, line, thick=0.036, extra=(), sides=(-1, 1)):
+def shut(m, skin, on, x, y, w, h, line, thick=0.036, extra=(), sides=(-1, 1), lift=0.08):
     """Os dois olhos fechados, por cima dos abertos: a pálpebra (HeadPisca) e o risco dela (HeadPiscaRisco). line = [(u, v)] do lado de dentro para o de fora, em
     partes do olho: um arco para cima (contente), para baixo (dormindo) ou um bico (apertado). A cor é um tiquinho diferente da pele: vira uma peça solta.
-    extra = outros riscos para a mesma pálpebra: [(rótulo, cor, line)]."""
+    extra = outros riscos para a mesma pálpebra: [(rótulo, cor, line)]. lift = quanto ela sobe por cima do olho (um olho grande pede mais)."""
     for s in sides:
-        patch(m, "HeadPisca", near(skin), oval(s * x, y, w * 1.13, h * 1.15, 9), 0.08, where=on[s], rings=2, edge=0.03, middle=tuple(on[s](s * x, y, -0.3)))
+        patch(m, "HeadPisca", near(skin), oval(s * x, y, w * 1.13, h * 1.15, 9), lift, where=on[s], rings=2, edge=0.03, middle=tuple(on[s](s * x, y, -0.3)))
         for label, color, path in ((("HeadPiscaRisco", lp.rgb(34, 28, 38), line),) + tuple(extra)):
-            m.sweep(label, color, [on[s](s * (x + w * u), y + h * v, 0.1) for u, v in path], thick, segments=3)
+            m.sweep(label, color, [on[s](s * (x + w * u), y + h * v, lift + 0.02) for u, v in path], thick, segments=3)
 
 
 HAPPY = ((-0.82, -0.22), (-0.45, 0.24), (0.0, 0.42), (0.45, 0.24), (0.82, -0.22))
@@ -444,7 +444,7 @@ def arcade():
     # a cara: um olho só, enorme, a pálpebra de tédio, a boca torta de quem masca
     eye = (0.27, 0.04, 0.245, 0.31)
     on = eyes(m, *eye, 0.22, (0.05, 0.05, 0.125, 0.165), sides=(1,))
-    shut(m, skin, on, *eye, ((-0.82, -0.1), (-0.4, -0.3), (0.0, -0.36), (0.4, -0.3), (0.82, -0.1)), 0.036, sides=(1,))
+    shut(m, skin, on, *eye, ((-0.82, -0.1), (-0.4, -0.3), (0.0, -0.36), (0.4, -0.3), (0.82, -0.1)), 0.036, sides=(1,), lift=0.11)
     lid = [(eye[0] + eye[2] * 1.13 * math.cos(a), eye[1] + eye[3] * 1.13 * math.sin(a)) for a in (math.radians(8 + 164 * k / 8) for k in range(9))]
     patch(m, "HeadTedio", near(skin, 4), lid, 0.07, where=on[1], rings=2, edge=0.05, middle=tuple(on[1](eye[0], eye[1], -0.3)))
     lock(m, "HeadRaiz", root, [face(0.05, 0.47, 0.1), face(0.26, 0.53, 0.13), face(0.47, 0.46, 0.09)], [0.05, 0.08, 0.04], 4)
@@ -506,8 +506,8 @@ def relojoaria():
         for x, y, z, r, rings in ((0.96, 0.12, 0.16, 0.36, 4), (0.9, -0.26, 0.22, 0.27, 3), (1.12, 0.38, 0.12, 0.25, 3)):
             curls(m, "HeadCabelo", cloud, (s * x, HEAD_Y + y, z), r, segments=6, rings=rings)
         m.sphere("HeadOrelha", near(skin, 4), 0.22, (s * 0.76, HEAD_Y - 0.06, -0.12), (0, s * -28, 0), (0.5, 1.15, 0.85), segments=6, rings=3)
-    lock(m, "HeadCabelo", cloud, [face(0.1, 0.36, 0.1), face(0.28, 0.45, 0.17), face(0.5, 0.33, 0.12)], [0.05, 0.09, 0.03], 5)
-    lock(m, "HeadCabelo", cloud, [face(-0.06, 0.5, 0.12), face(-0.3, 0.58, 0.2), face(-0.56, 0.42, 0.14)], [0.05, 0.1, 0.03], 5)
+    lock(m, "HeadCabelo", cloud, [face(0.1, 0.36, 0.03), face(0.28, 0.45, 0.09), face(0.5, 0.33, 0.03)], [0.05, 0.09, 0.03], 5)
+    lock(m, "HeadCabelo", cloud, [face(-0.06, 0.5, 0.03), face(-0.3, 0.58, 0.1), face(-0.56, 0.42, 0.03)], [0.05, 0.1, 0.03], 5)
     patch(m, "HeadBrilho", cream, oval(0.0, 0.0, 0.17, 0.09, 8, -20), 0.03, where=lambda x, y, g=0.0: skull(24 + 110 * x, 36 - 90 * y, g), rings=1, edge=0.006, middle=(0, HEAD_Y, 0))
     # o olho direito, miúdo, e a lupa no esquerdo: o olho ENORME é o vidro dela
     lens = face(-0.29, 0.07, 0.4)

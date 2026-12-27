@@ -187,10 +187,10 @@ local function scare(from: (b: Body) -> (), low: (b: Body, u: number) -> (), jum
 		planted(b, jump.X, jump.Out, 0)
 		if air > 0 then -- no ar, os pés vão com o corpo
 			for side, k in { Right = 1, Left = -1 } do
-				foot(b, side, (jump.X + 0.12 * air) * k, jump.High * air * b.tall + 0.054 * down, -b.toe, -24 * air - 30 * down, jump.Out + 10 * down)
+				foot(b, side, (jump.X + 0.12 * air) * k, jump.High * air * b.tall, -b.toe, -24 * air, jump.Out + 10 * down)
 			end
 		else
-			planted(b, jump.X, jump.Out + 10 * down, 30 * down)
+			planted(b, jump.X, jump.Out + 10 * down)
 		end
 	end
 end
@@ -204,7 +204,7 @@ local function crouch(b: Body, c: any, up: number, look: number, shake: number, 
 	b.pose.Root = { at(1) + slow, 0, 1.4 * shake, 0.02 * shake, at(2), at(3) }
 	b.pose.Waist = { at(4), 0, -1.2 * shake }
 	b.pose.Neck = { at(5) + 2 * slow, 3 * shake + c.Look * look, 0 }
-	planted(b, c.X, c.Out + 10, 30 - 6 * up)
+	planted(b, c.X, c.Out + 10)
 	c.Hands(b, up, shake)
 end
 
@@ -235,7 +235,7 @@ local function rise(c: any, home: (b: Body) -> (), fix: (b: Body) -> ()): Fn
 		b.pose.Waist[1] += 8 * k
 		b.pose.Neck[1] += 4 * k
 		b.pose.Neck[3] = (b.pose.Neck[3] or 0) + 7 * wave(3 * (t - 0.34)) * k
-		planted(b, c.X, c.Out + 10 * (1 - up), 30 * (1 - up))
+		planted(b, c.X, c.Out + 10 * (1 - up))
 		over(b, k, fix)
 	end
 end
@@ -263,7 +263,7 @@ do
 		wiped(b)
 	end
 	local HIDE = { -- a barriga não deixa dobrar: ele senta e puxa a boina para baixo
-		X = X, Out = OUT, Low = { -20, -1.3, 1.12, -28, -20 }, High = { -8, -0.78, 0.5, -16, 12 }, Look = 34,
+		X = X, Out = OUT, Low = { -20, -1.3, 1.4, -28, -20 }, High = { -8, -0.78, 0.5, -16, 12 }, Look = 34,
 		Hands = function(b: Body, _: number, shake: number)
 			head(b, "Right", 1.0, 5.85 + 0.03 * shake, -0.45, { 1, 0.1, -0.2 })
 			head(b, "Left", 1.0, 5.85 - 0.03 * shake, -0.45, { 1, 0.1, -0.2 })
@@ -381,7 +381,7 @@ do
 		end
 	end
 	local HIDE = {
-		X = X, Out = OUT, Low = { -20, -1.3, 1.0, -34, -14 }, High = { -6, -0.62, 0.3, -8, 10 }, Look = 30,
+		X = X, Out = OUT, Low = { -20, -1.3, 1.4, -34, 2 }, High = { -6, -0.62, 0.3, -8, 10 }, Look = 30,
 		Hands = function(b: Body, _: number, shake: number)
 			antennas(b, 5.5, -0.6, 38, shake)
 		end,
@@ -479,7 +479,7 @@ do
 		doll(b, table.unpack(PET))
 	end
 	local HIDE = {
-		X = X, Out = OUT, Low = { -20, -1.3, 1.0, -34, -14 }, High = { -14, -1.12, 0.72, -26, -26 }, Look = 0,
+		X = X, Out = OUT, Low = { -20, -1.3, 1.4, -34, -14 }, High = { -14, -1.12, 0.72, -26, -26 }, Look = 0,
 		Hands = function(b: Body, _: number, shake: number)
 			head(b, "Right", 0.62, 6.75 + 0.04 * shake, -0.55, { 1, 0.1, -0.2 })
 			doll(b, 1.3 + 0.03 * shake, 2.0, -0.95, -10, 62 + 5 * shake, 0)
@@ -593,9 +593,9 @@ do
 			local look = track(t, { { 0.1, 1.2 }, { 0.44, 0 }, { 0.62, 0 }, { 0.8, -1 }, { 1.06, -1 }, { 1.3, 1 }, { 1.52, 1 }, { 1.66, 0.1 }, { 1.9, 1.2 } })
 			crouch(b, HIDE, up, 0, 0, 0)
 			-- o corpo se deita para o lado da caixa registradora e o braço do fantoche vem para o meio
-			b.pose.Root[2], b.pose.Root[3], b.pose.Root[4] = -26 * up, -6 * up, 0.42 * up
-			b.pose.Waist[2], b.pose.Waist[3] = -20 * up, -20 * up
-			planted(b, X, OUT + 10, 30 - 6 * up)
+			b.pose.Root[2], b.pose.Root[3], b.pose.Root[4] = -6 * up, -4 * up, 0.34 * up
+			b.pose.Waist[2], b.pose.Waist[3] = -40 * up, -24 * up
+			planted(b, X, OUT + 10)
 			HIDE.Hands(b, up, 0)
 			doll(b, 1.3 - 1.36 * up, 2.0 + 2.05 * up, -0.95 - 0.25 * up, -10 + 10 * up, 62 * (1 - up) + 46 * look * up, 7 * look * up)
 		end,
@@ -629,7 +629,7 @@ do
 		play(b, 0, 3.86, -1.4, 58, -7)
 	end
 	local HIDE = {
-		X = X, Out = OUT, Low = { -20, -1.3, 1.0, -34, -14 }, High = { -12, -0.92, 0.55, -14, 24 }, Look = 30,
+		X = X, Out = OUT, Low = { -20, -1.3, 1.4, -34, 2 }, High = { -12, -0.92, 0.55, -14, 24 }, Look = 30,
 		Hands = function(b: Body, _: number, shake: number)
 			local x, y, z = spot(b, "Right", { 1.2, 5.4 + 0.04 * shake, -0.5 }, true)
 			grab(b, "Right", x, y, z, { 0, 0, -84 }, { 1, 0.1, 0.1 })
@@ -705,6 +705,7 @@ do
 	local X, OUT = 0.5, 14
 	local EAR = { 1.42, 5.0, -0.42 } -- a mão com o relógio no ouvido (vai com a cabeça)
 	local REST = { 1.18, 3.7, -1.12, 0, -10, 10 }
+	local POLE = { 0.3, -1, 0.2 } -- para onde aponta o cotovelo de quem segura o relógio
 
 	-- o tronco curvado de velhinho: a cintura para a frente e a cara levantada
 	local function bent(b: Body, s: number, more: number, face: V)
@@ -717,11 +718,11 @@ do
 	end
 	local function home(b: Body)
 		bent(b, 0.6, 0, { 0, 0, 0 })
-		grab(b, "Right", REST[1], REST[2], REST[3], { REST[4], REST[5], REST[6] })
+		grab(b, "Right", REST[1], REST[2], REST[3], { REST[4], REST[5], REST[6] }, POLE)
 		belly(b)
 	end
 	local HIDE = {
-		X = X, Out = OUT, Low = { -20, -1.3, 1.0, -34, -14 }, High = { -10, -1.0, 0.55, -14, 22 }, Look = 30,
+		X = X, Out = OUT, Low = { -20, -1.3, 1.4, -34, -14 }, High = { -10, -1.0, 0.55, -14, 22 }, Look = 30,
 		Hands = function(b: Body, _: number, shake: number)
 			local x, y, z = spot(b, "Right", { 1.12, 5.1 + 0.04 * shake, -0.55 }, true)
 			grab(b, "Right", x, y, z, { 0, 0, 40 }, { 1, 0.1, 0.1 })
@@ -761,14 +762,14 @@ do
 				{ 0, table.unpack(REST) }, { 1.34, table.unpack(REST) }, { 1.44, 1.16, 4.0, -1.3, -6, -10, 4 }, { 2.1, 1.16, 4.0, -1.3, -6, -10, 4 }, { 2.3, table.unpack(REST) }, { 3.1, table.unpack(REST) },
 				{ 3.5, 1.12, 3.75, -1.22, -4, -14, 6 }, { 4.02, 1.24, 3.3, -1.05, 4, -10, 26 }, { 4.16, 1.2, 3.5, -1.1, 0, -10, 14 }, { 5.0, 1.42, 2.85, -0.7, 10, -10, 52 }, { 5.32, 1.42, 2.82, -0.7, 10, -10, 52 },
 				{ 5.46, 1.72, 4.9, -0.7, 10, 0, 30 }, { 6.1, 1.66, 4.7, -0.75, 8, 0, 22 }, { 6.6, 1.24, 3.75, -1.1, 0, -10, 12 }, { 8, table.unpack(REST) },
-			})
+			}, POLE)
 			over(b, ear, function(o: Body)
 				local x, y, z = spot(o, "Right", EAR, true)
 				grab(o, "Right", x, y, z, { 0, -62, -14 }, { 1, -0.4, 0.2 })
 			end)
 			if shake > 0 then
 				over(b, shake, function(o: Body)
-					grab(o, "Right", 1.12 + 0.05 * r, 4.1 + 0.34 * r, -1.28, { -14 * r, -10, 6 + 16 * r })
+					grab(o, "Right", 1.12 + 0.05 * r, 4.1 + 0.34 * r, -1.28, { -14 * r, -10, 6 + 16 * r }, POLE)
 				end)
 			end
 			-- a mão esquerda: no colete, pende no sono, voa no susto, tapa o bolso e acerta a lupa
@@ -792,7 +793,7 @@ do
 			local k = during(t, 0.03, 1.46, 0.3)
 			local bob = wave(1.7 * (t - 0.5)) * during(t, 0.5, 1.2, 0.16)
 			bent(b, 0.6 - 0.6 * k, -7 * k, { 9 * k + 5 * bob, 6 * k, -9 * k })
-			grab(b, "Right", REST[1], REST[2], REST[3], { REST[4], REST[5], REST[6] })
+			grab(b, "Right", REST[1], REST[2], REST[3], { REST[4], REST[5], REST[6] }, POLE)
 			belly(b)
 			over(b, during(t, 0.1, 1.36, 0.24), function(o: Body)
 				head(o, "Left", 1.0, 5.12, -1.4, { 1, -0.4, 0.1 })
