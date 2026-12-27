@@ -1,6 +1,6 @@
 --[[
-	Os presentes por tempo de jogo na tela (StarterPlayerScripts/Gifts, GiftPanel e Hud de verdade, em tools/preview/telas): o botão da lateral, o armário
-	do correio, o PEGAR que vai ao servidor uma vez só, os avisos e a porta da galeria. O desenho em si é conferido por foto.
+	Os presentes por tempo de jogo na tela (StarterPlayerScripts/Gifts, GiftPanel e Hud de verdade, em tools/preview/telas): o que o ladrilho PRESENTES do MENU
+	conta, o armário do correio, o PEGAR que vai ao servidor uma vez só, os avisos e a porta da galeria. O desenho em si é conferido por foto.
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -47,8 +47,11 @@ return function(t)
 			order += 1
 			return order
 		end, Gallery = function() w.gallery += 1 end })
-		w.button = w.find("Gifts", gui)
+		t.check(w.find("Gifts", gui) == nil, "nada solto na tela: eles moram no MENU")
 		return w
+	end
+	local function ready(w: any): number -- a bolinha do ladrilho PRESENTES
+		return w.Hud.Waiting().Gifts or 0
 	end
 	local function snap(w: any, played: number, got: number, count: number?, cookies: number?): any
 		return { Wallet = 100, Parts = 0, Gifts = { Since = w.now - played, Got = got, Turn = w.now + 9e4, Income = 100, Count = count or 0 }, Looks = { Cookies = cookies or 0, Own = {}, On = "" } }
@@ -62,19 +65,19 @@ return function(t)
 		t.eq(#w.warns, 0, label .. ": " .. tostring(w.warns[1]))
 	end
 
-	---------------------------------------------------------------- no tutorial não há botão; depois ele aparece, conta o tempo e o aviso vem uma vez
+	---------------------------------------------------------------- no tutorial não há presente; depois ele aparece, conta o tempo e o aviso vem uma vez
 	local w = new()
 	w.Gifts.SetSnapshot({ Wallet = 0 })
 	w.run(1)
-	t.check(w.button ~= nil and not w.button.Visible, "no tutorial, sem botão")
+	t.check(w.Hud.GiftView() == nil and ready(w) == 0, "no tutorial, nada")
 	w.Gifts.Open()
 	t.check(w.find("GiftPanel") == nil, "nem tela")
 	w.busy = true
 	w.Gifts.SetSnapshot(snap(w, 60, 0))
 	w.run(1)
-	t.check(w.button.Visible, "acabou o tutorial: o botão")
-	t.check(string.match(w.button:FindFirstChildOfClass("TextLabel").Text, "^[01]:[05]%d$") ~= nil, "falta um minuto: " .. w.button:FindFirstChildOfClass("TextLabel").Text)
-	t.eq(w.button.Badge.Visible, false, "nada pronto ainda")
+	t.check(w.Hud.GiftView() ~= nil and w.Hud.OnGifts ~= nil, "acabou o tutorial: o ladrilho conta")
+	t.check(string.match(w.Hud.GiftView().Text, "^[01]:[05]%d$") ~= nil, "falta um minuto: " .. w.Hud.GiftView().Text)
+	t.eq(ready(w), 0, "nada pronto ainda")
 	t.eq(#w.notices, 0, "com outro cartão na tela, o aviso espera")
 	w.busy = false
 	w.run(0.6)
@@ -85,19 +88,14 @@ return function(t)
 	t.eq(#w.notices, 1, "uma vez só")
 	w.sounds = {}
 	w.run(62)
-	t.eq(w.button.Badge.Visible, true, "ficou pronto")
-	t.eq(said(w, "Text", w.button.Badge), "1")
+	t.eq(ready(w), 1, "ficou pronto")
 	t.check(table.find(w.sounds, "GiftPru") ~= nil, "e o pombo chama")
-	w.Hud.Lead(true)
-	t.eq(w.button.Visible, false, "na cena, some com os outros")
-	w.Hud.Lead(false)
-	t.eq(w.button.Visible, true, "e volta")
-	clean(w, "botão")
+	clean(w, "ladrilho")
 
 	---------------------------------------------------------------- o armário: cada nicho no seu jeito, e o PEGAR
-	w.press(w.button)
+	w.Hud.OnGifts()
 	w.run(0.2)
-	t.check(w.find("GiftPanel") ~= nil, "o botão abre o armário")
+	t.check(w.find("GiftPanel") ~= nil, "o ladrilho abre o armário")
 	for n in LIST do
 		local cell = w.find("Gift" .. n)
 		t.eq(cell.Go.Visible, n == 1, n .. ": PEGAR só no que está pronto")
@@ -124,7 +122,7 @@ return function(t)
 	w.run(2)
 	t.eq(w.find("Gift1").Stamp.Visible, true, "e leva o carimbo")
 	t.eq(w.find("Gift1").Go.Visible, false)
-	t.eq(w.button.Badge.Visible, false, "o botão volta a contar")
+	t.eq(ready(w), 0, "o ladrilho volta a contar o tempo")
 	w.press(w.find("Gift1"))
 	w.run(0.3)
 	t.eq(#w.calls, 1, "o que já foi não pede de novo")
@@ -132,7 +130,7 @@ return function(t)
 	-- dois esperando: o primeiro abre ali mesmo; no último o armário sai da frente e o pombo entrega
 	w.Gifts.SetSnapshot(snap(w, 500, 1, 1, 2))
 	w.run(0.5)
-	t.eq(said(w, "Text", w.button.Badge), "2", "dois esperando")
+	t.eq(ready(w), 2, "dois esperando")
 	w.scene = true
 	w.answer = function() return true, { k = 2, items = What(2, 100) } end
 	w.press(w.find("Gift2"))
@@ -164,7 +162,7 @@ return function(t)
 	t.check(#w.notices == 2 and #w.notices[2].Items == 2 and w.notices[2].Items[1].Icon == "biscoito_ouro", "o pombo guardou o de ontem")
 	clean(w, "armário")
 
-	---------------------------------------------------------------- os doze pegos: a fita, e o botão sem conta
+	---------------------------------------------------------------- os doze pegos: a fita, e o ladrilho sem conta
 	w = new("en")
 	w.Gifts.SetSnapshot(snap(w, 4000, 2 ^ #LIST - 1, 40, 90))
 	w.run(1)
@@ -173,7 +171,7 @@ return function(t)
 	for n in LIST do
 		t.check(w.find("Gift" .. n).Stamp.Visible and not w.find("Gift" .. n).Go.Visible, n .. ": pego")
 	end
-	t.check(w.button.Visible and not w.button.Badge.Visible, "o botão continua, quieto")
+	t.check(w.Hud.GiftView() ~= nil and ready(w) == 0, "o ladrilho continua, quieto")
 	clean(w, "fim")
 
 	---------------------------------------------------------------- toca em quatro PEGAR depressa: nenhum toque se perde, e vão um de cada vez
@@ -238,7 +236,7 @@ return function(t)
 	w.answer = function() return true, { k = 1, items = What(1, 100) } end
 	w.press(w.find("Gift1"))
 	w.run(0.2)
-	t.check(w.button.Visible and w.find("GiftPanel") ~= nil and #w.toasts == 1 and w.confetti == 1, "sem a cena, estoura ali mesmo")
+	t.check(w.Hud.GiftView() ~= nil and w.find("GiftPanel") ~= nil and #w.toasts == 1 and w.confetti == 1, "sem a cena, estoura ali mesmo")
 	t.eq(#w.warns, 1, "e só avisa no registro")
 
 	---------------------------------------------------------------- com os movimentos: o estouro termina no carimbo, venha o State antes ou depois da resposta
@@ -254,7 +252,7 @@ return function(t)
 		w = new("pt", true)
 		w.Gifts.SetSnapshot(snap(w, 300, 0)) -- dois prontos
 		w.run(2)
-		local quiet = moving(w) -- o botão da lateral pulando
+		local quiet = moving(w) -- o que já se mexia antes de abrir
 		w.Gifts.Open()
 		w.run(0.5)
 		w.answer = function()
@@ -286,7 +284,7 @@ return function(t)
 		w.run(1)
 		w.Panel.Close()
 		w.run(1)
-		t.eq(moving(w), quiet, label .. ": fechado, só o botão da lateral")
+		t.eq(moving(w), quiet, label .. ": fechado, nada a mais")
 		clean(w, label)
 	end
 

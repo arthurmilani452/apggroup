@@ -318,7 +318,14 @@ local ok, err = xpcall(function()
 		W = w
 		return w
 	end
-	local function wake() require(W.M.NextSources).Start(W.Next) W.Next.Start({ Open = function(which) table.insert(W.opened, which) end }) W.Next.Update(W.state) end
+	local function wake(menu) -- menu: com o MENU aberto o tempo todo; é lá que mora o bilhete do próximo prêmio, e ele só anda na tela
+		require(W.M.NextSources).Start(W.Next) W.Next.Start({ Open = function(which) table.insert(W.opened, which) end }) W.Next.Update(W.state)
+		if menu and not W.menu then
+			W.menu = Instance.new("Frame")
+			W.menu.Visible, W.menu.Parent = false, W.gui
+			W.Next.Mount(W.menu, 300, 110)
+		end
+	end
 
 	---------------------------------------------------------------------
 	-- as ferramentas
@@ -438,8 +445,7 @@ local ok, err = xpcall(function()
 	r.noteWords = words(card())
 	room("bilhete pc")
 	photo("bilhete_pc")
-	local hidden = W.gui.Stats:FindFirstChild("NextPrize")
-	r.note[4] = hidden == nil or not hidden.Visible -- a linha do próximo prêmio não briga com ele
+	r.note[4] = W.Next.Now() == nil -- o bilhete do próximo prêmio mora dentro do MENU: aqui fora ele não briga com ninguém
 	r.note[5] = wait(8, function() return card() == nil end)
 	r.stay = os.clock() - born
 	r.note[6] = W.Tomorrow.Note() == false -- de novo, na mesma entrada: não
@@ -582,12 +588,12 @@ local ok, err = xpcall(function()
 		if card() then table.insert(list, card().Name) end
 		return list
 	end
-	local function line() local l = W.gui.Stats:FindFirstChild("NextPrize") return if l and l.Visible then l.Flap.Face.Text.Text else nil end
+	local function line() local t = W.menu and W.menu:FindFirstChild("Ticket") return if t and t.Text.Text ~= "" then t.Text.Text else nil end
 	enter("pc")
 	W.Phone.Wanted = function() return { Id = 77, Name = "Zeca", Took = 900, Plot = 2 } end
 	wake()
 	W.send(everything())
-	wake()
+	wake(true)
 	W.Missions.On("MissionLate", { items = { { kind = "Money", amount = 480 } } })
 	r.apart[10] = W.Tomorrow.Note() == false -- na volta, os prêmios primeiro
 	local began, saw, open, together, said, shut = os.clock(), {}, {}, {}, {}, 0
@@ -709,7 +715,7 @@ def check_screen(result):
     row(bool(get("nightShot")) and get("claimed") == ["Night", "Card"], f"a mala pronta vai numa linha do cartão da noite, e cada um pagou uma vez ({get('nightShot')}, {get('claimed')})")
     said = get("said") or []
     at = [next((i for i, x in enumerate(said) if w in x), 99) for w in ("CARIMBO", "MALA DO AMANHÃ", "NOEL", "VINGANÇA")]
-    row(at == sorted(at) and at[-1] < 99, f"entre eles, a linha do próximo prêmio leva ao resto, na mesma ordem ({said})")
+    row(at == sorted(at) and at[-1] < 99, f"entre eles, o bilhete do próximo prêmio, no MENU, leva ao resto, na mesma ordem ({said})")
     hello = {h[0]: h for h in get("hello") or []}
     row(len(hello) == 6 and all(h[1] == (k != "volta_comum_pc") for k, h in hello.items()), f"sem o cofre nem o carimbo, um cartão pequeno; num dia comum, nenhum ({list(hello.values())})")
     row(all(not h[3] for k, h in hello.items()), "e o aviso do Noel não repete o que o cartão já disse")

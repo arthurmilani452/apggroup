@@ -76,8 +76,8 @@ function OfferRules.Calm(t: { [string]: any }): boolean
 	return true
 end
 
--- do lado direito, no meio da altura (no tablet, em cima do ATACAR). No celular, embaixo dos botões e do cartão da rota, do lado esquerdo, porque a
--- direita é do ATACAR, da fuga e do pulo. Deitado, o canto de baixo à esquerda é do dedão que anda: o cartão encosta no boneco
+-- do lado direito, no meio da altura (no tablet, em cima do ATACAR). No celular, embaixo do cartão da rota, do lado esquerdo, porque a direita é do
+-- ATACAR, da fuga e do pulo. Deitado, o canto de baixo à esquerda é do dedão que anda: o cartão encosta no boneco
 function OfferRules.Spot(s: HudLayout.Screen, height: number): (number, number, number)
 	local L, k = Config.UI.Offer, s.Scale
 	if not s.Touch or math.min(s.W, s.H) > Config.UI.Escape.SmallScreen then
@@ -89,9 +89,8 @@ function OfferRules.Spot(s: HudLayout.Screen, height: number): (number, number, 
 	end
 	local at = HudLayout.Of(s)
 	local route = at.CenterTop + (Config.Route.Card.H + L.Close / 2 - 8) * k + 2 -- a folga do dedo no X não pega o cartão da rota
-	local top = if at.Stacked then route else math.max(route, at.Menu.Y + at.Menu.H + L.Gap) -- com os botões em pé, na lateral, ele cabe do lado
-	local x = if s.W > s.H then s.W / 2 - L.Body * k else (L.Margin + L.W) * k
-	return math.floor(x), math.ceil(top + height * k / 2), -60
+	local x = if s.W > s.H then HudLayout.Beside(s, L.W * k, L.Body) + L.W * k else (L.Margin + L.W) * k
+	return math.floor(x), math.ceil(route + height * k / 2), -60
 end
 
 function OfferRules.For(cfg: any, key: string): string

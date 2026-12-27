@@ -91,13 +91,13 @@ return function(t)
 	} do
 		local w, h, touch = q[1], q[2], q[3]
 		local k = math.clamp(math.min(w / 1280, h / 720), Config.UI.Scale.Min, Config.UI.Scale.Max)
-		local s = { W = w, H = h, Touch = touch, Scale = k, Inset = Config.UI.TopInset, Menu = 3, Small = 2, Dock = HudLayout.Slot(touch, k), DockW = HudLayout.DockWidth(6, touch, k) }
+		local s = { W = w, H = h, Touch = touch, Scale = k, Inset = Config.UI.TopInset, Dock = HudLayout.Slot(touch, k), DockW = HudLayout.DockWidth(6, touch, k) }
 		local at = HudLayout.Of(s)
-		local menu = box(at.Menu)
 		local taken: { [string]: { number } } = {
 			armas = box(at.Dock), dinheiro = box(at.Stats), rota = { w / 2 - Config.Route.Card.W * k / 2, at.CenterTop, w / 2 + Config.Route.Card.W * k / 2, at.CenterTop + Config.Route.Card.H * k },
-			grandes = if at.Stacked then { menu[1], menu[2], menu[1] + Config.UI.Hud.Col * k, menu[4] } else menu,
-			pequenos = if at.Stacked then { menu[1], menu[2], menu[3], menu[2] + s.Small * at.Step * k } else menu,
+			menu = { at.Menu.X, at.Menu.Y, at.Menu.X + at.Menu.W, at.Row.Y + at.Row.H }, -- com o nome embaixo
+			-- a LOJA, do lado dele, só dá o lugar dela no celular estreito (o Hud a esconde enquanto o cartão está ali)
+			loja = if touch and w < 750 then nil else { at.Store.X, at.Store.Y, at.Store.X + at.Store.W, at.Row.Y + at.Row.H },
 		}
 		if touch then
 			taken.atacar, taken.dedos = box(HudLayout.Attack(s)), box(HudLayout.Thumbs(s))
@@ -106,7 +106,7 @@ return function(t)
 			local x, y, out, less = Fit(s, size[1], size[2])
 			local cw, ch = size[1] * k * less, size[2] * k * less
 			local name = string.format("%s em %d x %d", what, w, h)
-			t.check(less > 0.69, "ainda dá para ler: " .. name .. " " .. less)
+			t.check(less > 0.84, "ainda dá para ler: " .. name .. " " .. less)
 			t.check(less == 1 or math.min(w, h) < 380, "só o celular pequeno encolhe: " .. name .. " " .. less)
 			t.check(x >= 0 and y >= 0 and x + cw <= w and y + ch <= h, "cabe inteiro: " .. name .. string.format(" (%d, %d a %d, %d)", x, y, x + cw, y + ch))
 			t.check(w < h or x + cw <= w / 2 - 20 * k or x >= w * 0.55, "o meio fica livre: " .. name)

@@ -960,13 +960,13 @@ local ok, err = xpcall(function()
 		Hud.Mount(hudGui)
 		Hud.Update(snapshot({ Wallet = 5 }))
 		task.wait(0.2)
-		local badge = hudGui.Left.Base:FindFirstChild("Badge", true)
-		r.badge = { badge and badge.Visible }
+		local function lit() return (Hud.Waiting().Base or 0) > 0 and hudGui.Left.Menu:FindFirstChild("Badge", true).Visible end -- conta no ladrilho da BASE e acende a bolinha do MENU
+		r.badge = { lit() }
 		Hud.News(true)
 		out.shots.pc_topo = { w = 1280, h = 720, lang = "pt", tree = round(dump(hudGui)) }
-		r.badge[2] = badge and badge.Visible
+		r.badge[2] = lit()
 		Hud.News(false)
-		r.badge[3] = badge and badge.Visible
+		r.badge[3] = lit()
 	end) }
 	r.left = #panels:GetChildren()
 end, function(e) return debug.traceback(tostring(e), 2) end)
@@ -991,7 +991,7 @@ def check_screen(result):
     row(len(note) == 3 and all(note.values()), f"a linha das malas no cartão da noite ({note})")
     row(get("tag") and "1:42:" in (get("tag2") or "") and get("tag3") is True, f"a etiqueta da Minha base ({get('tag')}, {get('tag2')})")
     row((get("phone") or [False])[0] is True, f"o mural abre com a etiqueta ({get('phone')})")
-    row((get("hud") or [False])[0] is True and get("badge") == [False, True, False], f"o ! na Base acende e apaga ({get('hud')}, {get('badge')})")
+    row((get("hud") or [False])[0] is True and get("badge") == [False, True, False], f"a novidade da Base acende a bolinha do MENU e apaga ({get('hud')}, {get('badge')})")
     row(get("left") == 0, f"nada sobra na tela ({get('left')})")
     sliced, tight = screens_check.skin_fit(result.get("shots") or {})
     row(sliced > 60 and not tight, f"as bordas do kit cabem em tudo ({sliced} imagens; apertadas: {tight[:6]})")

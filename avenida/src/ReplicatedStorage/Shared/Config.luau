@@ -976,7 +976,7 @@ Config.Escape = {
 	EscapedAfter = 15,
 	UseRate = 4, -- pedidos ao remoto Escape por segundo por jogador
 	Keys = { Smoke = "F", Banana = "G", Skate = "B" },
-	Pad = { Smoke = "DPadRight", Banana = "DPadLeft", Skate = "ButtonL3" }, -- no controle (baixo é o celular; cima, os gestos do Roblox)
+	Pad = { Smoke = "DPadRight", Banana = "DPadLeft", Skate = "ButtonL3" }, -- no controle (baixo é o celular; cima, os gestos do Roblox; o MENU é o UI.Menu.Keys)
 	Order = { "Smoke", "Banana", "Skate" }, -- a ordem na barrinha e na aba do ferro-velho
 }
 
@@ -1627,22 +1627,42 @@ Config.UI = {
 	Delivery = { W = 620, HeadH = 138, Drop = 9, PlankH = 50, Tile = 92, NameH = 32, Gap = 14, Pad = 14, BurstW = 322, Coins = 7, PartsColor = "#56609A", Face = 66, ArmH = 62, ArmBuyH = 24, Friend = 66, FriendH = 26, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
-	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: em cima ficam só os botões e um recado por vez;
-	-- embaixo, o dinheiro, a velocidade e as armas. O fôlego só aparece machucado; peças e decodificadores, quando mudam
+	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: do lado esquerdo ficam só os botões do MENU e da LOJA,
+	-- com a velocidade e o dinheiro embaixo; no pé, as armas e os decodificadores; no alto, um recado por vez. O fôlego só aparece machucado; as peças,
+	-- quando mudam
 	Hud = {
 		Margin = 10, Gap = 6,
-		W = 330, StatsH = 98, Bag = 62, MoneyH = 54, Shoe = 46, SpeedH = 38, UnitH = 21, -- o dinheiro no canto de baixo à esquerda e a velocidade em cima dele (UnitH = o "km/h")
-		Touch = { W = 238, StatsH = 76, Bag = 46, MoneyH = 42, Shoe = 36, SpeedH = 32, UnitH = 18, Step = 82, Drop = 2 }, -- no toque, os mesmos dois, menores; Step e Drop: os botões
-		Stick = { Small = 94, Big = 190 }, -- (px) do pé da tela até o alto do direcional do Roblox: no toque, o dinheiro fica em cima dele
+		W = 250, StatsH = 74, Bag = 48, MoneyH = 42, Shoe = 36, SpeedH = 30, UnitH = 19, -- o dinheiro no canto de baixo à esquerda e a velocidade em cima dele (UnitH = o "km/h")
+		Touch = { W = 190, StatsH = 73, Bag = 44, MoneyH = 41, Shoe = 34, SpeedH = 31, UnitH = 23 }, -- no toque: no celular, com os dois botões em cima, menos de 110 x 105 px
+		Stick = { Small = 94, Big = 190, SmallW = 109, BigW = 230 }, -- (px) do pé da tela até o alto do direcional do Roblox (no toque, o dinheiro fica em cima dele) e quanto da largura ele e o pulo tomam
 		AboveThumbs = 102, -- (px) com o celular em pé, a pilha de baixo passa por cima do direcional e do pulo do Roblox
-		TurboGap = 8, -- "TURBO", depois do número da velocidade
 		BreathW = 230, TubeH = 38, Heart = 46, BreathStay = 1.2, -- o fôlego: cheio de novo, some depois deste tempo (s)
-		Icon = 70, Name = 25, Step = 86, Col = 82, Small = 42, SmallStep = 62, Badge = 28, Lift = 12, Drop = 8,
-		Gift = 60, GiftHop = 12, GiftRest = 2.4, -- o presente que voa, do lado da LOJA: o tamanho, a altura do pulinho de quando um está pronto e o descanso entre dois (s)
-		Token = 60, CounterH = 46, TokensW = 258, TokenStay = 4, TallView = 620,
-		-- o lugar do amigo, do lado do dinheiro (FriendSeat): W = a largura dele; Icon = a figurinha ou a foto (Touch = no toque); Name = a altura do texto,
-		-- que sobe Over por cima dela; Gap = a folga até os números; Room = o que o dinheiro cede no maior número, para o lugar não encostar no cinto das armas
-		Friend = { W = 74, Icon = 68, Touch = 56, Name = 24, Over = 4, Gap = 10, Room = 24 },
+		CounterH = 46, TokensW = 96, TokenStay = 4, -- as peças, do lado dos dois botões: quando mudam, ficam TokenStay s
+		Near = 20, -- no aperto, até quanto do meio da tela chega um cartãozinho que mora do lado esquerdo do boneco (HudLayout.Beside)
+	},
+	-- o MENU (a tela no MenuPanel, as contas no Shared/MenuRules): um botão só, com tudo dentro; do lado dele, a LOJA
+	Menu = {
+		-- os dois botões, em pixels da tela: Small = o lado no celular; nas outras telas é Size, e cresce com a escala. Gap = o vão entre eles (a beirada, Edge,
+		-- come um pouco de cada lado); Word = a letra do nome, embaixo de cada um (nunca menor que WordPx); Over = quanto o nome pisa no botão; Lift = a
+		-- folga até a velocidade. Em partes do lado: Round = o canto, Art = o desenho, Badge = a bolinha vermelha
+		Button = { Small = 45, Size = 54, Gap = 9, Edge = 3.5, Word = 16, WordPx = 12.4, Over = 3, Lift = 1, Round = 0.28, Art = 0.94, Badge = 0.36, Tone = "Raro", StoreTone = "Dinheiro" },
+		-- a janela: no toque quase a tela toda; no computador (Pc) menor. Mais estreita que NarrowW (celular em pé), três ladrilhos por linha
+		Color = "#17C3B2", W = 1160, H = 640, PcW = 1060, PcH = 600, TallH = 1240, NarrowW = 800,
+		Cols = 6, NarrowCols = 3, Gap = 14, RowGap = 24, Radius = 18,
+		First = 0.54, -- quanto da altura dos ladrilhos é da primeira fila (a de baixo é mais calma)
+		Art = 0.94, Out = 14, Name = 30, NameLow = 27, Badge = 38, Tag = 30, TagW = 72, -- o desenho (em partes da largura) e até quanto ele passa do alto; as letras; a bolinha; a plaquinha
+		Lock = 0.46, -- o cadeado do que espera o fim da lição, em partes do desenho
+		-- embaixo: a mochila (Deep = o fundo dos bolsos; Zip = o zíper; Big = o bolso de um decodificador, perto dos outros; Count = o número) e o bilhete do próximo prêmio
+		BagH = 138, Deep = "#4A2614", Zip = 16, Big = 1.3, Count = 31, TicketW = 392, TicketH = 130,
+		Look = 0.25, Fight = 3, -- (s) de quanto em quanto tempo ela confere se ainda pode ficar aberta; e por quanto tempo uma pancada levada vale como briga
+		Keys = { "M", "ButtonL2" }, -- abre e fecha: a tecla e, no controle, o gatilho da esquerda (as setas dele já são da fuga e dos golpes)
+		-- a cara de cada ladrilho: o tom do kit (ou a cor) e o desenho (o primeiro que tiver ID)
+		Looks = {
+			Base = { Tone = "Raro", Icons = { "mi_base", "casa" } }, Heists = { Color = "#FF9B1F", Icons = { "mi_golpes", "celular" } }, Dispute = { Tone = "Dinheiro", Icons = { "mi_disputa", "DonoDaRua" } },
+			Gifts = { Tone = "Evento", Icons = { "mi_presentes", "presente_voador", "presente" } }, Missions = { Tone = "Lendario", Icons = { "mi_missoes", "medalha_1" } }, Album = { Tone = "Epico", Icons = { "mi_album", "vitrine" } },
+			Gang = { Tone = "Noite", Icons = { "mi_quadrilha", "Quadrilha" } }, Friends = { Tone = "Noite", Icons = { "mi_amigos", "amigo_mais" } }, Card = { Tone = "Noite", Icons = { "mi_cartao", "MeuCartao" } },
+			Garage = { Tone = "Noite", Icons = { "mi_garagem", "skate" } }, Dance = { Tone = "Noite", Icons = { "mi_dancas", "danca" } }, Settings = { Tone = "Noite", Icons = { "mi_ajustes", "ajustes" } },
+		} :: { [string]: { Tone: string?, Color: string?, Icons: { string } } },
 	},
 	-- a barra das armas (WeaponBar): o cinto do ladrão, só com as que a pessoa tem, cada uma enfiada na alça dela. A escolhida pula do cinto e ganha a
 	-- cor dela. TouchPx: o menor tamanho no toque. Belt: a tira, as alças e a costura, em medidas de um lugar de Slot (crescem com ele no toque).
@@ -1650,6 +1670,9 @@ Config.UI = {
 	Weapons = {
 		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0055, Rise = 9, Grow = 1.12, Icon = 1, PickIcon = 1.06,
 		KeyH = 24, NameH = 28, NameStay = 1.1, Time = 0.16,
+		-- a bolsinha dos decodificadores, no fim do cinto. Wide: a largura com um, dois e três tipos, em lugares de arma. O resto em partes da altura: Art = o
+		-- desenho, Out = quanto ele passa do alto, Back e Front = onde começam o couro de trás e o da frente, Num = o número; Hop = o pulinho
+		Pouch = { Wide = { 1, 1.6, 2.2 }, Out = 0.12, Back = 0.22, Front = 0.58, Art = 0.88, Num = 0.42, Hop = 0.2 },
 		Belt = { H = 20, Foot = 2, Side = 8, Radius = 8, LoopW = 24, LoopH = 25, LoopRadius = 7, StitchW = 10, StitchH = 2.6, Line = 3, Color = "#8B4F2C", Loop = "#B46A38", Stitch = "#FFD98A" },
 		Hang = {
 			Soco = { -46, 0.5, 0.4 }, Chinelo = { -20, 0.47, 0.4 }, TacoMadeira = { -36, 0.5, 0.4 }, PeDeCabra = { -28, 0.53, 0.4 },
@@ -2705,7 +2728,7 @@ Config.Tutorial = {
 	TargetTick = 0.5, -- de quanto em quanto tempo procura o alvo de novo se ele ainda não existe (s)
 	GuideTick = 0.15, Turn = 0.45, -- de quanto em quanto tempo o guia (StartRules.Guide) pensa, e quanto a resposta nova dura antes de trocar a pílula (s)
 	-- seta de tela (passo 4, aponta o botão Base)
-	UiArrow = { W = 44, H = 34, Bar = { 9, 26 }, Gap = 10, Bounce = 9, BounceTime = 0.4 },
+	UiArrow = { Size = 72, Gap = 8, Bounce = 12, BounceTime = 0.4 },
 }
 
 -- O começo de quem é novo (Shared/StartRules; no servidor, o Game/Newcomer; na tela, o StarterPlayerScripts/StartTrail). Até a primeira entrega ele
@@ -5484,7 +5507,7 @@ Config.MazeLook = {
 }
 
 ---------------------------------------------------------------------
--- A linha do PRÓXIMO PRÊMIO, em cima da velocidade e do dinheiro (as contas no Shared/NextRules, a tela em StarterPlayerScripts/NextPrize)
+-- O bilhete do PRÓXIMO PRÊMIO, dentro do MENU (as contas no Shared/NextRules, a tela em StarterPlayerScripts/NextPrize)
 ---------------------------------------------------------------------
 Config.NextPrize = {
 	Trip = 45, TripZone = 20, -- (s) uma volta: ir, roubar e levar para casa. A primeira zona e o que cada zona mais longe soma; depois de duas entregas vale a média dela
@@ -5495,16 +5518,14 @@ Config.NextPrize = {
 	Hold = 12, Nearer = 0.8, Less = 5, -- segura o mesmo prêmio pelo menos Hold s; depois só troca por um que saia em menos de Nearer do tempo dele e Less s antes
 	Stay = 14, Rest = 90, -- (s) pronto e ninguém foi buscar: fica Stay, dá a vez e só volta depois de Rest
 	Tick = 0.5, -- (s) de quanto em quanto tempo a conta é refeita
-	Letters = 32, -- o maior texto que cabe na linha
+	Letters = 32, -- o maior texto que cabe no bilhete, em duas linhas
 }
--- as medidas dela, em pixels de referência (Touch: no celular). Up = a folga até a velocidade; H = a altura toda; Icon = o desenho; Gap = dele até o
--- texto; Text = a altura da letra (menor que a da velocidade); Bar = a grossura da barra; Max = o texto mais comprido (passou disso, a letra encolhe) e
--- Min = a barra mais curta; Go = a bolinha de tocar; Tap = quanto o toque passa dela, para cima e para baixo (no celular o dedo tem 44 px).
--- Flip (s) = o virar da plaquinha; Fill = a barra andando; Sweep = a luz que passa na barra cheia; Look = de quanto em quanto ela olha a tela (s)
+-- o bilhete dele, dentro do MENU (a largura e a altura são do Config.UI.Menu), em pixels de referência: Stub = o canhoto, e Icon = o desenho nele; Bite = o
+-- furo do picote; Title, Text = o tamanho das letras (o texto cabe em duas linhas); Bar = a barra, e Take = o botão que entra no lugar dela quando está
+-- pronto. Fill = a barra andando; Look = de quanto em quanto tempo ele se olha (s)
 Config.UI.NextPrize = {
-	Up = 4, H = 42, Icon = 44, Gap = 4, Text = 22, Bar = 20, Max = 288, Min = 140, Go = 28, Tap = { 0, 0 }, -- Max: até o cinto com as sete armas
-	Touch = { Up = 3, H = 42, Icon = 42, Gap = 4, Text = 24, Bar = 20, Max = 330, Min = 130, Go = 30, Tap = { 7, 32 } }, -- para baixo, o toque passa por cima da velocidade, que não se toca
-	Flip = 0.25, Fill = 0.45, Sweep = 0.6, Look = 0.15,
+	Stub = 112, Icon = 108, Radius = 14, Bite = 22, Title = 23, Text = 27, Bar = 28, Take = 44, Paper = { "#FFFBEE", "#FFE9BC" }, Color = "#C2571A",
+	Fill = 0.45, Look = 0.15,
 }
 
 ---------------------------------------------------------------------
@@ -6420,7 +6441,7 @@ Config.Friends = {
 	Cookies = 2, PerDay = 3,
 	Retry = 20, Tries = 4, -- o Roblox não respondeu se são amigos: pergunta de novo daqui a tanto (s), tantas vezes
 	Tick = 3, -- (s) de quanto em quanto tempo olha se um amigo novo terminou a lição
-	Hello = { Size = 104, From = { 1.06, 0.3 }, Rise = 0.16, Time = 0.75, Wave = 24 }, -- na tela: a foto do amigo que chega (o tamanho, de onde ela sai em partes da tela, quanto a curva sobe e em quanto tempo, s) e de quanto em quanto tempo a figurinha acena (s)
+	Hello = { Size = 104, From = { 1.06, 0.3 }, Rise = 0.16, Time = 0.75, End = 0.42 }, -- na tela: a foto do amigo que chega voando até o MENU (o tamanho, de onde ela sai em partes da tela, quanto a curva sobe, em quanto tempo (s) e com quanto do tamanho ela chega)
 	Event = "amigo_junto", -- Analytics: um amigo no mesmo servidor (valor: com quantos ele está agora)
 	EventNew = "amigo_novo", -- Analytics: alguém que veio por convite terminou a lição
 }
