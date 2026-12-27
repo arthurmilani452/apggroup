@@ -133,7 +133,7 @@ def crista(k, label, cor, p, d, r, alto, larg=.8):
     p, d = Vector(p), Vector(d).normalized()
     lado = d.cross(Vector((0, 1, 0))).normalized()
     cima = lado.cross(d)
-    b = [p + cima * r * .8 + d * larg * u + lado * r * .3 * v for u, v in ((-.5, -1), (.5, -1), (.5, 1), (-.5, 1))]
+    b = [p + cima * r * .5 + d * larg * u + lado * r * .34 * v for u, v in ((-.5, -1), (.5, -1), (.5, 1), (-.5, 1))]
     t = [p + cima * (r * .8 + alto) + d * larg * u for u in (.15, .62)]
     q = [tuple(x) for x in b + t]
     k.faces(label, cor, [[q[0], q[1], q[5], q[4]][::-1], [q[2], q[3], q[4], q[5]][::-1], [q[1], q[2], q[5]][::-1], [q[3], q[0], q[4]][::-1]])
@@ -200,10 +200,10 @@ def caveira(m, F):
             pts = [CARA.p(z, a if l > 0 else 180 - a, .06) for z, a in za]
             z, a = sum(p[0] for p in za) / len(za), sum(p[1] for p in za) / len(za)
             meio = CARA.p(z, a if l > 0 else 180 - a, .14)
-            h.faces("Mascara", TINTA, [[pts[i], pts[(i + 1) % len(pts)], meio][::l] for i in range(len(pts))])
+            h.faces("Fundo", ESCURO, [[pts[i], pts[(i + 1) % len(pts)], meio][::l] for i in range(len(pts))])
 
-        mancha([(1.9, -34), (3.0, -30), (3.25, 6), (2.5, 34), (1.75, 14)][::-1])  # o buraco da bochecha
-        mancha([(4.3, 24), (4.95, 20), (5.05, 48), (4.45, 54)][::-1])  # a narina
+        mancha([(1.72, -14), (2.1, -33), (2.75, -36), (3.2, -18), (3.1, 8), (2.62, 31), (2.02, 22)][::-1])  # o buraco da bochecha
+        mancha([(4.25, 32), (4.62, 20), (5.02, 28), (4.95, 46), (4.5, 52)][::-1])  # a narina
         for z, t in ((1.35, .8), (2.3, 1.15), (3.25, .85), (4.15, 1.15), (4.95, .8)):
             x, y, zz = CARA.p(z, -52)
             espinho(h, "Dente", DENTE, (l * x * .92, y + .12, zz), (l * x * .92, y - t, zz + .1), .42)
@@ -251,9 +251,9 @@ def telhado():
     m.spin("Queixo", tuple(h.spot(*JUNTA)), tuple(eixo))
     caveira(m, F)
     # o pescoço, as costas e a bacia; depois o rabo, até a boca do caramelo
-    costas = [(-1.5, 11.9, 2.0), (-.2, 13.1, 1.0), (1.5, 13.4, .3), (3.2, 12.8, -.2), (4.8, 11.9, -.6), (6.3, 10.9, -.9)]
+    costas = [(-1.75, 11.65, 2.7), (-.2, 13.1, 1.0), (1.5, 13.4, .3), (3.2, 12.8, -.2), (4.8, 11.9, -.6), (6.3, 10.9, -.9)]
     coluna(F, "Osso", OSSO, costas, [1.15, 1.25, 1.32, 1.32, 1.28, 1.45], 7, gorda=False, cintura=.6)
-    rabo = [costas[-1], (8.3, 10.0, -.8), (10.15, 8.9, .45), (11.05, 7.1, 2.4), (10.45, 5.15, 4.7), (8.95, 3.75, 6.35), (7.5, 2.62, 7.35)]
+    rabo = [costas[-1], (8.3, 10.0, -.9), (10.15, 8.8, -.1), (11.05, 6.95, 1.4), (10.55, 4.95, 3.2), (9.15, 3.45, 4.4), (7.65, 2.3, 4.95)]
     coluna(F, "Osso", OSSO, rabo, [1.0, 1.05, .95, .85, .73, .6, .44], 6, gorda=False, cintura=.62, pontas=(False, True))
     linha = costas + rabo[1:4]
     for i, alto in ((1, .9), (2, 1.25), (3, 1.35), (4, 1.2), (5, .9), (6, .6)):
@@ -264,7 +264,7 @@ def telhado():
     cano(F, "Osso", OSSO, [(-.4, 8.1, 1.3), (1.9, 7.55, .6), (4.6, 7.0, -.5)], [.52, .62, .4], 5, (True, True))  # o osso do peito
     perna(F, ((6.3, 10.5, .5), (4.3, 6.9, 3.4), (6.0, 3.5, 3.0), (5.4, .95, 5.0)), -16)
     perna(F, ((7.0, 10.3, -2.0), (7.0, 6.2, -.6), (8.0, 3.2, -2.0), (7.8, .9, -1.0)), 10, False)
-    caramelo(F.at((9.95, .3, 7.4), (0, -88, 0), 1.12), puxa=True, humor="bravo")
+    caramelo(F.at((10.1, -.02, 5.0), (0, -88, 0), 1.12), puxa=True, humor="bravo")
     return nk.pronto(m)
 
 
@@ -372,7 +372,7 @@ def fachada():
     for s in (-1, 1):
         for i in range(5):
             u = s * (12.75 + i * 1.02)
-            espinho(F, "Dente", DENTE, (u, 11.0, 2.45), (u, 10.22, 2.5), .4, 5)
+            espinho(F, "Dente", DENTE, (u, 11.5, 2.4), (u, 10.22, 2.48), .52, 6)
     # o nome, numa laje de pedra lascada
     w1 = fk.PLACA_W
     laje = [(-11.9, -.9), (-11.3, -1.28), (-6.0, -1.18), (-1.5, -1.3), (4.6, -1.2), (10.9, -1.3), (11.8, -1.0), (12.0, -.1), (11.6, .7), (11.75, 1.1), (11.0, 1.3), (5.2, 1.2), (-.4, 1.3), (-6.8, 1.2), (-11.0, 1.3), (-11.7, 1.0), (-11.6, .2)]
@@ -712,7 +712,10 @@ def rastro(k):
     pts = [(5.6, 8.2, 30), (8.0, 11.2, 50), (11.6, 11.9, 78), (-6.2, 24.2, -80), (-9.4, 23.4, -95), (-12.6, 23.9, -80)]
     for x, z, g in pts:
         q = k.at((x, .05, z), (0, g, 0))
-        q.flat("Chao2", CHAO2, [(-.3, -.8), (.3, -.8), (.44, -.05), (1.12, .42), (1.0, .76), (.36, .46), (.24, 1.2), (0, 1.5), (-.24, 1.2), (-.36, .46), (-1.0, .76), (-1.12, .42), (-.44, -.05)], y=0)
+        q.flat("Chao2", CHAO2, oval(.4, .46, 7, 0, -.5), y=0)
+        for d in (-40, 0, 40):  # os três dedos, de ponta fina
+            c, e = math.cos(math.radians(d)), math.sin(math.radians(d))
+            q.flat("Chao2", CHAO2, [(x * c + z * e, z * c - x * e - .5) for x, z in ((-.12, .5), (.12, .5), (.27, 1.0), (.0, 1.95), (-.27, 1.0))], y=0)
     for i in range(7):
         x, z = -4.9 - i * 1.25, 11.6 + .5 * math.sin(i * 1.1)
         nk.pegada(k.at((x, .055, z + (.22 if i % 2 else -.22)), (0, -92, 0)), "Chao2", CHAO2, .34)
