@@ -220,8 +220,9 @@ def test_blade_signs_get_the_letreiro_frame(mapa):
     Blink = "Neon" (a Vida no mapa pisca); o texto do jogo continua na placa, dos dois lados, e nada colide."""
     mp, _, _ = mapa
     holders = _anchors(_zone4(mp), {"LetreiroNeon"})
-    # eram 6, um por prédio da frente; desde 25/12 cada fachada tem no máximo um letreiro forte (builder/neon_chao.py): ficaram estes
-    assert sorted(i.props["Text"] for m in holders for i in _walk(m) if i.cls == "TextLabel") == ["HOTEL", "HOTEL", "LANCHES", "LANCHES"]
+    # eram 6, um por prédio da frente; desde 25/12 cada fachada tem no máximo um letreiro forte (builder/neon_chao.py); o prédio do LANCHES deu
+    # lugar à Pé de Vento em 27/12 (a loja de tênis, builder/small_shops.py): ficou este, dos dois lados da placa
+    assert sorted(i.props["Text"] for m in holders for i in _walk(m) if i.cls == "TextLabel") == ["HOTEL", "HOTEL"]
     for m in holders:
         (board,) = [p for p in m.children if p.name == "BladeSign"]
         strips = [p for p in m.children if p.name == "BladeNeon"]

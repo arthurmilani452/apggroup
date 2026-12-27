@@ -169,6 +169,29 @@ SHOPS = {
         },
         lamp=(255, 226, 170), limits=NEXT_LIMITS,
     ),
+    "Tenis": dict(
+        zone=4, side=1, start=930, hangs=(("NeonLetreiro", 955.3),),
+        wall=(132, 112, 222), trim=(60, 240, 190), floor=(98, 88, 184), roof=(70, 58, 150), counter=(255, 92, 170),
+        sign="PÉ DE VENTO", text=(255, 255, 255),
+        items=(("CadarcoNeon", (90, 255, 190)), ("TenisFoguete", (240, 84, 84)), ("TenisDiamante", (170, 236, 255))),
+        furniture=(("ParedeTenis", (8, 8, 2.5), (74, 62, 150)), ("ProvadorTenis", (7, 7, 4), (255, 92, 170))),
+        # o tênis de cano alto com o bico para o -x: a sola redonda, o bico, o corpo, o cano, a bolinha do lado, os cadarços e a asa acesa
+        mark=(("box", (0.3, 1.0, 0), (15.0, 2.0, 6.2), (250, 250, 255)), ("cyl", (-7.2, 1.0, 0), (2.0, 6.2), (250, 250, 255)), ("cyl", (7.8, 1.0, 0), (2.0, 6.2), (250, 250, 255)), ("ball", (-6.4, 3.4, 0), 5.6, (60, 240, 190)),
+              ("cylx", (-1.6, 4.3, 0), (8.6, 5.6), (255, 92, 170)), ("cyl", (5.0, 6.6, 0), (9.6, 6.4), (255, 92, 170)), ("cyl", (5.0, 11.2, 0), (1.4, 7.0), (60, 240, 190)), ("cylz", (5.0, 8.4, -3.1), (0.6, 3.0), (250, 250, 255)),
+              ("cylz", (-3.4, 7.1, 0), (4.8, 0.8), (250, 250, 255)), ("cylz", (-1.4, 7.4, 0), (4.8, 0.8), (250, 250, 255)), ("cylz", (0.6, 7.7, 0), (4.8, 0.8), (250, 250, 255)), ("cylx", (8.6, 9.6, -3.4), (5.6, 1.3), (190, 255, 236), "Neon"),
+              ("cylx", (8.0, 8.3, -3.4), (4.2, 1.2), (150, 255, 224), "Neon"), ("cylx", (7.4, 7.1, -3.4), (2.8, 1.1), (110, 255, 210), "Neon")),
+        front=(("cylx", (0, 9.5, -1.0), (34.6, 1.5), (255, 92, 170)), ("cyl", (-17.3, 6.0, -0.4), (12.0, 1.9), (60, 240, 190)), ("cyl", (17.3, 6.0, -0.4), (12.0, 1.9), (60, 240, 190))),
+        blocks={
+            "CadarcoNeon": (("cyl", (0, 0.2, 0), (0.4, 1.9), (250, 250, 255)), ("cyl", (0, 1.2, 0), (1.6, 1.3), (90, 255, 190), "Neon"), ("cyl", (0, 2.2, 0), (0.4, 1.9), (250, 250, 255))),
+            "TenisFoguete": (("cylx", (0, 0.35, 0), (2.4, 0.7), (250, 250, 255)), ("ball", (-0.75, 0.95, 0), 1.2, (240, 84, 84)), ("cyl", (0.5, 1.3, 0), (1.7, 1.2), (240, 84, 84)), ("cylx", (1.45, 0.9, 0), (0.9, 0.7), (255, 176, 46))),
+            "TenisDiamante": (("cylx", (0, 0.35, 0), (2.4, 0.7), (255, 255, 255)), ("ball", (-0.75, 0.95, 0), 1.2, (170, 236, 255), "Glass", 0.2), ("cyl", (0.5, 1.3, 0), (1.7, 1.2), (170, 236, 255), "Glass", 0.2)),
+            "ParedeTenis": (("box", (0, 4.0, 0.5), (8, 8, 1.5), (74, 62, 150), "solid"), ("cylx", (-2.2, 5.9, -0.6), (2.4, 1.2), (60, 240, 190)), ("cylx", (2.0, 5.9, -0.6), (2.4, 1.2), (255, 210, 60)), ("cylx", (-2.0, 2.9, -0.6), (2.4, 1.2), (240, 84, 84)),
+                            ("cylx", (2.2, 2.9, -0.6), (2.4, 1.2), (250, 250, 255))),
+            "ProvadorTenis": (("box", (0, 3.5, 1.3), (7, 7, 1.4), (74, 62, 150), "solid"), ("cyl", (-2.5, 3.5, 0.0), (7.0, 1.9), (255, 92, 170), "solid"), ("cyl", (2.5, 3.5, 0.0), (7.0, 1.9), (255, 92, 170), "solid"),
+                              ("cylx", (0, 1.0, -0.6), (3.2, 1.8), (250, 250, 255), "solid")),
+        },
+        lamp=(170, 255, 226), limits=NEXT_LIMITS,
+    ),
 }
 # O máximo de triângulos de cada modelo no contrato: a conta por vista usa isto enquanto o modelo não está no models.json
 LIMITS = dict(Telhado=1500, Fachada=2500, Movel=700, Item=400)  # (o limits da loja, quando ela tem, vale no lugar)
@@ -244,6 +267,9 @@ ROOMS = {
     "Fosseis": dict(
         solids=(("Crates", (-15.7, 2.1, 17.8), (2.6, 4.2, 7.2), WOOD), ("GiantSkull", (15.7, 2.6, 17.8), (2.6, 5.2, 7.0), (246, 236, 206))),
         vivo={"VivoFosseis": dict(rpm=2, label="Voador", at=(0.0, 10.0, 11.4), axis=(0.0, 1.0, 0.0), block=("cyl", (0, 10.2, 11.4), (0.3, 5.0), (246, 236, 206)))}),
+    "Tenis": dict(
+        solids=(("ShoeBoxes", (-15.7, 3.4, 17.6), (2.6, 6.8, 7.2), (255, 176, 46)), ("SkateRamp", (15.7, 1.6, 17.6), (2.6, 3.2, 7.6), (178, 118, 66))),
+        vivo={"VivoTenis": dict(rpm=3, label="Par", at=(0.0, 9.8, 11.0), axis=(0.0, 1.0, 0.0), block=("ball", (0, 9.8, 11.0), 2.0, (60, 240, 190)))}),
 }
 BACKWARDS = {name for room in ROOMS.values() for name, move in room["vivo"].items() if move["rpm"] < 0}
 _MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender", "out", "models.json")
@@ -275,6 +301,7 @@ MARK_MOVES = {
     "TelhadoPetShop": dict(Sway={"Rabo": 14, "Orelha": 6}),
     "TelhadoSurf": dict(Sway={"Tubarao": 6}),
     "TelhadoFosseis": dict(Sway={"Queixo": 7}),
+    "TelhadoTenis": dict(Sway={"AsaA": 12, "AsaB": 12}),
 }
 
 
@@ -294,6 +321,8 @@ LETTERS = 700  # triângulos de cada nome em 3D na fachada de duas línguas (let
 YARD = ("FlowerBed", "Flowers")  # as flores do quintal de uma casinha que saiu: sem a casa, ficavam soltas atrás da loja
 PAINT = ("ParkingLine",)  # as vagas pintadas do estacionamento são peças soltas, não um Model
 SLIDE = {"RoyalPalm": 16.0}  # este não sai: anda isto ao longo da avenida (o Bairro Nobre tem de ter as sete palmeiras-imperiais)
+# o holograma do telhado de um prédio de neon que saiu fica: o neon_chao.calm, que roda depois, leva cada um para outro prédio do quarteirão dele
+MOVED_LATER = {"Hologram"}
 CANOPY = {"Palm": 7.0, "BeachUmbrella": 4.5, "BeachChair": 4.0}  # e o do lado de fora cuja copa entraria pelo prédio: o raio dela
 
 
@@ -423,6 +452,8 @@ def _slide(inst, dx):
 def _in_lot(name, x, z):
     """A lojinha em cujo terreno fica o enfeite `name` com o pé em (x, z) (o pé, ou a copa dele), ou na calçada, na frente da porta dela; None
     se nenhuma."""
+    if name in MOVED_LATER:
+        return None
     margin = CANOPY.get(name, CLEAR["margin"])
     for sid, spec in SHOPS.items():
         u, d = abs(x - center_x(sid)), spec["side"] * z

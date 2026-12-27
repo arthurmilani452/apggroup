@@ -1559,6 +1559,16 @@ return {
 		CRIME_OvoRachado = "ia fazer omelete de dinossauro",
 		ITEM_CranioCristal = "Crânio de cristal",
 		CRIME_CranioCristal = "perdeu a cabeça e levou outra",
+		SHOP_Tenis = "Loja de Tênis",
+		SIGN_Tenis = "PÉ DE VENTO",
+		MARK_AT_Tenis = "na Loja de Tênis",
+		CRIME_Tenis = "provou, gostou e saiu correndo",
+		ITEM_CadarcoNeon = "Cadarço neon",
+		CRIME_CadarcoNeon = "tropeçou no próprio cadarço",
+		ITEM_TenisFoguete = "Tênis foguete",
+		CRIME_TenisFoguete = "levou multa de velocidade a pé",
+		ITEM_TenisDiamante = "Tênis de diamante",
+		CRIME_TenisDiamante = "pisou em diamante e fez crec",
 		-- fim das seis lojas
 	},
 	en = {
@@ -3110,6 +3120,16 @@ return {
 		CRIME_OvoRachado = "was making a dino omelet",
 		ITEM_CranioCristal = "Crystal skull",
 		CRIME_CranioCristal = "lost one head, stole another",
+		SHOP_Tenis = "Sneaker Shop",
+		SIGN_Tenis = "WINDFOOT",
+		MARK_AT_Tenis = "at the Sneaker Shop",
+		CRIME_Tenis = "tried them on and just ran",
+		ITEM_CadarcoNeon = "Neon laces",
+		CRIME_CadarcoNeon = "tripped on the evidence",
+		ITEM_TenisFoguete = "Rocket sneaker",
+		CRIME_TenisFoguete = "got a speeding ticket on foot",
+		ITEM_TenisDiamante = "Diamond sneaker",
+		CRIME_TenisDiamante = "walked out on diamonds",
 		-- fim das seis lojas
 	},
 }
