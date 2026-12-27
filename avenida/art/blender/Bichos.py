@@ -297,8 +297,8 @@ def caranguejo():
             label = f"Pata{i + 1}{lado}"
             m.junta(label, (s * 0.56, 0.42, z), None, (0, 0, 1))
             dentro = [(s * x, y, z - (1 - x / 0.56) * dz) for x, y in (raiz, ombro)]
-            membro(q, label, dentro + [(s * 0.91, 0.6, z + 0.52 * dz), (s * 1.02, 0.49, z + 0.7 * dz), (s * 1.095, 0.22, z + 0.91 * dz), (s * 1.118, 0.05, z + 0.99 * dz)],
-                   [0.05, 0.062, 0.112, 0.1, 0.074, 0.046], PATA, n=5, bico=(s * 1.12, 0, z + dz))  # (a ponta é redonda: afina, mas não espeta)
+            membro(q, label, dentro + [(s * 0.91, 0.6, z + 0.52 * dz), (s * 1.02, 0.49, z + 0.7 * dz), (s * 1.107, 0.1, z + 0.96 * dz), (s * 1.118, 0.026, z + 0.99 * dz)],
+                   [0.05, 0.062, 0.112, 0.1, 0.072, 0.047], PATA, n=5, bico=(s * 1.12, 0, z + dz))  # (as duas últimas voltas são a ponta redonda: afina, mas não espeta)
 
     # as garras: o braço, a palma gorda com o dedo de baixo, e o dedo de cima, que abre
     for s, lado, g in ((-1, "E", 0.92), (1, "D", 1.3)):
