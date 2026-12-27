@@ -31,6 +31,7 @@
 	  Play.Tally(game, presses, t): Tally     a conta até t, igual nos seis: Hits, Bad (boletos e caramelos), Done (quantos já foram), Over (acabou)
 	  Play.Perfect(game, tally): boolean      o PERFEITO!
 	  Play.Score(game, tally): number         o que vale para o recorde: os acertos menos o que não podia
+	  Play.OverAt(game, presses): number      quando a última coisa foi julgada (no COFRE! e na PILHA!, também quando o tempo acaba)
 	  Play.EndsAt(game, presses): number      quando o jogo sai, com a festa (acabou antes, sai antes)
 	  Play.Idle(presses, t): boolean          ninguém tocou em nada: o jogo vai embora
 	  Play.Worth(game): (number, number)      quanto vale cada acerto e o "PERFEITO!", em segundos de corrida
@@ -50,12 +51,13 @@
 	  Play.Zone(game): (number, number)       o começo e o fim da faixa de pedestre em x: enquanto a coisa está nela, o toque vale
 	  Play.Pull(offset): number               a força (studs/s) com que a lona leva ele de volta, a offset do lugar
 	  Play.View(kind, far, side, aspect, ledge): View?   de onde a câmera olha: Yaw e Pitch em graus, contando de trás dele (side = 1 ou -1: de que lado),
-	                                          a lente Fov, a distância Far e o centro da tela X, Y (acima da lona). aspect = largura / altura; ledge = onde
+	                                          a lente Fov, a distância Far e o centro da tela X, Y (acima da lona) e Z. aspect = largura / altura; ledge = onde
 	                                          começa o que mora embaixo na tela (0 a 1: a barra e, no celular, o dinheiro): a faixa e os pés ficam em cima
 	                                          disso. nil = fica como está
 	  Play.Height(view, x, y, z): (number, number)   a altura na tela (0 = em cima, 1 = embaixo) de um ponto da lona nessa câmera, e a distância até ele
 	  Play.InTheWay(kind, aspect, side, x, z): boolean   quem está nesse ponto, no frame da esteira, tapa o jogo de quem joga?
-	  Play.Spot(kind, aspect): lugar          qual dos lugares do Config.FX.TreadmillPlay.Camera é o desse jogo nessa tela (em pé, os dois são do alto)
+	  Play.Spot(kind, aspect): lugar          o lugar do Config.FX.TreadmillPlay.Camera desse jogo nessa tela (em pé, o PULA! e o PEGA! são os dois do alto; os
+	                                          outros têm o que muda no Up)
 	  Play.Fit(width, depth, fov, aspect): number   quanto uma coisa de width studs, a depth studs da câmera, encolhe para caber de lado a lado na tela
 ]]
 
@@ -88,7 +90,7 @@ export type Toys = { Best: { [string]: number }, Gold: { [string]: number } }
 export type Shown = { Best: { [string]: number }, Medal: { [string]: number }, Crown: boolean }
 export type End = { Record: boolean, Medal: number, Up: boolean, First: boolean, All: boolean }
 export type Way = { X: number, Y: number, S: number, Landed: number }
-export type View = { Yaw: number, Pitch: number, Fov: number, Far: number, X: number, Y: number }
+export type View = { Yaw: number, Pitch: number, Fov: number, Far: number, X: number, Y: number, Z: number }
 
 local FIRST = P.Beat * 3 + P.Ready -- a hora da primeira coisa
 
@@ -516,13 +518,18 @@ function Play.Score(_: Game, tally: Tally): number
 	return math.max(0, tally.Hits - tally.Bad)
 end
 
-function Play.EndsAt(game: Game, presses: { Press }): number
+function Play.OverAt(game: Game, presses: { Press }): number
 	local S = STAGED[game.Kind]
 	if not S then
-		return game.Length
+		return game.Last + (P[game.Kind].Late or 0)
 	end
 	local run = Play.Run(game, presses)
-	return if game.Items[run.Stage] then game.Length else run.Results[#run.Results].At + S.Tail
+	return if game.Items[run.Stage] then FIRST + S.Time else run.Results[#run.Results].At
+end
+
+function Play.EndsAt(game: Game, presses: { Press }): number
+	local S = STAGED[game.Kind]
+	return if S then Play.OverAt(game, presses) + S.Tail else game.Length
 end
 
 function Play.Idle(presses: { Press }, t: number): boolean
@@ -661,13 +668,26 @@ function Play.Pull(offset: number): number
 	return math.clamp(-offset * V.Pull, -V.PullMax, V.PullMax)
 end
 
+-- com o celular em pé: o que o Up de cada jogo diz, por cima do resto
+local upright: { [string]: any } = { Hop = V.Camera.Catch }
+for _, kind in KINDS do
+	local spot = V.Camera[kind]
+	if spot.Up then
+		local mixed = table.clone(spot)
+		for name, value in spot.Up do
+			mixed[name] = value
+		end
+		upright[kind] = mixed
+	end
+end
+
 function Play.Spot(kind: string, aspect: number): any
-	return if kind == "Hop" and aspect >= 1 then V.Camera.Hop else V.Camera.Catch
+	return if aspect < 1 then upright[kind] or V.Camera[kind] else V.Camera[kind]
 end
 
 function Play.Height(view: View, x: number, y: number, z: number): (number, number)
 	local rp, ry = math.rad(-view.Pitch), math.rad(view.Yaw)
-	local along, dy = (x - view.X) * math.cos(ry) + z * math.sin(ry), y - view.Y
+	local along, dy = (x - view.X) * math.cos(ry) + (z - view.Z) * math.sin(ry), y - view.Y
 	local depth = view.Far - along * math.cos(rp) - dy * math.sin(rp)
 	return 0.5 - (dy * math.cos(rp) - along * math.sin(rp)) / (2 * depth * math.tan(math.rad(view.Fov) / 2)), depth
 end
@@ -678,24 +698,28 @@ function Play.View(kind: string, far: number, side: number, aspect: number, ledg
 		return nil
 	end
 	local spot = Play.Spot(kind, aspect)
-	local view: View = { Yaw = spot.Yaw, Pitch = spot.Pitch, Fov = if aspect < 1 then C.Tall else spot.Fov, Far = math.clamp(far, C.Near, C.Most), X = spot.X, Y = spot.Y }
+	local view: View = {
+		Yaw = spot.Yaw, Pitch = spot.Pitch, Fov = if aspect < 1 then C.Tall else spot.Fov, Far = spot.Far or math.clamp(far, C.Near, C.Most), X = spot.X, Y = spot.Y, Z = spot.Z or 0,
+	}
 	local rp = math.rad(-view.Pitch)
-	-- o que não pode ficar atrás da barra: no PULA!, o meio da beirada de cá da faixa de pedestre; no PEGA!, os pés dele
-	local x, z = V.RunX.Catch + 0.3, 0
-	if kind == "Hop" then
+	-- o que não pode ficar atrás da barra: no PULA!, o meio da beirada de cá da faixa de pedestre; no PEGA!, os pés dele; nos outros, o Foot
+	local x, y, z = V.RunX.Catch + 0.3, 0, 0
+	if spot.Foot then
+		x, y, z = spot.Foot[1], spot.Foot[2], spot.Foot[3]
+	elseif kind == "Hop" then
 		x, z = V.RunX.Hop - (P.Hop.Early - P.Hop.Late) / 2 * (V.RunX.Hop - V.From) / P.Fly, (X.Bars - 1) / 2 * X.Step + X.Width / 2
 	end
 	local edge = math.clamp(ledge or 1, 0.6, 1)
-	local over = (Play.Height(view, x, 0, z) - 0.5) / (edge - 0.5)
+	local over = (Play.Height(view, x, y, z) - 0.5) / (edge - 0.5)
 	if over > 1 and spot.Wide then -- do alto, a lente abre: descendo a câmera, o painel sumia por cima
 		view.Fov = math.clamp(math.deg(2 * math.atan(math.tan(math.rad(view.Fov) / 2) * over)), view.Fov, math.max(view.Fov, spot.Wide))
 	end
-	local at, depth = Play.Height(view, x, 0, z)
+	local at, depth = Play.Height(view, x, y, z)
 	if at > edge then -- a câmera desce, e na tela tudo sobe
 		local lens = 2 * math.tan(math.rad(view.Fov) / 2)
 		view.Y -= (at - edge) * lens * depth / (math.cos(rp) - (edge - 0.5) * lens * math.sin(rp))
 	end
-	if side < 0 then
+	if side < 0 and not spot.Fixed then
 		view.Yaw = -view.Yaw
 	end
 	return view
@@ -703,6 +727,10 @@ end
 
 function Play.InTheWay(kind: string, aspect: number, side: number, x: number, z: number): boolean
 	local B, W = Config.PlotLook.Treadmill.Belt, V.Crowd
+	local box = W[kind]
+	if box then -- os que usam o palco inteiro
+		return x > box[1] and x < box[2] and z > box[3] and z < box[4]
+	end
 	local beside = Play.Spot(kind, aspect).Yaw ~= 0
 	local out = z * side -- quanto ele está para o lado da câmera
 	return x > B.X0 and x < B.X1 + W.Back and out > -B.Half and out < B.Half + (if beside then W.Side else 0)

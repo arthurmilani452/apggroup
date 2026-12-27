@@ -33,7 +33,7 @@ local Registry = require(script.Parent.Registry)
 local Referee = {}
 
 local P = Config.TreadmillPlay
-local MEDALS = { [0] = "nenhuma", "bronze", "prata", "ouro" } -- só para o registro
+local MEDALS = { "nenhuma", "bronze", "prata", "ouro" } -- só para o registro
 
 -- hits = os acertos já pagos; pays = este paga; picked = veio do quadro; over = o fim já foi para o save
 type Round = { id: number, game: any, start: number, model: Model, presses: { any }, hits: number, pays: boolean, picked: boolean, over: boolean }
@@ -94,7 +94,7 @@ local function settle(player: any, round: Round, tally: any)
 	local kind, score = round.game.Kind, Play.Score(round.game, tally)
 	if Registry.Analytics then
 		try("o registro", Registry.Analytics.Log, player, Config.Analytics.Toy, tally.Hits, {
-			jogo = kind, medalha = MEDALS[Play.Medal(kind, score)], veio = if round.picked then "quadro" else "sozinho",
+			jogo = kind, medalha = MEDALS[Play.Medal(kind, score) + 1], veio = if round.picked then "quadro" else "sozinho",
 		})
 	end
 	local profile = Registry.Data and Registry.Data.Get(player)
