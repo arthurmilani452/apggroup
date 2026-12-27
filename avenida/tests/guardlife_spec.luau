@@ -138,8 +138,8 @@ return function(t)
 			return self:FindFirstChild(name)
 		end
 
-		-- um boneco: raiz, cabeça, as duas juntas que os clipes mexem e a cara. O que estiver em `late` só chega quando chamarem a segunda função; `more` = outras peças
-		function w.new(folder: string, body: string?, x: number?, late: { string }?, marks: { [string]: any }?, more: { string }?): (any, () -> ())
+		-- um boneco: raiz, cabeça, as duas juntas que os clipes mexem e a cara. O que estiver em `late` só chega quando chamarem a segunda função; `more` = outras peças; `joints` = outras juntas
+		function w.new(folder: string, body: string?, x: number?, late: { string }?, marks: { [string]: any }?, more: { string }?, joints: { string }?): (any, () -> ())
 			local m = Instance.new("Model")
 			local function part(name: string, parent: any): any
 				local p = Instance.new("Part")
@@ -149,7 +149,7 @@ return function(t)
 			local root = part("HumanoidRootPart", m)
 			root.Size, root.CFrame = Vector3.new(2, 2, 1), CFrame.new(x or 0, 3, 0)
 			part("Head", m)
-			for _, joint in { "Neck", "RightHip", "Waist", "Root" } do
+			for _, joint in joints or { "Neck", "RightHip", "Waist", "Root" } do
 				local j = Instance.new("Motor6D")
 				j.Name, j.Transform, j.Parent = joint, CFrame.identity, m
 			end
@@ -659,6 +659,71 @@ return function(t)
 		v.run(0.1)
 		t.check(not lit("HeadOlho") and not lit("TorsoSirene") and not lit("TorsoGiro"), "perdeu o ladrão: apaga")
 		t.check(wear.HeadOlho.Material == roblox.Enum.Material.SmoothPlastic and math.abs(wear.HeadOlho.Color.R - 0.2) < 0.01, "e volta ao que era")
+		t.eq(#v.warns, 0, table.concat(v.warns, "\n"))
+	end
+
+	---------------------------------------------------------------- a fera da polícia: o mesmo GuardLife, com a ficha, as juntas e os clipes DE VERDADE dela
+	do
+		local ONCA, GAIT = Config.BeastLook.People[1], t.require(SHARED .. "BeastClips").Gaits
+		local names = {}
+		for _, j in t.require(SHARED .. "BeastRig").Joints(Config.BeastLook.Rig) do
+			table.insert(names, j.name)
+		end
+		local v = World()
+		local m = v.new("Police", ONCA.Id, 0, nil, { Dress = ONCA.Id }, { "HeadOlho", "HeadIris", "HeadPupila", "HeadLuz", "TorsoSirene", "TorsoGiro" }, names)
+		local function turn(joint: string): (number, number)
+			local x, y = m:FindFirstChild(joint).Transform:ToOrientation()
+			return math.deg(x), math.deg(y)
+		end
+		-- a junta que mais virou num tempo, e quanto
+		local function swing(joint: string, seconds: number): number
+			local low, high = math.huge, -math.huge
+			for _ = 1, math.round(seconds * 30) do
+				v.run(1 / 30)
+				local x = turn(joint)
+				low, high = math.min(low, x), math.max(high, x)
+			end
+			return high - low
+		end
+		v.run(0.5)
+		t.check(swing("Spine", 3) < 12 and m.Wear.HeadOlho.Material ~= roblox.Enum.Material.Neon, "na ronda, em pé: respira, de olhos apagados")
+		v.speed[m] = GAIT.Walk.Step * 2
+		v.run(0.8)
+		t.check(swing("FrontR", 1.2) > 14 and swing("HindL", 1.2) > 14, "anda com as quatro")
+		-- viu o ladrão: ruge (abre a boca), os olhos acendem, e sai correndo
+		m:SetAttribute("Chasing", true)
+		local jaw = 0
+		for _ = 1, 20 do
+			v.run(1 / 30)
+			jaw = math.max(jaw, math.abs((turn("Jaw"))))
+		end
+		t.check(jaw > 12, `ruge: a boca abre ({math.round(jaw)} graus)`)
+		t.check(m.Wear.HeadOlho.Material == roblox.Enum.Material.Neon and m.Wear.HeadLuz.Material == roblox.Enum.Material.Neon, "de olhos acesos")
+		v.speed[m] = 45
+		v.run(0.6)
+		local run = swing("FrontL", 0.8)
+		t.check(run > 40, `no galope a pata da frente vai longe ({math.round(run)} graus)`)
+		-- a patada no meio da corrida não para as pernas
+		m:SetAttribute("Swing", (m:GetAttribute("Swing") or 0) + 1)
+		v.Anim.Play(m, "SwingA", {})
+		local both = swing("HindR", 0.4)
+		t.check(both > 25, `a patada não para as pernas de quem corre ({math.round(both)} graus)`)
+		-- caiu: fica no chão, apagada; e levanta quando o servidor diz
+		v.speed[m] = nil
+		m:SetAttribute("Health", 0)
+		m:SetAttribute("Knocked", true)
+		v.Anim.Play(m, "Dizzy", { seconds = 20 })
+		v.run(1.5)
+		t.check(m.Wear.HeadOlho.Material ~= roblox.Enum.Material.Neon, "tonta, os olhos apagam")
+		t.check(math.abs((turn("FrontR"))) + math.abs((turn("Spine"))) > 5, "e ela cai do jeito dela")
+		m:SetAttribute("Back", true)
+		v.run(1.2)
+		m:SetAttribute("Knocked", false)
+		m:SetAttribute("Back", nil)
+		m:SetAttribute("Health", 100)
+		m:SetAttribute("Chasing", false)
+		v.run(1)
+		t.check(swing("Spine", 1) < 12, "de pé de novo")
 		t.eq(#v.warns, 0, table.concat(v.warns, "\n"))
 	end
 end
