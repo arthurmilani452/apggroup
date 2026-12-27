@@ -4,7 +4,7 @@
 	pessoa guarda (os decodificadores na frente, com o número mesmo quando é zero) e o bilhete do PRÓXIMO PRÊMIO (NextPrize).
 	  • abre e fecha no mesmo botão (Hud.OnMenu), na tecla M e no gatilho da esquerda do controle (UI.Menu.Keys); fecha também no X, no Esc, no B do
 	    controle e tocando fora
-	  • não abre em cena, na fuga, na briga, escondido, na corrida nem com as mãos ocupadas: um aviso curto diz por quê. Se uma dessas começa com ela
+	  • não abre em cena, na fuga, na briga, escondido, na corrida nem com as mãos ocupadas: sai um aviso curto (MENU_LATER). Se uma dessas começa com ela
 	    aberta, ela fecha sozinha
 	  • as bolinhas são as do Hud.Waiting: a do ladrilho e a soma no botão contam a mesma coisa
 	  MenuPanel.Start()             depois do Hud.Mount e do PanelKit.Init
