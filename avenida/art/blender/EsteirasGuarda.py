@@ -28,8 +28,9 @@ import bases  # noqa: E402
 
 c = lp.rgb
 VIEW = (1.6, 0.75, 0.55)  # a prévia olha de trás de quem corre
-DRAWN = 11000  # como desenhada; o que vale para o jogo é o que sobra depois da limpeza (hidden e simplify): até bases.ESTEIRA_TRIS
-KEEP = {"Olho", "Pupila", "Boca", "Dente", "Lona", "Corpo", "Cabeca", "Arco", "Fundo", "Braco"}
+DRAWN = 10600  # como desenhada; o que vale para o jogo é o que sobra depois da limpeza (hidden e simplify): até bases.ESTEIRA_TRIS
+FAR = 3800  # o que fica de longe, como desenhado: depois da limpeza cabe em bases.LONGE_TRIS
+KEEP = {"Olho", "Lona", "Cabeca", "Arco", "Fundo", "Braco"}
 IN, OUT, TOP_IN, TOP_OUT = 2.65, 4.15, 7.2, 8.25  # o arco: a metade da largura por dentro e por fora, a altura por dentro e por fora
 BACK, FRONT = -6.1, -4.6  # e de onde até onde ele vai na corrida
 RAIL = 3.3  # o meio de cada corrimão
@@ -39,13 +40,13 @@ SIDES = (-1, 1)
 class Guarda:
     """O corpo tradicional que todas dividem. Cada parte recebe as cores do nível."""
 
-    def __init__(self, n, movers=None, keep=(), hides=(), sharp=lp.SHARP_ANGLE):
+    def __init__(self, n, movers=None, keep=(), hides=(), sharp=lp.SHARP_ANGLE, far=FAR):
         T = layout()["look"]["Treadmill"]
         belt = T["Belt"]
         self.x0, self.x1, self.half, self.top = belt["X0"], belt["X1"], belt["Half"], belt["Top"]
         self.y = T["SignPoint"][1]  # o meio da tela
         m = self.m = lp.Model(f"EsteiraGuarda{n}", limit=DRAWN, view=VIEW, sharp=sharp)
-        m.far, m.keep = bases.LONGE_TRIS, set(KEEP) | set(keep)
+        m.far, m.keep = far, set(KEEP) | set(keep)
         for label, (point, axis) in (movers or {}).items():
             m.spin(label, point, axis)
         for label in hides:  # aparece e some sozinha (a pálpebra, a chave que pisca)
@@ -55,14 +56,14 @@ class Guarda:
         """A base: a caixa baixa, a lona que dá a volta no rolo de trás, os dois frisos de pisar e as tampas do rolo."""
         m, mat, rail_mat, hub_mat = self.m, mat or {}, rail_mat or {}, METAL if hub_mat is None else hub_mat
         x0, x1 = self.x0 - 0.5, self.x1
-        soft(m, "Corpo", frame, (x1 - x0 + 0.3, 0.7, 2 * self.half + 0.5), ((x0 + x1) / 2 - 0.15, 0.35, 0), 0.3, plane="XZ", bevel=0.12, **mat)
+        soft(m, "Corpo", frame, (x1 - x0 + 0.3, 0.7, 2 * self.half + 0.5), ((x0 + x1) / 2 - 0.15, 0.35, 0), 0.3, plane="XZ", bevel=0.12, steps=2, segments=1, **mat)
         rbox(m, "Lona", lona, (x1 - x0 - 0.1, 0.12, 2 * self.half - 0.1), ((x0 + x1) / 2, self.top - 0.05, 0))
         m.cylinder("Lona", lona, 2 * self.half - 0.1, 0.41, pos=(x1 + 0.02, 0.4, 0), axis="Z", segments=14)
         for s in SIDES:
-            soft(m, "Trilho", rail, (x1 - x0 + 0.1, 0.24, 0.62), ((x0 + x1) / 2, 0.83, s * 2.62), 0.1, plane="XZ", bevel=0.09, steps=2, segments=2, **rail_mat)
-            m.cylinder("Tampa", hub, 0.5, 0.52, pos=(x1 + 0.02, 0.46, s * 2.62), axis="Z", segments=16, bevel=0.1, **hub_mat)
+            soft(m, "Trilho", rail, (x1 - x0 + 0.1, 0.24, 0.62), ((x0 + x1) / 2, 0.83, s * 2.62), 0.1, plane="XZ", bevel=0.09, steps=1, segments=2, **rail_mat)
+            m.cylinder("Tampa", hub, 0.5, 0.52, pos=(x1 + 0.02, 0.46, s * 2.62), axis="Z", segments=12, bevel=0.1, **hub_mat)
 
-    def arch(self, color, depth=1.5, r=1.7, bevel=0.26, label="Arco", x=None, out=OUT, high=TOP_OUT, inner=IN, low=TOP_IN, r_in=0.7, foot=0.0, segments=3, steps=5, **mat):
+    def arch(self, color, depth=1.5, r=1.7, bevel=0.26, label="Arco", x=None, out=OUT, high=TOP_OUT, inner=IN, low=TOP_IN, r_in=0.7, foot=0.0, segments=2, steps=4, **mat):
         """O arco: dois pilares e a verga numa peça só, de canto bem redondo."""
         line = [(-out, foot), (-inner, foot), (-inner, low), (inner, low), (inner, foot), (out, foot), (out, high), (-out, high)]
         low_r = bevel + 0.08  # o canto do pé tem de caber a beirada redonda
@@ -74,16 +75,16 @@ class Guarda:
 
     def screen(self, dark, trim, w=4.75, h=2.2, r=0.42, lip=0.26, **mat):
         """A chapa escura atrás da placa da tela e a moldura gorda em volta."""
-        soft(self.m, "Moldura", trim, (0.42, h + 2 * lip, w + 2 * lip), (-4.98, self.y, 0), r + lip * 0.8, plane="ZY", bevel=0.16, segments=2, steps=4, **mat)
+        soft(self.m, "Moldura", trim, (0.42, h + 2 * lip, w + 2 * lip), (-4.98, self.y, 0), r + lip * 0.8, plane="ZY", bevel=0.14, segments=1, steps=3, **mat)
         soft(self.m, "Tela", dark, (0.4, h, w), (-4.9, self.y, 0), r, plane="ZY", bevel=0.05, segments=1)
 
-    def motor(self, color, vent, high=1.62, **mat):
+    def motor(self, color, vent, high=1.62, vent_mat=None, **mat):
         """A tampa do motor, na frente da lona."""
         m = self.m
         line = lp.rounded_outline([(-5.0, 0.6), (-3.95, 0.6), (-4.3, high), (-5.0, high)], [0.05, 0.1, 0.42, 0.05], 4)
         m.prism("Motor", color, line, 2 * IN + 0.1, plane="XY", **mat)  # as pontas ficam dentro dos pilares
         for k in range(3):
-            rbox(m, "Grade", vent, (0.12, 0.1, 2.4), (-4.24 + 0.08 * k, high - 0.24 - 0.2 * k, 0), rot=(0, 0, -16))
+            rbox(m, "Grade", vent, (0.12, 0.1, 2.4), (-4.24 + 0.08 * k, high - 0.24 - 0.2 * k, 0), rot=(0, 0, -16), **(vent_mat or {}))
 
     def done(self):
         self.m.pivot()
@@ -96,18 +97,35 @@ def bolt(m, pos, axis="X", r=0.16, color=CHROME, label="Parafuso", **mat):
     s.lathe(label, color, [(r, 0.0), (r * 0.92, 0.07), (r * 0.5, 0.11), (0.0, 0.11)], segments=8, **(mat or METAL))
 
 
-def wheel_plate(m, label, color, r, w, x, y, z, rim=None, hub=CHROME, segments=22):
-    """A anilha de borracha: a borda gorda, o prato fundo, o aro claro e o miolo de metal. `z`: o meio dela."""
-    s = 1 if z >= 0 else -1
+def wheel_plate(m, label, color, r, w, x, y, z, rim=None, out=1, inside=False, hub=True, segments=18):
+    """A anilha de borracha: a borda gorda, o prato fundo e o friso claro. `out`: para que lado ela olha. `inside`: o lado de dentro também aparece;
+    `hub`: o prato do meio aparece (não tem outra anilha encostada nele)."""
     k = w / 2
-    line = [(0.0, -k * 0.55), (r * 0.62, -k * 0.55), (r * 0.7, -k), (r * 0.93, -k), (r, -k * 0.55), (r, k * 0.55), (r * 0.93, k), (r * 0.7, k), (r * 0.62, k * 0.55), (0.0, k * 0.55)]
-    q = Sub(m, (x, y, z), (90, 0, 0), label=None)
+    line = [(r, -k * 0.6), (r, k * 0.6), (r * 0.93, k), (r * 0.7, k)] + ([(r * 0.62, k * 0.5), (0.0, k * 0.5)] if hub else [])
+    line = [(0.0, -k * 0.5), (r * 0.62, -k * 0.5), (r * 0.7, -k), (r * 0.93, -k)] + line if inside else [(r * 0.8, -k * 0.6)] + line
+    q = Sub(m, (x, y, z), (90 * out, 0, 0))
     q.lathe(label, color, line, segments=segments)
     if rim is not None:
-        for t in (-1, 1):
-            q.torus(label, rim, r * 0.66, r * 0.035 + 0.02, pos=(0, t * k * 0.72, 0), segments=segments, tube_segments=4)
-    q.cylinder(label, hub, w * 0.86, r * 0.24, segments=12, bevel=0.03, **METAL)
-    return s
+        t = -1 if inside else 1
+        q.add(label, rim, shape_band, lp.place((0, t * k * 1.02, 0), (0, 0, 0 if t > 0 else 180)), profile=[(r * 0.84, 0.0), (r * 0.75, 0.02)], segments=segments)
+
+
+def shape_band(bm, profile, segments):
+    """Uma argola larga: o perfil [(raio, y), ...] girado no eixo Y, aberto nas pontas (elas ficam enterradas no braço ou no tubo que ela abraça)."""
+    rings = [[bm.verts.new((r * math.cos(2 * math.pi * k / segments), y, -r * math.sin(2 * math.pi * k / segments))) for k in range(segments)] for r, y in profile]
+    for a, b in zip(rings, rings[1:]):
+        for k in range(segments):
+            bm.faces.new((a[k], a[(k + 1) % segments], b[(k + 1) % segments], b[k]))
+
+
+def band(m, label, color, p, way, r, w, thick=0.12, segments=12, kind="round", **mat):
+    """A argola em volta de um tubo de raio `r` que passa por `p` na direção `way`: "round" (o friso gordo), "flat" (a faixa lisa, com as beiradas
+    debaixo dos frisos) ou "step" (de quina)."""
+    k, inner, outer = w / 2, r - 0.06, r + thick
+    line = {"round": [(inner, -k), (outer, 0.0), (inner, k)], "flat": [(outer, -k), (outer, k)], "step": [(inner, -k), (outer, -k * 0.7), (outer, k * 0.7), (inner, k)]}[kind]
+    s = Sub(m)
+    s.at = aim(p, way) @ lp.place(rot=(0, 0, -90))
+    s.add(label, color, shape_band, None, mat.get("material", ""), profile=line, segments=segments)
 
 
 def shape_drape(bm, rows, thick):
@@ -197,14 +215,15 @@ def eye(m, clay, p, way, r, iris, liner, lid, wide=1.15, tilt=0.0, look=0.55, wh
         half("Pupila", pupil or liner, r * 0.78, x=0.2 * r, z=-0.04 * side, deep=0.4, wide=slit / 0.78, seg=10, rings=2)
         if glint:
             half("Pupila", c(255, 255, 255), r * 0.2, x=0.42 * r, y=r * 0.36, z=r * 0.3, deep=0.6, seg=7, rings=2)
-        half("Palpebra", lid, r * 1.12, x=0.02, deep=0.62, wide=wide, seg=12, rings=3, **(lid_mat or {}))
+        half("Palpebra", lid, r * 1.12, x=0.02, deep=0.62, wide=wide, seg=10, rings=2, **(lid_mat or {}))
 
-def claw(m, color, p, length, r, way=(1, -0.55, 0), hook=0.35, label="Garra", segments=8, **mat):
+
+def claw(m, color, p, length, r, way=(1, -0.55, 0), hook=0.35, label="Garra", segments=6, **mat):
     """Uma garra curva: sai de `p` na direção `way` e a ponta cai."""
     d = lp.Vector(way).normalized()
     a = lp.Vector(p)
     pts = [a, a + d * length * 0.4, a + d * length * 0.75 + lp.Vector((0, -hook * length * 0.3, 0)), a + d * length + lp.Vector((0, -hook * length * 0.75, 0))]
-    m.tube(label, color, [tuple(q) for q in pts], [r, r * 0.86, r * 0.5, r * 0.08], segments=segments, cap_rings=2, **mat)
+    m.tube(label, color, [tuple(q) for q in pts], [r, r * 0.86, r * 0.5, r * 0.08], segments=segments, cap_rings=1, **mat)
 
 
 def stroke(m, clay, label, color, points, r, segments=5, n=3, lift=0.0, **mat):
@@ -214,139 +233,125 @@ def stroke(m, clay, label, color, points, r, segments=5, n=3, lift=0.0, **mat):
     m.sweep(label, color, [tuple(p) for p in pts], r, segments=segments, **mat)
 
 
-def cuff(m, label, color, p, way, r, w, segments=16, thick=0.12, **mat):
-    """O bracelete: a argola larga em volta do braço."""
-    s = Sub(m)
-    s.at = aim(p, way) @ lp.place(rot=(0, 0, -90))
-    k = w / 2
-    s.lathe(label, color, [(r - 0.1, -k), (r + thick * 0.6, -k), (r + thick, -k * 0.6), (r + thick, k * 0.6), (r + thick * 0.6, k), (r - 0.1, k)], segments=segments, **mat)
-    return s
-
-
 # ------------------------------------------------------------------------------------------------------------------------------------------- 2
+
+
+def slope(line):
+    """A altura e a inclinação de um corrimão desenhado por pontos (x, y), do pé de trás até o arco."""
+    def high(x):
+        for (xa, ya), (xb, yb) in zip(line, line[1:]):
+            if xb <= x <= xa:
+                return ya + (yb - ya) * (xa - x) / (xa - xb)
+        return line[-1][1] if x < line[-1][0] else line[0][1]
+    return high, lambda x: (1, (high(x + 0.15) - high(x - 0.15)) / 0.3, 0)
 
 
 def academia():
     """A esteira nova de academia: branca, azul e cromada, com a barra de anilhas apoiada em cima do arco, os halteres dos lados, a toalha no
     corrimão e a garrafinha. Do lado da praça, a ventoinha do motor."""
-    white, blue, deep, navy, red, yellow = c(246, 248, 253), c(30, 116, 240), c(20, 74, 178), c(24, 32, 66), c(240, 54, 50), c(255, 202, 40)
-    fan, bar = (-7.0, 3.5, 0), (-5.35, 9.55, 0)
-    e = Guarda(2, movers={"Helice": (fan, (1, 0, 0)), "Barra": (bar, (1, 0, 0))}, hides=("PiscaA", "PiscaB"), keep=("Anilha",))
+    white, blue, navy, red, yellow = c(246, 248, 253), c(26, 112, 240), c(24, 32, 66), c(240, 54, 50), c(255, 202, 40)
+    fan, bar = (-7.0, 3.5, 0), (-5.35, 9.6, 0)
+    e = Guarda(2, movers={"Helice": (fan, (1, 0, 0)), "Barra": (bar, (1, 0, 0))}, hides=("PiscaA", "PiscaB"))
     m = e.m
-    e.deck(navy, c(34, 38, 52), white, CHROME)
+    e.deck(navy, navy, white, CHROME)
     e.arch(white)
-    e.arch(blue, depth=1.0, x=-5.2, inner=IN - 0.14, low=TOP_IN - 0.14, out=OUT - 0.5, high=TOP_OUT - 0.4, r=1.3, r_in=0.6, bevel=0.1, segments=1, foot=0.4)
+    e.arch(blue, depth=1.06, x=-5.12, inner=IN - 0.16, low=TOP_IN - 0.16, out=OUT - 0.5, high=TOP_OUT - 0.4, r=1.3, r_in=0.6, bevel=0.1, segments=1, foot=0.4, steps=3, label="Friso")
     e.hollow(navy)
-    e.screen(c(12, 18, 40), CHROME, **METAL)
+    e.screen(navy, CHROME, **METAL)
     e.motor(white, navy)
 
-    # a saia dos lados, com a faixa azul, e os pezinhos
+    # a saia dos lados, com a faixa azul
     for s in SIDES:
-        soft(m, "Saia", white, (9.7, 0.86, 1.3), (-0.35, 0.47, s * 3.4), 0.5, plane="XZ", bevel=0.2, segments=2, steps=4)
-        soft(m, "Faixa", blue, (7.4, 0.26, 0.12), (-0.7, 0.5, s * 4.05), 0.1, plane="XY", bevel=0.05, steps=2, segments=1)
-        for x in (-4.2, 3.4):
-            m.cylinder("Pezinho", navy, 0.16, 0.34, pos=(x, 0.06, s * 3.4), segments=10)
+        soft(m, "Saia", white, (9.4, 0.86, 1.3), (-0.3, 0.47, s * 3.4), 0.5, plane="XZ", bevel=0.2, segments=1, steps=2)
+        rbox(m, "Faixa", blue, (7.0, 0.26, 0.12), (-0.7, 0.5, s * 4.05), bevel=0.05)
 
-    # os corrimãos: o tubo branco gordo que sai da sapata, sobe e entra no arco; o punho azul e as argolas cromadas
+    # os corrimãos: o tubo branco gordo que sai da sapata, sobe e entra no arco; o punho azul e as argolas
     line = [(4.35, 0.7), (4.05, 1.55), (3.2, 2.5), (1.6, 3.3), (-0.6, 3.95), (-2.8, 4.62), (-5.0, 5.5)]
-
-    def high(x):
-        for (xa, ya), (xb, yb) in zip(line, line[1:]):
-            if xb <= x <= xa:
-                return ya + (yb - ya) * (xa - x) / (xa - xb)
-        return line[-1][1]
-
+    high, way = slope(line)
     for s in SIDES:
-        pts = curve([(x, y, s * RAIL) for x, y in line], n=3)
-        m.tube("Braco", white, pts, 0.5, segments=12, cap_rings=3)
-        soft(m, "Sapata", white, (2.0, 1.15, 1.5), (4.0, 0.56, s * RAIL), 0.55, plane="XZ", bevel=0.3, segments=3, steps=4)
-        soft(m, "Sapata", blue, (2.08, 0.3, 1.58), (4.0, 0.42, s * RAIL), 0.58, plane="XZ", bevel=0.08, segments=1, steps=4)
-        grip = curve([(x, high(x), s * RAIL) for x in (1.5, 0.4, -0.8, -2.0)], n=2)
-        m.tube("Punho", blue, grip, 0.6, segments=12, cap_rings=3)
-        for x in (1.72, 1.2, 0.68, 0.16, -0.36, -0.88, -1.4, -1.92, -2.24):
-            edge = x in (1.72, -2.24)
-            a = math.atan2(high(x - 0.1) - high(x + 0.1), 0.2)
-            m.torus("Argola", CHROME if edge else deep, 0.56 if edge else 0.585, 0.12 if edge else 0.05, pos=(x, high(x), s * RAIL), rot=(0, 0, 90 - math.degrees(a)), segments=14, tube_segments=6 if edge else 4,
-                    **(METAL if edge else {}))
+        m.tube("Braco", white, curve([(x, y, s * RAIL) for x, y in line], n=2), 0.5, segments=10, cap_rings=1)
+        soft(m, "Sapata", white, (2.0, 1.15, 1.5), (4.0, 0.56, s * RAIL), 0.55, plane="XZ", bevel=0.28, segments=2, steps=2)
+        m.prism("Sapata", blue, lp.rounded_outline([(-1.05, -0.8), (1.05, -0.8), (1.05, 0.8), (-1.05, 0.8)], 0.58, 3), 0.28, pos=(4.0, 0.42, s * RAIL), plane="XZ")
+        m.tube("Punho", blue, [(x, high(x), s * RAIL) for x in (-0.4, -1.2, -2.0, -2.8)], 0.6, segments=10, cap_rings=1)
+        for x in (-1.0, -1.6, -2.2):
+            band(m, "Argola", navy, (x, high(x), s * RAIL), way(x), 0.6, 0.24, thick=0.1, segments=10, kind="step")
+        for x in (-0.36, -2.86, 3.72):
+            band(m, "Argola", CHROME, (x, high(x), s * RAIL), way(x), 0.5, 0.32, thick=0.19, segments=10, kind="step", **METAL)
         # a perna cromada que segura o corrimão no meio
-        capsule_between(m, "Perna", CHROME, (-1.1, 0.8, s * RAIL), (-1.5, high(-1.5), s * RAIL), 0.24, segments=12, **METAL)
-        m.lathe("Perna", navy, [(0.56, 0.0), (0.5, 0.2), (0.32, 0.32)], pos=(-1.1, 0.86, s * RAIL), segments=14)
+        capsule_between(m, "Perna", CHROME, (-1.25, 0.8, s * RAIL), (-1.6, high(-1.6), s * RAIL), 0.24, segments=8, rings=1, **METAL)
+        m.lathe("Perna", navy, [(0.56, 0.0), (0.5, 0.2), (0.3, 0.3)], pos=(-1.25, 0.86, s * RAIL), segments=10)
 
     # as saídas de ar e as luzinhas do painel, nos pilares
     for s in SIDES:
-        q = Sub(m, (FRONT + 0.03, 7.0, s * 3.42), (0, 0, -90))
-        q.lathe("Ar", navy, [(0.0, 0.0), (0.44, 0.0), (0.44, 0.06), (0.0, 0.06)], segments=16)
-        q.torus("Ar", CHROME, 0.47, 0.09, segments=18, tube_segments=6, **METAL)
+        disc(m, "Ar", navy, 0.46, (FRONT + 0.05, 7.0, s * 3.42), "X", segments=12)
+        m.torus("Ar", CHROME, 0.47, 0.1, pos=(FRONT + 0.03, 7.0, s * 3.42), rot=(0, 0, -90), segments=12, tube_segments=4, **METAL)
         for k in (-0.2, 0.0, 0.2):
-            rbox(m, "Ar", blue, (0.1, 0.08, 0.76 - abs(k)), (FRONT + 0.12, 7.0 + k, s * 3.42), rot=(0, 0, 25))
+            m.box("Ar", blue, (0.08, 0.1, 0.8 - 1.1 * abs(k)), (FRONT + 0.09, 7.0 + k, s * 3.42))
         for k, label in enumerate(("PiscaA", "PiscaB", "PiscaA")):
-            m.sphere(label, c(90, 255, 160) if k != 1 else c(255, 206, 70), 0.13, pos=(FRONT + 0.04, 6.05 - 0.42 * k, s * 3.42), scale=(0.6, 1, 1), segments=8, rings=5, **NEON)
+            m.dome(label, c(90, 255, 160) if k != 1 else c(255, 206, 70), 0.14, 0.1, pos=(FRONT - 0.01, 6.1 - 0.42 * k, s * 3.42), rot=(0, 0, -90), segments=6, rings=2, **NEON)
 
-    # o painel de mão, debaixo da tela: a chave vermelha com o cordão e as teclas
-    soft(m, "Painel", white, (0.75, 0.75, 3.5), (-4.6, 3.95, 0), 0.24, rot=(0, 0, 24), plane="XY", bevel=0.16, segments=2)
+    # o painel de mão, debaixo da tela: o botão vermelho com o cordão e as teclas
+    soft(m, "Painel", white, (0.75, 0.75, 3.5), (-4.6, 3.95, 0), 0.24, rot=(0, 0, 24), plane="XY", bevel=0.16, segments=1, steps=2)
     s = Sub(m, (-4.6, 3.95, 0), (0, 0, 24))
-    soft(s, "Painel", navy, (0.1, 0.5, 3.0), (0.36, 0.02, 0), 0.14, plane="ZY", bevel=0.04, segments=1)
-    s.lathe("Tecla", red, [(0.24, 0.0), (0.24, 0.12), (0.14, 0.2), (0.0, 0.22)], pos=(0.4, 0.02, 0), rot=(0, 0, -90), segments=14)
+    rbox(s, "Painel", navy, (0.1, 0.5, 3.0), (0.36, 0.02, 0), bevel=0.04)
+    s.lathe("Tecla", red, [(0.26, 0.0), (0.26, 0.12), (0.15, 0.2), (0.0, 0.22)], pos=(0.4, 0.02, 0), rot=(0, 0, -90), segments=10)
     for k, color in ((-1.15, blue), (-0.7, white), (0.7, white), (1.15, yellow)):
-        soft(s, "Tecla", color, (0.1, 0.26, 0.32), (0.43, 0.02, k), 0.08, plane="ZY", bevel=0.04, segments=1)
-    m.sweep("Cordao", red, curve([(-4.12, 3.95, 0.05), (-3.95, 3.3, 0.5), (-4.0, 2.5, 0.95), (-4.1, 2.9, 1.5), (-4.25, 3.6, 1.62)], n=3), 0.05, segments=5)
+        s.box("Tecla", color, (0.1, 0.26, 0.32), (0.43, 0.02, k))
+    m.sweep("Cordao", red, curve([(-4.12, 3.95, 0.05), (-3.95, 3.2, 0.5), (-4.0, 2.4, 0.95), (-4.1, 2.9, 1.5), (-4.25, 3.6, 1.62)], n=2), 0.06, segments=4)
 
     # a toalha e a garrafinha
-    towel(m, yellow, white, high, -0.55, 0.95, 1, r=0.66)
-    bx, bz = -3.1, -4.35
-    m.torus("Porta", CHROME, 0.52, 0.09, pos=(bx, 4.35, bz), segments=16, tube_segments=6, **METAL)
-    m.torus("Porta", CHROME, 0.46, 0.07, pos=(bx, 3.72, bz), segments=16, tube_segments=5, **METAL)
-    capsule_between(m, "Porta", CHROME, (bx, 4.35, bz + 0.5), (bx, 4.62, -RAIL - 0.3), 0.09, segments=8, **METAL)
-    m.lathe("Garrafa", c(70, 196, 255), [(0.0, 3.5), (0.36, 3.5), (0.43, 3.62), (0.43, 4.5), (0.36, 4.68), (0.43, 4.86), (0.43, 5.4), (0.3, 5.68), (0.0, 5.68)], pos=(bx, 0, bz), segments=16)
-    m.cylinder("Garrafa", white, 0.5, 0.445, pos=(bx, 5.12, bz), segments=16)
-    m.lathe("Garrafa", red, [(0.34, 5.62), (0.34, 5.9), (0.2, 5.98), (0.16, 6.2), (0.0, 6.24)], pos=(bx, 0, bz), segments=14)
+    towel(m, yellow, white, high, 0.55, 2.05, 1, r=0.56, cols=4)
+    bx, bz = -3.2, -4.38
+    for y in (4.45, 3.75):
+        m.torus("Porta", CHROME, 0.5, 0.09, pos=(bx, y, bz), segments=10, tube_segments=4, **METAL)
+    capsule_between(m, "Porta", CHROME, (bx, 4.45, bz + 0.5), (bx, 4.72, -RAIL - 0.3), 0.1, segments=6, rings=1, **METAL)
+    m.lathe("Garrafa", c(64, 190, 255), [(0.0, 3.5), (0.4, 3.5), (0.45, 3.62), (0.45, 4.5), (0.37, 4.7), (0.45, 4.9), (0.45, 5.5), (0.28, 5.78)], pos=(bx, 0, bz), segments=10)
+    m.add("Garrafa", white, shape_band, lp.place((bx, 5.18, bz)), profile=[(0.44, -0.27), (0.47, -0.25), (0.47, 0.25), (0.44, 0.27)], segments=10)
+    m.lathe("Garrafa", red, [(0.36, 5.7), (0.36, 6.0), (0.2, 6.08), (0.17, 6.36), (0.0, 6.36)], pos=(bx, 0, bz), segments=8)
 
     # os halteres de cada lado, no berço
     for s in SIDES:
-        soft(m, "Berco", navy, (4.9, 0.34, 1.5), (-1.2, 0.17, s * 4.7), 0.4, plane="XZ", bevel=0.12, segments=2)
-        for x, r, color in ((-2.75, 0.62, blue), (-1.1, 0.54, red), (0.4, 0.46, yellow)):
-            m.cylinder("Haltere", CHROME, 1.0, 0.15, pos=(x, 0.3 + r, s * 4.7), axis="Z", segments=10, **METAL)
+        soft(m, "Berco", navy, (4.3, 0.34, 1.6), (-1.5, 0.17, s * 4.68), 0.4, plane="XZ", bevel=0.12, segments=1, steps=2)
+        for x, r, color in ((-2.55, 0.72, blue), (-0.65, 0.6, red)):
+            m.cylinder("Haltere", CHROME, 0.9, 0.16, pos=(x, 0.3 + r, s * 4.68), axis="Z", segments=8, **METAL)
             for t in SIDES:
-                q = Sub(m, (x, 0.3 + r, s * 4.7 + t * 0.5), (90, 0, 0))
-                q.lathe("Haltere", color, [(0.0, -0.24), (r * 0.82, -0.24), (r, -0.12), (r, 0.12), (r * 0.82, 0.24), (0.0, 0.24)], segments=14)
-                q.cylinder("Haltere", navy, 0.54, r * 0.5, segments=10)
+                q = Sub(m, (x, 0.3 + r, s * 4.68 + t * 0.52), (90 * t, 0, 0))
+                q.lathe("Haltere", color, [(0.0, -0.26), (r * 0.8, -0.26), (r, -0.1), (r, 0.1), (r * 0.8, 0.26), (0.0, 0.26)], segments=10)
+                disc(q, "Haltere", white, r * 0.5, (0, 0.275, 0), segments=8)
 
     # a barra de anilhas em cima do arco, nos dois ganchos
     x, y, _ = bar
     for s in SIDES:
-        m.lathe("Gancho", CHROME, [(0.42, 0.0), (0.36, 0.14), (0.2, 0.22), (0.2, 0.95), (0.0, 0.95)], pos=(x, TOP_OUT - 0.05, s * 2.0), segments=14, **METAL)
-        m.sweep("Gancho", CHROME, curve([(x + 0.42, y + 0.3, s * 2.0), (x + 0.36, y - 0.16, s * 2.0), (x, y - 0.4, s * 2.0), (x - 0.36, y - 0.16, s * 2.0), (x - 0.42, y + 0.3, s * 2.0)], n=2), 0.14, segments=8, **METAL)
-    m.cylinder("Barra", CHROME, 9.9, 0.15, pos=bar, axis="Z", segments=10, **METAL)
+        m.lathe("Gancho", CHROME, [(0.46, 0.0), (0.38, 0.14), (0.2, 0.22), (0.2, 0.98)], pos=(x, TOP_OUT - 0.05, s * 2.0), segments=8, **METAL)
+        m.sweep("Gancho", CHROME, [(x + 0.42, y + 0.3, s * 2.0), (x + 0.36, y - 0.12, s * 2.0), (x + 0.14, y - 0.38, s * 2.0), (x - 0.14, y - 0.38, s * 2.0), (x - 0.36, y - 0.12, s * 2.0), (x - 0.42, y + 0.3, s * 2.0)], 0.14, segments=5, **METAL)
+    m.cylinder("Barra", CHROME, 6.2, 0.15, pos=bar, axis="Z", segments=8, **METAL)
     for s in SIDES:
-        m.cylinder("Barra", CHROME, 2.1, 0.24, pos=(x, y, s * 4.1), axis="Z", segments=12, bevel=0.05, **METAL)
-        m.cylinder("Barra", CHROME, 0.2, 0.38, pos=(x, y, s * 2.98), axis="Z", segments=12, bevel=0.05, **METAL)
-        wheel_plate(m, "Barra", blue, 1.75, 0.52, x, y, s * 3.38, rim=white)
-        wheel_plate(m, "Barra", red, 1.4, 0.44, x, y, s * 3.88, rim=white)
-        wheel_plate(m, "Barra", yellow, 1.02, 0.36, x, y, s * 4.3, rim=white)
-        m.cylinder("Barra", navy, 0.26, 0.36, pos=(x, y, s * 4.66), axis="Z", segments=10, bevel=0.05)
+        m.cylinder("Barra", CHROME, 2.2, 0.24, pos=(x, y, s * 4.1), axis="Z", segments=10, bevel=0.05, **METAL)
+        m.cylinder("Barra", CHROME, 0.2, 0.4, pos=(x, y, s * 2.96), axis="Z", segments=10, **METAL)
+        wheel_plate(m, "Barra", blue, 1.85, 0.56, x, y, s * 3.36, rim=white, out=s, inside=True, hub=False, segments=20)
+        wheel_plate(m, "Barra", red, 1.46, 0.46, x, y, s * 3.88, rim=white, out=s, hub=False, segments=18)
+        wheel_plate(m, "Barra", yellow, 1.06, 0.4, x, y, s * 4.32, rim=white, out=s, segments=14)
+        m.cylinder("Barra", navy, 0.28, 0.38, pos=(x, y, s * 4.7), axis="Z", segments=8)
 
     # as costas, para a praça: a caixa do motor com a ventoinha, as frestas e as rodinhas de carregar
-    soft(m, "Costas", white, (1.2, 6.9, 6.6), (-6.35, 3.75, 0), 1.3, plane="ZY", bevel=0.36, segments=3, steps=5)
-    soft(m, "Costas", blue, (0.3, 1.0, 5.0), (-6.93, 6.2, 0), 0.4, plane="ZY", bevel=0.12, segments=2, steps=3)
+    soft(m, "Costas", white, (1.2, 6.9, 6.6), (-6.35, 3.75, 0), 1.3, plane="ZY", bevel=0.36, segments=2, steps=4)
+    soft(m, "Costas", blue, (0.3, 1.05, 5.0), (-6.93, 6.2, 0), 0.45, plane="ZY", bevel=0.12, segments=1, steps=2)
     for k in range(3):
-        soft(m, "Costas", navy, (0.12, 0.17, 3.6), (-7.08, 5.9 + 0.29 * k, 0), 0.08, plane="ZY", bevel=0.04, segments=1, steps=2)
-    q = Sub(m, (-6.9, fan[1], 0), (0, 0, 90))
-    q.torus("Ventoinha", CHROME, 1.62, 0.2, segments=26, tube_segments=8, **METAL)
-    disc(m, "Ventoinha", navy, 1.55, (-6.98, fan[1], 0), "-X", segments=22)
+        m.box("Costas", navy, (0.12, 0.17, 3.7), (-7.08, 5.9 + 0.3 * k, 0))
+    m.torus("Ventoinha", CHROME, 1.62, 0.22, pos=(-6.95, fan[1], 0), rot=(0, 0, 90), segments=20, tube_segments=5, **METAL)
+    disc(m, "Ventoinha", navy, 1.55, (-6.97, fan[1], 0), "-X", segments=20)
     for k in range(5):
-        a = 72 * k
-        m.capsule("Helice", blue, 0.72, 0.17, pos=(-7.1, fan[1] + 0.78 * math.cos(math.radians(a)), 0.78 * math.sin(math.radians(a))), rot=(a, 0, 0), radius2=0.42, scale=(0.35, 1, 1), segments=8, rings=2)
-    m.sphere("Helice", CHROME, 0.36, pos=(-7.14, fan[1], 0), scale=(0.7, 1, 1), segments=12, rings=6, **METAL)
-    for r in (0.62, 1.1):
-        q.torus("Ventoinha", CHROME, r, 0.05, pos=(0, 0.42, 0), segments=20, tube_segments=4, **METAL)
-    for a in (30, 90, 150):
-        m.cylinder("Ventoinha", CHROME, 3.1, 0.05, pos=(-7.32, fan[1], 0), rot=(a, 0, 0), segments=5, **METAL)
+        a = math.radians(72 * k)
+        m.capsule("Helice", blue, 0.72, 0.17, pos=(-7.1, fan[1] + 0.8 * math.cos(a), 0.8 * math.sin(a)), rot=(72 * k, 0, 0), radius2=0.44, scale=(0.35, 1, 1), segments=6, rings=1)
+    m.dome("Helice", CHROME, 0.38, 0.3, pos=(-7.1, fan[1], 0), rot=(0, 0, 90), segments=10, rings=2, **METAL)
+    m.torus("Ventoinha", CHROME, 0.9, 0.055, pos=(-7.36, fan[1], 0), rot=(0, 0, 90), segments=16, tube_segments=3, **METAL)
+    for a in (0, 60, 120):
+        m.cylinder("Ventoinha", CHROME, 3.2, 0.055, pos=(-7.36, fan[1], 0), rot=(a, 0, 0), segments=4, **METAL)
     for s in SIDES:
-        q = Sub(m, (-6.9, 0.55, s * 2.7), (90, 0, 0))
-        q.lathe("Rodinha", navy, [(0.0, -0.22), (0.4, -0.22), (0.54, -0.1), (0.54, 0.1), (0.4, 0.22), (0.0, 0.22)], segments=14)
-        q.cylinder("Rodinha", CHROME, 0.5, 0.2, segments=10, **METAL)
-        bolt(m, (-6.98, 6.9 - 0.05, s * 2.75), "-X")
-        bolt(m, (-6.98, 0.95 + 0.35, s * 2.75), "-X")
+        m.lathe("Rodinha", navy, [(0.44, -0.2), (0.54, -0.1), (0.54, 0.1), (0.44, 0.2), (0.0, 0.2)], pos=(-6.9, 0.54, s * 2.7), rot=(90 * s, 0, 0), segments=12)
+        m.cylinder("Rodinha", CHROME, 0.46, 0.22, pos=(-6.9, 0.54, s * 2.7), axis="Z", segments=8, **METAL)
+        for y in (1.35, 6.85):
+            m.dome("Parafuso", CHROME, 0.17, 0.1, pos=(-6.94, y, s * 2.7), rot=(0, 0, 90), segments=6, rings=2, **METAL)
     return e.done()
 
 

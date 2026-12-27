@@ -368,9 +368,10 @@ def paint(m, clay, triangles, base, regions=(), cell=0.17, mirror=True):
     return points, faces
 
 
-def spot(clay, p, r, way=None, out=0.07, sides=7, rings=2, angle=0.0, wide=1.0, wave=0.0, seed=0, sink=0.08):
-    """Uma pedra lisa deitada na pele, seguindo a curva: (pontos, triângulos). `p`: perto da pele, ou de onde o raio `way` sai. `wide` estica para um
-    lado, `angle` gira, `wave` deixa o contorno torto (o sorteio é o `seed`)."""
+def spot(clay, p, r, way=None, out=0.06, sides=8, angle=0.0, wide=1.0, wave=0.0, seed=0, sink=0.12, edge=0.76, base=0.0, dome=2.0):
+    """Uma pedra lisa assentada na pele, seguindo a curva: (pontos, triângulos). O tampo vai até `edge` do raio e a beirada desce para dentro da pele,
+    por isso o contorno sai limpo. `p`: perto da pele, ou de onde o raio `way` sai. `wide` estica para um lado, `angle` gira, `wave` deixa o contorno
+    torto (o sorteio é o `seed`), `base` levanta a pedra inteira (uma em cima da outra), `dome`: quanto o meio é mais alto que o tampo."""
     at = clay.hit(p, way) if way is not None else clay.onto(np.array([p], float))[0]
     if at is None:
         raise ValueError(f"a mancha de {p} não acha a pele")
@@ -379,23 +380,20 @@ def spot(clay, p, r, way=None, out=0.07, sides=7, rings=2, angle=0.0, wide=1.0, 
     u = _unit(np.cross(ref, n))
     v = np.cross(n, u)
     a0 = math.radians(angle)
-    q, high = [at], [out]
-    for j in range(1, rings + 1):
-        part = j / rings
+    q, high = [at], [base + out * dome]
+    for part, up in ((edge, base + out), (1.0, base - sink)):
         for i in range(sides):
             a = 2 * math.pi * i / sides
             far = r * part * (1 + wave * (0.6 * math.sin(2 * a + seed * 1.7) + 0.4 * math.sin(3 * a + seed * 2.9)))
             x, y = far * math.cos(a) * wide, far * math.sin(a)
             q.append(at + u * (x * math.cos(a0) - y * math.sin(a0)) + v * (x * math.sin(a0) + y * math.cos(a0)))
-            high.append(-sink if j == rings else out * math.sqrt(1 - part * part * 0.8))
+            high.append(up)
     q = clay.onto(q, 3, 0.6)
     rows = q + clay.normal(q) * np.array(high)[:, None]
     tris = [(0, 1 + i, 1 + (i + 1) % sides) for i in range(sides)]
-    for j in range(rings - 1):
-        a, b = 1 + j * sides, 1 + (j + 1) * sides
-        for i in range(sides):
-            k = (i + 1) % sides
-            tris += [(a + i, b + i, b + k), (a + i, b + k, a + k)]
+    for i in range(sides):
+        k, b = (i + 1) % sides, 1 + sides
+        tris += [(1 + i, b + i, b + k), (1 + i, b + k, 1 + k)]
     return rows, np.array(tris)
 
 
