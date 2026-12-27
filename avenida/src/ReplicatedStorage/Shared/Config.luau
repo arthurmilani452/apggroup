@@ -3513,6 +3513,15 @@ Config.Models = {
 	PolLurdinha = 96065240321048,
 	PolMagrela = 117716341771645,
 	PolNovato = 119101289409101,
+	-- >>> A TROPA NOVA (Policia2.py): 0 enquanto o modelo não foi enviado; até lá, os Pol... de cima
+	Pol2Bigode = 0,
+	Pol2Corpo = 0,
+	Pol2Coxinha = 0,
+	Pol2Lurdinha = 0,
+	Pol2Magrela = 0,
+	Pol2Novato = 0,
+	PolOnca = 0, -- (a fera: Onca.py)
+	-- <<< A TROPA NOVA
 	Pombo = 130665807344654,
 	PomboCorreio = 72126408243596,
 	PomboFotografo = 77737512105131,
@@ -6296,6 +6305,134 @@ Config.PoliceLook = {
 	},
 }
 -- <<< POLÍCIA NOVA ------------------------------------------------------------------------------------------------------------------------
+
+-- >>> A TROPA NOVA (os mesmos cinco, redesenhados) ----------------------------------------------------------------------------------------
+-- O corpo liso (Pol2Corpo), a farda azul-noite, azul vivo e ouro, e as três patentes do MESMO boneco: quanto mais longe na avenida, mais brava a farda. Vida,
+-- velocidade e dano não mudam. Os Ids são os do PoliceLook: os clipes são os mesmos. Enquanto o modelo novo não chega, fica o de lá (Shared/PoliceDress).
+--   Ranks    Zones = a patente de cada zona; Shown = o fim do rótulo do modelo -> as patentes em que a peça aparece (o que não acaba assim está em todas)
+--   Dress    por patente, as cores que mudam: Body = as do corpo (as chaves do Colors) e Gear = as das peças, pelo rótulo ou pela cor que ele tem no nome (o rótulo
+--            ganha). Assim a mesma malha é azul na rua, preta e aço na tropa e ouro na elite
+--   Glow     o que acende quando ele vê o ladrão (CopLights): o olho, a íris, a viseira e a sirene (Red e Blue, uma de cada vez, Flash s cada: menos de três piscadas
+--            por segundo). All = todas as patentes; a elite tem o olho de ouro
+--   On       false = todo mundo volta ao corpo do PoliceLook
+Config.TroopLook = {
+	On = true,
+	Glow = {
+		Flash = 0.3,
+		All = { Eye = { 96, 226, 255 }, Iris = { 255, 255, 255 }, Glass = { 96, 226, 255 }, Red = { 255, 36, 48 }, Blue = { 36, 110, 255 } },
+		Elite = { Eye = { 255, 190, 30 }, Iris = { 255, 246, 200 } },
+	},
+	Body = "Pol2Corpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = {},
+	Wear = {
+		Torso = { "Tronco", "Shirt" }, Hip = { "Quadril", "Pants" }, Arm = { "Manga", "Shirt" }, Fore = { "Antebraco", "Pants", "Punho", "Gold" }, Hand = { "Luva", "Gloves" },
+		Leg = { "Coxa", "Pants" }, Shin = { "Canela", "Boots", "Cano", "Gold" }, Foot = { "Bota", "Boots", "Solado", "Gold" }, Mouth = {},
+	},
+	Ranks = {
+		Zones = { "Rua", "Rua", "Rua", "Tropa", "Elite", "Elite" },
+		Opening = "Elite", -- a cena de abertura passa no Centro Financeiro
+		Shown = { Rua = { "Rua" }, Tropa = { "Tropa" }, Elite = { "Elite" }, Gala = { "Rua", "Elite" }, Farda = { "Rua", "Tropa" } },
+	},
+	Dress = {
+		Tropa = {
+			Body = { Shirt = { 34, 62, 168 }, Pants = { 28, 32, 58 }, Boots = { 28, 32, 58 }, Gold = { 206, 220, 246 } },
+			Gear = { ["2C74FF"] = { 34, 62, 168 }, ["FFC42E"] = { 206, 220, 246 }, ["E28A14"] = { 132, 150, 196 } },
+		},
+		Elite = {
+			Body = { Shirt = { 24, 30, 78 }, Gloves = { 255, 196, 46 } },
+			Gear = { ["2C74FF"] = { 24, 30, 78 }, HeadQuepeGala = { 255, 196, 46 }, HeadBrasaoGala = { 92, 214, 255 }, HandRDedos = { 255, 196, 46 }, TorsoGola = { 44, 116, 255 } },
+		},
+	},
+	People = {
+		{ -- o cogumelo: o quepe três números maior com a barra de luz, os orelhões, o distintivo do pintinho e o macarrão de piscina
+			Id = "Novato", Kind = "Novato", Name = "Soldado Novato", Model = "Pol2Novato", Scale = { 0.9, 0.86 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala", "HeadSireneGala", "HeadGiroGala" },
+			Colors = { Skin = { 255, 210, 172 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 255, 210, 172 }, Boots = { 24, 26, 52 }, Gold = { 255, 196, 46 } },
+			Wear = { Mouth = {} },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_Soco", Volume = 0.4, Speed = 1.35 },
+		},
+		{ -- a torre: a gola-luneta, o farol em cima do quepinho, o rabo de cavalo gigante, a meia capa e o binóculo
+			Id = "Magrela", Kind = "Magrela", Name = "Cabo Magrela", Model = "Pol2Magrela", Scale = { 1.22, 0.8 }, Head = 0.24, -- (a cabeça de verdade, em cima do pescoço comprido, vem no modelo dela)
+			Skull = { Up = 1.3, Size = 1.3 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala", "HeadSireneGala", "HeadGiroGala" },
+			Colors = { Skin = { 206, 138, 92 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 255, 252, 244 }, Boots = { 24, 26, 52 }, Gold = { 255, 196, 46 } },
+			Wear = { Mouth = {} },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_TacoMadeira", Volume = 0.4, Speed = 1.3 },
+		},
+		{ -- peito de pombo e perninha fina: o bigode de vassoura, a capa curta e o quepe de asas
+			Id = "Bigode", Kind = "Bigode", Name = "Tenente Vassoura", Model = "Pol2Bigode", Scale = { 1.02, 0.9 }, Head = 1,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala" },
+			Colors = { Skin = { 150, 94, 62 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 255, 252, 244 }, Boots = { 24, 26, 52 }, Gold = { 255, 196, 46 } },
+			Wear = { Torso = { "Miolo", "Shirt" }, Hip = { "QuadrilFino", "Pants" }, Leg = { "CoxaFina", "Pants" }, Mouth = {} },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_TacoAluminio", Volume = 0.35, Speed = 1.25 },
+		},
+		{ -- a bola: a barriga que abriu a farda, o cinturão de campeão de rodízio, o donut de distintivo e a coxinha gigante na mão esquerda
+			Id = "Coxinha", Kind = "Coxinha", Name = "Sargento Coxinha", Model = "Pol2Coxinha", Scale = { 0.97, 1.25 }, Head = 0.98,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala" },
+			Colors = { Skin = { 252, 200, 160 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 252, 200, 160 }, Boots = { 24, 26, 52 }, Gold = { 255, 196, 46 } },
+			Wear = { Torso = { "Miolo", "Shirt" }, Mouth = {} },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_PeDeCabra", Volume = 0.35, Speed = 0.9 },
+		},
+		{ -- o sino: o coque de dois andares com o giroflex, os óculos de ouro, o xale de franja, a bolsa com a algema e o chinelo gigante
+			Id = "Lurdinha", Kind = "Lurdinha", Name = "Dona Lurdinha", Model = "Pol2Lurdinha", Scale = { 0.8, 1 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala", "HeadBrasao", "HeadCoque", "HeadSirene", "HeadGiro" },
+			Colors = { Skin = { 246, 194, 158 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 246, 194, 158 }, Socks = { 255, 142, 176 }, Gold = { 255, 196, 46 } },
+			Wear = { Torso = { "Miolo", "Shirt" }, Shin = { "Canela", "Socks" }, Foot = { "Bota", "Socks" }, Mouth = {} },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1 },
+		},
+	},
+}
+-- <<< A TROPA NOVA ------------------------------------------------------------------------------------------------------------------------
+
+-- >>> A FERA DA POLÍCIA (a onça-pintada da tropa) --------------------------------------------------------------------------------------------
+-- Uma onça de armadura azul-noite e ouro no lugar de UM dos dois policiais que correm no Bairro Nobre e no Centro Financeiro. Para o servidor ela é esse policial: a
+-- mesma vida, velocidade, dano, volta, bote, banana e fumaça. Muda o corpo (BeastBody) e o jeito de se mexer (BeastClips). Enquanto o modelo não chega, fica o policial.
+--   Zones    a zona -> qual dos dois policiais dela é a onça
+--   Rig      o esqueleto (BeastRig), em studs, com o bicho em pé e o focinho para -Z: { a junta, a mãe, o osso, onde gira }; a que acaba em R tem a do outro lado no
+--            espelho. Root = o lugar do HumanoidRootPart, no meio do corpo. Toe e Heel = onde a pata da frente e a de trás encostam no chão, na ponta e no calcanhar. Os mesmos lugares do
+--            art/blender/Onca.py: o que muda aqui muda lá
+--   On       false = volta o policial
+Config.BeastLook = {
+	On = true,
+	Zones = { [5] = 2, [6] = 2 },
+	Rig = {
+		Root = { 0, 3, 0.5 },
+		Joints = {
+			{ "RootJoint", "HumanoidRootPart", "UpperTorso", { 0, 2.5, 1.6 } },
+			{ "Spine", "UpperTorso", "LowerTorso", { 0, 2.55, 1.85 } },
+			{ "Nape", "UpperTorso", "Head", { 0, 3.5, -0.95 } },
+			{ "Jaw", "Head", "Jaw", { 0, 3.66, -1.85 } },
+			{ "TailA", "LowerTorso", "TailA", { 0, 2.84, 4.2 } },
+			{ "TailB", "TailA", "TailB", { 0, 2.18, 5.88 } },
+			{ "FrontR", "UpperTorso", "RightUpperArm", { 0.98, 2.85, 0.02 } },
+			{ "ForeR", "RightUpperArm", "RightLowerArm", { 1.08, 1.68, 0.4 } },
+			{ "PawR", "RightLowerArm", "RightHand", { 1.1, 0.62, 0.02 } },
+			{ "HindR", "LowerTorso", "RightUpperLeg", { 0.9, 2.65, 3.28 } },
+			{ "ShankR", "RightUpperLeg", "RightLowerLeg", { 1.07, 1.58, 2.82 } },
+			{ "HockR", "RightLowerLeg", "RightFoot", { 1.07, 0.72, 3.58 } },
+		},
+		Toe = { -1.18, 2.38 }, Heel = { -0.05, 3.1 },
+	},
+	People = {
+		{
+			Id = "Onca", Kind = "Onca", Name = "Onça da Tropa", Model = "PolOnca", Scale = { 1, 1 }, Eyes = true, Hat = {}, Wear = { Mouth = {} },
+			Swing = { Sound = "DogBite", Volume = 0.5, Speed = 0.7 },
+			Voice = { Ready = { Sound = "DogGrowl", Volume = 0.9, Speed = 0.62 }, Down = { Sound = "DogWhine", Volume = 0.6, Speed = 0.7 } }, -- (no lugar do apito)
+		},
+	},
+}
+-- <<< A FERA DA POLÍCIA ----------------------------------------------------------------------------------------------------------------------
 
 -- >>> SEGURANÇAS DAS LOJAS PERTO DA PRAÇA (o corpo de cada um) ----------------------------------------------------------------------------
 -- As pessoas que tomam conta da Pastelaria, do Quiosque e do Posto, e o reforço que sai pela porta dos fundos: gente que trabalha ali e defende a loja com o

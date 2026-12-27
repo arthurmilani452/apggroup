@@ -43,6 +43,7 @@ end
 function ModelNames.ServerOnly(name: string): boolean
 	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
 		or BODIES[string.match(name, "^(%u%l%l)%u") or ""] == true or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil or ROBO[name] == true
+		or string.match(name, "^Pol2%u") ~= nil -- a tropa nova (Config.TroopLook)
 end
 
 function ModelNames.Redone(models: { [string]: number }, name: string): boolean

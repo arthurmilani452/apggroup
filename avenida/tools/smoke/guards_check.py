@@ -124,7 +124,8 @@ def inline_body(var="GuardBody", call=None):
     src = open(os.path.join(GAME, "GuardBody.luau"), encoding="utf-8").read()
     # (o boneco do Blender fica de fora: sem as fichas dele no Config daqui, é o corpo de sempre que nasce, que é o que este check confere)
     for old, new in (("require(ReplicatedStorage.Shared.Config)", "Config"), ("require(ReplicatedStorage.Shared.Strings)", "Strings"),
-                     ("require(ReplicatedStorage.Shared.Crew)", "Crew"), ("require(script.Parent.CraftedBody)", "nil :: any")):
+                     ("require(ReplicatedStorage.Shared.Crew)", "Crew"), ("require(script.Parent.CraftedBody)", "nil :: any"),
+                     ("require(script.Parent.BeastBody)", "nil :: any"), ("require(script.Parent.PoliceBody)", "nil :: any")):
         if old not in src:
             raise SystemExit(f"GuardBody.luau não tem mais {old!r}: atualize o guards_check.py")
         src = src.replace(old, new)

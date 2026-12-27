@@ -36,6 +36,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Crew = require(ReplicatedStorage.Shared.Crew)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local CraftedBody = require(script.Parent.CraftedBody)
+local BeastBody = require(script.Parent.BeastBody)
+local PoliceBody = require(script.Parent.PoliceBody)
 
 local GuardBody = {}
 
@@ -912,32 +914,8 @@ local deadline: number? = nil -- até quando esperar um modelo que tem ID e aind
 local trial = Crew.Trial(Config.GuardLook.Trial) -- a prova de que eles andam, uma só para a polícia e os seguranças
 local failed: { () -> () } = {}
 
-local function crafted(name: string, kind: string): Model?
-	if not Config.GuardLook.Crafted or trial.Sure == false then
-		return nil
-	end
-	local n = (made[kind] or 0) + 1
-	local lookName, k = Crew.For(Config, kind, n)
-	if not (lookName and k) then
-		return nil
-	end
-	made[kind] = n -- já: a espera pelo modelo cede, e o próximo do mesmo tipo tem de sair com outra cara
-	local look = (Config :: any)[lookName]
-	local person = look.People[k]
-	local untilAt = deadline or os.clock() + Config.GuardLook.ModelWait
-	deadline = untilAt
-	local gear = CraftedBody.Find(person.Model, untilAt)
-	local kit = if gear then CraftedBody.Find(look.Body, untilAt) else nil
-	if trial.Sure == false then
-		return nil -- a prova falhou enquanto ele esperava o modelo: no corpo de antes, como os outros
-	end
-	local model, root, hip = nil, nil, nil
-	if kit and gear then
-		model, root, hip = CraftedBody.Assemble(look, person, kit, gear)
-	end
-	if not (model and root and hip) then
-		return nil
-	end
+-- o fim de um boneco do Blender (gente ou fera): o que colide e apanha, o Humanoid e o que a tela lê
+local function finish(name: string, model: Model, root: BasePart, hip: number, id: string, k: number): Model
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CanCollide = d == root
@@ -956,10 +934,65 @@ local function crafted(name: string, kind: string): Model?
 	humanoid.Parent = model
 	model.Name = name
 	model.PrimaryPart = root
-	model:SetAttribute("Body", person.Id)
+	model:SetAttribute("Body", id)
 	model:SetAttribute("Outfit", k)
 	CraftedBody.Count(model)
 	return model
+end
+
+-- a fera da polícia (BeastBody), se o modelo dela já está no jogo; se der errado, no lugar dela fica o policial de sempre
+local function beast(name: string): Model?
+	local untilAt = deadline or os.clock() + Config.GuardLook.ModelWait
+	deadline = untilAt
+	local ok, model, root, hip, person, k = pcall(BeastBody.Build, untilAt)
+	if not ok then
+		warn("[GuardBody] a fera da polícia não montou:", model)
+		return nil
+	end
+	if trial.Sure == false or not (model and root and hip and person and k) then
+		return nil
+	end
+	return finish(name, model, root, hip, person.Id, k)
+end
+
+local function crafted(name: string, kind: string, rank: string?, fera: boolean?): Model?
+	if not Config.GuardLook.Crafted or trial.Sure == false then
+		return nil
+	end
+	local animal = if fera then beast(name) else nil
+	if animal then
+		return animal
+	end
+	local n = (made[kind] or 0) + 1
+	local lookName, k = Crew.For(Config, kind, n)
+	if not (lookName and k) then
+		return nil
+	end
+	made[kind] = n -- já: a espera pelo modelo cede, e o próximo do mesmo tipo tem de sair com outra cara
+	local look = (Config :: any)[lookName]
+	local person = look.People[k]
+	local untilAt = deadline or os.clock() + Config.GuardLook.ModelWait
+	deadline = untilAt
+	local troop = if rank then PoliceBody.Find(person.Id, rank, untilAt) else nil -- a tropa nova, se os modelos dela já chegaram
+	if troop then
+		look, person, k = troop.Look, troop.Person, troop.Index
+	end
+	local gear = if troop then troop.Gear else CraftedBody.Find(person.Model, untilAt)
+	local kit = if troop then troop.Kit elseif gear then CraftedBody.Find(look.Body, untilAt) else nil
+	if trial.Sure == false then
+		return nil -- a prova falhou enquanto ele esperava o modelo: no corpo de antes, como os outros
+	end
+	local model, root, hip = nil, nil, nil
+	if kit and gear then
+		model, root, hip = CraftedBody.Assemble(look, person, kit, gear)
+	end
+	if not (model and root and hip) then
+		return nil
+	end
+	if troop then
+		PoliceBody.Finish(model, troop)
+	end
+	return finish(name, model, root, hip, person.Id, k)
 end
 
 -- um passo (dt segundos) de quem quer andar: o Guards e a Police chamam enquanto a prova não acaba
@@ -987,8 +1020,10 @@ end
 
 -- O boneco do Blender, senão Models3D.<Kind> (com HumanoidRootPart), senão o R15 do Roblox, senão os blocos.
 -- `index` é o número do segurança (1, 2, 3...): escolhe o tom de pele. crew = o Kind da ficha, quando não é o mesmo (o reforço da câmera).
-function GuardBody.Build(name: string, kind: string, index: number, crew: string?): Model
-	local ok, body = pcall(crafted, name, crew or kind)
+-- rank = a patente do policial (PoliceDress.Rank): com ela, o corpo é o da tropa nova (PoliceBody), se os modelos já estão no jogo.
+-- fera = este policial é a onça da tropa (BeastBody.Here), se o modelo dela já está no jogo.
+function GuardBody.Build(name: string, kind: string, index: number, crew: string?, rank: string?, fera: boolean?): Model
+	local ok, body = pcall(crafted, name, crew or kind, rank, fera)
 	if ok and body then
 		return body
 	elseif not ok then
