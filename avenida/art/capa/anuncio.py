@@ -312,6 +312,13 @@ def limpa_piso(o):
     bm.free()
 
 
+def tropa(quem):
+    """Os policiais desta foto. Eles ficam guardados de uma foto para a outra: aqui a conta recomeça, porque cada foto pede os seus."""
+    policia._CORPOS.clear()
+    policia.FUGA = quem
+    return policia.corpos()
+
+
 def poe_modelo(nome, m, **mais):
     """Um modelo do jogo no lugar `m` (matriz nos eixos do mapa)."""
     o = mapa.modelo(nome, **mais)
@@ -374,8 +381,7 @@ TROPA = {
 def flagra(tam=TAM):
     """1. O FLAGRA: a cara de susto abraçada no diamante gigante, que acende o rosto por baixo; atrás, na joalheria apagada, a lanterna do policial acende.
     A pergunta: e agora, o que ele faz?"""
-    policia.FUGA = {"Bigode": dict(quando=0.2)}
-    gente = policia.corpos()
+    gente = tropa({"Bigode": dict(quando=0.2)})
     ceu("noite", clarao=0.0)
     q = Quadro((-2.0, 4.4, 3.0), (-2.5, 4.95, 13.0), 40, tam)
     mapa.abre()
@@ -444,8 +450,7 @@ def flagra(tam=TAM):
 
 def fuga(tam=TAM):
     """2. A FUGA: ele vem correndo para cima da lente, berrando, o dinheiro voando do saco e a tropa inteira colada atrás, com a viatura. Será que escapa?"""
-    policia.FUGA = TROPA
-    gente = policia.corpos()
+    gente = tropa(TROPA)
     olho = (-9.0, 2.5, 0.4)
     q = Quadro(olho, novas._mira(olho, 9), 56, tam)
     ceu("tarde")
