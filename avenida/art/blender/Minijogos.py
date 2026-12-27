@@ -72,7 +72,7 @@ def folha(m, label, color, linhas, material="", fecha=False, vira=FRENTE, longe=
             pts = [p for i, p in enumerate(pts) if all((p.co - q.co).length > 1e-5 for q in pts[:i])]
             if len(pts) > 2:
                 bm.faces.new(pts)
-    lp.bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    lp.bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)  # o meio de uma roda é um ponto só: as faces nascem todas do mesmo lado
     bm.normal_update()
     soma = 0.0
     for f in bm.faces:
@@ -86,6 +86,82 @@ def folha(m, label, color, linhas, material="", fecha=False, vira=FRENTE, longe=
     bm.to_mesh(mesh)
     bm.free()
     m.join(label, color, material, mesh)
+
+
+def volta(m, label, color, linha, seg=24, at=(0, 0, 0), rot=(90, 0, 0), de=0, ate=360, vira=FRENTE, material="", casca=False):
+    """Uma casca de torno sem tampa: linha = [(raio, altura)] em volta do eixo Y girado por rot (padrão: o eixo de quem olha). Fora é o lado de fora da
+    linha fechada (o corte de um anel); com casca, o lado de longe do eixo; numa linha de dois pontos, a direita de quem anda nela."""
+    onde = lp.place(at, rot)
+    fecha = ate - de >= 360
+    n = seg if fecha else seg + 1
+    rows = []
+    for r, h in linha:
+        rows.append([onde @ Vector((r * math.sin(math.radians(de + (ate - de) * k / seg)), h, r * math.cos(math.radians(de + (ate - de) * k / seg)))) for k in range(n)])
+    if casca:
+        lado = 1 if linha[-1][1] > linha[0][1] else -1
+    else:
+        lado = -1 if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(linha, linha[1:] + linha[:1])) < -1e-6 else 1
+    volta_, trechos = onde.inverted(), list(zip(linha, linha[1:]))
+
+    def longe(c):
+        p = volta_ @ c
+        r = math.hypot(p.x, p.z)
+        (r0, h0), (r1, h1) = min(trechos, key=lambda t: math.dist((r, p.y), ((t[0][0] + t[1][0]) / 2, (t[0][1] + t[1][1]) / 2)))
+        out = Vector((p.x / r * (h1 - h0), r0 - r1, p.z / r * (h1 - h0))) if r > 1e-6 else Vector((0, r0 - r1, 0))
+        return onde.to_3x3() @ out * lado
+    folha(m, label, color, rows, material, fecha, vira, longe)
+
+
+def cupula(m, label, color, at, rot, r, alto, seg=8, passos=1, scale=(1, 1, 1), vira=FRENTE, material=""):
+    """A meia bola do que encosta numa superfície, sem o fundo: a base em `at`, o alto no +Y do giro, em `passos` anéis até o polo."""
+    onde = lp.place(at, rot, scale)
+    rows = [[onde @ Vector((r * math.cos(a) * math.sin(t), alto * math.sin(a), r * math.cos(a) * math.cos(t))) for t in (2 * math.pi * j / seg for j in range(seg))]
+            for a in (math.pi / 2 * k / passos for k in range(passos))]
+    folha(m, label, color, [*rows, [onde @ Vector((0, alto, 0))] * seg], material, True, vira, tuple(onde @ Vector((0, -alto, 0))))
+
+
+def disco(m, label, color, raio, z, seg=24, at=(0, 0), vira=FRENTE, costas=False, material=""):
+    """Uma roda chata olhando para quem olha (costas: para trás)."""
+    meio = Vector((at[0], at[1], z))
+    borda = [meio + Vector((raio * math.sin(2 * math.pi * k / seg), raio * math.cos(2 * math.pi * k / seg), 0)) for k in range(seg)]
+    folha(m, label, color, [borda, [meio] * seg], material, True, vira, (lambda c: Vector((0, 0, -1 if costas else 1))))
+
+
+def encolhe(contorno, d):
+    """O contorno d para dentro: cada ponto anda na bissetriz do canto dele."""
+    n = len(contorno)
+    lado = 1 if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(contorno, contorno[1:] + contorno[:1])) > 0 else -1
+    out = []
+    for k in range(n):
+        p = Vector(contorno[k])
+        a, b = (p - Vector(contorno[k - 1])).normalized(), (Vector(contorno[(k + 1) % n]) - p).normalized()
+        na, nb = Vector((-a.y, a.x)) * lado, Vector((-b.y, b.x)) * lado
+        meio = (na + nb).normalized()
+        out.append(tuple(p + meio * min(d / max(0.35, meio.dot(na)), 2.2 * d)))
+    return out
+
+
+def relevo(m, label, color, contorno, linhas, onde=None, fora=None, vira=FRENTE):
+    """Um contorno de frente em relevo, sem as costas (elas encostam na placa): linhas = [(quanto encolhe, altura)], da beirada até o tampo."""
+    bm = lp.bmesh.new()
+    rows = [[bm.verts.new((*q, alto)) for q in (encolhe(contorno, d) if d else contorno)] for d, alto in linhas]
+    n = len(contorno)
+    for a, b in zip(rows, rows[1:]):
+        for k in range(n):
+            bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+    tampo = bm.faces.new(rows[-1])
+    bm.normal_update()
+    if tampo.normal.z < 0:
+        lp.bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    if onde is not None:
+        lp.bmesh.ops.transform(bm, matrix=onde, verts=bm.verts)
+    if fora is not None:
+        lp.bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(fora(v.co) for v in f.verts)], context="FACES")
+    lp.bmesh.ops.transform(bm, matrix=vira, verts=bm.verts)
+    mesh = lp.bpy.data.meshes.new("tmp")
+    bm.to_mesh(mesh)
+    bm.free()
+    m.join(label, color, material="", mesh=mesh)
 
 
 # ------------------------------------------------------------------------------------------------------------------------ o quadro
@@ -111,28 +187,29 @@ def volta_da_placa(sobra=0.0, passos=3):
 def guaxinim(m):
     """Ele espia por cima da placa, com as mãos na beirada: a pelagem e os olhos na peça clara, a máscara e as mãos na da placa."""
     meio, r = Vector((0, H / 2 + 0.02, -0.3)), (0.98, 0.86, 0.62)
-    baixo = H / 2 - 0.06
+    baixo = meio.y + 0.01  # daí para baixo é a placa que se vê
 
     def cabeca(turn, y, g=0.0):  # um ponto da cabeça na altura y (0 = o meio), virado turn graus da frente
         k = math.sqrt(max(0.0, 1 - (y / r[1]) ** 2))
         a = math.radians(turn)
         return meio + Vector(((r[0] + g) * k * math.sin(a), y + g * y / r[1], (r[2] + g) * k * math.cos(a)))
-    por(m, "Claro", CREME, lp.shape_sphere, meio, scale=r, fora=lambda v: v.y < baixo, radius=1.0, segments=12, rings=8)
+    por(m, "Claro", CREME, lp.shape_sphere, meio, scale=r, fora=lambda v: v.y < baixo, radius=1.0, segments=10, rings=6)
     for s in (-1, 1):
-        por(m, "Claro", CREME, lp.shape_sphere, (s * 0.66, H / 2 + 0.72, -0.34), (0, 0, s * -24), (0.3, 0.33, 0.15), radius=1.0, segments=8, rings=5)
-        por(m, "Quadro", NOITE, lp.shape_dome, (s * 0.67, H / 2 + 0.735, -0.23), (90, 0, 0), (1, 1, 1.12), radius=0.18, height=0.06, segments=7, rings=1)
+        por(m, "Claro", CREME, lp.shape_sphere, (s * 0.66, H / 2 + 0.72, -0.34), (0, 0, s * -24), (0.31, 0.35, 0.17), radius=1.0, segments=6, rings=3)
+        cupula(m, "Quadro", NOITE, (s * 0.67, H / 2 + 0.735, -0.22), (90, 0, 0), 0.19, 0.09, 6, scale=(1, 1, 1.12))
     # a máscara: a faixa que sobe em cima de cada olho e afina na têmpora
     colunas = [(-74, 0.34, 0.34), (-52, 0.5, 0.18), (-27, 0.62, 0.06), (0, 0.44, 0.06), (27, 0.62, 0.06), (52, 0.5, 0.18), (74, 0.34, 0.34)]
-    folha(m, "Quadro", NOITE, [[cabeca(t, low + (top - low) * v, g) for t, top, low in colunas] for v, g in ((0, 0.0), (0.12, 0.05), (0.88, 0.05), (1, 0.0))])
+    folha(m, "Quadro", NOITE, [[cabeca(t, low + (top - low) * v, g) for t, top, low in colunas] for v, g in ((0, 0.0), (0.5, 0.065), (1, 0.0))])
     for s in (-1, 1):
-        p = cabeca(s * 27, 0.34, 0.035)
-        por(m, "Claro", CREME, lp.shape_dome, p, (78, s * 24, 0), (1, 1, 1.16), radius=0.185, height=0.12, segments=9, rings=2)
-        q = p + Vector((s * -0.03, -0.045, 0.118))
-        por(m, "Quadro", NOITE, lp.shape_dome, q, (84, s * 14, 0), (1, 1, 1.2), radius=0.088, height=0.05, segments=7, rings=1)
-        # a mão, com três dedos, por cima da moldura
+        p = cabeca(s * 27, 0.34, 0.045)
+        cupula(m, "Claro", CREME, p, (78, s * 24, 0), 0.19, 0.13, 9, scale=(1, 1, 1.16))
+        q = p + Vector((s * -0.03, -0.045, 0.075))
+        cupula(m, "Quadro", NOITE, q, (84, s * 14, 0), 0.1, 0.09, 7, scale=(1, 1, 1.2))
+        # a mão, com três dedos, por cima da moldura: de cada um, a metade que se vê
         for k in (-1, 0, 1):
-            x = s * 1.42 + k * 0.15
-            por(m, "Quadro", NOITE, lp.shape_sphere, (x, H / 2 + 0.05 - 0.03 * abs(k), 0.13), (0, 0, k * -10), (0.095, 0.2, 0.12), radius=1.0, segments=6, rings=4)
+            onde = lp.place((s * 1.42 + k * 0.15, H / 2 + 0.05 - 0.03 * abs(k), 0.1), (0, 0, k * -10))
+            rows = [[onde @ Vector((0.095 * g * math.sin(t), 0.2 * u, 0.15 * g * math.cos(t))) for t in map(math.radians, (-95, -32, 32, 95))] for u, g in ((-1, 0), (-0.55, 0.84), (0.55, 0.84), (1, 0))]
+            folha(m, "Quadro", NOITE, rows)
 
 
 def moldura(m, label, sul):
@@ -141,8 +218,8 @@ def moldura(m, label, sul):
     for x, y in volta_da_placa(0.02):
         d = Vector((x - max(-W / 2 + 0.75, min(W / 2 - 0.75, x)), y - max(-H / 2 + 0.75, min(H / 2 - 0.75, y))))
         d = d.normalized() if d.length > 1e-6 else Vector((0, 1))
-        anel.append([Vector((x + d.x * a, y + d.y * a, z)) for a, z in ((-0.17, 0.0), (-0.1, 0.15), (0.06, 0.13), (0.15, -0.05), (0.13, -0.36), (-0.05, -0.46), (-0.17, -0.42))])
-    linhas = [[ponto[k] for ponto in anel] for k in range(7)]
+        anel.append([Vector((x + d.x * a, y + d.y * a, z)) for a, z in ((-0.17, 0.0), (-0.08, 0.13), (0.05, 0.13), (0.15, 0.0), (0.13, -0.44), (-0.14, -0.44))])
+    linhas = [[ponto[k] for ponto in anel] for k in range(6)]
     folha(m, label, OURO, linhas, fecha=True, longe=(0, 0, -0.2))
     t = math.radians(TILT)
 
@@ -154,21 +231,14 @@ def moldura(m, label, sul):
             a, b = prumo(y, ATRAS)
             pts.append((0, a, -b))
         a, b = prumo(0.55, 0.36)
-        por(m, label, OURO, lp.shape_sweep, points=[(0, a, -b), pts[1], (0, *[(pts[1][k] + (pts[2][k] - pts[1][k]) * 0.1) for k in (1, 2)]), pts[2]], radius=[0.3, 0.27, 0.23, 0.23], segments=8, caps=False)
+        por(m, label, OURO, lp.shape_sweep, points=[(0, a, -b), pts[1], (0, *[(pts[1][k] + (pts[2][k] - pts[1][k]) * 0.1) for k in (1, 2)]), pts[2]], radius=[0.3, 0.27, 0.23, 0.23], segments=6, caps=False)
     else:
         longe = MASTRO
         a, b = prumo(0.2, 0.6)
         por(m, label, OURO, lp.shape_sweep, points=[(1.4, a, -b), (-longe, a, -b)], radius=0.2, segments=6)
         y0, z0 = prumo(0.9, 0.6)
         y1, z1 = prumo(-15.6, 0.6)
-        por(m, label, OURO, lp.shape_sweep, points=[(-longe, y0, -z0), (-longe, y1, -z1)], radius=0.27, segments=7)
-        for x in (-1.2, 1.2):  # os dois ganchos que pegam a placa pelas costas
-            por(m, label, OURO, lp.shape_box, (x, a, -b * 0.68), size=(0.3, 0.4, 0.5))
-
-
-def torneado(m, label, color, linha, at=(0, 0, 0), rot=(0, 0, 0), seg=10, corta=0.0, scale=None):
-    """O torno em pé [(raio, y)], só com o que fica para a frente da placa (z acima de corta)."""
-    por(m, label, color, lp.shape_lathe, at, rot, scale, fora=lambda v: v.z < corta, profile=linha, segments=seg)
+        por(m, label, OURO, lp.shape_sweep, points=[(-longe, y0, -z0), (-longe, y1, -z1)], radius=0.27, segments=6, caps=False)
 
 
 def chapa(m, label, color, contorno, fundo, bisel, at=(0, 0, 0), rot=(0, 0, 0), segments=1):
@@ -177,104 +247,106 @@ def chapa(m, label, color, contorno, fundo, bisel, at=(0, 0, 0), rot=(0, 0, 0), 
     por(m, label, color, lp.shape_slab, (x, y, z + fundo / 2), rot, fora=lambda v: v.z < z + bisel * 0.5, outline=contorno, depth=fundo, plane="XY", bevel=bisel, segments=segments)
 
 
+# De cada botão, só o que se vê da frente: a meia volta do torno (volta com de e ate) e o relevo sem as costas. A tela pede uns 100 px de cada um.
+
 def botao_cone(m, x, y):
     cor = lp.rgb(*CORES["Hop"])
     at, rot = (x, y - 0.03, 0.24), (24, 0, 0)
     onde = lp.place(at, rot)
     pe = lp.rounded_outline([(-0.5, -0.3), (0.5, -0.3), (0.5, 0.3), (-0.5, 0.3)], 0.14, 1)
-    por(m, "Hop", cor, lp.shape_slab, tuple(onde @ Vector((0, -0.47, 0))), rot, fora=lambda v: v.z < 0.0, outline=pe, depth=0.14, plane="XZ", bevel=0.035, segments=1)
-    cone = [(0.37, -0.42), (0.12, 0.5), (0.085, 0.56), (0.0, 0.57)]
-    torneado(m, "Hop", cor, cone, at, rot, seg=12)
+    relevo(m, "Hop", cor, pe, [(0, 0), (0.02, 0.1), (0.07, 0.14)], onde @ lp.place((0, -0.55, 0), (-90, 0, 0)), fora=lambda v: v.z < 0.02)
+    volta(m, "Hop", cor, [(0.37, -0.42), (0.11, 0.52), (0.0, 0.58)], 6, at, rot, -100, 100, casca=True)
     for a, b in ((-0.24, -0.07), (0.1, 0.25)):
-        r0, r1 = perfil([(-0.42, 0.37), (0.5, 0.12)], a), perfil([(-0.42, 0.37), (0.5, 0.12)], b)
-        torneado(m, "Claro", CREME, [(r0 - 0.02, a - 0.005), (r0 + 0.022, a), (r1 + 0.022, b), (r1 - 0.02, b + 0.005)], at, rot, seg=12, corta=0.16)
+        r0, r1 = perfil([(-0.42, 0.37), (0.52, 0.11)], a), perfil([(-0.42, 0.37), (0.52, 0.11)], b)
+        volta(m, "Claro", CREME, [(r0 + 0.022, a), (r1 + 0.022, b)], 6, at, rot, -100, 100, casca=True)
 
 
 def botao_coxinha(m, x, y):
     cor = lp.rgb(*CORES["Catch"])
     at, rot = (x + 0.02, y - 0.02, 0.16), (10, 0, -12)
-    torneado(m, "Catch", cor, [(0.3, -0.56), (0.45, -0.45), (0.51, -0.24), (0.46, -0.02), (0.31, 0.2), (0.17, 0.4), (0.075, 0.58), (0.0, 0.64)], at, rot, seg=12)
+    linha = [(0.3, -0.56), (0.49, -0.38), (0.5, -0.12), (0.32, 0.18), (0.13, 0.48), (0.0, 0.64)]
+    volta(m, "Catch", cor, linha, 7, at, rot, -104, 104, casca=True)
     # o guardanapo em volta do pé, de beirada em bico
-    onde, linha = lp.place(at, rot), [(-0.56, 0.3), (-0.45, 0.45), (-0.24, 0.51), (-0.02, 0.46)]
-    alto = [-0.16, -0.3, -0.14, -0.32, -0.12, -0.32, -0.14, -0.3, -0.16]
+    onde = lp.place(at, rot)
+    alto = [-0.16, -0.31, -0.14, -0.33, -0.12, -0.33, -0.14, -0.31, -0.16]
     rows = []
-    for v, g in ((0, 0.03), (0.5, 0.055), (1, 0.05)):
+    for v in (0, 0.45, 1):
         row = []
         for k, topo in enumerate(alto):
-            a, h = math.radians(-80 + 20 * k), -0.6 + (topo + 0.6) * v
-            r = perfil(linha, h) + g
+            a, h = math.radians(-88 + 22 * k), -0.6 + (topo + 0.6) * v
+            r = perfil(sorted((q, p) for p, q in linha), h) + 0.055
             row.append(onde @ Vector((r * math.sin(a), h, r * math.cos(a))))
         rows.append(row)
     folha(m, "Claro", CREME, rows)
     # a mordida: o recheio aparecendo do lado do bico
-    por(m, "Claro", CREME, lp.shape_dome, tuple(onde @ Vector((0.2, 0.3, 0.13))), (60, 46, -20), (1, 1, 0.8), radius=0.17, height=0.07, segments=8, rings=1)
+    cupula(m, "Claro", CREME, tuple(onde @ Vector((0.17, 0.27, 0.13))), (58, 46, -20), 0.17, 0.09, 8, scale=(1, 1, 0.8))
 
 
 def botao_raio(m, x, y):
     ponta = [(-0.1, 0.68), (0.31, 0.68), (0.11, 0.17), (0.41, 0.17), (-0.2, -0.72), (-0.05, -0.1), (-0.37, -0.1)]
-    contorno = lp.rounded_outline([(x + a, y + b) for a, b in ponta], [0.07, 0.06, 0.02, 0.07, 0.03, 0.02, 0.07], 1)
-    chapa(m, "Laser", lp.rgb(*CORES["Laser"]), contorno, 0.44, 0.085)
+    contorno = lp.rounded_outline([(x + a, y + b) for a, b in ponta], [0.07, 0.06, 0, 0.07, 0, 0, 0.07], 1)
+    relevo(m, "Laser", lp.rgb(*CORES["Laser"]), contorno, [(0, 0), (0.02, 0.36), (0.085, 0.44)])
 
 
 def botao_cofre(m, x, y):
     cor = lp.rgb(*CORES["Safe"])
-    caixa = lp.rounded_outline([(x - 0.54, y - 0.46), (x + 0.54, y - 0.46), (x + 0.54, y + 0.54), (x - 0.54, y + 0.54)], 0.17, 2)
-    chapa(m, "Safe", cor, caixa, 0.4, 0.07)
+    caixa = lp.rounded_outline([(x - 0.54, y - 0.46), (x + 0.54, y - 0.46), (x + 0.54, y + 0.54), (x - 0.54, y + 0.54)], 0.17, 1)
+    relevo(m, "Safe", cor, caixa, [(0, 0), (0.02, 0.33), (0.08, 0.4)])
     porta = lp.rounded_outline([(x - 0.38, y - 0.3), (x + 0.38, y - 0.3), (x + 0.38, y + 0.38), (x - 0.38, y + 0.38)], 0.11, 1)
-    chapa(m, "Safe", cor, porta, 0.09, 0.035, (0, 0, 0.4))
+    relevo(m, "Safe", cor, porta, [(0, 0.4), (0.04, 0.49)])
     for s in (-1, 1):  # os pezinhos
-        por(m, "Safe", cor, lp.shape_box, (x + s * 0.32, y - 0.51, 0.16), fora=lambda v: v.y > y - 0.47, size=(0.2, 0.16, 0.24))
+        por(m, "Safe", cor, lp.shape_box, (x + s * 0.32, y - 0.51, 0.16), fora=lambda v: v.y > y - 0.47 or v.z < 0.1, size=(0.2, 0.16, 0.24))
     for k in range(3):  # o volante de três braços
-        por(m, "Claro", CREME, lp.shape_box, (x, y + 0.04, 0.54), (0, 0, 60 * k + 30), fora=lambda v: v.z < 0.51, size=(0.52, 0.075, 0.08))
-    por(m, "Claro", CREME, lp.shape_dome, (x, y + 0.04, 0.5), (90, 0, 0), radius=0.13, height=0.14, segments=8, rings=2)
+        por(m, "Claro", CREME, lp.shape_box, (x, y + 0.04, 0.54), (0, 0, 60 * k + 30), fora=lambda v: v.z < 0.51, size=(0.52, 0.085, 0.08))
+    cupula(m, "Claro", CREME, (x, y + 0.04, 0.52), (90, 0, 0), 0.14, 0.13, 8)
 
 
 def botao_chinela(m, x, y):
     giro = math.radians(-24)
-    meio = [(-0.62, 0.0), (-0.56, 0.15), (-0.4, 0.205), (-0.12, 0.19), (0.12, 0.23), (0.34, 0.27), (0.52, 0.23), (0.63, 0.09)]  # (ao comprido, meia largura): do calcanhar ao dedo
+    meio = [(-0.62, 0.0), (-0.53, 0.17), (-0.28, 0.2), (0.05, 0.21), (0.34, 0.27), (0.54, 0.21), (0.63, 0.0)]  # (ao comprido, meia largura): do calcanhar ao dedo
 
     def no(a, b, c=0.0):  # a de lado, b ao comprido
         return Vector((x + a * math.cos(giro) - b * math.sin(giro), y + a * math.sin(giro) + b * math.cos(giro), c))
     contorno = [no(w, b).to_2d()[:] for b, w in meio] + [no(-w, b).to_2d()[:] for b, w in reversed(meio) if w > 0]
-    chapa(m, "Slap", lp.rgb(*CORES["Slap"]), contorno, 0.3, 0.08)
+    relevo(m, "Slap", lp.rgb(*CORES["Slap"]), contorno, [(0, 0), (0.015, 0.23), (0.07, 0.3)])
     for s in (-1, 1):  # as tiras: do pino entre os dedos até os lados
-        pts = [no(0.01 * s, 0.36, 0.3), no(s * 0.09, 0.27, 0.42), no(s * 0.2, 0.08, 0.4), no(s * 0.235, -0.1, 0.27)]
-        por(m, "Claro", CREME, lp.shape_sweep, points=pts, radius=[0.06, 0.07, 0.065, 0.055], segments=5, caps=False)
+        pts = [no(0.01 * s, 0.36, 0.28), no(s * 0.09, 0.27, 0.42), no(s * 0.2, 0.08, 0.4), no(s * 0.235, -0.1, 0.27)]
+        por(m, "Claro", CREME, lp.shape_sweep, points=pts, radius=[0.065, 0.075, 0.07, 0.06], segments=4, caps=False)
 
 
 def botao_sacola(m, x, y):
     cor = lp.rgb(*CORES["Stack"])
     at, rot = (x, y - 0.06, 0.12), (8, 0, 6)
-    corpo = [(0.32, -0.52), (0.47, -0.43), (0.545, -0.2), (0.5, 0.02), (0.33, 0.2), (0.17, 0.31), (0.16, 0.38), (0.29, 0.56), (0.2, 0.58), (0.0, 0.5)]
-    torneado(m, "Stack", cor, corpo, at, rot, seg=12)
-    torneado(m, "Claro", CREME, [(0.15, 0.27), (0.215, 0.3), (0.215, 0.38), (0.15, 0.41)], at, rot, seg=12, corta=0.1)
+    corpo = [(0.3, -0.53), (0.52, -0.33), (0.51, -0.02), (0.17, 0.3), (0.3, 0.56), (0.0, 0.5)]
+    volta(m, "Stack", cor, corpo, 6, at, rot, -102, 102, casca=True)
+    volta(m, "Claro", CREME, [(0.18, 0.26), (0.235, 0.33), (0.2, 0.41)], 6, at, rot, -102, 102, casca=True)
     # o cifrão, assentado na barriga
-    onde, r = lp.place(at, rot), lambda h: perfil([(-0.43, 0.47), (-0.2, 0.545), (0.02, 0.5), (0.2, 0.33)], h)
+    onde, r = lp.place(at, rot), lambda h: perfil([(-0.53, 0.3), (-0.33, 0.52), (-0.02, 0.51), (0.3, 0.17)], h)
 
     def pele(a, h, g):
-        k = r(h) + g
+        k = r(h) * 0.985 + g
         return onde @ Vector((a, h, math.sqrt(max(0.0, k * k - a * a))))
     s = [(0.155, 0.02), (0.06, 0.085), (-0.07, 0.08), (-0.14, 0.005), (-0.09, -0.085), (0.07, -0.145), (0.145, -0.23), (0.07, -0.315), (-0.06, -0.325), (-0.16, -0.255)]
-    lados = []
+    fita = []
     for k, (a, b) in enumerate(s):
         p, q = s[max(0, k - 1)], s[min(len(s) - 1, k + 1)]
-        d = Vector((q[0] - p[0], q[1] - p[1])).normalized() * 0.047
-        lados.append(((a - d.y, b + d.x), (a + d.y, b - d.x)))
-    folha(m, "Claro", CREME, [[pele(*lado[0], 0.0), pele(*lado[0], 0.04), pele(*lado[1], 0.04), pele(*lado[1], 0.0)] for lado in lados])
-    for a, b in ((0.06, 0.17), (-0.41, -0.3)):
-        folha(m, "Claro", CREME, [[pele(-0.035, b, 0.045), pele(0.035, b, 0.045)], [pele(-0.035, a, 0.045), pele(0.035, a, 0.045)]])
+        d = Vector((q[0] - p[0], q[1] - p[1])).normalized() * 0.05
+        fita.append([pele(a - d.y, b + d.x, 0.045), pele(a + d.y, b - d.x, 0.045)])
+    folha(m, "Claro", CREME, fita)
+    for a, b in ((0.06, 0.19), (-0.43, -0.3)):
+        folha(m, "Claro", CREME, [[pele(-0.04, b, 0.045), pele(0.04, b, 0.045)], [pele(-0.04, a, 0.045), pele(0.04, a, 0.045)]])
 
 
 def aro(m, label, medalha):
     """O molde do aro, no lugar do botão 1 (o jogo copia um para cada botão e pinta com a cor da medalha); com a medalha, a moeda de estrela pendurada nele."""
     x, y = casa(1)
-    por(m, label, ARO, lp.shape_lathe, (x, y, 0), (90, 0, 0), profile=[(R * 0.7, -0.05), (R * 0.73, 0.18), (R * 0.84, 0.34), (R * 0.965, 0.25), (R, -0.05)], segments=16,
-        fora=lambda v: math.hypot(v.x - x, v.y - y) < R * 0.71 or v.z < -0.01 and math.hypot(v.x - x, v.y - y) < R * 1.01)
+    volta(m, label, ARO, [(R * 0.7, -0.02), (R * 0.8, 0.21), (R * 0.9, 0.21), (R, -0.02)], 14, (x, y, 0))
     if medalha:
         cy = y - R - 0.02
-        por(m, label, ARO, lp.shape_lathe, (x, cy, 0), (90, 0, 0), profile=[(0.3, 0.0), (0.31, 0.42), (0.26, 0.47)], segments=11, fora=lambda v: v.z < 0.01)
-        ponta = [Vector((x + d * math.sin(math.radians(36 * k)), cy + d * math.cos(math.radians(36 * k)), 0.475)) for k in range(10) for d in ((0.215,) if k % 2 == 0 else (0.095,))]
-        folha(m, label, ARO, [ponta, [Vector((x, cy, 0.56))] * 10], fecha=True)
+        volta(m, label, ARO, [(0.29, 0.1), (0.31, 0.42)], 8, (x, cy, 0), casca=True)
+        disco(m, label, ARO, 0.31, 0.42, 8, (x, cy))
+        ponta = [Vector((x + d * math.sin(math.radians(36 * k)), cy + d * math.cos(math.radians(36 * k)), 0.425)) for k in range(10) for d in ((0.24,) if k % 2 == 0 else (0.105,))]
+        folha(m, label, ARO, [ponta, [Vector((x, cy, 0.54))] * 10], fecha=True)
 
 
 def coroa(m):
@@ -289,16 +361,17 @@ def coroa(m):
     folha(m, "Coroa", C("FFD24A"), [fora, alto], fecha=True, longe=at)
     folha(m, "Coroa", C("FFD24A"), [[p * 1.0 + (at - p) * 0.06 for p in alto], [p + (at - p) * 0.06 for p in fora]], fecha=True, longe=at + Vector((0, 6, 0)))
     for k in range(0, n, 2):
-        por(m, "Coroa", C("FFD24A"), lp.shape_sphere, tuple(alto[k] + Vector((0, 0.03, 0))), radius=0.065, segments=5, rings=3)
+        por(m, "Coroa", C("FFD24A"), lp.shape_sphere, tuple(alto[k] + Vector((0, 0.03, 0))), radius=0.075, segments=4, rings=2)
 
 
 def quadro():
-    m = lp.Model("QuadroJogos", limit=3200, view=(-0.35, 0.18, -1.4), sharp=math.radians(52))
+    m = lp.Model("QuadroJogos", limit=2200, view=(-0.35, 0.18, -1.4), sharp=lp.ORGANIC_ANGLE)
     m.pivot()
     for label in ("Quadro", "MolduraLado", "MolduraAlta", "Claro", "Hop", "Catch", "Laser", "Safe", "Slap", "Stack", "Aro", "AroMedalha", "Coroa"):
         m.separate(label)
     placa = volta_da_placa(0.0)
-    por(m, "Quadro", NOITE, lp.shape_prism, (0, 0, -0.21), fora=lambda v: False, outline=placa, depth=0.42, plane="XY")
+    for z, costas in ((0.0, False), (-0.43, True)):  # a frente e as costas; a grossura é da moldura
+        folha(m, "Quadro", NOITE, [[Vector((*q, z)) for q in placa], [Vector((0, 0, z))] * len(placa)], fecha=True, longe=lambda c, costas=costas: Vector((0, 0, -1 if costas else 1)))
     guaxinim(m)
     moldura(m, "MolduraLado", True)
     moldura(m, "MolduraAlta", False)
@@ -318,42 +391,8 @@ ROSA, ROSA2, ROSA3 = C("FF9EB8"), C("FF7C9C"), C("96345A")
 VERMELHO, ESCURO = C("E23A34"), C("121420")
 
 
-def volta(m, label, color, linha, seg=24, at=(0, 0, 0), rot=(90, 0, 0), de=0, ate=360, vira=FRENTE, material="", avesso=False):
-    """Uma casca de torno sem tampa: linha = [(raio, altura)] em volta do eixo Y girado por rot (padrão: o eixo de quem olha). A face olha para fora da
-    linha (avesso: para dentro)."""
-    onde = lp.place(at, rot)
-    meio = (sum(r for r, _ in linha) / len(linha), sum(h for _, h in linha) / len(linha))
-    fecha = ate - de >= 360
-    n = seg if fecha else seg + 1
-    rows = []
-    for r, h in linha:
-        rows.append([onde @ Vector((r * math.sin(math.radians(de + (ate - de) * k / seg)), h, r * math.cos(math.radians(de + (ate - de) * k / seg)))) for k in range(n)])
-    volta_ = onde.inverted()
-    # a normal certa sai da própria linha: anda nela com o lado de fora à esquerda
-    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(linha, linha[1:] + linha[:1]))
-
-    def longe(c):
-        p = volta_ @ c
-        r = math.hypot(p.x, p.z)
-        if len(linha) > 2 and abs(area) > 1e-6:
-            d = (r - meio[0], p.y - meio[1])
-        else:
-            (r0, h0), (r1, h1) = linha[0], linha[-1]
-            d = (h1 - h0, r0 - r1)
-        out = Vector((p.x / r * d[0], d[1], p.z / r * d[0])) if r > 1e-6 else Vector((0, d[1], 0))
-        return (onde.to_3x3() @ out) * (-1 if avesso else 1)
-    folha(m, label, color, rows, material, fecha, vira, longe)
-
-
-def disco(m, label, color, raio, z, seg=24, at=(0, 0), vira=FRENTE, costas=False, material=""):
-    """Uma roda chata olhando para quem olha (costas: para trás)."""
-    meio = Vector((at[0], at[1], z))
-    borda = [meio + Vector((raio * math.sin(2 * math.pi * k / seg), raio * math.cos(2 * math.pi * k / seg), 0)) for k in range(seg)]
-    folha(m, label, color, [borda, [meio] * seg], material, True, vira, (lambda c: Vector((0, 0, -1 if costas else 1))))
-
-
 def rebite(m, label, color, at, r=0.13, vira=FRENTE, rot=(90, 0, 0), alto=0.7):
-    por(m, label, color, lp.shape_dome, at, rot, vira=vira, fora=None, radius=r, height=r * alto, segments=6, rings=2)
+    cupula(m, label, color, at, rot, r, r * alto, 6, 2, vira=vira)
 
 
 def roda(angulo, raio, z=0.0):
@@ -366,6 +405,7 @@ def roda(angulo, raio, z=0.0):
 
 SAFE_Y = 6.0  # o meio da porta acima da lona (Config.FX.TreadmillSets.Safe.Y): os pés do porco encostam nela
 BOLTS = (-120, -60, 0, 60, 120)
+PERNA = -1.44  # a perna sai de trás da moldura de ouro, sem furar a frente dela
 
 
 def cofre():
@@ -373,10 +413,10 @@ def cofre():
     m = lp.Model("JogoCofre", limit=1900, view=(-0.8, 0.35, -1.4), sharp=math.radians(48))
     m.pivot()
     volta(m, "Aro", OURO, [(3.2, -0.95), (3.22, -0.42), (3.34, -0.33), (4.0, -0.33), (4.2, -0.52), (4.16, -1.08)], 28)
-    volta(m, "Corpo", ROSA, [(4.12, -0.95), (4.16, -1.3), (3.98, -1.9), (3.3, -2.3), (0.0, -2.48)], 26)
+    volta(m, "Corpo", ROSA, [(4.12, -0.95), (4.16, -1.3), (3.98, -1.9), (3.3, -2.3), (0.0, -2.48)], 26, casca=True)
     # por dentro: o forro de mel, o fundo e o chão de tábua
     mel, fundo = C("FFBE58"), C("E8963A")
-    volta(m, "Dentro", mel, [(3.21, -0.36), (3.21, -2.1)], 24, avesso=True)
+    volta(m, "Dentro", mel, [(3.21, -0.36), (3.21, -2.1)], 24)
     disco(m, "Dentro", mel, 3.21, -2.1, 24)
     meia = math.sqrt(3.2 ** 2 - 2.1 ** 2)
     folha(m, "Tabua", fundo, [[Vector((-meia, -2.1, -0.4)), Vector((meia, -2.1, -0.4))], [Vector((-meia, -2.1, -2.1)), Vector((meia, -2.1, -2.1))]], longe=lambda c: Vector((0, 1, 0)))
@@ -405,19 +445,19 @@ def cofre():
     for s, tomba in ((-1, 34), (1, 26)):
         base = roda(s * 31, 3.95, -1.05)
         onde = lp.place(tuple(base), (12, s * 14, -s * tomba))
-        contorno = lp.rounded_outline([(-0.86, -0.3), (0.86, -0.3), (0.95, 0.5), (s * 0.22, 1.72), (-0.95, 0.5)], [0.1, 0.1, 0.5, 0.36, 0.5], 2)
+        contorno = lp.rounded_outline([(-0.86, -0.3), (0.86, -0.3), (0.95, 0.5), (s * 0.22, 1.72), (-0.95, 0.5)], [0.3, 0.3, 0.5, 0.36, 0.5], 2)  # o canto mais redondo que a borda, senão ela o engole
         por(m, "Corpo", ROSA, lp.shape_slab, vira=FRENTE @ onde, outline=contorno, depth=0.52, plane="XY", bevel=0.17, segments=2)
         dentro = lp.rounded_outline([(-0.5, 0.02), (0.5, 0.02), (0.56, 0.5), (s * 0.16, 1.28), (-0.56, 0.5)], [0.1, 0.1, 0.3, 0.2, 0.3], 1)
         por(m, "Orelha", ROSA2, lp.shape_slab, (0, 0, 0.27), vira=FRENTE @ onde, fora=lambda v: v.z < 0.26, outline=dentro, depth=0.12, plane="XY", bevel=0.05, segments=1)
     # as patas, com o casco partido
     chao = -SAFE_Y
     for s in (-1, 1):
-        volta(m, "Corpo", ROSA, [(1.12, -3.0), (0.94, -4.1), (0.86, -4.9), (0.95, chao + 0.62)], 12, (s * 1.95, 0, -1.35), (0, 0, 0))
-        volta(m, "Casco", ROSA3, [(0.93, chao + 0.66), (1.03, chao + 0.5), (1.02, chao), (0.0, chao)], 12, (s * 1.95, 0, -1.35), (0, 0, 0))
-        por(m, "Fenda", ESCURO, lp.shape_box, (s * 1.95, chao + 0.28, -0.37), fora=lambda v: v.z < -0.34, size=(0.1, 0.56, 0.12))
+        volta(m, "Corpo", ROSA, [(0.94, -2.9), (0.9, -4.1), (0.86, -4.9), (0.95, chao + 0.62)], 12, (s * 1.95, 0, PERNA), (0, 0, 0), casca=True)
+        volta(m, "Casco", ROSA3, [(0.93, chao + 0.66), (1.03, chao + 0.5), (1.02, chao), (0.0, chao)], 12, (s * 1.95, 0, PERNA), (0, 0, 0), casca=True)
+        por(m, "Fenda", ESCURO, lp.shape_box, (s * 1.95, chao + 0.28, PERNA + 0.98), fora=lambda v: v.z < PERNA + 1.01, size=(0.1, 0.56, 0.12))
     # o rabinho
-    pts = [Vector((0.28 * math.sin(t * 5.6) * (1 - 0.3 * t), 0.5 + 0.28 * math.cos(t * 5.6) * (1 - 0.3 * t) + 0.1 * t, -2.4 - 1.0 * t)) for t in (k / 10 for k in range(11))]
-    por(m, "Corpo", ROSA, lp.shape_tube, points=pts, radius=[0.17 - 0.09 * k / 10 for k in range(11)], segments=5, cap_rings=1)
+    pts = [Vector((0.46 * math.sin(t * 7.4) * (1 - 0.35 * t), 0.5 + 0.46 * math.cos(t * 7.4) * (1 - 0.35 * t) + 0.1 * t, -2.35 - 1.1 * t)) for t in (k / 11 for k in range(12))]
+    por(m, "Corpo", ROSA, lp.shape_tube, points=pts, radius=[0.24 - 0.13 * k / 11 for k in range(12)], segments=5, cap_rings=1)
     return m
 
 
@@ -442,7 +482,7 @@ def porta():
         lado = roda(a + 90, 1.0)
         meia, r0 = (0.07, 2.5) if k % 3 == 0 else (0.035, 2.58)
         folha(m, "Marca", CREME, [[roda(a, r0, 0.115) - lado * meia, roda(a, r0, 0.115) + lado * meia], [roda(a, 2.71, 0.115) - lado * meia, roda(a, 2.71, 0.115) + lado * meia]])
-    volta(m, "Cara", ROSA, [(1.6, 0.06), (1.48, 0.22), (1.25, 0.4), (0.9, 0.55), (0.5, 0.63), (0.0, 0.66)], 24)
+    volta(m, "Cara", ROSA, [(1.6, 0.06), (1.48, 0.22), (1.25, 0.4), (0.9, 0.55), (0.5, 0.63), (0.0, 0.66)], 24, casca=True)
     for s in (-1, 1):
         # a bochecha corada, a sobrancelha de susto e os cantos do sorriso
         centro = na_cara(s * 1.08, -0.34)
@@ -473,7 +513,7 @@ def focinho():
     """O focinho, que é o volante: roda no próprio eixo, com três cabos de ouro."""
     m = lp.Model("JogoFocinho", limit=420, view=(-0.4, 0.3, -1.4), sharp=math.radians(52))
     m.pivot()
-    volta(m, "Focinho", ROSA2, [(0.6, -0.16), (0.67, 0.04), (0.64, 0.26), (0.5, 0.38), (0.0, 0.36)], 16)
+    volta(m, "Focinho", ROSA2, [(0.6, -0.16), (0.67, 0.04), (0.64, 0.26), (0.5, 0.38), (0.0, 0.36)], 16, casca=True)
     for s in (-1, 1):
         borda = [Vector((s * 0.22 + 0.115 * math.cos(t), 0.2 * math.sin(t), 0.385)) for t in (2 * math.pi * k / 9 for k in range(9))]
         folha(m, "Narina", ROSA3, [borda, [Vector((s * 0.22, 0, 0.405))] * 9], fecha=True)
@@ -487,8 +527,8 @@ def trava():
     """A trava: o pino de aço com a cinta de ouro. +Y é para fora da porta."""
     m = lp.Model("JogoTrava", limit=220, view=(-1.2, 0.5, -1.2), sharp=math.radians(48))
     m.pivot()
-    volta(m, "Aco", ACO, [(0.3, -0.75), (0.3, 0.44), (0.22, 0.6), (0.0, 0.63)], 10, rot=(0, 0, 0))
-    volta(m, "Ouro", OURO, [(0.29, -0.02), (0.37, 0.04), (0.37, 0.2), (0.29, 0.26)], 10, rot=(0, 0, 0))
+    volta(m, "Aco", ACO, [(0.3, -0.75), (0.3, 0.44), (0.22, 0.6), (0.0, 0.63)], 10, rot=(0, 0, 0), casca=True)
+    volta(m, "Ouro", OURO, [(0.29, -0.02), (0.37, 0.04), (0.37, 0.2), (0.29, 0.26)], 10, rot=(0, 0, 0), casca=True)
     return m
 
 
@@ -510,8 +550,8 @@ def pilar():
     """O pé do poste do feixe, na beirada da lona (o poste, que estica, é da cena)."""
     m = lp.Model("JogoPilar", limit=260, view=(-1.0, 0.8, -1.2), sharp=math.radians(48))
     m.pivot()
-    volta(m, "Pe", MARINHO, [(0.62, 0.0), (0.6, 0.12), (0.5, 0.2), (0.3, 0.22)], 12, rot=(0, 0, 0), vira=RETO)
-    volta(m, "Ouro", OURO, [(0.4, 0.2), (0.36, 0.3), (0.2, 0.42), (0.17, 0.62), (0.1, 0.64)], 10, rot=(0, 0, 0), vira=RETO)
+    volta(m, "Pe", MARINHO, [(0.62, 0.0), (0.6, 0.12), (0.5, 0.2), (0.3, 0.22)], 12, rot=(0, 0, 0), vira=RETO, casca=True)
+    volta(m, "Ouro", OURO, [(0.4, 0.2), (0.36, 0.3), (0.2, 0.42), (0.17, 0.62), (0.1, 0.64)], 10, rot=(0, 0, 0), vira=RETO, casca=True)
     return m
 
 
@@ -520,11 +560,11 @@ def lente():
     a cor (vermelho ou azul) vem do feixe, que o jogo põe na boca da lente."""
     m = lp.Model("JogoLente", limit=460, view=(-0.8, 0.4, -1.4), sharp=math.radians(52))
     m.pivot()
-    volta(m, "Corpo", MARINHO, [(0.3, 0.26), (0.4, 0.12), (0.42, -0.14), (0.32, -0.4), (0.0, -0.5)], 12)
+    volta(m, "Corpo", MARINHO, [(0.3, 0.26), (0.4, 0.12), (0.42, -0.14), (0.32, -0.4), (0.0, -0.5)], 12, casca=True)
     volta(m, "Ouro", OURO, [(0.24, 0.2), (0.29, 0.36), (0.38, 0.34), (0.41, 0.18), (0.36, 0.12)], 12)
     for s in (-1, 1):
         por(m, "Corpo", MARINHO, lp.shape_sphere, (s * 0.27, 0.38, -0.1), (0, 0, s * -26), (0.15, 0.2, 0.09), radius=1.0, segments=6, rings=4)
-        por(m, "Ouro", OURO, lp.shape_dome, (s * 0.275, 0.385, -0.03), (90, 0, 0), radius=0.075, height=0.03, segments=5, rings=1)
+        cupula(m, "Ouro", OURO, (s * 0.278, 0.392, -0.03), (90, 0, 0), 0.085, 0.07, 7, scale=(1, 1, 1.25))
     por(m, "Lampada", C("FFF4E0"), lp.shape_sphere, (0, 0, 0.24), radius=0.14, segments=8, rings=5, material="Neon")
     por(m, "Vidro", C("E6F0FF"), lp.shape_dome, (0, 0, 0.26), (90, 0, 0), fora=lambda v: v.z < 0.27, radius=0.27, height=0.24, segments=10, rings=3, material="Glass")
     return m
@@ -679,8 +719,8 @@ def caminhao():
     por(m, "Guarda", VERMELHO, lp.shape_box, (2.06, 1.58, 0), vira=RETO, size=(0.13, 0.56, 2.1), bevel=0.05)
     por(m, "Guarda", VERMELHO, lp.shape_box, (-2.02, 1.86, 0), vira=RETO, size=(0.14, 1.1, 2.1), bevel=0.05)
     # a cabine: o perfil redondo, de lado
-    perfil_ = [(-4.12, 0.86), (-4.14, 1.7), (-3.86, 1.95), (-3.56, 2.95), (-2.36, 3.0), (-2.2, 0.86)]
-    por(m, "Cabine", VERMELHO, lp.shape_slab, vira=RETO, outline=lp.rounded_outline(perfil_, [0.14, 0.26, 0.12, 0.34, 0.3, 0.1], 3), depth=1.96, plane="XY", bevel=0.2, segments=2)
+    perfil_ = [(-4.12, 0.86), (-4.16, 1.66), (-3.8, 1.98), (-3.54, 2.96), (-2.36, 3.0), (-2.2, 0.86)]
+    por(m, "Cabine", VERMELHO, lp.shape_slab, vira=RETO, outline=lp.rounded_outline(perfil_, [0.24, 0.3, 0.3, 0.36, 0.32, 0.24], 3), depth=1.96, plane="XY", bevel=0.2, segments=2)
     lateral = lp.rounded_outline([(-3.6, 1.95), (-3.38, 2.68), (-2.62, 2.7), (-2.56, 1.95)], 0.12, 2)
     for s in (-1, 1):
         por(m, "Vidro", vidro, lp.shape_slab, (0, 0, s * 0.98), vira=RETO, fora=lambda v: s * v.z < 0.975, outline=lateral, depth=0.06, plane="XY", bevel=0.02, segments=1)
@@ -690,7 +730,7 @@ def caminhao():
         por(m, "Farol", CREME, lp.shape_dome, (-4.12, 1.42, s * 0.52), (0, 0, 90), (1.1, 1, 1), vira=RETO, radius=0.3, height=0.2, segments=10, rings=2)
         por(m, "Chassi", MARINHO, lp.shape_dome, (-4.28, 1.4, s * 0.44), (0, 0, 90), vira=RETO, radius=0.12, height=0.08, segments=7, rings=1)
     # o para-brisa, deitado na frente da cabine
-    a, b = Vector((-3.9, 2.02, 0)), Vector((-3.635, 2.8, 0))
+    a, b = Vector((-3.775, 2.07, 0)), Vector((-3.582, 2.8, 0))
     n = Vector((-(b - a).y, (b - a).x, 0)).normalized() * 0.03
     folha(m, "Vidro", vidro, [[a + n + Vector((0, 0, z)) for z in (-0.72, 0.72)], [b + n + Vector((0, 0, z)) for z in (-0.66, 0.66)]], vira=RETO, longe=lambda c: Vector((-1, 0.2, 0)))
     # a boca: a grade que sorri, e o para-choque
@@ -798,7 +838,7 @@ def sacola():
             folha(m, label, tira, rows, fecha=True, vira=RETO, longe=lambda c: Vector((0, c.y - 0.475, c.z)))
         for s in (-1, 1):
             lado = RETO if s > 0 else FRENTE
-            volta(m, label, OURO, [(0.35, 0.82), (0.35, 0.95), (0.29, 1.0), (0.0, 1.0)], 12, (0, 0.475, 0), vira=lado)
+            volta(m, label, OURO, [(0.35, 0.82), (0.35, 0.95), (0.29, 1.0), (0.0, 1.0)], 12, (0, 0.475, 0), vira=lado, casca=True)
             s_ = [(0.13, 0.1), (0.04, 0.16), (-0.09, 0.14), (-0.12, 0.055), (-0.03, 0.0), (0.08, -0.05), (0.12, -0.13), (0.03, -0.18), (-0.08, -0.165), (-0.135, -0.1)]
             fita = []
             for k, (a, b) in enumerate(s_):
