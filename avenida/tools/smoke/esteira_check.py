@@ -67,15 +67,16 @@ local ok, err = pcall(function()
 	other.Name, other.Parent = "Plot2", plots
 	local theirs = treadmill(other, 2, CFrame.new(-30, 0, 30), 60, 3)
 	-- o modelo da esteira de agora: só as peças que se mexem importam aqui
-	local function skin(stage, kinds, new)
+	local function skin(stage, kinds, model3D)
 		for _, c in mine:GetChildren() do if c:GetAttribute("Stage") then c:Destroy() end end
 		local m = Instance.new("Model")
 		m.Name = "Esteira" .. stage
 		m:SetAttribute("Stage", stage)
-		if new then m:SetAttribute("Model3D", "EsteiraNova" .. stage) end
+		if model3D then m:SetAttribute("Model3D", model3D .. stage) end
 		for i, kind in kinds do
 			local p = Instance.new("Part")
 			p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = kind .. "_FF0000_Neon", true, Vector3.one, frame * CFrame.new(-8, 4 + i, 1.5), m
+			if kind == "Palpebra" then p.Transparency = 1 end -- como o servidor entrega: de olho aberto
 		end
 		m.Parent = mine
 		return m
@@ -267,13 +268,13 @@ local ok, err = pcall(function()
 	r.asked, r.bursts = table.concat(asked, ","), bursts
 	task.wait(S.NewTime)
 
-	-- 5b) as esteiras refeitas, uma por uma (de mentira: só as peças que mexem): cada peça mexe com ela parada, e mais com alguém correndo;
-	-- partículas e peças soltas em volta; e o efeito do dono (VFX/Esteira_<nome>) entra no lugar das nossas
+	-- 5b) as esteiras refeitas e as do guardião, uma por uma (de mentira: só as peças que mexem): cada peça mexe com ela parada, e mais com alguém
+	-- correndo; partículas e peças soltas em volta; e o efeito do dono (VFX/Esteira_<nome>) entra no lugar das nossas
 	r.remade, r.remadeBad = 0, {}
-	local function remade(stage)
+	local function remade(stage, kind3D)
 		local kinds = {}
-		for kind in S.New[stage].Movers do table.insert(kinds, kind) end
-		local model = skin(stage, kinds, true)
+		for kind, row in (if kind3D == "EsteiraGuarda" then S.Guard else S.New)[stage].Movers do if row.At then table.insert(kinds, kind) end end
+		local model = skin(stage, kinds, kind3D)
 		local parts = model:GetChildren()
 		task.wait(S.Scan + 0.1)
 		local extra
@@ -297,12 +298,16 @@ local ok, err = pcall(function()
 		return parts, extra, moved
 	end
 	local function rates(extra) local sum = 0 for _, d in extra:GetDescendants() do if d:IsA("ParticleEmitter") then sum += d.Rate end end return sum end
-	for stage, new in S.New do
+	local all = {}
+	for stage, row in S.New do table.insert(all, { stage, row, "EsteiraNova" }) end
+	for stage, row in S.Guard do table.insert(all, { stage, row, "EsteiraGuarda" }) end
+	for _, one in all do
+		local stage, new = one[1], one[2]
 		root.CFrame = away
 		frames(3)
-		local parts, extra, moved = remade(stage)
+		local parts, extra, moved = remade(stage, one[3])
 		if not extra then
-			table.insert(r.remadeBad, stage .. " sem efeito")
+			table.insert(r.remadeBad, one[3] .. stage .. " sem efeito")
 			continue
 		end
 		local calm, calmRate = moved(70), rates(extra)
@@ -311,19 +316,41 @@ local ok, err = pcall(function()
 		task.wait(S.Scan + 0.1)
 		local run, runRate = moved(70), rates(extra)
 		for i, p in parts do
-			if calm[i] < 0.02 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " parada") end
+			if calm[i] < 0.02 then table.insert(r.remadeBad, one[3] .. stage .. " " .. p.Name .. " parada") end
 			local times = run[i] / math.max(calm[i], 1e-6)
 			r.least = math.min(r.least or times, times)
-			if times < 1.2 then table.insert(r.remadeBad, string.format("%d %s menos viva correndo (%.2f vezes)", stage, p.Name, times)) end
+			if times < 1.2 then table.insert(r.remadeBad, string.format("%s%d %s menos viva correndo (%.2f vezes)", one[3], stage, p.Name, times)) end
 			r.remade += 1
 		end
-		if not (runRate > calmRate) then table.insert(r.remadeBad, stage .. " partículas " .. calmRate .. " > " .. runRate) end
+		if not (runRate > calmRate) then table.insert(r.remadeBad, one[3] .. stage .. " partículas " .. calmRate .. " > " .. runRate) end
 		local loose, seen = 0, 0
 		for _, p in extra:GetChildren() do if p.Name ~= "Puff" then loose += 1 if p.Transparency < 1 then seen += 1 end end end
 		local want = 0
 		for _, row in new.Loose do want += row.N end
-		if loose ~= want or (want > 0 and seen == 0) then table.insert(r.remadeBad, stage .. " soltas " .. loose .. "/" .. seen .. " de " .. want) end
+		if loose ~= want or (want > 0 and seen == 0) then table.insert(r.remadeBad, one[3] .. stage .. " soltas " .. loose .. "/" .. seen .. " de " .. want) end
 	end
+	-- 5c) o olho do guardião: aberto quase sempre, fecha por um instante; a ponta acesa do cervo respira sem apagar; com menos movimento, olho aberto
+	root.CFrame = away
+	local deer = skin(12, { "Palpebra", "Ponta" }, "EsteiraGuarda")
+	local lid, tip = deer:FindFirstChild("Palpebra_FF0000_Neon"), deer:FindFirstChild("Ponta_FF0000_Neon")
+	task.wait(S.Scan + 0.1)
+	local shut, dim, total = 0, 0, 900
+	for _ = 1, total do
+		_G.Tela.RunService.PreRender:Fire(1 / 60)
+		shut += if lid.Transparency < 0.5 then 1 else 0
+		dim = math.max(dim, tip.Transparency)
+	end
+	r.shut, r.dim = shut / total, dim
+	attributes:SetAttribute("LessMotion", true)
+	task.wait(S.Scan + 0.1)
+	r.stare = true
+	for _ = 1, 300 do
+		_G.Tela.RunService.PreRender:Fire(1 / 60)
+		if lid.Transparency < 1 then r.stare = false end
+	end
+	attributes:SetAttribute("LessMotion", nil)
+	task.wait(S.Scan + 0.1)
+
 	local shelf = game:GetService("ReplicatedStorage")
 	local vfx = shelf:FindFirstChild("VFX") or Instance.new("Folder")
 	vfx.Name, vfx.Parent = "VFX", shelf
@@ -336,7 +363,7 @@ local ok, err = pcall(function()
 	own.Parent = vfx
 	root.CFrame = away
 	frames(3)
-	local _, extra = remade(5)
+	local _, extra = remade(5, "EsteiraNova")
 	local mark = extra and extra:FindFirstChild(own.Name)
 	local emitter = mark and mark:FindFirstChildWhichIsA("ParticleEmitter", true)
 	r.ownIdle = emitter ~= nil and emitter.Enabled == false and extra:FindFirstChild("Puff") == nil and (mark.Meio.Position - frame.Position).Magnitude < 0.01
@@ -494,14 +521,16 @@ def check(result):
     row(get("arrows") == 10 and get("rolls"), "as setas da lona rolam")
     row(get("tag") and get("tag") == get("wantTag"), f"a etiqueta diz quanto treina ({get('tag')}, esperado {get('wantTag')})")
     row(get("up") == "+2 km/h" and get("upGone"), f"o letreiro de nível aparece e some ({get('up')} | {get('upSpeed')})")
-    row(get("new") == "ESTEIRA NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela ({get('new')} | {get('newSub')})")
+    row(get("new") == "TUCANO NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela ({get('new')} | {get('newSub')})")
     row(get("sounds") == "LevelUp,Legendary", f"os sons pedidos ({get('sounds')})")
     row(get("loops") == "" and get("looped") == 0 and 0 < (get("loudest") or 9) <= 0.5,
         f"a esteira não faz barulho: nenhum som contínuo, nem o dela nem o do vizinho, e os toques são baixos ({get('loops') or 'nenhum laço'}, {get('looped')} repetindo, o mais alto {get('loudest')})")
     row(get("hushed") and get("stepsBack") and get("theirsBack"), f"os passos do Roblox ficam mudos em cima dela, os dele e os do vizinho, e voltam na descida ({get('hushed')}, {get('stepsBack')}, {get('theirsBack')})")
     row(get("spins") and get("bobs") and get("burns"), f"as peças se mexem: gira no eixo {get('spins')}, sobe {get('bobs')}, fogo {get('burns')}")
     row(get("asked") == "EsteiraNivel,EsteiraTroca" and (get("bursts") or 0) >= 6, f"subir de nível: primeiro o efeito do dono, se existir, e senão o nosso ({get('asked')}, {get('bursts')} punhados)")
-    row((get("remade") or 0) >= 15 and not get("remadeBad"), f"nas esteiras refeitas cada peça mexe parada, e mais correndo ({get('remade')} peças; a que menos muda, {get('least') or 0:.1f} vezes) {get('remadeBad') or ''}")
+    row((get("remade") or 0) >= 15 and not get("remadeBad"), f"nas esteiras refeitas e nas do guardião cada peça mexe parada, e mais correndo ({get('remade')} peças; a que menos muda, {get('least') or 0:.1f} vezes) {get('remadeBad') or ''}")
+    row(0.02 < (get("shut") or 0) < 0.12 and 0.4 < (get("dim") or 0) < 0.7 and get("stare"),
+        f"o guardião pisca (fechado {100 * (get('shut') or 0):.0f}% do tempo), a galhada respira (some até {get('dim') or 0:.2f}) e com menos movimento o olho fica aberto")
     row(get("ownIdle") and get("ownRuns"), "o efeito do dono entra no lugar do nosso, no meio da esteira, e só liga com alguém correndo")
     row(get("stops") and get("back") and get("fireOff"), "andando para o lado ou para trás a lona solta, o fogo apaga e o servidor é avisado")
     row(get("again") and get("hint") == "SOLTE O CONTROLE E CORRA!", f"soltou ainda em cima, corre de novo ({get('hint')})")
@@ -510,9 +539,9 @@ def check(result):
     row(get("crosses") and get("air"), "quem atravessa de lado, ou passa por cima no ar, não é agarrado")
     row(get("returns"), "saiu e voltou: corre sozinho de novo")
     row(get("hidden"), "fora da esteira a barra some")
-    row(get("last") == 80 and "DRAGON TREADMILL" in str(get("topTitle")) and get("topGoal") == "TOP SPEED!", f"no nível máximo, em inglês ({get('topTitle')} | {get('topSpeed')} | {get('topGoal')})")
+    row(get("last") == 80 and "AVENUE DRAGON" in str(get("topTitle")) and get("topGoal") == "TOP SPEED!", f"no nível máximo, em inglês ({get('topTitle')} | {get('topSpeed')} | {get('topGoal')})")
     row(get("topSign") == "TRAINING MAXED OUT" and get("topButton") is False, "no máximo a placa não vende mais nada")
-    row(get("topNew") == "DRAGON TREADMILL!", "com menos movimento o letreiro também aparece")
+    row(get("topNew") == "AVENUE DRAGON!", "com menos movimento o letreiro também aparece")
     row(get("gone") and get("left") == 1, f"sem a esteira, a placa e as luzes dela somem (sobra a do vizinho: {get('left')})")
     errors = [q["text"][:220] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[Treadmill", q["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:3] if errors else ''}")
