@@ -199,7 +199,7 @@ local STYLES: { [string]: Style } = {
 		Wave = "L",
 		Hello = function(w: number): Pose -- com a colher em pé (o tronco dela vai uns 16 graus para a frente)
 			local pose: Pose = { Neck = { 14, 0, -4 - 3 * w } }
-			arm(pose, "Left", { 117, -14, -56 - 5 * w, 72 }, { 107, 20 * w, 0 })
+			arm(pose, "Left", { 117, -14, -62 - 5 * w, 72 }, { 107, 9 + 15 * w, 0 }) -- por fora dos bobes
 			return pose
 		end,
 		Skirt = true,
@@ -276,6 +276,12 @@ local STYLES: { [string]: Style } = {
 	-- saltitando no ritmo com a mão no fone; para e, a cada batida, a bola de chiclete cresce... até estourar na cara dela; foge de braços para trás, igual desenho
 	Estudante = {
 		Wave = "R",
+		Hello = function(w: number): Pose -- por fora do fone, sem perder o ritmo
+			local pose: Pose = { Neck = { 5, 0, -9 * w } }
+			arm(pose, "Right", { 142, 0, 45 + 9 * w, 36 - 12 * w })
+			pose.RightWrist = { 0, 0, 20 * w }
+			return pose
+		end,
 		Skirt = true,
 		Walk = { Stride = 27, Knee = 8, Lift = 62, Bounce = 0.2, Lean = -3, Head = 2, Nod = 7, Sway = 4, Side = 0.04, Twist = 12, Slide = 0.85, Max = 2.3, R = { 14, 0, 18, 52, 44 }, L = { 118, -7, -37, 78 }, HangL = { 180, 0, 14 } },
 		Flee = { Stride = 50, Knee = 18, Lift = 92, Fly = 0.26, Lean = -38, Head = 34, Twist = 3, Slide = 0.75, Max = 3, R = { -46, 0, 16, 4, 0, 0, 3 }, L = { -46, 0, -16, 4, 0, 0, 3 } },
