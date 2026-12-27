@@ -88,8 +88,8 @@ type Body = {
 	rig: Rig?, joint: { number }, near: { CFrame },
 }
 type Holder = { kind: string, body: Body?, shown: boolean, fat: boolean?, go: number?, gaze: number? }
--- o bicho de um pedestre: onde está agora (corre atrás do lugar dele) e se o pedestre ainda existe (seen)
-type Pet = { kind: string, body: Body?, shown: boolean, x: number, y: number, z: number, seen: boolean, jump: number? }
+-- o bicho de um pedestre: onde está agora (corre atrás do lugar dele) e se o pedestre ainda existe (seen); mood = o passeio do de juntas (CR.PetStep)
+type Pet = { kind: string, body: Body?, shown: boolean, x: number, y: number, z: number, seen: boolean, jump: number?, mood: CR.Stroller? }
 
 local folder: Folder? = nil
 local conn: RBXScriptConnection? = nil
@@ -480,6 +480,42 @@ local function stepCrabs(eye: Vector3?, now: number, dt: number)
 	end
 end
 
+-- os studs de um passo inteiro de cada bicho, do parado (0) à corrida (3)
+local strides: { [string]: (number) -> number } = {}
+for _, kind in PET.Kinds do
+	strides[kind] = function(go: number): number
+		return if go > 1 then CM.Stride(kind, "Trot", go - 1) else CM.Stride(kind, "Walk")
+	end
+end
+
+-- o cachorro e o gato de juntas: andam, trotam e correm conforme o chão que passa; o dono para, sentam
+local function stepStroller(p: Pet, rig: Rig, id: number, w: any, lane: any, now: number, dt: number)
+	local look = LOOK[p.kind]
+	local tx, ty, tz, yaw = CR.PetSpot(w, lane, PET)
+	local m = p.mood
+	if m == nil then
+		m = CR.Stroller(p.x, p.z, yaw)
+		p.mood = m
+	end
+	local s = m :: CR.Stroller
+	local ox, oz = lane.A[1] + (lane.B[1] - lane.A[1]) * w.T, lane.A[3] + (lane.B[3] - lane.A[3]) * w.T
+	CR.PetStep(s, tx, tz, yaw, ox, oz, dt, rand, PET, look, strides[p.kind])
+	p.x, p.y, p.z = s.X, ty, s.Z
+	local pose = rig.pose
+	if s.Sit > 0 then
+		CM.Pose(p.kind, "Sit", now + id, s.Sit, pose)
+		CM.Gaze(p.kind, s.Gaze, s.Sit, pose)
+		if s.Habit then
+			CM.Pose(p.kind, look.Rest.Habit, s.Habit :: number, 1, pose)
+		end
+	elseif s.Go > 1 then
+		CM.Pose(p.kind, "Trot", s.Step, s.Go - 1, pose)
+	else
+		CM.Pose(p.kind, "Walk", s.Step, s.Go, pose)
+	end
+	place(p, CFrame.new(p.x, p.y + (p.jump or 0), p.z) * CFrame.Angles(0, s.Yaw, 0), 0, true)
+end
+
 local function stepPets(pedestrians: any, now: number, dt: number)
 	for _, pet in pets do
 		pet.seen = false
@@ -504,6 +540,12 @@ local function stepPets(pedestrians: any, now: number, dt: number)
 			if not awake then
 				return -- o dono está longe da câmera e parado: o bicho também
 			end
+			local rig = bodyOf(p).rig
+			if rig and lively(p.x, p.y, p.z) then
+				stepStroller(p, rig, id, w, lane, now, dt)
+				return
+			end
+			p.mood = nil -- longe: anda duro, sem conta de junta nenhuma
 			local tx, ty, tz, yaw = CR.PetSpot(w, lane, PET)
 			local dx, dz = tx - p.x, tz - p.z
 			local d = math.sqrt(dx * dx + dz * dz)

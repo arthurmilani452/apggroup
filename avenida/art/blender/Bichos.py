@@ -7,6 +7,9 @@ ponto (o jogo tem os mesmos pontos em Config.CritterLook, e quem faz as contas d
   BicCaranguejo  siri valentão: casco largo de beirada recortada, olhos no talo de pálpebra brava, bigode e uma garra bem maior que a outra. Pata1E (a da
              frente) a Pata3D; GarraE e GarraD giram no ombro e DedoE e DedoD (o dedo de cima, claro) abrem em cima delas; Olhos são só as pupilas,
              duas bolinhas que andam para o lado por dentro do branco
+  BicCao     o vira-lata malhado: orelhão caído, topete em pé, tapa-olho torto, olho pidão e a boca aberta de língua para fora. CoxaFE, CanelaFE (a pata
+             da frente, dobrada no joelho) a CoxaTD, CanelaTD; as coxas não são filhas do Corpo: a conta parte do pé. Corpo gira no quadril (é nele que
+             o cão senta)
 
 Rodar: python3 avenida/art/blender/build_all.py Bichos"""
 import math
@@ -21,7 +24,7 @@ import bmesh  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import Corrida  # noqa: E402
-from Caes import BRANCO, TINTA, calota, casco, deitada, em_pe, pele  # noqa: E402
+from Caes import BRANCO, TINTA, calota, casco, deitada, em_pe, frente, pele  # noqa: E402
 from LojinhasKit import C  # noqa: E402
 from Malas import Peca, Q  # noqa: E402
 
@@ -280,8 +283,96 @@ def caranguejo():
     return m
 
 
+# --------------------------------------------------------------------------------------------------------------------------------- 3. o cão
+
+PELO, CHOCOLATE, LINGUA_ = C("FFF1DA"), C("55352B"), C("FF7F92")
+
+
+def olhao(q, label, c, h, lado, branco, preto, abre=72, menina=46, seg=12, olhar=(0.24, 0.02), moldura=None):
+    """O olho grande de bicho: a bola branca, a pupila redonda e os dois brilhos do mesmo lado (o de cima, à esquerda dele). moldura: a cor do contorno."""
+    s = lado
+    d, p = (s * 0.34, 0.06, -0.94), (s * olhar[0], olhar[1], -0.95)
+    if moldura:
+        calota(q, label, moldura, c, tuple(v * 1.17 if i < 2 else v for i, v in enumerate(h)), d, abre + 6, 0, seg=seg, voltas_=1, saia=0.03)
+    calota(q, label, branco, c, h, d, abre, 0.016, seg=seg, voltas_=2)
+    calota(q, label, preto, c, h, p, menina, 0.034, seg=seg, voltas_=1, saia=0.03)
+    calota(q, label, branco, c, h, (p[0] - 0.25, p[1] + 0.36, -0.95), menina * 0.35, 0.041, seg=7, voltas_=1)
+    calota(q, label, branco, c, h, (p[0] + 0.26, p[1] - 0.34, -0.95), menina * 0.17, 0.040, seg=5, voltas_=1)
+
+
+def patinha(q, label, x, z, canela, cor, a=0.115, f=0.185, b=0.1, n=8, topo=None):
+    """A canela e o pé redondo: canela = voltas [(y, meia largura, meio z)] de baixo para cima; o pé vai de z - f a z + b."""
+    aneis = [deitada(0.022, a * 0.86, f * 0.9, b * 0.86, z=z, x=x, n=n), deitada(0.075, a, f, b, z=z, x=x, n=n), deitada(0.155, a * 0.78, f * 0.62, b * 0.86, z=z, x=x, n=n)]
+    aneis += [deitada(y, r, r * 1.08, r * 1.08, z=zz, x=x, n=n) for y, r, zz in canela]
+    pele(q, label, aneis, cor, pontas=((x, 0, z - f * 0.2), topo or (x, canela[-1][0] + canela[-1][1] * 0.6, canela[-1][2])))
+
+
+def cao():
+    m = Bicho("BicCao", 1500)
+    q = Q(m)
+    n = 12
+    m.junta("Corpo", (0, 0.93, 0.36))
+    tronco = [em_pe(0.98, 0.60, 0.16, 0.13, 0.15, -6, n=n), em_pe(0.96, 0.48, 0.27, 0.22, 0.24, -4, n=n), em_pe(0.94, 0.20, 0.285, 0.23, 0.22, 0, n=n),
+              em_pe(0.94, -0.08, 0.315, 0.25, 0.28, 4, n=n), em_pe(0.97, -0.34, 0.33, 0.27, 0.33, 14, n=n), em_pe(1.07, -0.52, 0.27, 0.25, 0.28, 34, n=n),
+              em_pe(1.24, -0.62, 0.2, 0.2, 0.2, 60, n=n)]
+    pele(q, "Corpo", tronco, PELO, pontas=((0, 0.99, 0.66), (0, 1.33, -0.64)))
+
+    # a cabeça: a bola, com a mancha do lado direito (de beirada torta) e o fundo da boca
+    m.junta("Cabeca", (0, 1.22, -0.58), "Corpo")
+    cranio = [deitada(1.17, 0.19, 0.19, 0.19, z=-0.64, n=n), deitada(1.27, 0.31, 0.30, 0.28, z=-0.68, n=n), deitada(1.40, 0.375, 0.36, 0.335, z=-0.69, n=n),
+              deitada(1.62, 0.385, 0.36, 0.345, z=-0.69, n=n), deitada(1.80, 0.295, 0.275, 0.27, z=-0.68, n=n), deitada(1.895, 0.14, 0.13, 0.13, z=-0.67, n=n)]
+    for i, x in ((2, 0.05), (3, 0.02), (4, -0.06)):
+        cranio[i][0] = (x, cranio[i][0][1], cranio[i][0][2] + x * x)
+    mancha = {(2, 0), (2, 1), (2, 2), (3, 0), (3, 1), (3, 2), (4, 0), (4, 1), (4, 2), (1, 2)}
+    pele(q, "Cabeca", cranio, lambda i, k: CHOCOLATE if (i, k) in mancha or (i == 1 and k in (0, 11)) else PELO, pontas=(None, (0, 1.92, -0.67)))
+    cara = casco(m, "Cabeca")
+    # o focinho de boca aberta: o lábio de cima, o queixo caído e a língua do lado esquerdo dele
+    escuro = lambda i, k: CHOCOLATE if k in (0, 9) else PELO
+    pele(q, "Cabeca", [em_pe(1.365, -0.90, 0.26, 0.19, 0.05, -4, n=10), em_pe(1.35, -1.09, 0.235, 0.165, 0.055, -4, n=10), em_pe(1.35, -1.245, 0.17, 0.12, 0.05, -4, n=10)], escuro, pontas=(None, (0, 1.365, -1.315)))
+    alto = lambda i, k: CHOCOLATE if k in (4, 5) else PELO
+    pele(q, "Cabeca", [em_pe(1.27, -0.88, 0.175, 0.03, 0.09, -12, n=10), em_pe(1.225, -1.04, 0.15, 0.03, 0.075, -12, n=10), em_pe(1.195, -1.15, 0.10, 0.025, 0.05, -12, n=10)], alto, pontas=(None, (0, 1.185, -1.195)))
+    bola(q, "Cabeca", CHOCOLATE, (0, 1.475, -1.265), (0.11, 0.08, 0.085), n=8, voltas_=3)
+    m.junta("Lingua", (-0.05, 1.245, -1.10), "Cabeca")
+    lamina(q, "Lingua", [((-0.035, 1.255, -1.03), (1, 0, 0.1), (0, 1, -0.2), 0.065, 0.02), ((-0.06, 1.235, -1.175), (1, 0, 0.2), (0, 0.8, -0.8), 0.07, 0.022), ((-0.085, 1.12, -1.215), (1, 0, 0.3), (-0.2, 0.1, -1), 0.078, 0.022)],
+           LINGUA_, n=6, bico=(-0.095, 1.02, -1.195), raiz=(-0.03, 1.255, -0.99))
+
+    # os olhos pidões e as sobrancelhas que sobem no meio
+    for s in (-1, 1):
+        olhao(q, "Cabeca", (s * 0.172, 1.60, -0.935), (0.12, 0.148, 0.125), s, PELO, CHOCOLATE, moldura=CHOCOLATE if s < 0 else None)
+        linha = [Vector(frente(cara, s * x, y, 0.02)) for x, y in ((0.08, 1.80), (0.165, 1.815), (0.24, 1.785))]
+        membro(q, "Cabeca", linha, [(0.022, 0.026), (0.032, 0.036), (0.022, 0.024)], CHOCOLATE if s < 0 else PELO, n=5, raiz=frente(cara, s * 0.05, 1.775, 0.015), bico=frente(cara, s * 0.285, 1.745, 0.01), cima=(0, 0, 1))
+    # o topete
+    for x, y, z in ((-0.1, 2.0, -0.78), (0.02, 2.06, -0.72), (0.12, 1.99, -0.66)):
+        membro(q, "Cabeca", [(x * 0.4, 1.86, z + 0.03), (x * 0.8, 1.94, z)], [0.055, 0.045], PELO, n=5, bico=(x, y, z - 0.05), cima=(0, 0, 1))
+
+    # as orelhas compridas, dobradas para baixo (as duas numa junta só)
+    m.junta("Orelhas", (0, 1.76, -0.62), "Cabeca")
+    for s in (-1, 1):
+        lamina(q, "Orelhas", [((s * 0.24, 1.80, -0.63), (s * 0.3, 0, 1), (s * 0.4, 1, 0), 0.1, 0.04), ((s * 0.375, 1.77, -0.64), (s * 0.45, 0, 1), (s * 0.8, 0.7, -0.3), 0.155, 0.045),
+                              ((s * 0.455, 1.56, -0.67), (s * 0.5, 0.1, 1), (s, 0.1, -0.4), 0.18, 0.045), ((s * 0.475, 1.32, -0.70), (s * 0.5, 0.15, 1), (s, 0, -0.4), 0.14, 0.04)],
+               CHOCOLATE, n=6, bico=(s * 0.46, 1.16, -0.74), raiz=(s * 0.19, 1.79, -0.62))
+
+    # o rabo em gancho
+    m.junta("Rabo", (0, 1.08, 0.56), "Corpo")
+    membro(q, "Rabo", [(0, 1.02, 0.50), (0, 1.17, 0.70), (0, 1.38, 0.82), (0, 1.60, 0.80), (0, 1.74, 0.67)], [0.085, 0.085, 0.078, 0.066, 0.045], CHOCOLATE, n=6, bico=(0, 1.77, 0.57), cima=(1, 0, 0))
+
+    # as patas: a coxa gira no quadril e a canela no joelho (o pé é que manda: a coxa não é filha do corpo); uma coxa e um ombro são de outra cor
+    for s, lado in ((-1, "E"), (1, "D")):
+        x = s * 0.2
+        m.junta("CoxaF" + lado, (x, 0.95, -0.36))
+        membro(q, "CoxaF" + lado, [(x * 1.2, 1.03, -0.36), (x * 1.12, 0.80, -0.37), (x, 0.47, -0.40)], [(0.125, 0.155), (0.12, 0.14), (0.09, 0.096)], CHOCOLATE if s > 0 else PELO, n=8, raiz=(x * 1.05, 1.17, -0.35), cima=(0, 0, 1), bico=(x, 0.40, -0.40))
+        m.junta("CanelaF" + lado, (x, 0.50, -0.40), "CoxaF" + lado)
+        patinha(q, "CanelaF" + lado, x, -0.375, [(0.30, 0.068, -0.385), (0.50, 0.06, -0.40)], PELO)
+        m.junta("CoxaT" + lado, (x, 0.93, 0.36))
+        membro(q, "CoxaT" + lado, [(x * 0.9, 1.08, 0.40), (x * 1.08, 0.84, 0.36), (x * 1.05, 0.52, 0.25)], [(0.12, 0.17), (0.14, 0.2), (0.092, 0.105)], CHOCOLATE if s < 0 else PELO, n=8, raiz=(x * 0.7, 1.17, 0.42), cima=(0, 0, 1),
+               bico=(x * 1.05, 0.43, 0.23))
+        m.junta("CanelaT" + lado, (x * 1.05, 0.54, 0.255), "CoxaT" + lado)
+        patinha(q, "CanelaT" + lado, x * 1.05, 0.425, [(0.33, 0.062, 0.42), (0.53, 0.062, 0.26)], PELO, topo=(x * 1.05, 0.59, 0.245))
+    return m
+
+
 def build():
-    return [pombo(), caranguejo()]
+    return [pombo(), caranguejo(), cao()]
 
 
 if __name__ == "__main__":

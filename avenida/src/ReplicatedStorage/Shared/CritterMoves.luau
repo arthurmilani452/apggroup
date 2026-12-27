@@ -4,7 +4,7 @@
 	  • CritterMoves.Pose(bicho, estado, t, speed, out)
 	      escreve em out[rótulo] o quanto a junta gira (e anda) em volta do ponto dela. out é do chamador e se usa de novo todo quadro: aqui não nasce
 	      tabela nenhuma. Rótulo que o estado não mexe fica como estava
-	  • CritterMoves.Stride(bicho, estado) -> studs
+	  • CritterMoves.Stride(bicho, estado, speed) -> studs
 	      o chão que cabe num passo inteiro (as duas pernas, ou as quatro patas). Nos estados de andar, t é o PASSO, não o relógio: quem chama soma
 	      studs andados / Stride, e aí o pé fica parado no chão enquanto o corpo passa por cima, em qualquer velocidade
 	Pombo (as pernas são do Walk; parado, ele fica com os pés onde estavam, e Peck e Look vão POR CIMA de um Walk no mesmo quadro):
@@ -18,8 +18,14 @@
 	         está) a 1. As seis patas em onda, da frente para trás, e um lado sempre no contratempo do outro
 	  Stop   t = o relógio (s); speed = o quanto já parou (de 0 a 1): belisca o ar, ora com uma garra, ora com a outra, e olha em volta
 	  Threat t = o relógio (s); speed = o quanto as garras já subiram (de 0 a 1)
+	Cachorro (de pé, andando, trotando e correndo é uma coisa só, sem pulo de um para o outro; o Scratch vai POR CIMA do Sit):
+	  Walk    t = o passo; speed = de 0 (parado de pé) a 1
+	  Trot    t = o passo; speed = de 0 (o Walk inteiro) a 1 (trota: as patas em X) e a 2 (corre aos saltos, de orelha para trás)
+	  Sit     t = o relógio (s); speed = o quanto já sentou (de 0, de pé, a 1): abana o rabo e entorta a cabeça
+	  Scratch t = de 0 a 1, a coçada inteira: a pata de trás sobe na orelha
 	  • CritterMoves.Gaze(bicho, giro, quanto, out)
-	      quem tem Olhos olha para o lado: giro em radianos (positivo = para a esquerda dele); quanto = de 0 (olha para onde estava olhando) a 1
+	      olha para o lado: giro em radianos (positivo = para a esquerda dele); quanto = de 0 (olha para onde estava olhando) a 1. O caranguejo só mexe as
+	      pupilas; o cachorro vira a cabeça e olha para cima, para a cara de gente
 ]]
 
 local CritterMoves = {}
@@ -204,16 +210,171 @@ function ACTS.Caranguejo.Threat(t, speed, out)
 end
 
 ---------------------------------------------------------------------
+-- cachorro
+---------------------------------------------------------------------
+
+local function mix(a: number, b: number, u: number): number
+	return a + (b - a) * u
+end
+
+-- Uma pata de duas peças, vista de lado: H = o ombro ou o quadril, K = o joelho, S = a ponta do dedo no chão (y, z do desenho)
+type Limb = { HY: number, HZ: number, KY: number, KZ: number, SZ: number }
+
+-- O pé manda: ele fica fz para trás do lugar do desenho e fy acima do chão, com a canela inclinada tilt graus em volta da ponta do dedo (negativo = o
+-- calcanhar levanta e o joelho vai para a frente). A coxa liga o joelho ao quadril, que o corpo levou hy para cima e hz para trás, e corre um pouco para
+-- dentro ou para fora do corpo no lugar de esticar. Devolve a coxa e a canela
+local function limb(l: Limb, hy: number, hz: number, fy: number, fz: number, tilt: number): (CFrame, CFrame)
+	local a = math.rad(tilt)
+	local c, s = math.cos(a), math.sin(a)
+	local uy, uz = l.KY, l.KZ - l.SZ
+	local ky, kz = fy + c * uy - s * uz - l.HY, l.SZ + fz + s * uy + c * uz - l.HZ
+	local vy, vz = l.KY - l.HY, l.KZ - l.HZ
+	local turn = math.atan2(kz - hz, ky - hy) - math.atan2(vz, vy)
+	turn -= PI2 * math.floor(turn / PI2 + 0.5)
+	local ct, st = math.cos(turn), math.sin(turn)
+	return CFrame.new(0, ky - (ct * vy - st * vz), kz - (st * vy + ct * vz)) * CFrame.Angles(turn, 0, 0), CFrame.Angles(a - turn, 0, 0)
+end
+
+-- o quanto um ponto (y, z) anda quando o corpo gira pitch radianos em volta de (py, pz) e anda (by, bz)
+local function carried(y: number, z: number, py: number, pz: number, pitch: number, by: number, bz: number): (number, number)
+	local c, s = math.cos(pitch), math.sin(pitch)
+	local dy, dz = y - py, z - pz
+	return by + c * dy - s * dz - dy, bz + s * dy + c * dz - dz
+end
+
+-- Um jeito de andar: Reach = o quanto o pé vai para a frente e para trás; Duty = a parte do passo em que ele está no chão; Push = o calcanhar que levanta
+-- no fim (graus); Fold = o quanto a pata dobra no ar; Bob = o sobe e desce; Rear = o galope do corpo (graus); as fases (quando cada pata pisa)
+type Gait = { Reach: number, Duty: number, Lift: number, Push: number, Fold: number, Bob: number, Rear: number, FE: number, FD: number, TE: number, TD: number }
+local DOG_BODY = { Y = 0.93, Z = 0.36 }
+local DOG_FRONT: Limb = { HY = 0.95, HZ = -0.36, KY = 0.5, KZ = -0.4, SZ = -0.53 }
+local DOG_BACK: Limb = { HY = 0.93, HZ = 0.36, KY = 0.54, KZ = 0.255, SZ = 0.27 }
+local DOG: { Gait } = {
+	{ Reach = 0.2, Duty = 0.62, Lift = 0.09, Push = 16, Fold = 22, Bob = 0.012, Rear = 0, TE = 0, FE = 0.66, TD = 0.5, FD = 0.16 },
+	{ Reach = 0.28, Duty = 0.42, Lift = 0.13, Push = 26, Fold = 26, Bob = 0.04, Rear = 0, TE = 0, FE = 0.5, TD = 0.5, FD = 0 },
+	{ Reach = 0.4, Duty = 0.3, Lift = 0.17, Push = 32, Fold = 30, Bob = 0.07, Rear = 8, TE = 0, FE = 0.52, TD = 0.9, FD = 0.4 },
+}
+STRIDE.Cachorro = { Walk = 2 * DOG[1].Reach / DOG[1].Duty }
+ACTS.Cachorro = {}
+
+local function dogStride(run: number): number
+	local a, b = DOG[1 + math.floor(math.min(run, 1.999))], DOG[2 + math.floor(math.min(run, 1.999))]
+	local u = run - math.floor(math.min(run, 1.999))
+	return 2 * mix(a.Reach, b.Reach, u) / mix(a.Duty, b.Duty, u)
+end
+
+-- run: 0 = anda, 1 = trota, 2 = corre; amp: de 0 (parado de pé) a 1
+local function dogGait(t: number, run: number, amp: number, out: { [string]: CFrame })
+	local k = math.floor(math.min(run, 1.999))
+	local a, b, u = DOG[1 + k], DOG[2 + k], run - k
+	local reach, duty = mix(a.Reach, b.Reach, u), mix(a.Duty, b.Duty, u)
+	local lift, push, fold = mix(a.Lift, b.Lift, u) * amp, mix(a.Push, b.Push, u) * amp, mix(a.Fold, b.Fold, u) * amp
+	local fast = math.max(run - 1, 0)
+	-- o corpo: mais baixo no meio do apoio; correndo, ele empina e mergulha
+	local beat = PI2 * (t - duty / 2)
+	local rear = math.rad(mix(a.Rear, b.Rear, u) * amp) * math.sin(beat - 0.6)
+	local by = -mix(a.Bob, b.Bob, u) * amp * math.cos(2 * beat) * (1 - 0.7 * fast) - 0.05 * fast * amp + 0.05 * fast * amp * math.cos(beat)
+	local roll = math.sin(PI2 * t) * amp * (1 - fast)
+	out.Corpo = CFrame.new(0, by, 0) * CFrame.Angles(rear, math.rad(2.5) * roll, math.rad(2) * roll)
+	local fy, fz = carried(DOG_FRONT.HY, DOG_FRONT.HZ, DOG_BODY.Y, DOG_BODY.Z, rear, by, 0)
+
+	local function foot(l: Limb, phase: number, hy: number, hz: number, back: number): (CFrame, CFrame)
+		local at, ground, air = pace(t + phase, duty)
+		local dz = (at * reach + back) * amp
+		if ground >= 0 then
+			return limb(l, hy, hz, 0, dz, -push * smooth(ramp(ground, 0.45, 1)))
+		end
+		return limb(l, hy, hz, lift * math.sin(math.pi * air), dz, -push * (1 - air) - fold * math.sin(math.pi * air))
+	end
+	out.CoxaFE, out.CanelaFE = foot(DOG_FRONT, mix(a.FE, b.FE, u), fy, fz, 0.02)
+	out.CoxaFD, out.CanelaFD = foot(DOG_FRONT, mix(a.FD, b.FD, u), fy, fz, 0.02)
+	out.CoxaTE, out.CanelaTE = foot(DOG_BACK, mix(a.TE, b.TE, u), by, 0, 0.09)
+	out.CoxaTD, out.CanelaTD = foot(DOG_BACK, mix(a.TD, b.TD, u), by, 0, 0.09)
+
+	-- a cabeça fica no lugar enquanto o corpo balança; a orelha e a língua chegam atrasadas
+	local late = math.sin(2 * beat - 0.9) * amp
+	out.Cabeca = CFrame.Angles(-0.8 * rear + math.rad(2.5) * math.sin(2 * beat) * amp - math.rad(6) * fast * amp, math.rad(-2.5) * roll, math.rad(-3) * roll)
+	out.Orelhas = CFrame.Angles(math.rad(-6 * amp - 34 * fast * amp + (5 + 6 * math.min(run, 1)) * late), 0, 0)
+	out.Lingua = CFrame.Angles(math.rad((4 + 8 * math.min(run, 1)) * late), 0, math.rad(9) * math.sin(PI2 * t - 0.5) * amp)
+	out.Rabo = CFrame.Angles(math.rad(8 + 34 * fast * amp + 4 * late), 0, 0) * CFrame.Angles(0, 0, math.rad(16 - 6 * fast) * math.sin(PI2 * t) * amp)
+end
+
+function ACTS.Cachorro.Walk(t, speed, out)
+	dogGait(t, 0, speed, out)
+end
+
+function ACTS.Cachorro.Trot(t, speed, out)
+	dogGait(t, speed, 1, out)
+end
+
+-- sentado: o bumbum desce e vem para a frente, o peito fica em cima das patas da frente (que não saem do lugar) e a de trás dobra do lado da barriga
+local DOG_SIT = { Down = -0.62, Ahead = -0.22, Pitch = 49, Knee = -12, Step = -0.32 }
+
+local function dogSeat(u: number, out: { [string]: CFrame }): (number, number, number)
+	local pitch, by, bz = math.rad(DOG_SIT.Pitch) * u, DOG_SIT.Down * u, DOG_SIT.Ahead * u
+	local fy, fz = carried(DOG_FRONT.HY, DOG_FRONT.HZ, DOG_BODY.Y, DOG_BODY.Z, pitch, by, bz)
+	out.CoxaFE, out.CanelaFE = limb(DOG_FRONT, fy, fz, 0, 0, 0)
+	out.CoxaFD, out.CanelaFD = out.CoxaFE, out.CanelaFE
+	out.CoxaTE, out.CanelaTE = limb(DOG_BACK, by, bz, 0.08 * math.sin(math.pi * u), DOG_SIT.Step * u, DOG_SIT.Knee * u)
+	out.CoxaTD, out.CanelaTD = out.CoxaTE, out.CanelaTE
+	return pitch, by, bz
+end
+
+function ACTS.Cachorro.Sit(t, speed, out)
+	local u = smooth(math.clamp(speed, 0, 1))
+	local pitch, by, bz = dogSeat(u, out)
+	local pant = math.sin(PI2 * 2.6 * t) * u
+	out.Corpo = CFrame.new(0, by + 0.006 * pant, bz) * CFrame.Angles(pitch, 0, 0)
+	-- "hã?": de vez em quando ele entorta a cabeça, ora para um lado, ora para o outro
+	local cycle = t / 6.5
+	local huh = hold(cycle % 1, 0.62, 0.66, 0.86, 0.9) * (if math.floor(cycle) % 2 == 0 then 1 else -1) * u
+	out.Cabeca = CFrame.Angles(-pitch + math.rad(2) * pant, 0, math.rad(20) * huh)
+	out.Orelhas = CFrame.Angles(math.rad(3) * pant, 0, 0)
+	out.Lingua = CFrame.Angles(math.rad(9) * pant, 0, 0)
+	-- o rabo abana rente ao chão (o giro é em volta do que está em pé no mundo, não no corpo)
+	local wag = math.rad(34) * math.sin(PI2 * 2.1 * t) * u * (0.35 + 0.65 * math.clamp(2 * math.sin(0.8 * t) + 1, 0, 1))
+	out.Rabo = CFrame.Angles(math.rad(8), 0, 0):Lerp(CFrame.Angles(-pitch, 0, 0) * CFrame.Angles(0, wag, 0) * CFrame.Angles(pitch + math.rad(6), 0, 0), u)
+end
+
+-- o giro que leva a direção a na direção b
+local function aim(a: Vector3, b: Vector3): CFrame
+	local axis = a:Cross(b)
+	return if axis.Magnitude < 1e-5 then REST else CFrame.fromAxisAngle(axis.Unit, math.atan2(axis.Magnitude, a:Dot(b)))
+end
+
+-- a pata esquerda de trás na orelha: para onde vão a coxa e a canela (as direções do desenho e as da coçada)
+local THIGH, SHIN = Vector3.new(0, DOG_BACK.KY - DOG_BACK.HY, DOG_BACK.KZ - DOG_BACK.HZ), Vector3.new(0, -DOG_BACK.KY, 0.1)
+local SCRATCH_THIGH, SCRATCH_SHIN = Vector3.new(-0.75, 0.6, -0.42), Vector3.new(0.05, 0.95, -0.3)
+
+function ACTS.Cachorro.Scratch(t, _speed, out)
+	local on = hold(t, 0, 0.2, 0.8, 1)
+	local quick = if t > 0.15 and t < 0.85 then math.sin(PI2 * 7 * (t - 0.15) / 0.7) else 0
+	local hip = CFrame.new(0, DOG_SIT.Down, DOG_SIT.Ahead)
+	local up = aim(THIGH, SCRATCH_THIGH)
+	local rub = CFrame.Angles(math.rad(13) * quick, 0, 0)
+	out.CoxaTE = out.CoxaTE:Lerp(hip * rub * up, on)
+	out.CanelaTE = out.CanelaTE:Lerp(up:Inverse() * CFrame.Angles(math.rad(12) * quick, 0, 0) * aim(SHIN, SCRATCH_SHIN), on)
+	-- ele se inclina para a pata e entorta a cabeça em cima dela, tremendo junto
+	out.Corpo = out.Corpo:Lerp(out.Corpo * CFrame.Angles(0, math.rad(6), math.rad(7)), on)
+	out.Cabeca = out.Cabeca:Lerp(CFrame.Angles(math.rad(-DOG_SIT.Pitch + 4), math.rad(22), math.rad(30 + 4 * quick)), on)
+	out.Orelhas = out.Orelhas:Lerp(CFrame.Angles(math.rad(-10 + 9 * quick), 0, 0), on)
+end
+
+---------------------------------------------------------------------
 
 function CritterMoves.Gaze(kind: string, yaw: number, amount: number, out: { [string]: CFrame })
 	if kind == "Caranguejo" then
 		-- as pupilas não giram: andam para o lado dentro do branco (uns 50 graus já é o canto do olho)
 		local side = -math.clamp(yaw / 0.9, -1, 1)
 		out.Olhos = out.Olhos:Lerp(CFrame.new(CRAB.Eye * side, 0, 0.012 * math.abs(side)), amount)
+	elseif kind == "Cachorro" then
+		out.Cabeca = out.Cabeca * CFrame.Angles(0, math.clamp(yaw, -1.1, 1.1) * amount, 0) * CFrame.Angles(math.rad(16) * amount * math.min(1, 3 * math.abs(yaw)), 0, 0)
 	end
 end
 
-function CritterMoves.Stride(kind: string, state: string): number
+function CritterMoves.Stride(kind: string, state: string, speed: number?): number
+	if kind == "Cachorro" and state == "Trot" then
+		return dogStride(speed or 1)
+	end
 	return STRIDE[kind][state]
 end
 

@@ -2947,6 +2947,7 @@ Config.Models = {
 	BaseInflavel = 115296101652677,
 	BecoArcade = 109245334909411,
 	BengalaDoce = 92414920065004,
+	BicCao = 0,
 	BicCaranguejo = 0,
 	BicPombo = 0,
 	BigodeZe = 126364391767469,
@@ -6170,6 +6171,33 @@ Config.CritterLook = {
 		-- quem chega: a See studs ele olha; a Near levanta as garras (em Rise s) e corre de lado Run vezes mais rápido, de cara para a pessoa (torto Off
 		-- graus, virando até Turn graus por segundo), até ela ficar a Far; aí bufa parado Huff s e baixa as garras
 		Shy = { See = 16, Near = 5, Far = 8, Rise = 0.22, Run = 1.3, Off = 35, Turn = 260, Huff = 1.1 },
+	},
+	Cachorro = {
+		Model = "BicCao", Old = "Cachorro",
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0.93, 0.36 } },
+			{ Label = "Cabeca", Parent = "Corpo", At = { 0, 1.22, -0.58 } },
+			{ Label = "Lingua", Parent = "Cabeca", At = { -0.05, 1.245, -1.1 } },
+			{ Label = "Orelhas", Parent = "Cabeca", At = { 0, 1.76, -0.62 } },
+			{ Label = "Rabo", Parent = "Corpo", At = { 0, 1.08, 0.56 } },
+			-- as coxas não são filhas do corpo: quem manda é o pé, e a conta já sabe para onde o corpo levou o quadril
+			{ Label = "CoxaFE", At = { -0.2, 0.95, -0.36 } },
+			{ Label = "CanelaFE", Parent = "CoxaFE", At = { -0.2, 0.5, -0.4 } },
+			{ Label = "CoxaTE", At = { -0.2, 0.93, 0.36 } },
+			{ Label = "CanelaTE", Parent = "CoxaTE", At = { -0.21, 0.54, 0.255 } },
+			{ Label = "CoxaFD", At = { 0.2, 0.95, -0.36 } },
+			{ Label = "CanelaFD", Parent = "CoxaFD", At = { 0.2, 0.5, -0.4 } },
+			{ Label = "CoxaTD", At = { 0.2, 0.93, 0.36 } },
+			{ Label = "CanelaTD", Parent = "CoxaTD", At = { 0.21, 0.54, 0.255 } },
+		},
+		Hat = { Scale = 0.7, At = { 0, 1.8, -0.66 }, Tilt = 10 },
+		-- o passeio: abaixo de Still studs/s está parado; de Slow a Full vai do passo ao trote e de Run a Top, do trote à corrida, mudando no máximo Change
+		-- desses degraus por segundo (subindo e descendo). Turn = quantos graus vira por segundo (virando no lugar, as patas andam Girth studs por radiano);
+		-- Burst = o quanto acelera, e Catch = quantos studs/s a mais que o lugar dele, quando ficou para trás
+		Gait = { Still = 0.25, Slow = 2, Full = 4, Run = 9, Top = 13, Change = { 14, 8 }, Turn = 420, Girth = 0.5, Burst = 26, Catch = 3 },
+		-- o dono parou: After s depois ele senta (em Down s; levanta em Up) e, com Owner, olha para a cara do dono; Habit = a mania dele, que dura For s e vem
+		-- de Every[1] a Every[2] s depois de sentar (Fade = a parte dela em que a pata sobe, e a em que desce)
+		Rest = { After = 0.4, Down = 0.4, Up = 0.2, Owner = true, Habit = "Scratch", For = 1.8, Fade = 0.2, Every = { 0.9, 5 } },
 	},
 }
 -- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------

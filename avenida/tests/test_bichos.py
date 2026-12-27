@@ -22,7 +22,7 @@ from test_natal_tela import BAR, TUBE  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 CLIENT = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
 # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
-MODELS = {"BicPombo": ("Bichos", 900, 11), "BicCaranguejo": ("Bichos", 1100, 14)}
+MODELS = {"BicPombo": ("Bichos", 900, 11), "BicCaranguejo": ("Bichos", 1100, 14), "BicCao": ("Bichos", 1500, 14)}
 # bicho: (o modelo de hoje, as maiores poses: a lista de [estado, t, speed], um por cima do outro)
 WALK = [["Walk", 0.06, 0]]
 KINDS = {
@@ -33,11 +33,16 @@ KINDS = {
     "Caranguejo": ("Caranguejo", {
         "anda1": [["Walk", 0.05, 1]], "anda2": [["Walk", 0.3, 1]], "anda3": [["Walk", 0.55, 1]], "anda4": [["Walk", 0.8, 1]], "belisca1": [["Walk", 0.1, 0], ["Stop", 0.155, 1]],
         "belisca2": [["Walk", 0.1, 0], ["Stop", 2.55, 1]], "ameaca1": [["Walk", 0.1, 0], ["Threat", 0.185, 1]], "ameaca2": [["Walk", 0.6, 1], ["Threat", 0.37, 1]]}),
+    "Cachorro": ("Cachorro", {
+        "anda1": [["Walk", 0.1, 1]], "anda2": [["Walk", 0.6, 1]], "trota1": [["Trot", 0.05, 1]], "trota2": [["Trot", 0.3, 1]], "trota3": [["Trot", 0.7, 1]], "corre1": [["Trot", 0.1, 2]],
+        "corre2": [["Trot", 0.4, 2]], "corre3": [["Trot", 0.75, 2]], "sentando": [["Sit", 0.1, 0.5]], "senta": [["Sit", 0.1, 1]], "hein": [["Sit", 4.9, 1]],
+        "coca1": [["Sit", 0.2, 1], ["Scratch", 0.5, 1]], "coca2": [["Sit", 0.2, 1], ["Scratch", 0.54, 1]]}),
 }
 SEA = {"Gaivota", "Golfinho", "Peixe"}  # estes não pisam no chão
 AIR = {"Fly", "Glide"}  # nestes estados ele está no ar: a asa pode descer mais que o pé
-# a peça e a cor em que o gorro assenta (o do caranguejo vai num olho só)
-HEADS = {"Pombo": ("Cabeca", "44528A"), "Caranguejo": ("Corpo", "EE4B2E")}
+# a peça e as cores em que o gorro assenta (o do caranguejo vai num olho só)
+HEADS = {"Pombo": ("Cabeca", ["44528A"]), "Caranguejo": ("Corpo", ["EE4B2E"]), "Cachorro": ("Cabeca", ["FFF1DA", "55352B"])}
+FLOCKS = {"Pombo", "Caranguejo"}  # os que vêm em bando não pesam mais que os de hoje
 
 
 def bichos():
@@ -89,13 +94,13 @@ def test_solid(name):
 
 
 def test_kinds_and_models_match(game):
-    """Cada bicho do Config.CritterLook tem o modelo novo aqui e o de hoje no jogo, e um não pesa mais que o outro."""
+    """Cada bicho do Config.CritterLook tem o modelo novo aqui e o de hoje no jogo; o de bando não pesa mais que o de hoje (os outros: o teto de MODELS)."""
     looks, _ = game
     assert {k for k, v in looks.items() if isinstance(v, dict)} == set(KINDS)
     assert {looks[k]["Model"] for k in KINDS} == set(MODELS)
     for kind, (old, _) in KINDS.items():
         assert looks[kind]["Old"] == old
-        if old in rows():
+        if kind in FLOCKS:
             assert rows()[looks[kind]["Model"]]["triangles"] <= rows()[old]["triangles"], kind
 
 
@@ -176,9 +181,9 @@ def test_christmas_hat_sits_on_the_new_head(kind, game):
     look = game[0][kind]
     hat = look["Hat"]
     m = feito(look["Model"])
-    label, color = HEADS[kind]
+    label, colors = HEADS[kind]
     assert hat.get("On", "Cabeca") == label and any(j["Label"] == label for j in look["Joints"])
-    tree = casco(m, label, cores=[C(color)])
+    tree = casco(m, label, cores=[C(c) for c in colors])
     at, a = Vector(hat["At"]), math.radians(hat["Tilt"])
     r, tube = BAR * hat["Scale"], TUBE * hat["Scale"]
     for k in range(24):
@@ -191,7 +196,7 @@ def test_christmas_hat_sits_on_the_new_head(kind, game):
 
 def test_the_old_models_were_not_touched():
     """O que está no jogo no ar continua igual: os scripts dos bichos de hoje e as linhas deles no models.json não mudaram de rótulo nem de peso."""
-    today = {"Pombo": 1267, "Caranguejo": 1393}
+    today = {"Pombo": 1267, "Caranguejo": 1393, "Cachorro": 1357, "Gato": 1324, "Peixe": 573, "Golfinho": 1091}
     for name, triangles in today.items():
         assert rows()[name]["triangles"] == triangles, name
 

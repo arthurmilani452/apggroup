@@ -49,6 +49,12 @@
 	                  lane.PetBlocks "de:até;..." em studs desde A) o dono passa e o bicho espera, sem ir para trás dele;
 	        "heel"    num trecho bloqueado do meio da pista: atrás do dono, na linha da pista, a cfg.Heel dele;
 	        "step"    a troca entre os dois: o bicho para no lado e deixa o dono passar, e entra atrás dele (e ao contrário)
+	  CritterRules.Stroller(x, z, yaw) -> Stroller
+	  CritterRules.PetStep(m, tx, tz, yaw, ox, oz, dt, rand, cfg, look, stride)      (só no bicho de juntas; look = o CritterLook dele)
+	      anda dt s atrás do lugar (tx, tz), virado para yaw, sem pular nem virar de uma vez. O dono (ox, oz) parou: ele senta, olha para o dono e, de vez
+	      em quando, faz a mania dele; o dono foi: ele levanta e corre até alcançar. Muda m: X, Z, Yaw; Go = 0 parado, 1 anda, 2 trota, 3 corre;
+	      Step = o passo (stride(Go) = os studs de um passo inteiro); Sit = o quanto já sentou; Habit = a mania, de 0 a 1 (nil: não está fazendo);
+	      Gaze = para que lado a cabeça olha (radianos, + para a esquerda dele)
 ]]
 
 local Rng = require(script.Parent.Rng)
@@ -62,6 +68,11 @@ export type Flock = { Area: Area, Mode: string, U: number, Wait: number, DirX: n
 export type Crab = {
 	U: number, V: number, Yaw: number, Dir: number, Speed: number, Left: number, Wait: number,
 	Went: number?, Fear: number?, Scared: boolean?, Hurry: number?, -- Went: o CrabStep; os outros: o CrabShy
+}
+
+export type Stroller = {
+	X: number, Z: number, Yaw: number, Speed: number, Go: number, Step: number, Still: number, Sit: number, Next: number, Gaze: number, Habit: number?,
+	ToX: number, ToZ: number, -- o lugar dele no passo passado
 }
 
 function CritterRules.Areas(parts: { any }): { Area }
@@ -512,6 +523,87 @@ function CritterRules.PetSpot(w: any, lane: any, cfg: any): (number, number, num
 	end
 	local k = at / len
 	return a[1] + dx * k - uz * lat, a[2] + (b[2] - a[2]) * k, a[3] + dz * k + ux * lat, yawOf(fx, fz), mode
+end
+
+function CritterRules.Stroller(x: number, z: number, yaw: number): Stroller
+	return { X = x, Z = z, Yaw = yaw, Speed = 0, Go = 0, Step = 0, Still = 0, Sit = 0, Next = 0, Gaze = 0, ToX = x, ToZ = z }
+end
+
+local function wrap(a: number): number
+	return a - 2 * math.pi * math.floor(a / (2 * math.pi) + 0.5)
+end
+
+local function toward(from: number, to: number, step: number): number
+	return from + math.clamp(to - from, -step, step)
+end
+
+function CritterRules.PetStep(
+	m: Stroller, tx: number, tz: number, yaw: number, ox: number, oz: number, dt: number, rand: (number, number) -> number, cfg: any, look: any,
+	stride: (number) -> number
+)
+	local gait, rest = look.Gait, look.Rest
+	local dx, dz = tx - m.X, tz - m.Z
+	local d = math.sqrt(dx * dx + dz * dz)
+	if d > cfg.Snap then
+		m.X, m.Z, m.Yaw, dx, dz, d = tx, tz, yaw, 0, 0, 0 -- o dono renasceu em outra pista
+	end
+	-- sentado ele não desliza: primeiro levanta, depois acelera até alcançar o lugar, um pouco mais rápido que ele
+	local up = m.Sit < 0.35
+	local chase = math.sqrt((tx - m.ToX) ^ 2 + (tz - m.ToZ) ^ 2) / dt + gait.Catch
+	local reach = if up then math.min(cfg.Follow, chase, m.Speed + gait.Burst * dt) * dt else 0
+	m.ToX, m.ToZ = tx, tz
+	local k = if d > 1e-6 then math.min(1, reach / d) else 0
+	local moved = d * k
+	m.X, m.Z, m.Speed = m.X + dx * k, m.Z + dz * k, moved / dt
+	if d > 1 then
+		yaw = yawOf(dx, dz) -- correndo para o lugar: olha para onde corre
+	end
+	local turn = wrap(yaw - m.Yaw)
+	local spun = if up then math.clamp(turn, -math.rad(gait.Turn) * dt, math.rad(gait.Turn) * dt) else 0
+	m.Yaw = wrap(m.Yaw + spun)
+
+	-- quanto ele anda, e o passo
+	local walked = moved + math.abs(spun) * gait.Girth
+	local speed = walked / dt
+	local want = 0
+	if speed > gait.Still then
+		want = 1 + math.clamp((speed - gait.Slow) / (gait.Full - gait.Slow), 0, 1) + math.clamp((speed - gait.Run) / (gait.Top - gait.Run), 0, 1)
+	end
+	m.Go = toward(m.Go, want, gait.Change[if want > m.Go then 1 else 2] * dt)
+	m.Step += walked / stride(m.Go)
+
+	-- parado: senta, e a mania vem de vez em quando. Se o dono chama no meio dela, ela acaba logo (a mesma pose, já descendo)
+	local called = d - moved > 0.3 or math.abs(turn) > 0.5
+	m.Still = if called or want > 0 then 0 else m.Still + dt
+	local habit = m.Habit
+	if habit then
+		if called and habit < 1 - rest.Fade then
+			habit = if habit < rest.Fade then 1 - habit else 1 - rest.Fade
+		end
+		habit += dt / rest.For
+		m.Habit = if habit < 1 then habit else nil
+		if habit >= 1 then
+			m.Next = 0
+		end
+	elseif m.Sit >= 1 and not called then
+		-- sentou agora (ou acabou a mania): sorteia quando vem a próxima
+		m.Next = if m.Next <= 0 then rand(rest.Every[1], rest.Every[2]) else m.Next - dt
+		if m.Next <= 0 then
+			m.Habit = 0
+		end
+	elseif m.Sit <= 0 then
+		m.Next = 0
+	end
+	if m.Habit or (m.Still > rest.After and m.Go <= 0) then
+		m.Sit = toward(m.Sit, 1, dt / rest.Down)
+	else
+		m.Sit = toward(m.Sit, 0, dt / rest.Up)
+	end
+	local gaze = 0
+	if rest.Owner and m.Sit > 0.5 and not m.Habit then
+		gaze = math.clamp(wrap(yawOf(ox - m.X, oz - m.Z) - m.Yaw), -1.1, 1.1)
+	end
+	m.Gaze = toward(m.Gaze, gaze, 4 * dt)
 end
 
 return CritterRules
