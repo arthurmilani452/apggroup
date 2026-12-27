@@ -734,8 +734,8 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 ### X. Os ladrões rivais, as armas raras e chamar amigo (na cópia de teste)
 
 **114. Os ladrões rivais**
-- Faça: entre sozinho num servidor, com a lição já feita, e ande pela avenida. Quando um ladrão sair correndo de uma loja com um saco, corra atrás e bata nele até cair. Pegue o saco e leve para casa.
-- Deve: dá para alcançar qualquer um dos três. Ele cai tonto, larga o saco e volta para casa bravo. O saco paga metade do que a loja pagaria. Quando entram mais pessoas, eles vão embora.
+- Faça: entre sozinho num servidor, com a lição já feita, e fique na praça uns 10 segundos olhando para a avenida. Depois ande por ela: quando um ladrão sair correndo de uma loja com um saco, corra atrás e bata nele até cair. Pegue o saco e leve para casa.
+- Deve: o bueiro do começo da avenida abre e eles saem um de cada vez, cada um do seu jeito; quando chegam no terreno, a casa deles cai do céu. Dá para alcançar qualquer um dos três. Ele cai tonto, larga o saco e volta para casa bravo. O saco paga metade do que a loja pagaria. Quando entram mais pessoas, eles largam tudo, correm e mergulham de volta no bueiro.
 - Se falhar: diga qual dos três era, em que loja e o que ele estava fazendo.
 
 **115. A visita na sua casa**

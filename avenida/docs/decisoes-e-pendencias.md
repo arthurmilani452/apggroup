@@ -1461,13 +1461,14 @@ Metade das vezes quem estava jogando estava sozinho no servidor. O dono viu a li
 - **Decisão LR7: a casa da pessoa também é alvo, com pena.** Depois de 8 minutos de jogo, e a cada 9 a 13, um tenta. Leva no máximo 5% do cofre ou 1 minuto da renda, e quem recupera fica com tudo e mais 20%. O cachorro morde, o segurança joga para fora e o dono no salão assusta. Nunca com escudo, na lição, na corrida, na cadeia ou com outra invasão.
 - **Decisão LR8: na porta, cada coisa no seu lugar.** Com travas, ele para na frente das barras; sem trava, o pé de cabra vai na fresta da fechadura (`Config.Rivals.Way`).
 - **Decisão LR9: nada escrito em cima deles.** Só a figurinha do saco quando estão carregando. No máximo um aviso a cada 45 segundos, e só para quem está perto.
+- **Decisão LR10: ninguém aparece nem some do nada** (o dono viu e perguntou: "mas os ladrao aparece do nada?"). Chegam pelo bueiro do começo da avenida (`Config.Rivals.Arrive`), um de cada vez: o Mão Leve espia antes de sair, a Dona Fumaça vem numa nuvem, o Pantufa entala e pula feito rolha. A casa cai do céu quando o dono dela chega no terreno. Na hora de ir embora, correm e mergulham de volta. A única exceção é rara: quem estava na rua quando uma pessoa precisa da casa na mesma hora some numa nuvem de poeira.
 - **O servidor decide tudo** (`Game/Rivals`, contas em `Shared/RivalRules`): onde cada um está, quem acertou, quanto vale. O corpo é desenhado em cada tela (`StarterPlayerScripts/Rivals`), então três ladrões custam ao servidor três caixas invisíveis. Os caminhos saem do gerador (`builder/trilhas.py`, `Map.Trilhas`), medidos contra tudo o que tem colisão.
 - **Nunca mude depois de publicar:** a ORDEM e os `Id` de `Config.Rivals.People`.
 
 ### As armas raras
 - **Decisão AR1: oito visuais, um de cada lugar** (`Config.RareArms.List`): Pastel de Vento, Picolé, Brasa, Cabra, Galáxia, Cuco, Arara e Porco. A força, o alcance e a velocidade são os da arma de sempre.
 - **Decisão AR2: sem sorte sem fim.** Cada entrega daquele lugar tem uma chance, que cresce até virar certeza: na 15ª (raro), na 30ª (épico) ou na 60ª (lendário). O cartão da entrega mostra quanto falta. Nunca por Robux, nunca em sorteio pago.
-- **Decisão AR3: é para sempre**, e troca-se de graça na galeria do Ferro-Velho. Sem a arma de verdade, o visual espera por ela.
+- **Decisão AR3: é para sempre**, e troca-se de graça na galeria do Ferro-Velho. Sem a arma de verdade, o visual espera por ela, e o cartão da entrega diz qual comprar.
 - **Decisão AR4: a arma aparece numa cena curta na entrega** (`RareScene`), com uma graça de cada uma; o porco-cofre, por exemplo, sacode as moedas. Dá para pular, e com "menos movimento" vem só o cartão.
 - **Nunca mude depois de publicar:** o campo `Arms` do save (`Own`, `On`, `Miss`), a ORDEM e os `Id` da lista.
 
@@ -1475,11 +1476,12 @@ Metade das vezes quem estava jogando estava sozinho no servidor. O dono viu a li
 - **Decisão CA1: +10% por amigo no mesmo servidor, para os dois, até +30%.** Vale para lojas, vitrines e golpes. O dinheiro do cofre de outro jogador fica de fora. O servidor pergunta ao Roblox se são amigos.
 - **Decisão CA2: um botão pequeno do lado do dinheiro**, com a carinha do amigo quando ele está junto. O convite é a janela do próprio Roblox.
 - **Decisão CA3: amigo novo vale 2 biscoitos de ouro para cada um**, até três por dia, e só quando ele termina a lição. Se quem convidou não está no servidor, a parte dele fica guardada.
+- **Decisão CA4: o prêmio não pergunta se são amigos no Roblox.** Trazer gente nova é o que se quer, e exigir amizade não impediria uma segunda conta. O que segura o abuso é o limite de três por dia e a lição inteira que a pessoa nova tem de fazer.
 - **Nunca mude depois de publicar:** o campo `Friends` do save (`By`, `Paid`, `Owe`, `Day`, `N`, `Total`).
 
 ### A medição do começo
 - **Decisão FN1: nove passos, só para quem é novo** (`Config.Analytics.Funnel`): de "Entrou no jogo" a "Jogou 10 minutos". Aparece no Creator Hub, em Analytics ⟩ Funnels, e mostra em que ponto cada pessoa para. A ordem dos passos não muda depois de publicada, e o save guarda o último em `Stats.Funnel`.
 
-- **Conferido no servidor do Roblox:** `rivais_check.py` (52 pontos: as trilhas com a colisão de verdade, o roubo, a queda, a tentativa na casa, a mudança quando chega gente e o corpo na tela, quadro a quadro), `raras_check.py` (19 pontos: a cena em cada canto dos sete quintais) e `amigos_check.py` (51 pontos: a amizade, o prêmio, a certeza na 15ª entrega, o visual na mão, pedidos errados recusados, o funil, e as telas em seis tamanhos e duas línguas).
-- **Falta enviar, quando o dono disser sim:** 21 modelos, 16 imagens e 17 sons, todos com nome novo. Até lá os ladrões aparecem com o corpo comum e as armas raras na versão por código.
+- **Conferido no servidor do Roblox:** `rivais_check.py` (60 pontos, em três partes: as trilhas com a colisão de verdade, a chegada e a volta pelo bueiro, o roubo, a queda, a tentativa na casa, a mudança quando chega gente e o corpo na tela, quadro a quadro), `raras_check.py` (19 pontos: a cena em cada canto dos sete quintais) e `amigos_check.py` (51 pontos: a amizade, o prêmio, a certeza na 15ª entrega, o visual na mão, pedidos errados recusados, o funil, e as telas em seis tamanhos e duas línguas).
+- **Falta enviar, quando o dono disser sim:** 21 modelos, 16 imagens e 19 sons, todos com nome novo. Até lá os ladrões aparecem com o corpo comum e as armas raras na versão por código.
 - **Só se vê com gente jogando:** se os ladrões seguram quem está sozinho, a janela de convite do Roblox, a amizade de verdade, o volume dos sons e o peso num celular fraco. O texto do prêmio na janela de convite do Roblox só se escreve à mão, no Creator Hub (Engagement ⟩ Referral Rewards).
