@@ -69,7 +69,7 @@ def coracao(x, y, r):
                   (x - 0.72 * r, y + 0.3 * r), (x - 1.02 * r, y - 0.4 * r), (x - 0.5 * r, y - 0.92 * r)])
 
 
-# ------------------------------------------------------------------------------------------------------------------ os 14 do menu
+# ------------------------------------------------------------------------------------------------------------------ os do menu
 
 def menu(par=CREME):
     """O menu: as três ondas do calçadão, e a do meio é a máscara. Em cima o dourado do "ROUBE A", embaixo o creme do "AVENIDA"."""
@@ -659,6 +659,34 @@ def ranking():
     return ic
 
 
+def disputa():
+    """A disputa: a coroa da avenida, mascarada e com a onda do calçadão no aro, em cima do pódio."""
+    ic = Icone(giro=4, tam=248)
+    for x, y in ((2, 204), (174, 226)):  # o segundo e o terceiro degraus
+        ic.peca(caixa(x, y, 80, 260 - y, 9), AGUA, sombra=9, luz=5)
+    ic.peca(caixa(68, 172, 120, 88, 9), AZUL, sombra=11, luz=5)
+    um = quinas([(106, 216, 3), (125, 200, 3), (140, 200, 4), (140, 237, 1), (151, 237, 4), (151, 250, 4), (106, 250, 4), (106, 237, 4), (119, 237, 1), (119, 221, 1), (112, 226, 3)])
+    ic.risca(um, TINTA, 11)
+    ic.pinta(um, CREME.base)
+    ic.peca(macia([(50, 112), (58, 66), (90, 42), (128, 50), (166, 42), (198, 66), (206, 112)]), VERMELHO, sombra=0, luz=4, clareia=0.1)  # o veludo
+    corpo = quinas([(46, 166, 14), (22, 46, 8), (84, 80, 9), (128, 24, 8), (172, 80, 9), (234, 46, 8), (210, 166, 14)])
+    for x, y in ((22, 40), (128, 18), (234, 40)):
+        ic.peca(oval(x, y, 16), OURO, sombra=5, luz=4)
+    ic.peca(corpo, OURO, sombra=0, luz=7)
+    with ic.dentro(corpo):
+        ic.pinta(caixa(20, 134, 216, 34, 0), OURO.sombra)
+        ic.peca(faixa_mascara(8, 248, 106, 42), NOITE, sombra=8, luz=4, fora=False)
+    olho(ic, 98, 106, 19, (0.5, 0.1), 0.2, 0.2)
+    olho(ic, 158, 106, 19, (0.5, 0.1), 0.2, -0.2)
+    aro = caixa(34, 148, 188, 38, 9)
+    ic.peca(aro, OURO, sombra=8, luz=5)
+    with ic.dentro(aro):
+        for w, cor in ((20, OURO.sombra), (11, BRANCO)):
+            ic.pinta(tubo([(18 + 10 * k, 166 - 6.5 * math.sin(math.pi * k / 3.5)) for k in range(23)], w), cor)
+    ic.brilho([(112, 72), (118, 57), (127, 44)], 8)
+    return ic
+
+
 def mala():
     """A mala: de couro, com as cintas, os cantos dourados e a máscara."""
     ic = Icone(giro=-6, tam=248)
@@ -948,7 +976,7 @@ TEXTURAS = {"ondas": ondas, "brilho": brilho_inclinado}
 
 ICONES = {
     "menu": menu, "base": base, "golpes": golpes, "loja": loja, "presentes": presentes, "missoes": missoes, "album": album, "quadrilha": quadrilha, "amigos": amigos, "cartao": cartao,
-    "garagem": garagem, "dancas": dancas, "ajustes": ajustes, "mochila": mochila,
+    "garagem": garagem, "dancas": dancas, "ajustes": ajustes, "mochila": mochila, "disputa": disputa,
     "decod_comum": decod_comum, "decod_raro": decod_raro, "decod_epico": decod_epico, "pecas": pecas, "dinheiro": dinheiro, "velocidade": velocidade, "corrida": corrida, "ranking": ranking,
     "mala": mala, "minijogos": minijogos, "guardas": guardas, "ferro_velho": ferro_velho, "cofre": cofre, "renascer": renascer, "relogio": relogio, "cadeado": cadeado,
     "certo": certo, "x": xis, "mais": mais, "seta": seta, "sino": sino, "ajuda": ajuda, "estrela": estrela_do_pacote, "raio": raio,
