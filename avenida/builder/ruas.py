@@ -49,11 +49,11 @@ SAND = dict(zone=3, image="areia_beira", z=23.55, width=7.4, tile=16.0, lift=0.0
 
 # Os postes: a cor dos blocos (a reserva sem modelo) e o modelo. O braço, a luz e a coluna que colide são os de sempre.
 LAMPS = {
-    1: dict(model="PosteBairro", pole=(208, 202, 192)),
-    2: dict(model="PostePraia", pole=(222, 194, 116)),
-    3: dict(model="PosteDeserto", pole=(134, 88, 56)),
-    5: dict(model="PosteNobre", pole=(236, 178, 62)),
-    6: dict(model="PosteFinanceiro", pole=(26, 40, 82)),
+    1: dict(model="PosteBairroVidro", pole=(208, 202, 192)),
+    2: dict(model="PostePraiaVidro", pole=(222, 194, 116)),
+    3: dict(model="PosteDesertoVidro", pole=(134, 88, 56)),
+    5: dict(model="PosteNobreVidro", pole=(236, 178, 62)),
+    6: dict(model="PosteFinanceiroVidro", pole=(26, 40, 82)),
 }
 BENCH = {  # as cores do banco (madeira, ferro)
     1: ((64, 150, 92), (244, 240, 230)), 2: ((250, 248, 240), (46, 196, 204)), 3: ((206, 130, 76), (98, 66, 50)),
@@ -127,8 +127,9 @@ POOL = dict(image="poca_luz", size=(21.0, 17.0), z=21.4, y=0.65, thick=0.02, col
 SKY = dict(image="lua", moon=23.0, stars=5000)
 
 MODELS = {  # triângulos (desenhados) no máximo
-    "PosteBairro": dict(tris=900), "PostePraia": dict(tris=700), "PosteDeserto": dict(tris=700), "PosteNobre": dict(tris=960),
-    "PosteFinanceiro": dict(tris=960),
+    # os postes das zonas com a luminária de vidro e a lâmpada dentro (PostesVidro.py)
+    "PosteBairroVidro": dict(tris=960), "PostePraiaVidro": dict(tris=760), "PosteDesertoVidro": dict(tris=760), "PosteNobreVidro": dict(tris=1020),
+    "PosteFinanceiroVidro": dict(tris=1020),
     "Bandeirinhas": dict(tris=900), "Orelhao": dict(tris=1200), "VaralRoupa": dict(tris=1200),
     "ChineloPerdido": dict(tris=800), "CactoChapeu": dict(tris=1200), "CarameloOuro": dict(tris=1500),
 }

@@ -1,8 +1,9 @@
 --[[
 	GiftPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	PRESENTES (Config.Gifts): o armário do correio, com um nicho para cada um dos doze de hoje. Cada nicho mostra a embalagem, o que vem nela (nada de
-	surpresa nem de sorteio) e, no tabuleiro, o tempo de jogo em que ela abre; o próximo conta para trás; o pronto pula, com o PEGAR; o que já foi fica
-	aberto e carimbado. No pé, os biscoitos de ouro e o próximo visual raro do cachorro. Só mostra: quem conta o tempo, decide e paga é o servidor.
+	PRESENTES (Config.Gifts): o balcão do pombo-correio, que pousa na faixa, com um cartão para cada um dos doze de hoje. Cada cartão mostra a embalagem, o
+	que vem nela (nada de surpresa nem de sorteio) e, pendurado no pé, o tempo de jogo em que ela abre; o próximo tem o aro dourado e a barra contando; o
+	pronto pula, com o PEGAR; o que já foi fica apagado, aberto e carimbado. No pé, os biscoitos de ouro e o próximo visual raro do cachorro. Só mostra:
+	quem conta o tempo, decide e paga é o servidor.
 	  GiftPanel.Open({ State, Looks, Take = função(k), Gallery = função() })   State = State.Gifts; Looks = State.Looks; Gallery abre os visuais
 	  GiftPanel.Update(state, looks)     o State novo
 	  GiftPanel.Tick()                   os tempos andam (quem chama: StarterPlayerScripts/Gifts)
@@ -25,6 +26,7 @@ local Rules = require(Shared:WaitForChild("GiftScreenRules"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
@@ -34,7 +36,7 @@ local GiftPanel = {}
 local C = UI.Colors
 local L = Config.UI.Gifts
 local LIST = Config.Gifts.List
-local PIECE = Vector2.new(160, 190) -- a peça do nicho, nas medidas do art/telas3d/pecas.py
+local WIDE = 150 -- o cartão das medidas do Config: o que está no pé cresce com ele
 local STAMP = Color3.fromHex("#E0263A")
 local TILT = { -9, 7, -6, 10, -8, 6, -10, 8, -7, 9, -6, 7 } -- cada carimbo torto do seu jeito
 local SHOW = 1.25 -- (s) a embalagem estourando ali mesmo
@@ -63,29 +65,29 @@ local function forever(object: Instance, info: TweenInfo, goal: { [string]: any 
 end
 
 ---------------------------------------------------------------------
--- Um nicho
+-- Um cartão
 ---------------------------------------------------------------------
 
 local function buildCell(body: Instance, k: number, press: () -> ()): Cell
-	local gold = k == #LIST
 	local frame = UI.bare({ Name = "Gift" .. k, Selectable = false, ZIndex = 4, Parent = body }, "", press)
 	frame:SetAttribute("PressSound", "")
-	local back = Toy.Image(frame, "Back", "toy_nicho_fundo", { ScaleType = Enum.ScaleType.Stretch, ZIndex = 4 })
-	local inside = UI.create("Frame", { Name = "Inside", BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 4, Parent = frame })
-	local rays = Toy.Image(inside, "Rays", "kit_raios", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), ImageTransparency = 0.35, ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 4 })
+	local ring = UI.create("Frame", { Name = "Ring", Position = UDim2.fromOffset(-6, -6), BackgroundTransparency = 1, Skin = false, Visible = false, ZIndex = 3, Parent = frame }, { UI.corner(20), UI.border(C.Action, 4) })
+	local paper = Toy.Card(frame, { Name = "Paper", ZIndex = 4 }, L.Tones[k])
+	local inside = UI.create("Frame", { Name = "Inside", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -14), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 2, Parent = paper })
+	local rays = Toy.Image(inside, "Rays", "kit_raios", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), ImageTransparency = 0.45, ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 2 })
+	Toy.Dots(paper, 80)
 	local pack = Toy.Image(frame, "Pack", "pac_" .. k, { AnchorPoint = Vector2.new(0.5, 1), ScaleType = Enum.ScaleType.Fit, ZIndex = 5 })
-	local wood: ImageLabel? = nil
 	-- o que vem nela, na frente da embalagem
 	local chips = UI.create("Frame", { Name = "Chips", BackgroundTransparency = 1, ZIndex = 8, Parent = frame })
-	-- no tabuleiro: o tempo; no próximo, a canaleta enchendo
-	local groove = UI.create("Frame", { Name = "Groove", BackgroundColor3 = Color3.fromHex("#8A5230"), BackgroundTransparency = 0.35, Skin = false, Visible = false, ZIndex = 7, Parent = frame }, { UI.corner(99) })
-	local fill = UI.create("Frame", { Name = "Fill", BackgroundColor3 = C.Buy, BackgroundTransparency = 0.1, Skin = false, Visible = false, ZIndex = 7, Parent = frame }, { UI.corner(99) })
-	local mark = UI.label({ Name = "Mark", Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 3, ZIndex = 9, Parent = frame })
-	local edge = mark:FindFirstChildOfClass("UIStroke") :: UIStroke
-	local go = UI.create("Frame", { Name = "Go", BackgroundColor3 = C.Buy, ZIndex = 9, Visible = false, Parent = frame }, { UI.corner(16), UI.border(C.Ink, 3) })
-	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -14, 0.68, 0), Text = Locale.T("GIFTS_TAKE"), Font = UI.TitleFont, StrokeThickness = 3, ZIndex = 10, Parent = go })
+	-- pendurado no pé: o tempo; no próximo, a barra enchendo; no pronto, o PEGAR
+	local tag = UI.create("Frame", { Name = "Tag", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), BackgroundColor3 = C.Ink, Skin = false, ZIndex = 7, Parent = frame }, { UI.corner(10), UI.border(C.Ink, 3) })
+	local tube: Frame? = nil
+	local fill: ((number, Color3?, number?) -> ())? = nil
+	local mark = UI.label({ Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.5), Text = "", Font = UI.TitleFont, StrokeThickness = 3, ZIndex = 10, Parent = frame })
+	local go = UI.create("Frame", { Name = "Go", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), BackgroundColor3 = C.Buy, ZIndex = 9, Visible = false, Parent = frame }, { UI.corner(14), UI.border(C.Ink, 4) })
+	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -2), Size = UDim2.new(1, -14, 0.66, 0), Text = Locale.T("GIFTS_TAKE"), Font = UI.TitleFont, StrokeThickness = 3.5, ZIndex = 10, Parent = go })
 	-- o carimbo do que já foi
-	local stamp = UI.create("Frame", { Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Rotation = TILT[k], BackgroundColor3 = C.White, Skin = false, Visible = false, ZIndex = 9, Parent = frame }, { UI.corner(10), UI.border(STAMP, 4) })
+	local stamp = UI.create("Frame", { Name = "Stamp", AnchorPoint = Vector2.new(0.5, 1), Rotation = TILT[k], BackgroundColor3 = C.White, Skin = false, Visible = false, ZIndex = 9, Parent = frame }, { UI.corner(10), UI.border(STAMP, 4) })
 	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -12, 0.78, 0), Text = Locale.T("CARD_TAKEN"), Font = UI.TitleFont, TextColor3 = STAMP, StrokeThickness = 0, ZIndex = 10, Parent = stamp })
 
 	local wide, high, s = 0, 0, 1
@@ -93,8 +95,8 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 	local look, written = "", ""
 	local cell = { Frame = frame } :: any
 
-	local function rest(): UDim2 -- a embalagem em pé no tabuleiro
-		return UDim2.fromOffset(wide / 2, high - (L.Sill - 5) * s)
+	local function rest(): UDim2 -- a embalagem em pé, em cima do que está pendurado
+		return UDim2.fromOffset(wide / 2, high - (L.Foot + 1) * s)
 	end
 	local function still()
 		for _, tween in dance do
@@ -123,8 +125,8 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 		end
 		written = text
 		chips:ClearAllChildren()
-		local size = L.Chip * math.min(1.2, s * 1.05)
-		local letter = L.ChipText * math.min(1.2, s * 1.05)
+		local size = L.Chip * s
+		local letter = L.ChipText * s
 		local parts: { { W: number, Make: (number) -> () } } = {}
 		local total = 0
 		for i, item in items do
@@ -152,33 +154,38 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 		end
 	end
 
-	function cell.Place(x: number, y: number, w: number, h: number)
-		wide, high, s = w, h, w / PIECE.X
-		frame.Position, frame.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
-		back.Position, back.Size = UDim2.fromOffset(10 * s, 12 * s), UDim2.fromOffset(w - 20 * s, h - 34 * s)
-		inside.Position, inside.Size = UDim2.fromOffset(16 * s, 18 * s), UDim2.fromOffset(w - 32 * s, h - (18 + L.Sill - 4) * s)
-		rays.Size = UDim2.fromOffset(w * 1.7, w * 1.7)
-		if wood then
-			wood:Destroy()
+	-- a barra do próximo só existe nele (e muda de tamanho com o cartão)
+	local function bar(on: boolean)
+		if tube and not on then
+			tube:Destroy()
+			tube, fill = nil, nil
+		elseif on and not tube then
+			tube, fill = Toy.Tube(frame, { Name = "Tube", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(wide - 8, L.Foot * s - 2), ZIndex = 7 }, C.Buy)
 		end
-		wood = Toy.Slice(frame, "Wood", if gold then "nicho_ouro" else "nicho", { ZIndex = 6 }, s)
-		local size = math.min(w * L.Art, h - (L.Sill + 12) * s)
+	end
+
+	function cell.Place(x: number, y: number, w: number, h: number)
+		wide, high, s = w, h, math.min(1.3, w / WIDE)
+		frame.Position, frame.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
+		paper.Size, ring.Size = UDim2.new(1, 0, 1, -L.Drop), UDim2.new(1, 12, 1, 12 - L.Drop)
+		rays.Size = UDim2.fromOffset(math.max(w, h) * 1.5, math.max(w, h) * 1.5)
+		local size = math.min(w * L.Art, h - (L.Foot + 10) * s)
 		pack.Size = UDim2.fromOffset(size, size)
-		local letter = L.Mark * math.min(1.25, s * 1.06)
-		mark.AnchorPoint, mark.Position, mark.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 1, -21.5 * s), UDim2.new(1, -24, 0, letter)
-		fill.Position = UDim2.new(0, 8 * s, 1, -34 * s)
-		groove.Position, groove.Size = fill.Position, UDim2.new(1, -16 * s, 0, 25 * s)
-		chips.Size = UDim2.new(1, 0, 0, L.Chip * math.min(1.2, s * 1.05))
-		go.AnchorPoint, go.Position, go.Size = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -1), UDim2.fromOffset(w - 8, math.min(56, 46 * s))
-		stamp.Position, stamp.Size = UDim2.new(0.5, 0, 1, -(L.Sill + 6) * s), UDim2.fromOffset(w * 0.72, 38 * math.min(1.2, s * 1.05))
+		local letter = L.Mark * s
+		mark.Position, mark.Size = UDim2.new(0.5, 0, 1, -L.Foot * s / 2), UDim2.new(1, -24, 0, letter)
+		tag.Size = UDim2.fromOffset(w * 0.72, (L.Foot - 4) * s)
+		chips.Size = UDim2.new(1, 0, 0, L.Chip * s)
+		go.Size = UDim2.fromOffset(w - 8, (L.Foot + 8) * s)
+		stamp.Position, stamp.Size = UDim2.new(0.5, 0, 1, -L.Drop * s - 8), UDim2.fromOffset(w * 0.76, 40 * s)
+		bar(false)
 		written, look = "", ""
 	end
 
 	-- só o que muda de segundo em segundo
 	function cell.Clock(at: Rules.Cell)
 		mark.Text = if at.Look == "next" then Rules.Clock(at.Left) else Rules.Mark(at.At)
-		if at.Look == "next" then
-			fill.Size = UDim2.fromOffset(math.max(25 * s, (wide - 16 * s) * at.Part), 25 * s)
+		if fill then
+			fill(at.Part)
 		end
 	end
 
@@ -186,14 +193,14 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 		if at.Look ~= look then
 			look = at.Look
 			local taken, ready = look == "taken", look == "ready"
-			back.ImageColor3 = Color3.fromHex(if ready then L.Ready elseif taken then L.Taken else L.Colors[k])
-			rays.Visible, go.Visible, stamp.Visible, rays.ImageTransparency = ready, ready, taken, 0.35
-			fill.Visible, groove.Visible, mark.Visible, chips.Visible = look == "next", look == "next", not ready and not taken, not taken
-			chips.Position = UDim2.new(0, 0, 1, -(L.Sill + (if ready then 13 else 1)) * s - chips.Size.Y.Offset) -- em cima do botão, no pronto
+			Skin.Tone(paper, if taken then "Noite" else L.Tones[k])
+			rays.Visible, go.Visible, stamp.Visible, rays.ImageTransparency = ready, ready, taken, 0.45
+			bar(look == "next")
+			ring.Visible, tag.Visible, mark.Visible, chips.Visible = look == "next", look == "wait", not ready and not taken, not taken
+			chips.Position = UDim2.new(0, 0, 1, -(L.Foot + (if ready then 9 else 3)) * s - chips.Size.Y.Offset) -- em cima do botão, no pronto
 			pack.Image = AssetIds["pac_" .. k .. (if taken then "_aberto" else "")] or ""
-			pack.ImageColor3 = if taken then Color3.fromRGB(196, 190, 208) else C.White
-			pack.ZIndex = if ready then 7 else 5 -- a pronta pula para fora do nicho
-			mark.TextColor3, edge.Enabled = if look == "next" then C.White else C.Ink, look == "next"
+			pack.ImageColor3 = if taken then Color3.fromRGB(150, 156, 190) else C.White
+			pack.ZIndex = if ready then 7 else 5 -- a pronta pula para fora do cartão
 			frame.Selectable = ready
 			if ready then
 				jump()
@@ -219,6 +226,12 @@ local function buildCell(body: Instance, k: number, press: () -> ()): Cell
 		UISound.Play("GiftPum")
 		pack.Image = AssetIds["pac_" .. k .. "_aberto"] or ""
 		UI.pulse(pack, 0.3)
+		for _, item in items do
+			if item.Kind == "Money" then -- as moedas voam para o dinheiro
+				Toy.Coins(frame)
+				break
+			end
+		end
 		for i, item in items do
 			local x = wide / 2 + (i - (#items + 1) / 2) * 62 * s
 			local fly = PanelKit.Sticker(frame, "Prize" .. i, item.Icon, UDim2.fromOffset(x, high * 0.52), 64 * s, 12)
@@ -245,23 +258,21 @@ end
 ---------------------------------------------------------------------
 
 local function buildFoot(body: Instance, gallery: () -> ()): (() -> (), (number, number) -> ())
-	local foot = UI.create("Frame", { Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundTransparency = 1, ZIndex = 5, Parent = body })
-	Toy.Plate(foot, Color3.fromHex("#F2A71B"), 0.6)
-	local cookie = PanelKit.Sticker(foot, "Cookie", "biscoito_ouro", UDim2.new(0, 46, 0.5, 0), 66, 6, -8)
-	local count = UI.label({ Name = "Count", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 82, 0.5, 0), Size = UDim2.fromOffset(74, 44), Text = "0", Font = UI.TitleFont, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 4, ZIndex = 6, Parent = foot })
+	local foot = Toy.Card(body, { Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), ZIndex = 5 }, "Noite")
+	local cookie = PanelKit.Sticker(foot, "Cookie", "biscoito_ouro", UDim2.new(0, 50, 0.5, -2), 78, 6, -8)
+	local count = UI.label({ Name = "Count", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 90, 0.5, -2), Size = UDim2.fromOffset(74, 46), Text = "0", Font = UI.TitleFont, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 4, ZIndex = 6, Parent = foot })
 	local face = Toy.Image(foot, "Look", "fera_1", { AnchorPoint = Vector2.new(0.5, 0.5), ScaleType = Enum.ScaleType.Fit, ZIndex = 6 })
-	local name = UI.label({ Name = "Name", Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 0, ZIndex = 6, Parent = foot })
-	local tube, fill = Toy.Tube(foot, { Name = "Tube", Size = UDim2.fromOffset(10, 32), ZIndex = 6 }, Color3.fromHex("#FFB21E"))
-	local need = UI.label({ Name = "Need", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -30, 0, 25), Text = "", Font = UI.TitleFont, StrokeThickness = 3, ZIndex = 9, Parent = tube })
-	local go = UI.button({ Name = "Gallery", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(L.GoW, L.GoH), BackgroundColor3 = C.Blue, Radius = 16, ZIndex = 6, Parent = foot }, Locale.T("GIFTS_SEE"), gallery)
+	local name = UI.label({ Name = "Name", Text = "", Font = UI.TitleFont, TextColor3 = C.Paper, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 3, ZIndex = 6, Parent = foot })
+	local tube, fill, need = Toy.Tube(foot, { Name = "Tube", Size = UDim2.fromOffset(640, 32), ZIndex = 6 }, C.Action, "")
+	local go = UI.button({ Name = "Gallery", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, -3), Size = UDim2.fromOffset(L.GoW, L.GoH), BackgroundColor3 = C.Blue, ZIndex = 6, Parent = foot }, Locale.T("GIFTS_SEE"), gallery)
 	local function place(wide: number, high: number)
 		foot.Size = UDim2.fromOffset(wide, high)
-		local x = 160 + L.Face / 2
+		local x = 156 + L.Face / 2
 		face.Position, face.Size = UDim2.new(0, x, 0.5, -2), UDim2.fromOffset(L.Face, L.Face)
 		local from = x + L.Face / 2 + 10
 		local long = wide - from - L.GoW - 32
-		name.Position, name.Size = UDim2.new(0, from, 0.5, -33), UDim2.fromOffset(long, 28)
-		tube.Position, tube.Size = UDim2.new(0, from - 2, 0.5, -1), UDim2.fromOffset(long, 32)
+		name.Position, name.Size = UDim2.new(0, from, 0.5, -35), UDim2.fromOffset(long, 28)
+		tube.Position, tube.Size = UDim2.new(0, from - 2, 0.5, -3), UDim2.fromOffset(long, 32)
 	end
 	local had: number? = nil
 	return function()
@@ -279,7 +290,9 @@ local function buildFoot(body: Instance, gallery: () -> ()): (() -> (), (number,
 		tube.Visible = coming ~= nil
 		if coming then
 			fill(math.min(1, coming.Have / coming.Need), nil, 0.4)
-			need.Text = math.min(coming.Have, coming.Need) .. "/" .. coming.Need
+			if need then
+				need.Text = math.min(coming.Have, coming.Need) .. "/" .. coming.Need
+			end
 			go.BackgroundColor3 = if coming.Have >= coming.Need then C.Buy else C.Blue
 		end
 	end, place
@@ -375,10 +388,13 @@ function GiftPanel.Open(opts: any)
 		end,
 	})
 	shell = panel
-	-- o dono da entrega, empoleirado na placa
-	local plate = panel.Panel:FindFirstChild("TitlePlate") :: Frame?
-	if plate then
-		Toy.Image(plate, "Pigeon", "pombo_correio", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, 2, 0.88, 0), Size = UDim2.fromOffset(112, 112), ScaleType = Enum.ScaleType.Fit, ZIndex = 5 })
+	-- o dono da entrega chega voando e pousa na faixa
+	local B = L.Bird
+	local perch = UDim2.new(1, -B.X, 0, B.Y)
+	local bird = Toy.Image(panel.Panel, "Pigeon", "pombo_correio", { AnchorPoint = Vector2.new(0.5, 1), Position = perch, Size = UDim2.fromOffset(B.Size, B.Size), ScaleType = Enum.ScaleType.Fit, ZIndex = 8 })
+	if not UI.lessMotion() then
+		bird.Position = perch - UDim2.fromOffset(-30, B.Drop)
+		TweenService:Create(bird, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.12), { Position = perch }):Play()
 	end
 	for k in LIST do
 		cells[k] = buildCell(panel.Body, k, function()

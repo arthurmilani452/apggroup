@@ -232,30 +232,30 @@ UIKit.button = function(props, text, fn)
 	return b, t
 end
 local kit = {}
-do -- o kit: sem as imagens fica o desenho antigo inteiro; quando elas chegam, o que já estava na tela é vestido (no servidor não dá para baixar: liga na mão)
+do -- o kit: o botão já nasce vestido, sem esperar imagem nenhuma; as imagens que chegam depois (o balão de fala) não mudam o que já estava na tela
 	local Skin = require(Client.Skin)
 	local early = UIKit.button({ Size = UDim2.fromOffset(200, 60), BackgroundColor3 = UIKit.Colors.Buy, Parent = Instance.new("ScreenGui", playerGui) }, "Oi", function() end)
 	local rim = early:FindFirstChildOfClass("UIStroke")
-	kit.plain = early.BackgroundTransparency == 0 and rim.Transparency == 0 and not early:FindFirstChild("SkinRing")
+	local fill, foot = early:FindFirstChild("SkinFill"), early:FindFirstChild("SkinFoot")
+	kit.dressed = fill ~= nil and foot ~= nil and early.BackgroundTransparency == 1 and rim.Transparency == 0
 	Skin.Enable()
-	-- toda moldura que aparecer na tela ou no mundo daqui em diante: quanto ela passa do objeto dela (o disco do marco já ganhou uma de 666 px)
-	kit.giants = {}
+	-- toda camada do vestido que aparecer na tela ou no mundo daqui em diante: quanto ela passa do objeto dela (o disco do marco já ganhou uma de 666 px)
+	kit.giants, kit.widest, kit.seen = {}, 0, 0
 	local function measure(label)
-		if label:IsA("ImageLabel") and string.sub(label.Name, 1, 4) == "Skin" and label.Name ~= "SkinLight" then
+		if (label:IsA("ImageLabel") or label:IsA("Frame")) and string.sub(label.Name, 1, 4) == "Skin" then
 			local grow = math.max(label.Size.X.Offset, label.Size.Y.Offset)
-			kit.widest = math.max(kit.widest or 0, grow)
+			kit.seen += 1
+			kit.widest = math.max(kit.widest, if label.Name == "SkinLight" then 0 else grow)
 			if grow > 60 then table.insert(kit.giants, label.Parent:GetFullName() .. " " .. math.floor(grow)) end
 		end
 	end
 	playerGui.DescendantAdded:Connect(measure)
 	Workspace.DescendantAdded:Connect(measure)
-	local ring, fillImage, foot = early:FindFirstChild("SkinRing"), early:FindFirstChild("SkinFill"), early:FindFirstChild("SkinFoot")
-	kit.dressed = ring ~= nil and fillImage ~= nil and foot ~= nil and early.BackgroundTransparency == 1 and rim.Transparency == 1
 	early.BackgroundColor3, rim.Color = UIKit.Colors.Red, UIKit.Colors.Gold
 	task.wait(0.1)
-	kit.follows = fillImage.ImageColor3 == Skin.Tint(UIKit.Colors.Red) and ring.ImageColor3 == UIKit.Colors.Gold
+	kit.follows = fill.UIGradient.Color.Keypoints[1].Value == (Skin.Pair(UIKit.Colors.Red)) and rim.Color == UIKit.Colors.Gold
 	UIKit.fade(early, 0.4)
-	kit.fades = math.abs(fillImage.ImageTransparency - 0.4) < 0.01 and early.BackgroundTransparency == 1
+	kit.fades = math.abs(fill.BackgroundTransparency - 0.4) < 0.01 and early.BackgroundTransparency == 1
 	early.Parent:Destroy()
 end
 local PanelKit = require(Client.PanelKit)
@@ -742,7 +742,7 @@ task.spawn(function() ok, err = pcall(function()
 	r.routeMeters = tonumber((string.gsub(frame.Meters.Text, " m", "")))
 	r.routeArrows, r.routePin = arrows(), pin() ~= nil and pin().Enabled and pin().Adornee.Parent.Parent.Name
 	local face = pin() and pin():FindFirstChild("Face")
-	r.pinDisc = face ~= nil and face.BackgroundTransparency == 0 and face:FindFirstChildOfClass("UIStroke").Transparency == 0 and not face:FindFirstChild("SkinRing")
+	r.pinDisc = face ~= nil and face.BackgroundTransparency == 0 and face:FindFirstChildOfClass("UIStroke").Transparency == 0 and not face:FindFirstChild("SkinFill")
 	r.routeNeedle = frame.Dish.Dial.Rotation
 	-- as setas ficam na rua: nenhuma dentro de um prédio
 	r.routeInside = 0
@@ -1545,7 +1545,8 @@ def art_size(name):
 
 
 def skin_fit(shots):
-    """As imagens cortadas em nove: a soma das bordas que não esticam tem de caber no objeto (onde o tamanho dele é em pixels, com a sobra do arredondamento)."""
+    """As peças do kit que apareceram: as desenhadas (canto redondo e contorno de 3 ou mais, como todo botão e cartão) e as imagens cortadas em nove. A borda
+    tem de caber no objeto (onde o tamanho dele é em pixels): a peça nunca é mais fina que o contorno, e a soma das bordas da imagem não passa dela."""
     count, tight = 0, []
 
     def walk(node, name):
@@ -1553,6 +1554,13 @@ def skin_fit(shots):
         for child in node.get("children") or []:
             if child.get("visible") is False:  # escondido (a barra vazia): ninguém vê
                 continue
+            inside = child.get("children") or []
+            edge = max([k["w"] for k in inside if k.get("class") == "UIStroke" and k.get("mode") == "Border"] or [0])
+            if edge >= 3 and any(k.get("class") == "UICorner" for k in inside):
+                count += 1
+                for axis in (0, 2):
+                    if child["size"][axis] == 0 and child["size"][axis + 1] < edge:
+                        tight.append(f"{name}/{node.get('name')}/{child.get('name')}")
             if child.get("slice"):
                 count += 1
                 left, top, right, bottom, scale = child["slice"]
@@ -1583,10 +1591,10 @@ def check(result):
     get = r.get
     row(not get("err"), f"as telas montam sem erro {get('err') or ''}")
     kit = get("kit") or {}
-    row(kit.get("plain") is True and kit.get("dressed") is True, "sem as imagens do kit fica o desenho antigo; quando elas chegam, o que já estava na tela é vestido")
-    row(kit.get("follows") is True and kit.get("fades") is True, "a cor do fundo e do contorno pinta as imagens do kit, e a transparência também")
+    row(kit.get("dressed") is True, "o botão nasce vestido no estilo do kit, sem esperar imagem")
+    row(kit.get("follows") is True and kit.get("fades") is True, "a cor do fundo e do contorno pinta o vestido, e a transparência também")
     giants = kit.get("giants") or []
-    row(0 < (kit.get("widest") or 0) <= 60 and not giants, f"nenhuma moldura do kit cresce demais (a maior passa {kit.get('widest')} px; gigantes: {giants[:4]})")
+    row((kit.get("seen") or 0) > 300 and (kit.get("widest") or 0) <= 60 and not giants, f"nenhuma camada do kit passa do objeto dela ({kit.get('seen')} medidas; a maior passa {kit.get('widest')} px; gigantes: {giants[:4]})")
     row(get("pinDisc") is True, "o marco em cima do alvo continua um disco pequeno, sem moldura de cartão")
     row(get("museumKit") is True, "a tela do Museu usa o mesmo kit")
     row((get("kitLeft") or 999) < (get("kitHeld") or 0) and (get("kitLeft") or 999) < 60, f"tela destruída sai da lista do kit ({get('kitHeld')} para {get('kitLeft')})")
@@ -1608,7 +1616,7 @@ def check(result):
     row(get("oneShell") == 1 and get("left") == 0 and get("leftSpin") == 0 and get("leftBind") is True, f"doze aberturas: uma janela por vez e nada sobra ({get('left')} telas, {get('leftSpin')} giros)")
     row(get("calm") is True and get("calmClose") is True, "menos movimento: sem porta, sem giro, sem molas, e fecha na hora")
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
-    row(get("base") is True and get("narrowRow") == 204, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
+    row(get("base") is True and get("narrowRow") == 212, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
     cards = get("baseCards") or {}
     row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == get("farmWant") and get("baseVault") == 63,
         f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")

@@ -192,8 +192,8 @@ def test_mountain_strips_face_out(monkeypatch):
 # embaixo do objeto, giro 0): a caixa (min, max) em studs das peças visíveis da versão em blocos e o limite de
 # triângulos. test_street_block_boxes_are_todays_builders confere estas caixas contra os geradores.
 #   carros: props.car(s = 1), frente +Z: carroceria 4,4 x 8,6, rodas 0,2 para fora de cada lado, faróis 0,1 à frente
-#   PosteRua: decor.street_lamp(side = +1), braço para -Z (side = -1 é o mesmo modelo girado 180)
-#   PosteJardim: decor.garden_lamp(h = 7); Banco: decor.bench (o props.street_bench é ele na escala 0,88)
+#   PosteRuaVidro: decor.street_lamp(side = +1), braço para -Z (side = -1 é o mesmo modelo girado 180)
+#   PosteJardimVidro: decor.garden_lamp(h = 7); Banco: decor.bench (o props.street_bench é ele na escala 0,88)
 #   Placa<Loja>: a placa do nome e as duas pernas (shops.build_shop) da loja da Task 6, origem no topo do telhado embaixo
 #   do centro da placa, girada para olhar a pista (frente -Z); na loja da Task 16c tudo vezes S2 (Model3DScale da âncora)
 CAR = ((-2.4, 0.0, -4.4), (2.4, 3.6, 4.4))
@@ -203,8 +203,8 @@ STREET_MODELS = {
     "CarroSeda": (CAR, 2500),
     "CarroPicape": (CAR, 2500),
     "CarroVelho": (CAR, 2500),
-    "PosteRua": (((-0.8, 0.0, -4.2), (0.8, 13.0, 0.8)), 1500),
-    "PosteJardim": (((-0.8, 0.0, -0.8), (0.8, 9.5, 0.8)), 1500),
+    "PosteRuaVidro": (((-0.8, 0.0, -4.2), (0.8, 13.0, 0.8)), 1500),
+    "PosteJardimVidro": (((-0.8, 0.0, -0.8), (0.8, 9.5, 0.8)), 1500),
     "Banco": (((-2.5, 0.045, -0.9), (2.5, 3.0, 0.8)), 1500),
     "Lixeira": (((-0.65, -0.05, -0.65), (0.65, 1.65, 0.65)), 1500),
     "Hidrante": (((-0.4, -0.05, -0.45), (0.4, 1.7, 0.45)), 1500),
@@ -281,8 +281,8 @@ def test_street_block_boxes_are_todays_builders():
     builders = {
         "CarroHatch": lambda m: props.car(m, 0, 0, 0, y0=0, s=1.0),
         "CarroVelho": lambda m: props.car(m, 0, 0, 0, y0=0, s=1.0, rusty=True),
-        "PosteRua": lambda m: decor.street_lamp(m, 0, 0, 1, y0=0),
-        "PosteJardim": lambda m: decor.garden_lamp(m, 0, 0, y0=0),
+        "PosteRuaVidro": lambda m: decor.street_lamp(m, 0, 0, 1, y0=0),
+        "PosteJardimVidro": lambda m: decor.garden_lamp(m, 0, 0, y0=0),
         "Banco": lambda m: decor.bench(m, 0, 0, 0, y0=0),
         "Lixeira": lambda m: props.bin_(m, 0, 0, y0=0, s=1.0),
         "Hidrante": lambda m: props.hydrant(m, 0, 0, y0=0),

@@ -27,6 +27,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Cofrao",
            # a rua de cada zona: os postes, o que cruza a avenida no alto e a peça única de cada uma
            "RuaZonas",
+           # os mesmos postes com a luminária de vidro: o globo transparente e a lâmpada dentro
+           "PostesVidro",
            # peças da farda dos seguranças (parte C, Task 7): a Pivot no ponto onde cada uma encosta no membro do R15
            "Fardas",
            # as roupas dos cinco seguranças da casa (Seu Zé, Dona Neide, Tonhão, El Trovão e o Cavaleiro Dourado), no mesmo sistema das fardas

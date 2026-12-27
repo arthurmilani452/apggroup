@@ -11,10 +11,11 @@
 	                UiDeny, mas o onClick roda, para o jogador saber o motivo); Busy = esperando o servidor (não responde)
 	  • lessMotion() - "Menos movimento" dos Ajustes (ou do aparelho): sem mola, pulo nem tremida
 	  • countTo() - número que conta até o valor
-	  • o desenho: o Skin veste botões e cartões de plástico de brinquedo quando as imagens chegam. Em create(), Skin = false deixa o
-	                cartão sem o kit; em button(), Skin = "card" (cartão que se toca), "aba" ou false, e Radius = canto redondo
+	  • o desenho: o Skin veste botões e cartões no estilo "Calçadão" (Config.UI.Kit). Em create(), Skin = false deixa o cartão sem o kit; em
+	                button(), Skin = false idem, Tone = um tom do Kit.Tones no lugar da cor, e Radius = canto redondo
 	  • iconButton() - botão com ícone grande em cima e texto embaixo (menus)
-	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService)
+	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService); queue(lista) - os cartões entram em fila
+	  • cross(props, fechar) - o quadrado vermelho com o X
 	Escala: o Roblox aplica UM UIScale por objeto. Aqui cada objeto tem um só, e o tamanho dele é a escala da tela
 	(autoScale, atributo Base) vezes as animações (mola do botão, popIn, pulse), cada uma num fator próprio: um
 	botão pode ter autoScale, mola e pulo juntos (JOGAR, Pular, ATACAR, comprar) sem um apagar o outro.
@@ -38,6 +39,7 @@ local Rules = require(Shared:WaitForChild("MotionRules"))
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 local M = Config.UI.Motion
+local KIT = Config.UI.Kit
 local UIKit = {}
 
 -- sem escolha nos Ajustes (LessMotionManual), acompanha a opção do aparelho
@@ -98,7 +100,7 @@ UIKit.TitleFont = Enum.Font.LuckiestGuy -- títulos, botões e números: gordinh
 UIKit.NumberFont = Enum.Font.FredokaOne -- textos pequenos
 
 
-UIKit.Radius = 12
+UIKit.Radius = KIT.Card.Radius
 
 local C = UIKit.Colors
 
@@ -212,10 +214,10 @@ local function chainOf(obj: Instance): Chain
 	return chain :: Chain
 end
 
--- anima o fator `key` de `from` (se houver) até `to`
-local function animateFactor(chain: Chain, key: string, to: number, info: TweenInfo, from: number?)
+-- anima o fator `key` de `from` (se houver) até `to`; devolve o movimento (nil com menos movimento)
+local function animateFactor(chain: Chain, key: string, to: number, info: TweenInfo, from: number?): Tween?
 	if UIKit.lessMotion() then
-		return
+		return nil
 	end
 	local f = chain.factors[key]
 	if not f then
@@ -241,6 +243,7 @@ local function animateFactor(chain: Chain, key: string, to: number, info: TweenI
 	chain.tweens[key] = tween
 	tween:Play()
 	applyChain(chain)
+	return tween
 end
 
 -- escala automática de agora (a mesma conta do autoScale) e o tamanho da tela
@@ -352,7 +355,7 @@ local function sink(target: GuiButton, down: boolean, info: TweenInfo)
 		end
 		padding = create("UIPadding", { Name = "Sink", Parent = target })
 	end
-	local px = if not down then 0 elseif Skin.HasFoot(target) then M.SkinSink else M.Sink
+	local px = if not down then 0 else Skin.Lip(target) or M.Sink -- o botão vestido desce até a beirada dele sumir
 	TweenService:Create(padding :: UIPadding, info, { PaddingTop = UDim.new(0, px), PaddingBottom = UDim.new(0, -px) }):Play()
 	Skin.Sink(target, px, info)
 	local lid = target:FindFirstChild("Lid")
@@ -518,11 +521,12 @@ function UIKit.touchArea(btn: GuiButton, onClick: () -> ()): TextButton?
 end
 
 function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ()): (TextButton, TextLabel)
-	local look, radius = props.Skin, props.Radius
-	props.Skin, props.Radius = false, nil
+	local look, radius, tone = props.Skin, props.Radius, props.Tone
+	props.Skin, props.Radius, props.Tone = false, nil, nil
 	props.Text = ""
 	props.AutoButtonColor = true
-	local btn = create("TextButton", props, { UIKit.corner(radius), UIKit.border(C.Dark, 3), UIKit.lid() })
+	local height = props.Size and props.Size.Y
+	local btn = create("TextButton", props, { UIKit.corner(radius), UIKit.border(C.Ink, if height and height.Scale == 0 and height.Offset < 44 then 3 else KIT.Card.Edge), UIKit.lid() })
 	local txt = UIKit.label({
 		Size = UDim2.new(1, -12, 1 - M.Lip, -6),
 		Position = UDim2.fromOffset(6, 3),
@@ -534,7 +538,7 @@ function UIKit.button(props: { [string]: any }, text: string, onClick: () -> ())
 	})
 	UIKit.springy(btn)
 	if look ~= false then
-		Skin.Dress(btn, if look == "card" then nil elseif look == "aba" then { Kind = "aba" } else { Button = true })
+		Skin.Dress(btn, { Button = true, Tone = tone })
 	end
 	local lastInput: InputObject? = nil
 	local function activate(event: InputObject?)
@@ -569,6 +573,16 @@ function UIKit.bare(props: { [string]: any }, text: string, onClick: () -> ()): 
 	return btn, txt
 end
 
+-- o X de fechar: o quadrado vermelho de canto redondo. `props` = o lugar (e o tamanho; o normal é o Panel.CloseSize)
+function UIKit.cross(props: { [string]: any }, onClose: () -> ()): TextButton
+	local size = Config.UI.Panel.CloseSize
+	props.Name, props.Size, props.Radius, props.Tone = props.Name or "CloseButton", props.Size or UDim2.fromOffset(size, size), KIT.Close.Radius, "Perigo"
+	local btn, txt = UIKit.button(props, "X", onClose)
+	txt.AnchorPoint, txt.Position, txt.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5 - M.Lip / 2), UDim2.fromScale(1, KIT.Close.Text)
+	btn:SetAttribute("PressSound", "") -- fechar já tem o som dele
+	return btn
+end
+
 -- Ícone: imagem se houver ID ("rbxassetid://..."), senão um rótulo curto de texto (nada de emoji)
 function UIKit.icon(props: { [string]: any }, imageId: string?, fallbackText: string): GuiObject
 	if imageId and imageId ~= "" then
@@ -600,9 +614,15 @@ function UIKit.iconButton(props: { [string]: any }, imageId: string?, iconText: 
 	return btn, txt
 end
 
--- Caixa de confirmação ("Tem certeza?") por cima de tudo. scaleWith = função que aplica a escala do celular.
+-- Caixa de confirmação ("Tem certeza?") por cima de tudo: uma janelinha com a faixa da cor do sim. scaleWith = função que aplica a escala do celular.
 function UIKit.confirm(parent: Instance, title: string, body: string, yesText: string, yesColor: Color3, onYes: () -> (), scaleWith: ((GuiObject) -> ())?)
-	local old = parent:FindFirstChild("ConfirmDialog")
+	local Toy = require(script.Parent:WaitForChild("Toy")) :: any -- só na hora: é o Toy que usa este arquivo
+	local A = KIT.Ask
+	local host, above = parent, parent.Parent
+	if parent:IsA("GuiObject") and above and above:IsA("GuiObject") then -- veio de uma janela: a pergunta cobre a tela toda, e some junto com a janela
+		host, scaleWith = above, scaleWith or UIKit.autoScale
+	end
+	local old = host:FindFirstChild("ConfirmDialog")
 	if old then
 		old:Destroy()
 	end
@@ -614,46 +634,49 @@ function UIKit.confirm(parent: Instance, title: string, body: string, yesText: s
 		AutoButtonColor = false,
 		Text = "",
 		ZIndex = 40,
-		Parent = parent,
+		Parent = host,
 	})
 	local box = create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(460, 250),
-		BackgroundColor3 = C.Panel,
+		Size = UDim2.fromOffset(A.W, A.H),
 		Active = true, -- tocar dentro da caixa não fecha
+		Skin = false,
 		ZIndex = 41,
 		Parent = shade,
-	}, { UIKit.corner(20), UIKit.border(yesColor, 4) })
+	}, { UIKit.corner(Config.UI.Panel.Radius), UIKit.border(C.Ink, KIT.Edge) })
 	if scaleWith then
 		scaleWith(box)
 	end
-	UIKit.label({ Size = UDim2.new(1, -30, 0, 44), Position = UDim2.fromOffset(15, 12), Text = title, TextColor3 = yesColor, ZIndex = 42, Parent = box })
+	local fit, plate = Toy.Build(box, "caixa", title, yesColor)
+	local room = fit(A.W, A.H)
+	local name = plate:FindFirstChild("Title") :: TextLabel
+	name.Position, name.Size, name.TextXAlignment = UDim2.new(0, room.X, 0.5, 0), UDim2.new(1, -2 * room.X, 0, KIT.Title.Size), Enum.TextXAlignment.Center
 	UIKit.label({
-		Size = UDim2.new(1, -40, 0, 96),
-		Position = UDim2.fromOffset(20, 60),
+		Size = UDim2.fromOffset(room.W, room.H - A.Button - A.Gap),
+		Position = UDim2.fromOffset(room.X, room.Y),
 		Text = body,
 		TextWrapped = true,
 		StrokeThickness = 1.5,
-		ZIndex = 42,
+		ZIndex = 3,
 		Parent = box,
 	})
 	local function close()
 		shade:Destroy()
 	end
 	UIKit.button({
-		Position = UDim2.new(0, 20, 1, -76),
-		Size = UDim2.new(0.5, -30, 0, 58),
+		Position = UDim2.fromOffset(room.X, room.Y + room.H - A.Button),
+		Size = UDim2.fromOffset((room.W - A.Gap) / 2, A.Button),
 		BackgroundColor3 = C.Gray,
-		ZIndex = 42,
+		ZIndex = 3,
 		Parent = box,
 	}, Locale.T("UI_CANCEL"), close)
 	UIKit.button({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -20, 1, -76),
-		Size = UDim2.new(0.5, -30, 0, 58),
+		Position = UDim2.fromOffset(room.X + room.W, room.Y + room.H - A.Button),
+		Size = UDim2.fromOffset((room.W - A.Gap) / 2, A.Button),
 		BackgroundColor3 = yesColor,
-		ZIndex = 42,
+		ZIndex = 3,
 		Parent = box,
 	}, yesText, function()
 		close()
@@ -671,9 +694,25 @@ function UIKit.confirm(parent: Instance, title: string, body: string, yesText: s
 	return shade
 end
 
--- Janela aparece "pulando" (use ao abrir menus): fator "pop" de 0,75 até 1, por cima da escala da tela
-function UIKit.popIn(frame: GuiObject)
-	animateFactor(chainOf(frame), "pop", 1, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), 0.75)
+-- Aparece crescendo (use ao abrir janela, cartão e aviso): passa um pouco do tamanho e assenta (Kit.Open). `wait` = segundos até começar; até lá ele
+-- fica encolhido, sem aparecer
+function UIKit.popIn(frame: GuiObject, wait: number?)
+	local O, chain = KIT.Open, chainOf(frame)
+	local grow = animateFactor(chain, "pop", O.Over, TweenInfo.new(O.Up, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, wait or 0), if wait then 0 else O.From)
+	if grow then
+		grow.Completed:Once(function(state)
+			if state == Enum.PlaybackState.Completed and chain.tweens.pop == grow then
+				animateFactor(chain, "pop", 1, TweenInfo.new(O.Down, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut))
+			end
+		end)
+	end
+end
+
+-- os cartões entram em fila: um depois do outro, e do oitavo em diante todos juntos
+function UIKit.queue(cards: { GuiObject }, wait: number?)
+	for i, card in cards do
+		UIKit.popIn(card, (wait or 0) + (math.min(i, KIT.Open.Row) - 1) * KIT.Open.Step)
+	end
 end
 
 -- O contrário do popIn: encolhe em `time` s e apaga o objeto

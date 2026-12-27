@@ -2,9 +2,11 @@
 	PanelKit (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Peças em comum dos painéis grandes (Base e Ferro-Velho), para os dois terem a mesma cara:
 	  • PanelKit.Init(playerGui, toast)  - cria o ScreenGui dos painéis e guarda a função de aviso do ClientMain
-	  • PanelKit.Shell(opts)             - fundo escuro (toque fecha) + o corpo de brinquedo (Toy: casa, vitrine, galpão, mural ou caixa) + placa com o título + botão X + Esc; só um painel por vez.
-	                                       Fecha descendo em Config.UI.Motion.CloseTime (sem receber toque; abrir outro termina na
-	                                       hora). No controle, começa no botão "Primary" e volta para quem abriu
+	  • PanelKit.Shell(opts)             - a tela escurece (toque fecha) + a janela "Calçadão" (Toy.Build): faixa com o título, o desenho que sai
+	                                       dela e o X + Esc; só uma janela por vez. A cor e o desenho vêm do Config.UI.Kit.Windows pelo Name (ou de
+	                                       Color e Icon). Fecha descendo em
+	                                       Config.UI.Motion.CloseTime (sem receber toque; abrir outra termina na hora). No controle, começa no botão
+	                                       "Primary" e volta para quem abriu
 	  • PanelKit.Plate(...)              - o quadro colorido com os raios de gibi; PanelKit.Sticker(...): o desenho solto por cima dele
 	  • PanelKit.Face(...)               - o retrato de uma pessoa, redondo ou de canto redondo
 	  • PanelKit.Chip(...)               - "pílula" com ícone/legenda e valor
@@ -29,11 +31,11 @@ local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
-local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 
 local C = UI.Colors
 local P = Config.UI.Panel
+local Kit = Config.UI.Kit
 
 local UISound = require(script.Parent:WaitForChild("UISound"))
 local Rules = require(Shared:WaitForChild("MotionRules"))
@@ -110,14 +112,15 @@ end
 ---------------------------------------------------------------------
 export type PanelShell = {
 	Panel: Frame,
+	Band: Frame, -- a faixa do cabeçalho: o detalhe de cada janela vai em cima dela (o ZIndex dela é 5, o do título 7, o do desenho 8 e o do X 9)
 	Body: Frame, -- o miolo, onde a tela põe o conteúdo
 	Room: () -> (number, number), -- a largura e a altura do miolo, em pixels de referência
 	Fitted: BindableEvent, -- dispara quando o miolo muda de tamanho (girou o celular)
 	Close: () -> (),
 }
 
--- opts: Name, Width, Height, Title, Theme (o corpo no Toy; o normal é a "caixa"), HeaderColor (a cor da caixa e da placa dela), OnClose,
--- TallHeight (altura com o celular em pé)
+-- opts: Name, Width, Height, Title, OnClose, TallHeight (altura com o celular em pé); Color (a cor da faixa) e Icon (o desenho, no AssetIds), quando não são
+-- os do Config.UI.Kit.Windows. Theme e HeaderColor são o jeito antigo de pedir a cor: valem para a janela que não está na lista
 function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	assert(host, "PanelKit.Init não foi chamado")
 	PanelKit.CloseCurrent()
@@ -133,7 +136,7 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		Selectable = false,
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = C.Shadow,
-		BackgroundTransparency = 1 - P.ScrimOpacity,
+		BackgroundTransparency = if UI.lessMotion() then 1 - P.ScrimOpacity else 1,
 		AutoButtonColor = false,
 		Text = "",
 		ZIndex = 1,
@@ -152,29 +155,32 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		Parent = scrim,
 	}, { UI.corner(P.Radius), UI.border(C.Ink, 5) })
 	UI.autoScale(panel)
-	local theme = opts.Theme or "caixa"
-	local fit = Toy.Build(panel, theme, opts.Title, opts.HeaderColor)
+	local own = Kit.Windows[opts.Name]
+	local color, icon = opts.Color or (if own then Color3.fromHex(own[1]) else opts.HeaderColor), opts.Icon
+	for i = 2, if own and not icon then #own else 0 do
+		if (AssetIds[own[i]] or "") ~= "" then
+			icon = own[i]
+			break
+		end
+	end
+	local fit, _, band, art = Toy.Build(panel, opts.Theme or "caixa", opts.Title, color, icon)
 	local body = UI.create("Frame", { Name = "Body", BackgroundTransparency = 1, ZIndex = 6, Parent = panel })
 	local fitted = UI.create("BindableEvent", { Name = "Fitted", Parent = panel })
 	local room: Toy.Room
-	local closeButton: TextButton? = nil
 	local aspect = UI.aspect(opts.Width / opts.Height)
 	aspect.Parent = panel
 
-	-- no celular deitado o painel usa até 96% da altura (e da largura); o resto rola dentro dele
+	-- no celular deitado a janela para antes da beira da tela; o que não couber rola dentro dela
 	local function resize()
 		local scale = UI.currentScale()
 		local view = UI.viewport()
 		local tall = if view.Y > view.X then opts.TallHeight or opts.Height else opts.Height
-		local w = math.min(opts.Width, math.floor(P.MaxHeightFrac * view.X / scale))
+		local w = math.min(opts.Width, math.floor(P.MaxWidthFrac * view.X / scale))
 		local h = math.min(tall, math.floor(P.MaxHeightFrac * view.Y / scale))
-		panel.Size = UDim2.fromOffset(w, h)
+		panel.Position, panel.Size = UDim2.new(0.5, 0, 0.5, math.floor((opts.Low or P.Low) * scale)), UDim2.fromOffset(w, h)
 		aspect.AspectRatio = w / h
 		room = fit(w, h)
 		body.Position, body.Size = UDim2.fromOffset(room.X, room.Y), UDim2.fromOffset(room.W, room.H)
-		if closeButton then
-			closeButton.Position = Toy.CloseAt(theme, math.max(room.K, 0.62))
-		end
 		fitted:Fire()
 	end
 	resize()
@@ -232,19 +238,7 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 	handle.Close = close
 	current = handle
 
-	local cross = UI.button({
-		Name = "CloseButton", AnchorPoint = Vector2.new(0.5, 0.5), Position = Toy.CloseAt(theme, math.max(room.K, 0.62)), Size = UDim2.fromOffset(P.CloseSize, P.CloseSize), BackgroundColor3 = C.Danger, Skin = false, Radius = 99, ZIndex = 9, Parent = panel,
-	}, "X", close)
-	closeButton = cross
-	Skin.When(function() -- a bola vermelha com o X, no lugar do botão liso
-		if cross.Parent then
-			cross.BackgroundTransparency = 1;
-			(cross:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false;
-			(cross:FindFirstChildOfClass("TextLabel") :: TextLabel).Visible = false
-			Toy.Image(cross, "Cross", "toy_xis", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.2, 1.2), ScaleType = Enum.ScaleType.Fit, ZIndex = 9 })
-		end
-	end)
-	cross:SetAttribute("PressSound", "") -- fechar já tem o som dele
+	local cross = UI.cross({ AnchorPoint = Vector2.new(0.5, 0.5), Position = Toy.CloseAt(), ZIndex = 9, Parent = panel }, close)
 	scrim.Activated:Connect(close)
 	ContextActionService:BindActionAtPriority(actionName, function(_, state)
 		if state == Enum.UserInputState.Begin then
@@ -253,7 +247,16 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		return Enum.ContextActionResult.Pass -- o menu do Roblox ainda abre; só fechamos o painel
 	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Escape, Enum.KeyCode.ButtonB)
 
+	-- a tela escurece, a janela cresce e, um instante depois, o desenho entra girando
 	UI.popIn(panel)
+	if not UI.lessMotion() then
+		Tweens:Create(scrim, TweenInfo.new(Kit.Open.Scrim), { BackgroundTransparency = 1 - P.ScrimOpacity }):Play()
+		if art then
+			art.Rotation = Kit.Icon.Tilt - Kit.Icon.Spin
+			UI.popIn(art, Kit.Icon.Delay)
+			Tweens:Create(art, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, Kit.Icon.Delay), { Rotation = Kit.Icon.Tilt }):Play()
+		end
+	end
 	task.defer(function()
 		if not closed and (Input.PreferredInput == Enum.PreferredInput.Gamepad or GuiService:IsTenFootInterface()) then
 			local primary = body:FindFirstChild("Primary", true)
@@ -261,7 +264,7 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		end
 	end)
 	return {
-		Panel = panel, Body = body, Fitted = fitted, Close = close,
+		Panel = panel, Band = band, Body = body, Fitted = fitted, Close = close,
 		Room = function()
 			return room.W, room.H
 		end,

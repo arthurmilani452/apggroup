@@ -1,6 +1,6 @@
 --[[
 	NightCard (ModuleScript em StarterPlayer > StarterPlayerScripts): o cartão do cofre da noite, "enquanto você roncava...". Quem vigiou foi o
-	Caramelo, o vira-lata da rua, dormindo em serviço em cima do cofre.
+	Caramelo, o vira-lata da rua, dormindo em serviço em cima do cofre. A faixa da janela também é noite: uma nuvem e umas estrelas.
 	  NightCard.Extra                  função que diz se há uma linha a mais (a mala que o Zé destrancou: Malas.NightNote) e a desenha
 	  NightCard.SetSnapshot(snapshot)  o ClientMain entrega cada State. Com Night = { Money, Away } o cartão espera a vez dele (ScreenTurn: nunca
 	                                   por cima do título, do tutorial, de um roubo ou de outro cartão) e abre uma vez por entrada
@@ -38,9 +38,9 @@ local V = Config.NightVault
 
 -- em pixels da tela de referência (1280 x 720): cabe no celular deitado e em pé
 local K = {
-	W = 620, H = 566,
+	W = 620,
 	Sky = 292, Gap = 12, Tube = 42, Note = 50,
-	Button = { W = 330, H = 72 },
+	Button = { W = 330, H = 72 }, Coins = 9, -- as moedas que saem do cofre quando a pessoa pega
 	Ground = 58, -- a altura do gramado
 	Machine = 156, Safe = 146,
 	Dog = 150, Nap = 0.62, -- o Caramelo, e a que altura do cofre (em partes dele) ficam as patas
@@ -67,6 +67,10 @@ local TOWN = {
 	{ 0.075, 58, 74, 2, "Tank" }, { 0.2, 70, 112, 2, "Aerial" }, { 0.335, 50, 62, 1 }, { 0.44, 64, 92, 2, "Tank" }, { 0.565, 54, 70, 2, "Aerial" }, { 0.68, 74, 104, 3 }, { 0.8, 52, 66, 1 }, { 0.93, 58, 98, 2, "Tank" },
 }
 local STARS = { { 0.05, 0.12, 5 }, { 0.14, 0.3, 4 }, { 0.22, 0.08, 6 }, { 0.31, 0.42, 4 }, { 0.42, 0.05, 4 }, { 0.6, 0.07, 6 }, { 0.71, 0.36, 4 }, { 0.79, 0.1, 5 }, { 0.88, 0.27, 6 }, { 0.95, 0.09, 4 }, { 0.52, 0.45, 4 } }
+
+-- na faixa, contado da ponta direita: { x, y, tamanho } das estrelas e das bolas da nuvem (a folhinha do dia, quando vem, fica na frente das últimas)
+local DUSK = { { 268, 17, 4 }, { 158, 45, 4 }, { 140, 17, 6 }, { 112, 39, 5 }, { 88, 20, 4 } }
+local CLOUD, CLOUD_IN = { { 224, 38, 22 }, { 203, 31, 34 }, { 182, 38, 24 } }, rgb("#8E80FF")
 
 local WAIT = 0.25 -- s entre as espiadas de quem espera a vez
 
@@ -237,6 +241,16 @@ local function scene(stage: Frame, machine: number): (number) -> ()
 	end
 end
 
+local function dusk(band: GuiObject)
+	for _, s in DUSK do
+		round(band, "Star", UDim2.new(1, -s[1], 0, s[2]), s[3], CREAM, 4)
+	end
+	for _, c in CLOUD do
+		round(band, "Cloud", UDim2.new(1, -c[1], 0, c[2]), c[3], CLOUD_IN, 4)
+	end
+	UI.create("Frame", { Name = "Cloud", Position = UDim2.new(1, -235, 0, 36), Size = UDim2.fromOffset(65, 14), BackgroundColor3 = CLOUD_IN, BorderSizePixel = 0, Skin = false, ZIndex = 4, Parent = band }, { UI.corner(7) })
+end
+
 local function claim(): (boolean, number?)
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("NightVault", 20) :: any
 	local ok, paid, amount = pcall(function()
@@ -251,9 +265,9 @@ local function draw(snapshot: any)
 	local open, asked, action = true, false, "AvenidaNightTake"
 	local note = if NightCard.Extra then NightCard.Extra() else nil
 	local more = if note then K.Note + K.Gap else 0
-	local gate = NightCard.Gate
+	local gate, frame = NightCard.Gate, Config.UI.Kit
 	local shell = PanelKit.Shell({
-		Name = "NightCard", Width = K.W, Height = K.H + more, Title = Locale.T(if gate and gate.First() then "BACK_TITLE" else "NIGHT_TITLE"), HeaderColor = RIM,
+		Name = "NightCard", Width = K.W, Height = frame.Up + K.Sky + K.Tube + more + K.Button.H + 2 * K.Gap + 4 + frame.Down, Title = Locale.T(if gate and gate.First() then "BACK_TITLE" else "NIGHT_TITLE"), HeaderColor = RIM,
 		OnClose = function()
 			open = false
 			ContextActionService:UnbindAction(action)
@@ -268,6 +282,7 @@ local function draw(snapshot: any)
 			end
 		end,
 	})
+	dusk(shell.Band)
 	if gate then
 		gate.Open(shell.Panel)
 	end
@@ -292,7 +307,7 @@ local function draw(snapshot: any)
 		note(shell.Body, K.Sky + K.Tube + 2 * K.Gap, K.Note)
 	end
 	local spot = K.Sky + K.Tube + 2 * K.Gap + more
-	local hush = UI.label({ Name = "Hush", Position = UDim2.fromOffset(0, spot + 16), Size = UDim2.new(1, 0, 0, 30), Text = Locale.T("NIGHT_WAIT"), Font = UI.NumberFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 4, Parent = shell.Body })
+	local hush = UI.label({ Name = "Hush", Position = UDim2.fromOffset(0, spot + 16), Size = UDim2.new(1, 0, 0, 30), Text = Locale.T("NIGHT_WAIT"), Font = UI.NumberFont, TextColor3 = C.Paper, StrokeThickness = 0, ZIndex = 4, Parent = shell.Body })
 
 	local button: TextButton? = nil
 	local function take()
@@ -315,6 +330,7 @@ local function draw(snapshot: any)
 			UISound.Play("UiBuy")
 			amount.Text = "+" .. money(got or total) -- o que entrou de verdade (o passe de dinheiro pode ter valido com o cartão aberto)
 			UI.pulse(amount, 0.25)
+			Toy.Coins(stage:FindFirstChild("Safe") :: GuiObject, K.Coins)
 			Juice.Confetti(shell.Panel.Parent.Parent, K.Confetti, { BILL, GOLD, BILL_IN, C.White })
 			UI.popOut(button, 0.2)
 			task.wait(if UI.lessMotion() then 0.2 else K.Bye)
