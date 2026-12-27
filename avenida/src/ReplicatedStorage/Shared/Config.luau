@@ -345,6 +345,11 @@ Config.PlotLook = {
 			[3] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- caramelo
 			[4] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- capivara
 			[5] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- tucano neon
+			[6] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- arara
+			[7] = { { -9.2, -5, 8, 3.2 }, { -6.1, -5, 8.2, 4.1 } }, -- touro bravo
+			[8] = { { -9.8, -5, 8, 5 }, { -6.1, -5, 8.2, 4.1 } }, -- tatu-robô: o casco é largo
+			[9] = { { -9.4, -5, 8, 3.6 }, { -6.1, -5, 8.2, 4.1 } }, -- porco-cofre
+			[10] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- boto
 			[11] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- onça de ouro
 			[12] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- cervo de cristal
 			[13] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- Boitatá
@@ -1873,6 +1878,8 @@ Config.FX.Treadmill = {
 Config.FX.Treadmill.Kinds = {
 	Faisca = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.2, 0.45 }, Speed = { 5, 12 }, Spread = 75, Size = { 0.55, 0 }, Alpha = 0, Rise = -24, Glow = 1, Color = { 255, 226, 120 } },
 	Fumaca = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.7, 1.2 }, Speed = { 1.5, 3 }, Spread = 18, Size = { 0.5, 1.7 }, Alpha = 0.5, Rise = 2.4, Glow = 0, Color = { 214, 214, 224 } },
+	-- Bafo = a bufada do touro: sopra para baixo das ventas (a velocidade é negativa) e some antes de chegar na tela; subindo, tapava os olhos
+	Bafo = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.45, 0.75 }, Speed = { -2.6, -1.5 }, Spread = 24, Size = { 0.35, 1.25 }, Alpha = 0.45, Rise = 0.8, Glow = 0, Color = { 226, 226, 234 } },
 	Poeira = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.35, 0.7 }, Speed = { 2, 5 }, Spread = 55, Size = { 0.5, 1.5 }, Alpha = 0.55, Rise = 0.6, Glow = 0, Color = { 226, 206, 176 } },
 	Brilho = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.5, 0.9 }, Speed = { 1, 3 }, Spread = 180, Size = { 0.8, 0 }, Alpha = 0, Rise = 1, Glow = 1, Color = { 255, 255, 255 } },
 }
@@ -2205,6 +2212,68 @@ Config.FX.Treadmill.Guard = {
 			Palpebra = { Blink = 3 },
 		},
 		Puffs = { { "Brilho", { -5.4, 13.4, 0 }, 0.6, 4 } },
+		Loose = {},
+	},
+	-- arara: a ponta das asas e a cauda mexem devagar e o olho pisca
+	[6] = {
+		Effect = "Esteira_GuardaArara",
+		Movers = {
+			PontaE = { At = { 3, 2.15, 3.62 }, Axis = { 0, 0, 1 }, Swing = 4, Rate = 0.4, Calm = 0.5 },
+			PontaD = { At = { 3, 2.15, -3.62 }, Axis = { 0, 0, 1 }, Swing = 4, Rate = 0.4, Phase = 3.14159, Calm = 0.5 },
+			Rabo = { At = { -8.3, 3.8, 0 }, Axis = { 0, 1, 0 }, Swing = 5, Rate = 0.35, Calm = 0.6 },
+			Palpebra = { Blink = 3.2 },
+		},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Loose = {},
+	},
+	-- touro bravo: a argola balança, a orelha e o rabo mexem, o olho pisca e a fumaça sai das ventas
+	[7] = {
+		Effect = "Esteira_GuardaTouro",
+		Movers = {
+			Argola = { At = { 0.35, 9.2, 0 }, Axis = { 0, 0, 1 }, Swing = 9, Rate = 0.55, Calm = 0.5 },
+			Orelha = { At = { -5.4, 12.1, 0 }, Axis = { 0, 0, 1 }, Swing = 4, Rate = 0.5, Calm = 0.5 },
+			Rabo = { At = { -9.2, 1.9, 0 }, Axis = { 0, 1, 0 }, Swing = 10, Rate = 0.4, Calm = 0.6 },
+			Palpebra = { Blink = 3.6 },
+		},
+		Puffs = { { "Bafo", { 0.7, 9.7, 1.25 }, 0.8, 5 }, { "Bafo", { 0.7, 9.7, -1.25 }, 0.8, 5 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Loose = {},
+	},
+	-- tatu-robô: as engrenagens do arco giram uma para cada lado e soltam faísca, a orelha e o rabo mexem e o visor pisca
+	[8] = {
+		Effect = "Esteira_GuardaTatu",
+		Movers = {
+			EngrenagemE = { At = { -4.5, 7.72, 2.3 }, Axis = { 1, 0, 0 }, Spin = 1.6 },
+			EngrenagemD = { At = { -4.5, 7.72, -2.3 }, Axis = { 1, 0, 0 }, Spin = -1.6 },
+			Orelha = { At = { -5.7, 12.9, 0 }, Axis = { 0, 0, 1 }, Swing = 5, Rate = 0.6, Calm = 0.5 },
+			Rabo = { At = { -9, 2, 0 }, Axis = { 0, 1, 0 }, Swing = 8, Rate = 0.4, Calm = 0.6 },
+			Palpebra = { Blink = 4.4 },
+		},
+		Puffs = { { "Faisca", { -4.3, 7.72, 2.3 }, 0.4, 5 }, { "Faisca", { -4.3, 7.72, -2.3 }, 0.4, 5 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Loose = {},
+	},
+	-- porco-cofre: o disco do segredo e o volante da porta vão e voltam, como quem procura o segredo; a moeda sobe e desce na fenda, a orelha mexe e o olho pisca
+	[9] = {
+		Effect = "Esteira_GuardaPorco",
+		Movers = {
+			Disco = { At = { -0.52, 9.76, 0 }, Axis = { 1, 0, 0 }, Swing = 20, Rate = 0.25, Calm = 0.6 },
+			Moeda = { At = { -5.32, 14.56, 0 }, Axis = { 0, 1, 0 }, Slide = 0.22, Rate = 0.4, Calm = 0.6 },
+			Orelha = { At = { -5.08, 13.06, 0 }, Axis = { 0, 0, 1 }, Swing = 5, Rate = 0.5, Calm = 0.5 },
+			Volante = { At = { -9.45, 4.7, 0 }, Axis = { -1, 0, 0 }, Swing = 20, Rate = 0.2, Calm = 0.6 },
+			Palpebra = { Blink = 3.4 },
+		},
+		Puffs = { { "Brilho", { -5.3, 15.4, 0 }, 0.8, 5 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Loose = {},
+	},
+	-- boto: o chapéu e a lua balançam bem devagar, a cauda abana na água e o olho pisca; brilho em volta da lua e a névoa da água
+	[10] = {
+		Effect = "Esteira_GuardaBoto",
+		Movers = {
+			Chapeu = { At = { -7.12, 13.06, 0 }, Axis = { 0, 0, 1 }, Swing = 3, Rate = 0.4, Calm = 0.6 },
+			Lua = { At = { -9.9, 12.3, 0 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.2, Calm = 0.8 },
+			Cauda = { At = { -8.9, 1.2, 0 }, Axis = { 0, 1, 0 }, Swing = 9, Rate = 0.4, Calm = 0.6 },
+			Palpebra = { Blink = 3 },
+		},
+		Puffs = { { "Brilho", { -10.3, 15.8, 2.4 }, 0.8, 4 }, { "Brilho", { -10.3, 15.8, -2.4 }, 0.8, 4 }, { "Fumaca", { -9.6, 0.9, 0 }, 0.4, 2 } },
 		Loose = {},
 	},
 	-- onça de ouro: a orelha, o rabo e o olho que pisca; brilho no ouro
@@ -3303,6 +3372,11 @@ Config.Models = {
 	EsteiraGuarda3 = 0,
 	EsteiraGuarda4 = 0,
 	EsteiraGuarda5 = 0,
+	EsteiraGuarda6 = 0,
+	EsteiraGuarda7 = 0,
+	EsteiraGuarda8 = 0,
+	EsteiraGuarda9 = 0,
+	EsteiraGuarda10 = 0,
 	EsteiraGuarda11 = 0,
 	EsteiraGuarda12 = 0,
 	EsteiraGuarda13 = 0,
