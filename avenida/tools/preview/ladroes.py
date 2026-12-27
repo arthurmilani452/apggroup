@@ -11,6 +11,8 @@ clipes do jogo (Shared/RivalClips, por ladroes.luau), num fundo liso, pelo Cycle
     python3 avenida/tools/preview/ladroes.py <tira.png> --tira=MaoLeve:Haul --quadros=8 [--giro=90]     os quadros do clipe lado a lado
     --turma=policia     em vez dos ladrões, outra turma feita do mesmo jeito (TURMAS: o script do Blender, a ficha no Config e o módulo dos clipes)
     --cara=bravo        a sobrancelha de bravo da ficha (Angry) no lugar da de sempre (Calm)
+    --semchapeu         sem as peças do Hat da ficha no Fall e no Up (o chapéu voou no nocaute): a cabeça que fica embaixo. O pulo do chapéu na cabeça (a função
+                        Hat do módulo dos clipes, se ele tiver) entra sozinho nas fotos
 
 É ESTUDO: a luz é a do Blender. A prova é no Roblox.
 """
@@ -68,14 +70,24 @@ class Palco(pedestres.Studio):
             self.models.update({m.name: m for m in (made if isinstance(made, (list, tuple)) else [made])})
         self.mats = {}
 
+    bare, hop = False, (0.0, 0.0)  # sem chapéu; o pulo dele na cabeça: quanto sobe (studs) e quanto inclina (graus)
+
+    def hat_props(self, who):
+        """O pulo do chapéu: as peças do Hat sobem juntas e inclinam em volta do meio da cabeça."""
+        up, tilt = self.hop
+        if not (up or tilt) or not who.get("Hat"):
+            return None
+        c, s, y0 = math.cos(math.radians(tilt)), math.sin(math.radians(tilt)), 3.4 * who["Scale"][0] + 1.3 * who.get("Head", 1)
+        return {label: lambda x, y, z: (x * c - (y - y0) * s, y0 + up + x * s + (y - y0) * c, z) for label in who["Hat"]}
+
     def thief(self, data, person, pose, at=(0, 0, 0), yaw=0.0, carry=(), face=""):
         """carry: as peças da ficha dele que vão na mão (Bag, Tool...), soldadas como no jogo. face: "dor" (o olho fechado), "susto" ou "bravo"."""
         who = data["look"]["People"][person]
         if who.get("Eyes"):
             data = dict(data, pieces=[[p for p in row if p["piece"] not in ("Olho", "Pupila")] for row in data["pieces"]])
         wink = who.get("Wink", ("HeadPisca", "HeadPiscaRisco"))
-        hide = (() if face == "dor" else tuple(wink)) + tuple(who.get("Skip", ())) + tuple(who.get("Calm" if face == "bravo" else "Angry", ()))
-        self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=hide)
+        hide = (() if face == "dor" else tuple(wink)) + tuple(who.get("Skip", ())) + tuple(who.get("Calm" if face == "bravo" else "Angry", ())) + (tuple(who.get("Hat", ())) if self.bare else ())
+        self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=hide, props=self.hat_props(who))
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         for key in carry:
             bag = who.get("Bag") or {}
@@ -184,6 +196,7 @@ def main(argv):
         kind = clip.removeprefix(TURMAS[turma][3] + ids[p])
         hurt = kind == "Hit" or (kind in ("Fall", "Thrown") and t < 0.7)
         mood = opts.get("cara") or ("susto" if kind in ("Scare", "Panic", *(FEAR if turma == "ladroes" else ())) else "bravo" if turma != "ladroes" and kind in ("Alert", "Run", "SwingA", "SwingB", "Ready", "Fly", "Brace") else "")
+        studio.bare, studio.hop = "semchapeu" in opts and kind in ("Fall", "Up"), tuple((data.get("hats") or {}).get(str(k + 1), (0.0, 0.0)))
         studio.thief(data, p, data["poses"][k], where, yaw, carry, "dor" if hurt else mood)
     samples = int(opts.get("amostras", 24))
     if lines > 1 or "plana" in opts or "tira" in opts:  # folha de poses: uma linha em cima da outra

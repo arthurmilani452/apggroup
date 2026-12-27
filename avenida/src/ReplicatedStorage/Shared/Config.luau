@@ -3501,6 +3501,10 @@ Config.Models = {
 	SebeLonga = 112667716841799,
 	SebeQuina = 75093141417199,
 	SebeReta = 127032121958640,
+	SegPasteleiro = 0,
+	SegPlantao = 0,
+	SegPosto = 0,
+	SegSalvaVidas = 0,
 	Semaforo = 136669977910617,
 	Serpentina = 127248246606630,
 	Serrote = 118271570589540,
@@ -6039,5 +6043,69 @@ Config.PoliceLook = {
 	},
 }
 -- <<< POLÍCIA NOVA ------------------------------------------------------------------------------------------------------------------------
+
+-- >>> SEGURANÇAS DAS LOJAS PERTO DA PRAÇA (o corpo de cada um) ----------------------------------------------------------------------------
+-- As pessoas que tomam conta da Pastelaria, do Quiosque e do Posto, e o reforço que sai pela porta dos fundos: gente que trabalha ali e defende a loja com o
+-- que tem na mão. O corpo é o do povo da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/SegurancasLoja.py); o jeito de
+-- cada um se mexer é o Shared/StaffClips. Vida, dano e velocidade continuam no Config.Guards.
+--   Kind   o tipo no Config.Guards (no Posto são dois do mesmo tipo, um de cada jeito)
+--   Eyes, Wink, Scream   como nos ladrões rivais: os olhos do modelo, o olho fechado da pancada e a boca que abre no grito
+--   Calm, Angry   a sobrancelha de sempre e a de bravo: aparece uma ou a outra
+--   Hat    o que voa da cabeça no nocaute (tem cabeça por baixo)
+--   Tool   onde fica o cabo do que ele tem na mão direita (no boneco em pé) e o giro, em graus. Swing = o som do golpe
+--   Skip   em quem divide o modelo: os rótulos que são só do outro
+Config.StaffLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- Pastelaria: redondo, o chapéu inchado e torto, o bigode de farinha e o avental de óleo. Não bate em ninguém: só grita
+			Id = "Pasteleiro", Kind = "Pasteleiro", Name = "Seu Pastel", Model = "SegPasteleiro", Scale = { 0.9, 1.22 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadChapeu", "HeadFaixa" },
+			Colors = { Skin = { 248, 194, 160 }, Shirt = { 222, 54, 44 }, Pants = { 112, 66, 52 }, Shoes = { 226, 160, 88 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Foot = { "Tenis", "Shoes" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } },
+		},
+		{ -- Quiosque: o salva-vidas galã, de peito e topete enormes (a onda é peruca), perna fina, a marca da regata no bronzeado e a boia de resgate
+			Id = "SalvaVidas", Kind = "SalvaVidas", Name = "Maresia", Model = "SegSalvaVidas", Scale = { 1.2, 0.94 }, Head = 1,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadTopete", "HeadOculos", "HeadOculosLente" },
+			Colors = { Skin = { 196, 116, 68 }, Shirt = { 252, 218, 188 }, Pants = { 228, 48, 42 } },
+			Wear = { Torso = { "Tronco", "Shirt" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 0.8 },
+		},
+		{ -- Posto: o frentista comprido, de boné virado e bigodinho de cavaleiro, com o rodo de limpar vidro feito lança
+			Id = "Posto1", Kind = "Posto", Name = "Seu Gasosa", Model = "SegPosto", Scale = { 1.2, 0.84 }, Head = 0.98,
+			Eyes = true, Wink = { "HeadPiscaA", "HeadPiscaRisco" }, Scream = "HeadBocaA", Calm = { "HeadSobraA" }, Angry = { "HeadBravaA" }, Hat = { "HeadBoneA", "HeadAbaA" },
+			Skip = {
+				"HeadPiscaB", "HeadBocaB", "HeadSobraB", "HeadBravaB", "HeadBandanaB", "HeadBolinhaB", "HeadBobeB", "HeadCabeloB", "HeadLacoB", "HeadNarizB",
+				"HandRLuvaB", "HandLLuvaB", "HandRBombaB", "HandRBicoB", "HandRMangueiraB",
+			},
+			Colors = { Skin = { 158, 104, 72 }, Shirt = { 46, 150, 84 }, Pants = { 46, 150, 84 }, Shoes = { 138, 88, 54 }, Sole = { 74, 54, 50 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_TacoMadeira", Volume = 0.5, Speed = 1.25 },
+		},
+		{ -- Posto: a frentista baixinha e forte, de bandana, trança e luvona, com a pistola da bomba e um pedaço da mangueira
+			Id = "Posto2", Kind = "Posto", Name = "Calibra", Model = "SegPosto", Scale = { 0.82, 1.18 }, Head = 1.04,
+			Eyes = true, Wink = { "HeadPiscaB", "HeadPiscaRisco" }, Scream = "HeadBocaB", Calm = { "HeadSobraB" }, Angry = { "HeadBravaB" }, Hat = { "HeadBandanaB", "HeadBolinhaB" },
+			Skip = {
+				"HeadPiscaA", "HeadBocaA", "HeadSobraA", "HeadBravaA", "HeadBoneA", "HeadAbaA", "HeadBigodeA", "HeadNarizA", "HipEstopaA", "HandRRodoA", "HandRBorrachaA",
+				"HandREsponjaA", "HandREspumaA",
+			},
+			Colors = { Skin = { 240, 184, 146 }, Shirt = { 46, 150, 84 }, Pants = { 46, 150, 84 }, Shoes = { 78, 56, 58 }, Sole = { 48, 40, 46 } },
+			Wear = { Arm = { "Braco", "Skin" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_PeDeCabra", Volume = 0.45, Speed = 1.2 },
+		},
+		{ -- o reforço, que estava vendo as câmeras lá atrás e cochilou: o fone torto, a olheira, o cobertor xadrez de capa, uma pantufa de pato e uma bota, a caneca
+			-- de café na esquerda e o controle remoto gigante na direita. (Kind "Extra": quem sai pela porta dos fundos, seja qual for a loja)
+			Id = "Plantao", Kind = "Extra", Name = "Seu Plantão", Model = "SegPlantao", Scale = { 1.02, 1 }, Head = 1.04,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadFone" },
+			Colors = { Skin = { 244, 204, 172 }, Shirt = { 255, 240, 212 }, Pants = { 112, 208, 192 }, Shoes = { 92, 62, 54 }, Sole = { 62, 46, 50 } },
+			Wear = { Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.1 },
+		},
+	},
+}
+-- <<< SEGURANÇAS DAS LOJAS PERTO DA PRAÇA -------------------------------------------------------------------------------------------------
 
 return Config
