@@ -230,7 +230,7 @@ local function give(b: Body, u: number)
 	-- o presente entra no saco (e sai dele) à frente da mão; depois da entrega, a mão vazia passa por trás do quadril, com o cotovelo para fora, e volta com o de sempre
 	local out = during(t, 1.2, 1.64, 0.14)
 	carried(b, t, {
-		{ 0, table.unpack(GIFT) }, { 0.12, 1.62, 1.72, -0.34, 35, 10 }, { 0.21, 1.6, 1.74, 0.3, 85, 20 }, { 0.3, 1.2, 1.78, 0.5, 90, 20 }, { 0.64, 1.2, 1.78, 0.5, 90, 20 }, { 0.8, 1.55, 1.8, -0.36, 0, 20 }, { 1.0, 1.0, 1.62, -1.5, -12 },
+		{ 0, table.unpack(GIFT) }, { 0.12, 1.66, 1.9, -0.34, 25, 10 }, { 0.21, 1.66, 2.36, 0.24, 80, 20 }, { 0.3, 1.4, 2.5, 0.7, 90, 20 }, { 0.64, 1.4, 2.5, 0.7, 90, 20 }, { 0.8, 1.6, 2.0, -0.36, 0, 20 }, { 1.0, 1.0, 1.62, -1.5, -12 },
 		{ 1.2, 1.0, 1.54, -1.5 }, { 1.42, 1.32, 1.5, 0.12 }, { GIVE, table.unpack(GIFT) },
 	}, { SHOW[1] + 0.7 * out, SHOW[2] + 1.2 * out, SHOW[3] + 0.6 * out }, 0.12 * fuss)
 	rope(b)

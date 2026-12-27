@@ -407,26 +407,26 @@ def test_the_same_things_in_the_same_places():
 
 
 def test_the_hand_is_on_the_rope_and_in_the_sack():
-    """Parado, a mão do saco fecha na corda; e, enquanto remexe, a do presente está dentro do saco."""
+    """Parado, a mão do saco fecha na corda; e, enquanto remexe, a do presente está encostada no saco e o que ela segura, dentro da boca dele."""
     from mathutils import Vector
 
     rope = [t for label, t in posed(first(), only=lambda label: label == "HipCorda")]
     near = min(_tree(rope).find_nearest(palm(first(), "Left"))[3], 9)
     assert near < 0.16, ("a corda passa longe da mão", round(near, 2))
+    cloth = [p for label, t in dressed(only=lambda label: label == "HipSaco") for p in t]
+    rim = [p for p in cloth if p.y > max(q.y for q in cloth) - 0.3]
+    mouth, wide = sum(rim, Vector()) / len(rim), 0.62  # o meio da boca do saco e o raio dela por dentro
     gone = min(b for label, kind, a, b, grow in moments() if (label, kind) == ("HandRPresente", "Give"))
     grows = min(a for label, kind, a, b, grow in moments() if (label, kind, grow) == ("HandRPresente", "Give", True))
     checked = 0
     for t, pose in data()["poses"]["Give"]:
         if gone + 0.03 <= t <= grows:
-            sack, hand = _tree([f for _, f in posed(pose, only=lambda label: label == "HipSaco")]), palm(pose, "Right")
-            deep, wrist = sack.find_nearest(hand)[3], hand
-            hits, start = 0, wrist
-            for _ in range(8):  # quantas vezes um raio sai do pano: ímpar = a mão está do lado de dentro
-                hit = sack.ray_cast(start, Vector((0.05, -1, 0.02)).normalized())
-                if hit[0] is None:
-                    break
-                hits, start = hits + 1, hit[0] + Vector((0.05, -1, 0.02)).normalized() * 1e-3
-            assert hits % 2 == 1 or deep < 0.25, ("a mão não está no saco", round(t, 2), round(deep, 2))
+            sack = _tree([f for _, f in posed(pose, only=lambda label: label in ("HipSaco", "HipCorda"))])
+            far = sack.find_nearest(palm(pose, "Right"))[3]
+            assert far < 0.3, ("a mão não chega ao saco", round(t, 2), round(far, 2))
+            gift = [p for _, f in posed(pose, only=lambda label: label == "HandRPresente") for p in f]
+            away = sum(gift, Vector()) / len(gift) - limb_at(pose, "LowerTorso", mouth)
+            assert math.hypot(away.x, away.z) < wide and -0.75 < away.y < 0.3, ("o presente não está na boca do saco", round(t, 2), [round(v, 2) for v in away])
             checked += 1
     assert checked >= 5
 
