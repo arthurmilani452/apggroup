@@ -15,65 +15,53 @@ return function(t)
 		return a.X < b.X + b.W - 0.5 and b.X < a.X + a.W - 0.5 and a.Y < b.Y + b.H - 0.5 and b.Y < a.Y + a.H - 0.5
 	end
 
-	local function P(touch: boolean): any
-		return if touch then UI.NextPrize.Touch else UI.NextPrize
-	end
-
 	for _, view in SCREENS do
 		local name, w, h, touch = view[1], view[2], view[3], view[4]
 		local k = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max)
+		local small = math.min(w, h) <= E.SmallScreen
 		local slot = HudLayout.Slot(touch, k)
 		if touch then
 			t.check(slot * k >= W.TouchPx, name .. ": o dedo acerta a arma")
 		end
-		local docks = { { "nada", 0, 0 }, { "armas", HudLayout.DockWidth(7, touch, k), slot + W.Rise }, { "esteira", Config.FX.Treadmill.Bar.W, Config.FX.Treadmill.Bar.H } }
+		-- o que está no meio de baixo: nada, o cinto (com a bolsinha de um, dois ou três tipos de decodificador), a bolsinha sozinha ou a barra da esteira
+		local docks: { { any } } = { { "nada", 0, 0 }, { "esteira", Config.FX.Treadmill.Bar.W, Config.FX.Treadmill.Bar.H } }
+		for _, q in { { 7, 0 }, { 7, 1 }, { 7, 3 }, { 2, 3 }, { 0, 3 } } do
+			local wide, pouch = HudLayout.Belt({ W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Dock = 0, DockW = 0 }, q[1], q[2])
+			local label = q[1] .. " armas e " .. q[2] .. " decodificadores"
+			t.eq(pouch ~= nil, q[2] > 0, name .. " com " .. label .. ": a bolsinha só existe com algum")
+			if pouch then
+				t.check(pouch.Kinds >= 1 and pouch.Kinds <= q[2], name .. " com " .. label .. ": mostra pelo menos o melhor")
+				t.check(pouch.W * k >= (if touch then 44 else 36), name .. " com " .. label .. ": a bolsinha dá para ver")
+			end
+			table.insert(docks, { label, wide, slot + W.Rise, pouch })
+		end
 		for _, dock in docks do
 			local where = name .. " com " .. dock[1]
-			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 3, Dock = dock[3], DockW = dock[2] }
+			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Dock = dock[3], DockW = dock[2], Pouch = dock[4] }
 			local at = HudLayout.Of(screen)
-			local rects = { Menu = at.Menu, Stats = at.Stats, Breath = at.Breath, Tokens = at.Tokens }
-			-- o lugar do amigo, do lado do dinheiro, no mais longe que ele vai: o dinheiro mais comprido cede Room para ele (Hud.Beside). Só com a barra da
-			-- esteira, que é comprida, ele pode sair
-			t.check(at.Friend ~= nil or dock[1] == "esteira", where .. ": o amigo cabe do lado do dinheiro")
-			if at.Friend then
-				rects.Friend = at.Friend
-				rects.Stats = { X = at.Stats.X, Y = at.Stats.Y, W = at.Stats.W - L.Friend.Room * k, H = at.Stats.H }
-				t.check(not touch or math.min(at.Friend.W, at.Friend.H) >= 40, where .. ": o dedo acerta o amigo (" .. at.Friend.W .. "x" .. at.Friend.H .. ")")
-			end
-			if dock[3] > 0 then
+			local rects: { [string]: any } = { Botoes = at.Row, Stats = at.Stats, Breath = at.Breath, Tokens = at.Tokens }
+			if dock[3] > 0 and dock[2] > 0 then
 				rects.Dock = at.Dock
+			end
+			if dock[4] and dock[4].Up then
+				rects.Pouch = at.Pouch
+			elseif dock[4] then -- no fim do cinto, dentro dele
+				t.check(at.Pouch.X >= at.Dock.X - 0.5 and math.abs(at.Pouch.X + at.Pouch.W - at.Dock.X - at.Dock.W) < 0.5 and at.Pouch.Y >= at.Dock.Y, where .. ": a bolsinha no fim do cinto")
 			end
 			rects.Escape = HudLayout.EscapeRect(screen, 3)
 			t.check(not touch or math.min(rects.Escape.W, rects.Escape.H) >= 44, name .. ": o dedo acerta os botões da fuga")
-			-- a linha do próximo prêmio, no maior tamanho dela, é a terceira do canto: em cima da velocidade, que não sai do lugar (na esteira ela some)
-			local prize, money = at.Prize, if touch then L.Touch else L
-			-- (só no menor celular, em pé e com as armas, ela entraria no meio da tela: aí ela não aparece)
-			t.eq(prize ~= nil, name ~= "celular estreito" or dock[1] == "nada", where .. ": a linha do prêmio cabe")
-			if prize and dock[1] ~= "esteira" then
-				rects.Prize = prize
-				t.check(prize.Y + prize.H <= at.Stats.Y and at.Stats.Y - prize.Y - prize.H < 6, where .. ": a linha do prêmio encostada na velocidade")
-				t.check(P(touch).Text < money.SpeedH and P(touch).Text < money.MoneyH * 0.6, where .. ": menor que a velocidade e que o dinheiro")
-				t.check(P(touch).Text * k >= 12, where .. ": a letra dá para ler (" .. P(touch).Text * k .. " px)")
-				t.check(prize.W <= math.max(w * 0.33, 260 * k / S.Min), where .. ": não atravessa a tela (" .. prize.W .. ")")
-				-- onde se toca nela, quando está pronta: no celular passa dela, para o dedo acertar, e não pega o que também se toca nem o dinheiro
-				local more = P(touch).Tap
-				local tap = { X = prize.X, Y = prize.Y - more[1] * k, W = prize.W, H = prize.H + (more[1] + more[2]) * k }
-				t.check(not touch or tap.H >= 44, where .. ": o dedo acerta a linha do prêmio (" .. tap.H .. " px)")
-				rects.Tap = tap
-			end
+			-- os dois botões: quadrados iguais, um do lado do outro, em cima da velocidade; pequenos, e o dedo acerta
+			t.check(at.Menu.W == at.Menu.H and at.Store.W == at.Menu.W and at.Store.H == at.Menu.H and at.Store.Y == at.Menu.Y, where .. ": os dois botões iguais, na mesma linha")
+			t.check(at.Menu.X == at.Stats.X and at.Store.X - at.Menu.X - at.Menu.W >= 6 and at.Store.X + at.Store.W <= at.Row.X + at.Row.W, where .. ": um do lado do outro, com um vão")
+			t.check(at.Menu.W >= 44 and at.Menu.W <= (if small and touch then 46 else 56 * math.max(1, k)), where .. ": botão de " .. at.Menu.W .. " px")
+			t.check(at.Word >= 11 and at.Menu.Y + at.Menu.H < at.Row.Y + at.Row.H, where .. ": o nome embaixo dá para ler (" .. at.Word .. " px)")
+			t.check(at.Stats.Y - at.Row.Y - at.Row.H >= 0 and at.Stats.Y - at.Row.Y - at.Row.H < 4, where .. ": a velocidade e o dinheiro logo embaixo")
 			if touch then
 				-- os do Roblox: o direcional parado e o pulo (o TouchJump e o DynamicThumbstick do PlayerModule)
-				local small = math.min(w, h) <= E.SmallScreen
 				rects.Stick = if small then { X = 29, Y = h - 93, W = 74, H = 74 } else { X = 58, Y = h - 186, W = 148, H = 148 }
 				rects.Jump = if small then { X = w - 95, Y = h - 90, W = 70, H = 70 } else { X = w - 170, Y = h - 210, W = 120, H = 120 }
 				rects.Attack = HudLayout.Attack(screen)
 			end
-			local tap = rects.Tap
-			rects.Tap = nil
-			for _, id in { "Menu", "Dock", "Stick", "Jump", "Attack", "Escape" } do -- o que também se toca
-				t.check(rects[id] == nil or tap == nil or not hit(tap, rects[id]), where .. ": o toque da linha do prêmio não pega o de " .. id)
-			end
-			t.check(tap == nil or tap.Y + tap.H <= at.Stats.Y + (money.StatsH - money.MoneyH) * k, where .. ": nem o dinheiro")
 			local names = {}
 			for id, r in rects do
 				table.insert(names, id)
@@ -91,30 +79,55 @@ return function(t)
 			for _, id in names do
 				t.check(not hit(rects[id], middle), where .. ": " .. id .. " no meio da tela")
 			end
-			if touch then
-				t.check(rects.Menu.Y >= UI.TopInset, where .. ": os botões embaixo da barra do Roblox")
-				t.check(L.Col * k >= 45, where .. ": 45 px de um botão ao outro")
-			end
-			if h > w then
-				t.check(at.CenterTop >= at.Menu.Y + at.Menu.H, where .. ": o recado do meio embaixo dos botões")
-			end
+			t.check(at.Row.Y >= UI.TopInset, where .. ": os botões embaixo da barra do Roblox")
+			t.check(at.Row.Y > at.CenterTop + 60 * k, where .. ": o recado do alto não encosta nos botões")
 		end
 	end
 
-	local pc = { W = 1280, H = 720, Touch = false, Scale = 1, Inset = 58, Menu = 3, Small = 3, Dock = 0, DockW = 0 }
+	-- o que o dono pediu: no celular, os dois botões com a velocidade e o dinheiro cabem em 110 x 105 pontos; no computador e no tablet, botões de 52 a 56
+	for _, q in { { 812, 375 }, { 667, 375 }, { 740, 360 }, { 844, 390 }, { 640, 360 } } do
+		local at = HudLayout.Of({ W = q[1], H = q[2], Touch = true, Scale = S.Min, Inset = UI.TopInset, Dock = 0, DockW = 0 })
+		local wide, tall = math.max(at.Row.W, at.Stats.W), at.Stats.Y + at.Stats.H - at.Row.Y
+		t.check(wide <= 110 and tall <= 105, ("o grupo da esquerda em %d x %d: %d x %d"):format(q[1], q[2], wide, tall))
+		t.check(at.Row.X + wide < q[1] * 0.2, "e deixa a tela livre em " .. q[1])
+	end
+	for _, q in { { 1280, 720, false }, { 1024, 768, true }, { 1366, 657, false } } do
+		local at = HudLayout.Of({ W = q[1], H = q[2], Touch = q[3], Scale = math.min(q[1] / S.RefW, q[2] / S.RefH, S.Max), Inset = UI.TopInset, Dock = 0, DockW = 0 })
+		t.check(at.Menu.W >= 52 and at.Menu.W <= 58, ("o botão em %d x %d: %d"):format(q[1], q[2], at.Menu.W))
+	end
+
+	local pc = { W = 1280, H = 720, Touch = false, Scale = 1, Inset = 58, Dock = 0, DockW = 0 }
 	local at = HudLayout.Of(pc)
-	t.eq(at.Stacked, true, "no computador os botões ficam em pé")
 	t.check(at.Stats.X <= 12 and at.Stats.Y + at.Stats.H >= 700, "no computador o dinheiro fica no canto de baixo")
-	t.check(at.Menu.Y > 58 + 200, "o canto de cima fica para o bate-papo")
-	local phone = HudLayout.Of({ W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 58, Menu = 3, Small = 3, Dock = 0, DockW = 0 })
+	t.check(at.Row.Y > 58 + 200, "o canto de cima fica para o bate-papo")
+	local phone = HudLayout.Of({ W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 58, Dock = 0, DockW = 0 })
 	t.check(phone.Stats.X <= 12 and phone.Stats.Y > 381 * 0.6 and phone.Stats.Y + phone.Stats.H <= 381 - 93, "no celular o dinheiro fica no canto de baixo à esquerda, em cima do direcional")
-	t.eq(phone.Stacked, true, "no celular deitado os botões ficam um embaixo do outro")
-	t.check(phone.Menu.X <= 12 and phone.Menu.Y <= 58 + 8 and phone.Menu.X + phone.Menu.W < 750 * 0.16, "na lateral, logo embaixo da barra do Roblox")
-	-- a tela em que não cabem as três linhas: quem não aparece é a do prêmio; a velocidade e o dinheiro ficam onde estavam
-	local low = HudLayout.Of({ W = 568, H = 320, Touch = true, Scale = 0.55, Inset = 58, Menu = 3, Small = 3, Dock = 0, DockW = 0 })
-	t.check(low.Prize == nil, "no celular de 320 px de altura a linha do prêmio não aparece")
-	t.check(low.Stats.H == L.Touch.StatsH * 0.55 and low.Stats.Y + low.Stats.H == 320 - L.Stick.Small, "e a velocidade e o dinheiro continuam no lugar deles")
+	t.check(phone.Row.X <= 12 and phone.Row.X + phone.Row.W < 750 * 0.16 and phone.Row.Y > 58 + 100, "os botões na altura do dedo, e o canto de cima vazio")
+	-- o menor celular deitado (320 px de altura): a velocidade e o dinheiro ficam onde estavam, e os botões ainda cabem embaixo da barra do Roblox
+	local low = HudLayout.Of({ W = 568, H = 320, Touch = true, Scale = 0.55, Inset = 58, Dock = 0, DockW = 0 })
+	t.check(low.Stats.H == L.Touch.StatsH * 0.55 and low.Stats.Y + low.Stats.H == 320 - L.Stick.Small, "a velocidade e o dinheiro continuam no lugar deles")
+	t.check(low.Row.Y >= 58 + 60, "e os botões cabem")
 	t.eq(HudLayout.DockWidth(0, false, 1), 0, "sem arma não tem barra")
+	t.eq((HudLayout.Belt(pc, 0, 0)), 0, "nem bolsinha, sem decodificador")
+	-- um tipo só ocupa o lugar de uma arma; sem espaço no cinto ela mostra menos tipos, mas nunca some
+	local one, single = HudLayout.Belt(pc, 3, 1)
+	t.check(single ~= nil and single.W == W.Slot and one == HudLayout.DockWidth(4, false, 1), "um tipo: o lugar de uma arma")
+	local _, tight = HudLayout.Belt({ W = 667, H = 375, Touch = true, Scale = 0.55, Inset = 58, Dock = 0, DockW = 0 }, 7, 3)
+	t.check(tight ~= nil and tight.Kinds >= 1, "no celular pequeno com sete armas ela ainda aparece")
+
+	-- o cartãozinho do lado esquerdo do boneco (a nota, a oferta, os do amanhã), no celular deitado: longe do meio, e dos dois botões quando dá
+	for _, q in { { 812, 375 }, { 740, 360 }, { 667, 375 }, { 640, 360 }, { 568, 320 } } do
+		local s = { W = q[1], H = q[2], Touch = true, Scale = S.Min, Inset = UI.TopInset, Dock = 0, DockW = 0 }
+		local place = HudLayout.Of(s)
+		for _, wide in { 100, 188, 234, 251 } do
+			local x = HudLayout.Beside(s, wide, 62)
+			t.check(x + wide <= q[1] / 2 - L.Near * S.Min + 0.01, ("o cartão de %d em %d fica fora do meio"):format(wide, q[1]))
+			local clear = x >= place.Row.X + place.Row.W and x >= place.Stats.X + place.Stats.W
+			local room = q[1] / 2 - L.Near * S.Min - math.max(place.Row.X + place.Row.W, place.Stats.X + place.Stats.W)
+			t.check(clear or wide + L.Gap * S.Min > room, ("e só pisa neles se não couber do lado: %d em %d"):format(wide, q[1]))
+		end
+	end
+	t.check(HudLayout.Hit({ X = 0, Y = 0, W = 10, H = 10 }, { X = 9, Y = 9, W = 5, H = 5 }) and not HudLayout.Hit({ X = 0, Y = 0, W = 10, H = 10 }, { X = 10, Y = 0, W = 5, H = 5 }), "um lugar pisa no outro")
 
 	-- o cinto das armas: cada uma ligada tem o seu jeito na alça, e guardada não sobe mais que a placa da escolhida (0,63 = meia diagonal do desenho)
 	for id, weapon in Config.Weapons do

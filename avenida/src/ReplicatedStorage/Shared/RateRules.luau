@@ -46,8 +46,7 @@ function RateRules.Good(visit: Visit, amount: any): boolean
 end
 
 -- computador e tablet: embaixo à direita, em cima do que mora naquele canto (os botões da fuga e, no toque, o ATACAR). No celular a direita é do
--- ATACAR e do pulo, e o canto de baixo à esquerda é do dedão que anda: ele fica do lado esquerdo do boneco, embaixo do cartão da rota e, se a tela é
--- estreita, colado nos dois botões
+-- ATACAR e do pulo, e o canto de baixo à esquerda é do dedão que anda: ele fica do lado esquerdo do boneco, embaixo do cartão da rota
 function RateRules.Spot(s: HudLayout.Screen): Spot
 	local k = s.Scale
 	local star = if s.Touch then math.max(C.Star, math.ceil(Config.UI.Touch.MinPx / k)) else C.Star
@@ -69,20 +68,22 @@ function RateRules.Place(s: HudLayout.Screen, w: number, h: number): (number, nu
 	local at = HudLayout.Of(s)
 	local x, y = C.Margin * k, at.CenterTop + Config.Route.Card.H * k + gap
 	if s.W > s.H then
-		x = math.max(s.W / 2 - C.Body * k - w, at.Row.X + at.Row.W + gap)
+		x = HudLayout.Beside(s, w, C.Body)
 	end
 	return math.floor(x), math.ceil(y), -w - 60
 end
 
 local function clear(s: HudLayout.Screen, x: number, y: number, w: number, h: number): boolean
 	local at = HudLayout.Of(s)
-	local taken = { at.Row, at.Stats, at.Dock, at.Pouch }
+	local card: HudLayout.Rect = { X = x, Y = y, W = w, H = h }
+	local menu: HudLayout.Rect = { X = at.Menu.X, Y = at.Menu.Y, W = at.Menu.W, H = at.Row.H } -- com o nome embaixo (a LOJA, do lado, dá o lugar dela)
+	local taken = { menu, at.Stats, at.Dock, at.Pouch }
 	if s.Touch then
 		table.insert(taken, HudLayout.Thumbs(s))
 		table.insert(taken, HudLayout.Attack(s))
 	end
-	for _, q in taken do
-		if x < q.X + q.W and q.X < x + w and y < q.Y + q.H and q.Y < y + h then
+	for _, place in taken do
+		if HudLayout.Hit(card, place) then
 			return false
 		end
 	end

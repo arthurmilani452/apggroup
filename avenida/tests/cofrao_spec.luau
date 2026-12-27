@@ -400,8 +400,9 @@ return function(t)
 		end
 	end
 
-	-- a placa no pé da tela: em nenhum aparelho ela cobre as armas, o dinheiro, os botões da lateral, o de atacar, os da fuga nem os do Roblox, e o
-	-- meio da tela continua do jogo (as mesmas contas do hudlayout_spec)
+	-- a placa no pé da tela: em nenhum aparelho ela cobre as armas, o dinheiro, os dois botões, o de atacar, os da fuga nem os do Roblox, e o meio da
+	-- tela continua do jogo (as mesmas contas do hudlayout_spec). Só com o celular em pé ela fica no lugar dos dois botões, que o Hud esconde enquanto
+	-- ela está ali (menu_tela_spec): furando o cofre, o MENU não abre mesmo
 	local HudLayout = t.require("ReplicatedStorage/Shared/HudLayout")
 	local UI = Config.UI
 	local plate = L.Plate
@@ -411,10 +412,13 @@ return function(t)
 	} do
 		local w, h, touch = view[1], view[2], view[3]
 		local k = math.clamp(math.min(w / UI.Scale.RefW, h / UI.Scale.RefH), UI.Scale.Min, UI.Scale.Max)
-		local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 2, Dock = HudLayout.Slot(touch, k) + UI.Weapons.Rise, DockW = HudLayout.DockWidth(7, touch, k) }
+		local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Dock = HudLayout.Slot(touch, k) + UI.Weapons.Rise, DockW = HudLayout.DockWidth(7, touch, k) }
 		local at = HudLayout.Of(screen)
 		local small = math.min(w, h) <= UI.Escape.SmallScreen
-		local free = { at.Menu, at.Stats, at.Dock, HudLayout.EscapeRect(screen, 3) }
+		local free = { at.Stats, at.Dock, HudLayout.EscapeRect(screen, 3) }
+		if not at.Upright then
+			table.insert(free, at.Row)
+		end
 		if touch then
 			table.insert(free, HudLayout.Attack(screen))
 			table.insert(free, if small then { X = 29, Y = h - 93, W = 74, H = 74 } else { X = 58, Y = h - 186, W = 148, H = 148 })

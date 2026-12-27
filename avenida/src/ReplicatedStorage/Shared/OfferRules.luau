@@ -89,7 +89,7 @@ function OfferRules.Spot(s: HudLayout.Screen, height: number): (number, number, 
 	end
 	local at = HudLayout.Of(s)
 	local route = at.CenterTop + (Config.Route.Card.H + L.Close / 2 - 8) * k + 2 -- a folga do dedo no X não pega o cartão da rota
-	local x = if s.W > s.H then s.W / 2 - L.Body * k else (L.Margin + L.W) * k
+	local x = if s.W > s.H then HudLayout.Beside(s, L.W * k, L.Body) + L.W * k else (L.Margin + L.W) * k
 	return math.floor(x), math.ceil(route + height * k / 2), -60
 end
 

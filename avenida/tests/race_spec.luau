@@ -284,14 +284,14 @@ return function(t)
 			local name, w, h, touch = view[1], view[2], view[3], view[4]
 			local k = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max)
 			local slot = H.Slot(touch, k)
-			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 2, Dock = slot + UI.Weapons.Rise, DockW = H.DockWidth(7, touch, k) }
+			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Dock = slot + UI.Weapons.Rise, DockW = H.DockWidth(7, touch, k) }
 			local card, at = H.Race(screen), H.Of(screen)
 			local function hit(a: any, b: any): boolean
 				return a.X < b.X + b.W - 0.5 and b.X < a.X + a.W - 0.5 and a.Y < b.Y + b.H - 0.5 and b.Y < a.Y + a.H - 0.5
 			end
 			t.check(card.X >= 0 and card.Y >= 0 and card.X + card.W <= w and card.Y + card.H <= h, name .. ": dentro da tela")
 			t.check(math.abs(card.W / card.H - D.W / D.H) < 1e-6, "sem achatar")
-			for id, r in { Menu = at.Menu, Stats = at.Stats, Tokens = at.Tokens, Dock = at.Dock, Breath = at.Breath } do
+			for id, r in { Botoes = at.Row, Stats = at.Stats, Tokens = at.Tokens, Dock = at.Dock, Breath = at.Breath } do
 				t.check(not hit(card, r), name .. ": em cima de " .. id)
 			end
 			if touch then

@@ -3,7 +3,8 @@
 	A tela fixa do jogo, limpa: o meio é do jogo, e o que abre tela mora dentro do MENU. O lugar de cada coisa vem do Shared/HudLayout:
 	  Stats    o dinheiro e, em cima dele, a velocidade: no canto de baixo à esquerda (no toque, em cima do direcional)
 	  Left     os dois botões, um do lado do outro, em cima do dinheiro: o do MENU (a janela é o MenuPanel) e o da LOJA. A bolinha vermelha do MENU é a
-	           soma do que espera a pessoa lá dentro (Shared/MenuRules); com teclado, a letra M na quina. A LOJA só existe com alguma coisa à venda
+	           soma do que espera a pessoa lá dentro (Shared/MenuRules); com teclado, a letra M na quina. A LOJA só existe com alguma coisa à venda.
+	           No celular estreito, o cartãozinho que mora do lado do boneco fica no lugar da LOJA: ela sai enquanto ele está ali
 	  Stamina  o fôlego: só enquanto não está cheio, em cima das armas
 	  Right    a ficha das peças, do lado dos botões: só um instante, quando elas mudam. (Os decodificadores moram na bolsinha do cinto: WeaponBar)
 	O canto de cima à direita (AvenidaClock, na faixa dos botões do Roblox) tem um recado por vez: o evento que está chegando (Hud.Truck,
@@ -77,6 +78,8 @@ local B = Config.UI.Menu.Button
 local MIDDLE = Vector2.new(0.5, 0.5)
 local SPEED = Color3.fromHex("#5FE1FF")
 local ROLL, FAR = 0.35, 5 -- (s) a virada do número da velocidade; mais que FAR km/h de uma vez, ele corre em vez de virar
+-- as telas que podem entrar por cima dos dois botões: a nota, os cartões do amanhã e a oferta (no celular estreito, na LOJA) e a placa do Banco (só em pé)
+local OVER = { "AvenidaRate", "AvenidaAmanha", "AvenidaOffer", "AvenidaCofrao" }
 
 local screen: ScreenGui? = nil
 local stats: Frame? = nil
@@ -102,6 +105,7 @@ local doors: Frame? = nil -- os dois botões
 local doorSize = Vector2.zero -- o lado e a letra com que eles foram desenhados: outra tela, outro tamanho, desenha de novo
 local menuButton: TextButton? = nil
 local marks: { [string]: (string) -> () } = {} -- escreve na bolinha de cada um: Menu e Store
+local parked: { [Instance]: Vector2 } = {} -- onde estava, na última olhada, o que pode entrar por cima deles
 local state: any = nil -- o último State
 local bells: { [string]: boolean } = {} -- quem tem novidade em casa: a mala destrancada, a parada pronta do túnel
 local counts: { [string]: number } = {} -- o que espera nas outras telas (Hud.Count)
@@ -474,6 +478,35 @@ function buildDoors(side: number, word: number, step: number)
 	showMarks()
 end
 
+-- o botão que ficou embaixo de um cartão parado sai, e volta quando o cartão vai embora (o que só passa por cima, entrando ou saindo, não conta)
+local function refreshDoors()
+	local gui = player:FindFirstChild("PlayerGui")
+	local before, covers = parked, {}
+	parked = {}
+	for _, name in OVER do
+		local home = gui and gui:FindFirstChild(name)
+		for _, card in if home then home:GetChildren() else {} do
+			if card:IsA("GuiObject") and card.Visible and card.AbsoluteSize.Y < Hud.Screen().H / 2 then -- (o clarão da cena do Banco enche a tela)
+				parked[card] = card.AbsolutePosition
+				if before[card] == card.AbsolutePosition then
+					table.insert(covers, { X = card.AbsolutePosition.X, Y = card.AbsolutePosition.Y, W = card.AbsoluteSize.X, H = card.AbsoluteSize.Y })
+				end
+			end
+		end
+	end
+	for _, button in if doors then doors:GetChildren() else {} do
+		local word = button:FindFirstChild("Word")
+		if word and button:IsA("GuiButton") then
+			local at, size = button.AbsolutePosition, button.AbsoluteSize
+			local place, free = { X = at.X, Y = at.Y, W = size.X, H = word.AbsolutePosition.Y + word.AbsoluteSize.Y - at.Y }, true
+			for _, cover in covers do
+				free = free and not HudLayout.Hit(cover, place)
+			end
+			button.Visible = free
+		end
+	end
+end
+
 local function buildStats(root: Instance)
 	local host = column("Stats", root)
 	stats = host
@@ -772,7 +805,7 @@ function Hud.Mount(screenGui: ScreenGui)
 	end
 	task.spawn(function()
 		while true do
-			for _, refresh in { refreshChip, refreshParty, refreshToken } do
+			for _, refresh in { refreshChip, refreshParty, refreshToken, refreshDoors } do
 				local ok, err = pcall(refresh)
 				if not ok then
 					warn("[Hud]", err)

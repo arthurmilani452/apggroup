@@ -15,6 +15,10 @@
 	  HudLayout.Belt(tela, armas, tipos) -> a largura do cinto com a bolsinha no fim, e a bolsinha: a largura dela, quantos tipos de decodificador ela
 	                            mostra e se está em cima da ponta do cinto (Up). Um tipo só cabe num lugar de arma. Falta espaço? Ela mostra menos tipos (o
 	                            melhor fica) e, se nem assim couber, sobe
+	  HudLayout.Beside(tela, w, corpo) -> o X de um cartãozinho de w pixels do lado esquerdo do boneco (`corpo` = do meio da tela até ele), no celular
+	                            deitado. Ali ele pisa nos dois botões ou no dinheiro? Chega mais perto do boneco. Nem assim (o celular estreito)? Fica no
+	                            lugar da LOJA, que sai enquanto ele está na tela (o Hud cuida disso)
+	  HudLayout.Hit(a, b)    -> um lugar pisa no outro?
 	  HudLayout.Attack(tela) -> o quadrado do botão de atacar (só no toque), em cima do pulo do Roblox
 	  HudLayout.Race(tela)   -> o cartão da corrida (o último minuto): no toque, na ponta direita da faixa da barra do Roblox (o lugar do relógio do
 	                            canto, que sai); no computador, embaixo à direita, em cima dos botões da fuga (o alto é da lista de jogadores)
@@ -107,13 +111,25 @@ function HudLayout.Of(s: Screen): any
 	-- o fôlego: no meio, em cima das armas; em pé, entre o dinheiro e a bolsinha
 	local free = if bag > 0 then L.Gap * k else 0
 	local breath = rect(if narrow then pouch.X - free - L.BreathW * k else (s.W - L.BreathW * k) / 2, above - L.TubeH * k, L.BreathW * k, L.TubeH * k)
+	-- as peças, que aparecem um instante: do lado dos botões; em pé, mais embaixo, que ali do lado já é o meio da tela
 	local th = L.CounterH * k
+	local tokens = rect(math.max(row.X + row.W, stats.X + stats.W) + L.Gap * k, if narrow then row.Y + row.H - th / 3 else menu.Y + (side - th) / 2, L.TokensW * k, th)
 	return {
-		Dock = dock, Pouch = pouch, Stats = stats, Breath = breath, Menu = menu, Store = store, Row = row, Word = word, Upright = narrow,
-		Tokens = rect(row.X + row.W + L.Gap * k, menu.Y + (side - th) / 2, L.TokensW * k, th), -- as peças, que aparecem um instante, do lado dos botões
+		Dock = dock, Pouch = pouch, Stats = stats, Breath = breath, Tokens = tokens, Menu = menu, Store = store, Row = row, Word = word, Upright = narrow,
 		Ledge = if narrow then stats.Y else nil, -- até onde sobe a pilha de baixo, quando o dinheiro também está nela
 		CenterTop = s.Inset + Config.UI.Toast.Margin, -- o topo do meio
 	}
+end
+
+function HudLayout.Beside(s: Screen, w: number, body: number): number
+	local at = HudLayout.Of(s)
+	local x = s.W / 2 - body * s.Scale - w
+	local free = math.max(at.Row.X + at.Row.W, at.Stats.X + at.Stats.W) + L.Gap * s.Scale
+	return if x < free and free + w <= s.W / 2 - L.Near * s.Scale then free else x
+end
+
+function HudLayout.Hit(a: Rect, b: Rect): boolean
+	return a.X < b.X + b.W and b.X < a.X + a.W and a.Y < b.Y + b.H and b.Y < a.Y + a.H
 end
 
 function HudLayout.Attack(s: Screen): Rect

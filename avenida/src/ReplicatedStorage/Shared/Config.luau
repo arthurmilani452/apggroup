@@ -1544,8 +1544,9 @@ Config.UI = {
 	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Face = 66, ArmH = 62, ArmBuyH = 24, Friend = 66, FriendH = 26, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
-	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: do lado esquerdo fica só o botão do MENU, com a
-	-- velocidade e o dinheiro embaixo; no pé, as armas e os decodificadores; no alto, um recado por vez. O fôlego só aparece machucado; as peças, quando mudam
+	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: do lado esquerdo ficam só os botões do MENU e da LOJA,
+	-- com a velocidade e o dinheiro embaixo; no pé, as armas e os decodificadores; no alto, um recado por vez. O fôlego só aparece machucado; as peças,
+	-- quando mudam
 	Hud = {
 		Margin = 10, Gap = 6,
 		W = 250, StatsH = 74, Bag = 48, MoneyH = 42, Shoe = 36, SpeedH = 30, UnitH = 19, -- o dinheiro no canto de baixo à esquerda e a velocidade em cima dele (UnitH = o "km/h")
@@ -1554,6 +1555,7 @@ Config.UI = {
 		AboveThumbs = 102, -- (px) com o celular em pé, a pilha de baixo passa por cima do direcional e do pulo do Roblox
 		BreathW = 230, TubeH = 38, Heart = 46, BreathStay = 1.2, -- o fôlego: cheio de novo, some depois deste tempo (s)
 		CounterH = 46, TokensW = 96, TokenStay = 4, -- as peças, do lado dos dois botões: quando mudam, ficam TokenStay s
+		Near = 20, -- no aperto, até quanto do meio da tela chega um cartãozinho que mora do lado esquerdo do boneco (HudLayout.Beside)
 	},
 	-- o MENU (a tela no MenuPanel, as contas no Shared/MenuRules): um botão só, com tudo dentro; do lado dele, a LOJA
 	Menu = {
@@ -1571,7 +1573,7 @@ Config.UI = {
 		Look = 0.25, Fight = 3, -- (s) de quanto em quanto tempo ela confere se ainda pode ficar aberta; e por quanto tempo uma pancada levada vale como briga
 		-- a cara de cada ladrilho: o tom do kit (ou a cor) e o desenho (o primeiro que tiver ID)
 		Looks = {
-			Base = { Tone = "Raro", Icons = { "mi_base", "casa" } }, Heists = { Color = "#FF9B1F", Icons = { "mi_golpes", "celular" } }, Dispute = { Tone = "Dinheiro", Icons = { "mi_disputa", "mi_ranking", "DonoDaRua" } },
+			Base = { Tone = "Raro", Icons = { "mi_base", "casa" } }, Heists = { Color = "#FF9B1F", Icons = { "mi_golpes", "celular" } }, Dispute = { Tone = "Dinheiro", Icons = { "mi_disputa", "DonoDaRua" } },
 			Gifts = { Tone = "Evento", Icons = { "mi_presentes", "presente_voador", "presente" } }, Missions = { Tone = "Lendario", Icons = { "mi_missoes", "medalha_1" } }, Album = { Tone = "Epico", Icons = { "mi_album", "vitrine" } },
 			Gang = { Tone = "Noite", Icons = { "mi_quadrilha", "Quadrilha" } }, Friends = { Tone = "Noite", Icons = { "mi_amigos", "amigos" } }, Card = { Tone = "Noite", Icons = { "mi_cartao", "MeuCartao" } },
 			Garage = { Tone = "Noite", Icons = { "mi_garagem", "skate" } }, Dance = { Tone = "Noite", Icons = { "mi_dancas", "danca" } }, Settings = { Tone = "Noite", Icons = { "mi_ajustes", "ajustes" } },
