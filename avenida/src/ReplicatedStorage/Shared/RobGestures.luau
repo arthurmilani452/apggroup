@@ -255,8 +255,9 @@ do
 			Keys = join({
 				{ T = 0.16, Ease = "Out", Root = { 4, -12, 0, 0.35, -0.2, -0.05 }, Waist = pull.Waist, Neck = pull.Neck, R = pull.R, L = pull.L, Prop = hung, Line = 1 },
 			}, shiver(0.16, 0.56, pull, 1.1), {
-				{ T = 0.57, Ease = "Linear", Root = { 14, -12, 0, 0.35, -0.35, 0.3 } },
-				{ T = 0.76, Ease = "Slam", Root = { 30, -8, 0, 0.25, -0.4, 0.75 }, Waist = { 10, -12, 0 }, Neck = { -18, 6, 0 }, R = off(pull.R, 0.05, 0, -0.55), L = off(pull.L, 0.05, 0, -0.55) },
+				{ T = 0.3, Ease = "InOut", LF = { "M", -0.45, 0, -0.2 }, RF = { "M", 0.75, 1.75, -1.3, 65 } }, -- o pé na porta, para fazer força
+				{ T = 0.57, Ease = "Linear", Root = { 8, -12, 0, 0.35, -0.3, -0.15 } },
+				{ T = 0.76, Ease = "Slam", Root = { 24, -8, 0, 0.35, -0.35, -0.7 }, Waist = { 6, -12, 0 }, Neck = { -20, 6, 0 }, R = pull.R, L = pull.L },
 			}),
 			Beats = { { 0.2, "Sweat", 0.8 }, { 0.3, "Heart" }, { 0.42, "Sweat", 1 }, { 0.5, "Heart" } },
 		},
@@ -274,15 +275,15 @@ do
 		Sounds = { Heart = { { "Gaveta", 0.25, 1.7 } } },
 		Enter = {
 			Length = 0.18,
-			Keys = { { T = 0.18, Ease = "Out", Root = { -6, -8, 4, 0.3, 0, -0.1 }, Waist = { -10, -10, 8 }, Neck = { 2, 8, 0 }, R = rim(-0.08), L = rim(0.5), RF = wide.RF, LF = wide.LF } },
+			Keys = { { T = 0.18, Ease = "Out", Root = { -6, -8, 4, 0.6, 0, -0.25 }, Waist = { -10, -10, 8 }, Neck = { 2, 8, 0 }, R = rim(-0.08), L = rim(0.5), RF = wide.RF, LF = wide.LF } },
 		},
 		Last = {
 			Length = 0.32,
 			Keys = {
-				{ T = 0.08, Ease = "In", Root = { -8, -8, -3, 0.35, -0.1, -0.1 }, Waist = { -12, -14, -2 }, R = rim(0.14), L = rim(0.72) },
-				{ T = 0.16, Ease = "Linear", Root = { -8, -8, -8, 0.4, -0.25, -0.1 }, Waist = { -14, -18, -10 }, R = rim(0.34), L = rim(0.92) },
+				{ T = 0.08, Ease = "In", Root = { -8, -8, -3, 0.65, -0.1, -0.25 }, Waist = { -12, -14, -2 }, R = rim(0.14), L = rim(0.72) },
+				{ T = 0.16, Ease = "Linear", Root = { -8, -8, -8, 0.7, -0.25, -0.25 }, Waist = { -14, -18, -10 }, R = rim(0.34), L = rim(0.92) },
 				{ T = 0.22, Ease = "Out", R = rim(0.46), L = rim(1.04) },
-				{ T = 0.32, Ease = "Slam", Root = { 16, -6, 0, 0.3, -0.15, 0.45 }, Waist = { 8, -8, 0 }, Neck = { -8, 6, 0 }, R = off(rim(0.46), 0, 0, -0.45), L = off(rim(1.04), 0, 0, -0.45) },
+				{ T = 0.32, Ease = "Slam", Root = { 16, -6, 0, 0.6, -0.2, -0.5 }, Waist = { 4, -4, 0 }, Neck = { -10, 6, 0 }, R = rim(0.46), L = rim(1.04) },
 			},
 			Beats = { { 0.04, "Heart" }, { 0.16, "Heart" } },
 		},
@@ -443,8 +444,8 @@ do
 		Enter = {
 			Length = 0.32,
 			Keys = {
-				{ T = 0.02, Ease = "Hold", Tool = { "B", 1.5, 1.6, 0.3, 0, -1, 0, 90 } },
-				{ T = 0.14, Ease = "Out", Root = { 0, -6, 0 }, Waist = { 4, -20, 0 }, Neck = { 0, 18, 0 }, Tool = { "B", 1.45, 2.7, -0.5, 0, -1, 0.1, 90 }, R = { "T", 0, 0, 0 }, L = { "B", -1.1, 0, -0.9 }, RF = { "M", 0.8, 0, 0.5 }, LF = { "M", -0.6, 0, -0.5 } },
+				{ T = 0.02, Ease = "Hold", Tool = { "B", 1.4, 1.2, -1.1, 0, -0.8, 0.6, 90 } },
+				{ T = 0.14, Ease = "Out", Root = { 0, -6, 0 }, Waist = { 4, -20, 0 }, Neck = { 0, 18, 0 }, Tool = { "B", 1.4, 2.3, -1.2, 0, -0.8, 0.6, 90 }, R = { "T", 0, 0, 0 }, L = { "B", -1.1, 0, -0.9 }, RF = { "M", 0.8, 0, 0.5 }, LF = { "M", -0.6, 0, -0.5 } },
 				{ T = 0.32, Ease = "Slam", Root = { -8, 0, 0, 0, -0.3, -0.1 }, Waist = { -8, -8, 0 }, Neck = { 0, 38, 10 }, Tool = lit, R = { "T", 0, 0, 0 }, L = { "B", -0.75, 1.9, -0.75 } },
 			},
 			Beats = { { 0.31, "Spark", 1.2, { -0.95, 0.35, -0.2 } } },
@@ -462,8 +463,8 @@ do
 		Last = { -- levanta o maçarico... e pé na porta
 			Length = 0.4,
 			Keys = {
-				{ T = 0.17, Ease = "Out", Root = { 6, -8, 0, 0, -0.1, 0.2 }, Waist = { 4, -14, 0 }, Neck = { 0, 16, 0 }, Tool = { "B", 1.5, 2.6, -0.2, 0, -1, 0.1, 90 }, R = { "T", 0, 0, 0 }, L = { "B", -1.5, 0.2, -0.6 }, RF = { "M", 0.45, 1.3, -0.5, 20 }, LF = { "M", -0.4, 0, 0 } },
-				{ T = 0.29, Ease = "Slam", Root = { 22, 0, 0, 0, -0.15, -0.75 }, Waist = { 2, 0, 0 }, Neck = { -12, 0, 0 }, L = { "B", -1.75, 0.5, 0.1 }, RF = { "M", 0.35, 2.3, -2.75, 70 } },
+				{ T = 0.17, Ease = "Out", Root = { 6, -8, 0, 0, -0.1, 0.2 }, Waist = { 4, -14, 0 }, Neck = { 0, 16, 0 }, Tool = { "B", 1.45, 2.2, -1.2, 0, -0.75, 0.66, 90 }, R = { "T", 0, 0, 0 }, L = { "B", -1.5, 0.2, -0.6 }, RF = { "M", 0.45, 1.3, -0.5, 20 }, LF = { "M", -0.4, 0, 0 } },
+				{ T = 0.29, Ease = "Slam", Root = { 22, 0, 0, 0, -0.15, -0.75 }, Waist = { 2, 0, 0 }, Neck = { -12, 0, 0 }, Tool = { "B", 1.45, 2.0, -1.4, 0, -0.62, 0.78, 90 }, L = { "B", -1.75, 0.5, 0.1 }, RF = { "M", 0.35, 2.3, -2.75, 70 } },
 				{ T = 0.4, Ease = "Back", Root = { 14, 0, 0, 0, -0.1, -0.6 }, RF = { "M", 0.4, 2.0, -2.5, 65 } },
 			},
 			Beats = { { 0.29, "Hit", 0.6, { 0.2, -1.1, -0.2 } } },
@@ -488,7 +489,7 @@ Acts.Presente = {
 	Last = {
 		Length = 0.3,
 		Keys = {
-			{ T = 0.1, Ease = "In", R = { "C", -0.5, 0, 0.1 }, L = { "C", 0.5, 0, 0.1 } },
+			{ T = 0.1, Ease = "In", Root = { -8, 0, 0, 0, -0.15, -0.4 }, R = { "C", -0.5, 0, 0.1 }, L = { "C", 0.5, 0, 0.1 } },
 			{ T = 0.3, Ease = "Back", Root = { 6, 0, 8, 0, 0.25, 0.05 }, Waist = { 8, 0, 8 }, Neck = { 0, 0, -20 }, R = { "B", -0.25, 0.1, -1.1 }, L = { "B", 0.25, -0.2, -1.05 } },
 		},
 	},
@@ -525,7 +526,7 @@ Acts.Chama = {
 	Cheer = false,
 	Enter = {
 		Length = 0.13,
-		Keys = { { T = 0.13, Ease = "Out", Root = { 2, 0, 4, 0, 0.15, 0 }, Waist = { 4, 0, 6 }, Neck = { 12, 0, -6 }, R = { "B", 1.25, 2.2, -0.2 }, L = { "B", -1.55, 0.6, -0.3 } } },
+		Keys = { { T = 0.13, Ease = "Out", Root = { 2, 0, 4, 0, 0.15, 0 }, Waist = { 4, 0, 6 }, Neck = { 12, 0, -6 }, R = { "B", 1.05, 2.25, -0.2 }, L = { "B", -1.55, 0.6, -0.3 } } },
 	},
 	Work = {
 		Length = 0.3,
@@ -643,8 +644,8 @@ do -- Épico: a ventosa no vidro e força, força, FORÇA
 		Work = { -- puxa para trás com o corpo, solta, puxa de novo
 			Length = 0.64,
 			Keys = {
-				{ T = 0.3, Ease = "InOut", Root = { 22, 0, 6, 0, -0.45, 0.45 }, Waist = { 8, 0, 6 }, Neck = { -14, 0, 12 } },
-				{ T = 0.44, Ease = "InOut", Root = { 22, 0, -6, 0, -0.45, 0.45 }, Waist = { 8, 0, -6 }, Neck = { -14, 0, -12 } },
+				{ T = 0.3, Ease = "InOut", Root = { 20, 0, 5, 0, -0.45, -0.25 }, Waist = { 4, 0, 5 }, Neck = { -14, 0, 12 } },
+				{ T = 0.44, Ease = "InOut", Root = { 20, 0, -5, 0, -0.45, -0.25 }, Waist = { 4, 0, -5 }, Neck = { -14, 0, -12 } },
 				{ T = 0.64, Ease = "InOut", Root = { 4, 0, 0, 0, -0.3, 0.1 }, Waist = hold.Waist, Neck = hold.Neck, R = hold.R, L = hold.L, Prop = cup },
 			},
 			Beats = { { 0.25, "Sweat", 0.9 } },
@@ -660,7 +661,7 @@ do -- Épico: a ventosa no vidro e força, força, FORÇA
 		},
 		Last = {
 			Length = 0.5,
-			Keys = join({ { T = 0.12, Ease = "Out", Root = { 20, 0, 0, 0, -0.45, 0.4 } } }, shiver(0.02, 0.36, hold, 1.2), {
+			Keys = join({ { T = 0.12, Ease = "Out", Root = { 20, 0, 0, 0, -0.45, -0.25 } } }, shiver(0.02, 0.36, hold, 1.2), {
 				{ T = 0.5, Ease = "Slam", Root = { 26, 0, 0, 0, -0.3, 0.8 }, Waist = { 14, 0, 0 }, Neck = { -8, 0, 0 }, R = { "B", 0.45, 0.3, -1.3 }, L = { "B", -0.45, 0.3, -1.3 }, Prop = { "B", 0, 0.3, -1.6, -90, 0, 0, 0.9 } },
 			}),
 			Beats = { { 0.1, "Sweat", 1 }, { 0.3, "Sweat", 1 } },

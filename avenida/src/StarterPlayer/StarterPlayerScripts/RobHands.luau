@@ -52,6 +52,7 @@ type Grip = {
 	since: number, hold: number, -- quando começou (os.clock()) e quanto dura
 	before: number, -- o que ele já levava
 	done: number?, proud: boolean, -- completou, e já está comemorando
+	sure: boolean, -- o botão estourou mesmo (o soltar que chega no fim do tempo pode ser só o dedo que subiu um tiquinho antes)
 	stage: RobStage.Stage?, clip: (() -> ())?, of: Model?, retry: number, -- o desenho (ou o clipe do R6), em que boneco, e quando tentar de novo
 	box: CFrame, size: Vector3, -- a peça do botão
 	from: Vector3?, spot: Vector3, offset: Vector3, extra: number, -- de onde a conta foi feita, o ponto, e o passo que o corpo desenhado dá até ela
@@ -66,6 +67,7 @@ local fading: { RobStage.Stage } = {} -- os que já acabaram, saindo
 local seen: { [Player]: { value: any, at: any } } = {} -- o que o servidor já disse de cada um
 local let: ProximityPrompt? = nil
 local focused = false -- os outros botões estão desligados por nossa causa
+local SURE = 0.04 -- o soltar e o estouro chegam no mesmo quadro, em qualquer ordem: o quanto se espera pelo segundo (s)
 local params: RaycastParams? = nil
 
 local function flat(v: Vector3): Vector3?
@@ -309,6 +311,14 @@ end
 
 -- um quadro de um segurar; false = acabou
 local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
+	if grip.done and not grip.sure and now - grip.done > SURE then -- soltou na última hora: não completou
+		let = grip.prompt
+		if hooks.Ended then
+			hooks.Ended(grip.prompt, false)
+		end
+		return false
+	end
+	local open = grip.done == nil or not grip.sure
 	local character = grip.who.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -327,7 +337,7 @@ local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
 	end
 	if not (character and root and root:IsA("BasePart") and humanoid) or character ~= (grip.of or character) then
 		rest(grip, now)
-		return grip.done == nil
+		return open
 	end
 	local covered = hooks.Covered ~= nil and hooks.Covered(character)
 	local far = not grip.mine and eye ~= nil and (root.Position - eye).Magnitude > R.Far
@@ -335,7 +345,7 @@ local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
 		if grip.stage or grip.clip then
 			rest(grip, now)
 		end
-		return grip.done == nil
+		return open
 	end
 
 	local still = steady(grip, character, humanoid, root)
@@ -366,7 +376,7 @@ local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
 	end
 	stage.frame, stage.home, stage.rig.Low, stage.rig.Twist = layout(grip, root, humanoid)
 	stage.legs = 1 - smooth(grip.walk)
-	if grip.done and not grip.proud then
+	if grip.done and grip.sure and not grip.proud then
 		if grip.act.Cheer == false then -- outra coisa começa daqui (a porta do cofre abre, uma tela entra): a última pose espera um instante por ela e sai
 			if now - grip.done > R.Linger then
 				return false
@@ -401,7 +411,7 @@ local function begin(who: Player, prompt: ProximityPrompt, since: number, driven
 	grips[who] = {
 		who = who, prompt = prompt, key = key, act = RobGestures.For(key, item and item:GetAttribute("Rarity")), mine = mine, driven = driven == true,
 		since = since, hold = if prompt.HoldDuration > 0 then prompt.HoldDuration else Config.Hacker.Session,
-		before = carrying(who.Character), done = nil, proud = false, stage = nil, clip = nil, of = nil, retry = 0,
+		before = carrying(who.Character), done = nil, proud = false, sure = not mine or driven == true, stage = nil, clip = nil, of = nil, retry = 0,
 		box = box or CFrame.identity, size = size, from = nil, spot = Vector3.zero, offset = Vector3.zero, extra = 0, walk = 0, turn = 0, near = 0, pinned = nil,
 		wheel = nil, spun = 0, hand = nil,
 	}
@@ -445,7 +455,11 @@ end
 -- o soltar e o estouro chegam juntos no fim do tempo, em qualquer ordem
 local function onOver(prompt: ProximityPrompt, who: Player, fired: boolean)
 	local grip = grips[who]
-	if who ~= localPlayer or not grip or grip.prompt ~= prompt or grip.done or grip.driven then
+	if who ~= localPlayer or not grip or grip.prompt ~= prompt or grip.driven then
+		return
+	end
+	grip.sure = grip.sure or fired
+	if grip.done then
 		return
 	end
 	local completed = fired or os.clock() - grip.since >= grip.hold - 0.05

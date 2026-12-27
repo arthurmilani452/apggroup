@@ -6,8 +6,8 @@
 	tests/roubo_gesto_tela_spec e roubo_gesto_spec.
 	  local w = require(isto)(readFile, exists, load, { lag?, behind?, low?, still?, triggerFirst?, stride? })     behind = o servidor vê cada pessoa onde ela estava
 	                                                há tantos segundos; triggerFirst = o estouro do botão chega antes do soltar; stride = quem anda mexe as pernas (fotos)
-	  w.person(nome, x, z, { turn?, r6?, bare? }) -> pessoa      { Name, Player, Character, Humanoid, Root }; a primeira é a dona da tela (w.me). bare = as juntas ainda
-	                                                não chegaram (pessoa.joints() as entrega); turn = para onde olha (graus)
+	  w.person(nome, x, z, { turn?, r6?, bare?, scale? }) -> pessoa      { Name, Player, Character, Humanoid, Root }; a primeira é a dona da tela (w.me). bare = as juntas
+	                                                ainda não chegaram (pessoa.joints() as entrega); turn = para onde olha (graus); scale = o tamanho do boneco (R15)
 	  w.shop(id, x, y, z) -> loja                   { Model, Register, Prompt }: o caixa de uma loja, ligado no Shops de verdade
 	  w.item(loja, raridade, x, y, z) -> item       { Model, Anchor, Prompt }: um item de vitrine, ligado no Loot de verdade
 	  w.thing(nome, chave, hold, tamanho, CFrame, loose?) -> botão     qualquer outro lugar (loose = o botão mora num Attachment)
@@ -400,12 +400,13 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 	}
 	function w.person(name: string, x: number, z: number, how: any?): any
 		how = how or {}
+		local scale = how.scale or 1
 		local player, body, humanoid = new("Player"), new("Model"), new("Humanoid")
 		player.Name, player.DisplayName, player.UserId = name, name, 11 * (#w.people + 1)
 		player.Parent = top
 		body.Name = name
 		humanoid.RigType = if how.r6 then Enum.HumanoidRigType.R6 else Enum.HumanoidRigType.R15
-		humanoid.HipHeight, humanoid.Health, humanoid.MoveDirection, humanoid.Jump, humanoid.FloorMaterial = if how.r6 then 0 else rows.hip, 100, Vector3.zero, false, Enum.Material.Concrete
+		humanoid.HipHeight, humanoid.Health, humanoid.MoveDirection, humanoid.Jump, humanoid.FloorMaterial = if how.r6 then 0 else rows.hip * scale, 100, Vector3.zero, false, Enum.Material.Concrete
 		humanoid.WalkSpeed, humanoid.Sit = 16, false
 		new("Animator", humanoid)
 		local limbs: { [string]: any } = {}
@@ -420,14 +421,14 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 			end
 		else
 			for part, size in rows.parts do
-				limb(part, Vector3.new(size[1], size[2], size[3]))
+				limb(part, Vector3.new(size[1], size[2], size[3]) * scale)
 			end
 		end
 		if not limbs.Head then
-			limb("Head", Vector3.new(1.2, 1.2, 1.2))
+			limb("Head", Vector3.new(1.2, 1.2, 1.2) * scale)
 		end
 		local one: any = { Name = name, Player = player, Character = body, Humanoid = humanoid, Root = limbs.HumanoidRootPart, limbs = limbs, links = {}, speed = Vector3.zero, r6 = how.r6, trail = {} }
-		one.Root.CFrame = CFrame.new(x, (if how.r6 then 2 else rows.hip) + 1, z) * CFrame.Angles(0, math.rad(how.turn or 0), 0)
+		one.Root.CFrame = CFrame.new(x, if how.r6 then 3 else (rows.hip + 1) * scale, z) * CFrame.Angles(0, math.rad(how.turn or 0), 0)
 		humanoid.Parent = body
 		function one.joints()
 			local function joint(joinName: string, from: string, to: string, C0: any, C1: any)
@@ -442,7 +443,7 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 				end
 			else
 				for joinName, j in rows.joints do
-					joint(joinName, j[1], j[2], CFrame.new(j[3][1], j[3][2], j[3][3]), CFrame.new(j[4][1], j[4][2], j[4][3]))
+					joint(joinName, j[1], j[2], CFrame.new(j[3][1] * scale, j[3][2] * scale, j[3][3] * scale), CFrame.new(j[4][1] * scale, j[4][2] * scale, j[4][3] * scale))
 				end
 			end
 		end
