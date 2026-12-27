@@ -1310,6 +1310,15 @@ task.spawn(function()
 		warn("[ClientMain] RideFX falhou:", err)
 	end
 end)
+-- a garagem: quem abre é o ladrilho dela no MENU (RidePanel.Open) e o recado das taças
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RidePanel")) :: any).Start(latestState)
+	end)
+	if not ok then
+		warn("[ClientMain] RidePanel falhou:", err)
+	end
+end)
 -- <<<
 -- o DELEGADO ROBÔ (sábado): o robô, os avisos no chão e a vida dele no alto da tela; depois, as cenas (sem elas, a briga continua igual)
 task.spawn(function()

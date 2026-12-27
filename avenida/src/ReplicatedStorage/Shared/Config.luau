@@ -6753,13 +6753,14 @@ Config.FX.Rides = {
 }
 -- A CENA DE QUEM ABRIU (RideScene; as contas no Shared/RideCut), em segundos desde o aviso do servidor e em studs do boneco padrão, no quadro da pessoa (a frente
 -- dela é o -Z). A caixa cai Back studs atrás: vem a Fast studs/s com o guarda-sol fechado (Shut = o quanto dele se vê) e, no Open, a High studs do chão, ele abre;
--- Swing = o balanço e Spin = o giro da queda (graus). Pousa no Land, leva os trancos do Knock e abre no Burst (Fall = quanto cada parede demora para deitar). O
--- veículo pula Jump studs para fora e pousa no Out, a Slide studs dela: é de lá que o de verdade sai no Config.Rides.Scene.Mount. Eye = a câmera: { segundo, olho x y z,
--- alvo x y z, lente }; Blend e Glide = quanto ela leva para sair da câmera do jogo e para voltar. Room = o espaço livre de que a caixa precisa { largura, altura }.
+-- Swing = o balanço e Spin = o giro da queda (graus). Pousa no Land, leva os trancos do Knock e abre no Burst (Fall = quanto cada parede demora para deitar e
+-- Flat = até onde, em graus: a ponta encosta no chão). O veículo pula Jump studs para fora e pousa no Out, a Slide studs dela e Ramp do chão, na parede que virou rampa: é
+-- de lá que o de verdade sai no Config.Rides.Scene.Mount. Eye = a câmera: { segundo, olho x y z, alvo x y z, lente }; Jolt = o quanto ela treme com o pouso (studs);
+-- Blend e Glide = quanto ela leva para sair da câmera do jogo e para voltar. Room = o espaço livre de que a caixa precisa { largura, altura }.
 -- Bits = a palha e o confete; Card = quanto o cartãozinho das taças fica na tela
 Config.FX.Rides.Scene = {
-	Back = 10.4, Fast = 92, High = 10.5, Shut = 0.2, Swing = 15, Spin = -50, Open = 0.3, Land = 0.78, Knock = { 0.9, 1.0 }, Burst = 1.12, Fall = 0.24, Jump = 5.4, Out = 1.6, Slide = 6,
-	Blend = 0.22, Glide = 0.4, Room = { 5, 11 }, Card = 5,
+	Back = 10.4, Fast = 92, High = 10.5, Shut = 0.2, Swing = 15, Spin = -50, Open = 0.3, Land = 0.78, Knock = { 0.9, 1.0 }, Burst = 1.12, Fall = 0.24, Flat = 94, Jump = 5.4, Out = 1.6,
+	Slide = 6, Ramp = 0.24, Jolt = 0.3, Blend = 0.22, Glide = 0.4, Room = { 5, 11 }, Card = 5,
 	Eye = {
 		{ 0, 4.2, 2.6, -9.4, -0.6, 8.4, 6, 60 },
 		{ 0.34, 4.4, 2.5, -9.2, -0.6, 8.2, 7, 60 },
@@ -6776,6 +6777,7 @@ Config.FX.Rides.Scene = {
 for _, name in { "VeicSobe", "VeicDobra", "VeicBuzina", "VeicGira", "VeicPula", "VeicCai", "VeicFreia", "VeicCorrente", "VeicRodinha", "VeicRolima", "VeicZumbido", "VeicJato", "VeicCaixaCai", "VeicCaixaAbre", "VeicTaca" } do
 	Config.Sounds[name] = ""
 end
+Config.UI.Kit.Windows.RidePanel = { "#E8323C", "mi_garagem", "skate" } -- a janela da garagem
 -- <<< VEÍCULOS DA CORRIDA ------------------------------------------------------------------------------------------------------------------------
 
 return Config
