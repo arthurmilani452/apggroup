@@ -262,9 +262,6 @@ Aperte **Play** antes: parado, o mapa mostra os blocos (veja "Como abrir e testa
 - Faça: assalte uma loja com gente na calçada.
 - Deve: quem está perto da porta pula de susto, de boca aberta e olho grande, olhando para a loja, e depois corre para longe, cada um do seu jeito. Ninguém se machuca, cai ou é roubado. Com "Menos movimento", corre direto, sem o pulo. Enquanto os 13 modelos `Ped…` não forem enviados (ID 0 em `Config.Models`), aparecem os corpos do Roblox com a roupa pintada e as peças da reserva, com as mesmas animações.
 - Deve: na praça há pombos que voam quando você chega perto; na areia, caranguejos andando de lado. No mar: espuma que vai e volta na beira, peixinhos pulando e, de vez em quando, um golfinho. Nenhum desses bichos bloqueia nem leva golpe.
-- Faça (só depois que os sete modelos `Bic…` tiverem número em `Config.Models`): chegue perto de cada bicho e fique olhando. O pombo na praça, o caranguejo na areia, o cachorro e o gato de quem passeia, a gaivota no alto da praia, o golfinho e os peixes no mar.
-- Deve: o pombo anda com a cabeça indo e vindo, bica e olha em volta, e em cada bando há um gordo; o caranguejo corre de lado com as patas em onda e, com você perto, para, levanta as garras e encara; o cachorro e o gato trotam com o dono e, quando ele para, sentam (o cachorro olha para o dono e coça a orelha, o gato lambe a pata); a gaivota bate a asa que dobra no meio, e uma em cada três leva um chinelo no bico; o golfinho dobra o corpo no salto, de boca aberta, e às vezes dá uma cambalhota; os peixes, de várias cores, se debatem no ar. Nenhuma pata escorrega no chão. De longe, com "gráficos baixos" ou com "menos movimento", eles andam duros, como antes.
-- Se falhar: diga qual bicho e o que ele fazia (andando, virando, parado ou voando).
 
 **41. Céu por hora do dia**
 - Faça: espere o dia virar tarde e noite (ou olhe para cima de vez em quando).
@@ -792,6 +789,11 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Faça: ande pela calçada das zonas 1 a 6 e pare perto de cada pessoa.
 - Deve: as doze são as mesmas de antes, mais bem feitas: roupa com detalhe, olho que pisca, boca que abre no susto. Ninguém patina nem atravessa parede.
 - Se falhar: diga quem era e mande um vídeo curto.
+
+**125. Os bichos**
+- Faça (só depois que os sete modelos `Bic…` tiverem número em `Config.Models`): chegue perto de cada bicho e fique olhando. O pombo na praça, o caranguejo na areia, o cachorro e o gato de quem passeia, a gaivota no alto da praia, o golfinho e os peixes no mar.
+- Deve: o pombo anda com a cabeça indo e vindo, bica e olha em volta, e em cada bando há um gordo; o caranguejo corre de lado com as patas em onda e, com você perto, para, levanta as garras e encara; o cachorro e o gato trotam com o dono e, quando ele para, sentam (o cachorro olha para o dono e coça a orelha, o gato lambe a pata); a gaivota bate a asa que dobra no meio, e uma em cada três leva um chinelo no bico; o golfinho dobra o corpo no salto, de boca aberta, e às vezes dá uma cambalhota; os peixes, de várias cores, se debatem no ar. Nenhuma pata escorrega no chão. De longe, com "gráficos baixos" ou com "menos movimento", eles andam duros, como antes.
+- Se falhar: diga qual bicho e o que ele fazia (andando, virando, parado ou voando).
 
 **126. O Ladrão Noel**
 - Faça: até o dia 6 de janeiro, nasça no jogo e olhe para a árvore da praça por meio minuto. Depois chegue perto e pegue o presente do dia.
