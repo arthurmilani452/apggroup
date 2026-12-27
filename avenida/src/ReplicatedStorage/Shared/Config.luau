@@ -5644,11 +5644,11 @@ Config.Tomorrow = {
 -- as medidas dos cartões dela (TomorrowCard), em pixels de referência. Peek = quanto a lua passa do papel; Strip.Over = quanto a faixa encosta na
 -- moldura do quadro de missões, de onde ela pende (não tira espaço de nada que já estava lá)
 Config.UI.Tomorrow = {
-	Peek = 24, In = 0.42, Out = 0.24,
-	Note = { W = 404, Head = 58, Row = 64, Foot = 8, Pad = 14, Eye = 52, Moon = 96 },
-	Case = { W = 456, H = 218, Left = 184, Picture = 196, Eye = 74, Bar = 46 },
-	Hello = { W = 456, H = 104, Line = 54, Moon = 118, Leaf = 78 },
-	Day = { X = 30, Y = 22, Size = 92 },
+	Peek = 24, In = 0.42, Out = 0.24, Cross = 40, Town = 46, -- o X do canto; a altura das casas no pé do céu
+	Note = { W = 404, Head = 58, Row = 66, Slot = 58, Foot = 14, Pad = 14, Eye = 56, Moon = 100 },
+	Case = { W = 456, H = 200, Left = 184, Picture = 200, Halo = 146, Eye = 74, Bar = 54 },
+	Hello = { W = 456, H = 104, Line = 54, Moon = 118, Leaf = 80 },
+	Day = { X = 118, Y = 28, Size = 88 }, -- a folhinha na faixa da janela, a X da ponta (do lado do X de fechar)
 	Strip = { H = 64, HTall = 132, Side = 34, Over = 16, Head = 252 },
 }
 

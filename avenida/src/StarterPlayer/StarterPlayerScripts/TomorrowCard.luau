@@ -1,11 +1,11 @@
 --[[
-	TomorrowCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os desenhos do AMANHÃ (Config.UI.Tomorrow). Papel da cor da noite, a lua de
-	touca da mala do amanhã com a cabeça para fora, e cada prêmio numa janelinha redonda acesa. Só desenha: quando cada um aparece é do Tomorrow.
+	TomorrowCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os desenhos do AMANHÃ (Config.UI.Tomorrow). O cartão é o céu da noite, com as
+	casas da avenida no pé; a lua de touca da mala do amanhã fica com a cabeça para fora, e cada prêmio mora numa janelinha redonda acesa. Só desenha: quando cada um aparece é do Tomorrow.
 	  TomorrowCard.Note(linhas, opt) -> cartão        o bilhete do amanhã: as linhas do TomorrowRules.Lines, no máximo três
 	  TomorrowCard.Case(mala, opt) -> cartão          ganhou a mala do amanhã: ela, o vulto e o nome do que tem dentro, e quando abre
 	  TomorrowCard.Hello(dias, linha?, opt) -> cartão "VOCÊ VOLTOU!", o dia da pessoa na folhinha e, embaixo, o que espera por ela: linha(parent, y, altura)
 	  TomorrowCard.Noel(parent, y, altura)            essa linha, com o presente do Ladrão Noel
-	  TomorrowCard.Day(painel, dias)                  a folhinha com o dia, pendurada na quina de um painel que já abriu
+	  TomorrowCard.Day(painel, dias)                  a folhinha com o dia, pendurada na faixa de um painel que já abriu
 	  TomorrowCard.Strip(painel, linhas, em pé?) -> faixa   pendurada no pé do quadro de missões
 	opt = { Free = a tela continua livre?, Stay = s na tela, Gone? = chamada quando ele sai (true = a pessoa fechou) }. cartão = { Gui, Leave() }. Ficam no canto da nota rápida
 	(RateRules.Fit): fora do meio da tela, e do caminho dos dedos no celular. Um toque em qualquer parte do cartão o fecha.
@@ -27,7 +27,6 @@ local MalaModel = require(script.Parent:WaitForChild("MalaModel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
 local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
-local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
@@ -41,11 +40,14 @@ export type Drawer = (parent: Instance, y: number, tall: number) -> ()
 local C = UI.Colors
 local U = Config.UI.Tomorrow
 TomorrowCard.Name = "AvenidaAmanha" -- (as cenas de filme escondem as telas "Avenida...", e a nota rápida e a oferta da loja esperam esta sair)
-local NIGHT, RIM, GLOW = Color3.fromHex("#35459F"), Color3.fromHex("#FFC634"), Color3.fromHex("#FFD978")
+local NIGHT, DUSK, HOME, DOOR = Color3.fromHex("#3346AE"), Color3.fromHex("#86A0FF"), Color3.fromHex("#161D57"), Color3.fromHex("#2D3B96")
+local RIM, GLOW = Color3.fromHex("#FFC634"), { Color3.fromHex("#FFF1B0"), Color3.fromHex("#FFC24A") }
 local CREAM, GOLD, RED = Color3.fromHex("#FFF4CF"), Color3.fromHex("#FFD75E"), Color3.fromHex("#F0503C")
 local SHADE = 0.86 -- quanto o vulto do achado é escuro
 local LEFT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
-local STARS = { { 0.5, 0.1, 5 }, { 0.63, 0.17, 4 }, { 0.93, 0.62, 5 }, { 0.8, 0.93, 4 }, { 0.04, 0.72, 4 } }
+local STARS = { { 0.44, 0.1, 5 }, { 0.6, 0.2, 4 }, { 0.72, 0.08, 6 }, { 0.84, 0.24, 4 }, { 0.95, 0.46, 5 }, { 0.03, 0.5, 5 } }
+-- as casas no pé do céu: { a largura, a altura (partes do cartão e de U.Town), as janelas acesas }
+local TOWN = { { 0.14, 0.52, 1 }, { 0.1, 0.94, 2 }, { 0.16, 0.4, 0 }, { 0.12, 0.78, 1 }, { 0.09, 1, 2 }, { 0.18, 0.5, 1 }, { 0.12, 0.84, 1 } }
 
 ---------------------------------------------------------------------
 -- As peças
@@ -60,26 +62,33 @@ local function text(parent: Instance, name: string, words: string, x: number, y:
 	return UI.label(all)
 end
 
--- o papel da noite, com umas estrelinhas paradas
-local function paper(parent: Instance, top: number): Frame
-	local sheet = UI.create("Frame", {
-		Name = "Paper", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), BackgroundColor3 = NIGHT, Skin = false, ZIndex = 2, Parent = parent,
-	}, { UI.corner(18), UI.border(C.Ink, 3) })
-	Skin.When(function()
-		if sheet.Parent then
-			sheet.BackgroundTransparency = 1;
-			(sheet:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-			Toy.Shadow(sheet, 0.55, 7)
-			Toy.Slice(sheet, "Art", "cartela", { ZIndex = 2 }, 0.46, NIGHT)
-		end
-	end)
+local function plain(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3, fade: number, radius: number, z: number): Frame
+	return UI.create("Frame", { Name = name, Position = position, Size = size, BackgroundColor3 = color, BackgroundTransparency = fade, BorderSizePixel = 0, Skin = false, ZIndex = z, Parent = parent }, { UI.corner(radius) })
+end
+
+-- o céu da noite, com umas estrelas paradas. `floor`: a que altura fica a rua, com as casas da avenida em pé nela, quase todas de luz apagada
+local function paper(parent: Instance, top: number, floor: number?): Frame
+	local sky = Toy.Card(parent, { Name = "Paper", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Radius = 18, Edge = 5, ZIndex = 2 }, NIGHT)
 	for _, s in STARS do
-		UI.create("Frame", {
-			Name = "Star", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(s[1], s[2]), Size = UDim2.fromOffset(s[3], s[3]), BackgroundColor3 = CREAM, BackgroundTransparency = 0.35, BorderSizePixel = 0, Skin = false,
-			ZIndex = 3, Parent = sheet,
-		}, { UI.corner(99) })
+		plain(sky, "Star", if floor then UDim2.new(s[1], 0, 0, s[2] * floor) else UDim2.fromScale(s[1], s[2]), UDim2.fromOffset(s[3], s[3]), CREAM, 0.25, 99, 1)
 	end
-	return sheet
+	if not floor then
+		return sky
+	end
+	local glow = plain(sky, "Dusk", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, floor), DUSK, 0, 14, 1) -- a claridade atrás das casas
+	UI.create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.35), Parent = glow })
+	local street = plain(sky, "Street", UDim2.fromOffset(0, floor), UDim2.new(1, 0, 1, -floor - 5), HOME, 0, 14, 2)
+	plain(street, "Edge", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0.5, 0), HOME, 0, 0, 2) -- o alto da rua é reto
+	local at = 0.045
+	for _, h in TOWN do
+		local tall = math.floor(U.Town * h[2])
+		local home = plain(sky, "Home", UDim2.new(at, 0, 0, floor - tall), UDim2.new(h[1] - 0.008, 0, 0, tall + 4), HOME, 0, 5, 2)
+		for i = 1, h[3] do
+			plain(home, "Lit", UDim2.new(0.5 * i - 0.28, 0, 0, 8 + 12 * (i % 2)), UDim2.fromOffset(8, 10), GLOW[2], 0.1, 2, 2)
+		end
+		at += h[1]
+	end
+	return sky
 end
 
 local function moon(parent: Instance, awake: boolean, x: number, y: number, size: number, tilt: number)
@@ -90,9 +99,17 @@ end
 
 -- a janelinha acesa, com o prêmio dentro
 local function window(parent: Instance, name: string, x: number, y: number, size: number): Frame
-	return UI.create("Frame", {
-		Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size), BackgroundColor3 = GLOW, Skin = false, ZIndex = 5, Parent = parent,
-	}, { UI.corner(99), UI.border(RIM, 4) })
+	local rim = UI.create("Frame", {
+		Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size), BackgroundColor3 = RIM, Skin = false, ZIndex = 5, Parent = parent,
+	}, { UI.corner(99), UI.border(C.Ink, 3.5) })
+	local glass = plain(rim, "Glass", UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8), C.White, 0, 99, 5)
+	UI.create("UIGradient", { Rotation = 90, Color = ColorSequence.new(GLOW[1], GLOW[2]), Parent = glass })
+	return rim
+end
+
+-- a barra onde o texto de cada prêmio fica, saindo de trás da janelinha: escura no céu, azul na rua (`lit`)
+local function slot(parent: Instance, name: string, x: number, y: number, w: number, h: number, lit: boolean?)
+	plain(parent, name, UDim2.fromOffset(x, y - h / 2), UDim2.fromOffset(w, h), if lit then DOOR else C.Ink, if lit then 0 else 0.5, 13, 4)
 end
 
 local function sticker(frame: Frame, image: string, grow: number)
@@ -109,7 +126,7 @@ local function sheet(parent: Instance, days: number, center: UDim2, size: number
 	local leaf = UI.create("Frame", {
 		Name = "Days", AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(size, size * 1.08), Rotation = tilt, BackgroundColor3 = C.White, Skin = false, ZIndex = z, Parent = parent,
 	}, { UI.corner(14), UI.border(C.Ink, 4) })
-	local band = size * 0.38
+	local band = size * 0.42
 	UI.create("Frame", { Name = "Band", Size = UDim2.new(1, 0, 0, band), BackgroundColor3 = RED, BorderSizePixel = 0, Skin = false, ZIndex = z + 1, Parent = leaf }, { UI.corner(14) })
 	UI.create("Frame", { Name = "Edge", Position = UDim2.fromOffset(0, band - 14), Size = UDim2.new(1, 0, 0, 14), BackgroundColor3 = RED, BorderSizePixel = 0, Skin = false, ZIndex = z + 1, Parent = leaf }) -- o pé da faixa é reto
 	for i = 0, 1 do -- as argolas
@@ -118,8 +135,8 @@ local function sheet(parent: Instance, days: number, center: UDim2, size: number
 		}, { UI.corner(99), UI.border(C.Ink, 3) })
 	end
 	local word = UI.upper(Locale.T("BACK_DAY"))
-	text(leaf, "Word", word, size * 0.1, band * 0.28, size * 0.8, band * 0.66, { TextXAlignment = CENTER, StrokeThickness = 2.5, ZIndex = z + 2 })
-	text(leaf, "Number", tostring(days), size * 0.06, band, size * 0.88, size * 0.66, { TextXAlignment = CENTER, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = z + 2 })
+	text(leaf, "Word", word, size * 0.06, band * 0.22, size * 0.88, band * 0.76, { TextXAlignment = CENTER, StrokeThickness = 2.5, ZIndex = z + 2 })
+	text(leaf, "Number", tostring(days), size * 0.06, band + size * 0.01, size * 0.88, size * 0.62, { TextXAlignment = CENTER, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = z + 2 })
 end
 
 ---------------------------------------------------------------------
@@ -165,7 +182,14 @@ local function open(name: string, w: number, h: number, opt: Options): (Frame, C
 		end
 	end)
 	-- o X diz que dá para fechar; o dedo pega no cartão inteiro
-	Toy.Image(face, "Cross", "toy_xis", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, U.Peek + 8), Size = UDim2.fromOffset(42, 42), ScaleType = Enum.ScaleType.Fit, ZIndex = 9 })
+	local cross = Toy.Card(face, { Name = "Cross", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -7, 0, U.Peek + 7), Size = UDim2.fromOffset(U.Cross, U.Cross), Radius = 12, ZIndex = 9 }, "Perigo")
+	for i = 0, 3 do -- as duas pernas: primeiro o contorno das duas, depois o branco
+		local fat = if i < 2 then 13 else 6
+		UI.create("Frame", {
+			Name = "Leg", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -2), Size = UDim2.fromOffset(U.Cross * 0.5 + fat - 6, fat), Rotation = if i % 2 == 0 then 45 else -45, BackgroundColor3 = if i < 2 then C.Ink else C.White,
+			BorderSizePixel = 0, Skin = false, ZIndex = 2 + i, Parent = cross,
+		}, { UI.corner(4) })
+	end
 	if not UI.lessMotion() then
 		frame.Position = UDim2.fromOffset(out, y)
 		TweenService:Create(frame, TweenInfo.new(U.In, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(x, y) }):Play()
@@ -235,16 +259,17 @@ end
 function TomorrowCard.Note(lines: { Rules.Line }, opt: Options): Card
 	local N = U.Note
 	local frame, card = open("Note", N.W, U.Peek + N.Head + #lines * N.Row + N.Foot, opt)
-	paper(frame, U.Peek)
+	paper(frame, U.Peek, N.Head - 2)
 	moon(frame, false, 54, U.Peek + 20, N.Moon, -8)
-	text(frame, "Title", UI.upper(Locale.T("TOMORROW_TITLE")), 104, U.Peek + 11, N.W - 104 - 52, N.Head - 16, { TextColor3 = GOLD, StrokeThickness = 4 })
+	Toy.Title(frame, UI.upper(Locale.T("TOMORROW_TITLE")), { Name = "Title", Position = UDim2.fromOffset(106, U.Peek + 9), Size = UDim2.fromOffset(N.W - 106 - 44, N.Head - 14), TextXAlignment = LEFT, StrokeThickness = 4.5, ZIndex = 6 })
 	for i, line in lines do
 		local y = U.Peek + N.Head + (i - 0.5) * N.Row
 		local title, more, draw = tell(line)
+		slot(frame, line.Id .. "Slot", N.Pad + N.Eye / 2, y, N.W - 2 * N.Pad - N.Eye / 2, N.Slot, true)
 		draw(window(frame, line.Id, N.Pad + N.Eye / 2, y, N.Eye))
-		local x = N.Pad + N.Eye + 13
-		text(frame, line.Id .. "Text", title, x, y - 28, N.W - x - 14, 30)
-		text(frame, line.Id .. "More", more, x, y + 2, N.W - x - 14, 25, { Font = UI.NumberFont, TextColor3 = GOLD, StrokeThickness = 2.5 })
+		local x = N.Pad + N.Eye + 11
+		text(frame, line.Id .. "Text", title, x, if more == "" then y - 15 else y - 27, N.W - x - 22, 29)
+		text(frame, line.Id .. "More", more, x, y + 1, N.W - x - 22, 25, { Font = UI.NumberFont, TextColor3 = GOLD, StrokeThickness = 0 })
 	end
 	UISound.Play("UiOpen")
 	return card
@@ -254,9 +279,11 @@ function TomorrowCard.Case(mala: any, opt: Options): Card
 	local K = U.Case
 	local frame, card = open("Case", K.W, U.Peek + K.H, opt)
 	paper(frame, U.Peek)
+	-- a mala num clarão
+	plain(frame, "Halo", UDim2.fromOffset(K.Left / 2 + 4 - K.Halo / 2, U.Peek + 8), UDim2.fromOffset(K.Halo, K.Halo), GLOW[2], 0.76, 99, 4)
 	MalaModel.Picture(frame, "Mala" .. mala.Kind, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(K.Left / 2 + 4, U.Peek + 74), Size = UDim2.fromOffset(K.Picture, K.Picture), Rotation = -4, ZIndex = 6 })
 	local x = K.Left + 8
-	text(frame, "Title", UI.upper(Locale.T("MALA_NAME_" .. mala.Kind)), x, U.Peek + 12, K.W - x - 40, 38, { StrokeThickness = 4 })
+	Toy.Title(frame, UI.upper(Locale.T("MALA_NAME_" .. mala.Kind)), { Name = "Title", Position = UDim2.fromOffset(x, U.Peek + 12), Size = UDim2.fromOffset(K.W - x - 36, 40), TextXAlignment = LEFT, StrokeThickness = 4.5, ZIndex = 6 })
 	-- o que tem dentro: o vulto e o nome
 	local eye = window(frame, "Find", x + K.Eye / 2, U.Peek + 60 + K.Eye / 2, K.Eye)
 	if mala.Find then
@@ -265,11 +292,12 @@ function TomorrowCard.Case(mala: any, opt: Options): Card
 		sticker(eye, "malote", 0.86) -- já tem os oito achados: vem mais dinheiro
 	end
 	local name = if mala.Find then Locale.T("ACHADO_" .. mala.Find) else Locale.T("MALA_FIND_MORE", { n = math.floor(Config.Malas.Twice * 100 + 0.5) })
-	local from = x + K.Eye + 13
-	text(frame, "FindName", name, from, U.Peek + 60 + (K.Eye - 58) / 2, K.W - from - 14, 58, { TextWrapped = true })
-	-- quando abre
-	local bar = UI.create("Frame", { Name = "When", Position = UDim2.new(0, 14, 1, -K.Bar - 14), Size = UDim2.new(1, -28, 0, K.Bar), BackgroundColor3 = RIM, Skin = false, ZIndex = 5, Parent = frame }, { UI.corner(99), UI.border(C.Ink, 3) })
-	text(bar, "WhenText", UI.upper(Locale.T("TOMORROW_OPENS", { when = when(mala.Ready) })), 16, (K.Bar - 32) / 2, K.W - 60, 32, { TextXAlignment = CENTER, TextColor3 = C.Ink, StrokeThickness = 0 })
+	slot(frame, "FindSlot", x + K.Eye / 2, U.Peek + 60 + K.Eye / 2, K.W - x - K.Eye / 2 - 16, K.Eye - 6)
+	local from = x + K.Eye + 11
+	text(frame, "FindName", name, from, U.Peek + 60 + (K.Eye - 56) / 2, K.W - from - 24, 56, { TextWrapped = true })
+	-- quando abre: a placa dourada pendurada no pé
+	local bar = Toy.Card(frame, { Name = "When", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 10), Size = UDim2.new(1, -36, 0, K.Bar), ZIndex = 7 }, "Lendario")
+	text(bar, "WhenText", UI.upper(Locale.T("TOMORROW_OPENS", { when = when(mala.Ready) })), 16, (K.Bar - 34) / 2 - 2, K.W - 68, 34, { TextXAlignment = CENTER, StrokeThickness = 3.5, ZIndex = 3 })
 	UISound.Play("LevelUp")
 	return card
 end
@@ -278,10 +306,10 @@ function TomorrowCard.Hello(days: number, line: Drawer?, opt: Options): Card
 	local H = U.Hello
 	local more = if line then H.Line + 12 else 0
 	local frame, card = open("Hello", H.W, U.Peek + H.H + more, opt)
-	paper(frame, U.Peek)
+	paper(frame, U.Peek, H.H - 14)
 	moon(frame, true, 62, U.Peek + 40, H.Moon, 6)
-	text(frame, "Title", Locale.T("BACK_TITLE"), 122, U.Peek + (H.H - 46) / 2, H.W - 122 - 128, 46, { TextColor3 = GOLD, StrokeThickness = 4 })
-	sheet(frame, days, UDim2.fromOffset(H.W - 76, U.Peek + H.H / 2 - 4), H.Leaf, 5, 6)
+	Toy.Title(frame, UI.upper(Locale.T("BACK_TITLE")), { Name = "Title", Position = UDim2.fromOffset(122, U.Peek + (H.H - 48) / 2), Size = UDim2.fromOffset(H.W - 122 - 134, 48), StrokeThickness = 4.5, ZIndex = 6 })
+	sheet(frame, days, UDim2.fromOffset(H.W - 78, U.Peek + H.H / 2 - 4), H.Leaf, 5, 6)
 	if line then
 		local host = UI.create("Frame", { Name = "Line", Position = UDim2.fromOffset(14, U.Peek + H.H), Size = UDim2.new(1, -28, 0, H.Line), BackgroundTransparency = 1, ZIndex = 5, Parent = frame })
 		line(host, 0, H.Line)
@@ -291,13 +319,14 @@ function TomorrowCard.Hello(days: number, line: Drawer?, opt: Options): Card
 end
 
 function TomorrowCard.Noel(parent: Instance, y: number, tall: number)
-	local plate = PanelKit.Plate(parent, "NoelNote", C.Danger, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall), Radius = 16, ZIndex = 4 })
+	local plate = Toy.Card(parent, { Name = "NoelNote", Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall), ZIndex = 4 }, "Perigo")
+	Toy.Rays(plate, 0.18)
 	PanelKit.Sticker(plate, "Icon", "noel", UDim2.new(0, tall * 0.8, 0.5, -2), tall * 1.3, 6, -6)
 	text(plate, "NoelText", Locale.T("BACK_NOEL"), tall * 1.55, (tall - tall * 0.58) / 2, 0, tall * 0.58, { Size = UDim2.new(1, -tall * 1.55 - 16, 0, tall * 0.58) })
 end
 
 function TomorrowCard.Day(panel: Instance, days: number)
-	sheet(panel, days, UDim2.fromOffset(U.Day.X, U.Day.Y), U.Day.Size, -9, 9)
+	sheet(panel, days, UDim2.new(1, -U.Day.X, 0, U.Day.Y), U.Day.Size, 6, 9)
 end
 
 ---------------------------------------------------------------------
@@ -320,18 +349,21 @@ function TomorrowCard.Strip(panel: GuiObject, lines: { Rules.Line }, tall: boole
 	paper(bar, 0)
 	local head = if tall then w * 0.42 else S.Head
 	moon(bar, false, if tall then head / 2 else 44, if tall then h * 0.36 else h / 2 - 3, if tall then 92 else 74, -8)
-	text(bar, "Title", UI.upper(Locale.T("TOMORROW_TITLE")), if tall then 14 else 86, if tall then h - 48 else (h - 38) / 2, if tall then head - 22 else head - 92, 38, {
-		TextColor3 = GOLD, StrokeThickness = 4, TextXAlignment = if tall then CENTER else LEFT,
+	Toy.Title(bar, UI.upper(Locale.T("TOMORROW_TITLE")), {
+		Name = "Title", Position = UDim2.fromOffset(if tall then 14 else 86, if tall then h - 50 else (h - 42) / 2), Size = UDim2.fromOffset(if tall then head - 22 else head - 92, 38), StrokeThickness = 4.5, ZIndex = 6,
+		TextXAlignment = if tall then CENTER else LEFT,
 	})
 	local count = #lines
 	for i, line in lines do
 		local _, _, draw = tell(line)
 		local size = if tall then 38 else 46
 		local step = if tall then (h - 16) / count else (w - head - 14) / count
-		local x, y = if tall then head + size / 2 + 6 else head + (i - 1) * step + size / 2 + 2, if tall then 8 + (i - 0.5) * step else h / 2 - 1
+		local x, y = if tall then head + size / 2 + 6 else head + (i - 1) * step + size / 2 + 2, if tall then 8 + (i - 0.5) * step else h / 2 - 2
+		local from, letters = x + size / 2 + 8, if tall then 30 else 27
+		local room = if tall then w - from - 22 else step - size - 20
+		slot(bar, line.Id .. "Slot", x, y, from + room + 8 - x, size - 8)
 		draw(window(bar, line.Id, x, y, size))
-		local from, letters = x + size / 2 + 9, if tall then 30 else 27
-		text(bar, line.Id .. "Text", brief(line), from, y - letters / 2, if tall then w - from - 14 else step - size - 18, letters)
+		text(bar, line.Id .. "Text", brief(line), from, y - letters / 2, room, letters)
 	end
 	return bar
 end
