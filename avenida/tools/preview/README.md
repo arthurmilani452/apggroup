@@ -324,6 +324,9 @@ nascem no Blender (`art/blender/Golpes.py` escreve o `Shared/WeaponClips.luau`).
   câmera), `filme` (oito quadros do passo, do voo e do salto), `manias` (o que cada um faz além de andar) ou `natal` (de gorro);
   `--so=Pombo,Gato` faz só alguns. O cardume usa o campo `tones` de um modelo da cena (`{ "FF8E1E": "46AAFF" }`), que o `main.js` usa para pintar
   as peças pela cor escrita no nome delas.
+- `onca.py` + `onca.luau`: a fera da polícia (`Config.BeastLook`, `art/blender/Onca.py`) no fundo liso, nas poses do `BeastClips` do jogo:
+  `python3 avenida/tools/preview/onca.py foto.png Run@0.3:75 Fly@0.3:60 --aceso` (clipe@segundo:giro; `--aceso` = viu o ladrão). A tropa nova
+  sai pelo `ladroes.py --turma=tropa --patente=Rua|Tropa|Elite [--aceso]`.
 - `weather.luau` (Lune): `lune run weather.luau <Config.luau> <WeatherRules.luau> <saída.json>` escreve a caixa e o efeito de cada zona com clima
   (o `export.py` chama sozinho).
 - `terrain.luau` (Lune): `lune run terrain.luau <Config.luau> <TerrainPlan.luau> <saída.json>` escreve o terreno

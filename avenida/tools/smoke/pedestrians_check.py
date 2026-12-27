@@ -90,7 +90,7 @@ def walkways():
 def build_script():
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
-        "local GAME_SOURCES = " + game_check.lua_list([m for m in game_check.modules(game_check.GAME) if m[0] in ("PedestrianBodies", "CraftedBody")]),
+        "local GAME_SOURCES = " + game_check.lua_list([m for m in game_check.modules(game_check.GAME) if m[0] in ("PedestrianBodies", "CraftedBody", "PoliceBody")]),
         "local PEDESTRIANS_SOURCE = " + game_check.long_string(game_check.slim(pedestrians_source())),
         "local BODY_ANIM_SOURCE = " + game_check.long_string(game_check.slim(body_anim_source())),
         "local STAND_INS = " + stand_ins(),
