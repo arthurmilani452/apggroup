@@ -131,7 +131,7 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Se falhar: diga a arma, se foi sacando, andando ou batendo, e se foi no seu boneco ou no do outro.
 
 ### E. Seguranças, câmeras e lasers
-**14. Seguranças**
+**14. Seguranças** (o uniforme descrito aqui é o do corpo de reserva: os bonecos novos estão na seção Y)
 - Faça: olhe os seguranças parados e andando (de perto, dos pés à cabeça); ligue o alarme segurando E num caixa; bata num segurança; deixe a vida dele chegar a zero.
 - Deve: cada posto tem um segurança que é um **personagem R15 do Roblox** (cabeça com rosto, braços e pernas com cotovelo e joelho, mãos na cor da pele; tons de pele variados) **de uniforme**: pasteleiro de dólmã branco com botões, chapéu alto de cozinheiro, lenço vermelho e avental amarelo; salva-vidas de camiseta vermelha de manga curta, bermuda amarela, descalço, com apito no cordão, viseira vermelha e boia laranja nas costas; segurança do Posto de camisa azul-clara, colete azul-marinho com faixa amarela, distintivo dourado, rádio, cinto e boné com distintivo; o dos Eletrônicos igual, mas de colete preto com faixa roxa acesa e boné preto; o da Joalheria grandão, de terno preto, camisa branca, gravata dourada, óculos escuros e ponto no ouvido. **Animado:** parado ele respira e mexe o corpo (animação padrão do Roblox), andando ele anda e correndo ele corre, com o passo casando com o chão (sem deslizar, sem "patinar"); o pasteleiro (mais lento) anda, os outros correm. Chapéu, colete, apito e o resto acompanham o corpo (nada fica parado no ar nem atravessa o personagem de um lado a outro). **Os pés ficam no chão**, parado e andando: nem afundado nem boiando. Nenhum tem nome ou barra de vida em cima. Parado ou passeando até 8 studs do posto, sem atravessar parede nem sair voando. Sem alarme ele não persegue ninguém. Com alarme, o mais perto (raio de 40) corre atrás do jogador mais próximo, bate (tira fôlego, sem sangue) no intervalo certo e nunca passa de 60 studs do posto (volta andando). O caminho contorna balcões (PathfindingService). Bater nele o faz perseguir você por 10 s mesmo sem alarme. Vida zero o deixa tonto e parado (estrelas; a animação para, ele fica em pé sem andar nem respirar) por 20 s e ele volta com vida cheia no posto, animado de novo; **nunca fica ancorado/travado depois de voltar**; um segurança caído não "segura" o golpe de um alvo só (o soco passa para o de trás). O pasteleiro nunca bate: com o alarme grita "PEGA LADRÃO!" (aviso vermelho) uma vez para quem está perto.
 - Se falhar: diga se o segurança anda afundado ou boiando no chão, se desliza sem mexer as pernas, se alguma peça do uniforme fica para trás ou solta, se aparece um boneco de blocos (sem cotovelo nem joelho: o Roblox não montou o R15 e o *Output* mostra `[GuardBody]`), ou se fica "pesado" (lento, com atraso).
@@ -753,7 +753,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: com o amigo no servidor, a carinha dele aparece ali com "+10%", e o cartão da entrega mostra o a mais. Amigo que nunca jogou: quando ele termina a lição, cada um ganha 2 biscoitos de ouro.
 - Se falhar: diga se a janela do Roblox abriu e se o amigo entrou no mesmo servidor.
 
-### Y. Os policiais e os seguranças novos (na cópia de teste)
+### Y. Os policiais, os seguranças e o povo do jogo, refeitos (na cópia de teste)
 
 **118. Cada um com o seu jeito**
 - Faça: ande pela avenida das zonas 2 a 6 sem malote e chegue perto de cada policial. Depois entre nas cinco lojas grandes e fique um pouco olhando cada segurança.
@@ -772,7 +772,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 
 **121. O segurança da casa chegando**
 - Faça: entre na sua casa, espere uns dois segundos, abra o painel da base, toque em GUARDAS no cartão da cerca e contrate o segurança (ou troque pelo próximo).
-- Deve: o painel fecha, a porta da rua abre por dentro e ele entra por ela e vai para o lado do cofre. Se já havia um, o de antes sai pela mesma porta primeiro.
+- Deve: o painel fecha, a porta da rua abre por dentro e ele entra por ela e vai para o lado do cofre. Se já havia um, o de antes sai pela mesma porta primeiro. São os mesmos cinco (Seu Zé, Dona Neide, Tonhão, El Trovão e Cavaleiro Dourado), com mão, roupa e cara de verdade; o retrato do painel é igual ao boneco que chega.
 - Se falhar: diga em qual casa foi, e se ele apareceu de repente no posto.
 
 **122. Quem atende no balcão**
