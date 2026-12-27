@@ -111,8 +111,10 @@ def test_everything_the_game_asks_for_exists(game, models):
     for v in guards["Guard"]["Levels"]:
         assert v["Kind"] in game["Guards"], v["Kind"]
     ids = read(SHARED, "AssetIds.luau")
-    for icon in ["cao_%d" % i for i in range(1, 6)] + ["seg_%d" % i for i in range(1, 6)] + ["cao_osso", "cao_pata", "cao_coracao", "cao_zzz", "cao_bronca"]:
+    for icon in ["cao_%d" % i for i in range(1, 6)] + ["cao_osso", "cao_pata", "cao_coracao", "cao_zzz", "cao_bronca"]:
         assert re.search(rf"^\t{icon} = ", ids, re.M) and os.path.exists(os.path.join(AVENIDA, "art", "icons", icon + ".png")), icon
+    for i in range(1, 6):  # a linha das figurinhas dos seguranças é conferida no test_guardas_casa: elas podem estar esperando o envio
+        assert os.path.exists(os.path.join(AVENIDA, "art", "icons", f"seg_{i}.png")), i
 
 
 def test_seven_yards_fit_the_phone(game, models):
