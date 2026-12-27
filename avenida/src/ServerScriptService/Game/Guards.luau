@@ -70,6 +70,8 @@ type Guard = {
 	pathGoal: Vector3?,
 	pathBusy: boolean,
 	nextPath: number,
+	detour: number, -- travou: até aqui vai pelo caminho, mesmo com a linha reta livre
+	astray: number?, -- sem ninguém para perseguir e longe do posto desde aqui
 	lastPos: Vector3,
 	lastMoveAt: number,
 	lastStepAt: number, -- última vez que o moveToward rodou (parado antes disso = começou a andar agora)
@@ -86,6 +88,7 @@ type Shop = {
 	register: BasePart?,
 	backDoor: BasePart?,
 	prey: (() -> { Player })?, -- de quem os seguranças daqui vão atrás (o Banco Cofrão); nil = a regra das lojas (alarme, quem bateu)
+	marks: { [string]: any }?, -- (Guards.Hire) os atributos que o contratado leva: de que casa ele é
 	extras: number, -- contador só para dar nome
 	pendingExtras: number, -- reforços sendo montados (o corpo R15 pode demorar um pouco)
 	cameras: { Camera },
@@ -275,6 +278,8 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 		pathGoal = nil,
 		pathBusy = false,
 		nextPath = 0,
+		detour = 0,
+		astray = nil,
 		lastPos = root.Position,
 		lastMoveAt = now,
 		lastStepAt = 0,
@@ -296,19 +301,37 @@ local function removeGuard(guard: Guard)
 	guard.model:Destroy()
 end
 
--- os bonecos do Blender não andaram neste servidor (GuardBody.OnFail): cada um volta ao posto no corpo de antes
+-- o corpo pode demorar para ficar pronto. Se nesse meio tempo a loja mudou de dono (a casa trocou ou dispensou o segurança), ele nem fica
+local function station(shopId: string, name: string, kind: string, cf: CFrame, extra: boolean, exit: Exit?): Guard?
+	local shop = shops[shopId]
+	local guard = spawnGuard(shopId, name, kind, cf, extra, exit)
+	if guard and shops[shopId] ~= shop then
+		removeGuard(guard)
+		return nil
+	end
+	if guard and shop and shop.marks then
+		for mark, value in shop.marks do
+			guard.model:SetAttribute(mark, value)
+		end
+	end
+	return guard
+end
+
+-- os bonecos do Blender não andaram neste servidor (GuardBody.OnFail): cada um volta ao posto no corpo de antes (quem já ia embora só vai)
 local function rebuild()
 	for _, guard in table.clone(guards) do
 		if guard.crafted then
 			local floor = guard.spawnCF * CFrame.new(0, -guard.humanoid.HipHeight - guard.root.Size.Y / 2, 0)
 			local name = guard.model.Name
 			removeGuard(guard)
-			task.spawn(function() -- (o corpo R15 é pedido ao Roblox: pode demorar)
-				local new = spawnGuard(guard.shopId, name, guard.kind, floor, guard.extra)
-				if new then
-					new.exit = guard.exit
-				end
-			end)
+			if not guard.leaving then
+				task.spawn(function() -- (o corpo R15 é pedido ao Roblox: pode demorar)
+					local new = station(guard.shopId, name, guard.kind, floor, guard.extra)
+					if new then
+						new.exit = guard.exit
+					end
+				end)
+			end
 		end
 	end
 end
@@ -317,20 +340,23 @@ end
 -- Nocaute e volta
 ---------------------------------------------------------------------
 
+-- larga o que estava fazendo: chegando, comemorando, bufando, caído na casca de banana
+local function settle(guard: Guard)
+	guard.arrive, guard.gloat, guard.tired, guard.ranSince, guard.slipUntil, guard.astray = nil, nil, nil, nil, nil, nil
+	for _, mark in { "Arrive", "Gloat", "Tired" } do
+		guard.model:SetAttribute(mark, nil)
+	end
+end
+
 local function knockGuard(guard: Guard)
 	if guard.knocked then
 		return
 	end
 	local now = os.clock()
+	settle(guard)
 	guard.knocked = true
-	guard.slipUntil = nil
 	guard.attacker = nil
 	guard.waypoints = nil
-	guard.gloat = nil
-	guard.model:SetAttribute("Gloat", nil)
-	guard.arrive, guard.ranSince, guard.tired = nil, nil, nil
-	guard.model:SetAttribute("Arrive", nil)
-	guard.model:SetAttribute("Tired", nil)
 	local total = if guard.extra then AI.ExtraDownDelay else Config.Guards[guard.kind].Down or AI.DownTime
 	guard.sitUntil = now + (if guard.extra then total else Crew.Down(AI.Back, total))
 	guard.downUntil = now + total
@@ -350,7 +376,7 @@ function Guards.Slip(model: Model, seconds: number): boolean
 	if not guard or guard.knocked or guard.slipUntil then
 		return false
 	end
-	guard.arrive = nil
+	settle(guard)
 	guard.slipUntil = os.clock() + seconds
 	GuardBody.SetPose(guard.anim, nil, 1)
 	guard.humanoid:MoveTo(guard.root.Position)
@@ -426,7 +452,7 @@ local function computePathAsync(guard: Guard, goal: Vector3)
 			end
 		end)
 		guard.pathBusy = false
-		if ok and guard.model.Parent and not guard.knocked then
+		if ok and guard.model.Parent and (guard.back or not guard.knocked) then -- (nocauteado que já levantou volta a pé)
 			guard.waypoints = waypoints
 			guard.wpIndex = 2
 			guard.pathGoal = goal
@@ -458,11 +484,13 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 			humanoid.Jump = true
 			guard.nextPath = 0
 			guard.waypoints = nil
+			guard.detour = now + AI.Detour
 		end
 		guard.lastPos = pos
 		guard.lastMoveAt = now
 	end
-	local blocked = not clearLine(pos + Vector3.new(0, -1, 0), Vector3.new(goal.X, pos.Y - 1, goal.Z), nil, nil)
+	-- (a linha é fina: pode passar rente à quina em que o corpo encostou. Por isso quem travou vai um tempo pelo caminho)
+	local blocked = now < guard.detour or not clearLine(pos + Vector3.new(0, -1, 0), Vector3.new(goal.X, pos.Y - 1, goal.Z), nil, nil)
 	if not blocked then
 		guard.waypoints = nil
 		humanoid:MoveTo(goal)
@@ -479,19 +507,15 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 		return
 	end
 	local wp = waypoints[guard.wpIndex]
-	if not wp then
-		guard.waypoints = nil
-		humanoid:MoveTo(goal)
-		return
-	end
-	if flatDist(wp.Position, pos) < 3 then
+	if wp and flatDist(wp.Position, pos) < 3 then
 		guard.wpIndex += 1
 		wp = waypoints[guard.wpIndex]
-		if not wp then
-			guard.waypoints = nil
-			humanoid:MoveTo(goal)
-			return
-		end
+	end
+	if not wp then
+		guard.waypoints = nil
+		guard.detour = 0
+		humanoid:MoveTo(goal)
+		return
 	end
 	if wp.Action == Enum.PathWaypointAction.Jump then
 		humanoid.Jump = true
@@ -606,6 +630,7 @@ end
 
 -- acabou o serviço dele: fora da briga, vai embora por onde veio
 local function leave(guard: Guard, now: number)
+	settle(guard)
 	guard.knocked, guard.leaving = true, true
 	guard.downUntil = now
 	guard.model:SetAttribute("Knocked", true)
@@ -671,6 +696,24 @@ local function puff(guard: Guard, now: number): boolean
 	return false
 end
 
+-- longe do posto e sem ninguém para perseguir: está voltando. De um canto sem saída não volta nunca: aí vai direto para lá (true)
+local function strayed(guard: Guard, now: number, away: number): boolean
+	if away <= AI.PatrolRadius + 1 then
+		guard.astray = nil
+		return false
+	end
+	local since = guard.astray or now
+	guard.astray = since
+	if now - since < AI.Astray then
+		return false
+	end
+	guard.model:PivotTo(guard.spawnCF)
+	guard.root.AssemblyLinearVelocity = Vector3.zero
+	guard.astray, guard.waypoints, guard.patrolGoal = nil, nil, nil
+	guard.lastPos = guard.root.Position
+	return true
+end
+
 local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean })
 	local def = Config.Guards[guard.kind]
 	if guard.knocked then
@@ -726,7 +769,7 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 	if away > Config.GuardAI.LeashRadius then
 		guard.attacker = nil
 		guard.model:SetAttribute("Chasing", false)
-		if puff(guard, now) then
+		if puff(guard, now) or strayed(guard, now, away) then
 			return
 		end
 		pace(guard, AI.ReturnSpeed)
@@ -761,7 +804,7 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 	end
 
 	if target and targetRoot then
-		guard.patrolGoal = nil
+		guard.patrolGoal, guard.astray = nil, nil
 		guard.ranSince = guard.ranSince or now
 		if guard.tired then
 			guard.tired = nil
@@ -802,7 +845,7 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 		return
 	end
 
-	if puff(guard, now) then
+	if puff(guard, now) or strayed(guard, now, away) then
 		return
 	end
 	if def.Still then -- sem alvo: volta ao posto e fica lá, olhando para onde nasceu olhando
@@ -861,7 +904,7 @@ local function spawnExtra(shop: Shop)
 	end
 	local count = 0
 	for _, g in guards do
-		if g.shopId == shop.id and g.extra and not g.leaving then
+		if g.shopId == shop.id and g.extra and not (g.leaving and g.back) then -- (o derrubado conta até levantar: aí já está de saída)
 			count += 1
 		end
 	end
@@ -1152,7 +1195,9 @@ function Guards.Hire(id: string, kind: string, cf: CFrame, prey: () -> { Player 
 	else
 		Guards.Fire(id)
 	end
-	local shop: Shop = { id = id, model = folder :: any, register = nil, backDoor = nil, prey = prey, extras = 0, pendingExtras = 0, cameras = {}, lasers = {} }
+	local shop: Shop = {
+		id = id, model = folder :: any, register = nil, backDoor = nil, prey = prey, marks = marks, extras = 0, pendingExtras = 0, cameras = {}, lasers = {},
+	}
 	shops[id] = shop
 	task.spawn(function()
 		if wait > 0 then
@@ -1161,15 +1206,9 @@ function Guards.Hire(id: string, kind: string, cf: CFrame, prey: () -> { Player 
 				return
 			end
 		end
-		local ok, guard = pcall(spawnGuard, id, id .. "_Posto", kind, cf, false, exit)
+		local ok, err = pcall(station, id, id .. "_Posto", kind, cf, false, exit)
 		if not ok then
-			warn("[Guards] segurança contratado " .. id .. " falhou:", guard)
-		elseif guard and shops[id] ~= shop then
-			removeGuard(guard)
-		elseif guard then
-			for name, value in marks do
-				guard.model:SetAttribute(name, value)
-			end
+			warn("[Guards] segurança contratado " .. id .. " falhou:", err)
 		end
 	end)
 end

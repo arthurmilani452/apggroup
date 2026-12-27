@@ -77,6 +77,7 @@ return function(t)
 
 	---------------------------------------------------------------- o GuardBody e o CraftedBody de verdade
 	local plain, waited = 0, 0 -- quantas vezes pediu o R15 do Roblox; quanto esperou por modelo
+	local slow = false -- a espera cede de verdade: quem chamou segue, e a thread continua quando o teste a acordar
 	local clock = 100
 	local warnings = {}
 	local server = Instance.new("Folder")
@@ -103,7 +104,13 @@ return function(t)
 			end,
 			Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Color3 = roblox.Color3, Enum = roblox.Enum, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2,
 			os = { clock = function() return clock end },
-			task = { wait = function(s) clock += s or 0 waited += s or 0 end, spawn = function(f) f() end },
+			task = { wait = function(s)
+				clock += s or 0
+				waited += s or 0
+				if slow then
+					coroutine.yield()
+				end
+			end, spawn = function(f) f() end },
 			typeof = function(v) return if type(v) == "userdata" and pcall(function() return v.ClassName end) then "Instance" else type(v) end,
 			warn = function(...) table.insert(warnings, table.concat({ ... } :: any, " ")) end,
 		}, { __index = _G })
@@ -291,4 +298,26 @@ return function(t)
 	t.check(math.abs(Crew.Pace(back, 100, 11) - 10) < 1e-6, "mais longe: chega um instante antes de valer de novo")
 	t.eq(Crew.Pace(back, 900, 11), back.Fast, "longe demais: nunca passa disto")
 	t.eq(Crew.Pace(back, 30, 0), back.Fast)
+
+	---------------------------------------------------------------- o modelo atrasa, e os do mesmo tipo esperam juntos: cada um já com a sua cara
+	fake.Models = setmetatable({ [look.Body] = 1, [look.People[2].Model] = 1, [look.People[3].Model] = 1 }, { __index = Config.Models })
+	store.Parent = nil
+	GuardBody = load()
+	slow = true
+	local threads, faces = {}, {}
+	for n = 1, 2 do
+		threads[n] = coroutine.create(function()
+			faces[n] = GuardBody.Build("Joalheria_" .. n, "Joalheria", n):GetAttribute("Body")
+		end)
+		coroutine.resume(threads[n])
+	end
+	t.check(faces[1] == nil and faces[2] == nil, "os dois esperam o modelo")
+	store.Parent = server
+	for n = 1, 2 do
+		local ok, err = coroutine.resume(threads[n])
+		t.check(ok, tostring(err))
+	end
+	slow = false
+	t.eq(faces[1], look.People[2].Id, "o primeiro é um")
+	t.eq(faces[2], look.People[3].Id, "e o segundo é outro, mesmo com o modelo atrasado")
 end

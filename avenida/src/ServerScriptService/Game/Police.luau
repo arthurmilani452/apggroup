@@ -14,6 +14,8 @@
 	- Golpe do jogador (Combat.DamageGuard -> Police.OnHit): quem bateu vira o alvo, mesmo no meio de outra perseguição.
 	- Nocaute: fora da briga por Config.Police.DownTime s. Sentado e tonto (Dizzy), depois levanta ali mesmo e volta para o posto a pé (atributo Back); no fim do
 	  tempo volta a valer, de vida cheia, onde estiver.
+	- Dentro de uma loja sem nada a fazer (a perseguição, o alarme ou o tombo acabou lá): sai a pé, e a porta fechada ele empurra por dentro (leaveShop). De um
+	  canto sem saída, depois de Config.Police.Astray s, vai direto para o posto (strayed).
 	- Alarme (Shops.AlarmOn) de uma loja de zona com polícia: os do PoliceRules.Reinforce correm até a porta da loja (AlarmShop);
 	  acabado o alarme, voltam para a pista. O HeldBy do caixa e dos itens diz quem segura (Person.Holding).
 	- Chased: a cada passo, Chase.Report("police", quem algum policial persegue); nunca inclui quem já saiu do jogo.
@@ -82,6 +84,7 @@ type Officer = {
 	goalSince: number,
 	pauseUntil: number,
 	wasBusy: boolean, -- vinha de perseguição ou de alarme (volta para a pista mais perto)
+	astray: number?, -- sem nada a fazer e fora da rua desde aqui
 	rested: boolean, -- parado no posto, dormindo
 	data: PoliceRules.Officer, -- o que o PoliceRules.Pick lê (reaproveitado a cada passo)
 	waypoints: { PathWaypoint }?,
@@ -378,7 +381,7 @@ local function knockOfficer(o: Officer)
 	PoliceActs.Stop(o)
 	o.attackerId = nil
 	o.alarmShop = nil
-	o.goal = nil
+	o.goal, o.astray = nil, nil
 	dropTarget(o)
 	o.downUntil = now + P.DownTime
 	o.model:SetAttribute("Knocked", true)
@@ -405,6 +408,8 @@ function Police.Slip(model: Model, seconds: number): boolean
 		return false
 	end
 	PoliceActs.Stop(o)
+	o.gloat = nil
+	o.model:SetAttribute("Gloat", nil)
 	layDown(o, seconds)
 	return true
 end
@@ -512,7 +517,7 @@ local function computePathAsync(o: Officer, goal: Vector3)
 			end
 		end)
 		o.pathBusy = false
-		if ok and o.model.Parent and not o.knocked then
+		if ok and o.model.Parent and (o.back or not o.knocked) then -- (nocauteado que já levantou volta a pé)
 			o.waypoints = waypoints
 			o.wpIndex = 2
 			o.pathGoal = goal
@@ -520,10 +525,49 @@ local function computePathAsync(o: Officer, goal: Vector3)
 	end)
 end
 
+local function stand(o: Officer)
+	o.humanoid:MoveTo(o.root.Position)
+end
+
+-- a porta da frente fechada da loja do alarme entre ele e `goal`: empurra (ShopDoors.PushFor abre) e fica parado pelo tempo
+-- devolvido, como o segurança. true = parado agora. Sem o ShopDoors (ou sem porta no caminho), false e nada muda.
+local function pushDoor(o: Officer, shopId: string, goal: Vector3, now: number): boolean
+	if now < o.pushUntil then
+		stand(o)
+		return true
+	end
+	local doors = Registry.ShopDoors
+	if doors == nil or not doors.Blocks(shopId, o.root.Position, goal) then
+		return false
+	end
+	local waitFor = doors.PushFor(shopId, o.root.Position)
+	if waitFor <= 0 then
+		return false
+	end
+	o.pushUntil = now + waitFor
+	o.waypoints = nil
+	stand(o)
+	return true
+end
+
+-- de dentro de uma loja para a rua, com a porta fechada: empurra, como qualquer um que sai (entrar assim, só com o alarme: pushDoor)
+local function leaveShop(o: Officer, goal: Vector3, now: number): boolean
+	local at, to = o.root.Position.Z, goal.Z
+	if math.abs(at) <= P.Cut.Street or (at * to > 0 and math.abs(to) >= math.abs(at)) then
+		return false -- na rua, ou indo mais para dentro
+	end
+	for _, shop in shopList or {} do
+		if pushDoor(o, shop.id, goal, now) then
+			return true
+		end
+	end
+	return false
+end
+
 -- direto até o alvo (a pista da calçada e a rua em linha reta; no labirinto, pelos corredores); só trava de verdade pede o PathfindingService
 local function moveToward(o: Officer, goal: Vector3, now: number)
 	local pos = o.root.Position
-	if flatDist(pos, goal) < 2 then
+	if flatDist(pos, goal) < 2 or leaveShop(o, goal, now) then
 		return
 	end
 	if Registry.Maze then
@@ -572,31 +616,6 @@ local function moveToward(o: Officer, goal: Vector3, now: number)
 		o.stuck = false
 	end
 	o.humanoid:MoveTo(goal)
-end
-
-local function stand(o: Officer)
-	o.humanoid:MoveTo(o.root.Position)
-end
-
--- a porta da frente fechada da loja do alarme entre ele e `goal`: empurra (ShopDoors.PushFor abre) e fica parado pelo tempo
--- devolvido, como o segurança. true = parado agora. Sem o ShopDoors (ou sem porta no caminho), false e nada muda.
-local function pushDoor(o: Officer, shopId: string, goal: Vector3, now: number): boolean
-	if now < o.pushUntil then
-		stand(o)
-		return true
-	end
-	local doors = Registry.ShopDoors
-	if doors == nil or not doors.Blocks(shopId, o.root.Position, goal) then
-		return false
-	end
-	local waitFor = doors.PushFor(shopId, o.root.Position)
-	if waitFor <= 0 then
-		return false
-	end
-	o.pushUntil = now + waitFor
-	o.waypoints = nil
-	stand(o)
-	return true
 end
 
 ---------------------------------------------------------------------
@@ -726,6 +745,25 @@ local function backToLane(o: Officer, now: number)
 	o.stuck = false
 end
 
+-- sem nada a fazer e fora da rua: ele está saindo de uma loja. De um canto sem saída não sai nunca: aí vai direto para o posto (true)
+local function strayed(o: Officer, now: number): boolean
+	if math.abs(o.root.Position.Z) <= P.Cut.Street then
+		o.astray = nil
+		return false
+	end
+	local since = o.astray or now
+	o.astray = since
+	if now - since < P.Astray then
+		return false
+	end
+	o.model:PivotTo(o.spawnCF)
+	o.root.AssemblyLinearVelocity = Vector3.zero
+	o.astray, o.goal, o.waypoints, o.stuck = nil, nil, nil, false
+	o.lane = o.homeLane
+	o.lastPos = o.root.Position
+	return true
+end
+
 local function walkBack(o: Officer, now: number)
 	local dist = flatDist(o.root.Position, o.post)
 	if now < o.back :: number or dist < 3 then
@@ -779,12 +817,17 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 	if not hasAttacker then
 		o.attackerId = nil
 	end
+	if alarm or hasAttacker or o.targetId ~= nil then
+		o.astray = nil
+	end
 	-- dormir (C-5): sem jogador por perto e sem nada a fazer, volta ao posto e para
 	if not awakeZones[o.zone] and not alarm and not hasAttacker and o.targetId == nil and o.pantUntil == nil then
 		if o.model:GetAttribute("Chasing") == true then
 			o.model:SetAttribute("Chasing", false)
 		end
-		if flatDist(o.root.Position, o.post) > 3 then
+		if strayed(o, now) then
+			return
+		elseif flatDist(o.root.Position, o.post) > 3 then
 			o.rested = false
 			o.humanoid.WalkSpeed = patrolSpeed(o.zone)
 			moveToward(o, o.post, now)
@@ -852,8 +895,8 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 			if o.pantUntil == nil then
 				PoliceActs.Stop(o)
 			end
+			dropTarget(o) -- (só na hora: sem alvo, o caminho é o da volta)
 		end
-		dropTarget(o)
 		target, targetRoot = nil, nil
 	end
 	o.model:SetAttribute("Chasing", target ~= nil)
@@ -920,6 +963,9 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 
 	if PoliceActs.Resting(o, now) then
 		return -- desistiu agora: mãos no joelho, bufando
+	end
+	if strayed(o, now) then
+		return
 	end
 	if o.wasBusy then
 		o.wasBusy = false

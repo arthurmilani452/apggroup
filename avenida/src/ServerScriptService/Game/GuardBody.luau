@@ -921,6 +921,7 @@ local function crafted(name: string, kind: string): Model?
 	if not (lookName and k) then
 		return nil
 	end
+	made[kind] = n -- já: a espera pelo modelo cede, e o próximo do mesmo tipo tem de sair com outra cara
 	local look = (Config :: any)[lookName]
 	local person = look.People[k]
 	local untilAt = deadline or os.clock() + Config.GuardLook.ModelWait
@@ -934,7 +935,6 @@ local function crafted(name: string, kind: string): Model?
 	if not (model and root and hip) then
 		return nil
 	end
-	made[kind] = n
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CanCollide = d == root

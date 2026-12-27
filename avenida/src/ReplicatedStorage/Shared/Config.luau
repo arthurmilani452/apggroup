@@ -745,6 +745,8 @@ Config.GuardAI = {
 	Tired = { After = 2.5, For = 1.6 }, -- correu mais de After s e perdeu a pessoa: bufa For s, com as mãos no joelho, antes de voltar
 	StuckTime = 1.5, -- sem sair do lugar por este tempo (s): tenta o caminho com PathfindingService
 	PathCooldown = 2, -- mínimo entre dois cálculos de caminho do mesmo segurança (s)
+	Detour = 8, -- quem travou segue o caminho até o fim, ou por este tempo (s), mesmo vendo em linha reta aonde vai
+	Astray = 30, -- voltando para o posto há mais que isto (s) está num canto sem saída: vai direto para lá
 	AgentRadius = 2, -- tamanho do segurança para o PathfindingService (studs)
 	AgentHeight = 6, -- o corpo R15 tem até ~5,7 de altura (o da Joalheria, maior); o chapéu não colide
 }
@@ -754,7 +756,8 @@ Config.GuardAI = {
 -- Cooldown do cassetete e Reach = até onde ele alcança (studs; o dos seguranças das lojas é o GuardAI.AttackReach); ChaseRadius = até onde
 -- enxerga quem carrega; Near = a que distância "está perto" (zera a desistência); GiveUpAfter = desiste depois de tanto tempo sem chegar perto (s); DownTime = nocauteado, fica fora (s);
 -- Reinforce = quantos policiais livres de uma zona vizinha vêm quando o alarme toca; WakeCheck = de quanto em quanto tempo
--- confere se há jogador na zona ou nas vizinhas (C-5, patrulha parada) (s)
+-- confere se há jogador na zona ou nas vizinhas (C-5, patrulha parada) (s); Astray = sem nada a fazer dentro de uma loja, sai a pé; se em tanto tempo (s) não
+-- conseguiu (um canto sem saída), vai direto para o posto
 Config.Police = {
 	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2, [6] = 2 },
 	Max = 9,
@@ -773,6 +776,7 @@ Config.Police = {
 	DownTime = 20,
 	Reinforce = 1,
 	WakeCheck = 2,
+	Astray = 30,
 	-- A perseguição com emoção (Shared/PoliceMoves faz as contas; o Game/Police e o Game/PoliceCar decidem; o PoliceFX desenha). Nada
 	-- daqui muda a velocidade, o dano nem quantos policiais há.
 	-- Dive, o bote: Warn = o aviso (apito, "!" e o corpo abaixando; ele segue correndo); Speed = o voo (studs/s), em linha reta para onde a
