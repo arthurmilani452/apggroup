@@ -19,6 +19,8 @@
 	  Sets.Lift(game, presses, t): number              quanto a PILHA! já cresceu: a câmera sobe junto (0 nos outros)
 	  Sets.Board(game, presses, t, aspect, look?): Spot   onde fica o placar: { X, Y, Z }, o tamanho K e o pé do poste { StemX, StemZ } (nil = pendurado no
 	                                                   guindaste). look = de que lado está a câmera (1 = a esquerda dele): o placar fica do lado de lá
+	  Sets.Grip(k, along): number                      onde o braço do poste acaba, para trás do meio da placa de tamanho k: encostado nas costas dela, sem
+	                                                   furar a frente. along = o cosseno entre o braço e a frente da placa
 	  Sets.Hole(h): (number, number)                   CHINELADA!: o x e o z do bueiro h: 1 a 3 à esquerda dele, da frente para trás; 4 a 6 à direita
 	  Sets.Aim(x, y, spots, reach): number?            CHINELADA!: qual dos seis pontos da tela ({ { X, Y } }) é o do toque em (x, y), a até reach
 	  Sets.Toward(row, side): number                   CHINELADA!: o bueiro da fileira row (-1 frente, 0 meio, 1 trás) do lado side (1 esquerda, -1 direita)
@@ -664,7 +666,12 @@ function Sets.Board(game: any, presses: { any }, t: number, aspect: number, look
 	end
 	local camera = Play.Spot(game.Kind, aspect)
 	local at, side = camera.Board, if camera.Yaw == 0 then 1 else (look or 1) -- quem vê por trás tem o placar sempre à direita
-	return { X = at[1], Y = TOP + at[2], Z = at[3] * side * squeeze, K = at[4] * squeeze, StemX = V.Board.Post[1], StemZ = V.Board.Post[2] * side }
+	local post = camera.Post or (if aspect < 1 then V.Board.PostUp else V.Board.Post)
+	return { X = at[1], Y = TOP + at[2], Z = at[3] * side * squeeze, K = at[4] * squeeze, StemX = post[1], StemZ = post[2] * side }
+end
+
+function Sets.Grip(k: number, along: number): number
+	return -(0.12 + V.Board.Thick * 0.8) * k - V.Board.Post[3] / 2 * math.sqrt(math.max(0, 1 - along * along))
 end
 
 return Sets

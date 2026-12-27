@@ -405,7 +405,9 @@ return function(t)
 				local r = (K.Ring[1] + 0.4) * K.Size
 				fits("Safe", view, "a porta", K.X, TOP + K.Y + r * math.cos(math.rad(a)), -r * math.sin(math.rad(a)))
 			end
-			fits("Safe", view, "a cabeça dele", V.RunX.Safe, TOP + 5.4, 0, 0.97)
+			local _, hat = fits("Safe", view, "a cabeça dele", V.RunX.Safe, TOP + 5.9, 0, 0.97)
+			local _, chin = fits("Safe", view, "o queixo do porco", K.X + 0.3, TOP + K.Y - 1.3 * K.Size, 0)
+			t.check(hat > chin, string.format("%dx%d: o cabelo dele não tapa a cara do porco (%.0f, %.0f)", w, h, hat, chin))
 		end
 		do -- LASER!: o feixe de baixo e o de cima, e ele inteiro
 			local view = Play.View("Laser", 14, 1, aspect, ledge)
@@ -425,6 +427,11 @@ return function(t)
 				fits("Stack", view, "a carroceria", B.At[1] + side * 1.9, 1.2, B.At[2] + 1)
 			end
 			fits("Stack", view, "o gancho", B.At[1], B.Bed + B.Clear + B.High + 1.5, B.At[2])
+			-- a placa fica pregada no guindaste, na frente dele: deitado, no mastro (de 5,3 a 6,1 da ponta), sem tapar o guaxinim da cabine; em pé, na lança
+			local spot = Sets.Board(Play.Make("Stack", 2), {}, 4, aspect)
+			local half, x = V.Board.W * spot.K / 2, spot.X - B.At[1]
+			t.check(spot.Z - V.Board.Thick * spot.K / 2 > B.At[2] + 0.52, `{w}x{h}: a placa fica na frente do mastro ({spot.Z})`)
+			t.check(aspect < 1 or x - half < 5.3 and x + half > 6.1, `{w}x{h}: e encosta nele ({x - half}, {x + half})`)
 		end
 		-- o que vale o jogo: aparece com qualquer guardião atrás do arco
 		local WATCH = {
@@ -472,6 +479,11 @@ return function(t)
 					local yaw, pitch = math.rad(view.Yaw), math.rad(-view.Pitch)
 					local behind = ((spot.StemX - spot.X) * math.cos(yaw) + (spot.StemZ - spot.Z) * math.sin(yaw)) * math.cos(pitch) - 0.6 * math.sin(pitch)
 					t.check(behind < -(V.Board.Thick + V.Board.Post[3]) / 2 * k, string.format("%s: o poste passa na frente do placar (%.2f)", name, behind))
+					t.check(math.sqrt((spot.StemX + 2.5) ^ 2 + spot.StemZ ^ 2) < 9.95, name .. ": o pé do poste fica na beirada do palco")
+					if aspect < 1 then -- em pé a placa toma a tela de lado a lado: o poste fica de fora, e o braço entra deitado, pelo lado
+						local ex, ey = onScreen(view, aspect, spot.StemX, spot.Y - 0.6, spot.StemZ)
+						t.check(math.abs(ex - 0.5) > 0.55 and math.abs(ey - sy) * h < 0.3 * math.abs(ex - sx) * w, string.format("%s: o braço entra deitado, pelo lado da tela (%.2f, %.2f)", name, ex, ey))
+					end
 				end
 				-- a placa no mundo, virada para o olho
 				local ex, ey, ez = eyeOf(view)
@@ -515,6 +527,35 @@ return function(t)
 						clear("a sacola", B.At[1] + side * (P.Stack.Reach + B.Wide / 2), B.Bed + B.Clear + B.High / 2, B.At[2])
 					end
 				end
+			end
+		end
+	end
+	-- o braço do poste acaba nas costas da placa: encosta nela e nunca fura a frente, venha de onde vier
+	for _, k in { 0.4, 0.55, 0.8, 1 } do
+		for _, along in { -1, -0.7, -0.3, 0, 0.3, 0.7, 1 } do
+			local tip = Sets.Grip(k, along) + V.Board.Post[3] / 2 * math.sqrt(1 - along * along)
+			t.check(tip < -0.12 * k - 0.05 and tip > -(0.12 + V.Board.Thick) * k, `o braço encosta na placa sem furar ({k}, {along}: {tip})`)
+		end
+	end
+	-- CHINELADA!: quem sai do bueiro olha para cima, para ele: o olho não fica escondido embaixo da aba do quepe na câmera de cima
+	for _, thing in { "PolBigode", "PolCoxinha", "PolLurdinha", "PolNovato", "PolMagrela", "CaraCaramelo" } do
+		local rows = Toys.Rows(thing)
+		local down = math.rad(-V.Camera.Slap.Pitch)
+		local eyes, brim = {}, nil
+		for _, piece in rows do
+			if near(piece.Size[1], 0.2) or thing == "CaraCaramelo" and near(piece.Size[1], 0.36) then
+				table.insert(eyes, piece.At)
+			elseif near(piece.Size[2], 0.14) and piece.Shape == "Block" then
+				brim = piece
+			end
+		end
+		t.eq(#eyes, 2, thing .. ": dois olhos")
+		for _, at in eyes do
+			t.check(at[3] < 0, thing .. ": o rosto olha para a frente")
+			if brim then -- a ponta da aba, na linha do olho até a câmera
+				local a = math.rad(brim.At[4])
+				local y, z = brim.At[2] + brim.Size[3] / 2 * math.sin(a), brim.At[3] - brim.Size[3] / 2 * math.cos(a)
+				t.check((y - at[2]) * math.cos(down) - (at[3] - z) * math.sin(down) > 0.12, thing .. ": a aba não tapa o olho")
 			end
 		end
 	end

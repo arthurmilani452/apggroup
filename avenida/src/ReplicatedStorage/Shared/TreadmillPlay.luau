@@ -681,7 +681,6 @@ for _, kind in KINDS do
 		upright[kind] = mixed
 	end
 end
-upright.Hop = upright.Catch -- em pé, o PULA! é visto de cima, igual ao PEGA!
 
 function Play.Spot(kind: string, aspect: number): any
 	return if aspect < 1 then upright[kind] or V.Camera[kind] else V.Camera[kind]

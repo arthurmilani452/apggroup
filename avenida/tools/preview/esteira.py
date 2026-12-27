@@ -321,7 +321,9 @@ def main(args):
                     parts += text(looking(here, pos), sign, board, k)
                 if board.get("stem"):  # no poste; sem ele, pendurado no guindaste
                     foot, bend = (mul(frame, place(board["stem"][0], y, board["stem"][1]))[:3] for y in (0, board["at"][1] - 0.6))
-                    behind = mul(looking(here, pos), place(0, 0, -0.45 * k))[:3]
+                    face = looking(here, pos)
+                    along = sum((a - b) * -face[5 + 3 * j] for j, (a, b) in enumerate(zip(here, bend))) / max(0.01, math.dist(here, bend))
+                    behind = mul(face, place(0, 0, -(0.12 + B["Thick"] * 0.8) * k - fat / 2 * math.sqrt(max(0, 1 - along * along))))[:3]  # o Sets.Grip
                     for low, high_, up in ((foot, bend, [v - u for u, v in zip(*X)]), (bend, behind, (0, 1, 0))):
                         pipe = mul(looking([(p + q) / 2 for p, q in zip(low, high_)], high_, up), place(0, 0, 0, 0, 90))
                         parts.append(part(SHAPES["Cylinder"], pipe, (math.dist(low, high_), fat, fat), hexed(B["Frame"]), "SmoothPlastic", 0))

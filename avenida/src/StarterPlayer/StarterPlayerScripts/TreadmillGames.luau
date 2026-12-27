@@ -406,7 +406,8 @@ local function drawBoard(show: Show, t: number, camera: Camera): (CFrame, number
 	board.plate:PivotTo(face)
 	if stem then
 		pipe(board.post, foot, elbow, show.frame.XVector)
-		pipe(board.arm, elbow, (face * CFrame.new(0, 0, -0.45 * k)).Position, Vector3.yAxis)
+		local grip = Sets.Grip(k, if (here - elbow).Magnitude > 0.01 then (here - elbow).Unit:Dot(face.LookVector) else 1)
+		pipe(board.arm, elbow, (face * CFrame.new(0, 0, grip)).Position, Vector3.yAxis)
 		board.elbow.CFrame = CFrame.new(elbow)
 	elseif board.post.Parent then
 		board.post.Parent, board.arm.Parent, board.elbow.Parent = nil, nil, nil

@@ -432,7 +432,7 @@ def na_cara(x, y, g=0.0):
 
 def porta():
     """A porta redonda: a beirada de aço com os rebites, a trilha escura do ponteiro com as marcas e, no meio, a cara do porco. A dobradiça é do lado
-    esquerdo de quem olha; por trás, o miolo das travas, que aparece quando ela abre."""
+    esquerdo de quem olha e vai junto quando a porta salta fora; por trás, o miolo das travas, que aparece quando ela cai."""
     m = lp.Model("JogoPorta", limit=1500, view=(-0.5, 0.25, -1.4), sharp=math.radians(48))
     m.pivot()
     volta(m, "Aco", ACO, [(3.08, -0.26), (3.12, 0.0), (3.02, 0.16), (2.82, 0.2), (2.74, 0.09)], 30)
@@ -516,7 +516,8 @@ def pilar():
 
 
 def lente():
-    """O olho do feixe: um vigia de museu com orelhinha de guaxinim. A lente de vidro, com a lâmpada acesa dentro, olha para a frente (-Z)."""
+    """O olho do feixe: um vigia de museu com orelhinha de guaxinim. A lente de vidro, com a lâmpada acesa dentro, olha para a frente (-Z);
+    a cor (vermelho ou azul) vem do feixe, que o jogo põe na boca da lente."""
     m = lp.Model("JogoLente", limit=460, view=(-0.8, 0.4, -1.4), sharp=math.radians(52))
     m.pivot()
     volta(m, "Corpo", MARINHO, [(0.3, 0.26), (0.4, 0.12), (0.42, -0.14), (0.32, -0.4), (0.0, -0.5)], 12)
@@ -524,8 +525,8 @@ def lente():
     for s in (-1, 1):
         por(m, "Corpo", MARINHO, lp.shape_sphere, (s * 0.27, 0.38, -0.1), (0, 0, s * -26), (0.15, 0.2, 0.09), radius=1.0, segments=6, rings=4)
         por(m, "Ouro", OURO, lp.shape_dome, (s * 0.275, 0.385, -0.03), (90, 0, 0), radius=0.075, height=0.03, segments=5, rings=1)
-    por(m, "Lampada", C("FF2C3C"), lp.shape_sphere, (0, 0, 0.24), radius=0.14, segments=8, rings=5, material="Neon")
-    por(m, "Vidro", C("FFB4B4"), lp.shape_dome, (0, 0, 0.26), (90, 0, 0), fora=lambda v: v.z < 0.27, radius=0.27, height=0.24, segments=10, rings=3, material="Glass")
+    por(m, "Lampada", C("FFF4E0"), lp.shape_sphere, (0, 0, 0.24), radius=0.14, segments=8, rings=5, material="Neon")
+    por(m, "Vidro", C("E6F0FF"), lp.shape_dome, (0, 0, 0.26), (90, 0, 0), fora=lambda v: v.z < 0.27, radius=0.27, height=0.24, segments=10, rings=3, material="Glass")
     return m
 
 
@@ -570,6 +571,8 @@ def tampa():
 
 
 # ---- os bustos
+
+CHIN = 30  # quantos graus a cabeça olha para cima (Config.FX.TreadmillSets.Slap.Chin: o teste confere)
 
 GENTE = {  # a pele, de quanto a cabeça cresce e a que altura fica o meio dela, da beirada do bueiro para cima
     "Novato": ((252, 204, 168), 1.3, 1.62), "Magrela": ((190, 126, 84), 1.06, 1.86), "Bigode": ((124, 78, 54), 1.28, 1.62), "Coxinha": ((248, 196, 156), 1.34, 1.6),
@@ -620,6 +623,7 @@ def cabecas():
     for label in list(GENTE) + ["Caramelo"]:
         m.separate(label)
     pescoco = Vector((0, G.NECK_Y, 0))
+    olha = lp.place((0, 0.95, 0), (CHIN, 0, 0)) @ lp.place((0, -0.95, 0), (0, 0, 0))  # a cabeça olha para cima, para quem corre
     for nome, (pele, k, y) in GENTE.items():
         origem = G.PEOPLE["Pol" + nome]()
         who = G.Farda(nome)
@@ -629,7 +633,7 @@ def cabecas():
             p = Vector(v)
             if nome == "Magrela":  # a cabeça dele vem encolhida e lá no alto (raise_head): a conta ao contrário
                 p = pescoco + ((p - pescoco) * who.head - G.GIRAFFE[1]) / G.GIRAFFE[0]
-            return Vector((p.x * k, (p.y - P.HEAD_Y) * k + y, p.z * k))
+            return olha @ Vector((p.x * k, (p.y - P.HEAD_Y) * k + y, p.z * k))
         trazer(m, nome, origem, leva, lambda label: label.startswith("Head") and label not in FORA_DA_CARA)
         if nome != "Magrela":
             mold = lp.Model("tmp", limit=99999)
@@ -646,7 +650,8 @@ def cabecas():
     # o caramelo: a cabeça da nossa casinha, o lenço e as patas na beirada
     origem = Caes.caramelo()
     k, meio = 1.28, Vector((0, 1.2, -0.72))
-    trazer(m, "Caramelo", origem, lambda v: Vector((v.x * k, (v.y - meio.y) * k + 0.72, (v.z - meio.z) * k * 0.94)), lambda label: label in ("Cabeca", "Boca", "OlhoE", "OlhoD", "OrelhaE", "OrelhaD"))
+    olha = lp.place((0, 0.8, 0), (CHIN, 0, 0)) @ lp.place((0, -0.8, 0), (0, 0, 0))
+    trazer(m, "Caramelo", origem, lambda v: olha @ Vector((v.x * k, (v.y - meio.y) * k + 0.72, (v.z - meio.z) * k * 0.94)), lambda label: label in ("Cabeca", "Boca", "OlhoE", "OlhoD", "OrelhaE", "OrelhaD"))
     ombros(m, "Caramelo", Caes.PELO, None, 0.86)
     folha(m, "Caramelo", Caes.VERMELHO, [[Vector((r * math.sin(t), y - (0.34 * max(0.0, math.cos(t)) ** 6 if y < 0.75 else 0), -0.8 * r * math.cos(t))) for t in (2 * math.pi * j / 14 for j in range(14))] for r, y in ((0.78, 0.66), (0.86, 0.72), (0.66, 0.92))],
           fecha=True, vira=RETO, longe=(0, 0.7, 0))

@@ -193,7 +193,7 @@ return function(t)
 	for _, side in { 1, -1 } do
 		for _, case in {
 			{ "Hop", 16 / 9, 2, 0, true }, { "Hop", 16 / 9, 2, 5, true }, { "Hop", 16 / 9, 7, 4, true }, { "Hop", 16 / 9, 2, -4, false }, { "Hop", 16 / 9, 2, 9, false }, { "Hop", 16 / 9, 9, 4, false }, { "Hop", 16 / 9, -6, 3, false },
-			{ "Catch", 16 / 9, 2, 0, true }, { "Catch", 16 / 9, 7, 1, true }, { "Catch", 16 / 9, 2, 4, false }, { "Catch", 16 / 9, 2, -4, false }, { "Hop", 0.46, 7, 1, true }, { "Hop", 0.46, 2, 4, false },
+			{ "Catch", 16 / 9, 2, 0, true }, { "Catch", 16 / 9, 7, 1, true }, { "Catch", 16 / 9, 2, 4, false }, { "Catch", 16 / 9, 2, -4, false }, { "Hop", 0.46, 7, 1, true }, { "Hop", 0.46, 2, 4, true }, { "Hop", 0.46, 2, -4, false },
 		} do
 			t.check(Play.InTheWay(case[1], case[2], side, case[3], case[4] * side) == case[5], `{case[1]} {case[2]}: quem está em {case[3]}, {case[4]}`)
 		end

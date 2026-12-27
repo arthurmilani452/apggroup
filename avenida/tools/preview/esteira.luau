@@ -147,7 +147,7 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 			end
 		end
 	end
-	local row: any = { things = {}, kind = ask.kind, t = t, lane = Play.LaneAt(presses, t), zone = { Play.Zone(game) }, hits = {}, good = game.Good, last = game.Last }
+	local row: any = { things = {}, kind = ask.kind, t = t, lane = if ask.kind == "Catch" then Play.LaneAt(presses, t) else 0, zone = { Play.Zone(game) }, hits = {}, good = game.Good, last = game.Last }
 	for _, press in presses do
 		if press.T <= t then
 			row.press = press

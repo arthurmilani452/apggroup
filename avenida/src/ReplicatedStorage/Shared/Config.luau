@@ -2185,13 +2185,13 @@ Config.FX.TreadmillPlay = {
 	Cross = { Bars = 5, Width = 0.52, Step = 0.94, High = 0.05, Color = { 246, 246, 250 }, Now = { 96, 240, 140 }, Fade = 0.25 },
 	Strip = { Width = 1.36, X0 = -3.9, X1 = 4.6, Color = { 120, 220, 255 }, Off = 0.93, On = 0.74 }, -- as três faixas do PEGA!
 	-- o placar da esteira: a única coisa escrita em volta de quem corre. Quando vem um mini-jogo ele sobe num poste (Post: o x e o z do pé, na beirada do
-	-- palco, do lado de lá da câmera, e a grossura), vira de frente para quem olha e, no fim, desce. Numa tela mais quadrada que Wide ele encolhe e chega
-	-- para o meio na mesma conta. Mostra a palavra com o 3, 2, 1 do lado, depois
-	-- quantos já foram (3/6) e, no fim, PERFEITO!. O lugar dele é o Board da câmera de cada jogo, embaixo. W x H = a placa, Rim = o cano da moldura, Room = a largura para as letras, Rise = o tempo de subir,
-	-- Edge = até onde da tela ela vai (o celular em pé). As lâmpadas (Bulbs em cima e dos lados) correm em volta, Pace por segundo, e piscam Flash s:
-	-- verde acertou, vermelho errou
+	-- palco, do lado de lá da câmera, e a grossura; PostUp = o pé dele com o celular em pé, mais para trás: a placa toma a tela de lado a lado, e o braço
+	-- entra deitado, pela beirada), vira de frente para quem olha e, no fim, desce. Numa tela mais quadrada que Wide ele encolhe e chega para o meio na
+	-- mesma conta. Mostra a palavra com o 3, 2, 1 do lado, depois quantos já foram (3/6) e, no fim, PERFEITO!. O lugar dele é o Board da câmera de cada
+	-- jogo, embaixo. W x H = a placa, Rim = o cano da moldura, Room = a largura para as letras, Rise = o tempo de subir, Edge = até onde da tela ela vai (o
+	-- celular em pé). As lâmpadas (Bulbs em cima e dos lados) correm em volta, Pace por segundo, e piscam Flash s: verde acertou, vermelho errou
 	Board = {
-		Post = { -1.2, -9.05, 0.46 }, Wide = 1.78,
+		Post = { -1.2, -9.05, 0.46 }, PostUp = { 3.2, -8.1 }, Wide = 1.78,
 		W = 8.3, H = 2.5, Thick = 0.4, Rim = 0.42, Room = 7.3, Rise = 0.35, Edge = 0.92, Bulbs = { 7, 2 }, Bulb = 0.36, Pace = 4, Flash = 0.4,
 		Color = { 36, 24, 74 }, Frame = { 255, 150, 40 }, On = { 255, 246, 200 }, Off = { 196, 96, 24 }, Good = { 104, 236, 128 }, Bad = { 255, 72, 72 },
 	},
@@ -2213,15 +2213,15 @@ Config.FX.TreadmillPlay = {
 	-- (Crowd). No celular deitado a barra e o dinheiro cobrem o quarto de baixo da tela: a lente abre (até Wide) e a câmera desce o que faltar para a
 	-- faixa e os pés (ou o ponto Foot: x, y acima da lona, z) ficarem em cima deles. Z = o centro da tela para o lado; Fixed = sempre do mesmo lado (o
 	-- caminhão da PILHA! fica na esquerda dele). Tall = o alto da cabeça dele. Board = o meio do placar (x, altura, z do lado de lá da câmera) e o
-	-- tamanho: deitado, na beirada do palco, do lado direito da tela; em pé, no alto, na frente da cara do guardião (o corpo dele vai até x 2,6)
+	-- tamanho: deitado, na beirada do palco, do lado direito da tela; em pé, no alto, na frente da cara do guardião (o corpo dele vai até x 2,6); Post = o pé do poste, quando não é o de todos
 	Tall = 5.4,
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
-		Hop = { Yaw = 40, Pitch = -48, Fov = 56, X = 1, Y = 4, Board = { 0.4, 5.2, -9.4, 0.86 } },
+		Hop = { Yaw = 40, Pitch = -48, Fov = 56, X = 1, Y = 4, Board = { 0.4, 5.2, -9.4, 0.86 }, Up = { Yaw = 30, Pitch = -50, X = 0.4, Y = 3, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
 		Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { 0.2, 6.1, -5.6, 0.8 }, Up = { Board = { 3.4, 10, 0, 1 } } },
 		Laser = { Yaw = 20, Pitch = -32, Fov = 56, Far = 14.5, X = 0.4, Y = 3.6, Foot = { 2.5, 0, 2.2 }, Board = { -0.2, 6.3, -7.7, 0.8 }, Up = { Far = 17, X = 0, Y = 3.6, Board = { 5, 9.9, 1.9, 1 } } },
-		Safe = { Yaw = 0, Pitch = -26, Fov = 56, Far = 14.5, X = 0.8, Y = 4.6, Foot = { 1, 0, 0 }, Board = { -0.4, 8.4, -7.8, 0.86 }, Up = { Far = 16.5, Y = 5.4, Board = { 3.4, 11.1, 0, 1 } } },
-		Slap = { Yaw = 0, Pitch = -50, Fov = 56, Far = 17.5, X = -2.2, Y = 0.6, Foot = { 3, -0.8, 6.2 }, Board = { -0.6, 7.2, -6.8, 0.76 }, Up = { Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 } } },
+		Safe = { Yaw = 0, Pitch = -31, Fov = 56, Far = 14.5, X = 0.8, Y = 4.6, Foot = { 1, 0, 0 }, Board = { -0.4, 8.4, -7.8, 0.86 }, Up = { Far = 16.5, Y = 5.4, Board = { 3.4, 11.1, 0, 1 } } },
+		Slap = { Yaw = 0, Pitch = -50, Fov = 56, Far = 17.5, X = -2.2, Y = 0.6, Foot = { 3, -0.8, 6.2 }, Board = { -0.6, 7.2, -6.8, 0.76 }, Up = { Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
 		Stack = { Yaw = 90, Fixed = true, Pitch = -9, Fov = 56, Far = 15.5, X = -1.6, Y = 4.4, Z = 6.6, Foot = { -2.5, -0.8, 7.6 }, Up = { X = -2.5, Far = 18.5, Y = 5.4 } },
 	},
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
@@ -2278,8 +2278,8 @@ Config.FX.TreadmillSets = {
 	-- de cor); Half = a distância dos pilares ao meio da lona; Thick = a grossura do miolo, do clarão e da bola de luz na lente; Zap = quanto ele fica de
 	-- raio-x
 	Laser = {
-		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.24, Brass = { 236, 176, 58 }, Thick = { 0.2, 0.62, 0.42 }, Core = { 255, 246, 240 }, Red = { 255, 36, 56 }, Blue = { 30, 150, 255 },
-		Good = { 104, 236, 128 }, Glow = 0.38, Zap = 0.65,
+		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.24, Brass = { 236, 176, 58 }, Thick = { 0.2, 0.62, 0.42 }, Core = { 255, 246, 240 }, Red = { 255, 22, 46 }, Blue = { 24, 140, 255 },
+		Good = { 104, 236, 128 }, Glow = 0.26, Zap = 0.65,
 	},
 	-- COFRE!: X e Y (acima da lona) = o meio da porta, na frente da cara do guardião; Size = o tamanho (os outros números são do desenho, em tamanho 1);
 	-- Deep = de quão fundo ele vem; Ring = onde ficam as travas e quanto recolhem; Bolts = o ângulo de cada uma; Lamp = a luz delas (raio, frente,
@@ -2296,19 +2296,20 @@ Config.FX.TreadmillSets = {
 		Dark = { 70, 78, 102 }, Green = { 70, 214, 104 }, Now = { 186, 255, 150 }, Gold = { 255, 206, 70 }, Red = { 255, 66, 72 },
 	},
 	-- CHINELADA!: Holes = os três bueiros da esquerda dele, da frente para trás (os outros três são o espelho); R = o raio da tampa. Warn = quanto antes ela
-	-- treme; Out, Down = sair e descer; Lid = quanto a tampa abre; High = a altura do busto do guarda e do caramelo, da beirada para cima. Fly = o voo da
+	-- treme; Out, Down = sair e descer; Lid = quanto a tampa abre; High = a altura do busto do guarda e do caramelo, da beirada para cima; Chin = quantos graus a cabeça olha
+	-- para cima, para quem corre e para a câmera (a aba do quepe tapava o olho). Fly = o voo da
 	-- chinela; Stun, Bite = quanto fica tonto (e o cachorro, com a chinela na boca); Bounce = a que se perdeu quica
 	Slap = {
 		Many = 6, Holes = { { -4.6, 6.8 }, { -1.2, 7.1 }, { 1.8, 5.9 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
-		High = { 3, 2.7 },
-		Fly = 0.18, Hand = 3.9, Arc = 1.3, Slipper = 1.7, Stun = 0.34, Bite = 0.75, Stars = 0.42, Bounce = 0.5,
+		High = { 3, 2.7 }, Chin = 30,
+		Fly = 0.18, Hand = 3.9, Arc = 1.3, Slipper = 1.3, Stun = 0.34, Bite = 0.75, Stars = 0.42, Bounce = 0.5,
 	},
 	-- PILHA!: At = o meio da carroceria; Bed = o pé da primeira sacola; High, Thick, Wide = o tamanho dela; Rope = o comprimento da corda; Clear = a folga da
 	-- sacola pendurada até o topo da pilha; Fall = a queda; Deep = de quão fundo tudo vem; Show = a sacola nova aparece antes de sair; Gone = o que caiu some;
-	-- Sign = o placar pendurado no guindaste (com o celular deitado e em pé), contado do meio da carroceria e da ponta dele
+	-- Sign = o placar pregado no guindaste, na frente dele (deitado, no mastro; com o celular em pé, na lança), contado do meio da carroceria e da ponta dele
 	Stack = {
 		At = { -2.5, 6.6 }, Bed = 1.55, High = 0.95, Thick = 1.7, Wide = 3.2, Rope = 5.4, Clear = 1.5, Fall = 0.26, Deep = 15, From = 0.1, Show = 0.4, Shine = 0.45, Gone = 1,
-		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 8.6, -2.6, 0.5 }, { 0, 1.8, 0.5 } },
+		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 9.4, -3.2, 1.05 }, { 0, 1.8, 0.95 } },
 	},
 	-- o que cada acontecimento faz (os nomes são os do Sets.Cues): Clip = o corpo dele; Sound = o som, o volume e o tom (só quem joga ouve: toque curto e
 	-- baixo, em resposta a ele; nada fica tocando); Rise = quanto o tom sobe a cada acerto seguido; Puff = "Spark" ou "Dust" e quanto dela; Flash = o placar
