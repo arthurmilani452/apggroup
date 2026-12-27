@@ -17,6 +17,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
+local Config = require(Shared:WaitForChild("Config"))
+local Crew = require(Shared:WaitForChild("Crew"))
 local HitShow = require(Shared:WaitForChild("HitShow"))
 local WeaponMoves = require(Shared:WaitForChild("WeaponMoves"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
@@ -114,9 +116,18 @@ end
 
 local flying: { [Model]: boolean } = {}
 
--- as peças do chapéu: o acessório do tipo chapéu, ou o que o uniforme soldou no alto da cabeça
+-- as peças do chapéu: o acessório do tipo chapéu, ou o que o uniforme soldou no alto da cabeça; o boneco feito no Blender diz quais são na ficha (Hat)
 local function hatOf(victim: Model, head: BasePart): { BasePart }
 	local out = {}
+	local person, wear = Crew.Find(Config, victim:GetAttribute("Body")), victim:FindFirstChild("Wear")
+	if person and wear then
+		for _, d in wear:GetChildren() do
+			if d:IsA("BasePart") and d.Transparency < 0.9 and person.Hat and table.find(person.Hat, d.Name) then
+				table.insert(out, d)
+			end
+		end
+		return out
+	end
 	for _, d in victim:GetDescendants() do
 		if d:IsA("BasePart") and d ~= head and d.Transparency < 0.9 then
 			local holder = d.Parent

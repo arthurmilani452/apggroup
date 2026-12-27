@@ -50,6 +50,7 @@ local Juice = require(script.Parent:WaitForChild("Juice"))
 
 local FX = {}
 FX.GuardSwing = nil :: ((Model) -> string?)? -- o golpe de cada segurança da casa (o HomeKeeper põe aqui)
+FX.GuardSound = nil :: ((any) -> any)? -- o som da arma de cada policial e segurança: { Sound, Volume, Speed } (o GuardLife põe aqui)
 FX.Weapon = nil :: ((string, any, any) -> boolean)? -- quem desenha as armas (WeaponFX.On); true = ele cuida deste aviso
 
 local player = Players.LocalPlayer
@@ -880,6 +881,9 @@ end
 -- O segurança viu um ladrão: a cara de bravo em cima da cabeça dele (o Mood usa este módulo: o require fica para a hora)
 handlers.Shout = function(_, part)
 	if part then
+		if part.Parent and part.Parent:IsA("Model") then
+			BodyAnim.Play(part.Parent, "Shout") -- (só quem tem o jeito dele de gritar: o pasteleiro)
+		end
 		require(script.Parent:WaitForChild("Mood")).Pop("Bravo", part, nil, true)
 	end
 end
@@ -2019,7 +2023,10 @@ function FX.Play(name: string, at: any, extra: any)
 	local stopping = type(extra) == "table" and (extra.stop == true or extra.on == false)
 	local template = false
 	if not stopping then
-		if name ~= "Siren" then -- a sirene é um laço do alarme (handlers.Siren), não um toque por pedido
+		local own = if name == "Hit_Guard" and type(extra) == "table" and FX.GuardSound then FX.GuardSound(extra.by) else nil
+		if own then
+			FX.Sound(own.Sound, pos, own.Volume, own.Speed)
+		elseif name ~= "Siren" then -- a sirene é um laço do alarme (handlers.Siren), não um toque por pedido
 			FX.Sound(if type(extra) == "table" and type(extra.sound) == "string" then extra.sound else name, pos) -- sound: o mesmo efeito com a voz de outro
 		end
 		if not (type(extra) == "table" and extra.By and extra.By ~= player.UserId) then -- By: só a tela de quem bateu treme (o carro-forte)

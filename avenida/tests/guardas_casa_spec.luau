@@ -83,7 +83,7 @@ return function(t)
 				return makeRig(desc)
 			end },
 			ReplicatedStorage = {
-				Shared = { Config = "Config", Strings = "Strings" },
+				Shared = { Config = "Config", Crew = "Crew", Strings = "Strings" },
 				FindFirstChild = function(_, name)
 					return if name == "Models3D" then models else nil
 				end,
@@ -95,8 +95,12 @@ return function(t)
 				game = { GetService = function(_, name)
 					return services[name] or error("serviço " .. name)
 				end },
+				script = { Parent = { CraftedBody = "CraftedBody" } },
 				require = function(name)
-					return if name == "Config" then Config elseif name == "Strings" then Strings else error("require " .. tostring(name))
+					if name == "CraftedBody" then
+						return {} -- (os da casa não têm ficha no Shared/Crew: nunca é chamado)
+					end
+					return if name == "Config" then Config elseif name == "Strings" then Strings elseif name == "Crew" then t.require("ReplicatedStorage/Shared/Crew") else error("require " .. tostring(name))
 				end,
 				Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Color3 = Color3, Enum = Enum, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2,
 				task = { spawn = function(f)

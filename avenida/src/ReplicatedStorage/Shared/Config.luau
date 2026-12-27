@@ -730,7 +730,17 @@ Config.GuardAI = {
 	PatrolRadius = 8, -- passeio em volta do posto (studs)
 	PatrolPause = { 1.5, 4 }, -- espera entre um passeio e outro (s)
 	AttackerMemory = 10, -- depois de apanhar, persegue o agressor por 10 s
-	ExtraDownDelay = 2, -- reforço nocauteado some depois do efeito tonto (s)
+	ExtraDownDelay = 2, -- reforço nocauteado fica tonto por este tempo (s) e vai embora
+	PatrolSpeed = 6.5, -- passeando em volta do posto ele anda (studs/s; o Patrol do tipo ganha); correr é só atrás de alguém
+	ReturnSpeed = 11, -- desistiu e volta para o posto: um trote
+	-- Back, o nocaute que se vê até o fim, no mesmo DownTime: fica sentado Sit dele, levanta (Up s) e volta a pé, ainda tonto e sem bater em ninguém, a Speed
+	-- studs/s (até Fast, para chegar Spare s antes). Far = mais longe que isto do posto, foi parar onde não devia: volta de uma vez
+	Back = { Sit = 0.45, Up = 0.9, Speed = 7, Fast = 16, Spare = 1, Far = 90 },
+	-- Extra, o reforço da câmera: nasce a Step studs da porta dos fundos, leva Arrive s empurrando a porta e tropeçando, e na hora de ir embora volta por ela
+	-- (em até Leave s; Near = já está nela)
+	Extra = { Step = 3, Arrive = 0.9, Leave = 14, Near = 2.4 },
+	Gloat = 1.6, -- (s) derrubou alguém: comemora parado, do jeito dele (os da casa têm o deles no Config.Guards)
+	Tired = { After = 2.5, For = 1.6 }, -- correu mais de After s e perdeu a pessoa: bufa For s, com as mãos no joelho, antes de voltar
 	StuckTime = 1.5, -- sem sair do lugar por este tempo (s): tenta o caminho com PathfindingService
 	PathCooldown = 2, -- mínimo entre dois cálculos de caminho do mesmo segurança (s)
 	AgentRadius = 2, -- tamanho do segurança para o PathfindingService (studs)
@@ -747,6 +757,7 @@ Config.Police = {
 	PerZone = { [2] = 1, [3] = 2, [4] = 2, [5] = 2, [6] = 2 },
 	Max = 9,
 	Speed = { [2] = 21, [3] = 27, [4] = 33, [5] = 39, [6] = 45 },
+	Patrol = 12, -- o passo da ronda, no máximo (studs/s; até ela, metade da Speed): ele anda; correr é só atrás de alguém
 	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 4 chinelos, no Deserto com 3 tacos, na
 	-- Neon com 3 pés de cabra e no Centro Financeiro com 3 tacos de alumínio); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria:
 	-- 5 na Praia, 4 no Deserto e na Neon, 3 no Bairro Nobre e no Centro Financeiro). A fuga com estes números está no tests/policefuga_spec
@@ -916,6 +927,16 @@ Config.Escape = {
 }
 
 Config.GuardLook = {
+	Crafted = true, -- os bonecos feitos no Blender (Config.PoliceLook, StaffLook e EliteLook); false = o R15 do Roblox com uniforme
+	ModelWait = 20, -- (s) quanto esperar, no começo do servidor, por um modelo deles que tem ID e ainda não chegou
+	-- Life, eles na tela (StarterPlayerScripts/GuardLife), em segundos: Smooth alisa a velocidade medida; Legs = de tantos a tantos studs/s o susto, o golpe e a
+	-- pancada soltam as pernas de quem corre; Yell = a boca aberta no susto; Again = o susto não se repete antes disto; Wince = o olho fechado da pancada;
+	-- Late = passou isto e a queda não tocou (quem chegou depois): já sentado; Slip = o tombo sem tempo dito, e Up = quanto antes do fim dele levanta;
+	-- Jump = mais que tantos studs num quadro não é andar; Work = quanto faz de contas por quadro; First = os clipes feitos primeiro
+	Life = {
+		Smooth = 0.12, Legs = { 2, 7 }, Yell = 0.7, Again = 4, Wince = 0.35, Late = 0.35, Slip = 2.5, Up = 0.7, Jump = 12, Work = 0.002,
+		First = { "Idle", "Walk", "Run", "Alert", "SwingA", "Hit", "Fall", "Up", "SwingB", "Tired", "Gloat", "Ready", "Fly", "Down", "Brace", "Pant", "Panic", "Shout", "Arrive" },
+	},
 	BuildTimeout = 5, -- (s) se o Roblox não montar o R15 nesse tempo (ou der erro), usa o corpo de blocos antigo
 	SlowRetryAfter = 60, -- (s) depois de uma demora, os próximos saem de blocos por este tempo; depois tenta o R15 de novo
 	-- tons de pele: cada segurança pega um pela ordem em que nasce (sempre a mesma, sem sorteio)
@@ -4660,7 +4681,7 @@ Config.Cofrao = {
 	Event = "banco_cofrao", -- no Analytics: quantas pilhas cada um levou
 }
 -- três tacadas de alumínio e ele reinicia em Down segundos (o segurança de carne e osso fica 20): dois juntos, é melhor não ficar parado
-Config.Guards.RoboCofrao = { Health = 120, Damage = 20, Cooldown = 1.6, Speed = 22.5, Down = 12 }
+Config.Guards.RoboCofrao = { Health = 120, Damage = 20, Cooldown = 1.6, Speed = 22.5, Down = 12, Patrol = 22.5 } -- (Patrol: a ronda do golpe não muda)
 -- o corpo (GuardBody, Outfit Robot): o caixa eletrônico que ganhou pernas, com a máscara de aba e o chinelo
 Config.GuardLook.Kinds.RoboCofrao = {
 	Outfit = "Robot", Shirt = { 46, 104, 226 }, Pants = { 26, 40, 82 }, Gloves = { 255, 206, 34 }, Hat = { 26, 40, 82 },

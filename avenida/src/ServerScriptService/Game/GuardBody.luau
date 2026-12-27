@@ -1,5 +1,8 @@
 --[[
 	GuardBody: o corpo de cada segurança (Task 23, GDD 7.3). Quem cuida da IA é o Guards.
+	- Primeiro, o boneco feito no Blender (CraftedBody), para quem tem ficha no Config.PoliceLook, StaffLook ou EliteLook (Shared/Crew diz quem é quem): o corpo do
+	  povo da rua com o que é só da pessoa, e um Humanoid R15 que anda com ele. O atributo Body (o Id da pessoa) diz à tela (GuardLife) que é ela quem anima:
+	  aqui não toca nada. Sem os modelos (ID 0, ou os que não chegaram em Config.GuardLook.ModelWait s), vale tudo o que está escrito abaixo.
 	- Personagem R15 de verdade do Roblox: Players:CreateHumanoidModelFromDescription, com as cores do corpo do
 	  HumanoidDescription por tipo (Config.GuardLook) e um tom de pele pelo número do segurança. Depois, peça por
 	  peça: mãos na cor da pele (ou da luva) e antebraço/canela em manga curta/bermuda, quadril da cor da calça, sapato.
@@ -29,7 +32,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Crew = require(ReplicatedStorage.Shared.Crew)
 local Strings = require(ReplicatedStorage.Shared.Strings)
+local CraftedBody = require(script.Parent.CraftedBody)
 
 local GuardBody = {}
 
@@ -898,12 +903,71 @@ function GuardBody.BuildBlocks(name: string, kind: string, index: number): Model
 end
 
 ---------------------------------------------------------------------
+-- O boneco feito no Blender
+---------------------------------------------------------------------
+
+local made: { [string]: number } = {} -- quantos já saíram de cada tipo: quem tem mais de um corpo vai revezando
+local deadline: number? = nil -- até quando esperar um modelo que tem ID e ainda não chegou
+
+local function crafted(name: string, kind: string): Model?
+	if not Config.GuardLook.Crafted then
+		return nil
+	end
+	local n = (made[kind] or 0) + 1
+	local lookName, k = Crew.For(Config, kind, n)
+	if not (lookName and k) then
+		return nil
+	end
+	local look = (Config :: any)[lookName]
+	local person = look.People[k]
+	local untilAt = deadline or os.clock() + Config.GuardLook.ModelWait
+	deadline = untilAt
+	local gear = CraftedBody.Find(person.Model, untilAt)
+	local kit = if gear then CraftedBody.Find(look.Body, untilAt) else nil
+	local model, root, hip = nil, nil, nil
+	if kit and gear then
+		model, root, hip = CraftedBody.Assemble(look, person, kit, gear)
+	end
+	if not (model and root and hip) then
+		return nil
+	end
+	made[kind] = n
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide = d == root
+			d.CanTouch = d == root
+			d.CanQuery = d.Parent == model -- o tiro acerta o corpo; a roupa não conta
+			d.Massless = d ~= root
+		end
+	end
+	root.Transparency = 1
+	root.CastShadow = false
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RigType = Enum.HumanoidRigType.R15
+	humanoid.AutomaticScalingEnabled = false
+	humanoid.HipHeight = hip
+	Instance.new("Animator").Parent = humanoid -- para as animações do dono do jogo (Config.Animations), se um dia houver
+	humanoid.Parent = model
+	model.Name = name
+	model.PrimaryPart = root
+	model:SetAttribute("Body", person.Id)
+	model:SetAttribute("Outfit", k)
+	return model
+end
+
+---------------------------------------------------------------------
 -- Montar e pôr no chão
 ---------------------------------------------------------------------
 
--- Models3D.<Kind> (com HumanoidRootPart), senão o R15 do Roblox, senão os blocos.
--- `index` é o número do segurança (1, 2, 3...): escolhe o tom de pele.
-function GuardBody.Build(name: string, kind: string, index: number): Model
+-- O boneco do Blender, senão Models3D.<Kind> (com HumanoidRootPart), senão o R15 do Roblox, senão os blocos.
+-- `index` é o número do segurança (1, 2, 3...): escolhe o tom de pele. crew = o Kind da ficha, quando não é o mesmo (o reforço da câmera).
+function GuardBody.Build(name: string, kind: string, index: number, crew: string?): Model
+	local ok, body = pcall(crafted, name, crew or kind)
+	if ok and body then
+		return body
+	elseif not ok then
+		warn("[GuardBody] o boneco de " .. (crew or kind) .. " não montou (fica o de sempre):", body)
+	end
 	local models = ReplicatedStorage:FindFirstChild("Models3D")
 	local template = models and models:FindFirstChild(kind)
 	if template and template:IsA("Model") and template:FindFirstChild("HumanoidRootPart") then
@@ -943,6 +1007,9 @@ end
 
 -- carrega Idle/Walk/Run no Animator (o modelo já precisa estar no Workspace); nil sem Animator (blocos)
 function GuardBody.LoadAnim(model: Model): Anim?
+	if model:GetAttribute("Body") then
+		return nil -- quem anima é a tela de cada um (GuardLife)
+	end
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
 	if not animator then

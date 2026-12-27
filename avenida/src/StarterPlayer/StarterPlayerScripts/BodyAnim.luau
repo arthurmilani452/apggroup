@@ -7,11 +7,15 @@
 	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas);
 	            at (fica parado na pose desse segundo até alguém parar: a cena de abertura com "menos movimento");
 	            pose(now) (o giro de cada junta vem de fora, a cada quadro, no lugar do desenho do clipe; a junta que ele não der fica com quem
-	            toca por baixo, e nil = o desenho. É o andar de skate: SkateFX)
+	            toca por baixo, e nil = o desenho. É o andar de skate: SkateFX);
+	            walks (é o andar de alguém: não congela com "menos movimento");
+	            legs() (0 a 1: quanto o clipe manda no quadril e nas pernas; 0 = elas ficam com quem toca por baixo, que está correndo)
 	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo (os braços do RobberyFX)
 	  • BodyAnim.Pose(character, joints?, weight?)      o corpo inteiro vem de fora (a cena do roubo, o RobStage), quadro a quadro: o Transform de cada
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
 	  • BodyAnim.Live[clip]                             uma função que dá a pose do clipe ao vivo, no lugar do desenho dele (o BagLife, no malote)
+	  • BodyAnim.Swap(character, clip, opts)            uma função: quem tem jeito próprio (os policiais e os seguranças, GuardLife) toca o clipe dele no lugar do que foi
+	                                                    pedido; devolve o nome e as opções, ou nil. Um clipe com Down = true pode tocar em quem está nocauteado
 	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
 	  • BodyAnim.Taken(character)                       alguém está com o corpo ou com os braços dele (Pose ou Reserve)
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
@@ -27,7 +31,7 @@
 	     cada RunService.PreSimulation, que vem depois das animações do quadro. Só as juntas do clipe mudam: o resto continua andando.
 	     Um ID que não carrega (apagado, ou publicado fora do grupo dono do jogo) cai neste.
 	Vários clipes no mesmo boneco se somam por junta: o de maior Priority por cima, entrando e saindo suave (In e Out). O nocaute para
-	tudo, menos o próprio Dizzy e as quedas. O laço de quadros só existe enquanto algo toca, e some junto com o boneco.
+	tudo, menos o próprio Dizzy e as quedas (quem já levantou e volta a pé, com o atributo Back, vale como de pé). O laço de quadros só existe enquanto algo toca, e some junto com o boneco.
 	"Menos movimento": os laços (tonto, malote, skate) viram uma pose parada.
 ]]
 
@@ -46,6 +50,7 @@ local BodyAnim = {}
 -- desce, os joelhos). Devolvendo nil, ou no boneco antigo (R6), vale o desenho do clipe
 type Pose = (Model) -> ({ [string]: CFrame }?, { [string]: number }?, { [string]: CFrame }?)
 BodyAnim.Live = {} :: { [string]: Pose }
+BodyAnim.Swap = nil :: ((Model, string, any) -> (string?, any))?
 
 export type Options = {
 	speed: number?,
@@ -55,10 +60,13 @@ export type Options = {
 	lean: (() -> number)?,
 	at: number?,
 	pose: ((now: number) -> { [string]: CFrame }?)?,
+	walks: boolean?,
+	legs: (() -> number)?,
 }
 type Joint = { inst: any, rest: CFrame?, base: CFrame?, wrote: CFrame? } -- rest = o giro do C0 no R6; base = a animação de baixo
 type Layer = {
 	name: string,
+	asked: string, -- o nome pedido (antes do Swap)
 	clip: any,
 	start: number,
 	opts: Options,
@@ -85,6 +93,7 @@ local ROOT_TALL = 2 -- altura da HumanoidRootPart do boneco padrão (studs): os 
 local R6_PIVOT = CFrame.new(0, -1, 0) -- no R6 a junta da raiz fica no meio do tronco; os clipes giram o corpo pelo quadril
 local ON_KNOCK = { Dizzy = true, Slip = true, SkateFall = true } -- o que pode tocar em quem está nocauteado
 local KNOCK_FADE = 0.12
+local LEGS = { Root = true, RightHip = true, RightKnee = true, RightAnkle = true, LeftHip = true, LeftKnee = true, LeftAnkle = true }
 
 local localPlayer = Players.LocalPlayer
 local bodies: { [Model]: Body } = {}
@@ -106,6 +115,15 @@ local function idOf(name: string, character: Model?): string?
 	end
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	return if humanoid and humanoid.RigType == Enum.HumanoidRigType.R6 then nil else id
+end
+
+-- no chão, nocauteado (quem já levantou e volta a pé está de pé)
+local function fallen(character: Model): boolean
+	return character:GetAttribute("Knocked") == true and character:GetAttribute("Back") ~= true
+end
+
+local function onKnock(name: string, clip: any): boolean
+	return ON_KNOCK[name] == true or clip.Down == true
 end
 
 function BodyAnim.HasId(name: string, character: Model?): boolean
@@ -236,16 +254,16 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 	if not character:IsDescendantOf(game) or not body.root.Parent or (humanoid and humanoid.Health <= 0) then
 		return false
 	end
-	local knocked = character:GetAttribute("Knocked") == true
+	local knocked = fallen(character)
 	table.clear(wanted)
 	local seen = eye == nil or (body.root.Position - eye).Magnitude <= far
 	local still = lessMotion()
 	for i = #body.layers, 1, -1 do
 		local layer = body.layers[i]
 		if not layer.stopAt then
-			if knocked and not ON_KNOCK[layer.name] then
+			if knocked and not onKnock(layer.name, layer.clip) then
 				layer.stopAt, layer.stopTime = now, KNOCK_FADE
-			elseif layer.name == "Dizzy" and not knocked and now - layer.start > 0.5 then
+			elseif layer.asked == "Dizzy" and not knocked and now - layer.start > 0.5 then
 				layer.stopAt = now -- levantou antes do tempo
 			end
 		end
@@ -258,7 +276,7 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 		for _, layer in body.layers do
 			local opts = layer.opts
 			local t, weight = BodyClips.Cursor(layer.clip, opts.at or now - layer.start, opts.seconds, opts.speed, opts.looped)
-			if still and layer.clip.Looped then
+			if still and layer.clip.Looped and not opts.walks then
 				t = 0
 			end
 			if layer.stopAt then
@@ -273,6 +291,7 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 				pose = layer.pose6 :: any
 			end
 			local given = if opts.pose and not body.r6 then opts.pose(now) else nil
+			local legs = if opts.legs then opts.legs() else 1
 			for name, v in (given or pose) :: { [string]: any } do
 				local joint = body.joints[name]
 				if joint and not body.reserved[name] then
@@ -282,7 +301,8 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 						cf = rest:Inverse() * cf * rest
 					end
 					local under = wanted[name] or baseOf(joint)
-					wanted[name] = if weight >= 1 then cf else under:Lerp(cf, weight)
+					local w = if LEGS[name] then weight * legs else weight
+					wanted[name] = if w >= 1 then cf else under:Lerp(cf, w)
 				end
 			end
 		end
@@ -386,9 +406,9 @@ local function playId(character: Model, name: string, id: string, clip: any, opt
 		track:Stop(clip.Out)
 		track:Destroy()
 	end
-	if not ON_KNOCK[name] then
+	if not onKnock(name, clip) then
 		watch = character:GetAttributeChangedSignal("Knocked"):Connect(function()
-			if character:GetAttribute("Knocked") == true then
+			if fallen(character) then
 				stop()
 			end
 		end)
@@ -448,12 +468,19 @@ function BodyAnim.Busy(character: Model): boolean
 	return false
 end
 
-function BodyAnim.Play(character: Model, name: string, opts: Options?): (() -> ())?
+function BodyAnim.Play(character: Model, asked: string, given: Options?): (() -> ())?
+	local name, opts = asked, given
+	if BodyAnim.Swap and typeof(character) == "Instance" then
+		local own, more = BodyAnim.Swap(character :: any, asked, given)
+		if own then
+			name, opts = own, more
+		end
+	end
 	local clip = BodyClips.Get(name)
 	if not clip or typeof(character) ~= "Instance" or not character:IsA("Model") or not character:IsDescendantOf(game) then
 		return nil
 	end
-	if character:GetAttribute("Knocked") == true and not ON_KNOCK[name] then
+	if fallen(character) and not onKnock(name, clip) then
 		return nil
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -488,6 +515,7 @@ function BodyAnim.Play(character: Model, name: string, opts: Options?): (() -> (
 	serial += 1
 	local layer: Layer = {
 		name = name,
+		asked = asked,
 		clip = clip,
 		start = now - (options.from or 0),
 		opts = options,

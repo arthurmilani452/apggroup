@@ -4,8 +4,8 @@
 	- Os ladrões rivais (Config.RivalLook, no mesmo formato) são montados do mesmo jeito, depois do povo, em ReplicatedStorage.RivalBodies (a tela é o Rivals).
 	  Quem tem Eyes na ficha traz os olhos no modelo dele: os do corpo de todo mundo nem são montados.
 	- Um corpo por pessoa de Config.PedestrianLook.People (Config.Pedestrians.Outfits corpos). Com os modelos do Blender em ServerStorage.Models3D (as peças do Body, que
-	  todos dividem, e o Model da pessoa), own() veste e pinta o boneco: 15 peças com os nomes e as juntas (Motor6D) do R15, então tudo o que mexe um R15 mexe
-	  nele também, mais as peças soldadas: a cara (Olho, Pupila, BocaRiso, Susto...) e, na pasta Wear, o que é só da pessoa (o rótulo começa pelo membro).
+	  todos dividem, e o Model da pessoa), quem veste e pinta o boneco é o CraftedBody: um R15 de 15 peças com a cara (Olho, Pupila, BocaRiso, Susto...) e, na pasta
+	  Wear, o que é só da pessoa.
 	- Sem os modelos (ID 0, ou os que não chegaram em Config.PedestrianLook.ModelWait s), reserve() usa um R15 de verdade do Roblox, pelo mesmo caminho do
 	  GuardBody (Players:CreateHumanoidModelFromDescription com o prazo Config.GuardLook.BuildTimeout), pintado com as cores da pessoa e com as peças do Extras
 	  na mesma pasta Wear. O que não montar fica de fora (e sem nenhum, a pasta não aparece e a tela não mostra pedestre).
@@ -22,36 +22,18 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local PedRig = require(ReplicatedStorage.Shared.PedRig)
+local CraftedBody = require(script.Parent.CraftedBody)
 
 local PedestrianBodies = {}
 
 local LOOK = Config.PedestrianLook
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- o cilindro do Roblox tem o eixo em X: assim fica em pé
-local SHADOW = 1 -- a peça solta menor que isto não faz sombra
 
 local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
-end
-
-local function weld(limb: BasePart, p: BasePart, offset: CFrame)
-	local w = Instance.new("Weld")
-	w.Name = "LookWeld"
-	w.Part0 = limb
-	w.Part1 = p
-	w.C0 = offset
-	w.Parent = p
-	p.CastShadow = math.max(p.Size.X, p.Size.Y, p.Size.Z) >= SHADOW
-end
-
-local function wearOf(model: Model): Folder
-	local folder = Instance.new("Folder")
-	folder.Name = "Wear"
-	folder.Parent = model
-	return folder
 end
 
 -- o fim dos dois caminhos: sem colisão, só a raiz ancorada e invisível, e o Animator que toca as animações na tela
@@ -79,105 +61,10 @@ local function finish(model: Model, root: BasePart, look: any, k: number, hip: n
 	return model
 end
 
----------------------------------------------------------------------
--- o boneco do Blender
----------------------------------------------------------------------
-
--- a origem do modelo (a peça Pivot, no chão, no meio do boneco) e as peças dele por rótulo
-local function stock(source: Instance): (CFrame?, { [string]: { BasePart } })
-	local pivot = source:FindFirstChild("Pivot", true)
-	local out: { [string]: { BasePart } } = {}
-	for _, d in source:GetDescendants() do
-		if d:IsA("BasePart") and d ~= pivot then
-			local label = string.match(d.Name, "^(.-)_%x%x%x%x%x%x") or d.Name
-			out[label] = out[label] or {}
-			table.insert(out[label], d)
-		end
-	end
-	return if pivot and pivot:IsA("BasePart") then pivot.CFrame else nil, out
-end
-
--- a cópia limpa de uma peça no lugar dela no corpo desta pessoa, em pé na origem (left = no espelho; turn = de meia-volta)
-local function fitted(part: BasePart, origin: CFrame, look: any, person: any, limb: string, left: boolean, turn: boolean): BasePart
-	local rel = origin:ToObjectSpace(part.CFrame)
-	local x, y, z = PedRig.Place(look, person, limb, { if left then -rel.X else rel.X, rel.Y, rel.Z })
-	local sx, sy, sz = PedRig.Scale(person, limb)
-	local s = Vector3.new(sx, sy, sz)
-	local p = part:Clone()
-	for _, child in p:GetChildren() do
-		if child:IsA("BasePart") or child:IsA("JointInstance") or child:IsA("Constraint") or child:IsA("LuaSourceContainer") then
-			child:Destroy()
-		end
-	end
-	p.Anchored = false
-	p.Size = Vector3.new(part.Size.X * (rel.RightVector * s).Magnitude, part.Size.Y * (rel.UpVector * s).Magnitude, part.Size.Z * (rel.LookVector * s).Magnitude)
-	p.CFrame = CFrame.new(x, y, z) * (if turn then CFrame.Angles(0, math.pi, 0) else CFrame.identity) * rel.Rotation
-	return p
-end
-
+-- o boneco do Blender (CraftedBody)
 local function own(look: any, k: number, person: any, kit: Instance, gear: Instance): Model?
-	local origin, parts = stock(kit)
-	local gearOrigin, gearParts = stock(gear)
-	if not (origin and gearOrigin) then
-		return nil
-	end
-	local model = Instance.new("Model")
-	local tall, wide = person.Scale[1], person.Scale[2]
-	local root = Instance.new("Part")
-	root.Name = "HumanoidRootPart"
-	root.Size = Vector3.new(2 * wide, 2 * tall, wide)
-	root.CFrame = CFrame.new(0, look.Rig.Root * tall, 0)
-	root.Parent = model
-	local limbs: { [string]: BasePart } = { HumanoidRootPart = root }
-	-- o corpo: a primeira peça de cada membro é o membro; as outras (a cara, a sola, o chinelo) vão soldadas nele
-	for _, piece in PedRig.Pieces(look, person) do
-		if (piece.piece == "Susto" and person.Scream) or (person.Eyes and (piece.piece == "Olho" or piece.piece == "Pupila")) then
-			continue -- grita com a boca do modelo dela; olha com os olhos dele
-		end
-		local source = parts[piece.piece] and parts[piece.piece][1]
-		if not source or not (piece.main or limbs[piece.limb]) then
-			model:Destroy()
-			return nil -- modelo antigo ou incompleto: a reserva
-		end
-		local p = fitted(source, origin, look, person, piece.limb, piece.left, piece.turn)
-		if piece.color then
-			p.Color = rgb(piece.color)
-		end
-		if piece.main then
-			p.Name = piece.limb
-			limbs[piece.limb] = p
-		else
-			p.Name = piece.piece
-			p.Transparency = if piece.piece == "Susto" then 1 else 0 -- só aparece no susto (Pedestrians.Face)
-			weld(limbs[piece.limb], p, limbs[piece.limb].CFrame:ToObjectSpace(p.CFrame))
-		end
-		p.Parent = model
-	end
-	for _, j in PedRig.Joints(look.Rig) do
-		local a, b = limbs[j.parent], limbs[j.child]
-		if not (a and b) then
-			model:Destroy()
-			return nil
-		end
-		local at = CFrame.new(PedRig.Place(look, person, j.child, j.at))
-		local joint = Instance.new("Motor6D")
-		joint.Name = j.name
-		joint.Part0, joint.Part1 = a, b
-		joint.C0, joint.C1 = a.CFrame:ToObjectSpace(at), b.CFrame:ToObjectSpace(at)
-		joint.Parent = b
-	end
-	-- o que é só dela
-	local wear = wearOf(model)
-	for label, list in gearParts do
-		local limb = PedRig.Limb(label)
-		for _, source in if limb then list else {} do
-			local p = fitted(source, gearOrigin, look, person, limb :: string, false, false)
-			p.Name = label
-			weld(limbs[limb :: string], p, limbs[limb :: string].CFrame:ToObjectSpace(p.CFrame))
-			p.Parent = wear
-		end
-	end
-	return finish(model, root, look, k, look.Rig.Root * tall - root.Size.Y / 2)
+	local model, root, hip = CraftedBody.Assemble(look, person, kit, gear)
+	return if model and root and hip then finish(model, root, look, k, hip) else nil
 end
 
 ---------------------------------------------------------------------
@@ -241,7 +128,7 @@ local function extra(model: Model, wear: Folder, person: any, row: { any })
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.CFrame = limb.CFrame * offset
-	weld(limb, p, offset)
+	CraftedBody.Weld(limb, p, offset)
 	p.Parent = wear
 end
 
@@ -282,7 +169,7 @@ local function reserve(look: any, k: number, person: any): Model?
 			p.Color = color
 		end
 	end
-	local wear = wearOf(model)
+	local wear = CraftedBody.Wear(model)
 	for _, row in person.Extras do
 		extra(model, wear, person, row)
 	end
@@ -299,26 +186,13 @@ end
 
 ---------------------------------------------------------------------
 
--- o modelo do Blender, que fica só no servidor (ModelNames.ServerOnly): o que tem ID ainda pode estar chegando (o Models carrega todos juntos), então
--- espera por ele até `deadline`
-local function modelOf(name: string, deadline: number): Instance?
-	while true do
-		local store = ServerStorage:FindFirstChild("Models3D")
-		local found = store and store:FindFirstChild(name)
-		if found or (Config.Models[name] or 0) == 0 or os.clock() >= deadline then
-			return found
-		end
-		task.wait(0.25)
-	end
-end
-
 -- o corpo da pessoa número k desta ficha; nil se não montar
 local function build(look: any, k: number, deadline: number): Model?
 	local person = look.People[k]
 	if not person then
 		return nil
 	end
-	local kit, gear = modelOf(look.Body, deadline), modelOf(person.Model, deadline)
+	local kit, gear = CraftedBody.Find(look.Body, deadline), CraftedBody.Find(person.Model, deadline)
 	return (if kit and gear then own(look, k, person, kit, gear) else nil) or reserve(look, k, person)
 end
 

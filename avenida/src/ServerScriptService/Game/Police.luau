@@ -12,7 +12,8 @@
 	  cassetete, Config.Police.Reach (Combat.DamagePlayer(alvo, Damage da zona, nil, "police")). Desiste pelo PoliceRules.GiveUp (sem chegar a
 	  Near do alvo por GiveUpAfter s) ou quando o alvo deixa de ser alvo (lugar seguro, outra zona, nocaute); volta à pista mais perto.
 	- Golpe do jogador (Combat.DamageGuard -> Police.OnHit): quem bateu vira o alvo, mesmo no meio de outra perseguição.
-	- Nocaute: tonto (Dizzy) por Config.Police.DownTime s e volta cheio no posto.
+	- Nocaute: fora da briga por Config.Police.DownTime s. Sentado e tonto (Dizzy), depois levanta ali mesmo e volta para o posto a pé (atributo Back); no fim do
+	  tempo volta a valer, de vida cheia, onde estiver.
 	- Alarme (Shops.AlarmOn) de uma loja de zona com polícia: os do PoliceRules.Reinforce correm até a porta da loja (AlarmShop);
 	  acabado o alarme, voltam para a pista. O HeldBy do caixa e dos itens diz quem segura (Person.Holding).
 	- Chased: a cada passo, Chase.Report("police", quem algum policial persegue); nunca inclui quem já saiu do jogo.
@@ -29,6 +30,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Crew = require(ReplicatedStorage.Shared.Crew)
 local GuardPose = require(ReplicatedStorage.Shared.GuardPose)
 local PoliceMoves = require(ReplicatedStorage.Shared.PoliceMoves)
 local PoliceRules = require(ReplicatedStorage.Shared.PoliceRules)
@@ -47,7 +49,7 @@ Police.Source = nil :: (() -> { any })?
 
 local P = Config.Police
 local AI = Config.GuardAI
-local PATROL_MULT = 0.5 -- a patrulha anda na metade da velocidade da zona; a perseguição, na da zona
+local PATROL_MULT = 0.5 -- a patrulha anda na metade da velocidade da zona, e no máximo a P.Patrol; a perseguição, na da zona
 
 type Lane = { A: Vector3, B: Vector3 }
 
@@ -62,6 +64,9 @@ type Officer = {
 	spawnCF: CFrame,
 	knocked: boolean,
 	downUntil: number,
+	sitUntil: number, -- (nocauteado) sentado e tonto até aqui
+	back: number?, -- (nocauteado) levantou: volta a pé a partir daqui
+	gloat: number?, -- derrubou alguém: comemora até aqui (o boneco feito no Blender; atributo Gloat)
 	slipUntil: number?, -- escorregou na casca de banana: caído até aqui
 	targetId: number?, -- UserId de quem persegue
 	attackerId: number?,
@@ -251,6 +256,10 @@ end
 -- Corpo
 ---------------------------------------------------------------------
 
+local function patrolSpeed(zone: number): number
+	return math.min(P.Patrol, PoliceRules.Speed(zone) * PATROL_MULT)
+end
+
 local function giveToServer(root: BasePart)
 	pcall(function()
 		root:SetNetworkOwner(nil) -- só vale com a peça solta (não ancorada)
@@ -275,7 +284,7 @@ local function spawnOfficer(zone: number, n: number)
 	humanoid.Health = math.huge
 	humanoid.BreakJointsOnDeath = false
 	humanoid.RequiresNeck = false
-	humanoid.WalkSpeed = PoliceRules.Speed(zone) * PATROL_MULT
+	humanoid.WalkSpeed = patrolSpeed(zone)
 	humanoid.NameDisplayDistance = 0
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -310,6 +319,9 @@ local function spawnOfficer(zone: number, n: number)
 		spawnCF = cf,
 		knocked = false,
 		downUntil = 0,
+		sitUntil = 0,
+		back = nil,
+		gloat = nil,
 		targetId = nil,
 		attackerId = nil,
 		attackerUntil = 0,
@@ -359,6 +371,9 @@ local function knockOfficer(o: Officer)
 	end
 	local now = os.clock()
 	o.knocked = true
+	o.back, o.gloat = nil, nil
+	o.model:SetAttribute("Gloat", nil)
+	o.sitUntil = now + Crew.Down(AI.Back, P.DownTime)
 	o.slipUntil = nil
 	PoliceActs.Stop(o)
 	o.attackerId = nil
@@ -404,16 +419,31 @@ local function getUp(o: Officer, now: number)
 	o.lastMoveAt = now
 end
 
-local function recoverOfficer(o: Officer)
+-- nocauteado, depois do tempo de ficar sentado: levanta ali mesmo e volta para o posto a pé (walkBack), tonto e fora da briga (Knocked continua ligado)
+local function rise(o: Officer, now: number)
+	o.back = now + AI.Back.Up
+	o.root.AssemblyLinearVelocity = Vector3.zero
+	getUp(o, now)
+	o.model:SetAttribute("Back", true)
+end
+
+-- acabou o tempo: vale de novo, com a vida cheia, onde estiver. lost = caiu do mundo ou foi parar longe: direto para o posto
+local function recoverOfficer(o: Officer, lost: boolean?)
 	o.model:SetAttribute("Health", PoliceRules.Health(o.zone))
-	o.model:PivotTo(o.spawnCF) -- ainda ancorado: volta para o posto
+	if lost or not o.back then
+		o.model:PivotTo(o.spawnCF)
+	else
+		o.wasBusy = true -- no meio do caminho: vai para a pista mais perto
+	end
 	o.root.AssemblyLinearVelocity = Vector3.zero
 	o.root.Anchored = false
 	giveToServer(o.root)
 	o.knocked = false
+	o.back = nil
 	o.rested = false
 	o.lastPos = o.root.Position
 	o.lastMoveAt = os.clock()
+	o.model:SetAttribute("Back", nil)
 	o.model:SetAttribute("Knocked", false)
 end
 
@@ -669,7 +699,7 @@ local function patrol(o: Officer, now: number)
 		o.goal = goal
 		o.goalSince = now
 	end
-	o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone) * PATROL_MULT
+	o.humanoid.WalkSpeed = patrolSpeed(o.zone)
 	moveToward(o, goal, now)
 	if flatDist(o.root.Position, goal) < 2.5 then
 		o.goal = nil
@@ -694,10 +724,24 @@ local function backToLane(o: Officer, now: number)
 	o.stuck = false
 end
 
+local function walkBack(o: Officer, now: number)
+	local dist = flatDist(o.root.Position, o.post)
+	if now < o.back :: number or dist < 3 then
+		stand(o)
+		return
+	end
+	o.humanoid.WalkSpeed = Crew.Pace(AI.Back, dist, o.downUntil - now)
+	moveToward(o, o.post, now)
+end
+
 local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 	if o.knocked then
 		if now >= o.downUntil then
 			recoverOfficer(o)
+		elseif o.back then
+			walkBack(o, now)
+		elseif now >= o.sitUntil then
+			rise(o, now)
 		end
 		return
 	end
@@ -711,6 +755,13 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 			return
 		end
 		getUp(o, now)
+	end
+	if o.gloat then
+		if now < o.gloat then
+			return
+		end
+		o.gloat = nil
+		o.model:SetAttribute("Gloat", nil)
 	end
 	if o.dive then
 		chasedNow[o.dive.player] = true -- no meio do bote: o PoliceActs cuida dele até cair
@@ -733,7 +784,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		end
 		if flatDist(o.root.Position, o.post) > 3 then
 			o.rested = false
-			o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone) * PATROL_MULT
+			o.humanoid.WalkSpeed = patrolSpeed(o.zone)
 			moveToward(o, o.post, now)
 		elseif not o.rested then
 			o.rested = true
@@ -832,7 +883,13 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 			o.nextAttack = now + P.Cooldown
 			local combat = Registry.Combat
 			if combat and combat.DamagePlayer(target, PoliceRules.Damage(o.zone), nil, "police") then
-				effect("Hit_Guard", targetRoot.Position)
+				effect("Hit_Guard", targetRoot.Position, { by = o.model, on = target.Character })
+				if o.model:GetAttribute("Body") and target.Character and target.Character:GetAttribute("Knocked") == true then
+					PoliceActs.Stop(o)
+					dropTarget(o)
+					o.gloat = now + AI.Gloat
+					o.model:SetAttribute("Gloat", true)
+				end
 			end
 		elseif alarm and pushDoor(o, alarm, targetRoot.Position, now) then
 			return
@@ -898,13 +955,13 @@ local function resetOfficer(o: Officer)
 	o.pushUntil = 0
 	o.wasBusy = false
 	o.lane = o.homeLane
-	recoverOfficer(o)
+	recoverOfficer(o, true)
 end
 
 local function animate(o: Officer)
 	local v = o.root.AssemblyLinearVelocity
 	local current = if o.anim then o.anim.pose else nil
-	local pose, rate = GuardPose.Pick(Config.Animations.Guard, Vector3.new(v.X, 0, v.Z).Magnitude, o.knocked, current)
+	local pose, rate = GuardPose.Pick(Config.Animations.Guard, Vector3.new(v.X, 0, v.Z).Magnitude, o.knocked and not o.back, current)
 	GuardBody.SetPose(o.anim, pose, rate)
 end
 

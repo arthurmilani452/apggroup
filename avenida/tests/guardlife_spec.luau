@@ -1,0 +1,338 @@
+--[[
+	A vida dos policiais e dos seguranças feitos no Blender, na tela: o GuardLife e o BodyAnim DE VERDADE (com o Shared/Crew e o BodyClips), num mundo de mentira
+	(tools/preview/telacao: as peças e o relógio). Os clipes também são de mentira: um dente por tipo, para saber quem está mandando em cada junta.
+	- parado, andando e correndo pela velocidade no chão; o susto e o golpe não param as pernas de quem corre;
+	- bravo, boca aberta e olho fechado na hora certa, e a cara volta ao normal;
+	- cai do jeito dele, fica sentado, levanta quando o servidor diz (Back) e volta a pé; quem chegou depois do tombo já o encontra sentado;
+	- escorregou: levanta antes de o servidor o soltar; longe da câmera, nada disso custa nada; com "menos movimento" ele continua andando.
+]]
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+
+local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
+local SHARED, SCREEN = "ReplicatedStorage/Shared/", "avenida/src/StarterPlayer/StarterPlayerScripts/"
+local KINDS = { "Idle", "Walk", "Run", "Alert", "SwingA", "SwingB", "Hit", "Fall", "Up", "Tired", "Gloat", "Ready", "Arrive" }
+local LOOPS = { Idle = true, Walk = true, Run = true, Tired = true }
+local OVER = { Alert = 3, SwingA = 3, SwingB = 3, Hit = 3, Gloat = 3, Ready = 3, Arrive = 3, Up = 4, Fall = 4 }
+local TIME = { Alert = 0.55, SwingA = 0.5, SwingB = 0.5, Hit = 0.35, Up = 0.9, Gloat = 1.6, Ready = 0.45, Arrive = 0.9, Fall = 1.6 }
+
+return function(t)
+	local kit = luau.load(t.readFile("avenida/tools/preview/telacao.luau"), { debugName = "telacao" })()
+	local Instance, signal, Node = kit.Instance, kit.signal, kit.Node
+	local Config, BodyClips = t.require(SHARED .. "Config"), t.require(SHARED .. "BodyClips")
+	local L = Config.GuardLook.Life
+
+	local function World(spec: any?): any
+		local w: any = { now = 500, later = {}, warns = {}, faces = {}, eyes = {}, sounds = {}, eye = Vector3.new(0, 10, 0), space = Instance.new("Folder") }
+		function Node:IsDescendantOf(other: any): boolean
+			local up = self.Parent
+			while up do
+				if up == other or up == w.space then
+					return true
+				end
+				up = up.Parent
+			end
+			return false
+		end
+		local function person(id: string): any
+			return { Id = id, Kind = "Novato", Scale = { 1, 1 }, Wink = { "HeadPisca" }, Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Scream = "HeadBoca", Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.2 }, Wear = {} }
+		end
+		local config: any = setmetatable({ PoliceLook = { People = { person("Um") } }, StaffLook = { People = { person("Dois") } }, EliteLook = { People = {} } }, { __index = Config })
+		w.person = config.PoliceLook.People[1]
+		-- cada tipo põe um número só dele no pescoço e no quadril: 1 grau = o primeiro da lista
+		local clips = table.clone(BodyClips.Clips)
+		local mine: any = setmetatable({ Clips = clips, Get = function(name) return clips[name] end }, { __index = BodyClips })
+		local function crew(prefix: string): any
+			local m: any = { Kinds = {} }
+			for _, kind in KINDS do
+				m.Kinds[kind] = true
+			end
+			m.Name = function(id, kind) return prefix .. id .. kind end
+			m.Rate = function(_, kind, speed) return if kind == "Walk" then speed / 4 elseif kind == "Run" then speed / 8 else 1 end
+			m.Register = function(into, look)
+				for _, who in look.People do
+					for n, kind in KINDS do
+						local pose = { Neck = { n, 0, 0 }, RightHip = { n, 0, 0 }, Waist = { 0, 0, 0 } }
+						local last = { Neck = pose.Neck, RightHip = pose.RightHip, Waist = { 40, 0, 0 } } -- a cintura mexe: dá para ver se o clipe corre
+						into[m.Name(who.Id, kind)] = {
+							Length = TIME[kind] or 1, Looped = LOOPS[kind], Priority = OVER[kind] or if kind == "Idle" then 0.5 else 1, In = 0.05, Out = 0.05,
+							HoldAt = if kind == "Fall" then 1.2 else nil, Keys = { { T = 0, Pose = pose }, { T = TIME[kind] or 1, Pose = last } },
+						}
+					end
+				end
+			end
+			return m
+		end
+		local me = Instance.new("Player")
+		w.me = me
+		me.PlayerAdded = signal()
+		local frames, before = signal(), signal()
+		local proxy = setmetatable({
+			WaitForChild = function(_, name) return w.space:FindFirstChild(name) end, FindFirstChild = function(_, name) return w.space:FindFirstChild(name) end,
+		}, { __index = function(_, key) return if key == "CurrentCamera" then { CFrame = CFrame.new(w.eye) } else nil end, __eq = function() return false end })
+		for _, name in { "Guards", "Police" } do
+			local folder = Instance.new("Folder")
+			folder.Name, folder.ChildAdded, folder.Parent = name, signal(), w.space
+		end
+		local made: { [string]: any } = {
+			Config = config, BodyClips = mine, PoliceClips = crew("Pol"), StaffClips = crew("Seg"), EliteClips = crew("Eli"),
+			FX = { Sound = function(name) table.insert(w.sounds, name) end },
+			Pedestrians = {
+				Face = function(model, on) table.insert(w.faces, { model = model, on = on }) end,
+				Eyes = function(_, k) table.insert(w.eyes, k) end,
+			},
+		}
+		w.FX = made.FX
+		local env: any
+		env = setmetatable({
+			script = { Parent = { WaitForChild = function(_, k) return k end } },
+			game = { GetService = function(_, service)
+				return ({
+					Workspace = w.space, RunService = { PreRender = frames, PreSimulation = before }, ContentProvider = {},
+					Players = { LocalPlayer = me, GetPlayerFromCharacter = function() return nil end },
+					ReplicatedStorage = { WaitForChild = function() return { WaitForChild = function(_, name) return name end } end },
+				} :: any)[service] or error("a tela pediu o serviço " .. service)
+			end },
+			workspace = proxy, Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Enum = roblox.Enum,
+			os = { clock = function() return w.now end },
+			math = setmetatable({ random = function() return 0.5 end }, { __index = math }),
+			task = {
+				spawn = function(f) f() end, wait = function() end,
+				delay = function(seconds, fn) table.insert(w.later, { w.now + seconds, fn }) end,
+			},
+			typeof = function(v) return if type(v) == "table" and rawget(v, "kids") then "Instance" else type(v) end,
+			warn = function(...) table.insert(w.warns, table.concat({ ... } :: any, " ")) end,
+		}, { __index = getfenv() })
+		env.require = function(name: string): any
+			if made[name] == nil then
+				local path = SCREEN .. name .. ".luau"
+				made[name] = if name == "BodyAnim" or name == "GuardLife" then luau.load(luau.compile(t.readFile(path)), { debugName = name, environment = env })() else t.require(SHARED .. name)
+			end
+			return made[name]
+		end
+		-- o Workspace da tela é a própria pasta do mundo: a câmera vai junto
+		w.space.CurrentCamera = { CFrame = CFrame.new(w.eye) }
+		w.space.WaitForChild = nil
+		function Node:WaitForChild(name: string): any
+			return self:FindFirstChild(name)
+		end
+
+		-- um boneco: raiz, cabeça, as duas juntas que os clipes mexem e a cara
+		function w.new(folder: string, body: string?, x: number?): any
+			local m = Instance.new("Model")
+			local function part(name: string, parent: any): any
+				local p = Instance.new("Part")
+				p.Name, p.Parent = name, parent
+				return p
+			end
+			local root = part("HumanoidRootPart", m)
+			root.Size, root.CFrame = Vector3.new(2, 2, 1), CFrame.new(x or 0, 3, 0)
+			part("Head", m)
+			for _, joint in { "Neck", "RightHip", "Waist" } do
+				local j = Instance.new("Motor6D")
+				j.Name, j.Transform, j.Parent = joint, CFrame.identity, m
+			end
+			local wear = Instance.new("Folder")
+			wear.Name, wear.Parent = "Wear", m
+			for _, label in { "HeadPisca", "HeadSobra", "HeadBrava" } do
+				part(label, wear).Transparency = if label == "HeadSobra" then 0 else 1
+			end
+			m:SetAttribute("Body", body)
+			m:SetAttribute("Health", 100)
+			m.Parent = w.space:FindFirstChild(folder)
+			w.space:FindFirstChild(folder).ChildAdded:Fire(m)
+			return m
+		end
+		w.speed = {} :: { [any]: number }
+		function w.run(seconds: number)
+			local dt = 1 / 60
+			for _ = 1, math.round(seconds / dt) do
+				w.now += dt
+				w.space.CurrentCamera = { CFrame = CFrame.new(w.eye) }
+				for m, v in w.speed do
+					m.HumanoidRootPart.CFrame += Vector3.new(v * dt, 0, 0)
+				end
+				for i = #w.later, 1, -1 do
+					if w.now >= w.later[i][1] then
+						table.remove(w.later, i)[2]()
+					end
+				end
+				before:Fire()
+				frames:Fire(dt)
+			end
+		end
+		-- quem manda na junta: o tipo do clipe (o ângulo é o número dele)
+		function w.says(m: any, joint: string): string
+			local x = m:FindFirstChild(joint).Transform:ToOrientation()
+			return KINDS[math.round(math.deg(x))] or "nada"
+		end
+		w.Life = env.require("GuardLife")
+		w.Anim = env.require("BodyAnim")
+		w.Life.Start()
+		return w
+	end
+
+	---------------------------------------------------------------- parado, andando, correndo
+	local w = World()
+	local cop = w.new("Police", "Um")
+	w.run(0.3)
+	t.eq(w.says(cop, "Neck"), "Idle", "no posto, a mania dele")
+	t.check(cop.Wear.HeadSobra.Transparency == 0 and cop.Wear.HeadBrava.Transparency == 1, "de cara calma")
+	w.speed[cop] = 6.5
+	w.run(0.6)
+	t.eq(w.says(cop, "Neck"), "Walk")
+	t.eq(w.says(cop, "RightHip"), "Walk")
+	local walk = w.Life.Lives[cop].Walk
+	local at = walk.at
+	w.run(1)
+	t.check(math.abs(walk.at - at - 6.5 / 4) < 0.05, ("a passada anda com o chão (%.2f)"):format(walk.at - at))
+	w.speed[cop] = nil
+	w.run(0.6)
+	t.eq(w.says(cop, "Neck"), "Idle", "parou")
+
+	---------------------------------------------------------------- viu o ladrão
+	cop:SetAttribute("Chasing", true)
+	w.run(0.2)
+	t.eq(w.says(cop, "Neck"), "Alert", "o susto")
+	t.eq(w.says(cop, "RightHip"), "Alert", "parado, com o corpo inteiro")
+	t.check(cop.Wear.HeadBrava.Transparency == 0 and cop.Wear.HeadSobra.Transparency == 1, "a sobrancelha de bravo")
+	t.check(#w.faces == 1 and w.faces[1].on == true, "a boca aberta")
+	w.speed[cop] = 24
+	w.run(1)
+	t.eq(w.says(cop, "Neck"), "Run")
+	t.check(#w.faces == 2 and w.faces[2].on == false, "e fecha")
+	-- o golpe: os braços batem e as pernas continuam correndo; um de cada jeito, com o som da arma dele
+	t.eq(w.FX.GuardSound(cop), w.person.Swing)
+	t.eq(w.FX.GuardSound(nil), nil)
+	w.Anim.Play(cop, "Punch")
+	w.run(0.2)
+	t.eq(w.says(cop, "Neck"), "SwingA")
+	t.eq(w.says(cop, "RightHip"), "Run", "as pernas são de quem corre")
+	w.run(0.6)
+	w.Anim.Play(cop, "Punch")
+	w.run(0.2)
+	t.eq(w.says(cop, "Neck"), "SwingB", "o outro golpe")
+	w.run(1)
+	-- perdeu e achou de novo logo depois: não se assusta a cada vez
+	cop:SetAttribute("Chasing", false)
+	w.run(0.1)
+	cop:SetAttribute("Chasing", true)
+	w.run(0.2)
+	t.eq(w.says(cop, "Neck"), "Run")
+	-- levou uma
+	cop:SetAttribute("Health", 60)
+	w.run(0.15)
+	t.eq(w.says(cop, "Neck"), "Hit")
+	t.eq(cop.Wear.HeadPisca.Transparency, 0, "fecha o olho")
+	w.run(0.6)
+	t.eq(cop.Wear.HeadPisca.Transparency, 1)
+
+	---------------------------------------------------------------- nocaute: cai, senta, levanta e volta a pé
+	w.speed[cop] = nil
+	cop:SetAttribute("Chasing", false)
+	cop:SetAttribute("Health", 0)
+	cop:SetAttribute("Knocked", true)
+	w.Anim.Play(cop, "Dizzy", { seconds = 20 }) -- (o efeito Dizzy do servidor)
+	w.run(0.3)
+	t.eq(w.says(cop, "Neck"), "Fall")
+	t.eq(cop.Wear.HeadBrava.Transparency, 1, "ninguém fica bravo tonto")
+	w.run(6)
+	t.eq(w.says(cop, "Neck"), "Fall", "sentado")
+	w.Anim.Play(cop, "Punch")
+	w.run(0.2)
+	t.eq(w.says(cop, "Neck"), "Fall", "no chão ninguém bate")
+	cop:SetAttribute("Back", true)
+	w.run(0.3)
+	t.eq(w.says(cop, "Neck"), "Up", "levanta")
+	w.speed[cop] = 7
+	w.run(1.2)
+	t.eq(w.says(cop, "Neck"), "Walk", "e volta a pé, ainda nocauteado para o servidor")
+	cop:SetAttribute("Back", nil)
+	cop:SetAttribute("Knocked", false)
+	cop:SetAttribute("Health", 100)
+	w.run(0.3)
+	t.eq(w.says(cop, "Neck"), "Walk")
+
+	---------------------------------------------------------------- escorregou na banana: levanta antes de o servidor o soltar
+	w.speed[cop] = nil
+	w.run(0.5)
+	w.Anim.Play(cop, "Slip", { seconds = 2 })
+	w.run(0.8)
+	t.eq(w.says(cop, "Neck"), "Fall")
+	w.run(2 - 0.8 - L.Up + 0.25)
+	t.eq(w.says(cop, "Neck"), "Up")
+	w.run(1.5)
+	t.eq(w.says(cop, "Neck"), "Idle")
+
+	---------------------------------------------------------------- comemora, bufa, e o bote sai do jeito dele
+	cop:SetAttribute("Gloat", true)
+	w.run(0.3)
+	t.eq(w.says(cop, "Neck"), "Gloat")
+	cop:SetAttribute("Gloat", nil)
+	w.run(2)
+	cop:SetAttribute("Tired", true)
+	w.run(0.3)
+	t.eq(w.says(cop, "Neck"), "Tired")
+	cop:SetAttribute("Tired", nil)
+	local stop = w.Anim.Play(cop, "DiveReady", { seconds = 0.45 })
+	w.run(0.2)
+	t.eq(w.says(cop, "Neck"), "Ready")
+	t.check(stop ~= nil, "e quem pediu pode parar")
+	w.run(1)
+	t.eq(w.says(cop, "Neck"), "Idle")
+	t.eq(#w.warns, 0, table.concat(w.warns, "\n"))
+
+	---------------------------------------------------------------- quem chegou depois do tombo
+	local late = w.new("Guards", "Dois", 10)
+	late:SetAttribute("Knocked", true)
+	w.run(1)
+	t.eq(w.says(late, "Neck"), "Fall", "já sentado, sem o aviso do servidor")
+	late:SetAttribute("Back", true)
+	w.run(0.3)
+	t.eq(w.says(late, "Neck"), "Up")
+
+	---------------------------------------------------------------- o reforço vai embora: nocauteado e de pé no mesmo instante, sem cair
+	local extra = w.new("Guards", "Dois", 14)
+	w.run(0.3)
+	extra:SetAttribute("Knocked", true)
+	extra:SetAttribute("Back", true)
+	w.speed[extra] = 9
+	w.run(0.5)
+	t.eq(w.says(extra, "Neck"), "Walk")
+
+	---------------------------------------------------------------- longe não custa nada; o corpo de sempre fica com o soco de sempre
+	w.eye = Vector3.new(0, 10, Config.BodyAnim.Far + 60)
+	w.run(0.5)
+	t.eq(w.Life.Lives[cop].Kind, nil)
+	t.eq(w.says(cop, "Neck"), "nada")
+	w.eye = Vector3.new(0, 10, 0)
+	w.run(0.5)
+	t.eq(w.says(cop, "Neck"), "Idle", "voltou para perto")
+	local plain = w.new("Police", nil, -8)
+	w.run(0.2)
+	t.eq(w.Life.Lives[plain], nil)
+	t.check(w.Anim.Play(plain, "Punch") ~= nil, "o de blocos bate como sempre")
+	cop.Parent = nil
+	w.run(0.1)
+	t.eq(w.Life.Lives[cop], nil, "sumiu: esquece")
+
+	---------------------------------------------------------------- "menos movimento": a mania para, o andar não
+	local calm = World()
+	calm.me:SetAttribute("LessMotion", true)
+	local guard = calm.new("Guards", "Dois")
+	calm.speed[guard] = 6.5
+	calm.run(0.6)
+	t.eq(calm.says(guard, "Neck"), "Walk")
+	local function waist(): number
+		return (guard:FindFirstChild("Waist").Transform:ToOrientation())
+	end
+	local one = waist()
+	calm.run(0.1)
+	t.check(math.abs(waist() - one) > 0.01, "o passo não congela")
+	calm.speed[guard] = nil
+	calm.run(1)
+	one = waist()
+	calm.run(0.1)
+	t.check(calm.says(guard, "Neck") == "Idle" and math.abs(waist() - one) < 1e-4, "a mania, sim")
+	t.eq(#calm.warns, 0, table.concat(calm.warns, "\n"))
+end

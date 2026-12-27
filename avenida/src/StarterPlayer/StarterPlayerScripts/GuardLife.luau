@@ -1,0 +1,347 @@
+--[[
+	GuardLife (ModuleScript em StarterPlayer > StarterPlayerScripts): a vida dos policiais e dos seguranças das lojas feitos no Blender (o GuardBody põe neles o
+	atributo Body, o Id da pessoa: Shared/Crew). O servidor decide tudo; aqui é só o corpo e a cara, na tela de cada um e só de quem está perto:
+	  • parado, andando ou correndo pela velocidade no chão, com a mania e o passo de cada um (o pé não patina)
+	  • Chasing    viu o ladrão: o pulo de susto, o grito e a sobrancelha de bravo; Health caiu: levou uma e fecha o olho
+	  • Knocked    cai do jeito dele e fica sentado, tonto; Back: levanta e volta a pé
+	  • Gloat, Tired, Arrive   comemora, bufa, sai pela porta dos fundos
+	  • o que o jogo pede pelo nome de todo mundo (o soco, o bote, o tombo na banana, o pânico) sai do jeito dele, pelo BodyAnim.Swap, e a arma com o som dela
+	Os clipes são dos módulos da turma (PoliceClips, StaffClips, EliteClips) e as contas de cada um são feitas aos poucos, depois que o jogo entrou.
+	  • GuardLife.Start()   liga      • GuardLife.Step(dt)   um quadro      • GuardLife.Lives   quem está vivo: { [Model] = ... } (as conferências leem)
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BodyClips = require(Shared:WaitForChild("BodyClips"))
+local ClipRig = require(Shared:WaitForChild("ClipRig"))
+local Config = require(Shared:WaitForChild("Config"))
+local Crew = require(Shared:WaitForChild("Crew"))
+local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
+local FX = require(script.Parent:WaitForChild("FX"))
+local Pedestrians = require(script.Parent:WaitForChild("Pedestrians"))
+
+local CLIPS: { [string]: any } = {
+	PoliceLook = require(Shared:WaitForChild("PoliceClips")),
+	StaffLook = require(Shared:WaitForChild("StaffClips")),
+	EliteLook = require(Shared:WaitForChild("EliteClips")),
+}
+
+local GuardLife = {}
+
+local L = Config.GuardLook.Life
+local BLINK = Config.PedestrianLook.Blink
+local player = Players.LocalPlayer
+
+type Life = {
+	Model: Model, Root: BasePart, Person: any, Look: any, Clips: any,
+	Kind: string?, Halt: (() -> ())?, Walk: { at: number, walks: boolean }?, -- o que o corpo faz agora, e a parte da passada
+	At: Vector3, Speed: number,
+	Down: boolean, Sat: boolean, Since: number, -- caído; já está sentado (a queda tocou); desde quando
+	Chasing: boolean, Gloat: boolean, Arrive: boolean, Health: number, Jumped: number, -- como estava no quadro anterior; quando levou o último susto
+	Turn: number, Loud: number, Shut: number, Blink: number, Grim: boolean?, Wide: boolean, Closed: boolean, -- o golpe da vez; até quando grita e fica de olho fechado
+}
+
+local lives: { [Model]: Life } = {}
+GuardLife.Lives = lives
+local started, warned = false, false
+
+---------------------------------------------------------------------
+-- O corpo
+---------------------------------------------------------------------
+
+local function nameOf(life: Life, kind: string): string?
+	local name = life.Clips.Name(life.Person.Id, kind)
+	return if BodyClips.Get(name) then name else nil
+end
+
+-- as pernas são de quem está correndo: o susto, o golpe e a pancada só mandam nelas com ele parado
+local function legsOf(life: Life): () -> number
+	return function()
+		return 1 - math.clamp((life.Speed - L.Legs[1]) / (L.Legs[2] - L.Legs[1]), 0, 1)
+	end
+end
+
+local function over(life: Life, kind: string, opts: any?)
+	local name = nameOf(life, kind)
+	if name then
+		BodyAnim.Play(life.Model, name, opts or { legs = legsOf(life) })
+	end
+end
+
+local function halt(life: Life)
+	if life.Halt then
+		life.Halt()
+	end
+	life.Kind, life.Halt, life.Walk = nil, nil, nil
+end
+
+-- parado, andando ou correndo
+local function carry(life: Life, dt: number)
+	local model = life.Model
+	local kind = Crew.Pick({ Speed = life.Speed, Chasing = life.Chasing, Tired = model:GetAttribute("Tired") == true, Now = life.Kind })
+	if kind ~= life.Kind then
+		local name = nameOf(life, kind)
+		halt(life)
+		if not name then
+			return -- as contas dele ainda não ficaram prontas
+		end
+		local walk = if kind == "Walk" or kind == "Run" then { at = 0, walks = true } else nil
+		local stop = BodyAnim.Play(model, name, walk or { from = math.random() * 2 })
+		if not stop then
+			return
+		end
+		life.Kind, life.Halt, life.Walk = kind, stop, walk
+	end
+	local walk = life.Walk
+	if walk then
+		walk.at += dt * life.Clips.Rate(life.Person, kind, life.Speed)
+	end
+end
+
+---------------------------------------------------------------------
+-- A cara
+---------------------------------------------------------------------
+
+local function show(life: Life, labels: { string }?, on: boolean)
+	local wear = life.Model:FindFirstChild("Wear")
+	for _, part in if wear and labels then wear:GetChildren() else {} do
+		if part:IsA("BasePart") and table.find(labels :: { string }, part.Name) then
+			part.Transparency = if on then 0 else 1
+		end
+	end
+end
+
+local function face(life: Life, now: number)
+	local grim = life.Chasing and not life.Down
+	if grim ~= life.Grim then
+		life.Grim = grim
+		show(life, life.Person.Calm, not grim)
+		show(life, life.Person.Angry, grim)
+	end
+	local closed = now < life.Shut
+	if closed ~= life.Closed then
+		life.Closed = closed
+		show(life, life.Person.Wink, closed)
+	end
+	local wide = now < life.Loud
+	if wide ~= life.Wide then
+		life.Wide = wide
+		Pedestrians.Face(life.Model, wide, life.Look)
+	end
+	if now >= life.Blink then
+		if life.Blink > 0 and not wide and not closed then
+			Pedestrians.Eyes(life.Model, 0.12)
+			task.delay(BLINK.Time, function()
+				if life.Model.Parent and not life.Wide then
+					Pedestrians.Eyes(life.Model, 1)
+				end
+			end)
+		end
+		life.Blink = now + BLINK.Every[1] + (BLINK.Every[2] - BLINK.Every[1]) * math.random()
+	end
+end
+
+---------------------------------------------------------------------
+-- O que aconteceu com ele
+---------------------------------------------------------------------
+
+local function on(model: Model, name: string): boolean
+	return model:GetAttribute(name) == true
+end
+
+local function news(life: Life, now: number)
+	local model = life.Model
+	local knocked = on(model, "Knocked")
+	local down = knocked and not on(model, "Back")
+	local health = tonumber(model:GetAttribute("Health")) or 0
+	if down ~= life.Down then
+		life.Down, life.Since = down, now
+		if down then
+			halt(life)
+			life.Loud = now + L.Yell
+		else
+			life.Sat = false
+			over(life, "Up", {})
+		end
+	elseif health < life.Health and not knocked then
+		over(life, "Hit")
+		life.Shut = now + L.Wince
+	end
+	life.Health = health
+	local chasing = on(model, "Chasing")
+	if chasing and not life.Chasing and not knocked and now - life.Jumped > L.Again then
+		life.Jumped, life.Loud = now, now + L.Yell
+		over(life, "Alert")
+	end
+	life.Chasing = chasing
+	local gloat, arrive = on(model, "Gloat"), on(model, "Arrive")
+	if gloat and not life.Gloat then
+		life.Loud = now + L.Yell
+		over(life, "Gloat")
+	end
+	if arrive and not life.Arrive then
+		over(life, "Arrive", {})
+	end
+	life.Gloat, life.Arrive = gloat, arrive
+end
+
+local function step(life: Life, now: number, dt: number, eye: Vector3, far: number)
+	local at = life.Root.Position
+	local moved = Vector3.new(at.X - life.At.X, 0, at.Z - life.At.Z).Magnitude
+	life.At = at
+	if moved < L.Jump then -- (mais que isto num quadro só: foi posto noutro lugar)
+		life.Speed += (moved / math.max(dt, 1e-3) - life.Speed) * math.min(1, dt / L.Smooth)
+	end
+	if (at - eye).Magnitude > far then
+		halt(life)
+		life.Chasing, life.Health = on(life.Model, "Chasing"), tonumber(life.Model:GetAttribute("Health")) or 0
+		return
+	end
+	news(life, now)
+	if not life.Down then
+		carry(life, dt)
+	elseif not life.Sat and now - life.Since > L.Late then -- quem chegou depois do tombo já o encontra sentado
+		life.Sat = true
+		BodyAnim.Play(life.Model, "Dizzy", { seconds = 60, from = ClipRig.FallTime + 0.2 })
+	end
+	face(life, now)
+end
+
+---------------------------------------------------------------------
+-- Quem existe
+---------------------------------------------------------------------
+
+local function add(model: Instance)
+	if not model:IsA("Model") or lives[model] then
+		return
+	end
+	local person, lookName = Crew.Find(Config, model:GetAttribute("Body"))
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if not (person and lookName and root and root:IsA("BasePart")) then
+		return
+	end
+	lives[model] = {
+		Model = model, Root = root, Person = person, Look = (Config :: any)[lookName], Clips = CLIPS[lookName],
+		Kind = nil, Halt = nil, Walk = nil, At = root.Position, Speed = 0, Down = false, Sat = false, Since = 0,
+		Chasing = on(model, "Chasing"), Gloat = on(model, "Gloat"), Arrive = false, Health = tonumber(model:GetAttribute("Health")) or 0, Jumped = -100,
+		Turn = 0, Loud = 0, Shut = 0, Blink = 0, Grim = nil, Wide = false, Closed = false,
+	}
+end
+
+function GuardLife.Step(dt: number)
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local now, eye = os.clock(), camera.CFrame.Position
+	local far = if player:GetAttribute("LowGfx") == true then Config.BodyAnim.FarLow else Config.BodyAnim.Far
+	for model, life in lives do
+		if not model:IsDescendantOf(Workspace) or not life.Root.Parent then
+			halt(life)
+			lives[model] = nil
+			continue
+		end
+		local ok, err = pcall(step, life, now, dt, eye, far)
+		if not ok and not warned then
+			warned = true
+			warn("[GuardLife]", err)
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- O que o jogo pede pelo nome de todo mundo
+---------------------------------------------------------------------
+
+local function swap(model: Model, asked: string, given: any): (string?, any)
+	local life = lives[model]
+	local kind = if life then Crew.Own(life.Clips.Kinds, asked, life.Turn + 1) else nil
+	local name = if life and kind then nameOf(life, kind) else nil
+	if not (life and kind and name) then
+		return nil, nil
+	end
+	local opts = table.clone(given or {})
+	if asked == "Punch" then
+		life.Turn += 1
+		life.Loud = os.clock() + L.Yell / 2
+		opts.legs = legsOf(life)
+	elseif asked == "Dizzy" then
+		life.Sat = true
+	elseif asked == "Slip" and nameOf(life, "Up") then -- o servidor o solta no fim do tempo: antes disso ele já se levantou
+		local whole = tonumber(opts.seconds) or L.Slip
+		opts.seconds = math.max(ClipRig.FallTime, whole - L.Up)
+		task.delay(opts.seconds, function()
+			if lives[model] == life and not life.Down then
+				over(life, "Up", {})
+			end
+		end)
+	end
+	return name, opts
+end
+
+local function sound(by: any): any
+	local life = if typeof(by) == "Instance" then lives[by] else nil
+	return if life then life.Person.Swing else nil
+end
+
+function GuardLife.Start()
+	if started then
+		return
+	end
+	started = true
+	BodyAnim.Swap = swap
+	FX.GuardSound = sound
+	for _, where in { "Guards", "Police" } do
+		task.spawn(function()
+			local folder = Workspace:WaitForChild(where, 60)
+			if not folder then
+				return
+			end
+			folder.ChildAdded:Connect(function(child)
+				task.wait() -- os atributos e as peças chegam com o boneco
+				add(child)
+			end)
+			for _, child in folder:GetChildren() do
+				add(child)
+			end
+		end)
+	end
+	RunService.PreRender:Connect(GuardLife.Step)
+	-- as contas de cada clipe: um pouquinho por quadro, para a entrada do jogo não engasgar; primeiro os de todo dia
+	local since = os.clock()
+	local function pause()
+		if os.clock() - since > L.Work then
+			task.wait()
+			since = os.clock()
+		end
+	end
+	for name, clips in CLIPS do
+		local look = (Config :: any)[name]
+		if look then
+			clips.Register(BodyClips.Clips, look, pause)
+			for _, person in look.People do
+				local fall = BodyClips.Get(clips.Name(person.Id, "Fall")) :: any
+				if fall then
+					fall.Down = true -- pode tocar em quem está nocauteado (BodyAnim)
+				end
+			end
+		end
+	end
+	for _, kind in L.First do
+		for name, clips in CLIPS do
+			local look = (Config :: any)[name]
+			for _, person in if look then look.People else {} do
+				local clip = BodyClips.Get(clips.Name(person.Id, kind))
+				if clip then
+					ClipRig.Warm(clip, pause)
+				end
+			end
+		end
+	end
+end
+
+return GuardLife

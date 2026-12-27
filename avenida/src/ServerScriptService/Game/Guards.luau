@@ -4,11 +4,15 @@
 	- Um laço só (a cada Config.GuardAI.Tick) cuida de todos: patrulha em volta do posto; com alarme ou depois
 	  de apanhar, persegue sem passar de LeashRadius do posto. Caminho (PathfindingService) só quando o
 	  caminho direto está bloqueado, em outra thread e com intervalo mínimo.
-	- Vida zero: nocaute (tonto, parado, ancorado) por DownTime e volta cheio no posto. Reforço (Extra) só some.
-	- Câmeras (Eletronicos): com alarme, jogador no cone por SeeTime traz um reforço pela BackDoor.
+	- Vida zero: nocaute por DownTime. Fica sentado e tonto, levanta e volta ao posto a pé (atributo Back), ainda fora da briga; no fim do tempo, volta cheio.
+	- Câmeras (Eletronicos): com alarme, jogador no cone por SeeTime traz um reforço (Extra) pela BackDoor: ele empurra a porta e tropeça (atributo Arrive) e, na
+	  hora de ir embora (caiu, ou o alarme acabou), sai por ela.
+	- Só os bonecos feitos no Blender (atributo Body): quem derrubou alguém comemora (atributo Gloat) e quem correu e perdeu a pessoa bufa um instante, com as
+	  mãos no joelho (atributo Tired), antes de voltar.
+	- Passeando ele anda (PatrolSpeed), voltando para o posto trota (ReturnSpeed) e correr é só atrás de alguém (a Speed do tipo).
 	- Lasers (Joalheria): ligam/desligam a cada Period; pisar num ligado tira fôlego e liga o alarme (menos quem está abrindo a vitrine do Lendário).
-	- Corpo (Task 23): o GuardBody monta um R15 de verdade do Roblox com uniforme; o mesmo laço da IA escolhe a
-	  animação (Idle/Walk/Run, pelo GuardPose) pela velocidade no chão. Tonto não toca nada (as estrelas mostram).
+	- Corpo: o GuardBody monta o boneco feito no Blender, que cada tela anima (GuardLife); sem ele, um R15 do Roblox com uniforme, e aí o mesmo laço da IA
+	  escolhe a animação (Idle/Walk/Run, pelo GuardPose) pela velocidade no chão. Tonto não toca nada (as estrelas mostram).
 	- Porta da frente (Task 19): perseguindo, ou voltando para o posto, com a porta fechada da loja entre ele (ao alcance
 	  dela) e aonde vai, empurra (ShopDoors.PushFor abre) e fica parado pelo tempo devolvido. Sem o ShopDoors no
 	  Registry, nada muda.
@@ -24,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Crew = require(ReplicatedStorage.Shared.Crew)
 local GuardPose = require(ReplicatedStorage.Shared.GuardPose)
 local GuardBody = require(script.Parent.GuardBody)
 local Chase = require(script.Parent.Chase)
@@ -42,6 +47,13 @@ type Guard = {
 	spawnCF: CFrame,
 	knocked: boolean,
 	downUntil: number,
+	sitUntil: number, -- (nocauteado) sentado e tonto até aqui
+	back: number?, -- (nocauteado) levantou: volta a pé a partir daqui
+	leaving: boolean?, -- o reforço indo embora: vai até a porta dos fundos e some por ela
+	arrive: number?, -- o reforço chegando: empurrando a porta até aqui
+	crafted: boolean, -- o boneco feito no Blender: tem jeito de comemorar e de cansar
+	ranSince: number?, -- desde quando corre atrás de alguém
+	tired: number?, -- perdeu a pessoa: bufando até aqui
 	slipUntil: number?, -- escorregou na casca de banana: caído até aqui
 	attacker: Player?,
 	attackerUntil: number,
@@ -168,20 +180,29 @@ local function spawnCFrame(x: number, floorY: number, z: number, lookAt: Vector3
 	return CFrame.new(pos)
 end
 
+local AI = Config.GuardAI
+
+-- a que velocidade anda agora (o Humanoid só recebe quando muda)
+local function pace(guard: Guard, speed: number)
+	if guard.humanoid.WalkSpeed ~= speed then
+		guard.humanoid.WalkSpeed = speed
+	end
+end
+
 local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame, extra: boolean): Guard?
 	local def = Config.Guards[kind]
 	if not def then
 		return nil
 	end
 	guardCount += 1
-	local model = GuardBody.Build(name, kind, guardCount)
+	local model = GuardBody.Build(name, kind, guardCount, if extra then "Extra" else nil)
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = model.PrimaryPart :: BasePart
 	humanoid.MaxHealth = math.huge -- Violência Leve: o Humanoid nunca morre; a vida é o atributo Health
 	humanoid.Health = math.huge
 	humanoid.BreakJointsOnDeath = false
 	humanoid.RequiresNeck = false
-	humanoid.WalkSpeed = def.Speed
+	humanoid.WalkSpeed = def.Patrol or AI.PatrolSpeed
 	humanoid.NameDisplayDistance = 0
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -217,6 +238,13 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 		spawnCF = cf,
 		knocked = false,
 		downUntil = 0,
+		sitUntil = 0,
+		back = nil,
+		leaving = nil,
+		arrive = nil,
+		crafted = model:GetAttribute("Body") ~= nil,
+		ranSince = nil,
+		tired = nil,
 		attacker = nil,
 		attackerUntil = 0,
 		nextAttack = 0,
@@ -260,7 +288,13 @@ local function knockGuard(guard: Guard)
 	guard.waypoints = nil
 	guard.gloat = nil
 	guard.model:SetAttribute("Gloat", nil)
-	guard.downUntil = now + (if guard.extra then Config.GuardAI.ExtraDownDelay else Config.Guards[guard.kind].Down or Config.GuardAI.DownTime)
+	guard.arrive, guard.ranSince, guard.tired = nil, nil, nil
+	guard.model:SetAttribute("Arrive", nil)
+	guard.model:SetAttribute("Tired", nil)
+	local total = if guard.extra then AI.ExtraDownDelay else Config.Guards[guard.kind].Down or AI.DownTime
+	guard.sitUntil = now + (if guard.extra then total else Crew.Down(AI.Back, total))
+	guard.downUntil = now + total
+	guard.leaving = guard.extra
 	guard.model:SetAttribute("Knocked", true)
 	guard.model:SetAttribute("Chasing", false)
 	GuardBody.SetPose(guard.anim, nil, 1) -- tonto não anda nem respira: as estrelas mostram
@@ -276,6 +310,7 @@ function Guards.Slip(model: Model, seconds: number): boolean
 	if not guard or guard.knocked or guard.slipUntil then
 		return false
 	end
+	guard.arrive = nil
 	guard.slipUntil = os.clock() + seconds
 	GuardBody.SetPose(guard.anim, nil, 1)
 	guard.humanoid:MoveTo(guard.root.Position)
@@ -284,16 +319,33 @@ function Guards.Slip(model: Model, seconds: number): boolean
 	return true
 end
 
+-- levanta de onde caiu: solta a raiz e, depois do tempo de se pôr de pé, sai andando (stepBack). Continua fora da briga: Knocked fica ligado
+local function rise(guard: Guard, now: number)
+	guard.back = now + AI.Back.Up
+	guard.root.AssemblyLinearVelocity = Vector3.zero
+	guard.root.Anchored = false
+	giveToServer(guard.root)
+	guard.waypoints = nil
+	guard.lastPos = guard.root.Position
+	guard.lastMoveAt = now
+	guard.model:SetAttribute("Back", true)
+end
+
 local function recoverGuard(guard: Guard)
 	local maxHealth = guard.model:GetAttribute("MaxHealth")
 	guard.model:SetAttribute("Health", if type(maxHealth) == "number" then maxHealth else Config.Guards[guard.kind].Health)
-	guard.model:PivotTo(guard.spawnCF) -- ainda ancorado: volta para o posto
+	local pos = guard.root.Position
+	if not guard.back or pos.Y < Config.Plots.FallY or flatDist(pos, guard.post) > AI.Back.Far then
+		guard.model:PivotTo(guard.spawnCF) -- não chegou a levantar, ou foi parar onde não devia: direto para o posto
+	end
 	guard.root.AssemblyLinearVelocity = Vector3.zero
 	guard.root.Anchored = false
 	giveToServer(guard.root)
 	guard.knocked = false
+	guard.back = nil
 	guard.lastPos = guard.root.Position
 	guard.lastMoveAt = os.clock()
+	guard.model:SetAttribute("Back", nil)
 	guard.model:SetAttribute("Knocked", false)
 end
 
@@ -496,17 +548,83 @@ local function shout(guard: Guard)
 	end
 end
 
+-- a porta dos fundos da loja do reforço: o ponto do lado de dentro, a `step` studs dela, e para onde ela olha
+local function backDoorSpot(shop: Shop?, step: number): (Vector3?, Vector3?)
+	local door = shop and shop.backDoor
+	if not (shop and door) then
+		return nil, nil
+	end
+	local inward = if shop.register then flat(shop.register.Position - door.Position) else Vector3.zero
+	local dir = if inward.Magnitude > 0.1 then inward.Unit else Vector3.new(0, 0, 1)
+	return Vector3.new(door.Position.X, door.Position.Y - door.Size.Y / 2, door.Position.Z) + dir * step, dir
+end
+
+-- de pé, tonto e fora da briga: volta a pé para o posto; o reforço, para a porta dos fundos, por onde some
+local function stepBack(guard: Guard, now: number)
+	local wakes = guard.back :: number
+	if now < wakes then
+		guard.humanoid:MoveTo(guard.root.Position)
+		return
+	end
+	local goal = guard.post
+	if guard.leaving then
+		local shop = shops[guard.shopId]
+		local spot = backDoorSpot(shop, AI.Extra.Step)
+		if not spot or flatDist(guard.root.Position, spot) <= AI.Extra.Near or now >= wakes + AI.Extra.Leave then
+			if shop and shop.backDoor then
+				effect("BackDoor", shop.backDoor, { out = true })
+			end
+			removeGuard(guard)
+			return
+		end
+		goal = spot
+	end
+	local dist = flatDist(guard.root.Position, goal)
+	pace(guard, Crew.Pace(AI.Back, dist, if guard.leaving then 0 else guard.downUntil - now))
+	if dist < 2 then
+		guard.humanoid:MoveTo(guard.root.Position)
+	elseif not pushDoor(guard, goal, now) then
+		moveToward(guard, goal, now)
+	end
+end
+
+-- sem ninguém para perseguir. Correu e perdeu a pessoa: bufa um instante antes de voltar (true = parado, bufando)
+local function puff(guard: Guard, now: number): boolean
+	local since = guard.ranSince
+	guard.ranSince = nil
+	if since and guard.crafted and now - since >= AI.Tired.After then
+		guard.tired = now + AI.Tired.For
+		guard.model:SetAttribute("Tired", true)
+	end
+	if guard.tired and now < guard.tired then
+		guard.humanoid:MoveTo(guard.root.Position)
+		return true
+	elseif guard.tired then
+		guard.tired = nil
+		guard.model:SetAttribute("Tired", nil)
+	end
+	return false
+end
+
 local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean })
 	local def = Config.Guards[guard.kind]
 	if guard.knocked then
-		if now >= guard.downUntil then
-			if guard.extra then
-				removeGuard(guard)
-			else
-				recoverGuard(guard)
-			end
+		if now >= guard.downUntil and not guard.leaving then
+			recoverGuard(guard)
+		elseif guard.back then
+			stepBack(guard, now)
+		elseif now >= guard.sitUntil then
+			rise(guard, now)
 		end
 		return
+	end
+	if guard.arrive then
+		if now < guard.arrive then
+			guard.humanoid:MoveTo(guard.root.Position)
+			return
+		end
+		guard.arrive = nil
+		guard.model:SetAttribute("Arrive", nil)
 	end
 	if guard.slipUntil then
 		if now < guard.slipUntil then
@@ -528,8 +646,12 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 		guard.model:SetAttribute("Gloat", nil)
 	end
 	local alarm = alarms[guard.shopId] == true
-	if guard.extra and not alarm then
-		removeGuard(guard) -- reforço some quando o alarme acaba
+	if guard.extra and not alarm then -- o alarme acabou: o reforço vai embora por onde veio
+		guard.knocked, guard.leaving = true, true
+		guard.downUntil = now
+		guard.model:SetAttribute("Knocked", true)
+		guard.model:SetAttribute("Chasing", false)
+		rise(guard, now - AI.Back.Up)
 		return
 	end
 	local root = guard.root
@@ -543,6 +665,10 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 	if away > Config.GuardAI.LeashRadius then
 		guard.attacker = nil
 		guard.model:SetAttribute("Chasing", false)
+		if puff(guard, now) then
+			return
+		end
+		pace(guard, AI.ReturnSpeed)
 		if not pushDoor(guard, guard.post, now) then
 			moveToward(guard, guard.post, now)
 		end
@@ -575,6 +701,12 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 
 	if target and targetRoot then
 		guard.patrolGoal = nil
+		guard.ranSince = guard.ranSince or now
+		if guard.tired then
+			guard.tired = nil
+			guard.model:SetAttribute("Tired", nil)
+		end
+		pace(guard, def.Speed)
 		if pushDoor(guard, targetRoot.Position, now) then
 			return
 		end
@@ -594,9 +726,10 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 				guard.nextAttack = now + def.Cooldown
 				local combat = Registry.Combat
 				if combat and combat.DamagePlayer(target, def.Damage, nil, def.By or "guard") then
-					effect("Hit_Guard", targetRoot.Position, if def.By then { by = guard.model, on = target.Character } else nil)
-					if def.Gloat and target.Character and target.Character:GetAttribute("Knocked") == true then -- derrubou: fica por cima, olhando
-						guard.gloat = now + def.Gloat
+					effect("Hit_Guard", targetRoot.Position, { by = guard.model, on = target.Character })
+					local gloat = def.Gloat or if guard.crafted then AI.Gloat else nil
+					if gloat and target.Character and target.Character:GetAttribute("Knocked") == true then -- derrubou: fica por cima, olhando
+						guard.gloat, guard.ranSince = now + gloat, nil
 						guard.model:SetAttribute("Gloat", true)
 						root.CFrame = CFrame.lookAt(root.Position, Vector3.new(targetRoot.Position.X, root.Position.Y, targetRoot.Position.Z))
 					end
@@ -608,8 +741,12 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 		return
 	end
 
+	if puff(guard, now) then
+		return
+	end
 	if def.Still then -- sem alvo: volta ao posto e fica lá, olhando para onde nasceu olhando
 		if away > 2.2 then
+			pace(guard, AI.ReturnSpeed)
 			moveToward(guard, guard.post, now)
 		elseif root.CFrame.LookVector:Dot(guard.spawnCF.LookVector) < 0.98 then
 			guard.humanoid:MoveTo(root.Position)
@@ -620,6 +757,7 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 
 	-- sem alvo: volta ao posto e passeia por perto
 	local goal = guard.patrolGoal
+	pace(guard, if away > AI.PatrolRadius + 1 then math.max(AI.ReturnSpeed, def.Patrol or 0) else def.Patrol or AI.PatrolSpeed)
 	if goal == nil then
 		if away > Config.GuardAI.PatrolRadius + 1 then
 			goal = guard.post
@@ -647,7 +785,7 @@ end
 local function animateGuard(guard: Guard)
 	local v = guard.root.AssemblyLinearVelocity
 	local current = if guard.anim then guard.anim.pose else nil
-	local pose, rate = GuardPose.Pick(Config.Animations.Guard, Vector3.new(v.X, 0, v.Z).Magnitude, guard.knocked, current)
+	local pose, rate = GuardPose.Pick(Config.Animations.Guard, Vector3.new(v.X, 0, v.Z).Magnitude, guard.knocked and not guard.back, current)
 	GuardBody.SetPose(guard.anim, pose, rate)
 end
 
@@ -662,26 +800,31 @@ local function spawnExtra(shop: Shop)
 	end
 	local count = 0
 	for _, g in guards do
-		if g.shopId == shop.id and g.extra then
+		if g.shopId == shop.id and g.extra and not g.leaving then
 			count += 1
 		end
 	end
 	if count + shop.pendingExtras >= Config.Cameras.MaxExtra then
 		return
 	end
+	local at = backDoorSpot(shop, AI.Extra.Step)
+	if not at then
+		return
+	end
 	shop.extras += 1
-	local inward = if register then flat(register.Position - door.Position) else Vector3.zero
-	local dir = if inward.Magnitude > 0.1 then inward.Unit else Vector3.new(0, 0, 1)
-	local at = door.Position + dir * 4
-	local cf = spawnCFrame(at.X, door.Position.Y - door.Size.Y / 2, at.Z, if register then register.Position else nil)
+	local cf = spawnCFrame(at.X, at.Y, at.Z, if register then register.Position else nil)
 	local name = shop.id .. "_Extra" .. shop.extras
 	-- o corpo R15 é pedido ao Roblox (pode ceder): monta fora do laço da IA, contando como pendente até nascer
 	shop.pendingExtras += 1
 	task.spawn(function()
-		local ok, err = pcall(spawnGuard, shop.id, name, "Eletronicos", cf, true)
+		local ok, guard = pcall(spawnGuard, shop.id, name, "Eletronicos", cf, true)
 		shop.pendingExtras -= 1
 		if not ok then
-			warn("[Guards] reforço " .. name .. " falhou:", err)
+			warn("[Guards] reforço " .. name .. " falhou:", guard)
+		elseif guard then
+			guard.arrive = os.clock() + AI.Extra.Arrive
+			guard.model:SetAttribute("Arrive", true)
+			effect("BackDoor", door)
 		end
 	end)
 end
