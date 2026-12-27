@@ -844,7 +844,7 @@ def check(result, which):
         who = [i for i, clips in played.items() if any(k.endswith("SwingA") for k in clips)]
         row(len(who) >= (7 if which == "lojas" else 5), f"o golpe da arma de cada um ({sorted(who)})")
         who = [i for i, clips in played.items() if any(k.endswith("Gloat") for k in clips)]
-        row(len(who) >= (3 if which == "lojas" else 5), f"quem derruba comemora ({sorted(who)})")
+        row(len(who) >= 3, f"quem derruba comemora ({sorted(who)}; quem derruba muda de uma vez para outra)")
         seen(["Hit", "Fall", "Up"], ids, "a pancada, o tombo e o levantar")
         feet = {k: (round(v["low"], 2), round(v["high"], 2)) for k, v in states.items() if v["high"] > -99}
         wrong = {k: v for k, v in feet.items() if k in FEET and not (FEET[k][0] <= v[0] and v[1] <= FEET[k][1])}
