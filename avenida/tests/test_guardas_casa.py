@@ -205,10 +205,14 @@ def test_every_piece_has_a_simple_version(look):
 # ------------------------------------------------------------------------------------------------------------------------------- as figurinhas
 
 
+# os números das figurinhas do tempo do braço de bloco: continuam no ar no Roblox, mas mostram outra pessoa e não podem voltar para o AssetIds
+VELHAS = {"104097620455765", "104958639063839", "108840188768489", "90843067507144", "87078647691339"}
+
+
 @pytest.mark.parametrize("level", range(1, 6))
 def test_portraits(level):
-    """seg_1 a seg_5 (art/icones_guardas.py), na ordem do nível: 512 x 512, fundo transparente, o busto inteiro no quadro, e o nome esperando a ID no
-    AssetIds."""
+    """seg_1 a seg_5 (art/icones_guardas.py), na ordem do nível: 512 x 512, fundo transparente e o busto inteiro no quadro. No AssetIds o nome ou não tem linha (a
+    figurinha espera o envio, e o painel fica sem retrato) ou tem o número da imagem nova: nunca vazio, nunca o da antiga."""
     from PIL import Image
 
     name = f"seg_{level}"
@@ -219,9 +223,28 @@ def test_portraits(level):
         x0, y0, x1, y1 = alpha.getbbox()
         assert x0 >= 4 and y0 >= 4 and x1 <= 508 and y1 <= 508 and max(x1 - x0, y1 - y0) >= 460 and min(x1 - x0, y1 - y0) >= 320, (x0, y0, x1, y1)
     with open(ASSET_IDS, encoding="utf-8") as f:
-        assert re.search(rf'^\t{name} = "(rbxassetid://\d+)?",$', f.read(), re.M), f"{name} falta no AssetIds"
+        lines = re.findall(rf"^\t{name} = .*$", f.read(), re.M)
+    assert len(lines) <= 1 and all(re.fullmatch(rf'\t{name} = "rbxassetid://\d+",', v) for v in lines), lines
+    assert not any(old in v for v in lines for old in VELHAS), f"{name} aponta para a figurinha antiga"
     with open(os.path.join(HERE, "..", "art", "icones_guardas.py"), encoding="utf-8") as f:
         assert f'"{name}": (busto("{list(CASA)[level - 1]}"' in f.read(), "a figurinha do nível é a do segurança do nível"
+
+
+def test_the_portraits_have_their_own_outline():
+    """O próximo da fila aparece como vulto, a mesma figurinha pintada de escuro: só pelo contorno, nenhum se confunde com outro."""
+    from PIL import Image, ImageChops
+
+    def shape(level):
+        with Image.open(os.path.join(ICONS, f"seg_{level}.png")) as im:
+            return im.getchannel("A").resize((90, 90)).point(lambda a: 255 if a > 127 else 0)
+
+    def area(im):
+        return im.histogram()[255]
+    shapes = {level: shape(level) for level in range(1, 6)}
+    for a in shapes:
+        for b in range(a + 1, 6):
+            same = area(ImageChops.multiply(shapes[a], shapes[b])) / area(ImageChops.lighter(shapes[a], shapes[b]))
+            assert same <= 0.8, (a, b, round(same, 2))
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- o boneco vestido
