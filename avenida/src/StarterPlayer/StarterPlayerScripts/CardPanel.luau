@@ -249,6 +249,8 @@ local function cell(parent: Instance, id: string, x: number, y: number, w: numbe
 				check = Bits.Check(button, UDim2.new(1, -18, 0, 18), 36, 5)
 			else
 				tag, fill, said = Toy.Tube(button, { Name = "Tag", Position = at, Size = size, ZIndex = 3 }, C.Blue, "")
+				said.Size = UDim2.new(1, -14, 0, Bits.Small); -- a letra menor e de contorno fino, para o azul que enche aparecer atrás dela
+				(said:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 2
 			end
 		end
 		ring.Color, ring.Thickness = if using then C.Action else C.Ink, if using then 5 else 4
@@ -286,21 +288,24 @@ function CardPanel.Mount(open: any, first: any, act: any): (any) -> ()
 		local side = if flat then P.Left else w -- a largura da mesa
 		local tall = if flat then h else P.TallTop
 		local desk = tabletop(page, side, tall)
-		local mid = big[2] / 2 + 20
+		-- no celular deitado a janela é mais baixa: quem cede é o cartão grande, porque as portas e o botão têm que caber inteiros
+		local k = math.min(1, (tall - P.Strip - P.Map - 91) / big[2])
+		local bigW, bigH = big[1] * k, big[2] * k
+		local mid = bigH / 2 + 20
 		for _, spot in P.Coins do
-			local free = (side - big[1]) / 2 * spot[2]
-			coin(desk, if spot[1] < 0 then free else side - free, mid + spot[3] * big[2], spot[4])
+			local free = (side - bigW) / 2 * spot[2]
+			coin(desk, if spot[1] < 0 then free else side - free, mid + spot[3] * bigH, spot[4])
 		end
-		local flip = bigCard(desk, side / 2, mid, big[1], big[2])
-		local y = mid + big[2] / 2 + 13
+		local flip = bigCard(desk, side / 2, mid, bigW, bigH)
+		local y = mid + bigH / 2 + 13
 		local deed = Bits.Text(desk, "Deed", "", 26, { 44, y, side - 88, 27 }, { Font = UI.NumberFont, TextXAlignment = CENTER, StrokeThickness = 3.5, ZIndex = 5 })
 		local did = Bits.Check(desk, UDim2.new(), 28, 6) -- o feito já foi: o certo na frente dele
 		local deedAt = y + 13
-		y += 35
+		y += 38
 		-- a conta das portas, num tapete escuro
 		local mat = UI.create("Frame", { Name = "Mat", Position = UDim2.fromOffset(10, y), Size = UDim2.fromOffset(side - 20, tall - y - P.Strip - 20), BackgroundColor3 = Color3.fromHex("#1B2250"), Skin = false, ZIndex = 3, Parent = desk }, { UI.corner(14), UI.border(C.Ink, 3) })
 		local count = Toy.Title(mat, "", { Name = "Count", Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 29), StrokeThickness = 4, ZIndex = 3 })
-		local paintDots = doorMap(mat, 44, side - 32, if flat then P.Dot else P.DotTall)
+		local paintDots = doorMap(mat, 41, side - 32, if flat then P.Dot else P.DotTall)
 		local paintStrip = strip(desk, 10, tall - P.Strip - 10, side - 20, P.Strip, act)
 
 		local function show(id: string, still: boolean)

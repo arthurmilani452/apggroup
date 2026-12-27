@@ -465,11 +465,9 @@ local function loot(open: any, parent: Instance, box: Box)
 	local prize = if goal then state.Worth and state.Worth[level + 1] or 0 else 0
 	local lines = if wide > 330 then 2 else 3
 	local say = 34 * lines
-	local y = (top - say - (if prize > 0 then 56 else 0)) / 2 + 4
-	Bits.Text(card, "Left", if goal then plural("GANG_LEFT", left) else Locale.T("GANG_ALL"), 34, { x, y, wide, say }, { Lines = lines, TextWrapped = true, StrokeThickness = 4, ZIndex = 5 })
-	if prize > 0 then
-		local _, money = Bits.Line(card, "Prize", "malote", PanelKit.Money(prize), 36, x, y + say + 32, 5, C.Gain);
-		(money:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 4
+	Bits.Text(card, "Left", if goal then plural("GANG_LEFT", left) else Locale.T("GANG_ALL"), 34, { x, (top - say) / 2 + 4, wide, say }, { Lines = lines, TextWrapped = true, StrokeThickness = 4, ZIndex = 5 })
+	if prize > 0 then -- o que ele paga, escrito no pé do baú
+		Bits.Text(card, "Prize", PanelKit.Money(prize), 36, { cx - size / 2 - 6, cy + size / 2 - 32, size + 12, 36 }, { TextXAlignment = CENTER, TextColor3 = C.Gain, StrokeThickness = 4.5, ZIndex = 6 })
 	end
 	ladder(card, { X = 12, Y = top + 2, W = box.W - 24, H = rail })
 	local under = Bits.Text(card, "Under", "", 25, { 14, box.H - 8 - 36, box.W - 28, 32 }, { Font = UI.NumberFont, TextXAlignment = CENTER, StrokeThickness = 3.5, ZIndex = 5 })
@@ -513,9 +511,10 @@ local function gangPage(open: any, body: Frame, w: number, h: number, flat: bool
 		end
 	end
 	local ring = if flat then S.Ring else S.RingTall
+	local reach = math.min(ring[2], th / 2 - S.Seat[2] / 2 - 13) -- na janela mais baixa, a roda aperta para o lugar de baixo caber
 	local seats = {}
 	for i = 1, G.Size do
-		seats[i] = seat(room, i, state.Members[i], cx + AROUND[i][1] * ring[1], cy + AROUND[i][2] * ring[2], i == who and #state.Members > 1)
+		seats[i] = seat(room, i, state.Members[i], cx + AROUND[i][1] * ring[1], cy + AROUND[i][2] * reach, i == who and #state.Members > 1)
 	end
 	if fresh then
 		UI.queue(seats, 0.05)
