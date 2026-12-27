@@ -149,6 +149,26 @@ SHOPS = {
         },
         lamp=(255, 244, 210), limits=NEXT_LIMITS,
     ),
+    "Fosseis": dict(
+        zone=3, side=-1, start=696,
+        wall=(232, 196, 140), trim=(150, 74, 44), floor=(222, 186, 134), roof=(176, 96, 56), counter=(120, 78, 50),
+        sign="OSSO DURO", text=(255, 244, 214),
+        items=(("DenteDino", (250, 240, 210)), ("OvoRachado", (196, 222, 160)), ("CranioCristal", (150, 224, 255))),
+        furniture=(("MesaEscavacao", (8, 4.5, 4), (150, 96, 58)), ("EstanteFosseis", (8, 8, 3), (120, 78, 50))),
+        # o esqueleto deitado no telhado, o rabo para o -x; o pescoço sobe e a cabeça passa por cima da porta, olhando a rua
+        mark=(("cylx", (-3.6, 6.2, 1.0), (9.6, 1.5), BONE), ("ball", (-9.2, 5.2, 1.4), 1.7, BONE), ("ball", (-10.9, 3.9, 1.8), 1.4, BONE), ("cyl", (-7.0, 3.1, -1.4), (6.2, 1.0), BONE), ("cyl", (-4.2, 3.1, -1.8), (6.2, 1.0), BONE),
+              ("cyl", (-1.4, 3.1, -1.8), (6.2, 1.0), BONE), ("ball", (1.8, 7.2, 0.4), 3.2, BONE), ("ball", (3.4, 8.8, -0.7), 3.2, BONE), ("ball", (4.5, 10.3, -2.4), 3.2, BONE), ("ball", (5.0, 11.0, -4.8), 4.6, BONE),
+              ("cylz", (5.0, 10.2, -7.4), (4.0, 3.2), BONE), ("cylz", (5.0, 8.2, -6.4), (4.6, 1.3), (226, 210, 176)), ("ball", (3.3, 11.8, -6.2), 1.3, (74, 50, 40)), ("ball", (6.7, 11.8, -6.2), 1.3, (74, 50, 40))),
+        front=(("cylx", (0, 9.5, -1.0), (34.6, 1.5), (250, 240, 210)), ("cyl", (-17.3, 6.0, -0.4), (12.0, 1.9), (176, 96, 56)), ("cyl", (17.3, 6.0, -0.4), (12.0, 1.9), (176, 96, 56))),
+        blocks={
+            "DenteDino": (("cyl", (0, 0.15, 0), (0.3, 1.9), (120, 78, 50)), ("ball", (0, 0.95, 0), 1.5, BONE), ("cyl", (0, 1.6, 0), (1.1, 1.0), BONE), ("ball", (0, 2.2, 0), 0.8, BONE)),
+            "OvoRachado": (("cyl", (0, 0.15, 0), (0.3, 1.9), (230, 192, 104)), ("ball", (0, 1.35, 0), 2.1, (196, 222, 160)), ("ball", (0.3, 1.6, -0.8), 0.7, (255, 255, 255)), ("ball", (0.33, 1.6, -1.06), 0.34, (30, 28, 34))),
+            "CranioCristal": (("ball", (0, 1.4, 0.2), 1.9, (150, 224, 255), "Glass", 0.25), ("ball", (0, 0.95, -0.75), 1.3, (150, 224, 255), "Glass", 0.25), ("ball", (-0.45, 1.6, -0.62), 0.5, (40, 60, 90)), ("ball", (0.45, 1.6, -0.62), 0.5, (40, 60, 90))),
+            "MesaEscavacao": (("box", (0, 1.6, 0), (8, 3.2, 4), (150, 96, 58), "solid"), ("box", (0, 3.35, 0), (7.4, 0.5, 3.4), (236, 204, 140)), ("cylx", (-1.2, 3.8, -0.2), (3.4, 0.7), BONE), ("ball", (1.7, 3.9, -0.2), 1.2, BONE)),
+            "EstanteFosseis": (("box", (0, 4.0, 0.6), (8, 8, 1.8), (120, 78, 50), "solid"), ("cylz", (-2.0, 5.8, -0.6), (0.9, 2.6), (222, 176, 120)), ("ball", (2.0, 5.6, -0.5), 2.0, (196, 222, 160)), ("cylz", (0.2, 2.2, -0.6), (0.9, 2.4), BONE)),
+        },
+        lamp=(255, 226, 170), limits=NEXT_LIMITS,
+    ),
 }
 # O máximo de triângulos de cada modelo no contrato: a conta por vista usa isto enquanto o modelo não está no models.json
 LIMITS = dict(Telhado=1500, Fachada=2500, Movel=700, Item=400)  # (o limits da loja, quando ela tem, vale no lugar)
@@ -221,6 +241,9 @@ ROOMS = {
     "Surf": dict(
         solids=(("Bench", (-15.7, 1.2, 17.8), (2.6, 2.4, 7.6), (255, 210, 60)), ("WetsuitRack", (15.9, 3.9, 17.8), (2.2, 5.4, 7.0), (44, 52, 70))),
         vivo={"VivoSurf": dict(rpm=4, label="Ciranda", at=(0.0, 10.2, 11.0), axis=(0.0, 1.0, 0.0), block=("cyl", (0, 10.2, 11.0), (0.3, 4.4), (104, 132, 160)))}),
+    "Fosseis": dict(
+        solids=(("Crates", (-15.7, 2.1, 17.8), (2.6, 4.2, 7.2), WOOD), ("GiantSkull", (15.7, 2.6, 17.8), (2.6, 5.2, 7.0), (246, 236, 206))),
+        vivo={"VivoFosseis": dict(rpm=2, label="Voador", at=(0.0, 10.0, 11.4), axis=(0.0, 1.0, 0.0), block=("cyl", (0, 10.2, 11.4), (0.3, 5.0), (246, 236, 206)))}),
 }
 BACKWARDS = {name for room in ROOMS.values() for name, move in room["vivo"].items() if move["rpm"] < 0}
 _MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender", "out", "models.json")
@@ -251,6 +274,7 @@ MOVES.update({name: _spin_of(name, spec) for room in ROOMS.values() for name, sp
 MARK_MOVES = {
     "TelhadoPetShop": dict(Sway={"Rabo": 14, "Orelha": 6}),
     "TelhadoSurf": dict(Sway={"Tubarao": 6}),
+    "TelhadoFosseis": dict(Sway={"Queixo": 7}),
 }
 
 

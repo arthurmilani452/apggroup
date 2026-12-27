@@ -1549,6 +1549,16 @@ return {
 		CRIME_PranchaTubarao = "pegou onda sem pagar",
 		ITEM_ConchaPerola = "Concha de pérola",
 		CRIME_ConchaPerola = "ouviu o mar e depois a sirene",
+		SHOP_Fosseis = "Loja de Fósseis",
+		SIGN_Fosseis = "OSSO DURO",
+		MARK_AT_Fosseis = "na Loja de Fósseis",
+		CRIME_Fosseis = "cavou até achar o caixa",
+		ITEM_DenteDino = "Dente de dino",
+		CRIME_DenteDino = "arrancou dente sem anestesia",
+		ITEM_OvoRachado = "Ovo rachado",
+		CRIME_OvoRachado = "ia fazer omelete de dinossauro",
+		ITEM_CranioCristal = "Crânio de cristal",
+		CRIME_CranioCristal = "perdeu a cabeça e levou outra",
 		-- fim das seis lojas
 	},
 	en = {
@@ -3090,6 +3100,16 @@ return {
 		CRIME_PranchaTubarao = "caught a wave without paying",
 		ITEM_ConchaPerola = "Pearl shell",
 		CRIME_ConchaPerola = "heard the sea, then the siren",
+		SHOP_Fosseis = "Fossil Shop",
+		SIGN_Fosseis = "HARD BONE",
+		MARK_AT_Fosseis = "at the Fossil Shop",
+		CRIME_Fosseis = "dug until the cash showed up",
+		ITEM_DenteDino = "Dino tooth",
+		CRIME_DenteDino = "pulled a tooth without asking",
+		ITEM_OvoRachado = "Cracked egg",
+		CRIME_OvoRachado = "was making a dino omelet",
+		ITEM_CranioCristal = "Crystal skull",
+		CRIME_CranioCristal = "lost one head, stole another",
 		-- fim das seis lojas
 	},
 }

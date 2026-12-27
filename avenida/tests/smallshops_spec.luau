@@ -22,7 +22,7 @@ return function(t)
 		end
 	end
 	local first = { "Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria" }
-	local later = { PetShop = 1, Surf = 2 } -- as de 27/12 e a zona de cada uma
+	local later = { PetShop = 1, Surf = 2, Fosseis = 3 } -- as de 27/12 e a zona de cada uma
 	local money = { 35, 165, 800, 4400, 22000 }
 	local ids, zoneOf = table.clone(first), {}
 	for zone, id in first do
@@ -212,7 +212,7 @@ return function(t)
 		t.eq(h.Folder, ShopBook.Folder(h.Id))
 		t.eq(h.Small == true, Config.SmallShops[h.Id] ~= nil)
 	end
-	local want = "Padaria PetShop Pastelaria Sorveteria Surf Quiosque Brinquedos MuseuSol Posto Arcade Eletronicos Relojoaria Joalheria Cofrao"
+	local want = "Padaria PetShop Pastelaria Sorveteria Surf Quiosque Brinquedos Fosseis MuseuSol Posto Arcade Eletronicos Relojoaria Joalheria Cofrao"
 	t.eq(table.concat(names, " "), want)
 	t.eq(#HeistBook.List(), 7, "as cinco lojas grandes, o Museu e o Banco")
 	-- cada golpe tem o seu desenho, e o desenho existe no Roblox; o das lojas de 27/12 (loja_<nome>) ainda espera o envio: até lá, o de loja

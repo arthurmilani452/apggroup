@@ -44,7 +44,7 @@ return function(t)
 	end
 
 	-- as lojas de 27/12, na zona de cada uma; com elas a zona e a avenida pedem mais portas
-	local LATER = { PetShop = 1, Surf = 2 }
+	local LATER = { PetShop = 1, Surf = 2, Fosseis = 3 }
 	local ALL = 12
 	for _ in LATER do
 		ALL += 1
@@ -76,10 +76,10 @@ return function(t)
 		for id, zone in LATER do
 			t.check(table.find(R.Zone(zone), id) ~= nil, id .. ": na zona dela")
 		end
-		eq(R.Zone(3), { "Posto", "Brinquedos", "MuseuSol" })
+		eq(R.Zone(3), { "Posto", "Brinquedos", "Fosseis", "MuseuSol" })
 		eq(R.Zone(6), { "Cofrao" })
 		eq(R.Total(), ALL)
-		eq(R.Total(3), 3)
+		eq(R.Total(3), 4)
 	end)
 
 	part("a plaquinha fica do lado da porta, na altura do peito, e olha para a rua", function()

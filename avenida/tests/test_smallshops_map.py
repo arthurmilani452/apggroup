@@ -27,7 +27,7 @@ import world  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _prop, _size, _walk  # noqa: E402
 
 FIRST = {"Padaria": 1, "Sorveteria": 2, "Brinquedos": 3, "Arcade": 4, "Relojoaria": 5}  # as de 23/12, uma por zona
-LATER = {"PetShop": 1, "Surf": 2}  # e as de 27/12, a segunda de cada zona
+LATER = {"PetShop": 1, "Surf": 2, "Fosseis": 3}  # e as de 27/12, a segunda de cada zona
 ZONES = {**FIRST, **LATER}
 IDS = list(ZONES)
 # o enfeite que estava nos terrenos, e nada além dele: (nome, x do meio)
@@ -43,7 +43,8 @@ GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mai
         ("Ruazinha", 211), ("House", 211), ("FlowerBed", 221),  # a de trás dela, com o canteiro
         ("Ruazinha", 198), ("House", 198), ("PicketFence", 192), ("Mailbox", 201),  # a vizinha, que encostava na parede
         ("Ruazinha", 159), ("House", 159), ("Hedge", 154), ("Hedge", 164), ("Mailbox", 162),  # e uma da fileira de trás, pelo peso da vista
-        ("BeachHut", 510), ("BeachUmbrella", 494), ("BeachUmbrella", 504), ("BeachChair", 496), ("BeachTowel", 507)]  # Surf: o quiosque de enfeite
+        ("BeachHut", 510), ("BeachUmbrella", 494), ("BeachUmbrella", 504), ("BeachChair", 496), ("BeachTowel", 507),  # Surf: o quiosque de enfeite
+        ("Rock", 729), ("DesertPole", 732), ("ParkedCar", 744), ("Rock", 750), ("Tumbleweed", 755)]  # Fosseis: um poste torto e um carro velho
 # e os únicos lugares que mudaram, (x, z) sem e com as lojinhas: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da
 # praia) foi para trás da Sorveteria
 CRAB_SAND = ("/Map/Critters/Areia", (305, -44), (305, -72))

@@ -155,4 +155,71 @@ Acts.Surf = ending("Arcade", {
 	},
 })
 
+-- Fósseis: igual quem desenterra osso. A lupa no olho, espana as teclas com os dedos, sopra a poeira e leva a poeira na cara, dá três toquinhos
+-- do lado do caixa com o ouvido colado... aqui é oco! E a gaveta vem sozinha
+local STEADY = { "C", 1.05, 0.7, -0.6 } -- a esquerda segura a peça, como quem tem medo de quebrar
+Acts.Fosseis = ending("Relojoaria", {
+	Style = "Brush",
+	Sounds = {
+		Key = { { "Slip", 0.22, 1.9 } },
+		Hop = { { "Slip", 0.5, 0.7 } },
+		Hit = { { "Hit_Chinelo", 0.45, 1.25 } },
+		Burst = { { "Gaveta", 0.6, 0.75 } },
+	},
+	Enter = { -- abaixa na altura do caixa e passeia a lupa por ele
+		Length = 0.7,
+		Keys = {
+			{ T = 0.2, Ease = "Out", Mark = { 0.1, -3.2, -2.35, 180 }, Root = { -9, 0, -5, -0.3, -0.3, 0 }, Waist = { -12, -8, 0 }, Neck = { 12, 6, -6 }, R = { "B", 0.42, 1.5, -1.0 }, L = STEADY, RF = { "M", 0.7, 0, 0.2 }, LF = { "M", -0.6, 0, -0.15 } },
+			{ T = 0.48, Ease = "InOut", Root = { -10, 0, 5, 0.28, -0.38, 0 }, Waist = { -13, 8, 0 }, Neck = { 14, -6, 8 } },
+			{ T = 0.7, Ease = "InOut", Root = { -8, 0, 0, 0, -0.25, 0 }, Waist = { -11, 0, 0 }, Neck = { 26, 0, 0 }, R = { "C", -0.95, 1.24, -0.26, 0.2 }, L = STEADY },
+		},
+		Beats = { { 0.2, "Step", 0.3 } },
+	},
+	Work = { -- espana: quatro passadas curtas, a cabeça vai junto
+		Length = 0.6,
+		Keys = {
+			{ T = 0.13, Ease = "InOut", R = { "C", -0.16, 1.3, -0.16, 0.12 }, Neck = { 28, -10, 5 }, Root = { -8, 0, 2, 0.08, -0.27, 0 } },
+			{ T = 0.28, Ease = "InOut", R = { "C", -0.95, 1.3, -0.16, 0.12 }, Neck = { 28, 10, -5 }, Root = { -8, 0, -2, -0.08, -0.27, 0 } },
+			{ T = 0.42, Ease = "InOut", R = { "C", -0.16, 1.24, -0.28, 0.12 }, Neck = { 28, -10, 5 }, Root = { -8, 0, 2, 0.08, -0.27, 0 } },
+			{ T = 0.6, Ease = "InOut", Root = { -8, 0, 0, 0, -0.25, 0 }, Waist = { -11, 0, 0 }, Neck = { 26, 0, 0 }, R = { "C", -0.95, 1.24, -0.26, 0.2 }, L = STEADY },
+		},
+		Beats = { { 0.1, "Key", 1, { -0.4, 1.3, -0.2 } }, { 0.25, "Key", 1, { -0.7, 1.3, -0.2 } }, { 0.39, "Key", 1, { -0.4, 1.25, -0.3 } } },
+	},
+	WorkB = { -- enche o peito, sopra... e a poeira volta toda nele: espirro
+		Length = 0.9,
+		Keys = {
+			{ T = 0.22, Ease = "InOut", Root = { 6, 0, 0, 0, -0.1, 0.15 }, Waist = { 8, 0, 0 }, Neck = { -10, 0, 0 }, R = { "B", 1.2, -0.5, -0.4 } },
+			{ T = 0.36, Ease = "Slam", Root = { -10, 0, 0, 0, -0.25, -0.05 }, Waist = { -13, 0, 0 }, Neck = { 14, 0, 0 }, R = { "B", 1.25, -0.6, -0.1 } },
+			{ T = 0.5, Ease = "Linear", Root = { -10, 0, 0, 0, -0.25, -0.05 }, Waist = { -13, 0, 0 }, Neck = { 12, 0, 0 } },
+			{ T = 0.62, Ease = "Out", Root = { 8, 0, 0, 0, -0.1, 0.2 }, Waist = { 10, 0, 0 }, Neck = { -20, 0, 0 }, R = { "B", 0.3, 1.25, -1.05 } },
+			{ T = 0.72, Ease = "Slam", Root = { -8, 6, 0, 0, -0.25, 0 }, Waist = { -12, 10, 0 }, Neck = { 26, 6, 0 }, R = { "B", 0.2, 1.3, -1.0 } },
+			{ T = 0.9, Ease = "InOut", Root = { -8, 0, 0, 0, -0.25, 0 }, Waist = { -11, 0, 0 }, Neck = { 26, 0, 0 }, R = { "C", -0.95, 1.24, -0.26, 0.2 }, L = STEADY },
+		},
+		Beats = { { 0.36, "Hop", 1 }, { 0.72, "Sweat", 1 } },
+	},
+	Last = { -- toc... toc... TOC: o ouvido colado, e a gaveta responde
+		Length = 0.95,
+		Keys = {
+			{ T = 0.16, Ease = "InOut", Mark = { 0.25, -3.2, -2.05, 180 }, Root = { -7, 0, 0, 0, -0.78, 0 }, Waist = { -9, 20, 0 }, Neck = { 2, 64, 0 }, R = { "C", -0.42, 1.24, -0.28 }, L = { "C", 1.48, 0.72, -0.35, 0.2 }, RF = { "M", 0.7, 0, 0.2 }, LF = { "M", -0.6, 0, -0.1 } },
+			{ T = 0.24, Ease = "Slam", L = { "C", 1.22, 0.72, -0.35 } },
+			{ T = 0.36, Ease = "Out", L = { "C", 1.48, 0.72, -0.35 } },
+			{ T = 0.44, Ease = "Slam", L = { "C", 1.22, 0.72, -0.35 }, Neck = { 2, 64, 0 } },
+			{ T = 0.6, Ease = "Out", L = { "C", 1.62, 0.8, -0.35 }, Neck = { -3, 66, 0 }, Root = { -7, 0, 0, 0, -0.78, 0 } },
+			{ T = 0.7, Ease = "Slam", L = { "C", 1.22, 0.72, -0.35 }, Neck = { 6, 60, 0 }, Mark = { 0.25, -3.2, -2.05, 180 }, Root = { -5, 0, 0, 0, -0.66, 0 }, Waist = { -6, 20, 0 }, R = { "C", -0.42, 1.24, -0.28 } },
+			{ T = 0.95, Ease = "InOut", Mark = { 0.3, -3.2, -2.45, 180 }, Root = { -2, 0, 0, 0, -0.3, 0 }, Waist = { -4, 6, 0 }, Neck = { -6, 34, 0 }, R = { "B", 0.75, 1.0, -0.95 }, L = { "B", -1.45, -0.6, 0.3 }, LF = { "M", -0.55, 0, 0 } },
+		},
+		Beats = { { 0.24, "Hit", 0.08, { 0.6, 0.7, 0.3 } }, { 0.44, "Hit", 0.08, { 0.6, 0.7, 0.3 } }, { 0.7, "Hit", 0.14, { 0.6, 0.7, 0.3 } }, { 0.76, "Click", 1 }, { 0.95, "Burst", 0.15, { -1.2, 0.2, 0.6 } } },
+	},
+	Shots = {
+		-- do lado, na altura do caixa: o olho dele atrás da lupa
+		{ Phase = "Enter", A = { Pos = { 4.0, 2.1, 1.0 }, Look = { 0.1, 1.2, -1.7 }, Fov = 46 }, B = { Pos = { 3.6, 2.2, 1.2 }, Look = { 0.05, 1.3, -1.6 }, Fov = 44 }, Ease = "InOut" },
+		-- a mão espanando as teclas
+		{ Phase = "Work", From = 0, To = 0.42, A = { Pos = { 3.4, 2.7, 1.6 }, Look = { 0, 1.3, -1.4 }, Fov = 46 }, B = { Pos = { 3.1, 2.6, 1.7 }, Look = { 0, 1.3, -1.4 }, Fov = 44 }, Ease = "InOut" },
+		-- o sopro e o espirro, de cima
+		{ Phase = "Work", From = 0.42, To = 1, A = { Pos = { 1.8, 3.9, 2.1 }, Look = { 0.05, 1.45, -1.8 }, Fov = 50 }, B = { Pos = { 1.5, 3.6, 1.8 }, Look = { 0.05, 1.45, -1.8 }, Fov = 48 }, Ease = "InOut" },
+		-- o rosto colado e o dedo batendo do lado; ela continua no fim
+		{ Phase = "Last", A = { Pos = { 4.7, 1.8, -0.35 }, Look = { 0.4, 0.88, -1.6 }, Fov = 48 }, B = { Pos = { 4.05, 1.55, -0.8 }, Look = { 0.35, 0.95, -1.7 }, Fov = 47 }, Ease = "Linear" },
+	},
+})
+
 return Acts

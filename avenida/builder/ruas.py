@@ -65,10 +65,10 @@ OUT = {1: ("bin", "planter", "hydrant"), 2: ("planter", "hydrant"), 3: ("planter
 
 # O que entra. Cada linha: o lado da avenida (+1 é o +Z), x e a distância até o meio da pista (as árvores ficam logo depois da calçada)
 TREES = {  # (modelo, escala)
-    # (a quarta, em -219,5, saiu em 27/12: ficava na frente da vitrine da Pata Suja)
+    # (a quarta do Bairro, em -219,5, e o terceiro cacto do Deserto, em -745, saíram em 27/12: ficavam na frente da Pata Suja e da Osso Duro)
     1: ("ArvoreRedonda", 1.0, ((1, 87.5, 36.7), (1, 126.5, 36.7), (-1, 152.5, 36.7))),
     2: ("Coqueiro", 1.12, ((1, 365.0, 37.8), (1, 451.0, 37.8), (-1, 352.0, 37.8))),
-    3: ("Cacto", 1.45, ((1, 592.0, 38.0), (-1, 586.0, 38.0), (-1, 745.0, 38.0))),
+    3: ("Cacto", 1.45, ((1, 592.0, 38.0), (-1, 586.0, 38.0))),
 }
 TRUNK = {"ArvoreRedonda": 1.3, "Coqueiro": 1.3, "Cacto": 1.4}  # o tronco que colide, na escala 1
 BEDS = ((1, 1085.0), (1, 1125.0), (-1, 1075.0), (-1, 1155.0))  # canteiro no pé da palmeira do Bairro Nobre (o meio é o do tronco)
