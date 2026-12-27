@@ -59,6 +59,13 @@ local function wear(b: Body, x: number, y: number, z: number, m: V, pole: V?)
 	hold(b, "Right", p[1] + o[1], p[2] + o[2], p[3] + o[3], pole or DOWN, mul(r, m), b.tool)
 end
 
+-- a mão vai com o tronco, mas a arma fica virada para o mesmo lado do mundo, por mais que ele se dobre (o castiçal: a vela não pode apagar)
+local function bear(b: Body, x: number, y: number, z: number, m: V, pole: V?)
+	local r, o = chest(b)
+	local p = on(r, { x, y, z })
+	hold(b, "Right", p[1] + o[1], p[2] + o[2], p[3] + o[3], pole or DOWN, m, b.tool)
+end
+
 -- a bandeja do Jarbas: a taça está grudada, e ele faz questão. A mão fica num ponto a partir do ombro (studs do mundo) e ela sempre deitada, haja o que houver
 local LEVEL = turn({ 0, 0, 0 })
 local function serve(b: Body, x: number, y: number, z: number, pole: V?)
@@ -326,14 +333,14 @@ STYLES.Eletronicos2 = {
 		local side = math.sin(TAU * u)
 		local n = math.sin(22 * TAU * u) * chew
 		b.pose.Root = { 0, 0, -2.5 * side, 0.1 * side, -0.05, 0 }
-		b.pose.Waist = { 3 - 7 * bag + 4 * mouth, 8 * bag, 3 * side }
-		b.pose.Neck = { -14 * bag + 8 * mouth + 5 * n + 4 * wipe, 14 * bag - 26 * during(u, 0.56, 0.74, 0.05) + 20 * during(u, 0.2, 0.32, 0.04), 3 * n }
+		b.pose.Waist = { 3 - 5 * bag + 4 * mouth, 10 * bag, 3 * side + 4 * bag }
+		b.pose.Neck = { -15 * bag + 8 * mouth + 5 * n + 4 * wipe, 26 * bag - 26 * during(u, 0.56, 0.74, 0.05) + 20 * during(u, 0.2, 0.32, 0.04), 3 * n }
 		stand(b, { 0.56, -0.84, 0, 16 }, { 0.58, -0.8, 0, 18 })
 		local w = math.sin(5 * TAU * u) * wipe
 		local l = glide(u, {
-			{ 0, { 0.52, 2.2, -0.86 } }, { 0.04, { 0.52, 2.12, -0.84 } }, { 0.08, { 0.52, 2.3, -0.9 } }, { 0.15, { 0.16, 3.66, -1.02 } }, { 0.2, { 0.16, 3.66, -1.02 } }, { 0.3, { 0.6, 2.75, -1.1 } },
-			{ 0.36, { 0.52, 2.12, -0.84 } }, { 0.41, { 0.52, 2.3, -0.9 } }, { 0.48, { 0.16, 3.66, -1.02 } }, { 0.53, { 0.16, 3.66, -1.02 } }, { 0.62, { 0.7, 2.75, -1.05 } }, { 0.72, { 0.5, 2.75, -0.98 } }, { 0.9, { 0.5, 2.6, -0.98 } },
-			{ 1, { 0.52, 2.2, -0.86 } },
+			{ 0, { 1.06, 2.34, -0.5 } }, { 0.04, { 1.02, 2.2, -0.44 } }, { 0.08, { 1.06, 2.42, -0.6 } }, { 0.15, { 0.16, 3.66, -1.02 } }, { 0.2, { 0.16, 3.66, -1.02 } }, { 0.3, { 0.6, 2.75, -1.1 } },
+			{ 0.36, { 1.02, 2.2, -0.44 } }, { 0.41, { 1.06, 2.42, -0.6 } }, { 0.48, { 0.16, 3.66, -1.02 } }, { 0.53, { 0.16, 3.66, -1.02 } }, { 0.62, { 0.7, 2.75, -1.05 } }, { 0.72, { 0.5, 2.75, -0.98 } }, { 0.9, { 0.5, 2.6, -0.98 } },
+			{ 1, { 1.06, 2.34, -0.5 } },
 		})
 		touch(b, "Left", l[1] + 0.26 * w, l[2] + 0.1 * math.abs(w), l[3], { 1, -0.5, 0.3 }, { -20 * bag, 0, 0 })
 		wield(b, 1.62, 2.32 + 0.05 * side, -0.3, way(180 + 9 * math.sin(3 * TAU * u), 0, 0), { 1, -0.6, 0.6 })
@@ -511,7 +518,7 @@ STYLES.Joalheria1 = {
 		local rub, see = during(u, -0.1, 0.4, 0.06) + during(u, 0.95, 1.1, 0.05), during(u, 0.4, 0.68, 0.05)
 		local proud = during(u, 0.68, 0.95, 0.06)
 		local r, look = 4 * TAU * u / 0.4, math.sin(TAU * (u - 0.4) / 0.28)
-		b.pose.Root = { 0, -4 * rub, -2 * rub + 2 * proud, 0.06 * proud - 0.05 * rub, -0.05 + 0.02 * proud, 0 }
+		b.pose.Root = { 0, -4 * rub, -2 * rub + 2 * proud, 0.06 * proud - 0.05 * rub, -0.03 + 0.02 * proud, 0 }
 		b.pose.Waist = { -11 * rub - 25 * see + 7 * proud, -8 * rub - 12 * see + 6 * proud, 0 }
 		b.pose.Neck = { -15 * rub - 10 * see + 17 * proud, -10 * rub - 8 * see + 22 * math.sin(TAU * (u - 0.68) / 0.27) * proud, 14 * look * see }
 		stand(b, { 0.32, -0.6, 0, 22 }, { 0.32, -0.5, 0, 24 })
@@ -654,7 +661,7 @@ STYLES.Joalheria2 = {
 		Arms = function(b: Body, _: number, m: number, c: number)
 			b.pose.Waist[2] -= 46
 			b.pose.Neck[2] += 42
-			wear(b, 1.55, 2.55 - 0.06 * m, 0.9 + 0.12 * c, way(62, -20), { 1, 0.2, 0.6 })
+			bear(b, 1.72, 3.9 - 0.08 * m, 0.1 + 0.12 * c, turn({ -10 + 6 * c, 0, -14 }), { 1, -0.4, 0.5 }) -- o castiçal lá no alto, feito tocha
 			touch(b, "Left", 0.72, 2.62, -1.05 - 0.08 * c, { 1, -0.5, -0.2 }, { 0, 0, 20 })
 		end,
 	},
@@ -703,7 +710,7 @@ STYLES.Joalheria2 = {
 
 -- DUQUESA: pequena e importantíssima. Ombro a 2,56 e cabeça a 3,62; a sombrinha tem 1,9 da mão até a ponta e a saia abre 0,95 de cada lado
 STYLES.Joalheria3 = {
-	Sit = { Root = { 6, 0, 0, 0, -1.36, 0.2 }, Waist = { 0, 0, 0 }, R = { 0.34, 0.08, -1.2, 36, 12 }, L = { 0.34, 0.08, -1.2, 36, 12 }, Hands = { 1.15, 0.5, 0.35 } },
+	Sit = { Root = { 56, 0, 0, 0, -1.3, 0.1 }, Waist = { -48, 0, 0 }, R = { 0.3, 0.12, -1.5, 40, 14 }, L = { 0.3, 0.12, -1.5, 40, 14 }, Hands = { 1.15, 0.5, 0.35 } }, -- o quadril deitado: a saia vira um sino e a perna sai pela barra
 	-- a sombrinha aponta para o céu: ela não se dá por vencida
 	Steady = function(b: Body, u: number, kind: string)
 		local k = if kind == "Fall" then smooth((u - 0.6) / 0.3) else 1
@@ -742,9 +749,9 @@ STYLES.Joalheria3 = {
 			touch(b, "Left", 1.2, 2.3 + 0.1 * math.sin(2 * TAU * u), -0.35, { 0.6, -1, 0.3 }, { -40 + 16 * math.sin(2 * TAU * u), 0, 34 })
 		end,
 	},
-	-- segura a saia com uma mão, sacode a sombrinha com a outra, e lá vai o salto: tec tec tec tec
+	-- segura a saia com uma mão, sacode a sombrinha com a outra, e lá vai o salto: tec tec tec tec (o passo é curto e baixo: com mais, o joelho fura a saia)
 	Run = {
-		Loops = 4, Step = 1.5, Duty = 0.15, Lift = 0.36, Land = -24, Off = -52, Air = -56, Track = 0.6, High = 0.02, Bounce = 0.07, Lean = -14, Head = 8, Nod = 9, Look = 8, Sway = 6, Side = 0.05, Twist = 5,
+		Loops = 4, Step = 1.1, Duty = 0.115, Lift = 0.17, Land = -10, Off = -34, Air = -24, Track = 0.6, High = 0.02, Bounce = 0.09, Lean = -14, Head = 8, Nod = 9, Look = 8, Sway = 8, Side = 0.06, Twist = 6,
 		Arms = function(b: Body, u: number, m: number)
 			local a = math.sin(TAU * u)
 			wear(b, 1.22, 3.4 + 0.14 * a, -0.16, way(-26 + 18 * a, -66), { 1, -0.5, 0.1 })

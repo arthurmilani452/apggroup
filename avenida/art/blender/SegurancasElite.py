@@ -314,15 +314,17 @@ def bateria(m, who):
     for k in range(3):  # a luzinha da carga
         patch(m, "TorsoLimao", LIME, oval(0, -0.9 + 0.5 * k, 0.3, 0.17, 6, square=3), 0.05, where=side, rings=1, edge=-0.06, middle=tuple(where @ Vector((0, -0.9 + 0.5 * k, 0))))
     for s in (-1, 1):  # as alças
-        m.sweep("TorsoTampa", SILVER, [body.point(s * 44, 2.3, 0.0), body.point(s * 36, 2.8, 0.06), Vector((s * 0.66, 3.36, -0.06)), Vector((s * 0.6, 3.2, 0.66))], 0.09, segments=3)
+        path = [(body.point(s * t, y), (body.point(s * t, y, 0.1) - body.point(s * t, y)).normalized() + UP * lean, Vector((1, 0, 0))) for t, y, lean in ((44, 2.26, 0), (40, 2.57, 0), (37, 2.92, 0.1), (36, 3.26, 1))]
+        path += [(Vector((s * 0.6, 3.36, 0.1)), UP, Vector((1, 0, 0))), (Vector((s * 0.6, 3.2, 0.62)), UP, Vector((1, 0, 0)))]
+        hem(m, "TorsoTampa", SILVER, path, [(-0.02, -0.11), (0.07, 0.0), (-0.02, 0.11)], closed=False, middle=(s * 0.5, 2.5, 0.2))
     for s in (-1, 1):
         sneaker(m, who, s, WHITE, LIME_FLAT, 0.4, 0.46, -1.02, 0.78, around_it=8)
     # o pacote de salgadinho, preso no cinto
-    x, y, z = -0.5, 1.8, -0.72
-    bag = Loft([(y - 0.42, 0.28, 0.03, x, z), (y - 0.3, 0.27, 0.13, x, z), (y + 0.1, 0.28, 0.17, x, z), (y + 0.3, 0.3, 0.1, x, z)], 3)
-    m.add("HipPacote", orange, bag.shape, segments=8)
+    at = lp.place((-0.94, 1.84, -0.28), (0, 58, 0))  # do lado do quadril: na frente a coxa entraria nele a cada passo
+    bag = Loft([(-0.42, 0.28, 0.03), (-0.3, 0.27, 0.13), (0.1, 0.28, 0.17), (0.3, 0.3, 0.1)], 3)
+    m.add("HipPacote", orange, bag.shape, at, segments=8)
     for dx, dz, turn in ((-0.12, 0, 20), (0.08, -0.03, -25)):
-        m.prism("HipBatata", lp.rgb(255, 214, 84), [(-0.13, -0.1), (0.13, -0.1), (0, 0.16)], 0.05, (x + dx, y + 0.36, z + dz), (0, 0, turn), plane="XY")
+        m.add("HipBatata", lp.rgb(255, 214, 84), lp.shape_prism, at @ lp.place((dx, 0.36, dz), (0, 0, turn)), outline=[(-0.13, -0.1), (0.13, -0.1), (0, 0.16)], depth=0.05, plane="XY")
     # o joystick no fio, que pende da mão
     pad = NaMao(m, who, turn=(180, 0, 0))
     pad.tube("Controle", WHITE, [(0, -0.12, 0), (0.05, 0.24, 0.02), (-0.04, 0.5, 0), (0, 0.78, 0)], [0.07, 0.05, 0.05, 0.05], 4)
@@ -359,9 +361,9 @@ def bugada(m, who):
     # a jaqueta grande demais: o corpo dela é a jaqueta, que vai até o chão
     body = who.loft(TORSO)
     jacket(m, body, 1.8, (2.72, 0.38, 0.34), (2.28, 0.28), 0.95, waist=False)
-    skirt = Loft([(0.2, 0.86, 0.95, 0, 0.16), (0.7, 0.78, 0.8, 0, 0.12), (1.3, 0.68, 0.6, 0, 0.04), (1.86, 0.58, 0.44, 0, 0)], 2.2)
-    turns = [62 + 236 * i / 9 for i in range(10)]
-    striped(Pano(m), "HipJaqueta", [purple] * 9, [[skirt.point(t, y + (0.1 if y < 0.4 else 0) * abs(math.sin(math.radians(t * 2)))) for t in turns] for y in (0.2, 0.7, 1.3, 1.86)], 0.06, (0, 0.05))
+    skirt = Loft([(0.2, 1.0, 1.02, 0, 0.18), (0.7, 0.88, 0.86, 0, 0.13), (1.3, 0.72, 0.62, 0, 0.05), (1.86, 0.58, 0.44, 0, 0)], 2.2)
+    turns = [94 + 172 * i / 8 for i in range(9)]  # aberta do lado para a frente: por ali passa a perna de patinadora
+    striped(Pano(m), "HipJaqueta", [purple] * 8, [[skirt.point(t, y + (0.1 if y < 0.4 else 0) * abs(math.sin(math.radians(t * 2)))) for t in turns] for y in (0.2, 0.7, 1.3, 1.86)], 0.06, (0, 0.05))
     edge = [(skirt.point(t, 0.26 + 0.1 * abs(math.sin(math.radians(t * 2)))), (skirt.point(t, 0.3, 0.1) - skirt.point(t, 0.3)).normalized(), UP) for t in turns]
     hem(m, "HipLimao", LIME, edge, [(-0.01, -0.06), (0.05, 0.0), (-0.01, 0.06)], closed=False, middle=(0, 0.3, 0.1))
     for s in (-1, 1):
@@ -419,6 +421,19 @@ def wig(m, ribbon=None, line=(36, 47, 72, 104, 116), grow=0.15, top=0.12, rolls=
             cone(m, *ribbon, [c + Vector(v) for v in ((0, 0.19, 0), (0, 0, 0.1), (0, -0.19, 0), (0, 0, -0.1))][::s], knot + Vector((0, 0, 0.12)))
 
 
+def hugging(body, side):
+    """A beirada [(x, y)] com um ponto a mais em cada altura em que o peito faz curva: ali o pano reto passaria por dentro da casaca."""
+    out = [side[0]]
+    for (x0, y0), (x1, y1) in zip(side, side[1:]):
+        for y in sorted((r[0] for r in body.rings if y1 + 0.05 < r[0] < y0 - 0.05), reverse=True):
+            k = (y0 - y) / (y0 - y1)
+            x = x0 + (x1 - x0) * k
+            if any(body.face(x0 * u, y0).z * (1 - k) + body.face(x1 * u, y1).z * k - body.face(x * u, y).z > 0.02 for u in (0, 1)):
+                out.append((x, y))
+        out.append((x1, y1))
+    return out
+
+
 def front(m, label, body, side):
     """O pano creme da frente, colado no peito: side = a beirada direita [(x, y)] de cima para baixo."""
     def shape(bm):
@@ -432,7 +447,7 @@ def front(m, label, body, side):
 def livery(m, body, low, neck, wide, top):
     """A libré: o colete creme com a ponta embaixo, o babado do pescoço, o galão dourado dos dois lados e os botões. wide = meia largura do colete em cima e embaixo."""
     y0, y1 = low, top
-    side = [(wide[0], y1), (wide[0] * 1.15, y0 + 0.62 * (y1 - y0)), (wide[1], y0 + 0.24 * (y1 - y0)), (wide[1] * 0.55, y0)]
+    side = hugging(body, [(wide[0], y1), (wide[0] * 1.15, y0 + 0.62 * (y1 - y0)), (wide[1], y0 + 0.24 * (y1 - y0)), (wide[1] * 0.55, y0)])
     front(m, "TorsoColete", body, side)
     for s in (-1, 1):
         m.sweep("TorsoGalao", GOLD, [body.face(s * x, y, 0.02) for x, y in side], 0.042, segments=3)
@@ -448,7 +463,7 @@ def livery(m, body, low, neck, wide, top):
         y, z = neck[0] - 0.02 - 0.13 * k, body.face(0, neck[0] - 0.3 - 0.16 * k, 0.1).z
 
         def frill(bm, w=w, h=h, y=y, z=z):
-            up = [bm.verts.new(body.face(x * w * 0.5, y + 0.06, -0.03)) for x in (-1, 0, 1)]
+            up = [bm.verts.new(body.face(x * w * 0.5, y + 0.06, 0.02)) for x in (-1, 0, 1)]
             down = [bm.verts.new((w * x, y - h + (0.07 if i % 2 else 0), z - (0.02 if i % 2 else 0.1))) for i, x in enumerate((-1, -0.5, 0, 0.5, 1))]
             for t in ((up[0], up[1], down[2], down[1]), (up[0], down[1], down[0]), (up[1], up[2], down[3], down[2]), (up[2], down[4], down[3])):
                 bm.faces.new(t[::-1])
@@ -603,20 +618,24 @@ def duquesa(m, who):
     striped(Pano(m), "HipSaia", [WINE] * 9, [[ball.point(t, y) for t in turns] for y in (0.62, 0.9, 1.3, 1.66, 1.9)], 0.06, (0, 0.06))
     edge = [ball.point(30, 1.84, 0.02), ball.point(30, 1.3, 0.03), ball.point(30, 0.9, 0.03)] + [ball.point(t, 0.64, 0.03) for t in turns] + [ball.point(330, 0.9, 0.03), ball.point(330, 1.3, 0.03), ball.point(330, 1.84, 0.02)]
     m.sweep("HipGalao", GOLD, edge, 0.05, segments=3)
-    petti = Loft([(0.46, 0.8, 0.78, 0, 0.04), (0.8, 0.84, 0.8, 0, 0.06), (1.86, 0.44, 0.36, 0, 0)], 2.1)
+    petti = Loft([(0.46, 0.8, 0.78, 0, 0.04), (0.66, 0.8, 0.79, 0, 0.05), (0.9, 0.98, 0.95, 0, 0.07), (1.3, 0.96, 0.91, 0, 0.07), (1.66, 0.71, 0.66, 0, 0.03), (1.88, 0.47, 0.38, 0, 0)], 2.1)
 
-    def frilly(bm):
-        rows = [[bm.verts.new(petti.point(360 * i / 12, y + (0.09 if i % 2 and y < 0.6 else 0))) for i in range(12)] for y in (0.46, 0.8)]
-        rows.append([bm.verts.new(petti.point(360 * i / 12, 1.86)) for i in range(12)])
-        for a, b in zip(rows, rows[1:]):
-            for i in range(12):
-                bm.faces.new((a[i], a[(i + 1) % 12], b[(i + 1) % 12], b[i]))
-        bm.faces.new(rows[-1])
-    m.add("HipAnagua", CREAM, frilly)
+    def frilly(bm):  # o babado da barra dá a volta; para cima só o pano da frente, tão redondo quanto a saia: é ali dentro que o joelho sobe
+        made = {}
+
+        def v(i, y):
+            if (i % 12, y) not in made:
+                made[i % 12, y] = bm.verts.new(petti.point(30 * i, y + (0.09 if i % 2 and y < 0.6 else 0)))
+            return made[i % 12, y]
+        ys = [r[0] for r in petti.rings]
+        for low, high in zip(ys, ys[1:]):
+            for i in range(-6, 6) if low < 0.6 else range(-2, 2):
+                bm.faces.new((v(i, low), v(i, high), v(i + 1, high), v(i + 1, low)))
+    add_open(m, "HipAnagua", CREAM, frilly, middle=(0, 1.0, 0.06))
     buckles(m, who)
     # a sombrinha fechada
     stick = NaMao(m, who)
-    stick.tube("Cabo", GOLD, [(0.16, -0.34, 0), (0.1, -0.46, 0), (0, -0.4, 0), (0, -0.2, 0), (0, 0.3, 0)], [0.05, 0.055, 0.055, 0.05, 0.05], 5)
+    stick.tube("Cabo", GOLD, [(0.36, -0.14, 0), (0.34, -0.32, 0), (0.16, -0.38, 0), (0, -0.24, 0), (0, 0.3, 0)], [0.05, 0.06, 0.06, 0.05, 0.05], 5)  # o gancho sai do lado do punho
 
     def folds(bm):  # as pregas do pano enrolado, o babado da barra e a fita que amarra
         rows = [[bm.verts.new((r * (1 if i % 2 else 0.62) * math.sin(math.pi * i / 6), y, r * (1 if i % 2 else 0.62) * math.cos(math.pi * i / 6))) for i in range(12)]

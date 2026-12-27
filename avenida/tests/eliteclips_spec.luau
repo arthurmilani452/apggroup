@@ -26,6 +26,11 @@ local WEAPONS: { [string]: { V } } = {
 	Joalheria3 = { { 0, 0.5, 0 }, { 0, 1.2, 0 }, { 0, 1.92, 0 } }, -- a sombrinha
 }
 
+-- o pano da frente da saia da Duquesa (HipAnagua no SegurancasElite.py), no tamanho dela: { altura, meia largura, fundura, o meio em z }; e a frente da perna, no
+-- boneco padrão: a canela e a coxa
+local SKIRT = { { 0.66, 0.8, 0.79, 0.05 }, { 0.9, 0.98, 0.95, 0.07 }, { 1.3, 0.96, 0.91, 0.07 }, { 1.66, 0.71, 0.66, 0.03 } }
+local LEG = { LowerLeg = { { 0.39, 0.5, -0.18 }, { 0.38, 0.86, -0.23 }, { 0.38, 1.08, -0.23 }, { 0.56, 0.86, -0.15 } }, UpperLeg = { { 0.38, 1.12, -0.24 }, { 0.37, 1.5, -0.31 }, { 0.57, 1.12, -0.15 } } }
+
 -- giro x, depois y, depois z, como as juntas do BodyAnim (CFrame.Angles)
 local function turn(x: number, y: number, z: number): V
 	local cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
@@ -272,6 +277,41 @@ return function(t)
 			local when = math.min(clip.Length * i / 60, clip.Length - 1e-5)
 			local _, r = weapon(jarbas, at(jarbas, kind, when))
 			t.check(r[5] > 0.9, ("%s%s em %.2f: a bandeja tomba (%.2f)"):format(jarbas.Id, kind, when, r[5]))
+		end
+	end
+
+	---------------------------------------------------------------- a saia da Duquesa é dura (vai no quadril): parada, andando e correndo, o joelho não pode furar o pano
+	local duquesa = LOOK.People[6]
+	local function pokes(body: { [string]: CF }): number
+		local hip, worst = body.LowerTorso, 0
+		for part, points in LEG do
+			for _, side in { 1, -1 } do
+				local limb = body[(if side == 1 then "Right" else "Left") .. part]
+				for _, v in points do
+					local w = point(limb, { side * v[1] * duquesa.Scale[2], v[2] * duquesa.Scale[1], v[3] * duquesa.Scale[2] })
+					local d, r = { w[1] - hip.o[1], w[2] - hip.o[2], w[3] - hip.o[3] }, hip.r
+					local x, y, z = r[1] * d[1] + r[4] * d[2] + r[7] * d[3], r[2] * d[1] + r[5] * d[2] + r[8] * d[3], r[3] * d[1] + r[6] * d[2] + r[9] * d[3]
+					for i = 2, #SKIRT do
+						local a, b = SKIRT[i - 1], SKIRT[i]
+						if y >= a[1] and y <= b[1] then
+							local k = (y - a[1]) / (b[1] - a[1])
+							local wide, deep, middle = a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k, a[4] + (b[4] - a[4]) * k
+							if z < middle then
+								worst = math.max(worst, ((math.abs(x) / wide) ^ 2.1 + ((middle - z) / deep) ^ 2.1) ^ (1 / 2.1) - 1)
+							end
+						end
+					end
+				end
+			end
+		end
+		return worst
+	end
+	for _, kind in { "Idle", "Walk", "Run", "Tired" } do
+		local clip = clipOf(duquesa, kind)
+		for i = 0, 80 do
+			local when = math.min(clip.Length * i / 80, clip.Length - 1e-5)
+			local out = pokes(at(duquesa, kind, when))
+			t.check(out < 0.06, ("%s%s em %.2f: a perna fura a saia (%.0f%% para fora)"):format(duquesa.Id, kind, when, 100 * out))
 		end
 	end
 
