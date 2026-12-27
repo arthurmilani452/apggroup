@@ -1,0 +1,61 @@
+"""A outra metade do povo da rua, refeita (art/blender/PovoB.py, Config.PedestrianLook): as mesmas conferências da primeira (povo.py: o peso, o rosto que o jogo
+procura, nada abaixo do chão, a roupa sem buraco e sem nada solto, o olho sempre à vista), a bola do craque e a silhueta das doze, uma contra a outra.
+O jeito de cada uma se mexer fica no pedestres_spec.luau."""
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import povo  # noqa: E402
+import test_povo_a  # noqa: E402
+
+HELD = {"Vo": ("HeadBobes", "HeadOculos", "TorsoXale", "HipAvental", "HandRCesta", "HandRTrama", "HandLColher")}  # o que cada uma leva
+WHO = tuple(HELD)
+TURMA = povo.Turma("PovoB", HELD, extra=("RootBola", "RootGomos"))
+each = pytest.mark.parametrize("who", WHO)
+
+
+@each
+def test_stats(who):
+    TURMA.stats(who)
+
+
+def test_script_builds_what_models_json_says():
+    TURMA.script_builds_what_models_json_says()
+
+
+@each
+def test_the_sheet_and_the_drawing_agree(who):
+    TURMA.the_sheet_and_the_drawing_agree(who)
+
+
+@each
+def test_nothing_below_the_ground(who):
+    TURMA.nothing_below_the_ground(who)
+
+
+@each
+def test_dressed_without_holes(who):
+    TURMA.dressed_without_holes(who)
+
+
+@each
+def test_nothing_is_loose(who):
+    TURMA.nothing_is_loose(who)
+
+
+@each
+def test_the_eyes_are_always_in_sight(who):
+    TURMA.the_eyes_are_always_in_sight(who)
+
+
+@each
+def test_the_wink_covers_the_eye(who):
+    TURMA.the_wink_covers_the_eye(who)
+
+
+def test_silhouettes():
+    """As doze da rua, e não só estas seis."""
+    povo.silhouettes(test_povo_a.TURMA.shapes() | TURMA.shapes())
