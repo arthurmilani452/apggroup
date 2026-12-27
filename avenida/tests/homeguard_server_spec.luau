@@ -8,7 +8,7 @@ return function(t)
 	end
 
 	local function world()
-		local w = { now = 100, owner = { [1] = "ana", [2] = "bia" }, saves = { ana = { Dog = 1, Guard = 1, Name = 0, Out = 0 }, bia = {} }, yard = {}, hall = {}, friends = {}, later = {}, drawn = {}, hired = {},
+		local w = { now = 100, owner = { [1] = "ana", [2] = "bia" }, saves = { ana = { Dog = 1, Guard = 1, Name = 0, Out = 0 }, bia = {} }, yard = {}, hall = {}, friends = {}, later = {}, drawn = {}, hired = {}, door = {},
 			bitten = {}, tossed = {}, done = {}, chased = {}, bites = true, tossOk = true, draws = 0,
 			looks = { ana = { Cookies = 4, Own = {}, On = "" } } }
 		w.sys = HomeGuards.Make({
@@ -42,7 +42,7 @@ return function(t)
 				table.insert(w.bitten, { p, i, level })
 				return w.bites
 			end,
-			Hire = function(i, level) w.hired[i] = level end,
+			Hire = function(i, level, seen) w.hired[i], w.door[i] = level, seen end,
 			Toss = function(p, i)
 				table.insert(w.tossed, { p, i })
 				return w.tossOk
@@ -140,17 +140,26 @@ return function(t)
 	w.hall[1] = { "ana" }
 	w.run(0.2)
 	t.eq(w.hired[1], 1, "o dono entrou: ele está lá")
+	t.eq(w.door[1], false, "no posto, e não chegando")
 	w.saves.ana.Guard = 3
 	w.run(0.2)
 	t.eq(w.hired[1], 3, "melhorou com o dono lá dentro: troca na hora")
+	w.run(C.Guard.Door.After + 0.2)
+	w.saves.ana.Guard = 4
+	w.run(0.2)
+	t.check(w.hired[1] == 4 and w.door[1] == true, "e, com o dono olhando, o novo chega pela porta")
 	w.hall[1] = {}
 	w.run(1)
-	t.eq(w.hired[1], 3, "esvaziou: espera um pouco")
+	t.eq(w.hired[1], 4, "esvaziou: espera um pouco")
 	w.run(C.Guard.Linger)
 	t.eq(w.hired[1], nil, "e sai")
 	w.hall[2] = { "caio" }
 	w.run(0.5)
 	t.eq(w.hired[2], nil, "quem não comprou não tem")
+	w.run(2)
+	w.saves.bia.Guard = 1
+	w.run(0.2)
+	t.check(w.hired[2] == 1 and w.door[2] == true, "o primeiro da casa, contratado com gente lá dentro, também chega pela porta")
 	w.hall[1] = { "caio" }
 	w.run(0.2)
 	w.sys.OnRelease(1)

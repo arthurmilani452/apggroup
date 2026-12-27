@@ -7,7 +7,7 @@ Teste de fumaça do jogo inteiro num servidor do Roblox de verdade (Open Cloud, 
     python3 avenida/tools/smoke/game_check.py --script --checks   # só o da corrida das conferências (ou --specs: o dos specs)
 
 São execuções separadas, uma depois da outra (o script tem limite de 1 MiB no Open Cloud): a corrida das conferências (tudo
-abaixo, menos os specs; do Shared vai só o que o servidor usa) e a dos specs (o Shared inteiro, os módulos do Game que os specs usam, os próprios specs e os arquivos de
+abaixo, menos os specs; do Shared vai só o que o servidor usa) e a dos specs (os módulos do Shared e do Game que os specs usam, os próprios specs e os arquivos de
 t.readFile; todo *_spec.luau novo sem "@lune/" entra sozinho), que se divide em mais de uma quando não cabe. Os scripts vão sem
 comentários nem recuo (slim). Cada um é medido antes de enviar: acima de SIZE_LIMIT, ou de SENT_LIMIT já compactado, falha na hora, dizendo qual
 corrida; o tamanho de cada um sai em uma linha. O total final soma todas e a saída é 1 se qualquer uma falhar ou não completar.
@@ -136,11 +136,23 @@ def read(path):
         return f.read()
 
 
+# as tabelas só de dados que saem do Config nas conferências: num servidor de teste ele é escrito por script, e um Source não passa de 200 mil letras (SOURCE_LIMIT)
+APART = ("Models",)
+
+
 def modules(folder):
+    """[(nome, texto)] de uma pasta. O Config vai em partes: cada tabela do APART vira o módulo Config<nome>, que ele pede (as linhas continuam as mesmas)."""
     out = []
     for entry in sorted(os.listdir(folder)):
         if entry.endswith(".luau"):
-            out.append((entry[:-5], read(os.path.join(folder, entry))))
+            name, text = entry[:-5], read(os.path.join(folder, entry))
+            for part in APART if name == "Config" else ():
+                block = re.search(rf"^Config\.{part} = (\{{\n.*?^\}})$", text, re.M | re.S)
+                if not block:
+                    raise SystemExit(f"Config.luau: tabela Config.{part} não achada (atualize o game_check.py)")
+                out.append((name + part, "return " + block[1] + "\n"))
+                text = text[:block.start(1)] + f'require(script.Parent:WaitForChild("{name + part}"))' + "\n" * block[1].count("\n") + text[block.end(1):]
+            out.append((name, text))
     return out
 
 
@@ -2740,15 +2752,36 @@ return HttpService:JSONEncode(out)
 """
 
 
+def shared_for(spec_texts_, other_texts):
+    """Os módulos do Shared de que estes specs precisam: os que eles nomeiam, os que o resto da corrida (o Game, os arquivos lidos) pede, e os que esses pedem."""
+    items = modules(SHARED)
+    texts, used, pending = dict(items), set(), []
+
+    def want(text, before):
+        for name in texts:
+            if name not in used and re.search(rf'{before}{name}\b', text):
+                used.add(name)
+                pending.append(name)
+
+    for text in spec_texts_:
+        want(text, r'["/.]')
+    for text in other_texts:
+        want(text, r'require\([^\n]*?["./]')
+    while pending:
+        want(texts[pending.pop()], r'require\([^\n]*?["./]')
+    return [(n, t) for n, t in items if n in used]
+
+
 def specs_script(group):
-    """Uma corrida de specs: só o que esses leem (o Shared inteiro, os módulos do Game que eles pedem, os arquivos de t.readFile)."""
+    """Uma corrida de specs: só o que esses leem (os módulos do Shared e do Game que eles pedem, os arquivos de t.readFile)."""
     spec_list, spec_files, game_names = specs(group)
     # os módulos que os specs leem como texto (t.readFile): eles procuram trechos com o recuo
     texts = {path.rsplit("/", 1)[-1][:-5] for _, spec in group for path in read_paths(spec)}
     files = "{\n" + "".join(f"\t[{json.dumps(p)}] = {long_string(t)},\n" for p, t in spec_files.items()) + "}"
     game = [(n, t) for n, t in modules(GAME) if n in game_names]
+    shared = shared_for([t for _, t in group], list(spec_files.values()) + [t for _, t in game])
     return slim("\n".join([
-        "local SHARED_SOURCES = " + lua_list(modules(SHARED), texts),
+        "local SHARED_SOURCES = " + lua_list(shared, texts),
         "local FIRST_SOURCES = " + lua_list([(n, read(os.path.join(SRC, "ReplicatedFirst", n + ".luau"))) for n in ("LoadingRules", "LoadingLetters")]),
         "local GAME_SOURCES = " + lua_list(game, texts),
         "local SPEC_SOURCES = " + lua_list(spec_list),

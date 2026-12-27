@@ -5,7 +5,8 @@
 	- bravo, boca aberta e olho fechado na hora certa, e a cara volta ao normal;
 	- cai do jeito dele, fica sentado, levanta quando o servidor diz (Back) e volta a pé; quem chegou depois do tombo já o encontra sentado;
 	- escorregou: levanta antes de o servidor o soltar; longe da câmera, nada disso custa nada; com "menos movimento" ele continua andando;
-	- o chapéu pula no susto, no pânico e na corrida, e volta exatamente para o lugar dele.
+	- o chapéu pula no susto, no pânico e na corrida, e volta exatamente para o lugar dele;
+	- quem dorme na mania dorme de olho fechado, e acorda quando vê alguém.
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -42,6 +43,7 @@ return function(t)
 			 EliteLook = { People = {} } }, { __index = Config })
 		w.person = config.PoliceLook.People[1]
 		config.StaffLook.People[1].Hat = { "HeadGorro" }
+		config.EliteLook.People[1] = person("Tres") -- (o que dorme em pé)
 		-- cada tipo põe um número só dele no pescoço e no quadril: 1 grau = o primeiro da lista
 		local clips = table.clone(BodyClips.Clips)
 		w.clips = clips
@@ -57,6 +59,9 @@ return function(t)
 					w.phase = u
 					return if kind == "Alert" then 0.5 elseif kind == "Panic" then 0.6 elseif kind == "Run" then 0.1 else 0, 0
 				end
+			end
+			if prefix == "Eli" then -- dorme na primeira metade da mania
+				m.Eyes = function(_, kind, u) return if kind == "Idle" and u < 0.5 then 0 else 1 end
 			end
 			m.Rate = function(_, kind, speed) return if kind == "Walk" then speed / 4 elseif kind == "Run" then speed / 8 else 1 end
 			m.Register = function(into, look)
@@ -435,6 +440,32 @@ return function(t)
 	calm.run(0.1)
 	t.check(calm.says(guard, "Neck") == "Idle" and math.abs(waist() - one) < 1e-4, "a mania, sim")
 	t.eq(#calm.warns, 0, table.concat(calm.warns, "\n"))
+
+	---------------------------------------------------------------- quem dorme na mania dorme de olho fechado, sem piscar; viu alguém, abre
+	do
+		local v = World()
+		local zzz = v.new("Guards", "Tres")
+		zzz:SetAttribute("Health", 4)
+		v.run(3.2)
+		local shut, awake = 0, 0
+		for i, k in v.eyes do
+			shut += if k == 0.12 then 1 else 0
+			awake += if k == 1 then 1 else 0
+			t.check(i == 1 or v.eyes[i - 1] ~= k, "a tela mexeu no olho à toa")
+		end
+		t.check(shut >= 3 and shut <= 4 and awake >= 3 and awake <= 4, ("fecha e abre uma vez por volta (%d e %d)"):format(shut, awake))
+		zzz:SetAttribute("Chasing", true)
+		v.run(0.2)
+		table.clear(v.eyes)
+		v.run(2)
+		t.eq(table.find(v.eyes, 0.12) ~= nil and #v.eyes > 6, false, "correndo atrás de alguém não cochila")
+		local still = World()
+		still.me:SetAttribute("LessMotion", true)
+		still.new("Guards", "Tres")
+		still.run(3)
+		t.eq(#still.eyes, 1, "com menos movimento o corpo fica parado dormindo, e o olho também")
+		t.eq(still.eyes[1], 0.12)
+	end
 
 	---------------------------------------------------------------- longe, menos desenhos; mas quem tem animação do Roblox tocando é desenhado sempre
 	do

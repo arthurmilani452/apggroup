@@ -893,6 +893,11 @@ handlers.BackDoor = function(_, part, extra)
 	require(script.Parent:WaitForChild("StaffDoor")).Open(part, extra ~= nil and extra.out == true)
 end
 
+-- a porta da rua, por dentro da casa: o segurança contratado com alguém no salão chega por ela, e o de antes vai embora
+handlers.HomeDoor = function(pos, _, extra)
+	require(script.Parent:WaitForChild("StaffDoor")).Home(pos, extra ~= nil and extra.out == true)
+end
+
 -- Câmera de segurança: cone vermelho (Beam) e luz enquanto vê alguém. spots[câmera] = { instâncias }
 local spots: { [Instance]: { Instance } } = setmetatable({}, weak) :: any
 handlers.CameraSpot = function(_, part, extra, fancy)

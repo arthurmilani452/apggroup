@@ -2544,6 +2544,17 @@ Config.StaffDoor = {
 	Turn = 108, Half = 2.3, Fast = 0.16, Hold = 1.15, Slow = 0.3, HoldOut = 1.3, Close = 0.3, Settle = 0.5, Light = 3, Blink = 2.6, Far = 140, Shake = 0.25,
 	Bang = { Sound = "Hit_PeDeCabra", Open = { 0.45, 0.7 }, Shut = { 0.35, 0.55 } },
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 9, Life = 0.6, Speed = 9, Spread = 45, Size = { 0.6, 2 }, Alpha = 0.45, Color = { 210, 214, 240 }, Glow = 0.1, Rise = 1, Drag = 4 },
+	-- a da rua, por dentro da casa: Size = a folha (largura, altura); Street = a luz lá de fora; Reach = de que salão é o aviso (studs até o meio da porta); e, por
+	-- nível da casa, quanto a folha fica para fora da parede (Out) e as cores dela, iguais às da porta do cenário
+	Home = {
+		Size = { 5.9, 8.45 }, Street = { 50, 70, 96 }, Reach = 9,
+		Looks = {
+			{ Out = 0.34, Leaf = { 226, 56, 50 }, Panel = { 255, 142, 50 }, Knob = { 255, 204, 58 } },
+			{ Out = 0.34, Leaf = { 44, 112, 206 }, Panel = { 160, 214, 236 }, Knob = { 255, 204, 58 } },
+			{ Out = 0.1, Leaf = { 70, 176, 116 }, Panel = { 56, 150, 98 }, Knob = { 196, 196, 214 } },
+			{ Out = 0.1, Leaf = { 142, 14, 44 }, Panel = { 118, 10, 36 }, Knob = { 255, 200, 62 } },
+		},
+	},
 }
 
 -- Os atendentes dos balcões (StarterPlayerScripts/Clerks; as contas no Shared/CounterRules): um por loja, com a cara e a mania dele (as fichas são o Config.ClerkLook,
@@ -2914,6 +2925,11 @@ Config.Models = {
 	ArvoreFlorida = 137332001741209,
 	ArvoreNatal = 120720664441859,
 	ArvoreRedonda = 91273719945955,
+	AtdArcade = 0,
+	AtdBrinquedos = 0,
+	AtdPadaria = 0,
+	AtdRelojoaria = 0,
+	AtdSorveteria = 0,
 	Avental = 102854892950354,
 	Balanco = 98555808759576,
 	Balaustrada = 113487400152508,
@@ -3419,6 +3435,12 @@ Config.Models = {
 	PostePraia = 82434995650282,
 	PosteRua = 111104278027175,
 	PosteTorto = 85347194462367,
+	PovDJ = 0,
+	PovExecutivo = 0,
+	PovJardineiro = 0,
+	PovMadame = 0,
+	PovSurfista = 0,
+	PovVendedor = 0,
 	PredioFinanceiro1 = 121942802253383,
 	PredioFinanceiro2 = 140522079735787,
 	PredioNeon1 = 114762964478651,
@@ -3951,6 +3973,7 @@ Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 12, Speed = { 4, 6.
 -- e não tocam com "menos movimento": aí vale o andar do Roblox. TurnRate = o giro na meia-volta (rad/s).
 --   Scare   quem ouve o alarme pula de susto Time s antes de correr, cada um um pouco depois (o susto corre a Speed studs/s); Eyes e Mouth = quanto os
 --           olhos e a boca crescem
+--   Talk    quanto a boca cresce, no máximo, em quem fala sozinho na mania (PedClips.Mouth)
 --   Wave    o tchau para o jogador que passa a até Range studs: no máximo um a cada Every s em toda a rua, e o mesmo pedestre só depois de Again s
 --   Blink   de quanto em quanto tempo pisca (s) e quanto dura
 -- Cores em { R, G, B }.
@@ -3962,6 +3985,7 @@ Config.PedestrianLook = {
 	NearLow = 45,
 	TurnRate = 9,
 	Scare = { Time = 0.45, Speed = 130, Eyes = 1.22, Mouth = 2.2 },
+	Talk = 1.8,
 	Wave = { Range = 13, Every = 12, Again = 40 },
 	Blink = { Every = { 2.2, 6 }, Time = 0.11 },
 	Body = "PedCorpo",
@@ -4013,9 +4037,9 @@ Config.PedestrianLook = {
 			},
 		},
 		{ -- anda em todas
-			Id = "Executivo", Name = "Norberto", Model = "PedExecutivo", Scale = { 1.09, 0.92 }, Head = 0.94, Clerk = true,
+			Id = "Executivo", Name = "Norberto", Model = "PovExecutivo", Scale = { 1.09, 0.92 }, Head = 0.94, Clerk = true, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 244, 200, 166 }, Shirt = { 250, 250, 248 }, Pants = { 52, 62, 104 }, Shoes = { 66, 40, 34 }, Sole = { 34, 28, 32 } },
-			Wear = { Arm = { "Manga", "Pants" }, Fore = { "Antebraco", "Pants" }, Mouth = { "BocaMeia" } },
+			Wear = { Arm = { "Manga", "Pants" }, Fore = { "Antebraco", "Pants" }, Mouth = {} },
 			Extras = {
 				{ "HeadCabelo", "Block", { 1.3, 0.5, 1.3 }, { 0, 0.5, 0.06 }, { 74, 50, 38 } }, { "TorsoGravata", "Block", { 0.36, 1.1, 0.06 }, { 0, 0.1, -0.54 }, { 236, 56, 64 } },
 				{ "HandLMaleta", "Block", { 0.35, 0.9, 1.3 }, { 0, -0.65, 0 }, { 150, 88, 48 } },
@@ -4040,16 +4064,19 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Surfista", Name = "Kauã", Model = "PedSurfista", Zones = { 2 }, Scale = { 1.05, 1 }, Head = 0.97,
+			Id = "Surfista", Name = "Kauã", Model = "PovSurfista", Zones = { 2 }, Scale = { 1.05, 1 }, Head = 0.97, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 208, 138, 86 }, Pants = { 255, 98, 84 }, Shoes = { 24, 186, 196 } },
-			Wear = { Torso = { "Tronco", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" } },
+			Wear = {
+				Torso = { "Tronco", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {},
+			},
 			Extras = {
 				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.38, 0.12 }, { 232, 184, 96 } }, { "HeadCabelo", "Block", { 1.2, 1.1, 0.4 }, { 0, -0.35, 0.62 }, { 232, 184, 96 } },
-				{ "HandRPrancha", "Block", { 0.25, 1.3, 4.6 }, { 0.62, 0.4, 0 }, { 255, 246, 224 } }, { "HandRFaixa", "Block", { 0.28, 0.35, 4.62 }, { 0.62, 0.4, 0 }, { 255, 98, 84 } },
+				{ "HandRPrancha", "Block", { 0.22, 1.15, 4.7 }, { -0.35, 0.4, 0 }, { 255, 246, 224 }, { -9, -2, 15 } },
+				{ "HandRFaixa", "Block", { 0.25, 0.35, 4.72 }, { -0.35, 0.4, 0 }, { 255, 98, 84 }, { -9, -2, 15 } },
 			},
 		},
 		{
-			Id = "Vendedor", Name = "Seu Tião", Model = "PedVendedor", Zones = { 1, 2 }, Scale = { 0.98, 1 }, Head = 0.98, Scream = "HeadBoca",
+			Id = "Vendedor", Name = "Seu Tião", Model = "PovVendedor", Zones = { 1, 2 }, Scale = { 0.98, 1 }, Head = 0.98, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 104, 68, 48 }, Shirt = { 255, 236, 120 }, Pants = { 246, 246, 240 }, Shoes = { 40, 150, 90 } },
 			Wear = { Fore = { "Antebraco", "Shirt" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {} },
 			Extras = {
@@ -4079,29 +4106,29 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "DJ", Name = "DJ Nati", Model = "PedDJ", Zones = { 4 }, Scale = { 0.97, 0.92 }, Head = 1.02,
+			Id = "DJ", Name = "DJ Nati", Model = "PovDJ", Zones = { 4 }, Scale = { 0.97, 0.92 }, Head = 1.02, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 98, 62, 46 }, Shirt = { 36, 34, 48 }, Jacket = { 92, 44, 168 }, Pants = { 36, 34, 48 }, Shoes = { 255, 60, 172 }, Sole = { 50, 240, 255 } },
-			Wear = { Arm = { "Manga", "Jacket" }, Fore = { "Antebraco", "Jacket" } },
+			Wear = { Arm = { "Manga", "Jacket" }, Mouth = {} },
 			Extras = {
 				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.35, 0.1 }, { 48, 34, 52 } }, { "HeadOculos", "Block", { 1.1, 0.32, 0.16 }, { 0, 0.1, -0.6 }, { 255, 60, 172 }, nil, "Neon" },
-				{ "TorsoSom", "Block", { 0.7, 0.9, 1.7 }, { 1.25, 1.35, 0 }, { 36, 34, 48 } }, { "TorsoAlto", "Roll", { 0.08, 0.7, 0.7 }, { 1.62, 1.35, 0 }, { 255, 60, 172 }, nil, "Neon" },
+				{ "TorsoSom", "Roll", { 1.5, 0.9, 0.9 }, { 1.3, 1.35, 0 }, { 36, 34, 48 }, { 0, 90, 0 } }, { "TorsoAlto", "Roll", { 0.08, 0.76, 0.76 }, { 1.3, 1.35, -0.75 }, { 255, 60, 172 }, { 0, 90, 0 }, "Neon" },
 			},
 		},
 		{
-			Id = "Madame", Name = "Dona Vivi", Model = "PedMadame", Zones = { 5, 6 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true,
-			Colors = { Skin = { 232, 182, 148 }, Shirt = { 18, 140, 110 }, Pants = { 18, 140, 110 }, Gloves = { 252, 246, 238 }, Shoes = { 240, 66, 74 } },
-			Wear = { Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
+			Id = "Madame", Name = "Dona Vivi", Model = "PovMadame", Zones = { 5, 6 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 232, 182, 148 }, Shirt = { 18, 140, 110 }, Pants = { 18, 140, 110 }, Gloves = { 252, 246, 238 }, Shoes = { 240, 66, 74 }, Sole = { 244, 206, 142 } },
+			Wear = { Fore = { "Antebraco", "Gloves" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shoes", "Sola", "Sole" }, Mouth = {} },
 			Extras = {
 				{ "HeadLenco", "Ball", { 1.55, 1.2, 1.5 }, { 0, 0.34, 0.14 }, { 255, 84, 118 } }, { "HeadOculos", "Block", { 1.1, 0.34, 0.14 }, { 0, 0.1, -0.6 }, { 28, 26, 36 } },
 				{ "TorsoPele", "Cylinder", { 0.35, 1.7, 1.3 }, { 0, 0.75, 0 }, { 252, 246, 238 } }, { "HandLBolsa", "Block", { 0.4, 0.7, 1 }, { 0, -0.6, 0 }, { 240, 66, 74 } },
 			},
 		},
 		{
-			Id = "Jardineiro", Name = "Seu Zé", Model = "PedJardineiro", Zones = { 1, 5 }, Scale = { 0.97, 1.06 }, Head = 1,
-			Colors = { Skin = { 198, 144, 102 }, Shirt = { 244, 120, 84 }, Pants = { 54, 100, 176 }, Shoes = { 84, 150, 80 }, Sole = { 60, 110, 62 } },
-			Wear = { Torso = { "Barriga", "Shirt" }, Fore = { "Antebraco", "Shirt" }, Shin = { "Canela", "Shoes" }, Mouth = { "BocaMeia" } },
+			Id = "Jardineiro", Name = "Seu Chico", Model = "PovJardineiro", Zones = { 1, 5 }, Scale = { 0.97, 1.06 }, Head = 1, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 198, 144, 102 }, Shirt = { 244, 120, 84 }, Pants = { 54, 100, 176 }, Gloves = { 246, 214, 142 }, Shoes = { 84, 150, 80 }, Sole = { 60, 110, 62 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Shoes" }, Mouth = {} },
 			Extras = {
-				{ "HeadChapeu", "Cylinder", { 0.12, 2.1, 2.1 }, { 0, 0.45, 0 }, { 196, 214, 104 } }, { "HeadChapeu", "Cylinder", { 0.5, 1.3, 1.3 }, { 0, 0.72, 0 }, { 196, 214, 104 } },
+				{ "HeadChapeu", "Cylinder", { 0.12, 2.1, 2.1 }, { 0, 0.45, 0.15 }, { 240, 200, 104 }, { 25, 0, 0 } }, { "HeadChapeu", "Cylinder", { 0.5, 1.3, 1.3 }, { 0, 0.72, 0.26 }, { 240, 200, 104 }, { 25, 0, 0 } },
 				{ "HandRRegador", "Cylinder", { 0.7, 0.7, 0.7 }, { 0, -0.55, 0 }, { 255, 190, 40 } }, { "TorsoVaso", "Cylinder", { 0.7, 0.9, 0.9 }, { -1.3, -0.2, -0.85 }, { 204, 96, 56 } },
 				{ "TorsoFolha", "Block", { 0.4, 1.9, 0.15 }, { -1.3, 1, -0.85 }, { 46, 148, 78 } },
 			},
@@ -5665,6 +5692,9 @@ Config.HomeGuards = {
 	Guard = {
 		-- no frame do salão (HomeLayout): do lado do cofre, fora do tapete, olhando a porta
 		Post = { X = 6.4, Z = -29.2, Yaw = 180 },
+		-- em frente à porta da rua, por dentro, olhando para a sala: contratado com gente no salão há After segundos ou mais, ele chega por ela; o de antes vai
+		-- embora primeiro, e o novo entra Swap segundos depois
+		Door = { X = 0, Z = -3, Yaw = 0, After = 1.2, Swap = 2.8 },
 		Levels = {
 			{ Kind = "CasaZe", Price = 8000, Swing = "TacoMadeira" },
 			{ Kind = "CasaNeide", Price = 80000, Swing = "Chinelo" },
@@ -6192,5 +6222,104 @@ Config.StaffLook = {
 	},
 }
 -- <<< SEGURANÇAS DAS LOJAS PERTO DA PRAÇA -------------------------------------------------------------------------------------------------
+
+-- >>> ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------
+-- Um atrás de cada balcão pequeno, com a cara da loja: fica na mania dele, cumprimenta quem chega e, no assalto, leva um susto, se esconde e espia. O corpo é o do povo
+-- da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/AtendentesBalcao.py); o jeito de cada um se mexer é o Shared/ClerkClips; quem
+-- põe na loja e toca é o Clerks (StarterPlayerScripts), com os números do Config.Counter.
+--   Kind    a loja (o Id dela)
+--   Spot    onde fica: U = para a direita de quem sai da loja, Back = quanto atrás do balcão, Up = quanto sobe do chão (studs)
+--   Eyes, Scream   como nos outros: os olhos do modelo e a boca que abre no susto
+--   Props   a peça que só aparece num trecho de um clipe (segundos); Grow = ela cresce até o tamanho dela. A hora é a mesma do ClerkClips
+--   Beats   o som (um nome do Config.Sounds, baixinho) e a poeirinha de cada momento
+-- as Props escritas curto: { "as peças", o clipe, de, até, de, até, ... } vira uma linha por peça e por trecho; growing = as que crescem (Grow)
+local function moments(rows: { any }, growing: { any }?): { any }
+	local out = {}
+	for i, list in { rows, growing or {} } do
+		for _, row in list do
+			for label in string.gmatch(row[1], "%S+") do
+				for k = 3, #row, 2 do
+					table.insert(out, { Label = label, Kind = row[2], From = row[k], To = row[k + 1], Grow = i == 2 or nil })
+				end
+			end
+		end
+	end
+	return out
+end
+Config.ClerkLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- Padaria: o barrigão, a boina, o lápis na orelha e o bigodão de ponta enfarinhada; bate a farinha das mãos, joga o pãozinho e pega com a boina
+			Id = "Padaria", Kind = "Padaria", Name = "Seu Manuel", Model = "AtdPadaria", Scale = { 1.28, 1.34 }, Head = 1.5, Spot = { U = 2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 248, 192, 152 }, Shirt = { 255, 250, 240 }, Pants = { 74, 84, 116 }, Shoes = { 96, 62, 48 }, Sole = { 62, 44, 42 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Mouth = {} },
+			Props = moments({
+				{ "HandRPao", "Idle", 1.76, 3.2, 5.44, 6.2 }, { "RootPao", "Idle", 3.56, 3.68 },
+				{ "RootPaoB", "Idle", 3.68, 3.74 }, { "RootPaoC", "Idle", 3.74, 3.8 }, { "HeadPao", "Idle", 3.8, 5.44 }, { "HeadPisca HeadPiscaRisco", "Idle", 4.3, 5.06 },
+			}, { { "RootPao", "Idle", 3.2, 3.56 } }),
+			Beats = {
+				{ Kind = "Idle", At = 0.42, Puff = "RightHand" }, { Kind = "Idle", At = 0.72, Puff = "RightHand" }, { Kind = "Idle", At = 1.02, Puff = "RightHand" },
+				{ Kind = "Greet", At = 0.3, Puff = "RightHand" },
+			},
+		},
+		{ -- Sorveteria: três bolas na cabeça (dois coques e o chapéu de sorvete derretendo), a casquinha numa mão e a colherona na outra; lambe e congela o cérebro
+			Id = "Sorveteria", Kind = "Sorveteria", Name = "Sandrinha", Model = "AtdSorveteria", Scale = { 1.24, 1.14 }, Head = 1.5, Spot = { U = -2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 206, 138, 96 }, Shirt = { 255, 132, 172 }, Pants = { 128, 226, 188 }, Shoes = { 255, 250, 244 }, Sole = { 255, 132, 172 } },
+			Wear = { Arm = { "Manga", "Pants" }, Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Skin" }, Mouth = {} },
+			Props = moments({
+				{ "HeadLingua", "Idle", 1.08, 1.8 }, { "HeadPisca HeadPiscaRisco", "Idle", 1.88, 2.42 }, { "HeadGelo HeadDentes", "Idle", 2.74, 4.46 },
+				{ "HeadPisca HeadAperto", "Idle", 2.8, 4.42 },
+			}, { { "HeadGelo", "Idle", 2.5, 2.74 } }),
+			Beats = { -- o frio sai da casquinha; quando passa, das duas mãos na testa (da cabeça, a nuvem nasceria dentro dela e ninguém veria)
+				{ Kind = "Idle", At = 2.5, Puff = "LeftHand", Color = { 190, 232, 255 } },
+				{ Kind = "Idle", At = 4.38, Puff = "LeftHand", Color = { 190, 232, 255 } }, { Kind = "Idle", At = 4.38, Puff = "RightHand", Color = { 190, 232, 255 } },
+			},
+		},
+		{ -- Brinquedos: o boné de hélice, a gravata enorme e, na mão esquerda, o fantoche de meia que é a cara dele; os dois discutem e o fantoche morde o narigão
+			Id = "Brinquedos", Kind = "Brinquedos", Name = "Tio Pipo", Model = "AtdBrinquedos", Scale = { 1.34, 1.2 }, Head = 1.46, Spot = { U = -2.2, Back = 1.6, Up = 0.9 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 252, 204, 170 }, Shirt = { 255, 244, 222 }, Pants = { 58, 74, 132 }, Shoes = { 142, 86, 54 }, Sole = { 84, 54, 44 } },
+			Wear = { Mouth = {} },
+			Props = moments({ -- a boca do fantoche é a mão que abre (HandLFala e HandLQueixo); a dele é a HeadFala
+				{ "HandLFala HandLQueixo", "Idle", 0.22, 0.36, 0.5, 0.62, 0.78, 1, 2.24, 2.36, 2.5, 2.62, 2.76, 2.88, 3.04, 3.3, 3.52, 3.7, 6.74, 6.9 },
+				{ "HandLFala HandLQueixo", "Greet", 0.3, 0.44, 0.58, 0.7, 0.84, 1.02 }, { "HandLFala HandLQueixo", "Scare", 0.05, 0.5 },
+				{ "HandLFala HandLQueixo", "Peek", 0.62, 0.8, 1.5, 1.7 },
+				{ "HeadFala", "Idle", 1.2, 1.34, 1.48, 1.6, 1.76, 1.96, 2.37, 2.49, 2.63, 2.75, 2.89, 3.03, 3.2, 3.5, 3.72, 4.94 },
+				{ "HeadPisca HeadPiscaRisco", "Idle", 5.5, 6.5 },
+			}),
+		},
+		{ -- Arcade: o cabelão descolorido com um olho só de fora, o moletom e o fone no pescoço; não larga o videogame, e a bola de chiclete cresce até estourar na cara
+			Id = "Arcade", Kind = "Arcade", Name = "Cabelo", Model = "AtdArcade", Scale = { 1.26, 1.1 }, Head = 1.5, Spot = { U = -2.9, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 240, 178, 136 }, Shirt = { 255, 120, 46 }, Pants = { 62, 56, 96 }, Shoes = { 255, 250, 244 }, Sole = { 40, 206, 214 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
+			Props = moments({
+				{ "HeadTedio", "Idle", 0, 3.2, 6.75, 8 }, { "HeadTedio", "Greet", 0, 1.3 }, { "HeadChiclete", "Idle", 3.7, 4.08 },
+				{ "HeadGrude", "Idle", 4.08, 5.62 }, { "HandLGrude", "Idle", 5.62, 6.42 }, { "HeadPisca HeadPiscaRisco", "Idle", 4.74, 4.94, 5.36, 5.9 },
+			}, { { "HeadChiclete", "Idle", 1.9, 3.7 } }),
+			Beats = {
+				{ Kind = "Idle", At = 4.08, Sound = "GiftPum", Volume = 0.25, Speed = 1.6 },
+				{ Kind = "Idle", At = 4.08, Puff = "LeftHand", Color = { 255, 150, 204 } }, { Kind = "Idle", At = 4.08, Puff = "RightHand", Color = { 255, 150, 204 } },
+			},
+		},
+		{ -- Relojoaria: as duas nuvens de cabelo, a lupa com o olho enorme, o colete com a corrente e o relógio de bolso; cochila em pé e o cuco que mora no bolso acorda ele
+			Id = "Relojoaria", Kind = "Relojoaria", Name = "Seu Tique", Model = "AtdRelojoaria", Scale = { 1.18, 1.16 }, Head = 1.56, Spot = { U = -3.1, Back = 1.6, Up = 0.5 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 252, 206, 178 }, Shirt = { 255, 250, 238 }, Pants = { 104, 74, 66 }, Shoes = { 74, 48, 44 }, Sole = { 48, 34, 36 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
+			Props = moments({
+				{ "HeadPisca HeadPiscaRisco", "Idle", 3.7, 5.36 },
+				{ "TorsoMola TorsoCuco TorsoCucoBico TorsoCucoOlho", "Idle", 5.4, 5.62, 5.83, 6.02, 6.23, 6.42 },
+			}, { { "TorsoMola TorsoCuco TorsoCucoBico TorsoCucoOlho", "Idle", 5.3, 5.4, 5.74, 5.83, 6.14, 6.23 } }),
+			Beats = { { Kind = "Idle", At = 5.3, Sound = "GiftPru", Volume = 0.25, Speed = 1.7 }, { Kind = "Idle", At = 5.74, Sound = "GiftPru", Volume = 0.25, Speed = 1.5 } },
+		},
+	},
+}
+-- <<< ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------
 
 return Config

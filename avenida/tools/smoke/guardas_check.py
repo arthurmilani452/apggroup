@@ -24,6 +24,7 @@ import game_check  # noqa: E402
 EXTRA_SYSTEMS = ("Guards", "HomeGuards")
 CLEAN = 'Workspace:FindFirstChild("Homes") }'
 BUY = "Registry.Remotes.Buy.OnServerInvoke = function("
+SIGNAL = 'if name == "Home" then'  # o gravador dos avisos à tela: aqui também os da porta da rua, por dentro (HomeDoor)
 
 
 def game_sources():
@@ -42,12 +43,15 @@ def server_script():
     names = ", ".join(json.dumps(s) for s in casa_check.systems())
     if casa_check.HEAD.count(CLEAN) != 1:
         raise SystemExit("a limpeza do casa_check mudou (atualize o guardas_check.py)")
+    if casa_check.BODY.count(SIGNAL) != 1:
+        raise SystemExit("o gravador de avisos do casa_check mudou (atualize o guardas_check.py)")
+    doors = 'if name == "HomeDoor" then _G.Doors = _G.Doors or {} table.insert(_G.Doors, { at = os.clock(), out = extra.out }) end ' + SIGNAL
     head = casa_check.HEAD.replace(CLEAN, CLEAN[:-2] + ', Workspace:FindFirstChild("HomeGuards"), Workspace:FindFirstChild("Guards") }')
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
         "local GAME_SOURCES = " + game_check.lua_list(game_sources()),
         f"local SYSTEMS = {{ {names} }}",
-        casa_check.HOOK, game_check.default_data(), head, casa_check.BODY, SERVER, casa_check.TAIL,
+        casa_check.HOOK, game_check.default_data(), head, casa_check.BODY.replace(SIGNAL, doors), SERVER, casa_check.TAIL,
     ])
 
 
@@ -159,11 +163,12 @@ SERVER = r"""
 	task.spawn(function()
 		while legs do
 			local dt = task.wait()
-			local k = keeper()
-			local root, humanoid = k and k:FindFirstChild("HumanoidRootPart"), k and k:FindFirstChildOfClass("Humanoid")
-			local way = if root and humanoid and not root.Anchored then (humanoid.WalkToPoint - root.Position) * Vector3.new(1, 0, 1) else Vector3.zero
-			if way.Magnitude > 0.3 then
-				k:PivotTo(CFrame.lookAlong(k:GetPivot().Position + way.Unit * math.min(way.Magnitude, humanoid.WalkSpeed * dt), way.Unit))
+			for _, k in Workspace.Guards:GetChildren() do
+				local root, humanoid = k:FindFirstChild("HumanoidRootPart"), k:FindFirstChildOfClass("Humanoid")
+				local way = if root and humanoid and not root.Anchored and humanoid.WalkToPoint ~= Vector3.zero then (humanoid.WalkToPoint - root.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+				if way.Magnitude > 0.3 then
+					k:PivotTo(CFrame.lookAlong(k:GetPivot().Position + way.Unit * math.min(way.Magnitude, humanoid.WalkSpeed * dt), way.Unit))
+				end
 			end
 		end
 	end)
@@ -181,9 +186,40 @@ SERVER = r"""
 	r.told = { noted("Ana GUARD_THREW"), save(ana).Out }
 	r.back = { waitFor(function() return ana.profile.Data.Vault >= 499 end, Config.Carry.DropTime + 4), ana.profile.Data.Vault }
 	r.left = waitFor(function() return keeper() == nil end, G.Guard.Linger + 5)
-	legs = false
 
-	-- 8) subir de nível troca o cachorro (e ele chega de pé); quem sai do servidor leva os dele
+	-- 8) trocar de segurança com o dono no salão: o de antes vai embora pela porta da rua, e só depois o novo entra por ela e anda até o posto
+	r.swapIn = goIn(ana, a, "EnterPrompt")
+	waitFor(function() return keeper() ~= nil end, 3)
+	walk(ana, hallOf(a), { -5, -20 })
+	task.wait(G.Guard.Door.After + 0.3)
+	local old, t2, X = keeper(), os.clock(), Config.GuardAI.Extra
+	local function where(m) local v = hallOf(a):PointToObjectSpace(m:GetPivot().Position) return { math.round(v.X * 10) / 10, math.round(v.Z * 10) / 10 } end
+	local function since() return math.round((os.clock() - t2) * 100) / 100 end
+	r.swapFrom = { old and old:GetAttribute("Kind"), old and where(old) }
+	_G.Doors = {}
+	r.keep2 = buy(ana, "Guard")
+	if old then
+		r.oldLeaves = { waitFor(function() return old:GetAttribute("Leave") ~= nil end, 8), since(), where(old), old:GetAttribute("HomeGuard") == nil, old:GetAttribute("Leave") }
+		r.oldGone = { waitFor(function() return old.Parent == nil end, 5), since() }
+	end
+	r.newComes = { waitFor(function() return keeper() ~= nil and keeper() ~= old end, 8), since() }
+	local new = keeper()
+	if new then
+		r.newAt = { new:GetAttribute("Kind"), where(new), new:GetAttribute("Arrive") == true }
+		r.newWalks = { waitFor(function() return new:GetAttribute("Arrive") == nil end, 3), since() }
+		r.newPost = { waitFor(function() local v = where(new) return (v[1] - G.Guard.Post.X) ^ 2 + (v[2] - G.Guard.Post.Z) ^ 2 < 2.2 ^ 2 end, 8), since(), where(new) }
+		task.wait(0.8)
+		r.newLooks = math.round(hallOf(a):VectorToObjectSpace(new:GetPivot().LookVector).Z * 100) / 100
+	end
+	r.doors = {}
+	for _, d in _G.Doors do table.insert(r.doors, { math.round((d.at - t2) * 100) / 100, d.out }) end
+	r.swapCount = 0
+	for _, m in Workspace.Guards:GetChildren() do if (m:GetPivot().Position - hallOf(a).Position).Magnitude < 60 then r.swapCount += 1 end end
+	legs = false
+	walk(ana, hallOf(a), { 0, -1.3 })
+	waitFor(function() return ana.attrs.HomeIn == nil end, 3)
+
+	-- 9) subir de nível troca o cachorro (e ele chega de pé); quem sai do servidor leva os dele
 	yardAt(ana, 0, 20)
 	r.dog2 = buy(ana, "Dog")
 	task.wait(0.4)
@@ -237,6 +273,17 @@ def check(result):
     row((get("signal") or [])[:3] == [True, True, True], f"todo mundo recebe o voo ({get('signal')})")
     row(get("told") == [True, 1], f"o dono fica sabendo e a conta anda ({get('told')})")
     row(part("back", 0) is True and get("left") is True, f"o malote volta sozinho para o cofre e o segurança some ({get('back')}, {get('left')})")
+    row(get("swapIn") is True and part("swapFrom", 0) == "CasaZe" and (get("keep2") or [])[:3] == [True, 80000, 2], f"o dono troca de segurança lá dentro ({get('swapFrom')}, {get('keep2')})")
+    gone = part("oldLeaves", 2) or [9, 99]
+    row(part("oldLeaves", 0) is True and abs(gone[0]) < 1.5 and -7.5 < gone[1] < -3 and part("oldLeaves", 3) is True and part("oldGone", 0) is True and part("oldGone", 1, 99) < 5,
+        f"o de antes vai até a porta da rua e some por ela ({get('oldLeaves')}, {get('oldGone')})")
+    born = part("newAt", 1) or [9, 99]
+    row(part("newComes", 0) is True and part("newAt", 0) == "CasaNeide" and abs(born[0]) < 0.5 and abs(born[1] + 3) < 0.6 and part("newAt", 2) is True,
+        f"o novo nasce em frente à porta, chegando ({get('newComes')}, {get('newAt')})")
+    row(part("newPost", 0) is True and part("newPost", 1, 99) - part("newComes", 1, 0) < 6 and (get("newLooks") or 0) > 0.9 and get("swapCount") == 1,
+        f"anda até o posto e fica olhando para a porta ({get('newWalks')}, {get('newPost')}, {get('newLooks')}, {get('swapCount')} no salão)")
+    doors = get("doors") or []
+    row([d[1] if len(d) > 1 else None for d in doors] == [True, False] and doors[0][0] < doors[1][0], f"a porta abre duas vezes: ele sai, o outro entra ({doors})")
     row((get("dog2") or [])[:3] == [True, 30000, 2] and get("bigger") == [2, 2, 45, True], f"o nível 2 troca a casinha e o cachorro ({get('dog2')}, {get('bigger')})")
     row(get("empty") == [True, True], f"quem sai leva os guardas ({get('empty')})")
     errors = [q["text"][:240] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Home|HomeGuards|Guards|Plots|Carry|Combat|Economy|Invasion|PlotBuilder)\]", q["text"])]

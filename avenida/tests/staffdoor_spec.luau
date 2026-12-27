@@ -3,7 +3,8 @@
 	- a folha escancara de supetão, treme, fecha e acaba exatamente onde começou; na volta dele abre devagar, sem luz e sem tranco na tela;
 	- abre para DENTRO da loja nos dois lados da avenida, no modelo e na versão em blocos (que não sabe da dobradiça);
 	- a luz de cima pisca e volta à cor dela; com "menos movimento" fica acesa parada; de longe, nada; e o laço some quando acaba;
-	- dois avisos seguidos não dão salto na folha.
+	- dois avisos seguidos não dão salto na folha;
+	- a porta da rua, por dentro da casa: aparece por cima da parede com as cores daquele nível, abre para a sala, fecha e some; só no salão do aviso.
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -29,7 +30,7 @@ return function(t)
 			end
 		end
 		function Node:GetPivot(): any
-			return if rawget(self, "class") == "Part" then self.CFrame else self.at
+			return if rawget(self, "class") == "Part" then self.CFrame else self.at or self.WorldPivot
 		end
 		function Node:IsDescendantOf(other: any): boolean
 			local up = self.Parent
@@ -81,7 +82,16 @@ return function(t)
 			require = function(name: string): any
 				return ({
 					Config = Config, Juice = { Shake = function() w.shakes += 1 end },
-					FX = { Sound = function(sound) table.insert(w.sounds, { sound, w.now }) end, Puff = function(cf) table.insert(w.puffs, cf) end },
+					FX = {
+						Sound = function(sound) table.insert(w.sounds, { sound, w.now }) end, Puff = function(cf) table.insert(w.puffs, cf) end,
+						Folder = function() return w.space end,
+					},
+					HomeInside = {
+						Cover = function(name, parts)
+							w.mask, w.cover = name, #parts
+							return function() w.mask = nil end
+						end,
+						Now = function() return w.house end, Level = function() return w.level end, Frame = function() return w.hall end },
 					SceneKit = { Still = function() return w.still end, Low = function() return false end, Body = function() return {}, { Position = Vector3.new(979, 3, side * 90) } end },
 				} :: any)[name]
 			end,
@@ -174,4 +184,42 @@ return function(t)
 	t.check(#w.sounds == 0 and (w.tip() - shut).Magnitude < 0.01, "de longe ninguém vê")
 	w = World(-1); w.space:FindFirstChild("Eletronicos"):FindFirstChild("PortaReforco").Parent = nil
 	w.Door.Open(w.back, false); w.Door.Open(nil, false)
+
+	-- a da rua, por dentro da casa: o salão virado para qualquer lado, em cima do terreno
+	for level, look in D.Home.Looks do
+		w = World(-1)
+		w.house, w.level, w.hall = 3, level, CFrame.new(40, 260, -150) * CFrame.Angles(0, math.rad(37), 0)
+		local mat = (w.hall * CFrame.new(0, 0, -3)).Position
+		w.Door.Home(mat, false)
+		local home = w.space:FindFirstChild("PortaDaRua")
+		local leaf = home and home:FindFirstChild("Folha")
+		t.check(leaf ~= nil and #leaf:GetChildren() == 6, "a folha: o miolo, quatro almofadas e a maçaneta")
+		if not leaf then
+			continue
+		end
+		local function tip(): any -- a borda solta, no quadro do salão
+			return w.hall:PointToObjectSpace((leaf:GetPivot() * CFrame.new(-D.Home.Size[1], 3, 0)).Position)
+		end
+		local shut = tip()
+		t.check(math.abs(shut.X + D.Home.Size[1] / 2) < 0.01 and shut.Z < 0 and shut.Z > -0.8, "fechada, cobre a porta pintada na parede")
+		local slab, plate = leaf:GetChildren()[1], home:FindFirstChildOfClass("Part")
+		t.check(slab.Color == roblox.Color3.fromRGB(look.Leaf[1], look.Leaf[2], look.Leaf[3]), "da cor da porta daquela casa")
+		t.check(w.hall:PointToObjectSpace(plate.CFrame.Position).Z > w.hall:PointToObjectSpace(slab.CFrame.Position).Z + 0.15, "a luz da rua fica atrás dela")
+		t.check(w.mask == "Frente_Porta" and w.cover == 7, "no lugar da pintada na parede: ela fica escondida enquanto isso")
+		w.run(0.4)
+		t.check(tip().Z < shut.Z - 4.5, ("abre para a sala (%.1f)"):format(tip().Z))
+		w.Door.Home(mat, true)
+		local count = 0
+		for _, kid in w.space:GetChildren() do
+			count += if kid.Name == "PortaDaRua" then 1 else 0
+		end
+		t.eq(count, 1, "outro aviso com ela aberta: a mesma porta")
+		w.run(4)
+		t.check(w.space:FindFirstChild("PortaDaRua") == nil and w.mask == nil, "fechou: some, e volta a da parede")
+		w.Door.Home(mat + Vector3.new(60, 0, 0), false)
+		t.eq(w.space:FindFirstChild("PortaDaRua"), nil, "o aviso de outra casa não abre esta")
+		w.house, w.level, w.hall = nil, nil, nil
+		w.Door.Home(mat, false)
+		t.eq(w.space:FindFirstChild("PortaDaRua"), nil, "na rua ninguém vê")
+	end
 end

@@ -79,6 +79,7 @@ type Ped = {
 	ball: { { weld: Weld, offset: CFrame } }, -- as peças da bola e o lugar delas em volta do meio dela
 	nextWave: number,
 	blink: number, -- quando pisca de novo
+	open: number, -- quanto a boca está aberta porque fala sozinho (0 a 1)
 }
 
 local lanes: { WalkPlan.Lane } = {}
@@ -368,6 +369,7 @@ local function newPed(w: WalkPlan.Walker): Ped
 		ball = ballOf(model, root),
 		nextWave = 0,
 		blink = 0,
+		open = 0,
 	}
 	root.CFrame = CFrame.new(x, y + ped.lift, z) * CFrame.Angles(0, yaw, 0)
 	return ped
@@ -504,6 +506,32 @@ local function blink(ped: Ped, now: number)
 	ped.blink = now + rand(B.Every[1], B.Every[2])
 end
 
+-- a boca de quem fala sozinho na mania (PedClips.Mouth); no susto quem manda nela é o Face
+local function talk(ped: Ped, now: number)
+	local open = 0
+	if ped.scared then
+		ped.open = 0
+		return
+	elseif ped.kind == "Idle" then
+		local clip = BodyClips.Clips[PedClips.Name(ped.person.Id, "Idle")]
+		open = PedClips.Mouth(ped.person.Id, (now - ped.since) * ped.rate / clip.Length % 1)
+	end
+	if open == ped.open then
+		return
+	end
+	ped.open = open
+	local wear = ped.person.Scream and ped.model:FindFirstChild("Wear")
+	local mouth = wear and wear:FindFirstChild(ped.person.Scream)
+	if mouth and mouth:IsA("BasePart") then
+		local tall = mouth:GetAttribute("Tall")
+		if type(tall) ~= "number" then
+			tall = mouth.Size.Y
+			mouth:SetAttribute("Tall", tall)
+		end
+		mouth.Size = Vector3.new(mouth.Size.X, (tall :: number) * (1 + (LOOK.Talk - 1) * open), mouth.Size.Z)
+	end
+end
+
 -- vira o corpo aos poucos para `yaw`, pelo lado mais curto
 local function face(ped: Ped, yaw: number, step: number)
 	local d = (yaw - ped.yaw + math.pi) % (2 * math.pi) - math.pi
@@ -572,6 +600,7 @@ local function update(dt: number)
 			end
 			act(ped, if not close then nil elseif jumping then "Scare" elseif w.FleeLeft > 0 then "Flee" elseif w.Wait > 0 then "Idle" else "Walk")
 			roll(ped)
+			talk(ped, now)
 			if close then
 				greet(ped, x, z, now)
 				blink(ped, now)

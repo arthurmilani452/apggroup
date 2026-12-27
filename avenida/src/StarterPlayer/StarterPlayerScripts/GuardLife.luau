@@ -10,6 +10,7 @@
 	  • o que o jogo pede pelo nome de todo mundo (o soco, o bote, o tombo na banana, o pânico) sai do jeito dele, pelo BodyAnim.Swap, e a arma com o som dela
 	Os clipes são dos módulos da turma (PoliceClips, StaffClips, EliteClips) e as contas de cada um são feitas aos poucos, depois que o jogo entrou.
 	  • GuardLife.Start()   liga      • GuardLife.Step(dt)   um quadro      • GuardLife.Lives   quem está vivo: { [Model] = ... } (as conferências leem)
+	  • GuardLife.Idle(model) -> (é um destes?, em que segundo da mania está)       GuardLife.Act(model, clipe) -> a função que dá o corpo dele num segundo do clipe
 ]]
 
 local Players = game:GetService("Players")
@@ -42,10 +43,12 @@ local player = Players.LocalPlayer
 type Life = {
 	Model: Model, Root: BasePart, Person: any, Look: any, Clips: any, Fast: number,
 	Kind: string?, Halt: (() -> ())?, Walk: { at: number, walks: boolean }?, -- o que o corpo faz agora, e a parte da passada
+	From: number, -- quando a mania começou
 	At: Vector3, Speed: number,
 	Down: boolean, Sat: boolean, Since: number, -- caído; já está sentado (a queda tocou); desde quando
 	Chasing: boolean, Gloat: boolean, Arrive: boolean, Health: number, Jumped: number, -- como estava no quadro anterior; quando levou o último susto
 	Turn: number, Loud: number, Shut: number, Blink: number, Grim: boolean?, Wide: boolean, Closed: boolean, -- o golpe da vez; até quando grita e fica de olho fechado
+	Lids: number, -- quanto o olho está aberto na mania (1 = aberto; o que dorme em pé fecha)
 	Shift: CFrame, Came: number?, Went: number?, Facing: CFrame, Swivel: CFrame, -- a porta dos fundos (doorway): o desenho fora do lugar, desde quando, e para onde olhava
 	Cap: { [Weld]: CFrame }, Loose: boolean, -- as peças do chapéu, cada uma no lugar dela; e se agora elas estão fora
 	Hop: { Kind: string, At: number, Long: number, Till: number }?, -- o pulo do chapéu: em que clipe e desde quando
@@ -142,11 +145,12 @@ local function carry(life: Life, dt: number)
 			return -- as contas dele ainda não ficaram prontas
 		end
 		local walk = if kind == "Walk" or kind == "Run" then { at = 0, walks = true } else nil
-		local stop = BodyAnim.Play(model, name, walk or { from = math.random() * 2 })
+		local from = if model:GetAttribute("HomeGuard") then 0 else math.random() * 2 -- (o da casa tem hora certa: o HomeKeeper solta o Z e os barulhos no tempo dela)
+		local stop = BodyAnim.Play(model, name, walk or { from = from })
 		if not stop then
 			return
 		end
-		life.Kind, life.Halt, life.Walk = kind, stop, walk
+		life.Kind, life.Halt, life.Walk, life.From = kind, stop, walk, os.clock() - from
 	end
 	local walk = life.Walk
 	if walk then
@@ -167,6 +171,17 @@ local function show(life: Life, labels: { string }?, on: boolean)
 	end
 end
 
+-- quem dorme na mania dorme de olho fechado: o módulo da turma diz quanto ele abre (Eyes), em oito passos, para a tela só mexer quando muda
+local function lids(life: Life, now: number): number
+	local eyes, model = life.Clips.Eyes, life.Model
+	local clip = if eyes and life.Kind == "Idle" then BodyClips.Get(life.Clips.Name(life.Person.Id, "Idle")) else nil
+	if not clip or life.Chasing or life.Gloat or model:GetAttribute("Awake") == true or now < life.Loud or now < life.Shut then
+		return 1
+	end
+	local u = if player:GetAttribute("LessMotion") == true then 0 else (now - life.From) / clip.Length % 1
+	return math.max(0.12, math.round(8 * eyes(life.Person.Id, "Idle", u)) / 8)
+end
+
 local function face(life: Life, now: number)
 	local grim = life.Chasing and not life.Down
 	if grim ~= life.Grim then
@@ -184,11 +199,18 @@ local function face(life: Life, now: number)
 		life.Wide = wide
 		Pedestrians.Face(life.Model, wide, life.Look)
 	end
+	local open = lids(life, now)
+	if open ~= life.Lids then
+		life.Lids = open
+		if not wide then
+			Pedestrians.Eyes(life.Model, open)
+		end
+	end
 	if now >= life.Blink then
-		if life.Blink > 0 and not wide and not closed then
+		if life.Blink > 0 and not wide and not closed and open == 1 then
 			Pedestrians.Eyes(life.Model, 0.12)
 			task.delay(BLINK.Time, function()
-				if life.Model.Parent and not life.Wide then
+				if life.Model.Parent and not life.Wide and life.Lids == 1 then
 					Pedestrians.Eyes(life.Model, 1)
 				end
 			end)
@@ -311,9 +333,9 @@ local function add(model: Instance)
 	end
 	lives[model] = {
 		Model = model, Root = root, Person = person, Look = (Config :: any)[lookName], Clips = CLIPS[lookName], Fast = (Crew.Fast :: any)[lookName],
-		Kind = nil, Halt = nil, Walk = nil, At = root.Position, Speed = 0, Down = false, Sat = false, Since = 0,
+		Kind = nil, Halt = nil, Walk = nil, From = 0, At = root.Position, Speed = 0, Down = false, Sat = false, Since = 0,
 		Chasing = on(model, "Chasing"), Gloat = on(model, "Gloat"), Arrive = false, Health = tonumber(model:GetAttribute("Health")) or 0, Jumped = -100,
-		Turn = 0, Loud = 0, Shut = 0, Blink = 0, Grim = nil, Wide = false, Closed = false,
+		Turn = 0, Loud = 0, Shut = 0, Blink = 0, Grim = nil, Wide = false, Closed = false, Lids = 1,
 		Shift = CFrame.identity, Came = nil, Went = nil, Facing = root.CFrame.Rotation, Swivel = CFrame.identity,
 		Cap = capOf(model, person), Loose = false, Hop = nil,
 	}
@@ -338,6 +360,27 @@ function GuardLife.Step(dt: number)
 			warned = true
 			warn("[GuardLife]", err)
 		end
+	end
+end
+
+function GuardLife.Idle(model: Model): (boolean, number?)
+	local life = lives[model]
+	if not life then
+		return false, nil
+	end
+	return true, if life.Kind == "Idle" then os.clock() - life.From else nil
+end
+
+-- para a cópia dele que uma cena move
+function GuardLife.Act(model: Model, kind: string): ((t: number) -> { [string]: { number } })?
+	local life = lives[model]
+	local name = if life then nameOf(life, kind) else nil
+	local clip = if name then BodyClips.Get(name) else nil
+	if not clip then
+		return nil
+	end
+	return function(t)
+		return BodyClips.Sample(clip, math.clamp(t, 0, clip.Length))
 	end
 end
 

@@ -78,6 +78,10 @@ return function(t)
 				Puff = function(at, kind) t.check(kind ~= nil, "a poeira existe"); table.insert(w.puffs, at) end,
 				Folder = function() return w.effects end,
 			},
+			GuardLife = {
+				Idle = function() return w.own == true, w.idle end,
+				Act = function(_, kind) return if w.own then function(time) return { Own = { time, 0, 0 }, Kind = kind } end else nil end,
+			},
 			HomeScene = { Quiet = false }, Juice = { Shake = function() w.shakes += 1 end }, KnockFX = { Stop = function() w.stopped += 1 end },
 			Mood = { Pop = function(kind) table.insert(w.moods, kind); return true end },
 			SceneKit = {
@@ -323,6 +327,34 @@ return function(t)
 			local name = w.FX.GuardSwing(model)
 			t.check(Moves.Clips[name] ~= nil, `{level.Kind} bate com {name}`)
 		end
+		t.eq(#w.warns, 0, tostring(w.warns[1]))
+	end
+
+	-- o feito no Blender se mexe sozinho (GuardLife): daqui só o susto e, no tempo da mania dele, o Z e os barulhos
+	for _, level in Config.HomeGuards.Guard.Levels do
+		local w = world("HomeKeeper")
+		w.own, w.idle = true, nil
+		local model = w.keeper(level.Kind)
+		w.me:SetAttribute("HomeIn", 1)
+		w.run(0.5)
+		t.check(#w.bubbles + #w.sounds == 0, "chegando pela porta: nada")
+		local loop, beats = KeeperActs.Loop[level.Kind], #KeeperActs.Beats[level.Kind]
+		local since = w.now
+		local function idle() w.idle = w.now - since end
+		w.run(loop * 2 - 0.05, idle)
+		t.eq(#w.bubbles + #w.sounds, beats * 2, level.Kind .. ": duas voltas, no tempo da mania")
+		w.idle = nil -- levou uma pancada no meio, e a mania recomeça
+		w.run(0.3)
+		since = w.now
+		w.run(loop - 0.05, idle)
+		t.eq(#w.bubbles + #w.sounds, beats * 3, level.Kind .. ": recomeçou do zero")
+		w.idle = nil
+		model:SetAttribute("Awake", true)
+		w.run(1)
+		model:SetAttribute("Gloat", true)
+		w.run(0.5)
+		t.check(#w.moods == 1 and #w.poses == 0, "o susto, e ninguém mexe no corpo dele")
+		t.eq(w.FX.GuardSwing(model), nil, "o golpe é o dele")
 		t.eq(#w.warns, 0, tostring(w.warns[1]))
 	end
 end
