@@ -129,6 +129,7 @@ function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string)
 		end
 		local each = math.min(S.TabMax, math.floor((open.Panel.Size.X.Offset - S.TabFrom - S.TabSide - S.TabGap * (#tabs - 1)) / #tabs))
 		local roomy = each >= S.TabRoomy
+		local spare = if roomy then 28 else 16 -- a folga dos lados da palavra
 		for i, tab in tabs do
 			local name, mine = tab[1], tab[1] == on
 			local button = UI.bare({ Name = "Tab" .. name, Position = UDim2.fromOffset(S.TabFrom + (i - 1) * (each + S.TabGap), 0), Size = UDim2.fromOffset(each, S.TabH), ZIndex = if mine then 2 else 1, Parent = bar }, "", function()
@@ -141,13 +142,13 @@ function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string)
 			if mine then
 				UI.create("Frame", { Name = "Flap", Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 1, 2), BackgroundColor3 = BODY, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = button }, { UI.corner(16) })
 				UI.create("Frame", { Name = "Root", Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -30), BackgroundColor3 = BODY, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = button })
-				local size = math.min(38, math.floor(38 * (each - 28) / Bits.Wide(text, 38)))
-				Toy.Title(button, text, { Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 4), Size = UDim2.new(1, -16, 0, size), ZIndex = 3 })
+				local size = math.min(38, math.floor(38 * (each - spare) / Bits.Wide(text, 38)))
+				Toy.Title(button, text, { Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 4), Size = UDim2.new(1, 8 - spare, 0, size), ZIndex = 3 })
 				Bits.Head(open, image)
 			else
 				local plate = UI.create("Frame", { Name = "Plate", Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 1, -20), BackgroundColor3 = C.Ink, BackgroundTransparency = 0.62, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = button }, { UI.corner(14) })
 				local side = if roomy then S.TabH - 16 else 0
-				local size = math.min(27, math.floor(27 * (each - side - 22) / Bits.Wide(text, 27)))
+				local size = math.min(27, math.floor(27 * (each - side - (if roomy then 22 else spare)) / Bits.Wide(text, 27)))
 				local long = Bits.Wide(text, size) + 8
 				local x = (each - side - 4 - long) / 2
 				if roomy then
