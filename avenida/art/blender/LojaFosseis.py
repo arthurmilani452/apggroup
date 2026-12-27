@@ -243,6 +243,15 @@ def perna(F, pontos, giro, perto=True):
         espinho(t, "Dente", DENTE, (0, .55, 2.1), (0, .3, 3.15), .42)
 
 
+def braco(F, ombro, cotovelo, mao):
+    """O bracinho de tiranossauro: dois ossinhos e duas garras."""
+    cano(F, "Osso", OSSO, [ombro, cotovelo, mao], [.36, .34, .28], 5, (False, True))
+    m = Vector(mao)
+    d = (m - Vector(cotovelo)).normalized()
+    for z in (-.22, .22):
+        espinho(F, "Dente", DENTE, m + Vector((0, 0, z)), m + d * .85 + Vector((0, -.35, z * 1.6)), .24, 4)
+
+
 def telhado():
     m = nk.telhado(LOJA)
     F = rua(m)
@@ -252,9 +261,9 @@ def telhado():
     caveira(m, F)
     # o pescoço, as costas e a bacia; depois o rabo, até a boca do caramelo
     costas = [(-1.75, 11.65, 2.7), (-.2, 13.1, 1.0), (1.5, 13.4, .3), (3.2, 12.8, -.2), (4.8, 11.9, -.6), (6.3, 10.9, -.9)]
-    coluna(F, "Osso", OSSO, costas, [1.15, 1.25, 1.32, 1.32, 1.28, 1.45], 7, gorda=False, cintura=.6)
-    rabo = [costas[-1], (8.3, 10.0, -.9), (10.15, 8.8, -.1), (11.05, 6.95, 1.4), (10.55, 4.95, 3.2), (9.15, 3.45, 4.4), (7.65, 2.3, 4.95)]
-    coluna(F, "Osso", OSSO, rabo, [1.0, 1.05, .95, .85, .73, .6, .44], 6, gorda=False, cintura=.62, pontas=(False, True))
+    coluna(F, "Osso", OSSO, costas, [1.15, 1.25, 1.32, 1.32, 1.28, 1.45], 6, gorda=False, cintura=.62)
+    rabo = [costas[-1], (8.3, 10.0, -.9), (10.15, 8.8, -.1), (11.05, 6.95, 1.4), (10.55, 4.95, 3.2), (9.0, 3.45, 4.4), (7.3, 2.3, 4.95)]
+    coluna(F, "Osso", OSSO, rabo, [1.0, 1.05, .95, .85, .73, .6, .44], 5, gorda=False, cintura=.64, pontas=(False, True))
     linha = costas + rabo[1:4]
     for i, alto in ((1, .9), (2, 1.25), (3, 1.35), (4, 1.2), (5, .9), (6, .6)):
         crista(F, "Osso", OSSO, linha[i], Vector(linha[i + 1]) - Vector(linha[i - 1]), 1.2 if i < 6 else .85, alto, 1.0)
@@ -262,9 +271,11 @@ def telhado():
     for p, larg, alto in (((1.6, 13.1, .3), 2.5, 5.4), ((3.2, 12.5, -.2), 2.6, 5.7), ((4.8, 11.6, -.6), 2.2, 4.7)):
         costelas(F, p, d, larg, alto)
     cano(F, "Osso", OSSO, [(-.4, 8.1, 1.3), (1.9, 7.55, .6), (4.6, 7.0, -.5)], [.52, .62, .4], 5, (True, True))  # o osso do peito
+    braco(F, (2.2, 11.0, 2.5), (2.5, 9.5, 3.7), (.95, 9.0, 4.5))  # os bracinhos, de que ele tem vergonha
+    braco(F, (1.0, 10.8, -1.7), (.9, 9.2, -1.6), (-.5, 8.7, -.9))
     perna(F, ((6.3, 10.5, .5), (4.3, 6.9, 3.4), (6.0, 3.5, 3.0), (5.4, .95, 5.0)), -16)
     perna(F, ((7.0, 10.3, -2.0), (7.0, 6.2, -.6), (8.0, 3.2, -2.0), (7.8, .9, -1.0)), 10, False)
-    caramelo(F.at((10.1, -.02, 5.0), (0, -88, 0), 1.12), puxa=True, humor="bravo")
+    caramelo(F.at((9.75, -.02, 5.0), (0, -88, 0), 1.12), puxa=True, humor="bravo", seg=7)
     return nk.pronto(m)
 
 
@@ -331,7 +342,7 @@ def costelao(F, s, u, base=0.0, topo=10.9, abre=.5, w=1.05, r=.46, n=6, pe=True)
     cano(F, "Osso", OSSO, pts, [r * 1.25, r * .92, r * .86, r * .84, r * .9, r * 1.05], n, (False, False))
     if pe:  # o nó da ponta, no chão
         for d in (-1, 1):
-            F.ball("Osso", OSSO, r * 1.18, pos=(s * u + d * r * .82, r * .9, w * .62), seg=7, rings=4)
+            F.dome("Osso", OSSO, r * 1.18, r * 1.2, pos=(s * u + d * r * .82, r * 1.0, .55), rot=(90, 0, 0), seg=8, rings=2)
 
 
 def peixe_de_pedra(k, s=1.0):
@@ -354,15 +365,15 @@ def fachada():
     w = fk.FUNDO - .1
     for s in (-1, 1):  # as camadas de terra embaixo das vitrines
         a, b = sorted((s * 5.9, s * 18.0))
-        camada(F, "Fundo", ESCURO, a, b, 0, 1.05, 8, w, .3, fase=s, reta=(True, False))
-        camada(F, "Terra", TERRA, a, b, 1.05, 2.0, 8, w, .24, fase=s + 1.7, fase1=s * 2.2)
-    fk.vitrine(m, TURQUESA2, canto=1.5, passos=2, peitoril=OSSO2)
+        camada(F, "Fundo", ESCURO, a, b, 0, 1.05, 7, w, .3, fase=s, reta=(True, False))
+        camada(F, "Terra", TERRA, a, b, 1.05, 2.0, 7, w, .24, fase=s + 1.7, fase1=s * 2.2)
+    fk.vitrine(m, TURQUESA2, canto=1.5, passos=3, peitoril=OSSO2)
     fk.portal(m, ESCURO)
     fk.cornija(m, OSSO2)
     for s in (-1, 1):
         costelao(F, s, 5.55, abre=.35, w=1.1)
         costelao(F, s, 17.1, abre=.42, w=1.0)
-    amonite(F.at((12.6, 1.3, w + .22)), "Areia", AREIA, 1.2, giro=200)
+    amonite(F.at((12.6, 1.3, w + .22)), "Areia", AREIA, 1.2, voltas=1.75, n=11, giro=200)
     peixe_de_pedra(F.at((-11.6, 1.3, w + .22), (0, 0, 3)), 1.0)
     for u, v, r in ((8.4, .62, .34), (9.6, .5, .24), (15.6, .66, .3), (-16.4, .6, .32), (-6.9, .55, .26)):
         F.dome("Peitoril", OSSO2, r, r * .7, pos=(u, v, w + .24), rot=(90, 0, 0), scale=(1.25, 1, 1), seg=7, rings=1)
@@ -375,13 +386,13 @@ def fachada():
             espinho(F, "Dente", DENTE, (u, 11.5, 2.4), (u, 10.22, 2.48), .52, 6)
     # o nome, numa laje de pedra lascada
     w1 = fk.PLACA_W
-    laje = [(-11.9, -.9), (-11.3, -1.28), (-6.0, -1.18), (-1.5, -1.3), (4.6, -1.2), (10.9, -1.3), (11.8, -1.0), (12.0, -.1), (11.6, .7), (11.75, 1.1), (11.0, 1.3), (5.2, 1.2), (-.4, 1.3), (-6.8, 1.2), (-11.0, 1.3), (-11.7, 1.0), (-11.6, .2)]
+    laje = [(-11.95, -.8), (-11.2, -1.3), (-3.8, -1.18), (4.6, -1.3), (11.3, -1.26), (12.0, -.5), (11.6, .55), (11.5, 1.2), (4.4, 1.3), (-3.6, 1.18), (-11.2, 1.3), (-11.7, .5)]
     fk.placa(m, "Terra", TERRA, soft(laje, .25, 1), w1 - .45, w1, borda=.12, pos=(0, fk.PLACA_V))
-    nk.nome(m, "OSSO DURO", "HARD BONE", "LuckiestGuy-Regular", 1.74, DENTE, ESCURO, largura=17.4, estica=1.22, espaco=1.06, pos=(0, -.02), fundo=.3, recuo=.1, grossura=0, tol=.036, tol_borda=.09,
+    nk.nome(m, "OSSO DURO", "HARD BONE", "LuckiestGuy-Regular", 1.74, DENTE, ESCURO, largura=17.4, estica=1.22, espaco=1.06, pos=(0, -.02), fundo=.3, recuo=.1, grossura=0, tol=.024, tol_borda=.08,
             pulo=lambda i: ((.07, 3), (-.06, -4), (.05, 2), (-.05, 4), (.06, -3))[i % 5])
     P = F.at((0, fk.PLACA_V, w1))
-    amonite(P.at((-10.4, 0, 0)), "Areia", AREIA, .98, voltas=1.75, n=11, giro=40)
-    chapa(P.at((10.45, 0, 0), (0, 0, 40)), "Osso", OSSO, osso(2.3, .25, .37, 4), .3, .1)
+    amonite(P.at((-10.4, 0, 0)), "Areia", AREIA, .98, voltas=1.6, n=10, giro=40)
+    chapa(P.at((10.45, 0, 0), (0, 0, 40)), "Osso", OSSO, osso(2.3, .25, .37, 3), .3, .1)
     return nk.pronto(m)
 
 
@@ -400,7 +411,7 @@ def torta(u, i):
 
 def barranco(k):
     """As paredes são o corte da terra: quatro camadas, cada uma mais para dentro que a de baixo."""
-    for lado, a, b, s0, n in (("esq", Z0, Z1, -Z1, 10), ("fundo", -X, X, X, 13), ("dir", -Z1, -Z0, 2 * X + Z1, 10)):
+    for lado, a, b, s0, n in (("esq", Z0, Z1, -Z1, 9), ("fundo", -X, X, X, 12), ("dir", -Z1, -Z0, 2 * X + Z1, 9)):
         w, us = parede(k, lado), passo(a, b, n)
         linha = [[y + torta(u + s0, i) for u in us] for i, (y, _) in enumerate(CAMADA)]
         fundos = [d for _, d in CAMADA] + [.05]
@@ -430,7 +441,7 @@ def corredor(k, s=1.0, ladrao=True):
     for i, (p, r) in enumerate(zip(linha, grosso)):  # nó e cintura
         pts.append(p)
         rs.append(r)
-        if i + 1 < len(linha):
+        if ladrao and i + 1 < len(linha):
             o = linha[i + 1]
             pts.append(((p[0] + o[0]) / 2, (p[1] + o[1]) / 2))
             rs.append((r + grosso[i + 1]) / 2 * .55)
@@ -490,11 +501,11 @@ def fundo_da_sala(k):
     p = parede(k, "fundo")
     corredor(p.at((9.6, 7.1, .2), (0, 0, 2)), 1.0)
     saco_fossil(p.at((15.0, 7.55, .3), (0, 0, -10)))
-    corredor(p.at((-6.2, 8.4, .1), (0, 0, -3)), .74, ladrao=False)
+    corredor(p.at((-6.2, 8.15, .1), (0, 0, -3)), .7, ladrao=False)
     for u, y, g in ((3.0, 6.3, 0), (2.2, 9.6, 30), (4.3, 10.2, 60), (-.6, 7.4, 10)):
         p.dome("Ouro", OURO, .34, .12, pos=(u, y, .2), rot=(90, 0, g), seg=8, rings=1)
-    amonite(p.at((-13.9, 10.0, .06)), "Lona", LONA, 1.35, giro=120, cor2=("Terra", TERRA))
-    pedras(p, ((-6.0, 1.0, .42), (-5.1, .7, .3), (5.6, .9, .4), (16.0, 1.3, .36)))
+    amonite(p.at((-13.9, 10.0, .06)), "Lona", LONA, 1.35, voltas=1.75, n=10, giro=120, cor2=("Terra", TERRA))
+    pedras(p, ((-6.0, 1.0, .42), (5.6, .9, .4)))
 
 
 def chao_da_sala(k):
@@ -522,7 +533,7 @@ def chao_da_sala(k):
             d = math.hypot(xb - xa, zb - za)
             q = k.at(((xa + xb) / 2, 0, (za + zb) / 2), (0, -math.degrees(math.atan2(zb - za, xb - xa)), 0))
             q.faces("Corda", DENTE, [[(-d / 2, .2, -.05), (-d / 2, .2, .05), (d / 2, .2, .05), (d / 2, .2, -.05)]])
-            roda(k.at((xa, 0, za)), "Tabua", MADEIRA, [(.15, 0), (.12, .3), (0, .33)], 4)
+            roda(k.at((xa, 0, za)), "Tabua", MADEIRA, [(.17, 0), (0, .42)], 4)
 
 
 def madeirame(k):
@@ -530,8 +541,8 @@ def madeirame(k):
     for z in ESCORAS:
         cano(k, "Madeira", MADEIRA, [(-X, H - .42, z), (-5, H - .3, z + .12), (6, H - .36, z - .08), (X, H - .42, z)], [.34, .29, .31, .34], 5)
         for l in (-1, 1):
-            cano(k, "Madeira", MADEIRA, [(l * 16.52, 0, z), (l * 16.56, 5.6, z + .08), (l * 16.5, H - .5, z)], [.42, .34, .36], 6)
-            roda(k.at((l * 16.5, H - 1.05, z), (0, 0, 6 * l)), "Corda", DENTE, [(.44, -.24), (.44, .24)], 6)
+            cano(k, "Madeira", MADEIRA, [(l * 16.52, 0, z), (l * 16.56, 5.6, z + .08), (l * 16.5, H - .5, z)], [.42, .34, .36], 5)
+            roda(k.at((l * 16.5, H - 1.05, z), (0, 0, 6 * l)), "Corda", DENTE, [(.45, -.24), (.45, .24)], 5)
 
 
 ESCORAS = (4.4, 12.9, 22.7)  # onde ficam os troncos do teto
@@ -541,7 +552,7 @@ def teto(k):
     """A lona da expedição, listrada, com a barriga caída entre um tronco e o outro; os lampiões penduram nos troncos."""
     linha, zs = [], (Z0, *ESCORAS, Z1)
     for a, b in zip(zs, zs[1:]):
-        n = 4 if b - a > 6 else 2
+        n = 3 if b - a > 6 else 2
         linha += [(a + (b - a) * i / n, H - .06 - .112 * (b - a) * 4 * (i / n) * (1 - i / n)) for i in range(n)]
     linha.append((Z1, H - .06))
     us = passo(-X, X, 9)
@@ -611,7 +622,7 @@ def caixotes(k):
     # o fêmur espetado e uma vértebra
     nk.osso3d(q, "Osso", OSSO, (-1.5, 1.6, .75), (-1.95, 4.0, .55), .24, .34, seg=6, rings=4, pontas=(0, 1))
     # o caramelo, com o osso atravessado na boca
-    g = q.at((.7, 1.5, .78))
+    g = q.at((.7, 1.5, .64))
     h = caramelo(g, .82, humor="sono", rabo=False)
     nk.osso3d(h, "Osso", OSSO, (-1.75, -.5, .84), (1.75, -.26, .84), .2, .3, seg=6, rings=4)
 
@@ -652,7 +663,7 @@ def triceratopo(k):
 def capacete(k, s=1.0, cor=None):
     """O capacete de explorador: a copa, a faixa e a aba caída. Base da copa em y = 0."""
     q = k.at((0, 0, 0), (0, 0, 0), s)
-    roda(q, "Lona", cor or LONA, [(.62, -.16), (1.12, -.3), (1.14, -.22), (.72, .06), (.7, .3), (.42, .66), (0, .78)], 9, sz=1.12)
+    roda(q, "Lona", cor or LONA, [(.62, -.16), (1.14, -.3), (1.12, -.2), (.72, .06), (.64, .42), (0, .78)], 9, sz=1.12)
     roda(q, "Lampiao", TURQUESA2, [(.78, .0), (.76, .2)], 9, sz=1.12)
 
 
