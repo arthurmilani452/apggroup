@@ -3430,6 +3430,7 @@ Config.Models = {
 	PostePraia = 82434995650282,
 	PosteRua = 111104278027175,
 	PosteTorto = 85347194462367,
+	PovDJ = 0,
 	PovExecutivo = 0,
 	PovSurfista = 0,
 	PovVendedor = 0,
@@ -4092,12 +4093,12 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "DJ", Name = "DJ Nati", Model = "PedDJ", Zones = { 4 }, Scale = { 0.97, 0.92 }, Head = 1.02,
+			Id = "DJ", Name = "DJ Nati", Model = "PovDJ", Zones = { 4 }, Scale = { 0.97, 0.92 }, Head = 1.02, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 98, 62, 46 }, Shirt = { 36, 34, 48 }, Jacket = { 92, 44, 168 }, Pants = { 36, 34, 48 }, Shoes = { 255, 60, 172 }, Sole = { 50, 240, 255 } },
-			Wear = { Arm = { "Manga", "Jacket" }, Fore = { "Antebraco", "Jacket" } },
+			Wear = { Arm = { "Manga", "Jacket" }, Mouth = {} },
 			Extras = {
 				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.35, 0.1 }, { 48, 34, 52 } }, { "HeadOculos", "Block", { 1.1, 0.32, 0.16 }, { 0, 0.1, -0.6 }, { 255, 60, 172 }, nil, "Neon" },
-				{ "TorsoSom", "Block", { 0.7, 0.9, 1.7 }, { 1.25, 1.35, 0 }, { 36, 34, 48 } }, { "TorsoAlto", "Roll", { 0.08, 0.7, 0.7 }, { 1.62, 1.35, 0 }, { 255, 60, 172 }, nil, "Neon" },
+				{ "TorsoSom", "Roll", { 1.5, 0.9, 0.9 }, { 1.3, 1.35, 0 }, { 36, 34, 48 }, { 0, 90, 0 } }, { "TorsoAlto", "Roll", { 0.08, 0.76, 0.76 }, { 1.3, 1.35, -0.75 }, { 255, 60, 172 }, { 0, 90, 0 }, "Neon" },
 			},
 		},
 		{

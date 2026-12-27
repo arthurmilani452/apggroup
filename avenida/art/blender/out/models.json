@@ -96264,6 +96264,172 @@
   "script": "SegurancasLoja.py"
  },
  {
+  "name": "PovDJ",
+  "triangles": 1445,
+  "limit": 1450,
+  "parts": [
+   "ArmLJaqueta_6832BA",
+   "ArmRJaqueta_6832BA",
+   "ForeLPulseira_32F0FF",
+   "HeadBoca_681C2C",
+   "HeadCabelo_34203E",
+   "HeadDente_FAF6E8",
+   "HeadFone_F8F8FC",
+   "HeadOculos_FF3CAC_Neon",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_5E3A2B",
+   "HeadPonta_32F0FF_Neon",
+   "HeadPupila_16121A",
+   "HeadSombra_C44AD6",
+   "Pivot",
+   "TorsoAlto_FF3CAC_Neon",
+   "TorsoCone_706C88",
+   "TorsoJaqueta_6832BA",
+   "TorsoSom_222030",
+   "TorsoZiper_32F0FF_Neon"
+  ],
+  "part_centers": {
+   "ArmLJaqueta_6832BA": [
+    -0.875,
+    2.9,
+    0.0
+   ],
+   "ArmRJaqueta_6832BA": [
+    0.875,
+    2.9,
+    0.0
+   ],
+   "ForeLPulseira_32F0FF": [
+    -0.968,
+    2.02,
+    0.0
+   ],
+   "HeadBoca_681C2C": [
+    0.035,
+    3.787,
+    -0.619
+   ],
+   "HeadCabelo_34203E": [
+    -0.011,
+    4.097,
+    0.327
+   ],
+   "HeadDente_FAF6E8": [
+    0.04,
+    3.807,
+    -0.663
+   ],
+   "HeadFone_F8F8FC": [
+    0.0,
+    4.5,
+    0.04
+   ],
+   "HeadOculos_FF3CAC_Neon": [
+    0.01,
+    3.965,
+    0.208
+   ],
+   "HeadOlho_FCFAF4": [
+    0.006,
+    4.32,
+    -0.721
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.243,
+    4.296,
+    -0.826
+   ],
+   "HeadPisca_5E3A2B": [
+    0.245,
+    4.32,
+    -0.741
+   ],
+   "HeadPonta_32F0FF_Neon": [
+    -0.121,
+    4.073,
+    0.472
+   ],
+   "HeadPupila_16121A": [
+    0.002,
+    4.3,
+    -0.81
+   ],
+   "HeadSombra_C44AD6": [
+    -0.007,
+    4.091,
+    -0.655
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoAlto_FF3CAC_Neon": [
+    1.373,
+    3.9,
+    -0.815
+   ],
+   "TorsoCone_706C88": [
+    1.371,
+    3.9,
+    -0.728
+   ],
+   "TorsoJaqueta_6832BA": [
+    0.0,
+    2.93,
+    0.012
+   ],
+   "TorsoSom_222030": [
+    1.375,
+    4.025,
+    -0.011
+   ],
+   "TorsoZiper_32F0FF_Neon": [
+    0.72,
+    3.298,
+    -0.037
+   ]
+  },
+  "min": [
+   -1.381,
+   -0.05,
+   -0.905
+  ],
+  "max": [
+   1.849,
+   5.714,
+   1.333
+  ],
+  "center": [
+   0.234,
+   2.832,
+   0.214
+  ],
+  "size": [
+   3.23,
+   5.764,
+   2.237
+  ],
+  "longest": 5.764,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1445,
+  "script": "PovoA.py"
+ },
+ {
   "name": "PovExecutivo",
   "triangles": 1330,
   "limit": 1450,

@@ -292,21 +292,23 @@ local STYLES: { [string]: Style } = {
 			return pose
 		end },
 	},
-	-- anda dançando com a caixa no ombro; para e mixa com a mão no fone; foge sem largar a caixa
+	-- anda dançando com a caixa de tubo no ombro; para e mixa: a mão no fone e depois o disco no ar; foge sem largar a caixa
 	DJ = {
 		Wave = "L",
-		Walk = { Stride = 26, Knee = 12, Lift = 48, Bounce = 0.09, Lean = -2, Head = 0, Nod = 9, Sway = 7, Side = 0.08, Twist = 8, Slide = 0.9, Max = 2.2, R = { 92, 0, 22, 98, 2 }, L = { 10, 0, -14, 50, 28 } },
-		Flee = { Stride = 44, Knee = 16, Lift = 78, Fly = 0.26, Lean = -10, Head = 8, Twist = 8, Slide = 0.8, Max = 2.9, R = { 96, 0, 20, 100, 0, 0, 3 }, L = { 14, 0, -20, 76, 50 } },
-		Scare = { R = { 96, 0, 20, 100 }, L = { 166, 0, -36, 10 } },
-		Idle = { 1.0, function(u: number): Pose
-			local s, c2 = math.sin(TAU * u), math.cos(2 * TAU * u)
-			local pose: Pose = { Waist = { -3 + 4 * c2, 6 * s, 9 * s }, Neck = { 2 + 10 * c2, 0, -6 * s } }
-			local down = legs(pose, 10 + 8 * c2, nil, 5)
+		Walk = { Stride = 26, Knee = 12, Lift = 48, Bounce = 0.09, Lean = -2, Head = 0, Nod = 9, Sway = 7, Side = 0.08, Twist = 8, Slide = 0.9, Max = 2.2, R = { 88, -13, 60, 72, 2 }, L = { 10, 0, -14, 50, 28 } },
+		Flee = { Stride = 44, Knee = 16, Lift = 78, Fly = 0.26, Lean = -10, Head = 8, Twist = 8, Slide = 0.8, Max = 2.9, R = { 88, -13, 60, 72, 0, 0, 3 }, L = { 14, 0, -20, 76, 50 } },
+		Scare = { R = { 88, -13, 60, 72 }, L = { 166, 0, -36, 10 } },
+		Idle = { 4, function(u: number): Pose
+			local s, beat, scratch = math.sin(4 * TAU * u), math.cos(8 * TAU * u), math.sin(8 * TAU * u)
+			local ear, mix = during(u, 0.02, 0.5, 0.06), during(u, 0.52, 0.98, 0.06)
+			local rest = 1 - ear - mix
+			local pose: Pose = { Waist = { -3 + 4 * beat, 6 * s - 8 * mix, 9 * s }, Neck = { 2 + 10 * beat - 6 * mix, 12 * ear + 8 * mix, -6 * s + 8 * ear } }
+			local down = legs(pose, 10 + 8 * beat, nil, 5)
 			pose.Root = { 0, 0, -6 * s, 0.1 * s, down, 0 }
-			arm(pose, "Right", { 92, 0, 22, 98 })
-			arm(pose, "Left", { 64, 0, -58, 128 + 6 * c2 })
+			arm(pose, "Right", { 88, -13, 60, 72 })
+			arm(pose, "Left", { 10 * rest + 64 * ear + 58 * mix, (-22 + 24 * scratch) * mix, -14 * rest - 58 * ear - 8 * mix, 50 * rest + (128 + 6 * beat) * ear + 46 * mix })
 			return pose
-		end },
+		end, 48 },
 	},
 	-- desfila de salto, um pé na frente do outro; para e se abana; foge de passo miúdo com a bolsa no alto
 	Madame = {

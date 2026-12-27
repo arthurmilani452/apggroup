@@ -2,6 +2,7 @@
 
   PovVendedor     Seu Tião, do picolé: a barba branca em cachos com a boca no meio, o boné de gomo com o pano na nuca, o isopor com os picolés espetados na tampa
   PovExecutivo    Norberto, atrasado: a mecha por cima da careca, a olheira, a gravata comprida e torta, o copo de café e a maleta cuspindo papel
+  PovDJ           DJ Nati: as tranças que saem do alto como uma fonte, de conta acesa na ponta, o óculos de aro aceso, a jaqueta fofa e a caixa de som de tubo no ombro
   PovSurfista     Kauã: o cabelo de mechas queimadas de sol, o creme azul no nariz, a bermuda de flor, a mão que só sabe fazer "boa onda" e a prancha
 
 O corpo é o de todo mundo (PedCorpo, pintado com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada uma; o rótulo diz o
@@ -82,6 +83,34 @@ def bend(points, n):
     return out
 
 
+def braid(m, label, color, path, r, rows, thin=0.6, n=3):
+    """Uma trança: nós gordos e apertos, um girado do outro, que nem corda, e a ponta em bico."""
+    pts = bend(path, rows + 1)
+
+    def shape(bm):
+        rings, side = [], Vector((1, 0, 0.3))
+        for i in range(rows):
+            way = (pts[i + 1] - pts[max(i - 1, 0)]).normalized()
+            side = (side - way * side.dot(way)).normalized()  # o mesmo lado de um anel para o outro: não torce na curva
+            up, k = side.cross(way), r * (1 if i % 2 else thin) * (1 - 0.18 * i / rows)
+            rings.append([bm.verts.new(pts[i] + (side * math.cos(a) + up * math.sin(a)) * k) for a in (2 * math.pi * (j + 0.5 * (i % 2)) / n for j in range(n))])
+        for i, (a, b) in enumerate(zip(rings, rings[1:])):
+            for j in range(n):
+                q = (j + 1) % n
+                if i % 2:  # o anel de cima está meio passo à frente
+                    bm.faces.new((a[j], a[q], b[q]))
+                    bm.faces.new((a[j], b[q], b[j]))
+                else:
+                    bm.faces.new((a[j], a[q], b[j]))
+                    bm.faces.new((a[q], b[q], b[j]))
+        tip = bm.verts.new(pts[-1])
+        for j in range(n):
+            bm.faces.new((rings[-1][j], rings[-1][(j + 1) % n], tip))
+        bm.faces.new(rings[0])
+    m.add(label, color, shape)
+    return pts
+
+
 def ball(turn, down, grow):
     """Como o skull, mas numa bola achatada de verdade: o cabelo cheio não copia a testa quadrada do crânio."""
     a, d = math.radians(turn), math.radians(down)
@@ -123,7 +152,7 @@ def mane(m, label, color, under, arc, drops, line=3, fat=0.22, bump=0.07, flick=
     add_open(m, *under, lambda bm: sheet(bm, back), middle=(0, HEAD_Y - 0.6, 3.0))
 
 
-def leaves(m, label, color, faces):
+def leaves(m, label, color, faces, material=""):
     """Faces soltas, cada uma do lado em que foi escrita (sem o Blender decidir): folhas de papel, a casca pintada."""
     bm, made = lp.bmesh.new(), {}
     for f in faces:
@@ -134,7 +163,7 @@ def leaves(m, label, color, faces):
     mesh = lp.bpy.data.meshes.new("tmp")
     bm.to_mesh(mesh)
     bm.free()
-    m.join(label, color, "", mesh)
+    m.join(label, color, material, mesh)
 
 
 def paper(m, label, color, line, wide, thin=0.012):
@@ -150,9 +179,9 @@ def paper(m, label, color, line, wide, thin=0.012):
     leaves(m, label, color, faces)
 
 
-def painted(m, rows, tips, paint, middle):
+def painted(m, rows, tips, paint, middle, material=""):
     """Uma casca só, com cada face da cor dela (a prancha, o boné de gomo, o picolé de dois sabores): rows = voltas de pontos, tips = os pontos que fecham o começo e
-    o fim (None = aberta), paint(volta, coluna) -> (rótulo, cor), com a volta de -1 (o começo) até a última, e middle = o meio dela, de onde as faces olham para
+    o fim (None = aberta), paint(volta, coluna) -> (rótulo, cor) ou (rótulo, cor, material), com a volta de -1 (o começo) até a última, e middle = o meio dela, de onde as faces olham para
     fora. Nada fica por cima de nada, então nada pisca."""
     n, last, groups = len(rows[0]), len(rows) - 1, {}
     ends = [Vector(t) if t else None for t in tips]
@@ -166,8 +195,8 @@ def painted(m, rows, tips, paint, middle):
     side = sum((f[1] - f[0]).cross(f[2] - f[0]).dot(sum(f, Vector()) / len(f) - Vector(middle)) for _, f in faces)  # o lado de fora é o mesmo para todas
     for what, f in faces:
         groups.setdefault(what, []).append(f if side > 0 else f[::-1])
-    for (label, color), mine in groups.items():
-        leaves(m, label, color, mine)
+    for (label, color, *glow), mine in groups.items():
+        leaves(m, label, color, mine, *(glow or [material]))
 
 
 def puff(m, label, color, pos, r, out, scale=(1, 1, 1), n=7, turn=0.0):
@@ -472,8 +501,110 @@ def executivo():
 
 
 # ---------------------------------------------------------------------------
+# DJ Nati
+# ---------------------------------------------------------------------------
 
-MAKERS = {"PovSurfista": surfista, "PovVendedor": vendedor, "PovExecutivo": executivo}
+def hoop(m, label, color, points, r, n=3, material="Neon"):
+    """Um aro fino e fechado por cima de um contorno: points = [(ponto, para fora)]. O aro do óculos."""
+    def shape(bm):
+        rings, k = [], len(points)
+        for i, (p, out) in enumerate(points):
+            way = (points[(i + 1) % k][0] - points[i - 1][0]).normalized()
+            side = way.cross(out).normalized()
+            rings.append([bm.verts.new(p + (side * math.cos(a) + out * math.sin(a)) * r) for a in (math.pi / 2 + 2 * math.pi * j / n for j in range(n))])
+        for i in range(k):
+            a, b = rings[i], rings[(i + 1) % k]
+            for j in range(n):
+                bm.faces.new((a[j], a[(j + 1) % n], b[(j + 1) % n], b[j]))
+    m.add(label, color, shape, material=material)
+
+
+def dj():
+    m, who = Gente("PovDJ", RUA_TRIS), Medida("DJ")
+    skin, hair, jacket, dark, gray = lp.rgb(94, 58, 43), lp.rgb(52, 32, 62), lp.rgb(104, 50, 186), lp.rgb(34, 32, 48), lp.rgb(112, 108, 136)
+    pink, cyan, lip, cup = lp.rgb(255, 60, 172), lp.rgb(50, 240, 255), lp.rgb(196, 74, 214), lp.rgb(248, 248, 252)
+    y, t = HEAD_Y, who.tall
+    # o cabelo puxado para o alto e as tranças que caem em volta como uma fonte; a conta acesa quase na ponta
+    shell(m, "HeadCabelo", hair, (44, 54, 80, 108, 114), 0.06, segments=12, rows=2, top=0.03)
+    knot = Vector((0.0, y + 0.82, 0.16))
+    m.torus("HeadPonta", cyan, 0.24, 0.075, tuple(knot + Vector((0, 0.05, 0))), (10, 0, 0), segments=6, tube_segments=3, material="Neon")
+    for k, path in enumerate((((-0.52, 1.36, -0.12), (-1.06, 0.66, -0.4), (-1.2, -0.2, -0.46), (-1.12, -0.98, -0.42)), ((-0.56, 1.42, 0.42), (-1.06, 0.5, 0.72), (-1.16, -0.5, 0.84), (-1.0, -1.42, 0.8)),
+                              ((-0.08, 1.4, 0.68), (-0.16, 0.4, 1.12), (-0.2, -0.7, 1.16), (-0.14, -1.72, 1.02)), ((0.44, 1.4, 0.5), (0.78, 0.5, 0.92), (0.84, -0.3, 1.02), (0.78, -1.1, 0.98)),
+                              ((0.42, 1.36, 0.0), (0.94, 1.14, -0.16), (1.36, 0.62, -0.26)))):
+        pts = braid(m, "HeadCabelo", hair, [knot, *(Vector((a, y + b, c)) for a, b, c in path)], 0.21, 9 if k < 4 else 7)
+        way = (pts[-1] - pts[-2]).normalized()
+        at = Matrix.Translation(pts[-2] + way * 0.04) @ Vector((0, 1, 0)).rotation_difference(way).to_matrix().to_4x4()
+        rows = [[at @ Vector((r * math.cos(2 * math.pi * j / 5), h, r * math.sin(2 * math.pi * j / 5))) for j in range(5)] for h, r in ((-0.15, 0.1), (0.0, 0.205), (0.15, 0.08))]
+        painted(m, rows, (None, None), lambda a, b, k=k: ("HeadPonta", cyan) if k % 2 else ("HeadOculos", pink), tuple(at @ Vector((0, 0, 0))), "Neon")
+    # os olhos de quem manda na festa, com a sombra roxa, atrás do óculos de aro aceso; um sorriso de lado
+    for s in (-1, 1):
+        w, h = 0.185, 0.21
+        on = eye(m, s * 0.245, 0.12, w, h, 0.15, (s * 0.215, 0.1, 0.078, 0.096), n=9)
+        if s > 0:
+            wink(m, skin, s * 0.245, 0.12, w, h, on)
+        lid(m, "HeadSombra", lip, s * 0.245, 0.12, w, h, on, 0.34 if s < 0 else 0.5, slant=-0.03, n=6)
+        rim = [face(s * 0.265 + 0.26 * power(math.cos(a), 0.7), 0.115 + 0.255 * power(math.sin(a), 0.7), 0.13) for a in (2 * math.pi * (i + 0.5) / 8 for i in range(8))]
+        hoop(m, "HeadOculos", pink, [(p, (p - Vector((0, y, 0))).normalized()) for p in rim], 0.036)
+        strand(m, "HeadCabelo", hair, [face(s * a, b + (0.06 if s > 0 else 0), 0.045) for a, b in ((0.08, 0.45), (0.24, 0.51), (0.4, 0.47), (0.54, 0.35))], [0.04, 0.05, 0.045], 0.8, (0, y, 0), 4)
+    patch(m, "HeadSombra", lip, [(-0.24, -0.36), (-0.1, -0.325), (0, -0.35), (0.1, -0.315), (0.3, -0.27), (0.26, -0.44), (0.1, -0.56), (-0.08, -0.54), (-0.2, -0.46)], 0.05, rings=1, edge=-0.01)
+    patch(m, "HeadBoca", MOUTH, [(-0.18, -0.375), (0, -0.385), (0.12, -0.36), (0.25, -0.315), (0.2, -0.43), (0.08, -0.51), (-0.06, -0.49), (-0.14, -0.44)], 0.075, rings=1, edge=0.03)
+    patch(m, "HeadDente", TEETH, [(-0.14, -0.385), (0, -0.395), (0.12, -0.37), (0.22, -0.335), (0.19, -0.4), (0.08, -0.45), (-0.05, -0.445), (-0.12, -0.42)], 0.095, rings=1, edge=0.06)
+    # o fone branco: a concha com o anel aceso e o arco
+    for s in (-1, 1):
+        rows = [[Vector((s * x, y - 0.04 + r * math.cos(2 * math.pi * j / 8), 0.04 + r * math.sin(2 * math.pi * j / 8))) for j in range(8)] for x, r in ((0.7, 0.27), (0.94, 0.29), (1.0, 0.2), (1.02, 0.11))]
+        painted(m, rows, (None, Vector((s * 1.0, y - 0.04, 0.04))), lambda a, b: ("HeadPonta", cyan, "Neon") if a == 1 else ("HeadFone", cup), (s * 0.7, y - 0.04, 0.04))
+    strand(m, "HeadFone", cup, [skull(a, b, g) for a, b, g in ((-90, 80, 0.14), (-90, 50, 0.17), (-90, 20, 0.12), (90, 20, 0.12), (90, 50, 0.17), (90, 84, 0.14))], [0.11] * 5, 0.5, None, 4)
+    # a jaqueta curta e fofa, aberta: a beirada da frente é o zíper aceso; a manga arregaçada
+    puffs = ((2.24, 0.6, 0.48), (2.34, 0.79, 0.62), (2.68, 0.84, 0.66), (2.8, 0.74, 0.56), (2.92, 0.84, 0.66), (3.2, 0.83, 0.61), (3.42, 0.58, 0.44), (3.62, 0.62, 0.5))
+    coat, cols, gap = Loft([(a * t, w * who.wide, d * who.wide, 0, 0, 2.3) for a, w, d in puffs]), 9, 24
+
+    def side(i):
+        return gap + (360 - 2 * gap) * i / cols
+
+    def shape(bm):
+        rows = [[bm.verts.new(coat.point(side(i), a * t)) for i in range(cols + 1)] for a, _, _ in puffs]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(cols):
+                bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+        low = [bm.verts.new(coat.point(side(i), puffs[0][0] * t + 0.03, -0.14)) for i in range(cols + 1)]
+        for i in range(cols):
+            bm.faces.new((rows[0][i], rows[0][i + 1], low[i + 1], low[i]))
+        for i in (0, cols):  # a beirada da frente entra até o corpo
+            deep = [bm.verts.new(coat.point(side(i), a * t, -0.24)) for a, _, _ in puffs]
+            for k in range(len(rows) - 1):
+                bm.faces.new((rows[k][i], rows[k + 1][i], deep[k + 1], deep[k]))
+    add_open(m, "TorsoJaqueta", jacket, shape, middle=(0, 2.9 * t, 0))
+    for s in (-1, 1):
+        def zipper(bm, s=s):
+            rows = [[bm.verts.new(coat.point(s * a, h * t, g)) for a, g in ((gap + 1.5, 0.012), (gap - 2, 0.0))] for h, _, _ in puffs]
+            for a, b in zip(rows, rows[1:]):
+                bm.faces.new((a[0], a[1], b[1], b[0]))
+        add_open(m, "TorsoZiper", cyan, zipper, middle=(0, 2.9 * t, 0), material="Neon")
+        arm = who.loft(ARM, s)
+
+        def sleeve(bm, arm=arm):
+            rows = [[bm.verts.new(arm.point(360 * i / 8, a * t, g)) for i in range(8)] for a, g in ((3.34, 0.02), (3.18, 0.19), (2.68, 0.21), (2.46, 0.04))]
+            for a, b in zip(rows, rows[1:]):
+                for i in range(8):
+                    bm.faces.new((a[i], a[(i + 1) % 8], b[(i + 1) % 8], b[i]))
+        add_open(m, "Arm%sJaqueta" % ("L" if s < 0 else "R"), jacket, sleeve, middle=tuple(arm.point(0, 2.9 * t, -0.24)))
+    # a caixa de som de tubo no ombro direito, com o alto-falante virado para a frente
+    c = who.at(1.36, 0, 0.0)
+    c.y = 3.9 * t
+    line = ((-0.6, 0.13), (-0.74, 0.33), (-0.76, 0.41), (-0.66, 0.45), (-0.5, 0.45), (-0.4, 0.45), (0.4, 0.45), (0.5, 0.45), (0.7, 0.42))
+    rows = [[c + Vector((r * math.cos(2 * math.pi * j / 9), r * math.sin(2 * math.pi * j / 9), z)) for j in range(9)] for z, r in line]
+
+    def tube(j, k):
+        return ("TorsoCone", gray) if j == 0 else ("TorsoAlto", pink, "Neon") if j == 1 else ("TorsoZiper", cyan, "Neon") if j in (4, 6) else ("TorsoSom", dark)
+    painted(m, rows, (c + Vector((0, 0, -0.68)), c + Vector((0, 0, 0.74))), tube, tuple(c))
+    m.sweep("TorsoSom", dark, [c + Vector((0, a, b)) for a, b in ((0.4, -0.38), (0.64, -0.28), (0.64, 0.28), (0.4, 0.38))], 0.055, segments=4)
+    stripe(m, "ForeLPulseira", cyan, who.loft(FORE, -1), 2.02 * t, 0.05, 8, 0.05)
+    return who.settle(m)
+
+
+# ---------------------------------------------------------------------------
+
+MAKERS = {"PovSurfista": surfista, "PovVendedor": vendedor, "PovExecutivo": executivo, "PovDJ": dj}
 
 
 def build(only=None):

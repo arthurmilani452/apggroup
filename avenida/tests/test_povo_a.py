@@ -16,11 +16,12 @@ from test_ladroes import _tree, numbers  # noqa: E402
 from test_segurancas_loja import SPOTS, backs  # noqa: E402
 
 TRIS, PARTS = 1450, 22  # do que é só de cada uma (o corpo é o de todos)
-WHO = ("Surfista", "Vendedor", "Executivo")
+WHO = ("Surfista", "Vendedor", "Executivo", "DJ")
 MODELS = {"Pov" + who: ("PovoA", TRIS, PARTS) for who in WHO}
 LIMB = re.compile(r"^(Head|Torso|Hip|(?:Arm|Fore|Hand|Leg|Shin|Foot)[RL])[A-Z][A-Za-z0-9]*$")
 WINK = ["HeadPisca", "HeadPiscaRisco"]
-HELD = {"Surfista": ("HandRPrancha",), "Vendedor": ("TorsoIsopor", "TorsoTampa", "TorsoPicole1"), "Executivo": ("HandLMaleta", "HandRCopo", "HandRTampa", "ForeLRelogio", "TorsoGravata")}  # o que cada uma leva
+HELD = {"Surfista": ("HandRPrancha",), "Vendedor": ("TorsoIsopor", "TorsoTampa", "TorsoPicole1"), "Executivo": ("HandLMaleta", "HandRCopo", "HandRTampa", "ForeLRelogio", "TorsoGravata"),
+        "DJ": ("HeadOculos", "HeadFone", "TorsoSom", "TorsoAlto")}  # o que cada uma leva
 
 
 def _text():
