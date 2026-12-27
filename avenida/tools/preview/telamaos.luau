@@ -1,11 +1,12 @@
 --[[
-	Quem segura um botão, fora do Roblox: da tela, o RobberyFX, o RobStage, o BodyAnim, o PromptFilter (e o RobHands) do jogo; do servidor, o Shops, o Loot,
+	Quem segura um botão, fora do Roblox: da tela, o RobberyFX, o RobStage, o BodyAnim, o PromptFilter (o RobHands e, com screen, o PromptUI) do jogo; do servidor, o Shops, o Loot,
 	o RateLimit (e o Hands). O relógio, a rede, as pessoas, as peças, o dedo e a câmera são de mentira: o que o dedo faz chega na hora na tela dele e `lag`
 	segundos depois no servidor, e o que o servidor escreve já aparece em todas. Com vários botões por perto só aparece um, o que está mais no meio da câmera,
 	e o que deixa de aparecer solta (a documentação do ProximityPrompt: "only one prompt will be shown", "the camera is pointing at"). Quem usa:
-	tests/roubo_gesto_tela_spec e roubo_gesto_spec.
+	tests/roubo_gesto_tela_spec, roubo_gesto_spec e roubo_dedo_spec.
 	  local w = require(isto)(readFile, exists, load, { lag?, behind?, low?, still?, triggerFirst?, stride? })     behind = o servidor vê cada pessoa onde ela estava
 	                                                há tantos segundos; triggerFirst = o estouro do botão chega antes do soltar; stride = quem anda mexe as pernas (fotos)
+	                                                screen = "Keyboard" ou "Touch": com o PromptUI do jogo na tela; aí o dedo é o w.key ou o w.touch
 	  w.person(nome, x, z, { turn?, r6?, bare?, scale? }) -> pessoa      { Name, Player, Character, Humanoid, Root }; a primeira é a dona da tela (w.me). bare = as juntas
 	                                                ainda não chegaram (pessoa.joints() as entrega); turn = para onde olha (graus); scale = o tamanho do boneco (R15)
 	  w.shop(id, x, y, z) -> loja                   { Model, Register, Prompt }: o caixa de uma loja, ligado no Shops de verdade
@@ -13,6 +14,9 @@
 	  w.thing(nome, chave, hold, tamanho, CFrame, loose?) -> botão     qualquer outro lugar (loose = o botão mora num Attachment)
 	  w.start()                                     liga o servidor e a tela (depois de montar o mundo)
 	  w.press(botão, pessoa?), w.release(botão, pessoa?)        o dedo (a minha câmera olha para o botão); segurando até o fim, o botão estoura sozinho
+	  w.key(apertada, jogo?), w.touch(no botão?)    com screen: a tecla do botão (jogo = um minijogo ou o chat ficou com ela) e o dedo, que desce no botão que está na
+	                                                tela. Como no Roblox, a tecla só começa a segurar se o botão já está na tela quando ela desce. w.blur() = a janela
+	                                                perdeu o foco
 	  w.look(ponto), w.shown() -> botão?            a minha câmera vira para o ponto; o botão que o Roblox mostra para mim agora
 	  w.holding(pessoa?) -> botão?                  o que ela está segurando
 	  w.walk(pessoa, vx, vz)                        anda (studs/s); w.walk(pessoa, 0, 0) para
@@ -27,7 +31,7 @@ local serde = require("@lune/serde")
 
 local CFrame, Vector3, Enum = roblox.CFrame, roblox.Vector3, roblox.Enum
 local SCREEN, GAME = "avenida/src/StarterPlayer/StarterPlayerScripts/", "avenida/src/ServerScriptService/Game/"
-local REAL = { RobberyFX = SCREEN, RobStage = SCREEN, BodyAnim = SCREEN, RobHands = SCREEN, PromptFilter = SCREEN, Shops = GAME, Loot = GAME, RateLimit = GAME, Hands = GAME }
+local REAL = { RobberyFX = SCREEN, RobStage = SCREEN, BodyAnim = SCREEN, RobHands = SCREEN, PromptFilter = SCREEN, PromptUI = SCREEN, Shops = GAME, Loot = GAME, RateLimit = GAME, Hands = GAME }
 local FPS = 60
 -- um passo de andar, para as fotos (pace de -1 a 1): no jogo é a animação do Roblox
 local STRIDE: { [string]: (number) -> number } = {
@@ -76,7 +80,7 @@ local KINDS: { [string]: { string } } = {
 	Part = { "BasePart", "PVInstance" }, MeshPart = { "BasePart", "PVInstance" }, Model = { "PVInstance" }, PointLight = { "Light" }, SpotLight = { "Light" },
 }
 local SIGNALS = { AncestryChanged = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, Changed = true, AttributeChanged = true, Destroying = true,
-	PromptButtonHoldBegan = true, PromptButtonHoldEnded = true, Triggered = true, CharacterAdded = true, CharacterRemoving = true, Died = true }
+	PromptButtonHoldBegan = true, PromptButtonHoldEnded = true, Triggered = true, CharacterAdded = true, CharacterRemoving = true, Died = true, InputBegan = true }
 local function new(class: string, parent: any?): any
 	local self = setmetatable({ class = class, kids = {}, marks = {}, heard = {}, props = { Name = class, ClassName = class } :: { [string]: any } }, meta)
 	local props = rawget(self, "props")
@@ -84,7 +88,8 @@ local function new(class: string, parent: any?): any
 		props.CFrame, props.Size, props.Color, props.Material, props.Transparency = CFrame.new(), Vector3.new(4, 1, 2), roblox.Color3.new(0.6, 0.6, 0.6), Enum.Material.Plastic, 0
 		props.LocalTransparencyModifier, props.CanCollide, props.Anchored, props.AssemblyLinearVelocity = 0, true, false, Vector3.zero
 	elseif class == "ProximityPrompt" then
-		props.HoldDuration, props.MaxActivationDistance, props.Enabled = 0, 10, true
+		props.HoldDuration, props.MaxActivationDistance, props.Enabled, props.ActionText, props.ObjectText = 0, 10, true, "", ""
+		props.KeyboardKeyCode, props.GamepadKeyCode, props.ClickablePrompt = Enum.KeyCode.E, Enum.KeyCode.ButtonX, true
 	elseif class == "Attachment" then
 		props.CFrame = CFrame.new()
 	elseif class == "Model" then
@@ -117,7 +122,7 @@ end
 meta.__newindex = function(self: any, key: string, value: any)
 	local props = rawget(self, "props")
 	local old = props[key]
-	if key == "Position" then
+	if key == "Position" and props.CFrame then
 		key, value = "CFrame", CFrame.new(value) * props.CFrame.Rotation
 	elseif key == "Parent" then
 		if old == value then
@@ -290,6 +295,29 @@ end
 function Node:GetPlayingAnimationTracks(): { any }
 	return { {} } -- a respiração de sempre está tocando
 end
+-- (o botão)
+local function worldOf(prompt: any): any
+	local up = prompt
+	while up.Parent do
+		up = up.Parent
+	end
+	return rawget(up, "w")
+end
+function Node:InputHoldBegin()
+	local w = worldOf(self)
+	if w and w.shown() == self and not w.holding() then
+		w.press(self)
+	end
+end
+function Node:InputHoldEnd()
+	local w = worldOf(self)
+	if w then
+		w.release(self)
+	end
+end
+function Node:WorldToViewportPoint(at: any): any
+	return Vector3.new(640, 360, -self.CFrame:PointToObjectSpace(at).Z)
+end
 -- (o mundo)
 function Node:GetServerTimeNow(): number
 	return rawget(self, "clock")()
@@ -316,6 +344,7 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 		return f
 	end
 	local top = new("DataModel")
+	rawset(top, "w", w)
 	local space, rs = folder("Workspace", top), folder("ReplicatedStorage", top)
 	rawset(space, "clock", function() return w.now + 5000 end) -- o relógio do servidor é outro número
 	-- os raios: o chão no Y = 0 e as caixas de w.walls ({ meio, tamanho })
@@ -404,6 +433,7 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 		local player, body, humanoid = new("Player"), new("Model"), new("Humanoid")
 		player.Name, player.DisplayName, player.UserId = name, name, 11 * (#w.people + 1)
 		player.Parent = top
+		folder("PlayerGui", player)
 		body.Name = name
 		humanoid.RigType = if how.r6 then Enum.HumanoidRigType.R6 else Enum.HumanoidRigType.R15
 		humanoid.HipHeight, humanoid.Health, humanoid.MoveDirection, humanoid.Jump, humanoid.FloorMaterial = if how.r6 then 0 else rows.hip * scale, 100, Vector3.zero, false, Enum.Material.Concrete
@@ -566,9 +596,24 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 	end
 
 	---------------------------------------------------------------- os dois lados
-	local frames = { PreSimulation = signal(), Heartbeat = signal(), RenderStepped = signal(), PreRender = signal(), Stepped = signal(), PostSimulation = signal() }
-	local function wait(at: number, go: () -> ())
-		table.insert(w.later, { at = w.now + at, go = go })
+	local keys: { [string]: boolean } = {}
+	local keyboard: any = { InputBegan = signal(), InputEnded = signal(), WindowFocusReleased = signal(), TouchEnabled = spec.screen == "Touch" }
+	function keyboard.IsKeyDown(_, code: any): boolean
+		return keys[code.Name] == true
+	end
+	function keyboard.IsGamepadButtonDown(): boolean
+		return false
+	end
+	function keyboard.GetStringForKeyCode(_, code: any): string
+		return code.Name
+	end
+	local frames: any = { PreSimulation = signal(), Heartbeat = signal(), RenderStepped = signal(), PreRender = signal(), Stepped = signal(), PostSimulation = signal() }
+	function frames.BindToRenderStep(_, name: string, order: number, fn: (number) -> ())
+		frames.PreRender:Connect(fn)
+	end
+	function frames.UnbindFromRenderStep() end
+	local function wait(at: number, go: () -> (), mine: boolean?) -- mine = é da minha tela, e não do servidor
+		table.insert(w.later, { at = w.now + at, go = go, mine = mine })
 	end
 	local registry: any = {
 		Remotes = {
@@ -626,6 +671,35 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 				w.lost = (w.lost or 0) + 1
 			end },
 		}
+		if spec.screen and not server then
+			made.PromptUI = nil
+			local UI = { Colors = setmetatable({}, { __index = function() return roblox.Color3.new(1, 1, 1) end }), TitleFont = "", TOP_INSET = 0, upper = string.upper }
+			function UI.create(class: string, props: any, kids: any): any
+				local one = new(class)
+				for key, value in props do
+					if key ~= "Parent" then
+						one[key] = value
+					end
+				end
+				for _, kid in kids or {} do
+					kid.Parent = one
+				end
+				one.Parent = props.Parent
+				return one
+			end
+			UI.label = function(props: any): any return UI.create("TextLabel", props) end
+			UI.border, UI.lid = function(): any return new("UIStroke") end, function(): any return new("Frame") end
+			UI.popOut = function(one: any) one:Destroy() end
+			UI.viewport, UI.currentScale = function(): any return roblox.Vector2.new(1280, 720) end, function(): number return 1 end
+			UI.lessMotion = function(): boolean return spec.still == true end
+			UI.icon, UI.autoScale, UI.popIn, UI.pulse = function() end, function() end, function() end, function() end
+			made.UIKit = UI
+			made.Toy = { Image = function(parent: any, name: string, image: string, props: any): any
+				props.Name, props.Parent = name, parent
+				return UI.create("ImageLabel", props)
+			end }
+			made.Skin, made.UISound = { Tint = function(c: any): any return c end }, fake("UISound")
+		end
 		local threads: { [thread]: boolean } = {}
 		local function resume(thread: thread, ...)
 			local ok, err = coroutine.resume(thread, ...)
@@ -634,7 +708,8 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 		local env: any
 		env = setmetatable({
 			script = { Parent = shelf }, Instance = { new = new }, CFrame = CFrame, Vector3 = Vector3, Vector2 = roblox.Vector2, Color3 = roblox.Color3, Enum = Enum, UDim2 = roblox.UDim2,
-			NumberRange = roblox.NumberRange, Random = { new = function() return { NextInteger = function() return 5 end, NextNumber = function() return 0.5 end } end },
+			NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+			UDim = roblox.UDim, NumberRange = roblox.NumberRange, Random = { new = function() return { NextInteger = function() return 5 end, NextNumber = function() return 0.5 end } end },
 			TweenInfo = { new = function() return {} end }, RaycastParams = { new = function() return {} end }, OverlapParams = { new = function() return {} end },
 			workspace = space,
 			os = { clock = function() return w.now end, time = function() return math.floor(w.now) end },
@@ -646,16 +721,16 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 				end,
 				defer = function(fn, ...)
 					local args = { ... }
-					wait(0, function() fn(table.unpack(args)) end)
+					wait(0, function() fn(table.unpack(args)) end, not server)
 				end,
 				delay = function(seconds, fn, ...)
 					local args = { ... }
-					wait(seconds, function() fn(table.unpack(args)) end)
+					wait(seconds, function() fn(table.unpack(args)) end, not server)
 				end,
 				wait = function(seconds: number?) -- só espera quem nasceu de um task.spawn (o resto já está montado)
 					local thread = coroutine.running()
 					if threads[thread] then
-						wait(seconds or 0, function() resume(thread) end)
+						wait(seconds or 0, function() resume(thread) end, not server)
 						coroutine.yield()
 					end
 				end,
@@ -674,7 +749,8 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 				return ({
 					Workspace = space, Players = players, ReplicatedStorage = { WaitForChild = function() return shelf end, FindFirstChild = function() return nil end, Shared = names },
 					RunService = frames, ProximityPromptService = service, TweenService = { Create = function() return { Play = function() end } end }, Debris = { AddItem = function() end },
-					ContentProvider = { PreloadAsync = function() end }, CollectionService = { AddTag = function() end, RemoveTag = function() end, HasTag = function() return false end, GetTagged = function() return {} end },
+					UserInputService = keyboard, TextService = { GetTextSize = function(_, text: string, size: number): any return roblox.Vector2.new(#text * size / 2, size) end },
+					ContentProvider = { PreloadAsync = function() end, GetAssetFetchStatus = function(): any return Enum.AssetFetchStatus.None end }, CollectionService = { AddTag = function() end, RemoveTag = function() end, HasTag = function() return false end, GetTagged = function() return {} end },
 				} :: any)[name] or error("pediram o serviço " .. name)
 			end },
 		}, { __index = getfenv() })
@@ -705,6 +781,9 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 			go()
 		end
 		client.require("PromptFilter").Start()
+		if spec.screen then
+			client.require("PromptUI").Start(client.require("PromptFilter").SetStyle)
+		end
 		client.require("BodyAnim").Start()
 		client.require("RobberyFX").Start()
 		w.robbed = function(data: any)
@@ -793,10 +872,22 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 			tell("PromptButtonHoldEnded", "PromptButtonHoldEnded", prompt, who)
 		end
 	end
+	local showing: any, byKey = nil, false
 	local function fingers()
 		local mine = holds[w.me]
 		if mine and w.shown() ~= mine.prompt then
 			w.release(mine.prompt) -- o botão sumiu da tela: o Roblox solta, com o dedo ainda nele
+		end
+		local see = if spec.screen then w.shown() else nil
+		if see ~= showing then
+			local old = showing
+			showing = see
+			if old then
+				client.service.PromptHidden:Fire(old)
+			end
+			if see then
+				client.service.PromptShown:Fire(see, (Enum.ProximityPromptInputType :: any)[spec.screen])
+			end
 		end
 		for who, hold in table.clone(holds) do
 			if w.now - hold.at >= hold.prompt.HoldDuration - 1e-6 then
@@ -812,6 +903,43 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 				end
 			end
 		end
+	end
+	function w.key(on: boolean, game: boolean?)
+		keys.E = on
+		local event = { KeyCode = Enum.KeyCode.E, UserInputType = Enum.UserInputType.Keyboard, UserInputState = if on then Enum.UserInputState.Begin else Enum.UserInputState.End }
+		if on then
+			if showing and not game and not holds[w.me] then
+				byKey = true
+				w.press(showing)
+			end
+			keyboard.InputBegan:Fire(event, game == true)
+		else
+			local mine = holds[w.me]
+			if byKey and mine then
+				w.release(mine.prompt)
+			end
+			byKey = false
+			keyboard.InputEnded:Fire(event, game == true)
+		end
+	end
+	local finger: any = nil
+	function w.touch(on: boolean)
+		if on then
+			finger = { UserInputType = Enum.UserInputType.Touch, UserInputState = Enum.UserInputState.Begin }
+			for _, d in top:GetDescendants() do
+				if d.Name == "Prompt" and d:IsA("TextButton") then
+					d.InputBegan:Fire(finger)
+				end
+			end
+			finger.UserInputState = Enum.UserInputState.Change
+		elseif finger then
+			finger.UserInputState = Enum.UserInputState.End
+			keyboard.InputEnded:Fire(finger, false)
+			finger = nil
+		end
+	end
+	function w.blur()
+		keyboard.WindowFocusReleased:Fire()
 	end
 	function w.holding(who: any?): any
 		local hold = holds[who or w.me]
@@ -839,7 +967,12 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 		local i = 1
 		while i <= #w.later do -- na ordem em que foram pedidos
 			if w.later[i].at <= w.now + 1e-9 then
-				asServer(table.remove(w.later, i).go)
+				local job = table.remove(w.later, i)
+				if job.mine then
+					job.go()
+				else
+					asServer(job.go)
+				end
 			else
 				i += 1
 			end

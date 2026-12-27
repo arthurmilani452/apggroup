@@ -14,6 +14,8 @@
 	  PromptUI.Pressed(prompt)  a pessoa ainda está com o dedo, ou a tecla, no botão deste prompt? (para saber se foi ela que soltou)
 	Teclado e controle: o Roblox cuida do segurar. Toque e mouse: InputHoldBegin no dedo que desceu no botão, InputHoldEnd só quando AQUELE dedo
 	sobe, em qualquer lugar da tela (o botão pode andar à vontade). Se o prompt some ou desliga, ou a pessoa é nocauteada, solta também.
+	Quem já estava com o dedo (ou a tecla) apertado quando o botão aparece, ou volta: o segurar começa sozinho, do zero (resume). O mesmo aperto
+	não vale para dois botões, e o de apertar (HoldDuration 0) nunca dispara assim.
 ]]
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -49,6 +51,7 @@ local HALF = NumberSequence.new({
 })
 
 type Half = { clip: Frame, shade: UIGradient }
+type Finger = { prompt: ProximityPrompt, input: InputObject, spent: boolean? } -- spent = já estourou um botão: não vale para outro
 type View = {
 	prompt: ProximityPrompt, root: TextButton, cap: Frame, grow: UIScale, tip: Frame, right: Half, left: Half, words: Frame, verb: TextLabel, place: TextLabel,
 	fill: UIGradient, color: Color3, touch: boolean, mul: number, wide: number, w: number, full: boolean, far: number, ring: number, down: number,
@@ -61,7 +64,10 @@ local views: { [ProximityPrompt]: View } = {}
 local again: { [ProximityPrompt]: number } = {} -- acabou de estourar: quando volta, se ainda valer
 local held: ProximityPrompt? = nil
 local since = 0
-local finger: { prompt: ProximityPrompt, input: InputObject }? = nil
+local finger: Finger? = nil
+local lost: Finger? = nil -- o dedo que ficou no lugar do botão que sumiu
+local keys: { [string]: boolean } = {} -- as teclas apertadas que ainda não estouraram um botão (sem as que um minijogo ou o chat pegou)
+local key: ProximityPrompt? = nil -- o botão que a tecla segura por nossa conta
 local docked, dockAt, frontUntil = false, 0, 0
 
 ---------------------------------------------------------------------
@@ -79,9 +85,41 @@ local function press(prompt: ProximityPrompt, input: InputObject)
 	if finger then
 		return -- já tem um dedo segurando: o outro não conta
 	end
-	finger = { prompt = prompt, input = input }
+	finger, lost = { prompt = prompt, input = input }, nil
 	UISound.Play("UiPress")
 	prompt:InputHoldBegin()
+end
+
+-- o botão sumiu (ou desligou) debaixo do dedo: solta, mas lembra dele
+local function slip()
+	local f = finger
+	lost = if f and not f.spent then f else nil
+	letGo()
+end
+
+local function letKey()
+	local prompt = key
+	if prompt then
+		key = nil
+		prompt:InputHoldEnd()
+	end
+end
+
+local function lifted(input: InputObject): boolean
+	return input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel
+end
+
+-- a tecla (ou o botão do controle) deste prompt que está apertada agora
+local function pushed(prompt: ProximityPrompt): string?
+	if UserInputService:IsKeyDown(prompt.KeyboardKeyCode) then
+		return prompt.KeyboardKeyCode.Name
+	end
+	return if UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, prompt.GamepadKeyCode) then prompt.GamepadKeyCode.Name else nil
+end
+
+local function forget()
+	lost = nil
+	table.clear(keys)
 end
 
 local function over(prompt: ProximityPrompt)
@@ -95,14 +133,37 @@ local function knocked(): boolean
 	return body ~= nil and body:GetAttribute("Knocked") == true
 end
 
+-- o Roblox só começa a segurar quando a tecla (ou o dedo) desce com o botão já na tela: quem chegava correndo com ela apertada, ou saía do alcance
+-- um instante, segurava à toa. Se ele começou sozinho, held já diz
+local function resume(prompt: ProximityPrompt)
+	if held or finger or key or not shown[prompt] or not prompt.Enabled or prompt.HoldDuration <= 0 or knocked() then
+		return
+	end
+	local old, code = lost, pushed(prompt)
+	if old and old.prompt == prompt and not lifted(old.input) then
+		press(prompt, old.input)
+	elseif code and keys[code] then
+		key = prompt
+		prompt:InputHoldBegin()
+	end
+end
+
 -- a cada quadro: o dedo que subiu sem avisar, o prompt desligado e o nocaute
 local function checkHold()
 	local f = finger
 	if f then
-		local state = f.input.UserInputState
-		if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel or not f.prompt.Enabled then
+		if lifted(f.input) then
 			letGo()
+		elseif not f.prompt.Enabled then
+			slip()
 		end
+	end
+	if key and not (key.Enabled and pushed(key)) then
+		letKey()
+	end
+	if knocked() then
+		letKey()
+		forget()
 	end
 	if (finger or held) and knocked() then
 		local prompt = held
@@ -303,7 +364,10 @@ end
 local function gone(prompt: ProximityPrompt)
 	shown[prompt], again[prompt] = nil, nil
 	if finger and finger.prompt == prompt then
-		letGo()
+		slip()
+	end
+	if key == prompt then
+		letKey()
 	end
 	remove(prompt)
 end
@@ -506,6 +570,7 @@ local function fail(err: any)
 	dead = true
 	warn("[PromptUI] fica o botão do Roblox:", err)
 	pcall(letGo)
+	pcall(letKey)
 	pcall(RunService.UnbindFromRenderStep, RunService, STEP)
 	for _, c in conns do
 		c:Disconnect()
@@ -548,14 +613,31 @@ local function draw()
 		if not views[prompt] then
 			build(prompt, input)
 		end
+		task.delay(Config.RobHands.Resume, guard(resume), prompt)
 	end)
 	on(ProximityPromptService.PromptHidden, gone)
 	on(ProximityPromptService.PromptButtonHoldBegan, function(prompt: ProximityPrompt, who: Player)
-		if who == player and shown[prompt] and not views[prompt] then
+		if who ~= player then
+			return
+		end
+		if shown[prompt] and not views[prompt] then
 			build(prompt, shown[prompt])
+		end
+		local code = pushed(prompt)
+		if code then
+			keys[code] = true
 		end
 	end)
 	on(ProximityPromptService.PromptTriggered, function(prompt: ProximityPrompt, who: Player)
+		if who == player then
+			forget() -- este aperto já valeu: o próximo botão pede outro
+			if finger then
+				finger.spent = true
+			end
+			if key == prompt then
+				letKey()
+			end
+		end
 		local view = views[prompt]
 		if who ~= player or not view then
 			return
@@ -573,14 +655,34 @@ local function draw()
 			UI.pulse(view.root, 0.14)
 		end
 	end)
-	on(UserInputService.InputEnded, function(event: InputObject)
-		local f = finger
-		local click = Enum.UserInputType.MouseButton1
-		if f and (event == f.input or (event.UserInputType == click and f.input.UserInputType == click)) then
-			letGo()
+	on(UserInputService.InputBegan, function(event: InputObject, taken: boolean)
+		if not taken and (event.UserInputType == Enum.UserInputType.Keyboard or event.UserInputType == Enum.UserInputType.Gamepad1) then
+			keys[event.KeyCode.Name] = true
 		end
 	end)
-	on(UserInputService.WindowFocusReleased, letGo)
+	on(UserInputService.InputEnded, function(event: InputObject)
+		local click = Enum.UserInputType.MouseButton1
+		local function up(f: Finger?): boolean
+			return f ~= nil and (event == f.input or (event.UserInputType == click and f.input.UserInputType == click))
+		end
+		if up(finger) then
+			letGo()
+		end
+		if up(lost) then
+			lost = nil
+		end
+		if event.UserInputType == Enum.UserInputType.Keyboard or event.UserInputType == Enum.UserInputType.Gamepad1 then
+			keys[event.KeyCode.Name] = nil
+			if key and not pushed(key) then
+				letKey()
+			end
+		end
+	end)
+	on(UserInputService.WindowFocusReleased, function()
+		letGo()
+		letKey()
+		forget()
+	end)
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Last.Value, guard(step))
 end
 
@@ -617,8 +719,7 @@ function PromptUI.Ready(): boolean
 end
 
 function PromptUI.Pressed(prompt: ProximityPrompt): boolean
-	return (finger ~= nil and finger.prompt == prompt) or UserInputService:IsKeyDown(prompt.KeyboardKeyCode)
-		or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, prompt.GamepadKeyCode)
+	return (finger ~= nil and finger.prompt == prompt) or pushed(prompt) ~= nil
 end
 
 function PromptUI.Holding(): (ProximityPrompt?, number?)
