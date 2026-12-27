@@ -118,7 +118,7 @@ local function addPrize(card: Instance, i: number, total: number, prize: Prize)
 		Font = UI.TitleFont, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = tile,
 	})
 	local name = text(tile, "Text", UDim2.fromOffset(-gap / 2, side + 4), UDim2.fromOffset(side + gap, D.NameH - 4), { Text = prize.Text, TextColor3 = C.Paper })
-	UI.create("UITextSizeConstraint", { MaxTextSize = 23, Parent = name })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(23 * math.max(1, UI.currentScale())), Parent = name }) -- (o limite é na tela, não no desenho)
 	if UI.lessMotion() then
 		return
 	end

@@ -44,7 +44,7 @@ function FeedbackPanel.Open(marked: any?)
 		Name = "Hint", Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 1, -14), BackgroundTransparency = 1, Font = UI.NumberFont, TextScaled = true, TextWrapped = true, TextColor3 = C.Ink,
 		Text = Locale.T("FEEDBACK_HINT"), ZIndex = 5, Parent = balloon,
 	})
-	UI.create("UITextSizeConstraint", { MaxTextSize = 34, Parent = speech })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.max(34, math.ceil(40 * UI.currentScale())), Parent = speech }) -- (o limite é na tela, não no desenho)
 
 	-- estrelas: tocar na N acende de 1 a N
 	local stars = if type(marked) == "number" and marked % 1 == 0 and marked >= 1 and marked <= 5 then marked else 0
