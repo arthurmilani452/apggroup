@@ -218,8 +218,13 @@ SERVER = r"""
 		return on ~= nil and math.abs(baseOf(t):PointToObjectSpace(on:GetPivot().Position).X) < 20 and baseOf(t):PointToObjectSpace(on:GetPivot().Position).Z > -2 and math.abs(baseOf(t):PointToObjectSpace(on:GetPivot().Position).Y) < 6
 	end, Inv.OpenFor + 4)
 	Inv.OpenFor = 16
-	-- o segurança da Nina só aparece com gente de fora no salão
+	-- o segurança da Nina só aparece com gente de fora no salão, e quem ele derruba voa para a calçada; o cachorro morde quem fica no quintal. Tudo com a dona fora do jogo
 	r.keeper = { goIn(ana, d3, "RaidPrompt"), waitFor(function() return keeper(d3) ~= nil end, 4), keeper(d3) and keeper(d3):GetAttribute("Level") }
+	Registry.Combat.DamagePlayer(ana, 1e3, nil, "house")
+	r.toss = { ana.Character:GetAttribute("Knocked") == true, waitFor(function() return ana.attrs.HomeIn == nil end, 4), at(ana, baseOf(d3)), table.find(logged, "Ana " .. Config.HomeGuards.EventToss .. " 1") ~= nil }
+	waitFor(function() return ana.Character:GetAttribute("Knocked") ~= true end, 12)
+	pivot(ana, baseOf(d3) * CFrame.new(0, 0.1 + standing(ana), 22))
+	r.bite = waitFor(function() return table.find(logged, "Ana " .. Config.HomeGuards.EventBite .. " 1") ~= nil end, 12)
 
 	-- 5) a Bia volta: a casa dela sai na hora, ela sabe quem foi, e a marca da vingança nasce no save dela mesma
 	task.wait(1)
@@ -314,6 +319,8 @@ def check(result):
     row({k: (h["income"], h["level"], h["house"]) for k, h in homes.items()} == want, f"a máquina, a esteira e o salão são os dela ({ {k: (h['income'], h['level'], h['house']) for k, h in homes.items()} })")
     row(all(h["parts"] <= 420 for h in homes.values()), f"peças de cada casa ({[h['parts'] for h in homes.values()]}); cada uma levantou em {get('took')} ms")
     row(get("guards") == [True, True] and get("keeper") == [True, True, 1], f"o cachorro da Nina está no quintal, e o segurança aparece com gente no salão ({get('guards')}, {get('keeper')})")
+    t = get("toss") or [False, False, [0, 0, 0], False]
+    row(get("bite") is True and t[0] is True and t[1] is True and t[2][2] > 35 and t[3] is True, f"o cachorro morde e o segurança joga na calçada, com o dono fora do jogo ({get('bite')}, {t})")
     g = get("gate") or [0, 0, False, True, None]
     row(g[0] > g[1] > 0 and g[2:] == [True, False, True], f"o portão apanha, abre e o alarme toca ({g})")
     loot = get("loot") or [0, 1]
