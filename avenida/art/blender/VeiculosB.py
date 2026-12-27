@@ -158,8 +158,9 @@ def rolima():
     tabua(q, "Eixo", MADEIRA, [(-1.32, -0.16), (1.32, -0.16), (1.32, 0.16), (-1.32, 0.16)], 0.28, 0.54, 0.06, pos=(0, 0, ex[2]))
     for s in (-1, 1):
         x, y, z = s * b["pe"][0], b["pe"][1], b["pe"][2]
-        apoio = lp.rounded_outline([(-0.40, -0.36), (0.40, -0.36), (0.36, 0.36), (-0.36, 0.36)], 0.18, 1)
-        placa(q, "Eixo", MADEIRA, apoio, 0.14, 0.05, (x, y - 0.024, z - 0.066), (-20, 0, 0))
+        apoio = lp.rounded_outline([(-0.40, -0.36), (0.40, -0.36), (0.36, 0.36), (-0.36, 0.36)], 0.28, 2)
+        voltas = [[(u * k, v * k, w) for u, v in apoio] for k, w in ((0.87, -0.07), (1, -0.02), (1, 0.07))]  # a beirada fofa é na frente; atrás, o pé tampa
+        q.aberta("Eixo", MADEIRA, shape_aneis, (x, y - 0.024, z - 0.066), (-20, 0, 0), aneis=voltas, tampa0=True, tampa1=True)
         q.add("Eixo", MADEIRA, lp.shape_prism, lp.place((x, 0, z - 0.12)), outline=[(-0.28, 0.45), (0.06, 0.45), (0.0, 1.0), (-0.16, 1.40), (-0.30, 1.30)], depth=0.24, plane="ZY")
 
     # as três tábuas: a do meio, pintada, vira a proa; as duas do banco, na madeira
@@ -190,8 +191,8 @@ def rolima():
     # a corda: do gancho do eixo até a mão, com o pegador
     for s, l in ((1, "D"), (-1, "E")):
         a, c = Vector((s * b["gancho"][0], *b["gancho"][1:])), Vector((s * b["mao"][0], *b["mao"][1:]))
-        d = (c - a).normalized()
-        cano(q, "Corda" + l, CORDA, macio([tuple(a), tuple(a.lerp(c, 0.5) + Vector((s * 0.03, -0.09, 0.06))), tuple(c - d * 0.05)], 2), 0.055, 4)
+        frouxa = Vector((s * 0.03, -0.09, 0.06))  # a barriga da corda
+        cano(q, "Corda" + l, CORDA, [tuple(a.lerp(c, t) + frouxa * k) for t, k in ((0, 0), (0.33, 0.85), (0.66, 0.85), (0.97, 0))], 0.055, 4)
         cano(q, "Corda" + l, CORDA, [tuple(c + Vector((x, 0, 0))) for x in (-0.60, -0.52, 0.52, 0.60)], [0.06, 0.105, 0.105, 0.06], 6, (True, True))
         ovo(q, "Corda" + l, CORDA, tuple(a), (0.12, 0.12, 0.12), seg=5, aneis=3)
 
