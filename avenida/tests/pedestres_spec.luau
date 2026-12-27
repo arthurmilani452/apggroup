@@ -211,6 +211,19 @@ return function(t)
 			t.check(joint == "Neck" or joint:match("Shoulder$") or joint:match("Elbow$") or joint:match("Wrist$"), person.Id .. ": o tchau mexe em " .. joint)
 		end
 	end
+	-- a boca de quem fala sozinho: abre e fecha na mania, e o laço começa e acaba de boca fechada; quem não fala fica sempre igual
+	for _, id in { "Executivo", "Vendedor", "DJ", "Madame", "Jardineiro" } do
+		local most, moves, last = 0, 0, 0
+		for i = 0, 200 do
+			local open = PedClips.Mouth(id, i / 200)
+			t.check(open >= 0 and open <= 1, id .. ": boca fora do limite")
+			moves += if open ~= last then 1 else 0
+			most, last = math.max(most, open), open
+		end
+		t.check(most == 1 and moves >= 2 and moves <= 60, ("%s: a boca abre %.2f e muda %d vezes"):format(id, most, moves))
+		t.check(PedClips.Mouth(id, 0) == 0 and PedClips.Mouth(id, 0.9999) == 0, id .. ": o laço da boca dá um pulo")
+	end
+	t.eq(PedClips.Mouth("Surfista", 0.5), 0, "quem não fala sozinho")
 	-- quem dá tchau com a mão ocupada não vira o que está nela: o copo do Norberto e o regador do Seu Chico (para onde fica o "em pé" de cada um, no quadro da mão)
 	for id, up in { Executivo = { 0, 0, -1 }, Jardineiro = { 0, 1, 0 } } do
 		local wave = BodyClips.Clips[PedClips.Name(id, "Wave")]

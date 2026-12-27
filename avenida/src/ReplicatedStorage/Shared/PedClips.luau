@@ -7,6 +7,7 @@
 	                                        Ped<Id>Aceno, o de quem tem o seu)
 	  PedClips.Name(id, kind)               o nome do clipe: "Walk", "Idle", "Scare", "Flee" ou "Wave"
 	  PedClips.Rate(person, kind, speed)    a velocidade do clipe para o pé não patinar a `speed` studs/s (Walk e Flee; os outros, 1)
+	  PedClips.Mouth(id, u)                 quanto a boca abre na fração u da mania: de 0 (como no modelo) a 1, em quatro passos
 	  PedClips.Ball(kind, u)                a bola do craque na fração u (0 a 1) do clipe: x, y, z (no quadro do boneco padrão) e o giro dela, em radianos
 	O andar sai de uma conta só (gait): as pernas de vaivém, o pé de baixo sempre no chão e, por cima, o balanço, o tronco e os braços de cada um. O que vai
 	na mão (sacola, maleta, bolsa, regador) fica sempre em pé: o punho desfaz o giro do braço.
@@ -140,9 +141,10 @@ end
 
 -- Scare: os braços no pulo (HangR e HangL como no passo); Idle: quanto dura, a pose na fração u e, se 16 quadros não chegam, quantos; Skirt: no pulo, a coxa
 -- não passa do pano; Wave: a mão que dá tchau; Hello: o tchau só dela (w = o vaivém, de -1 a 1), quando o de todo mundo viraria o que está na mão ou
--- passaria por dentro do cabelo
+-- passaria por dentro do cabelo; Mouth: quanto a boca abre na fração u da mania (0 a 1)
 type Style = {
 	Walk: any, Flee: any, Scare: { R: V, L: V, HangR: (number | V)?, HangL: (number | V)? }, Idle: { any }, Wave: string, Hello: ((number) -> Pose)?, Skirt: boolean?,
+	Mouth: ((number) -> number)?,
 }
 
 local STYLES: { [string]: Style } = {
@@ -200,6 +202,9 @@ local STYLES: { [string]: Style } = {
 			arm(pose, "Left", { 6 + 68 * up, -36 * up, -8 + 28 * up, 12 + 21 * up }, 0)
 			return pose
 		end, 32 },
+		Mouth = function(u: number): number -- vê a hora e a boca cai
+			return during(u, 0.12, 0.5, 0.05)
+		end,
 	},
 	-- saltitando no ritmo do fone; para e dança; foge de braços para trás, igual desenho
 	Estudante = {
@@ -276,6 +281,9 @@ local STYLES: { [string]: Style } = {
 			arm(pose, "Left", { 42 + 8 * dip, 0, -6, 34 })
 			return pose
 		end, 30 },
+		Mouth = function(u: number): number -- o pregão: a boca abre quando o peito enche
+			return math.max(during(u, 0.02, 0.36, 0.06), during(u, 0.36, 0.72, 0.06)) * (0.5 - 0.5 * math.cos(6 * TAU * u))
+		end,
 	},
 	-- pé de pato, olhando para todo lado com a mão na câmera; para, agacha e tira foto; foge segurando o chapéu
 	Turista = {
@@ -330,6 +338,9 @@ local STYLES: { [string]: Style } = {
 			arm(pose, "Left", { 10 * rest + 64 * ear + 58 * mix, (-22 + 24 * scratch) * mix, -14 * rest - 58 * ear - 8 * mix, 50 * rest + (128 + 6 * beat) * ear + 46 * mix })
 			return pose
 		end, 48 },
+		Mouth = function(u: number): number -- canta junto enquanto ouve
+			return during(u, 0.04, 0.5, 0.05) * math.max(0, math.cos(8 * TAU * u))
+		end,
 	},
 	-- desfila de salto, um pé na frente do outro; para e se abana; foge de passo miúdo com a bolsa no alto
 	Madame = {
@@ -350,6 +361,9 @@ local STYLES: { [string]: Style } = {
 			arm(pose, "Left", { 26 + 34 * pet + 4 * bark, -21 * pet, -10 + 23 * pet, 62 + 24 * pet }, { 7 * bark, -60 * pet, 0 })
 			return pose
 		end, 40 },
+		Mouth = function(u: number): number -- a conversa de bebê com o caramelo
+			return during(u, 0.44, 0.94, 0.06) * math.max(0, math.sin(10 * TAU * u))
+		end,
 	},
 	-- calmo, o vaso numa mão e o regador na outra; para, rega o canteiro e conversa com a planta; dá tchau balançando o regador; foge abraçado na planta
 	Jardineiro = {
@@ -371,6 +385,9 @@ local STYLES: { [string]: Style } = {
 			arm(pose, "Left", { 8, 0, -2, 62 }, 80)
 			return pose
 		end, 36 },
+		Mouth = function(u: number): number -- a conversa com a planta
+			return during(u, 0.6, 0.95, 0.05) * math.max(0, math.sin(14 * TAU * u))
+		end,
 	},
 }
 PedClips.Styles = STYLES
@@ -465,6 +482,13 @@ function PedClips.Rate(person: any, kind: string, speed: number): number
 	end
 	local tall = if person.Scale then person.Scale[1] else 1
 	return math.clamp(speed * g.Slide / (4 * (L1 + L2) * sin(g.Stride) * tall), 0.5, g.Max)
+end
+
+-- em quatro passos, para a tela só mexer na boca quando muda; quem não fala sozinho fica sempre em 0
+function PedClips.Mouth(id: string, u: number): number
+	local style = STYLES[id]
+	local mouth = style and style.Mouth
+	return if mouth then math.floor(math.clamp(mouth(u), 0, 1) * 3 + 0.5) / 3 else 0
 end
 
 ---------------------------------------------------------------------

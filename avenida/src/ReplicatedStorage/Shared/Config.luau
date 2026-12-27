@@ -3969,6 +3969,7 @@ Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 12, Speed = { 4, 6.
 -- e não tocam com "menos movimento": aí vale o andar do Roblox. TurnRate = o giro na meia-volta (rad/s).
 --   Scare   quem ouve o alarme pula de susto Time s antes de correr, cada um um pouco depois (o susto corre a Speed studs/s); Eyes e Mouth = quanto os
 --           olhos e a boca crescem
+--   Talk    quanto a boca cresce, no máximo, em quem fala sozinho na mania (PedClips.Mouth)
 --   Wave    o tchau para o jogador que passa a até Range studs: no máximo um a cada Every s em toda a rua, e o mesmo pedestre só depois de Again s
 --   Blink   de quanto em quanto tempo pisca (s) e quanto dura
 -- Cores em { R, G, B }.
@@ -3980,6 +3981,7 @@ Config.PedestrianLook = {
 	NearLow = 45,
 	TurnRate = 9,
 	Scare = { Time = 0.45, Speed = 130, Eyes = 1.22, Mouth = 2.2 },
+	Talk = 1.8,
 	Wave = { Range = 13, Every = 12, Again = 40 },
 	Blink = { Every = { 2.2, 6 }, Time = 0.11 },
 	Body = "PedCorpo",
