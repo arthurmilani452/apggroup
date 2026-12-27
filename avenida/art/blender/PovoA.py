@@ -4,6 +4,7 @@
   PovExecutivo    Norberto, atrasado: a mecha por cima da careca, a olheira, a gravata comprida e torta, o copo de café e a maleta cuspindo papel
   PovDJ           DJ Nati: as tranças que saem do alto como uma fonte, de conta acesa na ponta, o óculos de aro aceso, a jaqueta fofa e a caixa de som de tubo no ombro
   PovJardineiro   Seu Chico: o chapéu de palha furado jogado para trás, o bigodão, o capim na boca, o macacão com a ferramenta no bolso, o regador e a espada-de-são-jorge
+  PovMadame       Dona Vivi: o lenço de bolinha, os óculos enormes escorregados na ponta do nariz, a gola de pelo, as pérolas e o vira-lata caramelo, bravo, na bolsa
   PovSurfista     Kauã: o cabelo de mechas queimadas de sol, o creme azul no nariz, a bermuda de flor, a mão que só sabe fazer "boa onda" e a prancha
 
 O corpo é o de todo mundo (PedCorpo, pintado com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada uma; o rótulo diz o
@@ -22,7 +23,8 @@ import Ladroes  # noqa: E402
 import lowpoly as lp  # noqa: E402
 from Ladroes import GOLD, MOUTH, TEETH, eye, lid, stripe, wink  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
-from Pedestres import ARM, BELLY, FORE, HEAD_Y, HIPS, LEG, SHORTS, SKULL, TORSO, Loft, add_open, around, band, brim, face, fringe, oval, patch, power, shell, skull, smile, wrap  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
+from Pedestres import ARM, BELLY, FORE, HEAD_Y, HIPS, LEG, SHORTS, SKULL, TORSO, Loft, add_open, around, band, brim, face, fringe, loft, oval, patch, power, shape_shell, shell, skull, smile, wrap  # noqa: E402
 from SegurancasLoja import Gente  # noqa: E402
 
 RUA_TRIS = 1450  # o que é só de cada um: são 12 de uma vez na tela
@@ -215,6 +217,36 @@ def puff(m, label, color, pos, r, out, scale=(1, 1, 1), n=7, turn=0.0):
             bm.faces.new((rows[0][k], rows[0][q], rows[1][q], rows[1][k]))
             bm.faces.new((rows[1][k], rows[1][q], top))
     add_open(m, label, color, shape, middle=tuple(Vector(pos) - z * r))
+
+
+def blot(m, label, color, at, out, turn, up, r, size, n=5):
+    """Uma pinta de bicho no puff que está em `at` virado para `out`: turn e up (graus) dizem para que lado dele ela vai. Uma face só, torta, deitada na pele."""
+    out = Vector(out).normalized()
+    x = Vector((0, 1, 0)).cross(out).normalized()
+    way = out.copy()
+    way.rotate(Matrix.Rotation(math.radians(up), 3, x))
+    way.rotate(Matrix.Rotation(math.radians(turn), 3, "Y"))
+    u = Vector((0, 1, 0)).cross(way).normalized()
+    v = way.cross(u)
+    leaves(m, label, color, [[Vector(at) + way * r * 0.94 + (u * math.cos(a) * 1.25 + v * math.sin(a)) * size * (0.75 if k % 2 else 1.1) for k, a in ((k, 2 * math.pi * k / n + turn) for k in range(n))]])
+
+
+def printed(m, label, color, cloth, where, r, lift=0.03, n=7):
+    """A estampa de bolinha: cada uma é uma face só, deitada na face do pano em que cai, e por isso sai inteira (a dobra não corta). cloth = a forma do pano na
+    cabeça e where = [(volta, graus a partir do topo)]."""
+    bm, heart = lp.bmesh.new(), Vector((0, HEAD_Y, 0))
+    cloth(bm)
+    bm.normal_update()
+    tree, faces = BVHTree.FromBMesh(bm), []
+    for turn, down in where:
+        way = (skull(turn, down) - heart).normalized()
+        hit, out, _, _ = tree.ray_cast(heart, way)
+        out = out if out.dot(way) > 0 else -out
+        x = Vector((0, 1, 0)).cross(out).normalized()
+        y = out.cross(x)
+        faces.append([hit + out * lift + (x * math.cos(a) + y * math.sin(a)) * r for a in (2 * math.pi * k / n for k in range(n))])
+    bm.free()
+    leaves(m, label, color, faces)
 
 
 def tub(cx, cz, w, d, n=12, square=5.0):
@@ -694,8 +726,103 @@ def jardineiro():
 
 
 # ---------------------------------------------------------------------------
+# Dona Vivi
+# ---------------------------------------------------------------------------
 
-MAKERS = {"PovSurfista": surfista, "PovVendedor": vendedor, "PovExecutivo": executivo, "PovDJ": dj, "PovJardineiro": jardineiro}
+def madame():
+    m, who = Gente("PovMadame", RUA_TRIS), Medida("Madame")
+    skin, hair, scarf, white, dark = lp.rgb(228, 176, 142), lp.rgb(176, 74, 40), lp.rgb(255, 84, 134), lp.rgb(255, 252, 246), lp.rgb(34, 28, 44)
+    blue, lips, fur, spot, dress, bag, dog, nosy = lp.rgb(92, 150, 236), lp.rgb(222, 28, 62), lp.rgb(244, 206, 142), lp.rgb(96, 54, 34), lp.rgb(18, 140, 110), lp.rgb(232, 50, 62), lp.rgb(226, 152, 78), lp.rgb(238, 172, 140)
+    y, t = HEAD_Y, who.tall
+    # os cachos da permanente, o lenço de bolinha que desce pelo rosto, o laço embaixo do queixo e a ponta de trás
+    for turn, down, r in ((-47, 52, 0.15), (-25, 39, 0.19), (0, 34, 0.21), (25, 39, 0.19), (47, 52, 0.15)):
+        at = skull(turn, down, 0.09)
+        puff(m, "HeadCabelo", hair, at, r, at - Vector((0, y, 0.25)), (1, 1, 0.95), n=6, turn=turn)
+    cloth = {"line": (35, 57, 130, 139, 136), "grow": (0.12, 0.14, 0.18, 0.15, 0.17), "segments": 12, "rows": 3, "top": 0.07}
+    shell(m, "HeadLenco", scarf, **cloth)
+    chin = Vector((0, 3.4, -0.5))
+    for s in (-1, 1):
+        strand(m, "HeadLenco", scarf, [skull(s * 78, 104, 0.06), skull(s * 60, 128, 0.045), skull(s * 34, 146, 0.05), chin], [0.2, 0.18, 0.12], 0.32, (0, y, 0), 4)
+        strand(m, "HeadLenco", scarf, [chin, chin + Vector((s * 0.2, -0.06, -0.16)), chin + Vector((s * 0.4, -0.2, -0.2)), chin + Vector((s * 0.46, -0.32, -0.18))], [0.07, 0.14, 0.13], 0.4, (0, 3.4, 0.2), 4)
+    puff(m, "HeadLenco", scarf, chin + Vector((0, 0, -0.06)), 0.12, (0, 0, -1), n=6)
+
+    def tail(bm):
+        a, b, c, d = (bm.verts.new(p) for p in (skull(150, 126, 0.13), skull(-150, 126, 0.13), skull(180, 122, 0.17), Vector((0, 3.08, 1.0))))
+        for f in ((a, b, c), (a, c, d), (c, b, d), (b, a, d)):
+            bm.faces.new(f)
+    m.add("HeadLenco", scarf, tail)
+    printed(m, "HeadBolinha", white, lambda bm: shape_shell(bm, **cloth), [(105, 36), (-105, 36), (165, 28), (-155, 58), (75, 62), (-75, 62), (105, 88), (-105, 88), (135, 62), (178, 76), (142, 104), (-142, 104), (20, 14)], 0.1)
+    # o olho de quem não gostou, com sombra azul e cílio, por cima dos óculos; a pinta e o bico vermelho
+    for s in (-1, 1):
+        x, z, w, h = s * 0.215, 0.215, 0.185, 0.2
+        on = eye(m, x, z, w, h, 0.14, (s * 0.2, 0.16, 0.08, 0.095), n=9)
+        if s > 0:
+            wink(m, skin, x, z, w, h, on)
+        lid(m, "HeadSombra", blue, x, z, w, h, on, 0.3, slant=0.0, n=6)
+        for a, b, c, d in ((0.98, 0.36, 1.5, 0.62), (0.72, 0.72, 1.16, 1.12)):  # os cílios do canto de fora
+            strand(m, "HeadOculos", dark, [on(x + s * w * a, z + h * b, 0.03), on(x + s * w * c, z + h * d, 0.1)], [0.034], 0.7, (0, y, 0), 3)
+        strand(m, "HeadCabelo", hair, [face(s * a, b, 0.04) for a, b in ((0.1, 0.49), (0.28, 0.56), (0.5, 0.45))], [0.03, 0.045], 0.9, (0, y, 0), 3)
+    tip = face(0, -0.12)
+    m.sphere("HeadNariz", nosy, 0.15, (0, tip.y - 0.01, tip.z - 0.12), (24, 0, 0), scale=(0.88, 0.84, 1.5), segments=7, rings=4)
+    front = tip.z - 0.2
+
+    def lens(a, b, g=0.0):  # os óculos ficam retos, na frente do rosto, apoiados na ponta do nariz
+        return Vector((a, y + b, front + 0.5 * a * a - g - 0.12 * (b + 0.2)))
+    for s in (-1, 1):
+        rim = [(0.05, -0.15), (0.13, -0.03), (0.34, -0.01), (0.63, 0.1), (0.55, -0.16), (0.36, -0.36), (0.12, -0.31)]
+        c = (sum(a for a, _ in rim) / 7, sum(b for _, b in rim) / 7)
+        rows = [[lens(s * (c[0] + (a - c[0]) * k), c[1] + (b - c[1]) * k, g) for a, b in rim] for k, g in ((0.86, 0.035), (1.0, 0.045), (1.0, -0.03))]  # o aro gordo com a lente escura dentro
+        painted(m, rows, (lens(s * c[0], c[1], 0.035), lens(s * c[0], c[1], -0.03)), lambda j, k: ("HeadOculos", dark) if j == -1 else ("HeadLenco", scarf), tuple(lens(s * c[0], c[1])))
+        leaves(m, "HeadBolinha", white, [[lens(s * a, b, 0.05) for a, b in ((0.2, -0.1), (0.27, -0.09), (0.21, -0.25), (0.16, -0.22))][::s]])  # o brilho da lente
+        m.sweep("HeadLenco", scarf, [lens(s * 0.58, 0.05), Vector((s * 0.78, y + 0.02, -0.12))], 0.032, segments=3)
+    patch(m, "HeadBatom", lips, [(-0.17, -0.52), (-0.08, -0.44), (0, -0.47), (0.08, -0.44), (0.17, -0.52), (0.1, -0.62), (0, -0.65), (-0.1, -0.62)], 0.09, rings=1, edge=-0.01)
+    patch(m, "HeadBoca", MOUTH, [(-0.09, -0.53), (0, -0.5), (0.09, -0.53), (0.045, -0.585), (-0.045, -0.585)], 0.11, rings=1, edge=0.07)
+    patch(m, "HeadOculos", dark, oval(0.29, -0.47, 0.034, 0.034, 5), 0.03, rings=1, edge=0.0)
+    # a gola de oncinha, o colar de pérola e o vestido de sino, com a mesma pele na barra
+    body = who.loft(TORSO)
+    for k in range(7):
+        a = math.radians(48 + 44 * k)
+        out = Vector((math.sin(a), 0.35 + 0.1 * (k % 2), -math.cos(a))).normalized()
+        at = who.at(0.5 * math.sin(a), 3.33 + 0.05 * (k % 2) + 0.05 * math.cos(a), -0.4 * math.cos(a))
+        puff(m, "TorsoPele", fur, at, 0.33, out, (1.12, 0.95, 0.9), n=6, turn=k)
+        for b, c in ((-30, 24), (34, -8)) if k % 2 else ((-6, 34), (28, 2), (-38, -10)):  # as pintas, uma em cada face da pele
+            blot(m, "TorsoPinta", spot, at, out, b, c, 0.33, 0.066)
+    for a, b in ((-0.32, 3.08), (-0.17, 2.95), (0.0, 2.9), (0.17, 2.95), (0.32, 3.08)):
+        puff(m, "TorsoColar", white, body.face(a, b * t, 0.02), 0.1, (a * 0.4, 0.1, -1), n=5)
+    skirt = Loft([(h * t, w * who.wide, d * who.wide, 0, 0, 2.3) for h, w, d in ((0.98, 0, 0), (1.0, 0.72, 0.6), (1.08, 0.78, 0.66), (2.0, 0.7, 0.51), (2.24, 0.63, 0.46), (2.25, 0, 0))])
+    m.add("HipVestido", dress, skirt.shape, segments=10)
+
+    def trim(bm):
+        rows = []
+        for h, at, g in ((0.94, 1.06, -0.04), (1.08, 1.08, 0.07), (1.26, 1.26, 0.0)):
+            ring = [skirt.point(36 * i + 18, at * t, g) for i in range(10)]
+            rows.append([bm.verts.new((p.x, h * t, p.z)) for p in ring])
+        for a, b in zip(rows, rows[1:]):
+            for i in range(10):
+                bm.faces.new((a[i], a[(i + 1) % 10], b[(i + 1) % 10], b[i]))
+    add_open(m, "HipBarra", fur, trim, middle=(0, 1.1 * t, 0))
+    # a bolsa na mão esquerda, com o caramelo de cara feia na boca dela, as patas para fora
+    x, z = -1.08, -0.05
+    loft(m, "HandLBolsa", bag, Loft([(h * t, w * who.wide, d * who.wide, x * who.wide, z * who.wide, 2.8) for h, w, d in ((0.3, 0.27, 0.46), (0.42, 0.35, 0.57), (0.8, 0.33, 0.54), (1.02, 0.24, 0.44))]), 8)
+    m.sweep("HandLBolsa", bag, [who.at(x, a, b) for a, b in ((0.94, 0.0), (1.52, 0.02), (1.52, 0.16), (0.94, 0.34))], 0.06, segments=3)
+    puff(m, "HandLFecho", GOLD, who.at(x - 0.32, 0.76, z), 0.12, (-1, 0, 0), (1, 1, 0.7), n=6)
+    c = who.at(x, 1.24, z - 0.28)
+    m.sphere("HandLCaramelo", dog, 0.34, tuple(c), scale=(1.0, 0.94, 0.95), segments=8, rings=5)
+    m.sphere("HandLCaramelo", dog, 0.18, tuple(c + Vector((0, -0.1, -0.27))), scale=(1.1, 0.74, 0.9), segments=6, rings=3)
+    for s in (-1, 1):
+        strand(m, "HandLCaramelo", dog, [c + Vector((s * 0.18, 0.2, 0.02)), c + Vector((s * 0.32, 0.4, 0.02)), c + (Vector((s * 0.48, 0.3, -0.04)) if s < 0 else Vector((s * 0.36, 0.6, 0.02)))], [0.12, 0.11], 0.45, tuple(c + Vector((0, 0.2, 0.5))), 5)
+        puff(m, "HandLCaramelo", dog, who.at(x, 1.0, z - 0.42) + Vector((s * 0.17, 0, -0.03)), 0.1, (0, 0.3, -1), n=4)
+        puff(m, "HandLDente", white, c + Vector((s * 0.125, 0.06, -0.26)), 0.115, (s * 0.2, 0.1, -1), (1, 1.05, 0.7), n=6)
+        puff(m, "HandLFocinho", dark, c + Vector((s * 0.11, 0.045, -0.33)), 0.052, (s * 0.1, 0, -1), n=5)
+        strand(m, "HandLFocinho", dark, [c + Vector((s * 0.03, 0.1, -0.35)), c + Vector((s * 0.12, 0.17, -0.34)), c + Vector((s * 0.25, 0.22, -0.26))], [0.035, 0.035], 0.7, tuple(c), 3)
+        strand(m, "HandLDente", white, [c + Vector((s * 0.085, -0.17, -0.38)), c + Vector((s * 0.09, -0.06, -0.42))], [0.038], 1.0, tuple(c), 3)
+    puff(m, "HandLFocinho", dark, c + Vector((0, -0.05, -0.41)), 0.07, (0, 0.2, -1), (1.2, 0.85, 1), n=6)
+    return who.settle(m)
+
+
+# ---------------------------------------------------------------------------
+
+MAKERS = {"PovSurfista": surfista, "PovVendedor": vendedor, "PovExecutivo": executivo, "PovDJ": dj, "PovJardineiro": jardineiro, "PovMadame": madame}
 
 
 def build(only=None):

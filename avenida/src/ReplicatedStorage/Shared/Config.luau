@@ -3433,6 +3433,7 @@ Config.Models = {
 	PovDJ = 0,
 	PovExecutivo = 0,
 	PovJardineiro = 0,
+	PovMadame = 0,
 	PovSurfista = 0,
 	PovVendedor = 0,
 	PredioFinanceiro1 = 121942802253383,
@@ -4103,9 +4104,9 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Madame", Name = "Dona Vivi", Model = "PedMadame", Zones = { 5, 6 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true,
-			Colors = { Skin = { 232, 182, 148 }, Shirt = { 18, 140, 110 }, Pants = { 18, 140, 110 }, Gloves = { 252, 246, 238 }, Shoes = { 240, 66, 74 } },
-			Wear = { Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
+			Id = "Madame", Name = "Dona Vivi", Model = "PovMadame", Zones = { 5, 6 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 232, 182, 148 }, Shirt = { 18, 140, 110 }, Pants = { 18, 140, 110 }, Gloves = { 252, 246, 238 }, Shoes = { 240, 66, 74 }, Sole = { 244, 206, 142 } },
+			Wear = { Fore = { "Antebraco", "Gloves" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shoes", "Sola", "Sole" }, Mouth = {} },
 			Extras = {
 				{ "HeadLenco", "Ball", { 1.55, 1.2, 1.5 }, { 0, 0.34, 0.14 }, { 255, 84, 118 } }, { "HeadOculos", "Block", { 1.1, 0.34, 0.14 }, { 0, 0.1, -0.6 }, { 28, 26, 36 } },
 				{ "TorsoPele", "Cylinder", { 0.35, 1.7, 1.3 }, { 0, 0.75, 0 }, { 252, 246, 238 } }, { "HandLBolsa", "Block", { 0.4, 0.7, 1 }, { 0, -0.6, 0 }, { 240, 66, 74 } },

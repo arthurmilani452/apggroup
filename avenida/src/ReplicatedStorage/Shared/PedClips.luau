@@ -316,17 +316,19 @@ local STYLES: { [string]: Style } = {
 		Skirt = true,
 		Walk = { Stride = 18, Knee = 4, Lift = 30, Lean = 3, Head = 5, Sway = 8, Side = 0.05, Twist = 9, Cross = 6, Slide = 0.9, Max = 2.9, R = { 14, 0, 26, 62, 10 }, L = { 26, 0, -10, 62, 4 }, HangL = 0 },
 		Flee = { Stride = 21, Knee = 14, Lift = 60, Fly = 0.1, Lean = -8, Head = 12, Sway = 6, Twist = 8, Cross = 4, Slide = 0.65, Max = 3.8, R = { 150, 0, 34, 24, 0, 0, 12 }, L = { 70, 0, -16, 70, 0, 0, 5 }, HangL = 0 },
-		Scare = { R = { 96, 40, 0, 104 }, L = { 60, 0, -20, 70 } },
-		Idle = { 1.2, function(u: number): Pose
-			local w, s = math.sin(4 * TAU * u), math.sin(TAU * u)
-			local pose: Pose = { Waist = { 4, 4, -5 }, Neck = { 9, 14 * s, 6 } }
-			local down = legs(pose, 1, 12)
-			pose.Root = { 0, 0, 5, 0.1, down, 0 }
-			arm(pose, "Right", { 50, 16, -4, 116 })
-			pose.RightWrist = { 0, 34 * w, 0 }
-			arm(pose, "Left", { 26, 0, -10, 62 }, 0)
+		Scare = { R = { 96, 40, 0, 104 }, L = { 60, 0, -20, 70 }, HangL = 24 },
+		Idle = { 3.4, function(u: number): Pose
+			local pet = during(u, 0.4, 0.97, 0.1) -- a bolsa sobe para o peito, virada para a frente, e a outra mão faz carinho na cabeça do caramelo
+			local bark = pet * math.max(0, math.sin(9 * TAU * u)) -- ele late: a bolsa pula
+			local pat = pet * math.max(0, math.sin(5 * TAU * u))
+			local fan = 1 - pet
+			local pose: Pose = { Waist = { 4 * fan, 4 - 8 * pet, -5 * fan }, Neck = { 9 - 23 * pet, 12 * fan * math.sin(2 * TAU * u) + 10 * pet, 6 + 5 * pet } }
+			pose.Root = { 0, 0, 5 * fan, 0.1 * fan, legs(pose, 1, 12), 0 }
+			arm(pose, "Right", { 50 + 37 * pet - 9 * pat, 16 + 13 * pet, -4 - 41 * pet, 116 - 86 * pet })
+			pose.RightWrist = { 0, 34 * fan * math.sin(8 * TAU * u), 0 }
+			arm(pose, "Left", { 26 + 34 * pet + 4 * bark, -21 * pet, -10 + 23 * pet, 62 + 24 * pet }, { 7 * bark, -60 * pet, 0 })
 			return pose
-		end },
+		end, 40 },
 	},
 	-- calmo, o vaso numa mão e o regador na outra; para, rega o canteiro e conversa com a planta; foge abraçado nela
 	Jardineiro = {
