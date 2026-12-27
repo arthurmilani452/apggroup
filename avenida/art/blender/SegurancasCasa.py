@@ -23,16 +23,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import GuardasCasa as Casa  # noqa: E402
 import lowpoly as lp  # noqa: E402
 import SegurancasLoja as Loja  # noqa: E402
-from GuardasCasa import C, COURO, CREAM, GOLD, INK  # noqa: E402
+from GuardasCasa import C, COURO, CREAM, GOLD, INK, WHITE  # noqa: E402
 from Ladroes import EYE, MOUTH, PUPIL, UP, curve, dome, eye, hem, lid, stripe, wink  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from Pedestres import BELLY, FORE, HEAD_Y, HIPS, LEG, Loft, SHIN, SLEEVE, TORSO, add_open, band, face, fringe, lock, oval, patch, shell, skull, wrap  # noqa: E402
-from SegurancasElite import NaMao  # noqa: E402
+from SegurancasElite import NaMao, brows, eyes  # noqa: E402
 
 CASA_TRIS = 2600  # o que é só de cada um, com a arma: é um por casa (o boneco de blocos tinha até 3.600)
 
 # altura, largura e cabeça de cada um: as do Config.KeeperLook (o test_segurancas_casa.py confere)
-SIZES = {"Ze": (0.88, 1.15, 1.06), "Neide": (0.8, 0.94, 1.06), "Tonhao": (1.22, 1.3, 0.92), "Trovao": (1.04, 1.24, 1.02), "Cavaleiro": (1.2, 1.08, 1.0)}
+SIZES = {"Ze": (0.88, 1.15, 1.06), "Neide": (0.8, 0.94, 1.06), "Tonhao": (1.22, 1.1, 0.92), "Trovao": (1.04, 1.24, 1.02), "Cavaleiro": (1.2, 1.08, 1.0)}
 GRIP, TURN = (1, 1.65, 0), (-90, 0, 0)  # o Tool da ficha: onde fica o cabo no boneco em pé e o giro (deitado, apontando para a frente)
 
 
@@ -103,6 +103,19 @@ def ribbon(m, label, color, where, rows, high=0.02):
             bm.faces.new((u[0], u[1], w[1], w[0]))
     y, a, b = rows[len(rows) // 2]
     add_open(m, label, color, shape, middle=tuple(Vector(where((a + b) / 2, y, 0)) * 2 - Vector(where((a + b) / 2, y, 1))))
+
+
+def puffy(m, label, color, where, rows, high=0.05, flat=False):
+    """Uma tira fofa colada na superfície, de beirada enterrada: rows = [(y, meia largura)] ao longo dela, com a quina no meio (a gravata) ou chata em cima
+    (o curativo)."""
+    def shape(bm):
+        across = ((-1, -0.02), (-0.72, high), (0.72, high), (1, -0.02)) if flat else ((-1, -0.012), (0, high), (1, -0.012))
+        made = [[bm.verts.new(where(x * w, y, g)) for x, g in across] for y, w in rows]
+        for a, b in zip(made, made[1:]):
+            for i in range(len(across) - 1):
+                bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+    y = rows[len(rows) // 2][0]
+    add_open(m, label, color, shape, middle=tuple(Vector(where(0, y, 0)) * 2 - Vector(where(0, y, 1))))
 
 
 def punho(m, label, color, who, side, hold=0.17, k=1.0, segments=6):
@@ -491,7 +504,122 @@ def neide():
     return who.settle(m)
 
 
-PEOPLE = [ze, neide]
+# ---------------------------------------------------------------------------
+# Tonhão
+# ---------------------------------------------------------------------------
+
+SKIN_TONHAO, SHADE_TONHAO, SUIT, SATIN, ROSE = Casa.PELE_TONHAO, C("B5784F"), Casa.TERNO, Casa.LAPELA, Casa.ROSA
+
+
+def cara_tonhao(m):
+    """A cabecinha careca: os óculos escuros escorregaram e ele olha por cima deles; a sobrancelha grossa, o cavanhaque, o palito, o curativo e o ponto na orelha."""
+    y = HEAD_Y
+    on = eyes(m, 0.225, 0.17, 0.19, 0.22, 0.15, (0.18, 0.16, 0.08, 0.1))
+    for s in (-1, 1):
+        lid(m, "HeadNariz", SHADE_TONHAO, s * 0.225, 0.17, 0.19, 0.22, dome(s * 0.225, 0.17, 0.19, 0.22, 0.15), 0.5, slant=0.03, n=7)
+    wink(m, SKIN_TONHAO, 0.225, 0.17, 0.19, 0.22, on)
+    brows(m, INK, [(0.47, 0.46), (0.26, 0.5), (0.06, 0.39)], [(0.47, 0.57), (0.26, 0.44), (0.045, 0.27)], 0.1, 0.12, segments=5)
+    m.sphere("HeadNariz", SHADE_TONHAO, 0.135, (0, y - 0.1, -0.72), scale=(1.35, 0.9, 1.0), segments=6, rings=4)
+    for down, z, w in ((0.14, 0.5, 0.5), (0.42, 0.4, 0.43)):  # as dobrinhas da nuca
+        m.sphere("HeadNariz", SHADE_TONHAO, 1.0, (0, y - down, z), scale=(w, 0.17, 0.25), segments=8, rings=4)
+    # os óculos, na ponta do nariz
+    lens = [(-0.19, 0.07), (-0.13, 0.115), (0.13, 0.115), (0.19, 0.07), (0.15, -0.09), (0.06, -0.125), (-0.06, -0.125), (-0.15, -0.09)]
+    for s in (-1, 1):
+        q = Quadro(m, lp.place((s * 0.255, y - 0.115, -0.805), (6, -s * 11, 0)))
+        q.add("HeadOculos", INK, lp.shape_prism, outline=lens, depth=0.06, plane="XY")
+        q.open("HeadBrilho", WHITE, lambda bm: bm.faces.new([bm.verts.new((u, v, -0.036)) for u, v in ((-0.11, 0.0), (-0.05, 0.075), (0.01, 0.075), (-0.07, -0.03))]))
+        m.tube("HeadOculos", INK, [q.p(s * 0.17, 0.05, 0), (s * 0.7, y - 0.04, -0.34), (s * 0.77, y + 0.02, 0.02)], [0.034, 0.034, 0.03], segments=4, cap_rings=1)
+    m.tube("HeadOculos", INK, [(-0.1, y - 0.06, -0.835), (0, y - 0.03, -0.87), (0.1, y - 0.06, -0.835)], [0.03, 0.034, 0.03], segments=4, cap_rings=1)
+    # o cavanhaque e o ponto na orelha, com o fio até a gola
+    m.loop("HeadBarba", INK, [face(u, v, 0.02) for u, v in ((-0.27, -0.33), (0.0, -0.285), (0.27, -0.33), (0.33, -0.48), (0.22, -0.62), (-0.22, -0.62), (-0.33, -0.48))], 0.062, normal=(0, 0, 1), segments=4)
+    m.sphere("HeadBarba", INK, 1.0, (0, y - 0.68, -0.46), scale=(0.27, 0.17, 0.2), segments=7, rings=4)
+    m.sphere("HeadBarba", INK, 0.085, (0.8, y - 0.02, -0.03), segments=5, rings=3)
+    m.tube("HeadBarba", INK, [(0.79, y - 0.08, 0.0), (0.78, y - 0.36, 0.14), (0.6, y - 0.72, 0.26)], [0.026, 0.026, 0.026], segments=3, cap_rings=1)
+    m.tube("HeadBoca", C("8A4038"), [face(-0.17, -0.475, 0.0), face(0.02, -0.455, 0.03), face(0.19, -0.42, 0.0)], [0.03, 0.052, 0.03], segments=5, cap_rings=1)
+    m.tube("HeadPalito", C("FFE7B0"), [face(0.11, -0.44, 0.0), (0.36, y - 0.55, -1.02)], [0.03, 0.02], segments=4, cap_rings=1)
+
+    # o brinco e o curativo cruzado, da cor do lencinho
+    m.loop("HeadBrinco", GOLD, [(-0.79, y - 0.17 + 0.085 * math.sin(a), -0.03 + 0.085 * math.cos(a)) for a in (2 * math.pi * k / 6 for k in range(6))], 0.032, normal=(1, 0, 0), segments=3)
+
+    def scalp(turn):
+        c, k = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        return lambda u, v, g=0.0: skull(17 + math.degrees((u * c - v * k) / 0.46), 37 - math.degrees((u * k + v * c) / 0.78), g + 0.012)
+    for turn in (28, 118):
+        puffy(m, "HeadCurativo", ROSE, scalp(turn), [(-0.29, 0.05), (-0.23, 0.11), (-0.08, 0.115), (0.08, 0.115), (0.23, 0.11), (0.29, 0.05)], 0.05 + 0.0001 * turn, True)
+    sticker(m, "HeadPalito", C("FFE7B0"), [(0.095, 0.095), (-0.095, 0.095), (-0.095, -0.095), (0.095, -0.095)], scalp(28), 0.1, 0.8)
+
+
+def terno_tonhao(m, who):
+    """O terno que não cabe: o peito de armário, a camisa em V com a gravata, a lapela de cetim, o cordão de ouro com o cadeado, o lencinho e, atrás, o meio-cinto."""
+    body = Loft([(2.3, 0.84, 0.63), (2.6, 0.79, 0.62, 0, -0.02), (3.0, 0.9, 0.7, 0, -0.06), (3.4, 1.1, 0.83, 0, -0.1), (3.74, 1.22, 0.86, 0, -0.1), (4.02, 1.08, 0.7, 0, -0.05), (4.2, 0.66, 0.5), (4.28, 0.34, 0.32)], 2.6)
+    m.add("TorsoTerno", SUIT, body.shape, segments=14)
+    for s in (-1, 1):  # o trapézio
+        m.sphere("TorsoTerno", SUIT, 1.0, (s * 0.52, 4.14, 0.06), (0, 0, -s * 24), (0.53, 0.28, 0.45), segments=6, rings=4)
+    neck = [(4.2, 0.34), (4.02, 0.38), (3.74, 0.31), (3.4, 0.18), (3.0, 0.03)]  # o V da camisa, nas mesmas alturas das voltas do peito
+
+    def shirt(bm):
+        rows = [[bm.verts.new(body.face(w * k, y, 0.055)) for k in (-1, -0.5, 0, 0.5, 1)] for y, w in neck]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(4):
+                bm.faces.new((a[i], b[i], b[i + 1], a[i + 1]))
+    add_open(m, "TorsoCamisa", WHITE, shirt, middle=(0, 3.6, 0))
+    lapel = [(4.2, 0.33, 0.42), (4.02, 0.37, 0.74), (3.86, 0.35, 0.86), (3.76, 0.32, 0.66), (3.7, 0.3, 0.76), (3.4, 0.17, 0.6), (3.0, 0.02, 0.22), (2.9, -0.01, 0.06)]
+    for s in (-1, 1):
+        def satin(bm):
+            rows = [[bm.verts.new(body.face(s * x, y, g)) for x, g in ((a, 0.065), (b, 0.115), (b + 0.03, -0.01))] for y, a, b in lapel]
+            for a, b in zip(rows, rows[1:]):
+                for i in (0, 1):
+                    bm.faces.new((a[i], b[i], b[i + 1], a[i + 1]))
+        add_open(m, "TorsoLapela", SATIN, satin, middle=(s * 0.4, 3.6, 0))
+    # a gravata
+    m.sphere("TorsoGravata", Casa.GRAVATA, 0.135, tuple(body.face(0, 4.0, 0.06)), scale=(1.2, 1.0, 0.75), segments=6, rings=4)
+    puffy(m, "TorsoGravata", Casa.GRAVATA, body.face, [(3.96, 0.08), (3.74, 0.125), (3.45, 0.17), (3.18, 0.02)], 0.14)
+    # o cordão com o cadeado
+    n = 11
+    line = [body.face(-0.6 * math.cos(math.pi * i / n), 4.05 - 0.83 * math.sin(math.pi * i / n) ** 0.8, 0.12) for i in range(n + 1)]
+    line = [(-0.46, 4.34, -0.3)] + line + [(0.46, 4.34, -0.3)]
+    m.tube("TorsoCordao", GOLD, line, [0.055 if i % 2 else 0.088 for i in range(n + 3)], segments=4, cap_rings=1)
+    lock_at = Quadro(m, lp.place(tuple(body.face(0, 3.1, 0.2)), (4, 0, 0)))
+    lock_at.add("TorsoCordao", GOLD, lp.shape_box, (0, -0.05, 0), size=(0.36, 0.3, 0.15), bevel=0.06, segments=1)
+    lock_at.add("TorsoCordao", GOLD, lp.shape_tube, points=[(-0.1, 0.06, 0), (0, 0.22, 0), (0.1, 0.06, 0)], radius=0.036, segments=4, cap_rings=1)
+    lock_at.open("TorsoTerno", SUIT, lambda bm: bm.faces.new([bm.verts.new((0.055 * math.cos(math.pi * k / 3), -0.05 + 0.055 * math.sin(math.pi * k / 3), -0.079)) for k in range(6)]))
+    sticker(m, "TorsoLenco", ROSE, [(-0.17, -0.09), (0.17, -0.05), (0.2, 0.1), (0.1, 0.22), (0.03, 0.1), (-0.06, 0.25), (-0.17, 0.1)], lambda u, v, g=0.0: body.face(-0.84 + u, 3.62 + v, g), 0.09, 0.8)
+    # as costas: o meio-cinto com os dois botões; e o botão da frente, que aguenta tudo
+    patch(m, "TorsoLapela", SATIN, [(-0.62, 2.86), (-0.62, 3.02), (0.0, 3.05), (0.62, 3.02), (0.62, 2.86), (0.0, 2.84)], 0.05, where=lambda u, v, g=0.0: body.face(u, v, g, 1), rings=1, edge=0.03, middle=(0, 2.94, 0))
+    for u, v, side in ((-0.5, 2.94, 1), (0.5, 2.94, 1), (0.0, 2.82, -1)):
+        patch(m, "TorsoCordao", GOLD, oval(u, v, 0.075, 0.075, 6), 0.1, where=lambda a, b, g=0.0, side=side: body.face(a, b, g, side), rings=1, edge=0.0, middle=(0, v, 0))
+
+
+def braco_tonhao(m, who, s):
+    """O braço que não fecha: o ombro de armário e o muque dentro da manga, o antebraço de marinheiro, o punho da camisa (que é o do corpo) e a mãozona."""
+    arm, fore = ("ArmR", "ForeR") if s > 0 else ("ArmL", "ForeL")
+    sleeve = Loft([(2.9, 0, 0, s * 1.19), (2.95, 0.31, 0.33, s * 1.2), (3.16, 0.44, 0.48, s * 1.23), (3.36, 0.48, 0.54, s * 1.25), (3.54, 0.47, 0.52, s * 1.27), (3.76, 0.6, 0.63, s * 1.27), (3.98, 0.6, 0.62, s * 1.2),
+                   (4.17, 0.43, 0.46, s * 1.09), (4.29, 0, 0, s * 0.98)], 2.1)
+    m.add(arm + "Manga", SUIT, sleeve.shape, segments=10)
+    beef = Loft([(2.42, 0, 0, s * 1.1), (2.45, 0.26, 0.27, s * 1.1), (2.64, 0.34, 0.36, s * 1.13), (2.9, 0.42, 0.45, s * 1.17), (3.08, 0.39, 0.42, s * 1.18), (3.26, 0.22, 0.24, s * 1.18), (3.3, 0, 0, s * 1.18)], 2.1)
+    m.add(fore + "Manga", SUIT, beef.shape, segments=8)
+    solta(m, "HandRMao" if s > 0 else "HandLMao", SKIN_TONHAO, who, s, 1.42, segments=6)
+
+
+def perna_tonhao(m, who, s):
+    """A perna de quem pula o treino de perna: a calça ficou curta, a meia branca aparece, e o sapato de bico, engraxado."""
+    x = s * who.at(0.39, 0, 0).x
+    leg = Loft([(0.8, 0, 0, x), (0.82, 0.29, 0.3, x), (0.91, 0.325, 0.335, x), (1.42, 0.275, 0.285, x), (1.54, 0, 0, x)], 2.2)
+    m.add(("ShinR" if s > 0 else "ShinL") + "Calca", SUIT, leg.shape, segments=8)
+    Loja.along(m, ("FootR" if s > 0 else "FootL") + "Sapato", Casa.C("17161F"), x, [(0.5, 0.08, 0.36, 0.2), (0.38, 0.0, 0.5, 0.31), (-0.14, 0.0, 0.52, 0.36), (-0.62, 0.01, 0.33, 0.35), (-0.94, 0.09, 0.22, 0.14)], 8)
+
+
+def tonhao():
+    m, who = Gente("CasTonhao"), Medida("Tonhao")
+    cara_tonhao(m)
+    terno_tonhao(m, who)
+    for s in (-1, 1):
+        braco_tonhao(m, who, s)
+        perna_tonhao(m, who, s)
+    return who.settle(m)
+
+
+PEOPLE = [ze, neide, tonhao]
 
 
 def build():

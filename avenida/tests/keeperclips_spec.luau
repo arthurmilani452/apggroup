@@ -5,7 +5,7 @@
 	Os modelos do Blender são conferidos no test_segurancas_casa.py.
 ]]
 
-local IDS = { "Ze", "Neide" } -- a ordem dos níveis da casa
+local IDS = { "Ze", "Neide", "Tonhao" } -- a ordem dos níveis da casa
 -- tipo = { duração mínima, máxima, repete? }
 local KINDS = {
 	Idle = { 1.5, 7.5, true }, Walk = { 1, 4, true }, Run = { 1, 4, true }, Alert = { 0.55, 0.65, false }, SwingA = { 0.45, 0.55, false }, SwingB = { 0.45, 0.55, false },
@@ -26,7 +26,11 @@ local WEAPONS: { [string]: { V } } = {
 	Neide = { { 0, 0.6, 0 }, { 0, 1.1, 0 }, { 0, 1.6, 0 }, { 0.36, 0.56, 0 }, { -0.34, 0.56, 0 }, { 0.3, 1.36, 0 }, { -0.29, 1.36, 0 }, { 0.18, 0.52, 0.28 }, { -0.18, 0.52, 0.28 }, { 0, -0.42, 0 } }, -- o chinelo
 }
 -- quem bate com o corpo: { membro, ponto no boneco padrão em pé } do que chega na pessoa em cada golpe
-local BLOWS: { [string]: { [string]: { { any } } } } = {}
+local BLOWS: { [string]: { [string]: { { any } } } } = {
+	Tonhao = { -- o tapa (o meio da mão e a ponta dos dedos) e a barriga
+		SwingA = { { "RightHand", { 1, 1.65, 0 } }, { "RightHand", { 1, 1.25, 0 } } }, SwingB = { { "UpperTorso", { 0, 2.4, -0.62 } }, { "UpperTorso", { 0, 2.8, -0.82 } } },
+	},
+}
 -- a saia da Dona Neide (HipSaia no SegurancasCasa.py), no tamanho dela e já sem a prega: { altura, meia largura, fundura, o meio em z }; e a frente da perna, no
 -- boneco padrão: a canela e a coxa
 local SKIRT = { { 0.88, 1.12, 1.02, 0 }, { 0.98, 1.08, 0.98, 0 }, { 1.08, 1.06, 0.96, 0 }, { 1.4, 0.92, 0.82, -0.03 }, { 1.74, 0.75, 0.65, -0.06 } }

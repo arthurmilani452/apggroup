@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 
 from test_cadeia_modelos import SHARED, box, build, check_script, check_stats, labels, rows  # noqa: E402
 
-MODELO = {"Ze": "CasZe", "Neide": "CasNeide"}
+MODELO = {"Ze": "CasZe", "Neide": "CasNeide", "Tonhao": "CasTonhao"}
 TODOS = tuple(MODELO)
 KIND = {"Ze": "CasaZe", "Neide": "CasaNeide", "Tonhao": "CasaTonhao", "Trovao": "CasaTrovao", "Cavaleiro": "CasaCavaleiro"}
 EACH = (2600, 30)  # triângulos e peças de cada um, com a arma (é um por casa; o boneco de blocos ia até 3.600)

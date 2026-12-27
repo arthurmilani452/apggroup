@@ -6156,6 +6156,14 @@ Config.KeeperLook = {
 			Wear = { Torso = { "Barriga", "Shirt" }, Arm = { "Braco", "Skin" }, Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin" }, Mouth = {} },
 			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.55, Speed = 1 },
 		},
+		{ -- o segurança de balada: o ombro de armário, o terno que não cabe, os óculos na ponta do nariz, o cordão com cadeado e a perna que ele esqueceu de treinar. O
+			-- branco é o punho da camisa e a meia; bate com a mão aberta e com a barriga (por isso não tem arma)
+			Id = "Tonhao", Kind = "CasaTonhao", Name = "Tonhão", Model = "CasTonhao", Scale = { 1.22, 1.1 }, Head = 0.92,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadOculos", "HeadBrilho" },
+			Colors = { Skin = { 201, 138, 94 }, Shirt = { 46, 45, 66 }, Pants = { 46, 45, 66 }, Shoes = { 23, 22, 31 }, White = { 250, 250, 252 } },
+			Wear = { Arm = { "Braco", "Shirt" }, Fore = { "Antebraco", "White" }, Shin = { "Canela", "White" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Soco", Volume = 0.6, Speed = 0.9 },
+		},
 	},
 }
 -- <<< SEGURANÇAS DA CASA -------------------------------------------------------------------------------------------------------------------
