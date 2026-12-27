@@ -114,4 +114,110 @@ do
 	A.Bicicleta = bike
 end
 
+---------------------------------------------------------------------
+-- O hoverboard arraia: de lado, com os pés presos nos dois chinelos. A arraia bate as asas, sobe e desce como na água e mergulha a asa de dentro na curva.
+-- No pulo ela fecha as asas em volta da pessoa e os dois dão um parafuso (aparece a cara da barriga); na freada vira de lado, com as asas de paraquedas.
+-- Parado: flutua, a pessoa olha a rua e, de vez em quando, a arraia dá uma voltinha.
+---------------------------------------------------------------------
+
+do
+	local TOP = 1.155 -- a sola do chinelo, de onde se pisa
+	local CORE = Vector3.new(0, 0.86, 0) -- o meio da arraia
+	local HEART = Vector3.new(0, 2.5, 0) -- em volta de onde os dois dão o parafuso
+	local FRONT, BACK = -66, -94 -- para onde aponta cada pé (graus)
+	local WAIT, AGAIN, TWIRL = 4, 9, 1.2 -- a voltinha: depois de tanto tempo parado, de tanto em tanto, por tanto tempo (s)
+	local FLIP = 0.24 -- o parafuso ganha e perde velocidade neste pedaço do pulo; no meio, a conta é reta
+
+	local ray: Kit.Act = {} :: any
+
+	local function twirl(r: Kit.Rider): number?
+		if r.Idle < WAIT then
+			return nil
+		end
+		local t = (r.Idle - WAIT) % AGAIN
+		return if t < TWIRL then t / TWIRL else nil
+	end
+
+	-- 0 a 1: sai devagar, gira por igual e chega devagar
+	local function roll(k: number): number
+		k = math.clamp((k - 0.04) / 0.9, 0, 1)
+		local v = 1 / (1 - FLIP)
+		if k < FLIP then
+			return v * k * k / (2 * FLIP)
+		elseif k > 1 - FLIP then
+			return 1 - v * (1 - k) ^ 2 / (2 * FLIP)
+		end
+		return v * (k - FLIP / 2)
+	end
+
+	function ray.Step(r, _, dt)
+		local own = r.own
+		own.flap = (own.flap or 0) + dt * (2.3 + 6 * max(0, r.Pull) + 1.4 * r.Fast)
+		if r.Events.Pop then
+			own.side = if r.Steer > 0.12 then 1 else -1 -- para que lado vira
+		end
+		own.far = if r.air then r.Far else Kit.Ease(own.far or 1, 1, 16, dt) -- caiu antes da hora: termina o giro depressa, sem pular
+		local w = twirl(r)
+		if w and not own.twirl then
+			r.Events.Twirl = true
+		end
+		own.twirl = w ~= nil
+	end
+
+	function ray.Pose(r, p)
+		local own, t = r.own, r.Clock
+		local go, air, skid, fast, pull, steer = r.Go, r.Air, r.Skid, r.Fast, r.Pull, r.Steer
+		local stop = (1 - go) * (1 - skid)
+		local flap = sin(own.flap or 0)
+		local low, curl = max(0, r.Squash), air * hump(r.Far, 0.02, 0.24, 0.74, 0.97)
+		local spin = if r.Still or r.Turns == 0 then 0 else (own.side or -1) * TAU * r.Turns * roll(own.far or 1)
+		local w = twirl(r)
+		local pirouette = if w then hump(w, 0, 0.2, 0.75, 1) else 0
+		local push = max(0, pull) * go * (1 - air)
+
+		-- a prancha: sobe quando as asas descem, empina na arrancada, mergulha na curva, amassa no pouso, vira de lado na freada
+		local bob = 0.1 * sin((own.flap or 0) - 1.2) - 0.36 * r.Squash
+		local dive = about(Vector3.new(0, 0.45, 0), CFrame.Angles(0, 0, r.Lean * 1.15))
+		local tilt = about(CORE, CFrame.Angles(rad(19 * smooth(push * 1.7 - 0.2) + mix(13, -13, r.Far) * air + 2 * sin(t * 1.1)), 0, rad(2 * sin(t * 1.5) * (1 - fast))))
+		local side = about(CORE, CFrame.Angles(rad(21) * skid, 0, 0) * CFrame.Angles(0, rad(72) * skid + (if w then TAU * smooth(w) else 0), 0))
+		p.Base = about(HEART, CFrame.Angles(0, 0, spin)) * dive * side * tilt * CFrame.new(0, bob, 0)
+
+		local up = 3 + flap * (10 - 6 * fast + 16 * push) + 20 * skid + 66 * curl - 30 * low + 12 * pirouette
+		p.Turn.AsaD = CFrame.Angles(0, 0, rad(up + 10 * steer))
+		p.Turn.AsaE = CFrame.Angles(0, 0, -rad(up - 10 * steer))
+		local swim = sin(t * 3.1)
+		p.Turn.Rabo = turned(-6 - 14 * curl + 10 * low + 5 * flap, 9 * swim * (1 - 0.5 * fast) - 20 * steer - 26 * pirouette, 0)
+		p.Turn.Ponta = turned(-22 * fast - 10 * push, 13 * sin(t * 3.1 - 1.1) - 16 * steer - 24 * pirouette, 0)
+		p:Set()
+
+		-- o corpo: de lado, joelho dobrado; agacha na curva, no pouso e no parafuso
+		local crouch = 0.24 + 0.14 * fast + 0.26 * abs(steer) + 0.52 * curl + 0.46 * low + 0.16 * skid + 0.16 * pirouette - 0.13 * stop + 0.03 * sin(t * 2.1)
+		local face = 1 - 0.9 * skid -- na freada quem vira é a prancha: a pessoa já olha para a frente
+		local hips = CFrame.new(-0.30 * crouch - 0.20 * steer, TOP + Kit.LEG - crouch, 0.04 - 0.22 * push + 0.16 * skid) * turned(-8 - 20 * crouch, -74, 3 * sin(t * 1.3))
+		p.Hips = p:Of(nil, hips)
+		p.Deck = p:Of(nil, CFrame.new(0, TOP, 0))
+		local look = sin(t * 0.5) * hump((t * 0.08) % 1, 0, 0.12, 0.7, 1) * stop
+		p.Waist = turned(-6 - 14 * crouch - 8 * push + 16 * skid, 26 * face + 10 * steer + 8 * look, 5 * steer)
+		p.Neck = turned(10 + 22 * crouch - 8 * skid, 42 * face + 12 * steer + 26 * look, -6 * steer - math.deg(r.Lean) * 0.35)
+
+		p.Right, p.Left = p:Point("PeD", sole(0, 0, 0, 0, BACK)), p:Point("PeE", sole(0, 0, 0, 0, FRONT))
+		p.RightKnee, p.LeftKnee = 10 + 8 * crouch, 12 + 8 * crouch
+
+		-- os braços de surfista: o da frente aponta o caminho, o de trás equilibra; na curva para a direita a mão de trás quase raspa o chão
+		local toe, heel = max(0, -steer), max(0, steer)
+		local sway = sin(t * 1.7)
+		local wide = 1 - 0.55 * stop
+		p.LeftArm[1], p.LeftArm[2], p.LeftArm[3], p.LeftArm[4] =
+			20 + 14 * fast + 26 * push - 12 * toe + 100 * curl + 30 * pirouette, 0, (58 + 8 * sway + 16 * toe - 10 * heel + 26 * low) * wide + 34 * pirouette, 20 + 8 * stop - 6 * curl
+		p.RightArm[1], p.RightArm[2], p.RightArm[3], p.RightArm[4] =
+			-18 - 16 * fast * (1 - toe) + 52 * toe + 24 * skid + 30 * pirouette, 0, (56 - 8 * sway - 30 * toe + 22 * heel + 26 * low) * wide + 34 * pirouette, 24 + 6 * stop
+		-- no parafuso, a mão de trás segura a asa que fechou na frente do peito
+		p.RightHand = p:Of("AsaD", CFrame.new(2.04, 1.02, 0.5)).Position
+		p.RightGrip = air * hump(r.Far, 0.06, 0.42, 0.62, 0.92)
+		p.RightElbow = Vector3.new(0.7, -0.6, 0.4)
+	end
+
+	A.Hoverboard = ray
+end
+
 return A

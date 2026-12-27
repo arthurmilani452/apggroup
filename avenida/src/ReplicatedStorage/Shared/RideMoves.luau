@@ -6,7 +6,7 @@
 	  • RideMoves.Has(id) -> boolean             existe o jeito de andar deste veículo?
 	  • RideMoves.Wheels(id)                     as peças que rolam e o raio de cada uma
 	  • RideMoves.New(id, semente?) -> Rider     a pessoa em cima dele
-	  • RideMoves.Mount(rider)                   acabou de subir: o veículo cai do ar e a pessoa pula em cima
+	  • RideMoves.Mount(rider)                   acabou de subir: o veículo vem de trás e a pessoa pula em cima
 	  • RideMoves.Step(rider, input, dt, X)      anda dt segundos. input = { Speed (studs/s no chão), Turn (rad/s, + = esquerda), Rise (studs/s para cima),
 	                                             Ground (pisando), Height? (até o chão), Gravity?, Still ("menos movimento") }; X = Config.FX.Rides.
 	                                             Em rider.Events, o que aconteceu: Go (arrancou), Pop (pulou), Land (0 a 1,5), Brake (começou a frear) e os do jeito
@@ -204,21 +204,24 @@ function RideMoves.Rig(links: { [string]: Link }, feet: number, sole: number): R
 	return { Links = links, Feet = feet, Sole = sole, Scale = scale, Leg = (thigh + shin + sole) / (Kit.LEG * scale), Reach = (thigh + shin) * 0.985, Hips = (right + left) / 2 }
 end
 
--- subindo: a pessoa agacha, pula e cai no lugar dela, com os braços para cima
+-- subindo: o veículo vem de trás, a pessoa pula de perna aberta (pula-sela), ele passa por baixo e ela cai no lugar dela, com os braços para cima
 local FROM: { [string]: CFrame } = { Right = CFrame.new(Kit.HIP, 0, 0), Left = CFrame.new(-Kit.HIP, 0, 0) }
-local DROP = { { 0, 1.15 }, { 0.32, 0 }, { 0.44, 0.17 }, { 0.58, 0 } } -- o veículo cai do ar embaixo dela e quica uma vez
-local function mount(r: Kit.Rider, p: any): number
+local SLIDE = { { 0, 6 }, { 0.54, -0.3 }, { 0.72, 0.08 }, { 0.86, 0 } } -- quanto ele está para trás
+local HOP = { { 0, 0.5 }, { 0.2, 0 }, { 0.34, 0.16 }, { 0.5, 0 } } -- chega quicando
+local function mount(r: Kit.Rider, p: any): Vector3
 	local u = r.Up
-	local rise = smooth((u - 0.1) / 0.78)
-	p.Hips = Kit.Over(CFrame.new(0, Kit.LEG - 0.45 * hump(u, 0, 0.09, 0.09, 0.24), 0), p.Hips, rise, Vector3.new(0, 1.2, 0))
-	if p.Floor then
+	local rise = smooth((u - 0.06) / 0.8)
+	p.Hips = Kit.Over(CFrame.new(0, Kit.LEG - 0.5 * hump(u, 0, 0.07, 0.07, 0.2), 0), p.Hips, rise, Vector3.new(0, 1.35, 0))
+	if p.Deck then
+		p.Deck = CFrame.new():Lerp(p.Deck, rise)
+	elseif p.Floor then
 		p.Floor *= rise
 	end
-	local free = 1 - smooth((u - 0.52) / 0.36)
-	local wave = hump(u, 0.05, 0.34, 0.5, 0.85)
+	local free = 1 - smooth((u - 0.56) / 0.36)
+	local wave = hump(u, 0.03, 0.3, 0.5, 0.88)
 	for side, sign in SIDES do
-		local k = smooth((u - (if side == "Right" then 0.14 else 0.22)) / 0.68)
-		p[side] = Kit.Over(FROM[side], p[side], k, Vector3.new(sign * 0.4, 0.95, 0))
+		local k = smooth((u - (if side == "Right" then 0.09 else 0.15)) / 0.72)
+		p[side] = Kit.Over(FROM[side], p[side], k, Vector3.new(sign * 0.95, 1.5, 0))
 		p[side .. "On"] = if k >= 1 then p[side .. "On"] else 0
 		p[side .. "Grip"] *= 1 - free
 		local arm = p[side .. "Arm"]
@@ -226,7 +229,7 @@ local function mount(r: Kit.Rider, p: any): number
 	end
 	local settled = smooth((u - 0.4) / 0.6)
 	p.Waist, p.Neck = CFrame.new():Lerp(p.Waist, settled), CFrame.new():Lerp(p.Neck, settled)
-	return key(DROP, u)
+	return Vector3.new(0, key(HOP, u), key(SLIDE, u))
 end
 
 function RideMoves.Solve(rig: Rig, r: Kit.Rider): Pose
@@ -237,7 +240,7 @@ function RideMoves.Solve(rig: Rig, r: Kit.Rider): Pose
 		p.Turn[label] = CFrame.Angles(-(r.Wheel[label] or 0), 0, 0)
 	end
 	act.Pose(r, p)
-	local drop = if r.Up < 1 then mount(r, p) else 0
+	local away = if r.Up < 1 then mount(r, p) else Vector3.new()
 
 	-- do desenho para a pessoa: o chão embaixo dela, tudo do tamanho dela
 	local home = CFrame.new(0, -rig.Feet, 0)
@@ -245,7 +248,7 @@ function RideMoves.Solve(rig: Rig, r: Kit.Rider): Pose
 		return home * (cf.Rotation + cf.Position * k)
 	end
 	local moves: { [string]: CFrame } = {}
-	local up = home * CFrame.new(0, drop * k, 0)
+	local up = home * CFrame.new(away * k)
 	local back = home:Inverse()
 	for j, label in p.rig.names do
 		local cf = p.rig.frames[j] * CFrame.new(-p.rig.at[j])
@@ -255,7 +258,9 @@ function RideMoves.Solve(rig: Rig, r: Kit.Rider): Pose
 
 	-- o quadril: em pé, na altura da perna dela; se a perna não chega no pé que tem de encostar, é ele que desce
 	local hips = p.Hips
-	if p.Floor then
+	if p.Deck then
+		hips += p.Deck.UpVector * (p.Deck:PointToObjectSpace(hips.Position).Y * (rig.Leg - 1))
+	elseif p.Floor then
 		hips += Vector3.new(0, (hips.Position.Y - p.Floor) * (rig.Leg - 1), 0)
 	end
 	local lower = real(hips) * CFrame.new(-rig.Hips)

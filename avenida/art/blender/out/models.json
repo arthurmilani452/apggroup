@@ -103568,6 +103568,239 @@
   "script": "Veiculos.py"
  },
  {
+  "name": "VeicHoverboard",
+  "triangles": 2498,
+  "limit": 2500,
+  "parts": [
+   "AsaD_38F0FF_Neon",
+   "AsaD_5B3FE4",
+   "AsaD_C9BBFF",
+   "AsaD_E9E4FF",
+   "AsaE_38F0FF_Neon",
+   "AsaE_5B3FE4",
+   "AsaE_C9BBFF",
+   "AsaE_E9E4FF",
+   "Corpo_1FB25A",
+   "Corpo_22253C",
+   "Corpo_5B3FE4",
+   "Corpo_C9BBFF",
+   "Corpo_E9E4FF",
+   "Corpo_FFC634",
+   "Corpo_FFD23E",
+   "Corpo_FFFFFF",
+   "Luz_38F0FF_Neon",
+   "Pivot",
+   "Ponta_38F0FF_Neon",
+   "Ponta_5B3FE4",
+   "Ponta_CFF8FF_Glass",
+   "Ponta_FFC634",
+   "Rabo_5B3FE4"
+  ],
+  "part_centers": {
+   "AsaD_38F0FF_Neon": [
+    1.4,
+    0.925,
+    -0.443
+   ],
+   "AsaD_5B3FE4": [
+    1.4,
+    0.94,
+    -0.19
+   ],
+   "AsaD_C9BBFF": [
+    1.425,
+    0.975,
+    -0.06
+   ],
+   "AsaD_E9E4FF": [
+    1.4,
+    0.869,
+    -0.19
+   ],
+   "AsaE_38F0FF_Neon": [
+    -1.4,
+    0.925,
+    -0.443
+   ],
+   "AsaE_5B3FE4": [
+    -1.4,
+    0.94,
+    -0.19
+   ],
+   "AsaE_C9BBFF": [
+    -1.422,
+    0.975,
+    -0.06
+   ],
+   "AsaE_E9E4FF": [
+    -1.4,
+    0.869,
+    -0.19
+   ],
+   "Corpo_1FB25A": [
+    0.06,
+    1.26,
+    0.013
+   ],
+   "Corpo_22253C": [
+    0.0,
+    0.978,
+    -1.824
+   ],
+   "Corpo_5B3FE4": [
+    0.0,
+    1.042,
+    -0.409
+   ],
+   "Corpo_C9BBFF": [
+    -0.002,
+    0.974,
+    -0.648
+   ],
+   "Corpo_E9E4FF": [
+    0.0,
+    0.752,
+    -0.15
+   ],
+   "Corpo_FFC634": [
+    0.25,
+    0.775,
+    -2.497
+   ],
+   "Corpo_FFD23E": [
+    -0.034,
+    1.085,
+    -0.017
+   ],
+   "Corpo_FFFFFF": [
+    0.0,
+    1.042,
+    -2.171
+   ],
+   "Luz_38F0FF_Neon": [
+    0.004,
+    0.64,
+    0.3
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Ponta_38F0FF_Neon": [
+    0.005,
+    1.83,
+    3.176
+   ],
+   "Ponta_5B3FE4": [
+    0.0,
+    1.18,
+    3.048
+   ],
+   "Ponta_CFF8FF_Glass": [
+    0.0,
+    1.877,
+    3.167
+   ],
+   "Ponta_FFC634": [
+    0.0,
+    1.573,
+    3.23
+   ],
+   "Rabo_5B3FE4": [
+    0.0,
+    0.89,
+    2.381
+   ]
+  },
+  "min": [
+   -2.219,
+   -0.05,
+   -3.056
+  ],
+  "max": [
+   2.219,
+   2.13,
+   3.378
+  ],
+  "center": [
+   0.0,
+   1.04,
+   0.161
+  ],
+  "size": [
+   4.438,
+   2.18,
+   6.434
+  ],
+  "longest": 6.434,
+  "pivot": true,
+  "spin_axes": {
+   "AsaD": {
+    "point": [
+     0.74,
+     0.86,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "AsaE": {
+    "point": [
+     -0.74,
+     0.86,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.86,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Ponta": {
+    "point": [
+     0.0,
+     0.92,
+     2.8
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Rabo": {
+    "point": [
+     0.0,
+     0.88,
+     1.95
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 2624,
+  "script": "Veiculos.py"
+ },
+ {
   "name": "VeicRolima",
   "triangles": 2374,
   "limit": 2500,

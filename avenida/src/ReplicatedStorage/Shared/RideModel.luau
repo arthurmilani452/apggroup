@@ -11,6 +11,7 @@ local Config = require(script.Parent.Config)
 local RideMovesKit = require(script.Parent.RideMovesKit)
 
 local RideModel = { NAME = "Veiculo" }
+local GLASS = 0.62 -- o vidro do Roblox é opaco em 0: assim aparece a lâmpada acesa lá dentro
 
 local function blocks(id: string): Model
 	local model = Instance.new("Model")
@@ -39,6 +40,11 @@ function RideModel.New(id: string, scale: number?): (Model, CFrame)
 	local model = if from and from:IsA("Model") then from:Clone() else blocks(id)
 	if scale and scale ~= 1 then
 		model:ScaleTo(model:GetScale() * scale)
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and string.match(d.Name, "_Glass$") then
+			d.Transparency = GLASS
+		end
 	end
 	local pivot = model:FindFirstChild("Pivot", true)
 	if pivot and pivot:IsA("BasePart") then
