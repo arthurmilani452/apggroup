@@ -3,6 +3,7 @@
 	  • BodyAnim.Play(character, clip, opts?) -> stop?  toca o clipe `clip` no boneco e devolve a função que para (nil = não tocou:
 	                                                    boneco sem juntas, clipe que não existe, nocauteado, morto)
 	      opts: speed, looped, seconds (dura isso: o laço para lá, o resto estica ou espera caído no chão);
+	            from (já se passaram tantos segundos: entra no meio; só nos clipes por código);
 	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas);
 	            at (fica parado na pose desse segundo até alguém parar: a cena de abertura com "menos movimento");
 	            pose(now) (o giro de cada junta vem de fora, a cada quadro, no lugar do desenho do clipe; a junta que ele não der fica com quem
@@ -50,6 +51,7 @@ export type Options = {
 	speed: number?,
 	looped: boolean?,
 	seconds: number?,
+	from: number?,
 	lean: (() -> number)?,
 	at: number?,
 	pose: ((now: number) -> { [string]: CFrame }?)?,
@@ -487,7 +489,7 @@ function BodyAnim.Play(character: Model, name: string, opts: Options?): (() -> (
 	local layer: Layer = {
 		name = name,
 		clip = clip,
-		start = now,
+		start = now - (options.from or 0),
 		opts = options,
 		order = serial,
 		stopAt = nil,

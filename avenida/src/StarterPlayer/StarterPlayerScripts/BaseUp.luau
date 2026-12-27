@@ -12,6 +12,7 @@
 	  BaseUp.Before(tipo, id, state) -> função(ok)?   o PanelKit.Buy avisa que vai pedir a compra: guarda a cópia da peça de agora
 	  BaseUp.Bought(dados)                            o servidor confirmou (Event "Bought")
 	  BaseUp.Play(tipo, nível, filma?)                a festa agora, na própria base (as conferências)
+	  BaseUp.Guest(plot, chega?, com?) -> larga()     a casa inteira de um ladrão rival: cai do céu quando ele chega, treme e some numa nuvem quando ele se vai
 ]]
 
 local Debris = game:GetService("Debris")
@@ -72,12 +73,12 @@ local function myPlot(): Instance?
 	return nil
 end
 
--- as peças desta compra que estão na base agora
+-- as peças desta compra que estão na base agora ("Guest": tudo, a casa de um ladrão rival)
 local function sources(plot: Instance, kind: string): { Instance }
 	local list = {}
 	local built = plot:FindFirstChild("Built")
 	for _, child in if built then built:GetChildren() else {} do
-		if BaseUpRules.Mine(kind, child.Name) then
+		if kind == "Guest" or BaseUpRules.Mine(kind, child.Name) then
 			table.insert(list, child)
 		end
 	end
@@ -104,10 +105,14 @@ local function frameOf(plot: Instance, kind: string): CFrame?
 	return if anchors and anchors:IsA("BasePart") then anchors.CFrame else nil
 end
 
-local function rigOf(plot: Instance, kind: string): Rig?
+-- with = o que mais vai junto (o monte de sacos do ladrão)
+local function rigOf(plot: Instance, kind: string, with: Instance?): Rig?
 	local base, from = frameOf(plot, kind), sources(plot, kind)
 	if not base then
 		return nil
+	end
+	if with then
+		table.insert(from, with)
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "BaseUpRig"
@@ -267,8 +272,26 @@ local function puff(rig: Rig, row: any)
 	FX.Sound("Smoke", rig.frame.Position, 0.5, 1.1)
 end
 
+-- a poeira sai pela beirada, para fora
+local function skirt(rig: Rig, row: any)
+	local size = rig.size
+	for i = 1, row.Puffs + 3 do
+		local a = (i + random:NextNumber(-0.3, 0.3)) / (row.Puffs + 3) * 2 * math.pi
+		local side = Vector3.new(math.cos(a), 0, math.sin(a))
+		local edge = math.min(size.X / 2 / math.max(0.01, math.abs(side.X)), size.Z / 2 / math.max(0.01, math.abs(side.Z)))
+		FX.Puff(rig.frame * CFrame.lookAt(side * edge * 0.94 + Vector3.yAxis * 0.4, side * edge * 2 + Vector3.yAxis * (edge * 0.35)), B.Dust)
+	end
+end
+
 local function impact(show: Show, rig: Rig)
 	local at, size, row = rig.frame.Position, rig.size, show.row
+	if show.kind == "Guest" then -- a casa de um ladrão não é festa de ninguém: só o baque e a poeira
+		FX.Sound("Boing", at, 0.5, 0.7)
+		local root = PanelKit.RootPart()
+		Juice.Shake(B.Quake * 0.7 * math.clamp(1.2 - (if root then (root.Position - at).Magnitude else math.huge) / 90, 0, 1), 0.3)
+		skirt(rig, row)
+		return
+	end
 	local yours = FX.Template("MelhoriaBase", rig.frame, 3) -- o efeito do dono, se houver, entra no lugar da poeira, do anel e das notas
 	SceneKit.Flash(at + Vector3.yAxis * (size.Y * 0.5 + 2), B.Light, math.max(size.X, size.Z) + 14)
 	local pitch = if show.kind == "House" then 0.78 elseif show.kind == "Fence" then 0.9 else 1.05
@@ -288,12 +311,7 @@ local function impact(show: Show, rig: Rig)
 	if yours then
 		return
 	end
-	for i = 1, row.Puffs + 3 do -- a poeira sai pela beirada, para fora
-		local a = (i + random:NextNumber(-0.3, 0.3)) / (row.Puffs + 3) * 2 * math.pi
-		local side = Vector3.new(math.cos(a), 0, math.sin(a))
-		local edge = math.min(size.X / 2 / math.max(0.01, math.abs(side.X)), size.Z / 2 / math.max(0.01, math.abs(side.Z)))
-		FX.Puff(rig.frame * CFrame.lookAt(side * edge * 0.94 + Vector3.yAxis * 0.4, side * edge * 2 + Vector3.yAxis * (edge * 0.35)), B.Dust)
-	end
+	skirt(rig, row)
 	FX.Puff(rig.frame * CFrame.new(0, size.Y * 0.55, 0), B.Spark)
 	local note, part = B.Note, 1
 	if show.home then -- no salão as paredes estão perto
@@ -392,12 +410,14 @@ end
 
 local function run(show: Show, lead: number)
 	show.stage = "playing"
-	local new = show.new :: Rig
-	place(new, AWAY, 1, 1)
-	new.folder.Parent = FX.Folder()
-	local root = PanelKit.RootPart()
-	local rel = if root then new.frame:PointToObjectSpace(root.Position) else Vector3.one * 1e4
-	show.inside = not show.film and math.abs(rel.X) < new.size.X / 2 and math.abs(rel.Z) < new.size.Z / 2 and math.abs(rel.Y) < 60 and show.kind ~= "Fence"
+	local new = show.new
+	if new then -- (a casa do ladrão que vai embora não tem outra no lugar)
+		place(new, AWAY, 1, 1)
+		new.folder.Parent = FX.Folder()
+		local root = PanelKit.RootPart()
+		local rel = if root then new.frame:PointToObjectSpace(root.Position) else Vector3.one * 1e4
+		show.inside = not show.film and math.abs(rel.X) < new.size.X / 2 and math.abs(rel.Z) < new.size.Z / 2 and math.abs(rel.Y) < 60 and show.kind ~= "Fence"
+	end
 	show.t0 = os.clock() + lead - early(show)
 	table.insert(show.links, RunService.PreRender:Connect(function()
 		local ok, err = pcall(step, show, os.clock() - show.t0)
@@ -583,11 +603,15 @@ local function launch(show: Show)
 	end
 end
 
-local function open(kind: string, plot: Instance): Show
-	local show: Show = {
-		kind = kind, level = 0, plot = plot, row = BaseUpRules.Kind(kind), stage = "asked", film = false, home = homeOf(plot, kind), old = nil, new = nil, t0 = 0, puffed = false,
+local function blank(kind: string, plot: Instance, row: any): Show
+	return {
+		kind = kind, level = 0, plot = plot, row = row, stage = "asked", film = false, home = homeOf(plot, kind), old = nil, new = nil, t0 = 0, puffed = false,
 		hit = false, inside = false, hidden = {}, off = {}, links = {},
 	}
+end
+
+local function open(kind: string, plot: Instance): Show
+	local show = blank(kind, plot, BaseUpRules.Kind(kind))
 	current = show
 	table.insert(show.links, plot.ChildAdded:Connect(function(child)
 		if child.Name ~= "Built" or show.stage == "done" then
@@ -725,6 +749,71 @@ function BaseUp.Play(kind: string, level: number, film: boolean?): boolean
 	stand(show)
 	task.spawn(launch, show)
 	return true
+end
+
+---------------------------------------------------------------------
+-- A casa de um ladrão rival (Rivals): ninguém compra, ela chega e vai embora com ele
+---------------------------------------------------------------------
+
+-- com "menos movimento", gráficos baixos ou de muito longe, a casa só aparece (e só some)
+local function dull(plot: Instance): boolean
+	local base, camera = frameOf(plot, "Guest"), workspace.CurrentCamera
+	return SceneKit.Still() or SceneKit.Low() or base == nil or camera == nil or ((base :: CFrame).Position - camera.CFrame.Position).Magnitude > B.Guest.Far
+end
+
+-- coming = espera a casa nascer neste terreno vago, e ela cai do céu; senão, guarda como ela é agora (with = o que mais vai junto) e, quando o servidor a tirar, ela
+-- treme e some numa nuvem. Devolve a função que larga tudo: a de verdade aparece, se houver
+function BaseUp.Guest(plot: Instance, coming: boolean, with: Instance?): () -> ()
+	local show = blank("Guest", plot, B.Guest)
+	local function go()
+		local ok, err = pcall(run, show, 0)
+		if not ok then
+			warn("[BaseUp]", err)
+			finish(show)
+		end
+	end
+	-- a casa chega inteira antes de o nome dele entrar no terreno
+	local function land()
+		if show.stage == "asked" and plot:FindFirstChild("Built") and plot:GetAttribute("Rival") ~= nil then
+			show.stage = "waiting"
+			show.new = if next(show.hidden) then rigOf(plot, "Guest") else nil
+			if show.new then
+				go()
+			else
+				finish(show)
+			end
+		end
+	end
+	if coming then
+		table.insert(show.links, plot:GetAttributeChangedSignal("Rival"):Connect(land))
+	elseif not dull(plot) then
+		show.old = rigOf(plot, "Guest", with)
+	end
+	table.insert(show.links, plot.ChildAdded:Connect(function(child)
+		if child.Name ~= "Built" then
+			return
+		elseif not coming or show.stage ~= "asked" then
+			finish(show) -- a base de alguém nasceu no meio do efeito: a de verdade manda
+			return
+		end
+		if not dull(plot) then
+			cover(show)
+		end
+		land()
+	end))
+	table.insert(show.links, plot.ChildRemoved:Connect(function(child)
+		if child.Name ~= "Built" then
+			return
+		elseif coming or show.stage ~= "asked" or not show.old then
+			finish(show)
+			return
+		end
+		(show.old :: Rig).folder.Parent = FX.Folder()
+		go()
+	end))
+	return function()
+		finish(show)
+	end
 end
 
 -- a festa de agora (as conferências): "asked", "waiting", "playing", "later" (espera a pessoa entrar em casa) ou nil

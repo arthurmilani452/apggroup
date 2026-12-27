@@ -7,7 +7,11 @@
 	  w.till(k, jeito, no máximo?)   até o ladrão k ficar deste jeito
 	  w.box(k), w.body(k)        a caixa que o servidor pôs e o corpo que a tela desenhou
 	  w.people[1]                a pessoa desta tela: { X, Z, ... }; w.house = a casa dela, ou nil
+	  w.home(k)                  até o ladrão k ter chegado em casa (saiu do bueiro, a casa levantou, descansou); w.home() = todos os que vêm
+	  w.crowd(n)                 mais gente no servidor, longe de tudo: com n pessoas vêm Config.Rivals.Count[n] ladrões
 	  w.sounds, w.puffs, w.plays, w.moods, w.notes, w.doors, w.clips, w.told    { t = segundo, ... }, na ordem
+	  w.houses                   o que a tela pediu ao BaseUp: { plot, coming, with, off = largou }
+	  w.lid, w.hole()            a tampa do mapa (as peças dela) e a que se mexe no lugar dela, com o buraco: { Lid, Pit } ou nil
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -20,7 +24,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 	local Instance, signal, Node = kit.Instance, kit.signal, kit.Node
 	local w: any = {
 		now = 1000, sounds = {}, puffs = {}, plays = {}, moods = {}, notes = {}, doors = {}, clips = {}, told = {}, warns = {}, later = {}, roll = spec.roll or 0.5,
-		still = false, low = false, busy = false, vault = 0, sirens = {}, spilled = {}, loops = {}, tracks = {}, faces = {},
+		still = false, low = false, busy = false, vault = 0, sirens = {}, spilled = {}, loops = {}, tracks = {}, faces = {}, houses = {},
 	}
 	local function note(list: { any }, row: any)
 		row.t = w.now
@@ -44,6 +48,10 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 		return copy
 	end
 	function Node:GetPivot(): any
+		local world = rawget(self, "props").WorldPivot
+		if world then
+			return world
+		end
 		for _, part in self:GetDescendants() do
 			if part.Name == "Pivot" then
 				return part.CFrame
@@ -60,6 +68,9 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 			if part:IsA("BasePart") then
 				part.CFrame = at * from * part.CFrame
 			end
+		end
+		if rawget(self, "props").WorldPivot then
+			self.WorldPivot = at
 		end
 	end
 	local function part(parent: any, name: string, x: number, y: number, z: number, size: number?): any
@@ -100,6 +111,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 		local x = Config.Map.AvenueStartX + load("ShopBook").Find(id).Start
 		book.Lines["Loja_" .. id] = { { 54, 0.2, 0 }, { x, 0.2, 13 }, { x, 1.2, 50 } }
 	end
+	book.Lines.Bueiro = { { 54, 0.2, 0 }, { 137, 0.12, -9 }, { 142, 0.12, -9 } }
 	for name, line in book.Lines do
 		local points = {}
 		for _, p in line do
@@ -110,6 +122,17 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 	local value = Instance.new("StringValue")
 	value.Name, value.Value, value.Parent = "Trilhas", table.concat(text, "\n"), map
 	w.book = Rules.Read(value.Value)
+
+	-- a tampa do bueiro no mapa: a peça escondida que marca o lugar, o ferro e o porquinho
+	local decor = Instance.new("Folder")
+	decor.Name, decor.Parent = "AvenueDecor", map
+	local manhole = Instance.new("Model")
+	manhole.Name, manhole.Parent = "RoadManhole", decor
+	part(manhole, "Manhole", 144.3, 0.14, -9).Transparency = 1
+	w.lid = { part(manhole, "Tampa", 144.3, 0.16, -9), part(manhole, "Relevo", 144.5, 0.2, -9) }
+	for _, piece in w.lid do
+		piece.LocalTransparencyModifier, piece.Transparency = 0, 0
+	end
 
 	-- os corpos que o servidor teria montado, um por pessoa da ficha
 	local source = Instance.new("Folder")
@@ -163,7 +186,22 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 			end
 			return nil
 		end,
-		Vacate = function(i) vacant[i] = true end,
+		Raise = function(i, who) -- como no Plots: a casa e depois o nome dele
+			local plot = plots:FindFirstChild("Plot" .. i)
+			local built = Instance.new("Model")
+			built.Name, built.Parent = "Built", plot
+			plot:SetAttribute("Rival", who.Id)
+			return true
+		end,
+		Vacate = function(i)
+			vacant[i] = true
+			local plot = plots:FindFirstChild("Plot" .. i)
+			plot:SetAttribute("Rival", nil)
+			local built = plot:FindFirstChild("Built")
+			if built then
+				built.Parent = nil
+			end
+		end,
 		Draw = function(a, x, y, z) -- como no Rivals.draw do servidor
 			local box = boxes[a.Who.Id]
 			if not box then
@@ -237,6 +275,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 			Folder = function() return effects end,
 			Play = function(name, at, extra) note(w.plays, { name = name, at = at, extra = extra }) end,
 			Made = function(name) return thing(name) end,
+			Block = function(parent) return part(parent, "Bloco", 0, 0, 0) end,
 		},
 		UIKit = {
 			create = function(class, props)
@@ -289,6 +328,11 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 	source.ChildAdded = signal()
 	local path = "avenida/src/StarterPlayer/StarterPlayerScripts/Rivals.luau"
 	local Screen = luau.load(luau.compile(readFile(path)), { debugName = "Rivals", environment = env })()
+	Screen.House = function(plot, coming, with)
+		local row = { plot = plot.Name, coming = coming, with = with, off = false }
+		note(w.houses, row)
+		return function() row.off = true end
+	end
 	Screen.Start()
 	w.Screen = Screen
 
@@ -318,6 +362,10 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 	end
 	function w.plot(i: number): any
 		return plots:FindFirstChild("Plot" .. i)
+	end
+	function w.hole(): any?
+		local lid = effects:FindFirstChild("RivalLid")
+		return if lid then { Lid = lid, Pit = effects:FindFirstChild("RivalPit") } else nil
 	end
 	-- onde o pé do corpo desenhado está; nil = escondido
 	function w.at(k: number): any?
@@ -368,6 +416,26 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 			end
 			local a = system.Actor(k)
 			return a ~= nil and a.Kind == kind
+		end)
+	end
+	function w.crowd(n: number)
+		for i = 2, n do
+			w.people[i] = { Id = 10 + i, X = -900, Z = 0, Speed = 24, Zone = 1, Ready = true }
+		end
+	end
+	function w.home(k: number?, each: ((any) -> ())?): boolean
+		local been = {}
+		return w.run(120, function()
+			if each then
+				each(w)
+			end
+			local all = true
+			for i = k or 1, k or C.Count[#w.people] do
+				local a = system.Actor(i)
+				been[i] = been[i] or (a ~= nil and a.Kind == "rest" and a.Built)
+				all = all and been[i]
+			end
+			return all
 		end)
 	end
 	w.S, w.C = S, C

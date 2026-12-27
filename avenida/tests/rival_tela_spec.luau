@@ -60,15 +60,58 @@ return function(t)
 		return n
 	end
 
-	-- a volta inteira de um roubo, do sofá ao monte -----------------------------------------------------------------------------------
+	-- ninguém aparece do nada: sai do bueiro, com a tampa de verdade se mexendo, e a casa cai quando ele chega ------------------------------
+	local A = C.Arrive
 	local w = new()
-	local check = smooth(w, "roubo")
-	w.run(1, check)
+	local check = smooth(w, "chegada")
+	t.eq(w.run(A.First - 0.5, function()
+		check()
+		return next(w.Screen.Views) ~= nil
+	end), false, "antes da hora, ninguém")
+	t.check(w.till(1, "rise", 2, check), "o primeiro sai do bueiro")
+	t.check((w.at(1) - Vector3.new(142, 0.12, -9)).Magnitude < 0.01, "do lado do bueiro")
+	t.check(math.abs(math.atan2(math.sin(w.view(1).Yaw - math.pi / 2), math.cos(w.view(1).Yaw - math.pi / 2))) < 0.01, "de costas para ele, virado para a praça")
+	local row = w.clips[#w.clips]
+	t.check(row.clip == clip(1, "Rise") and row.extra.seconds == A.Rise and row.extra.from < 0.12, "o jeito dele de sair, desde o começo")
+	t.check(w.hole() ~= nil and w.lid[1].LocalTransparencyModifier == 1 and w.lid[2].LocalTransparencyModifier == 1, "a tampa do mapa some, e uma igual fica no lugar")
+	t.check((w.hole().Lid.Tampa.Position - w.lid[1].Position).Magnitude < 0.3, "exatamente onde ela estava")
+	local seen, high = false, 0
+	w.run(A.Rise - 0.3, function()
+		check()
+		local h = w.hole()
+		seen = seen or h.Pit ~= nil
+		high = math.max(high, h.Lid.Tampa.Position.Y)
+	end)
+	t.check(seen and high > 3, "ela voa, e aparece o buraco: " .. high)
+	t.check(w.heard("Boing") == 1 and w.heard("RivalTampa") >= 2, "com os sons dele")
+	t.eq(w.houses[1] and w.houses[1].coming, true, "a tela espera a casa dele cair")
+	t.eq(w.houses[1].plot, "Plot7")
+	t.check(w.till(1, "come", 2, check), "e corre para o terreno")
+	w.run(0.1, check)
+	t.eq(w.clip(1), "Jog")
+	t.check(w.hole() == nil and w.lid[1].LocalTransparencyModifier == 0, "a tampa do mapa voltou")
+	t.eq(w.plot(7):GetAttribute("Rival"), nil, "o terreno ainda está vago")
+	t.check(w.till(2, "rise", 20, check), "depois o segundo")
+	w.run(0.2, check)
+	t.check(w.plays[#w.plays].name == "Smoke" and (w.plays[#w.plays].at - Vector3.new(144.3, 0.12, -9)).Magnitude < 0.3, "na fumaça dela, que sai do buraco")
+	t.check(w.home(nil, check), "os três chegam em casa")
 	for k, who in C.People do
-		t.check(w.body(k) ~= nil and w.at(k) ~= nil, who.Id .. ": aparece")
-		t.eq(w.body(k):GetAttribute("Carrying"), nil, who.Id .. ": de mãos vazias")
-		t.check(w.view(k).Sack.Parent == nil and w.tool(k) == nil, who.Id .. ": sem nada na mão")
+		t.eq(w.plot(w.system.Actor(k).Home):GetAttribute("Rival"), who.Id, who.Id .. ": na casa dele")
+		t.eq(played(w, k, "Rise"), 1, who.Id .. ": saiu uma vez só")
 	end
+	t.eq(#w.houses, 3, "três casas caíram")
+	clean(w, "chegada")
+
+	-- a volta inteira de um roubo, do sofá ao monte (com três pessoas no servidor vem um só) ----------------------------------------------
+	w = new()
+	w.crowd(3)
+	check = smooth(w, "roubo")
+	t.check(w.home(1, check), "chega em casa")
+	w.run(0.1, check)
+	t.check(w.body(1) ~= nil and w.at(1) ~= nil, "aparece")
+	t.eq(w.body(1):GetAttribute("Carrying"), nil, "de mãos vazias")
+	t.check(w.view(1).Sack.Parent == nil and w.tool(1) == nil, "sem nada na mão")
+	t.eq(w.system.Actor(2), nil, "e só ele")
 	local at = w.at(1)
 	w.people[1].X, w.people[1].Z = at.X, at.Z + 6 -- do lado dele: o clipe toca
 	w.run(0.2, check)
@@ -114,6 +157,7 @@ return function(t)
 
 	-- apanha até cair: a pancada, o tombo, as notas, a birra e a volta ------------------------------------------------------------------
 	w = new()
+	w.crowd(3)
 	check = smooth(w, "queda")
 	w.till(1, "haul", 200, check)
 	w.run(1, check)
@@ -147,6 +191,7 @@ return function(t)
 
 	-- a Dona Fumaça some e aparece mais adiante, sem pulo na tela -------------------------------------------------------------------------
 	w = new({ roll = 0.3 })
+	w.crowd(2)
 	check = smooth(w, "fumaça")
 	t.check(w.till(2, "haul", 260, check), "a Dona Fumaça foge")
 	w.run(1, check)
@@ -176,6 +221,8 @@ return function(t)
 	local function raid(extra: any): (any, (any) -> (), number)
 		local one = new({ roll = 0.01 })
 		local look = smooth(one, "casa")
+		one.crowd(3)
+		one.home(1, look)
 		one.house = house(extra)
 		one.run(1, look)
 		one.system.Due(11)
@@ -189,7 +236,7 @@ return function(t)
 		one.run(120, function()
 			look()
 			for k = 1, 3 do
-				if one.system.Actor(k).Kind == "pry" then
+				if one.system.Actor(k) and one.system.Actor(k).Kind == "pry" then
 					who = k
 					return true
 				end
@@ -253,7 +300,16 @@ return function(t)
 
 	-- com menos movimento: o andar do Roblox, e nada voa -----------------------------------------------------------------------------------
 	w = new()
+	w.crowd(3)
 	w.still = true
+	t.check(w.till(1, "rise", 20), "sai do bueiro também assim")
+	local low = w.at(1).Y
+	w.run(A.Rise * 0.3)
+	local mid = w.at(1).Y
+	w.run(A.Rise * 0.6)
+	t.check(low < -7 and mid > low and mid < -0.5 and math.abs(w.at(1).Y - 0.12) < 0.05, `sobe devagar, sem salto: {low}, {mid}, {w.at(1).Y}`)
+	t.check((w.at(1) - Vector3.new(142, 0.12, -9)).Magnitude < 0.3, "e dá um passo para fora")
+	t.check(w.heard("Boing") == 0 and w.heard("SewerIn") == 1, "só o som da tampa")
 	w.till(1, "haul", 200)
 	w.run(1)
 	t.eq(w.clip(1), nil, "nenhum clipe nosso")
@@ -267,10 +323,41 @@ return function(t)
 	clean(w, "menos movimento")
 
 	-- quem se muda leva tudo -----------------------------------------------------------------------------------------------------------------
-	w.people[2], w.people[3], w.people[4] = { Id = 12, X = 0, Z = 0, Speed = 24, Zone = 1, Ready = true }, { Id = 13, X = 0, Z = 0, Speed = 24, Zone = 1, Ready = true },
-		{ Id = 14, X = 0, Z = 0, Speed = 24, Zone = 1, Ready = true }
-	w.run(200)
+	w = new()
+	t.check(w.home(), "os três em casa")
+	w.crowd(4)
+	local before, dived = #w.houses, {}
+	w.run(260, function()
+		for k in C.People do
+			if w.clip(k) == "Dive" and not dived[k] then
+				dived[k] = true
+				local leave = w.clips[#w.clips]
+				t.check(leave.clip == clip(k, "Dive") and leave.extra.seconds > A.Dive + 1, "mergulha, e fica lá embaixo")
+				t.check(w.hole() ~= nil, "com a tampa aberta")
+			end
+		end
+	end)
 	t.eq(next(w.Screen.Views), nil, "servidor cheio: a praça é só das pessoas")
 	t.eq(#w.Screen.Bodies(), 0)
+	t.check(dived[1] and dived[2] and dived[3], "os três voltaram para o bueiro")
+	t.eq(#w.houses - before, 3, "e as três casas sumiram atrás deles")
+	for i = before + 1, #w.houses do
+		t.check(w.houses[i].coming == false and w.houses[i].off == false, "cada uma até o fim do efeito dela")
+	end
+	t.check(w.hole() == nil and w.lid[1].LocalTransparencyModifier == 0, "a tampa ficou no lugar")
+	for i = 1, 7 do
+		t.eq(w.plot(i):GetAttribute("Rival"), nil, "terreno " .. i .. " vago")
+	end
 	clean(w, "mudança")
+
+	-- de longe (fora do alcance dos clipes) ele também sai do chão, sem aparecer do nada ----------------------------------------------------
+	w = new()
+	w.people[1].X, w.people[1].Z = 0, -10
+	w.eye = Vector3.new(0, 12, -10)
+	t.check(w.till(1, "rise", 20), "sai do bueiro")
+	w.run(0.1)
+	t.check(w.clip(1) == nil and w.at(1).Y < -7, "lá embaixo, sem clipe")
+	w.run(A.Rise * 0.9)
+	t.check(math.abs(w.at(1).Y - 0.12) < 0.05, "e em pé no fim")
+	clean(w, "de longe")
 end

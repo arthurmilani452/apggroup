@@ -27,7 +27,7 @@ from golpes import body, breath, full, sweep, thump, voice  # noqa: E402
 from ui import clock, mix, noise, pluck, soft  # noqa: E402
 
 RATE = make.RATE
-LOUD = {"ri1": -18.0, "ri2": -18.0, "ri3": -18.0, "ui": -18.0, "cai": -18.0, "fumaca": -18.0, "passos": -27.0}  # LUFS
+LOUD = {"ri1": -18.0, "ri2": -18.0, "ri3": -18.0, "ui": -18.0, "cai": -18.0, "fumaca": -18.0, "passos": -27.0, "tampa": -20.0, "rolha": -20.0}  # LUFS
 CEILING = -3.0  # dBTP
 LANDS, SITS = 0.42, 0.7  # s do Fall: o traseiro bate no chão, e ele se ajeita sentado
 STEP = 0.24  # s entre um pé e o outro na ponta do pé
@@ -129,9 +129,30 @@ def passos():
     return mix(2 * STEP, (0, 1.0, tip(987.77, 660)), (STEP, 0.88, tip(783.99, 661)))
 
 
-SOUNDS = {"ri1": ri1, "ri2": ri2, "ri3": ri3, "ui": ui, "cai": cai, "fumaca": fumaca, "passos": passos}
+def tampa():
+    # a tampa do bueiro caindo no lugar: o "TÉIM" do ferro grosso e ela que roda feito moeda até deitar, cada vez mais depressa
+    def iron(seconds, dull):
+        return mix(seconds, (0, 1.0, body([(342, 1.0, 9 * dull), (806, 0.6, 12 * dull), (1468, 0.34, 18 * dull), (2210, 0.14, 27 * dull)], seconds)),
+                   (0, 0.5, soft(sweep(130, 58, min(0.12, seconds), 24), 0.002, 0.03)), (0, 0.26, thump(0.04, 500, 2600, 670, 80)))
+    layers = [(0, 1.0, soft(iron(0.62, 1.0), 0.001, 0.08))]
+    at, gap, force = 0.19, 0.125, 0.5
+    for _ in range(8):
+        layers.append((at, force, soft(iron(0.16, 2.6), 0.001, 0.04)))
+        at, gap, force = at + gap, gap * 0.78, force * 0.8
+    return mix(0.95, *layers)
+
+
+def rolha():
+    # a rolha saindo da garrafa: aperta, estica e "PÓC!", com o arzinho atrás
+    squeak = soft(sweep(240, 420, 0.09, 5, 0.6), 0.02, 0.01)
+    pop = full(mix(0.2, (0, 1.0, soft(sweep(210, 940, 0.07, 17, 0.7), 0.001, 0.02)), (0, 0.55, thump(0.05, 480, 2600, 680, 60)), (0, 0.6, soft(sweep(150, 70, 0.14, 20), 0.002, 0.03))), 2.0)
+    return mix(0.5, (0, 0.22, squeak), (0.09, 1.0, soft(pop, 0.001, 0.03)), (0.12, 0.26, breath(0.32, [(500, 1500), (900, 2600), (1500, 4000)], 681)))
+
+
+SOUNDS = {"ri1": ri1, "ri2": ri2, "ri3": ri3, "ui": ui, "cai": cai, "fumaca": fumaca, "passos": passos, "tampa": tampa, "rolha": rolha}
 # arquivo -> chave do Config.Sounds
-KEYS = {"ri1": "RivalRi1", "ri2": "RivalRi2", "ri3": "RivalRi3", "ui": "RivalUi", "cai": "RivalCai", "fumaca": "RivalFumaca", "passos": "RivalPassos"}
+KEYS = {"ri1": "RivalRi1", "ri2": "RivalRi2", "ri3": "RivalRi3", "ui": "RivalUi", "cai": "RivalCai", "fumaca": "RivalFumaca", "passos": "RivalPassos",
+        "tampa": "RivalTampa", "rolha": "RivalRolha"}
 
 
 def main(args):

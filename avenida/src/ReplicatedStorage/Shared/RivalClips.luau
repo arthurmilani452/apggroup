@@ -2,7 +2,8 @@
 --[[
 	RivalClips (ModuleScript em ReplicatedStorage > Shared): o jeito de cada ladrão rival se mexer (Config.RivalLook.People, pelo Id). Lógica pura (só números,
 	testada no Lune), no formato do PedClips: escreve os clipes no BodyClips, e quem toca é o BodyAnim. Um ID em Config.Animations com o mesmo nome ganha.
-	  RivalClips.Register(clips, look)      cria em BodyClips.Clips os clipes de todo mundo: Lad<Id><tipo>
+	  RivalClips.Register(clips, look, pause?)  cria em BodyClips.Clips os clipes de todo mundo: Lad<Id><tipo>. São mais de mil e quinhentas poses: pause() é chamada depois de
+	                                        cada uma, para a tela fazer isso aos poucos
 	  RivalClips.Name(id, kind)             o nome do clipe
 	  RivalClips.Rate(person, kind, speed)  a velocidade do clipe para o pé não patinar a `speed` studs/s (Jog, Sneak, Haul e Run; os outros, 1)
 	  RivalClips.Kinds                      os tipos: { Sneak = true, ... }
@@ -13,6 +14,9 @@
 	No Rise o buraco fica RivalClips.Hole studs atrás de onde ele cai em pé; no Dive, à mesma distância na frente. O que está abaixo do chão, o chão esconde.
 	  RivalClips.Lid(id, kind, u)           onde está a tampa do bueiro em cada parte (0 a 1) do Rise e do Dive, a partir do meio do buraco, no quadro dele:
 	                                        { x, y, z, giro x, y, z } (studs, graus); no lugar dela, tudo 0
+	  RivalClips.Beats(id, kind)            o que se ouve no Rise e no Dive: { { parte (0 a 1), o quê }, ... }, na ordem (Config.Rivals.Show.Sewer.Beats)
+	  RivalClips.Calm(kind, u)              o mesmo Rise e Dive sem clipe, para "menos movimento" e para quem está longe: quanto o corpo parado sobe (studs), quanto anda
+	                                        no eixo dele (z) e onde está a tampa
 	Fall espera no tonto (HoldFrom e HoldAt): BodyAnim.Play(model, nome, { seconds = RivalClips.FallTime + o tempo tonto }); quem não sabe o tempo toca o Fall e
 	emenda o Dizzy. O Up começa sentado, como o Fall acaba.
 	O que vai com ele está na ficha: o saco na mão (Bag; no Jog, vazio: Bag.Empty) ou em pé no chão, do lado dele (Bag.Floor, no Grab e no Laugh), o pé de cabra
@@ -630,6 +634,10 @@ STYLES.MaoLeve = {
 		b.pose.Root[1] -= 180 * smooth((p - 0.06) / 0.86)
 		carry(b, spring(p, 0, 6.2, -2.6) - 4.6 * slip, -HOLE * smooth(p / 0.72))
 	end,
+	Beats = {
+		Rise = { { 0.02, "rattle" }, { 0.07, "rattle" }, { 0.68, "spring" }, { 0.925, "land" }, { 0.98, "clang" } },
+		Dive = { { 0.02, "slide" }, { 0.18, "hop" }, { 0.8, "gulp" }, { 0.985, "clang" } },
+	},
 	Lid = {
 		-- treme, sobe na cabeça dele, e voa quando ele salta
 		Rise = function(u: number): V
@@ -826,6 +834,10 @@ STYLES.Fumaca = {
 		end, smooth(q / 0.6))
 		carry(b, 1.5 * math.sin(math.pi * q) + 0.25 * smooth((q - 0.8) / 0.2) - 6.4 * sink, -HOLE * smooth(q), 180 * smooth(q))
 	end,
+	Beats = {
+		Rise = { { 0.02, "smoke" }, { 0.1, "slide" }, { 0.52, "laugh" }, { 0.915, "land" }, { 0.98, "clang" } },
+		Dive = { { 0.02, "slide" }, { 0.5, "smoke" }, { 0.99, "clang" } },
+	},
 	Lid = {
 		-- a fumaça empurra a tampa: ela sobe tremendo, escorrega de lado e volta sozinha
 		Rise = function(u: number): V
@@ -1035,6 +1047,10 @@ STYLES.Pantufa = {
 		end
 		carry(b, spring(p, 0, 7.6, -2.5) - 0.18 * math.abs(wriggle) - 4.2 * slip, -HOLE * smooth(p / 0.74), 16 * wriggle, 6 * wriggle)
 	end,
+	Beats = {
+		Rise = { { 0.03, "rattle" }, { 0.09, "rattle" }, { 0.12, "cork" }, { 0.3, "bonk" }, { 0.36, "push" }, { 0.49, "push" }, { 0.62, "push" }, { 0.7, "cork" }, { 0.915, "thud" }, { 0.98, "clang" } },
+		Dive = { { 0.02, "slide" }, { 0.15, "hop" }, { 0.53, "push" }, { 0.78, "gulp" }, { 0.99, "clang" } },
+	},
 	Lid = {
 		-- duas cabeçadas por baixo, salta, cai na cabeça dele e fica de chapéu; na saída voa de novo
 		Rise = function(u: number): V
@@ -1151,7 +1167,7 @@ local function bake(p: any, marks: { Mark }, more: any?): any
 	return clip
 end
 
-local function plain(person: any, p: any, fn: Fn, times: V?): any
+local function plain(person: any, p: any, fn: Fn, times: V?, pause: (() -> ())?): any
 	local marks = {}
 	local at: V = times or {}
 	if not times then
@@ -1162,6 +1178,9 @@ local function plain(person: any, p: any, fn: Fn, times: V?): any
 	local length = p.Length * (p.Loops or 1)
 	for k, u in at do
 		table.insert(marks, { t = length * u, pose = pose(person, fn, if p.Looped and k == #at then 0 else u) })
+		if pause then
+			pause()
+		end
 	end
 	return bake(p, marks)
 end
@@ -1234,7 +1253,7 @@ local function rise(style: Style): Fn
 	end
 end
 
-function RivalClips.Register(clips: { [string]: any }, look: any)
+function RivalClips.Register(clips: { [string]: any }, look: any, pause: (() -> ())?)
 	for _, person in look.People do
 		local style = STYLES[person.Id]
 		if not style then
@@ -1257,7 +1276,7 @@ function RivalClips.Register(clips: { [string]: any }, look: any)
 			else
 				fn = style[kind]
 			end
-			local clip = plain(person, plan, fn, times)
+			local clip = plain(person, plan, fn, times, pause)
 			if kind == "Dive" then
 				clip.HoldAt = clip.Length
 			end
@@ -1267,9 +1286,15 @@ function RivalClips.Register(clips: { [string]: any }, look: any)
 		local fall, marks = tumble(style), {}
 		for k = 0, 12 do
 			table.insert(marks, { t = FALL * k / 12, pose = pose(person, fall, FALL * k / 12 / (FALL + SPIN)) })
+			if pause then
+				pause()
+			end
 		end
 		for k = 1, 14 do
 			table.insert(marks, { t = FALL + SPIN * k / 14, pose = pose(person, fall, (FALL + SPIN * k / 14) / (FALL + SPIN)) })
+			if pause then
+				pause()
+			end
 		end
 		clips[RivalClips.Name(person.Id, "Fall")] = bake({ Priority = HURT, In = 0.05, Out = 0.2 }, marks, { HoldFrom = FALL + SPIN * 2 / 14, HoldAt = FALL + SPIN })
 	end
@@ -1279,6 +1304,18 @@ function RivalClips.Lid(id: string, kind: string, u: number): V
 	local style = STYLES[id]
 	local fn = if style then style.Lid[kind] else nil
 	return if fn then fn(math.clamp(u, 0, 1)) else { 0, 0, 0, 0, 0, 0 }
+end
+
+function RivalClips.Beats(id: string, kind: string): { { any } }
+	local style = STYLES[id]
+	return if style and style.Beats[kind] then style.Beats[kind] else {}
+end
+
+function RivalClips.Calm(kind: string, u: number): (number, number, V)
+	if kind == "Rise" then
+		return -8 * (1 - smooth((u - 0.16) / 0.44)), HOLE * (1 - smooth((u - 0.58) / 0.28)), slid(u, 0, 0.14, 0.88, 0.99)
+	end
+	return -8 * smooth((u - 0.34) / 0.5), -HOLE * smooth(u / 0.34), slid(u, 0, 0.2, 0.86, 0.99)
 end
 
 -- quantas passadas por segundo o clipe dá para o pé acompanhar o chão

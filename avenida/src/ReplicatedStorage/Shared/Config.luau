@@ -1668,7 +1668,7 @@ Config.Sounds = {
 	MaxDistance = 90, -- o som some com a distância (studs)
 	-- os três ladrões rivais (art/sons/rivais; o rivais.py --ligar põe os IDs): a risada de cada um, na ordem do Config.RivalLook.People, o "úi!" de quem levou uma, o
 	-- tombo (o PUM cai em 0,42 s do Fall), a nuvem da Dona Fumaça e os dois pés na ponta (plim... plim, 0,24 s entre um e o outro). Vazias até os sons subirem
-	RivalRi1 = "", RivalRi2 = "", RivalRi3 = "", RivalUi = "", RivalCai = "", RivalFumaca = "", RivalPassos = "",
+	RivalRi1 = "", RivalRi2 = "", RivalRi3 = "", RivalUi = "", RivalCai = "", RivalFumaca = "", RivalPassos = "", RivalTampa = "", RivalRolha = "",
 }
 
 -- Som de fundo de cada lugar (StarterPlayerScripts/Ambience, Task 23): um laço por zona, só na tela de cada jogador. Zones é pelo
@@ -2434,6 +2434,7 @@ Config.BaseUp = {
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
 		Treadmill = { Names = { "Treadmill" }, Film = { 2, 5 }, Height = 30, Hop = 1.6, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 16, Puffs = 3 },
 	},
+	Guest = { Height = 70, Hop = 2.4, Spread = 0.04, Puffs = 11, Far = 330 }, -- a casa inteira de um ladrão rival, que cai do céu e some com ele; mais longe que Far, só aparece
 	-- a máquina de dinheiro dentro de casa: a tela pisca em Cut s (na ida e na volta), a câmera olha a antiga Look s antes do tremor; quem entra em
 	-- casa com uma festa esperando a vê Wait s depois de a cena da porta acabar. A nova brota com Small do tamanho e termina de crescer em Sprout
 	-- da queda. Part = quanto do anel e das notas; Out e Up = as notas, sem passar da parede nem do teto
@@ -5773,6 +5774,18 @@ Config.Rivals = {
 		Door = { Way = { Locks = { 0, 0.1 }, LockFor = 0.5, Door = { 0.05, 0.3 }, Open = 1 }, Seconds = 1.1 },
 		Heap = { -12.4, -0.78, -3.6, -20 },
 		Peek = { From = -0.4, To = -5.4, Walk = 1.15, Stand = 0.5, Back = 0.75 },
+		-- o bueiro (Shared/RivalClips, o Lid e os Beats): Pit = os discos do buraco { largura, altura do asfalto, cor }; Moved = tampa fora do lugar mais que isto: aparece o
+		-- buraco; Calm = os sons de "menos movimento"; Beats = o que se ouve: { som, volume, afinação, onde ("hole" ou "foot"), quanta poeira }
+		Sewer = {
+			Pit = { { 2.96, 0.02, { 74, 82, 104 } }, { 2.5, 0.035, { 36, 40, 54 } }, { 2.28, 0.05, { 9, 10, 17 } } }, Moved = 0.04,
+			Cloud = { Radius = 3.6, Seconds = 1.9 }, Work = 0.002, Late = 0.15,
+			Calm = { Rise = { { 0.02, "slide" }, { 0.97, "clang" } }, Dive = { { 0.02, "slide" }, { 0.97, "clang" } } },
+			Beats = {
+				rattle = { "RivalTampa", 0.3, 1.5, "hole", 0 }, slide = { "SewerIn", 0.6, 1.15, "hole", 0 }, clang = { "RivalTampa", 0.75, 1, "hole", 0.5 }, bonk = { "RivalTampa", 0.5, 1.3, "hole", 0 },
+				spring = { "Boing", 0.6, 1.1, "hole", 1 }, cork = { "RivalRolha", 0.9, 0.9, "hole", 0.8 }, hop = { "Boing", 0.4, 1.3, "foot", 0.5 }, gulp = { "RivalRolha", 0.6, 0.6, "hole", 0.6 },
+				land = { "Hit_Guard", 0.35, 1.15, "foot", 0.7 }, thud = { "Hit_Guard", 0.75, 0.7, "foot", 1.4 }, push = { "RivalUi", 0.55, 0.85, "hole", 0 },
+			},
+		},
 	},
 }
 

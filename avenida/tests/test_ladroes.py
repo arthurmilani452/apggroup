@@ -623,7 +623,7 @@ def _tone(x, low, high):
 
 def test_every_sound_key_has_a_file():
     assert set(rivais.SOUNDS) == set(rivais.KEYS) == set(rivais.LOUD)
-    assert sorted(rivais.KEYS.values()) == ["RivalCai", "RivalFumaca", "RivalPassos", "RivalRi1", "RivalRi2", "RivalRi3", "RivalUi"]
+    assert sorted(rivais.KEYS.values()) == ["RivalCai", "RivalFumaca", "RivalPassos", "RivalRi1", "RivalRi2", "RivalRi3", "RivalRolha", "RivalTampa", "RivalUi"]
     assert sorted(os.listdir(os.path.join(SONS, "rivais"))) == sorted(n + ".ogg" for n in rivais.SOUNDS)
     block = _text()[_text().index("Config.Sounds = {"):]
     keys = dict(re.findall(r'\b(\w+) = "([^"]*)"', block[:block.index("\n}")]))
