@@ -8032,7 +8032,8 @@ Config.PlotLook = {
 		Rug = { 170, 46, 52 }, -- tapete embaixo do cofre
 	},
 	Window = { Frame = 0.35, Glass = { 170, 215, 240 }, GlassAlpha = 0.35, Room = { 255, 222, 160 }, Sill = { 236, 232, 222 } },
-	Lamp = { Color = { 255, 214, 150 }, Range = 16, Brightness = 1.2 }, -- lâmpada da varanda e do teto (sobre o cofre)
+	-- lâmpada da varanda e do teto (sobre o cofre); Glass: o globo de vidro em volta da lâmpada da porta
+	Lamp = { Color = { 255, 214, 150 }, Range = 16, Brightness = 1.2, Glass = { Size = 1.25, Color = { 214, 236, 255 }, Alpha = 0.55 } },
 	Roof = { Thick = 0.5, Eave = 1.1, Gable = 0.7, Ridge = 0.9 }, -- beiral na frente/fundo e nas laterais, cumeeira
 	House = {
 		-- Barraco: tábuas gastas, remendo de zinco, telhado de zinco, toldo na porta e cano de fogão
@@ -11395,6 +11396,7 @@ Config.Models = {
 	QuepeZe = 117863066108283,
 	Quintal = 132622799209487,
 	Quintal2 = 133988518107815,
+	Quintal3 = 0,
 	QuiosquePraia = 103834246216121,
 	Rachadura = 83292976706499,
 	Radio = 76702728893221,
@@ -81638,8 +81640,13 @@ local function modelHouse(ctx: Ctx, m: Model, lv: number, frame: CFrame, clone: 
 			hitbox.CanTouch = false
 		end
 	end
-	for _, l in HouseLayout.Lights[lv] do
+	for i, l in HouseLayout.Lights[lv] do
 		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), frame * CFrame.new(l.X, l.Y, l.Z), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false }))
+		if i == 1 then
+			-- a lanterna da porta: um globo de vidro em volta da lâmpada do modelo
+			local g = Look.Lamp.Glass
+			put(ctx, m, "LampGlass", Vector3.new(g.Size, g.Size, g.Size), frame * CFrame.new(l.X, l.Y, l.Z), g.Color, "Glass", { shape = "Ball", alpha = g.Alpha, shadow = false })
+		end
 	end
 	for _, d in clone:GetDescendants() do
 		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Vidro_" then
@@ -304812,7 +304819,7 @@ Loja_Sorveteria=54.0,0.17,0.0;274.5,0.12,-13.0;308.5,0.30,-31.0;308.5,0.30,-43.5
         <Item class="Model" referent="10287">
           <Properties>
             <string name="Name">Yard</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMgkAAABDb2xvcl9Db3IPAACAP7W0tD6hoKA+</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMwkAAABDb2xvcl9Db3IPAACAP7W0tD6hoKA+CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="10288">
             <Properties>
@@ -305478,7 +305485,7 @@ Loja_Sorveteria=54.0,0.17,0.0;274.5,0.12,-13.0;308.5,0.30,-31.0;308.5,0.30,-43.5
         <Item class="Model" referent="10339">
           <Properties>
             <string name="Name">Yard</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMgkAAABDb2xvcl9Db3IPAACAP6GgID/x8HA+</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMwkAAABDb2xvcl9Db3IPAACAP6GgID/x8HA+CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="10340">
             <Properties>
@@ -306144,7 +306151,7 @@ Loja_Sorveteria=54.0,0.17,0.0;274.5,0.12,-13.0;308.5,0.30,-31.0;308.5,0.30,-43.5
         <Item class="Model" referent="10391">
           <Properties>
             <string name="Name">Yard</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMgkAAABDb2xvcl9Db3IPAACAP93cXD+NjIw+</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMwkAAABDb2xvcl9Db3IPAACAP93cXD+NjIw+CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="10392">
             <Properties>
@@ -306810,7 +306817,7 @@ Loja_Sorveteria=54.0,0.17,0.0;274.5,0.12,-13.0;308.5,0.30,-31.0;308.5,0.30,-43.5
         <Item class="Model" referent="10443">
           <Properties>
             <string name="Name">Yard</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMgkAAABDb2xvcl9Db3IPtbS0PsnISD/d3Nw+</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMwkAAABDb2xvcl9Db3IPtbS0PsnISD/d3Nw+CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="10444">
             <Properties>
@@ -307476,7 +307483,7 @@ Loja_Sorveteria=54.0,0.17,0.0;274.5,0.12,-13.0;308.5,0.30,-31.0;308.5,0.30,-43.5
         <Item class="Model" referent="10495">
           <Properties>
             <string name="Name">Yard</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMgkAAABDb2xvcl9Db3IP8fBwPr++Pj/n5mY/</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMwkAAABDb2xvcl9Db3IP8fBwPr++Pj/n5mY/CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="10496">
             <Properties>
@@ -308142,7 +308149,7 @@ Loja_Sorveteria=54.0,0.17,0.0;274.5,0.12,-13.0;308.5,0.30,-31.0;308.5,0.30,-43.5
         <Item class="Model" referent="10547">
           <Properties>
             <string name="Name">Yard</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMgkAAABDb2xvcl9Db3IP3dzcPvHw8D77+no/</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMwkAAABDb2xvcl9Db3IP3dzcPvHw8D77+no/CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="10548">
             <Properties>
@@ -308808,7 +308815,7 @@ Loja_Sorveteria=54.0,0.17,0.0;274.5,0.12,-13.0;308.5,0.30,-31.0;308.5,0.30,-43.5
         <Item class="Model" referent="10599">
           <Properties>
             <string name="Name">Yard</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMgkAAABDb2xvcl9Db3IP5+ZmP93c3D7d3Fw/</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAggAAABRdWludGFsMwkAAABDb2xvcl9Db3IP5+ZmP93c3D7d3Fw/CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="10600">
             <Properties>

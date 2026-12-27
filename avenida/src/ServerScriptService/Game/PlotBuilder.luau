@@ -761,8 +761,13 @@ local function modelHouse(ctx: Ctx, m: Model, lv: number, frame: CFrame, clone: 
 			hitbox.CanTouch = false
 		end
 	end
-	for _, l in HouseLayout.Lights[lv] do
+	for i, l in HouseLayout.Lights[lv] do
 		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), frame * CFrame.new(l.X, l.Y, l.Z), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false }))
+		if i == 1 then
+			-- a lanterna da porta: um globo de vidro em volta da lâmpada do modelo
+			local g = Look.Lamp.Glass
+			put(ctx, m, "LampGlass", Vector3.new(g.Size, g.Size, g.Size), frame * CFrame.new(l.X, l.Y, l.Z), g.Color, "Glass", { shape = "Ball", alpha = g.Alpha, shadow = false })
+		end
 	end
 	for _, d in clone:GetDescendants() do
 		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Vidro_" then

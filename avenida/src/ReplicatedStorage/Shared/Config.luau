@@ -125,7 +125,8 @@ Config.PlotLook = {
 		Rug = { 170, 46, 52 }, -- tapete embaixo do cofre
 	},
 	Window = { Frame = 0.35, Glass = { 170, 215, 240 }, GlassAlpha = 0.35, Room = { 255, 222, 160 }, Sill = { 236, 232, 222 } },
-	Lamp = { Color = { 255, 214, 150 }, Range = 16, Brightness = 1.2 }, -- lâmpada da varanda e do teto (sobre o cofre)
+	-- lâmpada da varanda e do teto (sobre o cofre); Glass: o globo de vidro em volta da lâmpada da porta
+	Lamp = { Color = { 255, 214, 150 }, Range = 16, Brightness = 1.2, Glass = { Size = 1.25, Color = { 214, 236, 255 }, Alpha = 0.55 } },
 	Roof = { Thick = 0.5, Eave = 1.1, Gable = 0.7, Ridge = 0.9 }, -- beiral na frente/fundo e nas laterais, cumeeira
 	House = {
 		-- Barraco: tábuas gastas, remendo de zinco, telhado de zinco, toldo na porta e cano de fogão
@@ -3488,6 +3489,7 @@ Config.Models = {
 	QuepeZe = 117863066108283,
 	Quintal = 132622799209487,
 	Quintal2 = 133988518107815,
+	Quintal3 = 0,
 	QuiosquePraia = 103834246216121,
 	Rachadura = 83292976706499,
 	Radio = 76702728893221,

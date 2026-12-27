@@ -2149,7 +2149,7 @@ def build_plot(i, ang):
     # o chão da base é terreno (grama); a peça Ground fica só como referência do retângulo (invisível, sem colisão)
     ghost(plot, "Ground", x, TOP - 0.5, z, pw, 1, pd, ry=ry)
     ghost(plot, "Bounds", x, TOP + 20, z, pw, 40, pd, ry=ry)
-    # caminho do portão até a casa, pátio da casa e piso da máquina de dinheiro (o Quintal2 desenha por cima)
+    # caminho do portão até a casa, pátio da casa e piso da máquina de dinheiro (o Quintal3 desenha por cima)
     Bx(plot, "Walk", 0, TOP + 0.05, 17, 8, 0.1, 36, (205, 198, 186), "Concrete", solid=True, shadow=False)
     Bx(plot, "HousePad", 0, TOP + 0.05, -14, 30, 0.1, 24, (168, 162, 154), "Concrete", solid=True, shadow=False)
     u, w, su, sw = bases.YARD["pads"]["FarmPad"]
@@ -2170,7 +2170,7 @@ def build_plot(i, ang):
         Bx(lines, "Line", (u0 + u1) / 2, OVERLAY + thick / 2, (w0 + w1) / 2, u1 - u0, thick, w1 - w0, flag, exact=True, shadow=False)
     plot.add(lines)
     yard = Inst("Model", "Yard")
-    anchor(yard, "Quintal2", x, TOP, z, ry=ry, colors={"Cor": flag})
+    anchor(yard, "Quintal3", x, TOP, z, ry=ry, colors={"Cor": flag}, alphas=decor.GLASS)
     build_table(yard, L, ry)
     plot.add(yard)
     plot.add(build_stage(L, ry, flag))
@@ -2187,7 +2187,7 @@ def build_plot(i, ang):
 
 
 def build_table(yard, L, ry):
-    """A mesa do plano, em peças, até o Quintal2 chegar: o carretel com o mapa em cima. A Hitbox do carretel fica (dá para contornar)."""
+    """A mesa do plano, em peças, até o Quintal3 chegar: o carretel com o mapa em cima. A Hitbox do carretel fica (dá para contornar)."""
     u, w, _ = bases.YARD["table"]
     x, z = L(u, w)
     C(yard, "TableFoot", x, TOP + 1.2, z, 2.4, 2.2, (150, 98, 54), "Wood", exact=True, shadow=False)

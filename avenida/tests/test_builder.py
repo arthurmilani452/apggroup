@@ -1846,7 +1846,7 @@ def test_street_props_recolour_attributes(tmp_path):
     bins = {_attrs(m)["Color_Bin"] for m in _anchored(ws, {"Bin"})}
     assert len(bins) >= 3, bins  # uma cor de lixeira por zona
     lamps = [_attrs(m) for m in _anchored(ws, {"StreetLamp"})]
-    assert any("Color_Bulb" in a and "Color_Iron" in a for a in lamps)  # os postes neon e dourados
+    assert any("Color_Lampada" in a and "Color_Iron" in a for a in lamps)  # os postes neon e dourados
     assert any("Color_Body" in _attrs(m) for m in _anchored(ws, {"Newsstand"}))
 
 

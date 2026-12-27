@@ -426,7 +426,7 @@ def test_stage_in_every_base(tmp_path):
                 gap = _seg_polygon(_hull([(c[0], c[2]) for c in _corners(hit)]), (x, z), (x + 1e-6, z))
             assert gap > S["radius"], (i, _pos(hit), gap)
     for name, at, _, _ in common.ANCHORS:
-        if name in ("PalcoEsteira", "LinhasBase", "Quintal2"):
+        if name in ("PalcoEsteira", "LinhasBase", "Quintal3"):
             continue
         for i, (x, z, _) in stages.items():
             assert math.hypot(at[0] - x, at[2] - z) > S["radius"] + 1, (i, name, at)

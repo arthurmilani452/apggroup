@@ -135,6 +135,10 @@ MODELS = {  # triângulos (desenhados) no máximo
 }
 
 
+# os desenhos de antes desses postes, sem o vidro: só a versão no ar usa; a luminária de vidro nasce deles (PostesVidro.py)
+OLD_LAMPS = {"PosteBairro": dict(tris=900), "PostePraia": dict(tris=700), "PosteDeserto": dict(tris=700), "PosteNobre": dict(tris=960)}
+
+
 def lamp_x(side, n, x0):
     """Os x dos postes da zona n (que começa em x0) do lado `side` (world.LAMP_X), para as poças de luz: tantos de um lado quanto do outro."""
     import world
