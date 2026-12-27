@@ -1,6 +1,6 @@
 --[[
 	GuardBody: o corpo de cada segurança (Task 23, GDD 7.3). Quem cuida da IA é o Guards.
-	- Primeiro, o boneco feito no Blender (CraftedBody), para quem tem ficha no Config.PoliceLook, StaffLook ou EliteLook (Shared/Crew diz quem é quem): o corpo do
+	- Primeiro, o boneco feito no Blender (CraftedBody), para quem tem ficha no Config.PoliceLook, StaffLook, EliteLook ou KeeperLook (Shared/Crew diz quem é quem): o corpo do
 	  povo da rua com o que é só da pessoa, e um Humanoid R15 que anda com ele. O atributo Body (o Id da pessoa) diz à tela (GuardLife) que é ela quem anima:
 	  aqui não toca nada. Sem os modelos (ID 0, ou os que não chegaram em Config.GuardLook.ModelWait s), vale tudo o que está escrito abaixo; e também se, no
 	  jogo de verdade, eles não andarem (GuardBody.Walked, a prova do Crew.Trial): quem manda neles refaz cada um no corpo de antes (GuardBody.OnFail).

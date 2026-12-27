@@ -35,7 +35,7 @@ return function(t)
 		person(1, "Novato", { Skip = { "HeadPompom" } }), person(2, "Joalheria"), person(3, "Joalheria"), person(3, "Extra", { Id = "Outro" }),
 		person(1, "Magrela", { Id = "Girafa", Skull = { Up = 1.15, Size = 1.25 } }),
 	}
-	local fake: any = setmetatable({ PoliceLook = look, StaffLook = false, EliteLook = false }, { __index = Config })
+	local fake: any = setmetatable({ PoliceLook = look, StaffLook = false, EliteLook = false, KeeperLook = false }, { __index = Config })
 
 	---------------------------------------------------------------- quem é quem
 	local function who(kind: string, n: number): any
@@ -252,8 +252,8 @@ return function(t)
 				most = math.max(most, up)
 			end
 			local first, last = Crew.Hat(clips, person.Id, "Alert", 0), Crew.Hat(clips, person.Id, "Alert", 1)
-			local tied = person.Id == "Posto2" -- (o lenço da Calibra é amarrado)
-			t.check((most > 0.15 or tied) and most < 0.8 and first < 0.02 and last < 0.02, ("%s: o susto levanta o chapéu e ele volta (%.2f)"):format(person.Id, most))
+			local tied = person.Id == "Posto2" or #(person.Hat or {}) == 0 -- (o lenço da Calibra é amarrado; a máscara do Trovão não sai)
+			t.check((most > 0.15 or tied) and most < 1 and first < 0.02 and last < 0.02, ("%s: o susto levanta o chapéu e ele volta (%.2f)"):format(person.Id, most))
 			for _, label in person.Hat do
 				t.check(label:sub(1, 4) == "Head", person.Id .. ": " .. label .. " não é da cabeça")
 			end

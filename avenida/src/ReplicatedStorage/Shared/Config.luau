@@ -929,7 +929,7 @@ Config.Escape = {
 }
 
 Config.GuardLook = {
-	Crafted = true, -- os bonecos feitos no Blender (Config.PoliceLook, StaffLook e EliteLook); false = o R15 do Roblox com uniforme
+	Crafted = true, -- os bonecos feitos no Blender (Config.PoliceLook, StaffLook, EliteLook e KeeperLook); false = o R15 do Roblox com uniforme
 	ModelWait = 20, -- (s) quanto esperar, no começo do servidor, por um modelo deles que tem ID e ainda não chegou
 	-- a prova deles (Shared/Crew): o primeiro que anda Go studs em pé (Up = quanto) resolve; se Fail deles querem andar por For s e não saem do lugar, este
 	-- servidor volta sozinho ao corpo de antes

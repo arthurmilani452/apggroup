@@ -40,7 +40,7 @@ return function(t)
 			return { Id = id, Kind = "Novato", Scale = { 1, 1 }, Wink = { "HeadPisca" }, Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Scream = "HeadBoca", Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.2 }, Wear = {} }
 		end
 		local config: any = setmetatable({ PoliceLook = { People = { person("Um") } }, StaffLook = { People = { person("Dois") } }, -- (o de chapéu)
-			 EliteLook = { People = {} } }, { __index = Config })
+			 EliteLook = { People = {} }, KeeperLook = { People = {} } }, { __index = Config })
 		w.person = config.PoliceLook.People[1]
 		config.StaffLook.People[1].Hat = { "HeadGorro" }
 		config.EliteLook.People[1] = person("Tres") -- (o que dorme em pé)
@@ -90,7 +90,7 @@ return function(t)
 			folder.Name, folder.ChildAdded, folder.Parent = name, signal(), w.space
 		end
 		local made: { [string]: any } = {
-			Config = config, BodyClips = mine, PoliceClips = crew("Pol"), StaffClips = crew("Seg"), EliteClips = crew("Eli"),
+			Config = config, BodyClips = mine, PoliceClips = crew("Pol"), StaffClips = crew("Seg"), EliteClips = crew("Eli"), KeeperClips = crew("Cas"),
 			FX = { Sound = function(name) table.insert(w.sounds, name) end },
 			Pedestrians = {
 				Face = function(model, on) table.insert(w.faces, { model = model, on = on }) end,

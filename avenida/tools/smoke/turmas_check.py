@@ -30,7 +30,7 @@ import police_check  # noqa: E402
 import screens_check  # noqa: E402
 
 WANTED = ("Analytics", "Economy", "Carry", "ShopStock", "Loot", "Shops", "ShopDoors", "Combat", "Guards", "Chase", "Police")
-CREWS = ("Policiais.py", "SegurancasLoja.py", "SegurancasElite.py")
+CREWS = ("Policiais.py", "SegurancasLoja.py", "SegurancasElite.py", "SegurancasCasa.py")
 MODELS = os.path.join(game_check.AVENIDA, "art", "blender", "out", "models.json")
 CLIENT_FAKES = ("Critters", "HomeInside", "HomeScene", "ZoneLight")
 SCREEN = ("PanelKit", "Skin", "Cutscenes", "GuardLife", "StaffDoor", "PoliceFX", "WeaponFX")

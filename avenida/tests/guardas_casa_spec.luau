@@ -98,9 +98,9 @@ return function(t)
 				script = { Parent = { CraftedBody = "CraftedBody" } },
 				require = function(name)
 					if name == "CraftedBody" then
-						return {} -- (os da casa não têm ficha no Shared/Crew: nunca é chamado)
+						return {} -- (aqui é o corpo de reserva: o feito no Blender, da ficha KeeperLook, é do bonecos_spec)
 					end
-					return if name == "Config" then Config elseif name == "Strings" then Strings elseif name == "Crew" then t.require("ReplicatedStorage/Shared/Crew") else error("require " .. tostring(name))
+					return if name == "Config" then setmetatable({ KeeperLook = false } :: any, { __index = Config }) elseif name == "Strings" then Strings elseif name == "Crew" then t.require("ReplicatedStorage/Shared/Crew") else error("require " .. tostring(name))
 				end,
 				Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Color3 = Color3, Enum = Enum, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2,
 				task = { spawn = function(f)

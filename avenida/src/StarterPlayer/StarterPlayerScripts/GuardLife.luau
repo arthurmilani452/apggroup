@@ -8,7 +8,7 @@
 	  • Arrive, Leave  o reforço: sai de dentro da porta dos fundos, e entra nela de volta (Leave = quantos studs faltam até sumir lá dentro). O lugar dele, no
 	                   servidor, é em frente à porta: quem anda esse pedaço é só o desenho
 	  • o que o jogo pede pelo nome de todo mundo (o soco, o bote, o tombo na banana, o pânico) sai do jeito dele, pelo BodyAnim.Swap, e a arma com o som dela
-	Os clipes são dos módulos da turma (PoliceClips, StaffClips, EliteClips) e as contas de cada um são feitas aos poucos, depois que o jogo entrou.
+	Os clipes são dos módulos da turma (PoliceClips, StaffClips, EliteClips, KeeperClips) e as contas de cada um são feitas aos poucos, depois que o jogo entrou.
 	  • GuardLife.Start()   liga      • GuardLife.Step(dt)   um quadro      • GuardLife.Lives   quem está vivo: { [Model] = ... } (as conferências leem)
 	  • GuardLife.Idle(model) -> (é um destes?, em que segundo da mania está)       GuardLife.Act(model, clipe) -> a função que dá o corpo dele num segundo do clipe
 ]]
@@ -32,6 +32,7 @@ local CLIPS: { [string]: any } = {
 	PoliceLook = require(Shared:WaitForChild("PoliceClips")),
 	StaffLook = require(Shared:WaitForChild("StaffClips")),
 	EliteLook = require(Shared:WaitForChild("EliteClips")),
+	KeeperLook = require(Shared:WaitForChild("KeeperClips")),
 }
 
 local GuardLife = {}
