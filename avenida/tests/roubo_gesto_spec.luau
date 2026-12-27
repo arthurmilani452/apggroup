@@ -36,7 +36,8 @@ return function(t)
 	-------------------------------------------------------------------
 	-- LUGARES[arquivo] = { segura = { [o que está escrito no HoldDuration] = quantas vezes }, botões = { [ActionKey] = lugar, ou o motivo de não ter gesto } }
 	-- lugar = { segundos, tamanho da peça do botão, onde ela fica (a pessoa está do lado do +Z, no chão), solto (mora num Attachment)?, coisa = { tamanho, onde } se a coisa não é a
-	-- peça do botão, toca = false (e por que) se não há em que encostar }
+	-- peça do botão, toca = false (e por que) se não há em que encostar, sempre = true se ele fica mesmo com o gesto de sempre (Mexe) }
+	-- chega = o arquivo é de outra frente do mesmo pacote: só conta quando ele estiver aqui
 	local TAP = "é de apertar: estoura na hora"
 	local LUGARES: { [string]: any } = {
 		["src/ServerScriptService/Game/Shops.luau"] = { segura = { ["shop.Hold"] = 1 }, botoes = { PROMPT_ROB = { 3, v(4, 3, 2), c(0, 1.5, -1) } } },
@@ -60,6 +61,10 @@ return function(t)
 		["src/ServerScriptService/Game/Natal.luau"] = { segura = { ["C.Hold"] = 1 }, botoes = { NATAL_PROMPT = { Config.Natal.Hold, Vector3.one, c(0, 3, -0.5), solto = true } } },
 		["src/ServerScriptService/Game/PlazaMonth.luau"] = { segura = { ["C.Hold"] = 1 }, botoes = { PLAZA_PROMPT = { Config.PlazaMonth.Hold, Vector3.one, c(0, 1.6, -0.5), solto = true } } },
 		["src/ServerScriptService/Game/DailyCode.luau"] = { segura = { ["C.Hold"] = 1 }, botoes = { PROMPT_CODE = { Config.DailyCode.Hold, Vector3.one, c(0, 3.4, -0.5), solto = true } } },
+		["src/ServerScriptService/Game/Tap.luau"] = { chega = true, segura = { hold = 1 }, botoes = { -- o gato na máquina de dinheiro
+			PROMPT_TAP = { 2, Vector3.one, c(0, 3, -0.5), solto = true, sempre = true },
+			PROMPT_TAP_CUT = { 1, v(2.3, 2.4, 0.9), c(0, 4.4, -0.45), sempre = true },
+		} },
 		["builder/fruit_wheel.py"] = { segura = { ["0.35"] = 1 }, botoes = { PROMPT_WHEEL = { 0.35, Vector3.one, c(0, 2.5, -0.5), toca = false } } }, -- não há em que encostar: ele chama a cabine
 	}
 	local places: { [string]: any } = {}
@@ -121,6 +126,11 @@ return function(t)
 					end
 				end
 			end
+			if not next(keys) then -- (o texto vem numa lista: { "ActionKey", "ObjectKey" })
+				for key in string.gmatch(text, '{ "([A-Z][A-Z_]+)", "[A-Z][A-Z_]+" }') do
+					keys[key] = true
+				end
+			end
 			t.check(next(keys) ~= nil, name .. ": achei o texto do botão")
 			for key in keys do
 				if not string.find(key, "_NAME$") then
@@ -132,17 +142,17 @@ return function(t)
 			end
 		end
 	end
-	for name in LUGARES do
-		t.check(seen[name] == true, name .. ": não cria mais botão nenhum: tire da lista deste teste")
+	for name, file in LUGARES do
+		t.check(seen[name] == true or file.chega == true, name .. ": não cria mais botão nenhum: tire da lista deste teste")
 	end
 
 	-- e cada um tem o gesto DELE: o de sempre é só para o que ninguém previu
 	local count = 0
-	for key in places do
+	for key, place in places do
 		for _, rarity in if key == "PROMPT_GRAB" then { "Comum", "Raro", "Epico", "Lendario" } else { "" } do
 			local act = Gestures.For(key, rarity)
 			count += 1
-			t.check(act ~= Gestures.Acts.Mexe, ("%s %s: tem um gesto só dele"):format(key, rarity))
+			t.check((act == Gestures.Acts.Mexe) == (place.sempre == true), ("%s %s: tem um gesto só dele"):format(key, rarity))
 		end
 	end
 	t.check(count >= 14, "todos os lugares conferidos")
