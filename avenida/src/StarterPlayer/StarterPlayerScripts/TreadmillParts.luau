@@ -1,7 +1,7 @@
 --[[
 	TreadmillParts (ModuleScript em StarterPlayer > StarterPlayerScripts): monta as coisas dos mini-jogos da esteira. Os desenhos são do
 	Shared/TreadmillToys: o modelo do Blender, quando ele já chegou, ou as nossas peças. Quem usa: o TreadmillGames (o que vem pela lona e o placar), o
-	TreadmillStage (o cenário dos quatro jogos novos) e o TreadmillBoard (o quadro dos seis botões).
+	TreadmillStage (o cenário dos quatro jogos novos) e o TreadmillPicker (o quadro dos seis botões).
 	  Parts.Turn(rx, ry, rz) -> CFrame          o giro das nossas contas, em graus: Angles(0, ry, 0) * Angles(rx, 0, rz)
 	  Parts.FromRows(rows) -> Model             uma lista de peças do TreadmillToys, com o pivô na origem dela
 	  Parts.Make(thing) -> (Model, lift, scale) a coisa, com o pivô na origem do desenho, o quanto ela sobe e a escala que é o "1" dela

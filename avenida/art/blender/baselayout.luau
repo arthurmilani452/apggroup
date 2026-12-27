@@ -9,7 +9,8 @@
 	JSON: plot (width, depth), anchors (nome -> { x, y, z } no frame do terreno), look (Wall, Sink, FloorTop, GateWidth,
 	FenceHeight, Fence, Machine, FarmMachines, FarmSpacing, Treadmill, Colors, Lamp, WallModelAlpha), fences =
 	[{ level, blocks (Built.Fence), gate (Built.Gate e as filhas) }] no frame do terreno, machine/treadmill = { frame
-	(o ponto do frame no terreno), blocks } e treadmill.signPoint; trainingSign = o Config.FX.Treadmill.Sign. Cada peça: { name, class, shape, pos, rot (9, por linhas),
+	(o ponto do frame no terreno), blocks } e treadmill.signPoint; trainingSign = o Config.FX.Treadmill.Sign; gamesBoard = o quadro
+	dos jogos do lado da esteira (Shared/TreadmillMenu): W, H, Ears, Tilt e places, o de quem passa e o do dono em cada tela. Cada peça: { name, class, shape, pos, rot (9, por linhas),
 	size, color, material, alpha, solid, parent }. As cores saem sem a variação de brilho por peça (Jitter = 0).
 ]]
 
@@ -129,6 +130,17 @@ end
 local console = built:FindFirstChild("Treadmill"):FindFirstChild("Console")
 local point = treadFrame:ToObjectSpace(base:ToObjectSpace(console.CFrame * console:FindFirstChild("SignPoint").CFrame)).Position
 
+-- o quadro dos jogos: o lugar de quem passa e o do dono em cada tela deitada (com o celular em pé ele fica no de quem passa, ou por cima da lona)
+local Menu, M, S = load("TreadmillMenu"), Config.FX.TreadmillMenu, Config.UI.Scale
+local gamesBoard = { W = M.W, H = M.H, Ears = M.Ears, Tilt = M.Tilt, places = { stand = Menu.Stand() } }
+for _, size in { { 812, 375, true }, { 640, 360, true }, { 1024, 768, true }, { 1280, 720, false }, { 1920, 1080, false } } do
+	local w, h = size[1], size[2]
+	gamesBoard.places[`{w}x{h}`] = Menu.Beside({
+		W = w, H = h, Touch = size[3], Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = 58, Menu = 3, Small = 3,
+		Dock = Config.FX.Treadmill.Bar.H, DockW = Config.FX.Treadmill.Bar.W,
+	})
+end
+
 local out = {
 	plot = { width = Config.Map.PlotWidth, depth = Config.Map.PlotDepth },
 	anchors = anchors,
@@ -157,6 +169,7 @@ local out = {
 		signPoint = { round(point.X), round(point.Y), round(point.Z) },
 	},
 	trainingSign = Config.FX.Treadmill.Sign,
+	gamesBoard = gamesBoard,
 }
 built:Destroy()
 fs.writeFile(args[2], serde.encode("json", out))

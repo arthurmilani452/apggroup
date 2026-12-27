@@ -354,6 +354,14 @@ local MADE: { [string]: () -> { Piece } } = {
 	end,
 	JogoCofre = vault,
 	JogoPorta = door,
+	-- o raio do botão do LASER! no quadro dos jogos: dois braços e a dobra
+	JogoRaio = function()
+		local yellow = Config.FX.TreadmillMenu.Colors.Laser
+		return {
+			spun("Block", { 0.34, 0.86, 0.26 }, { -0.12, 0.3, 0, 0, 0, -28 }, yellow), spun("Block", { 0.74, 0.24, 0.26 }, { 0, 0, 0, 0, 0, -12 }, yellow),
+			spun("Block", { 0.34, 0.86, 0.26 }, { 0.12, -0.3, 0, 0, 0, -28 }, yellow),
+		}
+	end,
 	JogoFocinho = snout,
 	JogoTrava = function()
 		return { row("Cylinder", { 1.1, 0.62, 0.62 }, { 0, 0, 0.1, 90 }, STEEL), row("Ball", { 0.7, 0.5, 0.7 }, { 0, 0.5, 0.1 }, GOLD) }
