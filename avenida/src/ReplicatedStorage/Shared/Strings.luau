@@ -1117,6 +1117,13 @@ return {
 		REVENGE_SEAL = "DEVOLVIDO COM JUROS",
 		REVENGE_PAID = "VINGANÇA +${amount}",
 		REVENGE_NEW = "CARIMBO DE {stamp}!",
+		-- os vizinhos (Config.Neighbors): a placa do portão de quem está fora do jogo, por que não dá para invadir, e a linha do cartão de quem voltou
+		NEIGHBOR_PLATE = "CASA DE {name}",
+		NEIGHBOR_AWAY = "FORA DO JOGO",
+		NEIGHBOR_DONE = "Você já invadiu esta casa hoje. Amanhã tem mais!",
+		NEIGHBOR_LIMIT = "Chega de vizinho por hoje: a rua inteira está de olho em você!",
+		NEIGHBOR_BACK = "{name} invadiu a sua casa! Não levou nada seu, mas... vai deixar barato?",
+		NEIGHBOR_BACK_MORE = "{name} e mais {n} invadiram a sua casa! Não levaram nada seu, mas... vai deixar barato?",
 		-- a nota rápida (o cartãozinho de 5 estrelas, uma vez na vida)
 		RATE_ASK = "TÁ GOSTANDO?",
 		RATE_THANKS = "VALEU!",
@@ -2637,6 +2644,13 @@ return {
 		REVENGE_SEAL = "PAID BACK WITH INTEREST",
 		REVENGE_PAID = "REVENGE +${amount}",
 		REVENGE_NEW = "{stamp} STAMP!",
+		-- the neighbors (Config.Neighbors): the sign on the gate of whoever is offline, why they can't be raided, and the line on the welcome-back card
+		NEIGHBOR_PLATE = "{name}'S HOUSE",
+		NEIGHBOR_AWAY = "OFFLINE",
+		NEIGHBOR_DONE = "You already raided this house today. Come back tomorrow!",
+		NEIGHBOR_LIMIT = "No more neighbors today: the whole street is watching you!",
+		NEIGHBOR_BACK = "{name} raided your house! They took nothing of yours, but... will you let it slide?",
+		NEIGHBOR_BACK_MORE = "{name} and {n} more raided your house! They took nothing of yours, but... will you let it slide?",
 		-- a nota rápida (o cartãozinho de 5 estrelas, uma vez na vida)
 		RATE_ASK = "HAVING FUN?",
 		RATE_THANKS = "THANKS!",

@@ -107,6 +107,8 @@ local function defaultData()
 		Friends = { By = 0, Paid = false, Owe = false, Day = 0, N = 0, Total = 0 },
 		-- os gráficos leves (GfxRules): o aparelho que precisou, o degrau (0 = desligados à mão), em quantas visitas engasgou e se foi a pessoa que escolheu
 		Gfx = { Key = "", Level = 0, Times = 0, Hand = false },
+		-- os vizinhos (NeighborRules): as casas de quem está fora do jogo que ele já invadiu no dia Day (os ids)
+		Neighbors = { Day = 0, Done = {} },
 	}
 end
 

@@ -5982,6 +5982,33 @@ Config.Friends = {
 -- a telinha do convite: as quatro rodas (a pessoa e até três amigos), o papel com a regra, a linha do biscoito e o botão
 Config.UI.Friends = { W = 760, H = 574, Top = 16, Seat = 124, NameH = 26, TagW = 78, TagH = 34, PaperH = 70, Cookie = 64, ButtonW = 330, ButtonH = 72, Gap = 10 }
 
+-- >>> VIZINHOS (Shared/NeighborRules, Game/Neighbors e Game/NeighborStore): com pouca gente no servidor, algumas vagas da praça viram a casa de jogadores de
+-- verdade que estão fora do jogo, com o nome no portão. Dá para invadir e para se vingar. Quem está fora não perde nada: o dinheiro da invasão é do jogo.
+--   Store, Notes   os dois DataStores (o nome é para sempre): a ficha do que se vê da rua, guardada quando a pessoa sai; e o recado de quem invadiu
+--   Count          quantas casas com 1, 2, 3... pessoas no servidor; acabou a lista, nenhuma. Sempre sobra pelo menos um terreno livre
+--   Roles          quem aparece, na ordem: Aim = quanto a base dele passa (ou não) da sua, em pontos de Weight. Um degrau da máquina vale Weight.Farm
+Config.Neighbors = {
+	On = true,
+	Store = "Vizinhos_v1", Notes = "VizinhosRecados_v1",
+	Count = { 3, 3, 2, 2, 1 },
+	Roles = { { Id = "Melhor", Aim = 9 }, { Id = "Parecido", Aim = 0 }, { Id = "Fraco", Aim = -12 } } :: { { Id: string, Aim: number } },
+	Weight = { Farm = 10, House = 6, Fence = 4, Tier = 3, Dog = 2, Guard = 2 } :: { [string]: number },
+	Among = 4, -- sorteia um entre os tantos mais certos para a vaga: nem todo servidor tem os mesmos vizinhos
+	Keep = 30, Days = 21, -- cada nível de máquina guarda as últimas tantas casas, por tantos dias
+	Every = 600, -- (s) quem está jogando também é guardado de tanto em tanto, caso o servidor caia
+	Reads = 3, Cache = 300, -- leituras do DataStore por busca, e por quanto tempo (s) o que foi lido vale
+	Tick = 2, First = 1, Gap = 1.4, -- (s) o passo do servidor; a espera depois que alguém entra ou sai; e de uma casa à outra
+	Again = 45, -- (s) não achou vizinho: procura de novo
+	PerDay = 6, -- vizinhos por dia para cada pessoa, e cada um uma vez só
+	Swap = 300, -- (s) a casa que todo mundo daqui já invadiu hoje fica mais isto e troca de dono, com ninguém por perto
+	Near = 34, -- (studs) "por perto": da beira do terreno
+	Pile = 0.6, -- a pilha de dinheiro que se vê no cofre dele: esta parte do que caberia. É só enfeite: ninguém sabe (nem leva) o que ele tem
+	Recados = 5, -- quantos recados esperam por quem está fora
+	Event = "vizinho", -- Analytics: invadiu um vizinho (valor: quanto levou; campo: a zona que pagou)
+	EventRevenge = "vizinho_vinganca", -- Analytics: a vingança num vizinho pagou (valor: o extra)
+}
+-- <<< VIZINHOS
+
 -- Os seis seguranças das lojas ricas: o trio do fliperama (Eletrônicos) e o trio de mordomos (Joalheria). Os modelos são do art/blender/SegurancasElite.py e
 -- o jeito de cada um se mexer é do Shared/EliteClips. É uma ficha como a dos ladrões (Config.RivalLook), e mais:
 --   Kind    de que loja é (Config.Guards)

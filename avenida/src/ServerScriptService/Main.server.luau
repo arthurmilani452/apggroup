@@ -68,6 +68,7 @@ table.insert(SYSTEMS, "Gifts") -- os doze presentes por tempo de jogo de cada di
 table.insert(SYSTEMS, "Friends") -- o chamar amigo: quem é amigo de quem aqui (o Bonus pergunta a ele) e o prêmio do amigo novo
 table.insert(SYSTEMS, "RareArms") -- as armas raras: o Carry pergunta a ele a cada entrega, e o Combat, que cara tem cada arma
 table.insert(SYSTEMS, "Rivals") -- os ladrões rivais, com pouca gente no servidor: depois de todos com quem falam (as lojas, o malote, a invasão, os guardas da casa)
+table.insert(SYSTEMS, "Neighbors") -- os vizinhos: a casa de quem está fora do jogo nas vagas vazias. Depois de todos com quem fala (os terrenos, a invasão, a casa, a vingança)
 table.insert(SYSTEMS, "Gfx") -- a lembrança dos gráficos leves de cada aparelho (quem mede é a tela)
 table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
 table.insert(SYSTEMS, "Reset") -- resetar volta para casa: por último, porque desfaz o que os outros começaram (e o PlayerRemoving dele não solta nada)
@@ -203,6 +204,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if Registry.Gangs then
 		Registry.Gangs.OnLoaded(player) -- a ficha do bando vem em outra thread
+	end
+	if Registry.Neighbors then
+		Registry.Neighbors.OnLoaded(player) -- a casa dele, se estava aqui de vizinha, vai embora antes de ele ganhar o terreno
 	end
 	player:SetAttribute("Loaded", true)
 
