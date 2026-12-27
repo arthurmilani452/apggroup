@@ -917,4 +917,69 @@ return function(t)
 			t.check(low_ < 0.05 * fps * 90, `{kind} a {fps}: andando devagar, {low_} quadros sem pata no chão`)
 		end
 	end
+
+	-- a corrida da meia-volta: o dono vira para trás de repente e o bicho corre para o outro lado dele. Com os quadros tortos de uma tela de verdade, quem
+	-- olha não vê pata nenhuma encostar no chão e escorregar, nem no quadro em que ela chega, nem no em que ela sai: a pisada inteira conta (no cachorro, a
+	-- ponta do dedo; no gato, o meio da pata, que rola do calcanhar para o dedo)
+	for _, kind in { "Cachorro", "Gato" } do
+		local look = LOOK[kind]
+		local function stride(go: number): number
+			return if go > 1 then CM.Stride(kind, "Trot", go - 1) else CM.Stride(kind, "Walk")
+		end
+		local worst, count, ran, note = 0, 0, 0, ""
+		for start = 1, 24 do
+			local seed = start * 77
+			local function dice(a: number, b: number): number
+				seed = (seed * 9301 + 49297) % 233280
+				return a + (b - a) * seed / 233280
+			end
+			local lane = { A = { 0, 3, 0 }, B = { 60, 3, 0 }, Zone = 1, PetSide = 1 }
+			local w = { Lane = 1, T = 0.2, Dir = 1, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }
+			local tx, _, tz, yaw = CR.PetSpot(w, lane, PET)
+			local m = CR.Stroller(tx, tz, yaw)
+			local pose = fresh(kind)
+			local clock, dt = 0, 0
+			local feet: { [string]: any } = {}
+			while clock < 5.6 do
+				-- 60 quadros por segundo, tortos, e de vez em quando um mais longo; a tela só anda quando junta 1/30 s
+				local frame = if dice(0, 1) < 0.04 then dice(0.03, 0.05) else dice(0.012, 0.022)
+				clock += frame
+				dt += frame
+				w.Dir = if clock < 2.5 then 1 else -1
+				w.T += if clock < 5 then w.Dir * 5 * frame / 60 else 0
+				if dt >= 1 / 30 then
+					tx, _, tz, yaw = CR.PetSpot(w, lane, PET)
+					CR.PetStep(m, tx, tz, yaw, w.T * 60, 0, dt, dice, PET, look, stride)
+					CM.Stroll(kind, m, look.Rest.Habit, clock, dt, pose)
+					ran = math.max(ran, m.Go)
+					local at = frames(kind, pose)
+					local world = CFrame.new(m.X, 0, m.Z) * CFrame.Angles(0, m.Yaw, 0)
+					for label, sole in SOLES[kind] do
+						local low, middle = 9, Vector3.new(0, 0, 0)
+						local list = points(sole)
+						for _, p in list do
+							local spot = world * (at[label] * Vector3.new(p[1], p[2], p[3]))
+							low, middle = math.min(low, spot.Y), middle + spot / #list
+						end
+						local f = feet[label]
+						if low >= 0.004 then
+							feet[label] = nil
+						elseif not f then
+							feet[label] = { X = middle.X, Z = middle.Z, Slid = 0 }
+							count += 1
+						else
+							f.Slid += math.sqrt((middle.X - f.X) ^ 2 + (middle.Z - f.Z) ^ 2)
+							f.X, f.Z = middle.X, middle.Z
+							if f.Slid > worst then
+								worst, note = f.Slid, `{label} aos {clock} s, começo {start}, Go {m.Go}`
+							end
+						end
+					end
+					dt = 0
+				end
+			end
+		end
+		t.check(count > 1500 and ran > 2.2, `{kind}: {count} pisadas, o mais depressa foi {ran}`)
+		t.check(worst < 0.03, `{kind}: na meia-volta a pata encosta e escorrega {worst} ({note})`)
+	end
 end

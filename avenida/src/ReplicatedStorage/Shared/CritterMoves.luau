@@ -182,9 +182,15 @@ end
 -- HipX, HipY = o ombro da pata; ToeX = onde a ponta dela pega no chão; Swing = o quanto a ponta vai para cada lado; Hold = as garras de guarda, em graus
 -- Whirl = o quanto o corpo roda para cada lado da pata que está no chão, quando ele vira no lugar (radianos)
 local CRAB = { Duty = 0.58, Swing = 0.155, Lift = 0.17, HipX = 0.56, HipY = 0.42, ToeX = 1.12, Hold = 20, Eye = 0.07, Whirl = 0.2 }
--- a onda: cada pata sai um terço de passo depois da outra, e um lado fica no contratempo do outro. Hip e Toe = o ombro e a ponta dela, desenhados
+-- a onda: cada pata sai um terço de passo depois da outra, e um lado fica no contratempo do outro. Hip e Toe = o ombro e a ponta dela, desenhados; Rest =
+-- de um até a outra, Long = o tamanho disso, Rise e Back = o quanto ela já sobe e já está virada no desenho (uma vez só: não mudam)
 local function crabRow(label: string, side: number, phase: number, hipZ: number, toeZ: number): any
-	return { Label = label, Side = side, Phase = phase, Hip = Vector3.new(side * CRAB.HipX, CRAB.HipY, hipZ), Toe = Vector3.new(side * CRAB.ToeX, 0, toeZ) }
+	local hip, toe = Vector3.new(side * CRAB.HipX, CRAB.HipY, hipZ), Vector3.new(side * CRAB.ToeX, 0, toeZ)
+	local rest = toe - hip
+	return {
+		Label = label, Side = side, Phase = phase, Hip = hip, Toe = toe, Rest = rest, Long = rest.Magnitude,
+		Rise = math.atan2(rest.Y, math.sqrt(rest.X ^ 2 + rest.Z ^ 2)), Back = CFrame.Angles(0, -math.atan2(-rest.Z, rest.X), 0),
+	}
 end
 local LEGS = {
 	crabRow("Pata1D", 1, 0, -0.1, -0.23), crabRow("Pata2D", 1, 0.33, 0.12, 0.17), crabRow("Pata3D", 1, 0.67, 0.31, 0.55),
@@ -195,15 +201,15 @@ ACTS.Caranguejo = {}
 
 -- a pata é uma peça só: gira no ombro e desliza um pouco para dentro ou para fora do casco, para a ponta ficar certinha onde tem de estar (x, y, z)
 local function crabLeg(leg_: any, x: number, y: number, z: number): CFrame
-	local rest, want = leg_.Toe - leg_.Hip, Vector3.new(x, y, z) - leg_.Hip
-	local rise = math.atan2(want.Y, math.sqrt(want.X ^ 2 + want.Z ^ 2)) - math.atan2(rest.Y, math.sqrt(rest.X ^ 2 + rest.Z ^ 2))
-	local turn = CFrame.Angles(0, math.atan2(-want.Z, want.X), 0) * CFrame.Angles(0, 0, rise) * CFrame.Angles(0, -math.atan2(-rest.Z, rest.X), 0)
-	return CFrame.new(want - turn * rest) * turn
+	local want = Vector3.new(x, y, z) - leg_.Hip
+	local rise = math.atan2(want.Y, math.sqrt(want.X ^ 2 + want.Z ^ 2)) - leg_.Rise
+	local turn = CFrame.Angles(0, math.atan2(-want.Z, want.X), 0) * CFrame.Angles(0, 0, rise) * leg_.Back
+	return CFrame.new(want - turn * leg_.Rest) * turn
 end
 
 -- onde a ponta dela está agora
 local function crabToe(leg_: any, out: { [string]: CFrame }): Vector3
-	return leg_.Hip + out[leg_.Label] * (leg_.Toe - leg_.Hip)
+	return leg_.Hip + out[leg_.Label] * leg_.Rest
 end
 
 function ACTS.Caranguejo.Walk(t, speed, out)
@@ -252,7 +258,7 @@ function CritterMoves.Tread(c: any, x: number, z: number, yaw: number, dt: numbe
 		if f.Down then
 			local wx, wz = f.X - x, f.Z - z
 			f.DX, f.DZ = wx * cos - wz * sin - toe.X, wx * sin + wz * cos - toe.Z
-			local long = (Vector3.new(toe.X + f.DX, 0, toe.Z + f.DZ) - leg_.Hip).Magnitude - (leg_.Toe - leg_.Hip).Magnitude
+			local long = (Vector3.new(toe.X + f.DX, 0, toe.Z + f.DZ) - leg_.Hip).Magnitude - leg_.Long
 			local late = long > TREAD.Out or f.DX ^ 2 + f.DZ ^ 2 > TREAD.Far ^ 2
 			if late or up > TREAD.Low then
 				f.Down, f.Hop = false, if late then 0 else nil
@@ -727,8 +733,8 @@ end
 ---------------------------------------------------------------------
 
 -- o passinho de acerto: quanto dura (s) e sobe; Far e Side = o quanto a pata pode ficar para trás (partes do Reach) e para o lado (studs) do lugar dela
--- andando, e Near = parado
-local FIX = { Time = 0.12, Up = 0.07, Far = 0.6, Side = 0.14, Near = 0.03, Late = 0.3 } -- Late: já passou dessa parte do ar? então é um passinho
+-- andando, e Near = parado; Low = mais baixo que isto ela já encosta no chão para quem olha, e então já pisou (ou ainda não saiu)
+local FIX = { Time = 0.12, Up = 0.07, Far = 0.6, Side = 0.14, Near = 0.03, Late = 0.3, Low = 0.005 } -- Late: já passou dessa parte do ar? então é um passinho
 
 local function plant(kind: string, m: any, dt: number): Feet
 	local cat = kind == "Gato"
@@ -739,6 +745,8 @@ local function plant(kind: string, m: any, dt: number): Feet
 	local lastRun, lastAmp = m.LastRun or run, m.LastAmp or amp
 	m.LastRun, m.LastAmp = run, amp
 	local far = FIX.Far * mix(list[1].Reach, list[3].Reach, run / 2)
+	local slow, fast, share = between(list, run)
+	local lift = mix(slow.Lift, fast.Lift, share) * amp
 	local c, s = math.cos(m.Yaw), math.sin(m.Yaw)
 	local busy = 0 -- parando, um par acerta as patas e depois o outro
 	for _, paw in paws do
@@ -753,7 +761,7 @@ local function plant(kind: string, m: any, dt: number): Feet
 		end
 		local gx, gz, ground, air = stepOf(list, paw, m.Step, run, amp)
 		local px, pz = paw.X + gx, paw.Z + gz
-		local lands = ground >= 0 or amp <= 0 -- nesta hora, o lugar dela é o chão
+		local lands = ground >= 0 or lift * math.sin(math.pi * air) <= FIX.Low -- nesta hora, o lugar dela é o chão (parado, sempre)
 		local fix = f.Fix
 		local held = f.Down
 		if held then
@@ -780,12 +788,15 @@ local function plant(kind: string, m: any, dt: number): Feet
 			if fix or (m.Halt and amp > 0) then
 				-- (parou com ela no ar: ela desce no lugar dela)
 				local from = fix or 0
-				local now = math.min(1, from + dt / FIX.Time)
+				local now = from + dt / FIX.Time
+				now = if now > 0.5 and FIX.Up * math.sin(math.pi * math.min(now, 1)) <= FIX.Low then 1 else now
 				local left = (1 - now) / (1 - from)
 				f.DX, f.DZ, f.Up = f.DX * left, f.DZ * left, FIX.Up * math.sin(math.pi * now)
 				f.Fix, f.Air = if now < 1 then now else nil, math.max(air, 0)
 				lands = lands and now >= 1
-			elseif not lands then
+			elseif lands then
+				f.DX, f.DZ = 0, 0 -- pisou: chegou no lugar dela
+			else
 				local left = (1 - air) / (1 - if air < f.Air then 0 else f.Air)
 				f.DX, f.DZ, f.Air = f.DX * left, f.DZ * left, air
 			end
