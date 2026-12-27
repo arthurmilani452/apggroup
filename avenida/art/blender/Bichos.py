@@ -297,8 +297,8 @@ def caranguejo():
             label = f"Pata{i + 1}{lado}"
             m.junta(label, (s * 0.56, 0.42, z), None, (0, 0, 1))
             dentro = [(s * x, y, z - (1 - x / 0.56) * dz) for x, y in (raiz, ombro)]
-            membro(q, label, dentro + [(s * 0.91, 0.6, z + 0.52 * dz), (s * 1.02, 0.49, z + 0.7 * dz), (s * 1.095, 0.22, z + 0.91 * dz), (s * 1.118, 0.05, z + 0.99 * dz)],
-                   [0.05, 0.062, 0.112, 0.1, 0.074, 0.046], PATA, n=5, bico=(s * 1.12, 0, z + dz))  # (a ponta é redonda: afina, mas não espeta)
+            membro(q, label, dentro + [(s * 0.91, 0.6, z + 0.52 * dz), (s * 1.02, 0.49, z + 0.7 * dz), (s * 1.107, 0.1, z + 0.96 * dz), (s * 1.118, 0.026, z + 0.99 * dz)],
+                   [0.05, 0.062, 0.112, 0.1, 0.072, 0.047], PATA, n=5, bico=(s * 1.12, 0, z + dz))  # (as duas últimas voltas são a ponta redonda: afina, mas não espeta)
 
     # as garras: o braço, a palma gorda com o dedo de baixo, e o dedo de cima, que abre
     for s, lado, g in ((-1, "E", 0.92), (1, "D", 1.3)):
@@ -307,7 +307,7 @@ def caranguejo():
         def p(x, y, z):
             return tuple(ombro + Vector((s * x, y, z)) * g)
         m.junta("Garra" + lado, tuple(ombro), "Corpo")
-        membro(q, "Garra" + lado, [p(-0.24, 0.1, 0.13), p(0.09, 0.015, -0.03), p(0.22, 0.045, -0.125), p(0.275, 0.13, -0.27)], [0.06 * g, 0.095 * g, 0.1 * g, 0.085 * g], GARRA, n=7)
+        membro(q, "Garra" + lado, [p(-0.24, 0.1, 0.13), p(0.09, 0.015, -0.03), p(0.22, 0.045, -0.125), p(0.275, 0.13, -0.27)], [0.045 * g, 0.074 * g, 0.102 * g, 0.088 * g], GARRA, n=7)
         # (a palma é quase uma bola, e a volta em que ela começa fica dentro do punho)
         palma = ((0.275, 0.13, -0.235, 0.075, 0.08), (0.28, 0.145, -0.285, 0.15, 0.165), (0.275, 0.165, -0.37, 0.2, 0.225), (0.26, 0.17, -0.475, 0.21, 0.24), (0.225, 0.145, -0.6, 0.175, 0.195),
                  (0.165, 0.115, -0.74, 0.125, 0.135), (0.09, 0.135, -0.865, 0.078, 0.08))
@@ -397,14 +397,14 @@ def cao():
     for s, lado in ((-1, "E"), (1, "D")):
         x = s * 0.2
         m.junta("CoxaF" + lado, (x, 0.95, -0.36))
-        # (o ombro sai redondo do corpo e fecha lá dentro: rente à pele, o contorno da mancha ficava picotado)
-        membro(q, "CoxaF" + lado, [(x * 1.17, 1.08, -0.36), (x * 1.22, 0.98, -0.36), (x * 1.12, 0.80, -0.37), (x, 0.505, -0.40), (x, 0.437, -0.40)], [(0.105, 0.125), (0.14, 0.157), (0.12, 0.14), (0.092, 0.098), (0.069, 0.073)],
-               CHOCOLATE if s > 0 else PELO, n=8, raiz=(x * 0.4, 1.12, -0.36), cima=(0, 0, 1), bico=(x, 0.405, -0.40))  # (o joelho é uma bola em volta da junta: dobrado, continua redondo)
+        # (o ombro é uma bola em volta da junta: a perna vai e vem, e o contorno da mancha no corpo continua o mesmo arco)
+        membro(q, "CoxaF" + lado, [(x * 1.15, 1.09, -0.36), (x * 1.15, 1.012, -0.36), (x * 1.13, 0.916, -0.36), (x, 0.505, -0.40), (x, 0.437, -0.40)], [(0.095, 0.098), (0.153, 0.155), (0.157, 0.161), (0.092, 0.098), (0.069, 0.073)],
+               CHOCOLATE if s > 0 else PELO, n=8, raiz=(x * 1.15, 1.115, -0.36), cima=(0, 0, 1), bico=(x, 0.405, -0.40))  # (o joelho é uma bola em volta da junta: dobrado, continua redondo)
         m.junta("CanelaF" + lado, (x, 0.50, -0.40), "CoxaF" + lado)
         patinha(q, "CanelaF" + lado, x, -0.375, [(0.30, 0.068, -0.385), (0.50, 0.06, -0.40)], PELO, n=7, topo=False)
         m.junta("CoxaT" + lado, (x, 0.93, 0.36))
-        membro(q, "CoxaT" + lado, [(x, 1.135, 0.405), (x * 1.06, 1.06, 0.395), (x * 1.1, 0.84, 0.36), (x * 1.05, 0.545, 0.255), (x * 1.05, 0.475, 0.24)], [(0.07, 0.1), (0.12, 0.17), (0.14, 0.2), (0.092, 0.103), (0.069, 0.075)],
-               CHOCOLATE if s < 0 else PELO, n=8, raiz=(x * 0.85, 1.16, 0.41), cima=(0, 0, 1), bico=(x * 1.05, 0.442, 0.232))
+        membro(q, "CoxaT" + lado, [(x * 1.08, 1.094, 0.36), (x * 1.1, 0.982, 0.36), (x * 1.1, 0.862, 0.355), (x * 1.05, 0.545, 0.255), (x * 1.05, 0.475, 0.24)], [(0.095, 0.133), (0.138, 0.196), (0.142, 0.192), (0.092, 0.103), (0.069, 0.075)],
+               CHOCOLATE if s < 0 else PELO, n=8, raiz=(x * 1.06, 1.13, 0.36), cima=(0, 0, 1), bico=(x * 1.05, 0.442, 0.232))
         m.junta("CanelaT" + lado, (x * 1.05, 0.54, 0.255), "CoxaT" + lado)
         patinha(q, "CanelaT" + lado, x * 1.05, 0.425, [(0.33, 0.062, 0.42), (0.53, 0.062, 0.26)], PELO, n=7, topo=False)
     return m
@@ -558,7 +558,7 @@ def gaivota():
         def asa(x, y, z, w, t):
             return ((s * x, y, z), (0, 0, 1), (0, 1, 0), w, t)
         m.junta("Asa" + lado, (s * 0.3, 0.14, -0.1), "Corpo")
-        lamina(q, "Asa" + lado, [asa(0.24, 0.13, 0.05, 0.50, 0.09), asa(0.7, 0.148, -0.075, 0.48, 0.075), asa(1.15, 0.15, -0.165, 0.435, 0.066), asa(1.45, 0.14, -0.215, 0.385, 0.06), asa(1.565, 0.14, -0.225, 0.3, 0.05)], PRATA, n=4,
+        lamina(q, "Asa" + lado, [asa(0.2, 0.13, 0.14, 0.34, 0.1), asa(0.66, 0.148, -0.06, 0.475, 0.077), asa(1.15, 0.15, -0.165, 0.435, 0.066), asa(1.45, 0.14, -0.215, 0.385, 0.06), asa(1.565, 0.14, -0.225, 0.3, 0.05)], PRATA, n=4,
                raiz=(s * 0.1, 0.12, 0.05), bico=(s * 1.62, 0.14, -0.22))
         # o pulso fica na beirada da frente: a mão dobra para trás sem abrir a asa ali. Ela nasce estreita, dentro da ponta do braço
         m.junta("Ponta" + lado, (s * 1.5, 0.14, -0.5), "Asa" + lado)
