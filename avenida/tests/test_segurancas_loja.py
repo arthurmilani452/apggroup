@@ -129,6 +129,46 @@ def test_script_builds_what_models_json_says():
     check_script("SegurancasLoja", MODELS)
 
 
+@pytest.mark.parametrize("name", sorted(MODELS))
+def test_the_file_is_what_the_script_draws(name):
+    """O FBX que vai para o Roblox tem os triângulos do desenho, no mesmo lugar e virados para o mesmo lado (o Roblox não desenha o avesso)."""
+    script()
+    import bpy
+    import lowpoly as lp
+    from mathutils import Matrix, Vector
+    from mathutils.kdtree import KDTree
+
+    drawn = []
+    for g in build(name, MODELS).groups.values():
+        bm = g["bm"].copy()
+        lp.bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        bm.normal_update()
+        drawn += [(f.calc_center_median(), f.normal.copy(), g["label"]) for f in bm.faces if f.calc_area() > 1e-6]
+        bm.free()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(HERE, "..", "art", "blender", "out", name + ".fbx"))
+    back = lp.ROBLOX_TO_BLENDER.inverted() @ lp.ROBLOX_IMPORT_TURN @ Matrix.Scale(100, 4)  # (o arquivo sai 100 vezes menor e de costas, para o importador)
+    filed = []
+    for o in bpy.context.scene.objects:
+        for p in o.data.polygons if o.type == "MESH" else []:
+            pts = [back @ (o.matrix_world @ o.data.vertices[i].co) for i in p.vertices]
+            assert len(pts) == 3, "o arquivo vai em triângulos"
+            filed.append((sum(pts, Vector()) / 3, (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalized()))
+    assert len(filed) == rows()[name]["triangles"]
+    tree = KDTree(len(filed))
+    for i, (c, _) in enumerate(filed):
+        tree.insert(c, i)
+    tree.balance()
+    lost, flipped = [], []
+    for c, n, label in drawn:
+        near = [filed[i][1] for _, i, d in tree.find_n(c, 8) if d < 0.03]
+        if not near:
+            lost.append(label)
+        elif max(n.dot(other) for other in near) < 0.5:
+            flipped.append(label)
+    assert not lost and not flipped, (lost[:8], flipped[:8])
+
+
 def test_who_is_who():
     """A ordem e o tipo de cada uma (o do Config.Guards) são contrato com o servidor."""
     assert {who: re.search(r'\bKind = "(\w+)"', sheet).group(1) for who, sheet in SHEETS.items()} == KINDS
