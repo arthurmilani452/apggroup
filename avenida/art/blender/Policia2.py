@@ -159,7 +159,7 @@ def bigode():
     crest = [skull(0, down, 0.16) if down >= 0 else skull(180, -down, 0.16) for down in (38, 12, -20, -54, -88)]
     for x in (-0.09, 0.09):
         sweep_brush(m, "HeadEscovaoTropa", fire, crest, x)
-    vest(m, chest, 2.8 * t, 0.78, 0.44 * t, straps=3.36 * t)
+    vest(m, chest, 2.82 * t, 0.8, 0.52 * t, straps=3.4 * t, lift=0.22)
     for s in (-1, 1):
         pauldron(m, (s * 1.12, 3.42 * t, -0.04), s, 0.62)
     robe(m, (3.38 * t, 0.98, 0.68, -0.02), (0.5 * t, 1.66, 1.3, 0.16), rows=4, cols=8)
@@ -197,7 +197,7 @@ def bigode():
 # Dona Lurdinha
 # ---------------------------------------------------------------------------
 
-def sandal(m, label, strap, color, tint, where, k=1.0, up=1, n=5):
+def sandal(m, label, strap, color, tint, where, k=1.0, up=1, n=5, sides=4):
     """O chinelo de dedo, gordo e deitado, com a ponta para -Z. up = o lado da tira (-1 = embaixo, que é a frente quando ela o ergue)."""
     side = [(0.2, 0.62), (0.255, 0.4), (0.215, 0.0), (0.29, -0.42), (0.23, -0.68), (0.0, -0.8)][:n + 1]
     shape = side + [(-x, z) for x, z in side[-2::-1]]
@@ -207,7 +207,7 @@ def sandal(m, label, strap, color, tint, where, k=1.0, up=1, n=5):
         bm.faces.new(made[0])
         bm.faces.new(made[-1])
     m.add(label, color, sole)
-    m.tube(strap, tint, [where @ (Vector((x, y * up, z)) * k) for x, y, z in ((0.23, 0.04, 0.0), (0.14, 0.21, -0.2), (0.0, 0.13, -0.5), (-0.14, 0.21, -0.2), (-0.23, 0.04, 0.0))], [0.07 * k, 0.085 * k, 0.06 * k, 0.085 * k, 0.07 * k], segments=4, cap_rings=1)
+    m.tube(strap, tint, [where @ (Vector((x, y * up, z)) * k) for x, y, z in ((0.23, 0.04, 0.0), (0.14, 0.21, -0.2), (0.0, 0.13, -0.5), (-0.14, 0.21, -0.2), (-0.23, 0.04, 0.0))], [0.07 * k, 0.085 * k, 0.06 * k, 0.085 * k, 0.07 * k], segments=sides, cap_rings=1)
 
 
 def lurdinha():
@@ -217,22 +217,22 @@ def lurdinha():
     red, cream, plum = lp.rgb(255, 66, 84), lp.rgb(255, 246, 230), lp.rgb(170, 38, 96)
     # o coque-farol: dois andares de cabelo que furaram o quepe, a caneta de ouro espetada e o giroflex em cima
     shell(m, "HeadCabelo", lp.rgb(*silver), (32, 50, 84, 112, 120), 0.13, segments=12, rows=2, tuck=-0.03)
-    Quepe((0, 0.52, 0.02), (0.78, 0.74), (0.92, 0.88), 0.21, 0.24, 0.02, (6, 0)).draw(m, labels=("HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala"), segments=16, visor=(0.32, 60, 0.05), badge=0.25, low=0.12)
+    Quepe((0, 0.52, 0.02), (0.78, 0.74), (0.92, 0.88), 0.21, 0.24, 0.02, (6, 0)).draw(m, labels=("HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala"), segments=14, visor=(0.32, 60, 0.05), badge=0.25, low=0.12)
     foot = HEAD_Y + 0.9
-    m.lathe("HeadCoque", near(silver, 5), [(0.42, 0.0), (0.78, 0.1), (0.86, 0.34), (0.7, 0.6), (0.52, 0.66), (0.6, 0.84), (0.52, 1.06), (0.0, 1.2)], (0, foot, 0.1), (-4, 0, 0), segments=11)
+    m.lathe("HeadCoque", near(silver, 5), [(0.42, 0.0), (0.78, 0.1), (0.86, 0.34), (0.7, 0.6), (0.52, 0.66), (0.6, 0.84), (0.52, 1.06), (0.0, 1.2)], (0, foot, 0.1), (-4, 0, 0), segments=10)
     a, b = Vector((1.14, foot + 0.86, -0.2)), Vector((-1.08, foot + 0.16, 0.0))
-    m.tube("HeadBrasao", GOLD, [a, a.lerp(b, 0.14), a.lerp(b, 0.15), a.lerp(b, 0.92), b], [0.14, 0.14, 0.075, 0.075, 0.012], segments=5, cap_rings=1)
+    m.tube("HeadBrasao", GOLD, [a, a.lerp(b, 0.14), a.lerp(b, 0.15), a.lerp(b, 0.92), b], [0.14, 0.14, 0.075, 0.075, 0.012], segments=4, cap_rings=1)
     beacon(m, "Head", (0, foot + 1.12, 0.02), 0.27, 0.42, (-4, 0, 0), foot=("HeadBrasao", GOLD))
     # os óculos fundo de garrafa: o olho do tamanho do vidro e o aro gordo de ouro
     ex, ey, er = 0.335, 0.03, 0.29
     eyes(m, skin, ex, ey, er, er, 0.17, (0.045, 0.0, 0.165, 0.18))
     for s in (-1, 1):
-        rim = [face(s * ex, ey, 0.07) + Vector((er * 1.08 * math.cos(q), er * 1.08 * math.sin(q), 0.1 * (s * math.cos(q)) ** 2 if s * math.cos(q) > 0 else 0.0)) for q in (2 * math.pi * k / 14 for k in range(14))]
+        rim = [face(s * ex, ey, 0.07) + Vector((er * 1.08 * math.cos(q), er * 1.08 * math.sin(q), 0.1 * (s * math.cos(q)) ** 2 if s * math.cos(q) > 0 else 0.0)) for q in (2 * math.pi * k / 12 for k in range(12))]
         path = [(p, (p - Vector((s * ex, HEAD_Y + ey, p.z))).normalized(), Vector((0, 0, -1))) for p in rim]
-        hem(m, "HeadAro", GOLD, path, [(-0.05, 0.02), (0.03, 0.12), (0.09, -0.1)], middle=tuple(face(s * ex, ey, -0.2)))
+        hem(m, "HeadBrasao", GOLD, path, [(-0.05, 0.02), (0.03, 0.12), (0.09, -0.1)], middle=tuple(face(s * ex, ey, -0.2)))
     brows(m, (150, 128, 190), 0.34, 0.41, 0.2, 0.085, (-0.05, 0.03, 0.05), (-0.17, 0.12, 0.0), 0.2)
     nose = face(0, -0.16)
-    m.sphere("HeadNariz", lp.rgb(250, 160, 140), 0.13, (0, nose.y, nose.z - 0.08), segments=7, rings=4)
+    m.sphere("HeadNariz", lp.rgb(250, 160, 140), 0.14, (0, nose.y, nose.z - 0.08), segments=6, rings=4)
     frown = [(-0.22, -0.6), (-0.13, -0.47), (0.0, -0.42), (0.13, -0.47), (0.22, -0.6), (0.1, -0.54), (0.0, -0.52), (-0.1, -0.54)]
     patch(m, "HeadBoca", MOUTH, frown, 0.04, rings=1, edge=-0.01)
     # o xale azul-noite com a franja de ouro e a estrela; a saia de sino, com a barra
@@ -248,17 +248,18 @@ def lurdinha():
         turn = open_to(levels[0]) + (360 - 2 * open_to(levels[0])) * k / 24
         trim.append((shawl.point(turn, levels[0], -0.22), shawl.point(turn, levels[0], 0.04) - UP * (0.22 if k % 2 else 0.05), shawl.point(turn, levels[0] + 0.07, 0.03)))
     add_open(m, "TorsoFranjaRua", GOLD, lambda bm: sheet(bm, [[p[j] for p in trim] for j in range(3)]) and None, middle=(0, 2.6 * t, 0))
-    for s in (-1, 1):
-        piping(m, "TorsoFranjaGala", GOLD, [shawl.point(s * open_to(y), y, 0.0) for y in levels[:4]], (0, 2.7 * t, 0), 0.05, 0.06)
-    gem(m, "TorsoFranjaGala", GOLD, plate(shawl, 0, 3.0 * t), star(0, 0, 0.27), (0, 0), 0.2, low=0.08, deep=-0.1)
+    for label in ("TorsoFranjaRua", "TorsoOmbreiraElite"):
+        for s in (-1, 1):
+            piping(m, label, GOLD, [shawl.point(s * open_to(y), y, 0.0) for y in levels[:4]], (0, 2.7 * t, 0), 0.05, 0.06)
+        gem(m, label, GOLD, plate(shawl, 0, 3.0 * t), star(0, 0, 0.27), (0, 0), 0.2, low=0.08, deep=-0.1)
     # a tropa: o capacete que o coque furou e o colete; a elite: as ombreiras de lâmina e a capa
     helmet(m, line=(43, 54, 100, 114, 118), grow=0.2)
-    vest(m, shawl, 2.72 * t, 0.86, 0.46 * t, straps=3.3 * t)
+    vest(m, shawl, 2.72 * t, 0.86, 0.46 * t, straps=3.3 * t, light=False)
     for s in (-1, 1):
         pauldron(m, (s * 0.98, 3.24 * t, -0.02), s, 0.5, tall=0.92, lower=False, second=0, segments=9)
     robe(m, (3.36 * t, 0.96, 0.7, 0.0), (0.5, 1.4, 1.36, 0.1), size=0.5)
     skirt = Loft([(0.56, 1.14, 1.16), (0.78, 1.12, 1.15), (1.1, 1.06, 1.1), (1.46, 0.92, 0.94), (1.8, 0.62, 0.54)], 2.1)  # o joelho cabe embaixo dela na corrida
-    n = 16
+    n = 14
 
     def ripple(i, y):
         return 0.07 * math.cos(math.pi * i) * max(0.0, 1.2 - y)
@@ -271,9 +272,9 @@ def lurdinha():
     m.sweep("ForeLBolsa", plum, [(x, y + 0.26, 0.5), (x, y + 0.22, 0.1), (x, y + 0.08, -0.26), (x, y - 0.12, -0.26), (x, y - 0.26, 0.1), (x, y - 0.3, 0.5)], 0.065, segments=3)
     m.box("ForeLAlgema", GOLD, (0.4, 0.86, 0.1), (x, y - 0.04, 0.56), (4, 0, 0), bevel=0.03)
     for z, tilt in ((1.08, 20), (1.38, -30)):
-        m.torus("ForeLAlgema", GOLD, 0.18, 0.055, (x - 0.24, y + 0.06 * (1 if tilt > 0 else -1), z), (tilt, 0, 90), segments=8, tube_segments=3)
+        m.torus("ForeLAlgema", GOLD, 0.18, 0.055, (x - 0.24, y + 0.06 * (1 if tilt > 0 else -1), z), (tilt, 0, 90), segments=6, tube_segments=3)
     # um chinelo no pé esquerdo; o outro, gigante, na mão
-    sandal(m, "FootLChinelo", "FootLTira", red, cream, lp.place(tuple(who.at(-0.39, 0.1, -0.12))), 0.98)
+    sandal(m, "FootLChinelo", "FootLChinelo", red, red, lp.place(tuple(who.at(-0.39, 0.1, -0.12))), 0.98, sides=3)
     grip = who.at(0.99, 1.66, 0)
     sandal(m, "HandRChinelo", "HandRTira", red, cream, lp.place(tuple(grip + Vector((0, 0, -0.98)))), 1.85, -1)
     fist(m, who, lp.rgb(*skin), r=0.27)
@@ -308,8 +309,8 @@ def coxinha():
     patch(m, "HeadDente", cream, [(-0.17, -0.385), (0.17, -0.385), (0.14, -0.45), (-0.14, -0.45)], 0.05, where=cheek, rings=1, edge=0.02)
     # a pança de fora, com o umbigo, e a farda que encolheu: a barra sobe na frente
     belly = Loft([(1.76, 0.6, 0.56, 0, -0.18), (1.94, 1.02, 1.04, 0, -0.32), (2.26, 1.24, 1.34, 0, -0.46), (2.6, 1.2, 1.24, 0, -0.4), (2.92, 1.04, 0.9, 0, -0.2), (3.18, 0.86, 0.56, 0, -0.04), (3.32, 0.5, 0.38)], 2.12)
-    m.add("TorsoPele", lp.rgb(*skin), rings, body=belly, segments=16, levels=(1.76, 1.94, 2.18, 2.42, 2.66), caps=(True, False))
-    n = 18
+    m.add("TorsoPele", lp.rgb(*skin), rings, body=belly, segments=14, levels=(1.76, 1.94, 2.18, 2.42, 2.66), caps=(True, False))
+    n = 16
 
     def coat(turn, u, g=0.0):
         """A farda: u de 0 (a barra) a 1 (o colarinho)."""
@@ -333,12 +334,12 @@ def coxinha():
         """O ponto da frente da farda, x para o lado."""
         y = 2.46 + (3.32 - 2.46) * u
         return belly.face(x, y, g + 0.07 * (1 - u) ** 2)
-    add_open(m, "TorsoGolaGala", NIGHT, lambda bm: sheet(bm, [[flat(x * k, u, 0.04) for k in (-1, -0.5, 0, 0.5, 1)] for u, x in front]) and None, middle=(0, 2.9, 0))
+    add_open(m, "TorsoGola", NIGHT, lambda bm: sheet(bm, [[flat(x * k, u, 0.04) for k in (-1, -0.5, 0, 0.5, 1)] for u, x in front]) and None, middle=(0, 2.9, 0))
     for s in (-1, 1):
-        piping(m, "TorsoDebrumGala", GOLD, [flat(s * x, u, 0.02) for u, x in front], (0, 2.8, -0.3), 0.055, 0.08)
+        piping(m, "TorsoDebrum", GOLD, [flat(s * x, u, 0.02) for u, x in front], (0, 2.8, -0.3), 0.055, 0.08)
     for x, u, r in ((0, 0.12, 0.13), (-0.13, 0.4, 0.1), (0.13, 0.4, 0.1)):
         spot = flat(x, u, 0.03)
-        gem(m, "TorsoDebrumGala", GOLD, lambda px, py, g=0.0, spot=spot: spot + Vector((px, py, -g)), oval(0, 0, r, r, 7), (0, 0), 0.11, low=0.05, deep=-0.06)
+        gem(m, "TorsoDebrum", GOLD, lambda px, py, g=0.0, spot=spot: spot + Vector((px, py, -g)), oval(0, 0, r, r, 7), (0, 0), 0.11, low=0.05, deep=-0.06)
     # o cinturão de campeão de rodízio
     waist = Loft([(1.6, 0.84, 0.66, 0, -0.06), (1.8, 0.92, 0.82, 0, -0.14), (2.0, 1.06, 1.06, 0, -0.28)], 2.3)
     ring(m, "TorsoGola", NIGHT, waist, 1.8, 0.17, 16, low=0.0, high=0.12)
@@ -347,27 +348,25 @@ def coxinha():
     gem(m, "TorsoDebrum", GOLD, lambda x, y, g=0.0: clasp + Vector((x, y, -g - 0.06)), star(0, 0, 0.25), (0, 0), 0.13, low=0.04, deep=-0.05)
     # a tropa: o capacete que só entra até a metade, e o colete; a elite: as ombreiras de lâmina e a capa
     helmet(m, line=(38, 48, 78, 92, 96), grow=0.2, glass=(60, 33, 5), top=0.14)
-    vest(m, belly, 2.82, 0.98, 0.36, straps=3.2, badge=0.24, pouches=False)
+    vest(m, belly, 2.84, 1.0, 0.44, straps=3.24, badge=0.24, pouches=False, lift=0.24)
     for s in (-1, 1):
-        pauldron(m, (s * 1.04, 3.28 * t, 0.0), s, 0.54, lower=False)
+        pauldron(m, (s * 1.04, 3.28 * t, 0.0), s, 0.54, upper=False, lower=False)
     robe(m, (3.24 * t, 0.98, 0.62, 0.02), (0.5 * t, 1.5, 1.16, 0.24))
     # o donut de distintivo, com a cobertura e o confeito
     on = plate(belly, -0.72, 2.76)
-    m.loop("TorsoCoberturaRua", pink, [on(0.21 * math.cos(q), 0.21 * math.sin(q), 0.15) for q in (2 * math.pi * k / 10 for k in range(10))], 0.12, normal=tuple((on(0, 0, 1) - on(0, 0)).normalized()), segments=4)
-    gem(m, "TorsoDebrumRua", GOLD, on, oval(0, 0, 0.35, 0.35, 10), (0, 0), 0.1, low=0.1, deep=-0.08)
+    m.loop("TorsoCoberturaRua", pink, [on(0.25 * math.cos(q), 0.25 * math.sin(q), 0.07) for q in (2 * math.pi * k / 10 for k in range(10))], 0.14, normal=tuple((on(0, 0, 1) - on(0, 0)).normalized()), segments=4)
     for q in (20, 95, 170, 240, 310):
-        p, c = on(0.21 * math.cos(math.radians(q)), 0.21 * math.sin(math.radians(q)), 0.26), math.radians(q * 2.3)
-        m.sweep("TorsoConfeitoRua", cream, [p, on(0.21 * math.cos(math.radians(q)) + 0.09 * math.cos(c), 0.21 * math.sin(math.radians(q)) + 0.09 * math.sin(c), 0.26)], 0.032, segments=3)
+        p, c = on(0.25 * math.cos(math.radians(q)), 0.25 * math.sin(math.radians(q)), 0.2), math.radians(q * 2.3)
+        m.sweep("TorsoConfeitoRua", cream, [p, on(0.25 * math.cos(math.radians(q)) + 0.1 * math.cos(c), 0.25 * math.sin(math.radians(q)) + 0.1 * math.sin(c), 0.2)], 0.034, segments=3)
     # as dragonas curtas com o giroflex
     for s in (-1, 1):
         spot = (s * 1.02, 3.3 * t, 0.0)
         where = lp.place(spot, (0, 0, -s * 20))
-        m.add("TorsoDragonaFarda", GOLD, lp.shape_lathe, where, profile=[(0.36, -0.12), (0.44, -0.02), (0.36, 0.09), (0.0, 0.12)], segments=10)
+        m.add("TorsoDebrum", GOLD, lp.shape_lathe, where, profile=[(0.36, -0.12), (0.44, -0.02), (0.36, 0.09), (0.0, 0.12)], segments=8)
         m.add("TorsoSirene" if s > 0 else "TorsoGiro", RED if s > 0 else SIREN_BLUE, lp.shape_lathe, where @ lp.place((0, 0.08, 0)), profile=[(0.27, 0.0), (0.27, 0.12), (0.18, 0.28), (0, 0.35)], segments=9)
     # o cassetete curto e grosso; na esquerda, a coxinha gigante mordida
     grip = who.at(0.99, 1.66, 0)
-    m.lathe("HandRCassetete", NIGHT, [(0, -0.44), (0.16, -0.4), (0.1, -0.24), (0.1, 0.28), (0.22, 0.36), (0.25, 1.12), (0.16, 1.3), (0, 1.34)], tuple(grip), (-90, 0, 0), segments=8)
-    m.lathe("HandRAnel", GOLD, [(0.2, 0.36), (0.3, 0.44), (0.2, 0.52)], tuple(grip), (-90, 0, 0), segments=8)
+    m.lathe("HandRCassetete", NIGHT, [(0, -0.46), (0.17, -0.42), (0.1, -0.26), (0.1, 0.26), (0.3, 0.3), (0.2, 0.42), (0.27, 1.12), (0.17, 1.32), (0, 1.36)], tuple(grip), (-90, 0, 0), segments=7)
     fist(m, who, lp.rgb(*skin), r=0.31)
     grip = who.at(-0.99, 1.36, -0.1)
     drop = [(0, 0.4), (0.36, 0.32), (0.55, 0.04), (0.53, -0.22), (0.38, -0.58), (0.19, -0.92), (0.1, -1.14), (0, -1.28)]
@@ -414,7 +413,7 @@ def magrela():
     skin, hair = (206, 138, 92), (134, 52, 170)
     dark, tan = lp.rgb(*hair), lp.rgb(*skin)
     # a gola-luneta: três canos azul-noite, um dentro do outro, cada um com o aro de ouro; e o crânio dela
-    low, n = NECK_Y * t, 10
+    low, n = NECK_Y * t, 9
     steps = [(-0.14, 0.4, 0.0), (0.2, 0.36, -0.02), (0.22, 0.3, -0.02), (0.5, 0.27, -0.07), (0.52, 0.225, -0.07), (0.84, 0.2, -0.12)]
 
     def pipe(bm):
@@ -432,12 +431,12 @@ def magrela():
             bm.faces.new((made[-1][k], made[-1][(k + 1) % 14], chin))
     add_open(m, "HeadRosto", tan, bare, middle=(0, HEAD_Y, 0))
     for s in (-1, 1):
-        m.sphere("HeadBrasao", GOLD, 0.14, (s * 0.78, HEAD_Y - 0.26, 0.0), segments=5, rings=4)  # os brincos
+        m.sphere("HeadBrasao", GOLD, 0.15, (s * 0.78, HEAD_Y - 0.26, 0.0), segments=5, rings=3)  # os brincos
     # o cabelo puxado, a franja de lado e o rabo de cavalo gigante, preso num anel de ouro
     shell(m, "HeadCabelo", dark, (36, 54, 88, 112, 122), 0.09, segments=12, rows=2, tuck=-0.03)
-    lock(m, "HeadCabelo", dark, [face(-0.3, 0.52, 0.02), face(0.2, 0.5, 0.12), face(0.56, 0.26, 0.1), face(0.66, -0.06, 0.02)], [0.1, 0.17, 0.13, 0.02], 5)
+    lock(m, "HeadCabelo", dark, [face(-0.3, 0.52, 0.02), face(0.2, 0.5, 0.12), face(0.56, 0.26, 0.1), face(0.66, -0.06, 0.02)], [0.1, 0.17, 0.13, 0.02], 4)
     tail = curve([(-0.05, 0.56, 0.42, 0.17, 0.17), (-0.2, 0.94, 0.86, 0.3, 0.3), (-0.42, 0.96, 1.4, 0.44, 0.42), (-0.66, 0.36, 1.8, 0.48, 0.44), (-0.78, -0.42, 1.86, 0.42, 0.38), (-0.72, -1.14, 1.6, 0.26, 0.24), (-0.5, -1.7, 1.42, 0.0, 0.0)], 7)
-    horn(m, "HeadCabelo", dark, [((x, HEAD_Y + y, z), a, b) for x, y, z, a, b in tail], sides=8, groove=0.12)
+    horn(m, "HeadCabelo", dark, [((x, HEAD_Y + y, z), a, b) for x, y, z, a, b in tail], sides=7, groove=0.0)
     a, b = Vector((-0.1, HEAD_Y + 0.7, 0.58)), Vector((-0.14, HEAD_Y + 0.84, 0.72))
     m.tube("HeadBrasao", GOLD, [a, b], [0.27, 0.27], segments=8)
     # o quepinho no cocuruto, com o farol em cima
@@ -476,7 +475,7 @@ def magrela():
     robe(m, (3.36 * t, 0.66, 0.46, 0.0), (0.46 * t, 1.12, 0.94, 0.3), size=0.46)
     # o cassetete comprido na direita; na esquerda, o binóculo de cabo (sem o cabo, a mão não chegava no olho)
     grip = who.at(0.99, 1.66, 0)
-    m.lathe("HandRCassetete", NIGHT, [(0, -0.46), (0.13, -0.42), (0.085, -0.28), (0.085, 0.3), (0.12, 0.4), (0.13, 1.66), (0, 1.7)], tuple(grip), (-90, 0, 0), segments=7)
+    m.lathe("HandRCassetete", NIGHT, [(0, -0.46), (0.13, -0.42), (0.085, -0.28), (0.085, 0.3), (0.12, 0.4), (0.13, 1.66), (0, 1.7)], tuple(grip), (-90, 0, 0), segments=6)
     m.lathe("HandRAnel", GOLD, [(0.11, 0.37), (0.18, 0.44), (0.11, 0.51)], tuple(grip), (-90, 0, 0), segments=7)
     m.sphere("HandRAnel", GOLD, 0.2, tuple(grip + Vector((0, 0, -1.78))), segments=6, rings=4)
     fist(m, who, WHITE, r=0.25)
@@ -484,7 +483,7 @@ def magrela():
     m.cylinder("HandLBinoculo", NIGHT, 0.95, 0.07, tuple(grip + Vector((0, 0, -0.28))), (-90, 0, 0), segments=5)
     for x in (-0.22, 0.22):
         far = grip + Vector((x, 0, -0.84))
-        m.lathe("HandLBinoculo", NIGHT, [(0, 0.3), (0.15, 0.3), (0.15, -0.06), (0.22, -0.16), (0.22, -0.4), (0, -0.38)], tuple(far), segments=7)
+        m.lathe("HandLBinoculo", NIGHT, [(0, 0.3), (0.15, 0.3), (0.15, -0.06), (0.22, -0.16), (0.22, -0.4), (0, -0.38)], tuple(far), segments=6)
         patch(m, "HandLLente", lp.rgb(140, 226, 255), oval(0, 0, 0.18, 0.18, 8), 0.05, where=lambda a, b, g=0.0, far=far: far + Vector((a, -0.39 - g, b)), rings=1, edge=0.0, middle=tuple(far))
     return who.settle(m)
 
@@ -593,8 +592,8 @@ def novato():
         cx = s * 0.86 * who.wide
         bell = Loft([(2.2 * t, 0.42, 0.44, cx + s * 0.07), (2.44 * t, 0.38, 0.4, cx + s * 0.05), (2.94 * t, 0.26, 0.28, cx)], 2.1)
         limb = "ArmR" if s > 0 else "ArmL"
-        add_open(m, limb + "MangaFarda", BLUE, lambda bm, bell=bell: sheet(bm, [[bell.point(36 * i, y, g) for i in range(10)] for y, g in ((2.28 * t, -0.2), (2.2 * t, 0.0), (2.44 * t, 0.0), (2.94 * t, 0.0))], True) and None, middle=(cx, 2.5 * t, 0))
-        piping(m, limb + "OuroFarda", GOLD, [bell.point(36 * i, 2.24 * t, 0.0) for i in range(10)], (cx + s * 0.06, 2.24 * t, 0), 0.06, 0.05, closed=True)
+        add_open(m, limb + "MangaRua", BLUE, lambda bm, bell=bell: sheet(bm, [[bell.point(36 * i, y, g) for i in range(10)] for y, g in ((2.28 * t, -0.2), (2.2 * t, 0.0), (2.44 * t, 0.0), (2.94 * t, 0.0))], True) and None, middle=(cx, 2.5 * t, 0))
+        piping(m, limb + "OuroRua", GOLD, [bell.point(36 * i, 2.24 * t, 0.0) for i in range(10)], (cx + s * 0.06, 2.24 * t, 0), 0.06, 0.05, closed=True)
     tail = Loft([(1.58 * t, 0.8, 0.64), (1.84 * t, 0.72, 0.56), (2.24 * t, 0.52, 0.4)], 2.3)
     add_open(m, "HipFraldaFarda", BLUE, lambda bm: sheet(bm, [[tail.point(30 * i, y, g) for i in range(12)] for y, g in ((1.66 * t, -0.25), (1.58 * t, 0.0), (1.84 * t, 0.0), (2.24 * t, 0.0))], True) and None, middle=(0, 1.95 * t, 0))
     piping(m, "HipOuroFarda", GOLD, [tail.point(30 * i, 1.62 * t) for i in range(12)], (0, 1.62 * t, 0), 0.055, 0.05, closed=True)

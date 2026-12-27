@@ -323,16 +323,16 @@ def beacon(m, limb, at, r=0.3, high=0.42, rot=(0, 0, 0), n=6, foot=None, rank=""
         hem(m, foot[0], foot[1], path, [(0.0, -0.1), (r * 0.3, -0.03), (0.0, 0.09)], middle=tuple(where @ Vector((0, 0, 0))))
 
 
-def tunic(m, t, chest, front, buttons, belt=(2.2, 0.15, 0.11), clasp=(0.25, 0.19), segments=14, grow=0.04, trim=0.055, rank="Gala"):
+def tunic(m, t, chest, front, buttons, belt=(2.2, 0.15, 0.11), clasp=(0.25, 0.19), segments=14, grow=0.04, trim=0.055):
     """A farda por cima do peito: o plastrão azul-noite com o debrum, as duas fileiras de botões, o cinto e a fivela. front = [(altura, meia largura)] de baixo para
-    cima; buttons = [(altura, x)]; belt = (altura, meia altura, quanto sai). As alturas são do boneco padrão. rank = as patentes do plastrão (na tropa o colete cobre)."""
+    cima; buttons = [(altura, x)]; belt = (altura, meia altura, quanto sai). As alturas são do boneco padrão."""
     rows = [(y * t, x) for y, x in front]
     mid = (0, sum(y for y, _ in rows) / len(rows), chest.at(rows[0][0])[4] + 0.05)
-    panel(m, "TorsoGola" + rank, NIGHT, chest, [(y, -x, x) for y, x in rows], cols=4, grow=grow)
+    panel(m, "TorsoGola", NIGHT, chest, [(y, -x, x) for y, x in rows], cols=4, grow=grow)
     for s in (-1, 1):
-        piping(m, "TorsoDebrum" + rank, GOLD, [chest.face(s * x, y, grow - 0.02) for y, x in rows], mid, trim, 0.08)
+        piping(m, "TorsoDebrum", GOLD, [chest.face(s * x, y, grow - 0.02) for y, x in rows], mid, trim, 0.08)
         for y, x in buttons:
-            button(m, "TorsoDebrum" + rank, GOLD, chest, s * x, y * t)
+            button(m, "TorsoDebrum", GOLD, chest, s * x, y * t)
     if belt:
         ring(m, "TorsoGola", NIGHT, chest, belt[0] * t, belt[1], segments, high=belt[2])
         buckle(m, "TorsoDebrum", GOLD, (0, belt[0] * t, chest.face(0, belt[0] * t, belt[2] - 0.01).z), *clasp)
@@ -430,6 +430,7 @@ def helmet(m, line=(44, 56, 102, 118, 122), grow=0.22, glass=(64, 39, 9), segmen
     """O capacete liso, com a beirada de aço, e a viseira levantada na testa, que acende (HeadViseiraTropa), presa em duas dobradiças. line = até onde ele desce (frente,
     têmpora, lado, atrás da orelha, nuca, em graus do alto da cabeça); glass = (até onde a viseira abre para cada lado, a beirada de baixo, a de cima, em graus do alto)."""
     shell(m, "HeadCapaceteTropa", BLACK, line, grow, segments=segments, rows=rows, tuck=-0.05, top=top, soft=False)
+    m.soft["HeadCapaceteTropa"] = lambda p: Vector((p.x / (0.72 + grow) ** 2, (p.y - HEAD_Y) / (0.8 + grow) ** 2, p.z / (0.68 + grow) ** 2)).normalized()
     piping(m, "HeadAcoTropa", SILVER, [skull(360 * k / segments, around(line, 360 * k / segments), grow) for k in range(segments)], (0, HEAD_Y, 0), 0.085, 0.09, closed=True)
     span, low, high = glass
     cols = 7
@@ -462,7 +463,7 @@ def vest(m, body, y, w, h, badge=0.2, lift=0.2, straps=3.3, light=True, back=Tru
         edge = oval(0, y, w * k, h, 10, square=square)
 
         def pad(bm, where=where, edge=edge):
-            made = sheet(bm, [[where(x * q, y + (py - y) * q, g) for x, py in edge] for q, g in ((1.0, 0.0), (0.98, lift * 0.8), (0.8, lift))], True)
+            made = sheet(bm, [[where(x * q, y + (py - y) * q, g) for x, py in edge] for q, g in ((1.0, 0.0), (0.98, lift * 0.8), (0.8, lift), (0.36, lift * 1.04))], True)
             bm.faces.new(made[-1])
         add_open(m, "TorsoColeteTropa", BLACK, pad, middle=mid)
         if where is body.face:
@@ -499,9 +500,9 @@ def blade(m, label, color, where, side, scale=1.0, thick=0.12, outline=BLADE):
     facets(m, label, color, tris, where @ Vector((side * cx * scale, cy * scale, 0)))
 
 
-def pauldron(m, at, side, r=0.6, tilt=14, tall=1.0, lower=True, second=0.72, segments=10):
-    """A ombreira da elite: a concha de ouro por cima de outra, mais escura, a lâmina grande e a menor atrás. lower = com a concha de baixo; second = o tamanho da lâmina de
-    trás (0 = sem ela). Devolve o lugar dela, para o giroflex ir em cima."""
+def pauldron(m, at, side, r=0.6, tilt=14, tall=1.0, upper=True, lower=True, second=0.72, segments=10):
+    """A ombreira da elite: a concha de ouro por cima de outra, mais escura, a lâmina grande e a menor atrás. upper e lower = com a concha de cima e com a de baixo (quem já tem
+    a dragona não precisa da de cima); second = o tamanho da lâmina de trás (0 = sem ela). Devolve o lugar dela, para o giroflex ir em cima."""
     where = lp.place(at, (0, 0, -side * tilt))
 
     def shell_of(label, color, place, prof, tip=None):
@@ -514,7 +515,8 @@ def pauldron(m, at, side, r=0.6, tilt=14, tall=1.0, lower=True, second=0.72, seg
         add_open(m, label, color, shape, middle=tuple(place @ Vector((0, -0.3 * r, 0))))
     if lower:
         shell_of("TorsoOmbroElite", AMBER, where @ lp.place((side * r * 0.24, -r * 0.34, 0), (0, 0, -side * 14)), [(1.0, -0.4), (1.1, -0.14), (0.8, 0.2)])
-    shell_of("TorsoOmbreiraElite", GOLD, where, [(0.98, -0.26), (1.08, -0.04), (0.8, 0.32)], 0.45)
+    if upper:
+        shell_of("TorsoOmbreiraElite", GOLD, where, [(0.98, -0.26), (1.08, -0.04), (0.8, 0.32)], 0.45)
     blade(m, "TorsoOmbreiraElite", GOLD, where @ lp.place((side * r * 0.42, r * 0.12, -0.05), (0, side * 12, 0)), side, tall)
     if second:
         blade(m, "TorsoOmbreiraElite", GOLD, where @ lp.place((side * r * 0.3, r * 0.05, 0.3), (0, side * -26, side * 14)), side, tall * second)
