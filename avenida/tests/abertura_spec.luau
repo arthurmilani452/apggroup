@@ -365,11 +365,11 @@ return function(t)
 				continue
 			end
 			local per = 0.15
-			for i = 1, math.floor(shot.Time * 20) - 1 do
+			for i = 2, math.floor(shot.Time * 20) - 2 do
 				local s = i / 20
-				local _, _, speed = R.Place(shot, actor.Who, s)
-				local step = (R.Beat(shot, actor.Who, s + 0.02, per) - R.Beat(shot, actor.Who, s - 0.02, per)) / 0.04
-				near(step, speed * per, 0.12 + 0.12 * speed * per, `{actor.Who} em {shot.Id}, {s} s`)
+				local _, _, speed = R.Place(shot, actor.Who, s) -- (a média de 0,07 s antes até 0,07 s depois)
+				local step = (R.Beat(shot, actor.Who, s + 0.07, per) - R.Beat(shot, actor.Who, s - 0.07, per)) / 0.14
+				near(step, speed * per, 0.1 + 0.08 * speed * per, `{actor.Who} em {shot.Id}, {s} s`)
 			end
 			t.check(R.Beat(shot, actor.Who, 0, per) >= 1, "já entra correndo, sem a entrada do clipe") -- (o BodyAnim dá o peso cheio)
 			table.insert(phases, R.Beat(shot, actor.Who, 0, per) % 1)
@@ -491,11 +491,44 @@ return function(t)
 	for _, body in w.rs.PoliceBodies:GetChildren() do
 		t.check(seen[body:GetAttribute("Person")] and body.Parent == w.rs.PoliceBodies, "a cena usa cópias: o corpo pronto fica onde estava")
 	end
-	-- em cada quadro: o pé não afunda, encosta no chão a cada passo e fica parado nele enquanto o corpo passa por cima; e o olho pisca e abre de novo
+	-- em cada quadro: o pé não afunda, encosta no chão a cada passo e fica parado nele enquanto o corpo passa por cima; o olho pisca e abre de novo; e ninguém
+	-- atravessa ninguém (a mão, o braço, a cabeça, o tronco e o que cada um segura, como bolas em volta do meio de cada peça)
+	local ROUND: { { any } } = { { "^Hand[LR]", 0.5 }, { "Hand$", 0.38 }, { "Arm$", 0.38 }, { "^Head$", 0.95 }, { "UpperTorso", 1.05 }, { "LowerTorso", 0.9 }, { "Foot$", 0.55 } }
+	local function bulk(name: string): number?
+		for _, row in ROUND do
+			if string.find(name, row[1]) then
+				return row[2]
+			end
+		end
+		return nil
+	end
+	local function apart(a: any, b: any): (number, string)
+		local least, what = math.huge, ""
+		for p, at in w.where(a.model) do
+			local mine = bulk(p.Name)
+			for q, spot in if mine then w.where(b.model) else {} do
+				local his = bulk(q.Name)
+				local gap = if his then (at.Position - spot.Position).Magnitude - mine :: number - his else math.huge
+				if gap < least then
+					least, what = gap, `{p.Name} e {q.Name}`
+				end
+			end
+		end
+		return least, what
+	end
 	for index, shot in O.Shots do
 		local stat: { [string]: any } = {}
 		local dt = 1 / 60
 		w.play(index, function(s)
+			for n = 1, if math.floor(s * 60) % 4 == 0 then #O.Crew else 0 do
+				for m = n + 1, #O.Crew do
+					local a, b = w.scene.Actors["Cop" .. n], w.scene.Actors["Cop" .. m]
+					if a.root.CFrame.Position.Y < 1000 and b.root.CFrame.Position.Y < 1000 then
+						local gap, what = apart(a, b)
+						t.check(gap > 0.3, `{O.Crew[n]} e {O.Crew[m]} se atravessam em {shot.Id}, {s} s: {what}, {gap}`)
+					end
+				end
+			end
 			for n, id in O.Crew do
 				local who = "Cop" .. n
 				local cop = w.scene.Actors[who]
