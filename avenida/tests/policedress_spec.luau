@@ -46,6 +46,8 @@ return function(t)
 		end
 		t.eq(new.Model, "Pol2" .. old.Id)
 		t.check(Config.Models[new.Model] ~= nil, new.Model .. " tem linha no Config.Models")
+		-- a cara de grito (Pedestrians.Face) lê person.Wear.Mouth: sem a tabela, o rosto dava erro na hora em que ele via o ladrão
+		t.check(type(new.Wear) == "table" and type(new.Wear.Mouth) == "table", old.Id .. " tem Wear.Mouth")
 	end
 	t.check(Config.Models[LOOK.Body] ~= nil)
 	t.eq(Dress.Person(Config, "Ninguem"), nil)
