@@ -121,8 +121,8 @@ function HomeKeeper.Step()
 		k.Woke, k.T0, k.Loop, k.Said = nil, now, 0, 0
 	end
 	local root = k.Head.Parent:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if k.Model:GetAttribute("Chasing") == true or (root and Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude > G.Still) then
-		pose(k, nil, 0) -- ainda andando de volta
+	if k.Model:GetAttribute("Arrive") == true or k.Model:GetAttribute("Chasing") == true or (root and Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude > G.Still) then
+		pose(k, nil, 0) -- ainda andando de volta (ou chegando pela porta)
 		k.T0 = now
 		return
 	end
