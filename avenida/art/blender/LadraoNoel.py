@@ -393,8 +393,8 @@ def bag(m):
     turn = UP.rotation_difference(out).to_matrix().to_4x4()
     lump = Lugar(m, lp.place(tuple(s.t @ Vector((-0.78, 1.12, -0.46)))) @ turn)
     lump.torno("HipCalombo", near(SACO, 2), [(0.36, 0.0), (0.27, 0.27), (0, 0.4)], seg=8)
-    # a alça: do nó do saco, por cima do ombro, até a mão, com a ponta caindo na frente
-    roll(m, "HipCorda", SACO2, [(-0.86, 2.46, 0.44, 0.07), (-0.99, 2.58, 0.0, 0.07), (-1.04, 2.56, -0.5, 0.07), (-1.03, 2.34, -0.84, 0.06), (-1.0, 2.18, -0.86, 0.085)], 3)
+    # a alça: do nó do saco, por cima do ombro, até a mão, com a ponta caindo no peito (ela fica ali quando a mão a larga)
+    roll(m, "HipCorda", SACO2, [(-0.86, 2.46, 0.44, 0.07), (-0.98, 2.58, 0.02, 0.07), (-1.04, 2.52, -0.48, 0.07), (-0.99, 2.24, -0.7, 0.06), (-0.89, 1.97, -0.72, 0.085)], 3)
 
 
 PALM = Vector((0.02, 0.2, -0.2))  # o meio do fundo do presente, no quadro da mão direita
