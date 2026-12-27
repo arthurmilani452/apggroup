@@ -790,6 +790,11 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: as doze são as mesmas de antes, mais bem feitas: roupa com detalhe, olho que pisca, boca que abre no susto. Ninguém patina nem atravessa parede.
 - Se falhar: diga quem era e mande um vídeo curto.
 
+**126. O Ladrão Noel**
+- Faça: até o dia 6 de janeiro, nasça no jogo e olhe para a árvore da praça por meio minuto. Depois chegue perto e pegue o presente do dia.
+- Deve: o Ladrão Noel respira, pisca, dá risada de barriga, e a barba de mentira dele escorrega. Quando você chega perto, ele acena. Quando você pega o presente, ele o tira do saco e estende para você, e só então o cartão abre.
+- Se falhar: diga se ele estava parado como uma estátua o tempo todo (nos gráficos leves é assim mesmo).
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta` (a porta da casa), `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia` (as travas da porta, uma por vaga de pistão), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
