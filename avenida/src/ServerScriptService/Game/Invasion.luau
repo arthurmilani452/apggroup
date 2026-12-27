@@ -47,6 +47,7 @@ type State = {
 	workers: { [number]: Player }, -- UserId -> invasor com decodificador trabalhando
 	decoderIds: { [number]: string }, -- UserId -> qual decodificador está trabalhando (devolvido se a porta abrir antes)
 	raiders: { [number]: Player }, -- quem encaixou decodificador nesta invasão (recebe "a porta abriu")
+	used: { [number]: { [string]: number } }, -- UserId -> quantos de cada ele gastou nesta invasão (na casa de um vizinho eles voltam: giveDecoders)
 	alarm: boolean,
 	alarmUntil: number, -- o alarme do portão fica ligado até aqui (o da porta e do cofre segue a invasão)
 	pending: boolean, -- abertura de casa sem segurança aberta por quem começou a segurar o cofre, ainda sem roubo
@@ -235,6 +236,7 @@ local function stateOf(index: number): State?
 		workers = {},
 		decoderIds = {},
 		raiders = {},
+		used = {},
 		alarm = false,
 		alarmUntil = 0,
 		pending = false,
@@ -634,6 +636,27 @@ local function countTry(player: Player, data: any)
 	end
 end
 
+local function countUsed(st: State, uid: number, id: string, n: number)
+	local mine = st.used[uid] or {}
+	mine[id] = (mine[id] or 0) + n
+	st.used[uid] = mine
+end
+
+-- a casa de um vizinho que está fora do jogo paga o de uma lojinha, menos do que um decodificador custa: os que ele gastou nesta porta voltam para ele
+local function giveDecoders(st: State, player: Player)
+	local data, mine = dataOf(player), st.used[player.UserId]
+	st.used[player.UserId] = nil
+	local total = 0
+	for id, n in if data and mine then mine else {} do
+		data.Decoders[id] = (tonumber(data.Decoders[id]) or 0) + n
+		total += n
+	end
+	if total > 0 then
+		notify(player, "NEIGHBOR_DECODERS", nil, "good")
+		push(player)
+	end
+end
+
 local function onDoorTriggered(index: number, player: Player)
 	if not Registry.RateLimit.Allow(player, "Decoder", Inv.RateLimit) then
 		return
@@ -688,6 +711,7 @@ local function onDoorTriggered(index: number, player: Player)
 	end
 	data.Decoders[id] -= 1 -- gasto na hora (GDD 6.2)
 	st.decoderIds[player.UserId] = id
+	countUsed(st, player.UserId, id, 1)
 	if not st.raiders[player.UserId] then
 		countTry(player, data)
 	end
@@ -736,6 +760,7 @@ local function refundWorking(st: State)
 		local data = if invader and invader.Parent then dataOf(invader) else nil
 		if data and id and type(data.Decoders) == "table" then
 			data.Decoders[id] = (tonumber(data.Decoders[id]) or 0) + 1
+			countUsed(st, uid, id, -1)
 			notify(invader, "DECODER_REFUND", nil, "good")
 			push(invader)
 		end
@@ -794,6 +819,7 @@ local function stepPlot(index: number, now: number, dt: number)
 	elseif result == "closed" then
 		stopDecoders(index, st)
 		table.clear(st.raiders)
+		table.clear(st.used)
 		st.pending = false
 		table.clear(st.vaultHolders)
 		if r.ProtectedUntil > now then -- alguém levou malote: proteção pós-roubo no save e na placa
@@ -808,6 +834,7 @@ local function stepPlot(index: number, now: number, dt: number)
 		-- 45 s sem terminar decodificador: o progresso zerou (um decodificador recém-encaixado continua valendo)
 		stopDecoders(index, st)
 		table.clear(st.raiders)
+		table.clear(st.used)
 	end
 
 	refreshDoor(index, st, security)
@@ -950,12 +977,12 @@ local function tryVaultSteal(index: number, player: Player): boolean
 		return false
 	end
 	local amount = math.min(InvasionRules.TrySteal(r, player.UserId, ownerData.Vault, now), ownerData.Vault)
+	local away = NeighborRules.Away(st.owner)
+	if away and amount > 0 then
+		amount = Registry.Neighbors.Loot(player) -- quem está fora do jogo não perde nada: é o jogo que paga
+	end
 	if amount <= 0 then
 		return false
-	end
-	local away = NeighborRules.Away(st.owner)
-	if away then
-		amount = Registry.Neighbors.Loot(player) -- quem está fora do jogo não perde nada: é o jogo que paga
 	end
 	local out = if away then 0 else amount
 	ownerData.Vault -= out -- sai do cofre na hora (GDD 6.2)
@@ -983,6 +1010,7 @@ local function tryVaultSteal(index: number, player: Player): boolean
 	hook("Revenge", "Stolen", player, st.owner, amount) -- depois da câmera de segurança: o cartaz de PROCURADO na tela do dono
 	if away then
 		Registry.Neighbors.Stolen(player, st.owner, amount) -- a conta do dia, e o recado para quando ele voltar
+		giveDecoders(st, player)
 	end
 	if Registry.Plots then
 		Registry.Plots.SetSignAttributes(st.owner)
@@ -1113,11 +1141,13 @@ end
 -- Consultas e saída
 ---------------------------------------------------------------------
 
--- O Plots chama antes de tirar a casa de um vizinho que está fora do jogo: quem tinha um decodificador trabalhando recebe o dele de volta
+-- O Plots chama antes de tirar a casa de um vizinho que está fora do jogo: quem estava no meio de uma invasão recebe de volta o que gastou na porta
 function Invasion.OnVacate(index: number)
 	local st = states[index]
 	if st then
-		refundWorking(st)
+		for _, raider in st.raiders do
+			giveDecoders(st, raider)
+		end
 		stopDecoders(index, st)
 		states[index] = nil
 	end
@@ -1193,6 +1223,7 @@ function Invasion.OnPlayerRemoving(player: Player)
 		end
 		st.workers[player.UserId] = nil
 		st.raiders[player.UserId] = nil
+		st.used[player.UserId] = nil
 		if st.vaultHolders[player.UserId] then
 			st.vaultHolders[player.UserId] = nil
 			closePending(i, st, now)

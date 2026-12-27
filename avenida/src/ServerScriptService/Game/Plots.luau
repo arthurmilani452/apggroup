@@ -488,6 +488,11 @@ function Plots.Unsettle(index: number)
 	end
 	plot:SetAttribute("Away", nil)
 	plot:SetAttribute("Juros", nil) -- o carimbo da vingança era do portão dele
+	for _, player in if Registry.Home then Registry.Neighbors.PlayerList() else {} do
+		if Registry.Home.InsideOf(player) == index then
+			Registry.Remotes.NotifyPlayer(player, "NEIGHBOR_GONE", nil, "info") -- vai para a rua logo abaixo: saiba por quê
+		end
+	end
 	for _, name in { "Home", "HomeGuards" } do
 		local ok, err = pcall(if Registry[name] then Registry[name].OnRelease else print, index)
 		if not ok then

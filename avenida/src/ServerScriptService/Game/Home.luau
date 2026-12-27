@@ -386,7 +386,7 @@ local function place(player: Player, index: number, inside: boolean, side: numbe
 end
 
 -- A porta fechou com malote no chão do salão. O de invasão fica: volta para o cofre da vítima, como sempre (o tempo dele, ou o dono pega). Os outros
--- vão para a frente da porta, senão ninguém os alcança. all = a base ficou sem dono: vão todos
+-- (e o da casa de um vizinho que está fora do jogo) vão para a frente da porta, senão ninguém os alcança. all = a base ficou sem dono: vão todos
 local function sweep(index: number, all: boolean)
 	local room, folder = rooms[index], workspace:FindFirstChild("Drops")
 	if not (room and folder) then
@@ -394,7 +394,7 @@ local function sweep(index: number, all: boolean)
 	end
 	local n = 0
 	for _, bag in folder:GetChildren() do
-		if bag:IsA("Model") and (all or bag:GetAttribute("Kind") ~= "invasion") then
+		if bag:IsA("Model") and (all or bag:GetAttribute("Kind") ~= "invasion" or bag:GetAttribute("Neighbor") == true) then
 			local at = room.frame:PointToObjectSpace(bag:GetPivot().Position)
 			if HomeRules.InRoom(at.X, at.Y, at.Z) then
 				n += 1

@@ -1122,6 +1122,8 @@ return {
 		NEIGHBOR_AWAY = "FORA DO JOGO",
 		NEIGHBOR_DONE = "Você já invadiu esta casa hoje. Amanhã tem mais!",
 		NEIGHBOR_LIMIT = "Chega de vizinho por hoje: a rua inteira está de olho em você!",
+		NEIGHBOR_DECODERS = "Seus decodificadores voltaram com você!",
+		NEIGHBOR_GONE = "Chegou um jogador, e esta casa saiu da praça!",
 		NEIGHBOR_BACK = "{name} invadiu a sua casa! Não levou nada seu, mas... vai deixar barato?",
 		NEIGHBOR_BACK_MORE = "{name} e mais {n} invadiram a sua casa! Não levaram nada seu, mas... vai deixar barato?",
 		-- a nota rápida (o cartãozinho de 5 estrelas, uma vez na vida)
@@ -2649,6 +2651,8 @@ return {
 		NEIGHBOR_AWAY = "OFFLINE",
 		NEIGHBOR_DONE = "You already raided this house today. Come back tomorrow!",
 		NEIGHBOR_LIMIT = "No more neighbors today: the whole street is watching you!",
+		NEIGHBOR_DECODERS = "Your decoders came back with you!",
+		NEIGHBOR_GONE = "A player just joined, so this house left the plaza!",
 		NEIGHBOR_BACK = "{name} raided your house! They took nothing of yours, but... will you let it slide?",
 		NEIGHBOR_BACK_MORE = "{name} and {n} more raided your house! They took nothing of yours, but... will you let it slide?",
 		-- a nota rápida (o cartãozinho de 5 estrelas, uma vez na vida)
