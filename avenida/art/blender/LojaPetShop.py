@@ -199,7 +199,6 @@ def rodape_de_azulejo(k):
 def patinho(w, u, y, s=1.0, foge=False):
     """O pato da faixa de azulejo, de lado (pintado)."""
     q = w.at((u, y, .13), (0, 0, 0), s)
-    v = -1 if foge else 1
     gira = (lambda o: [(-x, yy) for x, yy in o][::-1]) if foge else (lambda o: o)
     q.decal("Moldura", AMARELO, gira([(-.42, .12), (-.2, 0), (.2, 0), (.36, .14), (.32, .3), (.42, .42), (.34, .6), (.14, .6), (.06, .42), (-.1, .32), (-.46, .36)]), z=0)
     q.decal("Bico", LARANJA, gira([(.38, .4), (.58, .42), (.4, .5)]), z=.008)
@@ -624,8 +623,9 @@ def capivara_no_banho(k):
 def banheira():
     m = nk.movel("BanheiraPet", LOJA)
     F = rua(m)
-    roda(F, "Banheira", ROSA, [(.78, .82), (1.0, 2.3), (1.06, 2.84)], 8, a0=-30, a1=210, sx=3.66, sz=1.78)  # o lado da parede não aparece
-    roda(F, "Banheira", ROSA, [(1.06, 2.84), (.95, 3.0)], 12, a0=-30, a1=330, sx=3.66, sz=1.78)
+    roda(F, "Banheira", ROSA, [(.78, .82), (1.0, 2.5)], 8, a0=-30, a1=210, sx=3.66, sz=1.78)  # o lado da parede não aparece
+    roda(F, "Ouro", OURO, [(.98, 2.5), (1.07, 2.66), (1.07, 2.9), (.95, 3.04)], 8, a0=-30, a1=210, sx=3.66, sz=1.78)  # a beirada enrolada, de banheira de madame
+    roda(F, "Ouro", OURO, [(1.06, 2.84), (.95, 3.04)], 4, a0=210, a1=330, sx=3.66, sz=1.78)
     for x in (-2.35, 2.35):
         F.tube("Ouro", OURO, [(x * .9, 1.2, .76), (x * 1.08, .34, 1.14)], [.26, .38], seg=4, caps=1)  # os pés de bicho
     F.flat("Agua", CLARO, oval(3.5, 1.7, 12), y=2.97)

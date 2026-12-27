@@ -206,8 +206,8 @@ def parafina():
     on = eyes(m, 0.28, 0.03, 0.19, 0.215, 0.18, (0.03, 0.0, 0.1, 0.125))
     shut(m, pale, on, 0.28, 0.03, 0.19, 0.215, HAPPY)
     for s in (-1, 1):  # a pálpebra pesada (some no susto)
-        lid = [(s * 0.28 + 0.215 * math.cos(a), 0.05 + 0.225 * math.sin(a)) for a in (math.pi * k / 6 for k in range(7))]
-        patch(m, "HeadPreguica", near(pale, 5), lid, 0.05, where=on[s], rings=1, edge=0.02, middle=tuple(on[s](s * 0.28, 0.05, -0.3)))
+        lid = [(s * 0.28 + 0.21 * math.cos(a), 0.05 + 0.23 * math.sin(a)) for a in (math.pi * k / 6 for k in range(7))] + [(s * 0.28 + u, 0.04) for u in (-0.11, 0.0, 0.11)]
+        patch(m, "HeadPreguica", near(pale, 5), lid, 0.07, where=on[s], rings=2, edge=0.045, middle=tuple(on[s](s * 0.28, 0.05, -0.3)))
         lock(m, "HeadCabelo", blond, [face(s * 0.12, 0.36, 0.05), face(s * 0.3, 0.42, 0.07), face(s * 0.5, 0.33, 0.04)], [0.03, 0.055, 0.025], 3)
         patch(m, "HeadProtetor", zinc, oval(s * 0.4, -0.2, 0.17, 0.07, 7, s * 10), 0.035, rings=1, edge=0.0)
     nose = face(0, -0.13)
@@ -224,8 +224,8 @@ def parafina():
     m.lathe("TorsoColar", zinc, [(0.0, -0.17), (0.1, 0.1), (0.0, 0.14)], (p.x, p.y, p.z), segments=4)
     for x, y, r, spin in ((-0.4, 2.98, 0.27, 10), (0.36, 2.66, 0.3, 40), (-0.3, 2.34, 0.22, 25), (0.5, 3.2, 0.16, 0)):
         petals = [(x * who.wide + r * f * math.cos(a), y * who.tall + r * f * math.sin(a)) for a, f in ((math.radians(spin + 24 * k), (0.42, 1.0, 1.0)[k % 3]) for k in range(15))]
-        patch(m, "TorsoFlor", lp.rgb(255, 214, 92), petals, 0.03, where=body.face, rings=1, edge=0.012)
-        patch(m, "TorsoMiolo", coral, oval(x * who.wide, y * who.tall, r * 0.24, r * 0.24, 5), 0.05, where=body.face, rings=1, edge=0.035)
+        patch(m, "TorsoFlor", lp.rgb(255, 214, 92), petals, 0.075, where=body.face, rings=1, edge=0.055)
+        patch(m, "TorsoMiolo", coral, oval(x * who.wide, y * who.tall, r * 0.24, r * 0.24, 5), 0.1, where=body.face, rings=1, edge=0.08)
     # a barra de parafina, com a dentada e o papel, e o hang loose
     tool = held(who, 1)
     bite = [(-0.28, 0.1), (0.28, 0.1), (0.28, 0.74), (0.15, 0.74), (0.13, 0.92), (-0.02, 0.92), (-0.05, 1.1), (-0.28, 1.14)]

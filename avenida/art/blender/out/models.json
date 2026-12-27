@@ -107295,7 +107295,7 @@
  },
  {
   "name": "BanheiraPet",
-  "triangles": 523,
+  "triangles": 539,
   "limit": 550,
   "parts": [
    "Agua_A4E2DC",
@@ -107318,8 +107318,8 @@
    ],
    "Banheira_FA7C92": [
     0.0,
-    1.91,
-    0.0
+    1.66,
+    -0.445
    ],
    "Capivara_D6843E": [
     0.1,
@@ -107352,9 +107352,9 @@
     -0.397
    ],
    "Ouro_FFBE38": [
-    -0.296,
+    0.0,
     3.459,
-    0.219
+    0.013
    ],
    "Pele_A4582A": [
     0.076,
@@ -107368,12 +107368,12 @@
    ]
   },
   "min": [
-   -3.88,
+   -3.916,
    -0.05,
    -1.98
   ],
   "max": [
-   3.88,
+   3.916,
    6.895,
    1.93
   ],
@@ -107383,13 +107383,13 @@
    -0.025
   ],
   "size": [
-   7.759,
+   7.832,
    6.945,
    3.91
   ],
-  "longest": 7.759,
+  "longest": 7.832,
   "pivot": true,
-  "drawn": 533,
+  "drawn": 549,
   "script": "LojaPetShop.py"
  },
  {
@@ -108430,7 +108430,7 @@
  },
  {
   "name": "AtdSurf",
-  "triangles": 1310,
+  "triangles": 1418,
   "limit": 1500,
   "parts": [
    "HandLDedos_CC724A",
@@ -108447,6 +108447,7 @@
    "HeadOlho_FFFEF8",
    "HeadPiscaRisco_221C26",
    "HeadPisca_FACEA8",
+   "HeadPreguica_F7D1AB",
    "HeadProtetor_F0F8FF",
    "HeadPupila_16121A",
    "Pivot",
@@ -108469,12 +108470,12 @@
    "HandRPapel_60CCCE": [
     0.99,
     1.66,
-    -0.018
+    -0.304
    ],
    "HandRParafina_FF92B2": [
     0.99,
     1.66,
-    -0.286
+    -0.554
    ],
    "HeadBoca_681C2C": [
     0.0,
@@ -108522,9 +108523,14 @@
     -0.85
    ],
    "HeadPisca_FACEA8": [
+    0.006,
+    4.23,
+    -0.74
+   ],
+   "HeadPreguica_F7D1AB": [
     0.0,
-    4.231,
-    -0.734
+    4.36,
+    -0.741
    ],
    "HeadProtetor_F0F8FF": [
     0.006,
@@ -108542,9 +108548,9 @@
     0.0
    ],
    "RootRespingo_96DEF6": [
-    0.0,
-    3.214,
-    -1.359
+    0.09,
+    3.212,
+    -1.348
    ],
    "TorsoColar_F0F8FF": [
     0.0,
@@ -108552,35 +108558,35 @@
     -0.326
    ],
    "TorsoFlor_FFD65C": [
-    0.013,
-    2.755,
-    -0.337
+    -0.005,
+    2.747,
+    -0.342
    ],
    "TorsoMiolo_FF6C50": [
     0.044,
     2.765,
-    -0.407
+    -0.43
    ]
   },
   "min": [
    -1.54,
    -0.05,
-   -1.737
+   -1.762
   ],
   "max": [
-   1.484,
+   1.489,
    5.372,
    1.292
   ],
   "center": [
-   -0.028,
+   -0.025,
    2.661,
-   -0.222
+   -0.235
   ],
   "size": [
-   3.024,
+   3.029,
    5.422,
-   3.029
+   3.054
   ],
   "longest": 5.422,
   "pivot": true,
@@ -108597,7 +108603,7 @@
     1.0
    ]
   },
-  "drawn": 1310,
+  "drawn": 1418,
   "script": "AtendentesNovos.py"
  },
  {
@@ -110837,5 +110843,1153 @@
   "pivot": true,
   "drawn": 976,
   "script": "Disputa.py"
+ },
+ {
+  "name": "AraraBoias",
+  "triangles": 594,
+  "limit": 600,
+  "parts": [
+   "Aqua_60CCCE",
+   "Caramelo_DA924C",
+   "Coral_FAE6BC",
+   "Coral_FF6C50",
+   "Madeira2_885434",
+   "Madeira_CA884E",
+   "Mascara_22202E",
+   "Olho_FFFEF8",
+   "Pivot",
+   "Rosa_FF80A2",
+   "Sol_FFCE3E"
+  ],
+  "part_centers": {
+   "Aqua_60CCCE": [
+    -1.361,
+    3.009,
+    -1.002
+   ],
+   "Caramelo_DA924C": [
+    -0.35,
+    5.35,
+    -0.261
+   ],
+   "Coral_FAE6BC": [
+    0.085,
+    3.7,
+    -0.703
+   ],
+   "Coral_FF6C50": [
+    0.157,
+    3.342,
+    -0.813
+   ],
+   "Madeira2_885434": [
+    -0.031,
+    0.28,
+    0.5
+   ],
+   "Madeira_CA884E": [
+    0.0,
+    3.75,
+    0.445
+   ],
+   "Mascara_22202E": [
+    -0.933,
+    3.662,
+    -0.914
+   ],
+   "Olho_FFFEF8": [
+    -0.509,
+    4.124,
+    -0.897
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rosa_FF80A2": [
+    -0.976,
+    3.69,
+    -0.755
+   ],
+   "Sol_FFCE3E": [
+    -0.278,
+    5.493,
+    -0.57
+   ]
+  },
+  "min": [
+   -4.12,
+   -0.05,
+   -1.879
+  ],
+  "max": [
+   4.059,
+   7.47,
+   1.104
+  ],
+  "center": [
+   -0.031,
+   3.71,
+   -0.387
+  ],
+  "size": [
+   8.179,
+   7.52,
+   2.984
+  ],
+  "longest": 8.179,
+  "pivot": true,
+  "drawn": 634,
+  "script": "LojaSurf.py"
+ },
+ {
+  "name": "ConchaPerola",
+  "triangles": 349,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_A82834",
+   "Item_CE74BE",
+   "Item_FAEEF4",
+   "Item_FFBE38",
+   "Item_FFBE38_Metal",
+   "Item_FFCE3E_Neon",
+   "Item_FFD8D6",
+   "Item_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    -0.149,
+    1.065,
+    -0.282
+   ],
+   "Item_A82834": [
+    -0.024,
+    0.665,
+    -0.578
+   ],
+   "Item_CE74BE": [
+    0.0,
+    1.071,
+    0.405
+   ],
+   "Item_FAEEF4": [
+    0.0,
+    0.93,
+    -0.08
+   ],
+   "Item_FFBE38": [
+    0.0,
+    1.129,
+    0.323
+   ],
+   "Item_FFBE38_Metal": [
+    -0.0,
+    0.505,
+    0.84
+   ],
+   "Item_FFCE3E_Neon": [
+    -0.98,
+    1.6,
+    -0.47
+   ],
+   "Item_FFD8D6": [
+    0.0,
+    1.191,
+    0.363
+   ],
+   "Item_FFFEF8": [
+    0.011,
+    1.057,
+    -0.573
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.212,
+   -0.05,
+   -0.771
+  ],
+  "max": [
+   1.212,
+   2.144,
+   1.581
+  ],
+  "center": [
+   0.0,
+   1.047,
+   0.405
+  ],
+  "size": [
+   2.423,
+   2.194,
+   2.352
+  ],
+  "longest": 2.423,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 352,
+  "script": "LojaSurf.py"
+ },
+ {
+  "name": "FachadaSurf",
+  "triangles": 2993,
+  "limit": 3000,
+  "parts": [
+   "Aqua_60CCCE",
+   "Areia_DCAE6A",
+   "Asa_708CAC",
+   "Boca_A82834",
+   "ContornoEn_185292",
+   "ContornoPt_185292",
+   "Coral_FF6C50",
+   "Creme_FAE6BC",
+   "Espuma_E8F6FF",
+   "Flor_FF80A2",
+   "Mar_228AC8",
+   "Mascara_22202E",
+   "NomeEn_FFFEF8",
+   "NomePt_FFFEF8",
+   "Olho_FFFEF8",
+   "Parede_F6D28E",
+   "Peitoril_CA884E",
+   "Pelo_DA924C",
+   "Pivot",
+   "Prego_885434",
+   "Sol_FFCE3E",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Aqua_60CCCE": [
+    0.0,
+    6.375,
+    -1.579
+   ],
+   "Areia_DCAE6A": [
+    -11.5,
+    0.58,
+    -1.211
+   ],
+   "Asa_708CAC": [
+    14.94,
+    3.58,
+    -0.891
+   ],
+   "Boca_A82834": [
+    -9.25,
+    0.885,
+    -1.81
+   ],
+   "ContornoEn_185292": [
+    0.411,
+    11.719,
+    -3.19
+   ],
+   "ContornoPt_185292": [
+    0.384,
+    11.703,
+    -3.19
+   ],
+   "Coral_FF6C50": [
+    -0.47,
+    6.49,
+    -1.26
+   ],
+   "Creme_FAE6BC": [
+    0.0,
+    6.5,
+    -0.62
+   ],
+   "Espuma_E8F6FF": [
+    0.0,
+    7.241,
+    -1.9
+   ],
+   "Flor_FF80A2": [
+    11.723,
+    8.286,
+    -2.249
+   ],
+   "Mar_228AC8": [
+    0.27,
+    6.375,
+    -1.5
+   ],
+   "Mascara_22202E": [
+    -0.088,
+    2.922,
+    -1.333
+   ],
+   "NomeEn_FFFEF8": [
+    0.407,
+    11.718,
+    -3.3
+   ],
+   "NomePt_FFFEF8": [
+    0.386,
+    11.704,
+    -3.3
+   ],
+   "Olho_FFFEF8": [
+    -0.2,
+    2.995,
+    -1.329
+   ],
+   "Parede_F6D28E": [
+    0.0,
+    6.45,
+    0.05
+   ],
+   "Peitoril_CA884E": [
+    0.0,
+    5.35,
+    -0.602
+   ],
+   "Pelo_DA924C": [
+    -11.463,
+    1.054,
+    -1.02
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Prego_885434": [
+    0.0,
+    3.562,
+    -1.049
+   ],
+   "Sol_FFCE3E": [
+    -0.001,
+    6.37,
+    -1.84
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ]
+  },
+  "min": [
+   -18.0,
+   -0.05,
+   -3.45
+  ],
+  "max": [
+   18.0,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.425
+  ],
+  "size": [
+   36.0,
+   13.05,
+   4.05
+  ],
+  "longest": 36.0,
+  "pivot": true,
+  "drawn": 3097,
+  "languages": {
+   "En": 376,
+   "Pt": 489
+  },
+  "script": "LojaSurf.py"
+ },
+ {
+  "name": "MesaoSurf",
+  "triangles": 1279,
+  "limit": 1300,
+  "parts": [
+   "Aqua_60CCCE",
+   "Asa_708CAC",
+   "Ave_E8F6FF",
+   "Coral_FF6C50",
+   "Creme_FAE6BC",
+   "Gelo_BEE8F6",
+   "Mascara_22202E",
+   "Olho_FFFEF8",
+   "Ouro_FFBE38_Metal",
+   "Pe_FFCE3E",
+   "Pivot",
+   "Rosa_FF80A2",
+   "Tuba_465C7E"
+  ],
+  "part_centers": {
+   "Aqua_60CCCE": [
+    2.3,
+    1.02,
+    15.0
+   ],
+   "Asa_708CAC": [
+    -3.77,
+    3.956,
+    15.59
+   ],
+   "Ave_E8F6FF": [
+    -3.683,
+    4.534,
+    15.364
+   ],
+   "Coral_FF6C50": [
+    0.215,
+    2.587,
+    14.885
+   ],
+   "Creme_FAE6BC": [
+    -0.12,
+    1.822,
+    14.949
+   ],
+   "Gelo_BEE8F6": [
+    0.613,
+    1.905,
+    14.236
+   ],
+   "Mascara_22202E": [
+    -2.53,
+    3.404,
+    14.196
+   ],
+   "Olho_FFFEF8": [
+    -2.827,
+    3.545,
+    14.047
+   ],
+   "Ouro_FFBE38_Metal": [
+    -3.197,
+    5.116,
+    13.998
+   ],
+   "Pe_FFCE3E": [
+    0.0,
+    3.52,
+    14.869
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rosa_FF80A2": [
+    4.3,
+    3.655,
+    14.9
+   ],
+   "Tuba_465C7E": [
+    -2.4,
+    1.583,
+    13.78
+   ]
+  },
+  "min": [
+   -5.45,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   5.45,
+   5.82,
+   16.71
+  ],
+  "center": [
+   0.0,
+   2.885,
+   8.33
+  ],
+  "size": [
+   10.9,
+   5.87,
+   16.76
+  ],
+  "longest": 16.76,
+  "pivot": true,
+  "drawn": 1306,
+  "script": "LojaSurf.py"
+ },
+ {
+  "name": "PeDePato",
+  "triangles": 306,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_60CCCE",
+   "Item_FF6C50",
+   "Item_FF922C",
+   "Item_FFCE3E",
+   "Item_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    -0.002,
+    0.763,
+    -0.33
+   ],
+   "Item_60CCCE": [
+    0.063,
+    0.411,
+    -0.755
+   ],
+   "Item_FF6C50": [
+    -0.198,
+    1.148,
+    -0.486
+   ],
+   "Item_FF922C": [
+    0.0,
+    1.313,
+    0.007
+   ],
+   "Item_FFCE3E": [
+    -0.057,
+    1.005,
+    -0.208
+   ],
+   "Item_FFFEF8": [
+    0.324,
+    0.412,
+    -0.763
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.565,
+   -0.05,
+   -0.874
+  ],
+  "max": [
+   1.565,
+   2.289,
+   0.334
+  ],
+  "center": [
+   0.0,
+   1.119,
+   -0.27
+  ],
+  "size": [
+   3.13,
+   2.339,
+   1.208
+  ],
+  "longest": 3.13,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 310,
+  "script": "LojaSurf.py"
+ },
+ {
+  "name": "PranchaTubarao",
+  "triangles": 331,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_465C7E",
+   "Item_708CAC",
+   "Item_A82834",
+   "Item_FAE6BC",
+   "Item_FF6C50",
+   "Item_FFCE3E",
+   "Item_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    0.0,
+    2.02,
+    -0.29
+   ],
+   "Item_465C7E": [
+    0.0,
+    1.3,
+    0.361
+   ],
+   "Item_708CAC": [
+    0.0,
+    1.38,
+    -0.0
+   ],
+   "Item_A82834": [
+    0.0,
+    2.24,
+    -0.155
+   ],
+   "Item_FAE6BC": [
+    0.0,
+    1.13,
+    -0.155
+   ],
+   "Item_FF6C50": [
+    0.0,
+    1.08,
+    -0.159
+   ],
+   "Item_FFCE3E": [
+    -0.064,
+    0.181,
+    -0.36
+   ],
+   "Item_FFFEF8": [
+    -0.006,
+    2.184,
+    -0.105
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.28,
+   -0.05,
+   -0.605
+  ],
+  "max": [
+   1.28,
+   2.76,
+   0.88
+  ],
+  "center": [
+   0.0,
+   1.355,
+   0.137
+  ],
+  "size": [
+   2.56,
+   2.81,
+   1.485
+  ],
+  "longest": 2.81,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 331,
+  "script": "LojaSurf.py"
+ },
+ {
+  "name": "RackPranchas",
+  "triangles": 593,
+  "limit": 600,
+  "parts": [
+   "Aqua_60CCCE",
+   "Coral_FF6C50",
+   "Creme_FAE6BC",
+   "Madeira2_885434",
+   "Madeira_CA884E",
+   "Mascara_22202E",
+   "Miolo_FFCE3E",
+   "Olho_FFFEF8",
+   "Pivot",
+   "Rosa_FF80A2",
+   "Tuba_465C7E"
+  ],
+  "part_centers": {
+   "Aqua_60CCCE": [
+    -1.448,
+    4.137,
+    0.284
+   ],
+   "Coral_FF6C50": [
+    3.16,
+    4.052,
+    0.518
+   ],
+   "Creme_FAE6BC": [
+    -0.029,
+    4.02,
+    -0.06
+   ],
+   "Madeira2_885434": [
+    0.0,
+    3.128,
+    0.138
+   ],
+   "Madeira_CA884E": [
+    0.0,
+    1.895,
+    0.1
+   ],
+   "Mascara_22202E": [
+    1.58,
+    5.013,
+    -0.412
+   ],
+   "Miolo_FFCE3E": [
+    1.267,
+    4.452,
+    0.477
+   ],
+   "Olho_FFFEF8": [
+    1.58,
+    5.283,
+    -0.517
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rosa_FF80A2": [
+    -1.58,
+    4.001,
+    0.373
+   ],
+   "Tuba_465C7E": [
+    0.217,
+    4.415,
+    0.0
+   ]
+  },
+  "min": [
+   -4.15,
+   -0.05,
+   -1.25
+  ],
+  "max": [
+   4.15,
+   8.405,
+   1.45
+  ],
+  "center": [
+   0.0,
+   4.177,
+   0.1
+  ],
+  "size": [
+   8.3,
+   8.455,
+   2.7
+  ],
+  "longest": 8.455,
+  "pivot": true,
+  "drawn": 622,
+  "script": "LojaSurf.py"
+ },
+ {
+  "name": "SalaSurf",
+  "triangles": 4211,
+  "limit": 4800,
+  "parts": [
+   "Agua1_2668A8",
+   "Agua2_3E98CA",
+   "Agua3_7CCED6",
+   "Areia2_C49460",
+   "Areia_E6BC7E",
+   "Ceu_FFAC68",
+   "Coral_FF6C50",
+   "Creme_FAE6BC",
+   "Espuma_FFFEF8",
+   "Fio_22202E",
+   "Globo_FFEECE_Glass",
+   "Lampada_FFD684_Neon",
+   "Madeira2_885434",
+   "Madeira_CA884E",
+   "Pele_D68254",
+   "Pivot",
+   "Roxo_9668CE",
+   "Sol_FFCE3E",
+   "Tuba_708CAC",
+   "Verde_70B046"
+  ],
+  "part_centers": {
+   "Agua1_2668A8": [
+    0.0,
+    7.5,
+    13.8
+   ],
+   "Agua2_3E98CA": [
+    0.0,
+    6.0,
+    13.8
+   ],
+   "Agua3_7CCED6": [
+    0.0,
+    7.155,
+    13.8
+   ],
+   "Areia2_C49460": [
+    0.0,
+    4.34,
+    13.8
+   ],
+   "Areia_E6BC7E": [
+    0.0,
+    0.03,
+    13.6
+   ],
+   "Ceu_FFAC68": [
+    4.814,
+    6.875,
+    14.8
+   ],
+   "Coral_FF6C50": [
+    -0.012,
+    5.625,
+    13.8
+   ],
+   "Creme_FAE6BC": [
+    -0.062,
+    5.71,
+    14.66
+   ],
+   "Espuma_FFFEF8": [
+    0.0,
+    7.14,
+    13.8
+   ],
+   "Fio_22202E": [
+    0.666,
+    8.345,
+    12.465
+   ],
+   "Globo_FFEECE_Glass": [
+    0.0,
+    10.082,
+    12.9
+   ],
+   "Lampada_FFD684_Neon": [
+    0.0,
+    10.241,
+    12.9
+   ],
+   "Madeira2_885434": [
+    0.02,
+    4.711,
+    13.841
+   ],
+   "Madeira_CA884E": [
+    0.0,
+    3.303,
+    13.685
+   ],
+   "Pele_D68254": [
+    15.997,
+    4.185,
+    11.25
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Roxo_9668CE": [
+    2.052,
+    3.845,
+    13.09
+   ],
+   "Sol_FFCE3E": [
+    0.02,
+    5.448,
+    14.482
+   ],
+   "Tuba_708CAC": [
+    10.129,
+    4.288,
+    15.527
+   ],
+   "Verde_70B046": [
+    -9.024,
+    8.199,
+    22.375
+   ]
+  },
+  "min": [
+   -17.023,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   17.05,
+   12.0,
+   27.0
+  ],
+  "center": [
+   0.013,
+   5.975,
+   13.475
+  ],
+  "size": [
+   34.073,
+   12.05,
+   27.05
+  ],
+  "longest": 34.073,
+  "pivot": true,
+  "drawn": 4448,
+  "script": "LojaSurf.py"
+ },
+ {
+  "name": "TelhadoSurf",
+  "triangles": 1385,
+  "limit": 1500,
+  "parts": [
+   "Espuma_E8F6FF",
+   "Fundo_185292",
+   "Onda2_60CCCE",
+   "Onda_228AC8",
+   "Pivot",
+   "Tubarao_22202E",
+   "Tubarao_465C7E",
+   "Tubarao_708CAC",
+   "Tubarao_A82834",
+   "Tubarao_FAE6BC",
+   "Tubarao_FF6C50",
+   "Tubarao_FFCE3E",
+   "Tubarao_FFFEF8"
+  ],
+  "part_centers": {
+   "Espuma_E8F6FF": [
+    -1.734,
+    7.809,
+    -1.483
+   ],
+   "Fundo_185292": [
+    0.0,
+    7.2,
+    -0.75
+   ],
+   "Onda2_60CCCE": [
+    -1.904,
+    6.538,
+    -4.08
+   ],
+   "Onda_228AC8": [
+    -0.84,
+    6.885,
+    -1.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tubarao_22202E": [
+    -8.387,
+    8.009,
+    -4.965
+   ],
+   "Tubarao_465C7E": [
+    -7.956,
+    6.727,
+    -4.125
+   ],
+   "Tubarao_708CAC": [
+    -8.006,
+    6.206,
+    -4.819
+   ],
+   "Tubarao_A82834": [
+    -8.574,
+    6.519,
+    -5.855
+   ],
+   "Tubarao_FAE6BC": [
+    -8.206,
+    4.914,
+    -5.149
+   ],
+   "Tubarao_FF6C50": [
+    -7.567,
+    3.942,
+    -4.49
+   ],
+   "Tubarao_FFCE3E": [
+    -7.7,
+    2.315,
+    -4.235
+   ],
+   "Tubarao_FFFEF8": [
+    -8.749,
+    7.189,
+    -5.987
+   ]
+  },
+  "min": [
+   -11.753,
+   -0.05,
+   -6.911
+  ],
+  "max": [
+   11.7,
+   15.619,
+   2.899
+  ],
+  "center": [
+   -0.027,
+   7.784,
+   -2.006
+  ],
+  "size": [
+   23.453,
+   15.669,
+   9.81
+  ],
+  "longest": 23.453,
+  "pivot": true,
+  "spin_axes": {
+   "Tubarao": {
+    "point": [
+     -7.7,
+     2.2,
+     -4.2
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 1462,
+  "script": "LojaSurf.py"
+ },
+ {
+  "name": "VivoSurf",
+  "triangles": 588,
+  "limit": 700,
+  "parts": [
+   "Ciranda_22202E",
+   "Ciranda_708CAC",
+   "Ciranda_CA884E",
+   "Ciranda_FF6C50",
+   "Ciranda_FF80A2",
+   "Ciranda_FFCE3E",
+   "Ciranda_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Ciranda_22202E": [
+    0.431,
+    10.167,
+    9.064
+   ],
+   "Ciranda_708CAC": [
+    3.1,
+    10.432,
+    11.346
+   ],
+   "Ciranda_CA884E": [
+    0.39,
+    11.23,
+    10.21
+   ],
+   "Ciranda_FF6C50": [
+    -0.775,
+    10.678,
+    10.222
+   ],
+   "Ciranda_FF80A2": [
+    -0.344,
+    10.221,
+    7.953
+   ],
+   "Ciranda_FFCE3E": [
+    1.63,
+    10.217,
+    8.324
+   ],
+   "Ciranda_FFFEF8": [
+    0.42,
+    9.968,
+    9.626
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -2.751,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   4.22,
+   11.96,
+   12.997
+  ],
+  "center": [
+   0.735,
+   5.955,
+   6.473
+  ],
+  "size": [
+   6.971,
+   12.01,
+   13.047
+  ],
+  "longest": 13.047,
+  "pivot": true,
+  "spin_axes": {
+   "Ciranda": {
+    "point": [
+     0.0,
+     10.2,
+     11.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 606,
+  "script": "LojaSurf.py"
  }
 ]
