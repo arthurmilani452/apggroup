@@ -628,9 +628,213 @@ def hoverboard():
     return m
 
 
+# -------------------------------------------------------------------------------------------------------------- 4. a caixa que cai do céu com o prêmio
+
+PINHO, MADEIRA, PALHA, PAPEL = C("EDB465"), C("C98A48"), C("FFE07A"), C("FFF3DC")
+MICO, MICO_E, CARA = C("F68A22"), C("CE5C16"), C("FACE9E")  # o mesmo mico-leão da Cidade Neon (Entradas.py)
+CAIXA = dict(meio=2.1, chao=0.32, alto=3.70, tampa=4.02, aba=8.85, topo=10.65, raio=4.1)
+
+
+def folha(q, label, cor, contorno, onde=(0, 0, 0), giro=0.0, k=1.0):
+    """Um carimbo chapado: o contorno (u, v) pintado numa tábua, de frente para o +Z do quadro."""
+    bm = bmesh.new()
+    pts = [Vector((u * k, v * k, 0)) for u, v in contorno]
+    if sum(a.x * b.y - b.x * a.y for a, b in zip(pts, pts[1:] + pts[:1])) < 0:
+        pts.reverse()
+    bm.faces.new([bm.verts.new(p) for p in pts])
+    bmesh.ops.transform(bm, matrix=q.at @ lp.place(onde, (0, 0, giro)), verts=bm.verts)
+    Corrida.cola(q.m, q.label or label, cor, "", bm)
+
+
+def tira(linha, larg):
+    """O contorno de um risco grosso que segue a linha [(u, v)]: a asa da taça."""
+    a, b = [], []
+    for i, p in enumerate(linha):
+        d = (Vector(linha[min(i + 1, len(linha) - 1)]) - Vector(linha[max(i - 1, 0)])).normalized() * larg / 2
+        a.append((p[0] - d.y, p[1] + d.x))
+        b.append((p[0] + d.y, p[1] - d.x))
+    return a + b[::-1]
+
+
+def cupula(q, label, cores, raio, base, topo, gomos=8, sub=3, aba=0.46):
+    """O pano do guarda-sol: gomos fofos entre as varetas, uma cor por vez, e a aba de bico redondo com as cores trocadas. Por dentro, o mesmo pano."""
+    n, alto = gomos * sub, topo - base
+
+    def volta(r, h, murcha, cai=0.0):
+        out = []
+        for k in range(n):
+            u = (k % sub) / sub
+            meio = math.sin(math.pi * u)  # 0 na vareta, 1 no meio do gomo
+            a = 2 * math.pi * k / n
+            out.append((raio * r * (1 - murcha * meio) * math.cos(a), base + alto * h - cai * (0.45 + 0.55 * meio), raio * r * (1 - murcha * meio) * math.sin(a)))
+        return out
+    fora = [volta(0.36, 0.93, 0.02), volta(0.70, 0.66, 0.035), volta(0.92, 0.27, 0.05), volta(1.0, 0.0, 0.06)]
+    pele(q, label, fora, lambda i, k: cores[(k // sub) % 2], pontas=((0, topo, 0), None), centros=[(0, base - 2, 0)] * 4)
+    pele(q, label, [volta(0.99, -0.02, 0.06)], lambda i, k: cores[(k // sub) % 2], pontas=((0, topo - 0.14, 0), None), centros=[(0, topo + 4, 0)])
+    barra = [volta(1.0, 0.0, 0.06), volta(1.015, 0.0, 0.05, aba)]
+    pele(q, label, barra, lambda i, k: cores[(k // sub + 1) % 2], centros=[(0, base, 0)] * 2)
+    pele(q, label, [volta(0.99, -0.02, 0.06), volta(1.0, 0.0, 0.05, aba)], lambda i, k: cores[(k // sub + 1) % 2],
+         centros=[[tuple(Vector(p) * 2 - Vector((0, p[1], 0))) for p in volta(1.0, 0.0, 0.05)]] * 2)
+
+
+def mico_de_vigia(m, onde, mastro):
+    """O mico-leão-dourado mascarado, de pé na tampa: uma mão no cabo do guarda-sol, a outra na testa, procurando onde pousar."""
+    q = Q(m, onde, (0, 14, -11), 1.62, label="Mico")
+    para = q.at.inverted()
+    pega = [tuple(para @ Vector((mastro[0], y, mastro[1]))) for y in (onde[1] + 1.95,)][0]
+    n = 9
+    pele(q, "Mico", [deitada(y, a, f, t, z=z, n=n) for y, a, f, t, z in ((0.40, 0.20, 0.17, 0.20, 0.03), (0.54, 0.31, 0.27, 0.29, 0.02), (0.82, 0.33, 0.29, 0.27, 0.0), (1.10, 0.27, 0.22, 0.22, 0.0), (1.30, 0.20, 0.17, 0.17, 0.0))],
+         MICO, pontas=((0, 0.34, 0.03), None))
+    for s in (-1, 1):
+        cano(q, "Mico", MICO, [(s * 0.17, 0.55, 0.0), (s * 0.27, 0.34, -0.08), (s * 0.25, 0.08, -0.02)], [0.15, 0.13, 0.095], 6)
+        ovo(q, "Mico", MICO_E, (s * 0.27, 0.075, -0.13), (0.13, 0.085, 0.23), (0, s * -14, 0), seg=7, aneis=3)
+    # o braço do cabo e o braço da testa
+    cano(q, "Mico", MICO, macio([(-0.20, 1.16, 0.02), (-0.40, 1.02, 0.22), tuple(Vector(pega) + Vector((0.02, -0.02, -0.06)))], 2), [0.12, 0.115, 0.105, 0.10, 0.09], 5)
+    ovo(q, "Mico", MICO_E, pega, (0.135, 0.12, 0.135), seg=7, aneis=3)
+    cano(q, "Mico", MICO, macio([(0.20, 1.16, 0.0), (0.66, 1.24, -0.16), (0.52, 1.80, -0.56)], 2), [0.12, 0.115, 0.115, 0.10, 0.085], 5)
+    ovo(q, "Mico", MICO_E, (0.34, 1.93, -0.63), (0.25, 0.06, 0.12), (12, 22, -14), seg=8, aneis=3)
+    # o rabão: dá a volta no cabo e termina num pincel
+    volta_ = [(0.0, 0.44, 0.18), (0.18, 0.40, 0.62), (-0.10, 0.62, 0.98), (-0.62, 0.86, 0.92), (-0.74, 1.10, 0.46), (-0.34, 1.32, 0.34), (-0.12, 1.55, 0.66), (-0.36, 1.86, 0.96)]
+    linha, raios = macio(volta_, 2, [0.10, 0.105, 0.10, 0.10, 0.095, 0.095, 0.10, 0.10])
+    cano(q, "Mico", MICO, linha, raios, 4)
+    ovo(q, "Mico", MICO_E, (-0.46, 2.02, 1.08), (0.14, 0.26, 0.14), (24, 0, 26), seg=6, aneis=4)
+
+    # a juba em pontas macias, a cara clara, a máscara e os olhos
+    h = Q(q, (0, 1.66, -0.06), (4, 6, 8))
+    pontas = 22
+
+    def juba(r, z, bico):
+        out = []
+        for k in range(pontas):
+            a = 2 * math.pi * (k + 0.5) / pontas
+            rr = r + (bico if k % 2 else -bico)
+            out.append((rr * 1.06 * math.sin(a), rr * math.cos(a) + 0.02, z))
+        return out
+    pele(h, "Mico", [juba(0.50, 0.30, 0.02), juba(0.74, -0.02, 0.085), juba(0.52, -0.20, 0.02), juba(0.40, -0.18, 0.0)], MICO, pontas=((0, 0.02, 0.46), None),
+         centros=[(0, 0, 0.05), (0, 0, 0.05), (0, 0, 0.10), (0, 0, 0.20)])
+    centro, raio = (0, -0.02, -0.04), (0.45, 0.43, 0.40)
+    h.dome("Mico", CARA, 1.0, 1.0, pos=centro, rot=(-90, 0, 0), scale=(raio[0], raio[2], raio[1]), segments=13, rings=3)
+    calota(h, "Mico", TINTA, centro, raio, (0, 0.18, -1), 58, fora=0.018, seg=14, voltas_=2, oval=(1.12, 0.52))
+    for s in (-1, 1):
+        o = Q(h, (s * 0.165, 0.065, -0.40), (8, s * -20, 0))
+        o.dome("Mico", BRANCO, 0.125, 0.085, rot=(-90, 0, 0), scale=(1, 1, 1.12), segments=10, rings=2)
+        o.dome("Mico", TINTA, 0.068, 0.04, pos=(s * -0.012 + 0.02, 0.005, -0.068), rot=(-90, 0, 0), segments=8, rings=1)
+    ovo(h, "Mico", CARA, (0, -0.19, -0.42), (0.19, 0.125, 0.13), seg=8, aneis=4)
+    h.dome("Mico", MICO_E, 0.075, 0.05, pos=(0, -0.13, -0.53), rot=(-78, 0, 0), scale=(1, 1, 0.7), segments=7, rings=1)
+    cano(h, "Mico", TINTA, [(-0.13, -0.225, -0.515), (-0.05, -0.27, -0.55), (0.06, -0.265, -0.55), (0.155, -0.195, -0.505)], [0.012, 0.022, 0.022, 0.012], 3)
+    # o topete
+    h.dome("Mico", MICO, 0.12, 0.28, pos=(0.02, 0.66, -0.06), rot=(-22, 0, -10), segments=6, rings=2)
+    h.dome("Mico", MICO, 0.10, 0.20, pos=(-0.12, 0.64, -0.04), rot=(-18, 0, 20), segments=6, rings=2)
+
+
+def caixa():
+    """O caixote de feira que traz o veículo novo: cai pendurado num guarda-sol, com um mico mascarado de vigia. As quatro paredes abrem como flor e a tampa
+    vai embora com o guarda-sol e o mico. Os carimbos: a taça FRÁGIL já quebrada e as setas de ESTE LADO PARA CIMA apontando para baixo."""
+    m = Veiculo("VeicCaixa", view=(-0.9, 0.35, -1.3), liso=100)
+    b = CAIXA
+    w, chao, alto, tampa = b["meio"], b["chao"], b["alto"], b["tampa"]
+    m.junta("Fundo", (0, 0, 0))
+    paredes = {"F": ((0, chao, -w), (1, 0, 0), (0, 180, 0)), "T": ((0, chao, w), (1, 0, 0), (0, 0, 0)), "E": ((-w, chao, 0), (0, 0, 1), (0, -90, 0)), "D": ((w, chao, 0), (0, 0, 1), (0, 90, 0))}
+    for l, (onde, eixo, _) in paredes.items():
+        m.junta("Parede" + l, onde, None, eixo)
+    m.junta("Tampa", (0, tampa, 0))
+    m.junta("Sol", (0, tampa, 0), "Tampa")
+    m.junta("Mico", (0, tampa + 1.95, 0), "Sol")
+    m.ponto("Topo", (0, b["topo"], 0), "Sol")  # o pano fecha pendurado daqui
+    q = Q(m)
+
+    # as paredes: três tábuas grossas de canto redondo, cada uma pregada um pouco torta
+    linhas = 3
+    passo = (alto - chao) / linhas
+    torto = {"F": (1.0, -0.7, 0.5), "T": (-0.6, 0.9, -0.8), "E": (0.8, 0.4, -1.0), "D": (-0.9, 0.6, 0.7)}
+    for l, (onde, _, rot) in paredes.items():
+        p = Q(q, (onde[0], 0, onde[2]), rot, label="Parede" + l)
+        for i in range(linhas):
+            larg = 2 * w - 0.10 + 0.05 * (i % 2)
+            t = [(-larg / 2, -passo / 2 + 0.02), (larg / 2, -passo / 2 + 0.02), (larg / 2, passo / 2 - 0.02), (-larg / 2, passo / 2 - 0.02)]  # o canto vivo fica dentro da cantoneira
+            p.aberta("", PINHO, shape_placa, (0, chao + passo * (i + 0.5), -0.10), (0, 0, torto[l][i]), contorno=t, fundo=0.22, borda=0.08)
+        frente_ = 0.135
+        if l in "ED":  # ESTE LADO PARA CIMA... de cabeça para baixo
+            for u in (-0.72, 0.72):
+                seta = lp.rounded_outline([(0, -1.05), (0.60, -0.36), (0.24, -0.36), (0.24, 0.62), (-0.24, 0.62), (-0.24, -0.36), (-0.60, -0.36)], [0.10, 0.10, 0.03, 0.06, 0.06, 0.03, 0.10], 1)
+                folha(p, "", TINTA, seta, (u, 2.0, frente_), 3)
+            folha(p, "", TINTA, lp.rounded_outline([(-1.30, -0.10), (1.30, -0.10), (1.30, 0.10), (-1.30, 0.10)], 0.07, 1), (0.04, 2.93, frente_), 3)
+        elif l == "T":  # o carimbo da casa: a máscara
+            meia = [(0.0, 0.30), (0.45, 0.52), (1.05, 0.46), (1.42, 0.62), (1.30, 0.10), (0.95, -0.42), (0.45, -0.46), (0.0, -0.12)]
+            folha(p, "", TINTA, meia + [(-u, v) for u, v in meia[-2:0:-1]], (0, 2.05, frente_), -4)
+            for s in (-1, 1):
+                folha(p, "", PINHO, [(0.27 * math.cos(2 * math.pi * k / 9), 0.20 * math.sin(2 * math.pi * k / 9)) for k in range(9)], (s * 0.62, 2.07 - s * 0.04, frente_ + 0.012), -4 + s * 12)
+        else:  # a etiqueta de FRÁGIL: a taça já chegou rachada, com uma asa caída
+            e = Q(p, (0.06, 2.0, 0.12), (0, 0, -5))
+            e.aberta("", PAPEL, shape_placa, contorno=lp.rounded_outline([(-1.18, -1.34), (1.18, -1.34), (1.18, 1.34), (-1.18, 1.34)], 0.24, 2), fundo=0.035, costas=False)
+            meia = [(0.0, -0.98), (0.52, -0.98), (0.52, -0.78), (0.22, -0.66), (0.12, -0.42), (0.17, -0.22), (0.46, 0.04), (0.62, 0.40), (0.67, 0.92)]
+            folha(e, "", TINTA, meia + [(-u, v) for u, v in meia[:0:-1]], (0, 0, 0.047), 0)
+            asa = tira(macio([(0.60, 0.76), (0.86, 0.80), (0.98, 0.60), (0.88, 0.32), (0.52, 0.14)], 2), 0.13)
+            folha(e, "", TINTA, [(-u, v) for u, v in asa], (0, 0, 0.047))
+            folha(e, "", TINTA, asa, (0.30, -1.22, 0.047), 28)
+            folha(e, "", PAPEL, [(0.10, 0.94), (0.30, 0.94), (0.14, 0.60), (0.34, 0.50), (-0.02, -0.02), (0.08, 0.38), (-0.10, 0.46)], (0, 0, 0.058))
+    for l, z in (("F", -w), ("T", w)):  # as cantoneiras de ferro, que vão com a parede da frente e a de trás
+        for s in (-1, 1):
+            pele(q, "Parede" + l, [deitada(y, 0.24, 0.24, 0.24, z=z, x=s * w, n=8, e=4) for y in (chao + 0.02, alto - 0.02)], TINTA, pontas=(None, (s * w, alto, z)))
+
+    # o fundo com a palha, que aparece quando abre
+    pele(q, "Fundo", [deitada(y, a, a, a, n=12, e=6) for y, a in ((0.0, w + 0.02), (0.06, w + 0.12), (0.25, w + 0.12), (chao, w))], MADEIRA, pontas=((0, 0, 0), (0, chao, 0)))
+    n = 16
+
+    def monte(y, r, giro):
+        out = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            rr = r * (1 + 0.05 * math.sin(3 * a + giro) + 0.04 * math.sin(5 * a + 2 * giro))
+            out.append((rr * math.cos(a), y + 0.05 * math.sin(4 * a + giro), rr * math.sin(a)))
+        return out
+    pele(q, "Fundo", [monte(0.30, 1.92, 0.4), monte(0.62, 1.56, 1.3), monte(0.80, 0.85, 2.4)], PALHA, pontas=(None, (0, 0.86, 0)))
+    for k in range(9):
+        a = 2 * math.pi * (k + 0.3) / 9
+        r = 1.1 + 0.35 * (k % 2)
+        cano(q, "Fundo", PALHA, [(r * math.cos(a), 0.5, r * math.sin(a)), ((r + 0.5) * math.cos(a + 0.3), 0.96 + 0.1 * (k % 3), (r + 0.5) * math.sin(a + 0.3))], [0.055, 0.035], 3, (False, True))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            ovo(q, "Fundo", OURO, (sx * w, 0.26, sz * w), (0.40, 0.25, 0.40), seg=7, aneis=3)
+            ovo(q, "Tampa", OURO, (sx * w, tampa - 0.16, sz * w), (0.44, 0.30, 0.44), seg=8, aneis=3)
+
+    # a tampa: três tábuas e o buraco do cabo
+    for i in range(3):
+        z = (i - 1) * 1.43
+        t = lp.rounded_outline([(-w - 0.16, -0.70), (w + 0.16, -0.70), (w + 0.16, 0.70), (-w - 0.16, 0.70)], 0.18, 1)
+        q.aberta("Tampa", MADEIRA, shape_placa, (0, tampa - 0.32, z), (-90, (-0.8, 0.5, 0.9)[i], 0), contorno=t, fundo=0.32, borda=0.08)
+    q.dome("Tampa", OURO, 0.44, 0.24, pos=(0, tampa - 0.02, 0), segments=10, rings=2)
+
+    # o guarda-sol de praia: o cabo, as varetas, o pano, a bola da ponta e as cordas até os cantos da caixa
+    cano(q, "Sol", CREME, [(0, tampa - 0.1, 0), (0, b["topo"] - 0.05, 0)], 0.13, 8)
+    cupula(q, "Sol", (VERMELHO, CREME), b["raio"], b["aba"], b["topo"])
+    q.lathe("Sol", OURO, [(0.0, -0.10), (0.20, -0.06), (0.16, 0.08), (0.30, 0.26), (0.28, 0.46), (0.14, 0.60), (0.0, 0.63)], pos=(0, b["topo"], 0), segments=9)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        c, s_ = math.cos(a), math.sin(a)
+        cano(q, "Sol", CREME, [(0.12 * c, b["aba"] - 0.5, 0.12 * s_), (b["raio"] * 0.62 * c, b["aba"] + 0.32 * (b["topo"] - b["aba"]), b["raio"] * 0.62 * s_)], 0.05, 3)
+        if k % 2:  # uma corda por canto, direto para fora: a cara do mico fica livre
+            cano(q, "Sol", CREME, [(math.copysign(w, c), tampa - 0.05, math.copysign(w, s_)), (b["raio"] * 0.985 * c, b["aba"] - 0.05, b["raio"] * 0.985 * s_)], 0.05, 4)
+
+    mico_de_vigia(m, (0.62, tampa, -0.86), (0.0, 0.0))
+
+    m.reserva("Fundo", MADEIRA, (0, 0.2, 0), (4.8, 0.5, 4.8))
+    for l, (onde, _, _) in paredes.items():
+        deitado = l in "ED"
+        m.reserva("Parede" + l, PINHO, (onde[0], 2.0, onde[2]), (0.5, 3.9, 4.6) if deitado else (4.6, 3.9, 0.5))
+    m.reserva("Tampa", MADEIRA, (0, tampa - 0.12, 0), (5.0, 0.6, 5.0))
+    m.reserva("Sol", CREME, (0, 7.0, 0), (0.3, 6.0, 0.3))
+    m.reserva("Sol", VERMELHO, (0, 9.0, 0), (8.2, 2.6, 8.2))
+    m.reserva("Sol", OURO, (0, 10.6, 0), (0.6, 0.6, 0.6))
+    m.reserva("Mico", MICO, (0.62, tampa + 1.1, -0.86), (1.0, 1.8, 0.9))
+    m.reserva("Mico", MICO, (0.9, tampa + 2.4, -0.95), (1.9, 1.9, 1.1))
+    m.reserva("Mico", CARA, (0.9, tampa + 2.4, -1.4), (1.1, 1.1, 0.6))
+    return m
+
+
 # --------------------------------------------------------------------------------------------------------------------------------- o arquivo do jogo
 
-MODELOS = [("Bicicleta", bicicleta), ("Patinete", patinete), ("Hoverboard", hoverboard)]
+MODELOS = [("Bicicleta", bicicleta), ("Patinete", patinete), ("Hoverboard", hoverboard), ("Caixa", caixa)]
 
 
 def luau(valor):

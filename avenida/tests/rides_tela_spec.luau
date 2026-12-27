@@ -1,7 +1,7 @@
 --[[
-	Os veículos da corrida na tela (StarterPlayerScripts/RidePanel, RidePic e EscapeBar de verdade, em tools/preview/telas):
-	a garagem mostra o que abriu, o próximo e o que falta, pede a troca ao servidor e sai da frente quando ele sobe; e o botão do skate vira o do veículo
-	escolhido. O desenho em si é conferido por foto.
+	Os veículos da corrida na tela (StarterPlayerScripts/RidePanel, RidePic, EscapeBar e o recado do RideScene, de verdade, em tools/preview/telas):
+	a garagem mostra o que abriu, o próximo e o que falta, pede a troca ao servidor e sai da frente quando ele sobe; o botão do skate vira o do veículo
+	escolhido; e o recado das taças leva à garagem. O desenho em si é conferido por foto.
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -204,4 +204,38 @@ return function(t)
 	w.press(slot)
 	t.eq(w.calls[#w.calls][1] .. "/" .. w.calls[#w.calls][2], "Escape/Skate", "a tecla é a mesma")
 	clean(w, "o botão")
+
+	---------------------------------------------------------------- o recado das taças
+	w = new()
+	local host, order = w.make("Frame", w.screen), 0
+	local scene = w.client("RideScene")
+	P = w.client("RidePanel")
+	P.Update(state(5, "Patinete", false, { "Bicicleta", "Patinete" }))
+	coroutine.wrap(scene.Start)({ Host = host, Order = function()
+		order += 1
+		return order
+	end })
+	scene.On("RideOpen", { Got = 3, Cups = 5, Next = "Rolima", Left = 2, UserId = 1 })
+	w.run(1)
+	local call = w.find("RideCall", host)
+	t.check(call ~= nil, "o recado aparece")
+	t.eq(call.Title.Text, "+3 TAÇAS")
+	t.eq(call.Left.Text, "Faltam 2 taças para o rolimã")
+	t.eq(call.Pic.Image.Image, w.shared("AssetIds").veic_rolima_sombra, "o próximo, ainda em sombra")
+	t.check(table.find(w.sounds, "VeicTaca") ~= nil, "com o som da taça")
+	w.press(call)
+	w.run(1)
+	t.check(P.IsOpen(), "o toque leva à garagem")
+	t.eq(w.find("RideCall", host), nil, "e o recado sai")
+	P.Close()
+	w.run(1)
+	scene.On("RideOpen", { Id = "Capivara", Got = 3, Cups = 32, Left = 0, UserId = 1, Watch = true })
+	w.run(1)
+	call = w.find("RideCall", host)
+	t.eq(call.Title.Text, w.shared("Locale").T("RIDE_Capivara"), "abriu o último: o nome dele")
+	t.eq(call.Left.Text, w.shared("Locale").T("RIDE_FULL"))
+	scene.On("RideOpen", { Id = "Bicicleta", Got = 1, Cups = 1, Next = "Patinete", Left = 2, UserId = 2 })
+	w.run(Config.FX.Rides.Scene.Card + 1)
+	t.eq(w.find("RideCall", host), nil, "o cartão some sozinho, e o dos outros não vem")
+	clean(w, "o recado")
 end
