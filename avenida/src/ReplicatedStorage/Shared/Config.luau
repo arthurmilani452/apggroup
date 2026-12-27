@@ -1523,7 +1523,7 @@ Config.UI = {
 		Band = { H = 66, Over = 8, Rise = 6, Foot = 5, Radius = 18, Wave = 128, OldWave = 176, WaveFade = 0.88, OldFade = 0.86, Shine = 0.84 },
 		Icon = { Size = 92, Out = 20, Tilt = -8, Delay = 0.06, Spin = 34 }, -- o desenho que sai da faixa, torto; entra depois da janela, girando
 		Title = { Size = 44, Text = { "#FFF6D8", "#FFD23E" }, Stroke = 4 }, -- creme em cima, dourado embaixo; Size: a altura da linha
-		Close = { Text = 0.8, Radius = 14, Tone = { "#FF5A6E", "#E11D3C" } },
+		Close = { Text = 0.8, Radius = 14 }, -- o X, no tom Perigo
 		-- o cartão e o botão: o canto, o contorno, o brilho do alto (quanto da altura, até Gloss px) e a beirada de baixo, que some quando o botão desce
 		Card = { Radius = 14, Edge = 4, Shine = 0.84, ShineH = 0.4, Gloss = 56, Lip = 0.1, LipMin = 3, LipMax = 6 },
 		Tones = { -- de cima para baixo
@@ -1532,6 +1532,7 @@ Config.UI = {
 		},
 		Bar = { Track = "#0A0D1E", Stripe = 0.86, Slant = 26, Text = 0.72 }, -- a barra: o trilho, as listras inclinadas (a largura de cada uma) e a letra do meio
 		Badge = { Size = 26, Color = "#FF2F4B", Text = 0.86 }, -- a bolinha com número, no que espera a pessoa
+		Ask = { W = 480, H = 268, Button = 66, Gap = 16 }, -- a janelinha do "tem certeza?"
 		Coins = { Count = 7, Size = 34, Time = 0.55, Step = 0.045, Spread = 60 }, -- as moedas que voam até o dinheiro
 		Open = { From = 0.86, Over = 1.03, Up = 0.14, Down = 0.08, Scrim = 0.12, Step = 0.03, Row = 8 }, -- a janela abre crescendo; os cartões entram em fila
 		-- a cor e o desenho de cada janela (o primeiro desenho que tiver ID); quem abre pode mandar outra cor (Color) e outro desenho (Icon)
@@ -1621,20 +1622,18 @@ Config.UI = {
 		PendingOpenWindow = 5, -- pedido de abrir antes do primeiro State vale por tantos segundos
 		ScrimOpacity = 0.35, -- quanto a tela escurece atrás do painel
 		MaxHeightFrac = 0.91, MaxWidthFrac = 0.96, Low = 7,
-		Pad = 16,
 		Radius = 20,
-		HeaderH = 64,
-		TitleSize = 42, -- a letra do título na plaquinha
 		CloseSize = 50,
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
-		-- MINHA BASE: a casa, com uma janela por melhoria e o cofre no rodapé de tijolo; mais estreito que NarrowW (celular em pé), duas por linha
-		-- MINHA BASE: a janela é a casa. Embaixo da faixa, as telhas (toy_telhado) e a chaminé; no pé, o muro de tijolo e a grama (toy_grama), que passam um pouco
-		-- da janela. Top: onde começam os cartões, embaixo das telhas; Foot: quanto o muro ocupa do miolo
+		-- MINHA BASE: a janela é a casa, com um cartão por melhoria (mais estreito que NarrowW, com o celular em pé, dois por linha). Embaixo da faixa, as telhas
+		-- (toy_telhado) e a chaminé; no pé, o muro de tijolo com o cofre e a grama (toy_grama), que passam um pouco da janela. Top: onde começam os cartões,
+		-- embaixo das telhas; Foot: quanto o muro ocupa do miolo; Low: desce mais que as outras, para a chaminé. Chimney: Show = quantas linhas do desenho
+		-- aparecem em cima da faixa; Clear = os pontos de tela que sobram em cima dela
 		Base = {
-			W = 1060, H = 596, TallH = 1370, NarrowW = 800, Gap = 12, RowGap = 18, CardH = 356, CardW = 290, Top = 36, Foot = 108,
+			W = 1060, H = 596, TallH = 1370, Low = 11, NarrowW = 800, Gap = 12, RowGap = 18, CardH = 356, CardW = 290, Top = 36, Foot = 108,
 			Window = 172, Icon = 130, Machine = 152, LookW = 138, LookH = 44, ButtonH = 56, TubeH = 20, StatsH = 58,
-			Tiles = { Y = 2, H = 100, Cut = 92, Over = 5 }, Chimney = { X = 0.74, W = 64, H = 49, Rect = { 780, 0, 110, 88 } }, Stamp = { X = 150, Y = 40 }, Lawn = { H = 138, Over = 14, Drop = 14 },
+			Tiles = { Y = 2, H = 100, Cut = 92, Over = 5 }, Chimney = { X = 0.74, Rect = { 780, 0, 110, 88 }, Show = 64, Min = 0.3, Max = 0.62, Clear = 8 }, Stamp = { X = 150, Y = 40 }, Lawn = { H = 138, Over = 14, Drop = 14 },
 			Tones = { House = "Raro", Fence = "Lendario", Farm = "Dinheiro", Treadmill = "Epico", Stamina = "Evento" },
 		},
 		-- Ferro-Velho: uma arma grande por vez. No celular a escala é 0,55: texto com 22 ou mais aqui dá 12 px na tela
@@ -1655,8 +1654,8 @@ Config.UI = {
 		},
 		TabTween = 0.25,
 	},
-	-- a LOJA de Robux: a vitrine com toldo. Com uma página só, as cartelas ficam lado a lado (em pé, duas por linha). Com duas (Big*), as abas em cima,
-	-- a cartela grande de um lado (Hero: quanto da largura; em pé, HeroTall de altura) e as outras em duas colunas. A escolha: o palco com o boneco e a lista
+	-- a LOJA de Robux: a barraca com toldo. Com uma página só, as cartelas ficam lado a lado (em pé, duas por linha). Com duas (Big*), as abas na faixa, a
+	-- cartela grande atravessada (Banner) e as outras embaixo dela, na mesma linha. A escolha: o palco com o boneco e a lista
 	Store = {
 		W = 900, H = 600, TallH = 900, BigW = 1040, BigH = 650, BigTallH = 1130, NarrowW = 800, Gap = 14, Spin = 0.9,
 		-- o toldo pendurado na faixa (a imagem toy_toldo, só as listras: Cut = quantas linhas do pé dela): Y e H na janela; Top: onde começa o miolo, embaixo dele
@@ -5681,9 +5680,10 @@ Config.Tomorrow = {
 Config.UI.Tomorrow = {
 	Peek = 24, In = 0.42, Out = 0.24, Cross = 40, Town = 46, -- o X do canto; a altura das casas no pé do céu
 	Note = { W = 404, Head = 58, Row = 66, Slot = 58, Foot = 14, Pad = 14, Eye = 56, Moon = 100 },
-	Case = { W = 456, H = 200, Left = 184, Picture = 200, Halo = 146, Eye = 74, Bar = 54 },
-	Hello = { W = 456, H = 104, Line = 54, Moon = 118, Leaf = 80 },
-	Day = { X = 118, Y = 28, Size = 88 }, -- a folhinha na faixa da janela, a X da ponta (do lado do X de fechar)
+	-- os três cartões têm a mesma largura: num celular pequeno, o canto livre encolhe o que for largo, e a letra vai junto
+	Case = { W = 404, H = 206, Left = 152, Picture = 178, Halo = 156, Eye = 66, Bar = 54 },
+	Hello = { W = 404, H = 104, Line = 70, Moon = 118, Leaf = 84 },
+	Day = { X = 118, Y = 32, Size = 88 }, -- a folhinha na faixa da janela, a X da ponta (do lado do X de fechar)
 	Strip = { H = 64, HTall = 132, Side = 34, Over = 16, Head = 252 },
 }
 

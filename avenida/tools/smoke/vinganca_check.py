@@ -585,7 +585,7 @@ run("nota", function()
 	local lit = 0
 	for i = 1, 5 do
 		local star = panel:FindFirstChild("Star" .. i, true)
-		if star and star.Picture.ImageColor3 == Color3.new(1, 1, 1) then lit += 1 end
+		if star and star.Picture.ImageTransparency == 0 then lit += 1 end -- a apagada é só a sombra da estrela na prateleira
 	end
 	r.notaPainel = { card() == nil, #panel:GetChildren() > 0, lit }
 	shot("nota-painel", panel)
