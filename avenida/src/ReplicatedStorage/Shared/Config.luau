@@ -1663,8 +1663,9 @@ Config.UI = {
 			{ "#FFD75E", "#D6922A", "#FFBE33" }, { "#86A0DA", "#3F5494", "#5F7ED0" }, { "#D6E6FF", "#7FA0D0", "#8FB6EA" }, { "#FF8A5C", "#9C2F2F", "#E8573C" },
 		} :: { { string } },
 	},
-	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
-	Mint = { W = 900, H = 560, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, NarrowCols = 3, StageW = 290, StageTall = 380, Gap = 10, ButtonH = 58, TileMin = 96 },
+	-- o visual da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) em cima da esteira (BeltH) com as notas (NoteW; uma volta em
+	-- BeltTime s), as que abrem pelo nível e a prateleira das entregas, com a barra (CountH). Cell: o quadrado de cada uma na toy_maquinas
+	Mint = { W = 980, H = 602, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, StageW = 322, StageTall = 440, StageMost = 660, Gap = 10, ButtonH = 66, BeltH = 58, NoteW = 74, BeltTime = 2.6, CountH = 34 },
 	-- a coleção (ShelfPanel): uma prateleira por loja, com o retrato da loja na ponta. Cell e Cols: os quadros da toy_trofeus; Board: a faixa de cada zona nas toy_prateleira_*
 	Shelf = { W = 900, H = 580, TallH = 1140, NarrowW = 800, Cell = 146, Cols = 7, Board = { 1024, 202 }, BoardEdge = 20, Top = 18, TabH = 58, Gap = 8, FootH = 46, FootTall = 84, Tag = 30, TagTall = 50, LetterW = 13, CardStep = 0.035 },
 	-- a ficha limpa (RebirthPanel): a foto com a fila das cinco peças de um lado; do outro, o que vai, o que fica e o que ganha; embaixo o carimbo
