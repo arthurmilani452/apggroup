@@ -608,6 +608,38 @@ return function(t)
 		t.check(crest(0) < crest(0.5) - 0.25 and math.abs(crest(1) - crest(0)) < 1e-6, `a crista: {crest(0)} na água, {crest(0.5)} no alto`)
 	end
 
+	-- quem fica parado (o porco do telhado do Banco): pisca rápido e de vez em quando, às vezes duas vezes; e abana as orelhas, que voltam ao lugar
+	do
+		local every, shut = 3.7, 0.13
+		local closed, blinks, longest, run = 0, 0, 0, 0
+		local frames_ = 60 * 111
+		for i = 0, frames_ - 1 do
+			if CM.Blink(i / 60, every, shut) then
+				closed += 1
+				run += 1
+				longest = math.max(longest, run)
+				blinks += if run == 1 then 1 else 0
+			else
+				run = 0
+			end
+		end
+		t.check(blinks == 40, "em 30 vezes, 10 são de duas piscadas: deu " .. blinks) -- 111 s = 30 x 3,7
+		t.check(closed / frames_ < 0.06 and longest / 60 <= shut + 1 / 60, `fica de olho fechado demais: {closed / frames_}, até {longest / 60} s`)
+		local most, moving, last = 0, 0, 0
+		for i = 0, 60 * 13 do
+			local a = CM.EarFlap(i / 60, 6.5, 0.8, 2, 14)
+			if a then
+				moving += 1
+				most = math.max(most, math.abs(a))
+				t.check(math.abs(a - last) < 5, "a orelha pula")
+			else
+				t.check(math.abs(last) < 1.5, "a orelha para torta: " .. last)
+			end
+			last = a or 0
+		end
+		t.check(most > 9 and most <= 14 and moving < 60 * 0.8 * 2 + 4, `a orelha: até {most} graus, {moving} quadros mexendo`)
+	end
+
 	-- o passeio com o dono (CR.PetStep), num pedestre de verdade (o WalkPlan)
 	local WalkPlan = t.require("ReplicatedStorage/Shared/WalkPlan")
 	local PET, WALK = Config.Critters.Pets, Config.Pedestrians

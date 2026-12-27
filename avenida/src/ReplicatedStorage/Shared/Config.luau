@@ -6267,6 +6267,13 @@ Config.CritterLook = {
 		Paint = { FF8E1E = 0, E2591C = 0.28 },
 	},
 }
+
+-- O porco do telhado do Banco Cofrão (CofraoWorld), de perto: a cada Every s fecha os olhos por Time s (o branco deles fica da cor da máscara, Shut), e por
+-- Gulp s quando engole a moeda (Config.CofraoLook.Pig); aí, e no meio do caminho até a próxima, abana as orelhas (graus)
+Config.CofraoPig = {
+	Every = 3.7, Time = 0.13, Gulp = 0.45, Shut = { 26, 40, 82 },
+	Ears = { Time = 0.8, Flaps = 2, Angle = 14 },
+}
 -- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------
 
 return Config

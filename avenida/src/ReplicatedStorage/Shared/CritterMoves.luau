@@ -39,6 +39,9 @@
 	  • CritterMoves.Gaze(bicho, giro, quanto, out)
 	      olha para o lado: giro em radianos (positivo = para a esquerda dele); quanto = de 0 (olha para onde estava olhando) a 1. O caranguejo só mexe as
 	      pupilas; o cachorro vira a cabeça e olha para cima, para a cara de gente
+	Quem fica parado no lugar (o porco do telhado do Banco, no CofraoWorld):
+	  • CritterMoves.Blink(t, every, shut) -> está de olho fechado?      a cada `every` s, por `shut` s; uma vez em cada três, duas piscadas seguidas
+	  • CritterMoves.EarFlap(t, every, time, flaps, angle) -> graus?     a cada `every` s, `flaps` abanadas em `time` s, cada vez menores; nil = parada
 ]]
 
 local CritterMoves = {}
@@ -613,6 +616,17 @@ function CritterMoves.Gaze(kind: string, yaw: number, amount: number, out: { [st
 	elseif kind == "Cachorro" then
 		out.Cabeca = out.Cabeca * CFrame.Angles(0, math.clamp(yaw, -1.1, 1.1) * amount, 0) * CFrame.Angles(math.rad(16) * amount * math.min(1, 3 * math.abs(yaw)), 0, 0)
 	end
+end
+
+function CritterMoves.Blink(t: number, every: number, shut: number): boolean
+	local n = math.floor(t / every)
+	local u = t - n * every
+	return u < shut or (n % 3 == 0 and u >= 2 * shut and u < 3 * shut)
+end
+
+function CritterMoves.EarFlap(t: number, every: number, time: number, flaps: number, angle: number): number?
+	local u = t % every / time
+	return if u < 1 then angle * math.sin(PI2 * flaps * u) * (1 - u) else nil
 end
 
 function CritterMoves.Stride(kind: string, state: string, speed: number?): number

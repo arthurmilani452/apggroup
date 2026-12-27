@@ -292,3 +292,18 @@ def test_sea_screen_uses_the_joints_only_when_near():
     assert "local template = jointed or modelNamed(model)" in start and "puppet(model, jointed, 1) else plain(template)" in start
     assert code.count("CM.Pose(") == fly.count("CM.Pose(") + leap.count("CM.Pose(") + 1  # a outra é a da gaivota parada, uma vez, ao montar
     assert code.count("RunService.Heartbeat:Connect(") == 1 and code.count(":BulkMoveTo(") == 1 and "RenderStepped" not in code
+
+
+def test_roof_pig_blinks_only_when_seen():
+    """O porco do telhado do Banco (CofraoWorld): pisca pintando o branco dos olhos da cor da máscara dele e abana as orelhas, com as juntas que o modelo do
+    jogo já tem; só de perto e sem gráficos baixos nem menos movimento, e a cor só é trocada quando ele abre ou fecha o olho."""
+    code = re.sub(r"--\[\[.*?\]\]|--[^\n]*", "", read(CLIENT, "CofraoWorld.luau"), flags=re.S)
+    pig = rows()["CofraoPorco"]
+    assert {"Olhos_FFFFFF", "Olhos_1A2852", "Mascara_1A2852", "Orelhas_FF96AA", "Orelhas_EE6A8A"} <= set(pig["parts"]) and near(pig["spin_axes"]["Orelhas"]["axis"], (1, 0, 0), 1e-6)
+    config = read(CLIENT, "..", "..", "ReplicatedStorage", "Shared", "Config.luau")
+    look = re.search(r"^Config\.CofraoPig = \{(.*?)^\}", config, re.S | re.M).group(1)
+    assert re.search(r"Shut = \{ 26, 40, 82 \}", look)  # 1A2852, a cor da máscara
+    face = re.search(r"local function drawFace\(.*?\nend", code, re.S).group(0)
+    assert re.search(r"local on = near and not low\(\) and not UI\.lessMotion\(\)", face)
+    assert "CritterMoves.Blink(" in face and "CritterMoves.EarFlap(" in face and re.search(r"if shut ~= b\.Asleep then", face)
+    assert face.count(".Color = ") == 1 and code.count("RunService.Heartbeat:Connect(") == 1

@@ -430,11 +430,18 @@ local ok, err = xpcall(function()
 		return text
 	end
 	-- o porco do telhado engole a moeda de tempos em tempos: olhada por duas voltas, enquanto o roteiro anda
+	-- (e, de perto, pisca: o branco dos olhos fica da cor da máscara; e abana as orelhas)
 	local gold, coin = pieces(bank.Pig, "Moeda")[1], { math.huge, -math.huge }
+	local white, ear, face = nil, pieces(bank.Pig, "Orelhas")[1], { 0, 0, 0 }
+	for _, part in pieces(bank.Pig, "Olhos") do if part.Color.R > 0.9 then white = part end end
+	local rest = ear.CFrame
 	task.spawn(function()
 		for _ = 1, 540 do
 			coin[1], coin[2] = math.min(coin[1], gold.CFrame.Y), math.max(coin[2], gold.CFrame.Y)
 			r.coin = coin[2] - coin[1]
+			face[if white.Color.R > 0.9 then 1 else 2] += 1
+			face[3] = math.max(face[3], between(rest, ear.CFrame))
+			r.face = face
 			task.wait(0.05)
 		end
 	end)
@@ -807,6 +814,8 @@ def check(result):
     row(pick("icons", 2) == [True, True], f"quem não pode levar vê o desenho do que falta: o taco, ou o cadeado de quem ainda está no tutorial ({get('icons')})")
 
     row(8.5 < (get("coin") or 0) < 10.5, f"a moeda do porco do telhado cai na fenda e volta (andou {get('coin')})")
+    face = pick("face", 3)
+    row(2 <= (face[1] or 0) < (face[0] or 0) / 5 and 4 < (face[2] or 0) < 16, f"de perto ele pisca ({face[1]} de {(face[0] or 0) + (face[1] or 0)} olhadas de olho fechado) e abana as orelhas (até {face[2]} graus)")
 
     # furando, no celular, em blocos
     row(pick("idle", 3) == ["", True, "Ready"], f"com a porta livre não aparece nada ({get('idle')})")

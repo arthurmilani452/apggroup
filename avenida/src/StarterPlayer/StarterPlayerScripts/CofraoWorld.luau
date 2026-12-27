@@ -5,7 +5,7 @@
 	  a porta      as trancas recolhem em roda, o volante gira e ela abre para o saguão; na volta, bate e as trancas correm
 	  a furadeira  o tatuzão aparece na frente da porta, cava, esquenta, e sai pulando do caminho quando ela abre
 	  o cofre      a luz dourada, as moedas rolando para fora e o ponteiro do relógio
-	  a rua        a placa BANCO ABRE EM 4:32 pendurada na porta e a moeda que o porco do telhado engole
+	  a rua        a placa BANCO ABRE EM 4:32 pendurada na porta e a moeda que o porco do telhado engole; de perto ele pisca e abana as orelhas
 	  o corpo      ninguém fica no caminho da porta nem dentro da furadeira: a tela de cada um leva o próprio boneco para o lado
 	  CofraoWorld.Start()
 	  CofraoWorld.Bank(): Bank?                   o Banco no mapa (Model e Frame, o quadro do prédio), ou nil
@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CofraoRules = require(Shared:WaitForChild("CofraoRules"))
 local Config = require(Shared:WaitForChild("Config"))
+local CritterMoves = require(Shared:WaitForChild("CritterMoves"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
@@ -50,6 +51,7 @@ export type Bank = {
 	Door: Model?, Hinge: CFrame, Leaf: { Piece }, Wheel: { Piece }, Pins: { { Piece } }, Axes: { Vector3 }, Hub: Vector3,
 	Clock: Model?, Dial: CFrame, Hand: { Piece },
 	Pig: Model?, Slot: CFrame, Coin: { Piece },
+	Ears: { Piece }, EarAt: Vector3, Whites: { { Part: BasePart, Color: Color3 } }, Asleep: boolean, Flap: boolean, -- a cara do porco: de olho fechado? abanando as orelhas?
 	Dirty: boolean, Pose: string, Clicks: number, Shut: boolean,
 	Drill: Drill?, Coins: { BasePart }, Lamp: PointLight?, Sign: { Parts: { BasePart }, Time: TextLabel, Text: string }?,
 	Far: number,
@@ -112,7 +114,17 @@ local function collect(b: Bank)
 		b.Hand = gather(b.Clock, b.Dial).Ponteiro or {}
 	end
 	if b.Pig then
-		b.Coin = gather(b.Pig, b.Slot).Moeda or {}
+		for _, eye in b.Whites do
+			eye.Part.Color = eye.Color
+		end
+		local found = gather(b.Pig, b.Slot)
+		b.Coin, b.Ears, b.Whites, b.Asleep = found.Moeda or {}, found.Orelhas or {}, {}, false
+		b.EarAt = b.Pig:GetAttribute("Pivot_Orelhas") or Vector3.zero
+		for _, piece in found.Olhos or {} do
+			if piece.Part.Color.R > 0.9 then -- (só o branco: a pupila já é da cor da máscara)
+				table.insert(b.Whites, { Part = piece.Part, Color = piece.Part.Color })
+			end
+		end
 	end
 end
 
@@ -511,6 +523,25 @@ local function drawPig(b: Bank, now: number)
 	end
 end
 
+-- a cara do porco, só para quem está perto: a cor só troca quando ele abre ou fecha os olhos, e a orelha só anda enquanto abana
+local function drawFace(b: Bank, now: number, near: boolean)
+	local F, P = Config.CofraoPig, L.Pig
+	local on = near and not low() and not UI.lessMotion()
+	local gulp = (now - P.Time) % P.Every -- desde que ele engoliu a moeda
+	local shut = on and (gulp < F.Gulp or CritterMoves.Blink(now, F.Every, F.Time))
+	if shut ~= b.Asleep then
+		b.Asleep = shut
+		for _, eye in b.Whites do
+			eye.Part.Color = if shut then rgb(F.Shut) else eye.Color
+		end
+	end
+	local turn = if on then CritterMoves.EarFlap(gulp, P.Every / 2, F.Ears.Time, F.Ears.Flaps, F.Ears.Angle) else nil
+	if turn or b.Flap then
+		b.Flap = turn ~= nil
+		put(b.Ears, b.Slot * CFrame.new(b.EarAt) * CFrame.Angles(math.rad(turn or 0), 0, 0) * CFrame.new(-b.EarAt))
+	end
+end
+
 ---------------------------------------------------------------------
 -- O próprio boneco: fora do caminho da porta e de dentro da furadeira
 ---------------------------------------------------------------------
@@ -644,8 +675,9 @@ local function step(dt: number)
 	end
 	tend(b, phase, left, dt)
 	-- de longe, um passo de vez em quando: a porta e a placa certas, sem gastar a cada quadro
-	local camera = Workspace.CurrentCamera
+	local camera, near = Workspace.CurrentCamera, true
 	if camera and (camera.CFrame.Position - b.Frame.Position).Magnitude > L.Near then
+		near = false
 		b.Far += dt
 		if b.Far < L.Tick then
 			return
@@ -662,6 +694,7 @@ local function step(dt: number)
 	drawCoins(b, phase, left)
 	drawSign(b, phase, now)
 	drawPig(b, now)
+	drawFace(b, now, near)
 	flush()
 end
 
@@ -681,7 +714,7 @@ local function adopt(model: Instance)
 	bank = {
 		Model = model, Frame = base.CFrame, Register = model:WaitForChild("Register", 10), Phase = nil,
 		Door = door, Hinge = hinge, Leaf = {}, Wheel = {}, Pins = {}, Axes = {}, Hub = Vector3.zero,
-		Clock = clock, Dial = dial, Hand = {}, Pig = pig, Slot = slot, Coin = {},
+		Clock = clock, Dial = dial, Hand = {}, Pig = pig, Slot = slot, Coin = {}, Ears = {}, EarAt = Vector3.zero, Whites = {}, Asleep = false, Flap = false,
 		Dirty = true, Pose = "", Clicks = 0, Shut = true, Drill = nil, Coins = {}, Lamp = nil, Sign = nil, Far = 0,
 	}
 	for _, m in { door, clock, pig } do
