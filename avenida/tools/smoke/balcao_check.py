@@ -241,9 +241,11 @@ def check(result):
     seen, high = get("seen") or {}, get("high") or {}
     row(all((seen.get(k) or {}).get("Peek") for k in shops), f"espia no meio ({ {k: (seen.get(k) or {}).get('Peek', 0) for k in shops} } quadros)")
     row(all(calm.get(k) in ("Idle", "Rise") for k in shops) and all((seen.get(k) or {}).get("Rise") for k in shops), f"acabou: levanta e volta à mania ({ {k: calm.get(k) for k in shops} })")
+    # quem fica em cima de um caixote (o Tio Pipo) se esconde atrás do que está em cima do balcão: a cabeça passa um pouco do tampo, mas desce tanto quanto as outras
     behind = [k for k in shops if places.get(k, {}).get("top") and abs(places[k]["rel"][0]) < places[k]["size"][0] / 2]
     low = {k: round((high.get(k) or {}).get("Hide", 99) - places[k]["top"], 2) for k in behind}
-    row(len(behind) > 0 and all(v < -0.2 for v in low.values()), f"escondido, a cabeça fica abaixo do tampo ({low})")
+    drop = {k: round((high.get(k) or {}).get("Idle", 0) - (high.get(k) or {}).get("Hide", 99), 2) for k in behind}
+    row(len(behind) > 0 and all(low[k] < 0.8 and drop[k] > 2.5 for k in behind), f"escondido, a cabeça some atrás do balcão (acima do tampo: {low}; desceu: {drop})")
     if "Obra" in wanted:
         row(hide.get("Obra") in ("Idle", "Greet"), f"o pedreiro não tem nada com isso ({hide.get('Obra')})")
     cost = get("cost") or {}
