@@ -884,7 +884,7 @@ def test_avenue_lamp_every_40_studs(tmp_path):
         pole = _kids(m)["Pole"]
         assert any(_name(h) == "Hitbox" and _flag(h, "CanCollide") for h in _parts(m)), (x, z)  # poste bloqueia (a Hitbox)
         if zone4[0] < x < zone4[1]:
-            assert _prop(pole, "Material").text == "288", (x, z)  # na Cidade Neon o poste é de neon
+            assert _prop(pole, "Material").text == "1088", (x, z)  # na Cidade Neon o poste é de metal escuro: só a lâmpada brilha (LV4, o dono pediu menos brilho)
 
 
 def test_zone_entrance_arches(tmp_path):

@@ -174,13 +174,16 @@ function Models.Init()
 	-- thread, e ficam prontos assim que chegam
 	local pending = 0
 	for _, name in names do
-		local id = Config.Models[name]
+		local ids = ModelNames.Ids(Config.Models, name)
 		local target = if ModelNames.ServerOnly(name) then server else shared
-		if type(id) == "number" and id > 0 and not target:FindFirstChild(name) then
+		if #ids > 0 and not target:FindFirstChild(name) then
 			pending += 1
 			task.spawn(function()
-				local ok, err = pcall(load, target, name, id)
-				if not ok then
+				for _, id in ids do -- o dele; se não vier, o de antes no lugar (ModelNames.Ids)
+					local ok, err = pcall(load, target, name, id)
+					if ok then
+						break
+					end
 					warn("[Models] " .. name .. " falhou:", err)
 				end
 				prepare(target, name, sizes[name])

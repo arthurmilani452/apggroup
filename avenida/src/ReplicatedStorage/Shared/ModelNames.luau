@@ -14,8 +14,11 @@
 	                                           do Banco Cofrão (o cofre por dentro, a montanha, o relógio, as pilhas, a furadeira e as peças dos
 	                                           robôs): quem o entrega, quando o golpe existe, é o servidor do golpe. O DELEGADO ROBÔ, a rosquinha e
 	                                           os buracos dele também: o Game/Robo os empresta às telas do aviso até ele ir embora
-	  ModelNames.Redone(modelos, nome)      -> foi refeito com outro nome? O povo da rua de antes (Ped<Quem>, quando há Pov<Quem>) continua na lista
-	                                           para a versão de antes, e nesta ninguém o usa: o Models não o carrega
+	  ModelNames.Redone(modelos, nome)      -> foi refeito com outro nome, ou saiu do mapa? O povo da rua de antes (Ped<Quem>, quando há Pov<Quem>), as
+	                                           luminárias de antes do vidro e as bengalas continuam na lista para a versão de antes, e nesta ninguém os usa:
+	                                           o Models não os carrega
+	  ModelNames.Ids(modelos, nome)         -> os IDs a tentar, em ordem: o dele e o do modelo que ele refez (BEFORE). O novo ainda sem ID, ou que não
+	                                           carregou, dá lugar ao de antes, com o nome dele: ninguém vê os blocos
 	  ModelNames.Retry(try, cfg, sleep)     -> (ok, resultado): chama try() até dar certo, no máximo 1 + cfg.Retries vezes,
 	                                           com sleep(cfg.RetryDelay), sleep(2 x RetryDelay)... entre elas (o LoadAsset do
 	                                           Models, com cfg = Config.ModelsLoad e sleep = task.wait)
@@ -28,6 +31,13 @@ local BANK = { CofraoSala = true, CofraoMontanha = true, CofraoRelogio = true, C
 
 -- a peça que é só de uma pessoa: as três primeiras letras do nome dizem a turma
 local BODIES = { Ped = true, Pov = true, Lad = true, Pol = true, Seg = true, Eli = true, Cas = true, Atd = true, Ven = true, Obr = true, Noe = true }
+
+-- refeito com outro nome: [o novo] = o de antes, que entra no lugar se o novo não vier
+local BEFORE: { [string]: string } = {
+	PosteJardimVidro = "PosteJardim", PosteRuaVidro = "PosteRua", PosteBairroVidro = "PosteBairro", PostePraiaVidro = "PostePraia", PosteDesertoVidro = "PosteDeserto",
+	PosteNobreVidro = "PosteNobre", PosteFinanceiroVidro = "PosteFinanceiro", Quintal3 = "Quintal2",
+}
+local GONE: { [string]: boolean } = { Quintal = true, BengalaDoce = true, VaralNatal = true } -- saíram do mapa (a versão de antes ainda os usa)
 
 local ROBO = { DelegadoRobo = true, Rosquinha = true, BuracoPe = true, Rachadura = true } -- o robô do sábado (o mini e as peças dele moram nas casas: vão para todos)
 
@@ -48,7 +58,26 @@ end
 
 function ModelNames.Redone(models: { [string]: number }, name: string): boolean
 	local who = string.match(name, "^Ped(%u%w*)$")
-	return who ~= nil and models["Pov" .. who] ~= nil
+	if who and models["Pov" .. who] ~= nil or GONE[name] then
+		return true
+	end
+	for new, old in BEFORE do
+		if old == name then
+			return models[new] ~= nil
+		end
+	end
+	return false
+end
+
+function ModelNames.Ids(models: { [string]: number }, name: string): { number }
+	local ids: { number } = {}
+	for _, one in { name, BEFORE[name] or name } do
+		local id = models[one]
+		if type(id) == "number" and id > 0 and not table.find(ids, id) then
+			table.insert(ids, id)
+		end
+	end
+	return ids
 end
 
 function ModelNames.FitScale(longest: number, target: number): number
