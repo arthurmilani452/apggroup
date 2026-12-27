@@ -3,7 +3,8 @@
 
 	  lune run avenida/tools/preview/bichos.luau <pedidos.json> <saída.json>      (da pasta do repositório)
 
-	pedidos = [ { kind, acts = [ [estado, t, speed], ... ] } ]: os estados de um pedido vão um por cima do outro (parado, o pombo é um Walk e um Peck).
+	pedidos = [ { kind, acts = [ [estado, t, speed], ... ], fat } ]: os estados de um pedido vão um por cima do outro (parado, o pombo é um Walk e um Peck);
+	fat = o gordo do bando (look.Fat): as peças dele saem esticadas (a rotação vem com o tamanho dentro).
 	saída = { looks = Config.CritterLook, frames = [ { ["<rótulo>"] = os 12 números do CFrame (x, y, z e a rotação por linha), no quadro do modelo } ],
 	stride = { ["<bicho>"] = { ["<estado>"] = studs } } }
 ]]
@@ -34,7 +35,7 @@ load = function(name: string): any
 	return cache[name]
 end
 
-local LOOK, CM = load("Config").CritterLook, load("CritterMoves")
+local LOOK, CM, Rig = load("Config").CritterLook, load("CritterMoves"), load("CritterRig")
 local out = { looks = LOOK, frames = {}, stride = {} }
 for _, row in serde.decode("json", fs.readFile(process.args[1])) do
 	local joints = LOOK[row.kind].Joints
@@ -50,6 +51,21 @@ for _, row in serde.decode("json", fs.readFile(process.args[1])) do
 		local spot = CFrame.new(j.At[1], j.At[2], j.At[3])
 		at[j.Label] = (if j.Parent then at[j.Parent] else CFrame.new()) * spot * pose[j.Label] * spot:Inverse()
 		frame[j.Label] = { at[j.Label]:GetComponents() }
+	end
+	if row.fat then
+		-- a conta da tela (Critters.build): o corpo e as asas esticados, e os outros só se afastam
+		local fat = LOOK[row.kind].Fat
+		local rig = Rig.New(LOOK[row.kind], roblox.Vector3.new(fat.Size[1], fat.Size[2], fat.Size[3]))
+		rig.pose = pose
+		Rig.Solve(rig, CFrame.new())
+		for i, j in joints do
+			local wide = table.find(fat.Labels, j.Label) ~= nil
+			local n = { (rig.frames[i] * (if wide then CFrame.new(-rig.at[i]) else CFrame.new(-j.At[1], -j.At[2], -j.At[3]))):GetComponents() }
+			for k = 4, 12 do
+				n[k] *= if wide then fat.Size[(k - 4) % 3 + 1] else 1
+			end
+			frame[j.Label] = n
+		end
 	end
 	table.insert(out.frames, frame)
 end
