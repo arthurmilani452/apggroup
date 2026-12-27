@@ -3,9 +3,9 @@
 	fica na estante da base dela. São os itens do LootSpots e do SmallLootSpots, uma prateleira por zona: a loja grande e depois a lojinha.
 	  TrophyRules.List                          - todos, na ordem da estante: { Index, Zone, Place, ShopId, Item, Rarity, Model }
 	  TrophyRules.Zone(zona)                    - os da prateleira
+	  TrophyRules.Held(itens, item)             - o que está guardado de um item: 0 (falta), 1 normal, 2 ouro, 3 arco-íris
 	  TrophyRules.Of(item)                      - o troféu do item, ou nil (item que não é de vitrine)
 	  TrophyRules.Spot(troféu)                  - onde ele fica na prateleira: x, z (studs, no meio dela) e se é a fila de trás (no degrau)
-	  TrophyRules.Held(itens, item)             - o que está guardado de um item: 0 (falta), 1 normal, 2 ouro, 3 arco-íris
 	  TrophyRules.Add(itens, item, acabamento)  - põe no save; devolve "novo", "melhor" (acabamento mais raro que o que estava lá) ou nil
 	  TrophyRules.Encode(itens) / Decode(texto) - um algarismo por troféu, na ordem da lista: 0 falta, 1 normal, 2 ouro, 3 arco-íris
 	  TrophyRules.Count(itens, zona?)           - quantos tem (na zona, ou em tudo)
