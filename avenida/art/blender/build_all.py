@@ -146,7 +146,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # metade do povo da rua, refeita: o surfista, o vendedor de picolé, o executivo, a DJ, o jardineiro e a madame (o corpo é o PedCorpo, do Pedestres.py)
            "PovoA",
            # o pedreiro do café, no fim da avenida (Config.WorksLook): um atendente sem loja, com o balde, a marmita e os tijolos dele
-           "Pedreiro"]
+           "Pedreiro",
+           # os cinco seguranças que se compra para a casa (Config.KeeperLook), agora no corpo redondo: os de blocos são o GuardasCasa
+           "SegurancasCasa"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

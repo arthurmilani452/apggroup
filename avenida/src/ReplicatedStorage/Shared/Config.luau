@@ -3019,6 +3019,11 @@ Config.Models = {
 	Cartaz = 103995202042663,
 	CartazProcurado = 138839683739255,
 	CartuchoRaro = 101734841518379,
+	CasCavaleiro = 0,
+	CasNeide = 0,
+	CasTonhao = 0,
+	CasTrovao = 0,
+	CasZe = 0,
 	Casa1 = 87849829099867,
 	Casa2 = 87914692071629,
 	Casa3 = 105775094121281,
@@ -6352,5 +6357,61 @@ Config.WorksLook = {
 	},
 }
 -- <<< O PEDREIRO DO CAFÉ --------------------------------------------------------------------------------------------------------------------
+
+-- >>> SEGURANÇAS DA CASA (o corpo de cada um) --------------------------------------------------------------------------------------------
+-- Os cinco que a pessoa compra para tomar conta da casa dela (Config.Guards, de CasaZe a CasaCavaleiro): as mesmas pessoas de sempre, agora no corpo redondo do
+-- povo da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/SegurancasCasa.py); o jeito de cada um se mexer é o
+-- Shared/KeeperClips. Vida, dano e velocidade continuam no Config.Guards, e a mania de cada um tem os tempos do Shared/KeeperActs.
+--   Eyes, Wink, Scream   como nos ladrões rivais: os olhos do modelo, o olho fechado da pancada e a boca que abre no grito
+--   Calm, Angry   a sobrancelha de sempre e a de bravo: aparece uma ou a outra
+--   Hat    o que voa da cabeça no nocaute (tem cabeça por baixo)
+--   Tool   onde fica o cabo do que ele tem na mão direita (no boneco em pé) e o giro, em graus. Swing = o som do golpe
+Config.KeeperLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- o porteiro dorminhoco: o quepe torto, o bigodão branco, a pança que abriu a camisa, o molho de chaves e a lanternona (que ele usa de porrete)
+			Id = "Ze", Kind = "CasaZe", Name = "Seu Zé", Model = "CasZe", Scale = { 0.88, 1.15 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadQuepe", "HeadPala", "HeadCordao" },
+			Colors = { Skin = { 217, 160, 116 }, Shirt = { 140, 196, 242 }, Pants = { 51, 68, 127 }, Shoes = { 112, 66, 48 }, Sole = { 62, 42, 40 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_TacoMadeira", Volume = 0.5, Speed = 1.1 },
+		},
+		{ -- a vovó do chinelo: o coque de grampos cruzados, os óculos de gatinho, o avental de coração, a saia rodada e a pantufa de coelho
+			Id = "Neide", Kind = "CasaNeide", Name = "Dona Neide", Model = "CasNeide", Scale = { 0.8, 0.94 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadCoque", "HeadGrampo" },
+			Colors = { Skin = { 255, 214, 180 }, Shirt = { 240, 82, 126 }, Pants = { 201, 53, 98 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Arm = { "Braco", "Skin" }, Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.55, Speed = 1 },
+		},
+		{ -- o segurança de balada: o ombro de armário, o terno que não cabe, os óculos na ponta do nariz, o cordão com cadeado e a perna que ele esqueceu de treinar. O
+			-- branco é o punho da camisa e a meia; bate com a mão aberta e com a barriga (por isso não tem arma)
+			Id = "Tonhao", Kind = "CasaTonhao", Name = "Tonhão", Model = "CasTonhao", Scale = { 1.22, 1.1 }, Head = 0.92,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadOculos", "HeadBrilho" },
+			Colors = { Skin = { 201, 138, 94 }, Shirt = { 46, 45, 66 }, Pants = { 46, 45, 66 }, Shoes = { 23, 22, 31 }, White = { 250, 250, 252 } },
+			Wear = { Arm = { "Braco", "Shirt" }, Fore = { "Antebraco", "White" }, Shin = { "Canela", "White" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Soco", Volume = 0.6, Speed = 0.9 },
+		},
+		{ -- o lutador mascarado: a capa de gola alta, a crista de raio, o cinturão de campeão, o punho enfaixado e a bota de cadarço. Skin é a máscara (a cabeça do corpo
+			-- pintada de azul) e a munhequeira; a pele dele é a Shirt, porque ele luta sem camisa. A máscara nunca sai: nada voa quando ele cai
+			Id = "Trovao", Kind = "CasaTrovao", Name = "El Trovão", Model = "CasTrovao", Scale = { 1.04, 1.24 }, Head = 1.02,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = {},
+			Colors = { Skin = { 37, 99, 255 }, Shirt = { 169, 104, 63 }, Pants = { 37, 99, 255 }, Shoes = { 255, 217, 31 }, Sole = { 246, 243, 236 } },
+			Wear = { Arm = { "Braco", "Shirt" }, Hand = { "Mao", "Shirt" }, Shin = { "Canela", "Shoes" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Soco", Volume = 0.65, Speed = 1.05 },
+		},
+		{ -- a armadura inteira e, dentro dela, um ruivo dentuço de cabelo amassado: o elmo de penacho voa quando ele cai. O coxote e a canela são do corpo, em ouro; o escudo vai
+			-- no antebraço esquerdo e o martelão (um batedor de bife gigante) na mão direita
+			Id = "Cavaleiro", Kind = "CasaCavaleiro", Name = "Cavaleiro Dourado", Model = "CasCavaleiro", Scale = { 1.2, 1.16 }, Head = 1,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadElmo", "HeadBeirada", "HeadFresta", "HeadPena" },
+			Colors = { Skin = { 234, 184, 146 }, Shirt = { 78, 31, 163 }, Pants = { 78, 31, 163 }, Shoes = { 208, 128, 30 }, Boots = { 247, 183, 48 }, Gloves = { 208, 128, 30 } },
+			Wear = { Arm = { "Manga", "Shirt" }, Fore = { "Antebraco", "Gloves" }, Hand = { "Mao", "Gloves" }, Leg = { "Bermuda", "Boots" }, Shin = { "Canela", "Boots" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_TacoAluminio", Volume = 0.7, Speed = 0.8 },
+		},
+	},
+}
+-- <<< SEGURANÇAS DA CASA -------------------------------------------------------------------------------------------------------------------
 
 return Config
