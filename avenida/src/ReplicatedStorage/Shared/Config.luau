@@ -1697,8 +1697,13 @@ Config.UI = {
 	Mint = { W = 980, H = 602, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, StageW = 322, StageTall = 440, StageMost = 660, Gap = 10, ButtonH = 66, BeltH = 58, NoteW = 74, BeltTime = 2.6, CountH = 34 },
 	-- a coleção (ShelfPanel): uma prateleira por loja, com o retrato da loja na ponta. Cell e Cols: os quadros da toy_trofeus; Board: a faixa de cada zona nas toy_prateleira_*
 	Shelf = { W = 900, H = 580, TallH = 1140, NarrowW = 800, Cell = 146, Cols = 7, Board = { 1024, 202 }, BoardEdge = 20, Top = 18, TabH = 58, Gap = 8, FootH = 46, FootTall = 84, Tag = 30, TagTall = 50, LetterW = 13, CardStep = 0.035 },
-	-- a ficha limpa (RebirthPanel): a foto com a fila das cinco peças de um lado; do outro, o que vai, o que fica e o que ganha; embaixo o carimbo
-	Rebirth = { W = 900, H = 640, TallH = 980, NarrowW = 800, Cell = 256, Gap = 8, Photo = 262, PhotoH = 291, Slot = 48, FootH = 74, FootTall = 150, Icon = 58, Step = 0.07 },
+	-- a ficha limpa (RebirthPanel): deitada, a pasta (File de largura) de um lado e, do outro, o que ganha (o que sobra), as duas turmas (List: o que vai e o
+	-- que fica, em Cols colunas) e o pé (Foot); em pé, tudo em fila. Photo: a foto; Stamp e Tool: o carimbo na folha e no botão; Chip: o
+	-- cartãozinho do que falta; Grow: quanto cresce cada peça de ouro (as duas largas e baixas pareciam pequenas)
+	Rebirth = {
+		W = 1120, H = 640, TallH = 1050, NarrowW = 800, Cell = 256, Gap = 12, File = 366, FileTall = 312, Photo = { 262, 291 }, PhotoTall = { 254, 282 }, Lines = 9, Flap = 40,
+		Slot = 58, Stamp = 112, Mark = 300, Tool = 132, Slip = { 600, 260 }, List = 220, Head = 30, Icon = 58, Cols = 3, Foot = 98, FootTall = 164, Chip = 56, Grow = { 1, 1.32, 1.32, 1, 1 }, Step = 0.05,
+	},
 	-- GUARDAS DA CASA (GuardPanel): um cartão para o cachorro e outro para o segurança; em pé, um em cima do outro. HeadH: a faixa do lugar e das bolinhas;
 	-- FootH e FootShort: do nome até o pé, com o próximo e sem ele; ArtFrac: quanto da largura o desenho pega; Colors: a cor do cartão com cada um; NameColors: os botões da lista de nomes
 	Guards = {
