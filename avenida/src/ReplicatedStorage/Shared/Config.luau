@@ -6246,8 +6246,8 @@ Config.WorksLook = {
 			Wear = { Torso = { "Barriga", "Shirt" }, Arm = { "Braco", "Skin" }, Hand = { "Mao", "Glove" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {} },
 			Props = moments({
 				{ "HandRTermica HandRTampa RootColher", "Idle", 0, 9 }, { "HandRFio", "Idle", 0.6, 1.24 }, { "HandLVapor", "Idle", 1.1, 1.98 }, { "HeadPisca", "Idle", 2.46, 3.86 },
-				{ "HandLJorro", "Idle", 4.6, 5 }, { "HandRTermica HandRTampa", "Greet", 0, 0.3, 1.96, 9 }, { "HandLVapor", "Greet", 0.3, 1.9 }, { "HandRColher", "Greet", 0.62, 1.76 },
-				{ "RootColher", "Greet", 0, 0.62, 1.76, 9 }, { "HandRTermica HandRTampa RootColher", "Scare", 0, 9 }, { "HandRTermica HandRTampa RootColher", "Hide", 0, 9 },
+				{ "HandLJorro", "Idle", 4.6, 5 }, { "HandRTermica HandRTampa", "Greet", 0, 0.3, 1.96, 9 }, { "HandLVapor", "Greet", 0.3, 1.9 }, { "HandRColher", "Greet", 0.62, 1.67 },
+				{ "RootColher", "Greet", 0, 0.62, 1.67, 9 }, { "HandRTermica HandRTampa RootColher", "Scare", 0, 9 }, { "HandRTermica HandRTampa RootColher", "Hide", 0, 9 },
 				{ "HandRTermica HandRTampa RootColher", "Peek", 0, 9 }, { "HandRTermica HandRTampa RootColher", "Rise", 0, 9 },
 			}, { { "HandRFio", "Idle", 0.48, 0.6 }, { "HandLJorro", "Idle", 4.42, 4.6 } }),
 			Beats = { { Kind = "Idle", At = 1.98, Puff = "LeftHand" }, { Kind = "Greet", At = 0.06, Sound = "Boing", Volume = 0.2, Speed = 1.6 } },

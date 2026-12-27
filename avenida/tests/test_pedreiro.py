@@ -35,6 +35,12 @@ def script():
     return importlib.import_module("Pedreiro")
 
 
+@pytest.fixture(autouse=True)
+def _blender():
+    """O mathutils só existe depois do bpy: assim cada teste também roda sozinho (e, sem o Blender, todos ficam de fora)."""
+    script()
+
+
 _data = {}
 
 
@@ -469,7 +475,7 @@ def test_the_joke_shows_from_the_street():
 
 
 def test_he_does_not_go_through_his_own_things():
-    """A bota não entra nos tijolos, nem o chinelo na marmita, nem ele nela: parado e fingindo que trabalha."""
+    """A bota não entra nos tijolos, nem o chinelo na marmita, nem ele nela: parado e fingindo que trabalha. E a colher não passa por dentro da perna."""
     corner = [f for _, f in dressed(only=lambda label: label.startswith("Stand"))]
     bricks = _tree([f for f in corner if min(p.x for p in f) > 0.7])
     tray = _tree([f for f in corner if max(p.z for p in f) < -1])
@@ -478,6 +484,9 @@ def test_he_does_not_go_through_his_own_things():
             mine = _tree([f for label, f in scene(kind, t, pose) if not label.startswith(("Stand", "Root"))])
             assert not mine.overlap(bricks), (kind, round(t, 2), "nos tijolos")
             assert not mine.overlap(tray), (kind, round(t, 2), "na marmita")
+            if "HandRColher" in lit(kind, t):
+                tool, legs = (_tree([f for _, f in posed(pose, only=lambda label, names=names: label.startswith(names))]) for names in ("HandRColher", "Leg"))
+                assert not tool.overlap(legs), (kind, round(t, 2), "a colher na perna")
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- na calçada de verdade
