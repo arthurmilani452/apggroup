@@ -3577,6 +3577,7 @@ Config.Models = {
 	VasoFinanceiro = 125740839573031,
 	VelaGarrafa = 92865915353068,
 	Veleiro = 137654462642565,
+	VenQuiosque = 0,
 	Ventosa = 135736112844143,
 	VestidoNeide = 114659569080237,
 	Viatura = 108796154512369,
@@ -5979,6 +5980,33 @@ for model, labels in { -- o que há em cada modelo: o número no fim do rótulo 
 		end
 	end
 end
+
+-- Os quatro atendentes das lojas grandes (Quiosque, Posto, Eletrônicos e Joalheria), um em cada balcão: a tela é o StarterPlayerScripts/Clerks. Os modelos são do
+-- art/blender/AtendentesBarraca.py e o jeito de cada um se mexer é do Shared/VendorClips. É uma ficha como a dos seguranças (sem arma), e mais:
+--   Kind    a loja dele
+--   Spot    onde ele fica, a partir do meio do balcão: U = para a direita de quem sai da loja, Back = quanto atrás do balcão, Up = quanto o estrado sobe
+--   Props   as peças que só aparecem num trecho de um clipe (segundos do clipe)
+--   Beats   o som (baixinho) e a poeirinha de cada momento
+Config.VendorLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- DONA NALVA: grandona e feliz, a fruteira no chapéu de palha, o vestido de folha de bananeira, o coco e o abano
+			Id = "Quiosque", Kind = "Quiosque", Name = "Dona Nalva", Model = "VenQuiosque", Scale = { 1.36, 1.5 }, Head = 1.4,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" },
+			Colors = { Skin = { 150, 94, 62 }, Pants = { 40, 146, 66 }, Shoes = { 255, 112, 44 } },
+			Wear = { Torso = { "Barriga", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {} },
+			Spot = { U = 7.4, Back = 1.6, Up = 1.8 },
+			Beats = { -- sacode o coco no ouvido (duas vezes), vira de cabeça para baixo e, no susto, o pulo
+				{ Kind = "Idle", At = 1.2, Sound = "UiPress", Volume = 0.1, Speed = 0.7 }, { Kind = "Idle", At = 1.7, Sound = "UiPress", Volume = 0.1, Speed = 0.7 },
+				{ Kind = "Idle", At = 4.45, Sound = "UiPress", Volume = 0.1, Speed = 0.7 }, { Kind = "Idle", At = 5.15, Sound = "Slip", Volume = 0.08, Speed = 1.5 },
+				{ Kind = "Scare", At = 0.05, Sound = "Boing", Volume = 0.18, Speed = 1.3 },
+			},
+		},
+	},
+}
 
 -- >>> POLÍCIA NOVA (o corpo de cada um) -------------------------------------------------------------------------------------------------------
 -- Os cinco policiais da avenida. O corpo é o do povo da rua (mesmo formato do Config.PedestrianLook e do Config.RivalLook: as peças do Body pintadas, mais o
