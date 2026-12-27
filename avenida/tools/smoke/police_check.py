@@ -379,6 +379,7 @@ if officer and PO then
 		PO.Source = function() return { runner, idle } end
 		pivot(runner, mirror + Vector3.new(3, 0, 0))
 		r.laneChase = waitFor(chasing, 5)
+		waitFor(function() return officer:GetAttribute("Gloat") ~= true end, 3)
 		PO.Source = function() return { idle } end
 		task.wait(0.8)
 		r.laneZ = officer.Humanoid.WalkToPoint.Z
