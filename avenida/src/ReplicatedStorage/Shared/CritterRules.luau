@@ -38,6 +38,9 @@
 	  CritterRules.CrabShy(c, area, threats, dt, shy) -> (seen, gaze)      (só no caranguejo de juntas, antes do CrabStep; shy = CritterLook.Caranguejo.Shy)
 	      quem chega a shy.Near: ele se assusta (c.Fear sobe até 1: as garras no alto) e corre de lado, virado para a pessoa, até ela ficar a shy.Far; aí
 	      bufa shy.Huff s parado. seen = tem alguém a shy.See; gaze = para que lado olhar (radianos, + para a esquerda dele)
+	  CritterRules.CrabFace(c, yaw, dt, look) -> yaw      (só no de juntas, depois do CrabStep; look = o CritterLook dele)
+	      para onde o corpo aparece virado: o CrabStep vira ele de uma vez quando ele para, e aqui ele gira no lugar até lá (look.Turn graus por segundo;
+	      no susto, look.Shy.Turn). c.Spun soma o que ele girou (radianos, + para a esquerda dele) e c.Spin é o quanto está girando (0 a 1)
 	Cachorros e gatos (cfg = Config.Critters.Pets; os pedestres são os do Shared/WalkPlan):
 	  CritterRules.PetFor(id, cfg) -> string?      o bicho do pedestre de número id: 1 em cada cfg.Every, os cfg.Kinds em roda
 	  CritterRules.PetSpot(w, lane, cfg) -> (x, y, z, yaw, mode)
@@ -69,6 +72,7 @@ export type Flock = { Area: Area, Mode: string, U: number, Wait: number, DirX: n
 export type Crab = {
 	U: number, V: number, Yaw: number, Dir: number, Speed: number, Left: number, Wait: number,
 	Went: number?, Fear: number?, Scared: boolean?, Hurry: number?, -- Went: o CrabStep; os outros: o CrabShy
+	Face: number?, Spun: number?, Spin: number?, -- o CrabFace
 }
 
 export type Stroller = {
@@ -413,6 +417,17 @@ function CritterRules.CrabShy(c: Crab, area: Area, threats: { { number } }, dt: 
 	end
 	c.Fear = fear
 	return seen, gaze
+end
+
+function CritterRules.CrabFace(c: Crab, yaw: number, dt: number, look: any): number
+	local from = c.Face or yaw
+	local left = (yaw - from + math.pi) % (2 * math.pi) - math.pi
+	-- primeiro levanta as patas, depois roda: a volta começa devagar e pega o ritmo junto com elas
+	local spin = math.clamp((c.Spin or 0) + (if math.abs(left) > 1e-4 then 16 else -9) * dt, 0, 1)
+	local most = math.rad(if c.Scared then 1.3 * look.Shy.Turn else look.Turn) * spin * dt -- (no susto, um pouco mais que o CrabShy: não fica para trás)
+	local turn = math.clamp(left, -most, most)
+	c.Face, c.Spun, c.Spin = from + turn, (c.Spun or 0) + turn, spin
+	return from + turn
 end
 
 ---------------------------------------------------------------------

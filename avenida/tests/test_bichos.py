@@ -33,7 +33,9 @@ KINDS = {
         "baixo": [["Fly", 0.75, 1]], "abrindo": [["Fly", 0.1, 0.5]], "plana": [["Glide", 0.5, 1]]}),
     "Caranguejo": ("Caranguejo", {
         "anda1": [["Walk", 0.05, 1]], "anda2": [["Walk", 0.3, 1]], "anda3": [["Walk", 0.55, 1]], "anda4": [["Walk", 0.8, 1]], "belisca1": [["Walk", 0.1, 0], ["Stop", 0.155, 1]],
-        "belisca2": [["Walk", 0.1, 0], ["Stop", 2.55, 1]], "ameaca1": [["Walk", 0.1, 0], ["Threat", 0.185, 1]], "ameaca2": [["Walk", 0.6, 1], ["Threat", 0.37, 1]]}),
+        "belisca2": [["Walk", 0.1, 0], ["Stop", 2.55, 1]], "ameaca1": [["Walk", 0.1, 0], ["Threat", 0.185, 1]], "ameaca2": [["Walk", 0.6, 1], ["Threat", 0.37, 1]],
+        "vira1": [["Walk", 0.1, 0], ["Spin", 0.02, 1]], "vira2": [["Walk", 0.35, 0], ["Spin", 0.3, 1]], "vira3": [["Walk", 0.75, 1], ["Spin", 0.56, 1]],
+        "vira4": [["Walk", 0.1, 0], ["Spin", 0.8, 1]]}),
     "Cachorro": ("Cachorro", {
         "anda1": [["Walk", 0.1, 1]], "anda2": [["Walk", 0.6, 1]], "trota1": [["Trot", 0.05, 1]], "trota2": [["Trot", 0.3, 1]], "trota3": [["Trot", 0.7, 1]], "corre1": [["Trot", 0.1, 2]],
         "corre2": [["Trot", 0.4, 2]], "corre3": [["Trot", 0.75, 2]], "sentando": [["Sit", 0.1, 0.5]], "senta": [["Sit", 0.1, 1]], "hein": [["Sit", 4.9, 1]],
@@ -57,6 +59,7 @@ AIR = {"Fly", "Glide"}  # nestes estados ele está no ar: a asa pode descer mais
 # a peça e as cores em que o gorro assenta (o do caranguejo vai num olho só)
 HEADS = {"Pombo": ("Cabeca", ["44528A"]), "Caranguejo": ("Corpo", ["EE4B2E"]), "Cachorro": ("Cabeca", ["FFF1DA", "55352B"]), "Gato": ("Cabeca", ["353349"])}
 FLOCKS = {"Pombo", "Caranguejo"}  # os que vêm em bando não pesam mais que os de hoje
+RAYS = 12000  # com 4.000 raios o acaso sozinho já mexia uns 5 no total, perto demais do limite de 32
 LEGS = {"Gato": ("Corpo", "Pata")}  # as pernas de uma peça só: (de onde saem, o começo do rótulo delas)
 
 
@@ -171,7 +174,7 @@ def test_no_hole_in_the_real_poses(kind, game):
         soup = hidden.Soup(triangles)
         lo, hi = (Vector(v) for v in box(soup.points))
         rng, back, total = random.Random(11), [], 0
-        for _ in range(4000):
+        for _ in range(RAYS):
             way = Vector([rng.gauss(0, 1) for _ in range(3)]).normalized()
             eye = (lo + hi) / 2 + way * (hi - lo).length * rng.uniform(0.7, 1.6)
             a, b, c = triangles[rng.randrange(len(triangles))]
@@ -183,7 +186,7 @@ def test_no_hole_in_the_real_poses(kind, game):
             total += 1
             if ray.dot(soup.normals[index]) > 0.02:
                 back.append((faces[index][0], round(where.x, 2), round(where.y, 2), round(where.z, 2)))
-        assert total > 3300 and len(back) <= 0.008 * total, f"{kind} {name}: {len(back)} de {total} raios no verso: {back[:12]}"
+        assert total > 0.825 * RAYS and len(back) <= 0.008 * total, f"{kind} {name}: {len(back)} de {total} raios no verso: {back[:12]}"
 
 
 @pytest.mark.parametrize("kind", sorted(LEGS))

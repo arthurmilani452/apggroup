@@ -13,9 +13,11 @@
 	  Look  t = de 0 a 1, a parada inteira      olha para um lado, para o outro, e entorta a cabeça
 	  Fly   t = as batidas de asa; speed = de 0 (asa fechada) a 1 (aberta)
 	  Glide t = de 0 a 1, o voo parado          speed como no Fly
-	Caranguejo (Stop e Threat vão POR CIMA de um Walk no mesmo quadro):
+	Caranguejo (Spin, Stop e Threat vão POR CIMA de um Walk no mesmo quadro):
 	  Walk   t = o passo, e anda de lado: para a direita dele t cresce, para a esquerda diminui; speed = de 0 (parado: a pata que estava no ar desce onde
 	         está) a 1. As seis patas em onda, da frente para trás, e um lado sempre no contratempo do outro
+	  Spin   t = o quanto ele já virou / Stride (aqui, em RADIANOS; para a esquerda dele t cresce); speed = o quanto está virando (0 a 1): dá passinhos em
+	         volta de si, e a pata que está no chão fica onde pisou enquanto o corpo roda
 	  Stop   t = o relógio (s); speed = o quanto já parou (de 0 a 1): belisca o ar, ora com uma garra, ora com a outra, e olha em volta
 	  Threat t = o relógio (s); speed = o quanto as garras já subiram (de 0 a 1)
 	Cachorro (de pé, andando, trotando e correndo é uma coisa só, sem pulo de um para o outro; o Scratch vai POR CIMA do Sit):
@@ -164,29 +166,31 @@ end
 ---------------------------------------------------------------------
 
 -- HipX, HipY = o ombro da pata; ToeX = onde a ponta dela pega no chão; Swing = o quanto a ponta vai para cada lado; Hold = as garras de guarda, em graus
-local CRAB = { Duty = 0.58, Swing = 0.155, Lift = 0.17, HipX = 0.56, HipY = 0.42, ToeX = 1.12, Hold = 20, Eye = 0.07 }
--- a onda: cada pata sai um terço de passo depois da outra, e um lado fica no contratempo do outro
+-- Whirl = o quanto o corpo roda para cada lado da pata que está no chão, quando ele vira no lugar (radianos)
+local CRAB = { Duty = 0.58, Swing = 0.155, Lift = 0.17, HipX = 0.56, HipY = 0.42, ToeX = 1.12, Hold = 20, Eye = 0.07, Whirl = 0.2 }
+-- a onda: cada pata sai um terço de passo depois da outra, e um lado fica no contratempo do outro. HipZ e ToeZ = o ombro e a ponta dela
 local LEGS = {
-	{ Label = "Pata1D", Side = 1, Phase = 0 }, { Label = "Pata2D", Side = 1, Phase = 0.33 }, { Label = "Pata3D", Side = 1, Phase = 0.67 },
-	{ Label = "Pata1E", Side = -1, Phase = 0.5 }, { Label = "Pata2E", Side = -1, Phase = 0.83 }, { Label = "Pata3E", Side = -1, Phase = 0.17 },
+	{ Label = "Pata1D", Side = 1, Phase = 0, HipZ = -0.1, ToeZ = -0.23 }, { Label = "Pata2D", Side = 1, Phase = 0.33, HipZ = 0.12, ToeZ = 0.17 },
+	{ Label = "Pata3D", Side = 1, Phase = 0.67, HipZ = 0.31, ToeZ = 0.55 }, { Label = "Pata1E", Side = -1, Phase = 0.5, HipZ = -0.1, ToeZ = -0.23 },
+	{ Label = "Pata2E", Side = -1, Phase = 0.83, HipZ = 0.12, ToeZ = 0.17 }, { Label = "Pata3E", Side = -1, Phase = 0.17, HipZ = 0.31, ToeZ = 0.55 },
 }
-STRIDE.Caranguejo = { Walk = 2 * CRAB.Swing / CRAB.Duty }
+STRIDE.Caranguejo = { Walk = 2 * CRAB.Swing / CRAB.Duty, Spin = 2 * CRAB.Whirl / CRAB.Duty }
 ACTS.Caranguejo = {}
 
--- a pata é uma peça só: gira no ombro e desliza um pouco para dentro ou para fora do casco, para a ponta ficar certinha onde tem de estar
-local function crabLeg(side: number, dx: number, lift: number): CFrame
-	local vx, vy = side * (CRAB.ToeX - CRAB.HipX), -CRAB.HipY
-	local wx, wy = vx + dx, vy + lift
-	local turn = math.atan2(wy, wx) - math.atan2(vy, vx)
-	local c, s = math.cos(turn), math.sin(turn)
-	return CFrame.new(wx - (c * vx - s * vy), wy - (s * vx + c * vy), 0) * CFrame.Angles(0, 0, turn)
+-- a pata é uma peça só: gira no ombro e desliza um pouco para dentro ou para fora do casco, para a ponta ficar certinha onde tem de estar (x, y, z)
+local function crabLeg(leg_: any, x: number, y: number, z: number): CFrame
+	local rest = Vector3.new(leg_.Side * (CRAB.ToeX - CRAB.HipX), -CRAB.HipY, leg_.ToeZ - leg_.HipZ)
+	local want = Vector3.new(x - leg_.Side * CRAB.HipX, y - CRAB.HipY, z - leg_.HipZ)
+	local rise = math.atan2(want.Y, math.sqrt(want.X ^ 2 + want.Z ^ 2)) - math.atan2(rest.Y, math.sqrt(rest.X ^ 2 + rest.Z ^ 2))
+	local turn = CFrame.Angles(0, math.atan2(-want.Z, want.X), 0) * CFrame.Angles(0, 0, rise) * CFrame.Angles(0, -math.atan2(-rest.Z, rest.X), 0)
+	return CFrame.new(want - turn * rest) * turn
 end
 
 function ACTS.Caranguejo.Walk(t, speed, out)
 	for _, leg_ in LEGS do
 		local at, _, air = pace(t + leg_.Phase, CRAB.Duty)
 		local up = if air >= 0 then CRAB.Lift * math.sin(math.pi * air) * speed else 0
-		out[leg_.Label] = crabLeg(leg_.Side, -at * CRAB.Swing, up)
+		out[leg_.Label] = crabLeg(leg_, leg_.Side * CRAB.ToeX - at * CRAB.Swing, up, leg_.ToeZ)
 	end
 	local rock = math.sin(PI2 * t) * speed
 	out.Corpo = CFrame.new(0, 0.03 * math.abs(rock), 0) * CFrame.Angles(math.rad(3), 0, math.rad(3.5) * rock)
@@ -194,6 +198,19 @@ function ACTS.Caranguejo.Walk(t, speed, out)
 	out.GarraE = CFrame.Angles(math.rad(CRAB.Hold - 7 * rock), 0, 0)
 	out.DedoD, out.DedoE = CFrame.Angles(math.rad(6), 0, 0), CFrame.Angles(math.rad(6), 0, 0)
 	out.Olhos = REST
+end
+
+function ACTS.Caranguejo.Spin(t, speed, out)
+	for _, leg_ in LEGS do
+		local at, _, air = pace(t + leg_.Phase, CRAB.Duty)
+		local up = if air >= 0 then CRAB.Lift * math.sin(math.pi * air) * speed else 0
+		-- o corpo roda para um lado e a pata que está no chão, para o outro, em volta do meio dele. O tanto que o Walk já tinha posto nela (de lado) só roda
+		-- junto enquanto ele vira: andando, é para o lado mesmo
+		local hip, rest = Vector3.new(leg_.Side * CRAB.HipX, CRAB.HipY, leg_.HipZ), Vector3.new(leg_.Side * CRAB.ToeX, 0, leg_.ToeZ)
+		local walked = hip + out[leg_.Label] * (rest - hip) - rest
+		local toe = CFrame.Angles(0, -at * CRAB.Whirl, 0) * rest + CFrame.Angles(0, -at * CRAB.Whirl * speed, 0) * Vector3.new(walked.X, 0, 0)
+		out[leg_.Label] = crabLeg(leg_, toe.X, math.max(walked.Y, up), toe.Z)
+	end
 end
 
 -- clac, clac: duas beliscadas rápidas, uma vez a cada `every` s (de 0 a 1)

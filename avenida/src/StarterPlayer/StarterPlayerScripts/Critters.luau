@@ -437,9 +437,11 @@ local function stepCrabs(eye: Vector3?, now: number, dt: number)
 				local x, y, z, yaw, moving = CR.CrabStep(c, a, dt, rand, K)
 				if rig and live then
 					local pose = rig.pose
-					local go = toward(h.go or 0, if moving then 1 else 0, 7 * dt)
+					local go = toward(h.go or 0, if moving then 1 else 0, (if moving then 20 else 7) * dt)
 					h.go, h.gaze = go, toward(h.gaze or 0, gaze, 9 * dt)
+					yaw = CR.CrabFace(c, yaw, dt, LOOK.Caranguejo)
 					CM.Pose("Caranguejo", "Walk", (c.Went or 0) / CM.Stride("Caranguejo", "Walk") + 0.37 * i, go, pose)
+					CM.Pose("Caranguejo", "Spin", (c.Spun or 0) / CM.Stride("Caranguejo", "Spin"), c.Spin or 0, pose)
 					if go < 1 then
 						CM.Pose("Caranguejo", "Stop", now + 1.7 * i, 1 - go, pose)
 					end
@@ -451,6 +453,7 @@ local function stepCrabs(eye: Vector3?, now: number, dt: number)
 					end
 					place(h, CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0), 0, true)
 				elseif h.shown then
+					c.Face = nil -- longe, vira de uma vez, como sempre
 					-- andando, balança de um lado para o outro e quica de leve
 					local wob = if moving then math.sin(now * 14 + i) else 0
 					place(h, CFrame.new(x, y + 0.04 * math.abs(wob), z) * CFrame.Angles(0, yaw, math.rad(7) * wob), 0)

@@ -35,7 +35,7 @@ local STAND = { Pombo = 1, Caranguejo = 3, Cachorro = 2, Gato = 2 }
 -- os estados e o t de um ciclo (nil = não é ciclo: vai de 0 a 1)
 local STATES = {
 	Pombo = { Walk = 1, Peck = 0, Look = 0, Fly = 1, Glide = 0 },
-	Caranguejo = { Walk = 1, Stop = 0, Threat = 0 },
+	Caranguejo = { Walk = 1, Spin = 1, Stop = 0, Threat = 0 },
 	Cachorro = { Walk = 1, Trot = 1, Sit = 0, Scratch = 0 },
 	Gato = { Walk = 5, Trot = 5, Sit = 0, Lick = 0 },
 	Gaivota = { Flap = 1, Glide = 0 },
@@ -44,7 +44,7 @@ local STATES = {
 }
 -- quem vai por cima de um Walk
 local OVER = {
-	Pombo = { Peck = true, Look = true }, Caranguejo = { Stop = true, Threat = true }, Cachorro = { Scratch = true }, Gato = { Lick = true }, Gaivota = { Glide = true },
+	Pombo = { Peck = true, Look = true }, Caranguejo = { Spin = true, Stop = true, Threat = true }, Cachorro = { Scratch = true }, Gato = { Lick = true }, Gaivota = { Glide = true },
 }
 local UNDER = { Cachorro = "Sit", Gato = "Sit", Gaivota = "Flap" } -- no lugar do Walk
 
@@ -391,6 +391,63 @@ return function(t)
 			CR.CrabStep(c, sand, 1 / 30, rand, K)
 		end
 		t.check(c.Fear == 0 and not c.Scared and c.Hurry == nil, "calmo de novo")
+	end
+	-- passeando, parando, virando no lugar, no susto e fugindo: ele nunca vira de uma vez, e a pata que está no chão fica onde pisou
+	for seed = 1, 6 do
+		local dice_ = 1000 + 77 * seed
+		local function dice(a: number, b: number): number
+			dice_ = (dice_ * 9301 + 49297) % 233280
+			return a + (b - a) * dice_ / 233280
+		end
+		local c = CR.Crabs(sand, 1, seed, K)[1]
+		local pose = fresh("Caranguejo")
+		local before: { [string]: { number } } = {}
+		local go, spots, turned, down, few = 0, 0, 0, 0, 0
+		local last: number? = nil
+		local px, pz = 0, 0
+		for k = 1, 60 * 60 do
+			local chased = k % 1200 > 900 -- a cada 20 s, 5 s de alguém andando atrás dele
+			local x0, z0 = c.U, c.V
+			CR.CrabShy(c, sand, if chased then { { px, 5, pz } } else {}, 1 / 60, shy)
+			local x, y, z, yaw, moving = CR.CrabStep(c, sand, 1 / 60, dice, K)
+			px, pz = x + 3 * math.cos(k / 400), z + 3 * math.sin(k / 400)
+			local face = CR.CrabFace(c, yaw, 1 / 60, LOOK.Caranguejo)
+			go += math.clamp((if moving then 1 else 0) - go, -7 / 60, 20 / 60)
+			CM.Pose("Caranguejo", "Walk", (c.Went or 0) / CM.Stride("Caranguejo", "Walk"), go, pose)
+			CM.Pose("Caranguejo", "Spin", (c.Spun or 0) / CM.Stride("Caranguejo", "Spin"), c.Spin or 0, pose)
+			local spun = if last then math.abs((face - last + math.pi) % (2 * math.pi) - math.pi) else 0
+			last = face
+			t.check(spun <= 1.3 * math.rad(shy.Turn) / 60 + 1e-6, `vira {math.deg(spun)} graus num quadro só`)
+			t.check(c.Wait > 0 or math.abs((face - yaw + math.pi) % (2 * math.pi) - math.pi) < 1e-3 or c.Scared or chased, "anda sem ter acabado de virar")
+			turned += spun
+			spots += if spun > 1e-4 and x0 == c.U and z0 == c.V then 1 else 0
+			local at = frames("Caranguejo", pose)
+			local world = CFrame.new(x, y, z) * CFrame.Angles(0, face, 0)
+			local touching = 0
+			for label, sole in SOLES.Caranguejo do
+				local p = world * (at[label] * Vector3.new(sole[1], sole[2], sole[3]))
+				local h = p.Y - y
+				t.check(h > -1e-3, `{label} afunda {h}`)
+				if h < 0.004 then
+					touching += 1
+					-- o quanto ela escorrega numa pisada inteira (o corpo passa 0,31 por cima dela); o quadro em que ela já está levantando não conta
+					local b = before[label]
+					if b then
+						local slid = b[3] + b[4]
+						t.check(slid < (if chased or c.Scared then 0.15 else 0.09), `o caranguejo {seed} patina {slid} numa pisada ({label}, quadro {k - 1})`)
+						down += 1
+						before[label] = { p.X, p.Z, slid, math.sqrt((p.X - b[1]) ^ 2 + (p.Z - b[2]) ^ 2) }
+					else
+						before[label] = { p.X, p.Z, 0, 0 }
+					end
+				else
+					before[label] = nil :: any
+				end
+			end
+			few += if touching == 0 then 1 else 0
+		end
+		t.check(turned > math.rad(300) and spots > 60 and down > 60 * 60, `virou {math.deg(turned)} graus, {spots} quadros no lugar, {down} pisadas`)
+		t.check(few < 60, `em {few} quadros (de 3.600) ele não tem pata nenhuma no chão`) -- só correndo de medo, e virando
 	end
 	-- c.Went é o que ele andou de lado, com o sinal do lado
 	do
