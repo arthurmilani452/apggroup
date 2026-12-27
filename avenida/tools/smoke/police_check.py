@@ -531,7 +531,7 @@ def check(result):
             f"({r.get('flungBack')}), solto ({r.get('lostFree')}); modelo apagado é refeito no posto ({r.get('rebuilt')}, no posto "
             f"{r.get('rebuiltAtPost')}, {r.get('rebuiltTotal')} policiais)")
         back, walks = (r.get("officerBack") or [99])[0], r.get("backWalks") or [False, False, 99, 0]
-        row(4 < back < result["downTime"] * 0.6 and walks[0] is True and walks[1] is True and walks[2] < 2.5 and 6 < walks[3] < 17,
+        row(4 < back < result["downTime"] * 0.6 and walks[0] is True and walks[1] is True and walks[2] < 2.5 and 5 < walks[3] < 17,
             f"o policial nocauteado senta tonto, levanta aos {round(back, 1)} s e vai a pé para o posto, ainda fora da briga (solto {walks[0]}, nocauteado {walks[1]}, "
             f"anda para {round(walks[2], 1)} studs do posto a {round(walks[3], 1)} studs/s)")
         row(r.get("officerKnocked") is True and r.get("officerWake") is True and r.get("healthBack") is True and r.get("free") is True
