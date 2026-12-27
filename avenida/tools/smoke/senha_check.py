@@ -633,6 +633,17 @@ local ok, err = xpcall(function()
 	r.far = serverRemote.OnServerInvoke(me, Rules.Day(os.time() + T.Shift), { 1, 2, 3, 4 }).Why
 	put(me, 0, -5.4)
 
+	-- 9b) um dia da conta da data (é como o jogo está desde 28/12/2026): outra senha gravada por engano não vale, e o placar e o recado do Discord seguem
+	T.Shift += 86400
+	local lawDay = Rules.Day(os.time() + T.Shift)
+	C.From = lawDay
+	cloud.data[Rules.Key(lawDay)] = { Code = if Rules.OfDay(lawDay) == "1234" then "4321" else "1234", Opened = 7 }
+	DailyCode.System.Turn()
+	task.wait(0.4)
+	local kept = cloud.data[Rules.Key(lawDay)]
+	r.law = { kept.Code == Rules.OfDay(lawDay), kept.Opened, (cloud.data.hoje or {}).senhaNumeros == Rules.OfDay(lawDay), DailyCode.State(me).Over }
+	C.From = nil
+
 	-- 10) o modelo do Blender chega depois (Game/Swaps): as peças novas mexem, o pedestal não
 	T.Shift += 86400
 	cloud.down = true
@@ -754,6 +765,9 @@ def check(result):
     row(re.match(r"20\d\d-\d\d-\d\dT\d\d:[03]2:30-03:00$", str(first.get("proximoDelegado"))) and first.get("delegadoCadaMinutos") == 30, "e com a próxima vinda do Delegado Robô")
     row(second.get("senhaNumeros") == "6482" and second.get("diaNumero") == first.get("diaNumero", 0) + 1, f"na virada do dia o recado muda sozinho: {disc[3]}")
     row(disc[2] == "3471", f"a conta da data dá a mesma senha que o robô do Discord calcula ({disc[2]})")
+    law = pick("law", 4)
+    row(law[0] is True and law[1] == 7, f"num dia da conta, a senha errada que estava gravada vira a da data, e o placar fica ({law})")
+    row(law[2] is True and law[3] is False, "e o recado do Discord leva a da data")
     p = pick("prompt", 5)
     row(p[0] is True and near(p[1], 0.3) and p[2] == "All" and p[3] == "PROMPT_CODE", f"o botão TENTAR A SENHA: segurar 0,3 s, para todos ({p})")
     row(pick("ready", 1)[0] is True, "o porco acorda na tela")
