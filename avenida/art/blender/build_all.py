@@ -22,7 +22,7 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # modelos do mapa (fase 3): peça Pivot na origem, no chão
            "Vulcao", "Arvores", "Carros", "Rua", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "EsteirasNovas", "EsteirasNovas2", "EsteirasNovas3",
            # as esteiras tradicionais com o guardião em cima do arco (EsteiraGuarda<n>)
-           "EsteirasGuarda", "EsteirasGuarda3",
+           "EsteirasGuarda", "EsteirasGuarda2", "EsteirasGuarda3",
            "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "Museu",
            # as entradas das zonas e o tapume do fim da avenida (letras 3D por idioma: Letras3D.py)
            "Entradas",

@@ -581,7 +581,7 @@ def tatu():
     ink, glow, pale = c(34, 40, 58), c(80, 236, 236), c(236, 243, 250)
     tail, wheel = (-9.0, 2.0, 0), (FRONT + 0.1, 7.72, 2.3)
     e = Guarda(8, movers={"Orelha": ((-5.7, 12.9, 0), (0, 0, 1)), "Rabo": (tail, (0, 1, 0)), "EngrenagemE": (wheel, (1, 0, 0)), "EngrenagemD": ((wheel[0], wheel[1], -wheel[2]), (1, 0, 0))},
-               keep=("Focinho", "Casco"), hides=("Palpebra",), far=3480)
+               keep=("Focinho", "Casco"), hides=("Palpebra",), far=3360)
     m = e.m
     e.deck(ink, c(27, 30, 42), copper, copper, rail_mat=METAL)
     e.arch(slate, segments=1, steps=3, **METAL)
@@ -793,7 +793,7 @@ def porco():
     h.bone((-6.2, 9.6, 0), (-7.0, 6.8, 0), 1.7, 1.95, k=0.5, flat=(1, 1, 1.12))
     h.slice((-1.4, 8.95, 0), (1, 0, 0), k=0.1)
     h.slice((-5.3, 7.2, 0), (-0.12, -1, 0), k=0.1)
-    paint(top, h, 480, ("Cabeca", rose, "Metal"), cell=0.18)
+    paint(top, h, 460, ("Cabeca", rose, "Metal"), cell=0.18)
     gaze(top, h, (1, 10.66, 1.74), (-1, 0, 0.02), 0.76, glow, ink, rose, pupil=0.56, look=0.5, out=0.03, lids=0.42, slant=0.2, glow=True, glint=pale, lid_mat=METAL, segments=11)
     spots(top, h, "Bochecha", deep, [((1, 9.1, 2.65), 0.4, dict(way=(-1, 0, 0)))], sides=9, out=0.03, wide=1.2, dome=1.0)
     for s in SIDES:
@@ -859,14 +859,14 @@ def porco():
     for k in range(8):
         a0 = 2 * math.pi * (k + 0.5) / 8
         spike(d, pale, (2.32 * math.cos(a0), 0.3, 2.32 * math.sin(a0)), (0, 1, 0.001), 0.18, 0.14, label="Rebite", segments=6, **METAL)
-    d.torus("Volante", gold, 1.0, 0.15, pos=(0, 0.72, 0), segments=13, tube_segments=4, **METAL)
+    d.torus("Volante", gold, 1.0, 0.15, pos=(0, 0.72, 0), segments=12, tube_segments=4, **METAL)
     for k in range(5):
         a0 = 2 * math.pi * k / 5
         u, w = math.cos(a0), math.sin(a0)
         d.box("Volante", gold, (1.5, 0.16, 0.2), (0.75 * u, 0.7, 0.75 * w), (0, -math.degrees(a0), 0), **METAL)
         q = Sub(d)
         q.at = aim((1.4 * u, 0.7, 1.4 * w), (u, 0, w)) @ lp.place(rot=(0, 0, -90))
-        q.lathe("Volante", deep, [(0.12, 0.0), (0.27, 0.18), (0.0, 0.42)], segments=6)
+        q.lathe("Volante", deep, [(0.12, 0.0), (0.27, 0.18), (0.0, 0.42)], segments=5)
     d.lathe("Volante", gold, [(0.52, 0.1), (0.46, 0.8), (0.0, 0.98)], segments=9, **METAL)
     for y in (door[1] + 1, door[1] - 1):  # as dobradiças
         m.cylinder("Rebite", gold, 0.95, 0.3, pos=(-9.1, y, 2.68), segments=8, bevel=0.06, **METAL)
@@ -934,20 +934,20 @@ def boto():
     h.bone((-6.2, 9.6, 0), (-7.0, 6.8, 0), 2.0, 2.3, k=0.8)
     h.slice((-5.3, 7.3, 0), (-0.12, -1, 0), k=0.1)
     low = either(egg((-1.9, 7.75, 0), (2.7, 0.55, 1.6), rot=(0, 0, -16)), egg((-4.4, 7.7, 0), (2.4, 1.3, 2.0)))
-    paint(top, h, 540, ("Cabeca", pink, ""), [("Cabeca", blush, "", low)], cell=0.16)
+    paint(top, h, 505, ("Cabeca", pink, ""), [("Cabeca", blush, "", low)], cell=0.16)
     gaze(top, h, (1, 9.95, 1.72), (-1, 0, 0.02), 0.62, glow, ink, pink, pupil=0.54, look=0.42, out=0.03, lids=0.36, slant=-0.1, glow=True, glint=white)
     for s in SIDES:
         stroke(top, h, "Boca", night, [(0.1, 7.92, 0.05 * s), (-0.7, 7.96, 0.5 * s), (-2.0, 8.4, 0.74 * s), (-3.0, 8.66, 1.25 * s), (-3.55, 9.2, 2.0 * s)], 0.07, n=2)
         stroke(top, h, "Boca", night, [(-2.95, 11.0, 1.0 * s), (-3.15, 11.26, 1.55 * s), (-3.75, 11.1, 2.1 * s)], 0.14, n=2)
     # o chapéu branco de aba larga, um pouco de lado, com a fita roxa
     hat = Sub(top, (-5.6, 11.75, 0), (8, 0, -9), label="Chapeu")
-    hat.lathe("Chapeu", white, [(1.7, -0.04), (2.4, -0.06), (3.12, 0.3), (2.96, 0.4), (2.3, 0.16), (1.78, 0.2)], segments=17)
+    hat.lathe("Chapeu", white, [(1.7, -0.04), (2.4, -0.06), (3.12, 0.3), (2.96, 0.4), (2.3, 0.16), (1.78, 0.2)], segments=16)
     w = Clay(0.25)
     w.bone((0, 0.3, 0), (0, 1.75, 0), 1.86, 1.62, flat=(0.94, 0.62, 1.04))
     w.bone((-0.9, 2.95, 0), (1.9, 2.75, 0), 0.4, 0.56, k=0.4, cut=True)
     w.slice((0, 0.1, 0), (0, -1, 0), k=0.02)
-    lay(hat, "Chapeu", white, *w.skin(170, 0.15))
-    hat.add("Chapeu", water, shape_band, None, profile=[(2.02, 0.16), (1.98, 0.8), (1.76, 0.88)], segments=17)
+    lay(hat, "Chapeu", white, *w.skin(146, 0.15))
+    hat.add("Chapeu", water, shape_band, None, profile=[(2.02, 0.16), (1.98, 0.8), (1.76, 0.88)], segments=16)
     # a gravata-borboleta em cima da tela
     g = Clay(0.12)
     g.ball((-4.3, 7.72, 0.85), (0.3, 0.52, 0.72), pair=True)
@@ -995,7 +995,7 @@ def boto():
         for t in SIDES:
             if t < 0 or math.hypot(y, z) > 3.3:  # na frente, o chapéu tapa as do meio
                 p = (disk[0] + 3 * t, disk[1] + y, z)
-                lay(m, "Lua", crater, *spot(face, p, q, way=(-t, 0, 0), out=0.035, sides=10, wave=0.08, seed=k, edge=0.92, dome=0.5))
+                lay(m, "Lua", crater, *spot(face, p, q, way=(-t, 0, 0), out=0.035, sides=10 if q > 0.6 else 8, wave=0.08, seed=k, edge=0.92, dome=0.5))
     # as nuvens que abraçam a lua, com as estrelas
     n = Clay(0.2)
     for x, y, z, q in ((-9.5, 8.0, 2.5, 0.95), (-9.7, 8.6, 3.8, 1.2), (-9.4, 8.3, 4.9, 0.7), (-9.8, 7.7, 3.5, 0.85), (-9.5, 7.6, 1.5, 0.7)):
