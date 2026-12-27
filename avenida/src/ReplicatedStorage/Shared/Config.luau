@@ -1508,15 +1508,42 @@ Config.UI = {
 		Ciano = "#2EE6D6", Cinza = "#6B7591", Roxo = "#A35BFF", Laranja = "#FF9F43", Rosa = "#FF6FB5",
 		Preto = "#000000", Sombra = "#070B18", Branco = "#FFFFFF",
 		-- telas novas (Ferro-Velho, entrega e o topo dos painéis): tinta, noite, papel, e uma cor para cada recado
-		Tinta = "#0E1027", Noite = "#171B39", NoiteClara = "#242C54", Escolhido = "#3B4785", Papel = "#FFF5DA",
-		Acao = "#FFCE22", Ganho = "#50F994", Compra = "#4FE266", Perigo = "#FF3455", Desligado = "#BFC5DB", Apagado = "#A9B4DE", Trilho = "#05060F", Hoje = "#56609A",
+		Tinta = "#0A0D1E", Noite = "#171B39", NoiteClara = "#242C54", Escolhido = "#3B4785", Papel = "#FFF5DA",
+		Acao = "#FFCE22", Ganho = "#50F994", Compra = "#4FE266", Perigo = "#FF3455", Desligado = "#8D95B2", Apagado = "#A9B4DE", Trilho = "#05060F", Hoje = "#56609A",
+	},
+	-- O KIT "CALÇADÃO": a cara de toda janela, cartão, botão, barra e selo (Skin, Toy, PanelKit e UIKit desenham com isto). Medidas no desenho de 1280 x 720
+	Kit = {
+		Ink = "#0A0D1E", Body = { "#232B57", "#151A3A" }, Line = "#3A4580", -- o contorno; o corpo da janela, de cima para baixo; a linha de luz por dentro
+		Edge = 5, LineIn = 8, Side = 22, Up = 76, Down = 22, -- o contorno da janela, a folga até a linha de luz e as margens do miolo (Up conta a faixa)
+		-- a faixa do cabeçalho: a altura, quanto ela passa da janela dos lados e em cima, a beirada escura do pé, as ondas do calçadão e a luz inclinada
+		Band = { H = 66, Over = 8, Rise = 6, Foot = 5, Radius = 18, Wave = 128, OldWave = 176, WaveFade = 0.88, OldFade = 0.86, Shine = 0.84 },
+		Icon = { Size = 92, Out = 20, Tilt = -8, Delay = 0.06, Spin = 34 }, -- o desenho que sai da faixa, torto; entra depois da janela, girando
+		Title = { Size = 44, Text = { "#FFF6D8", "#FFD23E" }, Stroke = 4 }, -- creme em cima, dourado embaixo; Size: a altura da linha
+		Close = { Text = 0.8, Radius = 14 }, -- o X, no tom Perigo
+		-- o cartão e o botão: o canto, o contorno, o brilho do alto (quanto da altura, até Gloss px) e a beirada de baixo, que some quando o botão desce
+		Card = { Radius = 14, Edge = 4, Shine = 0.84, ShineH = 0.4, Gloss = 56, Lip = 0.1, LipMin = 3, LipMax = 6 },
+		Tones = { -- de cima para baixo
+			Comum = { "#8FA3C8", "#5C6E98" }, Raro = { "#4FB4FF", "#1F6FE0" }, Epico = { "#C27BFF", "#7B34E0" }, Lendario = { "#FFD84A", "#FF9A1F" },
+			Dinheiro = { "#6BF08B", "#1FB457" }, Evento = { "#FF7BB8", "#E03682" }, Noite = { "#3B4785", "#272F5E" }, Perigo = { "#FF5A6E", "#E11D3C" },
+		},
+		Bar = { Track = "#0A0D1E", Stripe = 0.86, Slant = 26, Text = 0.72 }, -- a barra: o trilho, as listras inclinadas (a largura de cada uma) e a letra do meio
+		Badge = { Size = 26, Color = "#FF2F4B", Text = 0.86 }, -- a bolinha com número, no que espera a pessoa
+		Ask = { W = 480, H = 268, Button = 66, Gap = 16 }, -- a janelinha do "tem certeza?"
+		Coins = { Count = 7, Size = 34, Time = 0.55, Step = 0.045, Spread = 60 }, -- as moedas que voam até o dinheiro
+		Open = { From = 0.86, Over = 1.03, Up = 0.14, Down = 0.08, Scrim = 0.12, Step = 0.03, Row = 8 }, -- a janela abre crescendo; os cartões entram em fila
+		-- a cor e o desenho de cada janela (o primeiro desenho que tiver ID); quem abre pode mandar outra cor (Color) e outro desenho (Icon)
+		Windows = {
+			BasePanel = { "#FF7A2F", "mi_base", "casa" }, Store = { "#FF3F8E", "mi_loja", "loja" }, GiftPanel = { "#2F8DF0", "mi_presentes", "presente" }, Settings = { "#2FA8FF", "mi_ajustes", "ajustes" },
+			Feedback = { "#A35BFF", "opiniao" }, NightCard = { "#5B49E6", "calma" }, Phone = { "#FF8A1F", "mi_golpes", "celular" }, JunkShop = { "#FF4351", "mi_ferro_velho", "pecas" },
+			GuardPanel = { "#FF8A1F", "mi_guardas", "cao_1" }, MintPanel = { "#A35BFF", "mi_dinheiro", "farm" }, MalaPanel = { "#2FA84F", "mi_mala", "mala_comum" }, RebirthPanel = { "#E8323C", "mi_renascer", "MeuCartao" },
+			Friends = { "#2FA8FF", "mi_amigos", "amigos" }, ShelfPanel = { "#8A4BFF", "mi_album", "vitrine" }, DayCard = { "#FF8A1F", "mi_missoes", "medalha_1" }, NatalGift = { "#E8323C", "noel" }, TunnelMap = { "#2FA84F", "tunel" },
+		} :: { [string]: { string } },
 	},
 	-- o toque dos botões e o abrir e fechar (as contas ficam em Shared/MotionRules)
 	Motion = {
 		Hover = 1.02, -- mouse em cima
 		Press = 0.96, -- apertado
-		Sink = 2, -- quantos px o que está dentro do botão desce ao apertar
-		SkinSink = 4, -- o mesmo, no botão vestido com o kit (o Skin): ele afunda na chapa de baixo
+		Sink = 2, -- quantos px o que está dentro do botão desce ao apertar (o botão vestido desce a beirada dele: Kit.Card.Lip)
 		Lip = 0.1, -- a beirada escura de baixo do botão, em partes da altura; some ao apertar
 		PressTime = 0.07,
 		ReleaseTime = 0.12,
@@ -1525,8 +1552,8 @@ Config.UI = {
 		BuyQuiet = 0.5, -- depois da resposta do servidor, outro toque em comprar espera isto (toque repetido não compra duas vezes)
 	},
 	-- cartão da entrega: o número conta (Count), os prêmios pulam um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
-	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar. Friend: a foto do amigo que está junto, na ponta, e a altura do "+10%" dele
-	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Face = 66, ArmH = 62, ArmBuyH = 24, Friend = 66, FriendH = 26, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
+	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar. HeadH: a cédula; Drop: a folga da bandeja dos prêmios; Coins: as moedas que voam. Friend: a foto do amigo que está junto, na ponta, e a altura do "+10%" dele
+	Delivery = { W = 620, HeadH = 138, Drop = 9, PlankH = 50, Tile = 92, NameH = 32, Gap = 14, Pad = 14, BurstW = 322, Coins = 7, PartsColor = "#56609A", Face = 66, ArmH = 62, ArmBuyH = 24, Friend = 66, FriendH = 26, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: em cima ficam só os botões e um recado por vez;
@@ -1583,22 +1610,28 @@ Config.UI = {
 		},
 	},
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
-	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
+	-- Painéis: tamanhos em pixels de referência (1280 x 720). A janela usa até MaxHeightFrac da altura e MaxWidthFrac da largura, e desce Low do meio da tela,
+	-- porque o desenho sai por cima da faixa: no celular deitado sobram 8 pontos de tela em cima e embaixo, contando o desenho
 	Panel = {
 		DisplayOrder = 10, -- ScreenGui dos painéis (acima do HUD, que é 0)
 		ToastDisplayOrder = 20, -- avisos ficam acima dos painéis
 		PendingOpenWindow = 5, -- pedido de abrir antes do primeiro State vale por tantos segundos
-		ScrimOpacity = 0.62, -- fundo escuro atrás do painel
-		MaxHeightFrac = 0.96,
-		Pad = 16,
+		ScrimOpacity = 0.35, -- quanto a tela escurece atrás do painel
+		MaxHeightFrac = 0.91, MaxWidthFrac = 0.96, Low = 7,
 		Radius = 20,
-		HeaderH = 64,
-		TitleSize = 42, -- a letra do título na plaquinha
 		CloseSize = 50,
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
-		-- MINHA BASE: a casa, com uma janela por melhoria e o cofre no rodapé de tijolo; mais estreito que NarrowW (celular em pé), duas por linha
-		Base = { W = 900, H = 540, TallH = 1090, NarrowW = 800, Gap = 8, CardH = 252, Window = 150, Icon = 118, Machine = 138, LookW = 104, LookH = 45, ButtonH = 52, StatsH = 58, RowGap = 16, CardStep = 0.05 },
+		-- MINHA BASE: a janela é a casa, com um cartão por melhoria (mais estreito que NarrowW, com o celular em pé, dois por linha). Embaixo da faixa, as telhas
+		-- (toy_telhado) e a chaminé; no pé, o muro de tijolo com o cofre e a grama (toy_grama), que passam um pouco da janela. Top: onde começam os cartões,
+		-- embaixo das telhas; Foot: quanto o muro ocupa do miolo; Low: desce mais que as outras, para a chaminé. Chimney: Show = quantas linhas do desenho
+		-- aparecem em cima da faixa; Clear = os pontos de tela que sobram em cima dela
+		Base = {
+			W = 1060, H = 596, TallH = 1370, Low = 11, NarrowW = 800, Gap = 12, RowGap = 18, CardH = 356, CardW = 290, Top = 36, Foot = 108,
+			Window = 172, Icon = 130, Machine = 152, LookW = 138, LookH = 44, ButtonH = 56, TubeH = 20, StatsH = 58,
+			Tiles = { Y = 2, H = 100, Cut = 92, Over = 5 }, Chimney = { X = 0.74, Rect = { 780, 0, 110, 88 }, Show = 64, Min = 0.3, Max = 0.62, Clear = 8 }, Stamp = { X = 150, Y = 40 }, Lawn = { H = 138, Over = 14, Drop = 14 },
+			Tones = { House = "Raro", Fence = "Lendario", Farm = "Dinheiro", Treadmill = "Epico", Stamina = "Evento" },
+		},
 		-- Ferro-Velho: uma arma grande por vez. No celular a escala é 0,55: texto com 22 ou mais aqui dá 12 px na tela
 		Shop = {
 			W = 980, H = 590, TallH = 1080, NarrowW = 800, -- TallH: altura com o celular em pé; mais estreito que NarrowW, a escolhida vai para cima
@@ -1617,15 +1650,22 @@ Config.UI = {
 		},
 		TabTween = 0.25,
 	},
-	-- a LOJA de Robux: a vitrine com toldo. Com uma página só, as cartelas ficam lado a lado (em pé, duas por linha). Com duas (Big*), as abas em cima,
-	-- a cartela grande de um lado (Hero: quanto da largura; em pé, HeroTall de altura) e as outras em duas colunas. A escolha: o palco com o boneco e a lista
+	-- a LOJA de Robux: a barraca com toldo. Com uma página só, as cartelas ficam lado a lado (em pé, duas por linha). Com duas (Big*), as abas na faixa, a
+	-- cartela grande atravessada (Banner) e as outras embaixo dela, na mesma linha. A escolha: o palco com o boneco e a lista
 	Store = {
-		W = 900, H = 600, TallH = 900, BigW = 1040, BigH = 690, BigTallH = 1130, NarrowW = 800, Gap = 12, CardStep = 0.06, Spin = 0.9,
-		CardH = 318, PicY = 28, ButtonH = 54, Hang = 20, CardArt = 0.8, NoteY = 32, -- Hang: quanto o botão passa do pé da cartela; NoteY: o aviso na base
-		TabW = 250, TabH = 46, Hero = 0.37, HeroTall = 372, SmallH = 162, SmallTallH = 200, SmallButtonH = 48, SmallHang = 12, SmallArt = 0.52, SmallPic = 0.42, SmallWords = 52,
-		StageW = 300, StageTall = 330, TileH = 96, RowH = 86, TagW = 92, TagH = 34, -- a lista: a altura de cada uma (duas por linha; uma por linha) e a plaquinha do preço
+		W = 900, H = 600, TallH = 900, BigW = 1040, BigH = 650, BigTallH = 1130, NarrowW = 800, Gap = 14, Spin = 0.9,
+		-- o toldo pendurado na faixa (a imagem toy_toldo, só as listras: Cut = quantas linhas do pé dela): Y e H na janela; Top: onde começa o miolo, embaixo dele
+		Awning = { Y = 2, H = 104, Cut = 96, Over = 5, Shade = 30 }, Top = 37, NoteH = 24, NoteLow = 10, -- NoteLow: quanto o aviso do pé desce na margem
+		TabW = 196, TabH = 48, TabX = 46, TabTall = 54, -- as duas abas ficam na faixa, até TabX da ponta do miolo; com o celular em pé, embaixo do toldo
+		-- a cartela grande atravessa a janela: a figura, o que é e o preço do lado (BuyW x BuyH). Em pé (BannerTall) o preço desce
+		Banner = { H = 160, Tall = 262, Pic = 250, PicTall = 226, Title = 46, BuyW = 262, BuyH = 76, BuyTall = 66 },
+		CardH = 318, SmallH = 262, SmallTallH = 300, ButtonH = 56, Words = 52, WordsThin = 76, ThinW = 214, Pill = 30, -- Words: a altura do que ela dá (ThinW: mais estreita que isto, três linhas); Pill: por quanto tempo
+		StageW = 330, StageTall = 330, TileH = 128, RowH = 128, TagW = 108, TagH = 40, -- a lista: a altura de cada uma (duas por linha; uma por linha) e a plaquinha do preço
 		SwapEvery = 1.6, LookEvery = 3.2, -- no cartão, o skate troca de estilo a cada tantos s; o boneco, de roupa, dança ou rastro
-		Plates = {
+		Tones = { -- o tom de cada cartela (Kit.Tones): nenhum repete na mesma página
+			Kit = "Lendario", Money = "Dinheiro", Train = "Raro", Turbo = "Epico", Party = "Evento", Vip = "Epico", Skate = "Lendario", Outfits = "Evento", Dances = "Raro", Trails = "Dinheiro", Private = "Comum",
+		},
+		Plates = { -- a cor de cada coisa fora da loja (a oferta e a roda de danças)
 			Vip = "#8A4BFF", Skate = "#2FA8FF", Party = "#FF8A1F", Private = "#35B862", Kit = "#FF4F7B", Money = "#1FA85A", Train = "#2F7BFF", Turbo = "#FF7A1F",
 			Outfits = "#E0457B", Dances = "#8A4BFF", Trails = "#13A7A0",
 		},
@@ -1634,8 +1674,11 @@ Config.UI = {
 	Dance = { Size = 620, W = 190, H = 150, Mid = 178, Radius = 228, Doll = 1.12 },
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
-	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 250, HideH = 40, HideY = 16 },
-	Settings = { W = 720, H = 618, RowH = 84, RowGap = 8, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (5 linhas: gráficos, som, setas, movimento e convites; embaixo, o botão da opinião)
+	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 118, CallH = 36, ButtonH = 56, Close = 84, Cross = 46, HideW = 250, HideH = 40, HideY = 16 },
+	-- painel de Ajustes (5 linhas: gráficos, som, setas, movimento e convites; embaixo, o botão da opinião). Sem os convites a janela encolhe uma linha.
+	-- Com o celular em pé (mais estreito que NarrowW) cada linha tem RowTall: a explicação cabe em duas. Turn: quantos graus a engrenagem da faixa gira a
+	-- cada chave (ela tem oito dentes)
+	Settings = { W = 860, H = 616, NarrowW = 760, RowTall = 118, RowH = 80, RowGap = 11, Icon = 86, SwitchW = 132, SwitchH = 56, ButtonH = 63, Turn = 45 },
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
@@ -1659,15 +1702,16 @@ Config.UI = {
 		},
 		NameColors = { "#4CC8F0", "#FF7A5C", "#35C27A", "#9A6BFF", "#FF7FB8" },
 	},
-	-- PRESENTES (GiftPanel): o armário do correio, com um nicho por presente: seis por fileira, três com o celular em pé. Art: a embalagem, em partes da
-	-- largura do nicho; Sill: o tabuleiro onde ela fica em pé (na peça de 160 x 190, o Toy); Hop e HopTime: o pulinho da que está pronta; Colors: a
-	-- tinta de dentro de cada nicho (Ready: a do pronto; Taken: a do que já foi)
+	-- PRESENTES (GiftPanel): o balcão do pombo-correio, com um cartão por presente: seis por fileira, três com o celular em pé. Tones: a cor de cada um, que
+	-- esquenta com o tempo (o último é dourado). Foot: quanto o tempo, a barra ou o PEGAR ocupam no pé (no cartão de 150 de largura); Drop: quanto eles passam
+	-- do cartão; Art: a embalagem, em partes da largura; Hop e HopTime: o pulinho da que está pronta; Bird: o pombo pousado na faixa
 	Gifts = {
-		W = 1000, H = 640, TallH = 1190, NarrowW = 800, Cols = 6, TallCols = 3, Gap = 3, FootH = 88, FootGap = 8, Art = 0.9, Sill = 38, Mark = 27, Chip = 34, ChipText = 27,
-		Hop = 11, HopTime = 0.36, Ready = "#FFD23D", Taken = "#8A7F9E", GoW = 120, GoH = 56, Face = 84,
-		Colors = { "#4FA8D8", "#4BC48C", "#FF7A5C", "#9B6BFF", "#3FBFA7", "#5B7CFF", "#FF7FB8", "#FF8F3F", "#4CC8F0", "#8E6BE8", "#E2485A", "#A3244F" },
+		W = 1040, H = 600, TallH = 1210, NarrowW = 800, Cols = 6, TallCols = 3, Gap = 12, FootH = 84, FootGap = 12, Art = 0.9, Foot = 42, Drop = 12, Mark = 27, Chip = 34, ChipText = 27,
+		Hop = 11, HopTime = 0.36, GoW = 128, GoH = 56, Face = 84, Bird = { Size = 92, X = 176, Y = 64, Drop = 46 },
+		Tones = { "Comum", "Comum", "Dinheiro", "Dinheiro", "Raro", "Raro", "Epico", "Epico", "Evento", "Evento", "Lendario", "Lendario" },
 	},
-	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
+	-- painel de Opinião: o ladrãozinho que pergunta, a prateleira das estrelas, o bilhete pautado (Line: a distância das linhas, a da letra) e o Enviar
+	Feedback = { W = 780, H = 616, Face = 164, BalloonH = 112, StarSize = 112, StarGap = 12, StarZoom = 1.6, ShelfH = 124, BoxH = 156, Line = 32, Text = 26, Tape = 168, ButtonW = 330, ButtonH = 66 },
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
 	Touch = { MinPx = 45 }, -- 44 e 1 de folga para o arredondamento do UIScale
@@ -3670,6 +3714,13 @@ Config.Models = {
 	VaralRoupa = 100182867410490,
 	Vaso = 136233491867641,
 	VasoFinanceiro = 125740839573031,
+	VeicBicicleta = 0,
+	VeicCaixa = 0,
+	VeicCapivara = 0,
+	VeicCarrinho = 0,
+	VeicHoverboard = 0,
+	VeicPatinete = 0,
+	VeicRolima = 0,
 	VelaGarrafa = 92865915353068,
 	Veleiro = 137654462642565,
 	VenEletronicos = 99279466316445,
@@ -5627,11 +5678,12 @@ Config.Tomorrow = {
 -- as medidas dos cartões dela (TomorrowCard), em pixels de referência. Peek = quanto a lua passa do papel; Strip.Over = quanto a faixa encosta na
 -- moldura do quadro de missões, de onde ela pende (não tira espaço de nada que já estava lá)
 Config.UI.Tomorrow = {
-	Peek = 24, In = 0.42, Out = 0.24,
-	Note = { W = 404, Head = 58, Row = 64, Foot = 8, Pad = 14, Eye = 52, Moon = 96 },
-	Case = { W = 456, H = 218, Left = 184, Picture = 196, Eye = 74, Bar = 46 },
-	Hello = { W = 456, H = 104, Line = 54, Moon = 118, Leaf = 78 },
-	Day = { X = 30, Y = 22, Size = 92 },
+	Peek = 24, In = 0.42, Out = 0.24, Cross = 40, Town = 46, -- o X do canto; a altura das casas no pé do céu
+	Note = { W = 404, Head = 58, Row = 66, Slot = 58, Foot = 14, Pad = 14, Eye = 56, Moon = 100 },
+	-- os três cartões têm a mesma largura: num celular pequeno, o canto livre encolhe o que for largo, e a letra vai junto
+	Case = { W = 404, H = 206, Left = 152, Picture = 178, Halo = 156, Eye = 66, Bar = 54 },
+	Hello = { W = 404, H = 104, Line = 70, Moon = 118, Leaf = 84 },
+	Day = { X = 118, Y = 32, Size = 88 }, -- a folhinha na faixa da janela, a X da ponta (do lado do X de fechar)
 	Strip = { H = 64, HTall = 132, Side = 34, Over = 16, Head = 252 },
 }
 
@@ -6698,5 +6750,80 @@ Config.RobHands = {
 	Resume = 0.05,
 }
 -- <<< AS MAOS DE QUEM SEGURA ----------------------------------------------------------------------------------------------------------------
+-- >>> VEÍCULOS DA CORRIDA (ramo pacote28-veiculos) -----------------------------------------------------------------------------------------------
+-- Cada corrida dá TAÇAS (Cups: chegou, pódio, primeiro) e as taças abrem veículos (List: quantas pede, quanto soma na velocidade base e o modelo do
+-- art/blender/Veiculos.py). As contas no Shared/RideRules; Game/Rides manda; RideFX (o andar), RideScene (a cena de quem abriu) e RidePanel (a garagem)
+-- são a tela. Só andam sem o malote, na rua, e todos somam menos que o skate (Config.Escape.Skate.Bonus), que continua valendo com ele nas costas.
+-- FallTime = depois de um golpe, quanto até poder subir de novo (s); Scene = a cena do veículo novo, depois do pódio: quanto dura e em que hora dela o servidor o
+-- põe embaixo da pessoa (s; o PULAR adianta); Rate = pedidos ao remoto por segundo
+Config.Rides = {
+	On = true, -- false: nem taça nem veículo (o skate continua como sempre)
+	Cups = { Finish = 1, Podium = 2, First = 3 },
+	Order = { "Bicicleta", "Patinete", "Rolima", "Hoverboard", "Carrinho", "Capivara" }, -- do primeiro ao sonho
+	List = {
+		Bicicleta = { Cups = 1, Bonus = 4, Model = "VeicBicicleta" },
+		Patinete = { Cups = 3, Bonus = 4.8, Model = "VeicPatinete" },
+		Rolima = { Cups = 7, Bonus = 5.6, Model = "VeicRolima" },
+		Hoverboard = { Cups = 12, Bonus = 6.4, Model = "VeicHoverboard" },
+		Carrinho = { Cups = 20, Bonus = 7.2, Model = "VeicCarrinho" },
+		Capivara = { Cups = 30, Bonus = 8, Model = "VeicCapivara" },
+	} :: { [string]: { Cups: number, Bonus: number, Model: string } },
+	FallTime = 3,
+	-- os veículos são desenhados para o boneco padrão, com a raiz a Feet studs do chão; para os outros, do tamanho deles (de Fit[1] a Fit[2] vezes)
+	Feet = 3.1924, Fit = { 0.8, 1.35 },
+	Scene = { Time = 3, Mount = 1.95 },
+	Rate = 4,
+	Event = "veiculo", -- no Analytics, quando abre (campo: ride)
+}
+-- O jeito de andar, só na tela (Shared/RideMoves faz as contas, StarterPlayerScripts/RideFX toca). Lean = o tombo na curva (rad), LeanRate = quanto dele por rad/s de
+-- curva, Ease = quão depressa ele chega; Go e Move = andando mais que Go começou, menos que Move parou (studs/s); Full = dali em diante a perna e a roda já vão no
+-- máximo; Spin = o máximo que a roda gira (rad/s: mais que isso parece girar para trás); Jump = subindo mais que isto é pulo; TrickTime = a cada tanto tempo no ar
+-- cabe uma manobra (s); BrakeFrom e BrakeTime = parou de repente vindo dessa velocidade: a freada, e quanto ela dura (s); Mount = subir nele (s); Spring = a mola:
+-- dureza, freio, a pancada do pouso e o esticão do pulo; Near, Mid = até onde é liso e até onde ainda se mexe bem (studs), MidEvery = um quadro a cada tantos,
+-- FarTime = de tanto em tanto tempo lá longe (s)
+Config.FX.Rides = {
+	Lean = 0.42, LeanRate = 0.14, Ease = 7, Go = 2.5, Move = 1.2, Full = 62, Spin = 15, Jump = 14, TrickTime = 0.45, BrakeFrom = 12, BrakeTime = 0.75, Mount = 0.62,
+	Spring = { 230, 15, 17, 8 }, Near = 45, Mid = 90, MidEvery = 3, FarTime = 0.25,
+	-- na tela (RideFX): Far = quem está mais longe não vê subir nem descer; Leave = o pulo de quem desce (s); Fold = o veículo se dobrando (s) e Drift = quanto do
+	-- embalo ele ainda leva; Throw = o tombo: para a frente e para cima (studs/s), as voltas (rad/s) e quanto dura (s)
+	Far = 140, Leave = 0.62, Fold = 0.52, Drift = 0.45, Throw = { 15, 25, { 5, 3, 6 }, 1.4 },
+	-- a poeira: Dust = a arrancada e a remada, Slam = o pouso, Skid = a freada (a cada SkidEvery s), Smoke = a fumacinha de quem some
+	SkidEvery = 0.09,
+	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 5, Life = 0.45, Speed = 7, Spread = 24, Size = { 0.5, 1.6 }, Alpha = 0.5, Color = { 222, 214, 204 }, Glow = 0, Rise = 1.5, Drag = 4 },
+	Slam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.55, Speed = 11, Spread = 88, Size = { 0.7, 2.1 }, Alpha = 0.45, Color = { 222, 214, 204 }, Glow = 0, Rise = 1, Drag = 5 },
+	Skid = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 0.5, Speed = 9, Spread = 30, Size = { 0.6, 2 }, Alpha = 0.45, Color = { 226, 220, 212 }, Glow = 0, Rise = 2, Drag = 4 },
+	Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 14, Life = 0.6, Speed = 8, Spread = 180, Size = { 1, 3 }, Alpha = 0.15, Color = { 255, 250, 244 }, Glow = 0.1, Rise = 3, Drag = 4 },
+	-- a luz que cai no chão (só nos gráficos altos, só de perto): em que peça, onde, cor, alcance e força
+	Glow = { Hoverboard = { Part = "Corpo", Color = { 70, 235, 255 }, Range = 7, Brightness = 1.1 } } :: { [string]: { Part: string, Color: { number }, Range: number, Brightness: number } },
+	-- os sons, pelo nome no Config.Sounds (vazio = mudo): os avisos do jeito de andar (RideMoves: Horn, Twirl...) e o laço de cada um enquanto anda
+	Sounds = { Horn = "VeicBuzina", Twirl = "VeicGira", Spin = "VeicGira", Pop = "VeicPula", Land = "VeicCai", Brake = "VeicFreia" } :: { [string]: string },
+	Loops = { Bicicleta = "VeicCorrente", Patinete = "VeicRodinha", Rolima = "VeicRolima", Hoverboard = "VeicZumbido", Carrinho = "VeicJato" } :: { [string]: string },
+}
+-- A CENA DE QUEM ABRIU (RideScene; as contas no Shared/RideCut), em segundos desde o aviso do servidor e em studs do boneco padrão, no quadro da pessoa (a frente
+-- dela é o -Z). A caixa cai Back studs atrás: vem a Fast studs/s com o guarda-sol fechado (Shut = o quanto dele se vê) e, no Open, a High studs do chão, ele abre;
+-- Swing = o balanço e Spin = o giro da queda (graus). Pousa no Land, leva os trancos do Knock e abre no Burst (Fall = quanto cada parede demora para deitar). O
+-- veículo pula Jump studs para fora e pousa no Out, a Slide studs dela: é de lá que o de verdade sai no Config.Rides.Scene.Mount. Eye = a câmera: { segundo, olho x y z,
+-- alvo x y z, lente }; Blend e Glide = quanto ela leva para sair da câmera do jogo e para voltar. Room = o espaço livre de que a caixa precisa { largura, altura }.
+-- Bits = a palha e o confete; Card = quanto o cartãozinho das taças fica na tela
+Config.FX.Rides.Scene = {
+	Back = 10.4, Fast = 92, High = 10.5, Shut = 0.2, Swing = 15, Spin = -50, Open = 0.3, Land = 0.78, Knock = { 0.9, 1.0 }, Burst = 1.12, Fall = 0.24, Jump = 5.4, Out = 1.6, Slide = 6,
+	Blend = 0.22, Glide = 0.4, Room = { 5, 11 }, Card = 5,
+	Eye = {
+		{ 0, 4.2, 2.6, -9.4, -0.6, 8.4, 6, 60 },
+		{ 0.34, 4.4, 2.5, -9.2, -0.6, 8.2, 7, 60 },
+		{ 0.8, 4.8, 2.5, -8.6, -0.5, 4.6, 6, 58 },
+		{ 1.12, 5, 2.6, -8.2, -0.4, 4.7, 6, 57 },
+		{ 1.6, 5.8, 2.8, -7.8, 0, 3.9, 4, 57 },
+		{ 2.1, 6.8, 2.7, -7.2, 0.2, 3.2, 1.4, 55 },
+		{ 3, 6.2, 2.3, -7.6, 0, 3.3, 0, 50 },
+	},
+	Ring = { Color = { 255, 236, 190 }, Time = 0.4, Grow = 2.4 }, Flash = { Color = { 255, 226, 140 }, Brightness = 7, Time = 0.35 },
+	Bits = { Count = 46, Low = 14, Size = { 0.16, 0.7, 0.16 }, Side = 13, Up = { 12, 26 }, Fall = 34, Slow = 1, Colors = { { 255, 224, 122 }, { 255, 224, 122 }, { 238, 61, 61 }, { 255, 224, 122 }, { 34, 178, 88 }, { 255, 252, 244 }, { 255, 198, 52 } } },
+}
+-- vazias até os sons subirem: subir e descer, a buzina, a voltinha, o pulo, o pouso, a freada, os laços de andar e, na cena, a caixa caindo e abrindo
+for _, name in { "VeicSobe", "VeicDobra", "VeicBuzina", "VeicGira", "VeicPula", "VeicCai", "VeicFreia", "VeicCorrente", "VeicRodinha", "VeicRolima", "VeicZumbido", "VeicJato", "VeicCaixaCai", "VeicCaixaAbre", "VeicTaca" } do
+	Config.Sounds[name] = ""
+end
+-- <<< VEÍCULOS DA CORRIDA ------------------------------------------------------------------------------------------------------------------------
 
 return Config

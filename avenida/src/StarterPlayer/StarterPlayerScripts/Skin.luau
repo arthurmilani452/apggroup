@@ -1,17 +1,17 @@
 --[[
 	Skin (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	Veste botões e cartões de plástico de brinquedo (avenida/art/telas3d, modelado no Blender): o corpo fofo com luz, a base mais escura
-	embaixo, o risco de brilho e o contorno grosso. A aba e o balão de fala são do kit desenhado (avenida/art/kit/pecas.py). Quem monta as telas continua igual: o botão e o cartão nascem com UICorner e UIStroke, e o
-	Skin troca o desenho por imagens em volta do MESMO objeto.
-	  Skin.Dress(objeto, opções)  veste (ou espera as imagens chegarem). Opções:
-	      Kind   "chapa" (botão e cartão), "aba" (aba de pasta), "balao" (fala) ou "painel" (só o contorno grosso)
-	      Button = true: a base (onde o botão afunda) e o risco de luz
-	      Top    = ZIndex do contorno (o normal é ficar embaixo do conteúdo)
+	Veste botões e cartões no estilo "Calçadão" (Config.UI.Kit): o corpo em degradê com o brilho no alto, a beirada mais escura embaixo (o botão afunda
+	nela) e o contorno grosso. É tudo Frame, UICorner e UIGradient em volta do MESMO objeto: aparece na hora, sem esperar imagem. Só o balão de fala
+	continua sendo do kit desenhado (avenida/art/kit/pecas.py). Quem monta as telas continua igual: o botão e o cartão nascem com UICorner e UIStroke.
+	  Skin.Dress(objeto, opções)  veste. Opções:
+	      Kind   "chapa" (botão e cartão), "painel" (só o contorno, sem corpo) ou "balao" (fala: espera as imagens chegarem)
+	      Button = true: o botão, que afunda. O cartão também tem a beirada, mas não se mexe
+	      Tone   = um tom do Config.UI.Kit.Tones ("Raro", "Epico"...) no lugar da cor do objeto
+	  Skin.Tone(objeto, tom)      troca o tom de quem já está vestido (um nome do Tones, ou uma cor)
 	  Skin.Fade(objeto, t)        a transparência do fundo, vestido ou não; Skin.FadeOut(objeto, info): some aos poucos
-	  Skin.When(função)           chama a função quando as imagens chegarem (ou já, se chegaram)
-	  Skin.Sink(objeto, px, info) o conteúdo desceu px: a chapa de baixo e o contorno ficam no lugar
-	A cor continua sendo o BackgroundColor3 do objeto e a do contorno a Color do UIStroke: mudar as duas pinta as imagens.
-	Se alguma imagem não chegar (internet ruim, imagem recusada), nada é vestido e a tela fica com o desenho antigo, inteiro.
+	  Skin.When(função)           chama a função quando as imagens que as telas usam chegarem (ou já, se chegaram)
+	  Skin.Sink(objeto, px, info) o conteúdo desceu px: a beirada fica no lugar
+	A cor continua sendo o BackgroundColor3 do objeto e a do contorno a Color do UIStroke: mudar as duas pinta o vestido.
 ]]
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -24,34 +24,28 @@ local Config = require(Shared:WaitForChild("Config"))
 
 local Skin = {}
 
-type Options = { Kind: string?, Button: boolean?, Top: number? }
+type Options = { Kind: string?, Button: boolean?, Tone: string? }
 type Look = {
-	Target: GuiObject, Stroke: UIStroke?, Focus: UIStroke?, Alpha: number,
-	Fill: ImageLabel?, Foot: ImageLabel?, Ring: ImageLabel, Light: ImageLabel?, Home: { [ImageLabel]: UDim2 },
+	Target: GuiObject, Stroke: UIStroke?, Alpha: number, Button: boolean, Lip: number,
+	Fill: Frame?, Shade: UIGradient?, Foot: Frame?, Light: Frame?, Art: { ImageLabel }, Pair: { Color3 }?, Mid: Color3?, -- Pair: o tom pedido; Mid: a cor que o objeto tem com ele
 }
 
--- As contas do art/telas3d/pecas.py e do art/kit/pecas.py (test_kit.py confere): tamanho da imagem, a borda que não estica (Edge) e quanto ela passa do
+local K = Config.UI.Kit
+local CARD = K.Card
+-- o balão, cortado em nove. As contas do art/kit/pecas.py (test_kit.py confere): tamanho da imagem, a borda que não estica (Edge) e quanto ela passa do
 -- retângulo (Over), por lado: esquerda, cima, direita, baixo. Radius: o canto redondo na imagem
 local KINDS: { [string]: any } = {
-	chapa = { Fill = "toy_base", Body = "toy_corpo", Ring = "toy_aro", W = 184, H = 152, Edge = { 56, 56, 56, 56 }, Over = { 12, 12, 12, 12 }, Radius = 36 },
-	aba = { Fill = "kit_aba", Ring = "kit_aba_aro", W = 176, H = 144, Edge = { 46, 46, 46, 30 }, Over = { 14, 14, 14, 14 }, Radius = 32 },
 	balao = { Fill = "kit_balao", Ring = "kit_balao_aro", W = 208, H = 168, Edge = { 86, 48, 48, 74 }, Over = { 14, 14, 14, 38 }, Radius = 32 },
-	painel = { Ring = "toy_aro", W = 184, H = 152, Edge = { 56, 56, 56, 56 }, Over = { 12, 12, 12, 12 }, Radius = 36 },
 }
-Skin.Kinds = KINDS
-local NEEDED = {
-	"toy_base", "toy_corpo", "toy_aro", "toy_brilho", "kit_aba", "kit_aba_aro", "kit_balao", "kit_balao_aro",
-	"toy_telhado", "toy_grama", "toy_parede", "toy_toldo", "toy_vitrine", "toy_topo", "toy_moldura", "toy_furos", "toy_faixa", "toy_cortica",
-	"toy_placa", "toy_placa_aro", "toy_tubo", "toy_cheio", "toy_xis",
-}
+local NEEDED = { "kit_balao", "kit_balao_aro", "toy_cartela", "toy_sombra", "toy_xis" }
 -- não fazem falta para vestir, mas já ficam baixadas para a hora em que aparecem
-local WARM = { "kit_estouro", "kit_i_estrela", "toy_foto", "toy_pino", "toy_rua", "toy_corrente", "toy_etiqueta", "toy_cartela", "toy_parafuso", "toy_sombra", "toy_rabisco", "toy_barra", "toy_barra_aro", "toy_barra_vidro", "toy_geleia", "toy_setas", "toy_medalha", "toy_bussola", "toy_seta", "toy_botao", "toy_anel", "toy_miolo", "toy_mao", "toy_janela_1", "toy_janela_2", "toy_janela_3", "toy_janela_4", "toy_janela_5" }
-local LIP = Config.UI.Motion.Lip
+local WARM = { "mi_ondas", "mi_brilho", "calcadao_ondas", "kit_estouro", "kit_i_estrela", "toy_foto", "toy_pino", "toy_rua", "toy_corrente", "toy_etiqueta", "toy_rabisco", "toy_barra", "toy_barra_aro", "toy_barra_vidro", "toy_geleia", "toy_setas", "toy_medalha", "toy_bussola", "toy_seta", "toy_botao", "toy_anel", "toy_miolo", "toy_mao", "toy_janela_1", "toy_janela_2", "toy_janela_3", "toy_janela_4", "toy_janela_5" }
 local MIN_RADIUS = 8 -- canto menor que isto é tracinho de enfeite, não cartão
-local MAX_RADIUS = 60 -- maior que isto é disco ou pílula (o canto 999), não cartão; e a moldura nunca cresce mais que a deste canto
+local MAX_RADIUS = 60 -- maior que isto é disco ou pílula (o canto 999), não cartão; e a moldura do balão nunca cresce mais que a deste canto
 local TRIES, RETRY = 4, 6 -- quantas vezes tenta baixar as imagens, e de quantos em quantos segundos
+local WHITE = Color3.new(1, 1, 1)
 
-Skin.On = false
+Skin.On = false -- as imagens chegaram
 -- quem espera as imagens e quem já está vestido; sai da lista quando o objeto é destruído
 local waiting: { [GuiObject]: Options } = {}
 local looks: { [GuiObject]: Look } = {}
@@ -67,7 +61,7 @@ end
 ---------------------------------------------------------------------
 -- As cores
 ---------------------------------------------------------------------
--- a chapa de baixo: a mesma cor, mais escura e mais forte (o amarelo vai para o laranja, como no kit)
+-- a beirada de baixo: a mesma cor, mais escura e mais forte (o amarelo vai para o laranja: escurecido, ele vira lama)
 function Skin.Deep(color: Color3): Color3
 	local h, s, v = color:ToHSV()
 	if h > 0.09 and h < 0.18 then
@@ -76,40 +70,113 @@ function Skin.Deep(color: Color3): Color3
 	return Color3.fromHSV(h, math.min(1, s * 1.1), v * 0.64)
 end
 
--- as peças brancas são um pouco cinza (TINGE no pecas.py), para a luz ter para onde subir: a tinta compensa, e a cor na tela é a pedida
+-- as peças brancas de imagem são um pouco cinza (TINGE no pecas.py), para a luz ter para onde subir: a tinta compensa, e a cor na tela é a pedida
 function Skin.Tint(color: Color3): Color3
 	local k = 1 / 0.96
 	return Color3.new(math.min(1, color.R * k), math.min(1, color.G * k), math.min(1, color.B * k))
 end
 
-local function faded(color: Color3): boolean -- cinza (indisponível): sem o risco de luz
+-- o degradê de uma cor: a de cima (mais clara) e a de baixo (mais forte)
+function Skin.Pair(color: Color3): (Color3, Color3)
+	local h, s, v = color:ToHSV()
+	local top = Color3.fromHSV(h, s * 0.8, math.min(1, v * 1.12))
+	if s < 0.3 and v > 0.8 then -- papel e branco: embaixo só um pouco mais quente
+		return top, Color3.fromHSV(h, s * 1.4, v * 0.955)
+	elseif h > 0.09 and h < 0.18 then
+		return top, Color3.fromHSV(h - 0.022, math.min(1, s * 1.06), v * 0.97)
+	end
+	return top, Color3.fromHSV(h, math.min(1, s * 1.08), v * 0.84)
+end
+
+local function faded(color: Color3): boolean -- cinza (indisponível): sem o brilho
 	local _, s, v = color:ToHSV()
-	return s < 0.32 and v < 0.7
+	return s < 0.32 and v < 0.75
 end
 
 local function paint(look: Look)
 	local color, alpha = look.Target.BackgroundColor3, look.Alpha
-	local plain = faded(color)
-	if look.Fill then
-		look.Fill.ImageColor3, look.Fill.ImageTransparency = Skin.Tint(color), alpha
+	local fill, foot, light = look.Fill, look.Foot, look.Light
+	if fill and look.Shade then
+		local top, bottom = Skin.Pair(color)
+		local pair = look.Pair
+		if pair then
+			top, bottom = pair[1], pair[2]
+		end
+		look.Shade.Color = ColorSequence.new(top, bottom)
+		fill.BackgroundTransparency = alpha
+		if foot then
+			foot.BackgroundColor3, foot.BackgroundTransparency = Skin.Deep(bottom), alpha
+		end
+		if light then
+			light.BackgroundTransparency = alpha
+			light.Visible = not faded(color)
+		end
 	end
-	if look.Foot then
-		look.Foot.ImageColor3, look.Foot.ImageTransparency = Skin.Tint(Skin.Deep(color)), alpha
+	for i, image in look.Art do -- o balão: o corpo e o contorno
+		if i == 1 then
+			image.ImageColor3, image.ImageTransparency = Skin.Tint(color), alpha
+		else
+			image.ImageColor3 = if look.Stroke then look.Stroke.Color else Color3.new()
+			image.Visible = look.Stroke == nil or look.Stroke.Enabled
+		end
 	end
-	if look.Light then
-		look.Light.ImageTransparency = 0.45 + 0.55 * alpha
-		look.Light.Visible = not plain
-	end
-	local stroke, focus = look.Stroke, look.Focus
-	look.Ring.ImageColor3 = if focus and focus.Enabled then Color3.new(1, 1, 1) elseif stroke then stroke.Color else Color3.new()
-	look.Ring.Visible = stroke == nil or stroke.Enabled
 end
 
 ---------------------------------------------------------------------
 -- Vestir
 ---------------------------------------------------------------------
--- a imagem cortada em nove em volta do objeto; scale: pixels da tela por pixel da imagem; tall: a parte da altura que ela cobre
-local function slice(look: Look, name: string, image: string, kind: any, scale: number, tall: number, z: number): ImageLabel
+local function layer(target: GuiObject, name: string, corner: UDim, position: UDim2, size: UDim2): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BorderSizePixel = 0
+	frame.Position, frame.Size = position, size
+	frame.ZIndex = 0 -- embaixo do conteúdo
+	local round = Instance.new("UICorner")
+	round.CornerRadius = corner
+	round.Parent = frame
+	frame.Parent = target
+	return frame
+end
+
+local function gradient(parent: Instance, colors: ColorSequence?, alphas: NumberSequence?): UIGradient
+	local shade = Instance.new("UIGradient")
+	shade.Rotation = 90
+	if colors then
+		shade.Color = colors
+	end
+	if alphas then
+		shade.Transparency = alphas
+	end
+	shade.Parent = parent
+	return shade
+end
+
+local function cornerOf(target: Instance): UDim
+	local corner = target:FindFirstChildOfClass("UICorner")
+	return if corner then corner.CornerRadius else UDim.new()
+end
+
+-- o corpo: a beirada escura (o objeto inteiro), o degradê por cima (menos a beirada) e o brilho no alto
+local function build(look: Look)
+	local target = look.Target
+	local corner = cornerOf(target)
+	local height = target.Size.Y
+	local tall = if height.Scale == 0 and height.Offset > 0 then height.Offset else nil
+	look.Lip = if tall then math.clamp(math.floor(tall * CARD.Lip + 0.5), if tall < 24 then 2 else CARD.LipMin, CARD.LipMax) else CARD.LipMax - 1
+	look.Foot = layer(target, "SkinFoot", corner, UDim2.new(), UDim2.fromScale(1, 1))
+	local fill = layer(target, "SkinFill", corner, UDim2.new(), UDim2.new(1, 0, 1, -look.Lip))
+	fill.BackgroundColor3 = WHITE
+	look.Fill, look.Shade = fill, gradient(fill)
+	local inset = 4
+	local gloss = if tall then UDim.new(0, math.min(CARD.Gloss, math.floor(tall * CARD.ShineH))) else UDim.new(CARD.ShineH * 0.6, 0)
+	local light = layer(target, "SkinLight", UDim.new(corner.Scale, math.max(0, corner.Offset - inset)), UDim2.fromOffset(inset, inset), UDim2.new(UDim.new(1, -2 * inset), gloss))
+	light.BackgroundColor3 = WHITE
+	gradient(light, nil, NumberSequence.new(CARD.Shine, 1 - (1 - CARD.Shine) * 0.55))
+	look.Light = light
+end
+
+-- o balão: a imagem cortada em nove em volta do objeto
+local function slice(look: Look, name: string, image: string, kind: any, scale: number)
 	local over, edge = kind.Over, kind.Edge
 	local label = Instance.new("ImageLabel")
 	label.Name = name
@@ -119,24 +186,17 @@ local function slice(look: Look, name: string, image: string, kind: any, scale: 
 	label.SliceCenter = Rect.new(edge[1], edge[2], kind.W - edge[3], kind.H - edge[4])
 	label.SliceScale = scale
 	label.Position = UDim2.fromOffset(-over[1] * scale, -over[2] * scale)
-	label.Size = UDim2.new(1, (over[1] + over[3]) * scale, tall, (over[2] + over[4]) * scale)
-	label.ZIndex = z
+	label.Size = UDim2.new(1, (over[1] + over[3]) * scale, 1, (over[2] + over[4]) * scale)
+	label.ZIndex = 0
 	label.Parent = look.Target
-	look.Home[label] = label.Position
-	return label
-end
-
-local function radiusOf(target: GuiObject): number
-	local corner = target:FindFirstChildOfClass("UICorner")
-	return if corner then corner.CornerRadius.Offset else 0
+	table.insert(look.Art, label)
 end
 
 local function dress(target: GuiObject, options: Options)
 	if looks[target] then
 		return
 	end
-	local name = options.Kind or "chapa"
-	local kind = KINDS[name]
+	local kind = options.Kind or "chapa"
 	local stroke: UIStroke? = nil
 	for _, child in target:GetChildren() do
 		if child:IsA("UIStroke") and child.Name ~= "Focus" and child.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
@@ -144,59 +204,29 @@ local function dress(target: GuiObject, options: Options)
 			break
 		end
 	end
-	local radius = math.min(radiusOf(target), MAX_RADIUS)
-	local scale = radius / kind.Radius
-	local look: any = { Target = target, Stroke = stroke, Alpha = target.BackgroundTransparency, Home = {} }
-	local button = options.Button == true and kind.Body ~= nil
-	local tall = if button then 1 - LIP else 1
-	if button then
-		look.Foot = slice(look, "SkinFoot", kind.Fill, kind, scale, 1, 0)
-	end
-	if kind.Fill and look.Alpha < 1 then
-		look.Fill = slice(look, "SkinFill", if button then kind.Body else kind.Fill, kind, scale, tall, 0)
-	end
-	if button then
-		-- o risco de luz: só no alto, com as pontas redondas inteiras
-		local tallPx = target.Size.Y.Offset
-		local h = math.clamp(math.ceil(tallPx * 0.13), 5, 14) -- inteiro: o tamanho em pixels é cortado, e as pontas têm de caber
-		local light = Instance.new("ImageLabel")
-		light.Name = "SkinLight"
-		light.BackgroundTransparency = 1
-		light.Image = AssetIds.toy_brilho or ""
-		light.ScaleType = Enum.ScaleType.Slice
-		light.SliceCenter = Rect.new(26, 23, 190, 25)
-		light.SliceScale = h / 48
-		light.Position = UDim2.fromOffset(radius * 0.7, math.max(3, tallPx * 0.07))
-		light.Size = UDim2.new(1, -radius * 1.4, 0, h)
-		light.ZIndex = 0
-		light.Parent = target
-		look.Light = light
-	end
-	look.Ring = slice(look, "SkinRing", kind.Ring, kind, scale, 1, options.Top or 0)
+	local look: Look = { Target = target, Stroke = stroke, Alpha = target.BackgroundTransparency, Button = options.Button == true, Lip = 0, Art = {} }
 	looks[target] = look
-	if kind.Fill then
+	if KINDS[kind] then
+		local scale = math.min(cornerOf(target).Offset, MAX_RADIUS) / KINDS[kind].Radius
+		slice(look, "SkinFill", KINDS[kind].Fill, KINDS[kind], scale)
+		slice(look, "SkinRing", KINDS[kind].Ring, KINDS[kind], scale)
+		target.BackgroundTransparency = 1
+		if stroke then
+			stroke.Transparency = 1
+		end
+	elseif kind ~= "painel" and look.Alpha < 1 then
+		build(look)
 		target.BackgroundTransparency = 1
 	end
-	if stroke then
-		stroke.Transparency = 1
-		stroke:GetPropertyChangedSignal("Color"):Connect(function()
-			paint(look)
-		end)
-		stroke:GetPropertyChangedSignal("Enabled"):Connect(function()
-			paint(look)
-		end)
+	if options.Tone then
+		Skin.Tone(target, options.Tone)
 	end
 	target:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+		if look.Mid ~= target.BackgroundColor3 then
+			look.Pair = nil -- pintaram o objeto de outra cor: ela vale mais que o tom
+		end
 		paint(look)
 	end)
-	local focus = target:FindFirstChild("Focus")
-	if focus and focus:IsA("UIStroke") then
-		look.Focus = focus
-		focus.Transparency = 1
-		focus:GetPropertyChangedSignal("Enabled"):Connect(function()
-			paint(look)
-		end)
-	end
 	paint(look)
 end
 
@@ -206,7 +236,7 @@ function Skin.Dress(target: GuiObject, options: Options?)
 		return
 	end
 	forget(target)
-	if Skin.On then
+	if Skin.On or not KINDS[opts.Kind or "chapa"] then
 		dress(target, opts)
 	else
 		waiting[target] = opts
@@ -218,7 +248,7 @@ function Skin.IsCard(target: Instance): boolean
 	if not (target:IsA("Frame") or target:IsA("TextButton")) or target:FindFirstChildOfClass("UIListLayout") or target:FindFirstChildOfClass("UIPadding") then
 		return false
 	end
-	local radius, size = radiusOf(target), target.Size
+	local radius, size = cornerOf(target).Offset, target.Size
 	local stroke = target:FindFirstChildOfClass("UIStroke")
 	if not stroke or stroke.ApplyStrokeMode ~= Enum.ApplyStrokeMode.Border or radius < MIN_RADIUS or radius > MAX_RADIUS then
 		return false
@@ -238,6 +268,21 @@ function Skin.Count(): number
 	return n
 end
 
+function Skin.Tone(target: GuiObject, tone: string | Color3)
+	if type(tone) ~= "string" then
+		target.BackgroundColor3 = tone :: Color3
+		return
+	end
+	local pair = K.Tones[tone]
+	local top, bottom = Color3.fromHex(pair[1]), Color3.fromHex(pair[2])
+	target.BackgroundColor3 = top:Lerp(bottom, 0.5) -- a cor do objeto acompanha: quem ler acha a do meio
+	local look = looks[target]
+	if look then
+		look.Pair, look.Mid = { top, bottom }, target.BackgroundColor3
+		paint(look)
+	end
+end
+
 function Skin.Fade(target: GuiObject, transparency: number)
 	local look = looks[target]
 	if look then
@@ -248,50 +293,49 @@ function Skin.Fade(target: GuiObject, transparency: number)
 	end
 end
 
--- some aos poucos (o aviso que sai da tela): o fundo, o contorno e as imagens
+-- some aos poucos (o aviso que sai da tela): o fundo, o contorno e as camadas do vestido ou da plaquinha (Toy.Plate)
+local LAYERS = { SkinFoot = true, SkinFill = true, SkinLight = true, Rim = true, Paper = true }
 function Skin.FadeOut(target: GuiObject, info: TweenInfo)
-	local look = looks[target]
-	if not look then
-		TweenService:Create(target, info, { BackgroundTransparency = 1 }):Play()
-		local stroke = target:FindFirstChildOfClass("UIStroke")
+	local function gone(object: Instance)
+		if object:IsA("ImageLabel") then
+			TweenService:Create(object, info, { ImageTransparency = 1 }):Play()
+			return
+		end
+		TweenService:Create(object, info, { BackgroundTransparency = 1 }):Play()
+		local stroke = object:FindFirstChildOfClass("UIStroke")
 		if stroke then
 			TweenService:Create(stroke, info, { Transparency = 1 }):Play()
 		end
-		for _, image in target:GetChildren() do -- a plaquinha (Toy.Plate) é feita de imagens
-			if image:IsA("ImageLabel") then
-				TweenService:Create(image, info, { ImageTransparency = 1 }):Play()
-			end
-		end
-		return
 	end
-	for _, image in { look.Fill or false, look.Foot or false, look.Ring, look.Light or false } :: { any } do
-		if image then
-			TweenService:Create(image, info, { ImageTransparency = 1 }):Play()
+	gone(target)
+	for _, child in target:GetChildren() do
+		if child:IsA("ImageLabel") or LAYERS[child.Name] then
+			gone(child)
 		end
 	end
 end
 
 function Skin.HasFoot(target: GuiObject): boolean
+	return Skin.Lip(target) ~= nil
+end
+
+-- quanto o botão desce até a beirada sumir (nil = não é um botão vestido)
+function Skin.Lip(target: GuiObject): number?
 	local look = looks[target]
-	return look ~= nil and look.Foot ~= nil
+	return if look and look.Button and look.Foot then look.Lip else nil
 end
 
 function Skin.Sink(target: GuiObject, px: number, info: TweenInfo)
 	local look = looks[target]
-	if not look or not look.Foot then
-		return -- cartão sem chapa de baixo: desce inteiro
-	end
-	for _, still in { look.Foot :: ImageLabel, look.Ring } do
-		if still then
-			TweenService:Create(still, info, { Position = look.Home[still] - UDim2.fromOffset(0, px) }):Play()
-		end
+	if look and look.Button and look.Foot then
+		TweenService:Create(look.Foot, info, { Position = UDim2.fromOffset(0, -px) }):Play()
 	end
 end
 
 ---------------------------------------------------------------------
 -- As imagens
 ---------------------------------------------------------------------
--- liga o kit: veste quem estava esperando e, daqui em diante, veste na hora
+-- as imagens chegaram: veste os balões que estavam esperando e chama quem pediu para saber
 function Skin.Enable()
 	if Skin.On then
 		return
@@ -323,7 +367,7 @@ function Skin.Start()
 	for _, name in NEEDED do
 		local id = AssetIds[name]
 		if not id then
-			return -- o kit ainda não foi enviado: fica o desenho antigo
+			return -- o kit ainda não foi enviado: fica o desenho sem imagem
 		end
 		table.insert(ids, id)
 	end
@@ -341,7 +385,9 @@ function Skin.Start()
 				Skin.Enable()
 				local extra = {}
 				for _, name in WARM do
-					table.insert(extra, AssetIds[name])
+					if (AssetIds[name] or "") ~= "" then
+						table.insert(extra, AssetIds[name])
+					end
 				end
 				pcall(ContentProvider.PreloadAsync, ContentProvider, extra)
 				return

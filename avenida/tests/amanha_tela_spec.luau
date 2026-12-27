@@ -123,7 +123,7 @@ return function(t)
 		local k = math.clamp(math.min(w / 1280, h / 720), Config.UI.Scale.Min, Config.UI.Scale.Max)
 		local tall = h > w
 		local panel = math.min(if tall then Config.UI.Phone.TallH else Config.UI.Phone.H, Config.UI.Panel.MaxHeightFrac * h / k)
-		local under = (h / k - panel) / 2
+		local under = (h / k - panel) / 2 - Config.UI.Panel.Low -- a janela fica um pouco abaixo do meio
 		t.check((if tall then U.Strip.HTall else U.Strip.H) - U.Strip.Over <= under, string.format("a faixa cabe em %d x %d: sobram %d", w, h, under))
 	end
 

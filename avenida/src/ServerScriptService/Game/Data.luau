@@ -107,6 +107,8 @@ local function defaultData()
 		Friends = { By = 0, Paid = false, Owe = false, Day = 0, N = 0, Total = 0 },
 		-- os gráficos leves (GfxRules): o aparelho que precisou, o degrau (0 = desligados à mão), em quantas visitas engasgou e se foi a pessoa que escolheu
 		Gfx = { Key = "", Level = 0, Times = 0, Hand = false },
+		-- os veículos da corrida (RideRules): as taças ganhas (o que abriu sai delas), qual ele usa ("" = nunca escolheu; "Skate") e quais já viu na garagem
+		Rides = { Cups = 0, Using = "", Seen = {} },
 	}
 end
 

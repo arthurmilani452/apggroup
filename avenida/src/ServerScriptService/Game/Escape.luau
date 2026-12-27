@@ -475,14 +475,30 @@ local function refreshSpeed(player: any)
 	end
 end
 
+-- >>> VEÍCULOS DA CORRIDA (Game/Rides): a tecla do skate, a velocidade e o golpe também valem para o veículo em que ele estiver
+local function riding(player: any): string?
+	return if Registry.Rides then Registry.Rides.On(player) else nil
+end
+
+local function rideOff(player: any)
+	if riding(player) then
+		Registry.Rides.Off(player, true)
+	end
+end
+
+Escape.InBase = inBase
+-- <<< VEÍCULOS DA CORRIDA
+
 function Escape.OnSkate(player: any): boolean
 	local s = states[player]
-	return s ~= nil and s.skateOn
+	return s ~= nil and s.skateOn or riding(player) ~= nil
 end
 
 function Escape.SpeedBonus(player: any): number
 	local s = states[player]
-	if not s or not s.skateOn then
+	if riding(player) then
+		return Registry.Rides.Bonus(player)
+	elseif not s or not s.skateOn then
 		return 0
 	end
 	return EscapeRules.SkateBonus(true, s.skateFallen, false, os.clock()) -- a base já desligou o skate (o laço)
@@ -574,6 +590,7 @@ local function mount(player: any, s: State, character: Model, root: BasePart, hu
 end
 
 local function skateOff(player: any, s: State, quiet: boolean?)
+	rideOff(player) -- quem manda descer do skate (o bueiro, o túnel, a corrida, a cadeia) manda descer de qualquer um
 	if not s.skateOn then
 		return
 	end
@@ -615,6 +632,14 @@ local function toggleSkate(player: any, s: State, own: any, root: BasePart, char
 	return true, nil
 end
 
+-- o Rides avisa: vai subir num veículo
+function Escape.SkateOff(player: any)
+	local s = states[player]
+	if s and s.skateOn then
+		skateOff(player, s, true)
+	end
+end
+
 -- a loja avisa: escolheu outro estilo (ou o passe acabou de valer). O skate que está nos pés muda na hora
 function Escape.Restyle(player: any, style: string)
 	local s = states[player]
@@ -626,6 +651,10 @@ end
 
 -- o Combat avisa: tomou um golpe. O nocaute tira do skate; um golpe só derruba por FallTime s
 function Escape.OnHit(player: any)
+	if riding(player) then
+		Registry.Rides.Hit(player)
+		return
+	end
 	local s = states[player]
 	local root, character = rootOf(player)
 	if not s or not s.skateOn or not root or not character then
@@ -821,6 +850,7 @@ function Escape.Leave(player: any, reason: string?)
 end
 
 function Escape.Settle(player: any)
+	rideOff(player)
 	local s = states[player]
 	if s then
 		Escape.Leave(player)
@@ -1030,6 +1060,8 @@ function Escape.Use(player: any, action: string): (boolean, string?)
 			ok, reason = useSmoke(player, s, own, root)
 		elseif action == "Banana" then
 			ok, reason = useBanana(player, own, root)
+		elseif not s.skateOn and Registry.Rides and Registry.Rides.Takes(player) then
+			return Registry.Rides.Toggle(player) -- o escolhido na garagem é um veículo da corrida
 		else
 			local was = s.skateOn
 			ok, reason = toggleSkate(player, s, own, root, character)

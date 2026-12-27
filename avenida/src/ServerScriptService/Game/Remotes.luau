@@ -49,6 +49,8 @@ Remotes.Gifts = make("RemoteFunction", "Gifts") -- jogador -> servidor: (número
 -- jogador -> servidor: ("State" | "Create" | "Invite" | "Answer" | "Leave" | "Kick" | "NoInvite", ...) -> (ok, reasonKey?, args?, estado) a quadrilha
 Remotes.Gangs = make("RemoteFunction", "Gangs")
 
+Remotes.Rides = make("RemoteFunction", "Rides") -- jogador -> servidor: ("Use", veículo | "Skate") | ("Go") pulou a cena | ("Seen") abriu a garagem -> (ok, reasonKey?)
+
 folder.Parent = ReplicatedStorage
 
 function Remotes.NotifyPlayer(player: Player, key: string, args: { [string]: any }?, kind: string?)
