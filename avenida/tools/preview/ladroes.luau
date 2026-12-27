@@ -7,6 +7,7 @@
 	[ [ [x, y, z, largura, camada, transparência] ] ] (a nuvem, raio 1); "falls": [segundos] -> [ { lift, tall, wide, landed } ] (a casa caindo do céu, BaseUpRules.New)
 	e sempre "beats" (RivalClips.Beats de cada um) e "show" (Config.Rivals.Show.Sewer)
 	outra turma feita do mesmo jeito (ladroes.py, TURMAS): "look" = o nome da ficha no Config e "clips" = o módulo dos clipes (tem Register(clips, look))
+	se esse módulo tem Hat(id, kind, u), sai também "hats": { "número do pedido": [quanto o chapéu sobe, quanto inclina] }
 ]]
 
 local fs = require("@lune/fs")
@@ -31,8 +32,10 @@ local RivalClips = rules("RivalClips")
 local ask = serde.decode("json", fs.readFile(process.args[1])) :: any
 local LOOK = Config[ask.look or "RivalLook"]
 RivalClips.Register(BodyClips.Clips, Config.RivalLook)
+local other: any = nil
 if ask.clips and ask.clips ~= "RivalClips" then
-	rules(ask.clips).Register(BodyClips.Clips, LOOK)
+	other = rules(ask.clips)
+	other.Register(BodyClips.Clips, LOOK)
 end
 
 type CF = { number }
@@ -72,14 +75,14 @@ local function solve(person: any, angles: { [string]: { number } }): { [string]:
 	return out
 end
 
-local poses, pieces, clips = {}, {}, {}
+local poses, pieces, clips, hats = {}, {}, {}, {}
 for i, person in LOOK.People do
 	pieces[i] = PedRig.Pieces(LOOK, person)
 end
 for name, clip in BodyClips.Clips do
 	clips[name] = clip.Length
 end
-for _, a in ask.asks do
+for i, a in ask.asks do
 	local person = LOOK.People[a.person]
 	local angles: { [string]: { number } } = {}
 	for joint, v in a.base or {} do
@@ -90,6 +93,9 @@ for _, a in ask.asks do
 		local t = if a.seconds then (BodyClips.Cursor(clip, a.t, a.seconds)) elseif clip.Looped then a.t % math.max(clip.Length, 1e-3) else math.min(a.t, clip.Length)
 		for joint, v in BodyClips.Sample(clip, t) do
 			angles[joint] = v
+		end
+		if other and other.Hat then
+			hats[tostring(i)] = { other.Hat(person.Id, string.sub(a.clip, #other.Name(person.Id, "") + 1), t / math.max(clip.Length, 1e-3)) }
 		end
 	end
 	table.insert(poses, solve(person, angles))
@@ -116,5 +122,5 @@ end
 for _, person in Config.RivalLook.People do
 	beats[person.Id] = { Rise = RivalClips.Beats(person.Id, "Rise"), Dive = RivalClips.Beats(person.Id, "Dive") }
 end
-fs.writeFile(process.args[2], serde.encode("json", { look = LOOK, pieces = pieces, poses = poses, clips = clips, lids = lids, clouds = clouds, falls = falls, beats = beats,
+fs.writeFile(process.args[2], serde.encode("json", { look = LOOK, pieces = pieces, poses = poses, clips = clips, hats = hats, lids = lids, clouds = clouds, falls = falls, beats = beats,
 	show = Config.Rivals.Show, fall = Config.BaseUp.Fall, guest = guest, sounds = Config.Rivals.Show.Sewer.Beats }))

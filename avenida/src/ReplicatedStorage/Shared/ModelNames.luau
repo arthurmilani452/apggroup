@@ -9,7 +9,8 @@
 	  ModelNames.FitSizes(config)           -> { [nome do modelo] = maior lado em studs } das peças que cada um troca
 	  ModelNames.ServerOnly(nome)           -> fica só no servidor (ServerStorage > Models3D)? As esteiras (Esteira<n> e EsteiraNova<n>), as
 	                                           máquinas de dinheiro (Maquina1 a Maquina15) dos níveis: cada tela recebe só as que estão nas bases; o
-	                                           povo da rua (PedCorpo, PedVo...) e os ladrões rivais (LadMaoLeve...): a tela recebe os corpos já montados
+	                                           povo da rua (PedCorpo, PedVo...), os ladrões rivais (LadMaoLeve...) e os seguranças das lojas
+	                                           (SegPasteleiro...): a tela recebe os corpos já montados
 	                                           (PedestrianBodies); e o miolo
 	                                           do Banco Cofrão (o cofre por dentro, a montanha, o relógio, as pilhas, a furadeira e as peças dos
 	                                           robôs): quem o entrega, quando o golpe existe, é o servidor do golpe. O DELEGADO ROBÔ, a rosquinha e
@@ -37,7 +38,7 @@ end
 
 function ModelNames.ServerOnly(name: string): boolean
 	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
-		or string.match(name, "^Ped%u") ~= nil or string.match(name, "^Lad%u") ~= nil or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil or ROBO[name] == true
+		or string.match(name, "^Ped%u") ~= nil or string.match(name, "^Lad%u") ~= nil or string.match(name, "^Seg%u") ~= nil or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil or ROBO[name] == true
 end
 
 function ModelNames.FitScale(longest: number, target: number): number

@@ -3436,6 +3436,7 @@ Config.Models = {
 	SebeLonga = 112667716841799,
 	SebeQuina = 75093141417199,
 	SebeReta = 127032121958640,
+	SegPasteleiro = 0,
 	Semaforo = 136669977910617,
 	Serpentina = 127248246606630,
 	Serrote = 118271570589540,
@@ -5830,5 +5831,32 @@ Config.Friends = {
 }
 -- a telinha do convite: as quatro rodas (a pessoa e até três amigos), o papel com a regra, a linha do biscoito e o botão
 Config.UI.Friends = { W = 760, H = 574, Top = 16, Seat = 124, NameH = 26, TagW = 78, TagH = 34, PaperH = 70, Cookie = 64, ButtonW = 330, ButtonH = 72, Gap = 10 }
+
+-- >>> SEGURANÇAS DAS LOJAS PERTO DA PRAÇA (o corpo de cada um) ----------------------------------------------------------------------------
+-- As pessoas que tomam conta da Pastelaria, do Quiosque e do Posto, e o reforço que sai pela porta dos fundos: gente que trabalha ali e defende a loja com o
+-- que tem na mão. O corpo é o do povo da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/SegurancasLoja.py); o jeito de
+-- cada um se mexer é o Shared/StaffClips. Vida, dano e velocidade continuam no Config.Guards.
+--   Kind   o tipo no Config.Guards (no Posto são dois do mesmo tipo, um de cada jeito)
+--   Eyes, Wink, Scream   como nos ladrões rivais: os olhos do modelo, o olho fechado da pancada e a boca que abre no grito
+--   Calm, Angry   a sobrancelha de sempre e a de bravo: aparece uma ou a outra
+--   Hat    o que voa da cabeça no nocaute (tem cabeça por baixo)
+--   Tool   onde fica o cabo do que ele tem na mão direita (no boneco em pé) e o giro, em graus. Swing = o som do golpe
+--   Skip   em quem divide o modelo: os rótulos que são só do outro
+Config.StaffLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- Pastelaria: redondo, o chapéu inchado e torto, o bigode de farinha e o avental de óleo. Não bate em ninguém: só grita
+			Id = "Pasteleiro", Kind = "Pasteleiro", Name = "Seu Pastel", Model = "SegPasteleiro", Scale = { 0.9, 1.22 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadChapeu", "HeadFaixa" },
+			Colors = { Skin = { 248, 194, 160 }, Shirt = { 222, 54, 44 }, Pants = { 112, 66, 52 }, Shoes = { 226, 160, 88 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Foot = { "Tenis", "Shoes" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } },
+		},
+	},
+}
+-- <<< SEGURANÇAS DAS LOJAS PERTO DA PRAÇA -------------------------------------------------------------------------------------------------
 
 return Config

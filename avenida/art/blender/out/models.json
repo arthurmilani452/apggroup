@@ -93539,5 +93539,183 @@
    "En": 552
   },
   "script": "CasasIngles.py"
+ },
+ {
+  "name": "SegPasteleiro",
+  "triangles": 1495,
+  "limit": 1500,
+  "parts": [
+   "FootLTamanco_E2A058",
+   "FootRTamanco_E2A058",
+   "HandREscumadeira_CED6E2",
+   "HandRFuro_5C6274",
+   "HeadBigode_FFFDF8",
+   "HeadBoca_681C2C",
+   "HeadBrava_5C3626",
+   "HeadCabelo_5C3626",
+   "HeadChapeu_FFFDF8",
+   "HeadFaixa_DE362C",
+   "HeadNariz_EE705C",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_F8C2A0",
+   "HeadPupila_16121A",
+   "HeadSobra_5C3626",
+   "HipAvental_FFF0D0",
+   "Pivot",
+   "TorsoAvental_FFF0D0",
+   "TorsoLenco_DE362C",
+   "TorsoMancha_DEA458",
+   "TorsoPastel_F0AA3E"
+  ],
+  "part_centers": {
+   "FootLTamanco_E2A058": [
+    -0.39,
+    0.36,
+    -0.238
+   ],
+   "FootRTamanco_E2A058": [
+    0.39,
+    0.36,
+    -0.238
+   ],
+   "HandREscumadeira_CED6E2": [
+    1.0,
+    1.667,
+    -0.593
+   ],
+   "HandRFuro_5C6274": [
+    1.005,
+    1.677,
+    -1.164
+   ],
+   "HeadBigode_FFFDF8": [
+    -0.006,
+    3.944,
+    -0.541
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.66,
+    -0.512
+   ],
+   "HeadBrava_5C3626": [
+    -0.006,
+    4.645,
+    -0.705
+   ],
+   "HeadCabelo_5C3626": [
+    0.0,
+    4.546,
+    0.23
+   ],
+   "HeadChapeu_FFFDF8": [
+    0.296,
+    5.568,
+    0.21
+   ],
+   "HeadFaixa_DE362C": [
+    0.006,
+    4.829,
+    0.049
+   ],
+   "HeadNariz_EE705C": [
+    0.006,
+    4.03,
+    -0.649
+   ],
+   "HeadOlho_FCFAF4": [
+    0.014,
+    4.33,
+    -0.736
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.223,
+    4.3,
+    -0.855
+   ],
+   "HeadPisca_F8C2A0": [
+    0.225,
+    4.33,
+    -0.753
+   ],
+   "HeadPupila_16121A": [
+    0.002,
+    4.31,
+    -0.854
+   ],
+   "HeadSobra_5C3626": [
+    0.0,
+    4.661,
+    -0.611
+   ],
+   "HipAvental_FFF0D0": [
+    0.003,
+    1.822,
+    -0.122
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoAvental_FFF0D0": [
+    0.0,
+    2.795,
+    -0.482
+   ],
+   "TorsoLenco_DE362C": [
+    0.033,
+    2.797,
+    -0.493
+   ],
+   "TorsoMancha_DEA458": [
+    -0.235,
+    2.639,
+    -1.136
+   ],
+   "TorsoPastel_F0AA3E": [
+    0.271,
+    2.775,
+    -1.098
+   ]
+  },
+  "min": [
+   -1.105,
+   -0.05,
+   -1.538
+  ],
+  "max": [
+   1.697,
+   6.295,
+   1.467
+  ],
+  "center": [
+   0.296,
+   3.122,
+   -0.036
+  ],
+  "size": [
+   2.803,
+   6.345,
+   3.005
+  ],
+  "longest": 6.345,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1495,
+  "script": "SegurancasLoja.py"
  }
 ]
