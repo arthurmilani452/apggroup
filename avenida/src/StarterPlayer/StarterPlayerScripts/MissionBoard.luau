@@ -335,7 +335,7 @@ local function kit(open: any, parent: Instance, state: any, box: Box, flat: bool
 		local x = show.X + (if i == 1 then size / 2 else show.W - size / 2)
 		local y = if high then show.Y + show.H / 2 + size * 0.36 * (i * 2 - 3) else show.Y + show.H / 2
 		PanelKit.Sticker(card, prize[1], prize[1], UDim2.fromOffset(x, y), size, 3 + i, if i == 1 then -6 else 6).ImageTransparency = if paid then 0.45 else 0
-		if not paid then
+		if not paid and prize[2] > 1 then
 			Bits.Text(card, prize[1] .. "N", "x" .. prize[2], 32, { if high and i == 2 then x - size * 0.5 - 20 else x + size * 0.5 - 42, y + size * 0.5 - 34, 48, 32 }, { StrokeThickness = 4, ZIndex = 6 })
 		end
 	end
@@ -403,6 +403,15 @@ local function leaf(parent: Instance, day: MissionRules.WeekDay, box: Box, o: Le
 	if day.Lit then
 		halo(card)
 	end
+	if taken then -- só a marca, sem o prêmio aparecendo por trás dela
+		local middle, high = UDim2.fromOffset(w / 2, (h + head) / 2), h - head - 20
+		if o.Stamp then
+			stamp(card, day.Day, middle, math.min(high + 12, w * 0.6))
+		else
+			Bits.Check(card, middle, math.min(48, high * 0.8), 5)
+		end
+		return card
+	end
 	-- a figura do que não é dinheiro; a do dinheiro só quando é só ele, ou no último dia, que mostra tudo
 	local list = gifts(day.Gift)
 	local shown = {}
@@ -411,25 +420,21 @@ local function leaf(parent: Instance, day: MissionRules.WeekDay, box: Box, o: Le
 			table.insert(shown, item)
 		end
 	end
-	local line = if taken then 0 else 28
+	local line = 28
 	local act = if open and word then 40 else 0 -- com o botão, a figura fica de um lado e o resto do outro
 	local area = if act > 0 then { X = 8, Y = head + 10, W = w * 0.42, H = h - head - 20 } else { X = 8, Y = head + 10, W = w - 16, H = h - head - 20 - line }
 	local slot = area.W / #shown
 	local size = math.min(area.H, slot * 1.1)
 	for i, item in shown do
-		local x = area.X + slot * (i - 0.5)
-		PanelKit.Sticker(card, "Icon" .. i, item.Icon, UDim2.fromOffset(x, area.Y + area.H / 2), size, 3).ImageTransparency = if taken then 0.5 else 0
-		if not taken and not item.Money and #shown < #list and item.Text ~= "x1" and string.sub(item.Text, 1, 1) == "x" then
-			Bits.Text(card, "Count" .. i, item.Text, Bits.Small + 2, { x + size * 0.1, area.Y + area.H / 2 + size / 2 - 24, 60, 24 }, { StrokeThickness = 4, ZIndex = 5 })
+		local x, y = area.X + slot * (i - 0.5), area.Y + area.H / 2
+		-- a quantidade: na folhinha estreita, do lado da figura; na de hoje, no pé dela
+		local count = not item.Money and #shown < #list and item.Text ~= "x1" and string.sub(item.Text, 1, 1) == "x"
+		local aside = if count and act == 0 and #shown == 1 then Bits.Wide(item.Text, Bits.Small + 2) else 0
+		x -= aside / 2
+		PanelKit.Sticker(card, "Icon" .. i, item.Icon, UDim2.fromOffset(x, y), size, 3)
+		if count then
+			Bits.Text(card, "Count" .. i, item.Text, Bits.Small + 2, if aside > 0 then { x + size / 2 - 1, y - 12, 60, 24 } else { x - size * 0.06, y + size / 2 - 24, 60, 24 }, { StrokeThickness = 4, ZIndex = 5 })
 		end
-	end
-	if taken then
-		if o.Stamp then
-			stamp(card, day.Day, UDim2.fromOffset(w / 2, area.Y + area.H / 2), math.min(area.H + 12, w * 0.6))
-		else
-			Bits.Check(card, UDim2.fromOffset(w / 2, area.Y + area.H / 2), math.min(48, area.H * 0.8), 5)
-		end
-		return card
 	end
 	local price = { TextXAlignment = CENTER, TextColor3 = if list[1].Money then C.Gain else C.White, StrokeThickness = 4 }
 	if act > 0 then

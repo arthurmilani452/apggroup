@@ -393,8 +393,9 @@ def check_screen(result):
     fit = result.get("fit") or {}
     row(len(fit) == 7 and fit.get("celular", [0, 0, ""])[2] == "Plantão do Caramelo: 3h 48min" and fit.get("pc_en", [0, 0, ""])[2] == "8h done! Caramelo clocked out", f"as sete telas ({ {k: v[2:] for k, v in fit.items()} })")
     row(get("left") == 0 and get("binds") is True, "nada sobra na tela")
-    sliced, tight = screens_check.skin_fit(result.get("shots") or {})
-    row(sliced > 60 and not tight, f"as bordas do kit cabem em tudo ({sliced} imagens; apertadas: {tight[:6]})")
+    shots = result.get("shots") or {}
+    pieces, tight = screens_check.skin_fit(shots)  # em cada foto: a janela, a faixa, o X, o quadro da noite, a barra das horas e o botão
+    row(len(shots) == 8 and pieces >= 6 * len(shots) and not tight, f"as bordas do kit cabem em tudo ({pieces} peças em {len(shots)} fotos; apertadas: {tight[:6]})")
     row(not result["logs"], f"o Output fica sem erro nem aviso {result['logs'][:3]}")
     return lines, bad[0]
 
