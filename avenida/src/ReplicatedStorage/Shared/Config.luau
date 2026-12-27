@@ -1664,7 +1664,10 @@ Config.UI = {
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
 	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 250, HideH = 40, HideY = 16 },
-	Settings = { W = 720, H = 618, RowH = 84, RowGap = 8, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (5 linhas: gráficos, som, setas, movimento e convites; embaixo, o botão da opinião)
+	-- painel de Ajustes (5 linhas: gráficos, som, setas, movimento e convites; embaixo, o botão da opinião). Sem os convites a janela encolhe uma linha.
+	-- Com o celular em pé (mais estreito que NarrowW) cada linha tem RowTall: a explicação cabe em duas. Turn: quantos graus a engrenagem da faixa gira a
+	-- cada chave (ela tem oito dentes)
+	Settings = { W = 860, H = 644, NarrowW = 760, RowTall = 118, RowH = 84, RowGap = 12, Icon = 90, SwitchW = 132, SwitchH = 56, ButtonH = 64, Turn = 45 },
 	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
 	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
