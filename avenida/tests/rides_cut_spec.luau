@@ -178,6 +178,35 @@ return function(t)
 			t.check(math.abs(x) < 0.94 and y < BAR and y > -BAR, string.format("%s fora da tela (%s) aos %.2f: %.2f, %.2f", see[3], name, see[1], x, y))
 		end
 	end
+	-- a pessoa (com os braços na cabeça ou para cima) não fica na frente da estrela: a caixa no chão quase inteira de fora, e o veículo novo inteiro, do estouro
+	-- até a hora de subir
+	local WIDE = 2.1
+	local function apart(at: number, z: number, half: number, side: number): number -- quanto de uma coisa atrás dela aparece (0 a 1): o meio, o comprimento e a largura
+		local eye, look, lens = Cut.Eye(at, S)
+		local cam = CFrame.lookAt(eye, look)
+		local her = cam:PointToObjectSpace(Vector3.new(0, 3.4, 0))
+		local edge = (her.X - WIDE) / -her.Z
+		local a, b = math.huge, -math.huge
+		for _, p in { { -side, z - half }, { side, z - half }, { -side, z + half }, { side, z + half } } do
+			local q = cam:PointToObjectSpace(Vector3.new(p[1], 2, p[2]))
+			a, b = math.min(a, q.X / -q.Z), math.max(b, q.X / -q.Z)
+		end
+		return math.clamp((edge - a) / (b - a), 0, 1)
+	end
+	local tightest, when = 1, 0
+	for i = math.floor((S.Land - 0.1) / DT), math.floor((SCENE.Mount - 0.05) / DT) do
+		local at = i * DT
+		local seen = if at < S.Burst then apart(at, S.Back, 2.2, 2.2) else 1
+		if at > S.Burst + 0.2 then
+			local ride = Cut.Ride(at, S)
+			seen = if ride then apart(at, ride.Position.Z, 2.2, 0.9) else 1
+		end
+		if seen < tightest then
+			tightest, when = seen, at
+		end
+		t.check(seen > 0.95, string.format("a pessoa tapa a estrela da cena aos %.2f: só se vê %.0f%%", at, seen * 100))
+	end
+	print(string.format("     o que mais se tapa da caixa e do veículo: aparece %.0f%% (aos %.2f)", tightest * 100, when))
 	local eyeWas: any = nil
 	for i = 0, math.floor(SCENE.Time / DT) do
 		local at = i * DT
