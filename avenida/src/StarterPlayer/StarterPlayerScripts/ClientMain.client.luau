@@ -1301,6 +1301,16 @@ task.spawn(function()
 		warn("[ClientMain] RaceScene falhou:", err)
 	end
 end)
+-- >>> os VEÍCULOS que ela abre (Config.Rides): quem anda, sobe, desce e cai deles
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RideFX")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] RideFX falhou:", err)
+	end
+end)
+-- <<<
 -- o DELEGADO ROBÔ (sábado): o robô, os avisos no chão e a vida dele no alto da tela; depois, as cenas (sem elas, a briga continua igual)
 task.spawn(function()
 	local ok, err = pcall(function()

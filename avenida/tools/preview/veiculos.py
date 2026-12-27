@@ -7,7 +7,7 @@ poeira e o rastro.
     python3 avenida/tools/preview/veiculos.py mapa.json <pasta> --folha --id=Bicicleta [--tempos=0.2,1.4,...] [--vistas=tras,lado,frente]   a folha de conferência
     python3 avenida/tools/preview/veiculos.py mapa.json <pasta> --foto=nome:Bicicleta:4.6:frente [--foto=...] [--tamanho=1600x900]        fotos avulsas
     python3 avenida/tools/preview/veiculos.py mapa.json <pasta> --filme --ids=Bicicleta,Patinete                                           veiculos.mp4
-    opções: --lugar=x,z (o começo; anda para +X), --volta=studs (o pedaço do mapa que entra), --partes=n (navegadores ao mesmo tempo), --quadros=pasta (guarda os
+    opções: --lugar=x,z (o começo; anda para +X), --longe=vezes (a câmera mais longe), --volta=studs (o pedaço do mapa que entra), --partes=n (navegadores ao mesmo tempo), --quadros=pasta (guarda os
     quadros do filme; os que já estão lá não são desenhados de novo)
 
 É ESTUDO: o boneco é de blocos arredondados (no jogo é o avatar de quem joga) e a luz é a da prévia. As poses são as do jogo: veiculos.luau roda o RideMoves de
@@ -135,14 +135,15 @@ class Stage:
                 puffs.append(dict(at=p, size=0.6 + 2.6 * age, color="D8D2E2", alpha=0.55 * (1 - age / 0.55), glow=0))
 
 
-def camera(ride, i, floor, view, follow=None):
-    """tras = a câmera de quem joga, um pouco mais perto; lado; frente = de quem vem vindo, três quartos. A altura do pulo vai junto pela metade."""
+def camera(ride, i, floor, view, more=1.0, follow=None):
+    """tras = a câmera de quem joga, um pouco mais perto; lado; frente = de quem vem vindo, três quartos. more: quantas vezes mais longe. A câmera sobe quase tudo o
+    que o pulo sobe."""
     x, y, z, _ = ride.root[max(0, min(len(ride.root) - 1, i))]
     if follow is not None:
         z = follow
-    look = [x, floor + 2.5 + y * 0.6, z]
+    look = [x, floor + 2.5 + y * 0.8, z]
     far, high, around, lens = dict(tras=(12.5, 15, 180, 44), lado=(12.5, 7, 90, 42), frente=(12.5, 9, 32, 42), perto=(9.5, 7, 38, 42), ladoE=(12.5, 7, -90, 42), costas=(10, 14, 148, 42), baixo=(10, -4, 50, 46))[view]
-    a, b = math.radians(high), math.radians(around)
+    a, b, far = math.radians(high), math.radians(around), far * more
     eye = [look[0] + far * math.cos(a) * math.cos(b), look[1] + far * math.sin(a), look[2] + far * math.cos(a) * math.sin(b)]
     return [*eye, *look, lens, 0]
 
@@ -187,7 +188,7 @@ def sheet(world, out, opts, spot, floor):
     with tempfile.TemporaryDirectory() as tmp:
         stage = Stage([course(id_, spot, seed=0.3)], floor, tmp)
         steps = [int(float(t) / STEP) for t in times]
-        frames = [stage.frame([(0, i)], camera(stage.rides[0], i, floor, view)) for view in views for i in steps]
+        frames = [stage.frame([(0, i)], camera(stage.rides[0], i, floor, view, float(opts.get("longe", 1)))) for view in views for i in steps]
         # o mapa anda com ele: a câmera de cada instante vê o pedaço da rua onde ele está
         files = shoot(world, spot, frames, os.path.join(tmp, "q"), (w, h), int(opts.get("partes", 1)))
         cols = int(opts.get("colunas", len(times)))
@@ -212,7 +213,7 @@ def photos(world, out, opts, spot, floor):
     with tempfile.TemporaryDirectory() as tmp:
         ids = sorted({a[1] for a in asks})
         stage = Stage([course(i, spot, seed=0.3) for i in ids], floor, tmp)
-        frames = [stage.frame([(ids.index(a[1]), int(float(a[2]) / STEP))], camera(stage.rides[ids.index(a[1])], int(float(a[2]) / STEP), floor, a[3])) for a in asks]
+        frames = [stage.frame([(ids.index(a[1]), int(float(a[2]) / STEP))], camera(stage.rides[ids.index(a[1])], int(float(a[2]) / STEP), floor, a[3], float(opts.get("longe", 1)))) for a in asks]
         for a, file in zip(asks, shoot(world, spot, frames, os.path.join(tmp, "q"), size)):
             Image.open(file).convert("RGB").save(os.path.join(out, a[0] + ".jpg"), quality=92)
             print(os.path.join(out, a[0] + ".jpg"))

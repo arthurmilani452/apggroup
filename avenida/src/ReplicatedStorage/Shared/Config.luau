@@ -6683,7 +6683,25 @@ Config.Rides = {
 Config.FX.Rides = {
 	Lean = 0.42, LeanRate = 0.14, Ease = 7, Go = 2.5, Move = 1.2, Full = 62, Spin = 15, Jump = 14, TrickTime = 0.45, BrakeFrom = 12, BrakeTime = 0.75, Mount = 0.62,
 	Spring = { 230, 15, 17, 8 }, Near = 45, Mid = 90, MidEvery = 3, FarTime = 0.25,
+	-- na tela (RideFX): Far = quem está mais longe não vê subir nem descer; Leave = o pulo de quem desce (s); Fold = o veículo se dobrando (s) e Drift = quanto do
+	-- embalo ele ainda leva; Throw = o tombo: para a frente e para cima (studs/s), as voltas (rad/s) e quanto dura (s)
+	Far = 140, Leave = 0.62, Fold = 0.52, Drift = 0.45, Throw = { 15, 25, { 5, 3, 6 }, 1.4 },
+	-- a poeira: Dust = a arrancada e a remada, Slam = o pouso, Skid = a freada (a cada SkidEvery s), Smoke = a fumacinha de quem some
+	SkidEvery = 0.09,
+	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 5, Life = 0.45, Speed = 7, Spread = 24, Size = { 0.5, 1.6 }, Alpha = 0.5, Color = { 222, 214, 204 }, Glow = 0, Rise = 1.5, Drag = 4 },
+	Slam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.55, Speed = 11, Spread = 88, Size = { 0.7, 2.1 }, Alpha = 0.45, Color = { 222, 214, 204 }, Glow = 0, Rise = 1, Drag = 5 },
+	Skid = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 0.5, Speed = 9, Spread = 30, Size = { 0.6, 2 }, Alpha = 0.45, Color = { 226, 220, 212 }, Glow = 0, Rise = 2, Drag = 4 },
+	Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 14, Life = 0.6, Speed = 8, Spread = 180, Size = { 1, 3 }, Alpha = 0.15, Color = { 255, 250, 244 }, Glow = 0.1, Rise = 3, Drag = 4 },
+	-- a luz que cai no chão (só nos gráficos altos, só de perto): em que peça, onde, cor, alcance e força
+	Glow = { Hoverboard = { Part = "Corpo", Color = { 70, 235, 255 }, Range = 7, Brightness = 1.1 } } :: { [string]: { Part: string, Color: { number }, Range: number, Brightness: number } },
+	-- os sons, pelo nome no Config.Sounds (vazio = mudo): os avisos do jeito de andar (RideMoves: Horn, Twirl...) e o laço de cada um enquanto anda
+	Sounds = { Horn = "VeicBuzina", Twirl = "VeicGira", Spin = "VeicGira", Pop = "VeicPula", Land = "VeicCai", Brake = "VeicFreia" } :: { [string]: string },
+	Loops = { Bicicleta = "VeicCorrente", Patinete = "VeicRodinha", Rolima = "VeicRolima", Hoverboard = "VeicZumbido", Carrinho = "VeicJato" } :: { [string]: string },
 }
+-- vazias até os sons subirem: subir e descer, a buzina, a voltinha, o pulo, o pouso, a freada, os laços de andar e, na cena, a caixa caindo e abrindo
+for _, name in { "VeicSobe", "VeicDobra", "VeicBuzina", "VeicGira", "VeicPula", "VeicCai", "VeicFreia", "VeicCorrente", "VeicRodinha", "VeicRolima", "VeicZumbido", "VeicJato", "VeicCaixaCai", "VeicCaixaAbre", "VeicTaca" } do
+	Config.Sounds[name] = ""
+end
 -- <<< VEÍCULOS DA CORRIDA ------------------------------------------------------------------------------------------------------------------------
 
 return Config

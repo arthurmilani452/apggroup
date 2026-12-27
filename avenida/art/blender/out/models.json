@@ -103568,6 +103568,281 @@
   "script": "Veiculos.py"
  },
  {
+  "name": "VeicPatinete",
+  "triangles": 2490,
+  "limit": 2500,
+  "parts": [
+   "Catavento_2F7BFF",
+   "Catavento_9BE33C",
+   "Catavento_FF8A1F",
+   "Freio_2F7BFF",
+   "Freio_FFFFFF",
+   "Guidao_C3CCDC",
+   "Guidao_EDBE7C",
+   "Guidao_EE3D3D",
+   "Guidao_FF3F86",
+   "Pato_22253C",
+   "Pato_C3CCDC",
+   "Pato_FF8A1F",
+   "Pato_FFD23E",
+   "Pato_FFFFFF",
+   "Pivot",
+   "Ponta_C3CCDC",
+   "RodaF_22253C",
+   "RodaF_FFF1D6",
+   "RodaT_9BE33C",
+   "Tabua_22253C",
+   "Tabua_C3CCDC",
+   "Tabua_FF3F86",
+   "Tabua_FFC79E",
+   "Tabua_FFD23E"
+  ],
+  "part_centers": {
+   "Catavento_2F7BFF": [
+    -1.116,
+    4.012,
+    -1.249
+   ],
+   "Catavento_9BE33C": [
+    -1.204,
+    4.108,
+    -1.249
+   ],
+   "Catavento_FF8A1F": [
+    -1.16,
+    4.06,
+    -1.239
+   ],
+   "Freio_2F7BFF": [
+    0.0,
+    0.79,
+    1.655
+   ],
+   "Freio_FFFFFF": [
+    0.0,
+    0.923,
+    1.768
+   ],
+   "Guidao_C3CCDC": [
+    0.513,
+    2.63,
+    -1.347
+   ],
+   "Guidao_EDBE7C": [
+    0.01,
+    3.024,
+    -1.312
+   ],
+   "Guidao_EE3D3D": [
+    -1.001,
+    3.465,
+    -1.148
+   ],
+   "Guidao_FF3F86": [
+    -0.003,
+    1.186,
+    -1.625
+   ],
+   "Pato_22253C": [
+    0.0,
+    4.084,
+    -1.715
+   ],
+   "Pato_C3CCDC": [
+    0.0,
+    3.616,
+    -1.458
+   ],
+   "Pato_FF8A1F": [
+    0.0,
+    3.965,
+    -2.055
+   ],
+   "Pato_FFD23E": [
+    0.0,
+    3.897,
+    -1.465
+   ],
+   "Pato_FFFFFF": [
+    0.0,
+    4.118,
+    -1.971
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Ponta_C3CCDC": [
+    0.143,
+    2.049,
+    -1.077
+   ],
+   "RodaF_22253C": [
+    0.0,
+    0.44,
+    -1.8
+   ],
+   "RodaF_FFF1D6": [
+    0.0,
+    0.44,
+    -1.8
+   ],
+   "RodaT_9BE33C": [
+    0.0,
+    0.33,
+    1.7
+   ],
+   "Tabua_22253C": [
+    0.0,
+    0.487,
+    0.2
+   ],
+   "Tabua_C3CCDC": [
+    0.0,
+    0.806,
+    -0.34
+   ],
+   "Tabua_FF3F86": [
+    0.0,
+    0.863,
+    -0.063
+   ],
+   "Tabua_FFC79E": [
+    0.05,
+    0.533,
+    0.17
+   ],
+   "Tabua_FFD23E": [
+    0.026,
+    0.926,
+    -1.469
+   ]
+  },
+  "min": [
+   -1.561,
+   -0.05,
+   -2.24
+  ],
+  "max": [
+   1.268,
+   4.525,
+   2.259
+  ],
+  "center": [
+   -0.147,
+   2.238,
+   0.009
+  ],
+  "size": [
+   2.829,
+   4.575,
+   4.499
+  ],
+  "longest": 4.575,
+  "pivot": true,
+  "spin_axes": {
+   "Catavento": {
+    "point": [
+     -1.16,
+     4.06,
+     -1.2386
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Freio": {
+    "point": [
+     0.0,
+     0.68,
+     1.16
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Guidao": {
+    "point": [
+     0.0,
+     1.3,
+     -1.6366
+    ],
+    "axis": [
+     0.0,
+     0.982424,
+     0.186661
+    ]
+   },
+   "Pato": {
+    "point": [
+     0.0,
+     3.4,
+     -1.4976
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Ponta": {
+    "point": [
+     0.1,
+     2.1,
+     -1.3546
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RodaF": {
+    "point": [
+     0.0,
+     0.44,
+     -1.8
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RodaT": {
+    "point": [
+     0.0,
+     0.33,
+     1.7
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Tabua": {
+    "point": [
+     0.0,
+     1.05,
+     -1.6841
+    ],
+    "axis": [
+     0.0,
+     0.982424,
+     0.186661
+    ]
+   }
+  },
+  "drawn": 2541,
+  "script": "Veiculos.py"
+ },
+ {
   "name": "VeicHoverboard",
   "triangles": 2498,
   "limit": 2500,

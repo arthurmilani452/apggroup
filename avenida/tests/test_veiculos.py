@@ -15,6 +15,7 @@ SHARED = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared")
 # nome -> (triângulos, peças, as juntas que o movimento procura, os pontos do corpo)
 CONTRATO = {
     "VeicBicicleta": (2500, 24, {"Guidao", "RodaF", "RodaT", "Pedivela", "PedalD", "PedalE", "FitaA", "FitaB", "FitaC", "Pombo"}, {"PeD", "PeE", "MaoD", "MaoE", "Assento"}),
+    "VeicPatinete": (2500, 24, {"Guidao", "RodaF", "RodaT", "Catavento", "Pato", "Ponta", "Tabua", "Freio"}, {"PeD", "PeE", "PeFreio", "MaoD", "MaoE"}),
     "VeicHoverboard": (2500, 24, {"Corpo", "AsaE", "AsaD", "Rabo", "Ponta"}, {"PeD", "PeE"}),
 }
 

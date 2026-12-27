@@ -11,6 +11,37 @@ local TAU = 2 * math.pi
 
 local A = {} :: { [string]: Kit.Act }
 
+-- um giro inteiro no pulo (0 a 1 de r.Far): sai devagar, gira por igual e chega devagar
+local FLIP = 0.24 -- o pedaço de cada ponta em que ele ganha e perde velocidade
+local function whole(far: number): number
+	local k = math.clamp((far - 0.04) / 0.9, 0, 1)
+	local v = 1 / (1 - FLIP)
+	if k < FLIP then
+		return v * k * k / (2 * FLIP)
+	elseif k > 1 - FLIP then
+		return 1 - v * (1 - k) ^ 2 / (2 * FLIP)
+	end
+	return v * (k - FLIP / 2)
+end
+
+-- o que a pessoa faz parada, de vez em quando: quanto já foi (0 a 1), ou nil
+local function nowAndThen(r: Kit.Rider, wait: number, again: number, long: number): number?
+	if r.Idle < wait then
+		return nil
+	end
+	local t = (r.Idle - wait) % again
+	return if t < long then t / long else nil
+end
+
+-- o quanto do pulo já foi; caiu antes da hora: termina o giro depressa, sem pular
+local function flown(r: Kit.Rider, dt: number)
+	local own = r.own
+	if r.Events.Pop then
+		own.side = if r.Steer > 0.12 then 1 else -1 -- para que lado vira
+	end
+	own.far = if r.air then r.Far else Kit.Ease(own.far or 1, 1, 16, dt)
+end
+
 ---------------------------------------------------------------------
 -- A bicicleta do pão: pedala sentado, em pé na arrancada; no pulo abre as pernas e a bicicleta voa; na freada a traseira levanta e o pombo quase cai.
 -- Parado: um pé no chão, olhando em volta, e de vez em quando o fom-fom, que assusta o pombo.
@@ -27,18 +58,9 @@ do
 
 	local bike: Kit.Act = { Wheels = { RodaF = 0.72, RodaT = 0.98 }, Cadence = { 0.75, 1.9 }, Rest = REST } :: any
 
-	-- quanto da buzinada já foi (0 a 1), ou nil
-	local function honk(r: Kit.Rider): number?
-		if r.Idle < WAIT then
-			return nil
-		end
-		local t = (r.Idle - WAIT) % AGAIN
-		return if t < HONK then t / HONK else nil
-	end
-
 	function bike.Step(r, _, dt)
 		local own = r.own
-		local h = honk(r)
+		local h = nowAndThen(r, WAIT, AGAIN, HONK)
 		if h and not own.honk then
 			r.Events.Horn = true
 		end
@@ -55,7 +77,7 @@ do
 		local stand = r.own.stand or 0
 		local fly = sin(math.pi * r.Far) * air
 		local kick = air * hump(r.Far, 0.04, 0.26, 0.6, 0.9) -- as pernas abertas no ar
-		local h = honk(r)
+		local h = nowAndThen(r, WAIT, AGAIN, HONK)
 		local fom = if h then hump(h, 0, 0.16, 0.8, 1) else 0
 		local squeeze = if h then max(0, sin(h * TAU * 2)) * fom else 0
 
@@ -115,6 +137,120 @@ do
 end
 
 ---------------------------------------------------------------------
+-- O patinete remendado: três remadas e desliza, mais duas e desliza. No pulo a tábua dá a volta inteira no cano, por baixo dos pés; na freada, o pé no chinelo da
+-- roda de trás. Parado: um pé no chão batendo de impaciência e, de vez em quando, o guidão dá a volta sozinho, com patinho e tudo.
+---------------------------------------------------------------------
+
+do
+	local STEER = Vector3.new(0, 1, 0.19).Unit -- o eixo do guidão
+	local REAR = Vector3.new(0, 0, 1.7) -- onde a roda de trás encosta no chão
+	local CORE = Vector3.new(0, 0.9, 0)
+	local DECK = 0.5 -- a tábua
+	local FIRST, GLIDE, MORE = 3, 4, 2 -- remadas para arrancar; depois desliza tantas batidas, rema tantas
+	local WAIT, AGAIN, SPIN = 3.2, 8, 0.85 -- a volta do guidão (s)
+
+	local scooter: Kit.Act = { Wheels = { RodaF = 0.44, RodaT = 0.33 } } :: any
+
+	-- o pé que rema: em que altura, em que lugar e com que ponta, em cada instante da remada (0 a 1)
+	local LIFT = { { 0, 0.34 }, { 0.12, 0 }, { 0.5, 0 }, { 0.7, 0.98 }, { 0.87, 0.6 }, { 1, 0.34 } }
+	local SWEEP = { { 0, -0.42 }, { 0.12, -0.24 }, { 0.5, 1.2 }, { 0.7, 2.05 }, { 0.87, 0.7 }, { 1, -0.42 } }
+	local TIP = { { 0, 14 }, { 0.12, 4 }, { 0.3, -4 }, { 0.5, -38 }, { 0.7, -66 }, { 0.87, -18 }, { 1, 14 } }
+
+	function scooter.Step(r, _, dt)
+		local own = r.own
+		flown(r, dt)
+		local was = own.beat or 0
+		own.beat = if r.moving then was + dt * mix(1.55, 2.15, r.Fast) * (1 - 0.9 * r.Air) else 0
+		local n = math.floor(own.beat)
+		local kicking = r.moving and not r.air and (n < FIRST or (n - FIRST) % (GLIDE + MORE) >= GLIDE)
+		own.leg = Kit.Ease(own.leg or 0, if kicking then 1 else 0, if kicking then 15 else 10, dt)
+		if kicking and was % 1 < 0.12 and own.beat % 1 >= 0.12 then
+			r.Events.Push = true
+		end
+		own.wind = ((own.wind or 0) + dt * math.min(1.2 + r.Speed * 0.5, 15)) % TAU
+		local w = nowAndThen(r, WAIT, AGAIN, SPIN)
+		if w and not own.spin then
+			r.Events.Spin = true
+		end
+		own.spin = w ~= nil
+	end
+
+	function scooter.Pose(r, p)
+		local own, t = r.own, r.Clock
+		local go, air, skid, fast, pull = r.Go, r.Air, r.Skid, r.Fast, r.Pull
+		local stop = (1 - go) * (1 - skid)
+		local low = max(0, r.Squash)
+		local leg = if r.Still then 0 else smooth(own.leg or 0) * (1 - air) * (1 - skid) * (1 - stop)
+		local beat = (own.beat or 0) % 1
+		local press = hump(beat, 0.02, 0.2, 0.42, 0.66) * leg -- o peso no pé que empurra
+		local fly = sin(math.pi * r.Far) * air
+		local tuck = air * hump(r.Far, 0.02, 0.2, 0.72, 0.95)
+		local w = nowAndThen(r, WAIT, AGAIN, SPIN)
+		local free = if w then hump(w, 0, 0.14, 0.8, 1) else 0
+
+		-- o patinete: tomba na curva, a frente sobe na arrancada e na freada, o nariz sobe e desce no pulo
+		local lean = CFrame.Angles(0, 0, r.Lean * 0.95 + rad(4.5) * press - rad(6) * stop * (1 - free))
+		local wheelie = about(REAR, CFrame.Angles(rad(13 * smooth(pull * 1.6 - 0.3) * go * (1 - air) + 7 * skid + 9 * free), 0, 0))
+		local nose = about(CORE, CFrame.Angles(rad(mix(20, -12, r.Far)) * air, 0, 0))
+		p.Base = lean * wheelie * nose * CFrame.new(0, -0.05 * low + 0.22 * fly, 0)
+
+		local steer = r.Steer * 0.3 + rad(9) * stop * (1 - free) - rad(4) * press + rad(2) * sin(t * 2.1) * stop
+		p.Turn.Guidao = CFrame.fromAxisAngle(STEER, steer)
+		local whip = if r.Still or r.Turns == 0 then 0 else (own.side or -1) * TAU * r.Turns * whole(own.far or 1)
+		p.Turn.Tabua = CFrame.fromAxisAngle(STEER, whip)
+		p.Turn.Freio = CFrame.Angles(rad(9) * skid - rad(3) * abs(sin(t * 21)) * fast * go * (1 - air), 0, 0)
+		p.Turn.RodaT = CFrame.Angles(0, rad(5) * sin(t * 11) * go, rad(4) * sin(t * 11 + 1) * go) * p.Turn.RodaT -- a de patins dança
+		p.Turn.Catavento = CFrame.Angles(0, 0, if r.Still then 0 else own.wind or 0)
+		local wind = smooth(r.Speed / 26)
+		p.Turn.Ponta = turned(mix(58, 4, wind) + (13 * wind + 2) * sin(t * 13) - 40 * fly, 8 * wind * sin(t * 9 + 1), 0)
+		-- o patinho amarrado: balança com a remada, olha em volta quando está parado e leva o susto no pouso
+		p.Turn.Pato = turned(6 * press - 10 * smooth(pull * 1.6 - 0.3) * go + 13 * fly - 16 * low + 12 * skid + 2.5 * sin(t * 6) * go, 16 * sin(t * 0.9) * stop - 14 * r.Steer, 5 * sin(t * 3.1) * go)
+		p:Set()
+		-- as mãos ficam onde o punho está; na volta do guidão elas o soltam e ele passa por baixo
+		p.RightHand, p.LeftHand = p:Point("MaoD", CFrame.new(0, 0.05, 0)).Position, p:Point("MaoE", CFrame.new(0, 0.1, 0)).Position
+		p.RightGrip, p.LeftGrip = 1 - free, 1 - free
+		p.RightElbow, p.LeftElbow = Vector3.new(0.75, -0.8, 0.3), Vector3.new(0.75, -0.8, 0.3)
+		for _, arm in { p.RightArm, p.LeftArm } do
+			arm[1], arm[2], arm[3], arm[4] = 98, 0, 30, 34
+		end
+		if w then
+			p.Turn.Guidao = CFrame.fromAxisAngle(STEER, steer + TAU * smooth((w - 0.08) / 0.8))
+			p:Set()
+		end
+
+		-- o corpo: em pé na tábua, um pé atrás do outro; agacha para remar
+		local crouch = 0.17 + 0.1 * fast + 0.32 * low + 0.12 * abs(r.Steer) + 0.2 * tuck
+		local ride = CFrame.new(0.03, DECK + Kit.LEG - crouch, 0.46 - 0.06 * fast) * turned(-5 - 4 * fast, -13, 0)
+		local row = CFrame.new(0.15, DECK + Kit.LEG - 0.6 - 0.1 * press, 0.36 + 0.2 * press) * turned(-14 - 6 * press, mix(9, -9, smooth(beat * 1.6)), -5 * press)
+		local hips = p:Of(nil, ride:Lerp(row, leg))
+		local still = CFrame.new(0.3, Kit.LEG - 0.05 + 0.014 * sin(t * 2.2), 0.3) * turned(-1, -6, -4)
+		local braked = p:Of(nil, CFrame.new(0.05, DECK + Kit.LEG - 0.42, 0.46) * turned(-3, -10, 0))
+		p.Hips = hips:Lerp(still, stop):Lerp(braked, skid)
+		p.Floor = mix(DECK, 0, stop)
+		local look = sin(t * 0.6) * hump((t * 0.09) % 1, 0, 0.12, 0.7, 1) * stop
+		p.Waist = turned(mix(-5 - 6 * fast - 7 * leg - 12 * low - 8 * tuck + 6 * skid, -3, stop), 12 - 6 * leg, 3 * press)
+		p.Neck = turned(mix(12 + 12 * fast + 26 * leg + 9 * low + 12 * tuck - 4 * skid, 3 + 6 * free, stop), 16 * r.Steer + 32 * look, -math.deg(r.Lean) * 0.35)
+
+		-- os pés: o da frente mora na tábua; o de trás desliza junto, rema, freia ou espera no chão
+		local left = p:Point("PeE", sole(0, 0, 0, 0, 7))
+		local right = p:Point("PeD", sole(0, 0, 0, 0, -16))
+		local kick = sole(0.86, Kit.Key(LIFT, beat), Kit.Key(SWEEP, beat), Kit.Key(TIP, beat), -6)
+		local touch = hump(beat, 0.05, 0.13, 0.46, 0.56)
+		right = over(right, kick, leg, Vector3.new(0.12, 0.16, 0))
+		local tap = max(0, sin(t * 9)) * hump((t * 0.21) % 1, 0.1, 0.14, 0.5, 0.54) * stop -- bate o pé de impaciência
+		right = over(right, sole(1.05, 0, 0.42, 15 * tap, -16), smooth(stop), Vector3.new(0.2, 0.25, 0))
+		right = over(right, p:Point("PeFreio", sole(0, 0, 0, -13, -8)), smooth(skid), Vector3.new(0.1, 0.35, 0))
+		p.Right = over(right, p:Of(nil, sole(0.6, 1.34, 0.7, -18, -16)), tuck)
+		p.Left = over(left, p:Of(nil, sole(-0.6, 1.34, 0.02, -8, 16)), tuck)
+		local off = smooth(tuck * 6)
+		p.RightOn, p.LeftOn = (1 - off) * mix(1, touch, smooth(leg * 5)) * (1 - 4 * skid * (1 - skid)), 1 - off
+		p.RightKnee, p.LeftKnee = 6 + 8 * stop + 14 * tuck, 6 + 10 * leg + 14 * tuck
+	end
+
+	A.Patinete = scooter
+end
+
+---------------------------------------------------------------------
 -- O hoverboard arraia: de lado, com os pés presos nos dois chinelos. A arraia bate as asas, sobe e desce como na água e mergulha a asa de dentro na curva.
 -- No pulo ela fecha as asas em volta da pessoa e os dois dão um parafuso (aparece a cara da barriga); na freada vira de lado, com as asas de paraquedas.
 -- Parado: flutua, a pessoa olha a rua e, de vez em quando, a arraia dá uma voltinha.
@@ -126,38 +262,14 @@ do
 	local HEART = Vector3.new(0, 2.5, 0) -- em volta de onde os dois dão o parafuso
 	local FRONT, BACK = -66, -94 -- para onde aponta cada pé (graus)
 	local WAIT, AGAIN, TWIRL = 4, 9, 1.2 -- a voltinha: depois de tanto tempo parado, de tanto em tanto, por tanto tempo (s)
-	local FLIP = 0.24 -- o parafuso ganha e perde velocidade neste pedaço do pulo; no meio, a conta é reta
 
 	local ray: Kit.Act = {} :: any
-
-	local function twirl(r: Kit.Rider): number?
-		if r.Idle < WAIT then
-			return nil
-		end
-		local t = (r.Idle - WAIT) % AGAIN
-		return if t < TWIRL then t / TWIRL else nil
-	end
-
-	-- 0 a 1: sai devagar, gira por igual e chega devagar
-	local function roll(k: number): number
-		k = math.clamp((k - 0.04) / 0.9, 0, 1)
-		local v = 1 / (1 - FLIP)
-		if k < FLIP then
-			return v * k * k / (2 * FLIP)
-		elseif k > 1 - FLIP then
-			return 1 - v * (1 - k) ^ 2 / (2 * FLIP)
-		end
-		return v * (k - FLIP / 2)
-	end
 
 	function ray.Step(r, _, dt)
 		local own = r.own
 		own.flap = (own.flap or 0) + dt * (2.3 + 6 * max(0, r.Pull) + 1.4 * r.Fast)
-		if r.Events.Pop then
-			own.side = if r.Steer > 0.12 then 1 else -1 -- para que lado vira
-		end
-		own.far = if r.air then r.Far else Kit.Ease(own.far or 1, 1, 16, dt) -- caiu antes da hora: termina o giro depressa, sem pular
-		local w = twirl(r)
+		flown(r, dt)
+		local w = nowAndThen(r, WAIT, AGAIN, TWIRL)
 		if w and not own.twirl then
 			r.Events.Twirl = true
 		end
@@ -170,8 +282,8 @@ do
 		local stop = (1 - go) * (1 - skid)
 		local flap = sin(own.flap or 0)
 		local low, curl = max(0, r.Squash), air * hump(r.Far, 0.02, 0.24, 0.74, 0.97)
-		local spin = if r.Still or r.Turns == 0 then 0 else (own.side or -1) * TAU * r.Turns * roll(own.far or 1)
-		local w = twirl(r)
+		local spin = if r.Still or r.Turns == 0 then 0 else (own.side or -1) * TAU * r.Turns * whole(own.far or 1)
+		local w = nowAndThen(r, WAIT, AGAIN, TWIRL)
 		local pirouette = if w then hump(w, 0, 0.2, 0.75, 1) else 0
 		local push = max(0, pull) * go * (1 - air)
 

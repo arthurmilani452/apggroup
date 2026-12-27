@@ -2,6 +2,8 @@
 
   VeicBicicleta   a cargueira da padaria: roda pequena na frente e grande atrás, cesta trançada de pão quentinho, buzina de fom-fom, fitinha no guidão, para-barro de
                   calçadão e, na garupa, um pombo mascarado que vai de carona comendo o pão
+  VeicPatinete    o remendado: cada pedaço veio de uma coisa. Guidão de cabo de vassoura, muita fita prateada, curativo na rachadura, uma roda grande e uma de patins, um
+                  chinelo de freio, um cata-vento e, amarrado na proa, um patinho de borracha mascarado
   VeicHoverboard  a ARRAIA: a prancha que flutua é uma arraia-pintada de máscara e dente de ouro. Bate as asas, sobe-se nela por dois chinelos gigantes e o rabo
                   leva uma lâmpada de vidro acesa por dentro. Embaixo, dois anéis de luz e a cara de sorriso da barriga, que aparece na pirueta
 
@@ -24,7 +26,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import Corrida  # noqa: E402
 from Caes import calota, casco, deitada, em_pe, frente, pele  # noqa: E402
-from LojinhasKit import C, shape_placa  # noqa: E402
+from LojinhasKit import C, estrela, shape_placa  # noqa: E402
 from Malas import Peca, Q, shape_aneis, voltas  # noqa: E402
 
 VIEW = (-1.1, 0.5, -1.2)
@@ -160,6 +162,47 @@ def mancha(q, label, cor, tree, x, z, rx, rz=None, giro=0.0, n=8, sobe=0.014, de
         f = (meio, borda[(k + 1) % n], borda[k])
         bm.faces.new(f if lado > 0 else f[::-1])
     Corrida.cola(q.m, q.label or label, cor, material, bm)
+
+
+def adesivo(q, label, cor, tree, onde, olha, contorno, giro=0.0, sobe=0.012):
+    """Um adesivo que acompanha a superfície (casco()): o contorno (u, v), visto por quem olha para ela de `olha`, projetado nela."""
+    olha = Vector(olha).normalized()
+    direita = Vector((0, 1, 0)).cross(olha).normalized()
+    cima, g = olha.cross(direita), math.radians(giro)
+    pts = [(0.0, 0.0)] + [(u * math.cos(g) - v * math.sin(g), u * math.sin(g) + v * math.cos(g)) for u, v in contorno]
+    bm, vs = bmesh.new(), []
+    for u, v in pts:
+        de = Vector(onde) + direita * u + cima * v
+        p, normal, _, _ = tree.ray_cast(de + olha * 0.8, -olha)
+        if p is None:
+            p, normal, _, _ = tree.find_nearest(de)
+        vs.append(bm.verts.new(p + (normal if normal.dot(olha) > 0 else -normal) * sobe))
+    for k in range(1, len(vs)):
+        bm.faces.new((vs[0], vs[k], vs[k + 1 if k + 1 < len(vs) else 1]))
+    bm.normal_update()
+    if sum((f.normal * f.calc_area()).dot(olha) for f in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
+    Corrida.cola(q.m, q.label or label, cor, "", bm)
+
+
+def cinta(q, label, cor, onde, rx, ry, larg, grosso=0.03, de=-10, ate=190, n=9, rot=(0, 0, 0)):
+    """Uma tira chata que abraça uma coisa redonda: o arco (graus, no plano XY dela) com a largura em Z."""
+    aneis = []
+    for i in range(n + 1):
+        a = math.radians(de + (ate - de) * i / n)
+        c, s_ = math.cos(a), math.sin(a)
+        aneis.append([((rx + g) * c, (ry + g) * s_, z) for g, z in ((0, -larg / 2), (grosso, -larg / 2 + 0.01), (grosso, larg / 2 - 0.01), (0, larg / 2))])
+    q.aberta(label, cor, shape_aneis, onde, rot, aneis=aneis, tampa0=True, tampa1=True)
+
+
+def enrolada(q, label, cor, a, b, raio, voltas_=4, lados=7):
+    """Fita adesiva enrolada num cano, de a até b: cada volta sobra um pouco sobre a outra."""
+    a, b = Vector(a), Vector(b)
+    pts, raios = [], []
+    for i in range(voltas_ * 2 + 1):
+        pts.append(tuple(a + (b - a) * i / (voltas_ * 2)))
+        raios.append(raio * (0.9 if i in (0, voltas_ * 2) else 1.13 if i % 2 else 1.0))
+    cano(q, label, cor, pts, raios, lados, (True, True))
 
 
 def shape_pao(bm, perfil, seg, chato, inteiro):
@@ -348,10 +391,138 @@ def bicicleta():
     return m
 
 
-# ----------------------------------------------------------------------------------------------------------------------------- 2. o hoverboard
+# ------------------------------------------------------------------------------------------------------------------------------- 2. o patinete
+
+ROSA, CABO, PRATA, LIMA = C("FF3F86"), C("EDBE7C"), C("C3CCDC"), C("9BE33C")
+PATO, LARANJA, CURATIVO, ANIL, AMARELO = C("FFD23E"), C("FF8A1F"), C("FFC79E"), C("2F7BFF"), C("FFD23E")
+
+PATINETE = dict(frente=(0, 0.44, -1.80), raio_f=0.44, tras=(0, 0.33, 1.70), raio_t=0.33, chao=0.50, inclina=0.19, punho=(0.98, 3.42, -1.22))
+
+
+def patinho(m, onde, rot):
+    """O patinho de borracha da proa: gordo, brilhando, de máscara de ladrão, amarrado com fita."""
+    q = Q(m, onde, rot, 1.12, label="Pato")
+    n = 10
+    aneis = [em_pe(0.40, 0.42, 0.07, 0.04, 0.05, -24, n=n), em_pe(0.28, 0.30, 0.22, 0.12, 0.18, -8, n=n), em_pe(0.24, 0.06, 0.335, 0.21, 0.25, 8, n=n), em_pe(0.27, -0.16, 0.32, 0.24, 0.27, 34, n=n),
+             em_pe(0.47, -0.21, 0.22, 0.20, 0.20, 80, n=n), em_pe(0.60, -0.21, 0.285, 0.27, 0.27, 90, n=n), em_pe(0.80, -0.21, 0.285, 0.27, 0.27, 90, n=n), em_pe(0.97, -0.20, 0.17, 0.16, 0.16, 90, n=n)]
+    pele(q, "Pato", aneis, lambda i, k: TINTA if i == 5 else PATO, pontas=((0, 0.45, 0.50), (0, 1.03, -0.19)))
+    for s in (-1, 1):
+        ovo(q, "Pato", PATO, (s * 0.31, 0.30, 0.08), (0.08, 0.13, 0.22), (22, s * 8, s * 12), seg=7, aneis=4)
+        olho = Q(q, (s * 0.135, 0.705, -0.448), (0, s * -26, 0))
+        olho.dome("Pato", BRANCO, 0.105, 0.07, rot=(-90, 0, 0), segments=12, rings=2)
+        olho.dome("Pato", TINTA, 0.058, 0.035, pos=(s * -0.018, 0.0, -0.055), rot=(-90, 0, 0), segments=9, rings=1)
+    ovo(q, "Pato", LARANJA, (0, 0.575, -0.53), (0.15, 0.05, 0.16), (10, 0, 0), seg=9, aneis=4)
+    ovo(q, "Pato", LARANJA, (0, 0.52, -0.49), (0.10, 0.035, 0.12), (-12, 0, 0), seg=7, aneis=4)
+    q.dome("Pato", PATO, 0.06, 0.12, pos=(0, 1.0, -0.17), rot=(28, 0, 0), segments=6, rings=2)  # o topetinho
+    return q
+
+
+def patinete():
+    m = Veiculo("VeicPatinete")
+    b = PATINETE
+    eixo = lambda y: b["frente"][2] + b["inclina"] * (y - b["frente"][1])  # a linha da direção
+    chao = b["chao"]
+    m.junta("Guidao", (0, 1.30, eixo(1.30)), None, (0, 1, b["inclina"]))
+    m.junta("RodaF", b["frente"], "Guidao")
+    m.junta("Catavento", (-1.16, 4.06, eixo(3.5) - 0.02), "Guidao", (0, 0, 1))
+    m.junta("Pato", (0, 3.40, eixo(3.4) - 0.26), "Guidao")
+    m.junta("Ponta", (0.10, 2.10, eixo(2.1) + 0.13), "Guidao")
+    m.junta("Tabua", (0, 1.05, eixo(1.05)), None, (0, 1, b["inclina"]))  # a tábua dá a volta no cano, na manobra
+    m.junta("RodaT", b["tras"], "Tabua")
+    m.junta("Freio", (0, 0.68, 1.16), "Tabua")
+    for s, l in ((1, "D"), (-1, "E")):
+        m.ponto("Mao" + l, (s * b["punho"][0], b["punho"][1], b["punho"][2]), "Guidao")
+    m.ponto("PeE", (-0.03, chao, -0.42), "Tabua")
+    m.ponto("PeD", (0.03, chao, 0.74), "Tabua")
+    m.ponto("PeFreio", (0, 0.86, 1.62), "Freio")
+    q = Q(m)
+
+    # as rodas, cada uma de um lugar: a grande de patinete, com estrela de cinco pontas, e a de patins, gorda e verde
+    pneu(q, "RodaF", TINTA, b["frente"], b["raio_f"], 0.115, seg=20)
+    q.aberta("RodaF", CREME, shape_anel, b["frente"], perfil=[(-0.10, 0.27), (0.0, 0.225), (0.10, 0.27)], dentro=(0, 0.4), seg=20, fecha=False)
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        d = Vector((0, math.cos(a), math.sin(a)))
+        cano(q, "RodaF", CREME, [tuple(Vector(b["frente"]) + d * 0.05), tuple(Vector(b["frente"]) + d * 0.27)], [0.075, 0.055], 4)
+    q.lathe("RodaF", CREME, [(0.0, -0.15), (0.10, -0.12), (0.10, 0.12), (0.0, 0.15)], pos=b["frente"], rot=(0, 0, 90), segments=7)
+    r = b["raio_t"]
+    q.aberta("RodaT", LIMA, shape_anel, b["tras"], perfil=[(-0.13, 0.02), (-0.20, 0.13), (-0.195, r - 0.08), (-0.11, r), (0.11, r), (0.195, r - 0.08), (0.20, 0.13), (0.13, 0.02)], dentro=(0, 0.2), seg=16, fecha=False)
+
+    # a tábua: uma peça só, que sobe num pescoço até o cano. Em cima, a lixa escura
+    n = 12
+    linhas = [(1.36, 0.40, 0.055, 0.06, 0.435, 0), (1.10, 0.475, 0.075, 0.085, 0.425, 0), (0.30, 0.49, 0.075, 0.09, 0.425, 0), (-0.70, 0.47, 0.075, 0.09, 0.425, 0), (-1.02, 0.35, 0.09, 0.09, 0.45, 16),
+              (-1.26, 0.21, 0.11, 0.10, 0.60, 48), (-1.44, 0.155, 0.12, 0.11, 0.86, 68), (-1.56, 0.14, 0.12, 0.11, 1.16, 78)]
+    aneis = [em_pe(y, z, a, cima, baixo, sobe, n=n, e=3.2, eb=2.6) for z, a, cima, baixo, y, sobe in linhas]
+    pele(q, "Tabua", aneis, lambda i, k: TINTA if i in (1, 2) and k in (4, 5, 6, 7) else ROSA, pontas=((0, 0.435, 1.44), None))
+    cano(q, "Tabua", ROSA, [(0, 0.80, eixo(0.80)), (0, 1.42, eixo(1.42))], 0.17, 9, (True, True))
+    for s in (-1, 1):  # o garfinho que segura a roda de patins
+        cano(q, "Tabua", ROSA, [(s * 0.27, 0.42, 1.20), (s * 0.28, 0.37, 1.48), (s * 0.275, 0.33, 1.76)], [0.075, 0.07, 0.065], 5, (False, True))
+    cano(q, "Tabua", ROSA, [(-0.36, *b["tras"][1:]), (0.36, *b["tras"][1:])], 0.055, 6, (True, True))
+    # a rachadura e os dois curativos em X; a fita que segura a tábua inteira
+    topo = chao + 0.004
+    for giro in (38, -42):
+        c = Q(q, (0.05, topo + (0.012 if giro > 0 else 0), 0.17), (0, giro, 0))
+        c.add("Tabua", CURATIVO, lp.shape_prism, lp.place((0, 0.008, 0)), outline=lp.rounded_outline([(-0.30, -0.085), (0.30, -0.085), (0.30, 0.085), (-0.30, 0.085)], 0.08, 2), depth=0.03, plane="XZ")
+    c.add("Tabua", CURATIVO, lp.shape_prism, lp.place((0, 0.05, 0), (0, 40, 0)), outline=lp.rounded_outline([(-0.085, -0.085), (0.085, -0.085), (0.085, 0.085), (-0.085, 0.085)], 0.03, 1), depth=0.03, plane="XZ")
+    q.aberta("Tabua", PRATA, shape_aneis, aneis=[em_pe(0.425, z, 0.505, 0.088, 0.10, 0, n=n, e=3.2, eb=2.6) for z in (-0.44, -0.66)])
+    q.aberta("Tabua", PRATA, shape_aneis, aneis=[em_pe(y, z, a, 0.088, 0.10, 0, n=n, e=3.2, eb=2.6) for y, z, a in ((0.425, 1.22, 0.475), (0.425, 1.02, 0.495))])
+
+    # o chinelo de freio, por cima da roda de trás
+    f = Q(q, (0, 0.74, 1.66), (15, 180, 0))
+    meia = [(0.0, 0.62), (0.20, 0.60), (0.33, 0.46), (0.38, 0.22), (0.35, -0.02), (0.30, -0.24), (0.29, -0.40), (0.20, -0.57)]
+    sola = [(u, v) for u, v in meia] + [(0.0, -0.61)] + [(-u, v) for u, v in meia[:0:-1]]
+    f.aberta("Freio", ANIL, shape_placa, rot=(-90, 0, 0), contorno=sola, fundo=0.11, borda=0.035)
+    for s in (-1, 1):
+        cano(f, "Freio", BRANCO, macio([(0.0, 0.08, -0.42), (s * 0.11, 0.24, -0.34), (s * 0.30, 0.24, -0.08), (s * 0.35, 0.07, 0.16)], 2), [0.045, 0.05, 0.055, 0.06, 0.06, 0.055, 0.05], 4)
+
+    # o cano da direção: embaixo o de verdade, em cima um cabo de vassoura, e no meio a fita que junta os dois
+    for s in (-1, 1):
+        cano(q, "Guidao", ROSA, [(0, 1.02, eixo(1.02)), (s * 0.17, 0.90, eixo(0.90)), (s * 0.18, 0.44, b["frente"][2])], [0.07, 0.07, 0.055], 5, (False, True))
+    cano(q, "Guidao", ROSA, [(0, 1.38, eixo(1.38)), (0, 1.92, eixo(1.92) + 0.02)], 0.105, 8)
+    cano(q, "Guidao", CABO, [(0, 1.98, eixo(1.98) + 0.02), (0, 3.56, eixo(3.56))], 0.085, 8, (False, True))
+    enrolada(q, "Guidao", PRATA, (0.01, 1.70, eixo(1.70) + 0.01), (0, 2.26, eixo(2.26) + 0.02), 0.145, 4, 8)
+    barra = [(-1.24, 3.47, eixo(3.44) + 0.10), (-0.5, 3.45, eixo(3.44) + 0.03), (0.5, 3.41, eixo(3.44) + 0.03), (1.26, 3.37, eixo(3.44) + 0.10)]
+    cano(q, "Guidao", CABO, barra, 0.08, 7, (True, True))
+    enrolada(q, "Guidao", PRATA, (-0.20, 3.44, eixo(3.44) + 0.02), (0.20, 3.42, eixo(3.44) + 0.02), 0.135, 2, 8)
+    # um punho é de bicicleta, o outro é só fita
+    cano(q, "Guidao", VERMELHO, [(-1.28, 3.475, eixo(3.44) + 0.11), (-0.98, 3.465, eixo(3.44) + 0.075), (-0.72, 3.455, eixo(3.44) + 0.05)], [0.125, 0.14, 0.12], 8, (True, True))
+    enrolada(q, "Guidao", PRATA, (0.74, 3.395, eixo(3.44) + 0.05), (1.22, 3.37, eixo(3.44) + 0.10), 0.125, 3, 8)
+    fita(q, "Ponta", PRATA, [(0.10, 2.10, eixo(2.1) + 0.13), (0.15, 2.08, eixo(2.1) + 0.32), (0.13, 2.02, eixo(2.1) + 0.50), (0.19, 1.99, eixo(2.1) + 0.68)], 0.17, (0.95, 0.3, 0), 0.9)
+
+    # o cata-vento na ponta do guidão: seis pás gordas e o miolo
+    cx, cy, cz = -1.16, 4.06, eixo(3.5) - 0.02
+    cano(q, "Guidao", CABO, [(cx, 3.44, cz + 0.12), (cx, cy + 0.02, cz + 0.07)], 0.032, 5, (False, True))
+    for i in range(6):
+        pa = Q(q, (cx, cy, cz), (0, 0, 60 * i))
+        ovo(pa, "Catavento", (LIMA, ANIL)[i % 2], (0.055, 0.215, -0.01), (0.115, 0.195, 0.035), (0, 32, -14), seg=4, aneis=6)
+    ovo(q, "Catavento", LARANJA, (cx, cy, cz), (0.085, 0.085, 0.085), seg=8, aneis=4)
+
+    # a estrela colada no pescoço (quem anda vê) e, na frente do cano, o emblema: uma tampinha de garrafa
+    adesivo(q, "Tabua", AMARELO, casco(m, "Tabua", cores=[ROSA]), (0.02, 0.62, -1.18), (0, 0.8, 0.6), estrela(0.16, 0.078), -14)
+    tampa = Q(q, (0, 1.14, eixo(1.14) - 0.165), (-90 + math.degrees(math.atan(b["inclina"])), 0, 0))
+    tampa.lathe("Tabua", PRATA, [(0.165, -0.08), (0.13, 0.045)], segments=12)
+    tampa.dome("Tabua", AMARELO, 0.132, 0.035, pos=(0, 0.042, 0), segments=12, rings=1)
+
+    p = patinho(m, (0, 3.28, eixo(3.4) - 0.30), (6, 0, 0))
+    cinta(p, "Pato", PRATA, (0, 0.235, 0.04), 0.345, 0.235, 0.15, 0.022, -25, 205, 9)
+
+    m.reserva("RodaF", TINTA, b["frente"], (0.26, 0.88, 0.88))
+    m.reserva("RodaT", LIMA, b["tras"], (0.40, 0.66, 0.66))
+    m.reserva("Tabua", ROSA, (0, 0.43, 0.20), (1.0, 0.24, 2.7))
+    m.reserva("Tabua", ROSA, (0, 0.80, -1.42), (0.36, 0.9, 0.5))
+    m.reserva("Freio", ANIL, (0, 0.76, 1.66), (0.72, 0.16, 1.2))
+    m.reserva("Guidao", CABO, (0, 2.5, eixo(2.5)), (0.22, 2.3, 0.6))
+    m.reserva("Guidao", CABO, (0, 3.43, eixo(3.44)), (2.5, 0.2, 0.24))
+    m.reserva("Pato", PATO, (0, 3.60, eixo(3.4) - 0.36), (0.72, 0.62, 0.86))
+    m.reserva("Pato", PATO, (0, 4.05, eixo(3.4) - 0.56), (0.62, 0.62, 0.62))
+    m.reserva("Catavento", ANIL, (cx, cy, cz), (0.76, 0.76, 0.12))
+    return m
+
+
+# ----------------------------------------------------------------------------------------------------------------------------- 3. o hoverboard
 
 ROXO, LILAS, BARRIGA = C("5B3FE4"), C("C9BBFF"), C("E9E4FF")
-CIANO, AMARELO, VERDE = C("38F0FF"), C("FFD23E"), C("1FB25A")
+CIANO, VERDE = C("38F0FF"), C("1FB25A")
 TAMPO = 1.04  # a altura de onde se pisa: a prancha flutua
 
 
@@ -459,7 +630,7 @@ def hoverboard():
 
 # --------------------------------------------------------------------------------------------------------------------------------- o arquivo do jogo
 
-MODELOS = [("Bicicleta", bicicleta), ("Hoverboard", hoverboard)]
+MODELOS = [("Bicicleta", bicicleta), ("Patinete", patinete), ("Hoverboard", hoverboard)]
 
 
 def luau(valor):

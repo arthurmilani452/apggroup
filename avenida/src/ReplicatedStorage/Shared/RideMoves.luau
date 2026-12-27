@@ -15,6 +15,8 @@
 	  • RideMoves.Solve(rig, rider) -> Pose      { Joints = { [junta] = CFrame }, Moves = { [peça] = CFrame } e Base (as peças sem junta) = o quanto cada uma saiu do
 	                                             lugar, visto da raiz (C0 novo = Moves[peça] * C0 de sempre), Feet = { Right, Left } = a sola, Hands = a palma,
 	                                             Miss, HandMiss = o quanto faltou para o pé e a mão que têm de encostar }
+	  • RideMoves.Leave(rig, u) -> Joints        desceu: o pulo batendo os calcanhares, enquanto o veículo se dobra (u = 0 a 1)
+	  • RideMoves.Fold(u) -> (CFrame, tamanho)   o veículo se dobrando: pula girando e encolhe até caber no bolso (o CFrame é visto do chão onde ele estava)
 	  • RideMoves.At(id, over) -> Rider          um instante montado à mão (as fotos e os testes): over = { Speed = 40, Lean = 0.3, Phase = 1... }
 ]]
 
@@ -232,6 +234,23 @@ local function mount(r: Kit.Rider, p: any): Vector3
 	return Vector3.new(0, key(HOP, u), key(SLIDE, u))
 end
 
+-- a perna: a sola vai ao lugar e o resto dobra; o joelho abre `out` graus para fora em volta da linha do quadril ao tornozelo. Devolve o quanto faltou
+local function leg(rig: Rig, joints: { [string]: CFrame }, lower: CFrame, side: string, sole: CFrame, out: number): number
+	local links, sign = rig.Links, SIDES[side]
+	local ankle = sole * Vector3.new(0, rig.Sole, 0)
+	local hip = lower * links[side .. "Hip"].C0
+	local thigh = links[side .. "Hip"].C1:Inverse() * links[side .. "Knee"].C0.Position
+	local shin = links[side .. "Knee"].C1:Inverse() * links[side .. "Ankle"].C0.Position
+	local goal = hip:PointToObjectSpace(ankle)
+	local a, b = ArmIK.Leg(thigh, shin, goal, sign)
+	if out ~= 0 and goal.Magnitude > 0.05 then
+		a = CFrame.fromAxisAngle(goal.Unit, math.rad(out) * sign) * a
+	end
+	joints[side .. "Hip"], joints[side .. "Knee"] = a, b
+	joints[side .. "Ankle"] = (hip * a * b).Rotation:Inverse() * sole.Rotation
+	return ((hip * a * CFrame.new(thigh) * b * CFrame.new(shin)).Position - ankle).Magnitude
+end
+
 function RideMoves.Solve(rig: Rig, r: Kit.Rider): Pose
 	local act, p = acts[r.Id], r.plan
 	local links, k = rig.Links, rig.Scale
@@ -282,22 +301,9 @@ function RideMoves.Solve(rig: Rig, r: Kit.Rider): Pose
 	local miss, handMiss = 0, 0
 	local hands: { [string]: Vector3? } = {}
 	for side, sign in SIDES do
-		-- a perna: a sola vai ao lugar e o resto dobra; o joelho abre para fora em volta da linha do quadril ao tornozelo
-		local sole = (feet :: any)[side]
-		local ankle = sole * Vector3.new(0, rig.Sole, 0)
-		local hip = lower * links[side .. "Hip"].C0
-		local thigh = links[side .. "Hip"].C1:Inverse() * links[side .. "Knee"].C0.Position
-		local shin = links[side .. "Knee"].C1:Inverse() * links[side .. "Ankle"].C0.Position
-		local goal = hip:PointToObjectSpace(ankle)
-		local a, b = ArmIK.Leg(thigh, shin, goal, sign)
-		local out = p[side .. "Knee"]
-		if out ~= 0 and goal.Magnitude > 0.05 then
-			a = CFrame.fromAxisAngle(goal.Unit, math.rad(out) * sign) * a
-		end
-		joints[side .. "Hip"], joints[side .. "Knee"] = a, b
-		joints[side .. "Ankle"] = (hip * a * b).Rotation:Inverse() * sole.Rotation
+		local short = leg(rig, joints, lower, side, (feet :: any)[side], p[side .. "Knee"])
 		if p[side .. "On"] > 0.99 then
-			miss = math.max(miss, ((hip * a * CFrame.new(thigh) * b * CFrame.new(shin)).Position - ankle).Magnitude)
+			miss = math.max(miss, short)
 		end
 
 		-- o braço: solto, ou com a palma no guidão
@@ -323,6 +329,38 @@ function RideMoves.Solve(rig: Rig, r: Kit.Rider): Pose
 		joints[side .. "Shoulder"], joints[side .. "Elbow"] = s, e
 	end
 	return { Joints = joints, Moves = moves, Base = base, Feet = feet, Hands = hands :: any, Miss = miss, HandMiss = handMiss }
+end
+
+---------------------------------------------------------------------
+-- Descer
+---------------------------------------------------------------------
+
+function RideMoves.Leave(rig: Rig, u: number): { [string]: CFrame }
+	local links, k = rig.Links, rig.Scale
+	local fly, click = hump(u, 0.1, 0.42, 0.5, 0.82), hump(u, 0.24, 0.42, 0.52, 0.7)
+	local dip = hump(u, 0, 0.1, 0.1, 0.24) * 0.7 + hump(u, 0.74, 0.86, 0.86, 1)
+	local joints: { [string]: CFrame } = {}
+	-- o quadril: sobe, e agacha na saída e na chegada
+	local rest = links.Root.C0 * links.Root.C1:Inverse()
+	local lower = CFrame.new(rest * rig.Hips + Vector3.new(0, (1.55 * fly - 0.42 * dip) * k, 0)) * Kit.Turned(-9 * dip, 0, 7 * click) * CFrame.new(-rig.Hips)
+	joints.Root = links.Root.C0:Inverse() * lower * links.Root.C1
+	joints.Waist, joints.Neck = Kit.Turned(-12 * dip + 5 * fly, 0, -4 * click), Kit.Turned(10 * dip + 4 * fly, 0, -5 * click)
+	for side, sign in SIDES do
+		-- os pés: no chão; lá em cima os calcanhares batem embaixo dele, com os joelhos para fora
+		local ground = CFrame.new(sign * Kit.HIP * k, -rig.Feet + 1.35 * fly * k, 0)
+		local heels = CFrame.new(sign * 0.13 * k, -rig.Feet + (1.55 * fly + 0.78) * k, 0.12 * k) * Kit.Sole(0, 0, 0, -24, -58 * sign)
+		leg(rig, joints, lower, side, ground:Lerp(heels, click), 58 * click)
+		joints[side .. "Shoulder"] = CFrame.Angles(math.rad(8 + 26 * dip + 128 * fly), 0, 0) * CFrame.Angles(0, 0, math.rad(6 + 34 * fly) * sign)
+		joints[side .. "Elbow"] = CFrame.Angles(math.rad(14 + 24 * dip), 0, 0)
+		joints[side .. "Wrist"] = CFrame.identity
+	end
+	return joints
+end
+
+function RideMoves.Fold(u: number): (CFrame, number)
+	local small = smooth((u - 0.2) / 0.8)
+	return CFrame.new(0, 2.3 * hump(u, 0.02, 0.5, 0.56, 1.2), 0) * CFrame.Angles(0, 3 * math.pi * small * small, 0),
+		(1 - 0.94 * small) * (1 + 0.14 * hump(u, 0, 0.12, 0.12, 0.3))
 end
 
 return RideMoves
