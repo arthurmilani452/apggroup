@@ -7,6 +7,7 @@
 	  KeeperClips.Rate(person, kind, v)    a velocidade do Walk e do Run para o pé acompanhar o chão a v studs/s (1 nos outros)
 	  KeeperClips.Register(clips, look)    põe os clipes na tabela do BodyClips. As contas de cada um ficam para a primeira vez em que ele toca (ClipRig.Lazy)
 	  KeeperClips.Hat(id, kind, u)         o pulo do chapéu na cabeça, na parte u do clipe (0 a 1): quanto sobe (studs) e quanto inclina (graus)
+	  KeeperClips.Eyes(id, kind, u)        quanto o olho está aberto (1 = aberto, 0,12 = fechado), na parte u do clipe: o Zé dorme de olho fechado
 	Os tipos: Idle (no posto, a mania dele: o mesmo gesto, a mesma volta e os mesmos instantes do KeeperActs, de onde o HomeKeeper solta o Z do sono, o chinelo na mão
 	e a armadura que range), Walk e Run (laços), Alert (viu o ladrão), SwingA e SwingB (os golpes), Hit (levou uma), Fall (cai e fica sentado, tonto), Up (levanta e se
 	limpa), Tired (bufando), Gloat (por cima de quem caiu, olhando para o chão), Arrive (entra pela porta da rua) e Dust (na porta, depois de jogar alguém para fora).
@@ -402,6 +403,12 @@ STYLES.Ze = {
 		touch(b, "Left", lx + 0.24 * s + 0.2 * flap, ly - 0.14 * s, lz, { 1, -0.5, 0.4 }, { 0, 0, 20 * rub - 22 * flap })
 	end,
 	-- o quepe pula na cabeça
+	-- dorme de olho fechado, arregala no tranco, e o olho vai pesando de novo
+	Eyes = {
+		Idle = function(u: number): number
+			return mix(0.12, 1, hill(4.8 * u, 3.5, 3.58, 4.1, 4.5))
+		end,
+	},
 	Hat = {
 		Alert = function(u: number): (number, number)
 			local up = hop(u, 0.38, 0.26)
@@ -1269,6 +1276,12 @@ function KeeperClips.Hat(id: string, kind: string, u: number): (number, number)
 		return jump(u)
 	end
 	return 0, 0
+end
+
+function KeeperClips.Eyes(id: string, kind: string, u: number): number
+	local style = STYLES[id]
+	local open = if style and style.Eyes then style.Eyes[kind] else nil
+	return if open then open(u) else 1
 end
 
 return KeeperClips

@@ -254,7 +254,19 @@ return function(t)
 		end
 		t.check(gaze(at(people.Ze, "Idle", 3.7))[2] > -0.15, "o Zé não acorda no tranco")
 		t.check(gaze(at(people.Ze, "Idle", 4.7))[2] < -0.35, "o Zé não dorme de novo")
+		-- e de olho fechado, que só abre no tranco
+		for _, when in beats("Ze") do
+			t.check(KeeperClips.Eyes("Ze", "Idle", when / 4.8) < 0.2, ("o Zé dorme de olho aberto no Z de %.1f s"):format(when))
+		end
+		t.check(KeeperClips.Eyes("Ze", "Idle", 3.8 / 4.8) > 0.95, "o Zé não abre o olho no tranco")
+		t.check(math.abs(KeeperClips.Eyes("Ze", "Idle", 0) - KeeperClips.Eyes("Ze", "Idle", 1)) < 0.02, "o olho do Zé dá um pulo na emenda da mania")
 	end
+	for _, person in LOOK.People do -- acordado, o olho é sempre aberto (quem pisca é a tela)
+		for kind in KINDS do
+			t.check((person.Id == "Ze" and kind == "Idle") or KeeperClips.Eyes(person.Id, kind, 0.5) == 1, person.Id .. kind .. ": de olho fechado")
+		end
+	end
+	t.eq(KeeperClips.Eyes("Ninguem", "Idle", 0.5), 1, "quem não existe tem o olho aberto")
 
 	if people.Cavaleiro then -- o punho no peito da armadura na hora do rangido, e longe dele antes; e a cabeça abaixa junto
 		local person = people.Cavaleiro
