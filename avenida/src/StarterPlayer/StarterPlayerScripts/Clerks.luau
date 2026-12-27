@@ -44,7 +44,7 @@ local Clerks = {}
 local C = Config.Counter
 local BLINK = Config.PedestrianLook.Blink
 
-type Prop = { Row: any, Parts: { BasePart }, On: boolean }
+type Prop = { Rows: { any }, Parts: { BasePart }, On: any? } -- a peça, os trechos em que ela aparece e em qual deles está agora
 type Life = {
 	Model: Model, Root: BasePart, Head: BasePart?, Stand: Model?, Person: any, Look: any, Clips: any, Shop: Instance, Register: Instance?, Items: Instance?,
 	At: Vector3, Mind: any, Alarm: number, Think: number, Near: BasePart?, -- onde fica, o que decide, até quando o alarme o segura, quem está perto
@@ -92,16 +92,22 @@ end
 
 local function props(life: Life, t: number)
 	for _, prop in life.Props do
-		local row = prop.Row
-		local on = life.Kind == row.Kind and t >= row.From and t < row.To
+		local on: any? = nil
+		for _, row in prop.Rows do
+			if life.Kind == row.Kind and t >= row.From and t < row.To then
+				on = row
+				break
+			end
+		end
 		if on ~= prop.On then
 			prop.On = on
 			for _, part in prop.Parts do
 				part.Transparency = if on then 0 else 1
+				part.Size = part:GetAttribute("Full") :: Vector3
 			end
 		end
-		if on and row.Grow then
-			local k = 0.15 + 0.85 * math.clamp((t - row.From) / math.max(1e-3, row.To - row.From), 0, 1) ^ 0.6
+		if on and on.Grow then
+			local k = 0.15 + 0.85 * math.clamp((t - on.From) / math.max(1e-3, on.To - on.From), 0, 1) ^ 0.6
 			for _, part in prop.Parts do
 				part.Size = (part:GetAttribute("Full") :: Vector3) * k
 			end
@@ -330,20 +336,24 @@ local function hire(source: Instance, look: any, clips: any)
 		stand.Parent = nil
 		stand:PivotTo(floor)
 	end
-	local list: { Prop } = {}
+	-- uma peça pode aparecer em mais de um trecho: as linhas dela mandam juntas
+	local list: { Prop }, byLabel: { [string]: Prop } = {}, {}
 	local wear = model:FindFirstChild("Wear")
 	for _, row in person.Props or {} do
-		local parts = {}
-		for _, part in if wear then wear:GetChildren() else {} do
-			if part:IsA("BasePart") and part.Name == row.Label then
-				part.Transparency = 1
-				if part:GetAttribute("Full") == nil then
+		local prop = byLabel[row.Label]
+		if not prop then
+			prop = { Rows = {}, Parts = {}, On = nil }
+			for _, part in if wear then wear:GetChildren() else {} do
+				if part:IsA("BasePart") and part.Name == row.Label then
+					part.Transparency = 1
 					part:SetAttribute("Full", part.Size)
+					table.insert(prop.Parts, part)
 				end
-				table.insert(parts, part)
 			end
+			byLabel[row.Label] = prop
+			table.insert(list, prop)
 		end
-		table.insert(list, { Row = row, Parts = parts, On = false })
+		table.insert(prop.Rows, row)
 	end
 	local head = model:FindFirstChild("Head")
 	local life: Life = {
