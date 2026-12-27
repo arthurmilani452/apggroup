@@ -236,15 +236,20 @@ instante (o `abertura.luau` faz as contas com o `OpeningRules` e o `Config` de v
 mapa do `export.py`. Sem nada depois da pasta, saem dois instantes de cada quadro; `7:1.6` é o segundo 1,6 do quadro 7. A hora é a do
 `Config.Opening.Clock`; `--hora=` troca.
 
+Os policiais são os do jogo (`Config.Opening.Crew`): o `abertura_elenco.py` monta o corpo de cada um no Blender, uma malha por membro, e o `abertura.luau` põe cada
+membro no lugar com a corrida dele (`PoliceClips`) e o ritmo e a piscada da cena (`OpeningRules.Beat` e `Blink`). Com `--elenco=<pasta>` eles ficam guardados de uma
+vez para a outra; sem isso, o Blender os faz de novo a cada chamada.
+
 ```sh
 python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json
-python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/abertura --folha=/tmp/abertura.jpg
-python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/empe 7:1.6 --tamanho=390x844
-for p in 1 2 3; do python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/filme --filme=20 --parte=$p/3 & done; wait   # a cena inteira
+python3 avenida/tools/preview/abertura_elenco.py /tmp/elenco
+python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/abertura --elenco=/tmp/elenco --folha=/tmp/abertura.jpg
+python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/empe 7:1.6 --elenco=/tmp/elenco --tamanho=390x844
+for p in 1 2 3; do python3 avenida/tools/preview/abertura.py /tmp/m.json /tmp/filme --elenco=/tmp/elenco --filme=20 --parte=$p/3 & done; wait   # a cena inteira
 ffmpeg -framerate 20 -i /tmp/filme/%05d.png -pix_fmt yuv420p /tmp/abertura.mp4
 ```
 
-É estudo de composição: os bonecos são de peças redondas e a luz é a da prévia. Por baixo ele usa o `render.mjs --quadros=<arquivo.json>`, que
+É estudo de composição: o ladrão é um boneco de peças redondas (no jogo, o próprio avatar de quem joga) e a luz é a da prévia. Por baixo ele usa o `render.mjs --quadros=<arquivo.json>`, que
 monta o mapa uma vez só e tira uma foto por quadro (o formato está no `main.js`, em "quadros de cena"). A prova no motor é o
 `avenida/tools/smoke/entrada_check.py --cena`.
 
@@ -323,6 +328,8 @@ nascem no Blender (`art/blender/Golpes.py` escreve o `Shared/WeaponClips.luau`).
 - `guardas.py` + `guardas.luau`: os guardas da casa (os cinco cachorros em cada jeito, a chegada na caixa, os seguranças vestidos, o voo do ladrão pela
   porta e a cena inteira em filme com os sons), pelas mesmas contas do jogo (`DogMoves`, `DogBox`, `KeeperActs`, `TossActs`).
 - `telas.luau` + `telacao.luau`: os dublês do Roblox para montar uma tela inteira no Lune (o painel dos guardas) e tirar a árvore dela para a foto.
+- `telaabertura.luau`: a cena de abertura de verdade (o `Opening`, o `BodyAnim`, o `ClipCook` e os corpos do servidor) em cima dessas peças de mentira: quem são os
+  policiais, onde pisa cada pé e o rosto de quem faz a reserva (é o que o `abertura_spec` confere).
 - `node_modules/` e `out/` ficam fora do git.
 
 ## Limites

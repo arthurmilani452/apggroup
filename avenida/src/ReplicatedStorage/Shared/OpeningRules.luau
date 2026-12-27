@@ -21,6 +21,13 @@
 	  • OpeningRules.Sparks(shot, t, half?)            - as faíscas vivas em t: { x, y, z, vx, vy, vz, tamanho }
 	  • OpeningRules.Cash(shot, t, half?)              - as notas que voam do saco: { x, y, z, giro x, giro y, giro z }
 	                                                     half = só metade delas ("gráficos leves"), sempre as mesmas
+	Os policiais da cena (Config.Opening.Crew), cada um com o corpo e a corrida dele:
+	  • OpeningRules.Crew(want, have, count)           - quais corpos copiar, na ordem da cena; have = o Id de quem é cada corpo (false = o boneco comum)
+	  • OpeningRules.Gone(path, t)                     - quantos studs ele já andou
+	  • OpeningRules.Beat(shot, who, t, per, still?)   - o segundo do clipe da corrida dele (1 s = uma passada; per = passadas por stud, do PoliceClips)
+	  • OpeningRules.Face(person, label)               - uma peça da pasta Wear no rosto de bravo: 0 = à mostra, 1 = escondida, nil = como está
+	  • OpeningRules.Keeps(person, label)              - é do rosto? É o que fica em quem perde a tralha (o corpo de rua que faz um papel)
+	  • OpeningRules.Blink(who, t)                     - está piscando?
 ]]
 
 local OpeningRules = {}
@@ -238,15 +245,106 @@ function OpeningRules.Lid(lid: any, t: number): (Point, number, number, number)
 	return { lid.At[1] + v[1], lid.At[2] + v[2], lid.At[3] + v[3] }, v[4], v[5], v[6]
 end
 
----------------------------------------------------------------------
--- Fumaça, faísca e notas: nada guarda memória, o instante diz tudo (parar, voltar e fotografar dá sempre o mesmo desenho)
----------------------------------------------------------------------
-
 -- um número de 0 a 1 que parece sorteado, mas é sempre o mesmo para o mesmo i
 local function pick(i: number, salt: number): number
 	local v = math.sin(i * 12.9898 + salt * 78.233) * 43758.5453
 	return v - math.floor(v)
 end
+
+---------------------------------------------------------------------
+-- Os policiais
+---------------------------------------------------------------------
+
+-- cada um no papel dele; o papel de quem faltou fica com outra pessoa que ainda não está na cena, e só se não houver outra alguém se repete
+function OpeningRules.Crew(want: { string }, have: { any }, count: number): { number }
+	local out: { number }, used: { [any]: boolean } = {}, {}
+	local function take(fits: (number) -> boolean): number?
+		for i in have do
+			if not used[i] and fits(i) then
+				used[i] = true
+				if have[i] then
+					used[have[i]] = true
+				end
+				return i
+			end
+		end
+		return nil
+	end
+	local slots: { [number]: number } = {}
+	for n = 1, count do
+		slots[n] = take(function(i)
+			return have[i] == want[n]
+		end) :: number
+	end
+	for n = 1, count do
+		slots[n] = slots[n] or take(function(i)
+			return not have[i] or not used[have[i]]
+		end) or take(function()
+			return true
+		end) :: number
+		table.insert(out, slots[n]) -- (sem mais nenhum corpo, a lista acaba antes)
+	end
+	return out
+end
+
+local SLICE = 0.05
+local walked: { [any]: { number } } = setmetatable({}, { __mode = "k" }) :: any -- os studs andados a cada SLICE segundos, somados uma vez por caminho
+function OpeningRules.Gone(path: { { number } }, t: number): number
+	local sum = walked[path]
+	if not sum then
+		sum = { 0 }
+		local a = OpeningRules.Curve(path, 0, 3)
+		for k = 1, math.ceil(path[#path][1] / SLICE) do
+			local b = OpeningRules.Curve(path, k * SLICE, 3)
+			sum[k + 1] = sum[k] + math.sqrt((b[1] - a[1]) ^ 2 + (b[3] - a[3]) ^ 2)
+			a = b
+		end
+		walked[path] = sum
+	end
+	local at = math.clamp(t / SLICE, 0, #sum - 1)
+	local i = math.floor(at)
+	return sum[i + 1] + ((sum[i + 2] or sum[i + 1]) - sum[i + 1]) * (at - i)
+end
+
+local OPEN = 0.2 -- o pé de trás empurrando o chão: a passada bem aberta, para a imagem parada
+function OpeningRules.Beat(shot: any, who: string, t: number, per: number, still: boolean?): number
+	local n = tonumber(string.match(who, "%d+$")) or 0
+	for _, actor in shot.Actors do
+		if actor.Who == who and not still then
+			return 1 + pick(n, 14) + OpeningRules.Gone(actor.Path, t) * per -- cada um numa parte da passada: ninguém corre em coro
+		end
+	end
+	return 1 + OPEN + n % 2 / 2
+end
+
+-- o olho e a boca são da pasta Wear em quem tem Eyes na ficha (a boca é o Scream); o resto do que é do rosto vai junto
+local FACE = {
+	HeadOlho = true, HeadPupila = true, HeadSombra = true, HeadOlheira = true, HeadNariz = true,
+	HeadDente = true, HeadBatom = true, HeadBigode = true, HeadBarba = true,
+}
+
+function OpeningRules.Face(person: any, label: string): number?
+	if table.find(person.Angry or {}, label) then
+		return 0
+	elseif table.find(person.Calm or {}, label) or table.find(person.Wink or {}, label) then
+		return 1
+	end
+	return nil
+end
+
+function OpeningRules.Keeps(person: any, label: string): boolean
+	return FACE[label] == true or label == person.Scream or OpeningRules.Face(person, label) ~= nil
+end
+
+local EVERY, SHUT = 1.3, 0.11 -- de quanto em quanto tempo ele pisca, e por quanto (s)
+function OpeningRules.Blink(who: string, t: number): boolean
+	local n = tonumber(string.match(who, "%d+$")) or 0
+	return (t - 0.3 - n * EVERY / 3) % EVERY < SHUT -- um de cada vez: dois policiais nunca piscam juntos
+end
+
+---------------------------------------------------------------------
+-- Fumaça, faísca e notas: nada guarda memória, o instante diz tudo (parar, voltar e fotografar dá sempre o mesmo desenho)
+---------------------------------------------------------------------
 
 -- um ponto de quem solta (x = direita dele, z = atrás dele) no lugar do quadro
 local function from(at: Point, yaw: number, x: number, y: number, z: number): (number, number, number)

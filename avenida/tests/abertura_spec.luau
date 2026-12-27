@@ -1,4 +1,11 @@
--- A cena de abertura de quem entra pela primeira vez (Shared/OpeningRules e Config.Opening): a fuga da polícia
+--[[
+	A cena de abertura de quem entra pela primeira vez (Shared/OpeningRules e Config.Opening): a fuga da polícia.
+	Os policiais dela são conferidos com o Opening, o BodyAnim, o ClipCook, o PedestrianBodies e o CraftedBody DE VERDADE, num mundo de mentira
+	(tools/preview/telaabertura): quem são, o pé no chão, a corrida de cada um, a cara de bravo, a arma, e a reserva de quem entra num servidor recém-nascido.
+]]
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+
 return function(t)
 	local R = t.require("ReplicatedStorage/Shared/OpeningRules")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
@@ -315,4 +322,405 @@ return function(t)
 
 	-- a porta e as luzes do alarme são da mesma loja, e o mapa tem a loja
 	t.check(Config.Shops.Joalheria ~= nil and O.Shots[2].Shop == "Joalheria" and #O.Shots[2].Lamps >= 2, "sai da joalheria")
+
+	---------------------------------------------------------------------
+	-- Os policiais: as contas
+	---------------------------------------------------------------------
+	local PoliceClips = t.require("ReplicatedStorage/Shared/PoliceClips")
+	local PedRig = t.require("ReplicatedStorage/Shared/PedRig")
+	local PEOPLE: { [string]: any } = {}
+	for _, person in Config.PoliceLook.People do
+		PEOPLE[person.Id] = person
+	end
+
+	-- três pessoas da ficha, e nenhuma com o corpo parecido com o da outra
+	t.eq(#O.Crew, O.Cops)
+	for n, id in O.Crew do
+		local a = PEOPLE[id]
+		t.check(a ~= nil, id .. " é da ficha dos policiais")
+		for m = n + 1, #O.Crew do
+			local b = PEOPLE[O.Crew[m]]
+			t.check(a ~= b and math.abs(a.Scale[1] - b.Scale[1]) + math.abs(a.Scale[2] - b.Scale[2]) > 0.3, `{id} e {O.Crew[m]} se distinguem de longe`)
+		end
+	end
+
+	-- quais corpos: cada um no papel dele; o de quem faltou é de outra pessoa que não está na cena; repetir, só sem mais ninguém
+	local function crew(want: { string }, have: { any }, count: number): string
+		return table.concat(R.Crew(want, have, count), " ")
+	end
+	t.eq(crew({ "A", "B", "C" }, { "C", "B", "A" }, 3), "3 2 1", "na ordem da cena, não na do mapa")
+	t.eq(crew({ "A", "B", "C" }, { "A", "A", "B", "D" }, 3), "1 3 4", "falta o C: vai o D, e não outro A")
+	t.eq(crew({ "A", "B", "C" }, { "D", "D", "B" }, 3), "1 3 2", "o B é do B, mesmo com o papel do A vazio")
+	t.eq(crew({ "A", "B", "C" }, { "A", "A", "A" }, 3), "1 2 3", "só há um tipo: repete")
+	t.eq(crew({ "A", "B", "C" }, { false, false, "B", false }, 3), "1 3 2", "o boneco do Roblox não é ninguém: nunca conta como repetido")
+	t.eq(crew({ "A", "B", "C" }, { "C", "B", "A" }, 2), "3 2", "gráficos leves: os dois primeiros")
+	t.eq(crew({ "A", "B", "C" }, { "B" }, 3), "1", "e com um corpo só, um policial")
+	t.eq(crew({ "A", "B", "C" }, {}, 3), "")
+
+	-- a passada anda com o chão: o clipe avança o que o corpo andou, em qualquer ponto do caminho, e cada um está numa parte dela
+	for _, shot in O.Shots do
+		local phases = {}
+		for _, actor in shot.Actors do
+			if actor.Who == "Robber" then
+				continue
+			end
+			local per = 0.15
+			for i = 2, math.floor(shot.Time * 20) - 2 do
+				local s = i / 20
+				local _, _, speed = R.Place(shot, actor.Who, s) -- (a média de 0,07 s antes até 0,07 s depois)
+				local step = (R.Beat(shot, actor.Who, s + 0.07, per) - R.Beat(shot, actor.Who, s - 0.07, per)) / 0.14
+				near(step, speed * per, 0.1 + 0.08 * speed * per, `{actor.Who} em {shot.Id}, {s} s`)
+			end
+			t.check(R.Beat(shot, actor.Who, 0, per) >= 1, "já entra correndo, sem a entrada do clipe") -- (o BodyAnim dá o peso cheio)
+			table.insert(phases, R.Beat(shot, actor.Who, 0, per) % 1)
+		end
+		for i, a in phases do
+			for j = i + 1, #phases do
+				local apart = math.abs(a - phases[j]) % 0.5
+				t.check(math.min(apart, 0.5 - apart) > 0.03, "ninguém corre em coro em " .. shot.Id)
+			end
+		end
+	end
+	for _, shot in O.Shots do
+		if shot.Id == "fuga" then
+			t.check(R.Beat(shot, "Cop1", 1, 0.2, true) == R.Beat(shot, "Cop1", 2, 0.2, true), "menos movimento: a imagem é parada, sempre no mesmo ponto da passada")
+			near(math.abs(R.Beat(shot, "Cop1", 1, 0.2, true) - R.Beat(shot, "Cop2", 1, 0.2, true)), 0.5, 1e-9, "um com a perna direita na frente e o outro com a esquerda")
+		end
+	end
+
+	-- piscam depressa, um de cada vez, e nunca no corte
+	local shut = { 0, 0, 0 }
+	for i = 0, 40 * 60 do
+		local s, both = i / 60, 0
+		for n = 1, 3 do
+			if R.Blink("Cop" .. n, s) then
+				shut[n] += 1
+				both += 1
+			end
+		end
+		t.check(both <= 1, "dois piscando juntos")
+		t.check(both == 0 or s > 0.2, "ninguém começa o quadro de olho fechado")
+	end
+	for n = 1, 3 do
+		t.check(shut[n] / (40 * 60) > 0.04 and shut[n] / (40 * 60) < 0.12, "olho aberto quase sempre, e vivo")
+	end
+
+	---------------------------------------------------------------------
+	-- Os policiais: a cena de verdade
+	---------------------------------------------------------------------
+	local World = luau.load(t.readFile("avenida/tools/preview/telaabertura.luau"), { debugName = "telaabertura" })()
+	local function world(spec: any): any
+		local w = World(t.readFile, function(name)
+			return t.require("ReplicatedStorage/Shared/" .. name)
+		end, spec)
+		t.check(w.scene ~= nil, "a cena monta")
+		t.eq(#w.warns, 0, w.warns[1])
+		return w
+	end
+	local SENT = { PolCoxinha = 1, PolLurdinha = 1, PolMagrela = 1, PolNovato = 1, PolBigode = 1 } -- os cinco com ID
+	local NUMBER = {}
+	for i, shot in O.Shots do
+		NUMBER[shot.Id] = i
+	end
+
+	-- o que se vê no rosto: quantos pares de olhos, e a boca
+	local function face(model: any): (number, boolean)
+		local eyes, mouth = 0, false
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				eyes += if d.Name == "HeadOlho" or d.Name == "Olho" then 1 else 0
+				mouth = mouth or d.Name == "HeadBoca" or string.sub(d.Name, 1, 4) == "Boca"
+			end
+		end
+		return eyes, mouth
+	end
+	local function shown(model: any, label: string): number
+		local n = 0
+		for _, d in model.Wear:GetChildren() do
+			n += if d.Name == label and d.Transparency < 1 then 1 else 0
+		end
+		return n
+	end
+	-- bravo, de olho aberto do tamanho certo, e com a arma dele presa na mão
+	local function fierce(cop: any, id: string)
+		local person, model = PEOPLE[id], cop.model
+		t.check(shown(model, person.Angry[1]) == 1 and shown(model, person.Calm[1]) == 0, id .. " bravo, sem a sobrancelha calma")
+		for _, label in person.Wink do
+			t.eq(shown(model, label), 0, `{id}: o olho fechado ({label}) escondido`)
+		end
+		local eyes, mouth = face(model)
+		t.check(eyes == 1 and mouth, id .. " tem olhos e boca")
+		local armed = 0
+		for _, d in model.Wear:GetChildren() do
+			near(d.Size.Y, 0.2 * select(2, PedRig.Scale(person, (PedRig.Limb(d.Name)))), 1e-3, `{id}: a altura de {d.Name}`)
+			if string.sub(d.Name, 1, 5) == "HandR" and d.Transparency < 1 then
+				armed += 1
+				t.eq(d.LookWeld.Part0, model.RightHand, "a arma vai com a mão")
+			end
+		end
+		t.check(armed >= 2, id .. " com a arma e os dedos em volta dela")
+	end
+	-- o ponto mais baixo das solas, do chão: os quatro cantos dos pés, pelas juntas de verdade
+	local function soles(w: any, cop: any, person: any): { any }
+		local at, out = w.where(cop.model), {}
+		for _, side in { "Left", "Right" } do
+			local foot = cop.model[side .. "Foot"]
+			for _, z in { -0.6, 0.35 } do
+				local x, y, deep = PedRig.Place(Config.PoliceLook, person, side .. "Foot", { if side == "Left" then -0.39 else 0.39, 0, z })
+				table.insert(out, (at[foot] * foot.CFrame:Inverse() * roblox.CFrame.new(x, y, deep)).Position)
+			end
+		end
+		return out
+	end
+
+	-- 1. o de todo dia: o servidor já deixou os três prontos
+	local w = world({ avatar = true, ids = table.clone(SENT) })
+	t.check(w.took < 1, "não espera por quem já está lá")
+	t.eq(#w.rs.PoliceBodies:GetChildren(), 3, "o servidor só monta os três da cena")
+	local seen: { [string]: boolean } = {}
+	for n, id in O.Crew do
+		local cop, person = w.scene.Actors["Cop" .. n], PEOPLE[id]
+		t.eq(cop.own and cop.own.run, "Pol" .. id .. "Run", "cada um no papel dele, com a corrida dele")
+		t.check(not w.clips[cop.own.run].Make, "as contas da corrida ficam prontas antes da cena")
+		t.check(cop.run ~= nil and cop.idle ~= nil, "a do Roblox continua por baixo")
+		near(cop.lift, Config.PoliceLook.Rig.Root * person.Scale[1], 1e-3, id .. ": parado, a sola fica no chão")
+		t.check(next(cop.model:GetAttributes()) == "HipHeight", "nada do jogo vai junto na cópia")
+		fierce(cop, id)
+		seen[id] = true
+	end
+	for _, body in w.rs.PoliceBodies:GetChildren() do
+		t.check(seen[body:GetAttribute("Person")] and body.Parent == w.rs.PoliceBodies, "a cena usa cópias: o corpo pronto fica onde estava")
+	end
+	-- em cada quadro: o pé não afunda, encosta no chão a cada passo e fica parado nele enquanto o corpo passa por cima; o olho pisca e abre de novo; e ninguém
+	-- atravessa ninguém (a mão, o braço, a cabeça, o tronco e o que cada um segura, como bolas em volta do meio de cada peça)
+	local ROUND: { { any } } = { { "^Hand[LR]", 0.5 }, { "Hand$", 0.38 }, { "Arm$", 0.38 }, { "^Head$", 0.95 }, { "UpperTorso", 1.05 }, { "LowerTorso", 0.9 }, { "Foot$", 0.55 } }
+	local function bulk(name: string): number?
+		for _, row in ROUND do
+			if string.find(name, row[1]) then
+				return row[2]
+			end
+		end
+		return nil
+	end
+	local function apart(a: any, b: any): (number, string)
+		local least, what = math.huge, ""
+		for p, at in w.where(a.model) do
+			local mine = bulk(p.Name)
+			for q, spot in if mine then w.where(b.model) else {} do
+				local his = bulk(q.Name)
+				local gap = if his then (at.Position - spot.Position).Magnitude - mine :: number - his else math.huge
+				if gap < least then
+					least, what = gap, `{p.Name} e {q.Name}`
+				end
+			end
+		end
+		return least, what
+	end
+	for index, shot in O.Shots do
+		local stat: { [string]: any } = {}
+		local dt = 1 / 60
+		w.play(index, function(s)
+			for n = 1, if math.floor(s * 60) % 4 == 0 then #O.Crew else 0 do
+				for m = n + 1, #O.Crew do
+					local a, b = w.scene.Actors["Cop" .. n], w.scene.Actors["Cop" .. m]
+					if a.root.CFrame.Position.Y < 1000 and b.root.CFrame.Position.Y < 1000 then
+						local gap, what = apart(a, b)
+						t.check(gap > 0.3, `{O.Crew[n]} e {O.Crew[m]} se atravessam em {shot.Id}, {s} s: {what}, {gap}`)
+					end
+				end
+			end
+			for n, id in O.Crew do
+				local who = "Cop" .. n
+				local cop = w.scene.Actors[who]
+				local at, _, speed = R.Place(shot, who, s)
+				if not at then
+					t.check(cop.root.CFrame.Position.Y > 1000, who .. " não está neste quadro: espera longe")
+					continue
+				end
+				local row = stat[id] or { low = {}, ran = 0, grip = 0, blinks = 0, was = nil }
+				stat[id] = row
+				local feet, low, still = soles(w, cop, PEOPLE[id]), math.huge, false
+				for k, p in feet do
+					local high = p.Y - at[2]
+					low = math.min(low, high)
+					local before = row.was and row.was[k]
+					if before and high < 0.1 and speed > 8 then
+						still = still or math.sqrt((p.X - before.X) ^ 2 + (p.Z - before.Z) ^ 2) / dt < 0.3 * speed
+					end
+				end
+				row.was = feet
+				t.check(low > -0.1, `{id} afunda {-low} em {shot.Id}, {s} s`)
+				t.check(low < 0.7 * PEOPLE[id].Scale[1], `{id} voa a {low} em {shot.Id}, {s} s`)
+				table.insert(row.low, low)
+				if speed > 8 then
+					row.ran += 1
+					row.grip += if still then 1 else 0
+					t.check(cop.own.halt ~= nil and cop.run.On, id .. " corre com a corrida dele por cima da do Roblox")
+				end
+				local eye = cop.model.Wear.HeadOlho.Size.Y / (0.2 * select(2, PedRig.Scale(PEOPLE[id], "Head")))
+				t.check(math.abs(eye - 1) < 1e-3 or math.abs(eye - 0.12) < 1e-3, "o olho está aberto ou fechado")
+				row.blinks += if eye < 0.5 then 1 else 0
+			end
+		end, dt)
+		for id, row in stat do
+			table.sort(row.low)
+			t.check(row.low[1 + #row.low // 4] < 0.06, `{id} encosta no chão em {shot.Id} ({row.low[1 + #row.low // 4]})`)
+			t.check(row.ran == 0 or row.grip / row.ran > 0.25, `{id} patina em {shot.Id}: o pé só para no chão em {row.grip} de {row.ran} quadros`)
+			t.check(row.blinks > 0 and row.blinks < 0.15 * #row.low, `{id} pisca em {shot.Id}`)
+		end
+		t.check(shot.Id ~= "fuga" or stat[O.Crew[1]] ~= nil and stat[O.Crew[2]] ~= nil and stat[O.Crew[3]] ~= nil, "os três na fuga")
+	end
+	-- no fim do helicóptero ele parou: a corrida sai e o dar de ombros da cena manda nos braços
+	t.check(w.scene.Actors.Cop1.own.halt == nil, "parado, não corre no lugar")
+	w.scene.Clear()
+
+	-- 2. gráficos leves: um a menos, os dois primeiros
+	w = world({ avatar = true, low = true, ids = table.clone(SENT) })
+	t.check(w.scene.Actors.Cop1.own.run == "PolCoxinhaRun" and w.scene.Actors.Cop2.own.run == "PolLurdinhaRun" and w.scene.Actors.Cop3 == nil, "dois, e diferentes")
+
+	-- 3. menos movimento: cada quadro é uma imagem, de pernas abertas e olho aberto
+	w = world({ avatar = true, still = true, ids = table.clone(SENT) })
+	local frozen: { [string]: any } = {}
+	w.play(NUMBER.fuga, function(s)
+		for n, id in O.Crew do
+			local cop = w.scene.Actors["Cop" .. n]
+			local feet = soles(w, cop, PEOPLE[id])
+			if s > 0.3 then
+				t.check(not frozen[id] or (feet[1] - frozen[id]).Magnitude < 1e-3, id .. " fica parado na imagem")
+				frozen[id] = feet[1]
+				t.check(math.abs(feet[1].X - feet[3].X) > 0.8 * PEOPLE[id].Scale[1] or math.abs(feet[1].Z - feet[3].Z) > 0.8 * PEOPLE[id].Scale[1], id .. " no meio da passada")
+			end
+			t.check(not cop.shut, "ninguém sai na imagem de olho fechado")
+		end
+	end)
+
+	-- 4. sem os corpos prontos (só os da rua, do jeito que estiverem): a cara volta para o lugar, e as pessoas são diferentes
+	local function messy(model: any)
+		for _, d in model.Wear:GetChildren() do
+			local label = d.Name
+			if label == "HeadBrava" then
+				d.Transparency = 1
+			elseif label == "HeadSobra" or label == "HeadPisca" or label == "HeadPiscaRisco" then
+				d.Transparency = 0
+			elseif label == "HeadOlho" or label == "HeadPupila" or label == "HeadBoca" then
+				d:SetAttribute("Tall", d.Size.Y)
+				d.Size = roblox.Vector3.new(d.Size.X, d.Size.Y * (if label == "HeadBoca" then 2.2 else 0.12), d.Size.Z)
+			end
+		end
+	end
+	w = world({ avatar = true, police = function(me)
+		me.officer("Novato", messy)
+		me.officer("Novato", messy)
+		me.officer("Magrela", messy)
+		me.officer("Novato", messy)
+		me.officer("Bigode", messy)
+	end })
+	t.check(w.rs:FindFirstChild("PoliceBodies") == nil, "sem ID, o servidor não monta os da cena")
+	local cast: { string } = {}
+	for n = 1, 3 do
+		local cop = w.scene.Actors["Cop" .. n]
+		cast[n] = string.match(cop.own.run, "^Pol(%a+)Run$") :: string
+		fierce(cop, cast[n])
+		near(cop.lift, 3 * PEOPLE[cast[n]].Scale[1], 1e-3, "o pé no chão do da rua")
+		t.check(not w.clips[cop.own.run].Make, "as contas de quem não era do elenco também ficam prontas")
+	end
+	t.eq(table.concat(cast, " "), "Novato Bigode Magrela", "a Magrela no papel dela, e os outros dois não são a mesma pessoa")
+	t.eq(#w.space.Police:GetChildren(), 5, "a rua continua com os dela")
+
+	-- 5. o R15 de sempre (enquanto os modelos não vão para o Roblox): como era
+	w = world({ avatar = true, police = function(me)
+		for _ = 1, 4 do
+			me.officer(nil)
+		end
+	end })
+	for n = 1, 3 do
+		local cop = w.scene.Actors["Cop" .. n]
+		t.check(cop.own == nil and cop.run ~= nil and cop.model:FindFirstChild("Uniform") ~= nil, "a farda e a corrida do Roblox")
+	end
+	w.play(NUMBER.fuga)
+	t.check(w.scene.Actors.Cop1.run.On and w.scene.Actors.Cop1.run.Speed >= 0.8, "corre")
+
+	-- 6. as contas não ficaram prontas a tempo: a cena não espera por elas nem engasga, e corre com a do Roblox
+	w = world({ avatar = true, raw = true, ids = table.clone(SENT) })
+	t.check(w.took <= O.Prepare + 0.1, "no prazo")
+	w.play(NUMBER.fuga, function()
+		for n = 1, 3 do
+			t.check(w.scene.Actors["Cop" .. n].own.halt == nil and w.scene.Actors["Cop" .. n].run.On, "a do Roblox, inteira")
+		end
+	end)
+	t.check(w.clips.PolCoxinhaRun.Make ~= nil, "nenhuma conta no meio da cena")
+
+	-- 7. num servidor que acabou de nascer: espera um pouco pelos corpos, e se eles não vierem segue com a reserva, no prazo
+	w = world({ avatar = true, late = 1.5, ids = table.clone(SENT) })
+	t.check(w.took > 1.4 and w.took < 2, "esperou por eles: " .. w.took)
+	t.eq(w.scene.Actors.Cop3.own.run, "PolMagrelaRun", "a polícia de verdade")
+	w = world({ avatar = true, late = 1.5, ids = table.clone(SENT), police = function(me)
+		for _ = 1, 3 do
+			me.officer(nil)
+		end
+	end })
+	t.check(w.took < 1, "com polícia na rua, não espera")
+	w = world({ avatar = true, late = 60, ids = table.clone(SENT) })
+	t.check(w.took > 2.5 and w.took <= O.Prepare + 0.1 and w.scene.Actors.Cop1 == nil, "eles não vieram, nem o povo da rua: a cena sai no prazo, sem polícia")
+	t.check(not w.clips.PolCoxinhaRun.Make and not w.clips.PolMagrelaRun.Make, "as contas não esperam os corpos chegarem")
+
+	---------------------------------------------------------------------
+	-- A reserva: um corpo do povo da rua, sem a tralha dele, e com rosto
+	---------------------------------------------------------------------
+	local function bare(model: any, who: string) -- com olhos e boca, sem chapéu, bolsa, cabelo...
+		local eyes, mouth = face(model)
+		t.check(eyes == 1, `{who}: {eyes} pares de olhos`)
+		t.check(mouth, who .. " tem boca")
+		for _, d in model.Wear:GetChildren() do
+			t.check(string.sub(d.Name, 1, 4) == "Head", `{who} ficou com {d.Name}`)
+			for _, thing in { "Cabelo", "Chapeu", "Bone", "Capacete", "Fone", "Oculos", "Coque", "Lenco" } do
+				t.check(not string.find(d.Name, thing), `{who} ficou com {d.Name}`)
+			end
+		end
+	end
+	local function robber(actor: any, street: any) -- no boneco redondo a máscara é um anel, e os olhos são os dele, por cima dela
+		bare(actor.model, "o ladrão")
+		local ring = actor.model.Mascara:GetChildren()
+		t.check(#ring == 1 and ring[1].Shape == roblox.Enum.PartType.Cylinder, "só a faixa, redonda")
+		for _, name in { "Olho", "Pupila" } do
+			local eye = actor.model:FindFirstChild(name)
+			for _, body in if eye then street:GetChildren() else {} do
+				if body:FindFirstChild(name) and body.Head.Color == actor.model.Head.Color then
+					local out = body[name].LookWeld.C0.Position.Z - eye.LookWeld.C0.Position.Z
+					near(out, 0.045 * actor.head.Size.Z, 1e-4, "os olhos rasos saltam por cima do anel, só na cópia")
+				end
+			end
+		end
+		t.check(actor.model:FindFirstChild("Saco") ~= nil and actor.run ~= nil, "com o saco, e corre")
+	end
+	w = world({ avatar = false })
+	robber(w.scene.Actors.Robber, w.rs.PedestrianBodies)
+	local skins: { [string]: boolean } = {}
+	for n = 1, 3 do
+		local cop = w.scene.Actors["Cop" .. n]
+		bare(cop.model, "Cop" .. n)
+		t.check(cop.own == nil and cop.run ~= nil, "corre com a do Roblox")
+		t.eq(tostring(cop.model.UpperTorso.Color), tostring(roblox.Color3.fromRGB(46, 99, 200)), "de farda azul")
+		t.check(cop.model.Quepe ~= nil and cop.model.Quepe:FindFirstChildWhichIsA("BasePart").Weld.Part0 == cop.model.Head, "de quepe")
+		skins[tostring(cop.model.Head.Color) .. cop.lift] = true
+	end
+	local faces = 0
+	for _ in skins do
+		faces += 1
+	end
+	t.check(faces >= 3 or faces == 2 and #Config.PedestrianLook.People < 4, "três pessoas diferentes na reserva também")
+	w.play(NUMBER.fuga)
+	t.eq(#w.warns, 0, w.warns[1])
+	-- quem quer que sobre na rua dá um policial e um ladrão com rosto: um servidor com uma pessoa só de cada vez
+	for _, person in Config.PedestrianLook.People do
+		w = world({ avatar = false, models = { Config.PedestrianLook.Body, person.Model } })
+		t.eq(#w.rs.PedestrianBodies:GetChildren(), 1, person.Id)
+		robber(w.scene.Actors.Robber, w.rs.PedestrianBodies)
+		bare(w.scene.Actors.Cop1.model, person.Id)
+		t.check(w.scene.Actors.Cop3 ~= nil, "e repete quem há")
+		t.eq(#w.rs.PedestrianBodies:GetChildren()[1].Wear:GetChildren() > 0, true, "o da rua não perde nada")
+	end
+	-- com o avatar de quem joga, a máscara é a de sempre: a faixa e os olhos brancos
+	w = world({ avatar = true })
+	t.eq(#w.scene.Actors.Robber.model.Mascara:GetChildren(), 5)
 end
