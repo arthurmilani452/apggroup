@@ -196,7 +196,9 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 			top.Text, low.Text, money.Visible = Locale.T("MARK_ALL_YOURS"), Locale.T("MARK_OWN", { where = Locale.T("MARK_ZONE_0") }), false
 			local crown = AssetIds.DonoDaRua -- o ícone da frente dos desenhos; sem ID, o malote
 			icon.Image, arrow.Visible = if crown and crown ~= "" then crown else AssetIds.malote or "", false
-			top.Size, low.Size = UDim2.fromOffset(room + 36, 30), UDim2.fromOffset(room + 36, 46) -- sem a seta, cabe mais
+			-- sem a seta, cabe mais; a de cima pode quebrar em duas linhas (em inglês é comprida)
+			top.Position, top.Size = UDim2.fromOffset(side + 8, 5), UDim2.fromOffset(room + 36, 48)
+			low.Position, low.Size = UDim2.fromOffset(side + 8, 56), UDim2.fromOffset(room + 36, 28)
 			Skin.Tone(button, "Lendario")
 			return
 		end
@@ -210,7 +212,8 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 		money.Visible = not paid
 		money.Text = "+" .. PanelKit.Money(CardRules.Worth(next.Zone or "Avenue", Formulas.FarmIncome(info.Farm or 1)))
 		arrow.Visible = true
-		top.Size, low.Size = UDim2.fromOffset(room, 30), UDim2.fromOffset(room, 46)
+		top.Position, top.Size = UDim2.fromOffset(side + 8, 8), UDim2.fromOffset(room, 30)
+		low.Position, low.Size = UDim2.fromOffset(side + 8, 38), UDim2.fromOffset(room, 46)
 		Skin.Tone(button, C.Buy)
 	end
 end
