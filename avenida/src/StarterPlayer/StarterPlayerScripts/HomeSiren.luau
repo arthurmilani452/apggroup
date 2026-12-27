@@ -27,6 +27,7 @@ local C = Config.HomeAlarm
 local S = C.Siren
 local LIFT = 0.85 -- da ponta da empena até o alto da cumeeira (medido nos quatro modelos Casa1 a Casa4: 0,80 a 0,85)
 local SUNK = 6 -- quanto a sirene espera embaixo do telhado
+local GLASS = 1.4 -- o raio da cúpula de vidro (menos um fio, para o facho nascer encostado)
 local UP = CFrame.Angles(0, 0, math.pi / 2) -- o eixo do cilindro (X) em pé
 local ALONG = CFrame.Angles(0, math.pi / 2, 0) -- e deitado, para a frente
 
@@ -188,8 +189,8 @@ local function build(house: House, frame: CFrame): Rig
 	local cylinder, ball = Enum.PartType.Cylinder, Enum.PartType.Ball
 	add("Base", Vector3.new(1.9, 3.5, 3.5), S.Dark, CFrame.new(0, -0.5, 0) * UP, cylinder)
 	add("Ring", Vector3.new(0.4, 3.9, 3.9), S.Trim, CFrame.new(0, 0.55, 0) * UP, cylinder)
-	local lens = add("Lens", Vector3.new(1.6, 2.9, 2.9), S.Red, CFrame.new(0, 1.5, 0) * UP, cylinder, 0.25)
-	add("Dome", Vector3.new(2.9, 2.9, 2.9), S.Red, CFrame.new(0, 2.3, 0), ball, 0.25)
+	local lens = add("Lens", Vector3.new(1.6, 2.9, 2.9), S.Glass, CFrame.new(0, 1.5, 0) * UP, cylinder, 0.15)
+	add("Dome", Vector3.new(2.9, 2.9, 2.9), S.Glass, CFrame.new(0, 2.3, 0), ball, 0.15)
 	local mirror = add("Mirror", Vector3.new(1.8, 1.5, 0.16), S.Glow, CFrame.new(0, 1.75, 0), nil, 0)
 	for _, side in { -1, 1 } do -- as cornetas: a perna no telhado, a pera de borracha e a boca virada para a rua, um pouco aberta para fora
 		local horn = CFrame.new(side * 3.05, 1.25, 0) * CFrame.Angles(math.rad(-8), side * math.rad(20), 0)
@@ -217,12 +218,10 @@ local function build(house: House, frame: CFrame): Rig
 			spot.Name, spot.Transparency, spot.CFrame = "DoorGlow", 1, door.WorldCFrame * CFrame.new(0, 7, 4)
 			lamp(spot, S.Door)
 		end
-		local a0 = Instance.new("Attachment")
-		a0.Parent = mirror
-		for _, way in { -1, 1 } do
-			local a1 = Instance.new("Attachment")
-			a1.Position = Vector3.new(0, 0, way * S.Shaft)
-			a1.Parent = mirror
+		for _, way in { -1, 1 } do -- os fachos saem da beirada do vidro, e não do meio dele: a cúpula continua vermelha
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			a0.Position, a1.Position = Vector3.new(0, 0, way * GLASS * S.Scale), Vector3.new(0, 0, way * S.Shaft)
+			a0.Parent, a1.Parent = mirror, mirror
 			local beam = Instance.new("Beam")
 			beam.Attachment0, beam.Attachment1 = a0, a1
 			beam.Width0, beam.Width1 = 1.6, S.Wide

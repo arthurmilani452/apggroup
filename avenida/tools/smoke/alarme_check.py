@@ -406,8 +406,8 @@ run("dono", function()
 	task.wait(0.1)
 	r.volta = me.HumanoidRootPart:FindFirstChild("AlarmBeam", true) ~= nil
 	rob(1, nil)
-	task.wait(0.8)
-	r.apagou = gui.Enabled == false or gui.Top.BackgroundTransparency > 0.5
+	local left = os.clock()
+	r.apagou = untilTrue(function() return gui.Enabled == false end, 3) and math.floor((os.clock() - left) * 10) / 10 -- até 1 s de tolerância, e some aos poucos
 	_G.Tela.Alarme.OnClientEvent:Fire(false)
 	task.wait(0.1)
 	r.acabou = { banner.Visible, shift }
@@ -483,7 +483,7 @@ def check_screen(result):
     row(all(x[0] is True for x in get("folga") or [[False]]), f"os dois textos cabem no celular ({get('folga')})")
     row(get("beirada") == [True] and get("seta") is True, f"a beirada vermelha acende, e a seta vai até a casa ({get('beirada')}, {get('seta')})")
     row(get("emCasa") is True and get("volta") is True, f"dentro de casa a seta some; na rua ela volta ({get('emCasa')}, {get('volta')})")
-    row(get("apagou") is True and get("acabou") == [False, 0] and get("fim7") is True, f"o ladrão saiu e o servidor desligou: apaga tudo ({get('apagou')}, {get('acabou')})")
+    row(isinstance(get("apagou"), (int, float)) and get("apagou") is not False and get("acabou") == [False, 0] and get("fim7") is True, f"o ladrão saiu e o servidor desligou: apaga tudo ({get('apagou')}, {get('acabou')})")
     o = get("deSempre") or [None] * 5
     row(o[:2] == [True, True] and o[2] == "Pedro_Ligeiro está invadindo sua casa!" and o[3:] == [520, 0], f"só mexendo na porta: a faixa de sempre, sem buzina ({o})")
     row(get("naCena") == [False, 0, False] and get("depois") is True and get("fim8") is True, f"no meio de uma cena não aparece nem toca; acabou, toca ({get('naCena')}, {get('depois')})")

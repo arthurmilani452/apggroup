@@ -2869,7 +2869,7 @@ Config.HomeAlarm = {
 	Sounds = { Horn = { "HomeHorn", "Siren", 1, 1.12 }, Low = { "HomeLow", "Siren", 0.8, 1 } },
 	Siren = {
 		Scale = 1.2, Rise = 0.4, Spin = 0.8, Blink = 1.4, Light = { 38, 3.4 }, Door = { 26, 2.6 }, Shaft = 18, Wide = 6, Jump = 0.28,
-		Red = { 255, 40, 40 }, Dark = { 58, 62, 78 }, Trim = { 238, 242, 250 }, Glow = { 255, 236, 214 }, Gold = { 255, 200, 61 }, Lip = { 255, 226, 120 }, Rubber = { 206, 42, 52 },
+		Red = { 255, 40, 40 }, Glass = { 222, 14, 28 }, Dark = { 58, 62, 78 }, Trim = { 238, 242, 250 }, Glow = { 255, 236, 214 }, Gold = { 255, 200, 61 }, Lip = { 255, 226, 120 }, Rubber = { 206, 42, 52 },
 	},
 }
 
