@@ -18,14 +18,15 @@ type CF = { r: V, o: V }
 -- na ordem do VendorClips.Things
 local WHO: { [string]: any } = {
 	Quiosque = {
-		Model = "VenQuiosque", Top = 4.67, Crown = 0.8,
+		Model = "VenQuiosque", Top = 4.67, Crown = 0.9,
 		Things = {
 			{ { -0.66, 0.38, 0 }, { -0.05, 0.3, 0 }, { -1.27, 0.3, 0 }, { -0.66, 0.3, 0.6 }, { -0.66, 0.3, -0.6 }, { -0.66, 0.95, 0 }, { -0.66, -0.32, 0 } }, -- o coco
 			{ { 0, 0.4, 0 }, { 0, 0.98, 0 }, { 0, 1.92, 0 }, { 0.98, 1.0, 0 }, { -0.98, 1.0, 0 }, { 0.7, 0.3, 0 }, { -0.7, 0.3, 0 } }, -- o abano
 		},
 	},
+	Posto = { Model = "VenPosto", Top = 6.95, Things = {} },
 }
-local ORDER = { "Quiosque" }
+local ORDER = { "Quiosque", "Posto" }
 
 -- giro x, depois y, depois z, como as juntas do BodyAnim (CFrame.Angles)
 local function turn(x: number, y: number, z: number): V
@@ -233,7 +234,9 @@ return function(t)
 				local high = skull(person, body, p[1], p[2], p[3])[2]
 				t.check(high < top - 0.05, ("%s: escondido, o rosto aparece %.2f por cima do balcão"):format(person.Id, high - top))
 			end
-			local crown = skull(person, body, 0, 1, 0)[2] - top
+			-- o ponto mais alto da cabeça, em pé ou deitada
+			local r, h = body.Head.r, person.Head
+			local crown = skull(person, body, 0, 0, 0)[2] + math.sqrt((0.72 * h * r[4]) ^ 2 + (0.8 * h * r[5]) ^ 2 + (0.68 * h * r[6]) ^ 2) - top
 			t.check(crown < (who.Crown or 0.1), ("%s: escondido, o alto da cabeça aparece %.2f por cima do balcão"):format(person.Id, crown))
 		end
 		local seen = { false, false }
@@ -313,6 +316,32 @@ return function(t)
 					t.check(sum < 1.35 * straight + 35, ("%s%s em %.2f: %s anda %.0f graus para chegar a %.0f"):format(person.Id, kind, from, joint, sum, straight))
 				end
 			end
+		end
+	end
+
+	---------------------------------------------------------------- a Rosinha dirige: a mão corre pelo aro do volante de verdade (o do BalcaoPosto), e só sai dele para xingar e para puxar a cordinha
+	do
+		local person = LOOK.People[table.find(ORDER, "Posto") :: number]
+		local wheel = { High = 7.35, Deep = 0.72, Radius = 1.18, Up = { 0, 0.883, -0.469 }, Face = { 0, 0.469, 0.883 } } -- (conferido com o desenho dele no test_atendentes_barraca.py)
+		local function off(body: { [string]: CF }, side: string): number
+			local palm = point(body[side .. "Hand"], { (if side == "Right" then 1 else -1) * person.Scale[2], 1.65 * person.Scale[1], 0 })
+			local d = { palm[1], palm[2] + person.Spot.Up - wheel.High, palm[3] + person.Spot.Back - wheel.Deep }
+			local x, y, z = d[1], d[2] * wheel.Up[2] + d[3] * wheel.Up[3], d[2] * wheel.Face[2] + d[3] * wheel.Face[3]
+			return math.sqrt((math.sqrt(x * x + y * y) - wheel.Radius) ^ 2 + z * z)
+		end
+		local idle, angry, turned = clipOf(person, "Idle"), 0, { 0, 0 }
+		for i = 0, 159 do
+			local body = at(person, "Idle", idle.Length * i / 160)
+			local right, left = off(body, "Right"), off(body, "Left")
+			t.check(right < 0.2, ("PostoIdle em %.2f: a mão direita está a %.2f do volante"):format(idle.Length * i / 160, right))
+			angry += if left > 0.2 then 1 / 160 else 0
+			local tilt = body.UpperTorso.r[4] -- (o ombro direito mais alto: ela se joga para a esquerda dela)
+			turned = { math.max(turned[1], tilt), math.min(turned[2], tilt) }
+		end
+		t.check(angry > 0.08 and angry < 0.25, ("a mão esquerda fica %.0f%% do tempo fora do volante"):format(100 * angry))
+		t.check(turned[1] > 0.25 and turned[2] < -0.35, "na curva ela vai com o corpo inteiro, para um lado e para o outro")
+		for i = 0, 20 do
+			t.check(off(at(person, "Greet", clipOf(person, "Greet").Length * i / 21), "Right") < 0.2, "no cumprimento, uma mão fica no volante")
 		end
 	end
 

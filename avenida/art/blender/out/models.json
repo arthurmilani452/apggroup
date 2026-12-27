@@ -93990,6 +93990,190 @@
   "script": "SegurancasElite.py"
  },
  {
+  "name": "VenPosto",
+  "triangles": 1891,
+  "limit": 1900,
+  "parts": [
+   "ForeLLuva_FFCC30",
+   "ForeRLuva_FFCC30",
+   "HandLLuva_FFCC30",
+   "HandRLuva_FFCC30",
+   "HeadAba_24BAC2",
+   "HeadBoca_681C2C",
+   "HeadBone_FF4A92",
+   "HeadCabelo_EC6C24",
+   "HeadDente_FAF6E8",
+   "HeadFrente_FFFCF4",
+   "HeadGraxa_705454",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_FFD0AC",
+   "HeadPupila_16121A",
+   "HeadSarda_E88A64",
+   "HeadSobra_BE4C18",
+   "Pivot",
+   "StandPneu_34323C",
+   "StandRisca_FFFCF4",
+   "StandTabua_DEA460",
+   "TorsoBlusa_FF4A92",
+   "TorsoGola_FFF0D2"
+  ],
+  "part_centers": {
+   "ForeLLuva_FFCC30": [
+    -0.97,
+    2.1,
+    0.0
+   ],
+   "ForeRLuva_FFCC30": [
+    0.97,
+    2.1,
+    0.0
+   ],
+   "HandLLuva_FFCC30": [
+    -0.992,
+    1.512,
+    0.0
+   ],
+   "HandRLuva_FFCC30": [
+    0.992,
+    1.512,
+    0.0
+   ],
+   "HeadAba_24BAC2": [
+    0.0,
+    4.937,
+    -0.522
+   ],
+   "HeadBoca_681C2C": [
+    0.02,
+    3.78,
+    -0.571
+   ],
+   "HeadBone_FF4A92": [
+    0.593,
+    4.488,
+    0.048
+   ],
+   "HeadCabelo_EC6C24": [
+    0.518,
+    4.225,
+    0.01
+   ],
+   "HeadDente_FAF6E8": [
+    -0.01,
+    3.812,
+    -0.631
+   ],
+   "HeadFrente_FFFCF4": [
+    0.0,
+    4.987,
+    -0.429
+   ],
+   "HeadGraxa_705454": [
+    -0.52,
+    3.974,
+    -0.452
+   ],
+   "HeadOlho_FCFAF4": [
+    0.004,
+    4.26,
+    -0.718
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.253,
+    4.233,
+    -0.831
+   ],
+   "HeadPisca_FFD0AC": [
+    0.255,
+    4.26,
+    -0.734
+   ],
+   "HeadPupila_16121A": [
+    0.003,
+    4.245,
+    -0.821
+   ],
+   "HeadSarda_E88A64": [
+    0.034,
+    4.21,
+    -0.658
+   ],
+   "HeadSobra_BE4C18": [
+    -0.0,
+    4.61,
+    -0.648
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "StandPneu_34323C": [
+    0.0,
+    -1.74,
+    0.0
+   ],
+   "StandRisca_FFFCF4": [
+    0.0,
+    -1.74,
+    0.0
+   ],
+   "StandTabua_DEA460": [
+    0.0,
+    -0.05,
+    0.0
+   ],
+   "TorsoBlusa_FF4A92": [
+    0.0,
+    2.89,
+    -0.046
+   ],
+   "TorsoGola_FFF0D2": [
+    0.0,
+    2.879,
+    -0.018
+   ]
+  },
+  "min": [
+   -1.69,
+   -3.4,
+   -1.69
+  ],
+  "max": [
+   2.0,
+   5.375,
+   1.69
+  ],
+  "center": [
+   0.155,
+   0.987,
+   0.0
+  ],
+  "size": [
+   3.69,
+   8.775,
+   3.38
+  ],
+  "longest": 8.775,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1891,
+  "script": "AtendentesBarraca.py"
+ },
+ {
   "name": "VenQuiosque",
   "triangles": 1829,
   "limit": 1900,

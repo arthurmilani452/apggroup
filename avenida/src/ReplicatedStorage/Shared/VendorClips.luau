@@ -59,6 +59,27 @@ local function give(b: Body, thing: Thing, at: V, m: V, pole: V)
 	hold(b, thing.Side, (at[1] - p[1]) * k, at[2] - p[2], at[3] - p[3], pole, m, thing.Grip)
 end
 
+-- a mão sem nada: { a palma (x para fora, y, z), para onde vão os dedos (x, y, z), para onde a palma olha (x, y, z) e o cotovelo (x, y, z) }
+local FREE = { 0, 0, 0 }
+local function lay(b: Body, side: string, v: V)
+	local k = if side == "Right" then 1 else -1
+	local y = Rig.unit({ -v[4] * k, -v[5], -v[6] })
+	local d = v[7] * k * y[1] + v[8] * y[2] + v[9] * y[3]
+	local x = Rig.unit({ -(v[7] * k - y[1] * d) * k, -(v[8] - y[2] * d) * k, -(v[9] - y[3] * d) * k })
+	local z = Rig.cross(x, y)
+	hold(b, side, v[1], v[2], v[3], { v[10], v[11], v[12] }, { x[1], y[1], z[1], x[2], y[2], z[2], x[3], y[3], z[3] }, FREE)
+end
+
+-- a mesma linha, dada a partir do meio da cabeça e indo com ela (a mão no boné, o telefone na orelha): devolve onde ela está agora, do jeito que o lay quer
+local function onHead(b: Body, side: string, v: V): V
+	local k = if side == "Right" then 1 else -1
+	local r, o = Rig.chest(b)
+	local m = mul(r, turn(b.pose.Neck))
+	local p, n = on(m, { v[1] * k, v[2] + 0.8 * b.head, v[3] }), on(r, { 0, 3.4 * b.tall, 0 })
+	local f, h, e = on(m, { v[4] * k, v[5], v[6] }), on(m, { v[7] * k, v[8], v[9] }), on(m, { v[10] * k, v[11], v[12] })
+	return { (p[1] + n[1] + o[1]) * k, p[2] + n[2] + o[2], p[3] + n[3] + o[3], f[1] * k, f[2], f[3], h[1] * k, h[2], h[3], e[1] * k, e[2], e[3] }
+end
+
 -- o giro de uma coisa em pé: tomba `tilt` graus para trás (- = para a frente), `roll` para a esquerda dele, e gira `spin` em volta do eixo dela
 local function lean(tilt: number, roll: number, spin: number): V
 	return mul(turn({ tilt, 0, 0 }), mul(turn({ 0, 0, roll }), turn({ 0, spin, 0 })))
@@ -228,13 +249,129 @@ function nalva.Rise(b: Body, u: number)
 end
 
 ---------------------------------------------------------------------
+-- Rosinha, do Posto
+---------------------------------------------------------------------
+
+-- o volante de verdade, o do BalcaoPosto: o meio dele (altura do chão da loja; quanto fica atrás da beirada do balcão), o raio e o aro deitado. Ele não gira: as mãos
+-- é que correm por ele
+local WHEEL = { High = 7.35, Deep = 0.72, Radius = 1.18, Up = { 0.883, -0.469 }, Face = { 0.469, 0.883 } }
+-- em cada ponto do aro (graus para cima, a partir do lado dela): quanto a mão vem de fora e para onde vai o cotovelo, para o punho não dobrar
+local GRIP = { { -60, { 0, 0.67, -0.45, 0.59 } }, { -30, { 30, 0.6, -0.72, 0.35 } }, { 0, { 30, 0.94, -0.19, 0.28 } }, { 25, { 30, 0.9, 0.3, 0.1 } }, { 45, { 20, 0.89, 0.45, 0 } }, { 60, { 0, 0.89, 0.45, 0 } }, { 90, { -20, 0.89, 0.45, 0 } } }
+
+-- a mão no aro: o lugar e a pega, do jeito que o lay quer
+local function rim(b: Body, q: number, own: V?): V
+	local g = own or glide(q, GRIP)
+	local a, h = math.rad(q), math.rad(g[1])
+	local c, s, ch, sh = math.cos(a), math.sin(a), math.cos(h), math.sin(h)
+	local out = { c, WHEEL.Up[1] * s, WHEEL.Up[2] * s }
+	local far = WHEEL.Radius + 0.05
+	return {
+		out[1] * far, WHEEL.High - b.spot.Up + out[2] * far + 0.05 * WHEEL.Face[1], WHEEL.Deep - b.spot.Back + out[3] * far + 0.05 * WHEEL.Face[2],
+		-out[1] * sh, -WHEEL.Face[1] * ch - out[2] * sh, -WHEEL.Face[2] * ch - out[3] * sh, -out[1], -out[2], -out[3], g[2], g[3], g[4],
+	}
+end
+
+local rosinha: { [string]: Fn } = {}
+local ROSINHA = {
+	Body = { -0.06, 0, 0, 0, 0, -6, 0, 0, 4, 0, 0 },
+	-- o punho fechado para fora da janela; e a cordinha da buzina de ar, solta e puxada
+	Fist = { 2.35, 5.75, -0.85, 0.1, 1, -0.15, -0.85, 0, -0.5, 0.6, -1, 0.1 },
+	Cord = { 1.95, 6.45, -0.85, 0.35, 0.87, -0.35, -0.7, 0, -0.7, -0.1, -0.8, -0.3 }, Tug = { 1.95, 5.2, -1.0, 0.2, 0.97, -0.18, -0.7, 0, -0.7, 0, -0.8, -0.6 },
+	-- deitada de lado no banco, com a trança para cima e as mãos na cabeça; e sentada no chão, com o olho por dentro do volante
+	Low = { -1.24, 0, 0.3, 0, 0, -16, 0, 74, 6, 0, -8 }, Spy = { -1.24, 0.06, 0.2, 0, 0, -10, 0, 4, 8, 0, -4 },
+	CapRight = { 1.32, 0.13, -0.22, -0.18, 0.75, -0.64, -0.98, -0.09, 0.17, -0.29, -0.72, 0.63 }, CapLeft = { 1.32, 0.13, -0.22, -0.17, 0.82, -0.55, -0.98, -0.09, 0.17, 0.78, 0.37, 0.51 },
+	Hang = { 20, 0.8, 0.5, 0.7 }, -- a pega no volante de quem está mais baixo que ele
+}
+
+-- dirige o balcão: curva para a esquerda, curva fechada para a direita com o corpo inteiro, freia, buzina duas vezes com o queixo, xinga com o punho e segue viagem
+function rosinha.Idle(b: Body, u: number)
+	local t = 8 * u
+	local bump = math.sin(TAU * 2 * t) * (1 - during(t, 0.7, 7.3, 0.2)) -- o motor chacoalhando na reta
+	local turned = track(t, { { 0, 0 }, { 0.8, 0 }, { 1.4, 50 }, { 2.05, 54 }, { 2.9, -64 }, { 3.7, -68 }, { 4.2, 0 }, { 8, 0 } })
+	local bank = track(t, { { 0, 0 }, { 0.85, 0 }, { 1.5, 0.8 }, { 2.1, 0.9 }, { 3.0, -1.25 }, { 3.75, -1.3 }, { 4.2, 0.1 }, { 4.4, 0 }, { 8, 0 } })
+	local brake = track(t, { { 4.02, 0 }, { 4.2, 1 }, { 4.44, -0.45 }, { 4.68, 0 } }) -- vai com a cara no volante e volta para trás
+	local horn = during(t, 4.78, 5.12, 0.13) + during(t, 5.2, 5.54, 0.13)
+	local rage = during(t, 5.75, 7.15, 0.3)
+	local shake = math.sin(TAU * 2.4 * (t - 5.95)) * during(t, 5.95, 7.0, 0.12)
+	local small = 7 * math.sin(TAU * t / 1.6) * during(t, 7.2, 8.7, 0.3) + 7 * math.sin(TAU * t / 1.6) * during(t, -0.7, 0.8, 0.3)
+	b.pose.Root = { 0, 5 * bank, 7 * bank, -0.17 * bank - 0.1 * rage, -0.06 + 0.03 * bump - 0.05 * math.abs(bank) - 0.3 * horn + 0.03 * brake, 0.04 + 0.05 * horn - 0.09 * brake }
+	b.pose.Waist = { -6 - 20 * horn - 19 * brake + 3 * rage, 9 * bank + 10 * rage, 15 * bank + 9 * rage }
+	b.pose.Neck = { 4 + 9 * horn + 5 * brake + 4 * shake - 1.5 * bump, 10 * bank + 8 * rage, -4 * bank + 4 * rage + 2 * math.sin(TAU * t / 4) }
+	stand(b, { 0.44 * b.wide, -b.toe, 0, 10 })
+	lay(b, "Right", rim(b, 25 + turned + small))
+	local left = rim(b, 25 - turned - small)
+	lay(b, "Left", mix(left, plus(ROSINHA.Fist, { [2] = 0.32 * shake, [3] = -0.15 * shake }), rage))
+end
+
+-- a caminhoneira puxa a cordinha da buzina de ar: fom, fom
+function rosinha.Greet(b: Body, u: number)
+	local t = 1.4 * u
+	local up = during(t, 0, 1.4, 0.3)
+	local pull = during(t, 0.3, 0.62, 0.13) + during(t, 0.68, 1.02, 0.13)
+	local free = up - pull
+	body(b, plus(ROSINHA.Body, { [1] = 0.03 * free - 0.07 * pull, [6] = 7 * free - 2 * pull, [7] = 7 * up, [8] = -7 * free + 9 * pull, [9] = 5 * free - 4 * pull, [11] = 7 * free - 12 * pull }))
+	stand(b, { 0.44 * b.wide, -b.toe, 0, 10 })
+	lay(b, "Left", mix(rim(b, 25), mix(ROSINHA.Cord, ROSINHA.Tug, pull), up))
+	lay(b, "Right", rim(b, 25))
+end
+
+-- larga o volante e pula do banco
+function rosinha.Scare(b: Body, u: number)
+	local up = math.sin(math.pi * math.clamp((u - 0.06) / 0.6, 0, 1))
+	local k, low = smooth(u / 0.2), smooth((u - 0.66) / 0.34)
+	b.pose.Root = { 0, 0, 0, 0, -0.06 - 0.1 * during(u, 0, 0.14, 0.07) + 0.36 * up - 0.3 * low, 0.1 * low }
+	b.pose.Waist, b.pose.Neck = { -6 + 18 * up - 8 * low, 0, 0 }, { 4 + 12 * up - 4 * low, 0, 0 }
+	local lift = 0.3 * up * b.tall
+	foot(b, "Right", (0.44 + 0.1 * up) * b.wide, lift, -b.toe, -36 * up, 10 + 12 * up)
+	foot(b, "Left", -(0.44 + 0.1 * up) * b.wide, lift, -b.toe, -36 * up, 10 + 12 * up)
+	local y = 0.4 * up * b.tall
+	local w = math.sin(TAU * 3 * u)
+	for _, side in { "Right", "Left" } do
+		lay(b, side, mix(rim(b, 25), { 2.2, 5.95 + y + 0.12 * w, -0.7, 0.25, 1, -0.1, 0, 0.1, -1, 1, -0.5, 0.2 }, k))
+	end
+end
+
+-- deitada de lado atrás do painel, com as mãos na cabeça: do outro lado só se vê a trança com o laço, em pé, tremendo que nem uma antena. k = o quanto ela já
+-- voltou para o volante e held = as luvas, que vão na frente
+local function duck(b: Body, k: number, held: number, look: number, tremble: number, t: number)
+	local a, c = math.sin(TAU * 7 * t) * tremble, math.sin(TAU * 7 * t + 1.9) * tremble
+	body(b, plus(mix(ROSINHA.Low, ROSINHA.Spy, k), { [1] = 0.012 * c, [2] = 0.02 * a - 0.06 * look, [7] = 5 * look, [8] = 1.5 * c, [10] = 30 * look, [11] = 2.5 * a - 3 * look }))
+	stand(b, { 0.46 * b.wide, -b.toe, 0, 16 })
+	for _, side in { "Right", "Left" } do
+		lay(b, side, mix(onHead(b, side, ROSINHA["Cap" .. side]), rim(b, -15, ROSINHA.Hang), held))
+	end
+end
+function rosinha.Hide(b: Body, u: number)
+	duck(b, 0, 0, 0, 1, u)
+end
+-- volta para o volante, sem subir: o olho espia por dentro dele, para os dois lados, e ela se joga no banco de novo
+function rosinha.Peek(b: Body, u: number)
+	local t = 2.2 * u
+	local k = track(t, { { 0.06, 0 }, { 0.5, 1.04 }, { 0.64, 1 }, { 1.7, 1 }, { 2.0, -0.04 }, { 2.2, 0 } })
+	local look = track(t, { { 0.56, 0 }, { 0.78, 1 }, { 1.05, 1 }, { 1.32, -1 }, { 1.6, -1 }, { 1.78, 0 } })
+	duck(b, k, track(t, { { 0, 0 }, { 0.46, 1 }, { 1.72, 1 }, { 2.04, 0 } }), look, 1 - 0.8 * math.clamp(k, 0, 1), t)
+end
+
+-- levanta, bate as mãos no volante e já está dirigindo de novo
+function rosinha.Rise(b: Body, u: number)
+	local k = track(u, { { 0, 0 }, { 0.5, 1.06 }, { 0.68, 1 } })
+	local tap = during(u, 0.66, 0.98, 0.14)
+	body(b, plus(mix(ROSINHA.Low, ROSINHA.Body, k), { [6] = 5 * tap, [9] = 5 * tap }))
+	stand(b, { (0.46 - 0.02 * math.clamp(k, 0, 1)) * b.wide, -b.toe, 0, 16 - 6 * k })
+	for _, side in { "Right", "Left" } do
+		lay(b, side, plus(mix(onHead(b, side, ROSINHA["Cap" .. side]), rim(b, 25), smooth((u - 0.08) / 0.5)), { [2] = 0.3 * tap, [3] = 0.25 * tap }))
+	end
+end
+
+---------------------------------------------------------------------
 -- para fora
 ---------------------------------------------------------------------
 
-local STYLES: { [string]: { [string]: Fn } } = { Quiosque = nalva }
+local STYLES: { [string]: { [string]: Fn } } = { Quiosque = nalva, Posto = rosinha }
 -- os quadros do Idle de cada um (até uns 90): mais juntos onde a mania treme
 local TIMES: { [string]: V } = {
 	Quiosque = clock(8, 0.125, { { 1.0375, 2.1625, 0.0625 }, { 4.2875, 4.9125, 0.0625 }, { 5.45, 5.95, 0.0625 }, { 6.35, 7.6, 0.0834 } }),
+	Posto = clock(8, 0.125, { { 0, 0.75, 0.0834 }, { 4.0, 5.55, 0.0705 }, { 5.7, 7.2, 0.075 }, { 7.25, 8, 0.0834 } }),
 }
 
 local PLAN: { [string]: Rig.Plan } = {
@@ -246,7 +383,7 @@ local PLAN: { [string]: Rig.Plan } = {
 	Rise = { Length = 0.9, Count = 18, Priority = Rig.Act, In = 0.12, Out = 0.25 },
 }
 -- o que cada um segura, na ordem do que o teste confere (o giro e o lugar têm de ser os do desenho)
-VendorClips.Things = { Quiosque = { COCO, ABANO } } :: { [string]: { Thing } }
+VendorClips.Things = { Quiosque = { COCO, ABANO }, Posto = {} } :: { [string]: { Thing } }
 
 VendorClips.Kinds = {} :: { [string]: boolean }
 for kind in PLAN do
@@ -264,7 +401,9 @@ function VendorClips.Register(clips: { [string]: any }, look: any)
 			continue
 		end
 		local function new(): Body
-			return Rig.New(person)
+			local b = Rig.New(person)
+			b.spot, b.head = person.Spot, person.Head
+			return b
 		end
 		for kind, plan in PLAN do
 			if style[kind] then

@@ -16,15 +16,15 @@ sys.path.insert(0, HERE)
 from test_cadeia_modelos import SHARED, box, build, check_script, check_stats, labels, rows  # noqa: E402
 from test_segurancas_elite import NECK, SPOTS, names, numbers, tree  # noqa: E402
 
-MODELO = {"Quiosque": "VenQuiosque"}
+MODELO = {"Quiosque": "VenQuiosque", "Posto": "VenPosto"}
 TODOS = tuple(MODELO)
-SOBEM = ("Quiosque",)  # quem fica em cima de um estrado, atrás do balcão
+SOBEM = ("Quiosque", "Posto")  # quem fica em cima de um estrado, atrás do balcão
 EACH, STAND = (1500, 22), (400, 3)  # triângulos e peças da pessoa, com o que ela segura; e do estrado, por fora
 STAND_WIDE = 3.4
 MODELS = {name: ("AtendentesBarraca", EACH[0] + STAND[0], EACH[1] + STAND[1]) for name in MODELO.values()}
 LIMB = re.compile(r"^(Head|Torso|Hip|(?:Arm|Fore|Hand|Leg|Shin|Foot)[RL]|Stand)[A-Z][A-Za-z0-9]*$")
 # o que vai na mão: o rótulo de cada coisa do VendorClips.Things, na ordem dele
-COISAS = {"Quiosque": ("HandRCoco", "HandLAbano")}
+COISAS = {"Quiosque": ("HandRCoco", "HandLAbano"), "Posto": ()}
 
 
 def _text(path):
@@ -302,6 +302,22 @@ def test_what_he_holds_is_where_the_clips_think(who):
         held = tree([t for name, t in vestido(who) if limb(name) == limb(label) and "(corpo)" not in name])
         near = min(held.find_nearest(Vector(p))[3] for t in fist for p in t)
         assert near < 0.06, (who, label, "a mão não encosta no que segura", round(near, 2))
+
+
+def test_the_wheel_of_the_clips_is_the_one_of_the_counter():
+    """A Rosinha dirige o volante do BalcaoPosto: o lugar, o raio e a inclinação dele no VendorClips (e o meio dele no Spot dela) são os do desenho do balcão."""
+    with open(os.path.join(HERE, "..", "art", "blender", "SalaoPosto.py"), encoding="utf-8") as f:
+        drawn = f.read()
+    x, high, z, tilt = (float(v) for v in re.search(r"at = k\.at\(\((-?[\d.]+), ([\d.]+), ([\d.]+)\), \(([\d.]+), 0, 0\)\)\n\s+at\.torus\(\"Borracha\"", drawn).groups())
+    radius, cab = float(re.search(r"at\.torus\(\"Borracha\", RUBBER, ([\d.]+)", drawn).group(1)), float(re.search(r"^CAB = ([\d.]+)", drawn, re.M).group(1))
+    row = re.search(r"^local WHEEL = \{(.*)\}$", _text("VendorClips.luau"), re.M).group(1)
+    wheel = {k: [float(n) for n in v.strip("{} ").split(",")] for k, v in re.findall(r"(\w+) = (\{[^{}]*\}|[\d.]+)", row)}
+    s, c = math.sin(math.radians(tilt)), math.cos(math.radians(tilt))
+    want = {"High": [high], "Deep": [z - cab], "Radius": [radius], "Up": [s, -c], "Face": [c, s]}
+    assert set(wheel) == set(want)
+    for key, numbers_ in want.items():
+        assert all(abs(a - b) < 0.01 for a, b in zip(wheel[key], numbers_)), (key, wheel[key], numbers_)
+    assert abs(lugar("Posto")["U"] - x) < 0.05
 
 
 def test_four_silhouettes():

@@ -1,6 +1,7 @@
 """Os quatro atendentes das lojas grandes (Config.VendorLook.People), cada um com o modelo dele:
 
   VenQuiosque     Dona Nalva (grandona, a fruteira no chapéu de palha, o vestido de folha de bananeira, o coco e o abano)
+  VenPosto        Rosinha (o balcão é um jipe e ela dirige: a trança em pé de vento, o boné rosa, a língua de fora de tão concentrada, a luva comprida)
 
 O corpo é o do povo da rua (PedCorpo) e as contas são as dos ladrões (leia o cabeçalho do Ladroes.py): o que é de cada um é desenhado no tamanho FINAL dele
 (Medida) e volta para o boneco padrão no fim. O que vai na mão é desenhado em pé, com o lugar da palma na origem (Mao): o lugar e o giro são os mesmos do
@@ -23,8 +24,8 @@ EACH_TRIS, EACH_PARTS = 1500, 22  # o que cada pessoa tem de dela, com o que seg
 STAND_TRIS, STAND_COLORS, STAND_WIDE = 400, 3, 3.4  # o estrado, por fora dessa conta
 
 # altura, largura e cabeça de cada um e quanto o estrado sobe: as do Config.VendorLook (o test_atendentes_barraca.py confere)
-SIZES = {"Quiosque": (1.36, 1.5, 1.4)}
-RISE = {"Quiosque": 1.8}
+SIZES = {"Quiosque": (1.36, 1.5, 1.4), "Posto": (1.5, 1.4, 1.4)}
+RISE = {"Quiosque": 1.8, "Posto": 3.4}
 
 SOLO = re.compile(r"Head(Olho|Pupila|Pisca|PiscaRisco|Boca|Dente|Sobra)$")  # a tela mexe em cada um destes sozinho
 
@@ -173,6 +174,17 @@ def leaf(m, label, color, path, widths, side, fold=0.35, both=False):
     tell(False)
     if both:
         tell(True)
+
+
+def fingers(m, label, color, side, rows=(-0.17, 0.0, 0.17), thick=0.1, curl=1.0, segments=4):
+    """Os dedos fechados por cima da mão do corpo de todos: nascem nas costas dela, dão a volta por baixo e param na palma (curl = até onde)."""
+    who = m.size
+    c = who.at(side * 0.99, 1.65, 0)
+    a, b, d = 0.185 * who.wide, 0.27 * who.tall, 0.215 * who.wide
+    for i, z in enumerate(rows):
+        long = 1.0 if abs(z) < 0.1 else 0.93
+        pts = [(0.62, 0.05), (0.8, -0.55), (0.1, -1.0), (0.1 - 0.95 * curl, -0.62)]
+        m.tube(("HandR" if side > 0 else "HandL") + label, color, [c + Vector((side * x * a, y * b * long, z / 0.215 * d * 0.86)) for x, y in pts], [thick * 0.8, thick, thick * 1.08, thick * 0.9], segments=segments, cap_rings=1)
 
 
 def pod(m, label, color, points, radii, segments=5):
@@ -372,8 +384,146 @@ def quiosque():
     return m.finish()
 
 
+# ---------------------------------------------------------------------------
+# Rosinha, do Posto
+# ---------------------------------------------------------------------------
+
+def visor(m, label, color, line, length, tilt, grow=0.12, turn=0, span=58, sag=0.2, cols=8, thick=0.07):
+    """A aba de um boné empurrado para trás: sai da beirada dele (line, a do shell) subindo `tilt` graus, e cai nos lados."""
+    def shape(bm):
+        a, c, s = math.radians(turn), math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+        ahead, over = Vector((math.sin(a) * c, s, -math.cos(a) * c)), Vector((-math.sin(a) * s, c, math.cos(a) * s))
+        rows = [[], [], [], []]
+        for i in range(cols + 1):
+            u = 2 * i / cols - 1
+            base = skull(turn + span * u, around(line, turn + span * u) - 2, grow - 0.04)
+            tip = base + ahead * (length * max(0.0, 1 - abs(u) ** 2.6) + 0.02) - over * sag * u * u
+            for row, p in zip(rows, (base, tip, tip - over * thick, base - over * thick)):
+                row.append(bm.verts.new(p))
+        for a_, b_ in zip(rows, rows[1:] + rows[:1]):
+            for i in range(cols):
+                bm.faces.new((a_[i], a_[i + 1], b_[i + 1], b_[i]))
+        for i in (0, cols):
+            bm.faces.new([row[i] for row in rows])
+    m.add(label, color, shape)
+
+
+def posto():
+    m = Atendente("Posto")
+    who = m.size
+    skin, spot, hair = lp.rgb(255, 208, 172), lp.rgb(232, 138, 100), lp.rgb(236, 108, 36)
+    pink, white, teal = lp.rgb(255, 74, 146), lp.rgb(255, 252, 244), lp.rgb(36, 186, 194)
+    cream, yellow, grease = lp.rgb(255, 240, 210), lp.rgb(255, 204, 48), lp.rgb(112, 84, 84)
+    m.rounded = ("HeadCabelo", "TorsoGola")
+    # o boné de caminhoneira, empurrado para trás: a tela rosa, a frente branca em pé com a flor e a aba para o alto
+    line = (44, 54, 80, 98, 106)
+    grows = (0.2, 0.17, 0.12, 0.1, 0.1)
+
+    def cap(turn, v, g=0.0):
+        t, tall = turn % 360, 0.1 * max(0.0, math.cos(math.radians(turn))) ** 2 * math.sin(math.pi * min(1, v * 1.15))
+        return skull(t, around(line, t) * v, around(grows, t) + 0.1 * (1 - v) ** 1.5 + tall + g)
+
+    def crown(front):  # as duas cores dividem a mesma casca: a frente são os gomos do meio, da segunda fileira para baixo
+        def shape(bm):
+            n, rows = 14, 4
+            at = {}
+
+            def v(i, k):
+                key = (i, k % n if i else 0)
+                if key not in at:
+                    turn = 360 * key[1] / n
+                    at[key] = bm.verts.new(cap(turn, i / rows) if i <= rows else skull(turn, around(line, turn) + 3, -0.05))
+                return at[key]
+            for k in range(n):
+                for i in range(rows + 1):
+                    if front == (i >= 1 and k in (0, 1, n - 2, n - 1)):
+                        bm.faces.new((v(0, 0), v(1, k), v(1, k + 1)) if i == 0 else (v(i, k), v(i + 1, k), v(i + 1, k + 1), v(i, k + 1)))
+        return shape
+    add_open(m, "HeadBone", pink, crown(False), middle=(0, HEAD_Y, 0))
+    add_open(m, "HeadFrente", white, crown(True), middle=(0, HEAD_Y, 0))
+
+    def badge(x, y, g=0.0):
+        return cap(x * 62, 0.73 - y * 0.86, g + 0.02)
+    petals = [(r * math.sin(a), 0.92 * r * math.cos(a)) for k in range(15) for a in [2 * math.pi * k / 15] for r in [0.2 if k % 3 else 0.13]]
+    patch(m, "HeadBone", pink, petals, 0.04, where=badge, rings=1, edge=0.012, middle=(0, HEAD_Y, 0))
+    patch(m, "HeadAba", teal, oval(0, 0, 0.07, 0.07, 7), 0.075, where=badge, rings=1, edge=0.04, middle=(0, HEAD_Y, 0))
+    m.sphere("HeadAba", teal, 0.075, tuple(skull(0, 0, 0.3)), segments=5, rings=3)
+    visor(m, "HeadAba", teal, line, 0.56, 24)
+    # o cabelo: atrás, a franja penteada para o lado e a trança grossa, em pé de vento, com o laço
+    fringe(m, "HeadCabelo", hair, (62, 78, 120, 140, 145), 56, 10, (56, 304), (-0.02, 0.0, 0.075, 0.025))
+    lock(m, "HeadCabelo", hair, [skull(34, 44, 0.0), skull(8, 49, 0.06), skull(-22, 54, 0.07), skull(-50, 72, 0.03)], [0.08, 0.14, 0.14, 0.05], 5)
+    lock(m, "HeadCabelo", hair, [skull(28, 43, 0.0), skull(46, 54, 0.06), skull(60, 74, 0.04)], [0.08, 0.13, 0.05], 5)
+    path = [Vector(p) for p in ((0.7, 4.06, 0.3), (1.0, 3.9, 0.26), (1.27, 3.9, 0.2), (1.48, 4.06, 0.12), (1.6, 4.3, 0.06))]
+    for i, p in enumerate(path):
+        along = (path[min(i + 1, 4)] - path[max(i - 1, 0)]).normalized()
+        turn = math.degrees(math.atan2(along.y, along.x))
+        r = (0.23, 0.235, 0.22, 0.2, 0.165)[i]
+        m.sphere("HeadCabelo", hair, r, tuple(p), (0, 0, turn + (38 if i % 2 else -38)), scale=(0.84, 1.28, 1.0), segments=6, rings=4)
+    tie = Vector((1.64, 4.48, 0.03))
+    m.tube("HeadCabelo", hair, [tie, tie + Vector((0.02, 0.2, 0)), tie + Vector((-0.1, 0.42, 0))], [0.07, 0.15, 0.02], segments=5, cap_rings=1)
+    for s in (-1, 1):
+        cone(m, "HeadBone", pink, [tie + Vector((s * 0.34 + 0.02, 0.17, -0.02)), tie + Vector((s * 0.36, 0.0, -0.14)), tie + Vector((s * 0.34 - 0.02, -0.15, -0.02)), tie + Vector((s * 0.34, 0.0, 0.12))][::-s], tie - Vector((s * 0.04, 0, 0.02)))
+    m.sphere("HeadBone", pink, 0.11, tuple(tie), segments=5, rings=3)
+    # a cara: o olhão atento, a sarda, a mancha de graxa e a língua de fora
+    x, y, w, h = 0.255, 0.06, 0.22, 0.25
+    for s in (-1, 1):
+        on = Ladroes.eye(m, s * x, y, w, h, 0.17, (s * 0.225, 0.045, 0.105, 0.13), n=11)
+        lid(m, "HeadSarda", spot, s * x, y, w, h, on, 0.66, slant=0.03, n=7)
+        for u, v in ((0.36, -0.21), (0.47, -0.17), (0.45, -0.28))[: 3 if s > 0 else 1]:
+            patch(m, "HeadSarda", spot, oval(s * u, v, 0.032, 0.032, 5), 0.02, rings=1, edge=0.006)
+    Ladroes.wink(m, skin, x, y, w, h, on)
+    m.sphere("HeadSarda", spot, 0.12, (0, HEAD_Y - 0.13, -0.73), scale=(1.1, 0.85, 0.85), segments=6, rings=3)
+    brows(m, lp.rgb(190, 76, 24), {1: [(0.11, 0.4), (0.24, 0.48), (0.37, 0.48), (0.5, 0.39)], -1: [(0.08, 0.34), (0.23, 0.39), (0.37, 0.39), (0.5, 0.32)]}, 0.055, 0.085, 3)
+    patch(m, "HeadBoca", MOUTH, smile(0.02, -0.38, 0.25, 0.08, 0.16, 8), 0.03, rings=1, edge=-0.01)
+    patch(m, "HeadDente", TEETH, [(-0.18, -0.325), (-0.08, -0.362), (0.04, -0.37), (0.16, -0.348), (0.13, -0.43), (0.03, -0.45), (-0.08, -0.44)], 0.055, rings=1, edge=0.03)
+    tip = face(0.2, -0.43, 0.05)
+    m.sphere("HeadBone", pink, 0.1, tuple(tip), (12, 0, 24), scale=(0.95, 1.35, 0.7), segments=6, rings=4)
+    for x, y, long in ((-0.52, -0.17, 0.14), (-0.5, -0.29, 0.11)):  # dois riscos de graxa: passou os dedos
+        patch(m, "HeadGraxa", grease, oval(x, y, long, 0.042, 8, tilt=-24), 0.016, rings=1, edge=0.004)
+    # a jaqueta jeans com gola de pelo
+    ring = []
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        c = math.cos(a)  # 1 = na frente
+        ring.append((Vector((0.72 * math.sin(a), 4.98 - 0.22 * max(0, c) + 0.08 * max(0, -c), -0.64 * c)), 0.29 if k % 2 else 0.22))
+
+    def wool(bm):
+        rows = []
+        for k, (p, r) in enumerate(ring):
+            out = Vector((p.x, 0, p.z)).normalized()
+            rows.append([bm.verts.new(p + (out * math.cos(b) + UP * math.sin(b)) * r) for b in (2 * math.pi * j / 5 for j in range(5))])
+        for a, b in zip(rows, rows[1:] + rows[:1]):
+            for j in range(5):
+                bm.faces.new((a[j], a[(j + 1) % 5], b[(j + 1) % 5], b[j]))
+    m.add("TorsoGola", cream, wool)
+    chest = who.loft(TORSO)
+    patch(m, "TorsoBlusa", pink, [(0.34, 4.6), (0.0, 4.5), (-0.34, 4.6), (-0.24, 4.0), (0.0, 3.42), (0.24, 4.0)][::-1], 0.03, where=lambda x, y, g=0.0: chest.face(x, y, g), rings=1, edge=0.015, middle=(0, 4.1, 0))
+
+    def neck(bm):
+        rows = [[bm.verts.new(chest.point(360 * i / 10, y, g)) for i in range(10)] for y, g in ((4.92, 0.0), (5.08, 0.05), (5.25, 0.05))]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(10):
+                bm.faces.new((a[i], a[(i + 1) % 10], b[(i + 1) % 10], b[i]))
+    add_open(m, "TorsoBlusa", pink, neck, middle=(0, 4.6, 0))
+    for s in (-1, 1):
+        m.tube("TorsoGola", cream, [chest.face(s * 0.38, 4.6, 0.06), chest.face(s * 0.28, 4.1, 0.07), chest.face(s * 0.07, 3.5, 0.05)], [0.2, 0.22, 0.2], segments=5, cap_rings=1)
+    # a luva comprida, de boca larga
+    for s in (-1, 1):
+        w0 = who.at(s * 0.97, 1.92, 0)
+        m.lathe("ForeRLuva" if s > 0 else "ForeLLuva", yellow, [(0.0, -0.18), (0.24, -0.14), (0.26, 0.1), (0.4, 0.66), (0.34, 0.72), (0.0, 0.64)], tuple(w0), segments=8)
+        fingers(m, "Luva", yellow, s)
+    # o estrado: dois pneus empilhados, com a tábua em cima
+    tyre, stripe_, wood = lp.rgb(52, 50, 60), lp.rgb(255, 252, 244), lp.rgb(222, 164, 96)
+    for y0 in (-3.4, -1.72):
+        m.lathe("StandPneu", tyre, [(0.0, y0), (1.3, y0), (1.65, y0 + 0.34), (1.65, y0 + 1.3), (1.3, y0 + 1.64), (0.0, y0 + 1.64)], (0, 0, 0), segments=12)
+        ring_ = [(Vector((1.66 * math.sin(a), y0 + 0.82, 1.66 * math.cos(a))), Vector((math.sin(a), 0, math.cos(a))), UP) for a in (math.pi * k / 6 for k in range(12))]
+        hem(m, "StandRisca", stripe_, ring_, [(-0.03, -0.24), (0.03, -0.14), (0.03, 0.14), (-0.03, 0.24)], middle=(0, y0 + 0.82, 0))
+    m.lathe("StandTabua", wood, [(0.0, -0.1), (1.24, -0.1), (1.24, 0.0), (0.0, 0.0)], (0, 0, 0), segments=12)
+    return m.finish()
+
+
 def build():
-    return [quiosque()]
+    return [quiosque(), posto()]
 
 
 if __name__ == "__main__":
