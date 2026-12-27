@@ -6123,6 +6123,20 @@ Config.StaffLook = {
 --   Eyes, Scream   como nos outros: os olhos do modelo e a boca que abre no susto
 --   Props   a peça que só aparece num trecho de um clipe (segundos); Grow = ela cresce até o tamanho dela. A hora é a mesma do ClerkClips
 --   Beats   o som (um nome do Config.Sounds, baixinho) e a poeirinha de cada momento
+-- as Props escritas curto: { "as peças", o clipe, de, até, de, até, ... } vira uma linha por peça e por trecho; growing = as que crescem (Grow)
+local function moments(rows: { any }, growing: { any }?): { any }
+	local out = {}
+	for i, list in { rows, growing or {} } do
+		for _, row in list do
+			for label in string.gmatch(row[1], "%S+") do
+				for k = 3, #row, 2 do
+					table.insert(out, { Label = label, Kind = row[2], From = row[k], To = row[k + 1], Grow = i == 2 or nil })
+				end
+			end
+		end
+	end
+	return out
+end
 Config.ClerkLook = {
 	Body = "PedCorpo",
 	Rig = Config.PedestrianLook.Rig,
@@ -6134,13 +6148,10 @@ Config.ClerkLook = {
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 248, 192, 152 }, Shirt = { 255, 250, 240 }, Pants = { 74, 84, 116 }, Shoes = { 96, 62, 48 }, Sole = { 62, 44, 42 } },
 			Wear = { Torso = { "Barriga", "Shirt" }, Mouth = {} },
-			Props = {
-				{ Label = "HandRPao", Kind = "Idle", From = 1.76, To = 3.2 }, { Label = "RootPao", Kind = "Idle", From = 3.2, To = 3.56, Grow = true },
-				{ Label = "RootPao", Kind = "Idle", From = 3.56, To = 3.68 }, { Label = "RootPaoB", Kind = "Idle", From = 3.68, To = 3.74 },
-				{ Label = "RootPaoC", Kind = "Idle", From = 3.74, To = 3.8 }, { Label = "HeadPao", Kind = "Idle", From = 3.8, To = 5.44 },
-				{ Label = "HandRPao", Kind = "Idle", From = 5.44, To = 6.2 },
-				{ Label = "HeadPisca", Kind = "Idle", From = 4.3, To = 5.06 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 4.3, To = 5.06 },
-			},
+			Props = moments({
+				{ "HandRPao", "Idle", 1.76, 3.2, 5.44, 6.2 }, { "RootPao", "Idle", 3.56, 3.68 },
+				{ "RootPaoB", "Idle", 3.68, 3.74 }, { "RootPaoC", "Idle", 3.74, 3.8 }, { "HeadPao", "Idle", 3.8, 5.44 }, { "HeadPisca HeadPiscaRisco", "Idle", 4.3, 5.06 },
+			}, { { "RootPao", "Idle", 3.2, 3.56 } }),
 			Beats = {
 				{ Kind = "Idle", At = 0.42, Puff = "RightHand" }, { Kind = "Idle", At = 0.72, Puff = "RightHand" }, { Kind = "Idle", At = 1.02, Puff = "RightHand" },
 				{ Kind = "Greet", At = 0.3, Puff = "RightHand" },
@@ -6151,13 +6162,10 @@ Config.ClerkLook = {
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 206, 138, 96 }, Shirt = { 255, 132, 172 }, Pants = { 128, 226, 188 }, Shoes = { 255, 250, 244 }, Sole = { 255, 132, 172 } },
 			Wear = { Arm = { "Manga", "Pants" }, Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Skin" }, Mouth = {} },
-			Props = {
-				{ Label = "HeadLingua", Kind = "Idle", From = 1.08, To = 1.8 },
-				{ Label = "HeadPisca", Kind = "Idle", From = 1.88, To = 2.42 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 1.88, To = 2.42 },
-				{ Label = "HeadGelo", Kind = "Idle", From = 2.5, To = 2.74, Grow = true }, { Label = "HeadGelo", Kind = "Idle", From = 2.74, To = 4.46 },
-				{ Label = "HeadDentes", Kind = "Idle", From = 2.74, To = 4.46 },
-				{ Label = "HeadPisca", Kind = "Idle", From = 2.8, To = 4.42 }, { Label = "HeadAperto", Kind = "Idle", From = 2.8, To = 4.42 },
-			},
+			Props = moments({
+				{ "HeadLingua", "Idle", 1.08, 1.8 }, { "HeadPisca HeadPiscaRisco", "Idle", 1.88, 2.42 }, { "HeadGelo HeadDentes", "Idle", 2.74, 4.46 },
+				{ "HeadPisca HeadAperto", "Idle", 2.8, 4.42 },
+			}, { { "HeadGelo", "Idle", 2.5, 2.74 } }),
 			Beats = {
 				{ Kind = "Idle", At = 2.5, Puff = "Head", Color = { 190, 232, 255 } }, { Kind = "Idle", At = 4.46, Puff = "Head", Color = { 190, 232, 255 } },
 			},
@@ -6167,45 +6175,23 @@ Config.ClerkLook = {
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 252, 204, 170 }, Shirt = { 255, 244, 222 }, Pants = { 58, 74, 132 }, Shoes = { 142, 86, 54 }, Sole = { 84, 54, 44 } },
 			Wear = { Mouth = {} },
-			Props = {
-				{ Label = "HandLFala", Kind = "Idle", From = 0.22, To = 0.36 }, { Label = "HandLQueixo", Kind = "Idle", From = 0.22, To = 0.36 },
-				{ Label = "HandLFala", Kind = "Idle", From = 0.5, To = 0.62 }, { Label = "HandLQueixo", Kind = "Idle", From = 0.5, To = 0.62 },
-				{ Label = "HandLFala", Kind = "Idle", From = 0.78, To = 1 }, { Label = "HandLQueixo", Kind = "Idle", From = 0.78, To = 1 },
-				{ Label = "HandLFala", Kind = "Idle", From = 2.24, To = 2.36 }, { Label = "HandLQueixo", Kind = "Idle", From = 2.24, To = 2.36 },
-				{ Label = "HandLFala", Kind = "Idle", From = 2.5, To = 2.62 }, { Label = "HandLQueixo", Kind = "Idle", From = 2.5, To = 2.62 },
-				{ Label = "HandLFala", Kind = "Idle", From = 2.76, To = 2.88 }, { Label = "HandLQueixo", Kind = "Idle", From = 2.76, To = 2.88 },
-				{ Label = "HandLFala", Kind = "Idle", From = 3.04, To = 3.3 }, { Label = "HandLQueixo", Kind = "Idle", From = 3.04, To = 3.3 },
-				{ Label = "HandLFala", Kind = "Idle", From = 3.52, To = 3.7 }, { Label = "HandLQueixo", Kind = "Idle", From = 3.52, To = 3.7 },
-				{ Label = "HandLFala", Kind = "Idle", From = 6.74, To = 6.9 }, { Label = "HandLQueixo", Kind = "Idle", From = 6.74, To = 6.9 },
-				{ Label = "HandLFala", Kind = "Greet", From = 0.3, To = 0.44 }, { Label = "HandLQueixo", Kind = "Greet", From = 0.3, To = 0.44 },
-				{ Label = "HandLFala", Kind = "Greet", From = 0.58, To = 0.7 }, { Label = "HandLQueixo", Kind = "Greet", From = 0.58, To = 0.7 },
-				{ Label = "HandLFala", Kind = "Greet", From = 0.84, To = 1.02 }, { Label = "HandLQueixo", Kind = "Greet", From = 0.84, To = 1.02 },
-				{ Label = "HandLFala", Kind = "Scare", From = 0.05, To = 0.5 }, { Label = "HandLQueixo", Kind = "Scare", From = 0.05, To = 0.5 },
-				{ Label = "HandLFala", Kind = "Peek", From = 0.62, To = 0.8 }, { Label = "HandLQueixo", Kind = "Peek", From = 0.62, To = 0.8 },
-				{ Label = "HandLFala", Kind = "Peek", From = 1.5, To = 1.7 }, { Label = "HandLQueixo", Kind = "Peek", From = 1.5, To = 1.7 },
-				{ Label = "HeadFala", Kind = "Idle", From = 1.2, To = 1.34 },
-				{ Label = "HeadFala", Kind = "Idle", From = 1.48, To = 1.6 },
-				{ Label = "HeadFala", Kind = "Idle", From = 1.76, To = 1.96 },
-				{ Label = "HeadFala", Kind = "Idle", From = 2.37, To = 2.49 },
-				{ Label = "HeadFala", Kind = "Idle", From = 2.63, To = 2.75 },
-				{ Label = "HeadFala", Kind = "Idle", From = 2.89, To = 3.03 },
-				{ Label = "HeadFala", Kind = "Idle", From = 3.2, To = 3.5 },
-				{ Label = "HeadFala", Kind = "Idle", From = 3.72, To = 4.94 },
-				{ Label = "HeadPisca", Kind = "Idle", From = 5.5, To = 6.5 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 5.5, To = 6.5 },
-			},
+			Props = moments({ -- a boca do fantoche é a mão que abre (HandLFala e HandLQueixo); a dele é a HeadFala
+				{ "HandLFala HandLQueixo", "Idle", 0.22, 0.36, 0.5, 0.62, 0.78, 1, 2.24, 2.36, 2.5, 2.62, 2.76, 2.88, 3.04, 3.3, 3.52, 3.7, 6.74, 6.9 },
+				{ "HandLFala HandLQueixo", "Greet", 0.3, 0.44, 0.58, 0.7, 0.84, 1.02 }, { "HandLFala HandLQueixo", "Scare", 0.05, 0.5 },
+				{ "HandLFala HandLQueixo", "Peek", 0.62, 0.8, 1.5, 1.7 },
+				{ "HeadFala", "Idle", 1.2, 1.34, 1.48, 1.6, 1.76, 1.96, 2.37, 2.49, 2.63, 2.75, 2.89, 3.03, 3.2, 3.5, 3.72, 4.94 },
+				{ "HeadPisca HeadPiscaRisco", "Idle", 5.5, 6.5 },
+			}),
 		},
 		{ -- Arcade: o cabelão descolorido com um olho só de fora, o moletom e o fone no pescoço; não larga o videogame, e a bola de chiclete cresce até estourar na cara
 			Id = "Arcade", Kind = "Arcade", Name = "Cabelo", Model = "AtdArcade", Scale = { 1.26, 1.1 }, Head = 1.5, Spot = { U = -2.9, Back = 1.6, Up = 0 },
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 240, 178, 136 }, Shirt = { 255, 120, 46 }, Pants = { 62, 56, 96 }, Shoes = { 255, 250, 244 }, Sole = { 40, 206, 214 } },
 			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
-			Props = {
-				{ Label = "HeadTedio", Kind = "Idle", From = 0, To = 3.2 }, { Label = "HeadTedio", Kind = "Idle", From = 6.75, To = 8 }, { Label = "HeadTedio", Kind = "Greet", From = 0, To = 1.3 },
-				{ Label = "HeadChiclete", Kind = "Idle", From = 1.9, To = 3.7, Grow = true }, { Label = "HeadChiclete", Kind = "Idle", From = 3.7, To = 4.08 },
-				{ Label = "HeadGrude", Kind = "Idle", From = 4.08, To = 5.62 }, { Label = "HandLGrude", Kind = "Idle", From = 5.62, To = 6.42 },
-				{ Label = "HeadPisca", Kind = "Idle", From = 4.74, To = 4.94 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 4.74, To = 4.94 },
-				{ Label = "HeadPisca", Kind = "Idle", From = 5.36, To = 5.9 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 5.36, To = 5.9 },
-			},
+			Props = moments({
+				{ "HeadTedio", "Idle", 0, 3.2, 6.75, 8 }, { "HeadTedio", "Greet", 0, 1.3 }, { "HeadChiclete", "Idle", 3.7, 4.08 },
+				{ "HeadGrude", "Idle", 4.08, 5.62 }, { "HandLGrude", "Idle", 5.62, 6.42 }, { "HeadPisca HeadPiscaRisco", "Idle", 4.74, 4.94, 5.36, 5.9 },
+			}, { { "HeadChiclete", "Idle", 1.9, 3.7 } }),
 			Beats = { { Kind = "Idle", At = 4.08, Puff = "Head", Color = { 255, 150, 204 } }, { Kind = "Idle", At = 4.08, Sound = "GiftPum", Volume = 0.25, Speed = 1.6 } },
 		},
 		{ -- Relojoaria: as duas nuvens de cabelo, a lupa com o olho enorme, o colete com a corrente e o relógio de bolso; cochila em pé e o cuco que mora no bolso acorda ele
@@ -6213,21 +6199,10 @@ Config.ClerkLook = {
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 252, 206, 178 }, Shirt = { 255, 250, 238 }, Pants = { 104, 74, 66 }, Shoes = { 74, 48, 44 }, Sole = { 48, 34, 36 } },
 			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
-			Props = {
-				{ Label = "HeadPisca", Kind = "Idle", From = 3.7, To = 5.36 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 3.7, To = 5.36 },
-				{ Label = "TorsoMola", Kind = "Idle", From = 5.3, To = 5.4, Grow = true }, { Label = "TorsoMola", Kind = "Idle", From = 5.4, To = 5.62 },
-				{ Label = "TorsoCuco", Kind = "Idle", From = 5.3, To = 5.4, Grow = true }, { Label = "TorsoCuco", Kind = "Idle", From = 5.4, To = 5.62 },
-				{ Label = "TorsoCucoBico", Kind = "Idle", From = 5.3, To = 5.4, Grow = true }, { Label = "TorsoCucoBico", Kind = "Idle", From = 5.4, To = 5.62 },
-				{ Label = "TorsoCucoOlho", Kind = "Idle", From = 5.3, To = 5.4, Grow = true }, { Label = "TorsoCucoOlho", Kind = "Idle", From = 5.4, To = 5.62 },
-				{ Label = "TorsoMola", Kind = "Idle", From = 5.74, To = 5.83, Grow = true }, { Label = "TorsoMola", Kind = "Idle", From = 5.83, To = 6.02 },
-				{ Label = "TorsoCuco", Kind = "Idle", From = 5.74, To = 5.83, Grow = true }, { Label = "TorsoCuco", Kind = "Idle", From = 5.83, To = 6.02 },
-				{ Label = "TorsoCucoBico", Kind = "Idle", From = 5.74, To = 5.83, Grow = true }, { Label = "TorsoCucoBico", Kind = "Idle", From = 5.83, To = 6.02 },
-				{ Label = "TorsoCucoOlho", Kind = "Idle", From = 5.74, To = 5.83, Grow = true }, { Label = "TorsoCucoOlho", Kind = "Idle", From = 5.83, To = 6.02 },
-				{ Label = "TorsoMola", Kind = "Idle", From = 6.14, To = 6.23, Grow = true }, { Label = "TorsoMola", Kind = "Idle", From = 6.23, To = 6.42 },
-				{ Label = "TorsoCuco", Kind = "Idle", From = 6.14, To = 6.23, Grow = true }, { Label = "TorsoCuco", Kind = "Idle", From = 6.23, To = 6.42 },
-				{ Label = "TorsoCucoBico", Kind = "Idle", From = 6.14, To = 6.23, Grow = true }, { Label = "TorsoCucoBico", Kind = "Idle", From = 6.23, To = 6.42 },
-				{ Label = "TorsoCucoOlho", Kind = "Idle", From = 6.14, To = 6.23, Grow = true }, { Label = "TorsoCucoOlho", Kind = "Idle", From = 6.23, To = 6.42 },
-			},
+			Props = moments({
+				{ "HeadPisca HeadPiscaRisco", "Idle", 3.7, 5.36 },
+				{ "TorsoMola TorsoCuco TorsoCucoBico TorsoCucoOlho", "Idle", 5.4, 5.62, 5.83, 6.02, 6.23, 6.42 },
+			}, { { "TorsoMola TorsoCuco TorsoCucoBico TorsoCucoOlho", "Idle", 5.3, 5.4, 5.74, 5.83, 6.14, 6.23 } }),
 			Beats = { { Kind = "Idle", At = 5.3, Sound = "GiftPru", Volume = 0.25, Speed = 1.7 }, { Kind = "Idle", At = 5.74, Sound = "GiftPru", Volume = 0.25, Speed = 1.5 } },
 		},
 	},

@@ -42,10 +42,24 @@ def ficha():
     return {re.search(r'Id = "(\w+)"', p).group(1): p for p in re.findall(r"^\t\t\{(.*?)^\t\t\},", look, re.S | re.M)}
 
 
+def lune(asks=()):
+    """A ficha de verdade (o Config rodado) e as poses pedidas, pelo Lune."""
+    if not (shutil.which("lune") or os.path.exists(os.path.expanduser("~/.local/bin/lune"))):
+        pytest.skip("lune não instalado")
+    script()
+    import ladroes
+
+    return ladroes.ask_lune(list(asks), "balcao")
+
+
+_momentos = {}
+
+
 def momentos(who):
     """As peças que só aparecem num trecho: [(rótulo, clipe, de, até, cresce?)]."""
-    row = r'\{ Label = "(\w+)", Kind = "(\w+)", From = ([\d.]+), To = ([\d.]+)(, Grow = true)? \}'
-    return [(label, kind, float(a), float(b), bool(grow)) for label, kind, a, b, grow in re.findall(row, ficha()[who])]
+    if not _momentos:
+        _momentos.update({p["Id"]: [(r["Label"], r["Kind"], r["From"], r["To"], bool(r.get("Grow"))) for r in p.get("Props") or ()] for p in lune()["look"]["People"]})
+    return _momentos[who]
 
 
 def escondidas(who):
@@ -146,12 +160,7 @@ _poses = {}
 def poses():
     """{ (quem, tipo): [(segundo, { membro: matriz })] }: as poses do ClerkClips, resolvidas pelo Lune."""
     if not _poses:
-        if not (shutil.which("lune") or os.path.exists(os.path.expanduser("~/.local/bin/lune"))):
-            pytest.skip("lune não instalado")
-        script()
-        import ladroes
-
-        length = ladroes.ask_lune([], "balcao")["clips"]
+        length = lune()["clips"]
         keys, asks = [], []
         for i, who in enumerate(PESSOAS):
             for kind, count in WHEN.items():
@@ -159,7 +168,7 @@ def poses():
                 for k in range(count):
                     keys.append((who, kind, length[name] * k / count))
                     asks.append(dict(person=i + 1, clip=name, t=keys[-1][2]))
-        for (who, kind, t), pose in zip(keys, ladroes.ask_lune(asks, "balcao")["poses"]):
+        for (who, kind, t), pose in zip(keys, lune(asks)["poses"]):
             _poses.setdefault((who, kind), []).append((t, pose))
     return _poses
 
