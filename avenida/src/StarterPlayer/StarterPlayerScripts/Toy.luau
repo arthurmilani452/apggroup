@@ -77,6 +77,10 @@ end
 function Toy.Photo(place: string): string
 	local name = "toy_foto_" .. string.lower(place)
 	local english = AssetIds[name .. "_en"]
+	local drawing = "loja_" .. string.lower(place)
+	if not AssetIds[name] and AssetIds[drawing] then -- loja que ainda não tem foto: o desenho dela e, sem ele, o de loja
+		return if AssetIds[drawing] ~= "" then drawing else "loja"
+	end
 	return if Locale.Language() == "en" and english and english ~= "" then name .. "_en" else name
 end
 

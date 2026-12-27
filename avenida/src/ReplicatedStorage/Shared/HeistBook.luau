@@ -13,6 +13,7 @@
 	  HeistBook.Ready(golpe, armas) - tem a arma sugerida, ou uma melhor?
 	  HeistBook.Pick(armas, aberto) - a sugestão: o que paga mais entre os abertos para a arma que a pessoa tem (nunca uma lojinha)
 ]]
+local AssetIds = require(script.Parent.AssetIds) :: { [string]: string }
 local Config = require(script.Parent.Config)
 local ShopBook = require(script.Parent.ShopBook)
 
@@ -26,6 +27,11 @@ local ICONS = {
 	Pastelaria = "pastelaria", Quiosque = "quiosque", Posto = "posto", Eletronicos = "eletronicos", Joalheria = "joalheria", MuseuSol = "museu",
 	Padaria = "padaria", Sorveteria = "sorveteria", Brinquedos = "brinquedos", Arcade = "arcade", Relojoaria = "relojoaria", Cofrao = "cofre",
 }
+-- as seis lojas de 27/12: o desenho é o loja_<nome>; até ele ter ID, o de loja
+local function iconOf(id: string): string
+	local own = "loja_" .. string.lower(id)
+	return ICONS[id] or (if (AssetIds[own] or "") ~= "" then own elseif Config.SmallShops[id] then "loja" else "malote")
+end
 local R = Config.Route
 
 -- onde fica o caixa dele. O golpe de canto (Turn: o Banco Cofrão) marca a porta da frente, no fim da zona dele e virada para quem chega: a mesma
@@ -57,7 +63,7 @@ for _, folder in ShopBook.FOLDERS do
 				Money = def.Money,
 				Danger = math.clamp(def.Zone, 1, Config.Stars.Max),
 				Weapon = def.Weapon,
-				Icon = ICONS[id] or "malote",
+				Icon = iconOf(id),
 				At = placeOf(def, small),
 			}
 			table.insert(all, heist)
@@ -68,8 +74,9 @@ for _, folder in ShopBook.FOLDERS do
 		end
 	end
 end
+-- as duas lojinhas de uma zona pagam igual: primeiro a que fica mais perto da praça (a ordem nunca muda de uma vez para outra)
 local function cheaper(a: Heist, b: Heist): boolean
-	return a.Money < b.Money
+	return if a.Money ~= b.Money then a.Money < b.Money else a.At.X < b.At.X
 end
 table.sort(list, cheaper)
 table.sort(all, cheaper)

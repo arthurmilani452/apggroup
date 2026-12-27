@@ -22,6 +22,9 @@ local SmallLootSpots: { LootSpots.Spot } = {
 	{ ShopId = "Relojoaria", Slot = 1, Rarity = "Comum", Item = "Despertador", Position = { X = 1115.500, Y = 3.400, Z = -48.500 } },
 	{ ShopId = "Relojoaria", Slot = 2, Rarity = "Raro", Item = "RelogioCuco", Position = { X = 1094.500, Y = 3.400, Z = -48.500 } },
 	{ ShopId = "Relojoaria", Slot = 3, Rarity = "Epico", Item = "RelogioBolso", Position = { X = 1105.000, Y = 3.400, Z = -59.500 } },
+	{ ShopId = "PetShop", Slot = 1, Rarity = "Comum", Item = "Coleira", Position = { X = 230.500, Y = 3.400, Z = -48.500 } },
+	{ ShopId = "PetShop", Slot = 2, Rarity = "Raro", Item = "AquarioBravo", Position = { X = 209.500, Y = 3.400, Z = -48.500 } },
+	{ ShopId = "PetShop", Slot = 3, Rarity = "Epico", Item = "OssoOuro", Position = { X = 220.000, Y = 3.400, Z = -59.500 } },
 }
 
 return SmallLootSpots

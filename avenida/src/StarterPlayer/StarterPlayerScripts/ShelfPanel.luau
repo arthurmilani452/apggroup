@@ -1,11 +1,12 @@
 --[[
 	ShelfPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	A coleção da estante de troféus: uma zona por vez (as abas em cima), uma prateleira para cada loja dela, com o retrato da loja em pé na ponta. O que
+	A coleção da estante de troféus: uma zona por vez (as abas em cima), uma prateleira para a loja grande e outra para as lojinhas, lado a lado (com o
+	celular em pé, cada loja começa numa fileira dela), com o retrato de cada loja em pé na ponta. O que
 	já foi entregue tem a etiqueta com o nome; o que falta aparece em sombra. Embaixo, o que se ganha quando a prateleira fecha. Só mostra: quem
 	guarda e paga é o servidor (Game/Trophies); os troféus vêm no State (TrophyRules.Encode).
 	  ShelfPanel.Open(snapshot, zona?)
 	  ShelfPanel.Update(snapshot)
-	  ShelfPanel.Picture(parent, troféu, props): ImageLabel   a figurinha de um troféu (uma parte da toy_trofeus)
+	  ShelfPanel.Picture(parent, troféu, props): ImageLabel   a figurinha de um troféu (uma parte da toy_trofeus, ou a dele)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,15 +37,22 @@ local shell: PanelKit.PanelShell? = nil
 local repaint: (() -> ())? = nil
 
 function ShelfPanel.Picture(parent: Instance, trophy: TrophyRules.Trophy, props: { [string]: any }): ImageLabel
-	local label = Toy.Image(parent, "Picture", "toy_trofeus", props)
+	local label = Toy.Image(parent, "Picture", trophy.Icon or "toy_trofeus", props)
 	label.ScaleType = Enum.ScaleType.Fit
-	label.ImageRectSize = Vector2.new(L.Cell, L.Cell)
-	label.ImageRectOffset = Vector2.new((trophy.Index - 1) % L.Cols * L.Cell, (trophy.Index - 1) // L.Cols * L.Cell)
+	if not trophy.Icon then
+		label.ImageRectSize = Vector2.new(L.Cell, L.Cell)
+		label.ImageRectOffset = Vector2.new((trophy.Index - 1) % L.Cols * L.Cell, (trophy.Index - 1) // L.Cols * L.Cell)
+	end
 	return label
 end
 
 local function itemsOf(snap: any): TrophyRules.Items
 	return TrophyRules.Decode(snap.Trophies)
+end
+
+-- a prateleira já está fechada? (quem ganhou o prêmio dela fica com ela fechada, mesmo com as peças das lojas novas por achar)
+local function closed(snap: any, zone: number?): boolean
+	return TrophyRules.Closed(itemsOf(snap), TrophyRules.Paid(snap.Trophies), zone)
 end
 
 -- a etiqueta colada na beirada, escrita à mão; o nome que não cabe na largura vai em duas linhas
@@ -87,7 +95,7 @@ function ShelfPanel.Open(snapshot: any, zone: number?)
 	latest = snapshot
 	local first = 1 -- a primeira prateleira em que ainda falta coisa
 	for z = 1, TrophyRules.Zones do
-		if not TrophyRules.Done(itemsOf(snapshot), z) then
+		if not closed(snapshot, z) then
 			first = z
 			break
 		end
@@ -139,7 +147,7 @@ function ShelfPanel.Open(snapshot: any, zone: number?)
 		local items = itemsOf(snap)
 		local wide, high = panel.Room()
 		local narrow = panel.Panel.Size.X.Offset < L.NarrowW
-		local key = table.concat({ picked, wide, high, TrophyRules.Encode(items) }, "|")
+		local key = table.concat({ picked, wide, high, tostring(snap.Trophies) }, "|")
 		if key == drawn then
 			return
 		end
@@ -156,38 +164,42 @@ function ShelfPanel.Open(snapshot: any, zone: number?)
 			one.Count.TextColor3 = if have >= all then C.Gain else C.White
 		end
 
-		local done = TrophyRules.Done(items, picked)
+		local done = closed(snap, picked)
 		local footH = if narrow then L.FootTall else L.FootH
 		foot.Size = UDim2.new(1, 0, 0, footH)
 		bag.Visible = not done
 		goal.Position, goal.Size = UDim2.fromOffset(if done then 24 else 64, 7), UDim2.new(1, if done then -124 else -164, 1, -14)
-		goal.Text = if TrophyRules.Done(items) then Locale.T("SHELF_ALL")
+		goal.Text = if closed(snap) and TrophyRules.Done(items, picked) then Locale.T("SHELF_ALL")
 			elseif done then Locale.T("SHELF_GOT", { what = Locale.T("SHELF_DECO_" .. picked) })
 			else Locale.T("SHELF_GOAL", { prize = PanelKit.Money(Config.Trophies.Prize[picked]), what = Locale.T("SHELF_DECO_" .. picked) })
 		total.Text = TrophyRules.Count(items) .. "/" .. #TrophyRules.List
 
-		-- as prateleiras: uma por loja (com o celular em pé, duas)
+		-- as prateleiras: a da loja grande e a das lojinhas; com o celular em pé, cada loja na sua, em fileiras de três ou de quatro
 		for _, board in boards do
 			board:Destroy()
 		end
 		table.clear(boards)
-		local shops: { { Id: string, List: { TrophyRules.Trophy } } } = {}
+		local shelves: { { string | TrophyRules.Trophy } } = {} -- em cada uma, na ordem: o retrato da loja (o id dela) e os troféus
+		local shop = ""
 		for _, trophy in TrophyRules.Zone(picked) do
-			local last = shops[#shops]
-			if not last or last.Id ~= trophy.ShopId then
-				last = { Id = trophy.ShopId, List = {} }
-				table.insert(shops, last)
+			if trophy.ShopId ~= shop then
+				shop = trophy.ShopId
+				if narrow or #shelves < 2 then
+					table.insert(shelves, {})
+				end
+				table.insert(shelves[#shelves], shop)
 			end
-			table.insert(last.List, trophy)
+			table.insert(shelves[#shelves], trophy)
 		end
 		local lines = if narrow then 4 else 2
 		local top = L.Top + L.TabH + L.Gap
 		local tall = (high - top - footH - L.Gap - (lines - 1) * L.Gap) / lines
 		local line, step = 0, 0
-		for _, shop in shops do
-			local cells = #shop.List + 1 -- o retrato é o primeiro da fila
-			local cols = if narrow then 3 else cells
+		for _, shelf in shelves do
+			local cells = #shelf
+			local cols = if not narrow then cells elseif cells % 3 == 0 then 3 else 4
 			for at = 0, cells - 1 do
+				local what = shelf[at + 1]
 				if at % cols == 0 then
 					line += 1
 					local board = UI.create("Frame", {
@@ -196,7 +208,8 @@ function ShelfPanel.Open(snapshot: any, zone: number?)
 					-- a faixa da zona, cortada dos lados quando a prateleira é estreita; sem ela, a madeira lisa
 					local view = math.min(L.Board[1] - 2 * L.BoardEdge, L.Board[2] * wide / tall)
 					local art = Toy.Image(board, "Art", if done then "toy_prateleira_rica" else "toy_prateleira_pobre", { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch, ZIndex = 4 })
-					art.ImageRectOffset, art.ImageRectSize = Vector2.new((L.Board[1] - view) / 2, (picked - 1) * L.Board[2]), Vector2.new(view, L.Board[2])
+					local strip = math.min(picked, #Config.Trophies.Tops) -- a imagem tem cinco faixas: o Centro Financeiro usa a do Bairro Nobre
+					art.ImageRectOffset, art.ImageRectSize = Vector2.new((L.Board[1] - view) / 2, (strip - 1) * L.Board[2]), Vector2.new(view, L.Board[2])
 					UI.corner(10).Parent = art
 					table.insert(boards, board)
 				end
@@ -204,10 +217,10 @@ function ShelfPanel.Open(snapshot: any, zone: number?)
 				local cellW = (wide - 2 * side) / cols
 				local host = boards[#boards]
 				local cell: Frame
-				if at == 0 then
-					cell = portrait(host, shop.Id, cellW)
+				if type(what) == "string" then
+					cell = portrait(host, what, cellW)
 				else
-					local trophy = shop.List[at]
+					local trophy = what
 					local finish = items[trophy.Item]
 					cell = UI.create("Frame", { Name = trophy.Item, BackgroundTransparency = 1, ZIndex = 5, Parent = host })
 					local size = math.min(cellW - 2, tall - 10)
@@ -220,7 +233,7 @@ function ShelfPanel.Open(snapshot: any, zone: number?)
 					if finish and finish > 1 then
 						Toy.Image(cell, "Star", "kit_i_estrela", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.5, size * 0.46, 0, 2), Size = UDim2.fromOffset(38, 38), Rotation = 12, ScaleType = Enum.ScaleType.Fit, ZIndex = 8 })
 					end
-					if not AssetIds.toy_trofeus then -- sem a imagem (internet ruim), a bolinha da cor da raridade
+					if (AssetIds[trophy.Icon or "toy_trofeus"] or "") == "" then -- sem a imagem, a bolinha da cor da raridade
 						local glow = Config.Loot.Glow[trophy.Rarity] or { 255, 255, 255 }
 						UI.create("Frame", { Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(size * 0.5, size * 0.5), BackgroundColor3 = if finish then Color3.fromRGB(glow[1], glow[2], glow[3]) else SHADOW, Skin = false, ZIndex = 6, Parent = cell }, { UI.corner(99), UI.border(INK, 3) })
 					end

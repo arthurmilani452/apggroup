@@ -516,6 +516,7 @@ Config.Comic = {
 -- que a loja grande da mesma zona. Os campos são os de Config.Shops; quem acha uma loja pelo id é o Shared/ShopBook. A conta de partida:
 -- 55% do dinheiro (arredondado), 60% do segurar, a mesma arma e a mesma espera; só caem Peças e Decodificador Comum, nunca mais do que na
 -- grande (smallshops_spec trava as contas por minuto). Start e Side: o meio do prédio (o test_smallshops_map.py confere com o gerador).
+-- Em 27/12 cada zona ganhou a segunda (PetShop, Surf, Fosseis, Tenis, Antiquario e Cambio), com a mesma conta da primeira dali.
 Config.SmallShops = {
 	Padaria = {
 		Zone = 1, Start = 68.5, Side = -1, Hold = 1.8, Money = 35, Reopen = 20, Weapon = "Soco", Enabled = true,
@@ -545,6 +546,12 @@ Config.SmallShops = {
 	Relojoaria = {
 		Zone = 5, Start = 1060, Side = -1, Hold = 6, Money = 22000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.20, Count = 1 } },
+	},
+	-- as seis de 27/12: a segunda lojinha de cada zona, com a mesma conta da primeira, e a Câmbio, a primeira do Centro Financeiro (a escada vai até
+	-- ela). Cada uma entrou no lugar de um prédio ou enfeite que era só cenário: a rua não ficou mais cheia
+	PetShop = {
+		Zone = 1, Start = 175, Side = -1, Hold = 1.8, Money = 35, Reopen = 20, Weapon = "Soco", Enabled = true,
+		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.03, Count = 1 } },
 	},
 }
 -- O que é igual nas cinco: PerRound = roubos de caixa por rodada (o relógio é o de Config.ShopStock); PromptDistance = alcance do E no caixa e
@@ -627,7 +634,7 @@ Config.Loot.Shine = {
 	Cap = 36,
 	Ouro = { Chance = 1 / 20, Times = 2.5, Glow = { 255, 196, 48 } },
 	ArcoIris = { Chance = 1 / 150, Times = 6, Glow = { 255, 110, 214 } },
-	Solid = { TachoOuro = true, CocoDourado = true, GalaoDourado = true, RoboOuro = true, RelogioOuro = true, SonhoOuro = true }, -- já são de ouro no nome: viram "maciço"
+	Solid = { TachoOuro = true, CocoDourado = true, GalaoDourado = true, RoboOuro = true, RelogioOuro = true, SonhoOuro = true, OssoOuro = true }, -- já são de ouro no nome: viram "maciço"
 	Names = { AnelPrata = "SHINE_ITEM_Anel" }, -- o nome que não combina com ouro ("Anel de prata de ouro") troca por este
 	Back = 1.4, -- nas costas ele vai maior que os outros
 	-- a cara. Ramp = as cores do ouro, do escuro ao claro da peça; Mirror = o quanto espelha o céu; Turn = voltas de cor por segundo; Bands = quantas
@@ -660,6 +667,7 @@ Config.Loot.Shine = {
 			Brinquedos = { Roof = { 608.1, 13.2, -49.5 }, Board = { 609, -36 } },
 			Arcade = { Roof = { 822.4, 13.2, 45 }, Board = { 821.8, 36 } },
 			Relojoaria = { Roof = { 1092.6, 13.2, -49.5 }, Board = { 1093, -36 } },
+			PetShop = { Roof = { 208, 13.2, -58 }, Board = { 210.5, -36 } },
 		},
 	},
 }
@@ -1281,10 +1289,14 @@ Config.NightVault = {
 Config.Trophies = {
 	At = { 9.7, -0.15 }, -- com a casa por dentro desligada (Config.Home.On): no terreno (de lado, para a rua), à direita da porta. Ligada, no salão
 	Tops = { 0.62, 2.22, 3.82, 5.42, 7.02 }, Step = 0.36, -- o tampo de cada prateleira e o degrau da fila de trás (art/blender/Estante.py)
-	Front = 0.5, Back = -0.48, Mini = { 1.16, 1.06, 0.9 }, -- as duas filas (z) e o tamanho máximo da miniatura
+	Front = 0.5, Back = -0.48, Mini = { 0.92, 1.06, 0.9 }, -- as duas filas (z) e o tamanho máximo da miniatura (cabem doze por prateleira)
+	-- a prateleira do Centro Financeiro: três moedas deitadas, pregadas no pé do lado esquerdo: o meio delas, a altura do tampo de cada uma (a do mais raro
+	-- em cima), o diâmetro e a grossura. Later = as lojas que vieram depois da folha de desenhos (toy_trofeus): os troféus delas entram no fim da lista
+	Side = { X = -4.1, Z = 0.1, Tops = { 5.3, 3.5, 1.7 }, Coin = { 1.36, 0.16 } },
+	Later = { "PetShop", "Surf", "Fosseis", "Tenis", "Antiquario", "Cambio" } :: { string },
 	Body = { -3.45, 3.45, -1.1, 0.95, 8.6 }, -- a caixa que não deixa atravessar: { X0, X1, Z0, Z1, Top }
 	Board = { 0, 9.17, 1.02, 4.3, 1 }, -- a placa pintada à mão: o meio (x, y, z), a largura e a altura
-	Prize = { 60, 300, 1500, 8000, 40000 },
+	Prize = { 60, 300, 1500, 8000, 40000, 200000 },
 	Event = "trofeu", EventZone = "estante_zona", -- Analytics: item e zona; valor da zona = o prêmio
 	Gold = { 255, 197, 61 }, Shade = { 58, 48, 92 }, -- os pés da estante completa e a sombra dos que faltam (só o dono vê); o ouro dos troféus é o das vitrines (ShineRules)
 	-- a tela (TrophyShelf): as miniaturas só nas estantes perto da câmera (as Max mais próximas), PerFrame por quadro; com gráficos leves só na própria
@@ -4354,7 +4366,7 @@ Config.Natal = {
 	-- montanha; a areia da Praia e do Deserto, o Vulcão e a Cidade Neon ficam (a neve das folhas e dos telhados: NatalRules.SnowColor)
 	Snow = {
 		Ground = { "bairro", "nobre", "financeiro" }, Image = "xadrez_montanha", Color = { 244, 248, 255 },
-		Roofs = { "Pastelaria", "Joalheria", "Padaria", "Relojoaria" }, -- as lojas dos bairros nevados: o telhado em bloco (Roof) fica na Color
+		Roofs = { "Pastelaria", "Joalheria", "Padaria", "Relojoaria", "PetShop" }, -- as lojas dos bairros nevados: o telhado em bloco (Roof) fica na Color
 		Terrain = { Grass = { 226, 234, 246 }, LeafyGrass = { 206, 220, 232 } }, -- o capim do terreno: os morros e o que aparece atrás dos muros
 	},
 	-- a neve que cai (na tela, StarterPlayerScripts/Weather): em todas as zonas e na praça, menos no Vulcão; os campos são os do
@@ -5413,7 +5425,7 @@ do -- quando as moedas saem do focinho, contando da resposta do servidor: as qua
 end
 
 -- O CARTÃO DO LADRÃO (Shared/CardRules, Game/Cards, CardFX, CardPanel e CardArt; a plaquinha é do builder/cartao.py): quem roubou por último deixa a
--- marca na plaquinha da porta, para todo mundo ver. Todas as portas de uma zona = DONO DA ZONA; as 12 = DONO DA AVENIDA. Os prêmios são em minutos
+-- marca na plaquinha da porta, para todo mundo ver. Todas as portas de uma zona = DONO DA ZONA; todas as da rua = DONO DA AVENIDA. Os prêmios são em minutos
 -- da máquina de dinheiro da pessoa, uma vez por dia (o de Brasília, o mesmo das missões).
 Config.Card = {
 	-- os 12 desenhos grátis, na ordem da tela. Goal = o feito; e de onde sai a conta: Count = um contador pequeno (Mark.Counts no save); Shop = já
@@ -5487,6 +5499,7 @@ Config.Card = {
 		Relojoaria = { 6.1, 4.8, 1.06, 0, 0.86 },
 		MuseuSol = { 6.6, 4.7, 1.72 },
 		Cofrao = { 12.95, 4.9, 7, 28 },
+		PetShop = { 6.1, 4.8, 1.06, 0, 0.86 },
 	} :: { [string]: { number } },
 }
 

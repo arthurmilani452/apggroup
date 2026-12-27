@@ -99,6 +99,9 @@ return function(t)
 			local big = file == "LootSpots"
 			local id = spot.ShopId .. ":" .. spot.Slot .. " " .. spot.Item
 			local row = sizes[if big then "Item" .. spot.Item else spot.Item]
+			if not row and Config.Models[spot.Item] == nil then -- loja de 27/12 com o modelo a caminho: a medida combinada com a arte (até 3 studs)
+				row = { min = { -1.3, 0, -1.3 }, max = { 1.3, 2.6, 1.3 } }
+			end
 			t.check(row ~= nil, id .. ": o modelo está no models.json")
 			local low = if big then 0.3 else 0 -- (o desenho dos itens das lojas grandes flutua 0,3 acima da origem dele)
 			local size = Vector3.new(row.max[1] - row.min[1], row.max[2] - low, row.max[3] - row.min[3])

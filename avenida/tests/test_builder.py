@@ -1972,7 +1972,7 @@ def _budget_numbers(ws, crowd=False):
     bases somam no centro de cada zona), "dentro", "horizonte", "malha", "bichinhos"}. crowd = com um grandão na rua (ModelCull.Crowd): o
     miúdo aparece só até Config.Details.Crowd."""
     stats = _models_json()
-    stats.update({name: {"triangles": tris} for name, tris in MODEL_LIMITS.items() if name in PENDING_MODELS})
+    stats.update({name: {"triangles": tris, "languages": small_shops.letters().get(name)} for name, tris in MODEL_LIMITS.items() if name in PENDING_MODELS})
     inside = outside = 0
     used = set()
     # o miúdo (até Config.Details.Size studs, sem peça que se mexe) some da tela de longe, com qualquer gráfico (ModelCull)
@@ -2454,7 +2454,8 @@ def test_houses_are_anchors_with_hitbox(tmp_path):
         labels = {q.split("_")[0] for q in _models_json()[model]["parts"]}
         assert {k[6:] for k in attrs if k.startswith("Color_")} <= labels, (model, attrs, labels)
     assert loose == [], loose[:10]
-    assert sum(seen.get(n, 0) for n in buildings.HOUSES) >= 15 and all(seen.get(n) for n in buildings.HOUSES), seen
+    # eram 15: em 27/12 a Pata Suja entrou no lugar de quatro (duas da fileira da frente e duas da de trás)
+    assert sum(seen.get(n, 0) for n in buildings.HOUSES) >= 11 and all(seen.get(n) for n in buildings.HOUSES), seen
     assert seen.get("Mansao", 0) >= 3, seen
     assert sum(seen.get(n, 0) for n in buildings.TOWERS["neon"]) >= 12 and all(seen.get(n) for n in buildings.TOWERS["neon"]), seen
 

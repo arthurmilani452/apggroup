@@ -1,4 +1,4 @@
--- O cartão do ladrão (Shared/CardRules, Config.Card): as 12 portas, quem é o dono de cada zona, os prêmios uma vez por dia, o próximo prêmio mais perto,
+-- O cartão do ladrão (Shared/CardRules, Config.Card): as portas, quem é o dono de cada zona, os prêmios uma vez por dia, o próximo prêmio mais perto,
 -- os 12 desenhos e a hora do arremesso
 return function(t)
 	local Config = t.require("ReplicatedStorage/Shared/Config")
@@ -43,9 +43,23 @@ return function(t)
 		t.check(math.abs(a - b) < 0.01, string.format("%s: esperado %.2f, veio %.2f", what, b, a))
 	end
 
-	part("são 12 portas: as cinco lojas grandes, as cinco lojinhas, o Museu e o Banco, cada uma na zona dela", function()
+	-- as lojas de 27/12, na zona de cada uma; com elas a zona e a avenida pedem mais portas
+	local LATER = { PetShop = 1 }
+	local ALL = 12
+	for _ in LATER do
+		ALL += 1
+	end
+	local function take(owners: any, zone: number, who: any): any
+		local last = nil
+		for _, id in R.Zone(zone) do
+			last = R.Put(owners, id, who)
+		end
+		return last
+	end
+
+	part("uma porta por golpe: as cinco lojas grandes, as lojinhas, o Museu e o Banco, cada uma na zona dela", function()
 		local doors = R.Doors()
-		eq(#doors, 12)
+		eq(#doors, ALL)
 		local ids = {}
 		for i, door in doors do
 			eq(ids[door.Id], nil, door.Id .. " duas vezes")
@@ -58,10 +72,13 @@ return function(t)
 		for _, heist in HeistBook.All() do
 			t.check(ids[heist.Id], "todo golpe aberto tem plaquinha: " .. heist.Id)
 		end
-		eq(R.Zone(1), { "Pastelaria", "Padaria" })
+		eq(R.Zone(1), { "Pastelaria", "Padaria", "PetShop" })
+		for id, zone in LATER do
+			t.check(table.find(R.Zone(zone), id) ~= nil, id .. ": na zona dela")
+		end
 		eq(R.Zone(3), { "Posto", "Brinquedos", "MuseuSol" })
 		eq(R.Zone(6), { "Cofrao" })
-		eq(R.Total(), 12)
+		eq(R.Total(), ALL)
 		eq(R.Total(3), 3)
 	end)
 
@@ -83,10 +100,12 @@ return function(t)
 		local owners = {}
 		eq(R.Count(owners, 1), 0)
 		local put = R.Put(owners, "Pastelaria", ANA)
-		eq(put, { Zone = nil, Avenue = false, Marks = 1 }, "metade do Bairro ainda não é a zona")
+		eq(put, { Zone = nil, Avenue = false, Marks = 1 }, "um pedaço do Bairro ainda não é a zona")
 		put = R.Put(owners, "Padaria", ANA)
-		eq(put.Zone, 1, "as duas do Bairro")
-		eq(put.Marks, 2)
+		eq(put.Zone, nil, "falta a loja nova")
+		put = R.Put(owners, "PetShop", ANA)
+		eq(put.Zone, 1, "as três do Bairro")
+		eq(put.Marks, 3)
 		eq(R.King(owners, 1), 1)
 		put = R.Put(owners, "Padaria", ANA)
 		eq(put.Zone, 1, "roubar de novo a que já é sua não tira nada")
@@ -95,7 +114,7 @@ return function(t)
 		eq((put.Before :: any).UserId, 1, "a Bia cobriu a marca da Ana")
 		eq(put.Zone, nil)
 		eq(R.King(owners, 1), nil)
-		eq(R.Count(owners, 1), 1)
+		eq(R.Count(owners, 1), 2)
 		eq(R.Count(owners, 2), 1)
 		eq(R.Count(owners, 2, 1), 1)
 		eq(R.Count(owners, 2, 2), 0)
@@ -103,14 +122,14 @@ return function(t)
 		eq(owners.LojaQueNaoExiste, nil)
 	end)
 
-	part("as doze ao mesmo tempo: DONO DA AVENIDA, até alguém cobrir uma", function()
+	part("todas ao mesmo tempo: DONO DA AVENIDA, até alguém cobrir uma", function()
 		local owners, last = {}, nil :: any
 		for i, door in R.Doors() do
 			eq(R.King(owners), nil, "com " .. (i - 1))
 			last = R.Put(owners, door.Id, ANA)
 		end
 		eq(last.Avenue, true)
-		eq(last.Marks, 12)
+		eq(last.Marks, ALL)
 		eq(R.King(owners), 1)
 		R.Put(owners, "Quiosque", BIA)
 		eq(R.King(owners), nil)
@@ -155,26 +174,28 @@ return function(t)
 	part("o próximo prêmio é sempre o que falta menos", function()
 		local owners = {}
 		local nxt = R.Next(owners, 1, mark(), 100) :: any
-		eq({ nxt.Zone, nxt.Left, nxt.Ids }, { 6, 1, { "Cofrao" } }, "sem marca nenhuma, a zona de uma porta só")
-		R.Put(owners, "Pastelaria", ANA)
+		eq({ nxt.Zone, nxt.Left, nxt.Ids }, { 6, R.Total(6), R.Zone(6) }, "sem marca nenhuma, a zona de menos portas")
+		take(owners, 1, ANA)
+		owners.Padaria = nil
 		nxt = R.Next(owners, 1, mark(), 100) :: any
 		eq({ nxt.Zone, nxt.Left, nxt.Ids }, { 1, 1, { "Padaria" } }, "empate: a zona em que já tem marca")
 		R.Put(owners, "Padaria", ANA)
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 1 }), 100) :: any
 		eq(nxt.Zone, 6)
-		R.Put(owners, "Cofrao", ANA)
+		take(owners, 6, ANA)
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 33 }), 100) :: any
-		eq({ nxt.Zone, nxt.Left }, { 2, 2 }, "a Praia: o Quiosque e a Sorveteria")
+		eq({ nxt.Zone, nxt.Left }, { 2, R.Total(2) }, "a Praia inteira")
 		-- cobriram a Padaria com o prêmio do Bairro já pago hoje: o que falta é o prêmio que ainda não veio
 		R.Put(owners, "Padaria", BIA)
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 33 }), 100) :: any
 		eq(nxt.Zone, 2)
-		-- as seis zonas pagas: a conta vira a das doze
+		-- as seis zonas pagas: a conta vira a da avenida
+		local left = ALL - R.Total(1) - R.Total(6) + 1
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 63 }), 100) :: any
-		eq({ nxt.Zone, nxt.Left, nxt.Avenue }, { nil, 10, true })
+		eq({ nxt.Zone, nxt.Left, nxt.Avenue }, { nil, left, true })
 		-- tudo pago hoje: continua dizendo o que falta para ser dono da rua
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 319 }), 100) :: any
-		eq({ nxt.Left, nxt.Avenue }, { 10, true })
+		eq({ nxt.Left, nxt.Avenue }, { left, true })
 		for _, door in R.Doors() do
 			R.Put(owners, door.Id, ANA)
 		end
@@ -182,7 +203,7 @@ return function(t)
 		-- a última porta fecha a zona e a avenida juntas: na tela vai o prêmio maior, que está à mesma distância
 		R.Put(owners, "Quiosque", BIA)
 		nxt = R.Next(owners, 1, mark(), 100) :: any
-		eq({ nxt.Zone, nxt.Avenue, nxt.Left, nxt.Ids }, { nil, true, 1, { "Quiosque" } }, "falta uma porta para as 12")
+		eq({ nxt.Zone, nxt.Avenue, nxt.Left, nxt.Ids }, { nil, true, 1, { "Quiosque" } }, "falta uma porta para a avenida")
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 256 }), 100) :: any
 		eq({ nxt.Zone, nxt.Left }, { 2, 1 }, "a avenida já veio hoje: o que falta é o da Praia")
 	end)
@@ -190,27 +211,29 @@ return function(t)
 	part("o próximo prêmio é um que a arma dela encara", function()
 		local owners, soco, taco = {}, { Soco = 1 }, { Soco = 1, Chinelo = 1, TacoMadeira = 1, TacoAluminio = 1 }
 		local nxt = R.Next(owners, 1, mark(), 100, soco) :: any
-		eq({ nxt.Zone, nxt.Left }, { 1, 2 }, "quem está começando vai para o Bairro, e não para o Banco")
+		eq({ nxt.Zone, nxt.Left }, { 1, R.Total(1) }, "quem está começando vai para o Bairro, e não para o Banco")
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 1 }), 100, soco) :: any
-		eq({ nxt.Zone, nxt.Left }, { 2, 2 }, "o Bairro já veio hoje: a primeira zona adiante, a Praia")
+		eq({ nxt.Zone, nxt.Left }, { 2, R.Total(2) }, "o Bairro já veio hoje: a primeira zona adiante, a Praia")
 		nxt = R.Next(owners, 1, mark(), 100, taco) :: any
-		eq({ nxt.Zone, nxt.Left }, { 6, 1 }, "com a arma do Banco na mão, uma porta só")
+		eq({ nxt.Zone, nxt.Left }, { 6, R.Total(6) }, "com a arma do Banco na mão, a de menos portas")
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 63 }), 100, soco) :: any
-		eq({ nxt.Avenue, nxt.Left }, { true, 12 }, "com as zonas pagas, a rua inteira continua o alvo")
+		eq({ nxt.Avenue, nxt.Left }, { true, ALL }, "com as zonas pagas, a rua inteira continua o alvo")
 	end)
 
 	part("a linha do próximo prêmio: só o que ainda paga hoje", function()
 		local owners = {}
-		R.Put(owners, "Pastelaria", ANA)
+		local all = R.Total(1)
+		take(owners, 1, ANA)
+		owners.Padaria = nil
 		local snap = { Mark = { Zones = 0 }, Weapons = { Soco = 1 } }
 		local line = R.Line(owners, 1, snap, 100, 30, 60) :: any
-		eq({ line.Id, line.Key, line.N, line.Have, line.Need, line.Seconds }, { "Mark1", "MARK_LINE_ONE", 1, 1, 2, 60 }, "falta a Padaria")
+		eq({ line.Id, line.Key, line.N, line.Have, line.Need, line.Seconds }, { "Mark1", "MARK_LINE_ONE", 1, all - 1, all, 60 }, "falta a Padaria")
 		eq(line.Money, R.Worth(1, 30), "o mesmo prêmio que o servidor paga")
 		eq(line.Ids, { "Padaria" })
 		line = R.Line({}, 1, snap, 100, 30, 60) :: any
-		eq({ line.Id, line.Key, line.N, line.Have, line.Seconds }, { "Mark1", "MARK_LINE_MANY", 2, 0, 120 })
+		eq({ line.Id, line.Key, line.N, line.Have, line.Seconds }, { "Mark1", "MARK_LINE_MANY", all, 0, 60 * all })
 		line = R.Line(owners, 1, { Mark = { Zones = 63 }, Weapons = { Soco = 1 } }, 100, 30, 60) :: any
-		eq({ line.Id, line.N, line.Need }, { "MarkAvenue", 11, 12 })
+		eq({ line.Id, line.N, line.Need }, { "MarkAvenue", ALL - all + 1, ALL })
 		eq(R.Line(owners, 1, { Mark = { Zones = 319 } }, 100, 30, 60), nil, "os prêmios de hoje já vieram: a linha não promete nada")
 		eq(R.Line(owners, 1, {}, 100, 30, 60), nil, "servidor antigo, sem o cartão")
 	end)

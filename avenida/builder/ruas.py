@@ -65,7 +65,8 @@ OUT = {1: ("bin", "planter", "hydrant"), 2: ("planter", "hydrant"), 3: ("planter
 
 # O que entra. Cada linha: o lado da avenida (+1 é o +Z), x e a distância até o meio da pista (as árvores ficam logo depois da calçada)
 TREES = {  # (modelo, escala)
-    1: ("ArvoreRedonda", 1.0, ((1, 87.5, 36.7), (1, 126.5, 36.7), (-1, 152.5, 36.7), (-1, 219.5, 36.7))),
+    # (a quarta, em -219,5, saiu em 27/12: ficava na frente da vitrine da Pata Suja)
+    1: ("ArvoreRedonda", 1.0, ((1, 87.5, 36.7), (1, 126.5, 36.7), (-1, 152.5, 36.7))),
     2: ("Coqueiro", 1.12, ((1, 365.0, 37.8), (1, 451.0, 37.8), (-1, 352.0, 37.8))),
     3: ("Cacto", 1.45, ((1, 592.0, 38.0), (-1, 586.0, 38.0), (-1, 745.0, 38.0))),
 }

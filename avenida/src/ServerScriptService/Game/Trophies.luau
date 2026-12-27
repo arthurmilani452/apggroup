@@ -50,7 +50,8 @@ function Trophies.Make(deps: Deps)
 		if Rules.Done(box.Items, zone) and box.Paid[key] ~= true then
 			-- marcar e pagar no mesmo instante: um save no meio nunca grava um lado sem o outro
 			box.Paid[key] = true
-			news.prize, news.done, news.full = C.Prize[zone] or 0, true, Rules.Done(box.Items)
+			news.prize, news.done = C.Prize[zone] or 0, true
+			news.full = C.Tops[zone] ~= nil and Rules.Closed(box.Items, box.Paid) -- a última das cinco: a estante vira de ouro
 			data.Wallet += news.prize
 		end
 		local ok, err = pcall(deps.Done, player, news)
@@ -62,7 +63,8 @@ function Trophies.Make(deps: Deps)
 
 	function system.State(player: any): string?
 		local profile = deps.Profile(player)
-		return if profile then Rules.Encode(profile.Data.Trophies and profile.Data.Trophies.Items) else nil
+		local box = profile and profile.Data.Trophies
+		return if profile then Rules.Encode(box and box.Items, box and box.Paid) else nil
 	end
 
 	return system

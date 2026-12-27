@@ -235,7 +235,7 @@ function Plots.SetSignAttributes(player: Player)
 	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)
 	plot:SetAttribute("Tunnel", TunnelRules.Encode(data.Tunnel))
 	plot:SetAttribute("ShieldUntil", tonumber(data.ShieldUntil) or 0)
-	plot:SetAttribute("Trophies", TrophyRules.Encode(data.Trophies and data.Trophies.Items)) -- a tela de cada um desenha as miniaturas
+	plot:SetAttribute("Trophies", TrophyRules.Encode(data.Trophies and data.Trophies.Items, data.Trophies and data.Trophies.Paid)) -- a tela de cada um desenha as miniaturas
 	plot:SetAttribute("Malas", MalaRules.Encode(data.Malas))
 	plot:SetAttribute("RoboParts", RoboRules.Parts(data.Robo))
 	plot:SetAttribute("CodePig", CodeRules.Pig(tonumber(type(data.Code) == "table" and data.Code.Total) or 0))

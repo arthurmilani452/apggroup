@@ -202,8 +202,8 @@ local function addShelf(shelf: any, data: any, path: string)
 		local finish, row = items[trophy.Item] or (if data.Shades then 0 else nil), boxes[trophy.Model]
 		if finish and row then
 			local scale = math.min(T.Mini[1] / row.size[1], T.Mini[2] / row.size[2], T.Mini[3] / row.size[3])
-			local x, z, back = trophyRules.Spot(trophy)
-			local at = frame * roblox.CFrame.new(x, T.Tops[trophy.Zone] + (if back then T.Step else 0), z) * roblox.CFrame.Angles(0, math.pi + math.rad((trophy.Index * 37) % 17 - 8), 0)
+			local x, z, _, foot = trophyRules.Spot(trophy)
+			local at = frame * roblox.CFrame.new(x, foot, z) * roblox.CFrame.Angles(0, math.pi + math.rad((trophy.Index * 37) % 17 - 8), 0)
 				* roblox.CFrame.new(-row.center[1] * scale, -row.min[2] * scale, -row.center[3] * scale)
 			local c = { at:GetComponents() }
 			table.insert(swaps, { name = trophy.Model, model = path .. "/" .. trophy.Item, pos = { c[1], c[2], c[3] }, yaw = math.deg(math.atan2(c[6], c[4])), scale = scale, colors = paintOf(row, finish), alphas = {} })

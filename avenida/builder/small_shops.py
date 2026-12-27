@@ -1,6 +1,6 @@
 """
-As cinco lojinhas (docs/superpowers/plans/2026-12-23-avenida-lojinhas.md): um prédio pequeno por zona, na pasta Workspace.SmallShops,
-e não em Workspace.Shops: o HUD da zona, a porta de vidro, os seguranças e as contas "uma loja por zona" não mexem nelas.
+As lojinhas: as cinco primeiras, uma por zona (docs/superpowers/plans/2026-12-23-avenida-lojinhas.md), e as seis de 27/12, que entraram no
+lugar de um prédio ou enfeite que era só cenário. Um prédio pequeno cada uma, na pasta Workspace.SmallShops, e não em Workspace.Shops: o HUD da zona, a porta de vidro, os seguranças e as contas "uma loja por zona" não mexem nelas.
 Cada Model <Id> (atributos ShopId e Zone) tem:
   Hall        o piso, as três paredes e o telhado reto: ficam à vista também com os modelos
   Fachada     a âncora de Fachada<Id> (moldura, vitrines, toldo e o nome em 3D); a versão em blocos segura a colisão
@@ -42,6 +42,7 @@ PEDESTAL = dict(d=3.4, h=3.0, ring=0.2)
 ITEM_BLOCK = (1.8, 2.4, 1.8)  # o item na versão em blocos (o contrato pede uns 2,4 de altura)
 FURNITURE_U = 11.0
 NIGHT_TONE = 0.66  # o quanto do branco das letras do nome sobra aceso à noite (NightLights): creme quente que se lê de longe
+GOLD, DOG = (255, 204, 64), (150, 88, 48)
 MARK_D = 6.0  # o meio do marco do telhado: perto da rua, com o fundo dele (até 8) em cima do telhado
 
 SHOPS = {
@@ -86,9 +87,40 @@ SHOPS = {
         furniture=(("RelogioPendulo", (3, 9, 2.5), (120, 72, 44)), ("BalcaoRelojoeiro", (8, 4, 3), (28, 62, 78))),
         mark=("cylz", 6.4, (3, 12), (252, 250, 240)), lamp=(255, 230, 186),
     ),
+    # ---- As seis de 27/12: a segunda lojinha de cada zona e a primeira do Centro Financeiro. Cada uma entrou no lugar do que ali era só cenário.
+    # O que muda nelas: o nome em 3D já vem nas duas línguas dentro da Fachada (NomePt e NomeEn), sem a âncora NomeIngles das de cima; e a versão em
+    # blocos é redonda (mark e blocks, as formas do _shapes), porque a loja abre antes de o modelo dela chegar.
+    #   mark     o marco do telhado, no frame do Telhado<Id>: y 0 é o telhado e o -z olha a rua
+    #   front    o que arredonda a fachada em blocos, no frame da loja: o rolo do toldo, em cima das vitrines, e as colunas dos cantos
+    #   blocks   {móvel ou item: as formas}, no frame do modelo dele; a do móvel que leva "solid" é a que segura quem anda
+    #   limits   o máximo de triângulos de cada modelo no combinado com a arte (o resto do que é por dentro também)
+    #   yard     até quantos studs atrás da parede do fundo sai o que era do quintal da casa que saiu (YARD)
+    #   homes    o x das casinhas do Bairro que saem junto, além das que perdem a ruazinha: a vizinha que encostava na parede da loja (198) e uma da
+    #            fileira de trás (159), porque a vista mais pesada do mapa fica ali perto e, tapada pela da frente, ela pesa mais do que aparece
+    "PetShop": dict(
+        zone=1, side=-1, start=175,
+        wall=(190, 228, 120), trim=(116, 76, 52), floor=(206, 238, 240), roof=(94, 150, 70), counter=(64, 176, 190),
+        sign="PATA SUJA", text=(255, 250, 236),
+        items=(("Coleira", (228, 62, 74)), ("AquarioBravo", (126, 214, 240)), ("OssoOuro", (255, 204, 64))),
+        furniture=(("BanheiraPet", (8, 7, 4), (240, 248, 255)), ("CasinhasPet", (8, 8, 3.5), (226, 120, 70))),
+        # o salsicha deitado, a cabeça para +x (de onde chega quem vem da praça): o corpo, o quadril, o peito, a cabeça, o focinho e o rabo
+        mark=(("cylx", (-0.4, 2.6, 0), (12.4, 4.8), DOG), ("ball", (-6.6, 2.7, 0), 5.2, DOG), ("ball", (6.2, 3.0, 0), 5.6, DOG), ("ball", (8.0, 6.6, -1.8), 5.4, DOG),
+              ("cylz", (8.0, 5.9, -5.0), (4.0, 2.6), (206, 150, 96)), ("ball", (8.0, 6.5, -7.1), 1.5, (44, 34, 36)), ("ball", (-9.4, 5.0, 0.4), 1.6, DOG)),
+        front=(("cylx", (0, 9.5, -1.0), (34.6, 1.5), (255, 250, 236)), ("cyl", (-17.3, 6.0, -0.4), (12.0, 1.9), (116, 76, 52)), ("cyl", (17.3, 6.0, -0.4), (12.0, 1.9), (116, 76, 52))),
+        blocks={
+            "Coleira": (("cylz", (0, 1.25, 0), (0.7, 2.4), (228, 62, 74)), ("cylz", (0, 1.25, 0), (0.76, 1.6), (255, 244, 226)), ("ball", (0, 0.42, -0.4), 0.8, GOLD)),
+            "AquarioBravo": (("ball", (0, 1.4, 0), 2.4, (150, 222, 246), "Glass", 0.55), ("ball", (0.1, 1.2, 0), 1.1, (255, 128, 48)), ("cyl", (0, 0.15, 0), (0.3, 1.5), (64, 176, 190))),
+            "OssoOuro": (("cylx", (0, 1.25, 0), (1.9, 0.8), GOLD), ("ball", (-1.0, 1.25, 0), 1.25, GOLD), ("ball", (1.0, 1.25, 0), 1.25, GOLD)),
+            "BanheiraPet": (("box", (0, 1.6, 0), (8, 3.2, 4), (240, 248, 255), "solid"), ("ball", (-1.7, 3.2, 0), 2.2, (255, 255, 255)), ("ball", (1.7, 3.5, -0.4), 1.3, (255, 214, 60)),
+                            ("cyl", (3.3, 5.0, 1.4), (4.0, 0.5), (188, 200, 214))),
+            "CasinhasPet": (("box", (0, 4.0, 0.2), (8, 8, 3.1), (226, 120, 70), "solid"), ("cylz", (-2.0, 2.2, -1.4), (0.3, 2.9), (74, 44, 40)), ("cylz", (2.0, 2.2, -1.4), (0.3, 2.9), (74, 44, 40)),
+                            ("cylz", (0, 5.8, -1.4), (0.3, 2.9), (74, 44, 40))),
+        },
+        lamp=(236, 250, 255), yard=22.0, homes=(159.0, 198.0), limits=dict(Telhado=1300, Fachada=2800, Movel=550, Item=330, Sala=4500, Mesao=1100, Vivo=600),
+    ),
 }
 # O máximo de triângulos de cada modelo no contrato: a conta por vista usa isto enquanto o modelo não está no models.json
-LIMITS = dict(Telhado=1500, Fachada=2500, Movel=700, Item=400)
+LIMITS = dict(Telhado=1500, Fachada=2500, Movel=700, Item=400)  # (o limits da loja, quando ela tem, vale no lugar)
 
 # Os detalhes das paredes de fora (os modelos do DetalhesParede.py, como nas lojas grandes), que eram lisas: por lado, (modelo, distância a
 # partir da frente, altura do pé); por baixo, só o primeiro bloco de cada um. Todos ficam acima da cabeça de quem passa ao lado
@@ -151,19 +183,27 @@ ROOMS = {
                                      block=("cyl", (3.1, 10.7, 12.4), (0.5, 7.0), (206, 162, 70))),
               "VivoRelojoaria2": dict(rpm=-3, phase=0, share=450, label="Engrenagem", at=(-4.9, 10.7, 12.4), axis=(0.0, 1.0, 0.0),
                                       block=("cyl", (-4.9, 10.7, 12.4), (0.5, 4.6), (226, 186, 96)))}),
+    # as de 27/12 (o combinado com a arte): o que está encostado, dos dois lados do meio da loja, e o que se mexe
+    "PetShop": dict(
+        solids=(("FoodBags", (-15.7, 1.8, 17.8), (2.6, 3.6, 7.6), (255, 190, 90)), ("FishTanks", (15.7, 3.6, 17.8), (2.6, 7.2, 7.6), (86, 178, 214))),
+        vivo={"VivoPetShop": dict(rpm=8, label="Roda", at=(0.0, 8.4, 25.6), axis=(0.0, 0.0, 1.0), block=("cylz", (0, 8.4, 25.9), (1.2, 4.6), (255, 176, 66)))}),
 }
 BACKWARDS = {name for room in ROOMS.values() for name, move in room["vivo"].items() if move["rpm"] < 0}
 _MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender", "out", "models.json")
 
 
+def _axes_of(name):
+    """{rótulo: (ponto, eixo)} das peças que se mexem no modelo `name` (o spin_axes do models.json); {} sem o modelo lá."""
+    if not os.path.exists(_MODELS):
+        return {}
+    with open(_MODELS, encoding="utf-8") as f:
+        row = next((row for row in json.load(f) if row["name"] == name), {})
+    return {k: (tuple(v["point"]), tuple(v["axis"])) for k, v in (row.get("spin_axes") or {}).items()}
+
+
 def _spin_of(name, spec):
     """({rótulo: (ponto, eixo)}, os atributos da âncora) do Vivo `name`: o spin_axes do models.json ou, sem o modelo, o da tabela ROOMS."""
-    rows = {}
-    if os.path.exists(_MODELS):
-        with open(_MODELS, encoding="utf-8") as f:
-            rows = {row["name"]: row for row in json.load(f)}
-    axes = (rows.get(name) or {}).get("spin_axes")
-    parts = {k: (tuple(v["point"]), tuple(v["axis"])) for k, v in axes.items()} if axes else {spec["label"]: (spec["at"], spec["axis"])}
+    parts = _axes_of(name) or {spec["label"]: (spec["at"], spec["axis"])}
     if name in BACKWARDS:
         parts = {k: (point, tuple(-a + 0.0 for a in axis)) for k, (point, axis) in parts.items()}
     first = spec["label"] if spec["label"] in parts else next(iter(parts))
@@ -172,10 +212,27 @@ def _spin_of(name, spec):
 
 MOVES.update({name: _spin_of(name, spec) for room in ROOMS.values() for name, spec in room["vivo"].items()})
 
+# O que se mexe no marco das seis de 27/12: aqui fica só o jeito (graus do balanço, voltas por minuto); o ponto e o eixo são os do modelo. Sem o
+# modelo no models.json não há peça para mexer
+MARK_MOVES = {
+    "TelhadoPetShop": dict(Sway={"Rabo": 14, "Orelha": 6}),
+}
+
+
+def _mark_moves(name, ways):
+    axes = _axes_of(name)
+    attrs = {way: ",".join(f"{label}:{much}" for label, much in rows.items() if label in axes) for way, rows in ways.items()}
+    return {label: axes[label] for rows in ways.values() for label in rows if label in axes}, {way: text for way, text in attrs.items() if text}
+
+
+MOVES.update({name: _mark_moves(name, ways) for name, ways in MARK_MOVES.items() if _axes_of(name)})
+
 # O enfeite que sai do terreno (clear): o que tem o pé no prédio, com esta folga, e o móvel da calçada na frente do vão da porta
 CLEAR = dict(margin=1.0, door=5.5, walk=25.0)
 HOME = ("House", "Mailbox", "PicketFence", "Hedge")  # o que é de uma casinha do Bairro, e o terreno dela a partir da porta:
 HOME_LOT = (13.0, -9.0, 16.0)  # para cada lado (meio passo da fileira), para a rua e para trás
+LETTERS = 700  # triângulos de cada nome em 3D na fachada de duas línguas (letters)
+YARD = ("FlowerBed", "Flowers")  # as flores do quintal de uma casinha que saiu: sem a casa, ficavam soltas atrás da loja
 PAINT = ("ParkingLine",)  # as vagas pintadas do estacionamento são peças soltas, não um Model
 SLIDE = {"RoyalPalm": 16.0}  # este não sai: anda isto ao longo da avenida (o Bairro Nobre tem de ter as sete palmeiras-imperiais)
 CANOPY = {"Palm": 7.0}  # e a árvore do lado de fora cuja copa entraria pelo telhado: o raio da copa do modelo dela
@@ -190,19 +247,29 @@ def footprint(sid):
     return center_x(sid), SHOPS[sid]["side"] * (EDGE + (DEPTH - PORCH) / 2), W, DEPTH + PORCH
 
 
+def _limit(sid, kind):
+    """O máximo de triângulos de um tipo de modelo na lojinha: o limits dela ou, sem ele, o de todas."""
+    return SHOPS[sid].get("limits", {}).get(kind) or LIMITS.get(kind) or ROOM_LIMITS[kind]
+
+
+def bilingual(sid):
+    """O nome em 3D da lojinha vem nas duas línguas dentro da Fachada (as de 27/12)? As cinco primeiras têm o inglês à parte (nomes_ingles.py)."""
+    return "limits" in SHOPS[sid]
+
+
 def rooms(sid):
     """{modelo: o máximo de triângulos} do que fica por dentro da lojinha: a Sala, o Mesao e o Vivo."""
-    out = {f"{kind}{sid}": ROOM_LIMITS[kind] for kind in ("Sala", "Mesao")}
-    out.update({name: spec.get("share", ROOM_LIMITS["Vivo"]) for name, spec in ROOMS[sid]["vivo"].items()})
+    out = {f"{kind}{sid}": _limit(sid, kind) for kind in ("Sala", "Mesao")}
+    out.update({name: spec.get("share", _limit(sid, "Vivo")) for name, spec in ROOMS[sid]["vivo"].items()})
     return out
 
 
 def model_names(sid):
     """{modelo do Blender: o máximo de triângulos dele} da lojinha."""
     spec = SHOPS[sid]
-    out = {f"Telhado{sid}": LIMITS["Telhado"], f"Fachada{sid}": LIMITS["Fachada"]}
-    out.update({name: LIMITS["Movel"] for name, _, _ in spec["furniture"]})
-    out.update({name: LIMITS["Item"] for name, _ in spec["items"]})
+    out = {f"{kind}{sid}": _limit(sid, kind) for kind in ("Telhado", "Fachada")}
+    out.update({name: _limit(sid, "Movel") for name, _, _ in spec["furniture"]})
+    out.update({name: _limit(sid, "Item") for name, _ in spec["items"]})
     out.update(rooms(sid))
     return out
 
@@ -210,6 +277,12 @@ def model_names(sid):
 def max_triangles():
     """{modelo: máximo de triângulos do contrato} de todas as lojinhas."""
     return {name: limit for sid in SHOPS for name, limit in model_names(sid).items()}
+
+
+def letters():
+    """{fachada das de 27/12: quanto pesa, no mínimo, o nome em cada língua}: as duas moram no mesmo modelo e a tela mostra uma só (WorldSigns), então
+    a conta da vista desconta a outra."""
+    return {f"Fachada{sid}": {"Pt": LETTERS, "En": LETTERS} for sid in SHOPS if bilingual(sid)}
 
 
 def _at(sid, u, y, d):
@@ -297,6 +370,8 @@ def _in_lot(name, x, z):
             return True
         if u <= CLEAR["door"] and CLEAR["walk"] <= d <= EDGE:
             return True
+        if name in YARD and u <= W / 2 + margin and EDGE + DEPTH <= d <= EDGE + DEPTH + spec.get("yard", 0):
+            return True
     return False
 
 
@@ -305,7 +380,7 @@ def _home(path):
     não fica sem a ruazinha dela (test_every_house_has_its_footpath): sem a ruazinha, sai a casinha inteira."""
     at, size = path.props["CFrame"].p, path.props["Size"]
     for sid, spec in SHOPS.items():
-        if at[2] * spec["side"] > 0 and abs(at[0] - center_x(sid)) < (W + size.x) / 2:
+        if at[2] * spec["side"] > 0 and (abs(at[0] - center_x(sid)) < (W + size.x) / 2 or at[0] in spec.get("homes", ())):
             return at[0], spec["side"], abs(at[2]) + size.z / 2
     return None
 
@@ -340,9 +415,39 @@ def clear(m):
 
 # ------------------------------------------------------------------ o prédio
 
+def _shapes(model, name, rows, at, face):
+    """As formas redondas da versão em blocos, no frame do modelo (`at` leva x, y e z dele para o mapa). Cada linha: (forma, (x, y, z) do meio,
+    tamanho, cor[, material ou "solid"[, transparência]]). As formas: "ball" (diâmetro), "cyl" (em pé: altura e diâmetro), "cylx" e "cylz" (deitado de
+    lado, ou de frente para a rua) e "box" (largura, altura, fundo). "solid" é a que colide."""
+    for kind, middle, size, color, *look in rows:
+        solid = "solid" in look
+        kw = dict(exact=True, solid=solid)
+        if look and not solid:
+            kw.update(mat=look[0], shadow=False, **({"transparency": look[1]} if len(look) > 1 else {}))
+        x, y, z = at(*middle)
+        if kind == "box":
+            decor.D(model, name, x, y, z, *size, color, ry=face, **kw)
+        elif kind == "ball":
+            decor.B(model, name, x, y, z, size, color, **kw)
+        else:
+            decor.C(model, name, x, y, z, *size, color, axis=kind[3:] or "y", **kw)
+
+
+LAMP_GLASS, LAMP_CLEAR = (232, 244, 255), 0.6  # a luminária das de 27/12: o vidro que se vê através e a lâmpada pequena, acesa, dentro dele
+LAMPS = ((-5.75, 8.6, -1.0), (5.75, 8.6, -1.0))  # uma de cada lado da porta (u, y, d)
+
+
+def _lamp(model, spec, at, big=1.3):
+    decor.B(model, "Globo", *at, big, LAMP_GLASS, "Glass", exact=True, shadow=False, transparency=LAMP_CLEAR)
+    decor.B(model, "Lampada", *at, big * 0.42, spec["lamp"], "Neon", exact=True, shadow=False)
+
+
 def _mark(model, sid, spec, face):
-    """O marco do telhado em blocos, uma forma só: "ball" (diâmetro), "cylx" (altura e diâmetro, deitado de lado), "cylz" (de frente
-    para a rua) ou "box" (tamanho), com a altura do meio dela em cima do telhado."""
+    """O marco do telhado em blocos. Nas cinco primeiras, uma forma só: "ball" (diâmetro), "cylx" (altura e diâmetro, deitado de lado), "cylz" (de
+    frente para a rua) ou "box" (tamanho), com a altura do meio dela em cima do telhado; nas de 27/12, as formas do _shapes."""
+    if not isinstance(spec["mark"][0], str):
+        _shapes(model, "Mark", spec["mark"], lambda u, y, z: _at(sid, u, H + y, MARK_D + z), face)
+        return
     kind, up, size, color = spec["mark"]
     x, y, z = _at(sid, 0, H + up, MARK_D)
     if kind == "box":
@@ -353,10 +458,18 @@ def _mark(model, sid, spec, face):
         decor.C(model, "Mark", x, y, z, *size, color, axis=kind[-1], exact=True)
 
 
-def _swap(model, name, at, face, colors=None):
+def _alphas(sid, front=False):
+    """{rótulo: transparência} dos modelos das de 27/12: o vidro de sempre, o vidro das luminárias (a lâmpada aparece dentro) e, na Fachada, o nome em
+    inglês, que fica escondido até a tela ler o idioma (WorldSigns). None nas cinco primeiras: o de sempre."""
+    if not bilingual(sid):
+        return None
+    return {**interiors.GLASS_ALPHA, "Globo": LAMP_CLEAR, **({"NomeEn": 1.0, "ContornoEn": 1.0} if front else {})}
+
+
+def _swap(model, name, at, face, colors=None, alphas=None):
     """Marca `model` para trocar pelo modelo `name` do Blender, com o vidro transparente e as peças que se mexem (MOVES)."""
     parts, moves = MOVES.get(name, (None, {}))
-    anchor(model, name, *at, ry=face, colors=colors, alphas=ROOM_ALPHA.get(name, interiors.GLASS_ALPHA), parts=parts)
+    anchor(model, name, *at, ry=face, colors=colors, alphas=alphas or ROOM_ALPHA.get(name, interiors.GLASS_ALPHA), parts=parts)
     model.attributes.update(moves)
 
 
@@ -372,7 +485,7 @@ def _rooms(shop, sid, spec, at, block, face):
     block(table, "Front", 0, 1.45, REGISTER_D, (8, 2.9, 3), spec["counter"], collide=False, CanTouch=False, CanQuery=False)
     block(table, "CounterTop", 0, 3.05, REGISTER_D, (8.6, 0.3, 3.2), spec["trim"])
     for model, kind in ((room, "Sala"), (table, "Mesao")):
-        _swap(model, f"{kind}{sid}", at(0, 0, 0), face)
+        _swap(model, f"{kind}{sid}", at(0, 0, 0), face, alphas=_alphas(sid))
         model.attributes["CullAt"] = interiors.CULL_AT  # da rua, de longe, ninguém vê lá dentro (ModelCull)
     for name, move in ROOMS[sid]["vivo"].items():
         mover = Inst("Model", name)
@@ -383,8 +496,8 @@ def _rooms(shop, sid, spec, at, block, face):
         elif kind == "ball":
             decor.B(mover, "Mover", *at(*centre), size, color, exact=True)
         else:
-            decor.C(mover, "Mover", *at(*centre), *size, color, exact=True)
-        _swap(mover, name, at(0, 0, 0), face)
+            decor.C(mover, "Mover", *at(*centre), *size, color, axis=kind[3:] or "y", exact=True)
+        _swap(mover, name, at(0, 0, 0), face, alphas=_alphas(sid))
 
 
 def build_shop(sid):
@@ -420,8 +533,11 @@ def build_shop(sid):
     band = decor.sign(front, "Band", *at(0, (dh + H + GAP) / 2, 0), W - 2 * GAP, H - dh + GAP, T, spec["trim"], spec["sign"], spec["text"], ry=face,
                       key=f"SIGN_{sid}", solid=True)
     band.children[0].attributes["BlockOnly"] = True  # o modelo já traz o nome em letras 3D: a troca tira este
-    _swap(front, f"Fachada{sid}", at(0, 0, 0), face, spec.get("glow"))
-    front.attributes["NightGlow"] = "Letra"
+    _shapes(front, "Trim", spec.get("front", ()), at, face)
+    for spot in LAMPS if bilingual(sid) else ():
+        _lamp(front, spec, at(*spot))
+    _swap(front, f"Fachada{sid}", at(0, 0, 0), face, spec.get("glow"), _alphas(sid, front=True))
+    front.attributes["NightGlow"] = "NomePt,NomeEn,Lampada" if bilingual(sid) else "Letra"
     front.attributes["NightSign"] = True  # o nome acende sempre à noite, como o do Museu
     front.attributes["NightTone"] = NIGHT_TONE  # (as letras são quase brancas: acesas no tom cheio viram um borrão de luz)
     nomes_ingles.build(shop, sid, at(0, 0, 0), face, NIGHT_TONE)  # o nome para quem lê em inglês
@@ -429,14 +545,18 @@ def build_shop(sid):
     mark = Inst("Model", "Marco")
     shop.add(mark)
     _mark(mark, sid, spec, face)
-    _swap(mark, f"Telhado{sid}", at(0, H, MARK_D), face)
+    _swap(mark, f"Telhado{sid}", at(0, H, MARK_D), face, alphas=_alphas(sid))
 
+    blocks = spec.get("blocks", {})
     for k, (name, size, color) in enumerate(spec["furniture"]):
         piece = Inst("Model", f"Movel{k + 1}")
         shop.add(piece)
         u, d = (-1, 1)[k] * FURNITURE_U, DEPTH - T - GAP - size[2] / 2
-        block(piece, "Block", u, size[1] / 2, d, size, color)
-        _swap(piece, name, at(u, 0, d), face)
+        if name in blocks:
+            _shapes(piece, "Block", blocks[name], lambda x, y, z, u=u, d=d: at(u + x, y, d + z), face)
+        else:
+            block(piece, "Block", u, size[1] / 2, d, size, color)
+        _swap(piece, name, at(u, 0, d), face, alphas=_alphas(sid))
 
     for k, details in SIDES.items():
         for kind, d, y in details:
@@ -459,7 +579,10 @@ def build_shop(sid):
         items.add(loot)
         x, y, z = at(u, item_y(), d)
         iw, ih, idp = ITEM_BLOCK
-        decor.D(loot, "Item", x, y + interiors.ITEM_FLOAT + ih / 2, z, iw, ih, idp, color, ry=face, exact=True, shadow=False)
+        if name in blocks:
+            _shapes(loot, "Item", blocks[name], lambda bx, by, bz, u=u, d=d: at(u + bx, item_y() + interiors.ITEM_FLOAT + by, d + bz), face)
+        else:
+            decor.D(loot, "Item", x, y + interiors.ITEM_FLOAT + ih / 2, z, iw, ih, idp, color, ry=face, exact=True, shadow=False)
         spot = anchor(loot, name, x, y + interiors.ITEM_FLOAT, z, ry=face, parts=interiors.ITEM_SPIN)
         look = interiors.ITEM_LIGHT
         spot.add(decor.light(Inst("Attachment", "ItemLight", CFrame=CF(0, 3.2, -1.2)), look["color"], look["range"], look["brightness"]))
