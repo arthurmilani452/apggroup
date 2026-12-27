@@ -4,7 +4,7 @@ ponto (o jogo tem os mesmos pontos em Config.CritterLook, e quem faz as contas d
 
   BicPombo   peito estufado furta-cor, cabeça pequena de olho vidrado, duas barras na asa, pé coral de quatro dedos. Cabeca é o pescoço inteiro: vai e
              vem a cada passo e desce sozinha para bicar. AsaE e AsaD são desenhadas FECHADAS: abertas, giram 120 graus em volta de (1, 1, 1)
-  BicCaranguejo  siri valentão: casco largo de beirada recortada, olhos no talo de pálpebra brava, bigode e uma garra bem maior que a outra. Pata1E (a da
+  BicCaranguejo  siri valentão: casco largo e redondo, olhos no talo de pálpebra brava, bigode e uma garra bem maior que a outra. Pata1E (a da
              frente) a Pata3D; GarraE e GarraD giram no ombro e DedoE e DedoD (o dedo de cima, claro) abrem em cima delas; Olhos são só as pupilas,
              duas bolinhas que andam para o lado por dentro do branco
   BicCao     o vira-lata malhado: orelhão caído, topete em pé, tapa-olho torto, olho pidão e a boca aberta de língua para fora. CoxaFE, CanelaFE (a pata
@@ -40,6 +40,7 @@ from Malas import Peca, Q  # noqa: E402
 
 VIEW = (-0.9, 0.42, -1.25)
 
+MACIO = 115  # graus: carne e pena têm a sombra lisa até aqui (o tubo de cinco lados dobra 72 em cada quina e saía facetado); só a lâmina fina fica com beirada
 JUNTAS = {}  # modelo -> {rótulo: (ponto, com quem ele vai junto ou None)}: o desenho preenche; o models.json grava os pontos (spin_axes)
 
 
@@ -48,6 +49,7 @@ class Bicho(Peca):
 
     def __init__(self, nome, limite, view=VIEW):
         super().__init__(nome, limite, view=view)
+        self.sharp = math.radians(MACIO)
         JUNTAS[nome] = {}
 
     def junta(self, rotulo, ponto, pai=None, eixo=(1, 0, 0)):
@@ -70,6 +72,16 @@ def pose(nome, giros):
 
 CINZA, ASA, NOITE = C("9FB2DC"), C("C6D3EE"), C("44528A")
 VERDE, ROXO, CORAL, BRASA = C("2DB48C"), C("8B5BCB"), C("F2686B"), C("FF9A2E")
+
+
+def na_curva(pontos, u):
+    """O lugar u da curva macia que passa pelos pontos (1.5 = no meio do caminho entre o segundo e o terceiro). Um ponto pode ser também um raio."""
+    fim = len(pontos) - 1
+    u = min(max(u, 0.0), float(fim))
+    i = min(int(u), fim - 1)
+    t = u - i
+    a, b, c, d = (pontos[min(max(j, 0), fim)] for j in (i - 1, i, i + 1, i + 2))
+    return tuple(0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t ** 3) for p, q, r, s in zip(a, b, c, d))
 
 
 def tubo(q, label, aneis, cor, raiz=None, bico=None):
@@ -121,10 +133,14 @@ def lamina(q, label, linhas, cor, n=6, bico=None, raiz=None):
     tubo(q, label, aneis, cor, raiz, bico)
 
 
-def membro(q, label, pontos, raios, cor, n=6, raiz=None, bico=None, cima=(0, 1, 0)):
+def membro(q, label, pontos, raios, cor, n=6, raiz=None, bico=None, cima=(0, 1, 0), onde=None):
     """Um tubo que passa pelos pontos (perna, garra, rabo): em cada um o raio, ou (para os lados, para cima e para baixo). raiz e bico: os pontos que fecham
-    as pontas (sem eles, a ponta fica aberta: só quando está enterrada)."""
+    as pontas (sem eles, a ponta fica aberta: só quando está enterrada). onde: as voltas ficam nesses lugares da curva macia (na_curva), e não nos pontos."""
     aneis = []
+    if onde:
+        linha = [tuple(p) + (r if isinstance(r, tuple) else (r, r)) for p, r in zip(pontos, raios)]
+        linha = [na_curva(linha, u) for u in onde]
+        pontos, raios = [v[:3] for v in linha], [v[3:] for v in linha]
     for i, r in enumerate(raios):
         a, b = Vector(pontos[max(i - 1, 0)]), Vector(pontos[min(i + 1, len(pontos) - 1)])
         t = (b - a).normalized()
@@ -133,6 +149,12 @@ def membro(q, label, pontos, raios, cor, n=6, raiz=None, bico=None, cima=(0, 1, 
         rx, ry = r if isinstance(r, tuple) else (r, r)
         aneis.append([tuple(Vector(pontos[i]) + lado * rx * math.cos(w) + alto * ry * math.sin(w)) for w in (2 * math.pi * (k + 0.5) / n for k in range(n))])
     tubo(q, label, aneis, cor, raiz, bico)
+
+
+def macia(voltas, onde, onda=None):
+    """As voltas nos lugares `onde` da curva macia que passa por todas: põe volta onde o contorno dobra, sem desenhar cada uma. onda(u, k): quanto o ponto k
+    da volta u anda nessa curva (a divisa de duas cores ondula sem sair da pele)."""
+    return [[na_curva([v[k] for v in voltas], u + (onda(u, k) if onda else 0.0)) for k in range(len(voltas[0]))] for u in onde]
 
 
 def bola(q, label, cor, c, h, n=8, voltas_=3, eixo=(0, 1, 0)):
@@ -152,19 +174,22 @@ def bola(q, label, cor, c, h, n=8, voltas_=3, eixo=(0, 1, 0)):
 
 
 def pombo():
-    m = Bicho("BicPombo", 900)
+    m = Bicho("BicPombo", 1100)
     q = Q(m)
-    n = 12
-
-    def bicos(anel, d):
-        """A beirada em bicos de pena: um ponto para cima, o outro para baixo."""
-        return [(x, y + (d if i % 2 else -d), z) for i, (x, y, z) in enumerate(anel)]
-    # o corpo, do rabo ao colarinho: as costas e a barriga claras, o peito roxo e o colarinho verde, redondo em cima (aparece quando o pescoço estica)
+    n = 14
+    # o corpo, do rabo ao colarinho: as costas e a barriga claras, o peito roxo e o colarinho verde, redondo em cima (aparece quando o pescoço estica). A
+    # divisa das cores é uma onda: o roxo desce no peito e quase some nas costas, o verde desce na frente e na nuca
     corpo = [em_pe(0.56, 0.60, 0.13, 0.07, 0.09, 8, n=n), em_pe(0.58, 0.41, 0.25, 0.16, 0.2, 8, n=n), em_pe(0.59, 0.15, 0.355, 0.26, 0.29, 10, n=n),
-             em_pe(0.62, -0.09, 0.41, 0.31, 0.35, 18, n=n), bicos(em_pe(0.70, -0.27, 0.405, 0.3, 0.37, 38, n=n), 0.035), bicos(em_pe(0.86, -0.355, 0.33, 0.25, 0.32, 62, n=n), 0.045),
+             em_pe(0.62, -0.09, 0.41, 0.31, 0.35, 18, n=n), em_pe(0.70, -0.27, 0.405, 0.3, 0.37, 38, n=n), em_pe(0.86, -0.355, 0.33, 0.25, 0.32, 62, n=n),
              em_pe(1.0, -0.375, 0.235, 0.2, 0.2, 84, n=n), em_pe(1.075, -0.38, 0.15, 0.13, 0.13, 90, n=n)]
+
+    def onda(u, k):
+        w = 2 * math.pi * k / n
+        roxo, verde = 0.05 - 0.45 * math.cos(w), -0.28 * math.cos(2 * w)
+        return {3.5: roxo / 2, 4.0: roxo, 4.5: (roxo + verde) / 2, 5.0: verde, 5.5: verde / 2}.get(u, 0.0)
+    corpo = macia(corpo, (0, 1, 2, 3, 3.5, 4.0, 4.5, 5.0, 5.5, 6, 7), onda)
     m.junta("Corpo", (0, 0.34, 0))
-    pele(q, "Corpo", corpo, lambda i, k: VERDE if i >= 5 else ROXO if i == 4 else CINZA, pontas=((0, 0.56, 0.64), (0, 1.1, -0.38)))
+    pele(q, "Corpo", corpo, lambda i, k: VERDE if i >= 7 else ROXO if i >= 5 else CINZA, pontas=((0, 0.56, 0.64), (0, 1.1, -0.38)))
     # o rabo: três penas largas
     for g in (-17, 17, 0):
         a = math.radians(g)
@@ -181,39 +206,39 @@ def pombo():
             a = math.radians(g)
             d, l = Vector((math.sin(a), 0, -math.cos(a))), (math.cos(a), 0, math.sin(a))
             c = Vector((x, 0.035, z))
-            lamina(q, "Pe" + lado, [(c - d * 0.03, l, (0, 1, 0), 0.044, 0.035), (c + d * comp * 0.8, l, (0, 1, 0), 0.036, 0.03)], CORAL, n=4, bico=tuple(c + d * comp - Vector((0, 0.012, 0))))
+            lamina(q, "Pe" + lado, [(c - d * 0.03, l, (0, 1, 0), 0.044, 0.035), (c + d * comp * 0.86, l, (0, 1, 0), 0.038, 0.031)], CORAL, n=4, bico=tuple(c + d * comp - Vector((0, 0.01, 0))))
 
     # as asas fechadas, abraçadas no corpo: ombro redondo, duas barras escuras e a ponta comprida por cima do rabo. Cada volta sai do meio do corpo
     # naquele z, da beirada de cima (graus) até a de baixo, assenta na pele e engorda t no meio
     tronco = casco(m, "Corpo")
     for s, lado in ((-1, "E"), (1, "D")):
         m.junta("Asa" + lado, (s * 0.31, 0.66, -0.14), "Corpo", (1, s, s))
-        linhas = [(-0.27, 0.70, 26, -12, 0.035), (-0.17, 0.655, 42, -28, 0.06), (0.0, 0.61, 50, -40, 0.068), (0.14, 0.6, 53, -41, 0.066), (0.215, 0.595, 54, -40, 0.062),
-                  (0.31, 0.59, 55, -38, 0.056), (0.385, 0.59, 55, -36, 0.052), (0.46, 0.59, 55, -33, 0.046)]
+        linhas = [(-0.29, 0.70, 15, -7, 0.04, 0.0), (-0.21, 0.67, 35, -24, 0.062, 0.05), (-0.05, 0.62, 48, -37, 0.07, 0.1), (0.14, 0.6, 53, -41, 0.066, 0.12), (0.215, 0.595, 54, -40, 0.062, 0.12),
+                  (0.31, 0.59, 55, -38, 0.056, 0.12), (0.385, 0.59, 55, -36, 0.052, 0.12), (0.46, 0.59, 55, -33, 0.046, 0.12)]
         aneis = []
-        for pz, py, cima, baixo, t in linhas:
+        for pz, py, cima, baixo, t, torta in linhas:
             def ponto(f, fora):
                 g = math.radians(cima + (baixo - cima) * f)
-                d, meio = Vector((s * math.cos(g), math.sin(g), 0)), Vector((0, py, pz - 0.12 * (0.5 - f)))
+                d, meio = Vector((s * math.cos(g), math.sin(g), 0)), Vector((0, py, pz - torta * (0.5 - f)))
                 pele_em, _, _, _ = tronco.ray_cast(meio + d * 2, -d)
                 return tuple(pele_em + d * fora)
             aneis.append([ponto(0, -0.012), ponto(0.31, t), ponto(0.69, t), ponto(1, -0.012), ponto(0.69, -0.03), ponto(0.31, -0.03)])
         aneis.append([(s * x, y, z) for x, y, z in ((0.095, 0.685, 0.62), (0.16, 0.685, 0.65), (0.21, 0.605, 0.7), (0.19, 0.545, 0.73), (0.14, 0.59, 0.7), (0.09, 0.64, 0.65))])
-        tubo(q, "Asa" + lado, aneis, lambda i, k: NOITE if i in (3, 5) or i >= 7 else ASA, (s * 0.375, 0.72, -0.33), (s * 0.11, 0.62, 0.88))
+        tubo(q, "Asa" + lado, aneis, lambda i, k: NOITE if i in (3, 5) or i >= 7 else ASA, (s * 0.385, 0.715, -0.325), (s * 0.11, 0.62, 0.87))
 
     # a cabeça e o pescoço, que desce até dentro do peito
-    m.junta("Cabeca", (0, 0.88, -0.33), "Corpo")
-    n = 10
-    cabeca = [deitada(0.80, 0.15, 0.15, 0.15, z=-0.34, n=n), deitada(1.07, 0.178, 0.182, 0.178, z=-0.385, n=n), deitada(1.2, 0.2, 0.215, 0.195, z=-0.41, n=n),
-              deitada(1.32, 0.225, 0.24, 0.22, z=-0.425, n=n), deitada(1.445, 0.187, 0.195, 0.185, z=-0.42, n=n), deitada(1.525, 0.1, 0.105, 0.1, z=-0.415, n=n)]
-    pele(q, "Cabeca", cabeca, NOITE, pontas=(None, (0, 1.552, -0.41)))
-    bico = [em_pe(1.265, -0.6, 0.085, 0.065, 0.055, -6, n=6), em_pe(1.252, -0.715, 0.06, 0.052, 0.036, -10, n=6)]
-    pele(q, "Cabeca", bico, BRASA, pontas=(None, (0, 1.21, -0.82)))
+    m.junta("Cabeca", (0, 0.88, -0.33), "Corpo")  # (com os mesmos lados do corpo: a beira do colarinho sai limpa)
+    cabeca = [deitada(0.80, 0.145, 0.145, 0.145, z=-0.34, n=n), deitada(1.13, 0.172, 0.182, 0.169, z=-0.396, n=n), deitada(1.235, 0.211, 0.224, 0.205, z=-0.415, n=n),
+              deitada(1.335, 0.229, 0.242, 0.222, z=-0.424, n=n), deitada(1.43, 0.207, 0.218, 0.203, z=-0.422, n=n), deitada(1.505, 0.15, 0.157, 0.148, z=-0.417, n=n),
+              deitada(1.55, 0.077, 0.08, 0.076, z=-0.413, n=n)]
+    pele(q, "Cabeca", cabeca, NOITE, pontas=(None, (0, 1.565, -0.412)))
+    bico = [em_pe(1.268, -0.6, 0.085, 0.066, 0.055, -6, n=6), em_pe(1.255, -0.705, 0.064, 0.054, 0.038, -10, n=6), em_pe(1.232, -0.785, 0.036, 0.034, 0.022, -24, n=6)]
+    pele(q, "Cabeca", bico, BRASA, pontas=(None, (0, 1.2, -0.822)))
     for s in (-1, 1):
         c, h = (s * 0.108, 1.335, -0.497), (0.12, 0.12, 0.12)
         d = (s * 0.7, 0.06, -0.71)
-        calota(q, "Cabeca", BRASA, c, h, d, 70, seg=10, voltas_=2)
-        calota(q, "Cabeca", NOITE, c, h, d, 22, 0.012, seg=8, voltas_=1)
+        calota(q, "Cabeca", BRASA, c, h, d, 70, seg=12, voltas_=2)
+        calota(q, "Cabeca", NOITE, c, h, d, 24, 0.012, seg=10, voltas_=1)
         calota(q, "Cabeca", NOITE, c, h, (s * 0.3, 0.92, -0.26), 55, 0.016, seg=10, voltas_=2)  # a pálpebra de quem não se impressiona
     return m
 
@@ -224,23 +249,18 @@ CASCO, GARRA, PATA, CREME = C("EE4B2E"), C("FF6B3D"), C("C93A26"), C("FFE9C6")
 
 
 def caranguejo():
-    m = Bicho("BicCaranguejo", 1100)
+    m = Bicho("BicCaranguejo", 1390)
     q = Q(m)
     n = 16
 
-    def volta_(y, a, f, b, bico=0.0, espinho=0.0):
-        """Uma volta do casco: mais larga na frente que atrás, a beirada recortada (bico) e o espinho de siri dos dois lados."""
-        out = []
-        for i, (x, yy, z) in enumerate(deitada(y, a, f, b, n=n, e=2.3)):
-            k = 1 + (bico if i % 2 else -bico)
-            x, z = x * k * (1 - 0.34 * z), z * k + 0.05
-            if i in (n // 4, 3 * n // 4):
-                x, z, yy = x + math.copysign(espinho, x), z - 0.4 * espinho, yy + 0.3 * espinho
-            out.append((x, yy - 0.13 * z, z))
-        return out
+    def volta_(y, a, f, b):
+        """Uma volta do casco: mais larga na frente que atrás, e caída para trás."""
+        return [(x * (1 - 0.34 * z), yy - 0.13 * (z + 0.05), z + 0.05) for x, yy, z in deitada(y, a, f, b, n=n, e=2.2)]
     m.junta("Corpo", (0, 0.42, 0.05))
-    casca = [volta_(0.25, 0.40, 0.27, 0.25), volta_(0.35, 0.62, 0.42, 0.37), volta_(0.46, 0.75, 0.52, 0.44, 0.05, 0.17), volta_(0.60, 0.65, 0.44, 0.38), volta_(0.71, 0.4, 0.27, 0.24)]
-    pele(q, "Corpo", casca, lambda i, k: CREME if i < 2 else CASCO, pontas=((0, 0.22, 0.05), (0, 0.755, 0.05)))
+    casca = [volta_(0.3, 0.60, 0.405, 0.355), volta_(0.43, 0.73, 0.50, 0.43), volta_(0.525, 0.745, 0.51, 0.44), volta_(0.625, 0.64, 0.435, 0.38), volta_(0.71, 0.4, 0.27, 0.24)]
+    # a barriga clara sobe na frente e atrás, e o vermelho desce dos lados: a divisa é uma curva só
+    casca = macia(casca, range(5), lambda u, k: {1: 0.3, 2: 0.12}.get(u, 0.0) * math.cos(4 * math.pi * k / n))
+    pele(q, "Corpo", casca, lambda i, k: CREME if i < 1 else CASCO, pontas=((0, 0.215, 0.05), (0, 0.755, 0.05)))
     costas = casco(m, "Corpo")
     # as pintas das costas
     for x, z, r in ((0, 0.17, 0.085), (-0.24, 0.05, 0.06), (0.24, 0.05, 0.06)):
@@ -272,13 +292,13 @@ def caranguejo():
 
     # as patas: de baixo do casco ao joelho e daí ao chão, em leque. A raiz (x, y) começa lá dentro do corpo, na linha da pata: presa no chão, a pata desliza até 0,2
     # para fora e gira no ombro, e a raiz curta aparecia atrás, onde o casco é estreito. Fina no ombro e grossa na coxa, como a de um siri
-    for i, (z, dz, raiz, ombro) in enumerate(((-0.1, -0.13, (0.27, 0.47), (0.55, 0.385)), (0.12, 0.05, (0.24, 0.46), (0.53, 0.38)), (0.31, 0.24, (0.17, 0.43), (0.46, 0.34)))):
+    for i, (z, dz, raiz, ombro) in enumerate(((-0.1, -0.13, (0.27, 0.49), (0.55, 0.385)), (0.12, 0.05, (0.24, 0.47), (0.53, 0.38)), (0.31, 0.24, (0.17, 0.44), (0.46, 0.34)))):
         for s, lado in ((-1, "E"), (1, "D")):
             label = f"Pata{i + 1}{lado}"
             m.junta(label, (s * 0.56, 0.42, z), None, (0, 0, 1))
             dentro = [(s * x, y, z - (1 - x / 0.56) * dz) for x, y in (raiz, ombro)]
-            membro(q, label, dentro + [(s * 0.91, 0.6, z + 0.52 * dz), (s * 1.02, 0.49, z + 0.7 * dz), (s * 1.1, 0.2, z + 0.92 * dz)],
-                   [0.05, 0.062, 0.112, 0.097, 0.065], PATA, n=5, bico=(s * 1.12, 0, z + dz))
+            membro(q, label, dentro + [(s * 0.91, 0.6, z + 0.52 * dz), (s * 1.02, 0.49, z + 0.7 * dz), (s * 1.095, 0.22, z + 0.91 * dz), (s * 1.118, 0.05, z + 0.99 * dz)],
+                   [0.05, 0.062, 0.112, 0.1, 0.074, 0.046], PATA, n=5, bico=(s * 1.12, 0, z + dz))  # (a ponta é redonda: afina, mas não espeta)
 
     # as garras: o braço, a palma gorda com o dedo de baixo, e o dedo de cima, que abre
     for s, lado, g in ((-1, "E", 0.92), (1, "D", 1.3)):
@@ -287,11 +307,14 @@ def caranguejo():
         def p(x, y, z):
             return tuple(ombro + Vector((s * x, y, z)) * g)
         m.junta("Garra" + lado, tuple(ombro), "Corpo")
-        membro(q, "Garra" + lado, [p(-0.34, 0.0, 0.07), p(0.2, 0.02, -0.06), p(0.275, 0.13, -0.27)], [0.07 * g, 0.1 * g, 0.075 * g], GARRA, n=6)
-        membro(q, "Garra" + lado, [p(0.28, 0.13, -0.26), p(0.27, 0.18, -0.42), p(0.23, 0.13, -0.6), p(0.17, 0.09, -0.74)],
-               [(0.15 * g, 0.16 * g), (0.18 * g, 0.24 * g), (0.14 * g, 0.155 * g), (0.09 * g, 0.09 * g)], GARRA, n=7, bico=p(0.04, 0.19, -0.92), raiz=p(0.29, 0.1, -0.17))
+        membro(q, "Garra" + lado, [p(-0.24, 0.1, 0.13), p(0.09, 0.015, -0.03), p(0.22, 0.045, -0.125), p(0.275, 0.13, -0.27)], [0.06 * g, 0.095 * g, 0.1 * g, 0.085 * g], GARRA, n=7)
+        # (a palma é quase uma bola, e a volta em que ela começa fica dentro do punho)
+        palma = ((0.275, 0.13, -0.235, 0.075, 0.08), (0.28, 0.145, -0.285, 0.15, 0.165), (0.275, 0.165, -0.37, 0.2, 0.225), (0.26, 0.17, -0.475, 0.21, 0.24), (0.225, 0.145, -0.6, 0.175, 0.195),
+                 (0.165, 0.115, -0.74, 0.125, 0.135), (0.09, 0.135, -0.865, 0.078, 0.08))
+        membro(q, "Garra" + lado, [p(*v[:3]) for v in palma], [(v[3] * g, v[4] * g) for v in palma], GARRA, n=9, bico=p(0.055, 0.165, -0.92))
         m.junta("Dedo" + lado, p(0.24, 0.33, -0.5), "Garra" + lado)
-        membro(q, "Dedo" + lado, [p(0.25, 0.27, -0.42), p(0.23, 0.39, -0.57), p(0.16, 0.38, -0.75)], [(0.11 * g, 0.1 * g), (0.125 * g, 0.1 * g), (0.085 * g, 0.075 * g)], CREME, n=6, bico=p(0.04, 0.23, -0.93))
+        dedo = ((0.25, 0.25, -0.42, 0.11, 0.09), (0.245, 0.385, -0.5, 0.13, 0.105), (0.205, 0.43, -0.63, 0.12, 0.095), (0.14, 0.385, -0.775, 0.092, 0.08), (0.08, 0.29, -0.885, 0.062, 0.058))
+        membro(q, "Dedo" + lado, [p(*v[:3]) for v in dedo], [(v[3] * g, v[4] * g) for v in dedo], CREME, n=8, bico=p(0.06, 0.24, -0.93))
     return m
 
 
@@ -312,11 +335,12 @@ def olhao(q, label, c, h, lado, branco, preto, abre=72, menina=46, seg=12, olhar
     calota(q, label, branco, c, h, (p[0] + 0.26, p[1] - 0.34, -0.95), menina * 0.17, 0.040, seg=5, voltas_=1)
 
 
-def patinha(q, label, x, z, canela, cor, a=0.115, f=0.185, b=0.1, n=8, topo=None):
-    """A canela e o pé redondo: canela = voltas [(y, meia largura, meio z)] de baixo para cima; o pé vai de z - f a z + b."""
+def patinha(q, label, x, z, canela, cor, a=0.115, f=0.185, b=0.1, n=8, topo=True):
+    """A canela e o pé redondo: canela = voltas [(y, meia largura, meio z)] de baixo para cima; o pé vai de z - f a z + b. topo: fecha a canela em cima (o
+    cão não precisa: ela acaba dentro da bola do joelho)."""
     aneis = [deitada(0.022, a * 0.86, f * 0.9, b * 0.86, z=z, x=x, n=n), deitada(0.075, a, f, b, z=z, x=x, n=n), deitada(0.155, a * 0.78, f * 0.62, b * 0.86, z=z, x=x, n=n)]
     aneis += [deitada(y, r, r * 1.08, r * 1.08, z=zz, x=x, n=n) for y, r, zz in canela]
-    pele(q, label, aneis, cor, pontas=((x, 0, z - f * 0.2), topo or (x, canela[-1][0] + canela[-1][1] * 0.6, canela[-1][2])))
+    pele(q, label, aneis, cor, pontas=((x, 0, z - f * 0.2), (x, canela[-1][0] + canela[-1][1] * 0.6, canela[-1][2]) if topo else None))
 
 
 def cao():
@@ -341,47 +365,48 @@ def cao():
     # o focinho de boca aberta: o lábio de cima, o queixo caído e a língua do lado esquerdo dele
     escuro = lambda i, k: CHOCOLATE if k in (0, 9) else PELO
     pele(q, "Cabeca", [em_pe(1.365, -0.90, 0.26, 0.19, 0.05, -4, n=10), em_pe(1.35, -1.09, 0.235, 0.165, 0.055, -4, n=10), em_pe(1.35, -1.245, 0.17, 0.12, 0.05, -4, n=10)], escuro, pontas=(None, (0, 1.365, -1.315)))
-    alto = lambda i, k: CHOCOLATE if k in (4, 5) else PELO
-    pele(q, "Cabeca", [em_pe(1.27, -0.88, 0.175, 0.03, 0.09, -12, n=10), em_pe(1.225, -1.04, 0.15, 0.03, 0.075, -12, n=10), em_pe(1.195, -1.15, 0.10, 0.025, 0.05, -12, n=10)], alto, pontas=(None, (0, 1.185, -1.195)))
-    bola(q, "Cabeca", CHOCOLATE, (0, 1.475, -1.265), (0.11, 0.08, 0.085), n=8, voltas_=3)
+    alto = lambda i, k: CHOCOLATE if k in (3, 4) else PELO
+    pele(q, "Cabeca", [em_pe(1.27, -0.88, 0.175, 0.03, 0.09, -12, n=8), em_pe(1.225, -1.04, 0.15, 0.03, 0.075, -12, n=8), em_pe(1.195, -1.15, 0.105, 0.025, 0.052, -12, n=8)], alto, pontas=(None, (0, 1.185, -1.19)))
+    calota(q, "Cabeca", CHOCOLATE, (0, 1.475, -1.265), (0.11, 0.08, 0.085), (0, 0.8, -0.6), 132, seg=8, voltas_=3)  # (o que falta da bola fica dentro do focinho)
     m.junta("Lingua", (-0.05, 1.245, -1.10), "Cabeca")
-    lamina(q, "Lingua", [((-0.035, 1.255, -1.03), (1, 0, 0.1), (0, 1, -0.2), 0.065, 0.02), ((-0.06, 1.235, -1.175), (1, 0, 0.2), (0, 0.8, -0.8), 0.07, 0.022), ((-0.085, 1.12, -1.215), (1, 0, 0.3), (-0.2, 0.1, -1), 0.078, 0.022)],
-           LINGUA_, n=6, bico=(-0.095, 1.02, -1.195), raiz=(-0.03, 1.255, -0.99))
+    lamina(q, "Lingua", [((-0.035, 1.255, -1.03), (1, 0, 0.1), (0, 1, -0.2), 0.065, 0.022), ((-0.06, 1.235, -1.175), (1, 0, 0.2), (0, 0.8, -0.8), 0.071, 0.025),
+                         ((-0.08, 1.14, -1.213), (1, 0, 0.3), (-0.2, 0.1, -1), 0.079, 0.025), ((-0.091, 1.05, -1.202), (1, 0, 0.3), (-0.2, 0.1, -1), 0.06, 0.022)],
+           LINGUA_, n=4, bico=(-0.095, 1.015, -1.195), raiz=(-0.03, 1.255, -0.99))
 
     # os olhos pidões e as sobrancelhas que sobem no meio
     for s in (-1, 1):
         olhao(q, "Cabeca", (s * 0.172, 1.60, -0.935), (0.12, 0.148, 0.125), s, PELO, CHOCOLATE, moldura=CHOCOLATE if s < 0 else None)
         linha = [Vector(frente(cara, s * x, y, 0.02)) for x, y in ((0.08, 1.80), (0.165, 1.815), (0.24, 1.785))]
-        membro(q, "Cabeca", linha, [(0.022, 0.026), (0.032, 0.036), (0.022, 0.024)], CHOCOLATE if s < 0 else PELO, n=5, raiz=frente(cara, s * 0.05, 1.775, 0.015), bico=frente(cara, s * 0.285, 1.745, 0.01), cima=(0, 0, 1))
+        membro(q, "Cabeca", linha, [(0.024, 0.028), (0.034, 0.038), (0.024, 0.026)], CHOCOLATE if s < 0 else PELO, n=4, raiz=frente(cara, s * 0.05, 1.775, 0.015), bico=frente(cara, s * 0.285, 1.745, 0.01), cima=(0, 0, 1))
     # o topete
-    for x, y, z in ((-0.1, 2.0, -0.78), (0.02, 2.06, -0.72), (0.12, 1.99, -0.66)):
-        membro(q, "Cabeca", [(x * 0.4, 1.86, z + 0.03), (x * 0.8, 1.94, z)], [0.055, 0.045], PELO, n=5, bico=(x, y, z - 0.05), cima=(0, 0, 1))
+    for x, y, z in ((-0.1, 1.99, -0.78), (0.02, 2.045, -0.72), (0.12, 1.98, -0.66)):
+        membro(q, "Cabeca", [(x * 0.4, 1.86, z + 0.03), (x * 0.85, y - 0.045, z - 0.01)], [0.06, 0.048], PELO, n=4, bico=(x, y, z - 0.04), cima=(0, 0, 1))
 
     # as orelhas compridas, dobradas para baixo (as duas numa junta só)
     m.junta("Orelhas", (0, 1.76, -0.62), "Cabeca")
     for s in (-1, 1):
-        lamina(q, "Orelhas", [((s * 0.24, 1.80, -0.63), (s * 0.3, 0, 1), (s * 0.4, 1, 0), 0.1, 0.04), ((s * 0.375, 1.77, -0.64), (s * 0.45, 0, 1), (s * 0.8, 0.7, -0.3), 0.155, 0.045),
-                              ((s * 0.455, 1.56, -0.67), (s * 0.5, 0.1, 1), (s, 0.1, -0.4), 0.18, 0.045), ((s * 0.475, 1.32, -0.70), (s * 0.5, 0.15, 1), (s, 0, -0.4), 0.14, 0.04)],
-               CHOCOLATE, n=6, bico=(s * 0.46, 1.16, -0.74), raiz=(s * 0.19, 1.79, -0.62))
+        aba = ((0.25, 1.80, -0.63, (0.3, 0, 1), (0.4, 1, 0), 0.1, 0.045), (0.375, 1.765, -0.64, (0.45, 0, 1), (0.8, 0.7, -0.3), 0.152, 0.05), (0.44, 1.63, -0.66, (0.5, 0.05, 1), (1, 0.2, -0.4), 0.178, 0.05),
+               (0.47, 1.45, -0.68, (0.5, 0.1, 1), (1, 0.05, -0.4), 0.178, 0.05), (0.475, 1.295, -0.705, (0.5, 0.15, 1), (1, 0, -0.4), 0.142, 0.045), (0.467, 1.2, -0.728, (0.5, 0.15, 1), (1, 0, -0.4), 0.085, 0.036))
+        lamina(q, "Orelhas", [((s * x, y, z), (s * l[0], l[1], l[2]), (s * f[0], f[1], f[2]), w, t) for x, y, z, l, f, w, t in aba], CHOCOLATE, n=4, bico=(s * 0.462, 1.158, -0.74), raiz=(s * 0.19, 1.79, -0.62))
 
     # o rabo em gancho
     m.junta("Rabo", (0, 1.08, 0.56), "Corpo")
-    membro(q, "Rabo", [(0, 1.02, 0.50), (0, 1.17, 0.70), (0, 1.38, 0.82), (0, 1.60, 0.80), (0, 1.74, 0.67)], [0.085, 0.085, 0.078, 0.066, 0.045], CHOCOLATE, n=6, bico=(0, 1.77, 0.57), cima=(1, 0, 0))
+    membro(q, "Rabo", [(0, 1.02, 0.50), (0, 1.17, 0.70), (0, 1.38, 0.82), (0, 1.60, 0.80), (0, 1.745, 0.665)], [0.085, 0.085, 0.078, 0.068, 0.053], CHOCOLATE, n=6, bico=(0, 1.77, 0.605), cima=(1, 0, 0), onde=(0, 0.9, 1.7, 2.45, 3.2, 4))
 
     # as patas: a coxa gira no quadril e a canela no joelho (o pé é que manda: a coxa não é filha do corpo); uma coxa e um ombro são de outra cor
     for s, lado in ((-1, "E"), (1, "D")):
         x = s * 0.2
         m.junta("CoxaF" + lado, (x, 0.95, -0.36))
         # (o ombro sai redondo do corpo e fecha lá dentro: rente à pele, o contorno da mancha ficava picotado)
-        membro(q, "CoxaF" + lado, [(x * 1.17, 1.08, -0.36), (x * 1.22, 0.98, -0.36), (x * 1.12, 0.80, -0.37), (x, 0.47, -0.40)], [(0.105, 0.125), (0.14, 0.157), (0.12, 0.14), (0.09, 0.096)],
-               CHOCOLATE if s > 0 else PELO, n=8, raiz=(x * 0.4, 1.12, -0.36), cima=(0, 0, 1), bico=(x, 0.40, -0.40))
+        membro(q, "CoxaF" + lado, [(x * 1.17, 1.08, -0.36), (x * 1.22, 0.98, -0.36), (x * 1.12, 0.80, -0.37), (x, 0.505, -0.40), (x, 0.437, -0.40)], [(0.105, 0.125), (0.14, 0.157), (0.12, 0.14), (0.092, 0.098), (0.069, 0.073)],
+               CHOCOLATE if s > 0 else PELO, n=8, raiz=(x * 0.4, 1.12, -0.36), cima=(0, 0, 1), bico=(x, 0.405, -0.40))  # (o joelho é uma bola em volta da junta: dobrado, continua redondo)
         m.junta("CanelaF" + lado, (x, 0.50, -0.40), "CoxaF" + lado)
-        patinha(q, "CanelaF" + lado, x, -0.375, [(0.30, 0.068, -0.385), (0.50, 0.06, -0.40)], PELO)
+        patinha(q, "CanelaF" + lado, x, -0.375, [(0.30, 0.068, -0.385), (0.50, 0.06, -0.40)], PELO, n=7, topo=False)
         m.junta("CoxaT" + lado, (x, 0.93, 0.36))
-        membro(q, "CoxaT" + lado, [(x * 1.05, 1.07, 0.40), (x * 1.1, 0.84, 0.36), (x * 1.05, 0.52, 0.25)], [(0.118, 0.165), (0.14, 0.2), (0.092, 0.105)], CHOCOLATE if s < 0 else PELO, n=8, raiz=(x * 0.75, 1.165, 0.41), cima=(0, 0, 1),
-               bico=(x * 1.05, 0.43, 0.23))
+        membro(q, "CoxaT" + lado, [(x, 1.135, 0.405), (x * 1.06, 1.06, 0.395), (x * 1.1, 0.84, 0.36), (x * 1.05, 0.545, 0.255), (x * 1.05, 0.475, 0.24)], [(0.07, 0.1), (0.12, 0.17), (0.14, 0.2), (0.092, 0.103), (0.069, 0.075)],
+               CHOCOLATE if s < 0 else PELO, n=8, raiz=(x * 0.85, 1.16, 0.41), cima=(0, 0, 1), bico=(x * 1.05, 0.442, 0.232))
         m.junta("CanelaT" + lado, (x * 1.05, 0.54, 0.255), "CoxaT" + lado)
-        patinha(q, "CanelaT" + lado, x * 1.05, 0.425, [(0.33, 0.062, 0.42), (0.53, 0.062, 0.26)], PELO, topo=(x * 1.05, 0.59, 0.245))
+        patinha(q, "CanelaT" + lado, x * 1.05, 0.425, [(0.33, 0.062, 0.42), (0.53, 0.062, 0.26)], PELO, n=7, topo=False)
     return m
 
 
@@ -401,29 +426,37 @@ def na_casca(c, h, eixo, u, v, fora=0.0):
 
 def recorte(q, label, cor, c, h, eixo, forma, fora=0.0, voltas_=1, saia=0.0):
     """Um pedaço da casca do elipsoide (centro c, meios-eixos h) com o contorno `forma`: pontos (graus para o lado, graus para cima) em volta da direção
-    `eixo`. É a calota() do Caes com o recorte que se quiser: o olho puxado, a pupila em pé. saia: a beirada entra esse tanto."""
+    `eixo`. É a calota() do Caes com o recorte que se quiser: o olho puxado, a pupila em pé. saia: a beirada entra esse tanto, e foge para o meio (reta,
+    a sombra dela entrava no olho, que parecia amassado)."""
     def ponto(u, v, f):
         return na_casca(c, h, eixo, u, v, f)
     meio = (sum(p[0] for p in forma) / len(forma), sum(p[1] for p in forma) / len(forma))
     aneis = [[ponto(meio[0] + (u - meio[0]) * t, meio[1] + (v - meio[1]) * t, fora) for u, v in forma] for t in ((j + 1) / voltas_ for j in range(voltas_))]
     if saia:
-        aneis.append([ponto(u, v, fora - saia) for u, v in forma])
-    pele(q, label, aneis, cor, pontas=(ponto(meio[0], meio[1], fora), None), centros=[c] * len(aneis))
+        aneis.append([ponto(meio[0] + (u - meio[0]) * 0.72, meio[1] + (v - meio[1]) * 0.72, fora - saia) for u, v in forma])
+    tubo(q, label, aneis, cor, raiz=ponto(meio[0], meio[1], fora))
 
+
+# as voltas do corpo do gato, do rabo ao pescoço: (altura, z, meia largura, para cima, para baixo, graus que sobe)
+TRONCO_GATO = ((0.80, 0.50, 0.12, 0.10, 0.11, -4), (0.79, 0.38, 0.205, 0.165, 0.19, -2), (0.775, 0.12, 0.195, 0.155, 0.165, 0), (0.785, -0.14, 0.205, 0.165, 0.185, 4),
+               (0.82, -0.36, 0.205, 0.17, 0.22, 18), (0.91, -0.50, 0.17, 0.15, 0.19, 46), (1.03, -0.56, 0.14, 0.14, 0.14, 70))
 
 
 def gato():
-    m = Bicho("BicGato", 1400)
+    m = Bicho("BicGato", 1450)
     q = Q(m)
     n = 12
     # o corpo de fraque, com o peito e a barriga brancos, e a coxa gorda de cada lado
     m.junta("Corpo", (0, 0.74, 0.32))
-    tronco = [em_pe(0.80, 0.50, 0.12, 0.10, 0.11, -4, n=n), em_pe(0.79, 0.38, 0.205, 0.165, 0.19, -2, n=n), em_pe(0.775, 0.12, 0.195, 0.155, 0.165, 0, n=n),
-              em_pe(0.785, -0.14, 0.205, 0.165, 0.185, 4, n=n), em_pe(0.82, -0.36, 0.205, 0.17, 0.22, 18, n=n), em_pe(0.91, -0.50, 0.17, 0.15, 0.19, 46, n=n), em_pe(1.03, -0.56, 0.14, 0.14, 0.14, 70, n=n)]
+    tronco = [em_pe(*v, n=n) for v in TRONCO_GATO]
+    # (o branco alarga no peito sem degrau: os pontos da beirada deslizam na volta, um para o outro)
+    for i, k, para, t in ((3, 1, 2, 0.22), (3, 2, 1, 0.45), (4, 2, 1, 0.14)):
+        for a, b in ((k, para), (n - k, n - para)):
+            tronco[i][a] = tuple(Vector(tronco[i][a]).lerp(Vector(em_pe(*TRONCO_GATO[i], n=n)[b]), t))
     pele(q, "Corpo", tronco, lambda i, k: LUVA if (i >= 2 and k in (0, n - 1)) or (i >= 3 and k in (1, n - 2)) else FRAQUE, pontas=((0, 0.80, 0.55), (0, 1.1, -0.58)))
     for s in (-1, 1):
-        coxa = [[(s * x, 0.645 + 0.25 * r * math.sin(w), 0.31 + 0.22 * r * math.cos(w)) for w in (2 * math.pi * k / 8 for k in range(8))] for x, r in ((0.06, 0.88), (0.155, 1.0), (0.222, 0.74))]
-        pele(q, "Corpo", coxa, FRAQUE, pontas=((s * 0.0, 0.645, 0.31), (s * 0.258, 0.645, 0.31)))
+        coxa = [[(s * x, 0.635 + 0.235 * r * math.sin(w), 0.31 + 0.22 * r * math.cos(w)) for w in (2 * math.pi * k / 12 for k in range(12))] for x, r in ((0.06, 0.88), (0.15, 1.0), (0.222, 0.76))]
+        pele(q, "Corpo", coxa, FRAQUE, pontas=((s * 0.0, 0.635, 0.31), (s * 0.256, 0.635, 0.31)))
     # a gravata-borboleta, presa no queixo (sentado, o peito vira e ela tem de ficar debaixo da cara)
     m.junta("Cabeca", (0, 1.03, -0.55), "Corpo")
     for s in (-1, 1):
@@ -437,6 +470,9 @@ def gato():
     for i, x in ((2, 0.10), (3, 0.045), (4, 0.012)):
         for k, lado in ((1, 1), (n - 1, -1)):
             cranio[i][k] = (lado * x, cranio[i][k][1], cranio[i][0][2] + 0.4 * x * x)
+    for lado in (1, -1):  # a máscara desce em curva na bochecha
+        a, b, c, d = (Vector(cranio[i][lado * k % n]) for i, k in ((2, 3), (1, 3), (2, 2), (1, 2)))
+        cranio[2][lado * 3 % n], cranio[2][lado * 2 % n] = tuple(a * 0.35 + b * 0.33 + c * 0.17 + d * 0.15), tuple(c * 0.86 + d * 0.14)
     branco = {(0, k) for k in (0, 1, 2, n - 3, n - 2, n - 1)} | {(1, k) for k in (0, 1, 2, n - 3, n - 2, n - 1)} | {(2, 0), (2, n - 1), (3, 0), (3, n - 1)}
     pele(q, "Cabeca", cranio, lambda i, k: LUVA if (i, k) in branco else FRAQUE, pontas=((0, 0.97, -0.57), (0, 1.54, -0.57)))
     # o focinho: duas bochechas, o queixo, o nariz e o sorrisinho de um lado só
@@ -444,13 +480,13 @@ def gato():
         bola(q, "Cabeca", LUVA, (s * 0.068, 1.105, -0.865), (0.10, 0.073, 0.085), n=7, voltas_=3, eixo=(1, 0, 0))
         for y0, x1, y1 in ((1.13, 0.50, 1.20), (1.095, 0.50, 1.07)):
             membro(q, "Cabeca", [(s * 0.12, y0, -0.905), (s * 0.32, (y0 + y1) / 2 + 0.015, -0.89)], [0.009, 0.009], LUVA, n=3, bico=(s * x1, y1, -0.83))
-    bola(q, "Cabeca", LUVA, (0, 1.035, -0.83), (0.07, 0.045, 0.06), n=6, voltas_=2)
-    bola(q, "Cabeca", FRAQUE, (0, 1.158, -0.928), (0.05, 0.03, 0.032), n=6, voltas_=2, eixo=(1, 0, 0))
+    calota(q, "Cabeca", LUVA, (0, 1.035, -0.83), (0.07, 0.045, 0.06), (0, -0.5, -0.85), 128, seg=7, voltas_=2)
+    calota(q, "Cabeca", FRAQUE, (0, 1.158, -0.928), (0.05, 0.03, 0.032), (0, 0.4, -0.9), 128, seg=6, voltas_=2)
     membro(q, "Cabeca", [(0.10, 1.032, -0.90), (0.175, 1.055, -0.86), (0.225, 1.10, -0.825)], [0.01, 0.013, 0.011], FRAQUE, n=4, raiz=(0.05, 1.03, -0.895), bico=(0.24, 1.15, -0.80))
     # os olhos verdes, puxados e a meio pau: a pálpebra reta de quem não deve nada a ninguém
     for s in (-1, 1):
         c, h, d = (s * 0.165, 1.262, -0.765), (0.135, 0.12, 0.10), (s * 0.36, 0.02, -0.93)
-        olho = [(-60, 2), (-46, -26), (-17, -46), (16, -46), (44, -28), (62, 6), (66, 28), (34, 26), (0, 21), (-32, 14)]
+        olho = [(-60, 2), (-52, -18), (-33, -37), (-8, -48), (18, -47), (42, -33), (58, -10), (66, 12), (66, 28), (34, 26), (0, 21), (-32, 14)]
         recorte(q, "Cabeca", VERDE_OLHO, c, h, d, [(s * u, v) for u, v in olho], 0.0, saia=0.05)
         recorte(q, "Cabeca", FRAQUE, c, h, d, [(s * u - 6 * s, v) for u, v in ((-13, 16), (-15, -12), (-8, -36), (4, -36), (12, -12), (11, 18))], 0.013, saia=0.03)
         recorte(q, "Cabeca", LUVA, c, h, d, [(s * -6 - 15 + 8 * math.cos(w), -3 + 9 * math.sin(w)) for w in (2 * math.pi * k / 6 for k in range(6))], 0.018)
@@ -461,13 +497,13 @@ def gato():
     for s, lado in ((-1, "E"), (1, "D")):
         m.junta("Orelha" + lado, (s * 0.21, 1.45, -0.56), "Cabeca")
         lamina(q, "Orelha" + lado, [((s * 0.20, 1.40, -0.56), (1, s * -0.45, 0.2 * s), (0, 0.1, -1), 0.15, 0.065), ((s * 0.25, 1.56, -0.565), (1, s * -0.35, 0.2 * s), (0, 0.1, -1), 0.115, 0.05),
-                                    ((s * 0.285, 1.68, -0.56), (1, s * -0.25, 0.2 * s), (0, 0.1, -1), 0.055, 0.03)], FRAQUE, n=6, bico=(s * 0.305, 1.755, -0.555), raiz=(s * 0.18, 1.34, -0.56))
+                                    ((s * 0.285, 1.68, -0.56), (1, s * -0.25, 0.2 * s), (0, 0.1, -1), 0.066, 0.034)], FRAQUE, n=6, bico=(s * 0.302, 1.742, -0.555), raiz=(s * 0.18, 1.34, -0.56))
 
     # o rabo em S: a base preta sobe para trás e a ponta branca volta
     m.junta("Rabo", (0, 0.86, 0.47), "Corpo")
-    membro(q, "Rabo", [(0, 0.84, 0.43), (0, 0.90, 0.62), (0, 1.05, 0.755), (0, 1.24, 0.78), (0, 1.40, 0.71)], [0.062, 0.063, 0.062, 0.06, 0.058], FRAQUE, n=6, bico=(0, 1.44, 0.68), cima=(1, 0, 0))
+    membro(q, "Rabo", [(0, 0.84, 0.43), (0, 0.90, 0.62), (0, 1.05, 0.755), (0, 1.24, 0.78), (0, 1.40, 0.71)], [0.062, 0.063, 0.062, 0.06, 0.058], FRAQUE, n=6, cima=(1, 0, 0), onde=(0, 0.85, 1.55, 2.2, 3, 4))
     m.junta("Ponta", (0, 1.39, 0.715), "Rabo")
-    membro(q, "Ponta", [(0, 1.385, 0.717), (0, 1.52, 0.645), (0, 1.67, 0.65), (0, 1.79, 0.74)], [0.064, 0.069, 0.066, 0.045], LUVA, n=6, raiz=(0, 1.35, 0.735), bico=(0, 1.84, 0.82), cima=(1, 0, 0))
+    membro(q, "Ponta", [(0, 1.375, 0.722), (0, 1.52, 0.645), (0, 1.67, 0.65), (0, 1.8, 0.755)], [0.064, 0.069, 0.066, 0.048], LUVA, n=6, bico=(0, 1.828, 0.8), cima=(1, 0, 0), onde=(0, 0.75, 1.45, 2.2, 3))
 
     # as patas de luva: cada uma é uma peça só, que some dentro do corpo
     for s, lado in ((-1, "E"), (1, "D")):
@@ -487,14 +523,14 @@ SOLA, TIRA = C("2FC46B"), C("FFE14A")
 
 
 def gaivota():
-    m = Bicho("BicGaivota", 900)
+    m = Bicho("BicGaivota", 1000)
     q = Q(m)
-    n = 10
+    n = 14
     # o corpo de barriga estufada, com as costas cinza entre as asas
     m.junta("Corpo", (0, 0, 0))
     corpo = [em_pe(0.04, 1.02, 0.13, 0.07, 0.08, 0, n=n), em_pe(0.0, 0.66, 0.29, 0.19, 0.23, 0, n=n), em_pe(-0.03, 0.15, 0.42, 0.28, 0.37, 0, n=n),
              em_pe(-0.01, -0.36, 0.42, 0.29, 0.41, 8, n=n), em_pe(0.09, -0.76, 0.32, 0.26, 0.34, 22, n=n), em_pe(0.22, -1.0, 0.23, 0.2, 0.22, 34, n=n)]
-    pele(q, "Corpo", corpo, lambda i, k: PRATA if i in (1, 2) and k in (3, 4, 5, 6) else NEVE, pontas=((0, 0.05, 1.14), (0, 0.32, -1.1)))
+    pele(q, "Corpo", macia(corpo, (0, 1, 2, 2.6, 3.3, 4.1, 5)), lambda i, k: PRATA if i in (1, 2) and 5 <= k <= 8 else NEVE, pontas=((0, 0.05, 1.14), (0, 0.32, -1.1)))
     # os pés de pato, encolhidos debaixo do rabo
     for s in (-1, 1):
         lamina(q, "Corpo", [((s * 0.12, -0.21, 0.66), (1, 0, 0), (0, 1, 0.2), 0.035, 0.03), ((s * 0.17, -0.18, 1.2), (1, 0, 0), (0, 1, 0.2), 0.125, 0.02)],
@@ -522,7 +558,8 @@ def gaivota():
         def asa(x, y, z, w, t):
             return ((s * x, y, z), (0, 0, 1), (0, 1, 0), w, t)
         m.junta("Asa" + lado, (s * 0.3, 0.14, -0.1), "Corpo")
-        lamina(q, "Asa" + lado, [asa(0.24, 0.13, 0.05, 0.50, 0.085), asa(0.85, 0.15, -0.10, 0.47, 0.065), asa(1.50, 0.14, -0.22, 0.38, 0.055)], PRATA, n=6, raiz=(s * 0.1, 0.12, 0.05), bico=(s * 1.54, 0.14, -0.2))
+        lamina(q, "Asa" + lado, [asa(0.24, 0.13, 0.05, 0.50, 0.09), asa(0.7, 0.148, -0.075, 0.48, 0.075), asa(1.15, 0.15, -0.165, 0.435, 0.066), asa(1.45, 0.14, -0.215, 0.385, 0.06), asa(1.565, 0.14, -0.225, 0.3, 0.05)], PRATA, n=4,
+               raiz=(s * 0.1, 0.12, 0.05), bico=(s * 1.62, 0.14, -0.22))
         # o pulso fica na beirada da frente: a mão dobra para trás sem abrir a asa ali. Ela nasce estreita, dentro da ponta do braço
         m.junta("Ponta" + lado, (s * 1.5, 0.14, -0.5), "Asa" + lado)
         lamina(q, "Ponta" + lado, [asa(1.44, 0.14, -0.25, 0.15, 0.028), asa(1.6, 0.14, -0.215, 0.345, 0.046), asa(2.1, 0.14, -0.14, 0.305, 0.042), asa(2.75, 0.14, 0.09, 0.17, 0.03)], BREU, n=6, raiz=(s * 1.4, 0.14, -0.25), bico=(s * 3.3, 0.14, 0.46))
@@ -531,7 +568,8 @@ def gaivota():
 
     # o rabo em leque
     m.junta("Cauda", (0, 0.04, 0.95), "Corpo")
-    lamina(q, "Cauda", [((0, 0.05, 0.86), (1, 0, 0), (0, 1, 0), 0.12, 0.05), ((0, 0.05, 1.3), (1, 0, 0), (0, 1, 0), 0.25, 0.035), ((0, 0.05, 1.62), (1, 0, 0), (0, 1, 0), 0.36, 0.025)], NEVE, n=6, raiz=(0, 0.05, 0.8), bico=(0, 0.05, 1.68))
+    lamina(q, "Cauda", [((0, 0.05, z), (1, 0, 0), (0, 1, 0), w, t) for z, w, t in ((0.86, 0.12, 0.05), (1.25, 0.235, 0.04), (1.5, 0.325, 0.032), (1.62, 0.32, 0.028), (1.695, 0.22, 0.022))], NEVE, n=4,
+           raiz=(0, 0.05, 0.8), bico=(0, 0.05, 1.725))
 
     # o chinelo roubado na praia, pendurado no bico pela tira
     m.junta("Chinelo", (0, 0.27, -1.9), "Cabeca")
@@ -558,7 +596,7 @@ def esfera_da_junta(z, r, para, n, graus=(47,)):
 
 
 def golfinho():
-    m = Bicho("BicGolfinho", 1300)
+    m = Bicho("BicGolfinho", 1400)
     q = Q(m)
     n = 14
 
@@ -569,19 +607,17 @@ def golfinho():
     m.junta("Corpo", (0, 0, 0))
     pele(q, "Corpo", [em_pe(0, 1.12, 0.80, 0.80, 0.80, 0, n=n), em_pe(0.0, 0.55, 0.96, 0.95, 0.97, 0, n=n), em_pe(0.0, -0.2, 1.05, 1.03, 1.10, 0, n=n), em_pe(0.0, -1.0, 1.06, 1.04, 1.10, 0, n=n),
                      em_pe(0, -1.75, 0.98, 0.98, 0.98, 0, n=n)], malha, pontas=((0, 0, 1.12), (0, 0, -1.75)))
-    lamina(q, "Corpo", [((0, 0.86, 0.12), (0, 0, 1), (1, 0, 0), 0.76, 0.17), ((0, 1.45, 0.42), (0, 0, 1), (1, 0, 0), 0.50, 0.125), ((0, 2.05, 0.86), (0, 0, 1), (1, 0, 0), 0.27, 0.085)], MARE, n=8,
-           raiz=(0, 0.5, 0.1), bico=(0, 2.42, 1.26))
-    # o cordão de ouro, de elos grossos, bem na dobra do pescoço, com a medalha
-    elos = []
-    for para, gordo, fino in ((1, 0.95, 0.96), (0, 1.17, 1.02), (-1, 0.95, 0.96)):
-        elos.append([(x, y, -1.71 + para * (0.24 if k % 2 else 0.07)) for k in range(n) for x, y, _ in [em_pe(0, 0, *[gordo if k % 2 else fino] * 3, 0, n=n)[k]]])
-    tubo(q, "Corpo", elos, OURO)
-    bola(q, "Corpo", OURO, (0, -1.27, -1.73), (0.27, 0.29, 0.11), n=8, voltas_=1, eixo=(0, 0, 1))
+    vela = ((0.86, 0.12, 0.76, 0.17), (1.3, 0.33, 0.56, 0.138), (1.72, 0.6, 0.39, 0.11), (2.08, 0.89, 0.25, 0.085), (2.3, 1.1, 0.14, 0.06))
+    lamina(q, "Corpo", [((0, y, z), (0, 0, 1), (1, 0, 0), w, t) for y, z, w, t in vela], MARE, n=6, raiz=(0, 0.5, 0.1), bico=(0, 2.38, 1.19))
+    # o cordão de ouro, liso e grosso, bem na dobra do pescoço, com a medalha
+    elos = 18
+    pele(q, "Corpo", [em_pe(0, -1.71 + z, r, r, r, 0, n=elos) for z, r in ((0.17, 0.955), (0.095, 1.1), (-0.095, 1.1), (-0.17, 0.955))], OURO)
+    bola(q, "Corpo", OURO, (0, -1.29, -1.73), (0.27, 0.27, 0.11), n=12, voltas_=1, eixo=(0, 0, 1))
 
     m.junta("Cabeca", (0, 0, -1.75), "Corpo")
     dentro, fundo = esfera_da_junta(-1.75, 0.98, 1, n)
-    perfil = [(0, -1.75, 0.98, 0.98, 0.98), (0.0, -2.3, 0.95, 0.96, 0.93), (0.04, -2.8, 0.85, 0.88, 0.80), (0.09, -3.22, 0.68, 0.72, 0.62), (0.16, -3.54, 0.44, 0.48, 0.42)]
-    pele(q, "Cabeca", dentro + [em_pe(y, z, rx, cima, baixo, 0, n=n) for y, z, rx, cima, baixo in perfil], malha, pontas=(fundo, (0, 0.22, -3.74)))
+    perfil = [(0, -1.75, 0.98, 0.98, 0.98), (0.02, -2.5, 0.92, 0.94, 0.88), (0.07, -3.08, 0.755, 0.79, 0.69), (0.13, -3.44, 0.545, 0.585, 0.50), (0.19, -3.66, 0.3, 0.33, 0.29)]
+    pele(q, "Cabeca", dentro + [em_pe(y, z, rx, cima, baixo, 0, n=n) for y, z, rx, cima, baixo in perfil], malha, pontas=(fundo, (0, 0.22, -3.76)))
 
     def na_cara(z, graus, fora=0.0):
         """O ponto da pele da cabeça em z, a `graus` do lado para cima."""
@@ -593,10 +629,12 @@ def golfinho():
                 return ((rx + fora) * math.cos(a), y + ((cima if a > 0 else baixo) + fora) * math.sin(a), z)
         raise ValueError(z)
     # o bico, a fila de dentes e o queixo caído na risada
-    pele(q, "Cabeca", [em_pe(-0.09, -3.35, 0.42, 0.26, 0.13, 0, n=10), em_pe(-0.13, -4.0, 0.33, 0.20, 0.10, 0, n=10), em_pe(-0.10, -4.48, 0.24, 0.16, 0.09, 0, n=10)], MARE, pontas=(None, (0, -0.07, -4.68)))
+    pele(q, "Cabeca", [em_pe(-0.09, -3.35, 0.42, 0.26, 0.13, 0, n=10), em_pe(-0.13, -4.05, 0.325, 0.195, 0.10, 0, n=10), em_pe(-0.10, -4.46, 0.25, 0.165, 0.09, 0, n=10), em_pe(-0.085, -4.63, 0.14, 0.1, 0.06, 0, n=10)],
+         MARE, pontas=(None, (0, -0.075, -4.68)))
     lamina(q, "Cabeca", [((0, -0.21, -3.4), (1, 0, 0), (0, 1, 0), 0.40, 0.07), ((0, -0.225, -4.05), (1, 0, 0), (0, 1, 0), 0.30, 0.055), ((0, -0.165, -4.46), (1, 0, 0), (0, 1, 0), 0.19, 0.045)], NATA, n=6,
            raiz=(0, -0.2, -3.2), bico=(0, -0.12, -4.58))
-    pele(q, "Cabeca", [em_pe(-0.44, -3.15, 0.44, 0.12, 0.16, 0, n=10), em_pe(-0.63, -3.8, 0.31, 0.08, 0.12, 0, n=10), em_pe(-0.75, -4.22, 0.20, 0.06, 0.09, 0, n=10)], NATA, pontas=(None, (0, -0.76, -4.38)))
+    pele(q, "Cabeca", [em_pe(-0.44, -3.15, 0.44, 0.12, 0.16, 0, n=10), em_pe(-0.63, -3.8, 0.31, 0.08, 0.12, 0, n=10), em_pe(-0.745, -4.2, 0.22, 0.06, 0.09, 0, n=10), em_pe(-0.785, -4.36, 0.125, 0.045, 0.06, 0, n=10)],
+         NATA, pontas=(None, (0, -0.795, -4.41)))
     pele(q, "Cabeca", [em_pe(-0.31, -3.2, 0.37, 0.14, 0.16, 0, n=8), em_pe(-0.47, -3.7, 0.26, 0.09, 0.14, 0, n=8), em_pe(-0.62, -4.05, 0.17, 0.05, 0.08, 0, n=8)], LINGUA_MAR, pontas=(None, (0, -0.67, -4.2)))
     for s in (-1, 1):
         c, h, d = (s * 0.50, 0.30, -2.95), (0.36, 0.36, 0.36), (s * 0.80, 0.16, -0.58)
@@ -610,8 +648,8 @@ def golfinho():
         # as nadadeiras do peito
         lado = "E" if s < 0 else "D"
         m.junta("Nadadeira" + lado, (s * 0.84, -0.46, -1.15), "Corpo")
-        lamina(q, "Nadadeira" + lado, [((s * 0.86, -0.52, -1.18), (0.1 * s, 0, 1), (s * 0.5, 0.8, 0), 0.37, 0.10), ((s * 1.32, -0.84, -0.9), (0.25 * s, 0, 1), (s * 0.5, 0.8, 0), 0.30, 0.075),
-                                       ((s * 1.68, -1.08, -0.46), (0.4 * s, 0, 1), (s * 0.5, 0.8, 0), 0.17, 0.05)], MARE, n=6, raiz=(s * 0.6, -0.36, -1.2), bico=(s * 1.86, -1.2, -0.08))
+        petala = ((0.86, -0.52, -1.18, 0.1, 0.37, 0.11), (1.14, -0.72, -1.03, 0.18, 0.345, 0.095), (1.4, -0.895, -0.8, 0.28, 0.275, 0.08), (1.61, -1.035, -0.54, 0.38, 0.195, 0.062), (1.75, -1.125, -0.32, 0.45, 0.12, 0.05))
+        lamina(q, "Nadadeira" + lado, [((s * x, y, z), (l * s, 0, 1), (s * 0.5, 0.8, 0), w, t) for x, y, z, l, w, t in petala], MARE, n=4, raiz=(s * 0.6, -0.36, -1.2), bico=(s * 1.805, -1.165, -0.22))
 
     m.junta("Rabo", (0, 0, 1.12), "Corpo")
     dentro, fundo = esfera_da_junta(1.12, 0.80, -1, n, (22, 55))
@@ -622,8 +660,8 @@ def golfinho():
     # a cauda deitada, em meia-lua
     m.junta("Cauda", (0, 0, 3.7), "Ponta")
     for s in (-1, 1):
-        lamina(q, "Cauda", [((s * 0.10, 0, 3.92), (0, 0, 1), (0, 1, 0), 0.38, 0.15), ((s * 0.66, 0, 4.16), (s * 0.15, 0, 1), (0, 1, 0), 0.34, 0.075), ((s * 1.2, 0, 4.52), (s * 0.4, 0, 1), (0, 1, 0), 0.20, 0.05)], MARE, n=6,
-               raiz=(s * -0.06, 0, 3.86), bico=(s * 1.6, 0, 4.95))
+        petala = ((0.1, 3.92, 0.0, 0.38, 0.15), (0.45, 4.05, 0.08, 0.36, 0.1), (0.82, 4.25, 0.22, 0.3, 0.075), (1.17, 4.5, 0.4, 0.21, 0.058), (1.42, 4.73, 0.55, 0.12, 0.045))
+        lamina(q, "Cauda", [((s * x, 0, z), (s * l, 0, 1), (0, 1, 0), w, t) for x, z, l, w, t in petala], MARE, n=4, raiz=(s * -0.06, 0, 3.86), bico=(s * 1.51, 0, 4.84))
     return m
 
 
@@ -634,43 +672,47 @@ ESCAMA, BARBATANA, BEICO = C("FF8E1E"), C("E2591C"), C("FF6B86")
 
 
 def peixe():
-    m = Bicho("BicPeixe", 700)
+    m = Bicho("BicPeixe", 850)
     q = Q(m)
-    n = 12
-    # o corpo alto e fino em dois pedaços que dobram para os lados, cada um com a sua faixa branca
+    n = 16
+    # o corpo alto e fino em dois pedaços que dobram para os lados, cada um com a sua faixa branca, que faz barriga para a frente no meio do lado
+
+    def onda(u, k):
+        return {1: 0.1, 2: 0.3, 3: 0.32}.get(u, 0.0) * math.cos(4 * math.pi * k / n)
     m.junta("Corpo", (0, 0, 0.05))
-    frente_ = [em_pe(-0.06, -1.27, 0.21, 0.24, 0.20, 0, n=n), em_pe(0.0, -1.0, 0.38, 0.48, 0.42, 0, n=n), em_pe(0.02, -0.62, 0.48, 0.70, 0.60, 0, n=n), em_pe(0.03, -0.36, 0.50, 0.77, 0.66, 0, n=n),
-               em_pe(0.03, 0.05, 0.48, 0.77, 0.66, 0, n=n)]
-    pele(q, "Corpo", frente_, lambda i, k: NATA if i == 2 else ESCAMA, pontas=((0, -0.08, -1.36), (0, 0.03, 0.05)))
+    frente_ = [em_pe(-0.06, -1.27, 0.21, 0.24, 0.20, 0, n=n), em_pe(0.0, -1.0, 0.38, 0.48, 0.42, 0, n=n), em_pe(0.02, -0.62, 0.48, 0.70, 0.60, 0, n=n), em_pe(0.03, -0.32, 0.50, 0.775, 0.665, 0, n=n),
+               em_pe(0.03, 0.05, 0.48, 0.76, 0.65, 0, n=n)]
+    pele(q, "Corpo", macia(frente_, range(5), onda), lambda i, k: NATA if i == 2 else ESCAMA, pontas=((0, -0.08, -1.36), (0, 0.03, 0.05)))
     m.junta("Cauda", (0, 0, 0.05), "Corpo")
-    tras = [em_pe(0.03, 0.05 - 0.36, 0.33, 0.53, 0.45, 0, n=n), em_pe(0.03, 0.05, 0.48, 0.77, 0.66, 0, n=n), em_pe(0.03, 0.42, 0.38, 0.60, 0.52, 0, n=n), em_pe(0.02, 0.64, 0.29, 0.44, 0.40, 0, n=n),
+    tras = [em_pe(0.03, 0.05 - 0.36, 0.33, 0.53, 0.45, 0, n=n), em_pe(0.03, 0.05, 0.48, 0.76, 0.65, 0, n=n), em_pe(0.03, 0.40, 0.39, 0.62, 0.54, 0, n=n), em_pe(0.02, 0.66, 0.285, 0.45, 0.40, 0, n=n),
             em_pe(0.0, 0.98, 0.13, 0.22, 0.22, 0, n=n)]
-    pele(q, "Cauda", tras, lambda i, k: NATA if i == 2 else ESCAMA, pontas=((0, 0.03, -0.42), (0, 0, 1.14)))
+    # (a primeira volta fica dentro do pedaço da frente, e a segunda é a da dobra: essas não ondulam)
+    pele(q, "Cauda", macia(tras, range(5), lambda u, k: onda(u, k) if u in (2, 3) else 0.0), lambda i, k: NATA if i == 2 else ESCAMA, pontas=((0, 0.03, -0.42), (0, 0, 1.14)))
 
     # a cara de susto: olho arregalado de pupila miúda, sobrancelha lá em cima e a boca em "ó"
     for s in (-1, 1):
         c, h, d = (s * 0.27, 0.27, -0.97), (0.30, 0.32, 0.30), (s * 0.72, 0.10, -0.69)
-        bola(q, "Corpo", NATA, c, h, n=10, voltas_=3, eixo=d)
-        calota(q, "Corpo", TINTA, c, h, (s * 0.60, 0.10, -0.79), 26, 0.024, seg=8, voltas_=1, saia=0.03)
-        calota(q, "Corpo", NATA, c, h, (s * 0.60, 0.26, -0.80), 9, 0.034, seg=5, voltas_=1)
+        calota(q, "Corpo", NATA, c, h, d, 135, 0.0, seg=12, voltas_=3)  # (a bola sem o fundo, que fica dentro da cabeça)
+        calota(q, "Corpo", TINTA, c, h, (s * 0.60, 0.10, -0.79), 26, 0.024, seg=10, voltas_=1, saia=0.03)
+        calota(q, "Corpo", NATA, c, h, (s * 0.60, 0.26, -0.80), 9, 0.034, seg=6, voltas_=1)
         membro(q, "Corpo", [(s * 0.19, 0.655, -1.13), (s * 0.40, 0.625, -1.03)], [0.045, 0.05], TINTA, n=4, raiz=(s * 0.07, 0.72, -1.10), bico=(s * 0.56, 0.50, -0.94))
-    beico = [[(r * math.cos(w), -0.10 + r * math.sin(w), z) for w in (2 * math.pi * k / 8 for k in range(8))] for r, z in ((0.16, -1.26), (0.21, -1.38), (0.16, -1.47), (0.09, -1.42))]
+    beico = [[(r * math.cos(w), -0.10 + r * math.sin(w), z) for w in (2 * math.pi * k / 10 for k in range(10))] for r, z in ((0.16, -1.26), (0.21, -1.38), (0.16, -1.47), (0.09, -1.42))]
     tubo(q, "Corpo", beico, BEICO)
-    calota(q, "Corpo", TINTA, (0, -0.10, -1.38), (0.12, 0.12, 0.05), (0, 0, -1), 88, 0.0, seg=8, voltas_=1)
+    calota(q, "Corpo", TINTA, (0, -0.10, -1.38), (0.12, 0.12, 0.05), (0, 0, -1), 88, 0.0, seg=10, voltas_=1)
 
     # as nadadeiras: a crista de espinhos (levanta no susto), as do peito, a de baixo e o rabo em garfo
     m.junta("Crista", (0, 0.66, -0.42), "Corpo")
     for z, y, alto in ((-0.40, 0.66, 0.44), (-0.16, 0.68, 0.40), (0.08, 0.62, 0.32)):
-        lamina(q, "Crista", [((0, y + 0.02, z), (0, -0.2, 1), (1, 0, 0), 0.19, 0.045), ((0, y + alto * 0.62, z + 0.2), (0, -0.2, 1), (1, 0, 0), 0.10, 0.03)], BARBATANA, n=4, raiz=(0, y - 0.16, z - 0.02), bico=(0, y + alto, z + 0.36))
-    lamina(q, "Cauda", [((0, -0.46, 0.34), (0, 0.25, 1), (1, 0, 0), 0.20, 0.045), ((0, -0.72, 0.56), (0, 0.25, 1), (1, 0, 0), 0.11, 0.03)], BARBATANA, n=4, raiz=(0, -0.3, 0.26), bico=(0, -0.90, 0.80))
+        lamina(q, "Crista", [((0, y + 0.02, z), (0, -0.2, 1), (1, 0, 0), 0.19, 0.045), ((0, y + alto * 0.74, z + 0.23), (0, -0.2, 1), (1, 0, 0), 0.115, 0.034)], BARBATANA, n=4, raiz=(0, y - 0.16, z - 0.02), bico=(0, y + alto * 0.98, z + 0.33))
+    lamina(q, "Cauda", [((0, -0.46, 0.34), (0, 0.25, 1), (1, 0, 0), 0.20, 0.045), ((0, -0.75, 0.59), (0, 0.25, 1), (1, 0, 0), 0.125, 0.034)], BARBATANA, n=4, raiz=(0, -0.3, 0.26), bico=(0, -0.88, 0.74))
     m.junta("Rabo", (0, 0, 0.98), "Cauda")
     for s in (-1, 1):
-        lamina(q, "Rabo", [((0, s * 0.10, 1.12), (0, 1, 0.1 * s), (1, 0, 0), 0.18, 0.07), ((0, s * 0.33, 1.34), (0, 0.9, -0.6 * s), (1, 0, 0), 0.27, 0.055), ((0, s * 0.60, 1.50), (0, 0.6, -0.8 * s), (1, 0, 0), 0.21, 0.04)],
-               BARBATANA, n=6, raiz=(0, s * 0.02, 0.90), bico=(0, s * 0.84, 1.66))
+        petala = ((0.10, 1.12, 1, 0.1, 0.165, 0.07), (0.25, 1.265, 0.93, -0.36, 0.235, 0.06), (0.43, 1.405, 0.76, -0.65, 0.262, 0.052), (0.62, 1.525, 0.6, -0.8, 0.22, 0.044), (0.755, 1.605, 0.53, -0.85, 0.125, 0.036))
+        lamina(q, "Rabo", [((0, s * y, z), (0, ly, s * lz), (1, 0, 0), w, t) for y, z, ly, lz, w, t in petala], BARBATANA, n=4, raiz=(0, s * 0.02, 0.90), bico=(0, s * 0.81, 1.638))
         lado = "E" if s < 0 else "D"
         m.junta("Nadadeira" + lado, (s * 0.44, -0.16, -0.46), "Corpo")
-        lamina(q, "Nadadeira" + lado, [((s * 0.52, -0.20, -0.38), (0, 0.8, 0.45), (1, 0, -0.5 * s), 0.13, 0.04), ((s * 0.78, -0.30, -0.06), (0, 0.8, 0.45), (1, 0, -0.5 * s), 0.21, 0.03)], BARBATANA, n=5,
-               raiz=(s * 0.40, -0.16, -0.50), bico=(s * 0.98, -0.40, 0.22))
+        petala = ((0.5, -0.19, -0.4, 0.105, 0.042), (0.6, -0.225, -0.275, 0.165, 0.04), (0.72, -0.275, -0.125, 0.196, 0.036), (0.845, -0.335, 0.035, 0.175, 0.032), (0.93, -0.375, 0.14, 0.1, 0.026))
+        lamina(q, "Nadadeira" + lado, [((s * x, y, z), (0, 0.8, 0.45), (1, 0, -0.5 * s), w, t) for x, y, z, w, t in petala], BARBATANA, n=4, raiz=(s * 0.40, -0.16, -0.50), bico=(s * 0.965, -0.392, 0.185))
     return m
 
 

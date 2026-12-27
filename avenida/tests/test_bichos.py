@@ -22,8 +22,8 @@ from test_natal_tela import BAR, TUBE  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 CLIENT = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
 # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
-MODELS = {"BicPombo": ("Bichos", 900, 11), "BicCaranguejo": ("Bichos", 1100, 14), "BicCao": ("Bichos", 1500, 14), "BicGato": ("Bichos", 1400, 14),
-          "BicGaivota": ("Bichos", 900, 14), "BicGolfinho": ("Bichos", 1300, 14), "BicPeixe": ("Bichos", 700, 14)}
+MODELS = {"BicPombo": ("Bichos", 1100, 11), "BicCaranguejo": ("Bichos", 1390, 14), "BicCao": ("Bichos", 1500, 14), "BicGato": ("Bichos", 1450, 14),
+          "BicGaivota": ("Bichos", 1000, 14), "BicGolfinho": ("Bichos", 1400, 14), "BicPeixe": ("Bichos", 850, 14)}
 # bicho: (o modelo de hoje, ou None (a gaivota de hoje é de peças simples, feita pela tela), as maiores poses: a lista de [estado, t, speed], um por cima do outro)
 WALK = [["Walk", 0.06, 0]]
 KINDS = {
